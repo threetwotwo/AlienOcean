@@ -14,3 +14,4 @@ spaces are important too, for contemplation and rest between more complex areas"
 | H7 | never stuck over 2 s; rock between her and the camera 1 s at most in both runs together* | easy to swim |
 | H8 | the new parts cost under 1 ms a tick (cloud machine) | |
 | H9 | the light never more than halves or doubles within 3 s of swimming, in either run* | 23:03Z "Transitions are important yes": each doorway leads over, none slams |
+| H10 | 70 % of the visit calm or more (tests/rest_rule.py)* | the longest rest of the journey |

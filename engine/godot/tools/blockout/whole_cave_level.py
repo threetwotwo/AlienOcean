@@ -2,7 +2,7 @@
 """Writes the whole cave in grey (sandboxes/grey_whole_cave): all thirteen rooms of Gary's locked cave in one level, put together from the levels that
 were tested one by one. Nothing is made here but the ground over it all: rock, stands, animals, light are read from grey_home_caves, grey_east_caves
 and grey_cathedral, so a change there is a change here (run this after them).
-Usage: whole_cave_level.py <world.npz> <home_thin.npz> <hall_far.npz> <east_thin.npz> <south_thin.npz>"""
+Usage: whole_cave_level.py <world.npz> <home.npz> <hall.npz> <east.npz> <south.npz>"""
 import base64, json, os, sys
 import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))

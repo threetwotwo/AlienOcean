@@ -4,7 +4,7 @@ Lobster Gallery, Heads Skylight, Sleeping Chamber, Curtain Hall, Lower Loop and,
 The rock is thinned, never re-shaped. What stands in each room follows the chamber plan (world/caves/rift/plan/layout/plan_B.json "content").
 Busy and empty rooms take turns (Gary 22 Dec 22:33Z "white spaces are important too, for contemplation and rest between more complex areas"):
 busy gallery, bright skylight, EMPTY sleeping chamber, full curtain hall, EMPTY black loop, great hall, EMPTY climb, bright pillars.
-Usage: east_caves_level.py <world.npz> <hall_far.npz> <east_thin.npz> <south_thin.npz> [out dir]     p, i = thinned rock in map metres"""
+Usage: east_caves_level.py <world.npz> <hall.npz> <east.npz> <south.npz> [out dir]     p, i = thinned rock in map metres"""
 import base64, json, math, os, sys
 import numpy as np
 from scipy.ndimage import binary_opening, gaussian_filter, maximum_filter, distance_transform_edt, label, minimum_filter
@@ -60,10 +60,11 @@ def ground(Z, p, t, x0, y0, nx, ny, lane=None):
 
 def main():
     W = np.load(sys.argv[1]); R = [np.load(a) for a in sys.argv[2:5]]; P = [q["p"].astype(float) for q in R]; I = [q["i"] for q in R]
-    c = P[0][I[0]].mean(1); I[0] = I[0][~((c[:, 0] > 52.5) & (c[:, 1] > 12.5)) & ~(c[:, 1] < -32.5)]; u, k = np.unique(I[0], return_inverse=True); P[0] = P[0][u]; I[0] = k.reshape(-1, 3)      # the hall, without what the east file holds
+    _, one, inv = np.unique(np.round(np.vstack(P) * 1000).astype(np.int64), axis=0, return_index=True, return_inverse=True); inv = inv.reshape(-1); cut = np.cumsum([0] + [len(q) for q in P])      # pieces cut along shared lines (cave_thin.py): they shade as one rock where they meet
+    nn = normals(np.vstack(P)[one], inv[np.vstack([a + o for a, o in zip(I, cut)])])[inv]; NN = [nn[a:b] for a, b in zip(cut, cut[1:])]; assert cut[-1] - len(one) > 1000, "the pieces do not meet"
     out = sys.argv[5] if len(sys.argv) > 5 else os.path.join(os.path.dirname(__file__), "..", "..", "sandboxes", "grey_east_caves"); os.makedirs(out, exist_ok=True)
     F = [("hall.b64", P[0], I[0]), ("east.b64", P[1], I[1]), ("south.b64", P[2], I[2])]
-    for f, p_, t_ in F: print(f, write_rock([(p_, normals(p_, t_), t_)], os.path.join(out, f), MID))
+    for (f, p_, t_), n_ in zip(F, NN): print(f, write_rock([(p_, n_, t_)], os.path.join(out, f), MID))
     p = np.vstack(P); off = np.cumsum([0] + [len(q) for q in P]); t = np.vstack([a + o for a, o in zip(I, off)]); col = Column(p, t)
     l = lambda x, y, z: [round(float(x) - MID[0], 2), round(float(y) - MID[1], 2), round(float(z), 2)]
     def fr(x, y, at): f, r = col.span(x + .013, y + .007, at); return (-28.0 if f is None else f), (-5.0 if r is None else r)

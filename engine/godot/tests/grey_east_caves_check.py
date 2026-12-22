@@ -2,6 +2,7 @@
 """Measures two runs of the grey east caves against sandboxes/grey_east_caves/PASS.md. Usage: grey_east_caves_check.py calm.json rushed.json"""
 import base64, gzip, json, math, os, sys
 import numpy as np
+from rest_rule import BUSY, measure
 D = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "sandboxes", "grey_east_caves"); P = json.load(open(os.path.join(D, "profile.json")))
 C, R = (json.load(open(a)) for a in sys.argv[1:3]); fails = []
 KEY = ["t", "x", "y", "z", "v", "seen", "kinds", "ray_state", "ray_trust", "_", "sky", "step"]
@@ -47,4 +48,5 @@ kinds = {e[2].split("/")[0] for e in ev(C, "clip")}; rk = ev(R, "clip"); say("E1
 tb = P["table"]; see = {"the table from the gallery's door": ((43, 87, -22), (tb[0] + 4.5, tb[1] + 3.0, tb[2] + 1.6)), "the curtain from the skylight": ((22, 72, -22), (6, 63, -22)), "the great hall's gate from the curtain": ((-1, 59, -26), (-22, 51, -28)), "the beam from the loop's foot": ((-24, 28, -42), (-65, 18.4, -36)), "the pillars from the climb": ((-97, -91, -13), (-100.5, -103, -6))}
 v = {k: clear(*q) for k, q in see.items()}; say("E11", all(v.values()), f"in clear sight: {v}")
 big_ = [steps(q) for q in (C, R)]; say("E13", max(b[0] for b in big_) <= 2.05, "largest change of light within 3 s: " + ", ".join(f"{b[0]:.1f} times at {b[1]:.0f} s" for b in big_))
+m_ = measure(C); say("E14", m_["longest_busy"] <= BUSY and m_["share"] >= .25, f"longest busy stretch {m_['longest_busy']:.0f} s, calm {m_['share'] * 100:.0f} % of the visit")
 say("E12", C["plug_ms"] < 1, f"new parts {C['plug_ms']:.2f} ms a tick"); print(f"visit {C['secs'] / 60:.1f} min; fails:", fails); sys.exit(1 if fails else 0)

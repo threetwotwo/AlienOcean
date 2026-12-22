@@ -92,7 +92,7 @@ def main():
     l = lambda x, y, z: [round(float(x), 2), round(float(y), 2), round(float(z) + FOOT, 2)]; rnd = np.random.default_rng(4); soft = {"fid_m": 1.6, "wait_lo": .4, "wait_hi": 1.6, "rise_hl": .8}
     def deep(x, y): h = np.nonzero(hall[int((x - O[0]) / CELL), int((y - O[1]) / CELL)] > 0)[0]; return O[2] + h[0] * CELL if len(h) else -8
     def cloud(c, sd, k, sp, lab_, doing, seed): return {"kind": "roof", "species": sp, "label": lab_, "doing": doing, "size": .5, "flow_deg": 0, "seed": seed, "params": soft, "at": [l(*(c[q] + rnd.normal(0, sd[q]) for q in range(3))) for _ in range(k)]}
-    C = [cloud((7, -1.5, 9.5), (1.4, 2.4, .9), 60, "copper_sweeper", "Copper sweepers", "hanging under the tall gate", 3), cloud((2, -26, 9), (9, 3, 3), 90, "chromis", "Chromis", "feeding off the wall", 4)]
+    C = [cloud((2, -26, 9), (9, 3, 3), 90, "chromis", "Chromis", "feeding off the wall", 4)]
     shafts = []
     for x, y, zt, r in ST: f = deep(x + SUN[0] * 18, y + SUN[1] * 18); shafts.append({"at": l(x, y, zt), "r": round(r, 2), "foot": round(f + FOOT, 1), "k": 2.0, "n": 9 if r > 1.5 else 3, "w": [.5, 1.5] if r > 1.5 else [.25, .7]})
     bx, by, bz, _ = ST[big]; f = deep(bx + 4, by + 4); circ = [l(NAVE[0] + 4.2 * math.cos(a), NAVE[1] + 1.0 + 4.6 * math.sin(a), 3.5 + 2.6 * math.sin(a * .5) ** 2) for a in np.arange(0, 6.28, .7)]
