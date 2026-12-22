@@ -8,9 +8,9 @@ class_name WaterLevers
 const SHORT := {"ufar": "water_under_far", "unear": "water_under_near", "uedge": "water_under_edge", "ufold": "water_under_fold", "ulp": "water_under_lp", "exact": "water_glow_exact", "aos": "reef_ao_share", "mirror": "water_mirror_fe", "mk": "water_mirror_k", "ucalm": "water_under_calm", "ufac": "water_under_facets", "glim": "water_under_glim", "usand": "water_under_sand", "uhue": "water_under_hue", "usky": "water_under_sky"}
 ## the look of main 97b6c1f, before the lagoon's water and light were redone (the same as AO_LAGOON_LIGHT=0)
 const BEFORE := {"reef": 0.0, "rwat": 0.0, "silt": 0.0, "far": 1.0, "tint": 1.0, "scat": 0.8, "red": 0.0, "exact": 0.0, "ufar": 0.35, "unear": 0.45, "uedge": 1.0, "ufold": 0.0, "ulp": 0.0, "mirror": 1.0, "wide": 0.0, "shade": 0.0, "sunlin": 0.0,
-	"mk": 1.0, "ucalm": 0.0, "ufac": 0.0, "glim": 0.0, "usand": 1.0, "uhue": 0.0, "usky": 1.0, "soft": 0.0, "con": 1.25, "sat": 1.02, "warm": 1.0, "sunev": 0.55, "net": -0.25, "sbase": 1.0, "swave": 0.0, "sgain": 0.0}
+	"mk": 1.0, "ucalm": 0.0, "ufac": 0.0, "glim": 0.0, "usand": 1.0, "uhue": 0.0, "usky": 1.0, "soft": 0.0, "con": 1.25, "sat": 1.02, "warm": 1.0, "sfill": 1.0, "sglow": 1.0, "sunev": 0.55, "net": -0.25, "sbase": 1.0, "swave": 0.0, "sgain": 0.0}
 ## main d260d71: the first half (PR 436) alone, without the shade colour, the calm surface and the sun map
-const FIRST := {"rwat": 0.0, "mirror": 1.0, "mk": 1.0, "ucalm": 0.0, "ufac": 0.0, "glim": 0.0, "usand": 1.0, "uhue": 0.0, "usky": 1.0, "soft": 0.0, "con": 1.25, "sat": 1.02, "warm": 1.0, "sunev": 0.55, "net": -0.25, "wide": 0.0, "shade": 0.0, "sbase": 1.0, "swave": 0.0, "sgain": 0.0}
+const FIRST := {"rwat": 0.0, "mirror": 1.0, "mk": 1.0, "ucalm": 0.0, "ufac": 0.0, "glim": 0.0, "usand": 1.0, "uhue": 0.0, "usky": 1.0, "soft": 0.0, "con": 1.25, "sat": 1.02, "warm": 1.0, "sfill": 1.0, "sglow": 1.0, "sunev": 0.55, "net": -0.25, "wide": 0.0, "shade": 0.0, "sbase": 1.0, "swave": 0.0, "sgain": 0.0}
 
 var wr: WorldRoot
 var _now := {}          # global uniform -> its value (the server can't be asked in a running game)
@@ -58,6 +58,8 @@ func read(k: String) -> float:
 		"softf": return WorldRoot.SOFT_FROM_M
 		"softo": return WorldRoot.SOFT_OVER_M
 		"sat": return WorldRoot.FILM_SAT
+		"sglow": return WorldRoot.SUNNY_GLOW
+		"sfill": return WorldRoot.SUNNY_FILL
 		"warm": return WorldRoot.SUNNY_WARM
 		"con": return WorldRoot.FILM_CON
 		"sunev": return WorldRoot.SUN_EV
@@ -95,6 +97,8 @@ func put(k: String, v: float) -> void:
 		"softf": WorldRoot.SOFT_FROM_M = v
 		"softo": WorldRoot.SOFT_OVER_M = v
 		"sat": WorldRoot.FILM_SAT = v
+		"sglow": WorldRoot.SUNNY_GLOW = v
+		"sfill": WorldRoot.SUNNY_FILL = v
 		"warm": WorldRoot.SUNNY_WARM = v
 		"con": WorldRoot.FILM_CON = v
 		"sunev": WorldRoot.SUN_EV = v

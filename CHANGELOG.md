@@ -4,6 +4,16 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## The lagoon in the light of the locked garden picture (22 Dec, "Perfect the lagoon water and light")
+On by default with the lagoon's light and air (AO_LAGOON_LIGHT=0 = all before). Each part names its own switch. By day, under water, in the shallows; dusk, night, the deep and tanks keep their look.
+- One picture of the sun for everything (adapters/godot/sun_map.gd, look/sun_map.gdshader; AO_SUN_MAP=0): how much sun comes through the surface at each spot, drawn once a frame. Things, sand, the reef's image overhead, the light shafts and the windows of sky read the same picture, so a shaft ends in a bright patch on something. A level says where the sun lands in its manifest ("sun": base, waves, wave_m, places). tests/test_sun_map.gd.
+- Light shafts are in: broad, soft, cut by rock and by what swims (AO_ROCK_SHADE). The dark hatching and the bright bar under the surface are gone (an ordered jitter the filter averages exactly; a shaft's contrast no longer fades in the top 80 cm).
+- The surface from below: clean blue instead of green, the reef's soft image without hard facets, a few broad pale windows of sky (AO_UNDER_CALM / FACETS / SAND / HUE / SKY / GLIM, AO_MIRROR_FLOOR_E, AO_MIRROR_K).
+- Shade is blue-violet and light, no longer teal: the water's own light a shaded wall looks out at was not counted (AO_REEF_WATER), and bounced light now loses each colour at its own rate (AO_REEF_RED gives back most of red's extra loss).
+- A soft background: sharp to 3 m, softest from 12 m (AO_WATER_SOFT, AO_SOFT_FROM, AO_SOFT_OVER). A stand-in for the light water scatters forward on its way to the eye, drawn with the engine's far blur.
+- ART GAINS, not physics, each with its switch: sun patches 2.7 m wide (manifest "waves" .4; AO_SUN_WAVES=0; in 2.4 m of water they would need waves 25 cm high, the lagoon has 9), the shafts' strength (AO_GOD_WIDE 3; 0 = the true, all but unseen ones), a warmer sun (AO_SUNNY_WARM 2; 1), the water's own light x .7 so that open water stays deep blue beside bright sand (AO_SUNNY_GLOW; 1), the light in the shade x 1.35 (AO_SUNNY_FILL; 1).
+- tools/stage.gd: a round piece of the lagoon, or single pieces, in the game's own light in about 5 minutes (trial rule T7). LIVE=file keeps it up and draws more orders at about a minute a picture.
+
 ## A sunnier lagoon with its full colour (22 Dec, key frame lead)
 - Gary locked the look of a sunny, many-coloured garden picture (project files plans/look/STYLE.md). Against it the lagoon was half a stop to three quarters too dark and had half the colour.
 - The dimming the noon lagoon got when the sun's colour was cured is gone (WorldRoot.SUN_EV 0.55 -> 0).
