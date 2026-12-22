@@ -130,6 +130,11 @@ class Mouth:
     pass
 
 
+TONGUE_H = 0.2    # DEFAULT: the tongue (the soft pad over the basihyal, a teleost's whole tongue) stands this share of the mouth's height over the floor at its edges
+TONGUE_HALF = 38.0   # DEFAULT (deg round the cavity from the floor's midline): half its width; under gill.FLOOR_DEG, so it runs between the gill holes
+TONGUE_STEEP = 0.6   # DEFAULT: ... and at most this share of its own half-width (damsel: 1 % SL high on 1 % SL, its sides folded over 60 deg)
+TONGUE_X = (0.12, 0.35)   # DEFAULT: its tip rises over this stretch of the mouth's floor, from the lips (0) to the pharynx (1). Its root runs on into the pharynx floor
+                         # (the basibranchials): sunk again, the throat widened behind it (OP4)
 TUBE_MG = 0.005    # the cavity tube stays this far inside (SL): the cage skin is faceted and cuts inside the form
 IN_MG = 0.0015     # interior surfaces stay at least this far inside the body (SL); thin snouts and puffer cheeks broke it
 TUBE_END = 0.6     # DEFAULT: the tube's last ring (the pharynx, before its dome) is this share of the first oval behind the rictus in height
@@ -434,6 +439,22 @@ def lip_rows(B, QM):
     return rows, on
 
 
+def raise_tongue(CR, x0, x1):
+    """the floor of the mouth carries the tongue: a low rounded pad on the midline with a free tip behind the lower teeth and a furrow
+    along each side (the floor's own height there), running on into the pharynx floor behind. The lining's own vertices: no new faces."""
+    st = lambda a, b, x: (lambda u: u * u * (3 - 2 * u))(np.clip((x - a) / (b - a), 0, 1)); out = []; feet = []
+    for P in CR:
+        n = len(P); P = P.copy(); d = np.abs(np.arange(n) - n // 2); s = (P[:, 0] - x0) / (x1 - x0)
+        # angle from the floor's midline by the share of the lower half's own arc (rows of the lips' columns are not even round the ring)
+        q = np.linalg.norm(np.diff(P, axis=0), axis=1); arc = np.r_[0, np.cumsum(q)]; a = np.abs(arc - arc[n // 2]) / (0.5 * (arc[-1] + np.linalg.norm(P[0] - P[-1]))) * 180.0
+        w = np.where(d < n // 2, np.cos(np.clip(a / max(TONGUE_HALF, a[n // 2 + 3]), 0, 1) * np.pi / 2) ** 1.2, 0.0)      # three columns a side at least: on a tall narrow floor one column alone was a ridge
+        on = w > 1e-6; half = np.abs(P[on, 2]).max(initial=0.0); h = min(TONGUE_H * np.ptp(P[:, 1]), TONGUE_STEEP * half)
+        edge = [k for k in range(n) if not on[k] and (on[(k + 1) % n] or on[k - 1])]      # the floor at the tongue's own edges: it stands on that, whatever the V between them
+        if edge: P[:, 1] += np.where(on, np.maximum(P[edge, 1].mean() + h * w - P[:, 1], 0.0), 0.0) * st(TONGUE_X[0], TONGUE_X[1], s)
+        out.append(P); feet.append(edge)
+    return out, feet
+
+
 def build_cavity(B):
     """lip roll, mouth lining in to the first oval, oval rings back to the pharynx, domed end; holes in the side wall where
     the gill passages join. Writes M.CROWS, M.DOME, M.gut, M.HOLES ({side: (cells, loop)}, see gill.holes), M.NF."""
@@ -534,9 +555,12 @@ def build_cavity(B):
                 if bad.any() and k < len(TUBE) - 1: c = TUBE[k].mean(0); TUBE[k][bad] = c + (TUBE[k][bad] - c) * 0.95; ok = False
         if ok: break
     CR += TUBE
+    T_, FEET = raise_tongue(CR[1:], float(LIP3[:, 0].mean()), x_back); CR = [CR[0]] + T_
     CROWS = [M.LIPV] + [[mesh.add_v(p, np.nan, np.nan) for p in R_] for R_ in CR]
+    # the furrow along each side of the tongue is a crease by design (the tongue's side against the jaw's wall): its edges, for checks OP3
+    M.FURROW = [(int(CROWS[k + 2][(c + d) % NT]), int(CROWS[k + 3][(c + d) % NT])) for k in range(len(FEET) - 1) if len(CROWS[k + 2]) == len(CROWS[k + 3]) == NT for c in FEET[k] for d in (-1, 0, 1)]
     # the pharynx ends in a dome (quarter-circle rings), not a flat fan: a flat end is a 90 degree crease
-    Rb = cav_ring(x_back); cb = Rb.mean(0); db = 0.5 * min(np.ptp(Rb[:, 1]), np.ptp(Rb[:, 2]))
+    Rb = CR[-1].copy(); cb = Rb.mean(0); db = 0.5 * min(np.ptp(Rb[:, 1]), np.ptp(Rb[:, 2]))
     DOME = []
     for k in range(1, ND + 1):
         ph_ = k / (ND + 1) * np.pi / 2
