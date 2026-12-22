@@ -75,6 +75,29 @@ def _split(V, faces, uv, tags, cut):
     return csr_matrix((val, (row, col)), shape=(n, len(V))), F2, U2, T2, np.array(up)
 
 
+def _jaws(V, faces, tags, lip, guess):
+    """which jaw each vertex of the mouth's rim is of: the rim is one closed loop, cut at its two corners (on each side the vertex furthest back and
+    out), and the higher arc is the upper jaw's. (By the skin beside each vertex alone, the last bit of the upper lip, where a small mouth's rim
+    doubles back, counted as lower: nothing closed it, and a pinhole stood at the damsel's corner, 22 Dec.) Any other rim keeps the guess."""
+    kinds = {}
+    for f, t in zip(faces, tags):
+        for a, b in zip(f, f[1:] + f[:1]): kinds.setdefault((a, b) if a < b else (b, a), []).append(t)
+    nb = {}
+    for (a, b), t in kinds.items():
+        if 'cavity' in t and any(x in SKIN_TAGS for x in t): nb.setdefault(a, []).append(b); nb.setdefault(b, []).append(a)
+    if set(nb) != set(lip.tolist()) or any(len(x) != 2 for x in nb.values()): return guess
+    loop = [int(lip[0])]; prev = None
+    while True:
+        n = next(x for x in nb[loop[-1]] if x != prev); prev = loop[-1]
+        if n == loop[0]: break
+        loop.append(n)
+    if len(loop) != len(lip): return guess
+    P = V[loop]; out = P[:, 0] + np.abs(P[:, 2]); ends = [int(np.argmax(np.where(P[:, 2] * s > 0, out, -1e9))) for s in (1, -1)]; i, j = sorted(ends)
+    arc = np.zeros(len(loop), bool); arc[i:j + 1] = True
+    if P[arc, 1].mean() < P[~arc, 1].mean(): arc = ~arc
+    of = dict(zip(loop, np.where(arc, 1.0, -1.0))); return np.array([of[v] for v in lip.tolist()])
+
+
 def build(C, V0, form, face):
     """-> dict(V, VN, faces, uv, tags, up = the cage face each comes from, S = weights near vertex x cage vertex, stats)."""
     V0 = np.asarray(V0, float); V, faces, uv, tags = V0, [list(f) for f in C['faces']], C['uv'], list(C['ftag'])
@@ -105,6 +128,7 @@ def build(C, V0, form, face):
     if len(lip):
         nb = A[lip].multiply(np.where(np.isin(np.arange(len(V)), sorted(rim - mouth)), 1.0, 0.0)[None]).tocsr(); jaw = np.sign(np.asarray(nb @ V)[:, 1] / np.maximum(np.asarray(nb.sum(1)).ravel(), 1e-9) - V[lip][:, 1])
         for _ in range(6): jaw = np.sign(jaw + 0.6 * (A[lip][:, lip] @ jaw))      # (a rim keeps to one jaw)
+        jaw = _jaws(V, faces, tags, lip, jaw)
         T, far, share = face.seam(V[lip], jaw); T = V[lip] + (T - V[lip]) * share[:, None]
         # toward the corner, where the rolls' seam runs out, the two rims meet halfway instead: each on the other's nearest point
         for s_ in (1, -1):
@@ -129,6 +153,7 @@ def build(C, V0, form, face):
         z = np.zeros(len(V)); z[Q[bad].ravel()] = 1
         for _ in range(2): z = np.maximum(z, (near_skin @ z > 0) * 1.0)
         z = np.where((z > 0) & ~held)[0]
+        if not len(z): break          # (all of it seated by hand: nothing may slide)
         for _ in range(6): V[z] += 0.5 * ((near_skin[z] @ V) / cnt[z] - V[z]); V[z] -= face.sd(V[z], side[z])[:, None] * grad(lambda P: face.sd(P, np.tile(side[z], len(P) // len(z))), V[z])
     # a lining lies under the skin: at the narrow foot of the gill slit it is a hair behind the sheet the form has moved, and stood through it in a
     # comb of slivers

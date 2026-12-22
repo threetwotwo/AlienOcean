@@ -2322,3 +2322,16 @@ def test_a_fish_photographed_with_its_mouth_open_gets_it_shut():
     gape = shut.copy(); gape[:, 1] -= 0.02 * np.clip(1 - x / JAW_JOINT, 0, 1); gape[x < 0.012, 1] = -0.01; b, g = close_jaw(gape.tolist()); b = np.array(b)
     steep = lambda P: np.abs(np.diff(P[P[:, 0] > 0.004][:, 1]) / np.diff(P[P[:, 0] > 0.004][:, 0])).max(); assert g > 0.008 and steep(b) < 0.5 * steep(gape) and (np.diff(b[b[:, 0] < 0.3][:, 1]) < 0).all()
     assert np.allclose(np.interp([0.2, 0.5, 0.9], *b.T), np.interp([0.2, 0.5, 0.9], *gape.T), atol=2e-3)
+
+
+def test_a_mouths_rim_is_cut_into_two_jaws_at_its_corners():
+    """near._jaws: the rim's higher arc is the upper jaw's whatever the skin beside single vertices says; a rim that is not one loop keeps the guess."""
+    from creature_maker.cage.near import _jaws
+    n = 24; a = 2 * np.pi * np.arange(n) / n; ring = lambda r, x: np.c_[x + 0.02 * np.abs(np.cos(a)), 0.01 * r * np.sin(a), 0.02 * r * np.cos(a)]
+    V = np.r_[ring(1.0, 0.0), ring(1.6, 0.01), ring(0.6, 0.03)]; q = lambda o: [[i, (i + 1) % n, o + (i + 1) % n, o + i] for i in range(n)]
+    F = q(n) + q(2 * n); T = ['body'] * n + ['cavity'] * n; lip = np.arange(n); y = V[:n, 1]
+    from creature_maker.mesh import SKIN_TAGS; T[:n] = [next(iter(SKIN_TAGS))] * n
+    j = _jaws(V, F, T, lip, -np.ones(n)); assert (j[y > 1e-3] == 1).all() and (j[y < -1e-3] == -1).all()
+    guess = -np.ones(n); m = 8; two = np.r_[lip, 3 * n + np.arange(m)]; W = np.r_[V, V[::3] + [0.5, 0, 0]]; o = 3 * n     # a second small opening beside the first
+    F2 = F + [[o + i, o + (i + 1) % m, o + m + (i + 1) % m, o + m + i] for i in range(m)] + [[o + i, o + (i + 1) % m, o + 2 * m + (i + 1) % m, o + 2 * m + i] for i in range(m)]
+    guess = -np.ones(n + m); assert _jaws(W, F2, T + [T[0]] * m + ['cavity'] * m, two, guess) is guess
