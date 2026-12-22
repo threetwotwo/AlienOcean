@@ -27,8 +27,10 @@ PROFILES = {
         relief=0.0,            # share of the scale relief, lateral line and scale-pocket pigment kept (micro detail: sub-2 px at game cameras)
         irid_scale_var=0.0,    # per-scale variance of the iridophore wash (a scale is ~1 px at the girl camera): an even wash
         back_tint=0.55,        # (no palette back) back colour leans this share to the record's iridophore blue at the back's own luminance
-        line_shift=-0.12,      # countershade line DOWN (section height): the blue-green back holds the upper half of the side (round 2d: from
-                               # the school camera's side-and-below view a thin back left a silver-white fish)
+        line_shift=0.0,        # countershade line at the record's own height. Round 2d moved it DOWN (-0.12: from the school camera's side-and-
+                               # below view a thin back left a silver-white fish); in the engine (A12, 18 Dec, Fable gap 2 "fish = water") that
+                               # left the mirror on 23 % of a school fish's pixels, and the mirror zone is the only part that reads over the
+                               # water (+17 L*; the dark back sits 5-7 L* under it). Since A5 the engine darkens the back itself (cs_back_dark).
         soft_max=0.3,          # countershade soft width at most this (the record's 1.0 fades back into belly over the whole side)
         zones=None,            # no flat zones: a smooth countershade
         regions=True,          # head regions kept (cheek, gill cover)

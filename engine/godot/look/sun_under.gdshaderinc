@@ -3,6 +3,7 @@
 // own depth (exp(-Kd (z - z_ref))) and lays the light net on it (look/caustics.gdshaderinc, Unreal lagoonwater v98: mean ~1, by
 // depth, slid by the refracted sun). Needs water_physics.gdshaderinc and caustics.gdshaderinc included first.
 // the size of a screen pixel on a surface at wpos, m (the net's reader widens its taps over it)
+#include "res://look/mover_shade.gdshaderinc"
 float sun_under_pixel_m(vec3 wpos, mat4 inv_view, mat4 proj, vec2 viewport) {
 	return length(wpos - inv_view[3].xyz) * 2.0 / (abs(proj[1][1]) * viewport.y);
 }
@@ -25,12 +26,25 @@ float caus_pool(vec3 p) {
 	if (water_caus_pool0.z <= 0.0) return 1.0;
 	return mix(water_caus_pool0.w, max(water_caus_pool1.w, 1.0), max(caus_pool1(p, water_caus_pool0), caus_pool1(p, water_caus_pool1)));   // pool1.w: the net's gain inside (bigger, readable ribbons)
 }
-#define LIGHT_UNDER(wpos, px, t, k) (LIGHT_IS_DIRECTIONAL ? sun_under(wpos, px, t, (k) * caus_face(dot(NORMAL, LIGHT)) * caus_far(length((wpos) - INV_VIEW_MATRIX[3].xyz)) * caus_pool(wpos)) : w_lamp_k(wpos))
+#define LIGHT_UNDER(wpos, px, t, k) (LIGHT_IS_DIRECTIONAL ? sun_under(wpos, px, t, (k) * caus_face(dot(NORMAL, LIGHT)) * caus_far(length((wpos) - INV_VIEW_MATRIX[3].xyz)) * caus_pool(wpos)) : lamp_under(wpos, px, t, k))
+// a local light (sandbox thread, 11 Dec): over an enclosed water (an aquarium's lamps over its tank) it comes down through the
+// still surface like the sun: dimmed by Kd with depth and carrying the light net under that surface; anywhere else w_lamp_k
+vec3 lamp_under(vec3 wpos, float pixel_m, float time_s, float net_k) {
+	float lv = w_box_level(wpos);
+	if (lv < -1e8) return w_lamp_k(wpos);
+	float z = max(lv - wpos.y, 0.0);
+	return w_Td(z) * caustic_sun(wpos, z, vec3(0.0, 1.0, 0.0), pixel_m, time_s, net_k);
+}
+// lever AO_SUN_WARM_SAND (look thread 19 Dec): Gary's warm sand (14 Dec, AO_SAND_WARM) is carried by the sun's tint, so every sunlit
+// rock and reef top took it too (critics: lit tops b* +8..+12 on lilac-grey paint). A material's share of the tint: 1 = all (today);
+// DressCell / ReefCell set 0 in style A (default since blind pair gsunw, 19 Dec; AO_SUN_WARM_SAND=0 = old), so the warmth stays the sand's
+uniform float sun_tint_k = 1.0;
 vec3 sun_under(vec3 wpos, float pixel_m, float time_s, float net_k) {
 	float z = max(water_y - wpos.y, 0.0);
 	vec3 corr = (w_Td(z) / w_Td(water_zref));
 	float cs = caustic_sun(wpos, water_y - wpos.y, water_sun_w, pixel_m, time_s, net_k);
-	corr *= water_lit_tint;   // v8 lever: cream sunlight (1 = today)
+	corr *= mix(vec3(1.0), water_lit_tint, sun_tint_k);   // v8 lever: cream sunlight (1 = today); sun_tint_k: this material's share of it
+	corr *= mover_shade(wpos, time_s);   // lever AO_MOVER_SHADE: movers' shadows, darkness by caster height (look/mover_shade.gdshaderinc)
 	if (water_style > 0.5 && water_style < 1.5) return corr * cs * mix(vec3(1.0), vec3(1.08, 1.0, 0.86), clamp(cs - 1.0, 0.0, 1.0));   // style A: warm bright ribbons (v7c), the mean unchanged in shade
 	return corr * cs;
 }

@@ -2,6 +2,7 @@
 ## ground_surface material: tiles, island sand field maps, linear tile means, and the locked art bible v1.6 colours.
 class_name WorldTextures
 extends RefCounted
+const CAUS_ONE := 1.4   # style A caustic net strength on every surface: ground here, dress rock/coral (DressCell STYLE_LIGHT) and the reef (ReefCell)
 
 const BIBLE := {"sand": "f0e1c0", "sand_d": "e3cca2", "rock": "797265", "rock_crev": "5f5a50", "turf": "7b8164", "crust": "a98a8e",
 	"rub_a": "9f9583", "rub_b": "c5bfac"}
@@ -26,6 +27,13 @@ static func mean_lin(img: Image, srgb: bool) -> Vector3:
 			s += Vector3(pow(c.r, 2.2), pow(c.g, 2.2), pow(c.b, 2.2)) if srgb else Vector3(c.r, c.g, c.b)
 	return s / 4096.0
 
+## wet ground (look/wet_ground.gdshaderinc, same law and WET_A): dry albedo -> wet, k 0..1. AO_SAND_WET=0 turns it off (lever pair).
+const WET_A := 0.48
+static var wet_k := float(OS.get_environment("AO_SAND_WET")) if OS.get_environment("AO_SAND_WET") != "" else 1.0
+static func wet_albedo(a: Vector3, k: float) -> Vector3:
+	var w := Vector3((1.0 - WET_A) * a.x / (1.0 - WET_A * a.x), (1.0 - WET_A) * a.y / (1.0 - WET_A * a.y), (1.0 - WET_A) * a.z / (1.0 - WET_A * a.z))
+	return a.lerp(w, clampf(k, 0.0, 1.0))
+
 static func make_material(dir: String) -> ShaderMaterial:
 	var m := ShaderMaterial.new(); m.shader = load("res://look/ground_surface.gdshader")
 	var imgs := {}
@@ -46,20 +54,11 @@ static func make_material(dir: String) -> ShaderMaterial:
 	if imgs.has("tBC"): m.set_shader_parameter("mTurf", mean_lin(imgs.tBC, true))
 	if imgs.has("cBC"): m.set_shader_parameter("mCrust", mean_lin(imgs.cBC, true))
 	if imgs.has("gBC"): m.set_shader_parameter("mGrain", mean_lin(imgs.gBC, false))
-	_floor_fields(m, OS.get_environment("AO_FLOOR_FIELDS"))
+	# style candidates (plans/look/STYLE_AB.md; AO_STYLE=nemo = Gary's pick A, unset = today): the ground under the style's light law
+	# (look/style_light.gdshaderinc)
+	var st := AoStyle.current()
+	if st == "nemo":
+		m.set_shader_parameter("wrap_k", 0.25); m.set_shader_parameter("caustic_strength", CAUS_ONE)   # crisp, bright light net
+		# near sand cool near-white (round A1 target L* 71-82, b* <= 8; the warm key frame sand read 12.7 b* in the frame)
+		m.set_shader_parameter("cSand", lin("f1e8d6")); m.set_shader_parameter("cSandD", lin("e4d9c3"))
 	return m
-
-## Layered floor lever (floor thread 13 Dec): AO_FLOOR_FIELDS=<dir with game_fields.png + game_fields.json from tools/floor/layered_floor.py>.
-## The sand paint is tinted (soft, low contrast, light untouched) where the floor is pavement (x AO_FLOOR_PAV "r,g,b") or shell hash (x AO_FLOOR_HASH).
-static func _floor_fields(m: ShaderMaterial, dir: String) -> void:
-	if dir == "": return
-	var img := Image.load_from_file(dir.path_join("game_fields.png"))
-	var js = JSON.parse_string(FileAccess.get_file_as_string(dir.path_join("game_fields.json")))
-	if img == null or not (js is Dictionary): push_warning("AO_FLOOR_FIELDS: missing game_fields in " + dir); return
-	var b: Array = js.box
-	m.set_shader_parameter("floorFields", ImageTexture.create_from_image(img))
-	m.set_shader_parameter("floor_box", Vector4(b[0], b[1], b[2], b[3]))
-	m.set_shader_parameter("floor_on", 1.0)
-	for k in [["AO_FLOOR_PAV", "floor_pav"], ["AO_FLOOR_HASH", "floor_hash"]]:
-		var v := OS.get_environment(k[0]).split(",")
-		if v.size() == 3: m.set_shader_parameter(k[1], Vector3(float(v[0]), float(v[1]), float(v[2])))

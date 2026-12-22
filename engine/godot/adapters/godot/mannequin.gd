@@ -191,7 +191,7 @@ var water_mat_done := false
 ## Style A (plans/look/STYLE_AB.md switch: AO_STYLE=nemo, unset = look/body_surface.gdshader as today; Gary picked A 12 Dec,
 ## the abzu candidate dropped): the STAND-IN body's matte neoprene suit (look/body_style_nemo.gdshader; region masks from
 ## BodySkin) under the scene's nemo light law with the rock's own values (DressCell: wrap 0.25, light net 0.6).
-static var STYLE := OS.get_environment("AO_STYLE")
+static var STYLE := AoStyle.current()
 const STYLE_SHADER := {"nemo": "res://look/body_style_nemo.gdshader"}
 const STYLE_LIGHT := {"nemo": {"wrap_k": 0.25, "caustic_strength": 1.0}}     # (A3) light net 1.0: at the rock's 0.6 the dark suit showed no dapple (the net multiplies the sun share, small on a dark matte body)
 ## Suit candidates on top of style A (AO_GIRL_SUIT=<name>, unset = the shader's defaults, today's A21 suit). Each is one lever
@@ -200,7 +200,10 @@ const STYLE_LIGHT := {"nemo": {"wrap_k": 0.25, "caustic_strength": 1.0}}     # (
 ## was the value focus. Suit value back ~halfway toward A3 (0.47x A4, same hue), A21's soft sheen/roughness and the coral
 ## stripe kept, and a softer, wider water rim (falloff power 3 -> 2, x1.4: 0.25 -> 0.35, as the lead ran it) so the darker body keeps an edge in shade.
 static var SUIT := OS.get_environment("AO_GIRL_SUIT")
-const SUIT_PARAMS := {"a22": {"suit_col": Vector3(0.0225, 0.106, 0.150), "water_rim_k": 0.35, "water_rim_pow": 2.0}}
+## a23 (14 Dec) WON blind vs A32 in both runs (papers/process/coherence/style_a1/a46/critic_fable_a46_suit.md) and is now the
+## shader's default. a32 keeps the suit it replaced (A4 value, A5 sheen, A2 trim) for before/after pairs.
+const SUIT_PARAMS := {"a22": {"suit_col": Vector3(0.0225, 0.106, 0.150), "water_rim_k": 0.35, "water_rim_pow": 2.0},
+	"a32": {"suit_col": Vector3(0.048, 0.225, 0.320), "suit_roughness": 0.75, "sheen_k": 0.35, "panel_col": Vector3(0.36, 0.17, 0.11)}}
 func _water_material() -> void:
 	water_mat_done = true
 	# WorldRoot.declare_globals sets this meta once the water_* globals exist (global_shader_parameter_get_list is an

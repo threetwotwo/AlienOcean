@@ -1,5 +1,287 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (20 Dec 2026, test thread): the nightly fails on any silent asset fallback
+- tests/nightly.sh adds the line "assets_used": RED when fetch_assets can't supply every locked file, or when any suite log shows
+  "Failed loading resource: res://assets/..." or the game's own missing-asset warnings (TestLevel folder, body_model, SeaSpray,
+  creature_school_mesh, world_textures). It follows the girl thread's PR 388 (the drawn run silently judged the stand-in body).
+  Checked on the 20 Dec logs: it catches the 3 unlocked reef meshes (fetch_assets had said 0 missing); an empty log dir passes.
+
+## 0.6.0-dev (19 Dec 2026, key frame lead): salmon hero table plate (lagoon_v8 0.4.25)
+- Blind pair gt112 vs main (two Fable critics, labels swapped; key/wide): plate v112 preferred on both views in both runs
+  (plans/look/v8/critic/critic_gt112_table_v112.md). With the warm sun now on sand only, the old amber plate read as a flat
+  poster slab and drifted to mustard far away; v112 (kf_paint TABLE_HOLD v112) lands at hue ~30 like the ceiling's plate.
+  lagoon_v8.json: kf_table_c4 -> kf_table_c4_v112; 1 GLB locked (coral thread 85jie2 4705c8f). FALLBACK: main 2399072.
+
+## 0.6.0-dev (19 Dec 2026, key frame lead): teal finger coral at the crown (lagoon_v8 0.4.24)
+- Blind pair gf111 vs main (two Fable critics, labels swapped; key/wide): the teal finger v111 preferred on both views in both runs
+  (plans/look/v8/critic/critic_gf111_finger_v111.md). The old kinds_v27 finger in front of the orange table was yellow-olive on a
+  cantilevered slab; v111 takes the finger record's teal on the colony v109 skeleton, so the plate is the single warm accent.
+  lagoon_v8.json: kf_finger_4 -> kf_finger_4_v111; 1 GLB locked (coral thread 85jie2 098e810). FALLBACK: main b250cb8.
+
+## 0.6.0-dev (19 Dec 2026, key frame lead): coral v109 staghorns (lagoon_v8 0.4.23)
+- Blind pair gc109 vs v107 (two Fable critics, labels swapped; key/gate/wide): v109 preferred on all 3 views in both runs
+  (plans/look/v8/critic/critic_gc109_coral_v109.md). Staghorn keeps v107's forks with ~30 % thicker trunks, 6-10 stems per
+  colony and cool limbs to cream tips; reads as one mass in the reef's form language. lagoon_v8.json: 7 names _v107 -> _v109;
+  3 GLBs locked (coral thread 85jie2 774b096). v108 (thicker still) was split. FALLBACK: main d47017f.
+
+## 0.6.0-dev (19 Dec 2026, key frame lead): coral v107 staghorns + fans (lagoon_v8 0.4.21)
+- Blind pair gc107 vs v106 (two Fable critics, labels swapped; key/gate/wide): v107 preferred on all 3 views in both runs
+  (plans/look/v8/critic/critic_gc107_coral_v107.md). Forked, round-tipped staghorn colonies replace the flat-cut tubes.
+  lagoon_v8.json: 11 names _v106 -> _v107; 7 GLBs locked.
+
+## 0.6.0-dev (19 Dec 2026, key frame lead): coral v106 fans + staghorns (lagoon_v8 0.4.20)
+- Blind pair gc106 vs v105 (two Fable critics, labels swapped; player/key/gate/wide): v106 preferred on all 4 views in both runs
+  (plans/look/v8/critic/critic_gc106_coral_v106.md). Dusty violet / rose fans separate from the olive rock; tapered cream-tip
+  staghorn replaces the flat-cut olive tubes. lagoon_v8.json: 11 names _v105 -> _v106; 7 GLBs locked. FALLBACK: main a2d3a31.
+
+## 0.6.0-dev (19 Dec 2026, key frame lead): coral v105 fans + staghorns in the game lagoon (lagoon_v8 0.4.19)
+- Blind pair gc105 (two Fable critics, labels swapped, 5 views, v8 default): the coral thread's v105 fans (solid membranes) and
+  thick mint staghorns beat the v65/v75/v81 pieces on player/key/gate/wide in both runs, school tie
+  (plans/look/v8/critic/critic_gc105_coral_v105.md). Old pieces read as wire-frame fans and an egg-yolk second warm accent.
+- lagoon_v8.json: 11 item names swapped to _v105 (same seats, scales, turns); generator plans/look/v8/layout_v8.py v0.4.19 block.
+  The 7 GLBs added to assets.lock.json (store project files assets/world/lagoon_keyframe/style_nemo/). FALLBACK: main before this PR.
+
+## 0.6.0-dev (19 Dec 2026, test thread): nightly adds swap so the cloud waterline render finishes
+- tests/nightly.sh turns on an 8 GB swap file (root only, only when no swap is on, removed at exit; AO_NIGHTLY_SWAP_GB=0 off).
+  The waterline render (LC1/LC3) peaks at ~13.6 GB RSS on the 15 GB cloud box: lavapipe compiles every lagoon pipeline with
+  LLVM on the CPU; Godot's own counters stay ~2.4 GB. Bisect: 9.8 GB on 12 Dec ead20e4, creeping with each merge, over 13 GB
+  from #314 (box light + lamp caustics inlined into creature/body/seagrass light()). With swap, main c69d34e: 6 frames, 14 min.
+  Not a game memory problem (a GPU compiles these elsewhere); fewer malloc arenas and jemalloc did not help.
+
+## 0.6.0-dev (18 Dec 2026, key frame lead): the game lagoon is lagoon_v8 + its grown reef by default
+- Blind pair gv8 (two Fable critics, labels swapped, 5 views, style A, TAA): lagoon_v8 dress + reef cells_v080 beat
+  lagoon_keyframe on all five views in both runs (plans/look/v8/critic/critic_gv8_game_v8_reef.md; gap 6 "70 % bare sand").
+- TestLevel.DEFAULT_DRESS = res://world_dress/lagoon_v8.json; reef cells load by default from res://assets/world/reef/cells_lagoon_v8
+  with the lib res://assets/world/reef/lib_v8e (only with that manifest). Old look: AO_DRESS=res://world_dress/lagoon_keyframe.json
+  AO_REEF_DIR=off. coherence_shots follows AO_DRESS, else lagoon_v8.
+- tests/test_v8_default.gd (D1-D4: default dress, cells present, every cell reference resolves, lib material; --fault plants a
+  missing mesh) in run_all.sh. FALLBACK: main 0995612 (before this change).
+
+## 0.6.0-dev (18 Dec 2026, aquarium sandbox round 6): tanks seen through real window optics; the gallery lit by its tanks
+- Root of the glass artifacts (doubled edges, offset sheets, mirror blobs): the water volume looked up what lay behind the glass
+  in the finished frame (screen-space refraction and mirror), wrong for anything off screen or hidden. Port view
+  (look/port_view.gdshaderinc): in a windowed tank seen from air every lit vertex moves onto its air ray (exact flat-port solve,
+  tools/probes/port_view_check.py) at its true water path; the water skips its lookups (AO_PORT_GEOM=0 = old path). Outside
+  tanks POSITION is the plain transform, so the lagoon draws as before. POSITION is written on every path (a partial write
+  collapsed every object outside a tank in the first build).
+- WaterVolume window light (window_light_k): diffuse spots outside the pane on room layer 2 from the window's luminance x area.
+- DressCell seat rays mask to layer 1 (static ground): a coral was seated on the manta blockout swimming over it.
+- Aquarium profile round 6: great tank 26 x 6 x 20 m, gallery lit only by its tanks, great lamps x0.65 (near sand 86.8 -> 82.0 L*),
+  display reef wall habitat with damsels and a wrasse, waterline behind the fascia, near-black walls; schools keep their record's
+  home radius. Checks in sandboxes/aquarium/PASS.md round 6.
+
+## 0.6.0-dev (18 Dec 2026, scene integrator): style A is the game default (Gary 18 Dec 17:08Z "Style A should be the default now")
+- New adapters/godot/ao_style.gd (AoStyle.current()): the one place the game reads AO_STYLE. Unset = "nemo" (style A, baseline A35);
+  AO_STYLE=off|none|legacy|today = the pre-flip look (what unset drew before); any other name passes through. The 12 game readers
+  (world_root, mannequin, body_skin, mover_shade, grass_field, caustics_map, world_textures, fft_sea, creature_school_mesh,
+  dress_cell, coherence_shots, aquarium_main) call it instead of OS.get_environment("AO_STYLE"). tests/test_ao_style_default.gd (+ planted fault) in run_all.
+- FALLBACK: pre-flip main = a7ef8ed (AO_STYLE unset drew the old look there; on this tree use AO_STYLE=off).
+- Offline asset builders (creatures/maker ao_style.py, tools/lagoon_dress kf_paint.py) are unchanged: unset still builds the base assets,
+  AO_STYLE=nemo builds the style A set the game loads.
+
+## 0.6.0-dev (14 Dec 2026, sand thread): shells lie on the finished ground (ShellBedView 0.2.0)
+- Style A chain (A35 gate): two bright specks on the gate sill. Root: ShellBedView laid its tiles on the first physics frame,
+  before GameRoot.seat_dress() seated the dressing and laid the sand skirts and banks (foot3 sill), so shells sat on the bare
+  floor under them and poked through. Fix: GameRoot holds the shell beds until seat_dress() is done (ShellBedView.hold/release);
+  AO_SHELL_HOLD=0 = as before, for pairs. A first idea (a settling rule rolling shells off convex highs) moved none and was dropped.
+
+## 0.6.0-dev (14 Dec 2026, style A lever A8, WON blind A52 7.1 v 6.7 / 7.0 v 6.4): schools stack in depth in shallow water instead of lying in one flat sheet
+- Root: the depth band (depth_lo off the floor, surface_clear under the surface, 2 BL soft edges) needs ~8-10 BL of water; the
+  2.4 m lagoon is 4.7 trevally BL, so zlo > zhi and both edges became one stiff spring pressing every fish to a single height
+  (flat floor: fish y p10-p90 0.02 m). The lead's G3 critics (both runs) named "one flat sheet at one height" the next fish hold.
+- Fix (school_sim, every species): where the clearances take more than 45 % of the column, both shrink in proportion and the soft
+  edges become a quarter of the band (band_fit, default on; golden traces keep abs_depth). New S29: 2.4 m water, 160 trevally:
+  thickness 0.02 -> 0.44 m, nobody within 0.3 m of surface or floor; planted old band fails. The test sets band_fit through school_node.overrides.
+## 0.6.0-dev (14 Dec 2026, style A round A7b, WON blind): a pale pectoral instead of a dark tick on every fish
+- Lead's A31 hold: the pectoral was an identical dark tick on every fish ("a row of stamped commas"). fin_flank 0.5 (nemo fins):
+  fins over the flank, ahead of the anal fin (fin_flank_x), take the flank's light in its tint. Blind A51 (clean shots 0.5.2):
+  WON both label runs, 7.1 v 6.7 and 6.7 v 6.3; 0.26 % of the frame moved (fish only). School view vs A6b: C5px 2.10 -> 2.10 x.
+- The shader also carries tone_spread (per-fish value, default 0 = off): A7a (diffuse only) measured a tie and is not on.
+
+## 0.6.0-dev (14 Dec 2026, scene integrator): coherence_shots 0.5.2; movers' shadow scatter stays 0.4
+- tools/coherence_shots.gd 0.5.2: AO_COH_VIEWS saves a subset but runs every view, so each view is shot at the full run's frame.
+  Shader TIME (grass sway, caustics, swim waves) and the TAA jitter phase run on the frame count even while the game is paused; a
+  gate,wide-only run differed from the full run on 24 % of the gate frame with no change. Pairs rendered from view subsets before
+  this (school-only fish levers, scatter, tiny shells) compared frames shot at different moments.
+- Scatter 0.4 -> 0.25 (look lever AO_SHADE_SCATTER) first won a subset-run pair, which the clock fault confounded; on full runs it
+  moves 0.16 % of the school view (max 16 levels): tie by measurement, cost unchanged, so not adopted (default stays 0.4).
+
+## 0.6.0-dev (14 Dec 2026, scene integrator): A35 stalked corals keep their grown seat
+- world_dress/dress_cell.gd (surfaces thread 9c91a23): when a conformed skirt is laid and seated items follow it (A32 reseat), a
+  STALKED piece (its foot, the verts within 3 cm of its lowest point, spans under 40 % of its plan) keeps its seat; wide pieces
+  (stones, rubble, mounds) still bed in. On by default; AO_STALK_KEEP=0 turns it off for pairs.
+- Blind: won player/key/gate/wide in both label runs vs A32 (school tie): the table coral keeps its flared foot meeting the
+  bank instead of a pale peg sunk 5 cm into the sand. Record papers/process/coherence/style_a1/a48/critic_fable_a48_stalk_keep.md.
+- A34 = girl suit A23 (main #344, critic_fable_a46_suit).
+
+## 0.6.0-dev (14 Dec 2026, scene integrator): A33 movers' shadows by caster height on by default under style A
+- adapters/godot/mover_shade.gd (look thread 9c65b50): MoverShade.ON is now on whenever AO_STYLE=nemo (AO_MOVER_SHADE=0 turns
+  it off for pairs, =1 forces it on in any style). Movers (fish, the girl) stop casting into Godot's sun map; their shade is
+  a soft pool whose darkness falls with caster height (look/mover_shade.gdshaderinc in sun_under, every receiver).
+- Blind: mover shade vs M31 won player/key/wide/school in both label runs (gate tie): the stamped dash field and hard ring
+  shadows under schools become a soft pool and tint; grounding kept by static contacts. Record
+  papers/process/coherence/style_a1/a45/critic_fable_a45_mover_shade.md. Speed check skipped (Gary 14 Dec 14:36Z).
+- Girl suit A23 (teal-slate, matte) reaches this branch from main (#344, won blind vs A32, critic_fable_a46_suit).
+
+## 0.6.0-dev (14 Dec 2026, scene integrator): A32 foot3 sand bank (won blind vs foot2, both runs)
+- world_dress/lagoon_keyframe.json 1.2.0: foot3 banks (surfaces b7e67e4): higher arch bank (h 0.34, w 1.7, reach 1.9 m) and
+  Bommie_3 (h 0.30), the bank lowered under any roof (bank_soft 3); pieces SB_Skirt_0_v18c_bank_foot3 / SB_Skirt_3_bank_foot3
+  in assets.lock. dress_cell: items seated on a conformed skirt follow its laid surface (reseat). export_pieces = the surfaces
+  builder of fill3 / foot2 / foot3 (skirt_fill, bank_w / bank_reach / bank_soft per item).
+- Blind: foot3 vs foot2+reseat won player/key/gate/wide in both label runs (school tie): foot2's arch stood on squared pillar
+  feet over a dark undercut slot; foot3 buries them with a soft drift seam. Reseat alone vs A31 was a tie. Holds: dark lumpy
+  gate sill, plain shaded bank face, the table coral's stalk foot buried by the reseat. Record
+  papers/process/coherence/style_a1/a43/critic_fable_a43_foot3.md.
+
+## 0.6.0-dev (14 Dec 2026, scene integrator): style A game baseline A31 lands in main (AO_STYLE=nemo)
+- The style A blind chain (plans/look/STYLE_AB.md, A1..A31; each round won a label-swapped blind pair, records in
+  papers/process/coherence/style_a1/) ran on the integrator's tree. Main already had most of it through the look, fish and
+  sand PRs; this brings the rest, so AO_STYLE=nemo alone draws A31 (plus main's wet sand and glint fix, PR 340):
+  - A29 warm palette table: STYLE_A_LUT = look/lut/style_a_v7c_warm.png (style_a_v7c.png = the table before).
+  - A30 sand bank at the arch and Bommie_3 feet (foot2): world_dress/lagoon_keyframe.json 1.1.0 carries the foot2 banks,
+    dress_cell lays conform skirts on the real floor at seat time; A21 fill3 skirts and A20 table v68 pieces now in assets.lock.
+  - Style light law (look/style_light: nemo wrap 0.25) on ground and far seabed, sand skirts' contact shade (contact_k) and
+    sediment skirt (look/sediment_skirt), coarse hard ground (G.rub), filtered patch edges, seagrass root dust, rock grain only
+    where its features read, rock/coral bake tools (bake_surfaces, kf_paint, export_pieces skirts, coral_scene, rock_bommie).
+  - GameRoot owns the seagrass field (adopt_grass), so shot tools draw the game's blades.
+  - coherence_shots 0.5.1: AO_TAA=1 (TAA as on the Mac; every blind pair since A22), AO_AO.
+  - v8 lagoon layout data v0.4.18 (corals on hard ground only, R16).
+- Lost levers stay out (mirror soft/bare/contact, G3 grass, seam trial off by default). Default style (AO_STYLE unset) unchanged.
+
+## 0.6.0-dev (14 Dec 2026, sand thread round 1): the sea floor is wet sand, not dry paint
+- Gary 14 Dec 06:10Z "warmer ... inviting, alive and soft". The ground paint (BIBLE sand f0e1c0) is dry sand; under water the
+  floor now takes the wet law (look/wet_ground.gdshaderinc, Lekner & Dorf 1988, a 0.48): ground_surface, the far sand tiers
+  (seabed_surface sand_lock) and the far stand-in floor (water_far_sand), one switch AO_SAND_WET (global water_sand_wet, 1 on).
+  Player view on A29: lit sand L* p50 80.2 -> 77.5, b* 13.0 -> 15.2, a* unchanged. Blind Fable pair vs A29: won both views.
+
+## 0.6.0-dev (14 Dec 2026, sand thread): glint bug - far sand glints keep their grain's light
+- Gary 14 Dec: big white dots over the far sand ("glint bugs"). Root: WorldSurface Glitter drew each glint as a 1-3 px dot
+  lit the same at any distance (hot ones 100x the sand), so 10-25 m dots stayed white through the water haze and bloomed.
+  Fix in the source (WorldSurface.ush master in the project files, regenerated): the grain's mirror light is fixed and spread
+  over the dot's real ground area (GL_AREF = one dot at the 1.5 m hand-over), N grains per cell send N; ground_surface reads
+  the energy (S.glint, S.ghot) instead of decoding it from the roughness pull. Player view: 25 dots gone (18 beyond 8 m),
+  0 new. Picture plans/sand/glint_dots_fix_14dec.jpg; plan plans/sand/SAND_10.md.
+## 0.6.0-dev (14 Dec 2026, fish thread): fixed school clock for cost lines
+- FishSchool.restart(t, dt): the school starts again from its seed, as at _ready, and is stepped t s at a fixed dt (drawn each step).
+- perf_runner --school-t S: at each station (after its teleport) every school restarts and steps S s, so the fish in view are the
+  same in every run of a tree. Before, the schools ran on frame time from game start: A25 run twice moved keyframe_view's main
+  triangles 878,387 -> 967,355 (+10 %) and crossed two cost-line bars on an unchanged tree. With --school-t 20, two runs of
+  keyframe_view: 1,468,224 vs 1,466,709 triangles (0.1 %; the fish still swim during settle and measure).
+- cost_line.sh 0.2.0 passes --school-t 20 by default (COSTLINE_SCHOOL_T=off = the old clock, to compare with a pre-0.2.0 base).
+- S27 check (tests/test_school.gd): restart vs restart 0.0, restart vs a fresh school 0.0, planted step-on caught.
+## 0.6.0-dev (13 Dec 2026, style A lever a2): fish under a table coral or the arch's lintel keep their depth
+- Before: a fish's floor was the first face hit from 40 m ABOVE its home, so under a table plate or the arch's lintel that top face
+  was its floor and the depth band lifted it into the underside (S25: 90 % of fish-steps under a plate pressed within 0.15 m of
+  it; the swept guard kept them out of the rock, so they lay against it). After: the floor is the first face below the fish
+  (env floor_below; school_node._floor_below tries the old ray first and casts from the fish only when that face is above it, so
+  open-water fish are bit-identical). S25: 0 %.
+- Moves the baseline's school 0 slightly (a few of its fish swim under kf_table_5): life_probe school view box 200-774 -> 198-776 px.
+
+
+## 0.6.0-dev (14 Dec 2026, cost lever for a + b): fish too small on screen cast no shadow
+- Cost line A24+A25 (lead, c900449): keyframe_view shadow tris 531k -> 653k (+23 %). school_node shadow_px 16: a fish under 16
+  rendered px long (the lod_px measure) leaves the shadow proxy. Cloud perf runner, same checkout, 480x270: keyframe_view shadow
+  tris 673,455 -> 421,169 (-37 %, below A23); main draws/tris unchanged (162 / 980,840); floor_look_down unchanged.
+- Main draws (+17 / +22) are not touched: they are the wrasse's LOD0 surfaces in each pass plus the arch school's LOD2.
+
+## 0.6.0-dev (13 Dec 2026, v8 second species): sergeant major (Abudefduf vaigiensis) shipped for the schools
+- New export assets/creatures/abudefduf_vaigiensis (maker record damsel.json, body 0.11 m, LOD0 13.4k tris, 5 collision hulls,
+  rig checks RG1-RG3 pass) and school record 'damsel' (20 fish, home 0.8 m, coat = record's yellow back + five bars under style A
+  light terms: STAND-IN coat). S24 checks a group hangs over its coral. Not placed in lagoon_keyframe.json (the coherence lead
+  places it in the v8 layout). Known maker gate gaps shared with the other finished fish: OP3, GP1, GP3, UJ1, MX1, SR1, P8; coat:
+  the lower bar ends break into dots.
+
+## 0.6.0-dev (13 Dec 2026, style A lever b): the hero wrasse drawn with its coat (no more white fish)
+- Before: in PR 327's renders the hero wrasse was a flat pure-white silhouette (critics: "a missing material", odd one out, key and
+  wide capped at 6). After: it draws its warm coat, lit like the trevally (key view crop, before/after in the PR).
+- ROOT (two faults, one effect): (1) the project files store adds a C2PA provenance chunk (caBX, +5770 bytes, same pixels) to every
+  PNG uploaded to it, so the far LOD atlas's lock md5 (taken from the maker's file) never matched and tools/fetch_assets.py refused
+  it; (2) Godot's glTF importer links the far atlas (named in the material's extras, "beside the GLB") only if the PNG exists when
+  the GLB is FIRST imported, and keeps that result. A ~50 px wrasse is drawn at LOD1, so it took the glTF default white albedo.
+  Fixed where each starts: fetch_assets accepts a store PNG whose bytes minus caBX equal the lock md5 and writes the maker's bytes
+  back (checked on all six caranx_melampygus_nemo and thalassoma_lunare atlases); fish/creature_school_mesh.gd loads the atlas the
+  export names (alien_ocean.textures) whenever the import did not link one, and reports a named file that is missing.
+- Same fault on any machine that imported caranx_melampygus_nemo before its atlas was fetched: its far fish drew untextured too.
+  Where the import did link it, nothing changes (an imported texture is kept as it is).
+- S23 (no white fish): every LOD surface of every shipped school asset and style candidate has a coat texture; fails on the old
+  code (caranx_melampygus_nemo + thalassoma_lunare LOD1/LOD2), planted fault caught.
+- lagoon_keyframe.json: school 3 = hero wrasse (count 1, home [0.15, 2.3, 0.4], tether 0.45 m, host kf_table_5; v8 fields round 2).
+  Its coat is the record's warm round-6 coat under style A light terms: STAND-IN until a style A wrasse coat is grown.
+
+## 0.6.0-dev (13 Dec 2026, style A lever a): a juvenile trevally school through the open arch (split from PR 327)
+- Before (baseline A22): the key, wide and gate coherence views show no fish; the school view shows the two fixed trevally schools.
+  After: 120 juvenile trevally (0.2 m) on a ~42 m loop through the gate and round BEHIND the arch, seen through the opening in key,
+  wide and gate at the shot (life_probe t 6 s: key 58 of 120 seen at 13.6 m, wide 47 at 13.1 m, gate 63 at 10.7 m; school view: 46
+  far fish at 18.7 m behind school 0). Schools 0 and 1 are the baseline's, bit for bit (life_probe numbers identical to A4 / PR 329:
+  school camera pose, boxes, depths), so the school camera does not move. The lead's split of PR 327 (life round 2 lost key/wide/school
+  on the white wrasse and school 0; the arch school won the gate): plans/look/v8_life/v8_schools_fields.md.
+- M31 D11 lead path (core/m31_school/school_sim.gd): a few informed fish (Couzin et al. 2005) pursue a point travelling a closed path
+  and ease their speed to keep with it; the rest only school; the home tether follows the travelling point. The school strings out
+  behind its leaders and bends where the path turns (the comma). No path = no change (golden trace unchanged). S21 checks it.
+- FishSchool: path, path_speed_m, path_phase_m, lead_frac, home_radius_m, curious, spawn_len_m, a per-species look (school_species.json
+  'look', 'look_in_style'.<style> for a species without that style's export).
+- Fish placement is ONE manifest field shared with the coherence tools' v8 layouts: the dress manifest's `schools` (TestLevel
+  manifest_schools -> DressCell.school_configs). Each entry: home (required), frame ("world" = home in world metres; default the
+  layout frame through DressCell.to_world), species, count, size (body m), seed, path (+ path_phase_m, path_speed_m, lead_frac), tether,
+  curious, spawn_len_m, anchor + host (a hero's coral). No `schools` (or no manifest): the two trevally schools at the fixed homes.
+- world_dress/lagoon_keyframe.json `schools`: 0 and 1 = the fixed homes (frame world, seeds 1 and 2, record count and tether); 2 = the
+  arch school (seed 3). The hero wrasse is NOT in this lever (lever b: it renders flat white under AO_STYLE=nemo); its species record
+  and export lock entries ride along unused.
+- Not in this lever: the fish floor under overhangs (a school 0 fish under a table plate takes the plate's top for its floor) =
+  its own lever (it moves school 0 slightly).
+- tools/life_probe.gd: headless: fish per coherence camera (in frustum / seen past rock) at the shot's moment, a ray-cast depth
+  picture per view with the fish on it, a layout-frame plan with rock at fish height and the school paths.
+## 0.6.0-dev (12 Dec 2026, M31 D11 round 3): rock blocks the fish's sight of her
+- school_sim world_queries (main thread): occ_rays (4) line-of-sight rays per actor per step from her to the next fish in
+  turn, through the school's own segment_hit; a hit hides her from that fish's vision (lateral line and hearing still go
+  round rock). Skipped for actors beyond any fish's sight. A 120-fish school is re-tested every second.
+- Checks F14 (test ray hook: walled 0 % aware, open 100 %, 4 rays a step) and S28 (Jolt: the wall hides the school, no
+  wall hides none; main thread +0.00 ms a frame, measured -0.004). S1-S19, monkeys, game root 4/4 at 30/60/120 pass.
+- Cost review against main (coordinator ask): root tick no change (noise +-0.5 ms, both over 5 ms on the cloud CPU);
+  schools' main thread S10 0.82 vs 0.87 ms; senses +0.24 ms per 120-fish step on the worker. A staggered sense update
+  was tried and dropped (awareness jumped 0.33 a step, failing F7).
+
+## 0.6.0-dev (12 Dec 2026, M31 D11 round 2): the fish see by the sky's light and hear her breath and splashes
+- fish_senses.light_level: the sky clock's light on the sea (lux) down to the school (Beer-Lambert, Kd = a + bb at green,
+  0.06 /m here) mapped over fish vision's 5 decades (starlight 0 .. 100 lux 1; full moon 0.25). game_root sets every
+  school's sim.light each tick from the sky the last tick left (before: never set, so schools always saw as at noon,
+  and the school's own night behaviour, dimmer neighbour vision and more wander, never ran).
+- core/m31_school/girl_noise.gd: her noise from the game's own events: finning by speed, 125 dB while an exhale begun
+  under water runs out (the breath clock's count, as bubbles.gd reads it), 150 dB held 0.3 s at each surface crossing
+  (the swimmer's splash cooldown). game_root feeds it each tick (girl_noise_db).
+- Checks F12, F13 (test_fish_senses.gd) and G11 (test_game_root.gd: all 4 cases pass at 30/60/120 fps, rates agree 0 cm).
+- No lamp yet in the game (only the test level's AO_TEST_LAMP light): actor field "lamp" is ready for it.
+
+## 0.6.0-dev (11 Dec 2026, M31 D11): fish notice the girl only through real senses
+- New core/m31_school/fish_senses.gd: vision (sighting range 4.8 / c from the water's beam attenuation, her size, her
+  motion, ambient light, her lamp, the 60 deg blind cone behind), lateral line (her moving water, 1.5 source lengths x
+  cube root of speed, all round, dark too, nothing when she is still), hearing (20 log r spreading against a 95 dB
+  threshold; hearing alone = alert 0.55, no flight; a +15 dB loud onset = Mauthner startle). Awareness per fish per actor
+  rises to the strongest sense and fades over 4 s, same curve at any step size.
+- school_sim.gd D10: every reaction to an actor (make way, curious circling, observer ring, ride escort, startles) is
+  scaled by the fish's awareness (smoothstep 0.2-0.6); a startle needs awareness >= 0.5. Fish that have not sensed her
+  learn of her only through the startle cascade. senses = false is the old omniscient school (S1 golden runs with it).
+- game_root fauna phase: the player's view carries noise_db from her speed; schools get the lagoon's beam attenuation
+  (0.086 /m, 56 m sighting range). Not yet wired: sky-clock light into sim.light, her lamp, exhale/splash events.
+- Checks F1-F11 (SENSES_PASS.md, tests/test_fish_senses.gd, tests/run_fish_senses.sh); S9 rush wave reach median drops
+  0.68 -> 0.50 (fish that have not sensed her no longer flee on their own; still passes).
+## 0.6.0-dev (11 Dec 2026, sandboxes S1 round 1): the aquarium sandbox and the shared water volume + glass
+- Gary 11 Dec (Proceed): small sandbox modules on the one game core, aquarium first. Plan + audit: project files
+  plans/sandboxes/PLAN.md. sandboxes/README.md (rules), registry.json, sandbox_check.py (SB1 one-way references, SB2 no
+  copied core code, SB3 each sandbox's test; warn until 18 Dec, self-test with planted faults). Nightly runs both.
+- S1 aquarium (sandboxes/aquarium/: profile.json + tank.gd composition only): public-aquarium gallery, 12 x 6 x 5 m tank,
+  15 cm acrylic window, trevally + lagoon baitfish schools in the tank. tests/run_aquarium.sh AQ1a-d at 30/60/120 fps;
+  planted fault (tank walls without collision) caught. run_aquarium.command for the Mac.
+- New shared pieces: WaterVolume (adapters/godot/water_volume.gd + look/water_volume.gdshader: enclosed water, WaterQuery
+  shape, the lagoon's water model drawn between eye and scene, flat-port refraction, Fresnel, glass tint) and GlassPane
+  (adapters/godot/glass_pane.gd + look/glass_pane.gdshader: acrylic / float glass reflection, edge colour by path length,
+  collider).
+- Roots fixed on the way: (1) a school's floor rays started 40 m above its home, so any roof over the water (the tank's
+  room; a cave ceiling over a pool) read as the floor: they now start at most 0.5 m over the school's water
+  (school_node.gd; run_school.sh still all green). (2) GameRoot schools take their own water_y (enclosed water).
+  (3) The eye metered the sky even indoors (a night gallery opened to moonlight EV and the lit tank went white):
+  WorldRoot/GameRoot interior_lux makes the eye meter the room. test_game_root 4/4 still pass.
+
 ## 0.6.0-dev (4 Dec 2026, M04 motion hybrid lever 4): the swim measured against people's underwater kick
 - J71 swim calibration (tests/check_swim_calib.py + tools/mocap/swim.py): B101's cruise and sprint measured the way the
   swimming papers measure the dolphin kick (sources and bands: plans/girl_body/motion_hybrid/lever4/swim.md). Before: 14
@@ -34,6 +316,22 @@
   pushing on a steep ramp jittered the hands otherwise).
 - Still out of the people bands (INFO): walk cadence/stride (short quick steps), foot pitch (no heel strike/push-off),
   pelvis bob and list, run elbows too open. Next lever: the foot rocker and real double support.
+## 0.12.0-dev (5 Dec 2026, reef life 0.1.0 pilot): grown reef life on the Wall, streamed with its cell
+- Port, not new rules: World Sketch's SurfGrow (settlement, stands, growth, crowding, death, cover caps; seat on the skin; L25
+  standoff 1.24) now grows on the ground the game DRAWS (tools/reef/reef_skin.gd writes the live 2 m triangles), so no colony
+  stands clear of it. The World Sketch wall sets were grown on rock meshes the game does not load (6 % of the Wall set within
+  1 m of the game's ground), so they are regrown, not copied. Substrate record keeps sand bare (loose cover > 0.12 m).
+- Meshes from the colony maker as it is (v28, Gary's 12 Nov regrown set), kind x tilt band (0/45/90) x 2 variants x its three
+  detail levels (2.5k / 300 / 80-500 tris), grown on a tilted seat (tools/reef/bake_kinds.js).
+- world_dress/reef_cell.gd: MultiMeshes per tier and mesh; a worker picks the instances each tier can show at the eye (size x
+  distance: 6 r / 25 r / 70 r, at most 80 m) so the GPU is given only those; the shader draws each one exactly in its window
+  and rides the ground's CDLOD morph (dy to the coarse ground per instance; TerrainCells.add_morph_material). Collision as data:
+  hard colonies' own hulls, soft ones (fans, whips, black coral) as swim-through spheres, one 8 m chunk a frame.
+- stream_loader 0.2.1: a cell's file part is instanced on a worker; .scn cells. GameRoot cells_dir = assets/world/reef/cells.
+- Pilot cell 2,-2 (crest, face and foot of the Wall): 8,084 colonies, 15 kinds. tests/test_reef_cell.gd R1 seated (0 floating
+  > 2 cm), R2 nothing drawn crosses, R6 worst view 84k drawn / 343k given / 58 calls, R7 0.4 ms to add, 1.7 MB, R8 collision
+  (worst chunk 0.55 ms). Planted faults seat_up, no_standoff, no_pick all caught.
+
 ## 0.12.0-dev (4 Dec 2026, M12 streaming 0.2.0): the 4 x 4 km island world, streamed with no loading
 - AO_WORLD=island: the eroded atoll (World Sketch erosion grids, island 600 m at 1 m + flank 3.2 km at 8 m, falling to the
   abyss past the flank) is one height record, core/world/world_height.gd; IslandTerrain now reads the same record.

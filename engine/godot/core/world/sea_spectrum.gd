@@ -140,7 +140,7 @@ static func derive(p: Dictionary) -> Dictionary:
 	var wp := sqrt(G * kp * (1.0 + pow(kp / KM, 2)))
 	var d := {"U": U, "Omega": om, "kp": kp, "cp": cp, "alpha_p": alpha_p, "gamma": gamma, "sigma": sigma,
 		"ustar": ustar, "alpha_m": alpha_m, "wp": wp, "wind": deg_to_rad(float(p.get("wind_deg", 0.0))),
-		"calm_k": float(p.get("calm_k", 0.0)), "depth": float(p.get("depth", 100.0)),
+		"calm_k": _calm_k(float(p.get("calm_k", 0.0))), "depth": float(p.get("depth", 100.0)),
 		"cascades": p.get("cascades", CASCADES), "ring_hi": p.get("ring_hi", RING_HI)}
 	var hs := maxf(float(p.get("swell_hs", 0.0)), 0.0)
 	var ws := TAU / maxf(float(p.get("swell_tp", 12.0)), 2.0)
@@ -244,3 +244,9 @@ static func spec_vectors(d: Dictionary) -> Array:
 	return [Vector4(d.kp, d.cp, d.alpha_p, d.gamma), Vector4(d.sigma, d.alpha_m, d.Omega, d.wp),
 		Vector4(d.wind, d.swell_a, d.swell_w, d.swell_dir), Vector4(d.swell_s, d.swell_norm, d.swell_gamma, SEED),
 		Vector4(d.depth, d.calm_k, 0.0, 0.0)]
+
+## lever AO_CALM_K (look thread 19 Dec): the slick's cut-off for a slicked sea (calm_k > 0, the lagoon), rad/m. A calm cut
+## removes the capillaries that focus the light net in the first metre (rock tops ~1.2 m deep read a soft net). Unset = the record.
+static func _calm_k(k: float) -> float:
+	var e := OS.get_environment("AO_CALM_K")
+	return float(e) if k > 0.0 and e != "" else k

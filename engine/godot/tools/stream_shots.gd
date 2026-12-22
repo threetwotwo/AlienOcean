@@ -12,6 +12,9 @@ var shots := []
 var si := -1
 var wait := 0
 var settled := 0
+var ss := 1.0
+var out_size := Vector2i(1280, 720)
+var settle_n := 12
 var before := false
 var turn := false                  # "turn": the look turnaround (Gary 5 Dec "looks right from all angles"): 6 above + 10 under
 var above := false                 # "above": in-game drone views over the island, real sea, sky and light (Gary 4 Dec)
@@ -27,7 +30,14 @@ func _init() -> void:
 	above = a.size() > 3 and a[3] == "above"
 	turn = a.size() > 3 and a[3] == "turn"
 	DirAccess.make_dir_recursive_absolute(out)
-	root.size = Vector2i(w, h)
+	# coherence shot settings (plans/look/COHERENCE.md, two-style study 12 Dec): AO_SHOT_SS supersample (render larger, save at w x h),
+	# AO_MSAA 2/4/8, AO_SETTLE frames after the streamer goes quiet (default 12)
+	ss = float(OS.get_environment("AO_SHOT_SS")) if OS.get_environment("AO_SHOT_SS") != "" else 1.0
+	out_size = Vector2i(w, h)
+	root.size = Vector2i(roundi(w * ss), roundi(h * ss))
+	var ms := OS.get_environment("AO_MSAA")
+	if ms != "": root.msaa_3d = {"2": Viewport.MSAA_2X, "4": Viewport.MSAA_4X, "8": Viewport.MSAA_8X}.get(ms, Viewport.MSAA_DISABLED)
+	if OS.get_environment("AO_SETTLE") != "": settle_n = int(OS.get_environment("AO_SETTLE"))
 	g = GameRoot.new()
 	g.world = "" if before else "island"
 	# the game's own look (as the test level): lagoon pieces, the shared ground material, the authored lagoon dressing
@@ -161,6 +171,34 @@ func _turn_shots(wh: WorldHeight) -> void:
 	var sw := Vector3(ctr.x - 40.0, sy - 0.5, ctr.y + 30.0)   # just under the surface, looking level across the lagoon
 	shots.append(["t%02d_just_under_level" % n, sw, sw, sw + Vector3(-30.0, -0.5, 30.0), false, true]); n += 1
 	_place_shots(wh)
+	# World Maker rock views (level design R4): the profile's own cameras for the grown rock, island frame (x east, y north, z up)
+	var rk := 1
+	for v in wh.rock.get("views", []):
+		var ve: Array = v.eye; var vl: Array = v.look
+		var ce := Vector3(ve[0] + wh.origin.x, wh.surface_y + ve[2], -ve[1] + wh.origin.y)
+		var cl := Vector3(vl[0] + wh.origin.x, wh.surface_y + vl[2], -vl[1] + wh.origin.y)
+		shots.append(["r%02d_%s" % [rk, v.name], ce, ce, cl, false, true]); rk += 1
+	# World Maker heads views (level design R5): the profile's cameras for the Giant Heads forest (same frame)
+	var hk := 1
+	for v in wh.heads.get("views", []):
+		var he: Array = v.eye; var hl: Array = v.look
+		var ce := Vector3(he[0] + wh.origin.x, wh.surface_y + he[2], -he[1] + wh.origin.y)
+		var cl := Vector3(hl[0] + wh.origin.x, wh.surface_y + hl[2], -hl[1] + wh.origin.y)
+		shots.append(["h%02d_%s" % [hk, v.name], ce, ce, cl, false, true]); hk += 1
+	# World Maker cave views (level design R19): the profile's cameras for the ported cave set (same frame)
+	var ck := 1
+	for v in wh.caves.get("views", []):
+		var ke: Array = v.eye; var kl: Array = v.look
+		var ce := Vector3(ke[0] + wh.origin.x, wh.surface_y + ke[2], -ke[1] + wh.origin.y)
+		var cl := Vector3(kl[0] + wh.origin.x, wh.surface_y + kl[2], -kl[1] + wh.origin.y)
+		shots.append(["c%02d_%s" % [ck, v.name], ce, ce, cl, false, true]); ck += 1
+	# World Maker landform views (level design R9): the profile's own cameras, e.g. the Gate pass (same frame)
+	var gk := 1
+	for v in wh.views:
+		var ge: Array = v.eye; var gl: Array = v.look
+		var ce := Vector3(ge[0] + wh.origin.x, wh.surface_y + ge[2], -ge[1] + wh.origin.y)
+		var cl := Vector3(gl[0] + wh.origin.x, wh.surface_y + gl[2], -gl[1] + wh.origin.y)
+		shots.append(["g%02d_%s" % [gk, v.name], ce, ce, cl, false, true]); gk += 1
 	# colour match probes (pale square from above, r3 critique): looking straight down at open lagoon sand from 3 m, on the
 	# drawn lagoon tile (c1) and on the streamed ground just outside it (c2); AO_LIVE_PAINT=1 draws the streamed near ground
 	# with the far tiers' paint instead of the ground material (A/B)
@@ -179,7 +217,12 @@ const PLACES := [["wall", 250.0, 20.0, 60.0], ["canyons", 200.0, -110.0, 40.0], 
 func _place_shots(wh: WorldHeight) -> void:
 	var sy := wh.surface_y
 	var k := 1
-	for pl in PLACES:
+	# the record's places when the world descriptor lists them (World Maker 0.1.1, level design R3), else the old copied list
+	var list := PLACES
+	if not wh.places.is_empty():
+		list = []
+		for p in wh.places: list.append([p.name, float(p.x), float(p.y), float(p.r)])
+	for pl in list:
 		var c := Vector2(pl[1], -pl[2]) + wh.origin
 		var r: float = pl[3]
 		# the deeper side: the direction (of 16) whose ground r + 12 m out is lowest
@@ -190,17 +233,19 @@ func _place_shots(wh: WorldHeight) -> void:
 			var y := wh.y_at(q.x, q.y)
 			if y < lo: lo = y; best = d
 		var cy := wh.y_at(c.x, c.y)
+		# viewing distance: the water's reach, not the place's size (R3: the Wall's r 60 put the camera 72 m out, all fog)
+		var dv := minf(r + 12.0, 30.0)
 		for j in 2:
 			var d: Vector2 = best if j == 0 else Vector2(-best.y, best.x)
-			var q := c + d * (r + 12.0)
+			var q := c + d * dv
 			var cam := Vector3(q.x, minf(wh.y_at(q.x, q.y) + 6.0, sy - 1.5), q.y)
 			var look := Vector3(c.x, minf(cy + 2.0, sy - 2.0), c.y)
-			shots.append(["p%d_%s_%s" % [k, pl[0], "in" if j == 0 else "along"], cam, cam, look, false, true])
+			shots.append(["p%02d_%s_%s" % [k, pl[0], "in" if j == 0 else "along"], cam, cam, look, false, true])
 		# three-quarter from above (turnaround rule): from the deeper side, high over the place, looking down into it, so its
 		# relief (grooves, the Wall's break, the Gate's two masses) reads against the floor instead of only on the skyline
-		var qa := c + best * (r * 0.9 + 8.0)
-		var ca := Vector3(qa.x, minf(cy + r * 0.7 + 6.0, sy - 1.5), qa.y)
-		shots.append(["p%d_%s_above" % [k, pl[0]], ca, ca, Vector3(c.x, cy, c.y), false, true])
+		var qa := c + best * minf(r * 0.9 + 8.0, 24.0)
+		var ca := Vector3(qa.x, minf(cy + minf(r * 0.7 + 6.0, 22.0), sy - 1.5), qa.y)
+		shots.append(["p%02d_%s_above" % [k, pl[0]], ca, ca, Vector3(c.x, cy, c.y), false, true])
 		k += 1
 
 func _next() -> void:
@@ -232,7 +277,7 @@ func _next() -> void:
 		if not game_shader.has(t): game_shader[t] = m.shader
 		m.shader = game_shader[t] if sh[5] else MAP
 		var tint := Vector3.ONE
-		if sh[4]: tint = {"live": Vector3(0.45, 1.3, 0.45), "far": Vector3(1.4, 1.05, 0.35), "horizon": Vector3(0.4, 0.6, 1.5)}[t]
+		if sh[4] or OS.get_environment("AO_TINT") == "1": tint = {"live": Vector3(0.45, 1.3, 0.45), "far": Vector3(1.4, 1.05, 0.35), "horizon": Vector3(0.4, 0.6, 1.5)}[t]
 		m.set_shader_parameter("tier_tint", tint)
 	g.mounts.set_mount("sea", sh[5])
 	cam.environment = game_env if sh[5] else map_env  # map shots: a plain background, no haze, no exposure (unshaded relief)
@@ -242,14 +287,25 @@ func _next() -> void:
 func _tick() -> void:
 	if si < 0 or si >= shots.size(): return
 	wait += 1
-	if g.streamer == null or (g.streamer.pending.is_empty() and g.streamer.queue.is_empty()): settled += 1
+	var quiet: bool = g.streamer == null or (g.streamer.pending.is_empty() and g.streamer.queue.is_empty())
+	if quiet:   # reef cells too: each draws its colonies over frames and picks them on a worker (ReefCell.idle)
+		for c in _reef_cells(root):
+			if not c.idle(): quiet = false; break
+	if quiet: settled += 1
 	else: settled = 0
-	if settled < 12 or wait < 20: return
+	if settled < settle_n or wait < 20: return
 	var p: String = out.path_join(shots[si][0] + ".png")
-	root.get_texture().get_image().save_png(p)
+	var img := root.get_texture().get_image()
+	if img.get_size() != out_size: img.resize(out_size.x, out_size.y, Image.INTERPOLATE_LANCZOS)
+	img.save_png(p)
 	var nl := 0; var nf := 0
 	for id in (g.streamer.nodes if g.streamer != null else {}):
 		if id.ends_with("|live"): nl += 1
 		else: nf += 1
 	print("SHOT %s (live %d, far %d, after %d frames)" % [p, nl, nf, wait])
 	_next()
+
+func _reef_cells(n: Node, out := []) -> Array:
+	if n is ReefCell: out.append(n)
+	for k in n.get_children(): _reef_cells(k, out)
+	return out

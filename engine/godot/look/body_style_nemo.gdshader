@@ -14,18 +14,19 @@ shader_type spatial;
 render_mode blend_mix, cull_disabled, diffuse_lambert, specular_schlick_ggx;
 
 #include "res://look/water_physics.gdshaderinc"
+#include "res://look/port_view.gdshaderinc"   // aquarium/port windows: the per-vertex apparent position (sandbox thread 18 Dec)
 #include "res://look/caustics.gdshaderinc"
 #include "res://look/style_light.gdshaderinc"
 #include "res://look/body_masks.gdshaderinc"
 
 // linear albedo (the body's COLOR is linear too; the sand is ~0.5)
-uniform vec3 suit_col = vec3(0.048, 0.225, 0.320);    // A4: blue-teal (A3 hue), value lifted ~3x so at 5 m she sits near the rock's shadow side (A3 read L* p50 42 vs rock 65 at her distance: a hole)
-uniform vec3 panel_col = vec3(0.36, 0.17, 0.11);      // A2: a muted coral trim (sRGB ~ 0.64, 0.45, 0.37), not the frame's accent (the coral is)
+uniform vec3 suit_col = vec3(0.018, 0.086, 0.090);    // A23 (won blind vs A32 both runs, 14 Dec, critic_fable_a46_suit): A1's teal-slate, off the water's cyan, ~1.4x A1's value (A4 0.048/0.225/0.320 sat at the water's hue and value: clay)
+uniform vec3 panel_col = vec3(0.26, 0.13, 0.09);      // A23: muted coral trim a value step darker than A2 (0.36/0.17/0.11): quieter than the reef's coral
 uniform vec3 skin_col = vec3(0.62, 0.34, 0.22);       // warm skin (sRGB ~ 0.81, 0.62, 0.51)
 uniform vec3 skin_scatter = vec3(0.55, 0.28, 0.16);   // wrap per channel: how far round the terminator each colour reaches
-uniform float suit_roughness = 0.75;
+uniform float suit_roughness = 0.85;                  // A23: matte neoprene (A5 0.75)
 uniform float skin_roughness = 0.65;
-uniform float sheen_k = 0.35;                         // A5: the suit's soft sun sheen (A1 0.15 read plastic and flat up close; the wet gloss before was 1)
+uniform float sheen_k = 0.18;                         // A23: soft sun sheen, matte (A5 0.35 read glossy vinyl beside the water; A1 0.15)
 uniform float water_rim_k = 0.25;                     // A5 (A6 0.5 reverted 13 Dec: never won blind; the coherence chain judged 0.25): the water's own light caught on her silhouette (the fill from above at grazing view), so the matte suit has an edge in shade too
 uniform float water_rim_pow = 3.0;                    // (a22 lever, AO_GIRL_SUIT) the water rim's falloff: lower = a softer, wider edge
 uniform float rim_k = 0.4;
@@ -40,6 +41,7 @@ void vertex() {
 	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	v_mask = masks_in_color ? COLOR.rgb : vec3(UV.x, UV.y, UV2.x);
 	v_skin = v_mask.x;
+	PORT_VIEW(wpos);   // seen through a window from air: drawn where the bent light shows it (look/port_view.gdshaderinc)
 }
 void fragment() {
 	SPECULAR = 0.1;

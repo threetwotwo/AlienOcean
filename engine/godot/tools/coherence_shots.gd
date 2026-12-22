@@ -4,17 +4,25 @@
 ##   <view>.png        the game frame (the game camera with its underwater view, WorldRoot light, post)
 ##   <view>_mask.png   class mask: every mesh drawn flat in its class colour (CLASSES below), background black (water/sky)
 ##   <view>_depth.png  view distance, grey = metres / DEPTH_M (linear, written as exact sRGB bytes)
-## The game is paused while a view is shot, so the three frames line up pixel for pixel. Read by tests/look_check.py coherence (LC4).
+## The game is paused while a view is shot (its own clock pause, 0.6.0), so the three frames line up pixel for pixel. Read by tests/look_check.py coherence (LC4).
 ## Run: xvfb-run -a godot --path . --rendering-driver vulkan --fixed-fps 15 --script res://tools/coherence_shots.gd -- \
 ##        <pieces_dir> <worldtex_dir> <dress_pieces_dir> <out_dir> [w h]
 ## 0.3.0 (13 Dec): the school camera backs off by the school's own spread, no fish of any school nearer than 4 m.
 ## 0.4.0 (13 Dec): coral meshes drawn by kind in the mask (staghorn / brain / table, blue family; look_check counts them as coral and reports C5px per kind, report only).
 ## 0.5.0 (13 Dec): MSAA off by default. With 4x MSAA every silhouette against water got a dotted 1-px bright rim and rock detail
 ##        read softer; the game has no MSAA (FSR1 + TAA). Key A/B: papers/process/coherence/style_a1/a15/msaa_rim_ab.png.
+## 0.6.0 (20 Dec): the game's own pause (SimClock.paused + the sea's hold), not SceneTree.paused, which froze every camera-following
+##   system at the girl's eye for the fixed views (see _hold).
+## 0.5.3 (20 Dec): fixed views stand on the dress's seat-time ground heights (DressCell.cam: GROUND_MASK, items excluded), not on
+## on_sand(), which hit any collider under the camera (the gate camera sat on the arch in some runs, on the sand in others).
+## 0.5.2 (14 Dec): AO_COH_VIEWS no longer drops views from the run: every view is still set up and waited out, only the
+##   listed ones are saved. Shader TIME (grass sway, caustics, swim waves) and the TAA jitter phase run on the frame count, so a
+##   subset run shot its views at other times than the full run: 24 % of the gate frame differed with no change (gate,wide alone).
+## 0.5.1 (13 Dec): AO_TAA=1 turns TAA on (the game on the Mac runs FSR1 + TAA); every blind pair since A22 renders with it. AO_AO picks the AO mode.
 ## FIXED SHOT SETTINGS (12 Dec, after the aquarium thread found cloud previews shot before TAA settles): settle 48 frames per
 ## view, no MSAA (0.5.0; AO_MSAA=4 for 4x), rendered at 1.5x and filtered down (AO_COH_SS). Every coherence/style critique uses these.
 ## Env: AO_HOUR (default 10.5), AO_COH_SWIM (seconds the girl swims before the shots, default 6), AO_COH_SETTLE (frames per view
-##      before saving, default 48: SDFGI and TAA settle), AO_COH_SS (supersample factor, default 1.5), AO_MSAA=4 (4x MSAA; off by default since 0.5.0), AO_COH_VIEWS (comma list, default all), AO_COH_FAULT=flatgirl|warmrock
+##      before saving, default 48: SDFGI and TAA settle), AO_COH_SS (supersample factor, default 1.5), AO_MSAA=4 (4x MSAA; off by default since 0.5.0), AO_TAA=1 (TAA as the game, 0.5.1), AO_AO=ssao|cortao|off, AO_COH_VIEWS (comma list, default all), AO_COH_FAULT=flatgirl|warmrock
 ##      (planted faults for LC4: the girl drawn unshaded white; the rocks lit by their own warm unshaded colour).
 ##      AO_STYLE=abzu|nemo is read by the owners' systems (plans/look/STYLE_AB.md switch contract); with AO_COH_STUDY=1 this tool
 ##      also overrides materials with its own STYLE STUDY (a whole-frame MOCK for the style pick, labelled as such; AO_COH_STUDY_SKIP=
@@ -34,7 +42,7 @@ const CLASSES := [
 	["fish", Color8(255, 0, 255), ["@school"]],
 	["shell", Color8(255, 128, 0), ["ShellBeds"]],
 	["grass", Color8(255, 255, 0), ["seagrass", "Grass"]],
-	["rock", Color8(0, 255, 0), ["SB_Bommie", "SB_Skirt", "rubble", "Rock", "Wall"]],
+	["rock", Color8(0, 255, 0), ["SB_Bommie", "SB_Skirt", "v8_head_", "v8_bommie_", "v8_pinnacle_", "rubble", "Rock", "Wall"]],
 	["coral", Color8(0, 0, 255), ["kf_", "LG_boulder", "LG_brain", "LG_finger", "LG_staghorn", "LG_table", "colony", "Coral"]],
 	["sand", Color8(255, 0, 0), ["LG_floor", "ReefSeabed", "Terrain", "terrain", "Seabed", "floor"]],
 ]
@@ -43,7 +51,7 @@ const CLASSES := [
 const CORAL_KINDS := [["staghorn", Color8(0, 60, 255), ["staghorn"]], ["brain", Color8(0, 120, 255), ["brain"]], ["table", Color8(0, 180, 255), ["table"]]]
 const HIDE := ["UnderwaterView", "Motes", "Bubbles", "_shadow", "SeaSurface", "GodRay"]
 
-const MANIFEST := "res://world_dress/lagoon_keyframe.json"
+var MANIFEST := OS.get_environment("AO_DRESS") if OS.get_environment("AO_DRESS") != "" else "res://world_dress/lagoon_v8.json"   # the game default (TestLevel.DEFAULT_DRESS, 18 Dec)
 var lvl: TestLevel
 var g: GameRoot
 var t0 := 0.0              # game clock when the girl starts her swim
@@ -51,6 +59,7 @@ var out := ""
 var dc: DressCell
 var views := []            # [name, kind, a, b, vfov]
 var vi := -1
+var want_views := PackedStringArray()   # AO_COH_VIEWS: the views saved (empty = all); all views are still run (0.5.2)
 var stage := ""
 var wait := 0
 var settle := 24
@@ -93,11 +102,12 @@ func _wait_ready() -> void:
 	g = lvl.game
 	# v8 (13 Dec): reef cells grown for this manifest by reef life (tools/reef, preset lagoon_v8), loaded when AO_REEF_DIR names their folder
 	var reef_dir := OS.get_environment("AO_REEF_DIR")
-	if reef_dir != "":
+	if reef_dir != "" and reef_dir != "off" and lvl.reef_cells.is_empty():   # 18 Dec: TestLevel loads them itself now (AO_REEF_DIR + AO_REEF_LIB)
 		for f in DirAccess.get_files_at(reef_dir):
 			if f.ends_with(".scn"): root.add_child(load(reef_dir.path_join(f)).instantiate())
 		print("COH reef cells from ", reef_dir)
 	root.size = Vector2i(roundi(out_size.x * ss), roundi(out_size.y * ss))   # again: the game's window setup resets it
+	if OS.get_environment("AO_TAA") == "1": root.use_taa = true   # 0.5.1: TAA as in the game on the Mac (half_res -> FSR1 + TAA); blind pairs run with it (stipple/jaggies were judging-only, 13 Dec)
 	if lvl.ui != null: lvl.ui.visible = false       # the button prompts are not part of the picture
 	g.input_source = _input                          # the girl swims the lane (the game's pad otherwise)
 	# the girl's lane: the manifest's girl_lane when it has one (v8 layouts move heads into v7c's lane), else v7c's
@@ -113,14 +123,18 @@ func _wait_ready() -> void:
 	var all := [["girl", "game", null, null, 0.0]]
 	for cn in ["key", "gate", "wide"]:
 		var c: Dictionary = m.cams[cn]
-		all.append([cn, "fixed", g._dress.on_sand(c.at), g._dress.on_sand(c.look), float(c.vfov)])
+		# 0.5.3 (20 Dec): the dress's own seat-time ground heights (GROUND_MASK, items excluded). on_sand() hit whatever collider was
+		# under the camera when the shot ran (no mask), so the gate camera stood on the arch in some runs and on the sand in others.
+		var dcam: Array = g._dress.cam(cn)
+		all.append([cn, "fixed", dcam[0], dcam[1], float(c.vfov)])
 	# the school camera: 4.5 m from the first school's home, on the key camera's side, a little below it
 	var home: Vector3 = g.schools[0].home
-	var kc: Vector3 = g._dress.on_sand(m.cams["key"].at)
+	var kc: Vector3 = g._dress.cam("key")[0]
 	var away := kc - home; away.y = 0.0; away = away.normalized()
 	all.append(["school", "fixed", home + away * 4.5 + Vector3(0, -0.3, 0), home, 50.0])
 	for v in all:
-		if want.is_empty() or v[0] in want: views.append(v)
+		views.append(v)   # 0.5.2: every view runs, so each is shot at the same frame (TIME, TAA jitter) as in a full run
+	want_views = want
 	stage = "swim"
 
 func _input(t: float):
@@ -136,16 +150,27 @@ func _process(_d: float) -> bool:
 				for s in g.school_nodes:
 					for x in s.find_children("*", "GeometryInstance3D", true, false): school_ids[x] = true
 					if s is GeometryInstance3D: school_ids[s] = true
-				paused = true
+				_hold()
 				_apply_style()
 				_next_view()
 		"beauty", "mask", "depth":
 			wait -= 1
 			if wait == 0:
-				RenderingServer.frame_post_draw.connect(_save.bind(views[vi][0], stage), CONNECT_ONE_SHOT)
+				if want_views.is_empty() or views[vi][0] in want_views:
+					RenderingServer.frame_post_draw.connect(_save.bind(views[vi][0], stage), CONNECT_ONE_SHOT)
 			elif wait < -2:
 				_advance()
 	return false
+
+func _hold() -> void:
+	## 0.6.0 (20 Dec): hold the world with the GAME's own pause (SimClock.paused, as the Options menu: GameRoot then skips the
+	## simulation but keeps its world phase), plus the sea's clock (FftSea.hold), not SceneTree.paused. The tree pause stopped every
+	## node's _process and _physics_process, so everything that follows the camera stayed where it was for the girl's eye before
+	## the pause: WorldRoot's eye (sky_eye, the eye's floor depth, eye wave, deep eye, grade floor, exposure adaptation to the view,
+	## the half-res god rays' start point), SeaSurface's floor-map window, MoverShade's map, GodRayCards, motes, spray, SeaMirror.
+	## Every fixed view (key, gate, wide, school) was lit from the girl's eye. The game never pauses the tree.
+	g.clock.paused = true
+	if g.sea is SeaSurface and (g.sea as SeaSurface).fft: (g.sea as SeaSurface).fft.hold = true
 
 func _next_view() -> void:
 	vi += 1
@@ -197,6 +222,13 @@ func _next_view() -> void:
 		cam.global_position = v[2]
 		cam.look_at(v[3], Vector3.UP)
 		cam.fov = v[4]
+	# reef cells (reef life 19 Dec): paused, ReefCell never re-picks and the terrain never moves morph_eye, so every fixed view drew
+	# the colonies (and detail levels) picked for the girl's eye before the pause: give them this camera's eye and view now
+	if not lvl.reef_cells.is_empty():
+		var rc: Camera3D = g.cam
+		for m in ReefCell._mats: (m as ShaderMaterial).set_shader_parameter("morph_eye", rc.global_position)
+		var vw := ReefCell.view_of(rc, ReefCell.TURN_DEG)
+		for c in lvl.reef_cells: c.pick_now(c.global_transform.affine_inverse() * rc.global_position, vw)
 	# the schools cull their fish to the camera when they draw, and the game is paused here: redraw them for this camera, or only
 	# the fish the girl's view held are drawn (0.2.0 fixed views showed 0 fish; fish thread found it, 12 Dec)
 	for sn in g.school_nodes: sn.draw_now()
@@ -204,6 +236,10 @@ func _next_view() -> void:
 
 func _start(s: String, frames: int) -> void:
 	stage = s; wait = frames
+	# 0.6.0: the beauty frame runs under the game's own pause (_hold), so WorldRoot, the sea's floor map and every other
+	# camera-following system follow this camera. The flat mask and depth frames freeze the tree as before: WorldRoot's
+	# _process would show the underwater view's quad again (HIDE) and the eye's exposure would tint the flat colours.
+	paused = s == "mask" or s == "depth"
 	if s == "beauty" and fault != "": _plant_fault()
 	if s == "mask" or s == "depth": _override(s)
 
@@ -254,6 +290,7 @@ func _override(s: String) -> void:
 	cam_env_saved = g.cam.environment; cam_comp_saved = g.cam.compositor
 	g.cam.environment = env; g.cam.compositor = Compositor.new()
 	root.use_taa = false
+	if OS.get_environment("AO_TAA") == "1": root.use_taa = true   # the mask/depth override turned it off
 	var mats := {}
 	for x in root.find_children("*", "GeometryInstance3D", true, false):
 		var p := str(x.get_path())
@@ -279,9 +316,32 @@ func _override(s: String) -> void:
 			if ci < 0 and vi == 0 and s == "mask": print("UNCLASSIFIED ", p, " [", x.get_class(), "]")
 			if not mats.has(col): mats[col] = _flat(col)
 			x.material_override = mats[col]
+	# reef colonies (20 Dec): RenderingServer instances, not nodes, so the loop above never reached them and they kept their lit
+	# material in the mask (coral share undercounted ~half in the engine-gap study). Same class colours, game detail window kept.
+	if lvl != null and not lvl.reef_cells.is_empty():
+		var rmats := {}
+		var pick := func(kind: String) -> Material:
+			var key := "depth" if s == "depth" else kind
+			if not rmats.has(key):
+				var m := ShaderMaterial.new(); m.shader = load("res://look/reef_mask.gdshader")
+				if s == "depth": m.set_shader_parameter("mode", 1); m.set_shader_parameter("depth_m", DEPTH_M)
+				else:
+					var col: Color = _coral_col()
+					for kd in CORAL_KINDS:
+						for pat in kd[2]:
+							if kind.contains(pat): col = kd[1]
+					var l := _lin(col); m.set_shader_parameter("c", Vector3(l.r, l.g, l.b))
+				rmats[key] = m
+			return rmats[key]
+		for c in lvl.reef_cells: (c as ReefCell).set_override(pick)
+
+func _coral_col() -> Color:
+	for cl in CLASSES: if cl[0] == "coral": return cl[1]
+	return Color8(0, 0, 255)
 
 func _restore() -> void:
 	for x in saved: if is_instance_valid(x): x.material_override = saved[x]
+	if lvl != null: for c in lvl.reef_cells: (c as ReefCell).set_override(Callable())
 	saved.clear()
 	for x in hidden: if is_instance_valid(x): x.visible = true
 	hidden.clear()
@@ -370,8 +430,9 @@ func _apply_lut(path: String) -> void:
 	print("coherence_shots: LUT %s (%d^3) on the game environment" % [path.get_file(), n])
 
 func _apply_style() -> void:
-	var st := OS.get_environment("AO_STYLE")
+	var st := AoStyle.current()
 	if OS.get_environment("AO_MSAA") == "4": root.msaa_3d = Viewport.MSAA_4X   # 0.5.0: MSAA off by default, as in the game (FSR1 + TAA, no MSAA); 4x drew a dotted bright rim on silhouettes against water
+	if OS.get_environment("AO_AO") != "" and g.world_root != null: g.world_root.set_ao(OS.get_environment("AO_AO"))   # ssao | cortao | off (as lagoon_shots)
 	_apply_lut(OS.get_environment("AO_COH_LUT"))
 	# the whole-scene study overrides only on request (AO_COH_STUDY=1): in round 2 the owners' own AO_STYLE candidates are shot
 	if OS.get_environment("AO_COH_STUDY") != "1" or (st != "abzu" and st != "nemo"): return

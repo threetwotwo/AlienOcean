@@ -1,6 +1,6 @@
 ## TestLevel 0.1.0 (adapters/godot/test_level; test level thread, 28 Nov 2026): the playtest scene Gary opens on his Mac (T1 of
 ## plans/test_level/PLAN.md in the project files). It builds the shared GameRoot (no second loop or clock) with the dressed
-## key-frame lagoon, two trevally schools, the sea, sky and water light, and gives every system a switch, a teleport list and
+## key-frame lagoon, its fish (the place's `schools`: trevally schools, a hero wrasse), the sea, sky and water light, and gives every system a switch, a teleport list and
 ## an issue report. The debug panel (debug_panel.gd) is only a view on this node: everything here runs headless for the test
 ## (tests/test_test_level.gd), so the cloud checks the same switches Gary flips.
 ##
@@ -12,8 +12,13 @@ extends Node
 
 const DEFAULT_PIECES := "res://assets/world/lagoon_base"
 const DEFAULT_WORLDTEX := "res://assets/world/worldtex"
-const DEFAULT_DRESS := "res://world_dress/lagoon_keyframe.json"
+## v8 default (key frame lead 18 Dec, after the in-game blind pair gv8: lagoon_v8 + reef beat lagoon_keyframe on all 5 views, both runs).
+## Old look: AO_DRESS=res://world_dress/lagoon_keyframe.json AO_REEF_DIR=off (fallback main 0995612).
+const DEFAULT_DRESS := "res://world_dress/lagoon_v8.json"
+const DEFAULT_REEF_DIR := "res://assets/world/reef/cells_lagoon_v8"   # ReefCell .scn grown for lagoon_v8 (reef life, cells_v080)
+const DEFAULT_REEF_LIB := "res://assets/world/reef/lib_v8e"           # the lib those cells reference (meshes/*.res + reef.tres)
 const DEFAULT_DRESS_PIECES := "res://assets/world/lagoon_keyframe"
+const FIXED_HOMES := [Vector3(21.5, 1.8, 12.5), Vector3(28, 2.2, 15)]   # the two trevally schools when the dress manifest has no `schools`
 const SEA_STATES := ["lagoon", "B0", "B1", "B2", "B3", "B4", "B5", "B6", "B7", "B8", "B9", "B10", "B11", "B12"]
 const DAY_SPEEDS := {"hold": 0.0, "24 min day": 24.0 / (24.0 * 60.0), "2 min day": 24.0 / 120.0}
 const FRAME_HISTORY := 600
@@ -49,8 +54,9 @@ func _ready() -> void:
 	game.world = e.call("AO_WORLD")                  # AO_WORLD=island: the streamed 4 x 4 km open world (milestone 0.12.0)
 	game.start_day = int(e.call("AO_DAY", str(SkyClock.START_DAY)))   # look checks pin day 0 (their refs' tide)
 	game.spawn_feet = Vector3(24.0, 1.2, 22.0)      # just behind the key-frame camera (anchor 24, 20), swimming
-	for i in 2:
-		game.schools.append({"species": "trevally", "home": [Vector3(21.5, 1.8, 12.5), Vector3(28, 2.2, 15)][i], "seed": i + 1})
+	# the fish: the dress manifest's `schools` (homes, paths, counts, sizes, species, tethers; v8 life 13 Dec: the open-lagoon school,
+	# the arch school on its path, the hero wrasse by its coral); without them, the two trevally schools at the fixed homes
+	game.schools.append_array(manifest_schools(game.dress_manifest, dp))
 	game.input_source = _read_input
 	add_child(game)
 	if game.reader == null:                          # input_source set, so GameRoot made no reader: the level owns one
@@ -58,13 +64,14 @@ func _ready() -> void:
 	await get_tree().physics_frame
 	await get_tree().physics_frame
 	if game.dress_manifest != "": game.seat_dress()
-	# grass 0.1.0: instanced blades in place of the seagrass tile meshes (switch "grass_v2"; off = the tiles as before)
-	grass = GrassField.new(); grass.name = "Grass"; add_child(grass)
-	grass.girl_fn = func(): return game.girl.centre()
-	grass.girl_capsule_fn = func(): return [game.girl.capsule.centre, game.girl.capsule.axis, game.girl.capsule.half_len] if not game.girl.pose.is_empty() else [game.girl.centre(), Vector3.UP, 0.3]
-	grass.schools = game.school_nodes
-	grass.adopt(game.lagoon)
-	if OS.get_environment("AO_GRASS") == "0": grass.set_enabled(false)
+	# reef cells (reef life thread 18 Dec, gap 6 "70 % bare sand"): AO_REEF_DIR=<dir of ReefCell .scn> + AO_REEF_LIB=<their lib> draws the
+	# grown lagoon reef (tools/reef/build_cells.gd --world flat --manifest lagoon_v8, the colonies the v8 blind rounds judged) with
+	# its measured detail tiers. On by default with the lagoon_v8 dress (budget checks: tests/test_lagoon_reef.gd; blind pair gv8 18 Dec);
+	# only for the manifest the cells were grown on. AO_REEF_DIR=off draws none.
+	var rd: String = e.call("AO_REEF_DIR", DEFAULT_REEF_DIR if game.dress_manifest == DEFAULT_DRESS else "")
+	if rd != "off": _add_reef_cells(rd, e.call("AO_REEF_LIB", DEFAULT_REEF_LIB))
+	# grass 0.1.0: instanced blades in place of the seagrass tile meshes (AO_GRASS=0 = the tiles). GameRoot owns it since 12 Dec.
+	grass = game.adopt_grass()
 	_make_teleports()
 	# player UI 0.1.0: pause (Options / Esc), interact (Square / X / E, hold to sample a fish), rumble, remap
 	ui = PlayerUI.new(); ui.name = "PlayerUI"; ui.game = game; ui.reader = game.reader
@@ -138,9 +145,15 @@ func set_preset(name: String, save := true) -> void:
 
 ## Output resolution levers for benches (Gary 28 Nov 17:04Z: "how about rendering it in 1440p?", "1080p?"):
 ## AO_RENDER_SIZE=2560x1440 draws the game at that size inside the full-screen window (stretched to fit, aspect kept, so a 16:9
-## size shows thin bars on the Mac's 16:10 screen); AO_SCALE=0.67 sets the 3D render scale (default 0.5 with half_res).
-## the 3D render scale the half_res switch uses (AO_SCALE, else 0.5)
-var half_scale := clampf(float(OS.get_environment("AO_SCALE")), 0.25, 1.0) if OS.get_environment("AO_SCALE") != "" else 0.5
+## size shows thin bars on the Mac's 16:10 screen); AO_SCALE=0.67 sets the 3D render scale (default per preset with half_res).
+## the 3D render scale the half_res switch uses: AO_SCALE when set, else the preset's. Quality 0.42 (Gary's pick 14 Dec 06:11Z,
+## Style choices "Quality preset: how many pixels the game draws": 0.42 + FSR 1 + TAA, about 30 % fewer pixels than 0.5,
+## same-moment shots plans/style_choices/img/render_scale/); Performance 0.5 of its 1080p canvas, as before.
+const QUALITY_SCALE := 0.42
+var half_scale: float:
+	get:
+		if OS.get_environment("AO_SCALE") != "": return clampf(float(OS.get_environment("AO_SCALE")), 0.25, 1.0)
+		return QUALITY_SCALE if preset == "quality" else 0.5
 
 func _render_size_override() -> void:
 	var rs := OS.get_environment("AO_RENDER_SIZE")
@@ -152,7 +165,7 @@ func _render_size_override() -> void:
 			win.content_scale_aspect = Window.CONTENT_SCALE_ASPECT_KEEP
 			win.content_scale_size = Vector2i(w, h)
 			print("RENDER SIZE %dx%d (window %s)" % [w, h, str(win.size)])
-	if half_scale != 0.5:
+	if OS.get_environment("AO_SCALE") != "" and half_scale != 0.5:
 		set_toggle("half_res", true)     # half_res draws at half_scale, also when a bench station switches it on again
 		print("RENDER SCALE %.2f" % get_viewport().scaling_3d_scale)
 
@@ -188,9 +201,37 @@ func interact_targets() -> Array:
 			out.append({"id": "school:%d" % i, "pos": best, "verb": "Sample DNA", "range": 3.0, "hold": 0.8})
 	return out
 
+## The level's fish: one GameRoot school config per entry of the dress manifest's `schools` (world_dress/dress_cell.gd
+## school_configs: every point through DressCell.to_world), or, when there is no manifest or it has no `schools`, the two trevally
+## schools at FIXED_HOMES (world metres).
+static func manifest_schools(manifest_path: String, pieces: String) -> Array:
+	var out := []
+	if manifest_path != "":
+		var dcs := DressCell.new(); dcs.setup(manifest_path, pieces)
+		out = dcs.school_configs()
+		dcs.free()
+	if out.is_empty():
+		for i in FIXED_HOMES.size(): out.append({"species": "trevally", "home": FIXED_HOMES[i], "seed": i + 1})
+	return out
+
 func _on_interact(id: String) -> void:
 	samples[id] = samples.get(id, 0) + 1
-	ui.toast("Trevally sample logged  (%d from this school)" % samples[id])
+	var i := int(id.get_slice(":", 1))
+	var sp: String = game.school_nodes[i].species_id if i < game.school_nodes.size() else "trevally"
+	var label: String = {"trevally": "Trevally", "wrasse": "Moon wrasse"}.get(sp, sp.capitalize())
+	var one: bool = i < game.school_nodes.size() and game.school_nodes[i].sim != null and game.school_nodes[i].sim.N == 1
+	ui.toast("%s sample logged  (%d from this %s)" % [label, samples[id], "fish" if one else "school"])
+
+var reef_cells: Array[ReefCell] = []
+func _add_reef_cells(dir: String, lib: String) -> void:
+	if dir == "" or not DirAccess.dir_exists_absolute(dir): return
+	if lib != "": ReefCell.MATS = [lib.path_join("reef.tres")]
+	var root := Node3D.new(); root.name = "ReefCells"; game.add_child(root)
+	for f in DirAccess.get_files_at(dir):
+		if not f.ends_with(".scn"): continue
+		var c := (load(dir.path_join(f)) as PackedScene).instantiate() as ReefCell
+		c.name = "Reef_" + f.get_basename(); root.add_child(c); reef_cells.append(c)
+	print("REEF CELLS %d from %s" % [reef_cells.size(), dir])
 
 func _asset_dir(p: String) -> String:
 	if DirAccess.dir_exists_absolute(p): return p

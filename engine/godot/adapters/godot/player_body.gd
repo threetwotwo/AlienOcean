@@ -6,6 +6,7 @@
 ##   resolve_collisions: CharacterBody3D.move_and_slide with the real shapes (standing capsule 1.38 m, swim sphere
 ##     r 0.42 at the eye). Thalassa's radius 0.55 sphere does not fit the 1.0 m cave a child can swim through (T5).
 ##   stand_blocked: grounding is refused while the standing capsule would not fit (low ceilings over shallows).
+##   wall_ahead: a test move of the swim sphere along her travel (the swim brakes for rock in her way).
 ##   floor_under / ceiling_height: Jolt rays down from a given height and up from the eye's (lever 5: the swim's hover
 ##     over the floor, under a ceiling).
 ## Body origin = feet (eye - 1.24 standing, eye - 0.42 swimming); eye_point() is the swimmer's eye, continuous.
@@ -50,7 +51,7 @@ func _init() -> void:
 	motor.swimmer.config.floor_skim = BodyLengths.floor_skim(Motor.Swimmer.FLOOR_SKIM)
 	_env_dict = {"floor_height": _floor_height, "terrain_normal": _terrain_normal, "local_surface": _local_surface,
 		"water_current": _water_current, "resolve_collisions": _resolve, "stand_blocked": _stand_blocked,
-		"floor_under": _floor_under, "ceiling_height": _ceiling_height}
+		"floor_under": _floor_under, "ceiling_height": _ceiling_height, "wall_ahead": _wall_ahead}
 
 func _stand_center() -> float:
 	return step_height + (1.38 - step_height) * 0.5
@@ -111,6 +112,14 @@ func _ceiling_height(x: float, z: float) -> float:
 	var h: Dictionary = wq.ray(from, from + Vector3.UP * 3.0)
 	return (h.position as Vector3).y if not h.is_empty() else INF
 
+## env.wall_ahead: what the swim sphere meets moving 'motion' from where it is ({} nothing): how far it travels first
+## and the surface's normal there (the motor brakes for rock in her way: swimmer_locomotion WALL_BRAKE)
+func _wall_ahead(motion: Vector3) -> Dictionary:
+	if not swimming_shape or not is_inside_tree(): return {}
+	var kc := KinematicCollision3D.new()
+	if not test_move(global_transform, motion, kc, safe_margin): return {}
+	return {"d": kc.get_travel().length(), "n": kc.get_normal(), "skin": safe_margin}
+
 func _wq_make() -> void:
 	if wq == null:
 		wq = WorldQuery.new(get_world_3d(), collision_mask)
@@ -150,6 +159,17 @@ func _set_swim_shape(on: bool) -> void:
 	col.shape = swim_shape if on else stand_shape
 	col.position = Vector3(0, swim_shape.radius, 0) if on else Vector3(0, _stand_center(), 0)
 	global_position = eye - Vector3(0, _eye_off(), 0)
+	if not on and not bool(motor.swimmer.config.get("ground_stop_fault", false)):
+		# MOMENTUM THROUGH GROUNDING (motion10 r2; critique r0 fault 1: "Abzu's diver keeps momentum through every
+		# change"; found by the mode-change lever, plans/girl_body/motion10/r2/mode/adapter_momentum.diff). ROOT of her
+		# dead stop the tick she grounds (B17 21.8 s: swimming in at 3.4 m/s, her eye stood still that tick and started
+		# again from nothing; the body drawn over it hid the stop by sliding its hips under the eye in 0.2 s): grounding
+		# with her eye under standing height (m02 shore_rise_lag) the standing body is carried on the floor
+		# (_stand_feet_y, _lift), but the tick the shape changed it was put at eye - 1.24, up to 0.4 m INTO the sloping
+		# floor, and the slide below took the beach she was swimming up for a wall and removed all her speed. It starts
+		# on the floor too. (tests: stress --fault groundstop plants the old placing)
+		global_position.y = _stand_feet_y(eye.y)
+		_lift = global_position.y - (eye.y - 1.24)
 
 ## env.resolve_collisions: slide the body from where it is to the eye position the core wants.
 func _resolve(pos: Vector3, vel: Vector3, _r: float, grounded: bool) -> Dictionary:
