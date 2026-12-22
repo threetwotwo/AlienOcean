@@ -141,6 +141,7 @@ func _wait_ready() -> void:
 	var away := kc - home; away.y = 0.0; away = away.normalized()
 	all.append(["school", "fixed", home + away * 4.5 + Vector3(0, -0.3, 0), home, 50.0])
 	for v in all:
+		if ab != "" and not want.is_empty() and not v[0] in want: continue
 		views.append(v)   # 0.5.2: every view runs, so each is shot at the same frame (TIME, TAA jitter) as in a full run
 	want_views = want
 	stage = "swim"
@@ -161,7 +162,7 @@ func _process(_d: float) -> bool:
 				_hold()
 				_apply_style()
 				_next_view()
-		"beauty", "ab", "mask", "depth":
+		"beauty", "ab", "ba", "mask", "depth":
 			wait -= 1
 			if wait == 0:
 				if want_views.is_empty() or views[vi][0] in want_views:
@@ -256,14 +257,16 @@ func _advance() -> void:
 	if stage == "beauty" and ab != "":
 		_ab_count(ab + " as built"); lvl.set_toggle(ab, not lvl.get_toggle(ab)); _start("ab", settle)
 	elif stage == "ab":
-		_ab_count(ab + " flipped"); lvl.set_toggle(ab, not lvl.get_toggle(ab)); _restore(); _start("mask", 3)
+		_ab_count(ab + " flipped"); lvl.set_toggle(ab, not lvl.get_toggle(ab)); _start("ba", settle)
+	elif stage == "ba": _restore(); _start("mask", 3)
 	elif stage == "beauty": _restore(); _start("mask", 3)
 	elif stage == "mask": _restore(); _start("depth", 3)
 	else: _restore(); _next_view()
 
 ## 0.7.0 (60 fps thread, 22 Dec): AO_COH_AB=<TestLevel toggle or lever>: each view is shot a second time with that switch flipped
-## (<view>_ab.png), in the same run and with shader TIME stopped, so the two pictures differ by the switch alone; the triangles
-## and draws of both are printed.
+## (<view>_ab.png), then a third time as built (<view>_ba.png), in the same run and with shader TIME stopped. The first and third
+## pictures differ only by what was still settling (SDFGI, exposure): judge the second against the third, with that as the noise.
+## The triangles and draws of both are printed. With AO_COH_VIEWS only those views are run.
 var ab := OS.get_environment("AO_COH_AB")
 func _ab_count(what: String) -> void:
 	var R := RenderingServer; var vp := root.get_viewport_rid(); var o := {}
