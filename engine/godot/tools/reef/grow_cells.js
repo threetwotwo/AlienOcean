@@ -299,6 +299,7 @@ if (P.brood) { const B = P.brood, FD = B.density ?? 40, fp = [], LG = new Map(),
       if (grown && !['halimeda', 'turtle_grass'].includes(r[0]) && 2 * P.draw_scale * r[7] < B.keepD) { r[7] = 0; cut++; return; } olds.push({ k: r[0], x: r[1], y: r[2], z: r[3], nx: r[4], ny: r[5], nz: r[6], r: r[7], look: r.slice(8) }); }); console.log('REEF_BROOD_BASE', olds.length, 'live on,', cut, 'small grown colonies give way'); }
   else { cols = cols.filter(c => c.accent || c.hero || (P.sand || {})[c.k] || 2 * P.draw_scale * c.r >= B.keepD); olds = cols; }
   const so = Object.assign({ ds: P.draw_scale, dropUnseated: true, rockFrom: ROCK_FROM }, P.seat || {}, P.faces_seat || {}, B.seat || {});
+  if (process.env.LIB) so.foot = JSON.parse(fs.readFileSync(path.join(process.env.LIB, 'library.json'))).feet;      // the kit's real feet: rock under all of a foot, or no seat
   const nb = SG.brood(fp, olds, cs => SG.seat(cs, { pos, idx }, so).cols, Object.assign({ ds: P.draw_scale, blocked, placed }, B)), g = [0, 0, 0], kc = {}; for (const c of nb) { g[c.gen]++; kc[c.k] = (kc[c.k] || 0) + 1; }
   console.log('REEF_BROOD ' + JSON.stringify({ samples: fp.length, founders: g[0], followers: g[1], youngest: g[2], kinds: kc }));
   // colour.mix (0..1): how far a family leans to another tone. The look is a multiplier on the whole colony, its pale rim too: a full step (lilac -> teal, x 1.8 green) turned rims neon mint and teal bushes

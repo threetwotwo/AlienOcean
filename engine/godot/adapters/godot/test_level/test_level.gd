@@ -16,7 +16,7 @@ const DEFAULT_WORLDTEX := "res://assets/world/worldtex"
 ## Old look: AO_DRESS=res://world_dress/lagoon_keyframe.json AO_REEF_DIR=off (fallback main 0995612).
 const DEFAULT_DRESS := "res://world_dress/lagoon_v8.json"
 const DEFAULT_REEF_DIR := "res://assets/world/reef/cells_lagoon_v8"   # ReefCell .scn grown for lagoon_v8 (reef life, cells_v080)
-const DEFAULT_REEF_LIB := "res://assets/world/reef/lib_v8e"           # the lib those cells reference (meshes/*.res + reef.tres)
+const DEFAULT_REEF_LIB := "res://assets/world/reef/lib_kit"           # the lib those cells reference (meshes/*.res + reef.tres)
 const DEFAULT_DRESS_PIECES := "res://assets/world/lagoon_keyframe"
 const FIXED_HOMES := [Vector3(21.5, 1.8, 12.5), Vector3(28, 2.2, 15)]   # the two trevally schools when the dress manifest has no `schools`
 const SEA_STATES := ["lagoon", "B0", "B1", "B2", "B3", "B4", "B5", "B6", "B7", "B8", "B9", "B10", "B11", "B12"]

@@ -1,5 +1,15 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (22 Dec 2026, reef life v113): the lagoon's small corals redone from scratch, and rooted
+- The grown reef is now made of the coral kit (tools/reef/kit 0.4.0: nine corals, each one skin grown from a distance field; 135 colonies) in place of
+  lib_v8e. 498 larger colonies in families (one leader, two or three middle, a few young) instead of 1,128 scattered ones, clean stone between them,
+  neighbouring families of different kinds. v112 of it won the blind pair in all six views (5.5 v 4.0, 6.0 v 4.5).
+- Roots: every kind stands on a flared holdfast that goes into the stone along the rock's own slope. Two causes of the hanging look: build_cells
+  --lift_skirt raised every sloped colony off its seat, and the feet were flat-cut stumps. The grower, the build (_foot_gap) and test_lagoon_reef (R1f,
+  with a planted fault) now ask for rock under 25 points of the whole foot, not under a handful of rays.
+- reef_cell.gd: a cell that was re-picked while its thread still ran could read past its own list (_fresh is swapped in when applied).
+- Asset lock: cells from cells_lagoon_v8_v113/, lib_kit meshes in, lib_v8e out (its files stay in the store: the fallback is the lock of 91b9176).
+
 ## 0.6.0-dev (22 Dec 2026, made against drawn): the plain trevally's rows leave the known list
 - Since PR 414 the game draws the style A trevally; the old fish and its 5 losses are gone. Up close (1.5 m) the new one matches its file.
 - Red on a new, unlisted loss: at 5 m its paint keeps 0.55 of its variety and 0.32 of its detail, so back and belly run together and the eye and spots

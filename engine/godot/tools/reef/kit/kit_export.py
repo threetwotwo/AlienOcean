@@ -23,6 +23,9 @@ def shape(V, F, dist, ref=None):      # 8 masks round the colony, pixels as big 
         out.append(np.asarray(im.convert("L").resize((n // 2, n // 2), Image.BOX), np.float32) / 255)
     return out
 def overlap(A, B): return min(float(np.minimum(a, b).sum() / np.maximum(a, b).sum()) for a, b in zip(A, B))
+def form(V, N, F2V, F2, dist, n=20000):      # does a coarse level keep the ROUNDNESS of a branch, not only its outline (fingers became square sticks at 4-6 m, 22 Dec)? 95th percentile of how far its faces lie from the fine skin, in px at dist
+    a, b, c = (F2V[F2[:, i]] for i in range(3)); A = np.linalg.norm(np.cross(b - a, c - a), axis=1); rng = np.random.default_rng(3); i = rng.choice(len(F2), n, p=A / A.sum()); u, v = rng.random((2, n)); k = u + v > 1; u[k], v[k] = 1 - u[k], 1 - v[k]
+    q = a[i] + u[:, None] * (b - a)[i] + v[:, None] * (c - a)[i]; j = cKDTree(V).query(q)[1]; return float(np.percentile(abs(((q - V[j]) * N[j]).sum(1)), 95) * PX / dist)
 def vnorm(V, F):
     f = np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]]); N = np.zeros_like(V); [np.add.at(N, F[:, i], f) for i in range(3)]; return N / (np.linalg.norm(N, axis=1)[:, None] + 1e-12)
 

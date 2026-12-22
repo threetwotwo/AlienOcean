@@ -444,14 +444,25 @@ func _seat_gap(p: Vector3, n: Vector3, r: float) -> Array:
 			if dmin - 0.5 <= tol: touch += 1      # sunk (negative gap) counts: SurfGrow buries up to .6 r on purpose
 	return [best, touch]
 
+## WHOLE FOOT (22 Dec, library entries with a "foot": the coral kit): how far the ground lies under the worst of 25 points of the foot (middle, 12 at half its radius, 12 at its
+## rim), along the seat normal; 1e9 = a point with nothing under it. The foot reaches `depth` under the seat, so up to that the colony stands in the rock all round.
+func _foot_gap(p: Vector3, n: Vector3, foot: float) -> float:
+	var t := n.cross(Vector3.RIGHT if absf(n.x) < 0.9 else Vector3.FORWARD).normalized(); var u := n.cross(t); var worst := -1e9
+	for q in 25:
+		var o := p if q == 0 else p + (t * cos(q * TAU / 12.0) + u * sin(q * TAU / 12.0)) * foot * (0.5 if q < 13 else 1.0)
+		var h = _surface_hit(o, n, foot + 0.05, foot + 0.1)
+		if h == null: return 1e9
+		worst = maxf(worst, (o - h).dot(n))
+	return worst
+
 const RESEAT_UP_MIN := 0.94      # cos 20 deg
 const RESEAT_LEDGE_NY := 0.7
 var _hit_n := Vector3.UP
 var _dropped := []     # --dropped_out <file.json>: [cell, row] of every colony the foot check dropped (compose tools re-place them)
 
 ## The surface point under o along -n (segment o + 0.5 n .. o - 1 n on the seat hash), or null.
-func _surface_hit(o: Vector3, n: Vector3):
-	var a := o + n * 0.5; var b := o - n * 1.0
+func _surface_hit(o: Vector3, n: Vector3, up := 0.5, down := 1.0):
+	var a := o + n * up; var b := o - n * down
 	var lo := a.min(b); var hi := a.max(b); var best = null; var dmin := 1e9
 	for gx in range(floori(lo.x / 2.0), floori(hi.x / 2.0) + 1):
 		for gz in range(floori(lo.z / 2.0), floori(hi.z / 2.0) + 1):
@@ -496,7 +507,7 @@ func _build_cell(key: String, cols: Array, w: WorldHeight) -> Dictionary:
 	var unit := SphereShape3D.new(); unit.radius = 1.0; shapes.append(unit)
 	var hard_by := {}; var soft_by := {}      # 16 m chunk -> rows (ReefCell fills the chunks nearest the eye first)
 	var groups := {}     # tier|mesh -> {t, name, ids}
-	var pos := PackedVector3Array(); var nrms := PackedVector3Array(); var rads := PackedFloat32Array(); var kids := PackedInt32Array(); var fzs := PackedFloat32Array(); var knames := []; var rows := []; var any_col := false; var ol_mesh := PackedInt32Array(); var ol_rs := PackedFloat32Array(); var ol_s := PackedFloat32Array(); var ol_names := []   # the cell's colonies: seat, radius, buffer row
+	var pos := PackedVector3Array(); var nrms := PackedVector3Array(); var rads := PackedFloat32Array(); var kids := PackedInt32Array(); var fzs := PackedFloat32Array(); var knames := []; var feet := PackedVector2Array(); var rows := []; var any_col := false; var ol_mesh := PackedInt32Array(); var ol_rs := PackedFloat32Array(); var ol_s := PackedFloat32Array(); var ol_names := []   # the cell's colonies: seat, radius, buffer row
 	var lib2: bool = lib.has("classes")
 	var nvar := int(lib.get("variants", 1))
 	counts_stretch = [0, 0, 0]
@@ -536,16 +547,21 @@ func _build_cell(key: String, cols: Array, w: WorldHeight) -> Dictionary:
 			counts.dropped_floating = int(counts.get("dropped_floating", 0)) + 1
 			if String(args.get("dropped_out", "")) != "": _dropped.append([key, idx])
 			continue
+		if ent.has("foot") and args.get("seatcheck", "1") != "0" and _foot_gap(p, ng, float(ent.foot[0]) * s) > float(ent.foot[1]) * s:
+			counts.dropped_foot = int(counts.get("dropped_foot", 0)) + 1
+			if String(args.get("dropped_out", "")) != "": _dropped.append([key, idx])
+			continue
 		var me := pos.size()
 		# --lift_skirt 1 (lagoon v8, 13 Dec): the maker's mesh reaches below its origin (a foot skirt, ~4 cm on a 17 cm brain = 23 % of its height)
 		# and the seat sinks 1 cm, so a low dome had ~30 % of its vertices in the rock (coherence lead: <= 15 %). Lifted along the seat normal by
-		# the skirt less 1 cm; the seat (collision, checks) stays where SurfGrow put it.
+		# the skirt less 1 cm; the seat (collision, checks) stays where SurfGrow put it. Never for a mesh with a foot of its own (the coral kit): its foot belongs IN the rock,
+		# and this lift, measured straight down on a tilted mesh, had raised every sloping colony clear off its seat (v112, 'cut stumps hang over the shoulder').
 		var pd := p
-		if String(args.get("lift_skirt", "0")) == "1":
+		if String(args.get("lift_skirt", "0")) == "1" and not ent.has("foot"):
 			var m0 := _mesh(name, 0)
 			if m0: pd = p + ng * maxf(0.0, -m0.get_aabb().position.y * s - 0.01)
 		var xf := Transform3D(basis, pd - cen_c)
-		pos.append(p); rads.append(rad); nrms.append(ng)
+		pos.append(p); rads.append(rad); nrms.append(ng); feet.append(Vector2(ent.foot[0], ent.foot[1]) * s if ent.has("foot") else Vector2.ZERO)
 		if String(args.get("glb", "")) != "":
 			_glb_row = [key, idx]
 			_glb_add(name, Transform3D(basis, pd), float(r[8]) if r.size() > 8 else 1.0, float(r[9]) if r.size() > 9 else 0.0, Color(float(r[10]), float(r[11]), float(r[12])) if r.size() > 12 else Color(1, 1, 1))
@@ -614,7 +630,7 @@ func _build_cell(key: String, cols: Array, w: WorldHeight) -> Dictionary:
 		# sqrt(triangles) of this level and the next (0 = last): ReefCell's shading floor (19 Dec), baked so adding a cell reads no mesh
 		var tn := 0.0 if (gr.win as Vector3).z > 0.5 else sqrt(_mesh(gr.name, t + 1).get_faces().size() / 3.0)
 		d_tsq.append(Vector2(sqrt(mesh.get_faces().size() / 3.0), tn))
-	root.set("seat", pos); root.set("seat_n", nrms); root.set("radius", rads); root.set("kind", kids); root.set("fuse", fzs); root.set("ol_mesh", ol_mesh); root.set("ol_rs", ol_rs); root.set("ol_s", ol_s); root.set("ol_names", PackedStringArray(ol_names))
+	root.set("seat", pos); root.set("seat_n", nrms); root.set("radius", rads); root.set("foot", feet); root.set("kind", kids); root.set("fuse", fzs); root.set("ol_mesh", ol_mesh); root.set("ol_rs", ol_rs); root.set("ol_s", ol_s); root.set("ol_names", PackedStringArray(ol_names))
 	root.set("draw_mm", d_mm); root.set("draw_ids", d_ids); root.set("draw_src", d_src); root.set("draw_win", d_win); root.set("draw_tier", d_tier); root.set("draw_tsq", d_tsq); root.set("centre", cen_c)
 	root.set("shapes", shapes); root.set("hard_xf", hard_xf); root.set("soft_xf", soft_xf); root.set("fill_chunks", fill_chunks)
 	for nd in root.find_children("*", "", true, false): nd.owner = root

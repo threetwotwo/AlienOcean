@@ -19,6 +19,7 @@ const BUDGET_MS := 0.3
 @export var seat_n: PackedVector3Array             # round 5: every colony's seat normal (world; faces down under a rock bulge)
 @export var seat: PackedVector3Array               # every colony's seat (world) and radius: the worker picks what each tier draws
 @export var radius: PackedFloat32Array
+@export var foot: PackedVector2Array               # per colony: radius and depth (m) of the foot its mesh stands on, 0 = unknown (tests R1f)
 @export var kind: PackedInt32Array                  # per colony: kind index in this cell, and its kind's fuse share (a clonal stand may overlap that much; tests R2)
 @export var fuse: PackedFloat32Array
 @export var ol_mesh: PackedInt32Array               # per colony: its mesh (index into ol_names), SurfGrow-frame basis (9 floats) and draw scale: the outline checks (tests R2)
