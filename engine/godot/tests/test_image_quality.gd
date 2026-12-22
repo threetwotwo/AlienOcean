@@ -45,5 +45,22 @@ func _initialize() -> void:
 	var iq5 := WorldRoot.tonemap == "godot" and wide == 0.0 and float(g.glow_hdr_threshold) >= 1.5 and float(g.glow_intensity) <= 0.15
 	print("IQ5 default tone curve %s, glow wide levels %.1f, threshold %.2f, intensity %.2f: %s" % [WorldRoot.tonemap, wide,
 		g.glow_hdr_threshold, g.glow_intensity, "PASS" if iq5 else "FAIL"]); ok = ok and iq5
+	# IQ6 (22 Dec): a shader that thins a surface with screen noise steps that noise on each frame where frames are averaged. The
+	# sea fans' skin stood still on the screen, so TAA had nothing to average and each fan was drawn as a sieve of dots.
+	var still := PackedStringArray(); var stepping := 0
+	for f in DirAccess.get_files_at("res://look"):
+		if not (f.ends_with(".gdshader") or f.ends_with(".gdshaderinc")): continue
+		for line in FileAccess.get_file_as_string("res://look/" + f).split("\n"):
+			if not (line.contains("dot(FRAGCOORD.xy") or line.contains("dot(frag,")): continue
+			if fault: line = line.replace("sea_god.y", "0.0")
+			if line.contains("sea_god.y") or line.contains("frame8"): stepping += 1
+			else: still.append(f)
+	var iq6 := still.is_empty() and stepping >= 2
+	print("IQ6 screen noise steps with the frame (%d places, standing still: %s): %s" % [stepping, ", ".join(still) if not still.is_empty() else "none", "PASS" if iq6 else "FAIL"]); ok = ok and iq6
+	# IQ7 (22 Dec): the sun's soft filter looks for casters near the ground it shades. With Godot's 20 m run-up it searched over a metre
+	# wide, missed thin branches and dotted the shade under corals with sun (proof: the lagoon's key view, plans/look/dots_dec22/)
+	var pan := 20.0 if fault else WorldRoot.SUN_PANCAKE_M
+	var iq7 := pan > 0.0 and pan <= 2.0
+	print("IQ7 the sun shadow's run-up %.1f m (over 0, at most 2): %s" % [pan, "PASS" if iq7 else "FAIL"]); ok = ok and iq7
 	print("image quality: ", "PASS" if ok else "FAIL")
 	quit(0 if ok else 1)
