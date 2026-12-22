@@ -1,5 +1,17 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (22 Dec 2026, seagrass): the meadow rebuilt from scratch (AO_GRASS_STYLE=ribbon, off until it wins its blind pair)
+- Why every earlier meadow read as combed wire: one leaf stood on each point of an even field. Tape seagrass grows as a runner, tufts along it, shoots
+  in a tuft, and a fan of flat ribbons in a shoot. tools/lagoon_dress/grow_meadow.py grows it that way on the ground the tiles cover
+  (world_dress/seagrass_meadow.json): 11,234 leaves, 27 mm wide and 0.86 m long at the median, low at the front, single shoots out on the sand.
+- look/ribbon_grass.gdshader draws each leaf as a curve that rises from its foot, bows over by its own length and trails with the lagoon's current; the
+  foot answers the water at once, the tip late. Light is worked out from what stands over a leaf, so feet are dark and backs light at any distance.
+- The meadow stands in its own soft shade: look/ribbon_shade.gdshader draws it, coarse and at 60 %, into the shade map fish and swimmer use.
+- Moving plants shimmered because they told the engine they stood still: the sway's phase came from uniforms, and the engine's look back (for TAA) only
+  turns TIME back. adapters/godot/water_sway.gd 0.2.0 now tells the shaders where TIME stands (sway_ago in look/water_sway.gdshaderinc). Measured on
+  the ribbons, same two seconds: 22 % less edge shimmer inside the meadow, 9 % at its edge. The other plants can use it by passing their TIME.
+- Tests: test_grass_blades G2 (leaves), test_grass_planting P5 and P6 (planting, shade), test_grass_jitter J1 and J3 (no jitter), test_plant_sway W7 (TIME).
+
 ## 0.6.0-dev (22 Dec 2026, made against drawn): the plain trevally's rows leave the known list
 - Since PR 414 the game draws the style A trevally; the old fish and its 5 losses are gone. Up close (1.5 m) the new one matches its file.
 - Red on a new, unlisted loss: at 5 m its paint keeps 0.55 of its variety and 0.32 of its detail, so back and belly run together and the eye and spots
