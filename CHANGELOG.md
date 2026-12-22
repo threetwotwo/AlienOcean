@@ -5,6 +5,8 @@ Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory inde
 day the milestone was reached.
 
 
+## The sea is not drawn when it is out of view (22 Dec, 60 fps thread)
+- The sea's mesh follows the camera and was drawn in every frame, up to twice, even when looking down at the sand (94 thousand camera triangles each time). SeaSurface now skips it when no ray of the picture can reach the waves (out_of_view: the frame's corners against a slab of 2 Hs + 25 cm round the still level). AO_SEA_CULL=0 = always drawn; bench lever sea_cull. tests/test_sea_cull.gd (SO1-SO3 + planted fault) in run_all.
 ## Test pictures in fewer drawn frames (22 Dec, key frame lead)
 - tools/coherence_shots.gd 0.9.0: run it with --fixed-fps 5. The swim before the shots then takes 30 drawn frames, not 90; the simulation still steps at 60 Hz, and the views settle at 1/15 s a frame as before. Views that AO_COH_VIEWS leaves out are waited out but not drawn. In the cloud that is 4 minutes less a run and about 3 less for each view left out. Fixed views come out the same (median change 0 to 2 of 255 on rock and coral that did not change). Supersedes 0.8.0's --fixed-fps 15, which still works. No game change.
 
