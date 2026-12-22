@@ -75,4 +75,7 @@ func _run() -> void:
 	var d := 0.0
 	for i in ends[0].size(): d = maxf(d, absf(ends[0][i] - ends[1][i]))
 	_res("the same at 30 and 120 ticks", d < 0.01, "%.4f" % d)
+	var small := SoftLife.new(); root.add_child(small); small.add("pulse_xenia", Transform3D(Basis().scaled(Vector3.ONE * 0.25), Vector3.ZERO)); var ps: Array = small.animals[0].parts
+	_res("a small one hands over nearer, with no gap", is_equal_approx(ps[0].visibility_range_end, SoftLife.KINDS.pulse_xenia.lod[0] * 0.25) and ps[0].visibility_range_end == ps[1].visibility_range_begin and ps[1].visibility_range_end == ps[2].visibility_range_begin, "%.3f m, %.3f m" % [ps[0].visibility_range_end, ps[1].visibility_range_end])
+	small.free()
 	print("SOFT LIFE ", "PASS" if bad == 0 else "FAIL (%d)" % bad); quit(1 if bad else 0)

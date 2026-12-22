@@ -1,5 +1,22 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (22 Dec 2026, open world map): the grey home caves, five rooms in the locked cave rock
+- Gary 15:41Z "Cave systems are another main pillar of the game". sandboxes/grey_home_caves (S4), a separate level; the lagoon, the atoll and the rock's shape do not change.
+  run_grey_home_caves.command; tests/run_grey_home_caves.sh plays it twice by script against PASS.md H1 to H12.
+- tools/blockout/home_caves_level.py puts in what the old chamber plan promised: a great slab over a sleeping shark, ten columns, the fallen roof under its skylight, a slope of sand,
+  living lights that come on only when she keeps still, a squeeze, and a ledge over the great hall. tools/blockout/grey_rock.py now holds the grown grey rock for all level makers.
+- sky_share.gd: several pools of sun (`pools`), and the look ahead is measured every tick. Measured once a round, a quick turn put it behind the wall, where the sky seems open.
+- core/m08_wary: while she is in sight but too far to be feared, a colony that is all out only counts trust, four ticks at a time (the same amount). Grey garden 1.0 -> 0.77 ms a tick.
+- Fault found by playing: the map's ground hung inside the openings as a floor in mid water. The level maker now ends the ground inside the rock's lip.
+
+## 0.6.0-dev (22 Dec 2026, open world map): the grey low way, from the canyon through the First Cave to the Chimney
+- Gary 15:30Z "Yes, test it in grey", 15:41Z "Cave systems are another main pillar". sandboxes/grey_low_way (S4), a separate level; the lagoon and the atoll do not change.
+  run_grey_low_way.command; tests/run_grey_low_way.sh plays it twice by script (2 min) against PASS.md L1 to L12.
+- tools/blockout/low_way_level.py grows the rooms on the open world map's own ground (map 3.10): a cave with a roof, low doors, a crack of light and a shelf;
+  narrows with upright walls and rocks jammed overhead; standing stones; a pillar with a shaft. One solid minus one void each, walked over by marching cubes.
+- Blockout kit: a heightfield can carry a `trail`, pale moving sand along a line (blockout_grey.gdshader `sand`, off everywhere else). It is the map's river of sand, the thread she follows.
+- After a fresh outside critic: the way to the cave was an open ditch, so the cave brought no release, and the way in was hard to spot. Now: tongue of sand, gate, crossing, narrows, cave.
+
 ## 0.6.0-dev (22 Dec 2026, open world map): one garden, not two: the locked garden picture's ground is the way into the grey garden
 - Gary 18:03Z "Make sure threads aren't overlapping work". The key frame lead builds the garden picture in Godot; it becomes the Coral Garden of the map. This level keeps
   its place, size, path and heights, in plain markers. Ground from map 3.7 (plans/open_world_map/src/world.py), cut from the picture's own stones.
@@ -33,6 +50,25 @@
 - Measured (PASS.md, 12 numbers): 11 pass. The slow visitor films 8 things, takes a shell flake and rides the turtle; the one in a hurry films nothing.
   Not passed: the scripted visit is 3.9 min against our guess of 4 (the script knows the way).
 - sandbox_check SB1: a test may name the sandbox whose id is in its file name (was: only the aquarium's).
+
+## 0.6.0-dev (22 Dec 2026, seagrass): meadows between the outer islands, and grass for any level
+- Asked by "Make the reef look good from anywhere": beds of the same seagrass among the outer islands, from its ground map (layout 0.5.1, 15 beds, 1,520 m2). tools/lagoon_dress/grow_meadow.py 0.6.0
+  grows them (`--ground map.json out.bin`): 315,465 leaves, 16 bytes each, 5.1 MB, in squares of 2 m.
+- adapters/godot/meadow_beds.gd (new) draws them. Within 4.2 m every leaf; beyond that ever fewer and wider ones, always the same number on the same piece of screen, each growing narrow before it
+  goes, so none blinks out. A lens that looks closer brings them nearer. Off the beds 11,500 triangles in the middle of 1,500 views, 57,500 in 99 of 100 (limit 60,000); inside a bed up to 300,000, accepted for now.
+- They stand on the level's own sand, keep clear of rock and coral and give way to swimmers like the garden's bed (LeafRoom, LeafMovers), and come up in 1 to 3 seconds without holding the game (5 ms a tick, the rest in threads).
+- The file names the layout it was grown for and stays shut on any other, so nothing changes in the lagoon until layout 0.5.1 is in.
+- GrassField.lie_with, open_beds: any level can have grass without meadow tiles. First use: the 30 ribbon plants of the locked garden picture, grown at the picture's own places (`--clumps`, world_dress/garden_plants.bin).
+- The garden's own table (world_dress/seagrass_meadow.json) is still the one grower 0.4.0 wrote: grower 0.6.0 also holds rules for a next look that is not agreed yet.
+- tests/test_meadow_beds.gd B1 to B6, planted faults "blind" and "late".
+
+## 0.6.0-dev (22 Dec 2026, seagrass): a leaf bends more softly round a swimmer
+- Up close, leaves lying over the girl broke at a sharp corner. Why: every place of a leaf was lifted off her by itself, so one place could be moved a hand's
+  width while the next stayed. look/ribbon_leaf.gdshaderinc 0.5.0 lifts what lies within 8 cm up and down the leaf together, then once more close to the skin so
+  nothing stays inside, and the leaf's faces turn with it, so it is lit as it lies.
+- The bodies near a leaf are now found once (at most 16) instead of all of them twice. Test C8 is stricter: of the leaves that lie on a body, the middle one may turn at most
+  40 degrees between two rows and 80 of 100 at most 60 (now 31 and 46 under the child, before 47 and 70). J1 (no jitter) and C1-C7 pass as before.
+- Not solved: a few leaves on her arms still turn a visible corner, because a leaf has no memory of the side it lies on. That comes next.
 
 ## 0.6.0-dev (22 Dec 2026, seagrass): leaves never clip, and give way to whatever swims through
 - Gary: "Make sure the grass never clips and reacts to things swimming/moving through it." Counted in the loaded lagoon, 239 of 18,567 leaves passed

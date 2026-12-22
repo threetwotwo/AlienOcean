@@ -12,6 +12,8 @@ uniform vec3 line_col : source_color = vec3(0.30, 0.30, 0.30);
 uniform float tint_amount = 0.0;                 // per-station tint (0 = pure grey)
 uniform vec3 tint : source_color = vec3(0.6, 0.7, 0.8);
 
+uniform float sand = 0.0;                        // 1 = COLOR.r is pale moving sand (a heightfield with a trail)
+
 varying vec3 wpos;
 varying vec3 wnrm;
 
@@ -39,6 +41,7 @@ void fragment() {
 	float up = clamp(n.y, 0.0, 1.0);
 	vec3 c = mix(base * 0.82, base * 1.08, up);
 	c = mix(c, c * tint * 1.6, tint_amount);
+	c = mix(c, vec3(0.90, 0.88, 0.80), COLOR.r * sand * smoothstep(0.55, 0.8, up));
 	float major = tri_grid(wpos, n, 1.0, 0.012);
 	float fade = clamp(1.0 - length(VERTEX) / 12.0, 0.0, 1.0);   // minor lines only within ~12 m of the camera
 	float minor = tri_grid(wpos, n, 0.1, 0.004) * fade * 0.45;
