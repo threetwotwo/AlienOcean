@@ -4,6 +4,21 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## A fish mouth that opens like a real one (22 Dec, fish thread)
+- The open mouth looked like a duck's bill: the upper jaw was tied to one point of the lower lip and hardly turned. Now the mouth's corner slides forward along the lower jaw, the upper jaw swings upright and out, a skin closes the side, and the throat drops as one bag from a hinge further back (maker pose_head.py, pose.py; tests test_the_corner_slides_along_the_lower_jaw, test_the_throat_bar_drops...).
+- Heads move in the game without a skeleton: strike, yawn, startle, threat, curious look (maker head_clip.py, game fish/head_motion.gd), nearest fish levels only. tools/fish_close.gd AO_CLOSE_HEAD="feed@0.12" shows a moment.
+- Shut lips lie round the snout; they stood on it as a flat shelf (face.py LIP_PROUD, FOLD). Teeth are stagger-grown, fewer and stouter in style A, and are drawn in their own ivory (they read a blurred copy of the dark throat).
+- A species can carry its own art direction (record.style; the snapper's friendlier resting mouth, smile 0.4).
+- Stripes thinner than the growth pattern's own scale broke into dots: a coat can now hold its lines on their measured course from end to end, with pointed ends and a dark margin (grow_rd.js prepattern lines_hold, lines_taper, lines_edge).
+- A spiny fin starts with a short spine and the next ones grow (fins.py SPINE_FIRST): the first spine was the longest and the fin's front edge looked torn. Two joined back fins share one ray.
+- The tail's skin runs out over the fin as a rounded tongue (form.py TAIL_LOBE); the body ended in an upright edge.
+- The throat hangs from the jaw: it drops with it, goes a few degrees further as the mouth fills, and tucks back as it shuts (head_clip.py THROAT_LOOSE); before it hung down like a pouch after the mouth had closed.
+- Fins can wear rims along their free edge and carry the coat's own bands (record paint.fins.<fin>.rims, run_on), and turn colour toward the edge (tip_lab). Coat stripes can be held to traced outlines. The clownfish (own ocellaris record) is the first to use them; the school has a "clownfish" record.
+- Painted fish are as bright as pale skin, not as white paper (ao_style.py own card 0.8): a yellow back burned out in noon sun. A fin's edge colour keeps its own hue.
+- A school has a mood (a dress manifest's `mood`, core/m31_school/school_species.gd): the fish in the lagoon's arch swam like a drill on the open sea habit; idling they are looser, slower and each a little their own way (test S34).
+- Small reef fish (wrasse, sergeant major) go about their day close to level (pitch_max_deg 28, was 50): a lone wrasse stood on its nose in open water. New school species "snapper".
+- The sun's shine on fish skin takes water's small step, not air's (cl_f0 0.012 on fish, 0.04 elsewhere as before): no hard white blobs.
+
 ## Big corals grown from scratch: staghorn, table, sea fan (22 Dec, hero corals thread)
 - New makers in engine/godot/tools/reef/kit/: hero_staghorn.py, hero_table.py, hero_fan.py, hero_export.py (checks + game pieces), hero_far.py (four far levels built from the coral's own lines); hero_pillar.py is a draft.
 - 2 m from the eye a staghorn's polyps are real shapes that rise out of the arm (<piece>_near.glb; look/coral_near.gdshaderinc, dress_cell.gd). Pieces without such a file draw as before.
@@ -25,6 +40,7 @@ day the milestone was reached.
 - creatures/soft/soft_life.py writes five soft animals at three detail levels from one record each: magnificent anemone (39,040 / 5,664 / 906 triangles), long-armed anemone, toadstool leather coral, pulsing coral, and sun coral, which needs no sun and is for caves (Gary, 23 Dec). The key frame pictures use the same builder, finer.
 - An arm is a curve that keeps its length, so it bends and never stretches. look/soft_life.gdshader turns each arm with the water's own current (WaterSway), makes way for what swims by (LeafMovers, when the seagrass thread's part is in), folds in when touched and opens again slowly. The far levels hold the same arms, so nothing pops.
 - adapters/godot/soft_life.gd sets them (add, tick) with a firm foot to bump into. tests/test_soft_life.gd with two planted faults; tools/soft_shot.gd takes their picture in the game's water. In no level yet.
+
 ## A light whale and manta for the game (22 Dec, dream key frame thread)
 - creatures/giants/giants.py writes the humpback (14 m) and the manta (6.6 m wide) at three detail levels: 18,672 / 4,228 / 920 and 12,920 / 3,330 / 918 triangles, one material each. The picture versions have 134,736 and 176,572.
 - The skin was wound inside out, so the game drew the back where the belly should be when seen from below. Fixed in the builder; test_giant.gd now checks that every skin faces out (a planted fault is caught).

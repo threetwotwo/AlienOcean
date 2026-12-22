@@ -51,8 +51,8 @@ func add(kind: String, at: Transform3D, tone := 0.0) -> int:
 	var K: Dictionary = KINDS[kind]; var k := at.basis.get_scale().y; var parts := []
 	for i in FILES.size():
 		var mi := MeshInstance3D.new(); mi.mesh = _meshes[kind][i]; mi.material_override = _mats[kind][i]; mi.transform = at; mi.extra_cull_margin = 0.2
-		if i > 0: mi.visibility_range_begin = K.lod[i - 1]      # the hand-over is by distance alone, not by size: the shader's fade uses the same metres
-		mi.visibility_range_end = K.lod[i] if i < 2 else float(K.far) * k
+		if i > 0: mi.visibility_range_begin = K.lod[i - 1] * k      # as big in view at every hand-over, whatever its size: the shader's fade uses the same metres
+		mi.visibility_range_end = (K.lod[i] if i < 2 else float(K.far)) * k
 		mi.set_instance_shader_parameter("tone", clampf(tone, -1.0, 1.0)); mi.set_instance_shader_parameter("shut", 0.0)
 		if i == 2: mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(mi); parts.append(mi)

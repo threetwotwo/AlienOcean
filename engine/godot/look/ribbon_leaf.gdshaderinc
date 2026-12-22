@@ -1,4 +1,4 @@
-// Ribbon leaf 0.4.0 (thread "Rebuild the seagrass", 22 Dec 2026): where a leaf of tape seagrass is. One place for its curve, the water's
+// Ribbon leaf 0.5.0 (thread "Rebuild the seagrass", 22 Dec 2026): where a leaf of tape seagrass is. One place for its curve, the water's
 // push, what it lies against and what swims through it, used by what draws it (look/ribbon_grass.gdshader) and by what shades the sand under
 // it (look/ribbon_shade.gdshader). The includer brings look/water_sway.gdshaderinc first. CPU copy for the checks: GrassField.leaf_curve
 // (tests/test_grass_jitter.gd holds the two together, tests/test_grass_clip.gd lays it against the lagoon's rocks).
@@ -18,6 +18,7 @@ uniform int movers = 0;
 uniform float thin_start = 6.0;       // m: beyond this fewer, wider leaves
 uniform float thin_end = 26.0;
 uniform float thin_min = 0.125;        // the share of leaves left at thin_end
+uniform float thin_pow = 0.0;         // above 0 (the big outer beds, adapters/godot/meadow_beds.gd): (thin_start / distance) ^ this instead, so there are as many leaves on the same piece of screen however far off; a lens that looks closer brings them nearer
 uniform float edge_share = 0.35;      // a leaf is a shallow channel, not a sheet: seen edge-on it still shows this share of its width
 uniform float min_px = 1.5;           // no leaf is drawn thinner than this many pixels, also seen edge-on
 uniform float foot_share = 0.14;       // the share of its lean a leaf already has where it leaves the sand
@@ -25,6 +26,7 @@ uniform float twist = 0.45;           // rad: how far a leaf turns about itself,
 uniform float stiff_lo = 0.6;         // s: the foot's answer to the water
 uniform float push_soft = 0.32;       // m: how far off the leaves already make way for what swims by
 uniform float skin_soft = 0.08;       // m: how far off its skin a leaf begins to bend round it
+uniform float bend_m = 0.08;          // m: the stretch of a leaf that is lifted off a body together, so it bends round it and never turns a corner
 
 // how far the water turns a leaf (rad per m the water moved): a short leaf is stiff for its length and hardly turns, a long one is held only by
 // how much it wants to float, and turns the same however long it is.
@@ -76,18 +78,21 @@ Leaf ribbon_leaf(mat4 mm, vec4 leans, float ph, float h, float u, float profile,
 	bool ortho = proj[3][3] > 0.5;                                 // the sea floor map's and the shade map's cameras: no distance
 	float dist = length(root - eye);
 	o.far = ortho ? 0.0 : smoothstep(thin_start, thin_end, dist);
-	float k = mix(1.0, thin_min, o.far);
-	float keep = step(rank_of(ph), k);
+	float k = thin_pow > 0.0 && !ortho ? clamp(pow(thin_start * max(0.7 * abs(proj[1][1]), 1.0) / max(dist, 0.01), thin_pow), thin_min, 1.0) : mix(1.0, thin_min, o.far);
+	float rank = rank_of(ph), slim = thin_pow > 0.0 ? clamp(6.0 - 5.0 * rank / k, 0.0, 1.0) : 1.0;      // the next ones to go grow narrow first (over the last fifth), so none blinks out
+	float keep = thin_pow > 0.0 ? step(1e-3, slim) : step(rank, k);
 	vec2 foot = leans.xy, tip = leans.zw, d0 = vec2(0.0), d1 = vec2(0.0);
 	float stiff = 0.75 + 0.5 * hash11(ph * 2.71);
 	if (sway_tau > 0.0) sway2(root.xz, sway_ago(time), stiff_lo / stiff, sway_tau / stiff, d0, d1);
 	Pose q = Pose(foot, tip, d0, d1, vec2(0.0), mm[1].xz, L);
 	bool met = keep > 0.5 && movers > 0 && length(root - mover_bound.xyz) < mover_bound.w + L;
+	int near[16], bodies = 0;                                      // the bodies close enough to touch it
 	if (met) {                                                     // what swims by: the whole leaf turns out of its way
 		met = false; vec3 mid[3], o0 = root + vec3(0.0, 0.5 * L, 0.0); vec2 sum = vec2(0.0); float much = 1e-4;
 		for (int i = 0; i < movers; i++) {
 			vec4 A = mover_a[i], B = mover_b[i], C = mover_c[i];
 			if (length(o0 - 0.5 * (A.xyz + B.xyz)) > C.w + 0.75 * L + push_soft) continue;
+			if (C.z > 0.0 && bodies < 16) near[bodies++] = i;
 			if (!met) { met = true; for (int k = 0; k < 3; k++) mid[k] = root + curve(0.4 + 0.3 * float(k), q); }
 			vec2 run = mover_run[i], turn = vec2(0.0);
 			for (int k = 0; k < 3; k++) {
@@ -103,14 +108,22 @@ Leaf ribbon_leaf(mat4 mm, vec4 leans, float ph, float h, float u, float profile,
 	vec3 c = curve(h, q);
 	vec3 t = dir_of(lean(h, q));
 	vec3 way = vec3(q.push.x, -0.4, q.push.y) / (length(q.push) + 1.0);          // the way it already goes, and down: every part of a leaf leaves a body on the same side
-	if (met) for (int n = 0; n < 2 * movers; n++) {              // and what is left of it inside a body is laid against its skin; twice, the second time close to it: what leaves an arm may not end in the chest
-		int i = n < movers ? n : n - movers; if (mover_c[i].z <= 0.0) continue;
-		vec4 o_ = nearest(mover_a[i].xyz, mover_b[i].xyz, root + c); vec3 v = root + c - o_.xyz;
-		float R = mix(mover_a[i].w, mover_b[i].w, o_.w) + 0.35 * W + 0.004, m = length(v), soft = n < movers ? skin_soft : 0.02;
-		if (m >= R + soft) continue;                                // it is lifted a little before it touches, so it drapes over the body in a curve
-		vec3 ax = (mover_b[i].xyz - mover_a[i].xyz) / max(length(mover_b[i].xyz - mover_a[i].xyz), 1e-4), n_ = normalize(v + R * (way - ax * dot(way, ax)));
-		float b = dot(v, n_), near = soft - min(abs(m - R), soft), T = max(m, R) + near * near / (4.0 * soft);
-		c += n_ * (sqrt(b * b + T * T - m * m) - b) * mover_c[i].z * smoothstep(0.0, 0.15, h);
+	if (bodies > 0) {                                              // and what is left of it inside a body is laid against its skin
+		float d = bend_m / L, h0 = max(h - d, 0.0), h1 = min(h + d, 1.0), sum = 1e-6; vec3 up = vec3(0.0), turn = vec3(0.0);
+		for (int k = 0; k < 4; k++) {                              // what the places further down and up need, what this one needs, and then once more close to the skin: what leaves an arm may not end in the chest
+			float hh = k == 0 ? h0 : (k == 1 ? h1 : h), soft = k < 3 ? skin_soft : 0.02; vec3 at = k < 2 ? curve(hh, q) : (k == 2 ? c : c + up / sum), p = at;
+			for (int n = 0; n < bodies; n++) {
+				int i = near[n]; vec4 o_ = nearest(mover_a[i].xyz, mover_b[i].xyz, root + p); vec3 v = root + p - o_.xyz;
+				float R = mix(mover_a[i].w, mover_b[i].w, o_.w) + 0.35 * W + 0.004, m = length(v);
+				if (m >= R + soft) continue;                        // it is lifted a little before it touches, so it drapes over the body in a curve
+				vec3 ax = (mover_b[i].xyz - mover_a[i].xyz) / max(length(mover_b[i].xyz - mover_a[i].xyz), 1e-4), n_ = normalize(v + R * (way - ax * dot(way, ax)));
+				float b = dot(v, n_), near_ = soft - min(abs(m - R), soft), T = max(m, R) + near_ * near_ / (4.0 * soft);
+				p += n_ * (sqrt(b * b + T * T - m * m) - b) * mover_c[i].z * smoothstep(0.0, 0.15, hh);
+			}
+			vec3 off = p - at; float w = (k == 2 ? 2.0 : 1.0) * (length(off) + 1e-6);
+			if (k == 3) c = p; else { up += off * w; sum += w; turn += off * (k == 0 ? -1.0 : (k == 1 ? 1.0 : 0.0)); }
+		}
+		t = normalize(t + turn / ((h1 - h0) * L) + vec3(0.0, 1e-4, 0.0));      // its faces turn with it
 	}
 	float rest = 0.02 * smoothstep(0.0, 0.2, h) + dot(rise, c.xz), dy = c.y - rest;           // a leaf that hangs that low lies on the sand, uphill as well
 	c.y = rest + 0.5 * (dy + sqrt(dy * dy + 0.0025 * h * h));
@@ -123,11 +136,11 @@ Leaf ribbon_leaf(mat4 mm, vec4 leans, float ph, float h, float u, float profile,
 	o.across = a0 * cos(tw) + n0 * sin(tw);
 	o.up = cross(o.across, t);
 	float px = (ortho ? 1.0 : dist) * 2.0 / (abs(proj[1][1]) * vh);
-	float hw = 0.5 * W * profile * pow(k, -0.75);
+	float hw = 0.5 * W * profile * pow(k, -0.75) * slim;
 	vec3 wp = root + c + o.across * (u * hw);
 	// never thinner than min_px, also edge-on: pushed out along the screen
 	vec3 sp = cross(t, ortho ? vec3(0.0, -1.0, 0.0) : normalize(wp - eye)); float sl = length(sp);
-	if (sl > 1e-3) { sp /= sl; float pr = dot(o.across, sp) * hw, need = max(0.5 * min_px * px * min(profile * 1.5, 1.0), edge_share * hw); wp += sp * (sign(pr) * max(need - abs(pr), 0.0)) * u; }
+	if (sl > 1e-3) { sp /= sl; float pr = dot(o.across, sp) * hw, need = max(0.5 * min_px * px * min(profile * 1.5, 1.0) * slim, edge_share * hw); wp += sp * (sign(pr) * max(need - abs(pr), 0.0)) * u; }
 	o.p = keep < 0.5 ? root : wp;
 	o.y = c.y;
 	return o;
