@@ -6412,6 +6412,48 @@
    "bytes": 234408,
    "store": "project files assets/world/lagoon_floor/v090_l0427/",
    "built_by": "tools/floor/game_floor.py"
+  },
+  {
+   "path": "engine/godot/assets/creatures/humpback/giant.glb",
+   "md5": "3c7ea55a92b7ff6ca667fb2b0a19c340",
+   "bytes": 1853336,
+   "store": "project files assets/creatures/humpback/giant_v1_dec22/",
+   "built_by": "creatures/giants/giants.py"
+  },
+  {
+   "path": "engine/godot/assets/creatures/humpback/giant_LOD1.glb",
+   "md5": "a32ad2ce51198303f3101b2290563b14",
+   "bytes": 144036,
+   "store": "project files assets/creatures/humpback/giant_v1_dec22/",
+   "built_by": "creatures/giants/giants.py"
+  },
+  {
+   "path": "engine/godot/assets/creatures/humpback/giant_LOD2.glb",
+   "md5": "4b9351f3bed556054e04659d03832e01",
+   "bytes": 34572,
+   "store": "project files assets/creatures/humpback/giant_v1_dec22/",
+   "built_by": "creatures/giants/giants.py"
+  },
+  {
+   "path": "engine/godot/assets/creatures/manta/giant.glb",
+   "md5": "e3b47262293676ec205f0a92ec41b0ef",
+   "bytes": 745456,
+   "store": "project files assets/creatures/manta/giant_v1_dec22/",
+   "built_by": "creatures/giants/giants.py"
+  },
+  {
+   "path": "engine/godot/assets/creatures/manta/giant_LOD1.glb",
+   "md5": "627ae46f41e5fcae8aebbf681d0f2092",
+   "bytes": 115020,
+   "store": "project files assets/creatures/manta/giant_v1_dec22/",
+   "built_by": "creatures/giants/giants.py"
+  },
+  {
+   "path": "engine/godot/assets/creatures/manta/giant_LOD2.glb",
+   "md5": "6a63fc03e267be5b4cef52b32a99085b",
+   "bytes": 33604,
+   "store": "project files assets/creatures/manta/giant_v1_dec22/",
+   "built_by": "creatures/giants/giants.py"
   }
  ]
 }

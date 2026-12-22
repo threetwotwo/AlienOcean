@@ -4,6 +4,10 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## A light whale and manta for the game (22 Dec, dream key frame thread)
+- creatures/giants/giants.py writes the humpback (14 m) and the manta (6.6 m wide) at three detail levels: 18,672 / 4,228 / 920 and 12,920 / 3,330 / 886 triangles, one material each. The picture versions have 134,736 and 176,572.
+- GiantSwimmer (fish/giant_swimmer.gd) puts that skin on the blockout rider: same path, speed, swim law and grab slots, now with hulls that move with the body in place of one capsule. fish/giant.gdshader bends and lights it.
+- tests/test_giant.gd; tools/giant_shot.gd takes its picture in the game's water. Not placed in any level yet. The grey stand-ins stay for riding tests.
 ## One Mac run, ready to start (22 Dec, 60 fps thread; rule trial T7)
 - tools/perf_runner/mac_look_and_speed.sh: about 15 minutes on the Mac: the key view at 1440 x 810 to lay beside the cloud's, Quality's frame time in four views, the GPU time of each pass, and a 3 minute swim. Not run on a Mac yet.
 ## Mesh detail for the pixels really drawn (22 Dec, 60 fps thread)

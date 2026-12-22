@@ -279,6 +279,9 @@ tail -1 "$OUT/grass_jitter.txt"
 tail -1 "$OUT/grass_jitter_fault.txt" | cut -c1-60
 echo "== Blockout kit + blockout stress scene (30/60/120 Hz)"
 OUT="$OUT" bash tests/run_blockout.sh || rc=1
+echo "== Giants: light whale and manta over the stand-ins (limits, touched where seen)"
+"$G" --headless --path . --script res://tests/test_giant.gd 2>&1 | grep -E "FAIL|GIANT"; "$G" --headless --path . --script res://tests/test_giant.gd >/dev/null 2>&1 || rc=1
+"$G" --headless --path . --script res://tests/test_giant.gd -- --fault hull >/dev/null 2>&1 && { echo "GIANT PLANTED FAULT NOT CAUGHT"; rc=1; } || echo "Giant planted fault caught"
 echo "== World clock, tide, surfacing, cell streaming, lagoon dressing (headless; were outside this script until 28 Nov)"
 for t in test_world_clock test_tide test_cell_streamer test_dress_cell test_layered_floor test_shadow_copy test_sea_cull test_grass_blades test_grass_planting test_plant_sway; do
   "$G" --headless --path . --script res://tests/$t.gd > "$OUT/$t.txt" 2>&1 || { echo "FAIL $t (see $OUT/$t.txt)"; rc=1; }
