@@ -25,9 +25,7 @@ var tiles: Array = []               # [{src: MeshInstance3D, mmi: MultiMeshInsta
 var stats := {"tiles": 0, "blades": 0, "src_tris": 0, "tris": 0, "build_ms": 0.0}
 var girl_fn = null                  # Callable() -> Vector3 (her centre); null = no girl
 var girl_capsule_fn = null          # Callable() -> [centre, axis, half_len] (her body capsule); pushes at head, middle and feet
-var flow: LagoonCurrent = null      # the water's own current; with time_fn set the blades sway in it (PlantSway), else on two fixed sines
-var time_fn := Callable()           # Callable() -> float: game time at this drawn frame (the clock the swimmer and the fish read the current on)
-var _sway: PlantSway = null
+var flow_sway := false              # the blades sway in the water's own current (WaterSway writes it), else on two fixed sines
 const SWAY_TAU := 3.0               # s: how slowly a blade of stiffness 1 comes back to rest
 var current_dir := Vector2(0.8, 0.6)  # the meadow's comb direction (matches the shader's current_dir)
 var seat_mask := Substrate.GROUND_MASK   # physics layers the planting ray hits: the still world, never a swimmer
@@ -146,6 +144,7 @@ func adopt(root: Node) -> void:
 	var t0 := Time.get_ticks_usec()
 	if material == null:
 		material = ShaderMaterial.new(); material.shader = load(SHADER)
+	if flow_sway: WaterSway.join(material, SWAY_TAU)
 	var segs := 8 if style.has("tile_blades") else 6   # the long bent blades need two more steps to read as a curve
 	var blade := blade_mesh(segs, float(style.get("w", BLADE_W)), float(style.get("root_taper", 0.0)))
 	for k in style.get("par", {}): material.set_shader_parameter(k, style.par[k])
@@ -450,10 +449,6 @@ func _process(delta: float) -> void:
 	if not enabled or material == null: return
 	var tp := Time.get_ticks_usec()
 	_t += delta
-	if flow != null and time_fn.is_valid():
-		if _sway == null: _sway = PlantSway.new(flow); material.set_shader_parameter("sway_tau", SWAY_TAU)
-		var u := _sway.uniforms(time_fn.call())
-		material.set_shader_parameter("sway_k", u[0]); material.set_shader_parameter("sway_u", u[1]); material.set_shader_parameter("sway_mean", u[2])
 	var arr := []
 	# the girl now and her fading trail
 	if girl_fn != null:

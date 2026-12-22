@@ -42,6 +42,7 @@ echo "== v8 default (18 Dec: lagoon_v8 + reef cells unless AO_DRESS / AO_REEF_DI
 echo "== Style default (Gary 18 Dec: style A unless AO_STYLE=off)"
 env -u AO_STYLE "$G" --headless --path . --script res://tests/test_ao_style_default.gd 2>&1 | grep -E "PASS|FAIL"; env -u AO_STYLE "$G" --headless --path . --script res://tests/test_ao_style_default.gd >/dev/null 2>&1 || rc=1
 "$G" --headless --path . --script res://tests/test_ao_style_default.gd -- --fault >/dev/null 2>&1 && { echo "STYLE DEFAULT PLANTED FAULT NOT CAUGHT"; rc=1; } || echo "Style default planted fault caught"
+"$G" --headless --path . --script res://tests/test_ao_style_default.gd -- --fault2 >/dev/null 2>&1 && { echo "SECOND AO_STYLE READER NOT CAUGHT"; rc=1; } || echo "Second AO_STYLE reader planted fault caught"
 echo "== Marine snow drift"
 "$G" --headless --path . --script res://tests/test_marine_snow.gd 2>&1 | grep -E "PASS|FAIL"; "$G" --headless --path . --script res://tests/test_marine_snow.gd >/dev/null 2>&1 || rc=1
 "$G" --headless --path . --script res://tests/test_marine_snow.gd -- --fault >/dev/null 2>&1 && { echo "MARINE SNOW PLANTED FAULT NOT CAUGHT"; rc=1; } || echo "Marine snow planted fault caught"
@@ -279,10 +280,11 @@ tail -1 "$OUT/grass_jitter_fault.txt" | cut -c1-60
 echo "== Blockout kit + blockout stress scene (30/60/120 Hz)"
 OUT="$OUT" bash tests/run_blockout.sh || rc=1
 echo "== World clock, tide, surfacing, cell streaming, lagoon dressing (headless; were outside this script until 28 Nov)"
-for t in test_world_clock test_tide test_cell_streamer test_dress_cell test_layered_floor test_grass_blades test_grass_planting test_plant_sway; do
+for t in test_world_clock test_tide test_cell_streamer test_dress_cell test_layered_floor test_shadow_copy test_grass_blades test_grass_planting test_plant_sway; do
   "$G" --headless --path . --script res://tests/$t.gd > "$OUT/$t.txt" 2>&1 || { echo "FAIL $t (see $OUT/$t.txt)"; rc=1; }
   grep -E "^FAIL" "$OUT/$t.txt"; echo "$t: $(grep -cE "PASS" "$OUT/$t.txt") PASS lines"
 done
+"$G" --headless --path . --script res://tests/test_shadow_copy.gd -- --fault noerr > "$OUT/shadow_copy_fault.txt" 2>&1 && { echo "SHADOW COPY PLANTED FAULT NOT CAUGHT"; rc=1; }
 "$G" --headless --fixed-fps 60 --path . --script res://tests/test_surfacing.gd -- --rate 60 > "$OUT/surfacing.txt" 2>&1 || { echo "FAIL surfacing (see $OUT/surfacing.txt)"; rc=1; }
 grep -E "^FAIL" "$OUT/surfacing.txt"; echo "surfacing: $(grep -cE "^PASS" "$OUT/surfacing.txt") PASS"
 # the module suites with their own scripts (~25 min; RUN_ALL_MODULES=0 skips them). Their cloud-CPU timing checks (schools S10,

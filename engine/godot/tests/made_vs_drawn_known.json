@@ -3,20 +3,10 @@
  "groups": [
   {
    "ids": [
-    "fish_*"
-   ],
-   "owner": "fish thread",
-   "why": "the default game loads the plain fish, not the style A export; the style A maps are under one texel a pixel (told 22 Dec)",
-   "lost": {
-    "fish_caranx_melampygus": {"A0 drawn": "the game draws caranx_melampygus, the style's own export is caranx_melampygus_nemo", "A4 lean": 36.33, "A5 colour": 53.087, "A6 variety": 0.393, "A8 texels": 0.462}
-   }
-  },
-  {
-   "ids": [
     "kf_LG_seagrass_*",
     "LG_seagrass_*"
    ],
-   "owner": "lagoon surfaces thread",
+   "owner": "seagrass thread (Rebuild the seagrass)",
    "why": "the LG_ tile files are an older, shorter export than the blade table (the table is right, re-export coming); on the built floor (PR 409) each blade also stands on the relief under it, the file is flat; blades one grey-green instead of the tile's own green, white foot and brown tips; one tile's file is empty",
    "lost": {
     "kf_LG_seagrass_m2_0_1": {"A2 form": 0.061, "A5 colour": 19.49, "A6 variety": 0.357},
@@ -43,27 +33,9 @@
   },
   {
    "ids": [
-    "kf_brain*",
-    "kf_finger*",
-    "kf_staghorn*",
-    "kf_table*",
-    "kf_coral_rubble*"
-   ],
-   "owner": "lagoon surfaces thread",
-   "why": "the rocks' sand band (look/sediment_skirt, 12-24 cm) covers corals that are only that tall",
-   "lost": {
-    "kf_staghorn_3_v109": {"A5 colour": 14.229},
-    "kf_staghorn_c3_v109": {"A5 colour": 23.56, "A6 variety": 0.467},
-    "kf_table_c4_v112": {"A5 colour": 13.085},
-    "kf_brain_c4": {"A5 colour": 25.982, "A6 variety": 0.368, "A7 detail": 0.248},
-    "kf_finger_4_v77": {"A5 colour": 29.954, "A7 detail": 0.491}
-   }
-  },
-  {
-   "ids": [
     "reef_*"
    ],
-   "owner": "reef life thread",
+   "owner": "reef thread (Grow a natural lagoon reef)",
    "why": "coarse detail levels: a small colony turns into seed 0's shape as close as 1.5 m, and thin branches or plates close into one lump at 5-10 m",
    "lost": {
     "reef_brain_t45_c3_v3_l0": {"A3 stroke": 1.444},
@@ -71,7 +43,6 @@
     "reef_sponge_t90_c3_v1_l0": {"A1 outline lost": 0.869, "A2 form": 0.045},
     "reef_wall_plates_t45_c2_v0_l0": {"A3 stroke": 3.0},
     "reef_boulder_t45_c0_v1_l0": {"A1 outline lost": 0.895, "A2 form": 0.072, "A7 detail": 0.175},
-    "reef_wall_whip_t45_c0_v1_l0": {"A3 stroke": 2.5},
     "reef_brain_t0_c3_v1_l0": {"A1 outline lost": 0.813, "A2 form": 0.038, "A7 detail": 0.359},
     "reef_finger_t45_c1_v1_l0": {"A2 form": 0.02, "A3 stroke": 3.0},
     "reef_crust_t90_c0_v2_l0": {"A1 outline lost": 0.575, "A3 stroke": 0.526},
@@ -121,7 +92,7 @@
     "reef_sponge_t45_c1_v0_l0": {"A1 outline lost": 0.835, "A1 outline added": 0.24, "A3 stroke": 0.6},
     "reef_cup_coral_t90_c3_v3_l0": {"A1 outline lost": 0.673, "A2 form": 0.089, "A3 stroke": 2.167, "A6 variety": 0.552},
     "reef_cup_coral_t90_c3_v2_l0": {"A2 form": 0.068},
-    "reef_cup_coral_t90_c0_v3_l0": {"A1 outline lost": 0.804, "A2 form": 0.063, "A3 stroke": 1.4},
+    "reef_cup_coral_t90_c0_v3_l0": {"A2 form": 0.063, "A3 stroke": 1.4},
     "reef_brain_t45_c4_v0_l0": {"A7 detail": 0.469},
     "reef_sponge_t45_c4_v0_l0": {"A1 outline lost": 0.837, "A1 outline added": 0.315, "A2 form": 0.082, "A3 stroke": 0.438},
     "reef_brain_t0_c2_v1_l0": {"A2 form": 0.033},
@@ -177,7 +148,7 @@
     "reef_leather_t0_c2_v2_l0": {"A2 form": 0.042},
     "reef_boulder_t0_c0_v0_l0": {"A4 lean": 78.567, "A7 detail": 0.085},
     "reef_finger_t0_c1_v0_l0": {"A3 stroke": 2.333},
-    "reef_finger_t0_c0_v0_l0": {"A3 stroke": 2.4, "A4 lean": 86.211},
+    "reef_finger_t0_c0_v0_l0": {"A3 stroke": 2.4},
     "reef_crust_t90_c0_v3_l0": {"A1 outline lost": 0.464, "A3 stroke": 0.458},
     "reef_wall_plates_t90_c2_v0_l0": {"A3 stroke": 2.75},
     "reef_sponge_t90_c0_v0_l0": {"A4 lean": 17.151},
@@ -186,16 +157,6 @@
     "reef_wall_plates_t45_c3_v0_l0": {"A3 stroke": 3.0, "A7 detail": 0.485},
     "reef_staghorn_t0_c0_v3_l0": {"A1 outline added": 0.127, "A3 stroke": 3.5, "A5 colour": 15.866},
     "reef_staghorn_t45_c2_v3_l0": {"A1 outline lost": 0.71, "A3 stroke": 2.667}
-   }
-  },
-  {
-   "ids": [
-    "reef cells"
-   ],
-   "owner": "reef life thread",
-   "why": "colonies grown, then thrown away by the cell builder",
-   "lost": {
-    "reef cells": {"S2 reef": 0.163}
    }
   },
   {

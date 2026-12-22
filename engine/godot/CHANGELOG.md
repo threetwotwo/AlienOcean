@@ -1,5 +1,41 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (22 Dec 2026, made against drawn): the plain trevally's rows leave the known list
+- Since PR 414 the game draws the style A trevally; the old fish and its 5 losses are gone. Up close (1.5 m) the new one matches its file.
+- Red on a new, unlisted loss: at 5 m its paint keeps 0.55 of its variety and 0.32 of its detail, so back and belly run together and the eye and spots
+  go. Cause: px_small_bias 2 (fish/creature_school_mesh.gd, round A3, against speckle). With it at 0 the fish passes (0.91, 0.77). Fish thread decides.
+
+## 0.6.0-dev (22 Dec 2026, fish thread): a plain run draws the style A fish
+- fish/creature_school_mesh.gd style() read the AO_STYLE variable itself, so since style A became the default (PR 353, variable unset)
+  every plain run loaded the pre-flip trevally export and its light model; only renders that set AO_STYLE=nemo showed the style A
+  fish. It now takes the switch from AoStyle.current() like every other system. test_ao_style_default.gd compares the two on every
+  value of the variable. Found by the made-vs-drawn check. AO_STYLE=off still draws the old look.
+- The style A trevally is exported again (assets.lock.json, store folder r2_dec22/; the old six files stay where they were): fin rays, the
+  inside of the mouth, a smooth crown and lips, body and fin maps at 512 px per metre, and far maps filled past every edge (black mixed into
+  the mips had taken 8 % of the light off the back line and 7-12 % off the ring round the pupil). A tie with the old one at 8-12 m.
+
+## 0.6.0-dev (22 Dec 2026, made against drawn): sea fans judged fairly, planted losses follow the level
+- After PR 419 every hand-placed coral and rock in the level is drawn with its file's own paint and shape. 12 losses leave the known list: kf_finger_4_v77,
+  kf_staghorn_3_v109 and kf_table_c4_v112 are fixed; kf_brain_c4 and kf_staghorn_c3_v109 left the level with layout 0.4.27; three are reef rows.
+- The lattice fans of 0.4.27 failed falsely: their see-through skin is drawn as a fine sieve, and each hole was counted as the edge of a piece. The
+  shape is now photographed with the skin closed; the paint photo keeps the sieve and fails if the skin is missing (tried: coverage 0 fails both fans tested).
+- Fans are photographed at rest, like the grass. The grass too: since PR 415 it leaned with the current in the photo, which read as 12 lost tiles.
+- The planted losses named two fans by version, and the new layout had neither. They are now taken by kind from the level that is loaded.
+- --learn only takes losses off the list; before, it could also take new ones in.
+- Still red on one real loss: reef_cup_coral_t90_c0_v3_l0 (reef thread; a small colony is drawn as another one at 1.5 m).
+
+## 0.6.0-dev (22 Dec 2026, reef life): the reef stands on the rocks the game draws
+- Why corals floated: the reef was grown on the rocks where the layout file puts them. The game then seats each rock on the drawn floor, up to 20 cm
+  lower, and the reef cells stayed behind: 216 of 1,133 colonies stood more than 3 cm over the ground, the worst far off it. Now 2 of 1,128.
+- cells_lagoon_v8 = the same colonies (v100), each moved with its own rock (tools/reef/ride.py). Same meshes, sizes and colours; cost unchanged.
+- The ground the reef grows on now comes from the game's own seating (tools/reef/game_ground.gd, reef_skin_dress.gd --game 1): sand, plates, rubble and
+  rocks as drawn. The old one also lost rock undersides: a ray that tells inside from outside counted open sheets and coral hulls as rock. The builder
+  threw away 214 of 1,354 colonies grown for v100; on this ground it would throw away 35. Those colonies are still left out here, so this
+  change moves corals and adds none; that is why "reef cells" leaves made_vs_drawn_known.json.
+- tests/test_lagoon_reef.gd R1g seats the layout as the game does and fails when over 1 % of colonies stand 3 cm off the ground (planted fault: the reef
+  lifted 10 cm). In the nightly (run_lagoon_reef.sh). A layout or floor change that moves rocks turns it red until ride.py has run again.
+- Fallback: cells_lagoon_v8_v100.
+
 ## 0.6.0-dev (22 Dec 2026, key frame thread): lagoon_v8 0.4.27, the key frame's own corals
 - 14 hand-placed corals now use the pieces the Blender key frame was built with: bushy cream staghorn thickets (v93) instead of thick green fingers (v109), the striped
   brain coral (v84) instead of plain orange domes, and lattice fans v80/v81 with the orange one at the gate. The game had drifted to other versions round by round.
