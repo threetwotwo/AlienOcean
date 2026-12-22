@@ -9,7 +9,7 @@ usage: garden_reef.py <skin.json> <library.json> <out.json> [key=value ...]     
 import json, os, sys
 import numpy as np, trimesh
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "kit"))
-OPT = dict(seed=7, per_m2=32., gap=1.0, bare=.05, thin_from=9., thin_to=30., thin_lo=.25, cx=21., cy=-19., top=.20, big=1.0, skip="", gate="arch", rim=.10, warm_from=6.5)
+OPT = dict(seed=7, per_m2=32., gap=1.0, bare=.05, thin_from=9., thin_to=30., thin_lo=.35, grain=1.5, cx=21., cy=-19., top=.20, big=1.0, skip="", gate="arch", rim=.10, under=.28, warm_from=6.5)
 # kind: slope it takes (nz from, to), sky it needs (from, to), leader width (m), followers (n), their size against the leader (near it, at the edge), weight, tones and how often
 K = {"table": dict(nz=(.6, 1), sky=(.45, 1), D=(.75, 1.35), n=(5, 10), kid=(.68, .38), w=1.2, tone=dict(lilac=1, rose=1, ochre=.9, sea=.15)),
      "staghorn": dict(nz=(.45, 1), sky=(.4, 1), D=(.65, 1.25), n=(12, 22), kid=(.68, .34), w=1.3, tone=dict(cream=1, lilac=1.2, ochre=.6, rose=.4)),
@@ -22,7 +22,7 @@ K = {"table": dict(nz=(.6, 1), sky=(.45, 1), D=(.75, 1.35), n=(5, 10), kid=(.68,
      "tubes": dict(nz=(.0, 1), sky=(.05, .75), D=(.32, .6), n=(6, 13), kid=(.72, .42), w=.8, tone=dict(lilac=1.3, ochre=.8, orange=.4)),
      "soft_tree": dict(nz=(-.9, .8), sky=(.03, .7), D=(.35, .7), n=(12, 24), kid=(.78, .42), w=1.0, tone=dict(rose=.9, wine=.5, orange=.6, lilac=.8))}
 GUEST = {"leather": 1.4, "brain": .8, "boulder": .7, "soft_tree": .4, "tubes": .5, "wall_plates": .9, "fan": .5}      # small ones that move in at a leader's foot and into gaps
-TONES = ["cream", "teal", "orange", "lilac", "sage", "ochre", "rose", "moss", "sea", "wine"]; DRAW = 2.34; SEE = 3.0
+TONES = ["cream", "teal", "orange", "lilac", "sage", "ochre", "rose", "moss", "sea", "wine"]; DRAW = 2.34; SEE = 3.0; ISLE = 5.0; LEADERS = ("table", "staghorn", "leather", "boulder", "brain")
 TARGET = dict(rose=.15, wine=.09, orange=.13, ochre=.13, lilac=.20, sage=.10, teal=.07, cream=.11, moss=.03, sea=.02)      # share of the reef a tone may take (the locked picture, plans/look/dream_dec22/LOCKED_LOOK.md)
 WARM = dict(rose=1.3, wine=1, orange=1.7, ochre=1.6, lilac=.8, sage=.5, teal=.2, cream=1.6, moss=.6, sea=.1)      # far from the middle the water between takes the red: warmer paint there, and lighter (FAR_LIGHT)
 FAR_LIGHT = 1.12; TALL = dict(finger=.9, fan=.95, tubes=1.2)      # height as a share of width, .65 for the rest
@@ -43,22 +43,26 @@ def main(skin, libp, out, **kw):
     # living rock: not under the sand, not inside or pressed against another piece, under low water, not a hand-placed coral's seat
     loc, ir, it = ray.intersects_location(P + nn * .004, up, multiple_hits=False); fn = mesh.face_normals[it]; hid = np.zeros(len(P), bool); hid[ir] = (fn[:, 2] > 0)      # the first thing above shows its TOP from below: we are inside or buried
     keep = ~hid & ~np.isin(pc, [m for m, q in enumerate(d["pieces"]) if o["skip"] and o["skip"] in str(q)]) & (free > .16) & (P[:, 2] < -o["top"] - .05)
-    for k in d.get("keep_free", []): keep &= np.linalg.norm(P - k[:3], axis=1) > k[3] + .02
+    # a hand-placed coral keeps its foot to itself; under the outer half of its crown small ones may stand, as they do under any big colony (a keep-free ball over 1 m is a swimmer's place: nothing in it)
+    under = np.zeros(len(P), bool)
+    for k in d.get("keep_free", []): q = np.linalg.norm(P - k[:3], axis=1); keep &= q > (k[3] if k[3] > 1.0 else .5 * k[3]) + .02; under |= q < k[3] + .08
     # a gate reads as a gate only while its opening is bare rock: its inner faces (they look at the gate's other leg, or down from its roof) take nothing, and no coral beside them reaches over their rim
     gated = [m for m, q in enumerate(d["pieces"]) if o["gate"] and o["gate"] in str(q)]; g_ = np.nonzero(np.isin(pc, gated))[0]; inner = np.zeros(len(P), bool)
     if len(g_):
         L = nn[g_] * [1, 1, 0]; L /= np.linalg.norm(L, axis=1)[:, None] + 1e-9; loc, ir, it = ray.intersects_location(P[g_] + nn[g_] * .02, L, multiple_hits=False); far_ = np.full(len(g_), np.inf); own = np.isin(np.array(d["tri_piece"])[np.clip(it - a, 0, b - a - 1)], gated) & (it >= a) & (it < b)
         far_[ir[own]] = np.linalg.norm(loc[own] - P[g_][ir[own]], axis=1); inner[g_] = ((far_ > .8) & (far_ < 5) & (nn[g_, 2] < .5)) | (nn[g_, 2] < -.35)
     rim = __import__("scipy.spatial", fromlist=["cKDTree"]).cKDTree(P[inner]) if inner.any() else None; keep &= ~inner
-    P, nn, free, pc = P[keep], nn[keep], free[keep], pc[keep]; q = (np.arange(20) + .5) / 20; ph = np.arange(20) * 2.39996; r = np.sqrt(q); H = np.c_[r * np.cos(ph), r * np.sin(ph), np.sqrt(1 - q)]
+    P, nn, free, pc, under = P[keep], nn[keep], free[keep], pc[keep], under[keep]; q = (np.arange(20) + .5) / 20; ph = np.arange(20) * 2.39996; r = np.sqrt(q); H = np.c_[r * np.cos(ph), r * np.sin(ph), np.sqrt(1 - q)]
     t1 = np.cross(nn, np.where(abs(nn[:, 2:3]) < .9, [[0, 0, 1.]], [[1., 0, 0]])); t1 /= np.linalg.norm(t1, axis=1)[:, None]; t2 = np.cross(nn, t1); sky = np.zeros(len(P))
     for h in H: D_ = t1 * h[0] + t2 * h[1] + nn * h[2]; sky += (hit(P + nn * .02, D_) > 2.5) * np.where(D_[:, 2] > 0, 1, .3) / 20
     # how far the rock falls away under a foot of radius f: worst of 8 rim points, along the seat normal
     F = np.array([.02, .04, .07, .11, .16, .22]); gap = np.zeros((len(P), len(F)))
     for j, f in enumerate(F):
         for t in np.arange(8) * np.pi / 4: O = P + (t1 * np.cos(t) + t2 * np.sin(t)) * f + nn * (f + .05); g = hit(O, -nn) - (f + .05); gap[:, j] = np.maximum(gap[:, j], np.where(np.isfinite(g), g, 9))
-    edge = rim.query(P)[0] - o["rim"] if rim else np.full(len(P), np.inf)      # how wide half a coral may be here before it hangs into a gate
-    area = len(P) / N * A.sum(); dist = np.hypot(P[:, 0] - o["cx"], P[:, 1] - o["cy"]); th = 1 + (o["thin_lo"] - 1) * np.clip((dist - o["thin_from"]) / (o["thin_to"] - o["thin_from"]), 0, 1); quiet = field(P, 1.5, rng); qk = np.quantile(quiet, o["bare"]); living = nn[:, 2] > -.3; want = float((th * living).sum() / N * A.sum() * o["per_m2"])
+    edge = rim.query(P)[0] - o["rim"] if rim else np.full(len(P), np.inf); edge[under] = np.minimum(edge[under], o["under"] / 2)      # how wide half a coral may be here before it hangs into a gate
+    area = len(P) / N * A.sum(); dist = np.hypot(P[:, 0] - o["cx"], P[:, 1] - o["cy"]); out_ = np.clip((dist - o["thin_from"]) / (o["thin_to"] - o["thin_from"]), 0, 1)
+    # away from the garden the reef is made of larger, fewer colonies (same cover, fewer corals) and only the shaded sides thin out: an island's sunny shoulders stay full
+    grain = 1 + (o["grain"] - 1) * out_; th = (1 + (o["thin_lo"] - 1) * out_ * np.clip((.75 - sky) / .3, 0, 1)) / grain ** 2; quiet = field(P, 1.5, rng); qk = np.quantile(quiet, o["bare"]); living = nn[:, 2] > -.3; want = float((th * living).sum() / N * A.sum() * o["per_m2"])
     print("living rock %.0f m2 (%.0f of it not underside), want %d colonies" % (area, area * living.mean(), want), flush=True)
     cell = .35; grid = {}; rows = []; X = []; R = []; fam = []; key = lambda p: tuple(np.floor(p / cell).astype(int)); feet = lib["feet"]; names = list(K)
     def fits(p, r, k):
@@ -73,18 +77,30 @@ def main(skin, libp, out, **kw):
     # families: the best-lit open places first
     used = {}      # how much of the reef each tone has: no colour owns the view
     order = np.argsort(-(sky * .6 + .5 * rng.random(len(P)) + .15 * (nn[:, 2] > .5)))
+    # every island away from the garden has ONE leader, read from 10 to 15 m off: the first family on its highest open shoulder, at twice the size (islands = rocks whose middles stand within ISLE of each other)
+    mids = {m: P[pc == m].mean(0) for m in np.unique(pc)}; isle = {m: m for m in mids}
+    for m in mids:
+        for q in mids:
+            if isle[m] != isle[q] and np.linalg.norm((mids[m] - mids[q])[:2]) < ISLE and min(np.hypot(*(mids[u][:2] - [o["cx"], o["cy"]])) for u in (m, q)) > o["thin_from"] + 3: old = isle[q]; isle = {u: isle[m] if v == old else v for u, v in isle.items()}
+    ip = np.array([isle[m] for m in pc]); lead = {}
+    for m in np.unique(ip):
+        J = np.nonzero((ip == m) & (dist > o["thin_from"] + 3) & (nn[:, 2] > .6) & (sky > .55) & (P[:, 2] < -o["top"] - .5))[0]
+        if len(J) > 40: J = J[np.argsort(-(P[J, 2] + .3 * sky[J] + .15 * rng.random(len(J))))][:400]; lead.update({int(j): i_ for i_, j in enumerate(J)}); order = np.r_[J, order[~np.isin(order, J)]]
+    led = set()
     for j in order:
-        if quiet[j] < qk: continue
+        head = int(j) in lead and ip[j] not in led
+        if quiet[j] < qk and not head: continue
         g = o["gap"] * rng.uniform(.75, 1.3) / th[j] ** .5; c = [f for f in fam if np.linalg.norm(f[0] - P[j]) < 2.6 * g]
         if any(np.linalg.norm(f[0] - P[j]) < g for f in c): continue
         w = np.array([K[k]["w"] * (K[k]["nz"][0] <= nn[j, 2] <= K[k]["nz"][1]) * (K[k]["sky"][0] <= sky[j] <= K[k]["sky"][1]) * (.12 if any(f[1] == k for f in c) else 1) for k in names])
+        if head: w = w * [k in LEADERS for k in names]
         if w.sum() <= 0: continue
         kind = names[rng.choice(len(names), p=w / w.sum())]; k = K[kind]; far = dist[j] > o["warm_from"]; tn = {t: v * (.08 if any(f[2] == t for f in c) else 1) * max(.03, 1.25 - used.get(t, 0) / (.02 + sum(used.values())) / TARGET[t]) * (WARM[t] if far else 1) for t, v in k["tone"].items()}; tone = pick(tn); D = 0
         for s in (1, .8, .62, .5):
-            D = rng.uniform(*k["D"]) * s * o["big"]
+            D = (k["D"][1] * 1.35 if head else rng.uniform(*k["D"])) * s * o["big"] * grain[j]
             if put(j, kind, D, tone, rng.uniform(.94, 1.08), .62): break
         else: continue
-        used[tone] = used.get(tone, 0) + D * D; fam.append((P[j], kind, tone)); reach = D * .5 + .30 + .75 * D; J = np.array(tr.query_ball_point(P[j], reach)); J = J[(nn[J] @ nn[j] > .1) & (nn[J, 2] >= k["nz"][0] - .2) & (quiet[J] > qk - .15)]; rng.shuffle(J); J = J[:700]; e = np.linalg.norm(P[J] - P[j], axis=1); J = J[np.argsort(e * rng.uniform(.8, 1.25, len(J)))]; m = 0; n_ = int(rng.integers(*k["n"]) * min(1, .5 + .5 * th[j]))
+        used[tone] = used.get(tone, 0) + D * D; led.add(ip[j]) if head else None; fam.append((P[j], kind, tone)); reach = D * .5 + .30 + .75 * D; J = np.array(tr.query_ball_point(P[j], reach)); J = J[(nn[J] @ nn[j] > .1) & (nn[J, 2] >= k["nz"][0] - .2) & (quiet[J] > qk - .15)]; rng.shuffle(J); J = J[:700]; e = np.linalg.norm(P[J] - P[j], axis=1); J = J[np.argsort(e * rng.uniform(.8, 1.25, len(J)))]; m = 0; n_ = int(rng.integers(*k["n"]) * min(1, .5 + .5 * th[j]))
         for q in J:
             if m >= n_: break
             u = min(np.linalg.norm(P[q] - P[j]) / reach, 1); m += put(q, kind, max(.09, D * (k["kid"][0] + (k["kid"][1] - k["kid"][0]) * u) * rng.uniform(.75, 1.2)), tone, rng.uniform(.9, 1.12), .50)
@@ -105,7 +121,7 @@ def main(skin, libp, out, **kw):
                 c = {a_: v for a_, v in GUEST.items() if K[a_]["nz"][0] <= nn[j, 2] <= K[a_]["nz"][1]}
                 if not c: continue
                 kind = pick(c); tone = list(K[kind]["tone"])[(fi[j] + turn) % len(K[kind]["tone"])]
-            D = float(np.clip(clear[j] * 2.1, .10, .50)) * rng.uniform(.65, 1)
+            D = float(np.clip(clear[j] * 2.1, .10 * grain[j], .50 * grain[j])) * rng.uniform(.65, 1)
             put(j, kind, D, tone, rng.uniform(.92, 1.1), .52) or put(j, kind, max(.09, D * .55), tone, rng.uniform(.92, 1.1), .52)
         if len(rows) >= want or len(rows) - n0 < 20: break
     # what the rock hides: 24 directions (cube faces in quarters), a bit is set when the colony can be seen from there by an eye SEE m off or more (world_dress/reef_cell.gd skips the others)
@@ -126,7 +142,7 @@ def main(skin, libp, out, **kw):
     D = 2 * np.array(R); cl = ((0, .12), (.12, .25), (.25, .5), (.5, 1), (1, 9)); W = P[living]; cov = np.zeros(len(W), bool); wt = __import__("scipy.spatial", fromlist=["cKDTree"]).cKDTree(W)
     for p, r_ in zip(X, R): cov[wt.query_ball_point(p, r_ * .8)] = True
     core = dist < o["thin_from"]; cc = np.hypot(np.array(X)[:, 0] - o["cx"], np.array(X)[:, 1] - o["cy"]) < o["thin_from"]; ca = (core & living).sum() / N * A.sum()
-    rep = {"families": len(fam), "colonies": len(rows), "of_families": n1, "core_m2": round(float(ca)), "core_per_m2": round(float(cc.sum() / ca), 1), "core_by_width": {"%g-%g" % c: round(float(((D >= c[0]) & (D < c[1]) & cc).sum() / ca), 2) for c in cl}, "core_bare": round(float(1 - cov[core[living]].mean()), 3), "bare": round(float(1 - cov.mean()), 3), "tones": {t: round(float(sum((DRAW * r[7]) ** 2 for r in rows if r[13] == i + 1) / sum((DRAW * r[7]) ** 2 for r in rows)), 2) for i, t in enumerate(TONES)}, "kinds": {k: sum(r[0] == k for r in rows) for k in names}}
+    rep = {"islands_led": "%d of %d" % (len(led), len({ip[j] for j in lead})), "families": len(fam), "colonies": len(rows), "of_families": n1, "core_m2": round(float(ca)), "core_per_m2": round(float(cc.sum() / ca), 1), "core_by_width": {"%g-%g" % c: round(float(((D >= c[0]) & (D < c[1]) & cc).sum() / ca), 2) for c in cl}, "core_bare": round(float(1 - cov[core[living]].mean()), 3), "bare": round(float(1 - cov.mean()), 3), "tones": {t: round(float(sum((DRAW * r[7]) ** 2 for r in rows if r[13] == i + 1) / sum((DRAW * r[7]) ** 2 for r in rows)), 2) for i, t in enumerate(TONES)}, "kinds": {k: sum(r[0] == k for r in rows) for k in names}}
     print(json.dumps(rep)); cells = {}
     for r in rows: cells.setdefault("%d,%d" % (np.floor(r[1] / d["cell"]), np.floor(-r[2] / d["cell"])), []).append(r)
     json.dump({"format": "reef-cells/1", "preset": "garden", "frame": "x = godot x, y = -godot z, z = godot y - surface_y", "surface_y": d["surface_y"], "cell": d["cell"], "grower": "tools/reef/garden_reef.py 0.1.0", "options": o, "report": rep, "fields": ["k", "x", "y", "z", "nx", "ny", "nz", "r", "val", "desat", "R", "G", "B", "tone", "light", "seen from"], "cells": cells}, open(out, "w"))
