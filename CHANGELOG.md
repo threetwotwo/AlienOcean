@@ -4,6 +4,14 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## A clear sky no longer looks cloudy in the water's surface (22 Dec, "Perfect the lagoon water and light")
+Gary 22:08Z: "Water surface should be physically correct if there are no clouds then it should not look like there are clouds."
+- The bright patches in the surface seen from below were invented: PR 455 tilted it with long waves of slope 0.3 that are not in the sea (AO_UNDER_GLIM, _SKY, _ROUND), to echo the locked garden picture's bright spots. Deleted, not turned down. Sky shows only where a real ripple turns inside the critical angle: none of it looking up less than 25 degrees, all of it from about 45.
+- By day the ripples keep their full slope in the mirror (AO_UNDER_NEAR 1, was 0.7) and the round window of sky its own rippled edge (AO_UNDER_EDGE 0, was softened).
+- tests/test_clear_sky_surface.gd holds it, with a steep swell as its planted fault. tools/look_box.gd: camera "window" (from below, up into the sky).
+- The surface sends back the lit sand and the reef in their own light: turquoise over the lagoon's 2.4 m, blue where the water is deep. PR 455 had tinted it blue and dimmed it (AO_UNDER_HUE 0.7, AO_UNDER_SAND 0.8, AO_MIRROR_K 0.8, AO_UNDER_NET 0.8; all at their true value now). Gary, shown both, 22:36Z: "Turquoise for this scene would look good".
+- Still short of a true mirror: fish and the girl are missing in it, and the reef in it is read from a map seen from above (flanks guessed, small corals lost). Next.
+
 ## The lagoon in the light of the locked garden picture (22 Dec, "Perfect the lagoon water and light")
 On by default with the lagoon's light and air (AO_LAGOON_LIGHT=0 = all before). Each part names its own switch. By day, under water, in the shallows; dusk, night, the deep and tanks keep their look.
 - One picture of the sun for everything (adapters/godot/sun_map.gd, look/sun_map.gdshader; AO_SUN_MAP=0): how much sun comes through the surface at each spot, drawn once a frame. Things, sand, the reef's image overhead, the light shafts and the windows of sky read the same picture, so a shaft ends in a bright patch on something. A level says where the sun lands in its manifest ("sun": base, waves, wave_m, places). tests/test_sun_map.gd.
