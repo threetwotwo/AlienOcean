@@ -6,6 +6,14 @@ uniform vec4 sway_k[SWAY_WAVES];   // kx, kz (rad/m), w (rad/s), phase now (rad)
 uniform vec4 sway_u[SWAY_WAVES];   // the wave's water speed at the plants' height: x, z (m/s)
 uniform vec2 sway_mean = vec2(0.0);// the mean flow there (m/s)
 
+// The engine draws every moving thing twice for its smoothing over frames (TAA): once as it is, once with the last frame's TIME, to learn how
+// far it moved. A shader that takes its phase from the uniforms alone answers "nowhere" both times, so its edges smear and shimmer.
+// sway_ago(TIME) is 0 in the drawn frame and minus one frame of game time in the look back: add - w * sway_ago(TIME) to a phase (22 Dec:
+// 22 % less edge shimmer inside a moving meadow). Without WaterSway both are 0 and nothing changes.
+uniform float sway_clock = 0.0;    // the shader's TIME in the drawn frame (WaterSway)
+uniform float sway_rate = 0.0;     // game seconds that pass in a second of TIME (0 = paused)
+float sway_ago(float time) { float d = time - sway_clock; return abs(d) < 0.25 ? d * sway_rate : 0.0; }
+
 vec2 water_sway(vec2 at, float tau) {   // tau: s, how slowly this plant comes back to rest
 	vec2 d = sway_mean * tau;
 	for (int i = 0; i < SWAY_WAVES; i++) {

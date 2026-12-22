@@ -801,52 +801,52 @@
   },
   {
    "path": "engine/godot/assets/look_refs/school_above_f0060.png",
-   "md5": "549621a3afe59cac2900d5eb25054aa0",
-   "bytes": 700181,
-   "store": "project files plans/look_refs/floor_bare_bounce/",
-   "built_by": "LC1 renders with the bare lagoon floor (PR 426) and the cloud renderer's bounce light kept (GALLIVM_PERF=no_aos_sampling, PR 432) on main 2f2b283, 22 Dec. Against the last refs: school 2.3 dE, waterline above 1.8-2.2 dE (0 blocks over 3), low_behind 5.4-6.3 dE (11-13 of 480 blocks: the stone sheet at the boulder's foot is gone, its shade is lighter); before/after in the store"
+   "md5": "afb6c6fc13df262d0a71b217a7857e94",
+   "bytes": 700969,
+   "store": "project files plans/look_refs/seagrass_ribbon/",
+   "built_by": "LC1 renders with the rebuilt seagrass (PR 427) and the wet sand paint in shade (PR 433) on main 9ae8865, 22 Dec. Against the last refs: school 1.9 dE and low_behind 2.6 dE at most (0 blocks over 3), waterline above 3.6 dE (17 of 480 blocks). No meadow stands in the waterline views; the whole floor went 1 darker and 2 yellower, the sand's paint. Before/after in the store"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_above_0.png",
-   "md5": "e3d765228a59cbedeeaad3a4729d07fa",
-   "bytes": 618268,
-   "store": "project files plans/look_refs/floor_bare_bounce/",
-   "built_by": "LC1 renders with the bare lagoon floor (PR 426) and the cloud renderer's bounce light kept (GALLIVM_PERF=no_aos_sampling, PR 432) on main 2f2b283, 22 Dec. Against the last refs: school 2.3 dE, waterline above 1.8-2.2 dE (0 blocks over 3), low_behind 5.4-6.3 dE (11-13 of 480 blocks: the stone sheet at the boulder's foot is gone, its shade is lighter); before/after in the store"
+   "md5": "60751ec106e574b11004c3821dd14fe9",
+   "bytes": 626365,
+   "store": "project files plans/look_refs/seagrass_ribbon/",
+   "built_by": "LC1 renders with the rebuilt seagrass (PR 427) and the wet sand paint in shade (PR 433) on main 9ae8865, 22 Dec. Against the last refs: school 1.9 dE and low_behind 2.6 dE at most (0 blocks over 3), waterline above 3.6 dE (17 of 480 blocks). No meadow stands in the waterline views; the whole floor went 1 darker and 2 yellower, the sand's paint. Before/after in the store"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_above_1.png",
-   "md5": "175199c1cde81ea87d329c5e27243b72",
-   "bytes": 623290,
-   "store": "project files plans/look_refs/floor_bare_bounce/",
-   "built_by": "LC1 renders with the bare lagoon floor (PR 426) and the cloud renderer's bounce light kept (GALLIVM_PERF=no_aos_sampling, PR 432) on main 2f2b283, 22 Dec. Against the last refs: school 2.3 dE, waterline above 1.8-2.2 dE (0 blocks over 3), low_behind 5.4-6.3 dE (11-13 of 480 blocks: the stone sheet at the boulder's foot is gone, its shade is lighter); before/after in the store"
+   "md5": "47a6c6f2981eaf6d0c533b4653b77b68",
+   "bytes": 631144,
+   "store": "project files plans/look_refs/seagrass_ribbon/",
+   "built_by": "LC1 renders with the rebuilt seagrass (PR 427) and the wet sand paint in shade (PR 433) on main 9ae8865, 22 Dec. Against the last refs: school 1.9 dE and low_behind 2.6 dE at most (0 blocks over 3), waterline above 3.6 dE (17 of 480 blocks). No meadow stands in the waterline views; the whole floor went 1 darker and 2 yellower, the sand's paint. Before/after in the store"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_above_2.png",
-   "md5": "6fbdc7b2016bd937194c1fb398fd91f1",
-   "bytes": 617815,
-   "store": "project files plans/look_refs/floor_bare_bounce/",
-   "built_by": "LC1 renders with the bare lagoon floor (PR 426) and the cloud renderer's bounce light kept (GALLIVM_PERF=no_aos_sampling, PR 432) on main 2f2b283, 22 Dec. Against the last refs: school 2.3 dE, waterline above 1.8-2.2 dE (0 blocks over 3), low_behind 5.4-6.3 dE (11-13 of 480 blocks: the stone sheet at the boulder's foot is gone, its shade is lighter); before/after in the store"
+   "md5": "46620a2014ba1c7d0b9f909114a7943b",
+   "bytes": 626414,
+   "store": "project files plans/look_refs/seagrass_ribbon/",
+   "built_by": "LC1 renders with the rebuilt seagrass (PR 427) and the wet sand paint in shade (PR 433) on main 9ae8865, 22 Dec. Against the last refs: school 1.9 dE and low_behind 2.6 dE at most (0 blocks over 3), waterline above 3.6 dE (17 of 480 blocks). No meadow stands in the waterline views; the whole floor went 1 darker and 2 yellower, the sand's paint. Before/after in the store"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_low_behind_0.png",
-   "md5": "8087aa0c01119033c4593fd5fc683691",
-   "bytes": 519438,
-   "store": "project files plans/look_refs/floor_bare_bounce/",
-   "built_by": "LC1 renders with the bare lagoon floor (PR 426) and the cloud renderer's bounce light kept (GALLIVM_PERF=no_aos_sampling, PR 432) on main 2f2b283, 22 Dec. Against the last refs: school 2.3 dE, waterline above 1.8-2.2 dE (0 blocks over 3), low_behind 5.4-6.3 dE (11-13 of 480 blocks: the stone sheet at the boulder's foot is gone, its shade is lighter); before/after in the store"
+   "md5": "8e6b87cec4eb42738cb5eca663c72eb8",
+   "bytes": 523034,
+   "store": "project files plans/look_refs/seagrass_ribbon/",
+   "built_by": "LC1 renders with the rebuilt seagrass (PR 427) and the wet sand paint in shade (PR 433) on main 9ae8865, 22 Dec. Against the last refs: school 1.9 dE and low_behind 2.6 dE at most (0 blocks over 3), waterline above 3.6 dE (17 of 480 blocks). No meadow stands in the waterline views; the whole floor went 1 darker and 2 yellower, the sand's paint. Before/after in the store"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_low_behind_1.png",
-   "md5": "5f9235bfa74620fd9b1dcc885145219f",
-   "bytes": 521735,
-   "store": "project files plans/look_refs/floor_bare_bounce/",
-   "built_by": "LC1 renders with the bare lagoon floor (PR 426) and the cloud renderer's bounce light kept (GALLIVM_PERF=no_aos_sampling, PR 432) on main 2f2b283, 22 Dec. Against the last refs: school 2.3 dE, waterline above 1.8-2.2 dE (0 blocks over 3), low_behind 5.4-6.3 dE (11-13 of 480 blocks: the stone sheet at the boulder's foot is gone, its shade is lighter); before/after in the store"
+   "md5": "ae2b5b014046cb3e76ba39957b333045",
+   "bytes": 525313,
+   "store": "project files plans/look_refs/seagrass_ribbon/",
+   "built_by": "LC1 renders with the rebuilt seagrass (PR 427) and the wet sand paint in shade (PR 433) on main 9ae8865, 22 Dec. Against the last refs: school 1.9 dE and low_behind 2.6 dE at most (0 blocks over 3), waterline above 3.6 dE (17 of 480 blocks). No meadow stands in the waterline views; the whole floor went 1 darker and 2 yellower, the sand's paint. Before/after in the store"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_low_behind_2.png",
-   "md5": "b01162df8a417b6c851a46238c80e9db",
-   "bytes": 520372,
-   "store": "project files plans/look_refs/floor_bare_bounce/",
-   "built_by": "LC1 renders with the bare lagoon floor (PR 426) and the cloud renderer's bounce light kept (GALLIVM_PERF=no_aos_sampling, PR 432) on main 2f2b283, 22 Dec. Against the last refs: school 2.3 dE, waterline above 1.8-2.2 dE (0 blocks over 3), low_behind 5.4-6.3 dE (11-13 of 480 blocks: the stone sheet at the boulder's foot is gone, its shade is lighter); before/after in the store"
+   "md5": "5f55828a36d0f74ead5ccfb3e971db44",
+   "bytes": 523380,
+   "store": "project files plans/look_refs/seagrass_ribbon/",
+   "built_by": "LC1 renders with the rebuilt seagrass (PR 427) and the wet sand paint in shade (PR 433) on main 9ae8865, 22 Dec. Against the last refs: school 1.9 dE and low_behind 2.6 dE at most (0 blocks over 3), waterline above 3.6 dE (17 of 480 blocks). No meadow stands in the waterline views; the whole floor went 1 darker and 2 yellower, the sand's paint. Before/after in the store"
   },
   {
    "path": "engine/godot/assets/world/shells/shell_meshes.json",

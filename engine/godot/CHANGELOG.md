@@ -11,6 +11,37 @@
 - reef_cell.gd: a cell that was re-picked while its thread still ran could read past its own list (_fresh is swapped in when applied).
 - Asset lock: cells from cells_lagoon_v8_v113/, lib_kit meshes in, lib_v8e out (its files stay in the store: the fallback is the lock of 91b9176).
 
+## 0.6.0-dev (22 Dec 2026, lead): shade without dots
+- Critics named it in every set: "dot screen", "woven pattern", "speckled shade". Two causes, both fixed where they start.
+- The sun's soft shadow (adapters/godot/world_root.gd SUN_PANCAKE_M). Godot backs the shadow's camera off 20 m towards the sun, and its soft filter looks
+  for a caster in a circle as wide as the sun's cone over that whole depth: over a metre under our waves, with a dozen samples. Thin branches were missed on
+  most pixels, and a pixel that finds no caster is drawn in full sun. At 1 m the circle fits. Key view, stones under the front staghorn: the darkest tenth
+  goes from 41 to 31 L*, the pixel weave from 4.6 to 2.2. The heavier filter does less (34, 3.3) and costs more. AO_SHADOW_PANCAKE=20 is the old picture.
+  Limit: a caster more than about 10 m up still shades, with a soft edge narrower than true.
+- The sea fans' skin (look/seabed_surface.gdshader) is thinned with screen noise that stood still, so TAA had nothing to average and each fan was a sieve.
+  The noise now steps on each frame where frames are averaged (sea_god.y, as the god rays do), and holds still where they are not.
+- Tests: test_image_quality IQ6 (no screen noise stands still) and IQ7 (the run-up), each with a planted fault. Pictures: plans/look/dots_dec22/.
+
+## 0.6.0-dev (22 Dec 2026, seagrass): the meadow rebuilt from scratch, now the default (AO_GRASS_STYLE=nemo_tile = the way back)
+- Two blind critics, letters swapped, on 1 m, 4 m and 15 m views: 6.5 and 6.5 against 4.0 and 4.5 for the old grass, better in all three.
+- Why every earlier meadow read as combed wire: one leaf stood on each point of an even field. Tape seagrass grows as a runner with a small sheaf of
+  leaves every hand's breadth. tools/lagoon_dress/grow_meadow.py grows it that way on the ground the tiles cover (world_dress/seagrass_meadow.json):
+  11,460 leaves, 3 to 5 a sheaf, 25 mm wide and 0.86 m long at the median. One slow field (about 1.5 m from swell to swell) sets height, spacing and
+  droop together, so the top rolls; the front starts thin and low, with bays, tongues and its feet spread over the sand.
+- look/ribbon_grass.gdshader draws each leaf as a curve: it stands, arches and rolls over, all of a bed the way the lagoon's current runs. The young ones
+  inside a sheaf stand, the oldest hang. The foot answers the water at once, the tip late. A leaf is a shallow channel: seen edge-on it still shows a third
+  of its width. From 6 m on there are fewer and wider leaves, and the lit top of the bed reads as one band.
+- Three meshes by distance: 15 steps along a leaf within 2 m of a tile, 10 to 6 m, 5 beyond.
+- Light: what stands over a leaf decides how dark it is, so the leaves take no screen-space shade on top. With both, the inside was shaded twice and
+  went near black. Green leaves pass on half the green light they catch, which canopy_k allows for.
+- The meadow stands in its own soft shade: look/ribbon_shade.gdshader draws it, coarse and at 60 %, into the shade map fish and swimmer use.
+- Moving plants shimmered because they told the engine they stood still: the sway's phase came from uniforms, and the engine's look back (for TAA) only
+  turns TIME back. adapters/godot/water_sway.gd 0.2.0 now tells the shaders where TIME stands (sway_ago in look/water_sway.gdshaderinc). Measured on
+  the ribbons, same two seconds: 22 % less edge shimmer inside the meadow, 9 % at its edge. The other plants can use it by passing their TIME.
+- made_vs_drawn reads a grown meadow's file as what it is, the grower's table: every row is drawn as a plain strip and compared with the leaf in the game,
+  in still water. 19 of the 20 meadow tiles leave the known list: the game draws each leaf where the table has it, 1 to 4 mm off at the median. (The 20th is an empty file.)
+- Tests: test_grass_blades G2 (leaves), test_grass_planting P5 and P6 (planting, shade), test_grass_jitter J1 and J3 (no jitter), test_plant_sway W7 (TIME).
+
 ## 0.6.0-dev (22 Dec 2026, made against drawn): the plain trevally's rows leave the known list
 - Since PR 414 the game draws the style A trevally; the old fish and its 5 losses are gone. Up close (1.5 m) the new one matches its file.
 - Red on a new, unlisted loss: at 5 m its paint keeps 0.55 of its variety and 0.32 of its detail, so back and belly run together and the eye and spots

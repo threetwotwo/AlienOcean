@@ -27,6 +27,7 @@ uniform float caustic_strength : hint_range(0.0, 3.0) = 1.0;   // Unreal's NetK:
 instance uniform float sway_h = 1.0;   // m: the colony's height
 varying vec3 wpos;
 varying float v_sheet;
+global uniform vec4 sea_god;        // .y: frame mod 8 where frames are averaged (TAA, a temporal upscaler), else 0 (WorldRoot._sea_god)
 uniform float sheet_k = 0.0;       // 1 on sea fan pieces (dress_cell): vertices painted with COLOR.a 0.5 are the colony's membrane (colony.js v79 sheet)
 uniform float sheet_trans : hint_range(0.0, 2.0) = 0.5;   // back-light through the membrane (x the front sun term), on the pixels it covers
 uniform float sheet_cov : hint_range(0.0, 1.0) = 0.4;     // membrane coverage (lead v8 r6: a dithered 40 % veil, one value for all fans, not an opaque sheet)
@@ -92,7 +93,9 @@ void vertex() {
 void fragment() {
 	MIRROR_CLIP(wpos)   // the planar mirror's cameras: nothing above the still level
 	if (v_sheet > 0.5) {   // membrane: screen-space dither (interleaved gradient noise) keeps sheet_cov of its pixels; stays in the opaque pass
-		float ign = fract(52.9829189 * fract(dot(FRAGCOORD.xy, vec2(0.06711056, 0.00583715))));
+		// 22 Dec: the noise steps on each frame wherever frames are averaged (sea_god.y, 0 without TAA), so the veil comes out as a
+		// veil. It stood still on the screen before, and every fan's skin was drawn as a sieve of dots.
+		float ign = fract(52.9829189 * fract(dot(FRAGCOORD.xy, vec2(0.06711056, 0.00583715))) + sea_god.y * 0.618034);
 		float cov = mix(sheet_cov, sheet_cov_far, smoothstep(sheet_far_m.x, sheet_far_m.y, length(wpos - CAMERA_POSITION_WORLD)));
 		if (ign >= cov) discard;
 	}
