@@ -18,6 +18,7 @@ a hole in the sand; at the end she comes up through it. Only Gary can judge that
 | E10 | the sky over what she looks at: under 0.3 in the hollow, over 0.85 on top of the Arch* | dark, then day |
 | E11 | after the gate she swims through 40 m of height or more, with 3 climbs and dives of 6 m or more | verticality |
 | E12 | the new parts cost under 1 ms a tick (cloud machine) | |
+| E13 | the underwater view is told this level's own depths, within 0.1 m (half precision) | from the top of the Arch it drew the lagoon's flat sand over 40 m of water |
 
 ## Results
 Round 1 (22 Dec 2026, 22:12Z): 7 of 12 on the first measured run. What was wrong in the level: the shaft was too

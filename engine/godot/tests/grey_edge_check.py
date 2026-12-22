@@ -41,4 +41,4 @@ for v in zs:
     elif way <= 0 and v > ref + 6: ups += 1; way = 1; ref = v
     elif (way > 0 and v > ref) or (way < 0 and v < ref): ref = v
 say("E11", max(zs) - min(zs) >= 40 and ups >= 3, f"she swims between {min(zs):.0f} and {max(zs):.0f} m, {ups} climbs and dives of 6 m or more after the gate")
-say("E12", C["plug_ms"] < 1, f"new parts {C['plug_ms']:.2f} ms a tick"); print(f"visit {C['secs'] / 60:.1f} min; fails:", fails); sys.exit(1 if fails else 0)
+say("E12", C["plug_ms"] < 1, f"new parts {C['plug_ms']:.2f} ms a tick"); say("E13", 0 <= C["depth_off"] < .1, f"the water knows how deep the floor is: off by {C['depth_off']:.2f} m at most"); print(f"visit {C['secs'] / 60:.1f} min; fails:", fails); sys.exit(1 if fails else 0)

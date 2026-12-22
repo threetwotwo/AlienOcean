@@ -3,7 +3,7 @@
 Entrance Hall, Column Gallery, Skylight Garden, Sand Fall and Glow Grotto to the ledge over the great hall, as a kit-level/1 record.
 The rock is thinned, never re-shaped. What the chamber plan (world/caves/rift/plan/layout/plan_B.json) says stands in each room is put in here:
 fallen blocks, columns, the rubble cone under the opening, the slope of sand. Those and the rounds are what is being tested.
-Usage: home_caves_level.py <world.npz> <home_thin.npz> <hall_far.npz> [out dir]     p, i = thinned rock in map metres (weld + collapse of the locked tiles)"""
+Usage: home_caves_level.py <world.npz> <home_thin.npz> <hall_far.npz> [out dir]     p, i = thinned rock in map metres (cave_thin.py: -250 -45 -10 140 76000 and -45 100 -34 106 26000)"""
 import base64, json, math, os, sys
 import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -18,7 +18,10 @@ GAL, SKY, SAND, GLOW, ENT = (-174.0, 86.0), (-140.0, 104.0), (-110.0, 71.0), (-7
 def main():
     W = np.load(sys.argv[1]); Z = W["Zin"]; R, F = np.load(sys.argv[2]), np.load(sys.argv[3]); p, t = R["p"].astype(float), R["i"]; pf, tf = F["p"].astype(float), F["i"]
     out = sys.argv[4] if len(sys.argv) > 4 else os.path.join(os.path.dirname(__file__), "..", "..", "sandboxes", "grey_home_caves"); os.makedirs(out, exist_ok=True)
-    print("rock", write_rock([(p, normals(p, t), t)], os.path.join(out, "rock.b64"), MID), "hall", write_rock([(pf, normals(pf, tf), tf)], os.path.join(out, "hall.b64"), MID))
+    _, one, inv = np.unique(np.round(np.vstack([p, pf]) * 1000).astype(np.int64), axis=0, return_index=True, return_inverse=True); inv = inv.reshape(-1)
+    nn = normals(np.vstack([p, pf])[one], inv[np.vstack([t, tf + len(p)])])[inv]; shared = np.isin(inv[:len(p)], inv[len(p):]).sum()      # the two pieces shade as one rock where they meet
+    if shared < 100: sys.exit("the two pieces of rock do not meet: cut them with cave_thin.py")
+    print("rock", write_rock([(p, nn[:len(p)], t)], os.path.join(out, "rock.b64"), MID), "hall", write_rock([(pf, nn[len(p):], tf)], os.path.join(out, "hall.b64"), MID))
     col = Column(np.vstack([p, pf]), np.vstack([t, tf + len(p)])); l = lambda x, y, z: [round(float(x) - MID[0], 2), round(float(y) - MID[1], 2), round(float(z), 2)]
     def fr(x, y, at=-22.0): f, r = col.span(x, y, at); return (-28.0 if f is None else f), (-5.0 if r is None else r)
 

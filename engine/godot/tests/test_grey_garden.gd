@@ -291,9 +291,19 @@ func _rest_row() -> Array:
 		if c.distance_to(p) < REST_M and _open(c, p): n += 1
 	return [snappedf(g.clock.t, 0.1), kinds, n]
 func _open(a: Vector3, b: Vector3) -> bool: return g.services.world.ray(a, b + (a - b).normalized() * minf(0.9, a.distance_to(b) * 0.5)).is_empty()
+## what the underwater view is told about the sea floor against the level's own ground: the largest difference, m (it once saw the lagoon's flat sand under deep water)
+func _depth_off() -> float:
+	var e: Dictionary = g.level.ground; var tex: ImageTexture = g.world_root.depth_map; var img: Image = tex.get_image() if tex != null else null
+	if img == null or not e.get("h") is PackedFloat32Array: return -1.0
+	var worst := 0.0
+	for j in range(0, int(e.nz), 7):
+		for i in range(0, int(e.nx), 7):
+			var y: float = e.h[j * int(e.nx) + i]; var real := WorldRoot.HOLE_M if is_nan(y) else Y0 - y
+			worst = maxf(worst, absf(img.get_pixel(i, j).r - real))
+	return worst
 func _finish() -> void:
 	if _over: return
-	var r := {"who": who, "secs": g.clock.t, "marks": marks, "events": m.kit.events, "clips": m.kit.log_.clips(), "samples": m.kit.log_.samples(), "stuck_s": worst_stuck, "cam_in_rock_s": rock_cam, "rows": rows, "rest": rest, "plug_ms": tick_ms / maxf(tick_n, 1), "shots": shots}
+	var r := {"who": who, "secs": g.clock.t, "marks": marks, "events": m.kit.events, "clips": m.kit.log_.clips(), "samples": m.kit.log_.samples(), "stuck_s": worst_stuck, "cam_in_rock_s": rock_cam, "rows": rows, "rest": rest, "plug_ms": tick_ms / maxf(tick_n, 1), "depth_off": _depth_off(), "shots": shots}
 	print("GREY GARDEN %s: %.0f s, clips %s, samples %s, stuck %.1f s, camera in rock %.1f s" % [who, g.clock.t, m.kit.log_.clips(), m.kit.log_.samples(), worst_stuck, rock_cam])
 	for k in marks: print("  ", k)
 	for e in m.kit.events: print("  ev ", e)
