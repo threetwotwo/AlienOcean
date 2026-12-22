@@ -25,6 +25,6 @@ What the runs changed: meetings were over too soon, so animals now have a second
 neighbour, damselfish fan their eggs, the turtle stretches for its cleaners, the ray rolls to show its belly); the gap was empty, so sweepers hang
 in its shade and a coral with small fish marks its door; the far terraces were bare, so far coral families have their own few fish.
 22 Dec, round 2 (P13 added after the swimmer views thread looked at round 1 from 240 random places): 26 % of views were empty, most over the
-western basin that the first third of the path crosses. Twelve islands of one leader with its followers were added there and in the south-east; the
+western basin that the first third of the path crosses. Eleven islands of one leader with its followers were added there and in the south-east; the
 tall one (the Watchtower, 7.6 m) is what she swims toward from the arrival. Now 13 % (seed 5; 15 % on seed 4), zones 11, 11 and 19 %, one place with nothing around it. What stays
 empty is the lane over the eel bed, on purpose: the eels need the quiet. The script's twelve numbers are as before: 11 of 12, P7 misses at 3.9 min.

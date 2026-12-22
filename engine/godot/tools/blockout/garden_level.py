@@ -22,8 +22,8 @@ STATION = 4
 # islands: where random swimmers saw nothing (tools/worldmaker/roam_level.js, 240 places in 8 directions: 26 % of views empty, most of them over the
 # western basin). Each is one leader with its followers. The Watchtower is the tall one, seen from the arrival; the two low ones make a gate on the lane.
 ISLANDS = [("bommie", -46, 9, 3.3, 7.6, 9), ("table", -55, -19, 2.8, 3.2, 8), ("bommie", -27, 3, 2.0, 3.0, 6), ("thicket", -36, -25, 2.4, 1.5, 6), ("pillar", -35, 24, 1.8, 4.2, 7),
-           ("table", -64, 17, 2.4, 2.6, 6), ("pillar", -53, 33, 1.6, 3.4, 5), ("bommie", 52, -37, 2.6, 4.6, 8), ("table", 43, -26, 1.9, 1.8, 5),
-           ("bommie", -64, -36, 2.8, 5.6, 8), ("pillar", -47, -40, 1.8, 3.6, 7), ("dome", -72, -22, 1.8, 1.5, 5), ("fan", -22, -20, 1.3, 1.9, 5)]
+           ("table", -64, 17, 2.4, 2.6, 6), ("pillar", -53, 33, 1.6, 3.4, 5), ("bommie", 52, -37, 2.6, 4.6, 8),
+           ("bommie", -64, -36, 2.8, 5.6, 8), ("pillar", -47, -40, 1.8, 3.6, 7), ("dome", -72, -22, 1.8, 1.5, 5)]
 
 def main():
     W = np.load(sys.argv[1]); Z = W["Z"]
