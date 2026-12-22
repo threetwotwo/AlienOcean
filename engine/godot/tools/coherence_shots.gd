@@ -109,6 +109,12 @@ func _wait_ready() -> void:
 	root.size = Vector2i(roundi(out_size.x * ss), roundi(out_size.y * ss))   # again: the game's window setup resets it
 	if OS.get_environment("AO_TAA") == "1": root.use_taa = true   # 0.5.1: TAA as in the game on the Mac (half_res -> FSR1 + TAA); blind pairs run with it (stipple/jaggies were judging-only, 13 Dec)
 	if lvl.ui != null: lvl.ui.visible = false       # the button prompts are not part of the picture
+	# 0.6.1 (22 Dec): the sea pinned at its mean level, as lagoon_shots and surface_shots do and as the offline key frame is drawn
+	# (AO_TIDE=1 follows the moons). The tide had raised these views' sea above the layout's 2.4 m, which drowned the arch top.
+	print("COH sea level before pin %.3f m (hours %.2f)" % [g.world_root.water.level, g.clock.hours])
+	if OS.get_environment("AO_TIDE") != "1":
+		g.world_root.water.gain = 0.0; g.world_root.water.set_clock(g.clock.hours)   # no tide: level, depth and current all follow
+	print("COH sea level %.3f m" % g.world_root.water.level)
 	g.input_source = _input                          # the girl swims the lane (the game's pad otherwise)
 	# the girl's lane: the manifest's girl_lane when it has one (v8 layouts move heads into v7c's lane), else v7c's
 	var gl: Dictionary = dc.manifest.get("girl_lane", {"from": [0.5, -1.5, 1.0], "to": [-5.2, 7.4, 1.0]})
