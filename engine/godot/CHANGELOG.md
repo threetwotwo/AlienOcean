@@ -1,5 +1,18 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (22 Dec 2026, open world map): the grey garden, a test level to find out if the Coral Garden is worth staying in
+- Gary 15:30Z "Yes, test it in grey". sandboxes/grey_garden (S4): the open world map's Coral Garden cut from the map's own ground, plain grey shapes,
+  a separate level. Nothing in the lagoon or the atoll changes. run_grey_garden.command; tests/run_grey_garden.sh plays it twice by script (75 s).
+- New core parts, engine-free: m06_observe (bio_log: what she has filmed and taken; observe_camera: raise it, frame, hold still, filmed) and m08_wary
+  (wariness: how near an animal lets her come, from her speed and how long she has kept it calm company; wary_colony: animals that hide in a hole or a
+  coral; visitor: a large animal that comes, stays, leaves slowly for someone it knows). All distances and times are our guesses, to be tuned by play.
+- adapters/godot/field_kit.gd (buttons to filming, sampling, holding on) and ui/viewfinder.gd. game_root: a level can be a kit record (kit_level);
+  packet_filters let a tool change her input before she moves. camera_rig: lens_fov / lens_blend for the raised camera. All off unless a level asks.
+- blockout kit: kinds `heightfield` and `coral`; blockout_level, _colony, _visitor, _flake. tools/blockout/garden_level.py writes the level.
+- Measured (PASS.md, 12 numbers): 11 pass. The slow visitor films 8 things, takes a shell flake and rides the turtle; the one in a hurry films nothing.
+  Not passed: the scripted visit is 3.9 min against our guess of 4 (the script knows the way).
+- sandbox_check SB1: a test may name the sandbox whose id is in its file name (was: only the aquarium's).
+
 ## 0.6.0-dev (22 Dec 2026, lead): shade without dots
 - Critics named it in every set: "dot screen", "woven pattern", "speckled shade". Two causes, both fixed where they start.
 - The sun's soft shadow (adapters/godot/world_root.gd SUN_PANCAKE_M). Godot backs the shadow's camera off 20 m towards the sun, and its soft filter looks

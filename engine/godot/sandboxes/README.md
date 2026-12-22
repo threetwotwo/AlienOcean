@@ -30,3 +30,4 @@ core/, adapters/godot/ and look/, and the main game turns their mounts on.
 | S2 dock | sub + boat (Thalassa vessel code) | | 0.12 fast sub | after 0.8 passes |
 | S3 companion yard | Tug, Lantern | | 1.2 | after 1.0 |
 | S4 reef / level bench | level design tool output | | 0.11, 0.12 | level design thread owns |
+| S4 grey_garden | the open world map's Coral Garden in plain grey: film, sample, ride, animals that trust her or hide | run_grey_garden.command | 0.12 (is the place worth staying in) | round 1 (22 Dec) |
