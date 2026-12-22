@@ -52,7 +52,7 @@ if __name__ == "__main__":
         if kind == "table" and lv == 3: at = TABLE[lv][0]; v, f, n = plate(V); i = T.query(v, k=60)[1]
         elif kind == "table": at, tris = TABLE[lv]; v, f = fast_simplification.simplify(V.astype("f4"), G, target_count=tris, agg=6)[:2]; i = T.query(v, k=4)[1]; n = N[i].mean(1); n /= np.linalg.norm(n, axis=1)[:, None] + 1e-9
         else:
-            at, sides, tol, share = TUBES[kind][lv]; foot = V[(V[:, 1] > -.02) & (V[:, 1] < .012)]; R = np.percentile(np.hypot(foot[:, 0], foot[:, 2]), 60); lines = B.build.skel + [(np.array([[0, -.03, 0], [0, .004, 0], [0, .05, 0]]), np.array([R * 1.05, R * .85, R * .38]))]; 
+            at, sides, tol, share = TUBES[kind][lv]; up = B.build.seat; hs = V @ up; foot = V[(hs > -.02) & (hs < .012)]; R = np.percentile(np.linalg.norm(foot - np.outer(foot @ up, up), axis=1), 60); lines = B.build.skel + [(np.array([-.03, .004, .05])[:, None] * up, np.array([R * 1.05, R * .85, R * .38]))]; 
             if sides > 1: v, f, n = tubes(lines, sides, tol, share)
             else:
                 wide = 1.5; full = sum(m.sum() for m in X.shape(V, G, at))      # as much coral on the screen as the full skin: widen until the outlines hold the same area

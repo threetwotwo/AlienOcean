@@ -49,7 +49,7 @@ def grow(W, T, mesh, seed):
         if best and g.random() < .92: joins.append((i, best[1]))
     return P, par, load, top, drop, joins, kids
 
-def build(shape, way="rose"):
+def build(shape, way="rose", seat="t0"):      # seat t90: on a wall facing +x; the fan stands out from it and rises, edge to the wall
     o = SHAPES[shape]; W, T = o["W"], o["T"]; P, par, load, top, drop, joins, kids = grow(W, T, o["mesh"], o["seed"]); g = np.random.default_rng(o["seed"] + 1)
     bend = lambda p: np.c_[p[:, 0], p[:, 1], o["cup"] * W * ((p[:, 0] / W) ** 2 - .25 * (p[:, 1] / T)) * np.clip(p[:, 1] / (.3 * T), 0, 1) + .012 * np.sin(p[:, 0] * 9 + p[:, 1] * 5)]
     main = np.full(len(P), -1)      # a living twig bends, it has no corners: each point eases toward the middle of its own line (forks and ends stay)
@@ -57,8 +57,13 @@ def build(shape, way="rose"):
         if not drop[i] and (main[par[i]] < 0 or load[i] > load[main[par[i]]]): main[par[i]] = i
     k = np.flatnonzero((main >= 0) & (par >= 0) & ~drop); P = P.copy()
     for _ in range(8): P[k] = .5 * P[k] + .25 * (P[par[k]] + P[main[k]])
-    lines = []    # the twigs' own lines, for the far levels (hero_far.py)
-    r = np.clip(TWIG * (load / .16) ** .40, TWIG, .021 * (T / .9) ** .5); Q = bend(P); F = .080 * (T / .9) ** .5; S = K.Skin(np.minimum(Q.min(0) - .03, [-1.9 * F, -.06, -1.9 * F]), np.maximum(Q.max(0) + .03, [1.9 * F, .05, 1.9 * F]), o["h"])
+    tilt = int(seat[1:]); up = K.tip(tilt)[:, 1]; lines = []    # the twigs' own lines, for the far levels (hero_far.py)
+    r = np.clip(TWIG * (load / .16) ** .40, TWIG, .021 * (T / .9) ** .5); Q = bend(P); TR = K.tip(tilt * .68)
+    if tilt:      # what would touch the wall never grew
+        Q = Q @ TR.T; drop = drop.copy()
+        for i in range(1, len(P)): drop[i] |= drop[par[i]] or (Q[i] @ up < .03 and np.linalg.norm(Q[i]) > .12)
+        joins = [(i, j) for i, j in joins if not (drop[i] or drop[j])]
+    F = .080 * (T / .9) ** .5; S = K.Skin(np.minimum(Q[~drop].min(0) - .03, [-1.9 * F, -.06 if not tilt else -1.9 * F, -1.9 * F]), np.maximum(Q[~drop].max(0) + .03, [1.9 * F, .05 if not tilt else 1.9 * F, 1.9 * F]), o["h"])
     for i in range(1, len(P)):
         if not drop[i]: S.cone(Q[par[i]], Q[i], min(r[par[i]], r[i] * 1.2), r[i], .003)
     for i, j in joins:      # a join carries the twig's own direction on and lands softly
@@ -66,11 +71,12 @@ def build(shape, way="rose"):
         lines.append((B, np.full(5, TWIG)))
         for a, b in zip(B[:-1], B[1:]): S.cone(a, b, TWIG, TWIG, .004)
     for q in np.flatnonzero((kids == 0) & ~drop): S.cone(Q[q], Q[q], TWIG * 1.25, TWIG * 1.25, .003)
-    S.cone([0, -.03, 0], [Q[8][0], Q[8][1] + .02, Q[8][2]], r[1] * 1.7, r[1] * 1.0, .03)
-    for k in range(6): a = 2 * np.pi * (k + g.uniform(-.3, .3)) / 6; S.cone([0, -.012, 0], [np.cos(a) * F * g.uniform(1.0, 1.6), -.034, np.sin(a) * F * g.uniform(1.0, 1.6)], F * .42, .016, .035)
+    MF = K.tip(tilt); S.cone(MF @ [0, -.03, 0], Q[8] + .02 * TR[:, 1], r[1] * 1.7, r[1] * 1.0, .03)
+    for k in range(6): a = 2 * np.pi * (k + g.uniform(-.3, .3)) / 6; S.cone(MF @ [0, -.012, 0], MF @ [np.cos(a) * F * g.uniform(1.0, 1.6), -.034, np.sin(a) * F * g.uniform(1.0, 1.6)], F * .42, .016, .035)
+    if tilt: X = S.axes([0, 0, 0], S.D.shape); S.D = np.maximum(S.D, -(sum(X[i] * up[i] for i in range(3)) + .062 * F / .080)).astype(np.float32)      # nothing goes deeper into the wall than a level foot goes into the ground
     V, G = S.mesh(); V, G = K.biggest(V, G); V, Wm = K.relax(V, G, 6); N = K.normals(V, G)
     if ((V[G[:, 0]] * np.cross(V[G[:, 1]], V[G[:, 2]])).sum() < 0): G = G[:, ::-1]; N = K.normals(V, G)
-    live_ = np.flatnonzero(~drop); j = live_[cKDTree(Q[live_]).query(V)[1]]; fine = 1 - np.clip((r[j] - TWIG) / (.013 - TWIG), 0, 1); hgt = np.clip(V[:, 1] / T, 0, 1); new = np.exp(-(top[j] / .05) ** 1.3)
+    live_ = np.flatnonzero(~drop); j = live_[cKDTree(Q[live_]).query(V)[1]]; fine = 1 - np.clip((r[j] - TWIG) / (.013 - TWIG), 0, 1); hgt = np.clip(V @ TR[:, 1] / T, 0, 1); new = np.exp(-(top[j] / .05) ** 1.3)
     for _ in range(4): fine = .5 * fine + .5 * (Wm @ fine); new = .5 * new + .5 * (Wm @ new)
     rib, live, tip = map(K.srgb, WAYS[way]); a = np.clip(.25 + .55 * fine + .35 * hgt, 0, 1)[:, None]; C = rib * (1 - a) + live * a; t = (np.clip(.20 * hgt + .60 * new * np.clip(hgt * 2 - .3, 0, 1), 0, 1))[:, None]; C = C * (1 - t) + tip * t; ramp = .5 * np.reshape(a, (-1, 1)) * (1 - t) + t
     for i in range(1, len(P)):
@@ -78,7 +84,7 @@ def build(shape, way="rose"):
         c = [par[i], i]
         while main[c[-1]] >= 0: c.append(main[c[-1]])
         lines.append((Q[c], np.minimum(r[c], r[i] * 1.2)))
-    build.skel = lines; build.info = dict(nodes=len(P), joins=len(joins), lace_m=round(float((~drop).sum() * STEP), 1), size=np.ptp(V, axis=0).round(2).tolist()); return dict(V=V, F=G, C=C, ramp=ramp, N=N, new=new, sky=np.ones(len(V)))
+    build.seat = up; build.skel = lines; build.info = dict(nodes=len(P), joins=len(joins), lace_m=round(float((~drop).sum() * STEP), 1), size=np.ptp(V, axis=0).round(2).tolist()); return dict(V=V, F=G, C=C, ramp=ramp, N=N, new=new, sky=np.ones(len(V)))
 
 if __name__ == "__main__":
     out = sys.argv[1]; os.makedirs(out, exist_ok=True)

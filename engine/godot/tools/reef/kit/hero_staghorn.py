@@ -52,6 +52,14 @@ def grow(W, D, H, stems, flat, bud, room, seed, st=.012, clear=0):
         if j in keep and (s["par"] < 0 or s["P"][-1][1] > .15) and (s["par"] < 0 or s["par"] in ok): ok[j] = len(ok)
     return [dict(P=np.array(S[j]["P"]), par=ok.get(S[j]["par"], -1), i=S[j]["i"], order=S[j]["order"]) for j in ok], st
 
+def on_slope(S, M, n):      # the colony turned with its stone; an arm that would run into the stone never grew, nor did what it carried
+    out, new = [], {}
+    for j, s in enumerate(S):
+        P = s["P"] @ M.T; h = P @ n; low = np.flatnonzero((h < .035) & (np.linalg.norm(P, axis=1) > .10)); k = low[0] if len(low) else len(P)
+        if s["par"] >= 0 and (s["par"] not in new or s["i"] >= len(out[new[s["par"]]]["P"])) or k < 5: continue
+        new[j] = len(out); out.append({**s, "P": P[:k], "par": new.get(s["par"], -1)})
+    return out
+
 def age(S, st):      # metres to the farthest end each point carries
     A = [np.arange(len(s["P"]) - 1, -1, -1) * st for s in S]
     for j in range(len(S) - 1, -1, -1):
@@ -91,25 +99,27 @@ def tubes(S, shoots, ages, V, N, sky, rng):
     if flip: F = F[:, ::-1]
     Nn = K.normals(X, F); Nn = (lambda q: q / np.linalg.norm(q, axis=1)[:, None])(.40 * Nn + .60 * np.repeat(o, M, 0)); rise = ((X - np.repeat(B, M, 0)) * np.repeat(o, M, 0)).sum(1) + .003; return X, F, Nn, part, np.repeat(i, M), np.c_[np.repeat(o, M, 0), rise]
 
-def build(shape, way="gold"):
-    o = SHAPES[shape]; rng = np.random.default_rng(o["seed"] + 5); shoots, st = grow(**o); A = age(shoots, st); allP = np.concatenate([s["P"] for s in shoots])
-    S = K.Skin(np.minimum(allP.min(0) - .03, [-.2, -.10, -.2]), np.maximum(allP.max(0) + .03, [.2, .05, .2]), .0046)
+def build(shape, way="gold", seat="t0"):      # seat t45: on a slope whose normal tips to +x (the reef library's bands); the colony leans halfway back to the light, its crust lies along the stone
+    o = SHAPES[shape]; rng = np.random.default_rng(o["seed"] + 5); shoots, st = grow(**o); tilt = int(seat[1:]); n = K.tip(tilt)[:, 1]
+    if tilt: shoots = on_slope(shoots, K.tip(tilt * .5), n)
+    A = age(shoots, st); allP = np.concatenate([s["P"] for s in shoots])
+    S = K.Skin(np.minimum(allP.min(0) - .03, [-.2, -.10, -.2]), np.maximum(allP.max(0) + .03, [.2, .05, .2]), .0046) if not tilt else K.Skin(np.minimum(allP.min(0) - .03, [-.28, -.28, -.28]), np.maximum(allP.max(0) + .03, [.28, .28, .28]), .0046)
     for s, a in zip(shoots, A):
         P = s["P"]; r = radius(a)
         for i in range(0, len(P) - 1): S.cone(P[i], P[i + 1], r[i], r[i + 1], .009)
-    K.root(S, [0, 1, 0], .5 * CRUST * o["W"] ** .5, .022, .04, .5)      # the crust: a low skirt, and tongues of it creeping out over the stone, no two alike
+    M = K.tip(tilt); K.root(S, n, .5 * CRUST * o["W"] ** .5, .022, .04, .5)      # the crust: a low skirt, and tongues of it creeping out over the stone, no two alike
     for j in range(7):
-        w = 2 * np.pi * (j + rng.uniform(-.3, .3)) / 7; L = rng.uniform(.62, 1.0) * CRUST * o["W"] ** .5; q = np.array([np.cos(w), 0, np.sin(w)]); S.cone([0, -.012, 0], q * L + [0, -.030, 0], .040, .019, .045)
+        w = 2 * np.pi * (j + rng.uniform(-.3, .3)) / 7; L = rng.uniform(.62, 1.0) * CRUST * o["W"] ** .5; q = np.array([np.cos(w), 0, np.sin(w)]); S.cone(M @ [0, -.012, 0], M @ (q * L + [0, -.030, 0]), .040, .019, .045)
     V, F = S.mesh(); V, F = K.biggest(V, F); V, Wm = K.relax(V, F, 5); N = K.normals(V, F)
     if ((V[F[:, 0]] * np.cross(V[F[:, 1]], V[F[:, 2]])).sum() < 0): F = F[:, ::-1]; N = K.normals(V, F)
-    ends = np.array([s["P"][-1] for s in shoots]); de, back = cKDTree(allP).query(V); back = np.concatenate(A)[back]; new = np.exp(-(back / .030) ** 1.5) * (de < .035) * np.clip(V[:, 1] / .05 - 1, 0, 1); sky = open_water(S, V, N)
+    ends = np.array([s["P"][-1] for s in shoots]); de, back = cKDTree(allP).query(V); back = np.concatenate(A)[back]; new = np.exp(-(back / .030) ** 1.5) * (de < .035) * np.clip((V @ n) / .05 - 1, 0, 1); sky = open_water(S, V, N)
     for _ in range(6): sky = .5 * sky + .5 * (Wm @ sky); new = .5 * new + .5 * (Wm @ new)
-    heart, live, tip = map(K.srgb, WAYS[way]); a = np.clip((sky - .16) / .52, 0, 1) ** 1.1 * np.clip(.30 + V[:, 1] / (.5 * o["H"]), 0, 1); C = heart * (1 - a[:, None]) * (.80 + .20 * a[:, None]) + live * a[:, None]; t = (new * np.clip(.45 + sky, 0, 1))[:, None]; C = C * (1 - t) + tip * t; ramp = .5 * np.reshape(a, (-1, 1)) * (1 - t) + t
+    heart, live, tip = map(K.srgb, WAYS[way]); a = np.clip((sky - .16) / .52, 0, 1) ** 1.1 * np.clip(.30 + (V @ n) / (.5 * o["H"]), 0, 1); C = heart * (1 - a[:, None]) * (.80 + .20 * a[:, None]) + live * a[:, None]; t = (new * np.clip(.45 + sky, 0, 1))[:, None]; C = C * (1 - t) + tip * t; ramp = .5 * np.reshape(a, (-1, 1)) * (1 - t) + t
     X, G, Xn, part, i, b = tubes(S, shoots, A, V, N, sky, rng); c = C[i]; lip = live * .62 + tip * .38; k = np.clip(a[i], .12, 1)[:, None]; cC = np.where((part == 0)[:, None], c * .85, np.where((part == 1)[:, None], c * (1 - .75 * k) + lip * .75 * k, c * .55))
-    build.skel = [(s["P"], radius(q)) for s, q in zip(shoots, A)]      # the arms' own lines, for the far levels (hero_far.py)
+    build.seat = n; build.skel = [(s["P"], radius(q)) for s, q in zip(shoots, A)]      # the arms' own lines, for the far levels (hero_far.py)
     build.info = dict(tips=len(ends), shoots=len(shoots), tubes=len(X) // 11, cup_tris=len(G), size=np.ptp(V, axis=0).round(2).tolist(), arms=float(sum(len(s["P"]) for s in shoots) * st)); return dict(V=V, F=F, C=C, N=N, new=new, sky=sky, ramp=ramp, cR=ramp[i], cV=X, cF=G, cC=cC, cN=Xn, cS=b)
 
 if __name__ == "__main__":
     out = sys.argv[1]; os.makedirs(out, exist_ok=True)
     for q in sys.argv[2:] or [s + "_" + w for s in SHAPES for w in ("gold",)]:
-        s, w = (q.split("_") + ["gold"])[:2]; z = build(s, w); np.savez_compressed(os.path.join(out, "hero_staghorn_%s.npz" % q), **{k: v.astype("i4" if k in ("F", "cF") else "f4") for k, v in z.items()}); print("HERO", q, len(z["F"]), build.info)
+        z = build(*q.split("_")); np.savez_compressed(os.path.join(out, "hero_staghorn_%s.npz" % q), **{k: v.astype("i4" if k in ("F", "cF") else "f4") for k, v in z.items()}); print("HERO", q, len(z["F"]), build.info)
