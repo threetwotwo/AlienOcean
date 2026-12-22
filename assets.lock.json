@@ -3349,38 +3349,38 @@
   },
   {
    "path": "engine/godot/assets/world/reef/cells_lagoon_v8/-1_-1.scn",
-   "md5": "bdc08bf7f89a0d49ee27b49e12d03178",
+   "md5": "549538357e7a43fe9d9ddf5541f390f3",
    "bytes": 42849,
-   "store": "project files assets/world/reef/cells_lagoon_v8_v100/",
-   "built_by": "engine/godot/tools/reef/build_cells.gd (grow plans/reef_life/lagoon_v8/grow_v100.json = v098b + 16 mid-size colonies (whips, staghorns, leathers, fingers, tiered plates, table) on the focal stack, far-left rock and gate left wall (compose_v100.py), skin_v058, lib lib_v8e; rooted feet + stretch cap 1.6; won blind in-game pair key+wide+gate both runs)"
+   "store": "project files assets/world/reef/cells_lagoon_v8_v100s/",
+   "built_by": "engine/godot/tools/reef/build_cells.gd (grow plans/reef_life/lagoon_v8/grow_v100s.json = the v100 colonies moved with their rocks onto the seated ground the game draws: tools/reef/reef_skin_dress.gd --game 1 + ride.py, layout 0.4.27, floor pack v08_l0426_r4; lib lib_v8e)"
   },
   {
    "path": "engine/godot/assets/world/reef/cells_lagoon_v8/-1_0.scn",
-   "md5": "f9fdc6dd5e3491c614636fe201276eba",
-   "bytes": 182844,
-   "store": "project files assets/world/reef/cells_lagoon_v8_v100/",
-   "built_by": "engine/godot/tools/reef/build_cells.gd (grow plans/reef_life/lagoon_v8/grow_v100.json = v098b + 16 mid-size colonies (whips, staghorns, leathers, fingers, tiered plates, table) on the focal stack, far-left rock and gate left wall (compose_v100.py), skin_v058, lib lib_v8e; rooted feet + stretch cap 1.6; won blind in-game pair key+wide+gate both runs)"
+   "md5": "202e6f31bf69da3bad0084b670fc07db",
+   "bytes": 182082,
+   "store": "project files assets/world/reef/cells_lagoon_v8_v100s/",
+   "built_by": "engine/godot/tools/reef/build_cells.gd (grow plans/reef_life/lagoon_v8/grow_v100s.json = the v100 colonies moved with their rocks onto the seated ground the game draws: tools/reef/reef_skin_dress.gd --game 1 + ride.py, layout 0.4.27, floor pack v08_l0426_r4; lib lib_v8e)"
   },
   {
    "path": "engine/godot/assets/world/reef/cells_lagoon_v8/0_-1.scn",
-   "md5": "21adacd1a75dcab150570e2372416ec8",
+   "md5": "3b92ad20a36bfb7b80d86fa86cb0f207",
    "bytes": 293888,
-   "store": "project files assets/world/reef/cells_lagoon_v8_v100/",
-   "built_by": "engine/godot/tools/reef/build_cells.gd (grow plans/reef_life/lagoon_v8/grow_v100.json = v098b + 16 mid-size colonies (whips, staghorns, leathers, fingers, tiered plates, table) on the focal stack, far-left rock and gate left wall (compose_v100.py), skin_v058, lib lib_v8e; rooted feet + stretch cap 1.6; won blind in-game pair key+wide+gate both runs)"
+   "store": "project files assets/world/reef/cells_lagoon_v8_v100s/",
+   "built_by": "engine/godot/tools/reef/build_cells.gd (grow plans/reef_life/lagoon_v8/grow_v100s.json = the v100 colonies moved with their rocks onto the seated ground the game draws: tools/reef/reef_skin_dress.gd --game 1 + ride.py, layout 0.4.27, floor pack v08_l0426_r4; lib lib_v8e)"
   },
   {
    "path": "engine/godot/assets/world/reef/cells_lagoon_v8/0_0.scn",
-   "md5": "69c6814251ca67b5237e3978a03adcc6",
-   "bytes": 575719,
-   "store": "project files assets/world/reef/cells_lagoon_v8_v100/",
-   "built_by": "engine/godot/tools/reef/build_cells.gd (grow plans/reef_life/lagoon_v8/grow_v100.json = v098b + 16 mid-size colonies (whips, staghorns, leathers, fingers, tiered plates, table) on the focal stack, far-left rock and gate left wall (compose_v100.py), skin_v058, lib lib_v8e; rooted feet + stretch cap 1.6; won blind in-game pair key+wide+gate both runs)"
+   "md5": "ff04dbca64cb2978d982ec22c69aef50",
+   "bytes": 573219,
+   "store": "project files assets/world/reef/cells_lagoon_v8_v100s/",
+   "built_by": "engine/godot/tools/reef/build_cells.gd (grow plans/reef_life/lagoon_v8/grow_v100s.json = the v100 colonies moved with their rocks onto the seated ground the game draws: tools/reef/reef_skin_dress.gd --game 1 + ride.py, layout 0.4.27, floor pack v08_l0426_r4; lib lib_v8e)"
   },
   {
    "path": "engine/godot/assets/world/reef/cells_lagoon_v8/cells_report.json",
-   "md5": "ccebb206eaf2ceacf64ba91d05364eb7",
-   "bytes": 2503,
-   "store": "project files assets/world/reef/cells_lagoon_v8_v100/",
-   "built_by": "engine/godot/tools/reef/build_cells.gd (grow plans/reef_life/lagoon_v8/grow_v100.json = v098b + 16 mid-size colonies (whips, staghorns, leathers, fingers, tiered plates, table) on the focal stack, far-left rock and gate left wall (compose_v100.py), skin_v058, lib lib_v8e; rooted feet + stretch cap 1.6; won blind in-game pair key+wide+gate both runs)"
+   "md5": "5b80d2e8f177a7e85e69790a0ef5a233",
+   "bytes": 2425,
+   "store": "project files assets/world/reef/cells_lagoon_v8_v100s/",
+   "built_by": "engine/godot/tools/reef/build_cells.gd (grow plans/reef_life/lagoon_v8/grow_v100s.json = the v100 colonies moved with their rocks onto the seated ground the game draws: tools/reef/reef_skin_dress.gd --game 1 + ride.py, layout 0.4.27, floor pack v08_l0426_r4; lib lib_v8e)"
   },
   {
    "path": "engine/godot/assets/world/reef/lib_v8e/reef.tres",
