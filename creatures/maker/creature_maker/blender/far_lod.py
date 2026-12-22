@@ -71,8 +71,9 @@ def atlas(out):
     orm.paste(part('body_orm.png', (half, H), body_ok), (0, 0))
     base.paste(part('fin_base.png', (half, fh)), (half, 0))
     nrm.paste(L('fin_normal.png').convert('RGB').resize((half, fh), Image.LANCZOS), (half, 0))
-    # fins: occlusion 1, roughness 0.5 (the fins material's own constant), no metal
-    orm.paste(Image.new('RGB', (half, fh), (255, 128, 0)), (half, 0))
+    # fins: their own map where the skin runs out on to them with its silver (maps.join_coat; without it a far fish's fin foot had the silver's pale
+    # colour and no mirror: a white dot on every flank, 22 Dec), else occlusion 1, roughness 0.5 (the fins material's own constant), no metal
+    orm.paste(part('fin_orm.png', (half, fh)).convert('RGB') if os.path.exists(os.path.join(out, 'fin_orm.png')) else Image.new('RGB', (half, fh), (255, 128, 0)), (half, 0))
     st = np.zeros((STRIP, half, 3), np.float32); ok = np.zeros((STRIP, half), bool); rows = slice(GUTTER, GUTTER + PATCH)
     for cols, c in ((EYE_PATCH, eye), (CAP_PATCH, np.clip(cap, 0, 255).astype(int))): st[rows, slice(*cols)] = c; ok[rows, slice(*cols)] = True
     strip = Image.fromarray(AS.fill_empty(st, ok).astype(np.uint8)).convert('RGBA')

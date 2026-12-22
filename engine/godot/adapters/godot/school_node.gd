@@ -29,6 +29,9 @@ const SHADER := preload("res://fish/school_fish.gdshader")
 ## finer than lod_dist allows. A 52 cm trevally 12 m away is ~25 px long at fullscreen half-res, yet drew its 7.3k-triangle
 ## LOD0 (the key-frame school: 1.17 M triangles in the main pass and the pre-pass). Coarser LODs only past 10 % more (no flicker).
 @export var lod_px := Vector2(120.0, 40.0)
+## ... and longer than this on screen it draws the near level, when its export has one (maker cage/near.py: 58k triangles for 12k; a 52 cm
+## trevally inside 1.3 m in a 1080 line frame, a 25 cm snapper inside 0.6 m): a handful of fish at most, whatever the school's size.
+@export var near_px := 450.0
 ## Shadow by screen size (cost lever, 13 Dec 2026, cost line A24+A25: the arch juveniles added +23 % shadow triangles and their
 ## draws in every cascade): a fish shorter than this on screen (rendered px, the same measure as lod_px) casts no shadow. Its
 ## shadow is no bigger than the fish itself and falls further off under the soft 3.5 deg sun, so under ~16 px it can't read as a
@@ -146,7 +149,7 @@ func _ready() -> void:
 	wq = WorldQuery.new(get_world_3d(), collision_mask)
 	_mat = ShaderMaterial.new(); _mat.shader = SHADER
 	for k in look: _mat.set_shader_parameter(k, look[k])
-	for lod in 3:
+	for lod in (3 if asset.is_empty() else asset.meshes.size()):
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
 		mm.use_custom_data = true
@@ -348,13 +351,20 @@ func _process(delta: float) -> void:
 func _exit_tree() -> void:
 	_join(); _task = -1; _joined = false
 
+## The level a fish draws: by its length on screen (px) and no finer than its distance allows (by_dist). 3 = the near level (has_near), finest of
+## all, whatever the distance says. A fish gives up the level it has (was) only 10 % under the size that won it (no flicker).
+static func pick_level(px: float, was: int, by_dist: int, has_near: bool, at: Vector2, near_at: float) -> int:
+	var keep := func(yes: bool) -> float: return 1.1 if yes else 1.0
+	if has_near and px * keep.call(was == 3) > near_at: return 3
+	return maxi(by_dist, 0 if px * keep.call(was == 0 or was == 3) > at.x else (1 if px * keep.call(was != 2) > at.y else 2))
+
 func _draw(alpha: float) -> void:
 	var t0 := Time.get_ticks_usec()
 	var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
 	var cp := cam.global_position if cam else home
 	var frustum: Array = cam.get_frustum() if cam else []
 	var n: int = sim.N
-	var counts := [0, 0, 0]
+	var counts := [0, 0, 0, 0]
 	var bl: float = sim.bl
 	var dt := _draw_dt
 	_frame_consts(dt)
@@ -366,8 +376,8 @@ func _draw(alpha: float) -> void:
 	if cam and vp and cam.projection == Camera3D.PROJECTION_PERSPECTIVE:
 		kpx = vp.get_visible_rect().size.y * vp.scaling_3d_scale / (2.0 * tan(deg_to_rad(cam.fov) * 0.5))
 	if _lod.size() != n: _lod.resize(n); _lod.fill(0)
-	var mms: Array = [_mm[0].multimesh, _mm[1].multimesh, _mm[2].multimesh]
-	var blo := [Vector3.INF, Vector3.INF, Vector3.INF]; var bhi := [-Vector3.INF, -Vector3.INF, -Vector3.INF]; var rmax := 0.0
+	var mms: Array = _mm.map(func(m): return m.multimesh)
+	var blo := [Vector3.INF, Vector3.INF, Vector3.INF, Vector3.INF]; var bhi := [-Vector3.INF, -Vector3.INF, -Vector3.INF, -Vector3.INF]; var rmax := 0.0
 	var ns := 0; var slo := Vector3.INF; var shi := -Vector3.INF
 	var sm: MultiMesh = _shadow.multimesh if _shadow != null else null
 	for i in n:
@@ -382,9 +392,7 @@ func _draw(alpha: float) -> void:
 		var d2 := pos.distance_squared_to(cp)
 		var lod_d := 0 if d2 < lx else (1 if d2 < ly else 2)
 		var px := r * kpx / maxf(sqrt(d2), 1e-3)                 # the fish's length on screen, rendered px
-		var hy0 := 1.1 if _lod[i] == 0 else 1.0; var hy1 := 1.1 if _lod[i] <= 1 else 1.0
-		var lod_s := 0 if px * hy0 > lod_px.x else (1 if px * hy1 > lod_px.y else 2)
-		var lod := maxi(lod_d, lod_s)
+		var lod := pick_level(px, _lod[i], lod_d, mms.size() > 3 and cam != null, lod_px, near_px)
 		_lod[i] = lod
 		var mm: MultiMesh = mms[lod]
 		var k: int = counts[lod]
@@ -397,7 +405,7 @@ func _draw(alpha: float) -> void:
 		if lod_d < 2 and sm != null and px >= shadow_px:
 			sm.set_instance_transform(ns, xf); sm.set_instance_custom_data(ns, cd)
 			ns += 1; slo = slo.min(pos); shi = shi.max(pos)
-	for lod in 3:
+	for lod in mms.size():
 		(mms[lod] as MultiMesh).visible_instance_count = counts[lod]
 		# tight bounds of the fish drawn this frame: with the old +-10 km box every shadow cascade (and every other view) drew
 		# every fish; with real bounds each cascade culls the school as a whole (key-frame view: ~9 M shadow triangles)
