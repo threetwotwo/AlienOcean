@@ -277,6 +277,24 @@ def _cage(rec_dict, tmp_path, name):
     return C, B.V, rec, form, B
 
 
+def test_a_jaw_may_reach_back_past_the_eye(tmp_path):
+    """planted: a long jaw and a small eye over it, wholly in front of the mouth's corner (grouper, 22 Dec 2026). The eye's patch used to end in front of the
+    first ring behind the corner: 14 of its faces were sewn to vertices that were not there, and the build said nothing."""
+    from creature_maker.mesh import CageMesh
+    from creature_maker.pose import triangles, self_intersections
+    raw = json.load(open(REC)); R = raw['record']; g = R['SL'] / 100; e = R['skeleton']['eye']
+    M = np.array(R['mouth']['seam'], float); k = 12.5 * g / M[-1][0]; M[:, 0] *= k; M[:, 1] *= 1.2; R['mouth']['seam'] = M.tolist(); R['mouth']['rictus'] = 12.5 * g
+    if R['mouth'].get('corner'): R['mouth']['corner'][:2] = R['mouth']['seam'][-1]
+    e['R'], e['orbitR'], e['u'], e['y'] = 1.7 * g, 2.1 * g, 7.5 * g, 3.0 * g
+    C, V, rec, form, B = _cage(raw, tmp_path, 'jaw_past_eye')
+    assert B.T.XS[B.mouth.iK] > form.ex + form.er and all(b[1] > b[0] for b in B.blk)          # the case is the one meant
+    assert min(min(f) for f in C['faces']) >= 0
+    F = [f for f, t in zip(C['faces'], C['ftag']) if t in ('eye', 'mouth', 'body')]; assert self_intersections(V, triangles(F))[0] == 0
+    try: CageMesh().add_face([0, 1, 2, -1], 'eye')
+    except ValueError: return
+    raise AssertionError('a face sewn to a missing vertex went through')
+
+
 def test_jaws_enclose_the_mouth_line(tmp_path):
     """planted: an outline traced round an overhanging upper lip, its lower edge above the mouth line for the first 3 % SL
     (triggerfish, blenny, porcupinefish records). The form carries the outline round the seam, so the lips keep their width;
@@ -673,7 +691,7 @@ def test_side_outline_kinks_at_fin_origins_are_faired(tmp_path, monkeypatch):
     """a side trace follows the fin bases (a short bump where the dorsal and anal fins meet the body). Through those knots as they
     stand the back and belly turn at each one and the bake draws hard rings round the body (Gary 29 Nov). The form fairs the side
     outline as it fairs the top view (no knot moved more than OUT_FAIR_TOL) and FM1 reads the ripple near the back and belly too;
-    with the fairing off the same record fails FM1."""
+    with the fairings off the same record fails FM1."""
     from creature_maker.record import adapt
     from creature_maker import form as fm
     from creature_maker.checks import form_fair, FM1_RIPPLE_MAX
@@ -686,7 +704,8 @@ def test_side_outline_kinks_at_fin_origins_are_faired(tmp_path, monkeypatch):
     p = str(tmp_path / 'kinks.json'); json.dump(D, open(p, 'w')); R = adapt(p)
     F = fm.Form(R); F._orb = None; r = form_fair(F)
     assert F.OUT_FAIRED <= fm.OUT_FAIR_TOL + 1e-9 and r['FM1_pass'], r
-    monkeypatch.setattr(fm, 'OUT_FAIR_TOL', 0.0)
+    from creature_maker import record as rc
+    monkeypatch.setattr(fm, 'OUT_FAIR_TOL', 0.0); monkeypatch.setattr(rc, 'fair_outline', lambda pts, *a: pts); R = adapt(p)      # (both fairings off: the record's own takes such a bump out first since 22 Dec)
     G = fm.Form(R); G._orb = None; assert form_fair(G)['FM1_ripple_deg'] > FM1_RIPPLE_MAX
 
 def _traced_paired(tmp_path, fault=None):
@@ -2212,16 +2231,22 @@ def test_ao_style_coat_maps_and_fins_switch_by_env_only(tmp_path, monkeypatch):
     try: S.name(); assert False, 'an unknown style must stop the build'
     except SystemExit: pass
     P = S.profile('nemo'); c = [0.0308, 0.019, 0.0758]
-    assert np.allclose(S.fin_colour(c, P), S.srgb_lin(P['palette']['fin']))       # round 2: the style's own fin colour
-    P0 = dict(P, palette={}); lc = S.fin_colour(c, P0)                               # without a palette: the record's, lifted
+    L0, L1 = S.lab(c), S.lab(S.fin_colour(c, P)); K = P['silver']['fin']                # 22 Dec: a silver fish's fins are its record's, lifted and stronger, the hue its own
+    assert abs(L1[0] - K['L'][0]) < 0.5 and np.hypot(*L1[1:]) <= K['c'] + 0.5 and abs(np.degrees(np.arctan2(L1[2], L1[1]) - np.arctan2(L0[2], L0[1]))) < 2
+    r_ = dict(SL_mm=500.0, paint=dict(line=0.0, soft=1.0, silvery=True, fins=dict(dorsal2=S.lab_rgb([46, 6, -26]).tolist(), caudal=S.lab_rgb([39, 7, -15]).tolist(), pectoral=S.lab_rgb([65, 3, 28]).tolist()), grown=[]))
+    S.apply_record(r_, S.profile('nemo')); assert r_['ao_fins'] == 'pigment' and 'ao_coat' not in r_      # (its fins are drawn as pigment, its body as a mirror)
+    f_ = {k: S.lab(v) for k, v in r_['paint']['fins'].items()}
+    assert np.allclose(f_['caudal'], [39, 6, -26], atol=0.5) and np.allclose(f_['pectoral'], [65, 3, 28], atol=0.5)      # two reads of one blue become one; the yellow fin stays yellow
+    P0 = dict(P, palette={}, silver=None); lc = S.fin_colour(c, P0)                               # without a palette: the record's, lifted
     assert abs(S.lum(lc) - P['fin']['Y_min']) < 2e-3 and np.allclose(S.lab(lc)[1:], S.lab(c)[1:], atol=0.5)
     G = lambda: [dict(size_SL=0.004, spacing_SL=0.02, seat='scale', cells=dict(M=0.95)), dict(size_SL=0.02, spacing_SL=0.05, lab=[62.9, 0.6, -12.4])]
     rec = dict(SL_mm=500.0, paint=dict(line=0.0, soft=1.0, grown=G()))
     S.apply_record(rec, S.profile('abzu'))
     assert rec['paint']['grown'] == [] and rec['ao_style'] == 'abzu'                 # abzu: the band is its one pattern
-    rec = dict(SL_mm=500.0, paint=dict(line=0.0, soft=1.0, grown=G()))
+    rec = dict(SL_mm=500.0, paint=dict(line=0.0, soft=1.0, grown=G(), silvery=True))      # (a silver fish: one that is no mirror keeps its own colours, own_colours)
     S.apply_record(rec, S.profile('nemo')); g = rec['paint']['grown']
-    assert len(g) == 1 and round(g[0]['size_SL'], 4) == 0.044 and 'seat' not in g[0] and g[0]['budget'] is False and g[0]['lab'][0] < 15   # dark specks only, large
+    assert len(g) == 2 and round(g[0]['size_SL'], 4) == 0.0104 and 'seat' not in g[0] and g[0]['budget'] is False and g[0]['lab'][0] < 15   # small dark specks ...
+    assert np.hypot(*g[1]['lab'][1:]) > 35 and '_pigment' not in g[1]        # ... and the blue spangles, stronger
     # round A2: the specks are pigment in the skin (a filter over the coat, masking part of the mirror) with a soft edge, not paint
     pg = g[0]['_pigment']; assert 0 < pg['T'] < 1 and 0 < pg['metal'] <= 1 and g[0]['_soften_SL'] > 0
     from creature_maker.coat.grown import paint as gpaint, pigment_filter, mark_rgb
@@ -2258,3 +2283,114 @@ def test_a_resized_map_keeps_its_colour_where_it_is_clear():
     a = np.zeros((64, 64, 4), np.uint8); a[16:48, 16:48] = (200, 120, 60, 255)
     o = np.asarray(ao_style.scaled(Image.fromarray(a), (32, 32)), int)
     assert o[0, 0, 3] == 0 and (np.abs(o[..., :3] - (200, 120, 60)).max() <= 1)
+
+
+def test_the_near_level_lies_on_the_face_and_nl1_catches_its_faults(tmp_path):
+    """The near level (cage/near.py): closed, on the form, lips shut; weights and UVs carried from the cage; NL1 catches each planted fault."""
+    import copy
+    from creature_maker.build import build
+    from creature_maker.cage import near
+    from creature_maker.checks import near_checks
+    from creature_maker.face import Face, edge_side
+    from creature_maker.form import Form
+    from creature_maker.record import adapt
+    out = str(tmp_path / 'b'); build(REC, out, res=128, dense_form=False); C = json.load(open(out + '/cage.json')); V = np.load(out + '/cage.npz')['V']
+    F = Form(adapt(REC, C.get('style'))); face = Face(F); R = near.build(C, V, F, face); st = lambda R_: near_checks(dict(near=dict(near.audit(C, R_, face), tris_all=48000), tris_total=12000))
+    assert st(R)['NL1_pass'], st(R)
+    S = R['S']; assert S.shape == (len(R['V']), len(V)) and np.allclose(np.asarray(S.sum(1)).ravel(), 1)           # every near vertex is a weighted mean of the cage's own
+    assert np.allclose(R['V'][S.getnnz(1) == 0], 0) and sum(t in ('cavity', 'gill') for t in R['tags']) > 0
+    skin = np.where(~R['held'] & (R['V'][:, 0] < 0.25))[0]
+    B = copy.copy(R); B['V'] = R['V'].copy(); B['V'][skin] -= 0.002 * R['VN'][skin]; assert not st(B)['NL1_pass']           # the skin sunk under the form
+    B = copy.copy(R); B['faces'] = [f[::-1] if k % 50 == 0 else f for k, f in enumerate(R['faces'])]; assert not st(B)['NL1_pass']      # faces turned over
+    k = next(i for i, f in enumerate(R['faces']) if not R['held'][f].any()); B = copy.copy(R); B['faces'] = [f for i, f in enumerate(R['faces']) if i != k]; B['tags'] = [t for i, t in enumerate(R['tags']) if i != k]
+    assert not st(B)['NL1_pass']           # one face missing
+    lip = [v for v in np.where(R['side'] != 0)[0] if R['held'][v]]; B = copy.copy(R); B['V'] = R['V'].copy(); B['V'][lip, 1] += 0.004 * R['side'][lip]; assert not st(B)['NL1_pass']       # the lips standing open
+    top = (R['V'][:, 0] > 0.15) & (R['V'][:, 0] < 0.33) & (R['VN'][:, 1] > 0.5) & ~R['held']; assert np.percentile(R['fold'][top], 90) < 0.12 and R['fold'].max() > 0.5       # a smooth nape is no fold (a dark smudge on the snapper, 22 Dec); the lip line is
+    if len(R['teeth']): B = copy.copy(R); B['teeth'] = R['teeth'] + face.N[0] * 0.02; assert not st(B)['NL1_pass']       # tooth tips through the closed lips (a row of dark dots on the snapper, 22 Dec)
+    from scipy.sparse import csr_matrix
+    e = np.array([(a, b) for f in R['faces'] for a, b in zip(f, list(f[1:]) + [f[0]])]); n = len(R['V']); A_ = csr_matrix((np.ones(len(e)), (e[:, 0], e[:, 1])), shape=(n, n)); A_ = A_ + A_.T; gill = np.zeros(n)
+    for t, f in zip(R['tags'], R['faces']):
+        if t == 'gill': gill[f] = 1
+    edge = np.where((A_ @ (gill * R['held']) > 0) & ~R['held'] & (gill == 0))[0]; assert len(edge) and R['fold'][edge].max() < 0.4       # a cover's own edge is a ridge, not a fold (dashes behind the damsel's gill cover, 22 Dec)
+    # a plate edge's two sides are told apart past its ends too (a jagged corner on the snapper's gill cover, 22 Dec)
+    L = np.stack([np.full(20, 0.2), np.linspace(0.1, -0.1, 20)], -1); s = edge_side(np.array([[0.19, 0.2], [0.21, 0.2], [0.19, -0.2], [0.21, -0.2]]), L)[0]; assert s[0] * s[1] < 0 and s[0] * s[2] > 0 and s[1] * s[3] > 0
+
+
+def test_a_traced_outline_loses_its_corner_and_keeps_its_shape():
+    """record.fair_outline: the corner a tracer puts in the back where the fin starts goes; a smooth back, the snout and the stalk stay as traced."""
+    from creature_maker.record import fair_outline, FAIR_MOVE
+    x = np.linspace(0, 1, 101); y = 0.18 * np.sin(np.pi * np.clip(x, 0, 1)) ** 0.7; smooth = np.c_[x, y]
+    bend = lambda P: np.abs(np.diff(np.interp(np.arange(0.2, 0.7, 0.01), *np.asarray(P).T), 2)).max() / 1e-4
+    same = np.asarray(fair_outline(smooth.tolist())); assert np.abs(np.interp(x, *same.T) - y).max() < 5e-4
+    k = smooth.copy(); k[:, 1] += 0.012 * np.clip(1 - np.abs(x - 0.33) / 0.03, 0, 1); f = np.asarray(fair_outline(k.tolist())); assert bend(k) > 30 and bend(f) < 0.5 * bend(k)
+    d = np.abs(np.interp(x, *f.T) - k[:, 1]); assert d.max() <= FAIR_MOVE + 1e-3 and d[x < 0.11].max() == 0 and d[x > 0.86].max() == 0
+
+
+def test_a_style_keeps_a_fish_that_is_no_mirror_in_its_own_colours():
+    """ao_style.own_colours: a dim photo of a yellow fish with blue stripes gives a bright yellow fish with blue stripes, not the silver fish's palette
+    (the snapper came out a blue tuna, 22 Dec); its fins share its yellow; a silver fish still takes the palette."""
+    from creature_maker import ao_style as A
+    paint = lambda silver: dict(back=[0.257, 0.192, 0.034], flank=[0.35, 0.31, 0.23], belly=[0.42, 0.40, 0.39], fin=[0.257, 0.192, 0.034], fins=dict(anal=[0.40, 0.40, 0.05]), line=-0.4, soft=0.8, silvery=silver,
+                                grown=[{'class': 'lines', 'size_SL': 0.017, 'spacing_SL': 0.075, 'lab': [57, -1, -32]}, {'class': 'spots', 'size_SL': 0.002, 'spacing_SL': 0.01, 'lab': [79, -10, -17]}])
+    P = A.profile('nemo'); r = A.apply_record(dict(paint=paint(False), SL_mm=207.0), P); p = r['paint']; b, f, w = A.lab(p['back']), A.lab(p['fins']['anal']), A.lab(p['belly']); hue = lambda L: np.degrees(np.arctan2(L[2], L[1]))
+    assert b[0] > 75 and np.hypot(b[1], b[2]) > 65 and abs(hue(b) - hue(A.lab(paint(False)['back']))) < 6 and abs(hue(f) - hue(b)) < 6 and w[0] > 90 and np.hypot(w[1], w[2]) < 5
+    dark = A.lab(A.develop(A.lab_rgb([17.6, 15.2, 21.8]), 1.3, P['own']['sat'], vivid=P['own']['vivid'], vivid_c=P['own']['vivid_c'])); assert dark[0] < 30       # a dark brown coat stays dark (the grouper came out orange, 22 Dec)
+    s, d = p['grown']; assert s['size_SL'] == 0.017 and s['lab'][2] < -40 and d['size_SL'] * 0.207 * P['px_per_m'] >= P['own']['spot_px'] - 1e-6 and r['ao_coat'] == 'pigment' and not P['palette']
+    P = A.profile('nemo'); r = A.apply_record(dict(paint=paint(True), SL_mm=518.0), P); assert P['palette'] and 'ao_coat' not in r and r['paint']['back'] == paint(True)['back']
+
+
+def test_a_fish_photographed_with_its_mouth_open_gets_it_shut():
+    """record.close_jaw: a lower profile that steps down a mouth gap closes about the jaw's joint, round at the tip; a shut mouth's profile is left alone."""
+    from creature_maker.record import close_jaw, JAW_JOINT
+    x = np.r_[0, np.linspace(0.005, 1, 200)]; shut = np.c_[x, -0.18 * np.sin(np.pi * np.clip(x, 0, 1)) ** 0.7]; b, g = close_jaw(shut.tolist()); assert g == 0 and np.allclose(b, shut)
+    gape = shut.copy(); gape[:, 1] -= 0.02 * np.clip(1 - x / JAW_JOINT, 0, 1); gape[x < 0.012, 1] = -0.01; b, g = close_jaw(gape.tolist()); b = np.array(b)
+    steep = lambda P: np.abs(np.diff(P[P[:, 0] > 0.004][:, 1]) / np.diff(P[P[:, 0] > 0.004][:, 0])).max(); assert g > 0.008 and steep(b) < 0.5 * steep(gape) and (np.diff(b[b[:, 0] < 0.3][:, 1]) < 0).all()
+    assert np.allclose(np.interp([0.2, 0.5, 0.9], *b.T), np.interp([0.2, 0.5, 0.9], *gape.T), atol=2e-3)
+
+
+def test_the_mesh_follows_a_bones_edge_laid_across_its_rows():
+    """near._ride: a line at a slant over a grid gets vertices of its own (none before), each with its place on the maps, no face turned, what is held stays."""
+    from creature_maker.cage.near import _ride
+    from creature_maker.mesh import SKIN_TAGS
+    n = 12; g = np.arange(n) / n; V = np.array([[x, y, 0.0] for y in g for x in g]); F = [[i * n + j, i * n + j + 1, (i + 1) * n + j + 1, (i + 1) * n + j] for i in range(n - 1) for j in range(n - 1)]
+    uv = [V[f][:, :2] * 0.5 + 0.1 for f in F]; T = [next(iter(SKIN_TAGS))] * len(F); line = lambda P: P[:, 0] - 0.37 * P[:, 1] - 0.313; held = np.zeros(len(V), bool); held[4 * n + 5] = True
+    W, U = _ride(V, F, uv, T, held, [line]); X = W @ V; on = np.abs(line(X)) < 1e-9
+    assert (np.abs(line(V)) < 1e-9).sum() == 0 and on.sum() >= n - 1 and np.allclose(X[held], V[held])
+    assert all(np.allclose(u, X[f][:, :2] * 0.5 + 0.1) for f, u in zip(F, U))
+    q = X[np.array(F)]; assert (np.cross(q[:, 2] - q[:, 0], q[:, 3] - q[:, 1])[:, 2] > 0).all() and np.abs(X - V).max() <= 0.5 / n + 1e-9
+
+
+def test_the_flank_fins_root_is_as_deep_at_arms_length_as_in_the_form():
+    """the near level's skin carries the form's own fleshy base (22 Dec 2026: a lower lobe of its own left the trevally's root 0.5-1 % SL out in the open)."""
+    from creature_maker.record import adapt
+    from creature_maker.form import Form
+    from creature_maker.face import Face
+    form = Form(adapt(REC)); face = Face(form); p = next(q for q in form.PLATES if q.get('flesh')); c = p['poly'].mean(0)
+    x = np.linspace(p['poly'][:, 0].min(), p['poly'][:, 0].max(), 25); P = form.loft_point(x, np.full(25, c[1])); a, b = face.sd(P), form.sd_full(P, cleft=False)
+    assert b.min() < -0.002 and (a - b).max() < 0.0005, (a - b)      # (higher is deeper: the cover's own step may lie over it)
+
+
+def test_a_gill_slit_lies_shut_under_its_cover():
+    """near._gill_shut: the slit's rear (body) rim goes to the cover's edge and just under it; the cover's edge and the slit's ends stay; a wide opening stays open."""
+    from creature_maker.cage.near import TUCK, _gill_shut
+    from creature_maker.mesh import SKIN_TAGS
+    n = 24; a = 2 * np.pi * np.arange(n) / n
+    def slit(w):
+        r = lambda k, z: np.c_[0.3 + w * k * np.sin(a), 0.1 * k * np.cos(a), np.full(n, 0.05 + z)]; V = np.r_[r(1.0, 0), r(1.8, 0), r(0.8, -0.02)]; q = lambda o: [[i, (i + 1) % n, o + (i + 1) % n, o + i] for i in range(n)]
+        VN = np.tile([0.0, 0.0, 1.0], (len(V), 1)); return V, _gill_shut(V, VN, q(n) + q(2 * n), [next(iter(SKIN_TAGS))] * n + ['gill'] * n)
+    V, D = slit(0.004); body = V[:n, 0] > 0.3 + 1e-6; X = V + D
+    assert np.allclose(D[:n][~body], 0) and np.allclose(D[n:], 0) and np.allclose(X[:n][body][:, 2], 0.05 - TUCK) and (X[:n][body][:, 0] <= 0.3 + 1e-6).all()
+    assert np.allclose(slit(0.05)[1][n // 4], 0)
+
+
+def test_a_mouths_rim_is_cut_into_two_jaws_at_its_corners():
+    """near._jaws: the rim's higher arc is the upper jaw's whatever the skin beside single vertices says; a rim that is not one loop keeps the guess."""
+    from creature_maker.cage.near import _jaws
+    n = 24; a = 2 * np.pi * np.arange(n) / n; ring = lambda r, x: np.c_[x + 0.02 * np.abs(np.cos(a)), 0.01 * r * np.sin(a), 0.02 * r * np.cos(a)]
+    V = np.r_[ring(1.0, 0.0), ring(1.6, 0.01), ring(0.6, 0.03)]; q = lambda o: [[i, (i + 1) % n, o + (i + 1) % n, o + i] for i in range(n)]
+    F = q(n) + q(2 * n); T = ['body'] * n + ['cavity'] * n; lip = np.arange(n); y = V[:n, 1]
+    from creature_maker.mesh import SKIN_TAGS; T[:n] = [next(iter(SKIN_TAGS))] * n
+    j = _jaws(V, F, T, lip, -np.ones(n)); assert (j[y > 1e-3] == 1).all() and (j[y < -1e-3] == -1).all()
+    guess = -np.ones(n); m = 8; two = np.r_[lip, 3 * n + np.arange(m)]; W = np.r_[V, V[::3] + [0.5, 0, 0]]; o = 3 * n     # a second small opening beside the first
+    F2 = F + [[o + i, o + (i + 1) % m, o + m + (i + 1) % m, o + m + i] for i in range(m)] + [[o + i, o + (i + 1) % m, o + 2 * m + (i + 1) % m, o + 2 * m + i] for i in range(m)]
+    guess = -np.ones(n + m); assert _jaws(W, F2, T + [T[0]] * m + ['cavity'] * m, two, guess) is guess

@@ -16,7 +16,7 @@ const DEFAULT_WORLDTEX := "res://assets/world/worldtex"
 ## Old look: AO_DRESS=res://world_dress/lagoon_keyframe.json AO_REEF_DIR=off (fallback main 0995612).
 const DEFAULT_DRESS := "res://world_dress/lagoon_v8.json"
 const DEFAULT_REEF_DIR := "res://assets/world/reef/cells_lagoon_v8"   # ReefCell .scn grown for lagoon_v8 (reef life, cells_v080)
-const DEFAULT_REEF_LIB := "res://assets/world/reef/lib_v8e"           # the lib those cells reference (meshes/*.res + reef.tres)
+const DEFAULT_REEF_LIB := "res://assets/world/reef/lib_kit"           # the lib those cells reference (meshes/*.res + reef.tres)
 const DEFAULT_DRESS_PIECES := "res://assets/world/lagoon_keyframe"
 const FIXED_HOMES := [Vector3(21.5, 1.8, 12.5), Vector3(28, 2.2, 15)]   # the two trevally schools when the dress manifest has no `schools`
 const SEA_STATES := ["lagoon", "B0", "B1", "B2", "B3", "B4", "B5", "B6", "B7", "B8", "B9", "B10", "B11", "B12"]
@@ -361,7 +361,7 @@ func worst_frame_ms(seconds := 10.0) -> float:
 # ---- switches: every one has a getter and a setter, so the test can prove each one returns to where it was ----
 
 func toggle_names() -> Array:
-	return ["sdfgi", "god_rays", "caustics", "agx", "bloom", "taa", "ssao", "cortao", "gtao", "vbao", "ssil", "shadows", "half_res", "grass_v2", "schools", "sea", "lagoon", "tide", "collider", "bubbles", "gi_half", "shadow_8k", "shadow_soft_high", "lagoon_floor", "lagoon_dress", "lagoon_reef", "grass"] + CostProbes.NAMES + ShadowLevers.names()
+	return ["sdfgi", "reef_light", "god_rays", "caustics", "agx", "bloom", "taa", "ssao", "cortao", "gtao", "vbao", "ssil", "shadows", "half_res", "grass_v2", "schools", "sea", "lagoon", "tide", "collider", "bubbles", "gi_half", "shadow_8k", "shadow_soft_high", "lagoon_floor", "lagoon_dress", "lagoon_reef", "grass"] + CostProbes.NAMES + ShadowLevers.names()
 
 var _gi_half := false
 var _shadow_8k := false         # project default 4096 / medium for both presets (Gary 6 Dec); on = 8192 / high, a bench lever
@@ -371,6 +371,7 @@ func get_toggle(n: String) -> bool:
 	var wr := game.world_root
 	match n:
 		"sdfgi": return wr.sdfgi_wanted
+		"reef_light": return wr.reef_light != null and wr.reef_light.on
 		"god_rays": return wr.god_rays
 		"caustics": return wr.caustics.enabled
 		"agx": return wr.ported_curve()
@@ -403,6 +404,7 @@ func set_toggle(n: String, on: bool) -> void:
 	var wr := game.world_root
 	match n:
 		"sdfgi": wr.sdfgi_wanted = on; wr.env.sdfgi_enabled = on
+		"reef_light": wr.set_reef_light(on)   # off = SDFGI and SSIL back in its place
 		"god_rays": wr.god_rays = on
 		"caustics": wr.caustics.enabled = on
 		"agx": wr.set_agx(on)

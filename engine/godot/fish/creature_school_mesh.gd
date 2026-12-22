@@ -8,6 +8,9 @@
 extends RefCounted
 
 const LOD_FILES := ["fish.glb", "fish_LOD1.glb", "fish_LOD2.glb"]
+## The near level (maker cage/near.py): the head's form as geometry, for a fish within an arm's length of the lens. It comes after the
+## three others (meshes[3]) and only from an export that has it.
+const NEAR_FILE := "fish_near.glb"
 const SHADER := preload("res://fish/creature_school.gdshader")
 const BLEND_CUT := 0.25   # glTF BLEND fin webs: membrane ~0.5-0.75 kept solid, outline at 0 cut (export thread 11 Dec)
 
@@ -83,34 +86,45 @@ const _ABZU_BODY := {"cl_bands": 1.0, "cl_flat": 0.9, "cl_shade": 0.3, "specular
 ##     flank_mint 0.5 (that share leans to silver-mint).
 const _NEMO_BODY := {"roughness": 0.6, "silver": 1.0, "silver_diffuse": 0.15, "cl_veil_bounce": 1.0, "cl_own_fill": 1.0, "irid": 0.12, "irid_flank": 1.0, "cl_rim": 0.0, "specular_amt": 0.5, "cl_sao": 0.4, "cl_shadow": 0.25, "cl_spec_rough_min": 0.38,
 	"px_aa": 1.0, "mirror_aa": 1.0, "tex_bias": 1.0, "px_small": 1.0, "px_small_bias": 2.0, "belly_lift": 0.4, "cs_back_dark": 0.75, "cs_flash": 1.0,
-	"glint_cap": 2.0, "cs_flash_cos": Vector2(0.3, 0.62), "mir_spread": 0.0, "flank_mint": 0.0, "mirror_neutral": 1.0, "mirror_lobe": 0.35, "mirror_lobe_small": 0.3, "cl_env_tir": 1.0}
+	"glint_cap": 2.0, "cs_flash_cos": Vector2(0.3, 0.62), "mir_spread": 0.0, "flank_mint": 0.0, "mirror_neutral": 1.0, "mirror_lobe": 0.0, "mirror_lobe_small": 0.65, "far_only": 0.65, "cl_env_tir": 1.0}
 const _NEMO_FINS := {"cl_veil_bounce": 1.0, "cl_own_fill": 1.0, "cl_spec_own": 0.3, "fin_see": 1.2, "fin_see_alpha_min": 0.62, "cl_rim": 0.0, "specular_amt": 0.3, "cl_sao": 0.4, "cl_shadow": 0.25,
-	"px_aa": 1.0, "px_small": 1.0, "px_small_bias": 0.0, "px_small_see": 1.0, "belly_lift": 0.4, "belly_fin": 0.35, "fin_flank": 0.5, "mirror_neutral": 1.0}
+	"px_aa": 1.0, "px_small": 1.0, "px_small_bias": 0.0, "px_small_see": 1.0, "belly_lift": 0.4, "belly_fin": 0.35, "fin_flank": 0.5, "fin_over": 0.85, "far_only": 1.0, "mirror_neutral": 1.0}
+##   The skin runs out on to a fin's foot (maker maps.join_coat, fin_orm.png: metal and gloss there, none on the web), so the foot has the body's mirror.
+const _FOOT := ["silver", "silver_diffuse", "mirror_aa", "mirror_lobe", "mirror_lobe_small", "irid", "irid_flank"]     # (not cl_env_tir: the web's see-through reads the same water)
+##   At arm's length (22 Dec): the lift, the dark back and the mirror's broad lobe were tuned on a fish of 30-60 px; they go as the fish fills the
+##     view (far_only; the lobe's whole share is in mirror_lobe_small). The near level (maker cage/near.py) adds its folds' occlusion (near_orm's red), its maps
+##     at full sharpness and a tighter sun highlight: wet skin.
+const _NEAR := {"use_ao_tex": 1.0, "tex_bias": 0.0, "belly_lift": 0.0, "cl_spec_rough_min": 0.22}
+##   A pigment coat (22 Dec, maker ao_style.own_colours): the dark back that sets a silver fish off from its own mirror, and the sun flashing on
+##     that mirror, belong to the mirror. On the yellow snapper the first drew its back brown.
+const _PIGMENT := {"cs_back_dark": 0.15, "cs_flash": 0.0, "mirror_lobe": 0.0, "mirror_lobe_small": 0.0}
+##     Its fins are pigment too: no share of a silver flank's light on the fins over it, less of the water behind through the web.
+const _PIGMENT_FINS := {"fin_flank": 0.0, "belly_fin": 0.0, "belly_lift": 0.0, "fin_see": 0.8, "px_small_see": 0.3}
 const STYLE_LOOK := {
-	"abzu": {"body": _ABZU_BODY, "body_far": _ABZU_BODY, "fins": _ABZU_BODY, "fins_far": _ABZU_BODY},
-	"nemo": {"body": _NEMO_BODY, "body_far": _NEMO_BODY, "fins": _NEMO_FINS, "fins_far": _NEMO_FINS,
+	"abzu": {"body": _ABZU_BODY, "body_near": _ABZU_BODY, "body_far": _ABZU_BODY, "fins": _ABZU_BODY, "fins_far": _ABZU_BODY},
+	"nemo": {"body": _NEMO_BODY, "body_near": _NEMO_BODY, "body_far": _NEMO_BODY, "fins": _NEMO_FINS, "fins_far": _NEMO_FINS,
 		"eye": {"roughness": 0.06, "specular_amt": 1.0, "cl_veil_bounce": 1.0}, "cornea": {"roughness": 0.03, "specular_amt": 1.0, "cl_veil_bounce": 1.0}},
 }
 
-## The style an export was drawn in (material extras alien_ocean.style, maker ao_style.py), "" for today's exports.
-static func _style_extras(src: Material) -> String:
+## The style an export was drawn in (material extras alien_ocean.style, maker ao_style.py; key "coat": "pigment" = a fish that is no mirror), "" for today's exports.
+static func _style_extras(src: Material, key := "style") -> String:
 	if src == null or not src.has_meta("extras"): return ""
 	var x = src.get_meta("extras")
 	if typeof(x) != TYPE_DICTIONARY or not x.has("alien_ocean") or typeof(x.alien_ocean) != TYPE_DICTIONARY: return ""
-	return String(x.alien_ocean.get("style", ""))
+	return String(x.alien_ocean.get(key, ""))
 
 static func _all(n: Node) -> Array:
 	var a := [n]
 	for c in n.get_children(): a += _all(c)
 	return a
 
-## {meshes: [ArrayMesh x3], swim: Dictionary, bl_m: float} or {} when the species has no export.
+## {meshes: [ArrayMesh x3, and the near level when the export has one], swim: Dictionary, bl_m: float} or {} when the species has no export.
 static func load_species(species: String, look := {}) -> Dictionary:
 	if not available(species): return {}
 	var out := {"meshes": [], "swim": {}, "bl_m": 0.0}
 	var mats := {}          # material name -> ShaderMaterial (shared by the three LODs)
-	for li in 3:
-		var path: String = dir_of(species) + LOD_FILES[li]
+	for li in (4 if ResourceLoader.exists(dir_of(species) + NEAR_FILE) else 3):
+		var path: String = dir_of(species) + (NEAR_FILE if li == 3 else LOD_FILES[li])
 		if not ResourceLoader.exists(path): path = dir_of(species) + LOD_FILES[0]
 		var sc: Node = (load(path) as PackedScene).instantiate()
 		if li == 0:
@@ -265,7 +279,7 @@ static func _material(src: Material, swim: Dictionary, look: Dictionary, dir := 
 	# the far LODs' one-atlas surfaces (body_far, fins_far: maker EXP-LOD-1) take it too, or the back pales at the LOD switch
 	var sty := _style_extras(src)
 	var mname := String(src.resource_name if src else "")
-	if sty == "" and not swim.is_empty() and mname in ["body", "fins", "body_far", "fins_far"]:
+	if sty == "" and not swim.is_empty() and mname in ["body", "body_near", "fins", "body_far", "fins_far"]:
 		sm.set_shader_parameter("countershade", 0.9); sm.set_shader_parameter("flank_silver", 0.6)
 	_backlight_extras(src, sm)
 	if sty != "":
@@ -278,7 +292,7 @@ static func _material(src: Material, swim: Dictionary, look: Dictionary, dir := 
 			if sty == "nemo": sm.set_shader_parameter("membrane", 2.0)
 		if sty == "abzu":
 			sm.set_shader_parameter("cl_bands", 1.0)
-			if mname in ["body", "fins", "body_far", "fins_far"]: sm.set_shader_parameter("specular_amt", 0.0)
+			if mname in ["body", "body_near", "fins", "body_far", "fins_far"]: sm.set_shader_parameter("specular_amt", 0.0)
 	if src is StandardMaterial3D:
 		var s3: StandardMaterial3D = src
 		# the far atlas by name when the import did not link it (see _extras_textures); an imported link is kept as it is
@@ -316,7 +330,12 @@ static func _material(src: Material, swim: Dictionary, look: Dictionary, dir := 
 	# a style candidate's far fins (MASK at 0.5) cut at the near fins' BLEND_CUT: its see-through membranes (alpha ~0.7) mip-mapped
 	# in the small far atlas fell under 0.5 in patches, a cloud of dark specks over the school's backs
 	if sty != "" and mname == "fins_far": sm.set_shader_parameter("alpha_cut", BLEND_CUT)
+	if mname == "body_near" and src is StandardMaterial3D and src.roughness_texture: sm.set_shader_parameter("ao_tex", mipped(src.roughness_texture))
 	for k in STYLE_LOOK.get(sty, {}).get(mname, {}): sm.set_shader_parameter(k, STYLE_LOOK[sty][mname][k])
+	if sty == "nemo" and mname in ["fins", "fins_far"] and src is StandardMaterial3D and src.metallic_texture: for k in _FOOT: sm.set_shader_parameter(k, _NEMO_BODY[k])
+	if sty == "nemo" and _style_extras(src, "coat") == "pigment" and mname.begins_with("body"): for k in _PIGMENT: sm.set_shader_parameter(k, _PIGMENT[k])
+	if sty == "nemo" and _style_extras(src, "coat") == "pigment" and mname.begins_with("fins"): for k in _PIGMENT_FINS: sm.set_shader_parameter(k, _PIGMENT_FINS[k])
+	if sty == "nemo" and mname == "body_near": for k in _NEAR: sm.set_shader_parameter(k, _NEAR[k])
 	# three envelope tables at env_u (wave.envelopes_by_speed, r2); an older export has one table, used at every speed
 	var w: Dictionary = swim.get("wave", {})
 	var sets: Array = []
