@@ -396,6 +396,18 @@ static func _heightfield(world: Node3D, p: Dictionary) -> void:
 			var a := j * nx + i
 			if is_nan(h[a] + h[a + 1] + h[a + nx] + h[a + nx + 1]): continue      # a hole (a cave mouth): no ground, and Jolt leaves it open too
 			ix.append_array([a, a + 1, a + nx, a + 1, a + nx + 1, a + nx])
+	# the sea floor goes on past the level's edge, falling away: without it the end of the ground is a bright slit on the horizon (to look at, not to swim to)
+	var rim := []; for i in nx: rim.append(Vector2i(i, 0))
+	for j in range(1, nz): rim.append(Vector2i(nx - 1, j))
+	for i in range(nx - 2, -1, -1): rim.append(Vector2i(i, nz - 1))
+	for j in range(nz - 2, 0, -1): rim.append(Vector2i(0, j))
+	var far: float = p.get("beyond", 300.0); var base := vs.size()
+	for q: Vector2i in rim:
+		var out := Vector3(float(q.x == nx - 1) - float(q.x == 0), -0.13, float(q.y == nz - 1) - float(q.y == 0))
+		vs.append(vs[q.y * nx + q.x] + out * far); ns.append(Vector3.UP)
+	for k in rim.size():
+		var k2 := (k + 1) % rim.size(); var a := int(rim[k].y) * nx + int(rim[k].x); var b := int(rim[k2].y) * nx + int(rim[k2].x)
+		if far > 0.0 and not is_nan(h[a] + h[b]): ix.append_array([a, base + k, b, b, base + k, base + k2])
 	var arr := []; arr.resize(Mesh.ARRAY_MAX); arr[Mesh.ARRAY_VERTEX] = vs; arr[Mesh.ARRAY_NORMAL] = ns; arr[Mesh.ARRAY_INDEX] = ix
 	var m := ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
 	var sb := StaticBody3D.new(); sb.name = "Ground"; sb.collision_layer = 1

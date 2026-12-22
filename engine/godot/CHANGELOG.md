@@ -10,6 +10,10 @@
 - adapters/godot/kit_play.gd (KitPlay): one entry for every grey level, was grey_garden_main.gd. tools/blockout/cave_level.py writes the level.
 - STAND-IN: adapters/godot/sky_share.gd dims the one ambient light by how much sky she can see (32 rays, one a tick), only where a level says `roofed`.
   The real answer is light that knows each place's own share of sky; it belongs to the water and light work. world_root.roof_light is 1 everywhere else.
+- The hall was one flat blue: GameRoot only re-applied the light when her depth or the hour changed, so the dark under the roof never followed her.
+  Fixed there. sky_share.gd now measures at the eye and 9 and 22 m ahead, clears the lagoon's silt under a roof, and lights the hall from the sun's pool.
+- Blockout kit: a heightfield's sea floor goes on 300 m past the level's edge, to look at only; its end was a bright slit on the horizon.
+- tools/blockout/level_stills.gd: pictures of a level from fixed places with its light numbers changed, in one start of the game.
 - Grey garden: cleaner fish at the turtle's station, chromis at the gap's mouth, her breath no longer fills the lens while she films.
 
 ## 0.6.0-dev (22 Dec 2026, open world map): the grey garden, a test level to find out if the Coral Garden is worth staying in

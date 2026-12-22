@@ -1,5 +1,5 @@
 ## Export a grey level for the layout checks (22 Dec 2026): one layout file in the form of world_dress/lagoon_v8.json, and the blocks as .glb.
-## Run: godot --headless --path . --script res://tools/blockout/export_layout.gd -- --record res://sandboxes/grey_garden/profile.json --out DIR [--swim run.json]
+## Run: godot --headless --path . --script res://tools/blockout/export_layout.gd -- --record <a level record, profile.json> --out DIR [--swim run.json]
 ## --swim: a run of tests/test_grey_garden.gd (--out); where she really swam becomes the path. Frame: metres, x east, y north, z up, the water's surface at 0.
 extends SceneTree
 

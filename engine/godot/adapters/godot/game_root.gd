@@ -141,7 +141,7 @@ func _ready() -> void:
 	if bubbles_on and OS.get_environment("AO_BUBBLES") != "0":   # AO_BUBBLES=0: off (speed A/B on the Mac)
 		bubbles = Bubbles.new(); add_child(bubbles); register_plug(bubbles)
 	for n in level.get("plugs", []): register_plug(n)
-	if kit_level.get("roofed", false): sky_share = SkyShare.new(); add_child(sky_share); register_plug(sky_share)      # a level with a roof of rock
+	if kit_level.get("roofed", false): sky_share = SkyShare.new(); sky_share.set_look(kit_level.get("cave", {})); add_child(sky_share); register_plug(sky_share)      # a level with a roof of rock
 	ready_done = true
 
 ## A fish school (fish school thread's FishSchool, M31) plugged into the registry. Returns the node, or null when the
@@ -274,6 +274,7 @@ func _physics_process(_delta: float) -> void:
 	ticked.emit(clock.tick)
 
 var _applied_deep := 0
+var _applied_roof := 1.0
 func _world_phase(tp: int) -> void:
 	## sky, light, exposure and water uniforms (WorldRoot), then M12 streaming around the committed viewers
 	if mounts.is_mounted("world"):
@@ -288,10 +289,10 @@ func _world_phase(tp: int) -> void:
 		var under := eye_y < world_root.water.level
 		# the deep eye (WorldRoot.deep_eye_stops) follows the eye's depth in 1 m steps past the knee
 		var deep_step := floori(maxf(world_root.water.level - eye_y - WorldRoot.light_neutral_z, 0.0))
-		if absf(clock.hours - _applied_hours) >= apply_every_hours or under != _applied_under or deep_step != _applied_deep:
+		if absf(clock.hours - _applied_hours) >= apply_every_hours or under != _applied_under or deep_step != _applied_deep or absf(world_root.roof_light - _applied_roof) > 0.015:
 			world_root.hours = clock.hours
 			world_root.apply(eye_y)
-			_applied_hours = clock.hours; _applied_under = under; _applied_deep = deep_step
+			_applied_hours = clock.hours; _applied_under = under; _applied_deep = deep_step; _applied_roof = world_root.roof_light      # under a roof of rock (sky_share.gd) the light changes as she swims
 		if cam != null: world_root.view_adapt(-cam.global_transform.basis.z.y, get_physics_process_delta_time())   # the eye adapts to what it faces
 	SeaSurface.level = world_root.water.level
 	RenderingServer.global_shader_parameter_set("water_y", world_root.water.level)   # the drawn sea = the gameplay level, every tick

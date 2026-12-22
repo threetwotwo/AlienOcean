@@ -15,3 +15,7 @@ that is open and unannounced from day one.) Only Gary can judge that; these numb
 | C8 | from 30 random places in the hall, the open hole can be seen from 27 | she is never lost: light is the way out |
 | C9 | the ride takes her from the hall to daylight in 25 to 90 s* | the way out is the reward |
 | C10 | the new parts cost under 1 ms a tick (cloud machine) | |
+
+## Results
+Round 2 (22 Dec 2026, 18:03Z; the hall's light follows her, clear water under the roof, ground laps the ring's rock): C1 to C10 all pass. Visit 4.3 min; lip to
+hall 20 s; longest stretch with nothing alive 8.8 s; ride 79 s; new parts 0.97 ms a tick on the shared cloud machine (three rays a tick now, one before).
