@@ -2,6 +2,8 @@
 """Measures two runs of the grey edge against sandboxes/grey_edge/PASS.md. Usage: grey_edge_check.py calm.json rushed.json"""
 import base64, gzip, json, math, os, sys
 import numpy as np
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from rest_rule import BUSY, calm_in, measure
 D = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "sandboxes", "grey_edge"); P = json.load(open(os.path.join(D, "profile.json")))
 C, R = (json.load(open(a)) for a in sys.argv[1:3]); fails = []
 KEY = ["t", "x", "y", "z", "v", "seen", "sharks", "sweepers", "whale", "trust", "sky", "step"]
@@ -29,7 +31,8 @@ worst, at, last = 0, 0, rows[0]["t"]
 for r in rows:
     if r["seen"]: last = r["t"]
     elif r["t"] - last > worst: worst, at = r["t"] - last, r["t"]
-say("E8", worst <= 14, f"longest stretch with nothing alive on screen {worst:.1f} s, ending at {at:.0f} s")
+down = calm_in(C, MC["top done"], MC["curtain"]); sill = calm_in(C, MC["gate"], MC["edge done"]); m_ = measure(C)
+say("E8", worst <= 30 and down >= 12 and sill >= 12 and m_["longest_busy"] <= BUSY, f"white space: {calm_in(C, 0, MC['gate']):.0f} s down the slide, {sill:.0f} s at the edge (blue water, then one whale), {down:.0f} s down the wall; longest busy stretch {m_['longest_busy']:.0f} s; {100 * m_['share']:.0f} % of the visit is calm; longest with nothing alive at all {worst:.0f} s")
 say("E9", max(C["stuck_s"], R["stuck_s"]) <= 2 and C["cam_in_rock_s"] + R["cam_in_rock_s"] <= .5, f"stuck {max(C['stuck_s'], R['stuck_s']):.1f} s, rock before the camera {C['cam_in_rock_s'] + R['cam_in_rock_s']:.1f} s")
 sky = lambda a, b: [r["sky"] for r in rows if a < r["t"] < b]; h_ = sky(MC["hollow"] + 2, MC["bench done"]); t_ = sky(MC["top"], MC["top done"]); say("E10", np.median(h_) < .3 and max(t_) > .85, f"sky over what she looks at: {np.median(h_):.2f} in the hollow, {max(t_):.2f} on top of the Arch")
 zs = [r["z"] for r in rows if r["t"] > MC["gate"]]; ups = 0; ref = zs[0]; way = 0
