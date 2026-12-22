@@ -45,8 +45,7 @@ uniform float mirror_k = 1.0;
 global uniform sampler2D water_mirror_tex : filter_linear;
 global uniform sampler2D water_mirror_path : filter_linear;
 global uniform mat4 water_mirror_vp;
-global uniform float water_mirror_fe;   // AO_MIRROR_FLOOR_E=1 (look thread 21 Dec): the energy-correct object term (r6) on the base floor-map mirror, no planar capture
-global uniform float water_mirror_r2;   // AO_MIRROR_PLANAR=2 (1) / =3 (2: + rough-mirror spread): r2 reading (soft coverage, edge fade, true radiance)
+global uniform float water_mirror_fe;   // the floor mirror at its true energy (look thread 21 Dec, blind gfe399): style A default (WorldRoot.MIRROR_FLOOR_E); AO_MIRROR_FLOOR_E=0 = the old dimmed, hue-pulled mirror
 vec2 mirror_uv(vec3 g) { vec4 c = water_mirror_vp * vec4(g, 1.0); vec2 n = c.xy / max(c.w, 1e-5); return vec2(n.x * 0.5 + 0.5, 0.5 - n.y * 0.5); }
 #include "res://look/hot_probe.gdshaderinc"
 varying vec2 still;
@@ -152,12 +151,11 @@ void fragment() {
 	float H = max(sea_bathy_depth(vec2(wi.x, -wi.y)) + wi.z - water_y, 0.05);   // the floor beyond under this point
 	float down = max(-Rr.z, 0.02);
 	float uL = min(H / down, 400.0);
-	float uL0 = uL;                                       // r5: the open mirror's path (no object in it)
+	float uL0 = uL;                                       // the open mirror's path (no object in it)
 	vec3 f_lit = sea_bathy_sand(H);                       // the still sand's radiance (v67; FloorNet 8: the net as its mean)
 	vec3 f_lit0 = f_lit;
 	float R = 1.0 - tr;
 	float f_on = 0.0;                                     // 0.4.2: the share of the mirror that met the floor map's floor
-	float pl_k = 0.0;                                     // r2: the share of the mirror that is the planar picture (true radiance: no style A dials)
 	if (water_mirror_on > 0.5 && R > 0.06) {
 		// PLANAR MIRROR (look thread 14 Dec; the floor map's march gave the rock's mirror a yes/no silhouette on a ~19 cm grid and the
 		// top's colour on its flanks: the "shelf" / "second rock" of six blind rounds). This surface point, flattened to the level,
@@ -172,54 +170,6 @@ void fragment() {
 		vec2 px = 1.0 / vec2(textureSize(water_mirror_tex, 0));
 		float rad = 0.5 + 1.0 * clamp(p0 / 12.0, 0.0, 1.0);
 		vec3 m_sum = vec3(0.0); float m_cov = 0.0, m_pa = 0.0;
-		if (water_mirror_r2 > 0.5) {
-			// r2 (look thread 20 Dec, critic a42: posterised two-tone blotches + stipple, ruler-straight wedge edges): the picture read over
-			// 9 taps (centre + two rings) with Gaussian weights, the seen mask soft (the path pass is bilinear: its edge is a ramp, not a
-			// step), and the capture's frustum edge faded instead of clamped (the clamp smeared the last texel into straight wedges)
-			float wsum = 0.0;
-			float rad2 = water_mirror_r2 > 4.5 ? max(rad, 1.25) : rad, rot = 0.0;   // r6: at least ~1 capture texel of spread (no texel edges)
-			if (water_mirror_r2 > 1.5 && water_mirror_r2 < 2.5) {
-				// r3 rough mirror (look thread 20 Dec, lead: r2 drew the mirrored sand as fine bright streaks): the waves too short to
-				// carry a picture of their own (cascades 2-3 + the residual) spread the reflected ray by their slope, so at path p the
-				// image is the average over a disc of radius 2 sigma_f p (sigma_f their slope rms, from the spectrum's moments). The long
-				// waves keep the instantaneous offset above. The disc in capture pixels from the mirror projection; taps turned per pixel
-				// (r3b: no per-pixel turn, it drew a stipple TAA did not average; the capture at 1/8 res is the wide pre-filter instead)
-				float sf2 = sea_mom_x.z + sea_mom_x.w + sea_mom_y.z + sea_mom_y.w + sea_mom_r.x + sea_mom_r.y;
-				float bm = 2.0 * sqrt(max(sf2, 0.0)) * min(p0, 20.0);
-				vec2 du = (mirror_uv(pg + sea_gdt(vec3(bm, 0.0, 0.0))) - uv0) / px;
-				vec2 dv = (mirror_uv(pg + sea_gdt(vec3(0.0, bm, 0.0))) - uv0) / px;
-				rad2 = clamp(0.25 * (length(du) + length(dv)), rad, 14.0);
-			}
-			if (water_mirror_r2 > 5.5) {
-				// r7 (look thread 21 Dec, blind gmir6: "crisp, noisy, photographic"; the finest foreshortened ripple band near the
-				// horizon, too much contrast): sea_slope() already reads the waves at the pixel's own footprint and hands back the slope
-				// variance it could not draw (S.z: the waves shorter than the footprint, plus the residual). Those waves spread the
-				// reflected ray by twice their slope, so at path p the mirrored image is the average over a disc of radius 2 sigma p.
-				// The capture reading ignored it: every pixel read a sharp image whatever its footprint. Near the eye S.z is the residual
-				// only (sharp); toward the horizon the footprint swallows the ripples (soft, lower contrast, no sub-pixel band).
-				// sigma through the same calmer normal style A reads the mirror with (x 0.45)
-				float sg = sqrt(max(S.z, 0.0)) * ((water_style > 0.5 && water_style < 1.5) ? 0.45 : 1.0);
-				float bm = 2.0 * sg * min(p0, 20.0);
-				vec2 du = (mirror_uv(pg + sea_gdt(vec3(bm, 0.0, 0.0))) - uv0) / px;
-				vec2 dv = (mirror_uv(pg + sea_gdt(vec3(0.0, bm, 0.0))) - uv0) / px;
-				rad2 = clamp(0.5 * (length(du) + length(dv)), rad2, 6.0);
-			}
-			for (int k = 0; k < 9; k++) {
-				float rr = k == 0 ? 0.0 : (k < 5 ? 1.0 : 2.0) * rad2;
-				float an = float(k) * 1.5708 + (k < 5 ? 0.785 : 0.0) + rot;
-				vec2 uk = uvc + (k == 0 ? vec2(0.0) : vec2(cos(an), sin(an)) * rr) * px;
-				float wk = exp(-0.5 * (rr / max(rad2, 1e-3)) * (rr / max(rad2, 1e-3)));
-				vec2 e = min(uk, 1.0 - uk);
-				float edge = smoothstep(0.0, 0.06, min(e.x, e.y));
-				uk = clamp(uk, vec2(0.001), vec2(0.999));
-				vec4 mt = textureLod(water_mirror_tex, uk, 0.0);
-				vec2 pq = textureLod(water_mirror_path, uk, 0.0).rg;
-				float ok = (water_mirror_r2 > 4.5 ? pq.g : smoothstep(0.15, 0.85, pq.g)) * edge;   // r6: the seen mask as the bilinear ramp itself (r5 at 1/8 res: hard-edged flat patches)
-				m_sum += wk * mt.rgb * ok; m_cov += wk * ok; m_pa += wk * pq.r * ok; wsum += wk;
-			}
-			m_sum *= 5.0 / wsum; m_cov /= wsum; m_pa /= wsum;   // same normalisation as r1 below (m_sum / (5 m_cov) is the mean)
-			m_cov = m_cov; m_pa = m_pa;
-		} else {
 		for (int k = 0; k < 5; k++) {
 			vec2 o = k == 0 ? vec2(0.0) : vec2(cos(float(k) * 1.5708 + 0.785), sin(float(k) * 1.5708 + 0.785)) * rad;
 			vec2 uk = clamp(uvc + o * px, vec2(0.001), vec2(0.999));
@@ -229,7 +179,6 @@ void fragment() {
 			m_sum += mt.rgb * ok; m_cov += ok; m_pa += pa;
 		}
 		m_cov /= 5.0; m_pa /= 5.0;
-		}
 		float f_fd = water_style > 0.5 && water_style < 1.5 ? 1.0 - smoothstep(30.0, 70.0, length(wi - cam)) : 1.0;
 		// as the floor map's mirror: the reflection fades out over an 18-30 m path and at the critical angle's edge. The capture's
 		// path tops out at ~55 m (8-bit-safe exp), so a far floor kept at that path took a shorter, darker glow than the open
@@ -242,7 +191,6 @@ void fragment() {
 			uL = mix(uL, m_p, cov);
 		}
 		f_on = cov;
-		pl_k = (water_mirror_r2 > 0.5 && water_mirror_r2 < 2.5) ? cov : 0.0;   // =3 (AO_MIRROR_PLANAR=4): the r2 reading with style A's mirror dials kept
 	} else if (water_floor_org.w > 0.5 && uL < 30.0 && R > 0.06) {
 		float f_fd = clamp((30.0 - uL) / 12.0, 0.0, 1.0) * clamp((R - 0.06) / 0.06, 0.0, 1.0);
 		if (water_style > 0.5 && water_style < 1.5) f_fd *= 1.0 - smoothstep(30.0, 70.0, length(wi - cam));   // style A: the reef's reflection fades into the bare mirror far off
@@ -270,21 +218,17 @@ void fragment() {
 	vec3 rg = sea_gdt(normalize(Rr));
 	vec3 glow = w_glow(rg, 0.0, uL);
 	if (water_style > 0.5 && water_style < 1.5)   // style A: the mirrored floor's hue pulled 60% toward the water's (no mustard / olive sheet), its light and dark kept
-		f_lit = mix(f_lit, dot(f_lit, vec3(0.2126, 0.7152, 0.0722)) * glow / max(dot(glow, vec3(0.2126, 0.7152, 0.0722)), 1e-6), 0.6 * (1.0 - pl_k) * (1.0 - water_mirror_fe));   // AO_MIRROR_FLOOR_E: the floor's own colour (true radiance)
-	vec3 u_mir = glow + f_lit * exp(-c * uL) * (water_style > 0.5 && water_style < 1.5 ? mix(0.4, 1.0, pl_k) : 1.0);   // style A: a soft blue mirror, not a sand-coloured sheet
-	if ((water_mirror_r2 > 3.5 || water_mirror_fe > 0.5) && water_style > 0.5 && water_style < 1.5) {   // r5 (=4) / r6 (=5); AO_MIRROR_FLOOR_E: r6 on the floor-map mirror
-		// r5 (look thread 20 Dec, blind gmir4: the reflection read darker than the water column, "oil-slick noise"): style A's x0.4
-		// multiplied the reflected object's own light while its glow was already cut to the short path in front of it, so an object
-		// took away the water's light behind it and gave back 40 % of its own: a dark slab. Energy-correct form of the same softening:
-		// the object's true reflection (glow to it + its light through the path) faded 40 % in over the open mirror (what the mirror
-		// shows with no object), by the share that met an object. With no object in the mirror this is exactly today's open mirror
-		vec3 rg0 = sea_gdt(normalize(Rr));
-		vec3 f0 = mix(f_lit0, dot(f_lit0, vec3(0.2126, 0.7152, 0.0722)) * glow / max(dot(glow, vec3(0.2126, 0.7152, 0.0722)), 1e-6), 0.6 * (1.0 - water_mirror_fe));
-		vec3 u_bare = w_glow(rg0, 0.0, uL0) + f0 * exp(-c * uL0) * mix(0.4, 1.0, water_mirror_fe);   // AO_MIRROR_FLOOR_E (21 Dec): the far floor's total-reflection image at its true radiance (the rig's band at zero scatter)
+		f_lit = mix(f_lit, dot(f_lit, vec3(0.2126, 0.7152, 0.0722)) * glow / max(dot(glow, vec3(0.2126, 0.7152, 0.0722)), 1e-6), 0.6 * (1.0 - water_mirror_fe));
+	vec3 u_mir = glow + f_lit * exp(-c * uL) * (water_style > 0.5 && water_style < 1.5 ? 0.4 : 1.0);   // style A (old): a soft blue mirror, not a sand-coloured sheet
+	if (water_mirror_fe > 0.5 && water_style > 0.5 && water_style < 1.5) {
+		// The floor mirror at its true energy (look thread 21 Dec; blind gfe399 won player and wide in both runs). Style A's x0.4 and
+		// 60 % hue pull toward the glow dimmed the surface's total-reflection image of the lit floor (the Blender ceiling's turquoise
+		// band at zero scatter) and multiplied a mirrored object's own light while its glow was already cut to the short path in
+		// front of it: a dark slab where the reef met the mirror. Now the open mirror (glow over the open path + the far floor at its
+		// true radiance) and, where the floor map's floor met the ray, that object's true reflection (glow to it + its light).
+		vec3 u_bare = w_glow(rg, 0.0, uL0) + f_lit0 * exp(-c * uL0);
 		vec3 u_obj = glow + f_lit * exp(-c * uL);
-		// r6 (blind gmir5: the 40 % fade erased the reef image where it read, gate an "empty fog wall"): the critics' target is the
-		// reef mirrored at close to its own brightness = the physical mirror, the object's reflection at full weight
-		u_mir = u_bare + f_on * ((water_mirror_r2 > 4.5 || water_mirror_fe > 0.5) ? 1.0 : 0.4) * (u_obj - u_bare);
+		u_mir = u_bare + f_on * (u_obj - u_bare);
 	}
 	// 0.4.2 (water thread, 5 Dec, the reef Wall shots: near-black streaked fans on the underside seen from the crest): a mirrored
 	// ray that meets no floor (out over the fore-reef and the open sea, the floor beyond far below the lagoon's) sees the open
