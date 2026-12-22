@@ -5,6 +5,49 @@ Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory inde
 day the milestone was reached.
 
 
+## Drifting particles on the game clock (22 Dec, look thread)
+- The marine snow counted its own seconds from the moment it was made, while the girl and the fish read the water's current at the game clock (SimClock). The same wave passed them at different moments. motes.gd now reads clock.t, smoothed between ticks as the bubbles do, and stands still when the game is paused. Found by the surfaces thread.
+- tests/test_marine_snow.gd MS6: a cloud made 10 s into the game shows the water at the game's time (off by 0.0 m; the planted fault is 0.22 m off).
+## The reef measured from random swimmer places, and outer islands grown by rule (22 Dec, "Make the reef look good from anywhere")
+- We judged the lagoon through a few fixed cameras, which see 39-66 % rock and reef. From random places in the garden the median is 18 %, and one view in six is empty (80 views, main c26a288).
+- tools/roam_views.gd + coherence_shots 0.7.0: AO_COH_ROAM="<seed>:<garden|flats>:<n>" films places drawn from a seed instead of the fixed cameras (AO_COH_ROAM_KEEP=1: both). AO_COH_SCAN=1 draws class mask and depth only, about 1 s a view after loading. tests/roam_check.py names the faults per view: EMPTY, BARREN, FLAT, BLOCKED.
+- Layout alone, about 20 s, no game: node tools/worldmaker/rules.js <manifest> <pieces> --roam <seed>:<zone>:<n>.
+- Root cause found: the place stops at its last rock. Looking in, no view is empty; looking out, 42 % are.
+- tools/worldmaker/grow_islands.js: patch-reef islands (a founder, then smaller heads down-current of it) that thin out with distance, keep the 3 m lanes, and stand in the approved pictures only behind what they could hide. On unseen places (seed 83, 80 views, two growths) empty views fall from 24 % to 6-8 %, flat ones from 41 % to 14-20 %. It writes a new manifest; the game's layout is unchanged until that wins its look and cost check.
+- Judge each round on a new seed; a seed used for tuning is spent.
+
+## Seagrass can sway in the water's own current (22 Dec, lagoon surfaces thread, off by default)
+- AO_GRASS_FLOW=1: the blades answer the same current that carries the girl, the fish and the particles (LagoonCurrent), on the game clock, instead of two fixed sines. New core/world/plant_sway.gd + look/water_sway.gdshaderinc: the exact answer of a damped spring to each of the swell's 16 strongest waves, so nothing is stepped and nothing can jitter; a blade comes back to rest over about 3 s. Any rooted soft thing can use it. tests/test_plant_sway.gd (planted fault: no lag).
+- The lagoon's swell height is one setting, WorldRoot.swell_hs (0.03 m; AO_SWELL_HS for a trial), for the drawn sea and the current alike.
+- Trial style nemo_tile2: the blades narrow into the sand (they stood on feet as wide as themselves, seen from inside the meadow).
+
+## The lagoon stops compiling the aquarium's enclosed-water code (22 Dec, 60 fps thread)
+- look/water_box.gdshaderinc is empty by default; the first tank to register turns it into #define AO_WATER_BOX and Godot recompiles the shaders that include it. The tank tests, tank lamps and reflections, the net under tank lamps and the port view sit behind it. The game code calls the same names either way.
+- Cloud waterline render (lavapipe, one run each): peak memory 15.2 -> 12.9 GB, time 34 -> 17 min. Same pictures: 'above' within 4/255, 'low' within 6/255 on 149 pixels where one school had drifted. No Mac timing yet.
+- tests/test_water_box.gd (no tank / a tank enters / it leaves), run by tests/run_aquarium.sh. Closes HARD_PROBLEMS box-path-cost.
+
+## The lagoon's swell keeps its period (22 Dec, lagoon surfaces thread)
+- The 12 s swell swung over 35 to 46 s inside the lagoon, for the girl, the fish, the drifting particles and the drawn sea: the spectrum took the swell's wavelength from deep water (224 m) and its speed from the 2.4 m lagoon. A real swell keeps its period and shortens to 57 m. Fixed in SeaSpectrum.spectrum and its GPU copy look/sea_spectrum.glsl; the open sea is unchanged. LagoonCurrent also reads each spectrum cell at 5 points, since the swell's peak is narrower than a cell.
+- Water at swimmer depth: 0.89 -> 1.52 cm/s rms, a wave every 10 s instead of 20. The drawn sea keeps its height (0.049 m) and slope (0.091). New check C10 in tests/test_lagoon_current.gd.
+
+## Seagrass grows only on sand (22 Dec, lagoon surfaces thread)
+- About one blade in nine of the lagoon's meadow stood on rock or in the air over it: a tile carries its blades' roots, and nothing asked what was under each one once the level had put rock there. Now each root looks down from 4 m above itself when the tile is planted; the first thing it meets must be sand, no steeper than 37 degrees, or that shoot does not grow (GrassField, stats.not_sand). In the lagoon: 1,470 of 12,847 blades removed, 205,552 -> 182,032 triangles. Any level, any meadow.
+- One rule for "is this sand": new adapters/godot/substrate.gd (metadata from the world's own substrate record, else the collider's name). The shell beds now ask the same rule. A hard floor piece whose name holds "floor" must set meta substrate = "hard".
+- tests/test_grass_planting.gd (rock head, slope, live terrain, no floor; planted fault: any ground).
+- Trial switch AO_GRASS_STYLE=nemo_tile2: a younger, shorter leaf beside each blade (a fuller, darker base). Off until it wins a blind pair.
+
+## Seagrass from the tiles' own blades (22 Dec, lagoon surfaces thread)
+- Style A's meadow now draws each blade the dressing tile was built with (root, comb, length, bend, width, colour), as the Blender key frame does. GrassField had kept only the roots and planted 30 mm straps. New: tools/lagoon_dress/grass_blades.py (writes world_dress/grass_blades.json), the bend in look/seagrass.gdshader, tests/test_grass_blades.gd.
+- Won blind against the straps in key, wide and gate, both runs (plans/look/v8/critic/critic_dec22_grass_floor_parity.md). 479,424 -> 205,552 triangles in the lagoon.
+- Known: near blades flicker slightly more than the straps did, so watch it on a clip. tests/test_grass_jitter.gd now covers the tile blades' bend (it had started its stand-in girl 40 cm too low, fixed). Old grass: AO_GRASS_STYLE=nemo. Supersedes the straps (nemo G2) as the default.
+## Style colour table off (22 Dec, look thread)
+- Style A's screen colour table (style_a_v7c_warm.png, A29) is off by default. It was drawn to pull the picture toward v7c's palette when the light under it was wrong; on today's water it took the red out of the darks and turned shaded rock green. AO_STYLE_LUT=1 = the table back.
+- Key at noon + TAA, median Lab a*, Blender r7ap / with / without: boulder shade -8.2 / -12.7 / -6.4, riser shade -8.5 / -13.2 / -8.1, shelf lip shade -9.5 / -13.9 / -9.7. Lit sand stays warm (b* 7.7 -> 7.1). L* moves under 1. Far water between the reefs turns bluer (rows 120-180 b* -21.7 -> -25.4, Blender -15.5): the table was hiding it; its cause is the missing horizon reflection, next.
+- Blind pair against Blender: closer in key, wide and gate in both runs, preferred in five of six (gate tied once).
+- Cost: one colour-table read per pixel less.
+- Also seen above water: the sky turns from teal to blue (the table had pulled it too).
+- Look check on main 11cbabb: all 7 LC1 refs re-approved (waterline above up to 3.4 dE, low view up to 6.9 dE, school 6.4 dE; lightness the same), LC3 green. LC2 18.1 (min 13.5), measured on main 3163eb7 with the mask film cut at 58 of 120 frames. Store: project files plans/look_refs/style_table_off/ (supersedes floor08_default/ and swell_period/).
+
 ## Fish maker: style A fins keep their rays (22 Dec, fish thread)
 - The game trevally's fins were flat blue shapes: the maker paints every ray and its relief, then the style export shrank the fin atlas to 32 px, 10 texels across a 20-ray fin. The density was read by area, where a falcate fin's narrow lobe counts as dense. Now it is read on the fin the atlas serves worst, and each ray's spacing keeps 4 texels (ao_style.fin_size): 304 px for the trevally, about 100 kB more in the near model. Mip maps still melt the rays away with distance, so nothing thin shimmers. No new geometry.
 
@@ -17,6 +60,11 @@ day the milestone was reached.
 - Schools swim without bones: the share and each vertex's distance behind its ray's root ride in COLOR_0 G and B of the fins, and creature_school.gdshader adds the same lean. Exports without the channel (all shipped today) draw as before; the trevally re-ships with the next maker lever.
 - A pectoral whose insertion would not widen when asked was rebuilt for ever: the needlefish never finished building (fins.paired_sheet). Fixed; the board now also survives a stuck species.
 - Open: the moorish idol fails RG4 (lean 0.24 under 0.35): its record files the streamer, a spine in life, as a soft ray.
+## Lagoon reef v100: middle-size corals (22 Dec, reef life)
+- cells_lagoon_v8 = v100: v098b + 16 colonies about 30 to 70 cm in mint, sage, teal, lilac and cream on the focal stack (5), the far-left rock (6) and the gate's left wall (5). Won the blind in-game pair on key, wide and gate in both runs. Six wall_whip meshes added to the lock. Supersedes v098b (store cells_lagoon_v8_v098b/).
+
+## Reef kit: tapered pillar and tiered table (22 Dec, reef life)
+- bake_kinds.js grows two more kinds from colony_v99.js: `pillar` (the maker's tapered cathedral_spire, flat seats only) and `tiered_table` (one large size on flat seats, two sizes on slopes). 12 meshes, added beside the 401 in lib_v8e; the v098b reef rebuilt with the larger kit gives a byte-identical GLB. Nothing uses them in game yet. Pack: plans/reef_life/lagoon_v8/lib_v8e_add_pillar_tiered.tgz.
 
 ## Reef tools: which colony covers which pixel (22 Dec, reef life)
 - build_cells.gd --glb_rows <json> lists the colony behind every triangle of the reef GLB; tools/reef/cam_share.py casts one ray per pixel of a manifest camera against that GLB and the rock and gives each colony's true share of the frame. No game change. First use: Blender reef v077 vs game lock v098b in the key view, 7.2 % vs 5.4 % of the frame (project files plans/look/keyframe_parity_dec22/reef_diff_v077_v098b.md). It replaces the ellipsoid estimate of 20 Dec, which had the order the wrong way round.

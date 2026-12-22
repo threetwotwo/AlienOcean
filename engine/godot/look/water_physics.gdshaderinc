@@ -283,6 +283,8 @@ vec3 w_fill_ratio(float z, float up) {
 global uniform vec4 water_lamp;
 // Enclosed waters (an aquarium tank, a pool; adapters/godot/water_volume.gd, up to two): box min (xyz, w 1 = on) and max
 // (xyz, w = its still surface). A point inside one is under THAT surface, wherever the world's sea is.
+#include "res://look/water_box.gdshaderinc"   // AO_WATER_BOX: only where a tank stands (WaterVolume.enable_boxes)
+#ifdef AO_WATER_BOX
 global uniform vec4 water_box0_min;
 global uniform vec4 water_box0_max;
 global uniform vec4 water_box1_min;
@@ -328,9 +330,16 @@ vec3 w_box_reflection(vec3 wpos, vec3 wnormal, vec3 wview, vec3 alb, float metal
 	float fres = 0.04 + 0.96 * pow(1.0 - clamp(dot(nw, vw), 0.0, 1.0), 5.0);
 	return env * mix(vec3(fres), alb, metal) * ao;
 }
+#else   // no tanks: nothing is inside an enclosed water
+float w_box_level(vec3 p) { return -1e9; }
+vec3 w_box_radiance(vec3 p, vec3 dir) { return vec3(-1.0); }
+vec3 w_box_reflection(vec3 wpos, vec3 wnormal, vec3 wview, vec3 alb, float metal, float ao) { return vec3(0.0); }
+#endif
 vec3 w_lamp_k(vec3 wpos) {
+#ifdef AO_WATER_BOX
 	float lv = w_box_level(wpos);
 	if (lv > -1e8) return w_Td(max(lv - wpos.y, 0.0));   // a lamp over an enclosed water: down through its surface, dimmed by Kd
+#endif
 	if (water_lamp.w < 0.5 || wpos.y >= water_y) return vec3(1.0);
 	return exp(-w_c_obj() * length(wpos - water_lamp.xyz));
 }

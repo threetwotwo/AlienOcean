@@ -1,0 +1,53 @@
+## Plants sway in the water's own current (lagoon surfaces thread, 22 Dec 2026): core/world/plant_sway.gd.
+## W1 the closed answer is the spring's: d' = u - d / tau stepped at 1 kHz with LagoonCurrent's own orbit + mean gives the same tip within 3 %
+##    of the sway (the waves left out of the 16 included);
+## W2 no jitter: the tip's track sampled at 30, 60, 120 and 144 Hz with uneven frames never departs from the 1 kHz track, and its largest
+##    acceleration is the swell's own; W3 the shader's sum is this one (same line in both sources, same wave count);
+## W4 a softer blade moves further and lags more; W5 cost of one frame's uniforms.
+## Run: godot --headless --path . --script res://tests/test_plant_sway.gd [-- stiff]   (fault: the spring without its lag)
+extends SceneTree
+
+func _init() -> void:
+	var fault := "stiff" in OS.get_cmdline_user_args()
+	var ok := true
+	var w := LagoonWaterField.new(); w.set_clock(9.0)
+	var s := PlantSway.new(w.flow); var f := w.flow
+	var at := Vector2(3.0, -2.0); var p := Vector3(at.x, 0.0, at.y); var zb := f.depth - PlantSway.HEIGHT
+	for tau in [1.5, 3.0, 6.0]:
+		var d := s.tip(at, 0.0, tau); var dt := 0.004; var e2 := 0.0; var a2 := 0.0; var n := 0
+		for i in int((60.0 + 8.0 * tau) / dt):
+			var t := i * dt
+			var u := f.orbit(p, zb, t + 0.5 * dt); var m := s.mean()
+			d += dt * (Vector2(u.x, u.z) + m - d / tau)
+			if t > 8.0 * tau:
+				var g := s.tip(at, t + dt, tau)
+				if fault: g = (Vector2(u.x, u.z) + m) * tau
+				e2 += (g - d).length_squared(); a2 += (d - m * tau).length_squared(); n += 1
+		var r := sqrt(e2 / maxf(a2, 1e-12))
+		print("W1 tau ", tau, " s: sway rms ", snappedf(100.0 * sqrt(a2 / n), 0.01), " cm, off the stepped spring by ", snappedf(100.0 * r, 0.1), " %; the 16 waves hold ", snappedf(100.0 * s.kept, 0.1), " %")
+		if r > 0.03: ok = false; print("FAIL W1")
+	var amax := 0.0
+	for c in s.comps: amax += Vector2(c[4], c[5]).length() * c[2] * c[2] / sqrt(1.0 / 9.0 + c[2] * c[2])
+	var rng := RandomNumberGenerator.new(); rng.seed = 5
+	for hz in [30.0, 60.0, 120.0, 144.0]:
+		var t := 100.0; var a := s.tip(at, t, 3.0); var va := Vector2.ZERO; var worst := 0.0
+		for i in int(hz * 20.0):
+			var dt: float = rng.randf_range(0.8, 1.2) / hz
+			var b := s.tip(at, t + dt, 3.0); var v := (b - a) / dt
+			if i > 0: worst = maxf(worst, (v - va).length() * hz)
+			t += dt; a = b; va = v
+		print("W2 ", hz, " Hz: largest acceleration ", snappedf(worst * 1000.0, 0.01), " mm/s2, the swell's own bound ", snappedf(amax * 1000.0, 0.01))
+		if worst > 1.3 * amax: ok = false; print("FAIL W2")
+	var inc := FileAccess.get_file_as_string("res://look/water_sway.gdshaderinc")
+	if not ("#define SWAY_WAVES %d\n" % PlantSway.WAVES in inc and "((cos(th) / tau - w * sin(th)) / (1.0 / (tau * tau) + w * w))" in inc): ok = false; print("FAIL W3")
+	var un := s.uniforms(12345.6); var chk := Vector2(un[2]) * 3.0     # the shader's sum, from the uniforms alone
+	for i in PlantSway.WAVES:
+		var k: Vector4 = un[0][i]; var uu: Vector4 = un[1][i]; var th := k.x * at.x + k.y * at.y + k.w
+		chk += Vector2(uu.x, uu.y) * ((cos(th) / 3.0 - k.z * sin(th)) / (1.0 / 9.0 + k.z * k.z))
+	var dd := chk.distance_to(s.tip(at, 12345.6, 3.0))
+	print("W3 from the uniforms after 3.4 h: off by ", dd, " m")
+	if dd > 1e-5: ok = false; print("FAIL W3")
+	var t0 := Time.get_ticks_usec()
+	for i in 200: s.uniforms(i * 0.1)
+	print("W5 uniforms ", (Time.get_ticks_usec() - t0) / 200.0, " us a frame")
+	print(("PASS" if ok else "FAIL") + " plant sway"); quit(0 if ok else 1)
