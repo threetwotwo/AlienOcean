@@ -5,6 +5,9 @@ Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory inde
 day the milestone was reached.
 
 
+## Drifting particles on the game clock (22 Dec, look thread)
+- The marine snow counted its own seconds from the moment it was made, while the girl and the fish read the water's current at the game clock (SimClock). The same wave passed them at different moments. motes.gd now reads clock.t, smoothed between ticks as the bubbles do, and stands still when the game is paused. Found by the surfaces thread.
+- tests/test_marine_snow.gd MS6: a cloud made 10 s into the game shows the water at the game's time (off by 0.0 m; the planted fault is 0.22 m off).
 ## The reef measured from random swimmer places, and outer islands grown by rule (22 Dec, "Make the reef look good from anywhere")
 - We judged the lagoon through a few fixed cameras, which see 39-66 % rock and reef. From random places in the garden the median is 18 %, and one view in six is empty (80 views, main c26a288).
 - tools/roam_views.gd + coherence_shots 0.7.0: AO_COH_ROAM="<seed>:<garden|flats>:<n>" films places drawn from a seed instead of the fixed cameras (AO_COH_ROAM_KEEP=1: both). AO_COH_SCAN=1 draws class mask and depth only, about 1 s a view after loading. tests/roam_check.py names the faults per view: EMPTY, BARREN, FLAT, BLOCKED.
