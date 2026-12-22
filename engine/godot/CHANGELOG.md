@@ -10,6 +10,13 @@
   sand sent it back up as white light, so every shade, belly and chin was lit cold; the garden's warmer sun made it plain. New: AO_BOUNCE_WARM, a level's "water": {"bounce": k}, lever bwarm: the bounce takes that
   share of the sun's own tint, in the open water's fill, the reef light and the ambient alike. In the garden the cream of the girl's suit went from Lab 78 3 -3 to 84 2 21 (Blender 82 1 21). 0 in the lagoon for now (= before), to be judged there.
 
+## 0.6.0-dev (22 Dec 2026, seagrass): the bed keeps its full body right up to the front
+- The meadow in front of the arch thinned out into short leaves and ticks of two or three on the sand. Now the full, arching bed comes right up to its own front, which rises and falls with the mounds inside it (a fifth to two fifths of full height), and nothing stands alone above the skyline (tools/lagoon_dress/grow_meadow.py 0.7.0, world_dress/seagrass_meadow.json grown again; same tiles, same paths of open sand).
+- Light comes into the bed from its open side over 80 cm, so the leaves at the front are not as dark as those deep inside.
+- From about 6 m off a leaf is five rows of points; they now lie where a leaf bends, so its sharpest corner is 28 degrees instead of 47, with as many triangles.
+- tools/made_vs_drawn/booth.gd: the leaves it draws from the table keep the game's rule that no leaf is thinner than 1.5 pixels, edge-on neither. Seen along the current every leaf points at the eye, and its hanging half was missing from the "made" side: the main direction differed by up to 30 degrees where nothing was wrong, now by 4 at most in every view that has a direction. Its planted fault for grass (straps) looked at a bed the table leaves as bare sand and was missed since; it takes the first bed with leaves.
+- Cost: 21,911 leaves in the lagoon for 18,805. Seen from 2 m at the front 157,000 triangles for 128,000, from 4 m 161,000 for 133,000, as many draws as before.
+
 ## 0.6.0-dev (22 Dec 2026, seagrass): the grass waits for the reef
 - 445 of the lagoon's 19,000 blades still passed through a coral, in three beds beside the grown reef. A blade is fitted once to what is solid round it, and the reef puts its colliders in over its first frames: the first beds were fitted before the corals beside them were there. The reef now says while it is still filling (group "solid_filling", reef_cell.gd) and grass_field.gd and meadow_beds.gd wait for it, about half a second at load. None passes through one now (0 of 18,805).
 - New check tests/test_grass_in_level.gd (10 s, in run_all.sh): the lagoon as the game loads it, every blade against every solid; planted fault "early". The clip test before it had a bed and rocks of its own, all there from the start, so it could not see this.
