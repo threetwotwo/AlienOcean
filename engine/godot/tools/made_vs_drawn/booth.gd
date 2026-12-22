@@ -159,8 +159,15 @@ func _posture(bs: Basis, r: Array) -> Array:
 
 ## The table's leaves as plainly as the numbers say it: a strip along each leaf's curve (its lean at the sand, its lean at the tip, its length),
 ## a leaf wide and narrower toward its end, and across it a narrow second strip, since a leaf is a channel and seen edge-on it is not gone. How far a leaf turns about
-## itself is the shader's (look/ribbon_leaf.gdshaderinc, "tw"), drawn from the leaf's own number in the table.
+## itself is the shader's (look/ribbon_leaf.gdshaderinc, "tw"), drawn from the leaf's own number in the table. dist: seen from there, no leaf is thinner than
+## the game's rule allows (min_px), edge-on neither: along the current every leaf points at the eye, and without the rule its hanging half was missing from "made".
 func _grown_node(tile: String) -> Node3D:
+	var n := Node3D.new(); var m := MeshInstance3D.new(); m.mesh = _grown_mesh(tile, 0.0); n.add_child(m); n.set_meta("tile", tile)
+	m.layers = L_MADE; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return n
+
+func _grown_mesh(tile: String, dist: float) -> ArrayMesh:
+	var least := 0.5 * float(g.grass.material.get_shader_parameter("min_px") if g.grass.material.get_shader_parameter("min_px") != null else 1.5) * dist / _f
 	var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var f32 := GrassField._f32
 	var chance := func(n: float) -> float: return fposmod(f32.call(f32.call(sin(f32.call(f32.call(n) * 12.9898))) * 43758.5453), 1.0)
@@ -174,12 +181,10 @@ func _grown_node(tile: String) -> Node3D:
 			var p: Vector3 = q[0] - Vector3(0, 0.02, 0) + GrassField.leaf_curve(h, pose)      # planted 2 cm deep
 			var along := GrassField.leaf_dir(GrassField.leaf_lean(h, pose))
 			var side := (level - along * level.dot(along)).normalized().rotated(along, -turn * (0.35 + 0.65 * h) - turn0 * (1.0 - h))
-			var a := side * float(r[11]) * k * 0.5 * thin * (lerpf(0.45, 1.0, smoothstep(0.0, 0.4, h)) * lerpf(1.0, 0.58, smoothstep(0.5, 1.0, h)) if i < 12 else 0.25); var b := along.cross(a) * 0.35
+			var a := side * float(r[11]) * k * 0.5 * thin * (lerpf(0.45, 1.0, smoothstep(0.0, 0.4, h)) * lerpf(1.0, 0.58, smoothstep(0.5, 1.0, h)) if i < 12 else 0.25); var b := along.cross(a) * maxf(0.35, least / a.length()); a *= maxf(1.0, least / a.length())
 			if i > 0: for v in [was[0], was[1], p - a, was[1], p + a, p - a, was[2], was[3], p - b, was[3], p + b, p - b]: st.add_vertex(v)
 			was = [p - a, p + a, p - b, p + b]
-	var n := Node3D.new(); var m := MeshInstance3D.new(); m.mesh = st.commit(); n.add_child(m)
-	m.layers = L_MADE; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	return n
+	return st.commit()
 
 ## Each kind of fish that swims here, posed straight: the meshes and materials its school really draws (all three detail levels, picked by
 ## the school's own size rule), beside the export they came from.
@@ -270,6 +275,7 @@ func _shoot(s: Dictionary) -> void:
 			if v[0] == "near" and float(v[1]) > 0.8 * fit: continue
 			var eye: Vector3 = c + dir * float(v[1])
 			cam.look_at_from_position(eye, c, Vector3.UP)
+			if made.has_meta("tile"): (made.get_child(0) as MeshInstance3D).mesh = _grown_mesh(made.get_meta("tile"), float(v[1])); made.get_child(0).remove_meta("plain")
 			var nm := "%s__%s_%s" % [s.id, v[0], y]
 			for pass_ in ["paint", "form"]:
 				_mode = pass_

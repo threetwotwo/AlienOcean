@@ -4,6 +4,7 @@
 - The meadow in front of the arch thinned out into short leaves and ticks of two or three on the sand. Now the full, arching bed comes right up to its own front, which rises and falls with the mounds inside it (a fifth to two fifths of full height), and nothing stands alone above the skyline (tools/lagoon_dress/grow_meadow.py 0.7.0, world_dress/seagrass_meadow.json grown again; same tiles, same paths of open sand).
 - Light comes into the bed from its open side over 80 cm, so the leaves at the front are not as dark as those deep inside.
 - From about 6 m off a leaf is five rows of points; they now lie where a leaf bends, so its sharpest corner is 28 degrees instead of 47, with as many triangles.
+- tools/made_vs_drawn/booth.gd: the leaves it draws from the table keep the game's rule that no leaf is thinner than 1.5 pixels, edge-on neither. Seen along the current every leaf points at the eye, and its hanging half was missing from the "made" side: the main direction differed by up to 30 degrees where nothing was wrong, now by 4 at most in every view that has a direction.
 - Cost: 21,911 leaves in the lagoon for 18,805. Seen from 2 m at the front 157,000 triangles for 128,000, from 4 m 161,000 for 133,000, as many draws as before.
 
 ## 0.6.0-dev (22 Dec 2026, seagrass): the grass waits for the reef
