@@ -22,7 +22,7 @@ var stage := 0
 ## v98's lagoon sea, as the Python reference (tests/data/sea_spectrum_ref.json) was made; SeaSpectrum.LAGOON moved on to
 ## key frame v7c's sea (28 Nov), so S1 checks the ported maths on these fixed inputs
 const V98_LAGOON := {"U10": 2.0, "fetch_km": 3.0, "wind_deg": 0.0, "swell_hs": 0.03, "swell_tp": 12.0, "swell_deg": 40.0,
-	"swell_s": 40.0, "depth": 4.0, "calm_k": 16.0}
+	"swell_s": 40.0, "depth": 4.0, "calm_k": 16.0, "swell_deep": 1.0}   # swell_deep: v98's own swell, before the 22 Dec fix
 
 func _rel(a: float, b: float, tol: float) -> bool:
 	return absf(a - b) <= tol * maxf(absf(b), 1e-30)
