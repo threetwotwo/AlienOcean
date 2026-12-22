@@ -31,6 +31,7 @@ const KBAR = +(typeof process !== "undefined" && process.env.GRD_KBAR || 0.008);
 const DENS = 16;           // points per wavelength (blue noise): below ~12 the mitosis regime stops splitting (flat sheet, DENS 8 and 10 never fill)
 const GROW0 = 1.3;         // juvenile wavelength / adult wavelength at the start of the solve (body growth: early spots split and new ones insert)
 const ITER = 6000;         // solver steps (each split into stability sub-steps)
+const SUPER_MIN = 8, SUPER_DT = 0.5;   // super time stepping: from this many explicit sub-steps a step on; the reaction's own step
 const RCK = +(typeof process !== "undefined" && process.env.GRD_RCK || 3);   // edge cut-off radius in point spacings (kernel weight exp(-9/4) = 0.11 there)
 
 
@@ -157,7 +158,23 @@ function solve(B, Eg, lam, cls, opt) {
   for (let e = 0; e < nE; e++) { const a = ea[e], b = eb[e], d = Math.sqrt(Du0[a] * Du0[b]); let q = fill[a]++; col[q] = b; cu[q] = wa[e] * d; cv[q] = wi[e] * d; q = fill[b]++; col[q] = a; cu[q] = wa[e] * d; cv[q] = wi[e] * d; }
   let U = u, Vv = v, U2 = new Float32Array(n), V2 = new Float32Array(n);
   const dKM = opt.mature ?? (typeof process !== "undefined" && process.env.GRD_MATURE !== undefined ? +process.env.GRD_MATURE : cls.mature || 0), mA = opt.matureAt ?? 0.75;   // maturation: k eases up by dKM after growth
+  // super time step (22 Dec): a pattern much wider than its sampling (bars 0.9 SL apart on points 0.0035 SL apart) needs hundreds of explicit
+  // sub-steps a step (they grow with the square of the points per wavelength: damsel 324, goatfish 845, over 30 minutes a coat). Past
+  // SUPER_MIN sub-steps the diffusion runs as Runge-Kutta-Legendre stages (RKL1, Meyer, Balsara & Aslam 2014): s stages cover (s^2 + s) / 2
+  // explicit sub-steps, so the cost grows with the points per wavelength itself. The reaction is held over SUPER_DT of a step, no longer than
+  // the calibrated coats' own sub-step (16 points per wavelength take 2). Coats under SUPER_MIN solve exactly as before.
+  const superMin = opt.superMin ?? SUPER_MIN; let Uj = null, Vj = null, Ru = null, Rv = null;
   for (let it = 0; it < iters; it++) { const gr = it < gE * iters ? g0 + (1 - g0) * sstep(0, 1, it / (gE * iters)) : 1, g2 = gr * gr, sb = subOf(g2), dt = 1 / sb, dKm = dKM ? dKM * sstep(gE, mA, it / iters) : 0;
+    if (sb > superMin) { const M = Math.round(1 / SUPER_DT), ns = Math.ceil((Math.sqrt(1 + 8 * sb * SUPER_DT) - 1) / 2), w1 = 2 / (ns * ns + ns) * SUPER_DT;
+      if (!Uj) { Uj = new Float32Array(n); Vj = new Float32Array(n); Ru = new Float32Array(n); Rv = new Float32Array(n); }
+      for (let m = 0; m < M; m++) {
+        for (let i = 0; i < n; i++) { const ui = U[i], vi = Vv[i], uvv = ui * vi * vi; Ru[i] = (Fi ? Fi[i] : F) * (1 - ui) - uvv; Rv[i] = uvv - ((Fi ? Fi[i] : F) + (Ki ? Ki[i] : k) + dKm) * vi; }
+        // stage j = mu Y(j-1) + nu Y(j-2) + mu w1 (diffusion of Y(j-1) + the held reaction)
+        for (let j = 1; j <= ns; j++) { const mu = (2 * j - 1) / j, nu = (1 - j) / j, c = mu * w1, A = U, Bv = Vv;
+          for (let i = 0; i < n; i++) { const ui = A[i], vi = Bv[i]; let lu = 0, lv = 0; for (let q = rs[i], q1 = rs[i + 1]; q < q1; q++) { const h = col[q]; lu += (A[h] - ui) * cu[q]; lv += (Bv[h] - vi) * cv[q]; }
+            U2[i] = mu * ui + nu * Uj[i] + c * (g2 * lu + Ru[i]); V2[i] = mu * vi + nu * Vj[i] + c * (0.5 * g2 * lv + Rv[i]); }
+          const tu = Uj, tv = Vj; Uj = U; Vj = Vv; U = U2; Vv = V2; U2 = tu; V2 = tv; } }
+      continue; }
     for (let s = 0; s < sb; s++) {
       for (let i = 0; i < n; i++) { const ui = U[i], vi = Vv[i]; let lu = 0, lv = 0; for (let q = rs[i], q1 = rs[i + 1]; q < q1; q++) { const j = col[q]; lu += (U[j] - ui) * cu[q]; lv += (Vv[j] - vi) * cv[q]; }
         const f = Fi ? Fi[i] : F, kk = (Ki ? Ki[i] : k) + dKm, uvv = ui * vi * vi; U2[i] = ui + dt * (g2 * lu - uvv + f * (1 - ui)); V2[i] = vi + dt * (0.5 * g2 * lv + uvv - (f + kk) * vi); }

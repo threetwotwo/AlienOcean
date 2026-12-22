@@ -104,6 +104,9 @@ validator, P11 silhouette against the ceiling frame (info), and the export stage
       (RG rows are measured here from the cage, numpy, when the record has a gait and node is installed; the exports write the same rows)
   EX11 the mouth's lining is lit with the mouth open: occlusion falls off into the throat, no flat floor, no dither
   EX10 the wall of the mouth is mucosa: gill red stays in the gill passages (no red streak on the floor of an open mouth)
+  TH1 the jaws carry the record's own teeth (teeth.jaws), each rooted in the gum it rides with, none through the skin with the mouth shut
+  TG1 the floor of the mouth carries a tongue
+  ML1 the mouth's lining wears the record's tissue colour, dimmed by its open sky once (not by both maps)
   EX12 the gill passages read as shade: their base colour carries the open mouth's visibility (no bright-red sliver under an unshadowed light)
   EX13 the fin material carries its translucency (material extras alien_ocean.backlight: share, rgb, both faces), so a fin's shaded
        side does not go black in an engine that ignores KHR transmission (r12: mirrored pelvics read one dark, one pale)
@@ -185,6 +188,7 @@ def folds(C, V, limit=60):
     for ch in C.get('commissures', []):
         for a, b in zip(ch[:-1], ch[1:]): designed.add(frozenset((a, b)))
     for a, b in C.get('sharp', []): designed.add(frozenset((a, b)))          # plate margins, bevel and gap rows, the fold behind the lips (cage/plates.py)
+    for a, b in C['openings'].get('tongue_furrow', []): designed.add(frozenset((a, b)))      # the tongue's side against the jaw's wall
     E = defaultdict(list)
     for k, f in enumerate(F):
         for i in range(len(f)): E[frozenset((f[i], f[(i + 1) % len(f)]))].append(k)
@@ -1582,7 +1586,7 @@ def cavity_wall_colour(C, int_lin, margin=0.02):
     return dict(EX10_cavity_red_over_green_max=round(float(rg.max()), 3), EX10_cavity_red_texels=int((rg > EX10_RG_MAX).sum()), EX10_pass=float(rg.max()) <= EX10_RG_MAX)
 
 
-EX11_FLOOR = 0.2            # DEFAULT: an occlusion texel under this is at the floor (blender/interior.py clips at 0.15)
+EX11_FLOOR = 0.2            # DEFAULT: an occlusion texel under this is at the floor (blender/interior.py clips at 0.05)
 EX11_LIT_MIN = 0.07         # DEFAULT: least share of the mouth's wall behind the lip faces that the open mouth lights above the floor. Baked
                             # with the lips shut that wall is all floor but its first row (stress trevally 0.044). Open, the share depends on
                             # the aperture: 0.133 with the jaw alone, 0.096 once the upper jaw protrudes and the maxillae close the mouth's
@@ -1595,6 +1599,7 @@ def lining_light(C, int_ao, margin=0.02):
     """EX11: the mouth's lining is lit as it is seen, with the mouth open: its occlusion falls off into the throat, it is not
     one flat floor value, and it has no dither. int_ao: R of interior_orm.png (row 0 at the top), 0..1."""
     from scipy.ndimage import median_filter
+    int_ao = np.asarray(int_ao, float) ** 2      # the map carries sqrt(occlusion), the colour the rest (blender/interior.py bounced)
     inner = [t in INNER_TAGS for t in C['ftag']]
     U = np.array([uv for f, i, u in zip(C['faces'], inner, C['uv']) if i for uv in u])
     if not len(U): return dict(EX11_pass=False)
@@ -1615,10 +1620,66 @@ EX12_MAX = 0.2      # DEFAULT: brightest a gill passage texel may be in the inte
                     # open mouth (export r10); carried with the open mouth's visibility (0.15-0.4 down a passage) it is a dark slot
 
 
-def passage_shade(C, int_lin, margin=0.02):
+def _map0(p):
+    from PIL import Image
+    return np.asarray(Image.open(p).convert('RGB'), float)[..., 0] / 255
+
+
+ML1_MIN = 0.9       # DEFAULT: least the lining's shown light may be of its tissue colour x its open sky (one bounce); walls lighting each other add to it
+
+
+def lining_once(C, int_lin, int_map, margin=0.02):
+    """ML1: the mouth's lining wears the record's own tissue colour, dimmed once. Over the cavity behind the lips: (base colour x occlusion
+    map) / (record lining x open sky), green channel, median. The dimming carried whole by both maps read as the square: about the
+    open sky itself (0.2-0.4), one brown-black tube on every species."""
+    mp = C.get('mouth_paint')
+    if not mp: return dict(ML1_pass=False, ML1_note='no mouth_paint in cage.json')
+    inner = [t in INNER_TAGS for t in C['ftag']]; O = C['openings']; deep = set(v for r in O['cavity_rows'][O.get('mouth_lining_rows', 3):] for v in r)
+    U = np.array([uv for f, i, u in zip(C['faces'], inner, C['uv']) if i for uv in u]); lo, hi = U.min(0), U.max(0); H, W = int_map.shape[:2]; q = []
+    for f, t, uv in zip(C['faces'], C['ftag'], C['uv']):
+        if t != 'cavity' or not set(f) <= deep: continue
+        u_, v_ = margin + (1 - 2 * margin) * (np.array(uv, float).mean(0) - lo) / (hi - lo); y, x = int(np.clip((1 - v_) * H, 0, H - 1)), int(np.clip(u_ * W, 0, W - 1))
+        q.append(int_lin[y, x, 1] * int_map[y, x] / max(mp['mouth'][1] * int_map[y, x] ** 2, 1e-6))
+    if not q: return dict(ML1_pass=False)
+    return dict(ML1_light_over_once=round(float(np.median(q)), 3), ML1_pass=float(np.median(q)) >= ML1_MIN)
+
+
+TH1_BUILT_MIN = 0.9    # DEFAULT: least share of the record's teeth that stand (the rest had no room in the shut mouth)
+TH1_FOOT_MAX = 0.004   # DEFAULT (SL): furthest a tooth's foot may lie from the vertices of the gum it rides with (loose teeth)
+
+
+def teeth_check(C, V, form, rec):
+    """TH1: the jaws carry the record's own teeth. As many as teeth.jaws lists (TH1_BUILT_MIN), every one rooted in the gum (its foot
+    among the gum vertices whose skin weights it rides with), and with the mouth shut no point stands out of the skin."""
+    from .cage import teeth as TE
+    D = rec.get('dentition') or {}; want = 2 * sum(len(TE.slots(D, up)) for up in (True, False)) if D.get('teeth') else 0; T = C.get('teeth') or {}
+    got = len(T.get('root', []))
+    if not want: return dict(TH1_record=0, TH1_built=got, TH1_pass=got == 0)
+    if not got: return dict(TH1_record=want, TH1_built=0, TH1_pass=False)
+    P, of, h = np.array(T['V']), np.array(T['of']), np.array(T['H']); tip = P[h >= 1.0]; sd = form.sd_body(tip)
+    foot = np.array([P[(of == k) & (h <= 0)].mean(0) for k in range(got)]); gum = np.array([sum(s * V[v] for v, s in r) for r in T['root']])
+    ln = np.array([np.linalg.norm(P[(of == k) & (h >= 1)][0] - foot[k]) for k in range(got)]); off = np.linalg.norm(foot - gum, axis=1) - TE.SINK * ln
+    return dict(TH1_record=want, TH1_built=got, TH1_foot_off_gum_max=round(float(off.max()), 4), TH1_point_out_max=round(float(sd.max()), 4),
+                TH1_pass=got >= TH1_BUILT_MIN * want and float(off.max()) <= TH1_FOOT_MAX and float(sd.max()) < 0)
+
+
+TG1_MIN = 0.08         # DEFAULT: least the tongue stands off the floor beside it at its highest ring, as a share of the mouth's height there
+
+
+def tongue_check(C, V):
+    """TG1: the floor of the mouth carries a tongue: on some ring between the lips and the pharynx the floor's midline stands over the
+    furrow beside it by at least TG1_MIN of the ring's height (a bare tube: 0)."""
+    O = C['openings']; rows = [V[r] for r in O['cavity_rows'][O.get('mouth_lining_rows', 3):] if len(r) > 2]
+    s = [float((P[len(P) // 2, 1] - P[len(P) // 4:len(P) // 2 + 1, 1].min()) / max(np.ptp(P[:, 1]), 1e-9)) for P in rows]
+    return dict(TG1_tongue_height=round(max(s), 3), TG1_pass=max(s) >= TG1_MIN)
+
+
+def passage_shade(C, int_lin, margin=0.02, int_map=None):
     """EX12: the gill passages read as shade from the open mouth: the interior base colour inside every gill face of the passage's
     inner half (all corners in rows from the middle to the hole in the throat wall), at its place in the interior island. The outer
-    half, seen only through the closed slit, keeps its rim's skin colour (EX9). Image: linear RGB, row 0 at the top."""
+    half, seen only through the closed slit, keeps its rim's skin colour (EX9). Image: linear RGB, row 0 at the top; int_map = R of
+    interior_orm.png: every engine multiplies the two (the lining takes ambient light only), and the pair is what is judged."""
+    if int_map is not None: int_lin = int_lin * np.asarray(int_map, float)[..., None]
     inner = [t in INNER_TAGS for t in C['ftag']]
     U = np.array([uv for f, i, u in zip(C['faces'], inner, C['uv']) if i for uv in u])
     if not len(U): return dict(EX12_pass=False)
@@ -2105,7 +2166,7 @@ def cage_checks(C, V, form, rec):
     by, dmax = folds(C, V)
     R['OP3_folds_by_region'] = by; R['OP3_folds'] = int(sum(by.values())); R['OP3_designed_crease_max_deg'] = round(dmax)
     R['OP3_pass'] = R['OP3_folds'] == 0
-    R.update(throat_taper(C, V)); R.update(pharynx_floor(C, V)); R.update(lip_meet(C, V))
+    R.update(throat_taper(C, V)); R.update(tongue_check(C, V)); R.update(teeth_check(C, V, form, rec)); R.update(pharynx_floor(C, V)); R.update(lip_meet(C, V))
     R.update(plate_rows_check(C, V, form)); R.update(plate_stand(form)); R.update(lip_rows_check(C, V, form)); R.update(lip_face(form)); R.update(tail_close_check(C, V)); R.update(nostril_check(C, V, form, rec))
     R.update(open_margin_check(C, V, form)); R.update(limb_check(C, V, form)); R.update(preop_limbs_check(C, V, form)); R.update(tail_join_check(C, V, form)); R.update(head_join_check(C, V, form, rec)); R.update(gill_skin_check(C, V, form, rec)); R.update(maxilla_reach(form, rec))
     R.update(form_fair(form)); R.update(plate_fair(form)); R.update(snout_fair(form)); R.update(jaw_width_check(form)); R.update(jaw_round_check(form)); R.update(paired_fin_checks(paired_sheets(C, rec), form)); R.update(fin_fold_check(C)); R.update(fin_ray_check(C)); R.update(paired_face_check(C))
@@ -2412,9 +2473,9 @@ def export_checks(out, st):
     R.update(ex_checks(out, st))
     bp, ip, cp = (os.path.join(out, n) for n in ('body_base.png', 'interior_base.png', 'cage.json'))
     if all(os.path.exists(p_) for p_ in (bp, ip, cp)): R.update(rim_colour(json.load(open(cp)), _lin(bp), _lin(ip)))
-    if all(os.path.exists(p_) for p_ in (ip, cp)): R.update(cavity_wall_colour(json.load(open(cp)), _lin(ip))); R.update(passage_shade(json.load(open(cp)), _lin(ip)))
     op = os.path.join(out, 'interior_orm.png')
-    if all(os.path.exists(p_) for p_ in (op, cp)): R.update(lining_light(json.load(open(cp)), np.asarray(Image.open(op).convert('RGB'), float)[..., 0] / 255))
+    if all(os.path.exists(p_) for p_ in (ip, cp)): R.update(cavity_wall_colour(json.load(open(cp)), _lin(ip))); R.update(passage_shade(json.load(open(cp)), _lin(ip), int_map=_map0(op) if os.path.exists(op) else None))
+    if all(os.path.exists(p_) for p_ in (op, cp)): R.update(lining_light(json.load(open(cp)), _map0(op))); R.update(lining_once(json.load(open(cp)), _lin(ip), _map0(op)))
     return R
 
 
@@ -2831,7 +2892,7 @@ def planted(C0, V0, VN0, form, rec):
     if _gr:
         _ring = {v: k for k, r in enumerate(C0['openings']['cavity_rows']) for v in r}; _h = [v for v in _gr[0][-1] if v in _ring]
         _v = min(_h, key=lambda v: V0[v, 1] - V0[C0['openings']['cavity_rows'][_ring[v]]].mean(0)[1]); _rc = V0[C0['openings']['cavity_rows'][_ring[_v]]].mean(0)
-        V = V0.copy(); _rad = np.linalg.norm(V0[_v, 1:] - _rc[1:]); V[_v, 1], V[_v, 2] = _rc[1] - _rad, _rc[2] + 0.02 * _rad * np.sign(V0[_v, 2] - _rc[2])
+        V = V0.copy(); _rad = np.linalg.norm(V0[_v, 1:] - _rc[1:]); _row = C0['openings']['cavity_rows'][_ring[_v]]; V[_v] = V0[_row[len(_row) // 2]] + [0, 0, 0.02 * _rad * np.sign(V0[_v, 2] - _rc[2])]      # (the midline as built: it lies on the tongue)
         PL['OP5 (a gill hole run down to the floor midline: a septum seen as black tabs)'] = not pharynx_floor(C0, V)['OP5_pass']
     from .pose import jaw_weights
     from .pose import triangles, self_intersections
@@ -3122,9 +3183,9 @@ def planted(C0, V0, VN0, form, rec):
     _ao = np.tile(np.linspace(1.0, 0.15, 64), (64, 1)); _rs = np.random.RandomState(3)
     PL['EX12 planted baseline passes'] = passage_shade(C0, np.zeros((64, 64, 3)) + [0.42 * 0.3, 0.05 * 0.3, 0.05 * 0.3])['EX12_pass']
     PL['EX12 (gill passage in its full stand-in red, lit by any light)'] = not passage_shade(C0, np.zeros((64, 64, 3)) + [0.42, 0.05, 0.05])['EX12_pass']
-    PL['EX11 planted baseline passes'] = lining_light(C0, _ao)['EX11_pass']
-    PL['EX11 (lining lit with the mouth shut: all floor)'] = not lining_light(C0, np.full((64, 64), 0.15))['EX11_pass']
-    PL['EX11 (dither in the lining occlusion)'] = not lining_light(C0, np.where(_rs.rand(64, 64) < 0.05, 0.15, _ao))['EX11_pass']
+    PL['EX11 planted baseline passes'] = lining_light(C0, np.sqrt(_ao))['EX11_pass']
+    PL['EX11 (lining lit with the mouth shut: all floor)'] = not lining_light(C0, np.full((64, 64), 0.15) ** 0.5)['EX11_pass']
+    PL['EX11 (dither in the lining occlusion)'] = not lining_light(C0, np.sqrt(np.where(_rs.rand(64, 64) < 0.05, 0.15, _ao)))['EX11_pass']
     PL['P6 naked trunk (no relief in the height map) may bake flat'] = p6(n2, np.ones((64, 64), bool), Hn)['P6_pass']
     PL['P6 (scaled trunk baked flat)'] = not p6(n2, np.ones((64, 64), bool), Hs)['P6_pass']
     PL['P6 (flat normal map on naked skin all over)'] = not p6(flat, np.ones((64, 64), bool), np.zeros((64, 64)))['P6_pass']
@@ -3303,6 +3364,9 @@ def gill_steps(gp):
     return worst if n else None       # too few texels per cell to compare (a coarse test bake): not measured
 
 
+JC1_DE = 5.0        # DEFAULT: colour step (dE) between a fin's painted foot and the skin it leaves (CC5's limit for the gill opening)
+
+
 def coat_skin_checks(out, rec, raw, stats=None, fstats=None):
     """CC1 fin colour seen vs record; CC2 dark marks dark (contrast, L*); CC3 scale-seated marks cover whole scales;
     CC4 back ground vs record; CC5 no step across the gill opening (colour, metalness, roughness); CC6 no hard relief steps. stats:
@@ -3350,6 +3414,9 @@ def coat_skin_checks(out, rec, raw, stats=None, fstats=None):
     elif gp:
         R['CC5_gill_step_dE_per_0.01SL'] = round(worst[0], 2); R['CC5_gill_step_material'] = round(worst[1], 3)
         R['CC5_pass'] = worst[0] <= CC5_DE and worst[1] <= CC5_MAT
+    if any(v.get('read', True) for v in (stats.get('join') or {}).values()):          # JC1: where a fin comes out of the skin the two wear one colour (maps.join_coat): no square tail cut, no stuck-on fin
+        R['JC1_join_dE'] = {k: v['after'] for k, v in stats['join'].items() if v.get('read', True)}; R['JC1_unjoined_dE'] = {k: v['before'] for k, v in stats['join'].items()}; R['JC1_not_read'] = [k for k, v in stats['join'].items() if not v.get('read', True)]     # (the map is too coarse to hold a texel on the line)
+        R['JC1_pass'] = all(v <= JC1_DE for v in R['JC1_join_dE'].values())
     if stats.get('relief_step_share') is not None:
         R['CC6_relief_step_share'] = round(stats['relief_step_share'], 5); R['CC6_centre_read_share'] = stats.get('relief_step_share_centre_read')
         R['CC6_min_texels_per_scale'] = stats.get('relief_min_texels_per_scale')
@@ -3401,6 +3468,10 @@ def planted_coat_skin(out, rec, raw):
             for c in r[1]:
                 if c is not None: c[3] += 0.3
         PL['CC5 (a metalness step at the gill opening)'] = not coat_skin_checks(out, rec, raw, s6, fs)['CC5_pass']
+    if 'JC1_pass' in base:
+        s8 = copy.deepcopy(st)
+        for v in s8['join'].values(): v['after'] = v['before']
+        PL['JC1 (the coat runs to the fin and stops)'] = not coat_skin_checks(out, rec, raw, s8, fs)['JC1_pass']
     if 'CC6_pass' in base and st.get('relief_step_share_centre_read') is not None:
         s7 = copy.deepcopy(st); s7['relief_step_share'] = st['relief_step_share_centre_read']
         PL['CC6 (relief read once per texel centre: r5 staircase)'] = not coat_skin_checks(out, rec, raw, s7, fs)['CC6_pass']

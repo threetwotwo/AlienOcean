@@ -126,6 +126,8 @@ func make_node(k: String, kind: String, a: Dictionary) -> Node3D:
 	if kind == "live" and collide:
 		var hm := HeightMapShape3D.new(); hm.map_width = a.n; hm.map_depth = a.n; hm.map_data = a.heights
 		var sb := StaticBody3D.new(); sb.name = "Collision"
+		if world != null and not world.substrate.is_empty():   # what lives on sand asks the ground (adapters/godot/substrate.gd)
+			var w := world; sb.set_meta("soft_at", func(p: Vector3) -> bool: return float(w.substrate_at(p.x, p.z).hard) < 0.5)
 		var cs := CollisionShape3D.new(); cs.shape = hm
 		cs.position = Vector3(o.x + cell * 0.5, 0.0, o.y + cell * 0.5); cs.scale = Vector3(live_step, 1.0, live_step)
 		sb.add_child(cs); root.add_child(sb)

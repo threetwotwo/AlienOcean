@@ -54,7 +54,8 @@ def atlas(out):
     srgb = lambda l: 255 * np.where(l <= 0.0031308, 12.92 * l, 1.055 * l ** (1 / 2.4) - 0.055)
     # the passage's occlusion goes into the colour (linear): the engine's AO darkens ambient light only, and a cap facing the lamps
     # would show the lining lit where the full mesh shows it in its own shade (EXP-LOD-1 r2: lit brown caps in an open mouth)
-    cap = srgb(lin(ib[deep].mean(0)) * (io[deep].mean() / 255)) if deep is not None else np.array([30, 22, 21.0])
+    # (squared: colour x map is the light the passage has under ambient alone, and the cap stands in the lamps as well)
+    cap = srgb(lin(ib[deep].mean(0)) * (io[deep].mean() / 255) ** 2) if deep is not None else np.array([30, 22, 21.0])
     eye = np.asarray(L('eye_base.png').convert('RGB').resize((32, 32), Image.LANCZOS))
     base = Image.new('RGBA', (W, H), (0, 0, 0, 0)); nrm = Image.new('RGB', (W, H), (128, 128, 255)); orm = Image.new('RGB', (W, H), (255, 128, 0))
     base.paste(L('body_base.png').convert('RGB').resize((half, H), Image.LANCZOS).convert('RGBA'), (0, 0))

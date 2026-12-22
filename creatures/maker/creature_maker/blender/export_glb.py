@@ -69,7 +69,7 @@ from PIL import Image as _PI
 RES = int(sys.argv[sys.argv.index('--res') + 1]) if '--res' in sys.argv else _PI.open(os.path.join(OUT, 'body_base.png')).size[0]  # match the cage maps
 FIN_FILES = ('fin_base.png', 'fin_normal.png')
 if LK:   # H1: the fin atlas at the style's texel density (copies beside the full-res atlas, which the checks and far atlas read)
-    _FRn = _PI.open(os.path.join(OUT, 'fin_base.png')).size[0]; _fs = ao_style.size_for(_FRn, ao_style.fin_px_per_m(C, _FRn), LK['fin_px_per_m'])
+    _FRn = _PI.open(os.path.join(OUT, 'fin_base.png')).size[0]; _fs = ao_style.fin_size(C, _FRn, LK)
     _fv = np.asarray(_PI.open(os.path.join(OUT, 'fin_base.png')).convert('RGBA'))[..., 3] > 0
     FIN_FILES = ('fin_base_ao.png', 'fin_normal_ao.png')
     ao_style.resample(os.path.join(OUT, 'fin_base.png'), (_fs, _fs), _fv, os.path.join(OUT, FIN_FILES[0]))
@@ -325,6 +325,13 @@ BL = RIG.bones(C, V, REC) + RIG.fin_bones(C); NB, xs = RIG.spine_stations(C)
 rig = rigging.build_armature(scn, BL, B)
 W_body, RIG_INFO = RIG.weights(C, V, REC)
 rigging.bind_groups(body, rig, W_body)
+# the teeth (cage/teeth.py): solids of their own on the interior slot, one mesh; each rides rigidly with the gum its root stands in
+tooth_obs = []; TEETH = C.get('teeth') or {}
+if TEETH.get('F'):
+    _tw = (interior.TOOTH_PX / 2) / _PI.open(os.path.join(OUT, 'interior_base.png')).size[0]
+    _t = mesh_obj('teeth', TEETH['V'], TEETH['F'], [[(_tw, 0.02 + 0.96 * TEETH['H'][i]) for i in q] for q in TEETH['F']], int_m); tooth_obs.append(_t)
+    colour0(_t, np.ones(len(TEETH['V']))); _of = np.asarray(TEETH['of'])
+    rigging.bind_groups(_t, rig, {n: np.array([sum(s * w[v] for v, s in r) for r in TEETH['root']])[_of] for n, w in W_body.items()})
 spine_groups = lambda xv: RIG.spine_groups(C, xv)
 for k, ob in fin_obs.items():
     # every fin vertex follows the spine at its own x, so median fins bend with the body; paired fins and the caudal fin hand over to
@@ -462,7 +469,7 @@ def tris_of(objs):
 def finish(path, lod):
     glbpatch.patch(path, node_extras={'rig': {'alien_ocean': dict(swim=SW['extras'], lod=lod, species=C['species'])}}, anim_extras=anim_x,
                    material_extras=MAT_X)
-glb = os.path.join(OUT, 'fish.glb'); LOD0 = [body, rig] + list(fin_obs.values()) + eye_obs + col_obs
+glb = os.path.join(OUT, 'fish.glb'); LOD0 = [body, rig] + list(fin_obs.values()) + eye_obs + tooth_obs + col_obs
 _exp(glb, LOD0); finish(glb, 0)
 # LOD chain: meshoptimizer on seam-split copies (blender/lods.py); eyes dropped at LOD2, collision only on LOD0
 lods = {}; lod_obs = {}; CREASES = set(v for r in C['rolls'] for v in r)
@@ -554,7 +561,7 @@ json.dump(dict(SW['extras']), open(os.path.join(OUT, 'swim.json'), 'w'), indent=
 stats = dict(glb_kb=round(os.path.getsize(glb) / 1024), objects=len([o for o in LOD0 if o.type == 'MESH' and not o.name.startswith('col_')]))
 stats['far'] = FAR; stats['tris_total'] = tris_of(LOD0); stats['normal_specks_fixed'] = SPECKS_FIXED; stats['bones'] = len(rig.data.bones); stats['lods'] = lods; stats['lod_chain'] = SW['extras']['lod_chain']; stats['blender_bake_s'] = bake_s
 stats.update(INT_STATS); stats.update(RIG_INFO); stats.update(EXS); stats.update(RG)
-stats['eye_shell_tris'] = tris_of(eye_obs); stats['eye_tris_per_eye'] = tris_of(eye_obs) // max(len(C['eyes']), 1)
+stats['teeth'] = dict(TEETH.get('stats') or {}, tris=tris_of(tooth_obs)); stats['eye_shell_tris'] = tris_of(eye_obs); stats['eye_tris_per_eye'] = tris_of(eye_obs) // max(len(C['eyes']), 1)
 stats['eye_tris_per_eye_lod1'] = tris_of(eye_discs) // max(len(C['eyes']), 1)   # far LODs draw one flat disc an eye (far_lod.py)
 stats['eye_share_of_lod0'] = round(tris_of(eye_obs) / max(tris_of(LOD0), 1), 4)
 stats['eye_patch_tris'] = sum(len(f) - 2 for f, t in zip(C['faces'], C['ftag']) if t == 'eye')

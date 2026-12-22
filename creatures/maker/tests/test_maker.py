@@ -373,6 +373,27 @@ def test_open_mouth_shows_a_throat_that_narrows(tmp_path, monkeypatch):
     assert not throat_taper(C1, V1)['OP4_pass']
 
 
+def test_the_mouth_grows_the_records_teeth_and_a_tongue(tmp_path, monkeypatch):
+    """the inside of the mouth is anatomy, not a tube: the record's own tooth rows and canines stand in the gum (TH1) and the floor
+    carries a tongue (TG1). Planted: no teeth, teeth floating off the gum, teeth through the shut lips, and the bare tube."""
+    from creature_maker.checks import teeth_check, tongue_check
+    from creature_maker.cage import mouth, teeth
+    d = json.load(open(REC)); R = d.get('record', d)
+    side = dict(rows=[dict(n=12, len=0.4, wid=0.4, lean=0, **{'from': 0.1, 'to': 0.85, 'in': 0.0})], canines=[dict(at=0.05, len=0.9, wid=0.4, curve=10)])
+    R['teeth'] = dict(jaws=dict(up=side, lo=side))
+    C, V, rec, form, B = _cage(d, tmp_path, 'teeth'); grow = lambda dn: teeth.grow(V, C['openings'], dn, form, dn['f'])
+    T = grow(rec['dentition']); r = teeth_check(dict(C, teeth=T), V, form, rec); assert r['TH1_pass'] and r['TH1_record'] == 52, r
+    assert T['stats']['tris'] == sum(len(f) - 2 for f in T['F']) and abs(sum(s for _, s in T['root'][0]) - 1) < 1e-9
+    P = np.array(T['V']); of = np.array(T['of']); tr = [t for f in T['F'] for t in ([f] if len(f) == 3 else [f[:3], [f[0], f[2], f[3]]])]      # wound outward: a positive volume
+    c0 = P[of == 0].mean(0)
+    assert sum(np.dot(P[a] - c0, np.cross(P[b] - c0, P[c] - c0)) for a, b, c in tr if of[a] == 0) > 0
+    assert not teeth_check(dict(C, teeth=dict(V=[], F=[], H=[], of=[], root=[])), V, form, rec)['TH1_pass']
+    assert not teeth_check(dict(C, teeth=dict(T, V=(P + [0, 0, 0.02]).tolist())), V, form, rec)['TH1_pass']
+    monkeypatch.setattr(teeth, 'SKIN_MG', -1.0); long = dict(rec['dentition'], teeth=dict(R['teeth'], lenK=8)); assert not teeth_check(dict(C, teeth=grow(long)), V, form, dict(rec, dentition=long))['TH1_pass']
+    t = tongue_check(C, V); assert t['TG1_pass'], t
+    monkeypatch.setattr(mouth, 'TONGUE_H', 0.0); C1, V1, *_ = _cage(d, tmp_path, 'tube'); assert not tongue_check(C1, V1)['TG1_pass']
+
+
 def test_swelling_round_the_eye_stands_highest_at_the_rim(monkeypatch):
     """the skin leaves the eye's plane at the rim with the plane's slope and turns within SWELL_FILLET onto a run-out from the
     rim's height, so going out along a spoke it never stands higher than at the rim (EA3). Carried over the whole run, the
@@ -2013,6 +2034,67 @@ require("fs").writeFileSync(process.argv[4], JSON.stringify(Array.from(r.core)))
     x = Vf[:, 0] / 100.0; fl = x > 0.3; d = np.abs(cores[0] - cores[1])[fl]
     assert (cores[0][fl] > 0.5).mean() > 0.03                       # marks grew on the flank
     assert d.max() < 0.05 and (d > 0.01).mean() < 0.002, (d.max(), (d > 0.01).mean())
+
+
+def test_a_wide_pattern_solves_in_super_steps_to_the_same_marks(tmp_path):
+    """a pattern far wider than its point spacing (bars 0.9 SL apart: 324 explicit sub-steps a step, over 30 minutes a coat, so the damsel,
+    snapper, goatfish and butterflyfish never built) solves its diffusion in Runge-Kutta-Legendre stages. On a flat sheet at 48 points per
+    wavelength the grown field is the explicit solve's, point for point, and a coat at the calibrated sampling never takes that path."""
+    import shutil, subprocess, pytest
+    if shutil.which('node') is None: pytest.skip('node not installed (grown coat solver)')
+    from creature_maker.coat import grown as GC
+    js = tmp_path / 'sup.js'
+    js.write_text('''const G = require(process.argv[2]), run = (ppw, size, iters, mins) => { const lam = 10, V = Float64Array.from([0, 0, 0, size, 0, 0, size, size, 0, 0, size, 0]);
+  const B = G.bluePoints(V, Int32Array.from([0, 1, 2, 0, 2, 3]), lam / ppw, 3), E = G.edges(B, null, 0), L = new Float64Array(B.n).fill(lam);
+  return mins.map(m => { const r = G.solve(B, E, L, G.CLASS.spots, { seed: 2, iters, superMin: m }); return { sub: r.sub, v: Array.from(r.v) }; }); };
+console.log(JSON.stringify({ wide: run(48, 14, 1500, [1e9, undefined]), usual: run(16, 20, 200, [1e9, undefined]) }));''')
+    J = json.loads(subprocess.run(['node', str(js), os.path.join(os.path.dirname(GC.__file__), 'grow_rd.js')], check=True, capture_output=True, text=True).stdout)
+    a, b = (np.array(r['v']) for r in J['wide'])
+    assert J['wide'][0]['sub'] > 8 and a.std() > 0.1                     # it would have needed the sub-steps, and marks grew
+    assert np.corrcoef(a, b)[0, 1] > 0.99 and np.abs(a - b).max() < 0.1
+    a, b = (np.array(r['v']) for r in J['usual']); assert np.array_equal(a, b)
+
+
+def test_the_coat_wears_the_fins_colour_where_the_fin_leaves_it(tmp_path):
+    """maps.join_coat: the stalk's end wears the tail fin's own ground colour (JC1), dull as a fin, and the flank keeps the coat; a mark
+    painted on the fin's foot does not run up the stalk with it (the grouper's white wedges)."""
+    from types import SimpleNamespace
+    from PIL import Image
+    from creature_maker import maps
+    FR = 128; img = np.zeros((FR, FR, 4), np.uint8); img[...] = (40, 90, 200, 160); img[:, 60:68] = (255, 255, 255, 160)      # a blue tail, one white spot column
+    Image.fromarray(img, 'RGBA').save(tmp_path / 'fin_base.png')
+    n = 9; y = np.linspace(-0.04, 0.04, n); x = np.linspace(0.98, 1.2, n)
+    V = np.array([[a, 0, b] for a in x for b in y]); UV = np.array([[0.02 + 0.96 * j / (n - 1), 0.02 + 0.96 * i / (n - 1)] for i in range(n) for j in range(n)])
+    F = [[i * n + j, i * n + j + 1, (i + 1) * n + j + 1, (i + 1) * n + j] for i in range(n - 1) for j in range(n - 1)]
+    form = SimpleNamespace(XEND=1.0, sec=lambda s: (0, 0.04, 0.04), sd_full=lambda P, cleft=False: np.asarray(P)[:, 0] - 1.0)
+    g = np.array([[a, 0.0, b] for a in np.linspace(0.6, 1.0, 81) for b in np.linspace(-0.04, 0.04, 17)])
+    grey = np.full((len(g), 3), 0.5); col, metal, rough, J, st = maps.join_coat(grey, np.ones(len(g)), np.full(len(g), 0.2), g, {'caudal': dict(V=V, F=F, UV=UV)}, str(tmp_path), form, 0.5)
+    end, fl = g[:, 0] > 0.999, g[:, 0] < 0.8
+    assert st['caudal']['before'] > 20 and st['caudal']['after'] < 1
+    assert metal[end].max() < 0.05 and np.allclose(rough[end], 0.5, atol=0.02)
+    assert np.ptp(col[end], axis=0).max() < 0.02                          # one ground colour across the line, no wedge under the spot
+    assert np.array_equal(col[fl], grey[fl]) and metal[fl].min() == 1 and J[fl].max() == 0
+    mk = np.abs(g[:, 2]) < 0.006; c2 = maps.join_coat(grey, np.ones(len(g)), np.full(len(g), 0.2), g, {'caudal': dict(V=V, F=F, UV=UV)}, str(tmp_path), form, 0.5, marks=mk.astype(float))[0]
+    assert np.array_equal(c2[mk], grey[mk]) and np.allclose(c2[~mk], col[~mk])      # the body's own marks run on to the fin
+    two = maps.join_coat(grey, np.ones(len(g)), np.full(len(g), 0.2), g, {k: dict(V=V, F=F, UV=UV) for k in ('caudal', 'caudal2')}, str(tmp_path), form, 0.5, ground=grey)[0]
+    assert np.allclose(two[end], col[end], atol=0.02)                      # two fins close together turn the ground once, not twice
+
+
+def test_the_style_fin_atlas_holds_every_ray():
+    """ao_style.fin_size: a style's fin atlas keeps its texel density on the fin it serves worst and RAY_TEXELS to each ray's spacing. By area
+    a falcate fin's narrow lobe read as dense, so the trevally's atlas came out 32 px, 10 texels to a 20-ray fin: no ray survived it."""
+    from creature_maker import ao_style as A
+    def card(w_root, w_tip, h, rays, n=11, m=6):        # metres; a fin narrowing to its tip, on its third of the atlas
+        V, UV = [], []
+        for j in range(m):
+            for i in range(n):
+                u, t = i / (n - 1), j / (m - 1); V.append([u * (w_root + (w_tip - w_root) * min(4 * t, 1)), h * t, 0]); UV.append([0.02 + 0.29 * u, 0.02 + 0.46 * t])
+        return dict(V=V, UV=UV, rays=rays, F=[[j * n + i, j * n + i + 1, (j + 1) * n + i + 1, (j + 1) * n + i] for j in range(m - 1) for i in range(n - 1)])
+    C = dict(SL_mm=1000.0, fins=dict(anal=card(0.19, 0.01, 0.11, 20), pelvic_L=card(0.04, 0.02, 0.04, 6), pelvic_R=card(0.04, 0.02, 0.04, 6)))
+    P = A.profile('nemo'); s = A.fin_size(C, 1024, P)
+    assert 0.29 * s / 19 >= A.RAY_TEXELS and s % 16 == 0 and s < 512
+    assert A.fin_px_per_m(C, 1024) < 0.29 * 1024 / 0.04                    # the long fin's own density, not the small fins'
+    flat = dict(P, fin=dict(P['fin'], rays=False)); assert A.fin_size(C, 1024, flat) < s     # a style with no rays asks for none
 
 
 def test_ct5_measures_each_mark_by_its_own_skin_area():
