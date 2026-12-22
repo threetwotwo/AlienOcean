@@ -5,7 +5,7 @@
   through a rock or a coral (the head behind the bed 76, the fan 64, the bommie 52); now none, and none through the sand.
 - adapters/godot/leaf_room.gd 0.1.0 (new): a leaf grows with the room it has. When the bed is planted each leaf is held against the solids round it in every
   pose the swell and a passing body can put it in. A leaf that would touch learns how far it may lean that way (its wall) and stands up beside the rock
-  instead; one with too little water over it grows shorter; two of the 18,567 have no room and do not grow. Sand is told from rock by Substrate, as before.
+  instead; one with too little water over it grows shorter; where none could stand, none grows (41 leaves on tonight's reef and sand floor, #437; 18,805 stand). Sand is told from rock by Substrate, as before.
 - look/ribbon_leaf.gdshaderinc 0.4.0: one Pose for a leaf (lean, wall, push, slope of its sand); everything that moves is a round cone. A leaf gives way
   32 cm before it is touched, is lifted from 8 cm off, and leaves a body at right angles to its axis, so it drapes over it in a curve and nothing of it stays inside. adapters/godot/grass_field.gd has the same curve for the tests.
 - adapters/godot/leaf_movers.gd 0.1.0 (new): what swims or walks there, each at its true size: the girl by her head, trunk, arms and legs (ActorRig.parts), any other
