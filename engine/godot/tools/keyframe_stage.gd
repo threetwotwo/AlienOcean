@@ -9,6 +9,7 @@
 ##                       (y up, one pose), with girl_design.gdshader beside the file; she stands where the pack has her
 ##   SAND=game           the picture's ground wears the game's own sand (0 = its own vertex colours)
 ##                       Several lists: SWAP=a.json,b.json. An entry with a "kind" is soft life (adapters/godot/soft_life.gd), drawn at rest.
+##   PLANTS=game         the picture's ribbon plants as the game's own grass (world_dress/garden_plants.bin, GrassField.open_beds)
 ##   CAMS=key            the picture's camera; key+walk = two steps to the side as well (a frame that only works from one spot is not finished)
 ## The surface of the picture is laid on the game's still water, so depth, light loss and the surface overhead are the game's own.
 ## Run: STAGE=pack PACK=… OUT=/tmp/kf W=1440 HH=810 AO_NEUTRAL_Z=12 xvfb-run -a godot --path . --rendering-driver vulkan --fixed-fps 15 -s res://tools/keyframe_stage.gd
@@ -34,6 +35,7 @@ func _place(what: String) -> void:
 	view = [from, from - Vector3(ax[0][2], ax[2][2], -ax[1][2]), rad_to_deg(2.0 * atan(float(c.tan_half_height)))]
 	var t: Array = scene.sun.to_sun_in_water; _sun(Vector3(t[0], t[2], -t[1]).normalized())
 	var h := Node3D.new(); root.add_child(h); _build(h); _tick("built")
+	if _env("PLANTS") == "game": await _plants(h)
 	sets = [h]; names = ["garden"]; focus = view[1]; size = 1.0
 	await physics_frame
 
@@ -156,14 +158,22 @@ func _soft(h: Node3D, places: Array, swap: Dictionary) -> int:
 		mi.set_instance_shader_parameter("tone", fposmod(i * 0.618, 1.0) - 0.5); mi.set_instance_shader_parameter("shut", 0.0); h.add_child(mi)
 	return places.size()
 
+func _plants(h: Node3D) -> void:
+	var gf := GrassField.new(); gf.style = GrassField.STYLES["ribbon"]; h.add_child(gf); gf.lie_with(LagoonCurrent.new()); var none := Node3D.new(); h.add_child(none); gf.adopt(none)
+	if not gf.open_beds(Transform3D(Basis.IDENTITY, Vector3(0, lift, 0)), scene.name, "res://world_dress/garden_plants.bin"): push_error("STAGE: the garden's plants did not open"); return
+	var n := 0
+	while not gf.beds.done() and n < 600: await physics_frame; n += 1
+	print("STAGE plants: ", gf.beds.stats)
+
 func _build(h: Node3D) -> void:
 	var paint := _paint(); var girl := _paint(0.7, true); var grown := _paint(0.85, false, true); var film := StandardMaterial3D.new(); film.albedo_color = Color(0.8, 0.95, 1.0, 0.06); film.roughness = 0.05; film.render_priority = 3   # over the underwater view
 	film.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; film.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	var table: Variant = JSON.parse_string(FileAccess.get_file_as_string(pack.path_join("levels.json"))) if FileAccess.file_exists(pack.path_join("levels.json")) else null
 	if table != null and _env("LEVELS") != "0": levels = table; GlbLoader.lods = false   # the pack brings its own far levels (tools/keyframe_levels.py)
 	var skip := _env("SKIP").split(",", false); var tris := 0; var n := 0; var whole := 1.0; var reach := float(_env("REACH", "40"))
-	var own_girl := _env("GIRL"); var own_sand := _env("SAND") == "game"
+	var own_girl := _env("GIRL"); var own_sand := _env("SAND") == "game"; var own_plants := _env("PLANTS") == "game"
 	for p in scene.pieces:
+		if own_plants and p.group == "grass": continue
 		if own_girl != "" and String(p.group).begins_with("girl"):
 			if p.piece == "girl_suit": _girl(h, own_girl, _at_place(p.places[0]))
 			continue
@@ -186,6 +196,7 @@ func _build(h: Node3D) -> void:
 				var mi := MeshInstance3D.new(); mi.mesh = q[0]; mi.transform = t * q[1]; mi.material_override = film if see_through else coat if coat else girl if String(p.group).begins_with("girl") else grown if swap != null else ground if own_sand and p.group == "sand" else paint
 				if see_through or p.group in ["sand", "school"]: mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 				h.add_child(mi); n += 1
+				if own_plants and (p.group == "sand" or String(p.group).begins_with("stone")): mi.set_meta("substrate", "soft"); mi.create_trimesh_collision()   # the picture grows some of its plants in the stone's sand pockets
 			tris += int(steps[l]) if not steps.is_empty() else int(p.triangles_file)
 	_sand(lift - 0.6)   # past the picture's own ground
 	print("STAGE %d things, %.1f M triangles standing, %d swapped" % [n, tris / 1e6, swaps.size()])
