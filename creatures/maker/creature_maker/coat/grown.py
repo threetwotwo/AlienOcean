@@ -51,7 +51,10 @@ def grow(layers, V, F, P, form, chart, rec, cache=None, log=None, fin=None):
         iw = int(np.argmax(np.abs(Q[:, 2]))); al = al - al[iw]       # 0 at the widest point; + toward the back
         o = np.argsort(hq); arcH.append((-np.interp(HG, hq[o], al[o]) * SLU).round(5).tolist())
     E = rec['eye']
-    V = np.asarray(V, float); F = np.asarray(F, int); P = np.asarray(P, float); lab, plab = [1] * len(F), [1] * len(P)
+    # the skin's own vertices only: the solve is on the skin, and the cache is keyed by the mesh it gets, so work inside the mouth or the gills
+    # (the cage's lining) does not grow the coat again
+    V = np.asarray(V, float); F = np.asarray(F, int); used, F = np.unique(F, return_inverse=True); F = F.reshape(-1, 3); V = V[used]
+    P = np.asarray(P, float); lab, plab = [1] * len(F), [1] * len(P)
     if fin is not None and len(fin[2]):
         # fin cards join the solve as part 2 (grow_rd.js: a fin triangle grows marks only on a layer with fins true, record paint.marks[].fins;
         # absent = false: bluefin trevally specks stop at the fin bases, the grouper's spots run onto its fins, both record data)
