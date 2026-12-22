@@ -30,13 +30,18 @@ def mesh_of(d, lo, h, tris):
     from skimage import measure
     import fast_simplification, trimesh
     f = d.copy(); f[0] = f[-1] = -h; f[:, 0] = f[:, -1] = -h; f[:, :, 0] = f[:, :, -1] = -h
-    for k in range(18):   # a pinch in the thinning leaves an edge with four faces: a few faces fewer, or another order, closes it; one that stays sits in the rock itself, where a skin a tenth of a cell in or out has none
-        if k % 6 == 0:
-            v, t, _, _ = measure.marching_cubes(f, (0.0, 0.1 * h, -0.1 * h)[k // 6], spacing=(h, h, h), gradient_direction='ascent')
-            m = trimesh.Trimesh(v + lo, t, process=True); parts = m.split(only_watertight=False); m = max(parts, key=lambda p: len(p.faces))   # loose crumbs are not part of a head
-        v2, t2 = fast_simplification.simplify(m.vertices.astype(np.float32), m.faces.astype(np.int32), max(0.0, 1 - tris * (1 - 0.004 * (k % 6 // 3)) / len(m.faces)), agg=(3, 5, 7)[k % 3])
+    from scipy import ndimage
+    air, n = ndimage.label(f <= 0); f = np.where((air > 1) & (f <= 0), 0.5 * h, f)   # a bubble shut in the rock is rock (label 1 holds the corner, the open water)
+    for k in range(12):   # a pinch (two skins that touch along one edge) leaves an edge with four faces: the rock there is healed, a hand of cells wide, and the skin drawn again
+        v, t, _, _ = measure.marching_cubes(f, 0.0, spacing=(h, h, h), gradient_direction='ascent')
+        m = trimesh.Trimesh(v + lo, t, process=True); parts = m.split(only_watertight=False); m = max(parts, key=lambda p: len(p.faces))   # loose crumbs are not part of a head
+        v2, t2 = fast_simplification.simplify(m.vertices.astype(np.float32), m.faces.astype(np.int32), max(0.0, 1 - tris / len(m.faces)), agg=(3, 5, 7)[k % 3])
         m2 = trimesh.Trimesh(np.round(v2, 5), t2, process=True); m2.update_faces(m2.nondegenerate_faces())
         if m2.is_watertight: break
+        u, c = np.unique(np.sort(m2.edges, axis=1), axis=0, return_counts=True); soft = G.blur(f, 2)
+        for q in (m2.vertices[u[c != 2]].mean(1) - lo) / h:
+            a = np.maximum(np.floor(q - 7).astype(int), 0); b = np.floor(q + 8).astype(int); w = np.ogrid[a[0]:b[0], a[1]:b[1], a[2]:b[2]]; sl = tuple(slice(x, y) for x, y in zip(a, b)); r = np.sqrt(sum((x - y) ** 2 for x, y in zip(w, q)))[:f[sl].shape[0], :f[sl].shape[1], :f[sl].shape[2]]
+            t = np.clip((7 - r) / 3, 0, 1); f[sl] = f[sl] * (1 - t) + soft[sl] * t
     trimesh.repair.fix_normals(m2)
     return m2, dict(high=len(m.faces), dropped_parts=len(parts) - 1, tris=len(m2.faces), watertight=bool(m2.is_watertight))
 

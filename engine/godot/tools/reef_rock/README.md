@@ -1,6 +1,6 @@
-# Reef rock, grown (0.6.0, 22 Dec 2026)
+# Reef rock, grown (0.7.0, 22 Dec 2026)
 
-Every standing rock of the lagoon (heads, pinnacles, later the arch) comes from one grower and one record per rock. Form and coat are made together.
+Every standing rock of the lagoon (heads, pinnacles, the arch) comes from one grower and one record per rock. Form and coat are made together.
 
     . venv/bin/activate          # numpy, numba, scipy, trimesh, xatlas, fast_simplification, pillow
     python3 site.py ../../world_dress/lagoon_v8.json ../../assets/world/lagoon_keyframe 24 5 --name bommie --out record.json   # what the layout asks of this rock
@@ -24,14 +24,18 @@ the truth of a piece, not the seed: compose.py may change, so the record a piece
 - **compose.py**: the layout rule all heads share, so twenty heads read as one reef: one thick bed at the sand, a thinner one on it, one long shelf
   that reaches half the head's width past its neck over a deep hollow, and an off-centre crown with a few lower summits. All open toward one side of
   the lagoon (`--open`). Nine forms (`--form table, ledge, steps, dome, twins, tower, spire, low, lowdome`): give
-  neighbours different ones, or the outlines repeat. Left alone, proportion and seed pick. A head under 1 m mean radius is grown at bommie size and set down small.
+  neighbours different ones, or the outlines repeat. These nine are for LEAD rocks, three or four in a view. Supporting rocks use the quiet forms
+  `boulder, slab, ridge, stump`: one broad mass, beds clearly tilted, hollowed on one side only. Asked for three high points, every rock grew a knob;
+  hollowed all round on level beds, every rock became a pot with a lid. Left alone, proportion and seed pick. A head under 1 m mean radius is grown at bommie size and set down small.
 - **grow_head.py**: masses found and meet (coral growth, smooth unions), coral seats rise as broad low domes, the undercut is worn where the
   record says, joint blocks break off and leave plain faces, wear rounds only what sticks out; near the sand scour rounds everything, so the foot swells
   out of it. Record keys worth knowing: `lip` (thinnest skin that lasts, m), `snap` (a wing thinner than this breaks off; ordinary edges keep their shape), `sand` (height of the sand in the piece's frame), `uneven` (relief of the
-  tops, half a metre and up), `knoll` (the same at hand size), `joints.plane` and `joints.swell` (broad worn planes on the tops), `late` on a mass (added without shifting the random draws of the others), `undercut` / `notches`, `dip` (tilt of the beds). `--cell 0.02` is the quick try (40 s).
-- **finish_head.py**: 30,000 triangles, watertight, normals from the field, colour by zones of light (sun, wall, deep), few crust families, pits,
+  tops, half a metre and up), `knoll` (the same at hand size), `joints.plane` and `joints.swell` (broad worn planes on the tops), `late` on a mass (added without shifting the random draws of the others), `undercut` / `notches`, `dip` (tilt of the beds), `gates` (a hole
+  right through: place, bearing, width, sill and roof, `lop` = how lopsided, `fused` boulders in its foot; see `records/arch_a11.json`), `cracks` (joints open under
+  ledges only, in runs; on every joint they read as masonry), `pits` (scoops along bare edges and walls, `sizes` in metres; tops and deep hollows stay quiet). `--cell 0.02` is the quick try (40 s).
+- **finish_head.py**: 30,000 triangles, watertight (where two skins touch, the rock is healed a hand of cells wide and drawn again), normals from the field, colour by zones of light (sun, wall, deep), few crust families, pits,
   bites; `_TRI` collision skin of about 3,000 triangles inside the piece.
-- **check_head.py**: high points, longest straight top edge, undercut, seats, footprint, mesh, collision.
+- **check_head.py**: high points (three for a lead, one for a quiet form), longest straight top edge, undercut, seats, footprint, mesh, collision.
 - **skin_tile.py**: the two arm's-length tiles (calm for sunlit tops, soft hollows for walls, creases and under lips); the game's rock shader picks
   by facing and by the baked light (`grain_shade_k`).
 - **clay.py**: a clay picture straight from the grown field, two seconds, for judging form before any mesh or map.
