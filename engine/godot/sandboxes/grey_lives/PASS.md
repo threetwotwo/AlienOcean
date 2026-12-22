@@ -42,3 +42,10 @@ coming too fast and it fleeing, a second plea, her help, a catch, the cleaners, 
 one answer was counted several times. L1 now counts 24 runs of their own seed. Everything else passed.
 Cost: each body looks only at the corals near it (same run to the last digit on 4 seeds), 0.19 ms a step for the pair, from 0.37. Colonies beyond 10 m are
 drawn 30 times a second. grey_garden P10: 1.05 to 0.93 ms.
+22 Dec, round 3, the ray's table, joined with main: 20 of 20. T1 7 to 9 digs. T2 a small one stays 56 s, 6 to 8 at once. T3 3 to 10 s. T4 the trevally takes
+over 2 to 4 times a run; the small ones 0.7 m from the ray without it, 2.0 m with it. T5 8 of 8. T7 pits 3.2 m apart, at most 8.6. T8 4 of 4. L1 36 of 64. L11 0.43 ms
+(0.33 to 0.42 in four runs alone) for four animals and eight small fish.
+Faults the checks found: an eel 1.75 m in the ground, where a table coral stands on a slope: its underside pushed down as fast as the ground pushed up.
+Now a body in too low a gap is eased downhill, where the gap opens. A trevally fleeing up a reef face rose slower than the reef: it now rises as fast as it swims.
+grey_garden P10 (limit 1.0 ms), calm visitor, run in turns: main 0.97 and 1.04, this branch 0.97 and 1.07. It sits at its limit with or without the animals.
+Not tested: on the Mac, by a person.
