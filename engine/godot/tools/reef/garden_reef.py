@@ -62,7 +62,7 @@ def main(skin, libp, out, **kw):
     t1 = np.cross(nn, np.where(abs(nn[:, 2:3]) < .9, [[0, 0, 1.]], [[1., 0, 0]])); t1 /= np.linalg.norm(t1, axis=1)[:, None]; t2 = np.cross(nn, t1); sky = np.zeros(len(P))
     for h in H: D_ = t1 * h[0] + t2 * h[1] + nn * h[2]; sky += (hit(P + nn * .02, D_) > 2.5) * np.where(D_[:, 2] > 0, 1, .3) / 20
     # how far the rock falls away under a foot of radius f: worst of 8 rim points, along the seat normal
-    F = np.array([.02, .04, .07, .11, .16, .22]); gap = np.zeros((len(P), len(F)))
+    F = np.array([.02, .04, .07, .11, .16, .22, .32, .45]); gap = np.zeros((len(P), len(F)))
     for j, f in enumerate(F):
         for t in np.arange(8) * np.pi / 4: O = P + (t1 * np.cos(t) + t2 * np.sin(t)) * f + nn * (f + .05); g = hit(O, -nn) - (f + .05); gap[:, j] = np.maximum(gap[:, j], np.where(np.isfinite(g), g, 9))
     edge = rim.query(P)[0] - o["rim"] if rim else np.full(len(P), np.inf); edge[under] = np.minimum(edge[under], o["under"] / 2)      # how wide half a coral may be here before it hangs into a gate

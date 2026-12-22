@@ -4,6 +4,13 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## The lagoon's final set: rocks, arch, outer islands, sand, and a dense coloured reef (22 Dec, reef thread; layout 0.5.1)
+- The picture changes everywhere in the lagoon, toward the garden picture Gary locked as the style on 22 Dec. Layout 0.5.1 brings the grown rocks and arch (reef rock thread), 133 rocks in 30 outer islands (swimmer views thread), 16 hero corals (hero corals thread) and the floor pack v095_l051 (floor thread). The four only work together.
+- Reef v114: about 17,400 corals (was 497) of 10 kinds in 10 tones, grown by tools/reef/garden_reef.py: families that touch, unlike neighbours, then the widest gap filled first by what fits it. Every outer island has one big leader. The arch's opening and its rim stay free, and no tip is nearer than 20 cm to the surface.
+- Kit: tube sponges and soft coral trees are new; every coral has a fifth level (80 triangles); one shape wears any tone (paint ramp in the vertex alpha, look/coral_tones.gdshaderinc). Staghorns, tables and wall fans over half a metre are the hero corals' shapes (kit/hero_library.py).
+- Reef cells: corals that rock hides from the eye are skipped, less is given outside the view, and young corals beyond about 3 m throw no sun shadow of their own.
+- Bars raised in test_lagoon_reef with the key frame lead's word quoted there: 700k triangles drawn (was 400k), 450 draw calls (was 350). Neither has been timed on the Mac.
+- Supersedes reef v113 (cells_lagoon_v8_v113, lib_kit), floor pack v093_l0427, the bommies of 0.4.27, and layouts 0.4.28 and 0.5.0.
 ## Big corals grown from scratch: staghorn, table, sea fan (22 Dec, hero corals thread)
 - New makers in engine/godot/tools/reef/kit/: hero_staghorn.py, hero_table.py, hero_fan.py, hero_export.py (checks + game pieces), hero_far.py (four far levels built from the coral's own lines); hero_pillar.py is a draft.
 - 2 m from the eye a staghorn's polyps are real shapes that rise out of the arm (<piece>_near.glb; look/coral_near.gdshaderinc, dress_cell.gd). Pieces without such a file draw as before.
