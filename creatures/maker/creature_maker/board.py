@@ -15,7 +15,7 @@ KEEP = ('GP0_rest_crossings', 'GP1_pass', 'GP1_opening_share', 'GP2_pass', 'GP2_
         'FN1_pass', 'FN1_folded_area_share', 'FN1_worst_fin', 'FN2_pass', 'FN2_outer_ray_share',
         'SIL1_pass', 'SIL1_iou', 'SIL1_head_iou', 'SIL1_body_iou', 'SIL1_note',
         'SIL2_pass', 'SIL2_front_iou', 'SIL2_top_iou', 'SIL2_note',
-        'RG_pass', 'RG1_pass', 'RG1_head_end_SL', 'RG1_head_bend_pctBL', 'RG2_pass', 'RG2_paired', 'RG3_pass', 'RG3_caudal', 'RG4_pass', 'RG4_median', 'RG_bones', 'RG_note')
+        'RG_pass', 'RG1_pass', 'RG1_head_end_SL', 'RG1_head_bend_pctBL', 'RG2_pass', 'RG2_paired', 'RG3_pass', 'RG3_caudal', 'RG4_pass', 'RG4_median', 'JC1_pass', 'JC1_join_dE', 'RG_bones', 'RG_note')
 
 BUILD_MAX_S = 1800     # DEFAULT: a species with a slow grown coat (damsel, snapper) takes over 15 min on a busy 4-core machine; one stuck species does not stop the board
 

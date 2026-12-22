@@ -2015,6 +2015,50 @@ require("fs").writeFileSync(process.argv[4], JSON.stringify(Array.from(r.core)))
     assert d.max() < 0.05 and (d > 0.01).mean() < 0.002, (d.max(), (d > 0.01).mean())
 
 
+def test_a_wide_pattern_solves_in_super_steps_to_the_same_marks(tmp_path):
+    """a pattern far wider than its point spacing (bars 0.9 SL apart: 324 explicit sub-steps a step, over 30 minutes a coat, so the damsel,
+    snapper, goatfish and butterflyfish never built) solves its diffusion in Runge-Kutta-Legendre stages. On a flat sheet at 48 points per
+    wavelength the grown field is the explicit solve's, point for point, and a coat at the calibrated sampling never takes that path."""
+    import shutil, subprocess, pytest
+    if shutil.which('node') is None: pytest.skip('node not installed (grown coat solver)')
+    from creature_maker.coat import grown as GC
+    js = tmp_path / 'sup.js'
+    js.write_text('''const G = require(process.argv[2]), run = (ppw, size, iters, mins) => { const lam = 10, V = Float64Array.from([0, 0, 0, size, 0, 0, size, size, 0, 0, size, 0]);
+  const B = G.bluePoints(V, Int32Array.from([0, 1, 2, 0, 2, 3]), lam / ppw, 3), E = G.edges(B, null, 0), L = new Float64Array(B.n).fill(lam);
+  return mins.map(m => { const r = G.solve(B, E, L, G.CLASS.spots, { seed: 2, iters, superMin: m }); return { sub: r.sub, v: Array.from(r.v) }; }); };
+console.log(JSON.stringify({ wide: run(48, 14, 1500, [1e9, undefined]), usual: run(16, 20, 200, [1e9, undefined]) }));''')
+    J = json.loads(subprocess.run(['node', str(js), os.path.join(os.path.dirname(GC.__file__), 'grow_rd.js')], check=True, capture_output=True, text=True).stdout)
+    a, b = (np.array(r['v']) for r in J['wide'])
+    assert J['wide'][0]['sub'] > 8 and a.std() > 0.1                     # it would have needed the sub-steps, and marks grew
+    assert np.corrcoef(a, b)[0, 1] > 0.99 and np.abs(a - b).max() < 0.1
+    a, b = (np.array(r['v']) for r in J['usual']); assert np.array_equal(a, b)
+
+
+def test_the_coat_wears_the_fins_colour_where_the_fin_leaves_it(tmp_path):
+    """maps.join_coat: the stalk's end wears the tail fin's own ground colour (JC1), dull as a fin, and the flank keeps the coat; a mark
+    painted on the fin's foot does not run up the stalk with it (the grouper's white wedges)."""
+    from types import SimpleNamespace
+    from PIL import Image
+    from creature_maker import maps
+    FR = 128; img = np.zeros((FR, FR, 4), np.uint8); img[...] = (40, 90, 200, 160); img[:, 60:68] = (255, 255, 255, 160)      # a blue tail, one white spot column
+    Image.fromarray(img, 'RGBA').save(tmp_path / 'fin_base.png')
+    n = 9; y = np.linspace(-0.04, 0.04, n); x = np.linspace(0.98, 1.2, n)
+    V = np.array([[a, 0, b] for a in x for b in y]); UV = np.array([[0.02 + 0.96 * j / (n - 1), 0.02 + 0.96 * i / (n - 1)] for i in range(n) for j in range(n)])
+    F = [[i * n + j, i * n + j + 1, (i + 1) * n + j + 1, (i + 1) * n + j] for i in range(n - 1) for j in range(n - 1)]
+    form = SimpleNamespace(XEND=1.0, sec=lambda s: (0, 0.04, 0.04), sd_full=lambda P, cleft=False: np.asarray(P)[:, 0] - 1.0)
+    g = np.array([[a, 0.0, b] for a in np.linspace(0.6, 1.0, 81) for b in np.linspace(-0.04, 0.04, 17)])
+    grey = np.full((len(g), 3), 0.5); col, metal, rough, J, st = maps.join_coat(grey, np.ones(len(g)), np.full(len(g), 0.2), g, {'caudal': dict(V=V, F=F, UV=UV)}, str(tmp_path), form, 0.5)
+    end, fl = g[:, 0] > 0.999, g[:, 0] < 0.8
+    assert st['caudal']['before'] > 20 and st['caudal']['after'] < 1
+    assert metal[end].max() < 0.05 and np.allclose(rough[end], 0.5, atol=0.02)
+    assert np.ptp(col[end], axis=0).max() < 0.02                          # one ground colour across the line, no wedge under the spot
+    assert np.array_equal(col[fl], grey[fl]) and metal[fl].min() == 1 and J[fl].max() == 0
+    mk = np.abs(g[:, 2]) < 0.006; c2 = maps.join_coat(grey, np.ones(len(g)), np.full(len(g), 0.2), g, {'caudal': dict(V=V, F=F, UV=UV)}, str(tmp_path), form, 0.5, marks=mk.astype(float))[0]
+    assert np.array_equal(c2[mk], grey[mk]) and np.allclose(c2[~mk], col[~mk])      # the body's own marks run on to the fin
+    two = maps.join_coat(grey, np.ones(len(g)), np.full(len(g), 0.2), g, {k: dict(V=V, F=F, UV=UV) for k in ('caudal', 'caudal2')}, str(tmp_path), form, 0.5, ground=grey)[0]
+    assert np.allclose(two[end], col[end], atol=0.02)                      # two fins close together turn the ground once, not twice
+
+
 def test_ct5_measures_each_mark_by_its_own_skin_area():
     """CT5's built spot diameter takes each mark's area from its own texels' skin areas (maps.mark_diameter), so the same mark reads the
     same size on the flank and on the face, which has twice the flank's texels per SL^2 (TX1). Planted: the old measure (texel count over
