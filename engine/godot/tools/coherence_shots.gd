@@ -69,6 +69,7 @@ var stage := ""
 var wait := 0
 var settle := 24
 var swim := 6.0
+var ladder := []           # AO_COH_LADDER="24,48": the same view saved also after so many frames, to see when its light has settled
 var saved := {}            # node -> material_override
 var hidden := []
 var _reef_flat := {}
@@ -89,6 +90,7 @@ func _initialize() -> void:
 	settle = int(OS.get_environment("AO_COH_SETTLE")) if OS.get_environment("AO_COH_SETTLE") != "" else 48
 	swim = float(OS.get_environment("AO_COH_SWIM")) if OS.get_environment("AO_COH_SWIM") != "" else 6.0
 	fault = OS.get_environment("AO_COH_FAULT")
+	for f in OS.get_environment("AO_COH_LADDER").split(",", false): ladder.append(int(f))
 	if OS.get_environment("AO_COH_SCAN") == "1": root.disable_3d = true   # a scan never draws the lit scene: skip its shader builds (minutes in the cloud)
 	# 0.2.0: shot through TestLevel, the game's own entry (scenes/test_level.tscn), so the frames show what the player sees:
 	# its preset (shadow cascades and quality), GrassField in place of the seagrass tiles, its schools. 0.1.0 built GameRoot
@@ -154,6 +156,12 @@ func _wait_ready() -> void:
 		for part in roam.split(",", false):
 			var f := part.split(":")
 			rv.append_array(Roam.draw(g, int(f[0]), int(f[2]), f[1], log))
+		var only := OS.get_environment("AO_COH_ROAM_ONLY").split(",", false)   # some of the drawn places, by number: AO_COH_ROAM_ONLY="0,9"
+		if not only.is_empty():
+			var keep := []; var kl := []
+			for i in rv.size():
+				if str(i) in only: keep.append(rv[i]); kl.append(log[i])
+			rv = keep; log = kl
 		all = all + rv if OS.get_environment("AO_COH_ROAM_KEEP") == "1" else rv
 		var jf := FileAccess.open(out.path_join("views.json"), FileAccess.WRITE); jf.store_string(JSON.stringify(log, " ")); jf.close()
 		print("COH roam views ", rv.size())
@@ -182,12 +190,24 @@ func _process(_d: float) -> bool:
 				else: _next_view()
 		"beauty", "mask", "depth":
 			wait -= 1
+			if stage == "beauty" and (settle - wait) in ladder and wait > 0: RenderingServer.frame_post_draw.connect(_save.bind("%s_f%d" % [views[vi][0], settle - wait], stage), CONNECT_ONE_SHOT)
 			if wait == 0:
 				if want_views.is_empty() or views[vi][0] in want_views:
 					RenderingServer.frame_post_draw.connect(_save.bind(views[vi][0], stage), CONNECT_ONE_SHOT)
+					if stage == "beauty": _count_cost(views[vi][0])
 			elif wait < -2:
 				_advance()
 	return false
+
+## What the view costs to draw (the frame before the one saved): triangles and draw calls, eye and sun shadows. Written to cost.json.
+var cost := {}
+func _count_cost(name_: String) -> void:
+	var vp := root.get_viewport_rid(); var R := RenderingServer; var c := {}
+	for t in [["main", R.VIEWPORT_RENDER_INFO_TYPE_VISIBLE], ["shadow", R.VIEWPORT_RENDER_INFO_TYPE_SHADOW]]:
+		c[t[0] + "_tris"] = R.viewport_get_render_info(vp, t[1], R.VIEWPORT_RENDER_INFO_PRIMITIVES_IN_FRAME)
+		c[t[0] + "_draws"] = R.viewport_get_render_info(vp, t[1], R.VIEWPORT_RENDER_INFO_DRAW_CALLS_IN_FRAME)
+	cost[name_] = c
+	var f := FileAccess.open(out.path_join("cost.json"), FileAccess.WRITE); f.store_string(JSON.stringify(cost, " ")); f.close()
 
 func _hold() -> void:
 	## 0.6.0 (20 Dec): hold the world with the GAME's own pause (SimClock.paused, as the Options menu: GameRoot then skips the
