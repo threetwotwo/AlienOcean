@@ -24,6 +24,7 @@ layout(set = 0, binding = 5, std140) uniform U {
 	vec4 loss;        // the diffuse light's loss per m of way (rgb), w free
 	vec4 mean;        // the floor's mean radiance (nits), w = first row of this dispatch
 	vec4 untint;      // the drawn sand's sunlight is tinted (Gary's warm sand, a look of the sand alone): x this, its bounce is the sun's own white. w = the height sand ends at
+	vec4 glow;        // the water's own light: what each m of it scatters (rgb, the share of the forward peak left out: that light stays on its way), w = how far forward (HG g)
 	vec4 rescale;     // the lagoon's light now over its light when the floor map was drawn (rgb); w 1 = no rays, only the grid itself x rgb
 };
 const float PI = 3.14159265;
@@ -64,8 +65,16 @@ float sun_at(vec3 p) {   // the sun comes from above: a column whose top is over
 }
 // the light along a ray from p (nits)
 vec3 sun_lux(float y) { return sun_e.rgb * exp(-sun_loss.rgb * max(water.x - y, 0.0)); }
+// what the lit water itself sends along t m of a ray (nits): the sun, the sky and the floor's light scattered once. A shaded wall looks out
+// into blue water, not into a gap; without this its shade was grey (22 Dec, two blind critics)
+vec3 own(vec3 p, vec3 d, float t) {
+	float ct = dot(d, sun.xyz), g = glow.w, y = clamp(p.y + d.y * min(0.5 * t, 4.0), sky.w, water.x);
+	float v = sun_at(p + d * min(0.5 * t, 3.0));   // the water between shelves and under a roof stands in shade too
+	vec3 J = v * sun_lux(y) / max(sun.y, 0.2) * (1.0 - g * g) / (4.0 * PI * pow(1.0 + g * g - 2.0 * g * ct, 1.5)) + mix(0.3, 1.0, v) * (0.096 * sky.rgb + 0.5 * mean.rgb);
+	return glow.rgb * J * (1.0 - exp(-loss.rgb * t)) / loss.rgb;
+}
 vec3 trace(vec3 p, vec3 d, float j) {
-	vec3 T = vec3(1.0);
+	vec3 T = vec3(1.0), W = vec3(0.0);   // W: the water's own light so far
 	for (int leg = 0; leg < 3; leg++) {
 		bool upw = d.y > 0.0;
 		float tend = upw ? (water.x - p.y) / max(d.y, 1e-3) : (p.y - sky.w + 0.6) / max(-d.y, 1e-3);
@@ -78,11 +87,11 @@ vec3 trace(vec3 p, vec3 d, float j) {
 			if (solid(q)) {
 				float a = t0, b = t; for (int k = 0; k < 4; k++) { float m = 0.5 * (a + b); if (solid(p + d * m)) b = m; else a = m; }   // the crossing
 				vec3 h = p + d * a; vec2 uv = muv(p.xz + d.xz * b); vec2 rk = rock_at(p + d * b);
-				T *= exp(-loss.rgb * a);
-				if (!in_map(uv)) return T * mean.rgb;
+				W += T * own(p, d, a); T *= exp(-loss.rgb * a);
+				if (!in_map(uv)) return W + T * mean.rgb;
 				vec4 m = textureLod(map_light, uv, 0.0); float ty = top_y(uv); vec3 M = m.a > 0.5 ? m.rgb * rescale.rgb * (ty < untint.w ? untint.rgb : vec3(1.0)) : mean.rgb;
 				bool on_top = h.y > rk.y - 0.12 && d.y < 0.0;
-				if (on_top && rk.y > ty - 0.03) return T * M;             // from above: the drawn floor itself
+				if (on_top && rk.y > ty - 0.03) return W + T * M;         // from above: the drawn floor itself
 				vec3 open_l = (sun_lux(ty) + sky.rgb) / PI;                         // what an open level face there gets, for the paint
 				vec3 paint = clamp(M / open_l, vec3(0.12), vec3(0.8));
 				vec3 nr; if (rk.x > -1e3 && h.y < rk.x + 0.06 && d.y > 0.0) nr = vec3(0.0, -1.0, 0.0);              // an underside
@@ -95,16 +104,16 @@ vec3 trace(vec3 p, vec3 d, float j) {
 				vec3 E = grid(h + nr * 0.3, nr); if (E.x < 0.0) E = 0.3 * mean.rgb;
 				float ndl = max(dot(nr, sun.xyz), 0.0) / max(sun.y, 0.2);
 				if (ndl > 0.0) E += ndl * sun_at(h + nr * 0.1) * sun_lux(h.y) / PI;
-				return T * paint * E;
+				return W + T * paint * E;
 			}
 			t0 = t; q0 = q;
 		}
-		T *= exp(-loss.rgb * tmax);
-		if (tmax < tend - 1e-3 || !upw) return T * mean.rgb * (upw ? 0.6 : 1.0);   // far off: the lagoon's own level light
-		if (d.y > 0.661) return T * sky.rgb / (PI * 0.5635);         // Snell's window: the sky's light gathered into it
+		W += T * own(p, d, tmax); T *= exp(-loss.rgb * tmax);
+		if (tmax < tend - 1e-3 || !upw) return W + T * mean.rgb * (upw ? 0.6 : 1.0);   // far off: the lagoon's own level light
+		if (d.y > 0.661) return W + T * sky.rgb / (PI * 0.5635);         // Snell's window: the sky's light gathered into it
 		p = p + d * tmax; p.y = water.x - 1e-3; d.y = -d.y;          // total reflection
 	}
-	return T * mean.rgb;
+	return W + T * mean.rgb;
 }
 mat3 turn(float s) {
 	float a = 6.2831853 * fract(s * 0.61803399), b = 6.2831853 * fract(s * 0.41421356), ca = cos(a), sa = sin(a), cb = cos(b), sb = sin(b);
