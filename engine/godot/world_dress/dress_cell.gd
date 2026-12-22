@@ -153,12 +153,13 @@ func setup(manifest_path: String, pieces: String) -> void:
 		if not DirAccess.dir_exists_absolute(style_dir): style_dir = ""
 	tex_dir = OS.get_environment("AO_WORLDTEX") if OS.get_environment("AO_WORLDTEX") != "" else "res://assets/world/worldtex"
 
-func _template(p: String) -> Node3D:
+func _template(p: String, optional := false) -> Node3D:
 	if cache.has(p): return cache[p]
 	var path := pieces_dir.path_join(p + ".glb")
 	if _style_piece(p): path = style_dir.path_join(p + ".glb")
 	var baked := _baked_material(p) != null
 	if baked: path = _bake_dir(p).path_join(p + ".glb")   # the baked copy carries the bake's UVs
+	if optional and not FileAccess.file_exists(path): cache[p] = null; return null
 	var sc := GlbLoader.load_scene(path, baked)    # imported GLBs bring their LODs and shadow meshes
 	if sc == null:
 		stats.missing.append(p); cache[p] = null; return null
@@ -325,8 +326,21 @@ func _add(it: Dictionary, p: String) -> void:
 				var cs := CollisionShape3D.new(); var bx := BoxShape3D.new(); var bb: AABB = vis.mesh.get_aabb()
 				bx.size = bb.size; cs.shape = bx; cs.transform = xf * Transform3D(Basis(), bb.get_center()); body.add_child(cs); stats.soft += 1
 	inst.free()
+	if kind == "coral": _add_near(p, holder, s, mat)
 	items.append({"node": holder, "item": it, "kind": kind, "p": p})
 	stats.items += 1
+
+const NEAR_END := 2.1   # m: look/coral_near.gdshaderinc CORAL_NEAR_M.y
+
+## A hero coral's near bodies (<piece>_near.glb beside it): drawn only where one of them can stand out of its arm. No collision, no shadow of their own.
+func _add_near(p: String, holder: Node3D, s: float, mat: Material) -> void:
+	var tpl := _template(p + "_near", true)
+	if tpl == null: return
+	for mi in tpl.find_children("*", "MeshInstance3D", true, false):
+		var vis := MeshInstance3D.new(); vis.name = "Near"; vis.mesh = mi.mesh; vis.material_override = mat
+		vis.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; vis.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+		vis.visibility_range_end = NEAR_END + vis.mesh.get_aabb().size.length() * 0.5 * s; holder.add_child(vis)
+		stats["near_tris"] = int(stats.get("near_tris", 0)) + vis.mesh.get_faces().size() / 3
 
 func _aabb_world(holder: Node3D) -> AABB:
 	var out := AABB(); var first := true

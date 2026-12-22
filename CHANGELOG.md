@@ -18,6 +18,11 @@ On by default with the lagoon's light and air (AO_LAGOON_LIGHT=0 = all before). 
 - ART GAINS, not physics, each with its switch: sun patches 2.7 m wide (manifest "waves" .4; AO_SUN_WAVES=0; in 2.4 m of water they would need waves 25 cm high, the lagoon has 9), the shafts' strength (AO_GOD_WIDE 3; 0 = the true, all but unseen ones), the water's own light x .7 so that open water stays deep blue beside bright sand (AO_SUNNY_GLOW; 1).
 - tools/stage.gd: a round piece of the lagoon, or single pieces, in the game's own light in about 5 minutes (trial rule T7). LIVE=file keeps it up and draws more orders at about a minute a picture.
 
+## Big corals grown from scratch: staghorn, table, sea fan (22 Dec, hero corals thread)
+- New makers in engine/godot/tools/reef/kit/: hero_staghorn.py, hero_table.py, hero_fan.py, hero_export.py (checks + game pieces), hero_far.py (four far levels built from the coral's own lines); hero_pillar.py is a draft.
+- 2 m from the eye a staghorn's polyps are real shapes that rise out of the arm (<piece>_near.glb; look/coral_near.gdshaderinc, dress_cell.gd). Pieces without such a file draw as before.
+- Pieces are locked but no level uses them yet; the reef thread's build places them. They supersede the kf_staghorn_*_v93/v109, kf_table_c4_v112 and kf_fan_*_v80/v81 pieces there.
+
 ## The final lagoon floor's builder (22 Dec, lagoon floor thread)
 - Builder only: the picture does not change yet. The floor it made for layout 0.5.1 (final rocks and arch, 30 outer islands, hero corals) is in the store as lagoon_floor/v095_l051 and goes in together with that layout, its rocks and its corals. It replaces all 16 level tiles, 601,575 triangles more than they had, and supersedes v093.
 - No loose broken pieces (game_floor --shed none): the locked garden picture has clean sand.
@@ -27,7 +32,7 @@ On by default with the lagoon's light and air (AO_LAGOON_LIGHT=0 = all before). 
 
 ## Reef rock grown from scratch: the tool and its pieces, not in the level yet (22 Dec, rock thread)
 - engine/godot/tools/reef_rock/ grows every standing rock of the lagoon and its arch from one record each: masses that meet, joints that break blocks off, a coat laid by zones of light, its own collision, watertight. Replaces tools/lagoon_dress/rock_head.py, rock_form.py and rock_band.py for new rocks.
-- In the store and the lock file: 22 rocks (*_g6, v8_bommie_T3_g22), the arch v8_head_arch_g7 whose left shoulder is a small island, and the arm's-length skin T_Rock_Grown*. The layout names none of them yet, so the picture does not change; it follows in one step with the sand and the corals built on them (layout 0.5.x).
+- In the store and the lock file: 22 rocks (*_g6, v8_bommie_T3_g22), the arch v8_head_arch_g8 whose left shoulder is a small island (g8 is g7 with paler, neutral stone and two alcoves closed above the water; under water the same shape), and the arm's-length skin T_Rock_Grown*. The layout names none of them yet, so the picture does not change; it follows in one step with the sand and the corals built on them (layout 0.5.x).
 - A rock that brings a coat map (T_<name>_BC.png) is drawn with it: DressCell._baked_material, rock_surface.gdshader grain_shade_k (0 = as before), and one warmth for all of them (coat_gain, DressCell.GROWN_WARM). Rocks without such a map are drawn as before.
 
 ## Soft life: anemones, leather coral, pulsing coral (22 Dec, dream key frame thread)
