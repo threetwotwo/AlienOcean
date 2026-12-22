@@ -147,6 +147,13 @@ vec3 w_bounce_src(vec3 EH) {
 	}
 	return EH * water_sand.rgb;
 }
+// The haze's two missing steps (water and light thread, 22 Dec; tools/lagoon_light_check.py against an exact light transport solve): the
+// sand's light loses colour on its way UP to the water that scatters it (x: 2 m of path per metre above the sand), and light scattered
+// once is scattered again (y: 1 / (1 - half the scattering share of the loss)). Without them the level water was 6-19 % short in blue and
+// 60 % too red, more with more scattering; with them green and blue stay within 9 % for b(550) 0.04 to 0.16. 1 = on, 0 = off
+global uniform float water_glow_exact;
+vec3 w_glow_again(vec3 c) { return mix(vec3(1.0), 1.0 / (1.0 - 0.5 * w_b_glow() / c), water_glow_exact); }
+vec3 w_glow_up(vec3 c, float h) { return mix(vec3(1.0), exp(-2.0 * c * max(h, 0.0)), water_glow_exact); }
 // in-scattered light (nits) along a ray from depth z0 (m under the surface), direction d (y up), length L
 vec3 w_glow(vec3 d, float z0, float L) {
 	// the haze's own loss: light scattered forward (HG g = W_G) stays on the ray, so the glow builds up to b J / (a + b (1 - g))
@@ -164,16 +171,16 @@ vec3 w_glow(vec3 d, float z0, float L) {
 	vec3 ph = w_sun_phase(z0, ct, muw);
 	float Wd = w_Wd(d.y);
 	// sun, sky and the sand's bounce by the depth profile along the ray (w_Ipr), each relative to its value at the eye
-	return water_glow_k * water_fog_k * w_b_glow() * (water_es0 * w_Td(z0) / muw * ph * w_Ipr(c, z0, d.y, L, water_kd, water_kd_true)
+	return water_glow_k * water_fog_k * w_b_glow() * w_glow_again(c) * (water_es0 * w_Td(z0) / muw * ph * w_Ipr(c, z0, d.y, L, water_kd, water_kd_true)
 		+ (water_ek0 * water_sky_hue * w_Tu(z0) * w_Ipr(c, z0, d.y, L, water_ku, water_ku_true) * (1.0 - Wd)
-		+ w_bounce_src(EH) * w_Tu_ratio(H, z0) * w_Ipr(c, z0, d.y, L, -water_ku, -water_ku_true) * Wd) / PI);
+		+ w_bounce_src(EH) * w_glow_up(c, H - z0) * w_Tu_ratio(H, z0) * w_Ipr(c, z0, d.y, L, -water_ku, -water_ku_true) * Wd) / PI);
 }
 // the sun's share of w_glow alone: what a rock's shadow takes out of the water behind it (look/water_shade.gdshaderinc)
 vec3 w_glow_sun(vec3 d, float z0, float L) {
 	vec3 c = water_glow_de > 0.5 ? w_c_obj() : water_a + water_b * mix(1.0, 1.0 - W_G, water_glow_ms);
 	L = d.y > 1e-3 ? min(L, max(z0, 0.0) / d.y) : L;
 	float muw = max(water_sun_w.y, 0.05);
-	return water_glow_k * water_fog_k * w_b_glow() * water_es0 * w_Td(z0) / muw * w_sun_phase(z0, dot(d, water_sun_w), muw)
+	return water_glow_k * water_fog_k * w_b_glow() * w_glow_again(c) * water_es0 * w_Td(z0) / muw * w_sun_phase(z0, dot(d, water_sun_w), muw)
 		* w_Ipr(c, z0, d.y, L, water_kd, water_kd_true);
 }
 // The open ocean's deep water (no floor under the ray): PORTED from the Unreal open-water tank's deep-water light field

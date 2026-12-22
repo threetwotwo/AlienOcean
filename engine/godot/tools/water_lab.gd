@@ -6,7 +6,7 @@
 ## Run: as coherence_shots, with --script res://tools/water_lab.gd. Writes <view>__<variant>.png, and mask and depth once per view.
 extends "res://tools/coherence_shots.gd"
 
-const SHORT := {"far": "water_far_paint", "shade": "water_rock_shade", "god": "god_near", "ufar": "water_under_far", "unear": "water_under_near", "uedge": "water_under_edge", "ufold": "water_under_fold"}
+const SHORT := {"far": "water_far_paint", "shade": "water_rock_shade", "god": "god_near", "ufar": "water_under_far", "unear": "water_under_near", "uedge": "water_under_edge", "ufold": "water_under_fold", "exact": "water_glow_exact", "aob": "ao_bounce_k"}
 var variants := []      # [name, {lever: value}]
 var ki := -1
 var _own := {}          # lever -> the game's own value, read before the first change
@@ -32,6 +32,7 @@ func _lever(k: String, v = null):
 			"red": return WorldRoot.VIEW_RED
 			"calm": return SeaSpectrum.LAGOON.calm_k
 			"mirror": return 1.0
+			"gi": return 1.0 if wr.env.sdfgi_enabled else 0.0
 			"wind": return SeaSpectrum.LAGOON.U10
 		return _glob.get(k, 0.0)
 	match k:
@@ -40,10 +41,11 @@ func _lever(k: String, v = null):
 		"red": WorldRoot.VIEW_RED = v
 		"calm": OS.set_environment("AO_CALM_K", str(v)); _sea()
 		"wind": _wind = v; _sea()
+		"gi": wr.env.sdfgi_enabled = v > 0.5
 		"mirror": RenderingServer.global_shader_parameter_set("water_mirror_fe", v)
 		_: RenderingServer.global_shader_parameter_set(k, v); _glob[k] = v
 	return v
-var _glob := {"water_far_paint": 1.0, "water_rock_shade": 0.0, "god_near": 1.0, "water_under_far": 0.35, "water_under_near": 0.45, "water_under_edge": 1.0, "water_under_fold": 0.0}
+var _glob := {"water_far_paint": 1.0, "water_rock_shade": 0.0, "god_near": 1.0, "water_under_far": 0.35, "water_under_near": 0.45, "water_under_edge": 1.0, "water_under_fold": 0.0, "water_glow_exact": 0.0, "ao_bounce_k": 0.0, "cortao_on": 1.0}
 var _wind := 2.5
 func _sea() -> void:   # the drawn sea again, from the changed spectrum
 	var p: Dictionary = g.world_root.sea_params(); p.U10 = _wind

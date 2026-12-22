@@ -56,7 +56,7 @@ void fragment() {
 	vec3 w_rim = water_rim_k * pow(1.0 - nv_f, water_rim_pow) * (1.0 - v_mask.x) * (1.0 - v_mask.z) * w_fill(z, 1.0);
 	vec3 nemo_b = ALBEDO * w_nemo_bounce(z, 2.0 * up - 1.0);   // before the fill ratio scales ALBEDO (as body_surface)
 	if (water_fill_ao > 0.5) {
-		AO = min(AO, screen_ao(SCREEN_UV));
+		AO = ao_open(min(AO, screen_ao(SCREEN_UV)), ALBEDO);
 		vec3 fr = w_fill_ratio(z, up);
 		ALBEDO *= fr;
 		SPECULAR = 0.1 * clamp(dot(fr, vec3(0.2126, 0.7152, 0.0722)), 0.0, 1.0);
