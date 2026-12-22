@@ -73,6 +73,5 @@ static func make_material(dir: String) -> ShaderMaterial:
 	var st := AoStyle.current()
 	if st == "nemo":
 		m.set_shader_parameter("wrap_k", 0.25); m.set_shader_parameter("caustic_strength", CAUS_ONE)   # crisp, bright light net
-		# near sand cool near-white (round A1 target L* 71-82, b* <= 8; the warm key frame sand read 12.7 b* in the frame)
-		m.set_shader_parameter("cSand", lin("f1e8d6")); m.set_shader_parameter("cSandD", lin("e4d9c3"))
+		# the sand is Gary's #f0e1c0 (BIBLE), as everywhere else. Until 22 Dec style A drew it cooler (f1e8d6), tuned on 12 Dec while mean_grain's fault browned the near sand
 	return m

@@ -6,6 +6,7 @@ day the milestone was reached.
 
 ## Sand round the swimmer keeps its light (22 Dec, lagoon floor thread)
 - The close-up sand grain was divided by its stored mean instead of the mean the shader uses, so sand nearer than about 1.5 m lost 27 to 37 % of its light and turned brown, with a faint straight edge where the grain fades in. world_textures.gd mean_grain; test_sand_grain (G1, planted fault).
+- The lagoon's sand is Gary's #f0e1c0 again. Style A had drawn a cooler sand (f1e8d6) since 12 Dec, tuned while the grain fault browned the near sand.
 - Floor generator 0.9.4: hollows under ledges 10 to 90 cm high stay open, the bank of sand stops at their mouth. The pack in the game is still v093; the next one, for the final rocks, uses it.
 
 ## The lagoon floor next to rock and under corals (22 Dec, lagoon floor thread)
