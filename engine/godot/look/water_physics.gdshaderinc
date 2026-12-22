@@ -175,14 +175,6 @@ vec3 w_glow(vec3 d, float z0, float L) {
 		+ (water_ek0 * water_sky_hue * w_Tu(z0) * w_Ipr(c, z0, d.y, L, water_ku, water_ku_true) * (1.0 - Wd)
 		+ w_bounce_src(EH) * w_glow_up(c, H - z0) * w_Tu_ratio(H, z0) * w_Ipr(c, z0, d.y, L, -water_ku, -water_ku_true) * Wd) / PI);
 }
-// the sun's share of w_glow alone: what a rock's shadow takes out of the water behind it (look/water_shade.gdshaderinc)
-vec3 w_glow_sun(vec3 d, float z0, float L) {
-	vec3 c = water_glow_de > 0.5 ? w_c_obj() : water_a + water_b * mix(1.0, 1.0 - W_G, water_glow_ms);
-	L = d.y > 1e-3 ? min(L, max(z0, 0.0) / d.y) : L;
-	float muw = max(water_sun_w.y, 0.05);
-	return water_glow_k * water_fog_k * w_b_glow() * w_glow_again(c) * water_es0 * w_Td(z0) / muw * w_sun_phase(z0, dot(d, water_sun_w), muw)
-		* w_Ipr(c, z0, d.y, L, water_kd, water_kd_true);
-}
 // The open ocean's deep water (no floor under the ray): PORTED from the Unreal open-water tank's deep-water light field
 // (openocean_tank_v374 DEEP, drawn by M_OO_Abyss, the water seen looking down into the abyss). The upwelling radiance just
 // under the surface is 1.8 Rrs Ed (Rrs defined above the water, x n^2 / t), a little brighter toward the horizontal, dimming

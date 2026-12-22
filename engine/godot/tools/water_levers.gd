@@ -1,0 +1,77 @@
+## The water's and light's levers by short name, for the lab tools (tools/water_lab.gd = the game's own cameras, tools/look_box.gd = a stand-in
+## reef that loads in a minute). A lever is one of the names below or any global shader uniform (float).
+##   distance: far scat cdom red exact      surface from below: ufar unear uedge ufold ulp mirror calm wind      shafts: wide shade
+##   light on things: reef (own bounce, 0 = SDFGI + SSIL) gi ssil aor aob sunlin evart
+extends RefCounted
+class_name WaterLevers
+
+const SHORT := {"ufar": "water_under_far", "unear": "water_under_near", "uedge": "water_under_edge", "ufold": "water_under_fold", "ulp": "water_under_lp", "exact": "water_glow_exact", "aob": "ao_bounce_k", "mirror": "water_mirror_fe"}
+## the look of main 97b6c1f, before the lagoon's water and light were redone (the same as AO_LAGOON_LIGHT=0)
+const BEFORE := {"reef": 0.0, "far": 1.0, "scat": 0.8, "red": 0.0, "exact": 0.0, "ufar": 0.35, "unear": 0.45, "uedge": 1.0, "ufold": 0.0, "ulp": 0.0, "mirror": 1.0, "wide": 0.0, "shade": 0.0, "aob": 0.0, "sunlin": 0.0}
+
+var wr: WorldRoot
+var _now := {}          # global uniform -> its value (the server can't be asked in a running game)
+var _own := {}          # lever -> the game's own value, read before the first change
+var _wind := 2.5
+
+static func parse(text: String) -> Array:
+	## "today;clear:scat=2,far=0;before:BEFORE,wide=1" -> [[name, {lever: value}], ...]
+	var out := []
+	for part in text.split(";", false):
+		var f := part.split(":", true, 1); var d := {}
+		if f.size() > 1:
+			for kv in f[1].split(",", false):
+				if kv == "BEFORE": d.merge(BEFORE, true)
+				else: d[kv.get_slice("=", 0)] = float(kv.get_slice("=", 1))
+		out.append([f[0], d])
+	return out
+
+func use(variants: Array, i: int) -> void:
+	## variant i, every lever any variant names set back to the game's own first
+	for v in variants:
+		for k in v[1]: if not _own.has(k): _own[k] = read(k)
+	for k in _own: put(k, variants[i][1].get(k, _own[k]))
+
+func read(k: String) -> float:
+	match k:
+		"scat": return wr.scat_k
+		"cdom": return wr.cdom
+		"red": return WorldRoot.VIEW_RED
+		"shade": return WorldRoot.ROCK_SHADE
+		"wide": return WorldRoot.GOD_WIDE
+		"far": return WorldRoot.FAR_PAINT
+		"calm": return SeaSpectrum.LAGOON.calm_k
+		"wind": return SeaSpectrum.LAGOON.U10
+		"gi": return 1.0 if wr.env.sdfgi_enabled else 0.0
+		"reef": return 1.0 if wr.reef_light and wr.reef_light.on else 0.0
+		"sunlin": return WorldRoot.SUN_LINEAR
+		"evart": return wr.under_exposure_art
+		"ssil": return 1.0 if wr.env.ssil_enabled else 0.0
+		"aor": return wr.cortao_fx.radius
+	k = SHORT.get(k, k)
+	return _now.get(k, WorldRoot.global_start.get(k, 0.0))
+
+func put(k: String, v: float) -> void:
+	match k:
+		"scat": wr.scat_k = v
+		"cdom": wr.cdom = v
+		"red": WorldRoot.VIEW_RED = v
+		"shade": WorldRoot.ROCK_SHADE = v; _glob("water_rock_shade", v)
+		"wide": WorldRoot.GOD_WIDE = v; _glob("god_wide", v)
+		"far": WorldRoot.FAR_PAINT = v
+		"calm": OS.set_environment("AO_CALM_K", str(v)); _sea()
+		"wind": _wind = v; _sea()
+		"gi": wr.env.sdfgi_enabled = v > 0.5
+		"reef": wr.set_reef_light(v > 0.5)      # needs the floor map's undersides: a game started with AO_REEF_LIGHT=0 can't switch it on
+		"sunlin": WorldRoot.SUN_LINEAR = v
+		"evart": wr.under_exposure_art = v
+		"ssil": wr.env.ssil_enabled = v > 0.5
+		"aor": wr.cortao_fx.radius = v
+		_: _glob(SHORT.get(k, k), v)
+
+func _glob(k: String, v: float) -> void:
+	RenderingServer.global_shader_parameter_set(k, v); _now[k] = v
+
+func _sea() -> void:   # the drawn sea again, from the changed spectrum
+	var p: Dictionary = wr.sea_params(); p.U10 = _wind
+	if is_instance_valid(wr._surface): wr._surface.fft.set_params(p)

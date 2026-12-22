@@ -35,7 +35,7 @@ var frozen := false            # no more captures (tools/perf_runner/teleport_st
 var _dirty := false            # the light changed (WorldRoot.apply): capture again where we are
 ## the undersides (reef light, 22 Dec): a third capture from 0.15 m over the lagoon's floor looking UP: the lowest underside over each point
 ## (y = r / g; alpha 0 = nothing above: open water, or the inside of a rock that stands on the floor; u is mirrored). Only for look/reef_light
-static var UNDER_ON := OS.get_environment("AO_REEF_LIGHT") == "1"
+static var UNDER_ON := false   # WorldRoot.make_surface sets it (REEF_LIGHT)
 static var floor_level := 0.0  # world y of the lagoon's floor (WorldRoot)
 var _vp_u: SubViewport
 var version := 0               # + 1 when a capture is ready (reef light draws again from it)
