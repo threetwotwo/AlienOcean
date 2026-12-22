@@ -248,6 +248,7 @@ var key := ""
 var last := {}
 var _gi_reset := 0   # frames left with SDFGI off to drop its cache after a jump in the light (apply)
 var _dome_sun := Vector3.INF
+var sim_clock: SimClock = null     # the game's clock (GameRoot sets it before add_child); null in a tool's bare world
 var agx_fx: AgxEffect
 var waterline_fx: WaterlineEffect     # the per-pixel waterline at the lens (look/waterline_post.glsl), before AgX
 var cortao_fx: CortaoEffect      # CORTAO screen AO (adapters/godot/cortao_effect.gd); set_ao picks it or Godot's SSAO
@@ -385,13 +386,16 @@ func set_agx(on: bool) -> void:
 		_apply_style_lut()
 
 ## Style A (AO_STYLE=nemo): the palette-discipline LUT (coherence thread, PR 319 tools/palette_lut.py): hue and chroma pulled toward
-## v7c's palette by at most 8 dE, L* kept. A 33 x 33 x 33 sRGB cube stored as 33 slices side by side. AO_STYLE_LUT=0 turns it off.
+## v7c's palette by at most 8 dE, L* kept. A 33 x 33 x 33 sRGB cube stored as 33 slices side by side.
+## OFF by default since 22 Dec: it took the red out of the darks (shaded rock ~5 a* too green against the Blender key frame), and the
+## frames without it won the blind pair (key, wide, gate, both runs). AO_STYLE_LUT=1 = the warm table back; =res://... = another table.
 ## A29 (won blind 14 Dec, look cec62cb, Gary 06:10Z warmer sand): the warm table, light low-chroma surfaces (lit sand most) a step
 ## toward cream-gold; style_a_v7c.png = the table before.
 const STYLE_A_LUT := "res://look/lut/style_a_v7c_warm.png"
 func _apply_style_lut() -> void:
-	if STYLE != "nemo" or OS.get_environment("AO_STYLE_LUT") == "0": return
-	var lut_path := OS.get_environment("AO_STYLE_LUT") if OS.get_environment("AO_STYLE_LUT").begins_with("res://") else STYLE_A_LUT   # AO_STYLE_LUT=res://... = another table (test)
+	var want := OS.get_environment("AO_STYLE_LUT")
+	if STYLE != "nemo" or want in ["", "0"]: return
+	var lut_path := want if want.begins_with("res://") else STYLE_A_LUT
 	var tex := load(lut_path) as Texture2D
 	var img: Image = tex.get_image() if tex != null else Image.load_from_file(ProjectSettings.globalize_path(lut_path))
 	if img == null: push_error("WorldRoot: style LUT %s did not load" % lut_path); return
@@ -505,7 +509,7 @@ func attach_camera(cam: Camera3D) -> void:
 	if OpeningShafts.records_path() != "" and get_node_or_null("OpeningShafts") == null:   # v8 lever: authored soft shafts in openings (AO_SHAFTS)
 		var os := OpeningShafts.new(); os.name = "OpeningShafts"; os.water_y = water.level; add_child(os); os.setup(OpeningShafts.records_path())
 	if motes and get_node_or_null("Motes") == null:
-		var mo := Motes.new(); mo.water = water; add_child(mo)   # marine snow around the eye (adapters/godot/motes.gd)
+		var mo := Motes.new(); mo.water = water; mo.clock = sim_clock; add_child(mo)   # marine snow around the eye (adapters/godot/motes.gd)
 		if OS.get_environment("AO_SNOW_FAR") == "1":   # v8 lever: the second, far snow layer (adapters/godot/snow_far.gd)
 			var sf := SnowFar.new(); sf.name = "SnowFar"; sf.motes = mo; add_child(sf)
 

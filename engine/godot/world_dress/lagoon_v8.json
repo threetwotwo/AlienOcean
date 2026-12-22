@@ -1,5 +1,5 @@
 {
- "version": "0.4.26",
+ "version": "0.4.27",
  "name": "lagoon_v8",
  "intent": "v8 ceiling key frames (Gary 13 Dec 09:48Z: coral garden reference, complexity, verticality, biodiversity): a garden of islands in a sand sea; stage 1 massing of plans/look/v8/V8_BRIEF.md with existing heads as labelled stand-ins until surfaces grows the real heads.",
  "frame": "key frame layout metres (Blender: x right, y forward, z up). godot = anchor_yaw * (x, z, -y) + anchor",
@@ -110,7 +110,7 @@
    "why": "key frame v7c (Gary approved 28 Nov 04:35Z 'Approve, keep A brightness'; papers/process/art_bible/style_level/keyframe/v7/layout_v7.json, scene_v7.py v7c_args): ray-seated on whatever hard ground lies under it (rock or sand), sunk 4 cm; v0.4.3: candidate v68 (stout stalk); v0.4.7: cream-teal (non-focal)"
   },
   {
-   "p": "kf_brain_2",
+   "p": "kf_brain_2_v77",
    "at": [
     -2.2,
     3.53,
@@ -119,7 +119,7 @@
    "rot": 0.0,
    "seat": "hard",
    "role": "near left coral head",
-   "why": "key frame v7c (Gary approved 28 Nov 04:35Z 'Approve, keep A brightness'; papers/process/art_bible/style_level/keyframe/v7/layout_v7.json, scene_v7.py v7c_args): ray-seated on whatever hard ground lies under it (rock or sand), sunk 4 cm; v0.4.18: R16 hard ground (T3 foot shelf 0.48 m)"
+   "why": "key frame v7c (Gary approved 28 Nov 04:35Z 'Approve, keep A brightness'; papers/process/art_bible/style_level/keyframe/v7/layout_v7.json, scene_v7.py v7c_args): ray-seated on whatever hard ground lies under it (rock or sand), sunk 4 cm; v0.4.18: R16 hard ground (T3 foot shelf 0.48 m); v0.4.27: the key frame's own piece (gceil won key, wide and gate both runs, 22 Dec)"
   },
   {
    "p": "kf_staghorn_3_v109",
@@ -147,7 +147,7 @@
    "seat": "hard"
   },
   {
-   "p": "kf_staghorn_c3_v109",
+   "p": "kf_staghorn_thicket_2_v93",
    "at": [
     -2.82,
     4.75,
@@ -156,7 +156,7 @@
    "rot": 0.9,
    "seat": "hard",
    "role": "cluster small: staghorn 0.5 m",
-   "why": "bommie cluster (surfaces thread 13 Dec, coral shapes variants plans/coral_shapes/bommie_variants/README.md): one hero >= 2x the next, 2-3 mediums, smalls within 1.5 hero D, on the sand in front of the arch's left foot (y<=6.1: the arch footprint reaches y 6.5 there), behind the near coral group, clear of the swim lane and the gate camera's view; blind A11 (13 Dec 07:07Z) preferred it on all views: default; v0.3: staghorn on the left apron; v0.4.3: candidate v65; v0.4.18: R16 hard ground (T3 left shelf 0.49 m)"
+   "why": "bommie cluster (surfaces thread 13 Dec, coral shapes variants plans/coral_shapes/bommie_variants/README.md): one hero >= 2x the next, 2-3 mediums, smalls within 1.5 hero D, on the sand in front of the arch's left foot (y<=6.1: the arch footprint reaches y 6.5 there), behind the near coral group, clear of the swim lane and the gate camera's view; blind A11 (13 Dec 07:07Z) preferred it on all views: default; v0.3: staghorn on the left apron; v0.4.3: candidate v65; v0.4.18: R16 hard ground (T3 left shelf 0.49 m); v0.4.27: the key frame's own piece (gceil won key, wide and gate both runs, 22 Dec)"
   },
   {
    "p": "kf_table_c4_ct",
@@ -171,7 +171,7 @@
    "seat": "hard"
   },
   {
-   "p": "kf_staghorn_c1_v109",
+   "p": "kf_staghorn_thicket_1_v93",
    "at": [
     0.4,
     5.9,
@@ -180,7 +180,7 @@
    "rot": 2.3,
    "seat": "hard",
    "role": "cluster medium: staghorn 0.9 m",
-   "why": "bommie cluster (surfaces thread 13 Dec, coral shapes variants plans/coral_shapes/bommie_variants/README.md): one hero >= 2x the next, 2-3 mediums, smalls within 1.5 hero D, on the sand in front of the arch's left foot (y<=6.1: the arch footprint reaches y 6.5 there), behind the near coral group, clear of the swim lane and the gate camera's view; blind A11 (13 Dec 07:07Z) preferred it on all views: default; v0.3: staghorn thicket on the apron, right foot (rule 5 apron); v0.4.3: candidate v65; v0.4.18: R16 hard ground (on its outcrop)"
+   "why": "bommie cluster (surfaces thread 13 Dec, coral shapes variants plans/coral_shapes/bommie_variants/README.md): one hero >= 2x the next, 2-3 mediums, smalls within 1.5 hero D, on the sand in front of the arch's left foot (y<=6.1: the arch footprint reaches y 6.5 there), behind the near coral group, clear of the swim lane and the gate camera's view; blind A11 (13 Dec 07:07Z) preferred it on all views: default; v0.3: staghorn thicket on the apron, right foot (rule 5 apron); v0.4.3: candidate v65; v0.4.18: R16 hard ground (on its outcrop); v0.4.27: the key frame's own piece (gceil won key, wide and gate both runs, 22 Dec)"
   },
   {
    "p": "kf_table_c4_v112",
@@ -433,16 +433,16 @@
    "seat": "hard"
   },
   {
-   "p": "kf_staghorn_c3_v109",
+   "p": "kf_staghorn_thicket_2_v93",
    "at": [
     -1.75,
     2.3,
     -0.04
    ],
    "rot": 1.3,
-   "s": 2.1,
+   "s": 1.6,
    "role": "N1 staghorn silhouette against the bright sand (brief KEY fg)",
-   "why": "v8 stage 1 massing (V8_BRIEF.md); brief KEY; Fable r2 #2; v0.4.3: candidate v65; v0.4.9: ~1 m silhouette (Fable r5); v0.4.18: R16 hard ground (on N1 top); v0.4.26: s 2.1 restores the ~1 m silhouette (the v109 piece is 0.5 m wide vs v65's thicket stand-in 0.81 m at the ceiling; in-game blind pair gfg21 won key+wide both runs, 20 Dec)",
+   "why": "v8 stage 1 massing (V8_BRIEF.md); brief KEY; Fable r2 #2; v0.4.3: candidate v65; v0.4.9: ~1 m silhouette (Fable r5); v0.4.18: R16 hard ground (on N1 top); v0.4.26: s 2.1 restores the ~1 m silhouette (the v109 piece is 0.5 m wide vs v65's thicket stand-in 0.81 m at the ceiling; in-game blind pair gfg21 won key+wide both runs, 20 Dec); v0.4.27: the key frame's own piece (gceil won key, wide and gate both runs, 22 Dec)",
    "seat": "hard"
   },
   {
@@ -498,20 +498,20 @@
    "with": "v8_head_S14_r5_skirt"
   },
   {
-   "p": "kf_staghorn_c1_v109",
+   "p": "kf_staghorn_thicket_1_v93",
    "at": [
-    0.95,
-    1.66,
+    1.05,
+    2.15,
     -0.04
    ],
    "rot": 2.0,
    "s": 1.0,
    "role": "near thicket on the rubble: wide / player foreground (R9)",
-   "why": "v8 stage 1 massing (V8_BRIEF.md); R9 (WORLD_RULES v0.2); Fable r2 #3; v0.4.3; v0.4.18: R16 hard ground (on its outcrop)",
+   "why": "v8 stage 1 massing (V8_BRIEF.md); R9 (WORLD_RULES v0.2); Fable r2 #3; v0.4.3; v0.4.18: R16 hard ground (on its outcrop); v0.4.27: the key frame's own piece (gceil won key, wide and gate both runs, 22 Dec)",
    "seat": "hard"
   },
   {
-   "p": "kf_fan_1_v107",
+   "p": "kf_fan_1_v80",
    "at": [
     -2.53,
     5.0,
@@ -521,10 +521,10 @@
    "s": 1.4,
    "seat": "hard",
    "role": "sea fan left of the focal bommie, key/wide vertical (Fable r5)",
-   "why": "v0.4.9: verticality from growth; coral v73 (lattice fans, 7.5 v 1 blind); v0.4.18: R16 hard ground (T3 left shelf 0.46 m, x 0.82 so its top stays under 2.1 m)"
+   "why": "v0.4.9: verticality from growth; coral v73 (lattice fans, 7.5 v 1 blind); v0.4.18: R16 hard ground (T3 left shelf 0.46 m, x 0.82 so its top stays under 2.1 m); v0.4.27: the key frame's own piece (gceil won key, wide and gate both runs, 22 Dec)"
   },
   {
-   "p": "kf_fan_2_v107",
+   "p": "kf_fan_2_v80",
    "at": [
     -0.9,
     7.6,
@@ -533,7 +533,7 @@
    "rot": 0.35,
    "s": 0.9,
    "role": "sea fan right of the bommie at the arch right leg, gate/key vertical (Fable r5; v0.4.10: moved off the gate camera axis, r6 had it filling the hole)",
-   "why": "v0.4.9: verticality from growth; coral v73 (lattice fans, 7.5 v 1 blind); v0.4.12: gate left mid-ground ([-0.3, 6.4] filled the gate foreground); v0.4.18: R16 hard ground (on the arch apron 1.18 m, x 0.69 so its top stays under 2.1 m)",
+   "why": "v0.4.9: verticality from growth; coral v73 (lattice fans, 7.5 v 1 blind); v0.4.12: gate left mid-ground ([-0.3, 6.4] filled the gate foreground); v0.4.18: R16 hard ground (on the arch apron 1.18 m, x 0.69 so its top stays under 2.1 m); v0.4.27: the key frame's own piece (gceil won key, wide and gate both runs, 22 Dec)",
    "seat": "hard"
   },
   {
@@ -574,7 +574,7 @@
    "why": "v0.4.9: Fable r4/r5 school skyline in fog steps; v0.4.11: 10/16/22 m at 45/30/48 deg, right half of the school frame (Fable r6: right horizon empty, 15-40 m lost in fog); v0.4.12: 8/14/20 m (1.25x broke the 2.4 m surface: P1 2.76 m, S24b 2.94 m, rule 3 gaps)"
   },
   {
-   "p": "kf_fan_hero_1_v107",
+   "p": "kf_fan_hero_1_v81",
    "at": [
     -0.4,
     6.6,
@@ -583,7 +583,7 @@
    "rot": 0.2,
    "s": 1.0,
    "role": "gate warm accent (single)",
-   "why": "v0.4.11: Fable r6 NEXT 1, warm hero fan at the gate; v0.4.12: fan_2 spot (sunlit right foreground of the gate); v0.4.13: into sun, out of the seagrass (Fable r7b NEXT 4); v0.4.14: behind the bommie body from key/wide (r7c); v0.4.15: x 0.87 (r7d: the opening should win in gate); v0.4.18: R16 hard ground (on its knoll)",
+   "why": "v0.4.11: Fable r6 NEXT 1, warm hero fan at the gate; v0.4.12: fan_2 spot (sunlit right foreground of the gate); v0.4.13: into sun, out of the seagrass (Fable r7b NEXT 4); v0.4.14: behind the bommie body from key/wide (r7c); v0.4.15: x 0.87 (r7d: the opening should win in gate); v0.4.18: R16 hard ground (on its knoll); v0.4.27: the key frame's own piece (gceil won key, wide and gate both runs, 22 Dec)",
    "seat": "hard"
   },
   {
@@ -613,7 +613,7 @@
    "with": "v8_pinnacle_P3_r6_skirt"
   },
   {
-   "p": "kf_brain_c4",
+   "p": "kf_brain_c4_v84",
    "at": [
     0.74,
     1.72,
@@ -622,7 +622,7 @@
    "rot": 1.1,
    "s": 1.0,
    "role": "foot of the near staghorn: the cluster it belongs to (r7b: lone bone-white staghorn; boulder_c4 is salmon = a second warm accent in key)",
-   "why": "v0.4.13: Fable r7b NEXT 4-5; v0.4.18: R16 hard ground (on the outcrop flank)",
+   "why": "v0.4.13: Fable r7b NEXT 4-5; v0.4.18: R16 hard ground (on the outcrop flank); v0.4.27: the key frame's own piece (gceil won key, wide and gate both runs, 22 Dec)",
    "seat": "hard"
   },
   {
@@ -652,7 +652,7 @@
    "seat": "hard"
   },
   {
-   "p": "kf_staghorn_c1_v109",
+   "p": "kf_staghorn_thicket_1_v93",
    "at": [
     5.2,
     4.2,
@@ -661,7 +661,7 @@
    "rot": 0.9,
    "s": 0.8,
    "role": "school sand head: staghorn at its foot",
-   "why": "v0.4.13: Fable r7b NEXT 4-5; v0.4.18: R16 hard ground (on the school bommie)",
+   "why": "v0.4.13: Fable r7b NEXT 4-5; v0.4.18: R16 hard ground (on the school bommie); v0.4.27: the key frame's own piece (gceil won key, wide and gate both runs, 22 Dec)",
    "seat": "hard"
   },
   {
@@ -678,7 +678,7 @@
    "seat": "hard"
   },
   {
-   "p": "kf_brain_c4",
+   "p": "kf_brain_c4_v84",
    "at": [
     -3.35,
     1.35,
@@ -687,7 +687,7 @@
    "rot": 1.9,
    "s": 1.0,
    "role": "player satellite head: brain at its foot",
-   "why": "v0.4.13: Fable r7b NEXT 4-5; v0.4.18: R16 hard ground (satellite N1 copy top 0.38 m)",
+   "why": "v0.4.13: Fable r7b NEXT 4-5; v0.4.18: R16 hard ground (satellite N1 copy top 0.38 m); v0.4.27: the key frame's own piece (gceil won key, wide and gate both runs, 22 Dec)",
    "seat": "hard"
   },
   {
@@ -704,7 +704,7 @@
    "why": "v0.4.14: Fable r7c NEXT 4"
   },
   {
-   "p": "kf_fan_hero_2_v107",
+   "p": "kf_fan_hero_2_v81",
    "at": [
     6.3,
     4.8,
@@ -713,7 +713,7 @@
    "rot": -0.4,
    "s": 1.5,
    "role": "school fan behind the school bommie, face to the school camera (reef v054b: fans are layout items)",
-   "why": "v0.4.16: Fable r7e NEXT 5; v0.4.17: warm v81, 0.3 m right and x1.25 so it rises beside the bommie top (r7f: cool fan lost against the water; quick frames r7gq/r7gq2); v0.4.18: R16 hard ground (school bommie back shoulder 0.22 m)",
+   "why": "v0.4.16: Fable r7e NEXT 5; v0.4.17: warm v81, 0.3 m right and x1.25 so it rises beside the bommie top (r7f: cool fan lost against the water; quick frames r7gq/r7gq2); v0.4.18: R16 hard ground (school bommie back shoulder 0.22 m); v0.4.27: the key frame's own piece (gceil won key, wide and gate both runs, 22 Dec)",
    "seat": "hard"
   },
   {
@@ -730,7 +730,7 @@
    "with": "v8_head_N1_r5_skirt"
   },
   {
-   "p": "kf_brain_c4",
+   "p": "kf_brain_c4_v84",
    "at": [
     -1.0,
     0.55,
@@ -739,7 +739,7 @@
    "rot": 2.3,
    "s": 0.7,
    "role": "player lower sand: small brain, frame centre ~2.5 m",
-   "why": "v0.4.16: Fable r7e NEXT 5; v0.4.18: R16 hard ground (on its knoll)",
+   "why": "v0.4.16: Fable r7e NEXT 5; v0.4.18: R16 hard ground (on its knoll); v0.4.27: the key frame's own piece (gceil won key, wide and gate both runs, 22 Dec)",
    "seat": "hard"
   },
   {
@@ -756,7 +756,7 @@
    "seat": "hard"
   },
   {
-   "p": "kf_staghorn_c3_v109",
+   "p": "kf_staghorn_thicket_2_v93",
    "at": [
     0.0,
     1.2,
@@ -765,7 +765,7 @@
    "rot": 1.4,
    "s": 0.45,
    "role": "player right / wide centre-left lower sand: small staghorn",
-   "why": "v0.4.16: Fable r7e NEXT 5; v0.4.18: R16 hard ground (on its knoll)",
+   "why": "v0.4.16: Fable r7e NEXT 5; v0.4.18: R16 hard ground (on its knoll); v0.4.27: the key frame's own piece (gceil won key, wide and gate both runs, 22 Dec)",
    "seat": "hard"
   },
   {
