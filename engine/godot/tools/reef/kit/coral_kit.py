@@ -172,11 +172,13 @@ def brain(rng, tone, tilt=0, R=.30, H=.30):
 
 def moon(rng, tone, tilt=0, R=.27, H=.35, cell=.095):
     """A dome of large round cups that pushed each other into place: every polyp head took the room its neighbours left (relaxed cells on the dome's own skin)."""
-    V, F, W, N = dome(R, H); n = max(12, int(2.9 * np.pi * R * (R + H) * .5 / (cell * cell * .87))); P = V[rng.choice(len(V), n, replace=False)]; Q = V[rng.choice(len(V), 6000)]
+    V, F, W, N = dome(R, H); P0 = V; n = max(12, int(2.9 * np.pi * R * (R + H) * .5 / (cell * cell * .87))); P = V[rng.choice(len(V), n, replace=False)]; Q = V[rng.choice(len(V), 6000)]
     for _ in range(25): i = cKDTree(P).query(Q)[1]; P = np.array([Q[i == k].mean(0) if (i == k).any() else P[k] for k in range(n)]); P = V[cKDTree(V).query(P)[1]]
     d = cKDTree(P).query(V, k=2)[0]; e = (d[:, 1] - d[:, 0]) / cell      # 0 in the groove between two heads, 1 at a head's middle
     b = np.sqrt(np.clip(1 - (1 - np.clip(e * 1.15, 0, 1)) ** 2, 0, 1)); c = np.exp(-(d[:, 0] / (cell * .17)) ** 2); f = np.clip((V[:, 1] - .01) / .05, 0, 1); V = V + N * ((.026 * b - .008 * c - .012) * f)[:, None]; V, W = relax(V, F, 4)
-    return V @ tip(tilt * .9).T, F, dome_paint(V, H, TONES[tone], b * 1.05 - .55 * c)
+    k = cKDTree(P).query(V)[1]; M = tip(tilt * .9); N2 = N[cKDTree(P0).query(P)[1]][k] @ M.T; A = np.cross([0, 0, 1.], N2); A /= np.linalg.norm(A, axis=1)[:, None] + 1e-5; B = np.cross(N2, A); d3 = (V - P[k]) @ M.T
+    moon.uv2 = np.c_[(d3 * A).sum(1), (d3 * B).sum(1)] / cell      # where on its head a vertex lies, in the head's own frame (look/coral_macro.gdshaderinc)
+    return V @ M.T, F, dome_paint(V, H, TONES[tone], b * 1.05 - .55 * c)
 
 def fan(rng, tone, tilt=0, W=.42, H=.78):
     """A net of ribs in one gently curved plane: ribs reach for open water (space colonisation), thick at the foot, never under MIN_R, holes a hand wide."""
@@ -220,4 +222,4 @@ def build(name, tone=None, tilt=0, v=0, small=False): f, t, s, k = KIT[name]; re
 if __name__ == "__main__":
     out = sys.argv[1]; os.makedirs(out, exist_ok=True)
     for n in sys.argv[2:] or KIT:
-        q = n.split("_"); o = {a[0]: a[1:] for a in q[1:]}; V, F, C = build(q[0], None, int(o.get("t", 0)), int(o.get("v", 0)), "s" in o); np.savez_compressed(os.path.join(out, n + ".npz"), V=V.astype("f4"), F=F.astype("i4"), C=C.astype("f4"), N=normals(V, F).astype("f4")); print("KIT %-14s %6d tris  %.2f x %.2f x %.2f m" % (n, len(F), *np.ptp(V, axis=0)))
+        q = n.split("_"); o = {a[0]: a[1:] for a in q[1:]}; V, F, C = build(q[0], None, int(o.get("t", 0)), int(o.get("v", 0)), "s" in o); np.savez_compressed(os.path.join(out, n + ".npz"), **({"uv2": moon.uv2.astype("f4")} if q[0] == "moon" else {}), V=V.astype("f4"), F=F.astype("i4"), C=C.astype("f4"), N=normals(V, F).astype("f4")); print("KIT %-14s %6d tris  %.2f x %.2f x %.2f m" % (n, len(F), *np.ptp(V, axis=0)))

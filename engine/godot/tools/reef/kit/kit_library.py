@@ -1,0 +1,40 @@
+#!/usr/bin/env python3
+"""kit_library.py 0.1.0: coral_kit.py -> a reef library (format reef-library/2) that tools/reef/build_cells.gd grows a reef with, in place of the colony maker's.
+Per kit coral: 3 seat bands (0, 45, 90 degrees) x 2 ages (a young small one, a grown one) x seeds, each with its OWN four detail levels, every level measured against its
+fine skin with the gaps (kit_export.overlap) at the nearest distance it is drawn from. A level under its pass number stops the bake.
+Reef kinds keep their growth records (light, faces, weights); only what they look like changes: KIND.
+usage: kit_library.py <out dir> [jobs]
+"""
+import json, os, sys
+from multiprocessing import Pool
+import numpy as np, fast_simplification
+from scipy.spatial import cKDTree
+import coral_kit as K, kit_export as X
+KIND = {"table": "table", "wall_plates": "tiers", "staghorn": "thicket", "leather": "bush", "finger": "fingers", "brain": "brain", "boulder": "moon", "fan": "fan"}
+SEEDS = {True: 2, False: 3}
+CHAIN = [(12000, 0.0, .95), (4000, 1.6, .94), (1200, 4.0, .90), (300, 10.0, .82)]; YOUNG = .5; REF = .65; CULL = 40.0      # triangles, from (m, for a colony REF wide), silhouette; a young one gets half the triangles
+
+def one(job):
+    kind, tilt, small, v, out = job; V, F, C = K.build(KIND[kind], None, tilt, v, small); V = V.astype(float); N = K.normals(V, F); a = np.radians(tilt); d = V[:, 0] * np.sin(a) + V[:, 1] * np.cos(a); u = V[:, 0] * np.cos(a) - V[:, 1] * np.sin(a); w = -V[:, 2]
+    r = np.hypot(u, w); D = 2 * r.max(); H = d.max(); b = np.clip((d / H * 6).astype(int), 0, 5); q = np.minimum(((np.arctan2(w, u) / (2 * np.pi)) % 1 * 12).astype(int), 11); ol = np.zeros(72); np.maximum.at(ol, b * 12 + q, r)
+    name = "%s_t%d_c%d_v%d" % (kind, tilt, 0 if small else 1, v); T = cKDTree(V); chain = []; ok = True; o = 1
+    for l, (tris, frm, want) in enumerate(CHAIN):
+        tris = int(tris * (YOUNG if small else 1)); frm = frm * D / REF
+        for _ in range(5):      # an open colony (fan, antler) needs more triangles than a dome to keep its gaps: it gets them, up to 3.8 x
+            vv, ff = fast_simplification.simplify(V.astype("f4"), F, target_count=tris, agg=5)[:2]
+            if l: o = X.overlap(X.shape(V, F, frm), X.shape(vv.astype(float), ff, frm))
+            if o >= want: break
+            tris = int(tris * 1.4)
+        i = T.query(vv, k=3)[1]; nn = N[i].mean(1); nn /= np.linalg.norm(nn, axis=1)[:, None] + 1e-9
+        ok &= o >= want; f = "%s_c%d.glb" % (name, l); X.glb(os.path.join(out, f), name, vv, ff, nn, C[i].mean(1), None, X.CUPS[KIND[kind]] if l < 2 else (0, 0), K.moon.uv2[i[:, 0]] if KIND[kind] == "moon" else None); chain.append({"file": f, "tris": len(ff), "budget": tris, "from_m": round(frm, 3), "silhouette": round(o, 3)})
+    return name, {"kind": kind, "maker_kind": "kit_" + KIND[kind], "seed_id": "kit_%s_%d" % (KIND[kind], v), "tilt": tilt, "cls": 0 if small else 1, "D": round(D, 4), "H": round(H, 4), "outline": np.round(ol / D, 3).tolist(), "chain": chain, "ref_w": round(D, 4), "cull_m": round(CULL * (D / REF) ** .5, 2)}, ok
+
+if __name__ == "__main__":
+    out = sys.argv[1]; os.makedirs(out, exist_ok=True); jobs = [(k, t, s, v, out) for k in KIND for t in (0, 45, 90) for s in (True, False) for v in range(SEEDS[s])]
+    with Pool(int(sys.argv[2]) if len(sys.argv) > 2 else 3) as p: R = p.map(one, jobs, chunksize=1)
+    M = {n: e for n, e, _ in R}; bad = [(n, [c["silhouette"] for c in e["chain"]]) for n, e, ok in R if not ok]; cl = {}
+    for n, e, _ in R: cl.setdefault("%s_t%d" % (e["kind"], e["tilt"]), {}).setdefault(e["cls"], []).append(e["D"])
+    for e in M.values(): e["W_cls"] = round(float(np.mean(cl["%s_t%d" % (e["kind"], e["tilt"])][e["cls"]])), 4)
+    json.dump({"format": "reef-library/2", "maker": "coral_kit", "tilts": [0, 45, 90], "draw": 1.17, "classes": {k: [{"W": round(float(np.mean(c[j])), 4), "n": 0, "seeds": len(c[j])} for j in sorted(c)] for k, c in cl.items()}, "meshes": M,
+        "switch_rule": {"by": "kit_library.py CHAIN: distance x drawn width / %.2f, silhouette with gaps against the fine skin" % REF}}, open(os.path.join(out, "library.json"), "w"), indent=1)
+    print("%s kit library: %d colonies, %d meshes, %d under their pass number %s" % ("FAIL" if bad else "PASS", len(M), 4 * len(M), len(bad), bad[:8])); sys.exit(bool(bad))
