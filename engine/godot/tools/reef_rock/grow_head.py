@@ -281,7 +281,7 @@ def grow(rec, seed, h=0.02, log=print):
         a = rng.uniform(0, 2 * math.pi); t = rng.uniform(0.3, 1) * tilt
         tx, ty = (dip[0] + 0.3 * t * math.cos(a), dip[1] + 0.3 * t * math.sin(a)) if bed and g >= 0 else (t * math.cos(a), t * math.sin(a))
         cols.append([x, y, z, ku, kd, stand + (dip[0] * x + dip[1] * y if bed and g == 0 else 0), tx, ty, rim if rim is not None else min(0.26 * R, 0.17), dish if dish is not None else 0.05 * R, R, g])
-        L = [(x + p, y + q, z + r, s) for p, q, r, s in lobes(rng, R, n, ku)]; lob.append(L + [(0, 0, 0, 0)] * (MAXL - len(L))); clone.append(len(cols) if cl is None else cl); gen.append(g)
+        L = [(x + p, y + q, z + r, s) for p, q, r, s in lobes(rng, R, n, ku)][:MAXL]; lob.append(L + [(0, 0, 0, 0)] * (MAXL - len(L))); clone.append(len(cols) if cl is None else cl); gen.append(g)
         return len(cols) - 1
     # 1. founders. The record's masses (the authored layout: which mass stands where, how high) or, without them, one per group of seats
     later = []

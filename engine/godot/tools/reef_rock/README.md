@@ -32,7 +32,7 @@ the truth of a piece, not the seed: compose.py may change, so the record a piece
   record says, joint blocks break off and leave plain faces, wear rounds only what sticks out; near the sand scour rounds everything, so the foot swells
   out of it. Record keys worth knowing: `lip` (thinnest skin that lasts, m), `snap` (a wing thinner than this breaks off; ordinary edges keep their shape), `sand` (height of the sand in the piece's frame), `uneven` (relief of the
   tops, half a metre and up), `knoll` (the same at hand size), `joints.plane` and `joints.swell` (broad worn planes on the tops), `late` on a mass (added without shifting the random draws of the others), `undercut` / `notches`, `dip` (tilt of the beds), `gates` (a hole
-  right through: place, bearing, width, sill and roof, `lop` = how lopsided, `fused` boulders in its foot; see `records/arch_a16.json`; `arch_a11.json` is the taller one that breaks the surface), `cracks` (joints open under
+  right through: place, bearing, width, sill and roof, `lop` = how lopsided, `fused` boulders in its foot; see `records/arch_a17.json`, the lagoon's; `arch_a16.json` stays all under water, `arch_a11.json` is cut through its gate by the surface), `cracks` (joints open under
   ledges only, along the beds and in runs; upright joints stay shut, on every joint they frame panels and read as masonry), `bay` (a narrow bay of the
   outline stays at the foot and the wall closes over it above, or it runs up the rock as a slot), `pits` (scoops along bare edges and walls, `sizes` in metres; tops and deep hollows stay quiet). `--cell 0.02` is the quick try (40 s).
 - **finish_head.py**: 30,000 triangles, watertight (where two skins touch, the rock is healed a hand of cells wide and drawn again), normals from the field, colour by zones of light (sun, wall, deep), few crust families, pits,
@@ -46,10 +46,10 @@ the truth of a piece, not the seed: compose.py may change, so the record a piece
 - Records: project files `plans/rock/records/`. The numbers they must meet and why: `plans/rock/PLAN.md`.
 - The game reads the coat from `T_<name>_BC.png` beside the piece's own maps (world_dress/dress_cell.gd `_baked_material`); a piece without one
   keeps its vertex colour.
-- Names start with `v8_head_`, `v8_bommie_` or `v8_pinnacle_`, the arch too (`v8_head_arch_g5`): the level tells rock from coral by the name
+- Names start with `v8_head_`, `v8_bommie_` or `v8_pinnacle_`, the arch too (`v8_head_arch_g6`): the level tells rock from coral by the name
   (dress_cell.gd `_kind`), and a piece called anything else is painted as a coral, without its coat.
 - Tall pieces: keep every top 15 to 25 cm under the lagoon's 2.4 m, at uneven heights. What stands above the surface is cut into a straight dark line and the piece reads as a wall.
-- A rock that breaks the surface on purpose is an island: at least 1.5 m clear, steep, solid where the water cuts it, with a notch at the waterline (`notches` at the sea's height, `back` 0.85), never a cap on a thin neck. Record key `sea` = height of the still surface: finish_head paints the wet band, dry pale stone and green above it. See `records/arch_i2.json`.
+- A rock that breaks the surface on purpose is an island: at least 1.5 m clear, steep, solid where the water cuts it, built of a few stacks of different height whose tops are cut flat (`stand` well below `z` + `ku` x `r`; a colony that never reaches its `stand` ends in a round head and reads as a potato), with a notch at the waterline (`notches` at the sea's height, `back` 0.85), never a cap on a thin neck. Record key `sea` = height of the still surface: finish_head paints the wet band, dry pale stone and green above it. See `records/arch_a17.json`.
 - An undercut at a coral seat's own height takes the seat away: put the seat's `z` on the ledge under the hollow (the arch's fan) or move the undercut.
 - `pits.sizes` over 0.2 m read as eye sockets on a rounded boss.
 - A store piece is never overwritten: a new growth is a new name (`v8_bommie_T3_g4`), the layout manifest picks it.
