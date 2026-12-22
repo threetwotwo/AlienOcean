@@ -8,6 +8,13 @@ day the milestone was reached.
 ## Reef tools: which colony covers which pixel (22 Dec, reef life)
 - build_cells.gd --glb_rows <json> lists the colony behind every triangle of the reef GLB; tools/reef/cam_share.py casts one ray per pixel of a manifest camera against that GLB and the rock and gives each colony's true share of the frame. No game change. First use: Blender reef v077 vs game lock v098b in the key view, 7.2 % vs 5.4 % of the frame (project files plans/look/keyframe_parity_dec22/reef_diff_v077_v098b.md). It replaces the ellipsoid estimate of 20 Dec, which had the order the wrong way round.
 
+## Open-ocean water on the lagoon's haze terms (22 Dec, look thread)
+- The deep water (w_deep_o: no floor under the ray; w_unified: the eye below the neutral layer) and the schools' own fog kept the old scatter lobe after the lagoon's haze went delta-Eddington. At depth the sun's lobe widens to nearly even, so the old terms scattered the whole b sideways while their loss still assumed 90 % stayed forward: a double count that grows with depth. Now one set of terms everywhere (w_c_obj, w_b_glow). AO_GLOW_DE=0 = old.
+- Level seen at noon (stations_look_deep, top 200 rows, mean rgb): 100 m 0/34/82 -> 0/29/75, back on the level approved before the lagoon change (0/29/74); 250 m 0/16/52 -> 0/12/40, darker by Gary's pick on 21 Dec ("Ship the fix (250 m darker)"), which replaces his 28 Nov level there; 400 m unchanged (black). One open-sea gain cannot hold both depths (2.6: 100 m +17 %, 250 m still -13 %), so sea_open_gain stays 2.
+- Cost: none added (the same arithmetic).
+- Look check: LC1 moves 0.00-0.06 dE against the current refs (nothing re-approved), LC3 green, LC2 16.7 as before (min 13.5) once the test film below was fixed.
+- LC2 first read 12.6. Not the water: school_film.gd took the camera's aim from sim.metrics() while the school's step was still running on its worker; in the mask run that read hit a half-written array, the script errored and the camera drifted off the fish. Fixed at the source: SchoolNode.metrics() waits for the step in flight (nothing drawn changes) and the film uses it.
+
 ## Coherence shots at the mean sea level (22 Dec, key frame lead)
 - tools/coherence_shots.gd 0.6.1: the sea is pinned at its mean (2.400 m), as lagoon_shots, surface_shots and the offline key frame do. At noon on the start day the tide had it at 2.558 m, which put twice as much of the arch's upper wall under water in the key view. AO_TIDE=1 follows the moons again. Frames before this change are not comparable at the surface. No game change.
 

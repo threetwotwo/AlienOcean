@@ -169,7 +169,7 @@ vec3 w_glow(vec3 d, float z0, float L) {
 // Rrs = water_rrs (WaterOptics.optics: Gordon / Lee from the water's own a and bb, the ocean's for open water).
 // ocean 0..1: the share of the open ocean's water (sea_top's floor-depth blend, 20-120 m, at the eye), so above and below match
 vec3 w_deep_o(vec3 d, float z0, float L, float ocean) {
-	vec3 c = water_a + water_b;
+	vec3 c = w_c_obj();   // the view's loss as every object's (delta-Eddington: the forward peak stays on the ray), so a floor fades into this water
 	L = d.y > 1e-3 ? min(L, max(z0, 0.0) / d.y) : L;   // the water ends at the surface (as w_glow, Unreal PHYS_CODE)
 	float az = 1.0 - abs(d.y);
 	vec3 shape = vec3(1.0 + 2.0 * az * az);
@@ -181,12 +181,12 @@ vec3 w_deep_o(vec3 d, float z0, float L, float ocean) {
 	vec3 rrs0 = mix(water_rrs, max(water_rrs, water_rrs_deep), ocean);
 	vec3 rrs = mix(rrs0, rrs0.z * vec3(0.03, 0.55, 1.0), sea_open_teal) * sea_open_gain;
 	vec3 inf = Ed * 1.8 * rrs * (c + kd) / k * shape;
-	vec3 ch = water_a + water_b * mix(1.0, 1.0 - W_G, water_glow_ms);
+	vec3 ch = water_glow_de > 0.5 ? w_c_obj() : water_a + water_b * mix(1.0, 1.0 - W_G, water_glow_ms);   // the glow's loss, as w_glow's
 	float muw = max(water_sun_w.y, 0.05);
 	float ct = dot(d, water_sun_w);
 	vec3 ph = w_sun_phase(z0, ct, muw);
 	// sun by the depth profile along the ray (w_Ipr); the local Kd (w_kd_at) shapes the upwelling's own fade above
-	return water_glow_k * water_fog_k * (inf * fade + water_b * water_es0 * w_Td(z0) / muw * ph * w_Ipr(ch, z0, d.y, min(L, 1e4), water_kd, water_kd_true));
+	return water_glow_k * water_fog_k * (inf * fade + w_b_glow() * water_es0 * w_Td(z0) / muw * ph * w_Ipr(ch, z0, d.y, min(L, 1e4), water_kd, water_kd_true));
 }
 // UNIFIED WATER TEST (look thread, Gary 5 Dec): one water function for every view ray below the neutral layer, with only
 // per-eye inputs (depth, the eye's ocean share), no per-ray branches. The water's own light: the deep upwelling's level seen
@@ -197,21 +197,21 @@ vec3 w_deep_o(vec3 d, float z0, float L, float ocean) {
 // (forward-scattered light stays on the ray, similarity relation), so a floor fades into exactly the water beside it. With the
 // full beam loss a + b for the scene but a + b (1 - g) for the glow, a floor 30-60 m off lost more than the water gained: a dark
 // band where the floor met the water at the horizon (stress test, floor 5 m under her at 40 m, Gary 5 Dec)
-vec3 w_unified_T(float L) { return exp(-(water_a + water_b * mix(1.0, 1.0 - W_G, water_glow_ms)) * L); }
+vec3 w_unified_T(float L) { return exp(-(water_glow_de > 0.5 ? w_c_obj() : water_a + water_b * mix(1.0, 1.0 - W_G, water_glow_ms)) * L); }
 float w_unified_w(float z0) { return water_unified > 1.5 ? 1.0 : water_unified * smoothstep(water_neutral_z, water_neutral_z + 12.0, z0); }   // 2 = unified at every depth, lagoon too (AO_WATER_UNIFIED=2 test)
 vec3 w_unified(vec3 d, float z0, float L, float ocean) {
-	vec3 c = water_a + water_b;
+	vec3 c = w_c_obj();
 	L = d.y > 1e-3 ? min(L, max(z0, 0.0) / d.y) : L;
 	vec3 kd = w_kd_at(z0);
 	vec3 Ed = water_es0 * w_Td(z0) + water_ek0 * water_sky_hue * w_Tu(z0);
 	vec3 rrs0 = mix(water_rrs, max(water_rrs, water_rrs_deep), ocean);
 	vec3 rrs = mix(rrs0, rrs0.z * vec3(0.03, 0.55, 1.0), sea_open_teal) * sea_open_gain;
 	vec3 Lh = Ed * 1.8 * rrs * (c + kd) / c * 3.0;
-	vec3 ch = water_a + water_b * mix(1.0, 1.0 - W_G, water_glow_ms);
+	vec3 ch = water_glow_de > 0.5 ? w_c_obj() : water_a + water_b * mix(1.0, 1.0 - W_G, water_glow_ms);
 	vec3 own = Lh * exp2(2.0 * d.y) * (1.0 - exp(-ch * min(L, 1e4)));
 	float muw = max(water_sun_w.y, 0.05);
 	vec3 ph = w_sun_phase(z0, dot(d, water_sun_w), muw);
-	return water_glow_k * water_fog_k * (own + water_b * water_es0 * w_Td(z0) / muw * ph * w_Ipr(ch, z0, d.y, min(L, 1e4), water_kd, water_kd_true));
+	return water_glow_k * water_fog_k * (own + w_b_glow() * water_es0 * w_Td(z0) / muw * ph * w_Ipr(ch, z0, d.y, min(L, 1e4), water_kd, water_kd_true));
 }
 vec3 w_deep(vec3 d, float z0, float L) { return w_deep_o(d, z0, L, 0.0); }
 // the floor plane seen along a downward ray that meets no geometry (past the drawn floor): the distance to it (m, or -1 when the ray
