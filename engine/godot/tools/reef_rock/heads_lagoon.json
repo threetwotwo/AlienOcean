@@ -1,4 +1,5 @@
 [
+{"item": 0, "piece": "v8_head_arch_g5", "rec": "records/arch_a16.json", "seed": 1, "tris": 80000, "res": 2048, "cell": 0.033},
 {"item": 24, "piece": "v8_bommie_T3_g22", "rec": "records/T3.json", "seed": 24, "tris": 30000, "res": 2048, "cell": 0.015},
 {"item": 5, "drop": "its low pavement is part of the key head now"},
 {"item": 23, "piece": "v8_head_N1_g6", "seed": 1, "tris": 14000, "res": 1024, "cell": 0.011, "form": "ridge"},
