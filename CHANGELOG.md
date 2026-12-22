@@ -10,6 +10,9 @@ day the milestone was reached.
 - Floor pack for 0.4.28: tools/floor/game_floor.py 0.5.1 eases the built relief out at the level's own rim too (a floor built past it ended in a step of up to 30 cm). tests/test_layered_floor.gd LF2 compares sand with sand only (a loose stone lying across a tile line counted as a step).
 - tools/floor/v08/layered_floor.py: the noise is anchored to the garden's rectangle (HOME). Its lattice was sized from --bounds, so a bigger map re-rolled the garden's own dunes (5th-95th percentile -39..+24 cm; now -5.5..+2 cm). At the old bounds the floor is the same to the last digit.
 - coherence_shots.gd hides nodes from its mask and depth pictures by render layer, not by visible: the sea switches itself back on each frame since PR 435 and stood in every mask. tests/roam_check.py refuses masks with over 10 % of pixels in no class.
+- The islands carry 355 first corals from the reef thread's kit (cells outer_*.scn beside the garden's own; a third to a tenth as many a head as the garden's, thinning outwards).
+- roam_views 0.3.0 and rules.js --roam: "garden" is now the garden alone and "islands" its own zone. Before, the garden grew with the islands, so shares before and after could not be compared. Out among the islands four views in ten are still empty.
+- tools/worldmaker/grow_meadows.js: the ground seagrass covers between the islands (not in the game yet; the seagrass maker grows the leaves). Layout check with stand-in grass, new places: empty views among the islands 34 % -> 3 %.
 - roam_shots.sh SAME=<earlier run> / AO_COH_ROAM="@<views.json>": the places of an earlier run once more, for the "after" of a layout change.
 
 ## Fish at arm's length (22 Dec, fish thread)
