@@ -808,45 +808,45 @@
   },
   {
    "path": "engine/godot/assets/look_refs/wl_above_0.png",
-   "md5": "9156be8f6f573c789a9a93591c0875e8",
-   "bytes": 655790,
-   "store": "project files plans/look_refs/mirror_floor_e/",
-   "built_by": "LC1 renders (LOOK_REFS_UPDATE=1 tests/run_look_check.sh, all frames), main 70f295d + floor mirror at its true energy (AO_MIRROR_FLOOR_E default for style A, blind pair gfe399), 21 Dec, look thread. Against the glow_de_b04 refs: school_above 0.00 dE, waterline 0.02-0.30 dE (far under the 3.0 limit); before/after in the store"
+   "md5": "a8893b01645a426f8d98f1e94c2ad059",
+   "bytes": 664637,
+   "store": "project files plans/look_refs/floor08_default/",
+   "built_by": "LC1 renders of the 6 waterline frames (tests/run_look_check.sh) at 9f36f43 on main c26a288: the built floor as default (PR 409), 22 Dec, lagoon floor thread. Against the mirror_floor_e refs: up to 18.6 dE, 81-148 of 480 blocks (the light net falls on a floor with relief; the seagrass of PR 408 is in both views' ground); before/after in the store"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_above_1.png",
-   "md5": "a271eb9b3ef8813d188d04dfde833db4",
-   "bytes": 662004,
-   "store": "project files plans/look_refs/mirror_floor_e/",
-   "built_by": "LC1 renders (LOOK_REFS_UPDATE=1 tests/run_look_check.sh, all frames), main 70f295d + floor mirror at its true energy (AO_MIRROR_FLOOR_E default for style A, blind pair gfe399), 21 Dec, look thread. Against the glow_de_b04 refs: school_above 0.00 dE, waterline 0.02-0.30 dE (far under the 3.0 limit); before/after in the store"
+   "md5": "cf6d26ae739436390bca459fac075aa6",
+   "bytes": 670612,
+   "store": "project files plans/look_refs/floor08_default/",
+   "built_by": "LC1 renders of the 6 waterline frames (tests/run_look_check.sh) at 9f36f43 on main c26a288: the built floor as default (PR 409), 22 Dec, lagoon floor thread. Against the mirror_floor_e refs: up to 18.6 dE, 81-148 of 480 blocks (the light net falls on a floor with relief; the seagrass of PR 408 is in both views' ground); before/after in the store"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_above_2.png",
-   "md5": "f7b592c57fe8b69bd4084149e3cee635",
-   "bytes": 656688,
-   "store": "project files plans/look_refs/mirror_floor_e/",
-   "built_by": "LC1 renders (LOOK_REFS_UPDATE=1 tests/run_look_check.sh, all frames), main 70f295d + floor mirror at its true energy (AO_MIRROR_FLOOR_E default for style A, blind pair gfe399), 21 Dec, look thread. Against the glow_de_b04 refs: school_above 0.00 dE, waterline 0.02-0.30 dE (far under the 3.0 limit); before/after in the store"
+   "md5": "eabb8a9a84a212273f363767a33e1df4",
+   "bytes": 663931,
+   "store": "project files plans/look_refs/floor08_default/",
+   "built_by": "LC1 renders of the 6 waterline frames (tests/run_look_check.sh) at 9f36f43 on main c26a288: the built floor as default (PR 409), 22 Dec, lagoon floor thread. Against the mirror_floor_e refs: up to 18.6 dE, 81-148 of 480 blocks (the light net falls on a floor with relief; the seagrass of PR 408 is in both views' ground); before/after in the store"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_low_behind_0.png",
-   "md5": "4c21f19f36f48b7398e5060326ff3513",
-   "bytes": 540690,
-   "store": "project files plans/look_refs/mirror_floor_e/",
-   "built_by": "LC1 renders (LOOK_REFS_UPDATE=1 tests/run_look_check.sh, all frames), main 70f295d + floor mirror at its true energy (AO_MIRROR_FLOOR_E default for style A, blind pair gfe399), 21 Dec, look thread. Against the glow_de_b04 refs: school_above 0.00 dE, waterline 0.02-0.30 dE (far under the 3.0 limit); before/after in the store"
+   "md5": "4917ce7dfb964299ff516926f7ae33c3",
+   "bytes": 548782,
+   "store": "project files plans/look_refs/floor08_default/",
+   "built_by": "LC1 renders of the 6 waterline frames (tests/run_look_check.sh) at 9f36f43 on main c26a288: the built floor as default (PR 409), 22 Dec, lagoon floor thread. Against the mirror_floor_e refs: up to 18.6 dE, 81-148 of 480 blocks (the light net falls on a floor with relief; the seagrass of PR 408 is in both views' ground); before/after in the store"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_low_behind_1.png",
-   "md5": "c8a9a4ac1b84e631569220b0566d63ef",
-   "bytes": 541759,
-   "store": "project files plans/look_refs/mirror_floor_e/",
-   "built_by": "LC1 renders (LOOK_REFS_UPDATE=1 tests/run_look_check.sh, all frames), main 70f295d + floor mirror at its true energy (AO_MIRROR_FLOOR_E default for style A, blind pair gfe399), 21 Dec, look thread. Against the glow_de_b04 refs: school_above 0.00 dE, waterline 0.02-0.30 dE (far under the 3.0 limit); before/after in the store"
+   "md5": "4790c4e4a873779567a601243556b0d8",
+   "bytes": 550055,
+   "store": "project files plans/look_refs/floor08_default/",
+   "built_by": "LC1 renders of the 6 waterline frames (tests/run_look_check.sh) at 9f36f43 on main c26a288: the built floor as default (PR 409), 22 Dec, lagoon floor thread. Against the mirror_floor_e refs: up to 18.6 dE, 81-148 of 480 blocks (the light net falls on a floor with relief; the seagrass of PR 408 is in both views' ground); before/after in the store"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_low_behind_2.png",
-   "md5": "5c9392f3b29bd28ceefb43e1213efa13",
-   "bytes": 541424,
-   "store": "project files plans/look_refs/mirror_floor_e/",
-   "built_by": "LC1 renders (LOOK_REFS_UPDATE=1 tests/run_look_check.sh, all frames), main 70f295d + floor mirror at its true energy (AO_MIRROR_FLOOR_E default for style A, blind pair gfe399), 21 Dec, look thread. Against the glow_de_b04 refs: school_above 0.00 dE, waterline 0.02-0.30 dE (far under the 3.0 limit); before/after in the store"
+   "md5": "aa8c324bbfe52cfa33de4385f9ef5a9d",
+   "bytes": 547904,
+   "store": "project files plans/look_refs/floor08_default/",
+   "built_by": "LC1 renders of the 6 waterline frames (tests/run_look_check.sh) at 9f36f43 on main c26a288: the built floor as default (PR 409), 22 Dec, lagoon floor thread. Against the mirror_floor_e refs: up to 18.6 dE, 81-148 of 480 blocks (the light net falls on a floor with relief; the seagrass of PR 408 is in both views' ground); before/after in the store"
   },
   {
    "path": "engine/godot/assets/world/shells/shell_meshes.json",

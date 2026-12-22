@@ -7,6 +7,8 @@
   with its own mesh. The sand skirts and the six stand-in knolls are not built with it (the floor brings its own rock feet and plates). A pack built for
   another layout is refused. The dress's loose coral rubble is laid again piece by piece on this floor, less the 37 pieces that lie under it in
   the Blender frame. Corals keep their sand film (without it they went grey-teal); rocks lose it. +250k triangles, frame time not measured (no Mac runs). Check: tests/test_layered_floor.gd (LF1-LF7 + planted fault).
+- LC1 look refs: the 6 waterline frames re-approved (up to 18.6 dE, 81-148 of 480 blocks: the light net on a floor with relief); school_above unchanged at
+  0.05 dE and kept. Store and before/after: project files plans/look_refs/floor08_default/.
 - DressCell.seat(): a colony over a rock that moved down in the same pass also looks at what stands under that rock's old place (a spire had sunk
   8 cm into a plate). With the switch off all 93 lagoon_v8 seats are unchanged.
 
