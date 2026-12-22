@@ -1,16 +1,18 @@
 ## Lives test 0.1.0: core/m35_lives without a game: the grey garden's corals and fish, many seeds, a visitor who is absent, calm or rushing.
-## Run: godot --headless --path . --script res://tests/test_lives.gd -- [--seeds n] [--secs s] [--hz h] [--who none|calm|rush|friend] [--log]
+## Run: godot --headless --path . --script res://tests/test_grey_lives_alone.gd -- [--seeds n] [--secs s] [--hz h] [--who none|calm|rush|friend] [--log]
 extends SceneTree
 const Level := preload("res://blockout/blockout_level.gd")
 const LivesNode := preload("res://blockout/blockout_lives.gd")
 class Reg:
 	var kinds := {}
-var o := {"seeds": 12, "secs": 600.0, "hz": 30, "who": "none", "from": 1, "stage": 1}
+var o := {"seeds": 12, "secs": 600.0, "hz": 30, "who": "none", "from": 1, "stage": 1, "t0": 0.0, "t1": 1e9}
+var dump := ""                          # --dump file: ten pictures a second of where all are, what they sense and the scent (for drawing a map of it)
 var log_ := false
 func _initialize() -> void:
 	var a := OS.get_cmdline_user_args()
 	for i in a.size():
 		if a[i] == "--log": log_ = true
+		elif a[i] == "--dump": dump = a[i + 1]
 		elif a[i].begins_with("--"): o[a[i].substr(2)] = a[i + 1] if a[i] == "--who" else float(a[i + 1])
 	var rec := Level.load_record("res://sandboxes/grey_lives/profile.json"); var res: Array = []
 	for s in int(o.seeds):
@@ -20,6 +22,7 @@ func _initialize() -> void:
 		par.free()
 	print("RES ", JSON.stringify(res)); quit()
 
+var _rows: Array = []
 func _run(node, out: Dictionary) -> Dictionary:
 	var L = node.lives; var dt := 1.0 / float(o.hz); var her := Vector3(0, 1e6, 0); var hv := 0.0
 	var colonies: Array = out.plugs.filter(func(n): return n.get("sim") != null and n.get("skins") == null)
@@ -54,7 +57,13 @@ func _run(node, out: Dictionary) -> Dictionary:
 			if v0.has(q): worst.acc = maxf(worst.acc, (q.body.vel - v0[q]).length() / dt if q.sp == "grouper" and q.state in ["roam", "guide", "queue", "cleaned", "point", "ask"] else 0.0)
 			if log_ and v0.has(q) and q.sp == "grouper" and (q.body.vel - v0[q]).length() / dt > 9.0 and q.state in ["roam", "guide", "queue", "cleaned", "point", "ask"]: print("   acc %.1f %s t %.1f in %.2f  %s v0 %s v %s" % [(q.body.vel - v0[q]).length() / dt, q.state, t, q.t, q.body.pos, v0[q], q.body.vel])
 			v0[q] = q.body.vel
+		if dump != "" and i % int(float(o.hz) / 10.0) == 0 and t >= float(o.t0) and t <= float(o.t1):
+			var row := {"t": t, "a": [], "puffs": L.scent.puffs.map(func(q): return [snappedf(q.p.x, 0.01), snappedf(-q.p.z, 0.01), snappedf(q.age, 0.1)]), "bolt": [L.bolt.pos.x, -L.bolt.pos.z] if not L.bolt.is_empty() else [], "her": [her.x, -her.z] if o.who != "none" else []}
+			for q in L.animals: row.a.append({"sp": q.sp, "p": [q.body.pos.x, -q.body.pos.z, q.body.pos.y - 2.4], "yaw": q.body.yaw, "state": q.state, "doing": q.doing, "smell": q.smell, "sees": q.mind.known.keys().filter(func(k): return q.mind.aware(k)).map(func(k): return k if k is String else k.sp), "body": Array(q.body.trail).slice(0, 34, 3).map(func(v): return [v.x, -v.z])})
+			_rows.append(row)
 		if i % int(float(o.hz)) == 0: samples.append([snappedf(t, 1), g.state, m.state, snappedf(g.body.pos.x, 0.1), snappedf(-g.body.pos.z, 0.1), snappedf(g.body.pos.y - 2.4, 0.1), snappedf(m.body.pos.x, 0.1), snappedf(-m.body.pos.z, 0.1), snappedf(m.body.pos.y - 2.4, 0.1), snappedf(m.smell, 0.001), snappedf(m.smelt_t, 0.1), L.scent.puffs.size(), snappedf(m.mind.known[g].aw, 0.01), snappedf(g.mind.known[m].aw, 0.01)])
+	if dump != "":
+		FileAccess.open(dump, FileAccess.WRITE).store_string(JSON.stringify({"rows": _rows, "events": L.events, "solids": L.solids.map(func(q): return [q.c.x, -q.c.z, q.r, q.h]), "heads": L.heads.map(func(h): return [h.c.x, -h.c.z, h.r, h.name]), "station": [L.station.x, -L.station.z], "current": [L.scent.current.x, -L.scent.current.z]}))
 	if log_:
 		for e in L.events: print("  ", e)
 		for s in samples: print("   s ", s)

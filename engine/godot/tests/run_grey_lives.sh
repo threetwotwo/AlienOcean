@@ -9,9 +9,9 @@ echo "runs in $O"
 { for s in 1 2 3 4 5 6; do echo "calm_$s --who calm --from $s --secs 300"; echo "off_$s --who calm --from $s --secs 300 --stage 0"; echo "none_$s --who none --from $s --secs 420"; done
   for s in 1 2; do echo "rush_$s --who rush --from $s --secs 60"; done
   for s in 7 8 9; do echo "hz60_$s --who none --from $s --secs 300 --hz 60"; done; for s in 7 8; do echo "hz120_$s --who none --from $s --secs 300 --hz 120"; done
-} | xargs -P "$J" -I{} bash -c 'set -- {}; n=$1; shift; timeout 170 "$G" --headless --path . --script res://tests/test_lives.gd -- --seeds 1 "$@" > "$O/$n.txt" 2>&1'
+} | xargs -P "$J" -I{} bash -c 'set -- {}; n=$1; shift; timeout 170 "$G" --headless --path . --script res://tests/test_grey_lives_alone.gd -- --seeds 1 "$@" > "$O/$n.txt" 2>&1'
 timeout 60 "$G" --headless --path . --script res://tests/test_lives_senses.gd > "$O/senses.txt" 2>&1
-timeout 60 "$G" --headless --path . --script res://tests/test_lives.gd -- --seeds 1 --secs 120 > "$O/cost.txt" 2>&1
+timeout 60 "$G" --headless --path . --script res://tests/test_grey_lives_alone.gd -- --seeds 1 --secs 120 > "$O/cost.txt" 2>&1
 if grep -h -A2 "SCRIPT ERROR" "$O"/*.txt | head -6 | grep .; then exit 1; fi
 "$PY" tests/lives_check.py "$O"; rc=$?
 if [ "${GAME:-0}" = 1 ]; then

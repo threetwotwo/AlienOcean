@@ -5,7 +5,7 @@
 extends Node3D
 
 const Lives := preload("res://core/m35_lives/lives.gd")
-const LOOK := {"grouper": {"base": Color(0.62, 0.27, 0.20), "pale": Color(0.86, 0.66, 0.58)}, "moray": {"base": Color(0.42, 0.36, 0.20), "pale": Color(0.42, 0.36, 0.20)}}
+const LOOK := {"grouper": {"base": Color(0.86, 0.30, 0.18), "pale": Color(0.86, 0.66, 0.58)}, "moray": {"base": Color(0.78, 0.62, 0.22), "pale": Color(0.78, 0.62, 0.22)}}
 
 var species := "lives"
 var lives = Lives.new()
@@ -13,6 +13,7 @@ var cleaners = null                     # the colony node at the station
 var turtle = null
 var skins := {}                         # Animal -> LifeSkin
 var runner: MeshInstance3D              # the small fish that breaks cover
+var eye_of: Camera3D = null            # the camera the stage manager minds; the one drawn, if not set
 var _k := 0
 
 func setup(rec: Dictionary, level: Dictionary, out: Dictionary, surface_y: float) -> void:
@@ -58,7 +59,7 @@ func plug_tick(dt: float, services) -> void:
 	var g = services.actors.player()
 	lives.station_taken = turtle != null and turtle.brain.state != 0 and turtle.brain.pos.distance_to(lives.station) < 6.5
 	lives.jolted = false
-	var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
+	var cam: Camera3D = eye_of if eye_of != null else get_viewport().get_camera_3d() if is_inside_tree() else null
 	if cam != null: lives.stage.eye = cam.global_position; lives.stage.look = -cam.global_basis.z
 	lives.step(dt, g.pos if g != null else Vector3(0, 1e6, 0), (g.vel as Vector3).length() if g != null else 0.0)
 	var th: Array = lives.threats()

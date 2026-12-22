@@ -4,6 +4,7 @@
 ## sandboxes/grey_lives/PASS.md. Run: godot --headless --fixed-fps 10 --path . --script res://tests/test_grey_lives.gd -- --who calm --out x.json
 extends "res://tests/test_grey_garden.gd"
 
+const LivesCore := preload("res://core/m35_lives/lives.gd")
 var L
 func _record() -> String: return "res://sandboxes/grey_lives/profile.json"
 func _calm() -> Array: return [["mark", "start"], ["follow", secs - 5.0], ["end"]]
@@ -49,3 +50,52 @@ func _live() -> Array:                    # the base looks for colonies in every
 	var l := super._live(); g.level.plugs = all
 	for a in _lives().lives.animals: l.append([a.body.pos, a.sp])
 	return l
+
+## --lens near: the film is taken by a second camera close to the two who act; the visit itself stays the same (the animals and the stage
+## manager only know the game's own camera). For showing, never for measuring.
+var lens: Camera3D = null
+var _lp := Vector3.ZERO; var _la := Vector3.ZERO; var _side := Vector3.ZERO; var _lt := -9.0
+func _process(d: float) -> bool:
+	if g != null and g.ready_done and m.kit != null and "near" in OS.get_cmdline_user_args(): _near(d)
+	return super._process(d)
+
+func _near(d: float) -> void:
+	var s = _lives().lives; var gr = s.get_animal("grouper"); var mo = s.get_animal("moray")
+	if lens == null:
+		lens = Camera3D.new(); lens.fov = 34.0; lens.near = 0.05; lens.environment = g.cam.environment; lens.attributes = g.cam.attributes; root.add_child(lens)
+		_lives().eye_of = g.cam; lens.current = true
+		RenderingServer.frame_pre_draw.connect(func(): g.girl.head_visible = true; g.girl.draw(1.0))      # her body is not drawn for her own eyes
+		for n in root.find_children("*", "CanvasLayer", true, false): n.visible = false
+	if root.disable_3d: return
+	var a: Vector3 = gr.body.pos; var b := a
+	if gr.partner is LivesCore.Animal: b = mo.body.pos
+	elif gr.partner != null: b = g.girl.centre()
+	if gr.at != null and gr.state in ["point", "strike"]: b = gr.at.c + Vector3.UP * float(gr.at.h) * 0.6
+	if a.distance_to(b) > 7.0: b = a + (b - a).normalized() * 2.0
+	var mid := a.lerp(b, 0.5); var gap := a.distance_to(b)
+	var jump: bool = g.clock.t - _lt > 1.0; _lt = g.clock.t if not root.disable_3d else _lt
+	if jump or _side == Vector3.ZERO:
+		var best := -INF
+		for i in 32:
+			var dir := Vector3(cos(TAU * (i % 16) / 16), 0.04 if i < 16 else 0.3, sin(TAU * (i % 16) / 16)).normalized(); var p := mid + dir * (2.3 + gap * 0.8)
+			var v := absf(dir.cross((b - a).normalized() if gap > 0.4 else gr.body.fwd()).length()) + 0.25 * dir.dot(Vector3(0.3, 0.5, 0.6))
+			p.y = maxf(p.y, Level.Kit.field_height(g.level.ground, p.x, p.z) + 0.6)
+			for u in [0.0, 0.5, 1.0]: v -= 3.0 * _blocked(p, a.lerp(b, u), s.solids)
+			for u in [-0.35, 0.35]: v -= 0.6 * _blocked(mid + dir.rotated(Vector3.UP, u) * (2.3 + gap * 0.8), mid, s.solids)
+			if v > best: best = v; _side = dir
+	var want := mid + _side * (2.3 + gap * 0.8)
+	want.y = maxf(want.y, Level.Kit.field_height(g.level.ground, want.x, want.z) + 0.6)
+	var k := 1.0 if jump else 1.0 - exp(-1.6 * d)
+	_lp = _lp.lerp(want, k); _la = _la.lerp(mid, 1.0 if jump else 1.0 - exp(-3.0 * d))
+	lens.global_position = _lp; lens.look_at(_la)
+	if film == "" and g.clock.tick % 60 < 6: print("LENS %.1f %s blocked %.0f %.0f gap %.1f from %s" % [g.clock.t, gr.state, _blocked(_lp, a, s.solids), _blocked(_lp, b, s.solids), gap, (_lp - mid).snapped(Vector3.ONE * 0.1)])
+
+## 1 if a coral or the ground stands between the lens and a point (strict: also the roof that the point is under).
+func _blocked(p: Vector3, q: Vector3, solids: Array) -> float:
+	for i in 24:
+		var x := p.lerp(q, i / 25.0)
+		if x.y < Level.Kit.field_height(g.level.ground, x.x, x.z) + 0.1: return 1.0
+		for c in solids:
+			var r := Vector2(x.x - c.c.x, x.z - c.c.z).length(); var y: float = x.y - c.c.y
+			if y < c.h + 0.1 and r < c.r + 0.1 and (y > float(c.lo) - 0.1 or r < 0.7): return 1.0
+	return 0.0
