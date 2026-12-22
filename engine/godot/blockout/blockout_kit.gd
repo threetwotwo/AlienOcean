@@ -379,7 +379,7 @@ static func field_height(p: Dictionary, x: float, z: float) -> float:
 	return lerpf(lerpf(h[j * nx + i], h[j * nx + i + 1], u - i), lerpf(h[(j + 1) * nx + i], h[(j + 1) * nx + i + 1], u - i), v - j)
 
 static func _heightfield(world: Node3D, p: Dictionary) -> void:
-	if not p.has("h"): p = {"nx": 21, "nz": 21, "cell": 1.0, "x0": -10.0, "z0": -10.0, "h": _wavy(21, 21)}   # the kit test builds every kind bare
+	if not (p.get("h") is PackedFloat32Array): p = {"nx": 21, "nz": 21, "cell": 1.0, "x0": -10.0, "z0": -10.0, "h": _wavy(21, 21)}   # the kit test builds every kind bare
 	var nx: int = p.nx; var nz: int = p.nz; var c: float = p.get("cell", 1.0); var h: PackedFloat32Array = p.h
 	var vs := PackedVector3Array(); var ns := PackedVector3Array(); var ix := PackedInt32Array()
 	vs.resize(nx * nz); ns.resize(nx * nz)
