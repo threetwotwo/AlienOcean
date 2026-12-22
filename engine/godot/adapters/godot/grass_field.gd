@@ -393,7 +393,13 @@ func _tick_capsule() -> void:
 	_cap_prev = _cap_cur if not _cap_cur.is_empty() else cap
 	_cap_cur = cap
 
+## A leaf is fitted once, to what is solid round it then; so nothing is fitted while a part of the reef is still putting its colliders in
+## (ReefCell does over its first frames). Before 22 Dec the first beds were fitted to the rocks alone and hung through the corals beside them.
+static var wait_solid := true       # false = the planted fault of tests/test_grass_in_level.gd
+func solid_ready() -> bool: return not wait_solid or get_tree().get_first_node_in_group(ReefCell.FILLING) == null
+
 func _seat_step() -> void:
+	if not solid_ready(): return
 	for t in tiles:
 		if t.seated: continue
 		t.seated = true
