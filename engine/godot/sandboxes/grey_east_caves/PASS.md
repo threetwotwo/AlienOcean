@@ -18,3 +18,4 @@ Only Gary can judge that; these numbers only find what drags. * = our own guess.
 | E10 | calm: 4 kinds filmed or more and 1 thing taken; rushed: 1 filmed at most | patience is the skill |
 | E11 | from each door what the next room is for is in clear sight: the table in its beam, the curtain, the gate to the great hall, its beam, the pillars | a room that can be read at one look |
 | E12 | the new parts cost under 1 ms a tick (cloud machine) | |
+| E13 | the light never more than halves or doubles within 3 s of swimming, in either run* | 23:03Z "Transitions are important yes": each doorway leads over, none slams |

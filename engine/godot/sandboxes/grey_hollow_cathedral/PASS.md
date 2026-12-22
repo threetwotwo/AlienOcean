@@ -13,3 +13,4 @@ spaces are important too, for contemplation and rest between more complex areas"
 | H6 | from the door the light of the great star is in clear sight; from the high ledge both the great star is, and from its brow over the hall the floor | a room that can be read at one look, a place to sit |
 | H7 | never stuck over 2 s; rock between her and the camera 1 s at most in both runs together* | easy to swim |
 | H8 | the new parts cost under 1 ms a tick (cloud machine) | |
+| H9 | the light never more than halves or doubles within 3 s of swimming, in either run* | 23:03Z "Transitions are important yes": each doorway leads over, none slams |

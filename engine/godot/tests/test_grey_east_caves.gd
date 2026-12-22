@@ -35,7 +35,7 @@ func _rushed() -> Array:
 
 func _row() -> Array:
 	var sky = g.find_child("SkyShare", true, false); var ra = _turtle().brain
-	return [_kinds(), ra.state, snappedf(ra.trust, 0.01), 0, snappedf(sky.seen, 0.001) if sky != null else -1.0]
+	return [_kinds(), ra.state, snappedf(ra.trust, 0.01), snappedf(g.world_root.roof_light, 0.001), snappedf(sky.seen, 0.001) if sky != null else -1.0]
 
 ## how many kinds of animal are on her screen now (living lights are light here, not company)
 func _kinds() -> int:

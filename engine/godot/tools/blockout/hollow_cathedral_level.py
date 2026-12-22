@@ -53,8 +53,9 @@ def main():
     # ---- the hall, in the two western pillars and over the low gate between them; the eastern ones stay solid ----------------------------------------------------------------------------------------------------------------------------
     w = np.clip((np.hypot(X - CHOIR[0], Y - CHOIR[1]) - 5.5) / 6.0, 0, 1); floor = CHOIR[2] + (NAVE[2] - CHOIR[2]) * w * w * (3 - 2 * w) + .028 * np.hypot(X - NAVE[0], Y - NAVE[1]) ** 1.6 * w      # a bowl under the nave, a high ledge over the low gate
     hall = np.minimum(SX - WALL - .10 * np.maximum(-Z, 0), np.minimum(Z - floor, 7.5 - (X - .6 * Y))) - np.maximum(noise(N, 7, 3), 0) * .35
+    rough = noise(N, 5, 8) * .22 - noise(N, 11, 9) * .22                                             # doors worn by water, not drilled
     for D in (DOOR, BACK):
-        for (a, ra), (b, rb) in zip(D, D[1:]): hall = smax(hall, tube(G, a, ra, b, rb), .8)
+        for (a, ra), (b, rb) in zip(D, D[1:]): hall = smax(hall, tube(G, a, ra, b, rb) + rough, .8)
     # the stars: where the outside already has a hollow between two towers and the roof under it is thin
     top = np.full(N[:2], np.nan); ceil = np.full(N[:2], np.nan)
     for i in range(N[0]):
@@ -85,7 +86,7 @@ def main():
     up = np.array([MID[0], MID[1], FOOT]); print("outside", write_rock([(A[0] + up, A[1], A[2])], os.path.join(out, "sculpt.b64"), MID), "hall", write_rock([(B[0] + up, B[1], B[2])], os.path.join(out, "hall.b64"), MID))
     # ---- the ground: the map's, open inside the pillars ---------------------------------------------------------------------------------------
     x0, y0, nx, ny = -72, -72, 145, 145; g = W["Zin"][MID[1] + y0 + 460:MID[1] + y0 + 460 + ny, MID[0] + x0 + 640:MID[0] + x0 + 640 + nx].astype(float).copy(); gx, gy = np.meshgrid(np.arange(nx) + x0, np.arange(ny) + y0)
-    dug = at(hall, np.c_[gx.ravel(), gy.ravel(), np.full(gx.size, 1.2)]).reshape(gx.shape) > 0; s = at(S, np.c_[gx.ravel(), gy.ravel(), np.full(gx.size, 1.0)]).reshape(gx.shape); r = np.hypot(gx, gy); a = np.clip((44 - r) / 12, 0, 1); g = g * (1 - a) + np.clip(g, FOOT + .1, FOOT + .7) * a; G16 = np.round(g * 100).astype("<i2"); G16[((s > .8) | (dug & (s > .2))) & (np.hypot(gx, gy) < 40)] = -32768
+    dug = at(hall, np.c_[gx.ravel(), gy.ravel(), np.full(gx.size, 1.2)]).reshape(gx.shape) > 0; s = at(S, np.c_[gx.ravel(), gy.ravel(), np.full(gx.size, 1.0)]).reshape(gx.shape); r = np.hypot(gx, gy); a = np.clip((44 - r) / 12, 0, 1); g = g * (1 - a) + np.clip(g, FOOT + .1, FOOT + .7) * a; G16 = np.round(g * 100).astype("<i2"); G16[((s > 1.4) | (dug & (s > .3))) & (np.hypot(gx, gy) < 40)] = -32768
     open(os.path.join(out, "ground.b64"), "w").write(base64.b64encode(G16.tobytes()).decode())
     # ---- light and life: one great hall kept almost empty, everything in it leads to the light ---------------------------------------------------
     l = lambda x, y, z: [round(float(x), 2), round(float(y), 2), round(float(z) + FOOT, 2)]; rnd = np.random.default_rng(4); soft = {"fid_m": 1.6, "wait_lo": .4, "wait_hi": 1.6, "rise_hl": .8}
@@ -93,10 +94,10 @@ def main():
     def cloud(c, sd, k, sp, lab_, doing, seed): return {"kind": "roof", "species": sp, "label": lab_, "doing": doing, "size": .5, "flow_deg": 0, "seed": seed, "params": soft, "at": [l(*(c[q] + rnd.normal(0, sd[q]) for q in range(3))) for _ in range(k)]}
     C = [cloud((7, -1.5, 9.5), (1.4, 2.4, .9), 60, "copper_sweeper", "Copper sweepers", "hanging under the tall gate", 3), cloud((2, -26, 9), (9, 3, 3), 90, "chromis", "Chromis", "feeding off the wall", 4)]
     shafts = []
-    for x, y, zt, r in ST: f = deep(x + SUN[0] * 18, y + SUN[1] * 18); shafts.append({"at": l(x, y, zt), "r": round(r, 2), "foot": round(f + FOOT, 1), "n": 9 if r > 1.5 else 3, "w": [.5, 1.5] if r > 1.5 else [.25, .7]})
+    for x, y, zt, r in ST: f = deep(x + SUN[0] * 18, y + SUN[1] * 18); shafts.append({"at": l(x, y, zt), "r": round(r, 2), "foot": round(f + FOOT, 1), "k": 2.0, "n": 9 if r > 1.5 else 3, "w": [.5, 1.5] if r > 1.5 else [.25, .7]})
     bx, by, bz, _ = ST[big]; f = deep(bx + 4, by + 4); circ = [l(NAVE[0] + 4.2 * math.cos(a), NAVE[1] + 1.0 + 4.6 * math.sin(a), 3.5 + 2.6 * math.sin(a * .5) ** 2) for a in np.arange(0, 6.28, .7)]
     prof = {"schema": "sandbox-profile/1", "level": "kit-level/1", "id": "grey_hollow_cathedral", "hour": 11.0, "roofed": True,
-            "cave": {"dark": .07, "clear": .3, "pools": [{"at": l(bx + SUN[0] * (bz - f), by + SUN[1] * (bz - f), f + 1), "r": 3.0, "k": 1.1, "reach": 34, "fill": .42, "fill_m": 22}, {"at": l(CHOIR[0], CHOIR[1], CHOIR[2] + 1.5), "r": 1.6, "k": .6, "reach": 16, "fill": .30, "fill_m": 12}, {"at": l(3.5, -3.2, 2), "r": 2.6, "k": .8, "reach": 14, "fill": .35, "fill_m": 9}], "shafts": shafts},
+            "cave": {"dark": .05, "clear": .3, "pools": [{"at": l(bx + SUN[0] * (bz - f), by + SUN[1] * (bz - f), f + 1), "r": 3.0, "k": 1.1, "reach": 34, "fill": .24, "fill_m": 22}, {"at": l(CHOIR[0], CHOIR[1], CHOIR[2] + 1.5), "r": 1.6, "k": .6, "reach": 16, "fill": .14, "fill_m": 12}, {"at": l(3.5, -3.2, 2), "r": 2.6, "k": .8, "reach": 14, "fill": .16, "fill_m": 9}, {"at": l(*BACK[0][0]), "r": 1.6, "k": .6, "reach": 9, "fill": .42, "fill_m": 9}], "shafts": shafts},
             "note": "Gary's own sculpt with a hall inside. Built by tools/blockout/hollow_cathedral_level.py; edit that, not this.", "map_middle": list(MID),
             "ground": {"file": "ground.b64", "nx": nx, "ny": ny, "x0": x0, "y0": y0, "cell": 1.0}, "spawn": {"at": l(-24, -34, 9), "yaw": 38},
             "shapes": [["rock", {"file": "sculpt.b64"}, [0, 0, 0], 0], ["rock", {"file": "hall.b64"}, [0, 0, 0], 0]], "colonies": C, "items": [],

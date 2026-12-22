@@ -41,7 +41,7 @@ void fragment() {
 	float u = 2.0 * v_uv.x - 1.0;
 	float across = exp(-3.5 * u * u) * (1.0 - u * u);
 	float along = smoothstep(0.0, 0.12, v_uv.y) * (1.0 - smoothstep(0.7, 1.0, v_uv.y));
-	along *= mix(1.0, 1.0 - smoothstep(-2.0, 0.3, v_w.y - (water_y - v_cust.y)), through_roof);      # a cave's beam starts at its hole (y depth = the hole's); in the open water over the roof it is lost in the light
+	along *= mix(1.0, 1.0 - smoothstep(-2.0, 0.3, v_w.y - (water_y - v_cust.y)), through_roof);      // a cave's beam starts at its hole (y depth = the hole's); in the open water over the roof it is lost in the light
 	float d = texture(depth_tex, SCREEN_UV).r;
 	vec4 vp = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, d, 1.0);
 	float scene_d = d <= 1e-7 ? 1e9 : length(vp.xyz / vp.w);

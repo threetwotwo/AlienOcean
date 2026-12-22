@@ -6,6 +6,12 @@ from scipy.spatial import cKDTree
 D = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "sandboxes", "grey_hollow_cathedral"); P = json.load(open(os.path.join(D, "profile.json"))); FOOT = -39.5
 C, R = (json.load(open(a)) for a in sys.argv[1:3]); fails = []; KEY = ["t", "x", "y", "z", "v", "seen", "kinds", "st", "trust", "_", "sky", "step"]
 rows = [dict(zip(KEY, r)) for r in C["rows"]]; MC, MR = ({k: t for t, k in q["marks"]} for q in (C, R))
+def steps(q):                                      # the largest change of light within 3 s of swimming (Gary 23:03Z "Transitions are important yes")
+    r = [(a[0], max(a[9], .02)) for a in q["rows"] if a[0] > 3]; w = (0, 0)
+    for i, (t, l) in enumerate(r):
+        j = next((b for u, b in r[i:i + 40] if u >= t + 3), None)
+        if j: w = max(w, (max(l, j) / min(l, j), t))
+    return w
 def say(k, ok, text): fails.append(k) if not ok else None; print(k, "PASS" if ok else "FAIL", text)
 def rock(f):
     raw = gzip.decompress(base64.b64decode(open(os.path.join(D, f)).read())); nv, nt = np.frombuffer(raw[:8], "<i4"); return np.frombuffer(raw[8:8 + nv * 6], "<i2").reshape(-1, 3) * .01, np.frombuffer(raw[8 + nv * 9:], "<u2").reshape(-1, 3).astype(int)
@@ -23,4 +29,5 @@ k = [r["kinds"] <= 1 for r in rows if MC["in"] + 3 < r["t"] < MC["out again"]]; 
 big = max(P["stars"], key=lambda q: q[3]); foot = (big[0] + .155 * 16, big[1] + .189 * 16, big[2] - FOOT - 16); see = {"star's light from the door": hit((.5, -1.8, 2.8), (foot[0], foot[1], foot[2])) >= 1, "light from the ledge": hit((-17, 11, 7), (big[0] + .155 * 6, big[1] + .189 * 6, big[2] - FOOT - 6)) >= 1, "floor from the ledge's edge": hit((-5, 10.5, 9), (-3, 2, -6)) >= 1}
 say("H6", all(see.values()), f"in clear sight: {see}")
 bad = sum(.1 for q in (C, R) for t, k in q["marks"] if "rock" in k and t > .5); say("H7", max(C["stuck_s"], R["stuck_s"]) <= 2 and bad <= 1, f"stuck {max(C['stuck_s'], R['stuck_s']):.1f} s, rock before the camera {bad:.1f} s in both runs")
+big_ = [steps(q) for q in (C, R)]; say("H9", max(b[0] for b in big_) <= 2.05, "largest change of light within 3 s: " + ", ".join(f"{b[0]:.1f} times at {b[1]:.0f} s" for b in big_))
 say("H8", C["plug_ms"] < 1, f"new parts {C['plug_ms']:.2f} ms a tick"); print("fails:", fails); sys.exit(1 if fails else 0)

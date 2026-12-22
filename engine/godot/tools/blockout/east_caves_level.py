@@ -7,7 +7,7 @@ busy gallery, bright skylight, EMPTY sleeping chamber, full curtain hall, EMPTY 
 Usage: east_caves_level.py <world.npz> <hall_far.npz> <east_thin.npz> <south_thin.npz> [out dir]     p, i = thinned rock in map metres"""
 import base64, json, math, os, sys
 import numpy as np
-from scipy.ndimage import binary_opening, gaussian_filter, distance_transform_edt, label, minimum_filter
+from scipy.ndimage import binary_opening, gaussian_filter, maximum_filter, distance_transform_edt, label, minimum_filter
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from grey_rock import CELL, Column, mesh, noise, normals, write_rock
 MID = (90.0, 10.0)
@@ -41,6 +41,7 @@ def ground(Z, p, t, x0, y0, nx, ny, lane=None):
         G = np.where(K != 1, np.minimum(G, z + np.maximum(r - w, 0) ** 1.3 * .75), G)
     near = lambda m, r: distance_transform_edt(~m) < r
     G = np.where(K == 1, np.maximum(G, T), np.where(K > 1, T, G))
+    rim = maximum_filter(np.where(K > 1, T, -99.0), 5); d, ix = distance_transform_edt(K == 0, return_indices=True); m = (K == 0) & (d < 18); G = np.where(m, np.maximum(G, rim[ix[0], ix[1]] - .3 - .9 * np.maximum(d - 2, 0)), G)      # the reef leans against the rock's outer face up to its rim: no free-standing wall
     H = (K > 1) & ~near(K == 0, 1.8)      # where the rock itself is the floor, the ground ends just inside its rim
     G = np.where((K == 1) & near(H, 2.5), T - 1.2, G)                                              # over an opening it rests on the rock: no sheet of ground hangs in the water
     porch = binary_opening(H, iterations=3); thin = (K == 1) & ~binary_opening(K == 1, iterations=2) & near(porch, 7); H |= thin; lab, n = label(~H)      # at a mouth open to the sky, narrow strips of leaning rock carry no ground
