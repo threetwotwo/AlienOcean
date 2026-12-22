@@ -7,6 +7,8 @@ shader_type spatial;
 render_mode blend_mix, cull_disabled, diffuse_lambert, specular_schlick_ggx;
 
 #include "res://look/water_physics.gdshaderinc"
+#include "res://look/reef_light.gdshaderinc"
+varying vec3 v_fr;   // the fill ratio ALBEDO carries; light() takes it back out
 #include "res://look/port_view.gdshaderinc"   // aquarium/port windows: the per-vertex apparent position (sandbox thread 18 Dec)
 #include "res://look/caustics.gdshaderinc"
 #include "res://look/body_masks.gdshaderinc"
@@ -32,8 +34,9 @@ void fragment() {
 	float up = 0.5 + 0.5 * normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz).y;
 	vec3 nemo_b = ALBEDO * w_nemo_bounce(z, 2.0 * up - 1.0);   // style A shared sand bounce (0 otherwise)
 	if (water_fill_ao > 0.5) {
-		AO = min(AO, screen_ao(SCREEN_UV));   // CORTAO when on (look/screen_ao.gdshaderinc)
-		vec3 fr = w_fill_ratio(z, up);
+		vec3 fr = w_fill_here(wpos, normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz), z, up);
+		AO = ao_reef(min(AO, screen_ao(SCREEN_UV)), fr, z, up);   // CORTAO when on (look/screen_ao.gdshaderinc)
+		v_fr = fr;
 		ALBEDO *= fr;
 		// the sheen reflects Godot's sky, which under water is the field at z_ref: dim it with the fill at this depth, as the
 		// diffuse fill is (deep down she read pale from the 2 m reflection alone)
@@ -55,7 +58,7 @@ void light() {
 	if (!LIGHT_IS_DIRECTIONAL) { corr = w_lamp_k(wpos); caus = 1.0; }   // a local light (the test lamp): only the water between
 #endif
 	vec3 fr = vec3(1.0);
-	if (water_fill_ao > 0.5) fr = w_fill_ratio(z, 0.5 + 0.5 * normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz).y);
+	if (water_fill_ao > 0.5) fr = v_fr;
 	float ndl = clamp(dot(NORMAL, LIGHT), 0.0, 1.0);
 	DIFFUSE_LIGHT += ndl * ATTENUATION * LIGHT_COLOR / PI * corr * caus / fr;
 	// 0.8.2 (Gary 28 Nov, bodies under the surface read dry): the light net only rode on N.L, so flanks upright under a high

@@ -51,6 +51,13 @@ dynamic programme; root ends and tip held. Output 40 points, base_line and a rep
 `overlay.pectoral_overlay` draws the check picture (old red, new green, root thick, tip ring). Re-traced records are patched in
 skeleton.pectoral only (edge, base_line, _origin_edge), never by rerunning the full writer.
 
+## The face (faces.py)
+
+The silhouette trace gives the mouth's two ends and nothing round them, so until 22 Dec 2026 most records kept the snapper's lips, jaw bones and
+cheek line, scaled, under an ESTIMATE label. `python -m species_tracer.faces sheet` lays the photo's head out in the record's frame with a % SL grid;
+the lips' meeting line, maxilla, preopercle and gill cover edge are read off it into a reads file (live: plans/species_trace/faces.json) and
+`faces write` puts them in the record. `faces unread RECORD ...` lists the face parts that are still not the species' own: a finished record has none.
+
 ## The check (check.py, SIL2)
 
 Independent of the rule that wrote the outline: the reference is the photo's segmentation mask and the fin-base points.

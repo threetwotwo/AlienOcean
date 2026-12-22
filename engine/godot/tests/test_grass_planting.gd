@@ -21,7 +21,7 @@ func _field(at: Vector3, style := "nemo_tile") -> GrassField:
 	var g := GrassField.new(); g.style = GrassField.STYLES[style]
 	var rows := []
 	for i in 81:
-		for j in 81: rows.append([-4.0 + 0.1 * i, 0.0, -4.0 + 0.1 * j] + ([0.2, 0.1, 0.8, 0.2, 0.7, 0.1, 1.6, 0.8, 0.04, 0.5, 0.5, 0.0, fposmod(0.7 * (i * 81 + j), TAU)] if style == "ribbon" else [1.0, 0.0, 0.8, 0.9, 0.014, 0.2, 0.32, 0.14]))
+		for j in 81: rows.append([-4.0 + 0.1 * i, 0.0, -4.0 + 0.1 * j] + ([0.2, 0.1, 0.8, 0.2, 0.7, 0.1, 1.6, 0.8, 0.04, 0.5, 0.5, 0.0, fposmod(0.7 * (i * 81 + j), TAU), 0.1, 0.05] if style == "ribbon" else [1.0, 0.0, 0.8, 0.9, 0.014, 0.2, 0.32, 0.14]))
 	g._blade_table = {"bed_seagrass": rows}
 	root.add_child(g); g.adopt(holder)
 	return g

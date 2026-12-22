@@ -60,8 +60,15 @@ static func eye_optics(cdom: float, scat_k: float, water_type: float, floor_dept
 static func absorb(cdom := LOOK_SET.cdom) -> Vector3:
 	return A0 + cdom * CDOM_RGB
 
+## Clear water's own scattering is bluish (B0, up to CLEAR_K of it: open-ocean water); what a lagoon has more than that is carbonate silt off
+## the reef and the sand, whose grains are far bigger than light's waves and scatter every colour alike. So a hazier lagoon fades to a paler
+## blue, not to a stronger one (critics, 22 Dec: "a saturated cobalt strip"). At CLEAR_K and below nothing changes.
+const CLEAR_K := 0.8
 static func scatter(scat_k := LOOK_SET.scat_k) -> Vector3:
-	return B0 * scat_k
+	return B0 * minf(scat_k, CLEAR_K) + Vector3.ONE * B0.y * maxf(scat_k - CLEAR_K, 0.0)
+
+## the part of the scattering that is silt, per m
+static func silt(scat_k := LOOK_SET.scat_k) -> float: return B0.y * maxf(scat_k - CLEAR_K, 0.0)
 
 static func refract_sun(sun_dir_up: Vector3) -> Vector3:
 	## direction toward the sun as seen under a flat surface (y up); straight up if the sun is down
