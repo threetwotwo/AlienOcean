@@ -169,13 +169,14 @@ def _cut(d, big, lab, C, N, on, lo, h, keep, fill, seed):
 
 @njit(parallel=True, cache=True, fastmath=True)
 def seams(d, lo, h, own, size, tall, seed, bx, by, near):
-    """How far (m) every cell near the surface lies from the closest joint of its block (the same power cells as _joint). 9 = not near the surface."""
-    o = np.full(d.shape, np.float32(9.0), np.float32)
+    """How far (m) every cell near the surface lies from the closest joint of its block (the same power cells as _joint; 9 = not near the surface),
+    and how much that joint lies like a bed (1) or stands like a wall joint (0); run = where along it the crack is open (-1..1, stretches of half a metre)."""
+    o = np.full(d.shape, np.float32(9.0), np.float32); flat = np.zeros(d.shape, np.float32); run = np.zeros(d.shape, np.float32)
     for i in prange(d.shape[0]):
         for j in range(d.shape[1]):
             for k in range(d.shape[2]):
                 if abs(d[i, j, k]) > near: continue
-                x, y, z, c = lo[0] + i * h, lo[1] + j * h, lo[2] + k * h, own[i, j, k]
+                x, y, z, c = lo[0] + i * h, lo[1] + j * h, lo[2] + k * h, own[i, j, k]; run[i, j, k] = vnoise(x * 1.7, y * 1.7, z * 1.7, seed + 40)
                 x += 0.05 * vnoise(x * 3.1, y * 3.1, z * 3.1, seed + 7); y += 0.05 * vnoise(x * 3.1, y * 3.1, z * 3.1, seed + 8); z += 0.03 * vnoise(x * 3.1, y * 3.1, z * 3.1, seed + 9)   # a crack wanders
                 yaw = _h(c, 1, 0, seed) * 6.283; dip = (0.05 + 0.13 * _h(c, 2, 0, seed)) if bx > 8 else 0.0; az = _h(c, 3, 0, seed) * 6.283; dx, dy = (dip * math.cos(az), dip * math.sin(az)) if bx > 8 else (-bx, -by)
                 cy, sy = math.cos(yaw), math.sin(yaw); u, v, w = (x * cy + y * sy) / size, (-x * sy + y * cy) / size, (z + dx * x + dy * y) / tall
@@ -187,8 +188,8 @@ def seams(d, lo, h, own, size, tall, seed, bx, by, near):
                             g = (u - su) ** 2 + (v - sv) ** 2 + (w - sw) ** 2 - 0.45 * _h(p, q, r, t + 3)
                             if g < g1: g2 = g1; a2 = a1; b2 = b1; c2 = c1; g1 = g; a1 = su; b1 = sv; c1 = sw
                             elif g < g2: g2 = g; a2 = su; b2 = sv; c2 = sw
-                o[i, j, k] = (g2 - g1) / (2 * math.sqrt(((a1 - a2) / size) ** 2 + ((b1 - b2) / size) ** 2 + ((c1 - c2) / tall) ** 2) + 1e-6)
-    return o
+                nn = math.sqrt(((a1 - a2) / size) ** 2 + ((b1 - b2) / size) ** 2 + ((c1 - c2) / tall) ** 2) + 1e-6; o[i, j, k] = (g2 - g1) / (2 * nn); flat[i, j, k] = abs(c1 - c2) / tall / nn
+    return o, flat, run
 
 
 @njit(parallel=True, cache=True, fastmath=True)
@@ -395,9 +396,8 @@ def grow(rec, seed, h=0.02, log=print):
     # 6b. joints open where the rock over them pulls and borers work: under ledges and low on the walls, each for half a metre or so, then shut again
     crack = np.zeros(d.shape, np.float32); v = rec.get('cracks')
     if v:
-        e = seams(d, lo, h, (np.array(clone)[O] if bed else O).astype(np.int64), j.get('size', 0.62), j.get('tall', 0.36), seed + 21, *(dip if bed else (9.0, 9.0)), 0.12)
-        run = G.blur(np.random.default_rng(seed + 61).standard_normal(d.shape).astype(np.float32), max(2, int(round(0.22 / h)))); run /= run.std() + 1e-9
-        m = np.clip((shade_under(d, h, 0.7) - v.get('from', 0.28)) / 0.3, 0, 1) * np.clip(0.9 * run - 0.1, 0, 1) * np.clip((zz - sand - 0.04) / 0.1, 0, 1)[None, None, :] * (1 - np.clip(shield, 0, 1)); m = G.blur(m.astype(np.float32), max(1, int(round(0.04 / h))))
+        e, flat, run = seams(d, lo, h, (np.array(clone)[O] if bed else O).astype(np.int64), j.get('size', 0.62), j.get('tall', 0.36), seed + 21, *(dip if bed else (9.0, 9.0)), 0.12)
+        m = np.clip((shade_under(d, h, 0.7) - v.get('from', 0.28)) / 0.3, 0, 1) * np.clip(2.6 * run - 0.1, 0, 1) * np.clip((zz - sand - 0.04) / 0.1, 0, 1)[None, None, :] * (1 - np.clip(shield, 0, 1)); m = G.blur(m.astype(np.float32), max(1, int(round(0.04 / h)))) * np.clip((flat - 0.35) / 0.4, 0, 1)   # beds are the weak planes; an upright joint that gapes too closes a frame round each block
         crack = (m * np.exp(-(e / (v['wide'] * (0.5 + 0.5 * m) + 0.3 * h)) ** 2)).astype(np.float32); d = G.redistance(d - v['deep'] * crack, h, 0.4); log('cracks %.1f s' % (time.time() - t0))
     # 6c. the sea dissolves the stone where it is bare and lit from the side: along the ledges' edges and down the walls below them, in runs. Tops are grazed and grown over, deep hollows are still
     v = rec.get('pits')
