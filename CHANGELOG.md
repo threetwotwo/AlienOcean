@@ -10,6 +10,7 @@ day the milestone was reached.
 - Maker: a fish that is no mirror keeps its record's own colours in style A (ao_style.own_colours); dark coats stay dark. The skin runs out on to a fin's foot with its silver. Folds are shaded by the form's own slope, in the skin's own colour.
 - Maker: trace corners in the back and belly are smoothed (record.fair_outline), and a fish photographed with its mouth open gets it shut (record.close_jaw: damsel, angelfish, batfish, goby).
 - Every species its own face: lips, jaw plate, cheek and gill line are read from the species' own photo (tracer faces.py) and written into its record; until now 28 of 29 records shared one jaw, scaled. A jaw may reach back past the eye (grouper), and a face sewn to a missing vertex stops the build.
+- Nostrils are read from the photo where it shows them; a copied one that lay off the skin or on the lip is moved to where the read species wear theirs and says ESTIMATE. A stretch of back that a trace ran off the fish can be read again (cardinalfish).
 - Style A draws a silver fish in its record's measured colours (back, spots, fins), not in one palette for all. Its coloured fins go out as pigment, so they keep their colour at a distance.
 - A distant school keeps its pale bellies: the far share of the rough mirror was skipped whenever the near share was 0.
 - tools/fish_close.gd: one fish at arm's length in the game's water; AO_CLOSE_SET turns single light terms off, one picture each.

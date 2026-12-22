@@ -36,3 +36,16 @@ def test_the_covers_edge_is_cut_where_it_turns_forward():
 def test_an_eye_read_again_moves_the_eye_and_keeps_its_orbit_ratio():
     R = rec(); R['skeleton']['eye'] = dict(u=18.0, y=12.0, R=6.0, orbitR=7.5); e = faces.write(R, dict(eye=[9.25, 8.1, 3.3]))['skeleton']['eye']
     assert [e[k] for k in ('u', 'y', 'R', 'orbitR')] == [18.5, 16.2, 6.6, 8.25]
+
+
+def test_a_nostril_is_the_photos_or_stays_unless_it_floats():
+    R = rec(); R['skeleton']['eye'] = dict(u=36.0, y=12.0, R=6.0, orbitR=7.0); R['outline'] = dict(top=[[0, 2], [20, 14], [40, 26]]); R['nostrilA'] = dict(u=10.0, y=14.0, r=0.6); R['nostrilP'] = dict(u=22.0, y=11.0, r=0.6)
+    Q = faces.write(copy.deepcopy(R), {}); a, p = Q['nostrilA'], Q['nostrilP']
+    assert (p['u'], p['y']) == (22.0, 11.0) and '_origin' not in p                       # on the skin: kept
+    assert a['_origin'].startswith('ESTIMATE') and a['u'] < p['u'] and a['y'] < 2 + 0.6 * a['u']      # it floated ahead of the forehead: under it now
+    Q = faces.write(R, dict(nostrils=[None, [12.0, 5.0, 0.5]])); assert [Q['nostrilP'][k] for k in 'uyr'] == [24.0, 10.0, 1.0] and Q['nostrilP']['_origin'].startswith('MEASURED')
+
+
+def test_a_stretch_of_the_back_is_read_again():
+    R = rec(); R['outline'] = dict(top=[[0, 2], [18, 20], [22, 27], [30, 28], [40, 30]]); T = faces.write(R, dict(back=[[9, 10], [15, 13]]))['outline']['top']
+    assert T == [[0, 2], [18, 20], [30, 26], [40, 30]]
