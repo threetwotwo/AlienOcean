@@ -153,6 +153,7 @@ global uniform float god_back;
 // 0.3.0 art direction (realism gives ~1/8 of what reads on screen over the abyss; Abzu's down shafts are the target):
 // god_deep = the shafts' gain over deep water (WorldRoot.god_deep, AO_GOD_DEEP), faded in by the seabed under the eye.
 global uniform float god_deep;
+global uniform float god_near;   // the same gain over the lagoon (WorldRoot.god_near, AO_GOD_NEAR; 1 = the light as it is)
 const float GOD_GAP = 0.35;
 vec3 god_rays_gx(vec3 cam, vec3 dir, float L, float gx) {
 	float z0 = water_y - cam.y;
@@ -165,7 +166,7 @@ vec3 god_rays_gx(vec3 cam, vec3 dir, float L, float gx) {
 	float Lp = L;
 	if (dir.y > 1e-3) Lp = min(Lp, z0 / dir.y);
 	if (dir.y < -1e-3) Lp = min(Lp, (bt - z0 + 1.0) / -dir.y);
-	vec3 gsun = water_b * Es * ph * mix(1.0, god_deep, smoothstep(8.0, 20.0, water_eye_floor));
+	vec3 gsun = water_b * Es * ph * mix(god_near, god_deep, smoothstep(8.0, 20.0, water_eye_floor));
 	// only the unscattered beam draws shafts (water_physics w_direct_share), and the net's cells blur with depth as the caustics'
 	// do (CAUS_FADE_M): looking down along the beam at 40 m one dark column of the net ran down to the antisolar point as a hard
 	// black wedge under her (Gary 5 Dec). Shafts stay full in the lagoon and fade out through the twilight.

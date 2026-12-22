@@ -18,6 +18,7 @@ uniform sampler2D screen_tex : hint_screen_texture, filter_linear_mipmap;
 uniform sampler2D depth_tex : hint_depth_texture, filter_nearest;
 global uniform sampler2D water_floor_height : filter_linear;   // adapters/godot/sea_floor_map.gd: alpha 0 = nothing there
 global uniform vec4 water_floor_org;                           // centre x, centre z, size m, 1 = valid
+#include "res://look/water_shade.gdshaderinc"
 uniform float max_path = 400.0;
 uniform float god_k = 1.0;      // Unreal GodK: 1 = the god rays, 0 = off (WorldRoot.god_rays); 2 = show the sum, 0.5 + 0.25 x metres (checks)
 uniform float eye_wave = 0.0;  // the wave's height over the still level at the eye (m, WorldRoot.set_eye_wave): under or not by the wave, not the still level
@@ -70,7 +71,7 @@ void fragment() {
 		float t_surf = 2.0 * max(water_y - cam0.y, 0.0) / (d.y + sqrt(d.y * d.y + 2.0 * max(water_y - cam0.y, 0.0) * kc));
 		bool covered = sea_god.w > 0.5 && eye_in && d.y > 0.02 && t_surf < 0.97 * far_d && (depth <= 1e-7 || cam0.y + d.y * L > water_y + 2.0 * sea_mom_r.w + 0.2);
 		if (covered) { ALBEDO = scene; } else {
-		vec3 c = w_c_obj();
+		vec3 c = w_c_eye();
 		float z0 = water_y - cam.y;
 		float ocean = sea_bathy_ss(20.0, 120.0, sea_bathy_depth(cam.xz));   // past the reef: the open ocean's water (as sea_top)
 		// (water thread, 5 Dec, the reef Wall shots: looking down the wall from its crest the deep read near black) the water a ray
@@ -123,6 +124,10 @@ void fragment() {
 			scene *= mix(vec3(1.0), water_shade_tint, 1.0 - smoothstep(0.25, 0.75, ls));
 		}
 		vec3 god = god_k > 0.5 ? god_rays_auto(cam, d, L, FRAGCOORD.xy, god_frame) : vec3(0.0);   // half size when GodRaysEffect runs
+		if (water_rock_shade > 0.0) {
+			float sv = w_sun_open(cam, d, L, FRAGCOORD.xy, god_frame);   // rock between the sun and this ray's water: that water is not lit by the beam
+			glow -= water_rock_shade * (1.0 - sv) * w_glow_sun(d, z0, L); god *= mix(1.0, sv, water_rock_shade);
+		}
 		god = max(god, -GOD_GAP_GLOW * glow);   // god_rays 0.4.0: a gap only dims the water's own light that is there
 		if (god_k > 1.5) ALBEDO = vec3(0.5 + 0.25 * god_acc(cam, d, L, FRAGCOORD.xy, god_frame));
 		else ALBEDO = max(scene * exp(-c * L) + (glow + god) * water_exposure, vec3(0.0));

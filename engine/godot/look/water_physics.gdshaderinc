@@ -77,6 +77,13 @@ const float DE_G = W_G / (1.0 + W_G);
 float w_de() { return water_glow_de > 0.5 ? 1.0 : 0.0; }
 // the loss of what a ray sees (objects, the floor, the surface) on its way to the eye
 vec3 w_c_obj() { return water_a + water_b * (1.0 - DE_F * w_de()); }
+// The same loss as the eye reads it for THINGS (sand, rock, coral, bodies; look thread, 22 Dec): one warm sand turned mint past 6 m, because
+// water takes red five times faster than green on its way to the eye (sand thread's measurement, plans/sand/wet_fill2/MEASURE.md). The
+// light on its way down is already neutral to 3 m (Gary's "Full"); this is the same choice on the way back. Red only, so far shapes fade
+// no faster; things only, so the water's own light and the mirror under the surface keep the true loss and stay blue-green.
+// water_view_red = the share of red's extra loss (over green's) given back; WorldRoot fades it out below the shallows. 0 = true water
+global uniform float water_view_red;
+vec3 w_c_eye() { vec3 c = w_c_obj(); c.r -= water_view_red * max(water_a.r - water_a.g, 0.0); return c; }
 // the scattering that leaves the ray, and the share of a broad lobe from the lower half-space (Wd) for a ray going d.y
 vec3 w_b_glow() { return water_b * (1.0 - DE_F * w_de()); }
 float w_Wd(float dy) {
@@ -160,6 +167,14 @@ vec3 w_glow(vec3 d, float z0, float L) {
 	return water_glow_k * water_fog_k * w_b_glow() * (water_es0 * w_Td(z0) / muw * ph * w_Ipr(c, z0, d.y, L, water_kd, water_kd_true)
 		+ (water_ek0 * water_sky_hue * w_Tu(z0) * w_Ipr(c, z0, d.y, L, water_ku, water_ku_true) * (1.0 - Wd)
 		+ w_bounce_src(EH) * w_Tu_ratio(H, z0) * w_Ipr(c, z0, d.y, L, -water_ku, -water_ku_true) * Wd) / PI);
+}
+// the sun's share of w_glow alone: what a rock's shadow takes out of the water behind it (look/water_shade.gdshaderinc)
+vec3 w_glow_sun(vec3 d, float z0, float L) {
+	vec3 c = water_glow_de > 0.5 ? w_c_obj() : water_a + water_b * mix(1.0, 1.0 - W_G, water_glow_ms);
+	L = d.y > 1e-3 ? min(L, max(z0, 0.0) / d.y) : L;
+	float muw = max(water_sun_w.y, 0.05);
+	return water_glow_k * water_fog_k * w_b_glow() * water_es0 * w_Td(z0) / muw * w_sun_phase(z0, dot(d, water_sun_w), muw)
+		* w_Ipr(c, z0, d.y, L, water_kd, water_kd_true);
 }
 // The open ocean's deep water (no floor under the ray): PORTED from the Unreal open-water tank's deep-water light field
 // (openocean_tank_v374 DEEP, drawn by M_OO_Abyss, the water seen looking down into the abyss). The upwelling radiance just
