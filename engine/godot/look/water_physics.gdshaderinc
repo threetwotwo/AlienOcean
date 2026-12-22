@@ -153,7 +153,7 @@ vec3 w_glow_nt(vec3 d, float z0, float L) {
 	float Wd = w_Wd(d.y);
 	return water_glow_k * water_fog_k * w_b_glow() * (water_es0 * w_Td(z0) / muw * ph * w_Ipr(c, z0, d.y, L, water_kd, water_kd_true)
 		+ water_ek0 * water_sky_hue * w_Tu(z0) * w_Ipr(c, z0, d.y, L, water_ku, water_ku_true) * (1.0 - Wd)
-		+ w_bounce_src(EH) * w_Tu_ratio(H, z0) * w_Ipr(c, z0, d.y, L, -water_ku, -water_ku_true) * Wd) / PI);
+		+ w_bounce_src(EH) * w_Tu_ratio(H, z0) * w_Ipr(c, z0, d.y, L, -water_ku, -water_ku_true) * Wd) / PI;
 }
 // AO_UNDER_TIR (look thread 20 Dec; r2 21 Dec on today's terms): past the Snell window (48.6 deg round the zenith) the surface
 // reflects totally, so from depth z the upper hemisphere there shows the water below mirrored: the floor (the drawn floor's own
