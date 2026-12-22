@@ -6,7 +6,7 @@
 ##                       them: {"piece name": {"piece": "kf_…", "fit": 1.0, "start_m_at_scale_1": [0, 3, …], "triangles": [16000, …]}} with the files <piece>.glb,
 ##                       <piece>_l1.glb … in SWAP_DIR (res://assets/world/lagoon_keyframe)
 ##   GIRL=file.bin       the girl in her own skin, hair and suit shader instead of the pack's plain paint: her pieces as girl_design_server.gd reads them
-##                       (y up, one pose), with girl_design.gdshader beside the file; she stands where the pack has her
+##                       (y up, one pose), with girl_design.gdshader and film.gd (her visor) beside the file; she stands where the pack has her
 ##   SAND=game           the picture's ground wears the game's own sand (0 = its own vertex colours)
 ##                       Several lists: SWAP=a.json,b.json. An entry with a "kind" is soft life (adapters/godot/soft_life.gd), drawn at rest.
 ##   PLANTS=game         the picture's ribbon plants as the game's own grass (world_dress/garden_plants.bin, GrassField.open_beds)
@@ -74,14 +74,16 @@ func _paint(rough := 0.75, both_sides := false, macro := false) -> ShaderMateria
 const CREATURES := "res://assets/creatures/"
 const COATS := {"hero": "snapper_key_paint.glb", "snaps": "snapper_key_paint.glb", "serg": CREATURES + "abudefduf_vaigiensis/fish.glb",
 	"clown": CREATURES + "abudefduf_vaigiensis/fish.glb", "school": CREATURES + "caranx_melampygus_nemo/fish_LOD1.glb"}
-const COAT_OF := {"body": ["body_near", "body"], "fish": ["body_far"], "eye_iris": ["eye"], "eye_cornea": ["cornea"], "fin": ["fins"], "teeth": ["interior"]}
+const NEW_COATS := {"hero": "lutjanus_kasmira_nemo/r1_dec22/fish_near.glb", "snaps": "lutjanus_kasmira_nemo/r1_dec22/fish_near.glb", "clown": "amphiprion_ocellaris_nemo/r1_dec22/fish_near.glb"}
+const COAT_OF := {"body": ["body_near", "body"], "fish": ["body_far"], "eye_iris": ["eye"], "eye_cornea": ["cornea", "interior"], "fin": ["fins"], "teeth": ["interior"]}
 var coats := {}            # file -> {material name: the game's material}
 
 func _coat(group: String, piece: String) -> Material:
-	if not COATS.has(group) or (group == "clown" and not piece.begins_with("eye")): return null   # the clownfish is a repainted sergeant: its paint is its vertex colour
+	if not COATS.has(group) or (group == "clown" and not swaps.has(piece) and not piece.begins_with("eye")): return null   # the pack's clownfish is a repainted sergeant: its paint is its vertex colour
 	var file: String = COATS[group]
+	if swaps.has(piece): file = _env("COATS_DIR", ProjectSettings.globalize_path(CREATURES)).path_join(NEW_COATS[group])   # a maker's fish of its own, bent into the picture's pose (keyframe_fish.py)
 	if not coats.has(file):
-		coats[file] = {}; var sc: Node = (load(file) as PackedScene).instantiate() if file.begins_with("res://") else GlbLoader.load_scene(pack.path_join(file), true)
+		coats[file] = {}; var sc: Node = (load(file) as PackedScene).instantiate() if file.begins_with("res://") else GlbLoader.load_scene(file if file.begins_with("/") else pack.path_join(file), true)
 		for mi in sc.find_children("*", "MeshInstance3D", true, false):
 			for s in mi.mesh.get_surface_count():
 				var m: Material = mi.mesh.surface_get_material(s)
@@ -114,18 +116,14 @@ func _level(steps: Array, tall: float, far: float) -> int:
 ## roughness, sheen, skin, cornea of each kind of her pieces (the girl thread's table, plans/girl_body/redesign_dec22/src/girl_design_server.gd)
 const GIRL_KIND := {"skin": [0.60, 0.10, 1.0, 0.0], "eye": [0.12, 0.8, 0.0, 1.0], "matte": [0.9, 0.0, 0.0, 0.0], "hair": [0.55, 0.35, 0.0, 0.0],
 	"suit": [0.80, 0.18, 0.0, 0.0], "shell": [0.60, 0.30, 0.0, 0.0], "light": [0.40, 0.4, 0.0, 0.0]}
-## the film of air before her face: bright at its edge, clear in the middle; drawn after the underwater view
-const GIRL_FILM := "shader_type spatial;
-render_mode blend_mix, depth_draw_never, cull_back, unshaded, shadows_disabled;
-void fragment() {
-	float f = 1.0 - clamp(dot(normalize(NORMAL), normalize(VIEW)), 0.0, 1.0);
-	ALBEDO = vec3(0.62, 0.93, 0.95); ALPHA = 0.015 + 0.80 * pow(f, 3.6) * smoothstep(1.0, 0.93, f);
-}"
-
 func _girl(h: Node3D, file: String, at: Transform3D) -> void:
 	var code := FileAccess.get_file_as_string(file.get_base_dir().path_join("girl_design.gdshader"))
 	var skin := Shader.new(); skin.code = code; var cast := Shader.new(); cast.code = code.replace("cull_back", "cull_front").replace("NORMAL * 0.009", "NORMAL * 0.001")
-	var air := Shader.new(); air.code = GIRL_FILM; var film := ShaderMaterial.new(); film.shader = air; film.render_priority = 3
+	var glass := GDScript.new(); glass.source_code = FileAccess.get_file_as_string(file.get_base_dir().path_join("film.gd")); glass.reload()
+	var air := Shader.new(); air.code = glass.get_script_constant_map().CODE; var films := {}   # the dome fades out before it meets the bands; the bubbles are clear with a bright rim
+	for k in ["film", "film_b", "bubbles"]:
+		var m := ShaderMaterial.new(); m.shader = air; m.render_priority = 3; films[k] = m   # over the underwater view
+	films.film.set_shader_parameter("faded", 1.0); films.bubbles.set_shader_parameter("base", 0.10); films.bubbles.set_shader_parameter("edge", 0.95); films.bubbles.set_shader_parameter("power", 1.8)
 	var caster := ShaderMaterial.new(); caster.shader = cast; var kinds := {}
 	for k in GIRL_KIND:
 		var m := ShaderMaterial.new(); m.shader = skin; kinds[k] = m; var v: Array = GIRL_KIND[k]
@@ -138,7 +136,7 @@ func _girl(h: Node3D, file: String, at: Transform3D) -> void:
 		var mesh := ArrayMesh.new(); mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
 		var caster_idx := f.get_buffer(int(p.get("s", 0)) * 12).to_int32_array()   # a coarser form for her shadow
 		var see_through: bool = String(p.name).begins_with("film") or p.name == "bubbles"
-		var mi := MeshInstance3D.new(); mi.mesh = mesh; mi.transform = at; mi.material_override = film if see_through else kinds[p.kind]
+		var mi := MeshInstance3D.new(); mi.mesh = mesh; mi.transform = at; mi.material_override = films.get(p.name, films.film_b) if see_through else kinds[p.kind]
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; h.add_child(mi)
 		if see_through: continue
 		# the far side of each closed piece casts her shadow, or the soft sun filter finds the lit skin itself and draws dots on it
