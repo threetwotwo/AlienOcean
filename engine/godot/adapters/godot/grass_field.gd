@@ -419,10 +419,9 @@ static func bend_limit(b: Vector2) -> Vector2:
 
 ## look/ribbon_grass.gdshader's curve on the CPU, for the same check: where height share h of a leaf of length 1 is, for the lean of its
 ## foot and tip and the push d (tip) and 0.6 d (foot), both in leaf lengths.
-const RIBBON_BOW := 2.0
 const RIBBON_FOOT := 0.18
 static func ribbon_dir(foot: Vector2, tip: Vector2, d: Vector2, h: float) -> Vector3:
-	var b := foot.lerp(tip, lerpf(RIBBON_FOOT, 1.0, pow(h, RIBBON_BOW))) + d * lerpf(0.6, 1.0, h) * (h / 0.62)
+	var b := foot.lerp(tip, lerpf(RIBBON_FOOT, 1.0, h * h * (2.0 - h * h))) + d * lerpf(0.6, 1.0, h) * (h / 0.62)
 	var m := b.length()
 	if m > 1.7: b *= (1.7 + 0.65 * tanh((m - 1.7) / 0.65)) / m; m = b.length()
 	return Vector3(b.x * sin(m) / m, cos(m), b.y * sin(m) / m) if m > 1e-5 else Vector3.UP

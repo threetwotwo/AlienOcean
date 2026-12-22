@@ -14,7 +14,6 @@ uniform float thin_end = 26.0;
 uniform float thin_min = 0.125;        // the share of leaves left at thin_end
 uniform float edge_share = 0.35;      // a leaf is a shallow channel, not a sheet: seen edge-on it still shows this share of its width
 uniform float min_px = 1.5;           // no leaf is drawn thinner than this many pixels, also seen edge-on
-uniform float bow = 2.0;              // where along the leaf it turns over: 1 = evenly, more = nearer the tip
 uniform float foot_share = 0.18;       // the share of its lean a leaf already has where it leaves the sand
 uniform float twist = 0.7;           // rad: how far a leaf turns about itself, root to tip (each its own share)
 uniform float stiff_lo = 0.6;         // s: the foot's answer to the water
@@ -37,7 +36,7 @@ void sway2(vec2 at, float ago, float t0, float t1, out vec2 d0, out vec2 d1) {  
 }
 
 vec2 lean(float h, vec2 foot, vec2 tip, vec2 d0, vec2 d1, float L) {   // the turn from upright at height share h, as a vector (rad)
-	float s = mix(foot_share, 1.0, pow(h, bow));
+	float s = mix(foot_share, 1.0, h * h * (2.0 - h * h));     // it turns over in its middle third; its free end is straight, as nothing pulls beyond it
 	return soft_cap(mix(foot, tip, s) + (d0 * (1.0 - h) + d1 * h) * (h / (0.62 * L)), 1.7, 2.35);
 }
 

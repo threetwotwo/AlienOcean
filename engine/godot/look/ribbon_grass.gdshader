@@ -37,13 +37,13 @@ varying float u11;     // -1 .. 1 across
 varying float open_;   // light left at this point, 1 = nothing above
 varying float age;
 varying float tone;
-varying float far_;     // 0 near, 1 from 14 m on
+varying float far_;     // 0 near, 1 from 11 m on
 varying float crown;   // the sunlit top of the bed: from afar it reads as one broad band, not as single tips
 
 void vertex() {
 	h01 = ribbon_h(MODEL_MATRIX, UV, UV2); u11 = UV.x * 2.0 - 1.0; age = INSTANCE_CUSTOM.y; tone = INSTANCE_CUSTOM.w;
 	Leaf f = ribbon_leaf(MODEL_MATRIX, COLOR, INSTANCE_CUSTOM.x, h01, u11, UV2.x, CAMERA_POSITION_WORLD, PROJECTION_MATRIX, VIEWPORT_SIZE.y, TIME);
-	far_ = PROJECTION_MATRIX[3][3] > 0.5 ? 0.0 : smoothstep(5.0, 14.0, distance(MODEL_MATRIX[3].xyz, CAMERA_POSITION_WORLD));
+	far_ = PROJECTION_MATRIX[3][3] > 0.5 ? 0.0 : smoothstep(3.5, 11.0, distance(MODEL_MATRIX[3].xyz, CAMERA_POSITION_WORLD));
 	open_ = exp(-canopy_k * (1.0 - 0.5 * far_) * max(1.0 - f.y / max(INSTANCE_CUSTOM.z, 0.1), 0.0));     // a far leaf stands for eight, of which the eye meets the sunlit ones first
 	crown = smoothstep(0.35, 0.95, f.y / max(INSTANCE_CUSTOM.z, 0.1));
 	wpos = f.p; nrm = f.up; acr = f.across;
@@ -62,7 +62,7 @@ void fragment() {
 	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);                // the upper face's, for both faces (the engine turns it over on back faces)
 	vec3 c = mix(col_root, mix(col_mid, col_old, 0.6 * smoothstep(0.6, 1.0, age)), smoothstep(0.2, 0.85, open_));
 	c = mix(c, mix(col_tip, col_old, 0.6 * smoothstep(0.6, 1.0, age)), 0.8 * mix(smoothstep(0.62, 1.0, h01) * smoothstep(0.6, 1.0, open_), crown, far_));
-	c *= 1.0 + 0.13 * tone;
+	c *= 1.0 + tone * vec3(0.16, 0.11, 0.05);           // the lighter ones yellower, the deeper ones bluer
 	c *= 1.0 - 0.10 * fine * exp(-9.0 * u11 * u11);     // the thick middle, a soft midrib along the fold
 	ALBEDO = c;
 	ROUGHNESS = 0.95; SPECULAR = 0.04;

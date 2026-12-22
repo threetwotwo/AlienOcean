@@ -74,7 +74,7 @@ func _run() -> void:
 		for i in 64: len_ += GrassField.ribbon_pos(foot, tip, push, (i + 1) / 64.0).distance_to(GrassField.ribbon_pos(foot, tip, push, i / 64.0))
 		far = maxf(far, absf(len_ - 1.0))
 	var rs := FileAccess.get_file_as_string("res://look/ribbon_leaf.gdshaderinc"); var off := []
-	for needle in ["uniform float bow = %s;" % GrassField.RIBBON_BOW, "uniform float foot_share = %s;" % GrassField.RIBBON_FOOT, "float s = mix(foot_share, 1.0, pow(h, bow));", "(d0 * (1.0 - h) + d1 * h) * (h / (0.62 * L)), 1.7, 2.35)", "d0 += q * 0.6; d1 += q;", "s * s * (3.0 - 2.0 * s) * L * 1.6 * clamp(p.w / 0.3, 0.0, 1.0)",
+	for needle in ["uniform float foot_share = %s;" % GrassField.RIBBON_FOOT, "float s = mix(foot_share, 1.0, h * h * (2.0 - h * h));", "(d0 * (1.0 - h) + d1 * h) * (h / (0.62 * L)), 1.7, 2.35)", "d0 += q * 0.6; d1 += q;", "s * s * (3.0 - 2.0 * s) * L * 1.6 * clamp(p.w / 0.3, 0.0, 1.0)",
 			"root + dir_of(mix(foot, tip, 0.45)) * L * 0.92", "0.173927 * (dir_of(lean(h * 0.069432"]:
 		if not needle in rs: off.append(needle)
 	var j3 := far < 0.03 and off.is_empty()
