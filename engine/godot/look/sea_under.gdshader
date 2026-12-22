@@ -270,7 +270,8 @@ void fragment() {
 			vec2 f_gr = vec2(floor_top(f_h.xy + vec2(e, 0.0)) - floor_top(f_h.xy - vec2(e, 0.0)), floor_top(f_h.xy + vec2(0.0, e)) - floor_top(f_h.xy - vec2(0.0, e))) / (2.0 * e);
 			vec3 f_n = sea_gdt(normalize(vec3(-f_gr, 1.0)));
 			float z_h = max(water_y - f_h.z, 0.0), z_t = max(water_y - floor_top(f_in), 0.0);
-			vec3 e_h = water_es0 * w_Td(z_h) * max(dot(f_n, water_sun_w), 0.0) / max(water_sun_w.y, 0.2) + PI * w_fill(z_h, 0.5 + 0.5 * f_n.y);
+			float f_w = water_style > 0.5 && water_style < 1.5 ? 0.25 : 0.0;   // the rock's own light law (style_light wrap_k), so a wall and its image are lit alike
+			vec3 e_h = water_es0 * w_Td(z_h) * clamp((dot(f_n, water_sun_w) + f_w) / (1.0 + f_w), 0.0, 1.0) / max((water_sun_w.y + f_w) / (1.0 + f_w), 0.2) + PI * w_fill(z_h, 0.5 + 0.5 * f_n.y);
 			vec3 e_t = water_es0 * w_Td(z_t) + PI * w_fill(z_t, 1.0);
 			fl = floor_light(f_in);
 			fl = fl.x >= 0.0 ? fl * min(e_h / max(e_t, vec3(1e-6)), vec3(1.0)) : floor_light(f_h.xy);

@@ -101,7 +101,7 @@ func _ready() -> void:
 	clock = SimClock.new(h0, 1.0 / Engine.physics_ticks_per_second)
 	clock.hours_per_second = hours_per_second
 	# the world: light, sky, exposure, water (engine thread)
-	world_root = WorldRoot.new(); world_root.tide_on = tide_on; world_root.interior_lux = interior_lux; world_root.hours = h0
+	world_root = WorldRoot.new(); world_root.tide_on = tide_on; world_root.interior_lux = interior_lux; world_root.hours = h0; world_root.sim_clock = clock
 	add_child(world_root)
 	lagoon = Node3D.new(); lagoon.name = "Lagoon"; add_child(lagoon)
 	_build_lagoon()

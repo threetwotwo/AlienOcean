@@ -413,10 +413,11 @@ vec3 w_lamp_k(vec3 wpos) {
 
 // STYLE A (nemo, water_style 1, round A1 toward v7c): a grade on the finished colour. Cool near-white near (v7c sand b* 4),
 // a clean deep blue with distance: one smooth gradient, no saturation step at the horizon (no violet: red not lifted over green)
+global uniform float water_far_paint;   // the far repaint below (1 = today); AO_FAR_PAINT=0 = the water keeps the colour its haze gives it
 vec3 w_nemo(vec3 c, float L) {
 	float f = smoothstep(0.0, 1.0, 1.0 - exp(-L / 40.0));
 	float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
 	vec3 cool = c * mix(vec3(0.93, 1.0, 1.06), vec3(1.0), water_sand_warm);   // AO_SAND_WARM: the near cool tint eased off (Gary 14 Dec: warmer, inviting sand)
 	vec3 blue = mix(c, vec3(l) * vec3(0.05, 1.25, 1.30), 0.8) * 0.85;   // A1: far hue held to v7c's bluest tone (~43/-16/-20), no added chroma
-	return max(mix(cool, blue, f), vec3(0.0));
+	return max(mix(cool, blue, f * water_far_paint), vec3(0.0));
 }
