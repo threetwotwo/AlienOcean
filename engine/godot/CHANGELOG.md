@@ -1,5 +1,9 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (22 Dec 2026, swimmer views + lead): the sea stays out of the mask pictures
+- `tools/coherence_shots.gd` hides what a mask or depth picture must not show by render layer, not by `visible`. Since PR 435 the sea decides each frame whether it is drawn, so it switched itself back on and
+  stood in every mask: a bare view counted as full of life. `tests/roam_check.py` now refuses a mask in which more than 10 % of the pixels have no class colour (planted case in `test_roam_check.py`).
+
 ## 0.6.0-dev (22 Dec 2026, seagrass): one combed bed, and a clear sand path to the gate
 - A leaf now has one rule for every length (look/ribbon_leaf.gdshaderinc 0.3.0): it rises for half its length, rolls over once in the direction of the current and lets its end
   trail (lean = h3 (4 - 3h)). It used to bend most at its very tip, so from 4 m the top of a bed broke into short dashes. It narrows to a round end.

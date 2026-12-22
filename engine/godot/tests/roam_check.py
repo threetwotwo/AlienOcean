@@ -40,7 +40,9 @@ def height(v, h, w):
 def measure(mask, depth, v):
     names = list(COL)
     pal = np.array([COL[n] for n in names], np.int32)
-    k = ((mask[..., None, :].astype(np.int32) - pal) ** 2).sum(-1).argmin(-1)
+    D = ((mask[..., None, :].astype(np.int32) - pal) ** 2).sum(-1); k = D.argmin(-1)
+    off = float((D.min(-1) > 60 ** 2).mean())     # flat class colours only, bar the smoothed edges: more means something drew itself into the mask
+    if off > 0.10: raise SystemExit(f"{v['name']}: {100 * off:.0f} % of the mask is no class colour, so nothing here can be measured (22 Dec: the sea stood in every mask and an empty view counted as full)")
     d = depth.astype(np.float32) / 255.0 * DEPTH_M
     share = {n: float((k == i).mean()) for i, n in enumerate(names)}
     life = np.isin(k, [names.index(n) for n in CORAL + ("grass", "fish", "shell")])

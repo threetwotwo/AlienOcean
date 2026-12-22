@@ -452,7 +452,7 @@ func _override(s: String) -> void:
 		var hide := false
 		for h in HIDE: if p.contains(h): hide = true
 		if hide:
-			if x.visible: hidden.append(x); x.visible = false
+			if x.layers != 0: hidden.append([x, x.layers]); x.layers = 0      # by layer, not by visible: a node that picks what it draws each frame (SeaSurface 0.4.0) switched itself on again and stood in the mask
 			continue
 		saved[x] = x.material_override
 		if s == "depth": x.material_override = _depth()
@@ -499,7 +499,7 @@ func _restore() -> void:
 	for x in saved: if is_instance_valid(x): x.material_override = saved[x]
 	if lvl != null: for c in lvl.reef_cells: (c as ReefCell).set_override(Callable())
 	saved.clear()
-	for x in hidden: if is_instance_valid(x): x.visible = true
+	for h in hidden: if is_instance_valid(h[0]): h[0].layers = h[1]
 	hidden.clear()
 	if cam_env_saved != null or cam_comp_saved != null or stage != "beauty":
 		g.cam.environment = cam_env_saved; g.cam.compositor = cam_comp_saved
