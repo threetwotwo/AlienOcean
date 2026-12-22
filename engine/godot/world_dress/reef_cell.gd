@@ -38,10 +38,11 @@ const BUDGET_MS := 0.3
 @export var centre := Vector3.ZERO                   # every entry's rows are relative to this (cell centre at sea level)
 const DRAW_BUDGET_MS := 0.25
 const END := 80.0
-const PICK_MARGIN := 0.75                          # the worker picks with this slack, so it reruns only every MOVE_M of eye travel (round 3: 1.5/1.0 gave the 20k close level 3x its drawn share)
-const MOVE_M := 0.5
+const PICK_MARGIN := 0.5                          # the worker picks with this slack, so it reruns only every MOVE_M of eye travel (round 3: 1.5/1.0 gave the 20k close level 3x its drawn share)
+const MOVE_M := 0.35
 const TURN_DEG := 12.0                             # ... or every TURN_DEG/2 of view turn: the pick keeps a frustum this much wider than the camera's on every side
-const NEAR_KEEP := 4.0
+const NEAR_KEEP := 2.0
+const HID_FROM := 4.0
 const ALL_ROUND := 0xffffff
 ## 19 Dec (in-game critic gc087: a 1 m leather on the gate wall drew as crumpled paper with flat facets): the measured windows bound the
 ## SILHOUETTE error (<= 1 px at the lib's measuring view, 1920 px / 90 deg); a coarse level's normals and flat planes show long before
@@ -208,7 +209,7 @@ func _pick(eye: Vector3, view := []) -> void:      # worker thread: reads only t
 		# outside the widened frustum (each side moved out by the colony's own drawn size): never given (d = 1e9 drops it from every level)
 		var z := v.dot(fz); var g := 2.4 * radius[i]
 		if z <= -g or absf(v.dot(rx)) > th * maxf(z, 0.0) + g * sqrt(1.0 + th * th) or absf(v.dot(uy)) > tv * maxf(z, 0.0) + g * sqrt(1.0 + tv * tv): d[i] = 1e9
-		elif hid and not (seen_from[i] >> side_of(-v)) & 1: d[i] = 1e9
+		elif hid and l > HID_FROM and not (seen_from[i] >> side_of(-v)) & 1: d[i] = 1e9      # the bits were made for an eye 3 m off or more (garden_reef.py SEE): a nearer one may stand between the coral and the rock that hides it
 	var out := []
 	for m in draw_mm.size():
 		var ids: PackedInt32Array = draw_ids[m]; var src: PackedFloat32Array = draw_src[m]; var win: Vector3 = _win[m] if m < _win.size() else draw_win[m]
