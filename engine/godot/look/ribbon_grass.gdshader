@@ -18,10 +18,10 @@ render_mode blend_mix, cull_disabled, diffuse_lambert, specular_schlick_ggx, wor
 
 uniform float channel = 0.55;         // how rounded a leaf's face is shaded across its width
 uniform vec3 col_root : source_color = vec3(0.13, 0.25, 0.20);
-uniform vec3 col_mid : source_color = vec3(0.27, 0.44, 0.33);     // the leaf's own green, most of its length
-uniform vec3 col_tip : source_color = vec3(0.45, 0.62, 0.46);     // the palest, on the last hand's breadth only
-uniform vec3 col_old : source_color = vec3(0.38, 0.50, 0.35);
-uniform vec3 col_through : source_color = vec3(0.36, 0.64, 0.44);   // light that has passed through a leaf
+uniform vec3 col_mid : source_color = vec3(0.26, 0.43, 0.29);     // the leaf's own green, most of its length
+uniform vec3 col_tip : source_color = vec3(0.44, 0.60, 0.40);     // the palest, on the last hand's breadth only
+uniform vec3 col_old : source_color = vec3(0.38, 0.485, 0.30);
+uniform vec3 col_through : source_color = vec3(0.375, 0.63, 0.385);   // light that has passed through a leaf
 uniform float through_k = 1.0;
 uniform float canopy_k = 1.2;         // how fast light is lost going down into the meadow (leaf area over a point at the sand)
 uniform float sheen = 0.10;           // velvet: pale at grazing angles

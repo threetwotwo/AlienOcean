@@ -66,9 +66,9 @@ def runners(F, pts, rng):
             if rng.random() < 0.35: tips.append((s, t2 + rng.choice([-1, 1]) * np.radians(rng.uniform(50, 70)), k + 1))
     for x, z, _, k in list(tufts):                              # the front: a runner that has met bare sand goes on over it, a young shoot every hand or two
         p = np.array([x, z])
-        if F.rim(p) > 0.16 or rng.random() > 0.4: continue
+        if F.rim(p) > 0.22 or rng.random() > 0.75: continue
         v = F.outward(p); th = np.arctan2(v[1], v[0]) + rng.normal(0, 0.4)
-        for i in range(rng.integers(1, 5)):
+        for i in range(rng.integers(1, 6)):
             th += rng.normal(0, 0.3); p = p + rng.uniform(0.2, 0.42) * np.array([np.cos(th), np.sin(th)])
             if F.rim(p) > 0.0 or near(p, 0.17): break
             put(p, th, k + 1 + i)
