@@ -77,10 +77,12 @@ func _run() -> void:
 			for i in range(1, 63):
 				var c: Vector2 = side[0] + side[1] * 0.4 * i
 				var a := _down(space, c.x - side[2].x * 0.001, c.y - side[2].y * 0.001, 1, excl); var b := _down(space, c.x + side[2].x * 0.001, c.y + side[2].y * 0.001, 1, excl)
-				if a.is_empty() or b.is_empty() or fl.is_ancestor_of(b.collider): continue
+				if a.is_empty() or b.is_empty() or fl.is_ancestor_of(b.collider) or fl._hard.is_ancestor_of(a.collider) or fl._hard.is_ancestor_of(b.collider): continue   # sand against the neighbour's sand: a loose stone lying across the line is no step
 				step = maxf(step, absf(a.position.y - b.position.y)); edge += 1
 	check("LF1 the pack is the floor", fl.stats.replaced == st.replaces.size() and hole == 0 and old == 0, "%d rays, %d holes, %d on level tiles" % [n, hole, old])
-	check("LF2 no step at its edge", edge > 0 and step <= 0.001, "%.4f m over %d points" % [step, edge])
+	if edge == 0 and st.replaces.size() == 16:      # the pack is the whole level (4 x 4 tiles): no level tile is left beside it, so its rim is held to the level's own ground by the builder's measure
+		check("LF2 no step at its edge", float(st.checks.edge_step_max_m) <= 0.001, "%.5f m against the level's own rim (measured by the builder)" % st.checks.edge_step_max_m)
+	else: check("LF2 no step at its edge", edge > 0 and step <= 0.001, "%.4f m over %d points" % [step, edge])
 	var dy := 0.0; var skirts := 0; var on_sand := []; var nh := 0
 	for e in d.items:
 		if e.kind == "rock": dy = maxf(dy, absf(e.node.global_position.y - float(ys[[e.p, e.item.at]])))
