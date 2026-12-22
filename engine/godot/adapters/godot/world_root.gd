@@ -41,7 +41,7 @@ const UNDER_WHITE_FADE_M := 0.20      # v183: faded in over the camera's first 0
 @export var fill_occluded := true          # the water's fill light goes through Godot's ambient, so SSAO / SSIL occlude it (false = as before, unoccluded)
 @export var cdom := 0.015                  # art lever (a real condition): yellow substance in the water. 0.015 = clear lagoon water: blue outlasts green,
                                            # so distance fades to blue (Gary card 28 Nov 03:03Z; was 0.05, the old key frame; Unreal 0.03)
-@export var scat_k := float(OS.get_environment("AO_SCAT")) if OS.get_environment("AO_SCAT") != "" else (3.2 if REDONE else (0.80 if GLOW_DE else 0.20) if STYLE == "nemo" else 0.40)   # style A: b(550) 0.04 with the delta-Eddington haze (blind pair gde won 4/4 both runs, 21 Dec; the clearest Case-1 open ocean, 0.044); 0.20 with the old lobe (gscat 19 Dec); AO_SCAT=0.4 = Unreal LOOK_SET;   # art lever (a real condition): particles in the water; less = clearer
+@export var scat_k := float(OS.get_environment("AO_SCAT")) if OS.get_environment("AO_SCAT") != "" else (2.4 if REDONE else (0.80 if GLOW_DE else 0.20) if STYLE == "nemo" else 0.40)   # style A: b(550) 0.04 with the delta-Eddington haze (blind pair gde won 4/4 both runs, 21 Dec; the clearest Case-1 open ocean, 0.044); 0.20 with the old lobe (gscat 19 Dec); AO_SCAT=0.4 = Unreal LOOK_SET;   # art lever (a real condition): particles in the water; less = clearer
 @export var sky_fill_k := 0.8              # art lever: share of the sky's light that enters the water (1 = physical: 11 % of the light on the
                                            # 4 m sand at noon). The key frame (Blender, 28 Nov passes) has 7 %: 0.6 here. Feeds the fill, the GI's
                                            # water light field and the haze alike. Gary picked 0.8, between the two (card, 28 Nov 02:02Z).
@@ -123,7 +123,7 @@ static var STYLE := AoStyle.current()
 static var GLOW_DE := OS.get_environment("AO_GLOW_DE") == "1" or (STYLE == "nemo" and OS.get_environment("AO_GLOW_DE") != "0")
 ## THE LAGOON'S WATER AND LIGHT, REDONE (water and light thread, 22 Dec 2026; Gary: "root fixes, instead of just trying to match keyframe in
 ## blender"). One set, on together in style A, each with its own switch below; AO_LAGOON_LIGHT=0 = all of it off (the look of 97b6c1f).
-##   distance: AO_FAR_PAINT, AO_SCAT, AO_VIEW_RED, AO_GLOW_EXACT
+##   distance: AO_FAR_PAINT, AO_FAR_TINT, AO_SCAT, AO_VIEW_RED, AO_GLOW_EXACT
 ##   light on things: AO_REEF_LIGHT (in place of SDFGI and SSIL), AO_AO_BOUNCE, AO_SUN_LINEAR
 ## Built but OFF, their own next steps (critics, 22 Dec: today's surface reads more like water): the calm ceiling with the reef in it
 ## (AO_UNDER_*, AO_MIRROR_FLOOR_E=2) and the broad shafts (AO_GOD_WIDE, AO_ROCK_SHADE).
@@ -752,6 +752,7 @@ func apply(cam_y: float) -> Dictionary:
 		agx_fx.depth_gain = dg * Vector3.ONE.lerp(uw, kw)
 		agx_fx.grade_far = (GRADE_FAR_M if grade_deep_only else 0.0) if pre_grade else -1.0
 		agx_fx.teal_trim = teal_trim; agx_fx.deep_lift = deep_lift
+		agx_fx.far_share = lerpf(1.0, FAR_TINT, lagoon_share(water_y))
 		agx_fx.grade_floor = _grade_floor(water_y, cam_y) if grade_deep_only else 0.0
 	# the seabed's depth under the eye (core/world/bathymetry.gd), for the god rays' dark gaps (look/god_rays.gdshaderinc): the
 	# lagoon's floor depth everywhere made them end 1 m under the eye in open water, so the gaps were floored away
@@ -982,6 +983,9 @@ func lagoon_share(water_y: float) -> float:
 ## Style A's old far repaint (look/water_physics w_nemo): FAR_PAINT = its share left in the lagoon. The deep keeps all of it: Gary's deep blue
 ## (5 and 21 Dec) was picked with it on, and without it 100 m down reads 60 % bluer
 static var FAR_PAINT := _pick("AO_FAR_PAINT", 0.0, 1.0)
+## The open sea's grade by distance (look/agx_post.glsl: the camera balance x (.97, .87, 1.25) from 10 to 40 m, the abyss's darks lifted a stop
+## from 15 to 60 m): its share in the lagoon. It turned the far lagoon violet at dusk and lit a blue strip on the horizon at night (22 Dec)
+static var FAR_TINT := _pick("AO_FAR_TINT", 0.0, 1.0)
 static func _envf(k: String, d: float) -> float: return float(OS.get_environment(k)) if OS.get_environment(k) != "" else d
 
 func _push_water(water_y: float, sun_up_air: Vector3, beam_h_lux: float, sky_lux: float) -> void:

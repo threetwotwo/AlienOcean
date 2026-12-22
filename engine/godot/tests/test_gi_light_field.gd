@@ -3,11 +3,11 @@
 ## bounce (Eu), so SDFGI's escaping rays light an open floor exactly as the analytic fill (w_fill) does. Above water too (the GI
 ## lights the sand seen through the surface), with the sun's GI share cut to what enters the water.
 ## Checks: under_k on/off with the eye; Ek matches WaterOptics on the CPU; 0 < Eu < the light entering the water (at noon the sunlit
-## sand's Eu is ~2.4x the sky's Ek: the sun's beam is a light, not in Ek); SDFGI on by default, or the reef light in a world with a sea; screen quads kept out of GI.
+## sand's Eu is ~2.4x the sky's Ek: the sun's beam is a light, not in Ek); SDFGI on by default, or the reef light in a world with a sea; screen quads kept out of GI; the open sea's far look kept out of the lagoon.
 ## Run: godot --headless --path . --script res://tests/test_gi_light_field.gd [-- --fault]   (exit 0 = pass; --fault plants a wrong Ek)
 extends SceneTree
 
-func _init():
+func _initialize():
 	var fault := "--fault" in OS.get_cmdline_user_args()
 	var ok := true
 	var wr := WorldRoot.new(); root.add_child(wr)
@@ -40,5 +40,15 @@ func _init():
 	print("GI5 above: under_k ", m.get_shader_parameter("under_k"), "  sun indirect ", snappedf(wr.light.light_indirect_energy, 1e-3))
 	if float(m.get_shader_parameter("under_k")) != 1.0: ok = false; print("FAIL GI5 the GI reads the air sky above water")
 	if wr.light.light_indirect_energy >= 1.0 or wr.light.light_indirect_energy <= 0.0: ok = false; print("FAIL GI6 the GI takes the full air sun above water")
+	# the open sea's looks by distance (the fixed far blue, the far tint and the deep darks' lift) stay out of the lagoon and whole in the deep:
+	# in the lagoon they drew a navy band, then a strong blue strip that glowed at night (22 Dec)
+	if WorldRoot.REDONE and wr.agx_fx.enabled:
+		var far := []; await process_frame; cam.make_current()   # the depth is read from the active camera
+		for p in [Vector3(0, -1.2, 0), Vector3(700, -20, 0)]:
+			cam.global_position = p + Vector3.UP * wr.water.level
+			for i in 3: wr.apply(cam.global_position.y)   # the floor under the eye lags one push
+			far.append(1.0 if fault else wr.agx_fx.far_share)
+		print("GI7 the open sea's far look: lagoon ", snappedf(far[0], 1e-3), "  open water 20 m down ", snappedf(far[1], 1e-3))
+		if far[0] > 0.01 or far[1] < 0.99: ok = false; print("FAIL GI7 the open sea's far look reaches into the lagoon, or is missing in the deep")
 	print("PASS GI light field" if ok else "FAIL GI light field")
 	quit(0 if ok else 1)
