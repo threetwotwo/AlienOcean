@@ -29,7 +29,7 @@ var girl_capsule_fn = null          # Callable() -> [centre, axis, half_len] (he
 var flow_sway := false              # the blades sway in the water's own current (WaterSway writes it), else on two fixed sines
 const SWAY_TAU := 3.0               # s: how slowly a blade of stiffness 1 comes back to rest
 var comb := Vector2(0.8, 0.6)       # the way the water runs over the meadow on average (GameRoot sets it from the lagoon's own current)
-var shares: Array = TIERS           # the sets this style draws (ribbon: one more, all leaves on a coarser ribbon)
+var shares: Array = TIERS           # the sets this style draws (ribbon: two more, all leaves on smoother and on coarser ribbons)
 var current_dir := Vector2(0.8, 0.6)  # the meadow's comb direction (matches the shader's current_dir)
 var seat_mask := Substrate.GROUND_MASK   # physics layers the planting ray hits: the still world, never a swimmer
 var schools: Array = []             # FishSchool nodes (their _cur positions are world space)
@@ -106,7 +106,7 @@ const STYLES := {
 	"ribbon": {"meadow": "res://world_dress/seagrass_meadow.json", "shader": "res://look/ribbon_grass.gdshader", "shade": "res://look/ribbon_shade.gdshader", "shade_share": 0.6, "tau": 5.0,
 		"par": {"thin_start": 6.0, "thin_end": 26.0}},
 }
-const DEFAULT_OF := {"nemo": "nemo_tile"}   # style A draws the tiles' own blades (22 Dec, won blind in key, wide and gate, both runs)
+const DEFAULT_OF := {"nemo": "ribbon"}   # style A: the meadow rebuilt from scratch (22 Dec); before it, the tiles' own blades (nemo_tile, the way back)
 ## AO_GRASS_STYLE names an entry of STYLES as it is: nemo = the straps before 22 Dec (the way back), or a trial variant judged blind
 ## before it replaces the style's own (nemo_g2 = nemo).
 var style: Dictionary = STYLES.get(OS.get_environment("AO_GRASS_STYLE").replace("nemo_g2", "nemo") if OS.get_environment("AO_GRASS_STYLE") != "" else String(DEFAULT_OF.get(AoStyle.current(), AoStyle.current())), {})

@@ -1,6 +1,6 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
-## 0.6.0-dev (22 Dec 2026, seagrass): the meadow rebuilt from scratch (AO_GRASS_STYLE=ribbon, off until it wins its blind pair)
+## 0.6.0-dev (22 Dec 2026, seagrass): the meadow rebuilt from scratch, now the default (AO_GRASS_STYLE=nemo_tile = the way back)
 - Why every earlier meadow read as combed wire: one leaf stood on each point of an even field. Tape seagrass grows as a runner with a small sheaf of
   leaves every hand's breadth. tools/lagoon_dress/grow_meadow.py grows it that way on the ground the tiles cover (world_dress/seagrass_meadow.json):
   11,460 leaves, 3 to 5 a sheaf, 25 mm wide and 0.86 m long at the median. One slow field (about 1.5 m from swell to swell) sets height, spacing and
