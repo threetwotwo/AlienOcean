@@ -39,7 +39,7 @@ HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))   # rubble_rule.py is shared with the later line
 import rubble_rule as RR
 
-VERSION = '0.9.0'   # 0.9.0 (22 Dec): the sand alone, no stone sheets or convex stones (--set sheets=1 = 0.8.1). 0.8.1 = 0.8.0 (the Blender key frame's floor) + every rock's foot (22 Dec, Gary: root fixes, not a stage set for four cameras)
+VERSION = '0.9.1'   # 0.9.0 (22 Dec): the sand alone, no stone sheets or convex stones (--set sheets=1 = 0.8.1). 0.8.1 = 0.8.0 (the Blender key frame's floor) + every rock's foot (22 Dec, Gary: root fixes, not a stage set for four cameras)
 P = dict(
     rock_kinds=['SB_', 'v8_head_', 'v8_bommie_', 'v8_pinnacle_'],   # overridden by manifest 'rock_kinds' if present
     knoll_role='dead-coral outcrop',   # manifest stand-in knolls the floor replaces with pavement highs (--knolls drop)
@@ -76,6 +76,7 @@ P = dict(
     plate_form=0.03,   # m: height of the worn rises on a plate's top; rises carry turf (0 = 0.8.0's flat, pale tops: a rug close up)
     every_rock=True, foot_r=0.45, foot_clear=2.0,   # 0.8.1: every rock at least foot_r in radius has bare plates where the current runs fastest along its foot (unless a slab is within foot_clear) and an apron in its lee
     sheets=False,        # True: 0.8.1's stone sheets and convex stones. Stone at the sand is now the rocks' own feet, coral_base.py and shed_rubble.py (game_floor.py)
+    ramp_l=0.5, ramp_h=0.10, ramp_max=0.13,   # m: 0.9.1, the sand ramp at a rock's foot: how far it reaches, its height as a share of the rock's, the most
     slab_gate=1.0,       # weight of the gate lane (chan) in the slab field
     slab_h=0.08,         # m: slab top over the surrounding sand (+-30 % undulation; bar < 0.15)
     slab_lap=0.035,      # m: sand laps the slab edges up to this (+- noise at 0.35 m): a ragged waterline, not a ring
@@ -528,6 +529,10 @@ def build(man, pdir, out, res=0.05, bounds=None, seed=1, knolls='drop', log=prin
         d = np.hypot(G.X[sl] - mx, G.Y[sl] - my) / r0
         mound[sl] += hh * np.clip(1 - d, 0, 1) ** 1.6 - hh * cr * np.exp(-(d / 0.16) ** 2)
     z = z + mound * sstep(0.05, 0.1, t)
+    if not P['sheets']:      # 0.9.1: sand leans on every rock in one broad soft ramp, higher in the lee; the hard scour and drift lines at a foot go
+        near = np.exp(-(d_rock / P['ramp_l']) ** 2); lee_ = ndimage.gaussian_filter(1 - face_up, 0.4 / res)
+        z = z + near * (ndimage.gaussian_filter(z, 0.35 / res) - z) + np.clip(P['ramp_h'] * h_near, 0.04, P['ramp_max']) * near * (0.55 + 0.45 * lee_) * (1 + 0.25 * smooth_noise(G, rng, 1.2, 2) / 0.6)
+        z = z + sstep(1.0, 0.5, d_rock) * (ndimage.gaussian_filter(z, 0.12 / res) - z)
     log(f'layers: pavement + veneer, {nslab} slabs from {len(hills)} free colonies, {len(M)} mounds ({time.time()-t0:.0f} s)')
     # L1 rubble as aprons (critic r1: no loose scatter): each break drops a CLUSTER of 5-9 pieces in three sizes (head, fist, knuckle),
     # the biggest against the rock, which settles as one along the current and slope (rubble_rule v11 settle law) and is kept only

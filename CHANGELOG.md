@@ -4,6 +4,10 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## The lagoon floor next to rock and under corals (22 Dec, lagoon floor thread)
+- Broken coral: one pile per rock, only in its lee, few and chunky, 30-60 % buried (shed_rubble.py 0.4.0). A coral on open sand stands on a low rounded lump of old reef (coral_base.py 0.2.0). A soft sand ramp at every rock foot (generator 0.9.1). Why: tools/floor/FLOOR.md.
+- The built floor adds 175 thousand triangles over the plain sand tiles (523 thousand before). Pack v091_l0427 supersedes v090_l0427.
+
 ## The lagoon floor without stone sheets (22 Dec, lagoon floor thread)
 - The limestone sheets and convex stones are gone. The floor is bare sand, the reef's own broken coral in the lee of every rock (tools/floor/shed_rubble.py 0.3.0), and a low heap of fused old coral under the 10 corals that stand out on open sand (coral_base.py). No outline is drawn: stone ends where it goes under the sand. Why: tools/floor/FLOOR.md "No more stone sheets".
 - Rock feet belong to the rock pieces; the floor lays no stone against them.
