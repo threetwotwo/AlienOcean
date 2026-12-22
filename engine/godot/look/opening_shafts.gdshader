@@ -10,6 +10,7 @@ render_mode unshaded, blend_add, cull_disabled, depth_draw_never, fog_disabled, 
 
 uniform sampler2D depth_tex : hint_depth_texture, filter_nearest;
 uniform float shaft_k = 0.12;
+uniform float through_roof = 0.0;   // 1 = the beam comes through a hole in a roof: lit as the open water is, not as the dim room (WorldRoot.roof_light is in water_fog_k)
 
 varying vec3 v_w;
 varying vec2 v_uv;
@@ -48,5 +49,6 @@ void fragment() {
 	float breathe = 0.8 + 0.2 * sin(TIME * 0.35 + v_cust.z) * sin(TIME * 0.23 + 1.7 * v_cust.z);
 	float z0 = water_y - cam.y;
 	vec3 bg = w_glow(V, z0, w_glow_reach());             // the water behind, as the eye's own ray sees it
+	bg /= mix(1.0, max(water_fog_k, 0.02), through_roof);
 	ALBEDO = bg * shaft_k * v_cust.w * across * along * soft * nearf * breathe * water_exposure;
 }

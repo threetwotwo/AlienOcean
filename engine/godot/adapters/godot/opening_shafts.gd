@@ -42,6 +42,33 @@ static func _h(i: int, k: int) -> float:
 	var v := sin(float(i) * 127.1 + float(k) * 311.7) * 43758.5453
 	return v - floor(v)
 
+## Beams through the openings of a cave (23 Dec 2026, open world map thread), for a level with a roof (adapters/godot/sky_share.gd): holes =
+## [{"at": [x, y, z] the middle of the hole (record frame: x east, y north, z up from the water), "r": m, "foot": z the light lands on, "n": count,
+## "w": [min, max] m}]. Each card hangs along today's sun THROUGH its hole down to its foot; the rock itself hides the part above the roof. The light in
+## a beam is the open water's, however dark the room (shader: through_roof).
+static var ROOF_K := float(OS.get_environment("AO_ROOF_SHAFT_K")) if OS.get_environment("AO_ROOF_SHAFT_K") != "" else 1.6      # the beam over the open water's own light. GUESS, by eye in grey
+var holes := []
+var _sun := Vector3.ZERO
+
+func setup_holes(h: Array) -> void:
+	holes = h
+	var i := 0; var cs: Array[Color] = []
+	for q in holes:
+		var wr: Array = q.get("w", [0.5, 1.3])
+		for k in int(q.get("n", 5)):
+			cs.append(Color(lerpf(float(wr[0]), float(wr[1]), _h(i, 3)), 1.0, _h(i, 4) * 6.283, (0.7 + 0.6 * _h(i, 5)) * float(q.get("k", 1.0)))); i += 1
+	_build(cs, ROOF_K); (material_override as ShaderMaterial).set_shader_parameter("through_roof", 1.0)
+
+## sun = the refracted sun under water, toward the sun; cheap: nothing is done until it has moved
+func aim(sun: Vector3) -> void:
+	if holes.is_empty() or sun.distance_to(_sun) < 0.003: return
+	_sun = sun; var i := 0
+	for q in holes:
+		var n := int(q.get("n", 5)); var foot := float(q.foot); var down: float = float(q.at[2]) - foot
+		for k in n:
+			var a := float(k) * 2.39996 + _h(i, 1) * 0.6; var rr := float(q.get("r", 2.0)) * sqrt((float(k) + 0.5) / float(n)) * (0.75 + 0.2 * _h(i, 2))
+			multimesh.set_instance_transform(i, Transform3D(Basis.IDENTITY, Vector3(float(q.at[0]) + cos(a) * rr - sun.x / sun.y * down, foot + water_y, -float(q.at[1]) + sin(a) * rr - sun.z / sun.y * down))); i += 1
+
 func setup(path: String) -> void:
 	var f := FileAccess.open(path, FileAccess.READ)
 	if f == null:
@@ -68,17 +95,22 @@ func setup(path: String) -> void:
 			cs.append(Color(lerpf(float(wr[0]), float(wr[1]), _h(i, 3)), depth, _h(i, 4) * 6.283, 0.7 + 0.6 * _h(i, 5)))
 			i += 1
 	dc.free()
+	_build(cs, SHAFT_K)
+	for j in xs.size(): multimesh.set_instance_transform(j, xs[j])
+	print("OpeningShafts: %d shafts from %s" % [xs.size(), path])
+
+func _build(cs: Array[Color], k: float) -> void:
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.use_custom_data = true
 	var q := QuadMesh.new(); q.size = Vector2(1, 1)
 	mm.mesh = q
-	mm.instance_count = xs.size()
-	for j in xs.size():
-		mm.set_instance_transform(j, xs[j]); mm.set_instance_custom_data(j, cs[j])
+	mm.instance_count = cs.size()
+	for j in cs.size():
+		mm.set_instance_custom_data(j, cs[j])
 	multimesh = mm
 	var m := ShaderMaterial.new(); m.shader = load("res://look/opening_shafts.gdshader")
-	m.set_shader_parameter("shaft_k", SHAFT_K)
+	m.set_shader_parameter("shaft_k", k)
 	m.render_priority = 2          # after the underwater view (0) and the sea's underside (1)
 	material_override = m
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -86,4 +118,3 @@ func setup(path: String) -> void:
 	extra_cull_margin = 64.0
 	layers = 1 << 3                # the eye's own layer: the sea floor map's captures skip it
 	top_level = true
-	print("OpeningShafts: %d shafts from %s" % [xs.size(), path])
