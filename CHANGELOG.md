@@ -5,6 +5,9 @@ Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory inde
 day the milestone was reached.
 
 
+## Fish maker: style A fins keep their rays (22 Dec, fish thread)
+- The game trevally's fins were flat blue shapes: the maker paints every ray and its relief, then the style export shrank the fin atlas to 32 px, 10 texels across a 20-ray fin. The density was read by area, where a falcate fin's narrow lobe counts as dense. Now it is read on the fin the atlas serves worst, and each ray's spacing keeps 4 texels (ao_style.fin_size): 304 px for the trevally, about 100 kB more in the near model. Mip maps still melt the rays away with distance, so nothing thin shimmers. No new geometry.
+
 ## Fish maker: one skin where a fin leaves the body; wide coats build (22 Dec, fish thread)
 - The body's coat and the fins were painted apart and met at a line: the tail stalk ended in a square cut of another colour (dE 20 to 47) and a side fin lay on the flank like a sticker. Now the skin takes the fin's own ground colour where the fin comes out of it (measured on the built body, not at the root line, which lies under the skin), dull as a fin, and runs back to the coat over a short way. Only the ground between the marks turns: spots, stripes and bars run on to the fin; the fin's foot is solid, not a film (maps.join_coat). Every species, every fin. Check JC1 (dE at most 5 at the line, planted fault: no join).
 - Coats with a few wide bars or lines never finished (damsel, snapper, goatfish, butterflyfish: over 30 minutes each): a pattern 0.9 body lengths apart on points 0.0035 apart took 324 explicit sub-steps a step. Past 8 sub-steps the solver now takes Runge-Kutta-Legendre stages (coat/grow_rd.js SUPER_MIN), whose number grows with the square root of that; same marks as before (correlation 1.000 on spots), coats under 8 are unchanged to the bit. Damsel and snapper coats grow in under 10 minutes.
