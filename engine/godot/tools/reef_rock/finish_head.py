@@ -16,9 +16,9 @@ import grid as G
 from grid import vnoise
 from grow_head import surface, families
 
-PALETTE = {  # sRGB bytes. One paint box: warm stone where the sun is, cooler and rosier the less light a face gets; one broad change from top to foot, never grey, never black.
+PALETTE = {  # sRGB bytes. One paint box: stone a clear step cooler than the sand even in the sun, cooler and rosier the less light a face gets; one broad change from top to foot, never grey, never black.
     # The rock is the middle tone of the lagoon: sunlit stone gives back a bit over half of what the sand does, or it has no weight beside it
-    'sun': (162, 150, 138), 'wall': (150, 136, 148), 'deep': (138, 120, 142), 'film': (186, 175, 157), 'young': (168, 157, 154), 'crust': (170, 132, 140), 'crust2': (146, 128, 150), 'turf': (142, 135, 114), 'bite': (200, 190, 178)}
+    'sun': (160, 153, 149), 'wall': (150, 139, 151), 'deep': (142, 127, 147), 'film': (184, 177, 166), 'young': (167, 162, 162), 'crust': (170, 134, 143), 'crust2': (146, 130, 152), 'turf': (140, 136, 118), 'bite': (200, 192, 184)}
 
 
 def lin(c): c = np.asarray(c, float) / 255; return np.where(c <= 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4)
