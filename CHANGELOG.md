@@ -5,6 +5,12 @@ Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory inde
 day the milestone was reached.
 
 
+## Fish maker: back and belly fins have ray bones (22 Dec, fish thread)
+- EXP-FIN-1: a back or belly fin only followed the spine, a stiff board in the swim clip (rubric 11 Dec, motion M-c 3/20). Now one ray bone per spine bone its soft rays are rooted on (rig.median_bones), hinged on the fin's base line. In swim_loop the soft rays lean out over the body by about 0.7 of the sway at their own root, an eighth of a beat later (between trout, Drucker & Lauder 2005, and bluegill, Standen & Lauder 2005); spines ride the trunk, and a ray two fins share stays shut. Check RG4 (planted fault: fins that only follow the spine). Bone budget P7 30 -> 44 (trevally 41).
+- Schools swim without bones: the share and each vertex's distance behind its ray's root ride in COLOR_0 G and B of the fins, and creature_school.gdshader adds the same lean. Exports without the channel (all shipped today) draw as before; the trevally re-ships with the next maker lever.
+- A pectoral whose insertion would not widen when asked was rebuilt for ever: the needlefish never finished building (fins.paired_sheet). Fixed; the board now also survives a stuck species.
+- Open: the moorish idol fails RG4 (lean 0.24 under 0.35): its record files the streamer, a spine in life, as a soft ray.
+
 ## Reef tools: which colony covers which pixel (22 Dec, reef life)
 - build_cells.gd --glb_rows <json> lists the colony behind every triangle of the reef GLB; tools/reef/cam_share.py casts one ray per pixel of a manifest camera against that GLB and the rock and gives each colony's true share of the frame. No game change. First use: Blender reef v077 vs game lock v098b in the key view, 7.2 % vs 5.4 % of the frame (project files plans/look/keyframe_parity_dec22/reef_diff_v077_v098b.md). It replaces the ellipsoid estimate of 20 Dec, which had the order the wrong way round.
 

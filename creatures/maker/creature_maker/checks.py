@@ -2141,7 +2141,7 @@ def pose_checks(C, V, rec, jaw_w=None, sweep=True):
     return R
 
 
-BONES_MAX = 30         # DEFAULT (P7): 10 spine + jaw + throat bar (hyoid) + maxilla + premaxilla + rictus + 2 covers + 2 cover fans + 2 x 2 paired-fin
+BONES_MAX = 44         # DEFAULT (P7): 30 + up to 14 ray bones in the back and belly fins (rig.median_bones, one per spine bone under soft rays). The 30: 10 spine + jaw + throat bar (hyoid) + maxilla + premaxilla + rictus + 2 covers + 2 cover fans + 2 x 2 paired-fin
                        # bones + 3 caudal. Was 24 before the throat bar, 25 before the upper jaw, 27 before the covers' fans, 29 before the rictus (EXP-HEAD-1). Godot
                        # skins any bone count; the draw cost is per vertex (4 weights)
 P6_BACK_MAX = 1e-4      # DEFAULT: share of skin texels that may face into the skin (single rays at the tail pole); a face baked
@@ -3201,6 +3201,8 @@ def rig_check(C, V, rec, record_path, planted=False):
                            'RG2 (a paired fin all on its root bone)': not run(fin_fault='rigid')['RG2_pass'],
                            'RG3 (the caudal fin all on its root bone)': not run(fin_fault='rigid')['RG3_pass'],
                            'RG2, RG3 (fin chains that do not trail: boards)': not (lambda r: r['RG2_pass'] or r['RG3_pass'])(run(clip_fault='board'))}
+        if any('edge_lean' in r for r in R.get('RG4_median', {}).values()):
+            R['RG_planted']['RG4 (back and belly fins that only follow the spine)'] = not run(fin_fault='rigid')['RG4_pass']
         if 'PR6_pass' in R:
             R['RG_planted']['PR6 (the pectoral fan never opens: no stroke, rays held)'] = not run(clip_fault='nofold')['PR6_pass']
             R['RG_planted']['PR7 (fins as boards: the margin rides the body)'] = not run(clip_fault='board')['PR7_pass']
