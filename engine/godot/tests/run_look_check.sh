@@ -1,15 +1,15 @@
 #!/bin/bash
 # Look checks that read the rendered image (tests/look_check.py LC1-LC3), with their planted faults. Needs a GPU renderer:
 # cloud = VK_ICD_FILENAMES=/opt/lavapipe/lvp_icd.json + XVFB="xvfb-run -a". Needs the lagoon and fish assets and the approved
-# frames (python3 tools/fetch_assets.py). 6 renders, about 30-40 min on a 4-core cloud machine. exit 0 = all green.
+# frames (python3 tools/fetch_assets.py). 4 renders, about 20-30 min on a 4-core cloud machine. exit 0 = all green.
 #   LC1 approved look: the waterline views (tools/waterline_shots.gd, Gary's two 28 Nov views, 3 frames each) and the school
 #       from above, against approved frames in assets/look_refs/ (assets.lock.json). Validated against the real fault: the
 #       refraction before PR #186 (233692c) changes 18-24 blocks by 15-19 delta E; reruns of one build change none.
 #       Planted fault here: a 30 % copy of each frame 40 px lower (the shape of the ghost) must FAIL.
 #       A deliberate look change: LOOK_REFS_UPDATE=1 tests/run_look_check.sh re-approves; upload the new frames to the project
 #       files (plans/look_refs/), update their md5 in assets.lock.json, and show the before/after in the PR.
-#   LC2 fish camouflage: tools/school_film.gd scene "above", fish shown / hidden / mask; planted fault SCHOOL_NO_BACK=1 (the
-#       maker's one-colour sand coat before PR #189) must FAIL.
+#   LC2 fish camouflage: tools/school_film.gd scene "above", fish shown / hidden / mask; planted fault: every fish
+#       60 % dissolved into the water behind it must FAIL.
 #   LC3 flashes: the waterline bursts; planted fault: a 0.3 spike in one block must FAIL.
 set -u
 export GALLIVM_PERF=${GALLIVM_PERF:-no_aos_sampling}   # cloud renderer: without it Godot loses most of the bounce light (CHANGELOG 22 Dec); no effect on a real GPU
@@ -38,7 +38,6 @@ mkdir -p "$OUT/new"; cp "$OUT"/wl/wl_*.png "$OUT/new/"
 python3 tests/look_check.py flash "$OUT/wl" | grep -E "^(PASS|FAIL)"; [ "${PIPESTATUS[0]}" = 0 ] || rc=1
 if python3 tests/look_check.py flash "$OUT/wl" --fault > /dev/null; then echo "LC3 PLANTED FAULT spike NOT CAUGHT"; rc=1; else echo "LC3 planted fault spike caught"; fi
 render_school shown; render_school hidden SCHOOL_HIDE_FISH=1; render_school mask SCHOOL_MASK_FISH=1
-render_school noback SCHOOL_NO_BACK=1; render_school noback_hidden SCHOOL_NO_BACK=1 SCHOOL_HIDE_FISH=1
 cp "$OUT/sc_shown/f_0060.png" "$OUT/new/school_above_f0060.png" 2>/dev/null
 if [ "${LOOK_REFS_UPDATE:-0}" = 1 ]; then python3 tests/look_check.py ref "$OUT/new" "$REFS" --update; fi
 python3 tests/look_check.py ref "$OUT/new" "$REFS" --save-map "$OUT" | grep -E "^(PASS|FAIL)"; [ "${PIPESTATUS[0]}" = 0 ] || rc=1
@@ -54,6 +53,6 @@ for p in glob.glob(os.path.join(o, "new", "*.png")):
 EOF2
 if python3 tests/look_check.py ref "$OUT/new_fault" "$REFS" > /dev/null; then echo "LC1 PLANTED FAULT ghost NOT CAUGHT"; rc=1; else echo "LC1 planted fault ghost caught"; fi
 python3 tests/look_check.py contrast "$OUT/sc_shown" "$OUT/sc_hidden" "$OUT/sc_mask" | grep -E "^(PASS|FAIL)"; [ "${PIPESTATUS[0]}" = 0 ] || rc=1
-if python3 tests/look_check.py contrast "$OUT/sc_noback" "$OUT/sc_noback_hidden" "$OUT/sc_mask" > /dev/null; then echo "LC2 PLANTED FAULT noback NOT CAUGHT"; rc=1; else echo "LC2 planted fault noback caught"; fi
+if python3 tests/look_check.py contrast "$OUT/sc_shown" "$OUT/sc_hidden" "$OUT/sc_mask" --fault > /dev/null; then echo "LC2 PLANTED FAULT dissolved fish NOT CAUGHT"; rc=1; else echo "LC2 planted fault dissolved fish caught"; fi
 echo "== LOOK CHECK result: $([ $rc = 0 ] && echo ALL GREEN || echo FAILURES)"
 exit $rc

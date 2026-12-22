@@ -17,6 +17,19 @@ day the milestone was reached.
 - roam_check.py no longer stops when a zone has no rock in any view.
 - grow_islands.js --opt <name>: the new heads go in an optional group (AO_DRESS_OPT), for a trial on the same layout version.
 - tools/roam_shots.sh: one command for lit pictures from places nobody has tuned on; it picks a fresh seed and logs it.
+## The frame's cost, part by part (22 Dec, 60 fps thread)
+- perf_runner --census by_part (tools/perf_runner/part_groups.gd): finds every part the level draws from the scene itself (rock heads, shadow copies, each kind of coral and reef colony, the built floor, seagrass), hides one at a time and counts its triangles and draws in the camera and the sun shadow. The old census needed a switch per part and could not see the reef colonies.
+## The lagoon's swell is 9 cm, and the plants move in the water's own current (22 Dec, Gary's pick)
+- SeaSpectrum.LAGOON.swell_hs 0.03 -> 0.09 m: one height for the drawn surface, the current under it, the girl, the fish, the particles and the plants. The swell keeps its 12 s rhythm. motes.gd reads the same setting instead of its own copy.
+- AO_GRASS_FLOW is on (0 = the way back): seagrass answers the current slowly (it comes to rest over 3 s), sea fans nod and spring back sooner (0.7 s), hard corals stay still. New adapters/godot/water_sway.gd: one node hands the current to every plant material that joins it. tests/test_plant_sway.gd W6.
+- The seven look references are renewed: waterline from above within 2.8 dE of the old ones, low views 3.5-5.9 dE in 2-3 of 480 blocks (a coral moved onto its rock, PR 425), school from above 3.5 dE (the surface moves).
+
+## Corals keep their own colours at the foot (22 Dec, lagoon surfaces thread)
+- The sand film meant for rock feet was laid over the lowest 12-24 cm of every coral, up to half of a small one: a brain coral read as a pale stone and the teal finger corals vanished. Sand now settles only where a piece stands on sand (DressCell.seat asks Substrate.is_soft at the seat). In the lagoon that is the loose coral rubble; all the living corals stand on rock. Rocks are unchanged. Rule agreed with the floor thread. tests/test_dress_cell.gd D8.
+
+## The big rocks read their relief the right way round again (22 Dec, lagoon surfaces thread)
+- Patches with straight, stepped edges on every big rock since the grey repaint of 19 Dec: the repaint wrote the files without tangents (the frame a normal map is read in), and Godot's run-time loader does not rebuild them unless asked. It made up a frame per vertex, on average 113 degrees off on head S14, so each map piece's relief pointed its own way. GlbLoader.load_scene(path, tangents) now asks for real ones (0.03 degrees off) for every piece drawn with a bake, and repaint_pieces.py keeps them in the file. All 12 v8 heads, the arch and the other baked rocks.
+- tests/test_dress_cell.gd D9 (planted fault: the same load without asking, 90 degrees off).
 
 ## Rock heads cast their shadow from a light copy (22 Dec, 60 fps thread)
 - New world_dress/shadow_copy.gd: each rock head DressCell places gets a shadow-only copy from the mesh's own LOD (worst error 35 mm), pulled in 0.2 of that error so it does not shade its own rock. The drawn rock is unchanged and casts nothing. 30 heads: 608,501 -> 148,099 triangles per shadow pass.

@@ -20,6 +20,7 @@ var _shadow_copies := {}     # piece/mesh/scale -> ShadowCopy.make's answer
 var stats := {"items": 0, "tris": 0, "hulls": 0, "concave": 0, "soft": 0, "missing": []}
 var _seabed: ShaderMaterial
 var _sheet_mat: ShaderMaterial = null
+const FAN_TAU := 0.7      # s: a sea fan's horny branches are stiff, so it nods with the swell and springs back sooner than a seagrass blade (3 s)
 var _space: PhysicsDirectSpaceState3D = null
 var _excl: Array = []
 var _cam_ground := {}        # cam name -> [sand y under at, sand y under look] (seat() fills it)
@@ -154,8 +155,9 @@ func _template(p: String) -> Node3D:
 	if cache.has(p): return cache[p]
 	var path := pieces_dir.path_join(p + ".glb")
 	if _style_piece(p): path = style_dir.path_join(p + ".glb")
-	if _baked_material(p) != null: path = _bake_dir(p).path_join(p + ".glb")   # the baked copy carries the bake's UVs
-	var sc := GlbLoader.load_scene(path)    # imported GLBs bring their LODs and shadow meshes
+	var baked := _baked_material(p) != null
+	if baked: path = _bake_dir(p).path_join(p + ".glb")   # the baked copy carries the bake's UVs
+	var sc := GlbLoader.load_scene(path, baked)    # imported GLBs bring their LODs and shadow meshes
 	if sc == null:
 		stats.missing.append(p); cache[p] = null; return null
 	cache[p] = sc
@@ -230,7 +232,7 @@ func _material_for(kind: String, p := "") -> Material:
 		if ground_material: return ground_material
 		var m := _seabed.duplicate(); m.set_shader_parameter("sand_lock", 1.0); m.set_shader_parameter("skirt_k", 0.0); return m
 	if p.begins_with("kf_fan"):   # sea fans: membrane vertices (COLOR.a 0.5, kf_paint from colony.js v79 sheet) get back-light transmission
-		if _sheet_mat == null: _sheet_mat = _seabed.duplicate(); _sheet_mat.set_shader_parameter("sheet_k", 1.0)
+		if _sheet_mat == null: _sheet_mat = _seabed.duplicate(); _sheet_mat.set_shader_parameter("sheet_k", 1.0); WaterSway.join(_sheet_mat, FAN_TAU)
 		return _sheet_mat
 	return _seabed
 
@@ -299,6 +301,8 @@ func _add(it: Dictionary, p: String) -> void:
 			for si in vis.mesh.get_surface_count(): vis.set_surface_override_material(si, mat)
 			if kind == "skirt" and seam and vis.mesh is ArrayMesh and (vis.mesh.surface_get_format(0) & Mesh.ARRAY_FORMAT_TEX_UV2) != 0:
 				vis.set_instance_shader_parameter("contact_k", 1.0)   # the skirt's UV2.x contact shade; a skirt without UV2 (older export) stays unshaded, never black
+			if mat == _sheet_mat and mat != null:
+				var vb := xf * vis.mesh.get_aabb(); vis.set_instance_shader_parameter("sway_h", maxf(vb.end.y * s, 0.05))   # its height over its foot (m)
 			holder.add_child(vis); stats.tris += vis.mesh.get_faces().size() / 3
 			if kind == "rock" and ShadowCopy.on:   # every rock head's sun shadow comes from a light copy (world_dress/shadow_copy.gd)
 				var ck := "%s/%s/%.2f" % [p, n, s]
@@ -329,8 +333,7 @@ const GROUND_MASK := 1
 ## ground, everything but the hard-seated colonies and the grass is seated on that (LayeredFloor.LEVEL_GROUND), as are the cameras.
 var layered_floor := {}
 ## Before build(). The painted sand film at a ROCK's foot goes too (seat() leaves its seat_y unset): it is a level band over the level's ground, and
-## this floor has relief (under the key ledge the sand lies 15 cm lower, and the band hung over it as a pale wall). A coral keeps its film: it is seated
-## on the very ground its foot meets (22 Dec: without it the near staghorns went from cream to grey-teal, and a small brain coral showed bright orange).
+## this floor has relief (under the key ledge the sand lies 15 cm lower, and the band hung over it as a pale wall).
 func stand_on(stamp: Dictionary) -> void:
 	layered_floor = stamp
 
@@ -378,7 +381,11 @@ func seat(space: PhysicsDirectSpaceState3D, sink := 0.015) -> Dictionary:
 			var uy: float = under.position.y + float(moved.get(under.rid, 0.0))
 			if uy > gy: gy = uy; hit = under
 		var dy := (gy - sink - bb.position.y) if keep else (gy + float(e.item.at[2]) - h.global_position.y)
-		if e.kind != "skirt" and e.kind != "grass" and (layered_floor.is_empty() or e.kind != "rock"):   # the sand it was seated on, for the sediment skirt
+		# the sand it was seated on, for the sediment skirt. A piece that rests on rock has no sand to settle on it (22 Dec: every lagoon
+		# coral stands on a rock head, and the lowest 12-24 cm of each, up to half a small colony, was painted sand). The built floor
+		# brings its own sand up to the rocks' feet
+		e["on_sand"] = Substrate.is_soft(hit.collider, hit.position)
+		if e.on_sand and e.kind != "skirt" and e.kind != "grass" and (layered_floor.is_empty() or e.kind != "rock"):
 			for mi in h.find_children("*", "MeshInstance3D", false, false): (mi as MeshInstance3D).set_instance_shader_parameter("seat_y", gy)
 		h.global_position.y += dy; rep.seated += 1; rep.dy.append(snappedf(dy, 0.001)); moved[h.get_node("Body").get_rid()] = dy
 		e["seat_rid"] = hit.rid; e["seat_probe"] = probe

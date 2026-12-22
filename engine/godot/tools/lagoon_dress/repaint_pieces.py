@@ -47,7 +47,7 @@ def repaint(src, out_dir):
         me.color_attributes.active_color = a; me.color_attributes.render_color_index = 0
     out = os.path.join(out_dir, os.path.basename(src))
     bpy.ops.export_scene.gltf(filepath=out, export_format='GLB', export_vertex_color='ACTIVE', export_all_vertex_colors=False,
-                              export_texcoords=True, export_normals=True, export_apply=False, export_yup=True, export_materials='NONE')
+                              export_texcoords=True, export_normals=True, export_tangents=True, export_apply=False, export_yup=True, export_materials='NONE')
     print('REPAINTED', os.path.basename(src), 'max diff vs old COLOR_0 %.4f' % worst)
 
 if __name__ == '__main__':

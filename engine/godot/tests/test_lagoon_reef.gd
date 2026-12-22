@@ -1,13 +1,18 @@
+## 0.2.0 (22 Dec, floating corals): R1g seats the layout as the game does (tools/reef/game_ground.gd) and measures every colony's foot against the drawn rock,
+## plates and sand: a layout or floor change that moves the rocks fails here until the reef follows (tools/reef/ride.py). Planted fault inside: the
+## reef lifted 10 cm must fail.
 ## Lagoon reef budget 0.1.0 (reef life thread, 18 Dec 2026; gap 6 of the in-game critique: the game lagoon is ~70 % bare sand, the lever is
 ## the v8 reef in the game). The flat-world reef cells (tools/reef/build_cells.gd --world flat --manifest lagoon_v8) drawn at the game's
 ## own budget rows of tests/test_reef_cell.gd, at every camera of the dress manifest (all cells at once: the lagoon is one place):
 ##   R6 triangles given <= 1.5M, drawn <= 400k, draw calls <= 350 (worst camera); R7 main-thread add <= 1 ms a cell, file <= 6 MB.
-## Seating (R1) is the build's own seat check (build_cells drops floaters; cells_report dropped_floating), so it is not repeated here.
+## R1 is the build's own seat check on the ground it was GIVEN (build_cells drops floaters); R1g is the ground the game draws.
 ## No game, no renderer frames: it runs without the 9-11 GB game render (cloud lavapipe OOMs with game + reef).
 ## Run: xvfb-run -a godot --path . --rendering-driver vulkan --script res://tests/test_lagoon_reef.gd -- \
 ##        --cells res://assets/world/reef/cells_lagoon_v8 --lib res://assets/world/reef/lib_v8e --manifest res://world_dress/lagoon_v8.json
 extends SceneTree
 
+const FLOAT_M := 0.03      # a foot this far over the ground reads as floating
+const FLOAT_MAX := 0.01    # share of colonies allowed to
 const YAW := 0.92806851863861
 const ANCHOR := Vector2(24.0, 20.0)
 var args := {"cells": "res://assets/world/reef/cells_lagoon_v8", "lib": "res://assets/world/reef/lib_v8e", "manifest": "res://world_dress/lagoon_v8.json"}
@@ -27,6 +32,23 @@ func _init() -> void:
 	for i in range(0, a.size() - 1, 2): args[a[i].trim_prefix("--")] = a[i + 1]
 	ReefCell.MATS = [String(args.lib).path_join("reef.tres")]
 	_run.call_deferred()
+
+func _grounded(cells: Array[ReefCell]) -> void:
+	var g := await ReefGameGround.build(self, String(args.manifest), "res://assets/world/lagoon_keyframe")
+	if g == null: check("R1g the game's ground builds", false, "see the error above"); return
+	await g.solid(self)
+	var space := root.get_world_3d().direct_space_state
+	var n := 0; var over := 0; var lifted := 0; var worst := []
+	for c in cells:
+		for i in c.seat.size():
+			var p := c.global_transform * c.seat[i]; var nn := c.seat_n[i].normalized(); var r: float = c.radius[i]
+			var d := g.gap(space, p, nn, r); n += 1
+			if d > FLOAT_M: over += 1; worst.append([snappedf(d, 0.01), String(c.name), i])
+			if g.gap(space, p + Vector3.UP * 0.10, nn, r) > FLOAT_M: lifted += 1
+	worst.sort_custom(func(a, b): return a[0] > b[0])
+	check("R1g colonies standing > 3 cm over the ground the game draws <= 1 %", n > 0 and over <= FLOAT_MAX * n, "%d of %d, worst [m, cell, row] %s" % [over, n, str(worst.slice(0, 5))])
+	check("R1g planted fault: the reef lifted 10 cm is caught", lifted > FLOAT_MAX * n, "%d of %d" % [lifted, n])
+	g.lagoon.queue_free()
 
 func _run() -> void:
 	var cells: Array[ReefCell] = []
@@ -61,6 +83,7 @@ func _run() -> void:
 			if path.begins_with("res://assets/") and not lock_txt.contains("engine/godot/" + path.trim_prefix("res://")): unlocked.append(path)
 		if String(args.cells).begins_with("res://assets/world/reef/cells_lagoon_v8") and not lock_txt.contains("engine/godot/" + p.trim_prefix("res://")): unlocked.append(p)
 	check("R0 every mesh the cells use is in assets.lock.json", not lock_txt.is_empty() and unlocked.is_empty(), "%d unlocked: %s" % [unlocked.size(), str(unlocked.slice(0, 6))])
+	await _grounded(cells)
 	await physics_frame
 	var man: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(args.manifest))
 	var cams: Dictionary = man.get("cams", {}).duplicate()

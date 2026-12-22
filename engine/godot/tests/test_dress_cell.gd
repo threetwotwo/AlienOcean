@@ -5,6 +5,8 @@
 ## D6 a "seat": "hard" coral rests on the rock under it (key frame v7 seat_z), a plain one on the sand.
 ## D7 the manifest's `schools` (v8 life): an entry with path/count/size/species/tether/anchor becomes that GameRoot school config
 ## (every point through to_world, a path school's home on its path); a manifest without `schools` -> TestLevel's fixed homes.
+## D8 the sediment skirt's sand height is written to pieces that stand on sand only, never to a coral on a rock.
+## D9 a piece drawn with a normal map gets real tangents (along its UVs) when its file has none; the same load without asking must fail.
 ## Planted fault: a keep-clear volume moved onto the rock must be REPORTED (proves D3 can fail).
 extends SceneTree
 
@@ -42,7 +44,7 @@ func _init():
 	process_frame.connect(_run, CONNECT_ONE_SHOT)
 
 func _run():
-	var floor := StaticBody3D.new(); var cs := CollisionShape3D.new(); var bx := BoxShape3D.new(); bx.size = Vector3(200, 1, 200)
+	var floor := StaticBody3D.new(); floor.name = "t_floor"; var cs := CollisionShape3D.new(); var bx := BoxShape3D.new(); bx.size = Vector3(200, 1, 200)
 	cs.shape = bx; cs.position = Vector3(0, -0.8, 0); floor.add_child(cs); root.add_child(floor)   # ground top at y = -0.3
 	var d := DressCell.new(); root.add_child(d); d.setup(DIR + "/t.json", ProjectSettings.globalize_path(DIR)); d.build()
 	check("D4 axis map", DressCell.kf([1.0, 2.0, 3.0]).is_equal_approx(Vector3(1, 3, -2)))
@@ -57,6 +59,11 @@ func _run():
 	check("D2 rock base on ground", absf(rock.global_position.y - (-0.3)) < 0.001, str(rock.global_position.y))
 	check("D2 grass roots 1.5 cm in", absf(d._aabb_world(grass).position.y - (-0.315)) < 0.002, str(d._aabb_world(grass).position.y))
 	check("D6 hard coral on the rock", absf(d.items[2].node.global_position.y - (-0.3 + 1.0 - 0.04)) < 0.001, str(d.items[2].node.global_position.y))
+	var sandy := []
+	for it in d.items:
+		var mi: MeshInstance3D = it.node.find_children("*", "MeshInstance3D", false, false)[0]
+		var y = mi.get_instance_shader_parameter("seat_y"); sandy.append(y != null and float(y) > -9999.0)   # -10000 = the shader's own "no sand"
+	check("D8 sand settles on the pieces that stand on sand, not on corals on rock", sandy == [true, false, false, true, false, true], str(sandy))
 	check("D6b hard coral listed before its rock rests on the seated rock", absf(d.items[4].node.global_position.y - (-0.3 + 1.0 - 0.04)) < 0.001, str(d.items[4].node.global_position.y))
 	check("D6 plain coral on the sand", absf(d.items[3].node.global_position.y - (-0.3)) < 0.001, str(d.items[3].node.global_position.y))
 	var kc: Array = d.cam("k")
@@ -65,9 +72,33 @@ func _run():
 	check("D3 keep-clear empty", d.keep_clear_report(space).is_empty(), str(d.keep_clear_report(space)))
 	d.manifest.keep_clear[0].at = [0.0, 3.0, 0.5]   # planted fault: the school volume inside the rock
 	check("D3 planted fault caught", not d.keep_clear_report(space).is_empty())
+	_tangent_checks()
 	_schools_checks()
 	print("DRESS CELL ", "PASS" if fails == 0 else "FAIL (%d)" % fails)
 	quit(1 if fails else 0)
+
+## Mean angle (deg) between a loaded sphere's tangents and its own u direction (round the axis), poles left out.
+func _tangent_error(tangents: bool) -> float:
+	var r := GlbLoader.load_scene(ProjectSettings.globalize_path(DIR).path_join("ball.glb"), tangents)
+	var a: Array = r.find_children("*", "MeshInstance3D", true, false)[0].mesh.surface_get_arrays(0); r.free()
+	var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]; var t = a[Mesh.ARRAY_TANGENT]
+	if t == null: return 180.0
+	var sum := 0.0; var n := 0
+	for i in v.size():
+		if absf(v[i].y) > 0.7: continue
+		sum += rad_to_deg(Vector3(t[i * 4], t[i * 4 + 1], t[i * 4 + 2]).angle_to(Vector3(v[i].z, 0.0, -v[i].x))); n += 1
+	return sum / n
+
+func _tangent_checks() -> void:
+	var arr := SphereMesh.new().get_mesh_arrays(); arr[Mesh.ARRAY_TANGENT] = null
+	for i in arr[Mesh.ARRAY_VERTEX].size(): arr[Mesh.ARRAY_VERTEX][i] *= 2.0   # radius 1 m
+	var m := ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr); _write("ball", {"ball": m})
+	var path := ProjectSettings.globalize_path(DIR).path_join("ball.glb"); var b := FileAccess.get_file_as_bytes(path)
+	var at := b.slice(20, b.decode_u32(12) + 20).get_string_from_ascii().find("\"TANGENT\"")   # Godot writes the frame it made up: hide it under a private name
+	if at >= 0: b[at + 21] = 95; var f := FileAccess.open(path, FileAccess.WRITE); f.store_buffer(b); f.close()
+	var on := _tangent_error(true); var off := _tangent_error(false)
+	check("D9 a normal-mapped piece reads its relief along its own UVs", on < 3.0, "%.2f deg" % on)
+	check("D9 planted fault: without the flag the frame is wrong", off > 10.0, "%.1f deg" % off)
 
 func _schools_checks() -> void:
 	var man := {"name": "ts", "anchor": {"x": 10.0, "z": -4.0, "yaw_deg": 90.0}, "items": [], "schools": [

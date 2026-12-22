@@ -7,6 +7,9 @@
 ## Frame out: SurfGrow's (x = godot x, y = -godot z, z = godot y - surface_y). Skirts (sand banks round heads) count as ground.
 ## godot --headless --path . --script res://tools/reef/reef_skin_dress.gd -- --manifest <json> --pieces <dir> --out <skin.json>
 ##   [--bounds "x0,y0,x1,y1"] (key-frame metres, default the manifest's items + 4 m) [--cell 64]
+##   [--game 1] THE GAME'S OWN GROUND (22 Dec, reef life; closes the STAND-IN above): the level's sand tiles, the built floor pack (LayeredFloor, --floor_pack,
+##   default the game's) and every rock and coral seated by DressCell.seat, exactly as TestLevel does it. Ground = the drawn sand; rock = the seated rocks +
+##   plates, rubble and coral rubble. Also writes coral_pts: surface points (3 cm) of every hand-placed coral as drawn: living coral is not ground.
 ##   [--floor <dir>] the layered floor (tools/floor/layered_floor.py --out dir): floor_soft.glb is the ground in place of the flat sand
 ##   stand-in; floor_hard.glb (exposed pavement) and rubble.glb are ROCK, so colonies seat on them (world rule R16 hard ground)
 extends SceneTree
@@ -33,12 +36,26 @@ static func _under_grid(n: Node3D, lift: Vector3, sg: Callable, lo: Array, hi: A
 					if ix < 0 or iy < 0 or ix >= nx or iy >= ny: continue
 					var k := iy * nx + ix; zmin[k] = minf(zmin[k], q.z); zmax[k] = maxf(zmax[k], q.z)
 	return {"x0": lo[0], "y0": lo[1], "step": step, "nx": nx, "ny": ny, "zmin": Array(zmin), "zmax": Array(zmax)}
+# surface points of a piece as drawn (skin frame), one per step cube, flat [x, y, z, ...]
+static func _surface_pts(n: Node3D, sg: Callable, step := 0.03) -> Array:
+	var seen := {}
+	for mi in n.find_children("*", "MeshInstance3D", true, false):
+		var fs: PackedVector3Array = mi.mesh.get_faces(); var xf: Transform3D = mi.global_transform
+		for t in range(0, fs.size(), 3):
+			var a: Vector3 = sg.call(xf * fs[t]); var b: Vector3 = sg.call(xf * fs[t + 1]); var c: Vector3 = sg.call(xf * fs[t + 2])
+			var ns := maxi(1, int(ceil(maxf(a.distance_to(b), maxf(b.distance_to(c), c.distance_to(a))) / step)))
+			for i in ns + 1:
+				for j in ns + 1 - i:
+					var q := a + (b - a) * (float(i) / ns) + (c - a) * (float(j) / ns); seen[Vector3i((q / step).round())] = true
+	var out := []
+	for k in seen: out.append_array([snappedf(k.x * step, 0.01), snappedf(k.y * step, 0.01), snappedf(k.z * step, 0.01)])
+	return out
 static func _kf_kind(p: String) -> String:
 	var n := p.trim_prefix("kf_")
 	for k in KF_KINDS:
 		if n == k or n.begins_with(k + "_"): return k
 	return n.get_slice("_", 0)
-var args := {"manifest": "", "pieces": "", "out": "/tmp/skin_dress.json", "bounds": "", "cell": "64", "keep": "", "accent": "", "floor": "", "floor_rubble": "0"}
+var args := {"manifest": "", "pieces": "", "out": "/tmp/skin_dress.json", "bounds": "", "cell": "64", "keep": "", "accent": "", "floor": "", "floor_rubble": "0", "game": "0", "floor_pack": ""}
 
 func _init() -> void:
 	var a := OS.get_cmdline_user_args()
@@ -47,12 +64,17 @@ func _init() -> void:
 
 func _run() -> void:
 	var sy := 2.4
-	var d := DressCell.new()
-	d.setup(String(args.manifest), String(args.pieces))
-	if d.manifest.is_empty(): push_error("no manifest"); quit(1); return
+	var GAME := String(args.game) == "1"; var gg: ReefGameGround = null; var d: DressCell
+	if GAME:
+		gg = await ReefGameGround.build(self, String(args.manifest), String(args.pieces), String(args.floor_pack))
+		if gg == null: quit(1); return
+		d = gg.dress
+	else:
+		d = DressCell.new(); d.setup(String(args.manifest), String(args.pieces))
+		if d.manifest.is_empty(): push_error("no manifest"); quit(1); return
+		root.add_child(d)
+		d.build()
 	sy = float(d.manifest.get("water_z", 2.4))
-	root.add_child(d)
-	d.build()
 	var bx := []
 	if String(args.bounds) != "": bx = Array(String(args.bounds).split_floats(","))
 	else:
@@ -86,6 +108,22 @@ func _run() -> void:
 		sc.free(); return n
 	if FL != "":
 		floor_tris.call(FL + "/floor_soft.glb", pos, idx); nz = 0     # the floor's soft part is the ground: no flat grid
+	var world_tris := func(n: Node, up_only: bool) -> int:     # every drawn triangle under n, as it stands
+		var k0 := idx.size()
+		for mi in n.find_children("*", "MeshInstance3D", true, false):
+			var f: PackedVector3Array = (mi as MeshInstance3D).mesh.get_faces(); var xf: Transform3D = (mi as MeshInstance3D).global_transform
+			for k in range(0, f.size(), 3):
+				var a: Vector3 = xf * f[k]; var b: Vector3 = xf * f[k + 1]; var c: Vector3 = xf * f[k + 2]
+				if up_only and (maxf(a.x, maxf(b.x, c.x)) < x0 or minf(a.x, minf(b.x, c.x)) > x1 or maxf(a.z, maxf(b.z, c.z)) < z0 or minf(a.z, minf(b.z, c.z)) > z1): continue
+				var base := pos.size() / 3
+				for v in [a, c, b]:
+					var p: Vector3 = sg.call(v); pos.append_array([p.x, p.y, p.z])
+				idx.append_array([base, base + 1, base + 2])
+		return (idx.size() - k0) / 3
+	if GAME:
+		nz = 0; world_tris.call(gg.floor_, true)
+		for t in gg.lagoon.get_children():
+			if t != d and t != gg.floor_ and t != gg.floor_._hard: world_tris.call(t, true)     # the level's sand past the pack
 	for j in nz:
 		for i in nx:
 			var p: Vector3 = sg.call(Vector3(x0 + i, 0.0, z0 + j)); pos.append_array([p.x, p.y, p.z])
@@ -102,7 +140,7 @@ func _run() -> void:
 			var f: PackedVector3Array = (mi as MeshInstance3D).mesh.get_faces(); var xf: Transform3D = (mi as MeshInstance3D).global_transform
 			for k in range(0, f.size(), 3):
 				var a: Vector3 = xf * f[k]; var b: Vector3 = xf * f[k + 1]; var c: Vector3 = xf * f[k + 2]
-				if e.kind == "rock" and maxf(a.y, maxf(b.y, c.y)) < -0.02: continue     # rock buried in the sand (pieces sink into it): not habitat
+				if e.kind == "rock" and not GAME and maxf(a.y, maxf(b.y, c.y)) < -0.02: continue     # rock buried in the sand (pieces sink into it): not habitat
 				var base := pos.size() / 3
 				for v in [a, c, b]:   # get_faces winds clockwise from outside: flipped so (b-a)x(c-a) faces out in SurfGrow's frame
 					var p: Vector3 = sg.call(v); pos.append_array([p.x, p.y, p.z])
@@ -119,9 +157,16 @@ func _run() -> void:
 	for e in d.items:
 		if e.kind == "skirt": add_mesh.call(e); counts.skirt_pieces += 1
 	var rock_from := idx.size() / 3
+	var tri_piece := PackedInt32Array(); var pieces := []     # which rock each rock triangle belongs to, and how far seating moved that rock (game mode)
 	for e in d.items:
-		if e.kind == "rock": counts.rock_tris += add_mesh.call(e); counts.rock_pieces += 1
+		if e.kind == "rock":
+			tri_piece.resize(idx.size() / 3 - rock_from)
+			var k1 := tri_piece.size()
+			add_mesh.call(e); var k2 := idx.size() / 3 - rock_from; tri_piece.resize(k2)
+			for k in range(k1, k2): tri_piece[k] = pieces.size()
+			counts.rock_tris += k2 - k1; counts.rock_pieces += 1; pieces.append({"p": e.p, "dy": snappedf((e.node as Node3D).global_position.y - float(gg.y0[d.items.find(e)] if GAME else (e.node as Node3D).global_position.y), 0.0001)})
 	var piece_tris := idx.size() / 3 - rock_from
+	if GAME: counts.floor_hard_tris = world_tris.call(gg.floor_._hard, false); counts.rock_tris += counts.floor_hard_tris
 	if FL != "":     # exposed pavement and rubble are hard ground: rock for SurfGrow and the seat (hardGround)
 		counts.floor_hard_tris = floor_tris.call(FL + "/floor_hard.glb", pos, idx)
 		# floor_hard already covers the rubble aprons (fields hard = pavement + rubble apron); the rubble pieces themselves (~3M tris) only with --floor_rubble 1
@@ -141,11 +186,15 @@ func _run() -> void:
 		faces[t * 3] = A; faces[t * 3 + 1] = B; faces[t * 3 + 2] = C
 		var ns := Vector3(pos[ib] - pos[ia], pos[ib + 1] - pos[ia + 1], pos[ib + 2] - pos[ia + 2]).cross(Vector3(pos[ic] - pos[ia], pos[ic + 1] - pos[ia + 1], pos[ic + 2] - pos[ia + 2]))
 		nrm[t] = Vector3(ns.x, ns.z, -ns.y).normalized()     # outward, in Godot
-	var sh := ConcavePolygonShape3D.new(); sh.set_faces(faces); sh.backface_collision = true
-	var body := StaticBody3D.new(); var cs := CollisionShape3D.new(); cs.shape = sh; body.add_child(cs); root.add_child(body)
+	var sh := ConcavePolygonShape3D.new(); sh.set_faces(faces.slice(0, piece_tris * 3)); sh.backface_collision = true
+	# only the rock pieces are closed volumes: the floor's plates are open sheets, and one under an overhang flipped the count (22 Dec: every rock underside over a plate was lost)
+	var body := StaticBody3D.new(); body.collision_layer = 1 << 20; var cs := CollisionShape3D.new(); cs.shape = sh; body.add_child(cs); root.add_child(body)
+	if not GAME:     # the dry run drops its own hard-seated items below: they rest on the floor's hard ground too
+		var sh2 := ConcavePolygonShape3D.new(); sh2.set_faces(faces); sh2.backface_collision = true
+		var b2 := StaticBody3D.new(); var cs2 := CollisionShape3D.new(); cs2.shape = sh2; b2.add_child(cs2); root.add_child(b2)
 	await physics_frame; await physics_frame
 	var space := root.get_world_3d().direct_space_state
-	var keep := PackedInt32Array(); keep.append_array(idx.slice(0, rock_from * 3))
+	var keep_piece := PackedInt32Array(); var keep := PackedInt32Array(); keep.append_array(idx.slice(0, rock_from * 3))
 	var inside := 0; var nhit := 0; var nfi := 0; var kept_pieces := 0
 	for t in nrock:
 		var c := (faces[t * 3] + faces[t * 3 + 1] + faces[t * 3 + 2]) / 3.0; var n: Vector3 = nrm[t]
@@ -153,13 +202,13 @@ func _run() -> void:
 		# back face can't be told from its normal); odd = this face lies inside the rock volume
 		var o := c + n * 0.003; var cross := 0
 		for q in 24:
-			var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(o, c + n * 30.0))
+			var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(o, c + n * 30.0, 1 << 20))
 			if hit.is_empty(): break
 			cross += 1; o = (hit.position as Vector3) + n * 0.002
 		if cross > 0: nhit += 1
 		if cross % 2 == 1:
 			inside += 1; continue
-		if t < piece_tris: kept_pieces += 1
+		if t < piece_tris: kept_pieces += 1; keep_piece.append(tri_piece[t])
 		keep.append_array(idx.slice((rock_from + t) * 3, (rock_from + t) * 3 + 3))
 	idx = keep; counts.rock_inside_dropped = inside; counts.rays_hit = nhit; counts.rays_face_index = nfi; counts.rock_tris = nrock - inside
 	var cell := float(args.cell)
@@ -169,7 +218,7 @@ func _run() -> void:
 		for cx in range(cmin.x, cmax.x + 1): cores.append([cx, cz])
 	# hand-placed hero colonies (kf_ coral items: the coherence lead's crown table etc. on T3's shelves): their spots stay free of grown
 	# colonies (grow_cells skips samples within r + 0.3 m of each); r from the piece's drawn bounds
-	var keep_free := []; var keep_items := []; var seated_n := 0
+	var keep_free := []; var keep_items := []; var seated_n := 0; var coral_pts := []
 	for e in d.items:
 		var p := String(e.p)
 		if not p.begins_with("kf_") or "seagrass" in p or "rubble" in p: continue
@@ -182,7 +231,7 @@ func _run() -> void:
 		# the sand, so their keep spheres sat under the rock tops and the colonies they guard (crown table, branch coral on N1) were not kept
 		# clear, while bald rock round them was (r7h: key-left head N1 had 0 colonies; v061 spires inside the crown's teal branch coral).
 		var lift := 0.0
-		if String(e.item.get("seat", "")) == "hard":
+		if not GAME and String(e.item.get("seat", "")) == "hard":
 			var o3: Vector3 = (e.node as Node3D).global_position
 			var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(o3.x, 30.0, o3.z), Vector3(o3.x, -5.0, o3.z)))
 			if not hit.is_empty(): lift = (hit.position as Vector3).y + float(e.item.at[2]) - o3.y; seated_n += 1
@@ -195,6 +244,7 @@ func _run() -> void:
 		var ki := {"p": p, "kind": kf_kind, "keep_factor": kfac, "lo": [minf(lo.x, hi.x), minf(lo.y, hi.y), minf(lo.z, hi.z)], "hi": [maxf(lo.x, hi.x), maxf(lo.y, hi.y), maxf(lo.z, hi.z)]}
 		if kfac < 1.0: ki["under"] = _under_grid(e.node as Node3D, Vector3(0, lift, 0), sg, ki.lo, ki.hi)
 		keep_items.append(ki)
+		if GAME: coral_pts.append({"p": p, "pts": _surface_pts(e.node as Node3D, sg)})
 	# --keep "x,y,z,r;..." (layout metres): extra spots the coherence lead asks to keep clear (v0.4.8: T3 top within 0.6 m of [-1.15, 4.35])
 	for kk in String(args.keep).split(";", false):
 		var v := kk.split_floats(",")
@@ -215,8 +265,8 @@ func _run() -> void:
 		keep_free.append([g2.x, g2.y, g2.z, maxf(float(sz[0]), float(sz[1])) * 0.5 + 0.5])
 	var out := {"format": "reef-skin/1", "frame": "x = godot x, y = -godot z, z = godot y - surface_y", "surface_y": sy, "cell": cell,
 		"cores": cores, "cells": [], "step": 1.0, "split": "dress manifest: sand grid then skirts (ground), rock pieces from rock_from",
-		"rock_from": rock_from, "floor_from": (rock_from + kept_pieces) if FL != "" else -1, "pos": Array(pos), "idx": Array(idx), "source": {"manifest": args.manifest, "pieces": args.pieces, "bounds_kf": bx},
-		"stand_in": ("layered floor " + FL) if FL != "" else "flat sand at y 0, items unseated (dry run)", "counts": counts, "keep_free": keep_free, "keep_items": keep_items, "keep_seated_hard": seated_n, "accents": accents}
+		"rock_from": rock_from, "floor_from": (rock_from + kept_pieces) if FL != "" or GAME else -1, "pos": Array(pos), "idx": Array(idx), "source": {"manifest": args.manifest, "pieces": args.pieces, "bounds_kf": bx},
+		"stand_in": "none: the game's ground, seated" if GAME else ("layered floor " + FL) if FL != "" else "flat sand at y 0, items unseated (dry run)", "counts": counts, "keep_free": keep_free, "keep_items": keep_items, "coral_pts": coral_pts, "pieces": pieces, "tri_piece": Array(keep_piece), "keep_seated_hard": seated_n, "accents": accents}
 	var f := FileAccess.open(String(args.out), FileAccess.WRITE); f.store_string(JSON.stringify(out)); f.close()
 	print("REEF_SKIN_DRESS ", JSON.stringify(counts), " floor ", FL, " ground grid %dx%d rock_from %d tris %d cores %s" % [nx, nz, rock_from, idx.size() / 3, str(cores)])
 	quit(0)

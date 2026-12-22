@@ -438,15 +438,20 @@ func seat_dress() -> Dictionary:
 ## since 12 Dec (was wired in TestLevel only, so every tool that builds GameRoot directly - coherence shots, game_film, nav_probe -
 ## drew the old 6 mm tile blades the player never sees). Idempotent; AO_GRASS=0 = the tiles as before (A/B).
 var grass: GrassField = null
+## Rooted soft things (seagrass, sea fans) sway in the water's own current, on the game clock, between ticks as drawn (Gary's pick
+## with the 9 cm swell, 22 Dec). AO_GRASS_FLOW=0 = the grass on two fixed sines and still fans, as before.
+static var flow_sway := OS.get_environment("AO_GRASS_FLOW") != "0"
+func _add_sway() -> void:
+	var ws := WaterSway.new(); ws.name = "WaterSway"; ws.flow = world_root.water.flow; add_child(ws)
+	ws.time_fn = func(): return clock.t - (1.0 - Engine.get_physics_interpolation_fraction()) / Engine.physics_ticks_per_second
 func adopt_grass() -> GrassField:
 	if grass != null: return grass
 	grass = GrassField.new(); grass.name = "Grass"; add_child(grass)
 	grass.girl_fn = func(): return girl.centre()
 	grass.girl_capsule_fn = func(): return [girl.capsule.centre, girl.capsule.axis, girl.capsule.half_len] if not girl.pose.is_empty() else [girl.centre(), Vector3.UP, 0.3]
 	grass.schools = school_nodes
-	if OS.get_environment("AO_GRASS_FLOW") == "1":   # trial: the meadow sways in the water's own current, on the game clock, between ticks as drawn
-		grass.flow = world_root.water.flow
-		grass.time_fn = func(): return clock.t - (1.0 - Engine.get_physics_interpolation_fraction()) / Engine.physics_ticks_per_second
+	grass.flow_sway = flow_sway
+	if flow_sway: _add_sway()
 	grass.adopt(lagoon)
 	if OS.get_environment("AO_GRASS") == "0": grass.set_enabled(false)
 	return grass
