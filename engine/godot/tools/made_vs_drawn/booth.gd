@@ -104,7 +104,7 @@ func _subjects() -> Array:
 	var dress: DressCell = g._dress
 	var seen := {}
 	for e in dress.items:
-		if seen.has(e.p): continue
+		if seen.has(e.p) or (g.grass != null and g.grass.bare.has(String(e.p))): continue      # a grass tile whose ground is a path now: nothing to draw
 		seen[e.p] = true
 		subs.append(_or_grown({"id": e.p, "group": "dress/" + String(e.kind), "made": made_path(e.p, dress.pieces_dir), "xf": (e.node as Node3D).global_transform, "drawn": drawn_under(e.node)}))
 	for c in g.lagoon.get_children():        # the lagoon base pieces, loaded under their own names

@@ -29,6 +29,7 @@ var girl_capsule_fn = null          # Callable() -> [centre, axis, half_len] (he
 var flow_sway := false              # the blades sway in the water's own current (WaterSway writes it), else on two fixed sines
 const SWAY_TAU := 3.0               # s: how slowly a blade of stiffness 1 comes back to rest
 var comb := Vector2(0.8, 0.6)       # the way the water runs over the meadow on average (GameRoot sets it from the lagoon's own current)
+var bare: Array[String] = []      # meadow tiles with no leaves: all of their ground is a path of open sand (grow_meadow.py LANES)
 var shares: Array = TIERS           # the sets this style draws (ribbon: two more, all leaves on smoother and on coarser ribbons)
 var current_dir := Vector2(0.8, 0.6)  # the meadow's comb direction (matches the shader's current_dir)
 var seat_mask := Substrate.GROUND_MASK   # physics layers the planting ray hits: the still world, never a swimmer
@@ -197,7 +198,7 @@ func adopt(root: Node) -> void:
 		var own := _tile_blades(mi) if style.has("tile_blades") else []
 		var leaves := _meadow_leaves(mi) if ribbon else []
 		var roots := _roots(mi) if own.is_empty() and not ribbon else []
-		if ribbon and leaves.is_empty() and _blade_table.has(String(mi.name)): mi.visible = false   # its ground is a path of open sand now
+		if ribbon and leaves.is_empty() and _blade_table.has(String(mi.name)): mi.visible = false; bare.append(String(mi.name))
 		if roots.is_empty() and own.is_empty() and leaves.is_empty(): continue
 		if style.has("tile_blades") and own.is_empty(): print("GRASS no blade table for ", mi.name, " roots ", roots.size())
 		# each root is a shoot of 1-2 leaves. Art direction (key frame v7c; Gary 28 Nov "too noisy"): the meadow reads as one
