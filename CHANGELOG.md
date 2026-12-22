@@ -17,6 +17,7 @@ On by default with the lagoon's light and air (AO_LAGOON_LIGHT=0 = all before). 
 - Sky windows open where the long waves crest, in rounder patches (AO_UNDER_ROUND=0: along their slopes, in strips).
 - Fixed on the way: since the hero corals (#451) every mesh with plain UVs below 0 was taken for a coral's near bodies and its corners flew out as shards (the old lagoon table rocks in the school view). The near bodies now say so themselves (seabed_surface near_k, set by dress_cell).
 - ART GAINS, not physics, each with its switch: sun patches 2.7 m wide (manifest "waves" .4; AO_SUN_WAVES=0; in 2.4 m of water they would need waves 25 cm high, the lagoon has 9), the shafts' strength (AO_GOD_WIDE 3; 0 = the true, all but unseen ones), the water's own light x .7 so that open water stays deep blue beside bright sand (AO_SUNNY_GLOW; 1).
+- Look check: all 7 LC1 frames re-approved in the new light (project files plans/look_refs/locked_look/, before and after side by side; supersedes lagoon_light_A). LC3 green. LC2 31.3 (was 24.7): its planted fault, a fish 60 % dissolved, still had 13.8 and slipped over the limit of 13.5, so the limit is 22.5 now, midway as before.
 - tools/stage.gd: a round piece of the lagoon, or single pieces, in the game's own light in about 5 minutes (trial rule T7). LIVE=file keeps it up and draws more orders at about a minute a picture.
 
 ## Fish that look at you, three stars rebuilt (22 Dec, fish thread)

@@ -801,52 +801,52 @@
   },
   {
    "path": "engine/godot/assets/look_refs/school_above_f0060.png",
-   "md5": "a1ecc10ccaeb2177adcd6b7717ff3bb3",
-   "bytes": 685171,
-   "store": "project files plans/look_refs/lagoon_light_A/",
-   "built_by": "LC1 renders with the lagoon's light and air redone (PR 436) on main 052434c, 22 Dec. Against the last refs: the sunken rocks' shade is deeper and the sand in the school view a little greyer (low_behind 9.6 dE in 22 of 480 blocks, all rock; school 5.4 dE in 64; above 3.4 dE in 2). Before/after in the store"
+   "md5": "333df08218d0c6fdd69d2cee1f5f79ba",
+   "bytes": 660519,
+   "store": "project files plans/look_refs/locked_look/",
+   "built_by": "LC1 renders with the lagoon in the light of the garden picture Gary locked (PR 455), main 7ec2437 merged, 22 Dec. Against the last refs: blue sky instead of grey, turquoise water and brighter sand instead of olive, broad patches of sun. Before/after in the store"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_above_0.png",
-   "md5": "54223c7d267363a00222ba4e09fa0e5b",
-   "bytes": 625863,
-   "store": "project files plans/look_refs/lagoon_light_A/",
-   "built_by": "LC1 renders with the lagoon's light and air redone (PR 436) on main 052434c, 22 Dec. Against the last refs: the sunken rocks' shade is deeper and the sand in the school view a little greyer (low_behind 9.6 dE in 22 of 480 blocks, all rock; school 5.4 dE in 64; above 3.4 dE in 2). Before/after in the store"
+   "md5": "bccd5c94506f10f14ad83f40bf2f093e",
+   "bytes": 608328,
+   "store": "project files plans/look_refs/locked_look/",
+   "built_by": "LC1 renders with the lagoon in the light of the garden picture Gary locked (PR 455), main 7ec2437 merged, 22 Dec. Against the last refs: blue sky instead of grey, turquoise water and brighter sand instead of olive, broad patches of sun. Before/after in the store"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_above_1.png",
-   "md5": "e950927e0312e13673b46dfa9da18632",
-   "bytes": 630667,
-   "store": "project files plans/look_refs/lagoon_light_A/",
-   "built_by": "LC1 renders with the lagoon's light and air redone (PR 436) on main 052434c, 22 Dec. Against the last refs: the sunken rocks' shade is deeper and the sand in the school view a little greyer (low_behind 9.6 dE in 22 of 480 blocks, all rock; school 5.4 dE in 64; above 3.4 dE in 2). Before/after in the store"
+   "md5": "4338a3ddf6fb9b66015e53bfbfbef249",
+   "bytes": 613448,
+   "store": "project files plans/look_refs/locked_look/",
+   "built_by": "LC1 renders with the lagoon in the light of the garden picture Gary locked (PR 455), main 7ec2437 merged, 22 Dec. Against the last refs: blue sky instead of grey, turquoise water and brighter sand instead of olive, broad patches of sun. Before/after in the store"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_above_2.png",
-   "md5": "b4d036a6e195ad5a31f19adeea60dd84",
-   "bytes": 625782,
-   "store": "project files plans/look_refs/lagoon_light_A/",
-   "built_by": "LC1 renders with the lagoon's light and air redone (PR 436) on main 052434c, 22 Dec. Against the last refs: the sunken rocks' shade is deeper and the sand in the school view a little greyer (low_behind 9.6 dE in 22 of 480 blocks, all rock; school 5.4 dE in 64; above 3.4 dE in 2). Before/after in the store"
+   "md5": "f317c2ee716bd291519c7f69f4304460",
+   "bytes": 608974,
+   "store": "project files plans/look_refs/locked_look/",
+   "built_by": "LC1 renders with the lagoon in the light of the garden picture Gary locked (PR 455), main 7ec2437 merged, 22 Dec. Against the last refs: blue sky instead of grey, turquoise water and brighter sand instead of olive, broad patches of sun. Before/after in the store"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_low_behind_0.png",
-   "md5": "bc5e8a5c49de4aa4711302dc7f5aa336",
-   "bytes": 525469,
-   "store": "project files plans/look_refs/lagoon_light_A/",
-   "built_by": "LC1 renders with the lagoon's light and air redone (PR 436) on main 052434c, 22 Dec. Against the last refs: the sunken rocks' shade is deeper and the sand in the school view a little greyer (low_behind 9.6 dE in 22 of 480 blocks, all rock; school 5.4 dE in 64; above 3.4 dE in 2). Before/after in the store"
+   "md5": "188ed15bc679b12c8e374d602f8e8b52",
+   "bytes": 510018,
+   "store": "project files plans/look_refs/locked_look/",
+   "built_by": "LC1 renders with the lagoon in the light of the garden picture Gary locked (PR 455), main 7ec2437 merged, 22 Dec. Against the last refs: blue sky instead of grey, turquoise water and brighter sand instead of olive, broad patches of sun. Before/after in the store"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_low_behind_1.png",
-   "md5": "54edce4c883f663e313ad17169374b7e",
-   "bytes": 526861,
-   "store": "project files plans/look_refs/lagoon_light_A/",
-   "built_by": "LC1 renders with the lagoon's light and air redone (PR 436) on main 052434c, 22 Dec. Against the last refs: the sunken rocks' shade is deeper and the sand in the school view a little greyer (low_behind 9.6 dE in 22 of 480 blocks, all rock; school 5.4 dE in 64; above 3.4 dE in 2). Before/after in the store"
+   "md5": "352325be853f4a6493062db2a6567bb3",
+   "bytes": 510638,
+   "store": "project files plans/look_refs/locked_look/",
+   "built_by": "LC1 renders with the lagoon in the light of the garden picture Gary locked (PR 455), main 7ec2437 merged, 22 Dec. Against the last refs: blue sky instead of grey, turquoise water and brighter sand instead of olive, broad patches of sun. Before/after in the store"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_low_behind_2.png",
-   "md5": "4aad1172269e8a94b7d28a6c02c001e3",
-   "bytes": 524866,
-   "store": "project files plans/look_refs/lagoon_light_A/",
-   "built_by": "LC1 renders with the lagoon's light and air redone (PR 436) on main 052434c, 22 Dec. Against the last refs: the sunken rocks' shade is deeper and the sand in the school view a little greyer (low_behind 9.6 dE in 22 of 480 blocks, all rock; school 5.4 dE in 64; above 3.4 dE in 2). Before/after in the store"
+   "md5": "a5a5b5574c69417b0a9f981c55ccdd92",
+   "bytes": 511456,
+   "store": "project files plans/look_refs/locked_look/",
+   "built_by": "LC1 renders with the lagoon in the light of the garden picture Gary locked (PR 455), main 7ec2437 merged, 22 Dec. Against the last refs: blue sky instead of grey, turquoise water and brighter sand instead of olive, broad patches of sun. Before/after in the store"
   },
   {
    "path": "engine/godot/assets/world/shells/shell_meshes.json",
