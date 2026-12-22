@@ -3,16 +3,6 @@
  "groups": [
   {
    "ids": [
-    "fish_*"
-   ],
-   "owner": "fish thread",
-   "why": "the default game loads the plain fish, not the style A export; the style A maps are under one texel a pixel (told 22 Dec)",
-   "lost": {
-    "fish_caranx_melampygus": {"A0 drawn": "the game draws caranx_melampygus, the style's own export is caranx_melampygus_nemo", "A4 lean": 36.33, "A5 colour": 53.087, "A6 variety": 0.393, "A8 texels": 0.462}
-   }
-  },
-  {
-   "ids": [
     "kf_LG_seagrass_*",
     "LG_seagrass_*"
    ],
