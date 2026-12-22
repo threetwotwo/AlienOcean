@@ -4,6 +4,10 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Sand round the swimmer keeps its light (22 Dec, lagoon floor thread)
+- The close-up sand grain was divided by its stored mean instead of the mean the shader uses, so sand nearer than about 1.5 m lost 27 to 37 % of its light and turned brown, with a faint straight edge where the grain fades in. world_textures.gd mean_grain; test_sand_grain (G1, planted fault).
+- Floor generator 0.9.4: hollows under ledges 10 to 90 cm high stay open, the bank of sand stops at their mouth. The pack in the game is still v093; the next one, for the final rocks, uses it.
+
 ## The lagoon floor next to rock and under corals (22 Dec, lagoon floor thread)
 - Broken coral: twos and threes in the lee of rock, each piece still a forked branch or a broken edge, a quarter buried (shed_rubble.py 0.5.0).
 - A coral on open sand stands on a low dome of old reef grown by the rock maker, widest under the sand, knobs on its flanks (low_heads.py 0.2.0, coral_base.py 0.3.0).
