@@ -20,6 +20,9 @@ func _swim(style: String, hz: float, stepped_body: bool, interp: bool) -> Dictio
 	var st := {"t": 0.0, "acc": 0.0, "p": Vector3(0.0, 0.4, 0.0)}   # pos_at(0): from ZERO the first trail sample lay 40 cm too low when no tick fell in frame 0
 	var pos_at := func(t: float) -> Vector3: return Vector3(3.0 * sin(t * 0.25), 0.4, 3.0 * cos(t * 0.25) - 3.0)
 	g.girl_fn = func(): return st.p
+	if g.style.has("meadow"):
+		g.movers = GrassField.LeafMovers.new(); g.movers.smooth = interp; g._union = AABB(Vector3(-9, -9, -9), Vector3(18, 18, 18))
+		g.movers.parts_fn["girl"] = func(): return [[st.p + Vector3(0, 0, 0.5), st.p - Vector3(0, 0, 0.5), 0.2]]
 	g.girl_capsule_fn = func(): return [st.p, Vector3(0, 0, 1), 0.5]
 	g.frac_fn = func(): return st.acc / tick if stepped_body else 1.0
 	var rng := RandomNumberGenerator.new(); rng.seed = 7
@@ -30,10 +33,12 @@ func _swim(style: String, hz: float, stepped_body: bool, interp: bool) -> Dictio
 			while st.acc >= tick:
 				st.acc -= tick
 				st.p = pos_at.call(st.t - st.acc)   # the body moves on ticks only
-				g._tick_capsule()
+				if g.movers != null: g.movers.tick()
+				else: g._tick_capsule()
 		else:
 			st.p = pos_at.call(st.t - tick)          # continuous, with the same one-tick lag
-			g._tick_capsule()
+			if g.movers != null: g.movers.tick()
+			else: g._tick_capsule()
 		g._process(dt)
 	var srt := g._jerks.slice(int(hz * 0.25)); srt.sort()   # skip the first quarter second (the swim starting from rest)
 	var n := srt.size()
@@ -71,11 +76,14 @@ func _run() -> void:
 	var far := 0.0
 	for m in 24:
 		var foot := Vector2(0.4, 0.1); var tip := Vector2(0.09 * m, 0.3); var push := Vector2(-0.05 * m, 0.02 * m); var len_ := 0.0
-		for i in 64: len_ += GrassField.ribbon_pos(foot, tip, push, (i + 1) / 64.0).distance_to(GrassField.ribbon_pos(foot, tip, push, i / 64.0))
+		var q := [foot, tip, push, push * 0.5, push, Vector2(0.0, 1.6) if m % 2 else Vector2.ZERO, 1.0]
+		for i in 64: len_ += GrassField.leaf_curve((i + 1) / 64.0, q).distance_to(GrassField.leaf_curve(i / 64.0, q))
 		far = maxf(far, absf(len_ - 1.0))
 	var rs := FileAccess.get_file_as_string("res://look/ribbon_leaf.gdshaderinc"); var off := []
-	for needle in ["uniform float foot_share = %s;" % GrassField.RIBBON_FOOT, "float s = mix(foot_share, 1.0, h * h * h * (4.0 - 3.0 * h));", "(d0 * (1.0 - h) + d1 * h) * (h * give(L)), 1.45, 1.9)", "d0 += q * 0.6; d1 += q;", "s * s * (3.0 - 2.0 * s) * %s / give(L) * clamp(p.w / 0.3, 0.0, 1.0)" % GrassField.RIBBON_PUSH,
-			"root + dir_of(mix(foot, tip, 0.45)) * L * 0.92", "0.173927 * (dir_of(lean(h * 0.069432"]:
+	for needle in ["uniform float foot_share = %s;" % GrassField.RIBBON_FOOT, "uniform float push_soft = %s;" % GrassField.PUSH_SOFT, "float s = mix(foot_share, 1.0, h * h * h * (4.0 - 3.0 * h));",
+			"mix(q.foot, q.tip, s) + (q.d0 * (1.0 - h) + q.d1 * h) * (h * give(q.L)) + q.push * (1.12 * h / (h + 0.12)), 1.45, 1.9)", "return 2.4 * L * L / (L * L + 0.2);",
+			"float over = dot(b, n) - (w - 1.0) * s; b -= n * 0.5 * (over + sqrt(over * over + 0.004));", "0.173927 * (dir_of(lean(h * 0.069432", "return exp(-2.6 * s) * cos(3.9 * s) * (1.0 - s * s * s);",
+			"(e * e * (3.0 - min(e, 1.5)) * 0.45 * push_soft / ((0.4 + 0.3 * float(k)) * L))", "q.push = soft_cap(sum / much, 1.1, 1.7);", "+ 0.35 * W + 0.004", "n = normalize(v + R * (way - ax * dot(way, ax))); float b = dot(v, n); c += n * (sqrt(b * b + R * R - m * m) - b)", "vec3 way = vec3(q.push.x, -0.4, q.push.y) / (length(q.push) + 1.0);", "#define MOVERS %d" % GrassField.LeafMovers.MAX]:
 		if not needle in rs: off.append(needle)
 	var j3 := far < 0.03 and off.is_empty()
 	print("PASS" if j3 else "FAIL", " J3 ribbon curve: length off by at most %.4f; shader and check differ in %s" % [far, off])

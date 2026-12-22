@@ -1,4 +1,4 @@
-// Ribbon seagrass 0.3.0 (thread "Rebuild the seagrass", 22 Dec 2026): sheaves of broad ribbons grown by tools/lagoon_dress/grow_meadow.py,
+// Ribbon seagrass 0.4.0 (thread "Rebuild the seagrass", 22 Dec 2026): sheaves of broad ribbons grown by tools/lagoon_dress/grow_meadow.py,
 // one instance a leaf (adapters/godot/grass_field.gd, style "ribbon"). Lit by the lagoon water like the seabed.
 // - shape: a leaf is a curve, not a card. It leaves the sand at its own lean (COLOR.xy), goes over to the lean of its tip (COLOR.zw), keeps
 //   its length, turns a little about itself, and ends round. Its face is shaded as a soft shallow channel, so it reads as a ribbon.
@@ -48,8 +48,7 @@ void vertex() {
 	float up = f.y / max(INSTANCE_CUSTOM.z, 0.1);
 	open_ = exp(-canopy_k * (1.0 - 0.35 * far_) * max(1.0 - up, 0.0));     // a far leaf stands for eight, of which the eye meets the sunlit ones first
 	crown = smoothstep(mix(0.75, 0.6, far_), 1.05, up);
-	vec3 bx = normalize(MODEL_MATRIX[0].xyz), bz = MODEL_MATRIX[2].xyz; float bl = length(bz.xz);
-	top_n = normalize(vec3(0.0, 1.0, 0.0) - bx * bz.y - vec3(bz.x, 0.0, bz.z) / bl * (bl - 3.0));
+	top_n = normalize(vec3(-MODEL_MATRIX[2].x, 1.0, -MODEL_MATRIX[2].z));
 	wpos = f.p; nrm = f.up; acr = f.across;
 	VERTEX = wpos; NORMAL = nrm;
 	PORT_VIEW(wpos);

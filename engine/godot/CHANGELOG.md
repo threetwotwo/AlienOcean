@@ -1,5 +1,19 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (22 Dec 2026, seagrass): leaves never clip, and give way to whatever swims through
+- Gary: "Make sure the grass never clips and reacts to things swimming/moving through it." Counted in the loaded lagoon, 239 of 18,567 leaves passed
+  through a rock or a coral (the head behind the bed 76, the fan 64, the bommie 52); now none, and none through the sand.
+- adapters/godot/leaf_room.gd 0.1.0 (new): a leaf grows with the room it has. When the bed is planted each leaf is held against the solids round it in every
+  pose the swell and a passing body can put it in. A leaf that would touch learns how far it may lean that way (its wall) and stands up beside the rock
+  instead; one with too little water over it grows shorter; two of the 18,567 have no room and do not grow. Sand is told from rock by Substrate, as before.
+- look/ribbon_leaf.gdshaderinc 0.4.0: one Pose for a leaf (lean, wall, push, slope of its sand); everything that moves is a round cone. A leaf is
+  led round the cone's skin and leaves it at right angles to its axis, so nothing of it stays inside. adapters/godot/grass_field.gd has the same curve for the tests.
+- adapters/godot/leaf_movers.gd 0.1.0 (new): what swims or walks there, each at its true size: the girl by her head, trunk, arms and legs (ActorRig.parts), any other
+  animal by its place in the actor registry, the 14 nearest fish from nose to tail. Behind each lies its wake, the way it really came: the leaves swing back
+  along it in 2.6 s (1.8 s behind a fish), slowly and past upright once. Nothing is stored or stepped per leaf, so it is the same at every frame rate.
+- Before, three balls along her body stood for the girl and one ball for each fish, a leaf stood up again as soon as they had passed, and rock and coral were not known at all.
+- Tests: test_grass_clip C1 to C6 (new, three planted faults), test_grass_jitter J1 and J3 through the new movers.
+
 ## 0.6.0-dev (22 Dec 2026, seagrass): one combed bed, and a clear sand path to the gate
 - A leaf now has one rule for every length (look/ribbon_leaf.gdshaderinc 0.3.0): it rises for half its length, rolls over once in the direction of the current and lets its end
   trail (lean = h3 (4 - 3h)). It used to bend most at its very tip, so from 4 m the top of a bed broke into short dashes. It narrows to a round end.

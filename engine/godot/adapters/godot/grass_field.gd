@@ -34,6 +34,8 @@ var shares: Array = TIERS           # the sets this style draws (ribbon: two mor
 var current_dir := Vector2(0.8, 0.6)  # the meadow's comb direction (matches the shader's current_dir)
 var seat_mask := Substrate.GROUND_MASK   # physics layers the planting ray hits: the still world, never a swimmer
 var schools: Array = []             # FishSchool nodes (their _cur positions are world space)
+const LeafMovers := preload("res://adapters/godot/leaf_movers.gd")
+var movers: LeafMovers = null         # what swims through the ribbons (GameRoot fills it); the older styles' pushers below stay as they were
 var enabled := true
 var _blade_tris := 12
 var _trail: Array = []              # [{p: Vector3, t: float}]
@@ -128,6 +130,11 @@ func _tile_blades(mi: MeshInstance3D) -> Array:
 
 ## The tile's grown leaves, [transform, (foot lean, tip lean), (phase, age, canopy height, tone)]: the leaf bows over by its own droop toward
 ## its side of the tuft and the way the water runs (comb), so the meadow lies with the current of the place it is in.
+## What a leaf's instance carries in its three axes (no matrix; look/ribbon_leaf.gdshaderinc reads them by name): its width, the rise of the sand
+## under it, its length, the wall it lies against, the slope of the bed's top.
+static func leaf_frame(W: float, L: float, top: Vector2, rise := Vector2.ZERO, wall := Vector2.ZERO) -> Basis:
+	return Basis(Vector3(W, rise.x, rise.y), Vector3(wall.x, L, wall.y), Vector3(top.x, 0.0, top.y))
+
 func _meadow_leaves(mi: MeshInstance3D) -> Array:
 	if _blade_table.is_empty(): _blade_table = JSON.parse_string(FileAccess.get_file_as_string(style.meadow)).tiles
 	var xf := mi.global_transform; var s := xf.basis.get_scale().y; var out := []
@@ -135,9 +142,8 @@ func _meadow_leaves(mi: MeshInstance3D) -> Array:
 	for r in _blade_table.get(String(mi.name), []):
 		var f := xf.basis * Vector3(r[3], 0.0, r[4]) / s; var o := xf.basis * Vector3(r[5], 0.0, r[6]) / s
 		var tip := (Vector2(o.x, o.z) + c * float(r[7]) + side * float(r[8])).normalized() * float(r[9])
-		var b := Basis(Vector3.UP, atan2(tip.x, tip.y)).scaled_local(Vector3(float(r[11]) * s, float(r[10]) * s, 1.0))
-		var g := xf.basis * Vector3(r[16], 0.0, r[17]) / s; var bx := b.x.normalized(); var bz := b.z.normalized()
-		b.z = bz * (3.0 + clampf(g.dot(bz), -2.0, 2.0)) + Vector3.UP * g.dot(bx)   # the leaf is flat and has no use for its third axis: it carries the slope of the bed's top (ribbon_grass.gdshader top_n)
+		var g := xf.basis * Vector3(r[16], 0.0, r[17]) / s
+		var b := leaf_frame(float(r[11]) * s, float(r[10]) * s, Vector2(g.x, g.z))
 		out.append([Transform3D(b, xf * Vector3(r[0], r[1], r[2]) - Vector3(0, 0.02, 0)), Color(f.x, f.z, tip.x, tip.y), Color(_f32(r[15]), r[12], float(r[13]) * s, r[14])])
 	return out
 
@@ -236,7 +242,7 @@ func adopt(root: Node) -> void:
 		var lo := Vector3.INF; var hi := -Vector3.INF
 		for l in leaves:
 			var o: Vector3 = (l[0] as Transform3D).origin
-			lo = lo.min(o); hi = hi.max(o + Vector3(0, (l[0] as Transform3D).basis.y.length() if ribbon else (l[2] as Color).a, 0))
+			lo = lo.min(o); hi = hi.max(o + Vector3(0, (l[0] as Transform3D).basis.y.y if ribbon else (l[2] as Color).a, 0))
 		var reach := 0.5 if own.is_empty() and not ribbon else 1.4   # a tile blade's tip rests up to its own length downstream
 		var box := AABB(lo - Vector3(reach, 0.2, reach), hi - lo + Vector3(2.0 * reach, 0.4, 2.0 * reach))
 		# one set per tier: tier i holds the blades whose rank < share_i (the ones the shader can still keep once every blade of the
@@ -344,8 +350,13 @@ func _roots(mi: MeshInstance3D) -> Array:
 ## above the root and took any collider for ground, so shoots stood on rock heads). No ground at all (a level without
 ## colliders) keeps the tile's own seat.
 const SKY_M := 4.0
+const LeafRoom := preload("res://adapters/godot/leaf_room.gd")
+var room: LeafRoom = null
+var room_on := true                 # false = the planted fault: a leaf knows only the sand it stands on (before 22 Dec)
+var drift := 0.0                    # m: how far the water's mean flow carries a leaf (GameRoot: speed x the leaf's own slowness)
 func _physics_process(_dt: float) -> void:
-	_tick_capsule()
+	if movers != null: movers.tick()
+	else: _tick_capsule()
 	_seat_step()
 
 func _tick_capsule() -> void:
@@ -362,6 +373,7 @@ func _seat_step() -> void:
 		var q := PhysicsRayQueryParameters3D.new(); q.collision_mask = seat_mask; q.hit_back_faces = false
 		var leaves: Array = t.leaves
 		var moved := 0.0; var hits := 0; var dy := 0.0
+		if room_on and style.has("meadow") and room == null: room = LeafRoom.new(space, seat_mask)
 		var cache := {}      # 2 cm cell -> [height, sand] (height NAN = nothing below)
 		var grown := []
 		for l in leaves:
@@ -376,7 +388,15 @@ func _seat_step() -> void:
 			if is_nan(y[0]): stats.seat_miss += 1; grown.append(l); continue
 			if not y[1]: continue
 			moved += absf(float(y[0]) - xf.origin.y); dy += float(y[0]) - xf.origin.y; hits += 1
-			xf.origin.y = y[0]; l[0] = xf; grown.append(l)
+			xf.origin.y = y[0]
+			if room != null:
+				var tip := Vector2(l[1].b, l[1].a); var L := xf.basis.y.y
+				var f := room.fit(xf.origin, Vector2(l[1].r, l[1].g), tip, L, comb.normalized() * drift * leaf_give(L))
+				if f[2] <= 0.0: stats["no_room"] = int(stats.get("no_room", 0)) + 1; continue
+				if f[0] != Vector2.ZERO: stats["walled"] = int(stats.get("walled", 0)) + 1
+				if f[2] < L: stats["shorter"] = int(stats.get("shorter", 0)) + 1
+				xf.basis = leaf_frame(xf.basis.x.x * minf(f[2] / L * 1.15, 1.0), f[2], Vector2(xf.basis.z.x, xf.basis.z.z), f[1], f[0])
+			l[0] = xf; grown.append(l)
 		var gone := leaves.size() - grown.size()
 		if gone > 0:
 			t.leaves = grown; t.blades = grown.size()
@@ -421,17 +441,53 @@ static func bend_limit(b: Vector2) -> Vector2:
 	var m := b.length()
 	return b * ((1.2 + 0.35 * tanh((m - 1.2) / 0.35)) / m) if m > 1.2 else b
 
-## look/ribbon_grass.gdshader's curve on the CPU, for the same check: where height share h of a leaf of length 1 is, for the lean of its
-## foot and tip and the push d (tip) and 0.6 d (foot), both in leaf lengths.
+## look/ribbon_leaf.gdshaderinc on the CPU, for what lays a leaf out before it is drawn (LeafRoom) and for the checks (tests/test_grass_jitter.gd
+## holds the two sources together). q = the shader's Pose [foot, tip, d0, d1, push, wall, L]; the lean at height share h (rad), and where it is (m).
 const RIBBON_FOOT := 0.14
-const RIBBON_PUSH := 2.4      # rad: how far the swimmer turns a leaf at most, whatever its length
-static func ribbon_dir(foot: Vector2, tip: Vector2, d: Vector2, h: float) -> Vector3:
-	var b := foot.lerp(tip, lerpf(RIBBON_FOOT, 1.0, h * h * h * (4.0 - 3.0 * h))) + d * lerpf(0.6, 1.0, h) * h
-	var m := b.length()
-	if m > 1.45: b *= (1.45 + 0.45 * tanh((m - 1.45) / 0.45)) / m; m = b.length()
-	return Vector3(b.x * sin(m) / m, cos(m), b.y * sin(m) / m) if m > 1e-5 else Vector3.UP
-static func ribbon_pos(foot: Vector2, tip: Vector2, d: Vector2, h: float) -> Vector3:
-	return h * (0.173927 * (ribbon_dir(foot, tip, d, h * 0.069432) + ribbon_dir(foot, tip, d, h * 0.930568)) + 0.326073 * (ribbon_dir(foot, tip, d, h * 0.330009) + ribbon_dir(foot, tip, d, h * 0.669991)))
+const PUSH_SOFT := 0.16
+static func leaf_give(L: float) -> float: return 2.4 * L * L / (L * L + 0.2)
+static func _cap(b: Vector2, a: float, c: float) -> Vector2:
+	var m := b.length(); return b * ((a + (c - a) * tanh((m - a) / (c - a))) / m) if m > a else b
+static func leaf_lean(h: float, q: Array) -> Vector2:
+	var s := lerpf(RIBBON_FOOT, 1.0, h * h * h * (4.0 - 3.0 * h))
+	var b := _cap((q[0] as Vector2).lerp(q[1], s) + ((q[2] as Vector2) * (1.0 - h) + (q[3] as Vector2) * h) * (h * leaf_give(q[6])) + (q[4] as Vector2) * (1.12 * h / (h + 0.12)), 1.45, 1.9)
+	var w: float = (q[5] as Vector2).length()
+	if w > 0.0: var n: Vector2 = q[5] / w; var over := b.dot(n) - (w - 1.0) * s; b -= n * 0.5 * (over + sqrt(over * over + 0.004))
+	return b
+static func leaf_dir(b: Vector2) -> Vector3:
+	var m := b.length(); return Vector3(b.x * sin(m) / m, cos(m), b.y * sin(m) / m) if m > 1e-5 else Vector3.UP
+static func leaf_curve(h: float, q: Array) -> Vector3:
+	return h * float(q[6]) * (0.173927 * (leaf_dir(leaf_lean(h * 0.069432, q)) + leaf_dir(leaf_lean(h * 0.930568, q))) + 0.326073 * (leaf_dir(leaf_lean(h * 0.330009, q)) + leaf_dir(leaf_lean(h * 0.669991, q))))
+static func leaf_rest(h: float, c: Vector3, rise: Vector2) -> Vector3:   # a leaf that hangs that low lies on the sand
+	var r := 0.02 * smoothstep(0.0, 0.2, h) + rise.dot(Vector2(c.x, c.z)); var dy := c.y - r
+	c.y = r + 0.5 * (dy + sqrt(dy * dy + 0.0025 * h * h)); return c
+static func settle(s: float) -> float: return exp(-2.6 * s) * cos(3.9 * s) * (1.0 - s * s * s)
+static func _nearest(a: Vector4, b: Vector4, p: Vector3) -> Vector4:
+	var o := Vector3(a.x, a.y, a.z); var v := Vector3(b.x, b.y, b.z) - o; var t := clampf((p - o).dot(v) / (v.length_squared() + 1e-4), 0.0, 1.0); o += v * t
+	return Vector4(o.x, o.y, o.z, t)
+## what swims by: how far it turns the leaf (rad)
+static func leaf_push(root: Vector3, q: Array, mv: LeafMovers) -> Vector2:
+	var L: float = q[6]; var mid := []; var sum := Vector2.ZERO; var much := 1e-4
+	for i in mv.count:
+		var A := mv.a[i]; var B := mv.b[i]; var C := mv.c[i]; var o0 := root + Vector3(0, 0.5 * L, 0)
+		if o0.distance_to(0.5 * Vector3(A.x + B.x, A.y + B.y, A.z + B.z)) > C.w + 0.75 * L + PUSH_SOFT: continue
+		if mid.is_empty(): for k in 3: mid.append(root + leaf_curve(0.4 + 0.3 * k, q))
+		var run := mv.run[i]; var turn := Vector2.ZERO
+		for k in 3:
+			var o := _nearest(A, B, mid[k]); var v: Vector3 = mid[k] - Vector3(o.x, o.y, o.z)
+			var r := lerpf(A.w, B.w, o.w); var e := clampf(1.0 - (v.length() - r) / PUSH_SOFT, 0.0, 2.5)
+			var side := Vector2(v.x, v.z) / sqrt(v.x * v.x + v.z * v.z + r * r + 0.0025); side += run * (0.5 + maxf(-side.dot(run), 0.0)); side /= side.length() + 0.05
+			turn += side * (e * e * (3.0 - minf(e, 1.5)) * 0.45 * PUSH_SOFT / ((0.4 + 0.3 * k) * L)) * settle(lerpf(C.x, C.y, o.w))
+		turn *= absf(C.z); var m := turn.length(); sum += turn * m; much += m
+	return _cap(sum / much, 1.1, 1.7)
+## and what is left of it inside a body is laid against its skin
+static func leaf_skin(h: float, root: Vector3, c: Vector3, W: float, push: Vector2, mv: LeafMovers) -> Vector3:
+	var way := Vector3(push.x, -0.4, push.y) / (push.length() + 1.0)
+	for i in mv.count:
+		if mv.c[i].z <= 0.0: continue
+		var o := _nearest(mv.a[i], mv.b[i], root + c); var v := root + c - Vector3(o.x, o.y, o.z); var R := lerpf(mv.a[i].w, mv.b[i].w, o.w) + 0.35 * W + 0.004; var m := v.length()
+		if m < R: var ax := Vector3(mv.b[i].x - mv.a[i].x, mv.b[i].y - mv.a[i].y, mv.b[i].z - mv.a[i].z).normalized(); var n := (v + R * (way - ax * way.dot(ax))).normalized(); var b := v.dot(n); c += n * (sqrt(b * b + R * R - m * m) - b) * mv.c[i].z * smoothstep(0.0, 0.15, h)
+	return c
 
 ## No-jitter check (Gary 28 Nov, a rule for everywhere): the push the shader computes, replayed on the CPU at 9 probe points
 ## around the girl. Smooth motion has a small second difference frame to frame; a step (tick-rate stepping, a pusher popping
@@ -440,19 +496,20 @@ static func ribbon_pos(foot: Vector2, tip: Vector2, d: Vector2, h: float) -> Vec
 ## near her (re-snapped, with the history reset, when she moves a metre away).
 func _measure_jitter(arr: Array, delta: float) -> void:
 	if girl_fn == null or delta <= 0.0: return
-	var g: Vector3 = _girl_s if girl_capsule_fn != null else girl_fn.call()
+	var g: Vector3 = girl_fn.call() if movers != null or girl_capsule_fn == null else _girl_s
 	var o := Vector3(round(g.x), g.y, round(g.z))
 	if _probe_o == Vector3.INF or Vector2(o.x - _probe_o.x, o.z - _probe_o.z).length() > 0.5 or absf(g.y - _probe_o.y) > 0.5:
 		_probe_o = o; _probe_hist.clear()
 	var offs := PackedVector3Array()
 	var tb := style.has("tile_blades")
-	var rb := style.has("meadow")
-	var L := 0.85 if tb else (0.8 if rb else 0.6)                 # the probe blade: a median tile blade, a median ribbon, or a strap
-	var rf := comb.normalized() * 0.3; var rt := comb.normalized() * 1.3   # that ribbon's own foot and tip lean
+	var L := 0.85 if tb else 0.6                 # the probe blade: a median tile blade or a strap
 	var rest := current_dir.normalized() * 0.95 if tb else Vector2.ZERO   # a median tile blade's own bend (rad)
-	for k in 9:
+	for k in 9 if movers != null else 0:      # a median ribbon at each probe, the shader's own sum
+		var foot := _probe_o + Vector3((k % 3 - 1) * 0.35, -0.3, (k / 3 - 1) * 0.35); var q := [comb.normalized() * 0.3, comb.normalized() * 1.3, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, 0.8]
+		q[4] = leaf_push(foot, q, movers); offs.append(leaf_skin(1.0, foot, leaf_curve(1.0, q), 0.028, q[4], movers))
+	for k in 9 if movers == null else 0:
 		var pr := _probe_o + Vector3((k % 3 - 1) * 0.35, -0.3, (k / 3 - 1) * 0.35)
-		var tip := pr + (bend_pos(rest, 1.0) * L if tb else (ribbon_dir(rf.lerp(rt, 0.45), rt, Vector2.ZERO, 0.0) * L * 0.92 if rb else Vector3(0, L, 0)))
+		var tip := pr + (bend_pos(rest, 1.0) * L if tb else Vector3(0, L, 0))
 		var off := Vector2.ZERO
 		for v in arr:
 			if v.w <= 0.0: continue
@@ -463,9 +520,6 @@ func _measure_jitter(arr: Array, delta: float) -> void:
 			if sk > 0.0: off += Vector2(d.x, d.z) / sqrt(dl * dl + 0.0225) * sk * sk * (3.0 - 2.0 * sk) * L * 1.6 * clampf(v.w / 0.3, 0.0, 1.0)
 		if tb:
 			offs.append(bend_pos(bend_limit(rest + off / (0.75 * L)), 1.0) * L)   # where the shader puts this blade's tip
-			continue
-		if rb:
-			offs.append(ribbon_pos(rf, rt, off * RIBBON_PUSH / (1.6 * L), 1.0) * L)
 			continue
 		var ol := off.length(); var cap := 0.92 * L
 		if ol > 1e-6: off *= cap * tanh(ol / cap) / ol
@@ -527,6 +581,13 @@ func _process(delta: float) -> void:
 	if not enabled or material == null: return
 	var tp := Time.get_ticks_usec()
 	_t += delta
+	if movers != null:
+		var eye := get_viewport().get_camera_3d()
+		movers.frame(delta, float(frac_fn.call()), eye.global_position if eye != null else Vector3.ZERO, _boxes, _union)
+		_push("mover_a", movers.a); _push("mover_b", movers.b); _push("mover_c", movers.c); _push("mover_run", movers.run); _push("mover_bound", movers.bound); _push("movers", movers.count)
+		_measure_jitter([], delta)
+		stats["process_ms"] = snappedf(lerpf(float(stats.get("process_ms", 0.0)), (Time.get_ticks_usec() - tp) / 1000.0, 0.1), 0.001)
+		return
 	var arr := []
 	# the girl now and her fading trail
 	if girl_fn != null:

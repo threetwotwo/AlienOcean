@@ -451,7 +451,10 @@ func adopt_grass() -> GrassField:
 	grass.girl_capsule_fn = func(): return [girl.capsule.centre, girl.capsule.axis, girl.capsule.half_len] if not girl.pose.is_empty() else [girl.centre(), Vector3.UP, 0.3]
 	grass.schools = school_nodes
 	grass.flow_sway = flow_sway
+	if grass.style.has("meadow"):      # everything that swims or walks here, at its own size (leaf_movers.gd)
+		grass.movers = GrassField.LeafMovers.new(); grass.movers.actors = actors; grass.movers.schools = school_nodes; grass.movers.parts_fn["girl"] = girl.parts
 	var lie: Vector3 = world_root.water.flow.mean(maxf(world_root.water.flow.depth - PlantSway.HEIGHT, 0.0))
+	grass.drift = Vector2(lie.x, lie.z).length() * float(grass.style.get("tau", 0.0))
 	if Vector2(lie.x, lie.z).length() > 1e-4: grass.comb = Vector2(lie.x, lie.z).normalized()   # the ribbons lie the way the water runs here
 	if flow_sway: _add_sway()
 	grass.adopt(lagoon)
