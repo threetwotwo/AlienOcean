@@ -255,6 +255,10 @@ Key frame parity (project files plans/look/keyframe_parity_dec22/PLAN.md): the c
   * rim_sand: the current scours the sand 4 cm at a plate's foot and drifts it over the up-current rim in patches, so the plate has an edge to read.
   * slump: sand steeper than its angle of repose slides (14-25 cm teeth stood at plate rims).
   * sand within 3 mm of the built surface near all hard ground, not only near the cameras.
+  * plate_form: a plate's top is worn into low rises (3 cm) that carry the rocks' own turf. Flat and pale it read as a rug from 1.5 m. Sand painted in the
+    hollows was tried and dropped in the preview: pale discs, the worst item of an earlier critique.
+  * open sand coarser away from rock (2.5 cm error from 8 m on), small heads shed fewer, smaller stones: the whole 91 x 96 m square costs +573k triangles, 2 min.
+  * engine/godot/tools/floor_lab.gd: several packs from several cameras in one load of the game (first picture in 6 min instead of 32).
   * plates and stones in 6 m squares: one mesh round the whole lagoon always counted as near, so it never coarsened or culled. The sand casts no shadow.
 - Two levers on top, each its own pack folder (AO_FLOOR_LAYERS=<folder>), neither in the shipped pack:
   --shed <coral rubble kit folder>: the rubble is broken coral under the colony that shed it (shed_rubble.py), in place of the dress's loose coral bits; the

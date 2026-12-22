@@ -73,6 +73,7 @@ P = dict(
     apron_n=(5, 9), apron_L=0.40, apron_ratio=5.0, apron_reach=1.0,   # fragments per foot, largest m, largest:smallest, max m from the foot
     hero_calm=2.5,       # m: no platform swell within this of a hero rock (r7m: a lit crest replaced the hero's dark shadow pool)
     slab_thr=(0.55, 0.72),# metaball level of the slab edge (outer, inner): a ~0.3 m rounded edge
+    plate_form=0.03,   # m: height of the worn rises on a plate's top; rises carry turf (0 = 0.8.0's flat, pale tops: a rug close up)
     every_rock=True, foot_r=0.45, foot_clear=2.0,   # 0.8.1: every rock at least foot_r in radius has bare plates where the current runs fastest along its foot (unless a slab is within foot_clear) and an apron in its lee
     slab_gate=1.0,       # weight of the gate lane (chan) in the slab field
     slab_h=0.08,         # m: slab top over the surrounding sand (+-30 % undulation; bar < 0.15)
@@ -202,9 +203,16 @@ def smooth_noise(G, rng, scale, oct=3):
         out += a * z; tot += a; a *= 0.5
     return out / tot
 
+def plate_form(x, y):
+    """the worn top of a limestone plate, -1..1: rises 30-60 cm across with hollows between them, no two alike (sines bent by sines: no random draw, so
+    nothing laid after it moves)"""
+    a = 1.9 * np.sin(1.3 * y + 0.7) + 1.1 * np.sin(2.9 * x - 1.7 * y); b = 1.7 * np.sin(1.1 * x - 0.4) + 1.2 * np.sin(2.3 * y + 1.9 * x)
+    return (np.sin(7.3 * x + 2.1 * y + a) + np.sin(-3.7 * x + 8.9 * y + b) + 0.5 * np.sin(15.1 * x - 6.3 * y + 1.6 * b) + 0.5 * np.sin(5.9 * x + 17.3 * y + 1.6 * a)) / 2.4
+
 def plate_top(d, x, y):
     """a plate's top height: local sand + proud, tilted, minus its pits and dishes"""
     zt = d['base'] + d['proud'] + d['gx'] * (x - d['cx']) + d['gy'] * (y - d['cy'])
+    if d.get('form'): zt = zt + d['form'] * (plate_form(x, y) - 0.2)
     for (px, py, r, dep) in d['pits']:
         q = np.clip(1 - ((x - px) ** 2 + (y - py) ** 2) / r ** 2, 0, 1); zt = zt - dep * q ** 1.5
     return zt
@@ -472,7 +480,7 @@ def build(man, pdir, out, res=0.05, bounds=None, seed=1, knolls='drop', log=prin
             pm_ = raster(pg)
             if not pm_.any(): continue
             c_ = pg.centroid; a_ = prr_.uniform(0, 2 * math.pi); tl = math.tan(math.radians(prr_.uniform(0, 2)))
-            d = dict(cx=c_.x, cy=c_.y, base=float(np.median(z0[pm_])), proud=prr_.uniform(*P['plate_proud']), gx=tl * math.cos(a_), gy=tl * math.sin(a_), pits=[])
+            d = dict(cx=c_.x, cy=c_.y, base=float(np.median(z0[pm_])), proud=prr_.uniform(*P['plate_proud']), gx=tl * math.cos(a_), gy=tl * math.sin(a_), pits=[], form=P['plate_form'])
             inner = pg.buffer(-0.12)
             if not inner.is_empty:
                 x0_, y0_, x1_, y1_ = inner.bounds
@@ -819,6 +827,8 @@ def outputs(G, F, pieces, meta, rock, out, mesh_step=1):
                 low = (plate_top(dict(d, pits=[]), x, y) - zz) > 0.004
                 cm = crust(x, y) & ~low; C[cm] = crust_lin * (float(np.dot(rcm, (0.2126, 0.7152, 0.0722))) / float(np.dot(crust_lin, (0.2126, 0.7152, 0.0722))))
                 C[low] = 0.5 * C[low] + 0.5 * turf_lin
+                if d.get('form'):
+                    t_ = (0.85 * sstep(-0.5, 0.35, plate_form(x, y)))[:, None]; C = C * (1 - t_) + turf_lin * t_   # turf on the rises. No sand painted in the hollows: pale discs (critic r7's worst item)
                 return np.clip(C, 0, 1)
             try: V, Fp, Cp = PL.plate_mesh(pg, lambda x, y, d=d: plate_top(d, x, y), prng, col_fn, flow=meta.get('flow', (0.7, -0.7)), ground=lambda x, y: G.sample(zlow, x, y))
             except Exception as e: print('plate skipped:', e); continue
