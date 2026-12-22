@@ -5,7 +5,7 @@ all orders of scattering and all bounces between sand, water and surface (discre
 Game: look/water_physics w_glow + sand or mirror through the path, as underwater_view and sea_under draw it.
 Both give the radiance along a vertical line of the picture, from an eye 1.2 m above the sand, per band.
 
-PASS: within 10 % in green and blue at every angle, for scattering x1, x2.5 and x4 (red is under 3 % of the light past 10 m and is only printed).
+PASS: within 10 % in green and blue at every angle, for a quarter of the game's scattering (clear ocean), its own and twice it (red is under 3 % of the light past 10 m and is only printed).
 Result 22 Dec: the haze as it was (--old) is 6-9 % short at the horizon in today's water, 12-19 % at x4, and 60-70 % too red; with the two
 missing steps (water_physics water_glow_exact) 1-9 %, red within 27 %. So the navy band was never the haze formula's: it came from the
 colour repaint laid over it (w_nemo) and from water set as clear as open ocean (b(550) 0.04 /m; reef lagoons measure 0.09-0.27).
@@ -22,7 +22,7 @@ SAND = np.array([.7032, .5249, .2901]) * np.array([.645, .403, .243]) / np.array
 A0, B0, CDOM = np.array([.35, .06, .025]), np.array([.0433, .05, .06]), np.array([.05, .21, .76])   # core/world/water_optics.gd
 LUM = np.array([.2126, .7152, .0722])
 
-def water(scat_k, cdom): return A0 + cdom * CDOM, B0 * scat_k
+def water(scat_k, cdom): return A0 + cdom * CDOM, B0 * min(scat_k, 0.8) + B0[1] * max(scat_k - 0.8, 0.0)   # as WaterOptics.scatter: past clear water, silt that scatters every colour alike
 
 # --- exact ---
 x, w = np.polynomial.legendre.leggauss(48)
@@ -78,9 +78,9 @@ def game(dy, a, b, rho, kd):
 
 def main():
     v = [float(x) for x in sys.argv[1:] if x != '--old'] + [None, None]
-    k0 = .8 if v[0] is None else v[0]; cdom = .015 if v[1] is None else v[1]
+    k0 = 3.2 if v[0] is None else v[0]; cdom = .015 if v[1] is None else v[1]
     bad = 0
-    for m in (1., 2.5, 4.):
+    for m in (.25, 1., 2.):
         a, b = water(k0 * m, cdom); kd = float(((a + b * .019) / MUS) @ LUM)     # the light's way down is one neutral loss (light_neutral)
         ex = [exact(a[i], b[i], SAND[i], kd) for i in range(3)]; worst = np.zeros(3)
         print('b(550) %.3f /m' % b[1])
