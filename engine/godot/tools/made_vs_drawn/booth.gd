@@ -61,7 +61,9 @@ func _run() -> void:
 	root.disable_3d = true
 	g = lvl.game
 	for i in 40: await physics_frame        # grass seats one tile a physics frame, shells lay their tiles
+	_read_meadow()                          # asks the ground, so before the ground is put to sleep with the rest
 	g.process_mode = Node.PROCESS_MODE_DISABLED      # hold everything where it stands
+	g.get_node("WaterSway").free()                   # and the water still: a file holds a plant at rest
 	print("BOOTH settled %d ms" % Time.get_ticks_msec())
 	RenderingServer.global_shader_parameter_set("water_fill_ao", 0.0)   # the paint without the fill's ratio in it (the shaders' own other path)
 	_studio()
@@ -104,14 +106,14 @@ func _subjects() -> Array:
 	for e in dress.items:
 		if seen.has(e.p): continue
 		seen[e.p] = true
-		subs.append({"id": e.p, "group": "dress/" + String(e.kind), "made": made_path(e.p, dress.pieces_dir), "xf": (e.node as Node3D).global_transform, "drawn": drawn_under(e.node)})
+		subs.append(_or_grown({"id": e.p, "group": "dress/" + String(e.kind), "made": made_path(e.p, dress.pieces_dir), "xf": (e.node as Node3D).global_transform, "drawn": drawn_under(e.node)}))
 	for c in g.lagoon.get_children():        # the lagoon base pieces, loaded under their own names
 		if c is DressCell or c is ReefTerrain or c is ShellBedView or not c is Node3D: continue
 		for mi in c.find_children("*", "MeshInstance3D", true, false):
 			var p := g.pieces_dir.path_join(String(mi.name) + ".glb")
 			if not FileAccess.file_exists(p) or "floor" in String(mi.name).to_lower() or seen.has(String(mi.name)): continue
 			seen[String(mi.name)] = true
-			subs.append({"id": String(mi.name), "group": "base", "made": p, "xf": (c as Node3D).global_transform, "drawn": drawn_under(c)})
+			subs.append(_or_grown({"id": String(mi.name), "group": "base", "made": p, "xf": (c as Node3D).global_transform, "drawn": drawn_under(c)}))
 	if g._floor != null:                     # the built floor: its pieces, laid in the pack's own order (world_dress/layered_floor.gd)
 		var f: LayeredFloor = g._floor
 		for pair in [[f, f.stamp.sand], [f._hard, f.stamp.hard]]:
@@ -122,6 +124,55 @@ func _subjects() -> Array:
 	subs.append_array(_reef_subjects())
 	subs.append_array(_fish_subjects())
 	return subs
+
+## A grown meadow has no GLB: its file is the grower's table (the style the game should draw, GrassField "meadow"), one row of numbers a leaf.
+## Read here row by row, without the game's own reader. Where the ground lifts a leaf, and that none grows on rock, is the planting rule
+## (Substrate, tests/test_grass_planting.gd), asked again here.
+var _meadow := {}                   # tile -> [[foot (m, world), size, the row], ...]
+var _table := ""
+func _read_meadow() -> void:
+	_table = String(GrassField.STYLES.get(GrassField.DEFAULT_OF.get(AoStyle.current(), ""), {}).get("meadow", ""))
+	if _table == "" or g.grass == null: return
+	var rows: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(_table)).tiles
+	for t in g.grass.tiles:
+		var xf: Transform3D = t.src.global_transform; var stand := []
+		for r in rows.get(String(t.src.name), []):
+			var p := xf * Vector3(r[0], r[1], r[2])
+			var h: Dictionary = g.grass.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(p + Vector3(0, GrassField.SKY_M, 0), p - Vector3(0, 1, 0), g.grass.seat_mask))
+			if not h.is_empty():
+				if h.normal.y < Substrate.MIN_UP or not Substrate.is_soft(h.collider, h.position): continue
+				p.y = h.position.y
+			stand.append([p, xf.basis, r])
+		_meadow[String(t.src.name)] = stand
+
+func _or_grown(s: Dictionary) -> Dictionary:
+	if g.grass != null: for t in g.grass.tiles: if t.sets.any(func(q): return q.mmi in s.drawn) and _meadow.has(String(t.src.name)): s.made = "%s#%s" % [_table, t.src.name]; s.xf = Transform3D.IDENTITY
+	return s
+
+## The table's leaves as plainly as the numbers say it: a strip along each leaf's curve (its lean at the sand, its lean at the tip, its length),
+## a leaf wide, and across it a narrow second strip, since a leaf is a channel and seen edge-on it is not gone. How far a leaf turns about
+## itself is the shader's (look/ribbon_leaf.gdshaderinc, "tw"), drawn from the leaf's own number in the table.
+func _grown_node(tile: String) -> Node3D:
+	var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var c := g.grass.comb.normalized(); var f32 := GrassField._f32
+	var chance := func(n: float) -> float: return fposmod(f32.call(f32.call(sin(f32.call(f32.call(n) * 12.9898))) * 43758.5453), 1.0)
+	for q in _meadow[tile]:
+		var bs: Basis = q[1]; var r: Array = q[2]; var k := bs.get_scale().y; var ph: float = f32.call(r[15])
+		var foot := bs * Vector3(r[3], 0, r[4]) / k; var own := bs * Vector3(r[5], 0, r[6]) / k
+		var tip := (Vector2(own.x, own.z) + c * float(r[7]) + Vector2(-c.y, c.x) * float(r[8])).normalized() * float(r[9])
+		var level := Vector3(-tip.y, 0, tip.x).normalized(); var was := []
+		var turn: float = (chance.call(ph * 5.71) - 0.5) * 1.4; var turn0: float = (chance.call(ph * 3.3) - 0.5) * 0.9
+		for i in 13:
+			var h := i / 12.0
+			var p: Vector3 = q[0] - Vector3(0, 0.02, 0) + GrassField.ribbon_pos(Vector2(foot.x, foot.z), tip, Vector2.ZERO, h) * float(r[10]) * k      # planted 2 cm deep
+			var along := GrassField.ribbon_dir(Vector2(foot.x, foot.z), tip, Vector2.ZERO, h)
+			var side := (level - along * level.dot(along)).normalized().rotated(along, -turn * (0.35 + 0.65 * h) - turn0 * (1.0 - h))
+			var a := side * float(r[11]) * k * 0.5 * (lerpf(0.42, 1.0, smoothstep(0.0, 0.4, h)) if i < 12 else 0.4); var b := along.cross(a) * 0.35
+			if i > 0: for v in [was[0], was[1], p - a, was[1], p + a, p - a, was[2], was[3], p - b, was[3], p + b, p - b]: st.add_vertex(v)
+			was = [p - a, p + a, p - b, p + b]
+	var n := Node3D.new(); var m := MeshInstance3D.new(); m.mesh = st.commit(); n.add_child(m)
+	m.layers = L_MADE; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return n
 
 ## Each kind of fish that swims here, posed straight: the meshes and materials its school really draws (all three detail levels, picked by
 ## the school's own size rule), beside the export they came from.
@@ -254,6 +305,7 @@ func _snap(nm: String) -> void:
 
 func _made_node(path: String) -> Node3D:
 	var n: Node3D
+	if "#" in path: return _grown_node(path.get_slice("#", 1))
 	if path.ends_with(".glb"):
 		var doc := GLTFDocument.new(); var st := GLTFState.new()     # full detail, no detail levels, no importer
 		if doc.append_from_file(ProjectSettings.globalize_path(path), st) != OK: return null

@@ -36,5 +36,25 @@ func _run() -> void:
 			(t.src as MeshInstance3D).visible = true
 		area[st] = {"blades": g.stats.blades, "tris": g.stats.tris, "blade_area_m2": snappedf(a, 0.1)}
 		g.free()
+	# G2 the grown meadow (tools/lagoon_dress/grow_meadow.py): every tile has its leaves, and they are broad ribbons that hang over in tufts
+	var off := []; var rg := GrassField.new(); rg.style = GrassField.STYLES["ribbon"]; root.add_child(rg); rg.adopt(holder)
+	var W := []; var L := []; var stiff := 0; var alone := 0; var had := {}
+	for t in rg.tiles: had[String(t.src.name)] = true
+	for mi in holder.find_children("*", "MeshInstance3D", true, false): if "seagrass" in String(mi.name).to_lower() and not had.has(String(mi.name)): off.append("%s has no leaves" % mi.name)
+	for t in rg.tiles:
+		var cell := {}
+		for l in t.leaves: var o: Vector3 = l[0].origin; var k := Vector2i(floori(o.x / 0.25), floori(o.z / 0.25)); cell[k] = int(cell.get(k, 0)) + 1
+		for l in t.leaves:
+			var b: Basis = l[0].basis; W.append(b.x.length()); L.append(b.y.length()); var tip := Vector2((l[1] as Color).b, (l[1] as Color).a).length()
+			if tip < 0.6 or tip > 2.6: stiff += 1
+			var o: Vector3 = l[0].origin; var n := 0
+			for i in [-1, 0, 1]: for j in [-1, 0, 1]: n += int(cell.get(Vector2i(floori(o.x / 0.25) + i, floori(o.z / 0.25) + j), 0))
+			if n < 3: alone += 1      # a shoot is a fan of at least three
+	W.sort(); L.sort()
+	if W[W.size() / 2] < 0.022 or W[W.size() / 2] > 0.034 or L[L.size() / 2] < 0.7 or L[-1] > 1.6: off.append("width %.3f length %.2f max %.2f" % [W[W.size() / 2], L[L.size() / 2], L[-1]])   # the key frame lead's brief, 22 Dec: 24-28 mm, 0.9-1.1 m in the middle of a meadow; tape seagrass reaches ~1.5 m
+	if stiff > 0: off.append("%d leaves stand stiff" % stiff)
+	if alone > 0: off.append("%d leaves stand alone" % alone)
+	print("PASS" if off.is_empty() else "FAIL", " G2 ribbons: ", rg.stats.blades, " leaves, ", rg.stats.tris, " tris near, width %.0f mm, length %.2f m " % [1000.0 * W[W.size() / 2], L[L.size() / 2]], off.slice(0, 5))
+	bad.append_array(off)
 	print("PASS G1 tile blades " if bad.is_empty() else "FAIL G1 %s " % [bad.slice(0, 5)], area)
 	quit(0 if bad.is_empty() else 1)
