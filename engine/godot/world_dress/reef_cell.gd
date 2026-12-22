@@ -66,6 +66,8 @@ var _win := PackedVector3Array()                   # per entry: draw_win with th
 var _fpx := 0.0                                    # the camera's pixels per radian the windows were made for
 var _rids: Array[RID] = []                         # rendering-server instance per draw_mm entry (RID() until made); round 5: one typed array, not an
                                                     # [rid, level, ids, src, win, mm] array per MultiMesh (1,400 of them cost ~1 ms of the main-thread add)
+var _sh_rids: Array[RID] = []                      # the light copy that throws the sun shadow of a near entry (SHADOW_FROM), RID() where the drawn one throws its own
+var _sh_mm := {}                                   # entry -> that copy's MultiMesh
 var _made := 0                                     # entries with an instance so far
 var _last_eye := Vector3(1e9, 1e9, 1e9)
 var _last_fwd := Vector3.ZERO
@@ -92,7 +94,7 @@ func _ready() -> void:
 			_registered = true
 	elif _eye_owner == 0:
 		_eye_owner = get_instance_id()     # no streamed ground (a test scene): one cell drives the eye from the camera
-	_rids.resize(draw_mm.size()); _rids.fill(RID())
+	_rids.resize(draw_mm.size()); _rids.fill(RID()); _sh_rids.resize(_rids.size()); _sh_rids.fill(RID())
 	_sort(_eye())
 	_shade_init()
 	var v0 := _view()
@@ -105,6 +107,9 @@ func _exit_tree() -> void:
 	for i in _rids.size():
 		if _rids[i].is_valid(): RenderingServer.free_rid(_rids[i])
 		_rids[i] = RID()
+		if _sh_rids[i].is_valid(): RenderingServer.free_rid(_sh_rids[i])
+		_sh_rids[i] = RID()
+	_sh_mm.clear()
 	_made = 0
 	if _eye_owner == get_instance_id(): _eye_owner = 0
 	for r in _bodies: PhysicsServer3D.free_rid(r)
@@ -168,7 +173,8 @@ func _set_fpx(view: Array) -> bool:
 	_fpx = fpx
 	for m in draw_mm.size():
 		_win[m] = shade_win(draw_win[m], _tsq[m], _tsqn[m], fpx)
-		if m < _rids.size() and _rids[m].is_valid(): RenderingServer.instance_geometry_set_shader_parameter(_rids[m], "reef_win", _win[m])
+		if m < _rids.size() and _rids[m].is_valid():
+			for q in [_rids[m], _sh_rids[m]]: if q.is_valid(): RenderingServer.instance_geometry_set_shader_parameter(q, "reef_win", _win[m])
 	return true
 
 func _view() -> Array:
@@ -249,7 +255,14 @@ func make_draws(budget_ms: float) -> bool:
 		rs.instance_set_transform(rid, xf)
 		rs.instance_geometry_set_material_override(rid, mat.get_rid())
 		rs.instance_geometry_set_shader_parameter(rid, "reef_win", win)
-		rs.instance_geometry_set_cast_shadows_setting(rid, rs.SHADOW_CASTING_SETTING_ON if _casts(_made) else rs.SHADOW_CASTING_SETTING_OFF)
+		var light := _light_copy(_made)
+		rs.instance_geometry_set_cast_shadows_setting(rid, rs.SHADOW_CASTING_SETTING_ON if light == null and _casts(_made) else rs.SHADOW_CASTING_SETTING_OFF)
+		if light != null:
+			light.instance_count = mm.instance_count; light.visible_instance_count = 0
+			var q := rs.instance_create2(light.get_rid(), scen)
+			rs.instance_set_transform(q, xf); rs.instance_geometry_set_material_override(q, mat.get_rid()); rs.instance_geometry_set_shader_parameter(q, "reef_win", win)
+			rs.instance_geometry_set_cast_shadows_setting(q, rs.SHADOW_CASTING_SETTING_SHADOWS_ONLY); rs.instance_set_visible(q, false)
+			_sh_rids[_made] = q; _sh_mm[_made] = light
 		rs.instance_set_visible(rid, false)
 		_rids[_made] = rid
 		if _picked.size() == _rids.size(): _apply_one(_made)
@@ -265,6 +278,19 @@ func _casts(i: int) -> bool:
 	var me: Mesh = (draw_mm[i] as MultiMesh).mesh
 	return draw_tier[i] < SMALL_SHADOW or me == null or not ("_c0_v" in me.resource_path.get_file())
 
+## Close up, the finest levels were drawn again in every shadow split: 5.5 M triangles with the eye half a metre from the reef (22 Dec), more than the picture itself.
+## A shadow does not show polyps or rims, so levels 0 and 1 throw the shadow of level SHADOW_FROM (same places, same window). Same idea as ShadowCopy for the rocks.
+## AO_REEF_SHADOW_COPY=0 = the drawn level throws its own, as before.
+const SHADOW_FROM := 2
+static var shadow_copy := OS.get_environment("AO_REEF_SHADOW_COPY") != "0"
+func _light_copy(i: int) -> MultiMesh:
+	var mm: MultiMesh = draw_mm[i]
+	if not shadow_copy or draw_tier[i] >= SHADOW_FROM or mm.mesh == null or not _casts(i): return null
+	var pth := mm.mesh.resource_path.replace("_l%d." % draw_tier[i], "_l%d." % SHADOW_FROM)
+	if pth == mm.mesh.resource_path or not ResourceLoader.exists(pth): return null
+	var c := MultiMesh.new(); c.transform_format = mm.transform_format; c.use_colors = mm.use_colors; c.use_custom_data = mm.use_custom_data; c.mesh = load(pth)
+	return c
+
 func _apply_one(i: int) -> void:
 	var res: Array = _picked[i]
 	var mm: MultiMesh = draw_mm[i]
@@ -273,6 +299,11 @@ func _apply_one(i: int) -> void:
 	mm.visible_instance_count = int(res[1])
 	mm.custom_aabb = res[2]
 	RenderingServer.instance_set_visible(_rids[i], int(res[1]) > 0)
+	if _sh_rids[i].is_valid():
+		var c: MultiMesh = _sh_mm[i]
+		if int(res[1]) > 0: RenderingServer.multimesh_set_buffer(c.get_rid(), res[0])
+		c.visible_instance_count = int(res[1]); c.custom_aabb = res[2]
+		RenderingServer.instance_set_visible(_sh_rids[i], int(res[1]) > 0)
 
 func _apply() -> void:
 	_picked = _fresh
