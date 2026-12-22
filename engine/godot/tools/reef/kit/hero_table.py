@@ -13,7 +13,7 @@ import coral_kit as K, hero_staghorn as H
 
 # R half width (m), tall = plate height over the seat, off = how far the stem stands from the middle (share of R), arm = room between arms, fing = room between fingers, up = finger height
 SHAPES = {"a": dict(R=.50, tall=.30, off=.30, arm=.052, fing=.041, up=.056, lobes=5, seed=4), "b": dict(R=.42, tall=.22, off=.38, arm=.050, fing=.040, up=.052, lobes=4, seed=9)}
-WAYS = {"ember": ("#b0482e", "#f77a35", "#ffab60"), "teal": ("#3a7f8c", "#62c9b8", "#d6f6df"), "lilac": ("#6a52ae", "#b594ea", "#efe2ff")}
+WAYS = {"ember": ("#d2643c", "#f77a35", "#ffab60"), "teal": ("#3a7f8c", "#62c9b8", "#d6f6df"), "lilac": ("#6a52ae", "#b594ea", "#efe2ff")}
 STEP = .012
 
 def net(R, arm, off, lobes, g):
