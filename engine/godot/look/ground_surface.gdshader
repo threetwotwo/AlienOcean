@@ -64,6 +64,8 @@ uniform float share_vertex = 0.0;    // 1: the sand share is the vertex colour's
 uniform float glit = 45.0;
 uniform float glint_k = 2.5;
 uniform float glint_hot = 40.0;   // a hot grain (1 in 8, marked by roughness 0.14: a facet lined up squarely) mirrors this much more (sand audit 29 Nov, Gary 'max value increase'); 1 = off
+global uniform float water_sand_slope;   // sand round 3a (Fable method, plans/sand/r2d/FABLE_METHOD.md): sun slope gain on the MESH normal (1 = physical, off), AO_SAND_SLOPE
+global uniform float water_sand_wet_fill;   // 1 = the fill light's sand paint is wet too (22 Dec), 0 = dry as before (AO_SAND_WET_FILL)
 global uniform vec3 water_sun_air;   // toward the sun in air (WorldRoot); refracted here for the facets under water
 varying float glint_w;
 // Close glints (sand audit 29 Nov, Gary "Port them"): the Unreal seabed sand v58's v23 sparkle + v27/v28 jewels (look/sand_jewels.gdshaderinc),
@@ -128,8 +130,9 @@ void fragment() {
 	WsSurf S = GroundBlend(Wg, P, N, fp, G, rBC, rN, rORM, tBC, tN, tORM, cBC, cN, cORM, gBC, gN, gM, dBC, dN, dM, fA, fB, fC, fD);
 	ALBEDO = mix(S.alb, COLOR.rgb, mfade);   // streamed ground: fade to the FAR tier's paint over the morph band
 	if (lag_vertex > 0.5) ALBEDO = mix(COLOR.rgb, ALBEDO, COLOR.a);   // before the wet law: the lag is wet, too
-	ALBEDO = wet_albedo(ALBEDO, water_sand_wet * smoothstep(0.0, 0.05, water_y - wpos.y));   // under water = wet: deeper and warmer, from the paint itself
-	ALBEDO *= mix(1.0, clamp(UV2.x, 0.0, 1.0), contact_k);
+	float wet_k = water_sand_wet * smoothstep(0.0, 0.05, water_y - wpos.y), contact = mix(1.0, clamp(UV2.x, 0.0, 1.0), contact_k);
+	ALBEDO = wet_albedo(ALBEDO, wet_k);   // under water = wet: deeper and warmer, from the paint itself
+	ALBEDO *= contact;
 	ROUGHNESS = S.rough;
 	glint_w = glit > 0.0 ? S.glint * mix(1.0, glint_hot, S.ghot) : 0.0;   // the glint's light, energy-kept (14 Dec, glint bugs): the dot's share of its grain's fixed mirror light (WorldSurface Glitter ge), no longer decoded from the roughness pull (which lit every far 1-3 px dot like a near one)
 	AO = S.ao;
@@ -158,6 +161,9 @@ void fragment() {
 		vec3 a_sun = ALBEDO;
 		ALBEDO = mix(Wg.rfAlb, COLOR.rgb, mfade);
 		if (lag_vertex > 0.5) ALBEDO = mix(COLOR.rgb, ALBEDO, COLOR.a);
+		// wet in the shade too (floor thread found it 22 Dec): the fill's paint (rfAlb) skipped the wet law and the skirt contact shade, so
+		// every light but the sun (sky, bounce, shade) landed on DRY sand (~25 % too bright, ~45 % too blue in shade). AO_SAND_WET_FILL=0 = as before
+		if (water_sand_wet_fill > 0.5) ALBEDO = wet_albedo(ALBEDO, wet_k) * contact;
 		v_sun_k = a_sun / max(ALBEDO, vec3(1e-3));
 		ao_f = Wg.rfAo;
 		AO *= ao_f / max(S.ao, 1e-3);
@@ -185,7 +191,19 @@ void light() {
 	vec3 sun_k = (LIGHT_IS_DIRECTIONAL ? sun_under(wpos, sun_under_pixel_m(wpos, INV_VIEW_MATRIX, PROJECTION_MATRIX, VIEWPORT_SIZE), TIME, caustic_strength * caus_face(dot(v_rn, LIGHT)) * caus_far(length(wpos - INV_VIEW_MATRIX[3].xyz)) * caus_pool(wpos)) : w_lamp_k(wpos));   // LIGHT_UNDER with the relief normal
 	vec3 fr = vec3(1.0);
 	if (water_fill_ao > 0.5) fr = v_fr;   // ALBEDO carries the fill ratio: take it back out
-	DIFFUSE_LIGHT += style_nl(dot(v_rn, LIGHT)) * ATTENUATION * LIGHT_COLOR / PI * sun_k * v_sun_k / fr;   // style light law (look/style_light: nemo wrap)
+	// ROUND 3a slope gain (sand thread 18 Dec; Journey's sand, Edwards GDC 2013): under water the refracted sun stays near vertical, so real
+	// sand form (the floor mesh, metre scale) changes Lambert by 1-3 % and the light net hides it. The sun sees the mesh normal's horizontal part
+	// x g (the ripple relief rides on top unchanged), floored at 0.45 of a flat floor so slip faces read as soft shade, never black.
+	// Gentle ground only (mesh up > 0.8): rock faces keep the physical law. The fill keeps the ungained normal (it is in fragment()).
+	float nl = dot(v_rn, LIGHT);
+	if (water_sand_slope != 1.0) {
+		vec3 mg = normalize(vec3(wnorm.x * water_sand_slope, wnorm.y, wnorm.z * water_sand_slope));
+		float kg = smoothstep(0.80, 0.92, wnorm.y);
+		vec3 dv = (VIEW_MATRIX * vec4((mg - wnorm) * kg, 0.0)).xyz;
+		float nl_flat = dot((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz, LIGHT);
+		nl = max(dot(normalize(v_rn + dv), LIGHT), mix(nl, 0.45 * nl_flat, kg));
+	}
+	DIFFUSE_LIGHT += style_nl(nl) * ATTENUATION * LIGHT_COLOR / PI * sun_k * v_sun_k / fr;   // style light law (look/style_light: nemo wrap)
 	if (jewel_spec.r + jewel_spec.g + jewel_spec.b > 0.0)   // the grain's mirror, not the sand's diffuse: undo Godot's x ALBEDO (which carries the fill ratio too)
 		DIFFUSE_LIGHT += jewel_spec * clamp(dot(v_rn, LIGHT), 0.0, 1.0) * ATTENUATION * LIGHT_COLOR * sun_k / max(ALBEDO, vec3(0.02));
 	DIFFUSE_LIGHT += glint_w * glint_k * ATTENUATION * LIGHT_COLOR / PI * sun_k * v_sun_k / fr;   // the facet mirrors the sun (shadow and light net act on it)
