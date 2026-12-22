@@ -5,6 +5,9 @@ Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory inde
 day the milestone was reached.
 
 
+## Reef tools: which colony covers which pixel (22 Dec, reef life)
+- build_cells.gd --glb_rows <json> lists the colony behind every triangle of the reef GLB; tools/reef/cam_share.py casts one ray per pixel of a manifest camera against that GLB and the rock and gives each colony's true share of the frame. No game change. First use: Blender reef v077 vs game lock v098b in the key view, 7.2 % vs 5.4 % of the frame (project files plans/look/keyframe_parity_dec22/reef_diff_v077_v098b.md). It replaces the ellipsoid estimate of 20 Dec, which had the order the wrong way round.
+
 ## Water haze: delta-Eddington lobe, clearer water for style A (21 Dec, look thread)
 - The water's glow credited the sun's whole forward-scatter peak (Henyey-Greenstein g 0.9: g^2 = 81 % of the scattered light within a few degrees of the beam) with the lit sand across a half-space. Against an exact single-scatter integral (tools/glow_exact_check.py) that ran 1.7x on a level open ray and 3-4x next to dark rock: a veil over near shade and rock. Now delta-Eddington, the standard split for strongly forward water: the peak (f = g^2) stays on the ray (objects and glow lose light at a + b(1 - f), not a + b), and only the broad rest scatters, with g' = g/(1 + g) = 0.47 for the sun's phase and the up/down weight. The same terms in every water path (geometry fog, lagoon water rays, sky window, sea from below and above, bubbles, snow, creatures, lamp). AO_GLOW_DE=0 = old lobe.
 - With the veil per unit scatter about 1/6 of the old lobe's, style A's water goes to b(550) 0.04 (scat_k 0.20 -> 0.80): the clearest Case-1 open ocean (0.044, Morel & Maritorena 2001, Chl 0.05), still clearer than the reef range 0.09-0.27. AO_SCAT=0.2 with AO_GLOW_DE=0 = old.
