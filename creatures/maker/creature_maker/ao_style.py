@@ -67,7 +67,7 @@ PROFILES = {
         # and stripes and bars get a clean, soft edge (line_soft: soften);
         # spots too small to draw are grown larger and further apart until one is spot_px texels. Its fins are its own pigment: dense unless its
         # record says see-through, and the skin runs out on to them over skin_out of their rays (maps.join_coat).
-        own=dict(white=0.82, gain_max=2.3, dark=1.3, belly_c=12.0, sat=1.3, L_max=93.0, vivid=0.75, vivid_c=(12.0, 38.0), one_hue=25.0, cast=0.4, line_soft=(0.004, 2.2), mark_sat=1.7, mark_c=50.0, spot_px=3.5, fin=dict(see_dense=0.1), metal=dict(back=0.04, flank=0.04, belly=0.12)),
+        own=dict(white=0.82, card=0.8, gain_max=2.3, dark=1.3, belly_c=12.0, sat=1.3, L_max=93.0, vivid=0.75, vivid_c=(12.0, 38.0), one_hue=25.0, cast=0.4, line_soft=(0.004, 2.2), mark_sat=1.7, mark_c=50.0, spot_px=3.5, fin=dict(see_dense=0.1), metal=dict(back=0.04, flank=0.04, belly=0.12)),
         teeth=dict(count=0.5, wid=1.7),   # a tooth of its record is 1-2 pixels wide at arm's length: a dark comb. Half as many, each stout enough to be drawn as a tooth
         eye_scale=1.12,        # the record eye's diameter x this (Pixar's slightly enlarged eye): the builder's own eye knob (record_style)
         # 22 Dec: the dark specks x 2.6 (6 mm on a 52 cm fish, 3 texels) and no longer x 11 (5 cm apart, 1 cm wide: polka dots at arm's length, on a
@@ -182,17 +182,20 @@ def own_colours(rec, P):
     from .record import cells_rgb
     PA = rec['paint']; O = P['own']; g = exposure(PA, O); b0 = lab(PA['back'])
     hue = (float(np.degrees(np.arctan2(b0[2], b0[1]))), O['one_hue']) if np.hypot(b0[1], b0[2]) > O['vivid_c'][0] else None
-    dev = lambda c: develop(c, g, O['sat'], O['L_max'], None, O['vivid'], O['vivid_c'], hue, O['cast'])
+    # card: the developed picture is as bright as white paper; skin is not (a pale fish belly gives back about two thirds of the light), and at paper
+    # white a yellow back burned out in noon sun (22 Dec garden key frame). The whole coat goes down by the same share, so its colours keep their steps.
+    card = lambda c: np.round(O['card'] * np.asarray(c, float), 5).tolist()
+    dev = lambda c, h=hue: card(develop(c, g, O['sat'], O['L_max'], None, O['vivid'], O['vivid_c'], h, O['cast']))
     for k in ('back', 'flank', 'belly', 'fin'):
         if PA.get(k) is not None: PA[k] = dev(PA[k])
     # a see-through fin was photographed with the dim water behind it: its film itself is paler, a quarter of the way to the belly's white (half made the snapper's yellow side fin a cream card)
     see = PA.get('fins_see') or {}; PA['fins'] = {k: dev(c) if not see.get(k) else np.round(0.75 * np.array(dev(c)) + 0.25 * np.array(PA["belly"]), 5).tolist() for k, c in (PA.get('fins') or {}).items()}
-    PA['fins_tip'] = {k: dev(c) for k, c in (PA.get('fins_tip') or {}).items()}
+    PA['fins_tip'] = {k: dev(c, None) for k, c in (PA.get('fins_tip') or {}).items()}
     PA['regions'] = {k: dict(R, rgb=dev(R['rgb'])) for k, R in (PA.get('regions') or {}).items()}
     keep = []
     for L in PA.get('grown') or []:
         L = dict(L); c = lab_rgb(L['lab']) if L.get('lab') else cells_rgb(L['cells'])
-        L['lab'] = [round(float(v), 2) for v in lab(develop(c, 1.0, O['mark_sat'], c_max=O['mark_c']))]
+        L['lab'] = [round(float(v), 2) for v in lab(np.array(card(develop(c, 1.0, O['mark_sat'], c_max=O['mark_c']))))]
         if L.get('class') in ('lines', 'bars'): L['_soften_SL'], L['_soften_gain'] = O['line_soft']
         if L.get('class') == 'spots':
             k = max(O['spot_px'] / (float(L['size_SL']) * rec['SL_mm'] / 1000.0 * P['px_per_m']), 1.0)

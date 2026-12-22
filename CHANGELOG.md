@@ -14,6 +14,7 @@ day the milestone was reached.
 - The tail's skin runs out over the fin as a rounded tongue (form.py TAIL_LOBE); the body ended in an upright edge.
 - The throat hangs from the jaw: it drops with it, goes a few degrees further as the mouth fills, and tucks back as it shuts (head_clip.py THROAT_LOOSE); before it hung down like a pouch after the mouth had closed.
 - Fins can wear rims along their free edge and carry the coat's own bands (record paint.fins.<fin>.rims, run_on), and turn colour toward the edge (tip_lab). Coat stripes can be held to traced outlines. The clownfish (own ocellaris record) is the first to use them; the school has a "clownfish" record.
+- Painted fish are as bright as pale skin, not as white paper (ao_style.py own card 0.8): a yellow back burned out in noon sun. A fin's edge colour keeps its own hue.
 - A school has a mood (a dress manifest's `mood`, core/m31_school/school_species.gd): the fish in the lagoon's arch swam like a drill on the open sea habit; idling they are looser, slower and each a little their own way (test S34).
 - Small reef fish (wrasse, sergeant major) go about their day close to level (pitch_max_deg 28, was 50): a lone wrasse stood on its nose in open water. New school species "snapper".
 - The sun's shine on fish skin takes water's small step, not air's (cl_f0 0.012 on fish, 0.04 elsewhere as before): no hard white blobs.
