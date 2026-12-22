@@ -27,5 +27,5 @@ Changed on the way, and why: the first follower rule let a few wait for minutes 
 notice a second fright, so a rushed visitor who stopped for a moment saw them come (D12 failed twice): each fright now starts its wait again, and it grows with repeats.
 D12, through the game: calm filmed the waiting and the streaming out; rushed filmed neither.
 Found by looking: at the true minute the cave's door is black to our eye. The water now glows where it is stirred (blockout_stir.gd, brightness from
-research/bioluminescence), so the waiting fish show as a glitter, and she shows too when she hurries. How strong it glows is a guess for Gary's eye.
+research/bioluminescence), so the waiting fish show as a glitter, and she shows too when she hurries. How strong it glows (STRENGTH, 9 cd/m2 for a wake) is a guess for Gary's eye.
 Not tested: on the Mac, by a person.

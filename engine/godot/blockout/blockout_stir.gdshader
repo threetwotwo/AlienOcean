@@ -11,10 +11,11 @@ varying flat float nits;
 void vertex() {
 	float a = now - INSTANCE_CUSTOM.r;
 	nits = a < 0.0 || a > INSTANCE_CUSTOM.b * 5.0 ? 0.0 : INSTANCE_CUSTOM.g * (1.0 - exp(-a / 0.012)) * exp(-a / INSTANCE_CUSTOM.b);
-	VERTEX *= nits > 0.004 ? 1.0 : 0.0;       // a spent one is no longer drawn
+	float r = length(MODEL_MATRIX[0].xyz), d = length((MODELVIEW_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xyz);
+	VERTEX *= nits > 0.004 ? max(1.0, 0.006 * d / r) : 0.0;       // a spent one is no longer drawn; a far one keeps the width of a point to the eye (0.006 rad), or it falls between the pixels
 }
 void fragment() {
 	float edge = clamp(dot(NORMAL, VIEW), 0.0, 1.0);
-	ALBEDO = HUE * nits * exp(-0.12 * length(VERTEX));      // 0.12 1/m at blue: a guess for the clear night water
-	ALPHA = edge * edge * edge;
+	ALBEDO = HUE * nits * exp(-0.08 * length(VERTEX));      // 0.08 1/m at blue: a guess for the clear night water
+	ALPHA = edge * edge;
 }
