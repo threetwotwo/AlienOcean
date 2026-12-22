@@ -39,7 +39,7 @@ HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))   # rubble_rule.py is shared with the later line
 import rubble_rule as RR
 
-VERSION = '0.9.3'   # 0.9.0 (22 Dec): the sand alone, no stone sheets or convex stones (--set sheets=1 = 0.8.1). 0.8.1 = 0.8.0 (the Blender key frame's floor) + every rock's foot (22 Dec, Gary: root fixes, not a stage set for four cameras)
+VERSION = '0.9.4'   # 0.9.4: a hollow under a low ledge stays open, the bank stops at its mouth.  0.9.0 (22 Dec): the sand alone, no stone sheets or convex stones (--set sheets=1 = 0.8.1). 0.8.1 = 0.8.0 (the Blender key frame's floor) + every rock's foot (22 Dec, Gary: root fixes, not a stage set for four cameras)
 P = dict(
     rock_kinds=['SB_', 'v8_head_', 'v8_bommie_', 'v8_pinnacle_'],   # overridden by manifest 'rock_kinds' if present
     knoll_role='dead-coral outcrop',   # manifest stand-in knolls the floor replaces with pavement highs (--knolls drop)
@@ -78,6 +78,7 @@ P = dict(
     sheets=False,        # True: 0.8.1's stone sheets and convex stones. Stone at the sand is now the rocks' own feet, coral_base.py and shed_rubble.py (game_floor.py)
     bank_l=0.75, bank_h=0.20, bank_max=0.22,   # m: 0.9.2, the bank of sand on a rock's sheltered side: how far it reaches, its height as a share of the rock's, the most
     scour_h=0.06, scour_at=0.30, scour_w=0.32, # m: the shallow hollow on the side the current meets: how deep, how far out, how wide
+    hollow=(0.10, 0.90), hollow_r=0.30,        # m: 0.9.4, a ledge this high over the bed has an open hollow under it, which the current sweeps: no bank in it or within hollow_r of its mouth
     lap_h=0.06, lap_m=0.40,                    # m: 0.9.3, the sand's line on the stone rises and falls by this, over this length (0.035 left straight cuts at steep feet)
     slab_gate=1.0,       # weight of the gate lane (chan) in the slab field
     slab_h=0.08,         # m: slab top over the surrounding sand (+-30 % undulation; bar < 0.15)
@@ -534,12 +535,16 @@ def build(man, pdir, out, res=0.05, bounds=None, seed=1, knolls='drop', log=prin
     if not P['sheets']:      # 0.9.2: the sand answers every rock as the current makes it: banked high and wide in the shelter, a shallow hollow where the
         # flow meets the rock, a line on the stone that rises and falls. All of it low and wide: 0.9.0's narrow trench and drift lines go.
         n_ = lambda m, k: np.clip(smooth_noise(G, rng, m, 2) / 0.6, -1.3, 1.3) * k; near = np.exp(-(d_rock / 0.5) ** 2)
-        z = z + near * (ndimage.gaussian_filter(z, 0.35 / res) - z); side = sstep(0.15, 0.85, ndimage.gaussian_filter(1 - face_up, 0.45 / res) + n_(1.1, 0.22))
+        bed = z.copy(); z = z + near * (ndimage.gaussian_filter(z, 0.35 / res) - z); side = sstep(0.15, 0.85, ndimage.gaussian_filter(1 - face_up, 0.45 / res) + n_(1.1, 0.22))
         tall = ndimage.maximum_filter(np.where(rock, np.clip(top, 0, 3), 0), size=int(1.4 / res)); size = ndimage.gaussian_filter(np.clip(P['bank_h'] * tall, 0.05, P['bank_max']), 0.3 / res)     # the shelter is the whole head's, not that of the low shelf nearest by
         z = z + size * (0.40 + 0.60 * side) * np.exp(-(d_rock / (P['bank_l'] * (1 + n_(1.3, 0.3)))) ** 2)
         z = z - P['scour_h'] * np.clip(h_near / 0.8, 0.3, 1.0) * (1 - side) * np.exp(-((d_rock - P['scour_at']) / P['scour_w']) ** 2)
         z = z + 1.5 * np.clip(n_(P['lap_m'], P['lap_h']), -0.15 * P['lap_h'], None) * np.exp(-(d_rock / 0.3) ** 2)
         z = z + sstep(1.0, 0.5, d_rock) * (ndimage.gaussian_filter(z, 0.10 / res) - z)
+        # the current runs under a low ledge and keeps the hollow there open (raster_rock's base = the ledge's underside where nothing stands below it)
+        gap = base - bed; hol = ndimage.binary_opening((top > 0.02) & (gap > P['hollow'][0]) & (gap < P['hollow'][1]), iterations=max(1, int(round(0.05 / res))))
+        keep = sstep(P['hollow_r'], 0.4 * P['hollow_r'], ndimage.distance_transform_edt(~hol) * res) if hol.any() else 0.0
+        z = z - keep * np.maximum(z - bed, 0); log(f'hollows kept open: {hol.sum() * res * res:.1f} m2 in {ndimage.label(hol)[1]} places')
         # a living coral keeps the rock it stands on clear: no bank over a hard seat (R16)
         seat = np.zeros(z.shape, bool)
         for q in feet: seat[q[2]] = True

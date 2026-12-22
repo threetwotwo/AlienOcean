@@ -6,6 +6,7 @@
 // The process (WORLD_RULES numbers). 0.1 settled single heads: an even field of dots, no reef looks like that. Patch reefs grow as islands:
 //   founds    a founder head settles with chance exp(-d / efold), d = metres outside the garden (0..reach), efold 7 m (--efold); founders keep
 //             GAP 6 m (--gap) apart, so islands stand apart with open sand between them; the nearer the garden, the bigger the founder
+//             (never a pinnacle: a lone tower on open sand reads as a stacked cairn, in game 22 Dec; a tower grows only as the third head or later, one an island)
 //   spreads   recruits settle against a head of the same island, mostly down-current of it (manifest flow), each smaller than the head it
 //             grew from (rule 4), 0.1-0.6 m off (closer than 1 m = one island, rule 1), until the island is full: 3-7 heads beside the
 //             garden, 1-3 far out, and never wider than 10 m
@@ -19,9 +20,10 @@ const args = process.argv.slice(2), flag = (n, d) => { const i = args.indexOf("-
 const seed = +flag("seed", 1), reach = +flag("reach", 24), style = flag("style", "nemo"), tries = +flag("try", 8000), LANE = 3, HALO = 1, EFOLD = +flag("efold", 7), VIEW = +flag("view", 12), FLOOR = 49;
 const gapArg = +flag("gap", 6), yawArg = flag("yaw", 0), optArg = flag("opt", "");
 const [man, pieces, out] = args, M = JSON.parse(fs.readFileSync(man, "utf8")), L = WR.fromManifest(man, pieces, style), R = RO.rng(seed);
-const BIG = ["v8_head_H1", "v8_head_H2", "v8_head_S24a", "v8_head_S24b"], MID = ["v8_head_S18", "v8_head_S14", "v8_pinnacle_P1", "v8_pinnacle_P2"], SMALL = ["v8_head_S09", "v8_head_N1"];
-// the pieces as this manifest uses them (name, skirt), and each one's plan radius from its mesh
-const use = {}; for (const it of M.items) for (const k of [...BIG, ...MID, ...SMALL]) if (it.p.startsWith(k + "_") && (!use[k] || (it.with && !use[k].with))) use[k] = { p: it.p, with: it.with };
+const BIG = ["v8_head_H1", "v8_head_H2", "v8_head_H2b", "v8_head_S24a", "v8_head_S24b", "v8_head_S24c", "v8_head_S24d"], MID = ["v8_head_S18", "v8_head_S18b", "v8_head_S14", "v8_head_S14b", "v8_pinnacle_P1", "v8_pinnacle_P1b", "v8_pinnacle_P2", "v8_pinnacle_P3"], SMALL = ["v8_head_S09", "v8_head_S09b", "v8_head_N1", "v8_head_N2", "v8_head_N3"];
+// the pieces as this manifest uses them (name, skirt), and each one's plan radius from its mesh; where a head stands under two names (an old
+// small copy beside the new one), the one placed largest counts
+const use = {}; for (const it of M.items) for (const k of [...BIG, ...MID, ...SMALL]) if (it.p.startsWith(k + "_") && (!use[k] || (it.s || 1) > use[k].s || ((it.s || 1) === use[k].s && it.with && !use[k].with))) use[k] = { p: it.p, with: it.with, s: it.s || 1 };
 for (const k in use) { const f = L.forms.find(f => f.name === use[k].p), it = M.items.find(i => i.p === use[k].p); const X = it.at[0], Z = -it.at[1], pr = new Float64Array(36);
   for (let v = 0; v < f.pos.length; v += 3) if (f.pos[v + 1] > 0.05) { const x = f.pos[v] - X, z = f.pos[v + 2] - Z, b = Math.floor((Math.atan2(z, x) / Math.PI + 1) * 17.999); pr[b] = Math.max(pr[b], Math.hypot(x, z)); }
   use[k].r = Math.max(...pr) / (it.s || 1); use[k].lean = [...pr].sort((a, b) => a - b)[9] / (it.s || 1); }   // widest reach (keeps lanes) and the lower quarter of the outline (heads of one island touch by it)
@@ -37,23 +39,27 @@ const subj = [...rock, ...(M.keep_clear || []).filter(k => k.at).map(k => [k.at[
 const inView = (x, z, r) => L.cams.some(c => { const f = Math.atan2(c.look[2] - c.at[2], c.look[0] - c.at[0]), wrap = a => Math.abs(Math.atan2(Math.sin(a), Math.cos(a))), dx = x - c.at[0], dz = z - c.at[2], d = Math.hypot(dx, dz); if (d < r + 1.5) return true;
   const half = Math.atan(Math.tan(c.vfov * Math.PI / 360) * 16 / 9), b = Math.atan2(dz, dx), w = Math.asin(Math.min(1, r / d)); if (wrap(b - f) > half + w) return false; if (d - r < VIEW) return true;
   return subj.some(p => { const px = p[0] - c.at[0], pz = p[1] - c.at[2]; return Math.hypot(px, pz) > d - r && wrap(Math.atan2(pz, px) - b) < w; }); });
-const kinds = { big: BIG, mid: MID, small: SMALL }, made = [], isl = []; const pick = a => { const b = a.filter(k => use[k]); return b[Math.floor(R() * b.length)]; };
+const BROAD = MID.filter(k => !k.includes("pinnacle")), made = [], isl = []; const pick = a => { const b = a.filter(k => use[k]); return b[Math.floor(R() * b.length)]; };
 let bx = [1e9, 1e9, -1e9, -1e9]; for (const p of rock) bx = [Math.min(bx[0], p[0]), Math.min(bx[1], p[1]), Math.max(bx[2], p[0]), Math.max(bx[3], p[1])];
 const why = "grown by tools/worldmaker/grow_islands.js seed " + seed + ": outer patch reef, thins with distance from the garden (WORLD_RULES 17)";
 const refused = { far: 0, floor: 0, view: 0, lane: 0, meadow: 0 };
 const GAP = gapArg, WIDE = 10, fl = M.flow ? Math.atan2(-(M.flow[1] || 0), M.flow[0] || 1) : 0; let nIsl = 0;
-const add = (k, x, z, s, role, id) => { made.push({ p: use[k].p, at: [+x.toFixed(2), +(-z).toFixed(2), 0], rot: +(R() * 2 * Math.PI).toFixed(2), s: +s.toFixed(2), ...(use[k].with ? { with: use[k].with } : {}), role, ...(optArg ? { opt: optArg } : {}), why }); isl.push({ x, z, r: use[k].r * s, lean: use[k].lean * s, id, k }); };
+const add = (k, x, z, s, role, id) => { made.push({ p: use[k].p, at: [+x.toFixed(2), +(-z).toFixed(2), 0], rot: +(R() * 2 * Math.PI).toFixed(2), s: +s.toFixed(2), ...(use[k].with ? { with: use[k].with } : {}), role, ...(optArg ? { opt: optArg } : {}), why }); isl.push({ tower: k.includes("pinnacle"), x, z, r: use[k].r * s, lean: use[k].lean * s, id, k }); };
 const free = (x, z, r, id) => !onFloor(x, z, r) ? "floor" : inView(x, z, r) ? "view" : gap(rock, x, z) < r + LANE || isl.some(i => i.id !== id && Math.hypot(i.x - x, i.z - z) < i.r + r + LANE) ? "lane" : gap(grass, x, z) < r + HALO ? "meadow" : null;
 for (let t = 0; t < tries; t++) {
   const x = bx[0] - reach + R() * (bx[2] - bx[0] + 2 * reach), z = bx[1] - reach + R() * (bx[3] - bx[1] + 2 * reach), d = gap(rock, x, z), u = R(), v = R(), w = R(), s = 0.8 + 0.3 * R();
   if (d > reach || u > Math.exp(-d / EFOLD)) { refused.far++; continue; }
-  const near = Math.max(0, 1 - d / reach), k = pick(kinds[v < 0.9 * near ? "big" : "mid"]), r = use[k].r * s, no = free(x, z, r, nIsl) || (isl.some(i => i.id !== nIsl && Math.hypot(i.x - x, i.z - z) < i.r + r + GAP) ? "lane" : null);
+  const near = Math.max(0, 1 - d / reach), k = pick(v < 0.9 * near ? BIG : BROAD), r = use[k].r * s, no = free(x, z, r, nIsl) || (isl.some(i => i.id !== nIsl && Math.hypot(i.x - x, i.z - z) < i.r + r + GAP) ? "lane" : null);
   if (no) { refused[no]++; continue; }
   add(k, x, z, s, "outer founder", nIsl); const full = Math.round(1 + near * 4 + 2 * w);
-  for (let n = 0, q = 0; n < full && q < 60; q++) { const own = isl.filter(i => i.id === nIsl), h = own[Math.floor(R() * R() * own.length)], a = fl + (R() + R() - 1) * 2.2, kk = pick(h.r > 1.5 ? (R() < 0.45 ? MID : SMALL) : SMALL), ss = 0.55 + 0.45 * R(), sr = use[kk].r * ss; if (sr > h.r) continue;
+  for (let n = 0, q = 0; n < full && q < 60; q++) { const own = isl.filter(i => i.id === nIsl), h = own[Math.floor(R() * R() * own.length)], a = fl + (R() + R() - 1) * 2.2, kk = pick(h.r > 1.5 ? (R() < 0.45 ? (own.length > 1 && !own.some(i => i.tower) ? MID : BROAD) : SMALL) : SMALL), ss = 0.55 + 0.45 * R(), sr = use[kk].r * ss; if (sr > h.r) continue;
     const g = h.lean + use[kk].lean * ss + 0.1 + 0.5 * R(), sx = h.x + g * Math.cos(a), sz = h.z + g * Math.sin(a); if (free(sx, sz, sr, nIsl) || own.some(i => i !== h && Math.hypot(i.x - sx, i.z - sz) < i.lean + use[kk].lean * ss) || own.some(i => Math.hypot(i.x - sx, i.z - sz) + i.r + sr > WIDE)) continue;
     add(kk, sx, sz, ss, "outer recruit", nIsl); n++; }
   nIsl++; }
-M.items = M.items.concat(made); fs.writeFileSync(out, JSON.stringify(M, null, 1));
+// the manifest's own text stays as it is, the new heads go in behind its last item
+const src = fs.readFileSync(man, "utf8"); M.items = M.items.concat(made);
+const cut = (() => { let d = 0, q = false, i = src.indexOf("[", src.indexOf('"items"')); for (; i < src.length; i++) { const c = src[i]; if (c === '"' && src[i - 1] !== "\\") q = !q; else if (!q && (c === "[" || c === "{")) d++; else if (!q && (c === "]" || c === "}") && --d === 0) return i; } })();
+const text = src.slice(0, cut).trimEnd() + made.map(m => ",\n  {\n" + Object.entries(m).map(([k, v]) => `   ${JSON.stringify(k)}: ${JSON.stringify(v)}`).join(",\n") + "\n  }").join("") + "\n " + src.slice(cut);
+if (JSON.stringify(JSON.parse(text)) !== JSON.stringify(M)) throw new Error("the written manifest differs from the grown one"); fs.writeFileSync(out, text);
 const ce = (() => { const m = isl.map(i => Math.min(...isl.filter(j => j !== i).map(j => Math.hypot(i.x - j.x, i.z - j.z)))), A = (bx[2] - bx[0] + 2 * reach) * (bx[3] - bx[1] + 2 * reach); return m.reduce((a, b) => a + b, 0) / m.length / (0.5 * Math.sqrt(A / m.length)); })();
 console.log(`GROW seed ${seed}: ${nIsl} islands, ${made.length} heads; nearest-neighbour index ${ce.toFixed(2)} (rule 7: < 0.8 = clumped, 1 = random); refused ${JSON.stringify(refused)}`);
