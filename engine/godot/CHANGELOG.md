@@ -1,5 +1,11 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (22 Dec 2026, seagrass): the bed keeps its full body right up to the front
+- The meadow in front of the arch thinned out into short leaves and ticks of two or three on the sand. Now the full, arching bed comes right up to its own front, which rises and falls with the mounds inside it (a fifth to two fifths of full height), and nothing stands alone above the skyline (tools/lagoon_dress/grow_meadow.py 0.7.0, world_dress/seagrass_meadow.json grown again; same tiles, same paths of open sand).
+- Light comes into the bed from its open side over 80 cm, so the leaves at the front are not as dark as those deep inside.
+- From about 6 m off a leaf is five rows of points; they now lie where a leaf bends, so its sharpest corner is 28 degrees instead of 47, with as many triangles.
+- Cost: 21,911 leaves in the lagoon for 18,805. Seen from 2 m at the front 157,000 triangles for 128,000, from 4 m 161,000 for 133,000, as many draws as before.
+
 ## 0.6.0-dev (22 Dec 2026, seagrass): the grass waits for the reef
 - 445 of the lagoon's 19,000 blades still passed through a coral, in three beds beside the grown reef. A blade is fitted once to what is solid round it, and the reef puts its colliders in over its first frames: the first beds were fitted before the corals beside them were there. The reef now says while it is still filling (group "solid_filling", reef_cell.gd) and grass_field.gd and meadow_beds.gd wait for it, about half a second at load. None passes through one now (0 of 18,805).
 - New check tests/test_grass_in_level.gd (10 s, in run_all.sh): the lagoon as the game loads it, every blade against every solid; planted fault "early". The clip test before it had a bed and rocks of its own, all there from the start, so it could not see this.
