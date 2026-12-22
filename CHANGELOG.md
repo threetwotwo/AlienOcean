@@ -6,7 +6,22 @@ day the milestone was reached.
 
 
 ## The sea is not drawn when it is out of view (22 Dec, 60 fps thread)
-- The sea's mesh follows the camera and was drawn in every frame, up to twice, even looking straight down at the sand: 0.19 of 0.69 M camera triangles there. SeaSurface now skips it when no ray of the picture can reach the waves (out_of_view: the frame's corners against a slab of 2 Hs + 25 cm round the still level). AO_SEA_CULL=0 = always drawn; bench lever sea_cull. tests/test_sea_cull.gd (SO1-SO3 + planted fault) in run_all.
+- The sea's mesh follows the camera and was drawn in every frame, up to twice, even when looking down at the sand (94 thousand camera triangles each time). SeaSurface now skips it when no ray of the picture can reach the waves (out_of_view: the frame's corners against a slab of 2 Hs + 25 cm round the still level). AO_SEA_CULL=0 = always drawn; bench lever sea_cull. tests/test_sea_cull.gd (SO1-SO3 + planted fault) in run_all.
+## Test pictures in fewer drawn frames (22 Dec, key frame lead)
+- tools/coherence_shots.gd 0.9.0: run it with --fixed-fps 5. The swim before the shots then takes 30 drawn frames, not 90; the simulation still steps at 60 Hz, and the views settle at 1/15 s a frame as before. Views that AO_COH_VIEWS leaves out are waited out but not drawn. In the cloud that is 4 minutes less a run and about 3 less for each view left out. Fixed views come out the same (median change 0 to 2 of 255 on rock and coral that did not change). Supersedes 0.8.0's --fixed-fps 15, which still works. No game change.
+
+## Cloud renders: the bounce light is back (22 Dec, "Make the reef look good from anywhere")
+- On cloud machines with the newer software renderer (line 2 of the Godot log: Vulkan 1.4.354) shade under ledges came out near black, and rock and sand lacked blue. The game was not at fault. The renderer filters 8-bit textures in 8-bit whole numbers by default, and Godot's bounce light (SDFGI) loses most of its light that way.
+- Cure: export GALLIVM_PERF=no_aos_sampling. In an empty scene under an even sky, open sand goes from 0.032 to 0.751 and a wall from 0.007 to 0.245. The older renderer (1.4.335) also gains low on walls, 0.028 to 0.085.
+- The render scripts in tests/ and tools/ set it, and WorldRoot prints an error when a cloud render starts without it. A real graphics card is not affected by the setting.
+- In the reef (key view): the shaded rock wall goes from 35, 49, 51 to 55, 85, 94 (red, green, blue); the older renderer gives 45, 71, 81, so pictures judged so far were also somewhat too dark in the shade.
+- Compare two pictures only when both come from the same renderer version and the same setting.
+
+## Random swimmer views: wait test, cost per view, optional islands (22 Dec, "Make the reef look good from anywhere")
+- coherence_shots.gd: AO_COH_LADDER="12,24,48" also saves each view after so many frames (has its light settled?); AO_COH_ROAM_ONLY="0,9" films only some of the drawn places; every run writes cost.json (triangles and draw calls per view, for the eye and for the sun's shadows). Tested: rock and sand are settled at 48 frames, not at 24. Use 48.
+- roam_check.py no longer stops when a zone has no rock in any view.
+- grow_islands.js --opt <name>: the new heads go in an optional group (AO_DRESS_OPT), for a trial on the same layout version.
+- tools/roam_shots.sh: one command for lit pictures from places nobody has tuned on; it picks a fresh seed and logs it.
 ## The frame's cost, part by part (22 Dec, 60 fps thread)
 - perf_runner --census by_part (tools/perf_runner/part_groups.gd): finds every part the level draws from the scene itself (rock heads, shadow copies, each kind of coral and reef colony, the built floor, seagrass), hides one at a time and counts its triangles and draws in the camera and the sun shadow. The old census needed a switch per part and could not see the reef colonies.
 ## The lagoon's swell is 9 cm, and the plants move in the water's own current (22 Dec, Gary's pick)
