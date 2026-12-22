@@ -5,6 +5,9 @@ Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory inde
 day the milestone was reached.
 
 
+## Corals keep their own colours at the foot (22 Dec, lagoon surfaces thread)
+- The sand film meant for rock feet was laid over the lowest 12-24 cm of every coral, up to half of a small one: a brain coral read as a pale stone and the teal finger corals vanished. Sand now settles only where a piece stands on sand (DressCell.seat asks Substrate.is_soft at the seat). In the lagoon that is the loose coral rubble; all the living corals stand on rock. Rocks are unchanged. Rule agreed with the floor thread. tests/test_dress_cell.gd D8.
+
 ## Seagrass can sway in the water's own current (22 Dec, lagoon surfaces thread, off by default)
 - AO_GRASS_FLOW=1: the blades answer the same current that carries the girl, the fish and the particles (LagoonCurrent), on the game clock, instead of two fixed sines. New core/world/plant_sway.gd + look/water_sway.gdshaderinc: the exact answer of a damped spring to each of the swell's 16 strongest waves, so nothing is stepped and nothing can jitter; a blade comes back to rest over about 3 s. Any rooted soft thing can use it. tests/test_plant_sway.gd (planted fault: no lag).
 - The lagoon's swell height is one setting, WorldRoot.swell_hs (0.03 m; AO_SWELL_HS for a trial), for the drawn sea and the current alike.
