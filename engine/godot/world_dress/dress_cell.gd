@@ -341,6 +341,7 @@ func _add_near(p: String, holder: Node3D, s: float, mat: Material) -> void:
 	for mi in tpl.find_children("*", "MeshInstance3D", true, false):
 		var vis := MeshInstance3D.new(); vis.name = "Near"; vis.mesh = mi.mesh; vis.material_override = mat
 		vis.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; vis.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+		vis.set_instance_shader_parameter("near_k", 1.0)
 		vis.visibility_range_end = NEAR_END + vis.mesh.get_aabb().size.length() * 0.5 * s; holder.add_child(vis)
 		stats["near_tris"] = int(stats.get("near_tris", 0)) + vis.mesh.get_faces().size() / 3
 
