@@ -801,52 +801,52 @@
   },
   {
    "path": "engine/godot/assets/look_refs/school_above_f0060.png",
-   "md5": "2f8600b39278c6757eaa5dd5b76db9c4",
-   "bytes": 744857,
-   "store": "project files plans/look_refs/glow_de_b04/",
-   "built_by": "LC1 renders (tools/waterline_shots.gd + tools/school_film.gd above, LOOK_REFS_UPDATE=1 tests/run_look_check.sh, all frames), main 68aea45 + delta-Eddington glow default (AO_GLOW_DE, b 0.04), 21 Dec, look thread (blind pair gde won 4/4 both runs). Against the 68aea45 refs: school_above 3.48 dE, 1 block; waterline 0.96-1.41 dE (under the limit), re-approved with it; before/after in the store"
+   "md5": "d8b1114e35d1e19cdd3fb117e434b2b9",
+   "bytes": 744858,
+   "store": "project files plans/look_refs/mirror_floor_e/",
+   "built_by": "LC1 renders (LOOK_REFS_UPDATE=1 tests/run_look_check.sh, all frames), main 70f295d + floor mirror at its true energy (AO_MIRROR_FLOOR_E default for style A, blind pair gfe399), 21 Dec, look thread. Against the glow_de_b04 refs: school_above 0.00 dE, waterline 0.02-0.30 dE (far under the 3.0 limit); before/after in the store"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_above_0.png",
-   "md5": "bd78fa224916f4776718348fae376378",
-   "bytes": 655777,
-   "store": "project files plans/look_refs/glow_de_b04/",
-   "built_by": "LC1 renders (tools/waterline_shots.gd + tools/school_film.gd above, LOOK_REFS_UPDATE=1 tests/run_look_check.sh, all frames), main 68aea45 + delta-Eddington glow default (AO_GLOW_DE, b 0.04), 21 Dec, look thread (blind pair gde won 4/4 both runs). Against the 68aea45 refs: school_above 3.48 dE, 1 block; waterline 0.96-1.41 dE (under the limit), re-approved with it; before/after in the store"
+   "md5": "9156be8f6f573c789a9a93591c0875e8",
+   "bytes": 655790,
+   "store": "project files plans/look_refs/mirror_floor_e/",
+   "built_by": "LC1 renders (LOOK_REFS_UPDATE=1 tests/run_look_check.sh, all frames), main 70f295d + floor mirror at its true energy (AO_MIRROR_FLOOR_E default for style A, blind pair gfe399), 21 Dec, look thread. Against the glow_de_b04 refs: school_above 0.00 dE, waterline 0.02-0.30 dE (far under the 3.0 limit); before/after in the store"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_above_1.png",
-   "md5": "b059ffc5231f958a4d65deca133ab893",
-   "bytes": 662050,
-   "store": "project files plans/look_refs/glow_de_b04/",
-   "built_by": "LC1 renders (tools/waterline_shots.gd + tools/school_film.gd above, LOOK_REFS_UPDATE=1 tests/run_look_check.sh, all frames), main 68aea45 + delta-Eddington glow default (AO_GLOW_DE, b 0.04), 21 Dec, look thread (blind pair gde won 4/4 both runs). Against the 68aea45 refs: school_above 3.48 dE, 1 block; waterline 0.96-1.41 dE (under the limit), re-approved with it; before/after in the store"
+   "md5": "a271eb9b3ef8813d188d04dfde833db4",
+   "bytes": 662004,
+   "store": "project files plans/look_refs/mirror_floor_e/",
+   "built_by": "LC1 renders (LOOK_REFS_UPDATE=1 tests/run_look_check.sh, all frames), main 70f295d + floor mirror at its true energy (AO_MIRROR_FLOOR_E default for style A, blind pair gfe399), 21 Dec, look thread. Against the glow_de_b04 refs: school_above 0.00 dE, waterline 0.02-0.30 dE (far under the 3.0 limit); before/after in the store"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_above_2.png",
-   "md5": "59aaae27f2baaa64cc6436dd654307c7",
-   "bytes": 656699,
-   "store": "project files plans/look_refs/glow_de_b04/",
-   "built_by": "LC1 renders (tools/waterline_shots.gd + tools/school_film.gd above, LOOK_REFS_UPDATE=1 tests/run_look_check.sh, all frames), main 68aea45 + delta-Eddington glow default (AO_GLOW_DE, b 0.04), 21 Dec, look thread (blind pair gde won 4/4 both runs). Against the 68aea45 refs: school_above 3.48 dE, 1 block; waterline 0.96-1.41 dE (under the limit), re-approved with it; before/after in the store"
+   "md5": "f7b592c57fe8b69bd4084149e3cee635",
+   "bytes": 656688,
+   "store": "project files plans/look_refs/mirror_floor_e/",
+   "built_by": "LC1 renders (LOOK_REFS_UPDATE=1 tests/run_look_check.sh, all frames), main 70f295d + floor mirror at its true energy (AO_MIRROR_FLOOR_E default for style A, blind pair gfe399), 21 Dec, look thread. Against the glow_de_b04 refs: school_above 0.00 dE, waterline 0.02-0.30 dE (far under the 3.0 limit); before/after in the store"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_low_behind_0.png",
-   "md5": "0a4131635370adb0e3f9fb652962554d",
-   "bytes": 540761,
-   "store": "project files plans/look_refs/glow_de_b04/",
-   "built_by": "LC1 renders (tools/waterline_shots.gd + tools/school_film.gd above, LOOK_REFS_UPDATE=1 tests/run_look_check.sh, all frames), main 68aea45 + delta-Eddington glow default (AO_GLOW_DE, b 0.04), 21 Dec, look thread (blind pair gde won 4/4 both runs). Against the 68aea45 refs: school_above 3.48 dE, 1 block; waterline 0.96-1.41 dE (under the limit), re-approved with it; before/after in the store"
+   "md5": "4c21f19f36f48b7398e5060326ff3513",
+   "bytes": 540690,
+   "store": "project files plans/look_refs/mirror_floor_e/",
+   "built_by": "LC1 renders (LOOK_REFS_UPDATE=1 tests/run_look_check.sh, all frames), main 70f295d + floor mirror at its true energy (AO_MIRROR_FLOOR_E default for style A, blind pair gfe399), 21 Dec, look thread. Against the glow_de_b04 refs: school_above 0.00 dE, waterline 0.02-0.30 dE (far under the 3.0 limit); before/after in the store"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_low_behind_1.png",
-   "md5": "341fe4ff190db065152a04cf10e60c44",
-   "bytes": 542030,
-   "store": "project files plans/look_refs/glow_de_b04/",
-   "built_by": "LC1 renders (tools/waterline_shots.gd + tools/school_film.gd above, LOOK_REFS_UPDATE=1 tests/run_look_check.sh, all frames), main 68aea45 + delta-Eddington glow default (AO_GLOW_DE, b 0.04), 21 Dec, look thread (blind pair gde won 4/4 both runs). Against the 68aea45 refs: school_above 3.48 dE, 1 block; waterline 0.96-1.41 dE (under the limit), re-approved with it; before/after in the store"
+   "md5": "c8a9a4ac1b84e631569220b0566d63ef",
+   "bytes": 541759,
+   "store": "project files plans/look_refs/mirror_floor_e/",
+   "built_by": "LC1 renders (LOOK_REFS_UPDATE=1 tests/run_look_check.sh, all frames), main 70f295d + floor mirror at its true energy (AO_MIRROR_FLOOR_E default for style A, blind pair gfe399), 21 Dec, look thread. Against the glow_de_b04 refs: school_above 0.00 dE, waterline 0.02-0.30 dE (far under the 3.0 limit); before/after in the store"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_low_behind_2.png",
-   "md5": "41cd79ffa46cd0366a8fb35ca59e5162",
-   "bytes": 541470,
-   "store": "project files plans/look_refs/glow_de_b04/",
-   "built_by": "LC1 renders (tools/waterline_shots.gd + tools/school_film.gd above, LOOK_REFS_UPDATE=1 tests/run_look_check.sh, all frames), main 68aea45 + delta-Eddington glow default (AO_GLOW_DE, b 0.04), 21 Dec, look thread (blind pair gde won 4/4 both runs). Against the 68aea45 refs: school_above 3.48 dE, 1 block; waterline 0.96-1.41 dE (under the limit), re-approved with it; before/after in the store"
+   "md5": "5c9392f3b29bd28ceefb43e1213efa13",
+   "bytes": 541424,
+   "store": "project files plans/look_refs/mirror_floor_e/",
+   "built_by": "LC1 renders (LOOK_REFS_UPDATE=1 tests/run_look_check.sh, all frames), main 70f295d + floor mirror at its true energy (AO_MIRROR_FLOOR_E default for style A, blind pair gfe399), 21 Dec, look thread. Against the glow_de_b04 refs: school_above 0.00 dE, waterline 0.02-0.30 dE (far under the 3.0 limit); before/after in the store"
   },
   {
    "path": "engine/godot/assets/world/shells/shell_meshes.json",

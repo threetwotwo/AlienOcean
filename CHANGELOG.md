@@ -5,6 +5,13 @@ Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory inde
 day the milestone was reached.
 
 
+## Floor mirror at its true energy (21 Dec, look thread)
+- The surface's underside mirrors the lit floor by total reflection (the Blender ceiling's turquoise band at zero scatter). Style A dimmed that image x0.4 and pulled its hue 60 % toward the water's glow, and where a mirrored object met the ray it multiplied the object's own light by 0.4 while its glow was already cut to the short path in front of it: a dark slab. Now the open mirror (glow over the open path + the far floor at its true radiance) and, where the floor map's floor met the ray, that object's true reflection. Style A default (WorldRoot.MIRROR_FLOOR_E); AO_MIRROR_FLOOR_E=0 = old.
+- Key at noon + TAA vs main 70f295d: display luma p2/p50/p98 .203/.452/.827 -> .203/.480/.827, darks 2-8 m unchanged (.272), top water .394 -> .473, water mean rgb .109/.413/.491 -> .158/.462/.519 (turquoise). Linear top water band G/B over lit sand .218/.331 -> .339/.411 (Blender r7ap_inf .330/.411). Blind pair gfe399 (key, gate, wide, player) won player and wide in both label-swapped runs, gate 1-1, key tie (record plans/look/v8/critic/critic_gfe399_floor_mirror_energy.md).
+- Cost: arithmetic only (one extra w_glow call on the underside, no texture, pass or loop).
+- LC1 look refs re-approved in this change (all 7 frames, ALL GREEN): school_above 0.00 dE, waterline 0.02-0.30 dE against the last refs. Store: project files plans/look_refs/mirror_floor_e/ (supersedes glow_de_b04/).
+
+
 ## Water haze: delta-Eddington lobe, clearer water for style A (21 Dec, look thread)
 - The water's glow credited the sun's whole forward-scatter peak (Henyey-Greenstein g 0.9: g^2 = 81 % of the scattered light within a few degrees of the beam) with the lit sand across a half-space. Against an exact single-scatter integral (tools/glow_exact_check.py) that ran 1.7x on a level open ray and 3-4x next to dark rock: a veil over near shade and rock. Now delta-Eddington, the standard split for strongly forward water: the peak (f = g^2) stays on the ray (objects and glow lose light at a + b(1 - f), not a + b), and only the broad rest scatters, with g' = g/(1 + g) = 0.47 for the sun's phase and the up/down weight. The same terms in every water path (geometry fog, lagoon water rays, sky window, sea from below and above, bubbles, snow, creatures, lamp). AO_GLOW_DE=0 = old lobe.
 - With the veil per unit scatter about 1/6 of the old lobe's, style A's water goes to b(550) 0.04 (scat_k 0.20 -> 0.80): the clearest Case-1 open ocean (0.044, Morel & Maritorena 2001, Chl 0.05), still clearer than the reef range 0.09-0.27. AO_SCAT=0.2 with AO_GLOW_DE=0 = old.
