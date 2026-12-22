@@ -66,6 +66,7 @@ var _made := 0                                     # entries with an instance so
 var _last_eye := Vector3(1e9, 1e9, 1e9)
 var _last_fwd := Vector3.ZERO
 var _task := -1                                    # the picking job (WorkerThreadPool)
+var _fresh := []                                   # the picking job's own result; _apply takes it over on the main thread once the job is done (make_draws reads _picked while a job runs: a rare crash of one draw, 22 Dec)
 var _picked := []                                  # its result: per MultiMesh [buffer, count, aabb]
 var picks := 0                                     # pick jobs applied (checks)
 var pick_all := false                              # planted fault (tests/test_reef_cell.gd --fault no_pick): give the GPU every instance
@@ -187,7 +188,7 @@ func _sort(eye: Vector3) -> void:
 static func window(win: Vector3, r: float) -> Vector2:
 	return Vector2(minf(win.x * r, END), minf(win.y * r, END))
 
-func _pick(eye: Vector3, view := []) -> void:      # worker thread: reads only this cell's own arrays, writes _picked
+func _pick(eye: Vector3, view := []) -> void:      # worker thread: reads only this cell's own arrays, writes _fresh
 	var n := seat.size()
 	var d := PackedFloat32Array(); d.resize(n)
 	var cull := view.size() >= 5
@@ -214,7 +215,7 @@ func _pick(eye: Vector3, view := []) -> void:      # worker thread: reads only t
 			lo = lo.min(o); hi = hi.max(o)
 			k += 1
 		out.append([buf, k, AABB(lo - Vector3.ONE * 2.0, hi - lo + Vector3.ONE * 4.0) if k > 0 else AABB()])
-	_picked = out
+	_fresh = out
 
 ## Picks for this eye now (blocking; tests and the first draw use it).
 func pick_now(eye: Vector3, view := []) -> void:
@@ -256,6 +257,7 @@ func _apply_one(i: int) -> void:
 	RenderingServer.instance_set_visible(_rids[i], int(res[1]) > 0)
 
 func _apply() -> void:
+	_picked = _fresh
 	for i in _rids.size(): _apply_one(i)
 	picks += 1
 

@@ -301,6 +301,8 @@ if (P.brood) { const B = P.brood, FD = B.density ?? 40, fp = [], LG = new Map(),
   const so = Object.assign({ ds: P.draw_scale, dropUnseated: true, rockFrom: ROCK_FROM }, P.seat || {}, P.faces_seat || {}, B.seat || {});
   const nb = SG.brood(fp, olds, cs => SG.seat(cs, { pos, idx }, so).cols, Object.assign({ ds: P.draw_scale, blocked, placed }, B)), g = [0, 0, 0], kc = {}; for (const c of nb) { g[c.gen]++; kc[c.k] = (kc[c.k] || 0) + 1; }
   console.log('REEF_BROOD ' + JSON.stringify({ samples: fp.length, founders: g[0], followers: g[1], youngest: g[2], kinds: kc }));
+  // colour.mix (0..1): how far a family leans to another tone. The look is a multiplier on the whole colony, its pale rim too: a full step (lilac -> teal, x 1.8 green) turned rims neon mint and teal bushes
+  // hot pink (v110). A lean of .4, each channel held to .6-1.5, keeps the rim pale and the kit's paint box whole.
   // FAMILY COLOUR (brood.colour {albedo: {kind: rgb}, tones: {name: rgb}, kinds: {kind: [names]}, region m, pick}): a family is one brood, so it has one colour; a region (region m wide) holds
   // only `pick` of the tones, so neighbours share a palette. 'raw' = the kind's own colour. Members of an old leader's family take its look; young ones are a little paler (new growth).
   if (B.colour) { const C = B.colour, TN = Object.keys(C.tones), reg = f => [Math.floor(f.x / C.region), Math.floor(f.y / C.region)];
@@ -310,7 +312,7 @@ if (P.brood) { const B = P.brood, FD = B.density ?? 40, fp = [], LG = new Map(),
     for (const c of nb) { const f = c.lead, ff = f.old != null ? (olds[f.old].look || []) : null, [rx, ry] = reg(f), set = TN.slice().sort((p, q) => hash(rx + 64, ry + 64, TN.indexOf(p) + 70) - hash(rx + 64, ry + 64, TN.indexOf(q) + 70)).slice(0, C.pick);
       const val = (c.gen === 2 ? 1.1 : c.gen === 1 ? 1.04 : 1) * (0.94 + 0.12 * hash(Math.round(c.x * 100), Math.round(c.y * 100), 81)), KL = C.kinds[c.k] || ['raw'];
       if (c.k === f.k && ff) { c.look = ff.length === 5 ? [+(ff[0] * val).toFixed(3), ...ff.slice(1)] : [+val.toFixed(3), 0, 1, 1, 1]; continue; }
-      const ok = KL.filter(n => n === 'raw' || set.includes(n)), L = ok.length ? ok : KL, name = L[Math.floor(hash(f.i, KL.length, 83) * L.length)], T = name === 'raw' ? [1, 1, 1] : C.tones[name].map((v, q) => +(v / C.albedo[c.k][q]).toFixed(3)); c.look = [+val.toFixed(3), 0, ...T]; } for (const c of nb) lit(c); if (C.floor) console.log('REEF_BROOD_FLOOR', lifted, 'lifted out of the dark'); }
+      const ok = KL.filter(n => n === 'raw' || set.includes(n)), L = ok.length ? ok : KL, name = L[Math.floor(hash(f.i, KL.length, 83) * L.length)], T = name === 'raw' ? [1, 1, 1] : C.tones[name].map((v, q) => +Math.max(C.mix ? 0.6 : 0, Math.min(C.mix ? 1.5 : 1e9, (v / C.albedo[c.k][q]) ** (C.mix ?? 1))).toFixed(3)); c.look = [+val.toFixed(3), 0, ...T]; } for (const c of nb) lit(c); if (C.floor) console.log('REEF_BROOD_FLOOR', lifted, 'lifted out of the dark'); }
   if (BASE) { for (const c of nb) { const k = cores.find(q => c.x >= q.x0 && c.x < q.x1 && c.y >= q.y0 && c.y < q.y1); if (k) BASE.cells[k.key].push([c.k, c.x, c.y, c.z, c.nx, c.ny, c.nz, c.r, ...(c.look || [])]); }
     BASE.brood = B; fs.writeFileSync(outPath, JSON.stringify(BASE)); if (process.env.BROOD_OUT) fs.writeFileSync(process.env.BROOD_OUT, JSON.stringify(nb)); console.log('REEF_GROW brood into', process.env.BASE_GROW, '->', outPath); process.exit(0); }
   cols = cols.concat(nb); }
