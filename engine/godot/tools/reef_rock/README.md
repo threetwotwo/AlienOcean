@@ -1,4 +1,4 @@
-# Reef rock, grown (0.7.0, 22 Dec 2026)
+# Reef rock, grown (0.8.0, 22 Dec 2026)
 
 Every standing rock of the lagoon (heads, pinnacles, the arch) comes from one grower and one record per rock. Form and coat are made together.
 
@@ -14,6 +14,7 @@ A whole lagoon, from `engine/godot` (heads_lagoon.json = one row per place: item
     L="tools/reef_rock/heads_lagoon.json world_dress/lagoon_v8.json assets/world/lagoon_keyframe"
     python3 tools/reef_rock/choose.py $L <work> --only 25,34 --seeds 1,2,3 --forms steps,dome    # 15 s a try: pass numbers and clay pictures side by side
     python3 tools/reef_rock/batch.py  $L <work> --only 25,34                                      # the finished pieces of the chosen rows
+    #   --stage grow keeps the fields, --stage finish meshes, coats and checks them again: a new colour needs no new growth
     python3 tools/reef_rock/batch.py  tools/reef_rock/heads_lagoon.json world_dress/lagoon_v8.json - - --swap new.json   # the layout with the new heads (a new version, never over the old)
 
 A row may say `rec` (its record is written by hand, path from this folder) or `drop` (the place has no rock of its own any more, and why). A record is
@@ -26,15 +27,16 @@ the truth of a piece, not the seed: compose.py may change, so the record a piece
   the lagoon (`--open`). Nine forms (`--form table, ledge, steps, dome, twins, tower, spire, low, lowdome`): give
   neighbours different ones, or the outlines repeat. These nine are for LEAD rocks, three or four in a view. Supporting rocks use the quiet forms
   `boulder, slab, ridge, stump`: one broad mass, beds clearly tilted, hollowed on one side only. Asked for three high points, every rock grew a knob;
-  hollowed all round on level beds, every rock became a pot with a lid. Left alone, proportion and seed pick. A head under 1 m mean radius is grown at bommie size and set down small.
+  hollowed all round on level beds, every rock became a pot with a lid. Line the whole cast up in clay before it is painted: `slab` seed 2 gave three places the same beak. Left alone, proportion and seed pick. A head under 1 m mean radius is grown at bommie size and set down small.
 - **grow_head.py**: masses found and meet (coral growth, smooth unions), coral seats rise as broad low domes, the undercut is worn where the
   record says, joint blocks break off and leave plain faces, wear rounds only what sticks out; near the sand scour rounds everything, so the foot swells
   out of it. Record keys worth knowing: `lip` (thinnest skin that lasts, m), `snap` (a wing thinner than this breaks off; ordinary edges keep their shape), `sand` (height of the sand in the piece's frame), `uneven` (relief of the
   tops, half a metre and up), `knoll` (the same at hand size), `joints.plane` and `joints.swell` (broad worn planes on the tops), `late` on a mass (added without shifting the random draws of the others), `undercut` / `notches`, `dip` (tilt of the beds), `gates` (a hole
   right through: place, bearing, width, sill and roof, `lop` = how lopsided, `fused` boulders in its foot; see `records/arch_a11.json`), `cracks` (joints open under
-  ledges only, in runs; on every joint they read as masonry), `pits` (scoops along bare edges and walls, `sizes` in metres; tops and deep hollows stay quiet). `--cell 0.02` is the quick try (40 s).
+  ledges only, along the beds and in runs; upright joints stay shut, on every joint they frame panels and read as masonry), `bay` (a narrow bay of the
+  outline stays at the foot and the wall closes over it above, or it runs up the rock as a slot), `pits` (scoops along bare edges and walls, `sizes` in metres; tops and deep hollows stay quiet). `--cell 0.02` is the quick try (40 s).
 - **finish_head.py**: 30,000 triangles, watertight (where two skins touch, the rock is healed a hand of cells wide and drawn again), normals from the field, colour by zones of light (sun, wall, deep), few crust families, pits,
-  bites; `_TRI` collision skin of about 3,000 triangles inside the piece.
+  bites (PALETTE: sand is light and warm, stone sits in the middle and cooler, shade is dark blue violet, plans/look/STYLE.md); `_TRI` collision skin of about 3,000 triangles inside the piece.
 - **check_head.py**: high points (three for a lead, one for a quiet form), longest straight top edge, undercut, seats, footprint, mesh, collision.
 - **skin_tile.py**: the two arm's-length tiles (calm for sunlit tops, soft hollows for walls, creases and under lips); the game's rock shader picks
   by facing and by the baked light (`grain_shade_k`).
