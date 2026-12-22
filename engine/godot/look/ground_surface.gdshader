@@ -62,6 +62,7 @@ uniform float glit = 45.0;
 uniform float glint_k = 2.5;
 uniform float glint_hot = 40.0;   // a hot grain (1 in 8, marked by roughness 0.14: a facet lined up squarely) mirrors this much more (sand audit 29 Nov, Gary 'max value increase'); 1 = off
 global uniform float water_sand_slope;   // sand round 3a (Fable method, plans/sand/r2d/FABLE_METHOD.md): sun slope gain on the MESH normal (1 = physical, off), AO_SAND_SLOPE
+global uniform float water_sand_wet_fill;   // 1 = the fill light's sand paint is wet too (22 Dec), 0 = dry as before (AO_SAND_WET_FILL)
 global uniform vec3 water_sun_air;   // toward the sun in air (WorldRoot); refracted here for the facets under water
 varying float glint_w;
 // Close glints (sand audit 29 Nov, Gary "Port them"): the Unreal seabed sand v58's v23 sparkle + v27/v28 jewels (look/sand_jewels.gdshaderinc),
@@ -125,8 +126,9 @@ void fragment() {
 	G.cRubA = cRubA; G.cRubB = cRubB; G.cRubMid = cRubMid; G.mRock = mRock; G.mTurf = mTurf; G.mCrust = mCrust; G.mGrain = mGrain;
 	WsSurf S = GroundBlend(Wg, P, N, fp, G, rBC, rN, rORM, tBC, tN, tORM, cBC, cN, cORM, gBC, gN, gM, dBC, dN, dM, fA, fB, fC, fD);
 	ALBEDO = mix(S.alb, COLOR.rgb, mfade);   // streamed ground: fade to the FAR tier's paint over the morph band
-	ALBEDO = wet_albedo(ALBEDO, water_sand_wet * smoothstep(0.0, 0.05, water_y - wpos.y));   // under water = wet: deeper and warmer, from the paint itself
-	ALBEDO *= mix(1.0, clamp(UV2.x, 0.0, 1.0), contact_k);
+	float wet_k = water_sand_wet * smoothstep(0.0, 0.05, water_y - wpos.y), contact = mix(1.0, clamp(UV2.x, 0.0, 1.0), contact_k);
+	ALBEDO = wet_albedo(ALBEDO, wet_k);   // under water = wet: deeper and warmer, from the paint itself
+	ALBEDO *= contact;
 	ROUGHNESS = S.rough;
 	glint_w = glit > 0.0 ? S.glint * mix(1.0, glint_hot, S.ghot) : 0.0;   // the glint's light, energy-kept (14 Dec, glint bugs): the dot's share of its grain's fixed mirror light (WorldSurface Glitter ge), no longer decoded from the roughness pull (which lit every far 1-3 px dot like a near one)
 	AO = S.ao;
@@ -154,6 +156,9 @@ void fragment() {
 		NORMAL = normalize((VIEW_MATRIX * vec4(nf, 0.0)).xyz);
 		vec3 a_sun = ALBEDO;
 		ALBEDO = mix(Wg.rfAlb, COLOR.rgb, mfade);
+		// wet in the shade too (floor thread found it 22 Dec): the fill's paint (rfAlb) skipped the wet law and the skirt contact shade, so
+		// every light but the sun (sky, bounce, shade) landed on DRY sand (~25 % too bright, ~45 % too blue in shade). AO_SAND_WET_FILL=0 = as before
+		if (water_sand_wet_fill > 0.5) ALBEDO = wet_albedo(ALBEDO, wet_k) * contact;
 		v_sun_k = a_sun / max(ALBEDO, vec3(1e-3));
 		ao_f = Wg.rfAo;
 		AO *= ao_f / max(S.ao, 1e-3);
