@@ -1,17 +1,17 @@
-"""grow_meadow.py 0.1.0 (thread "Rebuild the seagrass", 22 Dec 2026): grows the lagoon's seagrass meadows as tape seagrass grows, as a
+"""grow_meadow.py 0.2.0 (thread "Rebuild the seagrass", 22 Dec 2026): grows the lagoon's seagrass meadows as tape seagrass grows, as a
 table of leaves for adapters/godot/grass_field.gd (style "ribbon") and look/ribbon_grass.gdshader.
 
-Why: every earlier meadow was one leaf per point of an even field, so it read as combed wire: no tufts, bare stalks at its edge, one
-height. Tape seagrass (Enhalus acoroides) is built the other way round: a runner under the sand puts up a tuft every hand's breadth, a
-tuft is a few shoots, a shoot is a fan of 3 to 5 flat ribbons in one plane, the oldest outside. What the eye reads (tufts, soft
-shoulders at the edge, a high middle, leaves lying over each other) comes from that.
+Why: every earlier meadow was one leaf per point of an even field, so it read as combed wire: no sheaves, bare stalks at its edge, one
+height. Tape seagrass (Enhalus acoroides) is built the other way round: a runner under the sand puts up a small sheaf of 3 to 5 flat ribbons
+every hand's breadth, the oldest outside. What the eye reads (sheaves, soft shoulders at the edge, a high middle, leaves lying over each
+other the way the water runs) comes from that.
 
   habitat   where a meadow may grow: the footprint the layout already has (the roots in world_dress/grass_blades.json); its front wanders up to
             0.4 m out and 0.2 m in, and the deepest hollows stay bare
-  swell     one slow field, about 1.5 m from swell to swell: height, tuft size, spacing and droop follow it together, so the top rolls
+  swell     one slow field, about 1.5 m from swell to swell: height, spacing and droop follow it together, so the top rolls
   runners   start in its densest places, step forward, wander, branch at 50 to 70 degrees, turn away from crowded sand, stop at the rim
-  tufts     one per runner step; its size is its age and its distance from the rim (1 : 0.6 : 0.3), so the rim is young, low and leans out
-  shoots    2 to 6 a tuft, 3 to 5 ribbons each in one plane: young inside, short and upright; full-grown long, arching; old outside, lying low
+  sheaves   one per runner step, a hand apart in the middle and two at the rim; its size is its distance from the rim, so the bed starts thin and low
+  leaves    3 to 5 ribbons a sheaf (a young shoot on open sand 2 or 3), near together at the sand; all bow the way the current runs, longer = further over
   canopy    how high the leaves stand round each tuft: what a leaf has above it decides how dark its foot is (the shader)
 
 Rules ported from life/colony_maker/meadow.js (13 Nov, tape_hero: runners, shoots in one plane, young rim, a slow height field).
@@ -19,13 +19,14 @@ Not carried over: its one-leaf-at-a-time collision test and its frozen flutter (
 Usage: python grow_meadow.py <grass_blades.json> <out.json> [seed]        (numpy + scipy; deterministic)
 Out: {"tiles": {tile: [[x, y, z, sx, sz, rx, rz, along, cross, droop, length, width, age, canopy, tone], ...]}} metres and radians, tile
 frame, y up. s = the lean of the leaf's foot (a turn from upright toward s). The leaf bows over by `droop` toward its own side r plus
-along * (the way the current runs) + cross * (across it), so a leaf on the current's side of a tuft lies longer over, none stands stiff."""
+along * (the way the current runs) + cross * (across it), so the whole bed shares one sweep and none stands stiff."""
 import json, re, sys
 import numpy as np
 from scipy.ndimage import gaussian_filter, distance_transform_edt, map_coordinates
 
 CELL = 0.05
-RIBBON = {"len": 1.55, "width": 0.028, "step": 0.17, "spacing": (0.15, 0.24), "tuft_r": (0.02, 0.075), "rim": 0.6, "size": 0.80}      # rim: m over which the young front grows up
+RIBBON = {"len": 1.42, "width": 0.028, "step": 0.09, "spacing": (0.072, 0.19), "rim": 0.75, "size": 0.80}      # rim: m over which the young front grows up
+BOW, FOOT = 1.6, 0.3      # look/ribbon_leaf.gdshaderinc bow, foot_share: how late along its length a leaf turns over, and how much of its lean it has at the sand
 
 
 class Field:
@@ -59,60 +60,59 @@ def runners(F, pts, rng):
     order = sorted(range(len(pts)), key=lambda i: -F.rim(pts[i]) + 0.02 * rng.random())
     for i in order:                                             # founders: the deepest free sand first, then what the runners missed
         p = pts[i]
-        if F.rim(p) < 0.03 or near(p, max(gap(p), 0.12) * (1.6 if len(tufts) < 3 else 1.15)): continue
+        if F.rim(p) < 0.03 or near(p, gap(p) * (1.6 if len(tufts) < 3 else 1.15)): continue
         tips = [(p, rng.random() * 2 * np.pi, 0)]; put(p, tips[0][1], 0)
         while tips:
             q, th, k = tips.pop(0)
             for turn in (0.0, 0.5, -0.5, 1.0, -1.0):            # a crowded tip turns away before it stops
                 t2 = th + turn + rng.normal(0, 0.22); s = q + RIBBON["step"] * rng.uniform(0.9, 1.35) * np.array([np.cos(t2), np.sin(t2)])
-                if F.rim(s) > 0.0 and not near(s, max(gap(s), 0.12)): break
+                if F.rim(s) > 0.0 and not near(s, gap(s)): break
             else: continue
             put(s, t2, k + 1); tips.append((s, t2, k + 1))
             if rng.random() < 0.35: tips.append((s, t2 + rng.choice([-1, 1]) * np.radians(rng.uniform(50, 70)), k + 1))
-    for x, z, _, k in list(tufts):                              # the front: a runner that has met bare sand goes on over it, a young shoot every hand or two
+    for x, z, _, k in list(tufts):                              # the front: here and there a runner that has met bare sand goes on over it, a young shoot every hand or two
         p = np.array([x, z])
-        if F.rim(p) > 0.22 or rng.random() > 0.75: continue
+        if F.rim(p) > 0.12 or rng.random() > 0.16: continue
         v = F.outward(p); th = np.arctan2(v[1], v[0]) + rng.normal(0, 0.4)
-        for i in range(rng.integers(1, 6)):
-            th += rng.normal(0, 0.3); p = p + rng.uniform(0.2, 0.42) * np.array([np.cos(th), np.sin(th)])
-            if F.rim(p) > 0.0 or near(p, 0.17): break
-            put(p, th, k + 1 + i)
+        for i in range(rng.integers(1, 5)):
+            th += rng.normal(0, 0.3); p = p + rng.uniform(0.14, 0.36) * np.array([np.cos(th), np.sin(th)])
+            if F.rim(p) > 0.0 or near(p, 0.13): break
+            put(p, th, -1)
     return tufts
+
+
+def stands(L, droop, h=(np.arange(12) + 0.5) / 12):
+    """How high a leaf's bend stands (m): its length upright until it turns over."""
+    return L * float(np.maximum(np.cos(droop * (FOOT + (1.0 - FOOT) * h ** BOW)), 0.0).mean())
 
 
 def grow(pts, ys, rng):
     F = Field(pts, rng); out = []; of = []
-    T = runners(F, pts, rng); size = []
+    T = runners(F, pts, rng); hi = RIBBON["len"]; size = []; bend = []
     for x, z, th, k in T:
-        rim = min(F.rim((x, z)) / RIBBON["rim"], 1.0)
-        s = (0.30 + 0.70 * rim) * RIBBON["size"] * (1.0 + 0.40 * np.clip(F.at(F.mound, (x, z)) / 1.2, -1.2, 1.2)) * rng.choice([1.0, 0.86, 0.7], p=[0.6, 0.25, 0.15])
-        size.append(float(np.clip(s, 0.16, 1.0)))
-    hi = RIBBON["len"]
+        rim = min(F.rim((x, z)) / RIBBON["rim"], 1.0); m = float(np.clip(F.at(F.mound, (x, z)) / 1.2, -1.2, 1.2))
+        s = (0.16 + 0.84 * rim) * RIBBON["size"] * (1.0 + 0.40 * m) * rng.choice([1.0, 0.88, 0.75], p=[0.6, 0.25, 0.15])
+        size.append(float(np.clip(s if k >= 0 else rng.uniform(0.02, 0.12), 0.0, 1.0))); bend.append(1.0 - 0.12 * m)
     P = np.array([[t[0], t[1]] for t in T]); S = np.array(size)
-    top = 0.86 * (0.14 + 0.86 * S)                                 # how high a tuft of this size stands (m)
+    top = np.array([stands(hi * (0.16 + 0.84 * s) * 0.86, (1.0 + 0.42 * s) * b) for s, b in zip(S, bend)])
     for i, (x, z, th, k) in enumerate(T):
-        s = S[i]; d = np.hypot(*(P - P[i]).T); w = np.exp(-(d / 0.32) ** 2); canopy = float((w * top ** 4).sum() / w.sum()) ** 0.25     # the tops that shade it, so the tallest count most
-        full = float(np.clip((w.sum() - 1.0) / 2.4, 0.0, 1.0))  # its neighbours: a lone tuft has light from every side, the middle of a meadow has not
-        rim = min(F.rim((x, z)) / RIBBON["rim"], 1.0); outw = F.outward((x, z)); tone = rng.normal(0, 1)
-        swell = float(np.clip(F.at(F.mound, (x, z)), -1.5, 1.5)); turn = 0.42 * float(np.clip(F.at(F.turn, (x, z)), -1.6, 1.6))
-        y = ys[np.argmin(((pts - [x, z]) ** 2).sum(1))]
-        n = int(round(0.9 + 4.6 * s + rng.uniform(-0.5, 0.5))); r0 = RIBBON["tuft_r"][0] + s * (RIBBON["tuft_r"][1] - RIBBON["tuft_r"][0])
-        for j in range(max(n, 1)):
-            a = th + j * 2.39996 + rng.normal(0, 0.25); r = r0 * np.sqrt((j + 0.5) / max(n, 1)); c = np.array([x, z]) + r * np.array([np.cos(a), np.sin(a)])
-            rad = np.array([np.cos(a), np.sin(a)]); plane = a + rng.normal(0, 0.5)        # the shoot's fan opens outward from the tuft
-            m = rng.integers(3, 6) if s > 0.5 else rng.integers(3, 5)
-            for q in range(m):
-                old = q / (m - 1.0)                                # 0 = the youngest, inside; 1 = the oldest, outside
-                side = 1.0 if q % 2 else -1.0; fan = np.array([np.cos(plane), np.sin(plane)]) * side
-                L = hi * (0.16 + 0.84 * s) * (0.55 + 0.75 * old - 0.42 * old ** 3) * rng.uniform(0.88, 1.08)
-                W = min(RIBBON["width"] * (0.90 + 0.10 * s) * (0.84 + 0.20 * min(1.4 * old, 1.0)) * rng.uniform(0.92, 1.08), 0.030)     # a short leaf is the same leaf, only shorter
-                foot = rad * (0.05 + 0.26 * r / 0.075) + fan * (0.04 + 0.20 * old) + outw * 0.25 * (1.0 - rim)
-                side_ = rad * rng.uniform(0.45, 0.95) + fan * (0.20 + 0.25 * old) + outw * 0.3 * (1.0 - rim) + rng.normal(0, 0.12, 2)
-                along = rng.uniform(0.9, 1.4) if rng.random() > 0.12 else rng.uniform(0.0, 0.4)     # most trail with the water, a few lie their own way
-                cross = turn + rng.normal(0, 0.15)
-                droop = min(0.85 + 0.95 * (L / 1.12) ** 1.3 + 0.25 * old, 2.0) * (1.0 - 0.18 * swell) * rng.uniform(0.88, 1.12)     # the longer, the further over; flatter in a hollow
-                o = c + fan * 0.006 * q
-                out.append([o[0], y, o[1], *foot, *side_, along, cross, droop, L, W, old, canopy * (0.15 + 0.85 * full), float(np.clip(0.6 * tone + 0.5 * rng.normal(), -2, 2))]); of.append(i)
+        s = S[i]; d = np.hypot(*(P - P[i]).T); w = np.exp(-(d / 0.25) ** 2); canopy = float((w * top ** 4).sum() / w.sum()) ** 0.25     # the tops that shade it, so the tallest count most
+        full = float(np.clip((w.sum() - 1.0) / 4.0, 0.0, 1.0))  # its neighbours: a lone sheaf has light from every side, the middle of a meadow has not
+        tone = rng.normal(0, 1) if k >= 0 else 1.6; turn = 0.50 * float(np.clip(F.at(F.turn, (x, z)), -1.6, 1.6))
+        y = ys[np.argmin(((pts - [x, z]) ** 2).sum(1))]; plane = th + rng.normal(0, 0.8); c = np.array([x, z])
+        m = rng.integers(2, 4) if k < 0 else (rng.integers(3, 6) if s > 0.45 else rng.integers(3, 5))
+        for q in range(m):                                      # one sheaf: its leaves leave the sand together, near upright, and all go over the way the water runs
+            old = q / (m - 1.0)                                    # 0 = the youngest, inside; 1 = the oldest, outside
+            fan = np.array([np.cos(plane), np.sin(plane)]) * (1.0 if q % 2 else -1.0)
+            L = hi * (0.16 + 0.84 * s) * (0.62 + 0.62 * old - 0.36 * old ** 3) * rng.uniform(0.90, 1.08)
+            W = min(RIBBON["width"] * (0.90 + 0.10 * s) * (0.84 + 0.20 * min(1.4 * old, 1.0)) * rng.uniform(0.92, 1.08), 0.030)     # a short leaf is the same leaf, only shorter
+            foot = fan * (0.05 + 0.15 * old) + rng.normal(0, 0.07, 2)
+            side_ = fan * (0.10 + 0.16 * old) + rng.normal(0, 0.10, 2)
+            along = rng.uniform(1.0, 1.3) if rng.random() > 0.08 else rng.uniform(0.2, 0.5)     # the shared sweep; one in twelve lies its own way
+            cross = turn + rng.normal(0, 0.16)
+            droop = min(0.95 + 0.42 * L / 1.1 + 0.15 * old, 1.75) * bend[i] * rng.uniform(0.90, 1.10)     # the longer, the further over; its end trails in the water, it does not hang
+            o = c + fan * 0.004 * q + 0.03 * np.sqrt(rng.random()) * np.array([np.cos(q * 2.4), np.sin(q * 2.4)]) * min(s + 0.3, 1.0)
+            out.append([o[0], y, o[1], *foot, *side_, along, cross, droop, L, W, old, canopy * (0.15 + 0.85 * full), float(np.clip(0.6 * tone + 0.5 * rng.normal(), -2, 2))]); of.append(i)
     return np.array(out), T, np.array(of)
 
 
@@ -130,5 +130,5 @@ if __name__ == '__main__':
         for i, n in enumerate(names): T[n] = [[round(float(v), 3 if c != 11 else 4) for c, v in enumerate(r)] for r in L[near == i]]
         area = len(set(map(tuple, np.floor(pts / 0.25).astype(int)))) / 16.0
         print('%-26s %4d tufts %5d leaves  %.1f m2  %.0f leaves/m2  length %.2f (p90 %.2f) width %.0f mm  canopy %.2f' % (k, len(tufts), len(L), area, len(L) / area, np.median(L[:, 10]), np.percentile(L[:, 10], 90), 1e3 * np.median(L[:, 11]), np.median(L[:, 13])))
-    json.dump({"version": "0.1.0", "seed": seed, "tiles": T}, open(sys.argv[2], "w"), separators=(",", ":"))
+    json.dump({"version": "0.2.0", "seed": seed, "tiles": T}, open(sys.argv[2], "w"), separators=(",", ":"))
     print('leaves', sum(map(len, T.values())))

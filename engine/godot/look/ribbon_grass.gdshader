@@ -1,10 +1,11 @@
-// Ribbon seagrass 0.1.0 (thread "Rebuild the seagrass", 22 Dec 2026): tufts of broad ribbons grown by tools/lagoon_dress/grow_meadow.py,
+// Ribbon seagrass 0.2.0 (thread "Rebuild the seagrass", 22 Dec 2026): sheaves of broad ribbons grown by tools/lagoon_dress/grow_meadow.py,
 // one instance a leaf (adapters/godot/grass_field.gd, style "ribbon"). Lit by the lagoon water like the seabed.
-// - shape: a leaf is a curve, not a card. It leaves the tuft at its own lean (COLOR.xy), arches to the lean of its tip (COLOR.zw), keeps
+// - shape: a leaf is a curve, not a card. It leaves the sand at its own lean (COLOR.xy), goes over to the lean of its tip (COLOR.zw), keeps
 //   its length, turns a little about itself, and ends round. Its face is shaded as a soft shallow channel, so it reads as a ribbon.
 // - motion: the water's own current (look/water_sway.gdshaderinc). The foot answers it at once, the tip late (a long, soft leaf comes
 //   back slowly), so a swell runs up the leaf instead of rocking it.
 // - light: what a leaf has above it decides how dark it is (canopy height, INSTANCE_CUSTOM.z): dark feet, light backs, one mass from afar.
+//   That is all the shade it gets: no screen_ao on top, or the inside is shaded twice and goes black.
 //   A leaf takes light on the side the light falls and lets some through to the other, so it glows against the sun.
 shader_type spatial;
 render_mode blend_mix, cull_disabled, diffuse_lambert, specular_schlick_ggx, world_vertex_coords;
@@ -16,15 +17,15 @@ render_mode blend_mix, cull_disabled, diffuse_lambert, specular_schlick_ggx, wor
 
 #include "res://look/ribbon_leaf.gdshaderinc"
 
-uniform float fold = 0.42;            // the leaf is folded a little along its middle: how far each half is turned (rad)
-uniform vec3 col_root : source_color = vec3(0.20, 0.29, 0.21);     // deep in the bed: dark and greyer
+uniform float fold = 0.30;            // the leaf is folded a little along its middle: how far each half is turned (rad)
+uniform vec3 col_root : source_color = vec3(0.275, 0.41, 0.28);     // deep in the bed: a deep, greyer green
 uniform vec3 col_mid : source_color = vec3(0.285, 0.42, 0.255);     // the leaf's own green, most of its length
 uniform vec3 col_tip : source_color = vec3(0.44, 0.58, 0.37);     // the palest, on the top third of what the sun reaches
 uniform vec3 col_old : source_color = vec3(0.40, 0.44, 0.25);
 uniform vec3 col_through : source_color = vec3(0.40, 0.60, 0.33);   // light that has passed through a leaf
 uniform float through_k = 1.0;
-uniform float canopy_k = 1.35;         // how fast light is lost going down into the meadow (leaf area over a point at the sand)
-uniform float sheen = 0.06;           // velvet: pale at grazing angles
+uniform float canopy_k = 0.6;         // how fast light is lost going down into the meadow: leaf area over a point at the sand, x 0.7 because green leaves pass on half the green light they catch
+uniform float sheen = 0.09;           // velvet: pale at grazing angles
 uniform float up_mix = 0.28;          // the leaf's light normal bent toward up, near; all the way to 0.85 by thin_end
 uniform float caustic_strength : hint_range(0.0, 3.0) = 1.0;
 
@@ -41,7 +42,7 @@ varying float far_;
 void vertex() {
 	h01 = ribbon_h(MODEL_MATRIX, UV, UV2); u11 = UV.x * 2.0 - 1.0; age = INSTANCE_CUSTOM.y; tone = INSTANCE_CUSTOM.w;
 	Leaf f = ribbon_leaf(MODEL_MATRIX, COLOR, INSTANCE_CUSTOM.x, h01, u11, UV2.x, CAMERA_POSITION_WORLD, PROJECTION_MATRIX, VIEWPORT_SIZE.y, TIME);
-	open_ = exp(-canopy_k * max(1.0 - f.y / max(INSTANCE_CUSTOM.z, 0.1), 0.0));
+	open_ = exp(-canopy_k * (1.0 - 0.75 * f.far) * max(1.0 - f.y / max(INSTANCE_CUSTOM.z, 0.1), 0.0));     // a far leaf stands for eight, of which the eye meets the sunlit ones first
 	wpos = f.p; nrm = f.up; acr = f.across; far_ = f.far;
 	VERTEX = wpos; NORMAL = nrm;
 	PORT_VIEW(wpos);
@@ -52,7 +53,7 @@ void fragment() {
 	vec3 V = normalize(CAMERA_POSITION_WORLD - wpos);
 	vec3 n = normalize(nrm), a = normalize(acr);
 	float fine = 1.0 - far_;
-	float half_ = u11 / sqrt(u11 * u11 + 0.06);
+	float half_ = u11 / sqrt(u11 * u11 + 0.25);
 	n = normalize(n - a * (half_ * fold * fine));                        // folded along its middle: the light changes across it
 	n = normalize(mix(n, vec3(0.0, 1.0, 0.0), mix(up_mix, 0.85, far_)));
 	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);                // the upper face's, for both faces (the engine turns it over on back faces)
@@ -63,13 +64,13 @@ void fragment() {
 	float fu = fwidth(u11) * 4.0;
 	c *= 1.0 + 0.07 * cos(u11 * 12.566) * (1.0 - smoothstep(0.25, 1.0, fu));   // the ribs along a leaf, seen from close
 	ALBEDO = c;
-	ROUGHNESS = 0.8; SPECULAR = 0.12;
-	AO = mix(0.5, 1.0, open_); AO_LIGHT_AFFECT = 0.0;
+	ROUGHNESS = 0.95; SPECULAR = 0.04;
+	AO = mix(0.8, 1.0, open_); AO_LIGHT_AFFECT = 0.0;
 	float z = max(water_y - wpos.y, 0.0);
-	if (water_fill_ao > 0.5) { AO = min(AO, screen_ao(SCREEN_UV)); ALBEDO *= w_fill_ratio(z, 0.8); }
+	if (water_fill_ao > 0.5) { ALBEDO *= w_fill_ratio(z, 0.8); }
 	else { EMISSION = ALBEDO * AO * w_fill(z, 0.8); AO = 0.0; }
 	SPECULAR *= open_;
-	BACKLIGHT = c * col_through * through_k;
+	BACKLIGHT = c * col_through * through_k * mix(0.5, 1.0, smoothstep(0.45, 1.0, h01));   // the thin end lets the light through, the thick foot half as much
 }
 
 void light() {
@@ -81,7 +82,7 @@ void light() {
 	vec3 fr = vec3(1.0);
 	if (water_fill_ao > 0.5) fr = w_fill_ratio(z, 0.8);
 	float nl = dot(NORMAL, LIGHT), nv = dot(NORMAL, VIEW);
-	vec3 lit_ = ATTENUATION * LIGHT_COLOR / PI * corr * caus / fr * mix(open_, 1.0, 0.12);
+	vec3 lit_ = ATTENUATION * LIGHT_COLOR / PI * corr * caus / fr * mix(open_, 1.0, 0.25);
 	float same = smoothstep(-0.15, 0.15, nl * nv);                       // seen from the side the light falls on
 	float w = clamp((abs(nl) + 0.36) / 1.36, 0.0, 1.0);
 	DIFFUSE_LIGHT += lit_ * w * same;

@@ -100,11 +100,11 @@ const STYLES := {
 		"par": {"col_root": Color(0.506, 0.570, 0.473), "col_mid": Color(0.459, 0.594, 0.389), "col_tip": Color(0.519, 0.665, 0.414), "col_old": Color(0.519, 0.665, 0.414), "col_brown": Color(0.519, 0.665, 0.414), "col_margin": Color(0.50, 0.66, 0.46),
 				"tile_col_mix": 0.8, "saturation": 1.0, "min_px": 1.2, "thin_start": 8.0, "thin_end": 30.0, "tile_blades": 1.0, "blade_w": 0.014,
 				"up_mix": 0.5, "root_ao": 0.35, "tile_lum": 1.0, "blade_var": 0.9, "backlight_tint": Color(0.30, 0.62, 0.36)}},
-	# ribbon (22 Dec, rebuilt from scratch): tape seagrass grown as it grows, runner, tuft, shoot, a fan of broad ribbons
-	# (tools/lagoon_dress/grow_meadow.py), each leaf a curve that arches over and hangs (look/ribbon_grass.gdshader). The tiles give the
+	# ribbon (22 Dec, rebuilt from scratch): tape seagrass grown as it grows, runner, sheaf, 3 to 5 broad ribbons
+	# (tools/lagoon_dress/grow_meadow.py), each leaf a curve that leans over with the current (look/ribbon_grass.gdshader). The tiles give the
 	# ground a meadow covers, nothing else.
 	"ribbon": {"meadow": "res://world_dress/seagrass_meadow.json", "shader": "res://look/ribbon_grass.gdshader", "shade": "res://look/ribbon_shade.gdshader", "shade_share": 0.6, "tau": 5.0,
-		"par": {"thin_start": 6.0, "thin_end": 28.0}},
+		"par": {"thin_start": 12.0, "thin_end": 40.0}},
 }
 const DEFAULT_OF := {"nemo": "nemo_tile"}   # style A draws the tiles' own blades (22 Dec, won blind in key, wide and gate, both runs)
 ## AO_GRASS_STYLE names an entry of STYLES as it is: nemo = the straps before 22 Dec (the way back), or a trial variant judged blind
@@ -140,8 +140,8 @@ func _meadow_leaves(mi: MeshInstance3D) -> Array:
 
 ## A ribbon 1 m long and 1 m wide (scaled per leaf), flat: the shader bends it. Rows of [height share, width share], closer
 ## together where it turns over (the bend grows with the square of the height); a third number = that many leaf widths short of it: the round end.
-const RIBBON_NEAR := [[0.0, 0.40], [0.16, 0.80], [0.36, 1.0], [0.55, 1.0], [0.66, 1.0], [0.76, 1.0], [0.86, 0.98], [1.0, 0.95, 1.1], [1.0, 0.80, 0.52], [1.0, 0.50, 0.15], [1.0, 0.14]]
-const RIBBON_FAR := [[0.0, 0.42], [0.30, 0.94], [0.60, 1.0], [0.82, 0.98], [1.0, 0.88, 0.8], [1.0, 0.30]]
+const RIBBON_NEAR := [[0.0, 0.42], [0.16, 0.74], [0.36, 0.97], [0.55, 1.0], [0.66, 1.0], [0.76, 1.0], [0.86, 0.98], [1.0, 0.95, 1.1], [1.0, 0.80, 0.52], [1.0, 0.50, 0.15], [1.0, 0.14]]
+const RIBBON_FAR := [[0.0, 0.42], [0.30, 0.92], [0.60, 1.0], [0.82, 0.98], [1.0, 0.88, 0.8], [1.0, 0.30]]
 static func ribbon_mesh(rows: Array) -> ArrayMesh:
 	var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for i in rows.size() - 1:
@@ -417,9 +417,10 @@ static func bend_limit(b: Vector2) -> Vector2:
 
 ## look/ribbon_grass.gdshader's curve on the CPU, for the same check: where height share h of a leaf of length 1 is, for the lean of its
 ## foot and tip and the push d (tip) and 0.6 d (foot), both in leaf lengths.
-const RIBBON_BOW := 2.0
+const RIBBON_BOW := 1.6
+const RIBBON_FOOT := 0.3
 static func ribbon_dir(foot: Vector2, tip: Vector2, d: Vector2, h: float) -> Vector3:
-	var b := foot.lerp(tip, pow(h, RIBBON_BOW)) + d * lerpf(0.6, 1.0, h) * (h / 0.62)
+	var b := foot.lerp(tip, lerpf(RIBBON_FOOT, 1.0, pow(h, RIBBON_BOW))) + d * lerpf(0.6, 1.0, h) * (h / 0.62)
 	var m := b.length()
 	if m > 1.7: b *= (1.7 + 0.65 * tanh((m - 1.7) / 0.65)) / m; m = b.length()
 	return Vector3(b.x * sin(m) / m, cos(m), b.y * sin(m) / m) if m > 1e-5 else Vector3.UP

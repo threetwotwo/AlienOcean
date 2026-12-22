@@ -1,4 +1,4 @@
-// Ribbon leaf 0.1.0 (thread "Rebuild the seagrass", 22 Dec 2026): where a leaf of tape seagrass is. One place for its curve, the water's
+// Ribbon leaf 0.2.0 (thread "Rebuild the seagrass", 22 Dec 2026): where a leaf of tape seagrass is. One place for its curve, the water's
 // push and the swimmer's, used by what draws it (look/ribbon_grass.gdshader) and by what shades the sand under it
 // (look/ribbon_shade.gdshader). The includer brings look/water_sway.gdshaderinc first. CPU copy for the no-jitter check:
 // GrassField.ribbon_pos (tests/test_grass_jitter.gd holds the two together).
@@ -9,12 +9,13 @@
 #define PUSHERS 32
 uniform vec4 pushers[PUSHERS];        // xyz world, w = radius x strength (0 = unused); GrassField, every frame
 uniform vec4 push_bound = vec4(0.0, -1e6, 0.0, 0.0);
-uniform float thin_start = 6.0;       // m: beyond this fewer, wider leaves
-uniform float thin_end = 28.0;
+uniform float thin_start = 12.0;      // m: beyond this fewer, wider leaves
+uniform float thin_end = 40.0;
 uniform float thin_min = 0.125;        // the share of leaves left at thin_end
 uniform float min_px = 1.5;           // no leaf is drawn thinner than this many pixels, also seen edge-on
-uniform float bow = 2.0;              // where along the leaf it turns over: 1 = evenly, more = nearer the tip
-uniform float twist = 1.15;           // rad: how far a leaf turns about itself, root to tip (each its own share)
+uniform float bow = 1.6;              // where along the leaf it turns over: 1 = evenly, more = nearer the tip
+uniform float foot_share = 0.3;       // the share of its lean a leaf already has where it leaves the sand
+uniform float twist = 0.8;           // rad: how far a leaf turns about itself, root to tip (each its own share)
 uniform float stiff_lo = 0.6;         // s: the foot's answer to the water
 
 float ribbon_h(mat4 mm, vec2 uv, vec2 uv2) { return uv.y - uv2.y * min(length(mm[0].xyz) / length(mm[1].xyz), 0.12); }
@@ -35,7 +36,7 @@ void sway2(vec2 at, float ago, float t0, float t1, out vec2 d0, out vec2 d1) {  
 }
 
 vec2 lean(float h, vec2 foot, vec2 tip, vec2 d0, vec2 d1, float L) {   // the turn from upright at height share h, as a vector (rad)
-	float s = pow(h, bow);
+	float s = mix(foot_share, 1.0, pow(h, bow));
 	return soft_cap(mix(foot, tip, s) + (d0 * (1.0 - h) + d1 * h) * (h / (0.62 * L)), 1.7, 2.35);
 }
 
