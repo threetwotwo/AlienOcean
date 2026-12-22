@@ -70,7 +70,7 @@ def main():
     cand.sort(reverse=True); stars = []
     for s, i, j in cand:
         x, y = O[0] + i * CELL, O[1] + j * CELL
-        if len(stars) < STARS and all(math.hypot(x - a[0], y - a[1]) > 3.6 for a in stars) and top[i, j] - ceil[i, j] < 7 and top[i, j] > 11: stars.append((x, y, float(top[i, j]), float(ceil[i, j])))
+        if len(stars) < STARS and all(math.hypot(x - a[0], y - a[1]) > 3.6 for a in stars) and top[i, j] - ceil[i, j] < 7 and top[i, j] > 11 and all(hall[int(i + SUN[0] * q / CELL), int(j + SUN[1] * q / CELL), int((top[i, j] - q - O[2]) / CELL)] > 0 for q in (8, 11)): stars.append((x, y, float(top[i, j]), float(ceil[i, j])))
     big = min(range(len(stars)), key=lambda k: math.hypot(stars[k][0] - NAVE[0], stars[k][1] - NAVE[1])); ST = []
     for k, (x, y, zt, zc) in enumerate(stars):
         r = 1.7 if k == big else .55 + .4 * ((k * .618) % 1); a, b = zt + 1.5, zc - 2.0; hall = np.maximum(hall, tube(G, (x - SUN[0] * 1.5, y - SUN[1] * 1.5, a), r * .9, (x + SUN[0] * (zt - b), y + SUN[1] * (zt - b), b), r * 1.15)); ST.append([x, y, zt, r])
@@ -85,7 +85,7 @@ def main():
     up = np.array([MID[0], MID[1], FOOT]); print("outside", write_rock([(A[0] + up, A[1], A[2])], os.path.join(out, "sculpt.b64"), MID), "hall", write_rock([(B[0] + up, B[1], B[2])], os.path.join(out, "hall.b64"), MID))
     # ---- the ground: the map's, open inside the pillars ---------------------------------------------------------------------------------------
     x0, y0, nx, ny = -72, -72, 145, 145; g = W["Zin"][MID[1] + y0 + 460:MID[1] + y0 + 460 + ny, MID[0] + x0 + 640:MID[0] + x0 + 640 + nx].astype(float).copy(); gx, gy = np.meshgrid(np.arange(nx) + x0, np.arange(ny) + y0)
-    s = at(S, np.c_[gx.ravel(), gy.ravel(), np.full(gx.size, 1.0)]).reshape(gx.shape); r = np.hypot(gx, gy); a = np.clip((44 - r) / 12, 0, 1); g = g * (1 - a) + np.clip(g, FOOT + .1, FOOT + .7) * a; G16 = np.round(g * 100).astype("<i2"); G16[(s > .3) & (np.hypot(gx, gy) < 40)] = -32768
+    dug = at(hall, np.c_[gx.ravel(), gy.ravel(), np.full(gx.size, 1.2)]).reshape(gx.shape) > 0; s = at(S, np.c_[gx.ravel(), gy.ravel(), np.full(gx.size, 1.0)]).reshape(gx.shape); r = np.hypot(gx, gy); a = np.clip((44 - r) / 12, 0, 1); g = g * (1 - a) + np.clip(g, FOOT + .1, FOOT + .7) * a; G16 = np.round(g * 100).astype("<i2"); G16[((s > .8) | (dug & (s > .2))) & (np.hypot(gx, gy) < 40)] = -32768
     open(os.path.join(out, "ground.b64"), "w").write(base64.b64encode(G16.tobytes()).decode())
     # ---- light and life: one great hall kept almost empty, everything in it leads to the light ---------------------------------------------------
     l = lambda x, y, z: [round(float(x), 2), round(float(y), 2), round(float(z) + FOOT, 2)]; rnd = np.random.default_rng(4); soft = {"fid_m": 1.6, "wait_lo": .4, "wait_hi": 1.6, "rise_hl": .8}

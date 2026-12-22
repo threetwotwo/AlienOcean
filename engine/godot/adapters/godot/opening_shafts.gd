@@ -56,7 +56,7 @@ func setup_holes(h: Array) -> void:
 	for q in holes:
 		var wr: Array = q.get("w", [0.5, 1.3])
 		for k in int(q.get("n", 5)):
-			cs.append(Color(lerpf(float(wr[0]), float(wr[1]), _h(i, 3)), 1.0, _h(i, 4) * 6.283, (0.7 + 0.6 * _h(i, 5)) * float(q.get("k", 1.0)))); i += 1
+			cs.append(Color(lerpf(float(wr[0]), float(wr[1]), _h(i, 3)), maxf(-float(q.at[2]), 0.0), _h(i, 4) * 6.283, (0.7 + 0.6 * _h(i, 5)) * float(q.get("k", 1.0)))); i += 1
 	_build(cs, ROOF_K); (material_override as ShaderMaterial).set_shader_parameter("through_roof", 1.0)
 
 ## sun = the refracted sun under water, toward the sun; cheap: nothing is done until it has moved
