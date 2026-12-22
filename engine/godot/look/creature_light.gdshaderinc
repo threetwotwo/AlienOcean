@@ -9,6 +9,7 @@
 //   in fragment(), after ALBEDO / METALLIC / ROUGHNESS are set:
 //   cl_fill = creature_fill(cl_wpos, (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz); ALBEDO *= cl_fill;
 #include "res://look/water_physics.gdshaderinc"
+#include "res://look/reef_light.gdshaderinc"
 #include "res://look/caustics.gdshaderinc"
 // creatures are drawn into the mover shade map (adapters/godot/mover_shade.gd): they must not bind it (Vulkan drops the frame's
 // material sets: the water vanished), so they take no movers' shade (they keep the rocks' shadows from Godot's map)
@@ -89,9 +90,10 @@ vec3 creature_fill(vec3 wpos, vec3 wnormal) {
 	if (water_fill_ao < 0.5 || wpos.y >= water_y) return vec3(1.0);
 	float up = 0.5 + 0.5 * normalize(wnormal).y;
 	float z = max(water_y - wpos.y, 0.0);
-	if (cl_veil_bounce <= 0.0) return w_fill_ratio(z, up);
-	vec3 ref = water_amb_sky > 0.5 ? w_fill(water_zref, up) : water_amb_ref;
-	return max(creature_fill_veiled(z, up) / max(ref, vec3(1e-9)), vec3(2e-4));
+	vec3 here = w_fill_here(wpos, normalize(wnormal), z, up);   // the shade of what stands round it (reef light); open water without it
+	if (cl_veil_bounce <= 0.0) return here;
+	vec3 ref = w_fill_ref(up);
+	return max(creature_fill_veiled(z, up) / max(ref, vec3(1e-9)) * (here / w_fill_ratio(z, up)), vec3(2e-4));
 }
 // The water's light arriving along direction r (world, y up) at a point at depth z (nits): what a mirror there reflects. Down and
 // level: the floor and the water's glow as the view quad draws them (so a silver flank mirrors the set's own veil, Denton's

@@ -14,6 +14,7 @@ render_mode blend_mix, cull_disabled, diffuse_lambert, specular_schlick_ggx, wor
 #include "res://look/port_view.gdshaderinc"
 #include "res://look/caustics.gdshaderinc"
 #include "res://look/water_sway.gdshaderinc"
+#include "res://look/reef_light.gdshaderinc"
 
 #include "res://look/ribbon_leaf.gdshaderinc"
 
@@ -40,6 +41,7 @@ varying float tone;
 varying float far_;     // 0 near, 1 from 11 m on
 varying float crown;   // the sunlit top fifth of the bed
 varying vec3 top_n;    // world: which way the top of the bed faces here (grass_field.gd puts its slope in basis z)
+varying vec3 v_fr;      // the water's fill here (look/reef_light.gdshaderinc), carried by ALBEDO; light() takes it back out
 
 void vertex() {
 	h01 = ribbon_h(MODEL_MATRIX, UV, UV2); u11 = UV.x * 2.0 - 1.0; age = INSTANCE_CUSTOM.y; tone = INSTANCE_CUSTOM.w;
@@ -72,10 +74,11 @@ void fragment() {
 	ROUGHNESS = 0.95; SPECULAR = 0.04;
 	AO = mix(0.66, 1.0, open_); AO_LIGHT_AFFECT = 0.0;
 	float z = max(water_y - wpos.y, 0.0);
-	if (water_fill_ao > 0.5) { ALBEDO *= w_fill_ratio(z, 0.8); }
+	if (water_fill_ao > 0.5) { v_fr = w_fill_here(wpos, vec3(0.447, 0.775, 0.447), z, 0.8); ALBEDO *= v_fr; }   // leaves look all round, mostly up (n.n = .2, .6, .2)
 	else { EMISSION = ALBEDO * AO * w_fill(z, 0.8); AO = 0.0; }
 	SPECULAR *= open_;
-	EMISSION += c * col_through * through_k * w_fill(z, 0.5) * open_;      // the water's own light falls on both faces, and what falls on the far one comes through too: without it a leaf in the shade of a rock is near black
+	vec3 back = w_fill(z, 0.5); if (water_fill_ao > 0.5) back *= v_fr / max(w_fill_ratio(z, 0.8), vec3(1e-5));   // what falls on the far face, the same share of open water's light as reaches the leaf here (in the shade of a rock less)
+	EMISSION += c * col_through * through_k * back * open_;      // the water's own light falls on both faces, and what falls on the far one comes through too: without it a leaf in the shade of a rock is near black
 	BACKLIGHT = c * col_through * through_k * mix(0.7, 1.0, smoothstep(0.45, 1.0, h01));   // the thin end lets the light through, the thick foot less
 }
 
@@ -86,12 +89,12 @@ void light() {
 	float caus = caustic_sun(wpos, water_y - wpos.y, water_sun_w, px, TIME, caustic_strength);
 	if (!LIGHT_IS_DIRECTIONAL) { corr = w_lamp_k(wpos); caus = 1.0; }
 	vec3 fr = vec3(1.0);
-	if (water_fill_ao > 0.5) fr = w_fill_ratio(z, 0.8);
+	if (water_fill_ao > 0.5) fr = v_fr;
 	float nl = dot(NORMAL, LIGHT), nv = dot(NORMAL, VIEW);
 	vec3 lit_ = ATTENUATION * LIGHT_COLOR / PI * corr * caus / fr * mix(open_, 1.0, 0.25);
 	float same = smoothstep(-0.15, 0.15, nl * nv);                       // seen from the side the light falls on
 	float w = clamp((abs(nl) + 0.36) / 1.36, 0.0, 1.0);
 	DIFFUSE_LIGHT += lit_ * w * same;
-	DIFFUSE_LIGHT += lit_ * w * (1.0 - same) * BACKLIGHT / max(ALBEDO, vec3(1e-3)) ;
-	DIFFUSE_LIGHT += lit_ * sheen * pow(1.0 - abs(nv), 3.0) / max(ALBEDO, vec3(0.05)) * 0.5;
+	DIFFUSE_LIGHT += lit_ * fr * w * (1.0 - same) * BACKLIGHT / max(ALBEDO, vec3(1e-3));   // (x fr: ALBEDO, which holds it, is divided out here)
+	DIFFUSE_LIGHT += lit_ * fr * sheen * pow(1.0 - abs(nv), 3.0) / max(ALBEDO, vec3(0.05)) * 0.5;
 }

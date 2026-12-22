@@ -266,7 +266,7 @@ void vertex() {
 		vec3 uq = cross(rt, f);
 		vec3 wp = c + (rt * VERTEX.x + uq * VERTEX.y) * 2.0 * rq;
 		float zc = max(water_y - cam.y, 0.0);
-		vec3 cw = w_c_obj();
+		vec3 cw = w_c_eye();
 		v_tr = exp(-cw * dist);
 		v_glow = w_glow(f, zc, dist);
 		v_c = c; v_A = A; v_T0 = Tm[0]; v_T1 = Tm[1]; v_T2 = Tm[2];

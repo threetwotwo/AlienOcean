@@ -24,7 +24,7 @@ layout(set = 0, binding = 3, std140) uniform Params {
 	vec4 p4;          // EmitKeep, EmitFrom, NightSky, Mode (0 AgX, 1 identity, 2 constant 0.5)
 	vec4 p5;          // width, height, grade far (m; 0 = grade everywhere), grade floor (0..1: camera depth weight)
 	vec4 p6;          // Bloom (0 off, 1 key frame), BloomThr (exposed units), Vignette (corner light lost), BloomMax (excess cap)
-	vec4 p7;          // PSF weights 0-3
+	vec4 p7;          // PSF weights 0-3; mode 3 (no bloom): x = the share of what distance alone brings in (far tint, deep darks lift), 0 in the lagoon
 	vec4 p8;          // PSF weight 4, Keep (1 energy kept, 0 added glow), IsoFloor, IsoK (look/bloom.glsl lone-texel rule)
 } P;
 layout(set = 0, binding = 4) uniform sampler2D glare0;
@@ -190,7 +190,7 @@ void main() {
 		if (P.p5.z < 0.0) g = buf;                       // no grade: only the teal trim below
 		else if (P.p5.z > 0.0) {
 			// above water by day the sky and the sea keep Godot's own look (Gary's sky picks): only the night grades there
-			float w = P.SunT.w > 0.5 ? max(max(P.p5.w, wn), smoothstep(0.25 * P.p5.z, P.p5.z, dist)) : wn;
+			float w = P.SunT.w > 0.5 ? max(max(P.p5.w, wn), P.p7.x * smoothstep(0.25 * P.p5.z, P.p5.z, dist)) : wn;
 			g = mix(buf, g, w);
 		}
 		// teal trim (Gary 28 Nov 15:47Z "reduce the teal slightly"): blue-green light gives part of its green to blue, so the
@@ -211,7 +211,7 @@ void main() {
 			// got more stops than it takes to reach 0.12 and came out brighter than one at 0.1: the curve went back down, and the
 			// sun's smooth glow showed as a dark ring past a light one. Now the lift tapers linearly in log over (lift + 1) stops
 			// above the pivot: the output's slope there is 1 - lift / (lift + 1) > 0, never backwards. Same lift at the abyss.
-			float wd = smoothstep(15.0, 60.0, dist);
+			float wd = P.p7.x * smoothstep(15.0, 60.0, dist);
 			float lst = P.p6.y * wd;
 			float w = wd * (1.0 - clamp(log2(max(ye, 1e-5) / 0.024) / (lst + 1.0), 0.0, 1.0));
 			// a lift with its falloff kept: a gain, and a log stretch below the abyss's own level (p8.y), so the top stays
