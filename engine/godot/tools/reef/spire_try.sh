@@ -1,6 +1,7 @@
 #!/bin/bash
 # spire_try.sh <tag> "<accent groups>" : skin+grow on v0.4.18 (no floor), spires-only GLB, visibility on key/wide/player
 set -e; T=$1; W=/home/user/work/reef/lagoon; GD=/home/user/alienocean/engine/godot; G=/home/user/godot/Godot_v4.7-stable_linux.x86_64
+export GALLIVM_PERF=${GALLIVM_PERF:-no_aos_sampling}   # cloud renderer: without it Godot loses most of the bounce light (CHANGELOG 22 Dec); no effect on a real GPU
 ACC="$(cat /mnt/project-files/plans/reef_life/lagoon_v8/accent_v057.txt);$2"; echo "$ACC" > $W/accent_$T.txt
 cd $GD; timeout 900 $G --headless --path . --script res://tools/reef/reef_skin_dress.gd -- --manifest /mnt/project-files/plans/look/v8/lagoon_v8.json --pieces /mnt/project-files/assets/world/lagoon_keyframe/style_nemo --out $W/skin_$T.json --bounds "-16,-4,16,38" --keep "-1.15,4.35,1.45,0.3" --accent "$ACC" >/dev/null 2>&1
 cd tools/reef; node grow_cells.js $W/skin_$T.json lagoon_v8 $W/grow_${T}a.json 2>&1 | grep ACCENT_SEAT | cut -c1-80

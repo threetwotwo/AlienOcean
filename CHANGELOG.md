@@ -5,6 +5,18 @@ Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory inde
 day the milestone was reached.
 
 
+## Cloud renders: the bounce light is back (22 Dec, "Make the reef look good from anywhere")
+- On cloud machines with the newer software renderer (line 2 of the Godot log: Vulkan 1.4.354) shade under ledges came out near black, and rock and sand lacked blue. The game was not at fault. The renderer filters 8-bit textures in 8-bit whole numbers by default, and Godot's bounce light (SDFGI) loses most of its light that way.
+- Cure: export GALLIVM_PERF=no_aos_sampling. In an empty scene under an even sky, open sand goes from 0.032 to 0.751 and a wall from 0.007 to 0.245. The older renderer (1.4.335) also gains low on walls, 0.028 to 0.085.
+- The render scripts in tests/ and tools/ set it, and WorldRoot prints an error when a cloud render starts without it. A real graphics card is not affected by the setting.
+- In the reef (key view): the shaded rock wall goes from 35, 49, 51 to 55, 85, 94 (red, green, blue); the older renderer gives 45, 71, 81, so pictures judged so far were also somewhat too dark in the shade.
+- Compare two pictures only when both come from the same renderer version and the same setting.
+
+## Random swimmer views: wait test, cost per view, optional islands (22 Dec, "Make the reef look good from anywhere")
+- coherence_shots.gd: AO_COH_LADDER="12,24,48" also saves each view after so many frames (has its light settled?); AO_COH_ROAM_ONLY="0,9" films only some of the drawn places; every run writes cost.json (triangles and draw calls per view, for the eye and for the sun's shadows). Tested: rock and sand are settled at 48 frames, not at 24. Use 48.
+- roam_check.py no longer stops when a zone has no rock in any view.
+- grow_islands.js --opt <name>: the new heads go in an optional group (AO_DRESS_OPT), for a trial on the same layout version.
+- tools/roam_shots.sh: one command for lit pictures from places nobody has tuned on; it picks a fresh seed and logs it.
 ## The frame's cost, part by part (22 Dec, 60 fps thread)
 - perf_runner --census by_part (tools/perf_runner/part_groups.gd): finds every part the level draws from the scene itself (rock heads, shadow copies, each kind of coral and reef colony, the built floor, seagrass), hides one at a time and counts its triangles and draws in the camera and the sun shadow. The old census needed a switch per part and could not see the reef colonies.
 ## The lagoon's swell is 9 cm, and the plants move in the water's own current (22 Dec, Gary's pick)

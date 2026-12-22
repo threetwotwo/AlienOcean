@@ -76,7 +76,7 @@ def main():
         clean = sum(not v["faults"] for v in s)
         print(f"{z}: {n} views, {100 * clean / n:.0f} % clean | " + ", ".join(f"{f} {100 * sum(f in v['faults'] for v in s) / n:.0f} %" for f in FAULTS))
         for m in ("forms", "life", "coral", "grass", "fish", "rock", "sand", "water", "near", "mid", "far", "sky", "cover", "other"):
-            q = np.percentile([v[m] for v in s if v[m] is not None], [10, 50, 90]); print(f"   {m:6s} p10 {100 * q[0]:5.1f}  median {100 * q[1]:5.1f}  p90 {100 * q[2]:5.1f} %")
+            q = np.percentile([v[m] for v in s if v[m] is not None] or [float("nan")], [10, 50, 90]); print(f"   {m:6s} p10 {100 * q[0]:5.1f}  median {100 * q[1]:5.1f}  p90 {100 * q[2]:5.1f} %")
     w = sorted(views, key=lambda v: (-len(v["faults"]), v["life"]))[:a.worst]
     for v in w: print("WORST", v["name"], "+".join(v["faults"]) or "-", "at (%.1f, %.1f, %.1f)" % tuple(v["layout_at"]), "life %.1f %% forms %.1f %%" % (100 * v["life"], 100 * v["forms"]))
     if a.json: json.dump(views, open(a.json, "w"), indent=1)
