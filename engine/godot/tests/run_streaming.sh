@@ -4,6 +4,7 @@
 # Usage: GODOT=/path/to/godot-4.7 tests/run_streaming.sh     RUN_SOAK=1 adds the 10-minute memory soak (S5) and its fault;
 #        RENDER=1 adds the rendered seam check (S4R).
 set -u
+export GALLIVM_PERF=${GALLIVM_PERF:-no_aos_sampling}   # cloud renderer: without it Godot loses most of the bounce light (CHANGELOG 22 Dec); no effect on a real GPU
 cd "$(dirname "$0")/.."
 G=${GODOT:?set GODOT to the Godot binary}
 OUT=${OUT:-/tmp}

@@ -12,6 +12,7 @@
 #       maker's one-colour sand coat before PR #189) must FAIL.
 #   LC3 flashes: the waterline bursts; planted fault: a 0.3 spike in one block must FAIL.
 set -u
+export GALLIVM_PERF=${GALLIVM_PERF:-no_aos_sampling}   # cloud renderer: without it Godot loses most of the bounce light (CHANGELOG 22 Dec); no effect on a real GPU
 cd "$(dirname "$0")/.."
 G=${GODOT:?set GODOT to the Godot binary}
 X=${XVFB:-}

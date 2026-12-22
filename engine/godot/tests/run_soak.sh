@@ -10,6 +10,7 @@
 # Cloud: VK_ICD_FILENAMES=/opt/lavapipe/lvp_icd.json XVFB="xvfb-run -a"; needs python3 tools/fetch_assets.py first.
 # Usage: GODOT=... tests/run_soak.sh        exit 0 = green.  SOAK_FAULTS=0 skips the planted faults, SOAK_DRAWN=0 the drawn run.
 set -u
+export GALLIVM_PERF=${GALLIVM_PERF:-no_aos_sampling}   # cloud renderer: without it Godot loses most of the bounce light (CHANGELOG 22 Dec); no effect on a real GPU
 cd "$(dirname "$0")/.."
 G=${GODOT:?set GODOT to the Godot binary}
 X=${XVFB:-}
