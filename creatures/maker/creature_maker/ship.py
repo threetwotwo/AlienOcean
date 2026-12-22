@@ -1,10 +1,10 @@
-"""Ship a built creature to the engine (engine contract, agreed with the Godot thread 27 Nov): fish.glb, fish_LOD1.glb and
-fish_LOD2.glb go to engine/godot/assets/creatures/<species>/ (gitignored) and are listed in the repo's assets.lock.json with md5,
+"""Ship a built creature to the engine (engine contract, agreed with the Godot thread 27 Nov): fish_near.glb, fish.glb,
+fish_LOD1.glb and fish_LOD2.glb go to engine/godot/assets/creatures/<species>/ (gitignored) and are listed in the repo's assets.lock.json with md5,
 size, the project-files store they are kept in and the tool that built them, so any checkout can fetch exactly these bytes."""
 import hashlib, json, os, shutil
 
 STORE = 'project files assets/creatures/'
-FILES = ('fish.glb', 'fish_LOD1.glb', 'fish_LOD2.glb', 'fish_far_base.png', 'fish_far_normal.png', 'fish_far_orm.png')   # far LODs share the atlas files
+FILES = ('fish_near.glb', 'fish.glb', 'fish_LOD1.glb', 'fish_LOD2.glb', 'fish_far_base.png', 'fish_far_normal.png', 'fish_far_orm.png')   # far LODs share the atlas files
 
 
 def repo_root(p):

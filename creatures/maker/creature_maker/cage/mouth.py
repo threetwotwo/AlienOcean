@@ -126,6 +126,9 @@ SEAM_CROSS = GAP / 3   # DEFAULT (SL): how far a loop must reach across a lip's 
 SEAM_TH_MIN = 0.09   # DEFAULT (rad, 5 deg): the mouth line's theta is taken no nearer than this to the dorsal or ventral midline (the turn divides by it)
 
 
+EYE_SPAN = 3         # DEFAULT: the least number of rings an eye's patch spans behind the head ring
+
+
 class Mouth:
     pass
 
@@ -160,7 +163,10 @@ def plan(B):
     ML = np.array(form.MO['line'], float); ML = ML[np.argsort(ML[:, 0])]; M.ML = ML
     x_r, y_r = ML[-1]; M.x_r = x_r
     iK = M.iK = int(np.searchsorted(XS, x_r + 0.012))      # first ring kept behind the rictus; rings in front become loops
-    B.blk = [(max(i0, iK), i1, j0, j1, sg) for (i0, i1, j0, j1, sg) in B.blk]   # ring iK can be the eye patch's front side
+    # ring iK can be the eye patch's front side; a jaw that reaches back under or past the eye (grouper: eye at 8 % SL, mouth corner at 11) leaves no
+    # ring between them, so the patch then runs on to EYE_SPAN rings behind iK (the ring itself is pulled forward in front of the eye, XK below).
+    # (Its rear side used to stay where the eye alone put it, in front of iK: a patch with no template under it, sewn to vertices that were not there.)
+    B.blk = [(max(i0, iK), max(i1, iK + EYE_SPAN), j0, j1, sg) for (i0, i1, j0, j1, sg) in B.blk]
     y_m0 = float(np.clip(ML[0, 1], form.BOT(0.0) + 0.002, form.TOP(0.0) - 0.002))     # chart centre: the mouth tip
     S = M.snout = SnoutChart(form, chart, y_m0)
     S.set_seam(ML)
@@ -239,6 +245,17 @@ def plan(B):
             x_rim = float(xs[max(int(np.argmax(ins)) - 1, 0)]) if ins.any() else XS[iK]
             xl = LIPX[M.lipcol(jj)] + max(x_rim - LIPX[M.lipcol(jj)], 0.0) * LIP_MG / (LIP_MG + m) if x_rim < xlip + m else xlip
         XK[jj] = min(XK[jj], xl)
+    # an eye that lies wholly in front of the head ring (a jaw that reaches back past it): pulled only on the columns that graze the eye, the ring ran
+    # back across its rim on the next one. It goes round the whole patch there, half-way on the column outside it, and the rings behind it, to the
+    # patch's rear side, close up after it (ring_dx, read by the template)
+    M.pull = {}
+    if XS[iK] > ex + er + m:
+        for i0, i1, j0, j1, sg in B.blk:
+            lim = lambda j: LIPX[M.lipcol(j % NT)] + LIP_MG; xf = float(XK[[j % NT for j in range(j0 + 1, j1)]].min())
+            for j in (j0, j1): XK[j % NT] = min(XK[j % NT], max((xf + ex) / 2, lim(j)))
+            for j, b in ((j0 - 1, j0), (j1 + 1, j1)): XK[j % NT] = min(XK[j % NT], max((XK[b % NT] + XS[iK]) / 2, lim(j)))
+            for j in range(j0 - 1, j1 + 2):
+                for i in range(iK + 1, i1): M.pull[i, j % NT] = float(XK[j % NT] - XS[iK]) * (i1 - i) / (i1 - iK)
     M.XK, M.XK_EYE_SHORT = XK, short
 
 
