@@ -226,11 +226,11 @@ func _count_cost(name_: String) -> void:
 	var f := FileAccess.open(out.path_join("cost.json"), FileAccess.WRITE); f.store_string(JSON.stringify(cost, " ")); f.close()
 
 ## 0.10.0 (22 Dec, 60 fps thread): AO_COH_PARTS=1: after a view's picture, every part the level draws is hidden in turn
-## (tools/perf_runner/part_groups.gd) and what it takes is written to cost.json under the view's "parts". Each part is compared with the
-## counts just before and just after it. About 4 frames a part; the picture is taken first and is not touched.
+## (tools/perf_runner/part_groups.gd) and what it takes is written to cost.json under the view's "parts". About
+## 2 frames a part; the picture is taken first and is not touched.
 const PartGroups := preload("res://tools/perf_runner/part_groups.gd")
 var parts_on := OS.get_environment("AO_COH_PARTS") == "1"
-var _pg := {}; var _pk := []; var _pi := 0; var _pw := 0; var _p_before := {}; var _p_hid := {}
+var _pg := {}; var _pk := []; var _pi := 0; var _pw := 0; var _p_before := {}
 func _counts() -> Dictionary:
 	var vp := root.get_viewport_rid(); var R := RenderingServer; var c := {}
 	for t in [["main", R.VIEWPORT_RENDER_INFO_TYPE_VISIBLE], ["shadow", R.VIEWPORT_RENDER_INFO_TYPE_SHADOW]]:
@@ -241,17 +241,23 @@ func _parts_begin() -> void:
 	stage = "parts"; _pg = PartGroups.collect(root); _pk = _pg.keys(); _pi = 0; _pw = 0; _p_before = _counts()
 	cost[views[vi][0]]["parts"] = {}
 func _parts_step() -> void:
-	# a frame's counts can be read once the next one has begun: hide, two frames on read, show, two frames on read
-	if _pi >= _pk.size():
-		var f := FileAccess.open(out.path_join("cost.json"), FileAccess.WRITE); f.store_string(JSON.stringify(cost, " ")); f.close()
-		print("PARTS ", views[vi][0], " ", _pk.size()); _restore(); _start("mask", 3); return
-	if _pw == 0: PartGroups.show(_pg[_pk[_pi]], false)
-	elif _pw == 3: _p_hid = _counts(); PartGroups.show(_pg[_pk[_pi]], true)
-	elif _pw == 6:
-		var now := _counts(); var d := {}
-		for k in now: d[k] = int((now[k] + _p_before[k]) / 2) - _p_hid[k]
-		cost[views[vi][0]].parts[_pk[_pi]] = d; _p_before = now; _pi += 1; _pw = 0; return
-	_pw += 1
+	# the world is held, so one set of counts serves every part. A frame's counts can be read once the next one has begun: hide, read
+	# three frames on, show it and hide the next. At the end everything is back and must count as at the start.
+	if _pw < 3:
+		if _pw == 0 and _pi < _pk.size(): PartGroups.show(_pg[_pk[_pi]], false)
+		_pw += 1; return
+	var now := _counts()
+	if _pi < _pk.size():
+		var d := {}
+		for k in now: d[k] = _p_before[k] - now[k]
+		cost[views[vi][0]].parts[_pk[_pi]] = d
+		PartGroups.show(_pg[_pk[_pi]], true); _pi += 1
+		if _pi < _pk.size(): PartGroups.show(_pg[_pk[_pi]], false)
+		_pw = 1 if _pi < _pk.size() else 0
+		return
+	var f := FileAccess.open(out.path_join("cost.json"), FileAccess.WRITE); f.store_string(JSON.stringify(cost, " ")); f.close()
+	print("PARTS ", views[vi][0], " ", _pk.size(), " counts at the end ", "as at the start" if now == _p_before else "MOVED: %s, were %s" % [now, _p_before])
+	_restore(); _start("mask", 3)
 
 func _hold() -> void:
 	## 0.6.0 (20 Dec): hold the world with the GAME's own pause (SimClock.paused, as the Options menu: GameRoot then skips the
