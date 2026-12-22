@@ -82,8 +82,31 @@ const STYLES := {
 				"col_old": Color(0.50, 0.60, 0.38), "col_margin": Color(0.62, 0.68, 0.48), "tile_col_mix": 0.15, "saturation": 0.9, "min_px": 3.5,
 				"thin_start": 2.5, "thin_end": 12.0, "root_dust": 0.65, "backlight_tint": Color(0.30, 0.62, 0.36),
 				"col_brown": Color(0.36, 0.44, 0.24)}},   # A18 gate view (meadow tan-yellow against the sun): green transmission + olive-green ageing
+	# tile (22 Dec, key frame parity): each blade as the dressing tile drew it (the Blender key frame's meadow): its own root, comb
+	# direction, length, bend and width from BLADES, so the game's meadow and the key frame's are the same plants. Colours: the tiles'.
+	"nemo_tile": {"tile_blades": true, "w": 0.014, "keep": 1.0, "n": [1, 1], "fan": 0.0, "gap": 0.0,
+		"par": {"col_root": Color(0.506, 0.570, 0.473), "col_mid": Color(0.459, 0.594, 0.389), "col_tip": Color(0.519, 0.665, 0.414), "col_old": Color(0.519, 0.665, 0.414), "col_brown": Color(0.519, 0.665, 0.414), "col_margin": Color(0.50, 0.66, 0.46),
+				"tile_col_mix": 0.5, "saturation": 1.0, "min_px": 1.2, "thin_start": 8.0, "thin_end": 30.0, "tile_blades": 1.0, "blade_w": 0.014,
+				"up_mix": 0.5, "root_ao": 0.45, "backlight_tint": Color(0.30, 0.62, 0.36)}},
 }
-var style: Dictionary = STYLES.get((OS.get_environment("AO_GRASS_STYLE") if OS.get_environment("AO_GRASS_STYLE") != "" else AoStyle.current()).replace("nemo_g2", "nemo"), {})   # AO_GRASS_STYLE: a trial variant judged blind before it replaces the style's own (nemo_g2 = now nemo)
+const DEFAULT_OF := {"nemo": "nemo_tile"}   # style A draws the tiles' own blades (22 Dec, won blind in key, wide and gate, both runs)
+## AO_GRASS_STYLE names an entry of STYLES as it is: nemo = the straps before 22 Dec (the way back), or a trial variant judged blind
+## before it replaces the style's own (nemo_g2 = nemo).
+var style: Dictionary = STYLES.get(OS.get_environment("AO_GRASS_STYLE").replace("nemo_g2", "nemo") if OS.get_environment("AO_GRASS_STYLE") != "" else String(DEFAULT_OF.get(AoStyle.current(), AoStyle.current())), {})
+
+const BLADES := "res://world_dress/grass_blades.json"   # tools/lagoon_dress/grass_blades.py
+var _blade_table := {}
+
+## The tile's own blades as [root (world), direction (world xz), length, bend, width, colour]; [] when the table has no such tile.
+func _tile_blades(mi: MeshInstance3D) -> Array:
+	if _blade_table.is_empty(): _blade_table = JSON.parse_string(FileAccess.get_file_as_string(BLADES)).tiles
+	var nm := String(mi.name)
+	var xf := mi.global_transform; var s := xf.basis.get_scale().y
+	var out := []
+	for r in _blade_table.get(nm, []):
+		var d := xf.basis * Vector3(r[3], 0.0, r[4])
+		out.append([xf * Vector3(r[0], r[1], r[2]) - Vector3(0, 0.02, 0), Vector2(d.x, d.z).normalized(), float(r[5]) * s, float(r[6]), float(r[7]) * s, Color(r[8], r[9], r[10])])
+	return out
 
 static func blade_mesh(segments := 6, blade_w := BLADE_W, root_taper := 0.0) -> ArrayMesh:
 	## one blade, 1 m tall (scaled per instance), BLADE_W wide at the root tapering to a point; a slight natural curl forward.
@@ -112,17 +135,23 @@ func adopt(root: Node) -> void:
 	var t0 := Time.get_ticks_usec()
 	if material == null:
 		material = ShaderMaterial.new(); material.shader = load(SHADER)
-	var blade := blade_mesh(6, float(style.get("w", BLADE_W)), float(style.get("root_taper", 0.0)))
+	var segs := 8 if style.has("tile_blades") else 6   # the long bent blades need two more steps to read as a curve
+	var blade := blade_mesh(segs, float(style.get("w", BLADE_W)), float(style.get("root_taper", 0.0)))
 	for k in style.get("par", {}): material.set_shader_parameter(k, style.par[k])
 	for mi in root.find_children("*", "MeshInstance3D", true, false):
 		if not "seagrass" in String(mi.name).to_lower() or not mi.visible or mi.mesh == null: continue
-		var roots := _roots(mi)
-		if roots.is_empty(): continue
+		var own := _tile_blades(mi) if style.has("tile_blades") else []
+		var roots := _roots(mi) if own.is_empty() else []
+		if roots.is_empty() and own.is_empty(): continue
+		if style.has("tile_blades") and own.is_empty(): print("GRASS no blade table for ", mi.name, " roots ", roots.size())
 		# each root is a shoot of 1-2 leaves. Art direction (key frame v7c; Gary 28 Nov "too noisy"): the meadow reads as one
 		# combed mass, every leaf facing and drooping down the current with small jitter, not a random criss-cross of spikes
 		var cur := Vector2(current_dir.x, current_dir.y).normalized()
 		var yaw_cur := atan2(cur.x, cur.y)             # the blade curls toward local +z; yaw so +z points down the current
 		var leaves := []
+		for r in own:
+			var b := Basis(Vector3.UP, atan2(r[1].x, r[1].y)).scaled_local(Vector3(r[4] / float(style.w), r[2], 1.0))   # +z down the blade's own comb
+			leaves.append([Transform3D(b, r[0]), r[5], Color(_f32(_rng.randf() * TAU), _rng.randf_range(0.8, 1.25), r[3], r[2])])
 		for r in roots:
 			if not style.is_empty() and _rng.randf() > float(style.keep): continue   # style clumps: fewer roots, more leaves each
 			var p: Vector3 = r[0] + Vector3(_rng.randf_range(-0.015, 0.015), 0.0, _rng.randf_range(-0.015, 0.015))
@@ -141,7 +170,8 @@ func adopt(root: Node) -> void:
 		for l in leaves:
 			var o: Vector3 = (l[0] as Transform3D).origin
 			lo = lo.min(o); hi = hi.max(o + Vector3(0, (l[2] as Color).a, 0))
-		var box := AABB(lo - Vector3(0.5, 0.2, 0.5), hi - lo + Vector3(1.0, 0.4, 1.0))
+		var reach := 0.5 if own.is_empty() else 1.4   # a tile blade's tip rests up to its own length downstream
+		var box := AABB(lo - Vector3(reach, 0.2, reach), hi - lo + Vector3(2.0 * reach, 0.4, 2.0 * reach))
 		# one set per tier: tier i holds the blades whose rank < share_i (the ones the shader can still keep once every blade of the
 		# tile is past the distance where k = share_i). Godot measures visibility range to the box centre, so each switch is pushed
 		# out by the box's half diagonal. Every set keeps a blade by the same rank test, so a switch never changes the picture.
@@ -162,7 +192,7 @@ func adopt(root: Node) -> void:
 		mi.visible = false
 		var src_tris: int = mi.mesh.get_faces().size() / 3
 		tiles.append({"src": mi, "mmi": mmi, "sets": sets, "aabb": mmi.custom_aabb, "blades": leaves.size(), "leaves": leaves, "seated": false})
-		stats.tiles += 1; stats.blades += leaves.size(); stats.src_tris += src_tris; stats.tris += leaves.size() * 12
+		stats.tiles += 1; stats.blades += leaves.size(); stats.src_tris += src_tris; stats.tris += leaves.size() * segs * 2
 		var gb := mmi.custom_aabb.grow(1.2)   # wide enough that a fish arriving cannot reach a blade yet (no pop)
 		_union = gb if _boxes.is_empty() else _union.merge(gb)
 		_boxes.append(gb)
@@ -289,6 +319,20 @@ func _rebuild(t: Dictionary) -> void:
 		var idx: PackedInt32Array = st.idx
 		for j in idx.size(): mm.set_instance_transform(j, leaves[idx[j]][0])
 
+## look/seagrass.gdshader's tile-blade curve on the CPU, for the jitter check (tests/test_grass_jitter.gd compares the two sources'
+## numbers): the bend a blade has turned through at height share h, and where that puts a blade of length 1 (x, up, z).
+const BEND_TURN := 0.6
+static func bend_dir(b: Vector2, h: float) -> Vector3:
+	var a := 1.0 - minf(h / BEND_TURN, 1.0)
+	var m := b.length(); var t := m * (1.0 - a * a)
+	var xz := b * (sin(t) / m) if m > 1e-5 else Vector2.ZERO
+	return Vector3(xz.x, cos(t), xz.y)
+static func bend_pos(b: Vector2, h: float) -> Vector3:
+	return h * (0.173927 * (bend_dir(b, h * 0.069432) + bend_dir(b, h * 0.930568)) + 0.326073 * (bend_dir(b, h * 0.330009) + bend_dir(b, h * 0.669991)))
+static func bend_limit(b: Vector2) -> Vector2:
+	var m := b.length()
+	return b * ((1.2 + 0.35 * tanh((m - 1.2) / 0.35)) / m) if m > 1.2 else b
+
 ## No-jitter check (Gary 28 Nov, a rule for everywhere): the push the shader computes, replayed on the CPU at 9 probe points
 ## around the girl. Smooth motion has a small second difference frame to frame; a step (tick-rate stepping, a pusher popping
 ## in or out) shows as a spike. jitter.max_jerk_mm / p99_jerk_mm are the largest and 99th percentile second differences of
@@ -300,21 +344,27 @@ func _measure_jitter(arr: Array, delta: float) -> void:
 	var o := Vector3(round(g.x), g.y, round(g.z))
 	if _probe_o == Vector3.INF or Vector2(o.x - _probe_o.x, o.z - _probe_o.z).length() > 0.5 or absf(g.y - _probe_o.y) > 0.5:
 		_probe_o = o; _probe_hist.clear()
-	var offs := PackedVector2Array()
+	var offs := PackedVector3Array()
+	var tb := style.has("tile_blades")
+	var L := 0.85 if tb else 0.6                                  # the probe blade: a median tile blade, or a strap
+	var rest := current_dir.normalized() * 0.95 if tb else Vector2.ZERO   # a median tile blade's own bend (rad)
 	for k in 9:
 		var pr := _probe_o + Vector3((k % 3 - 1) * 0.35, -0.3, (k / 3 - 1) * 0.35)
-		var tip := pr + Vector3(0, 0.6, 0)
+		var tip := pr + (bend_pos(rest, 1.0) * L if tb else Vector3(0, L, 0))
 		var off := Vector2.ZERO
 		for v in arr:
 			if v.w <= 0.0: continue
 			var d: Vector3 = tip - Vector3(v.x, v.y, v.z)
-			var r: float = v.w + 0.3      # as the shader: radius w + L/2 (L = 0.6 probe blade)
+			var r: float = v.w + 0.5 * L      # as the shader: radius w + L/2
 			var sk := clampf(1.0 - d.length() / r, 0.0, 1.0)
 			var dl := Vector2(d.x, d.z).length()
-			if sk > 0.0: off += Vector2(d.x, d.z) / sqrt(dl * dl + 0.0225) * sk * sk * (3.0 - 2.0 * sk) * 0.6 * 1.6 * clampf(v.w / 0.3, 0.0, 1.0)
-		var ol := off.length(); var cap := 0.92 * 0.6
+			if sk > 0.0: off += Vector2(d.x, d.z) / sqrt(dl * dl + 0.0225) * sk * sk * (3.0 - 2.0 * sk) * L * 1.6 * clampf(v.w / 0.3, 0.0, 1.0)
+		if tb:
+			offs.append(bend_pos(bend_limit(rest + off / (0.75 * L)), 1.0) * L)   # where the shader puts this blade's tip
+			continue
+		var ol := off.length(); var cap := 0.92 * L
 		if ol > 1e-6: off *= cap * tanh(ol / cap) / ol
-		offs.append(off)
+		offs.append(Vector3(off.x, 0.0, off.y))
 	_probe_hist.push_back([offs, delta])
 	if _probe_hist.size() > 3: _probe_hist.pop_front()
 	if _probe_hist.size() == 3:
@@ -322,8 +372,8 @@ func _measure_jitter(arr: Array, delta: float) -> void:
 		var d1: float = _probe_hist[1][1]; var d2: float = _probe_hist[2][1]
 		var m := 0.0
 		for k in 9:
-			var o0: Vector2 = _probe_hist[0][0][k]; var o1: Vector2 = _probe_hist[1][0][k]; var o2: Vector2 = _probe_hist[2][0][k]
-			var acc: Vector2 = 2.0 * ((o2 - o1) / d2 - (o1 - o0) / d1) / (d1 + d2)
+			var o0: Vector3 = _probe_hist[0][0][k]; var o1: Vector3 = _probe_hist[1][0][k]; var o2: Vector3 = _probe_hist[2][0][k]
+			var acc: Vector3 = 2.0 * ((o2 - o1) / d2 - (o1 - o0) / d1) / (d1 + d2)
 			m = maxf(m, acc.length() * pow(1.0 / 60.0, 2.0) * 1000.0)
 		_jerks.append(m)
 		jitter.frames += 1
