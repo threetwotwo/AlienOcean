@@ -17,6 +17,10 @@ def get(d, path, default=None, need=True, where=''):
             if default is not None: DEFAULTS.append(dict(input=(where + '.' if where else '') + path, source='DEFAULT', value=default if not isinstance(default, np.ndarray) else default.tolist()))
             return default
     return cur
+MOUTH_LINING = '#cdb4ae'  # DEFAULT: the mouth's lining where a record has no paint.mouth: pale, faintly pink mucosa. The one reading we have (Lutjanus analis,
+                     # snapper record paint.mouth #a99fa5) is a near-neutral pale pinkish grey at 0.8 of the chin's lightness; the default is a little lighter and warmer
+GILL_FILAMENT = '#ad3f3f'  # DEFAULT: gill filaments (blood in the lamellae), where a record has no paint.gill
+TOOTH = '#c9bfa3'          # DEFAULT: tooth ivory where a record has teeth and no paint.teeth (the records' own family estimate)
 LIP_H = 0.12         # DEFAULT: lip height off the mouth line as a share of the mouth's length, when the record has neither lips.thick nor lips.lipR
 LIP_TAPER = 0.7      # DEFAULT: a lip's height at the mouth corner as a share of its height at the tip (old cage LIPS_TAPER), when the record gives one height
 LIP_OUT = 0.18       # DEFAULT: how far a lip rolls out (form: the depth of the fold behind it / LIP_FOLD), as a share of its height, when the record has no lips.upRoll / lowRoll
@@ -61,6 +65,45 @@ def eye_paint_source(R):
     if not ab.get('photos') and all(pe.get(k) == v for k, v in EYE_PAINT_TEMPLATE.items()):
         return "UNMEASURED: paint.eye is the record generators' template (one other fish's photo medians) and names no photos of this fish (paint.eye._about.photos)"
     return 'record'
+
+PAIR_ON_BODY = 0.0    # DEFAULT (SL): a resting pectoral's ray tips stay this far inside the body's side outline (laid on the flank, not hanging under the belly)
+PAIR_TALL_FIT = 0.93   # DEFAULT: the drawn fin is fitted to this share of PAIR_TALL (the seat moves its root a little: checks.PB4 reads the built fin)
+PAIR_TALL = 0.6     # DEFAULT: at rest a pectoral is no taller in the side view than this share of the body's depth at its root
+                    # (critique r1 5.1: the snapper's untraced pectoral stood its specimen's erect fan, as tall as the body)
+
+
+def synth_pectoral(p, top, bot, n=24):
+    """a pectoral fin's side-view outline at rest (edge: first root, the ray tips first ray to last, last root) and base_line
+    (top root to bottom root) from the record's base, span, length, sweep and prof (adapted, SL): one ray per sample from
+    its root on the base at its sweep angle (first ray sweep[0] above the body axis, last sweep[1]) and length (length x prof).
+    The record's sweep is the specimen's erect fan; at rest the rays turn back toward the body axis, each about its own root
+    (rays are hinged on the girdle's radials, not about one point), every ray's angle scaled (one factor above the axis, one
+    below), until the fin is
+    no taller than PAIR_TALL x the body's depth at the root and no ray tip lies off the body's side outline (top, bot: the
+    record's outline as functions of x). edge_open keeps the erect fan (planted fault 'erect')."""
+    t = np.linspace(0, 1, n); P = np.asarray(p['prof'], float)
+    y0, y1 = p['y'] + p['span'][0], p['y'] + p['span'][1]
+    root = np.stack([np.full(n, p['x']), y0 + (y1 - y0) * t], -1)
+    a = np.radians(p['sweep'][0] + (p['sweep'][1] - p['sweep'][0]) * t); L = p['len'] * np.interp(t, P[:, 0], P[:, 1])
+    def outline(ku, kl):                # rays above the axis turned by ku, rays below it by kl (continuous through the axis)
+        k = np.where(a > 0, ku, kl); return np.r_[root[:1], root + L[:, None] * np.stack([np.cos(k * a), np.sin(k * a)], -1), root[-1:]]
+    lim = PAIR_TALL_FIT * PAIR_TALL * float(top(p['x']) - bot(p['x']))
+    # ... and laid on the flank it stays on it: no ray tip under the belly line or over the back (PAIR_ON_BODY in from the outline).
+    # The fan closes by one factor until it is low enough; the rays below the axis fold on until they clear the belly (a fin rooted low keeps its upper fan)
+    inside = lambda E, side: bool(np.all(E[:, 1] >= bot(E[:, 0]) + PAIR_ON_BODY)) if side < 0 else bool(np.all(E[:, 1] <= top(E[:, 0]) - PAIR_ON_BODY))
+    def fit(test):
+        if test(1.0): return 1.0
+        lo, hi = 0.0, 1.0
+        for _ in range(30):
+            mid = 0.5 * (lo + hi); lo, hi = (mid, hi) if test(mid) else (lo, mid)
+        return lo
+    ku = fit(lambda k: inside(outline(k, k), 1) and np.ptp(outline(k, k)[:, 1]) <= lim)
+    kl = min(ku, fit(lambda k: inside(outline(ku, k), -1)))
+    lo = (ku, kl)
+    ka = lambda i: lo[0] if a[i] > 0 else lo[1]
+    return dict(edge=outline(*lo).tolist(), edge_open=outline(1.0, 1.0).tolist(), base_line=[root[0].tolist(), root[n // 2].tolist(), root[-1].tolist()],
+                synth=True, rest_fold=[round(float(lo[0]), 3), round(float(lo[1]), 3)], sweep_rest=[round(float(np.degrees(ka(0) * a[0])), 1), round(float(np.degrees(ka(-1) * a[-1])), 1)])
+
 
 def dget(d, key, default, where):
     """dict.get that records the default it fell back to."""
@@ -203,6 +246,11 @@ def adapt(path, style=None):
     seam = np.array(get(R, 'mouth.seam')) * f
     out['mouth'] = dict(line=seam.tolist(), maxilla_h=float(get(R, 'mouth.maxilla_h', 0.18 * (seam[-1, 0] - seam[0, 0]) + 0.012, need=False)))
     P('mouth cleft + maxilla', 'record.mouth.seam')
+    # the inside of the mouth: its tissue colours (blender/interior.py) and the jaws' own teeth (cage/teeth.py)
+    out['mouth_paint'] = {k_: srgb_to_lin(hex_rgb(get(R, f'paint.{k_}', v_, need=False))).tolist()
+                          for k_, v_ in (('mouth', MOUTH_LINING), ('gill', GILL_FILAMENT), ('teeth', TOOTH))}
+    P('mouth lining, gill filaments, tooth ivory', 'record.paint.mouth, paint.gill, paint.teeth (hex)')
+    out['dentition'] = dict(f=f, **{k_: R.get(k_) for k_ in ('teeth', 'mouth', 'lips', 'jaw')}); P('teeth', 'record.teeth.jaws (rows and canines of each jaw)')
     # lips (old cage MOUTH_LIPS, "lips by form"): a band of skin along the mouth line is the two lips. Its height off the mouth line,
     # [at the tip, at the corner], is record lips.thick.up / lo; how far the lip's crest stands out of the skin is lips.upRoll.out / lowRoll.out
     LP = R.get('lips') or {}; TH = LP.get('thick') or {}; mlen = float(np.linalg.norm(seam[-1] - seam[0]))
@@ -334,7 +382,16 @@ def adapt(path, style=None):
                             sweep=dget(PE, 'sweep', [20, -30], 'skeleton.pectoral'), out=dget(PE, 'out', 30, 'skeleton.pectoral'), prof=dget(PE, 'prof', [[0, 1], [1, 0.4]], 'skeleton.pectoral'), rays=dget(PE, 'rays', 14, 'skeleton.pectoral'),
                             edge=fin_edge(PE), base_line=sc(PE['base_line']) if PE.get('edge') and PE.get('base_line') else None)
     fins['pectoral']['fan'] = 90.0 + fins['pectoral']['sweep'][0]    # rest angle from its base (drawn down the flank) to its first ray (sweep: deg above the body axis)
-    P('pectoral fin', 'record.skeleton.pectoral ' + ('(edge + base_line traced: side-view outline root to root; out)' if fins['pectoral']['edge'] else '(base, length (SL), span, sweep, out, prof)'))
+    fins['pectoral']['rest'] = True      # posed at rest on the flank by the fleshy-base rule (fins.paired_sheet; critic loop round 2: the pectorals only)
+    if not fins['pectoral']['edge']:
+        # an untraced pectoral is built by the same sheet builder as a traced one (critic loop round 2: the old guessed card
+        # stood its specimen's erect fan out from the flank at the record's out angle, ears in the front view): its outline
+        # is drawn from the record's own fields, one ray per record ray from its root on the base (base + span, top root
+        # first) at its sweep angle (first ray sweep[0] above the body axis, last sweep[1]) and length (length x prof)
+        ot = np.asarray(out['outline']['top'], float); ob = np.asarray(out['outline']['bot'], float); px = fins['pectoral']['x']
+        fins['pectoral'].update(synth_pectoral(fins['pectoral'], lambda x: np.interp(x, ot[:, 0], ot[:, 1]), lambda x: np.interp(x, ob[:, 0], ob[:, 1])))
+        fins['pectoral']['fan'] = 90.0 + fins['pectoral']['sweep_rest'][0]      # the rest pose is the drawn one: the fold leaves it as drawn
+    P('pectoral fin', 'record.skeleton.pectoral ' + ('(edge + base_line traced: side-view outline root to root; out)' if not fins['pectoral'].get('synth') else '(base, length (SL), span, sweep, out, prof: outline drawn from them, record.synth_pectoral)'))
     if 'pelvic' in R['skeleton']:            # puffers, porcupinefish, filefish have no pelvic fins (anatomy, not a gap)
         PV = R['skeleton']['pelvic']
         fins['pelvic'] = dict(x=PV['base']['u'] * f, y=PV['base']['y'] * f, len=PV['length'], sweep=dget(PV, 'sweep', [40, -10], 'skeleton.pelvic'), out=dget(PV, 'out', 30, 'skeleton.pelvic'),
@@ -359,7 +416,8 @@ def adapt(path, style=None):
     if not (get(S, 'll_frac', None, need=False) or get(S, 'grow.lateral_line.ll_frac', None, need=False)):
         DEFAULTS.append(dict(input='scales.grow.lateral_line.ll_frac', source='DEFAULT', value=LL_FRAC))
     out['scales'] = dict(lateral_line=rows, ll_frac=float(get(S, 'll_frac', None, need=False) or get(S, 'grow.lateral_line.ll_frac', None, need=False) or LL_FRAC),
-                         type=get(S, 'grow.type_body.value', get(S, 'type', 'ctenoid', need=False), need=False))
+                         type=get(S, 'grow.type_body.value', get(S, 'type', 'ctenoid', need=False), need=False),
+                         touch=get(S, 'grow.touch.value', None, need=False))
     P('scale height (UV)', 'record.scales lateral_line pored_scales (else scales.rows)')
     G0 = R['paint']['ground']; sh = dget(G0, 'shade', {}, 'paint.ground')
     back = cells_rgb(G0['back'], dget(sh, 'back_L', None, 'paint.ground.shade')); belly = cells_rgb(G0['belly'], dget(sh, 'belly_L', None, 'paint.ground.shade'))
@@ -379,11 +437,17 @@ def adapt(path, style=None):
         f = FI.get(k) if isinstance(FI.get(k), dict) else None
         # (only a measured lab: the fin cells blocks in the records are one generic stand-in copied to every board fish, Paint handover 2b)
         return np.asarray(lab_to_lin(f['lab']), float).tolist() if f and f.get('lab') else None
-    fins_rgb = {}
+    fins_rgb = {}; fins_see = {}
     for mk, rk in (('caudal', ('caudal',)), ('dorsal1', ('dorsal1', 'dorsal')), ('dorsal2', ('dorsal2', 'dorsal')), ('anal', ('anal',)),
                    ('pectoral', ('pectoral',)), ('pelvic', ('pelvic',))):
         c_ = next((v for v in (_fin_rgb(k) for k in rk) if v is not None), None)
         if c_ is not None: fins_rgb[mk] = c_
+        # a measured fin colour is the colour SEEN in the photos (the fin over whatever lay behind it): the fin lets light through only where
+        # the record says so (paint.fins.<fin>.translucent, read over open water / black). Round 6: every fin was a 40 % see-through film
+        # (fins.FIN_SEE), so the bluefin's measured blue fins went near-white/lavender over the light water (export r19 item 5)
+        if c_ is not None:
+            f_ = next((FI[k] for k in rk if isinstance(FI.get(k), dict) and FI[k].get('lab')), {})
+            fins_see[mk] = bool(f_.get('translucent', False))
     # silvery skin (record skin.type): the flank under the countershade line is a guanine mirror, the iridophore plates in each
     # scale (the reflector, Gur et al. 2014: koi plates tilt about 4 deg from scale to scale). Its colour is the belly's measured
     # one (a strobe photo of a mirror: belly L* 90 on the trevally), its metalness REFLECTOR_METAL; above the line the
@@ -400,11 +464,16 @@ def adapt(path, style=None):
         mL = sh.get('mirror_L') if isinstance(sh, dict) and sh.get('mirror_L') else dget(sh, 'belly_L', None, 'paint.ground.shade')
         belly = cells_rgb(dict(I=1.0, ic=G0['belly'].get('ic')), mL)
         if isinstance(sh, dict) and sh.get('mirror_L'): P('coat mirror lightness', 'record.paint.ground.shade.mirror_L (flash-lit belly, reflectance)')
+    # the gain from the photos' frame (belly_L, the median over photos in any light) to the mirror's (mirror_L): measured regions on the mirror
+    # (paint.ground.regions, read in the same photos as belly_L) take it too (maps.py), or they sit darker than the belly they border
+    mirror_gain = 1.0
+    if silvery and isinstance(sh, dict) and sh.get('mirror_L') and sh.get('belly_L'):
+        mirror_gain = lstar_to_Y(float(sh['mirror_L'])) / max(lstar_to_Y(float(sh['belly_L'])), 1e-6)
     # a record that says the fish has no countershading (paint.ground.countershade false: one ground colour, grouper) is its back
     # colour all over, with no line read in
     if G0.get('countershade') is False: belly = list(back); G0 = dict(G0, line=-9.0, soft=0.01)
-    out['paint'] = dict(back=back, flank=flank, belly=belly, fin=fin, fins=fins_rgb, metal=metal, rough=0.32, silvery=silvery,
-                        rough_mirror=REFLECT_ROUGH,
+    out['paint'] = dict(back=back, flank=flank, belly=belly, fin=fin, fins=fins_rgb, fins_see=fins_see, metal=metal, rough=0.32, silvery=silvery,
+                        rough_mirror=REFLECT_ROUGH, mirror_gain=float(mirror_gain),
                         line=float(dget(G0, 'line', -0.3, 'paint.ground')), soft=float(dget(G0, 'soft', 0.35, 'paint.ground')),
                         fin_alpha=float(get(R, 'paint.fins.all.alpha', 0.85, need=False)))
     # head regions (record paint.ground.regions {name: {lab, soft}}): measured ground colours by anatomy, part of the ground and not

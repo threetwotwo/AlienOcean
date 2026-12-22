@@ -12,7 +12,10 @@
 ## Run (tools/perf_runner/run_perf.sh does all of it):
 ##   godot --path . --script res://tools/perf_runner/perf_runner.gd -- --out DIR [--stations res://...json] [--settle 1.5]
 ##         [--measure 3.0] [--toggle-measure 2.0] [--only name,name] [--no-toggles] [--fault slow] [--label NAME]
-##         [--toggles name,name] [--ab-rounds 1] [--shots N --shot-gap S]
+##         [--toggles name,name] [--ab-rounds 1] [--shots N --shot-gap S] [--school-t S]
+## --school-t S (14 Dec): fixed school clock. At each station (after its teleport) every fish school starts again from its seed
+##   and is stepped S seconds (FishSchool.restart), so the fish in view are the same in every run of a tree; without it the schools
+##   run on frame time from game start and a late station sees them wherever the earlier stations' frame times put them.
 ## --fault windowed: planted fault, the full-screen check demands twice the screen width; the runner must quit (code 4) within 10 s without measuring.
 ## --fault slow: planted fault, burns 40 ms of CPU per frame at the station "keyframe_view"; the summary must show it as the
 ## worst station (tests/run_perf_runner.sh checks it).
@@ -27,6 +30,8 @@ var only: Array = []
 var do_toggles := true
 var only_toggles: Array = []
 var ab_rounds := 1
+var school_t := -1.0       # --school-t S: at each station every school restarts from its seed and is stepped S s (fixed school clock); < 0 = off
+const PartGroups := preload("res://tools/perf_runner/part_groups.gd")
 var census: Array = []   # --census a,b: at each station, the triangles and draws each switch's part takes (main view vs sun shadow)
 var fault := ""
 var run_label := ""
@@ -58,6 +63,7 @@ func _initialize() -> void:
 			"--toggles": only_toggles = Array(v.split(",")); i += 1
 			"--ab-rounds": ab_rounds = maxi(1, int(v)); i += 1
 			"--census": census = Array(v.split(",")); i += 1
+			"--school-t": school_t = float(v); i += 1
 		i += 1
 	if out == "":
 		push_error("perf_runner: --out DIR is required"); quit(2); return
@@ -127,7 +133,7 @@ func _run(main) -> void:
 		"version": IssueReport._version(),
 		"machine": {"os": OS.get_name(), "cpu": OS.get_processor_name(), "gpu": RenderingServer.get_video_adapter_name(),
 			"driver": RenderingServer.get_video_adapter_api_version(), "godot": Engine.get_version_info().string},
-		"window": [root.size.x, root.size.y], "render_size": [root.content_scale_size.x, root.content_scale_size.y] if root.content_scale_mode == Window.CONTENT_SCALE_MODE_VIEWPORT else [root.size.x, root.size.y], "render_scale": root.scaling_3d_scale, "fullscreen": DisplayServer.window_get_mode() >= DisplayServer.WINDOW_MODE_FULLSCREEN, "screen": [DisplayServer.screen_get_size().x, DisplayServer.screen_get_size().y], "vsync": "off", "settle_s": settle_s, "measure_s": measure_s,
+		"window": [root.size.x, root.size.y], "render_size": [root.content_scale_size.x, root.content_scale_size.y] if root.content_scale_mode == Window.CONTENT_SCALE_MODE_VIEWPORT else [root.size.x, root.size.y], "render_scale": root.scaling_3d_scale, "fullscreen": DisplayServer.window_get_mode() >= DisplayServer.WINDOW_MODE_FULLSCREEN, "screen": [DisplayServer.screen_get_size().x, DisplayServer.screen_get_size().y], "vsync": "off", "settle_s": settle_s, "measure_s": measure_s, "school_t": school_t,
 		"fault": fault, "label": run_label, "base_state": base_state, "missing_assets": lvl.missing_assets,
 		"stations": [], "toggles": [],
 	}
@@ -218,6 +224,11 @@ func _station(st: Dictionary, shot: bool, secs := -1.0, retp := true) -> Diction
 	lvl.game.world_root.sky_overcast = float(st.get("overcast", 0.0))   # cloud cover 0..1 (sky condition sets)
 	lvl.set_hour(float(st.get("hour", 12.0)))
 	if retp: lvl.teleport(_tp_index(st))
+	if retp and school_t >= 0.0:
+		# fixed school clock: every school starts again from its seed and is stepped school_t s, so a station sees the same
+		# fish wherever the run's earlier stations left them (FishSchool.restart; on wall-clock frame time a late station's
+		# fish triangles moved ~10 % between two runs of one tree, 14 Dec)
+		for sn in lvl.game.school_nodes: sn.restart(school_t)
 	_burn_ms = 40.0 if (fault == "slow" and st.name == "keyframe_view") else 0.0
 	var cam = lvl.game.cam
 	var settle := settle_s if retp else minf(settle_s, 1.0)
@@ -298,7 +309,7 @@ static func _geometry(vp: RID) -> Dictionary:
 		"shadow_draws": R.viewport_get_render_info(vp, R.VIEWPORT_RENDER_INFO_TYPE_SHADOW, R.VIEWPORT_RENDER_INFO_DRAW_CALLS_IN_FRAME)}
 
 ## --census: the station's geometry with all on, then with each listed switch flipped on its own (4 frames each, the camera
-## held): share[part] = what that part adds, per count.
+## held): share[part] = what that part adds, per count. The name by_part = every drawn part instead of a switch.
 func _census(st: Dictionary) -> Dictionary:
 	var vp := root.get_viewport_rid()
 	var cam = lvl.game.cam
@@ -306,7 +317,34 @@ func _census(st: Dictionary) -> Dictionary:
 		_aim(cam, st); await process_frame
 	var all := _geometry(vp)
 	var parts := {}
+	if census.has("by_part"):   # every part the level draws, found from the scene itself (part_groups.gd): no switch list to keep up
+		# the reef's detail and the far shadow maps settle over many frames after a move: wait until the count holds still, then
+		# compare each part with the counts just before and just after it, so a slow change is not charged to the part
+		var before := all
+		for k in 60:
+			_aim(cam, st); await process_frame
+			var now := _geometry(vp)
+			var same := now == before
+			before = now
+			if same and k > 12: break
+		all = before
+		var gs := PartGroups.collect(root)
+		var drift := 0
+		for g in gs:
+			PartGroups.show(gs[g], false)
+			for k in 3:
+				_aim(cam, st); await process_frame
+			var hid := _geometry(vp); var d := {}
+			PartGroups.show(gs[g], true)
+			for k in 3:
+				_aim(cam, st); await process_frame
+			var after := _geometry(vp)
+			for key in all: d[key] = int((before[key] + after[key]) / 2) - hid[key]
+			drift = maxi(drift, absi(after.shadow_tris - before.shadow_tris))
+			parts[g] = d; before = after
+		print("CENSUS by_part: the sun shadow count moved by at most %d triangles between two parts" % drift)
 	for t in census:
+		if t == "by_part": continue
 		var was: bool = lvl.get_toggle(t)
 		lvl.set_toggle(t, not was)
 		for k in 4:

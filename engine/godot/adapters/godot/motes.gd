@@ -4,13 +4,13 @@
 ## node only moves the cloud: `drift` = where the water has carried it since start, as the Unreal OceanWorld plugin pushed Drift
 ## (its mean current + MoteSway, the swell's orbit at the eye's depth; Thalassa's particles.js does the same: current + swell).
 ## The calm lagoon has no current map yet (LagoonWaterField.current is zero), so the mean drift is a stand-in: CURRENT m/s along
-## the lagoon wind (SeaSpectrum.LAGOON, 30 deg), about 1% of a 2.5 m/s wind. The swell orbit: LAGOON swell Hs 0.03 m, Tp 12 s
+## the lagoon wind (SeaSpectrum.LAGOON, 30 deg), about 1% of a 2.5 m/s wind. The swell orbit: LAGOON swell, Tp 12 s
 ## over 4 m (linear wave theory, the shallow-water orbit: wide and flat). AO_MOTES=0 in the shot tool turns them off.
 class_name Motes
 extends MeshInstance3D
 
 const CURRENT := 0.025                    # m/s, stand-in mean drift (see above)
-const SWELL_HS := 0.03                    # m (SeaSpectrum.LAGOON swell_hs)
+const SWELL_HS: float = SeaSpectrum.LAGOON.swell_hs   # m, the lagoon's one swell height
 const SWELL_TP := 12.0                    # s (swell_tp)
 const SWELL_DEG := 40.0                   # heading (swell_deg)
 const WIND_DEG := 30.0                    # (wind_deg)
@@ -19,6 +19,9 @@ const DEPTH := LagoonWaterField.SURFACE_Y # m, the lagoon's mean depth (sand at 
 @export var density := 20.0               # Unreal MoteDensity (v21)
 var water: LagoonWaterField = null        # 0.3.0 (29 Nov): when set, the cloud rides the real current (core/world/lagoon_current.gd)
 var _drift := Vector3.ZERO
+## the game's clock (core/world/sim_clock.gd), set by GameRoot. The girl and the fish read the water's current at clock.t; the
+## cloud ran on its own seconds from its birth, so the same wave passed it at another moment. Null (a tool's bare world): own time
+var clock: SimClock = null
 var _t := 0.0
 var _k := 0.0                             # swell wavenumber, rad/m
 
@@ -56,7 +59,11 @@ func drift_at(t: float, z: float) -> Vector3:
 	return mean + Vector3(cos(sd), 0.0, sin(sd)) * hor * cos(ph) + Vector3(0.0, ver * sin(ph), 0.0)
 
 func _process(dt: float) -> void:
-	_t += dt
+	if clock != null:   # the time drawn this frame: the tick's plus the part of the next one already shown (no stepping between ticks)
+		var now := clock.t + (0.0 if clock.paused else Engine.get_physics_interpolation_fraction() * clock.dt)
+		now = maxf(now, _t)   # pausing drops the part-tick: hold, never step back
+		dt = minf(now - _t, 0.25); _t = now
+	else: _t += dt
 	var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
 	var z := 2.0
 	if cam: z = LagoonWaterField.SURFACE_Y - cam.global_position.y

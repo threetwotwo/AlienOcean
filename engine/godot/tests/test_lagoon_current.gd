@@ -4,9 +4,10 @@
 ## C2 orbits fall off with depth (surface rms > mid > bed), the vertical orbit is 0 at the bed;
 ## C3 wind drift: surface drift = 3 % of the wind (plugin), less the resolved Stokes along the wind, decays over 0.7 m;
 ## C4 tide from continuity: depth mean of the tide part = WATER_BEHIND x rate / h, shoreward, 0 at the bed (1/7 law);
-## C5 eddies divergence-free (|div| < 1 % of |grad|) and 10-60 % of the depth-mean flow at their peak;
+## C5 eddies divergence-free (|div| < 1 % of |grad|) and 10-60 % of the flow that feeds them (mean and surge) at their peak;
 ## C6 nothing above the water; C7 cost: one current() under 150 us (GDScript, cloud CPU);
 ## C8 the drawn sea's spectrum: the components' Hs within 15 % of SeaSpectrum.moments() Hs; C9 no jitter at 30/60/120 Hz.
+## C10 a swell keeps its period in the shallows (22 Dec: the 12 s swell had swung over 35 s).
 ## Run: godot --headless --path . --script res://tests/test_lagoon_current.gd [-- --fault]   (exit 0 = pass; --fault drops the depth factor)
 extends SceneTree
 
@@ -64,8 +65,8 @@ func _init():
 		dvg += (a[ax] - b[ax]) / (2.0 * e); gr += ((a - b) / (2.0 * e)).length()
 	var mx := 0.0
 	for i in 400: mx = maxf(mx, f.eddies(Vector3(i * 0.37, 1.2, i * 0.23), 1.2, i * 0.5).length())
-	var um := f.mean(0.5 * h).length()
-	print("C5 eddy div ", dvg, " vs |grad| ", gr, "; peak ", snappedf(mx, 1e-5), " m/s = ", snappedf(100.0 * mx / um, 0.1), " % of the depth mean ", snappedf(um, 1e-5))
+	var um := sqrt(f.mean(0.5 * h).length_squared() + f.surge_rms * f.surge_rms)   # the flow over the bed that feeds the eddies (eddies()): the mean and the swell's surge
+	print("C5 eddy div ", dvg, " vs |grad| ", gr, "; peak ", snappedf(mx, 1e-5), " m/s = ", snappedf(100.0 * mx / um, 0.1), " % of the flow that feeds them ", snappedf(um, 1e-5))
 	if absf(dvg) > 0.01 * gr or mx < 0.1 * um or mx > 0.6 * um: ok = false; print("FAIL C5")
 	# C6
 	var up := w.current(Vector3(0, w.level + 0.2, 0), 1.0)
@@ -84,6 +85,16 @@ func _init():
 	var hs_sea: float = SeaSpectrum.moments(SeaSpectrum.derive(SeaSpectrum.LAGOON)).hs
 	print("C8 components Hs ", snappedf(hs, 1e-4), " m vs the drawn sea ", snappedf(hs_sea, 1e-4), " m")
 	if absf(hs - hs_sea) > 0.15 * hs_sea: ok = false; print("FAIL C8")
+	# C10 the swell keeps the period it was asked for (12 s), at any depth: the orbit's energy-mean period at the bed within 15 %
+	for dd in [1.5, 2.4, 6.0]:
+		var par: Dictionary = SeaSpectrum.LAGOON.duplicate(); par.depth = dd
+		var fc := LagoonCurrent.new(par); var su := 0.0; var sw := 0.0
+		for c in fc.comps:
+			var ub: float = c[4] * c[3] * fc._depth_factors(c[2], -dd, dd).x
+			su += ub * ub; sw += ub * ub * c[3]
+		var tp := TAU * su / sw
+		print("C10 swell period at the bed, ", dd, " m deep: ", snappedf(tp, 0.1), " s (asked ", par.swell_tp, "); bed rms ", snappedf(fc.surge_rms, 1e-4), " m/s")
+		if absf(tp - par.swell_tp) > 0.15 * par.swell_tp: ok = false; print("FAIL C10")
 	# C9 no jitter (Gary's rule; motes integrate current() at the eye): the drift of a swimming eye over 10 s agrees at 30/60/120 Hz
 	# within 2 mm, and its frame-to-frame acceleration never spikes (max |d2x| < 4 x its mean)
 	var ends := []

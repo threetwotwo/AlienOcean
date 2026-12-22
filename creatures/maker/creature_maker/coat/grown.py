@@ -51,7 +51,10 @@ def grow(layers, V, F, P, form, chart, rec, cache=None, log=None, fin=None):
         iw = int(np.argmax(np.abs(Q[:, 2]))); al = al - al[iw]       # 0 at the widest point; + toward the back
         o = np.argsort(hq); arcH.append((-np.interp(HG, hq[o], al[o]) * SLU).round(5).tolist())
     E = rec['eye']
-    V = np.asarray(V, float); F = np.asarray(F, int); P = np.asarray(P, float); lab, plab = [1] * len(F), [1] * len(P)
+    # the skin's own vertices only: the solve is on the skin, and the cache is keyed by the mesh it gets, so work inside the mouth or the gills
+    # (the cage's lining) does not grow the coat again
+    V = np.asarray(V, float); F = np.asarray(F, int); used, F = np.unique(F, return_inverse=True); F = F.reshape(-1, 3); V = V[used]
+    P = np.asarray(P, float); lab, plab = [1] * len(F), [1] * len(P)
     if fin is not None and len(fin[2]):
         # fin cards join the solve as part 2 (grow_rd.js: a fin triangle grows marks only on a layer with fins true, record paint.marks[].fins;
         # absent = false: bluefin trevally specks stop at the fin bases, the grouper's spots run onto its fins, both record data)
@@ -142,5 +145,18 @@ def paint(col, grown, cells_rgb, P=None, layers=None):
         if g['ring'] is not None and g['ringCells']:
             a = np.clip(g['ring'], 0, 1)[:, None]; col = col * (1 - a) + np.asarray(cells_rgb(g['ringCells']))[None, :] * a
         if g['cells'] or L.get('lab'):
-            a = np.clip(g['core'], 0, 1)[:, None]; col = col * (1 - a) + np.asarray(mark_rgb(L, g, cells_rgb))[None, :] * a
+            a = np.clip(g['core'], 0, 1)[:, None]
+            if L.get('_pigment'):      # (style marks, creature_maker/ao_style.py) a pigment filter over the coat it lies on
+                col = col * (1 - a + a * pigment_filter(L['_pigment'], mark_rgb(L, g, cells_rgb))[None, :])
+            else:
+                col = col * (1 - a) + np.asarray(mark_rgb(L, g, cells_rgb))[None, :] * a
     return col
+
+
+def pigment_filter(pg, m):
+    """a mark drawn as pigment in the skin (melanophores over the coat, style marks): the coat under it x this RGB filter, of
+    luminance T and its hue leaning `tint` to the mark's measured colour m (linear RGB)."""
+    m = np.asarray(m, float); h = m / max(float(m @ LUM), 1e-6)
+    f = 1 - float(pg.get('tint', 0.0)) + float(pg.get('tint', 0.0)) * h
+    f = f / max(float(f @ LUM), 1e-6) * float(pg['T'])
+    return np.clip(f, 0, 1)

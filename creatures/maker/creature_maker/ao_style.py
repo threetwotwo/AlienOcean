@@ -1,0 +1,352 @@
+"""Style candidates for the project's A/B look comparison (plans/look/STYLE_AB.md): env AO_STYLE=nemo|abzu, read HERE and nowhere
+else in the maker. Unset (or empty) = today's maker output, byte for byte: no profile, no code path below runs.
+
+A style changes only the coat, material and fin-material recipe, never the form, cage, rig or swim:
+  nemo  Finding Nemo stylised-real. The round-6 grown coat with its pattern drawn at large scale; scales read as shading (no
+        micro relief: every scale is under 2 px at the game cameras); silver countershade from a dark blue-green back (the
+        record's back tinted by its own iridophore blue) to a mirror flank and belly that actually mirror the water (metal and
+        base colour of measured fish silver, flank roughness ~0.25, belly brightest); fins as thin translucent membranes tinted by
+        the record's fin colours (lifted out of the photos' near-black, rays barely darker, strong backlight). Maps at 512 px/m (H1:
+        fish seen within 2 m).
+  abzu  Abzu painterly. Three flat colour zones (back, flank, belly) from the record's measured colours, the bold grown pattern only
+        (large marks), countershaded, no scale relief or micro detail, no specular but the eye's; fins as soft solid shapes in a flat
+        fin colour (no rays, no spine notches). Maps at 64 px/m (H1).
+The build writes the style it used into cage.json ('ao_style'), so the export (blender/export_glb.py) follows the build, not the
+environment of a later run.
+"""
+import os
+import numpy as np
+
+ENV = 'AO_STYLE'
+
+# Every number here is a style choice (DEFAULT), documented with what it is for; the record's measured values stay the source of
+# every colour, the style only says how they are drawn.
+PROFILES = {
+    'nemo': dict(
+        name='nemo',
+        relief=0.0,            # share of the scale relief, lateral line and scale-pocket pigment kept (micro detail: sub-2 px at game cameras)
+        irid_scale_var=0.0,    # per-scale variance of the iridophore wash (a scale is ~1 px at the girl camera): an even wash
+        back_tint=0.55,        # (no palette back) back colour leans this share to the record's iridophore blue at the back's own luminance
+        line_shift=0.0,        # countershade line at the record's own height. Round 2d moved it DOWN (-0.12: from the school camera's side-and-
+                               # below view a thin back left a silver-white fish); in the engine (A12, 18 Dec, Fable gap 2 "fish = water") that
+                               # left the mirror on 23 % of a school fish's pixels, and the mirror zone is the only part that reads over the
+                               # water (+17 L*; the dark back sits 5-7 L* under it). Since A5 the engine darkens the back itself (cs_back_dark).
+        soft_max=0.3,          # countershade soft width at most this (the record's 1.0 fades back into belly over the whole side)
+        zones=None,            # no flat zones: a smooth countershade
+        regions=True,          # head regions kept (cheek, gill cover)
+        # round 2 (Gary 14:48Z "they must not look like the same game"): the style's OWN palette (STYLE_AB: each style owns its
+        # palette), hues from the record's own cues (iridophore blue-green back, the bluefin's blue fins, dark specks), pushed to a
+        # Pixar reef's saturation. sRGB. (Round 2 made the mirror's F0 a blue silver against the cream sand; superseded below.)
+        # style A refine (12 Dec): the mirror is near-neutral cool silver (measured fish silver is broadband): the engine's silver now
+        # reflects the water itself (fish/creature_school.gdshader silver), which brings the blue-green; a blue F0 on top doubled it.
+        # fin: the bluefin's blue lifted and less saturated (a thin film tinted blue; (30,112,232) drew loud cobalt paddles)
+        palette=dict(back=(10, 84, 122), mirror=(196, 212, 226), fin=(64, 132, 206), mark_dark=(14, 20, 38)),
+        eye_scale=1.12,        # the record eye's diameter x this (Pixar's slightly enlarged eye): the builder's own eye knob (record_style)
+        # grown marks by kind: the dark specks at a scale that reads at game distance, fewer; the pale splatter (invisible on a mirror)
+        # dropped; no budget halo.
+        # Round A2 (blind Fable A1: "hard black decal dots"): the specks are melanophores IN the skin, over the reflectors, not black
+        # paint on it. pigment: each speck is a filter over the coat it lies on (coat x T in luminance, its hue leaning `tint` to the
+        # record's measured fleck hue), and it masks that share of the mirror (metal x T_metal), so on the mirror flank the speck reads
+        # at about the record's measured contrast or lower (record flecks L* 33 on skin 61, dL 28 where the flecks are resolved; 14 in
+        # the pooled read): the engine's mirror takes its f0 from the coat colour, so the mirror falls by T x T_metal (0.66 x 0.66 = 0.44,
+        # dL ~22 on an L* 76 flank), the diffuse by T. A1's palette black (14,20,38) drew L* 7 on the mirror (dL ~70) and masked the whole
+        # mirror under it. soften_SL: the speck's edge, a skin-space Gaussian low-pass of its coverage (sigma 0.0035 SL = 1.8 mm, with the
+        # atlas's own resample about 6 mm 10-90 % edge: >= 1 px at 3 m), so it has a soft falloff instead of a stamped rim. size x8 (built
+        # ~10 mm, ~2.5 texels at 256 px/m: >= 2 px at 3 m) from x6.5 (built 7.8 mm, 2 texels: a sub-2 px dot at the school's distance
+        # flickers between texels and pixels).
+        marks=dict(dark=dict(size=11.0, spacing=5.0, keep=True, pigment=dict(T=0.3, metal=0.9, tint=0.3), soften_SL=0.004, soften_gain=1.5),
+                   light=dict(keep=False), min_px=0.0, seat=False, budget=False),
+        # fish silver (guanine stacks) reflects most of the water: a mirror, not grey paint. Style A refine: the belly a mirror too
+        # (0.85; the engine's silver draws the metal share as a dielectric + the water's reflection, so the belly reads the bright
+        # water above it from below, cool, instead of a pale diffuse that took the sand's bounce)
+        metal=dict(back=0.15, flank=0.95, belly=0.85),
+        rough=dict(back=0.3, flank=0.17, belly=0.24),     # glossy: a crisp sun highlight on the back and flank
+        mirror_rgb_min=0.86,   # base colour (F0) of the mirror zone at least this (linear): measured fish silver reflects 70-95 %
+        mirror_tint=0.5,       # (no palette mirror) the mirror leans this share to the record's iridophore hue at its own luminance
+        fin=dict(Y_min=0.16, rays=True, ray_dark=0.32, grad=0.15, joint=0.0, relief=0.08, see=0.4, notch=None, sheath=False, rough=0.3, backlight=0.8),
+        # texel density: one texel a screen pixel with the fish 1.5 m from the game's camera (386 px/m at 540 lines), and a third over it so
+        # a texel lost to the atlas's stretch still covers a pixel. At 256 the body map was 160 px, 0.65 texels a pixel: a soft face (22 Dec)
+        px_per_m=512.0, fin_px_per_m=512.0,
+    ),
+    'abzu': dict(
+        name='abzu',
+        relief=0.0,
+        irid_scale_var=0.0,
+        back_tint=0.85,
+        line_shift=0.18,
+        soft_max=None,
+        # three flat zones in section height with HARD joins (a painted countershade); the back stops above the band
+        zones=dict(back_hs=0.42, belly_hs=-0.42, soft=0.035, flank_mix=0.5),
+        zone_tint=0.5,
+        regions=False,         # no head colour regions: the zones run over the head
+        # round 2: the style's OWN palette (STYLE_AB B: cyan/teal/indigo field + jewel accents), one saturated accent (cobalt, the
+        # bluefin's own electric blue) for the band and every fin. Lifted, low-contrast values (B: L* ~40 back, ~68 flank, ~88 belly). sRGB.
+        palette=dict(back=(16, 98, 138), flank=(92, 166, 228), belly=(172, 220, 242), fin=(22, 108, 240), accent=(20, 84, 222)),
+        # one bold band along the record's lateral line course (scales.ll_frac, the line the scutes run on): grown from the skin's own
+        # lateral line, not placed. width in skin height share (0 dorsal .. 1 ventral), from x0 SL to the tail stalk
+        band=dict(width=0.13, soft=0.012, x0=0.24, x1=0.97),
+        # the band is the one pattern: the grown spots and splatter (2-4 texels at H1 even at x10: mush) are dropped
+        marks=dict(dark=dict(keep=False), light=dict(keep=False), min_px=2.0, seat=False, budget=False),
+        metal=dict(back=0.0, flank=0.0, belly=0.0),      # H7: specular off except the eye
+        rough=dict(back=0.9, flank=0.9, belly=0.9),
+        mirror_rgb_min=None,
+        fin=dict(Y_min=0.12, rays=False, ray_dark=0.0, grad=0.0, joint=0.0, relief=0.0, see=0.0, notch=0.0, sheath=False, rough=0.9, backlight=0.35),
+        # H1 64 px/m relaxed to 192 for the body: the band is a shape that needs a map (at 64 it is 3 texels and blurs out; at 128 its
+        # edge stair-steps on the near fish)
+        px_per_m=192.0, fin_px_per_m=128.0,    # the fin atlas keeps 128 so its alpha outline (a shape) stays a soft edge, not a blur
+    ),
+}
+
+
+def name(arg=None):
+    """the style asked for: an explicit name (CLI --ao-style) wins, else env AO_STYLE; '' / unset / 'off' / 'none' -> None."""
+    v = (arg if arg is not None else os.environ.get(ENV, '')).strip().lower()
+    if v in ('', 'off', 'none', 'today'): return None
+    if v not in PROFILES: raise SystemExit(f'{ENV}={v!r}: unknown style (nemo, abzu, or unset)')
+    return v
+
+
+def profile(arg=None):
+    n = name(arg)
+    return None if n is None else dict(PROFILES[n])
+
+
+def lum(c):
+    return float(np.asarray(c, float) @ np.array([0.2126, 0.7152, 0.0722]))
+
+
+def apply_record(rec, P):
+    """the style's record-level changes (rec['paint'] in place): grown mark size and seating, countershade line. -> rec"""
+    if P is None: return rec
+    PA = rec['paint']
+    PA['line'] = float(PA['line']) + P['line_shift']
+    if P.get('soft_max'): PA['soft'] = min(float(PA['soft']), P['soft_max'])
+    M = P['marks']; keep = []
+    sl_m = rec['SL_mm'] / 1000.0
+    for L in PA.get('grown') or []:
+        L = dict(L)
+        kind = 'dark' if mark_dark(L) else 'light'; K = M.get(kind, {})
+        if not K.get('keep', True): continue
+        L['size_SL'] = float(L.get('size_SL', 0.01)) * K.get('size', 1.0); L['spacing_SL'] = float(L.get('spacing_SL', 0.03)) * K.get('spacing', 1.0)
+        if 'blur_SL' in L: L['blur_SL'] = float(L['blur_SL']) * K.get('size', 1.0)
+        if not M.get('seat', True): L.pop('seat', None)
+        if M.get('budget') is False: L['budget'] = False
+        if K.get('pigment'): L['_pigment'] = dict(K['pigment'])         # '_' keys stay out of the solver's job and cache key
+        if K.get('soften_SL'): L['_soften_SL'] = float(K['soften_SL']); L['_soften_gain'] = float(K.get('soften_gain', 1.0))
+        c = K.get('colour') or ('mark_dark' if kind == 'dark' else None)
+        if c and (P.get('palette') or {}).get(c): L['lab'] = [round(float(v), 2) for v in lab(srgb_lin(P['palette'][c]))]
+        if M['min_px'] and L['size_SL'] * sl_m * P['px_per_m'] < M['min_px']: continue      # too small to be a bold mark at H1
+        keep.append(L)
+    PA['grown'] = keep
+    rec['ao_style'] = P['name']
+    return rec
+
+
+def record_style(P, style=None):
+    """the builder's art-direction knobs (record.stylize: eye, mouth, girth) with the style's own folded in: nemo's eye_scale rides
+    the shared 'eye' knob (eye and orbit diameter on the adapted record, written to cage.json 'style', so the checks rebuild the
+    same fish: applied to the record after adapt, the checks' form kept the record eye and read the enlarged eye's patch off it,
+    EY7 0.21-0.24 % SL, EY1 1.10-1.12). -> style dict or None"""
+    st = dict(style or {})
+    if P and P.get('eye_scale'): st['eye'] = float(st.get('eye', 1.0)) * P['eye_scale']
+    return st or None
+
+
+def srgb_lin(c):
+    """an sRGB triple (0-255) -> linear RGB"""
+    c = np.asarray(c, float) / 255.0
+    return np.where(c <= 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4)
+
+
+def pal(P, key):
+    """the style palette's colour (linear) or None"""
+    c = (P.get('palette') or {}).get(key)
+    return None if c is None else srgb_lin(c)
+
+
+def mark_dark(L):
+    """a grown layer's marks are dark (melanophores) or light (reflectors, pale splatter): its measured L* (lab) or its cells."""
+    if L.get('lab'): return float(L['lab'][0]) < 45
+    return float((L.get('cells') or {}).get('M', 0) or 0) >= 0.5
+
+
+def back_colour(PA, P):
+    """the record's back leaned to its own iridophore blue (record paint.irid.ic) at the back's luminance (or the style palette's back)."""
+    if pal(P, 'back') is not None: return pal(P, 'back')
+    b = np.asarray(PA['back'], float)
+    ic = np.asarray((PA.get('irid') or {}).get('ic', b), float)
+    icl = ic * lum(b) / max(lum(ic), 1e-6)
+    return b * (1 - P['back_tint']) + icl * P['back_tint']
+
+
+def ground(PA, P, hs, wb):
+    """the coat ground for a style: (colour rows, back weight, belly weight). nemo: back over a mirror flank and belly through the
+    countershade line; abzu: three flat zones."""
+    sst = lambda a, b, v: (lambda t: t * t * (3 - 2 * t))(np.clip((v - a) / max(b - a, 1e-9), 0, 1))
+    back = back_colour(PA, P); belly = np.asarray(PA['belly'], float)
+    Z = P.get('zones')
+    if Z:
+        if P.get('zone_tint') and (PA.get('irid') or {}).get('ic'):
+            ic = np.asarray(PA['irid']['ic'], float); zt = P['zone_tint']
+            belly = np.clip(belly * (1 - zt) + ic * lum(belly) / max(lum(ic), 1e-6) * zt, 0, 1)
+        flank = back * (1 - Z['flank_mix']) + belly * Z['flank_mix']
+        if pal(P, 'flank') is not None: flank = pal(P, 'flank')
+        if pal(P, 'belly') is not None: belly = pal(P, 'belly')
+        w_b = sst(Z['back_hs'] - Z['soft'] / 2, Z['back_hs'] + Z['soft'] / 2, hs)
+        w_l = 1 - sst(Z['belly_hs'] - Z['soft'] / 2, Z['belly_hs'] + Z['soft'] / 2, hs)
+        col = back * w_b[:, None] + belly * w_l[:, None] + flank * (1 - w_b - w_l)[:, None]
+        return col, w_b, w_l
+    mir = belly.copy() if pal(P, 'mirror') is None else pal(P, 'mirror')
+    if pal(P, 'mirror') is None and P.get('mirror_rgb_min') and mir.max() < P['mirror_rgb_min']: mir = mir * P['mirror_rgb_min'] / max(mir.max(), 1e-6)
+    if pal(P, 'mirror') is None and P.get('mirror_tint') and (PA.get('irid') or {}).get('ic'):
+        ic = np.asarray(PA['irid']['ic'], float); mt = P['mirror_tint']
+        mir = np.clip(mir * (1 - mt) + ic * lum(mir) / max(lum(ic), 1e-6) * mt, 0, 1)
+    w_l = 1 - sst(-0.75, -0.3, hs)      # the belly: the lower third of the section
+    return back * wb[:, None] + mir * (1 - wb)[:, None], wb, w_l * (1 - wb)
+
+
+def band(P, col, fh, x, ll_frac):
+    """(abzu) one bold band along the record's lateral line course (the maker's lateral line height: ll_frac, falling 60 % toward the
+    tail stalk), in the palette's accent. fh: skin height share 0 dorsal .. 1 ventral; x: SL. -> col"""
+    B = P.get('band')
+    if not B: return col
+    sst = lambda a, b, v: (lambda t: t * t * (3 - 2 * t))(np.clip((v - a) / max(b - a, 1e-9), 0, 1))
+    c = ll_frac * (1 + 0.6 * np.clip((x - 0.55) / 0.4, 0, 1))
+    d = np.abs(fh - c); w = 1 - sst(B['width'] / 2 - B['soft'], B['width'] / 2 + B['soft'], d)
+    w = w * sst(B['x0'], B['x0'] + 0.04, x) * (1 - sst(B['x1'] - 0.04, B['x1'], x))
+    return col * (1 - w[:, None]) + pal(P, 'accent')[None, :] * w[:, None]
+
+
+def material(P, w_b, w_l, PW):
+    """metal and roughness rows: back / flank / belly by their weights, skin over bone a little duller."""
+    w_f = np.clip(1 - w_b - w_l, 0, 1)
+    m = P['metal']; r = P['rough']
+    metal = (m['back'] * w_b + m['flank'] * w_f + m['belly'] * w_l) * (1 - 0.2 * np.clip(PW, 0, 1))
+    rough = r['back'] * w_b + r['flank'] * w_f + r['belly'] * w_l + 0.1 * np.clip(PW, 0, 1)
+    return metal, rough
+
+
+def soften(layers, G, nb, P):
+    """(style marks: record layer '_soften_SL') each such layer's grown coverage low-passed over the skin points (a Gaussian of that
+    sigma in SL, coat/grown.lowpass): the mark's edge falls off softly into the coat instead of a stamped rim; x '_soften_gain'
+    (clipped at 1) gives the low-passed mark back its full core and widens it (the blur alone lowers a small mark's peak). G in place."""
+    from .coat.grown import lowpass
+    for L, g in zip(layers, G):
+        s = L.get('_soften_SL')
+        if not s: continue
+        c = np.clip(g['core'][:nb], 0, 1)
+        g['core'] = np.r_[np.clip(lowpass(P, c, s) * float(L.get('_soften_gain', 1.0)), 0, 1), g['core'][nb:]]
+
+
+def pigment_metal(metal, layers, G, nb):
+    """(style marks: record layer '_pigment') the melanophores lie over the reflectors: under a mark the mirror (metal) keeps
+    T_metal of itself, by the mark's coverage. -> metal rows"""
+    m = np.asarray(metal, float).copy()
+    for L, g in zip(layers, G):
+        pg = L.get('_pigment')
+        if not pg: continue
+        a = np.clip(g['core'][:nb], 0, 1)
+        m = m * (1 - a * (1 - float(pg.get('metal', 1.0))))
+    return m
+
+
+_M = np.array([[0.4124, 0.3576, 0.1805], [0.2126, 0.7152, 0.0722], [0.0193, 0.1192, 0.9505]]); _WP = np.array([0.95047, 1.0, 1.08883])
+
+
+def lab(c):
+    X = _M @ np.asarray(c, float) / _WP; f = np.where(X > 0.008856, np.cbrt(np.maximum(X, 0)), 7.787 * X + 16 / 116)
+    return np.array([116 * f[1] - 16, 500 * (f[0] - f[1]), 200 * (f[1] - f[2])])
+
+
+def lab_rgb(L):
+    fy = (L[0] + 16) / 116; f = np.array([fy + L[1] / 500, fy, fy - L[2] / 200])
+    X = np.where(f ** 3 > 0.008856, f ** 3, (f - 16 / 116) / 7.787) * _WP
+    return np.clip(np.linalg.solve(_M, X), 0, 1)
+
+
+def fin_colour(c, P):
+    """a fin's record colour lifted to the style's least luminance, its measured hue and chroma (Lab a, b) kept: the photos'
+    measured fin colours are exposure-dark (the trevally's spiny dorsal L* 15), which drew black triangles in the school. (Scaling
+    the linear colour up would scale its chroma with it: a near-black blue turns a loud violet.)"""
+    if pal(P, 'fin') is not None: return pal(P, 'fin')      # round 2: the style's one fin colour
+    c = np.asarray(c, float); ym = P['fin']['Y_min']
+    if lum(c) >= ym: return c
+    L = lab(c); L[0] = 116 * np.cbrt(ym) - 16
+    return lab_rgb(L)
+
+
+# ------------------------------------------------------------------ export side (pure numpy / PIL; called by blender/export_glb.py)
+def from_cage(C):
+    n = C.get('ao_style')
+    return None if not n else dict(PROFILES[n])
+
+
+def fill_empty(A, valid):
+    """every texel outside `valid` takes its nearest valid texel's value (so a filtered or mip-mapped read at a chart's edge never
+    mixes in black)."""
+    from scipy.ndimage import distance_transform_edt
+    if valid.all() or not valid.any(): return A
+    _, (iy, ix) = distance_transform_edt(~valid, return_indices=True)
+    return A[iy, ix]
+
+
+def scaled(im, size, valid=None):
+    """an image resized to (w, h) with a Lanczos filter after its empty texels are filled; `valid` (bool, image rows) marks the texels
+    that carry data (default: alpha > 0 for RGBA, all texels otherwise). Colour and alpha are filtered apart: PIL premultiplies an
+    RGBA resize, which turns the filled colour under alpha 0 black again, and the engine's mips then darken every fin edge."""
+    from PIL import Image
+    A = np.asarray(im.convert('RGBA' if im.mode == 'RGBA' else 'RGB'))
+    if valid is None: valid = A[..., 3] > 0 if A.shape[-1] == 4 else np.ones(A.shape[:2], bool)
+    o = Image.fromarray(fill_empty(A[..., :3], valid)).resize(size, Image.LANCZOS)
+    if A.shape[-1] == 4: o.putalpha(Image.fromarray(A[..., 3]).resize(size, Image.LANCZOS))
+    return o
+
+
+def resample(path, size, valid=None, out=None):
+    """scaled() on an image file. Writes `out` (default: in place)."""
+    from PIL import Image
+    scaled(Image.open(path), size, valid).save(out or path)
+    return size
+
+
+def size_for(px_now, px_per_m_now, target, mult=16, lo=32):
+    """the image size giving `target` px/m where `px_now` gives `px_per_m_now` (rounded to a multiple of mult, at least lo)."""
+    s = px_now * target / max(px_per_m_now, 1e-9)
+    return int(max(lo, mult * round(s / mult)))
+
+
+def body_px_per_m(out, sl_m, res_now):
+    """the flank's texel density (px/m) of the body atlas at res_now, from the build's coat stats (texels per SL^2 at the build res)."""
+    import json
+    cs = json.load(open(os.path.join(out, 'coat_stats.json')))
+    t = cs['texels']['flank']; res_b = cs.get('res', res_now)
+    return float(np.sqrt(t)) / sl_m * res_now / res_b
+
+
+RAY_TEXELS = 4.0     # DEFAULT: texels a fin ray's spacing keeps in the style's fin atlas (2 is the sampling limit: the ray is gone; 4 draws a ray
+                     # and its membrane). Under it a fin was one flat tone however its rays were painted
+
+
+def fin_px_per_m(C, FR):
+    """the fin atlas's texel density (px/m) at FR px on the fin it serves worst. Every fin has the same rectangle whatever its size, so the
+    density differs five-fold between fins; and it is read along the card's edges (their quarter), not by area: a falcate fin's narrow lobe
+    crowds its columns together, which by area read as 4 times the density its broad base has (trevally anal: 48 px/m called 256)."""
+    S = C['SL_mm'] / 1000.0; d = []
+    for nm, f in C['fins'].items():
+        if nm.endswith('_R'): continue
+        V = np.asarray(f['V'], float) * S; UV = np.asarray(f['UV'], float) * FR
+        E = np.array([(q[i], q[(i + 1) % len(q)]) for q in f['F'] for i in range(len(q))])
+        L = np.linalg.norm(V[E[:, 0]] - V[E[:, 1]], axis=1); D = np.linalg.norm(UV[E[:, 0]] - UV[E[:, 1]], axis=1); ok = L > 1e-9
+        o = np.argsort(D[ok] / L[ok]); w = np.cumsum(L[ok][o])
+        if len(o): d.append(float((D[ok] / L[ok])[o][np.searchsorted(w, 0.25 * w[-1])]))
+    return min(d) if d else FR
+
+
+def fin_size(C, FR, P):
+    """the style's fin atlas size (px): its texel density on every fin, and RAY_TEXELS to each ray's spacing where the style draws rays."""
+    s = size_for(FR, fin_px_per_m(C, FR), P['fin_px_per_m'])
+    if P['fin']['rays']:
+        for f in C['fins'].values():
+            u = np.asarray(f['UV'], float)[:, 0]
+            if f.get('rays', 0) > 1: s = max(s, 16 * int(np.ceil(RAY_TEXELS * (f['rays'] - 1) / np.ptp(u) / 16)))
+    return min(s, FR)

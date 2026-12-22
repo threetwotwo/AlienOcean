@@ -130,6 +130,7 @@ var reflex_glance_pos = null       # set by the rig's limb reflexes: what a hand
 var reflex_glance_w := 0.0
 var reflex_glance_spring = BM.CritSpring1D.new(0.0)
 var _reflex_glance_last = null
+var _reflex_first := ""          # (tactile) the hand felt first
 var _reflex_stroke_sup := false
 var _reflex_spin := 0.0
 const REFLEX_TIE := 0.01           # m: a near-tie between the hands goes to her lead hand (L), see the lead rule
@@ -155,6 +156,24 @@ func reflex_gate(ctx: Dictionary, dt: float) -> Dictionary:
 	if _b(ctx.get("urgent")):
 		reflex_lead = "both"
 		return {"allow": {"L": 1.0, "R": 1.0}, "lead": "both", "why": ""}
+	if _b(ctx.get("tactile")):
+		# (slow by the sand with the stick let go, limb_reflex TOUCH: both palms may rest on it, no stroke to wait for. One
+		# hand is felt first: the one already resting keeps it; else the nearer, L on a near-tie (REFLEX_TIE, no hysteresis:
+		# J56). limb_reflex brings the other after its own delay, or not at all (both on one clock, natural_critique F2)
+		# (a hand that has begun, even only noticing, is the first: the second hand's own reach (nearer, on its fingertips)
+		# turned the tie the other way the next tick and both went on one clock, J78)
+		var ql := _b(ctx.get("holdL"))
+		var qr := _b(ctx.get("holdR"))
+		var tl := _f(ctx.get("reachL"), INF); var tr := _f(ctx.get("reachR"), INF)
+		var first := ""
+		if ql and not qr: first = "L"
+		elif qr and not ql: first = "R"
+		elif ql and qr: first = _reflex_first if _reflex_first != "" else "L"
+		elif is_finite(tl) or is_finite(tr): first = "L" if tl <= tr + REFLEX_TIE else "R"
+		_reflex_first = first
+		reflex_lead = "both"
+		return {"allow": {"L": 1.0, "R": 1.0}, "lead": "both", "first": first, "why": ""}
+	_reflex_first = ""
 	if ctx.get("mode") == "swim":
 		# the stroke owns the arms while she swims (a touch would fight the pull); spinning, no touch (the JS rule)
 		var st := _f(ctx.get("stroke"))
@@ -169,6 +188,13 @@ func reflex_gate(ctx: Dictionary, dt: float) -> Dictionary:
 	# one hand at a time: the one already going keeps it; else the nearer, the current lead kept within 5 cm
 	var rl := _f(ctx.get("reachL"), INF); var rr := _f(ctx.get("reachR"), INF)
 	var hl := _b(ctx.get("holdL")); var hr := _b(ctx.get("holdR"))
+	# (a hand that has only noticed its surface is not holding it yet: until it reaches, the choice is made afresh by the
+	# tie rule below. The first sight of a surface both hands meet together, e.g. the sand under level shoulders, fell to
+	# whichever hand's probe saw it a tick sooner, which differed by tick rate (stress J56 B91c: L at 20/30 Hz, R at 60/120))
+	var nl := _b(ctx.get("noticeL")); var nr := _b(ctx.get("noticeR"))
+	if nl: hl = false
+	if nr: hr = false
+	var fresh := (nl and reflex_lead == "L") or (nr and reflex_lead == "R")
 	if reflex_lead == "both": reflex_lead = ""
 	# a hand at the far end of its reach hands over to the other when that one has the surface much nearer (she
 	# turned along the wall): the held one lets go as the other reaches, so the outcome rests on where she stands
@@ -181,11 +207,11 @@ func reflex_gate(ctx: Dictionary, dt: float) -> Dictionary:
 	elif hr and not hl: reflex_lead = "R"
 	elif not hl and not hr:
 		if is_finite(rl) or is_finite(rr):
-			var sl := rl - (REFLEX_LEAD_HYST if reflex_lead == "L" else 0.0)
-			var sr := rr - (REFLEX_LEAD_HYST if reflex_lead == "R" else 0.0)
+			var sl := rl - (REFLEX_LEAD_HYST if reflex_lead == "L" and not fresh else 0.0)
+			var sr := rr - (REFLEX_LEAD_HYST if reflex_lead == "R" and not fresh else 0.0)
 			# her lead hand on a near-tie: with no hand chosen yet, the left takes a surface within REFLEX_TIE (a wall met
 			# head-on gave reaches 0.1-2 mm apart that fell either way by tick rate, stress B92); Thalassa's order (L on a tie)
-			if reflex_lead == "": sr += REFLEX_TIE
+			if reflex_lead == "" or fresh: sr += REFLEX_TIE
 			reflex_lead = "L" if sl <= sr else "R"
 		else:
 			reflex_lead = ""
@@ -900,6 +926,9 @@ func update(dt: float, ctx: Dictionary) -> Dictionary:
 		"breathLockN": _lock_n, "breathLockW": _lock_w, "focusStartKind": focus_start_kind,
 		"gazeDirWorld": gaze_dir_world, "gazeBlend": gaze_blend,
 		"gazeGoalWorld": eye_goal, "gazeGoalPos": eye_goal_pos,     # (head upgrade) the eyes' goal
+		# (natural touch, J78 head) how far a limb reflex's glance holds the look now (0..1), and where: the swim head's own
+		# look-about at rest gives way to it, so the head turns to what a hand goes for before the hand goes
+		"reflexGlance": reflex_glance_spring.x if not exact else 0.0, "reflexGlancePos": _reflex_glance_last if not exact else null,
 		"headTiltRad": _cl(head_tilt, -0.055, 0.055), "torsoCuriosityYaw": _cl(torso_yaw, -0.24, 0.24),
 		"idleHipShift": idle_hip_shift, "anticipationCrouch": 0.0, "anticipationLean": ready_lean,
 		"touchL": touch_out.L, "touchR": touch_out.R,

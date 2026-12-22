@@ -1,4 +1,6 @@
-## Shell bed view 0.1.0 (Audit lagoon slice gaps thread, 29 Nov 2026): draws core/world/shell_beds.gd round the eye with the Debris
+## Shell bed view 0.2.0 (14 Dec, sand thread: `hold` = no tile is laid before the dressing is seated; 0.1.0 laid every tile on the
+## first physics frame, on the bare floor, so the seated sand skirts and banks later buried them or let them poke through, e.g. the
+## two bright specks on the gate sill in A35). 0.1.0 (Audit lagoon slice gaps thread, 29 Nov 2026): draws core/world/shell_beds.gd round the eye with the Debris
 ## Maker's own shell meshes (their colours, four stages), one MultiMesh per kind|stage|variant (16 draws).
 ## Streams 4 m tiles within `radius` of the camera; a tile is built once (ray down per shell: it lies only where the first thing below
 ## is the sand floor, so none under rocks, corals or in the reef) and kept while near. Shells sink into the sand over the last 20 % of
@@ -13,6 +15,7 @@ var detail := "tiny"
 var beds := ShellBeds.new()
 var is_sand: Callable = _default_sand
 var material: ShaderMaterial
+var hold := false            # 0.2.0: true while the ground under the shells is still being built (GameRoot: until seat_dress); release() lays them
 var ray_top := 6.0            # rays start this far above the camera's tile centre floor guess (m)
 
 var _mm := {}                 # key -> MultiMeshInstance3D
@@ -36,14 +39,16 @@ func _ready() -> void:
 				add_child(mi); _mm[key] = mi
 
 static func _default_sand(c: Object) -> bool:
-	var n := c as Node
-	while n != null:
-		var s := String(n.name).to_lower()
-		if "floor" in s or "skirt" in s: return true
-		n = n.get_parent()
-	return false
+	return Substrate.is_soft(c)   # the shared rule (adapters/godot/substrate.gd)
+
+## the ground is final (the dressing seated, its skirts laid): lay the tiles from now on. AO_SHELL_HOLD=0 = 0.1.0 (laid at once), for pairs
+## The next physics frame lays them, so the space has stepped once with the moved and laid bodies.
+func release() -> void:
+	if not hold: return
+	hold = false; _cam_tile = Vector2i(1 << 30, 0)
 
 func _physics_process(_dt: float) -> void:
+	if hold: return
 	var cam := get_viewport().get_camera_3d()
 	if cam == null: return
 	var p := cam.global_position

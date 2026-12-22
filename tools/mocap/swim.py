@@ -2233,8 +2233,13 @@ def round9(path, t_push=6.0, t_turn_rel=47.0):
     out["st_right_on_s"] = round(((on[-1] if on else r0) - r0) * dt, 2)
     a20 = next((i for i in range(ip, n) if rate[i] <= 20.0), n - 1); a5 = next((i for i in range(a20, n) if rate[i] <= 5.0), n - 1)
     out["st_ease_s"] = round((a5 - a20) * dt, 2)
+    # (Gary 19 Dec 06:31Z, R14 card "Measure over a full breath"; AUDIT_LOG 19 Dec) the float is the median over the
+    # last 4 s: her trunk sways 1.8-1.9 deg with each hover breath, and a 1 s window read one phase of that sway as
+    # overshoot (the same dump cut 0-2 s sooner read 1.07-1.88; over 4 s 1.13-1.30). The 1.5 limit is unchanged
+    # (only st_over reads it: the card asked about the overshoot; the float's time and way below keep the 1 s end)
+    fin4 = float(np.median(ts[max(r0, n - int(4.0 / dt)):]))
     fin = float(np.median(ts[max(r0, n - int(1.0 / dt)):]))
-    out["st_over"] = round(float(fin - ts[ip:].min()), 1)
+    out["st_over"] = round(float(fin4 - ts[ip:].min()), 1)
     # (the critique's float: the trunk within 3 deg of its end and the centre of mass under 0.1 m/s, first; r9's own
     # first cut, within 10 deg and staying, passed 0.5 s early)
     ifl = next((i for i in range(r0, n) if abs(ts[i] - fin) < 3.0 and vc[i] < 0.1), n - 1)
@@ -2380,6 +2385,15 @@ def descent(s, dt, floor_y=-20.0, t_letgo=8.0, rest=(9.5, 12.0)):
         out["rest_knee_lo"] = round(float(kn.min()), 1)
         out["rest_knee_hi"] = round(float(kn.max()), 1)
         out["rest_feet_up"] = round(float(min((s["ankle" + sd][r0:r1, 1] - s["knee" + sd][r0:r1, 1]).min() for sd in "LR")), 3)
+        # (hover legs, Gary 11 Dec "hands only") the shins off the trunk's line (knee -> ankle against pelvis -> neck
+        # backward, deg, the most of both legs) and the toe tips' least height over the sand: her legs trail behind her
+        ax = _nrm(s["neck"] - s["pelvis"])[r0:r1]
+        sh_off = []
+        for sd in "LR":
+            sh = _nrm(s["ankle" + sd] - s["knee" + sd])[r0:r1]
+            sh_off.append(np.degrees(np.arccos(np.clip(-(sh * ax).sum(1), -1.0, 1.0))).max())
+        out["rest_shin_trunk_max"] = round(float(max(sh_off)), 1)
+        out["rest_toe_min"] = round(float(min((s["toe" + sd][r0:r1, 1] - floor_y).min() for sd in "LR")), 3)
         out["rest_wrist_min"] = round(float(min((s["wrist" + sd][r0:r1, 1] - floor_y).min() for sd in "LR")), 3)
         out["rest_com"] = round(float(h[r0:r1].mean()), 3)
         out["rest_com_drift"] = round(float(h[r0:r1].max() - h[r0:r1].min()), 3)
@@ -2476,7 +2490,7 @@ def descent_r2(s, dt, floor_y=-20.0, t_letgo=8.0, rest=(9.5, 14.0), glide=(3.0, 
        B101's cruise 0.23, round 1's glide 0.077), glide_toe_hz,
        glide_coast_ratio (her speed 1.5 s into that stretch over its start's: half or less is a coast)
      - the fold (fault 5), from t_letgo: fold_shin_fast_max (deg: the shins' rise over level, knee -> ankle, while her centre
-       moves 0.8 m/s or more, from 0.25 s after letting go: her last kick's upbeat ends), fold_lr_offset (s: the two knees' half-folds apart)
+       moves 0.8 m/s or more, from 0.25 s after letting go: her last kick's upbeat ends), fold_lr_offset (s: the two knees' half-folds apart, from where each lies as she first slows under 0.78 m/s)
      - margins (fault 7): lvl_h_max (m: her centre's most over the sand in the second after the level-off), rest_drift_2s
        (m: in any 2 s of 'rest', how far her centre's height (0.2 s mean) moves)"""
     s = {k: np.asarray(v, float) for k, v in s.items()}
@@ -2623,11 +2637,18 @@ def descent_r2(s, dt, floor_y=-20.0, t_letgo=8.0, rest=(9.5, 14.0), glide=(3.0, 
         sh_el = {sd: np.degrees(np.arcsin(np.clip((s["ankle" + sd][ig:, 1] - s["knee" + sd][ig:, 1]) / np.maximum(1e-6, np.linalg.norm(s["ankle" + sd][ig:] - s["knee" + sd][ig:], axis=1)), -1, 1))) for sd in "LR"}
         out["fold_shin_fast_max"] = round(float(max(sh_el[sd][fast].max() if fast.any() else -90.0 for sd in "LR")), 1)
         th_ = {}
+        # (hover legs: RE-BASED) each knee's fold is measured from where it lies as the fold may start (its median over the
+        # 0.5 s before her centre first slows under 0.78 m/s, m02 TRIM_FOLD_V.x), not at the let-go. The frog trim folded
+        # 65 deg (18 -> 83), so the let-go's mid-kick knee (5-17 deg) hardly moved the half-way mark; the trailing trim folds
+        # 12 deg (18 -> 30), and from the let-go's knee the half-way mark fell inside the coast (17-18 deg): 0.3-1.3 s apart
+        # by the rate's kick phase. From the fold's start the two legs' half-folds are TRIM_FOLD_LAG's lead, as drawn
+        isl = np.nonzero(spd[ig:] < 0.78)[0]
+        i0 = int(isl[0]) if len(isl) else 0
         for sd in "LR":
             k = _box(knee[sd], 0.05 / dt)[ig:]
-            k0 = float(k[0]); k1 = float(k[-int(2.0 / dt):].mean())
+            k0 = float(np.median(k[max(0, i0 - int(0.5 / dt)):max(1, i0)])); k1 = float(k[-int(2.0 / dt):].mean())
             mid = 0.5 * (k0 + k1)
-            idx = np.nonzero((k - mid) * np.sign(k1 - k0) >= 0)[0]
-            th_[sd] = float(idx[0] * dt) if len(idx) else None
+            idx = np.nonzero((k[i0:] - mid) * np.sign(k1 - k0) >= 0)[0]
+            th_[sd] = float((i0 + idx[0]) * dt) if len(idx) else None
         out["fold_lr_offset"] = round(abs(th_["L"] - th_["R"]), 3) if (th_["L"] is not None and th_["R"] is not None) else None
     return out

@@ -10,14 +10,15 @@ Its maps come from the cage itself, not from paint:
   ORM         R = AO, G = roughness of wet mucosa, B = 0
   The base colour carries the AO too (structure rule in setup): the inside of the head is lit only through the mouth, whatever the
   engine's shadows resolve
-STAND-IN colours (the record has no interior colour field yet; HARD_PROBLEMS row EXP-INT-1): MUCOSA and GILL_RED below, linear RGB.
+  Tissue colours come from the record (paint.mouth, paint.gill, paint.teeth; record.py names the defaults), carried in cage.json mouth_paint.
+  A strip of tooth ivory runs up the map's left border, outside the island (TOOTH_PX): the teeth (cage/teeth.py) use this slot too
 """
 import os
 import numpy as np
 import bpy
 
-MUCOSA = (0.62, 0.42, 0.40)     # STAND-IN: pale pink buccal lining (teleost mouth lining, linear RGB)
-GILL_RED = (0.42, 0.05, 0.05)   # STAND-IN: gill filaments (blood in the lamellae)
+TOOTH_PX = 5                    # the ivory strip's width, texels (the island's border is 2 % of the map: 10 texels at 512)
+GUM_IN = 0.45                   # DEFAULT: at the gum a tooth's colour is this much of the lining's, all ivory from a third of its height up
 ROUGH_WET = 0.35                # DEFAULT: wet mucosa, rougher than the eye, smoother than skin
 INNER = ('cavity', 'gill')
 # Structure rule: skin turns in round a rim. The underside of a gill cover's margin, the body lip tucked under it and the
@@ -32,8 +33,7 @@ SLIT_RINGS = (1.0, 1.0, 1.0, 0.5)  # DEFAULT: the mouth's first rings (lips inwa
                                 # mean occlusion with these weights (see setup)
 RIM_SKIN = 0.006                # DEFAULT (SL): the slit's first passage row lies 0.47-0.52 % SL in from the flap edge and the lip (cage/gill.py):
                                 # what can be seen through the closed lens. A lip's roll is one lip thickness (0.3 % SL)
-AO_FLOOR = 0.15                 # DEFAULT: the darkest the linings' light goes (occlusion map and colour alike; an 8-bit texel darker than this has
-                                # no hue left to keep, EX10)
+AO_FLOOR = 0.05                 # DEFAULT: the least open sky the linings are given (an 8-bit texel darker than what comes of it has no hue left to keep, EX10)
 RIM_FADE = 0.014                # DEFAULT (SL): tissue colour from here in (the second passage row)
 
 
@@ -63,6 +63,17 @@ def rim_blend(C, V, out):
     ok = np.isfinite(dist); u = np.clip((dist[ok] - RIM_SKIN) / (RIM_FADE - RIM_SKIN), 0, 1)
     w[ok] = u * u * (3 - 2 * u); col[ok] = (acc / np.maximum(cnt, 1)[:, None])[src[ok]]
     return w, col, rim
+
+
+def bounced(ao, albedo):
+    """light left in a cavity whose walls light each other, per channel (Jimenez et al. 2016, Practical Realtime Strategies for
+    Accurate Indirect Occlusion, eq. 'multi-bounce'): one-bounce occlusion alone turns pale flesh to dull brown, and the light that
+    goes round between the walls takes their colour.
+    Structure rule: this light is given once. The base colour and the occlusion map are multiplied by every engine (the lining takes
+    ambient light only), so each carries a share (the map sqrt(ao), the colour the rest). Up to 0.7 both carried all of it: the throat
+    was ao squared, 0.02 of the lining's colour, the same brown-black tube on every species."""
+    a, b, c = 2.0404 * albedo - 0.3324, -4.7951 * albedo + 0.6417, 2.7552 * albedo + 0.6903; x = ao[..., None]
+    return np.maximum(x, ((x * a + b) * x + c) * x)
 
 
 def island_box(C):
@@ -118,7 +129,8 @@ def setup(body, body_m, C, out, idx, skip, res=512, V=None, open_co=None):
     at = nt.nodes.new('ShaderNodeAttribute'); at.attribute_name = 'tissue'; at.attribute_type = 'GEOMETRY'
     em = nt.nodes.new('ShaderNodeEmission'); nt.links.new(at.outputs['Color'], em.inputs['Color'])
     outn = nt.nodes['Material Output']; nt.links.new(em.outputs['Emission'], outn.inputs['Surface'])
-    t = tissue(C, len(me.vertices)); col = (1 - t)[:, None] * np.array(MUCOSA) + t[:, None] * np.array(GILL_RED)
+    MUCOSA, GILL_RED, IVORY = (np.array(C['mouth_paint'][k]) for k in ('mouth', 'gill', 'teeth'))
+    t = tissue(C, len(me.vertices)); col = (1 - t)[:, None] * MUCOSA + t[:, None] * GILL_RED
     plant = os.environ.get('CREATURE_PLANT_BAKE_FAULT', '') == 'lining_pink_at_rim'      # tests only: the fault back, to show EX9 catches it
     rw, rcol, rim = rim_blend(C, np.asarray(V, float), out) if V is not None and not plant else (np.ones(len(col)), col, [])
     # Structure rule: round the mouth the lining turns from the lip's skin to mucosa at the same depth all the way round (one band
@@ -135,7 +147,7 @@ def setup(body, body_m, C, out, idx, skip, res=512, V=None, open_co=None):
     red_wall = os.environ.get('CREATURE_PLANT_BAKE_FAULT', '') == 'gill_red_on_cavity_wall'      # tests only: per vertex again, to show EX10 catches it
     lv = np.zeros(len(me.loops), int); me.loops.foreach_get('vertex_index', lv); lgill = np.zeros(len(me.loops), bool)
     for p in me.polygons: lgill[p.loop_start:p.loop_start + p.loop_total] = C['ftag'][p.index] == 'gill' or red_wall
-    mcol = rw[:, None] * np.array(MUCOSA) + (1 - rw)[:, None] * rcol
+    mcol = rw[:, None] * MUCOSA + (1 - rw)[:, None] * rcol
     lcol = np.where(lgill[:, None], col[lv], mcol[lv])
     ca = me.color_attributes.new('tissue', 'FLOAT_COLOR', 'CORNER'); ca.data.foreach_set('color', np.c_[lcol, np.ones(len(lcol))].ravel())
     me.materials[0] = skip; me.materials[idx] = tmp
@@ -191,11 +203,15 @@ def setup(body, body_m, C, out, idx, skip, res=512, V=None, open_co=None):
     # visibility (the occlusion baked above, 1 at the rims) is therefore carried in the lining's colour as well: the passages and
     # the deep throat read as shade under any light, the rims keep their skin colour (EX9), the tissue's hue is kept (EX10)
     if os.environ.get('CREATURE_PLANT_BAKE_FAULT', '') != 'passage_lit_by_any_light':     # tests only: the old colour, to show EX12 catches it
-        base = np.where((ao > 0)[..., None], base * np.clip(ao, AO_FLOOR, 1)[..., None], base)
+        base = np.where((ao > 0)[..., None], base * bounced(np.clip(ao, AO_FLOOR, 1), base) / np.sqrt(np.clip(ao, AO_FLOOR, 1))[..., None], base)
+    lit = np.where(ao > 0, np.sqrt(np.clip(ao, AO_FLOOR, 1)), np.sqrt(AO_FLOOR))
+    # the teeth's strip: ivory, going over to the lining at the gum; v runs up the tooth. They stand at the lips, in the mouth's light
+    h_ = np.clip((np.arange(H) + 0.5) / H, 0, 1); g_ = GUM_IN * np.clip(1 - 3 * h_, 0, 1)[:, None]
+    base[:, :TOOTH_PX] = ((1 - g_) * IVORY + g_ * MUCOSA)[:, None]; lit[:, :TOOTH_PX] = 1.0
     from PIL import Image
     srgb = lambda c: np.where(c <= 0.0031308, 12.92 * c, 1.055 * np.clip(c, 0, 1) ** (1 / 2.4) - 0.055)
     Image.fromarray((srgb(base[::-1]) * 255 + 0.5).clip(0, 255).astype(np.uint8)).save(os.path.join(out, 'interior_base.png'))
-    orm = np.dstack([np.clip(ao[::-1], AO_FLOOR, 1), np.full_like(ao, ROUGH_WET), np.zeros_like(ao)])
+    orm = np.dstack([lit[::-1], np.full_like(ao, ROUGH_WET), np.zeros_like(ao)])
     Image.fromarray((orm * 255 + 0.5).astype(np.uint8)).save(os.path.join(out, 'interior_orm.png'))
     me.materials[0] = body_m
     return idx, dict(rim_vertices=len(rim),

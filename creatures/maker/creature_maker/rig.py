@@ -96,7 +96,17 @@ def fin_bones(C):
     for k, f in C['fins'].items():
         V = np.asarray(f['V'], float); T = np.asarray(f['T'], float); root = V[T <= T.min() + 1e-6].mean(0); edge = V[T >= T.max() - 1e-6]
         par = f'spine_{spine_index(C, root[0]):02d}'
-        if k.startswith(PAIRED):
+        if k.startswith(PAIRED) and f.get('fan'):
+            # a ray fan (fins.fan_grid, critic loop round 5): its two bones are the fan's two end rays, each from its head to its tip
+            # (root the first ray, tip the last); a ray's share between them is its place in the fan (fan_place), so turning them
+            # apart about their heads opens the fan and together about the row of heads lifts it: the fin folds by its rays turning
+            # about their heads (a hinge per ray would be 2 x rays bones; the budget, checks.BONES_MAX, has 1-3 left). Each end ray
+            # turns about its own head, so it keeps its length (a pivot off the head would stretch the ray as it turns)
+            G = V[:fan_card(f)].reshape(-1, int(f['fan']['cols']), 3)
+            for j, (lv, hp, tp) in enumerate((('root', G[0, 0], G[-1, 0]), ('tip', G[0, -1], G[-1, -1]))):
+                out.append(dict(name=f'fin_{k}_{lv}', head=hp.tolist(), tail=tp.tolist(), parent=par if j == 0 else out[-1]['name'],
+                                connect=False, fin=k, level=j, levels=2, fan=True))
+        elif k.startswith(PAIRED):
             n = FIN_CHAIN; tip = edge.mean(0); P = [root + (tip - root) * j / n for j in range(n + 1)]
             for j, lv in enumerate(_chain_levels(n)):
                 out.append(dict(name=f'fin_{k}_{lv}', head=P[j].tolist(), tail=P[j + 1].tolist(), parent=par if j == 0 else out[-1]['name'],
@@ -109,21 +119,114 @@ def fin_bones(C):
             for nm, e in (('upper', up), ('lower', lo)):
                 t = e.mean(0); out.append(dict(name=f'fin_caudal_{nm}', head=(root + 0.5 * (t - root)).tolist(), tail=t.tolist(), parent='fin_caudal_root',
                                                connect=False, fin=k, level=1, levels=2))
+        elif f.get('median'): out += median_bones(C, k)
     return out
 
 
+MEDIAN_RAMP = 2.0       # DEFAULT (rays): a median fin's flex grows from none on its last spine, or on a ray it shares with the fin in front or
+                        # behind, to whole this many rays on (the first soft rays are the stiffest)
+
+
+def median_place(C, k):
+    """how far each vertex of a back or belly fin (fins.<k>.median: its card's columns and rows, rays, spines) follows its ray bones,
+    0 .. 1: T from root to free edge, times its ray's softness: none on the spines (solid bone, they hold still: Standen & Lauder
+    2005, bluegill), whole MEDIAN_RAMP rays past the last one; none on a ray two fins share (one membrane, no tear)."""
+    f = C['fins'][k]; md = f['median']; nc, n0 = int(md['cols']), int(md['cols']) * int(md['rows']); V = np.asarray(f['V'], float); T = np.clip(np.asarray(f['T'], float), 0, 1)
+    ray = np.linspace(0, max(int(md['rays']) - 1, 1), nc); sp = int(md['spines']); soft = np.ones(nc)
+    ramp = lambda x: np.clip(x / MEDIAN_RAMP, 0, 1) ** 2 * (3 - 2 * np.clip(x / MEDIAN_RAMP, 0, 1))
+    if sp: soft = ramp(ray - (sp - 1))
+    G = V[:n0].reshape(-1, nc, 3); shut = lambda a, b: float(np.linalg.norm(a - b)) < 1e-6
+    for q, g in C['fins'].items():
+        if q == k or not g.get('median'): continue
+        H = np.asarray(g['V'], float)[:int(g['median']['cols']) * int(g['median']['rows'])].reshape(-1, int(g['median']['cols']), 3)
+        if shut(G[-1, 0], H[-1, -1]): soft = np.minimum(soft, ramp(ray))
+        if shut(G[-1, -1], H[-1, 0]): soft = np.minimum(soft, ramp(ray[-1] - ray))
+    w = np.zeros(len(V)); w[:n0] = np.tile(soft, len(G))
+    if len(V) > n0: w[n0:] = w[:n0][np.argmin(((V[n0:, None] - V[None, :n0]) ** 2).sum(-1), axis=1)]     # a ray tube takes its card's
+    return w * T
+
+
+def median_root(C, k):
+    """x of the root of each vertex's own ray: a ray is held at its root and moved from there, however far back it lies."""
+    f = C['fins'][k]; md = f['median']; nc, n0 = int(md['cols']), int(md['cols']) * int(md['rows']); V = np.asarray(f['V'], float); x = np.zeros(len(V))
+    x[:n0] = np.tile(V[:nc, 0], int(md['rows']))
+    if len(V) > n0: x[n0:] = x[:n0][np.argmin(((V[n0:, None] - V[None, :n0]) ** 2).sum(-1), axis=1)]
+    return x
+
+
+def median_stand(C, k):
+    """how far each vertex of a back or belly fin stands off its base line, up or down (the base runs on straight past its ends, under
+    rays laid back over the stalk), and the fin's side: 1 back, -1 belly (the side its area lies on, not where its rays end: a
+    belly fin laid back along a rising belly ends higher than it starts)."""
+    f = C['fins'][k]; V = np.asarray(f['V'], float); nc = int(f['median']['cols']); b = V[:nc]; j = max(1, nc // 6); x = V[:, 0]
+    y = np.interp(x, b[:, 0], b[:, 1]); s0, s1 = ((b[q, 1] - b[p, 1]) / (b[q, 0] - b[p, 0]) for p, q in ((0, j), (-1 - j, -1)))
+    d = V[:, 1] - y - np.minimum(x - b[0, 0], 0) * s0 - np.maximum(x - b[-1, 0], 0) * s1; up = 1.0 if d.sum() > 0 else -1.0
+    return up * d, up
+
+
+def median_sway(C, k, gain):
+    """the same lean for a shader without bones: each vertex's share of its station's delayed sideways sway (COLOR_0 G = 1 - share):
+    gain x its hold on the ray bones x its height over the base line, in the fin's own height."""
+    B = median_bones(C, k)
+    if not B: return np.zeros(len(C['fins'][k]['V']))
+    return gain * median_place(C, k) * np.clip(median_stand(C, k)[0] / B[0]['height'], 0, 1 / gain)
+
+
+def median_bones(C, k):
+    """a back or belly fin's ray bones: one per spine bone its soft rays are rooted on, a child of that spine bone, hinged on the fin's
+    base line there and reaching to the fin's edge. The fin bends with the trunk and leans on top of it, and its base never leaves
+    the skin. A fin of spines alone has none. height: how far its
+    soft rays stand off the base line at most (the lean is one angle per station over that height)."""
+    f = C['fins'][k]; md = f['median']; nc, n0 = int(md['cols']), int(md['cols']) * int(md['rows']); V = np.asarray(f['V'], float)[:n0]
+    w = median_place(C, k)[:n0]; on = w > 0.02
+    if not on.any(): return []
+    G = V.reshape(-1, nc, 3); base = G[0]; NB, xs = spine_stations(C); g = spine_groups(C, median_root(C, k)[:n0], w); out = []
+    d, up = median_stand(C, k); full = w.reshape(-1, nc)[-1] > 0.9; full = full if full.any() else w.reshape(-1, nc)[-1] >= w.max() - 1e-9
+    h = float((d[:n0].reshape(-1, nc) * w.reshape(-1, nc))[:, full].max())      # stood off the base line, not along the ray (a fin laid back is low), of the wholly soft rays (an idol's streamer runs on a spine)
+    for i in range(NB):
+        if g.get(f'spine_{i:02d}') is None or g[f'spine_{i:02d}'].max() < 0.02: continue
+        x = float(np.clip((xs[i] + xs[i + 1]) / 2, base[:, 0].min(), base[:, 0].max())); y = float(np.interp(x, base[:, 0], base[:, 1]))
+        dx = 0.25 * float(np.ptp(base[:, 0])); xa, xb = max(x - dx, base[:, 0].min()), min(x + dx, base[:, 0].max())
+        ax = np.array([xb - xa, float(np.interp(xb, base[:, 0], base[:, 1]) - np.interp(xa, base[:, 0], base[:, 1])), 0.0]); ax /= np.linalg.norm(ax)
+        out.append(dict(name=f'fin_{k}_ray{i:02d}', head=[x, y, 0.0], tail=[x - up * h * ax[1], y + up * h * ax[0], 0.0], parent=f'spine_{i:02d}', connect=False,
+                        fin=k, level=0, levels=1, median=True, axis=ax.tolist(), height=h))
+    return out
+
+
+def fan_card(f):
+    """vertices of a ray fan's card (the first of its V; its ray tubes, when merged in, come after)."""
+    return int(f['fan']['cols']) * int(f['fan']['rows'])
+
+
+def fan_place(f):
+    """each vertex's place in a ray fan, 0 on the first ray to 1 on the last: its card column's share; a tube vertex takes its
+    nearest card vertex's."""
+    V = np.asarray(f['V'], float); nc = int(f['fan']['cols']); n0 = fan_card(f); w = np.zeros(len(V))
+    w[:n0] = (np.arange(n0) % nc) / max(nc - 1, 1)
+    if len(V) > n0: w[n0:] = w[:n0][np.argmin(((V[n0:, None] - V[None, :n0]) ** 2).sum(-1), axis=1)]
+    return w
+
+
 def fin_groups(C, k, fault=None):
-    """skin weights of fin k's vertices: {bone name: array}. Every fin vertex follows the spine at its own x (median fins wholly: they
-    bend with the trunk); a fin with bones hands over to them from root (T = 0) to edge (T = 1), and along the chain by T, linear
+    """skin weights of fin k's vertices: {bone name: array}. Every fin vertex follows the spine at its own x (a median fin's soft
+    rays also lean on their ray bones: median_bones); a fin with bones hands over to them from root (T = 0) to edge (T = 1), and along the chain by T, linear
     between the bones' middles. The caudal fin's outer half is split between its lobes by height, shared over LOBE_BLEND at the fork.
     fault 'rigid': all of the fin's share on its root bone (the old one-bone fin)."""
     f = C['fins'][k]; V = np.asarray(f['V'], float); T = np.clip(np.asarray(f['T'], float), 0, 1)
     paired = k.startswith(PAIRED); n = FIN_CHAIN if paired else 2 if k == 'caudal' else 0
-    if not n: return spine_groups(C, V[:, 0])
+    if not n:
+        if not f.get('median') or fault == 'rigid': return spine_groups(C, V[:, 0])
+        w = median_place(C, k); have = {b['name'] for b in median_bones(C, k)}; g = spine_groups(C, V[:, 0], 1 - w)
+        for nm, a in spine_groups(C, median_root(C, k), w).items():
+            rb = f'fin_{k}_ray{nm[-2:]}'; to = rb if rb in have else nm; g[to] = g.get(to, 0) + a
+        return g
     g = spine_groups(C, V[:, 0], 1 - T)
     u = np.interp(T, (np.arange(n) + 0.5) / n, np.arange(n))          # place along the chain, in bones
     if fault == 'rigid': u = np.zeros(len(T))
-    if paired:
+    if paired and f.get('fan'):
+        w = fan_place(f) if fault != 'rigid' else np.zeros(len(T))
+        g[f'fin_{k}_root'] = T * (1 - w); g[f'fin_{k}_tip'] = T * w
+    elif paired:
         for j, lv in enumerate(_chain_levels(n)): g[f'fin_{k}_{lv}'] = T * np.clip(1 - np.abs(u - j), 0, 1)
     else:
         y0 = float(V[T <= T.min() + 1e-6][:, 1].mean()); h = max(float(np.abs(V[:, 1] - y0).max()), 1e-9)

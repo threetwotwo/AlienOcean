@@ -4,13 +4,56 @@
 ## Run: godot --headless --fixed-fps 60 --path . --script res://tests/test_body_stress.gd -- [--tick 60] [--monkey 2]
 ##        [--monkey-secs 60] [--only B7] [--fault len|flip|clip|jitter|breathjump|slouch] [--out /tmp/b.json]
 ##        [--monkey-secs 60] [--only B7] [--fault len|flip|clip|jitter|breathjump|plank|stiffoot|swimcalib|floorblind] [--out /tmp/b.json]
-##        films: --film <dir> [--close | --front | --head | --legs]
+##        films: --film <dir> [--close | --front | --head | --legs | --side | --top | --above] [--turn T]
+##        --above (motion10 r2 film): the whole body from straight above, the picture's top fixed to world -z (turns read
+##        against the world: B21). Every film draws the level with a world-space grid (FILM_GRID_*); the plain --close and
+##        --front cameras keep her whole body in frame and step clear of level geometry (_film_guard)
+##        --turn T (Route A lever 2; RUBRIC_GIRL T1-T8): no film, only a turnaround at t = T s: the sim holds while eight stills
+##        are shot round her in a void (front, back, side_l, side_r, top, bottom, q_above, q_below; 2.4 m, fov 38, her pelvis'
+##        heading), <dir>/<case>/turn_<view>.png (the case then ends early: its checks are not a test result in this mode)
 ## exit 0 = every case passed except the KNOWN open ones below. --fault plants a known body bug and the run must FAIL (run_all.sh checks that).
 ##
 ## Invariants (per tick, per limb; thresholds at the top):
 ##  J1 finite        every joint and matrix finite
 ##  J2 bones rigid   upper arm, forearm, thigh, shin keep their length (1 mm); spine, neck, shoulder and hip
-##                   widths stay within 20 % of the standing pose
+##                   widths stay within 20 % of the standing pose (both against the measured body's table: J120)
+##  J159 planted sole  (motion10 r2 reds) walking, a foot the placer has planted (from PLANT_AIR_S after its touch-down, she on the
+##                   ground) has its sole on the ground: the rig's plate's lowest point no more than PLANT_AIR_MAX over its rest
+##                   gap for PLANT_AIR_S. On every body (J121 judges the measured mesh's sole only while the plate is within 4 mm of
+##                   rest, so a plate that left the ground was not judged at all). --fault holdlevel (the planted hold moves the
+##                   ankle level down a slope: turning round on B14's 30 deg ramp the sole 16 mm over it) FAILS
+##  J121 foot mesh  (Route A lever 3a; only under AO_GIRL_BODY=mpfb, when the rig stands on the MPFB mesh's foot) the mesh's
+##                   sole and the rig's contact points are one: (a) once, in the rest pose: each of the rig's plate points
+##                   (body_rig sole_pts) lies within FM_TOL (5 mm) of the mesh's sole (its nearest point on the foot's
+##                   triangles), and no part of the sole within 4 mm of the ground reaches more than FM_TOL past the
+##                   plate's heel or toe end; (b) every tick: those nearest mesh points, skinned on the drawn skeleton as
+##                   body_model.gd skins them (four weights, the bind json's rest frames), within FM_TOL of the rig's points
+##                   (the toe row on the toe bone); (c) walking, a planted foot: the mesh sole's lowest point within FM_GROUND
+##                   (1 cm) of the ground under it, and the mesh's heel and ball points both drift at most FM_SLIDE (1.5 cm)
+##                   over the stance. Planted fault --fault foot (the rig keeps the stand-in's plate): J121 FAIL
+##  J120 lengths    (Route A lever 1) the drawn skeleton's segments are the measured body's
+##                   (assets/girl/route_a/girl_route_a_lengths.json, MPFB 11 years 1.45 m) within LEN_TOL (3 %): every
+##                   tick the rigid ones (upper arm, forearm, thigh, shin, hand to the middle knuckle, each finger's first
+##                   two phalanges, the two neck bones), and while she stands still (B1) the standing spans (pelvis-waist,
+##                   waist-chest, chest-neck, the shoulders' and hips' half widths). Planted fault --fault lengths (the rig
+##                   keeps Thalassa's 1.38 m lengths: the table not applied)
+##  J130-J135 climbing (motion 10 r1, stairs and slopes as a gait) while she walks UP ground that rises under her
+##                   (stairs and ramp cases: the floor CL_SPAN before and behind her pelvis along her travel rises steeper
+##                   than CL_GRADE and rises on both sides of her (not coming onto it or over its top), she moves faster than 0.3 m/s and turns slower than CL_TURN, not airborne, after CL_GRACE), from the drawn pose and
+##                   the world's own floor (rays), nothing from the rig's plan but which foot is swinging:
+##                   J130 one foot, one tread: her two planted feet never share a level (their grounds within 2 cm, which
+##                   on stairs is one tread and on a ramp is feet side by side) for more than CL_PAIR_S in all, and no
+##                   landing is beside or below the other foot (where the ground goes on up) or more than CL_RISE_MAX x leg above it (two risers at once)
+##                   J131 no pause on a tread: both feet planted at most CL_DS_S at a time
+##                   J132 the pelvis keeps rising: its climb rate (over CL_WIN) stays above CL_STALL x the ground's own
+##                   (speed x grade) but for CL_STALL_S at a time
+##                   J133 pelvis drop rate: going up, the pelvis never comes down more than CL_DROP within CL_WIN
+##                   J134 trunk into the climb: the pelvis-to-neck line leans into her travel by CL_LEAN_LO..CL_LEAN_HI x
+##                   the ground's angle (mean, once CL_LEAN_GRACE into the climb)
+##                   J135 stride: her steps along the ground (landing to landing) average at least CL_STEP x leg
+##                   Planted faults: --fault stairpair (J130, J131: at BS_ZOFF=0.45, 20 and 60 Hz), stairstep (J131), nopush
+##                   (J133), nolean (J134), flatslope and notilt
+##                   (J135), climbmain (all of them off: main's B37 and B14 30 deg before the lever)
 ##  J3 hinge range   elbow 0..142 deg, knee 0..132 deg flex (Thalassa limits + 1 deg); a hinge never flips its bend
 ##                   direction in one tick while bent more than 20 deg; knees never point backwards (> 3 cm)
 ##  J4 neck range    neck yaw / pitch inside the solve_head limits; head never faces more than 100 deg from the chest
@@ -114,6 +157,120 @@
 ##  J72 let go      (lever 5 round 2, cases B91x26/x29/x33: let go of L2 at 2.6, 2.9, 3.3 s) within 2.5 s of letting go her
 ##                   trunk is 20 deg or less off plumb (a float) or 80 deg or more (a trim), and never held at 30-70 deg for
 ##                   more than 1 s (critique_descent fault 3: the half-trim)
+##  J77 hover legs (hover_legs, Gary 11 Dec "hands only": B91 and B91c) while she hovers low and slow over the sand her legs
+##                   trail out behind her, nearly in her line, as a skin diver's do (real reference: knees bent 20-45 deg,
+##                   fins a little raised; plans/girl_body/motion_hybrid/hover_legs/hover_legs.md): in the case's hover window
+##                   each knee is bent HL_KNEE_MAX deg or less and each shin (knee -> ankle) lies within HL_SHIN_MAX deg of
+##                   the trunk's line (pelvis -> chest, backward: no shin standing straight up), both toe tips stay HL_TOE_MIN
+##                   or more over the sand and the trunk lies level (HL_TRUNK deg off plumb); over the whole case no leg
+##                   point (J74's flesh spheres, sole points and toe tip) comes within HL_GAP of the sand: only her hands touch
+##  J78 natural touch (natural_critique.md, Gary 11 Dec 14:48Z "as natural as possible, not robotic"; divers steady on
+##                   the bottom with a fingertip on a long soft arm, not two flat palms in a press-up). Every swim case:
+##                   a seabed hand (tactile touch or brush) reaches at most NT_VREACH against its shoulder while she is
+##                   slower than 0.6 m/s. Each tactile touch, measured on the drawn hand: the fingertips land first (the
+##                   palm still NT_TILT_30 or more off flat when its centre is 3 cm over the sand, and flat (under
+##                   NT_FLAT) only NT_ROLL_MIN or more after the fingertips touch); the fingertips come down along an eased
+##                   curve (peak/mean speed NT_EASE or more, over NT_LOWER s); the wrist gives NT_GIVE deg or more in the
+##                   0.3 s after they touch; the resting arm is long and soft (mean elbow bend NT_ELBOW or less, the elbow
+##                   no more than NT_OUT outboard of its wrist, the arm NT_ANG off plumb as it comes to rest); the two hands
+##                   are not on one clock (a second hand notices NT_LAG or more after the first); a tactile palm never
+##                   goes before it is down nor lifts while she is still (under NT_STILL, the stick let go); the head turns
+##                   NT_HEAD deg or more toward the touch between the eyes noticing it and the hand going
+##  J140-J143 land (motion 10 r2, critique r1 levers 2 and 3: momentum, a run with flight, arm swing, carriage) every case
+##                   that is not an act or a teleport, on level ground (the floor 0.45 m before and behind her within 3 cm,
+##                   by rays), on her feet, not wading, crouching or taking up a landing. All from the drawn pose: the
+##                   pelvis' speed over LD_WIN (0.10 s at any tick rate), the drawn soles' lowest points over the floor
+##                   (J7's own gaps), the ankles, wrists, hips and shoulders. From the motor only: whether the stick is held
+##                   J140 the stop: from the tick the stick is let go at more than LD_STOP_MIN until her pelvis moves
+##                        slower than LD_STOP_END, she travels at least v0^2 / (2 x LD_BRAKE_G g) (no harder than 0.6 g);
+##                        from a run (speed / sqrt(g leg) >= LD_RUN_FR) at least LD_PLANTS feet come down on the way, one
+##                        of them at least LD_PLANT_AHEAD x leg ahead of her hips (a braking plant), and her trunk
+##                        (pelvis to neck) comes at least LD_BRAKE_LEAN deg behind plumb
+##                   J141 the run's flight: while she runs straight (>= LD_RUN_FR, 0.5 s in), both soles show daylight
+##                        (lowest point over LD_OFF, 3 cm) for at least LD_FLIGHT of the time, and are never both down
+##                   J142 the arms at a full walk (speed / sqrt(g leg) in LD_WALK_FR, forwards, 0.5 s in), over windows of
+##                        LD_ARM_WIN: each wrist travels at least LD_ARM x leg fore-aft against the hips, passes at least
+##                        LD_ARM_BACK x leg behind the hip joints, and moves against its own side's ankle (correlation
+##                        at most LD_ARM_CORR). Medians over the windows
+##                   J143 standing still (LD_STAND_S in): the shoulder joints within LD_STAND (2 cm) fore-aft of the hip
+##                        joints. (Main passes this one: by the joints she stood plumb before the lever. Kept as a guard.)
+##                   J145 setting off from a stand (the first LD_START_S s after the stick, on level ground, straight
+##                        on), the foot in the air is not thrown forward: its pace against her hips, taken over
+##                        LD_START_WIN, rises by no more than LD_START_ACC m/s2 from one span to the next. Main: the
+##                        rig's stance look ahead carried her on at this tick's speed, so speeding up the first swing
+##                        learned half way that it had half the time it was planned for (--fault ttlflat)
+##                   J146 changing pace her pelvis does not drop out from under her: its fastest fall, taken over
+##                        LD_START_WIN, is at most LD_SINK_START setting off at a run from a stand (the same LD_START_S;
+##                        a walk's start is not judged: the full walk comes down 5 cm into every step at 1.1 m/s, its
+##                        own bob) and LD_SINK_STOP stopping from a run (a run's own landing: 0.7-1.0 m/s). Before: the
+##                        first landing of a run was laid out as a walk's at speed, a third of a metre ahead of a hip
+##                        the foot behind had already been left by (the pelvis 7-8 cm down in three ticks), and a run's
+##                        swing was handed to the walk's clock mid-flight the tick her speed crossed the blend's half
+##                        (--fault landlurch: both, as before; startlunge and clockswap are the two apart, and pacestep
+##                        the swing's phase pace stepped by a re-timing: tests/check_drawn.py D1 on B6 has that one)
+##                   J149 the walk's vault (motion 10 r2b): walking on at a steady pace on level ground her pelvis
+##                        comes down into a step at most LD_WALK_SINK, taken over LD_START_WIN (B2 at 20/30/60/120 Hz:
+##                        0.64/0.57/0.57/0.46 m/s; --fault novault, the pelvis dropped by the reach safety as the
+##                        swinging leg runs out: 1.18/1.18/1.12/1.12). J146's stop has --fault stoplurch (the braking
+##                        plant laid out as a walk's step: 1.79-2.08 m/s at the four rates, limit 1.30)
+##                        Where the walk is the measured gait whole (level ground as far as the rig looks, dry);
+##                        --fault vaultsteep: a late or hurried step's fall begun only at the foothold (B40 after a
+##                        frame hitch 1.60 m/s, B5 strafing round 1.39)
+##                   J150 the heel's rise (motion 10 r2b): walking, a planted foot's drawn heel rise is at most
+##                        LD_HEEL_LAG behind the roll its lean asks (B2 at the four rates: 0.006-0.018 rad; --fault
+##                        leanlag, the roll chased as if it stood still: 0.069-0.098, the trailing knee straightened
+##                        34 -> 21 deg in a tick at the walk's start, tests/check_drawn.py D1 calf 36-38 mm)
+##                   J151 the gait's phase (motion 10 r2b): the error a contact finds is eased in, the share of it
+##                        taken up in the contact's own tick at most LD_PHASE_TAKE per s (B2: 9.3/8.5/5.9/3.5 at
+##                        20/30/60/120 Hz; --fault gaitsnap, an exponential's first tick: 12.6/14.6/17.0/18.4, every
+##                        pose keyed to the phase set off at once, a fingertip 23 mm in a tick)
+##                   J152-J158 the drawn joints do not snap where round 2 left them snapping (motion 10 r2 drawn;
+##                        _snap_row). A snap is tests/check_drawn.py's D1, taken in the game: how far a drawn joint
+##                        is, at one tick, from the middle of its places a tick before and after (knees, ankles and
+##                        heels against the pelvis, an elbow against its shoulder, the pelvis and the feet in the
+##                        world), at most SN_LIM (base + m/s2 x dt2), each only in the spell its root acted in, from
+##                        SN_MIN_TICK Hz up. Suite's worst at 60/120 Hz, and with the root planted at 60 Hz:
+##                        J152 in the two ticks after the walk's weight for level ground changes while she walks
+##                             (28/19 mm; --fault lvlfade, eased by the clock with a foot in the air: B14 44 and 38; since the
+##                             roll begins in terminal stance, 20 Dec, B37 40, B18 41 and B14 32)
+##                        J154 0.15 s from leaving the ground without a jump (19/14; --fault airstop, the swing's
+##                             speed dropped by the air follower: B94 63, B39 46)
+##                        J155 an elbow as its reflex's weight runs out under SN_TAIL_W (10/6; --fault tailcut, cut
+##                             off at 2 % with the reflex's own elbow solve: B93 19; since 20 Dec B94 16, B93's hand stays
+##                             on the ceiling as she walks on)
+##                        J156 the pelvis' height walking on level ground, any turn (30/16; --fault vaulthole, a
+##                             hole in the vault's order of bells: B12 30 cm 40)
+##                        J157 an elbow with no reflex on it, on the ground (26/17; --fault armstop, the arm's rest
+##                             weight read from this tick's speed at a wall: B15 50)
+##                        J158 the feet in the two ticks after the wading blend's legs take or leave the ground
+##                             (6/5; --fault blendplane, every foot on one level plane under her centre: B18 30)
+##                        J160 (motion10 r2 b12) stepping down: the knee of the leg she stands on, and the pelvis'
+##                             height, while the other foot swings to a landing SN_STEP_DOWN or more under the ground
+##                             it left (at most 40/23 mm at 60/120 Hz; B12 30 cm 17/6, suite's worst 30/19 on B35 and
+##                             B37; --fault steplunge, her hips brought down by the swinging foot's sole plan alone,
+##                             in the ticks it drops the riser: B12 30 cm at 60 Hz 65, the MPFB body's calf 89 in D1)
+##                        J161 (motion10 r2 b12) the knee and ankle of a foot stepping down, its swing's clock run out,
+##                             as it comes down on its landing (at most 25/15 mm; B37 11/6; --fault legsnap, the sole
+##                             stepped down in one tick by the leg's clearance of the tread behind it: B37 at 120 Hz
+##                             46, proved at 120 Hz, the rate whose phase leaves the foot waiting over its tread)
+##                        (J153, the pre-swing roll's first tick, --fault prestall, and a lifting foot's roll at the
+##                        level's take, --fault rollstop, are 23 against 14 mm and 24 against 10 on their cases but
+##                        not apart from other cases' clean worst: both are proven in tests/run_all.sh by
+##                        tests/check_drawn.py on their case's drawn frames, as is every fault above)
+##                   J147 grounding out of a swim (at more than LD_GROUND_MIN) she keeps her speed: her eye, which
+##                        is the camera, slows by no more than LD_GROUND_DEC over the next LD_WIN. Before: the
+##                        standing capsule was put into the sloping floor that tick and the slide took the beach for
+##                        a wall (--fault groundstop). With her speed kept, her feet come down with her until her legs
+##                        carry her (foot_placer `arriving`): J148, in the LD_ARRIVE_S after such a grounding no ankle moves
+##                        faster than LD_ARRIVE_V against her pelvis (--fault groundstep: the gait steps from the first tick)
+##                   J144 (only under AO_GIRL_BODY=mpfb, as J121) standing still, the drawn pelvis and rib cage (each its mean over the time she stands, so over her breath)
+##                        (spine_03) are within LD_REST_TILT deg of the attitude the mesh was modelled standing in (its
+##                        bind frames): the rig's neutral spine was the stand-in's, added whole to a mesh that carries
+##                        its own (critique r1 N6). Planted fault --fault swayback (the whole neutral spine: main)
+##                   Planted faults: --fault nobrake (the stick's lag alone, no braking plant, no lean: J140), runmain
+##                   (the hand-set run clock: J141; and J70's run flight in tests/check_gait_calib.py), armstroll (the
+##                   measured stroll's arm swing at every speed: J142), leanback (the trunk carried 6 deg back: J143),
+##                   landmain (the first three together: main's B2 / B4 / B62 before the lever)
 ##  J74-J76 support (every case, walking on land: shore pose, not airborne, not the run gait (placer run_w <= 0.5), not while
 ##                   a jump's landing is taken up, SUP_GRACE after any of those; body_rig / foot_placer SUPPORT)
 ##             J74 support  walking has no flight: a tick with no foot in contact (both placer feet swinging, or both
@@ -144,11 +301,71 @@ const Worlds := preload("res://tests/harness/test_worlds.gd")
 const Rig := preload("res://core/m04_body/body_rig.gd")
 const WorldQuery := preload("res://adapters/godot/world_query.gd")
 
-# canonical body (Thalassa stature 1.38 m) and limits
-const UPPER_ARM := 0.245
-const FOREARM := 0.228
-const THIGH := 0.345
-const SHIN := 0.335
+# canonical body: the measured lengths (Route A lever 1, core/m04_body/body_lengths.gd; was Thalassa's 1.38 m) and limits
+const BodyLengths := preload("res://core/m04_body/body_lengths.gd")
+const HandRig := preload("res://core/m04_body/hand_rig.gd")
+static var LEN: Dictionary = BodyLengths.values()
+static var UPPER_ARM: float = LEN.upper_arm_len
+static var FOREARM: float = LEN.forearm_len
+static var THIGH: float = LEN.thigh_len
+static var SHIN: float = LEN.shin_len
+const LEN_TOL := 0.03        # J120
+const CL_SPAN := 0.45        # J130-J135: the floor this far before and behind her gives the grade she is on
+const CL_GRADE := 0.20
+const CL_GRACE := 0.40
+const CL_TURN := 0.6          # rad/s: turning faster she is turning round on the slope, not climbing it
+const CL_WIN := 0.10         # the pelvis's rates are taken over this long (two ticks at 20 Hz)
+const CL_PAIR_S := 0.10      # J130
+const CL_RISE_MAX := 0.36    # J130 (x leg: two stair risers are 0.48)
+const CL_DS_S := 0.20        # J131
+const CL_STALL := 0.25       # J132
+const CL_STALL_S := 0.20
+const CL_DROP := 0.015       # J133
+const CL_LEAN_LO := 0.25     # J134
+const CL_LEAN_HI := 0.75
+const CL_LEAN_GRACE := 0.80
+const CL_STEP := 0.36        # J135
+const LD_WIN := 0.10         # J140-J143: the drawn pelvis' speed is taken over this long (two ticks at 20 Hz)
+const LD_LEVEL := 0.03       # m: level ground: the floor LD_SPAN before and behind her within this of the floor under her
+const LD_SPAN := 0.45
+const LD_TURN := 0.6         # rad/s
+const LD_OFF := 0.03         # m: a sole this far over the ground shows daylight under it (J140 landings, J141 flight)
+const LD_DOWN := 0.012       # m: and this near it is on the ground
+const LD_RUN_FR := 0.80      # J140, J141: speed / sqrt(g leg) from which she is running (2.1 m/s on her 0.706 m leg)
+const LD_BRAKE_G := 0.60     # J140: the hardest a stop may be, as a mean deceleration in g (feet on the ground: about 0.5-0.6 g without a skid)
+const LD_STOP_MIN := 1.0     # J140: m/s: stops from slower than this are not judged
+const LD_STOP_END := 0.15    # J140: m/s: stopped
+const LD_PLANTS := 2         # J140: from a run, landings between letting go and standing
+const LD_PLANT_AHEAD := 0.30 # J140: x leg: from a run, the furthest of those landings ahead of the hips (a braking plant: 0.2 m, critique r0 F5)
+const LD_BRAKE_LEAN := 2.0   # J140: deg: from a run, the trunk comes at least this far behind plumb as she brakes
+const LD_FLIGHT := 0.25      # J141: share of a run with daylight under both soles (critique r0 F6; people 0.43-0.60 by markers)
+const LD_RUN_MIN := 1.0      # J141: s of running before it is judged
+const LD_WALK_FR := Vector2(0.44, 0.68)     # J142: a full walk: speed / sqrt(g leg) (1.16-1.79 m/s)
+const LD_ARM := 0.33         # J142: x leg: the wrist's fore-aft travel against the hips, each cycle (0.23 m; people at her speed about 0.3)
+const LD_ARM_BACK := 0.04    # J142: x leg: and it passes this far behind the hip joints
+const LD_ARM_CORR := -0.5    # J142: wrist against the same side's ankle, fore-aft: opposite
+const LD_ARM_WIN := 1.1      # J142: s
+const LD_STAND_S := 1.0      # J143: s standing still before it is judged
+const LD_STAND := 0.02       # J143: m: shoulders fore-aft of the hips
+const LD_REST_TILT := 4.0    # J144: deg: standing, the pelvis and the rib cage this near the attitude the mesh was modelled standing in
+const LD_START_S := 0.8      # J145: s: setting off from a stand, this long from the stick is the start
+const LD_START_WIN := 1.0 / 30.0     # J145: s: the pace of the foot in the air against her hips is taken over this long (a tick at 20 and 30 Hz)
+const LD_GROUND_MIN := 1.0   # J147: m/s: groundings out of a swim slower than this are not judged
+const LD_GROUND_DEC := 12.0  # J147: m/s2: the most her eye slows over the LD_WIN after she grounds (B17 60 Hz: 5; with the standing body put into the sloping floor, all of 3.4 m/s in a tick: 32)
+const LD_ARRIVE_S := 0.6     # J148: s after grounding out of a swim (at more than LD_GROUND_MIN)
+const LD_ARRIVE_V := 6.5     # J148: m/s: the fastest an ankle moves against her pelvis in that time
+const LD_SINK_START := 0.90  # J146: m/s: setting off at a run from a stand (the same LD_START_S), the fastest her pelvis comes down, over LD_START_WIN (B81 at 20/30/60/120 Hz: 0.49-0.66; with the first landing laid out as a walk's at speed 1.23-1.62)
+const LD_TRAVEL_TURN := 1.0   # J149: rad/s: her travel's direction turning less than this over 0.3 s is a steady walk (wandering as she walks: 0.4-0.9; strafing round a circle: 1.2-2.0)
+const LD_HEEL_LAG := 0.03    # J150: rad: walking, how far a planted foot's drawn heel rise is behind the roll its lean asks
+const LD_PHASE_TAKE := 11.0  # J151: /s: walking, the share of a contact's phase error taken up in its first tick, per s (eased in: 3.5-9.3 at 120-20 Hz; taken at once by an exponential: 12.6-18.4)
+const LD_WALK_SINK := 0.85   # J149: m/s: walking on at a steady pace on level ground, the fastest her pelvis comes down, over LD_START_WIN
+const LD_SINK_STOP := 1.30   # J146: m/s: and stopping from a run (a run's own landing brings it down at 0.7-1.0; a swing handed to the walk's clock mid-flight, with that lunge's timing, 1.9)
+const SN_AIR_S := 0.15      # J154: s after she leaves the ground
+const SN_TAIL_W := 0.05     # J155: a reflex weight under this and falling is its hand-back's tail
+const SN_LIM := {"J152": [0.0187, 62.4], "J154": [0.015, 72.0], "J155": [0.0072, 26.4], "J156": [0.015, 72.0], "J157": [0.0173, 67.2], "J158": [0.0133, 9.6], "J160": [0.01733, 81.6], "J161": [0.01167, 48.0]}     # m, m/s2: each snap's limit is [0] + [1] x dt2 (J152 36/23 mm at 60/120 Hz, J154 35/20, J155 14.5/9, J156 35/20, J157 36/22, J158 16/14)
+const SN_STEP_DOWN := 0.10  # J160: m: a landing this far under the ground the foot left is a step down
+const SN_MIN_TICK := 60     # J152-J158 are judged from this rate up: at 20 and 30 Hz one tick of an ordinary swing is itself 80-180 mm of second difference (tests/check_drawn.py allows 112 mm at 20 Hz), and a 3 cm snap cannot be told from it
+const LD_START_ACC := 70.0   # J145: m/s2: and it does not rise by more than this from one such span to the next (B81 at 60 Hz: 44 with the look ahead on her acceleration, 105 at this tick's speed; at 30 Hz 36 / 56, at 20 and 120 Hz the planted fault does not show here: the lurch is a matter of which tick the swing learns of it)
 const BONE_TOL := 0.001
 const SPAN_TOL := 0.20
 const SPAN_ABS := 0.015
@@ -168,6 +385,8 @@ const SLIDE_MAX := 0.03       # a planted foot: heel or ball may drift at most 3
 const HOVER_GAP := 0.03       # a planted foot: lowest sole point at most 3 cm above the ground...
 const HOVER_RUN := 6          # ...for more than this many ticks
 const SUP_OFF := 0.01         # J74: a sole this far above the ground is not in contact
+const PLANT_AIR_MAX := 0.007      # J159: m over its rest gap: the most a planted foot's sole stays off the ground (13 mm of daylight under the plate; the measured mesh's own bar, J121, is 10 mm while the plate is down)
+const PLANT_AIR_S := 0.05         # J159: s: for this long (and from this long after its touch-down)
 const SOLE_REST := 0.006      # the sole points here are 46 mm under the ankle, the rig's ankle stands 52 mm over the ground
 const HOVER_STILL := 0.005    # J76: m: headway towards its landing that counts (a foot waiting over its landing shakes +-3 mm)
 const SUP_GRACE := 0.30       # J74-J76: s after a flight, the run gait or a landing before walking is judged
@@ -198,8 +417,9 @@ const BRAIN_AMP_RATE := 1.0
 const BRAIN_RATE_RATE := 1.0
 const BRAIN_EFFORT_GAIN := 1.3
 const BR_PHASE_MAX := 16.5        # rad/s: stroke / kick phase rate (swim calib: people kick up to 2.5 Hz flat out; the sprint here is 1.95 Hz + the lock)
-const BR_REST_MM := Vector2(1.5, 6.0)
-const BR_EXERT_MM := Vector2(3.0, 12.0)
+const BR_REST_MM := Vector2(4.0, 10.0)     # (spine r1: critique r5 section 4 asks 5-10 mm of chest rise at rest; was 1.5-6, a plank's 2.9)
+const BR_EXERT_MM := Vector2(8.0, 22.0)    # (spine r1: was 3-12)
+const BR_FLEX_DEG := Vector2(2.0, 6.0)     # (spine r1) resting breath: the rib cage (spine_03) bends this far against the lumbar (spine_01), any orientation
 const BR_EXERT_GAIN := 1.4
 const BR_LOCK_ERR := 0.12         # turns
 const BR_LAND_RATIO := 0.20       # |cadence / breath - N|
@@ -299,6 +519,14 @@ var film_fill: DirectionalLight3D     # (head upgrade) face fill light in --head
 var film_snd := []          # [pos, t] of each sound as it rings, drawn 1 s
 var film_close := false     # --close: a near side-on camera that frames the body (Gary: clearer, bigger shots of the body), 30 fps
 var cam_side := Vector3.ZERO
+var film_hands := false     # --hands: (fingers 0.1) the close camera near her hands, both in frame
+var film_hands_c := Vector3.INF
+var film_turn := -1.0     # --turn T: the turnaround stills at t = T (lever 2)
+var turn_k := -1           # the view being shot (-1: not yet; 8: done)
+var turn_busy := false
+const TURN_VIEWS := [["front", Vector3(0, 0, 1)], ["back", Vector3(0, 0, -1)], ["side_l", Vector3(-1, 0, 0)], ["side_r", Vector3(1, 0, 0)],
+	["top", Vector3(0, 1, 0.02)], ["bottom", Vector3(0, -1, 0.02)], ["q_above", Vector3(0.6, 0.55, 0.6)], ["q_below", Vector3(0.6, -0.55, 0.6)]]     # (right, up, forward) shares
+var film_trunk := ""     # --side / --top: (spine r2) the trunk from the side or from above, framed on the chest-pelvis midpoint
 var film_front := false     # --front: the close camera, three-quarter front (posture: shoulders, chest, hands, stance width)
 var film_legs_tgt := Vector3.ZERO
 const FILM_TRACK_S := 0.5       # s: the close camera's target is the pelvis' path low-passed over this long
@@ -389,7 +617,18 @@ const FILM_BACK_PITCH := Vector2(0.25, 0.75)
 const FILM_BACK_K := 3.0
 var film_bk := Vector2.ZERO                   # the widening's share, and its rate
 var film_back := 1.0                          # the camera's distance now, over its 2.6 m
+## (model-agnostic) the films' 2.6 m framed Thalassa's 1.38 m body: on any body the camera stands off in proportion to
+## its stature, so the frame holds the same body (J71 film headroom: the 1.45 m MPFB girl's head 24 px under the crop line)
+func _film_scale() -> float:
+	return (float(rig.stature_m) / 1.38) if rig != null else 1.0
 var film_motes: MultiMeshInstance3D = null     # (swim r5) world-fixed motes round the camera: what her speed and heave read against
+var film_above := false     # --above: (motion10 r2 film) the whole body from straight above, world-fixed (picture top = world -z)
+var film_above_c := Vector3.INF     # its smoothed target and height
+var film_above_h := 0.0
+var film_gofs := Vector3.ZERO     # (motion10 r2 film) _film_guard: the framing shift now (world m), smoothed
+var film_gk := 1.0                # its pull-back factor on the camera's distance
+var film_gsel := Vector2.ZERO     # the clear view chosen: (degrees raised, degrees swung about the vertical) off the plain camera
+var film_gdir := Vector2.ZERO     # and the one drawn (eased toward the chosen one)
 var film_legs := false      # --legs: (swim mix) the close camera tight on the legs and feet, side-on, 720p (knees, ankles, toes)
 var shard := Vector2i(0, 1)
 var mq
@@ -412,8 +651,13 @@ func _initialize() -> void:
 			"--film": film = a[i + 1]
 			"--close": film_close = true
 			"--head": film_head = true; film_close = true
+			"--hands": film_hands = true; film_close = true     # (fingers 0.1) the close camera on her hands
+			"--side": film_trunk = "side"; film_close = true
+			"--top": film_trunk = "top"; film_close = true
 			"--front": film_front = true; film_close = true     # (posture) the close camera from three-quarter front
 			"--legs": film_legs = true; film_close = true     # (swim mix) tight on the legs and feet
+			"--above": film_above = true; film_close = true     # (motion10 r2 film) the whole body from straight above, world-fixed
+			"--turn": film_turn = float(a[i + 1]); film_close = true
 			"--shard":
 				var sp: PackedStringArray = a[i + 1].split("/")
 				shard = Vector2i(int(sp[0]), int(sp[1]))
@@ -432,6 +676,13 @@ func _initialize() -> void:
 	if film != "":
 		root.size = Vector2i(1280, 720) if film_close else Vector2i(800, 450)     # (close films at 720p: Gary wants big body shots, 1280x720 or larger)
 		var rock := StandardMaterial3D.new(); rock.albedo_color = Color(0.78, 0.72, 0.6); rock.roughness = 0.95
+		# (motion10 r2 film; critique r1 "flat ground has no texture: foot slide cannot be measured") a world-space grid on
+		# every level surface, films only: 10 cm checks, a line each 50 cm and a darker one each metre, laid by world
+		# position (triplanar), so a planted foot reads against the ground and steps, treads, ramps and walls carry it too
+		rock.albedo_texture = _film_grid_tex()
+		rock.uv1_triplanar = true; rock.uv1_world_triplanar = true; rock.uv1_triplanar_sharpness = 8.0
+		rock.uv1_scale = Vector3.ONE / FILM_GRID_TILE
+		rock.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 		Worlds.visual_material = rock
 		var cl := CanvasLayer.new(); root.add_child(cl)
 		label = Label.new(); label.position = Vector2(12, 8); label.add_theme_font_size_override("font_size", 17)
@@ -514,6 +765,18 @@ func _define_cases() -> void:
 	_case("B26 tread in waves", "pool", {"start": Vector3(0, -1.2, 0), "mode": Motor.Mode.SWIM, "waves": 0.5}, 14.0, func(_t): return _pk())
 	_case("B27 breach chain at the surface", "pool", {"start": Vector3(0, -1.2, 0), "mode": Motor.Mode.SWIM}, 14.0, func(_t):
 		var k = _pk(Vector2(0, 1)); k.thrust = 1.0; k.ascend = true; return k)
+	# (motion10 r2b; monkey seed 2001, 53.3-57 s and 13.4-14.5 s, as cases of their own) from a dive, backing up out
+	# of the water with the view down (she rises backwards and breaches before her attitude has come upright), the view turned about as she falls back in (her
+	# travel is forward then, along the surface) and back again; and a fall into the water from 2.5 m, backing, the view swept down through it
+	# (B27b's inputs: the stick turned over at 2.6 s and the ascent 0.3 s after it. Both in one tick her left toe moved
+	# 24 mm in a tick against the drawn check's 23, D1; the stick let go in the air her left arm's bend flipped in one
+	# tick as she re-entered at 20 Hz, J3: an arm fault of main's, 4 ticks of it on the old lean, not this lever's)
+	_case("B27b dive, back up out of the water, fall back in", "pool", {"start": Vector3(0, -2.6, 0), "mode": Motor.Mode.SWIM}, 9.0, func(tt):
+		var k = _pk(Vector2(0, 1 if tt < 2.6 else -1), PI * (smoothstep(4.3, 5.2, tt) - smoothstep(5.7, 6.6, tt)), -0.75 if tt < 2.6 else lerpf(-0.55, 0.65, clampf((tt - 4.2) / 0.5, 0.0, 1.0)))
+		k.ascend = tt >= 2.9 and tt < 4.2
+		return k)
+	_case("B27c fall into the water from 2.5 m, backing", "pool", {"start": Vector3(0, 2.5, 0), "mode": Motor.Mode.SWIM}, 7.0, func(tt):
+		return _pk(Vector2(0, -1), 0.0, lerpf(0.6, -0.75, clampf((tt - 0.25) / 0.45, 0.0, 1.0))))
 	_case("B28 cave 1.0 m: through the tube", "cave", {"s": 1.0, "start": Vector3(0, -10.42, 2), "mode": Motor.Mode.SWIM}, 14.0,
 		func(_t): return _pk(Vector2(0, 1)), {"tight": true, "wave": [{"name": "tube", "kind": "report", "t": [3.0, 9.0]}]})
 	_case("B29 cave 0.8 m: face against the mouth", "cave", {"s": 0.8, "start": Vector3(0, -10.42, 2), "mode": Motor.Mode.SWIM}, 10.0,
@@ -656,7 +919,12 @@ func _monkey_input(seed: int) -> Callable:
 			st.k.jump_pressed = false
 		st.k.cam_yaw = st.yaw; st.k.cam_pitch = st.pitch
 		var p: Vector3 = body.global_position
-		if Vector2(p.x, p.z + 20).length() > 35:
+		# (motion 10 r2b) and inside the arena's own ground: the beach slab ends at z = 10 and the arena at x = +-20, with
+		# nothing beyond (blockout_kit "shore"; the game's terrain is endless). The fence above let her 5 m past the
+		# beach's back edge: walked off the end of the world she is dropped into the swim in mid air beside the slab and
+		# her legs pass through it (seed 2001 at 11.9 s, J7 / J6 / J99; the same walk off that edge fails the same way
+		# on 45e29e3: J7 28 mm, J6, J5 20 m/s)
+		if Vector2(p.x, p.z + 20).length() > 35 or p.z > 8.5 or absf(p.x) > 18.5:
 			st.tyaw = atan2(p.x, p.z + 20)
 			st.k.move = Vector2(0, 1)
 		return st.k
@@ -679,12 +947,110 @@ func _start_next() -> bool:
 	rig = Rig.new()
 	if film != "":
 		_film_setup()
+	if fault == "elbowfree": rig.elbow_limit_on = false     # (r6 elbows) planted: the arms as their callers' poles drew them, no anatomical limit (the state before r6: J94)
+	if fault in ["paddle", "fingerclip"]: rig.fingers.fault = fault     # (fingers 0.1) planted: the mitt (J99 free curl), no surface stop (J99 pads in the sand)
+	if fault == "elbowflip": rig.elbow_fault = true     # (r6 elbows) planted: every drawn elbow mirrored across its shoulder-to-wrist line (J94)
+	if fault == "forearm": rig.forearm_limit_on = false     # (drawn checks D4) planted: the hand rolls about the forearm with no stop (tests/check_drawn.py must FAIL)
+	if fault == "modesnap":     # (motion10 r1) planted: each mode's pose owns the trunk's pitch and a blend weight switches it (main's structure: J130 / J131)
+		rig.mode_pitch_fault = true; body.motor.swimmer.config.mode_pitch_fault = true
+	if fault == "ridelean": rig.ride_lean_fault = true     # (motion10 r2) planted: the turn left when a latch ends drawn as the hinge over the hip line (check_drawn D1 on B51a-h, B96: a snap the tick the latch ends)
+	if fault == "legtime": rig.mode_leg_time_fault = true     # (motion10 r2) planted: a leg's move through a change of mode takes ML_T whatever its way (J138 on B18 at 20 and 30 Hz)
+	if fault == "arrivelayout": rig.world_foot_placer.arrive_layout_fault = true     # (motion10 r2 merge) planted: the legs take her out of a swim on a braking foot's layout whatever her speed (J138 on B17: the first step cut to 0.18 s, a thigh 513 deg/s)
+	if fault == "legdrag": rig.mode_leg_drag_fault = true     # (motion10 r2 merge) planted: a leg leaving the ground keeps its swing's speed in the water as in air (J138 on B17 at 120 Hz: a thigh 436 deg/s wading in)
+	if fault == "lvlsparse": rig.level_read_sparse = true     # (motion10 r2) planted: the level walk read at four points 0.45 m apart (a kerb flickers the level with her position: J56 B95 feet swap lead between 20 and 120 Hz)
+	if fault == "hipclock": rig.mode_hip_clock_fault = true     # (motion10 r2 merge) planted: her hips stand her up in their own ML_T, her legs later (J138 on B17: the knee at its stop, 615 deg/s)
+	if fault == "foldstale": rig.fold_hang_stale_fault = true     # (drawn nightly 3) planted: a swimming leg's fold keeps the hang (legs under her, beside a rock face) chosen in an earlier swim all through the walk (J138 on B17 at 120 Hz: floating off the sand a thigh 400-406 deg/s)
+	if fault == "fallgive": rig.fall_give_eased = false     # planted: a foreseen fall given back in one tick (B17 120 Hz J138 as she floats off)
+	if fault == "airlean": rig.air_lean_fault = true     # (motion10 r2b) planted: the strokes' leans drawn over the water as in it (main's: J136 on the new case, a breach backing up)
+	if fault == "surfpull": rig.surf_pull_fault = true     # (motion10 r2b) planted: at the surface the pitch spring pulls with all its stiffness (main's)
+	if fault == "driftcarve": rig.drift_carve_fault = true     # (motion10 r2b) planted: the drift's curve on her spine is m of carve (J71 turn exit curve_held_s)
+	if fault == "elbowramp": rig.elbow_ramp_fault = true     # (motion10 r2b) planted: the take-up's bend comes in over Thalassa's span of lift, eased in (J71 turn-release arms arm_elbow_min)
+	if fault == "takefold": rig.take_fold_fault = true     # (motion10 r2 elbow) planted: the take-up's forearm blends straight from the trail's fold to the float's, the shoulder does not give, the pace is read a step late (J71 turn-release arms arm_elbow_min 25.2 / 25.0)
+	if fault == "takestale": rig.take_stale_fault = true     # (motion10 r2 elbow) planted: the take-up starts from the arm's last place in the world read against this tick's chest (J71 settle st_el_rate_max 69.7 at 20 Hz)
+	if fault == "treadstep": rig.tread_step_fault = true     # (motion10 r2b) planted: the rig's tread share is the motor's eased one as it is (round 2's)
+	if fault == "airline": rig.air_line_fault = true     # (motion10 r2) planted: over the water her pitch's goal is her velocity's line, her arc's (round 1's: J136 / J137 on B25, B27, B47)
+	if fault == "modeentry":     # (motion10 r2) planted: round 1's structure, the one trunk pitch leaving the water only and the legs on a blend weight (J136 / J137 wading in and latching, J138)
+		rig.mode_entry_fault = true; body.motor.swimmer.config.mode_entry_fault = true
+	Rig.PoseRide.hand_cross_fault = fault == "ridehand"     # (motion10 r1) planted: a ride's free hand as it was, its side from a cross product that turns over as she peels off, its frame blended in the world (tests/check_drawn.py D2 must FAIL on B54b, B54c)
+	if fault == "standroll": rig.world_foot_placer.roll_walks = false     # (drawn nightly 2) planted: the pre-swing roll's clock runs while she stands on staggered feet (check_drawn D1 on the odd body's B81: setting off at a run the first foot rolls 57 deg in two ticks, a knee 96 mm)
+	if fault == "hipstd": rig.run_rise_own = false     # (drawn nightly 2) planted: running, the stance look ahead brings her hip up to 0.726 m at take-off, the standing hip of one body (check_drawn D1 on the odd body's B65: the stance knee 53 mm in a tick at 18.13 s)
+	if fault == "reachdrop": rig.swing_fall = false     # (drawn nightly 2) planted: where the walk has no vault her pelvis is taken down the tick the swinging leg runs out of reach, as fast as the foot goes out (check_drawn D1 on the measured body's B34: the pelvis 46 mm in a tick at 3.50 s)
+	# (drawn nightly 2) the foreseen fall lets her hips down, no harder than a fall, for whatever the vault does not plan: so the vault's hole and the level handed over by the clock, planted alone, no longer reach the drawn frames (B12 51 mm, B14 40, both inside their debt). Their checks are proven with the reach safety as it was, planted beside them; reachdrop alone passes both cases
+	if fault == "vaulthole+reachdrop": rig.world_foot_placer.vault_order = false; rig.swing_fall = false
+	if fault == "lvlfade+reachdrop": rig.world_foot_placer.level_step = false; rig.swing_fall = false
+	if fault == "carrykick+reachdrop": rig.world_foot_placer.carry_soft = false; rig.swing_fall = false
+	if fault == "heelghost+holdlead": rig.pitch_drawn = false; Rig.hold_lead_held = false     # (the hold solved where the ankle is held takes 13 mm of heelghost's 82 on the measured body's B4, to inside its debt: planted beside the hold as it was; holdlead alone is inside the debt)
+	if fault == "waitaway": rig.world_foot_placer.wait_brought = false     # (drawn nightly 2) planted: a swing whose time is up waits over a landing its leg is carrying it away from (J76 on B14 15 deg at 120 Hz: turning round on the crest the foot hangs 2-3 cm beside its landing for 0.30 s)
+	if fault == "pitchmode": rig.pitch_walk = false     # (drawn nightly 2) planted: the walk pose's pitch moves the swinging ankle while the change of mode still draws her legs (J138 on B17 at 20 Hz: coming out of the swim a knee bends 616 deg/s)
+	if fault == "holdlead": Rig.hold_lead_held = false     # (drawn nightly 2) planted: the leg's hold reads the knee's share of the hip-extension limit from the spot asked for, not from where it holds the ankle (check_drawn D1 on B6: the swinging ankle stands still for a tick at 0.83 s, 56 mm)
+	if fault == "swingsnap": rig.swing_mass = false     # (drawn nightly 2) planted: a held hand's upper-arm swing goes after what is asked at full speed from the first tick, either way (check_drawn D3 on the odd body's B90: the elbow 9 reversals within 0.5 s from 5.50 s)
+	if fault == "heelghost": rig.pitch_drawn = false     # (drawn nightly 2) planted: a swinging foot's ankle set for the pitch the placer plans, whatever the ankle's range let the foot be drawn with (check_drawn D1 on the measured body's B4: the knee 82 mm as a backward step lands)
 	if fault == "noodle": rig.skel_dt_fault = true     # planted: the skeleton springs on one sub-step's time (Mac noodles)
 	if fault == "slouch": rig.posture = false     # planted: the carriage before the posture work
+	# (motion 10 r1, stairs and slopes: J130-J134)
+	if fault == "stairpair": rig.world_foot_placer.stair_alt = false     # planted: a landing is the tread nearest her hip's spot (feet together on a tread, two treads at once)
+	if fault == "stairstep": rig.support_line = false     # planted: the pelvis takes the floor under her centre between her feet's grounds (a burst at every riser)
+	if fault == "nolean": rig.grade_lean_gain = 0.0     # planted: the trunk does not read the grade (upright up a hill)
+	if fault == "flatslope": rig.slope_gait = false     # planted: the people-measured walk on horizontal ground only (the flat-foot shuffle up a ramp)
+	if fault == "nopush": rig.push_off = false     # planted: the foot left on the lower tread stays flat (the pelvis rides its leg's arc down)
+	if fault == "climbmain":     # planted: all of the lever off (main's stairs and ramp)
+		rig.world_foot_placer.stair_alt = false; rig.support_line = false; rig.grade_lean_gain = 0.0; rig.slope_gait = false; rig.slope_tilt = false; rig.push_off = false
+	if fault == "nobrake" or fault == "landmain":     # (motion 10 r2) planted: main's stop: the stick's lag alone, no braking plant, no lean back (J140)
+		body.motor.swimmer.config.land_accel = 0.0; rig.world_foot_placer.brake_lead = 0.0; rig.world_foot_placer.acc_lean = 0.006
+	if fault == "nolead": rig.world_foot_placer.brake_lead = 0.0     # (the three parts of nobrake, one at a time)
+	if fault == "nocap": body.motor.swimmer.config.land_accel = 0.0
+	if fault == "noacclean": rig.world_foot_placer.acc_lean = 0.006
+	if fault == "runmain" or fault == "landmain": rig.world_foot_placer.run_people = false     # planted: the hand-set run clock (J141)
+	if fault == "armstroll" or fault == "landmain": rig.world_foot_placer.key_amp = false     # planted: the stroll's arm swing at every walking speed (J142)
+	if fault == "swayback": rig.neutral_spine_w = 1.0     # (motion 10 r2) planted: the stand-in's whole neutral spine on the real body's mesh (main: J144, under AO_GIRL_BODY=mpfb)
+	if fault == "leanback": rig.stand_lean_fault = -0.10     # planted: the trunk carried 6 deg back of plumb (J143)
+	if fault == "ttlflat":     # planted: the run start lurch as it was (J145): the stance look ahead at this tick's speed, and none of what has since been put under the first step of a run
+		# (motion 10 r2, second half: the look ahead alone now throws the foot 69 m/s2 at 60 Hz against 22 clean and 70
+		# allowed, because the start hold lands that step under her and the swing's pace is a state; with those and the
+		# swing's own clock off as well it is the behaviour the gate was built on, 105 m/s2)
+		# (and the walk's vault, motion 10 r2b: with the pelvis already on its way down from mid stance the thrown foot's pace rises 35 m/s2)
+		rig.ttl_accel = false; rig.world_foot_placer.start_hold = false; rig.world_foot_placer.swing_clock = false; rig.world_foot_placer.swing_pace = false; rig.world_foot_placer.vault_on = false
+	if fault == "startlunge": rig.world_foot_placer.start_hold = false     # planted: the first landing of a run laid out as a walk's at speed (the pelvis sinks to it, J146)
+	if fault == "landlurch":     # planted: the next three together (the branch before them: each one's timing depends on the others)
+		rig.world_foot_placer.start_hold = false; rig.world_foot_placer.swing_clock = false; rig.world_foot_placer.swing_pace = false
+	if fault == "groundstop": body.motor.swimmer.config.ground_stop_fault = true     # planted: the dead stop the tick she grounds out of a swim (J147)
+	if fault == "groundstep": rig.world_foot_placer.arrive = false     # planted: the land gait steps from the tick she grounds, at her swim's speed
+	if fault == "groundmain":     # (motion10 r2 reds) planted: main's grounding out of a swim, both of round 2's structures off: the land gait steps from the tick she grounds (groundstep) and her legs are drawn to it on the blend's weight (modeentry). J148. (Since the merge either one alone keeps her feet under her: with groundstep alone the legs' one state, _ml_go, brings them down at a swinging leg's speed, 1.4-2.3 m/s against 6.5)
+		rig.world_foot_placer.arrive = false; rig.mode_entry_fault = true; body.motor.swimmer.config.mode_entry_fault = true
+	if fault == "waderun": rig.world_foot_placer.wade_run = false     # planted: the run gait with the water over her knees
+	if fault == "stoplurch": rig.world_foot_placer.brake_walk = true     # planted: slowing out of a run the foot in the air is laid out as the walk's step it will be by then, far ahead of her hip (the pelvis drops to it, J146 stop)
+	if fault == "rollstop": rig.world_foot_placer.heel_rise = false     # (planted on the roll it was found in, as prestall below: begun in terminal stance the roll is past its fastest by lift-off, and stopped there it shows in no row of the suite)
+	if fault == "rollstop": rig.world_foot_placer.roll_keep = false     # planted: a lifting foot's pre-swing roll stopped dead the tick the level is taken at its lift-off (B49c 3.43 s; J153)
+	if fault == "steplunge" or fault == "stepmain": rig.step_lower = false     # (motion10 r2 b12) planted: stepping down, her hips come down with the swinging foot's sole plan alone: in the ticks it drops the riser (B12: the pelvis 106 mm in one tick, the calf she stands on 86-89 mm; J160)
+	if fault == "legsnap" or fault == "stepmain": rig.world_foot_placer.leg_let_go = false     # (motion10 r2 b12) planted: over its landing the sole is stepped down in one tick by what the leg behind it had asked it to clear (B37 at 120 Hz: 11 cm; J161)
+	if fault == "holdlevel": rig.hold_ground = false     # (motion10 r2 reds) planted: a planted foot's contact held where it touched down by an ankle moved level, whatever the ground does under it (down a slope the sole is left in the air: J159; the measured body's B14 J121)
+	if fault == "liftfar": rig.lift_far_fault = true     # planted: a stretched leg's sole left in the beach, the lift given to a target the leg cannot reach (B18 at 120 Hz, J7)
+	if fault == "novault": rig.world_foot_placer.vault_on = false     # planted: no height of the walk's own, the pelvis dropped by the reach safety as the swinging leg runs out (J149)
+	if fault == "vaultsteep": rig.world_foot_placer.vault_early = false     # planted: the vault's fall begins at the foothold however late the step (after a hitch, or strafing round, the whole 5-8 cm in two or three ticks: J149 on B40 and B5)
+	if fault == "leanlag": rig.world_foot_placer.lean_ff = false     # planted: the planted foot's lean roll chased as if it stood still (the trailing knee straightens and kicks at the walk's start)
+	if fault == "lvlfade": rig.world_foot_placer.level_step = false     # planted: the level walk handed to the flat-footed steps by the clock, with a swing in flight (the landing moved and its time cut, the pelvis let down to it)
+	if fault == "carrykick": rig.world_foot_placer.carry_soft = false     # planted: a change of the vault's footholds eases out in 0.05 s whatever its size (a stop's landing: 7 cm, the pelvis up 3 cm in a tick)
+	if fault == "latroll": rig.world_foot_placer.heel_rise = false     # planted: the trailing foot's roll onto its ball starts from rest at the other foot's contact (all of it in the double support's 0.12 s)
+	# (planted on the roll it was found in, begun from rest at the other foot's contact: with the roll begun in terminal
+	# stance (heel_rise) its first tick is a hundredth of the roll, and a stall there is one tick of the lean's own pace,
+	# 1 deg: B92 19 mm, no row anywhere in the suite)
+	if fault == "prestall": rig.world_foot_placer.pre_join = false; rig.world_foot_placer.heel_rise = false     # planted: the tick the pre-swing roll takes over from the lean the heel stands still (neither motion fed forward)
+	if fault == "airstop": rig.world_foot_placer.air_carry = false     # planted: a foot in flight stands still the tick she leaves the ground, then is drawn to its air pose from rest
+	if fault == "blendplane": rig.blend_plane_fault = true     # planted: wading out down a slope the blend stands the foot ahead of her on the level plane under her centre in one tick
+	if fault == "armstop": rig.rest_inertia = false     # planted: the arm is the standing arm the tick a wall stops her
+	if fault == "vaulthole": rig.world_foot_placer.vault_order = false     # planted: the vault plans no drop where a swing's furthest reach lies behind a foothold she has yet to pass (turning on the spot: the pelvis let go from the bottom of the fall)
+	if fault == "gaitsnap": rig.world_foot_placer.gait_ease = false     # planted: the gait phase's error at a contact taken up fastest in its first tick (the hands snap at each contact)
+	if fault == "pacestep": rig.world_foot_placer.swing_pace = false     # planted: a re-timed swing's phase steps to its new pace that tick (the knee pop zigzagging at a run, check_drawn D1 on B6)
+	if fault == "clockswap": rig.world_foot_placer.swing_clock = false     # planted: a swing in flight handed to the other clock (walk / run) the tick the gait changes (the braking plant's lurch, J146)
+	if fault == "notilt": rig.slope_tilt = false     # planted: the heel's rise does not read the ground's tilt
 	if fault in ["eyelimit", "eyelag"]: rig.head_fault = fault     # (head upgrade) planted: eyes without their limits
-	if fault in ["reflexpop", "palm", "leak"]: rig.reflex_fault = fault     # (reflex) planted: see the reflex block
+	if fault in ["reflexpop", "palm", "leak", "strut", "robotouch", "tailcut", "handkick"]: rig.reflex_fault = fault     # (reflex) planted: see the reflex block
+	if OS.has_environment("BS_NOFOLD"): rig.sand_fold = false     # (rethink L3) probe: no sand fold, the sand's contact alone keeps the legs out
+	if OS.has_environment("BS_NOSAND"): rig.sand_contact = false     # (rethink L3) probe: the legs as before lever 3
 	if OS.has_environment("BS_NOREFLEX"): rig.reflexes = false     # (reflex) the body without its reflexes, to compare
 	if fault == "len": rig.shin_len = 0.30          # planted: rig solves with a short shin, the checker knows the real one
+	if fault == "lengths": BodyLengths.apply(rig, true)     # (J120) planted: the rig keeps Thalassa's 1.38 m body, the table not applied
+	if fault == "foot": rig.set_foot({})     # (J121, AO_GIRL_BODY=mpfb) planted: the rig stands on the stand-in's plate under the MPFB mesh's foot
 	wq = WorldQuery.new(world.get_world_3d(), 1)
 	wq.exclude.append(body.get_rid())
 	renv = wq.as_env()
@@ -697,7 +1063,7 @@ func _start_next() -> bool:
 	if fault == "clip": renv.erase("nearest_surface")   # planted: limbs no longer pushed clear of rock
 	t = 0.0
 	t_n = 0
-	film_back = 1.0
+	film_back = _film_scale()
 	warm = 2
 	_new_rec()
 	return true
@@ -706,7 +1072,7 @@ func _start_next() -> bool:
 func _new_rec() -> void:
 	prev = {}
 	rec = {"name": cur.name, "jerk": [], "jk_by": {}, "fail": [], "ticks": 0, "modes": [], "pen": {}, "stance": {}, "count": {},
-		"worst": {"bone_mm": 0.0, "span": 0.0, "elbow": 0.0, "knee": 0.0, "knee_back": 0.0, "neck": 0.0, "head_chest": 0.0,
+		"worst": {"bone_mm": 0.0, "len_err": 0.0, "span": 0.0, "elbow": 0.0, "knee": 0.0, "knee_back": 0.0, "neck": 0.0, "head_chest": 0.0,
 			"pop": 0.0, "pelvis_jump": 0.0, "pen_run": 0, "sole_under": 0.0, "stand_gap": 0.0, "skate": 0.0, "leg_overlap": 0.0,
 			"torso_sink": 0.0, "flips": 0}, "cam": []}
 	film_n = 0; film_hist = []; film_dev = []; cam_side = Vector3.ZERO     # (swim r6) the close camera starts afresh with each case (film or stick dump)
@@ -723,6 +1089,9 @@ func _physics_process(dt: float) -> bool:
 			return _finish()
 	if warm > 0:
 		warm -= 1
+		return false
+	if turn_k >= 0 and turn_k < TURN_VIEWS.size():
+		_turn_step()     # (lever 2) the sim holds while the turnaround is shot
 		return false
 	var k = cur.input.call(t)
 	rig.update_timers(dt)
@@ -771,7 +1140,11 @@ func _physics_process(dt: float) -> bool:
 	if film == "" and cur.kind == "pool" and OS.has_environment("BS_STICK_DUMP") and int(rec.ticks) % maxi(1, tick / 30) == 0:
 		_film_follow(pose, float(maxi(1, tick / 30)) / float(tick))     # (swim r6) the close camera, unrendered, for J71
 	if OS.has_environment("BS_STICK_DUMP"): _stick_row(pose)     # (motion hybrid) landmarks for tools/mocap/gait.py
-	if film != "" and int(rec.ticks) % maxi(1, tick / (30 if film_close else 15)) == 0:
+	if OS.has_environment("BS_SKEL_DUMP"): _skel_row(pose)       # (drawn frames) every drawn bone's whole frame, for tests/check_drawn.py
+	if OS.has_environment("BS_VAR_DUMP"): _var_row(pose, s)      # (drawn frames) every number of the motor, the rig and the pose, to find what stepped
+	if film != "" and film_turn >= 0.0:
+		if t >= film_turn and turn_k < 0: _turn_start(pose)
+	elif film != "" and int(rec.ticks) % maxi(1, tick / (30 if film_close else 15)) == 0:
 		_film_frame(pose)
 	if t >= cur.dur - 1e-6:
 		_end_case()
@@ -788,7 +1161,7 @@ func _fail(code: String, msg: String) -> void:
 	rec.fail.append(line)
 
 func _w(key: String, v: float) -> void:
-	rec.worst[key] = maxf(rec.worst[key], v)
+	rec.worst[key] = maxf(rec.worst.get(key, 0.0), v)
 
 func _flex(a: Vector3, m: Vector3, b: Vector3) -> float:
 	var u := (a - m).normalized(); var v := (b - m).normalized()
@@ -828,17 +1201,36 @@ const SWIM_SOLE_SINK := 0.010   # quality ceiling: sole sink <= 1 cm
 const SOLE_X := 0.028
 const SOLE_HEEL := -0.026
 const SOLE_TOE := 0.142
+## (Route A lever 3a) the plate is the rig's: the stand-in's numbers above plus the rig's foot differences (body_rig fd_*,
+## 0 for the stand-in; under AO_GIRL_BODY=mpfb the MPFB mesh's foot), so J7 / J55 / the slide test the sole she stands on
 func _sole_points_full(fin: Transform3D) -> Array:
 	var pts := []
-	for e in [Vector3(0, SOLE_HEEL, -0.046), Vector3(0, 0.058, -0.046), Vector3(0, SOLE_TOE, -0.046),
-			Vector3(SOLE_X, SOLE_HEEL, -0.046), Vector3(-SOLE_X, SOLE_HEEL, -0.046), Vector3(SOLE_X, SOLE_TOE, -0.046), Vector3(-SOLE_X, SOLE_TOE, -0.046)]:
+	var z: float = -0.046 - rig.fd_ank
+	var hy: float = SOLE_HEEL - rig.fd_heel; var ty: float = SOLE_TOE + rig.fd_toe
+	var hx: float = SOLE_X + rig.fd_hwh; var tx: float = SOLE_X + rig.fd_hwt
+	for e in [Vector3(0, hy, z), Vector3(0, 0.058 + 0.5 * (rig.fd_toe - rig.fd_heel), z), Vector3(0, ty, z),
+			Vector3(hx, hy + rig.fd_hci, z), Vector3(-hx, hy + rig.fd_hci, z), Vector3(tx, ty - rig.fd_tci, z), Vector3(-tx, ty - rig.fd_tci, z)]:
 		pts.append(fin * e)
 	return pts
+## the toe end of the plate on the toe bone (bent at the ball; the toe frame's origin is the ball on the sole line)
+func _toe_points(pts: Array, tm: Transform3D) -> void:
+	var ty: float = SOLE_TOE + rig.fd_toe - (0.11 + rig.fd_ball); var tx: float = SOLE_X + rig.fd_hwt
+	var z: float = -(rig.fd_ank + rig.fd_line)
+	pts[2] = tm * Vector3(0, ty, z); pts[5] = tm * Vector3(tx, ty - rig.fd_tci, z); pts[6] = tm * Vector3(-tx, ty - rig.fd_tci, z)
 
 func _check(p: Dictionary, dt: float) -> void:
 	rec.ticks += 1
 	var mode: String = p.mode
 	if cur.opts.has("letgo"): _letgo_row(p, dt)     # (lever 5 round 2) B91x: the trunk's line after letting go
+	if cur.opts.has("seabed"): _seabed_row(p, dt)     # (rethink L1) B91c/d: slow near the sand, descend held, swim off
+	if _sl_on(): _sandleg_row(p, dt)     # (rethink L3) J74: the legs on the sand
+	if cur.opts.has("hover_legs"): _hoverleg_row(p)     # (hover legs) J77: the hover's legs trail
+	if cur.opts.has("living"): _living_row(p)     # (living hover) J82-J86 (r3 flow: J87-J89): the held hover lives, feels its hands, the head leads, the legs are two
+	if cur.name.begins_with("B44 ") and p.has("skel"): _lowtrail_row(p.skel)     # (r7 ceiling) J96: B44's legs and arms low over the sand
+	if p.has("skel"): _elbow_row(p.skel)     # (r6 elbows) J94: every case, every tick, both elbows on their anatomical side
+	if p.has("skel"): _finger_row(p, dt)     # (fingers 0.1) J99: every case, every tick, the drawn fingers
+	if p.has("skel"): _girdle_row(p)     # (spine r2) J100: the shoulder girdle against the rib cage
+	if p.has("skel"): _mc_row(p)     # (motion10 r1) J136: the trunk's pitch through every change of mode
 	if not rec.modes.has(mode): rec.modes.append(mode)
 	# J12 (Mac breach test at the 2.4 m lagoon): holding ascend kept relaunching her off the water, a 20 m skim. A breach
 	# is one arc: her eye may be out of the water (swimming, not standing or walking) for at most BREACH_AIR_MAX at a time
@@ -892,7 +1284,8 @@ func _check(p: Dictionary, dt: float) -> void:
 			_fail("J2", "%s bone off by %.1f mm" % [name, maxf(e1, e2) * 1000.0])
 	var sp := _spans(p)
 	if ref_spans.is_empty():     # Thalassa's standing body (solve_walk_wade constants)
-		ref_spans = {"pelvis_waist": 0.160, "waist_chest": 0.195, "chest_neck": 0.118, "neck_head": 0.008, "shoulders": 0.264, "hips": 0.176}
+		ref_spans = {"pelvis_waist": float(LEN.pelvis_waist_len), "waist_chest": float(LEN.waist_chest_len), "chest_neck": float(LEN.neck_len),
+			"neck_head": 0.008, "shoulders": 2.0 * float(LEN.shoulder_half_w), "hips": 2.0 * float(LEN.hip_half_w)}
 	if not ref_spans.is_empty():
 		for k in sp:
 			var d: float = absf(sp[k] - ref_spans[k])
@@ -995,7 +1388,7 @@ func _check(p: Dictionary, dt: float) -> void:
 			if lgj.has("toeMat"): _jitter(prev.jit, "toe tip" + sd, (lgj.toeMat as Transform3D) * Vector3(0, 0.032, 0), JIT_AMP)
 	prev.eye = body.motor.swimmer.pos
 	# J6 world: spheres along limbs (mannequin radii)
-	var samples := [["head", p.headMat * Vector3(0, 0.10, 0), 0.095], ["chest", p.chestPos, 0.08], ["pelvis", p.pelvisPos, 0.08]]
+	var samples := [["head", p.headMat * rig.head_pt(Vector3(0, 0.10, 0)), 0.095 * rig.head_scale], ["chest", p.chestPos, 0.08], ["pelvis", p.pelvisPos, 0.08]]
 	for side in ["L", "R"]:
 		var arm2: Dictionary = p["arm" + side]
 		var lg2: Dictionary = p["leg" + side].ik
@@ -1023,8 +1416,7 @@ func _check(p: Dictionary, dt: float) -> void:
 		var soles := _sole_points_full(fin)
 		if p["leg" + side].has("toeMat"):
 			# with a toe joint the toe end of the plate follows the toe bone (bent at the ball, toe frame origin = ball on the sole line)
-			var tm: Transform3D = p["leg" + side].toeMat
-			soles[2] = tm * Vector3(0, SOLE_TOE - 0.11, 0); soles[5] = tm * Vector3(SOLE_X, SOLE_TOE - 0.11, 0); soles[6] = tm * Vector3(-SOLE_X, SOLE_TOE - 0.11, 0)
+			_toe_points(soles, p["leg" + side].toeMat)
 		var lowest_gap := INF
 		for sp_ in soles:
 			var h: Dictionary = wq.ray_down(sp_.x, sp_.z, sp_.y + 0.6, 2.0)
@@ -1045,18 +1437,33 @@ func _check(p: Dictionary, dt: float) -> void:
 					_w("sole_under", -gap)
 					_fail("J7", "sole%s %.0f mm under the floor" % [side, -gap * 1000.0])
 					if OS.has_environment("BS_SOLE"): print("    sole t=%.2f %s pt %d %s gap %.3f" % [t, side, soles.find(sp_), sp_.snappedf(0.001), gap])
+		if not rec.has("rig_gap"): rec.rig_gap = {}; rec.rig_slide = {}
+		rec.rig_gap[side] = lowest_gap     # (J121: the rig's own contact, which the mesh's is held to)
 		if cur.opts.get("stand", false) and t > 1.0 and is_finite(lowest_gap):
 			_w("stand_gap", absf(lowest_gap))
 			if absf(lowest_gap) > STAND_GAP: _fail("J7", "standing sole%s %.0f mm off the floor" % [side, lowest_gap * 1000.0])
 		var ankle: Vector3 = p["leg" + side].ik.eff
 		var planted: bool = not rig.world_foot_placer.feet[side].stepping and not body.motor.swimmer.shore_is_airborne
+		if not (walking and planted and is_finite(lowest_gap)) and rec.has("hov_w"): rec.hov_w[side].clear()
 		if walking and planted and is_finite(lowest_gap):
 			# slide: from touchdown, how far the heel and the ball have each moved; she slides if both have
-			var heel: Vector3 = fin * Vector3(0, SOLE_HEEL, -0.046)
-			var ball: Vector3 = fin * Vector3(0, 0.11, -0.046)
+			var heel: Vector3 = fin * Vector3(0, SOLE_HEEL - rig.fd_heel, -0.046 - rig.fd_ank)
+			var ball: Vector3 = fin * Vector3(0, 0.11 + rig.fd_ball, -0.046 - rig.fd_ank)
 			# (a new plant is not a slide: with frames missed (B40 hitches) a whole step can lift and land between two
 			# drawn frames, so the stance restarts whenever the placer's time on the ground went back)
 			var fdt: float = rig.world_foot_placer.feet[side].down_t
+			# J159: a planted foot is on the ground (see the header)
+			if not rec.has("hov_w"): rec.hov_w = {"L": [], "R": []}; rec.hov = [0.0, 0.0, "L"]
+			var hw_: Array = rec.hov_w[side]
+			if fdt < PLANT_AIR_S: hw_.clear()     # (a touch-down is the swing's: J74 and the landing checks)
+			else:
+				hw_.append([t, lowest_gap - SOLE_REST])
+				while hw_.size() > 1 and t - float(hw_[1][0]) >= PLANT_AIR_S - 1e-6: hw_.pop_front()
+				if t - float(hw_[0][0]) >= PLANT_AIR_S - 1e-6:
+					var hov := INF
+					for hq in hw_: hov = minf(hov, float(hq[1]))
+					if hov > float(rec.hov[0]): rec.hov = [hov, t, side]
+					if hov > PLANT_AIR_MAX: _fail("J159", "planted foot%s: its sole %.0f mm over the ground for %.2f s (at most %.0f over its rest)" % [side, (hov + SOLE_REST) * 1000.0, PLANT_AIR_S, PLANT_AIR_MAX * 1000.0])
 			if rec.stance.has(side) and fdt < float(rec.stance[side].get("down_t", -1.0)):
 				rec.stance.erase(side)
 			if not rec.stance.has(side):
@@ -1066,6 +1473,7 @@ func _check(p: Dictionary, dt: float) -> void:
 			var dh := Vector2(heel.x - st.heel.x, heel.z - st.heel.z).length()
 			var db := Vector2(ball.x - st.ball.x, ball.z - st.ball.z).length()
 			var slide := minf(dh, db)
+			rec.rig_slide[side] = slide
 			if OS.has_environment("BS_SLIDE") and slide > 0.008:
 				var fpf = rig.world_foot_placer.feet[side]
 				print("    slide t=%.2f %s heel %.0f ball %.0f mm  ank=%s fp=%s forced=%s otherStep=%s gap=%.3f" % [t, side, dh * 1000, db * 1000, ankle.snappedf(0.001), fpf.cur.snappedf(0.001), rig.world_foot_placer.forced[side], rig.world_foot_placer.feet["R" if side == "L" else "L"].stepping, lowest_gap])
@@ -1080,6 +1488,9 @@ func _check(p: Dictionary, dt: float) -> void:
 		prev["ankle" + side] = ankle
 		sup_gap[side] = lowest_gap
 	_check_support(p, dt, walking, sup_gap)
+	_climb_row(p, dt, walking)     # (motion 10 r1) J130-J135
+	_land_row(p, dt, walking, sup_gap)     # (motion 10 r2) J140-J143
+	_snap_row(p, dt, walking)     # (motion 10 r2 drawn) J152-J158
 	# J8 self contact
 	var L: Dictionary = p.legL.ik
 	var R: Dictionary = p.legR.ik
@@ -1095,6 +1506,8 @@ func _check(p: Dictionary, dt: float) -> void:
 	if OS.has_environment("BS_TRACE") and p.has("skel"): _trace_arm(p)
 	_check_wave(p, dt)
 	_check_head(p, dt)     # (head upgrade)
+	_check_lengths(p)     # (Route A lever 1) J120
+	_check_foot_mesh(p)     # (Route A lever 3a) J121, under AO_GIRL_BODY=mpfb
 	if cur.opts.has("act"): _check_act(p, dt)
 	_rf_check(p, dt)     # (reflex)
 	for side in ["L", "R"]:
@@ -1141,7 +1554,7 @@ func _check_support(p: Dictionary, dt: float, walking: bool, gaps: Dictionary) -
 		var ank: Vector3 = p["leg" + side].ik.eff
 		# (its distance to where the ankle lands: the swing's own way there only shrinks it once it is past its
 		# furthest; the clock runs while it is near and makes no more headway)
-		var d_land: float = ank.distance_to(Vector3(f.to.x, float(f.g1) + 0.052, f.to.z))
+		var d_land: float = ank.distance_to(Vector3(f.to.x, float(f.g1) + 0.052 + rig.fd_ank, f.to.z))
 		if not (judged and f.stepping):
 			st.erase("hv" + side); st.near[side] = 0.0
 		else:
@@ -1161,6 +1574,1272 @@ func _check_support(p: Dictionary, dt: float, walking: bool, gaps: Dictionary) -
 			st.late_n += int(pl.land_late) - int(st.late)
 			_fail("J75", "a swing put down by the wait cap, not arrived")
 		st.late = int(pl.land_late)
+
+# ---------------------------------------------------------------- (r6 elbows) J94, every case
+## Gary 12 Dec, B91c front at t=15.6 (screenshot r6_elbows/gary_elbows_screenshot.png): "arms are bent the wrong way".
+## J94 elbow side   every tick of every case, each drawn arm bent more than J94_FLEX: the elbow (its offset from the
+##                  shoulder-to-wrist line, the bend plane's elbow side) points at most J94_RANGE.x deg from the arm's
+##                  anatomical middle, J94_RANGE.y toward a hand held in front (where the upper arm turns most freely).
+##                  Negative flexion is that: the forearm folding to the far side, the elbow pointing the wrong way.
+##                  The middle, in the trunk's frame (x out, y toward the head, z toward the belly): J94_MID_OUT out and,
+##                  by the shoulder-to-wrist line's rise along the trunk, J94_MID_BEL toward the back (-) or front (+): an
+##                  arm along her flank points its elbow back, out to her side back, overhead out and forward.
+##                  Independent of the rig's limit (body_math elbow_limit): this frame is the drawn skeleton's own (the
+##                  neck over the waist, the shoulders' line), not the chest bone's. Planted: --fault elbowflip (every
+##                  elbow mirrored across its shoulder-to-wrist line after the rig's limit: the pole flipped)
+##                  JUDGEMENT, measured over all 119 cases at 30 Hz before the limit: the backward elbows (B91c/d at rest
+##                  149-164, B44 trail 146-158, B90 wall 178, B50/B97 lying back 126-168) against the most of any other arm
+##                  109 (B27 breach), the range set between
+const J94_FLEX := 15.0
+const J94_RANGE := Vector2(118.0, 160.0)
+const J94_MID_OUT := 0.5
+const J94_MID_BEL := [Vector2(-1.0, -1.0), Vector2(0.0, -0.8), Vector2(0.5, 0.0), Vector2(1.0, 0.8)]
+func _elbow_row(sk: Dictionary) -> void:
+	if not (sk.has("neck_lower") and sk.has("spine_01")): return
+	var axis: Vector3 = ((sk["neck_lower"] as Transform3D).origin - (sk["spine_01"] as Transform3D).origin).normalized()
+	var rt: Vector3 = (sk["upperarm_r"] as Transform3D).origin - (sk["upperarm_l"] as Transform3D).origin
+	rt = (rt - axis * rt.dot(axis)).normalized()
+	var bel := axis.cross(rt)
+	if not rec.has("elb"): rec.elb = {"worst": 0.0, "t": 0.0, "k": "", "flex": 0.0, "turn": 0.0, "n": 0}
+	var eb: Dictionary = rec.elb
+	for k in ["L", "R"]:
+		var sd: String = k.to_lower()
+		var out := rt * (-1.0 if k == "L" else 1.0)
+		var S: Vector3 = (sk["upperarm_" + sd] as Transform3D).origin
+		var E: Vector3 = (sk["lowerarm_" + sd] as Transform3D).origin
+		var W: Vector3 = (sk["hand_" + sd] as Transform3D).origin
+		eb.turn = maxf(float(eb.turn), float(rig.elbow_turn.get(k, 0.0)) if rig != null and "elbow_turn" in rig else 0.0)
+		var flex := _flex(S, E, W)
+		if flex <= J94_FLEX: continue
+		var d := W - S; var o := E - S
+		var dl := Vector3(d.dot(out), d.dot(axis), d.dot(bel)).normalized()
+		var ol := Vector3(o.dot(out), o.dot(axis), o.dot(bel))
+		var op := ol - dl * ol.dot(dl)
+		if op.length() < 1e-5: continue
+		var bz := 0.0
+		for i in range(1, J94_MID_BEL.size()):
+			var p0: Vector2 = J94_MID_BEL[i - 1]; var p1: Vector2 = J94_MID_BEL[i]
+			if dl.y <= p1.x or i == J94_MID_BEL.size() - 1:
+				bz = lerpf(p0.y, p1.y, clampf((dl.y - p0.x) / (p1.x - p0.x), 0.0, 1.0)); break
+		var mid := Vector3(J94_MID_OUT, 0.0, bz)
+		mid = (mid - dl * mid.dot(dl)).normalized()
+		var a := rad_to_deg(acos(clampf(op.normalized().dot(mid), -1.0, 1.0)))
+		var lim := lerpf(J94_RANGE.x, J94_RANGE.y, smoothstep(0.5, 0.9, dl.z))
+		if a - lim > float(eb.worst) - float(eb.get("lim", 0.0)) or eb.k == "":
+			eb.worst = a; eb.lim = lim; eb.t = t; eb.k = k; eb.flex = flex
+		if a > lim:
+			eb.n += 1
+			_fail("J94", "%s elbow points %.0f deg off its anatomical side (at most %.0f; elbow %.0f deg, the forearm folded the wrong way)" % [k, a, lim, flex])
+
+# ---------------------------------------------------------------- (fingers 0.1) J99, every case
+## J121 foot mesh (Route A lever 3a): the MPFB mesh's sole against the rig's contact points, see the header
+const FM_TOL := 0.005
+const FM_GROUND := 0.010
+const FM_SLIDE := 0.015
+const FM_FIRM := 0.004       # J121 (c): the rig's plate counts as planted within this of its rest gap over the ground
+const FM_GLB := "res://assets/girl/route_a/girl_body.glb"
+const FM_BIND := "res://assets/girl/route_a/girl_body_bind.json"
+static var fm_mesh := {}      # loaded once: {"rest": {bone: Transform3D}, "v": PackedVector3Array, "bones": [names per vertex x4], "w": PackedFloat32Array, "tris": {side: [[i0,i1,i2], ...]}}
+var fm_pts := {}              # per side: [[plate point (foot frame), i0, i1, i2, bary, on_toe]] for this rig's plate
+func _fm_load() -> bool:
+	if not fm_mesh.is_empty(): return fm_mesh.get("ok", false)
+	fm_mesh.ok = false
+	if not (ResourceLoader.exists(FM_GLB) and FileAccess.file_exists(FM_BIND)): return false
+	var bind: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(FM_BIND))
+	var rest := {}
+	for n in bind.bones:
+		var f: Dictionary = bind.bones[n]
+		var v3 := func(a: Array) -> Vector3: return Vector3(float(a[0]), float(a[1]), float(a[2]))
+		rest[n] = Transform3D(Basis(v3.call(f.x), v3.call(f.y), v3.call(f.z)), v3.call(f.o))
+	var inst: Node = (load(FM_GLB) as PackedScene).instantiate()
+	var src_skel: Skeleton3D = inst.find_children("*", "Skeleton3D", true, false)[0]
+	var lod0: MeshInstance3D = null
+	for mi in inst.find_children("*", "MeshInstance3D", true, false):
+		if String(mi.name).ends_with("LOD0"): lod0 = mi
+	if lod0 == null: inst.free(); return false
+	var names := []
+	for i in lod0.skin.get_bind_count():
+		var nm := String(lod0.skin.get_bind_name(i))
+		if nm == "" or not rest.has(nm): nm = src_skel.get_bone_name(lod0.skin.get_bind_bone(i))
+		names.append(nm)
+	var arr: Array = (lod0.mesh as ArrayMesh).surface_get_arrays(0)
+	inst.free()
+	var vb: PackedInt32Array = arr[Mesh.ARRAY_BONES]
+	var vw: PackedFloat32Array = arr[Mesh.ARRAY_WEIGHTS]
+	var vv: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+	var idx: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
+	var nb: int = vb.size() / vv.size()
+	var bn := []
+	for i in vb.size(): bn.append(names[vb[i]])
+	var tris := {"l": [], "r": []}
+	var foot_w := func(i: int, sd: String) -> float:
+		var w := 0.0
+		for k in nb:
+			if bn[i * nb + k] in ["foot_" + sd, "ball_" + sd]: w += vw[i * nb + k]
+		return w
+	for sd in ["l", "r"]:
+		var on := {}
+		for i in vv.size():
+			if vv[i].y < 0.12 and foot_w.call(i, sd) > 0.3: on[i] = true
+		for t3 in range(0, idx.size(), 3):
+			if on.has(idx[t3]) and on.has(idx[t3 + 1]) and on.has(idx[t3 + 2]): tris[sd].append([idx[t3], idx[t3 + 1], idx[t3 + 2]])
+	fm_mesh = {"ok": true, "rest": rest, "v": vv, "bones": bn, "w": vw, "nb": nb, "tris": tris}
+	return true
+## the closest point of triangle abc to p, as barycentric weights (Ericson, Real-Time Collision Detection 5.1.5)
+static func _tri_bary(p: Vector3, a: Vector3, b: Vector3, c: Vector3) -> Vector3:
+	var ab := b - a; var ac := c - a; var ap := p - a
+	var d1 := ab.dot(ap); var d2 := ac.dot(ap)
+	if d1 <= 0.0 and d2 <= 0.0: return Vector3(1, 0, 0)
+	var bp := p - b; var d3 := ab.dot(bp); var d4 := ac.dot(bp)
+	if d3 >= 0.0 and d4 <= d3: return Vector3(0, 1, 0)
+	var vc := d1 * d4 - d3 * d2
+	if vc <= 0.0 and d1 >= 0.0 and d3 <= 0.0: var v := d1 / (d1 - d3); return Vector3(1 - v, v, 0)
+	var cp := p - c; var d5 := ab.dot(cp); var d6 := ac.dot(cp)
+	if d6 >= 0.0 and d5 <= d6: return Vector3(0, 0, 1)
+	var vb := d5 * d2 - d1 * d6
+	if vb <= 0.0 and d2 >= 0.0 and d6 <= 0.0: var w := d2 / (d2 - d6); return Vector3(1 - w, 0, w)
+	var va := d3 * d6 - d5 * d4
+	if va <= 0.0 and (d4 - d3) >= 0.0 and (d5 - d6) >= 0.0: var w2 := (d4 - d3) / ((d4 - d3) + (d5 - d6)); return Vector3(0, 1 - w2, w2)
+	var dn := 1.0 / (va + vb + vc); var v2 := vb * dn; var w3 := vc * dn
+	return Vector3(1 - v2 - w3, v2, w3)
+## a mesh vertex skinned on the drawn skeleton (world), as body_model.gd: each bone's pose times its rest frame's inverse
+func _fm_skin(i: int, sk: Dictionary) -> Vector3:
+	var out := Vector3.ZERO
+	var nb: int = fm_mesh.nb
+	var v: Vector3 = fm_mesh.v[i]
+	for k in nb:
+		var w: float = fm_mesh.w[i * nb + k]
+		if w <= 0.0: continue
+		var b: String = fm_mesh.bones[i * nb + k]
+		if not sk.has(b): return Vector3(NAN, NAN, NAN)
+		var x: Transform3D = sk[b]
+		out += w * (Transform3D(x.basis.orthonormalized(), x.origin) * ((fm_mesh.rest[b] as Transform3D).affine_inverse() * v))
+	return out
+func _fm_rig_pt(sk: Dictionary, sd: String, e: Vector3, on_toe: bool) -> Vector3:
+	if on_toe:
+		var bm: Transform3D = sk["ball_" + sd]
+		return Transform3D(bm.basis.orthonormalized(), bm.origin) * (e - Vector3(0, 0.11 + rig.fd_ball, -0.046 + rig.fd_line))
+	var fm: Transform3D = sk["foot_" + sd]
+	return Transform3D(fm.basis.orthonormalized(), fm.origin) * e
+func _check_foot_mesh(p: Dictionary) -> void:
+	if OS.get_environment("AO_GIRL_BODY") != "mpfb" or BodyLengths.foot_plate().is_empty() or not p.has("skel"): return
+	if not _fm_load(): return
+	var sk: Dictionary = p.skel
+	if not sk.has("foot_l") or not sk.has("ball_l"): return
+	if not rec.has("fm"):
+		# (a) the plate on the mesh, once per case (the rig's plate: --fault foot changes it), in the rest pose
+		rec.fm = {"stance": {}}
+		fm_pts = {}
+		var worst := 0.0; var worst_who := ""
+		for sd in ["l", "r"]:
+			var rf: Transform3D = fm_mesh.rest["foot_" + sd]
+			var lst := []
+			# (the plate's points, and the ball of the foot on the plate's plane: the slide's forefoot point, as J7's)
+			for e in rig.sole_pts + [Vector3(0, 0.11 + rig.fd_ball, -0.048 - rig.fd_ank)]:
+				var pr: Vector3 = rf * e
+				var best := INF; var bt: Array = []; var bb := Vector3.ZERO
+				for tr in fm_mesh.tris[sd]:
+					var a: Vector3 = fm_mesh.v[tr[0]]; var b: Vector3 = fm_mesh.v[tr[1]]; var c: Vector3 = fm_mesh.v[tr[2]]
+					var bc := _tri_bary(pr, a, b, c)
+					var d := pr.distance_to(a * bc.x + b * bc.y + c * bc.z)
+					if d < best: best = d; bt = tr; bb = bc
+				lst.append([e, bt[0], bt[1], bt[2], bb, (e as Vector3).y > 0.11 + rig.fd_ball + 0.001])
+				if best > worst: worst = best; worst_who = "%s plate point %s" % [sd, (e as Vector3).snappedf(0.001)]
+			fm_pts[sd] = lst
+			# the sole's contact (within 4 mm of the underside) past the plate's ends
+			var under: float = -0.052 - rig.fd_ank
+			var hy: float = -0.026 - rig.fd_heel; var ty: float = 0.142 + rig.fd_toe
+			var inv := rf.affine_inverse()
+			var seen := {}
+			for tr in fm_mesh.tris[sd]:
+				for i in tr:
+					if seen.has(i): continue
+					seen[i] = true
+					var lv: Vector3 = inv * (fm_mesh.v[i] as Vector3)
+					if lv.z > under + 0.004: continue
+					var past := maxf(hy - lv.y, lv.y - ty)
+					if past > worst: worst = past; worst_who = "%s sole %.0f mm past the plate's %s" % [sd, past * 1000.0, "heel" if lv.y < hy else "toe"]
+		rec.fm.rest = worst
+		_w("fm_rest", worst * 1000.0)
+		if worst > FM_TOL: _fail("J121", "rest pose: %s, %.1f mm off the mesh's sole (at most %.0f)" % [worst_who, worst * 1000.0, FM_TOL * 1000.0])
+	# (b) the skinned mesh against the rig, every tick
+	var worst_d := 0.0; var who := ""
+	var mesh_pts := {}
+	var rig_pts := {}
+	for sd in ["l", "r"]:
+		var mp := []; var rp := []
+		for it in fm_pts[sd]:
+			var bc: Vector3 = it[4]
+			var m: Vector3 = _fm_skin(it[1], sk) * bc.x + _fm_skin(it[2], sk) * bc.y + _fm_skin(it[3], sk) * bc.z
+			var r: Vector3 = _fm_rig_pt(sk, sd, it[0], it[5])
+			mp.append(m); rp.append(r)
+			var d := m.distance_to(r)
+			if d > worst_d: worst_d = d; who = "%s %s" % [sd, (it[0] as Vector3).snappedf(0.001)]
+		mesh_pts[sd] = mp; rig_pts[sd] = rp
+	_w("fm_skin", worst_d * 1000.0)
+	if worst_d > FM_TOL + rec.fm.rest: _fail("J121", "the skinned mesh sole %.1f mm off the rig's contact point (%s)" % [worst_d * 1000.0, who])
+	# (c) walking, a planted foot whose plate is firmly on the ground (the rig's lowest sole point within FM_FIRM of its rest gap over
+	# the ground): the mesh sole on the ground too, and not sliding more than the bar, or than the rig's own plate does
+	# (that slide is the motion's, J7's)
+	if not p.mode.begins_with("shore") or body.motor.swimmer.shore_is_airborne: rec.fm.stance = {}; return
+	for side in ["L", "R"]:
+		var sd: String = side.to_lower()
+		var f = rig.world_foot_placer.feet[side]
+		var rg: float = float(rec.get("rig_gap", {}).get(side, INF))
+		if f.stepping or not (rg <= SOLE_REST + FM_FIRM): rec.fm.stance.erase(side); continue
+		var mp: Array = mesh_pts[sd]
+		var low := INF
+		for q in mp:
+			var h: Dictionary = wq.ray_down(q.x, q.z, q.y + 0.6, 2.0)
+			if not h.is_empty(): low = minf(low, q.y - h.position.y)
+		if is_finite(low):
+			_w("fm_ground", absf(low) * 1000.0)
+			if absf(low) > FM_GROUND: _fail("J121", "planted foot%s: the mesh sole's lowest point %.0f mm %s the ground" % [side, absf(low) * 1000.0, "over" if low > 0.0 else "under"])
+		var heel: Vector3 = mp[0]; var ball: Vector3 = mp[7]     # the heel end; the ball (J7's two points)
+		var rh: Vector3 = rig_pts[sd][0]; var rb: Vector3 = rig_pts[sd][7]     # the rig's own, from the same moment
+		var fdt: float = f.down_t
+		if rec.fm.stance.has(side) and fdt < float(rec.fm.stance[side].down_t): rec.fm.stance.erase(side)
+		if not rec.fm.stance.has(side): rec.fm.stance[side] = {"heel": heel, "ball": ball, "rh": rh, "rb": rb, "down_t": fdt}
+		var st: Dictionary = rec.fm.stance[side]
+		st.down_t = fdt
+		var sl := minf(Vector2(heel.x - st.heel.x, heel.z - st.heel.z).length(), Vector2(ball.x - st.ball.x, ball.z - st.ball.z).length())
+		_w("fm_slide", sl * 1000.0)
+		# (the rig's plate over the same stretch: a planted foot the rig itself moves, as its pivot going from the ball to
+		# the heel on a 30 deg ramp (3.3 cm in a tick, B35 at 120 Hz, the stand-in's plate as much), is the rig's, J7's)
+		var rsl: float = minf(Vector2(rh.x - st.rh.x, rh.z - st.rh.z).length(), Vector2(rb.x - st.rb.x, rb.z - st.rb.z).length())
+		rsl = maxf(rsl, float(rec.get("rig_slide", {}).get(side, 0.0)))
+		if sl > FM_SLIDE and sl > rsl + FM_TOL: _fail("J121", "planted foot%s: the mesh sole slid %.0f mm (the rig's plate %.0f)" % [side, sl * 1000.0, rsl * 1000.0])
+
+## J120 lengths (Route A lever 1): the drawn skeleton against the measured table, see the header
+func _check_lengths(p: Dictionary) -> void:
+	if not p.has("skel"): return
+	var sk: Dictionary = p.skel
+	var o := func(b: String) -> Vector3: return (sk[b] as Transform3D).origin
+	var want := {}     # name: [drawn, measured]
+	for sd in ["l", "r"]:
+		if not sk.has("lowerarm_" + sd): continue
+		want["upper arm " + sd] = [o.call("upperarm_" + sd).distance_to(o.call("lowerarm_" + sd)), LEN.upper_arm_len]
+		want["forearm " + sd] = [o.call("lowerarm_" + sd).distance_to(o.call("hand_" + sd)), LEN.forearm_len]
+		want["thigh " + sd] = [o.call("thigh_" + sd).distance_to(o.call("calf_" + sd)), LEN.thigh_len]
+		want["shin " + sd] = [o.call("calf_" + sd).distance_to(o.call("foot_" + sd)), LEN.shin_len]
+		if sk.has("middle_01_" + sd):
+			want["hand " + sd] = [o.call("hand_" + sd).distance_to(o.call("middle_01_" + sd)), LEN.hand_len]
+			for f in ["index", "middle", "ring", "pinky", "thumb"]:
+				var ml: Array = LEN.thumb_len if f == "thumb" else (LEN.fingers[f] as Array)[1]
+				for i in 2:
+					want["%s %d %s" % [f, i + 1, sd]] = [o.call("%s_0%d_%s" % [f, i + 1, sd]).distance_to(o.call("%s_0%d_%s" % [f, i + 2, sd])), float(ml[i])]
+	if sk.has("neck_upper"):
+		want["neck_lower"] = [o.call("neck_lower").distance_to(o.call("neck_upper")), LEN.neck_seg]
+	if cur.name.begins_with("B1 ") and t > 1.0 and rig.world_foot_placer.feet.L.stepping == false and rig.world_foot_placer.feet.R.stepping == false:
+		var sp := _spans(p)
+		want["pelvis-waist"] = [sp.pelvis_waist, LEN.pelvis_waist_len]
+		want["waist-chest"] = [sp.waist_chest, LEN.waist_chest_len]
+		want["chest-neck"] = [sp.chest_neck, LEN.neck_len]
+		want["shoulder half width"] = [sp.shoulders * 0.5, LEN.shoulder_half_w]
+		want["hip half width"] = [sp.hips * 0.5, LEN.hip_half_w]
+	for k in want:
+		var r: float = float(want[k][0]) / float(want[k][1]) - 1.0
+		_w("len_err", absf(r) * 100.0)
+		if absf(r) > LEN_TOL:
+			_fail("J120", "%s %.1f mm against the measured %.1f (%+.1f %%, at most %.0f %%)" % [k, float(want[k][0]) * 1000.0, float(want[k][1]) * 1000.0, r * 100.0, LEN_TOL * 100.0])
+
+## J99 fingers  (thread "Give the girl real fingers and spine"; ceiling critique r5 section 4: "fingertip contact; a relaxed
+##              curl in the carried and trailing hand, opening into the reach, removes the paddle look in every swim frame;
+##              grip on the dolphin's fin"). Measured on the DRAWN finger bones (skel, core/m04_body/hand_rig.gd), every
+##              tick of every case; the hand's state (free / stroke / reach / surface / grip / rest) from the rig's finger dbg.
+##  anatomy    every joint inside MCP FG_MCP, PIP FG_PIP, DIP FG_DIP deg (flexion +), the 30 finger bones present
+##  free curl  a free hand in the water (not reaching, not on a surface, not riding): the four fingers' mean flexion
+##             (MCP+PIP+DIP) inside FG_FREE deg (not the mitt, not a fist) on every tick, and the pinky at least
+##             FG_CASCADE deg more flexed than the index on FG_CASCADE_SHARE of them (the resting cascade)
+##  no mirror  both hands free for FG_MIRROR_MIN s or more: their mean flexion differs by FG_MIRROR deg or more on at least
+##             FG_MIRROR_SHARE of those ticks
+##  reach      a hand that reaches for a surface opens: its curl at the least during the reach at most FG_OPEN of its free mean
+##  surface    on a surface no finger joint or pad inside the sand by more than FG_SINK (skin radius counted), and with the
+##             palm down (the reflex's contact) at least 3 of 4 fingertips within FG_PAD of the sand on FG_PAD_SHARE of
+##             those ticks; the fingers spread FG_SPREAD deg more than when free (index to pinky)
+##  grip       riding (ride_ride, after FG_GRIP_T s): mean flexion at least FG_GRIP deg (the fingers wrap the grip)
+##  smooth     no finger joint turns faster than FG_RATE deg/s over one 30 Hz frame; no joint reverses (1 deg or more) more than FG_REV times in 0.5 s
+const FG_MCP := Vector2(-30.5, 90.5)
+const FG_PIP := Vector2(-0.5, 110.5)
+const FG_DIP := Vector2(-15.5, 80.5)
+const FG_FREE := Vector2(40.0, 160.0)
+const FG_CASCADE := 8.0
+const FG_CASCADE_SHARE := 0.90
+const FG_MIRROR := 2.0
+const FG_MIRROR_SHARE := 0.50
+const FG_MIRROR_MIN := 3.0
+const FG_OPEN := 0.60
+const FG_SINK := 0.003
+const FG_PAD := 0.008
+const FG_PAD_SHARE := 0.80
+const FG_SPREAD := 5.0
+const FG_GRIP := 120.0
+const FG_GRIP_T := 0.5
+const FG_RATE := 720.0
+const FG_RATE_DT := 1.0 / 30.0
+const FG_REV := 4
+const FG_NAMES := ["index", "middle", "ring", "pinky"]
+static func _fg_flex(prev: Transform3D, d: Vector3) -> float:
+	return rad_to_deg(atan2(d.dot(prev.basis.z.normalized()), d.dot(prev.basis.y.normalized())))
+## (spine r2) J100 girdle: each shoulder joint (upperarm origin) in the rib cage's frame (spine_03: y up the spine, z to
+## the back): its range up/down and forward/back over the case (scapula elevation and protraction riding the arm)
+func _girdle_row(p: Dictionary) -> void:
+	var sk: Dictionary = p.skel
+	if not rec.has("gd"): rec.gd = {"L": [Vector3.INF, -Vector3.INF], "R": [Vector3.INF, -Vector3.INF], "tw": [], "ro": [], "t": 0.0}
+	# (spine r2) twist: the rib cage's x against the pelvis's x about the spine's line; roll: the pelvis's x against level
+	var pel: Transform3D = sk.pelvis
+	var c3: Transform3D = sk.spine_03
+	var ax := (c3.origin - pel.origin).normalized()
+	var px := pel.basis.x.normalized(); px = (px - ax * px.dot(ax)).normalized()
+	var cx := c3.basis.x.normalized(); cx = (cx - ax * cx.dot(ax)).normalized()
+	rec.gd.tw.append(rad_to_deg(px.signed_angle_to(cx, ax)))
+	rec.gd.ro.append(rad_to_deg(asin(clampf(pel.basis.x.normalized().dot(Vector3.UP), -1.0, 1.0))))
+	var c: Transform3D = sk.spine_03
+	var cb := c.basis.orthonormalized()
+	for k in ["L", "R"]:
+		var q: Vector3 = cb.inverse() * ((sk["upperarm_" + k.to_lower()] as Transform3D).origin - c.origin)
+		var r: Array = rec.gd[k]
+		r[0] = Vector3(minf(r[0].x, q.x), minf(r[0].y, q.y), minf(r[0].z, q.z)); r[1] = Vector3(maxf(r[1].x, q.x), maxf(r[1].y, q.y), maxf(r[1].z, q.z))
+
+# ---------------------------------------------------------------- (motion10 r1, r2) J136-J138, every case
+## Critique r0 fault 1 (plans/girl_body/motion10/r0/critique_r0.md): "mode changes snap the whole body upright in 3 to 8
+## frames": B17 f653-f656 (prone swim to standing, 0.1 s), B51d f853-f861 (the dolphin's release), B25 f254-f258 (40 deg at
+## the surface). The reference keeps momentum through every change: the trunk pitches over 0.6-1.0 s.
+## J136 / J137 mode pitch (J136 its rate, J137 its change of rate)   what a viewer sees: the drawn trunk's line (pelvis to the base of the neck) in the WORLD, its pitch
+##                   in her own upright plane (the vertical plane square to her shoulders' line; summed by its steps,
+##                   so it runs on through plumb: a body tipping over backwards does not fold the angle. motion10 r2b:
+##                   round 1 read the line's height over the horizon and turned its sign when the level part of the
+##                   line reversed between two ticks, which a pass BESIDE plumb never does at 60 Hz: see _mc_row).
+##                   Through every change of mode (MC_BEFORE before it to MC_AFTER after it) its rate stays under
+##                   MC_RATE and its change of rate under MC_ACC. The changes: she grounds or leaves the ground (swim to
+##                   stand, wade to swim), her eye leaves or meets the water (a breach, a fall into the water), her body's
+##                   activity changes phase (a ride's latch, ride, release; sitting down, lying down, rising).
+##                   RATE-FAIR as check_drawn's D1/D2: both are taken over one fixed time (MC_W, 0.1 s: two ticks at
+##                   20 Hz, twelve at 120), the pitch read at t - W/2, t + W/2 (rate) and t - W, t, t + W (its change)
+##                   by the samples' times (a frame the game skipped, B40, is a longer step, not a faster turn), so the
+##                   same motion reads the same at every tick rate and a one-tick step of s deg reads s / W deg/s,
+##                   s / W2 deg/s2 at any of them.
+##                   MC_RATE is the critique's (120 deg/s "outside an explicit flip"; there is none in the suite).
+##                   MC_ACC: the critique asks 300 deg/s2 between 30 Hz frames. Over this window the sit-down the
+##                   critique praises (B90, B91: "the sit and lie transitions are smooth") reads 484-513 on main and
+##                   the least of main's faults 697 (B22's breach); main's three named faults read 2900 (B17),
+##                   970 (B51d), 930 (B25). The line is between the two.
+##                   GATED (motion10 r2: entries as well as exits, critique r1 N3, N4): grounding (swim to stand),
+##                   leaving the ground (wade to swim: 281 deg/s on main, B17), a ride's latch (123-194 deg/s on main),
+##                   its ride, its release and after, sitting down, sitting, standing up. A tick inside a gated
+##                   change's window is judged whatever open change begins in it (leaving the ground her eye is over
+##                   the water for a moment).
+##                   OPEN, measured and printed in every case's line ("open mode changes"), not yet judged, each a
+##                   fault that stands (motion10 r2 mode/progress.md): her eye through the surface alone (B25 150 deg/s;
+##                   B22, B27, B47), lying down and rising (126 deg/s). An open phase stays open MC_OPEN_END after it
+##                   ends.
+## J138 mode legs    (motion10 r2; critique r1 N2 "swim to stand: legs snap under the body in 2 frames", B17 f653-f655)
+##                   through a gated change (to MC_LEG_AFTER after it: later the gait's own steps fill the window) each
+##                   drawn thigh's line, told in the pelvis' own frame, turns under MC_HIP (the critique's 400 deg/s;
+##                   main 527 at B17's stand-up, the walk's own steps up to 325), and each knee's bend changes under
+##                   MC_KNEE. The same fixed window (MC_W), so rate-fair as J136.
+##                   MC_KNEE bounds the knee and does not tell main from this: a leg that comes under her from trailing
+##                   behind, hips a hand above the floor, folds and opens again (527 deg/s, B17 22.05 s; main's weight
+##                   switch 452), and the walk's own step in the same case reaches 525. The critique's 400 is under the
+##                   gait's own.
+## J139 phase step   (motion10 r2; drawn frames, B51a-h, B96 at the tick a ride's latch ends: a foot's ball 88-173 mm in
+##                   one tick) the tick her activity changes phase (a ride's latch, ride, release; sitting down, up)
+##                   her drawn pelvis' frame turns no more than MC_STEP beyond what it turns in the tick before or
+##                   after: one pose handed to another must be the same body. Not a rate: a step is a step at any
+##                   tick. Planted: --fault ridelean (rig.ride_lean_fault: what is left of the turn when a latch ends
+##                   drawn as a hinge over the hip line where the latch drew a lean over the pelvis, set out from a
+##                   rate read over two rig steps, the pull not carried with the creature; also J137 on B51f at 20 Hz,
+##                   J15 on B51h at 120 Hz, check_drawn D1 on B51a-h and B96).
+##                   Planted for r2's (the entries, J138): --fault modeentry (rig.mode_entry_fault / the motor's config
+##                   mode_entry_fault: round 1's structure. Wading in and taking hold a blend weight is the turn, and
+##                   the legs change generator on one).
+##                   Planted: --fault modesnap (rig.mode_pitch_fault / the motor's config mode_pitch_fault: each mode's
+##                   pose owns the trunk's pitch again and a blend weight switches it, main's structure).
+const MC_W := 0.1
+const MC_RATE := 120.0
+const MC_ACC := 600.0
+const MC_BEFORE := 0.25
+const MC_AFTER := 1.5
+const MC_SETTLE := 0.75
+const MC_HIP := 400.0
+const MC_KNEE := 600.0
+const MC_STEP := 3.0          # deg (J139): a pelvis that turns smoothly at MC_ACC differs 1.5 deg between two 20 Hz ticks; the latch's end as round 2 first drew it stepped 6.7 (B51d) at any rate
+const MC_LEG_AFTER := 0.75    # s: a change's legs are judged until this long after it (ML_T 0.55 s and a margin; later the gait's own steps are in the window)
+const MC_OPEN_END := 0.5      # s: an open phase (a latch, lying down, rising) is open until this long after it ends
+func _mc_row(p: Dictionary) -> void:
+	var sk: Dictionary = p.skel
+	if not (sk.has("neck_lower") and sk.has("pelvis")): return
+	var u: Vector3 = ((sk["neck_lower"] as Transform3D).origin - (sk["pelvis"] as Transform3D).origin).normalized()
+	var h := Vector2(u.x, u.z)
+	if not rec.has("mc"): rec.mc = {"t": PackedFloat64Array(), "th": PackedFloat64Array(), "ev": [], "h": h, "sg": 1.0, "key": {},
+		"hl": PackedVector3Array(), "hr": PackedVector3Array(), "kl": PackedFloat64Array(), "kr": PackedFloat64Array(), "pq": []}
+	var mc: Dictionary = rec.mc
+	# (motion10 r2, J138) each thigh's line in the pelvis' own frame, each knee's bend
+	var pb: Basis = (sk["pelvis"] as Transform3D).basis.orthonormalized()
+	mc.pq.append(pb.get_rotation_quaternion())     # (J139)
+	for sd in ["l", "r"]:
+		if not (sk.has("thigh_" + sd) and sk.has("calf_" + sd) and sk.has("foot_" + sd)): continue
+		var th_: Vector3 = ((sk["calf_" + sd] as Transform3D).origin - (sk["thigh_" + sd] as Transform3D).origin).normalized()
+		var sh_: Vector3 = ((sk["foot_" + sd] as Transform3D).origin - (sk["calf_" + sd] as Transform3D).origin).normalized()
+		mc["h" + sd].append(pb.inverse() * th_)
+		mc["k" + sd].append(rad_to_deg(acos(clampf(th_.dot(sh_), -1.0, 1.0))))
+	# (motion10 r2b) the pitch is told in her own upright plane: the vertical plane square to her shoulders' line (its
+	# heading 'f': level, a quarter turn from the line through her two shoulder joints), th = atan2(u.y, u . f), summed
+	# by its steps so it runs on through plumb and past it.
+	# REASON (monkey seed 2001, 54.5 and 55.6 s; her trunk going over backwards in a breach and coming back): round 1
+	# read the line's height over the horizon (atan2(u.y, |h|)) and turned its sign over the tick the level part of the
+	# line reversed between two samples. A body passes plumb BESIDE it, never through it (here 5 deg to the side, her
+	# spine's side bend and her bank): the level part then swings round over several ticks (az -63, -13, +30, +56 deg
+	# at 60 Hz) and never reverses between two of them, so no sign was turned and the angle folded at its top: a trunk
+	# going steadily 87 -> 96 -> 106 -> 112 deg read 85 -> 83 -> 73 -> 64, a reversal of its rate that was not in the
+	# picture (J137 -1547 deg/s2 there; the true figure was 714 a quarter second later). And whether the reversal was
+	# seen depended on the tick: at 20 Hz the same pass does reverse between two samples. In her own plane a pass
+	# beside plumb is what it is, a steady turn; the angle depends on no tick. Her shoulders' line and not her hips':
+	# her pelvis yaws under her trunk (0.5 rad here, treading and turning), which would turn the plane with it.
+	# With her shoulders' line near plumb (lying on her side, a barrel roll) the plane is kept as it was, and comes back
+	# the way round that goes on from it.
+	var xs := Vector3.ZERO
+	if sk.has("upperarm_r") and sk.has("upperarm_l"): xs = (sk["upperarm_r"] as Transform3D).origin - (sk["upperarm_l"] as Transform3D).origin
+	var f := Vector2(xs.z, -xs.x)
+	if not mc.has("f"): mc.f = Vector2.ZERO; mc.fs = 1.0; mc.held = true; mc.acc = 0.0; mc.pth = NAN
+	if xs.length() > 1e-6 and f.length() > 0.3 * xs.length():
+		f = f.normalized() * float(mc.fs)
+		if bool(mc.held) and (mc.f as Vector2).length() > 0.5 and f.dot(mc.f) < 0.0: mc.fs = -float(mc.fs); f = -f
+		mc.f = f; mc.held = false
+	else:
+		mc.held = true
+	var th_now := atan2(u.y, h.dot(mc.f)) if (mc.f as Vector2).length() > 0.5 else atan2(u.y, h.length())
+	if is_finite(mc.pth): mc.acc = float(mc.acc) + wrapf(th_now - float(mc.pth), -PI, PI)
+	else: mc.acc = th_now
+	mc.pth = th_now
+	mc.h = h
+	mc.t.append(t); mc.th.append(rad_to_deg(float(mc.acc)))
+	var sw = body.motor.swimmer
+	var a = sw.get("act")
+	var key := {"ground": bool(sw.shore_grounded),
+		"air": _mc_air(sw),
+		"act": (str(a.kind) + ":" + str(a.phase)) if (a != null and a.kind != "") else ""}
+	for k in key:
+		if mc.key.has(k) and mc.key[k] != key[k]: mc.ev.append([t, "%s %s -> %s" % [k, str(mc.key[k]), str(key[k])]])
+	mc.key = key
+	if cur.opts.has("teleport") and rec.has("teleported") and not mc.has("tp"): mc.tp = t
+
+## her eye over the water, off the ground: "" no; "jump" off her feet (the shore's own airborne state: the land's);
+## "fall" swimming, and the surface will take her when she is back (m02 tread_would); "dive" swimming, and she asks to
+## dive (the player's stick or view: in head first, an explicit dive)
+static func _mc_air(sw) -> String:
+	if not bool(sw.config.has_surface) or bool(sw.shore_grounded) or sw.pos.y <= float(sw.config.surface_y): return ""
+	if bool(sw.shore_is_airborne): return "jump"
+	return "fall" if (sw.get("tread_would") == null or bool(sw.tread_would)) else "dive"
+
+static func _mc_at3(ts: PackedFloat64Array, v: PackedVector3Array, x: float, k0: int) -> Vector3:
+	var k := clampi(k0, 0, ts.size() - 2)
+	while k > 0 and ts[k] > x: k -= 1
+	while k < ts.size() - 2 and ts[k + 1] < x: k += 1
+	var d := ts[k + 1] - ts[k]
+	return v[k].lerp(v[k + 1], clampf((x - ts[k]) / d, 0.0, 1.0)).normalized() if d > 1e-9 else v[k]
+
+static func _mc_at(ts: PackedFloat64Array, th: PackedFloat64Array, x: float, k0: int) -> float:
+	var k := clampi(k0, 0, ts.size() - 2)
+	while k > 0 and ts[k] > x: k -= 1
+	while k < ts.size() - 2 and ts[k + 1] < x: k += 1
+	var d := ts[k + 1] - ts[k]
+	return lerpf(th[k], th[k + 1], clampf((x - ts[k]) / d, 0.0, 1.0)) if d > 1e-9 else th[k]
+
+## the change's class: 0 gated; 1 open (reported: see the header), and how long after it it is judged
+static func _mc_class(ev: String) -> Array:
+	if ev.begins_with("air "): return [0 if (ev == "air  -> fall" or ev == "air fall -> ") else 1, MC_AFTER]
+	for ph in ["rest:lie", "rest:rise"]:
+		if ev.ends_with("-> " + ph): return [1, MC_AFTER]
+		if ev.begins_with("act " + ph + " ->"): return [1, MC_OPEN_END]
+	return [0, MC_AFTER]
+
+func _mc_end() -> String:
+	if not rec.has("mc"): return ""
+	var mc: Dictionary = rec.mc
+	var ts: PackedFloat64Array = mc.t; var th: PackedFloat64Array = mc.th
+	if ts.size() < 8: return ""
+	var t_end: float = ts[ts.size() - 1]
+	var wr := [[0.0, 0.0, ""], [0.0, 0.0, ""]]; var wa := [[0.0, 0.0, ""], [0.0, 0.0, ""]]
+	var n_ev := [0, 0]
+	var evs: Array = mc.ev
+	for e in evs: n_ev[int(_mc_class(e[1])[0])] += 1
+	var legs: bool = mc.hl.size() == ts.size() and mc.hr.size() == ts.size()
+	var wh := [0.0, 0.0, ""]; var wk := [0.0, 0.0, ""]
+	var ei := -1     # each tick belongs to the latest change whose window has begun (a stand-up that follows a lunge is the stand-up's)
+	for k in ts.size():
+		var x := ts[k]
+		while ei + 1 < evs.size() and float(evs[ei + 1][0]) - MC_BEFORE <= x: ei += 1
+		if ei < 0 or x < MC_SETTLE + MC_W or x > t_end - MC_W: continue
+		var e: Array = evs[ei]
+		var cl: Array = _mc_class(e[1])
+		# (r2) a tick inside a GATED change's window is judged, whatever open change began after it (leaving the
+		# ground her eye is over the water for a moment: "air" at the same tick, B17 11.4 s)
+		var ej := ei
+		while cl[0] != 0 and str(e[1]).begins_with("air ") and ej > 0 and x <= float(evs[ej - 1][0]) + MC_AFTER:
+			ej -= 1
+			var cj: Array = _mc_class(evs[ej][1])
+			if cj[0] == 0 and x <= float(evs[ej][0]) + float(cj[1]):
+				e = evs[ej]; cl = cj
+		if x > float(e[0]) + float(cl[1]): continue
+		if mc.has("tp") and absf(x - float(mc.tp)) < 1.0: continue     # (B41: the game moved her 9 m, no motion of hers)
+		var c: int = cl[0]
+		if legs and c == 0 and x <= float(e[0]) + MC_LEG_AFTER:
+			for sd in ["l", "r"]:
+				var hv: PackedVector3Array = mc["h" + sd]
+				var hrate := rad_to_deg(_mc_at3(ts, hv, x - MC_W * 0.5, k).angle_to(_mc_at3(ts, hv, x + MC_W * 0.5, k))) / MC_W
+				var kv: PackedFloat64Array = mc["k" + sd]
+				var krate := (_mc_at(ts, kv, x + MC_W * 0.5, k) - _mc_at(ts, kv, x - MC_W * 0.5, k)) / MC_W
+				if hrate > float(wh[0]): wh = [hrate, x, e[1]]
+				if absf(krate) > absf(float(wk[0])): wk = [krate, x, e[1]]
+		var r := (_mc_at(ts, th, x + MC_W * 0.5, k) - _mc_at(ts, th, x - MC_W * 0.5, k)) / MC_W
+		var ac := (_mc_at(ts, th, x + MC_W, k) - 2.0 * th[k] + _mc_at(ts, th, x - MC_W, k)) / (MC_W * MC_W)
+		if absf(r) > absf(float(wr[c][0])): wr[c] = [r, x, e[1]]
+		if absf(ac) > absf(float(wa[c][0])): wa[c] = [ac, x, e[1]]
+	if absf(float(wr[0][0])) > MC_RATE:
+		t = float(wr[0][1]); _fail("J136", "trunk pitches %.0f deg/s in the world through a change of mode (%s; at most %.0f)" % [wr[0][0], wr[0][2], MC_RATE])
+	if absf(float(wa[0][0])) > MC_ACC:
+		t = float(wa[0][1]); _fail("J137", "trunk's pitch rate changes %.0f deg/s2 through a change of mode (%s; at most %.0f)" % [wa[0][0], wa[0][2], MC_ACC])
+	if float(wh[0]) > MC_HIP:
+		t = float(wh[1]); _fail("J138", "a thigh turns %.0f deg/s in the hip through a change of mode (%s; at most %.0f)" % [wh[0], wh[2], MC_HIP])
+	if absf(float(wk[0])) > MC_KNEE:
+		t = float(wk[1]); _fail("J138", "a knee bends %.0f deg/s through a change of mode (%s; at most %.0f)" % [wk[0], wk[2], MC_KNEE])
+	# (J139) the tick her activity changes phase: what her pelvis turns in it beyond the ticks either side of it
+	var pq: Array = mc.pq
+	var wp := [0.0, 0.0, ""]
+	if pq.size() == ts.size():
+		for e in evs:
+			if not str(e[1]).begins_with("act ") or int(_mc_class(e[1])[0]) != 0: continue
+			if mc.has("tp") and absf(float(e[0]) - float(mc.tp)) < 1.0: continue
+			if float(e[0]) < MC_SETTLE + MC_W: continue     # (as J136: the case's start, her body still settling where it was put down; B48-B50's approach begins at 0.33 s)
+			var k := ts.bsearch(float(e[0]) - 1e-6)
+			if k < 2 or k > ts.size() - 2: continue
+			var a1 := rad_to_deg((pq[k - 1] as Quaternion).angle_to(pq[k]))
+			var a0 := rad_to_deg((pq[k - 2] as Quaternion).angle_to(pq[k - 1]))
+			var a2 := rad_to_deg((pq[k] as Quaternion).angle_to(pq[k + 1]))
+			var st := a1 - maxf(a0, a2)
+			if st > float(wp[0]): wp = [st, e[0], e[1]]
+	if float(wp[0]) > MC_STEP:
+		t = float(wp[1]); _fail("J139", "her pelvis turns %.1f deg more in the tick her activity changes than in the ticks beside it (%s; at most %.1f)" % [wp[0], wp[2], MC_STEP])
+	t = t_end
+	if OS.has_environment("BS_MC"):
+		print("      MC %s gated worst: rate %.0f deg/s at %.2f (%s), change %.0f deg/s2 at %.2f (%s), hip %.0f, knee %.0f" % [cur.name.split(" ")[0], wr[0][0], wr[0][1], wr[0][2], wa[0][0], wa[0][1], wa[0][2], wh[0], wk[0]])
+		for e in evs: print("      MC %s %.3f %s" % [cur.name.split(" ")[0], e[0], e[1]])
+	var txt := "; mode changes: %d, trunk pitch rate max %.0f deg/s at %.2f s (%s), its change %.0f deg/s2 at %.2f s (%s)" % [n_ev[0], wr[0][0], wr[0][1], wr[0][2], wa[0][0], wa[0][1], wa[0][2]]
+	if pq.size() == ts.size() and float(wp[0]) > 0.0: txt += ", pelvis step %.1f deg at %.2f s" % [wp[0], wp[1]]
+	if legs and n_ev[0] > 0: txt += ", hip rate max %.0f deg/s at %.2f s, knee rate max %.0f deg/s at %.2f s" % [wh[0], wh[1], wk[0], wk[1]]
+	if n_ev[1] > 0: txt += "; open mode changes: %d, rate max %.0f deg/s at %.2f s (%s), its change %.0f deg/s2 at %.2f s (%s)" % [n_ev[1], wr[1][0], wr[1][1], wr[1][2], wa[1][0], wa[1][1], wa[1][2]]
+	return txt
+
+func _girdle_end() -> String:
+	if not rec.has("gd"): return ""
+	var t := "; girdle"
+	for k in ["L", "R"]:
+		var r: Array = rec.gd[k]
+		var d: Vector3 = (r[1] - r[0]) * 1000.0
+		t += " %s up %.0f fwd %.0f mm" % [k, d.y, d.z]
+	t += "; trunk twist p2p median %.1f deg, pelvis roll %.1f deg (1 s windows)" % [_win_p2p(rec.gd.tw), _win_p2p(rec.gd.ro)]
+	return t
+
+## (spine r2) mean z (to her back) of the two shoulder joints in the rib cage's frame, mm
+func _girdle_z(sk: Dictionary) -> float:
+	var c: Transform3D = sk.spine_03
+	var cb := c.basis.orthonormalized().inverse()
+	var zl: float = (cb * ((sk.upperarm_l as Transform3D).origin - c.origin)).z
+	var zr: float = (cb * ((sk.upperarm_r as Transform3D).origin - c.origin)).z
+	return (zl + zr) * 500.0
+
+## median over 1 s windows (after the first 2 s) of each window's peak to peak
+func _win_p2p(a: Array) -> float:
+	var n := maxi(1, tick)
+	var vals := []
+	var i := 2 * tick
+	while i + n <= a.size():
+		var lo := INF; var hi := -INF
+		for j in range(i, i + n): lo = minf(lo, float(a[j])); hi = maxf(hi, float(a[j]))
+		vals.append(hi - lo); i += n
+	if vals.is_empty(): return 0.0
+	vals.sort()
+	return float(vals[vals.size() / 2])
+
+func _finger_row(p: Dictionary, dt: float) -> void:
+	var sk: Dictionary = p.skel
+	if not rec.has("fg"):
+		rec.fg = {"n": 0, "free_n": 0, "free_bad": 0, "free_min": INF, "free_max": -INF, "casc_ok": 0, "both_n": 0, "mirror_ok": 0,
+			"reach_min": {"L": INF, "R": INF}, "free_sum": {"L": 0.0, "R": 0.0}, "free_c": {"L": 0, "R": 0},
+			"sink": 0.0, "sink_t": 0.0, "pad_n": 0, "pad_ok": 0, "spread_free": 0.0, "spread_free_n": 0, "spread_surf": 0.0, "spread_surf_n": 0,
+			"grip_n": 0, "grip_min": INF, "ride_t": 0.0, "rate": 0.0, "rate_t": 0.0, "rev": 0, "rev_t": 0.0, "prev": {}, "hist": {}, "anat": "", "missing": false}
+	var fg: Dictionary = rec.fg
+	if not sk.has("index_01_l"):
+		if not rig.thalassa_exact and rig.fingers_on: fg.missing = true
+		return
+	fg.n += 1
+	var dbg: Dictionary = rig.fingers.dbg
+	var mode: String = p.mode
+	if mode == "ride_ride": fg.ride_t += dt
+	var meanf := {}
+	for k in ["L", "R"]:
+		var sd: String = k.to_lower()
+		var hx: Transform3D = sk["hand_" + sd]
+		var hand := Transform3D(Basis(hx.basis.x, hx.basis.y, -hx.basis.z).orthonormalized(), hx.origin)     # z = the palm's side
+		var st: String = str((dbg.get(k, {}) as Dictionary).get("state", "free"))
+		var flexes := []; var abds := []
+		for nm in FG_NAMES:
+			var b1: Transform3D = sk[nm + "_01_" + sd]; var b2: Transform3D = sk[nm + "_02_" + sd]; var b3: Transform3D = sk[nm + "_03_" + sd]
+			var d1 := b1.basis.y.normalized(); var d2 := b2.basis.y.normalized(); var d3 := b3.basis.y.normalized()
+			var a := Vector3(_fg_flex(hand, d1), _fg_flex(b1, d2), _fg_flex(b2, d3))
+			if a.x < FG_MCP.x or a.x > FG_MCP.y or a.y < FG_PIP.x or a.y > FG_PIP.y or a.z < FG_DIP.x or a.z > FG_DIP.y:
+				if fg.anat == "": fg.anat = "%s %s MCP %.0f PIP %.0f DIP %.0f at %.2f s" % [k, nm, a.x, a.y, a.z, t]
+			flexes.append(a.x + a.y + a.z)
+			abds.append(rad_to_deg(atan2(d1.dot(hand.basis.x), d1.dot(hand.basis.y))) * (1.0 if k == "L" else -1.0))
+			# smooth: rate and reversals per joint
+			for j in 3:
+				var key := "%s%s%d" % [k, nm, j]
+				var v: float = a[j]
+				# (rate over one 30 Hz frame, FG_RATE_DT, as the other pop checks: the same measure at every tick rate)
+				var hw: Array = fg.hist.get(key, [])
+				var back := Vector2(NAN, NAN)
+				for qi in range(hw.size() - 1, -1, -1):
+					if t - (hw[qi] as Vector2).x >= FG_RATE_DT - 1e-6: back = hw[qi]; break
+				if fg.prev.has(key) and is_finite(back.x):
+					var r: float = absf(v - back.y) / (t - back.x)
+					if r > fg.rate:
+						fg.rate = r; fg.rate_t = t; fg.rate_k = key
+				fg.prev[key] = v
+				var h: Array = fg.hist.get(key, [])
+				h.append(Vector2(t, v))
+				while h.size() > 0 and t - h[0].x > 0.5: h.pop_front()
+				fg.hist[key] = h
+			# pads and joints vs the sand
+			if st in ["surface", "reach"] or (rig.fingers.dbg.get(k, {}) as Dictionary).get("plane", []).size() > 0:
+				var rad: float = 0.0062
+				for f in rig.fingers.fingers_def: if f[0] == nm: rad = f[3]
+				for q: Array in [[b2.origin, rad], [b3.origin, rad], [b3 * Vector3(0, _fg_len(nm, 2), 0), rad * 0.8]]:
+					var sy := _fg_sand_y(q[0])
+					if is_finite(sy):
+						var sink: float = (sy + float(q[1])) - (q[0] as Vector3).y
+						if sink > fg.sink:
+							fg.sink = sink; fg.sink_t = t
+		var mf := 0.0
+		for f in flexes: mf += f
+		mf /= 4.0
+		meanf[k] = mf
+		var spr: float = float(abds[0]) - float(abds[3])
+		if st == "free" and body.motor.swimmer.ground_walk_blend < 0.2 and mode == "swim":
+			fg.free_n += 1
+			fg.free_min = minf(fg.free_min, mf); fg.free_max = maxf(fg.free_max, mf)
+			if mf < FG_FREE.x or mf > FG_FREE.y: fg.free_bad += 1
+			if float(flexes[3]) - float(flexes[0]) >= FG_CASCADE: fg.casc_ok += 1
+			fg.free_sum[k] += float((dbg[k] as Dictionary).curl); fg.free_c[k] += 1
+			fg.spread_free += spr; fg.spread_free_n += 1
+		if st == "reach": fg.reach_min[k] = minf(fg.reach_min[k], float((dbg[k] as Dictionary).curl))
+		if st == "surface":
+			fg.spread_surf += spr; fg.spread_surf_n += 1
+			var ro: Dictionary = rig.reflex_out.get(k, {}) if rig._reflex_on() else {}
+			var pl: Array = (dbg[k] as Dictionary).get("plane", [])
+			if bool(ro.get("contact", false)) and pl.size() >= 2 and (pl[1] as Vector3).y > 0.7:     # pads on the sand (a wall's pads: not measured here)
+				fg.pad_n += 1
+				var near := 0
+				for nm in FG_NAMES:
+					var b3: Transform3D = sk[nm + "_03_" + sd]
+					var tip := b3 * Vector3(0, _fg_len(nm, 2), 0)
+					var sy2 := _fg_sand_y(tip)
+					var rad2 := 0.0062
+					for f in rig.fingers.fingers_def: if f[0] == nm: rad2 = f[3]
+					if is_finite(sy2) and tip.y - rad2 * 0.8 - sy2 <= FG_PAD: near += 1
+				if near >= 3: fg.pad_ok += 1
+		if st == "grip" and mode == "ride_ride" and fg.ride_t > FG_GRIP_T:
+			fg.grip_n += 1; fg.grip_min = minf(fg.grip_min, mf)
+	if meanf.size() == 2 and str((dbg.get("L", {}) as Dictionary).get("state", "")) == "free" and str((dbg.get("R", {}) as Dictionary).get("state", "")) == "free" and mode == "swim":
+		fg.both_n += 1
+		if absf(float(meanf.L) - float(meanf.R)) >= FG_MIRROR: fg.mirror_ok += 1
+	# reversals: count direction changes of 1 deg or more in each joint's last 0.5 s
+	for key in fg.hist:
+		var h: Array = fg.hist[key]
+		if h.size() < 3: continue
+		var n := 0; var dirn := 0; var ext: float = h[0].y
+		for q: Vector2 in h:
+			if dirn >= 0 and q.y < ext - 1.0:
+				if dirn > 0: n += 1
+				dirn = -1; ext = q.y
+			elif dirn <= 0 and q.y > ext + 1.0:
+				if dirn < 0: n += 1
+				dirn = 1; ext = q.y
+			elif (dirn > 0 and q.y > ext) or (dirn < 0 and q.y < ext): ext = q.y
+		if n > fg.rev: fg.rev = n; fg.rev_t = t; fg.rev_k = key
+## the ground just under a finger point (from 3 cm over it: a low ceiling or an upper bunk over her hand is not the ground)
+func _fg_sand_y(q: Vector3) -> float:
+	var h: Dictionary = wq.ray_down(q.x, q.z, q.y + 0.03, 0.3)
+	return NAN if h.is_empty() else float((h.position as Vector3).y)
+func _fg_len(nm: String, i: int) -> float:
+	for f in rig.fingers.fingers_def:
+		if f[0] == nm: return float(f[2][i])
+	return 0.01
+func _finger_end() -> String:
+	if not rec.has("fg"): return ""
+	var fg: Dictionary = rec.fg
+	if fg.missing: _fail("J99", "fingers: the 30 finger bones are missing from the skeleton")
+	if fg.n == 0: return ""
+	if fg.anat != "": _fail("J99", "fingers: a joint outside its anatomical range: " + fg.anat)
+	var txt := "; fingers: %d ticks" % fg.n
+	if fg.free_n > 0:
+		var cs: float = float(fg.casc_ok) / fg.free_n
+		txt += ", free %d ticks mean flex %.0f-%.0f deg (%d outside), cascade %.0f %%" % [fg.free_n, fg.free_min, fg.free_max, fg.free_bad, cs * 100.0]
+		if fg.free_bad > 0: _fail("J99", "fingers: a free hand's mean flexion %.0f-%.0f deg on %d ticks (inside %.0f-%.0f: not the mitt, not a fist)" % [fg.free_min, fg.free_max, fg.free_bad, FG_FREE.x, FG_FREE.y])
+		if cs < FG_CASCADE_SHARE: _fail("J99", "fingers: the pinky %.0f deg more flexed than the index on %.0f %% of free ticks (at least %.0f %%)" % [FG_CASCADE, cs * 100.0, FG_CASCADE_SHARE * 100.0])
+	var tk := 1.0 / float(tick)
+	if fg.both_n * tk >= FG_MIRROR_MIN:
+		var ms: float = float(fg.mirror_ok) / fg.both_n
+		txt += ", hands apart %.0f %% of %.1f s" % [ms * 100.0, fg.both_n * tk]
+		if ms < FG_MIRROR_SHARE: _fail("J99", "fingers: the two free hands within %.0f deg of each other on %.0f %% of %.1f s (mirror images; at most %.0f %%)" % [FG_MIRROR, (1.0 - ms) * 100.0, fg.both_n * tk, (1.0 - FG_MIRROR_SHARE) * 100.0])
+	for k in ["L", "R"]:
+		if fg.reach_min[k] < INF and fg.free_c[k] > 0:
+			var fm: float = fg.free_sum[k] / fg.free_c[k]
+			txt += ", %s reach curl %.2f (free %.2f)" % [k, fg.reach_min[k], fm]
+			if fg.reach_min[k] > FG_OPEN * fm: _fail("J99", "fingers: %s hand reached at curl %.2f, its free mean %.2f (opens to at most %.0f %%)" % [k, fg.reach_min[k], fm, FG_OPEN * 100.0])
+	txt += ", deepest pad %.1f mm" % (fg.sink * 1000.0)
+	if fg.sink > FG_SINK: _fail("J99", "fingers: a finger %.1f mm inside the sand at %.2f s (at most %.0f)" % [fg.sink * 1000.0, fg.sink_t, FG_SINK * 1000.0])
+	if fg.pad_n > 0:
+		var ps: float = float(fg.pad_ok) / fg.pad_n
+		txt += ", pads down %.0f %% of %d ticks" % [ps * 100.0, fg.pad_n]
+		if ps < FG_PAD_SHARE: _fail("J99", "fingers: 3 of 4 fingertips on the sand on %.0f %% of the palm's contact ticks (at least %.0f %%)" % [ps * 100.0, FG_PAD_SHARE * 100.0])
+	if fg.spread_surf_n > 0 and fg.spread_free_n > 0:
+		var dsp: float = fg.spread_surf / fg.spread_surf_n - fg.spread_free / fg.spread_free_n
+		txt += ", spread on a surface +%.0f deg" % dsp
+		if dsp < FG_SPREAD: _fail("J99", "fingers: spread on a surface only %.1f deg more than free (at least %.0f)" % [dsp, FG_SPREAD])
+	if fg.grip_n > 0:
+		txt += ", grip min %.0f deg" % fg.grip_min
+		if fg.grip_min < FG_GRIP: _fail("J99", "fingers: riding, the fingers' mean flexion %.0f deg (at least %.0f: they wrap the grip)" % [fg.grip_min, FG_GRIP])
+	txt += ", rate max %.0f deg/s, reversals %d/0.5 s" % [fg.rate, fg.rev]
+	if fg.rate > FG_RATE: _fail("J99", "fingers: a finger joint (%s) turned %.0f deg/s at %.2f s (at most %.0f)" % [fg.get("rate_k", "?"), fg.rate, fg.rate_t, FG_RATE])
+	if fg.rev > FG_REV: _fail("J99", "fingers: a finger joint reversed %d times in 0.5 s at %.2f s (%s; at most %d)" % [fg.rev, fg.rev_t, fg.get("rev_k", ""), FG_REV])
+	return txt
+
+# ---------------------------------------------------------------- (r7 ceiling) J96, B44
+## J96 low trail  (r7 ceiling, fault 2; critique ceiling_r5 section 3: B44 "the worst thing filmed": letting go at 10 s both legs
+##                dropped from trailing to level in one frame (toes 306 -> 148 mm), the feet then pointed straight down with the
+##                toes 48-56 mm over the sand for 1.2 s (a plank on tiptoe), the knees sagged to 70-87 mm (nearly a kneel), and
+##                the right arm swung up over her head, elbow 143 mm over the shoulder at 643 deg/s). B44 from LT_FROM s: her legs
+##                trail relaxed: the lowest toe tip at least LT_TOE over the sand and never falls more than LT_DROP in LT_DT s
+##                (at least one tick), the lowest knee at least LT_KNEE over it, each foot at most LT_FOOT deg off its shin's
+##                line (pointed along her legs, not stood on the sand); no elbow more than LT_ELBOW over its shoulder.
+##                Before (20/30/120 Hz): toes min 66 mm, drop 151-216 mm, knees 88-89 mm, feet 85 deg, elbow 188-196 mm
+const LT_FROM := 6.0
+const LT_TOE := 0.15
+const LT_DROP := 0.08
+const LT_DT := 1.0 / 30.0
+const LT_KNEE := 0.15
+const LT_FOOT := 50.0
+const LT_ELBOW := 0.15
+func _lowtrail_row(sk: Dictionary) -> void:
+	if t < LT_FROM - 1e-6: return
+	if not rec.has("lt"): rec.lt = []
+	var r := {"t": t, "toe": INF, "knee": INF, "foot": 0.0, "elb": -INF}
+	for sd in ["l", "r"]:
+		var kn: Vector3 = (sk["calf_" + sd] as Transform3D).origin; var an: Vector3 = (sk["foot_" + sd] as Transform3D).origin
+		var toe: Vector3 = (sk["ball_" + sd] as Transform3D).origin
+		var fy := _sand_y(toe); var ky := _sand_y(kn)
+		if is_finite(fy): r.toe = minf(r.toe, toe.y - fy)
+		if is_finite(ky): r.knee = minf(r.knee, kn.y - ky)
+		if (toe - an).length() > 1e-4 and (an - kn).length() > 1e-4: r.foot = maxf(r.foot, rad_to_deg((toe - an).angle_to(an - kn)))
+		r.elb = maxf(r.elb, (sk["lowerarm_" + sd] as Transform3D).origin.y - (sk["upperarm_" + sd] as Transform3D).origin.y)
+	(rec.lt as Array).append(r)
+func _lowtrail_end() -> String:
+	if not rec.has("lt") or (rec.lt as Array).size() < 2: return ""
+	var rows: Array = rec.lt
+	var dt := float(rows[1].t) - float(rows[0].t)
+	var n := maxi(1, roundi(LT_DT / dt))
+	var toe := INF; var knee := INF; var foot := 0.0; var elb := -INF; var drop := 0.0
+	var toe_t := NAN; var knee_t := NAN; var foot_t := NAN; var elb_t := NAN; var drop_t := NAN
+	for i in rows.size():
+		var r: Dictionary = rows[i]
+		if float(r.toe) < toe: toe = r.toe; toe_t = r.t
+		if float(r.knee) < knee: knee = r.knee; knee_t = r.t
+		if float(r.foot) > foot: foot = r.foot; foot_t = r.t
+		if float(r.elb) > elb: elb = r.elb; elb_t = r.t
+		if i + n < rows.size() and float(r.toe) - float(rows[i + n].toe) > drop: drop = float(r.toe) - float(rows[i + n].toe); drop_t = r.t
+	if toe < LT_TOE: _fail("J96", "low trail: a toe tip %.0f mm over the sand at %.2f s (at least %.0f: her legs trail, not stood on it)" % [toe * 1000.0, toe_t, LT_TOE * 1000.0])
+	if drop > LT_DROP: _fail("J96", "low trail: the toes fall %.0f mm in %.3f s at %.2f s (at most %.0f: no drop step)" % [drop * 1000.0, float(n) * dt, drop_t, LT_DROP * 1000.0])
+	if knee < LT_KNEE: _fail("J96", "low trail: a knee %.0f mm over the sand at %.2f s (at least %.0f: no kneel)" % [knee * 1000.0, knee_t, LT_KNEE * 1000.0])
+	if foot > LT_FOOT: _fail("J96", "low trail: a foot %.0f deg off its shin at %.2f s (at most %.0f: pointed along her legs)" % [foot, foot_t, LT_FOOT])
+	if elb > LT_ELBOW: _fail("J96", "low trail: an elbow %.0f mm over its shoulder at %.2f s (at most %.0f: no arm over her head)" % [elb * 1000.0, elb_t, LT_ELBOW * 1000.0])
+	return "; low trail from %.1f s: toes min %.0f mm (%.2f s), drop max %.0f mm per %.3f s (%.2f s), knees min %.0f mm (%.2f s), foot max %.0f deg (%.2f s), elbow over shoulder max %.0f mm (%.2f s)" % [
+		LT_FROM, toe * 1000.0, toe_t, drop * 1000.0, float(n) * dt, drop_t, knee * 1000.0, knee_t, foot, foot_t, elb * 1000.0, elb_t]
+
+func _elbow_end() -> String:
+	if not rec.has("elb"): return ""
+	var eb: Dictionary = rec.elb
+	return "; elbow side worst %.0f deg (range %.0f) %s at %.2f s, %d ticks past it, the rig's limit turned %.0f deg at most" % [eb.worst, float(eb.get("lim", 0.0)), eb.k, eb.t, eb.n, eb.turn]
+
+## J130-J135 climbing (motion 10 r1): stairs and slopes as a gait, see the header
+func _climb_floor(x: float, z: float, y: float) -> float:
+	var h: Dictionary = wq.ray_down(x, z, y + 0.4, 3.0)
+	return float(h.position.y) if not h.is_empty() else NAN
+
+func _climb_row(p: Dictionary, dt: float, walking: bool) -> void:
+	if not (cur.kind in ["stairs", "ramp"]) or cur.opts.has("act"): return
+	var pl = rig.world_foot_placer
+	var sw = body.motor.swimmer
+	if not rec.has("cl"): rec.cl = {"calm": 0.0, "t": 0.0, "pair": 0.0, "ds": 0.0, "ds_max": 0.0, "stall": 0.0, "stall_max": 0.0, "drop": 0.0,
+		"lean_s": 0.0, "slope_s": 0.0, "lean_t": 0.0, "step_s": 0.0, "step_n": 0, "land_bad": 0, "hist": [], "step": {"L": false, "R": false}, "last": {}}
+	var c: Dictionary = rec.cl
+	var pv: Vector3 = p.pelvisPos
+	var hist: Array = c.hist
+	hist.append([t, pv])
+	while hist.size() > 2 and t - float(hist[1][0]) >= CL_WIN - 1e-6: hist.pop_front()
+	var span: float = t - float(hist[0][0])
+	var vel: Vector3 = (pv - hist[0][1]) / span if span > 1e-6 else Vector3.ZERO
+	var hs: float = Vector2(vel.x, vel.z).length()
+	var grade := 0.0
+	var u := Vector2.ZERO
+	if hs > 0.3 and span >= CL_WIN - 1e-6:
+		u = Vector2(vel.x, vel.z) / hs
+		var g1: float = _climb_floor(pv.x + u.x * CL_SPAN, pv.z + u.y * CL_SPAN, pv.y)
+		var g0: float = _climb_floor(pv.x - u.x * CL_SPAN, pv.z - u.y * CL_SPAN, pv.y)
+		var gm: float = _climb_floor(pv.x, pv.z, pv.y)
+		# (the ground rises both behind her and ahead: coming onto a flight or over its top is not the climb these judge)
+		if is_finite(g0) and is_finite(g1) and is_finite(gm) and minf(g1 - gm, gm - g0) > CL_GRADE * CL_SPAN * 0.5: grade = (g1 - g0) / (2.0 * CL_SPAN)
+	var climbing: bool = walking and not sw.shore_is_airborne and grade > CL_GRADE and absf(float(sw.shore_yaw_rate)) < CL_TURN
+	c.calm = c.calm + dt if climbing else 0.0
+	var leg: float = p.legL.ik.root.distance_to(p.legL.ik.mid) + p.legL.ik.mid.distance_to(p.legL.ik.eff)
+	var gnd := {}
+	for side in ["L", "R"]:
+		var a: Vector3 = p["leg" + side].ik.eff
+		gnd[side] = _climb_floor(a.x, a.z, a.y)
+	if c.calm <= CL_GRACE:
+		c.ds = 0.0; c.stall = 0.0; c.last = {}
+		for side in ["L", "R"]: c.step[side] = bool(pl.feet[side].stepping)
+		return
+	c.t += dt
+	# J130, J131: the feet
+	var both: bool = not pl.feet.L.stepping and not pl.feet.R.stepping
+	c.ds = c.ds + dt if both else 0.0
+	c.ds_max = maxf(c.ds_max, c.ds)
+	if both and absf(float(gnd.L) - float(gnd.R)) < 0.02:
+		c.pair += dt
+		if c.pair > CL_PAIR_S + 1e-6: _fail("J130", "climbing with both feet planted on one level %.2f s (at most %.2f)" % [c.pair, CL_PAIR_S])
+	if c.ds > CL_DS_S + 1e-6: _fail("J131", "climbing, both feet planted %.2f s (at most %.2f)" % [c.ds, CL_DS_S])
+	for side in ["L", "R"]:
+		var f = pl.feet[side]
+		if c.step[side] and not f.stepping:     # a landing
+			var o: String = "R" if side == "L" else "L"
+			var rise: float = float(gnd[side]) - float(gnd[o])
+			# (beside the other foot is a fault only where there was a step up to take: the ground goes on rising ahead
+			# of the foot she stands on. At the top of the flight her feet do come together)
+			var oa: Vector3 = p["leg" + o].ik.eff
+			var on_up: bool = _climb_floor(oa.x + u.x * 0.5 * leg, oa.z + u.y * 0.5 * leg, oa.y) > float(gnd[o]) + 0.02
+			if not pl.feet[o].stepping and ((rise < 0.02 and on_up) or rise > CL_RISE_MAX * leg):
+				c.land_bad += 1
+				_fail("J130", "climbing, foot%s landed %.0f mm %s the other foot (one step up at a time, at most %.0f)" % [side, absf(rise) * 1000.0, "above" if rise > 0.0 else "below", CL_RISE_MAX * leg * 1000.0])
+			var spot := Vector3(f.planted.x, float(gnd[side]), f.planted.z)
+			if not c.last.is_empty() and c.last.side != side:
+				var dv: Vector3 = spot - c.last.spot
+				c.step_s += Vector2(dv.x * u.x + dv.z * u.y, dv.y).length(); c.step_n += 1     # (along her travel and up: not the feet's width apart)
+			c.last = {"side": side, "spot": spot}
+		c.step[side] = bool(f.stepping)
+	# J132, J133: the pelvis against the ground's own rise
+	var own: float = hs * grade
+	c.stall = c.stall + dt if vel.y < CL_STALL * own else 0.0
+	c.stall_max = maxf(c.stall_max, c.stall)
+	if c.stall > CL_STALL_S + 1e-6: _fail("J132", "climbing, the pelvis rose slower than %.0f %% of the ground's own rate for %.2f s (at most %.2f)" % [CL_STALL * 100.0, c.stall, CL_STALL_S])
+	var drop: float = -vel.y * span
+	c.drop = maxf(c.drop, drop)
+	if drop > CL_DROP: _fail("J133", "climbing, the pelvis dropped %.0f mm in %.2f s (at most %.0f)" % [drop * 1000.0, span, CL_DROP * 1000.0])
+	# J134: the trunk's lean into her travel, against the ground's angle
+	if c.calm > CL_LEAN_GRACE:
+		var tr: Vector3 = p.neckPos - p.pelvisPos
+		c.lean_s += atan2(tr.x * u.x + tr.z * u.y, tr.y) * dt
+		c.slope_s += atan(grade) * dt
+		c.lean_t += dt
+
+func _climb_end() -> String:
+	if not rec.has("cl") or float(rec.cl.t) <= 0.0: return ""
+	var c: Dictionary = rec.cl
+	var leg: float = rig.thigh_len + rig.shin_len
+	var txt := ", climb %.1f s: paired %.2f s, both down %.2f s, pelvis stall %.2f s drop %.0f mm" % [c.t, c.pair, c.ds_max, c.stall_max, c.drop * 1000.0]
+	if float(c.lean_t) > 0.5:
+		var r: float = float(c.lean_s) / maxf(1e-6, float(c.slope_s))
+		txt += ", lean %.1f deg = %.2f x the ground's %.1f" % [rad_to_deg(c.lean_s / c.lean_t), r, rad_to_deg(c.slope_s / c.lean_t)]
+		if r < CL_LEAN_LO or r > CL_LEAN_HI: _fail("J134", "climbing, the trunk leans %.1f deg into ground of %.1f deg (%.2f x, %.2f..%.2f asked)" % [rad_to_deg(c.lean_s / c.lean_t), rad_to_deg(c.slope_s / c.lean_t), r, CL_LEAN_LO, CL_LEAN_HI])
+	if int(c.step_n) >= 3:
+		var m: float = float(c.step_s) / float(c.step_n)
+		txt += ", steps %d mean %.2f m (%.2f x leg)" % [c.step_n, m, m / leg]
+		if m < CL_STEP * leg: _fail("J135", "climbing, her steps average %.2f m along the ground (%.2f x leg, at least %.2f)" % [m, m / leg, CL_STEP])
+	return txt
+
+## J140-J143 land locomotion (see the header): what a viewer sees of her momentum, her run, her arms and her stance,
+## from the drawn pose and the world's floor (rays). Only two things are taken from the motor: whether the stick is
+## held (its wanted speed) and whether she is in the air by a jump.
+func _land_row(p: Dictionary, dt: float, walking: bool, gaps: Dictionary) -> void:
+	if cur.opts.has("act") or cur.opts.has("teleport"): return
+	var sw = body.motor.swimmer
+	if not rec.has("ld"): rec.ld = {"hist": [], "des": 0.0, "stop": {}, "stops": [], "run_calm": 0.0, "run_t": 0.0, "fl_t": 0.0, "ds_t": 0.0,
+		"walk_calm": 0.0, "arm": {"L": [], "R": []}, "arm_t0": -1.0, "arm_wins": [], "still": 0.0, "st_t": 0.0, "st_s": 0.0, "st_worst": 0.0, "up": {"L": false, "R": false}, "start_t": -9.0, "sw": {"L": [], "R": []}, "start_acc": 0.0, "start_at": 0.0, "py": [], "sink": {"start": [0.0, 0.0], "stop": [0.0, 0.0]}, "eye": [], "was_gr": true, "gr": {}, "gr_dec": [0.0, 0.0, 0.0], "ar_t": -9.0, "ar_prev": {}, "ar_v": [0.0, 0.0]}
+	var c: Dictionary = rec.ld
+	var pv: Vector3 = p.pelvisPos
+	var hist: Array = c.hist
+	hist.append([t, pv])
+	while hist.size() > 2 and t - float(hist[1][0]) >= LD_WIN - 1e-6: hist.pop_front()
+	var span: float = t - float(hist[0][0])
+	var vel: Vector3 = (pv - hist[0][1]) / span if span > 1e-6 else Vector3.ZERO
+	var hs: float = Vector2(vel.x, vel.z).length()
+	var leg: float = p.legL.ik.root.distance_to(p.legL.ik.mid) + p.legL.ik.mid.distance_to(p.legL.ik.eff)
+	var fr: float = hs / sqrt(9.81 * leg)
+	var hip: Vector3 = (p.legL.ik.root + p.legR.ik.root) * 0.5
+	var R: Vector3 = p.legR.ik.root - p.legL.ik.root; R.y = 0.0; R = R.normalized()
+	var F := Vector3.UP.cross(R)     # her pelvis' own forward
+	var gm: float = _climb_floor(pv.x, pv.z, pv.y)
+	var level: bool = is_finite(gm)
+	if level:
+		for k in [-1.0, 1.0]:
+			var gq: float = _climb_floor(pv.x + F.x * LD_SPAN * k, pv.z + F.z * LD_SPAN * k, pv.y)
+			if not is_finite(gq) or absf(gq - gm) > LD_LEVEL: level = false
+	var des: float = Vector2(sw.shore_desired_vel_xz).length()
+	var on_land: bool = walking and level and not sw.shore_is_airborne and float(sw.wade_blend) < 0.02 and float(sw.shore_crouch_blend) < 0.02 and float(rig.world_foot_placer.jump.landRecovery) <= 0.0
+	var straight: bool = absf(float(sw.shore_yaw_rate)) < LD_TURN
+	var off := {}; var down := {}
+	for side in ["L", "R"]:
+		off[side] = float(gaps.get(side, 0.0)) > LD_OFF + SOLE_REST
+		down[side] = float(gaps.get(side, 0.0)) < LD_DOWN + SOLE_REST
+	# J147: grounding out of a swim she keeps her speed
+	var eh: Array = c.eye
+	eh.append([t, sw.pos])
+	while eh.size() > 2 and t - float(eh[1][0]) >= LD_WIN - 1e-6: eh.pop_front()
+	var e_span: float = t - float(eh[0][0])
+	var e_v: float = Vector2(sw.pos.x - eh[0][1].x, sw.pos.z - eh[0][1].z).length() / e_span if e_span >= LD_WIN - 1e-6 else 0.0
+	if sw.shore_grounded and not c.was_gr and e_v > LD_GROUND_MIN and not cur.opts.has("hits"): c.gr = {"t0": t, "v0": e_v}
+	if sw.shore_grounded and not c.was_gr and e_v > LD_GROUND_MIN and not cur.opts.has("hits"): c.ar_t = t
+	# J148: and her feet come down with her (no steps at her swim's speed)
+	for side in ["L", "R"]:
+		var rel_a: Vector3 = p["leg" + side].ik.eff - pv
+		if sw.shore_grounded and t - float(c.ar_t) <= LD_ARRIVE_S and c.ar_prev.has(side) and t - float(c.ar_t) > 1e-6:
+			var av: float = (rel_a - c.ar_prev[side]).length() / dt
+			if av > float(c.ar_v[0]): c.ar_v = [av, t]
+		c.ar_prev[side] = rel_a
+	c.was_gr = sw.shore_grounded
+	if not c.gr.is_empty() and t - float(c.gr.t0) >= LD_WIN - 1e-6:
+		var g_dec: float = (float(c.gr.v0) - e_v) / (t - float(c.gr.t0))
+		if g_dec > float(c.gr_dec[0]): c.gr_dec = [g_dec, c.gr.t0, c.gr.v0]
+		c.gr = {}
+	# J140: the stop
+	var stp: Dictionary = c.stop
+	if stp.is_empty():
+		if on_land and straight and des < 0.05 and float(c.des) > 0.5 and hs > LD_STOP_MIN and span >= LD_WIN - 1e-6:
+			c.stop = {"v0": hs, "fr0": fr, "p0": pv, "u": Vector2(vel.x, vel.z) / hs, "plants": 0, "ahead": -INF, "lean": INF, "t0": t}
+	else:
+		var u: Vector2 = stp.u
+		if not on_land or des > 0.05 or cur.opts.has("hits"):
+			c.stop = {}     # (she set off again, or left the ground, before she had stopped: not a stop)
+		else:
+			for side in ["L", "R"]:
+				if c.up[side] and down[side]:
+					stp.plants += 1
+					var a: Vector3 = p["leg" + side].ik.eff
+					stp.ahead = maxf(float(stp.ahead), (a.x - hip.x) * u.x + (a.z - hip.z) * u.y)
+			var tr: Vector3 = p.neckPos - p.pelvisPos
+			stp.lean = minf(float(stp.lean), rad_to_deg(atan2(tr.x * u.x + tr.z * u.y, tr.y)))
+			if hs < LD_STOP_END:
+				stp.d = Vector2(pv.x - stp.p0.x, pv.z - stp.p0.z).length()
+				stp.s = t - float(stp.t0)
+				c.stops.append(stp)
+				var need: float = float(stp.v0) * float(stp.v0) / (2.0 * LD_BRAKE_G * 9.81)
+				if float(stp.d) < need: _fail("J140", "stopped from %.2f m/s in %.2f m (%.2f s): harder than %.1f g (at least %.2f m)" % [stp.v0, stp.d, stp.s, LD_BRAKE_G, need])
+				if float(stp.fr0) >= LD_RUN_FR:
+					if int(stp.plants) < LD_PLANTS: _fail("J140", "stopped from a run (%.2f m/s) with %d landing(s) (at least %d)" % [stp.v0, stp.plants, LD_PLANTS])
+					if float(stp.ahead) < LD_PLANT_AHEAD * leg: _fail("J140", "stopping from a run, no braking plant: the furthest landing %.2f m ahead of the hips (at least %.2f)" % [stp.ahead, LD_PLANT_AHEAD * leg])
+					if float(stp.lean) > -LD_BRAKE_LEAN: _fail("J140", "stopping from a run, the trunk never leaned back to brake (least %.1f deg, %.1f behind plumb asked)" % [stp.lean, LD_BRAKE_LEAN])
+				c.stop = {}
+	# J145: setting off from a stand, the foot in the air against her hips
+	if on_land and des > 0.5 and float(c.des) < 0.05 and hs < 0.3: c.start_t = t
+	var starting: bool = on_land and straight and des > 0.5 and t - float(c.start_t) <= LD_START_S and not cur.opts.has("hits")
+	for side in ["L", "R"]:
+		var q: Array = c.sw[side]
+		if not starting or not off[side]:
+			q.clear()
+			continue
+		var an: Vector3 = p["leg" + side].ik.eff
+		q.append([t, (an.x - hip.x) * F.x + (an.z - hip.z) * F.z])
+		# the newest two spans of at least LD_START_WIN each (whole ticks)
+		var i1 := q.size() - 1
+		var i0 := i1
+		while i0 > 0 and float(q[i1][0]) - float(q[i0][0]) < LD_START_WIN - 1e-6: i0 -= 1
+		var im := i0
+		while im > 0 and float(q[i0][0]) - float(q[im][0]) < LD_START_WIN - 1e-6: im -= 1
+		var s1: float = float(q[i1][0]) - float(q[i0][0]); var s0: float = float(q[i0][0]) - float(q[im][0])
+		if s1 >= LD_START_WIN - 1e-6 and s0 >= LD_START_WIN - 1e-6:
+			var acc: float = ((float(q[i1][1]) - float(q[i0][1])) / s1 - (float(q[i0][1]) - float(q[im][1])) / s0) / (0.5 * (s0 + s1))
+			if acc > float(c.start_acc): c.start_acc = acc; c.start_at = t
+			while im > 0: q.pop_front(); im -= 1
+	# J146: changing pace, the pelvis does not drop out from under her
+	var py: Array = c.py
+	# (a start is judged when it is the start of a run: the walk at full pace comes down 5 cm into every step of its own,
+	# at 1.1 m/s, its bob, which is not this gate's to judge)
+	var sink_k := "start" if (starting and des / sqrt(9.81 * leg) >= LD_RUN_FR) else ("stop" if (not c.stop.is_empty() and float(c.stop.fr0) >= LD_RUN_FR) else "")
+	if sink_k == "": py.clear()
+	else:
+		py.append([t, pv.y, sink_k])
+		while py.size() > 2 and t - float(py[1][0]) >= LD_START_WIN - 1e-6: py.pop_front()
+		var sp_y: float = t - float(py[0][0])
+		if sp_y >= LD_START_WIN - 1e-6 and py[0][2] == sink_k:
+			var vdn: float = (float(py[0][1]) - pv.y) / sp_y
+			if vdn > float(c.sink[sink_k][0]): c.sink[sink_k] = [vdn, t]
+	for side in ["L", "R"]:
+		if off[side]: c.up[side] = true
+		elif down[side]: c.up[side] = false
+	c.des = des
+	# J141: the run's flight
+	var running: bool = on_land and straight and fr >= LD_RUN_FR and des > 0.5 and not cur.opts.has("hits")
+	c.run_calm = c.run_calm + dt if running else 0.0
+	if c.run_calm > 0.5:
+		c.run_t += dt
+		if off.L and off.R: c.fl_t += dt
+		if down.L and down.R: c.ds_t += dt
+	# J142: the arms at a walk
+	var walk_now: bool = on_land and straight and fr >= LD_WALK_FR.x and fr <= LD_WALK_FR.y and des > 0.5 and not cur.opts.has("hits") and vel.x * F.x + vel.z * F.z > 0.8 * hs     # (walking forwards: backing up and side steps carry the arms otherwise)
+	c.walk_calm = c.walk_calm + dt if walk_now else 0.0
+	# J149: the walk's vault. Walking on, the pelvis comes down into each step no faster than a fall from mid stance
+	if not c.has("wy"): c.wy = []; c.wsink = [0.0, 0.0]
+	# (where the walk is the measured gait whole: level ground as far as the rig looks, 0.45 m behind her to 1.35 m ahead,
+	# and dry. Coming up to a step, a ramp or a stool, and wading, she walks the older flat-footed steps, which have no
+	# vault yet and still drop 1.0-1.6 m/s into each step, as on main: motion10/r2/land/progress.md, round 2b, open)
+	# (and steady: her travel's own direction not swinging round either. Strafing round a circle her facing is still and
+	# her travel turns 1.2-2.0 rad/s: each swing's landing is moved through its flight, and the plan with it. There the
+	# pelvis still comes down up to 0.88 m/s on the odd body, 1.29 without the vault: open)
+	# (her travel's turn over 0.3 s: one tick's is noise at a frame hitch)
+	if not c.has("v_hist"): c.v_hist = []
+	var vh: Array = c.v_hist
+	vh.append([t, atan2(vel.x, vel.z)])
+	while vh.size() > 2 and t - float(vh[1][0]) >= 0.3 - 1e-6: vh.pop_front()
+	var v_turn: float = absf(wrapf(float(vh[-1][1]) - float(vh[0][1]), -PI, PI)) / maxf(t - float(vh[0][0]), dt)
+	if c.walk_calm > 0.5 and v_turn < LD_TRAVEL_TURN and float(rig.world_foot_placer.walk_lvl_last) >= 0.999:
+		var wy: Array = c.wy
+		wy.append([t, pv.y - gm])
+		while wy.size() > 2 and t - float(wy[1][0]) >= LD_START_WIN - 1e-6: wy.pop_front()
+		var sp_w: float = t - float(wy[0][0])
+		if sp_w >= LD_START_WIN - 1e-6:
+			var wdn: float = (float(wy[0][1]) - (pv.y - gm)) / sp_w
+			if wdn > float(c.wsink[0]): c.wsink = [wdn, t]
+	else: c.wy.clear()
+	# J150: the planted foot's heel keeps up with its lean. J151: the gait's phase is not stepped at a contact
+	if not c.has("hlag"): c.hlag = [0.0, 0.0]; c.gp = NAN; c.gpace = NAN; c.gstep = [0.0, 0.0, 0.0]
+	var fpl = rig.world_foot_placer
+	if walk_now:
+		for side in ["L", "R"]:
+			var ff = fpl.feet[side]
+			if not ff.stepping and float(fpl.run_blend) < 0.30 and is_finite(ff.lean_prev) and float(ff.lean_prev) < -0.02 and float(ff.toe_pitch) <= 0.0:     # (a walk's roll: with the run coming in the heel is the push-off's)
+				var hl: float = float(ff.toe_pitch) - float(ff.lean_prev)
+				if hl > float(c.hlag[0]): c.hlag = [hl, t]
+	# (the tick a foot meets the ground the phase has a new error to take up: the share of it taken in that tick, per s)
+	var g_last: float = maxf(float(fpl.gait_last.L), float(fpl.gait_last.R))
+	if walk_now and float(fpl.gait_w) > 0.5 and is_finite(c.gp) and g_last != float(c.gpace):
+		var g_dc: float = wrapf(float(fpl.gait_p) - float(c.gp), -0.5, 0.5) - dt / float(fpl.gait_T)
+		var g_e0: float = float(fpl.gait_corr) + g_dc
+		if absf(g_e0) > 0.02 and g_dc / g_e0 / dt > float(c.gstep[0]): c.gstep = [g_dc / g_e0 / dt, t, g_e0]
+	c.gpace = g_last
+	c.gp = float(fpl.gait_p)
+	if c.walk_calm > 0.5:
+		if float(c.arm_t0) < 0.0: c.arm_t0 = t; c.arm = {"L": [], "R": []}
+		var u2 := Vector2(vel.x, vel.z) / maxf(hs, 1e-6)
+		for side in ["L", "R"]:
+			var w: Vector3 = p["arm" + side].eff
+			var a2: Vector3 = p["leg" + side].ik.eff
+			c.arm[side].append(Vector2((w.x - hip.x) * u2.x + (w.z - hip.z) * u2.y, (a2.x - hip.x) * u2.x + (a2.z - hip.z) * u2.y))
+		if t - float(c.arm_t0) >= LD_ARM_WIN - 1e-6:
+			var row := {}
+			for side in ["L", "R"]:
+				var lo := INF; var hi := -INF; var sx := 0.0; var sy := 0.0; var sxx := 0.0; var syy := 0.0; var sxy := 0.0
+				var n := float(c.arm[side].size())
+				for q in c.arm[side]:
+					lo = minf(lo, q.x); hi = maxf(hi, q.x); sx += q.x; sy += q.y; sxx += q.x * q.x; syy += q.y * q.y; sxy += q.x * q.y
+				var vx: float = sxx / n - (sx / n) * (sx / n); var vy: float = syy / n - (sy / n) * (sy / n)
+				row[side] = Vector3(hi - lo, lo, (sxy / n - sx * sy / (n * n)) / sqrt(maxf(1e-12, vx * vy)))
+			row.leg = leg
+			c.arm_wins.append(row)
+			c.arm_t0 = -1.0
+	else:
+		c.arm_t0 = -1.0
+	# J143: standing
+	var still: bool = on_land and des < 0.05 and hs < 0.02 and absf(float(sw.shore_yaw_rate)) < 0.05 and not cur.opts.has("hits")
+	c.still = c.still + dt if still else 0.0
+	if c.still > LD_STAND_S:
+		var sh: Vector3 = (p.armL.root + p.armR.root) * 0.5
+		var off_f: float = (sh - hip).dot(F)
+		c.st_t += dt; c.st_s += off_f * dt
+		if absf(off_f) > absf(float(c.st_worst)): c.st_worst = off_f
+		# J144 (only with the body's own mesh, as J121): the pelvis and the rib cage against the mesh's own standing attitude
+		if OS.get_environment("AO_GIRL_BODY") == "mpfb" and not BodyLengths.foot_plate().is_empty() and p.has("skel") and _fm_load():
+			for bn in ["pelvis", "spine_03"]:
+				var bx: Transform3D = p.skel[bn]
+				var br := bx.basis.x.normalized(); br.y = 0.0; br = br.normalized()
+				var ry: Vector3 = (fm_mesh.rest[bn] as Transform3D).basis.y.normalized()     # (the bind's front is -z)
+				var d: float = _tilt(bx.basis.y.normalized(), Vector3.UP.cross(br)) - rad_to_deg(atan2(-ry.z, ry.y))
+				# (her carriage: the mean over the time she stands, so over her breath, which rocks the rib cage a degree each way)
+				var key: String = "rt_" + bn
+				c[key] = float(c.get(key, 0.0)) + d * dt
+		if absf(off_f) > LD_STAND: _fail("J143", "standing, shoulders %.1f cm %s the hips (at most %.1f)" % [absf(off_f) * 100.0, "ahead of" if off_f > 0.0 else "behind", LD_STAND * 100.0])
+
+## (motion 10 r2 drawn) J152-J158: the drawn joints do not snap where round 2's roots were. A snap is what
+## tests/check_drawn.py calls D1: how far a joint (against the pelvis, an elbow against its shoulder, the pelvis and
+## the feet in the world) is, at one tick, from the middle of its places a tick before and a tick after. Each is taken
+## only in the spell its root acted in, and judged against SN_LIM from SN_MIN_TICK Hz up.
+func _snap_row(p: Dictionary, dt: float, walking: bool) -> void:
+	if cur.opts.has("teleport") or not p.has("skel"): return
+	var sk: Dictionary = p.skel
+	for b in ["pelvis", "calf_l", "calf_r", "foot_l", "foot_r", "ball_l", "ball_r", "lowerarm_l", "lowerarm_r", "upperarm_l", "upperarm_r"]:
+		if not sk.has(b): return
+	if not rec.has("sn"): rec.sn = {"h": [], "w": {}, "worst": {}, "lv": NAN, "air": false, "mg": -1, "calm": 0, "arm": 0, "rw": {"L": 0.0, "R": 0.0}}
+	var c: Dictionary = rec.sn
+	var sw = body.motor.swimmer
+	var fpl = rig.world_foot_placer
+	var pel: Vector3 = (sk.pelvis as Transform3D).origin
+	var row := {"t": t, "f": {}, "v": {}}
+	row.v.pelvis = pel
+	for sd in ["l", "r"]:
+		row.v["knee_" + sd] = (sk["calf_" + sd] as Transform3D).origin - pel
+		row.v["ankle_" + sd] = (sk["foot_" + sd] as Transform3D).origin - pel
+		row.v["elbow_" + sd] = (sk["lowerarm_" + sd] as Transform3D).origin - (sk["upperarm_" + sd] as Transform3D).origin
+		row.v["foot_" + sd] = (sk["foot_" + sd] as Transform3D).origin
+		row.v["heel_" + sd] = (sk["foot_" + sd] as Transform3D).origin - (sk["ball_" + sd] as Transform3D).origin
+	var grounded: bool = walking and not sw.shore_is_airborne
+	var w: Dictionary = c.w
+	# J152: the level walk handed to or from the flat-footed steps (the walk's own weight for the ground, as it changes)
+	var lv: float = float(fpl.rocker_level)
+	var sp_now: float = (sw.shore_vel_xz as Vector2).length()
+	if is_finite(c.lv) and absf(lv - float(c.lv)) > 1e-6 and grounded and sp_now >= 0.30: w.J152 = t + 1.5 * dt
+	c.lv = lv
+	row.f.J152 = grounded and float(fpl.jump.landRecovery) <= 0.0 and t <= float(w.get("J152", -1.0)) and not cur.opts.has("hits")     # (as J145-J151: not where she is bumped about, the monkey)
+	# J154: she leaves the ground
+	if sw.shore_is_airborne and not c.air and walking and float(sw.shore_jump_vel_y) <= 0.2: w.J154 = t + SN_AIR_S     # (walked or ran off an edge: a jump throws her legs)
+	c.air = sw.shore_is_airborne
+	row.f.J154 = walking and t <= float(w.get("J154", -1.0))
+	# J155: a hand's reflex hands back; J157: no reflex on either arm
+	var free := true
+	for side in ["L", "R"]:
+		var h = rig.reflex.hands[side] if rig.reflex != null else null
+		var hw: float = float(h.w) if h != null else 0.0
+		if hw > 1e-4 or float(c.rw[side]) > 1e-4: free = false
+		row.f["J155" + side] = (hw < SN_TAIL_W and float(c.rw[side]) > hw) or (hw <= 0.0 and float(c.rw[side]) > 0.0)
+		c.rw[side] = hw
+	c.arm = int(c.arm) + 1 if (free and grounded and float(sw.wade_blend) < 0.02 and not cur.opts.has("act")) else 0
+	row.f.J157 = int(c.arm) >= 3
+	# J156: the walk's vault
+	c.calm = int(c.calm) + 1 if (grounded and float(fpl.walk_lvl_last) >= 0.999 and float(sw.wade_blend) < 0.02 and float(fpl.jump.landRecovery) <= 0.0) else 0
+	row.f.J156 = int(c.calm) >= 3 and not cur.opts.has("hits")
+	# J158: the wading blend's legs take or leave the ground
+	var mg: int = int(rig._ml_g)
+	if mg != int(c.mg) and mg >= 0 and c.has("mg_seen"): w.J158 = t + 1.5 * dt
+	c.mg_seen = true
+	c.mg = mg
+	row.f.J158 = t <= float(w.get("J158", -1.0))
+	# J160: a foot swings down a step (a landing SN_STEP_DOWN or more under the ground it left); J161: a swinging foot
+	# is over its landing, its clock run out, and comes down on it
+	for side in ["L", "R"]:
+		var ff = fpl.feet[side]
+		var sw_on: bool = grounded and ff.stepping and not cur.opts.has("hits")
+		# (J160 is the leg she stands on: the other one's)
+		row.f["J160" + ("R" if side == "L" else "L")] = sw_on and float(ff.g0) - float(ff.g1) >= SN_STEP_DOWN and not fpl.feet["R" if side == "L" else "L"].stepping
+		row.f["J161" + side] = sw_on and float(ff.t) >= 1.0 and float(ff.g0) - float(ff.g1) >= SN_STEP_DOWN
+	var h3: Array = c.h
+	h3.append(row)
+	if h3.size() > 3: h3.pop_front()
+	if h3.size() < 3: return
+	var a: Dictionary = h3[0]; var m: Dictionary = h3[1]; var z: Dictionary = h3[2]
+	var k2 := {}
+	for k in m.v: k2[k] = ((m.v[k] as Vector3) - ((a.v[k] as Vector3) + (z.v[k] as Vector3)) * 0.5).length()
+	var on := func(g: String) -> bool: return bool(m.f.get(g, false)) or bool(z.f.get(g, false))
+	var take := func(g: String, val: float, what: String) -> void:
+		if val > float(c.worst.get(g, [0.0])[0]): c.worst[g] = [val, float(m.t), what]
+	if on.call("J152"):
+		for k in ["knee_l", "knee_r", "ankle_l", "ankle_r", "heel_l", "heel_r", "pelvis"]: take.call("J152", k2[k], k)
+	for side in ["L", "R"]:
+		var sd: String = side.to_lower()
+		if on.call("J155" + side): take.call("J155", k2["elbow_" + sd], "elbow_" + sd)
+	if on.call("J154"):
+		for k in ["knee_l", "knee_r", "ankle_l", "ankle_r"]: take.call("J154", k2[k], k)
+	if bool(a.f.J156) and bool(m.f.J156) and bool(z.f.J156): take.call("J156", absf((m.v.pelvis as Vector3).y - ((a.v.pelvis as Vector3).y + (z.v.pelvis as Vector3).y) * 0.5), "pelvis")
+	if bool(a.f.J157) and bool(m.f.J157) and bool(z.f.J157):
+		for k in ["elbow_l", "elbow_r"]: take.call("J157", k2[k], k)
+	if on.call("J158"):
+		for k in ["foot_l", "foot_r"]: take.call("J158", k2[k], k)
+	for side in ["L", "R"]:
+		var sd: String = side.to_lower()
+		if on.call("J160" + side):
+			take.call("J160", k2["knee_" + sd], "knee_" + sd)
+			take.call("J160", absf((m.v.pelvis as Vector3).y - ((a.v.pelvis as Vector3).y + (z.v.pelvis as Vector3).y) * 0.5), "pelvis")
+		if on.call("J161" + side):
+			for k in ["knee_" + sd, "ankle_" + sd]: take.call("J161", k2[k], k)
+
+func _snap_end() -> String:
+	if not rec.has("sn"): return ""
+	var c: Dictionary = rec.sn
+	var dt := 1.0 / float(tick)
+	var txt := ""
+	var says := {"J152": "the level walk handed over with a foot in the air", "J154": "leaving the ground",
+		"J155": "a hand's reflex handing back", "J156": "walking on level ground, her pelvis' height", "J157": "walking, an arm with no reflex on it", "J158": "the wading legs taking or leaving the ground",
+		"J160": "stepping down", "J161": "a swinging foot coming down on its landing"}
+	var gs: Array = c.worst.keys(); gs.sort()
+	for g in gs:
+		var wv: Array = c.worst[g]
+		var lim: float = float(SN_LIM[g][0]) + float(SN_LIM[g][1]) * dt * dt
+		txt += " %s %s %.0f mm (%.2f s);" % [g, wv[2], float(wv[0]) * 1000.0, wv[1]]
+		if tick >= SN_MIN_TICK and float(wv[0]) > lim: _fail(g, "%s: %s snaps %.0f mm in a tick at %.2f s (at most %.0f)" % [says[g], wv[2], float(wv[0]) * 1000.0, wv[1], lim * 1000.0])
+	return ", snaps:" + txt if txt != "" else ""
+
+func _land_end() -> String:
+	if not rec.has("ld"): return ""
+	var c: Dictionary = rec.ld
+	var txt := ""
+	if not c.stops.is_empty():
+		txt += ", stops:"
+		for stp in c.stops: txt += " %.2f m/s in %.2f m %.2f s %d landings (furthest %.2f m ahead) trunk %.1f deg;" % [stp.v0, stp.d, stp.s, stp.plants, stp.ahead, stp.lean]
+	if float(c.run_t) >= LD_RUN_MIN:
+		var share: float = float(c.fl_t) / float(c.run_t)
+		txt += " run %.1f s: flight %.0f %%, both soles down %.2f s" % [c.run_t, share * 100.0, c.ds_t]
+		if share < LD_FLIGHT: _fail("J141", "running, daylight under both soles %.0f %% of the time (at least %.0f)" % [share * 100.0, LD_FLIGHT * 100.0])
+		if float(c.ds_t) > 0.5 / float(tick) + 1e-6 and float(c.ds_t) / float(c.run_t) > 0.02: _fail("J141", "running with both soles on the ground %.2f s of %.1f" % [c.ds_t, c.run_t])
+	if c.arm_wins.size() >= 2:
+		var tr := []; var bk := []; var cr := []
+		for row in c.arm_wins:
+			for side in ["L", "R"]:
+				tr.append(row[side].x / row.leg); bk.append(-row[side].y / row.leg); cr.append(row[side].z)
+		tr.sort(); bk.sort(); cr.sort()
+		var m_tr: float = tr[tr.size() / 2]; var m_bk: float = bk[bk.size() / 2]; var m_cr: float = cr[cr.size() / 2]
+		var leg: float = c.arm_wins[0].leg
+		txt += " walk arms (%d windows): wrist travel %.2f m, %.2f m behind the hips, against its foot %.2f" % [c.arm_wins.size(), m_tr * leg, m_bk * leg, m_cr]
+		if m_tr < LD_ARM: _fail("J142", "walking, the wrists travel %.2f m fore-aft (%.2f x leg, at least %.2f)" % [m_tr * leg, m_tr, LD_ARM])
+		if m_bk < LD_ARM_BACK: _fail("J142", "walking, the wrists never pass behind the hips (%.2f m behind, at least %.2f)" % [m_bk * leg, LD_ARM_BACK * leg])
+		if m_cr > LD_ARM_CORR: _fail("J142", "walking, the wrist does not swing against its own foot (correlation %.2f, at most %.2f)" % [m_cr, LD_ARM_CORR])
+	if float(c.start_acc) > 0.0:
+		txt += " start: swing foot gains %.0f m/s2 against the hips (%.2f s)" % [c.start_acc, c.start_at]
+		if float(c.start_acc) > LD_START_ACC: _fail("J145", "setting off from a stand, the foot in the air is thrown forward: its pace against her hips rises %.0f m/s2 at %.2f s (at most %.0f)" % [c.start_acc, c.start_at, LD_START_ACC])
+	if float(c.gr_dec[2]) > 0.0:
+		txt += " grounds from a swim at %.2f m/s (%.2f s): her eye slows %.1f m/s2;" % [c.gr_dec[2], c.gr_dec[1], c.gr_dec[0]]
+		if float(c.gr_dec[0]) > LD_GROUND_DEC: _fail("J147", "grounding out of a swim at %.2f m/s (%.2f s) she is stopped dead: her eye slows %.0f m/s2 over the next %.2f s (at most %.0f)" % [c.gr_dec[2], c.gr_dec[1], c.gr_dec[0], LD_WIN, LD_GROUND_DEC])
+	if float(c.ar_v[0]) > 0.0:
+		txt += " arriving, ankle against the pelvis at most %.1f m/s (%.2f s);" % [c.ar_v[0], c.ar_v[1]]
+		if float(c.ar_v[0]) > LD_ARRIVE_V: _fail("J148", "grounding out of a swim she takes steps at her swim's speed: an ankle moves %.1f m/s against her pelvis at %.2f s (at most %.1f)" % [c.ar_v[0], c.ar_v[1], LD_ARRIVE_V])
+	if c.has("wsink") and float(c.wsink[0]) > 0.0:
+		txt += " walk: pelvis falls at most %.2f m/s (%.2f s);" % [c.wsink[0], c.wsink[1]]
+		if float(c.wsink[0]) > LD_WALK_SINK: _fail("J149", "walking on, her pelvis drops into the step: %.2f m/s down at %.2f s (at most %.2f)" % [c.wsink[0], c.wsink[1], LD_WALK_SINK])
+	if c.has("hlag") and float(c.hlag[0]) > 0.0:
+		txt += " heel behind its lean at most %.3f rad (%.2f s);" % [c.hlag[0], c.hlag[1]]
+		if float(c.hlag[0]) > LD_HEEL_LAG: _fail("J150", "walking, a planted foot's heel rises late: %.3f rad behind the roll its lean asks at %.2f s (at most %.3f)" % [c.hlag[0], c.hlag[1], LD_HEEL_LAG])
+	if c.has("gstep") and float(c.gstep[0]) > 0.0:
+		txt += " gait phase: a contact's error taken up at most %.1f /s in its first tick (%.2f s, %.3f of a cycle);" % [c.gstep[0], c.gstep[1], c.gstep[2]]
+		if float(c.gstep[0]) > LD_PHASE_TAKE: _fail("J151", "walking, the gait's phase is stepped at a contact: its error (%.3f of a cycle at %.2f s) is taken up at %.1f /s in the first tick (at most %.1f)" % [c.gstep[2], c.gstep[1], c.gstep[0], LD_PHASE_TAKE])
+	for sk in ["start", "stop"]:
+		var lim: float = LD_SINK_START if sk == "start" else LD_SINK_STOP
+		if float(c.sink[sk][0]) > 0.0:
+			txt += " %s: pelvis sinks at most %.2f m/s (%.2f s);" % [sk, c.sink[sk][0], c.sink[sk][1]]
+			if float(c.sink[sk][0]) > lim: _fail("J146", "%s, her pelvis drops out from under her: %.2f m/s down at %.2f s (at most %.2f)" % ["setting off at a run from a stand" if sk == "start" else "stopping from a run", c.sink[sk][0], c.sink[sk][1], lim])
+	if float(c.st_t) > 0.0:
+		txt += " stand %.1f s: shoulders %.1f cm fore of the hips (worst %.1f)" % [c.st_t, float(c.st_s) / float(c.st_t) * 100.0, float(c.st_worst) * 100.0]
+		if c.has("rt_pelvis") and float(c.st_t) >= LD_STAND_S:
+			txt += ", off the mesh's own stance: pelvis %+.1f deg, rib cage %+.1f deg" % [float(c.rt_pelvis) / float(c.st_t), float(c.rt_spine_03) / float(c.st_t)]
+			for bn in ["pelvis", "spine_03"]:
+				var d: float = float(c["rt_" + bn]) / float(c.st_t)
+				if absf(d) > LD_REST_TILT: _fail("J144", "standing, the %s is tipped %.1f deg %s of the attitude its mesh was modelled standing in (at most %.1f)" % ["pelvis" if bn == "pelvis" else "rib cage", absf(d), "forward" if d > 0.0 else "back", LD_REST_TILT])
+	return (", land:" + txt) if txt != "" else ""
 
 func _support_end() -> String:
 	if not rec.has("sup"): return ""
@@ -1387,18 +3066,29 @@ func _film_setup() -> void:
 	e.tonemap_mode = Environment.TONE_MAPPER_AGX
 	if under:
 		e.fog_enabled = true; e.fog_light_color = Color(0.08, 0.35, 0.45); e.fog_density = 0.03
+		# (motion10 r2 film; critique r1: "B90 is fog ... the wall and the hand contact do not [show]") by a rock face the
+		# haze is thinned, the water's surface casts no shadow and a fill light from the open water (the sun is behind
+		# the wall there: her body and the wall's face were both in its shadow, a flat silhouette on a flat face) lights
+		# her and the face, its shadows marking where her hands meet the rock
+		if cur.kind == "swim_wall":
+			e.fog_density = FILM_WALL_FOG
+			var fill := DirectionalLight3D.new(); fill.light_energy = 1.1; fill.light_intensity_lux = PI * 1.0; fill.shadow_enabled = true
+			world.add_child(fill); fill.look_at_from_position(Vector3.ZERO, Vector3(0.75, -0.55, -0.35), Vector3.UP)
 	we.environment = e; world.add_child(we)
 	if env.level > -999.0:
 		var sf := MeshInstance3D.new(); var sb := BoxMesh.new(); sb.size = Vector3(60, 0.04, 120); sf.mesh = sb
 		var sfm := StandardMaterial3D.new(); sfm.albedo_color = Color(0.75, 0.92, 1.0, 0.45); sfm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		sfm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; sfm.cull_mode = BaseMaterial3D.CULL_DISABLED; sf.material_override = sfm
 		sf.position = Vector3(0, env.level, -20); world.add_child(sf)
+		if cur.kind == "swim_wall": sf.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var sun := DirectionalLight3D.new(); sun.rotation_degrees = Vector3(-55, 35, 0); sun.light_energy = 1.4; sun.light_intensity_lux = PI * 1.2; sun.shadow_enabled = true; world.add_child(sun)
 	cam = Camera3D.new(); cam.fov = 45.0; world.add_child(cam); cam.current = true
 	film_case_dir = "%s/%s" % [film, cur.name.split(" ")[0] + ("_" + cur.name.split(" ")[2] if cur.name.begins_with("B12") or cur.name.begins_with("B14") else "")]
 	DirAccess.make_dir_recursive_absolute(film_case_dir)
 	frame_i = 0
 	film_snd = []
+	film_gofs = Vector3.ZERO; film_gk = 1.0; film_gsel = Vector2.ZERO; film_gdir = Vector2.ZERO
+	film_above_c = Vector3.INF; film_above_h = 0.0
 
 func _film_frame(pose: Dictionary) -> void:
 	mq.apply(pose, true)
@@ -1426,8 +3116,26 @@ func _film_frame(pose: Dictionary) -> void:
 			tgt = eye_p + film_legs_tgt
 			cp = tgt + cam_side * 1.3 + Vector3(0, 0.15, 0)
 		cam.fov = 38.0
+		if film_hands and pose.has("skel"):
+			var sk0: Dictionary = pose.skel
+			var hc: Vector3 = ((sk0["hand_l"] as Transform3D).origin + (sk0["hand_r"] as Transform3D).origin) * 0.5
+			film_hands_c = hc if film_hands_c == Vector3.INF else film_hands_c.lerp(hc, 0.2)
+			tgt = film_hands_c
+			cp = tgt + (cam_side * 0.80 + Vector3.UP.cross(cam_side) * 0.35).normalized() * 0.85 + Vector3(0, 0.30, 0)
+			cam.fov = 34.0
+		if film_trunk != "" and pose.has("skel"):
+			var sk1: Dictionary = pose.skel
+			var tc: Vector3 = ((sk1["pelvis"] as Transform3D).origin + (sk1["spine_03"] as Transform3D).origin) * 0.5
+			film_hands_c = tc if film_hands_c == Vector3.INF else film_hands_c.lerp(tc, 0.15)
+			tgt = film_hands_c
+			cp = tgt + (cam_side * 1.9 if film_trunk == "side" else Vector3(0, 2.0, 0) + Vector3.UP.cross(cam_side) * 0.15)
+			cam.fov = 45.0
+		if not (film_legs or film_hands or film_trunk != "" or film_above) and pose.has("skel"):
+			var gd: Array = _film_guard(pose, tgt, cp)     # (motion10 r2 film) her whole body in frame, the camera clear of the level
+			tgt = gd[0]; cp = gd[1]
 		cam.global_position = cp     # (swim wave4: placed from the low-passed target; the old per-frame ease toward it trailed her travel and is not needed)
 		cam.look_at(tgt)
+		if film_above and pose.has("skel"): _film_above(pose)
 		var fails0: String = "  ".join(rec.fail.map(func(f): return f.substr(0, f.find(" at t="))))
 		label.text = "%s\nt = %.1f s   %s   %s" % [cur.name, t, pose.mode, "all checks holding" if fails0 == "" else "FAILING: " + fails0]
 		RenderingServer.frame_post_draw.connect(_film_save.bind("%s/f%05d.png" % [film_case_dir, frame_i]), CONNECT_ONE_SHOT)
@@ -1613,7 +3321,7 @@ func _film_follow(pose: Dictionary, fdt: float) -> void:
 		film_iy = _cd_exact(film_iy, bc.y - FILM_IDLE_DROP, lerpf(FILM_IDLE_W, FILM_IDLE_W_FAR, smoothstep(FILM_IDLE_BAND.x, FILM_IDLE_BAND.y, iy_e)), fdt)
 		var wi := clampf(film_idle.x, 0.0, 1.0)
 		film_bk = _cd_exact(film_bk, smoothstep(FILM_BACK_PITCH.x, FILM_BACK_PITCH.y, absf(float(sw_m.att_pitch))), FILM_BACK_K, fdt)
-		film_back = 1.0 + FILM_BACK * clampf(film_bk.x, 0.0, 1.0)
+		film_back = _film_scale() * (1.0 + FILM_BACK * clampf(film_bk.x, 0.0, 1.0))
 		vff.y = lerpf(vff.y, film_iy.y, wi)
 		var aff: Vector3 = (vff - film_vff) / fdt
 		film_vff = vff
@@ -1723,6 +3431,161 @@ func _film_motes(tgt: Vector3) -> void:
 				film_motes.multimesh.set_instance_transform(k, Transform3D(Basis(), Vector3(g) * MOTE_STEP + jit * MOTE_STEP))
 				k += 1
 
+## (motion10 r2 film) the film's ground grid: one tile FILM_GRID_TILE m square, drawn by world position (triplanar): 10 cm
+## checks a few percent apart in tone, a thin line each 50 cm and a darker, wider one each metre. Films only: the
+## simulation's level is the same blockout boxes, only their picture carries it.
+const FILM_GRID_TILE := 1.0      # m a tile
+const FILM_GRID_PX := 400        # texels a tile (4 a cm)
+const FILM_WALL_FOG := 0.006     # (motion10 r2 film) the film's haze by a rock face (B90), against 0.03 in open water
+func _film_grid_tex() -> ImageTexture:
+	var n := FILM_GRID_PX
+	var img := Image.create(n, n, false, Image.FORMAT_RGB8)
+	var cell := n / 10
+	for y in n:
+		for x in n:
+			var v := 1.0 if ((x / cell) + (y / cell)) % 2 == 0 else 0.86
+			var dx := mini(x, n - 1 - x); var dy := mini(y, n - 1 - y)     # to the metre line (the tile's edge)
+			var hx := absi(x - n / 2); var hy := absi(y - n / 2)            # to the 50 cm line
+			if dx < 3 or dy < 3: v = 0.42
+			elif hx < 2 or hy < 2: v = 0.62
+			img.set_pixel(x, y, Color(v, v, v))
+	img.generate_mipmaps()
+	return ImageTexture.create_from_image(img)
+
+## (motion10 r2 film; critique r1: "the camera loses her at both landings (B38 f52-f58, B94 f58-f66) and goes inside
+## geometry in B14 f228-f240", "at the top of the stairs (B37 f174-f198) the camera swings below the platform edge and
+## hides her legs") the plain close and front cameras, made safe after they are placed: (1) framing, off the swim pool's
+## dolly (its framing is J71's): her crown, hands, knees and feet are kept inside the picture's safe area (the caption's
+## band left clear at the top) by shifting the camera with its target, eased in and taken at once when she would leave
+## it, and by standing back when her body is taller or longer than the area; (2) clearance: the camera's place must not be
+## in rock, and the lines from her crown, pelvis, knees and feet to it (and from the target to four points 0.3 m round
+## it, so the lens is not at a face) must be open; when they are not, the nearest open view is taken, raised (up to 70
+## degrees) or swung about the vertical (a swing is preferred: a raised view foreshortens the legs), its choice held
+## (hysteresis) and eased in. Returns [target, camera place].
+const FILM_SAFE := Vector4(0.88, 0.88, 0.74, 0.82)     # share of the half picture kept: left, right, top (the caption), bottom
+const FILM_G_RATE := 7.0     # degrees a film frame the guard's view turns at most (210 deg/s; twice that while its view is shut)
+const FILM_G_ELEV := [0.0, 10.0, 20.0, 30.0, 40.0, 50.0, 60.0, 70.0]
+const FILM_G_YAW := [0.0, 20.0, -20.0, 40.0, -40.0, 60.0, -60.0, 90.0, -90.0, 120.0, -120.0, 180.0]
+func _film_guard(pose: Dictionary, tgt: Vector3, cp: Vector3) -> Array:
+	var sk: Dictionary = pose.skel
+	var hd: Transform3D = sk["head"]
+	var crown: Vector3 = hd.origin + hd.basis.y.normalized() * 0.20
+	var pts: Array = [crown]
+	for b in ["pelvis", "calf_l", "calf_r", "foot_l", "foot_r", "ball_l", "ball_r", "hand_l", "hand_r", "lowerarm_l", "lowerarm_r"]:
+		pts.append((sk[b] as Transform3D).origin)
+	var keys: Array = [crown, pts[1], pts[2], pts[3], pts[4] + Vector3(0, 0.03, 0), pts[5] + Vector3(0, 0.03, 0), pts[6] + Vector3(0, 0.03, 0), pts[7] + Vector3(0, 0.03, 0)]
+	var framing: bool = cur.kind != "pool"
+	if framing:
+		var r0: Array = _film_fit(pts, tgt, cp)     # [shift, pull-back factor] the plain camera needs
+		film_gk = maxf(r0[1], lerpf(film_gk, r0[1], 0.08))     # stand back at once, come in slowly
+		film_gofs = film_gofs.lerp(r0[0], 0.25)
+		cp = tgt + (cp - tgt) * film_gk
+		tgt += film_gofs; cp += film_gofs
+	# clearance
+	var d0: Vector3 = cp - tgt
+	var dist := d0.length()
+	var dn := d0 / dist
+	var cands: Array = []
+	for e in FILM_G_ELEV:
+		for y in FILM_G_YAW:
+			var sc: float = 2.5 * e + 0.8 * absf(y) + 0.3 * (absf(e - film_gsel.x) + absf(wrapf(y - film_gsel.y, -180.0, 180.0)))
+			cands.append([sc, e, y])
+	cands.sort_custom(func(a, b): return a[0] < b[0])
+	var sel := film_gsel
+	var found := false
+	for c in cands:
+		if _film_clear(keys, tgt, tgt + _film_turn_dir(dn, c[1], c[2]) * dist):
+			sel = Vector2(c[1], c[2]); found = true
+			break
+	if found: film_gsel = sel
+	# ease toward the choice, faster if the eased view itself is shut, at most FILM_G_RATE degrees a frame (a swing is
+	# a walk round her, not a cut); a long swing goes the way round whose views are open
+	var dy := wrapf(film_gsel.y - film_gdir.y, -180.0, 180.0)
+	if absf(dy) > 30.0:
+		var alt := dy - signf(dy) * 360.0
+		var open_a := true; var open_b := true
+		for fr in [0.25, 0.5, 0.75]:
+			open_a = open_a and _film_clear(keys, tgt, tgt + _film_turn_dir(dn, film_gsel.x, film_gdir.y + dy * fr) * dist)
+			open_b = open_b and _film_clear(keys, tgt, tgt + _film_turn_dir(dn, film_gsel.x, film_gdir.y + alt * fr) * dist)
+		if open_b and not open_a: dy = alt
+	var shut := not _film_clear(keys, tgt, tgt + _film_turn_dir(dn, film_gdir.x, film_gdir.y) * dist)
+	var ez := 0.6 if shut else 0.25
+	var rate: float = FILM_G_RATE * (2.0 if shut else 1.0)
+	film_gdir = Vector2(film_gdir.x + clampf((film_gsel.x - film_gdir.x) * ez, -rate, rate), wrapf(film_gdir.y + clampf(dy * ez, -rate, rate), -180.0, 180.0))
+	cp = tgt + _film_turn_dir(dn, film_gdir.x, film_gdir.y) * dist
+	if framing:     # the view turned: hold the frame once more, hard (no ease)
+		var r1: Array = _film_fit(pts, tgt, cp)
+		if r1[1] > 1.0: cp = tgt + (cp - tgt) * r1[1]
+		tgt += r1[0]; cp += r1[0]
+	return [tgt, cp]
+
+## (motion10 r2 film) the camera's line of sight 'dn' (target to camera) swung 'yaw' degrees about the vertical and
+## raised 'elev' degrees (to 80 at most)
+func _film_turn_dir(dn: Vector3, elev: float, yaw: float) -> Vector3:
+	var d := dn.rotated(Vector3.UP, deg_to_rad(yaw))
+	var h := Vector3(d.x, 0.0, d.z)
+	var a := minf(asin(clampf(d.y, -1.0, 1.0)) + deg_to_rad(elev), deg_to_rad(80.0))
+	if h.length() < 1e-4: return d
+	return h.normalized() * cos(a) + Vector3.UP * sin(a)
+
+## (motion10 r2 film) the camera at 'c' is out of rock and sees each key point, and the lens has 0.3 m round it
+func _film_clear(keys: Array, tgt: Vector3, c: Vector3) -> bool:
+	if renv.point_solid.call(c): return false
+	for k in keys:
+		if not (renv.ray.call(k, c) as Dictionary).is_empty():
+			return false
+	var f := (tgt - c).normalized()
+	var r := f.cross(Vector3.UP)
+	if r.length() < 1e-3: r = Vector3.RIGHT
+	r = r.normalized()
+	var u := r.cross(f)
+	for o in [r, -r, u, -u]:
+		if not (renv.ray.call(tgt, c + o * 0.3) as Dictionary).is_empty(): return false
+	return true
+
+## (motion10 r2 film) how the camera (cp looking at tgt, the picture 16:9 at cam.fov) must move to hold the points in
+## FILM_SAFE: [a world shift for the camera and its target, a factor on its distance (1 = none)]
+func _film_fit(pts: Array, tgt: Vector3, cp: Vector3) -> Array:
+	var f := (tgt - cp).normalized()
+	var r := f.cross(Vector3.UP).normalized()
+	var u := r.cross(f)
+	var tv := tan(deg_to_rad(cam.fov * 0.5))
+	var th := tv * 1280.0 / 720.0
+	var lo := Vector2(INF, INF); var hi := Vector2(-INF, -INF)
+	for p in pts:
+		var q: Vector3 = p - cp
+		var dz := maxf(q.dot(f), 0.2)
+		var x := q.dot(r) / dz; var y := q.dot(u) / dz
+		lo = Vector2(minf(lo.x, x), minf(lo.y, y)); hi = Vector2(maxf(hi.x, x), maxf(hi.y, y))
+	var D := (tgt - cp).length()
+	var k := maxf(1.0, maxf((hi.x - lo.x) / (th * (FILM_SAFE.x + FILM_SAFE.y)), (hi.y - lo.y) / (tv * (FILM_SAFE.z + FILM_SAFE.w))) * 1.04)
+	# the shift at the target's depth, once stood back by k (her extent in the picture shrinks by k about the target)
+	lo /= k; hi /= k
+	var sx := 0.0; var sy := 0.0
+	if hi.x > th * FILM_SAFE.y: sx = hi.x - th * FILM_SAFE.y
+	elif lo.x < -th * FILM_SAFE.x: sx = lo.x + th * FILM_SAFE.x
+	if hi.y > tv * FILM_SAFE.z: sy = hi.y - tv * FILM_SAFE.z
+	elif lo.y < -tv * FILM_SAFE.w: sy = lo.y + tv * FILM_SAFE.w
+	return [(r * sx + u * sy) * D * k, k]
+
+## (motion10 r2 film; critique r1: "B21 is shot from behind and above; the turn is strongly foreshortened") --above: her
+## whole body from straight above, the picture's top fixed to world -z so each turn reads against the pool floor's grid
+## and the motes, centred on her body's centre (eased) at a height that holds her whole length with a margin (it rises
+## at once and comes down slowly)
+func _film_above(pose: Dictionary) -> void:
+	var sk: Dictionary = pose.skel
+	var c := _film_centre(pose)
+	film_above_c = c if film_above_c == Vector3.INF else film_above_c.lerp(c, 0.3)
+	var ext := 0.0
+	for b in ["head", "ball_l", "ball_r", "hand_l", "hand_r", "foot_l", "foot_r"]:
+		var q: Vector3 = (sk[b] as Transform3D).origin - film_above_c
+		ext = maxf(ext, Vector2(q.x, q.z).length())
+	cam.fov = 45.0
+	var need := (ext + 0.2) / (tan(deg_to_rad(cam.fov * 0.5)) * 0.85) + 0.3
+	need = maxf(need, 2.2)
+	film_above_h = need if need > film_above_h else lerpf(film_above_h, need, 0.03)
+	cam.global_transform = Transform3D(Basis(Vector3(1, 0, 0), Vector3(0, 0, -1), Vector3(0, 1, 0)), film_above_c + Vector3(0, film_above_h, 0))
+
 func _film_head(pose: Dictionary) -> void:
 	# (head upgrade: tighter) near front of her face, 0.8 m out, the face filling the frame so the eyes, lids and jaw
 	# read; follows her heading slowly
@@ -1804,6 +3667,52 @@ func _film_head(pose: Dictionary) -> void:
 func _film_save(path: String) -> void:
 	root.get_texture().get_image().save_png(path)
 
+## (Route A lever 2) the turnaround: her pose at t = film_turn, eight cameras round her body's centre in a void
+var turn_c := Vector3.ZERO
+var turn_fill: DirectionalLight3D = null
+var turn_b := Basis()
+func _turn_start(pose: Dictionary) -> void:
+	mq.apply(pose, true)
+	var pb: Basis = (pose.pelvisMat as Transform3D).basis.orthonormalized()
+	var fw := -pb.z; fw.y = 0.0
+	if fw.length() < 0.1: fw = Vector3.FORWARD
+	fw = fw.normalized()
+	turn_b = Basis(fw.cross(Vector3.UP).normalized(), Vector3.UP, -fw)     # x her right, z her back
+	var lo := INF; var hi := -INF
+	for k2 in pose.skel:
+		if pose.skel[k2] is Transform3D:
+			lo = minf(lo, (pose.skel[k2] as Transform3D).origin.y); hi = maxf(hi, (pose.skel[k2] as Transform3D).origin.y)
+	turn_c = (pose.skel["pelvis"] as Transform3D).origin
+	turn_c.y = 0.5 * (lo + hi)
+	var stack: Array = [world]
+	while not stack.is_empty():
+		var n: Node = stack.pop_back()
+		if n == mq: continue
+		if n is GeometryInstance3D: (n as GeometryInstance3D).visible = false
+		stack.append_array(n.get_children())
+	turn_fill = DirectionalLight3D.new(); turn_fill.light_energy = 0.7; turn_fill.light_intensity_lux = PI * 1.2; world.add_child(turn_fill)     # a soft key from the camera, so no view is all shade
+	root.size = Vector2i(900, 1200)     # portrait, a standing figure
+	turn_k = 0
+	turn_busy = false
+
+func _turn_step() -> void:
+	if turn_busy: return
+	var v: Array = TURN_VIEWS[turn_k]
+	var sh: Vector3 = v[1]
+	var d: Vector3 = (turn_b.x * sh.x + Vector3.UP * sh.y - turn_b.z * sh.z).normalized()
+	cam.fov = 38.0
+	cam.global_position = turn_c + d * 2.4
+	cam.look_at(turn_c, Vector3.UP if absf(d.y) < 0.9 else -turn_b.z)
+	turn_fill.global_transform = cam.global_transform
+	label.text = "%s   turnaround %s   t = %.1f s" % [cur.name, v[0], t]
+	turn_busy = true
+	await RenderingServer.frame_post_draw     # the camera's first frame may still carry the last view (TAA): shoot the second
+	await RenderingServer.frame_post_draw
+	_film_save("%s/turn_%s.png" % [film_case_dir, v[0]])
+	turn_k += 1
+	turn_busy = false
+	if turn_k >= TURN_VIEWS.size(): cur.dur = minf(cur.dur, t + 0.05)
+
 # ---------------------------------------------------------------- breath master clock (J13)
 func _in_win(w) -> bool:
 	return w is Array and w.size() == 2 and t >= float(w[0]) and t < float(w[1])
@@ -1838,7 +3747,13 @@ func _check_breath(p: Dictionary, dt: float) -> void:
 	var spec: Dictionary = cur.opts.get("breath", {})
 	if spec.is_empty(): return
 	var mm: float = (rig.breath_dbg.get("sternum", Vector3.ZERO) as Vector3).length() * 1000.0
-	if _in_win(spec.get("rest")): br.rest = maxf(br.rest, mm)
+	if _in_win(spec.get("rest")):
+		br.rest = maxf(br.rest, mm)
+		if p.has("skel"):
+			var s3: Transform3D = p.skel.spine_03
+			var s1: Transform3D = p.skel.spine_01
+			var fl := rad_to_deg(s3.basis.y.normalized().angle_to(s1.basis.y.normalized()))
+			br.flex_lo = minf(float(br.get("flex_lo", INF)), fl); br.flex_hi = maxf(float(br.get("flex_hi", -INF)), fl)
 	if _in_win(spec.get("exert")): br.exert = maxf(br.exert, mm)
 	for w in spec.get("lock", []):
 		if _in_win(w):
@@ -1881,6 +3796,10 @@ func _breath_end() -> String:
 	if spec.has("rest"):
 		txt += ", sternum rest %.1f mm" % br.rest
 		if br.rest < BR_REST_MM.x or br.rest > BR_REST_MM.y: _fail("J13 depth", "resting breath moves the sternum %.1f mm (%.1f..%.1f)" % [br.rest, BR_REST_MM.x, BR_REST_MM.y])
+		if br.has("flex_hi"):
+			var fr: float = float(br.flex_hi) - float(br.flex_lo)
+			txt += ", rib cage flex %.1f deg" % fr
+			if fr < BR_FLEX_DEG.x or fr > BR_FLEX_DEG.y: _fail("J13 flex", "resting breath bends the rib cage %.1f deg against the lumbar (%.1f..%.1f: not a plank)" % [fr, BR_FLEX_DEG.x, BR_FLEX_DEG.y])
 	if spec.has("exert"):
 		txt += ", sternum exertion %.1f mm" % br.exert
 		if br.exert < BR_EXERT_MM.x or br.exert > BR_EXERT_MM.y: _fail("J13 depth", "breath after effort moves the sternum %.1f mm (%.1f..%.1f)" % [br.exert, BR_EXERT_MM.x, BR_EXERT_MM.y])
@@ -2154,6 +4073,73 @@ const STICK_BONES := {"pelvis": "pelvis", "chest": "spine_03", "neck": "neck_low
 	"hipL": "thigh_l", "hipR": "thigh_r", "kneeL": "calf_l", "kneeR": "calf_r", "ankleL": "foot_l", "ankleR": "foot_r",
 	"toeL": "ball_l", "toeR": "ball_r", "shoulderL": "upperarm_l", "shoulderR": "upperarm_r",
 	"elbowL": "lowerarm_l", "elbowR": "lowerarm_r", "wristL": "hand_l", "wristR": "hand_r", "waist": "spine_01"}     # (swim abzu: + waist, and the nose below)
+## BS_SKEL_DUMP=<dir>: each case writes <dir>/<id>_<tick>.skel.json = {"dt", "case", "bones": [names], "rows": [[t, per
+## bone: origin xyz, basis x xyz, y xyz, z xyz]]}: the frames the body mesh is skinned to (pose.skel, what mannequin.gd
+## hands body_model.gd / body_skin.gd), not the IK points the J checks read
+func _skel_row(pose: Dictionary) -> void:
+	if not pose.has("skel"): return
+	var sk: Dictionary = pose.skel
+	if not rec.has("skel_names"):
+		var nm := []
+		for k in sk:
+			if sk[k] is Transform3D: nm.append(k)
+		rec.skel_names = nm
+		rec.skel = []
+	var row := [snappedf(t, 0.0001)]
+	for k in rec.skel_names:
+		var x: Transform3D = sk.get(k, Transform3D())
+		var b := x.basis
+		for v in [x.origin, b.x, b.y, b.z]:
+			row.append(snappedf(v.x, 0.00001)); row.append(snappedf(v.y, 0.00001)); row.append(snappedf(v.z, 0.00001))
+	rec.skel.append(row)
+
+## (drawn frames) a debugging aid: every float and vector the swimmer, the rig and the pose hold, every tick
+## (BS_VAR_DUMP=<dir>; tests/tools: a one-tick step in a drawn bone is traced to the state that stepped with it)
+func _var_row(pose: Dictionary, s) -> void:
+	var row := {"t": snappedf(t, 0.0001)}
+	for pair in [["s", s], ["r", rig]]:
+		var o: Object = pair[1]
+		for pr in o.get_property_list():
+			if int(pr.usage) & PROPERTY_USAGE_SCRIPT_VARIABLE == 0: continue
+			_var_put(row, pair[0] + "." + pr.name, o.get(pr.name), 0)
+	_var_put(row, "p", pose, 0)
+	# (the land gait's own state: the placer's numbers and each foot's)
+	var fp = rig.get("world_foot_placer")
+	if fp != null:
+		for pr in fp.get_property_list():
+			if int(pr.usage) & PROPERTY_USAGE_SCRIPT_VARIABLE == 0: continue
+			if pr.name in ["config", "jump", "sole_print"]: continue
+			_var_put(row, "f." + pr.name, fp.get(pr.name), 1)
+		for fk in ["L", "R"]:
+			var fo: Object = fp.feet[fk]
+			for pr in fo.get_property_list():
+				if int(pr.usage) & PROPERTY_USAGE_SCRIPT_VARIABLE == 0: continue
+				_var_put(row, "f.%s.%s" % [fk, pr.name], fo.get(pr.name), 2)
+	if not rec.has("vars"): rec.vars = []
+	rec.vars.append(row)
+
+func _var_put(row: Dictionary, k: String, v, depth: int) -> void:
+	if v is float or v is int: row[k] = v
+	elif v is bool: row[k] = 1 if v else 0
+	elif v is Vector3: row[k + ".x"] = v.x; row[k + ".y"] = v.y; row[k + ".z"] = v.z
+	elif v is Vector2: row[k + ".x"] = v.x; row[k + ".y"] = v.y
+	elif v is Dictionary and depth < 3 and k != "p.skel":
+		for kk in v: _var_put(row, k + "." + str(kk), v[kk], depth + 1)
+
+func _var_write() -> void:
+	if not rec.has("vars"): return
+	var d := OS.get_environment("BS_VAR_DUMP")
+	DirAccess.make_dir_recursive_absolute(d)
+	var f := FileAccess.open("%s/%s_%d.vars.json" % [d, cur.name.split(" ")[0], tick], FileAccess.WRITE)
+	f.store_string(JSON.stringify(rec.vars)); f.close()
+
+func _skel_write() -> void:
+	if not rec.has("skel"): return
+	var d := OS.get_environment("BS_SKEL_DUMP")
+	DirAccess.make_dir_recursive_absolute(d)
+	var f := FileAccess.open("%s/%s_%d.skel.json" % [d, cur.name.split(" ")[0], tick], FileAccess.WRITE)
+	f.store_string(JSON.stringify({"dt": 1.0 / float(tick), "case": cur.name, "bones": rec.skel_names, "rows": rec.skel, "body": _body_record()})); f.close()
+
 func _stick_row(pose: Dictionary) -> void:
 	if not pose.has("skel"): return
 	var sk: Dictionary = pose.skel
@@ -2169,17 +4155,39 @@ func _stick_row(pose: Dictionary) -> void:
 	row.append(snappedf(cz.x, 0.0001)); row.append(snappedf(cz.y, 0.0001)); row.append(snappedf(cz.z, 0.0001))
 	if not rec.has("stick"): rec.stick = []
 	rec.stick.append(row)
+	# (lever 5 r3) the motor's own state beside the drawn skeleton: [t, eye xyz, att_pitch, floor_press, floor_trim, body centre y]
+	var sw = body.motor.swimmer
+	if not rec.has("mot"): rec.mot = []
+	rec.mot.append([snappedf(t, 0.0001), snappedf(sw.pos.x, 0.0001), snappedf(sw.pos.y, 0.0001), snappedf(sw.pos.z, 0.0001), snappedf(sw.att_pitch, 0.0001),
+		snappedf(sw.floor_press, 0.0001), snappedf(sw.floor_trim, 0.0001), snappedf(sw.body_centre_y(), 0.0001),
+		sw.vel.length(), sw.vel.x, sw.vel.y, sw.vel.z] + _stick_reflex())     # (living hover) + motor speed, velocity, each hand's reflex contact and weight
+## (living hover) [contact L, contact R, weight L, weight R] of the hands' reflexes (limb_reflex out), for the stick dump
+func _stick_reflex() -> Array:
+	var o: Dictionary = rig.reflex_out if rig != null else {}
+	var r := []
+	for k in ["L", "R"]: r.append(1 if (o.get(k, {}) as Dictionary).get("contact", false) else 0)
+	for k in ["L", "R"]: r.append(snappedf(float((o.get(k, {}) as Dictionary).get("w", 0.0)), 0.001))
+	return r
+
+## (model-agnostic, Gary 13 Dec) the loaded body's own lengths with the dump: the checks (check_swim_calib.py,
+## check_gait_calib.py) scale their metre bands by these, never by one body's numbers
+func _body_record() -> Dictionary:
+	if rig == null: return {}
+	return {"stature": rig.stature_m, "upper_arm": rig.upper_arm_len, "forearm": rig.forearm_len, "thigh": rig.thigh_len,
+		"shin": rig.shin_len, "arm_k": rig.arm_k, "arm_t": [rig.ARM_T.x, rig.ARM_T.y], "stature_t": 1.38}
 
 func _stick_write() -> void:
 	if not rec.has("stick"): return
 	var d := OS.get_environment("BS_STICK_DUMP")
 	DirAccess.make_dir_recursive_absolute(d)
 	var f := FileAccess.open("%s/%s_%d.json" % [d, cur.name.split(" ")[0], tick], FileAccess.WRITE)
-	f.store_string(JSON.stringify({"dt": 1.0 / float(tick), "case": cur.name, "names": STICK_BONES.keys() + ["nose", "crown"], "rows": rec.stick,
-		"cam": rec.cam})); f.close()     # (swim r6) cam: the close camera each film frame, [t, target xyz, line of sight xyz, ...; (swim r10) column 17: its distance over 2.6 m, FILM_BACK]
+	f.store_string(JSON.stringify({"dt": 1.0 / float(tick), "case": cur.name, "names": STICK_BONES.keys() + ["nose", "crown"], "rows": rec.stick, "mot": rec.get("mot", []),
+		"cam": rec.cam, "body": _body_record()})); f.close()     # (swim r6) cam: the close camera each film frame, [t, target xyz, line of sight xyz, ...; (swim r10) column 17: its distance over 2.6 m, FILM_BACK]
 
 func _end_case() -> void:
 	_stick_write()
+	_var_write()
+	_skel_write()
 	if film_dev.size() > 0:
 		# (swim r6; critique r5 fault 7: "body centre within 60 px of its place through release and re-start") the film's
 		# own check, film path only: the worst over the case, and in each 5 s of it
@@ -2200,7 +4208,19 @@ func _end_case() -> void:
 	if cur.opts.has("act"): brain_txt += _act_end()
 	brain_txt += _rf_end()     # (reflex)
 	brain_txt += _support_end()
+	brain_txt += _climb_end()     # (motion 10 r1) J130-J135
+	brain_txt += _land_end()     # (motion 10 r2) J140-J143
+	brain_txt += _snap_end()     # (motion 10 r2 drawn) J152-J158
+	brain_txt += _elbow_end()     # (r6 elbows) J94
+	brain_txt += _finger_end()     # (fingers 0.1) J99
+	brain_txt += _girdle_end()     # (spine r2) J100
+	brain_txt += _mc_end()     # (motion10 r1) J136
+	if cur.name.begins_with("B44 "): brain_txt += _lowtrail_end()     # (r7 ceiling) J96
 	if cur.opts.has("letgo"): brain_txt += _letgo_end()     # (lever 5 round 2)
+	if cur.opts.has("seabed"): brain_txt += _seabed_end()     # (rethink L1)
+	if _sl_on(): brain_txt += _sandleg_end()     # (rethink L3)
+	if cur.opts.has("hover_legs"): brain_txt += _hoverleg_end()     # (hover legs)
+	if cur.opts.has("living"): brain_txt += _living_end()     # (living hover)
 	var ok: bool = rec.fail.is_empty()
 	var w: Dictionary = rec.worst
 	var summary := "bone %.2f mm, span %.0f%%, elbow %.0f, knee %.0f, knee back %.0f mm, neck +%.2f, head/chest %.0f, pop %.1f m/s, pelvis %.2f m, rock %d ticks, sole under %.0f mm, stand gap %.0f mm, slide %.0f mm, legs %.0f mm, torso %.0f mm" % [
@@ -2212,6 +4232,8 @@ func _end_case() -> void:
 	var jerk_p50: float = jk[int(jk.size() * 0.50)] if jk.size() > 0 else 0.0
 	w["jerk_p95"] = jerk_p95
 	w["jerk_p50"] = jerk_p50
+	if rec.has("hov"): summary += ", planted sole over the ground at most %.1f mm (%s %.2f s)" % [float(rec.hov[0]) * 1000.0, rec.hov[2], rec.hov[1]]
+	if rec.has("fm"): summary += ", foot mesh (J121) rest %.1f skin %.1f ground %.1f slide %.1f mm" % [w.get("fm_rest", 0.0), w.get("fm_skin", 0.0), w.get("fm_ground", 0.0), w.get("fm_slide", 0.0)]
 	summary += ", jerk p50 %.0f p95 %.0f m/s3, jitter %d rev/%.1fs" % [jerk_p50, jerk_p95, w.get("jitter", 0), JIT_WIN] + brain_txt
 	if OS.has_environment("BS_JITBY"): summary += "\n        jitter by signal %s" % str(rec.get("jit_by", {}))
 	if OS.has_environment("BS_JERK"):
@@ -2263,7 +4285,7 @@ func _posture_measure(p: Dictionary) -> Dictionary:
 	var pf := Vector3.UP.cross(pr)
 	var sh_mid := ((sk.upperarm_l as Transform3D).origin + (sk.upperarm_r as Transform3D).origin) * 0.5
 	var hd: Transform3D = sk.head
-	var ear: Vector3 = hd * Vector3(0, 0.11, 0.0)                    # the skull's centre (the ear's line)
+	var ear: Vector3 = hd * rig.head_pt(Vector3(0, 0.11, 0.0))                    # the skull's centre (the ear's line)
 	var ank := ((sk.foot_l as Transform3D).origin + (sk.foot_r as Transform3D).origin) * 0.5
 	m.head_fwd = (ear - sh_mid).dot(cf) * 100.0                      # cm: ear ahead of the shoulder line
 	m.head_pitch = rad_to_deg(asin(clampf((-hd.basis.z.normalized()).y, -1.0, 1.0)))
@@ -2376,6 +4398,7 @@ func _posture_end() -> String:
 		if e2.z < POS_WALK_ELBOW_FRONT: _fail("J35", "walking elbow only closes to %.1f deg (min %.1f)" % [e2.z, POS_WALK_ELBOW_FRONT])
 	if rec.posture.has("run"):
 		var fa_r: Vector3 = _pstat("run", "fa_fwd")
+		txt += " run arms (J36): elbow mean %.1f max %.1f, forearm swings %.1f deg fore-aft;" % [_pstat("run", "elbow").x, _pstat("run", "elbow").z, fa_r.z - fa_r.y]
 		if fa_r.z - fa_r.y < POS_RUN_FA_SWING: _fail("J36", "running forearm swings only %.1f deg fore-aft (min %.1f): the arm lags" % [fa_r.z - fa_r.y, POS_RUN_FA_SWING])
 		if _pstat("run", "elbow").z > POS_RUN_ELBOW_TOP: _fail("J36", "running elbow whips to %.1f deg (max %.1f)" % [_pstat("run", "elbow").z, POS_RUN_ELBOW_TOP])
 		if _pstat("run", "elbow").z < POS_RUN_ELBOW: _fail("J35", "running elbow only closes to %.1f deg (min %.1f)" % [_pstat("run", "elbow").z, POS_RUN_ELBOW])
@@ -2410,6 +4433,7 @@ const HD_LID_OPEN_MIN := -0.40
 const HD_JAW_RATE := 1.2
 const HD_JAW_OPEN := 0.045
 const HD_BONES := 28
+static var FINGER_RE := RegEx.create_from_string("^(thumb|index|middle|ring|pinky)_0[123]_[lr]$")
 
 ## a point at yaw offset / pitch from where she faces, d metres from her eye (the head cases' targets)
 func _hd_around(yaw_off: float, pitch: float, d: float) -> Vector3:
@@ -2456,15 +4480,15 @@ func _check_head(p: Dictionary, dt: float) -> void:
 	# J44
 	var n := 0
 	for k in sk:
-		if sk[k] is Transform3D: n += 1
+		if sk[k] is Transform3D and not FINGER_RE.search(str(k)): n += 1     # (fingers 0.1: J99 counts the hands' 30)
 	if n != HD_BONES: _fail("J44 neck", "%d bones, not %d" % [n, HD_BONES]); return
 	var hd: Transform3D = sk.head
 	var hb := hd.basis.orthonormalized()
 	var nl: Transform3D = sk.neck_lower
 	var nu: Transform3D = sk.neck_upper
 	var l1 := nl.origin.distance_to(nu.origin)
-	var top: Vector3 = nu.origin + nu.basis.y.normalized() * rig.NECK_SEG
-	if absf(l1 - rig.NECK_SEG) > 0.0005: _fail("J44 neck", "neck_lower %.1f mm (%.0f)" % [l1 * 1000.0, rig.NECK_SEG * 1000.0])
+	var top: Vector3 = nu.origin + nu.basis.y.normalized() * rig.neck_seg
+	if absf(l1 - rig.neck_seg) > 0.0005: _fail("J44 neck", "neck_lower %.1f mm (%.0f)" % [l1 * 1000.0, rig.neck_seg * 1000.0])
 	if top.distance_to(hd.origin) > 0.02: _fail("J44 neck", "neck_upper ends %.0f mm from the head" % (top.distance_to(hd.origin) * 1000.0))
 	# J40
 	var hx := hb.x; var hy := hb.y; var hf := -hb.z
@@ -2478,7 +4502,7 @@ func _check_head(p: Dictionary, dt: float) -> void:
 		h.eye_max = maxf(h.eye_max, maxf(absf(yaw) / rig.EYE_YAW_MAX, absf(pitch) / rig.EYE_PITCH_MAX))
 		if absf(yaw) > rig.EYE_YAW_MAX + HD_EYE_PAD or absf(pitch) > rig.EYE_PITCH_MAX + HD_EYE_PAD:
 			_fail("J40 eyes", "eye_%s at yaw %.0f / pitch %.0f deg in the head" % [sd, rad_to_deg(yaw), rad_to_deg(pitch)])
-		var sock: Vector3 = hd * (rig.EYE_L if sd == "l" else rig.EYE_R)
+		var sock: Vector3 = hd * (rig.eye_l if sd == "l" else rig.eye_r)
 		if e.origin.distance_to(sock) > 0.0005: _fail("J40 eyes", "eye_%s %.1f mm out of its socket" % [sd, e.origin.distance_to(sock) * 1000.0])
 		# pinned at its soft limit the eye is carried by the head (J11 checks the head's facing): it counts while it is free
 		if Vector2(yaw / rig.EYE_YAW_MAX, pitch / rig.EYE_PITCH_MAX).length() < rig.EYE_SOFT_KNEE:
@@ -2573,7 +4597,7 @@ func _check_head(p: Dictionary, dt: float) -> void:
 	if _in_win(spec.get("stare")):
 		var g = rig.brain_out.get("gazeGoalPos")
 		if g is Vector3:
-			var cyc: Vector3 = hd * ((rig.EYE_L + rig.EYE_R) * 0.5)
+			var cyc: Vector3 = hd * ((rig.eye_l + rig.eye_r) * 0.5)
 			h.stare_dev = maxf(h.stare_dev, ew.angle_to(((g as Vector3) - cyc).normalized()))
 		if h.micro0 < 0: h.micro0 = rig.head_dbg.get("micro_n", 0); h.sacc0 = sn
 		h.micro1 = rig.head_dbg.get("micro_n", 0); h.stare_sacc = sn - int(h.get("sacc0", sn))
@@ -2807,7 +4831,7 @@ func _check_act(p: Dictionary, _dt: float) -> void:
 			if e > HAND_GRIP: _fail("J14", "palm%s %.0f mm off its grip" % [side, e * 1000.0])
 	# J15 creature: spheres against the stand-in's real meshes
 	if kit.get("rider") != null:
-		var samples := [["head", p.headMat * Vector3(0, 0.10, 0), 0.095], ["chest", p.chestPos, 0.08], ["pelvis", p.pelvisPos, 0.08]]
+		var samples := [["head", p.headMat * rig.head_pt(Vector3(0, 0.10, 0)), 0.095 * rig.head_scale], ["chest", p.chestPos, 0.08], ["pelvis", p.pelvisPos, 0.08]]
 		for side in ["L", "R"]:
 			var arm2: Dictionary = p["arm" + side]
 			var lg2: Dictionary = p["leg" + side].ik
@@ -2917,8 +4941,9 @@ func _trace_arm(p: Dictionary) -> void:
 
 # ---------------------------------------------------------------- limb reflexes BEGIN (J50-J56, cases B90-B98)
 ## core/m04_body/limb_reflex.gd under character_brain.gd reflex_gate (see body_rig "limb reflexes").
-##  J50 contact    while a hand reflex says its palm is on a surface, the palm's centre on the drawn skeleton (hand frame
-##                 (0, 0.045, -0.016), the skin) is within RF_CONTACT (2 cm) of the surface; whenever a hand reflex has
+##  J50 contact    while a hand reflex says its palm is on a surface, the palm's contact patch on the drawn skeleton (its
+##                 lowest pad: the pads under the four knuckles and the two at the heel, on the palm's skin, RF_PALM_PADS)
+##                 is within RF_CONTACT (2 cm) of the surface (a hand on its fingertips: its fingertip pads, NT_TIP); whenever a hand reflex has
 ##                 any weight, no point of the palm or fingers, nor the wrist or elbow, is inside rock
 ##  J51 weights    every reflex weight stays in 0..1 and changes no faster than its cap (hands RF_W_RATE, toe / stumble
 ##                 RF_FOOT_RATE, the swim fold RF_FOLD_RATE per second): no step, ever; and passes J11 (no shake)
@@ -2937,13 +4962,174 @@ func _trace_arm(p: Dictionary) -> void:
 ## Planted faults: --fault reflexpop (weights skip their spring: J51), --fault palm (the palm aimed 3 cm into the surface:
 ## J50), --fault leak (the brain's suppression ignored: J52).
 const RF_CONTACT := 0.02
+## (Route A lever 1c) J50 measures the palm where it touches, not a point a fixed share of the hand from the wrist. Lever
+## 1b measured RF_PALM (Thalassa's palm centre, 0.045 along her 0.063 palm, carried to 0.062 along the measured 0.086 palm):
+## a point that moves with the hand's length, 0.088 m behind the fingertips the unloading heel tilts about, so it read
+## 24 mm on the longer hand and the gate was scaled to 29 mm, past Gary's bar (hands within 2 cm of what they touch). The
+## palm's contact patch is its lowest pad: the pads under the knuckles (hand_rig's measured knuckles, on the palm's skin)
+## and the heel's two; the gate is RF_CONTACT for every touch again.
+static var RF_PALM_PADS: Array = _palm_pads()
+static func _palm_pads() -> Array:
+	var pz: float = BodyLengths.hand_pt(Vector3(0, 0, -0.016)).z
+	var out := []
+	for f in HandRig.finger_table(BodyLengths.values()):
+		out.append(Vector3((f[1] as Vector2).x, (f[1] as Vector2).y, pz))
+	out.append(BodyLengths.hand_pt(Vector3(0.012, 0.012, -0.016)))
+	out.append(BodyLengths.hand_pt(Vector3(-0.012, 0.012, -0.016)))
+	return out
+## m: the palm's contact patch off the surface (its lowest pad; 0 if any pad is inside)
+func _palm_off(hx: Transform3D) -> float:
+	var best := INF
+	for q in RF_PALM_PADS:
+		var pq: Vector3 = hx * q
+		if wq.point_solid(pq): return 0.0
+		var hit: Dictionary = wq.nearest_surface(pq, 0.08)
+		if not hit.is_empty(): best = minf(best, float(hit.dist))
+	return best
+# J57 (lever 5 critique, fault 6): a swimming hand on the seabed is a brush, not a strut (Abzu: a hand trailing or
+# stroking the sand at a shallow angle, at glide speed). Each touch: the palm comes down at RF_BRUSH_VIN or slower, the
+# shoulder-to-wrist line RF_BRUSH_PLUMB or more off the sand's normal, off again within RF_BRUSH_T, and no other palm
+# touch on the seabed for RF_BRUSH_GAP after it. Measured from the drawn palm, whatever placed it
+const RF_BRUSH_VIN := 0.30
+const RF_BRUSH_PLUMB := 45.0
+## r4 R4: the brush arm long, its elbow at most RF_BRUSH_ELBOW on the sand; after it, its wrist rises at most RF_BRUSH_RISE
+## over its height as it left the sand before the arm is the swim arm's again (reflex weight under 0.02)
+const RF_BRUSH_ELBOW := 50.0
+const RF_BRUSH_RISE := 0.060
+const RF_BRUSH_REV := 0.010   # m (r5 fault 5: after the brush the wrist went 0, 67, 45, 100 mm: turns of 22 and 55 mm; a slow hover hand-back drifts 5 mm)
+const RF_BRUSH_T := 0.50
+const RF_BRUSH_GAP := 3.0
+# and the tactile touch's resting palms (rethink lever 2: slow near the sand, a hand rests on it): down at RF_BRUSH_VIN or
+# slower, no slide over the sand past RF_TOUCH_SLIDE while resting, the arm RF_BRUSH_PLUMB or more off plumb unless she
+# is still (under RF_TOUCH_STILL), off the sand by RF_TOUCH_V or RF_TOUCH_STICK after the stick is pushed
+const RF_TOUCH_SLIDE := 0.01
+const RF_REPLACE := 0.0025
+const RF_TOUCH_STILL := 0.06
+const RF_TOUCH_V := 0.35
+## (natural critique r2 T1: she pushes off her palms; they hold the sand through m02's fingertip push, then peel one by one:
+## counted from the push's end, the second hand 0.10-0.25 s after the first, each heel first. Was 0.20 from the stick, which
+## encoded the palms springing off before the push)
+const RF_TOUCH_STICK := 0.45
 const RF_POSE_AT := 0.25     # s after a balance / catch / stumble onset its hand's place is taken (J56)
 const RF_W_RATE := 5.3
 const RF_FOOT_RATE := 12.5
 const RF_FOLD_RATE := 40.0
 const RF_SUP_GRACE := 0.6
+## (model-agnostic) a case that says "in_reach" holds the reflexes back with something to reach for: over the act a hand
+## senses a surface within its reach (limb_reflex out.sensed) for at least RF_SUP_REACH s in all (a touch's notice, 0.22-0.35
+## s, and the start of its weight). ROOT of the planted fault "leak" passing B97 on the Route A body: the fault let only
+## the right hand go, and on this body the bunk leaves the right hand nothing for long enough (the upper bunk is within
+## its 0.84 of an arm for 0.2 s as she lies down and 0.2 s as she rises: an arm of 0.424 m, Thalassa's was 0.473) while
+## her left hand has the pillow's side beside it (0.6 of an arm) for the 4 s she lies there. The fault now lets either
+## hand go, as a real leak would, and a body or a bunk that leaves neither hand anything fails here instead of passing
+## with nothing tested
+const RF_SUP_REACH := 0.5
 const RF_TOE_SINK := 0.005
-const RF_PALM := Vector3(0, 0.045, -0.016)
+static var RF_PALM: Vector3 = BodyLengths.hand_pt(Vector3(0, 0.045, -0.016))     # (Route A lever 1: Thalassa's hand's points on the measured hand)
+# J78 natural touch (see the header)
+const NT_VREACH := 0.9
+const NT_TILT_30 := 10.0
+const NT_FLAT := 3.0
+const NT_ROLL_MIN := 0.15
+const NT_EASE := 1.6
+const NT_LOWER := Vector2(0.25, 0.5)
+const NT_GIVE := 4.0
+const NT_ELBOW := 45.0
+const NT_OUT := 0.03
+const NT_ANG := Vector2(62.0, 78.0)
+const NT_LAG := 0.12
+const NT_STILL := 0.02
+const NT_HEAD := 8.0
+## (the head's turn is reported, not yet gated: hovering, the swim head takes its own look-about (body_rig sa_gaze, lk_w)
+## over the brain's gaze and so over the reflex glance; the motion thread owns that code and turns this on with the fix)
+const NT_HEAD_GATE := true
+const NT_DROP := 0.05
+## r2 T1 push off (B91c swim-off): each resting palm stays within NT_DOWN of the sand until her chest has risen NT_RISE, the
+## elbows extend NT_EXT deg or more while it pushes, the first palm leaves NT_PEEL s or more before the second, no wrist is
+## more than NT_WRIST_UP over the sand before her speed passes 0.10 m/s, and a wrist leaves at NT_PEEL_V or slower against
+## its shoulder over its first 0.15 s off the sand
+## (arms apart NT_ANG_DIFF is reported, not gated: with both shoulders at one height the angle off plumb follows from the
+## arm's reach alone, 62-78 deg for a long arm, so two long arms cannot lie 5 deg apart unless her trunk rolls a little onto
+## the palm that takes her, m02 SUP, the motion thread's)
+const NT_DOWN := 0.005
+const NT_RISE := 0.015               # m: (r8 push: 0.005 -> 0.015) the push starts before the peel: most of its 20-25 mm is up before the first palm leaves (B91c/B91d 21-23 mm at 20-120 Hz; the old ~11 mm push read 10.5-11.2)
+const NT_EXT := 8.0                   # deg: (r8 push) kept at 8 though the push now opens the elbows 15-18 deg: the headroom is the shoulder girdle's share to come (fingers_spine s2_trunk), which takes its protraction out of the elbows
+const NT_PEEL := 0.10
+## (Route A lever 1b) a fingertip hand's wrist rides TOUCH_TIP x sin(tilt) over the sand (limb_reflex: wrist to fingertips,
+## Thalassa 0.106 m, her wrists up 61-77 mm in B91c/B91d against 80); on the measured hand (0.150 m: x1.41; 81-103 mm) the
+## same tilt puts the wrist higher in proportion, so the limit is Thalassa's 80 mm on her hand, in proportion to the hand
+## (lever 1c review: kept. This gate is about the wrist, not the palm's contact: its fingertips stay on the sand, J50's
+## NT_TIP, and the wrist stands TOUCH_TIP sin(tilt) over them, the hand's length times an angle the reflex sets. The angle
+## is what tells an early lift from a resting hand; on this hand the same angle is 1.41x the height)
+static var NT_WRIST_UP: float = 0.08 * BodyLengths.hand_pt(Vector3(0, 0.106, 0)).y / 0.106
+const NT_PEEL_V := 0.5
+## r2 T2 light rest (both hands down): no two palms flat (under NT_FLAT) together for more than NT_BOTH_FLAT s; each
+## resting hand re-grips (its tilt moves NT_REGRIP_TILT deg, or its fingertips lift NT_REGRIP_LIFT) at least every
+## NT_REGRIP_GAP s; its wrist bend moves NT_WBEND deg or more in every 2 s; the two arms lie NT_ANG_DIFF deg apart off plumb
+const NT_BOTH_FLAT := 1.0
+const NT_REGRIP_TILT := 3.0
+const NT_REGRIP_LIFT := 0.003
+const NT_REGRIP_GAP := 2.5
+const NT_WBEND := 4.0
+const NT_ANG_DIFF := 5.0
+## r3 (natural_critique_r3.md) R1 swim-off on the drawn skeleton, whatever the reflex weight: from the first palm's peel to
+## NT_SO_T after the last, once she passes NT_SO_V every forearm NT_SO_FORE deg or more off plumb and every wrist NT_SO_WRIST
+## or more over the sand; no elbow over NT_SO_ELBOW in the NT_SO_EL_T after its fingertips leave; a peeled wrist travels on
+## along her heading NT_SO_FWD of her chest's travel or more over the NT_SO_FWD_T after it leaves
+const NT_SO_T := 1.0
+const NT_SO_V := 0.3
+const NT_SO_FORE := 40.0
+const NT_SO_WRIST := 0.150
+const NT_SO_ELBOW := 70.0
+const NT_SO_EL_T := 0.5
+const NT_SO_FWD := 0.5
+const NT_SO_FWD_T := 0.2
+## R3 rest: NT_REGRIP_TILT / NT_REGRIP_GAP above (3 deg or 3 mm every 2.5 s); a fingertip hand's tilt never within
+## NT_TIP_STILL deg for more than NT_TIP_STILL_T s; each resting hand creeps NT_CREEP over its rest (2 s or more down); the
+## arms NT_ANG_DIFF apart on all but NT_ANG_LOW of the ticks both are down
+const NT_TIP_STILL := 0.2
+const NT_TIP_STILL_T := 1.0
+const NT_CREEP := Vector2(0.003, 0.020)
+## r5 fault 4 (ceiling_critique_r5.md): at rest the wrists at most NT_REST_SPAN apart across her trunk (shoulders 0.24 m),
+## neither more than NT_REST_SIDE off her midline (it had 0.54 m and 0.31 m)
+const NT_REST_SPAN := 0.40
+const NT_REST_SIDE := 0.20
+const NT_ANG_LOW := 0.10
+## R5 push: while push_hold, a flat palm's roll NT_PUSH_ROLL or more; no wrist moves NT_PUSH_BACK or more down into the
+## sand in one 30 Hz frame from the push's start to NT_SO_EL_T after it leaves
+const NT_PUSH_ROLL := 0.9
+## (Route A lever 1b) in the push a fingertip hand's wrist rides its tilt about the fingertips (TOUCH_TIP x the angle):
+## Thalassa's 5 mm on her 0.106 m mitt, in proportion on the measured hand (0.150 m; B91d's tip wrist 4.7 mm before, 6.7)
+## (lever 1c review: kept. Its most, 7.06 mm at 120 Hz in B91d, the same at 56410e0, is the fingertip hand the tick it lets
+## go: its tilt steps 0.015 rad (rg_dip eased 0.095 -> 0.053, x TOUCH_TIP_SWAY) about its fingertips, so its wrist moves
+## TOUCH_TIP x that angle: wrist to fingertip, the hand's length)
+static var NT_PUSH_BACK: float = 0.005 * BodyLengths.hand_pt(Vector3(0, 0.106, 0)).y / 0.106
+const NT_PEEL_END := 0.05
+## R6: the tilt varies NT_LOWER_TILT deg or more through the lowering
+const NT_LOWER_TILT := 3.0
+## r4 (natural_critique_r4.md): R2 in the NT_FLICK_T after a hand's fingertips leave, its elbow reverses by more than
+## NT_FLICK_REV deg at most once, and turns no faster than NT_FLICK_RATE deg/s while the reflex weight is over 0.1;
+## R6 a carried hand's palm angle changes NT_CARRY_TILT deg or more over its first NT_CARRY_WIN off the sand, and the two
+## hands' re-grip lifts (fingertips NT_LIFT_ON up) start NT_LIFT_APART s or more apart; R5 on the way down (reflex weight
+## over 0.5, fingertips over 8 mm) no fingertip height held within NT_PARK for more than NT_PARK_T, and the hand's tilt
+## changes no faster than NT_AIR_TILT deg/s (over 0.1 s)
+const NT_FLICK_T := 0.6
+const NT_FLICK_REV := 5.0
+const NT_FLICK_RATE := 150.0
+const NT_CARRY_TILT := 5.0
+const NT_CARRY_WIN := 0.4
+const NT_LIFT_ON := 0.002
+const NT_LIFT_APART := 0.4
+const NT_PARK := 0.005
+const NT_PARK_T := 0.25
+const NT_AIR_TILT := 60.0
+## m02's fingertip push under way
+func _nt_push_on(sw) -> bool:
+	var pt = sw.get("push_t")
+	if pt != null: return float(pt) > 0.0
+	var p2 = sw.get("_push_t")
+	return p2 != null and float(p2) >= 0.0
+static var NT_TIP: Vector3 = BodyLengths.hand_pt(Vector3(0, 0.106, -0.016))     # (the fingertips on the palm's side: 5 mm off the sand flat, as the palm)
 const RF_HAND_PTS := [Vector3(0, 0.045, -0.014), Vector3(0, 0.106, -0.008), Vector3(0.024, 0.04, -0.011), Vector3(-0.024, 0.04, -0.011),
 	Vector3(0, 0.0, -0.010), Vector3(0, 0.04, 0.008)]
 
@@ -2951,7 +5137,7 @@ func _rf_cases() -> void:
 	var swim := Motor.Mode.SWIM
 	_case("B90 reflex: swim slowly along a rock wall, hover by it, swim on", "swim_wall", {"start": Vector3(0.58, -8, 6), "mode": swim}, 14.0,
 		func(tt): return _pk(Vector2(0, 0.35) if (tt < 5.0 or tt >= 9.0) else Vector2.ZERO), {"reflex": {"expect": [["R", "swim_touch", 7.0]]}, "film_dir": Vector3(-0.45, 0.9, 0.9), "film_world": true})
-	_case("B91 reflex: swim low over the seabed, settle, glide", "pool", {"start": Vector3(0, -18.0, 0), "mode": swim}, 16.0,     # (lever 5 round 2: 12 -> 16 s: the fold waits for her coast (m02 TRIM_FOLD_V), and the trim's rest 12-16 s needs room for the fin flutter every 2-4 s)
+	_case("B91 reflex: swim low over the seabed, settle, glide", "pool", {"start": Vector3(0, -18.0, 0), "mode": swim}, 20.0,     # (lever 5 round 2: 12 -> 16 s: the fold waits for her coast (m02 TRIM_FOLD_V), and the trim's rest 12-16 s needs room for the fin flutter every 2-4 s; hover legs: 16 -> 20 s, her trailing legs brake her coast less than the frog trim's shins did, so she is at rest from ~16 s: rest 16-20 s)
 		func(tt):
 			var k = _pk(Vector2(0, 0.3) if (tt >= 4.0 and tt < 8.0) else Vector2.ZERO, 0.0, -0.3)
 			# (lever 5) L2 half pressed, as the game reads it (adapters/godot/input_reader.gd: descend_amount is the shaped
@@ -2962,7 +5148,7 @@ func _rf_cases() -> void:
 			# toe on the sand at the level-off and her hands 15 cm or more off it at rest (the descent's checks, J71
 			# GATED_DESCENT). Round 8 expected a palm on the sand by 9 s: her body had sunk onto it. The seabed's touch is
 			# B91b's (the descend button held over the sand: she skims it)
-			return k, {"reflex": {"expect": []}})
+			return k, {"reflex": {"expect": []}, "hover_legs": HL_B91})
 	# (lever 5) the descend button held over the sand: she dives, levels off and skims it (m02 FLOOR_SKIM), and her near
 	# hand rests on it; let go, she rises a hand's breadth into her hover and the hand comes away
 	_case("B91b reflex: hold descend over the seabed, skim it, let go", "pool", {"start": Vector3(0, -18.0, 0), "mode": swim}, 11.0,
@@ -2970,6 +5156,21 @@ func _rf_cases() -> void:
 			var k = _pk(Vector2.ZERO, 0.0, -0.3)
 			k.descend_amount = 0.5 if tt < 8.5 else 0.0; k.descend = k.descend_amount > 0.5
 			return k, {"reflex": {"expect": [["any", "swim_touch", 8.0]]}})
+	# (rethink L1, Gary 11 Dec: contact is sensed, not scripted; lever 5 r3's settle onto the knees is retired) slow near
+	# the sand: a slow approach down to it (the descend button lightly held, B91C_DESC: a slow head-first descent at
+	# 0.6 m/s), the stick let go; she glides onto the skim and slows over the sand, the button still held, then lets it
+	# go and swims off. J73 (B91C_*): no limb whip against her pelvis, no one-tick pops, no half-trim after the let-go
+	_case("B91c reflex: slow near the sand with descend held, let go, swim off", "pool", {"start": Vector3(0, -18.0, 0), "mode": swim}, B91C_END,
+		func(tt):
+			var k = _pk(Vector2(0, 0.6) if tt >= B91C_SWIM else Vector2.ZERO, 0.0, -0.3 if tt < B91C_SWIM else 0.0)
+			k.descend_amount = B91C_DESC if tt < B91C_LETGO else 0.0; k.descend = false
+			return k, {"reflex": {"expect": []}, "seabed": {"letgo": B91C_LETGO, "stick": B91C_SWIM}, "hover_legs": HL_B91C, "living": B91C_SWIM})
+	# ... and she swims off with the stick while still holding the button
+	_case("B91d reflex: slow near the sand with descend held, swim off with it still held", "pool", {"start": Vector3(0, -18.0, 0), "mode": swim}, B91C_END,
+		func(tt):
+			var k = _pk(Vector2(0, 0.6) if tt >= B91C_LETGO else Vector2.ZERO, 0.0, -0.3 if tt < B91C_LETGO else 0.0)
+			k.descend_amount = B91C_DESC; k.descend = false
+			return k, {"reflex": {"expect": []}, "seabed": {"letgo": -1.0, "stick": B91C_LETGO}})
 	# (lever 5 round 2; critique_descent fault 3: let go 1.0-1.4 m over the sand she froze in a crooked half-trim, trunk 54-60
 	# deg off plumb with her knees bent, from 5 s to 12 s) let go of L2 at 2.6, 2.9 and 3.3 s, out of the tip and the dive
 	# at the heights players let go at: within LETGO_SETTLE s she is in a clean float (trunk LETGO_FLOAT deg or less off
@@ -3001,14 +5202,14 @@ func _rf_cases() -> void:
 	_act_case("B96 reflex: riding a dolphin, reflexes off", "ride", {"species": "dolphin", "start": Vector3.ZERO, "mode": swim}, 12.0,
 		[["", 0.15, "ride"], ["ride", 6.0, "release"]], {"ride": {"from": "side"}, "expect": ["ride", "release", "free"], "reflex": {"off_act": true}})
 	_act_case("B97 reflex: seated and lying under a low upper bunk, reflexes off", "bunk", {"start": Vector3(0, 0.05, 1), "clear": 0.68}, 16.0,
-		[["", 0.3, "sit"], ["lying", 3.0, "stand"]], {"rest": "bunk", "expect": ["seated", "lying", "free"], "reflex": {"off_act": true}})
+		[["", 0.3, "sit"], ["lying", 3.0, "stand"]], {"rest": "bunk", "expect": ["seated", "lying", "free"], "reflex": {"off_act": true, "in_reach": true}})
 
 func _rf_check(p: Dictionary, dt: float) -> void:
 	var o: Dictionary = rig.reflex_out
 	if o.is_empty() or dt <= 0.0: return
 	var spec: Dictionary = cur.opts.get("reflex", {})
 	if not rec.has("rf"):
-		rec.rf = {"onset": {}, "peak": {}, "peak_rel": {}, "prev": {}, "sup_t": 0.0, "d_max": 0.0, "touch_ticks": 0, "pen_run": {}, "toe_run": {}, "max_w": 0.0}
+		rec.rf = {"onset": {}, "peak": {}, "peak_rel": {}, "prev": {}, "sup_t": 0.0, "sup_reach": 0.0, "d_max": 0.0, "touch_ticks": 0, "pen_run": {}, "toe_run": {}, "max_w": 0.0}
 	var rf: Dictionary = rec.rf
 	if spec.has("trip") and t >= float(spec.trip) and not rf.has("tripped") and rig.reflex != null:
 		rig.reflex.stumble(1.0)
@@ -3024,10 +5225,14 @@ func _rf_check(p: Dictionary, dt: float) -> void:
 		var hx: Transform3D = sk["hand_" + sd]
 		# J50: on the surface while touching, never inside it
 		if h.contact:
-			var pc: Vector3 = hx * RF_PALM
-			var hit: Dictionary = wq.nearest_surface(pc, 0.08)
-			var d: float = hit.dist if not hit.is_empty() else INF
-			if wq.point_solid(pc): d = 0.0
+			# (a hand on its fingertips only, limb_reflex tip, touches with them: its palm rides ~2-3 cm up, r3 R3)
+			var d: float
+			if bool((o[k] as Dictionary).get("tip", false)):
+				var pc: Vector3 = hx * NT_TIP
+				var hit: Dictionary = wq.nearest_surface(pc, 0.08)
+				d = hit.dist if not hit.is_empty() else INF
+				if wq.point_solid(pc): d = 0.0
+			else: d = _palm_off(hx)
 			rf.d_max = maxf(rf.d_max, d); rf.touch_ticks += 1
 			if d > RF_CONTACT: _fail("J50 contact", "%s palm %.0f mm off the surface it touches (%s)" % [k, d * 1000.0, h.kind])
 		if w > 0.01:
@@ -3056,6 +5261,9 @@ func _rf_check(p: Dictionary, dt: float) -> void:
 		if OS.has_environment("BS_REFLEX") and (w > 0.001 or h.phase != "idle"):
 			print("    rf t=%.2f %s %s %s w=%.3f c=%s sup=%s lead=%s" % [t, k, h.kind, h.phase, w, h.contact, o.suppressed, o.lead])
 	rf.max_w = maxf(rf.max_w, any_w)
+	if not sk.is_empty() and p.mode == "swim":
+		_rf_brush(sk, dt, o)
+		_rf_natural(sk, dt, o)
 	for k in ["footL", "footR"]:
 		var f: Dictionary = o[k]
 		if f.w > 0.5 and f.kind != "":
@@ -3084,6 +5292,7 @@ func _rf_check(p: Dictionary, dt: float) -> void:
 	else:
 		rf.sup_t = 0.0
 	for k in ["L", "R"]: rf.prev["s" + k] = o[k].w
+	if body.motor.act.active() and (o.sensed.L != "" or o.sensed.R != ""): rf.sup_reach += dt
 	if spec.get("off_act", false) and body.motor.act.active() and any_w > 0.01:
 		_fail("J52", "a reflex moved a hand (w %.2f) while %s" % [any_w, body.motor.act.kind])
 	# J55: toes over lips and edges
@@ -3093,8 +5302,8 @@ func _rf_check(p: Dictionary, dt: float) -> void:
 			var pts := _sole_points_full(fin)
 			if p["leg" + side].has("toeMat"):
 				var tm: Transform3D = p["leg" + side].toeMat
-				pts[2] = tm * Vector3(0, SOLE_TOE - 0.11, 0); pts[5] = tm * Vector3(SOLE_X, SOLE_TOE - 0.11, 0); pts[6] = tm * Vector3(-SOLE_X, SOLE_TOE - 0.11, 0)
-				pts.append(tm * Vector3(0, SOLE_TOE - 0.11 + 0.008, 0.012))     # the toe's tip, at its front
+				_toe_points(pts, tm)
+				pts.append(tm * Vector3(0, SOLE_TOE + rig.fd_toe - 0.11 - rig.fd_ball + 0.008, 0.012))     # the toe's tip, at its front
 			var bad := false
 			for q in pts:
 				if wq.point_solid(q + Vector3.UP * RF_TOE_SINK):     # (a toe lying on the ground is 1 mm in it: deeper than RF_TOE_SINK counts)
@@ -3102,6 +5311,535 @@ func _rf_check(p: Dictionary, dt: float) -> void:
 					break
 			rf.toe_run[side] = (int(rf.toe_run.get(side, 0)) + 1) if bad else 0
 			if rf.toe_run[side] >= 2: _fail("J55", "foot%s sole or toe inside rock" % side)
+
+## J57: palm touches on the seabed while she swims (see RF_BRUSH_*)
+func _rf_brush(sk: Dictionary, dt: float, o: Dictionary) -> void:
+	var rf: Dictionary = rec.rf
+	if not rf.has("br"): rf.br = {"n": 0, "vin": 0.0, "plumb": 180.0, "long": 0.0, "last_end": -INF, "L": {}, "R": {}, "tn": 0, "slide": 0.0, "tplumb": 180.0}
+	var br: Dictionary = rf.br
+	var sw = body.motor.swimmer
+	var bspd: float = sw.get_speed()
+	br.stick_t = (float(br.get("stick_t", 0.0)) + (0.0 if _nt_push_on(sw) else dt)) if float(sw.input_mag) > 0.1 else 0.0
+	for k in ["L", "R"]:
+		var sd: String = k.to_lower()
+		var hs: Dictionary = br[k]
+		var hx: Transform3D = sk["hand_" + sd]
+		var pc: Vector3 = hx * RF_PALM
+		var hit: Dictionary = wq.nearest_surface(pc, 0.10, func(_q, nn): return nn.y > 0.7)
+		var d: float = INF
+		var n := Vector3.UP
+		if not hit.is_empty():
+			d = hit.dist; n = hit.normal
+			if wq.point_solid(pc): d = 0.0
+		var vin := 0.0
+		if hs.has("pc"): vin = -(pc - (hs.pc as Vector3)).dot(n) / dt
+		hs.pc = pc
+		# (the speed it comes down at: the most over its last 8 cm to the sand)
+		hs.vwin = maxf(float(hs.get("vwin", 0.0)), vin) if d < 0.08 else 0.0
+		var on := d < RF_CONTACT
+		if on and not hs.get("on", false):
+			hs.tact = bool((o[k] as Dictionary).get("tact", false))
+		if hs.get("tact", false):
+			_rf_touch(k, hs, br, sk, pc, n, on, bspd)
+			hs.on = on
+			if not on: hs.tact = false
+			continue
+		if on and not hs.get("on", false):
+			br.n += 1; hs.t0 = t
+			br.vin = maxf(br.vin, hs.vwin)
+			if hs.vwin > RF_BRUSH_VIN: _fail("J57 brush", "%s palm came down on the sand at %.2f m/s (most %.2f)" % [k, hs.vwin, RF_BRUSH_VIN])
+			if t - float(br.last_end) < RF_BRUSH_GAP: _fail("J57 brush", "%s palm touched the sand again %.2f s after the last touch (at least %.1f s)" % [k, t - float(br.last_end), RF_BRUSH_GAP])
+		if on:
+			var wr: Vector3 = hx.origin
+			var shp: Vector3 = (sk["upperarm_" + sd] as Transform3D).origin
+			var ang: float = rad_to_deg(acos(clampf((shp - wr).normalized().dot(n), -1.0, 1.0)))
+			br.plumb = minf(br.plumb, ang)
+			var elb: Vector3 = (sk["lowerarm_" + sd] as Transform3D).origin
+			var bflex: float = rad_to_deg(acos(clampf((elb - shp).normalized().dot((wr - elb).normalized()), -1.0, 1.0)))
+			br.belbow = maxf(float(br.get("belbow", 0.0)), bflex)
+			if bflex > RF_BRUSH_ELBOW and not hs.get("f_be", false):
+				hs.f_be = true; _fail("J57 brush", "%s brush elbow bent %.0f deg on the sand (most %.0f: a long arm)" % [k, bflex, RF_BRUSH_ELBOW])
+			# (r6 elbows, J57 rate: the reference is the wrist where the palm leaves RF_CONTACT, not the last tick inside it:
+			# a palm rising 20 mm a 20 Hz tick left from d ~0 and read up to 20 mm more rise than at 120 Hz, which leaves from
+			# d ~19 mm; B91c's left hand 64 mm at 20 Hz against 46 at 120 Hz with the same lift)
+			hs.b_off = {"y": wr.dot(n) + maxf(0.0, RF_CONTACT - d), "n": n}
+			if ang < RF_BRUSH_PLUMB: hs.plumb_run = int(hs.get("plumb_run", 0)) + 1
+			else: hs.plumb_run = 0
+			if int(hs.plumb_run) == 2: _fail("J57 brush", "%s arm %.0f deg off plumb on the sand (a strut; at least %.0f)" % [k, ang, RF_BRUSH_PLUMB])
+			var dur: float = t - float(hs.t0)
+			br.long = maxf(br.long, dur)
+			if dur > RF_BRUSH_T and not hs.get("long_failed", false):
+				hs.long_failed = true
+				_fail("J57 brush", "%s palm on the sand longer than %.1f s" % [k, RF_BRUSH_T])
+		elif hs.get("on", false):
+			br.last_end = t; hs.long_failed = false
+		# after the brush, until the swim arm has it again
+		if not on and hs.has("b_off"):
+			var bo: Dictionary = hs.b_off
+			var rise: float = hx.origin.dot(bo.n) - float(bo.y)
+			br.brise = maxf(float(br.get("brise", 0.0)), rise)
+			# r5 fault 5: no bounce on the way back (the wrist's height turns by more than RF_BRUSH_REV at most once)
+			if not hs.has("rv_last"):
+				hs.rv_last = true; hs.rv_ext = rise; hs.rv_dir = 0; hs.rv_n = 0
+			else:
+				var dirn: int = int(hs.rv_dir); var ext: float = float(hs.rv_ext)
+				if dirn == 0:
+					if absf(rise - ext) > RF_BRUSH_REV: hs.rv_dir = 1 if rise > ext else -1; hs.rv_ext = rise
+				elif dirn * (rise - ext) > 0.0: hs.rv_ext = rise
+				elif absf(rise - ext) > RF_BRUSH_REV:
+					hs.rv_n = int(hs.rv_n) + 1; hs.rv_dir = -dirn; hs.rv_ext = rise
+					br.brev = maxi(int(br.get("brev", 0)), int(hs.rv_n))
+					if int(hs.rv_n) > 1 and not hs.get("f_rv", false):
+						hs.f_rv = true; _fail("J57 brush", "%s wrist bounced after the brush: its height turned %d times by more than %.0f mm (at most once)" % [k, int(hs.rv_n), RF_BRUSH_REV * 1000.0])
+			if rise > RF_BRUSH_RISE and not hs.get("f_br", false):
+				hs.f_br = true; _fail("J57 brush", "%s wrist rose %.0f mm after the brush before the swim arm took it (most %.0f)" % [k, rise * 1000.0, RF_BRUSH_RISE * 1000.0])
+			if float((o[k] as Dictionary).get("w", 0.0)) < 0.02:
+				hs.erase("b_off"); hs.erase("rv_last"); hs.f_rv = false
+		hs.on = on
+
+## J57 for a tactile touch's resting palm (RF_TOUCH_*)
+func _rf_touch(k: String, hs: Dictionary, br: Dictionary, sk: Dictionary, pc: Vector3, n: Vector3, on: bool, bspd: float) -> void:
+	if not on: return
+	if not hs.get("on", false):
+		br.tn += 1; hs.p0 = pc; hs.f_slide = false; hs.f_v = false; hs.f_s = false; hs.plumb_run = 0
+		br.vin = maxf(br.vin, hs.vwin)
+		if hs.vwin > RF_BRUSH_VIN: _fail("J57 touch", "%s palm came down on the sand at %.2f m/s (most %.2f)" % [k, hs.vwin, RF_BRUSH_VIN])
+	# (a re-grip that lifts the hand RF_REPLACE or more puts it down again: its slide is counted from there, r3 R3 creep;
+	# judged by its fingertips, its lowest point: by the palm's centre a heel unloaded on her breath as it came down held
+	# it "up" and the 8 mm creep was counted as a slide)
+	var tipz: float = ((sk["hand_" + k.to_lower()] as Transform3D) * NT_TIP).dot(n)
+	# (from the lowest it has rested at since it was last put down: it settles ~2.5 mm after its first touch)
+	if not hs.has("tipz0") or not hs.get("on", false): hs.tipz0 = tipz
+	elif not bool(hs.get("lifted", false)): hs.tipz0 = minf(float(hs.tipz0), tipz)
+	var hgt: float = tipz - float(hs.tipz0)
+	if hgt >= RF_REPLACE: hs.lifted = true
+	elif bool(hs.get("lifted", false)) and hgt < RF_REPLACE * 0.4: hs.lifted = false; hs.p0 = pc; hs.tipz0 = tipz
+	var dp: Vector3 = pc - (hs.p0 as Vector3)
+	var sl: float = (dp - n * dp.dot(n)).length()
+	if OS.has_environment("BS_NT"): print("    ntsl t=%.3f %s slide %.4f hgt %.4f lifted %s" % [t, k, sl, hgt, str(hs.get("lifted", false))])
+	br.slide = maxf(br.slide, sl)
+	if sl > RF_TOUCH_SLIDE and not hs.f_slide:
+		hs.f_slide = true; _fail("J57 touch", "%s resting palm slid %.0f mm over the sand (most %.0f)" % [k, sl * 1000.0, RF_TOUCH_SLIDE * 1000.0])
+	var sd: String = k.to_lower()
+	var wr: Vector3 = (sk["hand_" + sd] as Transform3D).origin
+	var shp: Vector3 = (sk["upperarm_" + sd] as Transform3D).origin
+	var ang: float = rad_to_deg(acos(clampf((shp - wr).normalized().dot(n), -1.0, 1.0)))
+	if bspd >= RF_TOUCH_STILL:
+		br.tplumb = minf(br.tplumb, ang)
+		hs.plumb_run = (int(hs.plumb_run) + 1) if ang < RF_BRUSH_PLUMB else 0
+		if int(hs.plumb_run) == 2: _fail("J57 touch", "%s arm %.0f deg off plumb on the sand while she moves (a strut; at least %.0f)" % [k, ang, RF_BRUSH_PLUMB])
+	if bspd > RF_TOUCH_V and not hs.f_v:
+		hs.f_v = true; _fail("J57 touch", "%s palm still on the sand at %.2f m/s (off by %.2f)" % [k, bspd, RF_TOUCH_V])
+	if float(br.stick_t) > RF_TOUCH_STICK + 1e-4 and not hs.f_s:
+		hs.f_s = true; _fail("J57 touch", "%s palm still on the sand %.2f s after the stick (off by %.2f)" % [k, br.stick_t, RF_TOUCH_STICK])
+
+## J78 natural touch (NT_*)
+func _rf_natural(sk: Dictionary, dt: float, o: Dictionary) -> void:
+	var rf: Dictionary = rec.rf
+	if not rf.has("nt"): rf.nt = {"L": {}, "R": {}, "vreach": 0.0, "n": 0, "tilt30": INF, "roll": INF, "ease": INF, "lower": [INF, 0.0],
+		"give": INF, "elbow": 0.0, "out": -INF, "ang": [INF, -INF], "lag": INF, "head": INF, "notice": [], "last_notice": -INF, "last_k": ""}
+	var nt: Dictionary = rf.nt
+	var sw = body.motor.swimmer
+	var bspd: float = sw.get_speed()
+	var stick_on: bool = float(sw.input_mag) > 0.1
+	var shl: Vector3 = (sk["upperarm_l"] as Transform3D).origin; var shr: Vector3 = (sk["upperarm_r"] as Transform3D).origin
+	var hd: Transform3D = sk["head"]
+	var face: Vector3 = (hd.basis * Vector3(0, 0, -1)).normalized()
+	for k in ["L", "R"]:
+		var sd: String = k.to_lower()
+		var side := -1.0 if k == "L" else 1.0
+		var ho: Dictionary = o[k]
+		var hs: Dictionary = nt[k]
+		var hx: Transform3D = sk["hand_" + sd]
+		var sh: Vector3 = (sk["upperarm_" + sd] as Transform3D).origin
+		var el: Vector3 = (sk["lowerarm_" + sd] as Transform3D).origin
+		var wr: Vector3 = hx.origin
+		var phase: String = ho.phase
+		var tact: bool = ho.get("tact", false)
+		var seabed: bool = ho.kind == "swim_touch" and ho.point != null and (ho.normal as Vector3).y > 0.7
+		# reach speed against the shoulder
+		var rel: Vector3 = wr - sh
+		# (r5 approach: not while the swim-off's stroke has the arms, rig _fl: B91d at 120 Hz, a one-tick notice as she passed
+		# 0.598 m/s read the stroke's own 1.7 m/s, the reflex's weight 0, as a reach; the stroke has J78 swim-off and J92)
+		var so_on: bool = "_fl" in rig and not (rig._fl as Dictionary).is_empty()
+		if hs.has("rel") and seabed and phase in ["noticing", "reaching"] and bspd < 0.6 and not so_on:
+			var v: float = (rel - (hs.rel as Vector3)).length() / dt
+			nt.vreach = maxf(nt.vreach, v)
+			if OS.has_environment("BS_NT"): print("    ntv t=%.3f %s %s %.2f w %.2f" % [t, k, phase, v, float(ho.w)])
+			if v > NT_VREACH and not hs.get("f_v", false):
+				hs.f_v = true; _fail("J78 natural", "%s seabed hand reached at %.2f m/s against the shoulder (most %.1f)" % [k, v, NT_VREACH])
+		hs.rel = rel
+		var was: String = hs.get("phase", "idle")
+		hs.phase = phase
+		if not tact:
+			if hs.get("live", false) and was in ["reaching"] and not hs.get("down", false) and bspd < NT_STILL and not stick_on:
+				_fail("J78 natural", "%s tactile hand went back before it was down, she still (%.3f m/s)" % [k, bspd])
+			hs.live = false; hs.flat_now = false; hs.ang_now = NAN
+			continue
+		var n: Vector3 = (ho.normal as Vector3)
+		var pt: Vector3 = ho.point
+		var sand_h := func(q: Vector3) -> float: return (q - pt).dot(n)
+		var pc: Vector3 = hx * RF_PALM
+		var tip: Vector3 = hx * NT_TIP
+		var h_pc: float = sand_h.call(pc)
+		var h_tip: float = sand_h.call(tip)
+		var tilt: float = rad_to_deg(acos(clampf(hx.basis.z.normalized().dot(n), -1.0, 1.0)))
+		if OS.has_environment("BS_NT"): print("    nt t=%.3f %s %s pc %.4f tip %.4f tilt %.1f face %s v %.3f" % [t, k, phase, h_pc, h_tip, tilt, str(face), bspd])
+		var fa: Vector3 = (wr - el).normalized()
+		var bend: float = rad_to_deg(acos(clampf(fa.dot(hx.basis.y.normalized()), -1.0, 1.0)))
+		if not hs.get("live", false):
+			# a new tactile touch for this hand
+			for kk in ["push0", "left", "left_pt", "left_n", "so_w0", "so_c0", "so_fwd_done", "so_wr_prev", "rest_t0", "peel_done", "fl_prev", "fl_dir", "fl_ext", "fl_rev", "ct_lo", "ct_hi", "ct_done", "park", "tilt_hist"]: hs.erase(kk)
+			hs.live = true; hs.down = false; hs.t_tip = -1.0; hs.flat = false; hs.trace = []; hs.rest = []; hs.t_notice = t
+			hs.face0 = face; hs.headed = false; hs.prev_h = h_pc; hs.give = [bend, bend]; hs.angd = false
+			nt.n += 1
+			var other: String = "R" if k == "L" else "L"
+			if nt.last_k == other and t - float(nt.last_notice) < 1.0:
+				var lag: float = t - float(nt.last_notice)
+				nt.lag = minf(nt.lag, lag)
+				if lag < NT_LAG: _fail("J78 natural", "%s hand noticed the sand %.2f s after the other (at least %.2f: one clock)" % [k, lag, NT_LAG])
+			nt.last_notice = t; nt.last_k = k
+			nt.notice.append(t)
+		# head toward the touch before the hand goes
+		if was == "noticing" and phase != "noticing" and not hs.headed:
+			hs.headed = true
+			var hp: Vector3 = hd.origin
+			var to: Vector3 = (pt - hp).normalized()
+			var turn: float = rad_to_deg(acos(clampf((hs.face0 as Vector3).dot(to), -1.0, 1.0))) - rad_to_deg(acos(clampf(face.dot(to), -1.0, 1.0)))
+			nt.head = minf(nt.head, turn)
+			if turn < NT_HEAD and NT_HEAD_GATE: _fail("J78 natural", "%s head turned %.1f deg toward the touch before the hand went (at least %.0f)" % [k, turn, NT_HEAD])
+		# fingertips first
+		if float(hs.prev_h) > 0.03 and h_pc <= 0.03 and float(hs.t_tip) < 0.0:
+			nt.tilt30 = minf(nt.tilt30, tilt)
+			if tilt < NT_TILT_30: _fail("J78 natural", "%s palm %.1f deg off flat at 3 cm over the sand (at least %.0f: fingertips first)" % [k, tilt, NT_TILT_30])
+		hs.prev_h = h_pc
+		if float(hs.t_tip) < 0.0:
+			(hs.trace as Array).append([t, h_tip, tilt, float(ho.get("low", -1.0))])
+			# r4 R5 on the way down: no park, no fast cock in the air
+			if float(ho.w) > 0.5 and h_tip > 0.008:
+				var pk: Array = hs.get("park", [])
+				pk.append([t, h_tip])
+				while pk.size() > 1 and t - float(pk[0][0]) > NT_PARK_T + 1e-6: pk.pop_front()
+				hs.park = pk
+				if t - float(pk[0][0]) >= NT_PARK_T - dt * 0.5:
+					var lo := INF; var hi := -INF
+					for e in pk: lo = minf(lo, float(e[1])); hi = maxf(hi, float(e[1]))
+					nt.park = minf(float(nt.get("park", INF)), hi - lo)
+					if hi - lo < NT_PARK and not hs.get("f_pk", false):
+						hs.f_pk = true; _fail("J78 natural", "%s fingertips held within %.1f mm at %.0f mm for %.2f s on the way down (a park)" % [k, (hi - lo) * 1000.0, h_tip * 1000.0, NT_PARK_T])
+			if h_tip > 0.008 and float(ho.w) > 0.1:
+				var th: Array = hs.get("tilt_hist", [])
+				th.append([t, tilt])
+				while th.size() > 1 and t - float(th[0][0]) > 0.1 + 1e-6: th.pop_front()
+				hs.tilt_hist = th
+				if t - float(th[0][0]) >= 0.1 - dt * 0.5:
+					var tr8: float = absf(tilt - float(th[0][1])) / (t - float(th[0][0]))
+					nt.air_tilt = maxf(float(nt.get("air_tilt", 0.0)), tr8)
+					if tr8 > NT_AIR_TILT and not hs.get("f_at", false):
+						hs.f_at = true; _fail("J78 natural", "%s hand tilted %.0f deg/s in the air on its way to the sand (most %.0f)" % [k, tr8, NT_AIR_TILT])
+			if h_tip < 0.008:
+				hs.t_tip = t; hs.down = true; hs.give = [bend, bend]
+				# the lowering: back from the touch while the fingertips were coming down
+				var tr: Array = hs.trace
+				var i := tr.size() - 1
+				var vmax := 0.0
+				# (from the lowering's own onset, the last tick the reflex had not begun to lower (out low): judged from a
+				# height, NT_DROP over the touch, with the reach parking the fingertips ~57 mm up, the 120 Hz tick that first
+				# dipped under 8 mm moved the start 0.1 s, 0.49-0.57 s for a 0.32 s lowering, r4. Without that output: its
+				# last NT_DROP, the arm's reach brings the hand over its spot, then it lowers; the two run together)
+				var by_low: bool = float(tr[i][3]) >= 0.0
+				while i > 0 and (float(tr[i - 1][3]) > 0.0 if by_low else float(tr[i - 1][1]) - h_tip <= NT_DROP):
+					var vd: float = (float(tr[i - 1][1]) - float(tr[i][1])) / maxf(1e-6, float(tr[i][0]) - float(tr[i - 1][0]))
+					if vd < 0.0 and not by_low: break
+					vmax = maxf(vmax, vd); i -= 1
+				if by_low and i > 0: i -= 1     # (the tick before it began)
+				var dur: float = t - float(tr[i][0])
+				var tlo := INF; var thi := -INF
+				for j in range(i, tr.size()): tlo = minf(tlo, float(tr[j][2])); thi = maxf(thi, float(tr[j][2]))
+				nt.ltilt = minf(float(nt.get("ltilt", INF)), thi - tlo)
+				if thi - tlo < NT_LOWER_TILT: _fail("J78 natural", "%s tilt moved %.1f deg through the lowering (at least %.0f: not pre-shaped)" % [k, thi - tlo, NT_LOWER_TILT])
+				var mean: float = (float(tr[i][1]) - h_tip) / maxf(dur, 1e-6)
+				var ease: float = vmax / maxf(mean, 1e-6)
+				nt.ease = minf(nt.ease, ease); nt.lower[0] = minf(nt.lower[0], dur); nt.lower[1] = maxf(nt.lower[1], dur)
+				if ease < NT_EASE: _fail("J78 natural", "%s fingertips came down at peak/mean %.2f (at least %.1f: eased)" % [k, ease, NT_EASE])
+				if dur < NT_LOWER.x or dur > NT_LOWER.y: _fail("J78 natural", "%s lowering took %.2f s (%.2f-%.2f)" % [k, dur, NT_LOWER.x, NT_LOWER.y])
+		else:
+			var since: float = t - float(hs.t_tip)
+			if since <= 0.3: hs.give = [minf(hs.give[0], bend), maxf(hs.give[1], bend)]
+			elif not hs.get("gave", false) and since > 0.3:
+				hs.gave = true
+				var g: float = float(hs.give[1]) - float(hs.give[0])
+				nt.give = minf(nt.give, g)
+				if g < NT_GIVE: _fail("J78 natural", "%s wrist gave %.1f deg after the fingertips touched (at least %.0f)" % [k, g, NT_GIVE])
+			if tilt < NT_FLAT and not hs.flat:
+				hs.flat = true
+				nt.roll = minf(nt.roll, since)
+				if since < NT_ROLL_MIN: _fail("J78 natural", "%s palm flat %.2f s after the fingertips touched (at least %.2f: the heel rolls down)" % [k, since, NT_ROLL_MIN])
+			if hs.flat and phase == "contact" and bool(ho.contact):
+				# the resting arm
+				var ua: Vector3 = (el - sh).normalized()
+				var elbow: float = rad_to_deg(acos(clampf(ua.dot((wr - el).normalized()), -1.0, 1.0)))     # (0 straight)
+				var rgt: Vector3 = shr - shl; rgt = (rgt - n * rgt.dot(n)).normalized()
+				var outb: float = (el - wr).dot(rgt * side)
+				var ang: float = rad_to_deg(acos(clampf((sh - wr).normalized().dot(n), -1.0, 1.0)))
+				(hs.rest as Array).append([elbow, outb])
+				if OS.has_environment("BS_NT"): print("    ntr t=%.3f %s elbow %.1f out %.3f ang %.1f reach %.3f" % [t, k, elbow, outb, ang, (wr - sh).length()])
+				if not hs.angd:
+					hs.angd = true
+					nt.ang = [minf(nt.ang[0], ang), maxf(nt.ang[1], ang)]
+					if ang < NT_ANG.x or ang > NT_ANG.y: _fail("J78 natural", "%s arm %.0f deg off plumb as it came to rest (%.0f-%.0f: long and forward)" % [k, ang, NT_ANG.x, NT_ANG.y])
+		# r2 T1 the push off, T2 the light rest
+		_nt_push_rest(k, hs, nt, sk, h_pc, h_tip, tilt, bend, wr, sh, pt, n, stick_on, bspd, dt, ho)
+		# lifting while she is still
+		if was in ["reaching", "contact"] and phase == "withdrawing" and bspd < NT_STILL and not stick_on:
+			_fail("J78 natural", "%s resting palm lifted while she was still (%.3f m/s)" % [k, bspd])
+		if phase == "withdrawing" and not hs.get("rest_done", false):
+			hs.rest_done = true
+			_nt_rest(k, hs, nt)
+	_nt_pair(nt, dt, sk)
+	_nt_swimoff(nt, sk, bspd, dt, o)
+
+func _nt_push_rest(k: String, hs: Dictionary, nt: Dictionary, sk: Dictionary, h_pc: float, h_tip: float, tilt: float, bend: float, wr: Vector3, sh: Vector3, pt: Vector3, n: Vector3, stick_on: bool, bspd: float, dt: float, ho: Dictionary) -> void:
+	var chest: Vector3 = (sk["spine_03"] as Transform3D).origin
+	# (down by its fingertips, ~5 mm up at rest: a heel lifting in a re-grip or the peel's unroll is still a hand on the sand,
+	# and a hand on its fingertips rests with its palm tipped up ~23 deg; it has left once its fingertips have, r3 R1)
+	var down: bool = bool(hs.get("down", false)) and h_tip < 0.005 + NT_DOWN + 0.003
+	var ang: float = rad_to_deg(acos(clampf((sh - wr).normalized().dot(n), -1.0, 1.0)))
+	var el: Vector3 = (sk["lowerarm_" + k.to_lower()] as Transform3D).origin
+	var flex: float = rad_to_deg(acos(clampf((el - sh).normalized().dot((wr - el).normalized()), -1.0, 1.0)))
+	hs.ang_now = ang if down else NAN
+	hs.flat_now = down and tilt < NT_FLAT
+	# --- T1
+	if stick_on and down and not hs.has("push0"):
+		hs.push0 = {"y": chest.dot(n), "e0": flex, "emin": flex, "l0": (wr - sh).length()}
+	if OS.has_environment("BS_PUSH") and hs.has("push0"):     # (r8 push) per-tick trace of the push off: chest rise and arm lengthening from the stick, elbow, motor speed, pitch, push clock
+		var swm = body.motor.swimmer
+		print("    push t=%.3f %s down %s hold %s rise %.1f mm arm +%.1f mm flex %.1f vel (%.3f %.3f %.3f) pitch %.4f push_t %.3f" % [t, k, down, bool(ho.get("push_hold", false)),
+			(chest.dot(n) - float(hs.push0.y)) * 1000.0, ((wr - sh).length() - float(hs.push0.l0)) * 1000.0, flex, swm.vel.x, swm.vel.y, swm.vel.z, float(swm.att_pitch), float(swm._push_t)])
+	# r3 R5 the heel presses while the push holds
+	if bool(ho.get("push_hold", false)) and not bool(ho.get("tip", false)) and down:
+		var rl: float = float(ho.get("roll", 1.0))
+		nt.push_roll = minf(float(nt.get("push_roll", INF)), rl)
+		if rl < NT_PUSH_ROLL and not hs.get("f_pr", false):
+			hs.f_pr = true; _fail("J78 push", "%s flat palm's roll %.2f while it pushes (at least %.1f: the heel presses)" % [k, rl, NT_PUSH_ROLL])
+	if hs.has("push0") and not hs.has("left"):
+		var p0: Dictionary = hs.push0
+		if p0.has("wr_prev"):
+			var dd: float = -(wr - (p0.wr_prev as Vector3)).dot(n) * (1.0 / 30.0) / dt
+			nt.so_back = maxf(float(nt.get("so_back", 0.0)), dd)
+			if dd > NT_PUSH_BACK and not hs.get("f_sob", false):
+				hs.f_sob = true; _fail("J78 push", "%s wrist dropped %.1f mm toward the sand in one 30 Hz frame in the push (most %.0f)" % [k, dd * 1000.0, NT_PUSH_BACK * 1000.0])
+		p0.wr_prev = wr
+		if down: p0.emin = minf(float(p0.emin), flex)
+		else:
+			hs.left = t; hs.left_wr = wr - sh; hs.left_pt = pt; hs.left_n = n
+			var rise: float = chest.dot(n) - float(p0.y)
+			var ext: float = float(p0.e0) - float(p0.emin)
+			nt.rise = minf(float(nt.get("rise", INF)), rise); nt.ext = minf(float(nt.get("ext", INF)), ext)
+			if rise < NT_RISE: _fail("J78 push", "%s palm left the sand with her chest risen %.1f mm (at least %.0f: she pushes off it)" % [k, rise * 1000.0, NT_RISE * 1000.0])
+			if ext < NT_EXT: _fail("J78 push", "%s elbow extended %.1f deg while pushing (at least %.0f)" % [k, ext, NT_EXT])
+			var other: Dictionary = nt["R" if k == "L" else "L"]
+			if other.has("left") and other.has("push0"):
+				var lg: float = t - float(other.left)
+				nt.peel = minf(float(nt.get("peel", INF)), lg)
+				if lg < NT_PEEL: _fail("J78 push", "%s palm left %.2f s after the other (at least %.2f: one, then the other)" % [k, lg, NT_PEEL])
+	# (the push-off peel, she not yet swimming: swimming off past NT_SO_V the hand goes up and on with her, R1's checks)
+	if hs.has("left") and t - float(hs.left) <= 0.15 and t > float(hs.left) and bspd < NT_SO_V:
+		var v: float = ((wr - sh) - (hs.left_wr as Vector3)).length() / dt
+		hs.left_wr = wr - sh
+		nt.peel_v = maxf(float(nt.get("peel_v", 0.0)), v)
+		if OS.has_environment("BS_NT"): print("    ntpv t=%.3f %s v %.3f" % [t, k, v])
+		if v > NT_PEEL_V and not hs.get("f_pv", false):
+			hs.f_pv = true; _fail("J78 push", "%s wrist left the sand at %.2f m/s against the shoulder (most %.1f)" % [k, v, NT_PEEL_V])
+	if hs.has("push0") and bspd <= 0.10:
+		var wup: float = (wr - pt).dot(n)
+		nt.wup = maxf(float(nt.get("wup", 0.0)), wup)
+		if wup > NT_WRIST_UP and not hs.get("f_wu", false):
+			hs.f_wu = true; _fail("J78 push", "%s wrist %.0f mm over the sand before she moved off (most %.0f)" % [k, wup * 1000.0, NT_WRIST_UP * 1000.0])
+	# --- T2 (resting, the stick let go)
+	if not down or stick_on:
+		_nt_rest_end(k, hs, nt)
+		hs.rg = null; hs.wb = []; hs.tw = []
+		return
+	if not hs.has("rest_t0"): hs.rest_t0 = t; hs.rest_p0 = pt
+	hs.rest_p1 = pt
+	if bool(ho.get("tip", false)):
+		var tw: Array = hs.get("tw", [])
+		tw.append([t, tilt])
+		while tw.size() > 1 and t - float(tw[0][0]) > NT_TIP_STILL_T + 1e-6: tw.pop_front()
+		hs.tw = tw
+		if t - float(tw[0][0]) >= NT_TIP_STILL_T - dt * 0.5:
+			var lo := INF; var hi := -INF
+			for e in tw: lo = minf(lo, float(e[1])); hi = maxf(hi, float(e[1]))
+			nt.tip_still = minf(float(nt.get("tip_still", INF)), hi - lo)
+			if hi - lo < NT_TIP_STILL and not hs.get("f_ts", false):
+				hs.f_ts = true; _fail("J78 rest", "%s fingertip hand held one tilt (%.2f deg) for %.1f s (a statue)" % [k, hi - lo, NT_TIP_STILL_T])
+	if hs.get("rg") == null: hs.rg = {"t": t, "tmin": tilt, "tmax": tilt, "tip0": h_tip}
+	# r4 R6 the two hands' re-grip lifts never on one beat
+	hs.tipmin = minf(float(hs.get("tipmin", h_tip)), h_tip) if bool(hs.get("lift_low", true)) else float(hs.get("tipmin", h_tip))
+	if h_tip - float(hs.tipmin) >= NT_LIFT_ON and bool(hs.get("lift_low", true)):
+		hs.lift_low = false; hs.lift_t = t
+		var oth: Dictionary = nt["R" if k == "L" else "L"]
+		if oth.has("lift_t"):
+			var gap: float = t - float(oth.lift_t)
+			nt.lift_gap = minf(float(nt.get("lift_gap", INF)), gap)
+			if gap < NT_LIFT_APART: _fail("J78 rest", "%s re-grip lift began %.2f s after the other hand's (at least %.1f: not on one beat)" % [k, gap, NT_LIFT_APART])
+	elif h_tip - float(hs.tipmin) < NT_LIFT_ON * 0.4 and not bool(hs.get("lift_low", true)):
+		hs.lift_low = true; hs.tipmin = h_tip
+	var rg: Dictionary = hs.rg
+	rg.tmin = minf(float(rg.tmin), tilt); rg.tmax = maxf(float(rg.tmax), tilt); rg.tip0 = minf(float(rg.tip0), h_tip)
+	if float(rg.tmax) - float(rg.tmin) >= NT_REGRIP_TILT or h_tip - float(rg.tip0) >= NT_REGRIP_LIFT:
+		nt.rg_gap = maxf(float(nt.get("rg_gap", 0.0)), t - float(rg.t)); nt.rg_n = int(nt.get("rg_n", 0)) + 1
+		hs.rg = {"t": t, "tmin": tilt, "tmax": tilt, "tip0": h_tip}
+	elif t - float(rg.t) > NT_REGRIP_GAP and not hs.get("f_rg", false):
+		hs.f_rg = true; _fail("J78 rest", "%s resting hand did not re-grip for %.1f s (at most %.0f)" % [k, t - float(rg.t), NT_REGRIP_GAP])
+	var wb: Array = hs.get("wb", [])
+	wb.append([t, bend])
+	while wb.size() > 1 and t - float(wb[0][0]) > 2.0 + 1e-6: wb.pop_front()
+	hs.wb = wb
+	if t - float(wb[0][0]) >= 2.0 - dt * 0.5:
+		var lo := INF; var hi := -INF
+		for e in wb: lo = minf(lo, float(e[1])); hi = maxf(hi, float(e[1]))
+		nt.wbend = minf(float(nt.get("wbend", INF)), hi - lo)
+		if hi - lo < NT_WBEND and not hs.get("f_wb", false):
+			hs.f_wb = true; _fail("J78 rest", "%s wrist bend moved %.1f deg in 2 s at rest (at least %.0f; %s)" % [k, hi - lo, NT_WBEND, "fingertips" if bool(ho.get("tip", false)) else "flat palm"])
+
+## r2 T2 across both hands, once a tick
+func _nt_pair(nt: Dictionary, dt: float, sk: Dictionary = {}) -> void:
+	var a: Dictionary = nt.L; var b: Dictionary = nt.R
+	# r5 fault 4: both hands down at rest, near shoulder width under her chest (not a wide push-up)
+	if not sk.is_empty() and is_finite(float(a.get("ang_now", NAN))) and is_finite(float(b.get("ang_now", NAN))) and bool(a.get("live", false)) and bool(b.get("live", false)):
+		var cb: Basis = (sk["spine_03"] as Transform3D).basis.orthonormalized()
+		var ch: Vector3 = (sk["spine_03"] as Transform3D).origin
+		var wl: Vector3 = (sk["hand_l"] as Transform3D).origin; var wr: Vector3 = (sk["hand_r"] as Transform3D).origin
+		var span: float = (wl - wr).dot(cb.x.normalized())
+		span = absf(span)
+		var side: float = maxf(absf((wl - ch).dot(cb.x.normalized())), absf((wr - ch).dot(cb.x.normalized())))
+		nt.rspan = maxf(float(nt.get("rspan", 0.0)), span); nt.rside = maxf(float(nt.get("rside", 0.0)), side)
+		if span > NT_REST_SPAN and not nt.get("f_rsp", false):
+			nt.f_rsp = true; _fail("J78 rest width", "wrists %.0f mm apart across her at rest (most %.0f: near shoulder width)" % [span * 1000.0, NT_REST_SPAN * 1000.0])
+		if side > NT_REST_SIDE and not nt.get("f_rsd", false):
+			nt.f_rsd = true; _fail("J78 rest width", "a wrist %.0f mm off her midline at rest (most %.0f)" % [side * 1000.0, NT_REST_SIDE * 1000.0])
+	if bool(a.get("flat_now", false)) and bool(b.get("flat_now", false)) and bool(a.get("live", false)) and bool(b.get("live", false)):
+		nt.both_flat = float(nt.get("both_flat", 0.0)) + dt
+		nt.both_flat_max = maxf(float(nt.get("both_flat_max", 0.0)), float(nt.both_flat))
+		if float(nt.both_flat) > NT_BOTH_FLAT and not nt.get("f_bf", false):
+			nt.f_bf = true; _fail("J78 rest", "both palms flat on the sand for more than %.1f s (one palm takes her)" % NT_BOTH_FLAT)
+	else: nt.both_flat = 0.0
+	var al = a.get("ang_now", NAN); var bl = b.get("ang_now", NAN)
+	if bool(a.get("live", false)) and bool(b.get("live", false)) and is_finite(float(al)) and is_finite(float(bl)):
+		var d: float = absf(float(al) - float(bl))
+		if OS.has_environment("BS_NT"): print("    ntang t=%.3f L %.1f R %.1f" % [t, float(al), float(bl)])
+		nt.ang_diff = minf(float(nt.get("ang_diff", INF)), d)
+		nt.ang_n = int(nt.get("ang_n", 0)) + 1
+		if d < NT_ANG_DIFF: nt.ang_low = int(nt.get("ang_low", 0)) + 1
+
+## r3 R3 a rest ends: its creep
+func _nt_rest_end(k: String, hs: Dictionary, nt: Dictionary) -> void:
+	if not hs.has("rest_t0"): return
+	var dur: float = t - float(hs.rest_t0)
+	var p0: Vector3 = hs.rest_p0; var p1: Vector3 = hs.rest_p1
+	hs.erase("rest_t0")
+	if dur < 2.0: return
+	var cr: float = (p1 - p0).length()
+	nt.creep = [minf(float((nt.get("creep", [INF, 0.0]) as Array)[0]), cr), maxf(float((nt.get("creep", [INF, 0.0]) as Array)[1]), cr)]
+	if cr < NT_CREEP.x or cr > NT_CREEP.y: _fail("J78 rest", "%s resting hand crept %.1f mm over its %.1f s rest (%.0f-%.0f)" % [k, cr * 1000.0, dur, NT_CREEP.x * 1000.0, NT_CREEP.y * 1000.0])
+
+## r3 R1 the swim-off on the drawn skeleton (every tick, whatever the reflex weight)
+func _nt_swimoff(nt: Dictionary, sk: Dictionary, bspd: float, dt: float, o: Dictionary = {}) -> void:
+	var lefts: Array = []
+	for k in ["L", "R"]:
+		if (nt[k] as Dictionary).has("left"): lefts.append(float(nt[k].left))
+	if lefts.is_empty(): return
+	var t_last: float = lefts.max()
+	if t - t_last > NT_SO_T: return
+	var chest: Vector3 = (sk["spine_03"] as Transform3D).origin
+	for k in ["L", "R"]:
+		var hs: Dictionary = nt[k]
+		var sd: String = k.to_lower()
+		var sh: Vector3 = (sk["upperarm_" + sd] as Transform3D).origin
+		var el: Vector3 = (sk["lowerarm_" + sd] as Transform3D).origin
+		var wr: Vector3 = (sk["hand_" + sd] as Transform3D).origin
+		var flex: float = rad_to_deg(acos(clampf((el - sh).normalized().dot((wr - el).normalized()), -1.0, 1.0)))
+		var nn: Vector3 = hs.get("left_n", Vector3.UP); var sp = hs.get("left_pt")
+		if sp == null:
+			for kk in ["L", "R"]:
+				if nt[kk].has("left_pt"): sp = nt[kk].left_pt; nn = nt[kk].left_n
+		var fore: float = rad_to_deg(acos(clampf((el - wr).normalized().dot(nn), -1.0, 1.0)))
+		var wy: float = (wr - (sp as Vector3)).dot(nn)
+		if bspd > NT_SO_V:
+			nt.so_fore = minf(float(nt.get("so_fore", INF)), fore); nt.so_wr = minf(float(nt.get("so_wr", INF)), wy)
+			if fore < NT_SO_FORE and not hs.get("f_sof", false):
+				hs.f_sof = true; _fail("J78 swim-off", "%s forearm %.1f deg off plumb at %.2f m/s (at least %.0f: drawn skeleton, carried with her)" % [k, fore, bspd, NT_SO_FORE])
+			if wy < NT_SO_WRIST and not hs.get("f_sow", false):
+				hs.f_sow = true; _fail("J78 swim-off", "%s wrist %.0f mm over the sand at %.2f m/s (at least %.0f)" % [k, wy * 1000.0, bspd, NT_SO_WRIST * 1000.0])
+		if OS.has_environment("BS_NT"): print("    ntso t=%.3f %s wr %s chest %s sh %s fore %.1f wy %.3f flex %.1f v %.2f" % [t, k, str(wr), str(chest), str(sh), fore, wy, flex, bspd])
+		if not hs.has("left"): continue
+		var since: float = t - float(hs.left)
+		# r4 R2 the elbow after the peel: one opening, no flick
+		if since <= NT_FLICK_T:
+			var w_now: float = float((o.get(k, {}) as Dictionary).get("w", 0.0))
+			if hs.has("fl_prev"):
+				var rate: float = absf(flex - float(hs.fl_prev)) / dt
+				if w_now > 0.1:
+					nt.fl_rate = maxf(float(nt.get("fl_rate", 0.0)), rate)
+					if rate > NT_FLICK_RATE and not hs.get("f_flr", false):
+						hs.f_flr = true; _fail("J78 hand-back", "%s elbow turned %.0f deg/s %.2f s after its fingertips left, the reflex holding it (most %.0f)" % [k, rate, since, NT_FLICK_RATE])
+				# reversals of more than NT_FLICK_REV (from the last extreme)
+				var dirn: int = int(hs.get("fl_dir", 0))
+				if dirn == 0:
+					if absf(flex - float(hs.fl_ext)) > NT_FLICK_REV: hs.fl_dir = 1 if flex > float(hs.fl_ext) else -1; hs.fl_ext = flex
+				elif (flex - float(hs.fl_ext)) * dirn > 0.0: hs.fl_ext = flex
+				elif absf(flex - float(hs.fl_ext)) > NT_FLICK_REV:
+					hs.fl_rev = int(hs.get("fl_rev", 0)) + 1; hs.fl_dir = -dirn; hs.fl_ext = flex
+					nt.fl_rev = maxi(int(nt.get("fl_rev", 0)), int(hs.fl_rev))
+					if int(hs.fl_rev) > 1 and not hs.get("f_flv", false):
+						hs.f_flv = true; _fail("J78 hand-back", "%s elbow reversed %d times by over %.0f deg in the %.1f s after its fingertips left (at most once: a flick)" % [k, int(hs.fl_rev), NT_FLICK_REV, NT_FLICK_T])
+			else: hs.fl_ext = flex
+			hs.fl_prev = flex
+		# r4 R6 the carried hand's palm angle eases
+		var hb: Basis = (sk["hand_" + sd] as Transform3D).basis
+		var ptilt: float = rad_to_deg(acos(clampf(hb.z.normalized().dot(nn), -1.0, 1.0)))
+		if since <= NT_CARRY_WIN:
+			hs.ct_lo = minf(float(hs.get("ct_lo", INF)), ptilt); hs.ct_hi = maxf(float(hs.get("ct_hi", -INF)), ptilt)
+		elif not hs.get("ct_done", false):
+			hs.ct_done = true
+			var cr: float = float(hs.ct_hi) - float(hs.ct_lo)
+			nt.ctilt = minf(float(nt.get("ctilt", INF)), cr)
+			if cr < NT_CARRY_TILT: _fail("J78 hand-back", "%s carried hand held its palm angle within %.1f deg over its first %.1f s off the sand (at least %.0f: not a block)" % [k, cr, NT_CARRY_WIN, NT_CARRY_TILT])
+		if since <= NT_SO_EL_T:
+			nt.so_el = maxf(float(nt.get("so_el", 0.0)), flex)
+			if flex > NT_SO_ELBOW and not hs.get("f_soe", false):
+				hs.f_soe = true; _fail("J78 swim-off", "%s elbow %.1f deg %.2f s after its fingertips left (at most %.0f: left behind)" % [k, flex, since, NT_SO_ELBOW])
+			# R5: no wrist drops into the sand in a frame through the peel (until its fingertips are NT_PEEL_END clear)
+			var tipy: float = (((sk["hand_" + sd] as Transform3D) * NT_TIP) - (sp as Vector3)).dot(nn)
+			if tipy >= NT_PEEL_END: hs.peel_done = true
+			if hs.has("so_wr_prev") and not hs.get("peel_done", false):
+				var dd: float = -(wr - (hs.so_wr_prev as Vector3)).dot(nn) * (1.0 / 30.0) / dt
+				nt.so_back = maxf(float(nt.get("so_back", 0.0)), dd)
+				if dd > NT_PUSH_BACK and not hs.get("f_sob", false):
+					hs.f_sob = true; _fail("J78 push", "%s wrist dropped %.1f mm toward the sand in one 30 Hz frame as it peeled (most %.0f)" % [k, dd * 1000.0, NT_PUSH_BACK * 1000.0])
+			hs.so_wr_prev = wr
+		if not hs.has("so_w0"): hs.so_w0 = wr; hs.so_c0 = chest
+		elif since >= NT_SO_FWD_T and not hs.get("so_fwd_done", false):
+			hs.so_fwd_done = true
+			var cm: Vector3 = chest - (hs.so_c0 as Vector3); cm -= nn * cm.dot(nn)
+			if cm.length() > 0.01:
+				var hd: Vector3 = cm.normalized()
+				var wm: float = (wr - (hs.so_w0 as Vector3)).dot(hd)
+				var share: float = wm / cm.length()
+				nt.so_fwd = minf(float(nt.get("so_fwd", INF)), share)
+				if share < NT_SO_FWD: _fail("J78 swim-off", "%s peeled wrist went %.0f mm along her heading while her chest went %.0f mm (at least %.0f %%: carried with her)" % [k, wm * 1000.0, cm.length() * 1000.0, NT_SO_FWD * 100.0])
+
+func _nt_rest(k: String, hs: Dictionary, nt: Dictionary) -> void:
+	var rs: Array = hs.get("rest", [])
+	if rs.is_empty(): return
+	var se := 0.0; var mo := -INF
+	for r in rs: se += float(r[0]); mo = maxf(mo, float(r[1]))
+	var me: float = se / rs.size()
+	nt.elbow = maxf(nt.elbow, me); nt.out = maxf(nt.out, mo)
+	if me > NT_ELBOW: _fail("J78 natural", "%s resting elbow bent %.0f deg on average (most %.0f: a long soft arm)" % [k, me, NT_ELBOW])
+	if mo > NT_OUT: _fail("J78 natural", "%s resting elbow %.0f mm outboard of its wrist (most %.0f)" % [k, mo * 1000.0, NT_OUT * 1000.0])
 
 func _rf_end() -> String:
 	if not rec.has("rf"):
@@ -3120,15 +5858,228 @@ func _rf_end() -> String:
 			"both": got = maxf(tl, tr)
 			_: got = minf(minf(tl, tr), tf)
 		if got > by: _fail("J54", "no %s (%s) by t=%.1f" % [kind, side, by])
+	if spec.get("in_reach", false) and rf.sup_reach < RF_SUP_REACH:
+		_fail("J52", "a hand had a surface in its reach for %.2f s of the act (at least %.1f): nothing for the brain to hold back, the case proves nothing on this body" % [rf.sup_reach, RF_SUP_REACH])
 	var on := []
 	for k in rf.onset: on.append("%s %.2f s" % [k, rf.onset[k]])
 	rec.reflex = {"onset": rf.onset, "peak": {}, "peak_rel": {}}
 	for k in rf.peak: rec.reflex.peak[k] = [rf.peak[k].x, rf.peak[k].y, rf.peak[k].z]
 	for k in rf.peak_rel: rec.reflex.peak_rel[k] = [rf.peak_rel[k].x, rf.peak_rel[k].y, rf.peak_rel[k].z]
-	return "; reflex: %s, palm off surface max %.1f mm (%d ticks touching), weight rate max %.2f/%.2f /s, max w %.2f" % [
-		", ".join(on) if on.size() > 0 else "none", rf.d_max * 1000.0, rf.touch_ticks, rf.get("rate_L", 0.0), rf.get("rate_R", 0.0), rf.max_w]
+	var brs := ""
+	if rf.has("br") and int(rf.br.n) > 0:
+		brs = ", seabed brushes %d (down at %.2f m/s, arm %.0f deg off plumb, longest %.2f s, elbow %.0f deg, rise after %.0f mm, turns %d)" % [rf.br.n, rf.br.vin, rf.br.plumb, rf.br.long, rf.br.get("belbow", 0.0), float(rf.br.get("brise", 0.0)) * 1000.0, int(rf.br.get("brev", 0))]
+	if rf.has("br") and int(rf.br.tn) > 0:
+		brs += ", resting touches %d (slide %.0f mm, arm moving %.0f deg off plumb)" % [rf.br.tn, rf.br.slide * 1000.0, rf.br.tplumb]
+	if rf.has("nt"):
+		var nt: Dictionary = rf.nt
+		for k in ["L", "R"]:
+			if (nt[k] as Dictionary).get("live", false) and not (nt[k] as Dictionary).get("rest_done", false): _nt_rest(k, nt[k], nt)
+		if int(nt.n) > 0:
+			brs += ", natural touch: %d hands (tilt at 3 cm %.0f deg, flat %.2f s after the tips, ease %.2f over %.2f-%.2f s, wrist gives %.0f deg, elbow %.0f deg, out %.0f mm, arm %.0f-%.0f deg, lag %.2f s, head %.1f deg, notices %s)" % [
+				nt.n, nt.tilt30, nt.roll, nt.ease, nt.lower[0], nt.lower[1], nt.give, nt.elbow, nt.out * 1000.0, nt.ang[0], nt.ang[1], nt.lag, nt.head,
+				",".join((nt.notice as Array).map(func(x): return "%.2f" % x))]
+		if float(nt.vreach) > 0.0: brs += ", seabed reach %.2f m/s" % nt.vreach
+		if nt.has("rise"): brs += ", push off: chest rise %.1f mm, elbow ext %.1f deg, peel lag %.2f s, peel %.2f m/s, wrist up %.0f mm" % [float(nt.rise) * 1000.0, nt.ext, nt.get("peel", INF), nt.get("peel_v", 0.0), float(nt.get("wup", 0.0)) * 1000.0]
+		if int(nt.get("ang_n", 0)) > 0 and float(nt.get("ang_low", 0)) > NT_ANG_LOW * float(nt.ang_n):
+			_fail("J78 rest", "arms within %.0f deg of one angle off plumb on %d of %d ticks with both down (at most %.0f %%)" % [NT_ANG_DIFF, int(nt.ang_low), int(nt.ang_n), NT_ANG_LOW * 100.0])
+		if nt.has("fl_rate") or nt.has("park"): brs += ", r4: hand-back elbow rate max %.0f deg/s, reversals %d, carried tilt min %.1f deg, lift gap min %.2f s, park min %.1f mm, air tilt max %.0f deg/s" % [nt.get("fl_rate", 0.0), int(nt.get("fl_rev", 0)), nt.get("ctilt", INF), nt.get("lift_gap", INF), float(nt.get("park", INF)) * 1000.0, nt.get("air_tilt", 0.0)]
+		if nt.has("so_fore") or nt.has("so_el"): brs += ", r3: swim-off forearm min %.1f deg, wrist min %.0f mm, elbow max %.1f deg, carried %.2f, drop %.1f mm/frame, push roll min %.2f, lowering tilt min %.1f deg, tip tilt 1 s min %.2f deg, creep %.1f-%.1f mm" % [nt.get("so_fore", INF), float(nt.get("so_wr", INF)) * 1000.0, nt.get("so_el", 0.0), nt.get("so_fwd", INF), float(nt.get("so_back", 0.0)) * 1000.0, nt.get("push_roll", INF), nt.get("ltilt", INF), nt.get("tip_still", INF), float((nt.get("creep", [INF, 0.0]) as Array)[0]) * 1000.0, float((nt.get("creep", [INF, 0.0]) as Array)[1]) * 1000.0]
+		if nt.has("rg_n") or nt.has("wbend") or nt.has("ang_n"): brs += ", rest: re-grips %d (longest gap %.1f s), wrist bend 2 s min %.1f deg, both flat %.2f s, arms apart %.1f deg (%d/%d ticks under %.0f), wrists span %.0f mm, side %.0f mm" % [int(nt.get("rg_n", 0)), nt.get("rg_gap", 0.0), nt.get("wbend", INF), nt.get("both_flat_max", 0.0), nt.get("ang_diff", INF), int(nt.get("ang_low", 0)), int(nt.get("ang_n", 0)), NT_ANG_DIFF, float(nt.get("rspan", 0.0)) * 1000.0, float(nt.get("rside", 0.0)) * 1000.0]
+	return "; reflex: %s, palm off surface max %.1f mm (%d ticks touching), weight rate max %.2f/%.2f /s, max w %.2f%s" % [
+		", ".join(on) if on.size() > 0 else "none", rf.d_max * 1000.0, rf.touch_ticks, rf.get("rate_L", 0.0), rf.get("rate_R", 0.0), rf.max_w, brs]
 # ---------------------------------------------------------------- limb reflexes END
 
+
+# ---------------------------------------------------------------- (rethink L1) B91c/d: slow near the sand
+const B91C_DESC := 0.2             # the descend button's travel held (the game's shaped trigger, input_reader: descend_amount; descend only past 0.5)
+## (hover legs: 16.5 / 17.5 / 21 -> 17.5 / 18.5 / 22 s) her trim's legs trail now and brake her coast less than the frog
+## trim's raised shins did (m02 TRIM_LEGS, legs_broadside ~0.25 against ~0.55): she is first slow near the sand at
+## ~12.4 s (22e9f3b: 11.0) and her palms first come to rest a second later than they did. The let-go and the swim-off
+## move a second on, so her hover with the button held, palms resting, keeps the length it had
+const B91C_LETGO := 17.5           # s: the button let go (B91c), or the stick pushed with it still held (B91d)
+const B91C_SWIM := 18.5            # s: she swims off (B91c)
+const B91C_END := 22.0
+
+## J73 slow near the sand (rethink L1, Gary 11 Dec: tactile contact is sensed, not scripted; lever 5 r3's kneel and its
+##                 checks are retired). B91c/B91d, from the time she is first slow near the sand (horizontal speed under
+##                 B91C_SLOW_V, her centre within B91C_NEAR of the sand) until the stick: no toe or ankle moves faster
+##                 than B91C_LEG_V against her pelvis (no limb whip), nor does its speed against the pelvis step more
+##                 than B91C_LEG_STEP in one tick (no one-tick pop); the wrists are reported beside them (the brush's
+##                 reach moves them, judged by J57 and J51, 1.2 m/s at 60 Hz); she is slow near the sand for at least
+##                 B91C_SLOW_MIN in all (the case is what it says); after the button is let go (B91c) her trunk is
+##                 never held at LETGO_BAND off plumb for more than LETGO_HOLD (no half-trim)
+const B91C_SLOW_V := 0.35          # m/s
+const B91C_NEAR := 0.45            # m: her centre (m02 body_centre_y) over the sand
+const B91C_SLOW_MIN := 2.0         # s
+const B91C_LEG_V := 0.8            # m/s
+const B91C_LEG_STEP := 0.3         # m/s
+## m: the sand's height under 'q' (NAN where there is none)
+func _sand_y(q: Vector3) -> float:
+	var h: Dictionary = wq.ray_down(q.x, q.z, q.y + 0.6, 3.0)
+	return NAN if h.is_empty() else float((h.position as Vector3).y)
+func _seabed_row(p: Dictionary, dt: float) -> void:
+	var sw = body.motor.swimmer
+	var so: Dictionary = cur.opts.seabed
+	if not rec.has("sb"): rec.sb = {"band": 0.0, "band_max": 0.0, "slow": 0.0, "t_slow": -1.0, "rows": []}
+	var sb: Dictionary = rec.sb
+	var stick_t: float = so.stick
+	var letgo: float = so.letgo
+	if letgo >= 0.0 and t >= letgo:
+		var ax: Vector3 = (p.neckPos - p.pelvisPos).normalized()
+		var deg := rad_to_deg(acos(clampf(ax.y, -1.0, 1.0)))
+		if deg >= LETGO_BAND.x and deg <= LETGO_BAND.y:
+			sb.band += dt; sb.band_max = maxf(sb.band_max, sb.band)
+		else: sb.band = 0.0
+		if sb.band > LETGO_HOLD: _fail("J73", "after letting go her trunk held %.0f-%.0f deg off plumb for over %.1f s (a half-trim)" % [LETGO_BAND.x, LETGO_BAND.y, LETGO_HOLD])
+	if t >= stick_t or not p.has("skel"): return
+	var sk: Dictionary = p.skel
+	var jp := func(b: String) -> Vector3: return (sk[b] as Transform3D).origin
+	var pel: Vector3 = jp.call("pelvis")
+	var vh := Vector2(sw.vel.x, sw.vel.z).length()
+	var near: bool = vh < B91C_SLOW_V and sw.body_centre_y() - _sand_y(pel) < B91C_NEAR
+	if near:
+		sb.slow += dt
+		if sb.t_slow < 0.0: sb.t_slow = t
+	if sb.t_slow < 0.0: return
+	var row := {"t": t}
+	for sd in ["l", "r"]:
+		row["ra_" + sd] = (jp.call("foot_" + sd) as Vector3) - pel
+		row["rt_" + sd] = (jp.call("ball_" + sd) as Vector3) - pel
+		row["rw_" + sd] = (jp.call("hand_" + sd) as Vector3) - pel
+	(sb.rows as Array).append(row)
+
+func _seabed_end() -> String:
+	if not rec.has("sb"): return ""
+	var sb: Dictionary = rec.sb
+	if sb.slow < B91C_SLOW_MIN: _fail("J73", "slow near the sand for only %.2f s (at least %.1f: under %.2f m/s, centre within %.2f m)" % [sb.slow, B91C_SLOW_MIN, B91C_SLOW_V, B91C_NEAR])
+	var rows: Array = sb.rows
+	var dt := 1.0 / float(tick)
+	var vmax := 0.0; var smax := 0.0; var vwho := ""; var vt := 0.0; var swho := ""; var st := 0.0
+	var wv := 0.0; var ws := 0.0
+	var prev := {}
+	var nm := {"ra_l": "left ankle", "ra_r": "right ankle", "rt_l": "left toe", "rt_r": "right toe", "rw_l": "left wrist", "rw_r": "right wrist", "": "-"}
+	for i in range(1, rows.size()):
+		var rw: Dictionary = rows[i]; var rp: Dictionary = rows[i - 1]
+		for k in ["ra_l", "ra_r", "rt_l", "rt_r", "rw_l", "rw_r"]:
+			var v: float = ((rw[k] as Vector3) - (rp[k] as Vector3)).length() / dt
+			if k.begins_with("rw_"):
+				wv = maxf(wv, v)
+				if prev.has(k): ws = maxf(ws, absf(v - float(prev[k])))
+				prev[k] = v
+				continue
+			if v > vmax: vmax = v; vwho = k; vt = rw.t
+			if prev.has(k) and absf(v - float(prev[k])) > smax: smax = absf(v - float(prev[k])); swho = k; st = rw.t
+			prev[k] = v
+	if vmax > B91C_LEG_V: _fail("J73", "slow near the sand, her %s moves %.2f m/s against her pelvis at %.2f s (at most %.1f: no leg whip)" % [nm[vwho], vmax, vt, B91C_LEG_V])
+	if smax > B91C_LEG_STEP: _fail("J73", "slow near the sand, her %s's speed against her pelvis steps %.2f m/s in one tick at %.2f s (at most %.1f: no pop)" % [nm[swho], smax, st, B91C_LEG_STEP])
+	return "; slow near the sand: from %.2f s, %.2f s in all; legs vs pelvis %.2f m/s (%s %.2f s), step %.2f (%s %.2f s); wrists %.2f m/s, step %.2f (reported); after letting go longest in %.0f-%.0f deg %.2f s" % [
+		sb.t_slow, sb.slow, vmax, nm[vwho], vt, smax, nm[swho], st, wv, ws, LETGO_BAND.x, LETGO_BAND.y, sb.band_max]
+
+# ---------------------------------------------------------------- (rethink L3) J74: the legs on the sand
+## J74 legs on the sand (rethink L3, Gary 11 Dec: contact with the seabed is sensed, not scripted). B44, B91b, B91c, B91d:
+##                 every tick, no point of either leg (thigh, knee, shin and ankle spheres at the mannequin's radii, the
+##                 sole plate's points, the toe's tip) is more than SL_PEN into the sand; a point resting on it (within
+##                 SL_TOUCH of it) slides at most SL_SLIDE along it from where it touched down, until it lifts; while she is
+##                 slow near the sand (J73's B91C_SLOW_V, B91C_NEAR, the stick let go, before the case's stick) or a leg point rests on it, no knee, ankle or toe tip
+##                 moves faster than B91C_LEG_V against her pelvis, nor does its speed step more than B91C_LEG_STEP in a tick
+const SL_CASES := ["B44 ", "B91b ", "B91c ", "B91d "]
+const SL_PEN := 0.01               # m into the sand
+const SL_TOUCH := 0.005            # m: within this of the sand a point rests on it
+const SL_SLIDE := 0.015            # m
+func _sl_on() -> bool:
+	if not cur.is_empty() and OS.has_environment("BS_SL_ALL"): return true     # (probe) J74 on every case
+	return not cur.is_empty() and SL_CASES.any(func(c): return (cur.name as String).begins_with(c))
+## [name, point, radius] of the leg's flesh
+func _sl_points(p: Dictionary) -> Array:
+	var out := []
+	for sd in ["L", "R"]:
+		var lg: Dictionary = p["leg" + sd]
+		var ik: Dictionary = lg.ik
+		out.append(["thigh" + sd, (ik.root as Vector3).lerp(ik.mid, 0.5), 0.048])
+		out.append(["knee" + sd, ik.mid, 0.038])
+		out.append(["shin" + sd, (ik.mid as Vector3).lerp(ik.eff, 0.5), 0.034])
+		out.append(["ankle" + sd, ik.eff, 0.03])
+		var soles := _sole_points_full(lg.finMat)
+		if lg.has("toeMat"):
+			var tm: Transform3D = lg.toeMat
+			_toe_points(soles, tm)
+			out.append(["toe" + sd, tm * Vector3(0, rig.toe_len, 0), 0.0])
+		for i in soles.size(): out.append(["sole%d%s" % [i, sd], soles[i], 0.0])
+	return out
+func _sandleg_row(p: Dictionary, dt: float) -> void:
+	if not rec.has("sl"): rec.sl = {"pen": 0.0, "pen_who": "", "pen_t": 0.0, "slide": 0.0, "slide_who": "", "slide_t": 0.0, "touch": {}, "runs": [],
+		"v": 0.0, "v_who": "", "v_t": 0.0, "st": 0.0, "st_who": "", "st_t": 0.0, "prev": {}, "pv": {}, "min_gap": INF, "gap_who": "", "gap_t": 0.0, "ticks": 0}
+	var sl: Dictionary = rec.sl
+	var any_touch := false
+	var sy := _sand_y(p.pelvisPos)
+	for pt in _sl_points(p):
+		var nm: String = pt[0]
+		var q: Vector3 = pt[1]
+		var y := _sand_y(q) if not is_finite(sy) else sy
+		if not is_finite(y): continue
+		var gap: float = q.y - float(pt[2]) - y
+		if gap < sl.min_gap: sl.min_gap = gap; sl.gap_who = nm; sl.gap_t = t
+		if -gap > sl.pen: sl.pen = -gap; sl.pen_who = nm; sl.pen_t = t
+		var tc: Dictionary = sl.touch
+		if gap < SL_TOUCH:
+			any_touch = true
+			if not tc.has(nm): tc[nm] = {"at": Vector2(q.x, q.z), "t0": t}
+			var d: float = (Vector2(q.x, q.z) - (tc[nm].at as Vector2)).length()
+			if d > sl.slide: sl.slide = d; sl.slide_who = nm; sl.slide_t = t
+		elif tc.has(nm):
+			(sl.runs as Array).append([nm, tc[nm].t0, t])
+			tc.erase(nm)
+	if any_touch: sl.ticks += 1
+	var sw = body.motor.swimmer
+	var vh := Vector2(sw.vel.x, sw.vel.z).length()
+	var stick_t: float = cur.opts.seabed.stick if cur.opts.has("seabed") else INF
+	var near: bool = any_touch or (vh < B91C_SLOW_V and sw.body_centre_y() - sy < B91C_NEAR and sw.input_mag < 0.05 and t < stick_t)
+	var pel: Vector3 = p.pelvisPos
+	var cur_rel := {}
+	for sd in ["L", "R"]:
+		var lg: Dictionary = p["leg" + sd]
+		cur_rel["knee" + sd] = (lg.ik.mid as Vector3) - pel
+		cur_rel["ankle" + sd] = (lg.ik.eff as Vector3) - pel
+		cur_rel["toe" + sd] = ((lg.toeMat as Transform3D) * Vector3(0, 0.032, 0) if lg.has("toeMat") else (lg.finMat as Transform3D) * Vector3(0, SOLE_TOE, -0.046)) - pel
+	var prev: Dictionary = sl.prev
+	var pv: Dictionary = sl.pv
+	var nv := {}
+	if near and not prev.is_empty():
+		for k in cur_rel:
+			var v: float = ((cur_rel[k] as Vector3) - (prev[k] as Vector3)).length() / dt
+			nv[k] = v
+			if v > sl.v: sl.v = v; sl.v_who = k; sl.v_t = t
+			if pv.has(k) and absf(v - float(pv[k])) > sl.st: sl.st = absf(v - float(pv[k])); sl.st_who = k; sl.st_t = t
+	sl.prev = cur_rel if near else {}
+	sl.pv = nv
+func _sandleg_end() -> String:
+	if not rec.has("sl"): return ""
+	var sl: Dictionary = rec.sl
+	for nm in sl.touch: (sl.runs as Array).append([nm, sl.touch[nm].t0, t])
+	if sl.pen > SL_PEN: _fail("J74", "her %s %.1f mm into the sand at %.2f s (at most %.0f)" % [sl.pen_who, sl.pen * 1000.0, sl.pen_t, SL_PEN * 1000.0])
+	if sl.slide > SL_SLIDE: _fail("J74", "her %s slid %.1f mm on the sand while resting on it at %.2f s (at most %.0f)" % [sl.slide_who, sl.slide * 1000.0, sl.slide_t, SL_SLIDE * 1000.0])
+	if sl.v > B91C_LEG_V: _fail("J74", "near the sand her %s moves %.2f m/s against her pelvis at %.2f s (at most %.1f: no leg whip)" % [sl.v_who, sl.v, sl.v_t, B91C_LEG_V])
+	if sl.st > B91C_LEG_STEP: _fail("J74", "near the sand her %s's speed against her pelvis steps %.2f m/s in one tick at %.2f s (at most %.1f: no pop)" % [sl.st_who, sl.st, sl.st_t, B91C_LEG_STEP])
+	# the contacts, merged per limb (knee, shin, foot...) into time spans
+	var spans := {}
+	for r in sl.runs:
+		var limb: String = (r[0] as String).rstrip("0123456789LR") + (r[0] as String).right(1)
+		if not spans.has(limb): spans[limb] = []
+		(spans[limb] as Array).append(Vector2(r[1], r[2]))
+	var parts := []
+	for limb in spans:
+		var arr: Array = spans[limb]
+		arr.sort_custom(func(a, b): return a.x < b.x)
+		var merged := []
+		for v in arr:
+			if merged.size() > 0 and v.x <= (merged[-1] as Vector2).y + 0.05: merged[-1] = Vector2(merged[-1].x, maxf(merged[-1].y, v.y))
+			else: merged.append(v)
+		var ss := []
+		for v in merged: ss.append("%.2f-%.2f" % [v.x, v.y])
+		parts.append("%s %s" % [limb, " ".join(ss.slice(0, 6))])
+	return "; legs on the sand: closest %.1f mm (%s %.2f s), deepest %.1f mm, %d ticks touching, slide %.1f mm (%s), legs vs pelvis %.2f m/s (%s %.2f s), step %.2f (%s %.2f s)%s" % [
+		sl.min_gap * 1000.0, sl.gap_who, sl.gap_t, sl.pen * 1000.0, sl.ticks, sl.slide * 1000.0, sl.slide_who, sl.v, sl.v_who, sl.v_t, sl.st, sl.st_who, sl.st_t,
+		(", touching: " + "; ".join(parts)) if parts.size() > 0 else ""]
 
 # ---------------------------------------------------------------- (lever 5 round 2) B91x: no half-trim after letting go
 const LETGO_SETTLE := 2.5          # s after letting go: by then she floats or trims
@@ -3158,3 +6109,777 @@ func _letgo_end() -> String:
 	if not rec.has("lg"): return ""
 	var lg: Dictionary = rec.lg
 	return "; let go: trunk %.0f deg off plumb %.1f s on, %.0f-%.0f after, longest in %.0f-%.0f deg %.2f s" % [lg.at_settle, LETGO_SETTLE, lg.lo, lg.hi, LETGO_BAND.x, LETGO_BAND.y, lg.band_max]
+
+# ---------------------------------------------------------------- (hover legs) J77: the hover's legs trail behind
+const HL_B91 := Vector2(16.0, 20.0)      # s: B91's hover (check_swim_calib REST_DESCENT: let go at 8 s, the legs in trim by ~11.5 s, at rest from ~16 s)
+const HL_B91C := Vector2(13.0, 17.5)     # s: B91c's hover with descend held: legs in trim from ~11.5 s (m02 TRIM_FOLD_V, TRIM_FOLD_W), slow near the sand from ~12.4 s (J73), until the button's let-go (B91C_LETGO)
+const HL_KNEE_MAX := 45.0                # deg: a diver's trailing hover bends the knee 20-45
+const HL_SHIN_MAX := 35.0                # deg: the shin off the trunk's line (backward): fins a little raised, not a shin straight up (the old trim: ~90)
+const HL_TOE_MIN := 0.10                 # m: toe tips over the sand
+const HL_GAP := 0.02                     # m: no leg flesh nearer the sand than this (hands only)
+const HL_TRUNK := Vector2(80.0, 95.0)    # deg off plumb: level (check_swim_calib rest_trunk_lo/hi)
+func _hoverleg_row(p: Dictionary) -> void:
+	if not rec.has("hl"): rec.hl = {"knee": 0.0, "knee_t": 0.0, "shin": 0.0, "shin_t": 0.0, "toe": INF, "toe_t": 0.0, "gap": INF, "gap_who": "", "gap_t": 0.0,
+		"tr_lo": INF, "tr_hi": -INF, "n": 0, "knee_sum": 0.0, "shin_sum": 0.0}
+	var hl: Dictionary = rec.hl
+	var sy := _sand_y(p.pelvisPos)
+	if not is_finite(sy): return
+	for pt in _sl_points(p):
+		var gap: float = (pt[1] as Vector3).y - float(pt[2]) - sy
+		if gap < hl.gap: hl.gap = gap; hl.gap_who = pt[0]; hl.gap_t = t
+	var w: Vector2 = cur.opts.hover_legs
+	if t < w.x or t > w.y: return
+	# the trunk's line: pelvis -> chest (Route A lever 1: it was pelvis -> neck, but the neck is not the trunk; on the
+	# measured body's 0.208 m neck, against Thalassa's 0.118, the head-up hover's neck tipped that line 1 deg up and the
+	# shins read 1 deg further off it with the legs where they were, B91 / B91c)
+	var ax: Vector3 = ((p.chestPos as Vector3) - (p.pelvisPos as Vector3)).normalized()
+	var tr := rad_to_deg(acos(clampf(ax.y, -1.0, 1.0)))
+	hl.tr_lo = minf(hl.tr_lo, tr); hl.tr_hi = maxf(hl.tr_hi, tr)
+	hl.n += 1
+	for sd in ["L", "R"]:
+		var lg: Dictionary = p["leg" + sd]
+		var hip: Vector3 = lg.ik.root; var kn: Vector3 = lg.ik.mid; var an: Vector3 = lg.ik.eff
+		var flex := 180.0 - rad_to_deg((hip - kn).angle_to(an - kn))
+		var shin := rad_to_deg((an - kn).angle_to(-ax))
+		hl.knee_sum += flex * 0.5; hl.shin_sum += shin * 0.5
+		if flex > hl.knee: hl.knee = flex; hl.knee_t = t
+		if shin > hl.shin: hl.shin = shin; hl.shin_t = t
+		if lg.has("toeMat"):
+			var ty: float = ((lg.toeMat as Transform3D) * Vector3(0, 0.032, 0)).y - sy
+			if ty < hl.toe: hl.toe = ty; hl.toe_t = t
+func _hoverleg_end() -> String:
+	if not rec.has("hl"): return ""
+	var hl: Dictionary = rec.hl
+	var w: Vector2 = cur.opts.hover_legs
+	if hl.n == 0: _fail("J77", "no hover rows in %.1f-%.1f s" % [w.x, w.y]); return ""
+	if hl.knee > HL_KNEE_MAX: _fail("J77", "hovering, a knee bent %.0f deg at %.2f s (at most %.0f: the legs trail)" % [hl.knee, hl.knee_t, HL_KNEE_MAX])
+	if hl.shin > HL_SHIN_MAX: _fail("J77", "hovering, a shin %.0f deg off the trunk's line at %.2f s (at most %.0f: no shin standing up)" % [hl.shin, hl.shin_t, HL_SHIN_MAX])
+	if hl.toe < HL_TOE_MIN: _fail("J77", "hovering, a toe %.3f m over the sand at %.2f s (at least %.2f)" % [hl.toe, hl.toe_t, HL_TOE_MIN])
+	if hl.gap < HL_GAP: _fail("J77", "her %s %.1f mm from the sand at %.2f s (at least %.0f: hands only)" % [hl.gap_who, hl.gap * 1000.0, hl.gap_t, HL_GAP * 1000.0])
+	if hl.tr_lo < HL_TRUNK.x or hl.tr_hi > HL_TRUNK.y: _fail("J77", "hovering, her trunk %.0f-%.0f deg off plumb (level: %.0f-%.0f)" % [hl.tr_lo, hl.tr_hi, HL_TRUNK.x, HL_TRUNK.y])
+	return "; hover legs %.1f-%.1f s: knees max %.1f deg (mean %.1f), shins off trunk max %.1f deg (mean %.1f), toes min %.3f m, trunk %.1f-%.1f deg; closest leg to sand %.1f mm (%s %.2f s)" % [
+		w.x, w.y, hl.knee, hl.knee_sum / hl.n, hl.shin, hl.shin_sum / hl.n, hl.toe, hl.tr_lo, hl.tr_hi, hl.gap * 1000.0, hl.gap_who, hl.gap_t]
+
+# ---------------------------------------------------------------- (living hover) J82-J86, B91c
+## Gary 11 Dec: "Make sure motion is as natural as possible. Not robotic." The naturalness critique of B91c at c89eb7d
+## (plans/girl_body/motion_hybrid/hover_legs/critique/natural_critique.md, faults 4, 5, 7, 8; its bands are its own
+## judgement, set clearly outside the measured robotic values). Measured on the drawn skeleton and the motor:
+##  J82 living hover  in the held hover (LV_HOVER, the descend button held, palms down): the pelvis wanders LV_PEL_H mm
+##                    across the sand (the widest two of its places) and LV_PEL_V mm up and down; the motor's speed is never
+##                    under LV_ZERO for more than LV_ZERO_S (no dead-band snap to rest), its RMS is inside LV_RMS (a slow
+##                    drift, not a frozen body nor a coast) and it steps at most LV_STEP in a tick
+##  J83 balance       each palm that comes to rest on the sand (either hand's reflex contact, before the stick; onsets within
+##                    LV_MERGE s are one) settles her chest LV_SETTLE mm toward the sand, its lowest LV_SETTLE_T s after the
+##                    contact, and she rises back LV_RECOVER of it within LV_RECOVER_S of the lowest; at the swim-off her chest
+##                    has risen LV_PUSH mm over its height at the stick by the tick the motor's speed along her heading has
+##                    risen LV_GO over its value at the stick (r8 push: along her heading, the push's up-and-back is not a move off) (her fingertips' push comes before the swim: the critique's "the 18.53 s rise is the
+##                    motor's"). (push lift: from the stick, no longer the LV_PUSH_S s before the move: with the palms held
+##                    through the push and peeled one by one, natural_critique_r2 T1, the push ends and holds her up a peel
+##                    lag, J78 0.10 s or more, before she can move off; LV_PUSH_S is kept for the report)
+##  J84 head          over LV_HOVER her face (the head's -z) is pitched LV_NOSE deg (looking ahead and down, not at her navel)
+##                    for at least LV_NOSE_SHARE of the ticks, its mean inside too; at the swim-off it lifts at least LV_LIFT deg
+##                    from the stick to the tick her speed first passes LV_LIFT_V
+##  J85 legs          over LV_LEGS the two knees' correlation lies inside LV_CORR (not one mirrored oscillator), their mean
+##                    difference is at least LV_KDIFF deg, the toes' spacing across her body varies at least LV_TOE_SPAN; at the
+##                    swim-off one knee leaves its rest (LV_ONSET deg) at least LV_LEAD s before the other
+##  J86 approach arms (natural_critique fault 9: "both arms swing forward together into a crooked, chicken-wing push-up
+##                    shape") as she slows into her trim the two elbows leave the trail (LV_FLARE_ONSET deg over their bend at
+##                    LV_FLARE.x) at least LV_FLARE_LAG s apart, and through the glide-in (LV_GLIDE_IN) a free arm's elbow (the
+##                    hand's reflex weight under LV_FREE_W: a reflex reach is limb_reflex's arm) is bent LV_GLIDE_ELBOW deg on average
+## (r3 flow; natural_critique_r2 T3, T4, T5, Gary 11 Dec "as natural as possible, not robotic"; the bands are the
+## critique's own pass checks) B91c:
+##  J87 swim-off pull  the first stroke out of the seabed hover: from the stick to FL_PULL_S on, every tick a hand is
+##                    the rig's (its reflex weight under LV_FREE_W) its forearm lies FL_FOREARM deg or more off plumb (no
+##                    forearm hanging under her), its elbow is bent FL_ELBOW deg or less and its wrist is FL_WRIST m or more
+##                    over the sand; the two pulls start (the wrist swept FL_ONSET m back along her body, shoulder to wrist
+##                    on the pelvis-neck line, from its most forward place since its reflex let it go) FL_PULL_LAG s apart or more
+##  J88 head nod       after the swim-off's lift (the face's highest pitch in the FL_LIFT_S s after the stick) the face's pitch
+##                    changes at most FL_NOD deg in any FL_NOD_S s window over FL_NOD_T s; it eases into the cruise look
+##                    (its mean over the case's last FL_CRUISE_S s) over FL_EASE s or more (10 % to 90 % of the way); and
+##                    within FL_LOW_S s of the lift it is never lower than the hover look (J84's mean)
+##  J89 approach dip   before the hands' reflex first notices the sand (either hand leaves idle), both wrists stay FL_DIP m
+##                    or more over it (the flare and the long glide arm do not point down at sand she has not felt), and
+##                    from the flare the wrists are FL_SPAN m apart at most (r4 launch, R4: no aeroplane arms)
+## (r4 launch) J87's forearm band 40 deg (R1; every tick over 0.3 m/s whoever holds the hand is J78 swim-off's); J90 launch (LN_*, R2), in _launch_end
+const FL_PULL_S := 1.5
+const FL_FOREARM := 40.0             # (r4 launch, R1: 35 -> 40, the critique r3 band)
+const FL_ELBOW := 90.0
+const FL_WRIST := 0.150
+const FL_ONSET := 0.05
+const FL_PULL_LAG := 0.08
+const FL_LIFT_S := 1.0
+const FL_NOD := 25.0
+const FL_NOD_S := 0.5
+const FL_NOD_T := 3.0
+const FL_CRUISE_S := 0.5
+const FL_EASE := 0.8
+const FL_LOW_S := 1.0
+## (r4 launch; natural_critique_r3 R4) RE-BASED 250 -> 150 mm. The derivation: before she has felt the sand her hand
+## may hang relaxed, fingers down, so its lowest point is the fingertips, TOUCH_TIP 0.106 m along the fingers from the
+## wrist (limb_reflex; the body_skin hand blob); the fend keeps a swimming hand's skin FEND_SWIM_CLEAR 0.035 m off a
+## surface (limb_reflex). 0.106 + 0.035 = 0.141 m, rounded up to 0.150: a wrist this high cannot touch sand with any
+## part of a relaxed hand. 250 mm was a height band with no such reason, and only a near-level arm reaches it from
+## shoulders 0.25-0.30 m over the sand: it carried the arms out wide (r3 flow's HV_CLEAR 0.31 m, the aeroplane)
+const FL_DIP := 0.150
+const FL_SPAN := 0.80              # m: (r4 launch, R4) the wrists apart at most from the flare to the notice (3.1 x her 0.254 m shoulders; the critique's 2.2 x span band is 0.56 m: report)
+## (r4 launch; natural_critique_r3 R2, Gary 11 Dec "as natural as possible, not robotic") J90 launch, B91c/B91d: in the
+## LN_WIN s after her last palm leaves the sand her speed rises at most LN_ACC m/s2 (over LN_ACC_S s), from LN_V.x to LN_V.y m/s
+## takes LN_RAMP s or more, and she is at most LN_V1 m/s LN_V1_S s after the palm; in the LN_GATHER_S s before her first
+## downbeat a knee is bent LN_GATHER deg or more (she gathers, then kicks: r3 surged 0.13 -> 1.46 m/s in 0.4 s, 5.1 m/s2, on
+## knees at 10-14 deg). The bands are the critique's
+const LN_WIN := 1.0
+const LN_ACC := 3.0
+const LN_ACC_S := 0.1
+const LN_V := Vector2(0.15, 1.0)
+const LN_RAMP := 0.6
+const LN_V1 := 1.4
+const LN_V1_S := 1.0
+const LN_GATHER := 30.0
+const LN_GATHER_S := 0.2
+## (r7 ceiling, fault 1; critique ceiling_r5: "the legs snap straight in one frame at the end of the kick-off", right knee
+## 27 -> 11 deg in one 8 ms tick at 120 Hz, 26 -> 9 in one film frame) J95 launch knee snap, B91c/B91d: from the last palm
+## leaving the sand to KS_WIN s after, each drawn knee turns at most KS_RATE deg/s, measured over KS_DT s (at least one tick).
+## Before: 410 / 521 / 1331 deg/s at 20 / 30 / 120 Hz (the sweep's end); after: 220-260 (the sweep itself, ~35 deg in 0.2 s)
+const KS_WIN := 1.5
+const KS_DT := 1.0 / 30.0
+const KS_RATE := 330.0
+const LV_HOVER := Vector2(14.5, 17.5)
+const GD_DRIVE := Vector2(6.0, 12.0)   # (spine r3, Fable critique_trunk.md rank 3; motion r8 asks protraction under ~8 mm past the rest... measured from the rest incl. its 3 mm) mm forward of the rest in the push
+const GD_PUSH_ON := 6.0                 # mm forward of the rest: the drive has begun
+## (r7 ceiling, fault 3; critique ceiling_r5: "the rest is alive only in the hands and head": trunk 0.19 deg, knees 31 / 26
+## deg within 2 for 9 s) J98 rest life, B91c (the living cases): over LV_HOVER her trunk (pelvis to chest) turns RL_TRUNK deg or
+## more, and her two knees' ranges add to RL_KNEES deg or more (the breath's lift and her legs' give to it; jitter is J11's).
+## Before: trunk 0.19, knees 2.3 + 1.5 (120 Hz)
+const RL_TRUNK := 1.0
+const RL_KNEES := 5.0
+const LV_LEGS := Vector2(13.0, 17.5)
+const LV_PEL_H := Vector2(8.0, 30.0)
+const LV_PEL_V := Vector2(4.0, 15.0)
+const LV_ZERO := 1e-4
+const LV_ZERO_S := 0.2
+const LV_RMS := Vector2(0.005, 0.03)
+const LV_STEP := 0.01
+const LV_MERGE := 0.3
+const LV_SETTLE := Vector2(3.0, 10.0)
+const LV_SETTLE_T := Vector2(0.2, 0.8)
+const LV_RECOVER := 0.4
+const LV_RECOVER_S := 0.6
+const LV_PUSH := Vector2(16.0, 30.0)     # mm: (r8 push: 5-15 -> 16-30) the push shares her rise between the elbows and the shoulder blades (fingers_spine s2_trunk: the motor's ~11 mm left the girdle nothing but the elbows' share), 20-25 mm by the move off; under 16 is the old elbows-only push
+const LV_PUSH_S := 0.2
+const LV_GO := 0.05                 # m/s: (r8 push) over her speed along her heading at the stick (the push's up-and-back is not a move off)
+const LV_NOSE := Vector2(-65.0, -40.0)
+const LV_NOSE_SHARE := 0.95
+const LV_LOOK_BACK := 0.5           # s: (r5 approach) J84 judges her look from this long after her second hand rests (her eyes come back from it)
+const LV_LIFT := 10.0
+const LV_LIFT_V := 0.2
+const LV_CORR := Vector2(-0.5, 0.5)
+const LV_KDIFF := 4.0
+const LV_TOE_SPAN := 0.030
+const LV_ONSET := 3.0
+const LV_LEAD := 0.05
+const LV_FLARE := Vector2(7.5, 9.5)
+const LV_FLARE_ONSET := 3.0
+const LV_FLARE_LAG := 0.08
+const LV_GLIDE_IN := Vector2(9.3, 13.2)
+const LV_FREE_W := 0.02
+const LV_GLIDE_ELBOW := Vector2(20.0, 50.0)
+func _living_row(p: Dictionary) -> void:
+	if not p.has("skel"): return
+	if not rec.has("lv"): rec.lv = []
+	var sk: Dictionary = p.skel
+	var sw = body.motor.swimmer
+	var o: Dictionary = rig.reflex_out
+	var hb: Basis = (sk["head"] as Transform3D).basis
+	var fz: Vector3 = (hb * Vector3(0, 0, -1)).normalized()
+	# (touch fix, model-agnostic) J83's chest height is read at the rib cage's breathing pivot (body_rig breath_pivot), the
+	# point of the chest her breath does not move: on Thalassa's skeleton that IS spine_03's origin, where it was read; on
+	# the measured one the pivot keeps its place in the trunk, 0.066 m up spine_03, and the origin under it swings 3.3 mm
+	# against each breath, which read as a settle of 5.5 mm with 1.4 back (B91c; at the pivot 4.0 and 3.1, main 3.8 and 3.4)
+	var r := {"t": t, "pel": (sk["pelvis"] as Transform3D).origin, "ch": ((sk["spine_03"] as Transform3D) * (rig.breath_pivot() as Vector3)).y,
+		"tr": rad_to_deg(((sk["spine_03"] as Transform3D).origin - (sk["pelvis"] as Transform3D).origin).angle_to(Vector3.UP)),
+		"nose": rad_to_deg(asin(clampf(fz.y, -1.0, 1.0))), "v": sw.vel.length(), "vh": Vector2(sw.vel.x, sw.vel.z).length(), "vf": sw.vel.dot(sw.forward(sw.yaw, 0.0)),
+		"c": bool((o.get("L", {}) as Dictionary).get("contact", false)) or bool((o.get("R", {}) as Dictionary).get("contact", false)),
+		"gz": _girdle_z(sk),
+		"sL": ((sk["upperarm_l"] as Transform3D).origin.y - (sk["pelvis"] as Transform3D).origin.y) * 1000.0,
+		"sR": ((sk["upperarm_r"] as Transform3D).origin.y - (sk["pelvis"] as Transform3D).origin.y) * 1000.0}
+	var hx: Vector3 = (sk["thigh_r"] as Transform3D).origin - (sk["thigh_l"] as Transform3D).origin
+	hx.y = 0.0
+	for sd in ["L", "R"]:
+		var lg: Dictionary = p["leg" + sd]
+		var hip: Vector3 = lg.ik.root; var kn: Vector3 = lg.ik.mid; var an: Vector3 = lg.ik.eff
+		r["k" + sd] = 180.0 - rad_to_deg((hip - kn).angle_to(an - kn))
+		r["toe" + sd] = (lg.toeMat as Transform3D) * Vector3(0, 0.032, 0) if lg.has("toeMat") else an
+	r["lat"] = ((r.toeR as Vector3) - (r.toeL as Vector3)).dot(hx.normalized()) if hx.length() > 1e-4 else 0.0
+	for sd in ["l", "r"]:     # (J86) each elbow's bend, each hand's reflex weight
+		var ash: Vector3 = (sk["upperarm_" + sd] as Transform3D).origin; var ael: Vector3 = (sk["lowerarm_" + sd] as Transform3D).origin; var awr: Vector3 = (sk["hand_" + sd] as Transform3D).origin
+		r["e" + sd] = 180.0 - rad_to_deg((ash - ael).angle_to(awr - ael))
+		r["w" + sd] = float((o.get(sd.to_upper(), {}) as Dictionary).get("w", 0.0))
+		# (J87, J89) the forearm off plumb, the wrist over the sand, the wrist along her body from its shoulder, the
+		# reflex's phase
+		var fa := awr - ael
+		r["fa" + sd] = rad_to_deg(fa.angle_to(Vector3.DOWN)) if fa.length() > 1e-4 else 90.0
+		var sy := _sand_y(awr)
+		r["wy" + sd] = awr.y - sy if is_finite(sy) else INF
+		var ax: Vector3 = (p.neckPos - p.pelvisPos).normalized()
+		r["wa" + sd] = (awr - ash).dot(ax)
+		r["ph" + sd] = str((o.get(sd.to_upper(), {}) as Dictionary).get("phase", "idle"))
+		if OS.has_environment("BS_LV_DUMP"): r["sy" + sd] = ash.y - sy if is_finite(sy) else INF; r["wp" + sd] = awr; r["ep" + sd] = ael; r["sp" + sd] = ash
+	if OS.has_environment("BS_LV_DUMP"):
+		r["ax"] = (p.neckPos - p.pelvisPos).normalized(); r["vel"] = sw.vel
+		var ax2: Vector3 = ((p.neckPos as Vector3) - (p.pelvisPos as Vector3)).normalized()
+		for s3 in ["L", "R"]:
+			var lg3: Dictionary = p["leg" + s3]
+			r["sh" + s3] = rad_to_deg(((lg3.ik.eff as Vector3) - (lg3.ik.mid as Vector3)).angle_to(-ax2))
+		r["bkl"] = float(rig._cl_bk[-1.0]) if "_cl_bk" in rig else 0.0; r["bkr"] = float(rig._cl_bk[1.0]) if "_cl_bk" in rig else 0.0; r["cel"] = float(rig._cl_e[-1.0]); r["cer"] = float(rig._cl_e[1.0])
+	# (r4 launch) J89's wrist span (R4); J90's first downbeat: s since the motor's first downbeat of a push-off began (-1: none)
+	r["span"] = ((sk["hand_l"] as Transform3D).origin - (sk["hand_r"] as Transform3D).origin).length()
+	r["ld"] = float(sw.launch_downbeat()) if sw.has_method("launch_downbeat") else -1.0
+	# (r5 approach) J91: each wrist from its shoulder (world); J92: a stroke under way (a leg downbeat or the push-off's
+	# sweep, the motor's; an arm pull of the swim-off, the rig's _fl: started and not yet through)
+	for sd in ["l", "r"]:
+		r["wr" + sd] = (sk["hand_" + sd] as Transform3D).origin - (sk["upperarm_" + sd] as Transform3D).origin
+	var pull := false
+	if not rig._fl.is_empty():
+		for s2 in [-1.0, 1.0]:
+			if float(rig._fl.on[s2]) >= 0.0 and float(rig._fl.u[s2]) < 0.98: pull = true
+	r["stk"] = (sw.has_method("kick_down") and sw.kick_down()) or pull
+	r["pull"] = pull
+	(rec.lv as Array).append(r)
+
+func _living_end() -> String:
+	if not rec.has("lv"): return ""
+	var rows: Array = rec.lv
+	var stick: float = cur.opts.living
+	var at := func(tt: float) -> int:
+		for i in rows.size():
+			if float(rows[i].t) >= tt - 1e-6: return i
+		return rows.size() - 1
+	var dt := 1.0 / float(tick)
+	# ---- (r7 ceiling, fault 3) J98 rest life
+	var rl := rows.filter(func(r): return r.t >= LV_HOVER.x - 1e-6 and r.t <= LV_HOVER.y + 1e-6)
+	var rl_txt := ""
+	if rl.size() > 2:
+		var lo := {"tr": INF, "kL": INF, "kR": INF, "sL": INF, "sR": INF}; var hi := {"tr": -INF, "kL": -INF, "kR": -INF, "sL": -INF, "sR": -INF}
+		for r in rl:
+			for k in lo: lo[k] = minf(lo[k], float(r[k])); hi[k] = maxf(hi[k], float(r[k]))
+		var tr_rg: float = hi.tr - lo.tr; var kn_rg: float = (hi.kL - lo.kL) + (hi.kR - lo.kR)
+		if tr_rg < RL_TRUNK: _fail("J98", "rest life: her trunk turns %.2f deg over the rest %.1f-%.1f s (at least %.1f: she breathes, not a statue from the shoulders back)" % [tr_rg, LV_HOVER.x, LV_HOVER.y, RL_TRUNK])
+		if kn_rg < RL_KNEES: _fail("J98", "rest life: her knees move %.1f deg between them over the rest (at least %.1f: her legs drift)" % [kn_rg, RL_KNEES])
+		rl_txt = "; rest life %.1f-%.1f s: trunk %.2f deg, knees %.1f + %.1f deg, shoulders over the pelvis L %.1f R %.1f mm" % [LV_HOVER.x, LV_HOVER.y, tr_rg, hi.kL - lo.kL, hi.kR - lo.kR, hi.sL - lo.sL, hi.sR - lo.sR]
+	rec["rl_txt"] = rl_txt
+	# ---- J82 living hover
+	var hv := rows.filter(func(r): return r.t >= LV_HOVER.x - 1e-6 and r.t <= LV_HOVER.y + 1e-6)
+	var diam := 0.0; var vlo := INF; var vhi := -INF; var zr := 0.0; var zmax := 0.0; var ss := 0.0; var step := 0.0; var step_t := 0.0
+	for i in hv.size():
+		var a: Vector3 = hv[i].pel
+		vlo = minf(vlo, a.y); vhi = maxf(vhi, a.y)
+		for j in range(i + 1, hv.size()):
+			var b: Vector3 = hv[j].pel
+			diam = maxf(diam, Vector2(a.x - b.x, a.z - b.z).length())
+		zr = zr + dt if float(hv[i].v) < LV_ZERO else 0.0
+		zmax = maxf(zmax, zr)
+		ss += float(hv[i].v) * float(hv[i].v)
+		if i > 0 and absf(float(hv[i].v) - float(hv[i - 1].v)) > step: step = absf(float(hv[i].v) - float(hv[i - 1].v)); step_t = hv[i].t
+	var rms := sqrt(ss / maxf(1.0, hv.size()))
+	var pv := (vhi - vlo) * 1000.0
+	if diam * 1000.0 < LV_PEL_H.x or diam * 1000.0 > LV_PEL_H.y: _fail("J82", "held hover %.1f-%.1f s: pelvis wanders %.1f mm across the sand (%.0f-%.0f: alive, not pinned)" % [LV_HOVER.x, LV_HOVER.y, diam * 1000.0, LV_PEL_H.x, LV_PEL_H.y])
+	elif pv < LV_PEL_V.x or pv > LV_PEL_V.y: _fail("J82", "held hover: pelvis bobs %.1f mm (%.0f-%.0f)" % [pv, LV_PEL_V.x, LV_PEL_V.y])
+	elif zmax > LV_ZERO_S: _fail("J82", "held hover: the motor's speed sits at zero %.2f s (at most %.1f: no snap to rest)" % [zmax, LV_ZERO_S])
+	elif rms < LV_RMS.x or rms > LV_RMS.y: _fail("J82", "held hover: drift speed RMS %.4f m/s (%.3f-%.3f)" % [rms, LV_RMS.x, LV_RMS.y])
+	elif step > LV_STEP: _fail("J82", "held hover: the motor's speed steps %.4f m/s in a tick at %.2f s (at most %.2f)" % [step, step_t, LV_STEP])
+	var txt := "; living hover %.1f-%.1f s: pelvis across %.1f mm, bob %.1f mm, speed RMS %.4f m/s, zero run %.2f s, step %.4f" % [LV_HOVER.x, LV_HOVER.y, diam * 1000.0, pv, rms, zmax, step]
+	# ---- J83 balance: the settle onto each palm, the push at the swim-off
+	var ons := []
+	for i in range(1, rows.size()):
+		if rows[i].c and not rows[i - 1].c and float(rows[i].t) < stick and (ons.is_empty() or float(rows[i].t) - float(ons[-1]) > LV_MERGE): ons.append(float(rows[i].t))
+	var st_parts := []
+	if ons.is_empty(): _fail("J83", "no palm came to rest on the sand before the stick")
+	for tc: float in ons:
+		var i0: int = at.call(tc)
+		var y0: float = rows[i0].ch
+		var ymin := INF; var tmin := tc
+		for i in range(i0, rows.size()):
+			if float(rows[i].t) > tc + LV_SETTLE_T.y + 1e-6: break
+			if float(rows[i].ch) < ymin: ymin = rows[i].ch; tmin = rows[i].t
+		var d := (y0 - ymin) * 1000.0
+		var back := -INF
+		for i in range(at.call(tmin), rows.size()):
+			if float(rows[i].t) > tmin + LV_RECOVER_S + 1e-6: break
+			back = maxf(back, (float(rows[i].ch) - ymin) * 1000.0)
+		st_parts.append("%.2f s: %.1f mm at +%.2f s, back %.1f" % [tc, d, tmin - tc, back])
+		if d < LV_SETTLE.x or d > LV_SETTLE.y: _fail("J83", "a palm rests at %.2f s and her chest settles %.1f mm (%.0f-%.0f: she feels her hands)" % [tc, d, LV_SETTLE.x, LV_SETTLE.y])
+		elif tmin - tc < LV_SETTLE_T.x: _fail("J83", "a palm rests at %.2f s and her chest is lowest %.2f s on (%.1f-%.1f)" % [tc, tmin - tc, LV_SETTLE_T.x, LV_SETTLE_T.y])
+		elif back < LV_RECOVER * d: _fail("J83", "a palm rests at %.2f s, she settles %.1f mm and rises back only %.1f within %.1f s" % [tc, d, back, LV_RECOVER_S])
+	var i_go := -1
+	# (r8 push) moving off is her speed along her heading, no longer the motor's whole speed: the push now lifts her 20-25 mm
+	# up her arms and straight up (up and back, peak ~0.095 m/s), which is not a move off; the creep over the last palm and the swim are
+	var v_st: float = rows[at.call(stick)].vf
+	for i in rows.size():
+		if float(rows[i].t) >= stick - 1e-6 and float(rows[i].vf) - v_st > LV_GO: i_go = i; break
+	var push := NAN
+	var push_w := NAN
+	if i_go > 0:
+		push = (float(rows[i_go].ch) - float(rows[at.call(stick)].ch)) * 1000.0
+		push_w = (float(rows[i_go].ch) - float(rows[at.call(float(rows[i_go].t) - LV_PUSH_S)].ch)) * 1000.0
+		if push < LV_PUSH.x or push > LV_PUSH.y: _fail("J83", "swim-off: her chest has risen %.1f mm from the stick when she moves off (%.0f-%.0f: the fingertips' push)" % [push, LV_PUSH.x, LV_PUSH.y])
+	else: _fail("J83", "swim-off: she never moved off")
+	txt += "; balance: settles %s; push %.1f mm from the stick to moving off at %.2f s (%.1f in its last %.1f s)" % ["; ".join(st_parts), push, float(rows[i_go].t) if i_go >= 0 else NAN, push_w, LV_PUSH_S]
+	# ---- (spine r2) J100 girdle under load: both shoulders in the rib cage's frame (z to her back, mm): resting on her
+	# palms the chest hangs between the shoulder blades (the shoulders sit further back than in the free hover before the
+	# first palm), and the push drives them forward along the arms (serratus) before she moves off
+	if not ons.is_empty() and i_go > 0:
+		var gm := func(a0: float, a1: float) -> float:
+			var sm := 0.0; var nn := 0
+			for r in rows:
+				if float(r.t) >= a0 and float(r.t) <= a1: sm += float(r.gz); nn += 1
+			return sm / nn if nn > 0 else NAN
+		var g_pre: float = gm.call(float(ons[0]) - 0.8, float(ons[0]) - 0.1)
+		var g_rest: float = gm.call(LV_HOVER.x, LV_HOVER.y)
+		var g_min := INF; var g_on := INF
+		for r in rows:
+			if float(r.t) < stick or float(r.t) > float(rows[i_go].t) + 0.3: continue
+			g_min = minf(g_min, float(r.gz))
+			if g_on == INF and float(r.gz) < g_rest - GD_PUSH_ON: g_on = float(r.t)
+		var hang := g_rest - g_pre
+		var drive := g_rest - g_min
+		txt += "; girdle: hang %.1f mm on the palms, push drive %.1f mm (on %.2f s, moves off %.2f s)" % [hang, drive, g_on, float(rows[i_go].t)]
+		# the drive is gated (motion r8 grew the push path to share it: 22 mm of chest rise, elbows 15-18 deg); the hang
+		# is reported only (it took the seabed-touch rest wrist life, J78; a joint pass with that thread)
+		if drive < GD_DRIVE.x or drive > GD_DRIVE.y: _fail("J100", "girdle: the push drives her shoulders %.1f mm forward of the rest (%.0f-%.0f: from the shoulder blades, under the peel's margin)" % [drive, GD_DRIVE.x, GD_DRIVE.y])
+		elif g_on > float(rows[i_go].t): _fail("J100", "girdle: the shoulders drive forward only at %.2f s, after she moves off at %.2f s" % [g_on, float(rows[i_go].t)])
+	# ---- J84 head
+	# (r5 approach) over the held hover from the later of LV_HOVER.x and LV_LOOK_BACK s after her second hand comes to
+	# rest (both reflexes in contact): her eyes go with each hand to the sand (limb_reflex's glance) and come back. With
+	# her arms trailing until each hand notices the sand (body_rig HV_SWING_*, natural_critique_r4 R1) the second hand
+	# comes from its trail and rests at ~15.3 s (at 14.4 s before), and she watched it down past 14.5 s
+	var t_both := INF
+	for r in rows:
+		if float(r.t) >= stick: break
+		if str(r.phl) == "contact" and str(r.phr) == "contact": t_both = r.t; break
+	var hv_t0 := maxf(LV_HOVER.x, t_both + LV_LOOK_BACK)
+	var hvn := hv.filter(func(r): return float(r.t) >= hv_t0 - 1e-6)
+	var nin := 0; var nsum := 0.0; var nlo := INF; var nhi := -INF
+	for r in hvn:
+		nsum += r.nose; nlo = minf(nlo, r.nose); nhi = maxf(nhi, r.nose)
+		if r.nose >= LV_NOSE.x and r.nose <= LV_NOSE.y: nin += 1
+	var nmean := nsum / maxf(1.0, hvn.size())
+	var nshare := float(nin) / maxf(1.0, hvn.size())
+	if hvn.size() < roundi(1.5 / dt): _fail("J84", "held hover: both hands at rest only at %.2f s, %.1f s before the let-go (at least 1.5 s of hover to judge her look)" % [t_both, LV_HOVER.y - hv_t0])
+	if nmean < LV_NOSE.x or nmean > LV_NOSE.y or nshare < LV_NOSE_SHARE: _fail("J84", "held hover: face pitched %.1f deg on average (%.1f..%.1f), %.0f %% of ticks inside %.0f..%.0f (at least %.0f %%)" % [nmean, nlo, nhi, nshare * 100.0, LV_NOSE.x, LV_NOSE.y, LV_NOSE_SHARE * 100.0])
+	var i_s: int = at.call(stick)
+	var i_v := -1
+	for i in range(i_s, rows.size()):
+		if float(rows[i].v) > LV_LIFT_V: i_v = i; break
+	var lift := NAN
+	if i_v >= 0:
+		lift = float(rows[i_v].nose) - float(rows[i_s].nose)
+		if lift < LV_LIFT: _fail("J84", "swim-off: the head lifts %.1f deg before her speed passes %.1f m/s (at %.2f s; at least %.0f: it looks where she goes first)" % [lift, LV_LIFT_V, rows[i_v].t, LV_LIFT])
+	txt += "; head: hover from %.2f s face %.1f deg (%.1f..%.1f, %.0f %% inside), swim-off lift %.1f deg by %.2f s" % [hv_t0, nmean, nlo, nhi, nshare * 100.0, lift, float(rows[i_v].t) if i_v >= 0 else NAN]
+	# ---- J85 legs
+	var lw := rows.filter(func(r): return r.t >= LV_LEGS.x - 1e-6 and r.t <= LV_LEGS.y + 1e-6)
+	var n := float(maxi(1, lw.size()))
+	var ml := 0.0; var mr := 0.0; var llo := INF; var lhi := -INF
+	for r in lw:
+		ml += r.kL / n; mr += r.kR / n; llo = minf(llo, r.lat); lhi = maxf(lhi, r.lat)
+	var sxy := 0.0; var sxx := 0.0; var syy := 0.0
+	for r in lw:
+		sxy += (r.kL - ml) * (r.kR - mr); sxx += (r.kL - ml) * (r.kL - ml); syy += (r.kR - mr) * (r.kR - mr)
+	var corr := sxy / sqrt(maxf(1e-12, sxx * syy))
+	var onset := {}
+	for sd in ["L", "R"]:
+		for i in range(i_s, rows.size()):
+			if absf(float(rows[i]["k" + sd]) - float(rows[i_s]["k" + sd])) > LV_ONSET: onset[sd] = float(rows[i].t); break
+	var lead := absf(float(onset.get("L", INF)) - float(onset.get("R", INF))) if onset.size() == 2 else NAN
+	if corr < LV_CORR.x or corr > LV_CORR.y: _fail("J85", "hovering, the knees correlate %.2f (%.1f..%.1f: two legs, not one mirrored oscillator)" % [corr, LV_CORR.x, LV_CORR.y])
+	elif absf(ml - mr) < LV_KDIFF: _fail("J85", "hovering, the knees differ %.1f deg on average (at least %.0f)" % [absf(ml - mr), LV_KDIFF])
+	elif lhi - llo < LV_TOE_SPAN: _fail("J85", "hovering, the toes' spacing varies %.1f mm (at least %.0f)" % [(lhi - llo) * 1000.0, LV_TOE_SPAN * 1000.0])
+	elif is_nan(lead) or lead < LV_LEAD: _fail("J85", "swim-off: the knees leave their rest %.3f s apart (at least %.2f: one leads the kick)" % [lead, LV_LEAD])
+	txt += "; legs: knees %.1f / %.1f deg (diff %.1f), corr %.2f, toe spacing %.1f mm across, kick lead %.3f s (L %.3f R %.3f)" % [ml, mr, absf(ml - mr), corr, (lhi - llo) * 1000.0, lead, float(onset.get("L", NAN)), float(onset.get("R", NAN))]
+	# ---- J86 approach arms
+	var fl := {}
+	var i_f: int = at.call(LV_FLARE.x)
+	for sd in ["l", "r"]:
+		for i in range(i_f, rows.size()):
+			if float(rows[i].t) > LV_FLARE.y + 1e-6: break
+			if float(rows[i]["e" + sd]) - float(rows[i_f]["e" + sd]) > LV_FLARE_ONSET: fl[sd] = float(rows[i].t); break
+	var f_lag := absf(float(fl.get("l", INF)) - float(fl.get("r", INF))) if fl.size() == 2 else NAN
+	var em := {}
+	for sd in ["l", "r"]:
+		var es := 0.0; var en := 0
+		for r in rows:
+			if r.t >= LV_GLIDE_IN.x - 1e-6 and r.t <= LV_GLIDE_IN.y + 1e-6 and float(r["w" + sd]) < LV_FREE_W: es += float(r["e" + sd]); en += 1
+		em[sd] = es / en if en > 0 else NAN
+	if is_nan(f_lag) or f_lag < LV_FLARE_LAG: _fail("J86", "approach: the elbows leave the trail %.3f s apart (at least %.2f: not on one tick)" % [f_lag, LV_FLARE_LAG])
+	for sd in ["l", "r"]:
+		if is_nan(float(em[sd])) or float(em[sd]) < LV_GLIDE_ELBOW.x or float(em[sd]) > LV_GLIDE_ELBOW.y: _fail("J86", "glide-in %.1f-%.1f s: the free %s elbow is bent %.1f deg on average (%.0f-%.0f: long and soft, not a chicken wing)" % [LV_GLIDE_IN.x, LV_GLIDE_IN.y, sd.to_upper(), float(em[sd]), LV_GLIDE_ELBOW.x, LV_GLIDE_ELBOW.y])
+	txt += "; approach arms: flare L %.3f R %.3f s (apart %.3f), glide-in free elbows L %.1f R %.1f deg" % [float(fl.get("l", NAN)), float(fl.get("r", NAN)), f_lag, float(em.l), float(em.r)]
+	txt += _flow_end(rows, stick, nmean, at)
+	if OS.has_environment("BS_LV_DUMP"):     # (r3 flow) the living rows, for reading the swim-off frame by frame
+		var f := FileAccess.open("%s/lv_%d.json" % [OS.get_environment("BS_LV_DUMP"), tick], FileAccess.WRITE)
+		f.store_string(JSON.stringify(rows.map(func(r): return _lv_json(r))))
+		f.close()
+	return txt + str(rec.get("rl_txt", ""))
+
+func _lv_json(v):
+	if v is Vector3: return [snappedf(v.x, 0.0001), snappedf(v.y, 0.0001), snappedf(v.z, 0.0001)]
+	if v is Dictionary:
+		var d := {}
+		for k in v: d[k] = _lv_json(v[k])
+		return d
+	if v is float and not is_finite(v): return null
+	return v
+
+## (r3 flow) J87 swim-off pull, J88 head nod, J89 approach dip (see FL_*)
+func _flow_end(rows: Array, stick: float, hover_nose: float, at: Callable) -> String:
+	# ---- J87 swim-off pull
+	# (r4 launch; natural_critique_r3 R1) every tick over 0.3 m/s, whoever holds the hand, is J78 swim-off's (_nt_swimoff:
+	# NT_SO_V, NT_SO_FORE 40 deg, NT_SO_WRIST 150 mm, the reflex thread 9a7df8d); J87 keeps the rig's ticks, its forearm
+	# band raised to the same 40 deg
+	var i_s: int = at.call(stick)
+	var fa_min := {"l": INF, "r": INF}; var fa_t := {"l": NAN, "r": NAN}
+	var el_max := {"l": -INF, "r": -INF}; var el_t := {"l": NAN, "r": NAN}
+	var wy_min := {"l": INF, "r": INF}; var wy_t := {"l": NAN, "r": NAN}
+	var onset := {}; var amax := {"l": -INF, "r": -INF}
+	for i in range(i_s, rows.size()):
+		var r: Dictionary = rows[i]
+		if float(r.t) > stick + FL_PULL_S + 1e-6: break
+		for sd in ["l", "r"]:
+			if float(r["w" + sd]) >= LV_FREE_W: continue
+			amax[sd] = maxf(float(amax[sd]), float(r["wa" + sd]))
+			if not onset.has(sd) and float(amax[sd]) - float(r["wa" + sd]) > FL_ONSET: onset[sd] = float(r.t)
+			if float(r["w" + sd]) >= LV_FREE_W: continue
+			if float(r["fa" + sd]) < float(fa_min[sd]): fa_min[sd] = r["fa" + sd]; fa_t[sd] = r.t
+			if float(r["e" + sd]) > float(el_max[sd]): el_max[sd] = r["e" + sd]; el_t[sd] = r.t
+			if float(r["wy" + sd]) < float(wy_min[sd]): wy_min[sd] = r["wy" + sd]; wy_t[sd] = r.t
+	var p_lag := absf(float(onset.get("l", INF)) - float(onset.get("r", INF))) if onset.size() == 2 else NAN
+	for sd in ["l", "r"]:
+		var nm: String = "left" if sd == "l" else "right"
+		if float(fa_min[sd]) < FL_FOREARM: _fail("J87", "swim-off pull: the %s forearm hangs %.1f deg off plumb at %.2f s (at least %.0f: swept back, not dropped under her)" % [nm, float(fa_min[sd]), float(fa_t[sd]), FL_FOREARM])
+		if float(el_max[sd]) > FL_ELBOW: _fail("J87", "swim-off pull: the %s elbow bends %.1f deg at %.2f s (at most %.0f)" % [nm, float(el_max[sd]), float(el_t[sd]), FL_ELBOW])
+		if float(wy_min[sd]) < FL_WRIST: _fail("J87", "swim-off pull: the %s wrist %.0f mm over the sand at %.2f s (at least %.0f)" % [nm, float(wy_min[sd]) * 1000.0, float(wy_t[sd]), FL_WRIST * 1000.0])
+	if is_nan(p_lag) or p_lag < FL_PULL_LAG: _fail("J87", "swim-off pull: the pulls start %.3f s apart (L %.3f R %.3f; at least %.2f: not one clock)" % [p_lag, float(onset.get("l", NAN)), float(onset.get("r", NAN)), FL_PULL_LAG])
+	var txt := "; swim-off pull: forearm off plumb min L %.1f (%.2f s) R %.1f (%.2f s) deg, elbow max L %.1f R %.1f deg, wrist over sand min L %.0f R %.0f mm, onsets L %.3f R %.3f s (apart %.3f)" % [
+		float(fa_min.l), float(fa_t.l), float(fa_min.r), float(fa_t.r), float(el_max.l), float(el_max.r), float(wy_min.l) * 1000.0, float(wy_min.r) * 1000.0, float(onset.get("l", NAN)), float(onset.get("r", NAN)), p_lag]
+	txt += _launch_end(rows, stick)
+	# ---- J88 head nod
+	var i_l := i_s; var n_l := -INF
+	for i in range(i_s, rows.size()):
+		if float(rows[i].t) > stick + FL_LIFT_S + 1e-6: break
+		if float(rows[i].nose) > n_l: n_l = rows[i].nose; i_l = i
+	var t_l: float = rows[i_l].t
+	var nod := 0.0; var nod_t := NAN
+	var j0 := i_l
+	for i in range(i_l, rows.size()):
+		if float(rows[i].t) > t_l + FL_NOD_T + 1e-6: break
+		while float(rows[i].t) - float(rows[j0].t) > FL_NOD_S + 1e-6: j0 += 1
+		var lo := INF; var hi := -INF
+		for j in range(j0, i + 1):
+			lo = minf(lo, rows[j].nose); hi = maxf(hi, rows[j].nose)
+		if hi - lo > nod: nod = hi - lo; nod_t = rows[i].t
+	var t_end: float = rows[-1].t
+	var cs := 0.0; var cn := 0
+	for r in rows:
+		if float(r.t) >= t_end - FL_CRUISE_S - 1e-6: cs += float(r.nose); cn += 1
+	var cruise := cs / maxf(1.0, cn)
+	var drop := n_l - cruise
+	var t10 := NAN; var t90 := NAN
+	for i in range(i_l, rows.size()):
+		var f := (n_l - float(rows[i].nose)) / drop if absf(drop) > 1e-3 else 1.0
+		if is_nan(t10) and f >= 0.1: t10 = rows[i].t
+		if is_nan(t90) and f >= 0.9: t90 = rows[i].t; break
+	var ease := t90 - t10 if not is_nan(t90) and not is_nan(t10) else NAN
+	var low := INF; var low_t := NAN
+	for i in range(i_l, rows.size()):
+		if float(rows[i].t) > t_l + FL_LOW_S + 1e-6: break
+		if float(rows[i].nose) < low: low = rows[i].nose; low_t = rows[i].t
+	if nod > FL_NOD: _fail("J88", "after the swim-off's lift (%.2f s) the head pitches %.1f deg within %.1f s (by %.2f s; at most %.0f: no nod)" % [t_l, nod, FL_NOD_S, nod_t, FL_NOD])
+	if absf(drop) >= 5.0 and (is_nan(ease) or ease < FL_EASE): _fail("J88", "the head hands the lift (%.1f deg) to the cruise look (%.1f) in %.2f s (10-90 %%; at least %.1f: an eased look)" % [n_l, cruise, ease, FL_EASE])
+	if low < hover_nose: _fail("J88", "within %.1f s of the lift the head drops to %.1f deg at %.2f s, under the hover look %.1f" % [FL_LOW_S, low, low_t, hover_nose])
+	txt += "; head nod: lift %.1f deg at %.2f s, worst %.1f s swing %.1f deg (by %.2f s), cruise %.1f deg reached over %.2f s (%.2f-%.2f), lowest %.1f deg within %.1f s (hover %.1f)" % [n_l, t_l, FL_NOD_S, nod, nod_t, cruise, ease, t10, t90, low, FL_LOW_S, hover_nose]
+	# ---- J89 approach dip
+	# (r4 launch; natural_critique_r3 R4) and her arms are not carried out wide: from the flare (LV_FLARE.x) to the notice the
+	# two wrists are FL_SPAN m apart at most (r3 flow's HV_CLEAR band carried them out to 1.14 m, an aeroplane)
+	var dip := {"l": INF, "r": INF}; var dip_t := {"l": NAN, "r": NAN}; var ntc := NAN
+	var span := 0.0; var span_t := NAN
+	for r in rows:
+		if float(r.t) >= stick or str(r.phl) != "idle" or str(r.phr) != "idle": ntc = r.t; break
+		for sd in ["l", "r"]:
+			if float(r["wy" + sd]) < float(dip[sd]): dip[sd] = r["wy" + sd]; dip_t[sd] = r.t
+		if float(r.t) >= LV_FLARE.x - 1e-6 and float(r.span) > span: span = r.span; span_t = r.t
+	for sd in ["l", "r"]:
+		if float(dip[sd]) < FL_DIP: _fail("J89", "approach: the %s wrist %.0f mm over the sand at %.2f s before the reflex notices it (at %.2f s; at least %.0f)" % ["left" if sd == "l" else "right", float(dip[sd]) * 1000.0, float(dip_t[sd]), ntc, FL_DIP * 1000.0])
+	if span > FL_SPAN: _fail("J89", "approach: the wrists %.0f mm apart at %.2f s before the reflex notices the sand (at most %.0f: relaxed forward or along her body, not out wide)" % [span * 1000.0, span_t, FL_SPAN * 1000.0])
+	txt += "; approach dip: before the reflex notices the sand (%.2f s) the wrists over it min L %.0f mm (%.2f s) R %.0f mm (%.2f s), apart at most %.0f mm (%.2f s)" % [ntc, float(dip.l) * 1000.0, float(dip_t.l), float(dip.r) * 1000.0, float(dip_t.r), span * 1000.0, span_t]
+	txt += _carriage_end(rows, ntc)
+	txt += _windup_end(rows, stick)
+	return txt
+
+## (r5 approach; natural_critique_r4 R1, Gary 11 Dec "as natural as possible, not robotic") J91 approach carriage, B91c:
+## from the flare (LV_FLARE.x) to the notice (either hand's reflex leaves idle, J89's):
+##  - no wrist moves faster than CA_VMAX m/s against its shoulder (over CA_V_S s, centred: the same span at every rate)
+##  - no forearm under CA_FORE deg off plumb, no elbow bent over CA_ELBOW deg (no arm swung straight down under her)
+##  - an arm that swings from its trail (the wrist CA_TRAIL m or more behind its shoulder along her pelvis-neck line) to
+##    forward (CA_TRAIL or more ahead) takes CA_SWING s or more, from the last tick it was within CA_EDGE of its trailing
+##    place to the first within CA_EDGE of its forward place, and two such swings start CA_LAG s apart or more
+##  - a wrist held forward (CA_TRAIL or more ahead) moves CA_LIVE m or more (its height or its reach about the shoulder)
+##    in every CA_LIVE_S s window (a stretch shorter than that but CA_LIVE_MIN s or longer: over the stretch, the band
+##    pro rata), not held dead still
+## The bands are the critique's (r4 measured 2.37 / 2.36 m/s, forearms 15-20 deg, elbows 118-125 deg, both arms in 0.67 s
+## starting 2-3 frames apart, then held 0.8 s within 12 mm)
+const CA_VMAX := 1.2
+const CA_V_S := 0.1
+const CA_FORE := 40.0
+const CA_ELBOW := 90.0
+const CA_TRAIL := 0.15
+const CA_EDGE := 0.02
+const CA_SWING := 0.8
+const CA_LAG := 0.2
+const CA_LIVE := 0.015
+const CA_LIVE_S := 1.0
+const CA_LIVE_MIN := 0.5
+func _carriage_end(rows: Array, ntc: float) -> String:
+	var i0 := -1; var i1 := -1
+	for i in rows.size():
+		if i0 < 0 and float(rows[i].t) >= LV_FLARE.x - 1e-6: i0 = i
+		if float(rows[i].t) < ntc - 1e-6: i1 = i
+	if i0 < 0 or i1 <= i0: _fail("J91", "approach carriage: no flare-to-notice window (%.2f s)" % ntc); return ""
+	var dt := float(rows[1].t) - float(rows[0].t)
+	var hw := maxi(1, roundi(CA_V_S * 0.5 / dt))
+	var vmax := {"l": 0.0, "r": 0.0}; var vt := {"l": NAN, "r": NAN}
+	var fmin := {"l": INF, "r": INF}; var ft := {"l": NAN, "r": NAN}
+	var emax := {"l": -INF, "r": -INF}; var et := {"l": NAN, "r": NAN}
+	var sw_on := {}; var sw_len := {}
+	var live_min := {"l": INF, "r": INF}; var live_t := {"l": NAN, "r": NAN}
+	for sd in ["l", "r"]:
+		for i in range(i0, i1 + 1):
+			var r: Dictionary = rows[i]
+			if i - hw >= 0 and i + hw < rows.size():
+				var v: float = ((rows[i + hw]["wr" + sd] as Vector3) - (rows[i - hw]["wr" + sd] as Vector3)).length() / (float(rows[i + hw].t) - float(rows[i - hw].t))
+				if v > float(vmax[sd]): vmax[sd] = v; vt[sd] = r.t
+			if float(r["fa" + sd]) < float(fmin[sd]): fmin[sd] = r["fa" + sd]; ft[sd] = r.t
+			if float(r["e" + sd]) > float(emax[sd]): emax[sd] = r["e" + sd]; et[sd] = r.t
+		# the swing: the first tick forward after a tick trailing
+		var i_tr := -1; var i_fw := -1
+		for i in range(i0, i1 + 1):
+			var wa: float = rows[i]["wa" + sd]
+			if wa <= -CA_TRAIL: i_tr = i
+			elif wa >= CA_TRAIL and i_tr >= 0: i_fw = i; break
+		if i_fw >= 0:
+			var lo := INF; var j_lo := i_fw
+			for j in range(i_fw, i0 - 1, -1):
+				var wa: float = rows[j]["wa" + sd]
+				if wa < lo: lo = wa; j_lo = j
+				if wa > lo + CA_EDGE and j < i_tr: break
+			var j_s := j_lo
+			for j in range(j_lo, i_fw + 1):
+				if float(rows[j]["wa" + sd]) <= lo + CA_EDGE: j_s = j
+			var hi := -INF
+			for j in range(i_fw, rows.size()):
+				if float(rows[j].t) > float(rows[i_fw].t) + 1.5 + 1e-6 or float(rows[j].t) >= ntc: break
+				hi = maxf(hi, float(rows[j]["wa" + sd]))
+			var j_e := i_fw
+			for j in range(i_fw, rows.size()):
+				if float(rows[j]["wa" + sd]) >= hi - CA_EDGE: j_e = j; break
+			sw_on[sd] = float(rows[j_s].t); sw_len[sd] = float(rows[j_e].t) - float(rows[j_s].t)
+		# held forward: every CA_LIVE_S window of each forward stretch
+		var s0 := -1
+		for i in range(i0, i1 + 2):
+			var fw: bool = i <= i1 and float(rows[i]["wa" + sd]) >= CA_TRAIL
+			if fw and s0 < 0: s0 = i
+			if not fw and s0 >= 0:
+				var len_s: float = float(rows[i - 1].t) - float(rows[s0].t)
+				if len_s >= CA_LIVE_MIN - 1e-6:
+					var win := minf(CA_LIVE_S, len_s)
+					for a in range(s0, i):
+						if float(rows[a].t) + win > float(rows[i - 1].t) + 1e-6: break
+						var ylo := INF; var yhi := -INF; var xlo := INF; var xhi := -INF
+						for b in range(a, i):
+							if float(rows[b].t) > float(rows[a].t) + win + 1e-6: break
+							var wy: float = (rows[b]["wr" + sd] as Vector3).y
+							ylo = minf(ylo, wy); yhi = maxf(yhi, wy)
+							xlo = minf(xlo, float(rows[b]["wa" + sd])); xhi = maxf(xhi, float(rows[b]["wa" + sd]))
+						var mv: float = maxf(yhi - ylo, xhi - xlo) / (win / CA_LIVE_S)
+						if mv < float(live_min[sd]): live_min[sd] = mv; live_t[sd] = rows[a].t
+				s0 = -1
+	var nm := {"l": "left", "r": "right"}
+	for sd in ["l", "r"]:
+		if float(vmax[sd]) > CA_VMAX: _fail("J91", "approach carriage: the %s wrist %.2f m/s against its shoulder at %.2f s (at most %.1f: an unhurried carriage)" % [nm[sd], float(vmax[sd]), float(vt[sd]), CA_VMAX])
+		if float(fmin[sd]) < CA_FORE: _fail("J91", "approach carriage: the %s forearm %.1f deg off plumb at %.2f s (at least %.0f: not swung straight down under her)" % [nm[sd], float(fmin[sd]), float(ft[sd]), CA_FORE])
+		if float(emax[sd]) > CA_ELBOW: _fail("J91", "approach carriage: the %s elbow bent %.1f deg at %.2f s (at most %.0f)" % [nm[sd], float(emax[sd]), float(et[sd]), CA_ELBOW])
+		if sw_len.has(sd) and float(sw_len[sd]) < CA_SWING: _fail("J91", "approach carriage: the %s arm swings from its trail to forward in %.2f s from %.2f s (at least %.1f)" % [nm[sd], float(sw_len[sd]), float(sw_on[sd]), CA_SWING])
+		if float(live_min[sd]) < CA_LIVE: _fail("J91", "approach carriage: the %s wrist held forward moves %.1f mm in %.1f s from %.2f s (at least %.0f: it drifts with her, not held dead still)" % [nm[sd], float(live_min[sd]) * 1000.0, CA_LIVE_S, float(live_t[sd]), CA_LIVE * 1000.0])
+	var lag := absf(float(sw_on.l) - float(sw_on.r)) if sw_on.size() == 2 else NAN
+	if not is_nan(lag) and lag < CA_LAG: _fail("J91", "approach carriage: the two arms' swings start %.2f s apart (L %.2f R %.2f; at least %.1f: one arm leads)" % [lag, float(sw_on.l), float(sw_on.r), CA_LAG])
+	return "; approach carriage %.2f-%.2f s: wrist vs shoulder max L %.2f (%.2f s) R %.2f (%.2f s) m/s, forearm min L %.1f R %.1f deg, elbow max L %.1f R %.1f deg, swings L %s R %s, starts apart %s, held-forward motion min L %s R %s mm/s" % [
+		float(rows[i0].t), ntc, float(vmax.l), float(vt.l), float(vmax.r), float(vt.r), float(fmin.l), float(fmin.r), float(emax.l), float(emax.r),
+		("%.2f s at %.2f" % [float(sw_len.l), float(sw_on.l)]) if sw_len.has("l") else "none", ("%.2f s at %.2f" % [float(sw_len.r), float(sw_on.r)]) if sw_len.has("r") else "none",
+		("%.2f s" % lag) if not is_nan(lag) else "n/a", ("%.1f" % (float(live_min.l) * 1000.0)) if is_finite(float(live_min.l)) else "n/a", ("%.1f" % (float(live_min.r) * 1000.0)) if is_finite(float(live_min.r)) else "n/a"]
+
+## (r5 approach; natural_critique_r4 R5) J93 wind-up, B91c: before the stick, in the WU_S s before each of a hand's
+## reaches (its reflex goes from noticing to reaching) its wrist rises at most WU_RISE m (the most it climbs between
+## any two ticks of the window, earlier to later: the critique's right hand 122 -> 168 mm). The critique's frames
+## (f392-f408) span 0.53 s: the rise over WU_S_LONG is printed beside it (not gated)
+const WU_S := 0.3
+const WU_S_LONG := 0.6
+const WU_RISE := 0.020
+func _windup_end(rows: Array, stick: float) -> String:
+	var parts := []
+	for sd in ["l", "r"]:
+		for i in range(1, rows.size()):
+			if float(rows[i].t) >= stick: break
+			if str(rows[i]["ph" + sd]) != "reaching" or str(rows[i - 1]["ph" + sd]) == "reaching": continue
+			var tr: float = rows[i].t
+			var lo := INF; var rise := 0.0; var rt := NAN
+			var lo2 := INF; var rise2 := 0.0
+			for j in rows.size():
+				var tj: float = rows[j].t
+				if tj < tr - WU_S_LONG - 1e-6: continue
+				if tj > tr + 1e-6: break
+				var wy: float = rows[j]["wy" + sd]
+				if not is_finite(wy): continue
+				lo2 = minf(lo2, wy); rise2 = maxf(rise2, wy - lo2)
+				if tj < tr - WU_S - 1e-6: continue
+				lo = minf(lo, wy)
+				if wy - lo > rise: rise = wy - lo; rt = tj
+			parts.append("%s %.2f s %.1f mm (%.1f s: %.1f mm)" % [sd.to_upper(), tr, rise * 1000.0, WU_S_LONG, rise2 * 1000.0])
+			if rise > WU_RISE: _fail("J93", "wind-up: the %s wrist rises %.1f mm in the %.1f s before its reach at %.2f s (by %.2f s; at most %.0f)" % ["left" if sd == "l" else "right", rise * 1000.0, WU_S, tr, rt, WU_RISE * 1000.0])
+	return "; wind-up before each reach: %s" % (", ".join(parts) if not parts.is_empty() else "none")
+
+## (r5 approach; natural_critique_r4 R3, Gary 11 Dec "as natural as possible, not robotic") J92 launch strokes, B91c:
+## from the end of her first downbeat's sweep to ST_WIN s after it, measured on the motor's speed:
+##  - in every ST_GAP s window with no stroke under way on any of its ticks (a leg downbeat or the sweep, the motor's
+##    kick_down; an arm pull of the swim-off, the rig's), her speed gains at most ST_GAIN m/s (the speed is made by the
+##    strokes she shows, not a servo between them)
+##  - her acceleration (over LN_ACC_S s, centred) falls from its peak in the window to under ST_EASE_A m/s2 over ST_EASE s
+##    or more (no arrival at a set speed: r4 fell 2.2 -> 0.3 m/s2 in 0.1 s)
+##  - she is at most ST_V2 m/s ST_V2_S s after her last palm (an unhurried swim-off: r4 1.70 m/s on the servo, then 2.23)
+## The bands are the critique's (r4: 0.56 -> 1.70 m/s over 0.63 s with the legs straight)
+## (r7 ceiling, fault 4; critique ceiling_r5: "the launch speed arrives after the stroke that makes it": 0.53 -> 0.59 m/s while
+## the left wrist sweeps at 1.8 m/s, then the peak 1.87 m/s2 once both arms are nearly still) J97 pull thrust, B91c/B91d: in
+## the PG_S s from the first swim-off arm pull's onset her speed gains at least PG_GAIN m/s, and her acceleration after the
+## first downbeat's sweep (J92's peak) is at most PG_ACC m/s2 (no surge once the pulls are done). Before: 0.144 / 0.093 m/s
+## and 1.88 m/s2 (20 / 120 Hz)
+const PG_S := 0.35
+const PG_GAIN := 0.17
+const PG_ACC := 1.75
+var st_pg_txt := ""
+const ST_WIN := 1.5
+const ST_GAP := 0.2
+const ST_GAIN := 0.10
+const ST_EASE_A := 0.5
+const ST_EASE := 0.25
+const ST_V2 := 1.5
+const ST_V2_S := 2.0
+func _strokes_end(rows: Array, t_off: float, t_db: float) -> String:
+	if is_nan(t_db): _fail("J92", "launch strokes: no first downbeat"); return ""
+	var i_se := -1
+	for i in rows.size():
+		if float(rows[i].t) < t_db - 1e-6: continue
+		if float(rows[i].ld) >= 0.0: i_se = i
+		elif i_se >= 0: break
+	if i_se < 0: _fail("J92", "launch strokes: the first downbeat's sweep never ended"); return ""
+	var t_se: float = rows[i_se].t
+	var dt := float(rows[1].t) - float(rows[0].t)
+	var hw := maxi(1, roundi(LN_ACC_S * 0.5 / dt))
+	var gain := -INF; var gain_t := NAN
+	var acc := -INF; var acc_i := -1
+	var v2 := NAN
+	var n_free := 0
+	for i in range(i_se, rows.size()):
+		var tt: float = rows[i].t
+		if is_nan(v2) and tt >= t_off + ST_V2_S - 1e-6: v2 = rows[i].v
+		if tt > t_se + ST_WIN + 1e-6: continue
+		if i - hw >= 0 and i + hw < rows.size():
+			var a := (float(rows[i + hw].v) - float(rows[i - hw].v)) / (float(rows[i + hw].t) - float(rows[i - hw].t))
+			if a > acc: acc = a; acc_i = i
+		# the ST_GAP window that starts here, if no stroke is under way on any of its ticks
+		var free := true; var j_end := -1
+		for j in range(i, rows.size()):
+			if float(rows[j].t) > tt + ST_GAP + 1e-6: break
+			if rows[j].stk: free = false; break
+			j_end = j
+		if free and j_end > i and float(rows[j_end].t) - tt >= ST_GAP - 0.5 * dt and float(rows[j_end].t) <= t_se + ST_WIN + 1e-6:
+			n_free += 1
+			var g: float = float(rows[j_end].v) - float(rows[i].v)
+			if g > gain: gain = g; gain_t = tt
+	var ease := NAN
+	if acc_i >= 0:
+		for i in range(acc_i, rows.size() - hw):
+			var a := (float(rows[i + hw].v) - float(rows[i - hw].v)) / (float(rows[i + hw].t) - float(rows[i - hw].t))
+			if a < ST_EASE_A: ease = float(rows[i].t) - float(rows[acc_i].t); break
+	# (r7 ceiling, fault 4) J97 pull thrust: her speed gains PG_GAIN m/s or more in the PG_S s from the first arm pull's onset
+	var i_pg := -1
+	for i in range(i_se - 1 if i_se > 0 else 0, rows.size()):
+		if rows[i].pull: i_pg = i; break
+	var pg := NAN; var pg_t := NAN
+	if i_pg >= 0:
+		pg_t = rows[i_pg].t
+		for j in range(i_pg, rows.size()):
+			if float(rows[j].t) >= pg_t + PG_S - 1e-6: pg = float(rows[j].v) - float(rows[i_pg].v); break
+	if acc > PG_ACC: _fail("J97", "pull thrust: her acceleration after the sweep peaks %.2f m/s2 at %.2f s (at most %.2f: the speed comes with the pulls, not after them)" % [acc, float(rows[acc_i].t), PG_ACC])
+	if is_nan(pg) or pg < PG_GAIN: _fail("J97", "pull thrust: her speed gains %.3f m/s in the %.2f s from the first pull at %.2f s (at least %.2f: the pulls she shows move her)" % [pg, PG_S, pg_t, PG_GAIN])
+	if gain > ST_GAIN: _fail("J92", "launch strokes: her speed gains %.3f m/s in %.1f s from %.2f s with no stroke under way (at most %.2f: the speed is the strokes')" % [gain, ST_GAP, gain_t, ST_GAIN])
+	if acc > ST_EASE_A and (is_nan(ease) or ease < ST_EASE): _fail("J92", "launch strokes: her acceleration falls from its peak %.2f m/s2 (%.2f s) to under %.1f in %.2f s (at least %.2f: she eases into her cruise)" % [acc, float(rows[acc_i].t), ST_EASE_A, ease, ST_EASE])
+	if is_nan(v2) or v2 > ST_V2: _fail("J92", "launch strokes: %.2f m/s %.1f s after her last palm (at most %.1f: an unhurried swim-off)" % [v2, ST_V2_S, ST_V2])
+	st_pg_txt = "; pull thrust %.3f m/s in %.2f s from %.2f s" % [pg, PG_S, pg_t]
+	return "; launch strokes from the sweep's end %.2f s: stroke-free gain max %.3f m/s per %.1f s (%.2f s; %d windows), acceleration peak %.2f m/s2 (%.2f s) eased under %.1f over %.2f s, %.2f m/s %.1f s after the last palm" % [
+		t_se, gain, ST_GAP, gain_t, n_free, acc, float(rows[acc_i].t) if acc_i >= 0 else NAN, ST_EASE_A, ease, v2, ST_V2_S]
+
+## (r4 launch) J90 launch (see LN_*): measured on the motor's speed (her centre's travel, which the film's body follows)
+## and the drawn knees, from the tick her last palm leaves the sand
+func _launch_end(rows: Array, stick: float) -> String:
+	var i_off := -1
+	for i in range(rows.size() - 1, 0, -1):
+		if float(rows[i].t) < stick: break
+		if rows[i - 1].c and not rows[i].c: i_off = i; break
+	if i_off < 0:
+		_fail("J90", "launch: no palm left the sand after the stick"); return ""
+	var t_off: float = rows[i_off].t
+	var dt := float(rows[1].t) - float(rows[0].t)
+	var hw := maxi(1, roundi(LN_ACC_S * 0.5 / dt))
+	var acc := 0.0; var acc_t := NAN
+	var t15 := NAN; var t100 := NAN; var v1 := NAN
+	var t_db := NAN
+	for i in range(i_off, rows.size()):
+		var r: Dictionary = rows[i]
+		var tt: float = r.t
+		if is_nan(t_db) and float(r.ld) >= 0.0: t_db = tt
+		if tt > t_off + LN_WIN + 1e-6: break
+		if i - hw >= 0 and i + hw < rows.size():
+			var a := (float(rows[i + hw].v) - float(rows[i - hw].v)) / (float(rows[i + hw].t) - float(rows[i - hw].t))
+			if a > acc: acc = a; acc_t = tt
+		if is_nan(t15) and float(r.v) >= LN_V.x: t15 = tt
+		if is_nan(t100) and float(r.v) >= LN_V.y: t100 = tt
+		if is_nan(v1) and tt >= t_off + LN_V1_S - 1e-6: v1 = r.v
+	if is_nan(t_db):     # (a downbeat that began before the last palm left: search from the stick)
+		for i in range(rows.size()):
+			if float(rows[i].t) >= stick and float(rows[i].ld) >= 0.0: t_db = rows[i].t; break
+	if is_nan(t100):
+		for i in range(i_off, rows.size()):
+			if float(rows[i].v) >= LN_V.y: t100 = rows[i].t; break
+	var kg := -INF; var kg_t := NAN
+	if not is_nan(t_db):
+		for r in rows:
+			if float(r.t) > t_db + 1e-6: break
+			if float(r.t) < t_db - LN_GATHER_S - 1e-6: continue
+			for sd in ["L", "R"]:
+				if float(r["k" + sd]) > kg: kg = r["k" + sd]; kg_t = r.t
+	# (r7 ceiling, fault 1) J95 knee snap: each drawn knee's change over KS_DT (at least one tick) from the last palm to KS_WIN after
+	var n_ks := maxi(1, roundi(KS_DT / dt))
+	var ks := 0.0; var ks_t := NAN; var ks_sd := ""
+	for i in range(i_off, rows.size() - n_ks):
+		if float(rows[i].t) > t_off + KS_WIN + 1e-6: break
+		for sd in ["L", "R"]:
+			var kr: float = absf(float(rows[i + n_ks]["k" + sd]) - float(rows[i]["k" + sd])) / (float(rows[i + n_ks].t) - float(rows[i].t))
+			if kr > ks: ks = kr; ks_t = rows[i].t; ks_sd = sd
+	if ks > KS_RATE: _fail("J95", "launch knee snap: the %s knee turns %.0f deg/s at %.2f s (over %.3f s; at most %.0f: the legs straighten with the sweep, not in a frame)" % [ks_sd, ks, ks_t, float(n_ks) * dt, KS_RATE])
+	var ramp := t100 - t15
+	if acc > LN_ACC: _fail("J90", "launch: her speed rises %.2f m/s2 at %.2f s (within %.1f s of her last palm at %.2f s; at most %.1f: her kick starts her, she is not towed)" % [acc, acc_t, LN_WIN, t_off, LN_ACC])
+	if is_nan(ramp) or ramp < LN_RAMP: _fail("J90", "launch: %.2f to %.2f m/s in %.2f s (%.2f-%.2f s; at least %.1f)" % [LN_V.x, LN_V.y, ramp, t15, t100, LN_RAMP])
+	if is_nan(t_db) or kg < LN_GATHER: _fail("J90", "launch: the knees bend at most %.1f deg in the %.2f s before her first downbeat (at %.2f s; at least %.0f: she gathers, then kicks)" % [kg, LN_GATHER_S, t_db, LN_GATHER])
+	if is_nan(v1) or v1 > LN_V1: _fail("J90", "launch: %.2f m/s %.1f s after her last palm (at most %.1f: an easy swim-off)" % [v1, LN_V1_S, LN_V1])
+	var st_txt := _strokes_end(rows, t_off, t_db)
+	st_txt += st_pg_txt
+	st_txt += "; launch knee rate max %.0f deg/s (%s %.2f s)" % [ks, ks_sd, ks_t]
+	return st_txt + "; launch: last palm off %.2f s, first downbeat %.2f s, knees gathered %.1f deg (%.2f s) in the %.2f s before it, peak acceleration %.2f m/s2 (%.2f s), %.2f to %.2f m/s over %.2f s (%.2f-%.2f), %.2f m/s %.1f s after the palm" % [
+		t_off, t_db, kg, kg_t, LN_GATHER_S, acc, acc_t, LN_V.x, LN_V.y, ramp, t15, t100, v1, LN_V1_S]

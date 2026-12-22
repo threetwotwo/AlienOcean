@@ -95,13 +95,13 @@ func _setup():
 			# watches from the side, 7 m off her line
 			var st := {"a": Vector3.ZERO, "dir": Vector3.RIGHT, "set": false}
 			path = func(tt: float) -> Vector3:
-				var c: Vector3 = s2.sim.metrics().centre_m if not st.set else st.a
+				var c: Vector3 = s2.metrics().centre_m if not st.set else st.a
 				var start := c + Vector3(-7.0, 0.0, 0.0)
 				if tt < 4.0: return start
 				if not st.set: st.a = c; st.set = true; st.dir = Vector3.RIGHT
 				return st.a + Vector3(-7.0, 0.0, 0.0) + st.dir * (2.4 * (tt - 4.0))
 			cam_path = func(tt: float) -> Array:
-				var c: Vector3 = st.a if st.set else s2.sim.metrics().centre_m
+				var c: Vector3 = st.a if st.set else s2.metrics().centre_m
 				return [c + Vector3(-1.0, 1.2, 7.0), c + Vector3(-0.5, 0.0, 0.0)]
 			dur = 10.0
 		"close":
@@ -109,7 +109,7 @@ func _setup():
 			# a close look at the school (checks the creature export's mesh, material and swim wave in the school)
 			path = func(tt: float) -> Vector3: return home + Vector3(-30.0, 0.0, 0.0)
 			cam_path = func(tt: float) -> Array:
-				var c: Vector3 = s4.sim.metrics().centre_m
+				var c: Vector3 = s4.metrics().centre_m
 				var k: float = s4.params.bl_m / 0.17       # framed for a 17 cm fish; scaled to the export's body length
 				return [c + Vector3(-0.4, 0.25, 1.6) * k, c]
 			dur = 6.0
@@ -118,7 +118,7 @@ func _setup():
 			# from above the surface, looking down through the water at the school (Gary's 28 Nov view: fish read as water)
 			path = func(tt: float) -> Vector3: return home + Vector3(-30.0, 0.0, 0.0)
 			cam_path = func(tt: float) -> Array:
-				var c: Vector3 = s5.sim.metrics().centre_m
+				var c: Vector3 = s5.metrics().centre_m
 				var wy: float = wr.water.water_y.call(c.x, c.z, 0.0)
 				return [Vector3(c.x - 6.0, wy + 1.6, c.z + 6.0), c]
 			dur = 4.0
@@ -127,7 +127,7 @@ func _setup():
 			# Gary's low view (28 Nov 20:56): the lens just over the water, the school a few metres off under the surface
 			path = func(tt: float) -> Vector3: return home + Vector3(-30.0, 0.0, 0.0)
 			cam_path = func(tt: float) -> Array:
-				var c: Vector3 = s6.sim.metrics().centre_m
+				var c: Vector3 = s6.metrics().centre_m
 				var wy: float = wr.water.water_y.call(c.x, c.z, 0.0)
 				return [Vector3(c.x - 2.2, wy + 0.6, c.z + 2.2), c + Vector3(0.6, 0.0, -0.6)]
 			dur = float(OS.get_environment("SCHOOL_DUR")) if OS.get_environment("SCHOOL_DUR") != "" else 2.0

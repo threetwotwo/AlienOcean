@@ -9,12 +9,95 @@ extends RefCounted
 
 const LOD_FILES := ["fish.glb", "fish_LOD1.glb", "fish_LOD2.glb"]
 const SHADER := preload("res://fish/creature_school.gdshader")
+const BLEND_CUT := 0.25   # glTF BLEND fin webs: membrane ~0.5-0.75 kept solid, outline at 0 cut (export thread 11 Dec)
 
 static func dir_of(species: String) -> String:
 	return "res://assets/creatures/%s/" % species
 
 static func available(species: String) -> bool:
 	return species != "" and ResourceLoader.exists(dir_of(species) + LOD_FILES[0])
+
+## The project's style (AoStyle.current(): style A unless AO_STYLE says otherwise) for the fish. A style's export is shipped beside the
+## plain one as <species>_<style> (the maker's ao_style.py); the fallback look, an unknown or an unshipped style = the plain asset.
+## (Until 22 Dec this read AO_STYLE itself, so with the variable unset the game drew the plain trevally although style A is the default.)
+const STYLES := ["nemo", "abzu"]
+static func style() -> String:
+	var s := AoStyle.current()
+	return s if s in STYLES else ""
+
+## The asset folder a school loads for a species: the project style's export when it is shipped, else its own.
+static func styled_id(species: String) -> String:
+	var s := style()
+	if s != "" and available(species + "_" + s): return species + "_" + s
+	return species
+
+## Each style's light model per export material (after the export's own values, so these win). Round 2 (Gary 14:48Z: "they must not
+## look like the same game"):
+##   abzu: the water's light from above as one flat field on the whole body (cl_flat: no sand bounce from below, which lit the
+##     bellies cream) at 0.6 (cl_amb: at 1 it burnt the flank's blue to white); the sun in two bands (cl_bands, shade band cl_shade);
+##     no specular, no normal map (flat painted fields, H6/H7); the light net soft and faint (caustic_strength 0.3); no screen AO on
+##     the fill (cl_sao 0: the shade is the band) and no received sun shadow in the lit band (cl_shadow 0: fish-under-fish penumbra
+##     is per-pixel noise in a still; round 2c showed it as a blue speckle over the flanks).
+const _ABZU_BODY := {"cl_bands": 1.0, "cl_flat": 0.9, "cl_shade": 0.3, "specular_amt": 0.0, "use_normal_tex": 0.0, "caustic_strength": 0.3, "cl_sao": 0.0, "cl_amb": 0.6, "cl_shadow": 0.0}
+##   nemo (style A, refined 12 Dec after Gary's pick). ROOT CAUSE of the cream / white bellies: Godot's GI lit the fish from below
+##     with the real sunlit sand, unveiled (the art light's neutral loss), SSIL added the neighbouring cream fish, and its GI
+##     reflection mirrored the same sand; a metal took f0 = ALBEDO, which carries the fill ratio (> 1 shallow: clipped white). Every
+##     VIEW of that sand passes the water's blue-green loss, so the fish read warmer than the floor under them. Fix, in the light
+##     model: cl_own_fill (the fill from the water model alone, as the seabed's emission path; Godot's GI / SSIL / reflection see
+##     nothing), cl_veil_bounce (the bounce from below = the sand as seen through the water, the view's own model), silver (the
+##     metal map drawn as a dielectric + the mirror's reflection of the water along the platelet-reflected ray: the flank and belly
+##     mirror the level water, Denton's camouflage; melanophores mask it on specks and back). Restrained sheen: the sun's highlight
+##     takes half the mirror's f0 (silver_sun) on 0.6 x the export's roughness, a faint film tint on the mirror only (irid 0.12),
+##     screen AO at 0.4 (its still noise read as grain). Fins: the water behind shows through the membrane's see-through (fin_see).
+##   Round A2 (blind Fable A1, school 5.2: "tail-root speckle, plastic white highlights"; fish C5px 1.68 x target, now 1.09):
+##     the received sun shadow keeps 0.25 of its depth (cl_shadow: the soft filter's per-pixel penumbra noise where fish shade
+##     fish was the speckle); no rim (cl_rim 0: its white line on every silhouette and fin edge was the plastic streak along the
+##     back; H6, no other class has one); the sun's lobe on roughness >= 0.38 (cl_spec_rough_min: a clipped white oval on the
+##     back before); the fin film reads the membrane's alpha, not the outline's coverage (fin_see_alpha_min 0.62: a dark far-water
+##     rim round every fin in the 32 px atlas and its mips), at 1.2 x (translucent blue, not navy).
+##   Round A3 (school camera at 7.3 m, fish 30-60 px long: LC4 fish C5px 2.62 x; one-term-off renders: the silver mirror 0.49 of the
+##     2.75 x, the coat's maps under 2 px 0.23 + 0.21, the fins 0.10-0.20, the dielectric's grazing rim 0.11, the sun lobe 0.08; the
+##     fish's own shape and light with all of them off 1.05 x): what a small fish can't hold is prefiltered by its footprint. px_aa:
+##     specular AA (the normal's spread in the pixel as roughness, Godot's limiter kernel, which our light() bypasses; the grazing
+##     Fresnel capped by it); mirror_aa: the mirror normal loses its vertical part where it turns faster than a pixel (the keel's
+##     white sunlit-sand line); px_small: per fish, by its rendered length (240 -> 80 px), the level-water mirror sheet, no grazing
+##     rims, a broad soft sun highlight, +2 mips on the coat, and on the fins twice the see-through (px_small_see: a film under a pixel is
+##     mostly what is behind it; fins lit as the body instead were worse, 1.92 x); tex_bias 1: the coat's maps a mip softer once
+##     minified. Fins: the light through the membrane reads the membrane's alpha, not the cut edge's coverage. 2.75 -> 1.50 x.
+##   Round A4 (blind A19: A3 won, but "flatter, darker, weak silver and belly lift"): A3's flat mirror sheet left a small fish's silver
+##     belly mirroring only the level water (the frame's darkest band) on 0.15 diffuse. belly_lift 0.4: the belly's soft share of
+##     the water model's own light around its facing (downwelling x up + the sand's veiled bounce x (1 - up)), rising toward the
+##     belly, coat mask/colour at body scale, off the outline, veiled again by the water to the eye (far fish stay calm); the lower
+##     fins take a share (belly_fin 0.35: alone, the dark pectorals over the lifted flank cost the pixel energy the lift saved).
+##     School view (MSAA off): belly band +1.3 L* (38 % of A2 - A3; 14 % on A2's hard keel/edge pixels), fish C5px 1.62 -> 1.60 x.
+##   Round A5 (blind A22: "still a near-monochrome teal silhouette"): per fish on screen belly - back was 4.1 L*. The mirror shows the
+##     level water (= the water behind the fish) and the downwelling lights the dark back from above, so back and mirror met a few L*
+##     apart; tilting the platelets, a per-fish sheet or a stronger belly lift moved the belly little and cost much pixel energy. The
+##     countershade is the back: cs_back_dark 0.75 (the dorsal coat's diffuse x 0.25 where the skin faces up). A few fish catch the
+##     sun: cs_flash 1 (each fish's own side, with its bank / lean / pitch / heading, mirroring the sun's beam toward the eye).
+##   Round A6a (A26 critics: "pin-sharp highlights", glints "soft-edged, capped below white, fading with distance"): glint_cap 2 (the
+##     flash under 2 x the downwelling on an up-facing white, veiled by the water to the eye, x (1 - 0.7 small)), onset cos 0.3-0.62.
+##     School view: fish L* max 79 -> 59, C5px 1.74 -> 1.60 x.
+##   Round A6b (A26 critics: "a broad soft pale flank on every fish: dark back, light silver side, pale belly; the coat a step lighter
+##     toward silver-mint"): mir_spread 0.5 (the flank's platelet scatter: the side's own share of the water's light, at body scale),
+##     flank_mint 0.5 (that share leans to silver-mint).
+const _NEMO_BODY := {"roughness": 0.6, "silver": 1.0, "silver_diffuse": 0.15, "cl_veil_bounce": 1.0, "cl_own_fill": 1.0, "irid": 0.12, "irid_flank": 1.0, "cl_rim": 0.0, "specular_amt": 0.5, "cl_sao": 0.4, "cl_shadow": 0.25, "cl_spec_rough_min": 0.38,
+	"px_aa": 1.0, "mirror_aa": 1.0, "tex_bias": 1.0, "px_small": 1.0, "px_small_bias": 2.0, "belly_lift": 0.4, "cs_back_dark": 0.75, "cs_flash": 1.0,
+	"glint_cap": 2.0, "cs_flash_cos": Vector2(0.3, 0.62), "mir_spread": 0.0, "flank_mint": 0.0, "mirror_neutral": 1.0, "mirror_lobe": 0.35, "mirror_lobe_small": 0.3, "cl_env_tir": 1.0}
+const _NEMO_FINS := {"cl_veil_bounce": 1.0, "cl_own_fill": 1.0, "cl_spec_own": 0.3, "fin_see": 1.2, "fin_see_alpha_min": 0.62, "cl_rim": 0.0, "specular_amt": 0.3, "cl_sao": 0.4, "cl_shadow": 0.25,
+	"px_aa": 1.0, "px_small": 1.0, "px_small_bias": 0.0, "px_small_see": 1.0, "belly_lift": 0.4, "belly_fin": 0.35, "fin_flank": 0.5, "mirror_neutral": 1.0}
+const STYLE_LOOK := {
+	"abzu": {"body": _ABZU_BODY, "body_far": _ABZU_BODY, "fins": _ABZU_BODY, "fins_far": _ABZU_BODY},
+	"nemo": {"body": _NEMO_BODY, "body_far": _NEMO_BODY, "fins": _NEMO_FINS, "fins_far": _NEMO_FINS,
+		"eye": {"roughness": 0.06, "specular_amt": 1.0, "cl_veil_bounce": 1.0}, "cornea": {"roughness": 0.03, "specular_amt": 1.0, "cl_veil_bounce": 1.0}},
+}
+
+## The style an export was drawn in (material extras alien_ocean.style, maker ao_style.py), "" for today's exports.
+static func _style_extras(src: Material) -> String:
+	if src == null or not src.has_meta("extras"): return ""
+	var x = src.get_meta("extras")
+	if typeof(x) != TYPE_DICTIONARY or not x.has("alien_ocean") or typeof(x.alien_ocean) != TYPE_DICTIONARY: return ""
+	return String(x.alien_ocean.get("style", ""))
 
 static func _all(n: Node) -> Array:
 	var a := [n]
@@ -46,7 +129,7 @@ static func load_species(species: String, look := {}) -> Dictionary:
 				var key: String = String(mat.resource_name) if mat and mat.resource_name != "" else "surf"
 				if not groups.has(key):
 					groups[key] = {"v": PackedVector3Array(), "n": PackedVector3Array(), "t": PackedFloat32Array(),
-						"uv": PackedVector2Array(), "idx": PackedInt32Array(), "src": mat}
+						"uv": PackedVector2Array(), "idx": PackedInt32Array(), "col": PackedColorArray(), "src": mat}
 				var g: Dictionary = groups[key]
 				var arr := m.surface_get_arrays(si)
 				var base: int = g.v.size()
@@ -54,12 +137,14 @@ static func load_species(species: String, look := {}) -> Dictionary:
 				var ns = arr[Mesh.ARRAY_NORMAL]
 				var ts = arr[Mesh.ARRAY_TANGENT]
 				var uvs = arr[Mesh.ARRAY_TEX_UV]
+				var cs = arr[Mesh.ARRAY_COLOR]   # G = 1 - a back or belly fin's share of the body's sway (maker rig.median_sway)
 				var xf: Transform3D = nd.transform
 				for k in vs.size():
 					var p: Vector3 = xf * vs[k]
 					g.v.append(p)
 					g.n.append((xf.basis * ns[k]).normalized() if ns != null else Vector3.UP)
 					g.uv.append(uvs[k] if uvs != null else Vector2.ZERO)
+					g.col.append(cs[k] if cs != null and cs.size() > k else Color.WHITE)
 					if ts != null and ts.size() >= 4 * (k + 1):
 						g.t.append_array(PackedFloat32Array([ts[4 * k], ts[4 * k + 1], ts[4 * k + 2], ts[4 * k + 3]]))
 					else:
@@ -87,8 +172,11 @@ static func load_species(species: String, look := {}) -> Dictionary:
 			var arr2 := []; arr2.resize(Mesh.ARRAY_MAX)
 			arr2[Mesh.ARRAY_VERTEX] = v2; arr2[Mesh.ARRAY_NORMAL] = n2; arr2[Mesh.ARRAY_TANGENT] = t2
 			arr2[Mesh.ARRAY_TEX_UV] = g.uv; arr2[Mesh.ARRAY_INDEX] = g.idx
+			# the sway channel is read on the fins alone, and only from an export that says it carries it (far models before it
+			# left COLOR_0 at 0 on their eye discs and caps, which would read as a full share)
+			if key.begins_with("fins") and out.swim.get("rig", {}).get("median_sway") is Dictionary: arr2[Mesh.ARRAY_COLOR] = g.col
 			am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr2)
-			if not mats.has(key): mats[key] = _material(g.src, out.swim, look)
+			if not mats.has(key): mats[key] = _material(g.src, out.swim, look, dir_of(species))
 			am.surface_set_material(am.get_surface_count() - 1, mats[key])
 		out.meshes.append(am)
 	return out
@@ -128,37 +216,107 @@ static func ambient_shader() -> Shader:
 	return _ambient_shader
 
 ## The maker's PBR material, with the swim wave from its extras.
-static func _material(src: Material, swim: Dictionary, look: Dictionary) -> ShaderMaterial:
+## A texture with mipmaps (export thread 11 Dec). The far LODs' shared atlas (fish_far_*.png, EXP-LOD-1) sits beside the
+## GLBs as plain PNGs, which Godot imports as 2D textures with NO mipmaps (its .import files are made per machine, since the
+## assets are gitignored), so every LOD1/LOD2 fish sampled a 1024 px atlas at a few pixels: the speckle over the school in the
+## lagoon at the game's half-res FSR1. Any texture without mipmaps is rebuilt once with them (normal maps renormalised);
+## shared atlases are rebuilt once and shared.
+static var _mip_cache := {}
+static func mipped(t: Texture2D, normal := false) -> Texture2D:
+	if t == null: return null
+	var img := t.get_image()
+	if img == null or img.has_mipmaps() or img.is_compressed(): return t
+	var key := t.get_rid()
+	if _mip_cache.has(key): return _mip_cache[key]
+	img = img.duplicate()
+	img.generate_mipmaps(normal)
+	var mt := ImageTexture.create_from_image(img)
+	mt.resource_name = t.resource_path
+	_mip_cache[key] = mt
+	return mt
+
+## The far LODs' shared atlas named in the material's extras (alien_ocean.textures {base, normal, orm}: "far LODs share these
+## files beside the GLB"), loaded from the species folder: {} when the extras name none.
+## Why (13 Dec 2026, fish lever b; PR 327's hero wrasse drew flat white): the glTF importer links those PNGs only if they exist
+## when the GLB is FIRST imported, and keeps that result. A GLB imported before its atlas arrived (fetch_assets refused the store
+## copy, which carries an added C2PA chunk; or a fresh checkout that imported before fetching) had NO base texture, so every
+## LOD1/LOD2 fish took the glTF default white albedo. Reading the files the export names makes the material independent of
+## import order; a named file that is missing is reported, never silently white.
+static func _extras_textures(src: Material, dir: String) -> Dictionary:
+	if dir == "" or src == null or not src.has_meta("extras"): return {}
+	var x = src.get_meta("extras")
+	if typeof(x) != TYPE_DICTIONARY or not x.has("alien_ocean") or typeof(x.alien_ocean) != TYPE_DICTIONARY: return {}
+	var t = x.alien_ocean.get("textures", {})
+	if typeof(t) != TYPE_DICTIONARY: return {}
+	var out := {}
+	for k in ["base", "normal", "orm"]:
+		if not t.has(k): continue
+		var path: String = dir + String(t[k])
+		if ResourceLoader.exists(path): out[k] = load(path)
+		else: push_warning("creature_school_mesh: %s names %s, which is missing (fish draws without it)" % [String(src.resource_name), path])
+	return out
+
+static func _material(src: Material, swim: Dictionary, look: Dictionary, dir := "") -> ShaderMaterial:
 	var sm := ShaderMaterial.new(); sm.shader = SHADER
 	var inside := _lighting_extras(src)
 	if not inside.is_empty():
 		sm.shader = ambient_shader(); sm.set_shader_parameter("specular_amt", float(inside.get("specular", 0.0)))
 	# school fish: dark back over the maker's one-colour coat (see the shader's countershade note); look can override
 	# the far LODs' one-atlas surfaces (body_far, fins_far: maker EXP-LOD-1) take it too, or the back pales at the LOD switch
-	if not swim.is_empty() and String(src.resource_name if src else "") in ["body", "fins", "body_far", "fins_far"]:
+	var sty := _style_extras(src)
+	var mname := String(src.resource_name if src else "")
+	if sty == "" and not swim.is_empty() and mname in ["body", "fins", "body_far", "fins_far"]:
 		sm.set_shader_parameter("countershade", 0.9); sm.set_shader_parameter("flank_silver", 0.6)
 	_backlight_extras(src, sm)
+	if sty != "":
+		# a style candidate's coat carries its own countershade and silver (no shader back/flank paint over it); its fins are lit
+		# through (cl_backlight: the export's backlight share, plus the membrane's see-through on nemo); abzu: two light bands, no
+		# specular but the eye's (H6, H7)
+		var x: Dictionary = src.get_meta("extras").alien_ocean
+		if mname in ["fins", "fins_far"]:
+			sm.set_shader_parameter("cl_backlight", float(x.get("backlight", {}).get("share", 0.45)))
+			if sty == "nemo": sm.set_shader_parameter("membrane", 2.0)
+		if sty == "abzu":
+			sm.set_shader_parameter("cl_bands", 1.0)
+			if mname in ["body", "fins", "body_far", "fins_far"]: sm.set_shader_parameter("specular_amt", 0.0)
 	if src is StandardMaterial3D:
 		var s3: StandardMaterial3D = src
+		# the far atlas by name when the import did not link it (see _extras_textures); an imported link is kept as it is
+		var xt := _extras_textures(src, dir) if s3.albedo_texture == null else {}
+		if not xt.is_empty(): s3 = s3.duplicate()     # never edit the imported resource
+		if xt.has("base"): s3.albedo_texture = xt.base
+		if xt.has("normal") and s3.normal_texture == null: s3.normal_enabled = true; s3.normal_texture = xt.normal
+		if xt.has("orm") and s3.metallic_texture == null and s3.roughness_texture == null: s3.metallic_texture = xt.orm; s3.roughness_texture = xt.orm
 		sm.set_shader_parameter("albedo", s3.albedo_color)
-		if s3.albedo_texture: sm.set_shader_parameter("albedo_tex", s3.albedo_texture); sm.set_shader_parameter("use_albedo_tex", 1.0)
-		# the web's alpha (Fins #271): glTF BLEND -> hashed, MASK -> hard cut at the export's cutoff
+		if s3.albedo_texture: sm.set_shader_parameter("albedo_tex", mipped(s3.albedo_texture)); sm.set_shader_parameter("use_albedo_tex", 1.0)
+		# the web's alpha (Fins #271): glTF BLEND -> cut-out at BLEND_CUT (export thread 11 Dec: the hashed dither turned to
+		# grain in the lagoon under the game's half-res FSR1 + TAA, since a stable hash never averages out), MASK -> hard cut
+		# at the export's cutoff. The membrane (~0.5-0.75) stays solid, the outline (0) is cut; BACKLIGHT carries the light
+		# through the web.
+		# Other BLEND surfaces (the cornea, mostly clear) stay hashed.
 		match s3.transparency:
 			BaseMaterial3D.TRANSPARENCY_ALPHA, BaseMaterial3D.TRANSPARENCY_ALPHA_HASH, BaseMaterial3D.TRANSPARENCY_ALPHA_DEPTH_PRE_PASS:
-				sm.set_shader_parameter("alpha_mode", 2)
+				if String(src.resource_name) in ["fins", "fins_far"]:
+					sm.set_shader_parameter("alpha_mode", 1); sm.set_shader_parameter("alpha_cut", BLEND_CUT)
+				else:
+					sm.set_shader_parameter("alpha_mode", 2)
 			BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR:
 				sm.set_shader_parameter("alpha_mode", 1); sm.set_shader_parameter("alpha_cut", s3.alpha_scissor_threshold)
 		if s3.normal_enabled and s3.normal_texture:
-			sm.set_shader_parameter("normal_tex", s3.normal_texture); sm.set_shader_parameter("use_normal_tex", 1.0)
+			sm.set_shader_parameter("normal_tex", mipped(s3.normal_texture, true)); sm.set_shader_parameter("use_normal_tex", 1.0)
 			sm.set_shader_parameter("normal_scale", s3.normal_scale)
 		sm.set_shader_parameter("metallic", s3.metallic)
 		sm.set_shader_parameter("roughness", s3.roughness)
-		if s3.metallic_texture: sm.set_shader_parameter("metallic_tex", s3.metallic_texture); sm.set_shader_parameter("use_mr_tex", 1.0)
-		if s3.roughness_texture: sm.set_shader_parameter("roughness_tex", s3.roughness_texture); sm.set_shader_parameter("use_mr_tex", 1.0)
+		if s3.metallic_texture: sm.set_shader_parameter("metallic_tex", mipped(s3.metallic_texture)); sm.set_shader_parameter("use_mr_tex", 1.0)
+		if s3.roughness_texture: sm.set_shader_parameter("roughness_tex", mipped(s3.roughness_texture)); sm.set_shader_parameter("use_mr_tex", 1.0)
 		if not inside.is_empty():
 			sm.set_shader_parameter("metallic", 0.0); sm.set_shader_parameter("use_mr_tex", 0.0)
 			var ao_t: Texture2D = s3.ao_texture if s3.ao_texture else s3.roughness_texture   # ORM: red = occlusion
-			if ao_t: sm.set_shader_parameter("ao_tex", ao_t); sm.set_shader_parameter("use_ao_tex", 1.0)
+			if ao_t: sm.set_shader_parameter("ao_tex", mipped(ao_t)); sm.set_shader_parameter("use_ao_tex", 1.0)
+	# a style candidate's far fins (MASK at 0.5) cut at the near fins' BLEND_CUT: its see-through membranes (alpha ~0.7) mip-mapped
+	# in the small far atlas fell under 0.5 in patches, a cloud of dark specks over the school's backs
+	if sty != "" and mname == "fins_far": sm.set_shader_parameter("alpha_cut", BLEND_CUT)
+	for k in STYLE_LOOK.get(sty, {}).get(mname, {}): sm.set_shader_parameter(k, STYLE_LOOK[sty][mname][k])
 	# three envelope tables at env_u (wave.envelopes_by_speed, r2); an older export has one table, used at every speed
 	var w: Dictionary = swim.get("wave", {})
 	var sets: Array = []
@@ -184,6 +342,8 @@ static func _material(src: Material, swim: Dictionary, look: Dictionary) -> Shad
 	sm.set_shader_parameter("env_s", es)
 	sm.set_shader_parameter("env_u", Vector3(us[0], us[1], us[2]))
 	sm.set_shader_parameter("env_n", n_rows)
+	var ms = swim.get("rig", {}).get("median_sway")
+	if ms is Dictionary: sm.set_shader_parameter("fin_sway_delay", float(ms.get("delay_beats", 0.125)))
 	for k in look: sm.set_shader_parameter(k, look[k])
 	return sm
 

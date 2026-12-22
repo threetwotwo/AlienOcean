@@ -2,6 +2,7 @@
 # CORTAO screen AO checks (tools/cortao_check.gd C1-C7) and its planted faults. Needs a GPU (not --headless): on the Mac run as is;
 # in the cloud: VK_ICD_FILENAMES=/opt/lavapipe/lvp_icd.json and XVFB="xvfb-run -a".   exit 0 = all green
 set -u
+export GALLIVM_PERF=${GALLIVM_PERF:-no_aos_sampling}   # cloud renderer: without it Godot loses most of the bounce light (CHANGELOG 22 Dec); no effect on a real GPU
 cd "$(dirname "$0")/.."
 G=${GODOT:?set GODOT to the Godot binary}
 OUT=${OUT:-/tmp}/cortao_check
@@ -23,6 +24,7 @@ if CORTAO_FAULT_EDGE=1 $X "$G" --path . --rendering-driver vulkan --script res:/
 "$G" --headless --path . --script res://tests/test_screen_ao_gate.gd 2>&1 | grep -E "^(PASS|FAIL)|GATE" || true
 "$G" --headless --path . --script res://tests/test_screen_ao_gate.gd >/dev/null 2>&1 || rc=1
 if "$G" --headless --path . --script res://tests/test_screen_ao_gate.gd -- --fault noinc >/dev/null 2>&1; then echo "SCREEN AO GATE PLANTED FAULT noinc NOT CAUGHT"; rc=1; else echo "screen AO gate planted fault noinc caught"; fi
+if "$G" --headless --path . --script res://tests/test_screen_ao_gate.gd -- --fault nodepth >/dev/null 2>&1; then echo "SCREEN AO GATE PLANTED FAULT nodepth NOT CAUGHT"; rc=1; else echo "screen AO gate planted fault nodepth caught"; fi
 echo "-- cortao full res (CORTAO_HALF=0)"
 CORTAO_HALF=0 $X "$G" --path . --rendering-driver vulkan --script res://tools/cortao_check.gd -- "$OUT" 2>&1 | grep -E "^(PASS|FAIL)|CORTAO_CHECK" || true
 CORTAO_HALF=0 $X "$G" --path . --rendering-driver vulkan --script res://tools/cortao_check.gd -- "$OUT" >/dev/null 2>&1 || rc=1
