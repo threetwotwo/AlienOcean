@@ -39,12 +39,7 @@ func _ready() -> void:
 				add_child(mi); _mm[key] = mi
 
 static func _default_sand(c: Object) -> bool:
-	var n := c as Node
-	while n != null:
-		var s := String(n.name).to_lower()
-		if "floor" in s or "skirt" in s: return true
-		n = n.get_parent()
-	return false
+	return Substrate.is_soft(c)   # the shared rule (adapters/godot/substrate.gd)
 
 ## the ground is final (the dressing seated, its skirts laid): lay the tiles from now on. AO_SHELL_HOLD=0 = 0.1.0 (laid at once), for pairs
 ## The next physics frame lays them, so the space has stepped once with the moved and laid bodies.

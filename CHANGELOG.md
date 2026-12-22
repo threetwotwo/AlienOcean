@@ -5,6 +5,12 @@ Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory inde
 day the milestone was reached.
 
 
+## Seagrass grows only on sand (22 Dec, lagoon surfaces thread)
+- About one blade in nine of the lagoon's meadow stood on rock or in the air over it: a tile carries its blades' roots, and nothing asked what was under each one once the level had put rock there. Now each root looks down from 4 m above itself when the tile is planted; the first thing it meets must be sand, no steeper than 37 degrees, or that shoot does not grow (GrassField, stats.not_sand). In the lagoon: 1,470 of 12,847 blades removed, 205,552 -> 182,032 triangles. Any level, any meadow.
+- One rule for "is this sand": new adapters/godot/substrate.gd (metadata from the world's own substrate record, else the collider's name). The shell beds now ask the same rule. A hard floor piece whose name holds "floor" must set meta substrate = "hard".
+- tests/test_grass_planting.gd (rock head, slope, live terrain, no floor; planted fault: any ground).
+- Trial switch AO_GRASS_STYLE=nemo_tile2: a younger, shorter leaf beside each blade (a fuller, darker base). Off until it wins a blind pair.
+
 ## Seagrass from the tiles' own blades (22 Dec, lagoon surfaces thread)
 - Style A's meadow now draws each blade the dressing tile was built with (root, comb, length, bend, width, colour), as the Blender key frame does. GrassField had kept only the roots and planted 30 mm straps. New: tools/lagoon_dress/grass_blades.py (writes world_dress/grass_blades.json), the bend in look/seagrass.gdshader, tests/test_grass_blades.gd.
 - Won blind against the straps in key, wide and gate, both runs (plans/look/v8/critic/critic_dec22_grass_floor_parity.md). 479,424 -> 205,552 triangles in the lagoon.
