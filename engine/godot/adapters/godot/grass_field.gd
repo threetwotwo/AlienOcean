@@ -453,7 +453,7 @@ static func _cap(b: Vector2, a: float, c: float) -> Vector2:
 	var m := b.length(); return b * ((a + (c - a) * tanh((m - a) / (c - a))) / m) if m > a else b
 static func leaf_lean(h: float, q: Array) -> Vector2:
 	var s := lerpf(RIBBON_FOOT, 1.0, h * h * h * (4.0 - 3.0 * h))
-	var b := _cap((q[0] as Vector2).lerp(q[1], s) + ((q[2] as Vector2) * (1.0 - h) + (q[3] as Vector2) * h) * (h * leaf_give(q[6])) + (q[4] as Vector2) * (1.12 * h / (h + 0.12)), 1.45, 1.9)
+	var b := _cap(_cap((q[0] as Vector2).lerp(q[1], s) + ((q[2] as Vector2) * (1.0 - h) + (q[3] as Vector2) * h) * (h * leaf_give(q[6])), 1.0, 1.5) + (q[4] as Vector2) * (1.12 * h / (h + 0.12)), 1.45, 1.9)
 	var w: float = (q[5] as Vector2).length()
 	if w > 0.0: var n: Vector2 = q[5] / w; var over := b.dot(n) - (w - 1.0) * s; b -= n * 0.5 * (over + sqrt(over * over + 0.004))
 	return b

@@ -21,7 +21,7 @@ uniform float thin_min = 0.125;        // the share of leaves left at thin_end
 uniform float edge_share = 0.35;      // a leaf is a shallow channel, not a sheet: seen edge-on it still shows this share of its width
 uniform float min_px = 1.5;           // no leaf is drawn thinner than this many pixels, also seen edge-on
 uniform float foot_share = 0.14;       // the share of its lean a leaf already has where it leaves the sand
-uniform float twist = 0.45;           // rad: how far a leaf turns about itself, root to tip (each its own share)
+uniform float twist = 0.85;           // rad: how far a leaf turns about itself, root to tip (each its own share)
 uniform float stiff_lo = 0.6;         // s: the foot's answer to the water
 uniform float push_soft = 0.32;       // m: how far off the leaves already make way for what swims by
 uniform float skin_soft = 0.08;       // m: how far off its skin a leaf begins to bend round it
@@ -52,7 +52,8 @@ struct Pose { vec2 foot; vec2 tip; vec2 d0; vec2 d1; vec2 push; vec2 wall; float
 
 vec2 lean(float h, Pose q) {   // the turn from upright at height share h, as a vector (rad)
 	float s = mix(foot_share, 1.0, h * h * h * (4.0 - 3.0 * h));     // it rises for half its length, then rolls over once; its free end is straight, as nothing pulls beyond it
-	vec2 b = soft_cap(mix(q.foot, q.tip, s) + (q.d0 * (1.0 - h) + q.d1 * h) * (h * give(q.L)) + q.push * (1.12 * h / (h + 0.12)), 1.45, 1.9);
+	vec2 b = soft_cap(mix(q.foot, q.tip, s) + (q.d0 * (1.0 - h) + q.d1 * h) * (h * give(q.L)), 1.0, 1.5);      // a leaf floats: the water lays it level at most, its end never hangs
+	b = soft_cap(b + q.push * (1.12 * h / (h + 0.12)), 1.45, 1.9);                            // what swims over it can press it lower
 	float w = length(q.wall);
 	if (w > 0.0) { vec2 n = q.wall / w; float over = dot(b, n) - (w - 1.0) * s; b -= n * 0.5 * (over + sqrt(over * over + 0.004)); }   // it lies against the rock, never in it
 	return b;

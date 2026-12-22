@@ -33,6 +33,7 @@
 - Measured (PASS.md, 12 numbers): 11 pass. The slow visitor films 8 things, takes a shell flake and rides the turtle; the one in a hurry films nothing.
   Not passed: the scripted visit is 3.9 min against our guess of 4 (the script knows the way).
 - sandbox_check SB1: a test may name the sandbox whose id is in its file name (was: only the aquarium's).
+
 ## 0.6.0-dev (22 Dec 2026, seagrass): a leaf bends round a swimmer, it does not turn a corner
 - Up close, leaves lying over the girl broke at a sharp corner. Why: every place of a leaf was lifted off her by itself, so one place could be moved a hand's
   width while the next stayed. look/ribbon_leaf.gdshaderinc 0.5.0 lifts what lies within 8 cm up and down the leaf together, then once more close to the skin so
@@ -46,7 +47,9 @@
   has a third slow drift, how far leaves roll over (nearly standing in one place, laid over a metre on), and lets height, lean and spacing drift wider.
 - Why the line: the rim stood a hand high and closed within 35 cm. Young shoots now stand alone on open sand, two or three deep over 42 cm, and only behind them does the bed close.
   A tongue thinner than half a metre is not grown: it was one row of leaves with sand behind it.
-- Same shader, same leaf, same number of draws: 18,539 leaves stand (18,805 before), none through a rock or a coral.
+- Seen with the current coming toward you, close leaf ends read as folded paper: every fifth leaf (two of five long ones) hung down past level. A leaf floats, so the water now lays it level at most
+  (what swims over it can still press it lower), and each leaf turns about itself twice as far, so no two show the same flat edge.
+- Same number of draws: 18,539 leaves stand (18,805 before), none through a rock or a coral.
 
 ## 0.6.0-dev (22 Dec 2026, seagrass): leaves never clip, and give way to whatever swims through
 - Gary: "Make sure the grass never clips and reacts to things swimming/moving through it." Counted in the loaded lagoon, 239 of 18,567 leaves passed
