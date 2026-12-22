@@ -12,7 +12,7 @@ On by default with the lagoon's light and air (AO_LAGOON_LIGHT=0 = all before). 
 - Shade is blue-violet and light, no longer teal: the water's own light a shaded wall looks out at was not counted (AO_REEF_WATER), and bounced light now loses each colour at its own rate (AO_REEF_RED gives back most of red's extra loss).
 - The light net is clear on sand and stone near you and gone by 10 m, where the broad patches carry the light (CausticsMap.FAR).
 - A lens's soft background for photo and key frame cameras (AO_WATER_SOFT=.04, AO_SOFT_FROM, AO_SOFT_OVER). Off in play: it took the ripples off the surface.
-- ART GAINS, not physics, each with its switch: sun patches 2.7 m wide (manifest "waves" .4; AO_SUN_WAVES=0; in 2.4 m of water they would need waves 25 cm high, the lagoon has 9), the shafts' strength (AO_GOD_WIDE 3; 0 = the true, all but unseen ones), a warmer sun (AO_SUNNY_WARM 2; 1), the water's own light x .7 so that open water stays deep blue beside bright sand (AO_SUNNY_GLOW; 1).
+- ART GAINS, not physics, each with its switch: sun patches 2.7 m wide (manifest "waves" .4; AO_SUN_WAVES=0; in 2.4 m of water they would need waves 25 cm high, the lagoon has 9), the shafts' strength (AO_GOD_WIDE 3; 0 = the true, all but unseen ones), the water's own light x .7 so that open water stays deep blue beside bright sand (AO_SUNNY_GLOW; 1).
 - tools/stage.gd: a round piece of the lagoon, or single pieces, in the game's own light in about 5 minutes (trial rule T7). LIVE=file keeps it up and draws more orders at about a minute a picture.
 
 ## Sand round the swimmer keeps its light (22 Dec, lagoon floor thread)

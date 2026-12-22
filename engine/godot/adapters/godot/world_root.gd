@@ -200,10 +200,10 @@ static func shade_tint(shade: bool, warm := SAND_WARM) -> Vector3:
 		var w := Vector3(1.10, 1.0, 0.78); w /= w.x * 0.2126 + w.y * 0.7152 + w.z * 0.0722
 		r *= Vector3.ONE.lerp(w, warm)
 	return r
-## the same by day in the sunny shallows (the locked garden picture's sun is (1, .93, .80), its near sand b* 13): SUNNY_WARM x that cream-gold. An art choice; AO_SUNNY_WARM=1 = before
+## the same by day in the sunny shallows (the locked garden picture's sun is (1, .93, .80), its near sand b* 13): SUNNY_WARM x that cream-gold. 1 = no more: since the sand near the eye keeps its light (PR 448) it has that warmth in the lagoon by itself (b* 17)
 func lit_tint() -> Vector3:
 	return shade_tint(false, SAND_WARM * lerpf(1.0, SUNNY_WARM, _sunny))
-static var SUNNY_WARM := _pick("AO_SUNNY_WARM", 2.0, 1.0)
+static var SUNNY_WARM := _pick("AO_SUNNY_WARM", 1.0, 1.0)
 ## The water's own light there: the locked picture's open water is L* 45 beside sand of 95; ours is lit by 2.4 m bright sand and drew 57. An art choice:
 ## the exposure's half stop more (SUN_EV) goes to things, not to the water between them. Shade keeps the true light (reef_light). AO_SUNNY_GLOW=1 = before
 static var SUNNY_GLOW := _pick("AO_SUNNY_GLOW", 0.7, 1.0)
