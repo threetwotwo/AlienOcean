@@ -253,7 +253,7 @@ def main():
     if a.shed:
         import shed_rubble as SH
         shed = SH.aprons(G, LF, man, a.pieces, a.shed, sand, plate, rock, np.where(rock > -5, under, 9.0), rock_colour(laid), [c['at'] for c in cams], [c['look'] for c in cams], KNOLL)
-        sand = sand + shed['swell']; hard['coral_rubble'] = (shed['V'], shed['F'], shed['C']); extra = dict(shed_version=SH.VERSION, shed_piles=len(shed['piles']), shed_pieces=len(shed['pieces']), shed_checks=SH.checks(shed))
+        sand = sand + shed['swell']; shed_bed = np.maximum(sand, plate); hard['coral_rubble'] = (shed['V'], shed['F'], shed['C']); extra = dict(shed_version=SH.VERSION, shed_piles=len(shed['piles']), shed_pieces=len(shed['pieces']), shed_checks=SH.checks(shed))
         json.dump(shed['pieces'], open(os.path.join(a.out, 'coral_rubble_pieces.json'), 'w'))
     sand = sand + rim_sand(G, sand, plate, fz, [(*it['at'][:2], SEAT_M) for it in man['items'] if it.get('seat') == 'hard'])
     sand = slump(sand, plate, G.r); bed = np.maximum(sand, plate)
@@ -306,8 +306,10 @@ def main():
     for nm, (Vl, F, C) in hard.items():
         # which stone (or plate) each vertex belongs to
         _, one = np.unique(Vl.round(5), axis=0, return_inverse=True); one = one.ravel(); lab = trimesh.graph.connected_component_labels(one[F][:, [0, 1, 1, 2]].reshape(-1, 2), node_count=one.max() + 1)[one]
-        if nm == 'rubble':                      # a stone goes down with the sand it was bedded in
-            k = np.arange(lab.max() + 1); mx, my = (ndimage.mean(Vl[:, q], lab, k) for q in (0, 1)); Vl = Vl.copy(); Vl[:, 2] += np.minimum(G.sample(sand - fz['z'], mx, my), 0.0)[lab]
+        settle = sand - fz['z'] if nm == 'rubble' else bed - shed_bed if nm == 'coral_rubble' and a.shed else None
+        if settle is not None:                  # a stone goes down with the sand it was bedded in
+            k = np.arange(lab.max() + 1); foot_v = Vl[:, 2] < ndimage.minimum(Vl[:, 2], lab, k)[lab] + 0.01      # by what the ground lost under its lowest centimetre
+            Vl = Vl.copy(); Vl[:, 2] += np.minimum(ndimage.mean(G.sample(settle, Vl[foot_v, 0], Vl[foot_v, 1]), lab[foot_v], k), 0.0)[lab]
         x, y, zb = Vl.T; wx, wz = W.to_world(x, y)
         fi = G.sample(D - sand, x, y)          # fit (edge weight 1 here)
         Vw = np.c_[wx, zb + lev.at(wx, wz) + fi, wz]
