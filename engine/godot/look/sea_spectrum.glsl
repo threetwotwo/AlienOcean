@@ -73,11 +73,16 @@ void main() {
 		float psi = S * beta / (2.0 * tanh(beta * PI)) / (chb * chb) / k;
 		if (SpecC.y > 0.0) {
 			float ws = SpecC.z;
+			float dwdk = G * (1.0 + 3.0 * kk * kk) / (2.0 * w);
+			if (Depth.w < 0.5) {   // the swell's period holds in the shallows, its wavelength shortens (SeaSpectrum.spectrum)
+				float kh = min(k * Depth.x, 10.0);
+				w *= sqrt(tanh(kh));
+				dwdk = 0.5 * w / k * (1.0 + 2.0 * kh / sinh(2.0 * kh));
+			}
 			float sg = w <= ws ? 0.07 : 0.09;
 			float rr = exp(-(w - ws) * (w - ws) / (2.0 * sg * sg * ws * ws));
 			float wr = ws / w;
 			float sw = SpecC.y * G * G * pow(w, -5.0) * exp(-1.25 * wr * wr * wr * wr) * pow(SpecD.z, rr);
-			float dwdk = G * (1.0 + 3.0 * kk * kk) / (2.0 * w);
 			float db = th - SpecC.w;
 			db = atan(sin(db), cos(db));
 			psi += sw * dwdk * SpecD.y * pow(abs(cos(0.5 * db)), 2.0 * SpecD.x) / k;

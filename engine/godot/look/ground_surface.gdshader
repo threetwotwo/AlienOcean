@@ -14,8 +14,6 @@ uniform vec2 sand_px = vec2(2.0);
 uniform float sand_on = 0.0;
 #include "res://look/world_surface.gdshaderinc"
 #include "res://look/water_physics.gdshaderinc"
-#include "res://look/fill_one.gdshaderinc"   // lever AO_FILL_ONE: the fill through the shapes that block it
-varying vec3 v_fill_k;   // AO_FILL_ONE: the fill's visibility ratio riding in ALBEDO, for light() to take back out
 #include "res://look/port_view.gdshaderinc"   // aquarium/port windows: the per-vertex apparent position (sandbox thread 18 Dec)
 #include "res://look/caustics.gdshaderinc"
 #include "res://look/sun_under.gdshaderinc"
@@ -55,6 +53,7 @@ uniform vec3 mRock = vec3(0.5); uniform vec3 mTurf = vec3(0.5); uniform vec3 mCr
 // by the rock in UV2.x (1 open .. ~0.6 at the foot, export_pieces skirt); per instance, so only skirts read it (DressCell sets it).
 instance uniform float contact_k = 0.0;
 uniform float share = 1.0;           // sand share where the mesh carries none (lagoon floor: all sand)
+uniform float lag_vertex = 0.0;      // 1: the vertex colour is the coarse lag's own dry paint (broken shell the current leaves), its alpha the share of plain sand (LayeredFloor; tools/floor/game_floor.py --lag)
 uniform float share_vertex = 0.0;    // 1: the sand share is the vertex colour's alpha (the streamed ground: TerrainPaint's reef zones)
 // Sand glitter (sand audit, 28 Nov): the Better-sand Glitter (WorldSurface.ush, GLITTER_RECIPE.md) was built but never called (glit 0,
 // sun straight up) and this material has no specular, so a facet that mirrors the sun could not show. glit = grains per pixel-cell
@@ -126,6 +125,7 @@ void fragment() {
 	G.cRubA = cRubA; G.cRubB = cRubB; G.cRubMid = cRubMid; G.mRock = mRock; G.mTurf = mTurf; G.mCrust = mCrust; G.mGrain = mGrain;
 	WsSurf S = GroundBlend(Wg, P, N, fp, G, rBC, rN, rORM, tBC, tN, tORM, cBC, cN, cORM, gBC, gN, gM, dBC, dN, dM, fA, fB, fC, fD);
 	ALBEDO = mix(S.alb, COLOR.rgb, mfade);   // streamed ground: fade to the FAR tier's paint over the morph band
+	if (lag_vertex > 0.5) ALBEDO = mix(COLOR.rgb, ALBEDO, COLOR.a);   // before the wet law: the lag is wet, too
 	ALBEDO = wet_albedo(ALBEDO, water_sand_wet * smoothstep(0.0, 0.05, water_y - wpos.y));   // under water = wet: deeper and warmer, from the paint itself
 	ALBEDO *= mix(1.0, clamp(UV2.x, 0.0, 1.0), contact_k);
 	ROUGHNESS = S.rough;
@@ -155,6 +155,7 @@ void fragment() {
 		NORMAL = normalize((VIEW_MATRIX * vec4(nf, 0.0)).xyz);
 		vec3 a_sun = ALBEDO;
 		ALBEDO = mix(Wg.rfAlb, COLOR.rgb, mfade);
+		if (lag_vertex > 0.5) ALBEDO = mix(COLOR.rgb, ALBEDO, COLOR.a);
 		v_sun_k = a_sun / max(ALBEDO, vec3(1e-3));
 		ao_f = Wg.rfAo;
 		AO *= ao_f / max(S.ao, 1e-3);
@@ -165,23 +166,15 @@ void fragment() {
 	v_up = up;
 	if (water_sand_k != 1.0)   // v8 lever (AO_SAND_K, value plan: the lit sand was a third of the key frame near white): the floor's paint x k, full inside the caustic pools (the light mass lives there)
 		ALBEDO *= mix(water_sand_k, 1.0, max(caus_pool1(wpos, water_caus_pool0), caus_pool1(wpos, water_caus_pool1)));
-	v_fill_k = vec3(1.0);
-	vec3 fill_v = water_fill_one > 0.5 ? fill_one_vis(wpos, nf) : vec3(1.0);   // AO_FILL_ONE: (sky, floor seen, floor's sunlit share)
-	vec3 nemo_b = ALBEDO * w_nemo_bounce(z, 2.0 * up - 1.0);
-	nemo_b *= fill_v.z;   // the explicit bounce only from sand the sun reaches (1 unless AO_FILL_ONE)   // style A shared sand bounce (0 otherwise)
-	vec3 diag_alb = ALBEDO;
+	vec3 nemo_b = ALBEDO * w_nemo_bounce(z, 2.0 * up - 1.0);   // style A shared sand bounce (0 otherwise)
 	if (water_fill_ao > 0.5) {   // the fill through Godot's ambient (occluded by SSAO / SSIL / AO); light() divides the ratio back out
 		AO = min(AO, screen_ao(SCREEN_UV));   // CORTAO when on (look/screen_ao.gdshaderinc)
-		if (water_fill_one > 0.5) { vec3 r0 = w_fill_ratio(z, up); vec3 r1 = w_fill_ratio_vis(z, up, fill_v); v_fill_k = r1 / r0; ALBEDO *= r1; }
-		else ALBEDO *= w_fill_ratio(z, up);
+		ALBEDO *= w_fill_ratio(z, up);
 	} else {
 		EMISSION = ALBEDO * ao_f * w_fill(z, up);   // nits; Godot applies the exposure
 		AO = 0.0;                  // no Godot ambient on top
 	}
 	EMISSION += nemo_b * ao_f * screen_ao(SCREEN_UV);
-	if (water_diag_fn > 0.5 && FRAGCOORD.y > 0.25 * VIEWPORT_SIZE.y && (int(FRAGCOORD.x) / 16) % 2 == 0) { EMISSION = diag_alb * v_sun_k * w_EH() / PI; ALBEDO = vec3(0.0); SPECULAR = 0.0; AO = 1.0; }   // AO_DIAG_FLOORNITS: stripes of the paint under the haze model's floor light (no shadow, no net)
-	if (water_diag_albedo > 0.5) { EMISSION = diag_alb * 0.5 / max(water_exposure, 1e-12); ALBEDO = vec3(0.0); SPECULAR = 0.0; AO = 1.0; }
-	if (water_diag_albedo > 1.5) { EMISSION = vec3(0.5 * clamp(dot(v_rn, normalize((VIEW_MATRIX * vec4(water_sun_w, 0.0)).xyz)), 0.0, 1.0)) / max(water_exposure, 1e-12); }   // AO_DIAG_ALBEDO=2: the underwater sun's n.l, no shadow, linear x 0.5   // AO_DIAG_ALBEDO=1 (engine-gap step 2): the paint alone, linear x 0.5, no light
 }
 void light() {
 	float z = max(water_y - wpos.y, 0.0);
@@ -189,7 +182,6 @@ void light() {
 	vec3 sun_k = (LIGHT_IS_DIRECTIONAL ? sun_under(wpos, sun_under_pixel_m(wpos, INV_VIEW_MATRIX, PROJECTION_MATRIX, VIEWPORT_SIZE), TIME, caustic_strength * caus_face(dot(v_rn, LIGHT)) * caus_far(length(wpos - INV_VIEW_MATRIX[3].xyz)) * caus_pool(wpos)) : w_lamp_k(wpos));   // LIGHT_UNDER with the relief normal
 	vec3 fr = vec3(1.0);
 	if (water_fill_ao > 0.5) fr = w_fill_ratio(z, v_up);   // ALBEDO carries the fill ratio: take it back out
-	fr *= v_fill_k;
 	DIFFUSE_LIGHT += style_nl(dot(v_rn, LIGHT)) * ATTENUATION * LIGHT_COLOR / PI * sun_k * v_sun_k / fr;   // style light law (look/style_light: nemo wrap)
 	if (jewel_spec.r + jewel_spec.g + jewel_spec.b > 0.0)   // the grain's mirror, not the sand's diffuse: undo Godot's x ALBEDO (which carries the fill ratio too)
 		DIFFUSE_LIGHT += jewel_spec * clamp(dot(v_rn, LIGHT), 0.0, 1.0) * ATTENUATION * LIGHT_COLOR * sun_k / max(ALBEDO, vec3(0.02));

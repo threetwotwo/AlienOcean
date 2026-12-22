@@ -152,11 +152,21 @@ func _window_net(k: float) -> Array:
 ## The lit shaders' enclosed-water slots (look/water_physics.gdshaderinc water_box0/1): lamps over this water reach a point
 ## inside it through its surface (dimmed by Kd, with the light net). Three slots; a fourth volume draws but lamps ignore it.
 static var _slots_used := 0
+## The lit shaders carry the enclosed-water code only once a tank exists (look/water_box.gdshaderinc: the lagoon compiled
+## it for nothing). Setting the include's text recompiles every shader that includes it. Kept in a static so the switched
+## include stays the cached one; never switched back (a level with no tank just reads empty slots, as before).
+static var _box_inc: ShaderInclude
+static func enable_boxes() -> void:
+	if _box_inc: return
+	WorldRoot.declare_globals()   # the switched code reads the water_box* globals
+	_box_inc = load("res://look/water_box.gdshaderinc")
+	_box_inc.code = "#define AO_WATER_BOX\n"
 var slot := -1
 func _register_box() -> void:
 	WorldRoot.declare_globals()   # the slots are water globals: declared before the first shader reads them (idempotent)
 	if _slots_used >= 3: push_warning("WaterVolume: only three enclosed waters light their contents; %s is drawn only" % name); return
 	slot = _slots_used; _slots_used += 1
+	enable_boxes()
 	var h := size * 0.5
 	var lo := global_position - h; var hi := global_position + h   # axis-aligned: the slots ignore rotation
 	RenderingServer.global_shader_parameter_set("water_box%d_min" % slot, Vector4(lo.x, lo.y, lo.z, 1.0))

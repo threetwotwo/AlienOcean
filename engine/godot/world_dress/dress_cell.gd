@@ -43,10 +43,6 @@ var style_dir := ""
 const STYLE_LIGHT := {"nemo": {"wrap_k": 0.25, "caustic_strength": 1.4, "ao_albedo_k": 0.0}}
 func _style_light(m: ShaderMaterial) -> void:
 	for k in STYLE_LIGHT.get(style, {}): m.set_shader_parameter(k, STYLE_LIGHT[style][k])
-	if style == "nemo" and OS.get_environment("AO_WRAP_K") != "": m.set_shader_parameter("wrap_k", float(OS.get_environment("AO_WRAP_K")))   # test switch (engine-gap step 2): the style light law's wrap
-	if style == "nemo" and OS.get_environment("AO_AO_ALBEDO") != "":   # test switch (engine-gap step 2): the baked AO in the rock paint, as the Blender rig multiplies it (k, pow 1)
-		m.set_shader_parameter("ao_albedo_k", float(OS.get_environment("AO_AO_ALBEDO"))); m.set_shader_parameter("ao_albedo_pow", 1.0)
-		if OS.get_environment("AO_AO_BLUR") != "": m.set_shader_parameter("ao_blur_m", float(OS.get_environment("AO_AO_BLUR")))   # the paint AO low-passed to m
 	if style == "nemo" and OS.get_environment("AO_CAUS_ONE") == "0": m.set_shader_parameter("caustic_strength", 0.6)
 	if style == "nemo" and OS.get_environment("AO_SUN_WARM_SAND") != "0": m.set_shader_parameter("sun_tint_k", 0.0)   # style A: the warm sun tint stays on the sand (blind pair gsunw won 19 Dec); AO_SUN_WARM_SAND=0 = old (test)
 	if seam: m.set_shader_parameter("skirt_crease", 1.0)
@@ -200,10 +196,16 @@ func _baked_material(p: String) -> ShaderMaterial:
 	for k in DETAIL:
 		if k != "rock" and k in p: key = k
 	if key == "": return null
-	var m := ShaderMaterial.new(); m.shader = load(ROCK); m.set_shader_parameter("skirt_k", skirt_k); _style_light(m)
+	var m := _detail_material(key)
 	# albedo = the piece's COLOR_0 (kf_paint, one colour source); the bake adds the form normal and the packed AO/roughness (11 Dec)
 	m.set_shader_parameter("bake_n", _image_tex(md.path_join("T_%s_N.png" % p), true))
 	m.set_shader_parameter("bake_orm", _image_tex(md.path_join("T_%s_ORM.png" % p)))
+	_baked[p] = m
+	return m
+
+## The rock shader with a kind's near grain and no baked maps yet (its defaults: flat normal, open AO).
+func _detail_material(key: String) -> ShaderMaterial:
+	var m := ShaderMaterial.new(); m.shader = load(ROCK); m.set_shader_parameter("skirt_k", skirt_k); _style_light(m)
 	var dt: Array = DETAIL[key]
 	var b_name: String = dt[3] if dt[3] != "" else dt[0]
 	m.set_shader_parameter("det_a_bc", _image_tex(tex_dir.path_join("T_%s_BC.png" % dt[0])))
@@ -213,8 +215,11 @@ func _baked_material(p: String) -> ShaderMaterial:
 	m.set_shader_parameter("tile_a", dt[1]); m.set_shader_parameter("mean_a", dt[2])
 	m.set_shader_parameter("tile_b", dt[4] if dt[3] != "" else dt[1]); m.set_shader_parameter("mean_b", dt[5] if dt[3] != "" else dt[2])
 	m.set_shader_parameter("amount", dt[6]); m.set_shader_parameter("top_mix", 1.0 if key == "rock" else 0.0)
-	_baked[p] = m
 	return m
+
+## The dress rocks' material for hard ground that has vertex paint only (LayeredFloor's plates and rubble).
+func rock_material() -> ShaderMaterial:
+	return _detail_material("rock")
 
 func _material_for(kind: String, p := "") -> Material:
 	var bm := _baked_material(p) if p != "" else null
@@ -232,10 +237,12 @@ func build() -> void:
 	var opts := OS.get_environment("AO_DRESS_OPT").split(",", false)   # optional item groups ("opt" in the manifest), off unless named: trial levers wait for a blind pairwise win before they draw by default
 	for it in manifest.get("items", []):
 		if it.has("opt") and not (String(it.opt) in opts): continue
+		if not layered_floor.is_empty() and (String(layered_floor.drop_role) in String(it.get("role", "")) or String(it.p) in layered_floor.drop_pieces): continue
 		_add(it, String(it.p))
 		if it.has("with"):   # companion pieces sharing the item's transform (sand skirt, rubble foot): one name or a list
 			var w = it["with"]
-			for q in (w if w is Array else [w]): _add(it, String(q))
+			for q in (w if w is Array else [w]):
+				if layered_floor.is_empty() or not (_kind(String(q)) in layered_floor.drop_kinds): _add(it, String(q))
 	print("DRESS ", name, " ", stats)
 
 func _kind(p: String) -> String:
@@ -309,6 +316,18 @@ func _aabb_world(holder: Node3D) -> AABB:
 ## Seat rays see the static world only (layer 1: sand, rock, terrain). Movers live on layer 2 (the girl, blockout riders,
 ## creatures): 18 Dec an aquarium table coral was seated 3.37 m up on the manta blockout swimming over it at build time.
 const GROUND_MASK := 1
+## The stamp of the built floor laid under this dress (LayeredFloor.lay), or empty. That floor brings its own rock feet and hard ground, so its
+## drop_kinds (sand skirts), drop_role (stand-in knolls) and drop_pieces (loose rubble, laid again on it) are not built; and since it was built round rocks standing on the level's
+## ground, everything but the hard-seated colonies and the grass is seated on that (LayeredFloor.LEVEL_GROUND), as are the cameras.
+var layered_floor := {}
+## Before build(). The painted sand film at a ROCK's foot goes too (seat() leaves its seat_y unset): it is a level band over the level's ground, and
+## this floor has relief (under the key ledge the sand lies 15 cm lower, and the band hung over it as a pale wall). A coral keeps its film: it is seated
+## on the very ground its foot meets (22 Dec: without it the near staghorns went from cream to grey-teal, and a small brain coral showed bright orange).
+func stand_on(stamp: Dictionary) -> void:
+	layered_floor = stamp
+
+func _seat_mask(e: Dictionary) -> int:
+	return GROUND_MASK if layered_floor.is_empty() or e.kind == "grass" or String(e.item.get("seat", "")) == "hard" else LayeredFloor.LEVEL_GROUND
 var _moved := {}
 var stalk_keep := OS.get_environment("AO_STALK_KEEP") != "0"   # on since baseline A35 (14 Dec, won blind vs A32 both runs, critic_fable_a48_stalk_keep): stalked corals keep their seat when their skirt is laid (see seat()); AO_STALK_KEEP=0 off for pairs
 var join := OS.get_environment("AO_JOIN") == "1"   # trial (13 Dec, gap plan lever 1): rock foot blends into the real ground height (join_f)
@@ -334,7 +353,7 @@ func seat(space: PhysicsDirectSpaceState3D, sink := 0.015) -> Dictionary:
 		var ay := anchor_xform.origin.y
 		var q := PhysicsRayQueryParameters3D.create(Vector3(probe.x, ay + seat_span.x, probe.z), Vector3(probe.x, ay - seat_span.y, probe.z))
 		q.collide_with_areas = false
-		q.collision_mask = GROUND_MASK
+		q.collision_mask = _seat_mask(e)
 		var excl := []
 		var hard := String(e.item.get("seat", "")) == "hard"   # rests on whatever hard ground is under it: rock (seated above) or sand (key frame v7)
 		for x in items:
@@ -343,8 +362,15 @@ func seat(space: PhysicsDirectSpaceState3D, sink := 0.015) -> Dictionary:
 		var hit := space.intersect_ray(q)
 		if hit.is_empty(): rep.no_ground += 1; continue
 		var gy: float = hit.position.y + float(moved.get(hit.rid, 0.0))   # a rock seated earlier in this pass: its surface under a vertical ray moved by its dy
+		var under := hit
+		while float(moved.get(under.rid, 0.0)) < 0.0:   # that rock went down: what the ray would meet under its old place may stand higher now (22 Dec: a spire sank 8 cm into a plate, seated on the rock beside it)
+			excl.append(under.rid); q.exclude = excl
+			under = space.intersect_ray(q)
+			if under.is_empty(): break
+			var uy: float = under.position.y + float(moved.get(under.rid, 0.0))
+			if uy > gy: gy = uy; hit = under
 		var dy := (gy - sink - bb.position.y) if keep else (gy + float(e.item.at[2]) - h.global_position.y)
-		if e.kind != "skirt" and e.kind != "grass":   # the sand it was seated on, for the sediment skirt
+		if e.kind != "skirt" and e.kind != "grass" and (layered_floor.is_empty() or e.kind != "rock"):   # the sand it was seated on, for the sediment skirt
 			for mi in h.find_children("*", "MeshInstance3D", false, false): (mi as MeshInstance3D).set_instance_shader_parameter("seat_y", gy)
 		h.global_position.y += dy; rep.seated += 1; rep.dy.append(snappedf(dy, 0.001)); moved[h.get_node("Body").get_rid()] = dy
 		e["seat_rid"] = hit.rid; e["seat_probe"] = probe
@@ -357,7 +383,7 @@ func seat(space: PhysicsDirectSpaceState3D, sink := 0.015) -> Dictionary:
 		for key in ["at", "look"]:
 			var w := to_world(manifest.cams[cn][key])
 			var q2 := PhysicsRayQueryParameters3D.create(Vector3(w.x, anchor_xform.origin.y + seat_span.x, w.z), Vector3(w.x, anchor_xform.origin.y - seat_span.y, w.z))
-			q2.exclude = excl2; q2.collide_with_areas = false; q2.collision_mask = GROUND_MASK
+			q2.exclude = excl2; q2.collide_with_areas = false; q2.collision_mask = GROUND_MASK if layered_floor.is_empty() else LayeredFloor.LEVEL_GROUND
 			var hit2 := space.intersect_ray(q2)
 			g.append(0.0 if hit2.is_empty() else float(hit2.position.y) - anchor_xform.origin.y)
 		_cam_ground[cn] = g

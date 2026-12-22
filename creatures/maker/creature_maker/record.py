@@ -17,6 +17,10 @@ def get(d, path, default=None, need=True, where=''):
             if default is not None: DEFAULTS.append(dict(input=(where + '.' if where else '') + path, source='DEFAULT', value=default if not isinstance(default, np.ndarray) else default.tolist()))
             return default
     return cur
+MOUTH_LINING = '#cdb4ae'  # DEFAULT: the mouth's lining where a record has no paint.mouth: pale, faintly pink mucosa. The one reading we have (Lutjanus analis,
+                     # snapper record paint.mouth #a99fa5) is a near-neutral pale pinkish grey at 0.8 of the chin's lightness; the default is a little lighter and warmer
+GILL_FILAMENT = '#ad3f3f'  # DEFAULT: gill filaments (blood in the lamellae), where a record has no paint.gill
+TOOTH = '#c9bfa3'          # DEFAULT: tooth ivory where a record has teeth and no paint.teeth (the records' own family estimate)
 LIP_H = 0.12         # DEFAULT: lip height off the mouth line as a share of the mouth's length, when the record has neither lips.thick nor lips.lipR
 LIP_TAPER = 0.7      # DEFAULT: a lip's height at the mouth corner as a share of its height at the tip (old cage LIPS_TAPER), when the record gives one height
 LIP_OUT = 0.18       # DEFAULT: how far a lip rolls out (form: the depth of the fold behind it / LIP_FOLD), as a share of its height, when the record has no lips.upRoll / lowRoll
@@ -242,6 +246,11 @@ def adapt(path, style=None):
     seam = np.array(get(R, 'mouth.seam')) * f
     out['mouth'] = dict(line=seam.tolist(), maxilla_h=float(get(R, 'mouth.maxilla_h', 0.18 * (seam[-1, 0] - seam[0, 0]) + 0.012, need=False)))
     P('mouth cleft + maxilla', 'record.mouth.seam')
+    # the inside of the mouth: its tissue colours (blender/interior.py) and the jaws' own teeth (cage/teeth.py)
+    out['mouth_paint'] = {k_: srgb_to_lin(hex_rgb(get(R, f'paint.{k_}', v_, need=False))).tolist()
+                          for k_, v_ in (('mouth', MOUTH_LINING), ('gill', GILL_FILAMENT), ('teeth', TOOTH))}
+    P('mouth lining, gill filaments, tooth ivory', 'record.paint.mouth, paint.gill, paint.teeth (hex)')
+    out['dentition'] = dict(f=f, **{k_: R.get(k_) for k_ in ('teeth', 'mouth', 'lips', 'jaw')}); P('teeth', 'record.teeth.jaws (rows and canines of each jaw)')
     # lips (old cage MOUTH_LIPS, "lips by form"): a band of skin along the mouth line is the two lips. Its height off the mouth line,
     # [at the tip, at the corner], is record lips.thick.up / lo; how far the lip's crest stands out of the skin is lips.upRoll.out / lowRoll.out
     LP = R.get('lips') or {}; TH = LP.get('thick') or {}; mlen = float(np.linalg.norm(seam[-1] - seam[0]))
