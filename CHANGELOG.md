@@ -5,9 +5,29 @@ Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory inde
 day the milestone was reached.
 
 
+## The lagoon's swell is 9 cm, and the plants move in the water's own current (22 Dec, Gary's pick)
+- SeaSpectrum.LAGOON.swell_hs 0.03 -> 0.09 m: one height for the drawn surface, the current under it, the girl, the fish, the particles and the plants. The swell keeps its 12 s rhythm. motes.gd reads the same setting instead of its own copy.
+- AO_GRASS_FLOW is on (0 = the way back): seagrass answers the current slowly (it comes to rest over 3 s), sea fans nod and spring back sooner (0.7 s), hard corals stay still. New adapters/godot/water_sway.gd: one node hands the current to every plant material that joins it. tests/test_plant_sway.gd W6.
+- The seven look references are renewed: waterline from above within 2.8 dE of the old ones, low views 3.5-5.9 dE in 2-3 of 480 blocks (a coral moved onto its rock, PR 425), school from above 3.5 dE (the surface moves).
+
+## Corals keep their own colours at the foot (22 Dec, lagoon surfaces thread)
+- The sand film meant for rock feet was laid over the lowest 12-24 cm of every coral, up to half of a small one: a brain coral read as a pale stone and the teal finger corals vanished. Sand now settles only where a piece stands on sand (DressCell.seat asks Substrate.is_soft at the seat). In the lagoon that is the loose coral rubble; all the living corals stand on rock. Rocks are unchanged. Rule agreed with the floor thread. tests/test_dress_cell.gd D8.
+
+## The big rocks read their relief the right way round again (22 Dec, lagoon surfaces thread)
+- Patches with straight, stepped edges on every big rock since the grey repaint of 19 Dec: the repaint wrote the files without tangents (the frame a normal map is read in), and Godot's run-time loader does not rebuild them unless asked. It made up a frame per vertex, on average 113 degrees off on head S14, so each map piece's relief pointed its own way. GlbLoader.load_scene(path, tangents) now asks for real ones (0.03 degrees off) for every piece drawn with a bake, and repaint_pieces.py keeps them in the file. All 12 v8 heads, the arch and the other baked rocks.
+- tests/test_dress_cell.gd D9 (planted fault: the same load without asking, 90 degrees off).
+
+## Rock heads cast their shadow from a light copy (22 Dec, 60 fps thread)
+- New world_dress/shadow_copy.gd: each rock head DressCell places gets a shadow-only copy from the mesh's own LOD (worst error 35 mm), pulled in 0.2 of that error so it does not shade its own rock. The drawn rock is unchanged and casts nothing. 30 heads: 608,501 -> 148,099 triangles per shadow pass.
+- Shadow triangles in the frame (cloud, main 11cbabb): key 1.82 -> 1.50 M, gate 1.69 -> 1.43, wide 1.62 -> 1.32, looking down 3.00 -> 2.57. The rest is corals, the built floor and the reef. No Mac timing yet.
+- Same pictures: in five views 0.04-0.22 % of pixels move by more than 20/255, mostly on the sea surface and grass.
+- AO_ROCK_SHADOW_COPY=0 = as before; bench lever rock_shadow_copy. tests/test_shadow_copy.gd (SC1-SC4 + planted fault) in run_all.
+- tools/coherence_shots.gd 0.8.0: AO_COH_AB=<lever> shoots each view with and without a switch in one run; AO_DRESS_CAMS adds check cameras.
+
 ## Drifting particles on the game clock (22 Dec, look thread)
 - The marine snow counted its own seconds from the moment it was made, while the girl and the fish read the water's current at the game clock (SimClock). The same wave passed them at different moments. motes.gd now reads clock.t, smoothed between ticks as the bubbles do, and stands still when the game is paused. Found by the surfaces thread.
 - tests/test_marine_snow.gd MS6: a cloud made 10 s into the game shows the water at the game's time (off by 0.0 m; the planted fault is 0.22 m off).
+
 ## The reef measured from random swimmer places, and outer islands grown by rule (22 Dec, "Make the reef look good from anywhere")
 - We judged the lagoon through a few fixed cameras, which see 39-66 % rock and reef. From random places in the garden the median is 18 %, and one view in six is empty (80 views, main c26a288).
 - tools/roam_views.gd + coherence_shots 0.7.0: AO_COH_ROAM="<seed>:<garden|flats>:<n>" films places drawn from a seed instead of the fixed cameras (AO_COH_ROAM_KEEP=1: both). AO_COH_SCAN=1 draws class mask and depth only, about 1 s a view after loading. tests/roam_check.py names the faults per view: EMPTY, BARREN, FLAT, BLOCKED.
