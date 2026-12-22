@@ -61,6 +61,10 @@ uniform float cl_veil_bounce = 0.0;
 //   cl_spec_own, and the includer adds the dielectric's reflection of the water (creature_water_env) itself.
 uniform float cl_own_fill = 0.0;
 uniform float cl_spec_own = 0.5;
+// cl_f0: the dielectric's reflectance straight on. 0.04 is skin in AIR (n 1.4 against 1). Under water the step is 1.4 against 1.33 and the clean
+// interface gives 0.0006; slime and scale edges scatter more. The fish take 0.012 (ESTIMATE): in air's 0.04 the sun drew hard white blobs on a
+// snapper's snout, wet plastic (22 Dec).
+uniform float cl_f0 = 0.04;
 // cl_env_tir (round A12): creature_water_env adds the surface's total-internal-reflection mirror of the water below outside Snell's
 // window (0 = today's: only the glow up to the surface).
 uniform float cl_env_tir = 0.0;
@@ -176,7 +180,7 @@ void light() {
 		float dd = nh * nh * (a2 - 1.0) + 1.0;
 		float D = a2 / (PI * dd * dd);
 		float V = 0.5 / max(nl * sqrt(nv * nv * (1.0 - a2) + a2) + nv * sqrt(nl * nl * (1.0 - a2) + a2), 1e-5);
-		vec3 f0 = mix(vec3(0.04), cl_own_fill > 0.5 ? cl_dalb : cl_alb, METALLIC);
+		vec3 f0 = mix(vec3(cl_f0), cl_own_fill > 0.5 ? cl_dalb : cl_alb, METALLIC);
 		f0 = mix(f0, cl_mir.rgb, cl_mir.a);   // a silver mirror (styles; 0 = today's)
 		vec3 F = f0 + (1.0 - f0) * pow(1.0 - lh, 5.0);
 		SPECULAR_LIGHT += D * V * F * nl * li * (cl_own_fill > 0.5 ? cl_spec_own : SPECULAR_AMOUNT);

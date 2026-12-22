@@ -4,6 +4,7 @@
 import os, json
 import numpy as np
 from PIL import Image
+from scipy.interpolate import LinearNDInterpolator, NearestNDInterpolator
 from .form import fair, TAIL_TIP
 from . import ao_style
 
@@ -202,7 +203,12 @@ def margin_row(O, n):
     t = np.sort(t); return np.stack([np.interp(t, sm, O[:, k]) for k in range(O.shape[1])], -1)
 
 
-def edge_grid(base, outline, t, both=False, fault=None):
+SPINE_FIRST = 0.35  # ESTIMATE (own read of L. kasmira side photos, Commons cand/00-12; the same in the grouper and damsel photos): the first
+                    # spine of a spiny fin is a short one, about a third of the longest; each next one is longer up to the third or fourth
+SPINES_MANY = 3     # DEFAULT: from this many spines on the leading edge is a margin over the tips of growing spines, not one ray
+
+
+def edge_grid(base, outline, t, both=False, fault=None, spines=0, joined=None):
     """the sheet of a traced median fin or tail. base (M, 2): root row; outline: first root round the free edge to the last
     root; t: row heights. The outline's first stretch, if it stands on the root row, is the first ray (the first column);
     its last stretch likewise the last ray, on a tail (both: its two outer rays) or where it is the shorter of the two (the
@@ -211,6 +217,15 @@ def edge_grid(base, outline, t, both=False, fault=None):
     ja = side_ray(O, base[1] - base[0]); jb = n - 1 - side_ray(O[::-1], base[-2] - base[-1])
     seg = lambda i, j: float(np.linalg.norm(np.diff(O[i:j + 1], axis=0), axis=1).sum())
     if not both and jb < n - 1 and seg(jb, n - 1) > seg(0, ja): jb = n - 1          # the rear edge is where the rays end, not a ray
+    # where two fins are one membrane (join_median) their shared ray is the one from the root to the shared point: read on up the outline it
+    # stood past the dip as a small tab beside a slit (snapper, 22 Dec)
+    if joined and joined.get('front'): ja = 0
+    if joined and joined.get('rear'): jb = n - 1
+    if spines >= SPINES_MANY and fault != 'longfirst' and ja > 2:
+        # a spiny fin's leading edge runs over the tips of spines that grow one after the other. Read as the first ray it made the first
+        # spine the longest, laid along the whole front edge, and the membrane behind it dipped away from its tip: a torn front edge
+        away = np.abs((O - O[0]) @ np.array([-(base[-1] - base[0])[1], (base[-1] - base[0])[0]])) / (np.linalg.norm(base[-1] - base[0]) + 1e-15)
+        ja = int(np.clip(np.searchsorted(np.linalg.norm(O[:ja + 1] - O[0], axis=1), SPINE_FIRST * away.max()), 2, ja))
     if jb - ja < LEAD_MARGIN * n:           # a fin drawn to a point: the margin keeps its share of the outline
         if both: ja, jb = int(n * (1 - LEAD_MARGIN) / 2), int(n * (1 + LEAD_MARGIN) / 2)
         else: jb = min(n - 1, ja + int(LEAD_MARGIN * n)) if ja + LEAD_MARGIN * n < n else n - 1; ja = min(ja, int(jb - LEAD_MARGIN * n))
@@ -869,7 +884,7 @@ MEDIAN_JOIN = 0.02   # DEFAULT (SL): two traced median fins on the same edge who
                      # (a grouper's, snapper's or damsel's spiny and soft dorsal are joined by membrane; the trace splits them where the
                      # outline dips). Left apart, each card ended in a standing ray and the gap between read as a cut-out box (rescore 4 Dec,
                      # grouper F1). A trevally's two dorsals stand 8 % SL apart: two fins
-MEDIAN_NOTCH = 0.5   # DEFAULT: the joining membrane dips to this share of the lower of the two standing end rays
+MEDIAN_NOTCH = 0.88  # DEFAULT: the joining membrane dips to this share of the lower of the two standing end rays (0.5 cut a slit through a snapper's back fin; photos of L. kasmira, a grouper and a sergeant major show one fin with a shallow dip)
 
 
 def join_median(ms, form):
@@ -884,9 +899,40 @@ def join_median(ms, form):
         ha = sgn * (Ea[-1, 1] - float(sk(np.clip(Ea[-1, 0], 0, form.XEND)))); hb = sgn * (Eb[0, 1] - float(sk(np.clip(Eb[0, 0], 0, form.XEND))))
         if Ea[-1, 0] < Ea[0, 0] or Eb[-1, 0] < Eb[0, 0] or min(ha, hb) <= 0: continue    # outlines must run front to back, ends standing
         p = np.array([xm, float(sk(xm)) + sgn * MEDIAN_NOTCH * min(ha, hb)])
+        a['joined'] = dict(a.get('joined') or {}, rear=True); b['joined'] = dict(b.get('joined') or {}, front=True)      # (their shared ray ends at p: edge_grid)
         a['edge'] = np.vstack([Ea, p]).tolist(); a['base'] = [a['base'][0], xm]
         b['edge'] = np.vstack([p, Eb]).tolist(); b['base'] = [xm, b['base'][1]]
     return ms
+
+
+RIM_SWAY = 0.18     # ESTIMATE from photos: a rim's inner edge lies this share of its width further in or out from ray to ray
+
+
+def _poly_sd(P, q):
+    """signed distance (negative inside) of points q (N, 2) to the closed polygon P."""
+    P = np.asarray(P, float); A, B = P, np.roll(P, -1, 0); d = np.full(len(q), 1e9); inside = np.zeros(len(q), bool)
+    for a, b in zip(A, B):
+        e = b - a; t = np.clip(((q - a) @ e) / max(float(e @ e), 1e-15), 0, 1); d = np.minimum(d, np.linalg.norm(q - a - t[:, None] * e, axis=1))
+        c = (a[1] > q[:, 1]) != (b[1] > q[:, 1])
+        with np.errstate(divide='ignore', invalid='ignore'): inside ^= c & (q[:, 0] < (b[0] - a[0]) * (q[:, 1] - a[1]) / (b[1] - a[1]) + a[0])
+    return np.where(inside, -d, d)
+
+
+def _run_on(rec):
+    """the coat's settled bands (prepattern outlines, coat/grow_rd.js) that the record lets run on over the fins (run_on): (polygon in SL, its colour,
+    its margin's colour, the margin's width). Past the skin a point's height goes on in the half height of the section under it."""
+    from .record import lab_to_lin, cells_rgb
+    out = []
+    for L in rec['paint'].get('grown') or []:
+        PB = L.get('prepattern') or {}
+        if not (PB.get('outlines') and L.get('run_on')): continue
+        rgb = lab_to_lin(L['lab']) if L.get('lab') else cells_rgb(L['cells']); dark = cells_rgb(L['ring_cells']) if L.get('ring_cells') else rgb
+        for o in PB['outlines']:
+            def poly(form, o=np.asarray(o, float)):
+                x = np.clip(o[:, 0], 0.002, form.XEND - 0.002); c, a = form.sec(x)[:2]; up, lo = form.TOP(x) - c, c - form.BOT(x)
+                return np.c_[o[:, 0], c + o[:, 1] * np.where(o[:, 1] >= 0, up, lo)]
+            out.append((poly, np.asarray(rgb, float), np.asarray(dark, float), float(PB.get('lines_edge', 0) or 0)))
+    return out
 
 
 def build_fins(form, rec, out, tris_left=None):
@@ -902,7 +948,7 @@ def build_fins(form, rec, out, tris_left=None):
         fs = [[r * Mb + i, r * Mb + i + 1, (r + 1) * Mb + i + 1, (r + 1) * Mb + i] for r in range(rows) for i in range(Mb - 1)]
         fins[name] = dict(V=np.array(vs), F=fs, UV=np.array(uv), rays=nrays, lens=lens, T=[t for _, t in uv])
 
-    def edge_card(base, edge_sl, rows, name, nrays, both=False):
+    def edge_card(base, edge_sl, rows, name, nrays, both=False, spines=0, joined=None):
         """a traced fin: the card spans its root row and its free outline (the photo's outline from where the leading edge
         leaves the body to where the rear margin meets it), laid out by edge_grid: end rays along the outline's standing end
         stretches, the other rays ending on the margin between, straight unless they would cross (rows relaxed to the mean
@@ -911,7 +957,7 @@ def build_fins(form, rec, out, tris_left=None):
         if flt == 'relaxed':
             top = resample(np.asarray(edge_sl, float), Mb); G = relaxed_grid(base, np.c_[top, np.zeros(Mb)], rows)
         else:
-            G2, lam = edge_grid(base[:, :2], edge_sl, np.linspace(0, 1, rows + 1), both, flt); GIVE[name] = lam
+            G2, lam = edge_grid(base[:, :2], edge_sl, np.linspace(0, 1, rows + 1), both, flt, spines, joined); GIVE[name] = lam
             G = np.concatenate([G2, np.zeros(G2.shape[:2] + (1,))], -1); G[0] = base
         # each point's height in the texture is its own share of its ray's length, wherever the rows fall
         cl = np.r_[np.zeros((1, Mb)), np.cumsum(np.linalg.norm(np.diff(G, axis=0), axis=-1), axis=0)]
@@ -941,7 +987,7 @@ def build_fins(form, rec, out, tris_left=None):
         if E is not None and F.get('fault') != 'relaxed': E = fair_edge(E)
         xs = np.linspace(x0, x1, Mb); edge = TOP(xs) if top else BOT(xs)
         base = np.stack([xs, edge - sgn * ROOT_UNDER, 0 * xs], -1)       # root row sits under the skin (own root ring)
-        if E is not None: edge_card(base, E, EDGE_ROWS, m['name'], m['rays']); return
+        if E is not None: edge_card(base, E, EDGE_ROWS, m['name'], m['rays'], spines=m.get('spines', 0), joined=m.get('joined')); return
         hs = np.interp(np.linspace(0, 1, Mb), np.linspace(0, 1, len(m['h'])), m['h'])
         lean = np.radians(np.interp(np.linspace(0, 1, Mb), [0, 1], m['lean']))   # ray lean back from the vertical (record)
         dirs = np.stack([np.sin(lean), sgn * np.cos(lean), 0 * xs], -1)
@@ -1053,7 +1099,20 @@ def build_fins(form, rec, out, tris_left=None):
         hgt = ray * (1 - 0.25 * seg * tv)
         fin_c = np.array((rec['paint'].get('fins') or {}).get(key, rec['paint']['fin'])); body_c = np.array(rec['paint'].get('flank', rec['paint']['fin']))
         if LF: fin_c = ao_style.fin_colour(fin_c, LK); body_c = fin_c if not LF['sheath'] else body_c
+        tip_c = (rec['paint'].get('fins_tip') or {}).get(key); e_ = np.clip((tv - 0.15) / 0.85, 0, 1)[..., None]; e_ = e_ * e_ * (3 - 2 * e_)
+        if tip_c is not None: fin_c = fin_c * (1 - e_) + (ao_style.fin_colour(np.array(tip_c), LK) if LF else np.array(tip_c)) * e_
         col = fin_c * (1 - (LF['ray_dark'] if LF else RAY_DARK) * ray[..., None]) * (1 - (LF['grad'] if LF else 0.2) * tv[..., None])
+        rims = (rec['paint'].get('fins_rims') or {}).get(key) or []; bands = _run_on(rec) if key not in ('pectoral', 'pelvic') else []
+        if rims or bands:
+            UV_, PV_ = np.asarray(fins[fname]['UV'], float), np.asarray(fins[fname]['V'], float); at = LinearNDInterpolator(UV_, PV_[:, :2]); at_ = NearestNDInterpolator(UV_, PV_[:, :2]); q = np.zeros(tv.shape + (2,))
+            q[m] = at(su[m], tv[m]); bad = m & ~np.isfinite(q[..., 0]); q[bad] = at_(su[bad], tv[bad])
+        if rims:                                    # rims along the free edge, measured along the rays, a little further in at some rays than at others
+            e_ = q.copy(); tip_ = np.minimum(edge, 0.999); e_[m] = at_(su[m], tip_[m]); far = at(su[m], tip_[m]); ok = np.isfinite(far[:, 0]); e_[np.flatnonzero(m.ravel())[ok] // FR, np.flatnonzero(m.ravel())[ok] % FR] = far[ok]
+            de = np.linalg.norm(q - e_, axis=-1); sway = 1 + RIM_SWAY * np.sin(ph * 2.4) * np.sin(ph * 0.7 + 1); a_ = np.zeros_like(tv); see_rim = np.ones_like(tv)
+            for r_ in rims:
+                a0, a_ = a_, a_ + r_['w'] * sway; k_ = (np.clip((de - a0) / 0.002 + 0.5, 0, 1) if np.any(a0) else 1.0) * np.clip((a_ - de) / 0.002 + 0.5, 0, 1)
+                col = col * (1 - k_[..., None]) + np.array(r_['rgb']) * k_[..., None]; see_rim = see_rim * (1 - k_) + r_['alpha'] * k_
+            alpha = alpha * see_rim
         # soft rays are segmented: a dark joint across the ray every 1/9 of its length past its base (the tubes carry the same
         # columns, so the joints ring the ray geometry); spines are whole bone
         jph = tv * 9 + (((np.round(ph) * 0.618) % 1.0) * 0.5 if fan_ else 0.0)   # a fan's joints stagger ray to ray (no rings across the fin)
@@ -1062,6 +1121,10 @@ def build_fins(form, rec, out, tris_left=None):
         # F3: scaled skin sheath over the base of median fins and caudal; a paired fin's fleshy base carries the body's skin too
         sheath = F[key].get('base_w', PAIR_BASE) if key in ('pectoral', 'pelvic') else SHEATH
         sh = np.clip(1 - tv / sheath, 0, 1)[..., None] ** 1.5; col = col * (1 - sh) + body_c * sh
+        for poly, rgb, rgb_edge, w_ in bands:       # a band of the body's coat runs on over the fin that stands in it (a clownfish's white bands)
+            d_ = np.full(tv.shape, 1.0); d_[m] = _poly_sd(poly(form), q[m]); k_ = np.clip(0.5 - (d_ - w_) / 0.003, 0, 1)[..., None]; col = col * (1 - k_) + rgb_edge * k_
+            k_ = np.clip(0.5 - d_ / 0.003, 0, 1)[..., None]; col = col * (1 - k_) + rgb * k_
+            if key == 'caudal' and np.mean(k_[m & (tv < 0.12)]) > 0.5: fins[fname]['banded'] = True
         # the membrane between the rays is thin: it lets FIN_SEE of the light through, more toward the margin; rays and the scaled
         # sheath over the base are opaque
         # (round 6) only where the record says the fin is see-through, or where its colour was never measured: a measured colour is
