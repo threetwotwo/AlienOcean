@@ -32,14 +32,9 @@
 ##      AO_COH_LUT=<strip.png> (style A refine, 12 Dec): a palette-discipline LUT built by tools/palette_lut.py, set as the game
 ##      Environment's adjustment_color_correction (tonemap.glsl applies it last, in sRGB). A lever under test; the look thread moves
 ##      it into world_root once it passes. N*N x N strip, slice = blue along x, red within a slice, green down.
-## 0.7.0 (22 Dec): random swimmer views (tools/roam_views.gd) in place of the authored cameras: AO_COH_ROAM="<seed>:<zone>:<n>[,...]",
-##   zone garden | flats (AO_COH_ROAM_KEEP=1 keeps the fixed cameras in the run too). The girl (a stand-in body) is hidden: these views judge the place. AO_COH_SCAN=1 saves only
-##   class mask + depth, 3 frames a view with the flat materials put on once, so hundreds of views can be measured
-##   (tests/roam_check.py). Writes views.json beside the frames.
 extends SceneTree
 
 const Packet := preload("res://core/m01_input/input_packet.gd")
-const Roam := preload("res://tools/roam_views.gd")
 const DEPTH_M := 64.0
 # class -> [sRGB colour (bytes), path patterns]. First match wins. Order matters (rubble before coral).
 const CLASSES := [
@@ -71,8 +66,6 @@ var settle := 24
 var swim := 6.0
 var saved := {}            # node -> material_override
 var hidden := []
-var _reef_flat := {}
-var _reef_pick := Callable()   # a cell makes its instances a few a frame, in the lit material: a scan puts the flat one on again for every view
 var cam_env_saved = null
 var cam_comp_saved = null
 var school_ids := {}
@@ -89,7 +82,6 @@ func _initialize() -> void:
 	settle = int(OS.get_environment("AO_COH_SETTLE")) if OS.get_environment("AO_COH_SETTLE") != "" else 48
 	swim = float(OS.get_environment("AO_COH_SWIM")) if OS.get_environment("AO_COH_SWIM") != "" else 6.0
 	fault = OS.get_environment("AO_COH_FAULT")
-	if OS.get_environment("AO_COH_SCAN") == "1": root.disable_3d = true   # a scan never draws the lit scene: skip its shader builds (minutes in the cloud)
 	# 0.2.0: shot through TestLevel, the game's own entry (scenes/test_level.tscn), so the frames show what the player sees:
 	# its preset (shadow cascades and quality), GrassField in place of the seagrass tiles, its schools. 0.1.0 built GameRoot
 	# directly and drew the old seagrass tiles the game never shows (surfaces thread, 12 Dec: round 1's grass verdict was partly
@@ -146,17 +138,6 @@ func _wait_ready() -> void:
 	var kc: Vector3 = g._dress.cam("key")[0]
 	var away := kc - home; away.y = 0.0; away = away.normalized()
 	all.append(["school", "fixed", home + away * 4.5 + Vector3(0, -0.3, 0), home, 50.0])
-	var roam := OS.get_environment("AO_COH_ROAM")
-	if roam != "":
-		await physics_frame; await physics_frame      # the seated pieces' colliders are in the space
-		var log := []
-		var rv := []
-		for part in roam.split(",", false):
-			var f := part.split(":")
-			rv.append_array(Roam.draw(g, int(f[0]), int(f[2]), f[1], log))
-		all = all + rv if OS.get_environment("AO_COH_ROAM_KEEP") == "1" else rv
-		var jf := FileAccess.open(out.path_join("views.json"), FileAccess.WRITE); jf.store_string(JSON.stringify(log, " ")); jf.close()
-		print("COH roam views ", rv.size())
 	for v in all:
 		views.append(v)   # 0.5.2: every view runs, so each is shot at the same frame (TIME, TAA jitter) as in a full run
 	want_views = want
@@ -177,9 +158,7 @@ func _process(_d: float) -> bool:
 					if s is GeometryInstance3D: school_ids[s] = true
 				_hold()
 				_apply_style()
-				if OS.get_environment("AO_COH_ROAM") != "": g.girl.visible = false
-				if OS.get_environment("AO_COH_SCAN") == "1": stage = "scan"; _scan()
-				else: _next_view()
+				_next_view()
 		"beauty", "mask", "depth":
 			wait -= 1
 			if wait == 0:
@@ -198,45 +177,6 @@ func _hold() -> void:
 	## Every fixed view (key, gate, wide, school) was lit from the girl's eye. The game never pauses the tree.
 	g.clock.paused = true
 	if g.sea is SeaSurface and (g.sea as SeaSurface).fft: (g.sea as SeaSurface).fft.hold = true
-
-## 0.7.0: mask and depth of every view with the flat materials put on once per pass (a view then costs 3 cheap frames).
-func _scan() -> void:
-	for l in root.find_children("*", "Light3D", true, false): l.visible = false   # flat colours need no light: no shadow maps to draw
-	for s in ["mask", "depth"]:
-		paused = true
-		vi = 0
-		_override(s)
-		root.disable_3d = false
-		for v in views:
-			if v[1] == "fixed": _aim(v)
-			for i in 3: await process_frame
-			await RenderingServer.frame_post_draw
-			_save(v[0], s)
-		_restore()
-	print("COHERENCE SCAN ", views.size(), " views -> ", out)
-	quit(0)
-
-## The camera on a fixed view, and everything that picks what it draws for the camera told so (the game is paused).
-func _aim(v: Array) -> void:
-	var cam: Camera3D = g.cam
-	cam.global_position = v[2]
-	cam.look_at(v[3], Vector3.UP)
-	cam.fov = v[4]
-	_repick()
-
-func _repick() -> void:
-	# reef cells (reef life 19 Dec): paused, ReefCell never re-picks and the terrain never moves morph_eye, so every fixed view drew
-	# the colonies (and detail levels) picked for the girl's eye before the pause: give them this camera's eye and view now
-	if not lvl.reef_cells.is_empty():
-		var rc: Camera3D = g.cam
-		for m in ReefCell._mats: (m as ShaderMaterial).set_shader_parameter("morph_eye", rc.global_position)
-		for m in _reef_flat.values(): (m as ShaderMaterial).set_shader_parameter("morph_eye", rc.global_position)   # a scan's flat materials pick detail from the same eye
-		var vw := ReefCell.view_of(rc, ReefCell.TURN_DEG)
-		for c in lvl.reef_cells: c.pick_now(c.global_transform.affine_inverse() * rc.global_position, vw)
-		if stage == "scan": for c in lvl.reef_cells: c.set_override(_reef_pick)
-	# the schools cull their fish to the camera when they draw, and the game is paused here: redraw them for this camera, or only
-	# the fish the girl's view held are drawn (0.2.0 fixed views showed 0 fish; fish thread found it, 12 Dec)
-	for sn in g.school_nodes: sn.draw_now()
 
 func _next_view() -> void:
 	vi += 1
@@ -283,8 +223,21 @@ func _next_view() -> void:
 					for q in sx._cur: near = minf(near, eye2.distance_to(q))
 			v[2] = c + away * d + Vector3(0, -0.3, 0); v[3] = c
 			print("coherence_shots: school camera %.1f m from the school centre, turned %d deg (90 %% radius %.1f m, nearest fish %.1f m, %d fish)" % [d, int(best_ang), r, near, rs.size()])
-	if v[1] == "fixed": _aim(v)
-	else: _repick()
+	if v[1] == "fixed":
+		var cam: Camera3D = g.cam
+		cam.global_position = v[2]
+		cam.look_at(v[3], Vector3.UP)
+		cam.fov = v[4]
+	# reef cells (reef life 19 Dec): paused, ReefCell never re-picks and the terrain never moves morph_eye, so every fixed view drew
+	# the colonies (and detail levels) picked for the girl's eye before the pause: give them this camera's eye and view now
+	if not lvl.reef_cells.is_empty():
+		var rc: Camera3D = g.cam
+		for m in ReefCell._mats: (m as ShaderMaterial).set_shader_parameter("morph_eye", rc.global_position)
+		var vw := ReefCell.view_of(rc, ReefCell.TURN_DEG)
+		for c in lvl.reef_cells: c.pick_now(c.global_transform.affine_inverse() * rc.global_position, vw)
+	# the schools cull their fish to the camera when they draw, and the game is paused here: redraw them for this camera, or only
+	# the fish the girl's view held are drawn (0.2.0 fixed views showed 0 fish; fish thread found it, 12 Dec)
+	for sn in g.school_nodes: sn.draw_now()
 	_start("beauty", settle)
 
 func _start(s: String, frames: int) -> void:
@@ -372,7 +325,7 @@ func _override(s: String) -> void:
 	# reef colonies (20 Dec): RenderingServer instances, not nodes, so the loop above never reached them and they kept their lit
 	# material in the mask (coral share undercounted ~half in the engine-gap study). Same class colours, game detail window kept.
 	if lvl != null and not lvl.reef_cells.is_empty():
-		var rmats := {}; _reef_flat = rmats   # held here: the cells keep only the material RIDs, and a scan draws many frames with them
+		var rmats := {}
 		var pick := func(kind: String) -> Material:
 			var key := "depth" if s == "depth" else kind
 			if not rmats.has(key):
@@ -386,7 +339,6 @@ func _override(s: String) -> void:
 					var l := _lin(col); m.set_shader_parameter("c", Vector3(l.r, l.g, l.b))
 				rmats[key] = m
 			return rmats[key]
-		_reef_pick = pick
 		for c in lvl.reef_cells: (c as ReefCell).set_override(pick)
 
 func _coral_col() -> Color:

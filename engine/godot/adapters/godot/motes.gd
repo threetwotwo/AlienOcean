@@ -19,6 +19,9 @@ const DEPTH := LagoonWaterField.SURFACE_Y # m, the lagoon's mean depth (sand at 
 @export var density := 20.0               # Unreal MoteDensity (v21)
 var water: LagoonWaterField = null        # 0.3.0 (29 Nov): when set, the cloud rides the real current (core/world/lagoon_current.gd)
 var _drift := Vector3.ZERO
+## the game's clock (core/world/sim_clock.gd), set by GameRoot. The girl and the fish read the water's current at clock.t; the
+## cloud ran on its own seconds from its birth, so the same wave passed it at another moment. Null (a tool's bare world): own time
+var clock: SimClock = null
 var _t := 0.0
 var _k := 0.0                             # swell wavenumber, rad/m
 
@@ -56,7 +59,11 @@ func drift_at(t: float, z: float) -> Vector3:
 	return mean + Vector3(cos(sd), 0.0, sin(sd)) * hor * cos(ph) + Vector3(0.0, ver * sin(ph), 0.0)
 
 func _process(dt: float) -> void:
-	_t += dt
+	if clock != null:   # the time drawn this frame: the tick's plus the part of the next one already shown (no stepping between ticks)
+		var now := clock.t + (0.0 if clock.paused else Engine.get_physics_interpolation_fraction() * clock.dt)
+		now = maxf(now, _t)   # pausing drops the part-tick: hold, never step back
+		dt = minf(now - _t, 0.25); _t = now
+	else: _t += dt
 	var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
 	var z := 2.0
 	if cam: z = LagoonWaterField.SURFACE_Y - cam.global_position.y

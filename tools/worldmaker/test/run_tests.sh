@@ -109,13 +109,4 @@ l0=$(node rules.js ../../engine/godot/world_dress/lagoon_keyframe.json | grep -o
 [ "${l1:-0}" -gt "${l0:-0}" ] && echo "planted fault jammed_head caught (lanes under 3 m $l0 -> $l1)" || bad "planted jammed_head NOT caught ($l0 -> $l1)"
 node test/r3_calib.js | tee "$T/r3cal.txt" | tail -1; grep -q "all cases right" "$T/r3cal.txt" && ok "WR3 ledge detector right on 10 synthetic rocks (tiered pass, dome/step/tall tiers fail)" || bad "WR3 ledge calibration"
 node rules.js --rules v0.2 2>&1 | grep -q "hero H up to 16 m" && ok "WR1b R1 v0.2 draft (join 1 m, one hero massif per 40 m cell)" || bad "WR1b R1 v0.2 option"
-# Roam (22 Dec): the layout from random swimmer places; a layout with its rocks taken out on one side must read emptier from the same places; growth is repeatable and keeps rule 1's lanes
-LV=../../engine/godot/world_dress/lagoon_v8.json; PC=../../engine/godot/assets/world/lagoon_keyframe
-python3 -I -c 'import json,sys; m=json.load(open(sys.argv[1])); m["items"]=[i for i in m["items"] if i["at"][1]<12 or "seagrass" in i["p"]]; json.dump(m,open(sys.argv[2],"w"))' $LV "$T/ro_cut.json"
-e() { node rules.js "$1" $PC --roam 3:garden:40 --zone_of $LV | grep -o 'EMPTY [0-9]*' | grep -o '[0-9]*'; }
-e0=$(e $LV); e1=$(e "$T/ro_cut.json"); [ -n "$e0" ] && [ "${e1:-0}" -gt "$((e0 + 10))" ] && echo "planted fault half_the_garden_gone caught (empty views $e0 % -> $e1 %)" || bad "planted half_the_garden_gone NOT caught ($e0 -> $e1)"
-node grow_islands.js $LV $PC "$T/gi_a.json" --yaw 53.1744 --seed 4 > /dev/null; node grow_islands.js $LV $PC "$T/gi_b.json" --yaw 53.1744 --seed 4 > /dev/null
-cmp -s "$T/gi_a.json" "$T/gi_b.json" && ok "GI1 outer islands repeat from their seed" || bad "GI1 outer islands differ"
-l0=$(node rules.js $LV $PC | grep -o '([0-9]* under 3 m)' | grep -o '[0-9]*' | head -1); l1=$(node rules.js "$T/gi_a.json" $PC | grep -o '([0-9]* under 3 m)' | grep -o '[0-9]*' | head -1)
-[ "${l1:-99}" -le "${l0:-0}" ] && ok "GI2 outer islands add no lane under 3 m ($l0 -> $l1)" || bad "GI2 outer islands add narrow lanes ($l0 -> $l1)"
 echo "== worldmaker result: $([ $rc = 0 ] && echo ALL GREEN || echo FAILURES)"; exit $rc

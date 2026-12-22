@@ -15,10 +15,6 @@ World Maker is a level design tool. You write the intent (a world record: rim, p
 3. Run `node worldmaker.js check <export dir>` before you trust a folder. In Godot, `WorldHeight.load_dir()` does the same check.
 4. To make a new ground from a record or a heightmap, run `node lib/bake.js --preset <atoll-maldives|volcanic-high|limestone-coast|deep-canyon|mountain-land> ...`. The usage is in its header.
 
-## An authored place seen from anywhere (22 Dec 2026)
-- `node rules.js <manifest> <pieces dir> --roam 71:garden:150` looks at the layout from 150 random swimmer places and gives the share of empty and flat views (`lib/roam.js`; rocks only, no reef colonies). Use `--zone_of <base manifest>` to stand in the same places for two layouts. Use a new seed for each round.
-- `node grow_islands.js <manifest> <pieces dir> <out.json> --yaw <deg> --seed 1` grows outer islands round the place. The rules are in its header. `--yaw` is the turn the game gives the place (`tools/floor/print_yaw.gd`), which keeps the heads on the drawn floor. A new layout needs a new version number, a new floor pack and reef growth on the new heads.
-
 ## Outputs (format `height-grid/1`, rows = +z south, little-endian)
 - `island_1m_cm.i16`: int16 height in cm.
 - `flank_8m_dm.i16`: int16 height in dm.

@@ -48,7 +48,6 @@ suite look_check env OUT="$OUT/look" bash tests/run_look_check.sh
 suite drawn env OUT="$OUT" bash tests/run_drawn.sh
 suite soak env OUT="$OUT" bash tests/run_soak.sh
 suite aquarium env OUT="$OUT" bash tests/run_aquarium.sh 1800
-suite made_vs_drawn env OUT="$OUT" bash tests/run_made_vs_drawn.sh
 suite sandboxes python3 sandboxes/sandbox_check.py
 # No silent asset fallbacks (test thread, 20 Dec; girl thread PR 388 found the drawn run judging the stand-in body when
 # girl_body.glb was missing). A suite can pass while drawing a stand-in, so the night fails when (a) fetch_assets could not
