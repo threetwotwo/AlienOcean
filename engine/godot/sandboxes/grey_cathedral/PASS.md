@@ -19,3 +19,5 @@ that is open and unannounced from day one.) Only Gary can judge that; these numb
 ## Results
 Round 2 (22 Dec 2026, 18:03Z; the hall's light follows her, clear water under the roof, ground laps the ring's rock): C1 to C10 all pass. Visit 4.3 min; lip to
 hall 20 s; longest stretch with nothing alive 8.8 s; ride 79 s; new parts 0.97 ms a tick on the shared cloud machine (three rays a tick now, one before).
+Joined with the sunnier lagoon light (PR 447, 19:03Z): C1 to C10 pass again. The hall came out darker, so its own numbers went up: dark 0.04 to 0.10, pool 0.2 to 0.5
+(three looks compared from the south seat; the columns must be seen all through the hall).
