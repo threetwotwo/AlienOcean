@@ -2,11 +2,13 @@
 ## stand in for the real ones, and where she starts. GameRoot.kit_level hands it the record (a sandbox's profile.json), so a level
 ## to test an idea is data, never a script. Record ("kit-level/1"), metres, x east / y north / z up from the level's middle,
 ## z 0 = the water's surface:
-##   ground   {file, nx, ny, x0, y0, cell}: heights in cm, int16 little endian, base64 in a text file beside the record, south row first
+##   ground   {file, nx, ny, x0, y0, cell, trail = [[x, y, half width], ...] pale moving sand}: heights in cm, int16 little endian, base64 in a text file beside the record, south row first
 ##   shapes   [[kind, {params}, [x, y, z or null = on the ground], yaw degrees], ...]     kinds: blockout_kit.gd
 ##   colonies [{doing, second (what it does once it knows her), kind, species, label, at: [[x, y], ...], size, coral: [x, y, radius, height] (fish), flow_deg, params, seed}]
 ##   visitors [{doing, second, rolls, scale, species, label, route: [[x, y, z], ...], station: index, start_m, params}]
 ##   schools  [{species, at: [x, y, z], count, seed}]     the fish school sim (GameRoot.schools), a stand-in body where there is no asset
+##   lives    {seed, station, hunts, animals}: animals with wants of their own that live with the rest (blockout_lives.gd, core/m35_lives)
+##   base     another record this one adds to
 ##   items    [{species, label, what, at: [x, y, z]}]          things to take without harm that lie there from the start
 ##   spawn    {at: [x, y, z], yaw: compass degrees she faces}
 class_name BlockoutLevel
@@ -21,6 +23,8 @@ static func load_record(path: String) -> Dictionary:
 	var f := FileAccess.open(path, FileAccess.READ)
 	if f == null: push_error("BlockoutLevel: no record at " + path); return {}
 	var rec: Dictionary = JSON.parse_string(f.get_as_text())
+	if rec.has("base"):                          # a level that is another one with something added (its own keys win)
+		var b := load_record(rec.base); b.merge(rec, true); return b
 	rec["_dir"] = path.get_base_dir()
 	return rec
 
@@ -39,6 +43,7 @@ static func build(parent: Node3D, rec: Dictionary, surface_y: float) -> Dictiona
 			var cm := raw.decode_s16((j * nx + i) * 2)
 			h[(ny - 1 - j) * nx + i] = NAN if cm == -32768 else cm * 0.01 + surface_y        # -32768 = a hole: no ground there (a cave's mouth)
 	var fp := {"nx": nx, "nz": ny, "cell": float(g.cell), "x0": float(g.x0), "z0": -(float(g.y0) + (ny - 1) * float(g.cell)), "h": h}
+	if g.has("trail"): fp.trail = g.trail.map(func(q): return [q[0], -q[1], q[2]])
 	Kit.build(parent, "heightfield", fp)
 	var height := func(x: float, z: float) -> float: return Kit.field_height(fp, x, z)
 	for s in rec.get("shapes", []):
@@ -64,7 +69,7 @@ static func build(parent: Node3D, rec: Dictionary, surface_y: float) -> Dictiona
 			elif c.kind == "roof":                # at: [x, y, z], hiding = pressed up into the dark, off to one side
 				var q := world(a, surface_y); homes.append(q); covers.append(q + Vector3(0.9 * sin(x * 7.0), 0.45, 0.9 * cos(y_ * 7.0)))
 			else:
-				var p := Vector3(x, height.call(x, z), z); homes.append(p); covers.append(p)
+				var p := Vector3(x, float(a[2]) + surface_y if a.size() > 2 else height.call(x, z), z); homes.append(p); covers.append(p)
 		var n = Colony.new()
 		var fd := deg_to_rad(float(c.get("flow_deg", 90.0)))      # compass: where the water comes from
 		n.setup(c.kind, homes, covers, int(c.get("seed", 1)), {"species": c.species, "label": c.label, "size": float(c.get("size", 0.7)), "flow": Vector3(sin(fd), 0, -cos(fd)), "doing": c.get("doing", "feeding"), "second": c.get("second", ""), "params": c.get("params", {})})
@@ -79,6 +84,8 @@ static func build(parent: Node3D, rec: Dictionary, surface_y: float) -> Dictiona
 	for q in rec.get("items", []):               # things to take that lie there from the start
 		var n = Flake.new(); n.species = q.species; n.label = q.label; n.what = q.what; n.position = world(q.at, surface_y)
 		parent.add_child(n); out.plugs.append(n)
+	if rec.has("lives"):                         # free animals that live with the ones above (blockout_lives.gd)
+		var n = load("res://blockout/blockout_lives.gd").new(); n.setup(rec.lives, rec, out, surface_y); parent.add_child(n); out.plugs.append(n)
 	for q in rec.get("schools", []):
 		var c: Dictionary = q.duplicate(); c.erase("at"); c.home = world(q.at, surface_y); out.schools.append(c)
 	out.spawn = world(rec.spawn.at, surface_y); out.yaw = yaw_of(float(rec.spawn.yaw))

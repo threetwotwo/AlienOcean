@@ -19,6 +19,10 @@ On by default with the lagoon's light and air (AO_LAGOON_LIGHT=0 = all before). 
 - ART GAINS, not physics, each with its switch: sun patches 2.7 m wide (manifest "waves" .4; AO_SUN_WAVES=0; in 2.4 m of water they would need waves 25 cm high, the lagoon has 9), the shafts' strength (AO_GOD_WIDE 3; 0 = the true, all but unseen ones), the water's own light x .7 so that open water stays deep blue beside bright sand (AO_SUNNY_GLOW; 1).
 - tools/stage.gd: a round piece of the lagoon, or single pieces, in the game's own light in about 5 minutes (trial rule T7). LIVE=file keeps it up and draws more orders at about a minute a picture.
 
+## Fish that look at you, three stars rebuilt (22 Dec, fish thread)
+- Eyes: near fish follow a swimmer within 2.5 m for a few seconds at a time and glance about otherwise (fish/head_motion.gd 0.2.0 look(), school node `watch` for a scene's target, shader eye_gaze). Test S35.
+- Shipped with a close-up level each: bluestripe snapper (lutjanus_kasmira_nemo r1_dec22), clownfish (amphiprion_ocellaris_nemo r1_dec22, own record), bluefin trevally in its real colours (caranx_melampygus_nemo r3_dec22, supersedes r2_dec22).
+
 ## A fish mouth that opens like a real one (22 Dec, fish thread)
 - The open mouth looked like a duck's bill: the upper jaw was tied to one point of the lower lip and hardly turned. Now the mouth's corner slides forward along the lower jaw, the upper jaw swings upright and out, a skin closes the side, and the throat drops as one bag from a hinge further back (maker pose_head.py, pose.py; tests test_the_corner_slides_along_the_lower_jaw, test_the_throat_bar_drops...).
 - Heads move in the game without a skeleton: strike, yawn, startle, threat, curious look (maker head_clip.py, game fish/head_motion.gd), nearest fish levels only. tools/fish_close.gd AO_CLOSE_HEAD="feed@0.12" shows a moment.
