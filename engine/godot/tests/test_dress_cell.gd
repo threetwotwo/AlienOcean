@@ -111,6 +111,7 @@ func _coat_map_checks() -> void:
 	var c := DressCell.new(); c.tex_dir = "res://assets/world/worldtex"; c.baked_dir = d
 	var a := c._baked_material("v8_head_map"); var b := c._baked_material("v8_head_plain")
 	check("D10 a rock with a coat map draws the map", a != null and a.get_shader_parameter("use_bake_bc") == 1.0 and a.get_shader_parameter("bake_bc") is Texture2D)
+	check("D10 and takes the grown rock's own arm's-length skin", a != null and a.get_shader_parameter("tile_a") == 0.60 and a.get_shader_parameter("top_mix") == 0.0 and a.get_shader_parameter("det_a_bc") is Texture2D)
 	check("D10 a rock without one keeps its vertex colour", b != null and b.get_shader_parameter("use_bake_bc") != 1.0)
 	c.free()
 

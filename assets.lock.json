@@ -667,6 +667,20 @@
    "built_by": "world textures v12 (shot_assets/worldtex)"
   },
   {
+   "path": "engine/godot/assets/world/worldtex/T_Rock_Grown_BC.png",
+   "md5": "5df766369defcc85ec24aa2ad562d50b",
+   "bytes": 226229,
+   "store": "project files plans/engine_godot/shot_assets/worldtex/",
+   "built_by": "tools/reef_rock/skin_tile.py 0.1.0 (grown rock's arm's-length skin)"
+  },
+  {
+   "path": "engine/godot/assets/world/worldtex/T_Rock_Grown_ORM.png",
+   "md5": "8339d0fd2e2fe778d9d22391f248f482",
+   "bytes": 439822,
+   "store": "project files plans/engine_godot/shot_assets/worldtex/",
+   "built_by": "tools/reef_rock/skin_tile.py 0.1.0 (grown rock's arm's-length skin)"
+  },
+  {
    "path": "engine/godot/assets/world/worldtex/T_Rock_Reef_Base_BC.png",
    "md5": "9afd93217583550fe5fc0f8627c8a8c6",
    "bytes": 3361442,
