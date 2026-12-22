@@ -73,6 +73,7 @@ func read(k: String) -> float:
 		"aor": return wr.cortao_fx.radius
 		"pan": return wr.light.directional_shadow_pancake_size
 	k = SHORT.get(k, k)
+	if WorldRoot.UNDER.has(k): return WorldRoot.UNDER[k][0]
 	return _now.get(k, WorldRoot.global_start.get(k, 0.0))
 
 func put(k: String, v: float) -> void:
@@ -114,6 +115,7 @@ func put(k: String, v: float) -> void:
 		_: _glob(SHORT.get(k, k), v)
 
 func _glob(k: String, v: float) -> void:
+	if WorldRoot.UNDER.has(k): WorldRoot.UNDER[k][0] = v; return   # the world sets it every frame, by the sun
 	RenderingServer.global_shader_parameter_set(k, v); _now[k] = v
 
 func _sea() -> void:   # the drawn sea again, from the changed spectrum
