@@ -21,7 +21,7 @@ function fromManifest(file, piecesDir, style) {
     let top = -1e9, base = 1e9;
     for (let v = 0; v < g.pos.length; v += 3) { const px = g.pos[v] * k, py = g.pos[v + 1] * k, pz = g.pos[v + 2] * k;
       pos[v] = c * px + s * pz + x; pos[v + 1] = py + z; pos[v + 2] = -s * px + c * pz - y; top = Math.max(top, pos[v + 1]); base = Math.min(base, pos[v + 1]); }
-    if (g.idx.length) (role === "grass" ? grass : forms).push({ name: p, role, pos, idx: g.idx, top, base }); }
+    if (g.idx.length) (role === "grass" ? grass : forms).push({ name: p, role, outer: /^outer/.test(it.role || ""), pos, idx: g.idx, top, base }); }
   const K = v => [v[0], v[2], -v[1]], cams = Object.entries(M.cams || {}).map(([name, c]) => ({ name, at: K(c.at), look: K(c.look), vfov: c.vfov || 50 }));
   // the player view (coherence_shots: the girl swims the lane [0.5, -1.5] -> [-5.2, 7.4] at 1 m; the game camera ~3 m behind her)
   const gl = M.girl_lane, la = gl ? gl.from.slice(0, 2) : [0.5, -1.5], lb = gl ? gl.to.slice(0, 2) : [-5.2, 7.4],   /* m.girl_lane (manifest v0.3.2+), else v7c's lane, like coherence_shots */ ld = Math.hypot(lb[0] - la[0], lb[1] - la[1]), u = [(lb[0] - la[0]) / ld, (lb[1] - la[1]) / ld], gm = [la[0] + u[0] * 3, la[1] + u[1] * 3];
