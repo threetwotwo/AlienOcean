@@ -433,7 +433,7 @@ static func _trail(vs: PackedVector3Array, line: Array) -> PackedColorArray:
 	return o
 
 ## Real rock as a grey shape: a mesh file written by tools/blockout/cave_level.py (gzip in base64: nv, nt as int32, then nv x 3
-## int16 cm, nv x 3 int8 normals, nt x 3 uint16; x east, y north, z up), solid from both sides. Without a file: a small arch of boxes.
+## int16 cm, nv x 3 int8 normals, nt x 3 uint16; x east, y north, z up), solid from both sides; pale = a bank of sand. Without a file: a small arch of boxes.
 static func _rock(world: Node3D, p: Dictionary) -> void:
 	if not p.has("file"):
 		box(world, Vector3(-1.5, 1.0, 0), Vector3(0.8, 2.0, 0.8)); box(world, Vector3(1.5, 1.0, 0), Vector3(0.8, 2.0, 0.8)); box(world, Vector3(0, 2.3, 0), Vector3(3.8, 0.6, 0.8)); return
@@ -451,7 +451,9 @@ static func _rock(world: Node3D, p: Dictionary) -> void:
 	var arr := []; arr.resize(Mesh.ARRAY_MAX); arr[Mesh.ARRAY_VERTEX] = vs; arr[Mesh.ARRAY_NORMAL] = ns; arr[Mesh.ARRAY_INDEX] = ix
 	var m := ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
 	var sb := StaticBody3D.new(); sb.name = "Rock"; sb.collision_layer = 1
-	var mi := MeshInstance3D.new(); mi.mesh = m; mi.material_override = grey_material(); sb.add_child(mi)
+	var mat := grey_material()
+	if p.get("pale", false): mat = mat.duplicate(); mat.set_shader_parameter("base", Color(0.90, 0.88, 0.80))      # a bank of sand
+	var mi := MeshInstance3D.new(); mi.mesh = m; mi.material_override = mat; sb.add_child(mi)
 	var cp := ConcavePolygonShape3D.new(); cp.backface_collision = true; cp.set_faces(fs)
 	var cs := CollisionShape3D.new(); cs.shape = cp; sb.add_child(cs); world.add_child(sb)
 

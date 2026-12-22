@@ -69,7 +69,7 @@ static func build(parent: Node3D, rec: Dictionary, surface_y: float) -> Dictiona
 			elif c.kind == "roof":                # at: [x, y, z], hiding = pressed up into the dark, off to one side
 				var q := world(a, surface_y); homes.append(q); covers.append(q + Vector3(0.9 * sin(x * 7.0), 0.45, 0.9 * cos(y_ * 7.0)))
 			else:
-				var p := Vector3(x, height.call(x, z), z); homes.append(p); covers.append(p)
+				var p := Vector3(x, float(a[2]) + surface_y if a.size() > 2 else height.call(x, z), z); homes.append(p); covers.append(p)
 		var n = Colony.new()
 		var fd := deg_to_rad(float(c.get("flow_deg", 90.0)))      # compass: where the water comes from
 		n.setup(c.kind, homes, covers, int(c.get("seed", 1)), {"species": c.species, "label": c.label, "size": float(c.get("size", 0.7)), "flow": Vector3(sin(fd), 0, -cos(fd)), "doing": c.get("doing", "feeding"), "second": c.get("second", ""), "params": c.get("params", {})})

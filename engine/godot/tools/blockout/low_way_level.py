@@ -4,31 +4,17 @@
 the floor she swims over, `Z` = the same with the roofs on). The two rooms with a roof are grown here as one solid minus one void, from
 the cut-open picture of the First Cave (plans/open_world_map/INSIDE.md) and the real line of the crack (low.json).
 Usage: low_way_level.py <world.npz> <low.json> [out dir]      needs numpy, scipy, scikit-image"""
-import base64, gzip, json, math, os, sys
+import base64, json, math, os, sys
 import numpy as np
 from scipy.ndimage import gaussian_filter, map_coordinates, median_filter, percentile_filter, minimum_filter, distance_transform_edt
-from skimage.measure import marching_cubes
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from grey_rock import CELL, mesh, noise, smax, write_rock
 MID = (240.0, -112.0)
 X, Y = (-140, 138), (-62, 66)                     # ground cut out, from the middle
-CELL = 0.5                                        # m: the rock's grid
 SAND = .05                                        # m: the sand lies this much over the rock's floor
 CAVE = dict(at=(258.0, -131.0), half=(14.0, 9.6), floor=-19.6, roof=-4.8, seat=-11.2)
 NARROW = {"from": 90, "to": 168, "wide": [[78, 4.5], [90, 3.6], [100, 1.75], [120, 1.55], [128, 1.5], [137, 1.3], [145, 1.5], [158, 3.1], [170, 3.1]], "pockets": [[97, 2.7], [153, 3.4]], "jammed": [[121, 2.0, 1.7], [136, 2.6, 1.3]]}      # numbers = points on the crack's line, 0.5 m apart
 CHIM = dict(at=(117.0, -90.0), top=-3.4, r=(5.6, 8.8), shaft=2.6, door=(125.0, -97.0, -13.9))
-
-def noise(shape, lam, seed):                      # smooth value noise, lam in cells, sd 1
-    r = np.random.default_rng(seed); n = [int(math.ceil(s / lam)) + 4 for s in shape]; g = r.standard_normal(n)
-    out = map_coordinates(g, np.meshgrid(*[np.arange(s) / lam + 1.5 for s in shape], indexing="ij"), order=3, mode="reflect"); return out / out.std()
-def smax(a, b, k): h = np.clip(.5 + .5 * (a - b) / k, 0, 1); return b * (1 - h) + a * h + k * h * (1 - h)
-def smin(a, b, k): return -smax(-a, -b, k)
-
-def mesh(sd, o):                                  # solid where sd > 0; o = map x, y, z of cell 0
-    v, t, _, _ = marching_cubes(np.pad(sd, 1, constant_values=-1.0), 0.0, spacing=(CELL,) * 3); v = v - CELL + np.array(o); t = t[:, ::-1]
-    n = np.zeros_like(v); f = np.cross(v[t[:, 1]] - v[t[:, 0]], v[t[:, 2]] - v[t[:, 0]])
-    for k in range(3): np.add.at(n, t[:, k], f)
-    n /= np.linalg.norm(n, axis=1, keepdims=True) + 1e-9; c = v[t].mean(1) + n[t].mean(1) * .3      # normals must point out of the rock
-    if map_coordinates(sd, ((c - np.array(o)) / CELL).T, order=1, mode="nearest").mean() > map_coordinates(sd, ((v[t].mean(1) - np.array(o)) / CELL).T, order=1, mode="nearest").mean(): n = -n; t = t[:, ::-1]
-    return v, n, t
 
 def main():
     W = np.load(sys.argv[1]); Z, Zin = W["Z"].astype(float), W["Zin"].astype(float); low = np.array(json.load(open(sys.argv[2])))
@@ -100,10 +86,8 @@ def main():
     r2 = np.hypot(xx - hx, yy - hy); bed = float(np.percentile(Zin[(r2 > 11) & (r2 < 15)], 30)); G = np.where(r2 < 13, np.minimum(G, np.minimum(bed, -16.4) - .1 + np.clip(r2 - 11, 0, 9) * .4), G)
     # ---- write ---------------------------------------------------------------------------------------------------------------------------
     nx, ny = X[1] - X[0] + 1, Y[1] - Y[0] + 1; x0, y0 = int(MID[0] + X[0]), int(MID[1] + Y[0]); g = G[y0 + 460:y0 + 460 + ny, x0 + 640:x0 + 640 + nx]
-    open(os.path.join(out, "ground.b64"), "w").write(base64.b64encode(np.round(g * 100).astype("<i2").tobytes()).decode()); P, N, T = [], [], []; k = 0
-    for v_, n_, t_ in parts: P.append(v_ - np.array([MID[0], MID[1], 0])); N.append(n_); T.append(t_ + k); k += len(v_)
-    P, N, T = np.vstack(P), np.vstack(N), np.vstack(T); assert len(P) < 65536, len(P)
-    raw = np.array([len(P), len(T)], "<i4").tobytes() + np.round(P * 100).astype("<i2").tobytes() + np.round(N * 127).astype("i1").tobytes() + T.astype("<u2").tobytes(); open(os.path.join(out, "rock.b64"), "w").write(base64.b64encode(gzip.compress(raw, 9)).decode())
+    open(os.path.join(out, "ground.b64"), "w").write(base64.b64encode(np.round(g * 100).astype("<i2").tobytes()).decode())
+    nv, nt = write_rock(parts, os.path.join(out, "rock.b64"), MID)
     l = lambda x, y, z: [round(x - MID[0], 1), round(y - MID[1], 1), round(z, 1)]; z = lambda x, y: float(at(G, [x], [y])[0]); r = np.random.default_rng(4)
     c = lambda u_, v_, z_: l(cx + u_ * d_[0] + v_ * nrm[0], cy + u_ * d_[1] + v_ * nrm[1], z_)                     # a place in the cave: along, left, height
     C, S = [], []
@@ -135,6 +119,6 @@ def main():
             "ground": {"file": "ground.b64", "nx": nx, "ny": ny, "x0": X[0], "y0": Y[0], "cell": 1.0, "trail": trail}, "spawn": {"at": l(368, -95.5, -17.2), "yaw": 268}, "shapes": SH, "colonies": C, "visitors": V, "schools": S, "items": [{"species": "nurse_shark", "label": "Tawny nurse shark", "what": "lost tooth", "at": it}],
             "line": [l(*p) for p in L[::8]], "cave_at": c(0, 0, zc), "beam": c(0, -.5, -15.5), "seat": c(-1, 5.2, CAVE["seat"] + 1.5), "door_in": c(-12.6, 0, -16.5), "door_out": c(12.6, 0, -16.5), "gate": l(L[kg, 0], L[kg, 1], L[kg, 2] + 2), "narrows": [l(*L[k]) for k in range(107, 138, 5)], "chimney": l(hx, hy, -10), "along": [round(float(d_[0]), 3), round(float(d_[1]), 3)]}
     json.dump(prof, open(os.path.join(out, "profile.json"), "w"), separators=(",", ":"))
-    print("rock", len(P), len(T), os.path.getsize(os.path.join(out, "rock.b64")) // 1000, "kB; cave: way on", d_.round(2), "left", nrm.round(2), "floor under the seat", round(z(*(np.array(CAVE["at"]) + nrm * 7)), 1), {k_: prof[k_] for k_ in ("cave_at", "beam", "seat", "door_in", "door_out")}, "sharks", ns, "tooth", it)
+    print("rock", nv, nt, os.path.getsize(os.path.join(out, "rock.b64")) // 1000, "kB; cave: way on", d_.round(2), "left", nrm.round(2), "floor under the seat", round(z(*(np.array(CAVE["at"]) + nrm * 7)), 1), {k_: prof[k_] for k_ in ("cave_at", "beam", "seat", "door_in", "door_out")}, "sharks", ns, "tooth", it)
 
 main()
