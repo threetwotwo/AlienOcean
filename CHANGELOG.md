@@ -5,6 +5,16 @@ Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory inde
 day the milestone was reached.
 
 
+## Seagrass can sway in the water's own current (22 Dec, lagoon surfaces thread, off by default)
+- AO_GRASS_FLOW=1: the blades answer the same current that carries the girl, the fish and the particles (LagoonCurrent), on the game clock, instead of two fixed sines. New core/world/plant_sway.gd + look/water_sway.gdshaderinc: the exact answer of a damped spring to each of the swell's 16 strongest waves, so nothing is stepped and nothing can jitter; a blade comes back to rest over about 3 s. Any rooted soft thing can use it. tests/test_plant_sway.gd (planted fault: no lag).
+- The lagoon's swell height is one setting, WorldRoot.swell_hs (0.03 m; AO_SWELL_HS for a trial), for the drawn sea and the current alike.
+- Trial style nemo_tile2: the blades narrow into the sand (they stood on feet as wide as themselves, seen from inside the meadow).
+
+## The lagoon stops compiling the aquarium's enclosed-water code (22 Dec, 60 fps thread)
+- look/water_box.gdshaderinc is empty by default; the first tank to register turns it into #define AO_WATER_BOX and Godot recompiles the shaders that include it. The tank tests, tank lamps and reflections, the net under tank lamps and the port view sit behind it. The game code calls the same names either way.
+- Cloud waterline render (lavapipe, one run each): peak memory 15.2 -> 12.9 GB, time 34 -> 17 min. Same pictures: 'above' within 4/255, 'low' within 6/255 on 149 pixels where one school had drifted. No Mac timing yet.
+- tests/test_water_box.gd (no tank / a tank enters / it leaves), run by tests/run_aquarium.sh. Closes HARD_PROBLEMS box-path-cost.
+
 ## The lagoon's swell keeps its period (22 Dec, lagoon surfaces thread)
 - The 12 s swell swung over 35 to 46 s inside the lagoon, for the girl, the fish, the drifting particles and the drawn sea: the spectrum took the swell's wavelength from deep water (224 m) and its speed from the 2.4 m lagoon. A real swell keeps its period and shortens to 57 m. Fixed in SeaSpectrum.spectrum and its GPU copy look/sea_spectrum.glsl; the open sea is unchanged. LagoonCurrent also reads each spectrum cell at 5 points, since the swell's peak is narrower than a cell.
 - Water at swimmer depth: 0.89 -> 1.52 cm/s rms, a wave every 10 s instead of 20. The drawn sea keeps its height (0.049 m) and slope (0.091). New check C10 in tests/test_lagoon_current.gd.

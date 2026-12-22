@@ -444,6 +444,9 @@ func adopt_grass() -> GrassField:
 	grass.girl_fn = func(): return girl.centre()
 	grass.girl_capsule_fn = func(): return [girl.capsule.centre, girl.capsule.axis, girl.capsule.half_len] if not girl.pose.is_empty() else [girl.centre(), Vector3.UP, 0.3]
 	grass.schools = school_nodes
+	if OS.get_environment("AO_GRASS_FLOW") == "1":   # trial: the meadow sways in the water's own current, on the game clock, between ticks as drawn
+		grass.flow = world_root.water.flow
+		grass.time_fn = func(): return clock.t - (1.0 - Engine.get_physics_interpolation_fraction()) / Engine.physics_ticks_per_second
 	grass.adopt(lagoon)
 	if OS.get_environment("AO_GRASS") == "0": grass.set_enabled(false)
 	return grass
