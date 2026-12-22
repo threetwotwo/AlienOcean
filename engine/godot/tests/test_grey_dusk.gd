@@ -24,6 +24,7 @@ func _initialize() -> void:
 	var a := OS.get_cmdline_user_args(); var k := a.find("--from")
 	if k < 0: return
 	g.start_hour = 18.0 + float(a[k + 1]) / 60.0
+	if "--seat" in a: plan = [["go", w(-17.9, -24.0, -2.2), 0.4, 0.8], ["wait", func(): return false, 400.0, func(): return w(-12.0, -17.6, -2.2)]]; return      # only the last part: she hangs still beside the notch
 	if float(a[k + 1]) > 0.0: plan = plan.slice(plan.find(["mark", "down to the door"]))
 
 func _calm() -> Array:
@@ -48,3 +49,14 @@ func _live() -> Array:
 	var l := super._live(); var s = _shift().shift
 	for k in range(0, s.n, 4): l.append([s.pos[k], "soldierfish"])
 	return l
+
+## --lens x y z  lx ly lz  fov: the film is taken by a second camera that stands there (record frame); the visit itself stays the same. For showing only.
+var lens: Camera3D = null
+func _process(d: float) -> bool:
+	var a := OS.get_cmdline_user_args(); var k := a.find("--lens")
+	if k >= 0 and lens == null and g != null and g.ready_done and m.kit != null:
+		lens = Camera3D.new(); lens.fov = float(a[k + 7]); lens.near = 0.05; lens.environment = g.cam.environment; lens.attributes = g.cam.attributes; root.add_child(lens)
+		lens.look_at_from_position(w(float(a[k + 1]), float(a[k + 2]), float(a[k + 3])), w(float(a[k + 4]), float(a[k + 5]), float(a[k + 6]))); lens.current = true
+		RenderingServer.frame_pre_draw.connect(func(): g.girl.head_visible = true; g.girl.draw(1.0))
+		for n in root.find_children("*", "CanvasLayer", true, false): n.visible = false
+	return super._process(d)

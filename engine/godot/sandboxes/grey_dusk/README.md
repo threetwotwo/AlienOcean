@@ -9,4 +9,5 @@ then hang still beside the notch in the rim. Rushing at the door keeps them in.
 Nothing knows the time. Each fish knows the light on its own eye, whom it sees leaving, and her (`core/m35_lives/shift.gd`; day fish: `bed_lux` in
 `core/m08_wary/wary_colony.gd`). So a cloudy evening comes earlier, by itself.
 Composition only: `profile.json` adds to `grey_cathedral`'s record (`base`, `more`). Test: `tests/run_grey_dusk.sh` (PASS.md).
+In the dark the water glows for a moment where something stirs it (`blockout_stir.gd`): the waiting fish glitter, and so does she when she hurries.
 Not in yet: a night cast for the rest of the garden, hunters at twilight, her lamp, real bodies.

@@ -4,11 +4,11 @@
 ## Our guesses: STRENGTH (what a fish's wake gives in all, the single flash is brighter), how many flashes a metre.
 extends MultiMeshInstance3D
 
-const MOST := 1600
-const STRENGTH := 2.2                # cd/m2
+const MOST := 2400
+const STRENGTH := 4.0                # cd/m2
 const FADE := 0.30                   # s
 const FROM_V := 0.25                 # m/s: slower water does not set them off (0.24 Pa of shear)
-const PER_M := 9.0                   # flashes along one metre of way at full strength
+const PER_M := 14.0                  # flashes along one metre of way at full strength
 var now := 0.0
 var _k := 0
 var _rng := RandomNumberGenerator.new()
