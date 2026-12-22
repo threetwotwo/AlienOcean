@@ -82,8 +82,28 @@ const STYLES := {
 				"col_old": Color(0.50, 0.60, 0.38), "col_margin": Color(0.62, 0.68, 0.48), "tile_col_mix": 0.15, "saturation": 0.9, "min_px": 3.5,
 				"thin_start": 2.5, "thin_end": 12.0, "root_dust": 0.65, "backlight_tint": Color(0.30, 0.62, 0.36),
 				"col_brown": Color(0.36, 0.44, 0.24)}},   # A18 gate view (meadow tan-yellow against the sun): green transmission + olive-green ageing
+	# tile (22 Dec, key frame parity): each blade as the dressing tile drew it (the Blender key frame's meadow): its own root, comb
+	# direction, length, bend and width from BLADES, so the game's meadow and the key frame's are the same plants. Colours: the tiles'.
+	"nemo_tile": {"tile_blades": true, "w": 0.014, "keep": 1.0, "n": [1, 1], "fan": 0.0, "gap": 0.0,
+		"par": {"col_root": Color(0.506, 0.570, 0.473), "col_mid": Color(0.459, 0.594, 0.389), "col_tip": Color(0.519, 0.665, 0.414), "col_old": Color(0.519, 0.665, 0.414), "col_brown": Color(0.519, 0.665, 0.414), "col_margin": Color(0.50, 0.66, 0.46),
+				"tile_col_mix": 0.5, "saturation": 1.0, "min_px": 1.2, "thin_start": 8.0, "thin_end": 30.0, "tile_blades": 1.0, "blade_w": 0.014,
+				"up_mix": 0.5, "root_ao": 0.45, "backlight_tint": Color(0.30, 0.62, 0.36)}},
 }
 var style: Dictionary = STYLES.get((OS.get_environment("AO_GRASS_STYLE") if OS.get_environment("AO_GRASS_STYLE") != "" else AoStyle.current()).replace("nemo_g2", "nemo"), {})   # AO_GRASS_STYLE: a trial variant judged blind before it replaces the style's own (nemo_g2 = now nemo)
+
+const BLADES := "res://world_dress/grass_blades.json"   # tools/lagoon_dress/grass_blades.py
+var _blade_table := {}
+
+## The tile's own blades as [root (world), direction (world xz), length, bend, width, colour]; [] when the table has no such tile.
+func _tile_blades(mi: MeshInstance3D) -> Array:
+	if _blade_table.is_empty(): _blade_table = JSON.parse_string(FileAccess.get_file_as_string(BLADES)).tiles
+	var nm := String(mi.name)
+	var xf := mi.global_transform; var s := xf.basis.get_scale().y
+	var out := []
+	for r in _blade_table.get(nm, []):
+		var d := xf.basis * Vector3(r[3], 0.0, r[4])
+		out.append([xf * Vector3(r[0], r[1], r[2]) - Vector3(0, 0.02, 0), Vector2(d.x, d.z).normalized(), float(r[5]) * s, float(r[6]), float(r[7]) * s, Color(r[8], r[9], r[10])])
+	return out
 
 static func blade_mesh(segments := 6, blade_w := BLADE_W, root_taper := 0.0) -> ArrayMesh:
 	## one blade, 1 m tall (scaled per instance), BLADE_W wide at the root tapering to a point; a slight natural curl forward.
@@ -112,17 +132,23 @@ func adopt(root: Node) -> void:
 	var t0 := Time.get_ticks_usec()
 	if material == null:
 		material = ShaderMaterial.new(); material.shader = load(SHADER)
-	var blade := blade_mesh(6, float(style.get("w", BLADE_W)), float(style.get("root_taper", 0.0)))
+	var segs := 8 if style.has("tile_blades") else 6   # the long bent blades need two more steps to read as a curve
+	var blade := blade_mesh(segs, float(style.get("w", BLADE_W)), float(style.get("root_taper", 0.0)))
 	for k in style.get("par", {}): material.set_shader_parameter(k, style.par[k])
 	for mi in root.find_children("*", "MeshInstance3D", true, false):
 		if not "seagrass" in String(mi.name).to_lower() or not mi.visible or mi.mesh == null: continue
-		var roots := _roots(mi)
-		if roots.is_empty(): continue
+		var own := _tile_blades(mi) if style.has("tile_blades") else []
+		var roots := _roots(mi) if own.is_empty() else []
+		if roots.is_empty() and own.is_empty(): continue
+		if style.has("tile_blades") and own.is_empty(): print("GRASS no blade table for ", mi.name, " roots ", roots.size())
 		# each root is a shoot of 1-2 leaves. Art direction (key frame v7c; Gary 28 Nov "too noisy"): the meadow reads as one
 		# combed mass, every leaf facing and drooping down the current with small jitter, not a random criss-cross of spikes
 		var cur := Vector2(current_dir.x, current_dir.y).normalized()
 		var yaw_cur := atan2(cur.x, cur.y)             # the blade curls toward local +z; yaw so +z points down the current
 		var leaves := []
+		for r in own:
+			var b := Basis(Vector3.UP, atan2(r[1].x, r[1].y)).scaled_local(Vector3(r[4] / float(style.w), r[2], 1.0))   # +z down the blade's own comb
+			leaves.append([Transform3D(b, r[0]), r[5], Color(_f32(_rng.randf() * TAU), _rng.randf_range(0.8, 1.25), r[3], r[2])])
 		for r in roots:
 			if not style.is_empty() and _rng.randf() > float(style.keep): continue   # style clumps: fewer roots, more leaves each
 			var p: Vector3 = r[0] + Vector3(_rng.randf_range(-0.015, 0.015), 0.0, _rng.randf_range(-0.015, 0.015))
@@ -141,7 +167,8 @@ func adopt(root: Node) -> void:
 		for l in leaves:
 			var o: Vector3 = (l[0] as Transform3D).origin
 			lo = lo.min(o); hi = hi.max(o + Vector3(0, (l[2] as Color).a, 0))
-		var box := AABB(lo - Vector3(0.5, 0.2, 0.5), hi - lo + Vector3(1.0, 0.4, 1.0))
+		var reach := 0.5 if own.is_empty() else 1.4   # a tile blade's tip rests up to its own length downstream
+		var box := AABB(lo - Vector3(reach, 0.2, reach), hi - lo + Vector3(2.0 * reach, 0.4, 2.0 * reach))
 		# one set per tier: tier i holds the blades whose rank < share_i (the ones the shader can still keep once every blade of the
 		# tile is past the distance where k = share_i). Godot measures visibility range to the box centre, so each switch is pushed
 		# out by the box's half diagonal. Every set keeps a blade by the same rank test, so a switch never changes the picture.
@@ -162,7 +189,7 @@ func adopt(root: Node) -> void:
 		mi.visible = false
 		var src_tris: int = mi.mesh.get_faces().size() / 3
 		tiles.append({"src": mi, "mmi": mmi, "sets": sets, "aabb": mmi.custom_aabb, "blades": leaves.size(), "leaves": leaves, "seated": false})
-		stats.tiles += 1; stats.blades += leaves.size(); stats.src_tris += src_tris; stats.tris += leaves.size() * 12
+		stats.tiles += 1; stats.blades += leaves.size(); stats.src_tris += src_tris; stats.tris += leaves.size() * segs * 2
 		var gb := mmi.custom_aabb.grow(1.2)   # wide enough that a fish arriving cannot reach a blade yet (no pop)
 		_union = gb if _boxes.is_empty() else _union.merge(gb)
 		_boxes.append(gb)
