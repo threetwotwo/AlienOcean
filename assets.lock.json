@@ -801,52 +801,52 @@
   },
   {
    "path": "engine/godot/assets/look_refs/school_above_f0060.png",
-   "md5": "682aae2e74d260b001c019575eb0637b",
-   "bytes": 708050,
-   "store": "project files plans/look_refs/style_table_off/",
-   "built_by": "LC1 renders of the waterline frames and the school from above on main 11cbabb with the style A colour table off (AO_STYLE_LUT default), 22 Dec, look thread. Against the last refs: waterline above up to 3.4 dE (1-3 of 480 blocks), low_behind up to 6.9 dE (267-270 blocks: the green comes out of the picture and the sky turns from teal to blue), school 6.4 dE (38 blocks); before/after in the store"
+   "md5": "3274931ffc79026807072b5c7daef4c7",
+   "bytes": 707786,
+   "store": "project files plans/look_refs/swell9_rock_coral/",
+   "built_by": "LC1 renders of the waterline frames and the school from above with the 9 cm swell (Gary's pick, 22 Dec), the rocks' relief and the coral feet (PR 419) on main 8e5ec5c (PR 425 reef), lagoon surfaces thread. Against the last refs: waterline above up to 2.8 dE (0 blocks over 3), low_behind 3.5-5.9 dE (2-3 of 480 blocks: a coral moved onto its rock), school 3.5 dE (17 blocks: the surface moves); before/after in the store"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_above_0.png",
-   "md5": "cfe03a340311644b2c98e94d3067c776",
-   "bytes": 622002,
-   "store": "project files plans/look_refs/style_table_off/",
-   "built_by": "LC1 renders of the waterline frames and the school from above on main 11cbabb with the style A colour table off (AO_STYLE_LUT default), 22 Dec, look thread. Against the last refs: waterline above up to 3.4 dE (1-3 of 480 blocks), low_behind up to 6.9 dE (267-270 blocks: the green comes out of the picture and the sky turns from teal to blue), school 6.4 dE (38 blocks); before/after in the store"
+   "md5": "3bc8beccc66d3135e385a13a6f84e747",
+   "bytes": 622624,
+   "store": "project files plans/look_refs/swell9_rock_coral/",
+   "built_by": "LC1 renders of the waterline frames and the school from above with the 9 cm swell (Gary's pick, 22 Dec), the rocks' relief and the coral feet (PR 419) on main 8e5ec5c (PR 425 reef), lagoon surfaces thread. Against the last refs: waterline above up to 2.8 dE (0 blocks over 3), low_behind 3.5-5.9 dE (2-3 of 480 blocks: a coral moved onto its rock), school 3.5 dE (17 blocks: the surface moves); before/after in the store"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_above_1.png",
-   "md5": "6d5a71207349102a6af5ad8d32da18b9",
-   "bytes": 627972,
-   "store": "project files plans/look_refs/style_table_off/",
-   "built_by": "LC1 renders of the waterline frames and the school from above on main 11cbabb with the style A colour table off (AO_STYLE_LUT default), 22 Dec, look thread. Against the last refs: waterline above up to 3.4 dE (1-3 of 480 blocks), low_behind up to 6.9 dE (267-270 blocks: the green comes out of the picture and the sky turns from teal to blue), school 6.4 dE (38 blocks); before/after in the store"
+   "md5": "61246afa6e666849ba00b90f64d3729b",
+   "bytes": 627503,
+   "store": "project files plans/look_refs/swell9_rock_coral/",
+   "built_by": "LC1 renders of the waterline frames and the school from above with the 9 cm swell (Gary's pick, 22 Dec), the rocks' relief and the coral feet (PR 419) on main 8e5ec5c (PR 425 reef), lagoon surfaces thread. Against the last refs: waterline above up to 2.8 dE (0 blocks over 3), low_behind 3.5-5.9 dE (2-3 of 480 blocks: a coral moved onto its rock), school 3.5 dE (17 blocks: the surface moves); before/after in the store"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_above_2.png",
-   "md5": "a1036afe270ad6bd4efa87cb96b23c1d",
-   "bytes": 621551,
-   "store": "project files plans/look_refs/style_table_off/",
-   "built_by": "LC1 renders of the waterline frames and the school from above on main 11cbabb with the style A colour table off (AO_STYLE_LUT default), 22 Dec, look thread. Against the last refs: waterline above up to 3.4 dE (1-3 of 480 blocks), low_behind up to 6.9 dE (267-270 blocks: the green comes out of the picture and the sky turns from teal to blue), school 6.4 dE (38 blocks); before/after in the store"
+   "md5": "e7b9be7c8f30c73e58d7ab88b1abad7f",
+   "bytes": 622055,
+   "store": "project files plans/look_refs/swell9_rock_coral/",
+   "built_by": "LC1 renders of the waterline frames and the school from above with the 9 cm swell (Gary's pick, 22 Dec), the rocks' relief and the coral feet (PR 419) on main 8e5ec5c (PR 425 reef), lagoon surfaces thread. Against the last refs: waterline above up to 2.8 dE (0 blocks over 3), low_behind 3.5-5.9 dE (2-3 of 480 blocks: a coral moved onto its rock), school 3.5 dE (17 blocks: the surface moves); before/after in the store"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_low_behind_0.png",
-   "md5": "c423970232e28f1383c28b4071cd9725",
-   "bytes": 523666,
-   "store": "project files plans/look_refs/style_table_off/",
-   "built_by": "LC1 renders of the waterline frames and the school from above on main 11cbabb with the style A colour table off (AO_STYLE_LUT default), 22 Dec, look thread. Against the last refs: waterline above up to 3.4 dE (1-3 of 480 blocks), low_behind up to 6.9 dE (267-270 blocks: the green comes out of the picture and the sky turns from teal to blue), school 6.4 dE (38 blocks); before/after in the store"
+   "md5": "c3ee105f0a945e30f05176f2a2b65e4a",
+   "bytes": 522747,
+   "store": "project files plans/look_refs/swell9_rock_coral/",
+   "built_by": "LC1 renders of the waterline frames and the school from above with the 9 cm swell (Gary's pick, 22 Dec), the rocks' relief and the coral feet (PR 419) on main 8e5ec5c (PR 425 reef), lagoon surfaces thread. Against the last refs: waterline above up to 2.8 dE (0 blocks over 3), low_behind 3.5-5.9 dE (2-3 of 480 blocks: a coral moved onto its rock), school 3.5 dE (17 blocks: the surface moves); before/after in the store"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_low_behind_1.png",
-   "md5": "4cd5ba7a90d659b1965f8c6c55141ce3",
-   "bytes": 525416,
-   "store": "project files plans/look_refs/style_table_off/",
-   "built_by": "LC1 renders of the waterline frames and the school from above on main 11cbabb with the style A colour table off (AO_STYLE_LUT default), 22 Dec, look thread. Against the last refs: waterline above up to 3.4 dE (1-3 of 480 blocks), low_behind up to 6.9 dE (267-270 blocks: the green comes out of the picture and the sky turns from teal to blue), school 6.4 dE (38 blocks); before/after in the store"
+   "md5": "df6fe96133c334be7b3c82da9c7aeb03",
+   "bytes": 524813,
+   "store": "project files plans/look_refs/swell9_rock_coral/",
+   "built_by": "LC1 renders of the waterline frames and the school from above with the 9 cm swell (Gary's pick, 22 Dec), the rocks' relief and the coral feet (PR 419) on main 8e5ec5c (PR 425 reef), lagoon surfaces thread. Against the last refs: waterline above up to 2.8 dE (0 blocks over 3), low_behind 3.5-5.9 dE (2-3 of 480 blocks: a coral moved onto its rock), school 3.5 dE (17 blocks: the surface moves); before/after in the store"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_low_behind_2.png",
-   "md5": "386f844d0b8193bb4cb26ba25a5a5330",
-   "bytes": 522986,
-   "store": "project files plans/look_refs/style_table_off/",
-   "built_by": "LC1 renders of the waterline frames and the school from above on main 11cbabb with the style A colour table off (AO_STYLE_LUT default), 22 Dec, look thread. Against the last refs: waterline above up to 3.4 dE (1-3 of 480 blocks), low_behind up to 6.9 dE (267-270 blocks: the green comes out of the picture and the sky turns from teal to blue), school 6.4 dE (38 blocks); before/after in the store"
+   "md5": "275096722da705296ba82b07cb0edde0",
+   "bytes": 523240,
+   "store": "project files plans/look_refs/swell9_rock_coral/",
+   "built_by": "LC1 renders of the waterline frames and the school from above with the 9 cm swell (Gary's pick, 22 Dec), the rocks' relief and the coral feet (PR 419) on main 8e5ec5c (PR 425 reef), lagoon surfaces thread. Against the last refs: waterline above up to 2.8 dE (0 blocks over 3), low_behind 3.5-5.9 dE (2-3 of 480 blocks: a coral moved onto its rock), school 3.5 dE (17 blocks: the surface moves); before/after in the store"
   },
   {
    "path": "engine/godot/assets/world/shells/shell_meshes.json",
@@ -3349,38 +3349,38 @@
   },
   {
    "path": "engine/godot/assets/world/reef/cells_lagoon_v8/-1_-1.scn",
-   "md5": "bdc08bf7f89a0d49ee27b49e12d03178",
+   "md5": "549538357e7a43fe9d9ddf5541f390f3",
    "bytes": 42849,
-   "store": "project files assets/world/reef/cells_lagoon_v8_v100/",
-   "built_by": "engine/godot/tools/reef/build_cells.gd (grow plans/reef_life/lagoon_v8/grow_v100.json = v098b + 16 mid-size colonies (whips, staghorns, leathers, fingers, tiered plates, table) on the focal stack, far-left rock and gate left wall (compose_v100.py), skin_v058, lib lib_v8e; rooted feet + stretch cap 1.6; won blind in-game pair key+wide+gate both runs)"
+   "store": "project files assets/world/reef/cells_lagoon_v8_v100s/",
+   "built_by": "engine/godot/tools/reef/build_cells.gd (grow plans/reef_life/lagoon_v8/grow_v100s.json = the v100 colonies moved with their rocks onto the seated ground the game draws: tools/reef/reef_skin_dress.gd --game 1 + ride.py, layout 0.4.27, floor pack v08_l0426_r4; lib lib_v8e)"
   },
   {
    "path": "engine/godot/assets/world/reef/cells_lagoon_v8/-1_0.scn",
-   "md5": "f9fdc6dd5e3491c614636fe201276eba",
-   "bytes": 182844,
-   "store": "project files assets/world/reef/cells_lagoon_v8_v100/",
-   "built_by": "engine/godot/tools/reef/build_cells.gd (grow plans/reef_life/lagoon_v8/grow_v100.json = v098b + 16 mid-size colonies (whips, staghorns, leathers, fingers, tiered plates, table) on the focal stack, far-left rock and gate left wall (compose_v100.py), skin_v058, lib lib_v8e; rooted feet + stretch cap 1.6; won blind in-game pair key+wide+gate both runs)"
+   "md5": "202e6f31bf69da3bad0084b670fc07db",
+   "bytes": 182082,
+   "store": "project files assets/world/reef/cells_lagoon_v8_v100s/",
+   "built_by": "engine/godot/tools/reef/build_cells.gd (grow plans/reef_life/lagoon_v8/grow_v100s.json = the v100 colonies moved with their rocks onto the seated ground the game draws: tools/reef/reef_skin_dress.gd --game 1 + ride.py, layout 0.4.27, floor pack v08_l0426_r4; lib lib_v8e)"
   },
   {
    "path": "engine/godot/assets/world/reef/cells_lagoon_v8/0_-1.scn",
-   "md5": "21adacd1a75dcab150570e2372416ec8",
+   "md5": "3b92ad20a36bfb7b80d86fa86cb0f207",
    "bytes": 293888,
-   "store": "project files assets/world/reef/cells_lagoon_v8_v100/",
-   "built_by": "engine/godot/tools/reef/build_cells.gd (grow plans/reef_life/lagoon_v8/grow_v100.json = v098b + 16 mid-size colonies (whips, staghorns, leathers, fingers, tiered plates, table) on the focal stack, far-left rock and gate left wall (compose_v100.py), skin_v058, lib lib_v8e; rooted feet + stretch cap 1.6; won blind in-game pair key+wide+gate both runs)"
+   "store": "project files assets/world/reef/cells_lagoon_v8_v100s/",
+   "built_by": "engine/godot/tools/reef/build_cells.gd (grow plans/reef_life/lagoon_v8/grow_v100s.json = the v100 colonies moved with their rocks onto the seated ground the game draws: tools/reef/reef_skin_dress.gd --game 1 + ride.py, layout 0.4.27, floor pack v08_l0426_r4; lib lib_v8e)"
   },
   {
    "path": "engine/godot/assets/world/reef/cells_lagoon_v8/0_0.scn",
-   "md5": "69c6814251ca67b5237e3978a03adcc6",
-   "bytes": 575719,
-   "store": "project files assets/world/reef/cells_lagoon_v8_v100/",
-   "built_by": "engine/godot/tools/reef/build_cells.gd (grow plans/reef_life/lagoon_v8/grow_v100.json = v098b + 16 mid-size colonies (whips, staghorns, leathers, fingers, tiered plates, table) on the focal stack, far-left rock and gate left wall (compose_v100.py), skin_v058, lib lib_v8e; rooted feet + stretch cap 1.6; won blind in-game pair key+wide+gate both runs)"
+   "md5": "ff04dbca64cb2978d982ec22c69aef50",
+   "bytes": 573219,
+   "store": "project files assets/world/reef/cells_lagoon_v8_v100s/",
+   "built_by": "engine/godot/tools/reef/build_cells.gd (grow plans/reef_life/lagoon_v8/grow_v100s.json = the v100 colonies moved with their rocks onto the seated ground the game draws: tools/reef/reef_skin_dress.gd --game 1 + ride.py, layout 0.4.27, floor pack v08_l0426_r4; lib lib_v8e)"
   },
   {
    "path": "engine/godot/assets/world/reef/cells_lagoon_v8/cells_report.json",
-   "md5": "ccebb206eaf2ceacf64ba91d05364eb7",
-   "bytes": 2503,
-   "store": "project files assets/world/reef/cells_lagoon_v8_v100/",
-   "built_by": "engine/godot/tools/reef/build_cells.gd (grow plans/reef_life/lagoon_v8/grow_v100.json = v098b + 16 mid-size colonies (whips, staghorns, leathers, fingers, tiered plates, table) on the focal stack, far-left rock and gate left wall (compose_v100.py), skin_v058, lib lib_v8e; rooted feet + stretch cap 1.6; won blind in-game pair key+wide+gate both runs)"
+   "md5": "5b80d2e8f177a7e85e69790a0ef5a233",
+   "bytes": 2425,
+   "store": "project files assets/world/reef/cells_lagoon_v8_v100s/",
+   "built_by": "engine/godot/tools/reef/build_cells.gd (grow plans/reef_life/lagoon_v8/grow_v100s.json = the v100 colonies moved with their rocks onto the seated ground the game draws: tools/reef/reef_skin_dress.gd --game 1 + ride.py, layout 0.4.27, floor pack v08_l0426_r4; lib lib_v8e)"
   },
   {
    "path": "engine/godot/assets/world/reef/lib_v8e/reef.tres",
@@ -11748,94 +11748,94 @@
    "built_by": "kf_paint v112 hold3 (coral shapes, lead: hero plate albedo h13 s.8 v.92 for frame h30 s.40)"
   },
   {
+   "path": "engine/godot/assets/world/lagoon_floor/coral_base.glb",
+   "md5": "aabdeba375fea2d243fe192fed61edd8",
+   "bytes": 1204912,
+   "store": "project files assets/world/lagoon_floor/v090_l0427/",
+   "built_by": "tools/floor/game_floor.py"
+  },
+  {
    "path": "engine/godot/assets/world/lagoon_floor/coral_rubble.glb",
-   "md5": "2007550a068d6d97939a3c289eb6b38a",
-   "bytes": 1030284,
-   "store": "project files assets/world/lagoon_floor/v0811_l0427_r5/",
+   "md5": "54fd42b8593e18da47f36298d752c151",
+   "bytes": 9497644,
+   "store": "project files assets/world/lagoon_floor/v090_l0427/",
+   "built_by": "tools/floor/game_floor.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_floor/coral_rubble_pieces.json",
+   "md5": "1dd5d67d12d19b2e297af9bdd8923eca",
+   "bytes": 150562,
+   "store": "project files assets/world/lagoon_floor/v090_l0427/",
    "built_by": "tools/floor/game_floor.py"
   },
   {
    "path": "engine/godot/assets/world/lagoon_floor/floor.json",
-   "md5": "054c7936266dfb7637cd7644a6a78c54",
-   "bytes": 2060,
-   "store": "project files assets/world/lagoon_floor/v0811_l0427_r5/",
-   "built_by": "tools/floor/game_floor.py"
-  },
-  {
-   "path": "engine/godot/assets/world/lagoon_floor/plates.glb",
-   "md5": "9fa55915220ee18fac7bb55404fed537",
-   "bytes": 3930068,
-   "store": "project files assets/world/lagoon_floor/v0811_l0427_r5/",
-   "built_by": "tools/floor/game_floor.py"
-  },
-  {
-   "path": "engine/godot/assets/world/lagoon_floor/rubble.glb",
-   "md5": "0419f33d623f31416932b3420078d4fe",
-   "bytes": 3608216,
-   "store": "project files assets/world/lagoon_floor/v0811_l0427_r5/",
+   "md5": "fa1d5902bf229f6fb5e20bc737f3b5b3",
+   "bytes": 3649,
+   "store": "project files assets/world/lagoon_floor/v090_l0427/",
    "built_by": "tools/floor/game_floor.py"
   },
   {
    "path": "engine/godot/assets/world/lagoon_floor/sand_1_1.glb",
-   "md5": "214c762d14f3b5f929fefe0b471a5c17",
-   "bytes": 309388,
-   "store": "project files assets/world/lagoon_floor/v0811_l0427_r5/",
+   "md5": "ea1e9a621482ebd376baddca7f95647f",
+   "bytes": 301952,
+   "store": "project files assets/world/lagoon_floor/v090_l0427/",
    "built_by": "tools/floor/game_floor.py"
   },
   {
    "path": "engine/godot/assets/world/lagoon_floor/sand_1_2.glb",
-   "md5": "9186f02786232fc17edd22607e603e8d",
-   "bytes": 694316,
-   "store": "project files assets/world/lagoon_floor/v0811_l0427_r5/",
+   "md5": "680db3867e6a636fa491808a09c59871",
+   "bytes": 556280,
+   "store": "project files assets/world/lagoon_floor/v090_l0427/",
    "built_by": "tools/floor/game_floor.py"
   },
   {
    "path": "engine/godot/assets/world/lagoon_floor/sand_1_3.glb",
-   "md5": "4a3ee7dedb1c0f105520f965eba6e06f",
+   "md5": "e161e61acaa9c7352742d8419edb6954",
    "bytes": 211196,
-   "store": "project files assets/world/lagoon_floor/v0811_l0427_r5/",
+   "store": "project files assets/world/lagoon_floor/v090_l0427/",
    "built_by": "tools/floor/game_floor.py"
   },
   {
    "path": "engine/godot/assets/world/lagoon_floor/sand_2_1.glb",
-   "md5": "53f7b565402c81720e05a6f7bfffee97",
-   "bytes": 1070996,
-   "store": "project files assets/world/lagoon_floor/v0811_l0427_r5/",
+   "md5": "f08377829d433f798f7aac8ae2ae324f",
+   "bytes": 889212,
+   "store": "project files assets/world/lagoon_floor/v090_l0427/",
    "built_by": "tools/floor/game_floor.py"
   },
   {
    "path": "engine/godot/assets/world/lagoon_floor/sand_2_2.glb",
-   "md5": "4b272fdea80422d7d871eeecab79cbf1",
-   "bytes": 3555432,
-   "store": "project files assets/world/lagoon_floor/v0811_l0427_r5/",
+   "md5": "8cd980e7239cc9e2b0fbe7ba534053be",
+   "bytes": 2905892,
+   "store": "project files assets/world/lagoon_floor/v090_l0427/",
    "built_by": "tools/floor/game_floor.py"
   },
   {
    "path": "engine/godot/assets/world/lagoon_floor/sand_2_3.glb",
-   "md5": "38349d28e9d3e389d692473a111411cf",
-   "bytes": 670972,
-   "store": "project files assets/world/lagoon_floor/v0811_l0427_r5/",
+   "md5": "f6611704dc93e9880d42748c95909baa",
+   "bytes": 632436,
+   "store": "project files assets/world/lagoon_floor/v090_l0427/",
    "built_by": "tools/floor/game_floor.py"
   },
   {
    "path": "engine/godot/assets/world/lagoon_floor/sand_3_1.glb",
-   "md5": "50dd3c98d26b82e97ec5dea0c0f845ba",
-   "bytes": 234068,
-   "store": "project files assets/world/lagoon_floor/v0811_l0427_r5/",
+   "md5": "970afe4f9d3581172dacec7ac88dac88",
+   "bytes": 233904,
+   "store": "project files assets/world/lagoon_floor/v090_l0427/",
    "built_by": "tools/floor/game_floor.py"
   },
   {
    "path": "engine/godot/assets/world/lagoon_floor/sand_3_2.glb",
-   "md5": "8984beed8b709f630bb98717db63db7f",
-   "bytes": 1015076,
-   "store": "project files assets/world/lagoon_floor/v0811_l0427_r5/",
+   "md5": "79b8657e59caddf4c234631511e6d514",
+   "bytes": 1003004,
+   "store": "project files assets/world/lagoon_floor/v090_l0427/",
    "built_by": "tools/floor/game_floor.py"
   },
   {
    "path": "engine/godot/assets/world/lagoon_floor/sand_3_3.glb",
-   "md5": "8c6bdc05e13741ec3e92834ed4aab3bf",
-   "bytes": 242128,
-   "store": "project files assets/world/lagoon_floor/v0811_l0427_r5/",
+   "md5": "e48651d2237e769755bcc34bfb4b97ac",
+   "bytes": 234408,
+   "store": "project files assets/world/lagoon_floor/v090_l0427/",
    "built_by": "tools/floor/game_floor.py"
   }
  ]

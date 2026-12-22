@@ -63,7 +63,7 @@
    "ids": [
     "reef_*"
    ],
-   "owner": "reef life thread",
+   "owner": "reef thread (Grow a natural lagoon reef)",
    "why": "coarse detail levels: a small colony turns into seed 0's shape as close as 1.5 m, and thin branches or plates close into one lump at 5-10 m",
    "lost": {
     "reef_brain_t45_c3_v3_l0": {"A3 stroke": 1.444},
@@ -186,16 +186,6 @@
     "reef_wall_plates_t45_c3_v0_l0": {"A3 stroke": 3.0, "A7 detail": 0.485},
     "reef_staghorn_t0_c0_v3_l0": {"A1 outline added": 0.127, "A3 stroke": 3.5, "A5 colour": 15.866},
     "reef_staghorn_t45_c2_v3_l0": {"A1 outline lost": 0.71, "A3 stroke": 2.667}
-   }
-  },
-  {
-   "ids": [
-    "reef cells"
-   ],
-   "owner": "reef life thread",
-   "why": "colonies grown, then thrown away by the cell builder",
-   "lost": {
-    "reef cells": {"S2 reef": 0.163}
    }
   },
   {

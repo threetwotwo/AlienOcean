@@ -1,5 +1,17 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (22 Dec 2026, reef life): the reef stands on the rocks the game draws
+- Why corals floated: the reef was grown on the rocks where the layout file puts them. The game then seats each rock on the drawn floor, up to 20 cm
+  lower, and the reef cells stayed behind: 216 of 1,133 colonies stood more than 3 cm over the ground, the worst far off it. Now 2 of 1,128.
+- cells_lagoon_v8 = the same colonies (v100), each moved with its own rock (tools/reef/ride.py). Same meshes, sizes and colours; cost unchanged.
+- The ground the reef grows on now comes from the game's own seating (tools/reef/game_ground.gd, reef_skin_dress.gd --game 1): sand, plates, rubble and
+  rocks as drawn. The old one also lost rock undersides: a ray that tells inside from outside counted open sheets and coral hulls as rock. The builder
+  threw away 214 of 1,354 colonies grown for v100; on this ground it would throw away 35. Those colonies are still left out here, so this
+  change moves corals and adds none; that is why "reef cells" leaves made_vs_drawn_known.json.
+- tests/test_lagoon_reef.gd R1g seats the layout as the game does and fails when over 1 % of colonies stand 3 cm off the ground (planted fault: the reef
+  lifted 10 cm). In the nightly (run_lagoon_reef.sh). A layout or floor change that moves rocks turns it red until ride.py has run again.
+- Fallback: cells_lagoon_v8_v100.
+
 ## 0.6.0-dev (22 Dec 2026, key frame thread): lagoon_v8 0.4.27, the key frame's own corals
 - 14 hand-placed corals now use the pieces the Blender key frame was built with: bushy cream staghorn thickets (v93) instead of thick green fingers (v109), the striped
   brain coral (v84) instead of plain orange domes, and lattice fans v80/v81 with the orange one at the gate. The game had drifted to other versions round by round.
