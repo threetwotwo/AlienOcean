@@ -8,6 +8,7 @@
 extends SceneTree
 
 const RATIO := 1.35
+const JUMP := 50.0      # mm a frame may add to a leaf's speed (99 of 100 frames, any rate, at 60 a second): more is a leaf that flips from one side of the body to the other, however true to the continuous motion
 
 func _initialize() -> void:
 	_run.call_deferred()
@@ -57,7 +58,7 @@ func _run() -> void:
 			var got := _swim(st, hz, true, not fault)
 			var r99: float = got.p99 / maxf(ref.p99, 1e-6); var rmax: float = got.max / maxf(ref.max, 1e-6)
 			rows.append({"style": st, "hz": hz, "p99_mm": snappedf(got.p99, 0.01), "ref_p99_mm": snappedf(ref.p99, 0.01), "ratio_p99": snappedf(r99, 0.01), "ratio_max": snappedf(rmax, 0.01)})
-			if r99 > RATIO or rmax > RATIO: bad[st] = true
+			if r99 > RATIO or rmax > RATIO or (got.p99 > JUMP and not fault): bad[st] = true
 	var verdict := bad.size() == 3 if fault else bad.is_empty()   # the planted fault must be caught in every style
 	print(("PASS" if verdict else "FAIL"), " J1 grass no-jitter", (" (fault stepped: caught)" if fault and verdict else ""), " ", rows)
 	# J2: a tile blade keeps its length however far it is bent, and the CPU curve above is the shader's (same numbers in both sources)
@@ -83,7 +84,7 @@ func _run() -> void:
 	for needle in ["uniform float foot_share = %s;" % GrassField.RIBBON_FOOT, "uniform float push_soft = %s;" % GrassField.PUSH_SOFT, "float s = mix(foot_share, 1.0, h * h * h * (4.0 - 3.0 * h));",
 			"mix(q.foot, q.tip, s) + (q.d0 * (1.0 - h) + q.d1 * h) * (h * give(q.L)) + q.push * (1.12 * h / (h + 0.12)), 1.45, 1.9)", "return 2.4 * L * L / (L * L + 0.2);",
 			"float over = dot(b, n) - (w - 1.0) * s; b -= n * 0.5 * (over + sqrt(over * over + 0.004));", "0.173927 * (dir_of(lean(h * 0.069432", "return exp(-2.6 * s) * cos(3.9 * s) * (1.0 - s * s * s);",
-			"(e * e * (3.0 - min(e, 1.5)) * 0.45 * push_soft / ((0.4 + 0.3 * float(k)) * L))", "q.push = soft_cap(sum / much, 1.1, 1.7);", "+ 0.35 * W + 0.004", "n = normalize(v + R * (way - ax * dot(way, ax))); float b = dot(v, n); c += n * (sqrt(b * b + R * R - m * m) - b)", "vec3 way = vec3(q.push.x, -0.4, q.push.y) / (length(q.push) + 1.0);", "#define MOVERS %d" % GrassField.LeafMovers.MAX]:
+			"(e * e * (3.0 - min(e, 1.5)) * 0.5 * push_soft / ((0.4 + 0.3 * float(k)) * L))", "q.push = soft_cap(sum / much, 1.1, 1.7);", "+ 0.35 * W + 0.004", "uniform float skin_soft = %s;" % GrassField.SKIN_SOFT, "n_ = normalize(v + R * (way - ax * dot(way, ax)));", "soft = n < movers ? skin_soft : 0.02;", "T = max(m, R) + near * near / (4.0 * soft);", "c += n_ * (sqrt(b * b + T * T - m * m) - b) * mover_c[i].z", "vec3 way = vec3(q.push.x, -0.4, q.push.y) / (length(q.push) + 1.0);", "#define MOVERS %d" % GrassField.LeafMovers.MAX]:
 		if not needle in rs: off.append(needle)
 	var j3 := far < 0.03 and off.is_empty()
 	print("PASS" if j3 else "FAIL", " J3 ribbon curve: length off by at most %.4f; shader and check differ in %s" % [far, off])

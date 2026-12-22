@@ -4,12 +4,14 @@
 ## C3 nothing of a leaf is inside what swims by (a child's limbs, a shoal of small fish, a big fish known only to the actor registry): at most
 ## DEEP of it, and not further than SKIN; C4 every one of them moves the leaves it passes; C5 a while after it has gone they are at rest again,
 ## to a millimetre, having come back slowly. C6 one that hovers holds them still. C7 what jumps (a teleport, a cut) leaves no wake across.
+## C8 a leaf held down by a body bends in a curve, it does not fold.
 ## Planted faults: "-- noroom" (a leaf knows only the sand it stands on, the rule before 22 Dec) must fail C1; "-- noskin" (bodies are only
 ## felt from afar) must fail C3; "-- still" (nothing is told to the grass) must fail C4.
 ## Run: godot --headless --path . --script res://tests/test_grass_clip.gd [-- noroom | noskin | still]
 extends SceneTree
 
-const DEEP := 0.02      # share of the leaves that meet a body which may be deeper in it than SKIN
+const DEEP := 0.01      # share of the leaves a body moves which may be deeper in it than SKIN
+const BENT := 55.0      # degrees between two rows of a leaf's mesh, a hand apart: rounder than this it drapes, sharper it folds (95 of 100 leaves)
 const SKIN := 0.012     # m
 var g: GrassField
 var ok := true
@@ -75,7 +77,7 @@ func _run() -> void:
 			[p + Vector3(0, 0, -0.08), p + Vector3(-0.36, 0.05, -0.1), 0.08], [p + Vector3(-0.36, -0.06, 0.1), p + Vector3(-0.8, 0.0, 0.1), 0.06], [p + Vector3(-0.36, 0.05, -0.1), p + Vector3(-0.8, 0.0, -0.1), 0.06], [p + Vector3(0.36, 0, 0.16), p + Vector3(0.6, -0.1, 0.34), 0.045], [p + Vector3(0.36, 0, -0.16), p + Vector3(0.6, -0.1, -0.34), 0.045]]
 		elif who == "actor": reg.add("ray", "predator", 0.2, {"half_len": 0.4, "axis": Vector3.RIGHT}); mv.actors = reg
 		else: sh = Shoal.new(); root.add_child(sh); sh.fwd = v.normalized(); mv.schools = [sh] if fault != "still" else []
-		var un := AABB(Vector3(-5, -1, -4), Vector3(10, 4, 8)); var met := {}; var deep := {}; var worst := 0.0; var peak := {}; var rest := {}; var left := {}; var slow := 0.0; var T := 0.0; var hold := {}; var trem := 0.0
+		var un := AABB(Vector3(-5, -1, -4), Vector3(10, 4, 8)); var met := {}; var deep := {}; var worst := 0.0; var peak := {}; var rest := {}; var left := {}; var slow := 0.0; var T := 0.0; var hold := {}; var trem := 0.0; var bend := {}
 		var near := []      # leaves the thing can touch on its way
 		for li in leaves.size():
 			var o: Vector3 = leaves[li][0].origin
@@ -101,6 +103,12 @@ func _run() -> void:
 				q[4] = GrassField.leaf_push(o, q, mv); var tip := _at(1.0, l, q); var off: float = tip.distance_to(rest[li]); peak[li] = maxf(peak.get(li, 0.0), off); left[li] = off
 				if who == "hover" and f > 330 and hold.has(li): trem = maxf(trem, tip.distance_to(hold[li]))
 				if who == "hover" and f > 330: hold[li] = tip
+				if off > 0.05:      # how sharply it is bent, row to row of its mesh
+					var pp := _at(0.0, l, q); var dd := Vector3.ZERO
+					for h: float in [0.18, 0.36, 0.50, 0.62, 0.74, 0.87, 1.0]:
+						var np := _at(h, l, q); var nd := (np - pp).normalized()
+						if dd != Vector3.ZERO: bend[li] = maxf(bend.get(li, 0.0), rad_to_deg(dd.angle_to(nd)))
+						dd = nd; pp = np
 				for i in mv.count:
 					if mv.c[i].z < 0.5: continue
 					var A := Vector3(mv.a[i].x, mv.a[i].y, mv.a[i].z); var B := Vector3(mv.b[i].x, mv.b[i].y, mv.b[i].z)
@@ -109,12 +117,14 @@ func _run() -> void:
 						var p := _at((k + 1) / 8.0, l, q); var nn := GrassField._nearest(mv.a[i], mv.b[i], p); var d := lerpf(mv.a[i].w, mv.b[i].w, nn.w) - p.distance_to(Vector3(nn.x, nn.y, nn.z))
 						if d > -0.02: met[li] = true
 						if d > SKIN: deep[li] = true; worst = maxf(worst, d)
+		var bends := bend.values(); bends.sort(); var b95: float = bends[int(bends.size() * 0.95)] if bends.size() > 0 else 0.0
 		var moved := 0; for li in peak: if peak[li] > 0.05: moved += 1
 		var back := 0.0; for li in left: back = maxf(back, left[li])
 		if who == "hover":
 			_say(trem < 0.001 or fault != "", "C6 one that hovers holds the leaves still", ": the most a tip moves in a tenth of a second %.2f mm" % (trem * 1000.0)); continue
-		var c3: bool = deep.size() <= DEEP * maxf(met.size(), 1)
+		var c3: bool = deep.size() <= DEEP * peak.values().filter(func(v_): return v_ > 0.05).size()
 		if fault == "" or (fault == "noskin" and who == "child"): _say(c3 != (fault == "noskin"), "C3 nothing of a leaf inside the %s" % who, "%s: %d of the %d leaves that touch it, deepest %.1f cm" % [" (fault noskin: caught)" if fault == "noskin" and not c3 else "", deep.size(), met.size(), worst * 100.0])
+		if fault == "": _say(bends.size() > 0 and b95 < BENT, "C8 the leaves the %s moves drape and do not fold" % who, ": the sharpest turn between two rows is %.0f degrees in the middle leaf, %.0f in 95 of 100, %.0f at most" % ([bends[bends.size() / 2], b95, bends[-1]] if bends.size() > 0 else [0, 0, 0]))
 		var c4 := moved >= 25
 		if fault == "" or fault == "still": _say(c4 != (fault == "still"), "C4 the %s moves the leaves it passes" % who, "%s: %d of %d by more than 5 cm" % [" (fault still: caught)" if fault == "still" and not c4 else "", moved, near.size()])
 		if fault == "": _say(back < 0.001, "C5 at rest again after the %s" % who, ": the last is %.2f mm off" % (back * 1000.0))

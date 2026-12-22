@@ -444,7 +444,8 @@ static func bend_limit(b: Vector2) -> Vector2:
 ## look/ribbon_leaf.gdshaderinc on the CPU, for what lays a leaf out before it is drawn (LeafRoom) and for the checks (tests/test_grass_jitter.gd
 ## holds the two sources together). q = the shader's Pose [foot, tip, d0, d1, push, wall, L]; the lean at height share h (rad), and where it is (m).
 const RIBBON_FOOT := 0.14
-const PUSH_SOFT := 0.16
+const PUSH_SOFT := 0.32
+const SKIN_SOFT := 0.08
 static func leaf_give(L: float) -> float: return 2.4 * L * L / (L * L + 0.2)
 static func _cap(b: Vector2, a: float, c: float) -> Vector2:
 	var m := b.length(); return b * ((a + (c - a) * tanh((m - a) / (c - a))) / m) if m > a else b
@@ -477,16 +478,20 @@ static func leaf_push(root: Vector3, q: Array, mv: LeafMovers) -> Vector2:
 			var o := _nearest(A, B, mid[k]); var v: Vector3 = mid[k] - Vector3(o.x, o.y, o.z)
 			var r := lerpf(A.w, B.w, o.w); var e := clampf(1.0 - (v.length() - r) / PUSH_SOFT, 0.0, 2.5)
 			var side := Vector2(v.x, v.z) / sqrt(v.x * v.x + v.z * v.z + r * r + 0.0025); side += run * (0.5 + maxf(-side.dot(run), 0.0)); side /= side.length() + 0.05
-			turn += side * (e * e * (3.0 - minf(e, 1.5)) * 0.45 * PUSH_SOFT / ((0.4 + 0.3 * k) * L)) * settle(lerpf(C.x, C.y, o.w))
+			turn += side * (e * e * (3.0 - minf(e, 1.5)) * 0.5 * PUSH_SOFT / ((0.4 + 0.3 * k) * L)) * settle(lerpf(C.x, C.y, o.w))
 		turn *= absf(C.z); var m := turn.length(); sum += turn * m; much += m
 	return _cap(sum / much, 1.1, 1.7)
 ## and what is left of it inside a body is laid against its skin
 static func leaf_skin(h: float, root: Vector3, c: Vector3, W: float, push: Vector2, mv: LeafMovers) -> Vector3:
 	var way := Vector3(push.x, -0.4, push.y) / (push.length() + 1.0)
-	for i in mv.count:
+	for i_ in mv.count * 2:      # twice, the second time close to the skin: what leaves an arm may not end in the chest
+		var i := i_ % mv.count; var soft := SKIN_SOFT if i_ < mv.count else 0.02
 		if mv.c[i].z <= 0.0: continue
 		var o := _nearest(mv.a[i], mv.b[i], root + c); var v := root + c - Vector3(o.x, o.y, o.z); var R := lerpf(mv.a[i].w, mv.b[i].w, o.w) + 0.35 * W + 0.004; var m := v.length()
-		if m < R: var ax := Vector3(mv.b[i].x - mv.a[i].x, mv.b[i].y - mv.a[i].y, mv.b[i].z - mv.a[i].z).normalized(); var n := (v + R * (way - ax * way.dot(ax))).normalized(); var b := v.dot(n); c += n * (sqrt(b * b + R * R - m * m) - b) * mv.c[i].z * smoothstep(0.0, 0.15, h)
+		if m < R + soft:
+			var ax := Vector3(mv.b[i].x - mv.a[i].x, mv.b[i].y - mv.a[i].y, mv.b[i].z - mv.a[i].z).normalized(); var n := (v + R * (way - ax * way.dot(ax))).normalized()
+			var b := v.dot(n); var near := soft - minf(absf(m - R), soft); var T := maxf(m, R) + near * near / (4.0 * soft)
+			c += n * (sqrt(b * b + T * T - m * m) - b) * mv.c[i].z * smoothstep(0.0, 0.15, h)
 	return c
 
 ## No-jitter check (Gary 28 Nov, a rule for everywhere): the push the shader computes, replayed on the CPU at 9 probe points

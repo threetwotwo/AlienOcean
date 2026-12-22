@@ -23,7 +23,8 @@ uniform float min_px = 1.5;           // no leaf is drawn thinner than this many
 uniform float foot_share = 0.14;       // the share of its lean a leaf already has where it leaves the sand
 uniform float twist = 0.45;           // rad: how far a leaf turns about itself, root to tip (each its own share)
 uniform float stiff_lo = 0.6;         // s: the foot's answer to the water
-uniform float push_soft = 0.16;       // m: how far off the leaves already make way for what swims by
+uniform float push_soft = 0.32;       // m: how far off the leaves already make way for what swims by
+uniform float skin_soft = 0.08;       // m: how far off its skin a leaf begins to bend round it
 
 // how far the water turns a leaf (rad per m the water moved): a short leaf is stiff for its length and hardly turns, a long one is held only by
 // how much it wants to float, and turns the same however long it is.
@@ -93,7 +94,7 @@ Leaf ribbon_leaf(mat4 mm, vec4 leans, float ph, float h, float u, float profile,
 				vec4 o_ = nearest(A.xyz, B.xyz, mid[k]); vec3 v = mid[k] - o_.xyz; float r = mix(A.w, B.w, o_.w);
 				float e = clamp(1.0 - (length(v) - r) / push_soft, 0.0, 2.5);     // 0 a hand away .. 1 touching .. more inside
 				vec2 side = v.xz / sqrt(dot(v.xz, v.xz) + r * r + 0.0025); side += run * (0.5 + max(-dot(side, run), 0.0)); side /= length(side) + 0.05;   // out of its way in front and to the sides, along with it under it and behind it: what passes never pushes a leaf back
-				turn += side * (e * e * (3.0 - min(e, 1.5)) * 0.45 * push_soft / ((0.4 + 0.3 * float(k)) * L)) * settle(mix(C.x, C.y, o_.w));
+				turn += side * (e * e * (3.0 - min(e, 1.5)) * 0.5 * push_soft / ((0.4 + 0.3 * float(k)) * L)) * settle(mix(C.x, C.y, o_.w));
 			}
 			turn *= abs(C.z); float m = length(turn); sum += turn * m; much += m;      // one body is many cones: the nearest leads, they do not add up
 		}
@@ -102,9 +103,14 @@ Leaf ribbon_leaf(mat4 mm, vec4 leans, float ph, float h, float u, float profile,
 	vec3 c = curve(h, q);
 	vec3 t = dir_of(lean(h, q));
 	vec3 way = vec3(q.push.x, -0.4, q.push.y) / (length(q.push) + 1.0);          // the way it already goes, and down: every part of a leaf leaves a body on the same side
-	if (met) for (int i = 0; i < movers; i++) if (mover_c[i].z > 0.0) {      // and what is left of it inside a body is laid against its skin
-		vec4 o_ = nearest(mover_a[i].xyz, mover_b[i].xyz, root + c); vec3 v = root + c - o_.xyz; float R = mix(mover_a[i].w, mover_b[i].w, o_.w) + 0.35 * W + 0.004, m = length(v);
-		if (m < R) { vec3 ax = (mover_b[i].xyz - mover_a[i].xyz) / max(length(mover_b[i].xyz - mover_a[i].xyz), 1e-4), n = normalize(v + R * (way - ax * dot(way, ax))); float b = dot(v, n); c += n * (sqrt(b * b + R * R - m * m) - b) * mover_c[i].z * smoothstep(0.0, 0.15, h); }
+	if (met) for (int n = 0; n < 2 * movers; n++) {              // and what is left of it inside a body is laid against its skin; twice, the second time close to it: what leaves an arm may not end in the chest
+		int i = n < movers ? n : n - movers; if (mover_c[i].z <= 0.0) continue;
+		vec4 o_ = nearest(mover_a[i].xyz, mover_b[i].xyz, root + c); vec3 v = root + c - o_.xyz;
+		float R = mix(mover_a[i].w, mover_b[i].w, o_.w) + 0.35 * W + 0.004, m = length(v), soft = n < movers ? skin_soft : 0.02;
+		if (m >= R + soft) continue;                                // it is lifted a little before it touches, so it drapes over the body in a curve
+		vec3 ax = (mover_b[i].xyz - mover_a[i].xyz) / max(length(mover_b[i].xyz - mover_a[i].xyz), 1e-4), n_ = normalize(v + R * (way - ax * dot(way, ax)));
+		float b = dot(v, n_), near = soft - min(abs(m - R), soft), T = max(m, R) + near * near / (4.0 * soft);
+		c += n_ * (sqrt(b * b + T * T - m * m) - b) * mover_c[i].z * smoothstep(0.0, 0.15, h);
 	}
 	float rest = 0.02 * smoothstep(0.0, 0.2, h) + dot(rise, c.xz), dy = c.y - rest;           // a leaf that hangs that low lies on the sand, uphill as well
 	c.y = rest + 0.5 * (dy + sqrt(dy * dy + 0.0025 * h * h));

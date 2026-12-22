@@ -131,4 +131,4 @@ func frame(delta: float, frac: float, eye: Vector3, boxes: Array, union: AABB) -
 		var m := Vector3(a[i].x + b[i].x, a[i].y + b[i].y, a[i].z + b[i].z) * 0.5; lo = lo.min(m); hi = hi.max(m); far = maxf(far, c[i].w)
 	for i in range(count, MAX): a[i] = Vector4.ZERO; b[i] = Vector4.ZERO; c[i] = Vector4.ZERO
 	var mm := (lo + hi) * 0.5
-	bound = Vector4(mm.x, mm.y, mm.z, (hi - lo).length() * 0.5 + far + 0.2) if count > 0 else Vector4(0, -1e6, 0, 0)
+	bound = Vector4(mm.x, mm.y, mm.z, (hi - lo).length() * 0.5 + far + 0.4) if count > 0 else Vector4(0, -1e6, 0, 0)
