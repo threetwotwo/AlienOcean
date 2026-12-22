@@ -28,7 +28,7 @@ func _place(what: String) -> void:
 	if _env("SWAP") != "": swaps = JSON.parse_string(FileAccess.get_file_as_string(_env("SWAP")))
 	lift = wr.water.level - float(scene.water.depth_m)
 	wr.floor_y = lift   # or the surface overhead takes this floor for the open sea's and fades to one flat blue
-	SunMap.set_level({"base": 1.0, "waves": 0.4, "wave_m": 2.7}, Transform3D.IDENTITY, self)   # the picture's broad soft patches of sun
+	SunMap.set_level({"base": 1.0, "waves": 0.4, "wave_m": 3.5}, Transform3D.IDENTITY, self)   # the picture's broad soft patches of sun
 	var c: Dictionary = scene.camera; var ax: Array = c.axes_columns_right_up_back; var from := g(c.position)
 	view = [from, from - Vector3(ax[0][2], ax[2][2], -ax[1][2]), rad_to_deg(2.0 * atan(float(c.tan_half_height)))]
 	var t: Array = scene.sun.to_sun_in_water; _sun(Vector3(t[0], t[2], -t[1]).normalized())
@@ -133,12 +133,17 @@ func _girl(h: Node3D, file: String, at: Transform3D) -> void:
 		a[Mesh.ARRAY_VERTEX] = f.get_buffer(int(p.n) * 12).to_vector3_array(); a[Mesh.ARRAY_NORMAL] = f.get_buffer(int(p.n) * 12).to_vector3_array()
 		a[Mesh.ARRAY_CUSTOM0] = f.get_buffer(int(p.n) * 16).to_float32_array(); a[Mesh.ARRAY_INDEX] = f.get_buffer(int(p.t) * 12).to_int32_array()
 		var mesh := ArrayMesh.new(); mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
+		var caster_idx := f.get_buffer(int(p.get("s", 0)) * 12).to_int32_array()   # a coarser form for her shadow
 		var see_through := String(p.name).begins_with("film")
 		var mi := MeshInstance3D.new(); mi.mesh = mesh; mi.transform = at; mi.material_override = film if see_through else kinds[p.kind]
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; h.add_child(mi)
 		if see_through: continue
 		# the far side of each closed piece casts her shadow, or the soft sun filter finds the lit skin itself and draws dots on it
-		var c := MeshInstance3D.new(); c.mesh = mesh; c.transform = at; c.material_override = caster; c.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY; h.add_child(c)
+		var low := mesh
+		if not caster_idx.is_empty():
+			var b := []; b.resize(Mesh.ARRAY_MAX); b[Mesh.ARRAY_VERTEX] = a[Mesh.ARRAY_VERTEX]; b[Mesh.ARRAY_NORMAL] = a[Mesh.ARRAY_NORMAL]; b[Mesh.ARRAY_INDEX] = caster_idx
+			low = ArrayMesh.new(); low.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, b)
+		var c := MeshInstance3D.new(); c.mesh = low; c.transform = at; c.material_override = caster; c.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY; h.add_child(c)
 
 func _build(h: Node3D) -> void:
 	var paint := _paint(); var girl := _paint(0.7, true); var grown := _paint(0.85, false, true); var film := StandardMaterial3D.new(); film.albedo_color = Color(0.8, 0.95, 1.0, 0.06); film.roughness = 0.05; film.render_priority = 3   # over the underwater view

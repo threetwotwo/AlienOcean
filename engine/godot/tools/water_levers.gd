@@ -5,7 +5,7 @@
 extends RefCounted
 class_name WaterLevers
 
-const SHORT := {"ufar": "water_under_far", "unear": "water_under_near", "uedge": "water_under_edge", "ufold": "water_under_fold", "ulp": "water_under_lp", "exact": "water_glow_exact", "aos": "reef_ao_share", "mirror": "water_mirror_fe", "mk": "water_mirror_k", "ucalm": "water_under_calm", "ufac": "water_under_facets", "unet": "water_under_net", "glim": "water_under_glim", "usand": "water_under_sand", "uhue": "water_under_hue", "usky": "water_under_sky"}
+const SHORT := {"ufar": "water_under_far", "unear": "water_under_near", "uedge": "water_under_edge", "ufold": "water_under_fold", "ulp": "water_under_lp", "exact": "water_glow_exact", "aos": "reef_ao_share", "mirror": "water_mirror_fe", "mk": "water_mirror_k", "ucalm": "water_under_calm", "ufac": "water_under_facets", "unet": "water_under_net", "glim": "water_under_glim", "usand": "water_under_sand", "uhue": "water_under_hue", "usky": "water_under_sky", "uround": "water_under_round"}
 ## the look of main 97b6c1f, before the lagoon's water and light were redone (the same as AO_LAGOON_LIGHT=0)
 const BEFORE := {"reef": 0.0, "rwat": 0.0, "silt": 0.0, "far": 1.0, "tint": 1.0, "scat": 0.8, "red": 0.0, "exact": 0.0, "ufar": 0.35, "unear": 0.45, "uedge": 1.0, "ufold": 0.0, "ulp": 0.0, "mirror": 1.0, "wide": 0.0, "shade": 0.0, "sunlin": 0.0,
 	"mk": 1.0, "ucalm": 0.0, "ufac": 0.0, "glim": 0.0, "unet": 0.0, "usand": 1.0, "uhue": 0.0, "usky": 1.0, "soft": 0.0, "con": 1.25, "sat": 1.02, "warm": 1.0, "sglow": 1.0, "sunev": 0.55, "net": -0.25, "netd": 24.0, "sbase": 1.0, "swave": 0.0, "sgain": 0.0}
@@ -73,6 +73,7 @@ func read(k: String) -> float:
 		"reef": return 1.0 if wr.reef_light and wr.reef_light.on else 0.0
 		"sunlin": return WorldRoot.SUN_LINEAR
 		"evart": return wr.under_exposure_art
+		"feye": return WorldRoot.FLOOR_EYE
 		"ssil": return 1.0 if wr.env.ssil_enabled else 0.0
 		"aor": return wr.cortao_fx.radius
 		"pan": return wr.light.directional_shadow_pancake_size
@@ -113,6 +114,7 @@ func put(k: String, v: float) -> void:
 		"reef": wr.set_reef_light(v > 0.5)      # needs the floor map's undersides: a game started with AO_REEF_LIGHT=0 can't switch it on
 		"sunlin": WorldRoot.SUN_LINEAR = v
 		"evart": wr.under_exposure_art = v
+		"feye": WorldRoot.FLOOR_EYE = v
 		"ssil": wr.env.ssil_enabled = v > 0.5
 		"aor": wr.cortao_fx.radius = v
 		"pan": wr.light.directional_shadow_pancake_size = v
