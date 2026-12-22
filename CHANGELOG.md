@@ -5,8 +5,28 @@ Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory inde
 day the milestone was reached.
 
 
+## Fish maker: style A fins keep their rays (22 Dec, fish thread)
+- The game trevally's fins were flat blue shapes: the maker paints every ray and its relief, then the style export shrank the fin atlas to 32 px, 10 texels across a 20-ray fin. The density was read by area, where a falcate fin's narrow lobe counts as dense. Now it is read on the fin the atlas serves worst, and each ray's spacing keeps 4 texels (ao_style.fin_size): 304 px for the trevally, about 100 kB more in the near model. Mip maps still melt the rays away with distance, so nothing thin shimmers. No new geometry.
+
+## Fish maker: one skin where a fin leaves the body; wide coats build (22 Dec, fish thread)
+- The body's coat and the fins were painted apart and met at a line: the tail stalk ended in a square cut of another colour (dE 20 to 47) and a side fin lay on the flank like a sticker. Now the skin takes the fin's own ground colour where the fin comes out of it (measured on the built body, not at the root line, which lies under the skin), dull as a fin, and runs back to the coat over a short way. Only the ground between the marks turns: spots, stripes and bars run on to the fin; the fin's foot is solid, not a film (maps.join_coat). Every species, every fin. Check JC1 (dE at most 5 at the line, planted fault: no join).
+- Coats with a few wide bars or lines never finished (damsel, snapper, goatfish, butterflyfish: over 30 minutes each): a pattern 0.9 body lengths apart on points 0.0035 apart took 324 explicit sub-steps a step. Past 8 sub-steps the solver now takes Runge-Kutta-Legendre stages (coat/grow_rd.js SUPER_MIN), whose number grows with the square root of that; same marks as before (correlation 1.000 on spots), coats under 8 are unchanged to the bit. Damsel and snapper coats grow in under 10 minutes.
+
+## Fish maker: back and belly fins have ray bones (22 Dec, fish thread)
+- EXP-FIN-1: a back or belly fin only followed the spine, a stiff board in the swim clip (rubric 11 Dec, motion M-c 3/20). Now one ray bone per spine bone its soft rays are rooted on (rig.median_bones), hinged on the fin's base line. In swim_loop the soft rays lean out over the body by about 0.7 of the sway at their own root, an eighth of a beat later (between trout, Drucker & Lauder 2005, and bluegill, Standen & Lauder 2005); spines ride the trunk, and a ray two fins share stays shut. Check RG4 (planted fault: fins that only follow the spine). Bone budget P7 30 -> 44 (trevally 41).
+- Schools swim without bones: the share and each vertex's distance behind its ray's root ride in COLOR_0 G and B of the fins, and creature_school.gdshader adds the same lean. Exports without the channel (all shipped today) draw as before; the trevally re-ships with the next maker lever.
+- A pectoral whose insertion would not widen when asked was rebuilt for ever: the needlefish never finished building (fins.paired_sheet). Fixed; the board now also survives a stuck species.
+- Open: the moorish idol fails RG4 (lean 0.24 under 0.35): its record files the streamer, a spine in life, as a soft ray.
+
 ## Reef tools: which colony covers which pixel (22 Dec, reef life)
 - build_cells.gd --glb_rows <json> lists the colony behind every triangle of the reef GLB; tools/reef/cam_share.py casts one ray per pixel of a manifest camera against that GLB and the rock and gives each colony's true share of the frame. No game change. First use: Blender reef v077 vs game lock v098b in the key view, 7.2 % vs 5.4 % of the frame (project files plans/look/keyframe_parity_dec22/reef_diff_v077_v098b.md). It replaces the ellipsoid estimate of 20 Dec, which had the order the wrong way round.
+
+## Open-ocean water on the lagoon's haze terms (22 Dec, look thread)
+- The deep water (w_deep_o: no floor under the ray; w_unified: the eye below the neutral layer) and the schools' own fog kept the old scatter lobe after the lagoon's haze went delta-Eddington. At depth the sun's lobe widens to nearly even, so the old terms scattered the whole b sideways while their loss still assumed 90 % stayed forward: a double count that grows with depth. Now one set of terms everywhere (w_c_obj, w_b_glow). AO_GLOW_DE=0 = old.
+- Level seen at noon (stations_look_deep, top 200 rows, mean rgb): 100 m 0/34/82 -> 0/29/75, back on the level approved before the lagoon change (0/29/74); 250 m 0/16/52 -> 0/12/40, darker by Gary's pick on 21 Dec ("Ship the fix (250 m darker)"), which replaces his 28 Nov level there; 400 m unchanged (black). One open-sea gain cannot hold both depths (2.6: 100 m +17 %, 250 m still -13 %), so sea_open_gain stays 2.
+- Cost: none added (the same arithmetic).
+- Look check: LC1 moves 0.00-0.06 dE against the current refs (nothing re-approved), LC3 green, LC2 16.7 as before (min 13.5) once the test film below was fixed.
+- LC2 first read 12.6. Not the water: school_film.gd took the camera's aim from sim.metrics() while the school's step was still running on its worker; in the mask run that read hit a half-written array, the script errored and the camera drifted off the fish. Fixed at the source: SchoolNode.metrics() waits for the step in flight (nothing drawn changes) and the film uses it.
 
 ## Coherence shots at the mean sea level (22 Dec, key frame lead)
 - tools/coherence_shots.gd 0.6.1: the sea is pinned at its mean (2.400 m), as lagoon_shots, surface_shots and the offline key frame do. At noon on the start day the tide had it at 2.558 m, which put twice as much of the arch's upper wall under water in the key view. AO_TIDE=1 follows the moons again. Frames before this change are not comparable at the surface. No game change.

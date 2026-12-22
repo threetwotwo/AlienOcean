@@ -69,7 +69,7 @@ from PIL import Image as _PI
 RES = int(sys.argv[sys.argv.index('--res') + 1]) if '--res' in sys.argv else _PI.open(os.path.join(OUT, 'body_base.png')).size[0]  # match the cage maps
 FIN_FILES = ('fin_base.png', 'fin_normal.png')
 if LK:   # H1: the fin atlas at the style's texel density (copies beside the full-res atlas, which the checks and far atlas read)
-    _FRn = _PI.open(os.path.join(OUT, 'fin_base.png')).size[0]; _fs = ao_style.size_for(_FRn, ao_style.fin_px_per_m(C, _FRn), LK['fin_px_per_m'])
+    _FRn = _PI.open(os.path.join(OUT, 'fin_base.png')).size[0]; _fs = ao_style.fin_size(C, _FRn, LK)
     _fv = np.asarray(_PI.open(os.path.join(OUT, 'fin_base.png')).convert('RGBA'))[..., 3] > 0
     FIN_FILES = ('fin_base_ao.png', 'fin_normal_ao.png')
     ao_style.resample(os.path.join(OUT, 'fin_base.png'), (_fs, _fs), _fv, os.path.join(OUT, FIN_FILES[0]))
@@ -254,10 +254,11 @@ body.data.materials[INT_IDX] = int_m
 for m_ in (body_m, fin_m, int_m):
     try: m_.node_tree.nodes['Principled BSDF'].inputs['IOR'].default_value = 1.33
     except Exception: pass
-def colour0(ob, vals):
+def colour0(ob, vals, sway=None, back=None):      # R fin thickness, G 1 - a back or belly fin's share of the body's sway (rig.median_sway; 1 = none), B 1 - how far back of its ray's root it lies (s, body lengths)
     ca = ob.data.color_attributes.new('Col', 'FLOAT_COLOR', 'POINT')
-    ca.data.foreach_set('color', np.repeat(np.stack([vals, np.ones_like(vals), np.ones_like(vals), np.ones_like(vals)], -1), 1, 0).ravel())
+    ca.data.foreach_set('color', np.repeat(np.stack([vals, np.ones_like(vals) if sway is None else 1 - sway, np.ones_like(vals) if back is None else 1 - back, np.ones_like(vals)], -1), 1, 0).ravel())
     ob.data.color_attributes.active_color = ca
+sway_of = lambda c, k: (RIG.median_sway(c, k, swim_clip.MED_GAIN), np.clip((np.asarray(c['fins'][k]['V'], float)[:, 0] - RIG.median_root(c, k)) / C['xend'], 0, 1))
 colour0(body, np.ones(len(body.data.vertices)))
 fin_obs = {}
 # each fin's rays are their own tubes (cage.json fins.<k>.R), one mesh with the card: same material, bound by T like the card
@@ -270,7 +271,7 @@ CM = dict(C, fins=FINS_M)
 for k, f in FINS_M.items():
     fv = np.array(f['V']); fuv = np.array(f['UV'])
     fin_obs[k] = mesh_obj('fin_' + k, fv, f['F'], [[fuv[i] for i in q] for q in f['F']], fin_m)
-    colour0(fin_obs[k], 1 - 0.85 * np.array(f['T']))   # COLOR_0 R = fin thickness (FUNDAMENTALS: fish exports), root 1 -> edge 0.15
+    colour0(fin_obs[k], 1 - 0.85 * np.array(f['T']), *(sway_of(CM, k) if f.get('median') else ()))   # COLOR_0 R = fin thickness (FUNDAMENTALS: fish exports), root 1 -> edge 0.15
 
 # eyes: two small shells an eye, made with the cage (cage/eye.py shell_meshes: the iris with its pupil and the lens's dome, the
 # cornea), laid on the rim as built. The look is in the maps (eye_look/maps.py, written by the build): iris pigment from the old iris
@@ -327,7 +328,7 @@ rigging.bind_groups(body, rig, W_body)
 spine_groups = lambda xv: RIG.spine_groups(C, xv)
 for k, ob in fin_obs.items():
     # every fin vertex follows the spine at its own x, so median fins bend with the body; paired fins and the caudal fin hand over to
-    # their own bone chains from root (T = 0) to edge (T = 1) (rig.fin_groups); median fins have no bones (they follow the trunk)
+    # their own bone chains from root (T = 0) to edge (T = 1) (rig.fin_groups); a median fin's soft rays lean on their ray bones (rig.median_bones), its spines ride the trunk
     rigging.bind_groups(ob, rig, RIG.fin_groups(CM, k))   # (the card and its rays; the bones come from the card alone)
 # the far LODs simplify each fin's card alone: the ray tubes are under a pixel from LOD1's distance on, the atlas draws the rays there,
 # and a tube's faces have no area in UV (one column), so the simplifier's sliver filter dropped them all after counting them: the
@@ -336,14 +337,14 @@ fin_cards = {}
 for k, f in C['fins'].items():
     fv = np.array(f['V']); fuv = np.array(f['UV'])
     fin_cards[k] = mesh_obj('fincard_' + k, fv, f['F'], [[fuv[i] for i in q] for q in f['F']], fin_m); fin_cards[k].hide_render = True
-    colour0(fin_cards[k], 1 - 0.85 * np.array(f['T'])); rigging.bind_groups(fin_cards[k], rig, RIG.fin_groups(C, k))
+    colour0(fin_cards[k], 1 - 0.85 * np.array(f['T']), *(sway_of(C, k) if f.get('median') else ())); rigging.bind_groups(fin_cards[k], rig, RIG.fin_groups(C, k))
 # far LODs' eyes: one flat disc an eye on the rim plane (16 triangles), coloured from the atlas' eye patch, in place of the three shells
 eye_discs = []
 for e in C['eyes']:
     sd = 'L' if e['side'] > 0 else 'R'
     d_ = lathe(e['c'], e['n'], [(IRIS_OVER * e['r'], 0.0), (0, 0.0)], 16, 'eye_disc_' + sd, body_m, IRIS_OVER * e['r'])
     for p in d_.data.polygons: p.flip()
-    d_.hide_render = True; eye_discs.append(d_)
+    colour0(d_, np.ones(len(d_.data.vertices))); d_.hide_render = True; eye_discs.append(d_)
 for ob in eye_obs + eye_discs:   # a rigid shell: the skin weights at the eye centre, for every shell vertex (eyes ride with the skin round them)
     e = C['eyes'][0 if ob.name.endswith('L') == (C['eyes'][0]['side'] > 0) else 1]
     g = {n: np.full(len(ob.data.vertices), float(w[0])) for n, w in spine_groups(np.array([e['c'][0]])).items()}
