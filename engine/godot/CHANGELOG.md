@@ -1,5 +1,12 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (22 Dec 2026, key frame thread): lagoon_v8 0.4.27, the key frame's own corals
+- 14 hand-placed corals now use the pieces the Blender key frame was built with: bushy cream staghorn thickets (v93) instead of thick green fingers (v109), the striped
+  brain coral (v84) instead of plain orange domes, and lattice fans v80/v81 with the orange one at the gate. The game had drifted to other versions round by round.
+  Two staghorns take their size and place from that frame (s 2.1 -> 1.6; 0.5 m along). kf_staghorn_3 stays v109: its v75 reads as thin poles from the gate.
+- Won blind on key, wide and gate in both runs (plans/look/v8/critic/critic_gceil_corals.md). No new assets.
+- The floor pack is restamped for 0.4.27; its geometry is unchanged, since only corals moved (test_layered_floor LF1-LF7 pass, 26 of 26 corals on hard ground).
+
 ## 0.6.0-dev (22 Dec 2026, "Catch assets the game degrades"): made against drawn, a nightly check for lost work
 - tools/made_vs_drawn/booth.gd photographs 338 assets as their files have them and as the live game draws them (its own loaders, detail
   levels, instancing and shaders, light off); tests/made_vs_drawn.py fails on lost shape, stroke width, colour, detail or texture size,
