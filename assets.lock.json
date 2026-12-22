@@ -6415,44 +6415,44 @@
   },
   {
    "path": "engine/godot/assets/creatures/humpback/giant.glb",
-   "md5": "00d1f9a88c8f31ddec505d4015ce3422",
-   "bytes": 1872832,
-   "store": "project files assets/creatures/humpback/giant_v2_dec22/",
+   "md5": "a1fb55b1c10dd9ca9c2416d0a6ba6e97",
+   "bytes": 1873476,
+   "store": "project files assets/creatures/humpback/giant_v3_dec22/",
    "built_by": "creatures/giants/giants.py"
   },
   {
    "path": "engine/godot/assets/creatures/humpback/giant_LOD1.glb",
-   "md5": "3a7b553a94d3b100b47d9c8ca83a1f55",
+   "md5": "80285a0da6bb11b50fbcba922d30b570",
    "bytes": 144036,
-   "store": "project files assets/creatures/humpback/giant_v2_dec22/",
+   "store": "project files assets/creatures/humpback/giant_v3_dec22/",
    "built_by": "creatures/giants/giants.py"
   },
   {
    "path": "engine/godot/assets/creatures/humpback/giant_LOD2.glb",
-   "md5": "58e6f5184601db55a5687a92c0de9840",
+   "md5": "41621f83a25091007489fb53420f64a5",
    "bytes": 34572,
-   "store": "project files assets/creatures/humpback/giant_v2_dec22/",
+   "store": "project files assets/creatures/humpback/giant_v3_dec22/",
    "built_by": "creatures/giants/giants.py"
   },
   {
    "path": "engine/godot/assets/creatures/manta/giant.glb",
-   "md5": "9f3e7ea2b4788f7e9dc38191c35f0ec4",
-   "bytes": 1544680,
-   "store": "project files assets/creatures/manta/giant_v2_dec22/",
+   "md5": "c00ec2495b0268c26f8e36cce3920918",
+   "bytes": 1567840,
+   "store": "project files assets/creatures/manta/giant_v3_dec22/",
    "built_by": "creatures/giants/giants.py"
   },
   {
    "path": "engine/godot/assets/creatures/manta/giant_LOD1.glb",
-   "md5": "a0954f836cadf1836a73bfe806a34f68",
-   "bytes": 115020,
-   "store": "project files assets/creatures/manta/giant_v2_dec22/",
+   "md5": "7102f9d642e8e0b64803178082731624",
+   "bytes": 120940,
+   "store": "project files assets/creatures/manta/giant_v3_dec22/",
    "built_by": "creatures/giants/giants.py"
   },
   {
    "path": "engine/godot/assets/creatures/manta/giant_LOD2.glb",
-   "md5": "d9b5a7a0532286cbdb1981f09145656e",
-   "bytes": 34788,
-   "store": "project files assets/creatures/manta/giant_v2_dec22/",
+   "md5": "4132dab93592ec1f90b3c9cc1c09cc53",
+   "bytes": 37764,
+   "store": "project files assets/creatures/manta/giant_v3_dec22/",
    "built_by": "creatures/giants/giants.py"
   },
   {
