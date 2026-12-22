@@ -28,7 +28,6 @@ render_mode unshaded, cull_front, world_vertex_coords, fog_disabled, shadows_dis
 global uniform vec3 water_sun_air;      // toward the key body in air (Godot y-up)
 global uniform float water_sun_lux;     // its beam, lux on a surface facing it
 #include "res://look/sea_foam_shade.gdshaderinc"   // the whitecaps' look (after the lines above: it uses them)
-#include "res://look/god_rays.gdshaderinc"
 #include "res://look/sea_march.gdshaderinc"
 uniform sampler2D screen_tex : hint_screen_texture, filter_linear;
 uniform sampler2D depth_tex : hint_depth_texture, filter_nearest;
@@ -42,6 +41,8 @@ uniform float sun_size = 1.0;           // x the real sun's disc (0.533 deg)
 uniform float mirror_k = 1.0;
 #include "res://look/sea_floor_map.gdshaderinc"
 #include "res://look/water_shade.gdshaderinc"
+#include "res://look/god_rays.gdshaderinc"
+#include "res://look/reef_light.gdshaderinc"
 // the planar mirror (adapters/godot/sea_mirror.gd, lever AO_MIRROR_PLANAR): radiance and water path seen from the eye mirrored in the level
 global uniform sampler2D water_mirror_tex : filter_linear;
 global uniform sampler2D water_mirror_path : filter_linear;
@@ -216,6 +217,12 @@ void fragment() {
 			if (f_hit < 0.5 && f_g <= 0.0) { f_th = mix(f_tp, f_t, clamp(f_gp / max(f_gp - f_g, 1e-3), 0.0, 1.0)); f_hit = 1.0; }
 			if (f_hit < 0.5) { f_tp = f_t; f_gp = f_g; }
 		}
+		if (water_mirror_fe > 1.5 && f_hit > 0.5) {   // the crossing by halving: a wall is a cliff in the map, and a straight guess between two steps drew it as a stack of ledges
+			float f_a = f_tp, f_b = f_tm;
+			for (int fi = 1; fi <= 24; fi++) { float f_t = f_tm * float(fi * fi) / 576.0; if (f_t > f_tp + 1e-5) { f_b = f_t; break; } }
+			for (int k = 0; k < 6; k++) { float f_c = 0.5 * (f_a + f_b); vec3 f_q = wi + Rr * f_c; if (f_q.z <= floor_top(f_q.xy)) f_b = f_c; else f_a = f_c; }
+			f_th = f_b;
+		}
 		vec3 f_h = wi + Rr * f_th;
 		vec3 fl;
 		if (water_mirror_fe > 1.5 && f_hit > 0.5) {
@@ -228,7 +235,8 @@ void fragment() {
 			vec3 f_n = sea_gdt(normalize(vec3(-f_gr, 1.0)));
 			float z_h = max(water_y - f_h.z, 0.0), z_t = max(water_y - floor_top(f_in), 0.0);
 			float f_w = water_style > 0.5 && water_style < 1.5 ? 0.25 : 0.0;   // the rock's own light law (style_light wrap_k), so a wall and its image are lit alike
-			vec3 e_h = water_es0 * w_Td(z_h) * clamp((dot(f_n, water_sun_w) + f_w) / (1.0 + f_w), 0.0, 1.0) / max((water_sun_w.y + f_w) / (1.0 + f_w), 0.2) + PI * w_fill(z_h, 0.5 + 0.5 * f_n.y);
+			vec3 e_h = water_es0 * w_Td(z_h) * clamp((dot(f_n, water_sun_w) + f_w) / (1.0 + f_w), 0.0, 1.0) / max((water_sun_w.y + f_w) / (1.0 + f_w), 0.2)
+				+ PI * (reef_light_org.w > 0.5 ? w_fill_here(sea_gdt(f_h), f_n, z_h, 0.5 + 0.5 * f_n.y) * water_amb_ref : w_fill(z_h, 0.5 + 0.5 * f_n.y));
 			vec3 e_t = water_es0 * w_Td(z_t) + PI * w_fill(z_t, 1.0);
 			fl = floor_light(f_in);
 			fl = fl.x >= 0.0 ? fl * min(e_h / max(e_t, vec3(1e-6)), vec3(1.0)) : floor_light(f_h.xy);
@@ -296,10 +304,6 @@ void fragment() {
 		vec3 glow = w_glow(d, z0, L);
 		if (kd > 0.0) glow = mix(glow, w_deep_o(d, z0, L, ocean), kd);
 		vec3 god = sea_god.x > 0.5 ? god_rays(eye, d, L, FRAGCOORD.xy, sea_god.y) : vec3(0.0);
-		if (water_rock_shade > 0.0) {   // rock between the sun and this ray's water, as look/underwater_view
-			float sv = w_sun_open(eye, d, L, FRAGCOORD.xy, sea_god.y);
-			glow -= water_rock_shade * (1.0 - sv) * w_glow_sun(d, z0, L); god *= mix(1.0, sv, water_rock_shade);
-		}
 		god = max(god, -GOD_GAP_GLOW * glow);   // god_rays 0.4.0: a gap only dims the water's own light that is there
 		// (look thread, Gary 5 Dec "the hard halo when looking up at 250 m"): the window's sharp image (the sun, the window's rim)
 		// is the unscattered share of the light; through tens of metres of water many small forward scatterings smear it into

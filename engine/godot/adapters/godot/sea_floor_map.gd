@@ -39,6 +39,7 @@ static var UNDER_ON := OS.get_environment("AO_REEF_LIGHT") == "1"
 static var floor_level := 0.0  # world y of the lagoon's floor (WorldRoot)
 var _vp_u: SubViewport
 var version := 0               # + 1 when a capture is ready (reef light draws again from it)
+var org_now := Vector2.ZERO    # the centre of the capture that is ready (centre runs ahead while one is drawn)
 var mean_nits := Vector3.ZERO  # the floor's mean radiance (water_floor_mean), 0 until the first read back
 
 func _init() -> void:
@@ -152,8 +153,11 @@ func follow(eye: Vector3) -> void:
 	_pending -= 1
 	if _pending == 0:
 		RenderingServer.global_shader_parameter_set("water_floor_org", Vector4(centre.x, centre.y, size_m, 1.0))
-		version += 1
+		version += 1; org_now = centre
 		_floor_mean()
+
+## the height capture as a RenderingDevice texture (the light shafts' pass)
+func rd_height() -> RID: return RenderingServer.texture_get_rd_texture(_vp_h.get_texture().get_rid())
 
 ## the three captures as RenderingDevice textures: light, tops, undersides (empty while one is missing)
 func rd_maps() -> Array:

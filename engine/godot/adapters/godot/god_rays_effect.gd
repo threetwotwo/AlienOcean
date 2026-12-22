@@ -15,6 +15,11 @@ var max_path := 400.0
 var frame8 := 0.0
 var vis_m := 15.0              # the haze visibility weighting the sum (WorldRoot: 15 m lagoon .. 45 m over deep water)
 var caus_on := true            # the light net's map is on (CausticsMap: water_caus_k.x)
+var wide := 0.0                # the gain of the broad beams (look/god_rays god_wide)
+var time_s := 0.0              # the drawn sea's clock (god_time)
+var rock_shade := false        # rock takes the sun out of the water behind it (needs floor_tex)
+var floor_tex := RID()         # SeaFloorMap's height capture (RD texture) and water_floor_org
+var floor_org := Vector4.ZERO
 var active := false            # WorldRoot: the underwater view is drawn and the god rays are on
 var caus_tex := RID()          # the map's RD texture (WorldRoot: RenderingServer.texture_get_rd_texture of CausticsMap's map)
 var tex := Texture2DRD.new()   # the global god_tex (WorldRoot declares it)
@@ -27,6 +32,7 @@ var caus_sampler: RID
 var ubo: RID
 var out_rid := RID()
 var out_size := Vector2i.ZERO
+var _blank := RID()
 var _retired := RID()          # the texture before the last resize, freed at the next one (the material has swapped by then)
 static var GPU_MARKS := OS.get_environment("AO_GPU_MARKS") == "1"
 
@@ -37,7 +43,7 @@ func _init() -> void:
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_PREDELETE and rd:
-		for r in [ubo, depth_sampler, caus_sampler, pipeline, shader, out_rid, _retired]:
+		for r in [ubo, _blank, depth_sampler, caus_sampler, pipeline, shader, out_rid, _retired]:
 			if r.is_valid(): rd.free_rid(r)
 
 ## look/god_rays_post.glsl with god_acc and its constants pasted in from the shared .gdshaderinc files
@@ -53,6 +59,7 @@ static func source() -> String:
 		for fn in ["vec2 caus_tb_x1(", "vec2 caus_tb_x2("]:
 			var i := t.find(fn)
 			if i >= 0: consts += t.substr(i, t.find("\n", i) - i) + "\n"
+	consts += RegEx.create_from_string("(?m)^const float W_G .*$").search(FileAccess.get_file_as_string("res://look/water_physics.gdshaderinc")).get_string() + "\n"
 	return FileAccess.get_file_as_string("res://look/god_rays_post.glsl").replace("//@GOD_ACC", consts + body)
 
 func _init_compute() -> void:
@@ -71,7 +78,9 @@ func _init_compute() -> void:
 	sc.min_filter = RenderingDevice.SAMPLER_FILTER_LINEAR; sc.mag_filter = RenderingDevice.SAMPLER_FILTER_LINEAR
 	sc.repeat_u = RenderingDevice.SAMPLER_REPEAT_MODE_REPEAT; sc.repeat_v = RenderingDevice.SAMPLER_REPEAT_MODE_REPEAT
 	caus_sampler = rd.sampler_create(sc)
-	ubo = rd.uniform_buffer_create(12 * 16)
+	ubo = rd.uniform_buffer_create(13 * 16)
+	var bf := RDTextureFormat.new(); bf.width = 1; bf.height = 1; bf.format = RenderingDevice.DATA_FORMAT_R8G8B8A8_UNORM; bf.usage_bits = RenderingDevice.TEXTURE_USAGE_SAMPLING_BIT
+	_blank = rd.texture_create(bf, RDTextureView.new(), [PackedByteArray([0, 0, 0, 0])])
 
 static func _pack_mat(m: Projection, out: PackedFloat32Array) -> void:
 	for c in 4:
@@ -103,14 +112,16 @@ func _render_callback(_type: int, render_data: RenderData) -> void:
 	var f := PackedFloat32Array()
 	_pack_mat(rsd.get_view_projection(0).inverse(), f)
 	_pack_mat(Projection(rsd.get_cam_transform()), f)
-	f.append_array([cam.x, cam.y, cam.z, frame8, water_y, sun_w.x, sun_w.y, sun_w.z, max_path, float(full.x), float(full.y), 1.0 if caus_on else 0.0, vis_m, 0.0, 0.0, 0.0])
+	f.append_array([cam.x, cam.y, cam.z, frame8, water_y, sun_w.x, sun_w.y, sun_w.z, max_path, float(full.x), float(full.y), 1.0 if caus_on else 0.0, vis_m, wide, 1.0 if rock_shade and floor_tex.is_valid() and rd.texture_is_valid(floor_tex) else 0.0, time_s,
+		floor_org.x, floor_org.y, floor_org.z, floor_org.w])
 	rd.buffer_update(ubo, 0, f.size() * 4, f.to_byte_array())
 	var u0 := RDUniform.new(); u0.uniform_type = RenderingDevice.UNIFORM_TYPE_SAMPLER_WITH_TEXTURE; u0.binding = 0; u0.add_id(depth_sampler); u0.add_id(rsb.get_depth_layer(0))
 	var u1 := RDUniform.new(); u1.uniform_type = RenderingDevice.UNIFORM_TYPE_SAMPLER_WITH_TEXTURE; u1.binding = 1; u1.add_id(caus_sampler); u1.add_id(caus_tex)
 	var u2 := RDUniform.new(); u2.uniform_type = RenderingDevice.UNIFORM_TYPE_IMAGE; u2.binding = 2; u2.add_id(out_rid)
 	var u3 := RDUniform.new(); u3.uniform_type = RenderingDevice.UNIFORM_TYPE_UNIFORM_BUFFER; u3.binding = 3; u3.add_id(ubo)
+	var u4 := RDUniform.new(); u4.uniform_type = RenderingDevice.UNIFORM_TYPE_SAMPLER_WITH_TEXTURE; u4.binding = 4; u4.add_id(depth_sampler); u4.add_id(floor_tex if floor_tex.is_valid() and rd.texture_is_valid(floor_tex) else _blank)
 	var cl := rd.compute_list_begin()
 	rd.compute_list_bind_compute_pipeline(cl, pipeline)
-	rd.compute_list_bind_uniform_set(cl, UniformSetCacheRD.get_cache(shader, 0, [u0, u1, u2, u3]), 0)
+	rd.compute_list_bind_uniform_set(cl, UniformSetCacheRD.get_cache(shader, 0, [u0, u1, u2, u3, u4]), 0)
 	rd.compute_list_dispatch(cl, (hs.x + 7) / 8, (hs.y + 7) / 8, 1)
 	rd.compute_list_end()

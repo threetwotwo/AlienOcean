@@ -9,7 +9,6 @@ render_mode unshaded, cull_disabled, depth_draw_never, depth_test_disabled, fog_
 
 #include "res://look/water_physics.gdshaderinc"
 #include "res://look/caustics.gdshaderinc"
-#include "res://look/god_rays.gdshaderinc"
 #include "res://look/sea_bathy.gdshaderinc"
 #include "res://look/sea_waves.gdshaderinc"
 global uniform vec4 sea_god;   // (.., .., .., the sea is drawn 1/0) WorldRoot
@@ -19,6 +18,7 @@ uniform sampler2D depth_tex : hint_depth_texture, filter_nearest;
 global uniform sampler2D water_floor_height : filter_linear;   // adapters/godot/sea_floor_map.gd: alpha 0 = nothing there
 global uniform vec4 water_floor_org;                           // centre x, centre z, size m, 1 = valid
 #include "res://look/water_shade.gdshaderinc"
+#include "res://look/god_rays.gdshaderinc"
 uniform float max_path = 400.0;
 uniform float god_k = 1.0;      // Unreal GodK: 1 = the god rays, 0 = off (WorldRoot.god_rays); 2 = show the sum, 0.5 + 0.25 x metres (checks)
 uniform float eye_wave = 0.0;  // the wave's height over the still level at the eye (m, WorldRoot.set_eye_wave): under or not by the wave, not the still level
@@ -124,10 +124,6 @@ void fragment() {
 			scene *= mix(vec3(1.0), water_shade_tint, 1.0 - smoothstep(0.25, 0.75, ls));
 		}
 		vec3 god = god_k > 0.5 ? god_rays_auto(cam, d, L, FRAGCOORD.xy, god_frame) : vec3(0.0);   // half size when GodRaysEffect runs
-		if (water_rock_shade > 0.0) {
-			float sv = w_sun_open(cam, d, L, FRAGCOORD.xy, god_frame);   // rock between the sun and this ray's water: that water is not lit by the beam
-			glow -= water_rock_shade * (1.0 - sv) * w_glow_sun(d, z0, L); god *= mix(1.0, sv, water_rock_shade);
-		}
 		god = max(god, -GOD_GAP_GLOW * glow);   // god_rays 0.4.0: a gap only dims the water's own light that is there
 		if (god_k > 1.5) ALBEDO = vec3(0.5 + 0.25 * god_acc(cam, d, L, FRAGCOORD.xy, god_frame));
 		else ALBEDO = max(scene * exp(-c * L) + (glow + god) * water_exposure, vec3(0.0));

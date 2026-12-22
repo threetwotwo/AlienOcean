@@ -82,7 +82,7 @@ func step(fm: SeaFloorMap, eye: Vector3, s: Dictionary) -> void:
 		_centre = c; _version = fm.version; _light = l; _layer = 0
 		if far: _fresh = PASSES
 		_pass = 0 if far else 3   # from pass 3 on each one weighs 1/4: the old light turns into the new one without a jump
-		var org: Vector2 = fm.centre
+		var org: Vector2 = fm.org_now
 		_p = s.duplicate(); _p["maps"] = maps; _p["map_org"] = Vector3(org.x, org.y, fm.size_m); _p["centre"] = c
 		_p["base_y"] = float(s.floor_y) + 0.15; _p["mean"] = fm.mean_nits if fm.mean_nits != Vector3.ZERO else s.sand_nits
 		var rs := RenderingServer
