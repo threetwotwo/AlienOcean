@@ -116,6 +116,10 @@ def main():
         for _ in range(14): a, q = r.uniform(0, 2 * math.pi), math.sqrt(r.random()) * rad * 1.2; at.append([round(x + q * math.cos(a), 2), round(y + q * math.sin(a), 2), round(h + r.uniform(.2, .9), 2)])
         P["colonies"].append({"kind": "fish", "species": "chromis", "label": "Chromis", "size": 1.0, "flow_deg": 90, "seed": 20 + n_, "coral": [round(x, 2), round(y, 2), round(rad, 2), h], "params": {"fid_m": 2.2, "wait_lo": .6, "wait_hi": 2.4, "rise_hl": .5}, "at": at}); n_ += 1
     print("small groups on far corals", n_)
+    # the cleaners: they live on the station's top and hang where their guests stop, so the place shows what it is for before anyone comes
+    at = []
+    for _ in range(18): a, q = r.uniform(0, 2 * math.pi), .55 + .55 * r.random(); at.append([round(ROCK[0] + 1.15 * q * math.cos(a), 2), round(ROCK[1] + q * math.sin(a), 2), round(ROUTE[STATION][2] - z(ROCK[0], ROCK[1]) + r.uniform(-.35, .55), 2)])
+    P["colonies"].append({"kind": "fish", "species": "cleaner", "label": "Cleaner fish", "doing": "waiting for a guest", "size": 1.0, "flow_deg": 90, "seed": 71, "coral": [ROCK[0], ROCK[1], 1.2, ROCK[3]], "params": {"fid_m": 1.3, "wait_lo": .5, "wait_hi": 1.6, "rise_hl": .5}, "at": at})
     # and the gap's door has its own, spilling a little into the mouth
     x, y, rad, h = DOOR[1:]; at = []
     for _ in range(22): a, q = r.uniform(0, 2 * math.pi), math.sqrt(r.random()) * 2.2; at.append([round(x - 1.0 + q * math.cos(a), 2), round(y - .6 + q * math.sin(a), 2), round(h + r.uniform(-.2, 1.2), 2)])

@@ -10,7 +10,9 @@ enum { AWAY, ARRIVE, STAY, LEAVE }
 const NAMES := ["away", "arriving", "cleaned", "leaving"]
 const VISITOR := {"fid_m": 5.0, "trust_k": 0.25, "trust_s": 22.0, "notice_m": 16.0,
 	"cruise": 1.25, "hurry": 2.6, "slow": 0.45, "ride_v": 2.1,   # m/s: on its way, spooked, leaving someone it knows, carrying her
-	"stay_s": 30.0, "away_s": 14.0, "brake": 0.16, "hold_trust": 0.45, "linger_m": 9.0}
+	"stay_s": 30.0, "away_s": 14.0, "brake": 0.16, "hold_trust": 0.45, "linger_m": 9.0,
+	"wait_m": 0.0,                       # m: on its way too, it slows for someone it knows who is this near (0 = it does not)
+	"calm_s": 0.0}                       # s without a new fright after which it forgives (0 = not on this visit)
 
 var p := {}
 var pts := PackedVector3Array()        # the route, one point every STEP metres
@@ -24,6 +26,7 @@ var state := ARRIVE
 var state_t := 0.0
 var trust := 0.0
 var spooked := false                   # this visit
+var _fright_t := 0.0
 var ridden := false                    # set by the caller while she holds on
 var visits := 0                        # finished stays
 var dropped := false                   # true on the step a cleaned visitor leaves (it sheds a flake)
@@ -66,7 +69,10 @@ func step(dt: float, her: Vector3, her_v: float) -> void:
 	var d := pos.distance_to(her)
 	var scared := 0.0
 	if state != AWAY and not ridden:
-		if d < Wariness.reach(her_v, trust, p) and not spooked:
+		var near: bool = d < Wariness.reach(her_v, trust, p)
+		_fright_t = 0.0 if near else _fright_t + dt
+		if spooked and float(p.calm_s) > 0.0 and _fright_t > float(p.calm_s): spooked = false
+		if near and not spooked:
 			spooked = true; scared = 1.0
 			if state == STAY: _go(LEAVE)
 		trust = Wariness.company(trust, d, her_v, scared, dt, p)
@@ -77,6 +83,8 @@ func step(dt: float, her: Vector3, her_v: float) -> void:
 			if state_t >= float(p.away_s): s = 0.0; v = p.cruise; spooked = false; _go(ARRIVE)
 		ARRIVE:
 			goal = p.hurry if spooked else minf(p.cruise, sqrt(2.0 * float(p.brake) * maxf(station - s, 0.0)) + 0.02)
+			if holdable() and not ridden and d < float(p.wait_m): goal = minf(goal, p.slow)
+			if ridden: goal = p.ride_v
 			if s >= station - 0.06:
 				if spooked: _go(LEAVE)
 				else: _go(STAY)

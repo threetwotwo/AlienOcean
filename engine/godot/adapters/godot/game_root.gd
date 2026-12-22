@@ -141,6 +141,7 @@ func _ready() -> void:
 	if bubbles_on and OS.get_environment("AO_BUBBLES") != "0":   # AO_BUBBLES=0: off (speed A/B on the Mac)
 		bubbles = Bubbles.new(); add_child(bubbles); register_plug(bubbles)
 	for n in level.get("plugs", []): register_plug(n)
+	if kit_level.get("roofed", false): sky_share = SkyShare.new(); add_child(sky_share); register_plug(sky_share)      # a level with a roof of rock
 	ready_done = true
 
 ## A fish school (fish school thread's FishSchool, M31) plugged into the registry. Returns the node, or null when the
@@ -380,6 +381,7 @@ func _viewers() -> Array:
 var blockout_gym := {}                         # BlockoutGym.build() result in blockout mode
 var grey_toggle: Node = null                   # F7 grey mode (blockout/grey_mode_toggle.gd) over the lagoon and streamed cells
 
+var sky_share: SkyShare = null
 var level := {}                                # BlockoutLevel.build() result of kit_level
 
 func _build_lagoon() -> void:

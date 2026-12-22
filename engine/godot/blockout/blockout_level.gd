@@ -7,6 +7,7 @@
 ##   colonies [{doing, second (what it does once it knows her), kind, species, label, at: [[x, y], ...], size, coral: [x, y, radius, height] (fish), flow_deg, params, seed}]
 ##   visitors [{doing, second, rolls, scale, species, label, route: [[x, y, z], ...], station: index, start_m, params}]
 ##   schools  [{species, at: [x, y, z], count, seed}]     the fish school sim (GameRoot.schools), a stand-in body where there is no asset
+##   items    [{species, label, what, at: [x, y, z]}]          things to take without harm that lie there from the start
 ##   spawn    {at: [x, y, z], yaw: compass degrees she faces}
 class_name BlockoutLevel
 extends RefCounted
@@ -14,6 +15,7 @@ extends RefCounted
 const Kit := preload("res://blockout/blockout_kit.gd")
 const Colony := preload("res://blockout/blockout_colony.gd")
 const Visitor := preload("res://blockout/blockout_visitor.gd")
+const Flake := preload("res://blockout/blockout_flake.gd")
 
 static func load_record(path: String) -> Dictionary:
 	var f := FileAccess.open(path, FileAccess.READ)
@@ -33,7 +35,9 @@ static func build(parent: Node3D, rec: Dictionary, surface_y: float) -> Dictiona
 	var nx := int(g.nx); var ny := int(g.ny)
 	var h := PackedFloat32Array(); h.resize(nx * ny)
 	for j in ny:                                 # the record runs south to north, the field runs north (-z) to south
-		for i in nx: h[(ny - 1 - j) * nx + i] = raw.decode_s16((j * nx + i) * 2) * 0.01 + surface_y
+		for i in nx:
+			var cm := raw.decode_s16((j * nx + i) * 2)
+			h[(ny - 1 - j) * nx + i] = NAN if cm == -32768 else cm * 0.01 + surface_y        # -32768 = a hole: no ground there (a cave's mouth)
 	var fp := {"nx": nx, "nz": ny, "cell": float(g.cell), "x0": float(g.x0), "z0": -(float(g.y0) + (ny - 1) * float(g.cell)), "h": h}
 	Kit.build(parent, "heightfield", fp)
 	var height := func(x: float, z: float) -> float: return Kit.field_height(fp, x, z)
@@ -42,7 +46,9 @@ static func build(parent: Node3D, rec: Dictionary, surface_y: float) -> Dictiona
 		var n := Node3D.new(); parent.add_child(n)
 		n.position = Vector3(float(at[0]), (height.call(float(at[0]), -float(at[1])) if at[2] == null else float(at[2]) + surface_y), -float(at[1]))
 		n.rotation.y = deg_to_rad(float(s[3]))
-		Kit.build(n, s[0], s[1])
+		var sp: Dictionary = s[1]
+		if sp.has("file"): sp = sp.duplicate(); sp.file = String(rec.get("_dir", "res://")).path_join(sp.file)
+		Kit.build(n, s[0], sp)
 	var out := {"plugs": [], "schools": [], "ground": fp, "height": height}
 	for c in rec.get("colonies", []):
 		var homes := PackedVector3Array(); var covers := PackedVector3Array()
@@ -53,6 +59,8 @@ static func build(parent: Node3D, rec: Dictionary, surface_y: float) -> Dictiona
 				var foot: float = height.call(float(k[0]), -float(k[1]))
 				homes.append(Vector3(x, foot + float(a[2]), z))
 				covers.append(Vector3(lerpf(float(k[0]), x, 0.55), foot + float(k[3]) * 0.55, lerpf(-float(k[1]), z, 0.55)))
+			elif c.kind in ["glow", "rest"]:      # at: [x, y, z]; a glow hides where it is, a sleeper swims off along `away`
+				var q := world(a, surface_y); homes.append(q); var aw: Array = c.get("away", [0, 0, 0]); covers.append(q + Vector3(float(aw[0]), float(aw[2]), -float(aw[1])))
 			elif c.kind == "roof":                # at: [x, y, z], hiding = pressed up into the dark, off to one side
 				var q := world(a, surface_y); homes.append(q); covers.append(q + Vector3(0.9 * sin(x * 7.0), 0.45, 0.9 * cos(y_ * 7.0)))
 			else:
@@ -67,6 +75,9 @@ static func build(parent: Node3D, rec: Dictionary, surface_y: float) -> Dictiona
 		var n = Visitor.new(); n.species = v.species; n.label = v.label
 		n.doing = v.get("doing", n.doing); n.second = v.get("second", ""); n.rolls = v.get("rolls", false); n.on_way = v.get("on_way", n.on_way)
 		n.brain.setup(route, int(v.station), v.get("params", {}), float(v.get("start_m", 0.0)))
+		parent.add_child(n); out.plugs.append(n)
+	for q in rec.get("items", []):               # things to take that lie there from the start
+		var n = Flake.new(); n.species = q.species; n.label = q.label; n.what = q.what; n.position = world(q.at, surface_y)
 		parent.add_child(n); out.plugs.append(n)
 	for q in rec.get("schools", []):
 		var c: Dictionary = q.duplicate(); c.erase("at"); c.home = world(q.at, surface_y); out.schools.append(c)

@@ -38,7 +38,7 @@ const GREY_SHADER := preload("res://blockout/blockout_grey.gdshader")
 
 const KINDS := ["ramp", "ramp_side", "step", "stairs", "ledge", "drop", "gap", "beam", "rough", "shore", "wall",
 	"wall_corner", "overhang", "mantle", "ceiling", "cave", "tube", "pool", "lagoon_pool", "stool", "bench", "bunk",
-	"ride", "senses", "swim_wall", "lip", "heightfield", "coral"]
+	"ride", "senses", "swim_wall", "lip", "heightfield", "coral", "rock"]
 const WATER_KINDS := ["shore", "pool", "lagoon_pool", "ceiling", "cave", "tube", "ride", "swim_wall"]
 
 static var _grey: ShaderMaterial = null
@@ -301,6 +301,9 @@ static func build(world: Node3D, kind: String, p: Dictionary = {}) -> Dictionary
 		"coral":
 			_coral(world, String(p.get("form", "dome")), float(p.get("r", 1.0)), float(p.get("h", p.get("r", 1.0))), int(p.get("seed", 1)))
 			mark(r, world, "start", Vector3(0, 0, float(p.get("r", 1.0)) + 1.5))
+		"rock":
+			_rock(world, p)
+			mark(r, world, "start", Vector3(0, 0, 3))
 		_:
 			push_error("BlockoutKit: unknown kind '%s' (known: %s)" % [kind, ", ".join(KINDS)])
 	return r
@@ -386,10 +389,12 @@ static func _heightfield(world: Node3D, p: Dictionary) -> void:
 			vs[k] = Vector3(float(p.x0) + i * c, h[k], float(p.z0) + j * c)
 			var dx := (h[j * nx + mini(i + 1, nx - 1)] - h[j * nx + maxi(i - 1, 0)]) / (2.0 * c)
 			var dz := (h[mini(j + 1, nz - 1) * nx + i] - h[maxi(j - 1, 0) * nx + i]) / (2.0 * c)
-			ns[k] = Vector3(-dx, 1.0, -dz).normalized()
+			ns[k] = Vector3(-dx, 1.0, -dz).normalized() if is_finite(dx + dz) else Vector3.UP
+			if is_nan(h[k]): vs[k].y = 0.0
 	for j in nz - 1:
 		for i in nx - 1:
 			var a := j * nx + i
+			if is_nan(h[a] + h[a + 1] + h[a + nx] + h[a + nx + 1]): continue      # a hole (a cave mouth): no ground, and Jolt leaves it open too
 			ix.append_array([a, a + 1, a + nx, a + 1, a + nx + 1, a + nx])
 	var arr := []; arr.resize(Mesh.ARRAY_MAX); arr[Mesh.ARRAY_VERTEX] = vs; arr[Mesh.ARRAY_NORMAL] = ns; arr[Mesh.ARRAY_INDEX] = ix
 	var m := ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
@@ -400,6 +405,29 @@ static func _heightfield(world: Node3D, p: Dictionary) -> void:
 	var cs := CollisionShape3D.new(); cs.shape = hm; cs.scale = Vector3.ONE * c
 	cs.position = Vector3(float(p.x0) + (nx - 1) * c * 0.5, 0, float(p.z0) + (nz - 1) * c * 0.5)
 	sb.add_child(cs); world.add_child(sb)
+
+## Real rock as a grey shape: a mesh file written by tools/blockout/cave_level.py (gzip in base64: nv, nt as int32, then nv x 3
+## int16 cm, nv x 3 int8 normals, nt x 3 uint16; x east, y north, z up), solid from both sides. Without a file: a small arch of boxes.
+static func _rock(world: Node3D, p: Dictionary) -> void:
+	if not p.has("file"):
+		box(world, Vector3(-1.5, 1.0, 0), Vector3(0.8, 2.0, 0.8)); box(world, Vector3(1.5, 1.0, 0), Vector3(0.8, 2.0, 0.8)); box(world, Vector3(0, 2.3, 0), Vector3(3.8, 0.6, 0.8)); return
+	var raw := Marshalls.base64_to_raw(FileAccess.get_file_as_string(p.file).strip_edges()).decompress_dynamic(-1, FileAccess.COMPRESSION_GZIP)
+	var nv := raw.decode_s32(0); var nt := raw.decode_s32(4)
+	var vs := PackedVector3Array(); var ns := PackedVector3Array(); var ix := PackedInt32Array(); var fs := PackedVector3Array()
+	vs.resize(nv); ns.resize(nv); ix.resize(nt * 3); fs.resize(nt * 3)
+	var o := 8; var q := 8 + nv * 6; var w := q + nv * 3
+	for k in nv:
+		vs[k] = Vector3(raw.decode_s16(o + k * 6) * 0.01, raw.decode_s16(o + k * 6 + 4) * 0.01, -raw.decode_s16(o + k * 6 + 2) * 0.01)
+		ns[k] = Vector3(raw.decode_s8(q + k * 3), raw.decode_s8(q + k * 3 + 2), -raw.decode_s8(q + k * 3 + 1)) / 127.0
+	for k in nt:                                  # Godot's front faces run clockwise
+		for j in 3:
+			var i := raw.decode_u16(w + (k * 3 + [0, 2, 1][j]) * 2); ix[k * 3 + j] = i; fs[k * 3 + j] = vs[i]
+	var arr := []; arr.resize(Mesh.ARRAY_MAX); arr[Mesh.ARRAY_VERTEX] = vs; arr[Mesh.ARRAY_NORMAL] = ns; arr[Mesh.ARRAY_INDEX] = ix
+	var m := ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	var sb := StaticBody3D.new(); sb.name = "Rock"; sb.collision_layer = 1
+	var mi := MeshInstance3D.new(); mi.mesh = m; mi.material_override = grey_material(); sb.add_child(mi)
+	var cp := ConcavePolygonShape3D.new(); cp.backface_collision = true; cp.set_faces(fs)
+	var cs := CollisionShape3D.new(); cs.shape = cp; sb.add_child(cs); world.add_child(sb)
 
 static func _scaled(h: PackedFloat32Array, k: float) -> PackedFloat32Array:
 	var o := h.duplicate()

@@ -1,5 +1,16 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (22 Dec 2026, open world map): the grey cathedral, the drop through the Blue Hole into the great cave hall
+- Gary 15:30Z "Yes, test it in grey", 15:41Z "Cave systems are another main pillar". sandboxes/grey_cathedral (S4): the Blue Hole and the Cathedral of
+  Light in Gary's locked cave rock (thinned to 60,000 triangles, both sides solid), grey, a separate level. run_grey_cathedral.command.
+- Blockout kit: kind `rock` (a mesh file with its own collision), holes in a heightfield; blockout_colony kinds `rest` (sleeping sharks) and `glow`
+  (living lights that go dark when she rushes); level parameters can point at a file beside the record; `items`, `rolls`.
+- visitor.gd: `wait_m` (on its way it slows for someone it knows; without it she can never catch a cruising ray) and `calm_s` (it forgives a fright).
+- adapters/godot/kit_play.gd (KitPlay): one entry for every grey level, was grey_garden_main.gd. tools/blockout/cave_level.py writes the level.
+- STAND-IN: adapters/godot/sky_share.gd dims the one ambient light by how much sky she can see (32 rays, one a tick), only where a level says `roofed`.
+  The real answer is light that knows each place's own share of sky; it belongs to the water and light work. world_root.roof_light is 1 everywhere else.
+- Grey garden: cleaner fish at the turtle's station, chromis at the gap's mouth, her breath no longer fills the lens while she films.
+
 ## 0.6.0-dev (22 Dec 2026, open world map): the grey garden, a test level to find out if the Coral Garden is worth staying in
 - Gary 15:30Z "Yes, test it in grey". sandboxes/grey_garden (S4): the open world map's Coral Garden cut from the map's own ground, plain grey shapes,
   a separate level. Nothing in the lagoon or the atoll changes. run_grey_garden.command; tests/run_grey_garden.sh plays it twice by script (75 s).

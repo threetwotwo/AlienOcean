@@ -6,7 +6,6 @@
 ## With --film (needs a display, tools/README): saves the frames of the run as jpg, no measuring change.
 extends SceneTree
 
-const Main := preload("res://sandboxes/grey_garden/grey_garden_main.gd")
 const Packet := preload("res://core/m01_input/input_packet.gd")
 const Level := preload("res://blockout/blockout_level.gd")
 const Y0 := 2.4
@@ -18,7 +17,7 @@ var every := 2
 var size_ := Vector2i(960, 540)
 var secs := 420.0
 var cut := []                          # film only between these times (s)
-var m: Main
+var m: KitPlay
 var g: GameRoot
 var rec: Dictionary
 var plan: Array = []
@@ -50,11 +49,17 @@ func _initialize() -> void:
 			"--cut": cut.append([float(a[k + 1]), float(a[k + 2])])
 	root.size = size_
 	Engine.physics_ticks_per_second = 60; Engine.max_physics_steps_per_frame = 8
-	m = Main.new(); m.g = Main.make_game(); g = m.g; rec = g.kit_level
+	m = KitPlay.new(); m.g = KitPlay.make_game(_record()); g = m.g; rec = g.kit_level
 	g.input_source = _pad
 	root.add_child.call_deferred(m)
 	if film != "": DirAccess.make_dir_recursive_absolute(film)
+	ride_to = w(41, -63.5, -6.0)
 	plan = _calm() if who == "calm" else _rushed()
+
+func _record() -> String: return "res://sandboxes/grey_garden/profile.json"
+var see_m := 20.0                      # m: how near counts as alive on screen (PASS.md of the level)
+var rider_sp := "turtle"               # who she rides, and where she lets go
+var ride_to := Vector3.ZERO            # w(41, -63.5, -6.0)
 
 func w(x: float, y: float, z: float) -> Vector3: return Vector3(x, z + Y0, -y)
 
@@ -87,9 +92,9 @@ func _rushed() -> Array:
 		["go", w(5.5, -20, -11.0), 2.0, 2.0], ["go", w(2, -24, -4.0), 2.0, 2.0], ["mark", "damsels"], ["go", w(-7, -47, -3.0), 2.0, 1.5], ["film", "damselfish", 8.0], ["mark", "damsels done"], ["note", "rush over damsels"],
 		["go", w(8, -46, -2.5), 2.0, 1.5], ["look", w(-7, -47, -3.0), 25.0], ["end"]]
 
-func _turtle(): return _col("turtle")
+func _turtle(): return _col(rider_sp)
 func _turtle_pos() -> Vector3: return _turtle().brain.pos
-func _col(sp: String): return g.level.plugs.filter(func(n): return n.get("species") == sp)[0]
+func _col(sp: String): return g.level.plugs.filter(func(n): return is_instance_valid(n) and n.get("species") == sp and not n.has_method("sample_target"))[0]
 func _subject(sp: String) -> Dictionary:
 	var eye: Vector3 = g.girl.eye_point()
 	var n = _col(sp)
@@ -166,10 +171,21 @@ func _pad(t: float):
 			inp.move = Vector2(0, clampf((far2 - 1.7) * 0.35, 0.0, 0.5))
 			_button("interact", far2 < 2.6 and fmod(step_t, 0.6) < 0.3)
 			if m.kit.holding != null or step_t > float(s[1]): _button("interact", false); _next()
+		"catch":                                        # let the one that is passing come, and take hold
+			var far3 := g.girl.eye_point().distance_to(_turtle_pos()); var e3 := _aim(inp, _turtle_pos() + _turtle().brain.fwd * clampf(far3 * 0.5, 0.0, 6.0))
+			inp.move = Vector2(0, 0.0 if far3 > 6.5 else clampf((far3 - 1.2) * 0.12, 0.12, 0.33) * (1.0 if e3 < 0.8 else 0.3))      # in its way, still; then slowly to it
+			_button("interact", far3 < 3.5 and fmod(step_t, 0.6) < 0.3)
+			if m.kit.holding != null or step_t > float(s[1]): _button("interact", false); _next("" if m.kit.holding != null else "not caught")
+		"creep":                                        # as "take", slowly enough not to wake anyone
+			var it2 := g.get_tree().get_nodes_in_group("sample_items")
+			if it2.is_empty(): _button("interact", false); _next(); return inp
+			_aim(inp, it2[0].global_position, 0.5); var far4 := g.girl.eye_point().distance_to(it2[0].global_position)
+			inp.move = Vector2(0, clampf((far4 - 1.5) * 0.3, 0.0, 0.3)); _button("interact", far4 < 2.3)
+			if step_t > float(s[1]): _button("interact", false); _next("not taken")
 		"ride":
 			var ahead: Vector3 = _turtle_pos() + _turtle().brain.fwd * 8.0
 			_aim(inp, ahead, 0.5)
-			var at_rim: bool = _turtle().brain.pos.distance_to(w(41, -63.5, -6.0)) < 5.0
+			var at_rim: bool = _turtle().brain.pos.distance_to(ride_to) < 5.0
 			_button("interact", at_rim and fmod(step_t, 0.6) < 0.3)
 			if m.kit.holding == null or step_t > float(s[1]): _button("interact", false); _next()
 		"chase":
@@ -182,7 +198,7 @@ var _zoom := 0.0
 ## ---- measuring, 10 times a second ----
 func _live() -> Array:                    # [pos, name] of everything alive and out
 	var l := []
-	for n in g.level.plugs:
+	for n in g.level.plugs.filter(func(q): return is_instance_valid(q)):
 		if n.has_method("holdable"):
 			if n.brain.state != 0: l.append([n.brain.pos, n.species])
 		elif n.get("sim") != null:
@@ -202,6 +218,14 @@ func _seen(within: float) -> String:
 		if g.services.world.ray(cam.global_position, p + (cam.global_position - p).normalized() * 0.6).is_empty(): return q[1]
 	return ""
 
+func _cam_bad(c: Vector3) -> String:
+	var fl: float = Level.Kit.field_height(g.level.ground, c.x, c.z)
+	return "camera under the ground by %.2f m at %.1f %.1f" % [fl - c.y, c.x, -c.z] if c.y < fl + 0.02 else ""
+
+func _row() -> Array:                     # what else this level is measured by
+	var tu = _turtle().brain
+	return [snappedf(_col("garden_eel").sim.out_share(), 0.01), snappedf(_col("damselfish").sim.out_share(), 0.01), tu.state, snappedf(tu.trust, 0.01)]
+
 func _physics_process(dt: float) -> bool:
 	if g == null or not g.ready_done or m.kit == null: return false
 	tick_ms += float(g.stats.phase_ms.get("plugs", 0.0)); tick_n += 1
@@ -212,10 +236,9 @@ func _physics_process(dt: float) -> bool:
 	if g.clock.tick % 6 == 0:
 		var c: Vector3 = g.cam.global_position
 		g.services.world.top = c.y + 0.3
-		var fl: float = Level.Kit.field_height(g.level.ground, c.x, c.z)
-		if c.y < fl + 0.02: rock_cam += 0.1; marks.append([snappedf(g.clock.t, 0.1), "camera under the ground by %.2f m at %.1f %.1f" % [fl - c.y, c.x, -c.z]])
-		var tu = _turtle().brain
-		rows.append([snappedf(g.clock.t, 0.1), snappedf(p.x, 0.1), snappedf(-p.z, 0.1), snappedf(p.y - Y0, 0.1), snappedf(g.girl.velocity().length(), 0.01), _seen(20.0), snappedf(_col("garden_eel").sim.out_share(), 0.01), snappedf(_col("damselfish").sim.out_share(), 0.01), tu.state, snappedf(tu.trust, 0.01), i])
+		var bad := _cam_bad(c)
+		if bad != "": rock_cam += 0.1; marks.append([snappedf(g.clock.t, 0.1), bad])
+		rows.append([snappedf(g.clock.t, 0.1), snappedf(p.x, 0.1), snappedf(-p.z, 0.1), snappedf(p.y - Y0, 0.1), snappedf(g.girl.velocity().length(), 0.01), _seen(see_m)] + _row() + [i])
 	if (done or g.clock.t > secs) and film == "": _finish(); return true
 	return false
 
@@ -227,7 +250,12 @@ func _process(_d: float) -> bool:
 	var warm := want
 	for c in cut:
 		want = want or (t >= c[0] and t <= c[1]); warm = warm or (t >= c[0] - 1.6 and t <= c[1])
-	RenderingServer.render_loop_enabled = warm            # between the cuts nothing is drawn; the picture settles 1.6 s before each
+	root.disable_3d = not warm                            # between the cuts the world is not drawn; the picture settles 1.6 s before each (the draw loop
+	# itself stays on: with it off, what the game sends the graphics card each frame piled up and stalled the run)
+	if g.sea != null and g.sea.get("fft") != null:        # and the waves are not worked out
+		if warm and not g.sea.fft.is_processing(): g.sea.fft.time_s = fmod(t, 600.0)
+		g.sea.fft.set_process(warm)
+	if frame % 30 == 0: print("  film: %.0f s wall, %.1f s played, %s, %d frames" % [Time.get_ticks_msec() / 1000.0, t, "drawing" if warm else "skipping", shots.size()])
 	if want and frame % every == 0:
 		RenderingServer.frame_post_draw.connect(_save.bind(shots.size()), CONNECT_ONE_SHOT); shots.append(snappedf(t, 0.01))
 	if done or t > secs or (not cut.is_empty() and t > float(cut[-1][1]) + 0.2):
