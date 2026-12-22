@@ -83,6 +83,8 @@ validator, P11 silhouette against the ceiling frame (info), and the export stage
   FL3 the far LODs share one atlas: each far GLB's images are the same files beside it (fish_far_*.png), none embedded
   FL4 the caps carry the passage's shade (the lining's darkest quarter times its occlusion, in the colour): a cap lit by the lamps
       showed a brown plane in an open mouth where the full mesh is dark (EXP-LOD-1 r2)
+  FL5 the far atlas is filled past the skin's, the fins' and the eye patch's edges: at mips 1-3 (a far fish down to about 40 px long; past that its eye is under 2 px) the skin's
+      edge texels and the ring round the pupil keep at least FL_MIP_MIN of their own light (unfilled, black mixed in: trevally 0.92 and 0.95)
   EX4 clips swim_loop, breathe_loop, gape, flare exist; swim_loop closes (last frame = first within 1e-4 BL)
   EX5 collision: at least 3 hulls (a body that bends), >= 99 % of the form's inside covered, hull volume <= 1.3 x form volume
   EX6 the swim settings ride in the glTF (rig node extras alien_ocean.swim: envelope with phase, envelopes at >= 2 speeds, wavelength, beat law, clips)
@@ -2506,11 +2508,45 @@ def export_checks(out, st):
 FL_SOCKET_MAX = 0.12      # DEFAULT (x eye radius): far_lod.SOCKET_FLOOR (0.1) plus the simplifier's slack
 FL_CAP_MAX = 48           # DEFAULT (sRGB, brightest channel): the trevally's passage shade is 30; its lit lining (the r2 fault) 84
 FL_FILES = ('fish_far_base.png', 'fish_far_normal.png', 'fish_far_orm.png')   # far_lod.FILES
+FL_MIP_MIN = 0.96     # DEFAULT: the share of its own light a far texture keeps in its mips (filled trevally 0.98, unfilled 0.92)
 FIN_BACKLIGHT_RANGE = (0.3, 0.7)   # DEFAULT: light through a fin membrane, share of its base colour (0 = black shaded side, 1 = no shading)
 
 
+def far_mips(im, mask, eye):
+    """FL5: the light a far fish's texture holds at mips 1-3 over the light of the skin (or eye) alone at the same places. mask = the texels
+    the skin covers (image rows, any size), eye = the eye patch in the atlas (u0, v0, u1, v1, v up). skin = the texels the skin half
+    fills (its edge: the back and belly lines), ring = the outer part of the eye round its pupil. None where a value can't be read."""
+    from scipy.ndimage import map_coordinates
+    A = np.asarray(im.convert('RGB'), float) / 255; A = np.where(A <= 0.04045, A / 12.92, ((A + 0.055) / 1.055) ** 2.4) @ np.array([0.2126, 0.7152, 0.0722])
+    H, W = A.shape; hw = W // 2; m = np.asarray(Image.fromarray(np.asarray(mask, np.uint8) * 255).resize((hw, H), Image.BOX), float) / 255
+    A0 = A[:, :hw]; inside = m > 0.999
+    box = lambda x, k: x[:x.shape[0] // k * k, :x.shape[1] // k * k].reshape(x.shape[0] // k, k, x.shape[1] // k, k).mean((1, 3))
+    out = {}
+    for k in (2, 4, 8):
+        c = box(inside.astype(float), k); e = (c > 0.4) & (c < 0.999); lv = int(np.log2(k))
+        out[f'skin_mip{lv}'] = round(float((box(A0, k)[e]).sum() / (box(A0 * inside, k)[e] / c[e]).sum()), 3) if e.any() else None
+        if eye is None: out[f'ring_mip{lv}'] = None; continue
+        t = np.linspace(-0.98, 0.98, 41); X, Y = np.meshgrid(t, t); r = np.hypot(X, Y); q = (r > 0.55) & (r < 0.98)
+        x = (eye[0] + (eye[2] - eye[0]) * (X[q] + 1) / 2) * W; y = (1 - eye[1] - (eye[3] - eye[1]) * (Y[q] + 1) / 2) * H
+        rd = lambda B, k: map_coordinates(B, [y / k - 0.5, x / k - 0.5], order=1, mode='nearest').mean()
+        # the truth: the patch alone, its own edge carried on past it
+        x0, x1, y0, y1 = [int(round(v)) for v in (eye[0] * W, eye[2] * W, (1 - eye[3]) * H, (1 - eye[1]) * H)]
+        yy, xx = np.mgrid[:H, :W]; T = A[np.clip(yy, y0, y1 - 1), np.clip(xx, x0, x1 - 1)]
+        out[f'ring_mip{lv}'] = round(float(rd(box(A, k), k) / rd(box(T, k), k)), 3)
+    return out
+
+
+def _far_atlas(fill):
+    """A plain far atlas for FL5's planted check: a white ellipse of skin and an eye patch, on their own colours or (fill=False) on black."""
+    yy, xx = np.mgrid[:512, :512]; m = ((xx - 256) / 230.0) ** 2 + ((yy - 256) / 120.0) ** 2 < 1
+    a = np.zeros((512, 1024, 3), np.uint8); a[:, :512][m if not fill else slice(None)] = 200
+    a[464:496, 528:560] = 180
+    if fill: a[448:, 512:576] = 180
+    return Image.fromarray(a), m, (530 / 1024, 18 / 512, 558 / 1024, 46 / 512)
+
+
 def far_checks(out, st):
-    """FL1-FL4: the far LODs (EXP-LOD-1) from glb_stats.json and the written fish_LOD*.glb."""
+    """FL1-FL5: the far LODs (EXP-LOD-1) from glb_stats.json and the written fish_LOD*.glb."""
     R = {}; lods = st.get('lods') or {}; far = st.get('far') or {}
     R['FL1_levels'] = {k: (v.get('meshes'), v.get('surfaces')) for k, v in lods.items()}
     R['FL1_pass'] = bool(lods) and all(v.get('meshes') == 1 and 1 <= (v.get('surfaces') or 0) <= 2 for v in lods.values())
@@ -2529,6 +2565,9 @@ def far_checks(out, st):
     R['FL3_images'] = shared
     R['FL3_pass'] = bool(shared) and all(v == sorted(FL_FILES) for v in shared.values()) and \
         all(os.path.exists(os.path.join(out, f)) for f in FL_FILES) if os.path.isdir(out) else bool(shared) and all(v == sorted(FL_FILES) for v in shared.values())
+    bp, mp = os.path.join(out, FL_FILES[0]), os.path.join(out, 'body_mask.npy')
+    R['FL5_mip_light'] = m5 = far_mips(Image.open(bp), np.load(mp)[::-1], far.get('eye_patch')) if os.path.exists(bp) and os.path.exists(mp) else None
+    R['FL5_pass'] = bool(m5) and all(v is not None and v >= FL_MIP_MIN for v in m5.values())
     cap = far.get('cap_rgb')
     R['FL4_cap_rgb'] = cap; R['FL4_pass'] = bool(cap) and max(cap) <= FL_CAP_MAX
     return R
@@ -3240,6 +3279,8 @@ def planted(C0, V0, VN0, form, rec):
     PL['FL2 (the eye socket left deep under the flat disc: a dark wall beside it)'] = not ex(lods=_lv(socket_depth=0.57))['FL2_pass']
     PL['FL3 (each far GLB embedding its own maps)'] = not ex(far=dict(good['far'], shared=dict(LOD1=['<embedded>'], LOD2=list(FL_FILES))))['FL3_pass']
     PL['FL4 (caps the lit lining colour: brown planes in an open mouth)'] = not ex(far=dict(good['far'], cap_rgb=[84.1, 65.5, 63.8]))['FL4_pass']
+    PL['FL5 planted baseline passes'], PL['FL5 (an atlas with black past the skin and beside the eye patch)'] = [
+        all(v >= FL_MIP_MIN for v in far_mips(*_far_atlas(fill)).values()) == fill for fill in (True, False)]
     PL['EX14 (mouth lining lit by the lamps through the head: blocks along the closed slit)'] = not ex(lining_lighting=None)['EX14_pass']
     PL['EX14 (mouth lining reflecting the sky inside the head)'] = not ex(lining_lighting=dict(direct=False, specular=0.5))['EX14_pass']
     PL['EX13 (fin material without translucency: its shaded side goes black)'] = not ex(fin_backlight=None)['EX13_pass']

@@ -2249,3 +2249,12 @@ def test_ao_style_coat_maps_and_fins_switch_by_env_only(tmp_path, monkeypatch):
     assert np.median(A[..., 3][on]) == 255                          # solid fins
     row = int(np.argmax(on.sum(1))); r = A[..., :3].mean(-1)[row][on[row]]
     assert (r.max() - r.min()) / max(r.max(), 1) < 0.05, (r.min(), r.max())      # flat: no rays in the colour
+
+
+def test_a_resized_map_keeps_its_colour_where_it_is_clear():
+    """a fin or far map's clear texels hold the colour beside them, not black: the engine averages colour and alpha apart in its mips."""
+    from PIL import Image
+    from creature_maker import ao_style
+    a = np.zeros((64, 64, 4), np.uint8); a[16:48, 16:48] = (200, 120, 60, 255)
+    o = np.asarray(ao_style.scaled(Image.fromarray(a), (32, 32)), int)
+    assert o[0, 0, 3] == 0 and (np.abs(o[..., :3] - (200, 120, 60)).max() <= 1)

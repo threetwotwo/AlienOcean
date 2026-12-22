@@ -501,7 +501,7 @@ while _tc / 4.0 >= 300 and len(CHAIN) < 3:
 # far LODs (blender/far_lod.py, EXP-LOD-1): the skin with its lining cut off and its openings capped, the fins, one mesh, one atlas
 # shared by every far level (two surfaces: body_far, fins_far), no eye shells
 from creature_maker.blender import far_lod as FL
-FAR = dict(cap_rgb=FL.atlas(OUT), levels={})
+FAR = dict(cap_rgb=FL.atlas(OUT), levels={}, eye_patch=[*FL._uv_patch(FL.EYE_PATCH, 0, 0), *FL._uv_patch(FL.EYE_PATCH, 1, 1)])   # (u0, v0, u1, v1), v up
 if LK:   # H1: the far atlas at the style's density too (its body half holds the whole body atlas)
     _W0 = _PI.open(os.path.join(OUT, FL.FILES[0])).size[0]
     _fw = ao_style.size_for(_W0, ao_style.body_px_per_m(OUT, S, RES) * (_W0 / 2) / RES, LK['px_per_m'], mult=32, lo=64)
