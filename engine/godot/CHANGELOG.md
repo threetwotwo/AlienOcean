@@ -6,6 +6,9 @@
 - tools/keyframe_levels.py: far levels for pack pieces that have no game asset yet. Needs meshoptimizer.
 - look/soft_life.gdshader: anemones, leathers and soft corals now stand in the same warm sun as sand, stone and coral (`water_lit_tint`). They stood in white sun, one reason
   why two blind judges called the garden's light cool. RULE: every shader with its own light() multiplies the sun by water_lit_tint.
+- Gary 23 Dec: "Godot looks a bit washed out compared to blender". Half was exposure (the garden's own level). The other half: the sunlight on things is cream (water_lit_tint), but the
+  sand sent it back up as white light, so every shade, belly and chin was lit cold; the garden's warmer sun made it plain. New: AO_BOUNCE_WARM, a level's "water": {"bounce": k}, lever bwarm: the bounce takes that
+  share of the sun's own tint, in the open water's fill, the reef light and the ambient alike. In the garden the cream of the girl's suit went from Lab 78 3 -3 to 84 2 21 (Blender 82 1 21). 0 in the lagoon for now (= before), to be judged there.
 
 ## 0.6.0-dev (22 Dec 2026, seagrass): the grass waits for the reef
 - 445 of the lagoon's 19,000 blades still passed through a coral, in three beds beside the grown reef. A blade is fitted once to what is solid round it, and the reef puts its colliders in over its first frames: the first beds were fitted before the corals beside them were there. The reef now says while it is still filling (group "solid_filling", reef_cell.gd) and grass_field.gd and meadow_beds.gd wait for it, about half a second at load. None passes through one now (0 of 18,805).
