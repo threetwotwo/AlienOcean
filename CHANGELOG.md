@@ -4,9 +4,34 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## The lagoon floor without stone sheets (22 Dec, lagoon floor thread)
+- The limestone sheets and convex stones are gone. The floor is bare sand, the reef's own broken coral in the lee of every rock (tools/floor/shed_rubble.py 0.3.0), and a low heap of fused old coral under the 10 corals that stand out on open sand (coral_base.py). No outline is drawn: stone ends where it goes under the sand. Why: tools/floor/FLOOR.md "No more stone sheets".
+- Rock feet belong to the rock pieces; the floor lays no stone against them.
+- Hard pieces are drawn per 6 m square, so far ones coarsen and cull; the sand casts no shadow; hard pieces say so to Substrate; sand no longer stands steeper than its angle of repose.
+- tools/floor_lab.gd: several floor packs from several cameras in one load of the game. Pack v090_l0427 supersedes v0811_l0427_r5 and v08_l0427_r4.
+- All seven look references renewed, for this floor and for the cloud renderer's bounce light (below) at once: project files plans/look_refs/floor_bare_bounce/.
+
+## The sea is not drawn when it is out of view (22 Dec, 60 fps thread)
+- The sea's mesh follows the camera and was drawn in every frame, up to twice, even when looking down at the sand (94 thousand camera triangles each time). SeaSurface now skips it when no ray of the picture can reach the waves (out_of_view: the frame's corners against a slab of 2 Hs + 25 cm round the still level). AO_SEA_CULL=0 = always drawn; bench lever sea_cull. tests/test_sea_cull.gd (SO1-SO3 + planted fault) in run_all.
+## Test pictures in fewer drawn frames (22 Dec, key frame lead)
+- tools/coherence_shots.gd 0.9.0: run it with --fixed-fps 5. The swim before the shots then takes 30 drawn frames, not 90; the simulation still steps at 60 Hz, and the views settle at 1/15 s a frame as before. Views that AO_COH_VIEWS leaves out are waited out but not drawn. In the cloud that is 4 minutes less a run and about 3 less for each view left out. Fixed views come out the same (median change 0 to 2 of 255 on rock and coral that did not change). Supersedes 0.8.0's --fixed-fps 15, which still works. No game change.
+
+## Cloud renders: the bounce light is back (22 Dec, "Make the reef look good from anywhere")
+- On cloud machines with the newer software renderer (line 2 of the Godot log: Vulkan 1.4.354) shade under ledges came out near black, and rock and sand lacked blue. The game was not at fault. The renderer filters 8-bit textures in 8-bit whole numbers by default, and Godot's bounce light (SDFGI) loses most of its light that way.
+- Cure: export GALLIVM_PERF=no_aos_sampling. In an empty scene under an even sky, open sand goes from 0.032 to 0.751 and a wall from 0.007 to 0.245. The older renderer (1.4.335) also gains low on walls, 0.028 to 0.085.
+- The render scripts in tests/ and tools/ set it, and WorldRoot prints an error when a cloud render starts without it. A real graphics card is not affected by the setting.
+- In the reef (key view): the shaded rock wall goes from 35, 49, 51 to 55, 85, 94 (red, green, blue); the older renderer gives 45, 71, 81, so pictures judged so far were also somewhat too dark in the shade.
+- Compare two pictures only when both come from the same renderer version and the same setting.
+
+## Random swimmer views: wait test, cost per view, optional islands (22 Dec, "Make the reef look good from anywhere")
+- coherence_shots.gd: AO_COH_LADDER="12,24,48" also saves each view after so many frames (has its light settled?); AO_COH_ROAM_ONLY="0,9" films only some of the drawn places; every run writes cost.json (triangles and draw calls per view, for the eye and for the sun's shadows). Tested: rock and sand are settled at 48 frames, not at 24. Use 48.
+- roam_check.py no longer stops when a zone has no rock in any view.
+- grow_islands.js --opt <name>: the new heads go in an optional group (AO_DRESS_OPT), for a trial on the same layout version.
+- tools/roam_shots.sh: one command for lit pictures from places nobody has tuned on; it picks a fresh seed and logs it.
 
 ## The frame's cost, part by part (22 Dec, 60 fps thread)
 - perf_runner --census by_part (tools/perf_runner/part_groups.gd): finds every part the level draws from the scene itself (rock heads, shadow copies, each kind of coral and reef colony, the built floor, seagrass), hides one at a time and counts its triangles and draws in the camera and the sun shadow. The old census needed a switch per part and could not see the reef colonies.
+
 ## The lagoon's swell is 9 cm, and the plants move in the water's own current (22 Dec, Gary's pick)
 - SeaSpectrum.LAGOON.swell_hs 0.03 -> 0.09 m: one height for the drawn surface, the current under it, the girl, the fish, the particles and the plants. The swell keeps its 12 s rhythm. motes.gd reads the same setting instead of its own copy.
 - AO_GRASS_FLOW is on (0 = the way back): seagrass answers the current slowly (it comes to rest over 3 s), sea fans nod and spring back sooner (0.7 s), hard corals stay still. New adapters/godot/water_sway.gd: one node hands the current to every plant material that joins it. tests/test_plant_sway.gd W6.
@@ -107,7 +132,6 @@ day the milestone was reached.
 - Cost: arithmetic only (one extra w_glow call on the underside, no texture, pass or loop).
 - LC1 look refs re-approved in this change (all 7 frames, ALL GREEN): school_above 0.00 dE, waterline 0.02-0.30 dE against the last refs. Store: project files plans/look_refs/mirror_floor_e/ (supersedes glow_de_b04/).
 
-
 ## Water haze: delta-Eddington lobe, clearer water for style A (21 Dec, look thread)
 - The water's glow credited the sun's whole forward-scatter peak (Henyey-Greenstein g 0.9: g^2 = 81 % of the scattered light within a few degrees of the beam) with the lit sand across a half-space. Against an exact single-scatter integral (tools/glow_exact_check.py) that ran 1.7x on a level open ray and 3-4x next to dark rock: a veil over near shade and rock. Now delta-Eddington, the standard split for strongly forward water: the peak (f = g^2) stays on the ray (objects and glow lose light at a + b(1 - f), not a + b), and only the broad rest scatters, with g' = g/(1 + g) = 0.47 for the sun's phase and the up/down weight. The same terms in every water path (geometry fog, lagoon water rays, sky window, sea from below and above, bubbles, snow, creatures, lamp). AO_GLOW_DE=0 = old lobe.
 - With the veil per unit scatter about 1/6 of the old lobe's, style A's water goes to b(550) 0.04 (scat_k 0.20 -> 0.80): the clearest Case-1 open ocean (0.044, Morel & Maritorena 2001, Chl 0.05), still clearer than the reef range 0.09-0.27. AO_SCAT=0.2 with AO_GLOW_DE=0 = old.
@@ -115,7 +139,6 @@ day the milestone was reached.
 - Cost: arithmetic only, a few multiply-adds per water call on uniform values (no texture, no pass, no loop); per-frame cost unchanged within measurement.
 - LC1 look refs re-approved in this change (all 7 frames, LOOK_REFS_UPDATE=1 tests/run_look_check.sh, ALL GREEN): against the 68aea45 refs school_above 3.48 dE (1 of 480 blocks), waterline 0.96-1.41 dE. Store and before/after: project files plans/look_refs/glow_de_b04/ (supersedes 68aea45_haze_drawn_floor/).
 - Open ocean (w_deep_o, w_unified: floor deeper than 20 m or eye below the neutral layer) keeps the old lobe for now; the lagoon frames don't use it. Next lever there.
-
 
 ## LC1 look refs re-approved on main 68aea45 (21 Dec, look thread)
 - All 7 LC1 frames (waterline above/low_behind x3 + school from above) re-approved with LOOK_REFS_UPDATE=1 tests/run_look_check.sh after PR 397 (water haze lit by the drawn floor). Against the old refs: school_above 5.62 dE, 8 of 480 blocks (over the 3.0 limit); waterline 1.4-2.5 dE, 0 blocks (under it, re-approved with the rest so the refs share one build). LC2/LC3 and the planted faults green. Store and before/after: project files plans/look_refs/68aea45_haze_drawn_floor/.
