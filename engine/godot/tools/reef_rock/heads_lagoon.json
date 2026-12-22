@@ -22,5 +22,11 @@
 {"item": 42, "piece": "v8_pinnacle_P1b_g6", "seed": 1, "tris": 20000, "res": 1024, "cell": 0.018, "form": "stump"},
 {"item": 43, "piece": "v8_head_S24d_g6", "seed": 4, "tris": 20000, "res": 1024, "cell": 0.018, "form": "ledge", "rec": "records/v8_head_S24d_g2.json"},
 {"item": 45, "piece": "v8_head_N2_g6", "seed": 1, "tris": 9000, "res": 1024, "cell": 0.01, "form": "boulder"},
-{"item": 55, "piece": "v8_head_N3_g6", "seed": 1, "tris": 10000, "res": 1024, "cell": 0.01, "form": "ridge"}
+{"item": 55, "piece": "v8_head_N3_g6", "seed": 1, "tris": 10000, "res": 1024, "cell": 0.01, "form": "ridge"},
+{"item": 57, "drop": true},
+{"item": 6, "rename": "kf_table_5_v113"},
+{"item": 7, "rename": "kf_brain_2_v113"},
+{"item": 11, "rename": "kf_table_c4_v113"},
+{"item": 49, "rename": "kf_table_c4_v113"},
+{"item": 51, "rename": "kf_table_c4_v113"}
 ]
