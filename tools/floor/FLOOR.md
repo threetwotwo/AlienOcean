@@ -242,6 +242,24 @@ rock only where rock comes up through the sand. So:
   cameras have 30 % of the triangles. A piece falls until it touches.
 - Build: v08/layered_floor.py as below, then game_floor.py with --shed <coral_rubble_kit_v3> (both under half a minute).
 - First game frame: the heap read as sand, because the game wets the sand's paint and not the rock's: WET .65.
+## Next to rock and under corals (generator 0.9.3, low_heads.py 0.2.0, coral_base.py 0.3.0, shed_rubble.py 0.5.0; 22 Dec 2026)
+The two critics who gave the bare floor its win (6.5 and 6.5 against 6 and 5, project files plans/look/corner/critics/floor_426.md) asked for three things:
+- Rubble looked strewn, and one twig cluster repeated in the open. First one pile of 7 chunky pieces per rock, only in its lee (0.4.0): critics saw putty
+  lozenges dropped at random, because the choice of the fullest pieces kept exactly those without a fork or an edge. Now (0.5.0) a piece must still show what it broke
+  from (FORK: its volume against its hull's), lies tilted with one end in the sand, and comes in twos and threes. Sunk half, a fork looks like a row of pebbles, so a piece lies a quarter sunk (BURY). 43 pieces, 22k triangles (376k on the old floor).
+- Corals on open sand stood on a heap of pieces, then (0.2.0) on a rounded lump: a height field with noise. Two critics of the first round
+  (project files plans/look/corner/critics/floor_437.md) called those grey buns. A height over the ground cannot hold a step that juts out or a broken face, so no
+  setting would have cured it. Grown with the rock maker's low beds (low_heads.py 0.1.0) they had ledges, and critics read the undercut rims as slabs laid on the
+  sand. Now (0.2.0) each is two or three dead massive corals grown into one another: domes widest under the sand (SUNK, base), worn tops, the colony's knobs on the
+  flanks (KNOB) and one patch of borers' pits. Without knobs and pits the domes looked like mud: calm big shape AND detail where something causes it.
+  What lies more than BURIED under the sand is not drawn, so the triangles go to the part that shows. PICK = the seed per site.
+- Hard lines at rock feet. The generator (0.9.2) lets the sand answer the rock: a wide bank in the lee whose height follows the whole head and not the low
+  shelf beside it (bank_l, bank_h), a shallow scour where the current meets the rock (scour_h), and a foot line that laps unevenly (lap_h, lap_m; it only ever rises, else it bares the pavement slab under the ledge, and never covers the rock under a living coral).
+- Build: the heads need the rock maker (engine/godot/tools/reef_rock, 0.5.0 or later) and a Python with numba and xatlas, about 5 minutes:
+      python3 tools/floor/low_heads.py --help        # --try 1,2 = a clay sheet of forms and seeds to choose PICK from
+      python3 tools/floor/game_floor.py ... --shed <kit> --heads <folder low_heads.py wrote>
+- Woven pattern in a coral's shadow: not the floor. The sun's soft shadow looks for a caster with 12 samples over a disc far wider than a branch and misses it
+  (light_angular_distance 0 removes the pattern, contact shade off does not). Owner: the water and light thread.
 ## The floor in the game (game_floor.py 0.4.0, generator 0.8.1: superseded above, except for the frame, the heights and the sand mesh, 22 Dec 2026)
 Key frame parity (project files plans/look/keyframe_parity_dec22/PLAN.md): the ceiling stands on floor 0.8.0, the game drew its smooth sand tiles.
 - Build (generator = tools/floor/v08, 0.8.1; 0.8.0 is commit 320203a; tools/floor/layered_floor.py is the later 0.16 line, which did not win):
