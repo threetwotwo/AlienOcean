@@ -20,9 +20,10 @@ const args = process.argv.slice(2), flag = (n, d) => { const i = args.indexOf("-
 const seed = +flag("seed", 1), reach = +flag("reach", 24), style = flag("style", "nemo"), tries = +flag("try", 8000), LANE = 3, HALO = 1, EFOLD = +flag("efold", 7), VIEW = +flag("view", 12), FLOOR = 49;
 const gapArg = +flag("gap", 6), yawArg = flag("yaw", 0), optArg = flag("opt", "");
 const [man, pieces, out] = args, M = JSON.parse(fs.readFileSync(man, "utf8")), L = WR.fromManifest(man, pieces, style), R = RO.rng(seed);
-const BIG = ["v8_head_H1", "v8_head_H2", "v8_head_S24a", "v8_head_S24b"], MID = ["v8_head_S18", "v8_head_S14", "v8_pinnacle_P1", "v8_pinnacle_P2"], SMALL = ["v8_head_S09", "v8_head_N1"];
-// the pieces as this manifest uses them (name, skirt), and each one's plan radius from its mesh
-const use = {}; for (const it of M.items) for (const k of [...BIG, ...MID, ...SMALL]) if (it.p.startsWith(k + "_") && (!use[k] || (it.with && !use[k].with))) use[k] = { p: it.p, with: it.with };
+const BIG = ["v8_head_H1", "v8_head_H2", "v8_head_H2b", "v8_head_S24a", "v8_head_S24b", "v8_head_S24c", "v8_head_S24d"], MID = ["v8_head_S18", "v8_head_S18b", "v8_head_S14", "v8_head_S14b", "v8_pinnacle_P1", "v8_pinnacle_P1b", "v8_pinnacle_P2", "v8_pinnacle_P3"], SMALL = ["v8_head_S09", "v8_head_S09b", "v8_head_N1", "v8_head_N2", "v8_head_N3"];
+// the pieces as this manifest uses them (name, skirt), and each one's plan radius from its mesh; where a head stands under two names (an old
+// small copy beside the new one), the one placed largest counts
+const use = {}; for (const it of M.items) for (const k of [...BIG, ...MID, ...SMALL]) if (it.p.startsWith(k + "_") && (!use[k] || (it.s || 1) > use[k].s || ((it.s || 1) === use[k].s && it.with && !use[k].with))) use[k] = { p: it.p, with: it.with, s: it.s || 1 };
 for (const k in use) { const f = L.forms.find(f => f.name === use[k].p), it = M.items.find(i => i.p === use[k].p); const X = it.at[0], Z = -it.at[1], pr = new Float64Array(36);
   for (let v = 0; v < f.pos.length; v += 3) if (f.pos[v + 1] > 0.05) { const x = f.pos[v] - X, z = f.pos[v + 2] - Z, b = Math.floor((Math.atan2(z, x) / Math.PI + 1) * 17.999); pr[b] = Math.max(pr[b], Math.hypot(x, z)); }
   use[k].r = Math.max(...pr) / (it.s || 1); use[k].lean = [...pr].sort((a, b) => a - b)[9] / (it.s || 1); }   // widest reach (keeps lanes) and the lower quarter of the outline (heads of one island touch by it)
