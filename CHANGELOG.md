@@ -4,6 +4,11 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Softer sea fans (22 Dec, hero corals thread)
+- hero_fan.py 0.3.0 grows a fan as a net: rounder openings that share the room (92 on the rose fan, 139 before), a few ribs where the flow gathers, twigs 10 to 13.5 mm in half width (4.4 before), corners rounded by the skin. Two blind judges had called the old ones "thin wire meshes, noisy against the soft reef". Violet is lighter.
+- hero_far.py 0.2.0: from 14 m and 24 m a fan is the same crown grown again as a coarser net of thicker twigs, not single lines.
+- Ten fans v205 with their far levels in the lock file; they supersede kf_fan_*_v202, hero_fan_*_v202 and hero_fan_*_t90_v203. No level names them yet.
+
 ## Big corals grown from scratch: staghorn, table, sea fan (22 Dec, hero corals thread)
 - New makers in engine/godot/tools/reef/kit/: hero_staghorn.py, hero_table.py, hero_fan.py, hero_export.py (checks + game pieces), hero_far.py (four far levels built from the coral's own lines); hero_pillar.py is a draft.
 - 2 m from the eye a staghorn's polyps are real shapes that rise out of the arm (<piece>_near.glb; look/coral_near.gdshaderinc, dress_cell.gd). Pieces without such a file draw as before.

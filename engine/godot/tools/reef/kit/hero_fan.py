@@ -1,56 +1,57 @@
 #!/usr/bin/env python3
-"""hero_fan.py 0.2.0 (hero corals thread, 22 Dec 2026): the big sea fan, redone from scratch: a lace, not a paddle and not a tree.
-Grown the way a gorgonian grows: in one gently cupped sheet across the current, twigs reach for free water; where a twig's end meets a neighbour they join, which makes the net; a rib is as thick as
-the lace it carries (pipe model), so a clear stem and a few ribs hold thousands of fine twigs. A bigger fan is grown larger with the SAME twigs, never blown up (a fan scaled to 2.5 m read as tree branches).
+"""hero_fan.py 0.3.0 (hero corals thread, 22 Dec 2026): the big sea fan, redone from scratch: a lace, not a paddle and not a tree.
+Grown as a net in one gently cupped sheet across the current: openings share the room (longer on the way out than across), what the net gathers runs home along few ways, and those become ribs as thick
+as the lace they carry (pipe model). Few, round openings and thick twigs: fine twigs read as wire beside the soft reef (blind judges, 22 Dec). A bigger fan is grown larger, never blown up.
 Foot, water and tones are the kit's. usage: hero_fan.py <out dir> [shape_way ...]
 """
 import os, sys
 import numpy as np
-from scipy.spatial import cKDTree
+from scipy.sparse import csr_matrix
+from scipy.sparse.csgraph import dijkstra
+from scipy.spatial import Voronoi, cKDTree
 import coral_kit as K, hero_staghorn as H
 
-TWIG, STEP = .0044, .010      # half width of a twig, growth step (m)
-# W half width, T height, mesh = free water between twigs, cup = how far the sides bend to the current (share of W), h = skin grid, seed
-SHAPES = {"a": dict(W=.46, T=.92, mesh=.027, cup=.22, h=.0030, seed=3), "b": dict(W=.40, T=.74, mesh=.027, cup=.28, h=.0030, seed=12), "big": dict(W=.95, T=1.95, mesh=.036, cup=.20, h=.0038, seed=7)}
-WAYS = {"rose": ("#b23a74", "#f2719b", "#ffc6cf"), "orange": ("#c24a2c", "#fb8a3c", "#ffd08c"), "violet": ("#6b46ad", "#ac86f0", "#e8d9ff")}
+STEP = .010      # growth step (m)
+# W half width, T height, mesh = free water between twigs, tw = half width of a twig, cup = how far the sides bend to the current (share of W), h = skin grid, seed
+SHAPES = {"a": dict(W=.46, T=.92, mesh=.072, tw=.0098, cup=.22, h=.0030, seed=3), "b": dict(W=.40, T=.74, mesh=.072, tw=.0098, cup=.28, h=.0030, seed=12), "big": dict(W=.95, T=1.95, mesh=.108, tw=.0135, cup=.20, h=.0038, seed=7)}
+WAYS = {"rose": ("#b23a74", "#f2719b", "#ffc6cf"), "orange": ("#c24a2c", "#fb8a3c", "#ffd08c"), "violet": ("#8f66d6", "#c4a2ff", "#f0e4ff")}
 
-def grow(W, T, mesh, seed):
-    g = np.random.default_rng(seed); ph = g.uniform(0, 6.28, 3); y0 = .16 * T      # the crown: rounder on one side, two or three soft lobes
-    n = int(9.0 * W * T / mesh ** 2 * 1.6); A = np.c_[g.uniform(-1.1 * W, 1.1 * W, n), g.uniform(y0, T * 1.02, n)]; c = np.array([.06 * W, .53 * T]); a = np.arctan2((A[:, 1] - c[1]) / (.50 * T), (A[:, 0] - c[0]) / W); r = np.hypot((A[:, 0] - c[0]) / W, (A[:, 1] - c[1]) / (.50 * T))
-    A = A[r < .90 + .06 * np.cos(3 * a + ph[0]) + .045 * np.cos(5 * a + ph[1]) + .03 * np.cos(9 * a + ph[2])]; N = [np.array([0., -.03])]; par = [-1]
-    while N[-1][1] < y0 * .9: N.append(N[-1] + [STEP * .12 * np.sin(len(N) * .35), STEP]); par.append(len(N) - 2)
-    alive = np.ones(len(A), bool)
-    for _ in range(900):
-        P = np.array(N); m, j = cKDTree(P).query(A); alive &= m > mesh * .50; near = alive & (m < mesh * 4)
-        if not near.any(): break
-        k = j[near]; v = A[near] - P[k]; v /= np.linalg.norm(v, axis=1)[:, None] + 1e-9; S = np.zeros_like(P); np.add.at(S, k, v); add = []
-        for i in np.unique(k):
-            back = P[i] - P[par[i]] if par[i] >= 0 else np.array([0, 1.]); v = K.unit(S[i]) + .55 * back / (np.linalg.norm(back) + 1e-9) + .10 * K.unit(P[i] - [0, 0]) + g.normal(size=2) * .16; q = P[i] + STEP * K.unit(v); add.append((q, i))
-        T_ = cKDTree(P); new = 0
-        for q, i in add:
-            if T_.query(q)[0] > STEP * .72: N.append(q); par.append(int(i)); new += 1
-        if not new: break
-    P = np.array(N); par = np.array(par); kids = np.bincount(par[1:], minlength=len(P)); load = np.zeros(len(P)); top = np.zeros(len(P))
-    for i in range(len(P) - 1, 0, -1): load[i] += STEP; load[par[i]] += load[i]; top[par[i]] = max(top[par[i]], top[i] + STEP)
-    drop = np.zeros(len(P), bool)      # a side twig that never got two steps out is no stub
-    for i in range(1, len(P)): drop[i] = drop[par[i]] or (kids[par[i]] > 1 and top[i] < STEP * 1.5 and kids[i] == 0)
-    joins = []; T_ = cKDTree(P)      # ends that reached a neighbour grow into it
-    for i in np.flatnonzero((kids == 0) & ~drop):
-        d = P[i] - P[par[i]]; best = None
-        for q in T_.query_ball_point(P[i], mesh * 1.35):
-            v = P[q] - P[i]; L = np.linalg.norm(v)
-            if drop[q] or L < STEP * 1.3 or (v @ d) / (L * np.linalg.norm(d)) < -.1: continue
-            u = i
-            for _ in range(14): u = par[u] if par[u] >= 0 else u
-            w = q
-            for _ in range(14): w = par[w] if par[w] >= 0 else w
-            if u == w: continue
-            if best is None or L < best[0]: best = (L, q)
-        if best and g.random() < .92: joins.append((i, best[1]))
-    return P, par, load, top, drop, joins, kids
+def grow(W, T, mesh, seed, out=0.):      # out = how much further a coarse net reaches, so its outer twigs stand on the same rim
+    g = np.random.default_rng(seed); ph = g.uniform(0, 6.28, 3); y0 = .15 * T; c = np.array([.05 * W, .55 * T])      # the crown: rounder on one side, two or three soft lobes
+    def edge(p):      # 0 in the middle, 1 on the rim
+        x, y = (p[:, 0] - c[0]) / W, (p[:, 1] - c[1]) / (.47 * T); a = np.arctan2(y, x); return np.hypot(x, y) / (.93 + .055 * np.cos(3 * a + ph[0]) + .035 * np.cos(5 * a + ph[1]))
+    O, R0, LONG = np.array([0, -.30 * T]), .85 * T, 1.45      # openings are longer along the way out than across it
+    to = lambda p: np.c_[np.arctan2(p[:, 0], p[:, 1] - O[1]) * R0, np.hypot(p[:, 0], p[:, 1] - O[1]) / LONG]; back = lambda q: np.c_[q[:, 1] * LONG * np.sin(q[:, 0] / R0), O[1] + q[:, 1] * LONG * np.cos(q[:, 0] / R0)]
+    D = np.c_[g.uniform(-1.3 * W, 1.3 * W, 60000), g.uniform(0, 1.15 * T, 60000)]; e = edge(D); D = D[e < 1.12 + 2 * out]; n = int(np.pi * W * .47 * T / mesh ** 2 * (1.12 + 2 * out) ** 2); D = to(D); A = D[g.choice(len(D), n, False)]
+    for _ in range(9): k = cKDTree(A).query(D)[1]; m = np.bincount(k, minlength=n); A = np.c_[np.bincount(k, D[:, 0], n), np.bincount(k, D[:, 1], n)] / np.maximum(m, 1)[:, None]      # openings share the room, as a net under one current does
+    vo = Voronoi(A); Q = back(vo.vertices); ok = np.isfinite(Q).all(1) & (np.abs(vo.vertices).max(1) < 9 * T); ok[ok] = edge(Q[ok]) < 1 + out; E = np.array([e for e in vo.ridge_vertices if min(e) >= 0 and ok[e[0]] and ok[e[1]]])
+    deg = np.bincount(E.ravel(), minlength=len(Q)); low = (deg == 1) & (Q[:, 1] < .42 * T); E = E[~low[E].any(1)]      # no loose ends hang under the crown
+    E = E[np.linalg.norm(Q[E[:, 0]] - Q[E[:, 1]], axis=1) > 1e-6]; u, inv = np.unique(E, return_inverse=True); E = inv.reshape(-1, 2); Q = Q[u]; Q = np.r_[Q, [[0, y0]]]; f = len(Q) - 1; low = np.argsort(np.linalg.norm(Q[:-1] - Q[f], axis=1))
+    root = [low[0]]      # the stem parts into a few ribs that spread
+    for i in low[:60]:
+        d = Q[i] - Q[f]; a = np.arctan2(d[0], d[1])
+        if np.linalg.norm(d) < .22 * T and all(abs(a - np.arctan2(*(Q[j] - Q[f]))) > .55 for j in root): root.append(i)
+    E = np.r_[E, [[f, i] for i in root]]; w = np.zeros(len(E)); lap = lambda q: np.linalg.norm(q[E[:, 0]] - q[E[:, 1]], axis=1)
+    for it in range(7):      # flow keeps to the ways that already carry it, so a few of them become ribs; a rib under pull runs straight
+        L = lap(Q); cost = L / (1 + 14 * w / (w.max() + 1e-9)) ** .5; dist, pre = dijkstra(csr_matrix((cost, (E[:, 0], E[:, 1])), (len(Q),) * 2), False, f, True); order = np.argsort(dist); order = order[np.isfinite(dist[order])]; ld = np.zeros(len(Q))
+        for i in order[:0:-1]: ld[i] += np.linalg.norm(Q[i] - Q[pre[i]]) + .5 * mesh; ld[pre[i]] += ld[i]
+        w = np.where(pre[E[:, 0]] == E[:, 1], ld[E[:, 0]], np.where(pre[E[:, 1]] == E[:, 0], ld[E[:, 1]], 0)); t = .25 + (w / w.max()) ** .5 * 6; M = np.zeros_like(Q); mm = np.zeros(len(Q)); fr = np.bincount(E.ravel(), minlength=len(Q)) > 1; fr[f] = False
+        for a, b in ((0, 1), (1, 0)): np.add.at(M, E[:, a], t[:, None] * Q[E[:, b]]); np.add.at(mm, E[:, a], t)
+        rim = np.clip((edge(Q) - .8) / .2, 0, 1); Q[fr] += ((M[fr] / mm[fr][:, None]) - Q[fr]) * (.45 * (1 - .7 * rim[fr]))[:, None]
+    P = [np.array([0, -.03])]; par = [-1]
+    while P[-1][1] < y0 - STEP: P.append(P[-1] + [STEP * .12 * np.sin(len(P) * .35), STEP]); par.append(len(P) - 2)
+    at = {f: len(P) - 1}
+    for i in order[1:]:
+        a = at[pre[i]]; k = max(1, int(round(np.linalg.norm(Q[i] - Q[pre[i]]) / STEP))); s0 = P[a]
+        for j in range(1, k + 1): P.append(s0 + (Q[i] - s0) * j / k); par.append(a if j == 1 else len(P) - 2)
+        at[i] = len(P) - 1
+    P = np.array(P); par = np.array(par); load = np.zeros(len(P))
+    for i in range(len(P) - 1, 0, -1): load[i] += STEP; load[par[i]] += load[i]
+    joins = [(at[a], at[b]) for a, b in E if a in at and b in at and pre[a] != b and pre[b] != a]
+    return P, par, load, np.maximum(1 - edge(P), 0) * .5 * T, np.zeros(len(P), bool), joins, np.bincount(par[1:], minlength=len(P))
 
-def build(shape, way="rose", seat="t0"):      # seat t90: on a wall facing +x; the fan stands out from it and rises, edge to the wall
-    o = SHAPES[shape]; W, T = o["W"], o["T"]; P, par, load, top, drop, joins, kids = grow(W, T, o["mesh"], o["seed"]); g = np.random.default_rng(o["seed"] + 1)
+def build(shape, way="rose", seat="t0", coarse=1):      # seat t90: on a wall facing +x; the fan stands out from it and rises, edge to the wall. coarse = the same crown with openings and twigs this many times larger: only its lines (the far levels)
+    o = SHAPES[shape]; W, T, TWIG = o["W"], o["T"], o["tw"] * coarse; P, par, load, top, drop, joins, kids = grow(W, T, o["mesh"] * coarse, o["seed"], .22 * (coarse - 1) * o["mesh"] / W); g = np.random.default_rng(o["seed"] + 1)
     bend = lambda p: np.c_[p[:, 0], p[:, 1], o["cup"] * W * ((p[:, 0] / W) ** 2 - .25 * (p[:, 1] / T)) * np.clip(p[:, 1] / (.3 * T), 0, 1) + .012 * np.sin(p[:, 0] * 9 + p[:, 1] * 5)]
     main = np.full(len(P), -1)      # a living twig bends, it has no corners: each point eases toward the middle of its own line (forks and ends stay)
     for i in range(1, len(P)):
@@ -58,32 +59,36 @@ def build(shape, way="rose", seat="t0"):      # seat t90: on a wall facing +x; t
     k = np.flatnonzero((main >= 0) & (par >= 0) & ~drop); P = P.copy()
     for _ in range(8): P[k] = .5 * P[k] + .25 * (P[par[k]] + P[main[k]])
     tilt = int(seat[1:]); up = K.tip(tilt)[:, 1]; lines = []    # the twigs' own lines, for the far levels (hero_far.py)
-    r = np.clip(TWIG * (load / .16) ** .40, TWIG, .021 * (T / .9) ** .5); Q = bend(P); TR = K.tip(tilt * .68)
+    r = np.clip(TWIG * (load / .20) ** .30, TWIG, .024 * (T / .9) ** .5); Q = bend(P); TR = K.tip(tilt * .68)
     if tilt:      # what would touch the wall never grew
         Q = Q @ TR.T; drop = drop.copy()
         for i in range(1, len(P)): drop[i] |= drop[par[i]] or (Q[i] @ up < .03 and np.linalg.norm(Q[i]) > .12)
         joins = [(i, j) for i, j in joins if not (drop[i] or drop[j])]
-    F = .080 * (T / .9) ** .5; S = K.Skin(np.minimum(Q[~drop].min(0) - .03, [-1.9 * F, -.06 if not tilt else -1.9 * F, -1.9 * F]), np.maximum(Q[~drop].max(0) + .03, [1.9 * F, .05 if not tilt else 1.9 * F, 1.9 * F]), o["h"])
-    for i in range(1, len(P)):
-        if not drop[i]: S.cone(Q[par[i]], Q[i], min(r[par[i]], r[i] * 1.2), r[i], .003)
+    curves = []
     for i, j in joins:      # a join carries the twig's own direction on and lands softly
-        c = Q[i] + (Q[i] - Q[par[i]]) * (.5 * np.linalg.norm(Q[j] - Q[i]) / (np.linalg.norm(Q[i] - Q[par[i]]) + 1e-9)); u = np.linspace(0, 1, 5)[:, None]; B = (1 - u) ** 2 * Q[i] + 2 * u * (1 - u) * c + u ** 2 * Q[j]
-        lines.append((B, np.full(5, TWIG)))
-        for a, b in zip(B[:-1], B[1:]): S.cone(a, b, TWIG, TWIG, .004)
-    for q in np.flatnonzero((kids == 0) & ~drop): S.cone(Q[q], Q[q], TWIG * 1.25, TWIG * 1.25, .003)
-    MF = K.tip(tilt); S.cone(MF @ [0, -.03, 0], Q[8] + .02 * TR[:, 1], r[1] * 1.7, r[1] * 1.0, .03)
-    for k in range(6): a = 2 * np.pi * (k + g.uniform(-.3, .3)) / 6; S.cone(MF @ [0, -.012, 0], MF @ [np.cos(a) * F * g.uniform(1.0, 1.6), -.034, np.sin(a) * F * g.uniform(1.0, 1.6)], F * .42, .016, .035)
-    if tilt: X = S.axes([0, 0, 0], S.D.shape); S.D = np.maximum(S.D, -(sum(X[i] * up[i] for i in range(3)) + .062 * F / .080)).astype(np.float32)      # nothing goes deeper into the wall than a level foot goes into the ground
-    V, G = S.mesh(); V, G = K.biggest(V, G); V, Wm = K.relax(V, G, 6); N = K.normals(V, G)
-    if ((V[G[:, 0]] * np.cross(V[G[:, 1]], V[G[:, 2]])).sum() < 0): G = G[:, ::-1]; N = K.normals(V, G)
-    live_ = np.flatnonzero(~drop); j = live_[cKDTree(Q[live_]).query(V)[1]]; fine = 1 - np.clip((r[j] - TWIG) / (.013 - TWIG), 0, 1); hgt = np.clip(V @ TR[:, 1] / T, 0, 1); new = np.exp(-(top[j] / .05) ** 1.3)
-    for _ in range(4): fine = .5 * fine + .5 * (Wm @ fine); new = .5 * new + .5 * (Wm @ new)
-    rib, live, tip = map(K.srgb, WAYS[way]); a = np.clip(.25 + .55 * fine + .35 * hgt, 0, 1)[:, None]; C = rib * (1 - a) + live * a; t = (np.clip(.20 * hgt + .60 * new * np.clip(hgt * 2 - .3, 0, 1), 0, 1))[:, None]; C = C * (1 - t) + tip * t; ramp = .5 * np.reshape(a, (-1, 1)) * (1 - t) + t
+        c = Q[i] + (Q[i] - Q[par[i]]) * (.25 * np.linalg.norm(Q[j] - Q[i]) / (np.linalg.norm(Q[i] - Q[par[i]]) + 1e-9)); u = np.linspace(0, 1, 5)[:, None]; B = (1 - u) ** 2 * Q[i] + 2 * u * (1 - u) * c + u ** 2 * Q[j]
+        curves.append(B); lines.append((B, np.full(5, TWIG)))
     for i in range(1, len(P)):
         if drop[i] or main[par[i]] == i and par[i] > 0: continue
         c = [par[i], i]
         while main[c[-1]] >= 0: c.append(main[c[-1]])
         lines.append((Q[c], np.minimum(r[c], r[i] * 1.2)))
+    if coarse != 1: return lines
+    F = .080 * (T / .9) ** .5; S = K.Skin(np.minimum(Q[~drop].min(0) - .03, [-1.9 * F, -.06 if not tilt else -1.9 * F, -1.9 * F]), np.maximum(Q[~drop].max(0) + .03, [1.9 * F, .05 if not tilt else 1.9 * F, 1.9 * F]), o["h"])
+    for i in range(1, len(P)):
+        if not drop[i]: S.cone(Q[par[i]], Q[i], min(r[par[i]], r[i] * 1.2), r[i], .005)
+    for B in curves:
+        for a, b in zip(B[:-1], B[1:]): S.cone(a, b, TWIG, TWIG, TWIG * 1.3)
+    held = {k for e in joins for k in e}
+    for q in [q for q in np.flatnonzero((kids == 0) & ~drop) if q not in held]: S.cone(Q[q], Q[q], TWIG * 1.2, TWIG * 1.2, .009)
+    MF = K.tip(tilt); S.cone(MF @ [0, -.03, 0], Q[8] + .02 * TR[:, 1], r[1] * 1.7, r[1] * 1.0, .03)
+    for k in range(6): a = 2 * np.pi * (k + g.uniform(-.3, .3)) / 6; S.cone(MF @ [0, -.012, 0], MF @ [np.cos(a) * F * g.uniform(1.0, 1.6), -.034, np.sin(a) * F * g.uniform(1.0, 1.6)], F * .42, .016, .035)
+    if tilt: X = S.axes([0, 0, 0], S.D.shape); S.D = np.maximum(S.D, -(sum(X[i] * up[i] for i in range(3)) + .062 * F / .080)).astype(np.float32)      # nothing goes deeper into the wall than a level foot goes into the ground
+    V, G = S.mesh(); V, G = K.biggest(V, G); V, Wm = K.relax(V, G, 14); N = K.normals(V, G)
+    if ((V[G[:, 0]] * np.cross(V[G[:, 1]], V[G[:, 2]])).sum() < 0): G = G[:, ::-1]; N = K.normals(V, G)
+    live_ = np.flatnonzero(~drop); j = live_[cKDTree(Q[live_]).query(V)[1]]; fine = 1 - np.clip((r[j] - TWIG) / (.020 - TWIG), 0, 1); hgt = np.clip(V @ TR[:, 1] / T, 0, 1); new = np.exp(-(top[j] / .05) ** 1.3)
+    for _ in range(4): fine = .5 * fine + .5 * (Wm @ fine); new = .5 * new + .5 * (Wm @ new)
+    rib, live, tip = map(K.srgb, WAYS[way]); a = np.clip(.25 + .55 * fine + .35 * hgt, 0, 1)[:, None]; C = rib * (1 - a) + live * a; t = (np.clip(.20 * hgt + .60 * new * np.clip(hgt * 2 - .3, 0, 1), 0, 1))[:, None]; C = C * (1 - t) + tip * t; ramp = .5 * np.reshape(a, (-1, 1)) * (1 - t) + t
     build.seat = up; build.skel = lines; build.info = dict(nodes=len(P), joins=len(joins), lace_m=round(float((~drop).sum() * STEP), 1), size=np.ptp(V, axis=0).round(2).tolist()); return dict(V=V, F=G, C=C, ramp=ramp, N=N, new=new, sky=np.ones(len(V)))
 
 if __name__ == "__main__":

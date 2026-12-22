@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""hero_far.py 0.1.0 (hero corals thread, 22 Dec 2026): the far levels of a hero coral, for scenes that stand hundreds of them (the garden: 870 fans).
+"""hero_far.py 0.2.0 (hero corals thread, 22 Dec 2026): the far levels of a hero coral, for scenes that stand hundreds of them (the garden: 870 fans).
 Cutting a lace or a thicket down by triangle count closes its gaps or tears it. A far level is built again from the coral's own lines instead: each arm or twig is one thin tube with 4 or 3 sides, bent
 only where it must be, as wide on average as the round one; the shortest twigs go last, and what is left carries their width. A table is a plate, so it is cut down as it is.
 Writes <name>_l1 .. _l4.glb (drawn only, no hulls) and prints how well each outline matches the full skin at the distance it starts from.
@@ -11,7 +11,8 @@ from scipy.spatial import cKDTree
 import coral_kit as K, kit_export as X, hero_staghorn as H, hero_table as HT, hero_fan as HF
 
 # starts at (m, for a colony drawn at scale 1), sides, bend it may lose (m), share of the total length kept; tables: triangles
-TUBES = {"fan": ((3.0, 4, .003, 1.0), (7.0, 3, .010, .97), (15.0, 3, .018, .72), (24.0, 1, 1, 26)), "stag": ((3.5, 5, .003, 1.0), (8.0, 4, .008, 1.0), (16.0, 3, .022, .80), (18.0, 1, 1, 26))}
+TUBES = {"fan": ((3.0, 5, .004, 1.0), (7.0, 3, .010, 1.0), (14.0, 3, .022, 1.0), (24.0, 3, .040, 1.0)), "stag": ((3.5, 5, .003, 1.0), (8.0, 4, .008, 1.0), (16.0, 3, .022, .80), (18.0, 1, 1, 26))}
+COARSE = (1, 1, 1.35, 1.8)      # a far fan is the same crown grown again as a coarser net of thicker twigs: single thin lines at that distance flicker and read as wire, a skin closed by swelling reads as a paddle
 TABLE = ((4.0, 6000), (9.0, 1600), (16.0, 450), (22.0, 90))
 
 def bends(P, tol):      # Douglas-Peucker: the points a line can't do without
@@ -53,13 +54,17 @@ if __name__ == "__main__":
         elif kind == "table": at, tris = TABLE[lv]; v, f = fast_simplification.simplify(V.astype("f4"), G, target_count=tris, agg=6)[:2]; i = T.query(v, k=4)[1]; n = N[i].mean(1); n /= np.linalg.norm(n, axis=1)[:, None] + 1e-9
         else:
             at, sides, tol, share = TUBES[kind][lv]; up = B.build.seat; hs = V @ up; foot = V[(hs > -.02) & (hs < .012)]; R = np.percentile(np.linalg.norm(foot - np.outer(foot @ up, up), axis=1), 60); lines = B.build.skel + [(np.array([-.03, .004, .05])[:, None] * up, np.array([R * 1.05, R * .85, R * .38]))]; 
-            if sides > 1: v, f, n = tubes(lines, sides, tol, share)
+            if kind == "fan":      # the skin's soft joins make its twigs thicker than their lines: same coral on the screen
+                if COARSE[lv] > 1: lines = B.build(*sw.split("_")[1:3], *(sw.split("_")[3:] or ["t0"]), coarse=COARSE[lv]) + lines[-1:]
+                full = sum(m.sum() for m in X.shape(V, G, at)); g = 1.2
+                for _ in range(4): v, f, n = tubes([(P, r * g) for P, r in lines[:-1]] + lines[-1:], sides, tol, share); g *= full / sum(m.sum() for m in X.shape(v, f, at))
+            elif sides > 1: v, f, n = tubes(lines, sides, tol, share)
             else:
                 wide = 1.5; full = sum(m.sum() for m in X.shape(V, G, at))      # as much coral on the screen as the full skin: widen until the outlines hold the same area
                 for _ in range(4): v, f, n = spikes(lines, share, wide); wide = min(wide * .85 * full / sum(m.sum() for m in X.shape(v, f, at)), 6.0)
-            i = T.query(v, k=6)[1]
+            i = T.query(v, k=6 if kind != "fan" or lv < 2 else 60)[1]      # a coarse net wears the mean of the twigs round it
             if sides == 1:      # a spike wears its whole arm's paint, not its end's
                 o = np.argsort([-np.linalg.norm(P[-1] - P[0]) for P, _ in lines])[:share]; i = np.concatenate([np.repeat(T.query(lines[q][0][np.linspace(0, len(lines[q][0]) - 1, 12).astype(int)])[1][None], 4, 0) for q in o])
-        o = X.overlap(X.shape(V, G, at), X.shape(v.astype(float), f, at)); row["l%d" % (lv + 1)] = dict(tris=len(f), start_m=at, outline=round(float(o), 3)); X.glb(os.path.join(out, "%s_l%d.glb" % (name, lv + 1)), "%s_l%d" % (name, lv + 1), v, f, n, C[i].mean(1) * np.r_[np.full(3, .72 if len(f) < 100 and kind != "table" else 1.), np.ones(C.shape[1] - 3)], None      # spikes shade each other no more: their paint carries it
+        o = X.overlap(X.shape(V, G, at), X.shape(v.astype(float), f, at)); row["l%d" % (lv + 1)] = dict(tris=len(f), start_m=at, outline=round(float(o), 3)); X.glb(os.path.join(out, "%s_l%d.glb" % (name, lv + 1)), "%s_l%d" % (name, lv + 1), v, f, n, C[i].mean(1) * np.r_[np.full(3, .72 if len(f) < 100 and kind == "stag" else 1.), np.ones(C.shape[1] - 3)], None      # spikes shade each other no more: their paint carries it
             , np.c_[np.full(len(v), H.CUP_GAP), np.zeros(len(v))], np.c_[np.full(len(v), 1.5), np.zeros(len(v))])
     print(name, json.dumps(row)); json.dump(row, open(os.path.join(out, name + "_far.json"), "w"), indent=1)
