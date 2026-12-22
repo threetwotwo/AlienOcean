@@ -12,6 +12,11 @@ Gary 22:08Z: "Water surface should be physically correct if there are no clouds 
 - The surface sends back the lit sand and the reef in their own light: turquoise over the lagoon's 2.4 m, blue where the water is deep. PR 455 had tinted it blue and dimmed it (AO_UNDER_HUE 0.7, AO_UNDER_SAND 0.8, AO_MIRROR_K 0.8, AO_UNDER_NET 0.8; all at their true value now). Gary, shown both, 22:36Z: "Turquoise for this scene would look good".
 - Still short of a true mirror: fish and the girl are missing in it, and the reef in it is read from a map seen from above (flanks guessed, small corals lost). Next.
 
+## Softer sea fans (22 Dec, hero corals thread)
+- hero_fan.py 0.3.0 grows a fan as clear ribs from the foot with a net between them: openings longer than wide (108 on the rose fan, 139 before), twigs 1.4 times thicker (6.2 mm half width; 8 mm on the 2 m fan), corners rounded by the skin. Two blind judges had called the old ones "thin wire meshes, noisy against the soft reef"; a first try with even openings and no clear ribs read as trellis. Violet is lighter.
+- hero_far.py 0.2.0: from 14 m and 24 m a fan is the same crown grown again as a coarser net of thicker twigs, not single lines.
+- Ten fans v206 with their far levels in the lock file; they supersede kf_fan_*_v202, hero_fan_*_v202 and hero_fan_*_t90_v203. No level names them yet.
+
 ## The lagoon in the light of the locked garden picture (22 Dec, "Perfect the lagoon water and light")
 On by default with the lagoon's light and air (AO_LAGOON_LIGHT=0 = all before). Each part names its own switch. By day, under water, in the shallows; dusk, night, the deep and tanks keep their look.
 - One picture of the sun for everything (adapters/godot/sun_map.gd, look/sun_map.gdshader; AO_SUN_MAP=0): how much sun comes through the surface at each spot, drawn once a frame. Things, sand, the reef's image overhead, the light shafts and the windows of sky read the same picture, so a shaft ends in a bright patch on something. A level says where the sun lands in its manifest ("sun": base, waves, wave_m, places). tests/test_sun_map.gd.

@@ -1,10 +1,11 @@
-## Meadow beds 0.1.0 (thread "Rebuild the seagrass", 22 Dec 2026): the big seagrass beds between the lagoon's outer islands, grown by
+## Meadow beds 0.2.0 (thread "Rebuild the seagrass", 22 Dec 2026): the big seagrass beds between the lagoon's outer islands, grown by
 ## tools/lagoon_dress/grow_meadow.py --ground on a map of where grass may stand (assets/world/meadow/meadow_beds.bin, 16 bytes a leaf). The leaves are the
 ## garden bed's own (look/ribbon_grass.gdshader, same curve, sway, light, and what swims by), kept another way, because there are twenty times as many:
 ##   squares   2 m wide. Each holds its leaves once, in the order in which they may be left out, so "fewer leaves" is only a smaller count and
 ##             never a second copy, and a leaf's bends are one of four meshes by distance
 ##   distance  up to NEAR every leaf is drawn. Beyond, (NEAR / d)^2 of them, each wider: the same number of leaves on the same piece of screen however far
 ##             off, which is what the eye needs and what the picture can hold without shimmer
+##   touch     a square something swims through, or did a few seconds ago, has a place in the leaves' memory (LeafChain)
 ##   ground    the level's own sand, asked every 25 cm once the level has its colliders, and LeafRoom for the leaves that have a rock or a coral
 ##             within reach; the bytes are read in worker threads, the nearest squares first, a millisecond or so of each tick (no hitch)
 extends Node3D
@@ -22,6 +23,7 @@ const SHADE_M := 17.0             # m: the shade map reaches this far (MoverShad
 var tick_us := 1500              # what planting may take of a tick (a check may give it more)
 const FIRST_US := 5000            # while the beds first stand up
 const SKY := 6.0
+const STAY := 6.0                 # s after the last touch: by then every leaf is back
 var field: GrassField             # whose meshes, current and movers these are
 var xf := Transform3D.IDENTITY    # the layout's place in the world
 var material: ShaderMaterial
@@ -30,7 +32,8 @@ var squares: Array[Dictionary] = []
 var stats := {"leaves": 0, "squares": 0, "grown": 0, "not_sand": 0, "no_room": 0, "walled": 0, "shorter": 0, "ground_ms": 0.0, "ticks": 0, "worst_tick_ms": 0.0}
 var room: GrassField.LeafRoom = null
 var reach := AABB()               # all of them, and what swims a metre and a half above
-var _raw := PackedByteArray(); var _base := 0; var _q := []; var _made := 0; var _turn := 0; var _meshes: Array[Mesh] = []; var _over := {}
+var _held := []                   # the squares that have a place in LeafChain now
+var _raw := PackedByteArray(); var _base := 0; var _q := []; var _made := 0; var _turn := 0; var _meshes: Array[Mesh] = []; var _over := {}      # cell -> its square
 var keep := false                  # a check wants the leaves kept
 var blind := false                 # the planted fault (tests/test_meadow_beds.gd): no leaf waits for its room
 var head := {}; var _in := Transform3D.IDENTITY
@@ -47,7 +50,7 @@ func open(f: GrassField, place: Transform3D, layout: String, path := FILE) -> bo
 	for s in head.squares:
 		var at := Vector2(s[0], s[1]) * float(head.square); var c := xf * Vector3(at.x + 0.5 * head.square, 0.0, at.y + 0.5 * head.square)
 		squares.append({"key": Vector2i(int(s[0]), int(s[1])), "at": at, "first": int(s[2]), "n": int(s[3]), "mid": c, "state": 0, "job": -1, "slip": {}, "level": -1, "form": -1})
-		_over[Vector2i(int(s[0]), int(s[1]))] = true; var r: float = head.square; var bx := AABB(c - Vector3(r, 3.0, r), Vector3(2.0 * r, 6.0, 2.0 * r)); reach = bx if squares.size() == 1 else reach.merge(bx)
+		_over[Vector2i(int(s[0]), int(s[1]))] = squares[-1]; var r: float = head.square; var bx := AABB(c - Vector3(r, 3.0, r), Vector3(2.0 * r, 6.0, 2.0 * r)); reach = bx if squares.size() == 1 else reach.merge(bx)
 	stats.leaves = int(head.leaves); stats.squares = squares.size(); return true
 
 func _exit_tree() -> void:
@@ -59,12 +62,31 @@ func over(p: Vector3) -> bool:
 	for d in [Vector2.ZERO, Vector2(1, 1), Vector2(-1, 1), Vector2(1, -1), Vector2(-1, -1)]: if _over.has(Vector2i(floori((q.x + d.x) / float(head.square)), floori((q.z + d.y) / float(head.square)))): return true
 	return false
 
+static func _pack(o: PackedFloat32Array) -> PackedByteArray: return o.to_byte_array().compress(FileAccess.COMPRESSION_ZSTD)
+
+## Once a drawn frame: the squares something swims through get a place in the leaves' memory, those it left some time ago give theirs back.
+func touch(mv: GrassField.LeafMovers, t: float) -> void:
+	for i in mv.count:
+		if not mv.is_body(i) or mv.a[i].y > reach.end.y: continue
+		var q := _in * Vector3(0.5 * (mv.a[i].x + mv.b[i].x), 0.0, 0.5 * (mv.a[i].z + mv.b[i].z)); var r: float = mv.c[i].w + 1.2
+		for d in [Vector2.ZERO, Vector2(r, r), Vector2(-r, r), Vector2(r, -r), Vector2(-r, -r)]:
+			var s = _over.get(Vector2i(floori((q.x + d.x) / float(head.square)), floori((q.z + d.y) / float(head.square))))
+			if s == null or not s.has("mmi"): continue
+			s.touched = t
+			if s.get("place", -1) < 0: s.place = field.chain.take(s.rows.decompress(int(s.n) * 80, FileAccess.COMPRESSION_ZSTD).to_float32_array()); _tell(s); if s.place >= 0: _held.append(s)
+	for s: Dictionary in _held.duplicate(): if t - float(s.touched) > STAY: _let_go(s)
+func _let_go(s: Dictionary) -> void:
+	if s.get("place", -1) < 0: return
+	field.chain.give_back(s.place); s.place = -1; _tell(s); _held.erase(s)
+func _tell(s: Dictionary) -> void:
+	for k in ["mmi", "shade"]: if s.has(k): s[k].set_instance_shader_parameter("chain_at", s.place)
+
 func done() -> bool: return _made == squares.size() and _q.is_empty()
 
 ## Two rounds. First every square, nearest first, is laid on its sand and drawn, but for the leaves a rock or a coral may be within reach of: a second or two, while the
 ## level comes up. Then those leaves, square by square, wherever the swimmer is now.
 func _physics_process(_d: float) -> void:
-	if squares.is_empty() or done(): return
+	if squares.is_empty() or done() or not field.solid_ready(): return
 	var t0 := Time.get_ticks_usec(); var space := get_world_3d().direct_space_state; var first := _made < squares.size(); stats.ticks += 1
 	if room == null: room = GrassField.LeafRoom.new(space, field.seat_mask)
 	room.space = space
@@ -128,14 +150,14 @@ func _read(s: Dictionary) -> void:
 		var h0 := h[k]; var h1 := h[k + N]; var h2 := h[k + 1]; var h3 := h[k + N + 1]; var y := (h0 * (1.0 - du) + h1 * du) * (1.0 - dv) + (h2 * (1.0 - du) + h3 * du) * dv
 		if is_nan(y): lost += 1; continue
 		var p := xf * Vector3(s.at.x + u, 0.0, s.at.y + v); var f := b * Vector3(fx, 0.0, fz); var g := b * Vector3(gx, 0.0, gz); var r := b * Vector3(((h1 - h0) * (1.0 - dv) + (h3 - h2) * dv) / GRID, 0.0, ((h2 - h0) * (1.0 - du) + (h3 - h1) * du) / GRID)
-		var j := kept * 20; o[j] = W; o[j + 2] = g.x; o[j + 3] = p.x; o[j + 4] = r.x; o[j + 5] = L; o[j + 7] = y - 0.02; o[j + 8] = r.z; o[j + 10] = g.z; o[j + 11] = p.z
+		var j := kept * 20; o[j] = W; o[j + 2] = g.x; o[j + 3] = p.x; o[j + 4] = r.x; o[j + 5] = L; o[j + 6] = kept; o[j + 7] = y - 0.02; o[j + 8] = r.z; o[j + 10] = g.z; o[j + 11] = p.z
 		o[j + 12] = f.x; o[j + 13] = f.z; o[j + 14] = c.x * ta - c.y * tc; o[j + 15] = c.y * ta + c.x * tc; o[j + 16] = ph; o[j + 17] = (a & 7) / 7.0; o[j + 18] = up; o[j + 19] = (a >> 3) / 31.0 * 4.0 - 2.0
 		if not blind and s.near[mini(int(u / part), CELL - 1) * CELL + mini(int(v / part), CELL - 1)]: ask.append(kept); held.append(W); held.append(L); o[j] = 0.0; o[j + 5] = 0.0      # not seen until its room is known
 		var rank := GrassField.rank(ph); kept += 1
 		for q in CUTS + 1:
 			if rank < pow(2.0, -q / 3.0): cut[q] = kept
 			else: break
-	o.resize(kept * 20); s.buf = o; s.ask = ask; s.held = held; s.cut = cut; s.n = kept; s.lost = lost
+	o.resize(kept * 20); s.buf = o; s.rows = _pack(o); s.ask = ask; s.held = held; s.cut = cut; s.n = kept; s.lost = lost
 
 ## which of the leaves that wait have clear water round them however they lie; in a worker thread
 func _look(s: Dictionary) -> void:
@@ -156,7 +178,7 @@ func _fit(s: Dictionary, end: int) -> void:
 		if f[0] != Vector2.ZERO: stats.walled += 1; o[j + 1] = f[0].x; o[j + 9] = f[0].y
 		if f[2] < L: stats.shorter += 1
 		o[j] = W * minf(f[2] / L * 1.15, 1.0); o[j + 5] = f[2]; o[j + 4] = f[1].x; o[j + 8] = f[1].y
-	stats.asked = int(stats.get("asked", 0)) + s.ask.size(); stats.hard = int(stats.get("hard", 0)) + hard.size(); s.mm.buffer = o; s.state = 5
+	stats.asked = int(stats.get("asked", 0)) + s.ask.size(); stats.hard = int(stats.get("hard", 0)) + hard.size(); s.mm.buffer = o; s.rows = _pack(o); s.state = 5; _let_go(s)
 	if keep: s.leaves = o
 
 func _draw_square(s: Dictionary) -> void:
