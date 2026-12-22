@@ -9,6 +9,9 @@ day the milestone was reached.
 - Maker: the head is one form (face.py: lips, gum fold, cheek, gill cover) and an export carries a near level (cage/near.py, fish_near.glb, 57 to 70 thousand triangles) that a school draws only for fish longer than 450 px on screen (school_node near_px, test S31). An export without the file draws as before.
 - Maker: a fish that is no mirror keeps its record's own colours in style A (ao_style.own_colours); dark coats stay dark. The skin runs out on to a fin's foot with its silver. Folds are shaded by the form's own slope, in the skin's own colour.
 - Maker: trace corners in the back and belly are smoothed (record.fair_outline), and a fish photographed with its mouth open gets it shut (record.close_jaw: damsel, angelfish, batfish, goby).
+- Every species its own face: lips, jaw plate, cheek and gill line are read from the species' own photo (tracer faces.py) and written into its record; until now 28 of 29 records shared one jaw, scaled. A jaw may reach back past the eye (grouper), and a face sewn to a missing vertex stops the build.
+- Style A draws a silver fish in its record's measured colours (back, spots, fins), not in one palette for all. Its coloured fins go out as pigment, so they keep their colour at a distance.
+- A distant school keeps its pale bellies: the far share of the rough mirror was skipped whenever the near share was 0.
 - tools/fish_close.gd: one fish at arm's length in the game's water; AO_CLOSE_SET turns single light terms off, one picture each.
 
 ## The lagoon floor without stone sheets (22 Dec, lagoon floor thread)
