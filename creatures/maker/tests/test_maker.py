@@ -373,6 +373,27 @@ def test_open_mouth_shows_a_throat_that_narrows(tmp_path, monkeypatch):
     assert not throat_taper(C1, V1)['OP4_pass']
 
 
+def test_the_mouth_grows_the_records_teeth_and_a_tongue(tmp_path, monkeypatch):
+    """the inside of the mouth is anatomy, not a tube: the record's own tooth rows and canines stand in the gum (TH1) and the floor
+    carries a tongue (TG1). Planted: no teeth, teeth floating off the gum, teeth through the shut lips, and the bare tube."""
+    from creature_maker.checks import teeth_check, tongue_check
+    from creature_maker.cage import mouth, teeth
+    d = json.load(open(REC)); R = d.get('record', d)
+    side = dict(rows=[dict(n=12, len=0.4, wid=0.4, lean=0, **{'from': 0.1, 'to': 0.85, 'in': 0.0})], canines=[dict(at=0.05, len=0.9, wid=0.4, curve=10)])
+    R['teeth'] = dict(jaws=dict(up=side, lo=side))
+    C, V, rec, form, B = _cage(d, tmp_path, 'teeth'); grow = lambda dn: teeth.grow(V, C['openings'], dn, form, dn['f'])
+    T = grow(rec['dentition']); r = teeth_check(dict(C, teeth=T), V, form, rec); assert r['TH1_pass'] and r['TH1_record'] == 52, r
+    assert T['stats']['tris'] == sum(len(f) - 2 for f in T['F']) and abs(sum(s for _, s in T['root'][0]) - 1) < 1e-9
+    P = np.array(T['V']); of = np.array(T['of']); tr = [t for f in T['F'] for t in ([f] if len(f) == 3 else [f[:3], [f[0], f[2], f[3]]])]      # wound outward: a positive volume
+    c0 = P[of == 0].mean(0)
+    assert sum(np.dot(P[a] - c0, np.cross(P[b] - c0, P[c] - c0)) for a, b, c in tr if of[a] == 0) > 0
+    assert not teeth_check(dict(C, teeth=dict(V=[], F=[], H=[], of=[], root=[])), V, form, rec)['TH1_pass']
+    assert not teeth_check(dict(C, teeth=dict(T, V=(P + [0, 0, 0.02]).tolist())), V, form, rec)['TH1_pass']
+    monkeypatch.setattr(teeth, 'SKIN_MG', -1.0); long = dict(rec['dentition'], teeth=dict(R['teeth'], lenK=8)); assert not teeth_check(dict(C, teeth=grow(long)), V, form, dict(rec, dentition=long))['TH1_pass']
+    t = tongue_check(C, V); assert t['TG1_pass'], t
+    monkeypatch.setattr(mouth, 'TONGUE_H', 0.0); C1, V1, *_ = _cage(d, tmp_path, 'tube'); assert not tongue_check(C1, V1)['TG1_pass']
+
+
 def test_swelling_round_the_eye_stands_highest_at_the_rim(monkeypatch):
     """the skin leaves the eye's plane at the rim with the plane's slope and turns within SWELL_FILLET onto a run-out from the
     rim's height, so going out along a spoke it never stands higher than at the rim (EA3). Carried over the whole run, the
