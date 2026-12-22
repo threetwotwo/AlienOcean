@@ -164,9 +164,13 @@ func _wait_ready() -> void:
 			for i in rv.size():
 				if str(i) in only: keep.append(rv[i]); kl.append(log[i])
 			rv = keep; log = kl
-		all = all + rv if OS.get_environment("AO_COH_ROAM_KEEP") == "1" else rv
+		var kp := OS.get_environment("AO_COH_ROAM_KEEP")   # 1 = every fixed camera too, or some by name: "key,wide"
+		all = (all if kp == "1" else all.filter(func(v): return v[0] in kp.split(",", false))) + rv
 		var jf := FileAccess.open(out.path_join("views.json"), FileAccess.WRITE); jf.store_string(JSON.stringify(log, " ")); jf.close()
 		print("COH roam views ", rv.size())
+	if OS.get_environment("AO_COH_NOGI") == "1":   # every roam view once more at the end with the bounce light (SDFGI) off: is a dark place dark because its probes hold nothing?
+		for v in all.duplicate():
+			if String(v[0]).begins_with("r") and roam != "": all.append([v[0] + "_nogi"] + v.slice(1))
 	for v in all:
 		if ab != "" and not want.is_empty() and not v[0] in want: continue
 		views.append(v)   # 0.5.2: every view runs, so each is shot at the same frame (TIME, TAA jitter) as in a full run
@@ -209,6 +213,10 @@ func _count_cost(name_: String) -> void:
 	for t in [["main", R.VIEWPORT_RENDER_INFO_TYPE_VISIBLE], ["shadow", R.VIEWPORT_RENDER_INFO_TYPE_SHADOW]]:
 		c[t[0] + "_tris"] = R.viewport_get_render_info(vp, t[1], R.VIEWPORT_RENDER_INFO_PRIMITIVES_IN_FRAME)
 		c[t[0] + "_draws"] = R.viewport_get_render_info(vp, t[1], R.VIEWPORT_RENDER_INFO_DRAW_CALLS_IN_FRAME)
+	if g.world_root != null:   # the light's state for this view: two views of one place that differ in shade can be told apart
+		var wr = g.world_root
+		c["light"] = {"sdfgi": wr.env.sdfgi_enabled, "ambient": wr.env.ambient_light_energy, "amb_sky": R.global_shader_parameter_get("water_amb_sky"), "amb_ref": str(R.global_shader_parameter_get("water_amb_ref")),
+			"under": wr.last.get("under"), "ev100": wr.last.get("ev100"), "eye": str(g.cam.global_position)}
 	cost[name_] = c
 	var f := FileAccess.open(out.path_join("cost.json"), FileAccess.WRITE); f.store_string(JSON.stringify(cost, " ")); f.close()
 
@@ -307,6 +315,7 @@ func _next_view() -> void:
 					for q in sx._cur: near = minf(near, eye2.distance_to(q))
 			v[2] = c + away * d + Vector3(0, -0.3, 0); v[3] = c
 			print("coherence_shots: school camera %.1f m from the school centre, turned %d deg (90 %% radius %.1f m, nearest fish %.1f m, %d fish)" % [d, int(best_ang), r, near, rs.size()])
+	if String(v[0]).ends_with("_nogi") and g.world_root.env.sdfgi_enabled: g.world_root.sdfgi_wanted = false; g.world_root.env.sdfgi_enabled = false   # WorldRoot.apply runs every frame and gives the ambient back
 	if v[1] == "fixed": _aim(v)
 	else: _repick()
 	_start("beauty", settle)

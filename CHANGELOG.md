@@ -9,6 +9,8 @@ day the milestone was reached.
 - coherence_shots.gd: AO_COH_LADDER="12,24,48" also saves each view after so many frames (has its light settled?); AO_COH_ROAM_ONLY="0,9" films only some of the drawn places; every run writes cost.json (triangles and draw calls per view, for the eye and for the sun's shadows). Tested: rock and sand are settled at 48 frames, not at 24. Use 48.
 - roam_check.py no longer stops when a zone has no rock in any view.
 - grow_islands.js --opt <name>: the new heads go in an optional group (AO_DRESS_OPT), for a trial on the same layout version.
+- tools/roam_shots.sh: one command for lit pictures from places nobody has tuned on; it picks a fresh seed and logs it.
+
 ## Rock heads cast their shadow from a light copy (22 Dec, 60 fps thread)
 - New world_dress/shadow_copy.gd: each rock head DressCell places gets a shadow-only copy from the mesh's own LOD (worst error 35 mm), pulled in 0.2 of that error so it does not shade its own rock. The drawn rock is unchanged and casts nothing. 30 heads: 608,501 -> 148,099 triangles per shadow pass.
 - Shadow triangles in the frame (cloud, main 11cbabb): key 1.82 -> 1.50 M, gate 1.69 -> 1.43, wide 1.62 -> 1.32, looking down 3.00 -> 2.57. The rest is corals, the built floor and the reef. No Mac timing yet.
@@ -19,6 +21,7 @@ day the milestone was reached.
 ## Drifting particles on the game clock (22 Dec, look thread)
 - The marine snow counted its own seconds from the moment it was made, while the girl and the fish read the water's current at the game clock (SimClock). The same wave passed them at different moments. motes.gd now reads clock.t, smoothed between ticks as the bubbles do, and stands still when the game is paused. Found by the surfaces thread.
 - tests/test_marine_snow.gd MS6: a cloud made 10 s into the game shows the water at the game's time (off by 0.0 m; the planted fault is 0.22 m off).
+
 ## The reef measured from random swimmer places, and outer islands grown by rule (22 Dec, "Make the reef look good from anywhere")
 - We judged the lagoon through a few fixed cameras, which see 39-66 % rock and reef. From random places in the garden the median is 18 %, and one view in six is empty (80 views, main c26a288).
 - tools/roam_views.gd + coherence_shots 0.7.0: AO_COH_ROAM="<seed>:<garden|flats>:<n>" films places drawn from a seed instead of the fixed cameras (AO_COH_ROAM_KEEP=1: both). AO_COH_SCAN=1 draws class mask and depth only, about 1 s a view after loading. tests/roam_check.py names the faults per view: EMPTY, BARREN, FLAT, BLOCKED.
