@@ -319,6 +319,20 @@ func _rebuild(t: Dictionary) -> void:
 		var idx: PackedInt32Array = st.idx
 		for j in idx.size(): mm.set_instance_transform(j, leaves[idx[j]][0])
 
+## look/seagrass.gdshader's tile-blade curve on the CPU, for the jitter check (tests/test_grass_jitter.gd compares the two sources'
+## numbers): the bend a blade has turned through at height share h, and where that puts a blade of length 1 (x, up, z).
+const BEND_TURN := 0.6
+static func bend_dir(b: Vector2, h: float) -> Vector3:
+	var a := 1.0 - minf(h / BEND_TURN, 1.0)
+	var m := b.length(); var t := m * (1.0 - a * a)
+	var xz := b * (sin(t) / m) if m > 1e-5 else Vector2.ZERO
+	return Vector3(xz.x, cos(t), xz.y)
+static func bend_pos(b: Vector2, h: float) -> Vector3:
+	return h * (0.173927 * (bend_dir(b, h * 0.069432) + bend_dir(b, h * 0.930568)) + 0.326073 * (bend_dir(b, h * 0.330009) + bend_dir(b, h * 0.669991)))
+static func bend_limit(b: Vector2) -> Vector2:
+	var m := b.length()
+	return b * ((1.2 + 0.35 * tanh((m - 1.2) / 0.35)) / m) if m > 1.2 else b
+
 ## No-jitter check (Gary 28 Nov, a rule for everywhere): the push the shader computes, replayed on the CPU at 9 probe points
 ## around the girl. Smooth motion has a small second difference frame to frame; a step (tick-rate stepping, a pusher popping
 ## in or out) shows as a spike. jitter.max_jerk_mm / p99_jerk_mm are the largest and 99th percentile second differences of
@@ -330,21 +344,27 @@ func _measure_jitter(arr: Array, delta: float) -> void:
 	var o := Vector3(round(g.x), g.y, round(g.z))
 	if _probe_o == Vector3.INF or Vector2(o.x - _probe_o.x, o.z - _probe_o.z).length() > 0.5 or absf(g.y - _probe_o.y) > 0.5:
 		_probe_o = o; _probe_hist.clear()
-	var offs := PackedVector2Array()
+	var offs := PackedVector3Array()
+	var tb := style.has("tile_blades")
+	var L := 0.85 if tb else 0.6                                  # the probe blade: a median tile blade, or a strap
+	var rest := current_dir.normalized() * 0.95 if tb else Vector2.ZERO   # a median tile blade's own bend (rad)
 	for k in 9:
 		var pr := _probe_o + Vector3((k % 3 - 1) * 0.35, -0.3, (k / 3 - 1) * 0.35)
-		var tip := pr + Vector3(0, 0.6, 0)
+		var tip := pr + (bend_pos(rest, 1.0) * L if tb else Vector3(0, L, 0))
 		var off := Vector2.ZERO
 		for v in arr:
 			if v.w <= 0.0: continue
 			var d: Vector3 = tip - Vector3(v.x, v.y, v.z)
-			var r: float = v.w + 0.3      # as the shader: radius w + L/2 (L = 0.6 probe blade)
+			var r: float = v.w + 0.5 * L      # as the shader: radius w + L/2
 			var sk := clampf(1.0 - d.length() / r, 0.0, 1.0)
 			var dl := Vector2(d.x, d.z).length()
-			if sk > 0.0: off += Vector2(d.x, d.z) / sqrt(dl * dl + 0.0225) * sk * sk * (3.0 - 2.0 * sk) * 0.6 * 1.6 * clampf(v.w / 0.3, 0.0, 1.0)
-		var ol := off.length(); var cap := 0.92 * 0.6
+			if sk > 0.0: off += Vector2(d.x, d.z) / sqrt(dl * dl + 0.0225) * sk * sk * (3.0 - 2.0 * sk) * L * 1.6 * clampf(v.w / 0.3, 0.0, 1.0)
+		if tb:
+			offs.append(bend_pos(bend_limit(rest + off / (0.75 * L)), 1.0) * L)   # where the shader puts this blade's tip
+			continue
+		var ol := off.length(); var cap := 0.92 * L
 		if ol > 1e-6: off *= cap * tanh(ol / cap) / ol
-		offs.append(off)
+		offs.append(Vector3(off.x, 0.0, off.y))
 	_probe_hist.push_back([offs, delta])
 	if _probe_hist.size() > 3: _probe_hist.pop_front()
 	if _probe_hist.size() == 3:
@@ -352,8 +372,8 @@ func _measure_jitter(arr: Array, delta: float) -> void:
 		var d1: float = _probe_hist[1][1]; var d2: float = _probe_hist[2][1]
 		var m := 0.0
 		for k in 9:
-			var o0: Vector2 = _probe_hist[0][0][k]; var o1: Vector2 = _probe_hist[1][0][k]; var o2: Vector2 = _probe_hist[2][0][k]
-			var acc: Vector2 = 2.0 * ((o2 - o1) / d2 - (o1 - o0) / d1) / (d1 + d2)
+			var o0: Vector3 = _probe_hist[0][0][k]; var o1: Vector3 = _probe_hist[1][0][k]; var o2: Vector3 = _probe_hist[2][0][k]
+			var acc: Vector3 = 2.0 * ((o2 - o1) / d2 - (o1 - o0) / d1) / (d1 + d2)
 			m = maxf(m, acc.length() * pow(1.0 / 60.0, 2.0) * 1000.0)
 		_jerks.append(m)
 		jitter.frames += 1
