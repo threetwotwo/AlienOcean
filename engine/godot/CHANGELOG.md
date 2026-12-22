@@ -1,5 +1,16 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (22 Dec 2026, seagrass): one combed bed, and a clear sand path to the gate
+- A leaf now has one rule for every length (look/ribbon_leaf.gdshaderinc 0.3.0): it rises for half its length, rolls over once in the direction of the current and lets its end
+  trail (lean = h3 (4 - 3h)). It used to bend most at its very tip, so from 4 m the top of a bed broke into short dashes. It narrows to a round end.
+- How far the water turns a leaf now follows its length the way it does in the sea: a short leaf is stiff and hardly turns, long ones all turn alike. Before, the shortest turned
+  furthest, so the front of a bed was a row of strips folded to the ground. The swimmer's push follows the same rule.
+- tools/lagoon_dress/grow_meadow.py 0.4.0 grows the bed where the layout puts it, all tiles together: overlapping tiles grew two meadows through each other before. Full height
+  only in the core, half height a hand from the rim, a few low shoots at the front; the front wanders into bays and tongues; height, lean, tone and green drift over about 2 m.
+- Lanes: the grower keeps a path of open sand from the camera to the arch's gate, 1.5 m wide. A tile whose ground is all path has no leaves and is hidden (kf_LG_seagrass_m2_0_1).
+- look/ribbon_grass.gdshader 0.3.0 lights the bed as one body: a leaf is dark by how deep it stands under the bed's top, pale only in the top fifth, and its light follows the
+  slope of that top (the grower writes it, GrassField hands it over in the instance's unused third axis), so a swell has a sunny side.
+
 ## 0.6.0-dev (22 Dec 2026, lead): shade without dots
 - Critics named it in every set: "dot screen", "woven pattern", "speckled shade". Two causes, both fixed where they start.
 - The sun's soft shadow (adapters/godot/world_root.gd SUN_PANCAKE_M). Godot backs the shadow's camera off 20 m towards the sun, and its soft filter looks
