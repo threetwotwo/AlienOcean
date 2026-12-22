@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""soft_life.py 0.1.0: the reef's soft bodies: anemones, leather coral, pulsing coral. One builder, one record a species, used by the key frame pictures
+"""soft_life.py 0.2.0: the reef's soft bodies: anemones, leather coral, pulsing coral. One builder, one record a species, used by the key frame pictures
 (Blender, fine) and by the game (three light levels), so both show the same animal.
 A soft body here = a fixed body (foot, stalk, disc) + many ARMS. An arm is a round tube along a curve that keeps its length: it leaves the body at the lean
 `foot`, ends at the lean `tip` (each a turn from upright, radians toward x and z), and its lean grows evenly between them. Everything that moves an arm (water,
 a swimmer, folding in when touched) only turns those two leans, so an arm bends and never stretches. The game does that on the GPU (fish-free, nothing stored:
 engine/godot/look/soft_life.gdshader) from the numbers this file writes beside each vertex; the picture bakes one moment of it.
-usage: soft_life.py OUT [species ...]   -> OUT/<species>/{soft,soft_LOD1,soft_LOD2}.glb
+usage: soft_life.py OUT [species ...]   -> OUT/<species>/{soft,soft_LOD1,soft_LOD2}.glb, and soft_close.glb for the kinds an eye comes near to (record: close)
 Frame: metres, y up, standing on y = 0 (sunk 3 cm), real size. Vertex layout: see write().
 """
 import json, os, struct, sys
@@ -17,15 +17,16 @@ def ss(x, a, b): t = np.clip((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t
 def mix(a, b, t): return a * (1 - t) + b * t
 
 # Sizes are of grown animals. disc: radius (m); height: how high the disc stands; stalk: the body's width at its narrowest, as a share of the disc;
+# close: the level under about 1.3 m: (share of the arms, rings up to .6 of the arm, sides there, disc sides, disc rings, sides of the round end).
 # fold: how much the margin waves, and in how many waves; drop: how far the margin hangs down (share of the radius); arms: length, thickness (radius), how
 # thick the end is against the middle; splay: lean of the outermost arms (rad); comb: how far the water's last push still leans neighbouring arms one way.
 SPECIES = {
     # magnificent anemone (Heteractis magnifica): a wide folded disc on a bright smooth body, blunt fingers with pale swollen ends
     "anemone_magnifica": dict(disc=.23, height=.15, stalk=.62, fold=(.15, 3, 7), drop=.36, bare=.13, arms=dict(n=520, len=.092, r=.0068, end=1.28, taper=.10), splay=1.75, droop=.55, comb=.42, wild=.17,
-        paint=dict(body=("#7c1f55", "#b8447e"), disc="#8a5a7e", arm=("#6f4a78", "#b58bb0", "#f4e2c0")), lod=[(1., 8, 5, 40, 20), (.42, 4, 4, 18, 8), (.13, 3, 3, 9, 4)]),
+        paint=dict(body=("#7c1f55", "#b8447e"), disc="#8a5a7e", arm=("#6f4a78", "#b58bb0", "#f4e2c0")), close=(1., 4, 6, 56, 24, 10), lod=[(1., 8, 5, 40, 20), (.42, 4, 4, 18, 8), (.13, 3, 3, 9, 4)]),
     # long-armed anemone (Macrodactyla doreensis): few long soft arms that trail with the water, on a low body in the sand
     "anemone_long": dict(disc=.13, height=.05, stalk=.85, fold=(.10, 3, 5), drop=.10, bare=.16, arms=dict(n=190, len=.17, r=.0050, end=.80, taper=.25), splay=1.0, droop=1.15, comb=1.05, wild=.20,
-        paint=dict(body=("#6a3a2c", "#9b5a3e"), disc="#8d7466", arm=("#6f5f58", "#bfa98f", "#f3e6cc")), lod=[(.70, 10, 5, 28, 12), (.35, 6, 4, 14, 6), (.22, 4, 3, 8, 3)]),
+        paint=dict(body=("#6a3a2c", "#9b5a3e"), disc="#8d7466", arm=("#6f5f58", "#bfa98f", "#f3e6cc")), close=(.70, 6, 6, 40, 16, 9), lod=[(.70, 10, 5, 28, 12), (.35, 6, 4, 14, 6), (.22, 4, 3, 8, 3)]),
     # toadstool leather coral (Sarcophyton): a fleshy folded cap on a thick stalk, furred with short fine polyps
     "leather_toadstool": dict(disc=.20, height=.17, stalk=.42, fold=(.17, 3, 5), drop=.26, bare=.0, arms=dict(n=2600, len=.015, r=.0012, end=1.6, taper=.0), splay=1.25, droop=.10, comb=.25, wild=.22,
         paint=dict(body=("#8a5f2c", "#d9a94e"), disc="#dcae52", arm=("#c4923f", "#ecc873", "#fff2c4")), lod=[(.36, 4, 4, 44, 20), (.12, 3, 3, 20, 9), (0., 0, 0, 10, 5)]),
@@ -67,8 +68,18 @@ def curve(foot, tip, L, h):      # where the arm is at the share h of its length
 def turn_to(t, x, z):      # an offset (x, 0, z) carried from upright to the direction t by the shortest turn
     k = 1 / (1 + np.maximum(t[..., 1], -.98)); return np.stack([x * (1 - t[..., 0] ** 2 * k) - z * t[..., 0] * t[..., 2] * k, -(x * t[..., 0] + z * t[..., 2]), z * (1 - t[..., 2] ** 2 * k) - x * t[..., 0] * t[..., 2] * k], -1)
 
+def cap(a): return float(np.clip(a["r"] * a["end"] / a["len"], .045, .12))      # the share of its length over which an arm's end closes: as long as it is thick, so the end is a round bead
 def profile(a, h):      # an arm's thickness along it, metres: thick foot, even middle, a swollen or a thin end that closes round
-    r = a["r"] * (1 + a["taper"] * 1.6 * (1 - h) ** 2 - a["taper"] * h); r = r * mix(1., a["end"], ss(h, .55, .90)); c = 1 - np.clip((h - .93) / .07, 0, 1); return r * np.sqrt(np.clip(1 - (1 - c) ** 2, .0, 1)) + 1e-5
+    k = cap(a); r = a["r"] * (1 + a["taper"] * 1.6 * (1 - h) ** 2 - a["taper"] * h); r = r * mix(1., a["end"], ss(h, .55, 1 - k)); return r * np.sqrt(np.clip(1 - np.clip((h - 1 + k) / k, 0, 1) ** 2, .0, 1)) + 1e-5
+def ring_faces(b, ns):
+    """triangles between rings of points that may differ in their number of sides: an arm is slim at the foot and round where its end is looked at"""
+    F = []; at = b + np.r_[0, np.cumsum(ns)]
+    for n1, n2, a0, b0 in zip(ns[:-1], ns[1:], at[:-2], at[1:-1]):
+        i = j = 0
+        while i < n1 or j < n2:
+            if i < n1 and (j == n2 or (i + 1) * n2 < (j + 1) * n1 - 1e-9): F.append((a0 + i, b0 + j % n2, a0 + (i + 1) % n1)); i += 1
+            else: F.append((a0 + i % n1, b0 + j, b0 + (j + 1) % n2)); j += 1
+    return np.array(F)
 
 def arms_of(S, seed, share):
     """-> root, foot lean, tip lean, length, size, phase, tone, rank, the lean of the hand it belongs to; one row an arm.
@@ -92,15 +103,17 @@ def arms_of(S, seed, share):
 
 def build(name, lod=0, seed=1, fine=None):
     """-> dict of arrays, one row a vertex, and the triangles. fine = (share of the arms, rings, sides, disc sides, disc rings) for a picture"""
-    S = SPECIES[name]; a = S["arms"]; share, nr, ns, m, k = fine or S["lod"][lod]; pt = S["paint"]; V = dict(p=[], n=[], root=[], h=[], foot=[], tip=[], L=[], ph=[], ox=[], oz=[], slope=[], col=[], open=[], rank=[], axis=[]); F = []; nv = 0
+    S = SPECIES[name]; a = S["arms"]; close = 0 if fine or lod != "close" else S["close"][-1]; share, nr, ns, m, k = fine or (S["close"][:-1] if close else S["lod"][lod]); pt = S["paint"]; V = dict(p=[], n=[], root=[], h=[], foot=[], tip=[], L=[], ph=[], ox=[], oz=[], slope=[], col=[], open=[], rank=[], axis=[]); F = []; nv = 0
     def put(P, N, C, root=0., h=0., foot=0., tip=0., L=0., ph=0., ox=0., oz=0., slope=0., open_=1., rank=0., axis=0.):
         nonlocal nv; c = len(P)
         for q, v, w in (("p", P, 3), ("n", N, 3), ("root", root, 3), ("h", h, 0), ("foot", foot, 2), ("tip", tip, 2), ("L", L, 0), ("ph", ph, 0), ("ox", ox, 0), ("oz", oz, 0), ("slope", slope, 0), ("col", C, 3), ("open", open_, 0), ("rank", rank, 0), ("axis", axis, 2)): V[q].append(np.broadcast_to(np.asarray(v, float), (c, w) if w else (c,)))
         nv += c; return nv - c
     def tube(P0, foot, tip, L, size, ph, rad, C, nr_, ns_, open_, rank=0., axis=0.):
-        e_ = (.95, .985, 1.) if nr_ > 8 else (.96, 1.) if nr_ > 3 else (1.,); h = np.repeat(np.r_[np.linspace(0, .86 if nr_ > 3 else .80, nr_ - len(e_)), e_], ns_); th = np.tile(np.arange(ns_) / ns_ * 6.2832, nr_); r_ = rad(h) * size; dr = (rad(np.minimum(h + .02, 1.)) - rad(np.maximum(h - .02, 0.))) * size / ((np.minimum(h + .02, 1.) - np.maximum(h - .02, 0.)) * L); ox, oz = r_ * np.cos(th), r_ * np.sin(th); one = np.ones(len(h))
+        k = cap(a); e_ = tuple(1 - k * np.array((.71, .21, 0.) if nr_ > 8 else (.55, 0.) if nr_ > 3 else (0.,))); rows = [(q, ns_) for q in np.r_[np.linspace(0, .86 if nr_ > 3 else .80, nr_ - len(e_)), e_]]
+        if close: rows = [(q, ns_) for q in np.linspace(0, .60, nr_)] + [(q, close) for q in (.74, *(1 - k * np.array((1., .62, .30, .08, 0.))))]
+        h = np.concatenate([np.full(c, q) for q, c in rows]); th = np.concatenate([np.arange(c) / c * 6.2832 for _, c in rows]); r_ = rad(h) * size; hi, lo = np.minimum(h + .004, 1.), np.maximum(h - .004, 0.); dr = (rad(hi) - rad(lo)) * size / ((hi - lo) * L); ox, oz = r_ * np.cos(th), r_ * np.sin(th); one = np.ones(len(h))
         fo, ti = foot[None] * one[:, None], tip[None] * one[:, None]; t = dirs(fo + (ti - fo) * h[:, None]); X = P0 + curve(fo, ti, L * one, h) + turn_to(t, ox, oz); N = turn_to(t, np.cos(th), np.sin(th)) - t * dr[:, None]; N /= np.linalg.norm(N, axis=1)[:, None]
-        b = put(X, N, C(h), P0, h, fo, ti, L, ph, ox, oz, dr, open_(h), rank, axis); F.append(grid(nr_, ns_) + b)
+        b = put(X, N, C(h), P0, h, fo, ti, L, ph, ox, oz, dr, open_(h), rank, axis); F.append(ring_faces(b, [c for _, c in rows]))
     st, arms = arms_of(S, seed, share)
     c0, c1, c2 = (rgb(q) for q in pt["arm"]); b0, b1 = (rgb(q) for q in pt["body"]); dk = rgb(pt["disc"])
     if st is None:      # the body: from the foot up the outside to the margin, then the disc's upper face to its middle
@@ -131,7 +144,7 @@ def write(path, V, name):
         if ct == 5121: e["normalized"] = True
         acc.append(e); pr[q] = len(acc) - 1; buf += v.tobytes(); buf += b"\0" * (-len(buf) % 4)
     t = V["tri"].astype("<u4").ravel(); views.append(dict(buffer=0, byteOffset=len(buf), byteLength=t.nbytes, target=34963)); acc.append(dict(bufferView=len(views) - 1, componentType=5125, count=len(t), type="SCALAR")); buf += t.tobytes()
-    g = dict(asset=dict(version="2.0", generator="soft_life.py 0.1.0"), scene=0, scenes=[dict(nodes=[0])], nodes=[dict(name=name, mesh=0)], meshes=[dict(name=name, primitives=[dict(attributes=pr, indices=len(acc) - 1)])], accessors=acc, bufferViews=views, buffers=[dict(byteLength=len(buf))])
+    g = dict(asset=dict(version="2.0", generator="soft_life.py 0.2.0"), scene=0, scenes=[dict(nodes=[0])], nodes=[dict(name=name, mesh=0)], meshes=[dict(name=name, primitives=[dict(attributes=pr, indices=len(acc) - 1)])], accessors=acc, bufferViews=views, buffers=[dict(byteLength=len(buf))])
     j = json.dumps(g, separators=(",", ":")).encode(); j += b" " * (-len(j) % 4)
     with open(path, "wb") as o: o.write(struct.pack("<III", 0x46546C67, 2, 12 + 8 + len(j) + 8 + len(buf)) + struct.pack("<II", len(j), 0x4E4F534A) + j + struct.pack("<II", len(buf), 0x004E4942) + buf)
 
@@ -139,4 +152,4 @@ if __name__ == "__main__":
     out = sys.argv[1]
     for sp in sys.argv[2:] or SPECIES:
         os.makedirs(os.path.join(out, sp), exist_ok=True)
-        for i in range(3): V = build(sp, i); write(os.path.join(out, sp, "soft%s.glb" % ("" if i == 0 else "_LOD%d" % i)), V, sp); print(sp, i, len(V["tri"]), "triangles", len(V["p"]), "vertices", "size", np.ptp(V["p"], 0).round(3))
+        for i in [*range(3)] + ["close"] * ("close" in SPECIES[sp]): V = build(sp, i); write(os.path.join(out, sp, "soft%s.glb" % ("_close" if i == "close" else "" if i == 0 else "_LOD%d" % i)), V, sp); print(sp, i, len(V["tri"]), "triangles", len(V["p"]), "vertices", "size", np.ptp(V["p"], 0).round(3))

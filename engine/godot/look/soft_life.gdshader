@@ -1,4 +1,4 @@
-// Soft life 0.1.0 (key frame thread, 22 Dec 2026; Gary: "Let's add soft bodies like anemone too"): the skin of anemones, leather coral and
+// Soft life 0.2.0 (key frame thread, 22 Dec 2026; Gary: "Let's add soft bodies like anemone too"): the skin of anemones, leather coral and
 // pulsing coral built by creatures/soft/soft_life.py, drawn by adapters/godot/soft_life.gd.
 // - shape: every arm is a round tube along a curve that keeps its length, given by two leans (at its foot and at its tip). The vertex carries
 //   the arm, not its place: the place is worked out here, so an arm bends and never stretches, and the light sees the bent skin.
@@ -6,6 +6,8 @@
 //   (adapters/godot/leaf_movers.gd, the same bodies the grass gives way to); folding in when touched (`shut`, per animal); a pulse for the kinds
 //   that have one. Nothing is stored or stepped here, so it is the same at any frame rate.
 // - light: thin living tissue. An arm takes light on the side it falls and glows through on the other; the deeper between the arms, the darker.
+//   An arm is no wall to the sun: it lets part of it on to its neighbours, so in the shadow map an arm is drawn thinner than it is (`shade_k`), and the
+//   light that has gone through one arm lights the next in its own warm colour. Rock still shades it fully.
 // Mesh: CUSTOM0 = the arm's root xyz and how far along it (0..1); CUSTOM1 = foot lean xz, tip lean xz (rad from upright); CUSTOM2 = the arm's
 // length (0 = the body, which does not bend), its phase, the skin's offset x z round the arm; UV = the arm's rank, the slope of its skin;
 // UV2 = the lean of the hand it belongs to; COLOR = paint (sRGB), a = how open it is to the light.
@@ -37,6 +39,7 @@ uniform float lod_b = 0.0;            // 0 = no coarser level
 uniform float lod_share = 1.0;        // the share of its arms the next level has (rank below it)
 uniform float lod_size = 1.0;         // how much thicker the next level's arms are
 uniform float through_k = 1.0;        // light let through
+uniform float shade_k = 0.55;         // how thick an arm's shadow is against the arm: the rest of the light goes through
 uniform float wet = 0.35;             // the soft sheen of slime
 uniform float caustic_strength : hint_range(0.0, 3.0) = 1.0;
 
@@ -84,6 +87,7 @@ void vertex() {
 		L *= 1.0 - 0.55 * fold; root.xz *= 1.0 - 0.30 * fold; root.y *= 1.0 - 0.12 * fold;
 		vec3 t = dir_of(mix(foot, tip, h));
 		float r = length(CUSTOM2.zw); vec2 c = r > 1e-6 ? CUSTOM2.zw / r : vec2(1.0, 0.0);
+		if (IN_SHADOW_PASS) size *= shade_k;
 		p = root + curve(foot, tip, L, h) + turn_to(t, CUSTOM2.z, CUSTOM2.w) * (size * (1.0 + 0.25 * fold));
 		n = normalize(turn_to(t, c.x, c.y) - t * UV.y);
 	} else { p.xz *= 1.0 - 0.30 * fold; p.y *= 1.0 - 0.12 * fold; }

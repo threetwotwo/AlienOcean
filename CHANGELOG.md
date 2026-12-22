@@ -4,6 +4,11 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Anemones for a close eye (22 Dec, key frame thread)
+- Two blind judges of the garden in Godot saw flat, five-sided tips and a hard purple shade on the big anemone. soft_life.py 0.2.0: an arm's end now closes over its own thickness, a round bead at every level, and the two anemones have a level for close by (10 and 9 sides at the end, 6 at the foot; 83,520 and 24,025 triangles) that SoftLife draws within 1.3 and 1 m. Further off the counts are as before.
+- Arms let light through to each other: in the shadow map an arm is 55 % of its thickness (look/soft_life.gdshader shade_k). Rock still shades them fully.
+- Files v2 of all five kinds in the lock file; they supersede soft_v1_dec22.
+
 ## Softer sea fans (22 Dec, hero corals thread)
 - hero_fan.py 0.3.0 grows a fan as clear ribs from the foot with a net between them: openings longer than wide (108 on the rose fan, 139 before), twigs 1.4 times thicker (6.2 mm half width; 8 mm on the 2 m fan), corners rounded by the skin. Two blind judges had called the old ones "thin wire meshes, noisy against the soft reef"; a first try with even openings and no clear ribs read as trellis. Violet is lighter.
 - hero_far.py 0.2.0: from 14 m and 24 m a fan is the same crown grown again as a coarser net of thicker twigs, not single lines.
