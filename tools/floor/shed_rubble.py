@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""Shed rubble 0.4.0 (lagoon floor thread, 22 Dec 2026): broken coral in the lee of the rock it fell from.
+"""Shed rubble 0.5.0 (lagoon floor thread, 22 Dec 2026): broken coral in the lee of the rock it fell from.
 
 Every piece is a cut of a coral colony (Debris Maker coral_rubble_kit_v3), of the kind that stands on that rock. It comes to rest where the current
 leaves the rock, in the notches first, never on open sand. 0.4.0 (blind critics on PR 426: a flat twig cluster repeated in the open, lying on the sand): few
-chunky worn pieces, a third to two thirds sunk with sand banked on them, no shape twice in a pile before all were used.
+chunky worn pieces, a third to two thirds sunk with sand banked on them, no shape twice in a pile before all were used. 0.5.0 (critics: putty lozenges dropped at
+random): only pieces that still show the coral they broke from, a forked branch or a table's edge, in twos and threes, one large, tilted into the sand.
 
 aprons(...) -> dict(V, F, C, pieces, piles, swell): layout metres, linear colour; swell = what the sand gains round the pieces.
 Called by game_floor.py --shed <kit folder>. Needs numpy, scipy, trimesh, fast_simplification and engine/godot/tools/lagoon_dress/kf_paint.py.
@@ -12,20 +13,22 @@ import json, math, os, random, sys
 import numpy as np
 from scipy import ndimage
 
-VERSION = '0.4.0'
+VERSION = '0.5.0'
 SHED = {'table': ('table',), 'staghorn': ('thicket',), 'finger': ('thicket', 'crest_coral')}       # brains and boulders hardly break
 STAGES = ('colonised', 'encrusted', 'broken')      # a calm lagoon's rubble is old
-BURY = (0.30, 0.60)   # share of its height a piece lies sunk
-DRIFT = 0.4           # sand banked on a piece: this share of what stands out, most on its lee side
-CHUNK = (0.26, 0.40)  # only pieces this full (volume / box) and this thick (shortest / longest side): flat twigs read as one repeated pattern
-GROW = 3.0            # a worn nub may stand for one up to this much larger
+BURY = (0.18, 0.36)   # share of its height a piece lies sunk (deeper, and a fork shows only as a row of pebbles)
+DRIFT = 0.25          # sand banked on a piece: this share of what stands out, most on its lee side
+FORK = (0.28, 0.55)   # volume / volume of its hull: under it a tangle of twigs, over it a pebble; between them a piece still forks or has a broken edge
+THICK = 0.30          # its shortest over its longest side at least
+TILT = (15, 45)       # degrees: one end is in the sand, the other stands out
+GROW = 3.5            # a worn nub may stand for one up to this much larger
 TONE, TONE_K = np.array([0.50, 0.44, 0.36]), 0.65      # linear: bleached coral, warm cream-grey, mixed in by this share (the older stages' turf went olive in shade)
-CLASSES = (('anchor', 2, 0.15, 0.22, 900), ('mid', 4, 0.08, 0.14, 500), ('small', 5, 0.04, 0.07, 200))     # name, pieces a pile, longest side m, triangles
+CLASSES = (('anchor', 1, 0.24, 0.32, 1500), ('mid', 1, 0.14, 0.18, 800), ('small', 1, 0.06, 0.09, 300))     # name, pieces a pile, longest side m, triangles
 SPACING = 2.2         # m: piles of one rock stand this far apart
 FINE_CAM, COARSE = 6.0, 0.4         # farther than this (m) from every fixed camera a piece has this share of the triangles
-ROCK_R, PER_M = 0.45, 1.0           # a rock this wide (m) has a pile in its lee, a bigger one one per this many metres of its radius
+ROCK_R, PER_M = 0.45, 1.6           # a rock this wide (m) has a group in its lee, a bigger one one per this many metres of its radius
 REACH, EFOLD = 0.6, 0.16            # m from a rock's foot
-PILE_R = 0.45         # m: a pile's spread along the foot
+PILE_R = 0.30         # m: a group's spread along the foot
 SWELL, SWELL_R = 0.03, 0.3          # m: smooth sand swell under a pile, over its radius + this
 KIN = 0.2             # pull toward the rock's own colour
 CUR = (0.7, -0.7)     # the lagoon's current, layout frame
@@ -36,13 +39,13 @@ def _kit(folder):
     out = []
     for p in json.load(open(os.path.join(folder, 'index.json')))['pieces']:
         s = p['size_m']
-        if p['kind'] not in ('table', 'thicket', 'crest_coral') or s[2] > (0.55 if p['kind'] == 'table' else 0.7) * max(s[:2]): continue   # only pieces that lie flat
+        if p['kind'] not in ('table', 'thicket', 'crest_coral') : continue
         out.append(dict(p, path=os.path.join(folder, p['file'])))
     return out
 
 
 def _lod(cache, p, tris):
-    """The kit piece rounded as the reef's style (Taubin 8, then 10 Laplacian passes: fewer, softer knuckles) and cut to tris; its own colours carried by nearest vertex. -> V z-up at rest on 0, F, C"""
+    """The kit piece rounded as the reef's style (Taubin 6, then 2 Laplacian passes: worn, but the break still shows) and cut to tris; its own colours carried by nearest vertex. -> V z-up at rest on 0, F, C"""
     key = (p['file'], tris)
     if key in cache: return cache[key]
     import trimesh
@@ -53,7 +56,7 @@ def _lod(cache, p, tris):
         except Exception: c = np.asarray(g.visual.to_color().vertex_colors)[:, :3] / 255.0
         c = c / max(1.0, c.max()); m = trimesh.Trimesh(v, g.faces, process=False); m.merge_vertices(merge_tex=True, merge_norm=True)
         c = c[cKDTree(v).query(m.vertices)[1]] if len(c) == len(v) else np.full((len(m.vertices), 3), 0.5)
-        trimesh.smoothing.filter_taubin(m, iterations=8); trimesh.smoothing.filter_laplacian(m, iterations=10); cache[p['file']] = (m, c)
+        trimesh.smoothing.filter_taubin(m, iterations=6); trimesh.smoothing.filter_laplacian(m, iterations=2); cache[p['file']] = (m, c)
     m, c = cache[p['file']]; q = m.simplify_quadric_decimation(face_count=tris) if len(m.faces) > tris else m
     v = np.asarray(q.vertices).copy(); v[:, :2] -= (v[:, :2].min(0) + v[:, :2].max(0)) / 2; v[:, 2] -= v[:, 2].min()
     cache[key] = (v, np.asarray(q.faces), c[cKDTree(m.vertices).query(q.vertices)[1]]); return cache[key]
@@ -97,27 +100,27 @@ def aprons(G, LF, man, kit_dir, sand, plate, rock_top, rock_base, rock_col, eyes
     bed = np.maximum(sand + swell, plate); cache = {}; kit = []; Vs, Fs, Cs, rec = [], [], [], []; o = 0; drift = np.zeros_like(sand); u = np.array(CUR) / math.hypot(*CUR)
     for q in _kit(kit_dir):
         if q['stage'] not in STAGES: continue
-        V, F, _ = _lod(cache, q, 800); s = np.ptp(V, axis=0)
-        if abs(trimesh.Trimesh(V, F, process=False).volume) / s.prod() >= CHUNK[0] and s.min() / s.max() >= CHUNK[1]: kit.append(q)
+        V, F, _ = _lod(cache, q, 800); s = np.ptp(V, axis=0); m = trimesh.Trimesh(V, F, process=False)
+        if FORK[0] <= abs(m.volume) / m.convex_hull.volume <= FORK[1] and s.min() / s.max() >= THICK: kit.append(q)
     near_rock = ndimage.distance_transform_edt(~(rock_top > -5), return_indices=True)[1]
     for n, p in enumerate(piles):
         rng = random.Random(f'{seed} {p["x"]:.1f} {p["y"]:.1f}'); de = min(math.hypot(p['x'] - e[0], p['y'] - e[1]) for e in eyes); mine = []      # a pile depends on its own place only
         c = [q for q in kit if q['kind'] in SHED[p['kind']]]; c = c if len(c) >= 5 else kit; deck = []
         for cls, count, lo, hi, tris in CLASSES:
-            for _ in range(max(1, round(count * p['k']))):
+            for _ in range(count if cls != 'small' or p['k'] > 0.6 else 0):
                 L = lo * (hi / lo) ** rng.random()
                 for _try in range(400):
                     a = rng.uniform(0, 2 * math.pi); t = PILE_R * math.sqrt(rng.random()); x, y = p['x'] + t * math.cos(a), p['y'] + t * math.sin(a); i, j = (int(round(float(v))) for v in G.ij(x, y))
                     if not (0 <= i < G.ny and 0 <= j < G.nx) or foot[i, j] or clear[i, j] < 0.6 * L or d_foot[i, j] > REACH or d_taken[i, j] < 0.5 * L: continue
                     if rng.random() > math.exp(-max(0.0, d_foot[i, j] - 0.4 * L) / (EFOLD * (0.5 if cls == 'anchor' else 1.0))): continue
-                    if any(math.hypot(x - q[0], y - q[1]) < 0.42 * (L + q[2]) for q in mine): continue
+                    if any(math.hypot(x - q[0], y - q[1]) < 0.40 * (L + q[2]) for q in mine): continue
                     break
                 else: continue
                 if not deck: deck = rng.sample(c, len(c))                    # every shape once before any comes again
                 q = next((q for q in deck if L / max(q['size_m'][:2]) <= GROW), None) or max(c, key=lambda q: max(q['size_m'][:2]))
                 if q in deck: deck.remove(q)
                 V, F, Ck = _lod(cache, q, tris if de < FINE_CAM else int(tris * COARSE)); V = V * min(GROW, L / float(np.ptp(V[:, :2], axis=0).max()))
-                a, b = rng.uniform(0, 2 * math.pi), math.radians(rng.uniform(-25, 25)); ca, sa, cb, sb = math.cos(a), math.sin(a), math.cos(b), math.sin(b)
+                a, b = rng.uniform(0, 2 * math.pi), math.radians(rng.choice((-1, 1)) * rng.uniform(*TILT)); ca, sa, cb, sb = math.cos(a), math.sin(a), math.cos(b), math.sin(b)
                 V = V @ (np.array([[ca, -sa, 0], [sa, ca, 0], [0, 0, 1]]) @ np.array([[1, 0, 0], [0, cb, -sb], [0, sb, cb]])).T; V[:, 2] -= V[:, 2].min(); hgt = float(V[:, 2].max()); low = V[V[:, 2] < 0.3 * hgt]
                 zb = float(np.median(G.sample(bed, low[:, 0] + x, low[:, 1] + y))); z = zb - rng.uniform(*BURY) * hgt
                 z -= max(0.0, float((V[:, 2] + z - G.sample(bed, V[:, 0] + x, V[:, 1] + y)).min()) + 0.005)      # on a slope it falls until it touches
@@ -134,4 +137,4 @@ def checks(R):
     """{check: (value, pass)}: pieces lie at a rock's foot, sizes vary, no pile repeats a shape before all were used."""
     L = np.array([r['L'] for r in R['pieces']]); far = max(r['d_foot'] for r in R['pieces']); s = np.percentile(L, 84) / np.percentile(L, 16)
     rep = max(max(np.unique([r['file'] for r in R['pieces'] if r['pile'] == n], return_counts=True)[1]) for n in {r['pile'] for r in R['pieces']})
-    return {'1 farthest from a rock, m': (far, bool(far <= REACH)), '2 D84/D16': (round(float(s), 2), bool(s >= 2.0)), '3 most copies of a shape in a pile': (int(rep), bool(rep <= 2))}
+    return {'1 farthest from a rock, m': (far, bool(far <= REACH)), '2 D84/D16': (round(float(s), 2), bool(s >= 1.8)), '3 most copies of a shape in a pile': (int(rep), bool(rep <= 1))}

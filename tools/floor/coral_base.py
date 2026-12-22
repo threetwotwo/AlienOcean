@@ -15,7 +15,7 @@ import shed_rubble as SH
 VERSION = '0.3.0'
 JOIN = 0.35                  # m: footprints nearer than this share one stone
 BANK, BANK_L = 0.04, 0.16    # m: sand banked on the flanks in the lee (next to none up-current), and how far it reaches
-WET = 0.40                   # the rock maker's paint is the stone as the maps hold it; the floor's vertex paint is drawn unwetted (shed_rubble TONE)
+WET = 0.47                   # the rock maker's paint is the stone as the maps hold it; the floor's vertex paint is drawn unwetted (shed_rubble TONE)
 SAND = np.array([0.43, 0.41, 0.37])    # the film where the stone goes under: the pack's sand paint, wet (the game wets its sand, not the rock's paint)
 
 
