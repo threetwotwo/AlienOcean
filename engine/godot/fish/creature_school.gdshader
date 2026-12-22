@@ -270,6 +270,10 @@ float lateral(float s, float ph, float U, float amp, float bend) {
 	return a * amp * sin(ph - 6.2831853 * lag) + 0.5 * bend * sb * sb;
 }
 
+// the back and belly fins' soft rays lean on top of the body wave: a share (COLOR.g = 1 - share, the maker's rig.median_sway) of the
+// sway their own root (COLOR.b = 1 - how far ahead it is, body lengths) had this many beats ago (extras swim.rig.median_sway); an export without the channel draws 1 = none
+uniform float fin_sway_delay = 0.125;
+
 void vertex() {
 	cs_back = smoothstep(back_lo, back_hi, normalize(NORMAL).y) * countershade;
 	cl_up = smoothstep(-0.1, 0.6, normalize(NORMAL).y);
@@ -287,6 +291,8 @@ void vertex() {
 	float ds = 0.01;
 	float dw = (lateral(s + ds, ph, U, amp, bend) - lateral(s - ds, ph, U, amp, bend)) / (2.0 * ds);   // dz/ds
 	VERTEX.z += w;
+	float fsw = 1.0 - COLOR.g;
+	if (fsw > 0.003) VERTEX.z += fsw * lateral(s - 1.0 + COLOR.b, ph - 6.2831853 * fin_sway_delay, U, amp, 0.0);
 	// rotate the normal and tangent by the local midline slope (dz/dx = -dz/ds)
 	float ang = atan(-dw);
 	float c = cos(ang), sn = sin(ang);

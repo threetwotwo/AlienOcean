@@ -2141,7 +2141,7 @@ def pose_checks(C, V, rec, jaw_w=None, sweep=True):
     return R
 
 
-BONES_MAX = 30         # DEFAULT (P7): 10 spine + jaw + throat bar (hyoid) + maxilla + premaxilla + rictus + 2 covers + 2 cover fans + 2 x 2 paired-fin
+BONES_MAX = 44         # DEFAULT (P7): 30 + up to 14 ray bones in the back and belly fins (rig.median_bones, one per spine bone under soft rays). The 30: 10 spine + jaw + throat bar (hyoid) + maxilla + premaxilla + rictus + 2 covers + 2 cover fans + 2 x 2 paired-fin
                        # bones + 3 caudal. Was 24 before the throat bar, 25 before the upper jaw, 27 before the covers' fans, 29 before the rictus (EXP-HEAD-1). Godot
                        # skins any bone count; the draw cost is per vertex (4 weights)
 P6_BACK_MAX = 1e-4      # DEFAULT: share of skin texels that may face into the skin (single rays at the tail pole); a face baked
@@ -3201,6 +3201,8 @@ def rig_check(C, V, rec, record_path, planted=False):
                            'RG2 (a paired fin all on its root bone)': not run(fin_fault='rigid')['RG2_pass'],
                            'RG3 (the caudal fin all on its root bone)': not run(fin_fault='rigid')['RG3_pass'],
                            'RG2, RG3 (fin chains that do not trail: boards)': not (lambda r: r['RG2_pass'] or r['RG3_pass'])(run(clip_fault='board'))}
+        if any('edge_lean' in r for r in R.get('RG4_median', {}).values()):
+            R['RG_planted']['RG4 (back and belly fins that only follow the spine)'] = not run(fin_fault='rigid')['RG4_pass']
         if 'PR6_pass' in R:
             R['RG_planted']['PR6 (the pectoral fan never opens: no stroke, rays held)'] = not run(clip_fault='nofold')['PR6_pass']
             R['RG_planted']['PR7 (fins as boards: the margin rides the body)'] = not run(clip_fault='board')['PR7_pass']
@@ -3301,6 +3303,9 @@ def gill_steps(gp):
     return worst if n else None       # too few texels per cell to compare (a coarse test bake): not measured
 
 
+JC1_DE = 5.0        # DEFAULT: colour step (dE) between a fin's painted foot and the skin it leaves (CC5's limit for the gill opening)
+
+
 def coat_skin_checks(out, rec, raw, stats=None, fstats=None):
     """CC1 fin colour seen vs record; CC2 dark marks dark (contrast, L*); CC3 scale-seated marks cover whole scales;
     CC4 back ground vs record; CC5 no step across the gill opening (colour, metalness, roughness); CC6 no hard relief steps. stats:
@@ -3348,6 +3353,9 @@ def coat_skin_checks(out, rec, raw, stats=None, fstats=None):
     elif gp:
         R['CC5_gill_step_dE_per_0.01SL'] = round(worst[0], 2); R['CC5_gill_step_material'] = round(worst[1], 3)
         R['CC5_pass'] = worst[0] <= CC5_DE and worst[1] <= CC5_MAT
+    if any(v.get('read', True) for v in (stats.get('join') or {}).values()):          # JC1: where a fin comes out of the skin the two wear one colour (maps.join_coat): no square tail cut, no stuck-on fin
+        R['JC1_join_dE'] = {k: v['after'] for k, v in stats['join'].items() if v.get('read', True)}; R['JC1_unjoined_dE'] = {k: v['before'] for k, v in stats['join'].items()}; R['JC1_not_read'] = [k for k, v in stats['join'].items() if not v.get('read', True)]     # (the map is too coarse to hold a texel on the line)
+        R['JC1_pass'] = all(v <= JC1_DE for v in R['JC1_join_dE'].values())
     if stats.get('relief_step_share') is not None:
         R['CC6_relief_step_share'] = round(stats['relief_step_share'], 5); R['CC6_centre_read_share'] = stats.get('relief_step_share_centre_read')
         R['CC6_min_texels_per_scale'] = stats.get('relief_min_texels_per_scale')
@@ -3399,6 +3407,10 @@ def planted_coat_skin(out, rec, raw):
             for c in r[1]:
                 if c is not None: c[3] += 0.3
         PL['CC5 (a metalness step at the gill opening)'] = not coat_skin_checks(out, rec, raw, s6, fs)['CC5_pass']
+    if 'JC1_pass' in base:
+        s8 = copy.deepcopy(st)
+        for v in s8['join'].values(): v['after'] = v['before']
+        PL['JC1 (the coat runs to the fin and stops)'] = not coat_skin_checks(out, rec, raw, s8, fs)['JC1_pass']
     if 'CC6_pass' in base and st.get('relief_step_share_centre_read') is not None:
         s7 = copy.deepcopy(st); s7['relief_step_share'] = st['relief_step_share_centre_read']
         PL['CC6 (relief read once per texel centre: r5 staircase)'] = not coat_skin_checks(out, rec, raw, s7, fs)['CC6_pass']
