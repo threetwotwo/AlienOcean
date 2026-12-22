@@ -267,6 +267,7 @@ Key frame parity (project files plans/look/keyframe_parity_dec22/PLAN.md): the c
       godot --headless --path engine/godot --script "$PWD/tools/floor/print_yaw.gd" -- res://world_dress/lagoon_v8.json      # -> --yaw
       python3 tools/floor/game_floor.py --floor /tmp/floor08 --manifest engine/godot/world_dress/lagoon_v8.json \
           --level engine/godot/assets/world/lagoon_base --pieces <style_nemo pieces> --yaw 53.1744092 --out engine/godot/assets/world/lagoon_floor
+- A map bigger than -19,-8,24,40 (outer islands: --bounds=-43,-33,50,62) adds sand round the garden and keeps the garden's own dunes: the noise is anchored to that rectangle (HOME in v08/layered_floor.py).
 - Game: on for lagoon_v8 (world_dress/layered_floor.gd); AO_FLOOR_LAYERS=0 = the level's plain sand, a folder = that pack. Rebuild the pack whenever lagoon_v8.json changes version: the game refuses a stale one.
 - Heights: level ground + built height + rock fit (a rock is rigid and seated at its origin, so its foot keeps the level height of its origin; max 4.4 cm).
 - floor_hard is NOT drawn as rock: with plates.glb present the rig draws it as coarse sand (rig_floor.py pavc = hashc), so the pavement seen in the ceiling is
@@ -302,3 +303,4 @@ Key frame parity (project files plans/look/keyframe_parity_dec22/PLAN.md): the c
       NOT ADOPTED on its own numbers (key view, 22 Dec): sand minus plate is L* +6.0 near / +4.2 mid in the Blender frame, +6.0 / +4.9 in the game with the shipped
       pack, and +1.8 / -0.3 with the lag paint: the plates vanish into the sand (r10's lesson again). The game's floor as a whole is 3 L* lighter and 3-4 b* warmer
       than the Blender frame; the warmth is Gary's pick for the sand.
+- Final floor (22 Dec, 0.9.5): no loose pieces (`game_floor.py --shed none`), clean sand as in the locked garden picture. `raster_rock` samples every face finer than a cell; sampling corners and centres misses coarse bottom caps, and then a rock's inside reads as a roof. `G.ceil` = lowest underside above the bed; the bank of sand stops where it is 10 to 90 cm.
