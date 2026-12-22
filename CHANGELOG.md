@@ -4,6 +4,12 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## The first cave fish, and a golder snapper (22 Dec, fish thread)
+- Light organs: a record's `light_organ` puts a glowing pocket on the skin (maker light_organ.py, export material `glow`), at every distance level. The game lights it (creature_school.gdshader organ_*), blinks it and puts a hushed school out one by one (fish/head_motion.gd light(), hush). Test S36.
+- Flashlight fish (anomalops_katoptron_nemo r1_dec22) and glassy sweeper (parapriacanthus_ransonneti_nemo r1_dec22): traced from their own photos.
+- Snapper warmed from lemon to gold, lighter fin tips (lutjanus_kasmira_nemo r2_dec22, supersedes r1_dec22): record.style `hue_deg` turns a species' own pigment, pale skin stays. A black fish is no longer developed to a white belly.
+- tools/fish_close.gd: AO_CLOSE_DEPTH (the dark), AO_CLOSE_CROWD (the school behind it).
+
 ## Fish that look at you, three stars rebuilt (22 Dec, fish thread)
 - Eyes: near fish follow a swimmer within 2.5 m for a few seconds at a time and glance about otherwise (fish/head_motion.gd 0.2.0 look(), school node `watch` for a scene's target, shader eye_gaze). Test S35.
 - Shipped with a close-up level each: bluestripe snapper (lutjanus_kasmira_nemo r1_dec22), clownfish (amphiprion_ocellaris_nemo r1_dec22, own record), bluefin trevally in its real colours (caranx_melampygus_nemo r3_dec22, supersedes r2_dec22).

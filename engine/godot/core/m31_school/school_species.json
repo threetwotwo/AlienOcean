@@ -29,6 +29,9 @@
     "clownfish": {"base": "lagoon", "bl_m_standin": 0.09, "school_size": 3, "v0": 0.8, "noise": 0.6, "fid_m": 0.5, "rush_speed_m": 0.9, "R_home_m": 0.25, "pitch_max_deg": 30, "depth_lo": 1.2, "asset": "amphiprion_ocellaris",
                  "look": {"countershade": 0.0, "flank_silver": 0.0},
                  "src": "ocellaris clownfish Amphiprion ocellaris (maker record, TL 90 mm): a family that lives in one anemone and strays a few body lengths from it (Fautin & Allen 1992). Home radius 0.25 m, speed and FID 0.5 m (it holds its anemone where other fish leave) are ESTIMATES"},
+    "flashlightfish": {"base": "lagoon", "bl_m_standin": 0.11, "school_size": 80, "v0": 0.9, "noise": 0.5, "fid_m": 0.8, "rush_speed_m": 0.8, "R_home_m": 2.5, "pitch_max_deg": 30, "depth_lo": 1.5, "asset": "anomalops_katoptron",
+                 "look": {"countershade": 0.0, "flank_silver": 0.0},
+                 "src": "splitfin flashlightfish Anomalops katoptron (maker record, TL 110 mm): loose schools of 8 to several hundred in dark caves and on moonless nights, held together by each other's blinking lights (Gruber et al. 2019, PMC6693688). Home radius, speed and FID ESTIMATE"},
     "open_scad": {"base": "open", "bl_m_standin": 0.2, "school_size": 600, "fid_m": 2.0, "rush_speed_m": 1.0,
                  "src": "paper open preset (scad / sardine / herring), NND 0.82 BL herring"}
   }

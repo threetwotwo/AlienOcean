@@ -67,7 +67,7 @@ PROFILES = {
         # and stripes and bars get a clean, soft edge (line_soft: soften);
         # spots too small to draw are grown larger and further apart until one is spot_px texels. Its fins are its own pigment: dense unless its
         # record says see-through, and the skin runs out on to them over skin_out of their rays (maps.join_coat).
-        own=dict(white=0.82, card=0.8, gain_max=2.3, dark=1.3, belly_c=12.0, sat=1.3, L_max=93.0, vivid=0.75, vivid_c=(12.0, 38.0), one_hue=25.0, cast=0.4, line_soft=(0.004, 2.2), mark_sat=1.7, mark_c=50.0, spot_px=3.5, fin=dict(see_dense=0.1), metal=dict(back=0.04, flank=0.04, belly=0.12)),
+        own=dict(white=0.82, card=0.8, gain_max=2.3, dark=1.3, belly_c=12.0, belly_L=40.0, sat=1.3, L_max=93.0, vivid=0.75, vivid_c=(12.0, 38.0), one_hue=25.0, cast=0.4, line_soft=(0.004, 2.2), mark_sat=1.7, mark_c=50.0, spot_px=3.5, fin=dict(see_dense=0.1), metal=dict(back=0.04, flank=0.04, belly=0.12)),
         teeth=dict(count=0.5, wid=1.7),   # a tooth of its record is 1-2 pixels wide at arm's length: a dark comb. Half as many, each stout enough to be drawn as a tooth
         eye_scale=1.12,        # the record eye's diameter x this (Pixar's slightly enlarged eye): the builder's own eye knob (record_style)
         # 22 Dec: the dark specks x 2.6 (6 mm on a 52 cm fish, 3 texels) and no longer x 11 (5 cm apart, 1 cm wide: polka dots at arm's length, on a
@@ -148,6 +148,7 @@ def lum(c):
 def exposure(PA, O):
     """the gain that makes the fish's own pale belly white (see PROFILES own); a belly with a colour of its own is no white card."""
     b = lab(PA['belly'])
+    if b[0] < O['belly_L']: return O['dark']      # (a black fish's belly is black, not white in poor light: the flashlight fish)
     return float(np.clip(O['white'] / max(lum(PA['belly']), 1e-6), 1.0, O['gain_max'])) if np.hypot(b[1], b[2]) < O['belly_c'] else O['dark']
 
 
@@ -185,7 +186,10 @@ def own_colours(rec, P):
     # card: the developed picture is as bright as white paper; skin is not (a pale fish belly gives back about two thirds of the light), and at paper
     # white a yellow back burned out in noon sun (22 Dec garden key frame). The whole coat goes down by the same share, so its colours keep their steps.
     card = lambda c: np.round(O['card'] * np.asarray(c, float), 5).tolist()
-    dev = lambda c, h=hue: card(develop(c, g, O['sat'], O['L_max'], None, O['vivid'], O['vivid_c'], h, O['cast']))
+    turn = np.radians(float((rec.get('style') or {}).get('hue_deg') or 0.0)); w_turn = lambda L: np.clip((np.hypot(L[1], L[2]) - 10) / 20, 0, 1)      # record.style hue_deg: a star's pigment turned a few degrees (the snapper's lemon to gold); pale skin stays
+    def warm(c):
+        L = lab(np.asarray(c, float)); t = turn * w_turn(L); return np.clip(lab_rgb(np.array([L[0], L[1] * np.cos(t) - L[2] * np.sin(t), L[1] * np.sin(t) + L[2] * np.cos(t)])), 0, None).round(5).tolist() if t else c
+    dev = lambda c, h=hue: card((warm if h is hue else list)(develop(c, g, O['sat'], O['L_max'], None, O['vivid'], O['vivid_c'], h, O['cast'])))
     for k in ('back', 'flank', 'belly', 'fin'):
         if PA.get(k) is not None: PA[k] = dev(PA[k])
     # a see-through fin was photographed with the dim water behind it: its film itself is paler, a quarter of the way to the belly's white (half made the snapper's yellow side fin a cream card)

@@ -2447,3 +2447,36 @@ def test_a_fin_wears_its_rims_and_the_coats_band(tmp_path):
         return at(0.98), at(0.6), at(0.12)
     edge, mid, foot = tail(True, True); assert edge.max() < 60 and mid[0] > 1.5 * mid[2] and foot.min() > 150, (edge, mid, foot)
     edge, mid, foot = tail(False, False); assert edge[0] > 100 and foot[0] > 1.3 * foot[2], (edge, mid, foot)
+
+
+def test_a_light_organ_lies_on_the_cheek_and_a_black_fish_stays_black():
+    """record.light_organ (flashlight fish): a shut dome on each cheek, standing `proud` of the skin at its middle, its edge under the skin, both
+    sides mirror twins; a fish without one has none; an outline off the fish is refused. A black fish is not developed to a white belly."""
+    import copy
+    from creature_maker import light_organ as LO, ao_style as S
+    from creature_maker.record import adapt
+    from creature_maker.form import Form
+    from creature_maker.chart import Chart
+    from creature_maker.cage import build_cage
+    rec = adapt(REC); assert LO.build(rec, np.zeros((3, 3)), [(0, 1, 2)]) == []
+    f = Form(rec); B = build_cage(f, Chart(f), rec); V = np.asarray(B.V, float); F = np.array([(q[0], q[k], q[k + 1]) for q in B.mesh.faces for k in range(1, len(q) - 1)])
+    side = V[(V[:, 2] > 0)]; u = V[:, 0].min() + 0.22 * np.ptp(V[:, 0]); y = np.median(side[np.abs(side[:, 0] - u) < 0.03][:, 1])
+    a = np.linspace(0, 2 * np.pi, 12, endpoint=False); r2 = copy.deepcopy(rec); r2['light_organ'] = dict(outline=np.c_[u + 0.03 * np.cos(a), y + 0.012 * np.sin(a)].tolist(), proud=0.006, lab=[90, 0, 10], glow='#5fe0ff')
+    for n in ('near', 'far'):
+        L, R = LO.build(r2, V, B.mesh.faces, n); X = L['V']; stand = X[:, 2] - LO.skin_z(V, F, X[:, :2]); m = LO.EDGE_N[n]
+        assert np.allclose(L['V'] * [1, 1, -1], R['V']) and stand[-1] > 0.0055 and np.nanmedian(stand[:m]) < 0.0005 and L['c'][2] > 0, (n, stand)
+        g = np.array([(q[0], q[k], q[k + 1]) for q in L['F'] for k in range(1, len(q) - 1)]); N = np.cross(X[g[:, 1]] - X[g[:, 0]], X[g[:, 2]] - X[g[:, 0]]); assert (N[:, 2] > 0).all()      # it faces out
+    r2['light_organ']['outline'] = [[9, 9], [9.1, 9], [9.1, 9.1]]
+    try: LO.build(r2, V, B.mesh.faces); assert False, 'an organ off the fish was taken'
+    except ValueError: pass
+    O = S.PROFILES['nemo']['own']; grey = lambda v: dict(belly=[v, v, v]); assert S.exposure(grey(0.02), O) == O['dark'] and S.exposure(grey(0.3), O) > O['dark']
+
+
+def test_style_hue_turns_the_pigment_and_leaves_pale_skin():
+    """record.style hue_deg (the snapper's lemon to gold) turns a strong pigment's hue by that many degrees at the same lightness; a pale belly keeps its colour."""
+    from creature_maker import ao_style as S
+    from creature_maker.record import adapt
+    def coat(h):
+        r = adapt(REC, dict(hue_deg=h)); P = r['paint']; P['back'] = S.lab_rgb(np.array([55.0, -2.0, 50.0])).tolist(); P['belly'] = S.lab_rgb(np.array([75.0, 1.0, 3.0])).tolist(); S.own_colours(r, S.PROFILES['nemo']); return S.lab(P['back']), S.lab(P['belly'])
+    (b0, w0), (b1, w1) = coat(0.0), coat(-8.0); hue = lambda L: np.degrees(np.arctan2(L[2], L[1]))
+    assert abs(hue(b1) - hue(b0) + 8) < 1.5 and abs(b1[0] - b0[0]) < 1.5 and np.abs(w1 - w0).max() < 1.0, (b0, b1, w0, w1)

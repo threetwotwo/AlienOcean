@@ -549,6 +549,9 @@ def adapt(path, style=None):
     if out['paint']['grown']: P('coat marks (grown)', 'record.paint.marks kind grown: Paint r11 grow_rd.js (Gray-Scott on the skin), coat/grown.py')
     P('coat ground', 'record.paint.ground back/belly cells (paint.js v26 cell optics) + shade L*, countershade line + soft; skin.type silvery = '
       'mirror flank; back.lab / belly.lab (measured) win over the cells; irid = blue iridophore layer')
+    if isinstance(R.get('light_organ'), dict):       # (light_organ.py) a flashlight fish's lamp under the eye
+        LO = R['light_organ']; out['light_organ'] = dict(outline=(np.asarray(LO['outline'], float) * f).tolist(), proud=float(LO.get('proud', 0.4)) * f, lab=list(LO.get('lab') or [90, 0, 10]), glow=str(LO.get('glow', '#5fe0ff')))
+        P('light organ', 'record.light_organ: ' + str(LO.get('_origin', ''))[:120])
     out['bones'] = int(min(get(D, 'body.motion.bones', 8, need=False), 10)) if get(D, 'body.motion.bones', None, need=False) else 8
     style = {**{k_: v for k_, v in (R.get('style') or {}).items() if k_[0] != '_'}, **(style or {})}      # record.style: the art direction a species always carries (the snapper's friendlier mouth, smile); the call's own knobs win
     if style: stylize(out, style, P)
@@ -564,7 +567,7 @@ def adapt(path, style=None):
     return out
 
 
-STYLE_KNOBS = ('eye', 'mouth', 'girth', 'smile')
+STYLE_KNOBS = ('eye', 'mouth', 'girth', 'smile', 'hue_deg')
 
 
 SMILE_CURL = 0.08     # DEFAULT: at a whole smile the corner stands this share of the mouth's length above the straightened line

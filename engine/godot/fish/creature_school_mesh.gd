@@ -14,6 +14,7 @@ const NEAR_FILE := "fish_near.glb"
 const SHADER := preload("res://fish/creature_school.gdshader")
 const BLEND_CUT := 0.25   # glTF BLEND fin webs: membrane ~0.5-0.75 kept solid, outline at 0 cut (export thread 11 Dec)
 
+const ORGAN_LIGHT := 4.0                # DEFAULT: a light organ's own light, in the shader's scene units: brighter than anything lit round it in a cave, dim at noon
 const EYE_GAZE := 0.07                  # DEFAULT: how far a pupil slides (share of the iris disc; the style A iris is 0.12 wide round the pupil)
 
 static func dir_of(species: String) -> String:
@@ -345,6 +346,10 @@ static func _material(src: Material, swim: Dictionary, look: Dictionary, dir := 
 	if sty == "" and not swim.is_empty() and mname in ["body", "body_near", "fins", "body_far", "fins_far"]:
 		sm.set_shader_parameter("countershade", 0.9); sm.set_shader_parameter("flank_silver", 0.6)
 	_backlight_extras(src, sm)
+	if mname == "glow":
+		var lo: Dictionary = src.get_meta("extras").alien_ocean.light_organ; var bl := maxf(float(swim.get("body_length_m", 1.0)), 1e-4)
+		sm.set_shader_parameter("organ_glow", Vector3(lo.glow[0], lo.glow[1], lo.glow[2]) * ORGAN_LIGHT); sm.set_shader_parameter("organ_r", float(lo.r_m) / bl)
+		sm.set_shader_parameter("organ_at", Vector3(0.5 - float(lo.at_m[0]) / bl, float(lo.at_m[1]) / bl, absf(float(lo.at_m[2])) / bl))
 	if sty != "":
 		# a style candidate's coat carries its own countershade and silver (no shader back/flank paint over it); its fins are lit
 		# through (cl_backlight: the export's backlight share, plus the membrane's see-through on nemo); abzu: two light bands, no
