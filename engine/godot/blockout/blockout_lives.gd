@@ -1,7 +1,7 @@
 ## Blockout lives 0.1.0 (blockout kit, ecosystem thread, 22 Dec 2026): draws core/m35_lives in plain shapes and ties it to the level: which
 ## coral families it hunts, where the cleaners' rock is, who else hangs there, whom the schools must fear. A GameRoot plug; every
 ## animal is a thing she can film. A long soft body is laid along the way its nose came (an eel), or bent by its own tail beat (a fish).
-## Record (a level's "lives"): {seed, station: [x, y, z], hunts: [indexes of the level's colonies], animals: [{sp, home: [x, y, up], face_deg, half}]}
+## Record (a level's "lives"): {seed, station: [x, y, z], hunts: [[x, y] of the corals it hunts at], animals: [{sp, home: [x, y, up], face_deg, half}]}
 extends Node3D
 
 const Lives := preload("res://core/m35_lives/lives.gd")
@@ -38,7 +38,7 @@ func setup(rec: Dictionary, level: Dictionary, out: Dictionary, surface_y: float
 		var k: Array = c.coral; var foot: float = out.height.call(float(k[0]), -float(k[1])); var at := Vector3(float(k[0]), foot, -float(k[1])); var so = null
 		for q in solids:
 			if q.c.distance_to(at) < 0.3: so = q
-		heads.append({"c": at, "r": float(k[2]), "h": float(k[3]), "colony": node.sim, "colony_name": c.species, "name": "%s %d" % [c.species, i], "solid": so, "not_hunted": not (i in Array(rec.hunts).map(func(x): return int(x)))})
+		heads.append({"c": at, "r": float(k[2]), "h": float(k[3]), "colony": node.sim, "colony_name": c.species, "name": "%s %d" % [c.species, i], "solid": so, "not_hunted": not Array(rec.hunts).any(func(x): return Vector2(float(x[0]) - float(k[0]), float(x[1]) - float(k[1])).length() < 1.0)})
 	var who: Array = []
 	for a in rec.animals:
 		var yaw := -deg_to_rad(float(a.face_deg)); var x := float(a.home[0]); var z := -float(a.home[1])
@@ -53,7 +53,8 @@ func setup(rec: Dictionary, level: Dictionary, out: Dictionary, surface_y: float
 func _ready() -> void:
 	name = "Lives"; SeaFloorMap.mark_mover(self)
 	for a in lives.animals:
-		var s := LifeSkin.new(); s.setup(a, LOOK[a.sp]); add_child(s); skins[a] = s
+		var s := RaySkin.new() if a.sp == "ray" else LifeSkin.new(); s.setup(a, LOOK[a.sp]); add_child(s); skins[a] = s
+	if lives.table != null: var tb = preload("res://blockout/blockout_table.gd").new(); tb.setup(lives.table); add_child(tb)
 	runner = MeshInstance3D.new(); runner.mesh = preload("res://blockout/blockout_colony.gd").new()._fish_mesh(); runner.top_level = true; runner.visible = false
 	var m := ShaderMaterial.new(); m.shader = preload("res://blockout/blockout_grey.gdshader"); m.set_shader_parameter("base", Color(0.86, 0.86, 0.84)); runner.material_override = m; add_child(runner)
 
@@ -177,6 +178,38 @@ class LifeSkin:
 				var ey: Vector3 = pt.call(0.12, 0.055, 0.052 * sx); var r2 := L * 0.017
 				for q in 6:                                                    # an eye, so one sees where it looks
 					var g0 := TAU * q / 6; var g1 := TAU * (q + 1) / 6; tri.call(ey + side0 * sx * 0.012, ey + F * cos(g0) * r2 + up * sin(g0) * r2 + side0 * sx * 0.008, ey + F * cos(g1) * r2 + up * sin(g1) * r2 + side0 * sx * 0.008)
+		st.generate_normals(); im.clear_surfaces(); st.commit(im)
+
+## A ray: a flat diamond whose edges ripple as it glides and beat when it digs, and a thin tail.
+class RaySkin:
+	extends LifeSkin
+	const U := 11
+	const W := 6                          # across one wing
+	func draw(dt: float) -> void:
+		var L: float = a.p.len_m; var b = a.body; var F: Vector3 = b.fwd(); var S := F.cross(Vector3.UP).normalized(); var up := S.cross(F).normalized()
+		ph += dt * (2.6 + 3.0 * b.speed + 7.0 * a.shake)
+		mat.set_shader_parameter("base", (look.base as Color).lerp(look.pale, a.pale)); global_transform = Transform3D(Basis.IDENTITY, b.pos)
+		var amp: float = 0.03 + 0.05 * clampf(b.speed, 0.0, 1.5) + 0.12 * a.shake; if a.state == "bury": amp = 0.004
+		var P: Array = []
+		for i in U:
+			var u := float(i) / (U - 1); var w: float = 0.50 * L * (pow(sin(PI * pow(u, 0.85)), 0.8) if u < 1.0 else 0.0) + 0.03 * L; var row: Array = []
+			for k in range(-W, W + 1):
+				var x := float(k) / W; var edge := x * x; var thick: float = 0.055 * L * (1.0 - edge) * (1.0 - 0.6 * u)
+				var y: float = amp * edge * sin(ph - u * 5.0) + amp * 0.5 * edge
+				row.append([-F * (u - 0.45) * L * 0.85 + S * x * w + up * (y + thick), -F * (u - 0.45) * L * 0.85 + S * x * w + up * (y - 0.01)])
+			P.append(row)
+		var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		for i in U - 1:
+			for k in 2 * W:
+				for q in [[i, k, 0], [i, k + 1, 0], [i + 1, k, 0], [i, k + 1, 0], [i + 1, k + 1, 0], [i + 1, k, 0], [i, k, 1], [i + 1, k, 1], [i, k + 1, 1], [i, k + 1, 1], [i + 1, k, 1], [i + 1, k + 1, 1]]: st.add_vertex(P[q[0]][q[1]][q[2]])
+		var root: Vector3 = -F * 0.46 * L; var tip: Vector3 = -F * 1.35 * L + S * 0.10 * L * sin(ph * 0.4) + up * 0.05
+		for e in [S, up]:                                                      # the tail, and two eyes that stand up
+			for q in [root + e * 0.018 * L, tip, root - e * 0.018 * L, root + e * 0.018 * L, root - e * 0.018 * L, tip]: st.add_vertex(q)
+		for sx in [-1.0, 1.0]:
+			var c: Vector3 = F * 0.20 * L + S * sx * 0.07 * L + up * 0.055 * L; var r: float = 0.028 * L
+			for q in 4:
+				var g0 := TAU * q / 4; var g1 := TAU * (q + 1) / 4
+				for v in [c + up * r * 1.6, c + (F * cos(g1) + S * sin(g1)) * r, c + (F * cos(g0) + S * sin(g0)) * r, c + up * r * 1.6, c + (F * cos(g0) + S * sin(g0)) * r, c + (F * cos(g1) + S * sin(g1)) * r]: st.add_vertex(v)
 		st.generate_normals(); im.clear_surfaces(); st.commit(im)
 
 class Time_:

@@ -12,7 +12,6 @@
 extends RefCounted
 
 const Scent := preload("res://core/m35_lives/scent.gd")
-const Mind := preload("res://core/m35_lives/mind.gd")
 
 class Small:
 	extends RefCounted
@@ -161,7 +160,7 @@ func _see(f) -> void:
 	var best := float(p.sees_m) if f.state == "home" else float(p.sees_m) * 0.7; var got := false
 	for i in range(silt.puffs.size() - 1, maxi(-1, silt.puffs.size() - 14), -1):      # the newest of the cloud
 		var q: Dictionary = silt.puffs[i]; var d: float = q.p.distance_to(f.pos)
-		if q.age < 8.0 and d < best and not Mind.hidden(f.pos, q.p, _round(f)): best = d; f.place = q.p; got = true
+		if q.age < 8.0 and d < best and not L.hid(f.pos, q.p): best = d; f.place = q.p; got = true
 	if not got and f.state == "home":                                       # or another one, on its way somewhere
 		for o in small:
 			if o != f and o.state in ["go", "table"] and o.pos.distance_to(f.pos) < 5.0: f.place = o.place; got = true; break
@@ -169,7 +168,7 @@ func _see(f) -> void:
 
 func _round(f) -> Array:
 	if f.pos.distance_squared_to(f.near_at) > 4.0:
-		f.near_at = f.pos; f.near = L.solids.filter(func(s): return L._flat(s.c - f.pos).length() < float(s.r) + 9.0)
+		f.near_at = f.pos; f.near = L.solids.filter(func(s): return L._flat(s.c - f.pos).length() < float(s.r) + 3.0)
 	return f.near
 
 func _mind(f, dt: float) -> void:

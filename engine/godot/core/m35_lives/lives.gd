@@ -80,7 +80,7 @@ var _alarm_t := {}
 var _waves: Array = []               # [{c, t, from}]
 
 func setup(record: Dictionary, place: Dictionary, seed_: int) -> void:
-	rec = record; rng.seed = seed_; heads = place.heads; solids = place.solids; floor_y = place.floor
+	rec = record; rng.seed = seed_; heads = place.heads; solids = place.solids; _grid = Mind.grid_of(solids); floor_y = place.floor
 	station = place.get("station", Vector3.ZERO); scent.current = place.get("current", Vector3(0.12, 0, 0))
 	for q in place.animals: _go(add_animal(q, rng), "rest"); animals[-1].wait = rng.randf_range(2.0, 6.0)
 	for a in animals:                # neighbours know each other's doors
@@ -103,6 +103,8 @@ func get_animal(sp: String):
 		if a.sp == sp: return a
 	return null
 
+var _grid := {}
+func hid(p: Vector3, q: Vector3) -> bool: return Mind.hidden_in(p, q, _grid)      # is there a coral between?
 func _say(a, verb: String, whom := "", where := "") -> void: events.append([snappedf(t, 0.01), a.sp, verb, whom, where])
 func _go(a, s: String) -> void: a.state = s; a.t = 0.0; a.there = false
 func _between(q: Array) -> float: return _mid(q, rng)
@@ -111,7 +113,7 @@ func _mid(q: Array, r: RandomNumberGenerator) -> float: return r.randf_range(flo
 func step(dt: float, her_: Vector3, her_v_: float) -> void:
 	t += dt; her_vel = (her_ - her) / dt if her_.distance_to(her) < 1.0 else Vector3.ZERO; her = her_; her_v = her_v_
 	_look += dt; var told := 0.0
-	if _look >= 0.0999: told = _look; _look = 0.0; scent.step(told); stage.step(told, animals, func(p, q): return Mind.hidden(p, q, solids))      # ten times a second is as fast as a fish's eye tells its brain
+	if _look >= 0.0999: told = _look; _look = 0.0; scent.step(told); stage.step(told, animals, func(p, q): return hid(p, q))      # ten times a second is as fast as a fish's eye tells its brain
 	for a in animals:
 		a.t += dt; a.look_t -= dt
 		if told > 0.0: _sense(a, told)
@@ -132,22 +134,22 @@ func _sense(a, dt: float) -> void:
 	for o in animals:
 		if o == a: continue
 		var had: bool = a.mind.aware(o)
-		a.mind.sense(o, me, f, o.body.pos, {"radius": float(o.p.len_m) * 0.16, "half_len": float(o.p.len_m) * 0.4, "vel": o.body.vel + Vector3.RIGHT * o.shake * 0.8}, Mind.hidden(me, o.body.pos, solids), dt, t)
+		a.mind.sense(o, me, f, o.body.pos, {"radius": float(o.p.len_m) * 0.16, "half_len": float(o.p.len_m) * 0.4, "vel": o.body.vel + Vector3.RIGHT * o.shake * 0.8}, hid(me, o.body.pos), dt, t)
 		if not had and a.mind.aware(o): a.look_at = o.body.pos; a.look_t = 1.6
 	var knew: bool = a.mind.aware("her")
-	if her.distance_to(me) < 40.0: a.mind.sense("her", me, f, her, {"radius": 0.3, "half_len": 0.6, "vel": her_vel.normalized() * her_v, "noise_db": 88.0 + 12.0 * clampf(her_v / 2.5, 0.0, 1.0)}, Mind.hidden(me, her, solids), dt, t)
+	if her.distance_to(me) < 40.0: a.mind.sense("her", me, f, her, {"radius": 0.3, "half_len": 0.6, "vel": her_vel.normalized() * her_v, "noise_db": 88.0 + 12.0 * clampf(her_v / 2.5, 0.0, 1.0)}, hid(me, her), dt, t)
 	elif a.mind.known.has("her"): a.mind.known["her"].aw *= exp(-dt / 4.0)
 	if not knew and a.mind.aware("her"): a.look_at = her; a.look_t = 2.2
 	if a.look_t < 0.0: a.look_at = null
 	if fmod(t + float(a.p.len_m), 0.5) < dt - 1e-4:                                # the corals it can see from here, twice a second
 		for h in heads:
 			var top: Vector3 = h.c + Vector3.UP * (float(h.h) + 0.3)
-			if top.distance_to(me) < 14.0 * a.mind.eye and not Mind.hidden(me, top, solids): a.mind.places[h] = {"share": h.colony.out_share(), "t": t}
+			if top.distance_to(me) < 14.0 * a.mind.eye and not hid(me, top): a.mind.places[h] = {"share": h.colony.out_share(), "t": t}
 	if a.p.has("nose"):
 		var c: float = scent.at(me + f * 0.1)
 		a.smell = lerpf(a.smell, c, 1.0 - exp(-4.0 * dt)); a.smelt_t = 0.0 if a.smell > float(a.p.nose) else a.smelt_t + dt
 
-func _sees(a, q: Vector3) -> bool: return q.distance_to(a.body.pos) < 12.0 * a.mind.eye and not Mind.hidden(a.body.pos, q, solids)
+func _sees(a, q: Vector3) -> bool: return q.distance_to(a.body.pos) < 12.0 * a.mind.eye and not hid(a.body.pos, q)
 func _share(a, h) -> float: return float(a.mind.places[h].share) if a.mind.places.has(h) else 0.7      # never seen: worth a look
 
 ## ---- her ----

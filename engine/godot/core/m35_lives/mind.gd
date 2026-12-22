@@ -42,3 +42,25 @@ static func hidden(a: Vector3, b: Vector3, solids: Array) -> bool:
 		var y := lerpf(a.y, b.y, u)
 		if y < s.c.y + float(s.h) and y > s.c.y + float(s.get("lo", 0.0)): return true
 	return false
+
+## The same question for a place with many corals: only those along the line are looked at. grid = grid_of(solids), made once.
+const CELL := 8.0
+static func grid_of(solids: Array) -> Dictionary:
+	var g := {}
+	for s in solids:
+		var r: float = float(s.r) + 0.6                    # the walk below may cut a corner of a cell by less than this
+		for i in range(floori((s.c.x - r) / CELL), floori((s.c.x + r) / CELL) + 1):
+			for k in range(floori((s.c.z - r) / CELL), floori((s.c.z + r) / CELL) + 1):
+				var c := Vector2i(i, k)
+				if g.has(c): g[c].append(s)
+				else: g[c] = [s]
+	return g
+
+static func hidden_in(a: Vector3, b: Vector3, grid: Dictionary) -> bool:
+	var n := maxi(1, ceili(Vector2(b.x - a.x, b.z - a.z).length())); var last := Vector2i(1 << 20, 0)
+	for i in n + 1:
+		var q := a.lerp(b, float(i) / n); var c := Vector2i(floori(q.x / CELL), floori(q.z / CELL))
+		if c == last: continue
+		last = c
+		if grid.has(c) and hidden(a, b, grid[c]): return true
+	return false

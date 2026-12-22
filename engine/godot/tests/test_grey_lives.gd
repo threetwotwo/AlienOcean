@@ -6,6 +6,7 @@ extends "res://tests/test_grey_garden.gd"
 
 const LivesCore := preload("res://core/m35_lives/lives.gd")
 var L
+var star: String = OS.get_cmdline_user_args()[OS.get_cmdline_user_args().find("--star") + 1] if "--star" in OS.get_cmdline_user_args() else "grouper"      # whom the visitor follows
 func _record() -> String: return "res://sandboxes/grey_lives/profile.json"
 func _calm() -> Array: return [["mark", "start"], ["follow", secs - 5.0], ["end"]]
 func _rushed() -> Array: return [["mark", "start"], ["after", secs - 5.0], ["end"]]
@@ -17,7 +18,7 @@ func _lives():
 func _pad(t: float):
 	if m.kit == null or not g.ready_done or done or i >= plan.size() or not (plan[i][0] in ["follow", "after"]): return super._pad(t)
 	var inp = Packet.new(); step_t += 1.0 / 60.0
-	var s = _lives().lives; var gr = s.get_animal("grouper"); var her: Vector3 = g.girl.centre()
+	var s = _lives().lives; var gr = s.get_animal(star); var her: Vector3 = g.girl.centre()
 	if step_t > float(plan[i][1]): _next(); return inp
 	if plan[i][0] == "after":
 		_aim(inp, gr.body.pos); inp.move = Vector2(0, 1.0); inp.thrust = 1.0; return inp
@@ -60,7 +61,7 @@ func _process(d: float) -> bool:
 	return super._process(d)
 
 func _near(d: float) -> void:
-	var s = _lives().lives; var gr = s.get_animal("grouper"); var mo = s.get_animal("moray")
+	var s = _lives().lives; var gr = s.get_animal(star); var mo = s.get_animal("moray")
 	if lens == null:
 		lens = Camera3D.new(); lens.fov = 34.0; lens.near = 0.05; lens.environment = g.cam.environment; lens.attributes = g.cam.attributes; root.add_child(lens)
 		_lives().eye_of = g.cam; lens.current = true
@@ -71,6 +72,7 @@ func _near(d: float) -> void:
 	if gr.partner is LivesCore.Animal: b = mo.body.pos
 	elif gr.partner != null: b = g.girl.centre()
 	if gr.at != null and gr.state in ["point", "strike"]: b = gr.at.c + Vector3.UP * float(gr.at.h) * 0.6
+	if star == "ray": a += Vector3.UP * 0.35; b = a + gr.body.fwd() * 0.8
 	if a.distance_to(b) > 7.0: b = a + (b - a).normalized() * 2.0
 	var mid := a.lerp(b, 0.5); var gap := a.distance_to(b)
 	var jump: bool = g.clock.t - _lt > 1.0; _lt = g.clock.t if not root.disable_3d else _lt
