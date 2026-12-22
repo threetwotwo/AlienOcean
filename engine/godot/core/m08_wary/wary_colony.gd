@@ -1,4 +1,4 @@
-## M08 Wary, colony 0.1.0 (22 Dec 2026): a group of small animals that each own a hole or a coral branch: garden eels in the
+## M08 Wary, colony 0.2.0 (22 Dec 2026): a group of small animals that each own a hole or a coral branch: garden eels in the
 ## sand, damselfish over a staghorn. Each one takes cover when she comes inside its reach (wariness.gd) and comes out again
 ## a few seconds after she has backed off or gone still, so a careful swimmer sees a ripple run through them and a fast one
 ## sees an empty floor. Engine-free, fixed step, seeded: the same run at any frame rate.
@@ -26,6 +26,9 @@ var away := PackedByteArray()          # 1 = not here: eaten, or driven out into
 var _back := PackedFloat32Array()      # s until a new one has taken the empty place
 var _flinch := 0.0                     # a fright passed on by a neighbouring group, 0..1
 var _rng := RandomNumberGenerator.new()
+var lux := INF                         # the light on their eyes now (lux); INF = nobody tells them: always day
+var bed := PackedFloat32Array()        # the light at which each goes in for the night; empty = never (params "bed_lux": the middle one's)
+var _lux_rest := INF
 
 func setup(homes: PackedVector3Array, seed_: int, params := {}) -> void:
 	p = Wariness.DEFAULTS.duplicate(); p.merge(COLONY, true); p.merge(params, true)
@@ -33,6 +36,9 @@ func setup(homes: PackedVector3Array, seed_: int, params := {}) -> void:
 	home = homes; n = homes.size()
 	for a in [shy, out, _v, _wait]: a.resize(n)
 	_in.resize(n); away.resize(n); _back.resize(n)
+	if p.has("bed_lux"):
+		var r := RandomNumberGenerator.new(); r.seed = seed_ + 31
+		for i in n: bed.append(float(p.bed_lux) * exp(r.randfn(0.0, 0.3)))
 	middle = Vector3.ZERO; spread = 0.0
 	for h in homes: middle += h / n
 	for h in homes: spread = maxf(spread, middle.distance_to(h))
@@ -42,7 +48,7 @@ func setup(homes: PackedVector3Array, seed_: int, params := {}) -> void:
 ## One step. her: position of her body, her_v: speed through the water (m/s).
 func step(dt: float, her: Vector3, her_v: float) -> void:
 	var r: float = Wariness.reach(her_v, trust, p)
-	if _rest and threats.is_empty() and _flinch <= 0.0 and middle.distance_to(her) > maxf(float(p.notice_m), r * 1.25) + spread:      # all out and she is far off: nothing can change
+	if _rest and (bed.is_empty() or absf(lux - _lux_rest) < 0.02 * _lux_rest) and threats.is_empty() and _flinch <= 0.0 and middle.distance_to(her) > maxf(float(p.notice_m), r * 1.25) + spread:      # all out and she is far off: nothing can change
 		last_scared = 0
 		return
 	var scared := 0
@@ -64,12 +70,19 @@ func step(dt: float, her: Vector3, her_v: float) -> void:
 		elif _in[i] == 1 and d > r * shy[i] * float(p.back_k):
 			_wait[i] -= dt
 			if _wait[i] <= 0.0: _in[i] = 0
-		_ease(i, 0.0 if _in[i] == 1 else 1.0, float(p.hide_hl) if _in[i] == 1 else float(p.rise_hl) * (0.7 + 0.6 * fmod(shy[i] * 7.3, 1.0)), dt)
+		var day := 1.0 if bed.is_empty() else _day(i)
+		_ease(i, 0.0 if _in[i] == 1 else day, float(p.hide_hl) if _in[i] == 1 else float(p.rise_hl) * (0.7 + 0.6 * fmod(shy[i] * 7.3, 1.0)) * (1.0 if bed.is_empty() else 1.8), dt)
 	last_scared = scared; _flinch = 0.0
-	_rest = true
+	_rest = true; _lux_rest = lux
 	for i in n:
-		if _in[i] == 1 or out[i] < 0.9995 or away[i] == 1: _rest = false; break
+		if _in[i] == 1 or away[i] == 1 or (out[i] < 0.9995 if bed.is_empty() else absf(out[i] - _day(i)) > 0.0005): _rest = false; break
 	trust = Wariness.company(trust, near, her_v, float(scared) / maxf(n, 1.0) if threats.is_empty() else 0.0, dt, p)      # what a hunter did is not held against her
+
+## How far out the light lets it be: it hangs lower and lower as the light falls to four times its own (Hobson 1972: they come down to the coral
+## bit by bit), and at its own light it goes in.
+func _day(i: int) -> float:
+	if lux >= bed[i] * 4.0: return 1.0
+	return 0.0 if lux < bed[i] else 0.35 + 0.65 * log(lux / bed[i]) / log(4.0)
 
 ## critically damped, exact for any dt (nocut_camera Spring1): smooth start and end, never past the goal's side for long
 func _ease(i: int, goal: float, hl: float, dt: float) -> void:

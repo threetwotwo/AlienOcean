@@ -8,7 +8,9 @@
 ##   visitors [{doing, second, rolls, scale, species, label, route: [[x, y, z], ...], station: index, start_m, params}]
 ##   schools  [{species, at: [x, y, z], count, seed}]     the fish school sim (GameRoot.schools), a stand-in body where there is no asset
 ##   lives    {seed, station, hunts, animals}: animals with wants of their own that live with the rest (blockout_lives.gd, core/m35_lives)
-##   base     another record this one adds to
+##   base     another record this one adds to; more {shapes: [...], colonies: [...]}: added to the base's own lists
+##   shift    fish that sleep in a cave by day and stream out at dusk (blockout_shift.gd, core/m35_lives/shift.gd)
+##   hours_per_second   how fast the day runs here (0 = it stands still)
 ##   items    [{species, label, what, at: [x, y, z]}]          things to take without harm that lie there from the start
 ##   spawn    {at: [x, y, z], yaw: compass degrees she faces}
 class_name BlockoutLevel
@@ -24,7 +26,9 @@ static func load_record(path: String) -> Dictionary:
 	if f == null: push_error("BlockoutLevel: no record at " + path); return {}
 	var rec: Dictionary = JSON.parse_string(f.get_as_text())
 	if rec.has("base"):                          # a level that is another one with something added (its own keys win)
-		var b := load_record(rec.base); b.merge(rec, true); return b
+		var b := load_record(rec.base); var more: Dictionary = rec.get("more", {}); rec.erase("more"); b.merge(rec, true)
+		for k in more: b[k] = Array(b.get(k, [])) + Array(more[k])
+		return b
 	rec["_dir"] = path.get_base_dir()
 	return rec
 
@@ -85,6 +89,8 @@ static func build(parent: Node3D, rec: Dictionary, surface_y: float) -> Dictiona
 		parent.add_child(n); out.plugs.append(n)
 	if rec.has("lives"):                         # free animals that live with the ones above (blockout_lives.gd)
 		var n = load("res://blockout/blockout_lives.gd").new(); n.setup(rec.lives, rec, out, surface_y); parent.add_child(n); out.plugs.append(n)
+	if rec.has("shift"):
+		var n = load("res://blockout/blockout_shift.gd").new(); n.setup(rec.shift, surface_y); parent.add_child(n); out.plugs.append(n)
 	for q in rec.get("schools", []):
 		var c: Dictionary = q.duplicate(); c.erase("at"); c.home = world(q.at, surface_y); out.schools.append(c)
 	out.spawn = world(rec.spawn.at, surface_y); out.yaw = yaw_of(float(rec.spawn.yaw))
