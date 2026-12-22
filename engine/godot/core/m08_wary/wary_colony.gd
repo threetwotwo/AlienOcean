@@ -45,11 +45,21 @@ func setup(homes: PackedVector3Array, seed_: int, params := {}) -> void:
 	for i in n:
 		shy[i] = _rng.randf_range(0.75, 1.25); out[i] = 1.0; _v[i] = 0.0; _wait[i] = 0.0; _in[i] = 0
 
+var _calm_dt := 0.0
+var _calm_n := 0
 ## One step. her: position of her body, her_v: speed through the water (m/s).
 func step(dt: float, her: Vector3, her_v: float) -> void:
 	var r: float = Wariness.reach(her_v, trust, p)
-	if _rest and (bed.is_empty() or absf(lux - _lux_rest) < 0.02 * _lux_rest) and threats.is_empty() and _flinch <= 0.0 and middle.distance_to(her) > maxf(float(p.notice_m), r * 1.25) + spread:      # all out and she is far off: nothing can change
+	var same := bed.is_empty() or absf(lux - _lux_rest) < 0.02 * _lux_rest      # the light has not changed for them
+	if _rest and same and threats.is_empty() and _flinch <= 0.0 and middle.distance_to(her) > maxf(float(p.notice_m), r * 1.25) + spread:      # all out and she is far off: nothing can change
 		last_scared = 0
+		return
+	if _rest and same and threats.is_empty() and _flinch <= 0.0 and middle.distance_to(her) > r * 1.25 + spread:      # she is in sight but none can fear her yet: only their trust grows,
+		last_scared = 0; _calm_dt += dt; _calm_n += 1                                                        # by the same amount in four steps of one as in four of a quarter
+		if _calm_n < 4: return
+		var close := INF
+		for h in home: close = minf(close, h.distance_to(her))
+		trust = Wariness.company(trust, close, her_v, 0.0, _calm_dt, p); _calm_dt = 0.0; _calm_n = 0
 		return
 	var scared := 0
 	var near := INF

@@ -9,6 +9,8 @@ var shift = Shift.new()
 var species := "soldierfish"
 var label := "Soldierfish"
 var _mm: MultiMesh
+var stir = preload("res://blockout/blockout_stir.gd").new()      # the light they and she stir up in the dark water
+const DARK := 60.0                       # lux on the sea: above this no eye would see it, so it is not worked out
 var _yaw := PackedFloat32Array()
 var _pit := PackedFloat32Array()
 
@@ -37,11 +39,14 @@ func _ready() -> void:
 	var box := AABB(shift.pos[0], Vector3.ZERO)
 	for q in shift.way: box = box.expand(q)
 	for q in shift._feed: box = box.expand(q)
-	mi.custom_aabb = box.grow(6.0); add_child(mi); _draw_all(1.0)
+	mi.custom_aabb = box.grow(6.0); add_child(mi); add_child(stir); _draw_all(1.0)
 
 func plug_tick(dt: float, services) -> void:
-	var a = services.actors.player()
-	shift.step(dt, float(services.world_root.state.get("total", 1e4)), a.pos if a != null else Vector3(0, 1e6, 0), (a.vel as Vector3).length() if a != null else 0.0)
+	var a = services.actors.player(); var sky := float(services.world_root.state.get("total", 1e4)); stir.tick(dt)
+	if sky < DARK:
+		for i in shift.n: if shift.state[i] != Shift.HANG: stir.stir(shift.pos[i], shift.vel[i], 0.07, dt)
+		if a != null: for k in 5: stir.stir(a.pos + Vector3(sin(k * 1.3), 0.4 * cos(k * 2.1), cos(k * 1.3)) * 0.3, a.vel, 0.22, dt)
+	shift.step(dt, sky, a.pos if a != null else Vector3(0, 1e6, 0), (a.vel as Vector3).length() if a != null else 0.0)
 
 func _process(dt: float) -> void: _draw_all(1.0 - exp(-7.0 * dt))
 
