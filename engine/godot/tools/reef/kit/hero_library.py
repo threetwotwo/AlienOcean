@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""hero_library.py 0.2.0 (reef thread, 22 Dec 2026): puts the hero corals thread's big staghorns, tables and sea fans into a kit library, so the grower places THEIR shape wherever one wider
+"""hero_library.py 0.2.1 (reef thread, 22 Dec 2026): puts the hero corals thread's big staghorns, tables and sea fans into a kit library, so the grower places THEIR shape wherever one wider
 than half a metre stands: staghorns and tables on level rock and on slopes (seat bands 0 and 45), fans on walls (90). Smaller ones and the other bands stay the kit's own. In: hero_<kind>_<shape>[_t<seat>]_v20x.glb with _l1 to _l4 (hero_export.py --ramp: the kit's paint
 ramp in the vertex alpha) and their start distances, far_levels.json. The library's fine class of that kind is replaced; the halfway width between the two classes becomes HALF.
 usage: hero_library.py <library dir from kit_library.py> <hero pieces dir> <far_levels.json> <out dir>
@@ -8,7 +8,7 @@ import json, os, shutil, struct, sys
 import numpy as np
 import kit_export as X
 HERO = {("staghorn", 0): ["hero_staghorn_%s_v202" % s for s in "abc"], ("staghorn", 45): ["hero_staghorn_%s_t45_v203" % s for s in "abc"], ("table", 0): ["hero_table_%s_v203" % s for s in "ab"],
-        ("table", 45): ["hero_table_%s_t45_v203" % s for s in "ab"], ("fan", 90): ["hero_fan_%s_t90_v203" % s for s in "ab"]}; HALF = .5; CULL = 40.0; REF = .65
+        ("table", 45): ["hero_table_%s_t45_v203" % s for s in "ab"], ("fan", 90): ["hero_fan_%s_t90_v206" % s for s in "ab"]}; HALF = .5; CULL = 40.0; REF = .65
 TYPES = {5126: "<f4", 5125: "<u4", 5123: "<u2"}; WIDTH = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4}
 
 def read(path):      # the drawn mesh of a hero piece (its first one; the others are its collision hulls)
@@ -27,7 +27,7 @@ def main(lib_dir, hero_dir, far, out):
             name = "%s_c1_v%d" % (key, v); chain = []
             for l in range(5):
                 V, F, N, C, uv, uv2 = read(os.path.join(hero_dir, h + ("_l%d" % l if l else "") + ".glb")); f = "%s_c%d.glb" % (name, l); X.glb(os.path.join(out, f), name, V, F, N, C, None, uv if l < 2 else None, uv2 if l < 2 else None)
-                q = far[h]["l%d" % l] if l else {"from_m_at_scale_1": 0, "outline_match": 1}; chain.append({"file": f, "tris": len(F), "budget": len(F), "from_m": q["from_m_at_scale_1"], "silhouette": q["outline_match"], "form_px": 0})
+                q = far[h]["l%d" % l] if l else {"from_m_at_scale_1": 0, "outline_match": 1}; chain.append({"file": f, "tris": len(F), "budget": len(F), "from_m": q.get("from_m_at_scale_1", q.get("start_m")), "silhouette": q.get("outline_match", q.get("outline")), "form_px": 0})
                 if l: continue
                 d = V[:, 0] * np.sin(a) + V[:, 1] * np.cos(a); u = V[:, 0] * np.cos(a) - V[:, 1] * np.sin(a); r = np.hypot(u, V[:, 2]); D = 2 * r.max(); H = d.max(); ol = np.zeros(72); w = -V[:, 2]; np.maximum.at(ol, np.clip((d / H * 6).astype(int), 0, 5) * 12 + np.minimum(((np.arctan2(w, u) / (2 * np.pi)) % 1 * 12).astype(int), 11), r)
                 foot = [float(np.percentile(r[abs(d + .02) < .015], 98)), float(-d.min())]

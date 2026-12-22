@@ -245,8 +245,13 @@ func _material_for(kind: String, p := "") -> Material:
 		return _sheet_mat
 	return _seabed
 
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE: SunMap.drop_level(self); WorldRoot.drop_level_water(self)
+
 ## Builds every item (unseated: y from the manifest). Call seat() once the floor collision is in the physics space.
 func build() -> void:
+	if manifest.has("sun"): SunMap.set_level(manifest.sun, anchor_xform, self)   # where the sun lands here (adapters/godot/sun_map.gd)
+	if manifest.has("water"): WorldRoot.set_level_water(manifest.water, self)   # its depth, colour and finish (adapters/godot/world_root.gd LEVEL_WATER)
 	var opts := OS.get_environment("AO_DRESS_OPT").split(",", false)   # optional item groups ("opt" in the manifest), off unless named: trial levers wait for a blind pairwise win before they draw by default
 	for it in manifest.get("items", []):
 		if it.has("opt") and not (String(it.opt) in opts): continue
@@ -336,6 +341,7 @@ func _add_near(p: String, holder: Node3D, s: float, mat: Material) -> void:
 	for mi in tpl.find_children("*", "MeshInstance3D", true, false):
 		var vis := MeshInstance3D.new(); vis.name = "Near"; vis.mesh = mi.mesh; vis.material_override = mat
 		vis.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; vis.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+		vis.set_instance_shader_parameter("near_k", 1.0)
 		vis.visibility_range_end = NEAR_END + vis.mesh.get_aabb().size.length() * 0.5 * s; holder.add_child(vis)
 		stats["near_tris"] = int(stats.get("near_tris", 0)) + vis.mesh.get_faces().size() / 3
 

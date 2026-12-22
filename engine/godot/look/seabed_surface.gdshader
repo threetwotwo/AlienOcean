@@ -17,6 +17,7 @@ varying vec3 v_fr;   // the fill ratio ALBEDO carries; light() takes it back out
 
 // Better sand colour lock (SD2, Gary-approved design 14 Nov; passed in Unreal: #cbc8c2 vs lock #cdcac4): bare sand takes the
 // locked colour, darker sorted sand #c8c4bb in the paint's darker patches. Floor pieces only (sand_lock 1).
+instance uniform float near_k = 0.0;      // 1 = this mesh is a hero coral's near bodies (dress_cell _add_near). UV.x below 0 alone also named old rocks with plain UVs: their corners flew out as shards (22 Dec)
 instance uniform float contact_k = 0.0;   // skirts: occlusion by the rock in UV2.x (see ground_surface)
 uniform float sand_lock : hint_range(0.0, 1.0) = 0.0;
 uniform vec3 sand_c : source_color = vec3(0.941, 0.882, 0.753);    // #f0e1c0 (key frame sand, Gary card 28 Nov; was #cdcac4)
@@ -87,7 +88,7 @@ void vertex() {
 		float d = distance(MODEL_MATRIX[3].xyz, INV_VIEW_MATRIX[3].xyz);
 		VERTEX *= 1.0 - smoothstep(0.8 * fade_r, fade_r, d);
 	}
-	if (UV.x < 0.0) VERTEX = coral_near(VERTEX, UV, UV2, distance((MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz, INV_VIEW_MATRIX[3].xyz));
+	if (near_k > 0.5) VERTEX = coral_near(VERTEX, UV, UV2, distance((MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz, INV_VIEW_MATRIX[3].xyz));
 	if (UV.x > 0.0) { float s = length(MODEL_MATRIX[0].xyz); cm_p = VERTEX * s; cm_n = NORMAL; cm_m = mat3(MODEL_MATRIX) / s; } else { cm_p = vec3(0.0); cm_n = vec3(0.0, 1.0, 0.0); cm_m = mat3(1.0); }
 	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	wnorm = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
