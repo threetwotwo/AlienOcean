@@ -10,7 +10,7 @@
 class_name PlantSway
 extends RefCounted
 
-const WAVES := 16            # as SWAY_WAVES in look/water_sway.gdshaderinc: the strongest waves at the plants' height
+const WAVES := 28            # as SWAY_WAVES in look/water_sway.gdshaderinc: the strongest waves at the plants' height (a 9 cm swell needs 28 to hold all of it, 3 cm needed 16)
 const HEIGHT := 0.35         # m over the bed where the water is read (a long wave moves the whole lower column alike)
 
 var flow: LagoonCurrent

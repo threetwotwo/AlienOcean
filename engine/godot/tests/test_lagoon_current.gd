@@ -4,7 +4,7 @@
 ## C2 orbits fall off with depth (surface rms > mid > bed), the vertical orbit is 0 at the bed;
 ## C3 wind drift: surface drift = 3 % of the wind (plugin), less the resolved Stokes along the wind, decays over 0.7 m;
 ## C4 tide from continuity: depth mean of the tide part = WATER_BEHIND x rate / h, shoreward, 0 at the bed (1/7 law);
-## C5 eddies divergence-free (|div| < 1 % of |grad|) and 10-60 % of the depth-mean flow at their peak;
+## C5 eddies divergence-free (|div| < 1 % of |grad|) and 10-60 % of the flow that feeds them (mean and surge) at their peak;
 ## C6 nothing above the water; C7 cost: one current() under 150 us (GDScript, cloud CPU);
 ## C8 the drawn sea's spectrum: the components' Hs within 15 % of SeaSpectrum.moments() Hs; C9 no jitter at 30/60/120 Hz.
 ## C10 a swell keeps its period in the shallows (22 Dec: the 12 s swell had swung over 35 s).
@@ -65,8 +65,8 @@ func _init():
 		dvg += (a[ax] - b[ax]) / (2.0 * e); gr += ((a - b) / (2.0 * e)).length()
 	var mx := 0.0
 	for i in 400: mx = maxf(mx, f.eddies(Vector3(i * 0.37, 1.2, i * 0.23), 1.2, i * 0.5).length())
-	var um := f.mean(0.5 * h).length()
-	print("C5 eddy div ", dvg, " vs |grad| ", gr, "; peak ", snappedf(mx, 1e-5), " m/s = ", snappedf(100.0 * mx / um, 0.1), " % of the depth mean ", snappedf(um, 1e-5))
+	var um := sqrt(f.mean(0.5 * h).length_squared() + f.surge_rms * f.surge_rms)   # the flow over the bed that feeds the eddies (eddies()): the mean and the swell's surge
+	print("C5 eddy div ", dvg, " vs |grad| ", gr, "; peak ", snappedf(mx, 1e-5), " m/s = ", snappedf(100.0 * mx / um, 0.1), " % of the flow that feeds them ", snappedf(um, 1e-5))
 	if absf(dvg) > 0.01 * gr or mx < 0.1 * um or mx > 0.6 * um: ok = false; print("FAIL C5")
 	# C6
 	var up := w.current(Vector3(0, w.level + 0.2, 0), 1.0)

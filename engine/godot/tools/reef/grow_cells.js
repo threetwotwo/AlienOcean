@@ -158,7 +158,7 @@ const o = Object.assign({}, P.run, { swellFrom: swell, fitR: P.seat_fit ? p => p
 const FAULT = process.env.FAULT || '';     // planted fault 'no_standoff': growth may touch and overlap (R2 must catch it)
 if (FAULT === 'no_standoff') { o.standoff = 1; o.contact = 0.4; }
 if (process.env.DUMP_PTS) fs.writeFileSync(process.env.DUMP_PTS, JSON.stringify(pts.map(p => p.slice(0, 12))));
-const t0 = Date.now(), G = SG.run(pts, o);
+const t0 = Date.now(), G = P.brood && process.env.BASE_GROW ? { cols: [], cover: {} } : SG.run(pts, o);     // brood into a composed base: no new main run
 if (process.env.DUMP_PRE) require("fs").writeFileSync(process.env.DUMP_PRE, JSON.stringify(G.cols));
 let cols = G.cols;
 // CLUMPS (preset clumps {minFit, spacing, near, rimShrink, sandBand}, Reef life lagoon v8 13 Dec; coherence lead r3 read of v041: "evenly spaced smooth domes
@@ -269,6 +269,37 @@ if (P.sand) { const RH = new Map(), rk = (x, y) => Math.floor(x) + ',' + Math.fl
 if (P.clumps) { const CL = P.clumps, ds = P.draw_scale, H = cols.filter(c => c.hero); let held = 0;
   for (const c of cols) { if (c.hero) continue; for (const h of H) { const d = Math.hypot(c.x - h.x, c.y - h.y, c.z - h.z); if (d < (CL.near ?? 1.5) * 2 * ds * h.r && c.r > (CL.rimShrink ?? 0.45) * h.r) { c.r = +((CL.rimShrink ?? 0.45) * h.r).toFixed(3); held++; } } }
   console.log('REEF_CLUMPS_HELD ' + JSON.stringify({ heroes_seated: H.length, held_below_hero: held, seated: H.map(h => h.k.slice(0, 5) + ':' + (2 * ds * h.r).toFixed(2)) })); }
+// BROOD (preset brood, SurfGrow.brood, 22 Dec): families on the rock (founder, followers, youngest) in place of the small grown colonies. Colonies at least brood.keepD wide,
+// accents and heroes live on and lead families of their own. env BASE_GROW=<reef-cells json>: the brood grows into that composed reef instead (its rows wider than keepD and its
+// hand-composed rows, those with a tone or changed against BASE_OLD, keep their slot; the other small rows become tombstones), so won regions stay and every slot keeps its mesh.
+let BASE = null;
+if (P.brood) { const B = P.brood, FD = B.density ?? 40, fp = [], LG = new Map(), lk = (x, y, z) => Math.floor(x) + ',' + Math.floor(y) + ',' + Math.floor(z);
+  for (const p of pts) { const q = lk(p[0], p[1], p[2]); if (!LG.has(q)) LG.set(q, []); LG.get(q).push(p); }
+  const lightAt = (x, y, z, n) => { let b = null, bd = 1e9; for (let a = -1; a <= 1; a++) for (let e = -1; e <= 1; e++) for (let k = -1; k <= 1; k++) for (const p of LG.get(lk(x + a, y + e, z + k)) || []) { const d = Math.hypot(p[0] - x, p[1] - y, p[2] - z) + 0.6 * (1 - p[3] * n[0] - p[4] * n[1] - p[5] * n[2]); if (d < bd) { bd = d; b = p; } } return b ? Math.exp(-0.08 * -z) * (0.1 + 0.9 * (b[10] ?? 1)) : null; };
+  let sandTop = -1e9; { const zs = pts.filter(p => p[7] >= 1 && p[5] > 0.98).map(p => p[2]).sort((a, b) => a - b); if (zs.length) sandTop = zs[zs.length >> 1]; console.log('REEF_BROOD_SAND', sandTop); }     // flat sand level (median): rock in the scour line stays free (R16)
+  for (let t = ROCK_FROM * 3; t < (skin.floor_from > 0 ? skin.floor_from * 3 : idx.length); t += 3) { const a = idx[t] * 3, b = idx[t + 1] * 3, c = idx[t + 2] * 3;
+    const ux = pos[b] - pos[a], uy = pos[b + 1] - pos[a + 1], uz = pos[b + 2] - pos[a + 2], vx = pos[c] - pos[a], vy = pos[c + 1] - pos[a + 1], vz = pos[c + 2] - pos[a + 2];
+    let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; const A2 = Math.hypot(nx, ny, nz); if (A2 < 1e-9) continue; nx /= A2; ny /= A2; nz /= A2; if (nz < (B.nzMin ?? -0.3)) continue;
+    const want = A2 / 2 * FD, n = Math.floor(want) + (hash(t, 4, 3) < want - Math.floor(want) ? 1 : 0);
+    for (let s = 0; s < n; s++) { let r1 = hash(t, s, 21), r2 = hash(t, s, 23); if (r1 + r2 > 1) { r1 = 1 - r1; r2 = 1 - r2; } const x = pos[a] + r1 * ux + r2 * vx, y = pos[a + 1] + r1 * uy + r2 * vy, z = pos[a + 2] + r1 * uz + r2 * vz;
+      if (!inArea(x, y) || z > -P.bare_above_m || KEEP.some(k => (x - k[0]) ** 2 + (y - k[1]) ** 2 + (z - k[2]) ** 2 < (k[3] * (P.faces_keep ?? 0.7)) ** 2)) continue; const L = lightAt(x, y, z, [nx, ny, nz]); if (L == null) continue; if (z < sandTop + (B.aboveSand ?? 0.12)) continue; const p = [x, y, z, nx, ny, nz, 1, 0]; p[14] = L; fp.push(p); } }
+  let olds; if (process.env.BASE_GROW) { BASE = JSON.parse(fs.readFileSync(process.env.BASE_GROW)); const OLD = process.env.BASE_OLD ? JSON.parse(fs.readFileSync(process.env.BASE_OLD)).cells : null; olds = []; let cut = 0;
+    for (const key in BASE.cells) BASE.cells[key].forEach((r, i) => { if (!(r[7] > 0)) return; const grown = OLD ? OLD[key] && OLD[key][i] && r.length === 8 && OLD[key][i].every((v, q) => v === r[q]) : r.length === 8;
+      if (grown && !['halimeda', 'turtle_grass'].includes(r[0]) && 2 * P.draw_scale * r[7] < B.keepD) { r[7] = 0; cut++; return; } olds.push({ k: r[0], x: r[1], y: r[2], z: r[3], nx: r[4], ny: r[5], nz: r[6], r: r[7], look: r.slice(8) }); }); console.log('REEF_BROOD_BASE', olds.length, 'live on,', cut, 'small grown colonies give way'); }
+  else { cols = cols.filter(c => c.accent || c.hero || (P.sand || {})[c.k] || 2 * P.draw_scale * c.r >= B.keepD); olds = cols; }
+  const so = Object.assign({ ds: P.draw_scale, dropUnseated: true, rockFrom: ROCK_FROM }, P.seat || {}, P.faces_seat || {}, B.seat || {});
+  const nb = SG.brood(fp, olds, cs => SG.seat(cs, { pos, idx }, so).cols, Object.assign({ ds: P.draw_scale }, B)), g = [0, 0, 0], kc = {}; for (const c of nb) { g[c.gen]++; kc[c.k] = (kc[c.k] || 0) + 1; }
+  console.log('REEF_BROOD ' + JSON.stringify({ samples: fp.length, founders: g[0], followers: g[1], youngest: g[2], kinds: kc }));
+  // FAMILY COLOUR (brood.colour {albedo: {kind: rgb}, tones: {name: rgb}, kinds: {kind: [names]}, region m, pick}): a family is one brood, so it has one colour; a region (region m wide) holds
+  // only `pick` of the tones, so neighbours share a palette. 'raw' = the kind's own colour. Members of an old leader's family take its look; young ones are a little paler (new growth).
+  if (B.colour) { const C = B.colour, TN = Object.keys(C.tones), reg = f => [Math.floor(f.x / C.region), Math.floor(f.y / C.region)];
+    for (const c of nb) { const f = c.lead, ff = f.old != null ? (olds[f.old].look || []) : null, [rx, ry] = reg(f), set = TN.slice().sort((p, q) => hash(rx + 64, ry + 64, TN.indexOf(p) + 70) - hash(rx + 64, ry + 64, TN.indexOf(q) + 70)).slice(0, C.pick);
+      const val = (c.gen === 2 ? 1.1 : c.gen === 1 ? 1.04 : 1) * (0.94 + 0.12 * hash(Math.round(c.x * 100), Math.round(c.y * 100), 81)), KL = C.kinds[c.k] || ['raw'];
+      if (c.k === f.k && ff) { c.look = ff.length === 5 ? [+(ff[0] * val).toFixed(3), ...ff.slice(1)] : [+val.toFixed(3), 0, 1, 1, 1]; continue; }
+      const ok = KL.filter(n => n === 'raw' || set.includes(n)), L = ok.length ? ok : KL, name = L[Math.floor(hash(f.i, KL.length, 83) * L.length)], T = name === 'raw' ? [1, 1, 1] : C.tones[name].map((v, q) => +(v / C.albedo[c.k][q]).toFixed(3)); c.look = [+val.toFixed(3), 0, ...T]; } }
+  if (BASE) { for (const c of nb) { const k = cores.find(q => c.x >= q.x0 && c.x < q.x1 && c.y >= q.y0 && c.y < q.y1); if (k) BASE.cells[k.key].push([c.k, c.x, c.y, c.z, c.nx, c.ny, c.nz, c.r, ...(c.look || [])]); }
+    BASE.brood = B; fs.writeFileSync(outPath, JSON.stringify(BASE)); if (process.env.BROOD_OUT) fs.writeFileSync(process.env.BROOD_OUT, JSON.stringify(nb)); console.log('REEF_GROW brood into', process.env.BASE_GROW, '->', outPath); process.exit(0); }
+  cols = cols.concat(nb); }
 // V8 RULE 6 (lagoon v8 key frames, plans/look/v8/WORLD_RULES.md: one kind holds 40-50 % of cover): cover share by kind (drawn disc area)
 if (P.rules_v8) { const A = {}; let T = 0; const GROUND = new Set(Object.keys(P.sand || {})); for (const c of cols) { if (GROUND.has(c.k)) continue; /* sand kinds are the ground layer (brief kinds 15-16), not reef cover */ const a = Math.PI * (P.draw_scale * c.r) ** 2; A[c.k] = (A[c.k] || 0) + a; T += a; }
   const sh = Object.entries(A).map(([k, a]) => [k, +(a / T).toFixed(3)]).sort((p, q) => q[1] - p[1]);
@@ -300,7 +331,7 @@ const out = { format: 'reef-cells/1', preset: presetName, frame: skin.frame, sur
   grower: 'world/reefcomp/surfgrow.js run + seat + standoff', samples: pts.length, grow_ms: Date.now() - t0, cover: G.cover, seat: S.report, run: P.run, cover_cap: P.cover_cap,     // the run's own options (round 2's preset J was only in a shell line)
   fields: ['k', 'x', 'y', 'z', 'nx', 'ny', 'nz', 'r'], cells: {} };
 for (const c of cores) out.cells[c.key] = [];
-for (const c of cols) { const k = cores.find(q => c.x >= q.x0 && c.x < q.x1 && c.y >= q.y0 && c.y < q.y1); if (k) out.cells[k.key].push([c.k, c.x, c.y, c.z, c.nx, c.ny, c.nz, c.r]); }
+for (const c of cols) { const k = cores.find(q => c.x >= q.x0 && c.x < q.x1 && c.y >= q.y0 && c.y < q.y1); if (k) out.cells[k.key].push([c.k, c.x, c.y, c.z, c.nx, c.ny, c.nz, c.r, ...(c.look || [])]); }
 const cnt = {}; for (const c of cols) cnt[c.k] = (cnt[c.k] || 0) + 1;
 out.kinds = cnt; out.total = cols.length;
 let niche = 0; for (const c of cols) { const K = SG.S[c.k], d = -c.z; if (d < K[2] - 0.3 || d > K[5] + 0.3) niche++; } out.outside_depth_window = niche;     // R4: no colony outside its kind's depth range (+-0.3 m seat moves)
