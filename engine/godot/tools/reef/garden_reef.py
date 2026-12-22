@@ -17,12 +17,12 @@ K = {"table": dict(nz=(.6, 1), sky=(.45, 1), D=(.75, 1.35), n=(5, 10), kid=(.68,
      "finger": dict(nz=(.4, 1), sky=(.35, 1), D=(.4, .75), n=(7, 14), kid=(.62, .34), w=.7, tone=dict(lilac=.8, sage=1, rose=.6)),
      "wall_plates": dict(nz=(-.2, .7), sky=(.15, .8), D=(.5, 1.05), n=(9, 17), kid=(.70, .38), w=1.2, tone=dict(ochre=1, lilac=.8, orange=.7)),
      "brain": dict(nz=(.5, 1), sky=(.3, 1), D=(.38, .78), n=(2, 5), kid=(.58, .34), w=.6, tone=dict(ochre=1, orange=.4, moss=.4)),
-     "boulder": dict(nz=(.45, 1), sky=(.2, 1), D=(.4, .85), n=(2, 5), kid=(.52, .30), w=.4, tone=dict(sage=1, moss=.5)),
+     "boulder": dict(nz=(.45, 1), sky=(.2, 1), D=(.35, .65), n=(1, 3), kid=(.52, .30), w=.22, tone=dict(sage=1, cream=.6)),
      "fan": dict(nz=(-.75, .35), sky=(.05, .75), D=(.5, 1.1), n=(3, 8), kid=(.70, .36), w=.8, tone=dict(wine=1.3, orange=1)),
      "tubes": dict(nz=(.0, 1), sky=(.05, .75), D=(.32, .6), n=(6, 13), kid=(.72, .42), w=.8, tone=dict(lilac=1.3, ochre=.8, orange=.4)),
      "soft_tree": dict(nz=(-.9, .8), sky=(.03, .7), D=(.35, .7), n=(12, 24), kid=(.78, .42), w=1.0, tone=dict(rose=.9, wine=.5, orange=.6, lilac=.8))}
-GUEST = {"leather": 1.4, "brain": .8, "boulder": .7, "soft_tree": .4, "tubes": .5, "wall_plates": .9, "fan": .5}      # small ones that move in at a leader's foot and into gaps
-TONES = ["cream", "teal", "orange", "lilac", "sage", "ochre", "rose", "moss", "sea", "wine"]; DRAW = 2.34; SEE = 3.0; ISLE = 5.0; LEADERS = ("table", "staghorn", "leather", "boulder", "brain")
+GUEST = {"leather": 1.6, "brain": .4, "boulder": .15, "soft_tree": .4, "tubes": .5, "wall_plates": .9, "fan": .5}      # small ones that move in at a leader's foot and into gaps
+TONES = ["cream", "teal", "orange", "lilac", "sage", "ochre", "rose", "moss", "sea", "wine"]; DRAW = 2.34; SEE = 3.0; ISLE = 5.0; LEADERS = ("table", "staghorn", "leather", "finger")
 TARGET = dict(rose=.15, wine=.09, orange=.13, ochre=.13, lilac=.20, sage=.10, teal=.07, cream=.11, moss=.03, sea=.02)      # share of the reef a tone may take (the locked picture, plans/look/dream_dec22/LOCKED_LOOK.md)
 WARM = dict(rose=1.3, wine=1, orange=1.7, ochre=1.6, lilac=.8, sage=.5, teal=.2, cream=1.6, moss=.6, sea=.1)      # far from the middle the water between takes the red: warmer paint there, and lighter (FAR_LIGHT)
 FAR_LIGHT = 1.12; TALL = dict(finger=.9, fan=.95, tubes=1.2)      # height as a share of width, .65 for the rest

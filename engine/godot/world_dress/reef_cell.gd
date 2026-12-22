@@ -248,13 +248,21 @@ func make_draws(budget_ms: float) -> bool:
 		rs.instance_set_transform(rid, xf)
 		rs.instance_geometry_set_material_override(rid, mat.get_rid())
 		rs.instance_geometry_set_shader_parameter(rid, "reef_win", win)
-		rs.instance_geometry_set_cast_shadows_setting(rid, rs.SHADOW_CASTING_SETTING_OFF if win.z > 0.5 else rs.SHADOW_CASTING_SETTING_ON)
+		rs.instance_geometry_set_cast_shadows_setting(rid, rs.SHADOW_CASTING_SETTING_ON if _casts(_made) else rs.SHADOW_CASTING_SETTING_OFF)
 		rs.instance_set_visible(rid, false)
 		_rids[_made] = rid
 		if _picked.size() == _rids.size(): _apply_one(_made)
 		_made += 1
 		if budget_ms >= 0.0 and (Time.get_ticks_usec() - t0) / 1000.0 >= budget_ms: break
 	return _made >= _rids.size()
+
+## Who throws a sun shadow: every level but the last, and of a kit's young colonies (class 0, "_c0_v") only the near ones: from level SMALL_SHADOW on
+## (about 3 m for one 20 cm wide) their shadow is a few pixels, which the screen's own contact shade covers, at twice the triangles of the corals themselves.
+const SMALL_SHADOW := 3
+func _casts(i: int) -> bool:
+	if draw_win[i].z > 0.5: return false
+	var me: Mesh = (draw_mm[i] as MultiMesh).mesh
+	return draw_tier[i] < SMALL_SHADOW or me == null or not ("_c0_v" in me.resource_path.get_file())
 
 func _apply_one(i: int) -> void:
 	var res: Array = _picked[i]

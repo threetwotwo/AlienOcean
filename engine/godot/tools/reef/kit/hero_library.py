@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
-"""hero_library.py 0.1.0 (reef thread, 22 Dec 2026): puts the hero corals thread's big staghorns and tables into a kit library, so the grower places THEIR shape wherever a staghorn or table wider
-than half a metre stands on level rock (seat band 0). Smaller ones, and seats of 45 and 90 degrees, stay the kit's own. In: hero_<kind>_<shape>_v202.glb with _l1 to _l4 (hero_export.py --ramp: the kit's paint
+"""hero_library.py 0.2.0 (reef thread, 22 Dec 2026): puts the hero corals thread's big staghorns, tables and sea fans into a kit library, so the grower places THEIR shape wherever one wider
+than half a metre stands: staghorns and tables on level rock and on slopes (seat bands 0 and 45), fans on walls (90). Smaller ones and the other bands stay the kit's own. In: hero_<kind>_<shape>[_t<seat>]_v20x.glb with _l1 to _l4 (hero_export.py --ramp: the kit's paint
 ramp in the vertex alpha) and their start distances, far_levels.json. The library's fine class of that kind is replaced; the halfway width between the two classes becomes HALF.
 usage: hero_library.py <library dir from kit_library.py> <hero pieces dir> <far_levels.json> <out dir>
 """
 import json, os, shutil, struct, sys
 import numpy as np
 import kit_export as X
-HERO = {"staghorn": ["hero_staghorn_%s_v202" % s for s in "abc"], "table": ["hero_table_%s_v202" % s for s in "ab"]}; HALF = .5; CULL = 40.0; REF = .65
+HERO = {("staghorn", 0): ["hero_staghorn_%s_v202" % s for s in "abc"], ("staghorn", 45): ["hero_staghorn_%s_t45_v203" % s for s in "abc"], ("table", 0): ["hero_table_%s_v203" % s for s in "ab"],
+        ("table", 45): ["hero_table_%s_t45_v203" % s for s in "ab"], ("fan", 90): ["hero_fan_%s_t90_v203" % s for s in "ab"]}; HALF = .5; CULL = 40.0; REF = .65
 TYPES = {5126: "<f4", 5125: "<u4", 5123: "<u2"}; WIDTH = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4}
 
 def read(path):      # the drawn mesh of a hero piece (its first one; the others are its collision hulls)
@@ -18,8 +19,8 @@ def read(path):      # the drawn mesh of a hero piece (its first one; the others
 def main(lib_dir, hero_dir, far, out):
     if os.path.abspath(lib_dir) != os.path.abspath(out): shutil.rmtree(out, ignore_errors=True); shutil.copytree(lib_dir, out)
     lib = json.load(open(os.path.join(out, "library.json"))); far = json.load(open(far)); M = lib["meshes"]
-    for kind, names in HERO.items():
-        key = kind + "_t0"
+    for (kind, tilt), names in HERO.items():
+        key = "%s_t%d" % (kind, tilt); a = np.radians(tilt)
         for n in [n for n in M if n.startswith(key + "_c1_")]: [os.remove(os.path.join(out, c["file"])) for c in M.pop(n)["chain"]]
         W = []
         for v, h in enumerate(names):
@@ -28,14 +29,14 @@ def main(lib_dir, hero_dir, far, out):
                 V, F, N, C, uv, uv2 = read(os.path.join(hero_dir, h + ("_l%d" % l if l else "") + ".glb")); f = "%s_c%d.glb" % (name, l); X.glb(os.path.join(out, f), name, V, F, N, C, None, uv if l < 2 else None, uv2 if l < 2 else None)
                 q = far[h]["l%d" % l] if l else {"from_m_at_scale_1": 0, "outline_match": 1}; chain.append({"file": f, "tris": len(F), "budget": len(F), "from_m": q["from_m_at_scale_1"], "silhouette": q["outline_match"], "form_px": 0})
                 if l: continue
-                r = np.hypot(V[:, 0], V[:, 2]); D = 2 * r.max(); H = V[:, 1].max(); ol = np.zeros(72); w = -V[:, 2]; np.maximum.at(ol, np.clip((V[:, 1] / H * 6).astype(int), 0, 5) * 12 + np.minimum(((np.arctan2(w, V[:, 0]) / (2 * np.pi)) % 1 * 12).astype(int), 11), r)
-                deep = -V[:, 1].min(); foot = [float(r[abs(V[:, 1] + .02) < .015].max()), float(deep)]
-            W.append(D); M[name] = {"kind": kind, "maker_kind": h, "seed_id": h, "tilt": 0, "cls": 1, "D": round(D, 4), "H": round(H, 4), "foot": [round(q, 4) for q in foot], "outline": np.round(ol / D, 3).tolist(), "chain": chain, "ref_w": round(D, 4), "cull_m": round(CULL * (D / REF) ** .5, 2)}
+                d = V[:, 0] * np.sin(a) + V[:, 1] * np.cos(a); u = V[:, 0] * np.cos(a) - V[:, 1] * np.sin(a); r = np.hypot(u, V[:, 2]); D = 2 * r.max(); H = d.max(); ol = np.zeros(72); w = -V[:, 2]; np.maximum.at(ol, np.clip((d / H * 6).astype(int), 0, 5) * 12 + np.minimum(((np.arctan2(w, u) / (2 * np.pi)) % 1 * 12).astype(int), 11), r)
+                foot = [float(np.percentile(r[abs(d + .02) < .015], 98)), float(-d.min())]
+            W.append(D); M[name] = {"kind": kind, "maker_kind": h, "seed_id": h, "tilt": tilt, "cls": 1, "D": round(D, 4), "H": round(H, 4), "foot": [round(q, 4) for q in foot], "outline": np.round(ol / D, 3).tolist(), "chain": chain, "ref_w": round(D, 4), "cull_m": round(CULL * (D / REF) ** .5, 2)}
         big = float(np.mean(W)); c = lib["classes"][key]; c[1:] = [{"W": round(big, 4), "n": 0, "seeds": len(names)}]; c[0]["W"] = round(HALF ** 2 / big, 4)      # the build takes the class nearest in log width: their boundary is HALF
         for e in M.values():
-            if e["kind"] == kind and e["tilt"] == 0: e["W_cls"] = c[e["cls"]]["W"]
+            if e["kind"] == kind and e["tilt"] == tilt: e["W_cls"] = c[e["cls"]]["W"]
             if e["kind"] == kind: q = lib["feet"][kind]; q[0] = round(max(q[0], e["foot"][0] / e["D"]), 4); q[1] = round(min(q[1], e["foot"][1] / e["D"]), 4)
-        print(kind, [(M["%s_c1_v%d" % (key, v)]["D"], M["%s_c1_v%d" % (key, v)]["foot"], [q["tris"] for q in M["%s_c1_v%d" % (key, v)]["chain"]]) for v in range(len(names))], c, lib["feet"][kind])
+        print(key, [(M["%s_c1_v%d" % (key, v)]["D"], M["%s_c1_v%d" % (key, v)]["foot"], [q["tris"] for q in M["%s_c1_v%d" % (key, v)]["chain"]]) for v in range(len(names))], c, lib["feet"][kind])
     json.dump(lib, open(os.path.join(out, "library.json"), "w"), indent=1)
 
 if __name__ == "__main__": main(*sys.argv[1:5])
