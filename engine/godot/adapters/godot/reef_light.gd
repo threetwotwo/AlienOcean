@@ -54,7 +54,7 @@ func _init_rd(on_ready: Callable) -> void:
 	_s_near = rd.sampler_create(RDSamplerState.new())
 	var sl := RDSamplerState.new(); sl.min_filter = RenderingDevice.SAMPLER_FILTER_LINEAR; sl.mag_filter = RenderingDevice.SAMPLER_FILTER_LINEAR
 	_s_lin = rd.sampler_create(sl)
-	_ubo = rd.uniform_buffer_create(14 * 16)
+	_ubo = rd.uniform_buffer_create(15 * 16)
 	var f := RDTextureFormat.new(); f.texture_type = RenderingDevice.TEXTURE_TYPE_3D
 	f.width = NX; f.height = NX; f.depth = layers * 6; f.format = RenderingDevice.DATA_FORMAT_R16G16B16A16_SFLOAT
 	f.usage_bits = RenderingDevice.TEXTURE_USAGE_SAMPLING_BIT | RenderingDevice.TEXTURE_USAGE_STORAGE_BIT | RenderingDevice.TEXTURE_USAGE_CAN_COPY_FROM_BIT | RenderingDevice.TEXTURE_USAGE_CAN_COPY_TO_BIT
@@ -121,6 +121,9 @@ func step(fm: SeaFloorMap, eye: Vector3, s: Dictionary) -> void:
 		if _slice >= SLICES: _slice = 0; _layer += 1
 	if _layer >= layers: _layer = 0; _pass += 1
 
+## every light of the grid worked out again (a lever changed how the water carries it)
+func again() -> void: _light = PackedFloat32Array(); _version = -1
+
 var on := true
 func set_on(v: bool) -> void:
 	on = v
@@ -136,7 +139,7 @@ func _scroll(dx: int, dz: int) -> void:
 		var o := Vector3(maxi(-dx, 0), maxi(-dz, 0), 0)
 		rd.texture_copy(_work, main_rid, o, o, Vector3(w, h, d), 0, 0, 0, 0)
 
-## p: maps (RD textures light, top, solid stretches), map_org (Vector3 x, z, size), centre (Vector2), base_y, water_y, floor_y, sun (Vector3), sun_e, sun_loss, sky_e, loss, mean (Vector3)
+## p: maps (RD textures light, top, solid stretches), map_org (Vector3 x, z, size), centre (Vector2), base_y, water_y, floor_y, sun (Vector3), sun_e, sun_loss, sky_e, loss, glow (with glow_g), mean (Vector3)
 func pack(p: Dictionary, pass_k: int, layer0: int, slice := -1) -> PackedByteArray:
 	var f := PackedFloat32Array([p.map_org.x, p.map_org.y, p.map_org.z, 0.5, p.centre.x, p.centre.y, spacing, step_y]).to_byte_array()
 	f.append_array(PackedInt32Array([NX, NX, layers, layer0]).to_byte_array())
@@ -145,6 +148,7 @@ func pack(p: Dictionary, pass_k: int, layer0: int, slice := -1) -> PackedByteArr
 	f.append_array(v.call(p.sun, 0.0)); f.append_array(v.call(p.sun_e, 0.0)); f.append_array(v.call(p.sun_loss, 0.0))
 	f.append_array(v.call(p.sky_e, p.floor_y)); f.append_array(v.call(p.loss, 0.0)); f.append_array(v.call(p.mean, float(NX / SLICES * maxi(slice, 0))))
 	f.append_array(v.call(p.get("untint", Vector3.ONE), float(p.floor_y) + 0.3))
+	f.append_array(v.call(p.get("glow", Vector3.ZERO), float(p.get("glow_g", 0.0))))
 	var k: Vector3 = p.get("rescale", Vector3.ONE); f.append_array(v.call(k, 1.0 if pass_k < 0 else 0.0))
 	return f
 

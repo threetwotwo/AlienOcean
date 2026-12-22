@@ -20,7 +20,8 @@
 ##  water    pool {depth=20, size=200, waves, current} . lagoon_pool (pool, depth 2.4) . swim_wall (pool, rock wall at x = 1)
 ##  (reflex) lip {h=0.07, d=0.14}: a low kerb across her path at z = -2, to catch a toe on
 ##  rest     stool {h=0.45} . bench {h=0.45} . bunk {top=0.5, clear=0.9}
-##  reef     heightfield {nx, nz, cell, h: heights row by row, x0, z0}: real ground on a grid, one mesh + a height map shape
+##  reef     heightfield {nx, nz, cell, h: heights row by row, x0, z0, trail = [[x, z, half width], ...]}: real ground on a grid, one
+##             mesh + a height map shape; trail = pale moving sand along a line, the way to follow (22 Dec, grey low way)
 ##           . coral {form = table | thicket | dome | fan | pillar | bommie, r, h, seed}: a plain body of a coral's real size and outline
 ##             (22 Dec, grey garden: enough to judge room, lines of sight and what hides behind what; nothing about its look)
 ##  actors   ride {species="" | dolphin | humpback | whale_shark | manta | turtle, scale=1, depth=20, speed=2.5 (generic)}
@@ -409,17 +410,30 @@ static func _heightfield(world: Node3D, p: Dictionary) -> void:
 		var k2 := (k + 1) % rim.size(); var a := int(rim[k].y) * nx + int(rim[k].x); var b := int(rim[k2].y) * nx + int(rim[k2].x)
 		if far > 0.0 and not is_nan(h[a] + h[b]): ix.append_array([a, base + k, b, b, base + k, base + k2])
 	var arr := []; arr.resize(Mesh.ARRAY_MAX); arr[Mesh.ARRAY_VERTEX] = vs; arr[Mesh.ARRAY_NORMAL] = ns; arr[Mesh.ARRAY_INDEX] = ix
+	var mat := grey_material()
+	if p.has("trail"): arr[Mesh.ARRAY_COLOR] = _trail(vs, p.trail); mat = mat.duplicate(); mat.set_shader_parameter("sand", 1.0)
 	var m := ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
 	var sb := StaticBody3D.new(); sb.name = "Ground"; sb.collision_layer = 1
-	var mi := MeshInstance3D.new(); mi.mesh = m; mi.material_override = grey_material(); sb.add_child(mi)
+	var mi := MeshInstance3D.new(); mi.mesh = m; mi.material_override = mat; sb.add_child(mi)
 	# Godot's height map shape is centred on its body with 1 m cells: scaled to the cell, moved to the grid's middle
 	var hm := HeightMapShape3D.new(); hm.map_width = nx; hm.map_depth = nz; hm.map_data = h if c == 1.0 else _scaled(h, 1.0 / c)
 	var cs := CollisionShape3D.new(); cs.shape = hm; cs.scale = Vector3.ONE * c
 	cs.position = Vector3(float(p.x0) + (nx - 1) * c * 0.5, 0, float(p.z0) + (nz - 1) * c * 0.5)
 	sb.add_child(cs); world.add_child(sb)
 
+## Pale moving sand along a line [[x, z, half width], ...]: how much of it lies at each point of the ground (red).
+static func _trail(vs: PackedVector3Array, line: Array) -> PackedColorArray:
+	var o := PackedColorArray(); o.resize(vs.size()); o.fill(Color.BLACK)
+	for k in vs.size():
+		var v := Vector2(vs[k].x, vs[k].z)
+		for i in line.size() - 1:
+			var a := Vector2(line[i][0], line[i][1]); var b := Vector2(line[i + 1][0], line[i + 1][1])
+			if absf(v.x - a.x) > 12.0 or absf(v.y - a.y) > 12.0: continue
+			o[k].r = maxf(o[k].r, smoothstep(float(line[i][2]) + 1.0, float(line[i][2]) - 1.0, v.distance_to(Geometry2D.get_closest_point_to_segment(v, a, b))))
+	return o
+
 ## Real rock as a grey shape: a mesh file written by tools/blockout/cave_level.py (gzip in base64: nv, nt as int32, then nv x 3
-## int16 cm, nv x 3 int8 normals, nt x 3 uint16; x east, y north, z up), solid from both sides. Without a file: a small arch of boxes.
+## int16 cm, nv x 3 int8 normals, nt x 3 uint16; x east, y north, z up), solid from both sides; pale = a bank of sand. Without a file: a small arch of boxes.
 static func _rock(world: Node3D, p: Dictionary) -> void:
 	if not p.has("file"):
 		box(world, Vector3(-1.5, 1.0, 0), Vector3(0.8, 2.0, 0.8)); box(world, Vector3(1.5, 1.0, 0), Vector3(0.8, 2.0, 0.8)); box(world, Vector3(0, 2.3, 0), Vector3(3.8, 0.6, 0.8)); return
@@ -437,7 +451,9 @@ static func _rock(world: Node3D, p: Dictionary) -> void:
 	var arr := []; arr.resize(Mesh.ARRAY_MAX); arr[Mesh.ARRAY_VERTEX] = vs; arr[Mesh.ARRAY_NORMAL] = ns; arr[Mesh.ARRAY_INDEX] = ix
 	var m := ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
 	var sb := StaticBody3D.new(); sb.name = "Rock"; sb.collision_layer = 1
-	var mi := MeshInstance3D.new(); mi.mesh = m; mi.material_override = grey_material(); sb.add_child(mi)
+	var mat := grey_material()
+	if p.get("pale", false): mat = mat.duplicate(); mat.set_shader_parameter("base", Color(0.90, 0.88, 0.80))      # a bank of sand
+	var mi := MeshInstance3D.new(); mi.mesh = m; mi.material_override = mat; sb.add_child(mi)
 	var cp := ConcavePolygonShape3D.new(); cp.backface_collision = true; cp.set_faces(fs)
 	var cs := CollisionShape3D.new(); cs.shape = cp; sb.add_child(cs); world.add_child(sb)
 

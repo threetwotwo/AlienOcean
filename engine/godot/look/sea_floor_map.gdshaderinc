@@ -4,6 +4,7 @@
 // the water). Include after sea_bathy.gdshaderinc. (look/underwater_view declares water_floor_height itself.)
 global uniform sampler2D water_floor_albedo : filter_linear;
 global uniform sampler2D water_floor_height : filter_linear;
+global uniform sampler2D water_floor_soft : filter_linear;   // the reef in big soft shapes: rgb light, a height (world y; look/sea_floor_soft.gdshader)
 global uniform vec4 water_floor_org;   // centre x, centre z (Godot), size m, 1 = valid (adapters/godot/sea_floor_map.gd)
 
 vec2 floor_uv(vec2 xy) {             // island xy -> the floor map (screen right = Godot +x, up = Godot -z)

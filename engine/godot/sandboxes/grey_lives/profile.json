@@ -1,0 +1,8 @@
+{"schema": "sandbox-profile/1", "level": "kit-level/1", "id": "grey_lives", "base": "res://sandboxes/grey_garden/profile.json",
+ "note": "The grey Coral Garden with animals that live with each other (core/m35_lives). The garden itself is tools/blockout/garden_level.py's.",
+ "spawn": {"at": [27, 3, -10], "yaw": 320},
+ "lives": {"seed": 5, "current": [-0.18, -0.08], "station": [17, 2, -7.5], "hunts": [[28, -23], [32, 15], [44, -7], [-4.91, 12.58]],
+  "animals": [{"sp": "grouper", "home": [28.6, -11.6, 0.6], "face_deg": 290, "half": 0.3}, {"sp": "moray", "home": [28.9, -14.6, 0.35], "face_deg": 285, "half": 0.12}],
+  "table": {"ray": [22, 9], "sand": [[21, 11, 5.0]],
+   "homes": [[12, 19, 2.3], [23, 18, 1.2], [15.45, 16.25, 0.6], [32, 15, 1.6]],
+   "round": [[26, 8, 3.0], [24, 22, 3.0], [10, 24, 4.0], [0, 12, 3.5], [0, -6, 3.5], [8, -14, 3.5], [16, -8, 4.0], [26, -3, 3.5]]}}}

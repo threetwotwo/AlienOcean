@@ -1,9 +1,10 @@
-## Head motion 0.1.0 (fish thread, 22 Dec 2026): what a fish does with its mouth, throat and gill covers, for fish drawn without bones (a
+## Head motion 0.2.0 (fish thread, 22 Dec 2026): what a fish does with its mouth, throat and gill covers, for fish drawn without bones (a
 ## MultiMesh school). The maker's export carries the head's bones, how far each goes and the timed tracks (extras.alien_ocean.swim
 ## .head_motion, .head_bones: maker head_clip.py); creature_school_mesh.gd puts the bones' weights on the vertices, this file says how
 ## far each fish has each drive now, and fish/creature_school.gdshader turns the bones.
 ## Drives, each 0 .. 1 of the species' own reach: jaw (the upper jaw follows by its linkage), throat, cover (gill covers), skull (head lift).
 ## Every fish breathes: the mouth opens a little, and the covers swing out as it shuts. play(i, "feed") lays a clip over that.
+## The eyes look about, and at whatever look(i, ...) gives them; a second set of rows carries each fish's gaze, one pair of numbers an eye.
 ## The numbers travel in one small texture, a row a drawn level, read by INSTANCE_ID (a school's four custom numbers are taken).
 extends RefCounted
 
@@ -11,6 +12,9 @@ const ROWS := 5                       # the four levels + the shadow copy
 const BREATH_JAW := 0.13              # DEFAULT: share of the full gape the mouth opens at each breath of a calm fish
 const BREATH_COVER := 0.3             # DEFAULT: share of the full flare the covers swing at each breath
 const BREATH_LAG := 0.35              # DEFAULT (breaths): the covers follow the mouth: water in at the front, then out at the back
+
+const GAZE_QUICK := 18.0              # DEFAULT (1/s): an eye jumps to what it looks at and then rests on it
+const GAZE_FAR := 0.8                 # DEFAULT: an eye turned as far as it goes at this sideways share of the direction (sine)
 
 var data := {}                        # the export's head_motion; {} = none: the head stays still
 var tex: ImageTexture
@@ -23,6 +27,11 @@ var _t := PackedFloat32Array()
 var _far := PackedFloat32Array()      # how much of the clip's reach (a small peck, a full strike)
 var _br := PackedFloat32Array()       # breath phase, breaths
 var _rate := PackedFloat32Array()     # each fish's own breathing rate
+var _gaze := PackedVector2Array()     # where the eyes stand (toward the nose, up), -1 .. 1; both eyes together unless one sees the target
+var _aim := PackedVector2Array()
+var _held := PackedByteArray()        # 1 = look() holds the aim this frame
+var _side := PackedFloat32Array()     # which side the target is on (+1 the fish's z side), 0 = both eyes alike
+var _glance := PackedFloat32Array()   # seconds to the next idle glance
 var _next := PackedFloat32Array()     # seconds to its next act of its own accord
 var _rng := RandomNumberGenerator.new()
 
@@ -31,8 +40,10 @@ func _init(swim: Dictionary, n: int, seed_ := 1) -> void:
 	if data.is_empty(): return
 	breath_hz = float(swim.get("clips", {}).get("breathe_loop", {}).get("breath_Hz", 1.2)); _rng.seed = seed_ * 9173 + 11
 	_clip.resize(n); _t.resize(n); _far.resize(n); _br.resize(n); _rate.resize(n); _next.resize(n)
+	_gaze.resize(n); _aim.resize(n); _held.resize(n); _side.resize(n); _glance.resize(n)
+	for i in n: _glance[i] = _rng.randf() * 3.0
 	for i in n: _br[i] = _rng.randf(); _rate[i] = _rng.randf_range(0.85, 1.15); _next[i] = _rng.randf() * 12.0
-	_buf.resize(n * ROWS * 4); _img = Image.create_empty(maxi(n, 1), ROWS, false, Image.FORMAT_RGBAF); tex = ImageTexture.create_from_image(_img)
+	_buf.resize(n * ROWS * 8); _img = Image.create_empty(maxi(n, 1), ROWS * 2, false, Image.FORMAT_RGBAF); tex = ImageTexture.create_from_image(_img)
 
 ## 0 -> 1 with no jump in speed or force at either end (maker head_clip.ease).
 static func ease_(t: float) -> float:
@@ -57,12 +68,29 @@ func play(i: int, clip: String, far := 1.0) -> bool:
 	_clip[i] = clip; _t[i] = 0.0; _far[i] = far
 	return true
 
+## Fish i looks along `to` (a direction in its own frame: x ahead, y up, z its side), this frame. Only the eye on that side can see it; what
+## lies ahead both see.
+func look(i: int, to: Vector3) -> void:
+	if data.is_empty() or to.length_squared() < 1e-8: return
+	var d := to.normalized(); _held[i] = 1; _aim[i] = (Vector2(d.x, d.y) / GAZE_FAR).limit_length(1.0); _side[i] = clampf(d.z * 3.0, -1.0, 1.0)
+
+func gaze_step(i: int, dt: float) -> void:
+	if _held[i] == 0:
+		_glance[i] -= dt; _side[i] = 0.0
+		if _glance[i] <= 0.0: _glance[i] = _rng.randf_range(1.2, 4.5); _aim[i] = Vector2(_rng.randf_range(-0.35, 0.55), _rng.randf_range(-0.3, 0.25))
+	_held[i] = 0; _gaze[i] = _gaze[i].lerp(_aim[i], 1.0 - exp(-GAZE_QUICK * dt))
+
+## Both eyes' gaze for the texture: the z-side eye in r g, the other in b a.
+func gaze(i: int) -> Color:
+	var g := _gaze[i]; var a := g * clampf(1.0 + _side[i], 0.0, 1.0); var b := g * clampf(1.0 - _side[i], 0.0, 1.0); return Color(a.x, a.y, b.x, b.y)
+
 func doing(i: int) -> String: return _clip[i] if not data.is_empty() else ""
 
 ## Time runs for every fish, drawn or not. alarm: per fish, > 0 while it is startled (it holds its breath and gapes).
 func advance(dt: float, alarm := PackedFloat64Array()) -> void:
 	if data.is_empty(): return
 	for i in _n:
+		gaze_step(i, dt)
 		_br[i] = fposmod(_br[i] + dt * breath_hz * _rate[i], 1.0)
 		if _clip[i] != "":
 			_t[i] += dt
@@ -88,10 +116,12 @@ func now(i: int) -> Color:
 		for j in 4: c[j] = c[j] * (1.0 - ease_(d[j] * 3.0)) + d[j] * _far[i]       # the act takes the breath's place
 	return c
 
+func put_gaze(row: int, k: int, c: Color) -> void: put(ROWS + row, k, c)
+
 func put(row: int, k: int, c: Color) -> void:
 	var a := 4 * (row * _n + k); _buf[a] = c.r; _buf[a + 1] = c.g; _buf[a + 2] = c.b; _buf[a + 3] = c.a
 
 ## The frame's numbers to the graphics card.
 func flush() -> void:
 	if data.is_empty(): return
-	_img.set_data(_n, ROWS, false, Image.FORMAT_RGBAF, _buf.to_byte_array()); tex.update(_img)
+	_img.set_data(_n, ROWS * 2, false, Image.FORMAT_RGBAF, _buf.to_byte_array()); tex.update(_img)

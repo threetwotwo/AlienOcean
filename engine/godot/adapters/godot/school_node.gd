@@ -87,6 +87,8 @@ var step_ms := 0.0                      # last step's cost on its thread (ms)
 var main_ms := 0.0                      # this frame's main-thread cost (queries + guard + drawing), ms
 
 var use_asset := true                   # draw the creature maker's export when the species record names one and it is present
+const WATCH_M := 2.5                    # DEFAULT: a fish follows a swimmer this near with its eyes
+var watch: Node3D = null                # what every near fish looks at (a cutscene, a key frame); null = swimmers near it
 var head = null                         # what each fish does with its mouth (fish/head_motion.gd; null = the export carries no head motion)
 var asset := {}                          # {meshes, swim, bl_m} of that export ({} = the stand-in)
 var _swim_ph := PackedFloat64Array()     # drawing-side swim phase (the export's beat law), rad
@@ -365,6 +367,17 @@ static func pick_level(px: float, was: int, by_dist: int, has_near: bool, at: Ve
 	if has_near and px * keep.call(was == 3) > near_at: return 3
 	return maxi(by_dist, 0 if px * keep.call(was == 0 or was == 3) > at.x else (1 if px * keep.call(was != 2) > at.y else 2))
 
+## The eyes of the fish near the camera: on `watch` if a scene names one, else on whoever swims within WATCH_M, for a few seconds at a time.
+func _watch(alpha: float) -> void:
+	if watch == null and _actors_next.is_empty(): return
+	for i in _lod.size():
+		if _lod[i] != 0 and _lod[i] != 3: continue
+		var pos := _prev[i].lerp(_cur[i], alpha); var to := Vector3.INF
+		if watch != null and is_instance_valid(watch): to = watch.global_position - pos
+		elif sin(TAU * (0.11 * _look_t + 0.37 * i)) > -0.2:      # (a fish that never looks away is a camera)
+			for a in _actors_next: if (a.pos - pos).length() < minf(WATCH_M, to.length()): to = a.pos - pos
+		if to != Vector3.INF: head.look(i, fish_basis(drawn_heading(i), _bank[i]).inverse() * to)
+
 func _draw(alpha: float) -> void:
 	var t0 := Time.get_ticks_usec()
 	var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
@@ -376,7 +389,8 @@ func _draw(alpha: float) -> void:
 	var dt := _draw_dt
 	_frame_consts(dt)
 	var has_asset := not asset.is_empty()
-	if head != null: head.advance(0.0 if paused else dt, _d_s)
+	if head != null:
+		_watch(alpha); head.advance(0.0 if paused else dt, _d_s)
 	var lx: float = lod_dist.x * lod_dist.x; var ly: float = lod_dist.y * lod_dist.y
 	# rendered pixels per metre at 1 m: the viewport's height at the 3D scale over the view's height at 1 m
 	var vp := get_viewport() if is_inside_tree() else null
@@ -409,7 +423,7 @@ func _draw(alpha: float) -> void:
 		mm.set_instance_transform(k, xf)
 		mm.set_instance_custom_data(k, cd)
 		var acts: bool = head != null and (lod == 0 or lod == 3)      # further off a mouth is under a few pixels
-		if head != null: head.put(lod, k, head.now(i) if acts else Color(0, 0, 0, 0))
+		if head != null: head.put(lod, k, head.now(i) if acts else Color(0, 0, 0, 0)); head.put_gaze(lod, k, head.gaze(i) if acts else Color(0, 0, 0, 0))
 		counts[lod] = k + 1
 		blo[lod] = (blo[lod] as Vector3).min(pos); bhi[lod] = (bhi[lod] as Vector3).max(pos); rmax = maxf(rmax, r)
 		if lod_d < 2 and sm != null and px >= shadow_px:

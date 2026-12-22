@@ -7,7 +7,7 @@
 ##   AO_CLOSE_SET="name=value,fins:name=value|name=value": shader values laid over the fish (body and fins, or the one named), each "|" part its own
 ##   picture _v0, _v1...: one light term off at a time in one run, for finding what draws a fault
 ##   AO_CLOSE_HEAD="feed@0.12,feed@0.21,0.5/0/1/0": the head in motion (fish/head_motion.gd), each part its own picture _h0, _h1...: a clip at a time (s), or
-##   the four drives (jaw/throat/cover/skull, 0 .. 1); "act:6.5:feed=1.7,yawn=3" = the frames of a clip (24 a second)
+##   the four drives (jaw/throat/cover/skull, 0 .. 1), with the eyes' gaze after them if wanted (/toward the nose/up, -1 .. 1); "act:6.5:feed=1.7,yawn=3" = the frames of a clip (24 a second)
 ## Out: OUT_DIR/<id>_<view>.png
 extends SceneTree
 
@@ -61,7 +61,9 @@ func _next() -> bool:
 	if hs != "" and s.swim.has("head_motion"):
 		var hm := HeadMotion.new(s.swim, 1); var d := Color(0, 0, 0, 0)
 		if "@" in hs: d = hm.drives(hs.get_slice("@", 0), float(hs.get_slice("@", 1)))
-		else: for j in 4: d[j] = float(hs.get_slice("/", j))
+		else:
+			for j in 4: d[j] = float(hs.get_slice("/", j))
+			if hs.get_slice_count("/") > 5: var gz := Vector2(float(hs.get_slice("/", 4)), float(hs.get_slice("/", 5))); hm.put_gaze(0, 0, Color(gz.x, gz.y, gz.x, gz.y))
 		hm.put(0, 0, d); hm.flush(); for k in mm.mesh.get_surface_count(): mm.mesh.surface_get_material(k).set_shader_parameter("head_tex", hm.tex)
 	shown.multimesh = mm; shown.custom_aabb = AABB(at - Vector3.ONE, Vector3.ONE * 2.0); g.add_child(shown)
 	var v: Array = VIEWS[jobs[ji][1]]; var aim := at + Vector3((0.5 - v[2]) * bl, 0, 0)

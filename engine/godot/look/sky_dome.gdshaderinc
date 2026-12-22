@@ -12,6 +12,7 @@ global uniform vec3 sky_rayleigh;     // the air's Rayleigh colour (WorldRoot.ra
 // sky-blue, so a clear horizon is pale blue (photos: about sRGB 190, 215, 235). Stand-in for the multiple-scattering
 // term of Unreal's SkyAtmosphere (Hillaire 2020): near the horizon the dome's colour is pulled to that pale blue at its
 // own luminance, lifted (HZ_LIFT). sky_horizon_k 0 = the single-scatter dome (WorldRoot.horizon_k, AO_HORIZON_K).
+global uniform float sky_blue;       // the strength of the clear sky's colour by day (WorldRoot.SKY_BLUE) where it is pale, 1 = the air model's own
 global uniform float sky_horizon_k;
 vec3 sky_horizon_ms(vec3 L, float vy) {
 	const vec3 PALE = vec3(0.785, 1.038, 1.269);        // sRGB (190, 215, 235) linear, luminance 1
@@ -36,7 +37,14 @@ vec3 sky_dome_shape(vec3 v, vec3 s) {
 	vec3 ratio = (rayleigh_beta * rayleigh_phase + mie_beta * mie_phase) / (rayleigh_beta + mie_beta);
 	vec3 Lin = pow(sun_energy * ratio * (1.0 - extinction), vec3(1.5));
 	Lin *= mix(vec3(1.0), pow(sun_energy * ratio * extinction, vec3(0.5)), clamp(pow(1.0 - zenith_angle, 5.0), 0.0, 1.0));
-	return sky_horizon_ms(Lin, v.y);
+	Lin = sky_horizon_ms(Lin, v.y);
+	const vec3 LW = vec3(0.2126, 0.7152, 0.0722);
+	// each colour's share of the light to a power: bluer, not greener. Whole on the pale sky over the horizon (blue 1.25 times its even share), none where
+	// the air is deep blue by itself (2.4 times, overhead away from the sun): there the same power gave a neon blue
+	float Y = max(dot(Lin, LW), 1e-9); vec3 h = max(Lin / Y, vec3(1e-4));
+	float pale = clamp((2.4 - h.b) / 1.15, 0.0, 1.0);
+	h = pow(h, vec3(1.0 + (sky_blue - 1.0) * pale * pale));
+	return Y * h / dot(h, LW);
 }
 #include "res://look/sky_overcast.gdshaderinc"
 // nits along v (Godot y-up); below the horizon the dome's horizon value (the sea itself is drawn by the sea)
