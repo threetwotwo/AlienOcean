@@ -158,9 +158,13 @@ def seat_teeth(face, V, of):
     """the teeth behind the closed lips: each tooth, whole, moves straight in until all of it is TOOTH_IN behind the seam (the plain level's teeth
     stand for flat lips; the rolls curl in past them, and the tips stood through the lip line as a row of dark dots). -> V"""
     V = np.array(V, float); of = np.asarray(of)
-    need, N = _tooth_depth(face, V)
-    n = of.max() + 1; most = np.full(n, -1e9); np.maximum.at(most, of, need); worst = np.zeros(n, int); m = need >= most[of] - 1e-12; worst[of[m]] = np.where(m)[0]
-    return V - np.maximum(most, 0)[of, None] * N[worst[of]] * np.where(V[:, 2:] < 0, [1, 1, -1], [1, 1, 1])
+    n = of.max() + 1
+    for _ in range(8):          # the way in turns with the seam (a wide mouth's side teeth): one move is not always enough
+        need, N = _tooth_depth(face, V); most = np.full(n, -1e9); np.maximum.at(most, of, need)
+        if most.max() <= 1e-6: break
+        worst = np.zeros(n, int); m = need >= most[of] - 1e-12; worst[of[m]] = np.where(m)[0]
+        V = V - np.maximum(most, 0)[of, None] * N[worst[of]] * np.where(V[:, 2:] < 0, [1, 1, -1], [1, 1, 1])
+    return V
 
 
 def audit(C, R, face):
