@@ -5,6 +5,7 @@
 ##    acceleration is the swell's own; W3 the shader's sum is this one (same line in both sources, same wave count);
 ## W4 a softer blade moves further and lags more; W5 cost of one frame's uniforms.
 ## W6 one node writes the same current to every material that joined (grass, fans), and lets go of them when it leaves.
+## W7 the shaders are told where the renderer's TIME stands, so the engine's look back (TAA) finds a moving plant where it was.
 ## Run: godot --headless --path . --script res://tests/test_plant_sway.gd [-- stiff]   (fault: the spring without its lag)
 extends SceneTree
 
@@ -60,4 +61,20 @@ func _init() -> void:
 	ws._exit_tree(); ws.free()
 	print("W6 one current for both: ", same, ", taus ", taus, ", after it left ", mb.get_shader_parameter("sway_tau"))
 	if not same or taus != [3.0, 0.7] or float(mb.get_shader_parameter("sway_tau")) != 0.0: ok = false; print("FAIL W6")
+	# W7: what the shaders are told of the renderer's TIME: it follows the drawn frames only, stands with a paused game, and no jump of the
+	# game's clock reads as a movement; a phase looked back at a frame earlier is the phase that frame had
+	var tm := WaterSway.new(); tm.drawn_at = 10.0; var got := []; var gt := 100.0; var drawn := 0
+	for fr in [[0.02, 0.02, true], [0.01, 0.01, true], [0.03, 0.03, false], [0.02, 0.0, true], [0.02, 50.0, true], [0.02, 0.02, true]]:   # [frame, game time passed, is it drawn]
+		tm._tick(fr[0], drawn); gt += fr[1]; got.append(tm._clock(gt)); drawn += int(fr[2])
+	tm.free()
+	var clocks := got.map(func(c): return snappedf(c[0], 1e-6)); var rates := got.map(func(c): return snappedf(c[1], 1e-6))
+	var back := 0.0
+	for i in PlantSway.WAVES:
+		var a: Vector4 = s.uniforms(200.0)[0][i]; var b: Vector4 = s.uniforms(200.0 - 0.016)[0][i]
+		back = maxf(back, absf(angle_difference(a.w - a.z * (-0.016), b.w)))
+	print("W7 TIME told ", clocks, ", game seconds a second ", rates, ", a frame back off by ", back, " rad")
+	var wrong := 0.0; var want := [[10.02, 0.0], [10.03, 1.0], [10.06, 1.0], [10.05, 0.0], [10.07, 0.0], [10.09, 1.0]]
+	for i in want.size(): wrong = maxf(wrong, maxf(absf(got[i][0] - want[i][0]), absf(got[i][1] - want[i][1])))
+	if wrong > 1e-6 or back > 1e-4: ok = false; print("FAIL W7")
+	if not "+ sway_k[i].w - w * ago" in FileAccess.get_file_as_string("res://look/ribbon_leaf.gdshaderinc"): ok = false; print("FAIL W7 the ribbons do not look back")
 	print(("PASS" if ok else "FAIL") + " plant sway"); quit(0 if ok else 1)
