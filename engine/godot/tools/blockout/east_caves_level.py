@@ -134,7 +134,7 @@ def main():
     prof = {"schema": "sandbox-profile/1", "level": "kit-level/1", "id": "grey_east_caves", "hour": 11.0, "roofed": True,
             "cave": {"dark": .08, "clear": .3, "pools": [
                 {"at": l(209, 126, -22), "r": 5, "k": 1.6, "reach": 50, "fill": .50, "fill_m": 40}, {"at": l(*lit(HEADS, -23), -22.5), "r": 4.2, "k": 1.0, "reach": 36, "fill": .55, "fill_m": 36},
-                {"at": l(*lit(CURTAIN, -34), -33), "r": 3.0, "k": 1.0, "reach": 30, "fill": .30, "fill_m": 20}, {"at": l(22, 35, -34), "r": 16, "k": 1.0, "reach": 85, "fill": .10, "fill_m": 60}, {"at": l(-9, -94, -9), "r": 8, "k": .6, "reach": 34, "fill": .55, "fill_m": 26}],
+                {"at": l(*lit(CURTAIN, -34), -33), "r": 3.0, "k": 1.0, "reach": 30, "fill": .30, "fill_m": 20}, {"at": l(22, 35, -34), "r": 16, "k": 1.0, "reach": 85, "fill": .10, "fill_m": 60}, {"at": l(151, 108, -22), "r": 1.0, "k": .2, "reach": 20, "fill": .11, "fill_m": 24}, {"at": l(-9, -94, -9), "r": 8, "k": .6, "reach": 34, "fill": .55, "fill_m": 26}],
                 "shafts": [{"at": l(*HEADS), "r": 4.0, "foot": -24.4, "n": 9, "w": [.6, 1.7]}, {"at": l(*CURTAIN), "r": 2.3, "foot": -35, "n": 8, "w": [.5, 1.5]}, {"at": l(*HOLE), "r": 14, "foot": -46, "n": 20, "w": [1.2, 3.4]}]},
             "note": "The seven rooms of Gary's locked cave that no grey level had. Built by tools/blockout/east_caves_level.py; edit that, not this.", "map_middle": list(MID),
             "ground": {"file": "ground.b64", "nx": nx, "ny": ny, "x0": X[0], "y0": Y[0], "cell": 1.0}, "spawn": {"at": l(241, 104, -12), "yaw": 355},
