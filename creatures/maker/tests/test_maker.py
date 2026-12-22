@@ -2220,7 +2220,7 @@ def test_ao_style_coat_maps_and_fins_switch_by_env_only(tmp_path, monkeypatch):
     rec = dict(SL_mm=500.0, paint=dict(line=0.0, soft=1.0, grown=G()))
     S.apply_record(rec, S.profile('abzu'))
     assert rec['paint']['grown'] == [] and rec['ao_style'] == 'abzu'                 # abzu: the band is its one pattern
-    rec = dict(SL_mm=500.0, paint=dict(line=0.0, soft=1.0, grown=G()))
+    rec = dict(SL_mm=500.0, paint=dict(line=0.0, soft=1.0, grown=G(), silvery=True))      # (a silver fish: one that is no mirror keeps its own colours, own_colours)
     S.apply_record(rec, S.profile('nemo')); g = rec['paint']['grown']
     assert len(g) == 1 and round(g[0]['size_SL'], 4) == 0.044 and 'seat' not in g[0] and g[0]['budget'] is False and g[0]['lab'][0] < 15   # dark specks only, large
     # round A2: the specks are pigment in the skin (a filter over the coat, masking part of the mirror) with a soft edge, not paint
@@ -2313,3 +2313,12 @@ def test_a_style_keeps_a_fish_that_is_no_mirror_in_its_own_colours():
     dark = A.lab(A.develop(A.lab_rgb([17.6, 15.2, 21.8]), 1.3, P['own']['sat'], vivid=P['own']['vivid'], vivid_c=P['own']['vivid_c'])); assert dark[0] < 30       # a dark brown coat stays dark (the grouper came out orange, 22 Dec)
     s, d = p['grown']; assert s['size_SL'] == 0.017 and s['lab'][2] < -40 and d['size_SL'] * 0.207 * P['px_per_m'] >= P['own']['spot_px'] - 1e-6 and r['ao_coat'] == 'pigment' and not P['palette']
     P = A.profile('nemo'); r = A.apply_record(dict(paint=paint(True), SL_mm=518.0), P); assert P['palette'] and 'ao_coat' not in r and r['paint']['back'] == paint(True)['back']
+
+
+def test_a_fish_photographed_with_its_mouth_open_gets_it_shut():
+    """record.close_jaw: a lower profile that steps down a mouth gap closes about the jaw's joint, round at the tip; a shut mouth's profile is left alone."""
+    from creature_maker.record import close_jaw, JAW_JOINT
+    x = np.r_[0, np.linspace(0.005, 1, 200)]; shut = np.c_[x, -0.18 * np.sin(np.pi * np.clip(x, 0, 1)) ** 0.7]; b, g = close_jaw(shut.tolist()); assert g == 0 and np.allclose(b, shut)
+    gape = shut.copy(); gape[:, 1] -= 0.02 * np.clip(1 - x / JAW_JOINT, 0, 1); gape[x < 0.012, 1] = -0.01; b, g = close_jaw(gape.tolist()); b = np.array(b)
+    steep = lambda P: np.abs(np.diff(P[P[:, 0] > 0.004][:, 1]) / np.diff(P[P[:, 0] > 0.004][:, 0])).max(); assert g > 0.008 and steep(b) < 0.5 * steep(gape) and (np.diff(b[b[:, 0] < 0.3][:, 1]) < 0).all()
+    assert np.allclose(np.interp([0.2, 0.5, 0.9], *b.T), np.interp([0.2, 0.5, 0.9], *gape.T), atol=2e-3)
