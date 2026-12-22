@@ -9,6 +9,31 @@ day the milestone was reached.
 - In the store and the lock file: 22 rocks (*_g6, v8_bommie_T3_g22), the arch v8_head_arch_g7 whose left shoulder is a small island, and the arm's-length skin T_Rock_Grown*. The layout names none of them yet, so the picture does not change; it follows in one step with the sand and the corals built on them (layout 0.5.x).
 - A rock that brings a coat map (T_<name>_BC.png) is drawn with it: DressCell._baked_material, rock_surface.gdshader grain_shade_k (0 = as before).
 
+## Soft life: anemones, leather coral, pulsing coral (22 Dec, dream key frame thread)
+- creatures/soft/soft_life.py writes five soft animals at three detail levels from one record each: magnificent anemone (39,040 / 5,664 / 906 triangles), long-armed anemone, toadstool leather coral, pulsing coral, and sun coral, which needs no sun and is for caves (Gary, 23 Dec). The key frame pictures use the same builder, finer.
+- An arm is a curve that keeps its length, so it bends and never stretches. look/soft_life.gdshader turns each arm with the water's own current (WaterSway), makes way for what swims by (LeafMovers, when the seagrass thread's part is in), folds in when touched and opens again slowly. The far levels hold the same arms, so nothing pops.
+- adapters/godot/soft_life.gd sets them (add, tick) with a firm foot to bump into. tests/test_soft_life.gd with two planted faults; tools/soft_shot.gd takes their picture in the game's water. In no level yet.
+## A light whale and manta for the game (22 Dec, dream key frame thread)
+- creatures/giants/giants.py writes the humpback (14 m) and the manta (6.6 m wide) at three detail levels: 18,672 / 4,228 / 920 and 12,920 / 3,330 / 918 triangles, one material each. The picture versions have 134,736 and 176,572.
+- The skin was wound inside out, so the game drew the back where the belly should be when seen from below. Fixed in the builder; test_giant.gd now checks that every skin faces out (a planted fault is caught).
+- After a fresh critic: the whale's tail runs smoothly into its flukes, the manta has a real open mouth, clouded skin, rough-edged shoulder patches, horns and a tail that grow out of the body.
+- GiantSwimmer (fish/giant_swimmer.gd) puts that skin on the blockout rider: same path, speed, swim law and grab slots, now with hulls that move with the body in place of one capsule. fish/giant.gdshader bends and lights it.
+- tests/test_giant.gd; tools/giant_shot.gd takes its picture in the game's water. Not placed in any level yet. The grey stand-ins stay for riding tests.
+
+## Sand round the swimmer keeps its light (22 Dec, lagoon floor thread)
+- The close-up sand grain was divided by its stored mean instead of the mean the shader uses, so sand nearer than about 1.5 m lost 27 to 37 % of its light and turned brown, with a faint straight edge where the grain fades in. world_textures.gd mean_grain; test_sand_grain (G1, planted fault).
+- The lagoon's sand is Gary's #f0e1c0 again. Style A had drawn a cooler sand (f1e8d6) since 12 Dec, tuned while the grain fault browned the near sand.
+- Floor generator 0.9.4: hollows under ledges 10 to 90 cm high stay open, the bank of sand stops at their mouth. The pack in the game is still v093; the next one, for the final rocks, uses it.
+
+## Tools for outer islands, meadows and swimmer views (22 Dec, "Make the reef look good from anywhere")
+- Tools only: nothing in the game changes. The layout they made (0.5.1: the final rocks, 133 outer heads in 30 islands, ground for 15 meadows) is in project files plans/look/roam/layout_051/; the floor thread builds the sand on it, then the reef thread the corals.
+- tools/worldmaker/grow_islands.js: a tower never stands alone (it reads as a stacked cairn) and an island has at most one; it uses every head of the final rock set; where a rock stands in the layout more than once, the largest copy counts; the new heads are written behind the manifest's last item.
+- tools/worldmaker/grow_meadows.js (new): the ground seagrass covers between the islands. rules.js --roam ... --meadows judges a layout with stand-in grass.
+- roam_views 0.3.0 and rules.js --roam: "garden" is now the garden alone and "islands" its own zone. Before, the garden grew with the islands, so shares before and after could not be compared.
+- tools/worldmaker/roam_level.js (new): empty views of a grey level, in 8 directions from every place.
+- roam_shots.sh SAME=<earlier run> / AO_COH_ROAM="@<views.json>": the places of an earlier run once more, for the "after" of a layout change.
+- tests/roam_check.py refuses masks with over 10 % of pixels in no class, and prints the colours of the locked look (project files plans/look/STYLE.md) as information.
+
 ## A sunnier lagoon with its full colour (22 Dec, key frame lead)
 - Gary locked the look of a sunny, many-coloured garden picture (project files plans/look/STYLE.md). Against it the lagoon was half a stop to three quarters too dark and had half the colour.
 - The dimming the noon lagoon got when the sun's colour was cured is gone (WorldRoot.SUN_EV 0.55 -> 0).

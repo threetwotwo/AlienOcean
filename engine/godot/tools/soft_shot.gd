@@ -1,0 +1,59 @@
+## Soft shot 0.1.0: the soft life (adapters/godot/soft_life.gd) in the game's own water on plain sand, a picture per camera or a run of frames.
+## Loads in about a minute in the cloud, so shape, light and motion are judged here before a level.
+## CAMS=all,near,arm,far   OUT=dir   W HH   FRAMES=n (a run of n frames of the first camera, 1/15 s apart)   TOUCH=1: a hand (grey ball) comes into the
+## great anemone; it gives way and folds in   DEPTH=metres of water   HOURS=clock
+## Run: GALLIVM_PERF=no_aos_sampling VK_ICD_FILENAMES=/opt/lavapipe/lvp_icd.json xvfb-run -a godot --path . --rendering-driver vulkan --fixed-fps 15 -s res://tools/soft_shot.gd
+extends SceneTree
+
+const AT := {"all": [Vector3(0.05, 0.62, 1.75), Vector3(0.05, 0.10, 0.0), 52.0], "near": [Vector3(-0.45, 0.42, 0.85), Vector3(-0.50, 0.17, 0.0), 50.0], "arm": [Vector3(-0.30, 0.30, 0.42), Vector3(-0.46, 0.20, 0.05), 48.0], "far": [Vector3(0.6, 1.0, 6.5), Vector3(0.0, 0.1, 0.0), 40.0]}
+const SET := [["anemone_magnifica", Vector3(-0.50, 0, 0), 1.0, 0.0], ["anemone_long", Vector3(0.10, 0, 0.18), 1.0, 0.2], ["leather_toadstool", Vector3(0.55, 0, -0.12), 1.05, 0.0], ["pulse_xenia", Vector3(0.62, 0, 0.42), 1.1, 0.0], ["pulse_xenia", Vector3(0.86, 0, 0.30), 0.8, 0.3], ["sun_coral", Vector3(-0.12, 0, 0.62), 1.0, 0.0], ["sun_coral", Vector3(0.20, 0, 0.74), 0.7, 0.3], ["anemone_magnifica", Vector3(-1.05, 0, -0.75), 1.3, -0.5], ["leather_toadstool", Vector3(0.10, 0, -0.75), 1.5, 0.4]]
+
+class Ball extends RefCounted:      # one body with the fields SoftLife reads of LeafMovers
+	var a := PackedVector4Array(); var b := PackedVector4Array(); var c := PackedVector4Array(); var bound := Vector4(0, -1e6, 0, 0); var count := 0
+	func at(p: Vector3, r: float) -> void:
+		a.resize(64); b.resize(64); c.resize(64); a[0] = Vector4(p.x, p.y, p.z, r); b[0] = Vector4(p.x + 0.2, p.y + 0.12, p.z + 0.1, r); c[0] = Vector4(0, 0, 1, 0.15); bound = Vector4(p.x, p.y, p.z, 0.5); count = 1
+
+var wr: WorldRoot
+var cam: Camera3D
+var life: SoftLife
+var ball := Ball.new()
+var hand: MeshInstance3D
+var cams := _env("CAMS", "all").split(",")
+var frames := int(_env("FRAMES", "0"))
+var ci := -1
+var wait := 3
+var n := 0
+var t := 40.0
+
+static func _env(k: String, d: String) -> String: return OS.get_environment(k) if OS.get_environment(k) != "" else d
+
+func _initialize() -> void:
+	root.size = Vector2i(int(_env("W", "960")), int(_env("HH", "540"))); root.use_taa = true
+	wr = WorldRoot.new(); root.add_child(wr); wr.hours = float(_env("HOURS", "11")); wr.tide_on = false
+	cam = Camera3D.new(); root.add_child(cam); wr.attach_camera(cam); root.add_child(wr.make_surface())
+	var floor_y := -float(_env("DEPTH", "3.0"))
+	var pl := PlaneMesh.new(); pl.size = Vector2(120, 120); var m := ShaderMaterial.new(); m.shader = load("res://look/body_surface.gdshader")
+	m.set_shader_parameter("masks_in_color", false); m.set_shader_parameter("tint", Vector3(0.50, 0.44, 0.33)); m.set_shader_parameter("roughness_base", 0.9)
+	var s := MeshInstance3D.new(); s.mesh = pl; s.material_override = m; s.position.y = floor_y; root.add_child(s)
+	life = SoftLife.new(); life.position.y = floor_y; root.add_child(life); life.time_fn = func(): return t
+	for q in SET: life.add(q[0], Transform3D(Basis(Vector3.UP, q[1].x * 7.0).scaled(Vector3.ONE * q[2]), q[1]), q[3])
+	var ws := WaterSway.new(); ws.flow = wr.water.flow; ws.time_fn = func(): return t; root.add_child(ws)
+	hand = MeshInstance3D.new(); var sp := SphereMesh.new(); sp.radius = 0.045; sp.height = 0.09; hand.mesh = sp; hand.material_override = m; hand.visible = _env("TOUCH", "") == "1"; root.add_child(hand)
+	life.touch_fn = func(): return [[hand.global_position - life.global_position, hand.global_position - life.global_position, 0.045]] if hand.visible and hand.global_position.distance_to(life.global_position + Vector3(-0.5, 0.15, 0)) < 0.24 else []
+
+func _process(d: float) -> bool:
+	t += d
+	if hand.visible:
+		var k := clampf((n - 12) / 24.0, 0.0, 1.0) - clampf((n - 50) / 20.0, 0.0, 1.0); hand.global_position = life.global_position + Vector3(-0.05, 0.42, 0.30).lerp(Vector3(-0.42, 0.24, 0.10), k * k * (3.0 - 2.0 * k)); ball.at(hand.global_position, 0.045); life.movers = ball
+	life.tick(d)
+	if wait > 0: wait -= 1; return false
+	if frames > 0 and ci == 0:
+		root.get_texture().get_image().save_jpg("%s/soft_%03d.jpg" % [_env("OUT", "user://"), n], 0.93); n += 1
+		if n >= frames: quit(); return true
+		return false
+	if ci >= 0: root.get_texture().get_image().save_png("%s/soft_%s%s.png" % [_env("OUT", "user://"), cams[ci], _env("TAG", "")]); print("SOFT ", cams[ci], " ", Time.get_ticks_msec() / 1000)
+	ci += 1
+	if ci >= cams.size(): quit(); return true
+	wait = 48
+	var a: Array = AT[cams[ci]]; cam.look_at_from_position(life.global_position + a[0], life.global_position + a[1], Vector3.UP); wr.set_fov(a[2]); wr.apply(cam.global_position.y)
+	return false
