@@ -1,5 +1,11 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (22 Dec 2026, fish thread): a plain run draws the style A fish
+- fish/creature_school_mesh.gd style() read the AO_STYLE variable itself, so since style A became the default (PR 353, variable unset)
+  every plain run loaded the pre-flip trevally export and its light model; only renders that set AO_STYLE=nemo showed the style A
+  fish. It now takes the switch from AoStyle.current() like every other system. test_ao_style_default.gd compares the two on every
+  value of the variable. Found by the made-vs-drawn check. AO_STYLE=off still draws the old look.
+
 ## 0.6.0-dev (20 Dec 2026, test thread): the nightly fails on any silent asset fallback
 - tests/nightly.sh adds the line "assets_used": RED when fetch_assets can't supply every locked file, or when any suite log shows
   "Failed loading resource: res://assets/..." or the game's own missing-asset warnings (TestLevel folder, body_model, SeaSpray,

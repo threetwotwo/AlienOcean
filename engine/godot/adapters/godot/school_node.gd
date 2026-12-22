@@ -114,7 +114,7 @@ const BC_BEATS := 2.0                    # beats per burst (export r2: below U_m
 func _ready() -> void:
 	SeaFloorMap.mark_mover(self)   # moves: never frozen into the sea floor map (the water drew stale copies, Gary 28 Nov)
 	var rec0 := Species.params(species_id)
-	var aid: String = CreatureMesh.styled_id(rec0.get("asset", ""))   # AO_STYLE candidate when shipped (fish/creature_school_mesh.gd)
+	var aid: String = CreatureMesh.styled_id(rec0.get("asset", ""))   # the project style's export when shipped (fish/creature_school_mesh.gd)
 	# the species record's own shader terms (school_species.json 'look'), and under a style whose candidate export this species
 	# lacks, that style's light terms for today's coat ('look_in_style'.<style>: v8 life, the wrasse), then the node's own look
 	var lk: Dictionary = (rec0.get("look", {}) as Dictionary).duplicate()

@@ -17,14 +17,15 @@ static func dir_of(species: String) -> String:
 static func available(species: String) -> bool:
 	return species != "" and ResourceLoader.exists(dir_of(species) + LOD_FILES[0])
 
-## Style candidates (plans/look/STYLE_AB.md, 12 Dec): env AO_STYLE=nemo|abzu, read for the fish HERE only. A style's export is
-## shipped beside today's as <species>_<style> (the maker's ao_style.py candidates); unset, unknown or not shipped = today's asset.
+## The project's style (AoStyle.current(): style A unless AO_STYLE says otherwise) for the fish. A style's export is shipped beside the
+## plain one as <species>_<style> (the maker's ao_style.py); the fallback look, an unknown or an unshipped style = the plain asset.
+## (Until 22 Dec this read AO_STYLE itself, so with the variable unset the game drew the plain trevally although style A is the default.)
 const STYLES := ["nemo", "abzu"]
 static func style() -> String:
-	var s := OS.get_environment("AO_STYLE").strip_edges().to_lower()
+	var s := AoStyle.current()
 	return s if s in STYLES else ""
 
-## The asset folder a school loads for a species: its style candidate when AO_STYLE names one that is shipped, else its own.
+## The asset folder a school loads for a species: the project style's export when it is shipped, else its own.
 static func styled_id(species: String) -> String:
 	var s := style()
 	if s != "" and available(species + "_" + s): return species + "_" + s
