@@ -45,4 +45,6 @@ the truth of a piece, not the seed: compose.py may change, so the record a piece
 - Records: project files `plans/rock/records/`. The numbers they must meet and why: `plans/rock/PLAN.md`.
 - The game reads the coat from `T_<name>_BC.png` beside the piece's own maps (world_dress/dress_cell.gd `_baked_material`); a piece without one
   keeps its vertex colour.
+- Names start with `v8_head_`, `v8_bommie_` or `v8_pinnacle_`, the arch too (`v8_head_arch_g1`): the level tells rock from coral by the name
+  (dress_cell.gd `_kind`), and a piece called anything else is painted as a coral, without its coat.
 - A store piece is never overwritten: a new growth is a new name (`v8_bommie_T3_g4`), the layout manifest picks it.
