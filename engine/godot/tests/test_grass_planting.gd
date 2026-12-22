@@ -2,6 +2,7 @@
 ## A bed of shoots over a sand floor with a rock head, a coral, a rock roof 1.5 m up, a steep sand wall and a swimmer in it: P1 no shoot
 ## stands on or under anything but sand; P2 the open sand keeps every shoot, 2 cm in, the swimmer changes nothing; P3 the drawn
 ## instances are the shoots that were kept; P4 a level without colliders keeps its meadow.
+## P5, P6 (the grown meadow, style "ribbon"): its leaves are planted by the same rule, and so is what shades the sand under them.
 ## Planted fault "-- anyground": every collider counts as sand (the rule before 22 Dec) and must fail P1.
 ## Run: godot --headless --path . --script res://tests/test_grass_planting.gd [-- anyground]
 extends SceneTree
@@ -71,7 +72,10 @@ func _run() -> void:
 	for l in g3.tiles[0].leaves: if absf((l[0] as Transform3D).origin.y + 0.02) > 0.001: low += 1
 	var p5: bool = mine == g.tiles[0].leaves.size() and (low == off_low(g)) and g3.tiles[0].sets.size() == 5
 	print("PASS" if p5 else "FAIL", " P5 ribbons stand where the blades would: ", mine, " of ", g.tiles[0].leaves.size(), ", sets ", g3.tiles[0].sets.size())
-	ok = (p1 != fault) and (p2 or fault) and p3 and p4 and p5
+	var sh: MultiMeshInstance3D = g3.tiles[0].shade; var want_sh := GrassField._tier_idx(g3.tiles[0].leaves, float(g3.style.shade_share)).size()
+	var p6: bool = (sh == null) if not MoverShade.ON else (sh != null and sh.multimesh.instance_count == want_sh and sh.layers == 1 << (MoverShade.SHADE_LAYER - 1) and sh.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
+	print("PASS" if p6 else "FAIL", " P6 the ribbons' shade: drawn for the shade map's camera alone, from the leaves that stand: ", want_sh if sh != null else 0)
+	ok = (p1 != fault) and (p2 or fault) and p3 and p4 and p5 and p6
 	quit(0 if ok else 1)
 
 static func off_low(g: GrassField) -> int:

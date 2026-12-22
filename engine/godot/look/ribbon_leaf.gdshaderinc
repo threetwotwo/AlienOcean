@@ -21,11 +21,11 @@ vec3 dir_of(vec2 b) { float m = length(b); return vec3(m > 1e-5 ? b.x * sin(m) /
 vec2 soft_cap(vec2 b, float a, float c) { float m = length(b); return m > a ? b * ((a + (c - a) * tanh((m - a) / (c - a))) / m) : b; }
 
 // the water's push on this leaf: how far a quick and a slow part of it have been carried (m)
-void sway2(vec2 at, float t0, float t1, out vec2 d0, out vec2 d1) {
+void sway2(vec2 at, float ago, float t0, float t1, out vec2 d0, out vec2 d1) {   // ago: sway_ago(TIME)
 	d0 = sway_mean * t0; d1 = sway_mean * t1;
 	float a0 = 1.0 / (t0 * t0), a1 = 1.0 / (t1 * t1);
 	for (int i = 0; i < SWAY_WAVES; i++) {
-		float w = sway_k[i].z, th = dot(sway_k[i].xy, at) + sway_k[i].w, c = cos(th), s = sin(th), w2 = w * w;
+		float w = sway_k[i].z, th = dot(sway_k[i].xy, at) + sway_k[i].w - w * ago, c = cos(th), s = sin(th), w2 = w * w;
 		d0 += sway_u[i].xy * ((c / t0 - w * s) / (a0 + w2));
 		d1 += sway_u[i].xy * ((c / t1 - w * s) / (a1 + w2));
 	}
@@ -38,7 +38,7 @@ vec2 lean(float h, vec2 foot, vec2 tip, vec2 d0, vec2 d1, float L) {   // the tu
 
 struct Leaf { vec3 p; vec3 up; vec3 across; float y; float far; };   // place, upper face, across it, height over its foot (m), 0 near .. 1 far
 
-Leaf ribbon_leaf(mat4 mm, vec4 leans, float ph, float h, float u, float profile, vec3 eye, mat4 proj, float vh) {
+Leaf ribbon_leaf(mat4 mm, vec4 leans, float ph, float h, float u, float profile, vec3 eye, mat4 proj, float vh, float time) {
 	Leaf o;
 	vec3 root = mm[3].xyz;
 	float W = length(mm[0].xyz), L = length(mm[1].xyz);
@@ -49,7 +49,7 @@ Leaf ribbon_leaf(mat4 mm, vec4 leans, float ph, float h, float u, float profile,
 	float keep = step(rank_of(ph), k);
 	vec2 foot = leans.xy, tip = leans.zw, d0 = vec2(0.0), d1 = vec2(0.0);
 	float stiff = 0.75 + 0.5 * hash11(ph * 2.71);
-	if (sway_tau > 0.0) sway2(root.xz, stiff_lo / stiff, sway_tau / stiff, d0, d1);
+	if (sway_tau > 0.0) sway2(root.xz, sway_ago(time), stiff_lo / stiff, sway_tau / stiff, d0, d1);
 	vec3 rt = root + dir_of(mix(foot, tip, 0.45)) * L * 0.92;      // about where the tip rests
 	if (keep > 0.5 && length(rt - push_bound.xyz) < push_bound.w + L) for (int i = 0; i < PUSHERS; i++) {
 		vec4 p = pushers[i];

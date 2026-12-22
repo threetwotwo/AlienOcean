@@ -9,6 +9,6 @@ render_mode unshaded, cull_disabled, shadows_disabled, fog_disabled, world_verte
 
 void vertex() {
 	if ((CAMERA_VISIBLE_LAYERS & 1u) != 0u) { VERTEX = MODEL_MATRIX[3].xyz; }   // a camera of the world (floor map, mirror): not for it, as the map's own pass
-	else VERTEX = ribbon_leaf(MODEL_MATRIX, COLOR, INSTANCE_CUSTOM.x, UV.y, UV.x * 2.0 - 1.0, UV2.x, CAMERA_POSITION_WORLD, PROJECTION_MATRIX, VIEWPORT_SIZE.y).p;
+	else VERTEX = ribbon_leaf(MODEL_MATRIX, COLOR, INSTANCE_CUSTOM.x, UV.y, UV.x * 2.0 - 1.0, UV2.x, CAMERA_POSITION_WORLD, PROJECTION_MATRIX, VIEWPORT_SIZE.y, TIME).p;
 }
 void fragment() { ALBEDO = vec3(0.0); }
