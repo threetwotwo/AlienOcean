@@ -126,8 +126,8 @@ static var GLOW_DE := OS.get_environment("AO_GLOW_DE") == "1" or (STYLE == "nemo
 ## blender"). One set, on together in style A, each with its own switch below; AO_LAGOON_LIGHT=0 = all of it off (the look of 97b6c1f).
 ##   distance: AO_FAR_PAINT, AO_FAR_TINT, AO_SCAT and AO_SILT_M (silt, thinner near the eye), AO_VIEW_RED, AO_GLOW_EXACT
 ##   light on things: AO_REEF_LIGHT (in place of SDFGI and SSIL), AO_REEF_AO_SHARE, AO_SUN_LINEAR
-## Built but OFF, their own next steps (critics, 22 Dec: today's surface reads more like water): the calm ceiling with the reef in it
-## (AO_UNDER_*, AO_MIRROR_FLOOR_E=2) and the broad shafts (AO_GOD_WIDE, AO_ROCK_SHADE).
+##   second half: AO_REEF_WATER, AO_REEF_RED (shade blue-violet), AO_MIRROR_FLOOR_E=3, AO_MIRROR_K, AO_UNDER_CALM, AO_UNDER_FACETS (the surface overhead:
+##   far waves calm, the reef in it in big soft shapes), AO_SUN_MAP, AO_GOD_WIDE, AO_ROCK_SHADE (one sun map for the rock and the shafts)
 static var REDONE := STYLE == "nemo" and OS.get_environment("AO_LAGOON_LIGHT") != "0"
 static func _pick(k: String, redone: float, old: float) -> float: return _envf(k, redone if REDONE else old)
 static var MIRROR_FLOOR_E := OS.get_environment("AO_MIRROR_FLOOR_E") == "1" or (STYLE == "nemo" and OS.get_environment("AO_MIRROR_FLOOR_E") != "0")   # the floor mirror at its true energy (sea_under; blind gfe399, 21 Dec)
@@ -264,6 +264,8 @@ var cortao_fx: CortaoEffect      # CORTAO screen AO (adapters/godot/cortao_effec
 var ao_mode := "cortao"   # Gary picked CORTAO (Style choices, 28 Nov 08:42Z); "ssao" = Godot's, the look before
 var _surface: SeaSurface          # make_surface's: its floor map is captured again when the light changes (apply)
 var under_mat: ShaderMaterial       # the underwater view quad's material (attach_camera)
+var mover_shade: MoverShade
+var sun_map: SunMap                 # where the sun lands: the level's places and what the long waves gather (adapters/godot/sun_map.gd)
 var caustics: CausticsMap           # the light net's map, drawn once a frame (adapters/godot/caustics_map.gd)
 var _dome_g := 0.0
 
@@ -329,8 +331,9 @@ func _init() -> void:
 	if OS.get_environment("AO_SHADOW_NBIAS") != "": light.shadow_normal_bias = float(OS.get_environment("AO_SHADOW_NBIAS"))
 	if OS.get_environment("AO_SHADOW_SPLITS") == "2": light.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS   # bench lever (perf thread)
 	add_child(light)
-	if MoverShade.ON: add_child(MoverShade.new(light))   # lever AO_MOVER_SHADE=1: movers' shadows by caster height
+	if MoverShade.ON: mover_shade = MoverShade.new(light); add_child(mover_shade)   # lever AO_MOVER_SHADE=1: movers' shadows by caster height
 	caustics = CausticsMap.new(); add_child(caustics)
+	sun_map = SunMap.new(); add_child(sun_map)
 	env = Environment.new()
 	var sky := Sky.new(); sky_mat = ShaderMaterial.new(); sky_mat.shader = load("res://look/sky.gdshader"); sky.sky_material = sky_mat
 	env.background_mode = Environment.BG_SKY; env.sky = sky; env.background_intensity = 1.0   # sky shader outputs nits
@@ -578,8 +581,7 @@ func _process(_dt: float) -> void:
 	under_mat.set_shader_parameter("god_frame", f8)
 	_sea_god()
 	_reef_light_step()
-	if is_instance_valid(_surface) and _surface.fft:
-		god_fx.time_s = _surface.fft.time_s; RenderingServer.global_shader_parameter_set(&"god_time", god_fx.time_s)
+	if vc: sun_map.step(vc.global_position, water.level, _sun_w, _surface.fft.time_s if is_instance_valid(_surface) and _surface.fft else 0.0)
 	# the half-size god rays: the same eye the underwater view uses for an under-water pixel (over the wave below it, and just
 	# under the surface where the lens dips under while the eye is over the wave)
 	var half_on := god_half and god_rays and under_quad != null and under_quad.visible and vc != null
@@ -592,6 +594,8 @@ func _process(_dt: float) -> void:
 		god_fx.wide = GOD_WIDE; god_fx.rock_shade = ROCK_SHADE > 0.5
 		if god_fx.rock_shade and is_instance_valid(_surface) and _surface.floor_map and _surface.floor_map.version > 0:
 			var fm: SeaFloorMap = _surface.floor_map; god_fx.floor_tex = fm.rd_height(); god_fx.floor_org = Vector4(fm.org_now.x, fm.org_now.y, fm.size_m, 1.0)
+		god_fx.sun_org = sun_map.org; god_fx.sun_tex = RenderingServer.texture_get_rd_texture(sun_map.vp.get_texture().get_rid()) if sun_map.org.w > 0.0 else RID()
+		if mover_shade: god_fx.shade_tex = mover_shade.rd_tex(); god_fx.shade_vp = mover_shade.vp_now; god_fx.shade_o = mover_shade.o_now; god_fx.shade_t = mover_shade.t_now
 		god_fx.caus_on = caustics.enabled and not caustics.per_pixel
 		god_fx.caus_tex = RenderingServer.texture_get_rd_texture(caustics.map_vp.get_texture().get_rid())
 		var mp = under_mat.get_shader_parameter("max_path")
@@ -623,11 +627,21 @@ static func no_dof(attr: CameraAttributesPhysical) -> void:
 	## near/far), so the lens keeps its exposure and field of view and loses only the unwanted blur pass.
 	RenderingServer.camera_attributes_set_dof_blur(attr.get_rid(), false, 10.0, -1.0, false, 10.0, -1.0, 0.0)
 
+## The soft background (Gary's locked look, 22 Dec: "the background is soft; faces and animals are sharp"): water scatters light forward, so what lies
+## far behind it blurs, more with every metre: sharp to 2 m, whole from 6 m. Drawn with the engine's far blur (stand-in for a true forward scattering
+## pass); under water only. WATER_SOFT = its size, 0 = off
+static var WATER_SOFT := _pick("AO_WATER_SOFT", 0.05, 0.0)
+const SOFT_FROM_M := 2.0
+const SOFT_OVER_M := 4.0
+func _soft_far(under: bool) -> void:
+	if not under or WATER_SOFT <= 0.0: no_dof(cam_attr); return
+	RenderingServer.camera_attributes_set_dof_blur(cam_attr.get_rid(), true, SOFT_FROM_M, SOFT_OVER_M, false, 10.0, -1.0, WATER_SOFT)
+
 func set_fov(fov_deg: float) -> void:
 	## CameraAttributesPhysical owns the field of view: Godot takes the vertical FOV from a 24 mm sensor height (12 mm
 	## half), so the focal length for a vertical fov is 12 / tan(fov / 2). (Was 18: every shot was ~1.5x zoomed in.)
 	cam_attr.frustum_focal_length = 12.0 / tan(deg_to_rad(fov_deg) * 0.5)
-	no_dof(cam_attr)
+	_soft_far(_under0)
 
 func ground_changed(rect: Rect2) -> void:
 	## the streamer drew or freed ground (StreamLoader.ground_changed): the water's floor map captures again if it holds that square
@@ -711,6 +725,7 @@ func apply(cam_y: float) -> Dictionary:
 	var sdim := storm_dim * float(st.overcast) * float(st.overcast)
 	if under: sdim *= 1.0 - 0.8 * _grade_floor(water_y, cam_y)
 	bias -= sdim
+	env.tonemap_agx_white = lerpf(16.29, AGX_WHITE, lagoon_share(water_y) if under else 0.0)
 	if env.adjustment_enabled and (storm_desat > 0.0 or night_desat > 0.0):
 		env.adjustment_saturation = float(SOFT_GLOW.adjustment_saturation) * (1.0 - storm_desat * float(st.overcast) * float(st.overcast)) * (1.0 - night_desat * nw)
 	if interior_lux > 0.0:
@@ -723,7 +738,7 @@ func apply(cam_y: float) -> Dictionary:
 		if env.adjustment_enabled: env.adjustment_saturation = float(SOFT_GLOW.adjustment_saturation)
 	# EV100 = log2(N^2 / t) at ISO 100. f/22 keeps Godot's physical depth of field out of the way (deep focus).
 	cam_attr.exposure_sensitivity = 100.0; cam_attr.exposure_aperture = 22.0
-	no_dof(cam_attr)
+	_soft_far(under)
 	cam_attr.exposure_shutter_speed = pow(2.0, ev) / (22.0 * 22.0)
 	_bias0 = bias; _exp0 = pow(2.0, bias) / (1.2 * pow(2.0, ev)); _under0 = under
 	cam_attr.exposure_multiplier = pow(2.0, bias + _adapt)
@@ -790,7 +805,7 @@ func apply(cam_y: float) -> Dictionary:
 	var lc := _light_col(tint * att).srgb_to_linear()   # the sun as Godot draws it at z_ref, taken back up to the surface: the reef light's sun is the drawn sun
 	if reef_light: _rl_s = {"water_y": water_y, "floor_y": floor_y, "sun": tr, "sun_loss": kd,
 		"sun_e": Vector3(lc.r * exp(kd.x * z_ref), lc.g * exp(kd.y * z_ref), lc.b * exp(kd.z * z_ref)) * beam_h * WaterOptics.FRESNEL_SUN,
-		"sky_e": hue * sky_in * WaterOptics.FRESNEL_SKY * sky_fill_k, "loss": Vector3.ONE * (a.y + bbv.y),   # between sand and rock: the neutral light's loss at green's true rate (the way down uses ku, twice that: an art choice for depth)
+		"sky_e": hue * sky_in * WaterOptics.FRESNEL_SKY * sky_fill_k, "loss": _reef_loss(a, b, water_y), "glow": b * (1.0 - DE_F) * REEF_WATER, "glow_g": DE_G,
 		"untint": Vector3.ONE / Vector3.ONE.lerp(shade_tint(false), clampf(1.0 - (exp(-ku.y * H) * sky_in * WaterOptics.FRESNEL_SKY * sky_fill_k * hue.y) / maxf(eh.y, 1e-9), 0.0, 1.0)),
 		"sand_nits": eh * sand / PI}
 	sky_mat.set_shader_parameter("under_k", 1.0)
@@ -857,12 +872,25 @@ func apply(cam_y: float) -> Dictionary:
 		"ev100": ev, "bias": bias, "under": under, "night_w": nw, "overcast": st.overcast, "beam_k": st.oc_beam_k, "oc_zenith": oc_zenith}
 	return last
 
-## Light shafts in the lagoon (look/god_rays 0.5.0): GOD_WIDE = the gain of the broad beams (0 = the fine threads alone), ROCK_SHADE = rock casts its shade through the water
-static var GOD_WIDE := _envf("AO_GOD_WIDE", 0.0)
-static var ROCK_SHADE := _envf("AO_ROCK_SHADE", 0.0)
+## Light shafts in the lagoon (look/god_rays 0.5.0): GOD_WIDE = the gain of the sun map's broad beams (0 = the fine threads alone; an art gain: true beams from the side are all but unseen at 2.4 m), ROCK_SHADE = rock and what moves cast their shade through the water
+## the film curve's white in the lagoon, x middle grey (Godot's AgX: 16.29): lower = lit sand nearer to paper white (the locked garden key frame: near sand L* 98)
+static var AGX_WHITE := _pick("AO_AGX_WHITE", 8.0, 16.29)
+static var GOD_WIDE := _pick("AO_GOD_WIDE", 35.0, 0.0)
+static var ROCK_SHADE := _pick("AO_ROCK_SHADE", 1.0, 0.0)
 ## Reef light (22 Dec, look/reef_light.gdshaderinc): the water's own bounced light from a grid round the eye, in place of SDFGI (which is off with
 ## it) and of style A's explicit sand bounce; the screen AO darkens what the grid cannot see (ao_reef). AO_REEF_LIGHT=0 = SDFGI
 static var REEF_LIGHT := _pick("AO_REEF_LIGHT", 1.0, 0.0) > 0.5   # (SeaFloorMap.UNDER_ON follows it)
+## The water between things in the reef light (22 Dec; two blind critics: "shade is neutral grey, it should be blue from the water above with a warm
+## bounce from the sand below"). Two roots: the bounced light lost no more red than green on its way, and the lit water's own light, which is what
+## a shaded wall looks out at, was not counted. Now each colour is lost at its own rate (red's extra loss mostly given back, REEF_RED) and the
+## water glows as in the haze (w_b_glow, one scattering). Exact numbers: tools/lagoon_shade_exact.py. AO_REEF_WATER=0 = a neutral loss, no glow
+static var REEF_WATER := _pick("AO_REEF_WATER", 1.0, 0.0)
+static var REEF_RED := _pick("AO_REEF_RED", 0.8, 0.0)   # an art choice: the share of red's extra loss given back between things. True water (0) turns shade teal, .5 (as on the way to the eye) still green-blue, .8 blue-violet
+const DE_F := 0.81          # as look/water_physics.gdshaderinc: the share of the scattering in the forward peak, and the rest's HG g
+const DE_G := 0.9 / 1.9
+func _reef_loss(a: Vector3, b: Vector3, water_y: float) -> Vector3:
+	var c := a + b * (1.0 - DE_F); c.x -= REEF_RED * lagoon_share(water_y) * maxf(a.x - a.y, 0.0)
+	return (Vector3.ONE * (a.y + 0.019 * b.y)).lerp(c, REEF_WATER)   # 0: green's rate for all, the back-scattered share alone (as WaterOptics bb)
 static var REEF_AO_R := _envf("AO_REEF_AO_R", 1.2)   # m: the screen AO's reach beside the reef light (look/reef_light.gdshaderinc ao_reef)
 var reef_light: ReefLight = null
 var _nemo_bounce0 := _envf("AO_NEMO_BOUNCE", 1.0)
@@ -897,7 +925,8 @@ func _gi_reset_tick() -> void:
 static var SUN_LINEAR := _pick("AO_SUN_LINEAR", 1.0, 0.0)
 ## By day and under water only: the air's sun, dusk and night were picked by eye with the old colour (Gary, Nov to Dec) and wait for their own
 ## before and after. SUN_EV: what the lagoon's exposure gives back for the stronger sun, so lit sand keeps the brightness Gary picked (27 Nov)
-const SUN_EV := 0.55   # key view, 22 Dec: sand 77 / rock 41 / open water 53 (L*, middle), path traced 71 / 41 / 48
+## Then the locked garden key frame (Gary 22 Dec 16:45Z, near sand L* 98, shade light): 0.65 stops more light than that, AO_SUN_EV=0.55 = as before it
+static var SUN_EV := _pick("AO_SUN_EV", -0.1, 0.55)   # key view, 22 Dec: sand 77 / rock 41 / open water 53 (L*, middle), path traced 71 / 41 / 48
 func _sun_linear() -> float: return SUN_LINEAR * (1.0 - night_weight(float(state.get("total", 0.0)))) if not state.is_empty() else SUN_LINEAR
 func _light_col(c: Color) -> Color: return c.lerp(c.linear_to_srgb(), _sun_linear())
 func _amb_col(c: Color) -> Color: return c.linear_to_srgb() if reef_light and reef_light.on or SUN_LINEAR > 0.5 else c
@@ -944,7 +973,7 @@ static func declare_globals() -> void:
 	var defs := {"water_y": [F, LagoonWaterField.SURFACE_Y], "water_floor_y": [F, 0.0],
 		"water_a": [V, Vector3.ZERO], "water_b": [V, Vector3.ZERO], "water_kd": [V, Vector3.ZERO], "water_ku": [V, Vector3.ZERO], "water_kd_true": [V, Vector3.ZERO], "water_ku_true": [V, Vector3.ZERO], "water_neutral_z": [F, 3.0],
 		"water_sun_w": [V, Vector3.UP], "water_sky_hue": [V, Vector3.ONE], "water_nemo_bounce_k": [F, float(OS.get_environment("AO_NEMO_BOUNCE")) if OS.get_environment("AO_NEMO_BOUNCE") != "" else 1.0], "water_es0": [F, 0.0], "water_ek0": [F, 0.0], "water_exposure": [F, 1.0],
-		"water_glow_k": [F, 1.0], "water_glow_de": [F, 1.0 if GLOW_DE else 0.0], "water_mirror_fe": [F, 2.0 if OS.get_environment("AO_MIRROR_FLOOR_E") == "2" else 1.0 if MIRROR_FLOOR_E else 0.0], "reef_ao_share": [F, _envf("AO_REEF_AO_SHARE", 0.75)], "water_silt": [RenderingServer.GLOBAL_VAR_TYPE_VEC2, Vector2.ZERO], "water_far_paint": [F, _pick("AO_FAR_PAINT", 0.0, 1.0)], "water_view_red": [F, 0.0], "water_rock_shade": [F, _envf("AO_ROCK_SHADE", 0.0)], "water_glow_exact": [F, _pick("AO_GLOW_EXACT", 1.0, 0.0)],
+		"water_glow_k": [F, 1.0], "water_glow_de": [F, 1.0 if GLOW_DE else 0.0], "water_mirror_fe": [F, _pick("AO_MIRROR_FLOOR_E", 3.0, 1.0 if MIRROR_FLOOR_E else 0.0)], "water_mirror_k": [F, _pick("AO_MIRROR_K", 0.5, 1.0)], "water_under_calm": [F, _pick("AO_UNDER_CALM", 0.015, 0.0)], "water_under_facets": [F, _pick("AO_UNDER_FACETS", 1.0, 0.0)], "water_under_sand": [F, _pick("AO_UNDER_SAND", 0.5, 1.0)], "water_under_hue": [F, _pick("AO_UNDER_HUE", 0.7, 0.0)], "water_under_sky": [F, _pick("AO_UNDER_SKY", 0.3, 1.0)], "water_under_glim": [F, _pick("AO_UNDER_GLIM", 0.3, 0.0)], "reef_ao_share": [F, _envf("AO_REEF_AO_SHARE", 0.75)], "water_silt": [RenderingServer.GLOBAL_VAR_TYPE_VEC2, Vector2.ZERO], "water_far_paint": [F, _pick("AO_FAR_PAINT", 0.0, 1.0)], "water_view_red": [F, 0.0], "water_rock_shade": [F, _envf("AO_ROCK_SHADE", 0.0)], "water_glow_exact": [F, _pick("AO_GLOW_EXACT", 1.0, 0.0)],
 		# the surface seen from below (look/sea_under): the waves' slope kept far off / near, the window edge's softening, up-turned mirror rays folded
 		"water_under_far": [F, _envf("AO_UNDER_FAR", 0.35)], "water_under_near": [F, _envf("AO_UNDER_NEAR", 0.45)], "water_under_edge": [F, _envf("AO_UNDER_EDGE", 1.0)], "water_under_fold": [F, _envf("AO_UNDER_FOLD", 0.0)], "water_under_lp": [F, _envf("AO_UNDER_LP", 0.0)],
 		 "water_glow_floor": [F, 0.0 if OS.get_environment("AO_GLOW_FLOOR") == "0" else 1.0], "water_ripple_off": [F, 1.0 if OS.get_environment("AO_RIPPLE_OFF") == "1" else 0.0], "water_unified": [F, WATER_UNIFIED], "water_fog_k": [F, WATER_FOG_K], "water_style": [F, 1.0 if STYLE == "nemo" else 0.0], "water_fog_spectral": [F, float(OS.get_environment("AO_FOG_SPECTRAL")) if OS.get_environment("AO_FOG_SPECTRAL") != "" else 0.0], "water_snell": [RenderingServer.GLOBAL_VAR_TYPE_VEC2, Vector2(float(OS.get_environment("AO_SNELL_K")) if OS.get_environment("AO_SNELL_K") != "" else 1.0, float(OS.get_environment("AO_SUN_DISC_K")) if OS.get_environment("AO_SUN_DISC_K") != "" else 1.0)], "water_shade_tint": [V, shade_tint(true)], "water_lit_tint": [V, shade_tint(false)], "water_sand_k": [F, float(OS.get_environment("AO_SAND_K")) if OS.get_environment("AO_SAND_K") != "" else 1.0], "water_sand_wet": [F, WorldTextures.wet_k], "water_sand_warm": [F, SAND_WARM], "water_caus_pool0": [RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO], "water_caus_pool1": [RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO], "god_back": [F, god_back], "god_deep": [F, god_deep], "water_eye_floor": [F, 0.0], "water_glow_ms": [F, 1.0], "water_bathy": [RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO], "water_ocean_depth": [F, 1000.0], "water_far_sand": [V, Vector3(0.82, 0.68, 0.44)], "water_zref": [F, 2.0], "water_sky_nits": [F, 0.0], "water_rrs": [V, Vector3.ZERO], "water_rrs_deep": [V, Vector3.ZERO], "water_lamp": [RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO], "water_box0_min": [RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO], "water_box0_max": [RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO], "water_box1_min": [RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO], "water_box1_max": [RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO], "water_box2_min": [RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO], "water_box2_max": [RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO], "water_box0_light": [RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO], "water_box1_light": [RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO], "water_box2_light": [RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO], "water_box0_port": [RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO], "water_box1_port": [RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO], "water_box2_port": [RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO],
@@ -952,7 +981,7 @@ static func declare_globals() -> void:
 		"water_sand_wet_fill": [F, 0.0 if OS.get_environment("AO_SAND_WET_FILL") == "0" else 1.0],
 		"water_sand": [RenderingServer.GLOBAL_VAR_TYPE_COLOR, Color.WHITE],
 		# the light net (look/caustics.gdshaderinc): its map, and x 1 = read the map / 0 = per pixel, y the net's time (-1 = TIME)
-		"water_caus_map": [RenderingServer.GLOBAL_VAR_TYPE_SAMPLER2D, RID()],
+		"water_caus_map": [RenderingServer.GLOBAL_VAR_TYPE_SAMPLER2D, RID()], "water_sun_map": [RenderingServer.GLOBAL_VAR_TYPE_SAMPLER2D, RID()], "water_sun_org": [RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO],
 		"water_depth_map": [RenderingServer.GLOBAL_VAR_TYPE_SAMPLER2D, RID()], "water_depth_rect": [RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO],
 		"water_caus_k": [RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4(0.0, -1.0, 0.0, 0.0)],
 		# the sea surface (water surface thread): the sky dome's shape sun and scale, the key body in air and its beam lux
@@ -962,7 +991,7 @@ static func declare_globals() -> void:
 		"reef_light_tex": [RenderingServer.GLOBAL_VAR_TYPE_SAMPLER3D, RID()], "reef_light_org": [RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO], "reef_light_lay": [RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4(0, 1, 1, 1)],   # adapters/godot/reef_light.gd
 		"cortao_ao": [RenderingServer.GLOBAL_VAR_TYPE_SAMPLER2D, RID()], "cortao_on": [F, 0.0],
 		# god rays at half size (adapters/godot/god_rays_effect.gd): its texture and 1 = read it (look/god_rays.gdshaderinc god_rays_auto)
-		"god_tex": [RenderingServer.GLOBAL_VAR_TYPE_SAMPLER2D, RID()], "god_half": [F, 0.0], "god_wide": [F, GOD_WIDE], "god_time": [F, 0.0],
+		"god_tex": [RenderingServer.GLOBAL_VAR_TYPE_SAMPLER2D, RID()], "god_half": [F, 0.0], "god_wide": [F, GOD_WIDE],
 		# stress-shot switch (look/hot_probe.gdshaderinc): paint pixels over this many exposed units (or non-finite) in their shader's tag colour; 0 = off
 		"hot_probe": [F, float(OS.get_environment("AO_HOT_PROBE")) if OS.get_environment("AO_HOT_PROBE") != "" else 0.0]}   # set_ao turns it on once the effect runs
 	for k in defs:

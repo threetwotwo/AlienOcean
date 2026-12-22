@@ -38,6 +38,8 @@ func _initialize() -> void:
 	for b in HEADS: _add(ball, Vector3(b[0], b[1], b[2]), rock, Vector3(b[3], b[4], b[5]))
 	for b in ARCH: _add(box, Vector3(b[0], b[1], b[2]), rock, Vector3(b[3], b[4], b[5]))
 	for b in CORAL: _add(ball, Vector3(b[0], b[1], b[2]), red, Vector3(b[3], b[4], b[5]))
+	SunMap.set_level({"base": 1.0, "waves": 0.4, "wave_m": 2.7, "places": [{"at": [-2.6, 0.6, 1.7], "r": 0.9, "k": 1.6}, {"at": [6.7, 0.2, 0.0], "r": 1.1, "k": 1.6}, {"at": [0.7, 3.7, 1.3], "r": 0.8, "k": 1.6}]}, Transform3D.IDENTITY, self)
+	if _env("RAY", "") != "": var big := _add(ball, Vector3(-2.9, 2.0, 1.6), rock, Vector3(2.6, 0.2, 1.5)); SeaFloorMap.mark_mover(big)      # a wide flat animal overhead: it must cut the shafts and the light on the sand alike
 	for i in 7: _add(box, Vector3(-1.2 + 0.17 * i, 0.35 + 0.05 * (i % 3), 3.2 + 0.2 * (i % 2)), pale, Vector3(0.07, 0.7 + 0.1 * (i % 3), 0.07), i * 0.7)
 
 func _mat(c: Color) -> ShaderMaterial:
@@ -45,8 +47,8 @@ func _mat(c: Color) -> ShaderMaterial:
 	m.set_shader_parameter("masks_in_color", false); m.set_shader_parameter("tint", Vector3(c.r, c.g, c.b)); m.set_shader_parameter("roughness_base", 0.9)
 	return m
 
-func _sand() -> Mesh:   # 90 m of low rolling sand
-	var pl := PlaneMesh.new(); pl.size = Vector2(90, 90); pl.subdivide_width = 180; pl.subdivide_depth = 180
+func _sand() -> Mesh:   # 400 m of low rolling sand
+	var pl := PlaneMesh.new(); pl.size = Vector2(400, 400); pl.subdivide_width = 400; pl.subdivide_depth = 400
 	var st := SurfaceTool.new(); st.create_from(pl, 0)
 	var am := st.commit(); var md := MeshDataTool.new(); md.create_from_surface(am, 0)
 	for i in md.get_vertex_count():
@@ -55,9 +57,10 @@ func _sand() -> Mesh:   # 90 m of low rolling sand
 	am.clear_surfaces(); md.commit_to_surface(am); st.create_from(am, 0); st.generate_normals()
 	return st.commit()
 
-func _add(mesh: Mesh, at: Vector3, m: Material, size := Vector3.ONE, turn := 0.0) -> void:
+func _add(mesh: Mesh, at: Vector3, m: Material, size := Vector3.ONE, turn := 0.0) -> MeshInstance3D:
 	var i := MeshInstance3D.new(); i.mesh = mesh; i.material_override = m
 	i.position = at; i.scale = size; i.rotation.y = turn; root.add_child(i)
+	return i
 
 func _process(_d: float) -> bool:
 	if wait > 0: wait -= 1; return false

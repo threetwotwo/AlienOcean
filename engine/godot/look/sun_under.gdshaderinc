@@ -34,7 +34,7 @@ vec3 lamp_under(vec3 wpos, float pixel_m, float time_s, float net_k) {
 	float lv = w_box_level(wpos);
 	if (lv < -1e8) return w_lamp_k(wpos);
 	float z = max(lv - wpos.y, 0.0);
-	return w_Td(z) * caustic_sun(wpos, z, vec3(0.0, 1.0, 0.0), pixel_m, time_s, net_k);
+	return w_Td(z) * caustic_lamp(wpos, z, vec3(0.0, 1.0, 0.0), pixel_m, time_s, net_k);
 #else
 	return w_lamp_k(wpos);
 #endif

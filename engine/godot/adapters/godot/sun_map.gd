@@ -1,0 +1,68 @@
+## Sun map 0.1.0 (water and light thread, 22 Dec 2026): one picture, drawn once a frame from above round the eye, of how much of the sun comes
+## through the surface at each spot (look/sun_map.gdshader). Everything the sun lights under water reads it, and so do the light shafts, so a
+## shaft ends in a bright patch on something. WorldRoot owns it (.sun_map) and steps it with the eye, the level, the sun and the sea's clock.
+## A level says where the sun lands in its manifest (world_dress/<name>.json, read by DressCell):
+##   "sun": {"base": 1.0, "waves": 0.4, "wave_m": 2.7, "places": [{"what": "...", "at": [x, y, z], "r": 0.8, "k": 1.35}]}
+## at = the thing that is lit (key frame frame, z up), r m, k = x plain sun there, base = x plain sun elsewhere, waves = what the long waves gather, wave_m = their length in m.
+## The spot at the surface follows the sun, so the light stays on the thing all day. No "sun" in the manifest and AO_SUN_WAVES 0 = plain sun (the map is not drawn).
+class_name SunMap
+extends Node
+
+const PX := 256
+const SIZE_M := 64.0
+const MAX := 16
+static var off := OS.get_environment("AO_SUN_MAP") == "0"
+static var level := {}                      # {owner, base, waves, places: [Vector4(x, y, z, r)], k: [..]} in world metres
+static var gain := 1.0                      # x what the places add over the base (trials; tools/water_levers.gd)
+static var waves_env := OS.get_environment("AO_SUN_WAVES")
+var vp: SubViewport
+var _mat: ShaderMaterial
+
+static func set_level(sun: Dictionary, frame: Transform3D, by: Object) -> void:
+	var l := {"by": by.get_instance_id(), "base": float(sun.get("base", 1.0)), "waves": float(sun.get("waves", 0.0)), "wave_m": float(sun.get("wave_m", 1.5)), "at": [], "k": []}
+	for p in sun.get("places", []):
+		var a: Array = p.at; var w := frame * Vector3(float(a[0]), float(a[2]) if a.size() > 2 else 0.0, -float(a[1]))
+		l.at.append(Vector4(w.x, w.y, w.z, float(p.get("r", 1.0)))); l.k.append(float(p.get("k", 1.3)))
+	level = l
+
+static func drop_level(by: Object) -> void:
+	if level.get("by", 0) == by.get_instance_id(): level = {}
+
+func _init() -> void:
+	name = "SunMap"
+	vp = CausticsMap._pass(PX, "res://look/sun_map.gdshader"); vp.name = "Map"; add_child(vp)
+	vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	_mat = CausticsMap._mat(vp)
+
+func _enter_tree() -> void:
+	RenderingServer.global_shader_parameter_set("water_sun_map", vp.get_texture().get_rid())
+
+func _exit_tree() -> void:
+	RenderingServer.global_shader_parameter_set("water_sun_org", Vector4.ZERO)
+
+var org := Vector4.ZERO      # centre x, z, size m, base; w 0 = off
+
+## where the light that falls on p came through the surface (as look/caustics.gdshaderinc)
+static func entry(p: Vector3, water_y: float, sun_w: Vector3) -> Vector2:
+	return Vector2(p.x, p.z) + Vector2(sun_w.x, sun_w.z) * (maxf(water_y - p.y, 0.0) / maxf(sun_w.y, 0.2))
+
+func step(eye: Vector3, water_y: float, sun_w: Vector3, time_s: float) -> void:
+	var wv := float(waves_env) if waves_env != "" else float(level.get("waves", 0.0))
+	var use: bool = not off and (WorldRoot.REDONE or OS.get_environment("AO_SUN_MAP") == "1") and sun_w.y > 0.0 and (wv > 0.0 or not level.get("at", []).is_empty())
+	org = Vector4.ZERO
+	if use:
+		var tx := SIZE_M / PX
+		org = Vector4(roundf(eye.x / tx) * tx, roundf(eye.z / tx) * tx, SIZE_M, maxf(float(level.get("base", 1.0)), 0.05))
+		var pts: Array = level.get("at", []); var near: Array = range(pts.size())
+		if pts.size() > MAX: near.sort_custom(func(a, b): return _d2(pts[a], eye) < _d2(pts[b], eye))
+		var at := []
+		for i in near.slice(0, MAX):
+			var q: Vector4 = pts[i]; var e := entry(Vector3(q.x, q.y, q.z), water_y, sun_w)
+			at.append(Vector4(e.x, e.y, q.w, lerpf(org.w, float(level.k[i]), gain)))
+		while at.size() < MAX: at.append(Vector4.ZERO)
+		_mat.set_shader_parameter("at", at); _mat.set_shader_parameter("n", mini(pts.size(), MAX))
+		_mat.set_shader_parameter("org", org); _mat.set_shader_parameter("waves", wv); _mat.set_shader_parameter("wave_m", float(level.get("wave_m", 1.5))); _mat.set_shader_parameter("t", time_s)
+	vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS if use else SubViewport.UPDATE_DISABLED
+	RenderingServer.global_shader_parameter_set("water_sun_org", org)
+
+static func _d2(q: Vector4, eye: Vector3) -> float: return Vector2(q.x - eye.x, q.z - eye.z).length_squared()

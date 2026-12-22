@@ -24,6 +24,7 @@ var light: DirectionalLight3D
 var _vps: Array = []
 var _cam: Camera3D
 var _n := 0
+var vp_now := Projection.IDENTITY; var o_now := Vector4.ZERO; var t_now := Vector4.ZERO   # what the shaders got this frame (the shafts' pass reads the map too)
 static var DUMP := OS.get_environment("AO_SHADE_DUMP")   # debug: saves the map read this frame every 40 frames
 
 static func declare_globals() -> void:
@@ -68,6 +69,8 @@ func _init(l: DirectionalLight3D = null) -> void:
 	_vps = [vp]
 	RenderingServer.global_shader_parameter_set("water_shade_tex", vp.get_texture())
 
+func rd_tex() -> RID: return RenderingServer.texture_get_rd_texture(_vps[0].get_texture().get_rid())
+
 func _ready() -> void:
 	RenderingServer.global_shader_parameter_set("water_shade_tex", _vps[0].get_texture())
 
@@ -75,7 +78,7 @@ func _process(_dt: float) -> void:
 	var vp := get_viewport()
 	var cam := vp.get_camera_3d() if vp else null
 	if cam == null or light == null:
-		RenderingServer.global_shader_parameter_set("water_shade_o", Vector4.ZERO); return
+		o_now = Vector4.ZERO; RenderingServer.global_shader_parameter_set("water_shade_o", o_now); return
 	cam.cull_mask &= ~(1 << (SHADE_LAYER - 1))
 	# movers cast here, not into Godot's one-lobe map (every 30 frames: schools and the girl add meshes as they load)
 	if _n % 30 == 0:
@@ -89,9 +92,10 @@ func _process(_dt: float) -> void:
 	var c := b * lp - t * BACK_M
 	_cam.global_transform = Transform3D(b, c)
 	_n += 1
-	RenderingServer.global_shader_parameter_set("water_shade_vp", _cam.get_camera_projection() * Projection(_cam.global_transform.affine_inverse()))
-	RenderingServer.global_shader_parameter_set("water_shade_o", Vector4(c.x, c.y, c.z, 1.0))
-	RenderingServer.global_shader_parameter_set("water_shade_t", Vector4(t.x, t.y, t.z, SCATTER))
+	vp_now = _cam.get_camera_projection() * Projection(_cam.global_transform.affine_inverse()); o_now = Vector4(c.x, c.y, c.z, 1.0); t_now = Vector4(t.x, t.y, t.z, SCATTER)
+	RenderingServer.global_shader_parameter_set("water_shade_vp", vp_now)
+	RenderingServer.global_shader_parameter_set("water_shade_o", o_now)
+	RenderingServer.global_shader_parameter_set("water_shade_t", t_now)
 	if DUMP != "" and _n % 40 == 0: _vps[0].get_texture().get_image().save_exr(DUMP.path_join("shade_%d.exr" % _n))
 	var tan_d := tan(deg_to_rad(maxf(light.light_angular_distance, 0.1)) * 0.5)
 	var tan_s := tan(deg_to_rad(LOBE_DEG) * 0.5)

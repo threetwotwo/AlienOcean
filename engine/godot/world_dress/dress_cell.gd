@@ -236,8 +236,12 @@ func _material_for(kind: String, p := "") -> Material:
 		return _sheet_mat
 	return _seabed
 
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE: SunMap.drop_level(self)
+
 ## Builds every item (unseated: y from the manifest). Call seat() once the floor collision is in the physics space.
 func build() -> void:
+	if manifest.has("sun"): SunMap.set_level(manifest.sun, anchor_xform, self)   # where the sun lands here (adapters/godot/sun_map.gd)
 	var opts := OS.get_environment("AO_DRESS_OPT").split(",", false)   # optional item groups ("opt" in the manifest), off unless named: trial levers wait for a blind pairwise win before they draw by default
 	for it in manifest.get("items", []):
 		if it.has("opt") and not (String(it.opt) in opts): continue

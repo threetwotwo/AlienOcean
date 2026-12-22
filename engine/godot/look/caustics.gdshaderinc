@@ -155,8 +155,28 @@ float caustic_net(vec3 wpos, float depth, vec3 sun_w, float pixel_m, float time_
 }
 // The sun's light function (Unreal M_LW_LF_Caustics): S = (CausticStrength + CausticPerStop x ExposureBias) x NetK,
 // under water only, never over the headroom. net_k 1 = the saved Unreal picture.
-float caustic_sun(vec3 wpos, float depth, vec3 sun_w, float pixel_m, float time_s, float net_k) {
+// The net alone (a lamp over a tank)
+float caustic_lamp(vec3 wpos, float depth, vec3 sun_w, float pixel_m, float time_s, float net_k) {
 	float s = CAUS_S * max(net_k, 0.0) * clamp(depth / CAUS_MASK_M, 0.0, 1.0) * max(1.0 + water_caus_k.w, 0.0);
 	if (s <= 0.0) return 1.0;
 	return clamp(1.0 + s * (caustic_net(wpos, depth, sun_w, pixel_m, time_s) - 1.0), 0.0, CAUS_HEADROOM);
+}
+// 0.4.0: how much of the sun comes through the surface at e (Godot x, z), x plain sun: the level's own bright places and what the long waves
+// gather (adapters/godot/sun_map.gd). The shafts read the same map, so each ends in its bright patch. 1 where no map is drawn
+global uniform sampler2D water_sun_map : repeat_disable, filter_linear;
+global uniform vec4 water_sun_org;     // centre x, z, size m, the share away from the places (0 = no map)
+float sun_places(vec2 e) {
+	if (water_sun_org.w <= 0.0) return 1.0;
+	vec2 uv = (e - water_sun_org.xy) / water_sun_org.z + 0.5, r = min(uv, 1.0 - uv);
+	float k = smoothstep(0.0, 0.1, min(r.x, r.y));
+	return k > 0.0 ? mix(water_sun_org.w, textureLod(water_sun_map, uv, 0.0).r, k) : water_sun_org.w;
+}
+vec2 sun_slope(vec2 e) {   // the same long waves' slope (island x, y), root mean square 1, 0 past the map
+	if (water_sun_org.w <= 0.0) return vec2(0.0);
+	vec2 uv = (e - water_sun_org.xy) / water_sun_org.z + 0.5, r = min(uv, 1.0 - uv);
+	return smoothstep(0.0, 0.2, min(r.x, r.y)) * textureLod(water_sun_map, uv, 0.0).gb;
+}
+float caustic_sun(vec3 wpos, float depth, vec3 sun_w, float pixel_m, float time_s, float net_k) {
+	return caustic_lamp(wpos, depth, sun_w, pixel_m, time_s, net_k)
+		* mix(1.0, sun_places(wpos.xz + sun_w.xz * (max(depth, 0.0) / max(sun_w.y, 0.2))), clamp(depth / CAUS_MASK_M, 0.0, 1.0));
 }

@@ -125,7 +125,7 @@ void fragment() {
 		}
 		vec3 god = god_k > 0.5 ? god_rays_auto(cam, d, L, FRAGCOORD.xy, god_frame) : vec3(0.0);   // half size when GodRaysEffect runs
 		god = max(god, -GOD_GAP_GLOW * glow);   // god_rays 0.4.0: a gap only dims the water's own light that is there
-		if (god_k > 1.5) ALBEDO = vec3(0.5 + 0.25 * god_acc(cam, d, L, FRAGCOORD.xy, god_frame));
+		if (god_k > 1.5) ALBEDO = vec3(0.5 + 0.25 * (god_half > 0.5 ? god_acc_half(FRAGCOORD.xy, L) : god_acc(cam, d, L, god_jitter(FRAGCOORD.xy, god_frame))));
 		else ALBEDO = max(scene * exp(-c * L) * w_silt_gain(L) + (glow + god) * water_exposure, vec3(0.0));
 		float uw = w_unified_w(z0);
 		if (uw > 0.0 && god_k < 1.5) {
