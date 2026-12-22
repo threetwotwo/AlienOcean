@@ -16,7 +16,7 @@
     "kf_LG_seagrass_*",
     "LG_seagrass_*"
    ],
-   "owner": "lagoon surfaces thread",
+   "owner": "seagrass thread (Rebuild the seagrass)",
    "why": "the LG_ tile files are an older, shorter export than the blade table (the table is right, re-export coming); on the built floor (PR 409) each blade also stands on the relief under it, the file is flat; blades one grey-green instead of the tile's own green, white foot and brown tips; one tile's file is empty",
    "lost": {
     "kf_LG_seagrass_m2_0_1": {"A2 form": 0.061, "A5 colour": 19.49, "A6 variety": 0.357},
