@@ -395,6 +395,26 @@ func _run() -> void:
 		var got31 := [P.call(500.0, 0, true), P.call(430.0, 3, true), P.call(430.0, 0, true), P.call(400.0, 3, true), P.call(500.0, 0, false), P.call(100.0, 0, true), P.call(20.0, 1, true)]
 		var planted: int = P.call(20.0, 1, true, 0.0)
 		_add("S31", "near level: over 450 px on screen, held to 409, not without a near file; 100 px and 20 px fish draw levels 1 and 2; planted near_px 0 draws a 20 px fish near", got31 == [3, 3, 0, 0, 0, 1, 2] and planted == 3, {"levels": got31, "planted": planted})
+	# S32 (22 Dec): Godot 4 hands shaders a projection whose y scale is NEGATIVE (the picture is stored upside down). A size on screen read from it
+	# without abs() is negative: from 14 to 22 Dec the fish shader took every fish, at 25 cm too, for a speck (blurred coat, flat mirror, white side
+	# fins, brown back). No shader may read it bare. Planted: a bare read is caught, a guarded one and a comment are not.
+	if _want("S32"):
+		var bare := func(code: String) -> int:
+			var n := 0
+			for l in code.split("\n"):
+				var c := l.get_slice("//", 0).replace(" ", ""); n += c.count("PROJECTION_MATRIX[1][1]") - c.count("abs(PROJECTION_MATRIX[1][1]") - c.count("INV_PROJECTION_MATRIX[1][1]")
+			return n
+		var found := []; var files := 0; var dirs := ["res://"]
+		while not dirs.is_empty():
+			var d: String = dirs.pop_back()
+			for sub in DirAccess.get_directories_at(d):
+				if not sub.begins_with(".") and sub != "assets": dirs.append(d.path_join(sub))
+			for f in DirAccess.get_files_at(d):
+				if f.get_extension() in ["gdshader", "gdshaderinc"]:
+					files += 1
+					if bare.call(FileAccess.get_file_as_string(d.path_join(f))) > 0: found.append(d.path_join(f))
+		var pl := [bare.call("float a = PROJECTION_MATRIX[1][1] * 0.5;"), bare.call("float a = abs(PROJECTION_MATRIX[1][1]);   // PROJECTION_MATRIX[1][1]")]
+		_add("S32", "no shader reads the projection's y scale without abs() (it is negative: every fish was drawn as a far speck); planted bare read caught", found.is_empty() and files > 10 and pl == [1, 0], {"shaders": files, "bare": found, "planted": pl})
 	# S20: school fish textures are clean at distance (export thread 11 Dec: the lagoon film at the game's half-res FSR1 showed
 	# speckle over the school). (a) every texture the school samples has mipmaps (the far LODs' shared atlas came in without);
 	# (b) no fin web is hashed (glTF BLEND fins are cut at BLEND_CUT). Planted: a no-mip texture and a hashed fin are caught.

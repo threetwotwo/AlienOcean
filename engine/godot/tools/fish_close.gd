@@ -62,7 +62,7 @@ func _set_terms(mm: MultiMesh, terms: String) -> void:
 	for i in mm.mesh.get_surface_count():
 		var m0 = mm.mesh.surface_get_material(i)
 		if not (m0 is ShaderMaterial) or m0.get_shader_parameter("cl_own_fill") == null: continue
-		var fins: bool = m0.get_shader_parameter("fin_see") != null; var sm: ShaderMaterial = m0.duplicate(); mm.mesh.surface_set_material(i, sm)
+		var see = m0.get_shader_parameter("fin_see"); var fins: bool = see != null and float(see) > 0.0; var sm: ShaderMaterial = m0.duplicate(); mm.mesh.surface_set_material(i, sm)
 		for kv in terms.split(",", false):
 			var key := kv.get_slice("=", 0); var of := key.get_slice(":", 0) if ":" in key else ""
 			if of == "" or (of == "fins") == fins: sm.set_shader_parameter(key.get_slice(":", 1) if of != "" else key, float(kv.get_slice("=", 1)))

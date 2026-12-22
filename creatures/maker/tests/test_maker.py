@@ -673,7 +673,7 @@ def test_side_outline_kinks_at_fin_origins_are_faired(tmp_path, monkeypatch):
     """a side trace follows the fin bases (a short bump where the dorsal and anal fins meet the body). Through those knots as they
     stand the back and belly turn at each one and the bake draws hard rings round the body (Gary 29 Nov). The form fairs the side
     outline as it fairs the top view (no knot moved more than OUT_FAIR_TOL) and FM1 reads the ripple near the back and belly too;
-    with the fairing off the same record fails FM1."""
+    with the fairings off the same record fails FM1."""
     from creature_maker.record import adapt
     from creature_maker import form as fm
     from creature_maker.checks import form_fair, FM1_RIPPLE_MAX
@@ -686,7 +686,8 @@ def test_side_outline_kinks_at_fin_origins_are_faired(tmp_path, monkeypatch):
     p = str(tmp_path / 'kinks.json'); json.dump(D, open(p, 'w')); R = adapt(p)
     F = fm.Form(R); F._orb = None; r = form_fair(F)
     assert F.OUT_FAIRED <= fm.OUT_FAIR_TOL + 1e-9 and r['FM1_pass'], r
-    monkeypatch.setattr(fm, 'OUT_FAIR_TOL', 0.0)
+    from creature_maker import record as rc
+    monkeypatch.setattr(fm, 'OUT_FAIR_TOL', 0.0); monkeypatch.setattr(rc, 'fair_outline', lambda pts, *a: pts); R = adapt(p)      # (both fairings off: the record's own takes such a bump out first since 22 Dec)
     G = fm.Form(R); G._orb = None; assert form_fair(G)['FM1_ripple_deg'] > FM1_RIPPLE_MAX
 
 def _traced_paired(tmp_path, fault=None):
@@ -2282,6 +2283,11 @@ def test_the_near_level_lies_on_the_face_and_nl1_catches_its_faults(tmp_path):
     lip = [v for v in np.where(R['side'] != 0)[0] if R['held'][v]]; B = copy.copy(R); B['V'] = R['V'].copy(); B['V'][lip, 1] += 0.004 * R['side'][lip]; assert not st(B)['NL1_pass']       # the lips standing open
     top = (R['V'][:, 0] > 0.15) & (R['V'][:, 0] < 0.33) & (R['VN'][:, 1] > 0.5) & ~R['held']; assert np.percentile(R['fold'][top], 90) < 0.12 and R['fold'].max() > 0.5       # a smooth nape is no fold (a dark smudge on the snapper, 22 Dec); the lip line is
     if len(R['teeth']): B = copy.copy(R); B['teeth'] = R['teeth'] + face.N[0] * 0.02; assert not st(B)['NL1_pass']       # tooth tips through the closed lips (a row of dark dots on the snapper, 22 Dec)
+    from scipy.sparse import csr_matrix
+    e = np.array([(a, b) for f in R['faces'] for a, b in zip(f, list(f[1:]) + [f[0]])]); n = len(R['V']); A_ = csr_matrix((np.ones(len(e)), (e[:, 0], e[:, 1])), shape=(n, n)); A_ = A_ + A_.T; gill = np.zeros(n)
+    for t, f in zip(R['tags'], R['faces']):
+        if t == 'gill': gill[f] = 1
+    edge = np.where((A_ @ (gill * R['held']) > 0) & ~R['held'] & (gill == 0))[0]; assert len(edge) and R['fold'][edge].max() < 0.4       # a cover's own edge is a ridge, not a fold (dashes behind the damsel's gill cover, 22 Dec)
     # a plate edge's two sides are told apart past its ends too (a jagged corner on the snapper's gill cover, 22 Dec)
     L = np.stack([np.full(20, 0.2), np.linspace(0.1, -0.1, 20)], -1); s = edge_side(np.array([[0.19, 0.2], [0.21, 0.2], [0.19, -0.2], [0.21, -0.2]]), L)[0]; assert s[0] * s[1] < 0 and s[0] * s[2] > 0 and s[1] * s[3] > 0
 
@@ -2304,5 +2310,6 @@ def test_a_style_keeps_a_fish_that_is_no_mirror_in_its_own_colours():
                                 grown=[{'class': 'lines', 'size_SL': 0.017, 'spacing_SL': 0.075, 'lab': [57, -1, -32]}, {'class': 'spots', 'size_SL': 0.002, 'spacing_SL': 0.01, 'lab': [79, -10, -17]}])
     P = A.profile('nemo'); r = A.apply_record(dict(paint=paint(False), SL_mm=207.0), P); p = r['paint']; b, f, w = A.lab(p['back']), A.lab(p['fins']['anal']), A.lab(p['belly']); hue = lambda L: np.degrees(np.arctan2(L[2], L[1]))
     assert b[0] > 75 and np.hypot(b[1], b[2]) > 65 and abs(hue(b) - hue(A.lab(paint(False)['back']))) < 6 and abs(hue(f) - hue(b)) < 6 and w[0] > 90 and np.hypot(w[1], w[2]) < 5
+    dark = A.lab(A.develop(A.lab_rgb([17.6, 15.2, 21.8]), 1.3, P['own']['sat'], vivid=P['own']['vivid'], vivid_c=P['own']['vivid_c'])); assert dark[0] < 30       # a dark brown coat stays dark (the grouper came out orange, 22 Dec)
     s, d = p['grown']; assert s['size_SL'] == 0.017 and s['lab'][2] < -40 and d['size_SL'] * 0.207 * P['px_per_m'] >= P['own']['spot_px'] - 1e-6 and r['ao_coat'] == 'pigment' and not P['palette']
     P = A.profile('nemo'); r = A.apply_record(dict(paint=paint(True), SL_mm=518.0), P); assert P['palette'] and 'ao_coat' not in r and r['paint']['back'] == paint(True)['back']

@@ -153,11 +153,14 @@ def cusp(h, _memo={}):
     return float(R[k, 0]), float(np.hypot(R[k, 1], R[k, 2]))
 
 
+VIVID_L = (25.0, 45.0)     # DEFAULT: a coat darker than this is black pigment over the colour, not a colour in poor light: it stays dark (the dark grouper came out orange, 22 Dec)
+
+
 def develop(c, gain, sat, L_max=100.0, c_max=None, vivid=0.0, vivid_c=(12.0, 38.0), hue=None, cast=1.0):
     """a photo's colour (linear) exposed by gain, its chroma x sat (at most c_max), taken `vivid` of the way to its hue's purest colour as far as
-    it is a strong pigment; hue: (degrees, reach) of the pigment it shares. -> linear RGB list"""
+    it is a strong pigment and no dark one (VIVID_L); hue: (degrees, reach) of the pigment it shares. -> linear RGB list"""
     L0 = lab(np.asarray(c, float)); L = lab(np.asarray(c, float) * gain); C = float(np.hypot(L[1], L[2])); h = float(np.degrees(np.arctan2(L[2], L[1])))
-    w = np.clip((np.hypot(L0[1], L0[2]) - vivid_c[0]) / (vivid_c[1] - vivid_c[0]), 0, 1)
+    w = np.clip((np.hypot(L0[1], L0[2]) - vivid_c[0]) / (vivid_c[1] - vivid_c[0]), 0, 1) * np.clip((L[0] - VIVID_L[0]) / (VIVID_L[1] - VIVID_L[0]), 0, 1)
     if hue and w > 0 and abs((h - hue[0] + 180) % 360 - 180) < hue[1]: h = hue[0]
     C = C * sat if c_max is None else max(min(C * sat, c_max), C)
     if np.hypot(L0[1], L0[2]) < vivid_c[0]: C = C / sat * cast

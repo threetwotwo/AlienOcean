@@ -138,6 +138,10 @@ def build(C, V0, form, face):
     VN = vnormals(V, faces); fold = np.zeros(len(V)); m = np.where(on_skin & ~held)[0]; m = m[V[m, 0] < end + 0.05]
     s0 = face.sd(V[m], side[m]); slope = np.clip((face.sd(V[m] + VN[m] * FOLD_EPS, side[m]) - s0) / FOLD_EPS, 0.2, 1)      # the form's field is no true distance: it rises 0.5-0.8 a unit over a tapering nape and snout (a smooth nape came out "folded", 22 Dec)
     for h, w in FOLD_AT: fold[m] += w * np.clip(1 - (face.sd(V[m] + VN[m] * h, side[m]) - s0) / (slope * h), 0, 1)      # how much of the open water over a point the form itself takes up
+    # the last row before a rim turns with the rim: a ridge, not a fold, and thinner than a texel (a comb of dashes behind the damsel's gill cover, 22 Dec):
+    # it takes the shade of the skin beside it
+    free_ = np.zeros(len(V)); free_[m] = 1; rim = m[np.asarray(A[m] @ (held & on_skin).astype(float)).ravel() > 0]; free_[rim] = 0
+    fold[rim] = np.asarray(A[rim] @ (free_ * fold)).ravel() / np.maximum(np.asarray(A[rim] @ free_).ravel(), 1)
     _, d, w = face.seam(V[m], side[m]); fold[m] = np.clip(FOLD_GAIN * fold[m] + LIP_LINE[0] * w * np.exp(-(d / (LIP_LINE[1] * face.rm)) ** 2), 0, 1)      # ... and the line where the lips meet
     T = C.get('teeth') or {}; teeth = seat_teeth(face, T['V'], T['of']) if T.get('F') else np.zeros((0, 3))
     R = dict(teeth=teeth, V=V, VN=VN, fold=fold, faces=faces, uv=uv, tags=tags, up=up, S=S, held=held, side=side)
