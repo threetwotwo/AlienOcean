@@ -253,12 +253,17 @@ func _step_actors() -> Array:
 	if actor_fn != null: list.append_array(actor_fn.call(sim.t))
 	return list
 
+## Wait for the step in flight without collecting it, so sim.* can be read; what is drawn does not change.
+var _joined := false
+func _join() -> void:
+	if _task >= 0 and not _joined: WorkerThreadPool.wait_for_task_completion(_task); _joined = true
+
 func _collect() -> void:
 	if _task >= 0:
 		var tw := Time.get_ticks_usec()
-		WorkerThreadPool.wait_for_task_completion(_task)
+		_join()
 		wait_ms = (Time.get_ticks_usec() - tw) / 1000.0   # time the caller blocked on the worker (0 when it had a whole interval)
-		_task = -1
+		_task = -1; _joined = false
 		var t0 := Time.get_ticks_usec()
 		sim.guard(seg_fn)
 		main_ms += (Time.get_ticks_usec() - t0) / 1000.0
@@ -341,7 +346,7 @@ func _process(delta: float) -> void:
 	advance(delta)
 
 func _exit_tree() -> void:
-	if _task >= 0: WorkerThreadPool.wait_for_task_completion(_task); _task = -1
+	_join(); _task = -1; _joined = false
 
 func _draw(alpha: float) -> void:
 	var t0 := Time.get_ticks_usec()
@@ -562,7 +567,9 @@ static func fish_basis(fwd: Vector3, bank: float) -> Basis:
 	var up := fwd.cross(side).normalized().rotated(fwd, -bank)
 	return Basis(fwd, up, fwd.cross(up).normalized())
 
+## The school's measures. Waits for the step in flight: sim.metrics() read during it can see half-written positions.
 func metrics() -> Dictionary:
+	_join()
 	return sim.metrics()
 
 ## Start the school again from its seed, as at _ready, and step it t_s seconds at a fixed dt (drawn each step, so the drawn
@@ -572,7 +579,7 @@ func metrics() -> Dictionary:
 ## arch school was wherever the earlier stations' lavapipe frame times had put it, and one tree's cost line moved its fish
 ## triangles by ~10 % between runs. The actors the game last handed it (the girl) stay as they are.
 func restart(t_s := 0.0, dt := 1.0 / 60.0) -> void:
-	if _task >= 0: WorkerThreadPool.wait_for_task_completion(_task); _task = -1
+	_join(); _task = -1; _joined = false
 	for c in get_children():
 		remove_child(c); c.free()      # the MultiMeshes and the shadow proxy: _ready builds them again
 	_mm.clear()
