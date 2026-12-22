@@ -39,7 +39,7 @@ const GREY_SHADER := preload("res://blockout/blockout_grey.gdshader")
 
 const KINDS := ["ramp", "ramp_side", "step", "stairs", "ledge", "drop", "gap", "beam", "rough", "shore", "wall",
 	"wall_corner", "overhang", "mantle", "ceiling", "cave", "tube", "pool", "lagoon_pool", "stool", "bench", "bunk",
-	"ride", "senses", "swim_wall", "lip", "heightfield", "coral", "rock"]
+	"ride", "senses", "swim_wall", "lip", "heightfield", "coral", "rock", "fall"]
 const WATER_KINDS := ["shore", "pool", "lagoon_pool", "ceiling", "cave", "tube", "ride", "swim_wall"]
 
 static var _grey: ShaderMaterial = null
@@ -305,6 +305,9 @@ static func build(world: Node3D, kind: String, p: Dictionary = {}) -> Dictionary
 		"rock":
 			_rock(world, p)
 			mark(r, world, "start", Vector3(0, 0, 3))
+		"fall":
+			_fall(world, float(p.get("wide", 4.0)), float(p.get("deep", 1.0)), float(p.get("drop", 8.0)), int(p.get("n", 200)), int(p.get("seed", 1)))
+			mark(r, world, "start", Vector3(0, 0, 3))
 		_:
 			push_error("BlockoutKit: unknown kind '%s' (known: %s)" % [kind, ", ".join(KINDS)])
 	return r
@@ -456,6 +459,18 @@ static func _rock(world: Node3D, p: Dictionary) -> void:
 	var mi := MeshInstance3D.new(); mi.mesh = m; mi.material_override = mat; sb.add_child(mi)
 	var cp := ConcavePolygonShape3D.new(); cp.backface_collision = true; cp.set_faces(fs)
 	var cs := CollisionShape3D.new(); cs.shape = cp; sb.add_child(cs); world.add_child(sb)
+
+## sand that pours over an edge: `wide` along x, `deep` along z, falling `drop` metres from the origin. To be seen and swum through, not touched.
+static func _fall(world: Node3D, wide: float, deep: float, drop: float, n: int, seed_: int) -> void:
+	var q := QuadMesh.new(); q.size = Vector2(0.10, 2.2)
+	var mat := ShaderMaterial.new(); mat.shader = load("res://blockout/blockout_fall.gdshader"); mat.set_shader_parameter("drop", drop); q.material = mat
+	var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_custom_data = true; mm.mesh = q; mm.instance_count = n
+	var rng := RandomNumberGenerator.new(); rng.seed = seed_
+	for k in n:
+		mm.set_instance_transform(k, Transform3D(Basis(), Vector3(clampf(rng.randfn(0.0, 0.25), -0.5, 0.5) * wide, 0.0, rng.randf_range(-0.5, 0.5) * deep)))
+		mm.set_instance_custom_data(k, Color(rng.randf(), rng.randf(), rng.randf(), rng.randf()))
+	var mi := MultiMeshInstance3D.new(); mi.name = "Fall"; mi.multimesh = mm; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.custom_aabb = AABB(Vector3(-wide, -drop - 2.0, -wide), Vector3(wide * 2.0, drop + 4.0, wide * 2.0)); world.add_child(mi)
 
 static func _scaled(h: PackedFloat32Array, k: float) -> PackedFloat32Array:
 	var o := h.duplicate()

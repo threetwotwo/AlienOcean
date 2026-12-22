@@ -12,6 +12,7 @@ const VISITOR := {"fid_m": 5.0, "trust_k": 0.25, "trust_s": 22.0, "notice_m": 16
 	"cruise": 1.25, "hurry": 2.6, "slow": 0.45, "ride_v": 2.1,   # m/s: on its way, spooked, leaving someone it knows, carrying her
 	"stay_s": 30.0, "away_s": 14.0, "brake": 0.16, "hold_trust": 0.45, "linger_m": 9.0,
 	"wait_m": 0.0,                       # m: on its way too, it slows for someone it knows who is this near (0 = it does not)
+	"call_m": 0.0,                       # m: it sets out only once she is this near its station (0 = it comes by its own time): nothing big passes unseen
 	"calm_s": 0.0}                       # s without a new fright after which it forgives (0 = not on this visit)
 
 var p := {}
@@ -52,6 +53,7 @@ func setup(route: PackedVector3Array, station_i: int, params := {}, start_s := 0
 	if station_i >= route.size() - 1: station = acc
 	length = acc
 	s = clampf(start_s, 0.0, length); v = p.cruise; state = ARRIVE if s < station else LEAVE
+	if float(p.call_m) > 0.0: state = AWAY; state_t = p.away_s
 	_place(0.0)
 
 func at(x: float) -> Vector3:
@@ -80,7 +82,7 @@ func step(dt: float, her: Vector3, her_v: float) -> void:
 	match state:
 		AWAY:
 			v = 0.0; _a = 0.0
-			if state_t >= float(p.away_s): s = 0.0; v = p.cruise; spooked = false; _go(ARRIVE)
+			if state_t >= float(p.away_s) and (float(p.call_m) <= 0.0 or her.distance_to(at(station)) < float(p.call_m)): s = 0.0; v = p.cruise; spooked = false; _go(ARRIVE)
 		ARRIVE:
 			goal = p.hurry if spooked else minf(p.cruise, sqrt(2.0 * float(p.brake) * maxf(station - s, 0.0)) + 0.02)
 			if holdable() and not ridden and d < float(p.wait_m): goal = minf(goal, p.slow)

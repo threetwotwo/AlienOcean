@@ -4,6 +4,24 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## White space in the grey levels (23 Dec, open world map thread)
+- tests/rest_rule.py measures where a visit is busy and where it rests; every grey level's calm run now writes the data for it ("rest", once a second). It replaces the edge level's rule that something alive must be on screen every 14 s.
+- Grey edge, round 2: bare slide of sand, empty blue before the whale, nothing along the wall but the falling sand; soft banks and no crack where the rock begins.
+- A level with its own ground tells the water how deep it is round it (world_root.gd `set_level_depth`). Before, an eye above the lagoon's sand level (2.4 m down) saw an endless pale plain over deep water.
+- Kit kind `fall` 0.2.0: solid grains with gaps. The see-through film of 0.1.0 was never seen, because the underwater view is drawn over everything see-through.
+- tools/blockout/cave_thin.py cuts and thins a piece of the locked cave rock with every point on the cut pinned, so neighbouring pieces meet point for point. Grey home caves: the torn seam in the passage to the great hall is gone (0 of 145 edges met before, 145 now).
+
+## The edge of the world in grey, and a better way to the Chimney (22 Dec, open world map thread)
+- New test level sandboxes/grey_edge (tools/blockout/edge_level.py): a slide of sand past five stones to the Arch, over the drop, and into a hollow right under the spot where she stood; a leaning shaft brings her back up. Test tests/run_grey_edge.sh, 12 of 12.
+- Grey low way, round 3: the plain ditch between the First Cave and the Chimney is now a sunny hollow with one lone rock, then a short dark door under two reef heads that grew together. L13 and L14 are new, L9 is measured anew.
+- New kit kind `fall` (sand that pours over an edge; blockout/blockout_fall.gdshader). Visitors can wait until she is near (`call_m`, core/m08_wary/visitor.gd; off unless a level sets it).
+- `bed` and `stone` moved from low_way_level.py to grey_rock.py, so both levels use one copy.
+
+## Light in the grey caves (22 Dec, open world map thread)
+- Under a roof the sun no longer shines through the rock: the shadow camera backs off 30 m there instead of the open reef's 1 m (adapters/godot/sky_share.gd; roofed test levels only, the lagoon is unchanged).
+- Each opening of a cave lights its own room and fades with the way in (`fill`, `fill_m` of a pool in a level's cave record). Stand-in until each cave room has its light bake.
+- Grey home caves: the mound under the skylight moved so that the sun's spot falls on the slope she sees first.
+
 ## The lagoon's final set: rocks, arch, outer islands, sand, and a dense coloured reef (22 Dec, reef thread; layout 0.5.1)
 - The picture changes everywhere in the lagoon, toward the garden picture Gary locked as the style on 22 Dec. Layout 0.5.1 brings the grown rocks and arch (reef rock thread), 133 rocks in 30 outer islands (swimmer views thread), 16 hero corals (hero corals thread, fans v206) and the floor pack v095_l051 (floor thread). The four only work together.
 - Reef v114: 17,191 corals (was 497) of 10 kinds in 10 tones, grown by tools/reef/garden_reef.py: families that touch, unlike neighbours, then the widest gap filled first by what fits it. Every outer island has one big leader. The arch's opening and its rim stay free, and no tip is nearer than 20 cm to the surface.
