@@ -30,11 +30,12 @@ def octa(n):
 
 if __name__ == "__main__":
     out, sw, name = sys.argv[1:4]; size = float(sys.argv[4]) if len(sys.argv) > 4 else 1.0; os.makedirs(out, exist_ok=True); table = sw.startswith("table_"); fan = sw.startswith("fan_"); B = HT if table else HF if fan else H; z = B.build(*sw.split("_")[table or fan:]); TRIS = 22000 if table else 46000 if "big" in sw else 16000 if fan else 12000; V, F, N, C = z["V"], z["F"], z["N"], z["C"]; ramp = name.startswith("hero_"); C = np.c_[C, z["ramp"]] if ramp else C
-    v, f = fast_simplification.simplify(V.astype("f4"), F, target_count=TRIS, agg=5)[:2]; i = cKDTree(V).query(v, k=3)[1]; n = N[i].mean(1); n /= np.linalg.norm(n, axis=1)[:, None]; w = np.clip(z["sky"][i[:, 0]] * 1.3, 0, 1) * np.clip(v[:, 1] / .06 - 1, 0, 1)
+    v, f = fast_simplification.simplify(V.astype("f4"), F, target_count=TRIS, agg=5)[:2]; i = cKDTree(V).query(v, k=3)[1]; n = N[i].mean(1); n /= np.linalg.norm(n, axis=1)[:, None]; w = np.clip(z["sky"][i[:, 0]] * 1.3, 0, 1) * np.clip(v @ B.build.seat / .06 - 1, 0, 1)
     c = crown(V); row = {"tips": B.build.info["fingers" if table else "joins" if fan else "tips"], "open": c[:, 0].round(2).tolist(), "wide_over_tall": c[:, 1].round(2).tolist(), "size_m": (np.ptp(V, axis=0) * size).round(2).tolist(), "tris": len(f), "near_tris": len(z["cF"]) if "cF" in z else 0,
         "outline_1m5": round(X.overlap(X.shape(V, F, 1.5), X.shape(v.astype(float), f, 1.5)), 3), "form_px_1m5": round(X.form(V, N, v.astype(float), f, 1.5), 2)}
-    young = sw.startswith("young"); ok = {"tips": row["tips"] >= (20 if young else 80), "open": .20 <= c[:, 0].mean() <= .45, "wide": 1.25 <= c[:, 1].mean() <= 1.8, "outline_1m5": row["outline_1m5"] >= .94, "near": row["near_tris"] <= 45000}
-    if table: ok = {"fingers": row["tips"] >= 300 * np.pi * HT.SHAPES[sw.split("_")[1]]["R"] ** 2, "wide": 1.8 <= c[:, 1].mean() <= 3.5, "outline_1m5": ok["outline_1m5"]}
+    young = sw.startswith("young"); slope = sw.endswith("_t45");      # on a slope half the water is stone: fewer arms, and the outline is not the level one
+    ok = {"tips": row["tips"] >= (20 if young else 45 if slope else 80), "open": .20 <= c[:, 0].mean() <= .45, "wide": (slope or 1.25 <= c[:, 1].mean() <= 1.8), "outline_1m5": row["outline_1m5"] >= .94, "near": row["near_tris"] <= 45000}
+    if table: ok = {"fingers": row["tips"] >= 300 * np.pi * HT.SHAPES[sw.split("_")[1]]["R"] ** 2, "wide": slope or 1.8 <= c[:, 1].mean() <= 3.5, "outline_1m5": ok["outline_1m5"]}
     if fan: ok = {"joins": row["tips"] >= 60, "outline_1m5": row["outline_1m5"] >= .90}
     row["fails"] = [k for k, q in ok.items() if not q]; print("PASS" if all(ok.values()) else "FAIL", name, json.dumps(row))
     X.glb(os.path.join(out, name + ".glb"), name, v * size, f, n, C[i].mean(1), [(a * size, b) for a, b in hulls(V, 9 if fan else 12)], np.c_[np.full(len(v), H.CUP_GAP * .9), (0 if fan else .55) * w], np.c_[np.full(len(v), 1.5), np.zeros(len(v))])

@@ -31,21 +31,23 @@ def net(R, arm, off, lobes, g):
         if not new: break
     return np.array(N), np.array(par), edge
 
-def build(shape, way="ember"):
-    o = SHAPES[shape]; g = np.random.default_rng(o["seed"]); R, tall = o["R"], o["tall"]; P, par, edge = net(R, o["arm"], o["off"], o["lobes"], g); n = len(P); c = P[0]
+def build(shape, way="ember", seat="t0"):      # seat t45: on a slope whose normal tips to +x; the plate stays level and reaches out over the drop, its stem and crust lie on the stone
+    o = SHAPES[shape]; tilt = int(seat[1:]); nn = K.tip(tilt)[:, 1]; MF = K.tip(tilt)
+    if tilt: o = {**o, "off": -.60, "tall": o["tall"] * 1.12}
+    g = np.random.default_rng(o["seed"]); R, tall = o["R"], o["tall"]; P, par, edge = net(R, o["arm"], o["off"], o["lobes"], g); n = len(P); c = P[0]
     far = np.zeros(n)      # metres of arm still ahead of a point: its age, so its thickness
     for i in range(n - 1, 0, -1): far[par[i]] = max(far[par[i]], far[i] + STEP)
     ph = g.uniform(0, 6.28, 4); r0 = lambda x, z: np.hypot(x - c[0], z - c[1])
     def level(x, z): d = r0(x, z); a = np.arctan2(z - c[1], x - c[0]); return tall + .10 * R * (d / R) ** 1.5 - .075 * R * np.exp(-(d / (.16 * R)) ** 2) * 1.6 + .045 * R * np.sin(2 * a + ph[0]) * (d / R) ** 1.5 + .010 * np.sin(5.1 * x / R + ph[1]) * np.cos(4.3 * z / R + ph[2])
-    Y = level(P[:, 0], P[:, 1]); Q = np.c_[P[:, 0], Y, P[:, 1]]; rad = .0088 + .0135 * np.clip(far / .55, 0, 1) ** .7; S = K.Skin([-1.15 * R, -.10, -1.15 * R], [1.15 * R, tall + .32 * R + .08, 1.15 * R], .0048)
+    Y = level(P[:, 0], P[:, 1]); Q = np.c_[P[:, 0], Y, P[:, 1]]; rad = .0088 + .0135 * np.clip(far / .55, 0, 1) ** .7; S = K.Skin([-1.15 * R, -.10 if not tilt else -.24, -1.15 * R], [1.15 * R, tall + .32 * R + .08, 1.15 * R], .0048)
     X, Yg, Z = S.axes([0, 0, 0], S.D.shape); T = cKDTree(P); d2 = T.query(np.c_[X[:, 0, :].ravel(), Z[:, 0, :].ravel()])[0].reshape(X.shape[0], X.shape[2])      # the floor that closed between the arms: thin, and only where arms are
     top = level(X[:, 0, :], Z[:, 0, :]); th = .0085; S.join(np.s_[:, :, :], np.maximum(abs(Yg - (top + .002)[:, None, :]) - th, (d2 - o["arm"] * .62)[:, None, :]).astype(np.float32), .008)
     for i in range(1, n): S.cone(Q[par[i]] - [0, rad[par[i]] * .55, 0], Q[i] - [0, rad[i] * .55 * (far[i] > .03), 0], rad[par[i]], rad[i], .009)
-    foot = np.array([c[0] * .55, 0, .04 * R]); M = tall * .52; w = .043 * (R / .5) ** .7      # the stem leans in from its foot and opens into the arms: narrow, or the table reads as a mushroom
+    foot = np.array([c[0] * (.55 if not tilt else 1.12), 0, .04 * R]); M = tall * .52; w = .043 * (R / .5) ** .7      # the stem leans in from its foot and opens into the arms: narrow, or the table reads as a mushroom
     S.cone(foot + [0, -.03, 0], [c[0] * .8, M, .02 * R], w * 1.12, w * .92, .04); S.cone([c[0] * .8, M, .02 * R], [c[0], tall - .05, c[1]], w * .92, w * 1.05, .05)
     for k in range(7): j = 1 + k; e = Q[j] + (Q[j] - Q[0]) * [3.2, 0, 3.2]; e[1] = level(e[0], e[2]) - .022; S.cone([c[0], tall - .085, c[1]], e, w * .55, .020, .03)
-    for k in range(7): a = 2 * np.pi * (k + g.uniform(-.3, .3)) / 7; q = np.array([np.cos(a), 0, np.sin(a)]); S.cone(foot + [0, -.012, 0], foot + q * w * g.uniform(1.5, 2.3) + [0, -.034, 0], w * .85, .030, .06)
-    S.D = np.maximum(S.D, -(Yg + .055)).astype(np.float32)
+    for k in range(7): a = 2 * np.pi * (k + g.uniform(-.3, .3)) / 7; q = np.array([np.cos(a), 0, np.sin(a)]); S.cone(foot + MF @ [0, -.012, 0], foot + MF @ (q * w * g.uniform(1.5, 2.3) + [0, -.034, 0]), w * .85, .030, .06)
+    S.D = np.maximum(S.D, -((X - foot[0]) * nn[0] + Yg * nn[1] + .055)).astype(np.float32)
     # fingers: each stands where the others left room, straight up in the middle, leaning out and shorter toward the rim
     F0 = []; pool = P[g.permutation(n)] + g.normal(size=(n, 2)) * .006; pool = np.concatenate([pool, g.uniform(-R, R, (6000, 2))])
     ok = (np.hypot(*pool.T) < edge(np.arctan2(pool[:, 1], pool[:, 0])) - .030) & (T.query(pool)[0] < o["arm"] * .45); pool = pool[ok]; grid = {}
@@ -64,11 +66,13 @@ def build(shape, way="ember"):
     V, F = S.mesh(); V, F = K.biggest(V, F); V, Wm = K.relax(V, F, 4); N = K.normals(V, F)
     if ((V[F[:, 0]] * np.cross(V[F[:, 1]], V[F[:, 2]])).sum() < 0): F = F[:, ::-1]; N = K.normals(V, F)
     t = np.clip(V[:, 1] / (tall * .9), 0, 1)[:, None]; ax = foot * (1 - t) + np.array([c[0], 0, c[1]]) * t; q = V - ax; th = np.arctan2(q[:, 2], q[:, 0]); down = level(V[:, 0], V[:, 2]) - V[:, 1]      # ridges run up the stem and spread under the plate as its ribs do
-    rib = np.cos(9 * th + 1.1 * np.sin(V[:, 1] * 16 + ph[3])) * np.clip((down - .018) / .03, 0, 1) * np.clip(V[:, 1] / .03 + .4, 0, 1) * np.clip(1.25 - np.hypot(q[:, 0], q[:, 2]) / (3.2 * w), 0, 1); V = V + N * (.0062 * rib)[:, None]; V, Wm = K.relax(V, F, 1); N = K.normals(V, F)
+    rib = np.cos(9 * th + 1.1 * np.sin(V[:, 1] * 16 + ph[3])) * np.clip((down - .018) / .03, 0, 1) * np.clip((V - foot) @ nn / .03 + .4, 0, 1) * np.clip(1.25 - np.hypot(q[:, 0], q[:, 2]) / (3.2 * w), 0, 1); V = V + N * (.0062 * rib)[:, None]; V, Wm = K.relax(V, F, 1); N = K.normals(V, F)
     sky = H.open_water(S, V, N); allP = np.concatenate([s["P"] for s in shoots]); de, j = cKDTree(allP).query(V); back = np.concatenate(ages)[j]; new = np.exp(-(back / .0085) ** 1.6) * (de < .022)
     for _ in range(3): sky = .5 * sky + .5 * (Wm @ sky); new = .5 * new + .5 * (Wm @ new)
     heart, live, tip = map(K.srgb, WAYS[way]); top = np.clip((V[:, 1] - level(V[:, 0], V[:, 2]) + .004) / .012, 0, 1); stand = np.clip((V[:, 1] - level(V[:, 0], V[:, 2]) - .006) / (.75 * o["up"]), 0, 1); a = np.clip((sky - .18) / .50, 0, 1) ** 1.1 * (.22 + .78 * top) * (.62 + .38 * np.maximum(stand, np.clip(np.hypot(V[:, 0], V[:, 2]) / edge(np.arctan2(V[:, 2], V[:, 0])) * 5 - 4.2, 0, 1)))      # dark between the fingers, lit along the rim
     C = heart * (1 - a[:, None]) * (.80 + .20 * a[:, None]) + live * a[:, None]; t = (new * np.clip(.35 + sky, 0, 1))[:, None]; C = C * (1 - t) + tip * t; ramp = .5 * np.reshape(a, (-1, 1)) * (1 - t) + t
+    build.seat = nn
+    if tilt: V = V - foot      # the seat is where the stem stands
     build.info = dict(fingers=len(F0), rim=len(shoots) - len(F0), size=np.ptp(V, axis=0).round(2).tolist()); return dict(V=V, F=F, C=C, ramp=ramp, N=N, new=new, sky=sky)
 
 if __name__ == "__main__":
