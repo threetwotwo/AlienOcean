@@ -152,8 +152,9 @@ func _template(p: String) -> Node3D:
 	if cache.has(p): return cache[p]
 	var path := pieces_dir.path_join(p + ".glb")
 	if _style_piece(p): path = style_dir.path_join(p + ".glb")
-	if _baked_material(p) != null: path = _bake_dir(p).path_join(p + ".glb")   # the baked copy carries the bake's UVs
-	var sc := GlbLoader.load_scene(path)    # imported GLBs bring their LODs and shadow meshes
+	var baked := _baked_material(p) != null
+	if baked: path = _bake_dir(p).path_join(p + ".glb")   # the baked copy carries the bake's UVs
+	var sc := GlbLoader.load_scene(path, baked)    # imported GLBs bring their LODs and shadow meshes
 	if sc == null:
 		stats.missing.append(p); cache[p] = null; return null
 	cache[p] = sc

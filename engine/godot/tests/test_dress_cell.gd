@@ -6,6 +6,7 @@
 ## D7 the manifest's `schools` (v8 life): an entry with path/count/size/species/tether/anchor becomes that GameRoot school config
 ## (every point through to_world, a path school's home on its path); a manifest without `schools` -> TestLevel's fixed homes.
 ## D8 the sediment skirt's sand height is written to pieces that stand on sand only, never to a coral on a rock.
+## D9 a piece drawn with a normal map gets real tangents (along its UVs) when its file has none; the same load without asking must fail.
 ## Planted fault: a keep-clear volume moved onto the rock must be REPORTED (proves D3 can fail).
 extends SceneTree
 
@@ -71,9 +72,33 @@ func _run():
 	check("D3 keep-clear empty", d.keep_clear_report(space).is_empty(), str(d.keep_clear_report(space)))
 	d.manifest.keep_clear[0].at = [0.0, 3.0, 0.5]   # planted fault: the school volume inside the rock
 	check("D3 planted fault caught", not d.keep_clear_report(space).is_empty())
+	_tangent_checks()
 	_schools_checks()
 	print("DRESS CELL ", "PASS" if fails == 0 else "FAIL (%d)" % fails)
 	quit(1 if fails else 0)
+
+## Mean angle (deg) between a loaded sphere's tangents and its own u direction (round the axis), poles left out.
+func _tangent_error(tangents: bool) -> float:
+	var r := GlbLoader.load_scene(ProjectSettings.globalize_path(DIR).path_join("ball.glb"), tangents)
+	var a: Array = r.find_children("*", "MeshInstance3D", true, false)[0].mesh.surface_get_arrays(0); r.free()
+	var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]; var t = a[Mesh.ARRAY_TANGENT]
+	if t == null: return 180.0
+	var sum := 0.0; var n := 0
+	for i in v.size():
+		if absf(v[i].y) > 0.7: continue
+		sum += rad_to_deg(Vector3(t[i * 4], t[i * 4 + 1], t[i * 4 + 2]).angle_to(Vector3(v[i].z, 0.0, -v[i].x))); n += 1
+	return sum / n
+
+func _tangent_checks() -> void:
+	var arr := SphereMesh.new().get_mesh_arrays(); arr[Mesh.ARRAY_TANGENT] = null
+	for i in arr[Mesh.ARRAY_VERTEX].size(): arr[Mesh.ARRAY_VERTEX][i] *= 2.0   # radius 1 m
+	var m := ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr); _write("ball", {"ball": m})
+	var path := ProjectSettings.globalize_path(DIR).path_join("ball.glb"); var b := FileAccess.get_file_as_bytes(path)
+	var at := b.slice(20, b.decode_u32(12) + 20).get_string_from_ascii().find("\"TANGENT\"")   # Godot writes the frame it made up: hide it under a private name
+	if at >= 0: b[at + 21] = 95; var f := FileAccess.open(path, FileAccess.WRITE); f.store_buffer(b); f.close()
+	var on := _tangent_error(true); var off := _tangent_error(false)
+	check("D9 a normal-mapped piece reads its relief along its own UVs", on < 3.0, "%.2f deg" % on)
+	check("D9 planted fault: without the flag the frame is wrong", off > 10.0, "%.1f deg" % off)
 
 func _schools_checks() -> void:
 	var man := {"name": "ts", "anchor": {"x": 10.0, "z": -4.0, "yaw_deg": 90.0}, "items": [], "schools": [
