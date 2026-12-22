@@ -5,6 +5,14 @@ Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory inde
 day the milestone was reached.
 
 
+## The reef measured from random swimmer places, and outer islands grown by rule (22 Dec, "Make the reef look good from anywhere")
+- We judged the lagoon through a few fixed cameras, which see 39-66 % rock and reef. From random places in the garden the median is 18 %, and one view in six is empty (80 views, main c26a288).
+- tools/roam_views.gd + coherence_shots 0.7.0: AO_COH_ROAM="<seed>:<garden|flats>:<n>" films places drawn from a seed instead of the fixed cameras (AO_COH_ROAM_KEEP=1: both). AO_COH_SCAN=1 draws class mask and depth only, about 1 s a view after loading. tests/roam_check.py names the faults per view: EMPTY, BARREN, FLAT, BLOCKED.
+- Layout alone, about 20 s, no game: node tools/worldmaker/rules.js <manifest> <pieces> --roam <seed>:<zone>:<n>.
+- Root cause found: the place stops at its last rock. Looking in, no view is empty; looking out, 42 % are.
+- tools/worldmaker/grow_islands.js: patch-reef islands (a founder, then smaller heads down-current of it) that thin out with distance, keep the 3 m lanes, and stand in the approved pictures only behind what they could hide. On unseen places (seed 83, 80 views, two growths) empty views fall from 24 % to 6-8 %, flat ones from 41 % to 14-20 %. It writes a new manifest; the game's layout is unchanged until that wins its look and cost check.
+- Judge each round on a new seed; a seed used for tuning is spent.
+
 ## Seagrass can sway in the water's own current (22 Dec, lagoon surfaces thread, off by default)
 - AO_GRASS_FLOW=1: the blades answer the same current that carries the girl, the fish and the particles (LagoonCurrent), on the game clock, instead of two fixed sines. New core/world/plant_sway.gd + look/water_sway.gdshaderinc: the exact answer of a damped spring to each of the swell's 16 strongest waves, so nothing is stepped and nothing can jitter; a blade comes back to rest over about 3 s. Any rooted soft thing can use it. tests/test_plant_sway.gd (planted fault: no lag).
 - The lagoon's swell height is one setting, WorldRoot.swell_hs (0.03 m; AO_SWELL_HS for a trial), for the drawn sea and the current alike.
@@ -29,6 +37,13 @@ day the milestone was reached.
 - Style A's meadow now draws each blade the dressing tile was built with (root, comb, length, bend, width, colour), as the Blender key frame does. GrassField had kept only the roots and planted 30 mm straps. New: tools/lagoon_dress/grass_blades.py (writes world_dress/grass_blades.json), the bend in look/seagrass.gdshader, tests/test_grass_blades.gd.
 - Won blind against the straps in key, wide and gate, both runs (plans/look/v8/critic/critic_dec22_grass_floor_parity.md). 479,424 -> 205,552 triangles in the lagoon.
 - Known: near blades flicker slightly more than the straps did, so watch it on a clip. tests/test_grass_jitter.gd now covers the tile blades' bend (it had started its stand-in girl 40 cm too low, fixed). Old grass: AO_GRASS_STYLE=nemo. Supersedes the straps (nemo G2) as the default.
+## Style colour table off (22 Dec, look thread)
+- Style A's screen colour table (style_a_v7c_warm.png, A29) is off by default. It was drawn to pull the picture toward v7c's palette when the light under it was wrong; on today's water it took the red out of the darks and turned shaded rock green. AO_STYLE_LUT=1 = the table back.
+- Key at noon + TAA, median Lab a*, Blender r7ap / with / without: boulder shade -8.2 / -12.7 / -6.4, riser shade -8.5 / -13.2 / -8.1, shelf lip shade -9.5 / -13.9 / -9.7. Lit sand stays warm (b* 7.7 -> 7.1). L* moves under 1. Far water between the reefs turns bluer (rows 120-180 b* -21.7 -> -25.4, Blender -15.5): the table was hiding it; its cause is the missing horizon reflection, next.
+- Blind pair against Blender: closer in key, wide and gate in both runs, preferred in five of six (gate tied once).
+- Cost: one colour-table read per pixel less.
+- Also seen above water: the sky turns from teal to blue (the table had pulled it too).
+- Look check on main 11cbabb: all 7 LC1 refs re-approved (waterline above up to 3.4 dE, low view up to 6.9 dE, school 6.4 dE; lightness the same), LC3 green. LC2 18.1 (min 13.5), measured on main 3163eb7 with the mask film cut at 58 of 120 frames. Store: project files plans/look_refs/style_table_off/ (supersedes floor08_default/ and swell_period/).
 
 ## Fish maker: style A fins keep their rays (22 Dec, fish thread)
 - The game trevally's fins were flat blue shapes: the maker paints every ray and its relief, then the style export shrank the fin atlas to 32 px, 10 texels across a 20-ray fin. The density was read by area, where a falcate fin's narrow lobe counts as dense. Now it is read on the fin the atlas serves worst, and each ray's spacing keeps 4 texels (ao_style.fin_size): 304 px for the trevally, about 100 kB more in the near model. Mip maps still melt the rays away with distance, so nothing thin shimmers. No new geometry.
