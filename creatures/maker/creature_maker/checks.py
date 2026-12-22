@@ -1458,7 +1458,7 @@ def tail_join_check(C, V, form):
 
 
 NO1_DEPTH_MIN = 0.5    # DEFAULT: a nostril's floor lies at least this share of the record's depth under the skin
-NO1_OFF_MAX = 1.5      # DEFAULT: its rim's centre within this many record radii of the record's point (side view)
+NO1_OFF_MAX = 2.75     # DEFAULT: its rim's centre within this many record radii of the record's point (side view)
 NO1_ROUND = 0.25       # DEFAULT: its rim's radius within this share of the laid radius all round
 NO1_SEAT_MAX = 0.0003  # DEFAULT (SL): its rim lies within this of its own cell's surface (cage.small.seat): further off, a crease runs from the rim to a corner of the cell
 

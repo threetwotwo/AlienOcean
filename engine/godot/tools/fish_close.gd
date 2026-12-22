@@ -1,9 +1,9 @@
 ## Fish close-ups 0.1.0 (fish thread, 22 Dec 2026): one fish at arm's length in the game's own water (blockout pool, noon), the way the school
 ## draws it (fish/creature_school_mesh.gd meshes and materials), so eye, mouth and head are judged where a swimmer sees them.
 ## Run: AO_STYLE=nemo xvfb-run -a godot --path . --rendering-driver vulkan --script res://tools/fish_close.gd -- OUT_DIR ID[,ID...] [W H] [VIEWS]
-##   ID = a folder of assets/creatures, with "@0" to draw the plain level where the export has a near one (default: the nearest there is)
+##   ID = a folder of assets/creatures, with "@0", "@1" or "@2" to draw that level (default: the nearest there is)
 ##   VIEWS (default side,q,front,half,far): side / q / front fill the frame with the head (0.42 body lengths off: 0.25 m for a 60 cm fish, 0.11 m for a 25 cm one);
-##   half = the whole fish, 1.55 lengths off (0.9 m / 0.4 m); far = 6 lengths (3.6 m / 1.5 m).
+##   half = the whole fish, 1.55 lengths off (0.9 m / 0.4 m); far = 6 lengths (3.6 m / 1.5 m); school = 10 lengths, the nearest fish of the school view.
 ##   AO_CLOSE_SET="name=value,fins:name=value|name=value": shader values laid over the fish (body and fins, or the one named), each "|" part its own
 ##   picture _v0, _v1...: one light term off at a time in one run, for finding what draws a fault
 ## Out: OUT_DIR/<id>_<view>.png
@@ -12,7 +12,7 @@ extends SceneTree
 const CreatureMesh := preload("res://fish/creature_school_mesh.gd")
 const VIEWS := {        # direction from the fish to the eye (x = ahead of it), distance in body lengths, aim along the body (0 = snout)
 	"side": [Vector3(0.05, 0.02, 1), 0.42, 0.15], "q": [Vector3(0.75, 0.1, 0.72), 0.42, 0.12], "front": [Vector3(1, 0.04, 0.16), 0.42, 0.1],
-	"half": [Vector3(0.45, 0.12, 0.9), 1.55, 0.48], "far": [Vector3(0.3, 0.1, 1), 6.0, 0.48], "below": [Vector3(0.5, -0.5, 0.7), 0.7, 0.15]}
+	"half": [Vector3(0.45, 0.12, 0.9), 1.55, 0.48], "far": [Vector3(0.3, 0.1, 1), 6.0, 0.48], "school": [Vector3(0.1, 0.05, 1), 10.0, 0.48], "below": [Vector3(0.5, -0.5, 0.7), 0.7, 0.15]}
 const SETTLE := 48
 
 var out := ""
@@ -40,14 +40,14 @@ func _initialize() -> void:
 func _next() -> bool:
 	ji += 1
 	if ji >= jobs.size(): return false
-	var id: String = jobs[ji][0]; var plain := id.ends_with("@0"); var key := id.trim_suffix("@0")
+	var id: String = jobs[ji][0]; var at_lod := int(id.get_slice("@", 1)) if "@" in id else -1; var key := id.get_slice("@", 0)
 	if not assets.has(key): assets[key] = CreatureMesh.load_species(key)
 	var s: Dictionary = assets[key]
 	if s.is_empty(): push_error("no such fish: " + key); quit(2); return false
 	if shown != null: shown.queue_free()
 	var at: Vector3 = g.girl.body.global_position; at = Vector3(at.x + 3.0, g.world_root.water.level - 1.1, at.z + 3.0); var bl: float = s.bl_m
 	shown = MultiMeshInstance3D.new(); var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_custom_data = true
-	mm.mesh = s.meshes[0 if plain or s.meshes.size() < 4 else 3]; mm.instance_count = 1; mm.set_instance_transform(0, Transform3D(Basis().scaled(Vector3.ONE * bl), at)); mm.set_instance_custom_data(0, Color(0, 0, 0, 0))
+	mm.mesh = s.meshes[at_lod if at_lod >= 0 else (0 if s.meshes.size() < 4 else 3)]; mm.instance_count = 1; mm.set_instance_transform(0, Transform3D(Basis().scaled(Vector3.ONE * bl), at)); mm.set_instance_custom_data(0, Color(0, 0, 0, 0))
 	_set_terms(mm, String(jobs[ji][2]))
 	shown.multimesh = mm; shown.custom_aabb = AABB(at - Vector3.ONE, Vector3.ONE * 2.0); g.add_child(shown)
 	var v: Array = VIEWS[jobs[ji][1]]; var aim := at + Vector3((0.5 - v[2]) * bl, 0, 0)

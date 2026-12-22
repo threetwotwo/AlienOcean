@@ -2324,6 +2324,31 @@ def test_a_fish_photographed_with_its_mouth_open_gets_it_shut():
     assert np.allclose(np.interp([0.2, 0.5, 0.9], *b.T), np.interp([0.2, 0.5, 0.9], *gape.T), atol=2e-3)
 
 
+def test_the_mesh_follows_a_bones_edge_laid_across_its_rows():
+    """near._ride: a line at a slant over a grid gets vertices of its own (none before), each with its place on the maps, no face turned, what is held stays."""
+    from creature_maker.cage.near import _ride
+    from creature_maker.mesh import SKIN_TAGS
+    n = 12; g = np.arange(n) / n; V = np.array([[x, y, 0.0] for y in g for x in g]); F = [[i * n + j, i * n + j + 1, (i + 1) * n + j + 1, (i + 1) * n + j] for i in range(n - 1) for j in range(n - 1)]
+    uv = [V[f][:, :2] * 0.5 + 0.1 for f in F]; T = [next(iter(SKIN_TAGS))] * len(F); line = lambda P: P[:, 0] - 0.37 * P[:, 1] - 0.313; held = np.zeros(len(V), bool); held[4 * n + 5] = True
+    W, U = _ride(V, F, uv, T, held, [line]); X = W @ V; on = np.abs(line(X)) < 1e-9
+    assert (np.abs(line(V)) < 1e-9).sum() == 0 and on.sum() >= n - 1 and np.allclose(X[held], V[held])
+    assert all(np.allclose(u, X[f][:, :2] * 0.5 + 0.1) for f, u in zip(F, U))
+    q = X[np.array(F)]; assert (np.cross(q[:, 2] - q[:, 0], q[:, 3] - q[:, 1])[:, 2] > 0).all() and np.abs(X - V).max() <= 0.5 / n + 1e-9
+
+
+def test_a_gill_slit_lies_shut_under_its_cover():
+    """near._gill_shut: the slit's rear (body) rim goes to the cover's edge and just under it; the cover's edge and the slit's ends stay; a wide opening stays open."""
+    from creature_maker.cage.near import TUCK, _gill_shut
+    from creature_maker.mesh import SKIN_TAGS
+    n = 24; a = 2 * np.pi * np.arange(n) / n
+    def slit(w):
+        r = lambda k, z: np.c_[0.3 + w * k * np.sin(a), 0.1 * k * np.cos(a), np.full(n, 0.05 + z)]; V = np.r_[r(1.0, 0), r(1.8, 0), r(0.8, -0.02)]; q = lambda o: [[i, (i + 1) % n, o + (i + 1) % n, o + i] for i in range(n)]
+        VN = np.tile([0.0, 0.0, 1.0], (len(V), 1)); return V, _gill_shut(V, VN, q(n) + q(2 * n), [next(iter(SKIN_TAGS))] * n + ['gill'] * n)
+    V, D = slit(0.004); body = V[:n, 0] > 0.3 + 1e-6; X = V + D
+    assert np.allclose(D[:n][~body], 0) and np.allclose(D[n:], 0) and np.allclose(X[:n][body][:, 2], 0.05 - TUCK) and (X[:n][body][:, 0] <= 0.3 + 1e-6).all()
+    assert np.allclose(slit(0.05)[1][n // 4], 0)
+
+
 def test_a_mouths_rim_is_cut_into_two_jaws_at_its_corners():
     """near._jaws: the rim's higher arc is the upper jaw's whatever the skin beside single vertices says; a rim that is not one loop keeps the guess."""
     from creature_maker.cage.near import _jaws

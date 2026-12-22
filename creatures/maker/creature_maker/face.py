@@ -20,9 +20,10 @@ LIP_TOP = 0.42     # DEFAULT: ... never over this share of the snout's height ab
 LIP_LEN = (0.16, 0.18)     # DEFAULT: ... nor over these shares of the jaw's length (upper, lower): a tiny mouth has thin lips
 LIP_PROUD = 0.3    # DEFAULT: how far a roll stands out of the skin, x its radius
 FOLD = 0.45        # DEFAULT: depth of the gum fold behind the rolls, x the larger roll's radius
-CHEEK = 0.012      # DEFAULT: height of the cheek's mound
-COVER, PREOP = 0.0085, 0.0045      # DEFAULT: step at the gill cover's and the preopercle's free edge
-EDGE = 0.012       # DEFAULT: width of those steps (soft skin over bone, not a cut)
+CHEEK = 0.004      # DEFAULT: height of the cheek's mound (CC0 scans of giant and bigeye trevally and a snapper, 22 Dec: the whole cheek has 0.15-0.23 % SL of relief at 2 % SL; 0.012 drew 0.53)
+COVER, PREOP = 0.003, 0.0012      # DEFAULT: step at the gill cover's and the preopercle's free edge (the same scans: 0.23 and under 0.15 % SL; skin runs over both bones)
+EDGE = 0.007       # DEFAULT: width of those steps (soft skin over bone, not a cut), all of it behind the bone's own edge, which stands at full height
+MAXI_W = 0.005     # DEFAULT: ... and how wide its edge's slope is: a sheer step cannot be carried by the near level's quads and came out in teeth
 MAXI = 0.0025      # DEFAULT: how far the maxilla's bar stands out of the skin
 CORNER = 0.8       # DEFAULT: from this share of the jaw's length on the two lips grow into one at the corner
 ROOT, ROOT_W = 0.006, 0.6     # DEFAULTS: the muscle lobe at the flank fin's root: height, half width x half the root's length
@@ -104,11 +105,15 @@ class Face:
         T[:, 1] += SEAM * np.asarray(up); T[:, 2] *= np.where(P[:, 2] < 0, -1, 1)
         return T, best, 1 - sstep((u - CORNER) / (0.97 - CORNER))
 
+    def edge(self, Q, C):
+        """signed distance to a plate's free edge C (pre, rear), seen from the side (+ in front of it); nan past its ends, where its step has no height."""
+        a, _, u = edge_side(np.asarray(Q, float)[:, :2], C); return np.where((u > 0.03) & (u < 0.97), a, np.nan)
+
     def relief(self, Q):
         """height over the loft of what lies under the skin of the head's side: the cheek's muscle, the two covers' edges."""
         p = Q[:, :2]; R = CHEEK * np.exp(-1.3 * (((p - self.cheek_c) / self.cheek_r) ** 2).sum(1))
         for C, h, k, w1 in ((self.pre, PREOP, 0.02, 0.3), (self.rear, COVER, 0.045, 0.35)):
-            a, far, u = edge_side(p, C); R += h * sstep((a + EDGE / 2) / EDGE) * np.exp(-np.maximum(far - 0.03, 0) / k) * sstep(u / 0.35) * sstep((1 - u) / w1)
+            a, far, u = edge_side(p, C); R += h * sstep((a + EDGE) / EDGE) * np.exp(-np.maximum(far - 0.03, 0) / k) * sstep(u / 0.35) * sstep((1 - u) / w1)
         if self.root is not None:
             c, h = self.root; L2 = h @ h; q = p - c; t = q @ h / L2; w = (q[:, 0] * h[1] - q[:, 1] * h[0]) / np.sqrt(L2) / (ROOT_W * np.sqrt(L2))
             R = R + ROOT * np.exp(-1.4 * ((t / 1.15) ** 4 + w ** 2))
@@ -123,6 +128,6 @@ class Face:
             du, _ = tube(q, self.Cu, self.ru); dl, _ = tube(q, self.Cl, self.rl); dm, um = tube(q, self.M, np.zeros(len(self.M))); rm = self.rm
             if jaw is not None: j = np.reshape(jaw, -1)[m] * (1 - sstep((um - CORNER) / (0.97 - CORNER))); du = du + rm * np.maximum(-j, 0); dl = dl + rm * np.maximum(j, 0)
             b = b + FOLD * rm * (1 - sstep((dm - 1.6 * rm) / (1.4 * rm))) * (1 - 0.5 * sstep((um - 0.75) / 0.25))
-            bar, _ = tube(q * [1, 1, 0], self.mx, self.mxr); b = smin(b, np.maximum(bar, np.abs(d0[m]) - MAXI), 0.01)
+            bar, _ = tube(q * [1, 1, 0], self.mx, self.mxr); b = b - MAXI * sstep((0.5 * MAXI_W - bar) / MAXI_W) * sstep(q[:, 2] / 0.004)
             out[m] = smin(b, smin(du, dl, 0.0004), 0.45 * rm)
         return out.reshape(sh)

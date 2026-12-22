@@ -386,7 +386,7 @@ void fragment() {
 		f += (1.0 - f) * pow(1.0 - nv, 5.0) * (1.0 - cl_small);
 		vec3 rr = reflect(-vw, pn);
 		vec3 env;
-		if (mirror_lobe > 0.0) {
+		if (mirror_lobe + mirror_lobe_small * cl_small > 0.0) {      // (either share: with the near one at 0 the far one was never read, and a school lost its pale flanks, 22 Dec)
 			// round A12b: the rough mirror's vertical fan (see mirror_lobe)
 			float w = min(mirror_lobe + mirror_lobe_px * length(fwidth(normalize(cl_pn))) + mirror_lobe_small * cl_small, 1.2);
 			vec2 hz = normalize(rr.xz + vec2(1e-5, 0.0)); float el = asin(clamp(rr.y, -1.0, 1.0));

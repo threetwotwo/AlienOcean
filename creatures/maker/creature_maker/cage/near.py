@@ -20,6 +20,7 @@ SCAN = 12                 # DEFAULT: samples a reach on the way to the form (0.1
 LINING = 0.05             # DEFAULT: a lining goes with its rim, dying out over this depth (many times any rim's move, so it cannot fold), and the throat stays
 UNDER = 0.002             # DEFAULT: how deep under the skin a lining lies at least (half its way to the rim, up to this)
 TOOTH_IN = 0.0015         # DEFAULT: how far behind the closed lips' seam a tooth stands
+TUCK, SHUT_MAX = 0.0006, 0.012     # DEFAULTS: how far under its cover's edge the gill slit's body rim lies; a rim further off than this is no closed slit
 EVEN = 6                  # DEFAULT: rounds of evening out folded spots at most
 FOLD_EPS = 0.0004         # NUM: step the field's slope at the skin is read over
 FOLD_AT = ((0.004, 0.6), (0.01, 0.35), (0.022, 0.05))     # DEFAULT: distances over the skin at which a fold's shade is felt, and their shares
@@ -73,6 +74,72 @@ def _split(V, faces, uv, tags, cut):
                 if es[i] in ep: g.append(ep[es[i]]); h.append(mid[i])
             F2.append(g); U2.append(np.array(h)); T2.append(tags[k]); up.append(k)
     return csr_matrix((val, (row, col)), shape=(n, len(V))), F2, U2, T2, np.array(up)
+
+
+def _rims(faces, tags, inner):
+    """the closed loops of edges the skin shares with a lining (inner = its tag)."""
+    kinds, nb = {}, {}
+    for f, t in zip(faces, tags):
+        for a, b in zip(f, f[1:] + f[:1]): kinds.setdefault((a, b) if a < b else (b, a), []).append(t)
+    for (a, b), t in kinds.items():
+        if inner in t and any(x in SKIN_TAGS for x in t): nb.setdefault(a, []).append(b); nb.setdefault(b, []).append(a)
+    loops, seen = [], set()
+    for v0 in sorted(nb):
+        if v0 in seen or any(len(nb[v]) != 2 for v in nb): continue
+        loop, prev = [v0], None
+        while True:
+            n = next(x for x in nb[loop[-1]] if x != prev); prev = loop[-1]
+            if n == v0: break
+            loop.append(n)
+        seen.update(loop); loops.append(loop)
+    return loops
+
+
+def _ride(V, faces, uv, tags, held, lines):
+    """the mesh follows a bone's edge under the skin: where a line (a function: points -> signed distance to it) crosses an edge of the skin, the
+    vertex nearer the crossing slides along that edge on to it, its place on the maps with it. (A step laid over rows that cross it at a slant came
+    out as a flight of stairs: the damsel's and the butterflyfish's cheek, 22 Dec 2026.) -> (weights new x old, uv)"""
+    corner, go = {}, {}
+    for k, (f, t) in enumerate(zip(faces, tags)):
+        if t in SKIN_TAGS:
+            for i, v in enumerate(f): corner.setdefault(v, []).append((k, i))
+    one = {v: all(np.abs(uv[k][i] - uv[c[0][0]][c[0][1]]).max() < 1e-9 for k, i in c) for v, c in corner.items()}      # (a vertex on a map's seam stays)
+    vs = np.array(sorted(corner), int)
+    for line in lines:
+        a = np.full(len(V), np.nan); a[vs] = line(V[vs])
+        for k, (f, t) in enumerate(zip(faces, tags)):
+            if t not in SKIN_TAGS: continue
+            for i, v in enumerate(f):
+                for j in ((i + 1) % len(f), i - 1):
+                    w = f[j]
+                    if a[v] * a[w] < 0:
+                        u = a[v] / (a[v] - a[w]); far = u * np.linalg.norm(V[w] - V[v])
+                        if u <= 0.5 and one[v] and not held[v] and (v not in go or far < go[v][0] - 1e-12): go[v] = (far, w, u, u * (np.asarray(uv[k][j], float) - uv[k][i]))
+    row, col, val = list(range(len(V))), list(range(len(V))), np.ones(len(V)); uv = [np.array(q, float) for q in uv]
+    for v, (_, w, u, d) in go.items():
+        val[v] = 1 - u; row.append(v); col.append(w)
+        for k, i in corner[v]: uv[k][i] = uv[k][i] + d
+    return csr_matrix((np.r_[val, [go[v][2] for v in go]], (row, col)), shape=(len(V),) * 2), uv
+
+
+def _gill_shut(V, VN, faces, tags):
+    """how the gill slits' body rims move so each lies shut under its cover: a fish at rest holds the cover down on the body (CC0 scans: a crease and a low
+    step, no gap; the cage leaves its slit a lens, and at half a metre that lens is a black cut). -> D (n, 3)"""
+    D = np.zeros_like(V)
+    for loop in _rims(faces, tags, 'gill'):
+        P = V[loop]; i = int(np.argmax(P[:, 1])); j = int(np.argmax(np.linalg.norm(P - P[i], axis=1))); i, j = sorted((i, j)); arc = np.zeros(len(loop), bool); arc[i:j + 1] = True
+        if P[arc, 0].mean() > P[~arc, 0].mean(): arc = ~arc          # the cover's edge is the forward one
+        L = np.array(loop); A, B = L[arc], [v for v, a in zip(loop, arc) if not a]; end = {loop[i], loop[j]}; order = [k for k in range(len(loop)) if arc[k]]
+        for v in B:
+            if v in end: continue
+            best = None
+            for a in order:
+                b = (a + 1) % len(loop)
+                if not (arc[b]): continue
+                e = P[b] - P[a]; t = np.clip((V[v] - P[a]) @ e / (e @ e + 1e-15), 0, 1); X = P[a] + t * e; d = np.linalg.norm(V[v] - X)
+                if best is None or d < best[0]: best = (d, X - TUCK * VN[loop[a]])
+            if best is not None and best[0] < SHUT_MAX: D[v] = best[1] - V[v]
+    return D
 
 
 def _jaws(V, faces, tags, lip, guess):
@@ -137,6 +204,7 @@ def build(C, V0, form, face):
         keep = far < 0.03; side[lip] = jaw; lip, T, share = lip[keep], T[keep], share[keep]; shut[lip] = T - V[lip]; pinned[lip[share > 0.5]] = True; V[lip] = T
         for _ in range(8): m = (side == 0) & on_skin; side[m] = np.sign((A[m] @ side) * (np.abs(A[m] @ side) > 0))     # ... and the skin beside it belongs to that jaw's roll: the two touch, and a vertex sent out along its normal landed on the other one
         V = V + follow(V, shut)
+    W, uv = _ride(V, faces, uv, tags, held | pinned, [lambda P, C=C: np.where(P[:, 0] < end, face.edge(P, C), np.nan) for C in (face.pre, face.rear)]); V = W @ V; S = W @ S
     for reach in REACH:
         N = vnormals(V, faces); D = np.zeros_like(V); go = np.where(~held)[0]; D[go] = snap(V[go], N[go], lambda P: face.sd(P, side[go]), reach, n=SCAN, it=14) - V[go]
         ok = ~held; ok[go] = np.linalg.norm(D[go], axis=1) < 0.98 * reach; D[~ok] = 0; lost = int((~ok).sum() - held.sum()); free = np.where(~ok & ~pinned)[0]
@@ -144,6 +212,7 @@ def build(C, V0, form, face):
         for _ in range(40): D[free] = (near_skin @ D) / cnt        # a rim goes with the skin beside it (finish.snap_to_form's rule) ...
         D = D + follow(V, D)                                       # ... and the lining with its rim (or it stood through a lip that had moved: a comb of slivers)
         V = V + D
+    G = _gill_shut(V, vnormals(V, faces), faces, tags); V = V + G + follow(V, G)
     # where a face still looks the wrong way (the snapper's mouth corner: rows crowd in where two lips meet) the vertices round it slide along the
     # form to even places
     sf = np.array([k for k, t in enumerate(tags) if t in SKIN_TAGS and len(faces[k]) == 4]); Q = np.array([faces[k] for k in sf]); near_skin = A.multiply(on_skin[None]).tocsr(); cnt = np.maximum(np.asarray(near_skin.sum(1)).ravel(), 1)[:, None]
