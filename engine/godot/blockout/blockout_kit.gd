@@ -20,6 +20,9 @@
 ##  water    pool {depth=20, size=200, waves, current} . lagoon_pool (pool, depth 2.4) . swim_wall (pool, rock wall at x = 1)
 ##  (reflex) lip {h=0.07, d=0.14}: a low kerb across her path at z = -2, to catch a toe on
 ##  rest     stool {h=0.45} . bench {h=0.45} . bunk {top=0.5, clear=0.9}
+##  reef     heightfield {nx, nz, cell, h: heights row by row, x0, z0}: real ground on a grid, one mesh + a height map shape
+##           . coral {form = table | thicket | dome | fan | pillar | bommie, r, h, seed}: a plain body of a coral's real size and outline
+##             (22 Dec, grey garden: enough to judge room, lines of sight and what hides behind what; nothing about its look)
 ##  actors   ride {species="" | dolphin | humpback | whale_shark | manta | turtle, scale=1, depth=20, speed=2.5 (generic)}
 ##           . senses
 ## The water surface thread owns the reef drop-off / terrain LOOK stress world (core/world/bathymetry.gd); the ledge and
@@ -35,7 +38,7 @@ const GREY_SHADER := preload("res://blockout/blockout_grey.gdshader")
 
 const KINDS := ["ramp", "ramp_side", "step", "stairs", "ledge", "drop", "gap", "beam", "rough", "shore", "wall",
 	"wall_corner", "overhang", "mantle", "ceiling", "cave", "tube", "pool", "lagoon_pool", "stool", "bench", "bunk",
-	"ride", "senses", "swim_wall", "lip"]
+	"ride", "senses", "swim_wall", "lip", "heightfield", "coral", "rock"]
 const WATER_KINDS := ["shore", "pool", "lagoon_pool", "ceiling", "cave", "tube", "ride", "swim_wall"]
 
 static var _grey: ShaderMaterial = null
@@ -292,6 +295,15 @@ static func build(world: Node3D, kind: String, p: Dictionary = {}) -> Dictionary
 			s.sound_period = 3.0; s.sound_len = 0.5
 			r.pois.append(s)
 			mark(r, world, "start", Vector3(0, 0, 0))
+		"heightfield":
+			_heightfield(world, p)
+			mark(r, world, "start", Vector3(0, field_height(p, 0.0, 0.0), 0) if p.has("h") else Vector3.ZERO)
+		"coral":
+			_coral(world, String(p.get("form", "dome")), float(p.get("r", 1.0)), float(p.get("h", p.get("r", 1.0))), int(p.get("seed", 1)))
+			mark(r, world, "start", Vector3(0, 0, float(p.get("r", 1.0)) + 1.5))
+		"rock":
+			_rock(world, p)
+			mark(r, world, "start", Vector3(0, 0, 3))
 		_:
 			push_error("BlockoutKit: unknown kind '%s' (known: %s)" % [kind, ", ".join(KINDS)])
 	return r
@@ -357,3 +369,138 @@ static func _rough(world: Node3D, seed_: int, lo: float, hi: float) -> void:
 	sb.collision_layer = 1
 	world.add_child(sb)
 	box(world, Vector3(0, -0.75, -4), Vector3(16, 1.0, 20))   # solid under the skin (nothing falls through a seam)
+
+# ---------------------------------------------------------------- reef (22 Dec 2026)
+## Height of a heightfield's ground at x, z (its own frame), bilinear.
+static func field_height(p: Dictionary, x: float, z: float) -> float:
+	var nx: int = p.nx; var nz: int = p.nz; var c: float = p.get("cell", 1.0)
+	var u := clampf((x - float(p.x0)) / c, 0.0, nx - 1.001); var v := clampf((z - float(p.z0)) / c, 0.0, nz - 1.001)
+	var i := int(u); var j := int(v); var h: PackedFloat32Array = p.h
+	return lerpf(lerpf(h[j * nx + i], h[j * nx + i + 1], u - i), lerpf(h[(j + 1) * nx + i], h[(j + 1) * nx + i + 1], u - i), v - j)
+
+static func _heightfield(world: Node3D, p: Dictionary) -> void:
+	if not (p.get("h") is PackedFloat32Array): p = {"nx": 21, "nz": 21, "cell": 1.0, "x0": -10.0, "z0": -10.0, "h": _wavy(21, 21)}   # the kit test builds every kind bare
+	var nx: int = p.nx; var nz: int = p.nz; var c: float = p.get("cell", 1.0); var h: PackedFloat32Array = p.h
+	var vs := PackedVector3Array(); var ns := PackedVector3Array(); var ix := PackedInt32Array()
+	vs.resize(nx * nz); ns.resize(nx * nz)
+	for j in nz:
+		for i in nx:
+			var k := j * nx + i
+			vs[k] = Vector3(float(p.x0) + i * c, h[k], float(p.z0) + j * c)
+			var dx := (h[j * nx + mini(i + 1, nx - 1)] - h[j * nx + maxi(i - 1, 0)]) / (2.0 * c)
+			var dz := (h[mini(j + 1, nz - 1) * nx + i] - h[maxi(j - 1, 0) * nx + i]) / (2.0 * c)
+			ns[k] = Vector3(-dx, 1.0, -dz).normalized() if is_finite(dx + dz) else Vector3.UP
+			if is_nan(h[k]): vs[k].y = 0.0
+	for j in nz - 1:
+		for i in nx - 1:
+			var a := j * nx + i
+			if is_nan(h[a] + h[a + 1] + h[a + nx] + h[a + nx + 1]): continue      # a hole (a cave mouth): no ground, and Jolt leaves it open too
+			ix.append_array([a, a + 1, a + nx, a + 1, a + nx + 1, a + nx])
+	# the sea floor goes on past the level's edge, falling away: without it the end of the ground is a bright slit on the horizon (to look at, not to swim to)
+	var rim := []; for i in nx: rim.append(Vector2i(i, 0))
+	for j in range(1, nz): rim.append(Vector2i(nx - 1, j))
+	for i in range(nx - 2, -1, -1): rim.append(Vector2i(i, nz - 1))
+	for j in range(nz - 2, 0, -1): rim.append(Vector2i(0, j))
+	var far: float = p.get("beyond", 300.0); var base := vs.size()
+	for q: Vector2i in rim:
+		var out := Vector3(float(q.x == nx - 1) - float(q.x == 0), -0.13, float(q.y == nz - 1) - float(q.y == 0))
+		vs.append(vs[q.y * nx + q.x] + out * far); ns.append(Vector3.UP)
+	for k in rim.size():
+		var k2 := (k + 1) % rim.size(); var a := int(rim[k].y) * nx + int(rim[k].x); var b := int(rim[k2].y) * nx + int(rim[k2].x)
+		if far > 0.0 and not is_nan(h[a] + h[b]): ix.append_array([a, base + k, b, b, base + k, base + k2])
+	var arr := []; arr.resize(Mesh.ARRAY_MAX); arr[Mesh.ARRAY_VERTEX] = vs; arr[Mesh.ARRAY_NORMAL] = ns; arr[Mesh.ARRAY_INDEX] = ix
+	var m := ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	var sb := StaticBody3D.new(); sb.name = "Ground"; sb.collision_layer = 1
+	var mi := MeshInstance3D.new(); mi.mesh = m; mi.material_override = grey_material(); sb.add_child(mi)
+	# Godot's height map shape is centred on its body with 1 m cells: scaled to the cell, moved to the grid's middle
+	var hm := HeightMapShape3D.new(); hm.map_width = nx; hm.map_depth = nz; hm.map_data = h if c == 1.0 else _scaled(h, 1.0 / c)
+	var cs := CollisionShape3D.new(); cs.shape = hm; cs.scale = Vector3.ONE * c
+	cs.position = Vector3(float(p.x0) + (nx - 1) * c * 0.5, 0, float(p.z0) + (nz - 1) * c * 0.5)
+	sb.add_child(cs); world.add_child(sb)
+
+## Real rock as a grey shape: a mesh file written by tools/blockout/cave_level.py (gzip in base64: nv, nt as int32, then nv x 3
+## int16 cm, nv x 3 int8 normals, nt x 3 uint16; x east, y north, z up), solid from both sides. Without a file: a small arch of boxes.
+static func _rock(world: Node3D, p: Dictionary) -> void:
+	if not p.has("file"):
+		box(world, Vector3(-1.5, 1.0, 0), Vector3(0.8, 2.0, 0.8)); box(world, Vector3(1.5, 1.0, 0), Vector3(0.8, 2.0, 0.8)); box(world, Vector3(0, 2.3, 0), Vector3(3.8, 0.6, 0.8)); return
+	var raw := Marshalls.base64_to_raw(FileAccess.get_file_as_string(p.file).strip_edges()).decompress_dynamic(-1, FileAccess.COMPRESSION_GZIP)
+	var nv := raw.decode_s32(0); var nt := raw.decode_s32(4)
+	var vs := PackedVector3Array(); var ns := PackedVector3Array(); var ix := PackedInt32Array(); var fs := PackedVector3Array()
+	vs.resize(nv); ns.resize(nv); ix.resize(nt * 3); fs.resize(nt * 3)
+	var o := 8; var q := 8 + nv * 6; var w := q + nv * 3
+	for k in nv:
+		vs[k] = Vector3(raw.decode_s16(o + k * 6) * 0.01, raw.decode_s16(o + k * 6 + 4) * 0.01, -raw.decode_s16(o + k * 6 + 2) * 0.01)
+		ns[k] = Vector3(raw.decode_s8(q + k * 3), raw.decode_s8(q + k * 3 + 2), -raw.decode_s8(q + k * 3 + 1)) / 127.0
+	for k in nt:                                  # Godot's front faces run clockwise
+		for j in 3:
+			var i := raw.decode_u16(w + (k * 3 + [0, 2, 1][j]) * 2); ix[k * 3 + j] = i; fs[k * 3 + j] = vs[i]
+	var arr := []; arr.resize(Mesh.ARRAY_MAX); arr[Mesh.ARRAY_VERTEX] = vs; arr[Mesh.ARRAY_NORMAL] = ns; arr[Mesh.ARRAY_INDEX] = ix
+	var m := ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	var sb := StaticBody3D.new(); sb.name = "Rock"; sb.collision_layer = 1
+	var mi := MeshInstance3D.new(); mi.mesh = m; mi.material_override = grey_material(); sb.add_child(mi)
+	var cp := ConcavePolygonShape3D.new(); cp.backface_collision = true; cp.set_faces(fs)
+	var cs := CollisionShape3D.new(); cs.shape = cp; sb.add_child(cs); world.add_child(sb)
+
+static func _scaled(h: PackedFloat32Array, k: float) -> PackedFloat32Array:
+	var o := h.duplicate()
+	for i in o.size(): o[i] *= k
+	return o
+
+static func _wavy(nx: int, nz: int) -> PackedFloat32Array:
+	var o := PackedFloat32Array()
+	for j in nz:
+		for i in nx: o.append(0.4 * sin(i * 0.6) * cos(j * 0.5))
+	return o
+
+## One plain coral, foot at the origin. All its parts are one mesh; collision is a few simple solids (a thicket stops her at
+## its outline: she cannot swim into the branches).
+static func _coral(world: Node3D, form: String, r: float, h: float, seed_: int) -> void:
+	var rng := RandomNumberGenerator.new(); rng.seed = seed_
+	var sb := StaticBody3D.new(); sb.name = "Coral_" + form; sb.collision_layer = 1
+	var st := SurfaceTool.new()
+	var add := func(m: PrimitiveMesh, xf: Transform3D) -> void: st.append_from(m, 0, xf)
+	var cyl := func(top: float, bot: float, hh: float, seg := 14) -> CylinderMesh:
+		var m := CylinderMesh.new(); m.top_radius = top; m.bottom_radius = bot; m.height = hh; m.radial_segments = seg; m.rings = 1; return m
+	var ball := func(seg := 18) -> SphereMesh:
+		var m := SphereMesh.new(); m.radius = 1.0; m.height = 2.0; m.radial_segments = seg; m.rings = seg / 2; return m
+	var solid := func(shape: Shape3D, xf: Transform3D) -> void:
+		var cs := CollisionShape3D.new(); cs.shape = shape; cs.transform = xf; sb.add_child(cs)
+	var csh := func(rr: float, hh: float) -> CylinderShape3D:
+		var c := CylinderShape3D.new(); c.radius = rr; c.height = hh; return c
+	var I := Basis.IDENTITY
+	match form:
+		"table":      # a trunk and one or two flat plates, tilted a little
+			add.call(cyl.call(r * 0.22, r * 0.30, h, 10), Transform3D(I, Vector3(0, h * 0.5 - 0.2, 0)))
+			solid.call(csh.call(r * 0.26, h), Transform3D(I, Vector3(0, h * 0.5 - 0.2, 0)))
+			for k in 2 if r > 1.0 else 1:
+				var q := Transform3D(Basis.from_euler(Vector3(rng.randf_range(-0.10, 0.10), rng.randf() * TAU, rng.randf_range(-0.10, 0.10))), Vector3(rng.randf_range(-0.3, 0.3) * r * k, h - 0.1 - 0.42 * h * k, rng.randf_range(-0.3, 0.3) * r * k))
+				var rr := r * (1.0 if k == 0 else 0.62)
+				add.call(cyl.call(rr, rr * 0.90, 0.16, 26), q); solid.call(csh.call(rr, 0.16), q)
+		"thicket":    # staghorn: rods fanning out of one foot
+			for i in int(clampf(r * r * 26.0, 14, 130)):
+				var a := rng.randf() * TAU; var q := sqrt(rng.randf()) * r * 0.82
+				var lean := Vector3(cos(a), 0, sin(a)) * (0.25 + 0.55 * q / r) + Vector3(rng.randf_range(-0.2, 0.2), 1, rng.randf_range(-0.2, 0.2))
+				var y := lean.normalized(); var x := y.cross(Vector3(0.3, 0.1, 1)).normalized()
+				var L := h * rng.randf_range(0.65, 1.0) * (1.0 - 0.35 * q / r)
+				add.call(cyl.call(0.025, 0.05, L, 5), Transform3D(Basis(x, y, x.cross(y)), Vector3(cos(a) * q, 0, sin(a) * q) + y * L * 0.5))
+			solid.call(csh.call(r * 0.85, h * 0.75), Transform3D(I, Vector3(0, h * 0.375, 0)))
+		"fan":        # a flat fan across the current on a short stem
+			add.call(cyl.call(0.04, 0.07, h * 0.3, 6), Transform3D(I, Vector3(0, h * 0.15, 0)))
+			add.call(ball.call(20), Transform3D(Basis.from_scale(Vector3(r, h * 0.42, 0.035)), Vector3(0, h * 0.60, 0)))
+			var bs := BoxShape3D.new(); bs.size = Vector3(r * 1.5, h * 0.8, 0.08); solid.call(bs, Transform3D(I, Vector3(0, h * 0.58, 0)))
+		"pillar":     # rounded columns from one foot
+			for i in 3 + rng.randi() % 4:
+				var a := i * 2.4 + rng.randf(); var q := r * 0.55 * (0.0 if i == 0 else 1.0); var hh := h * (1.0 if i == 0 else rng.randf_range(0.45, 0.85)); var rr := r * rng.randf_range(0.26, 0.36)
+				var m := CapsuleMesh.new(); m.radius = rr; m.height = maxf(hh + rr, rr * 2.1); m.radial_segments = 12; m.rings = 4
+				var at := Transform3D(I, Vector3(cos(a) * q, (hh - rr) * 0.5, sin(a) * q)); add.call(m, at)
+				var c := CapsuleShape3D.new(); c.radius = rr; c.height = m.height; solid.call(c, at)
+		"bommie":     # an old coral head as big as a car: stacked, wider at the shoulder than at the foot, a flat top
+			for q in [[0.78, 0.00, 0.52, 0.0], [1.0, 0.48, 0.34, 0.12], [0.80, 0.80, 0.22, -0.10]]:
+				var hh: float = h * q[2]; var at := Vector3(r * q[3], h * q[1] + hh * 0.35, r * q[3] * 0.6)
+				add.call(ball.call(26), Transform3D(Basis.from_scale(Vector3(r * q[0], hh, r * q[0] * 0.92)), at))
+				solid.call(csh.call(r * float(q[0]) * 0.86, hh * 1.5), Transform3D(I, at))
+		_:            # dome: a boulder coral
+			add.call(ball.call(22), Transform3D(Basis.from_scale(Vector3(r, h, r)), Vector3(0, h * 0.12, 0)))
+			solid.call(csh.call(r * 0.9, h * 1.5), Transform3D(I, Vector3(0, h * 0.2, 0)))
+	var mi := MeshInstance3D.new(); mi.mesh = st.commit(); mi.material_override = grey_material(); sb.add_child(mi)
+	world.add_child(sb)

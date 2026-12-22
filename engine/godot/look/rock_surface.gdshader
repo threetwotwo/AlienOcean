@@ -27,6 +27,7 @@ uniform sampler2D bake_orm : hint_default_white, filter_linear_mipmap, repeat_di
 uniform float ao_albedo_k = 0.0;    // 0 = AO only in the fill (today); style nemo 0.85
 uniform float ao_albedo_pow = 1.6;
 uniform float use_bake_bc = 0.0;
+uniform vec3 coat_gain = vec3(1.0);   // the one warmth of all grown rocks (linear, on bake_bc); DressCell.GROWN_WARM
 uniform sampler2D det_a_bc : filter_linear_mipmap_anisotropic, repeat_enable;    // tops (rock: turf) / the coral's own tile
 uniform sampler2D det_a_orm : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D det_b_bc : filter_linear_mipmap_anisotropic, repeat_enable;    // walls (rock: crust); coral: same as a
@@ -36,6 +37,7 @@ uniform float tile_b = 0.30;
 uniform float mean_a = 0.432;     // the tile BC's own mean luminance (kf_family TEX_MEAN: turf 0.432, crust 0.462, coral 0.500)
 uniform float mean_b = 0.462;
 uniform float amount = 0.9;       // kf_family _detail amount (rock 0.9, coral 0.6)
+uniform float grain_shade_k = 0.0;   // 1 = the wall tile also in creases and under lips, by the baked AO (grown rocks, tools/reef_rock)
 uniform float top_mix = 1.0;      // 1 = rock (tile a on lit tops, b on walls), 0 = one tile everywhere
 uniform vec2 near_start_end = vec2(0.5, 6.0);   // v7c near0, near1
 uniform float near_mid_value = 0.45;
@@ -86,7 +88,7 @@ float near_curve(float d) {   // kf_family _near4 with a 2-tuple: 1 to near0, ne
 
 void fragment() {
 	MIRROR_CLIP(wpos)   // the planar mirror's cameras: nothing above the still level
-	vec3 alb = use_bake_bc > 0.5 ? texture(bake_bc, UV).rgb : COLOR.rgb;
+	vec3 alb = use_bake_bc > 0.5 ? texture(bake_bc, UV).rgb * coat_gain : COLOR.rgb;
 	float d = length(wpos - CAMERA_POSITION_WORLD);
 	float nk = near_curve(d) * amount;
 	vec3 opx = dFdx(opos), opy = dFdy(opos);   // uniform control flow: valid derivatives for the tiles' mips
@@ -101,6 +103,7 @@ void fragment() {
 		vec3 la = box_read(det_a_bc, det_a_orm, opos, n, tile_a, opx, opy);
 		vec3 lb = top_mix > 0.5 ? box_read(det_b_bc, det_b_orm, opos, n, tile_b, opx, opy) : la;
 		float topm = smoothstep(0.35, 0.80, wnorm.y) * top_mix + (1.0 - top_mix);
+		topm *= mix(1.0, smoothstep(0.45, 0.80, texture(bake_orm, UV).r), grain_shade_k);
 		float ra = la.x / mean_a * (0.70 + 0.60 * la.y), rb = lb.x / mean_b * (0.70 + 0.60 * lb.y);
 		float ratio = mix(rb, ra, topm);
 		alb *= 1.0 + (ratio - 1.0) * nk;

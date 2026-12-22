@@ -1,0 +1,142 @@
+#!/usr/bin/env python3
+"""soft_life.py 0.1.0: the reef's soft bodies: anemones, leather coral, pulsing coral. One builder, one record a species, used by the key frame pictures
+(Blender, fine) and by the game (three light levels), so both show the same animal.
+A soft body here = a fixed body (foot, stalk, disc) + many ARMS. An arm is a round tube along a curve that keeps its length: it leaves the body at the lean
+`foot`, ends at the lean `tip` (each a turn from upright, radians toward x and z), and its lean grows evenly between them. Everything that moves an arm (water,
+a swimmer, folding in when touched) only turns those two leans, so an arm bends and never stretches. The game does that on the GPU (fish-free, nothing stored:
+engine/godot/look/soft_life.gdshader) from the numbers this file writes beside each vertex; the picture bakes one moment of it.
+usage: soft_life.py OUT [species ...]   -> OUT/<species>/{soft,soft_LOD1,soft_LOD2}.glb
+Frame: metres, y up, standing on y = 0 (sunk 3 cm), real size. Vertex layout: see write().
+"""
+import json, os, struct, sys
+import numpy as np
+A = np.array
+
+def rgb(h): return A([int(h[i:i + 2], 16) / 255 for i in (1, 3, 5)])
+def ss(x, a, b): t = np.clip((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t)
+def mix(a, b, t): return a * (1 - t) + b * t
+
+# Sizes are of grown animals. disc: radius (m); height: how high the disc stands; stalk: the body's width at its narrowest, as a share of the disc;
+# fold: how much the margin waves, and in how many waves; drop: how far the margin hangs down (share of the radius); arms: length, thickness (radius), how
+# thick the end is against the middle; splay: lean of the outermost arms (rad); comb: how far the water's last push still leans neighbouring arms one way.
+SPECIES = {
+    # magnificent anemone (Heteractis magnifica): a wide folded disc on a bright smooth body, blunt fingers with pale swollen ends
+    "anemone_magnifica": dict(disc=.23, height=.15, stalk=.62, fold=(.15, 3, 7), drop=.36, bare=.13, arms=dict(n=520, len=.092, r=.0068, end=1.28, taper=.10), splay=1.75, droop=.55, comb=.42, wild=.17,
+        paint=dict(body=("#7c1f55", "#b8447e"), disc="#8a5a7e", arm=("#6f4a78", "#b58bb0", "#f4e2c0")), lod=[(1., 8, 5, 40, 20), (.42, 4, 4, 18, 8), (.13, 3, 3, 9, 4)]),
+    # long-armed anemone (Macrodactyla doreensis): few long soft arms that trail with the water, on a low body in the sand
+    "anemone_long": dict(disc=.13, height=.05, stalk=.85, fold=(.10, 3, 5), drop=.10, bare=.16, arms=dict(n=190, len=.17, r=.0050, end=.80, taper=.25), splay=1.0, droop=1.15, comb=1.05, wild=.20,
+        paint=dict(body=("#6a3a2c", "#9b5a3e"), disc="#8d7466", arm=("#6f5f58", "#bfa98f", "#f3e6cc")), lod=[(.70, 10, 5, 28, 12), (.35, 6, 4, 14, 6), (.22, 4, 3, 8, 3)]),
+    # toadstool leather coral (Sarcophyton): a fleshy folded cap on a thick stalk, furred with short fine polyps
+    "leather_toadstool": dict(disc=.20, height=.17, stalk=.42, fold=(.17, 3, 5), drop=.26, bare=.0, arms=dict(n=2600, len=.015, r=.0012, end=1.6, taper=.0), splay=1.25, droop=.10, comb=.25, wild=.22,
+        paint=dict(body=("#8a5f2c", "#d9a94e"), disc="#dcae52", arm=("#c4923f", "#ecc873", "#fff2c4")), lod=[(.36, 4, 4, 44, 20), (.12, 3, 3, 20, 9), (0., 0, 0, 10, 5)]),
+    # pulsing coral (Xenia): a clump of soft stalks, each ends in a hand of eight feathery fingers that open and close
+    "pulse_xenia": dict(hands=34, spread=.13, height=(.06, .13), stalk_r=.0055, arms=dict(n=8, len=.030, r=.0017, end=.8, taper=.25), splay=1.25, droop=.35, comb=.2, wild=.08,
+        paint=dict(body=("#8f5f7e", "#dba0bd"), disc="#dba0bd", arm=("#c9789f", "#f0b3cb", "#fff0f2")), lod=[(1., 7, 5, 8, 5), (.6, 4, 4, 6, 4), (.25, 3, 3, 4, 3)]),
+    # sun coral (Tubastraea): a tight clump of short orange cups, each with a ring of yellow fingers. It needs no sun: it eats drifting food, so it lives in
+    # caves and under ledges where the reef's other corals cannot (Gary 22 Dec: "corals do not grow in places where there aren't enough sun")
+    "sun_coral": dict(hands=44, spread=.15, height=(.018, .055), stalk_r=.0095, arms=dict(n=13, len=.017, r=.0017, end=.7, taper=.30), splay=1.15, droop=.30, comb=.0, wild=.10,
+        paint=dict(body=("#b8431a", "#f07a2a"), disc="#f07a2a", arm=("#f08a2c", "#ffb63c", "#ffe08a")), lod=[(1., 6, 4, 8, 5), (.6, 3, 3, 6, 4), (.25, 2, 3, 4, 3)]),
+}
+
+def noise(p, seed, f):      # smooth noise in about -1 .. 1 from summed sines
+    r = np.random.default_rng(seed); o = 0.
+    for _ in range(7): o = o + np.sin(p @ (r.normal(size=p.shape[-1]) * f) + r.uniform(0, 6.3))
+    return o / 2.6
+
+def margin(S, seed):      # the disc's shape: height and reach at (share of the radius, bearing)
+    r = np.random.default_rng(seed); a, k1, k2 = S["fold"]; ph = r.uniform(0, 6.3, 4); R, H, d = S["disc"], S["height"], S["drop"]
+    def f(q, an):
+        lobe = 1 + .13 * np.sin(k1 * an + ph[0]) * q + .06 * np.sin(k2 * an + ph[1]) * q
+        z = H + R * (.10 * q ** 2 - d * q ** 4 + a * q ** 3 * (np.sin(k1 * an + ph[2]) + .55 * np.sin(k2 * an + ph[3])))
+        return np.stack(np.broadcast_arrays(R * lobe * q * np.cos(an), np.maximum(z, .03), R * lobe * q * np.sin(an)), -1)
+    return f
+
+def grid(n, m, wrap=True):
+    i = np.arange(n * m).reshape(n, m); j = np.roll(i, -1, 1); a, b, c, d = i[:-1], i[1:], j[1:], j[:-1]
+    if not wrap: a, b, c, d = (q[:, :-1] for q in (a, b, c, d))
+    return np.concatenate([np.stack([a, b, c], -1).reshape(-1, 3), np.stack([a, c, d], -1).reshape(-1, 3)])      # counter-clockwise from outside: a game does not draw a skin from behind
+
+def facing(V):      # the share of the skin whose triangles turn the same way as its normals, by area
+    P, T = V["p"], V["tri"]; f = np.cross(P[T[:, 1]] - P[T[:, 0]], P[T[:, 2]] - P[T[:, 0]]); a = np.linalg.norm(f, axis=1); return float(a[(f * V["n"][T].sum(1)).sum(1) > 0].sum() / a.sum())
+
+def dirs(b):
+    m = np.linalg.norm(b, axis=-1, keepdims=True); k = np.sinc(m / np.pi); return np.stack([b[..., 0] * k[..., 0], np.cos(m[..., 0]), b[..., 1] * k[..., 0]], -1)
+GP = ((.069432, .173927), (.330009, .326073), (.669991, .326073), (.930568, .173927))
+def curve(foot, tip, L, h):      # where the arm is at the share h of its length (4-point Gauss over its directions): the shader's own sum
+    return (h * L)[..., None] * sum(w * dirs(foot + (tip - foot) * (h * g)[..., None]) for g, w in GP)
+def turn_to(t, x, z):      # an offset (x, 0, z) carried from upright to the direction t by the shortest turn
+    k = 1 / (1 + np.maximum(t[..., 1], -.98)); return np.stack([x * (1 - t[..., 0] ** 2 * k) - z * t[..., 0] * t[..., 2] * k, -(x * t[..., 0] + z * t[..., 2]), z * (1 - t[..., 2] ** 2 * k) - x * t[..., 0] * t[..., 2] * k], -1)
+
+def profile(a, h):      # an arm's thickness along it, metres: thick foot, even middle, a swollen or a thin end that closes round
+    r = a["r"] * (1 + a["taper"] * 1.6 * (1 - h) ** 2 - a["taper"] * h); r = r * mix(1., a["end"], ss(h, .55, .90)); c = 1 - np.clip((h - .93) / .07, 0, 1); return r * np.sqrt(np.clip(1 - (1 - c) ** 2, .0, 1)) + 1e-5
+
+def arms_of(S, seed, share):
+    """-> root, foot lean, tip lean, length, size, phase, tone, rank, the lean of the hand it belongs to; one row an arm.
+    rank 0..1 = the order in which arms stay when there are fewer of them: a coarser level holds the first ones of the finer level, so one turns into the other"""
+    r = np.random.default_rng(seed + 7); a = S["arms"]
+    if "hands" in S:
+        n = S["hands"]; keep = max(int(round(n * share)), 3); i = np.arange(n); an = i * 2.39996; q = np.sqrt((i + .5) / n); base = np.stack([np.cos(an) * q * S["spread"] * .55, 0 * q - .03, np.sin(an) * q * S["spread"] * .55], -1); H = mix(S["height"][1], S["height"][0], q ** 1.5) * r.uniform(.8, 1.1, n)
+        lean = np.stack([np.cos(an), np.sin(an)], -1) * (q * .75)[:, None] + r.normal(size=(n, 2)) * .10; order = np.argsort(r.random(n)); st = [(base[k], lean[k] * .5, lean[k] * 1.2, H[k] + .03, 6.2832 * np.mod(k * .381966, 1), (j + .5) / n) for j, k in enumerate(order[:keep])]; O = []
+        for h, (p, f, t, l, ph, rank) in enumerate(st):
+            top = p + curve(f[None], t[None], A([l]), A([1.]))[0]; d = dirs(t[None])[0]; m0 = np.arccos(np.clip(d[1], -1, 1)); up = A([d[0], d[2]]); up = up / (np.linalg.norm(up) + 1e-6) * m0
+            for k in range(a["n"]):
+                b = k / a["n"] * 6.2832 + ph; e = A([np.cos(b), np.sin(b)]); O.append((top - d * .002, up + e * S["splay"] * .75, up + e * (S["splay"] + S["droop"]), a["len"] * r.uniform(.92, 1.06) / share ** .15, 1. / share ** .3, ph, .5 + .35 * np.sin(h * 2.4), rank, up))
+        return st, O
+    n = int(a["n"]); i = np.arange(n); an = i * 2.39996 + r.normal(size=n) * .10; q = np.sqrt((i + .5) / n) * (1 - S["bare"]) + S["bare"]; q = np.minimum(q + r.normal(size=n) * .008, 1.); f = margin(S, seed); e = 1e-3; P = f(q, an); du = f(np.minimum(q + e, 1.02), an) - f(q - e, an); dv = f(q, an + e) - f(q, an - e); N = np.cross(dv, du); N /= np.linalg.norm(N, axis=1)[:, None]; N *= np.sign(N[:, 1:2] + .35)
+    m = np.arccos(np.clip(N[:, 1], -1, 1)); w = N[:, [0, 2]]; w = w / (np.linalg.norm(w, axis=1)[:, None] + 1e-6) * m[:, None]; out = np.stack([np.cos(an), np.sin(an)], -1); comb = np.stack([noise(P / S["disc"], seed + 1, 1.7), noise(P / S["disc"], seed + 2, 1.7)], -1) * S["comb"]
+    foot = w * .65 + out * (S["splay"] * .40 * q ** 2)[:, None] + comb * .35 + r.normal(size=(n, 2)) * S["wild"] * .5; tip = w * .55 + out * ((S["splay"] * .62 + S["droop"]) * q ** 1.6)[:, None] + comb + r.normal(size=(n, 2)) * S["wild"]
+    L = a["len"] * r.uniform(.80, 1.12, n) * (.78 + .30 * q); ph = 6.2832 * np.mod(noise(P / S["disc"], seed + 3, 1.2) * .5 + r.random(n) * .15, 1); tone = np.clip(.5 + .5 * noise(P / S["disc"], seed + 4, 2.2) * .7 + r.normal(size=n) * .15, 0, 1); keep = np.argsort(np.mod(i * .7548777, 1))[:int(round(n * share))]; s = 1 / max(share, .05) ** .42
+    # the order must not follow the spiral's own step (.618 of a turn, as it did at first), or fewer arms means a bald side
+    if len(keep) > 40: c = np.histogram(np.mod(an[keep], 6.28318), 8, (0, 6.28318))[0]; assert c.min() > .5 * c.mean(), f"arms on one side only: {c}"
+    return None, [(P[k] - N[k] * .003, foot[k], tip[k], L[k], s, ph[k], tone[k], (j + .5) / n, 0.) for j, k in enumerate(keep)]
+
+def build(name, lod=0, seed=1, fine=None):
+    """-> dict of arrays, one row a vertex, and the triangles. fine = (share of the arms, rings, sides, disc sides, disc rings) for a picture"""
+    S = SPECIES[name]; a = S["arms"]; share, nr, ns, m, k = fine or S["lod"][lod]; pt = S["paint"]; V = dict(p=[], n=[], root=[], h=[], foot=[], tip=[], L=[], ph=[], ox=[], oz=[], slope=[], col=[], open=[], rank=[], axis=[]); F = []; nv = 0
+    def put(P, N, C, root=0., h=0., foot=0., tip=0., L=0., ph=0., ox=0., oz=0., slope=0., open_=1., rank=0., axis=0.):
+        nonlocal nv; c = len(P)
+        for q, v, w in (("p", P, 3), ("n", N, 3), ("root", root, 3), ("h", h, 0), ("foot", foot, 2), ("tip", tip, 2), ("L", L, 0), ("ph", ph, 0), ("ox", ox, 0), ("oz", oz, 0), ("slope", slope, 0), ("col", C, 3), ("open", open_, 0), ("rank", rank, 0), ("axis", axis, 2)): V[q].append(np.broadcast_to(np.asarray(v, float), (c, w) if w else (c,)))
+        nv += c; return nv - c
+    def tube(P0, foot, tip, L, size, ph, rad, C, nr_, ns_, open_, rank=0., axis=0.):
+        e_ = (.95, .985, 1.) if nr_ > 8 else (.96, 1.) if nr_ > 3 else (1.,); h = np.repeat(np.r_[np.linspace(0, .86 if nr_ > 3 else .80, nr_ - len(e_)), e_], ns_); th = np.tile(np.arange(ns_) / ns_ * 6.2832, nr_); r_ = rad(h) * size; dr = (rad(np.minimum(h + .02, 1.)) - rad(np.maximum(h - .02, 0.))) * size / ((np.minimum(h + .02, 1.) - np.maximum(h - .02, 0.)) * L); ox, oz = r_ * np.cos(th), r_ * np.sin(th); one = np.ones(len(h))
+        fo, ti = foot[None] * one[:, None], tip[None] * one[:, None]; t = dirs(fo + (ti - fo) * h[:, None]); X = P0 + curve(fo, ti, L * one, h) + turn_to(t, ox, oz); N = turn_to(t, np.cos(th), np.sin(th)) - t * dr[:, None]; N /= np.linalg.norm(N, axis=1)[:, None]
+        b = put(X, N, C(h), P0, h, fo, ti, L, ph, ox, oz, dr, open_(h), rank, axis); F.append(grid(nr_, ns_) + b)
+    st, arms = arms_of(S, seed, share)
+    c0, c1, c2 = (rgb(q) for q in pt["arm"]); b0, b1 = (rgb(q) for q in pt["body"]); dk = rgb(pt["disc"])
+    if st is None:      # the body: from the foot up the outside to the margin, then the disc's upper face to its middle
+        f = margin(S, seed); an = np.arange(m) / m * 6.2832; top = f(np.ones(m), an); ks = k; s = np.linspace(0, 1, ks); w = S["stalk"]; R = S["disc"]
+        foot_ = np.stack([np.cos(an) * R * w * .98, 0 * an - .03, np.sin(an) * R * w * .98], -1); waist = np.stack([np.cos(an) * R * w * .86, 0 * an + S["height"] * .45, np.sin(an) * R * w * .86], -1)
+        B = np.concatenate([[(1 - q) ** 2 * foot_ + 2 * q * (1 - q) * (waist * 1.0) + q ** 2 * top] for q in s]); lip = ss(s, .75, 1.)[:, None, None]; B = B - A([0, .012, 0]) * lip * (1 - lip) * 4
+        T = np.stack([f(np.full(m, q), an) for q in np.linspace(1, 0., max(k * 3 // 4, 3))]); G = np.concatenate([B, T[1:]]); n1 = len(G); du = np.gradient(G, axis=0); dv = np.roll(G, -1, 1) - np.roll(G, 1, 1); N = np.cross(du, dv); N[-1] = (0, 1, 0); N /= np.linalg.norm(N, axis=2, keepdims=True) + 1e-12
+        if np.mean(np.sum(N[1:len(B) - 1] * (G[1:len(B) - 1] * A([1, 0, 1])), 2)) < 0: N = -N; N[-1] = (0, 1, 0)
+        q = np.r_[s, 1 + np.linspace(0, 1, n1 - ks)][:, None, None]; C = np.where(q <= 1, mix(b0, b1, np.clip(q, 0, 1) ** .7), mix(b1, dk, ss(q, 1., 1.25))) * np.ones((1, m, 1)); op = np.where(q[..., 0] <= 1, .30 + .5 * np.clip(q[..., 0], 0, 1), np.where(a["len"] > .04, .30, .9)) * np.ones((1, m))
+        put(G.reshape(-1, 3), N.reshape(-1, 3), C.reshape(-1, 3), open_=op.ravel()); F.append(grid(n1, m))
+    else:
+        for p, f, t, l, ph, rank in st: tube(p, f, t, l, 1. / share ** .3, ph, lambda q: S["stalk_r"] * (1.25 - .35 * q + .35 * ss(q, .8, 1.)), lambda q: mix(b0, b1, ss(q, 0., .9)[:, None]), max(nr - 2, 3), ns, lambda q: .25 + .6 * q, rank)
+    if nr:
+        for p, f, t, l, sz, ph, tone, rank, axis in arms: tube(p, f, t, l, sz, ph, lambda h: profile(a, h), lambda h: mix(mix(c0, c1, ss(h, .0, .55)[:, None]), c2, ss(h, .62, .97)[:, None]) * (1 + (tone - .5) * A([.10, .16, .06])), nr, ns, (lambda h: .20 + .80 * ss(h, .0, .75)) if a["len"] > .04 else (lambda h: .75 + .25 * h), rank, axis)
+    V = {q: np.concatenate(v) for q, v in V.items()}; V["tri"] = np.concatenate(F); V["col"] = np.clip(V["col"], 0, 1)
+    out = facing(V); assert out > .97, f"{name} level {lod}: only {out:.2f} of the skin faces outward"; return V
+
+def write(path, V, name):
+    """GLB: NORMAL, COLOR_0 = paint (sRGB) + how open to the light; TEXCOORD_0 = rank (arms_of), slope of the arm's skin; _2.._7 = CUSTOM0..2 of Godot:
+    CUSTOM0 = the arm's root xyz, h; CUSTOM1 = foot lean xz, tip lean xz; CUSTOM2 = length (0 = body, does not bend), phase, skin offset x z round the arm; TEXCOORD_1 = the lean of the hand an arm belongs to (0 = none)"""
+    f4 = lambda *q: np.stack(q, -1).astype("<f4"); p, r = V["p"], V["root"]
+    at = [("POSITION", p.astype("<f4"), 5126, "VEC3"), ("NORMAL", V["n"].astype("<f4"), 5126, "VEC3"), ("COLOR_0", (np.c_[V["col"], V["open"]] * 255 + .5).astype("u1"), 5121, "VEC4"), ("TEXCOORD_0", f4(V["rank"], V["slope"]), 5126, "VEC2"), ("TEXCOORD_1", f4(V["axis"][:, 0], V["axis"][:, 1]), 5126, "VEC2"),
+          ("TEXCOORD_2", f4(r[:, 0], r[:, 1]), 5126, "VEC2"), ("TEXCOORD_3", f4(r[:, 2], V["h"]), 5126, "VEC2"), ("TEXCOORD_4", f4(V["foot"][:, 0], V["foot"][:, 1]), 5126, "VEC2"), ("TEXCOORD_5", f4(V["tip"][:, 0], V["tip"][:, 1]), 5126, "VEC2"), ("TEXCOORD_6", f4(V["L"], V["ph"]), 5126, "VEC2"), ("TEXCOORD_7", f4(V["ox"], V["oz"]), 5126, "VEC2")]
+    buf = b""; views = []; acc = []; pr = {}
+    for q, v, ct, ty in at:
+        views.append(dict(buffer=0, byteOffset=len(buf), byteLength=v.nbytes, target=34962)); e = dict(bufferView=len(views) - 1, componentType=ct, count=len(v), type=ty)
+        if q == "POSITION": e.update(min=[float(x) for x in v.min(0)], max=[float(x) for x in v.max(0)])
+        if ct == 5121: e["normalized"] = True
+        acc.append(e); pr[q] = len(acc) - 1; buf += v.tobytes(); buf += b"\0" * (-len(buf) % 4)
+    t = V["tri"].astype("<u4").ravel(); views.append(dict(buffer=0, byteOffset=len(buf), byteLength=t.nbytes, target=34963)); acc.append(dict(bufferView=len(views) - 1, componentType=5125, count=len(t), type="SCALAR")); buf += t.tobytes()
+    g = dict(asset=dict(version="2.0", generator="soft_life.py 0.1.0"), scene=0, scenes=[dict(nodes=[0])], nodes=[dict(name=name, mesh=0)], meshes=[dict(name=name, primitives=[dict(attributes=pr, indices=len(acc) - 1)])], accessors=acc, bufferViews=views, buffers=[dict(byteLength=len(buf))])
+    j = json.dumps(g, separators=(",", ":")).encode(); j += b" " * (-len(j) % 4)
+    with open(path, "wb") as o: o.write(struct.pack("<III", 0x46546C67, 2, 12 + 8 + len(j) + 8 + len(buf)) + struct.pack("<II", len(j), 0x4E4F534A) + j + struct.pack("<II", len(buf), 0x004E4942) + buf)
+
+if __name__ == "__main__":
+    out = sys.argv[1]
+    for sp in sys.argv[2:] or SPECIES:
+        os.makedirs(os.path.join(out, sp), exist_ok=True)
+        for i in range(3): V = build(sp, i); write(os.path.join(out, sp, "soft%s.glb" % ("" if i == 0 else "_LOD%d" % i)), V, sp); print(sp, i, len(V["tri"]), "triangles", len(V["p"]), "vertices", "size", np.ptp(V["p"], 0).round(3))

@@ -1,0 +1,93 @@
+## Soft life 0.1.0 (key frame thread, 22 Dec 2026): anemones, leather coral and pulsing coral in a level. One node holds them all.
+## Each animal is three detail levels of creatures/soft/soft_life.py that turn into one another (look/soft_life.gdshader), so nothing pops.
+## They sway with the water (WaterSway), give way to what swims by (LeafMovers: set `movers`, the meadow's own) and fold in when something in
+## `touch_fn` touches them, then open again slowly. A soft body is no wall: only the firm part (foot and stalk) has a collision shape.
+## Use: var s := SoftLife.new(); add_child(s); s.add("anemone_magnifica", Transform3D(...)); each game tick s.tick(dt)
+class_name SoftLife
+extends Node3D
+
+const DIR := "res://assets/life/soft/%s/"
+const FILES := ["soft.glb", "soft_LOD1.glb", "soft_LOD2.glb"]
+## lod: metres at which a finer level has become the next one (at size 1); share: the arms the next level has (soft_life.py lod rows); size: how much thicker they are there;
+## tau: s, how slowly its arms come back; reach: how near (m) a touch counts; core: the firm part as a capsule [radius, height] (m)
+const KINDS := {
+	"anemone_magnifica": {"lod": [3.2, 9.0], "share": [0.42, 0.13], "size": [1.44, 1.64], "tau": 0.55, "reach": 0.26, "core": [0.14, 0.30], "far": 60.0},
+	"anemone_long": {"lod": [3.0, 8.0], "share": [0.35, 0.22], "size": [1.34, 1.22], "tau": 0.9, "reach": 0.22, "core": [0.10, 0.21], "far": 45.0},
+	"leather_toadstool": {"lod": [2.0, 7.0], "share": [0.12, 0.0], "size": [1.59, 1.0], "tau": 0.35, "reach": 0.20, "core": [0.085, 0.22], "far": 60.0},
+	"pulse_xenia": {"lod": [2.5, 7.0], "share": [0.6, 0.25], "size": [1.17, 1.30], "tau": 0.5, "reach": 0.14, "core": [0.0, 0.0], "far": 35.0, "pulse": 2.4},
+	"sun_coral": {"lod": [2.5, 7.0], "share": [0.6, 0.25], "size": [1.17, 1.30], "tau": 0.3, "reach": 0.15, "core": [0.065, 0.13], "far": 40.0},      # needs no sun: for caves and under ledges
+}
+const CLOSE_S := 0.28        # s: how quickly it folds in when touched
+const OPEN_S := 2.6          # and how slowly it opens
+const STAY_S := 2.5          # s it stays folded after the last touch
+
+var movers = null            # LeafMovers (adapters/godot/leaf_movers.gd): what swims by; ticked and framed by whoever owns it
+var touch_fn := Callable()   # -> Array of [a: Vector3, b: Vector3, radius]: the bodies whose touch it feels (the girl's limbs). Fish are not felt: they live here
+var time_fn := Callable()    # -> game time at the drawn frame (s), as WaterSway's
+var animals: Array = []      # {kind, at, k, parts, shut, was, vel, wait}
+static var _mats := {}       # kind -> [ShaderMaterial per level]
+static var _meshes := {}
+
+static func available(kind: String) -> bool:
+	return KINDS.has(kind) and ResourceLoader.exists(DIR % kind + FILES[0])
+
+static func _load(kind: String) -> void:
+	if _mats.has(kind): return
+	var K: Dictionary = KINDS[kind]; var ms := []; var gs := []
+	for i in FILES.size():
+		var scene: Node = (load(DIR % kind + FILES[i]) as PackedScene).instantiate()
+		gs.append((scene.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D).mesh); scene.free()
+		var m := ShaderMaterial.new(); m.shader = preload("res://look/soft_life.gdshader")
+		if i < 2:
+			m.set_shader_parameter("lod_a", K.lod[i] * 0.6); m.set_shader_parameter("lod_b", K.lod[i] * 0.97)
+			m.set_shader_parameter("lod_share", K.share[i]); m.set_shader_parameter("lod_size", K.size[i])
+		m.set_shader_parameter("pulse_s", float(K.get("pulse", 0.0)))
+		WaterSway.join(m, K.tau); ms.append(m)
+	_mats[kind] = ms; _meshes[kind] = gs
+
+## Puts one animal down. at: its foot, y = the way it stands; its scale = its size (0.4 to 1.8). Returns its number.
+func add(kind: String, at: Transform3D, tone := 0.0) -> int:
+	_load(kind)
+	var K: Dictionary = KINDS[kind]; var k := at.basis.get_scale().y; var parts := []
+	for i in FILES.size():
+		var mi := MeshInstance3D.new(); mi.mesh = _meshes[kind][i]; mi.material_override = _mats[kind][i]; mi.transform = at; mi.extra_cull_margin = 0.2
+		if i > 0: mi.visibility_range_begin = K.lod[i - 1]      # the hand-over is by distance alone, not by size: the shader's fade uses the same metres
+		mi.visibility_range_end = K.lod[i] if i < 2 else float(K.far) * k
+		mi.set_instance_shader_parameter("tone", clampf(tone, -1.0, 1.0)); mi.set_instance_shader_parameter("shut", 0.0)
+		if i == 2: mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(mi); parts.append(mi)
+	if K.core[0] > 0.0:
+		var sh := CapsuleShape3D.new(); sh.radius = K.core[0] * k; sh.height = maxf(K.core[1], 2.0 * K.core[0]) * k
+		var cs := CollisionShape3D.new(); cs.shape = sh; var b := StaticBody3D.new(); b.name = "firm%d" % animals.size(); b.add_child(cs); add_child(b)
+		b.transform = Transform3D(at.basis.orthonormalized(), at.origin + at.basis.orthonormalized().y * (sh.height * 0.5 - 0.05 * k))
+	animals.append({"kind": kind, "at": at, "k": k, "parts": parts, "shut": 0.0, "was": 0.0, "vel": 0.0, "wait": 0.0})
+	return animals.size() - 1
+
+## Once a game tick: who is touched, and how far each has folded in (a critically damped spring, so it never overshoots or jitters).
+func tick(dt: float) -> void:
+	var bodies: Array = touch_fn.call() if touch_fn.is_valid() else []
+	for o in animals:
+		var K: Dictionary = KINDS[o.kind]; var mid: Vector3 = o.at.origin + o.at.basis.orthonormalized().y * (0.13 * o.k); var hit := false
+		for q in bodies:
+			if (Geometry3D.get_closest_point_to_segment(mid, q[0], q[1]) as Vector3).distance_to(mid) < K.reach * o.k + q[2]: hit = true; break
+		o.wait = STAY_S if hit else maxf(o.wait - dt, 0.0); o.was = o.shut
+		var aim := 1.0 if o.wait > 0.0 else 0.0
+		if aim == 0.0 and o.shut < 1e-4: o.shut = 0.0; o.vel = 0.0; continue
+		var w := 2.0 / (CLOSE_S if aim > o.shut else OPEN_S); var x: float = o.shut - aim; var e := exp(-w * dt); var v: float = o.vel
+		o.shut = aim + (x + (v + w * x) * dt) * e; o.vel = (v - (v + w * x) * w * dt) * e      # the spring's exact step: the same at any tick rate
+
+## Once a drawn frame: frac = where it stands between the last two ticks.
+func frame(frac := 1.0) -> void:
+	for o in animals:
+		if o.was == o.shut and o.shut == 0.0 and o.get("sent", 0.0) == 0.0: continue
+		var s: float = clampf(lerpf(o.was, o.shut, clampf(frac, 0.0, 1.0)), 0.0, 1.0); o["sent"] = s
+		for p in o.parts: p.set_instance_shader_parameter("shut", s)
+	var t: float = time_fn.call() if time_fn.is_valid() else Time.get_ticks_msec() * 0.001
+	for kind in _mats:
+		for m: ShaderMaterial in _mats[kind]:
+			m.set_shader_parameter("clock", fposmod(t, 3600.0))
+			if movers != null:
+				m.set_shader_parameter("mover_a", movers.a); m.set_shader_parameter("mover_b", movers.b); m.set_shader_parameter("mover_c", movers.c)
+				m.set_shader_parameter("mover_bound", movers.bound); m.set_shader_parameter("movers", movers.count)
+
+func _process(_dt: float) -> void: frame(Engine.get_physics_interpolation_fraction())

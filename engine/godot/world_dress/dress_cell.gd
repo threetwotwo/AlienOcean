@@ -29,8 +29,10 @@ var _cam_ground := {}        # cam name -> [sand y under at, sand y under look] 
 ## the bake's UVs) and draws in look/rock_surface.gdshader (its vertex paint + baked form normal and AO + near grain); every other
 ## piece keeps the seabed material.
 const ROCK := "res://look/rock_surface.gdshader"
+const GROWN_WARM := Vector3(1.13, 0.968, 0.985)   # grown stone, a breath of rose at the same lightness: the locked garden's near stone is Lab a +4, b +1 where the coat's own paint gave a -2, b -2 (key view, 22 Dec)
 const DETAIL := {   # kf_family_v7: per kind the near detail tiles (a = tops / the coral's own, b = walls), tile m, tile mean, amount
 	"rock": ["Rock_Reef_Turf", 0.30, 0.432, "Rock_Reef_Crust", 0.30, 0.462, 0.9],
+	"rock_grown": ["Rock_Grown", 0.60, 0.500, "Rock_Grown_Wall", 0.60, 0.500, 0.9],   # tools/reef_rock/skin_tile.py, for rocks that bring their own coat: calm where the sun grazes, soft hollows in the shade
 	"table": ["CoralD_table", 0.15, 0.500, "", 0, 0, 0.6], "staghorn": ["CoralD_staghorn", 0.12, 0.500, "", 0, 0, 0.6],
 	"finger": ["CoralD_staghorn", 0.10, 0.500, "", 0, 0, 0.6], "boulder": ["CoralD_boulder_grown", 0.20, 0.501, "", 0, 0, 0.6],
 	"brain": ["CoralD_brain", 0.25, 0.500, "", 0, 0, 0.6]}
@@ -199,12 +201,17 @@ func _baked_material(p: String) -> ShaderMaterial:
 			or not FileAccess.file_exists(bd.path_join(p + ".glb")): return null
 	var key := "rock" if _kind(p) == "rock" else ""   # the one kind rule (kit SB_ heads and grown v8 heads; was SB_Bommie only: v8 bakes never drew, 19 Dec)
 	for k in DETAIL:
-		if k != "rock" and k in p: key = k
+		if not k.begins_with("rock") and k in p: key = k
 	if key == "": return null
-	var m := _detail_material(key)
+	var coat := md.path_join("T_%s_BC.png" % p)   # a grown rock (tools/reef_rock) brings its coat as a map: a zone's edge is then as sharp as the map, not as the mesh's corners are far apart
+	var grown := FileAccess.file_exists(coat)
+	var m := _detail_material("rock_grown" if grown and key == "rock" else key)
 	# albedo = the piece's COLOR_0 (kf_paint, one colour source); the bake adds the form normal and the packed AO/roughness (11 Dec)
 	m.set_shader_parameter("bake_n", _image_tex(md.path_join("T_%s_N.png" % p), true))
 	m.set_shader_parameter("bake_orm", _image_tex(md.path_join("T_%s_ORM.png" % p)))
+	if grown:
+		m.set_shader_parameter("bake_bc", _image_tex(coat)); m.set_shader_parameter("use_bake_bc", 1.0); m.set_shader_parameter("coat_gain", GROWN_WARM)
+		if key == "rock": m.set_shader_parameter("bump_k", 1.0); m.set_shader_parameter("grain_shade_k", 1.0); m.set_shader_parameter("grain_px", Vector2(90, 200))   # its features are twice the old tiles' size: they read from about 1.5 m
 	_baked[p] = m
 	return m
 
@@ -219,7 +226,7 @@ func _detail_material(key: String) -> ShaderMaterial:
 	m.set_shader_parameter("det_b_orm", _image_tex(tex_dir.path_join("T_%s_ORM.png" % b_name)))
 	m.set_shader_parameter("tile_a", dt[1]); m.set_shader_parameter("mean_a", dt[2])
 	m.set_shader_parameter("tile_b", dt[4] if dt[3] != "" else dt[1]); m.set_shader_parameter("mean_b", dt[5] if dt[3] != "" else dt[2])
-	m.set_shader_parameter("amount", dt[6]); m.set_shader_parameter("top_mix", 1.0 if key == "rock" else 0.0)
+	m.set_shader_parameter("amount", dt[6]); m.set_shader_parameter("top_mix", 1.0 if key.begins_with("rock") else 0.0)
 	return m
 
 ## The dress rocks' material for hard ground that has vertex paint only (LayeredFloor's plates and rubble).
