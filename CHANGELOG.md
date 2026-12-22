@@ -5,6 +5,8 @@ Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory inde
 day the milestone was reached.
 
 
+## The frame's cost, part by part (22 Dec, 60 fps thread)
+- perf_runner --census by_part (tools/perf_runner/part_groups.gd): finds every part the level draws from the scene itself (rock heads, shadow copies, each kind of coral and reef colony, the built floor, seagrass), hides one at a time and counts its triangles and draws in the camera and the sun shadow. The old census needed a switch per part and could not see the reef colonies.
 ## Rock heads cast their shadow from a light copy (22 Dec, 60 fps thread)
 - New world_dress/shadow_copy.gd: each rock head DressCell places gets a shadow-only copy from the mesh's own LOD (worst error 35 mm), pulled in 0.2 of that error so it does not shade its own rock. The drawn rock is unchanged and casts nothing. 30 heads: 608,501 -> 148,099 triangles per shadow pass.
 - Shadow triangles in the frame (cloud, main 11cbabb): key 1.82 -> 1.50 M, gate 1.69 -> 1.43, wide 1.62 -> 1.32, looking down 3.00 -> 2.57. The rest is corals, the built floor and the reef. No Mac timing yet.
