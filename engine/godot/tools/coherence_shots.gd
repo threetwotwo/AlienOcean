@@ -37,7 +37,7 @@
 ##   1/15 s a frame as before, whatever the flag says (sway, caustics and TAA settle as they always did). --fixed-fps 15 works as it did.
 ##   Views that AO_COH_VIEWS leaves out are waited out as before but not drawn (about 3 minutes less each in the cloud).
 ## 0.7.0 (22 Dec): random swimmer views (tools/roam_views.gd) in place of the authored cameras: AO_COH_ROAM="<seed>:<zone>:<n>[,...]",
-##   zone garden | flats, or "@<views.json of an earlier run>" = the same places again after a layout change (AO_COH_ROAM_KEEP=1 keeps the fixed cameras in the run too). The girl (a stand-in body) is hidden: these views judge the place. AO_COH_SCAN=1 saves only
+##   zone garden | islands | flats, or "@<views.json of an earlier run>" = the same places again after a layout change (AO_COH_ROAM_KEEP=1 keeps the fixed cameras in the run too). The girl (a stand-in body) is hidden: these views judge the place. AO_COH_SCAN=1 saves only
 ##   class mask + depth, 3 frames a view with the flat materials put on once, so hundreds of views can be measured
 ##   (tests/roam_check.py). Writes views.json beside the frames.
 extends SceneTree
