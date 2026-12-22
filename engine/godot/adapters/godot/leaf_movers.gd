@@ -76,8 +76,9 @@ func _cone(p: Vector3, q: Vector3, r: float, r2: float, s0: float, s1: float, w:
 	if count >= MAX or absf(w) < 1e-3: return
 	a[count] = Vector4(p.x, p.y, p.z, r); b[count] = Vector4(q.x, q.y, q.z, r2); c[count] = Vector4(s0, s1, w, 0.5 * p.distance_to(q) + maxf(r, r2)); run[count] = go; count += 1
 
-func frame(delta: float, frac: float, eye: Vector3, boxes: Array, union: AABB) -> void:
-	## once a drawn frame. frac: where the frame stands between the last two ticks. boxes: the meadows, grown by the reach of their leaves
+func frame(delta: float, frac: float, eye: Vector3, boxes: Array, union: AABB, over := Callable()) -> void:
+	## once a drawn frame. frac: where the frame stands between the last two ticks. boxes: the meadows, grown by the reach of their leaves; over(p):
+	## is there a bed here that is not one of the boxes (MeadowBeds)?
 	_t += delta; count = 0
 	if a.size() != MAX: a.resize(MAX); b.resize(MAX); c.resize(MAX); run.resize(MAX)
 	var k := clampf(frac, 0.0, 1.0) if smooth else 1.0
@@ -114,7 +115,9 @@ func frame(delta: float, frac: float, eye: Vector3, boxes: Array, union: AABB) -
 			if i >= cur.size(): continue
 			var p: Vector3 = prv[i].lerp(cur[i], f) if same else cur[i]
 			if not union.has_point(p) or p.distance_squared_to(eye) > RANGE * RANGE: continue
-			for bx in boxes: if (bx as AABB).has_point(p): near.append([p.distance_to(eye), p, sc, i, bl, hist]); break
+			var grass := over.is_valid() and bool(over.call(p))
+			if not grass: for bx in boxes: if (bx as AABB).has_point(p): grass = true; break
+			if grass: near.append([p.distance_to(eye), p, sc, i, bl, hist])
 	near.sort_custom(func(x, y): return x[0] < y[0])
 	var cut: float = minf(RANGE, near[FISH][0]) if near.size() > FISH else RANGE      # the furthest that counts weighs nothing: none pops in or out
 	for n in mini(near.size(), FISH):
