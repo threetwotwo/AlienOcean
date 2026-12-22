@@ -4,6 +4,7 @@
 # Second, a short run with losses made on purpose (a rock hidden, a coral shrunk, a coral in one flat colour, the meadow as the straps the
 # game drew before 22 Dec): each must be caught, or the check itself is broken. ~12 min on a 4-core cloud machine. exit 0 = green.
 set -u
+export GALLIVM_PERF=${GALLIVM_PERF:-no_aos_sampling}   # cloud renderer: without it Godot loses most of the bounce light (CHANGELOG 22 Dec); no effect on a real GPU
 cd "$(dirname "$0")/.."
 G=${GODOT:?set GODOT to the Godot binary}
 export VK_ICD_FILENAMES=${VK_ICD_FILENAMES:-/opt/lavapipe/lvp_icd.json}

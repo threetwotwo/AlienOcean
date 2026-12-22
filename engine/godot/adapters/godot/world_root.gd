@@ -326,6 +326,8 @@ func _init() -> void:
 	# GI (28 Nov, look thread): SDFGI on by default. Its escaping rays read the water's light field under water (look/sky.gdshader
 	# under_*), so the fill is occluded by the real shapes (arch, table coral) and the sun's bounce off the sand comes for free.
 	env.sdfgi_enabled = true
+	if RenderingServer.get_video_adapter_name().contains("llvmpipe") and not OS.get_environment("GALLIVM_PERF").contains("no_aos_sampling"):
+		push_error("WorldRoot: this cloud renderer loses most of the bounce light (black shade): export GALLIVM_PERF=no_aos_sampling first")   # it filters 8-bit textures in 8 bits, too coarse for SDFGI (22 Dec: open sand under an even sky 0.03 instead of 0.75)
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
 	var we := WorldEnvironment.new(); we.environment = env; add_child(we)
 	agx_fx = AgxEffect.new(); cortao_fx = CortaoEffect.new(); cortao_fx.enabled = true
