@@ -6324,472 +6324,94 @@
   },
   {
    "path": "engine/godot/assets/world/lagoon_floor/coral_base.glb",
-   "md5": "7a0a00c0ebb8ac6afa2da2350c9013d7",
-   "bytes": 1201468,
-   "store": "project files assets/world/lagoon_floor/v090_l0428/",
-   "built_by": "tools/floor/game_floor.py 0.5.1 on layered_floor.py --bounds=-43,-33,50,62"
+   "md5": "4d19523719626a529df4565c6a71cc68",
+   "bytes": 798004,
+   "store": "project files assets/world/lagoon_floor/v093_l0427/",
+   "built_by": "tools/floor/game_floor.py"
   },
   {
    "path": "engine/godot/assets/world/lagoon_floor/coral_rubble.glb",
-   "md5": "1c458daa60e4e93899508624eb8eb818",
-   "bytes": 17037688,
-   "store": "project files assets/world/lagoon_floor/v090_l0428/",
-   "built_by": "tools/floor/game_floor.py 0.5.1 on layered_floor.py --bounds=-43,-33,50,62"
+   "md5": "f17ddae5efcb150465fede19b14f5aba",
+   "bytes": 601932,
+   "store": "project files assets/world/lagoon_floor/v093_l0427/",
+   "built_by": "tools/floor/game_floor.py"
   },
   {
    "path": "engine/godot/assets/world/lagoon_floor/coral_rubble_pieces.json",
-   "md5": "891ad4c8cac30c732bdd6c522f5f8c0a",
-   "bytes": 329870,
-   "store": "project files assets/world/lagoon_floor/v090_l0428/",
-   "built_by": "tools/floor/game_floor.py 0.5.1 on layered_floor.py --bounds=-43,-33,50,62"
+   "md5": "3b4246ce2afa788ae17231b404fb59f7",
+   "bytes": 5637,
+   "store": "project files assets/world/lagoon_floor/v093_l0427/",
+   "built_by": "tools/floor/game_floor.py"
   },
   {
    "path": "engine/godot/assets/world/lagoon_floor/floor.json",
-   "md5": "eb8633085dd693b3356dd3a2d0979af3",
-   "bytes": 3873,
-   "store": "project files assets/world/lagoon_floor/v090_l0428/",
-   "built_by": "tools/floor/game_floor.py 0.5.1 on layered_floor.py --bounds=-43,-33,50,62"
-  },
-  {
-   "path": "engine/godot/assets/world/lagoon_floor/sand_0_1.glb",
-   "md5": "6d808f2f010aedc6c7a7d7c4416078af",
-   "bytes": 275636,
-   "store": "project files assets/world/lagoon_floor/v090_l0428/",
-   "built_by": "tools/floor/game_floor.py 0.5.1 on layered_floor.py --bounds=-43,-33,50,62"
-  },
-  {
-   "path": "engine/godot/assets/world/lagoon_floor/sand_0_2.glb",
-   "md5": "af1276353820918efd835ff10065319f",
-   "bytes": 415620,
-   "store": "project files assets/world/lagoon_floor/v090_l0428/",
-   "built_by": "tools/floor/game_floor.py 0.5.1 on layered_floor.py --bounds=-43,-33,50,62"
-  },
-  {
-   "path": "engine/godot/assets/world/lagoon_floor/sand_0_3.glb",
-   "md5": "7ddc39dba60b0340c6a561654a6b5fa6",
-   "bytes": 256120,
-   "store": "project files assets/world/lagoon_floor/v090_l0428/",
-   "built_by": "tools/floor/game_floor.py 0.5.1 on layered_floor.py --bounds=-43,-33,50,62"
-  },
-  {
-   "path": "engine/godot/assets/world/lagoon_floor/sand_1_0.glb",
-   "md5": "25fc117cf6fdf589b35cbd58426007ab",
-   "bytes": 468720,
-   "store": "project files assets/world/lagoon_floor/v090_l0428/",
-   "built_by": "tools/floor/game_floor.py 0.5.1 on layered_floor.py --bounds=-43,-33,50,62"
+   "md5": "faef2ecac503142f272524ff06bfac87",
+   "bytes": 3262,
+   "store": "project files assets/world/lagoon_floor/v093_l0427/",
+   "built_by": "tools/floor/game_floor.py"
   },
   {
    "path": "engine/godot/assets/world/lagoon_floor/sand_1_1.glb",
-   "md5": "9fb245ec315faabc5aaa3679abe6960f",
-   "bytes": 1205188,
-   "store": "project files assets/world/lagoon_floor/v090_l0428/",
-   "built_by": "tools/floor/game_floor.py 0.5.1 on layered_floor.py --bounds=-43,-33,50,62"
+   "md5": "28e607a5f243d38fc9abb43a1055aaad",
+   "bytes": 349056,
+   "store": "project files assets/world/lagoon_floor/v093_l0427/",
+   "built_by": "tools/floor/game_floor.py"
   },
   {
    "path": "engine/godot/assets/world/lagoon_floor/sand_1_2.glb",
-   "md5": "1c5ee19e274b7a1b846be37f5b389113",
-   "bytes": 1826132,
-   "store": "project files assets/world/lagoon_floor/v090_l0428/",
-   "built_by": "tools/floor/game_floor.py 0.5.1 on layered_floor.py --bounds=-43,-33,50,62"
+   "md5": "f37503c1d24db0a531ede353042cb074",
+   "bytes": 661420,
+   "store": "project files assets/world/lagoon_floor/v093_l0427/",
+   "built_by": "tools/floor/game_floor.py"
   },
   {
    "path": "engine/godot/assets/world/lagoon_floor/sand_1_3.glb",
-   "md5": "9a5613a6d745d97f54d1e5c44a648b9e",
-   "bytes": 884980,
-   "store": "project files assets/world/lagoon_floor/v090_l0428/",
-   "built_by": "tools/floor/game_floor.py 0.5.1 on layered_floor.py --bounds=-43,-33,50,62"
-  },
-  {
-   "path": "engine/godot/assets/world/lagoon_floor/sand_2_0.glb",
-   "md5": "306898320bd957ed67e830e254ed8ee1",
-   "bytes": 809860,
-   "store": "project files assets/world/lagoon_floor/v090_l0428/",
-   "built_by": "tools/floor/game_floor.py 0.5.1 on layered_floor.py --bounds=-43,-33,50,62"
+   "md5": "9fd6b37fddff327d46ec5f944b1be73b",
+   "bytes": 211196,
+   "store": "project files assets/world/lagoon_floor/v093_l0427/",
+   "built_by": "tools/floor/game_floor.py"
   },
   {
    "path": "engine/godot/assets/world/lagoon_floor/sand_2_1.glb",
-   "md5": "28357401623ce6adc2ff1e6b6d0ebf0d",
-   "bytes": 1567052,
-   "store": "project files assets/world/lagoon_floor/v090_l0428/",
-   "built_by": "tools/floor/game_floor.py 0.5.1 on layered_floor.py --bounds=-43,-33,50,62"
+   "md5": "a4c135997ae50bdbf2e9691940625308",
+   "bytes": 1060324,
+   "store": "project files assets/world/lagoon_floor/v093_l0427/",
+   "built_by": "tools/floor/game_floor.py"
   },
   {
    "path": "engine/godot/assets/world/lagoon_floor/sand_2_2.glb",
-   "md5": "8c3a59cb7bf7ca9d44f36d5f3094df44",
-   "bytes": 2853084,
-   "store": "project files assets/world/lagoon_floor/v090_l0428/",
-   "built_by": "tools/floor/game_floor.py 0.5.1 on layered_floor.py --bounds=-43,-33,50,62"
+   "md5": "ec1444b27f552821dd0baa946f7e4107",
+   "bytes": 3975052,
+   "store": "project files assets/world/lagoon_floor/v093_l0427/",
+   "built_by": "tools/floor/game_floor.py"
   },
   {
    "path": "engine/godot/assets/world/lagoon_floor/sand_2_3.glb",
-   "md5": "bd94cd15bcbd389507baa83665f64197",
-   "bytes": 1639448,
-   "store": "project files assets/world/lagoon_floor/v090_l0428/",
-   "built_by": "tools/floor/game_floor.py 0.5.1 on layered_floor.py --bounds=-43,-33,50,62"
-  },
-  {
-   "path": "engine/godot/assets/world/lagoon_floor/sand_3_0.glb",
-   "md5": "c9e3eb84acbe9e7713dcdf4b61759e52",
-   "bytes": 306988,
-   "store": "project files assets/world/lagoon_floor/v090_l0428/",
-   "built_by": "tools/floor/game_floor.py 0.5.1 on layered_floor.py --bounds=-43,-33,50,62"
+   "md5": "fe15e7a93b0b49bc785f59aa4d40be18",
+   "bytes": 660740,
+   "store": "project files assets/world/lagoon_floor/v093_l0427/",
+   "built_by": "tools/floor/game_floor.py"
   },
   {
    "path": "engine/godot/assets/world/lagoon_floor/sand_3_1.glb",
-   "md5": "e1b9e854bb95444151fa04680c27c439",
-   "bytes": 1292064,
-   "store": "project files assets/world/lagoon_floor/v090_l0428/",
-   "built_by": "tools/floor/game_floor.py 0.5.1 on layered_floor.py --bounds=-43,-33,50,62"
+   "md5": "eafc114cf32e90546d31c0cf0e3140f8",
+   "bytes": 236352,
+   "store": "project files assets/world/lagoon_floor/v093_l0427/",
+   "built_by": "tools/floor/game_floor.py"
   },
   {
    "path": "engine/godot/assets/world/lagoon_floor/sand_3_2.glb",
-   "md5": "eaff2c57dc30baa873695c8846b1c55c",
-   "bytes": 2103344,
-   "store": "project files assets/world/lagoon_floor/v090_l0428/",
-   "built_by": "tools/floor/game_floor.py 0.5.1 on layered_floor.py --bounds=-43,-33,50,62"
+   "md5": "282d184a9e2fc8df71635f0afaa128c5",
+   "bytes": 1026104,
+   "store": "project files assets/world/lagoon_floor/v093_l0427/",
+   "built_by": "tools/floor/game_floor.py"
   },
   {
    "path": "engine/godot/assets/world/lagoon_floor/sand_3_3.glb",
-   "md5": "7b50212fe3430f6e62aa9daf44d7798f",
-   "bytes": 1231816,
-   "store": "project files assets/world/lagoon_floor/v090_l0428/",
-   "built_by": "tools/floor/game_floor.py 0.5.1 on layered_floor.py --bounds=-43,-33,50,62"
-  },
-  {
-   "path": "engine/godot/assets/world/reef/cells_lagoon_v8/outer_-1_-1.scn",
-   "md5": "73dd57d904a88c6bfe895cd3cbe5519d",
-   "bytes": 40703,
-   "store": "project files assets/world/reef/cells_lagoon_v8_outer_v1/",
-   "built_by": "engine/godot/tools/reef/ (grow plans/reef_life/outer_0428/grow_outer_v1.json, layout 0.4.28; reef thread, 22 Dec)"
-  },
-  {
-   "path": "engine/godot/assets/world/reef/cells_lagoon_v8/outer_-1_0.scn",
-   "md5": "54a7434a62168ef35e070f5dbbf1fbaa",
-   "bytes": 107758,
-   "store": "project files assets/world/reef/cells_lagoon_v8_outer_v1/",
-   "built_by": "engine/godot/tools/reef/ (grow plans/reef_life/outer_0428/grow_outer_v1.json, layout 0.4.28; reef thread, 22 Dec)"
-  },
-  {
-   "path": "engine/godot/assets/world/reef/cells_lagoon_v8/outer_0_-1.scn",
-   "md5": "ed717c1220918ea247d063982bf4d23a",
-   "bytes": 61843,
-   "store": "project files assets/world/reef/cells_lagoon_v8_outer_v1/",
-   "built_by": "engine/godot/tools/reef/ (grow plans/reef_life/outer_0428/grow_outer_v1.json, layout 0.4.28; reef thread, 22 Dec)"
-  },
-  {
-   "path": "engine/godot/assets/world/reef/cells_lagoon_v8/outer_0_0.scn",
-   "md5": "88d64bb2260c18356763fd122b1b3abe",
-   "bytes": 108633,
-   "store": "project files assets/world/reef/cells_lagoon_v8_outer_v1/",
-   "built_by": "engine/godot/tools/reef/ (grow plans/reef_life/outer_0428/grow_outer_v1.json, layout 0.4.28; reef thread, 22 Dec)"
-  },
-  {
-   "path": "engine/godot/assets/world/reef/lib_kit/meshes/table_t90_c0_v0_l3.res",
-   "md5": "03f84f29fac04e16363c9ddb0ba11751",
-   "bytes": 3399,
-   "store": "project files assets/world/reef/lib_kit_outer_v1/",
-   "built_by": "engine/godot/tools/reef/ (grow plans/reef_life/outer_0428/grow_outer_v1.json, layout 0.4.28; reef thread, 22 Dec)"
-  },
-  {
-   "path": "engine/godot/assets/world/reef/lib_kit/meshes/leather_t0_c1_v2_l1.res",
-   "md5": "3cf7dc2a5f24191a72fc7dea79e846ac",
-   "bytes": 145636,
-   "store": "project files assets/world/reef/lib_kit_outer_v1/",
-   "built_by": "engine/godot/tools/reef/ (grow plans/reef_life/outer_0428/grow_outer_v1.json, layout 0.4.28; reef thread, 22 Dec)"
-  },
-  {
-   "path": "engine/godot/assets/world/reef/lib_kit/meshes/leather_t0_c1_v2_l0.res",
-   "md5": "0998d4c44f6fba7eb1a550c85c3be98b",
-   "bytes": 312036,
-   "store": "project files assets/world/reef/lib_kit_outer_v1/",
-   "built_by": "engine/godot/tools/reef/ (grow plans/reef_life/outer_0428/grow_outer_v1.json, layout 0.4.28; reef thread, 22 Dec)"
-  },
-  {
-   "path": "engine/godot/assets/world/reef/lib_kit/meshes/brain_t90_c0_v1_l3.res",
-   "md5": "a64950cb0aafc512df4d255c0824d171",
-   "bytes": 6015,
-   "store": "project files assets/world/reef/lib_kit_outer_v1/",
-   "built_by": "engine/godot/tools/reef/ (grow plans/reef_life/outer_0428/grow_outer_v1.json, layout 0.4.28; reef thread, 22 Dec)"
-  },
-  {
-   "path": "engine/godot/assets/world/reef/lib_kit/meshes/brain_t90_c0_v1_l0.res",
-   "md5": "0a65b75522f7e9f3b82125bf6c73c673",
-   "bytes": 132739,
-   "store": "project files assets/world/reef/lib_kit_outer_v1/",
-   "built_by": "engine/godot/tools/reef/ (grow plans/reef_life/outer_0428/grow_outer_v1.json, layout 0.4.28; reef thread, 22 Dec)"
-  },
-  {
-   "path": "engine/godot/assets/world/reef/lib_kit/meshes/finger_t0_c1_v1_l0.res",
-   "md5": "4c7df57a6fefe4076ea01279c5b36bf2",
-   "bytes": 312675,
-   "store": "project files assets/world/reef/lib_kit_outer_v1/",
-   "built_by": "engine/godot/tools/reef/ (grow plans/reef_life/outer_0428/grow_outer_v1.json, layout 0.4.28; reef thread, 22 Dec)"
-  },
-  {
-   "path": "engine/godot/assets/world/reef/lib_kit/meshes/finger_t90_c0_v0_l3.res",
-   "md5": "73e9c80a3d21e141b6d7f768fd149d6b",
-   "bytes": 6016,
-   "store": "project files assets/world/reef/lib_kit_outer_v1/",
-   "built_by": "engine/godot/tools/reef/ (grow plans/reef_life/outer_0428/grow_outer_v1.json, layout 0.4.28; reef thread, 22 Dec)"
-  },
-  {
-   "path": "engine/godot/assets/world/reef/lib_kit/meshes/brain_t90_c0_v1_l1.res",
-   "md5": "b7f582ed68bab28a75005dc2b1f4ccec",
-   "bytes": 86935,
-   "store": "project files assets/world/reef/lib_kit_outer_v1/",
-   "built_by": "engine/godot/tools/reef/ (grow plans/reef_life/outer_0428/grow_outer_v1.json, layout 0.4.28; reef thread, 22 Dec)"
-  },
-  {
-   "path": "engine/godot/assets/world/reef/lib_kit/meshes/cathedral_spire_t0_c1_v0_l3.res",
-   "md5": "81be068a1ddb3cbbbc3382f1ce49bc70",
-   "bytes": 8292,
-   "store": "project files assets/world/reef/lib_kit_outer_v1/",
-   "built_by": "engine/godot/tools/reef/ (grow plans/reef_life/outer_0428/grow_outer_v1.json, layout 0.4.28; reef thread, 22 Dec)"
-  },
-  {
-   "path": "engine/godot/assets/world/reef/lib_kit/meshes/finger_t0_c1_v1_l2.res",
-   "md5": "b12901199bf062ed8de356dcf5567ba4",
-   "bytes": 30915,
-   "store": "project files assets/world/reef/lib_kit_outer_v1/",
-   "built_by": "engine/godot/tools/reef/ (grow plans/reef_life/outer_0428/grow_outer_v1.json, layout 0.4.28; reef thread, 22 Dec)"
-  },
-  {
-   "path": "engine/godot/assets/world/reef/lib_kit/meshes/cathedral_spire_t0_c1_v0_l2.res",
-   "md5": "56770efdf562da20423c354e749c25d9",
-   "bytes": 30972,
-   "store": "project files assets/world/reef/lib_kit_outer_v1/",
-   "built_by": "engine/godot/tools/reef/ (grow plans/reef_life/outer_0428/grow_outer_v1.json, layout 0.4.28; reef thread, 22 Dec)"
-  },
-  {
-   "path": "engine/godot/assets/world/reef/lib_kit/meshes/table_t90_c0_v0_l1.res",
-   "md5": "7fb8144e19f74c9cbb68e0d2ce247da7",
-   "bytes": 52675,
-   "store": "project files assets/world/reef/lib_kit_outer_v1/",
-   "built_by": "engine/godot/tools/reef/ (grow plans/reef_life/outer_0428/grow_outer_v1.json, layout 0.4.28; reef thread, 22 Dec)"
-  },
-  {
-   "path": "engine/godot/assets/world/reef/lib_kit/meshes/table_t90_c0_v0_l0.res",
-   "md5": "4240999167e3b5008222c81f4eedacc5",
-   "bytes": 156675,
-   "store": "project files assets/world/reef/lib_kit_outer_v1/",
-   "built_by": "engine/godot/tools/reef/ (grow plans/reef_life/outer_0428/grow_outer_v1.json, layout 0.4.28; reef thread, 22 Dec)"
-  },
-  {
-   "path": "engine/godot/assets/world/reef/lib_kit/meshes/table_t45_c1_v1_l1.res",
-   "md5": "15897036ae5a13f43de87caf05098bee",
-   "bytes": 104755,
-   "store": "project files assets/world/reef/lib_kit_outer_v1/",
-   "built_by": "engine/godot/tools/reef/ (grow plans/reef_life/outer_0428/grow_outer_v1.json, layout 0.4.28; reef thread, 22 Dec)"
-  },
-  {
-   "path": "engine/godot/assets/world/reef/lib_kit/meshes/table_t0_c0_v0_l2.res",
-   "md5": "d5e93ad9bac172720d7d8e2e99a5ff8c",
-   "bytes": 11522,
-   "store": "project files assets/world/reef/lib_kit_outer_v1/",
-   "built_by": "engine/godot/tools/reef/ (grow plans/reef_life/outer_0428/grow_outer_v1.json, layout 0.4.28; reef thread, 22 Dec)"
-  },
-  {
-   "path": "engine/godot/assets/world/reef/lib_kit/meshes/finger_t0_c1_v1_l1.res",
-   "md5": "366bb70947c1306de6abbf4cfb9f7975",
-   "bytes": 104675,
-   "store": "project files assets/world/reef/lib_kit_outer_v1/",
-   "built_by": "engine/godot/tools/reef/ (grow plans/reef_life/outer_0428/grow_outer_v1.json, layout 0.4.28; reef thread, 22 Dec)"
-  },
-  {
-   "path": "engine/godot/assets/world/reef/lib_kit/meshes/finger_t90_c0_v0_l0.res",
-   "md5": "be3f3a7cfeb68eadd083590ed2a13a7f",
-   "bytes": 156756,
-   "store": "project files assets/world/reef/lib_kit_outer_v1/",
-   "built_by": "engine/godot/tools/reef/ (grow plans/reef_life/outer_0428/grow_outer_v1.json, layout 0.4.28; reef thread, 22 Dec)"
-  },
-  {
-   "path": "engine/godot/assets/world/reef/lib_kit/meshes/boulder_t90_c1_v1_l1.res",
-   "md5": "4ce3b722860acbf3998d65377c722910",
-   "bytes": 104757,
-   "store": "project files assets/world/reef/lib_kit_outer_v1/",
-   "built_by": "engine/godot/tools/reef/ (grow plans/reef_life/outer_0428/grow_outer_v1.json, layout 0.4.28; reef thread, 22 Dec)"
-  },
-  {
-   "path": "engine/godot/assets/world/reef/lib_kit/meshes/cathedral_spire_t0_c1_v0_l0.res",
-   "md5": "339395863e88474390dafad5e08bfd48",
-   "bytes": 312764,
-   "store": "project files assets/world/reef/lib_kit_outer_v1/",
-   "built_by": "engine/godot/tools/reef/ (grow plans/reef_life/outer_0428/grow_outer_v1.json, layout 0.4.28; reef thread, 22 Dec)"
-  },
-  {
-   "path": "engine/godot/assets/world/reef/lib_kit/meshes/wall_plates_t90_c1_v2_l0.res",
-   "md5": "e1674a64fbb35c7c2971551412bfc4ba",
-   "bytes": 312761,
-   "store": "project files assets/world/reef/lib_kit_outer_v1/",
-   "built_by": "engine/godot/tools/reef/ (grow plans/reef_life/outer_0428/grow_outer_v1.json, layout 0.4.28; reef thread, 22 Dec)"
-  },
-  {
-   "path": "engine/godot/assets/world/reef/lib_kit/meshes/boulder_t90_c1_v1_l3.res",
-   "md5": "e75062f537b3c24b92b8cd5225c2831c",
-   "bytes": 8285,
-   "store": "project files assets/world/reef/lib_kit_outer_v1/",
-   "built_by": "engine/godot/tools/reef/ (grow plans/reef_life/outer_0428/grow_outer_v1.json, layout 0.4.28; reef thread, 22 Dec)"
-  },
-  {
-   "path": "engine/godot/assets/world/reef/lib_kit/meshes/finger_t90_c0_v0_l1.res",
-   "md5": "f9d5b76fff9642a7ac18270810898e0a",
-   "bytes": 52756,
-   "store": "project files assets/world/reef/lib_kit_outer_v1/",
-   "built_by": "engine/godot/tools/reef/ (grow plans/reef_life/outer_0428/grow_outer_v1.json, layout 0.4.28; reef thread, 22 Dec)"
-  },
-  {
-   "path": "engine/godot/assets/world/reef/lib_kit/meshes/brain_t90_c1_v0_l1.res",
-   "md5": "39dd13de0d0c9bb518c9fe5b7a6ad767",
-   "bytes": 88739,
-   "store": "project files assets/world/reef/lib_kit_outer_v1/",
-   "built_by": "engine/godot/tools/reef/ (grow plans/reef_life/outer_0428/grow_outer_v1.json, layout 0.4.28; reef thread, 22 Dec)"
-  },
-  {
-   "path": "engine/godot/assets/world/reef/lib_kit/meshes/brain_t90_c1_v0_l2.res",
-   "md5": "eca517cb652af5b0b4c00d1a26243488",
-   "bytes": 30963,
-   "store": "project files assets/world/reef/lib_kit_outer_v1/",
-   "built_by": "engine/godot/tools/reef/ (grow plans/reef_life/outer_0428/grow_outer_v1.json, layout 0.4.28; reef thread, 22 Dec)"
-  },
-  {
-   "path": "engine/godot/assets/world/reef/lib_kit/meshes/table_t90_c0_v0_l2.res",
-   "md5": "1cba712c94ce4e97e2f95bc9b7b9c4e1",
-   "bytes": 11475,
-   "store": "project files assets/world/reef/lib_kit_outer_v1/",
-   "built_by": "engine/godot/tools/reef/ (grow plans/reef_life/outer_0428/grow_outer_v1.json, layout 0.4.28; reef thread, 22 Dec)"
-  },
-  {
-   "path": "engine/godot/assets/world/reef/lib_kit/meshes/table_t0_c0_v0_l0.res",
-   "md5": "79902c06ee79fb4595f615dbfca6b391",
-   "bytes": 156754,
-   "store": "project files assets/world/reef/lib_kit_outer_v1/",
-   "built_by": "engine/godot/tools/reef/ (grow plans/reef_life/outer_0428/grow_outer_v1.json, layout 0.4.28; reef thread, 22 Dec)"
-  },
-  {
-   "path": "engine/godot/assets/world/reef/lib_kit/meshes/boulder_t90_c1_v1_l0.res",
-   "md5": "b698d79c7ce0ae6383eb72a93fb64785",
-   "bytes": 312757,
-   "store": "project files assets/world/reef/lib_kit_outer_v1/",
-   "built_by": "engine/godot/tools/reef/ (grow plans/reef_life/outer_0428/grow_outer_v1.json, layout 0.4.28; reef thread, 22 Dec)"
-  },
-  {
-   "path": "engine/godot/assets/world/reef/lib_kit/meshes/wall_plates_t90_c1_v2_l2.res",
-   "md5": "2f4eb2f1b4968367d3217bc485d41186",
-   "bytes": 22329,
-   "store": "project files assets/world/reef/lib_kit_outer_v1/",
-   "built_by": "engine/godot/tools/reef/ (grow plans/reef_life/outer_0428/grow_outer_v1.json, layout 0.4.28; reef thread, 22 Dec)"
-  },
-  {
-   "path": "engine/godot/assets/world/reef/lib_kit/meshes/wall_plates_t90_c1_v2_l1.res",
-   "md5": "8e5502d33d14c2f75186213d428de603",
-   "bytes": 104761,
-   "store": "project files assets/world/reef/lib_kit_outer_v1/",
-   "built_by": "engine/godot/tools/reef/ (grow plans/reef_life/outer_0428/grow_outer_v1.json, layout 0.4.28; reef thread, 22 Dec)"
-  },
-  {
-   "path": "engine/godot/assets/world/reef/lib_kit/meshes/table_t0_c0_v0_l1.res",
-   "md5": "31d5280bd01931be31d33978abd1b94b",
-   "bytes": 52754,
-   "store": "project files assets/world/reef/lib_kit_outer_v1/",
-   "built_by": "engine/godot/tools/reef/ (grow plans/reef_life/outer_0428/grow_outer_v1.json, layout 0.4.28; reef thread, 22 Dec)"
-  },
-  {
-   "path": "engine/godot/assets/world/reef/lib_kit/meshes/brain_t90_c1_v0_l0.res",
-   "md5": "922adaadf35a68e551f765ff00e8fed5",
-   "bytes": 264739,
-   "store": "project files assets/world/reef/lib_kit_outer_v1/",
-   "built_by": "engine/godot/tools/reef/ (grow plans/reef_life/outer_0428/grow_outer_v1.json, layout 0.4.28; reef thread, 22 Dec)"
-  },
-  {
-   "path": "engine/godot/assets/world/reef/lib_kit/meshes/table_t45_c1_v1_l3.res",
-   "md5": "7698418fd492b0f0141ba120f5fb5ed8",
-   "bytes": 6123,
-   "store": "project files assets/world/reef/lib_kit_outer_v1/",
-   "built_by": "engine/godot/tools/reef/ (grow plans/reef_life/outer_0428/grow_outer_v1.json, layout 0.4.28; reef thread, 22 Dec)"
-  },
-  {
-   "path": "engine/godot/assets/world/reef/lib_kit/meshes/table_t45_c1_v1_l0.res",
-   "md5": "cb0bba8de19d126df949c07fc3395f0b",
-   "bytes": 312755,
-   "store": "project files assets/world/reef/lib_kit_outer_v1/",
-   "built_by": "engine/godot/tools/reef/ (grow plans/reef_life/outer_0428/grow_outer_v1.json, layout 0.4.28; reef thread, 22 Dec)"
-  },
-  {
-   "path": "engine/godot/assets/world/reef/lib_kit/meshes/finger_t90_c0_v0_l2.res",
-   "md5": "ee260f0e7ce18fa114f59351ea2b114a",
-   "bytes": 15844,
-   "store": "project files assets/world/reef/lib_kit_outer_v1/",
-   "built_by": "engine/godot/tools/reef/ (grow plans/reef_life/outer_0428/grow_outer_v1.json, layout 0.4.28; reef thread, 22 Dec)"
-  },
-  {
-   "path": "engine/godot/assets/world/reef/lib_kit/meshes/cathedral_spire_t0_c1_v0_l1.res",
-   "md5": "f828222c0bc91a0336460a4c5e6b2bf4",
-   "bytes": 104764,
-   "store": "project files assets/world/reef/lib_kit_outer_v1/",
-   "built_by": "engine/godot/tools/reef/ (grow plans/reef_life/outer_0428/grow_outer_v1.json, layout 0.4.28; reef thread, 22 Dec)"
-  },
-  {
-   "path": "engine/godot/assets/world/reef/lib_kit/meshes/brain_t90_c0_v1_l2.res",
-   "md5": "523fca80f4e4c2ebbe0f41a6f48ee618",
-   "bytes": 15843,
-   "store": "project files assets/world/reef/lib_kit_outer_v1/",
-   "built_by": "engine/godot/tools/reef/ (grow plans/reef_life/outer_0428/grow_outer_v1.json, layout 0.4.28; reef thread, 22 Dec)"
-  },
-  {
-   "path": "engine/godot/assets/world/reef/lib_kit/meshes/wall_plates_t90_c1_v2_l3.res",
-   "md5": "89e1da489954a95981a7e072ea4fabdc",
-   "bytes": 6129,
-   "store": "project files assets/world/reef/lib_kit_outer_v1/",
-   "built_by": "engine/godot/tools/reef/ (grow plans/reef_life/outer_0428/grow_outer_v1.json, layout 0.4.28; reef thread, 22 Dec)"
-  },
-  {
-   "path": "engine/godot/assets/world/reef/lib_kit/meshes/leather_t0_c1_v2_l3.res",
-   "md5": "30bdeb94c85aef04734e2c9a02d15fba",
-   "bytes": 15160,
-   "store": "project files assets/world/reef/lib_kit_outer_v1/",
-   "built_by": "engine/godot/tools/reef/ (grow plans/reef_life/outer_0428/grow_outer_v1.json, layout 0.4.28; reef thread, 22 Dec)"
-  },
-  {
-   "path": "engine/godot/assets/world/reef/lib_kit/meshes/leather_t0_c1_v2_l2.res",
-   "md5": "ef24d9b3759fd65047c4710959377d3d",
-   "bytes": 30580,
-   "store": "project files assets/world/reef/lib_kit_outer_v1/",
-   "built_by": "engine/godot/tools/reef/ (grow plans/reef_life/outer_0428/grow_outer_v1.json, layout 0.4.28; reef thread, 22 Dec)"
-  },
-  {
-   "path": "engine/godot/assets/world/reef/lib_kit/meshes/table_t45_c1_v1_l2.res",
-   "md5": "96c352a34e3116c7dad2a35f47090768",
-   "bytes": 22323,
-   "store": "project files assets/world/reef/lib_kit_outer_v1/",
-   "built_by": "engine/godot/tools/reef/ (grow plans/reef_life/outer_0428/grow_outer_v1.json, layout 0.4.28; reef thread, 22 Dec)"
-  },
-  {
-   "path": "engine/godot/assets/world/reef/lib_kit/meshes/table_t0_c0_v0_l3.res",
-   "md5": "c18eb47344889006335a510c71bcb700",
-   "bytes": 3422,
-   "store": "project files assets/world/reef/lib_kit_outer_v1/",
-   "built_by": "engine/godot/tools/reef/ (grow plans/reef_life/outer_0428/grow_outer_v1.json, layout 0.4.28; reef thread, 22 Dec)"
-  },
-  {
-   "path": "engine/godot/assets/world/reef/lib_kit/meshes/brain_t90_c1_v0_l3.res",
-   "md5": "eceaaddb8593c2d3284834da5d4901c2",
-   "bytes": 11307,
-   "store": "project files assets/world/reef/lib_kit_outer_v1/",
-   "built_by": "engine/godot/tools/reef/ (grow plans/reef_life/outer_0428/grow_outer_v1.json, layout 0.4.28; reef thread, 22 Dec)"
-  },
-  {
-   "path": "engine/godot/assets/world/reef/lib_kit/meshes/boulder_t90_c1_v1_l2.res",
-   "md5": "04aec734e3929addae70743dd72d81d2",
-   "bytes": 22325,
-   "store": "project files assets/world/reef/lib_kit_outer_v1/",
-   "built_by": "engine/godot/tools/reef/ (grow plans/reef_life/outer_0428/grow_outer_v1.json, layout 0.4.28; reef thread, 22 Dec)"
-  },
-  {
-   "path": "engine/godot/assets/world/reef/lib_kit/meshes/finger_t0_c1_v1_l3.res",
-   "md5": "e06d56b16e26911cbd3dc97bac66f31a",
-   "bytes": 11259,
-   "store": "project files assets/world/reef/lib_kit_outer_v1/",
-   "built_by": "engine/godot/tools/reef/ (grow plans/reef_life/outer_0428/grow_outer_v1.json, layout 0.4.28; reef thread, 22 Dec)"
+   "md5": "9af4abdebed7cba5eaa9e35e4553406d",
+   "bytes": 234392,
+   "store": "project files assets/world/lagoon_floor/v093_l0427/",
+   "built_by": "tools/floor/game_floor.py"
   }
  ]
 }
