@@ -27,7 +27,7 @@ PROFILES = {
         relief=0.0,            # share of the scale relief, lateral line and scale-pocket pigment kept (micro detail: sub-2 px at game cameras)
         near_skin=dict(relief=0.5, pocket=0.2, tone=0.045, line=0.1),   # ... and at arm's length, where a scale is 10-20 px: its relief (share), pigment in its pocket, own tone, the lateral line (shares of the colour)
         irid_scale_var=0.0,    # per-scale variance of the iridophore wash (a scale is ~1 px at the girl camera): an even wash
-        back_tint=0.55,        # (no palette back) back colour leans this share to the record's iridophore blue at the back's own luminance
+        back_tint=0.1,         # (no palette back) back colour leans this share to the record's iridophore blue at the back's own luminance
         line_shift=0.0,        # countershade line at the record's own height. Round 2d moved it DOWN (-0.12: from the school camera's side-and-
                                # below view a thin back left a silver-white fish); in the engine (A12, 18 Dec, Fable gap 2 "fish = water") that
                                # left the mirror on 23 % of a school fish's pixels, and the mirror zone is the only part that reads over the
@@ -44,7 +44,12 @@ PROFILES = {
         # style A refine (12 Dec): the mirror is near-neutral cool silver (measured fish silver is broadband): the engine's silver now
         # reflects the water itself (fish/creature_school.gdshader silver), which brings the blue-green; a blue F0 on top doubled it.
         # fin: the bluefin's blue lifted and less saturated (a thin film tinted blue; (30,112,232) drew loud cobalt paddles)
-        palette=dict(back=(10, 84, 122), mirror=(196, 212, 226), sheen=(52, 158, 200), fin=(64, 132, 206), mark_dark=(14, 20, 38)),
+        # 22 Dec (Gary: "good fish is a core pillar"): only the mirror is the style's. One blue back and one blue fin laid on every silver fish hid
+        # what tells them apart (the bluefin came out slate with big polka dots; real ones: brassy back with light-blue spangles and small dark
+        # specks, electric-blue fins, a yellow side fin). `silver`: the record's own back, fins and marks, developed: hue kept, chroma x sat
+        # (at most c), lightness kept inside L; the sheen where back turns to mirror is the record's iridophore hue, the same way.
+        palette=dict(mirror=(196, 212, 226), mark_dark=(14, 20, 38)),      # (mark_dark: only for specks whose record gives no colour)
+        silver=dict(one_hue=30.0, one_c=8.0, back=dict(sat=2.4, c=30.0, L=(36.0, 46.0)), fin=dict(sat=2.6, c=54.0, L=(42.0, 74.0)), sheen=dict(sat=1.8, c=32.0, L=(56.0, 62.0)), mark=dict(sat=3.4, c=46.0, L=(0.0, 72.0))),
         # the eye, drawn as Pixar draws a fish's (22 Dec: "a big clear eye and one catchlight"; the record's own read as a grey washer on the
         # snapper and as a small stare on the trevally at 0.5 m). The record keeps its hues; the style sets their values:
         #   iris: the pigment's luminance on the ring's middle; sat: x its saturation (floor for a grey one: sat_min); inner: a bright ring
@@ -64,6 +69,8 @@ PROFILES = {
         # record says see-through, and the skin runs out on to them over skin_out of their rays (maps.join_coat).
         own=dict(white=0.82, gain_max=2.3, dark=1.3, belly_c=12.0, sat=1.3, L_max=93.0, vivid=0.75, vivid_c=(12.0, 38.0), one_hue=25.0, cast=0.4, line_soft=(0.004, 2.2), mark_sat=1.7, mark_c=50.0, spot_px=3.5, fin=dict(see_dense=0.1), metal=dict(back=0.1, flank=0.1, belly=0.2)),
         eye_scale=1.12,        # the record eye's diameter x this (Pixar's slightly enlarged eye): the builder's own eye knob (record_style)
+        # 22 Dec: the dark specks x 2.6 (6 mm on a 52 cm fish, 3 texels) and no longer x 11 (5 cm apart, 1 cm wide: polka dots at arm's length, on a
+        # fish known by its fine freckles); far away the mip-maps melt them into the back. Coloured light marks (the bluefin's blue spangles) stay.
         # grown marks by kind: the dark specks at a scale that reads at game distance, fewer; the pale splatter (invisible on a mirror)
         # dropped; no budget halo.
         # Round A2 (blind Fable A1: "hard black decal dots"): the specks are melanophores IN the skin, over the reflectors, not black
@@ -76,8 +83,8 @@ PROFILES = {
         # atlas's own resample about 6 mm 10-90 % edge: >= 1 px at 3 m), so it has a soft falloff instead of a stamped rim. size x8 (built
         # ~10 mm, ~2.5 texels at 256 px/m: >= 2 px at 3 m) from x6.5 (built 7.8 mm, 2 texels: a sub-2 px dot at the school's distance
         # flickers between texels and pixels).
-        marks=dict(dark=dict(size=11.0, spacing=5.0, keep=True, pigment=dict(T=0.3, metal=0.9, tint=0.3), soften_SL=0.004, soften_gain=1.5),
-                   light=dict(keep=False), min_px=0.0, seat=False, budget=False),
+        marks=dict(dark=dict(size=2.6, spacing=1.6, keep=True, pigment=dict(T=0.3, metal=0.9, tint=0.3), soften_SL=0.0015, soften_gain=1.3),
+                   light=dict(size=1.3, spacing=1.0, chroma_min=8.0, soften_SL=0.0025, soften_gain=1.3), min_px=0.0, seat=False, budget=False),
         # fish silver (guanine stacks) reflects most of the water: a mirror, not grey paint. Style A refine: the belly a mirror too
         # (0.85; the engine's silver draws the metal share as a dielectric + the water's reflection, so the belly reads the bright
         # water above it from below, cool, instead of a pale diffuse that took the sand's bounce)
@@ -191,7 +198,7 @@ def own_colours(rec, P):
                 if q in L: L[q] = float(L[q]) * k
         keep.append(L)
     PA['grown'] = keep
-    P.update(palette={}, fin=dict(P['fin'], **O['fin']), metal=O['metal'], own_gain=round(g, 3))
+    P.update(palette={}, silver=None, fin=dict(P['fin'], **O['fin']), metal=O['metal'], own_gain=round(g, 3))
     rec['ao_style'] = P['name']; rec['ao_coat'] = 'pigment'      # (the engine's mirror light is not for this coat: export material extras)
     return rec
 
@@ -203,12 +210,20 @@ def apply_record(rec, P):
     PA['line'] = float(PA['line']) + P['line_shift']
     if P.get('soft_max'): PA['soft'] = min(float(PA['soft']), P['soft_max'])
     if P.get('own') and not PA.get('silvery'): return own_colours(rec, P)
+    if P.get('silver') and PA.get('fins'):
+        # fins of nearly one hue are one pigment, read through more or less water and fin: they take the hue and chroma of the clearest (chroma x
+        # lightness: a dark read's hue is mostly noise)
+        F = {k: lab(c) for k, c in PA['fins'].items()}; C = {k: float(np.hypot(v[1], v[2])) for k, v in F.items()}; hue = lambda v: np.degrees(np.arctan2(v[2], v[1])); clear = PA.get('fins_see') or {}; O = P['silver']
+        for k, v in F.items():
+            if C[k] < O['one_c'] or clear.get(k): continue
+            top = max((q for q in F if C[q] >= O['one_c'] and abs((hue(v) - hue(F[q]) + 180) % 360 - 180) < O['one_hue']), key=lambda q: C[q] * F[q][0]); PA['fins'][k] = lab_rgb([v[0], F[top][1], F[top][2]]).tolist()
     M = P['marks']; keep = []
     sl_m = rec['SL_mm'] / 1000.0
     for L in PA.get('grown') or []:
         L = dict(L)
         kind = 'dark' if mark_dark(L) else 'light'; K = M.get(kind, {})
-        if not K.get('keep', True): continue
+        if not K.get('keep', True) or (K.get('chroma_min') and not (L.get('lab') and np.hypot(*L['lab'][1:]) >= K['chroma_min'])): continue
+        if P.get('silver') and kind == 'light': L['lab'] = [round(float(v), 2) for v in own_hue(L['lab'], P['silver']['mark'])]
         L['size_SL'] = float(L.get('size_SL', 0.01)) * K.get('size', 1.0); L['spacing_SL'] = float(L.get('spacing_SL', 0.03)) * K.get('spacing', 1.0)
         if 'blur_SL' in L: L['blur_SL'] = float(L['blur_SL']) * K.get('size', 1.0)
         if not M.get('seat', True): L.pop('seat', None)
@@ -216,7 +231,7 @@ def apply_record(rec, P):
         if K.get('pigment'): L['_pigment'] = dict(K['pigment'])         # '_' keys stay out of the solver's job and cache key
         if K.get('soften_SL'): L['_soften_SL'] = float(K['soften_SL']); L['_soften_gain'] = float(K.get('soften_gain', 1.0))
         c = K.get('colour') or ('mark_dark' if kind == 'dark' else None)
-        if c and (P.get('palette') or {}).get(c): L['lab'] = [round(float(v), 2) for v in lab(srgb_lin(P['palette'][c]))]
+        if c and (P.get('palette') or {}).get(c) and not (P.get('silver') and L.get('lab')): L['lab'] = [round(float(v), 2) for v in lab(srgb_lin(P['palette'][c]))]
         if M['min_px'] and L['size_SL'] * sl_m * P['px_per_m'] < M['min_px']: continue      # too small to be a bold mark at H1
         keep.append(L)
     PA['grown'] = keep
@@ -246,6 +261,11 @@ def pal(P, key):
     return None if c is None else srgb_lin(c)
 
 
+def own_hue(L, K):
+    """a record colour (Lab) as the style draws it: its hue, its chroma x K.sat (at most K.c), its lightness inside K.L."""
+    L = np.asarray(L, float); C = float(np.hypot(L[1], L[2])); k = min(C * K['sat'], K['c']) / max(C, 1e-6); return np.array([np.clip(L[0], *K['L']), L[1] * k, L[2] * k])
+
+
 def mark_dark(L):
     """a grown layer's marks are dark (melanophores) or light (reflectors, pale splatter): its measured L* (lab) or its cells."""
     if L.get('lab'): return float(L['lab'][0]) < 45
@@ -258,7 +278,8 @@ def back_colour(PA, P):
     b = np.asarray(PA['back'], float)
     ic = np.asarray((PA.get('irid') or {}).get('ic', b), float)
     icl = ic * lum(b) / max(lum(ic), 1e-6)
-    return b * (1 - P['back_tint']) + icl * P['back_tint']
+    b = b * (1 - P['back_tint']) + icl * P['back_tint']
+    return lab_rgb(own_hue(lab(b), P['silver']['back'])) if P.get('silver') else b
 
 
 def ground(PA, P, hs, wb):
@@ -285,6 +306,7 @@ def ground(PA, P, hs, wb):
         mir = np.clip(mir * (1 - mt) + ic * lum(mir) / max(lum(ic), 1e-6) * mt, 0, 1)
     w_l = 1 - sst(-0.75, -0.3, hs)      # the belly: the lower third of the section
     col = back * wb[:, None] + mir * (1 - wb)[:, None]; sh = pal(P, 'sheen')
+    if sh is None and P.get('silver') and (PA.get('irid') or {}).get('ic') is not None: sh = lab_rgb(own_hue(lab(PA['irid']['ic']), P['silver']['sheen']))
     if sh is not None: k = (P['sheen'] * (4 * wb * (1 - wb)) ** 2)[:, None]; col = col * (1 - k) + sh * k
     return col, wb, w_l * (1 - wb)
 
@@ -353,6 +375,7 @@ def fin_colour(c, P):
     measured fin colours are exposure-dark (the trevally's spiny dorsal L* 15), which drew black triangles in the school. (Scaling
     the linear colour up would scale its chroma with it: a near-black blue turns a loud violet.)"""
     if pal(P, 'fin') is not None: return pal(P, 'fin')      # round 2: the style's one fin colour
+    if P.get('silver'): return lab_rgb(own_hue(lab(c), P['silver']['fin']))
     c = np.asarray(c, float); ym = P['fin']['Y_min']
     if lum(c) >= ym: return c
     L = lab(c); L[0] = 116 * np.cbrt(ym) - 16

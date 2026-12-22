@@ -277,6 +277,24 @@ def _cage(rec_dict, tmp_path, name):
     return C, B.V, rec, form, B
 
 
+def test_a_jaw_may_reach_back_past_the_eye(tmp_path):
+    """planted: a long jaw and a small eye over it, wholly in front of the mouth's corner (grouper, 22 Dec 2026). The eye's patch used to end in front of the
+    first ring behind the corner: 14 of its faces were sewn to vertices that were not there, and the build said nothing."""
+    from creature_maker.mesh import CageMesh
+    from creature_maker.pose import triangles, self_intersections
+    raw = json.load(open(REC)); R = raw['record']; g = R['SL'] / 100; e = R['skeleton']['eye']
+    M = np.array(R['mouth']['seam'], float); k = 12.5 * g / M[-1][0]; M[:, 0] *= k; M[:, 1] *= 1.2; R['mouth']['seam'] = M.tolist(); R['mouth']['rictus'] = 12.5 * g
+    if R['mouth'].get('corner'): R['mouth']['corner'][:2] = R['mouth']['seam'][-1]
+    e['R'], e['orbitR'], e['u'], e['y'] = 1.7 * g, 2.1 * g, 7.5 * g, 3.0 * g
+    C, V, rec, form, B = _cage(raw, tmp_path, 'jaw_past_eye')
+    assert B.T.XS[B.mouth.iK] > form.ex + form.er and all(b[1] > b[0] for b in B.blk)          # the case is the one meant
+    assert min(min(f) for f in C['faces']) >= 0
+    F = [f for f, t in zip(C['faces'], C['ftag']) if t in ('eye', 'mouth', 'body')]; assert self_intersections(V, triangles(F))[0] == 0
+    try: CageMesh().add_face([0, 1, 2, -1], 'eye')
+    except ValueError: return
+    raise AssertionError('a face sewn to a missing vertex went through')
+
+
 def test_jaws_enclose_the_mouth_line(tmp_path):
     """planted: an outline traced round an overhanging upper lip, its lower edge above the mouth line for the first 3 % SL
     (triggerfish, blenny, porcupinefish records). The form carries the outline round the seam, so the lips keep their width;
@@ -2213,8 +2231,12 @@ def test_ao_style_coat_maps_and_fins_switch_by_env_only(tmp_path, monkeypatch):
     try: S.name(); assert False, 'an unknown style must stop the build'
     except SystemExit: pass
     P = S.profile('nemo'); c = [0.0308, 0.019, 0.0758]
-    assert np.allclose(S.fin_colour(c, P), S.srgb_lin(P['palette']['fin']))       # round 2: the style's own fin colour
-    P0 = dict(P, palette={}); lc = S.fin_colour(c, P0)                               # without a palette: the record's, lifted
+    L0, L1 = S.lab(c), S.lab(S.fin_colour(c, P)); K = P['silver']['fin']                # 22 Dec: a silver fish's fins are its record's, lifted and stronger, the hue its own
+    assert abs(L1[0] - K['L'][0]) < 0.5 and np.hypot(*L1[1:]) <= K['c'] + 0.5 and abs(np.degrees(np.arctan2(L1[2], L1[1]) - np.arctan2(L0[2], L0[1]))) < 2
+    r_ = dict(SL_mm=500.0, paint=dict(line=0.0, soft=1.0, silvery=True, fins=dict(dorsal2=S.lab_rgb([46, 6, -26]).tolist(), caudal=S.lab_rgb([39, 7, -15]).tolist(), pectoral=S.lab_rgb([65, 3, 28]).tolist()), grown=[]))
+    S.apply_record(r_, S.profile('nemo')); f_ = {k: S.lab(v) for k, v in r_['paint']['fins'].items()}
+    assert np.allclose(f_['caudal'], [39, 6, -26], atol=0.5) and np.allclose(f_['pectoral'], [65, 3, 28], atol=0.5)      # two reads of one blue become one; the yellow fin stays yellow
+    P0 = dict(P, palette={}, silver=None); lc = S.fin_colour(c, P0)                               # without a palette: the record's, lifted
     assert abs(S.lum(lc) - P['fin']['Y_min']) < 2e-3 and np.allclose(S.lab(lc)[1:], S.lab(c)[1:], atol=0.5)
     G = lambda: [dict(size_SL=0.004, spacing_SL=0.02, seat='scale', cells=dict(M=0.95)), dict(size_SL=0.02, spacing_SL=0.05, lab=[62.9, 0.6, -12.4])]
     rec = dict(SL_mm=500.0, paint=dict(line=0.0, soft=1.0, grown=G()))
@@ -2222,7 +2244,8 @@ def test_ao_style_coat_maps_and_fins_switch_by_env_only(tmp_path, monkeypatch):
     assert rec['paint']['grown'] == [] and rec['ao_style'] == 'abzu'                 # abzu: the band is its one pattern
     rec = dict(SL_mm=500.0, paint=dict(line=0.0, soft=1.0, grown=G(), silvery=True))      # (a silver fish: one that is no mirror keeps its own colours, own_colours)
     S.apply_record(rec, S.profile('nemo')); g = rec['paint']['grown']
-    assert len(g) == 1 and round(g[0]['size_SL'], 4) == 0.044 and 'seat' not in g[0] and g[0]['budget'] is False and g[0]['lab'][0] < 15   # dark specks only, large
+    assert len(g) == 2 and round(g[0]['size_SL'], 4) == 0.0104 and 'seat' not in g[0] and g[0]['budget'] is False and g[0]['lab'][0] < 15   # small dark specks ...
+    assert np.hypot(*g[1]['lab'][1:]) > 35 and '_pigment' not in g[1]        # ... and the blue spangles, stronger
     # round A2: the specks are pigment in the skin (a filter over the coat, masking part of the mirror) with a soft edge, not paint
     pg = g[0]['_pigment']; assert 0 < pg['T'] < 1 and 0 < pg['metal'] <= 1 and g[0]['_soften_SL'] > 0
     from creature_maker.coat.grown import paint as gpaint, pigment_filter, mark_rgb

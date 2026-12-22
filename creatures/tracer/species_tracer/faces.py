@@ -21,9 +21,13 @@ U, Y, PX = (-4.0, 40.0), (-20.0, 24.0), 24       # the sheet: % SL shown and pix
 KEYS = dict(mouth='#ff3030', maxilla='#ff9a00', preop='#00d060', opercle='#30a0ff')
 
 
-def sheet(photo, trace, out, reads=None, grid=True):
-    im = Image.open(photo).convert('RGB'); T = json.load(open(trace)); T = T.get('trace', T); fr = Frame(T, 100.0); sx, sy = im.width / fr.W, im.height / fr.H
-    w, h = int((U[1] - U[0]) * PX), int((Y[1] - Y[0]) * PX); at = lambda u, y: fr.to_px([[u, y]])[0] * [sx, sy]
+def sheet(photo, trace, out, reads=None, grid=True, ends=None):
+    """ends = (snout, tail base) in the photo's pixels, for a second photo of the species that has no trace: the head is laid out by those two"""
+    im = Image.open(photo).convert('RGB'); w, h = int((U[1] - U[0]) * PX), int((Y[1] - Y[0]) * PX)
+    if ends:
+        s, t = np.asarray(ends, float); e = (t - s) / 100; n = np.array([e[1], -e[0]]) * np.sign(e[0]); at = lambda u, y: s + u * e + y * n
+    else:
+        T = json.load(open(trace)); T = T.get('trace', T); fr = Frame(T, 100.0); sx, sy = im.width / fr.W, im.height / fr.H; at = lambda u, y: fr.to_px([[u, y]])[0] * [sx, sy]
     o, a, b = at(U[0], Y[1]), at(U[0] + 1, Y[1]), at(U[0], Y[1] - 1); a, b = (a - o) / PX, (b - o) / PX
     S = im.transform((w, h), Image.AFFINE, (a[0], b[0], o[0], a[1], b[1], o[1]), Image.BICUBIC); d = ImageDraw.Draw(S, 'RGBA'); X = lambda u: (u - U[0]) * PX; V = lambda y: (Y[1] - y) * PX
     for g in range(int(U[0]), int(U[1]) + 1, 2) if grid else (): d.line([(X(g), 0), (X(g), h)], fill=(255, 255, 255, 120 if g % 10 == 0 else 45)); d.text((X(g) + 2, 2), str(g), fill='yellow')
