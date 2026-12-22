@@ -71,4 +71,4 @@ func _piece(path: String, under: Node3D, mat: Material, lods: bool) -> void:
 
 ## The dress is seated: the level's ground under this floor is done with.
 func release() -> void:
-	if _level: _level.queue_free(); _level = null
+	if _level: _level.free(); _level = null   # now, not at the frame's end: the first seagrass tile is seated in this frame
