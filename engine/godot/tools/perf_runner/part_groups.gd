@@ -23,6 +23,7 @@ static func collect(root: Node) -> Dictionary:
 				var mm: MultiMesh = n.draw_mm[i]
 				if not n._rids[i].is_valid() or mm.mesh == null: continue
 				_put(found, tris, "reef colony: " + mm.mesh.resource_path.get_file().get_slice("_t", 0), n._rids[i], mm.visible_instance_count > 0, _tris(mm.mesh) * maxi(mm.visible_instance_count, 0))
+				if n._sh_rids[i].is_valid(): _put(found, tris, "reef shadow copies", n._sh_rids[i], mm.visible_instance_count > 0, _tris(n._sh_mm[i].mesh) * maxi(mm.visible_instance_count, 0))
 		if n is GeometryInstance3D and (n as Node3D).is_visible_in_tree():
 			var t := 0
 			if n is MeshInstance3D: t = _tris(n.mesh)

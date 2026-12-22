@@ -36,3 +36,4 @@ core/, adapters/godot/ and look/, and the main game turns their mounts on.
 | S4 grey_edge | down a slide of sand to the Arch, over the edge of the world, and into the hollow under the spot where she stood, in plain grey | run_grey_edge.command | 0.12 (does the edge pull her over, and is the room under it worth it) | round 1 (22 Dec) |
 | S4 grey_home_caves | the way home through the locked cave rock in plain grey: five rooms, each with its own round and its own light | run_grey_home_caves.command | 0.12 (is it five rooms or a corridor) | round 2 (22 Dec) |
 | S4 grey_lives | the grey garden with animals that hunt together, follow a scent, are cleaned, and may ask her for help | run_grey_lives.command | 0.12 (do stories come out of senses and wants) | round 1 (22 Dec) |
+| S4 grey_dusk | the rim of the Blue Hole at dusk: day fish go in, a quiet, night fish stream out of the cave | run_grey_dusk.command | 0.12 (does the day changing make a story) | round 1 (22 Dec) |
