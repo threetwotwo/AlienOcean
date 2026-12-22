@@ -204,6 +204,10 @@ func _baked_material(p: String) -> ShaderMaterial:
 	# albedo = the piece's COLOR_0 (kf_paint, one colour source); the bake adds the form normal and the packed AO/roughness (11 Dec)
 	m.set_shader_parameter("bake_n", _image_tex(md.path_join("T_%s_N.png" % p), true))
 	m.set_shader_parameter("bake_orm", _image_tex(md.path_join("T_%s_ORM.png" % p)))
+	# a grown rock (tools/reef_rock) brings its coat as a map: a zone's edge is then as sharp as the map, not as the mesh's corners are far apart
+	if FileAccess.file_exists(md.path_join("T_%s_BC.png" % p)):
+		m.set_shader_parameter("bake_bc", _image_tex(md.path_join("T_%s_BC.png" % p))); m.set_shader_parameter("use_bake_bc", 1.0)
+		m.set_shader_parameter("amount", 0.55)   # its own pits and crusts carry the near detail; the tiles only add grain
 	_baked[p] = m
 	return m
 
