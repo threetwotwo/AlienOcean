@@ -102,18 +102,18 @@ void fragment() {
 			// no geometry on this ray (depth at the far plane: reversed z 0)
 			if (has_floor && fd > 0.0) {
 				// the lagoon floor goes on past the drawn floor: the ray ends on sand lit as the drawn sand is (the white void fix)
-				L = min(fd, L); scene = w_floor_nits() * water_exposure; glow = w_glow(d, z0, L);
+				L = min(fd, L); scene = w_floor_nits() * water_exposure; glow = w_glow(d, z0, L) * w_silt_glow(L);
 			} else if (!has_floor) {
 				// the abyss: endless water, its own light field (Unreal M_OO_Abyss DEEP), nothing behind it
 				scene = vec3(0.0); glow = w_deep_o(d, z0, 1e4, ocean);
-			} else glow = w_glow(d, z0, L);
+			} else glow = w_glow(d, z0, L) * w_silt_glow(L);
 		} else {
 			// a ray that ends below the lagoon floor (down a reef wall, a fore-reef slope 50-150 m down) sees mostly water column, not
 			// the lagoon's sand bounce: blend to the deep light field over the first 10 m past the floor, so it matches the open-water
 			// ray beside it (water surface thread's drop-off views, 28 Nov: these read near black on w_glow alone)
 			float zend = z0 + max(-d.y, 0.0) * L;
 			float kd = has_floor ? clamp((zend - (water_y - water_floor_y)) / 10.0, 0.0, 1.0) : 1.0;
-			glow = w_glow(d, z0, L);
+			glow = w_glow(d, z0, L) * w_silt_glow(L);
 			if (kd > 0.0) glow = mix(glow, w_deep_o(d, z0, L, ocean), kd);
 		}
 		if (depth > 1e-7 && dot(abs(water_shade_tint - vec3(1.0)), vec3(1.0)) > 1e-4) {
@@ -126,7 +126,7 @@ void fragment() {
 		vec3 god = god_k > 0.5 ? god_rays_auto(cam, d, L, FRAGCOORD.xy, god_frame) : vec3(0.0);   // half size when GodRaysEffect runs
 		god = max(god, -GOD_GAP_GLOW * glow);   // god_rays 0.4.0: a gap only dims the water's own light that is there
 		if (god_k > 1.5) ALBEDO = vec3(0.5 + 0.25 * god_acc(cam, d, L, FRAGCOORD.xy, god_frame));
-		else ALBEDO = max(scene * exp(-c * L) + (glow + god) * water_exposure, vec3(0.0));
+		else ALBEDO = max(scene * exp(-c * L) * w_silt_gain(L) + (glow + god) * water_exposure, vec3(0.0));
 		float uw = w_unified_w(z0);
 		if (uw > 0.0 && god_k < 1.5) {
 			// the unified water test: the scene behind (black where no geometry: the water covers it all) + one water function
@@ -144,7 +144,7 @@ void fragment() {
 			// toward the far water at the horizon for rays that look down (r2: their own endless glow, cut off at the floor, read darker
 			// than the sand haze round them: a dark band along the horizon)
 			vec3 dh = d.y < 0.0 ? normalize(vec3(d.x, 0.0, d.z)) : d;
-			vec3 far_f = mix(w_glow(dh, z0, 1e4), w_unified(dh, z0, 1e4, oce_f), uw) * water_exposure;
+			vec3 far_f = mix(w_glow(dh, z0, 1e4) * w_silt_glow(1e3), w_unified(dh, z0, 1e4, oce_f), uw) * water_exposure;
 			// r1 (exp 0.32/m) took the orange table's red already at 4 m and turned the near sand cyan: shaped by distance instead,
 			// near forms (< 1.5 m red, < 3 m green/blue) keep their colour
 			vec3 tx = vec3(1.0 - 0.94 * smoothstep(1.5, 9.0, L), vec2(1.0 - 0.5 * smoothstep(3.0, 18.0, L) - 0.25 * smoothstep(18.0, 40.0, L)));

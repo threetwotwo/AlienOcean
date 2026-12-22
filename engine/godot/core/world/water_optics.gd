@@ -67,6 +67,9 @@ const CLEAR_K := 0.8
 static func scatter(scat_k := LOOK_SET.scat_k) -> Vector3:
 	return B0 * minf(scat_k, CLEAR_K) + Vector3.ONE * B0.y * maxf(scat_k - CLEAR_K, 0.0)
 
+## the part of the scattering that is silt, per m
+static func silt(scat_k := LOOK_SET.scat_k) -> float: return B0.y * maxf(scat_k - CLEAR_K, 0.0)
+
 static func refract_sun(sun_dir_up: Vector3) -> Vector3:
 	## direction toward the sun as seen under a flat surface (y up); straight up if the sun is down
 	if sun_dir_up.y <= 0.0:

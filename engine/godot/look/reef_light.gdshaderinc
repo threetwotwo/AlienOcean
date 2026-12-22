@@ -25,3 +25,13 @@ vec3 w_fill_here(vec3 p, vec3 n, float z, float up) {
 	}
 	return max(mix(fr, El / max(water_amb_ref, vec3(1e-9)), k), vec3(2e-4));
 }
+// The screen AO beside the grid (22 Dec). The grid knows every hollow taller than its layers (0.35 m, look/reef_shape.glsl); what is smaller only
+// the screen AO sees. Both count the same rock, so they are not multiplied: the darker of the two stands (share k; the rest keeps the contact
+// shade inside what the grid has already darkened). fr: what w_fill_here gave
+global uniform float reef_ao_share;
+float ao_reef(float ao, vec3 fr, float z, float up) {
+	if (reef_light_org.w < 0.5 || reef_ao_share <= 0.0) return ao;
+	const vec3 Y = vec3(0.2126, 0.7152, 0.0722);
+	float vis = clamp(dot(fr, Y) / max(dot(w_fill_ratio(z, up), Y), 1e-6), 0.02, 1.0);
+	return min(ao / mix(1.0, vis, reef_ao_share), 1.0);
+}

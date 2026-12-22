@@ -1,13 +1,13 @@
 ## The water's and light's levers by short name, for the lab tools (tools/water_lab.gd = the game's own cameras, tools/look_box.gd = a stand-in
 ## reef that loads in a minute). A lever is one of the names below or any global shader uniform (float).
-##   distance: far tint scat cdom red exact      surface from below: ufar unear uedge ufold ulp mirror calm wind      shafts: wide shade
-##   light on things: reef (own bounce, 0 = SDFGI + SSIL) gi ssil aor aob sunlin evart
+##   distance: far tint scat silt glow cdom red exact      surface from below: ufar unear uedge ufold ulp mirror calm wind      shafts: wide shade
+##   light on things: reef (own bounce, 0 = SDFGI + SSIL) gi ssil aor aos aob sunlin evart
 extends RefCounted
 class_name WaterLevers
 
-const SHORT := {"ufar": "water_under_far", "unear": "water_under_near", "uedge": "water_under_edge", "ufold": "water_under_fold", "ulp": "water_under_lp", "exact": "water_glow_exact", "aob": "ao_bounce_k", "mirror": "water_mirror_fe"}
+const SHORT := {"ufar": "water_under_far", "unear": "water_under_near", "uedge": "water_under_edge", "ufold": "water_under_fold", "ulp": "water_under_lp", "exact": "water_glow_exact", "aob": "ao_bounce_k", "aos": "reef_ao_share", "mirror": "water_mirror_fe"}
 ## the look of main 97b6c1f, before the lagoon's water and light were redone (the same as AO_LAGOON_LIGHT=0)
-const BEFORE := {"reef": 0.0, "far": 1.0, "tint": 1.0, "scat": 0.8, "red": 0.0, "exact": 0.0, "ufar": 0.35, "unear": 0.45, "uedge": 1.0, "ufold": 0.0, "ulp": 0.0, "mirror": 1.0, "wide": 0.0, "shade": 0.0, "aob": 0.0, "sunlin": 0.0}
+const BEFORE := {"reef": 0.0, "silt": 0.0, "far": 1.0, "tint": 1.0, "scat": 0.8, "red": 0.0, "exact": 0.0, "ufar": 0.35, "unear": 0.45, "uedge": 1.0, "ufold": 0.0, "ulp": 0.0, "mirror": 1.0, "wide": 0.0, "shade": 0.0, "aob": 0.0, "sunlin": 0.0}
 
 var wr: WorldRoot
 var _now := {}          # global uniform -> its value (the server can't be asked in a running game)
@@ -41,6 +41,8 @@ func read(k: String) -> float:
 		"wide": return WorldRoot.GOD_WIDE
 		"far": return WorldRoot.FAR_PAINT
 		"tint": return WorldRoot.FAR_TINT
+		"silt": return WorldRoot.SILT_M
+		"glow": return wr.glow_k
 		"calm": return SeaSpectrum.LAGOON.calm_k
 		"wind": return SeaSpectrum.LAGOON.U10
 		"gi": return 1.0 if wr.env.sdfgi_enabled else 0.0
@@ -61,6 +63,8 @@ func put(k: String, v: float) -> void:
 		"wide": WorldRoot.GOD_WIDE = v; _glob("god_wide", v)
 		"far": WorldRoot.FAR_PAINT = v
 		"tint": WorldRoot.FAR_TINT = v
+		"silt": WorldRoot.SILT_M = v
+		"glow": wr.glow_k = v
 		"calm": OS.set_environment("AO_CALM_K", str(v)); _sea()
 		"wind": _wind = v; _sea()
 		"gi": wr.env.sdfgi_enabled = v > 0.5

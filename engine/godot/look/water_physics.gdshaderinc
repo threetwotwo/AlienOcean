@@ -110,6 +110,22 @@ vec3 w_Ipr(vec3 c, float z0, float dy, float L, vec3 kA, vec3 kB) {
 	vec3 e = (kA * min(z1, nz) + kB * max(z1 - nz, 0.0)) - (kA * min(z0, nz) + kB * max(z0 - nz, 0.0));
 	return w_G(c - (deep0 ? kB : kA) * dy, s1) + exp(clamp(-e - c * s1, -60.0, 60.0)) * w_G(c - (deep0 ? kA : kB) * dy, max(L - s1, 0.0));
 }
+// The silt thins out toward the eye (22 Dec, two blind critics and the path-traced key frame: "take the grey veil off near things"). At the
+// amount of silt that makes far water soft, the veil over a rock 3 m away was three times that of clear water and its shade went grey.
+// x: the share of the scattering that is silt (/m, WaterOptics.scatter past CLEAR_K), y: how fast it comes in, m (0 = evenly spread):
+// silt x (1 - exp(-s / y))^2, s m from the eye. An art choice, labelled so: water does not know where the eye is. The horizon keeps its
+// colour and the first metres are as clear as clear water. Only for rays that start at the eye.
+global uniform vec2 water_silt;
+vec3 w_silt_glow(float L) {   // x the glow of a ray L m long
+	if (water_silt.y <= 0.0) return vec3(1.0);
+	float q = 1.0 / water_silt.y; vec3 c = w_c_obj(); L = clamp(L, 1e-2, 1e3);
+	return 1.0 - water_silt.x / max(water_b, vec3(1e-6)) * (2.0 * w_G(c + q, L) - w_G(c + 2.0 * q, L)) / w_G(c, L);
+}
+float w_silt_gain(float L) {   // x what a thing L m away keeps of its light: the silt that is not there takes none
+	if (water_silt.y <= 0.0) return 1.0;
+	float e = exp(-L / water_silt.y);
+	return exp(water_silt.x * (1.0 - DE_F * w_de()) * water_silt.y * (2.0 * (1.0 - e) - 0.5 * (1.0 - e * e)));
+}
 // The sun's scattering lobe at depth z0 (look thread, Gary 5 Dec "end of tunnel" at 250 m looking up): the HG g = W_G lobe is
 // one scattering of the sun's beam, but past the neutral layer the beam is scattered b x path times on its way down
 // (ocean blue b 0.054 /m: ~14 times by 250 m), and n HG(g) scatterings in a row spread as HG(g^n) (their Legendre moments

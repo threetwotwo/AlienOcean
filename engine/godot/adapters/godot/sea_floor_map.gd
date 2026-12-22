@@ -29,14 +29,17 @@ var centre := Vector2(INF, INF)
 var _vp_alb: SubViewport
 var _vp_h: SubViewport
 var _cams := []
-var _pending := 0
 var _env: Environment
 var frozen := false            # no more captures (tools/perf_runner/teleport_stress.gd isolates the hang with it)
 var _dirty := false            # the light changed (WorldRoot.apply): capture again where we are
-## the undersides (reef light, 22 Dec): a third capture from 0.15 m over the lagoon's floor looking UP: the lowest underside over each point
-## (y = r / g; alpha 0 = nothing above: open water, or the inside of a rock that stands on the floor; u is mirrored). Only for look/reef_light
+## the lagoon's shape for the reef light (22 Dec): a third camera looks up and down from every layer of light points, one look a frame, and
+## adapters/godot/reef_shape.gd makes the solid stretches of every column of them. The looks come first and the light and tops last, so that
+## all the maps change to the new place together; after a jump the light and tops come first (the mirror needs them at once)
 static var UNDER_ON := false   # WorldRoot.make_surface sets it (REEF_LIGHT)
 static var floor_level := 0.0  # world y of the lagoon's floor (WorldRoot)
+var shape: ReefShape = null
+var _todo: Array = []          # what is left to do for the new map, one step a frame
+var _shaped := Vector2(INF, INF)   # the centre the shape was taken at (the light alone may change: then no looks)
 var _vp_u: SubViewport
 var version := 0               # + 1 when a capture is ready (reef light draws again from it)
 var light_now := Vector3.ZERO
@@ -83,6 +86,12 @@ func _init() -> void:
 	_cams[1].add_child(q)
 	if UNDER_ON:   # the same height pass for the camera that looks up
 		var q2 := q.duplicate() as MeshInstance3D; q2.name = "FloorUnderPass"; _cams[2].add_child(q2)
+
+	if UNDER_ON:
+		shape = ReefShape.new(); RenderingServer.call_on_render_thread(shape.init_rd.bind(res))
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE and shape: RenderingServer.call_on_render_thread(shape.free_rd)
 
 static func declare_globals() -> void:
 	if Engine.has_meta("floor_map_globals"): return
@@ -137,43 +146,59 @@ func refresh() -> void:
 func touch(rect: Rect2) -> void:
 	## the world changed under this square (x, z; m; the streamer drew or freed ground there): capture again if the map holds it
 	if centre.x == INF: return
-	if rect.intersects(Rect2(centre - Vector2.ONE * size_m * 0.5, Vector2.ONE * size_m)): _dirty = true
+	if rect.intersects(Rect2(centre - Vector2.ONE * size_m * 0.5, Vector2.ONE * size_m)): _dirty = true; _shaped = Vector2(INF, INF)
 
 func follow(eye: Vector3) -> void:
 	## call each frame (or when the eye moves) with the eye
 	if frozen: return
 	var c := Vector2(eye.x, eye.z)
-	if c.distance_to(centre) < recentre_m and _pending == 0 and not _dirty: return
-	if _pending == 0:
-		_dirty = false
+	if _todo.is_empty():
+		if c.distance_to(centre) < recentre_m and not _dirty: return
+		var jump := c.distance_to(centre) > size_m * 0.25; _dirty = false
 		centre = (c / snap_m).round() * snap_m
+		var maps := ["draw", "wait", "wait", "show"]; var looks := []   # (two frames until the drawn maps can be read back)
+		if shape and centre != _shaped:
+			for k in shape.looks(): looks.append(k)
+			looks.append("took"); _shaped = centre
+		_todo = maps + looks + ["ready"] if jump else looks + maps + ["ready"]
+	while true:   # (what needs no frame of its own runs with the step before it)
+		_step(_todo.pop_front())
+		if _todo.is_empty() or not (_todo[0] is String and _todo[0] in ["show", "ready"]): return
+
+func _step(st) -> void:
+	if st is int:      # a look for the shape: first take in the one before
+		if st > 0: RenderingServer.call_on_render_thread(shape.run.bind(0, st - 1, _vp_u.get_texture().get_rid()))
+		var l := shape.look(st)
+		_cams[2].global_transform = Transform3D(Basis.looking_at(Vector3.UP if l[1] else Vector3.DOWN, Vector3.FORWARD), Vector3(centre.x, floor_level + l[0], centre.y))
+		_vp_u.render_target_update_mode = SubViewport.UPDATE_ONCE
+	elif st == "took": RenderingServer.call_on_render_thread(shape.run.bind(0, shape.looks() - 1, _vp_u.get_texture().get_rid()))
+	elif st == "draw":
 		for cam in _cams.slice(0, 2):
 			cam.global_transform = Transform3D(Basis.looking_at(Vector3.DOWN, Vector3.FORWARD), Vector3(centre.x, ALTITUDE, centre.y))
 		_vp_alb.render_target_update_mode = SubViewport.UPDATE_ONCE
 		_vp_h.render_target_update_mode = SubViewport.UPDATE_ONCE
-		if _vp_u != null:
-			_cams[2].global_transform = Transform3D(Basis.looking_at(Vector3.UP, Vector3.FORWARD), Vector3(centre.x, floor_level + 0.15, centre.y))
-			_vp_u.render_target_update_mode = SubViewport.UPDATE_ONCE
-		_pending = 2; _light_drawn = light_now
-		return
-	_pending -= 1
-	if _pending == 0:
-		RenderingServer.global_shader_parameter_set("water_floor_org", Vector4(centre.x, centre.y, size_m, 1.0))
+		_light_drawn = light_now
+	elif st == "show": RenderingServer.global_shader_parameter_set("water_floor_org", Vector4(centre.x, centre.y, size_m, 1.0))
+	elif st == "ready":
+		if shape: RenderingServer.call_on_render_thread(shape.run.bind(1, 0, _vp_h.get_texture().get_rid()))
 		version += 1; org_now = centre; light_of = _light_drawn
 		_floor_mean()
+
+## the maps of the old place are being overwritten (light and tops drawn, not yet "ready"): the reef light waits these frames
+func changing() -> bool: return not _todo.is_empty() and _todo.find("draw") < 0
 
 ## the height capture as a RenderingDevice texture (the light shafts' pass)
 func rd_height() -> RID: return RenderingServer.texture_get_rd_texture(_vp_h.get_texture().get_rid())
 
-## the three captures as RenderingDevice textures: light, tops, undersides (empty while one is missing)
+## the maps as RenderingDevice textures: light, tops, solid stretches (empty while one is missing)
 func rd_maps() -> Array:
-	if _vp_u == null: return []
+	if shape == null or not shape.solid.is_valid(): return []
 	var o := []
-	for vp in [_vp_alb, _vp_h, _vp_u]:
+	for vp in [_vp_alb, _vp_h]:
 		var r := RenderingServer.texture_get_rd_texture(vp.get_texture().get_rid())
 		if not r.is_valid(): return []
 		o.append(r)
-	return o
+	return o + [shape.solid]
 
 var _mean_pending := false
 var _mean_of := Vector3.ZERO

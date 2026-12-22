@@ -1,22 +1,29 @@
 ## Reef light in the game's own light: a block, a ledge and an arch on sand under WorldRoot at noon, the floor map's captures, the grid and the
-## material's reading of it (look/reef_light.gdshaderinc), the fill at 11 spots over open sand's light, beside a path tracer's numbers
-## (tests/test_reef_light.gd has the bare grid). PASS = every spot within 40 % (or 0.025), and no noon left over when the hour jumps to night. AO_REEF_LIGHT=0 shows Godot's SDFGI at the same spots.
+## material's reading of it (look/reef_light.gdshaderinc), the fill at 15 spots over open sand's light, beside a path tracer's numbers
+## (tests/test_reef_light.gd has the bare grid). Then a head with two shelves one over the other, seen from 2 m with the screen AO on: the hollow
+## between them (3.5 times its light while the grid knew one top and one underside a column: key frame, L* 40 for 21) and the shelf fronts,
+## which must stay as they are. Exact numbers: tools/lagoon_shade_exact.py. PASS = every spot within 40 % (or 0.025; the hollow 0.04), and no noon left over when the hour jumps to night. AO_REEF_LIGHT=0 shows Godot's SDFGI at the same spots.
 ##   GALLIVM_PERF=no_aos_sampling xvfb-run -a godot --path . --rendering-driver vulkan --fixed-fps 15 -s res://tests/test_reef_light_world.gd
 extends SceneTree
-const AT := [Vector3(-9, 0, 0), Vector3(0, 0, 0), Vector3(10, 0, 0)]   # block, ledge, arch
+const AT := [Vector3(-9, 0, 0), Vector3(0, 0, 0), Vector3(10, 0, 0), Vector3(0, 0, -9)]   # block, ledge, arch, stack
 var BX := [[0, Vector3(-2, 0, -1), Vector3(2, 1.2, 1)], [1, Vector3(-2, 0, -2), Vector3(2, .9, -1)], [1, Vector3(-2, .5, -1), Vector3(2, .9, .5)],
-	[2, Vector3(-3, 0, -.7), Vector3(-1.6, 1.4, .7)], [2, Vector3(1.6, 0, -.7), Vector3(3, 1.4, .7)], [2, Vector3(-3, 1.4, -.7), Vector3(3, 1.9, .7)]]
+	[2, Vector3(-3, 0, -.7), Vector3(-1.6, 1.4, .7)], [2, Vector3(1.6, 0, -.7), Vector3(3, 1.4, .7)], [2, Vector3(-3, 1.4, -.7), Vector3(3, 1.9, .7)],
+	[3, Vector3(-2, 0, -1.2), Vector3(2, 1.4, 0)], [3, Vector3(-2, .2, 0), Vector3(2, .6, 1)], [3, Vector3(-2, 1.1, 0), Vector3(2, 1.4, 1)]]
 var SPOTS := [["open sand, all light", 0, Vector3(0, 0, 9), Vector3.UP, 1.0], ["open sand, sky part", 0, Vector3(0, 0, 9), Vector3.UP, .157], ["wall mid", 0, Vector3(0, .6, 1), Vector3.BACK, .223], ["wall low", 0, Vector3(0, .15, 1), Vector3.BACK, .241],
 	["sand 0.12 m behind the wall", 0, Vector3(0, 0, -1.12), Vector3.UP, .120], ["ledge back wall", 1, Vector3(0, .25, -1), Vector3.BACK, .034], ["ledge sand 0.5 m in", 1, Vector3(0, 0, 0), Vector3.UP, .047],
 	["ledge sand 1.2 m in", 1, Vector3(0, 0, -.7), Vector3.UP, .017], ["ledge underside", 1, Vector3(0, .5, -.25), Vector3.DOWN, .045], ["arch roof underside", 2, Vector3(0, 1.4, 0), Vector3.DOWN, .169],
-	["arch sand", 2, Vector3(0, 0, 0), Vector3.UP, .109], ["arch inner leg", 2, Vector3(-1.6, .7, 0), Vector3.RIGHT, .113]]
+	["arch sand", 2, Vector3(0, 0, 0), Vector3.UP, .109], ["arch inner leg", 2, Vector3(-1.6, .7, 0), Vector3.RIGHT, .113],
+	["stack, hollow back wall", 3, Vector3(0, .85, 0), Vector3.BACK, .046, Vector3(0, .85, 2.6)], ["stack, hollow floor", 3, Vector3(0, .6, .5), Vector3.UP, .050, Vector3(0, 1.0, 2.6)],   # last: where the eye is
+	["stack, lower shelf front", 3, Vector3(0, .4, 1), Vector3.BACK, .228, Vector3(0, .6, 3)], ["stack, upper shelf front", 3, Vector3(0, 1.25, 1), Vector3.BACK, .210, Vector3(0, 1.2, 3)]]
 const CODE := """shader_type spatial;
 render_mode specular_disabled;
 #include "res://look/water_physics.gdshaderinc"
 #include "res://look/reef_light.gdshaderinc"
+#include "res://look/screen_ao.gdshaderinc"
 uniform float paint = 0.4; global uniform float test_direct; varying vec3 v_fr; varying vec3 wp; varying vec3 wn;
 void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; wn = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz); }
-void fragment() { float z = max(water_y - wp.y, 0.0); v_fr = w_fill_here(wp, wn, z, 0.5 + 0.5 * wn.y); ALBEDO = vec3(paint) * v_fr; }
+void fragment() { float z = max(water_y - wp.y, 0.0); v_fr = w_fill_here(wp, wn, z, 0.5 + 0.5 * wn.y); ALBEDO = vec3(paint) * v_fr;
+	AO = ao_open(ao_reef(screen_ao(SCREEN_UV), v_fr, z, 0.5 + 0.5 * wn.y), vec3(paint)); }   // as the rock and the corals do it
 void light() { DIFFUSE_LIGHT += test_direct * max(dot(NORMAL, LIGHT), 0.0) * ATTENUATION * LIGHT_COLOR / PI / v_fr; }
 """
 var wr; var cam: Camera3D; var fm: SeaFloorMap; var n := 0; var si := -1; var ref := Vector3.ZERO; var bad := 0; var jump_at := -1
@@ -27,7 +34,7 @@ func _box(lo: Vector3, hi: Vector3, m: Material) -> void:
 	var i := MeshInstance3D.new(); var b := BoxMesh.new(); b.size = hi - lo; i.mesh = b; i.position = (lo + hi) * .5; i.material_override = m; root.add_child(i)
 
 func _initialize() -> void:
-	root.size = Vector2i(160, 90)
+	root.size = Vector2i(320, 180)
 	RenderingServer.global_shader_parameter_add("test_direct", RenderingServer.GLOBAL_VAR_TYPE_FLOAT, 1.0)
 	wr = WorldRoot.new(); root.add_child(wr); wr.hours = 12.0; wr.tide_on = false
 	cam = Camera3D.new(); root.add_child(cam); cam.fov = 50; wr.attach_camera(cam)
@@ -42,6 +49,8 @@ func _amb() -> void:   # as WorldRoot.apply does for its own sea's floor map
 
 func _look(k: int) -> void:
 	var s: Array = SPOTS[k]; var p: Vector3 = AT[s[1]] + s[2]; var nr: Vector3 = s[3]
+	RenderingServer.global_shader_parameter_set("cortao_on", 1.0 if s.size() > 5 else 0.0)
+	if s.size() > 5: cam.look_at_from_position(AT[s[1]] + s[5], p, Vector3.UP); return
 	cam.look_at_from_position(p + nr * .3 + (Vector3(.06, 0, 0) if absf(nr.x) < .5 else Vector3(0, .06, 0)), p, Vector3.BACK if absf(nr.y) > .5 else Vector3.UP)
 
 func _process(_d: float) -> bool:
@@ -53,17 +62,16 @@ func _process(_d: float) -> bool:
 		_look(0)
 	if n < 2: return false
 	if wr.under_quad: wr.under_quad.layers = 0
-	RenderingServer.global_shader_parameter_set("cortao_on", 0.0)
 	fm.follow(Vector3(0, 1, 0))
 	if wr.reef_light and not wr._rl_s.is_empty(): wr._rl_s.untint = Vector3.ONE   # the sand here has no warm tint to take out
 	if wr.reef_light: wr.reef_light.step(fm, Vector3(0, 1, 0), wr._rl_s)
-	if n < (36 if wr.reef_light else 40) or n % 4 != 0: return false
+	if n < (56 if wr.reef_light else 40) or n % 4 != 0: return false
 	if si >= 0 and jump_at < 0:
 		var im := root.get_texture().get_image(); var c := im.get_pixel(im.get_width() / 2, im.get_height() / 2).srgb_to_linear()
 		var pt := .4 if si > 1 and SPOTS[si][3] != Vector3.UP else .36; var e := Vector3(c.r, c.g, c.b) / pt
 		if si == 0: ref = e; print("open sand, exposed: ", c, " floor map mean ", fm.mean_nits, " nits, expected ", (wr._rl_s.sand_nits as Vector3) / Vector3(wr.bounce_sand().r, wr.bounce_sand().g, wr.bounce_sand().b) * .36, " ", wr._rl_s)
 		else:
-			var g := e / ref; var x: float = SPOTS[si][4]; var ok := absf(g.y - x) <= maxf(.4 * x, .025); if not ok: bad += 1
+			var g := e / ref; var x: float = SPOTS[si][4]; var ok := absf(g.y - x) <= (maxf(.4 * x, .025) if SPOTS[si].size() < 6 else .04); if not ok: bad += 1   # (a hollow: the light point stands 0.3 m off its wall, nearer the opening)
 			print("%-4s %-28s game %.3f  exact %.3f (green)   r %.3f b %.3f" % ["ok" if ok else "FAIL", SPOTS[si][0], g.y, x, g.x, g.z])
 	if jump_at < 0: si += 1
 	if si >= SPOTS.size() and jump_at < 0 and wr.reef_light:

@@ -168,6 +168,7 @@ float god_acc(vec3 cam, vec3 dir, float len_m, vec2 frag, float frame8) {
 		if (wide_k > 0.0 && wdp < 1.0) {   // 0.5.0: the broad beams, from the same entry point
 			add += wide_k * (1.0 - wdp) * smoothstep(0.3, 2.5, s) * (lit * (1.0 + god_beams(e) * near_k) - 1.0);   // not the beam the eye itself swims in: that is a veil, not a shaft
 		}
+		add *= mix(smoothstep(1.5, 6.0, s), 1.0, wopen);      // in the lagoon no shaft stands between the eye and what is near (22 Dec, critics: a pale column in front of a ledge)
 		acc += exp(-a * s) * w_s * add;                       // v3: the map's average is 1; form = 1 (NEW_FORM)
 	}
 	return acc / a;                                                 // v62 GodUnits 1: metres (seg / a = the step)
@@ -197,7 +198,8 @@ vec3 god_rays_gx(vec3 cam, vec3 dir, float L, float gx) {
 	float Lp = L;
 	if (dir.y > 1e-3) Lp = min(Lp, z0 / dir.y);
 	if (dir.y < -1e-3) Lp = min(Lp, (bt - z0 + 1.0) / -dir.y);
-	vec3 gsun = water_b * Es * ph * mix(1.0, god_deep, smoothstep(8.0, 20.0, water_eye_floor));
+	// clear water's scattering only: the lagoon's added silt had made the same shafts three times as bright (22 Dec)
+	vec3 gsun = max(water_b - water_silt.x, vec3(0.0)) * Es * ph * mix(1.0, god_deep, smoothstep(8.0, 20.0, water_eye_floor));
 	// only the unscattered beam draws shafts (water_physics w_direct_share), and the net's cells blur with depth as the caustics'
 	// do (CAUS_FADE_M): looking down along the beam at 40 m one dark column of the net ran down to the antisolar point as a hard
 	// black wedge under her (Gary 5 Dec). Shafts stay full in the lagoon and fade out through the twilight.

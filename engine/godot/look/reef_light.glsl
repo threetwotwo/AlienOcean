@@ -1,15 +1,15 @@
 #[compute]
 #version 450
 // Reef light 0.1.0 (water and light thread, 22 Dec 2026): the lagoon's own bounced light on a grid of points round the eye (adapters/godot/
-// reef_light.gd). Each point looks out along RAYS directions through the shapes that really stand there (the floor map's tops, and the undersides seen
-// from just over the floor), and each ray ends as light does in a lagoon: at the sky inside Snell's window, back down from the surface past it
+// reef_light.gd). Each point looks out along RAYS directions through the shapes that really stand there (the floor map's tops, and where each column
+// under them is rock and where water), and each ray ends as light does in a lagoon: at the sky inside Snell's window, back down from the surface past it
 // (total reflection), on sand or rock from above (the floor map's own radiance: the drawn, sunlit, coloured floor), or on a wall or an
 // underside lit by the sun and by this grid's last result (so light bounces on). Kept: irradiance / pi (nits per unit paint) for six
 // facings, slices of one volume, a = 1 where the point is in open water, 0 inside rock. Checked against path tracing: tests/test_reef_light.gd.
 layout(local_size_x = 4, local_size_y = 4, local_size_z = 1) in;
 layout(set = 0, binding = 0) uniform sampler2D map_light;    // SeaFloorMap radiance (nits), a 0 = nothing
 layout(set = 0, binding = 1) uniform sampler2D map_top;      // top height = r / g, a 0 = nothing
-layout(set = 0, binding = 2) uniform sampler2D map_under;    // lowest underside over the floor = r / g, u mirrored, a 0 = none
+layout(set = 0, binding = 2) uniform sampler2DArray map_solid;   // where the column over a spot is solid, up to four stretches (bottom y, top y, bottom, top; two layers); unused = top under bottom. adapters/godot/reef_shape.gd
 layout(set = 0, binding = 3) uniform sampler3D prev;         // the last pass
 layout(set = 0, binding = 4, rgba16f) uniform writeonly image3D outp;
 layout(set = 0, binding = 5, std140) uniform U {
@@ -30,13 +30,20 @@ const float PI = 3.14159265;
 const int STEPS = 12;
 vec2 muv(vec2 xz) { return (xz - map_org.xy) / map_org.z + 0.5; }
 float top_y(vec2 uv) { vec4 h = textureLod(map_top, uv, 0.0); return h.a > 0.5 ? h.r / max(h.g, 1e-4) : sky.w; }
-float under_y(vec2 uv) { vec4 h = textureLod(map_under, vec2(1.0 - uv.x, uv.y), 0.0); return h.a > 0.9 ? h.r / max(h.g, 1e-4) : -1e4; }
 bool in_map(vec2 uv) { return all(greaterThan(uv, vec2(0.004))) && all(lessThan(uv, vec2(0.996))); }
-bool solid(vec3 p) {   // inside rock (or sand): under its top, and not in the open water beneath an underside
-	vec2 uv = muv(p.xz); if (!in_map(uv)) return p.y < sky.w;
-	if (p.y >= top_y(uv)) return false;
-	float b = under_y(uv); return b < -1e3 || p.y > b || p.y < sky.w;
+const vec2 OPEN = vec2(1.0, -1e4);
+vec2 rock_at(vec3 p) {   // the solid stretch (bottom y, top y) that holds p; OPEN = p is in the water
+	vec2 uv = muv(p.xz); if (!in_map(uv)) return p.y < sky.w ? vec2(-1e4, sky.w) : OPEN;
+	if (p.y >= top_y(uv)) return OPEN;
+	if (p.y < sky.w) return vec2(-1e4, sky.w);
+	for (int k = 0; k < 2; k++) {
+		vec4 s = textureLod(map_solid, vec3(uv, float(k)), 0.0);
+		if (p.y > s.x && p.y < s.y) return s.xy;
+		if (p.y > s.z && p.y < s.w) return s.zw;
+	}
+	return OPEN;
 }
+bool solid(vec3 p) { return rock_at(p).y > -1e3; }
 vec3 grid(vec3 p, vec3 nr) {   // the last pass read at p for facing nr
 	vec3 g = vec3((p.xz - vol_org.xy) / vol_org.z + 0.5 * vec2(n.xy), (p.y - water.y) / vol_org.w + 0.5);
 	g.z = clamp(g.z, 0.5, float(n.z) - 0.5);
@@ -70,20 +77,20 @@ vec3 trace(vec3 p, vec3 d, float j) {
 			vec3 q = p + d * t;
 			if (solid(q)) {
 				float a = t0, b = t; for (int k = 0; k < 4; k++) { float m = 0.5 * (a + b); if (solid(p + d * m)) b = m; else a = m; }   // the crossing
-				vec3 h = p + d * a; vec2 uv = muv(p.xz + d.xz * b);
+				vec3 h = p + d * a; vec2 uv = muv(p.xz + d.xz * b); vec2 rk = rock_at(p + d * b);
 				T *= exp(-loss.rgb * a);
 				if (!in_map(uv)) return T * mean.rgb;
 				vec4 m = textureLod(map_light, uv, 0.0); float ty = top_y(uv); vec3 M = m.a > 0.5 ? m.rgb * rescale.rgb * (ty < untint.w ? untint.rgb : vec3(1.0)) : mean.rgb;
-				if (h.y > ty - 0.12 && d.y < 0.0) return T * M;             // from above: the drawn floor itself
+				bool on_top = h.y > rk.y - 0.12 && d.y < 0.0;
+				if (on_top && rk.y > ty - 0.03) return T * M;             // from above: the drawn floor itself
 				vec3 open_l = (sun_lux(ty) + sky.rgb) / PI;                         // what an open level face there gets, for the paint
 				vec3 paint = clamp(M / open_l, vec3(0.12), vec3(0.8));
-				float by = under_y(uv);
-				vec3 nr; if (by > -1e3 && h.y < by + 0.06 && d.y > 0.0) nr = vec3(0.0, -1.0, 0.0);              // an underside
-				else if (by > -1e3 && h.y < sky.w + 0.1 && d.y < 0.0) { nr = vec3(0.0, 1.0, 0.0); paint = clamp(mean.rgb / ((sun_lux(sky.w) + sky.rgb) / PI), vec3(0.12), vec3(0.8)); }   // the sand under a roof
+				vec3 nr; if (rk.x > -1e3 && h.y < rk.x + 0.06 && d.y > 0.0) nr = vec3(0.0, -1.0, 0.0);              // an underside
+				else if (on_top) { nr = vec3(0.0, 1.0, 0.0); if (rk.y < untint.w) paint = clamp(mean.rgb / ((sun_lux(sky.w) + sky.rgb) / PI), vec3(0.12), vec3(0.8)); }   // the sand or a shelf under a roof
 				else {
 					float e = 1.5 * map_org.z / float(textureSize(map_top, 0).x);
 					vec2 g = vec2(top_y(muv(h.xz + vec2(e, 0.0))) - top_y(muv(h.xz - vec2(e, 0.0))), top_y(muv(h.xz + vec2(0.0, e))) - top_y(muv(h.xz - vec2(0.0, e)))) / (2.0 * e);
-					nr = normalize(vec3(-g.x, 0.35, -g.y)); if (dot(nr, d) > 0.0) nr = normalize(vec3(-d.x, 0.0, -d.z) + 1e-4);
+					nr = normalize(vec3(-g.x, 0.35, -g.y)); if (dot(nr, d) > 0.0 || dot(g, g) < 0.1) nr = normalize(vec3(-d.x, 0.0, -d.z) + 1e-4);   // a wall under a roof has no step above it
 				}
 				vec3 E = grid(h + nr * 0.3, nr); if (E.x < 0.0) E = 0.3 * mean.rgb;
 				float ndl = max(dot(nr, sun.xyz), 0.0) / max(sun.y, 0.2);
@@ -110,7 +117,8 @@ void main() {
 	vec3 p = vec3(vol_org.x + (float(id.x) + 0.5 - 0.5 * float(n.x)) * vol_org.z, water.y + float(id.z) * vol_org.w, vol_org.y + (float(id.y) + 0.5 - 0.5 * float(n.y)) * vol_org.z);
 	p.y = min(p.y, water.x - 0.04);
 	bool ok = true;
-	if (solid(p)) { float t = top_y(muv(p.xz)); if (t - p.y < 0.85 * vol_org.w && t < water.x - 0.1) p.y = t + 0.05; else ok = false; }   // just under a top: moved out onto it
+	vec2 rk = rock_at(p);
+	if (rk.y > -1e3) { float t = rk.y; if (t - p.y < 0.85 * vol_org.w && t < water.x - 0.1 && !solid(vec3(p.x, t + 0.05, p.z))) p.y = t + 0.05; else ok = false; }   // just under a top: moved out onto it
 	vec3 E[6]; float w[6]; for (int f = 0; f < 6; f++) { E[f] = vec3(0.0); w[f] = 0.0; }
 	if (ok) {
 		int R = int(water.w); mat3 m = turn(map_org.w); float j = fract(map_org.w * 0.7548777);

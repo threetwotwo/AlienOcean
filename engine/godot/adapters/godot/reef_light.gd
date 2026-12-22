@@ -2,7 +2,7 @@
 ## Root cause it answers: SDFGI puts its light points in a 3D lattice 1.6 m apart round the eye; in a reef 2.4 m deep many of them sit in sand or
 ## rock and read black, so a shaded wall got 1/7 to 1/10 of the light it should (measured with one box on sand, and in an empty Godot
 ## project). Here the points stand 0.5 m apart in the water only, and look out through the shapes that are really there: the floor map's tops
-## and undersides (adapters/godot/sea_floor_map.gd). What each ray meets is the lagoon's own light: sky through Snell's window, the
+## and the solid stretches under them (adapters/godot/sea_floor_map.gd, reef_shape.gd). What each ray meets is the lagoon's own light: sky through Snell's window, the
 ## surface's total reflection, the drawn sunlit floor, walls lit by this grid's last result (look/reef_light.glsl). Materials read it with
 ## w_fill_here (look/reef_light.gdshaderinc). Still light: once settled it costs nothing until the eye has moved or the hour changed.
 class_name ReefLight
@@ -67,6 +67,11 @@ func _set_tex(r: RID) -> void:
 	tex.texture_rd_rid = r; ready = true
 
 var ready := false
+var _jumped := false            # the light jumped while the maps were being drawn
+
+func _rescale(ref: Vector3, ratio: Vector3) -> void:   # the whole grid x ratio: it follows the lagoon's light on open sand
+	var q := _p.duplicate(); q["mean"] = Vector3.ZERO; q["rescale"] = ratio; _ref = ref
+	RenderingServer.call_on_render_thread(dispatch.bind(q, -1, 0, layers))
 
 ## main thread, each frame. fm: the floor map; eye; s: water_y, floor_y, sun (toward it, refracted), sun_e, sun_loss, sky_e, loss, sand_nits
 func step(fm: SeaFloorMap, eye: Vector3, s: Dictionary) -> void:
@@ -80,7 +85,11 @@ func step(fm: SeaFloorMap, eye: Vector3, s: Dictionary) -> void:
 	# open sand, so a jump of the hour leaves nothing of the noon behind (22 Dec: 13 % of it stayed, and night came out white)
 	var ref: Vector3 = (s.sand_nits as Vector3).max(Vector3.ONE * 1e-6)
 	if _ref == Vector3.ZERO: _ref = ref
-	var ratio := ref / _ref; var jump := maxf(ratio[ratio.max_axis_index()], 1.0 / ratio[ratio.min_axis_index()]) > 1.5
+	var ratio := ref / _ref; var jump := maxf(ratio[ratio.max_axis_index()], 1.0 / ratio[ratio.min_axis_index()]) > 1.5 or _jumped
+	if fm.changing():      # the maps are half drawn: no rays now, but a new map must not be lit by the grid's old light
+		if jump and not _jumped and not _p.is_empty(): _rescale(ref, ratio); _jumped = true
+		return
+	_jumped = false
 	var moved := c.distance_to(_centre) > 0.5 * cell
 	if moved or changed or jump or fm.version != _version:
 		var maps := fm.rd_maps()
@@ -100,8 +109,7 @@ func step(fm: SeaFloorMap, eye: Vector3, s: Dictionary) -> void:
 		rs.global_shader_parameter_set("reef_light_org", Vector4(c.x, c.y, spacing, 1.0 if on else 0.0))
 		rs.global_shader_parameter_set("reef_light_lay", Vector4(_p.base_y, step_y, layers, NX))
 	if _layer == 0 and _slice == 0 and not _p.is_empty() and (ratio - Vector3.ONE).length() > 0.01:
-		var q := _p.duplicate(); q["mean"] = Vector3.ZERO; q["rescale"] = ratio; _ref = ref
-		RenderingServer.call_on_render_thread(dispatch.bind(q, -1, 0, layers))
+		_rescale(ref, ref / _ref)
 	if _pass >= PASSES + (4 if _fresh > 0 else 0):
 		if _fresh > 0: fm.refresh()           # settled from nothing: the map was drawn without this fill, so once more
 		_fresh = 0; return
@@ -128,7 +136,7 @@ func _scroll(dx: int, dz: int) -> void:
 		var o := Vector3(maxi(-dx, 0), maxi(-dz, 0), 0)
 		rd.texture_copy(_work, main_rid, o, o, Vector3(w, h, d), 0, 0, 0, 0)
 
-## p: maps (RD textures light, top, under), map_org (Vector3 x, z, size), centre (Vector2), base_y, water_y, floor_y, sun (Vector3), sun_e, sun_loss, sky_e, loss, mean (Vector3)
+## p: maps (RD textures light, top, solid stretches), map_org (Vector3 x, z, size), centre (Vector2), base_y, water_y, floor_y, sun (Vector3), sun_e, sun_loss, sky_e, loss, mean (Vector3)
 func pack(p: Dictionary, pass_k: int, layer0: int, slice := -1) -> PackedByteArray:
 	var f := PackedFloat32Array([p.map_org.x, p.map_org.y, p.map_org.z, 0.5, p.centre.x, p.centre.y, spacing, step_y]).to_byte_array()
 	f.append_array(PackedInt32Array([NX, NX, layers, layer0]).to_byte_array())
