@@ -91,7 +91,7 @@ func _process(_dt: float) -> void:
 	_cam.global_transform = Transform3D(Basis.looking_at(f, u), p)
 	_cam.keep_aspect = cam.keep_aspect; _cam.fov = rad_to_deg(2.0 * atan(tan(deg_to_rad(cam.fov) * 0.5) * WIDER))
 	_fx.level = lvl
-	if _own: for k in ["global_transform", "light_color", "light_energy", "light_intensity_lux", "light_angular_distance", "light_specular", "visible"]: _own.set(k, sun.get(k))
+	if _own: for k in ["global_transform", "light_color", "light_energy", "light_intensity_lux", "light_angular_distance", "light_specular", "directional_shadow_pancake_size", "visible"]: _own.set(k, sun.get(k))
 	RenderingServer.global_shader_parameter_set("water_mirror_vp", _cam.get_camera_projection() * Projection(_cam.global_transform.affine_inverse()))
 	RenderingServer.global_shader_parameter_set("water_mirror_eye", p)
 	RenderingServer.global_shader_parameter_set("water_mirror_on", clampf((DEEP_M - deep) / 5.0, 0.51, 1.0))      # over .5 = on; how much of the image shows
