@@ -168,6 +168,7 @@ LOBE_OVER = 0.15        # DEFAULT: the pectoral's fleshy base reaches this much 
 LOBE_FULL = 1.2         # DEFAULT: the lobe stands this much fuller than the fin's rise over its base, so the base lies in it (no daylight)
 LOBE_FALL = 0.7         # DEFAULT: it rises from every edge as a round over this share of the base band's depth (all its edges buried:
                         # a free rear margin, a bevelled wall under the fin, showed through the membrane as a pad with a shiny rim, trevally r2 first build)
+LOBE_CLEAR = 0.003      # DEFAULT (SL): ... but starts no further forward than this behind the gill cover's free margin (the flap's own wall)
 LOBE_FRONT = 0.1        # DEFAULT: ... and runs out in front of the root line over this share of its half-length (0.8 parked: the mound
                         # read as a lump in front of the fin; the wedge needs only to start under the fin's root)
 LOBE_BASE = 0.12        # DEFAULT: its depth behind the root line, a share of the fin's reach: the fin's base band (record baseBand.w; fins.PAIR_BASE)
@@ -666,7 +667,14 @@ class Form:
         # lobe stands whole under the leading and last rays too (drawn on the footprint, those rays lay on its outline: 0 high)
         P_ = np.r_[front, rear]; nf = len(front); sgn = np.sign(np.sum(P_[:, 0] * np.roll(P_[:, 1], -1) - np.roll(P_[:, 0], -1) * P_[:, 1]))
         tn = np.roll(P_, -1, 0) - np.roll(P_, 1, 0); nv = np.c_[tn[:, 1], -tn[:, 0]] * sgn; nv /= np.linalg.norm(nv, axis=1, keepdims=True) + 1e-12
-        P_ = P_ + ridge * nv; front, rear = P_[:nf], P_[nf:]
+        P_ = P_ + ridge * nv
+        # ... and it starts behind the gill opening: the fin hangs on the shoulder girdle, which the cover closes on, so where the
+        # lobe reaches in front of the cover's free margin it lies UNDER the cover. Raised through it, the lobe was pressed into the
+        # flap itself, a round tongue on the cover's edge that swung out with it (trevally, 22 Dec)
+        if F.get('fault') != 'lobe_on_cover':
+            rl = np.array(sorted(rec['cover']['rear'], key=lambda p: p[1]), float); in_ = (P_[:, 1] >= rl[0, 1]) & (P_[:, 1] <= rl[-1, 1])
+            P_[:, 0] = np.where(in_, np.maximum(P_[:, 0], np.interp(P_[:, 1], rl[:, 1], rl[:, 0]) + LOBE_CLEAR), P_[:, 0])
+        front, rear = P_[:nf], P_[nf:]
         return dict(front=front, rear=rear, step=step, over=over, ridge=ridge, fore=fore, root=np.array([R0[0], R0[-1]]),
                     source='base_line (traced)' if not f.get('synth') else 'base + span (outline drawn from them)')
 

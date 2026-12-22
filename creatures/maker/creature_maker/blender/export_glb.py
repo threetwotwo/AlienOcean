@@ -404,14 +404,12 @@ def timed_b(clip, fps):
 bspec = {b['name']: b for b in BL}
 UJ = [n for n in ('maxilla', 'premax', 'rictus') if n in bspec]          # the upper jaw (EXP-HEAD-1): turn and slide as functions of the jaw's angle
 from creature_maker import pose_head
-_UJL = pose_head.link_of(C, REC, V) if UJ else None              # as rig.gape_moves reads it, once (the tie reads the jaw's weights)
+_UJL = pose_head.link_of(C, REC, V) if UJ else None              # as rig.gape_moves reads it, once
 def _hinge_m(name, deg):
     b = bspec[name]; pv = B(b['pivot']); ax = B(b['axis']) / S
     return Matrix.Translation(pv) @ Matrix.Rotation(math.radians(deg), 4, ax) @ Matrix.Translation(-pv)
 def _uj_move(name, deg):
-    t, s_ = pose_head.moves(_UJL, deg)
-    if name == 'rictus': return (_hinge_m('jaw', deg) @ _hinge_m('maxilla', t), None)     # the jaw's turn after the maxilla's (rig.gape_moves)
-    return (pose_head.premax_turn(_UJL, deg), B(s_)) if name == 'premax' else (t, None)
+    t, s_ = pose_head.uj_move(_UJL, name, deg); return (t, None) if name == 'maxilla' else (t, B(s_))
 def hinge(name):
     b = bspec[name]; ax = B(b['axis']) / S                                 # B scales by S: axis back to unit length
     return (name, B(b['pivot']), ax, (lambda d, n=name: _uj_move(n, d)) if name in UJ else float(b.get('share', 1.0)))
@@ -421,6 +419,21 @@ rigging.key_clip(rig, 'swim_loop', timed(SW['swim'], SW['swim_fps']), FPS)
 rigging.key_clip(rig, 'breathe_loop', timed_b(SW['breathe'], SW['breathe_fps']), FPS)
 rigging.key_clip(rig, 'gape', rigging.hinge_frames(rig, JAW, GAPE_CLIP), FPS)
 rigging.key_clip(rig, 'flare', rigging.hinge_frames(rig, COVERS, FLARE_CLIP), FPS)
+# the head in motion (head_clip.py): the feeding strike and the rest, from the same bones; held to the clean range like the two above
+from creature_maker import head_clip as HC
+HEAD_FAR = dict(HC.reach(C, REC), jaw=GAPE_CLIP, cover=FLARE_CLIP); _T = np.array([[S, 0, 0, 0], [0, 0, -S, 0], [0, S, 0, 0], [0, 0, 0, 1.0]]); _Ti = np.linalg.inv(_T)
+def head_frames(name):
+    n = int(math.ceil(swim_clip.KEY_HZ * HC.length(name))); out = []
+    for t in np.linspace(0, HC.length(name), n + 1):
+        M = HC.matrices(C, V, REC, BL, {d: float(v) * HEAD_FAR[d] for d, v in HC.drive(name, t).items()})
+        P = {b: Matrix((_T @ A @ _Ti).tolist()) @ rig.data.bones[b].matrix_local for b, A in M.items()}
+        if 'skull' in HC.CLIPS[name]:      # (at rest the matrices leave the neck out: keyed all through, and the bone behind it held)
+            for b in ('spine_00', 'spine_01', 'spine_02'): P.setdefault(b, rig.data.bones[b].matrix_local.copy())
+        out.append((float(t), P))
+    return out
+for _n in HC.CLIPS:
+    rigging.key_clip(rig, _n, head_frames(_n), FPS); SW['extras']['clips'][_n] = dict(seconds=round(HC.length(_n), 5), loop=False)
+SW['extras']['head_motion'] = HC.extras(REC, BL, HEAD_FAR, S)
 SW['extras']['clips']['gape']['peak_deg'] = GAPE_CLIP; SW['extras']['clips']['flare']['peak_deg'] = FLARE_CLIP
 SW['extras']['clips']['gape']['peak_rule'] = SW['extras']['clips']['flare']['peak_rule'] = 'min(real angle, SR1_safe): the clip never opens past the clean stress-test range'
 SW['extras']['head_bones'] = {n: dict(pivot_m=[round(c, 6) for c in (B(bspec[n]['pivot']).x, B(bspec[n]['pivot']).z, -B(bspec[n]['pivot']).y)],
@@ -434,12 +447,11 @@ for n in FANS:
     SW['extras']['head_bones'][n] = dict(pivot_m=[round(c, 6) for c in (B(bspec[n]['pivot']).x, B(bspec[n]['pivot']).z, -B(bspec[n]['pivot']).y)],
                                          axis_gltf=[round(c, 6) for c in (hinge(n)[2].x, hinge(n)[2].z, -hinge(n)[2].y)], follows=n[:-4],
                                          opens='the same angle as ' + n[:-4] + ', about axis_gltf (the line from the hinge to the gill V apex)')
-for n in UJ:              # the upper jaw follows the jaw too, by table (pose_head: the maxilla's turn is bounded by its tie, not linear)
+for n in UJ:              # the upper jaw follows the jaw too, by table (pose_head: the mouth's corner stays on the lower lip, so not linear)
     cv = bspec[n]['curve']; SW['extras']['head_bones'][n] = dict(
         pivot_m=[round(c, 6) for c in (B(bspec[n]['pivot']).x, B(bspec[n]['pivot']).z, -B(bspec[n]['pivot']).y)],
         axis_gltf=[round(c, 6) for c in (hinge(n)[2].x, hinge(n)[2].z, -hinge(n)[2].y)], follows='jaw', gape_deg=cv['gape_deg'], turn_deg=cv['turn_deg'],
-        opens='at jaw angle g: turn by turn_deg(g) about axis_gltf through pivot_m' + (', then move by slide_m(g)' if 'slide_SL' in cv else '') + '; linear between table rows'
-              + ('; then the jaw\'s own turn by g about the jaw\'s axis through its pivot (the lip membrane at the corner)' if n == 'rictus' else ''))
+        opens='at jaw angle g: turn by turn_deg(g) about axis_gltf through pivot_m' + (', then move by slide_m(g)' if 'slide_SL' in cv else '') + '; linear between table rows')
     if 'slide_SL' in cv: SW['extras']['head_bones'][n]['slide_m'] = [[round(sx * S, 7), round(sy * S, 7), 0.0] for sx, sy in cv['slide_SL']]
 RG = swim_clip.rig_checks(C, V, W_body, BL, SW); SW['extras']['rig']['checks'] = RG; print('RG', {k: v for k, v in RG.items() if k.endswith('_pass') or k.endswith('pctBL')})
 json.dump(dict(SW['extras']), open(os.path.join(OUT, 'swim.json'), 'w'), indent=1, default=float)
@@ -482,7 +494,7 @@ def _exp(path, objs, **kw):
     try: bpy.ops.export_scene.gltf(filepath=path, use_selection=True, **EXP, **kw)
     except TypeError:
         e2 = dict(EXP); e2.pop('export_vertex_color'); bpy.ops.export_scene.gltf(filepath=path, use_selection=True, **e2, **kw)
-anim_x = {n: dict(loop=n.endswith('_loop')) for n in ('swim_loop', 'breathe_loop', 'gape', 'flare')}
+anim_x = {n: dict(loop=n.endswith('_loop')) for n in ('swim_loop', 'breathe_loop', 'gape', 'flare', *HC.CLIPS)}
 def tris_of(objs):
     return sum(sum(len(p.vertices) - 2 for p in o.data.polygons) for o in objs if o.type == 'MESH' and not o.name.startswith('col_'))
 def finish(path, lod):

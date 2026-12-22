@@ -379,8 +379,10 @@ def adapt(path, style=None):
         out['hyoid'] = dict(pivot=[float(lo_[0]), float(lo_[1])], front=[float(jj_[0] - 0.6 * (jj_[0] - seam[0, 0])), float(jj_[1])])
         DEFAULTS.append(dict(input='skeleton.gills.hyoid', source='DEFAULT', value='pivot at the preopercle lower corner, front 0.6 of the way from jaw joint to mouth tip'))
     sd = get(R, 'jaw.linkage.hyoid', None, need=False)
-    if sd is not None:      # the bar's peak turn in a suction strike: read for the suction clip (not built yet); gape uses the jaw tie
-        out['hyoid']['suction_deg'] = float(sd); P('hyoid suction turn (reserved: suction clip)', 'record.jaw.linkage.hyoid')
+    if sd is not None:      # the bar's peak turn in a suction strike (head_clip.reach); the gape alone uses the jaw tie
+        out['hyoid']['suction_deg'] = float(sd); P('hyoid suction turn', 'record.jaw.linkage.hyoid')
+    sk = get(R, 'jaw.linkage.skull', None, need=False)
+    if sk is not None: out['skull_deg'] = float(sk); P('head lift in a strike', 'record.jaw.linkage.skull')      # head_clip.reach
     hg = get(G, 'opercle.hinge', None, need=False)
     if hg is not None: out['opercle_hinge'] = [hg[0] * f, hg[1] * f]; P('opercle hinge', 'record.skeleton.gills.opercle.hinge')
     else:
@@ -556,13 +558,16 @@ def adapt(path, style=None):
     return out
 
 
-STYLE_KNOBS = ('eye', 'mouth', 'girth')
+STYLE_KNOBS = ('eye', 'mouth', 'girth', 'smile')
+
+
+SMILE_CURL = 0.08     # DEFAULT: at a whole smile the corner stands this share of the mouth's length above the straightened line
 
 
 def stylize(out, style, P):
     """art-direction deviations from the record, as plain multipliers (1 = the record): eye = eye and orbit diameter,
     mouth = mouth line, maxilla and jaw joint scaled about the mouth tip (a longer gape), girth = half-width of the whole
-    body. They act on the adapted record, so every later stage and check sees one consistent fish."""
+    body, smile = 0 .. 1, a mouth that falls less from tip to corner (a fish that looks glum by its anatomy, seen as a face). They act on the adapted record, so every later stage and check sees one consistent fish."""
     bad = set(style) - set(STYLE_KNOBS)
     if bad: raise ValueError(f'unknown style knob(s) {sorted(bad)}; known: {STYLE_KNOBS}')
     k = float(style.get('eye', 1.0)); out['eye']['d'] *= k; out['eye']['orbit'] *= k
@@ -576,6 +581,17 @@ def stylize(out, style, P):
     for key in ('dentary', 'low'):                        # the rami follow the mouth
         if out['jaw'][key]: out['jaw'][key] = [list(tip + k * (np.array(p[:2]) - tip)) + [p[2]] for p in out['jaw'][key]]
     if out['cover']['apex_x'] is not None: out['cover']['apex_x'] = max(out['cover']['apex_x'], out['jaw_joint'][0])
+    k = float(style.get('smile', 0.0))                    # 0 = the record; the mouth line's fall from tip to corner made this share less, the corner itself a little more
+    if k:
+        ml = np.array(out['mouth']['line']); tip, R = ml[0], ml[-1]; J = np.array(out['jaw_joint'])
+        ease = lambda t: (lambda u: u * u * (3 - 2 * u))(np.clip(t, 0, 1))
+        def up(p):      # how much higher a point of the jaws sits: the line's own lift at its x; run out behind the corner by the joint
+            x = float(p[0]); d = k * (tip[1] - np.interp(x, ml[:, 0], ml[:, 1])) + SMILE_CURL * k * (R[0] - tip[0]) * ease((x - tip[0]) / (R[0] - tip[0]) * 2 - 1)
+            return [x, float(p[1] + d * (1 - ease((x - R[0]) / max(J[0] - R[0], 0.02))))] + list(p[2:])
+        out['mouth']['line'] = [up(p) for p in ml.tolist()]
+        if out.get('maxilla'): out['maxilla'] = dict(knob=up(out['maxilla']['knob']), line=[up(p) for p in np.asarray(out['maxilla']['line']).tolist()])
+        for key in ('dentary', 'low'):
+            if out['jaw'][key]: out['jaw'][key] = [up(p) for p in out['jaw'][key]]
     k = float(style.get('girth', 1.0)); out['outline']['hw'] = [[a, b * k] for a, b in out['outline']['hw']]
     for key in ('dentary', 'low'):
         if out['jaw'][key]: out['jaw'][key] = [[p[0], p[1], p[2] * k] for p in out['jaw'][key]]

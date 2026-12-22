@@ -15,6 +15,7 @@ const Species := preload("res://core/m31_school/school_species.gd")
 const WorldQuery := preload("res://adapters/godot/world_query.gd")
 const StandIn := preload("res://fish/standin_fish_mesh.gd")
 const CreatureMesh := preload("res://fish/creature_school_mesh.gd")
+const HeadMotion := preload("res://fish/head_motion.gd")
 const SHADER := preload("res://fish/school_fish.gdshader")
 
 @export var species_id := "lagoon_baitfish"
@@ -86,6 +87,7 @@ var step_ms := 0.0                      # last step's cost on its thread (ms)
 var main_ms := 0.0                      # this frame's main-thread cost (queries + guard + drawing), ms
 
 var use_asset := true                   # draw the creature maker's export when the species record names one and it is present
+var head = null                         # what each fish does with its mouth (fish/head_motion.gd; null = the export carries no head motion)
 var asset := {}                          # {meshes, swim, bl_m} of that export ({} = the stand-in)
 var _swim_ph := PackedFloat64Array()     # drawing-side swim phase (the export's beat law), rad
 var vary_look := true                   # each fish its own size, beat rate, amplitude and slowly wandering pose
@@ -176,6 +178,11 @@ func _ready() -> void:
 	_shadow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 	_shadow.custom_aabb = AABB(Vector3(-1e4, -1e4, -1e4), Vector3(2e4, 2e4, 2e4))
 	add_child(_shadow)
+	if asset.get("swim", {}).has("head_motion"):
+		head = HeadMotion.new(asset.swim, n, seed_)
+		for m in asset.meshes: for k in m.get_surface_count(): m.surface_get_material(k).set_shader_parameter("head_tex", head.tex)
+		for lod in _mm.size(): _mm[lod].set_instance_shader_parameter("head_row", lod)
+		_shadow.set_instance_shader_parameter("head_row", 4)
 	_spawn_outside_rock()
 	_take_snapshot(); _take_snapshot()
 	_bank.resize(n)
@@ -369,6 +376,7 @@ func _draw(alpha: float) -> void:
 	var dt := _draw_dt
 	_frame_consts(dt)
 	var has_asset := not asset.is_empty()
+	if head != null: head.advance(0.0 if paused else dt, _d_s)
 	var lx: float = lod_dist.x * lod_dist.x; var ly: float = lod_dist.y * lod_dist.y
 	# rendered pixels per metre at 1 m: the viewport's height at the 3D scale over the view's height at 1 m
 	var vp := get_viewport() if is_inside_tree() else null
@@ -400,11 +408,15 @@ func _draw(alpha: float) -> void:
 		var cd := Color(_swim_ph[i], look_u[i], look_bend[i], look_amp[i]) if has_asset else Color(_swim_ph[i], look_amp[i], look_bend[i], _d_s[i])
 		mm.set_instance_transform(k, xf)
 		mm.set_instance_custom_data(k, cd)
+		var acts: bool = head != null and (lod == 0 or lod == 3)      # further off a mouth is under a few pixels
+		if head != null: head.put(lod, k, head.now(i) if acts else Color(0, 0, 0, 0))
 		counts[lod] = k + 1
 		blo[lod] = (blo[lod] as Vector3).min(pos); bhi[lod] = (bhi[lod] as Vector3).max(pos); rmax = maxf(rmax, r)
 		if lod_d < 2 and sm != null and px >= shadow_px:
 			sm.set_instance_transform(ns, xf); sm.set_instance_custom_data(ns, cd)
+			if head != null: head.put(4, ns, head.now(i) if acts else Color(0, 0, 0, 0))
 			ns += 1; slo = slo.min(pos); shi = shi.max(pos)
+	if head != null: head.flush()
 	for lod in mms.size():
 		(mms[lod] as MultiMesh).visible_instance_count = counts[lod]
 		# tight bounds of the fish drawn this frame: with the old +-10 km box every shadow cascade (and every other view) drew

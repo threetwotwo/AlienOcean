@@ -30,7 +30,7 @@ pose the stress test passed, to float precision (export check EX1/EX2).
 import math
 import numpy as np
 from .pose import jaw_weights, cover_weights, gape, flare, gape_pose, hyoid_rig, hyoid_frame, hyoid_share
-from .pose_head import link_of, moves, premax_turn, upper_jaw_rig, cover_fan, flare_fan
+from .pose_head import link_of, uj_move, upper_jaw_rig, cover_fan, flare_fan
 
 
 HEAD_FRONT = 0.02    # DEFAULT (SL): the head bone starts this far behind the snout tip (the chain's first station since v0.2)
@@ -262,10 +262,10 @@ def bones(C, V, rec):
             if line is None: continue
             h = K if nm == 'maxilla' else [float(line[0, 0]), float(line[0, 1]), 0.0]
             out.append(dict(name=nm, head=h, tail=[float(line[-1, 0]), float(line[-1, 1]), 0.0], parent=par, connect=False, pivot=K,
-                            axis=[0, 0, -1], pose='gape', follows='jaw', curve=link_curve(L, nm == 'premax')))
-        if L.get('free'):     # the lip membrane at the corner: the jaw's turn after the maxilla's (pose_head._membrane); posed in armature space
-            out.append(dict(name='rictus', head=K, tail=[float(L['xr']), float(L['seam'][-1, 1]), 0.0], parent=par, connect=False, pivot=K,
-                            axis=[0, 0, -1], pose='gape', follows='jaw', after='maxilla', curve=link_curve(L, False)))
+                            axis=[0, 0, -1], pose='gape', follows='jaw', curve=link_curve(L, nm)))
+        # the lip membrane at the corner: it goes where the maxilla's end takes the corner, turning with the jaw (pose_head.corner_move)
+        out.append(dict(name='rictus', head=[float(L['xr']), float(L['seam'][-1, 1]), 0.0], tail=[float(L['xr']) + 0.02, float(L['seam'][-1, 1]), 0.0], parent=par, connect=False,
+                        pivot=K, axis=[0, 0, -1], pose='gape', follows='jaw', curve=link_curve(L, 'rictus')))
     hx, hy = C['openings']['opercle_hinge']; zh = hinge_z(C, V)
     rear = np.array(rec['cover']['rear']); xr = float(rear[:, 0].max())
     for nm, sg in (('opercleL', 1), ('opercleR', -1)):
@@ -302,16 +302,12 @@ def weights(C, V, rec, jaw_w=None):
     if rec.get('hyoid'):          # the throat bar takes what jaw and covers leave (pose.hyoid_weights), out of the spine's share
         wh = hyoid_rig(C, V, rec, wj, wL + wR)[0]; W['hyoid'] = wh; frac = np.where(rest > 1e-12, 1 - wh / np.maximum(rest, 1e-12), 0.0)
         for i in range(NB): W[f'spine_{i:02d}'] *= frac
-    uj = upper_jaw_rig(C, V, rec, wj); over_uj = 0
-    if uj is not None:            # the upper jaw takes its shares (pose_head.upper_jaw_rig, as the gape pose uses them) out of the spine's
-        wm, wp, L = uj; take = wm + wp
-        if L.get('jaw_take') is not None:     # the rictus and the upper lip's end come out of the jaw's (pose_head._membrane, as pose.gape)
-            W['jaw'] = W['jaw'] - L['jaw_out']; W['rictus'] = L['jaw_take']; take = take + L['jaw_take'] - L['jaw_out']
-        sp = sum(W[f'spine_{i:02d}'] for i in range(NB)); over_uj = int((take > sp + 1e-9).sum())
-        if over_uj: raise ValueError(f'upper jaw shares exceed what jaw, throat bar and covers leave on {over_uj} vertices')
-        frac = np.where(sp > 1e-12, 1 - take / np.maximum(sp, 1e-12), 0.0)
-        for i in range(NB): W[f'spine_{i:02d}'] *= frac
-        W['maxilla'] = wm
+    uj = upper_jaw_rig(C, V, rec, wj)
+    if uj is not None:            # the upper jaw and the lip membrane take what the covers leave; jaw, throat bar and body keep their share of the rest (as pose.gape)
+        wm, wp, L = uj
+        for n in W:
+            if not n.startswith('opercle'): W[n] = W[n] * L['keep']
+        W['maxilla'] = wm; W['rictus'] = L['corner']
         if L['PL'] is not None: W['premax'] = wp
     return W, dict(jaw_cover_overlap=int(over.sum()))
 
@@ -329,7 +325,6 @@ def skin(V, W, bl, deg):
     for n, d in deg.items():
         mv = 0.0
         if isinstance(d, tuple): d, mv = d[0], np.asarray(d[1], float)
-        if callable(d): P += W[n][:, None] * (d(V) - V); continue        # a bone posed by its own map (the rictus: jaw after maxilla)
         b = B[n]; p = np.array(b['pivot']); R = rot(b['axis'], d); P += W[n][:, None] * ((V - p) @ R.T + p + mv - V)
     return P
 
@@ -337,12 +332,11 @@ def skin(V, W, bl, deg):
 LINK_TABLE = 60      # DEFAULT (deg): the upper jaw's curve is tabled per degree of gape up to this (pose.GAPE_MAX is below it)
 
 
-def link_curve(L, slide):
-    """the upper jaw bone's turn (and the premaxilla's slide) per degree of the jaw's angle, 0 .. LINK_TABLE: export extras."""
-    g = list(range(LINK_TABLE + 1)); mv = [moves(L, d) for d in g]
-    if slide: mv = [(premax_turn(L, d), s) for d, (_, s) in zip(g, mv)]      # the premaxilla's own turn (pose_head.premax_turn)
+def link_curve(L, name):
+    """an upper jaw bone's turn, and the premaxilla's and the lip membrane's move, per degree of the jaw's angle, 0 .. LINK_TABLE: export extras."""
+    g = list(range(LINK_TABLE + 1)); mv = [uj_move(L, name, d) for d in g]
     c = dict(gape_deg=g, turn_deg=[round(float(t), 6) for t, _ in mv])
-    if slide: c['slide_SL'] = [[round(float(s[0]), 7), round(float(s[1]), 7)] for _, s in mv]
+    if name != 'maxilla': c['slide_SL'] = [[round(float(s[0]), 7), round(float(s[1]), 7)] for _, s in mv]
     return c
 
 
@@ -353,12 +347,8 @@ def gape_moves(C, V, rec, bl, g):
     if 'hyoid' in names: out['hyoid'] = names['hyoid']['share'] * g
     L = link_of(C, rec, V) if ('maxilla' in names or 'premax' in names) else None
     if L is not None:
-        t, s = moves(L, g)
-        if 'maxilla' in names: out['maxilla'] = t
-        if 'premax' in names: out['premax'] = (premax_turn(L, g), s)
-        if 'rictus' in names:
-            m, j = names['maxilla'], names['jaw']; Rm, Rj = rot(m['axis'], t), rot(j['axis'], g); pm, pj = np.array(m['pivot']), np.array(j['pivot'])
-            out['rictus'] = lambda Q, Rm=Rm, Rj=Rj, pm=pm, pj=pj: (((Q - pm) @ Rm.T + pm) - pj) @ Rj.T + pj
+        for n in ('maxilla', 'premax', 'rictus'):
+            if n in names: out[n] = uj_move(L, n, g)
     return out
 
 

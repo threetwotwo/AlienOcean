@@ -143,7 +143,7 @@ static func load_species(species: String, look := {}) -> Dictionary:
 				var key: String = String(mat.resource_name) if mat and mat.resource_name != "" else "surf"
 				if not groups.has(key):
 					groups[key] = {"v": PackedVector3Array(), "n": PackedVector3Array(), "t": PackedFloat32Array(),
-						"uv": PackedVector2Array(), "idx": PackedInt32Array(), "col": PackedColorArray(), "src": mat}
+						"uv": PackedVector2Array(), "idx": PackedInt32Array(), "col": PackedColorArray(), "c0": PackedByteArray(), "c1": PackedByteArray(), "src": mat}
 				var g: Dictionary = groups[key]
 				var arr := m.surface_get_arrays(si)
 				var base: int = g.v.size()
@@ -152,6 +152,7 @@ static func load_species(species: String, look := {}) -> Dictionary:
 				var ts = arr[Mesh.ARRAY_TANGENT]
 				var uvs = arr[Mesh.ARRAY_TEX_UV]
 				var cs = arr[Mesh.ARRAY_COLOR]   # G = 1 - a back or belly fin's share of the body's sway (maker rig.median_sway)
+				_head_weights(nd, arr, g.c0, g.c1)
 				var xf: Transform3D = nd.transform
 				for k in vs.size():
 					var p: Vector3 = xf * vs[k]
@@ -189,11 +190,70 @@ static func load_species(species: String, look := {}) -> Dictionary:
 			# the sway channel is read on the fins alone, and only from an export that says it carries it (far models before it
 			# left COLOR_0 at 0 on their eye discs and caps, which would read as a full share)
 			if key.begins_with("fins") and out.swim.get("rig", {}).get("median_sway") is Dictionary: arr2[Mesh.ARRAY_COLOR] = g.col
-			am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr2)
-			if not mats.has(key): mats[key] = _material(g.src, out.swim, look, dir_of(species))
+			var fmt := 0
+			if out.swim.has("head_motion"):
+				arr2[Mesh.ARRAY_CUSTOM0] = g.c0; arr2[Mesh.ARRAY_CUSTOM1] = g.c1
+				fmt = (Mesh.ARRAY_CUSTOM_RGBA8_UNORM << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT) | (Mesh.ARRAY_CUSTOM_RGBA8_UNORM << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT)
+			am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr2, [], {}, fmt)
+			if not mats.has(key): mats[key] = _material(g.src, out.swim, look, dir_of(species)); head_uniforms(mats[key], out.swim, bl)
 			am.surface_set_material(am.get_surface_count() - 1, mats[key])
 		out.meshes.append(am)
 	return out
+
+## The head's bones on the vertices (fish/head_motion.gd): the skin's weights on jaw, throat bar, maxilla, premaxilla | lip membrane, gill cover,
+## its lower fan, a byte each.
+const HEAD_SLOTS := {"jaw": 0, "hyoid": 1, "maxilla": 2, "premax": 3, "rictus": 4, "opercleL": 5, "opercleR": 5, "opercleL_fan": 6, "opercleR_fan": 6}
+static func _head_weights(nd: MeshInstance3D, arr: Array, c0: PackedByteArray, c1: PackedByteArray) -> void:
+	var n: int = arr[Mesh.ARRAY_VERTEX].size(); var a := c0.size(); c0.resize(a + 4 * n); c1.resize(a + 4 * n)
+	var bones = arr[Mesh.ARRAY_BONES]; var ws = arr[Mesh.ARRAY_WEIGHTS]
+	if bones == null or ws == null or nd.skin == null: return
+	var sk := nd.get_node_or_null(nd.skeleton) as Skeleton3D; var slot := PackedInt32Array()
+	for b in nd.skin.get_bind_count():
+		var nm := String(nd.skin.get_bind_name(b))
+		if nm == "" and sk != null and nd.skin.get_bind_bone(b) >= 0: nm = sk.get_bone_name(nd.skin.get_bind_bone(b))
+		slot.append(HEAD_SLOTS.get(nm, -1))
+	var per: int = bones.size() / n
+	for k in n:
+		var w := PackedFloat32Array([0, 0, 0, 0, 0, 0, 0])
+		for j in per:
+			var q: int = slot[bones[per * k + j]]
+			if q >= 0: w[q] += ws[per * k + j]
+		for q in 7:
+			if q < 4: c0[a + 4 * k + q] = roundi(255.0 * w[q])
+			else: c1[a + 4 * k + q - 4] = roundi(255.0 * w[q])
+
+## The head's joints for the shader, from the export's extras (glTF metres -> the school's frame: one body length, head toward +x, centred).
+static func head_uniforms(sm: ShaderMaterial, swim: Dictionary, bl: float) -> void:
+	var hm: Dictionary = swim.get("head_motion", {}); var hb: Dictionary = swim.get("head_bones", {})
+	if hm.is_empty() or not hb.has("jaw"): return
+	var at := func(p: Array) -> Vector3: return Vector3(0.5 - float(p[0]) / bl, float(p[1]) / bl, -float(p[2]) / bl)
+	var ax := func(p: Array) -> Vector3: return Vector3(-float(p[0]), float(p[1]), -float(p[2])).normalized()
+	var xy := func(p: Array) -> Vector2: var v: Vector3 = at.call(p); return Vector2(v.x, v.y)
+	var far := Vector4()
+	for j in 4: far[j] = deg_to_rad(float(hm.reach_deg[hm.drives[j]]))
+	# every head bone but the covers turns about the axis across the body; here that axis' sign goes into the angle (+z = 1)
+	var sg := signf((ax.call(hb.jaw.axis_gltf) as Vector3).z); var gape: float = float(hm.reach_deg.jaw)
+	sm.set_shader_parameter("head_far", Vector4(far.x * sg, far.y * sg, far.z, far.w * -sg)); sm.set_shader_parameter("jaw_pv", xy.call(hb.jaw.pivot_m))
+	if hb.has("hyoid"): sm.set_shader_parameter("hy_pv", xy.call(hb.hyoid.pivot_m)); sm.set_shader_parameter("hy_share", float(hb.hyoid.share))
+	var tab := PackedVector4Array(); tab.resize(17); var rc := PackedVector2Array(); rc.resize(17)
+	for nm in ["maxilla", "premax", "rictus"]:
+		if not hb.has(nm): continue
+		var b: Dictionary = hb[nm]; sm.set_shader_parameter("mx_pv", xy.call(b.pivot_m)); var s1 := signf((ax.call(b.axis_gltf) as Vector3).z)
+		for k in 17:
+			var q := gape * k / 16.0; var i := mini(int(q), b.turn_deg.size() - 2); var f := q - i      # (tabled a degree at a time)
+			var t := deg_to_rad(lerpf(b.turn_deg[i], b.turn_deg[i + 1], f)) * s1
+			var mv := Vector2()
+			if b.has("slide_m"): mv = Vector2(-lerpf(b.slide_m[i][0], b.slide_m[i + 1][0], f), lerpf(b.slide_m[i][1], b.slide_m[i + 1][1], f)) / bl
+			if nm == "maxilla": tab[k].x = t
+			elif nm == "premax": tab[k].y = t; tab[k].z = mv.x; tab[k].w = mv.y
+			else: rc[k] = mv      # (its turn is the jaw's)
+	sm.set_shader_parameter("uj_table", tab); sm.set_shader_parameter("rc_table", rc)
+	if hb.has("opercleL"):
+		sm.set_shader_parameter("cov_pv", at.call(hb.opercleL.pivot_m)); sm.set_shader_parameter("cov_ax", ax.call(hb.opercleL.axis_gltf))
+		sm.set_shader_parameter("fan_ax", ax.call(hb.get("opercleL_fan", hb.opercleL).axis_gltf))
+	var nk: Dictionary = hm.neck; sm.set_shader_parameter("neck_p0", xy.call(nk.pivots_m[0])); sm.set_shader_parameter("neck_p1", xy.call(nk.pivots_m[1]))
+	sm.set_shader_parameter("neck_share", Vector2(nk.share[0], nk.share[1])); sm.set_shader_parameter("neck_x", Vector3(0.5 - nk.blend_x_m[0] / bl, 0.5 - nk.blend_x_m[1] / bl, 0.5 - nk.blend_x_m[2] / bl))
+	sm.set_shader_parameter("head_on", 1.0)
 
 ## The maker's PBR material for one fish outside a school (a hero drawn as a skinned MeshInstance3D): the same shader, so it is
 ## lit the same way (look/creature_light.gdshaderinc: caustics, the fill's depth change), with the shader's swim wave off.
