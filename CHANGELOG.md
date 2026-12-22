@@ -5,6 +5,11 @@ Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory inde
 day the milestone was reached.
 
 
+## The lagoon's swell is 9 cm, and the plants move in the water's own current (22 Dec, Gary's pick)
+- SeaSpectrum.LAGOON.swell_hs 0.03 -> 0.09 m: one height for the drawn surface, the current under it, the girl, the fish, the particles and the plants. The swell keeps its 12 s rhythm. motes.gd reads the same setting instead of its own copy.
+- AO_GRASS_FLOW is on (0 = the way back): seagrass answers the current slowly (it comes to rest over 3 s), sea fans nod and spring back sooner (0.7 s), hard corals stay still. New adapters/godot/water_sway.gd: one node hands the current to every plant material that joins it. tests/test_plant_sway.gd W6.
+- The waterline references are renewed: the surface itself moves.
+
 ## Corals keep their own colours at the foot (22 Dec, lagoon surfaces thread)
 - The sand film meant for rock feet was laid over the lowest 12-24 cm of every coral, up to half of a small one: a brain coral read as a pale stone and the teal finger corals vanished. Sand now settles only where a piece stands on sand (DressCell.seat asks Substrate.is_soft at the seat). In the lagoon that is the loose coral rubble; all the living corals stand on rock. Rocks are unchanged. Rule agreed with the floor thread. tests/test_dress_cell.gd D8.
 

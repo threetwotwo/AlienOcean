@@ -4,13 +4,13 @@
 ## node only moves the cloud: `drift` = where the water has carried it since start, as the Unreal OceanWorld plugin pushed Drift
 ## (its mean current + MoteSway, the swell's orbit at the eye's depth; Thalassa's particles.js does the same: current + swell).
 ## The calm lagoon has no current map yet (LagoonWaterField.current is zero), so the mean drift is a stand-in: CURRENT m/s along
-## the lagoon wind (SeaSpectrum.LAGOON, 30 deg), about 1% of a 2.5 m/s wind. The swell orbit: LAGOON swell Hs 0.03 m, Tp 12 s
+## the lagoon wind (SeaSpectrum.LAGOON, 30 deg), about 1% of a 2.5 m/s wind. The swell orbit: LAGOON swell, Tp 12 s
 ## over 4 m (linear wave theory, the shallow-water orbit: wide and flat). AO_MOTES=0 in the shot tool turns them off.
 class_name Motes
 extends MeshInstance3D
 
 const CURRENT := 0.025                    # m/s, stand-in mean drift (see above)
-const SWELL_HS := 0.03                    # m (SeaSpectrum.LAGOON swell_hs)
+const SWELL_HS: float = SeaSpectrum.LAGOON.swell_hs   # m, the lagoon's one swell height
 const SWELL_TP := 12.0                    # s (swell_tp)
 const SWELL_DEG := 40.0                   # heading (swell_deg)
 const WIND_DEG := 30.0                    # (wind_deg)
