@@ -155,6 +155,15 @@ var half_scale: float:
 		if OS.get_environment("AO_SCALE") != "": return clampf(float(OS.get_environment("AO_SCALE")), 0.25, 1.0)
 		return QUALITY_SCALE if preset == "quality" else 0.5
 
+## Mesh detail follows the pixels the game really draws (60 fps thread, 22 Dec). Godot picks a mesh's level so its error stays under
+## mesh_lod_threshold pixels of the WINDOW (renderer_viewport.cpp: threshold / size.width), also when the 3D is drawn at a fraction of it:
+## at Quality's 0.42 every rock, coral and shadow was drawn 2.4 times finer than one drawn pixel. The threshold is now one drawn pixel.
+## AO_LOD_RENDER=0 = one window pixel, as before; bench lever lod_by_render.
+static var lod_by_render := OS.get_environment("AO_LOD_RENDER") != "0"
+func mesh_detail() -> void:
+	var vp := get_viewport()
+	vp.mesh_lod_threshold = 1.0 / clampf(vp.scaling_3d_scale, 0.25, 1.0) if lod_by_render else 1.0
+
 func _render_size_override() -> void:
 	var rs := OS.get_environment("AO_RENDER_SIZE")
 	if rs.contains("x"):
@@ -411,6 +420,7 @@ func set_toggle(n: String, on: bool) -> void:
 			get_viewport().scaling_3d_mode = m if on else Viewport.SCALING_3D_MODE_BILINEAR
 			get_viewport().scaling_3d_scale = half_scale if on else 1.0
 			if on and needs_taa(m): get_viewport().use_taa = true
+			mesh_detail()
 		"grass_v2": if grass: grass.set_enabled(on)
 		"schools":
 			game.mounts.set_mount("fauna", on)

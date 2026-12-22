@@ -26,6 +26,7 @@ extends Node3D
 @export var noon_yaw := 0.0
 @export var floor_y := 0.0            # the lagoon's sand (floor tiles sit at y -0.3..0.1 under a 4 m surface)
 @export var z_ref := 2.0              # depth the key light is pre-attenuated to (eye / fish depth)
+const SUN_PANCAKE_M := 1.0   # the sun shadow camera's run-up, m (see KeyLight in _init)
 const UNDER_WHITE := {"calm_lagoon": Vector3(0.969, 0.874, 1.249)}   # the key frame diver's white balance (gain measured from the
 ## Blender rig, Gary card 28 Nov 01:52Z; was v183 daylight 1.0713/0.9914/0.8748). Stand-in for an auto white balance on the water's cast.
 const UNDER_WHITE_FADE_M := 0.20      # v183: faded in over the camera's first 0.2 m of depth
@@ -315,6 +316,11 @@ func _init() -> void:
 	declare_globals()
 	light = DirectionalLight3D.new(); light.name = "KeyLight"
 	light.shadow_enabled = true; light.directional_shadow_max_distance = 60.0
+	# 22 Dec: how far the shadow's camera backs off towards the sun, m (Godot: 20). The soft filter looks for a caster in a circle as wide
+	# as the sun's cone over that whole depth, over a metre at 20 m, with a dozen samples: thin branches were missed on most pixels and
+	# drawn as full sun, a weave of bright dots in the shade under corals. At 1 m the circle fits the branches. Casters further up
+	# still shade (they are pressed flat onto the near plane), with a penumbra as if they stood there.
+	light.directional_shadow_pancake_size = float(OS.get_environment("AO_SHADOW_PANCAKE")) if OS.get_environment("AO_SHADOW_PANCAKE") != "" else SUN_PANCAKE_M
 	# shadow levers for benches (project.godot holds 4096 map and sun filter medium for both presets, Gary 6 Dec): AO_SHADOW_SIZE, AO_SHADOW_Q 0-5
 	if OS.get_environment("AO_SHADOW_SIZE") != "": RenderingServer.directional_shadow_atlas_set_size(int(OS.get_environment("AO_SHADOW_SIZE")), true)
 	if OS.get_environment("AO_SHADOW_Q") != "": RenderingServer.directional_soft_shadow_filter_set_quality(int(OS.get_environment("AO_SHADOW_Q")))
@@ -928,6 +934,7 @@ func set_depth_map(w: WorldHeight, step := 8.0) -> void:
 
 static func declare_globals() -> void:
 	## global uniforms must exist before shaders compile (headless scripts can't rely on project.godot entries)
+	SeaSurface.globals()            # sea_god: the frame count the averaged noises step with (look/seabed_surface: the sea fans' skin)
 	FftSea.declare_globals()        # sea_open_gain / sea_open_teal (the abyss, water_physics w_deep)
 	SeaFloorMap.declare_globals()   # the underwater view reads the floor map (is there a floor under this ray: lagoon or abyss)
 	MoverShade.declare_globals()    # sun_under reads the movers' shade map (AO_MOVER_SHADE)
