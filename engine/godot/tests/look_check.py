@@ -9,7 +9,8 @@ All checks compare renders of the SAME moment (fixed-fps runs are deterministic:
           its PR with the before/after. Catches the 28 Nov waterline ghost (the refraction before #186) by 15-19 delta E.
   contrast  fish camouflage (Gary 28 Nov: the trevally school read as sand/water from above).
           Runs: fish shown / fish hidden (shadows kept) / fish flat magenta (the mask), from tools/school_film.gd scene "above".
-          LC2: the fish outline's colour contrast with the water around it, median >= --edge-min (13.5 delta E). Re-calibrated
+          LC2: the fish outline's colour contrast with the water around it, median >= --edge-min (22.5 delta E since 22 Dec,
+          see contrast()). Re-calibrated
           29 Nov on that day's coat (16.0, worst frame 15.0) and a coat without its back (11.1, worst 10.4); first set
           28 Nov at 11 (coat 12.4, fault 9.6). A floor, not a target. --fault plants fish 60 % dissolved into the water.
   flash   frame-to-frame flashes (horizon line + flashes, 28 Nov): within one burst of consecutive frames of a still view,
@@ -32,7 +33,7 @@ All checks compare renders of the SAME moment (fixed-fps runs are deterministic:
 
 Usage:
   look_check.py ref     <new_dir> <ref_dir> [--de-max 3] [--save-map DIR] [--update [--only REGEX]]
-  look_check.py contrast <shown> <hidden> <mask> [--edge-min 13.5] [--fault]
+  look_check.py contrast <shown> <hidden> <mask> [--edge-min 22.5] [--fault]
   look_check.py flash   <burst_dir> [--flash-max 0.15] [--fault]
   look_check.py coherence <shots_dir> <target.png> [--views key,gate,...] [--json out.json]
 Prints PASS/FAIL lines and a JSON line; exit 0 = pass.
@@ -133,7 +134,9 @@ def contrast(a):
     midway. A flat coat in the water model's sand albedo (countershade, silver and texture off) read 14.4, so a one-colour coat is
     not camouflage by itself under this light; the fault stays the coat without the game's painted back.
     22 Dec 2026: the style A coat paints its own back, so SCHOOL_NO_BACK draws the same picture as the game's (24.7 both) and is no fault any
-    more. The fault is now the camouflage itself (--fault): every fish FADE of the way dissolved into what is behind it, whatever its coat."""
+    more. The fault is now the camouflage itself (--fault): every fish FADE of the way dissolved into what is behind it, whatever its coat.
+    22 Dec, later (PR 455, the lagoon in the light of the locked garden picture): the sun and the blue water set the fish off far more, 31.3 (worst frame
+    28.2), so a fish 60 % dissolved still had 13.8 (worst 13.3) and slipped over the old limit 13.5. Limit 22.5, midway again: stricter, never looser."""
     shown, hidden, mask = (sorted(glob.glob(os.path.join(d, "f_*.png"))) for d in (a.shown, a.hidden, a.mask))
     n = min(len(shown), len(hidden), len(mask))
     if n == 0: print("FAIL LC2: no frames"); return False, []
@@ -376,7 +379,7 @@ def main():
     g.add_argument("--de-max", type=float, default=3.0); g.add_argument("--save-map", default="")
     g.add_argument("--update", action="store_true"); g.add_argument("--only", default="")
     c = sp.add_parser("contrast"); [c.add_argument(x) for x in ("shown", "hidden", "mask")]
-    c.add_argument("--edge-min", type=float, default=13.5)
+    c.add_argument("--edge-min", type=float, default=22.5)
     c.add_argument("--samples", type=int, default=12); c.add_argument("--mask-da", type=float, default=12.0); c.add_argument("--fault", action="store_true")
     f = sp.add_parser("flash"); f.add_argument("burst_dir"); f.add_argument("--flash-max", type=float, default=0.15)   # calibrated 28 Nov: sun glints on the water from above spike 0.09
     f.add_argument("--fault", action="store_true")

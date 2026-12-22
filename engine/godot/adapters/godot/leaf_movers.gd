@@ -1,11 +1,12 @@
-## Leaf movers 0.1.0 (thread "Rebuild the seagrass", 22 Dec 2026; Gary: "make sure the grass never clips and reacts to things swimming/moving
-## through it"): everything that swims or walks through a meadow, as round cones for look/ribbon_leaf.gdshaderinc. Each thing is its own size:
+## Leaf movers 0.2.0 (thread "Rebuild the seagrass", 22 Dec 2026; Gary: "make sure the grass never clips and reacts to things swimming/moving
+## through it"): everything that swims or walks through a meadow, as round cones. Each thing is its own size:
 ## the girl by her limbs, the lens, any other actor by its capsule, a fish from nose to tail. A cone of the first kind is a body (no leaf may be inside
-## it); behind it lies its wake, the way it came in the last REST seconds, along which the leaves come back.
-## Nothing is stored per leaf and nothing is stepped: a wake is where the thing really was, so the picture is the same at any frame rate.
+## it). A leaf remembers how it lies (look/leaf_chain.glsl), so the seagrass needs only the bodies: rows(). Plants without a memory
+## (look/soft_life.gdshader) also read the wake behind each, the way it came in the last REST seconds, along which they come back (a, b, c).
 extends RefCounted
 
-const MAX := 64            # MOVERS in look/ribbon_leaf.gdshaderinc
+const MAX := 64            # MOVERS in look/soft_life.gdshader
+const BODIES := 40         # of them bodies, as look/leaf_chain.glsl is sent them
 const FISH := 14           # the nearest fish that count; the last of them fades in and out
 const RANGE := 12.0        # m from the camera: a leaf that moves further off is not seen moving
 const REST := 2.6          # s: how long the leaves take to be at rest again behind the girl
@@ -20,6 +21,8 @@ var schools: Array = []    # FishSchool nodes
 var smooth := true         # false = the planted fault: bodies step at the tick rate
 var a := PackedVector4Array(); var b := PackedVector4Array(); var c := PackedVector4Array(); var run := PackedVector2Array()
 var count := 0
+var _who := []             # for each cone the name it keeps from frame to frame; null = a wake
+var _last := {}            # name -> its two ends in the frame before
 var bound := Vector4(0, -1e6, 0, 0)
 var _t := 0.0
 var _bodies := {}          # id -> {prev, cur: parts, trail: [[t, p], ...] newest first}
@@ -72,14 +75,15 @@ static func _was(trail: Array, now: Vector3, t: float, ago: float, i := -1) -> V
 		t1 = s[0]; p1 = p0
 	return p1
 
-func _cone(p: Vector3, q: Vector3, r: float, r2: float, s0: float, s1: float, w: float, go: Vector2) -> void:
+func _cone(p: Vector3, q: Vector3, r: float, r2: float, s0: float, s1: float, w: float, go: Vector2, who: Variant = null) -> void:
 	if count >= MAX or absf(w) < 1e-3: return
+	_who.append(who)
 	a[count] = Vector4(p.x, p.y, p.z, r); b[count] = Vector4(q.x, q.y, q.z, r2); c[count] = Vector4(s0, s1, w, 0.5 * p.distance_to(q) + maxf(r, r2)); run[count] = go; count += 1
 
 func frame(delta: float, frac: float, eye: Vector3, boxes: Array, union: AABB, over := Callable()) -> void:
 	## once a drawn frame. frac: where the frame stands between the last two ticks. boxes: the meadows, grown by the reach of their leaves; over(p):
 	## is there a bed here that is not one of the boxes (MeadowBeds)?
-	_t += delta; count = 0
+	_t += delta; count = 0; _who.clear()
 	if a.size() != MAX: a.resize(MAX); b.resize(MAX); c.resize(MAX); run.resize(MAX)
 	var k := clampf(frac, 0.0, 1.0) if smooth else 1.0
 	for id in _bodies:
@@ -92,7 +96,7 @@ func frame(delta: float, frac: float, eye: Vector3, boxes: Array, union: AABB, o
 		while trail.size() > 2 and _t - trail[-2][0] > REST + 1.0: trail.pop_back()
 		if not union.has_point(mid): continue
 		var go := _way(mid - _was(trail, mid, _t, 0.3), 0.3, _lies(now))
-		for q in now: _cone(q[0], q[1], q[2], q[2], 0.0, 0.0, 1.0, go)
+		for i in now.size(): _cone(now[i][0], now[i][1], now[i][2], now[i][2], 0.0, 0.0, 1.0, go, [id, i])
 		var late := _left(now, mid, go, mid.distance_to(_was(trail, mid, _t, 0.3)) / 0.3); var p1: Vector3 = _was(trail, mid, _t, late); var s1 := 0.0
 		for s: float in [0.16, 0.36, 0.62, 1.0]:
 			var p2: Vector3 = _was(trail, mid, _t, late + s * REST); _cone(p1, p2, r, r, s1, s, -1.0, _way(p1 - p2, 0.2 * REST, go)); p1 = p2; s1 = s
@@ -125,7 +129,7 @@ func frame(delta: float, frac: float, eye: Vector3, boxes: Array, union: AABB, o
 		var fwd: Vector3 = e[2].drawn_heading(e[3]) if e[2].has_method("drawn_heading") else Vector3.ZERO
 		var size: float = e[2]._p_size[e[3]] if "_p_size" in e[2] and e[3] < e[2]._p_size.size() else 1.0
 		var half := 0.36 * bl * size; var r := 0.16 * bl * size
-		_cone(p + fwd * half, p - fwd * half, r, 0.6 * r, 0.0, 0.0, w, Vector2(fwd.x, fwd.z))
+		_cone(p + fwd * half, p - fwd * half, r, 0.6 * r, 0.0, 0.0, w, Vector2(fwd.x, fwd.z), [e[2].get_instance_id(), e[3]])
 		var late := minf(half / (p.distance_to(_was(e[5], p, _t, 0.3, e[3])) / 0.3 + 0.1), 0.6); var p1: Vector3 = _was(e[5], p, _t, late, e[3]); var s1 := 0.0
 		for s: float in [0.35, 1.0]:
 			var p2: Vector3 = _was(e[5], p, _t, late + s * FISH_REST, e[3]); _cone(p1, p2, r, r, s1, s, -w, Vector2(fwd.x, fwd.z)); p1 = p2; s1 = s
@@ -135,3 +139,16 @@ func frame(delta: float, frac: float, eye: Vector3, boxes: Array, union: AABB, o
 	for i in range(count, MAX): a[i] = Vector4.ZERO; b[i] = Vector4.ZERO; c[i] = Vector4.ZERO
 	var mm := (lo + hi) * 0.5
 	bound = Vector4(mm.x, mm.y, mm.z, (hi - lo).length() * 0.5 + far + 0.4) if count > 0 else Vector4(0, -1e6, 0, 0)
+
+func is_body(i: int) -> bool: return _who[i] != null
+
+## The bodies as they are now and as they were when this was last asked, for LeafChain (once a frame, after frame()): four rows each, the front end with
+## its radius, the back end with its radius, and the two ends before. One that comes into the count, or leaves it, grows and shrinks.
+func rows() -> PackedVector4Array:
+	var o := PackedVector4Array(); var seen := {}
+	for i in count:
+		if _who[i] == null or o.size() >= 4 * BODIES: continue
+		var A := a[i]; var B := b[i]; var l: Array = _last.get(_who[i], [A, B]); seen[_who[i]] = [A, B]
+		if absf(l[0].x - A.x) + absf(l[0].y - A.y) + absf(l[0].z - A.z) > JUMP: l = [A, B]
+		o.append(Vector4(A.x, A.y, A.z, A.w * c[i].z)); o.append(Vector4(B.x, B.y, B.z, B.w * c[i].z)); o.append(l[0]); o.append(l[1])
+	_last = seen; return o

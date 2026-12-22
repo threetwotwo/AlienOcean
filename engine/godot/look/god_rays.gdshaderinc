@@ -23,14 +23,15 @@
 // 0.5.0 (water and light thread, 22 Dec: "a floor that glows with no visible light coming down to it"): two things the lagoon's shafts lacked.
 // GOD_LIT(q): 1 where the sun reaches the water at q, 0 behind rock (look/water_shade.gdshaderinc, the floor map's heights), so the sum
 // also holds the beams between rocks and through an arch. The includer defines it; without it every point is lit.
-// god_wide: broad beams beside the ripples' fine threads: what waves 0.9 to 2.5 m long gather (god_beams), soft, a third of a metre across, seen
-// alike from every side (GOD_SIDE: the fine threads keep the forward lobe, which leaves them all but unseen from the side; turned up they
+// GOD_SUN(e): how much of the sun comes through the surface at e against the water round it: the sun map (adapters/godot/sun_map.gd), the same
+// one every surface under water reads, so a shaft ends in its bright patch (1 without a map).
+// god_wide: the gain of those broad beams beside the ripples' fine threads, seen alike from every side (GOD_SIDE: the fine threads keep the forward lobe, which leaves them all but unseen from the side; turned up they
 // left a hatch at half size). An art gain, the lagoon's god_deep: 0 = off, WorldRoot.GOD_WIDE
 #ifndef GOD_LIT
 #define GOD_LIT(q) 1.0
 #endif
+#define GOD_SUN(e) (water_sun_org.w > 0.0 ? sun_places(e) / water_sun_org.w : 1.0)
 global uniform float god_wide;
-global uniform float god_time;   // s, the drawn sea's own clock (it wraps at 1000 s: whole turns below)
 const float OPEN_VIS_M = 45.0;     // clear tropical ocean: ~3 / (beam attenuation 0.07 /m)
 float god_vis_m() { return mix(15.0, OPEN_VIS_M, smoothstep(8.0, 20.0, water_eye_floor)); }   // 15 = GOD_VIS below
 
@@ -46,20 +47,19 @@ const float GOD_CELL_M = 0.3;     // 0.4.3: the light net's cells (bright lines 
 // the glow they draw: a gap dims at most this share of it (art: beams on the blue, never black)
 const float GOD_GAP_GLOW = 0.35;       // PHYS_CODE 2539: dark gaps never below -0.9 of the sun's in-scatter
 const float GOD_SIDE = 0.012;      // 0.5.0: 1 / sr per unit of god_wide, the same all round
-// 0.5.0: the broad beams where their sunlight came through the surface at e: six waves (rad / m), their own rates x 0.35 (they wander, they do not
-// flicker), summed and raised to a few bright beams on a wide dim ground; the mean over e is 0
-float god_beams(vec2 e) {
-	float t = god_time * 0.0062831853;
-	e *= 1.4;
-	float x = sin(4.728 * e.x + 1.005 * e.y + 384.0 * t) + sin(3.095 * e.x - 2.418 * e.y + 346.0 * t + 1.7) + sin(1.077 * e.x + 3.127 * e.y - 317.0 * t + 4.1)
-		+ sin(0.474 * e.x - 2.690 * e.y + 288.0 * t + 2.6) + sin(1.768 * e.x + 1.382 * e.y - 261.0 * t + 5.3) + sin(1.756 * e.x - 0.373 * e.y + 234.0 * t + 0.4);
-	return min(exp(0.52 * x - 0.405), 3.2) - 0.97;
-}
 const float GOD_DEEP_K = 24.0;     // 0.3.0: how much wider the deep shafts' pattern is than the map's (a 61 m tile: ~4 m beams)
 
+// where a pixel's looks fall in their steps: a different start per pixel (interleaved gradient noise), moved on by the golden ratio each frame.
+// frame8: the frame count mod 8 (0 without TAA)
+float god_jitter(vec2 frag, float frame8) { return fract(52.9829189 * fract(dot(frag, vec2(0.06711056, 0.00583715))) + frame8 * 0.618034); }
+// 0.6.0 the same for the half size pass, texel q: four starts a quarter step apart in every 2 x 2 texels. god_acc_half's tent, two texels each way,
+// weighs the four alike wherever it stands, so together they are four times the looks and leave no pattern (the noise above left a hatch
+// across every broad shaft). The frame moves all four inside their quarter
+float god_jitter4(ivec2 q, float frame8) { return (float((q.x & 1) * 2 + ((q.x ^ q.y) & 1)) + fract(0.5 + frame8 * 0.618034)) * 0.25; }
+
 // the caustic sum along the ray, metres (the god-ray node's return with GodPhys 1, GodUnits 1).
-// cam, dir: Godot world; len_m: the path to the scene; frag: the pixel; frame8: the frame count mod 8 (0 without TAA)
-float god_acc(vec3 cam, vec3 dir, float len_m, vec2 frag, float frame8) {
+// cam, dir: Godot world; len_m: the path to the scene; j: where in its step each look falls, 0 to 1 (god_jitter)
+float god_acc(vec3 cam, vec3 dir, float len_m, float j) {
 	if (cam.y >= water_y) return 0.0;                              // above water: nothing to add
 	float a = 3.0 / max(god_vis_m(), 0.1);                              // haze per metre: 95% after Visibility metres
 	float Lm = min(len_m, 5.0 / a);                                 // beyond that, under 1% of the haze is left to add
@@ -69,8 +69,6 @@ float god_acc(vec3 cam, vec3 dir, float len_m, vec2 frag, float frame8) {
 	// sun down: no shafts (Unreal: sunD.z < 0.02, the sun in air; here from the refracted sun, n 1.333)
 	float sw = clamp(water_sun_w.y, 0.0, 1.0);
 	if (1.0 - 1.333 * 1.333 * (1.0 - sw * sw) < 0.02 * 0.02 || water_sun_w.y <= 0.0) return 0.0;
-	// a different start point per pixel (interleaved gradient noise), moved on by the golden ratio each frame
-	float j = fract(52.9829189 * fract(dot(frag, vec2(0.06711056, 0.00583715))) + frame8 * 0.618034);
 	int N = clamp(GOD_STEPS + int(4.0 * wopen + 0.5), 4, 48);
 	// the broad beams' gain over the fine threads', which god_rays_gx scales by the forward lobe
 	float wide_k = god_wide * GOD_SIDE * (1.0 - wopen) * (4.0 * PI * pow(max(1.0 + W_G * W_G - 2.0 * W_G * dot(dir, water_sun_w), 1e-4), 1.5)) / (1.0 - W_G * W_G);
@@ -164,10 +162,10 @@ float god_acc(vec3 cam, vec3 dir, float len_m, vec2 frag, float frame8) {
 		}
 		float near_k = clamp(d / CAUS_D0, 0.0, 1.0) * clamp(1.5 - s * 0.02, 0.0, 1.0), lit = GOD_LIT(q);
 		c = mix(1.0, c, near_k);
-		float add = lit * c - 1.0;
-		if (wide_k > 0.0 && wdp < 1.0) {   // 0.5.0: the broad beams, from the same entry point
-			add += wide_k * (1.0 - wdp) * smoothstep(0.3, 2.5, s) * (lit * (1.0 + god_beams(e) * near_k) - 1.0);   // not the beam the eye itself swims in: that is a veil, not a shaft
-		}
+		float sm = GOD_SUN(eg), add = lit * c * sm - 1.0;
+		// 0.6.0 the bright places' own beams (GOD_SUN over 1), from the surface down to what they light. The gain lifts the beams alone: the shade
+		// behind rock keeps its own weight. Not the beam the eye itself swims in: that is a veil, not a shaft
+		if (wide_k > 0.0 && wdp < 1.0) add += wide_k * (1.0 - wdp) * smoothstep(0.3, 2.5, s) * lit * max(sm - 1.0, 0.0);
 		add *= mix(smoothstep(1.5, 6.0, s), 1.0, wopen);      // in the lagoon no shaft stands between the eye and what is near (22 Dec, critics: a pale column in front of a ledge)
 		acc += exp(-a * s) * w_s * add;                       // v3: the map's average is 1; form = 1 (NEW_FORM)
 	}
@@ -219,7 +217,7 @@ vec3 god_rays_gx(vec3 cam, vec3 dir, float L, float gx) {
 }
 vec3 god_rays(vec3 cam, vec3 dir, float L, vec2 frag, float frame8) {
 	if (water_caus_k.x < 0.5) return vec3(0.0);                     // no map (the net's per-pixel check path)
-	return god_rays_gx(cam, dir, L, god_acc(cam, dir, L, frag, frame8));
+	return god_rays_gx(cam, dir, L, god_acc(cam, dir, L, god_jitter(frag, frame8)));
 }
 
 // 0.2.0 (perf thread, 28 Nov): the same sum read from the half-size texture adapters/godot/god_rays_effect.gd fills after the

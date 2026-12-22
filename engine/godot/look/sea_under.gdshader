@@ -57,6 +57,17 @@ global uniform float water_under_lp;     // the shortest reach of water the unde
 // 1 = a mirrored ray turned up by a steep facet folds back down (it meets the surface again), and the waves too small for the pixel tilt the
 // mean ray by their own slope; 0 = held just under level, as before: such facets read the far horizon and drew dark streaks
 global uniform float water_under_fold;
+// The ceiling (22 Dec; two blind critics: "fine combed stripes near the horizon that will flicker: fewer, longer waves that calm with distance").
+// calm: the shortest reach of water read grows by this many m per m of distance past 5 m, so far water keeps only its long waves (what is left out goes to
+// the facets' spread); facets 1: the mirror is what ALL the facets of the pixel send, as real water: each tilt of their spread along the view
+// mirrors its own piece of floor and water (steep ones near sand, flat ones far blue), weighed by how much of it the eye sees. Read at the mean
+// facet alone, one stripe was sand and the next deep blue. 0 / 0 = as before
+global uniform float water_under_calm;
+global uniform float water_under_sand;    // the lit floor's share in the mirror overhead (an art lever, 1 = true): less of it and the surface keeps the water's own clean blue, as over deeper water (the locked garden key frame: L* 53, not 75)
+global uniform float water_under_hue;     // how far the mirror overhead takes the open water's hue (an art lever, 0 = true)
+global uniform float water_under_net;      // the light net in the mirrored sand (AO_UNDER_NET): 1 = as strong as on the sand itself, 0 = its mean
+global uniform float water_under_facets;
+global uniform float water_mirror_k;    // the contrast of the reef's image in the surface (AO_MIRROR_K): 1 = its true light; under 1 it is laid over the open mirror and never goes darker than the water
 vec2 mirror_uv(vec3 g) { vec4 c = water_mirror_vp * vec4(g, 1.0); vec2 n = c.xy / max(c.w, 1e-5); return vec2(n.x * 0.5 + 0.5, 0.5 - n.y * 0.5); }
 #include "res://look/hot_probe.gdshaderinc"
 varying vec2 still;
@@ -76,9 +87,9 @@ void fragment() {
 	if ((sea_prof & 1) != 0) { ALBEDO = vec3(0.02, 0.08, 0.12) * water_exposure; } else {   // profiling: flat (the whole shading below is the else branch)
 	vec3 cam = sea_isl(CAMERA_POSITION_WORLD);
 	vec3 sj0, sj1; vec2 sjl;
-	vec3 S = sea_slope_j(wi.xy, still, wi, cam, fine3, water_under_lp, sj0, sj1, sjl);   // + cascades 0-1's squeeze for the foam (sea speed thread)
+	vec3 S = sea_slope_j(wi.xy, still, wi, cam, fine3, max(water_under_lp, water_under_calm * max(length(wi - cam) - 5.0, 0.0)), sj0, sj1, sjl);   // + cascades 0-1's squeeze for the foam (sea speed thread)
 	vec3 I = normalize(wi - cam);                          // eye -> surface, upward (island)
-	if (water_style > 0.5 && water_style < 1.5) S.xy *= mix(1.0, water_under_far, smoothstep(12.0, 50.0, length(wi - cam)));   // style A: far ripples calm (no pixel-size detail at grazing)
+	if (water_style > 0.5 && water_style < 1.5) S.xy *= mix(1.0, water_under_far, smoothstep(12.0, 50.0, length(wi - cam) * 1.4 / max(wi.z - cam.z, 1.4)));   // style A: far ripples calm (no pixel-size detail at grazing)
 	vec3 Ls = sea_isl(normalize(water_sun_air));
 	vec3 Nm = normalize(vec3(S.x, S.y, -1.0));            // the mean wave normal, down at the diver
 	float cim = clamp(dot(I, -Nm), 0.0, 1.0);
@@ -210,6 +221,22 @@ void fragment() {
 		float f_gp = wi.z - floor_top(wi.xy);
 		float f_th = f_tm;
 		float f_hit = 0.0;
+		vec3 f_soft = vec3(0.0);
+		if (water_mirror_fe > 2.5) {
+			// AO_MIRROR_FLOOR_E=3: the image as all the facets of the pixel send it, soft and in big shapes: a cone round the mirrored ray that opens
+			// with their spread, through the reef's own soft shapes (water_floor_soft: no cliffs, so no stack of ledges). How much of the cone the
+			// reef fills = how far it stands over the ray in cone widths, the most along the way; its light is read where it fills most
+			float f_sp = clamp(1.4 * sqrt(0.5 * max(S.z, 0.0)), 0.06, 0.3), f_best = 0.0;
+			for (int fi = 1; fi <= 12; fi++) {
+				float f_x = float(fi) / 12.0, f_t = f_tm * mix(f_x, f_x * f_x, 0.6);
+				vec3 f_q = wi + Rr * f_t; vec2 f_u = floor_uv(f_q.xy);
+				if (any(lessThan(f_u, vec2(0.01))) || any(greaterThan(f_u, vec2(0.99)))) break;
+				vec4 f_s = textureLod(water_floor_soft, f_u, 0.0); float f_up = f_s.a - (wi.z - H);
+				float f_c = clamp(0.5 + (f_s.a - f_q.z) / (2.0 * (0.12 + f_sp * f_t)), 0.0, 1.0) * smoothstep(0.1, 0.5, f_up);
+				if (f_c > f_best) { f_best = f_c; f_th = f_t; f_soft = f_s.rgb; }
+			}
+			f_hit = smoothstep(0.0, 1.0, f_best);
+		} else {
 		for (int fi = 1; fi <= (water_mirror_fe > 1.5 ? 24 : 6); fi++) {
 			float f_t = f_tm * (water_mirror_fe > 1.5 ? float(fi * fi) / 576.0 : float(fi) / 6.0);
 			vec3 f_q = wi + Rr * f_t;
@@ -223,9 +250,11 @@ void fragment() {
 			for (int k = 0; k < 6; k++) { float f_c = 0.5 * (f_a + f_b); vec3 f_q = wi + Rr * f_c; if (f_q.z <= floor_top(f_q.xy)) f_b = f_c; else f_a = f_c; }
 			f_th = f_b;
 		}
+		}
 		vec3 f_h = wi + Rr * f_th;
 		vec3 fl;
-		if (water_mirror_fe > 1.5 && f_hit > 0.5) {
+		if (water_mirror_fe > 2.5) fl = f_hit > 0.0 ? f_soft * mix(0.5, 1.0, smoothstep(0.15, 0.6, down)) : floor_light(f_h.xy);   // (a flat ray meets flanks, half as bright as the tops the map holds)
+		else if (water_mirror_fe > 1.5 && f_hit > 0.5) {
 			// the map holds the light of what faces UP. A ray that meets a flank (the arch's wall) took the sunlit top's light, so
 			// the surface over a wall mirrored a bright top. The paint is read just inside the edge and lit again for the face the ray
 			// met: its normal from the map's own heights, the sun by n.l, the fill by its share of up and down light at its depth
@@ -243,6 +272,13 @@ void fragment() {
 		} else fl = floor_light(f_h.xy);
 		float f_edge = 1.0;
 		if (water_style > 0.5 && water_style < 1.5) { vec2 fu = floor_uv(f_h.xy); f_edge = smoothstep(0.0, 0.15, min(min(fu.x, fu.y), min(1.0 - fu.x, 1.0 - fu.y))); }   // style A: no hard cutoff / rectangle where the floor map ends
+		if (water_sun_org.w > 0.0 && fl.x >= 0.0) {   // the bright places show in the mirror too (0.8 = the sun's share of the light on an open floor)
+			vec3 f_w3 = sea_gdt(f_h); fl *= mix(1.0, sun_places(f_w3.xz + water_sun_w.xz * (max(water_y - f_w3.y, 0.0) / max(water_sun_w.y, 0.2))), 0.8);
+			// and so does the light net on the sand: seen through the ripples it is the fine drawing of a real lagoon's surface from below. The pixel's
+			// own size where the mirrored ray lands blurs it, so far off it is its mean
+			float f_px = (length(wi - cam) + f_th) * 4.0 / (abs(PROJECTION_MATRIX[1][1]) * VIEWPORT_SIZE.y) / max(down, 0.1);
+			fl *= mix(1.0, caustic_lamp(f_w3, max(water_y - f_w3.y, 0.0), water_sun_w, f_px, TIME, water_under_net), 0.8);
+		}
 		if (fl.x >= 0.0) f_lit = mix(f_lit, fl, f_fd * f_edge);
 		uL = mix(uL, f_th, f_fd);
 		f_on = f_hit * f_fd;
@@ -252,6 +288,7 @@ void fragment() {
 	vec3 glow = w_glow(rg, 0.0, uL);
 	if (water_style > 0.5 && water_style < 1.5)   // style A: the mirrored floor's hue pulled 60% toward the water's (no mustard / olive sheet), its light and dark kept
 		f_lit = mix(f_lit, dot(f_lit, vec3(0.2126, 0.7152, 0.0722)) * glow / max(dot(glow, vec3(0.2126, 0.7152, 0.0722)), 1e-6), 0.6 * (1.0 - min(water_mirror_fe, 1.0)));
+	f_lit *= water_under_sand; f_lit0 *= water_under_sand;
 	vec3 u_mir = glow + f_lit * exp(-c * uL) * (water_style > 0.5 && water_style < 1.5 ? 0.4 : 1.0);   // style A (old): a soft blue mirror, not a sand-coloured sheet
 	if (water_mirror_fe > 0.5 && water_style > 0.5 && water_style < 1.5) {
 		// The floor mirror at its true energy (look thread 21 Dec; blind gfe399 won player and wide in both runs). Style A's x0.4 and
@@ -260,8 +297,30 @@ void fragment() {
 		// front of it: a dark slab where the reef met the mirror. Now the open mirror (glow over the open path + the far floor at its
 		// true radiance) and, where the floor map's floor met the ray, that object's true reflection (glow to it + its light).
 		vec3 u_bare = w_glow(rg, 0.0, uL0) + f_lit0 * exp(-c * uL0);
+		if (water_under_facets > 0.0) {
+			float sd = sqrt(0.5 * max(S.z, 0.0)); vec2 ih = normalize(I.xy + vec2(1e-5, 0.0));
+			vec2 s0 = (water_style > 0.5 && water_style < 1.5) ? S.xy * water_under_near : S.xy;
+			vec3 fs = vec3(0.0); float fw = 0.0;
+			for (int k = 0; k < 4; k++) {
+				float u = k == 0 ? -1.65 : k == 1 ? -0.52 : k == 2 ? 0.52 : 1.65;   // four tilts of the spread
+				vec3 nk = normalize(vec3(s0 + ih * u * sd, -1.0));
+				float vis = max(-dot(nk, I), 0.0) * (k == 0 || k == 3 ? 0.17 : 0.33);
+				vec3 rk = reflect(I, nk); rk = normalize(vec3(rk.xy, min(-abs(rk.z), -0.03)));   // one turned up meets the surface again and comes back down
+				float dk = min(H / -rk.z, 400.0); vec3 gk = sea_gdt(rk);
+				fs += vis * (w_glow(gk, 0.0, dk) + f_lit0 * exp(-c * dk)); fw += vis;
+			}
+			u_bare = mix(u_bare, fs / max(fw, 1e-4), water_under_facets);
+		}
 		vec3 u_obj = glow + f_lit * exp(-c * uL);
 		u_mir = u_bare + f_on * (u_obj - u_bare);
+		if (water_mirror_k < 1.0) {
+			vec3 u_wat = w_glow(normalize(vec3(rg.x, 0.0, rg.z) + vec3(1e-5, 0.0, 0.0)), 0.0, 400.0);   // the water seen level: the image's darkest
+			u_mir = max(u_bare + water_mirror_k * f_on * (u_obj - u_bare), min(u_bare, u_wat));
+		}
+	}
+	if (water_under_hue > 0.0) {   // the mirror in the water's own blue, its light and dark kept: a 2.4 m floor's image is green (short path), the locked picture's surface is not
+		vec3 u_lv = w_glow(normalize(vec3(rg.x, 0.0, rg.z) + vec3(1e-5, 0.0, 0.0)), 0.0, 400.0); const vec3 LW = vec3(0.2126, 0.7152, 0.0722);
+		u_mir = mix(u_mir, u_lv * dot(u_mir, LW) / max(dot(u_lv, LW), 1e-6), water_under_hue);
 	}
 	// 0.4.2 (water thread, 5 Dec, the reef Wall shots: near-black streaked fans on the underside seen from the crest): a mirrored
 	// ray that meets no floor (out over the fore-reef and the open sea, the floor beyond far below the lagoon's) sees the open
