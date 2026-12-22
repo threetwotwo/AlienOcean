@@ -7,8 +7,10 @@
 ## The rise of the sand under the leaf is taken the same way, so its hanging end lies on the slope and not in it.
 extends RefCounted
 
-const POSES := 5            # the ways the water turns a leaf: at rest, and half a swell to each side
-const SWELL := 0.36         # rad: how far (tip), on top of the mean flow
+const SWAY := 13            # the ways the water turns a leaf that are tried: at rest and all round
+const SWELL := 0.46         # rad: how far (tip), on top of the mean flow; the furthest the lagoon's 9 cm swell carries a long leaf
+const FOOT := 0.025         # m: a shoot does not grow out of the sand closer to a rock than this
+const TIP := 0.04           # m
 const TOUCH := 1.15         # rad: how far a swimmer can press a leaf toward something it does not lean at by itself
 const SEGS := 7
 const MIN_L := 0.12         # m: below this a leaf is a stub
@@ -36,6 +38,11 @@ func solid_near(root: Vector3, L: float) -> bool:
 			if not _soft.has(h.rid): _soft.append(h.rid)
 		_ball.exclude = _soft
 	return true
+
+func _touches(p: Vector3, r: float) -> bool:
+	_sph.radius = r; _ball.transform = Transform3D(Basis(), p); _ball.exclude = _soft
+	for h in space.intersect_shape(_ball, 4): if not Substrate.is_soft(h.collider, p): return true
+	return false
 
 static func _varies(c: Object) -> bool:
 	var n := c as Node
@@ -72,14 +79,15 @@ func _hit(root: Vector3, foot: Vector2, tip: Vector2, wall: Vector2, up: Vector2
 		if i == 0: _ray.from = root + Vector3(0, 0.03, 0)
 		var r := space.intersect_ray(_ray)
 		if not r.is_empty() and not Substrate.is_soft(r.collider, r.position): return r
-	return {}
+	return {"normal": Vector3.ZERO} if _touches(p, TIP) else {}      # the end swings furthest and between the ways tried here: it keeps a little off a coral's branches
 
 func fit(root: Vector3, foot: Vector2, tip: Vector2, L: float, drift: Vector2) -> Array:
 	## [wall, rise, length]; length 0 = no room here. drift: how far the mean flow turns the tip (rad)
 	var up := rise(root, tip, L); var wall := Vector2.ZERO
 	if not solid_near(root, L): return [wall, up, L]
+	if _touches(root + Vector3(0, FOOT * 1.6, 0), FOOT): return [wall, up, 0.0]
 	var ways := []; var t0 := tip + drift; var n0 := t0.normalized() if t0.length() > 0.05 else Vector2.RIGHT
-	for q in [Vector2.ZERO, n0, -n0, n0.orthogonal(), -n0.orthogonal()]: ways.append(t0 + q * SWELL)
+	for i in SWAY: ways.append(t0 + n0.rotated(TAU * i / 6.0 + (0.52 if i > 6 else 0.0)) * (0.0 if i == 0 else 0.5 * SWELL if i < 7 else SWELL))      # at rest, six ways half out, six ways all out
 	for i in 6: ways.append(Vector2.from_angle(TAU * i / 6.0) * TOUCH)
 	for go in 12:
 		var first := {}; var by := Vector2.ZERO
