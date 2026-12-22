@@ -33,6 +33,13 @@
 - Measured (PASS.md, 12 numbers): 11 pass. The slow visitor films 8 things, takes a shell flake and rides the turtle; the one in a hurry films nothing.
   Not passed: the scripted visit is 3.9 min against our guess of 4 (the script knows the way).
 - sandbox_check SB1: a test may name the sandbox whose id is in its file name (was: only the aquarium's).
+## 0.6.0-dev (22 Dec 2026, seagrass): no two sheaves alike, and a front that thins out
+- Two faults were left from round 7 (two blind critics): from 4 m the hooked tips repeated like rows of commas, and the front read as one planted line.
+- Why the rows: every leaf of one length rolled over by the same angle (within 7 %), and a sheaf's height followed only its distance from the rim. tools/lagoon_dress/grow_meadow.py 0.5.0
+  has a third slow drift, how far leaves roll over (nearly standing in one place, laid over a metre on), and lets height, lean and spacing drift wider.
+- Why the line: the rim stood a hand high and closed within 35 cm. Young shoots now stand alone on open sand, two or three deep over 42 cm, and only behind them does the bed close.
+  A tongue thinner than half a metre is not grown: it was one row of leaves with sand behind it.
+- Same shader, same leaf, same number of draws: 18,539 leaves stand (18,805 before), none through a rock or a coral.
 
 ## 0.6.0-dev (22 Dec 2026, seagrass): leaves never clip, and give way to whatever swims through
 - Gary: "Make sure the grass never clips and reacts to things swimming/moving through it." Counted in the loaded lagoon, 239 of 18,567 leaves passed
