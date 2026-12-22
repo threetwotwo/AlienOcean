@@ -105,6 +105,8 @@ func _swing_pivot(foot_k: String, t: float, tp: float, sfw: Vector3, roll_w: flo
 		var o_was: Vector2 = _pivot_off(pivot_tp[foot_k]) * fade_c
 		adj += (Vector3(sfw.x, 0, sfw.z) * (o_now.x - o_was.x) + Vector3.UP * (o_now.y - o_was.y)) * roll_w
 	return adj
+const AIR_PIVOT_S := 0.05     # s: the planted pivot offset a foot left the ground with dies away over this in the air
+var air_pivot := true     # tests: false, a foot in the air is held for its flat spot, not for the ankle drawn (stress --fault airpivot)
 var plant_fresh := {"L": true, "R": true}
 var pitch_walk := true     # tests: false, the walk pose's pitch moves the ankle while the change of mode draws her legs (stress --fault pitchmode)
 var pitch_short_w := 1.0
@@ -7568,6 +7570,12 @@ func solve_walk_wade(dt: float, s, total_time: float, get_floor, get_normal, _qu
 				var rw0: float = world_foot_placer.foot_w(sw_key) * (1.0 - clampf(rb * 2.0, 0.0, 1.0))
 				if pivot_carry[sw_key].length() > 1e-4 or rw0 > 0.0:
 					sw_piv = _swing_pivot(sw_key, fst.t, fst.toePitch, BM.nrm(spj0) if spj0.length() > 1e-4 else fwf0, rw0)
+			# ROOT (drawn nightly 3, the odd body's B39 running off a 50 cm ledge: the pushing-off foot 59 mm in the take-off
+			# tick, then 11): the same in the air. What is left of the planted pivot (pivot_off, 23 mm up at a run's
+			# toe-off) goes on top of the held spot there too, and the hold was asked for the flat spot: the trailing leg at
+			# full stretch, its flat spot is out of reach, so the foot was raised to where the leg reaches THAT and then by the
+			# pivot again. The hold is asked for the ankle that is drawn
+			elif s.shore_is_airborne and air_pivot and pivot_off[sw_key].length() > 1e-4: sw_piv = pivot_off[sw_key] * exp(-dt / AIR_PIVOT_S)
 			hold = func(p: Vector3) -> Vector3:
 				var q := _leg_hold(hip, p + sw_piv, side, pf_h, ext0, a0, abd0, thigh_len, shin_len, reach0, add0) - sw_piv
 				if st_on:
@@ -7635,7 +7643,9 @@ func solve_walk_wade(dt: float, s, total_time: float, get_floor, get_normal, _qu
 		var mra := maxf(rb, air_b)
 		# (motion hybrid lever 2) the box's back edge is where a flat foot's leg runs out (Thalassa's 0.34 m) plus how far a foot
 		# rolled onto its ball carries the ankle forward (rocker_ankle at ROCKER_MAX): walking, that is how far behind a leg holds it
-		var box_back := lerpf(-0.34 - (0.0 if thalassa_exact else world_foot_placer.rocker_ankle(FootPlacer.ROCKER_MAX).x * world_foot_placer.rocker_w()), -0.45, mra)
+		var bk_key := "L" if side < 0 else "R"
+		var bk_w: float = world_foot_placer.rocker_w() if world_foot_placer.feet[bk_key].stepping else world_foot_placer.stand_w(bk_key)     # (a planted foot rolls by its own step's level: FootPlacer.stand_w)
+		var box_back := lerpf(-0.34 - (0.0 if thalassa_exact else world_foot_placer.rocker_ankle(FootPlacer.ROCKER_MAX).x * bk_w), -0.45, mra)
 		var cl_fwd := clampf(fwd_d, box_back, lerpf(0.36, 0.45, mra))
 		var ft_raw := ft
 		var clamped := hip + (pelv_right_base * cl_lat + (pelv_fwd * cl_fwd + up * up_d))
@@ -7858,8 +7868,8 @@ func solve_walk_wade(dt: float, s, total_time: float, get_floor, get_normal, _qu
 						# the look ahead held the hip at its mid-stance height, but walking it sinks into the double support
 						# (people: lowest there, ~0.02-0.03 leg below mid stance; geom_drop lets it), so the trailing leg
 						# holds its foot ~10 cm further back than this estimate allowed
-						hp.y -= WALK_DS_DROP * world_foot_placer.rocker_w() * (1.0 - run_g) * minf(1.0, tau / 0.15)
-						var pkw: float = FootPlacer.rocker_pk(-(ft - hp).dot(pf_t), maxf(0.2, hp.y - ft.y), world_foot_placer.foot_tilt(ft.x, ft.z, fst.yaw, yaw)) * world_foot_placer.rocker_w()
+						hp.y -= WALK_DS_DROP * world_foot_placer.stand_w(fk5) * (1.0 - run_g) * minf(1.0, tau / 0.15)
+						var pkw: float = FootPlacer.rocker_pk(-(ft - hp).dot(pf_t), maxf(0.2, hp.y - ft.y), world_foot_placer.foot_tilt(ft.x, ft.z, fst.yaw, yaw)) * world_foot_placer.stand_w(fk5)
 						# (lever 3) and rolls on to its full pre-swing roll once the other foot is down, by the placer's own plan
 						if (ft - hp).dot(pf_t) < 0.0: pkw = world_foot_placer.preswing_roll(fk5, pkw, tau, true) * world_foot_placer.rocker_gain
 						var raw := world_foot_placer.rocker_ankle(pkw) * (1.0 - run_g)
@@ -7892,7 +7902,7 @@ func solve_walk_wade(dt: float, s, total_time: float, get_floor, get_normal, _qu
 					return maxf(pr2.ik.eff.distance_to(ft_t), box_ex - 0.013)
 				var TOL := 0.012
 				# (motion hybrid lever 2: walking, a stance lasts ~0.7 s; the look ahead covers it)
-				var hz: float = lerpf(0.48, 0.80, world_foot_placer.rocker_w() * (1.0 - run_g))
+				var hz: float = lerpf(0.48, 0.80, world_foot_placer.stand_w(fk5) * (1.0 - run_g))
 				# ROOT (SUPPORT, B37 going up at 1.4 m/s): "out of reach now" is 0 only for a foot her hip is leaving. A foot
 				# that has just landed ahead of the leg's length or its box (the swing was cut short for the stance leg) is
 				# one she is coming to: within a double support's time it is in reach, and its time runs from there. Read as
@@ -7922,7 +7932,7 @@ func solve_walk_wade(dt: float, s, total_time: float, get_floor, get_normal, _qu
 				var rg2: float = loco.get("runGait", 0.0)
 				if rg2 < 1.0:     # (motion hybrid lever 2) judged with the foot rolled onto its ball, as it will be (rocker_pk)
 					var hp2 := hip + vh2
-					var pk2: float = FootPlacer.rocker_pk(-(ft - hp2).dot(pelv_fwd), maxf(0.2, hp2.y - ft.y), world_foot_placer.foot_tilt(ft.x, ft.z, fst.yaw, yaw)) * world_foot_placer.rocker_w()
+					var pk2: float = FootPlacer.rocker_pk(-(ft - hp2).dot(pelv_fwd), maxf(0.2, hp2.y - ft.y), world_foot_placer.foot_tilt(ft.x, ft.z, fst.yaw, yaw)) * world_foot_placer.stand_w("L" if side < 0 else "R")
 					if (ft - hp2).dot(pelv_fwd) < 0.0: pk2 = world_foot_placer.preswing_roll("L" if side < 0 else "R", pk2, look2, true) * world_foot_placer.rocker_gain
 					var ra2 := world_foot_placer.rocker_ankle(pk2) * (1.0 - rg2)
 					ft2 = ft + up * ra2.y + pelv_fwd * ra2.x
@@ -8042,7 +8052,7 @@ func solve_walk_wade(dt: float, s, total_time: float, get_floor, get_normal, _qu
 			# (what decays is the offset the foot had as she left the ground: leaving it mid-swing, the planted offset the
 			# swing had already faded out came back whole, 12 cm in a tick, B38 at 120 Hz)
 			elif s.shore_is_airborne and pivot_off[foot_k].length() > 1e-4:
-				pivot_off[foot_k] *= exp(-dt / 0.05)
+				pivot_off[foot_k] *= exp(-dt / AIR_PIVOT_S)
 				adj = pivot_off[foot_k]
 				solved = BM.leg(hip, ft + adj, side, Vector3.DOWN, pelv_fwd, thigh_len, shin_len, leg_opts)
 			if fst.stepping or s.shore_is_airborne: plant_fresh[foot_k] = true

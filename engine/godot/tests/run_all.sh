@@ -90,7 +90,9 @@ if python3 tests/check_drawn.py "$OUT/m04_skel_fault" --baseline tests/check_dra
 # in the loop below)
 # (drawn nightly 2, 21 Dec) lvlfade and vaulthole are planted beside reachdrop here: with her hips let down ahead of a
 # swinging leg's reach (swing_fall) neither reaches the drawn frames alone any more; reachdrop alone passes both cases
-for fc in "lvlfade+reachdrop:B14 ramp 30" "rollstop:B49c bench" "prestall:B92 reflex" "airstop:B94 reflex" "vaulthole+reachdrop:B12 step 30" "armstop:B15 ramp" "blendplane:B18 shore" "holdlead:B6 zigzag"; do
+# (drawn nightly 3) airstop moved from B94 to B39, running off the 50 cm ledge (1.50 s: the calf 81 mm in a tick, J154
+# 42 mm of 35): with a planted foot rolling by its own step's level B94 no longer shows it
+for fc in "lvlfade+reachdrop:B14 ramp 30" "rollstop:B49c bench" "prestall:B92 reflex" "airstop:B39 sprint" "vaulthole+reachdrop:B12 step 30" "armstop:B15 ramp" "blendplane:B18 shore" "holdlead:B6 zigzag"; do
   rm -rf "$OUT/m04_skel_fault"
   BS_SKEL_DUMP="$OUT/m04_skel_fault" "$G" --headless --fixed-fps 60 --path . --script res://tests/test_body_stress.gd -- --tick 60 --fault "${fc%%:*}" --only "${fc#*:}" > /dev/null 2>&1
   if python3 tests/check_drawn.py "$OUT/m04_skel_fault" --baseline tests/check_drawn_baseline.json --tag standin60 > /dev/null; then echo "M04 DRAWN PLANTED FAULT ${fc%%:*} NOT CAUGHT"; rc=1; else echo "M04 drawn planted fault ${fc%%:*} caught"; fi
@@ -160,7 +162,7 @@ BS_STICK_DUMP="$OUT/m04_stick_fault" "$G" --headless --fixed-fps 60 --path . --s
 if python3 tests/check_gait_calib.py "$OUT/m04_stick_fault" 60 >/dev/null; then echo "M04 PLANTED FAULT armlag NOT CAUGHT"; rc=1; else echo "M04 planted fault armlag caught"; fi
 # J140-J143 land locomotion (motion 10 r2: momentum, a run with flight, arm swing, carriage): main's behaviour planted
 # must fail each (landmain = nobrake + runmain + armstroll on B4 and B2; leanback on B1; the run's flight in J70)
-for fc in "landmain:B4 sprint" "nobrake:B4 sprint" "runmain:B4 sprint" "armstroll:B2 walk" "leanback:B1 stand" "ttlflat:B81" "landlurch:B81" "groundstop:B17" "stoplurch:B81" "novault:B2 walk" "vaultsteep:B40" "leanlag:B2 walk" "gaitsnap:B2 walk" "arrivelayout:B17" "lvlfade:B37 stairs" "airstop:B94 reflex" "tailcut:B94 reflex" "vaulthole+reachdrop:B12 step 30" "armstop:B15 ramp" "blendplane:B18 shore"; do
+for fc in "landmain:B4 sprint" "nobrake:B4 sprint" "runmain:B4 sprint" "armstroll:B2 walk" "leanback:B1 stand" "ttlflat:B81" "landlurch:B81" "groundstop:B17" "stoplurch:B81" "novault:B2 walk" "vaultsteep:B40" "leanlag:B2 walk" "gaitsnap:B2 walk" "arrivelayout:B17" "lvlfade:B37 stairs" "airstop:B39 sprint" "tailcut:B94 reflex" "vaulthole+reachdrop:B12 step 30" "armstop:B15 ramp" "blendplane:B18 shore"; do
   if "$G" --headless --fixed-fps 60 --path . --script res://tests/test_body_stress.gd -- --tick 60 --fault "${fc%%:*}" --only "${fc#*:}" >/dev/null 2>&1; then echo "M04 PLANTED FAULT ${fc%%:*} NOT CAUGHT"; rc=1; else echo "M04 planted fault ${fc%%:*} caught"; fi
 done
 # (motion10 r2 reds) J148, her feet come down with her grounding out of a swim: main's behaviour planted is BOTH of round 2's
