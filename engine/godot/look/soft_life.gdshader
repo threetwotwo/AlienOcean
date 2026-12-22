@@ -1,0 +1,124 @@
+// Soft life 0.1.0 (key frame thread, 22 Dec 2026; Gary: "Let's add soft bodies like anemone too"): the skin of anemones, leather coral and
+// pulsing coral built by creatures/soft/soft_life.py, drawn by adapters/godot/soft_life.gd.
+// - shape: every arm is a round tube along a curve that keeps its length, given by two leans (at its foot and at its tip). The vertex carries
+//   the arm, not its place: the place is worked out here, so an arm bends and never stretches, and the light sees the bent skin.
+// - motion: the water's own current (look/water_sway.gdshaderinc, the same wave the grass and the swimmer feel); what swims by
+//   (adapters/godot/leaf_movers.gd, the same bodies the grass gives way to); folding in when touched (`shut`, per animal); a pulse for the kinds
+//   that have one. Nothing is stored or stepped here, so it is the same at any frame rate.
+// - light: thin living tissue. An arm takes light on the side it falls and glows through on the other; the deeper between the arms, the darker.
+// Mesh: CUSTOM0 = the arm's root xyz and how far along it (0..1); CUSTOM1 = foot lean xz, tip lean xz (rad from upright); CUSTOM2 = the arm's
+// length (0 = the body, which does not bend), its phase, the skin's offset x z round the arm; UV = the arm's rank, the slope of its skin;
+// UV2 = the lean of the hand it belongs to; COLOR = paint (sRGB), a = how open it is to the light.
+shader_type spatial;
+render_mode cull_back, diffuse_lambert, specular_schlick_ggx;
+
+#include "res://look/water_physics.gdshaderinc"
+#include "res://look/port_view.gdshaderinc"
+#include "res://look/caustics.gdshaderinc"
+#include "res://look/water_sway.gdshaderinc"
+
+#define MOVERS 64
+uniform vec4 mover_a[MOVERS];         // as in look/ribbon_leaf.gdshaderinc: what swims by, as round cones: front end, radius
+uniform vec4 mover_b[MOVERS];         // back end, radius
+uniform vec4 mover_c[MOVERS];         // x, y: how long ago it was there (0 now .. 1 at rest again); z: how much it counts; w: half its length
+uniform vec4 mover_bound = vec4(0.0, -1e6, 0.0, 0.0);
+uniform int movers = 0;
+
+instance uniform float shut = 0.0;    // 0 = open .. 1 = folded in
+instance uniform float tone = 0.0;    // -1 .. 1: each animal its own shade
+
+uniform float water_turn = 5.5;       // rad an arm's tip turns for each metre the water moved it
+uniform float turn_max = 1.05;        // rad: never more than this
+uniform float push_soft = 0.05;       // m: how far off the arms already make way
+uniform float pulse_s = 0.0;          // s for one opening and closing; 0 = this kind does not pulse
+uniform float clock = 0.0;            // game time (s), written with the sway
+uniform float lod_a = 0.0;            // m: from here to lod_b this level thins out to the arms the next one has
+uniform float lod_b = 0.0;            // 0 = no coarser level
+uniform float lod_share = 1.0;        // the share of its arms the next level has (rank below it)
+uniform float lod_size = 1.0;         // how much thicker the next level's arms are
+uniform float through_k = 1.0;        // light let through
+uniform float wet = 0.35;             // the soft sheen of slime
+uniform float caustic_strength : hint_range(0.0, 3.0) = 1.0;
+
+varying vec3 wpos;
+varying float open_;
+varying float along;                  // 0 at an arm's foot .. 1 at its end; the body -1
+
+vec3 dir_of(vec2 b) { float m = length(b), k = m > 1e-4 ? sin(m) / m : 1.0; return vec3(b.x * k, cos(m), b.y * k); }
+vec2 soft_cap(vec2 b, float c) { float m = length(b); return m > 1e-5 ? b * (c * tanh(m / c) / m) : b; }
+vec3 turn_to(vec3 t, float x, float z) {   // an offset carried from upright to the direction t by the shortest turn
+	float k = 1.0 / (1.0 + max(t.y, -0.98)); return vec3(x * (1.0 - t.x * t.x * k) - z * t.x * t.z * k, -(x * t.x + z * t.z), z * (1.0 - t.z * t.z * k) - x * t.x * t.z * k);
+}
+vec3 curve(vec2 a, vec2 b, float L, float h) {   // the sum of its directions from the foot (4-point Gauss), as soft_life.py
+	return h * L * (0.173927 * (dir_of(mix(a, b, h * 0.069432)) + dir_of(mix(a, b, h * 0.930568))) + 0.326073 * (dir_of(mix(a, b, h * 0.330009)) + dir_of(mix(a, b, h * 0.669991))));
+}
+
+void vertex() {
+	float L = CUSTOM2.x, h = CUSTOM0.w; along = L > 0.0 ? h : -1.0; open_ = COLOR.a;
+	float fold = shut * shut * (3.0 - 2.0 * shut);
+	vec3 p = VERTEX, n = NORMAL;
+	if (L > 0.0) {
+		vec3 root = CUSTOM0.xyz; vec2 foot = CUSTOM1.xy, tip = CUSTOM1.zw, axis = UV2; float size = 1.0;
+		float s = length(MODEL_MATRIX[1].xyz); mat3 B = mat3(MODEL_MATRIX) / s;      // the animal's own frame in the world
+		vec3 wr = (MODEL_MATRIX * vec4(root, 1.0)).xyz;
+		if (lod_b > 0.0) {                                                            // toward the next level: the arms it lacks draw in, the others fill their place
+			float k = smoothstep(lod_a, lod_b, distance(wr, CAMERA_POSITION_WORLD));
+			if (UV.x < lod_share) size = mix(1.0, lod_size, k); else { size = 1.0 - k; L *= 1.0 - k; }
+		}
+		if (pulse_s > 0.0) {                                                          // the hand closes quickly and opens slowly
+			float u = fract((clock + sway_ago(TIME)) / pulse_s - CUSTOM2.y / 6.28318530718), c = u < 0.35 ? smoothstep(0.0, 0.35, u) : 1.0 - smoothstep(0.35, 1.0, u);
+			if (dot(axis, axis) > 0.0) { foot = mix(foot, axis, 0.75 * c); tip = mix(tip, axis, 0.88 * c); }
+		}
+		vec2 bend = vec2(0.0);
+		if (sway_tau > 0.0) { vec2 d = water_sway(wr.xz, sway_tau * (0.8 + 0.4 * fract(CUSTOM2.y * 0.159155))); vec3 o = vec3(d.x, 0.0, d.y) * B; bend = soft_cap(o.xz * water_turn, turn_max); }
+		if (movers > 0 && length(wr - mover_bound.xyz) < mover_bound.w + L * s + push_soft) {
+			vec3 mid = (MODEL_MATRIX * vec4(root + curve(foot + 0.3 * bend, tip + bend, L, 0.7), 1.0)).xyz; vec3 sum = vec3(0.0);
+			for (int i = 0; i < movers; i++) {
+				vec4 a = mover_a[i], b = mover_b[i]; vec3 ab = b.xyz - a.xyz; float t = clamp(dot(mid - a.xyz, ab) / (dot(ab, ab) + 1e-4), 0.0, 1.0);
+				vec3 v = mid - a.xyz - ab * t; float m = length(v), r = mix(a.w, b.w, t), e = clamp(1.0 - (m - r) / (push_soft + 0.5 * L * s), 0.0, 1.0), ago = mix(mover_c[i].x, mover_c[i].y, t);
+				sum += v / (m + 0.01) * (e * e * (3.0 - 2.0 * e) * abs(mover_c[i].z) * (1.0 - ago) * (1.0 - ago));
+			}
+			bend += soft_cap((sum * B).xz * 1.6, 1.3);
+		}
+		foot = (foot + 0.3 * bend) * (1.0 - 0.75 * fold); tip = (tip + bend) * (1.0 - 1.15 * fold);      // folding in: the arms draw short and lie over the middle
+		L *= 1.0 - 0.55 * fold; root.xz *= 1.0 - 0.30 * fold; root.y *= 1.0 - 0.12 * fold;
+		vec3 t = dir_of(mix(foot, tip, h));
+		float r = length(CUSTOM2.zw); vec2 c = r > 1e-6 ? CUSTOM2.zw / r : vec2(1.0, 0.0);
+		p = root + curve(foot, tip, L, h) + turn_to(t, CUSTOM2.z, CUSTOM2.w) * (size * (1.0 + 0.25 * fold));
+		n = normalize(turn_to(t, c.x, c.y) - t * UV.y);
+	} else { p.xz *= 1.0 - 0.30 * fold; p.y *= 1.0 - 0.12 * fold; }
+	open_ *= 1.0 - 0.3 * fold;
+	VERTEX = p; NORMAL = n;
+	wpos = (MODEL_MATRIX * vec4(p, 1.0)).xyz;
+	PORT_VIEW(wpos);
+}
+
+void fragment() {
+	MIRROR_CLIP(wpos)
+	vec3 c = COLOR.rgb; c = mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(vec3(0.04045), c));
+	c *= 1.0 + tone * vec3(0.14, 0.06, -0.04);
+	ALBEDO = c; ROUGHNESS = 0.42; SPECULAR = wet * open_;
+	AO = mix(0.35, 1.0, open_); AO_LIGHT_AFFECT = 0.0;
+	float z = max(water_y - wpos.y, 0.0);
+	if (water_fill_ao > 0.5) { ALBEDO *= w_fill_ratio(z, 0.8); }
+	else { EMISSION = ALBEDO * AO * w_fill(z, 0.8); AO = 0.0; }
+	float thin = along < 0.0 ? 0.15 : mix(0.45, 1.0, smoothstep(0.3, 1.0, along));
+	EMISSION += c * c * through_k * 0.8 * w_fill(z, 0.5) * open_ * thin;      // the water's light comes through from behind as well
+	BACKLIGHT = c * mix(vec3(1.0, 0.72, 0.62), vec3(1.0), 0.5) * through_k * thin;
+}
+
+void light() {
+	float z = max(water_y - wpos.y, 0.0);
+	vec3 corr = w_Td(z) / w_Td(water_zref);
+	float px = (PROJECTION_MATRIX[3][3] > 0.5 ? 1.0 : length(wpos - INV_VIEW_MATRIX[3].xyz)) * 2.0 / (abs(PROJECTION_MATRIX[1][1]) * VIEWPORT_SIZE.y);
+	float caus = caustic_sun(wpos, water_y - wpos.y, water_sun_w, px, TIME, caustic_strength);
+	if (!LIGHT_IS_DIRECTIONAL) { corr = w_lamp_k(wpos); caus = 1.0; }
+	vec3 fr = vec3(1.0);
+	if (water_fill_ao > 0.5) fr = w_fill_ratio(z, 0.8);
+	float nl = dot(NORMAL, LIGHT);
+	vec3 lit_ = ATTENUATION * LIGHT_COLOR / PI * corr * caus / fr * mix(open_, 1.0, 0.25);
+	DIFFUSE_LIGHT += lit_ * clamp((nl + 0.35) / 1.35, 0.0, 1.0);                                        // soft flesh: the light creeps round
+	DIFFUSE_LIGHT += lit_ * clamp((0.35 - nl) / 1.35, 0.0, 1.0) * BACKLIGHT / max(ALBEDO, vec3(1e-3)) * 0.75;
+	vec3 H = normalize(LIGHT + VIEW); float a = 0.16, d = max(dot(NORMAL, H), 0.0), q = d * d * (a * a - 1.0) + 1.0;
+	SPECULAR_LIGHT += lit_ * SPECULAR_AMOUNT * 0.04 * a * a / (q * q) * max(nl, 0.0);
+}
