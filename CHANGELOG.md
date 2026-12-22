@@ -4,6 +4,13 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## One Mac run, ready to start (22 Dec, 60 fps thread; rule trial T7)
+- tools/perf_runner/mac_look_and_speed.sh: about 15 minutes on the Mac: the key view at 1440 x 810 to lay beside the cloud's, Quality's frame time in four views, the GPU time of each pass, and a 3 minute swim. Not run on a Mac yet.
+## Mesh detail for the pixels really drawn (22 Dec, 60 fps thread)
+- Godot picks a mesh's level of detail for the window's width, also when the 3D is drawn smaller: at Quality's 0.42 every rock, coral and shadow was 2.4 times finer than one drawn pixel. TestLevel.mesh_detail sets the threshold to one drawn pixel. At 2704 x 1696: key view camera 2.37 -> 2.18 M triangles, shadow 2.19 -> 2.02 M; garden view 1.53 -> 1.40 and 0.76 -> 0.71 M; no visible change. Full-size rendering (scale 1, most cloud pictures) is untouched. AO_LOD_RENDER=0 = as before; bench lever lod_by_render.
+## What a new piece costs, from its own pictures (22 Dec, 60 fps thread)
+- tools/coherence_shots.gd 0.10.0: AO_COH_PARTS=1 ranks what every part of a view takes to draw, after its picture, into the cost.json the run already writes.
+- tools/perf_runner/cost_row.py adds a picture run's key view and garden view (seed 137, view 003) to plans/look/corner/COST.md and says whether it is dearer than the row above.
 ## The lagoon floor without stone sheets (22 Dec, lagoon floor thread)
 - The limestone sheets and convex stones are gone. The floor is bare sand, the reef's own broken coral in the lee of every rock (tools/floor/shed_rubble.py 0.3.0), and a low heap of fused old coral under the 10 corals that stand out on open sand (coral_base.py). No outline is drawn: stone ends where it goes under the sand. Why: tools/floor/FLOOR.md "No more stone sheets".
 - Rock feet belong to the rock pieces; the floor lays no stone against them.
