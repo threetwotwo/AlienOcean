@@ -447,6 +447,7 @@ static func bend_limit(b: Vector2) -> Vector2:
 const RIBBON_FOOT := 0.14
 const PUSH_SOFT := 0.32
 const SKIN_SOFT := 0.08
+const BEND_M := 0.08         # m: the stretch of a leaf that is lifted off a body together
 static func leaf_give(L: float) -> float: return 2.4 * L * L / (L * L + 0.2)
 static func _cap(b: Vector2, a: float, c: float) -> Vector2:
 	var m := b.length(); return b * ((a + (c - a) * tanh((m - a) / (c - a))) / m) if m > a else b
@@ -482,16 +483,23 @@ static func leaf_push(root: Vector3, q: Array, mv: LeafMovers) -> Vector2:
 			turn += side * (e * e * (3.0 - minf(e, 1.5)) * 0.5 * PUSH_SOFT / ((0.4 + 0.3 * k) * L)) * settle(lerpf(C.x, C.y, o.w))
 		turn *= absf(C.z); var m := turn.length(); sum += turn * m; much += m
 	return _cap(sum / much, 1.1, 1.7)
-## and what is left of it inside a body is laid against its skin
-static func leaf_skin(h: float, root: Vector3, c: Vector3, W: float, push: Vector2, mv: LeafMovers) -> Vector3:
+## and what is left of it inside a body is laid against its skin. A leaf cannot turn a corner: how far each place of it is lifted is what the
+## places BEND_M further down and further up need as well. Then once more, close to the skin, so that nothing stays inside
+static func leaf_skin(h: float, root: Vector3, q: Array, W: float, mv: LeafMovers) -> Vector3:
+	var up := Vector3.ZERO; var sum := 1e-6; var d: float = BEND_M / float(q[6]); var near := PackedInt32Array(); var o0 := root + Vector3(0, 0.5 * float(q[6]), 0)
+	for i in mv.count: if mv.c[i].z > 0.0 and o0.distance_to(0.5 * Vector3(mv.a[i].x + mv.b[i].x, mv.a[i].y + mv.b[i].y, mv.a[i].z + mv.b[i].z)) <= mv.c[i].w + 0.75 * float(q[6]) + PUSH_SOFT: near.append(i)
+	if near.is_empty(): return leaf_curve(h, q)
+	for k in 3:
+		var hh := clampf(h + (k - 1) * d, 0.0, 1.0); var at := leaf_curve(hh, q); var off := _off_skin(hh, root, at, W, q[4], mv, near, SKIN_SOFT) - at
+		var w := (2.0 if k == 1 else 1.0) * (off.length() + 1e-6); up += off * w; sum += w
+	return _off_skin(h, root, leaf_curve(h, q) + up / sum, W, q[4], mv, near, 0.02)
+static func _off_skin(h: float, root: Vector3, c: Vector3, W: float, push: Vector2, mv: LeafMovers, near: PackedInt32Array, soft: float) -> Vector3:
 	var way := Vector3(push.x, -0.4, push.y) / (push.length() + 1.0)
-	for i_ in mv.count * 2:      # twice, the second time close to the skin: what leaves an arm may not end in the chest
-		var i := i_ % mv.count; var soft := SKIN_SOFT if i_ < mv.count else 0.02
-		if mv.c[i].z <= 0.0: continue
+	for i in near:
 		var o := _nearest(mv.a[i], mv.b[i], root + c); var v := root + c - Vector3(o.x, o.y, o.z); var R := lerpf(mv.a[i].w, mv.b[i].w, o.w) + 0.35 * W + 0.004; var m := v.length()
 		if m < R + soft:
 			var ax := Vector3(mv.b[i].x - mv.a[i].x, mv.b[i].y - mv.a[i].y, mv.b[i].z - mv.a[i].z).normalized(); var n := (v + R * (way - ax * way.dot(ax))).normalized()
-			var b := v.dot(n); var near := soft - minf(absf(m - R), soft); var T := maxf(m, R) + near * near / (4.0 * soft)
+			var b := v.dot(n); var close := soft - minf(absf(m - R), soft); var T := maxf(m, R) + close * close / (4.0 * soft)
 			c += n * (sqrt(b * b + T * T - m * m) - b) * mv.c[i].z * smoothstep(0.0, 0.15, h)
 	return c
 
@@ -512,7 +520,7 @@ func _measure_jitter(arr: Array, delta: float) -> void:
 	var rest := current_dir.normalized() * 0.95 if tb else Vector2.ZERO   # a median tile blade's own bend (rad)
 	for k in 9 if movers != null else 0:      # a median ribbon at each probe, the shader's own sum
 		var foot := _probe_o + Vector3((k % 3 - 1) * 0.35, -0.3, (k / 3 - 1) * 0.35); var q := [comb.normalized() * 0.3, comb.normalized() * 1.3, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, 0.8]
-		q[4] = leaf_push(foot, q, movers); offs.append(leaf_skin(1.0, foot, leaf_curve(1.0, q), 0.028, q[4], movers))
+		q[4] = leaf_push(foot, q, movers); offs.append(leaf_skin(1.0, foot, q, 0.028, movers))
 	for k in 9 if movers == null else 0:
 		var pr := _probe_o + Vector3((k % 3 - 1) * 0.35, -0.3, (k / 3 - 1) * 0.35)
 		var tip := pr + (bend_pos(rest, 1.0) * L if tb else Vector3(0, L, 0))

@@ -33,6 +33,13 @@
 - Measured (PASS.md, 12 numbers): 11 pass. The slow visitor films 8 things, takes a shell flake and rides the turtle; the one in a hurry films nothing.
   Not passed: the scripted visit is 3.9 min against our guess of 4 (the script knows the way).
 - sandbox_check SB1: a test may name the sandbox whose id is in its file name (was: only the aquarium's).
+## 0.6.0-dev (22 Dec 2026, seagrass): a leaf bends round a swimmer, it does not turn a corner
+- Up close, leaves lying over the girl broke at a sharp corner. Why: every place of a leaf was lifted off her by itself, so one place could be moved a hand's
+  width while the next stayed. look/ribbon_leaf.gdshaderinc 0.5.0 lifts what lies within 8 cm up and down the leaf together, then once more close to the skin so
+  nothing stays inside, and the leaf's faces turn with it, so it is lit as it lies.
+- The bodies near a leaf are now found once (at most 16) instead of all of them twice. Test C8 is stricter: of the leaves that lie on a body, the middle one may turn at most
+  40 degrees between two rows and 80 of 100 at most 60 (now 31 and 46 under the child, before 47 and 70). J1 (no jitter) and C1-C7 pass as before.
+
 ## 0.6.0-dev (22 Dec 2026, seagrass): no two sheaves alike, and a front that thins out
 - Two faults were left from round 7 (two blind critics): from 4 m the hooked tips repeated like rows of commas, and the front read as one planted line.
 - Why the rows: every leaf of one length rolled over by the same angle (within 7 %), and a sheaf's height followed only its distance from the rim. tools/lagoon_dress/grow_meadow.py 0.5.0

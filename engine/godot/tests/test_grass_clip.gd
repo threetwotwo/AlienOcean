@@ -12,6 +12,7 @@ extends SceneTree
 
 const DEEP := 0.01      # share of the leaves a body moves which may be deeper in it than SKIN
 const BENT := 55.0      # degrees between two rows of a leaf's mesh, a hand apart: rounder than this it drapes, sharper it folds (95 of 100 leaves)
+const LYING := [40.0, 60.0]      # the same for the leaves that lie on the body: the middle one, 80 of 100
 const SKIN := 0.012     # m
 var g: GrassField
 var ok := true
@@ -34,8 +35,7 @@ class Shoal extends Node:
 func _pose(l: Array, d0 := Vector2.ZERO, d1 := Vector2.ZERO) -> Array:
 	var b: Basis = l[0].basis; return [Vector2(l[1].r, l[1].g), Vector2(l[1].b, l[1].a), d0, d1, Vector2.ZERO, Vector2(b.y.x, b.y.z), b.y.y]
 func _at(h: float, l: Array, q: Array) -> Vector3:   # where the shader draws it
-	var b: Basis = l[0].basis; var c := GrassField.leaf_curve(h, q)
-	if fault != "noskin": c = GrassField.leaf_skin(h, l[0].origin, c, b.x.x, q[4], g.movers)
+	var b: Basis = l[0].basis; var c := GrassField.leaf_curve(h, q) if fault == "noskin" else GrassField.leaf_skin(h, l[0].origin, q, b.x.x, g.movers)
 	return l[0].origin + GrassField.leaf_rest(h, c, Vector2(b.x.y, b.x.z))
 
 func _run() -> void:
@@ -109,14 +109,18 @@ func _run() -> void:
 						var np := _at(h, l, q); var nd := (np - pp).normalized()
 						if dd != Vector3.ZERO: bend[li] = maxf(bend.get(li, 0.0), rad_to_deg(dd.angle_to(nd)))
 						dd = nd; pp = np
+				var pts := []
 				for i in mv.count:
 					if mv.c[i].z < 0.5: continue
 					var A := Vector3(mv.a[i].x, mv.a[i].y, mv.a[i].z); var B := Vector3(mv.b[i].x, mv.b[i].y, mv.b[i].z)
 					if o.distance_to((A + B) * 0.5) > mv.c[i].w + l[0].basis.y.y: continue
-					for k in 8:
-						var p := _at((k + 1) / 8.0, l, q); var nn := GrassField._nearest(mv.a[i], mv.b[i], p); var d := lerpf(mv.a[i].w, mv.b[i].w, nn.w) - p.distance_to(Vector3(nn.x, nn.y, nn.z))
+					if pts.is_empty(): for k in 8: pts.append(_at((k + 1) / 8.0, l, q))
+					for p: Vector3 in pts:
+						var nn := GrassField._nearest(mv.a[i], mv.b[i], p); var d := lerpf(mv.a[i].w, mv.b[i].w, nn.w) - p.distance_to(Vector3(nn.x, nn.y, nn.z))
 						if d > -0.02: met[li] = true
 						if d > SKIN: deep[li] = true; worst = maxf(worst, d)
+		var lying := []; for li in met: if bend.has(li): lying.append(bend[li])      # the leaves that lie on it: those a body can fold
+		lying.sort(); var l50: float = lying[lying.size() / 2] if lying.size() > 0 else 0.0; var l80: float = lying[int(lying.size() * 0.8)] if lying.size() > 0 else 0.0
 		var bends := bend.values(); bends.sort(); var b95: float = bends[int(bends.size() * 0.95)] if bends.size() > 0 else 0.0
 		var moved := 0; for li in peak: if peak[li] > 0.05: moved += 1
 		var back := 0.0; for li in left: back = maxf(back, left[li])
@@ -124,7 +128,7 @@ func _run() -> void:
 			_say(trem < 0.001 or fault != "", "C6 one that hovers holds the leaves still", ": the most a tip moves in a tenth of a second %.2f mm" % (trem * 1000.0)); continue
 		var c3: bool = deep.size() <= DEEP * peak.values().filter(func(v_): return v_ > 0.05).size()
 		if fault == "" or (fault == "noskin" and who == "child"): _say(c3 != (fault == "noskin"), "C3 nothing of a leaf inside the %s" % who, "%s: %d of the %d leaves that touch it, deepest %.1f cm" % [" (fault noskin: caught)" if fault == "noskin" and not c3 else "", deep.size(), met.size(), worst * 100.0])
-		if fault == "": _say(bends.size() > 0 and b95 < BENT, "C8 the leaves the %s moves drape and do not fold" % who, ": the sharpest turn between two rows is %.0f degrees in the middle leaf, %.0f in 95 of 100, %.0f at most" % ([bends[bends.size() / 2], b95, bends[-1]] if bends.size() > 0 else [0, 0, 0]))
+		if fault == "": _say(bends.size() > 0 and b95 < BENT and l50 < LYING[0] and l80 < LYING[1], "C8 the leaves the %s moves drape and do not fold" % who, ": the sharpest turn between two rows is %.0f degrees in 95 of 100; in the %d that lie on it %.0f in the middle leaf, %.0f in 80 of 100, %.0f at most" % [b95, lying.size(), l50, l80, lying[-1] if lying.size() > 0 else 0.0])
 		var c4 := moved >= 25
 		if fault == "" or fault == "still": _say(c4 != (fault == "still"), "C4 the %s moves the leaves it passes" % who, "%s: %d of %d by more than 5 cm" % [" (fault still: caught)" if fault == "still" and not c4 else "", moved, near.size()])
 		if fault == "": _say(back < 0.001, "C5 at rest again after the %s" % who, ": the last is %.2f mm off" % (back * 1000.0))
