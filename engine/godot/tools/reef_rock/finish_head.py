@@ -36,7 +36,7 @@ def mesh_of(d, lo, h, tris):
         v, t, _, _ = measure.marching_cubes(f, 0.0, spacing=(h, h, h), gradient_direction='ascent')
         m = trimesh.Trimesh(v + lo, t, process=True); parts = m.split(only_watertight=False); m = max(parts, key=lambda p: len(p.faces))   # loose crumbs are not part of a head
         v2, t2 = fast_simplification.simplify(m.vertices.astype(np.float32), m.faces.astype(np.int32), max(0.0, 1 - tris / len(m.faces)), agg=(3, 5, 7)[k % 3])
-        m2 = trimesh.Trimesh(np.round(v2, 5), t2, process=True); m2.update_faces(m2.nondegenerate_faces())
+        m2 = trimesh.Trimesh(np.round(v2, 5), t2, process=True); F2 = m2.faces; m2.update_faces((F2[:, 0] != F2[:, 1]) & (F2[:, 1] != F2[:, 2]) & (F2[:, 2] != F2[:, 0]))   # a sliver stays: taken out, it would leave a hole
         if m2.is_watertight: break
         u, c = np.unique(np.sort(m2.edges, axis=1), axis=0, return_counts=True); soft = G.blur(f, 2)
         for q in (m2.vertices[u[c != 2]].mean(1) - lo) / h:
