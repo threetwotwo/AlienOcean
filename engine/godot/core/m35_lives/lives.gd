@@ -132,7 +132,7 @@ var _look := 0.0
 func _sense(a, dt: float) -> void:
 	var me: Vector3 = a.body.pos; var f: Vector3 = a.body.fwd()
 	for o in animals:
-		if o == a: continue
+		if o == a or a.sp == "ray" or a.sp == "trevally" and o.sp != "ray": continue      # the ray feels and smells its way; the trevally has eyes for the ray
 		var had: bool = a.mind.aware(o)
 		a.mind.sense(o, me, f, o.body.pos, {"radius": float(o.p.len_m) * 0.16, "half_len": float(o.p.len_m) * 0.4, "vel": o.body.vel + Vector3.RIGHT * o.shake * 0.8}, hid(me, o.body.pos), dt, t)
 		if not had and a.mind.aware(o): a.look_at = o.body.pos; a.look_t = 1.6
@@ -141,7 +141,7 @@ func _sense(a, dt: float) -> void:
 	elif a.mind.known.has("her"): a.mind.known["her"].aw *= exp(-dt / 4.0)
 	if not knew and a.mind.aware("her"): a.look_at = her; a.look_t = 2.2
 	if a.look_t < 0.0: a.look_at = null
-	if fmod(t + float(a.p.len_m), 0.5) < dt - 1e-4:                                # the corals it can see from here, twice a second
+	if a.sp == "grouper" and fmod(t + float(a.p.len_m), 0.5) < dt - 1e-4:                                # the corals it can see from here, twice a second
 		for h in heads:
 			var top: Vector3 = h.c + Vector3.UP * (float(h.h) + 0.3)
 			if top.distance_to(me) < 14.0 * a.mind.eye and not hid(me, top): a.mind.places[h] = {"share": h.colony.out_share(), "t": t}

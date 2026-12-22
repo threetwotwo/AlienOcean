@@ -50,7 +50,9 @@ func _run(node, out: Dictionary) -> Dictionary:
 		for h in L.heads: h.colony.step(dt, her, hv)
 		states[g.state] = float(states.get(g.state, 0.0)) + dt
 		for q in L.animals:
-			var fl: float = out.height.call(q.body.pos.x, q.body.pos.z); worst.ground = maxf(worst.ground, fl + 0.05 - q.body.pos.y)
+			var fl: float = out.height.call(q.body.pos.x, q.body.pos.z); 
+			if log_ and fl + 0.05 - q.body.pos.y > worst.ground: print("   LOW %.2f t %.2f %s %s at %s" % [fl + 0.05 - q.body.pos.y, t, q.sp, q.state, q.body.pos])
+			worst.ground = maxf(worst.ground, fl + 0.05 - q.body.pos.y)
 			if q.sp == "grouper":
 				for s in L.solids:
 					var c := Vector2(q.body.pos.x - s.c.x, q.body.pos.z - s.c.z).length()

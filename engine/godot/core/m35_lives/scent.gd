@@ -35,9 +35,12 @@ func step(dt: float) -> void:
 ## How strong it smells at a place: 1 = in a fresh puff.
 func at(x: Vector3) -> float:
 	var c := 0.0
+	var far := 16.0 * (s0 * s0 + 2.0 * k * life)      # past this even the widest puff smells of nothing
 	for q in puffs:
-		var s2: float = s0 * s0 + 2.0 * k * q.age
 		var d: Vector3 = x - q.p; d.y *= 2.0
-		var e := d.length_squared() / (2.0 * s2)
+		var d2 := d.length_squared()
+		if d2 > far: continue
+		var s2: float = s0 * s0 + 2.0 * k * q.age
+		var e := d2 / (2.0 * s2)
 		if e < 8.0: c += float(q.s) * pow(s0 * s0 / s2, 1.5) * exp(-e)
 	return c

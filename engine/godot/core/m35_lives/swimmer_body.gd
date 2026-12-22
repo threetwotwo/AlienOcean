@@ -62,10 +62,7 @@ func step(dt: float, goal: Vector3, v: float, floor_y: Callable, solids: Array, 
 	var j0 := vel - goal_v; var j1 := _a + j0 * y; var x := exp(-y * dt)
 	vel = (j0 + j1 * dt) * x + goal_v; _a = (_a - j1 * y * dt) * x
 	var p := pos + vel * dt
-	var fl := float(floor_y.call(p.x, p.z)) + room
-	if p.y < fl:                                                             # the ground turns it, softly: its fall is taken away, and it is lifted
-		p.y = minf(fl, p.y + 1.2 * dt) if fl - p.y > 1.2 * dt else fl
-		if vel.y < 0.0: vel.y = 0.0; _a.y = maxf(_a.y, 0.0)
+	var fl := 0.0
 	var soft := 1.0 - exp(-16.0 * dt)                                         # a coral stops it within a hand's breadth, not at once
 	for s in solids:
 		if s == through: continue
@@ -73,7 +70,15 @@ func step(dt: float, goal: Vector3, v: float, floor_y: Callable, solids: Array, 
 		if q.length() < r and p.y < s.c.y + float(s.h) + room * 0.4 and p.y > s.c.y - 0.5 + float(s.get("lo", 0.0)):
 			var roof: float = s.c.y + float(s.get("lo", 0.0))
 			if float(s.get("lo", 0.0)) > 0.0 and pos.y < roof + 0.15:           # it is under a table: a roof
-				var down := p.y - (roof - room * 0.6)
+				fl = float(floor_y.call(p.x, p.z)) + room
+				var tight := fl - (roof - room * 0.6)                              # the gap between ground and roof is too low for it: eased downhill, where the gap opens
+				if tight > 0.0:
+					var m := Vector2(float(floor_y.call(p.x - 0.2, p.z)) - float(floor_y.call(p.x + 0.2, p.z)), float(floor_y.call(p.x, p.z - 0.2)) - float(floor_y.call(p.x, p.z + 0.2))).normalized()
+					if m == Vector2.ZERO: m = q.normalized() if q.length() > 0.01 else Vector2(1, 0)
+					var i_ := vel.x * m.x + vel.z * m.y
+					if i_ < 0.0: vel.x -= m.x * i_ * soft; vel.z -= m.y * i_ * soft
+					var o_ := minf(tight, 1.2 * dt); p.x += m.x * o_; p.z += m.y * o_
+				var down := p.y - maxf(roof - room * 0.6, fl)
 				if down > 0.0: p.y -= minf(down, 1.2 * dt); vel.y -= maxf(vel.y, 0.0) * soft; _a.y = minf(_a.y, 0.0)
 				continue
 			var up_: float = s.c.y + float(s.h) + room * 0.4 - p.y
@@ -84,6 +89,10 @@ func step(dt: float, goal: Vector3, v: float, floor_y: Callable, solids: Array, 
 			var in_ := vel.x * n.x + vel.z * n.y
 			if in_ < 0.0: vel.x -= n.x * in_ * soft; vel.z -= n.y * in_ * soft
 			q = n * minf(r, q.length() + (9.0 if hurry else 1.2) * dt); p.x = s.c.x + q.x; p.z = s.c.z + q.y
+	fl = float(floor_y.call(p.x, p.z)) + room
+	if p.y < fl:                                                             # the ground has the last word; it turns it, softly: its fall is taken away, and it is lifted
+		p.y = minf(fl, p.y + maxf(1.2, speed * 1.5) * dt)                    # as fast as it swims up the slope
+		if vel.y < 0.0: vel.y = 0.0; _a.y = maxf(_a.y, 0.0)
 	pos = p; speed = vel.length()
 	if trail.is_empty(): trail.append(pos)
 	while trail[0].distance_to(pos) >= STEP:
