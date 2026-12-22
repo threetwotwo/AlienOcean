@@ -1,8 +1,8 @@
-## Giant swimmer test 0.1.0 (fish/giant_swimmer.gd): the light whale and manta stay inside their limits and are touched where they are seen.
+## Giant swimmer test 0.1.1 (fish/giant_swimmer.gd): the light whale and manta stay inside their limits and are touched where they are seen.
 ## Pass checks (written first): 3 detail levels, near <= 20,000 triangles, middle <= 5,000, far <= 1,000, one material each; every level the
 ## same size within 3 %; hulls closed and within 0.35 m (whale) / 0.12 m (manta) of the moving skin over a whole beat; the still stand-in's
-## path, speed and grab slots unchanged; no jump of the skin when the phase wraps (< 1 mm).
-## Run: godot --headless --path . --script res://tests/test_giant.gd     (--fault hull: hulls left still, must FAIL)
+## path, speed and grab slots unchanged; the skin's outer side faces out; no jump of the skin when the phase wraps (< 1 mm).
+## Run: godot --headless --path . --script res://tests/test_giant.gd     (-- --fault hull: hulls left still, -- --fault winding: skin inside out; both must FAIL)
 extends SceneTree
 
 const Species := preload("res://blockout/blockout_species.gd")
@@ -29,6 +29,7 @@ func _lift(p: Dictionary, v: Vector3, c: Color, ph: float) -> float:
 
 func _run() -> void:
 	var still := "hull" in OS.get_cmdline_user_args()
+	var inside_out := "winding" in OS.get_cmdline_user_args()
 	for sp in ["humpback", "manta"]:
 		if not GiantSwimmer.available(sp): _res(sp, false, "asset missing: tools/fetch_assets.py"); continue
 		var g := GiantSwimmer.new(); g.species = sp; g.paused = true; root.add_child(g)
@@ -42,6 +43,13 @@ func _run() -> void:
 		_res(sp + " slots", skins.size() == 3 and g.slots() == old.slots() and g.speed == old.speed and g.perimeter() == old.perimeter(), str(g.slots()))
 		# the moving skin against the moving hulls: how far any skin point lies outside all of them
 		var a: Array = skins[0].mesh.surface_get_arrays(0); var V: PackedVector3Array = a[Mesh.ARRAY_VERTEX]; var C: PackedColorArray = a[Mesh.ARRAY_COLOR]
+		# skin side out: the game draws only the outer side, so a sheet wound the wrong way shows the back where the belly should be
+		var I: PackedInt32Array = a[Mesh.ARRAY_INDEX]; var N: PackedVector3Array = a[Mesh.ARRAY_NORMAL]; var vol := {"body": 0.0, "side fins": 0.0, "flukes": 0.0}; var turned := 0; var flip := -1.0 if inside_out else 1.0
+		for i in range(0, I.size(), 3):
+			var p0 := V[I[i]]; var p1 := V[I[i + 1]]; var p2 := V[I[i + 2]]; var k: Color = C[I[i]] + C[I[i + 1]] + C[I[i + 2]]; var part := "body" if sp == "manta" or k.r + k.g < 0.001 else ("side fins" if k.r > k.g else "flukes")
+			vol[part] -= flip * p0.dot(p1.cross(p2)) / 6.0      # Godot's front face runs clockwise
+			if (p1 - p0).cross(p2 - p0).dot(N[I[i]] + N[I[i + 1]] + N[I[i + 2]]) * flip > 0.0: turned += 1
+		_res(sp + " skin side out", vol.body > 0.0 and (sp == "manta" or (vol["side fins"] > 0.0 and vol.flukes > 0.0)) and turned < I.size() / 3 * 0.02, "body %.2f, side fins %.2f, flukes %.2f cubic metres, %d triangles against their light" % [vol.body, vol["side fins"], vol.flukes, turned])
 		var planes := []
 		for h in g._hulls: planes.append(_planes(h[0].shape))
 		var worst := 0.0; var at := Vector3.ZERO

@@ -1,11 +1,11 @@
 ## Giant shot 0.1.0: the whale and the manta (fish/giant_swimmer.gd) in the game's own water over plain sand, a picture per camera.
 ## Loads in about a minute in the cloud, so the skin and its motion are judged here before a big level.
-## SP=humpback|manta   CAMS=side,below,front,far   OUT=dir   W=960 HH=540   T=seconds into the swim   GREY=1 = today's stand-in beside it
+## SP=humpback|manta   CAMS=side,below,front,far,belly,back   OUT=dir   W=960 HH=540   T=seconds into the swim   GREY=1 = today's stand-in beside it
 ## DEPTH=metres of water   HOURS=clock
 ## Run: GALLIVM_PERF=no_aos_sampling VK_ICD_FILENAMES=/opt/lavapipe/lvp_icd.json xvfb-run -a godot --path . --rendering-driver vulkan --fixed-fps 15 -s res://tools/giant_shot.gd
 extends SceneTree
 
-const AT := {"side": [Vector3(1.0, 0.05, 0.10), 58.0], "below": [Vector3(0.45, -0.38, -0.80), 66.0], "front": [Vector3(0.35, 0.12, -1.05), 60.0], "far": [Vector3(3.0, 0.1, 1.2), 40.0]}      # where the eye stands, in lengths (spans for the manta)
+const AT := {"side": [Vector3(1.0, 0.05, 0.10), 58.0], "below": [Vector3(0.45, -0.38, -0.80), 66.0], "front": [Vector3(0.35, 0.12, -1.05), 60.0], "far": [Vector3(3.0, 0.1, 1.2), 40.0], "belly": [Vector3(0.18, -0.62, -0.42), 72.0], "back": [Vector3(0.22, 0.55, 0.50), 70.0]}      # where the eye stands, in lengths (spans for the manta)
 
 var wr: WorldRoot
 var cam: Camera3D
