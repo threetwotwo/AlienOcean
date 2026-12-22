@@ -15,6 +15,29 @@ On by default with the lagoon's light and air (AO_LAGOON_LIGHT=0 = all before). 
 - ART GAINS, not physics, each with its switch: sun patches 2.7 m wide (manifest "waves" .4; AO_SUN_WAVES=0; in 2.4 m of water they would need waves 25 cm high, the lagoon has 9), the shafts' strength (AO_GOD_WIDE 3; 0 = the true, all but unseen ones), the water's own light x .7 so that open water stays deep blue beside bright sand (AO_SUNNY_GLOW; 1).
 - tools/stage.gd: a round piece of the lagoon, or single pieces, in the game's own light in about 5 minutes (trial rule T7). LIVE=file keeps it up and draws more orders at about a minute a picture.
 
+## The final lagoon floor's builder (22 Dec, lagoon floor thread)
+- Builder only: the picture does not change yet. The floor it made for layout 0.5.1 (final rocks and arch, 30 outer islands, hero corals) is in the store as lagoon_floor/v095_l051 and goes in together with that layout, its rocks and its corals. It replaces all 16 level tiles, 601,575 triangles more than they had, and supersedes v093.
+- No loose broken pieces (game_floor --shed none): the locked garden picture has clean sand.
+- Every face of a rock is sampled finer than the sand's grid. Coarse bottom caps were missed before, so the inside of a rock read as a roof and hollows opened in the wrong places. The sand now stops at the mouth of a hollow measured from the rock's real underside.
+- The sand's noise is tied to the garden's place, so a bigger map keeps the garden's sand; the rim eases into the level's edge (from the swimmer-view thread). The domes of old coral have the rocks' grey-mauve tone.
+- test_layered_floor LF2: a floor that replaces every level tile is held to the level's own rim, because no tile is left beside it.
+
+## Reef rock grown from scratch: the tool and its pieces, not in the level yet (22 Dec, rock thread)
+- engine/godot/tools/reef_rock/ grows every standing rock of the lagoon and its arch from one record each: masses that meet, joints that break blocks off, a coat laid by zones of light, its own collision, watertight. Replaces tools/lagoon_dress/rock_head.py, rock_form.py and rock_band.py for new rocks.
+- In the store and the lock file: 22 rocks (*_g6, v8_bommie_T3_g22), the arch v8_head_arch_g7 whose left shoulder is a small island, and the arm's-length skin T_Rock_Grown*. The layout names none of them yet, so the picture does not change; it follows in one step with the sand and the corals built on them (layout 0.5.x).
+- A rock that brings a coat map (T_<name>_BC.png) is drawn with it: DressCell._baked_material, rock_surface.gdshader grain_shade_k (0 = as before), and one warmth for all of them (coat_gain, DressCell.GROWN_WARM). Rocks without such a map are drawn as before.
+
+## Soft life: anemones, leather coral, pulsing coral (22 Dec, dream key frame thread)
+- creatures/soft/soft_life.py writes five soft animals at three detail levels from one record each: magnificent anemone (39,040 / 5,664 / 906 triangles), long-armed anemone, toadstool leather coral, pulsing coral, and sun coral, which needs no sun and is for caves (Gary, 23 Dec). The key frame pictures use the same builder, finer.
+- An arm is a curve that keeps its length, so it bends and never stretches. look/soft_life.gdshader turns each arm with the water's own current (WaterSway), makes way for what swims by (LeafMovers, when the seagrass thread's part is in), folds in when touched and opens again slowly. The far levels hold the same arms, so nothing pops.
+- adapters/godot/soft_life.gd sets them (add, tick) with a firm foot to bump into. tests/test_soft_life.gd with two planted faults; tools/soft_shot.gd takes their picture in the game's water. In no level yet.
+## A light whale and manta for the game (22 Dec, dream key frame thread)
+- creatures/giants/giants.py writes the humpback (14 m) and the manta (6.6 m wide) at three detail levels: 18,672 / 4,228 / 920 and 12,920 / 3,330 / 918 triangles, one material each. The picture versions have 134,736 and 176,572.
+- The skin was wound inside out, so the game drew the back where the belly should be when seen from below. Fixed in the builder; test_giant.gd now checks that every skin faces out (a planted fault is caught).
+- After a fresh critic: the whale's tail runs smoothly into its flukes, the manta has a real open mouth, clouded skin, rough-edged shoulder patches, horns and a tail that grow out of the body.
+- GiantSwimmer (fish/giant_swimmer.gd) puts that skin on the blockout rider: same path, speed, swim law and grab slots, now with hulls that move with the body in place of one capsule. fish/giant.gdshader bends and lights it.
+- tests/test_giant.gd; tools/giant_shot.gd takes its picture in the game's water. Not placed in any level yet. The grey stand-ins stay for riding tests.
+
 ## Sand round the swimmer keeps its light (22 Dec, lagoon floor thread)
 - The close-up sand grain was divided by its stored mean instead of the mean the shader uses, so sand nearer than about 1.5 m lost 27 to 37 % of its light and turned brown, with a faint straight edge where the grain fades in. world_textures.gd mean_grain; test_sand_grain (G1, planted fault).
 - The lagoon's sand is Gary's #f0e1c0 again. Style A had drawn a cooler sand (f1e8d6) since 12 Dec, tuned while the grain fault browned the near sand.

@@ -55,6 +55,7 @@ const WaterOptics := preload("res://core/world/water_optics.gd")
 @export var spawn_swim := true
 @export var blockout := false                  # build the blockout gym (blockout/blockout_gym.gd) instead of the lagoon; F6 = next station
 @export var blockout_station := ""             # start at this station (label or kind), "" = the first
+@export var kit_level: Dictionary = {}         # a level made of kit shapes and stand-in animals (blockout/blockout_level.gd) instead of the lagoon
 @export var schools: Array = []                # [{species, home: Vector3, count, seed, tethered, path, path_speed, path_phase, lead_frac, home_r, body_m, water_y: Callable (enclosed water; default the world water), current, params: {record overrides}}] (TestLevel: the dress manifest's `schools`)
 @export var school_sense_radius := 24.0        # how far a school looks for actors around its home (m)
 @export var use_camera := true
@@ -74,6 +75,7 @@ var girl: ActorRig
 var cam: Camera3D = null
 var reader = null
 var input_source := Callable()                 # (t) -> InputPacket; set by tests/films, else the InputReader
+var packet_filters: Array[Callable] = []       # (dt, InputPacket) -> void, in order, before anyone reads it (the raised camera slows her and the stick)
 var school_nodes: Array = []
 var fish_lux := 10000.0                         # M31 D11: the light on the sea the schools were given this tick (lux)
 var girl_noise_db := 88.0                       # M31 D11: her noise the fish hear (dB re 1 uPa at 1 m), each tick
@@ -139,6 +141,8 @@ func _ready() -> void:
 	_applied_hours = clock.hours
 	if bubbles_on and OS.get_environment("AO_BUBBLES") != "0":   # AO_BUBBLES=0: off (speed A/B on the Mac)
 		bubbles = Bubbles.new(); add_child(bubbles); register_plug(bubbles)
+	for n in level.get("plugs", []): register_plug(n)
+	if kit_level.get("roofed", false): sky_share = SkyShare.new(); sky_share.set_look(kit_level.get("cave", {})); add_child(sky_share); register_plug(sky_share)      # a level with a roof of rock
 	ready_done = true
 
 ## A fish school (fish school thread's FishSchool, M31) plugged into the registry. Returns the node, or null when the
@@ -207,6 +211,7 @@ func _physics_process(_delta: float) -> void:
 	if input_source.is_valid(): inp = input_source.call(t)
 	elif reader != null: inp = reader.read(dt)
 	else: inp = Packet.new()
+	for f in packet_filters: f.call(dt, inp)
 	if cam != null and mounts.is_mounted("camera"):
 		cam.integrate_look(dt, inp.look)            # this tick's look reaches the motor this tick (as Thalassa)
 	if cam != null:
@@ -270,6 +275,7 @@ func _physics_process(_delta: float) -> void:
 	ticked.emit(clock.tick)
 
 var _applied_deep := 0
+var _applied_roof := 1.0
 func _world_phase(tp: int) -> void:
 	## sky, light, exposure and water uniforms (WorldRoot), then M12 streaming around the committed viewers
 	if mounts.is_mounted("world"):
@@ -284,10 +290,10 @@ func _world_phase(tp: int) -> void:
 		var under := eye_y < world_root.water.level
 		# the deep eye (WorldRoot.deep_eye_stops) follows the eye's depth in 1 m steps past the knee
 		var deep_step := floori(maxf(world_root.water.level - eye_y - WorldRoot.light_neutral_z, 0.0))
-		if absf(clock.hours - _applied_hours) >= apply_every_hours or under != _applied_under or deep_step != _applied_deep:
+		if absf(clock.hours - _applied_hours) >= apply_every_hours or under != _applied_under or deep_step != _applied_deep or absf(world_root.roof_light - _applied_roof) > 0.015:
 			world_root.hours = clock.hours
 			world_root.apply(eye_y)
-			_applied_hours = clock.hours; _applied_under = under; _applied_deep = deep_step
+			_applied_hours = clock.hours; _applied_under = under; _applied_deep = deep_step; _applied_roof = world_root.roof_light      # under a roof of rock (sky_share.gd) the light changes as she swims
 		if cam != null: world_root.view_adapt(-cam.global_transform.basis.z.y, get_physics_process_delta_time())   # the eye adapts to what it faces
 	SeaSurface.level = world_root.water.level
 	RenderingServer.global_shader_parameter_set("water_y", world_root.water.level)   # the drawn sea = the gameplay level, every tick
@@ -377,7 +383,15 @@ func _viewers() -> Array:
 var blockout_gym := {}                         # BlockoutGym.build() result in blockout mode
 var grey_toggle: Node = null                   # F7 grey mode (blockout/grey_mode_toggle.gd) over the lagoon and streamed cells
 
+var sky_share: SkyShare = null
+var level := {}                                # BlockoutLevel.build() result of kit_level
+
 func _build_lagoon() -> void:
+	if not kit_level.is_empty():
+		level = preload("res://blockout/blockout_level.gd").build(lagoon, kit_level, LagoonWaterField.SURFACE_Y)
+		spawn_feet = level.spawn; spawn_swim = true
+		schools.append_array(level.schools)
+		return
 	if blockout:
 		blockout_gym = preload("res://blockout/blockout_gym.gd").build(lagoon, LagoonWaterField.SURFACE_Y)
 		var sts: Array = blockout_gym.stations

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Coral base 0.3.0 (lagoon floor thread, 22 Dec 2026): the hard ground under the corals that stand out on the sand.
+"""Coral base 0.3.1 (lagoon floor thread, 22 Dec 2026): the hard ground under the corals that stand out on the sand.
 
 Nine rounds laid limestone sheets there (a decal, a puddle, a pillow), one a heap of pieces (clutter), one a smoothed bump on a height grid (a grey bun): a
 height grid with noise can hold no ledge, no overhang and no broken face. The stone now comes from the reef rock's own grower (low_heads.py); this
@@ -12,10 +12,10 @@ import numpy as np
 from scipy import ndimage
 import shed_rubble as SH
 
-VERSION = '0.3.0'
+VERSION = '0.3.1'
 JOIN = 0.35                  # m: footprints nearer than this share one stone
 BANK, BANK_L = 0.04, 0.16    # m: sand banked on the flanks in the lee (next to none up-current), and how far it reaches
-WET = 0.47                   # the rock maker's paint is the stone as the maps hold it; the floor's vertex paint is drawn unwetted (shed_rubble TONE)
+WET = np.array([0.50, 0.475, 0.60])   # 0.3.1 (22 Dec): the grown rocks' own warm grey-mauve (their coat x DressCell.GROWN_WARM reads .39 .29 .31), a little sandier; 0.47 left the domes tan beside them. the rock maker's paint is the stone as the maps hold it; the floor's vertex paint is drawn unwetted (shed_rubble TONE)
 SAND = np.array([0.43, 0.41, 0.37])    # the film where the stone goes under: the pack's sand paint, wet (the game wets its sand, not the rock's paint)
 
 
