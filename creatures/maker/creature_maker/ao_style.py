@@ -67,7 +67,8 @@ PROFILES = {
         # and stripes and bars get a clean, soft edge (line_soft: soften);
         # spots too small to draw are grown larger and further apart until one is spot_px texels. Its fins are its own pigment: dense unless its
         # record says see-through, and the skin runs out on to them over skin_out of their rays (maps.join_coat).
-        own=dict(white=0.82, gain_max=2.3, dark=1.3, belly_c=12.0, sat=1.3, L_max=93.0, vivid=0.75, vivid_c=(12.0, 38.0), one_hue=25.0, cast=0.4, line_soft=(0.004, 2.2), mark_sat=1.7, mark_c=50.0, spot_px=3.5, fin=dict(see_dense=0.1), metal=dict(back=0.1, flank=0.1, belly=0.2)),
+        own=dict(white=0.82, gain_max=2.3, dark=1.3, belly_c=12.0, sat=1.3, L_max=93.0, vivid=0.75, vivid_c=(12.0, 38.0), one_hue=25.0, cast=0.4, line_soft=(0.004, 2.2), mark_sat=1.7, mark_c=50.0, spot_px=3.5, fin=dict(see_dense=0.1), metal=dict(back=0.04, flank=0.04, belly=0.12)),
+        teeth=dict(count=0.5, wid=1.7),   # a tooth of its record is 1-2 pixels wide at arm's length: a dark comb. Half as many, each stout enough to be drawn as a tooth
         eye_scale=1.12,        # the record eye's diameter x this (Pixar's slightly enlarged eye): the builder's own eye knob (record_style)
         # 22 Dec: the dark specks x 2.6 (6 mm on a 52 cm fish, 3 texels) and no longer x 11 (5 cm apart, 1 cm wide: polka dots at arm's length, on a
         # fish known by its fine freckles); far away the mip-maps melt them into the back. Coloured light marks (the bluefin's blue spangles) stay.
@@ -184,8 +185,8 @@ def own_colours(rec, P):
     dev = lambda c: develop(c, g, O['sat'], O['L_max'], None, O['vivid'], O['vivid_c'], hue, O['cast'])
     for k in ('back', 'flank', 'belly', 'fin'):
         if PA.get(k) is not None: PA[k] = dev(PA[k])
-    # a see-through fin was photographed with the dim water behind it: its film itself is pale, halfway to the belly's white
-    see = PA.get('fins_see') or {}; PA['fins'] = {k: dev(c) if not see.get(k) else np.round(0.5 * (np.array(dev(c)) + np.array(PA['belly'])), 5).tolist() for k, c in (PA.get('fins') or {}).items()}
+    # a see-through fin was photographed with the dim water behind it: its film itself is paler, a quarter of the way to the belly's white (half made the snapper's yellow side fin a cream card)
+    see = PA.get('fins_see') or {}; PA['fins'] = {k: dev(c) if not see.get(k) else np.round(0.75 * np.array(dev(c)) + 0.25 * np.array(PA["belly"]), 5).tolist() for k, c in (PA.get('fins') or {}).items()}
     PA['regions'] = {k: dict(R, rgb=dev(R['rgb'])) for k, R in (PA.get('regions') or {}).items()}
     keep = []
     for L in PA.get('grown') or []:
@@ -207,6 +208,8 @@ def apply_record(rec, P):
     """the style's record-level changes (rec['paint'] in place): grown mark size and seating, countershade line. -> rec"""
     if P is None: return rec
     PA = rec['paint']
+    if P.get('teeth') and (rec.get('dentition') or {}).get('teeth'):
+        T = dict(rec['dentition']['teeth']); T['countK'] = float(T.get('countK', 1) or 1) * P['teeth']['count']; T['widK'] = float(T.get('widK', 1) or 1) * P['teeth']['wid']; rec['dentition'] = dict(rec['dentition'], teeth=T)
     PA['line'] = float(PA['line']) + P['line_shift']
     if P.get('soft_max'): PA['soft'] = min(float(PA['soft']), P['soft_max'])
     if P.get('own') and not PA.get('silvery'): return own_colours(rec, P)

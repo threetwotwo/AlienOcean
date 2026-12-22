@@ -348,7 +348,7 @@ rigging.bind_groups(body, rig, W_body)
 tooth_obs = []; TEETH = C.get('teeth') or {}
 if TEETH.get('F'):
     _tw = (interior.TOOTH_PX / 2) / _PI.open(os.path.join(OUT, 'interior_base.png')).size[0]
-    _t = mesh_obj('teeth', TEETH['V'], TEETH['F'], [[(_tw, 0.02 + 0.96 * TEETH['H'][i]) for i in q] for q in TEETH['F']], int_m); tooth_obs.append(_t)
+    _t = mesh_obj('teeth', TEETH['V'], TEETH['F'], [[(_tw, 0.45 + 0.01 * TEETH['H'][i]) for i in q] for q in TEETH['F']], int_m); tooth_obs.append(_t)
     colour0(_t, np.ones(len(TEETH['V']))); _of = np.asarray(TEETH['of'])
     rigging.bind_groups(_t, rig, {n: np.array([sum(s * w[v] for v, s in r) for r in TEETH['root']])[_of] for n, w in W_body.items()})
 spine_groups = lambda xv: RIG.spine_groups(C, xv)

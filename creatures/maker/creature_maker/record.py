@@ -545,6 +545,7 @@ def adapt(path, style=None):
     P('coat ground', 'record.paint.ground back/belly cells (paint.js v26 cell optics) + shade L*, countershade line + soft; skin.type silvery = '
       'mirror flank; back.lab / belly.lab (measured) win over the cells; irid = blue iridophore layer')
     out['bones'] = int(min(get(D, 'body.motion.bones', 8, need=False), 10)) if get(D, 'body.motion.bones', None, need=False) else 8
+    style = {**{k_: v for k_, v in (R.get('style') or {}).items() if k_[0] != '_'}, **(style or {})}      # record.style: the art direction a species always carries (the snapper's friendlier mouth, smile); the call's own knobs win
     if style: stylize(out, style, P)
     _u = {}
     for d in DEFAULTS: _u.setdefault(d['input'], d)

@@ -84,17 +84,17 @@ const _ABZU_BODY := {"cl_bands": 1.0, "cl_flat": 0.9, "cl_shade": 0.3, "specular
 ##   Round A6b (A26 critics: "a broad soft pale flank on every fish: dark back, light silver side, pale belly; the coat a step lighter
 ##     toward silver-mint"): mir_spread 0.5 (the flank's platelet scatter: the side's own share of the water's light, at body scale),
 ##     flank_mint 0.5 (that share leans to silver-mint).
-const _NEMO_BODY := {"roughness": 0.6, "silver": 1.0, "silver_diffuse": 0.15, "cl_veil_bounce": 1.0, "cl_own_fill": 1.0, "irid": 0.12, "irid_flank": 1.0, "cl_rim": 0.0, "specular_amt": 0.5, "cl_sao": 0.4, "cl_shadow": 0.25, "cl_spec_rough_min": 0.38,
+const _NEMO_BODY := {"cl_f0": 0.012, "roughness": 0.6, "silver": 1.0, "silver_diffuse": 0.15, "cl_veil_bounce": 1.0, "cl_own_fill": 1.0, "irid": 0.12, "irid_flank": 1.0, "cl_rim": 0.0, "specular_amt": 0.5, "cl_sao": 0.4, "cl_shadow": 0.25, "cl_spec_rough_min": 0.38,
 	"px_aa": 1.0, "mirror_aa": 1.0, "tex_bias": 1.0, "px_small": 1.0, "px_small_bias": 2.0, "belly_lift": 0.4, "cs_back_dark": 0.75, "cs_flash": 1.0,
 	"glint_cap": 2.0, "cs_flash_cos": Vector2(0.3, 0.62), "mir_spread": 0.0, "flank_mint": 0.0, "mirror_neutral": 1.0, "mirror_lobe": 0.0, "mirror_lobe_small": 0.65, "far_only": 0.65, "cl_env_tir": 1.0}
-const _NEMO_FINS := {"cl_veil_bounce": 1.0, "cl_own_fill": 1.0, "cl_spec_own": 0.3, "fin_see": 1.2, "fin_see_alpha_min": 0.62, "cl_rim": 0.0, "specular_amt": 0.3, "cl_sao": 0.4, "cl_shadow": 0.25,
+const _NEMO_FINS := {"cl_f0": 0.012, "cl_veil_bounce": 1.0, "cl_own_fill": 1.0, "cl_spec_own": 0.3, "fin_see": 1.2, "fin_see_alpha_min": 0.62, "cl_rim": 0.0, "specular_amt": 0.3, "cl_sao": 0.4, "cl_shadow": 0.25,
 	"px_aa": 1.0, "px_small": 1.0, "px_small_bias": 0.0, "px_small_see": 1.0, "belly_lift": 0.4, "belly_fin": 0.35, "fin_flank": 0.5, "fin_over": 0.85, "far_only": 1.0, "mirror_neutral": 1.0}
 ##   The skin runs out on to a fin's foot (maker maps.join_coat, fin_orm.png: metal and gloss there, none on the web), so the foot has the body's mirror.
 const _FOOT := ["silver", "silver_diffuse", "mirror_aa", "mirror_lobe", "mirror_lobe_small", "irid", "irid_flank"]     # (not cl_env_tir: the web's see-through reads the same water)
 ##   At arm's length (22 Dec): the lift, the dark back and the mirror's broad lobe were tuned on a fish of 30-60 px; they go as the fish fills the
 ##     view (far_only; the lobe's whole share is in mirror_lobe_small). The near level (maker cage/near.py) adds its folds' occlusion (near_orm's red), its maps
 ##     at full sharpness and a tighter sun highlight: wet skin.
-const _NEAR := {"use_ao_tex": 1.0, "tex_bias": 0.0, "belly_lift": 0.0, "cl_spec_rough_min": 0.22}
+const _NEAR := {"use_ao_tex": 1.0, "tex_bias": 0.0, "belly_lift": 0.0, "cl_spec_rough_min": 0.3}
 ##   A pigment coat (22 Dec, maker ao_style.own_colours): the dark back that sets a silver fish off from its own mirror, and the sun flashing on
 ##     that mirror, belong to the mirror. On the yellow snapper the first drew its back brown.
 const _PIGMENT := {"cs_back_dark": 0.15, "cs_flash": 0.0, "mirror_lobe": 0.0, "mirror_lobe_small": 0.0}

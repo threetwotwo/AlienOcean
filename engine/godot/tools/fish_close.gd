@@ -2,7 +2,7 @@
 ## draws it (fish/creature_school_mesh.gd meshes and materials), so eye, mouth and head are judged where a swimmer sees them.
 ## Run: AO_STYLE=nemo xvfb-run -a godot --path . --rendering-driver vulkan --script res://tools/fish_close.gd -- OUT_DIR ID[,ID...] [W H] [VIEWS]
 ##   ID = a folder of assets/creatures, with "@0", "@1" or "@2" to draw that level (default: the nearest there is)
-##   VIEWS (default side,q,front,half,far): side / q / front fill the frame with the head (0.42 body lengths off: 0.25 m for a 60 cm fish, 0.11 m for a 25 cm one);
+##   VIEWS (default side,q,front,half,far): side / q / front / tail fill the frame with the head (0.42 body lengths off: 0.25 m for a 60 cm fish, 0.11 m for a 25 cm one);
 ##   half = the whole fish, 1.55 lengths off (0.9 m / 0.4 m); far = 6 lengths (3.6 m / 1.5 m); school = 10 lengths, the nearest fish of the school view.
 ##   AO_CLOSE_SET="name=value,fins:name=value|name=value": shader values laid over the fish (body and fins, or the one named), each "|" part its own
 ##   picture _v0, _v1...: one light term off at a time in one run, for finding what draws a fault
@@ -14,6 +14,7 @@ extends SceneTree
 const CreatureMesh := preload("res://fish/creature_school_mesh.gd")
 const HeadMotion := preload("res://fish/head_motion.gd")
 const VIEWS := {        # direction from the fish to the eye (x = ahead of it), distance in body lengths, aim along the body (0 = snout)
+	"tail": [Vector3(-0.35, 0.12, 1), 0.36, 0.9],
 	"side": [Vector3(0.05, 0.02, 1), 0.42, 0.15], "q": [Vector3(0.75, 0.1, 0.72), 0.42, 0.12], "front": [Vector3(1, 0.04, 0.16), 0.42, 0.1],
 	"half": [Vector3(0.45, 0.12, 0.9), 1.55, 0.48], "far": [Vector3(0.3, 0.1, 1), 6.0, 0.48], "school": [Vector3(0.1, 0.05, 1), 10.0, 0.48], "below": [Vector3(0.5, -0.5, 0.7), 0.7, 0.15],
 	"face": [Vector3(0.62, 0.06, -0.8), 0.36, 0.13]}

@@ -46,8 +46,9 @@ FADE_PAST = 35.0            # DEFAULT: and ends this far past the ray its turn c
                             # out-lifted the bar (grouper and lionfish throats rose 0.56 % SL: GP2); 70 past the ray still lifted 0.1-0.4
                             # on seven fish; ended right on the ray (no bar) the mandible ridge folded (r8mouth/parked) and the stylized
                             # gape fell short of SR1 (batfish, glassy sweeper, porcupinefish)
-FLOOR_FROM = 0.3           # DEFAULT: ... starting this share of that length in front of the hypohyal
+FLOOR_FROM = 0.8           # DEFAULT: ... starting this share of that length in front of the hypohyal
 FLOOR_RUN = 0.4            # DEFAULT: the jaw lets go of that floor over this share of the way from hypohyal to joint
+FLOOR_CHIN = (0.38, 0.6)    # DEFAULT: the chin is the jaw's own (its two halves are one bone there): the bar's floor starts behind these shares of the mouth's length
 FLOOR_SOFTEN = 2           # DEFAULT: neighbour-averaging passes over it
 FLOOR_WIDE = 0.8           # DEFAULT: ... within this share of the head's half width
 FADE_ROOM = 2.0           # DEFAULT: the fade is at least this many times wider than the narrowest that keeps a ring of throat skin in
@@ -118,7 +119,8 @@ def jaw_weights(C, V, rec, fade_end=None):
         w_ = np.array(rec['outline']['hw']); hw = np.interp(P[:, 0], w_[:, 0], w_[:, 1]); run = FLOOR_RUN * max(J[0] - fr[0], 0.02)
         fl = (smooth((P[:, 0] - fr[0]) / run + FLOOR_FROM) * smooth(1.2 - np.abs(V[:, 2]) / np.maximum(FLOOR_WIDE * hw, 1e-4)) * smooth((mid_ - P[:, 1]) / np.maximum(0.8 * (mid_ - lo), 1e-4)))
         lip = [v for row in O['mouth_rows'][:4 if O.get('lip_rows') else 2] + O['cavity_rows'][:O.get('mouth_lining_rows', 2)] for v in row]; fl[lip] = 0.0      # (the lips are the jaw's)
-        w = w * (1 - soften(C, fl, lip, it=FLOOR_SOFTEN, tags=('body', 'mouth', 'cavity')))
+        t_, r_ = float(ml[0][0]), float(R[0]); chin = smooth(((P[:, 0] - t_) / max(r_ - t_, 1e-6) - FLOOR_CHIN[0]) / (FLOOR_CHIN[1] - FLOOR_CHIN[0]))      # (a joint right on the mouth's corner brings the bar forward under the chin)
+        w = w * (1 - chin * soften(C, fl, lip, it=FLOOR_SOFTEN, tags=('body', 'mouth', 'cavity')))
     for row in O['cavity_rows'][1:O.get('mouth_lining_rows', 2)]: w[row] = w[O['cavity_rows'][0]]    # a lip's lining goes with its lip
     still = set(v for f, t in zip(C['faces'], C['ftag']) if t in ('eye', 'gill') for v in f)
     w[list(still)] = 0.0

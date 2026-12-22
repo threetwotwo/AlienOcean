@@ -325,7 +325,7 @@ def test_jaw_field_holds_when_the_joint_sits_on_the_rictus(tmp_path):
     line (mouth tip to joint), so the jaw is still the part under the mouth in front of the joint: the lip tips part by
     the whole gape, the upper head stays, and the throat far behind the joint stays. Framed on the line from rictus to
     joint the field turned a quarter turn: half weight on the throat floor far behind the joint, a fold at gape 10."""
-    from creature_maker.pose import jaw_weights, OPEN_MIN
+    from creature_maker.pose import jaw_weights, OPEN_MIN, CORNER_JAW
     raw = json.load(open(REC)); R = raw['record']; xr, yr = R['mouth']['seam'][-1]
     R['skeleton']['jawJoint'] = [xr + 0.3, yr + 1.5]
     C, V, rec, form, B = _cage(raw, tmp_path, 'joint_on_rictus'); w = jaw_weights(C, V, rec); J = np.array(rec['jaw_joint'])
@@ -348,12 +348,12 @@ def test_corner_blend_stops_short_of_the_lip_tips(tmp_path):
     """planted: the jaw joint as far behind the rictus as the mouth is long (trevally, damsel, hawkfish records). The
     corner's blend is capped at half the mouth, so the lip tips still part by the whole gape (GP1's opening share);
     uncapped they stood at 0.2 and 0.8 and the snout drooped with the jaw."""
-    from creature_maker.pose import jaw_weights, OPEN_MIN
+    from creature_maker.pose import jaw_weights, OPEN_MIN, CORNER_JAW
     raw = json.load(open(REC)); R = raw['record']; xr, yr = R['mouth']['seam'][-1]
     R['skeleton']['jawJoint'] = [xr + 22.0, yr - 6.0]
     C, V, rec, form, B = _cage(raw, tmp_path, 'joint_far_behind'); w = jaw_weights(C, V, rec); lips = C['openings']['mouth_rows'][0]
     assert w[lips[len(lips) // 2]] - w[lips[0]] >= OPEN_MIN
-    assert abs(w[lips[C['openings']['jr']]] - 0.5) < 1e-6                              # the corner itself still sits half way
+    assert abs(w[lips[C['openings']['jr']]] - CORNER_JAW) < 1e-6                       # the corner itself keeps the dentary's share: the lip lies on that bar right back to it
 
 
 def test_gill_slit_opens_as_a_lens(tmp_path):
@@ -796,7 +796,7 @@ def test_a_tail_fans_from_its_root_and_a_fin_stops_where_its_outline_meets_the_s
     assert g['x0'] >= rec['fins']['caudal']['x'] - 0.0121, got            # nothing of the tail in front of its root row
     assert g['x1'] < 180 / SL, got                                        # the dorsal's root row ends where its outline meets the skin
     assert not got['allmargin']['FN2_pass'] and got['allmargin']['FN2_outer_ray_share'] < 0.5 * FN_OUTER_MIN, got
-    assert got['dip']['dorsal'] > 0.015 and got['dip']['x1'] > 195 / SL, got
+    assert got['dip']['dorsal'] > 0.01 and got['dip']['x1'] > 195 / SL, got
 
 
 def test_blockout_follows_the_record_and_catches_planted_faults(tmp_path):

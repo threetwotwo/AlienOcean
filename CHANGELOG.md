@@ -4,6 +4,15 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## A fish mouth that opens like a real one (22 Dec, fish thread)
+- The open mouth looked like a duck's bill: the upper jaw was tied to one point of the lower lip and hardly turned. Now the mouth's corner slides forward along the lower jaw, the upper jaw swings upright and out, a skin closes the side, and the throat drops as one bag from a hinge further back (maker pose_head.py, pose.py; tests test_the_corner_slides_along_the_lower_jaw, test_the_throat_bar_drops...).
+- Heads move in the game without a skeleton: strike, yawn, startle, threat, curious look (maker head_clip.py, game fish/head_motion.gd), nearest fish levels only. tools/fish_close.gd AO_CLOSE_HEAD="feed@0.12" shows a moment.
+- Shut lips lie round the snout; they stood on it as a flat shelf (face.py LIP_PROUD, FOLD). Teeth are stagger-grown, fewer and stouter in style A, and are drawn in their own ivory (they read a blurred copy of the dark throat).
+- A species can carry its own art direction (record.style; the snapper's friendlier resting mouth, smile 0.4).
+- Stripes thinner than the growth pattern's own scale broke into dots: a coat can now hold its lines on their measured course from end to end, with pointed ends and a dark margin (grow_rd.js prepattern lines_hold, lines_taper, lines_edge).
+- A spiny fin starts with a short spine and the next ones grow (fins.py SPINE_FIRST): the first spine was the longest and the fin's front edge looked torn.
+- The sun's shine on fish skin takes water's small step, not air's (cl_f0 0.012 on fish, 0.04 elsewhere as before): no hard white blobs.
+
 ## A sunnier lagoon with its full colour (22 Dec, key frame lead)
 - Gary locked the look of a sunny, many-coloured garden picture (project files plans/look/STYLE.md). Against it the lagoon was half a stop to three quarters too dark and had half the colour.
 - The dimming the noon lagoon got when the sun's colour was cured is gone (WorldRoot.SUN_EV 0.55 -> 0).

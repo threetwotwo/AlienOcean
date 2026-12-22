@@ -202,7 +202,12 @@ def margin_row(O, n):
     t = np.sort(t); return np.stack([np.interp(t, sm, O[:, k]) for k in range(O.shape[1])], -1)
 
 
-def edge_grid(base, outline, t, both=False, fault=None):
+SPINE_FIRST = 0.35  # ESTIMATE (own read of L. kasmira side photos, Commons cand/00-12; the same in the grouper and damsel photos): the first
+                    # spine of a spiny fin is a short one, about a third of the longest; each next one is longer up to the third or fourth
+SPINES_MANY = 3     # DEFAULT: from this many spines on the leading edge is a margin over the tips of growing spines, not one ray
+
+
+def edge_grid(base, outline, t, both=False, fault=None, spines=0):
     """the sheet of a traced median fin or tail. base (M, 2): root row; outline: first root round the free edge to the last
     root; t: row heights. The outline's first stretch, if it stands on the root row, is the first ray (the first column);
     its last stretch likewise the last ray, on a tail (both: its two outer rays) or where it is the shorter of the two (the
@@ -211,6 +216,11 @@ def edge_grid(base, outline, t, both=False, fault=None):
     ja = side_ray(O, base[1] - base[0]); jb = n - 1 - side_ray(O[::-1], base[-2] - base[-1])
     seg = lambda i, j: float(np.linalg.norm(np.diff(O[i:j + 1], axis=0), axis=1).sum())
     if not both and jb < n - 1 and seg(jb, n - 1) > seg(0, ja): jb = n - 1          # the rear edge is where the rays end, not a ray
+    if spines >= SPINES_MANY and fault != 'longfirst' and ja > 2:
+        # a spiny fin's leading edge runs over the tips of spines that grow one after the other. Read as the first ray it made the first
+        # spine the longest, laid along the whole front edge, and the membrane behind it dipped away from its tip: a torn front edge
+        away = np.abs((O - O[0]) @ np.array([-(base[-1] - base[0])[1], (base[-1] - base[0])[0]])) / (np.linalg.norm(base[-1] - base[0]) + 1e-15)
+        ja = int(np.clip(np.searchsorted(np.linalg.norm(O[:ja + 1] - O[0], axis=1), SPINE_FIRST * away.max()), 2, ja))
     if jb - ja < LEAD_MARGIN * n:           # a fin drawn to a point: the margin keeps its share of the outline
         if both: ja, jb = int(n * (1 - LEAD_MARGIN) / 2), int(n * (1 + LEAD_MARGIN) / 2)
         else: jb = min(n - 1, ja + int(LEAD_MARGIN * n)) if ja + LEAD_MARGIN * n < n else n - 1; ja = min(ja, int(jb - LEAD_MARGIN * n))
@@ -869,7 +879,7 @@ MEDIAN_JOIN = 0.02   # DEFAULT (SL): two traced median fins on the same edge who
                      # (a grouper's, snapper's or damsel's spiny and soft dorsal are joined by membrane; the trace splits them where the
                      # outline dips). Left apart, each card ended in a standing ray and the gap between read as a cut-out box (rescore 4 Dec,
                      # grouper F1). A trevally's two dorsals stand 8 % SL apart: two fins
-MEDIAN_NOTCH = 0.5   # DEFAULT: the joining membrane dips to this share of the lower of the two standing end rays
+MEDIAN_NOTCH = 0.88  # DEFAULT: the joining membrane dips to this share of the lower of the two standing end rays (0.5 cut a slit through a snapper's back fin; photos of L. kasmira, a grouper and a sergeant major show one fin with a shallow dip)
 
 
 def join_median(ms, form):
@@ -902,7 +912,7 @@ def build_fins(form, rec, out, tris_left=None):
         fs = [[r * Mb + i, r * Mb + i + 1, (r + 1) * Mb + i + 1, (r + 1) * Mb + i] for r in range(rows) for i in range(Mb - 1)]
         fins[name] = dict(V=np.array(vs), F=fs, UV=np.array(uv), rays=nrays, lens=lens, T=[t for _, t in uv])
 
-    def edge_card(base, edge_sl, rows, name, nrays, both=False):
+    def edge_card(base, edge_sl, rows, name, nrays, both=False, spines=0):
         """a traced fin: the card spans its root row and its free outline (the photo's outline from where the leading edge
         leaves the body to where the rear margin meets it), laid out by edge_grid: end rays along the outline's standing end
         stretches, the other rays ending on the margin between, straight unless they would cross (rows relaxed to the mean
@@ -911,7 +921,7 @@ def build_fins(form, rec, out, tris_left=None):
         if flt == 'relaxed':
             top = resample(np.asarray(edge_sl, float), Mb); G = relaxed_grid(base, np.c_[top, np.zeros(Mb)], rows)
         else:
-            G2, lam = edge_grid(base[:, :2], edge_sl, np.linspace(0, 1, rows + 1), both, flt); GIVE[name] = lam
+            G2, lam = edge_grid(base[:, :2], edge_sl, np.linspace(0, 1, rows + 1), both, flt, spines); GIVE[name] = lam
             G = np.concatenate([G2, np.zeros(G2.shape[:2] + (1,))], -1); G[0] = base
         # each point's height in the texture is its own share of its ray's length, wherever the rows fall
         cl = np.r_[np.zeros((1, Mb)), np.cumsum(np.linalg.norm(np.diff(G, axis=0), axis=-1), axis=0)]
@@ -941,7 +951,7 @@ def build_fins(form, rec, out, tris_left=None):
         if E is not None and F.get('fault') != 'relaxed': E = fair_edge(E)
         xs = np.linspace(x0, x1, Mb); edge = TOP(xs) if top else BOT(xs)
         base = np.stack([xs, edge - sgn * ROOT_UNDER, 0 * xs], -1)       # root row sits under the skin (own root ring)
-        if E is not None: edge_card(base, E, EDGE_ROWS, m['name'], m['rays']); return
+        if E is not None: edge_card(base, E, EDGE_ROWS, m['name'], m['rays'], spines=m.get('spines', 0)); return
         hs = np.interp(np.linspace(0, 1, Mb), np.linspace(0, 1, len(m['h'])), m['h'])
         lean = np.radians(np.interp(np.linspace(0, 1, Mb), [0, 1], m['lean']))   # ray lean back from the vertical (record)
         dirs = np.stack([np.sin(lean), sgn * np.cos(lean), 0 * xs], -1)
