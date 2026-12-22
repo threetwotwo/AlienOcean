@@ -5,6 +5,14 @@ Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory inde
 day the milestone was reached.
 
 
+## The reef measured from random swimmer places, and outer islands grown by rule (22 Dec, "Make the reef look good from anywhere")
+- We judged the lagoon through a few fixed cameras, which see 39-66 % rock and reef. From random places in the garden the median is 18 %, and one view in six is empty (80 views, main c26a288).
+- tools/roam_views.gd + coherence_shots 0.7.0: AO_COH_ROAM="<seed>:<garden|flats>:<n>" films places drawn from a seed instead of the fixed cameras (AO_COH_ROAM_KEEP=1: both). AO_COH_SCAN=1 draws class mask and depth only, about 1 s a view after loading. tests/roam_check.py names the faults per view: EMPTY, BARREN, FLAT, BLOCKED.
+- Layout alone, about 20 s, no game: node tools/worldmaker/rules.js <manifest> <pieces> --roam <seed>:<zone>:<n>.
+- Root cause found: the place stops at its last rock. Looking in, no view is empty; looking out, 42 % are.
+- tools/worldmaker/grow_islands.js: patch-reef islands (a founder, then smaller heads down-current of it) that thin out with distance, keep the 3 m lanes, and stand in the approved pictures only behind what they could hide. On unseen places (seed 83, 80 views, two growths) empty views fall from 24 % to 6-8 %, flat ones from 41 % to 14-20 %. It writes a new manifest; the game's layout is unchanged until that wins its look and cost check.
+- Judge each round on a new seed; a seed used for tuning is spent.
+
 ## Seagrass can sway in the water's own current (22 Dec, lagoon surfaces thread, off by default)
 - AO_GRASS_FLOW=1: the blades answer the same current that carries the girl, the fish and the particles (LagoonCurrent), on the game clock, instead of two fixed sines. New core/world/plant_sway.gd + look/water_sway.gdshaderinc: the exact answer of a damped spring to each of the swell's 16 strongest waves, so nothing is stepped and nothing can jitter; a blade comes back to rest over about 3 s. Any rooted soft thing can use it. tests/test_plant_sway.gd (planted fault: no lag).
 - The lagoon's swell height is one setting, WorldRoot.swell_hs (0.03 m; AO_SWELL_HS for a trial), for the drawn sea and the current alike.
