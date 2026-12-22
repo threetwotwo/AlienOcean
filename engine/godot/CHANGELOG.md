@@ -8,6 +8,7 @@
   --lift_skirt raised every sloped colony off its seat, and the feet were flat-cut stumps. The grower, the build (_foot_gap) and test_lagoon_reef (R1f,
   with a planted fault) now ask for rock under 25 points of the whole foot, not under a handful of rays. The build also raises a colony that sits deep in
   the stone until the flare of its foot shows (a tenth of them stood half a foot under, and stems came out of bare rock like pegs).
+- Far levels are each colony's own (build_cells.gd): from a few metres off every seed used to be drawn as its class's first seed, another coral.
 - reef_cell.gd: a cell that was re-picked while its thread still ran could read past its own list (_fresh is swapped in when applied).
 - Asset lock: cells from cells_lagoon_v8_v113/, lib_kit meshes in, lib_v8e out (its files stay in the store: the fallback is the lock of 91b9176).
 

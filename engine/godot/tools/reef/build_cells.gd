@@ -591,7 +591,8 @@ func _build_cell(key: String, cols: Array, w: WorldHeight) -> Dictionary:
 			if wd.y <= wd.x: continue
 			# the last two levels (a few px, past the density row) draw the class's first seed: every seed there would be one more draw
 			# call per level and one more node per cell (round 2: 1,528 MultiMeshes = 4 ms to add a cell)
-			var mname := name if t < wins.size() - 2 else "%s_v0" % wkey
+			# The coral kit (entries with a foot) has levels of its own for every seed and only 2-3 seeds, so it keeps them: a young finger drawn as another one was the last loss made_vs_drawn found (22 Dec)
+			var mname := name if t < wins.size() - 2 or ent.has("foot") else "%s_v0" % wkey
 			var ck := "%d|%s" % [t, mname]
 			if not groups.has(ck): groups[ck] = {"t": t, "name": mname, "ids": PackedInt32Array(), "win": wins[t]}
 			groups[ck].ids.append(me)

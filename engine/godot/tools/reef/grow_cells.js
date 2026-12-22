@@ -293,6 +293,9 @@ if (P.brood) { const B = P.brood, FD = B.density ?? 40, fp = [], LG = new Map(),
   // HOW HIGH ON ITS ROCK (p[15], for brood.kinds[k].high): the seat's height over the sand / that of the highest rock within 2 m of it
   { const T = new Map(), hk = (x, y) => Math.floor(x / 0.5) + ',' + Math.floor(y / 0.5); for (const p of fp) { const q = hk(p[0], p[1]); if (!(T.get(q) >= p[2])) T.set(q, p[2]); }
     for (const p of fp) { let top = p[2]; for (let a = -4; a <= 4; a++) for (let b = -4; b <= 4; b++) if (a * a + b * b <= 16) top = Math.max(top, T.get(hk(p[0] + a * 0.5, p[1] + b * 0.5)) ?? -1e9); p[15] = (p[2] - sandTop) / Math.max(0.3, top - sandTop); } }
+  // THIN WITH DISTANCE (brood.thin {at: [x, y] middle of the garden in this frame, r: [near, far] m, lo}) and ISLANDS (skin.isles [[x, y, r, id]], cut_outer.py): p[16], p[17] of brood
+  if (B.thin) for (const p of fp) p[16] = 1 - (1 - B.thin.lo) * smooth(B.thin.r[0], B.thin.r[1], Math.hypot(p[0] - B.thin.at[0], p[1] - B.thin.at[1]));
+  if (skin.isles) for (const p of fp) { let b = 1e9; for (const [x, y, r, id] of skin.isles) { const d = Math.hypot(p[0] - x, p[1] - y) - r; if (d < b) { b = d; p[17] = id; } } }
   const placed = (skin.keep_items || []).map(q => ({ k: q.kind, x: (q.lo[0] + q.hi[0]) / 2, y: (q.lo[1] + q.hi[1]) / 2, z: (q.lo[2] + q.hi[2]) / 2 }));
   let olds; if (process.env.BASE_GROW) { BASE = JSON.parse(fs.readFileSync(process.env.BASE_GROW)); const OLD = process.env.BASE_OLD ? JSON.parse(fs.readFileSync(process.env.BASE_OLD)).cells : null; olds = []; let cut = 0;
     for (const key in BASE.cells) BASE.cells[key].forEach((r, i) => { if (!(r[7] > 0)) return; const grown = OLD ? OLD[key] && OLD[key][i] && r.length === 8 && OLD[key][i].every((v, q) => v === r[q]) : r.length === 8;
