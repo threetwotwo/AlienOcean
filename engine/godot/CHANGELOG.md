@@ -6,6 +6,7 @@
 - Blockout kit: kind `rock` (a mesh file with its own collision), holes in a heightfield; blockout_colony kinds `rest` (sleeping sharks) and `glow`
   (living lights that go dark when she rushes); level parameters can point at a file beside the record; `items`, `rolls`.
 - visitor.gd: `wait_m` (on its way it slows for someone it knows; without it she can never catch a cruising ray) and `calm_s` (it forgives a fright).
+- camera_rig `carried_by`: while an animal carries her the lens stands back by its size, so the animal is seen and not only her legs.
 - adapters/godot/kit_play.gd (KitPlay): one entry for every grey level, was grey_garden_main.gd. tools/blockout/cave_level.py writes the level.
 - STAND-IN: adapters/godot/sky_share.gd dims the one ambient light by how much sky she can see (32 rays, one a tick), only where a level says `roofed`.
   The real answer is light that knows each place's own share of sky; it belongs to the water and light work. world_root.roof_light is 1 everywhere else.

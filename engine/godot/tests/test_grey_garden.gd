@@ -46,7 +46,8 @@ func _initialize() -> void:
 			"--every": every = int(a[k + 1])
 			"--size": size_ = Vector2i(int(a[k + 1]), int(a[k + 2]))
 			"--secs": secs = float(a[k + 1])
-			"--cut": cut.append([float(a[k + 1]), float(a[k + 2])])
+			"--cut": cut.append([float(a[k + 1]), float(a[k + 2]), 1])
+			"--fast": cut.append([float(a[k + 1]), float(a[k + 2]), 2])      # every other picture: twice the speed
 	root.size = size_
 	Engine.physics_ticks_per_second = 60; Engine.max_physics_steps_per_frame = 8
 	m = KitPlay.new(); m.g = KitPlay.make_game(_record()); g = m.g; rec = g.kit_level
@@ -248,15 +249,17 @@ func _process(_d: float) -> bool:
 	var t: float = g.clock.t
 	var want := cut.is_empty()
 	var warm := want
+	var nth := every
 	for c in cut:
-		want = want or (t >= c[0] and t <= c[1]); warm = warm or (t >= c[0] - 1.6 and t <= c[1])
+		if t >= c[0] and t <= c[1]: want = true; nth = every * int(c[2])
+		warm = warm or (t >= c[0] - 1.6 and t <= c[1])
 	root.disable_3d = not warm                            # between the cuts the world is not drawn; the picture settles 1.6 s before each (the draw loop
 	# itself stays on: with it off, what the game sends the graphics card each frame piled up and stalled the run)
 	if g.sea != null and g.sea.get("fft") != null:        # and the waves are not worked out
 		if warm and not g.sea.fft.is_processing(): g.sea.fft.time_s = fmod(t, 600.0)
 		g.sea.fft.set_process(warm)
 	if frame % 30 == 0: print("  film: %.0f s wall, %.1f s played, %s, %d frames" % [Time.get_ticks_msec() / 1000.0, t, "drawing" if warm else "skipping", shots.size()])
-	if want and frame % every == 0:
+	if want and frame % nth == 0:
 		RenderingServer.frame_post_draw.connect(_save.bind(shots.size()), CONNECT_ONE_SHOT); shots.append(snappedf(t, 0.01))
 	if done or t > secs or (not cut.is_empty() and t > float(cut[-1][1]) + 0.2):
 		_finish(); return true

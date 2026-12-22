@@ -14,6 +14,8 @@ var exclude: Array[RID] = []    # bodies the spring arm ignores (the player); ha
 var wq = null
 var lens_fov := 0.0             # the camera in her hands (M06): its view angle, blended in by lens_blend (Thalassa handheldCameraFov / Blend)
 var lens_blend := 0.0
+var carried_by := 0.0           # m: half the size of the animal that carries her (0 = none): the lens stands back far enough to see it with her on it
+var _carried := 0.0
 var body = null                 # adapters/godot/player_body.gd (actor frame source)
 var shot := "explore"
 var yaw := 0.0
@@ -71,6 +73,10 @@ func tick(dt: float, _eye: Vector3, look: Vector2, _water_y: float) -> Dictionar
 	_look_done = false
 	var tp := not (shot == "first_person" or shot == "observe")
 	last_frame = body.motor.swimmer.get_actor_frame(t)
+	_carried = lerpf(_carried, carried_by, 1.0 - exp(-0.9 * dt))
+	if _carried > 0.02:
+		var cp: Dictionary = Cam.DEFAULT_PROFILE.duplicate(); cp.merge(last_frame.get("camera_profile", {}), true)
+		cp.dist = float(cp.dist) + 1.1 * _carried; cp.shoulder_y = float(cp.shoulder_y) + 0.35 * _carried; last_frame["camera_profile"] = cp
 	var env := {}
 	if probe_enabled:
 		env = {"floor_height": _floor_height, "nearest_surface": _nearest_surface}

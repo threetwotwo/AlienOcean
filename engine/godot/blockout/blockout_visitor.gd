@@ -57,3 +57,6 @@ func observe_subject(_eye: Vector3, _fwd: Vector3) -> Dictionary:
 	if brain.state == Visitor.AWAY: return {}
 	return {"id": name, "species": species, "name": label, "pos": brain.pos, "radius": LENGTH * 0.55, "calm": 0.2 if brain.spooked else 1.0,
 		"doing": second if pose > 0.5 else (doing if brain.state == Visitor.STAY else on_way)}
+
+## half its length or its span, whichever is more: how far the lens stands back while it carries her
+func half_size() -> float: return 0.5 * maxf(LENGTH, float(prof.get("span", 0.0)) * scale_k)

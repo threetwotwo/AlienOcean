@@ -65,7 +65,7 @@ func plug_tick(dt: float, services) -> void:
 	# her hands: a sample being taken is seen through her own eyes, never a cut (DESIGN.md)
 	taking = ui != null and ui.picker.progress > 0.02 and String(ui.picker.current.get("id", "")).begins_with("sample:")
 	if cam != null:
-		cam.lens_fov = cam_core.fov(); cam.lens_blend = cam_core.blend
+		cam.lens_fov = cam_core.fov(); cam.lens_blend = cam_core.blend; cam.carried_by = holding.half_size() if holding != null else 0.0
 		if game.bubbles != null and game.bubbles.material_override != null:      # her own breath rises past the lens: it fades sooner while she films
 			game.bubbles.material_override.set_shader_parameter("near_fade_m", lerpf(0.12, 1.1, cam_core.blend))
 		if want_up: cam.shot = "observe"
