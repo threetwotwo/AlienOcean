@@ -2892,7 +2892,7 @@ def planted(C0, V0, VN0, form, rec):
     if _gr:
         _ring = {v: k for k, r in enumerate(C0['openings']['cavity_rows']) for v in r}; _h = [v for v in _gr[0][-1] if v in _ring]
         _v = min(_h, key=lambda v: V0[v, 1] - V0[C0['openings']['cavity_rows'][_ring[v]]].mean(0)[1]); _rc = V0[C0['openings']['cavity_rows'][_ring[_v]]].mean(0)
-        V = V0.copy(); _rad = np.linalg.norm(V0[_v, 1:] - _rc[1:]); V[_v, 1], V[_v, 2] = _rc[1] - _rad, _rc[2] + 0.02 * _rad * np.sign(V0[_v, 2] - _rc[2])
+        V = V0.copy(); _rad = np.linalg.norm(V0[_v, 1:] - _rc[1:]); _row = C0['openings']['cavity_rows'][_ring[_v]]; V[_v] = V0[_row[len(_row) // 2]] + [0, 0, 0.02 * _rad * np.sign(V0[_v, 2] - _rc[2])]      # (the midline as built: it lies on the tongue)
         PL['OP5 (a gill hole run down to the floor midline: a septum seen as black tabs)'] = not pharynx_floor(C0, V)['OP5_pass']
     from .pose import jaw_weights
     from .pose import triangles, self_intersections
