@@ -32,7 +32,7 @@ uniform float turn_max = 1.05;        // rad: never more than this
 uniform float push_soft = 0.05;       // m: how far off the arms already make way
 uniform float pulse_s = 0.0;          // s for one opening and closing; 0 = this kind does not pulse
 uniform float clock = 0.0;            // game time (s), written with the sway
-uniform float lod_a = 0.0;            // m: from here to lod_b this level thins out to the arms the next one has
+uniform float lod_a = 0.0;            // m at size 1 (a small animal hands over nearer): from here to lod_b this level thins out to the arms the next one has
 uniform float lod_b = 0.0;            // 0 = no coarser level
 uniform float lod_share = 1.0;        // the share of its arms the next level has (rank below it)
 uniform float lod_size = 1.0;         // how much thicker the next level's arms are
@@ -62,7 +62,7 @@ void vertex() {
 		float s = length(MODEL_MATRIX[1].xyz); mat3 B = mat3(MODEL_MATRIX) / s;      // the animal's own frame in the world
 		vec3 wr = (MODEL_MATRIX * vec4(root, 1.0)).xyz;
 		if (lod_b > 0.0) {                                                            // toward the next level: the arms it lacks draw in, the others fill their place
-			float k = smoothstep(lod_a, lod_b, distance(wr, CAMERA_POSITION_WORLD));
+			float k = smoothstep(lod_a, lod_b, distance(wr, CAMERA_POSITION_WORLD) / s);
 			if (UV.x < lod_share) size = mix(1.0, lod_size, k); else { size = 1.0 - k; L *= 1.0 - k; }
 		}
 		if (pulse_s > 0.0) {                                                          // the hand closes quickly and opens slowly

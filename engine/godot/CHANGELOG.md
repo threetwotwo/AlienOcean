@@ -1,5 +1,58 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (22 Dec 2026, open world map): one garden, not two: the locked garden picture's ground is the way into the grey garden
+- Gary 18:03Z "Make sure threads aren't overlapping work". The key frame lead builds the garden picture in Godot; it becomes the Coral Garden of the map. This level keeps
+  its place, size, path and heights, in plain markers. Ground from map 3.7 (plans/open_world_map/src/world.py), cut from the picture's own stones.
+- New order: eels on open sand, a low door in the reef wall, the lane with clownfish, the turtle in the wide bowl, the ray at the rim, damselfish on top. PASS.md round 3.
+
+## 0.6.0-dev (22 Dec 2026, open world map): the grey cathedral, the drop through the Blue Hole into the great cave hall
+- Gary 15:30Z "Yes, test it in grey", 15:41Z "Cave systems are another main pillar". sandboxes/grey_cathedral (S4): the Blue Hole and the Cathedral of
+  Light in Gary's locked cave rock (thinned to 60,000 triangles, both sides solid), grey, a separate level. run_grey_cathedral.command.
+- Blockout kit: kind `rock` (a mesh file with its own collision), holes in a heightfield; blockout_colony kinds `rest` (sleeping sharks) and `glow`
+  (living lights that go dark when she rushes); level parameters can point at a file beside the record; `items`, `rolls`.
+- visitor.gd: `wait_m` (on its way it slows for someone it knows; without it she can never catch a cruising ray) and `calm_s` (it forgives a fright).
+- camera_rig `carried_by`: while an animal carries her the lens stands back by its size, so the animal is seen and not only her legs.
+- adapters/godot/kit_play.gd (KitPlay): one entry for every grey level, was grey_garden_main.gd. tools/blockout/cave_level.py writes the level.
+- STAND-IN: adapters/godot/sky_share.gd dims the one ambient light by how much sky she can see (32 rays, one a tick), only where a level says `roofed`.
+  The real answer is light that knows each place's own share of sky; it belongs to the water and light work. world_root.roof_light is 1 everywhere else.
+- The hall was one flat blue: GameRoot only re-applied the light when her depth or the hour changed, so the dark under the roof never followed her.
+  Fixed there. sky_share.gd now measures at the eye and 9 and 22 m ahead, clears the lagoon's silt under a roof, and lights the hall from the sun's pool.
+- Blockout kit: a heightfield's sea floor goes on 300 m past the level's edge, to look at only; its end was a bright slit on the horizon.
+- tools/blockout/level_stills.gd: pictures of a level from fixed places with its light numbers changed, in one start of the game.
+- Grey garden: cleaner fish at the turtle's station, chromis at the gap's mouth, her breath no longer fills the lens while she films.
+
+## 0.6.0-dev (22 Dec 2026, open world map): the grey garden, a test level to find out if the Coral Garden is worth staying in
+- Gary 15:30Z "Yes, test it in grey". sandboxes/grey_garden (S4): the open world map's Coral Garden cut from the map's own ground, plain grey shapes,
+  a separate level. Nothing in the lagoon or the atoll changes. run_grey_garden.command; tests/run_grey_garden.sh plays it twice by script (75 s).
+- New core parts, engine-free: m06_observe (bio_log: what she has filmed and taken; observe_camera: raise it, frame, hold still, filmed) and m08_wary
+  (wariness: how near an animal lets her come, from her speed and how long she has kept it calm company; wary_colony: animals that hide in a hole or a
+  coral; visitor: a large animal that comes, stays, leaves slowly for someone it knows). All distances and times are our guesses, to be tuned by play.
+- adapters/godot/field_kit.gd (buttons to filming, sampling, holding on) and ui/viewfinder.gd. game_root: a level can be a kit record (kit_level);
+  packet_filters let a tool change her input before she moves. camera_rig: lens_fov / lens_blend for the raised camera. All off unless a level asks.
+- blockout kit: kinds `heightfield` and `coral`; blockout_level, _colony, _visitor, _flake. tools/blockout/garden_level.py writes the level.
+- Measured (PASS.md, 12 numbers): 11 pass. The slow visitor films 8 things, takes a shell flake and rides the turtle; the one in a hurry films nothing.
+  Not passed: the scripted visit is 3.9 min against our guess of 4 (the script knows the way).
+- sandbox_check SB1: a test may name the sandbox whose id is in its file name (was: only the aquarium's).
+
+## 0.6.0-dev (22 Dec 2026, seagrass): meadows between the outer islands, and grass for any level
+- Asked by "Make the reef look good from anywhere": beds of the same seagrass among the outer islands, from its ground map (layout 0.5.1, 15 beds, 1,520 m2). tools/lagoon_dress/grow_meadow.py 0.6.0
+  grows them (`--ground map.json out.bin`): 315,465 leaves, 16 bytes each, 5.1 MB, in squares of 2 m.
+- adapters/godot/meadow_beds.gd (new) draws them. Within 4.2 m every leaf; beyond that ever fewer and wider ones, always the same number on the same piece of screen, each growing narrow before it
+  goes, so none blinks out. A lens that looks closer brings them nearer. Off the beds 11,500 triangles in the middle of 1,500 views, 57,500 in 99 of 100 (limit 60,000); inside a bed up to 300,000, accepted for now.
+- They stand on the level's own sand, keep clear of rock and coral and give way to swimmers like the garden's bed (LeafRoom, LeafMovers), and come up in 1 to 3 seconds without holding the game (5 ms a tick, the rest in threads).
+- The file names the layout it was grown for and stays shut on any other, so nothing changes in the lagoon until layout 0.5.1 is in.
+- GrassField.lie_with, open_beds: any level can have grass without meadow tiles. First use: the 30 ribbon plants of the locked garden picture, grown at the picture's own places (`--clumps`, world_dress/garden_plants.bin).
+- The garden's own table (world_dress/seagrass_meadow.json) is still the one grower 0.4.0 wrote: grower 0.6.0 also holds rules for a next look that is not agreed yet.
+- tests/test_meadow_beds.gd B1 to B6, planted faults "blind" and "late".
+
+## 0.6.0-dev (22 Dec 2026, seagrass): a leaf bends more softly round a swimmer
+- Up close, leaves lying over the girl broke at a sharp corner. Why: every place of a leaf was lifted off her by itself, so one place could be moved a hand's
+  width while the next stayed. look/ribbon_leaf.gdshaderinc 0.5.0 lifts what lies within 8 cm up and down the leaf together, then once more close to the skin so
+  nothing stays inside, and the leaf's faces turn with it, so it is lit as it lies.
+- The bodies near a leaf are now found once (at most 16) instead of all of them twice. Test C8 is stricter: of the leaves that lie on a body, the middle one may turn at most
+  40 degrees between two rows and 80 of 100 at most 60 (now 31 and 46 under the child, before 47 and 70). J1 (no jitter) and C1-C7 pass as before.
+- Not solved: a few leaves on her arms still turn a visible corner, because a leaf has no memory of the side it lies on. That comes next.
+
 ## 0.6.0-dev (22 Dec 2026, seagrass): leaves never clip, and give way to whatever swims through
 - Gary: "Make sure the grass never clips and reacts to things swimming/moving through it." Counted in the loaded lagoon, 239 of 18,567 leaves passed
   through a rock or a coral (the head behind the bed 76, the fan 64, the bommie 52); now none, and none through the sand.

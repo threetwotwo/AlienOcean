@@ -19,10 +19,28 @@ day the milestone was reached.
 - Small reef fish (wrasse, sergeant major) go about their day close to level (pitch_max_deg 28, was 50): a lone wrasse stood on its nose in open water. New school species "snapper".
 - The sun's shine on fish skin takes water's small step, not air's (cl_f0 0.012 on fish, 0.04 elsewhere as before): no hard white blobs.
 
+## Big corals grown from scratch: staghorn, table, sea fan (22 Dec, hero corals thread)
+- New makers in engine/godot/tools/reef/kit/: hero_staghorn.py, hero_table.py, hero_fan.py, hero_export.py (checks + game pieces), hero_far.py (four far levels built from the coral's own lines); hero_pillar.py is a draft.
+- 2 m from the eye a staghorn's polyps are real shapes that rise out of the arm (<piece>_near.glb; look/coral_near.gdshaderinc, dress_cell.gd). Pieces without such a file draw as before.
+- Pieces are locked but no level uses them yet; the reef thread's build places them. They supersede the kf_staghorn_*_v93/v109, kf_table_c4_v112 and kf_fan_*_v80/v81 pieces there.
+
+## The final lagoon floor's builder (22 Dec, lagoon floor thread)
+- Builder only: the picture does not change yet. The floor it made for layout 0.5.1 (final rocks and arch, 30 outer islands, hero corals) is in the store as lagoon_floor/v095_l051 and goes in together with that layout, its rocks and its corals. It replaces all 16 level tiles, 601,575 triangles more than they had, and supersedes v093.
+- No loose broken pieces (game_floor --shed none): the locked garden picture has clean sand.
+- Every face of a rock is sampled finer than the sand's grid. Coarse bottom caps were missed before, so the inside of a rock read as a roof and hollows opened in the wrong places. The sand now stops at the mouth of a hollow measured from the rock's real underside.
+- The sand's noise is tied to the garden's place, so a bigger map keeps the garden's sand; the rim eases into the level's edge (from the swimmer-view thread). The domes of old coral have the rocks' grey-mauve tone.
+- test_layered_floor LF2: a floor that replaces every level tile is held to the level's own rim, because no tile is left beside it.
+
+## Reef rock grown from scratch: the tool and its pieces, not in the level yet (22 Dec, rock thread)
+- engine/godot/tools/reef_rock/ grows every standing rock of the lagoon and its arch from one record each: masses that meet, joints that break blocks off, a coat laid by zones of light, its own collision, watertight. Replaces tools/lagoon_dress/rock_head.py, rock_form.py and rock_band.py for new rocks.
+- In the store and the lock file: 22 rocks (*_g6, v8_bommie_T3_g22), the arch v8_head_arch_g8 whose left shoulder is a small island (g8 is g7 with paler, neutral stone and two alcoves closed above the water; under water the same shape), and the arm's-length skin T_Rock_Grown*. The layout names none of them yet, so the picture does not change; it follows in one step with the sand and the corals built on them (layout 0.5.x).
+- A rock that brings a coat map (T_<name>_BC.png) is drawn with it: DressCell._baked_material, rock_surface.gdshader grain_shade_k (0 = as before), and one warmth for all of them (coat_gain, DressCell.GROWN_WARM). Rocks without such a map are drawn as before.
+
 ## Soft life: anemones, leather coral, pulsing coral (22 Dec, dream key frame thread)
 - creatures/soft/soft_life.py writes five soft animals at three detail levels from one record each: magnificent anemone (39,040 / 5,664 / 906 triangles), long-armed anemone, toadstool leather coral, pulsing coral, and sun coral, which needs no sun and is for caves (Gary, 23 Dec). The key frame pictures use the same builder, finer.
 - An arm is a curve that keeps its length, so it bends and never stretches. look/soft_life.gdshader turns each arm with the water's own current (WaterSway), makes way for what swims by (LeafMovers, when the seagrass thread's part is in), folds in when touched and opens again slowly. The far levels hold the same arms, so nothing pops.
 - adapters/godot/soft_life.gd sets them (add, tick) with a firm foot to bump into. tests/test_soft_life.gd with two planted faults; tools/soft_shot.gd takes their picture in the game's water. In no level yet.
+
 ## A light whale and manta for the game (22 Dec, dream key frame thread)
 - creatures/giants/giants.py writes the humpback (14 m) and the manta (6.6 m wide) at three detail levels: 18,672 / 4,228 / 920 and 12,920 / 3,330 / 918 triangles, one material each. The picture versions have 134,736 and 176,572.
 - The skin was wound inside out, so the game drew the back where the belly should be when seen from below. Fixed in the builder; test_giant.gd now checks that every skin faces out (a planted fault is caught).

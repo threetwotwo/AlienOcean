@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Low heads 0.2.0 (lagoon floor thread, 22 Dec 2026): the hard ground under the corals that stand out on open sand, grown by the reef rock's own grower
+"""Low heads 0.2.1 (lagoon floor thread, 22 Dec 2026): the hard ground under the corals that stand out on open sand, grown by the reef rock's own grower
 (engine/godot/tools/reef_rock), so every stone in the lagoon is one hand. A low head is two or three old massive corals that grew into one another and died:
 each a broad low dome, widest under the sand, worn smooth on top, its own knobs still on the flanks, borers' pits in one patch. 0.1.0 used the maker's
 low beds: critics read their undercut rims as slabs laid on the sand. Nothing is authored here but the sites: where the corals stand, how much room they
@@ -17,7 +17,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [HERE, os.path.join(HERE, 'v08')]
 import coral_base as CB, game_floor as GF, layered_floor as LF
 
-VERSION = '0.2.0'
+VERSION = '0.2.1'
 RISE = (0.09, 0.15)          # m: the highest stone over the sand at a small / a wide site
 SUNK = 0.45                  # share of the head under the sand: its widest part is down there, so what shows only narrows upward
 ROOM = (0.05, 0.12)          # m: stone past the corals' own feet, least and most, uneven round the rim
@@ -28,7 +28,7 @@ KNOB, KNOB_H = 0.060, 0.015   # m: the old colony's own knobs, how far apart and
 GROOVE = 0.45                # how much darker the grooves and pits are: turf and shade sit there
 BURIED = 0.10                # m under the sand: deeper triangles are never seen and are not drawn
 PITS, PIT_R = 9, (0.012, 0.034)   # borers' pits a head and their size, all in one patch
-PICK = {0: 2, 1: 2, 2: 2, 3: 1, 4: 3, 5: 3}   # site -> seed: chosen by eye from --try
+PICK = {0: 2, 1: 3, 2: 3, 3: 1, 4: 3, 5: 2}   # site -> seed: chosen by eye from --try
 
 
 def site(k, fs, rng):
