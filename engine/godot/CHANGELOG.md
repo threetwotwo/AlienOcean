@@ -1,5 +1,13 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (22 Dec 2026, lagoon floor thread): the built lagoon floor as geometry, behind AO_FLOOR_LAYERS (off)
+- world_dress/layered_floor.gd: the ceiling frame's floor 0.8.0 (sand with relief, limestone plates, rubble) in place of the nine level sand tiles
+  it covers, from a pack built by tools/floor/game_floor.py for lagoon_v8 0.4.26. Plates and rubble use the dress rocks' material; everything collides
+  with its own mesh. The sand skirts and the six stand-in knolls are not built with it (the floor brings its own rock feet and plates). A pack built for
+  another layout is refused. +223k triangles. Check: tests/test_layered_floor.gd (LF1-LF7 + planted fault).
+- DressCell.seat(): a colony over a rock that moved down in the same pass also looks at what stands under that rock's old place (a spire had sunk
+  8 cm into a plate). With the switch off all 93 lagoon_v8 seats are unchanged.
+
 ## 0.6.0-dev (20 Dec 2026, test thread): the nightly fails on any silent asset fallback
 - tests/nightly.sh adds the line "assets_used": RED when fetch_assets can't supply every locked file, or when any suite log shows
   "Failed loading resource: res://assets/..." or the game's own missing-asset warnings (TestLevel folder, body_model, SeaSpray,

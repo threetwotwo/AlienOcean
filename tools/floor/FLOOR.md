@@ -227,3 +227,17 @@ on purpose (the critic asked for a broad band); lever band outer edge.
   again (0.10 lesson: rubble = broken reef, fractured fragments + dead branches). Value: rubble .505 vs coarse .622 lum (.81) reads,
   but the form is wrong. R4: the superellipsoid METHOD is the root (same fault twice) -> reuse 0.10's frag_piece/branch_piece forms,
   band from rock feet only (not crags), D max ~15 cm, cover only in the first 0.4 m. Ask Fable before another rubble round.
+
+## The floor in the game (game_floor.py 0.1.0, 22 Dec 2026)
+Key frame parity (project files plans/look/keyframe_parity_dec22/PLAN.md): the ceiling stands on floor 0.8.0, the game drew its smooth sand tiles.
+- Build (the 0.8.0 generator is commit 320203a; put its tools/floor in a folder of its own, FLOOR08 below):
+      python3 FLOOR08/layered_floor.py engine/godot/world_dress/lagoon_v8.json <style_nemo pieces> --out /tmp/floor08 --knolls drop --bounds=-19,-8,24,40
+      godot --headless --path engine/godot --script "$PWD/tools/floor/print_yaw.gd" -- res://world_dress/lagoon_v8.json      # -> --yaw
+      python3 tools/floor/game_floor.py --generator FLOOR08 --floor /tmp/floor08 --manifest engine/godot/world_dress/lagoon_v8.json \
+          --level engine/godot/assets/world/lagoon_base --pieces <style_nemo pieces> --yaw 53.1744092 --out engine/godot/assets/world/lagoon_floor
+- Game: AO_FLOOR_LAYERS=1 (world_dress/layered_floor.gd; off by default). Rebuild the pack whenever lagoon_v8.json changes version: the game refuses a stale one.
+- Heights: level ground + built height + rock fit (a rock is rigid and seated at its origin, so its foot keeps the level height of its origin; max 4.4 cm).
+- floor_hard is NOT drawn as rock: with plates.glb present the rig draws it as coarse sand (rig_floor.py pavc = hashc), so the pavement seen in the ceiling is
+  the plates. Its heights are in the sand. The rig's coarse-sand tint (key view 42 % of the floor) has no counterpart in the game's sand paint yet.
+- Pack for layout 0.4.26: key view pavement .271, rubble .029 (ceiling .317, .026; bar 20 %); sand within 3 mm near the cameras; no stone or plate rim over
+  the sand; colonies on hard ground 26 of 26; 294k triangles, 223k more than the nine tiles it replaces. Checked by engine/godot/tests/test_layered_floor.gd.
