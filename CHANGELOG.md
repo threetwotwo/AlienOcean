@@ -4,6 +4,17 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## The edge of the world in grey, and a better way to the Chimney (22 Dec, open world map thread)
+- New test level sandboxes/grey_edge (tools/blockout/edge_level.py): a slide of sand past five stones to the Arch, over the drop, and into a hollow right under the spot where she stood; a leaning shaft brings her back up. Test tests/run_grey_edge.sh, 12 of 12.
+- Grey low way, round 3: the plain ditch between the First Cave and the Chimney is now a sunny hollow with one lone rock, then a short dark door under two reef heads that grew together. L13 and L14 are new, L9 is measured anew.
+- New kit kind `fall` (sand that pours over an edge; blockout/blockout_fall.gdshader). Visitors can wait until she is near (`call_m`, core/m08_wary/visitor.gd; off unless a level sets it).
+- `bed` and `stone` moved from low_way_level.py to grey_rock.py, so both levels use one copy.
+
+## Light in the grey caves (22 Dec, open world map thread)
+- Under a roof the sun no longer shines through the rock: the shadow camera backs off 30 m there instead of the open reef's 1 m (adapters/godot/sky_share.gd; roofed test levels only, the lagoon is unchanged).
+- Each opening of a cave lights its own room and fades with the way in (`fill`, `fill_m` of a pool in a level's cave record). Stand-in until each cave room has its light bake.
+- Grey home caves: the mound under the skylight moved so that the sun's spot falls on the slope she sees first.
+
 ## Fish that look at you, three stars rebuilt (22 Dec, fish thread)
 - Eyes: near fish follow a swimmer within 2.5 m for a few seconds at a time and glance about otherwise (fish/head_motion.gd 0.2.0 look(), school node `watch` for a scene's target, shader eye_gaze). Test S35.
 - Shipped with a close-up level each: bluestripe snapper (lutjanus_kasmira_nemo r1_dec22), clownfish (amphiprion_ocellaris_nemo r1_dec22, own record), bluefin trevally in its real colours (caranx_melampygus_nemo r3_dec22, supersedes r2_dec22).
