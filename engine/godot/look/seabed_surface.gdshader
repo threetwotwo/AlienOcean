@@ -8,6 +8,8 @@ shader_type spatial;
 render_mode blend_mix, cull_back, diffuse_lambert, specular_disabled;
 
 #include "res://look/water_physics.gdshaderinc"
+#include "res://look/fill_one.gdshaderinc"   // lever AO_FILL_ONE: the fill through the shapes that block it
+varying vec3 v_fill_k;   // AO_FILL_ONE: the fill's visibility ratio riding in ALBEDO, for light() to take back out
 #include "res://look/port_view.gdshaderinc"   // aquarium/port windows: the per-vertex apparent position (sandbox thread 18 Dec)
 #include "res://look/caustics.gdshaderinc"
 #include "res://look/sun_under.gdshaderinc"
@@ -99,16 +101,23 @@ void fragment() {
 	ROUGHNESS = roughness_base;
 	float z = max(water_y - wpos.y, 0.0);
 	float up = 0.5 + 0.5 * wnorm.y;
-	vec3 nemo_b = ALBEDO * w_nemo_bounce(z, 2.0 * up - 1.0);   // style A shared sand bounce (0 otherwise)
+	v_fill_k = vec3(1.0);
+	vec3 fill_v = water_fill_one > 0.5 ? fill_one_vis(wpos, wnorm) : vec3(1.0);   // AO_FILL_ONE: (sky, floor seen, floor's sunlit share)
+	vec3 nemo_b = ALBEDO * w_nemo_bounce(z, 2.0 * up - 1.0);
+	nemo_b *= fill_v.z;   // the explicit bounce only from sand the sun reaches (1 unless AO_FILL_ONE)   // style A shared sand bounce (0 otherwise)
+	vec3 diag_alb = ALBEDO;
 	if (water_fill_ao > 0.5) {   // the fill through Godot's ambient (occluded by SSAO / SSIL / AO); light() divides the ratio back out
 		AO = min(AO, screen_ao(SCREEN_UV));   // CORTAO when on (look/screen_ao.gdshaderinc)
-		ALBEDO *= w_fill_ratio(z, up);
+		if (water_fill_one > 0.5) { vec3 r0 = w_fill_ratio(z, up); vec3 r1 = w_fill_ratio_vis(z, up, fill_v); v_fill_k = r1 / r0; ALBEDO *= r1; }
+		else ALBEDO *= w_fill_ratio(z, up);
 	} else {
 		EMISSION = ALBEDO * w_fill(z, up);   // nits; Godot applies the exposure
 		AO = 0.0;                  // no Godot ambient on top
 	}
 	if (glow_k > 0.0) EMISSION += glow_k * COLOR.rgb * (water_es0 + water_ek0) / PI;   // nits (the surface's white daylight, sun + sky)
 	EMISSION += nemo_b * screen_ao(SCREEN_UV);
+	if (water_diag_albedo > 0.5) { EMISSION = diag_alb * 0.5 / max(water_exposure, 1e-12); ALBEDO = vec3(0.0); SPECULAR = 0.0; AO = 1.0; }
+	if (water_diag_albedo > 1.5) { EMISSION = vec3(0.5 * clamp(dot(NORMAL, normalize((VIEW_MATRIX * vec4(water_sun_w, 0.0)).xyz)), 0.0, 1.0)) / max(water_exposure, 1e-12); }   // AO_DIAG_ALBEDO=2: the underwater sun's n.l, no shadow, linear x 0.5   // AO_DIAG_ALBEDO=1 (engine-gap step 2): the paint alone, linear x 0.5, no light
 }
 void light() {
 	float z = max(water_y - wpos.y, 0.0);
@@ -118,10 +127,11 @@ void light() {
 	float ndl_r = dot(NORMAL, LIGHT);
 	float top_r = (water_style > 0.5 && water_style < 1.5) ? clamp((ndl_r - 0.15) / 0.5, 0.0, 1.0) : 0.0;
 	float far_r = caus_far(length(wpos - INV_VIEW_MATRIX[3].xyz));
-	vec3 sun_k = LIGHT_UNDER(wpos, sun_under_pixel_m(wpos, INV_VIEW_MATRIX, PROJECTION_MATRIX, VIEWPORT_SIZE), TIME, caustic_strength * mix(1.0, 1.0 / max(far_r, 0.15), 0.7 * top_r));
-	sun_k *= mix(vec3(1.0), vec3(1.4, 1.05, 0.72), top_r * sun_tint_k);   // sun_tint_k 0 (lever AO_SUN_WARM_SAND): no warm top light either
+	vec3 sun_k = LIGHT_UNDER(wpos, sun_under_pixel_m(wpos, INV_VIEW_MATRIX, PROJECTION_MATRIX, VIEWPORT_SIZE), TIME, caustic_strength * mix(1.0, 1.0 / max(far_r, 0.15), 0.7 * top_r * water_top_warm));   // water_top_warm 0 (lever AO_TOP_WARM=0): no far boost of the net on tops
+	sun_k *= mix(vec3(1.0), vec3(1.4, 1.05, 0.72), top_r * sun_tint_k * water_top_warm);   // sun_tint_k 0 (lever AO_SUN_WARM_SAND): no warm top light either
 	vec3 fr = vec3(1.0);
 	if (water_fill_ao > 0.5) fr = w_fill_ratio(z, 0.5 + 0.5 * normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz).y);   // ALBEDO carries the fill ratio: take it back out
+	fr *= v_fill_k;
 	DIFFUSE_LIGHT += style_nl(dot(NORMAL, LIGHT)) * ATTENUATION * LIGHT_COLOR / PI * sun_k / fr;
 	if (v_sheet > 0.0)   // thin membrane: the sun on the far side shows through (wrapped back-light), so a fan against the light glows
 		DIFFUSE_LIGHT += v_sheet * sheet_trans * clamp(0.25 - dot(NORMAL, LIGHT), 0.0, 1.0) / 1.25 * ATTENUATION * LIGHT_COLOR / PI * sun_k / fr;
