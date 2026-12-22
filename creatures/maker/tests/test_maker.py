@@ -59,7 +59,7 @@ def test_swim_clip_loops(tmp_path):
     import shutil, pytest
     if shutil.which('node') is None: pytest.skip('node not installed')
     from creature_maker.record import adapt
-    from creature_maker import rig, swim_clip
+    from creature_maker import checks, rig, swim_clip
     out = str(tmp_path / 'beryx'); build(REC, out, res=64, dense_form=False, log=lambda *a: None)
     C = json.load(open(os.path.join(out, 'cage.json'))); V = np.load(os.path.join(out, 'cage.npz'))['V']; rec = adapt(REC, C.get('style'))
     raw = json.load(open(REC)); bl = rig.bones(C, V, rec)
@@ -839,7 +839,7 @@ def test_head_is_one_rigid_bone_and_the_bend_starts_behind_the_gill_covers(tmp_p
     spine_00 runs from the snout to the head's end (the gill cover's rear line of the record, no further back than the pectoral base),
     every vertex ahead of it rides the head bone alone, so linear blend skinning through the swim clip moves no head vertex against
     the head bone. Planted: the old rule (bones evenly from the snout, weights blended between bone centres) bends the skull."""
-    from creature_maker import rig, swim_clip
+    from creature_maker import checks, rig, swim_clip
     C, V, rec, raw = _rig_setup(tmp_path)
     he = rig.head_end(rec); assert C['head_end'] == he == min(np.asarray(rec['cover']['rear'])[:, 0].max(), rec['fins']['pectoral']['x'])
     NB, xs = rig.spine_stations(C); assert xs[1] == he and np.allclose(np.diff(xs[1:]), np.diff(xs[1:])[0]) and xs[1] - xs[0] > 2 * (xs[2] - xs[1])
@@ -861,10 +861,10 @@ def test_fin_chains_carry_the_fins_and_trail_the_body(tmp_path):
     root -> tip chain, the caudal fin a root and two lobe bones; weights pass along the fin by T; in swim_loop each tip trails its
     rigid place (a positive phase lag) with a measured flex, the loop still closes and no key kinks (JT1 at 30/60/120/144 Hz).
     Planted: a fin all on its root bone, chains that do not trail (boards), chains that LEAD the body."""
-    from creature_maker import rig, swim_clip
+    from creature_maker import checks, rig, swim_clip
     C, V, rec, raw = _rig_setup(tmp_path)
     fb = rig.fin_bones(C); bl = rig.bones(C, V, rec) + fb; names = [b['name'] for b in bl]
-    assert len(names) == len(set(names)) <= 24                                   # the export's bone budget (P7)
+    assert len(names) == len(set(names)) <= checks.BONES_MAX                                   # the export's bone budget (P7)
     assert not {b['name'] for b in fb} & ({'fin_' + k for k in C['fins']} | set(C['fins']))     # no bone named as a fin's mesh node (Godot)
     assert {'fin_caudal_root', 'fin_caudal_upper', 'fin_caudal_lower'} <= set(names)
     for k, f in C['fins'].items():
@@ -879,14 +879,18 @@ def test_fin_chains_carry_the_fins_and_trail_the_body(tmp_path):
             assert own == [f'fin_{k}_root', f'fin_{k}_tip'] and g[f'fin_{k}_tip'][T >= 1].min() == 1.0 and g[f'fin_{k}_root'][T >= 1].max() == 0.0
             assert sum(g[n] for n in own)[T <= 0].max() == 0.0                    # the root row stays welded to the skin's own bones
         elif k == 'caudal': assert len(own) == 3 and (g['fin_caudal_upper'] + g['fin_caudal_lower'])[T >= 1].min() > 0.999
-        else: assert not own                                                      # median fins follow the trunk
+        else:                                                                     # soft rays lean on their ray bones, spines and the root row ride the trunk
+            w = rig.median_place(C, k); nc = f['median']['cols']; tot = sum((g[n] for n in own), np.zeros(len(T)))
+            assert np.allclose(tot, w, atol=0.021) and tot[:nc].max() == 0.0 and w.max() > 0.9 * (f['median']['rays'] > f['median']['spines'])
+            if f['median']['spines']: assert w.reshape(-1, nc)[:, 0].max() == 0.0
+            sw = rig.median_sway(C, k, swim_clip.MED_GAIN); assert sw[:nc].max() == 0.0 and sw.max() <= 1.0
     W, _ = rig.weights(C, V, rec); SW = swim_clip.clips(C, V, raw, bl); R = swim_clip.rig_checks(C, V, W, bl, SW)
-    assert R['RG2_pass'] and R['RG3_pass'] and R['RG_pass'], R
+    assert R['RG2_pass'] and R['RG3_pass'] and R['RG4_pass'] and R['RG_pass'], R
     c = R['RG3_caudal']['caudal']; assert swim_clip.RG3_FLEX_MIN <= c['flex_peak_deg'] <= swim_clip.FLEX_MAX_DEG and c['tip_lag_turns'] > swim_clip.RG_LAG_MIN, c
     assert SW['loop_err'] < 1e-4 and SW['extras']['jitter']['JT1_pass'] and len(SW['swim'][0]) == C['bones'] + 4 + 2 * len(fb), SW['extras']['jitter']   # chain + 2 covers + fin bones and their tips
     assert set(SW['extras']['rig']['fin_measures']) == {b['name'] for b in fb}
     # planted
-    Rr = swim_clip.rig_checks(C, V, W, bl, SW, fin_fault='rigid'); assert not Rr['RG2_pass'] and not Rr['RG3_pass'], Rr
+    Rr = swim_clip.rig_checks(C, V, W, bl, SW, fin_fault='rigid'); assert not Rr['RG2_pass'] and not Rr['RG3_pass'] and not Rr['RG4_pass'], Rr
     Rb = swim_clip.rig_checks(C, V, W, bl, swim_clip.clips(C, V, raw, bl, fin_fault='board')); assert not Rb['RG2_pass'] and not Rb['RG3_pass'], Rb
     nb = C['bones'] + 4; body = tuple(a[:, :nb] if i > 1 else a[:nb] for i, a in enumerate(SW['swim']))
     lead, m = swim_clip.fin_lag(body, C, bl, {b['fin']: 0.25 for b in fb}, {b['fin']: -0.25 for b in fb})

@@ -101,6 +101,28 @@ PEC_OPEN_FIRST = 0.5    # DEFAULT: the share of that opening the first ray takes
                         # rest (down toward the belly: all of it there presses the lower rays into a round belly, grouper 0.15 % SL)
 
 
+MED_GAIN = 0.7          # DEFAULT, ESTIMATE between two measured fish: a back or belly fin's soft rays sway this share of the body's own sway under
+                        # them on top of it, at the tip of the tallest ray. Rainbow trout, soft dorsal, tip less body: 81 % of the tip's sway at
+                        # 0.5 L/s, 46 % at 1.0 (0.85 x the body's), 4 % at 2.0 (Drucker & Lauder 2005, JEB 208:4479, table 1); bluegill: dorsal
+                        # 5.1 mm > anal 4.4 mm > body (Standen & Lauder 2005, JEB 208:2753). The spines hold still (rig.median_place)
+MED_DELAY = 0.125       # DEFAULT, ESTIMATE (beats): and this much later (the trout's lag is negligible, the bluegill's has no clear pattern; a soft
+                        # fin dragged through water trails by up to a quarter beat): the tip then trails its base by 0.05 of a beat
+RG4_LEAN = (0.35, 1.0)  # DEFAULT: a soft median fin's free edge leans out over the body's own line by this share of the sway at that ray's root (trout
+                        # at 1 L/s: 0.85, above; read at the ray that leans most, near a still point of the body wave a ratio means little)
+RG4_SPINE_MAX = 1.02    # DEFAULT: and its spines no more than the body
+
+
+def median_lean(b, W, Q, names, rest, to, lag_keys, gain, n, nF, cap, loop):
+    """a ray bone's lean (rotation vectors about the fin's base line, one per key): gain x the sideways sway its hinge had lag_keys
+    ago, as an angle over the fin's height. A clip that does not loop has no beat to add: the fin trails its hinge."""
+    from scipy.spatial.transform import Rotation as Rt
+    ps = names.index(b['joint']); hd, tl = to(b['head']), to(b['tail']); z = (W[:, ps] + Rt.from_quat(Q[:, ps]).apply(hd - rest[ps]))[:, 2]
+    if loop: q = z[(np.arange(nF) - lag_keys) % n] - z[:n].mean()
+    else: q = z[np.maximum(np.arange(nF) - lag_keys, 0)] - z
+    ax = to(b['axis']); ax = ax / np.linalg.norm(ax); ax = ax * (1.0 if np.cross(ax, tl - hd)[2] > 0 else -1.0)
+    th = gain * q / float(np.linalg.norm(tl - hd)); return np.outer(cap * np.tanh(th / cap), ax)
+
+
 def fan_axes(f, sg):
     """a ray fan's axes (record frame, unit): its row of heads (first to last head) and its normal at the base (cells over the
     base half, area-weighted, to the fin's own side), the last ray's head (the tip bone's pivot), the first and the last ray's tips."""
@@ -129,6 +151,14 @@ def fin_lag(clip, C, bone_list, lag, flex, loop=True, flex_max=FLEX_MAX_DEG, act
     nF = len(W); n = nF - 1 if loop else nF; back = lambda k: (np.arange(nF) - k) % n if loop else np.maximum(np.arange(nF) - k, 0)
     cap = math.radians(flex_max); st = {}; addN, addR, addW, addQ = [], [], [], []; meas = {}
     for b in sorted(fb, key=lambda b: b['level']):
+        if b.get('median'):
+            ps = names.index(bj[b['parent']]); Rs = Rt.from_quat(Q[:, ps]); hb, tb = to(b['head']), to(b['tail'])
+            om = median_lean(dict(b, joint=bj[b['parent']]), W, Q, names, rest, to, int(round(lag[b['fin']] * (n if loop else 1))), flex[b['fin']], n, nF, cap, loop); Rb = Rt.from_rotvec(om)
+            carried = W[:, ps] + Rs.apply(tb - rest[ps]); hl = W[:, ps] + Rs.apply(hb - rest[ps]); end = hl + Rs.apply(Rb.apply(tb - hb))
+            addN += [b['name'], b['name'] + '_end']; addR += [hb, tb]; addW += [hl, end]; addQ += [(Rs * Rb).as_quat()] * 2
+            meas[b['name']] = dict(flex_peak_deg=round(float(np.degrees(np.linalg.norm(om, axis=1).max())), 3), tip_lag_turns=round(_lag(carried, end, loop), 4) if loop else None,
+                                   tip_swing_BL=round(float(np.ptp(end, 0).max() / 2 / L), 5), fin=b['fin'], level=0)
+            continue
         root = b
         while root['parent'] in by: root = by[root['parent']]
         ps = names.index(bj[root['parent']]); Rs = Rt.from_quat(Q[:, ps]); h0 = to(root['head']); hb, tb = to(b['head']), to(b['tail'])
@@ -268,6 +298,31 @@ def fan_stroke_check(C, V, M, bj, Wt=None, par=None):
     return dict(PR6_fan=rows, PR6_pass=all(r['PR6_pass'] for r in rows.values()), PR7_pass=all(r['PR7_pass'] for r in rows.values()))
 
 
+def median_check(C, M, bj, fault=None):
+    """RG4 on the swim loop: each back and belly fin's card skinned through every key, read sideways against the same card following the
+    spine alone. A fin with soft rays: its free edge leans out over the body by RG4_LEAN of the sway at the ray's root, at least RG_LAG_MIN later;
+    a spine's tip sways no more than the body (RG4_SPINE_MAX); the root row stays on the body (EXP-FIN-1: under 0.3 % SL)."""
+    m = C['SL_mm'] / 1000.0; rows = {}
+    at = lambda nm: M[bj[f'spine_{nm[-2:]}']] if nm[0] == '=' else M[bj[nm]] if nm in bj else M.get(nm, M[bj[f'spine_{nm[-2:]}']])      # a ray bone the clip lacks (another chain's rig) rides its spine bone; '=': the ray held still on it
+    for k, f in C['fins'].items():
+        md = f.get('median')
+        if not md: continue
+        nc, n0 = int(md['cols']), int(md['cols']) * int(md['rows']); P = np.asarray(f['V'], float)[:n0]; Ph = np.c_[-P[:, 0] * m, P[:, 1] * m, -P[:, 2] * m, np.ones(n0)]
+        skin = lambda g: sum(np.asarray(w)[:n0][None, :, None] * np.einsum('fij,vj->fvi', at(nm), Ph)[..., :3] for nm, w in g.items() if np.any(w))
+        A, B = skin(rig.fin_groups(C, k, fault)), skin(rig.spine_groups(C, P[:, 0])); H = skin({('' if 'ray' not in nm else '=') + nm: w_ for nm, w_ in rig.fin_groups(C, k, fault).items()}); w = rig.median_place(C, k)[:n0]; e = np.arange(n0) >= n0 - nc
+        sw = np.ptp(A[..., 2], 0) / np.maximum(np.ptp(B[..., 2], 0), 1e-9); r = dict(root_gap_pctSL=round(float(np.linalg.norm(A - B, axis=-1)[:, :nc].max() / m * 100), 4)); ok = r['root_gap_pctSL'] < 0.3
+        ray = np.linspace(0, max(int(md['rays']) - 1, 1), nc); sp = ray <= int(md['spines']) - 1 + 1e-9
+        if md['spines'] and sp.any(): r['spine_sway'] = round(float(sw[e][sp].max()), 3); ok = ok and r['spine_sway'] <= RG4_SPINE_MAX
+        soft = e & (w > 0.9)
+        if soft.any():
+            D = A - H; j = np.nonzero(soft)[0]; v = j[np.argmax(np.ptp(D[:, j, 2], 0))]; rt = B[:, v % nc]
+            G = A.reshape(len(A), -1, nc, 3); ln = np.linalg.norm(np.diff(G, axis=1), axis=-1).sum(1)[:, soft[-nc:]]; ln0 = np.linalg.norm(np.diff(P.reshape(-1, nc, 3), axis=0), axis=-1).sum(0)[soft[-nc:]] * m
+            r.update(edge_lean=round(float(np.ptp(D[:, v, 2]) / max(np.ptp(rt[:, 2]), 1e-9)), 3), edge_lag_turns=round(_lag(rt, D[:, v]), 4), ray_len_change=round(float(np.abs(ln / ln0 - 1).max()), 4))
+            ok = ok and RG4_LEAN[0] <= r['edge_lean'] <= RG4_LEAN[1] and r['edge_lag_turns'] >= RG_LAG_MIN and r['ray_len_change'] <= PR6_LEN_TOL
+        r['pass'] = bool(ok); rows[k] = r
+    return dict(RG4_median=rows, RG4_pass=all(r['pass'] for r in rows.values())) if rows else {}
+
+
 def rig_checks(C, V, Wt, bone_list, SW, fin_fault=None, head=None):
     """RG1-RG3 on the swim clip (numpy, the skinning an engine does):
     RG1  the head is rigid: no vertex ahead of the head's end moves against the head bone (linear blend skinning of the body weights
@@ -307,7 +362,8 @@ def rig_checks(C, V, Wt, bone_list, SW, fin_fault=None, head=None):
     R['RG2_paired'] = rows2; R['RG2_pass'] = all(r['pass'] for r in rows2.values())
     R.update(fan_stroke_check(C, V, M, bj, Wt, par))                 # a fish with no paired fins has none to flex
     R['RG3_caudal'] = rows3; R['RG3_pass'] = bool(rows3) and all(r['pass'] for r in rows3.values())
-    R['RG_pass'] = bool(R['RG1_pass'] and R['RG2_pass'] and R['RG3_pass'])
+    R.update(median_check(C, M, bj, fin_fault))
+    R['RG_pass'] = bool(R['RG1_pass'] and R['RG2_pass'] and R['RG3_pass'] and R.get('RG4_pass', True))
     return R
 
 
@@ -366,8 +422,9 @@ def clips(C, V, raw_record, bone_list, checks=None, fin_fault=None):
     swim = body_frames(R, M)
     # the fin chains trail the body: delays in beats from the engine's own gait data, where it carries them
     fl = G.get('finLife', {}); lag_p = float(g.get('pecLag', PAIRED_LAG_DEG)) / 360.0; lag_c = float((g.get('finLife') or fl).get('tailLag', CAUDAL_LAG))
-    lag = {b['fin']: (lag_p if b['fin'].startswith(rig.PAIRED) else lag_c) for b in bone_list if b.get('fin')}
-    flex = {k: (PAIRED_FLEX if k.startswith(rig.PAIRED) else CAUDAL_FLEX) * (0.0 if fin_fault == 'board' else 1.0) for k in lag}
+    med = {b['fin'] for b in bone_list if b.get('median')}
+    lag = {b['fin']: (lag_p if b['fin'].startswith(rig.PAIRED) else MED_DELAY if b['fin'] in med else lag_c) for b in bone_list if b.get('fin')}
+    flex = {k: (PAIRED_FLEX if k.startswith(rig.PAIRED) else MED_GAIN if k in med else CAUDAL_FLEX) * (0.0 if fin_fault == 'board' else 1.0) for k in lag}
     body_swim = swim; swim, fin_meas = fin_lag(swim, C, bone_list, lag, flex, active=fin_fault not in ('board', 'nofold'))
     # one breath at rest
     Rb0 = run_engine(M, 0.0, 0.2, 30, 0.0, breath=True); br = float(Rb0['breathRate'])
@@ -417,7 +474,8 @@ def clips(C, V, raw_record, bone_list, checks=None, fin_fault=None):
     )
     ext['rig'] = dict(head_end_SL=round(float(C['head_end']), 4) if 'head_end' in C else None, head_bone='spine_00',
                       rule='spine_00 is the rigid head (snout to head_end: the gill cover rear line, no further back than the pectoral base); the wave starts at its end. Fin chains (fin_<fin>_root.._tip, fin_caudal_root/_upper/_lower) trail the body in swim_loop: each bone points at where its tip was lag x (level + 1) / levels of a beat earlier, taking up flex of the offset, at most flex_max_deg',
-                      fin_lag_beats={k: round(v, 4) for k, v in lag.items()}, fin_flex=flex, flex_max_deg=FLEX_MAX_DEG, fin_measures=fin_meas)
+                      fin_lag_beats={k: round(v, 4) for k, v in lag.items()}, fin_flex=flex, flex_max_deg=FLEX_MAX_DEG, fin_measures=fin_meas,
+                      median_sway=dict(delay_beats=MED_DELAY, share='1 - COLOR_0.g', root='1 - COLOR_0.b', rule='a school shader without bones: z += share x z_body(s - root, phase - 2 pi delay_beats), the body wave alone at the ray\'s own root (rig.median_sway, rig.median_root)') if med else None)
     if checks:
         ext['pose_limits'] = dict(SR1_safe=checks.get('SR1_safe'), real=dict(gape_deg=checks.get('real_gape_deg'), flare_deg=checks.get('real_flare_deg')),
                                   source='creature_maker check (SR1 stylized range: largest amplitude with no crossing, fold or crush), measured on the cage with pose.py deformers, NOT on the exported 10-bone skin: treat body limits as upper bounds')

@@ -15,7 +15,7 @@ KEEP = ('GP0_rest_crossings', 'GP1_pass', 'GP1_opening_share', 'GP2_pass', 'GP2_
         'FN1_pass', 'FN1_folded_area_share', 'FN1_worst_fin', 'FN2_pass', 'FN2_outer_ray_share',
         'SIL1_pass', 'SIL1_iou', 'SIL1_head_iou', 'SIL1_body_iou', 'SIL1_note',
         'SIL2_pass', 'SIL2_front_iou', 'SIL2_top_iou', 'SIL2_note',
-        'RG_pass', 'RG1_pass', 'RG1_head_end_SL', 'RG1_head_bend_pctBL', 'RG2_pass', 'RG2_paired', 'RG3_pass', 'RG3_caudal', 'RG_bones', 'RG_note')
+        'RG_pass', 'RG1_pass', 'RG1_head_end_SL', 'RG1_head_bend_pctBL', 'RG2_pass', 'RG2_paired', 'RG3_pass', 'RG3_caudal', 'RG4_pass', 'RG4_median', 'RG_bones', 'RG_note')
 
 
 def find_records(dirs):
@@ -33,7 +33,8 @@ def one(rp, outroot, style='', quick=False, tag=''):
     n = os.path.basename(rp)[:-5]; d = os.path.join(outroot, n + tag); os.makedirs(d, exist_ok=True)
     cwd = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     cmd = [sys.executable, '-m', 'creature_maker', 'build', rp, d, '--res', '128', '--no-form'] + (['--style', style] if style else [])
-    p = subprocess.run(cmd, capture_output=True, text=True, timeout=900, cwd=cwd)
+    try: p = subprocess.run(cmd, capture_output=True, text=True, timeout=900, cwd=cwd)
+    except subprocess.TimeoutExpired: return n, dict(error='build: over 900 s')      # one stuck species does not stop the board
     if p.returncode:
         tb = [l for l in p.stderr.strip().splitlines() if l.strip()]
         where = next((l.strip()[:160] for l in reversed(tb) if 'creature_maker' in l), '')

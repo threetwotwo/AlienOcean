@@ -5,6 +5,12 @@ Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory inde
 day the milestone was reached.
 
 
+## Fish maker: back and belly fins have ray bones (22 Dec, fish thread)
+- EXP-FIN-1: a back or belly fin only followed the spine, a stiff board in the swim clip (rubric 11 Dec, motion M-c 3/20). Now one ray bone per spine bone its soft rays are rooted on (rig.median_bones), hinged on the fin's base line. In swim_loop the soft rays lean out over the body by about 0.7 of the sway at their own root, an eighth of a beat later (between trout, Drucker & Lauder 2005, and bluegill, Standen & Lauder 2005); spines ride the trunk, and a ray two fins share stays shut. Check RG4 (planted fault: fins that only follow the spine). Bone budget P7 30 -> 44 (trevally 41).
+- Schools swim without bones: the share and each vertex's distance behind its ray's root ride in COLOR_0 G and B of the fins, and creature_school.gdshader adds the same lean. Exports without the channel (all shipped today) draw as before; the trevally re-ships with the next maker lever.
+- A pectoral whose insertion would not widen when asked was rebuilt for ever: the needlefish never finished building (fins.paired_sheet). Fixed; the board now also survives a stuck species.
+- Open: the moorish idol fails RG4 (lean 0.24 under 0.35): its record files the streamer, a spine in life, as a soft ray.
+
 ## Water haze: delta-Eddington lobe, clearer water for style A (21 Dec, look thread)
 - The water's glow credited the sun's whole forward-scatter peak (Henyey-Greenstein g 0.9: g^2 = 81 % of the scattered light within a few degrees of the beam) with the lit sand across a half-space. Against an exact single-scatter integral (tools/glow_exact_check.py) that ran 1.7x on a level open ray and 3-4x next to dark rock: a veil over near shade and rock. Now delta-Eddington, the standard split for strongly forward water: the peak (f = g^2) stays on the ray (objects and glow lose light at a + b(1 - f), not a + b), and only the broad rest scatters, with g' = g/(1 + g) = 0.47 for the sun's phase and the up/down weight. The same terms in every water path (geometry fog, lagoon water rays, sky window, sea from below and above, bubbles, snow, creatures, lamp). AO_GLOW_DE=0 = old lobe.
 - With the veil per unit scatter about 1/6 of the old lobe's, style A's water goes to b(550) 0.04 (scat_k 0.20 -> 0.80): the clearest Case-1 open ocean (0.044, Morel & Maritorena 2001, Chl 0.05), still clearer than the reef range 0.09-0.27. AO_SCAT=0.2 with AO_GLOW_DE=0 = old.

@@ -690,10 +690,10 @@ def paired_sheet(form, f, sg, fault=None, info=None, _floor=None):
     if info is not None: info.update(pleat=round(pl_, 5), out_used=out_, fold=round(k, 3), rest_fold=f.get('rest_fold', 1.0), under=bool(under), give=give, cup=round(cup, 5), insertion=round(ins, 3))
     if under: V[0, :, 1] += ROOT_SINK * np.sign(form.sec(V[0, :, 0])[0] - V[0, :, 1])       # the root row goes under the skin: up into the belly,
     else: V[0, :, 2] -= sg * ROOT_SINK                                   # or in from the flank
-    if ins < 1.0 and blade_crease(V, bw, f['rays']) > PAIR_STIFF:
+    if ins < 1.0 and (_floor or 0.0) < 1.0 and blade_crease(V, bw, f['rays']) > PAIR_STIFF:
         # the blade is stiff: where the narrow insertion would crease it (the corner behind the insertion held down by the hug
         # on a flank that narrows under it) the insertion widens, a tenth of the root at a time, until the blade is flat
-        return paired_sheet(form, f, sg, fault, info, _floor=min(1.0, ins + 0.1))
+        return paired_sheet(form, f, sg, fault, info, _floor=min(1.0, max(ins, _floor or 0.0) + 0.1))      # (from the last floor too: an insertion that does not widen when asked, a needlefish's, asked for ever)
     return V
 
 
