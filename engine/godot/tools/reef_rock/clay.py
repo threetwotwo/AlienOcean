@@ -46,3 +46,19 @@ def shot(d, lo, h, eye, look, vfov, W=640, H=400, sun=(-.35, .25, .9)):
     eye = np.array(eye, float); fw = np.array(look, float) - eye; fw /= np.linalg.norm(fw); rt = np.cross(fw, [0, 0, 1.]); rt /= np.linalg.norm(rt); up = np.cross(rt, fw)
     s = np.array(sun, float); s /= np.linalg.norm(s)
     im = render(d, np.array(lo, float), h, eye, fw, rt, up, W, H, math.tan(math.radians(vfov / 2)), s, G.dirs(24).astype(np.float64)); return Image.fromarray((np.clip(im, 0, 1) ** (1 / 2.2) * 255).astype(np.uint8))
+
+
+def ring(npz, out, eye_z=1.4, dist=1.5, n=8, sea=None):
+    """A walk round the piece at a swimmer's eye height, and with `sea` again from above the water: one plain side is easily missed, and a face in it is not."""
+    from PIL import Image
+    r = np.load(npz); d = r['d'].astype(np.float32); h = float(r['h']); lo = np.array(r['lo'], float); s = np.argwhere(d[:, :, int((.2 - lo[2]) / h):].max(2) > 0) * h; cx, cy = lo[:2] + (s.min(0) + s.max(0)) / 2; R = np.ptp(s, axis=0).max() / 2
+    rows = [(lo, eye_z)] + ([(lo - [0, 0, sea], 1.6)] if sea else []); o = Image.new('RGB', (480 * (n // 2), 300 * 2 * len(rows)))
+    for j, (L, z) in enumerate(rows):
+        for i in range(n):
+            a = 2 * math.pi * (i + .3) / n; o.paste(shot(d, L, h, (cx + dist * R * math.cos(a), cy + dist * R * math.sin(a), z), (cx, cy, min(.45 * (L[2] + h * d.shape[2]), z + .4)), 40, 480, 300), (480 * (i % (n // 2)), 300 * (2 * j + i // (n // 2))))
+    o.save(out, quality=88)
+
+
+if __name__ == '__main__':   # clay.py <grown.npz> <out.jpg> [height of the sea, m]
+    import sys
+    ring(sys.argv[1], sys.argv[2], sea=float(sys.argv[3]) if len(sys.argv) > 3 else None)

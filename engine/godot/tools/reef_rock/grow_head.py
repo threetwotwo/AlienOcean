@@ -10,7 +10,7 @@ Rock here is dead coral. So nothing is cut from a block and nothing is a noise f
   4. UNDERCUT one stand of the sea lasted: waves and borers attack one level, deepest on the open side; dead undersides are attacked too,
              more the less light they get. Dead reef does not melt: it comes away block by block along its own joints (growth bands lying
              flat, cracks standing across them), so what is left is a few plain faces that meet in crisp steps, and a flat roof.
-             The same way a few blocks have gone from the rims.
+             The same way a few blocks have gone from the rims. Record key `whole` (m): no hole narrower than this is left in the middle of a wall.
   4c. GATE  a fin with a soft heart is opened from both sides (record key `gates`); stout pieces stay fused at its foot.
   5. BREAK   where a roof hangs too far past its support it snaps; the very same block lies at the foot, sunk in.
   6. WEAR    rock in the open rounds with time, broken faces are young and stay crisp, sheltered rock keeps its edges.
@@ -222,6 +222,41 @@ def closed(o, reach=4):
     o = np.asarray(o, float); W = np.array([np.roll(o, k) for k in range(-reach, reach + 1)]).max(0); W = np.array([np.roll(W, k) for k in range(-reach, reach + 1)]).min(0); return np.maximum(o, 0.25 * np.roll(W, 1) + 0.5 * W + 0.25 * np.roll(W, -1))
 
 
+def windows(d, h, wide):
+    """A single joint block gone from the middle of a wall leaves a round-cornered hole, and one hole in a rock is an eye. The sea opens stone from
+    its edges and along its beds, so a bay that is shut on both sides and narrower than `wide` (m) is filled, layer by layer: level notches stay (in
+    a layer they are a face further in), and a square corner between masses stays (a disc of radius r leaves 0.41 r of it)."""
+    from scipy import ndimage as nd
+    r = wide / 2; c = np.full(d.shape, -1.0, np.float32)
+    for k in range(d.shape[2]):
+        s = d[:, :, k] > 0
+        if s.any(): c[:, :, k] = nd.distance_transform_edt(nd.distance_transform_edt(~s) * h < r) * h - r
+    f = np.clip(c - d, 0, None) * (d < 0) * (c > 0); q = max(1, int(round(0.10 / h))); w = np.clip((nd.maximum_filter(f, (2 * q + 1,) * 3) - 0.42 * r) / 0.07, 0, 1).astype(np.float32); w = G.blur(w, q)
+    return G.redistance(d + w * np.maximum(np.clip(c, -1, 0.4) - d, 0), h, 0.4)
+
+
+def cups(d, h, z0, scale=0.075, least=0.8, rounds=40):
+    """What still reads as an eye is a cup: hollow along the wall and up the wall at once, seen at the width of a hand. A bed, a crack or a corner between
+    masses is hollow one way only. So stone comes back at the speed of the smaller of the two hollow curvatures (1/m, above `least`), until no cup is left; everything else, scoops smaller than a hand too, stays.
+    Worked out on every second cell (a hand is 3 of those) and laid on the fine stone as thickness."""
+    full, fine = d, h; m = 2 if h < 0.035 else 1; d = d[::m, ::m, ::m]; h = h * m
+    b = max(1, int(round(scale / h))); k0 = max(2, int(z0 / h)); s = d[:, :, k0:].copy(); n = np.array(s.shape)
+    for it in range(rounds):
+        g = G.blur(s, b); I = np.argwhere(np.abs(s) < 2.5 * h); I = I[(I > 1).all(1) & (I < n - 2).all(1)]; i, j, k = I.T; v = lambda a, c, e: g[i + a, j + c, k + e].astype(np.float64)
+        q = np.stack([v(1, 0, 0) - v(-1, 0, 0), v(0, 1, 0) - v(0, -1, 0), v(0, 0, 1) - v(0, 0, -1)], 1) / (2 * h); L = np.linalg.norm(q, axis=1) + 1e-6; q /= L[:, None]; c = v(0, 0, 0); M = np.zeros((len(I), 3, 3))
+        for a, e in enumerate(((1, 0, 0), (0, 1, 0), (0, 0, 1))): M[:, a, a] = (v(*e) + v(*[-t for t in e]) - 2 * c) / h ** 2
+        for a, e, t in ((0, 1, ((1, 1, 0), (1, -1, 0))), (0, 2, ((1, 0, 1), (1, 0, -1))), (1, 2, ((0, 1, 1), (0, 1, -1)))): M[:, a, e] = M[:, e, a] = (v(*t[0]) + v(*[-u for u in t[0]]) - v(*t[1]) - v(*[-u for u in t[1]])) / (4 * h * h)
+        P = np.eye(3) - q[:, :, None] * q[:, None, :]; T = P @ M @ P; tr = np.trace(T, axis1=1, axis2=2); fro = (T * T).sum((1, 2)); low = tr / 2 - np.sqrt(np.maximum(fro / 2 - tr ** 2 / 4, 0)); w = np.clip(low / L - least, 0, 12)
+        if (w > 0.4).mean() < 1e-4: break
+        f = np.zeros(s.shape, np.float32); f[i, j, k] = 0.0016 * w; s = s + G.blur(f, 1)
+        if it % 8 == 7: s = G.redistance(s, h, 0.4)
+    r = np.clip((np.arange(s.shape[2]) - 2) / 4.0, 0, 1).astype(np.float32); t = np.zeros(d.shape, np.float32); t[:, :, k0:] = np.maximum(s - d[:, :, k0:], 0) * (np.abs(d[:, :, k0:]) < 0.35) * r
+    for ax in range(3 if m == 2 else 0):   # back to the fine cells, linear between the coarse ones
+        n = full.shape[ax]; i = np.arange(n) // 2; j = np.minimum(i + 1, t.shape[ax] - 1); odd = np.arange(n) % 2 == 1; c = np.take(t, i, ax); e = np.take(t, j, ax); sh = [1, 1, 1]; sh[ax] = n
+        t = np.where(odd.reshape(sh), (c + e) * 0.5, c).astype(np.float32)
+    return G.redistance(full + t, fine, 0.4)
+
+
 def blocks_off(d, lo, h, own, A, j, seed, dip=None, tops=False):
     """Step 4b. Where rock has been lost (A, m) the face left behind is made of the joint blocks' own plain faces: inside one block the surface
     is one plane, the best plane through the worn face there, a little proud or short of its neighbours. A block takes at most `keep` from
@@ -364,6 +399,7 @@ def grow(rec, seed, h=0.02, log=print):
     if j.get('plane', 0): t = blocks_off(d, lo, h, np.zeros(O.shape, np.int64), G.blur(lost, 1), dict(j, size=j.get('swell', 0.55), tall=0.5, keep=0.035, fill=0.02), seed + 27, None, True)[0]; d = d * keep + t * (1 - keep)
     for q in range(3): e = np.pad(d, [(1, 1) if q == w else (0, 0) for w in range(3)], 'edge'); d = (0.25 * np.take(e, range(0, d.shape[q]), q) + 0.5 * d + 0.25 * np.take(e, range(2, d.shape[q] + 2), q)).astype(np.float32)
     d = G.redistance(one_body(d, h), h, 0.4)   # a joint is a line, not a row of cells: under one cell of smoothing takes the stitches out of the steps
+    if rec.get('whole'): d = np.where(shield > 0.2, d, windows(d, h, rec['whole'])).astype(np.float32); d = G.redistance(d, h, 0.4)
     log('undercut %.1f s' % (time.time() - t0))
     # 5. break
     young = np.zeros(F.shape, np.float32); blocks = []
@@ -411,6 +447,7 @@ def grow(rec, seed, h=0.02, log=print):
     lip = 0.5 * rec.get('lip', 0.06); thin = G.redistance(d - lip, h, 0.4) + lip; d = G.redistance(one_body(np.minimum(d, thin + 0.012), h), h, 0.4); d[:, :, 0] = -h   # skins and splinters thinner than `lip` do not last a season
     # a wing too thin for its reach snaps off (Unreal-era arch rule, islets.js minThick): what a ball of half `snap` cannot enter goes, down to 4 cm from what it can; ordinary edges lose less than that and stay crisp
     ball = 0.5 * rec.get('snap', 0); stout = G.redistance(np.minimum(d, G.redistance(d - ball, h, 0.5) + ball + 0.04), h, 0.4); held3 = np.clip(shield * 2, 0, 1); d = np.where(held3 > 0.5, d, stout).astype(np.float32); d = G.redistance(one_body(d, h), h, 0.4); d[:, :, 0] = -h
+    if rec.get('whole'): d = cups(d, h, sand + 0.1 - lo[2]); d[:, :, 0] = -h
     return dict(d=d, lo=lo, h=h, owner=O, young=young, crack=crack, cols=np.array(cols), clone=np.array(clone))
 
 

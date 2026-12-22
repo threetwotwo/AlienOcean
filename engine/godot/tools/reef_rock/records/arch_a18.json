@@ -1,5 +1,5 @@
 {
- "name": "v8_head_arch_g6",
+ "name": "v8_head_arch_g7",
  "seed": 1,
  "top": 5.6,
  "outline": [
@@ -333,12 +333,12 @@
   {
    "id": "T4 west step",
    "at": [
-    -0.35,
-    -0.35
+    -0.3,
+    -0.2
    ],
-   "r": 0.95,
+   "r": 1.0,
    "stand": 4.2,
-   "z": 2.6,
+   "z": 2.3,
    "ku": 2.3,
    "kd": 1.8,
    "dish": -0.08,
@@ -365,6 +365,42 @@
    "late": true,
    "n": 6,
    "rim": 0.1
+  },
+  {
+   "id": "W west bench",
+   "at": [
+    0.75,
+    -2.0
+   ],
+   "r": 1.25,
+   "stand": 1.5,
+   "n": 6,
+   "z": 0.9,
+   "ku": 1.2,
+   "kd": 1.5,
+   "rim": 0.1,
+   "dish": -0.05,
+   "tilt": 0.1,
+   "clone": 900,
+   "late": true
+  },
+  {
+   "id": "T6 the back, between the stacks",
+   "at": [
+    0.5,
+    0.3
+   ],
+   "r": 1.05,
+   "stand": 3.5,
+   "n": 6,
+   "z": 2.4,
+   "ku": 2.2,
+   "kd": 1.8,
+   "rim": 0.1,
+   "dish": -0.08,
+   "tilt": 0.1,
+   "clone": 900,
+   "late": true
   }
  ],
  "gates": [
@@ -471,7 +507,7 @@
  "joints": {
   "size": 1.15,
   "tall": 0.7,
-  "bite": 0.4,
+  "bite": 0.2,
   "step": 0.05,
   "keep": 0.16,
   "from": 0.05,
@@ -484,12 +520,14 @@
   "from": 0.3
  },
  "pits": {
-  "deep": 0.34,
+  "deep": 0.26,
   "sizes": [
-   0.18,
-   0.12,
-   0.08
+   0.11,
+   0.08,
+   0.055
   ]
  },
- "sea": 2.4
+ "sea": 2.4,
+ "bay": true,
+ "whole": 0.8
 }
