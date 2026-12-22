@@ -228,7 +228,7 @@ on purpose (the critic asked for a broad band); lever band outer edge.
   but the form is wrong. R4: the superellipsoid METHOD is the root (same fault twice) -> reuse 0.10's frag_piece/branch_piece forms,
   band from rock feet only (not crags), D max ~15 cm, cover only in the first 0.4 m. Ask Fable before another rubble round.
 
-## The floor in the game (game_floor.py 0.1.0, 22 Dec 2026)
+## The floor in the game (game_floor.py 0.2.0, 22 Dec 2026)
 Key frame parity (project files plans/look/keyframe_parity_dec22/PLAN.md): the ceiling stands on floor 0.8.0, the game drew its smooth sand tiles.
 - Build (the 0.8.0 generator is commit 320203a; put its tools/floor in a folder of its own, FLOOR08 below):
       python3 FLOOR08/layered_floor.py engine/godot/world_dress/lagoon_v8.json <style_nemo pieces> --out /tmp/floor08 --knolls drop --bounds=-19,-8,24,40
@@ -240,4 +240,8 @@ Key frame parity (project files plans/look/keyframe_parity_dec22/PLAN.md): the c
 - floor_hard is NOT drawn as rock: with plates.glb present the rig draws it as coarse sand (rig_floor.py pavc = hashc), so the pavement seen in the ceiling is
   the plates. Its heights are in the sand. The rig's coarse-sand tint (key view 42 % of the floor) has no counterpart in the game's sand paint yet.
 - Pack for layout 0.4.26: key view pavement .271, rubble .029 (ceiling .317, .026; bar 20 %); sand within 3 mm near the cameras; no stone or plate rim over
-  the sand; colonies on hard ground 26 of 26; 294k triangles, 223k more than the nine tiles it replaces. Checked by engine/godot/tests/test_layered_floor.gd.
+  the sand; colonies on hard ground 26 of 26; 293k triangles more than the nine tiles it replaces. Checked by engine/godot/tests/test_layered_floor.gd.
+- 0.2.0, from the first key frame: (1) kf_coral_rubble (laid on the old sand banks) hung in the air under the key ledge: its 56 pieces are laid again one by
+  one on this floor (coral_rubble.glb) and the dress item is not built; the float check covers them; (2) the rocks' painted sand film (seat_y, a level band)
+  hung over the lower sand as a pale wall: off with this floor; (3) faceted sand on steep banks near the camera: normals of the drawn mesh instead of the
+  5 cm field's, and the near error bar 4 -> 1 mm.

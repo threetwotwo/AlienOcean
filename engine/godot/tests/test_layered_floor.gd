@@ -98,6 +98,8 @@ func _run() -> void:
 	check("LF3 rocks and cameras stay put", dy <= 0.001 and dc <= 0.001, "rocks %.4f m, cameras %.4f m" % [dy, dc])
 	check("LF4 no skirts or stand-in knolls", skirts == 0, str(skirts))
 	check("LF5 colonies on hard ground", on_sand.is_empty(), "%d of %d %s" % [nh - on_sand.size(), nh, str(on_sand)])
-	check("LF6 nothing hangs over the sand", float(st.checks.plates_float_max_m) <= 0.01 and float(st.checks.rubble_float_max_m) <= 0.01, "plates %.3f, rubble %.3f m (measured by the builder)" % [st.checks.plates_float_max_m, st.checks.rubble_float_max_m])
-	check("LF7 triangles as stamped", int(fl.stats.tris) == int(st.sand_tris + st.plates_tris + st.rubble_tris), "%d drawn, %d more than the tiles it replaces" % [fl.stats.tris, st.added_tris])
+	var fl_m := {}
+	for h in st.hard: fl_m[h] = float(st.checks[String(h).get_basename() + "_float_max_m"])
+	check("LF6 nothing hangs over its bed", fl_m.values().max() <= 0.01, "%s m (measured by the builder)" % str(fl_m))
+	check("LF7 triangles as stamped", int(fl.stats.tris) == int(st.sand_tris + st.plates_tris + st.rubble_tris + st.get("coral_rubble_tris", 0)), "%d drawn, %d more than the tiles it replaces" % [fl.stats.tris, st.added_tris])
 	print("RESULT %s" % ("PASS" if fails == 0 else "FAIL %d" % fails)); quit(1 if fails else 0)

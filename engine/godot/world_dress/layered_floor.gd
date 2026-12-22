@@ -1,8 +1,8 @@
-## Layered floor 0.1.0 (lagoon floor thread, 22 Dec 2026): the built lagoon floor (tools/floor/layered_floor.py: sand with relief, limestone
+## Layered floor 0.2.0 (lagoon floor thread, 22 Dec 2026): the built lagoon floor (tools/floor/layered_floor.py: sand with relief, limestone
 ## plates, rubble) in place of the level's smooth sand tiles, from a pack written by tools/floor/game_floor.py. Off unless GameRoot is told
 ## (AO_FLOOR_LAYERS=1, or a pack folder).
 ##   - sand_*.glb   drawn in the level's own ground material; the level tiles it covers are taken out;
-##   - plates.glb, rubble.glb   hard pieces in the dress rocks' material (DressCell.rock_material), vertex paint + near grain;
+##   - plates.glb, rubble.glb, coral_rubble.glb   hard pieces in the dress rocks' material (DressCell.rock_material), vertex paint + near grain;
 ##   - every piece collides with its own drawn mesh (the pack is exact to 5 cm where it matters; no second set of shapes to drift).
 ## Rocks and cameras stand on the LEVEL's ground: the pack's relief was built round rocks standing there (game_floor.py "rock fit"). So the
 ## covered tiles' collision stays, on its own layer (LEVEL_GROUND), until the dress is seated; then release() frees it.
@@ -35,9 +35,9 @@ static func lay(dir: String, lagoon: Node3D, dress: DressCell, ground: Material)
 	var f := LayeredFloor.new(); f.name = "LG_floor_layers"; f.stamp = st; lagoon.add_child(f)
 	f._take_out_tiles(lagoon)
 	f._hard = Node3D.new(); f._hard.name = "RockPavement"; lagoon.add_child(f._hard)   # beside the sand, not under it: whatever asks a collider's path "is this floor sand?" (shell beds, shot masks) must see rock
+	dress.stand_on(st)
 	for nm in st.sand: f._piece(dir.path_join(nm), f, ground, false)
-	for nm in ["plates.glb", "rubble.glb"]: f._piece(dir.path_join(nm), f._hard, dress.rock_material(), true)
-	dress.layered_floor = st
+	for nm in st.hard: f._piece(dir.path_join(nm), f._hard, dress.rock_material(), true)
 	print("LAYERED FLOOR ", dir, " ", f.stats)
 	return f
 

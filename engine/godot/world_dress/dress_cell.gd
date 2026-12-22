@@ -219,8 +219,7 @@ func _detail_material(key: String) -> ShaderMaterial:
 
 ## The dress rocks' material for hard ground that has vertex paint only (LayeredFloor's plates and rubble).
 func rock_material() -> ShaderMaterial:
-	var m := _detail_material("rock"); m.set_shader_parameter("skirt_k", 0.0)
-	return m
+	return _detail_material("rock")
 
 func _material_for(kind: String, p := "") -> Material:
 	var bm := _baked_material(p) if p != "" else null
@@ -238,7 +237,7 @@ func build() -> void:
 	var opts := OS.get_environment("AO_DRESS_OPT").split(",", false)   # optional item groups ("opt" in the manifest), off unless named: trial levers wait for a blind pairwise win before they draw by default
 	for it in manifest.get("items", []):
 		if it.has("opt") and not (String(it.opt) in opts): continue
-		if not layered_floor.is_empty() and String(layered_floor.drop_role) in String(it.get("role", "")): continue
+		if not layered_floor.is_empty() and (String(layered_floor.drop_role) in String(it.get("role", "")) or String(it.p) in layered_floor.drop_pieces): continue
 		_add(it, String(it.p))
 		if it.has("with"):   # companion pieces sharing the item's transform (sand skirt, rubble foot): one name or a list
 			var w = it["with"]
@@ -318,9 +317,14 @@ func _aabb_world(holder: Node3D) -> AABB:
 ## creatures): 18 Dec an aquarium table coral was seated 3.37 m up on the manta blockout swimming over it at build time.
 const GROUND_MASK := 1
 ## The stamp of the built floor laid under this dress (LayeredFloor.lay), or empty. That floor brings its own rock feet and hard ground, so its
-## drop_kinds (sand skirts) and drop_role (stand-in knolls) are not built; and since it was built round rocks standing on the level's
+## drop_kinds (sand skirts), drop_role (stand-in knolls) and drop_pieces (loose rubble, laid again on it) are not built; and since it was built round rocks standing on the level's
 ## ground, everything but the hard-seated colonies and the grass is seated on that (LayeredFloor.LEVEL_GROUND), as are the cameras.
 var layered_floor := {}
+## Before build(). The painted sand film at a piece's foot goes too: it is a level band over the level's ground, and this floor has relief (under
+## the key ledge the sand lies 15 cm lower, and the band hung over it as a pale wall).
+func stand_on(stamp: Dictionary) -> void:
+	layered_floor = stamp; skirt_k = 0.0; _seabed.set_shader_parameter("skirt_k", 0.0)
+
 func _seat_mask(e: Dictionary) -> int:
 	return GROUND_MASK if layered_floor.is_empty() or e.kind == "grass" or String(e.item.get("seat", "")) == "hard" else LayeredFloor.LEVEL_GROUND
 var _moved := {}

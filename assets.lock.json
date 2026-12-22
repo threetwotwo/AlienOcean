@@ -11706,87 +11706,94 @@
    "built_by": "kf_paint v112 hold3 (coral shapes, lead: hero plate albedo h13 s.8 v.92 for frame h30 s.40)"
   },
   {
+   "path": "engine/godot/assets/world/lagoon_floor/coral_rubble.glb",
+   "md5": "67217489ccecfd14c1a518bccc9b91ee",
+   "bytes": 2135896,
+   "store": "project files assets/world/lagoon_floor/v08_l0426_r3/",
+   "built_by": "tools/floor/game_floor.py"
+  },
+  {
    "path": "engine/godot/assets/world/lagoon_floor/floor.json",
-   "md5": "1df43a5daec4b3ad2578c3864d5e701e",
-   "bytes": 1697,
-   "store": "project files assets/world/lagoon_floor/v08_l0426/",
+   "md5": "8c0517df30088ec546ed9393c9aa9eb0",
+   "bytes": 1978,
+   "store": "project files assets/world/lagoon_floor/v08_l0426_r3/",
    "built_by": "tools/floor/game_floor.py"
   },
   {
    "path": "engine/godot/assets/world/lagoon_floor/plates.glb",
    "md5": "ef15f02dbcbbec53eb4876071b497929",
    "bytes": 1595472,
-   "store": "project files assets/world/lagoon_floor/v08_l0426/",
+   "store": "project files assets/world/lagoon_floor/v08_l0426_r3/",
    "built_by": "tools/floor/game_floor.py"
   },
   {
    "path": "engine/godot/assets/world/lagoon_floor/rubble.glb",
    "md5": "5c5077e6cc598a3fa2a19fce89b51acc",
    "bytes": 1247260,
-   "store": "project files assets/world/lagoon_floor/v08_l0426/",
+   "store": "project files assets/world/lagoon_floor/v08_l0426_r3/",
    "built_by": "tools/floor/game_floor.py"
   },
   {
    "path": "engine/godot/assets/world/lagoon_floor/sand_1_1.glb",
-   "md5": "cbacdf89e542edf6470443cf22bd6e7c",
-   "bytes": 261016,
-   "store": "project files assets/world/lagoon_floor/v08_l0426/",
+   "md5": "b9cc1f76ded869ad66c8417f0c930cbe",
+   "bytes": 280432,
+   "store": "project files assets/world/lagoon_floor/v08_l0426_r3/",
    "built_by": "tools/floor/game_floor.py"
   },
   {
    "path": "engine/godot/assets/world/lagoon_floor/sand_1_2.glb",
-   "md5": "13a843070d0cec651458b4aeeab63335",
-   "bytes": 393596,
-   "store": "project files assets/world/lagoon_floor/v08_l0426/",
+   "md5": "75cbb44bcb8f307eff69544ea2f95b16",
+   "bytes": 445844,
+   "store": "project files assets/world/lagoon_floor/v08_l0426_r3/",
    "built_by": "tools/floor/game_floor.py"
   },
   {
    "path": "engine/godot/assets/world/lagoon_floor/sand_1_3.glb",
-   "md5": "1bd55697b208f66ea10d5e32eb48b510",
-   "bytes": 211196,
-   "store": "project files assets/world/lagoon_floor/v08_l0426/",
+   "md5": "b8ad6ec5c2b78e361ae13798bc790e20",
+   "bytes": 211212,
+   "store": "project files assets/world/lagoon_floor/v08_l0426_r3/",
    "built_by": "tools/floor/game_floor.py"
   },
   {
    "path": "engine/godot/assets/world/lagoon_floor/sand_2_1.glb",
-   "md5": "4cfcec2e7dec4b835c75e387f3de0fb7",
-   "bytes": 684584,
-   "store": "project files assets/world/lagoon_floor/v08_l0426/",
+   "md5": "f75c397645fd493ee5513f4192badaf1",
+   "bytes": 837720,
+   "store": "project files assets/world/lagoon_floor/v08_l0426_r3/",
    "built_by": "tools/floor/game_floor.py"
   },
   {
    "path": "engine/godot/assets/world/lagoon_floor/sand_2_2.glb",
-   "md5": "24dae8cbebb9e68e1ed095d670308b6a",
-   "bytes": 1856172,
-   "store": "project files assets/world/lagoon_floor/v08_l0426/",
+   "md5": "ccf9948ba8324a876b7be91bbc1e5bf2",
+   "bytes": 2877360,
+   "store": "project files assets/world/lagoon_floor/v08_l0426_r3/",
    "built_by": "tools/floor/game_floor.py"
   },
   {
    "path": "engine/godot/assets/world/lagoon_floor/sand_2_3.glb",
-   "md5": "81d3705031a49729c433ed2238e28766",
-   "bytes": 479924,
-   "store": "project files assets/world/lagoon_floor/v08_l0426/",
+   "md5": "3e4d97130240321a3e59babdfa11e2a8",
+   "bytes": 622652,
+   "store": "project files assets/world/lagoon_floor/v08_l0426_r3/",
    "built_by": "tools/floor/game_floor.py"
   },
   {
    "path": "engine/godot/assets/world/lagoon_floor/sand_3_1.glb",
-   "md5": "bb3ec3745b79d785ad67108c66d16320",
-   "bytes": 226916,
-   "store": "project files assets/world/lagoon_floor/v08_l0426/",
+   "md5": "e2bf8899e59dab872fe1b5cfd90fa148",
+   "bytes": 232812,
+   "store": "project files assets/world/lagoon_floor/v08_l0426_r3/",
    "built_by": "tools/floor/game_floor.py"
   },
   {
    "path": "engine/godot/assets/world/lagoon_floor/sand_3_2.glb",
-   "md5": "653ac5f0f6a90c39738f5f6a2434ed1b",
-   "bytes": 566312,
-   "store": "project files assets/world/lagoon_floor/v08_l0426/",
+   "md5": "1e3e2ac5764a5d2fea53ccd205b72813",
+   "bytes": 991316,
+   "store": "project files assets/world/lagoon_floor/v08_l0426_r3/",
    "built_by": "tools/floor/game_floor.py"
   },
   {
    "path": "engine/godot/assets/world/lagoon_floor/sand_3_3.glb",
-   "md5": "ec1855db12c8ba54045c6dbbbd8fb537",
-   "bytes": 224800,
-   "store": "project files assets/world/lagoon_floor/v08_l0426/",
+   "md5": "bd593a1d13aae07d2e23135d022a245f",
+   "bytes": 242124,
+   "store": "project files assets/world/lagoon_floor/v08_l0426_r3/",
    "built_by": "tools/floor/game_floor.py"
   }
  ]
