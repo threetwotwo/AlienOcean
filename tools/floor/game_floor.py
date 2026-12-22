@@ -33,6 +33,7 @@ FIT_M = 1.0           # m: rock fit eases out over this from a rock's foot
 TOL = (0.001, 0.012)  # m: height error allowed near a camera of the manifest / from TOL_R[1] on
 TOL_FOOT, FOOT_R = 0.003, (0.25, 0.8)   # sand error (m) within the first distance of any plate or rock, easing to TOL's far value at the second
 REPOSE = 0.62             # tan(32 deg), wet carbonate sand
+TOL_OPEN, OPEN_R = 0.025, (3.0, 8.0)     # open sand away from any rock: its swells are metres long, a 2.5 cm error does not show
 HARD_CELL_M = 6.0          # hard pieces are drawn in squares this wide (write_groups)
 SCOUR_M, SCOUR_L = 0.04, 0.18   # m: --lip, the step a down-current rim gets, over this length
 DRIFT_M, LAP_M, BANK_L, SEAT_M = 0.012, 0.15, 0.4, 0.25
@@ -274,7 +275,8 @@ def main():
     lx, ly = W.to_layout(XX, ZZ); de = np.min([np.hypot(lx - e[0], ly - e[1] - 2.0) for e in eyes], 0)   # 2 m in front: what a camera at 1 m sees
     tol = TOL[0] + (TOL[1] - TOL[0]) * sstep(*TOL_R, de)
     foot = ndimage.distance_transform_edt(~((plate > sand - 0.02) | (rock > -5))) * G.r       # wherever a swimmer can stop: the sand meets hard ground as finely as in front of a camera
-    keep = sand_points(H, X0, Z0, np.minimum(tol, TOL_FOOT + (TOL[1] - TOL_FOOT) * sstep(*FOOT_R, ndimage.map_coordinates(foot, G.ij(lx, ly), order=1, mode='constant', cval=9.0))))
+    far = ndimage.map_coordinates(foot, G.ij(lx, ly), order=1, mode='constant', cval=99.0); tol = np.maximum(tol, np.where(de > TOL_R[1], TOL_OPEN * sstep(*OPEN_R, far), 0))
+    keep = sand_points(H, X0, Z0, np.minimum(tol, TOL_FOOT + (TOL[1] - TOL_FOOT) * sstep(*FOOT_R, far) + TOL_OPEN * sstep(*OPEN_R, far)))
     if a.lag:
         paint, k = lag_paint(fz); k = 1 - edge * (1 - k); gi = G.ij(lx, ly); at = lambda A: ndimage.map_coordinates(A, gi, order=1, mode='nearest')
         inside = (lx > G.x0) & (lx < G.x1) & (ly > G.y0) & (ly < G.y1); K = np.where(inside, at(k), 1.0); PC = np.stack([at(paint[..., q] * (1 - k)) for q in range(3)], -1) / np.maximum(1 - K, 1e-3)[..., None]

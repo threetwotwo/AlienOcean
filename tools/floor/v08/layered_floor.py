@@ -567,6 +567,8 @@ def build(man, pdir, out, res=0.05, bounds=None, seed=1, knolls='drop', log=prin
         near_cam = min(math.hypot(c[0] - fx, c[1] - fy) for c in cam_at) < 4.0
         # r8 (critic r7: too few, too even): dense at the contact, gone within ~0.5 m, spread along the foot +-0.9 m
         tiers = ((2, 3, 0.24, 0.32, 0.0, 0.12), (6, 9, 0.09, 0.14, 0.0, 0.30), (14, 20, 0.03, 0.05, 0.03, 0.5) if near_cam else (0, 0, 0, 0, 0, 0))
+        if it not in named:   # a small head sheds less: counts and sizes follow its radius (1 m = the full apron)
+            q_ = min(1.0, r_eq[lb]); tiers = tuple((max(1, round(a_ * q_)), max(1, round(b_ * q_)), c_ * (0.5 + 0.5 * q_), e_ * (0.5 + 0.5 * q_), f_, g_) for a_, b_, c_, e_, f_, g_ in tiers[:2])
         kfoot = ks[np.hypot(Ex[ks] - fx, Ey[ks] - fy) < 0.9]
         for ti_, (n_lo, n_hi, L_lo, L_hi, d_lo, d_hi) in enumerate(tiers):
             for _ in range(arr.randint(n_lo, n_hi)):
