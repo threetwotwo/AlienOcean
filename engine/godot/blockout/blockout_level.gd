@@ -2,7 +2,7 @@
 ## stand in for the real ones, and where she starts. GameRoot.kit_level hands it the record (a sandbox's profile.json), so a level
 ## to test an idea is data, never a script. Record ("kit-level/1"), metres, x east / y north / z up from the level's middle,
 ## z 0 = the water's surface:
-##   ground   {file, nx, ny, x0, y0, cell}: heights in cm, int16 little endian, base64 in a text file beside the record, south row first
+##   ground   {file, nx, ny, x0, y0, cell, trail = [[x, y, half width], ...] pale moving sand}: heights in cm, int16 little endian, base64 in a text file beside the record, south row first
 ##   shapes   [[kind, {params}, [x, y, z or null = on the ground], yaw degrees], ...]     kinds: blockout_kit.gd
 ##   colonies [{doing, second (what it does once it knows her), kind, species, label, at: [[x, y], ...], size, coral: [x, y, radius, height] (fish), flow_deg, params, seed}]
 ##   visitors [{doing, second, rolls, scale, species, label, route: [[x, y, z], ...], station: index, start_m, params}]
@@ -43,6 +43,7 @@ static func build(parent: Node3D, rec: Dictionary, surface_y: float) -> Dictiona
 			var cm := raw.decode_s16((j * nx + i) * 2)
 			h[(ny - 1 - j) * nx + i] = NAN if cm == -32768 else cm * 0.01 + surface_y        # -32768 = a hole: no ground there (a cave's mouth)
 	var fp := {"nx": nx, "nz": ny, "cell": float(g.cell), "x0": float(g.x0), "z0": -(float(g.y0) + (ny - 1) * float(g.cell)), "h": h}
+	if g.has("trail"): fp.trail = g.trail.map(func(q): return [q[0], -q[1], q[2]])
 	Kit.build(parent, "heightfield", fp)
 	var height := func(x: float, z: float) -> float: return Kit.field_height(fp, x, z)
 	for s in rec.get("shapes", []):
@@ -68,7 +69,7 @@ static func build(parent: Node3D, rec: Dictionary, surface_y: float) -> Dictiona
 			elif c.kind == "roof":                # at: [x, y, z], hiding = pressed up into the dark, off to one side
 				var q := world(a, surface_y); homes.append(q); covers.append(q + Vector3(0.9 * sin(x * 7.0), 0.45, 0.9 * cos(y_ * 7.0)))
 			else:
-				var p := Vector3(x, height.call(x, z), z); homes.append(p); covers.append(p)
+				var p := Vector3(x, float(a[2]) + surface_y if a.size() > 2 else height.call(x, z), z); homes.append(p); covers.append(p)
 		var n = Colony.new()
 		var fd := deg_to_rad(float(c.get("flow_deg", 90.0)))      # compass: where the water comes from
 		n.setup(c.kind, homes, covers, int(c.get("seed", 1)), {"species": c.species, "label": c.label, "size": float(c.get("size", 0.7)), "flow": Vector3(sin(fd), 0, -cos(fd)), "doing": c.get("doing", "feeding"), "second": c.get("second", ""), "params": c.get("params", {})})
