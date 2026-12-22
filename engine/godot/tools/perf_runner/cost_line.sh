@@ -7,6 +7,7 @@
 #   project files plans/perf/cost_line/6e84fa7/cost_line.json (6 Dec: Quality 35.7 ms, Performance 17.5 ms).
 # Exit: 0 = no bar crossed (or no base), 1 = a bar crossed (see cost_line.md), 2 = a run failed.
 set -u
+export GALLIVM_PERF=${GALLIVM_PERF:-no_aos_sampling}   # cloud renderer: without it Godot loses most of the bounce light (CHANGELOG 22 Dec); no effect on a real GPU
 cd "$(dirname "$0")/../.."
 OUT=${1:?out dir}; BASE=${2:-}
 mkdir -p "$OUT"; OUT="$(cd "$OUT" && pwd)"

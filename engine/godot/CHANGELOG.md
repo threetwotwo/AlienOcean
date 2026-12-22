@@ -1,5 +1,10 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (22 Dec 2026, made against drawn): the plain trevally's rows leave the known list
+- Since PR 414 the game draws the style A trevally; the old fish and its 5 losses are gone. Up close (1.5 m) the new one matches its file.
+- Red on a new, unlisted loss: at 5 m its paint keeps 0.55 of its variety and 0.32 of its detail, so back and belly run together and the eye and spots
+  go. Cause: px_small_bias 2 (fish/creature_school_mesh.gd, round A3, against speckle). With it at 0 the fish passes (0.91, 0.77). Fish thread decides.
+
 ## 0.6.0-dev (22 Dec 2026, fish thread): a plain run draws the style A fish
 - fish/creature_school_mesh.gd style() read the AO_STYLE variable itself, so since style A became the default (PR 353, variable unset)
   every plain run loaded the pre-flip trevally export and its light model; only renders that set AO_STYLE=nemo showed the style A

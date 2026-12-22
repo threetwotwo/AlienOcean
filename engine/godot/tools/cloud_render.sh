@@ -4,6 +4,7 @@
 # Usage: tools/cloud_render.sh turnaround <in.glb> <out_dir> [size]     7-view turnaround + contact sheet
 #        tools/cloud_render.sh test                                       headless logic tests (no renderer)
 set -e
+export GALLIVM_PERF=${GALLIVM_PERF:-no_aos_sampling}   # cloud renderer: without it Godot loses most of the bounce light (CHANGELOG 22 Dec); no effect on a real GPU
 cd "$(dirname "$0")/.."
 G=${GODOT:?set GODOT to the Godot binary}
 case "$1" in

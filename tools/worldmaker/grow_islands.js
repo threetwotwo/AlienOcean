@@ -2,7 +2,7 @@
 // Grow outer islands (22 Dec 2026, thread "Make the reef look good from anywhere"): an authored lagoon place stops at its last rock, so a
 // swimmer looking OUT of it sees bare sand. Patch reefs thin out: heads stand densest beside the garden and get rarer and smaller
 // with distance. This grows that field round a dress manifest from its own rock pieces and writes a new manifest.
-//   node tools/worldmaker/grow_islands.js <manifest.json> <pieces dir> <out.json> [--seed 1] [--reach 24] [--yaw 53] [--view 12] [--style nemo] [--try 8000]
+//   node tools/worldmaker/grow_islands.js <manifest.json> <pieces dir> <out.json> [--seed 1] [--reach 24] [--yaw 53] [--view 12] [--style nemo] [--try 8000] [--opt outer]
 // The process (WORLD_RULES numbers). 0.1 settled single heads: an even field of dots, no reef looks like that. Patch reefs grow as islands:
 //   founds    a founder head settles with chance exp(-d / efold), d = metres outside the garden (0..reach), efold 7 m (--efold); founders keep
 //             GAP 6 m (--gap) apart, so islands stand apart with open sand between them; the nearer the garden, the bigger the founder
@@ -12,11 +12,12 @@
 //   refused   nearer than a lane (3 m, rule 1) to any other island, on a meadow or its 1 m halo (rule 8), off the drawn floor, or inside
 //             the picture of an authored camera (cams, girl lane, school) in FRONT of anything it could hide or nearer than 12 m (--view);
 //             behind the garden the far heads may stand as silhouettes in the haze: that is the depth those pictures lack
+// --opt <name> puts the new heads in an optional group: the game draws them only with AO_DRESS_OPT=<name> (a trial on the same layout version)
 "use strict";
 const fs = require("fs"), path = require("path"), WR = require("./lib/world_rules.js"), RO = require("./lib/roam.js");
 const args = process.argv.slice(2), flag = (n, d) => { const i = args.indexOf("--" + n); return i >= 0 ? args.splice(i, 2)[1] : d; };
 const seed = +flag("seed", 1), reach = +flag("reach", 24), style = flag("style", "nemo"), tries = +flag("try", 8000), LANE = 3, HALO = 1, EFOLD = +flag("efold", 7), VIEW = +flag("view", 12), FLOOR = 49;
-const gapArg = +flag("gap", 6), yawArg = flag("yaw", 0);
+const gapArg = +flag("gap", 6), yawArg = flag("yaw", 0), optArg = flag("opt", "");
 const [man, pieces, out] = args, M = JSON.parse(fs.readFileSync(man, "utf8")), L = WR.fromManifest(man, pieces, style), R = RO.rng(seed);
 const BIG = ["v8_head_H1", "v8_head_H2", "v8_head_S24a", "v8_head_S24b"], MID = ["v8_head_S18", "v8_head_S14", "v8_pinnacle_P1", "v8_pinnacle_P2"], SMALL = ["v8_head_S09", "v8_head_N1"];
 // the pieces as this manifest uses them (name, skirt), and each one's plan radius from its mesh
@@ -41,7 +42,7 @@ let bx = [1e9, 1e9, -1e9, -1e9]; for (const p of rock) bx = [Math.min(bx[0], p[0
 const why = "grown by tools/worldmaker/grow_islands.js seed " + seed + ": outer patch reef, thins with distance from the garden (WORLD_RULES 17)";
 const refused = { far: 0, floor: 0, view: 0, lane: 0, meadow: 0 };
 const GAP = gapArg, WIDE = 10, fl = M.flow ? Math.atan2(-(M.flow[1] || 0), M.flow[0] || 1) : 0; let nIsl = 0;
-const add = (k, x, z, s, role, id) => { made.push({ p: use[k].p, at: [+x.toFixed(2), +(-z).toFixed(2), 0], rot: +(R() * 2 * Math.PI).toFixed(2), s: +s.toFixed(2), ...(use[k].with ? { with: use[k].with } : {}), role, why }); isl.push({ x, z, r: use[k].r * s, lean: use[k].lean * s, id, k }); };
+const add = (k, x, z, s, role, id) => { made.push({ p: use[k].p, at: [+x.toFixed(2), +(-z).toFixed(2), 0], rot: +(R() * 2 * Math.PI).toFixed(2), s: +s.toFixed(2), ...(use[k].with ? { with: use[k].with } : {}), role, ...(optArg ? { opt: optArg } : {}), why }); isl.push({ x, z, r: use[k].r * s, lean: use[k].lean * s, id, k }); };
 const free = (x, z, r, id) => !onFloor(x, z, r) ? "floor" : inView(x, z, r) ? "view" : gap(rock, x, z) < r + LANE || isl.some(i => i.id !== id && Math.hypot(i.x - x, i.z - z) < i.r + r + LANE) ? "lane" : gap(grass, x, z) < r + HALO ? "meadow" : null;
 for (let t = 0; t < tries; t++) {
   const x = bx[0] - reach + R() * (bx[2] - bx[0] + 2 * reach), z = bx[1] - reach + R() * (bx[3] - bx[1] + 2 * reach), d = gap(rock, x, z), u = R(), v = R(), w = R(), s = 0.8 + 0.3 * R();
