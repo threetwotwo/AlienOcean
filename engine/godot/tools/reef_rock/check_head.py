@@ -26,7 +26,7 @@ def height(m, x, y):
 
 def tops(H, cell, saddle=0.10, apart=0.5):
     """Peaks of a height map with their prominence (union by falling height)."""
-    H = np.where(H > 0.3, H, -1); idx = np.argsort(-H.ravel()); par = {}; peak = {}; out = []; n = H.shape[1]
+    H = np.where(H > 0.35 * H.max(), H, -1); idx = np.argsort(-H.ravel()); par = {}; peak = {}; out = []; n = H.shape[1]
     def find(a):
         while par[a] != a: par[a] = par[par[a]]; a = par[a]
         return a
@@ -72,12 +72,12 @@ def undercuts(m, sides=36):
     o = np.array(o); return np.minimum(o, np.minimum(np.roll(o, 1), np.roll(o, -1)))   # an undercut is at least 30 degrees wide; a gap between two rocks is not one
 
 
-def main():
+def main():   # lengths are for a head of 1.4 m radius; a smaller one is held to the same shape, not the same metres
     ap = argparse.ArgumentParser(); ap.add_argument('glb'); ap.add_argument('rec'); ap.add_argument('--max-tris', type=int, default=30000); a = ap.parse_args(); rec = json.load(open(a.rec)); m, hulls = load(a.glb); bad = []
     def say(n, ok, t): print('%-10s %s  %s' % (n, 'PASS' if ok else 'FAIL', t)); bad.append(n) if not ok else None
-    b = m.bounds; c = 0.04; X, Y = np.meshgrid(np.arange(b[0, 0], b[1, 0], c), np.arange(b[0, 1], b[1, 1], c)); H, _ = height(m, X.ravel(), Y.ravel()); T = tops(H.reshape(X.shape), c)
-    say('tops', len(T) >= 3, '%d: %s' % (len(T), ', '.join('%.2f' % t[0] for t in T))); s = straight(m); say('top edge', s[0] <= 0.505, 'longest straight run %.2f m (from %d deg)' % s)
-    u = undercuts(m); i = int(u.argmax()); far = np.array([min(abs(j - i), 36 - abs(j - i)) > 6 for j in range(36)]); say('undercut', u[i] >= 0.35 and u[far].max() <= 0.7 * u[i], 'deepest %.2f m at %d deg, best elsewhere %.2f' % (u[i], i * 10, u[far].max()))
+    b = m.bounds; c = 0.04 if np.mean(rec['outline']) > 0.8 else 0.02; X, Y = np.meshgrid(np.arange(b[0, 0], b[1, 0], c), np.arange(b[0, 1], b[1, 1], c)); H, _ = height(m, X.ravel(), Y.ravel()); k = min(1.0, float(np.mean(rec['outline'])) / 1.4); T = tops(H.reshape(X.shape), c, 0.10 * max(k, 0.4), 0.5 * k)
+    say('tops', len(T) >= (3 if rec['top'] >= 1.0 else 2), '%d: %s' % (len(T), ', '.join('%.2f' % t[0] for t in T))); s = straight(m); say('top edge', s[0] <= 0.505, 'longest straight run %.2f m (from %d deg)' % s)
+    u = undercuts(m); i = int(u.argmax()); far = np.array([min(abs(j - i), 36 - abs(j - i)) > 6 for j in range(36)]); say('undercut', u[i] >= 0.35 * k and u[far].max() <= 0.7 * u[i], 'deepest %.2f m at %d deg, best elsewhere %.2f' % (u[i], i * 10, u[far].max()))
     S = rec['seats']; ok = True; t = []
     for q in S:
         a0 = math.atan2(q['at'][1], q['at'][0]) % (2 * math.pi); r = max(0.05, min(q.get('r', 0.2), 0.15, np.interp(a0, np.radians(np.arange(0, 370, 10)), np.r_[rec['outline'], rec['outline'][0]]) - math.hypot(*q['at']) - 0.05)); th = np.arange(8) * math.pi / 4; x = q['at'][0] + np.r_[0, r * np.cos(th)]; y = q['at'][1] + np.r_[0, r * np.sin(th)]; z, n = height(m, x, y); dz = np.median(z) - q['z']; good = abs(dz) <= 0.15 and np.median(n) >= 0.75; ok &= good; t.append('%s %+.2f/%.2f%s' % (q.get('p', q.get('name', '?')), dz, np.median(n), '' if good else '!'))

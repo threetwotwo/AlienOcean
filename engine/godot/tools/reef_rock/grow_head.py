@@ -175,7 +175,19 @@ def lobes(rng, R, n, squat):
     return L
 
 
+def scaled(rec, f):
+    """The same record with every place and size of the rock times f (the lengths of the processes, joints, wear, warp, stay as they are)."""
+    r = json.loads(json.dumps(rec)); r['outline'] = [q * f for q in r['outline']]; r['top'] *= f
+    for e in r['seats'] + r['masses'] + r.get('notches', []) + r.get('breaks', []) + [r['undercut']]:
+        for k in ('at', 'to', 'z', 'r', 'stand', 'rim', 'dish', 'depth', 'half', 'sink', 'sill'):
+            if k in e: e[k] = [q * f for q in e[k]] if isinstance(e[k], list) else e[k] * f
+    return r
+
+
 def grow(rec, seed, h=0.02, log=print):
+    f = rec.get('grown_at')   # a knee-high rock is a small bommie, not a piece of a big one: it is grown f times its size and set down at its own
+    if f:
+        g = grow(dict(scaled(rec, f), grown_at=None, times=f), seed, h * f, log); return dict(g, d=g['d'] / f, lo=g['lo'] / f, h=g['h'] / f, **{'cols': g['cols']})
     t0 = time.time(); rng = np.random.default_rng(seed); th = np.radians(np.arange(0, 360, 10)); foot = np.array(rec['outline'])
     def edge(x, y): return np.interp(math.atan2(y, x) % (2 * math.pi), np.r_[th, 2 * math.pi], np.r_[foot, foot[0]])
     seats = [dict(s) for s in rec['seats']]; H = rec['top']; cols = []; lob = []; clone = []; gen = []
@@ -198,12 +210,13 @@ def grow(rec, seed, h=0.02, log=print):
             later.append((m, x, y, R)); continue
         add(x, y, z, R, m['stand'], m.get('gen', 0), ku=m.get('ku', 1.0), kd=m.get('kd', 0.8), cl=m.get('clone'), n=m.get('n', 4), rim=m.get('rim'), dish=m.get('dish'), tilt=m.get('tilt', 0.05))
     # the foot: low dead framework, wider here, narrower there, gone under the sand at its edge
+    sand = rec.get('sand', 0.0)   # where the sand really lies round this rock (m, 0 = the piece's own zero): the foot goes under there, not above it
     nb = rec.get('foot_n', 9); a0 = rng.uniform(0, 2 * math.pi)
     for i in range(nb):
         a = a0 + 2 * math.pi * (i + rng.uniform(-0.3, 0.3)) / nb; R = rng.uniform(0.34, 0.62) * min(1, foot.mean() / 1.6); e = edge(math.cos(a), math.sin(a)); r = max(e - R * rng.uniform(0.95, 1.3), 0.0)
-        add(r * math.cos(a), r * math.sin(a), rng.uniform(-0.34, -0.12), R, rng.uniform(0.02, 0.24), -1, ku=0.8, kd=0.9, cl=-1, n=3, rim=0.12, tilt=0.12)
-    add(0, 0, -0.35, foot.min() * 0.8, 0.2, -1, ku=0.8, kd=0.9, cl=-1, n=3, rim=0.15)
-    lo = np.array([-foot.max() - 0.25, -foot.max() - 0.25, -0.5]); n = np.ceil((np.array([foot.max() + 0.25, foot.max() + 0.25, H + 0.35]) - lo) / h).astype(np.int64)
+        add(r * math.cos(a), r * math.sin(a), rng.uniform(-0.34, -0.12) + sand, R, rng.uniform(0.02, 0.24) + sand, -1, ku=0.8, kd=0.9, cl=-1, n=3, rim=0.12, tilt=0.12)
+    add(0, 0, -0.35 + sand, foot.min() * 0.8, 0.2 + sand, -1, ku=0.8, kd=0.9, cl=-1, n=3, rim=0.15)
+    times = rec.get('times', 1.0); lo = np.array([-foot.max() - 0.25, -foot.max() - 0.25, -0.5 if times == 1 else -0.4 * times]); n = np.ceil((np.array([foot.max() + 0.25, foot.max() + 0.25, H + 0.35]) - lo) / h).astype(np.int64)
     def field():
         return fronts(lo, h, n, np.array(cols, float), np.array(lob, float), np.array([sum(1 for l in L if l[3] > 0) for L in lob]), np.array(clone), seed, rec.get('warp', 0.07), rec.get('uneven', 0.05))
     F, O = field()
@@ -218,7 +231,7 @@ def grow(rec, seed, h=0.02, log=print):
     # a coral stands where a colony's top was: a seat with no top under it had a colony of its own, a clone of its neighbour
     sit = 0
     for s in seats:
-        x, y = s['at']; e = edge(x, y) - math.hypot(x, y); r = max(0.05, min(s.get('r', 0.2), 0.2, e - 0.04)); zt = np.array([top_of(F, x + r * math.cos(a), y + r * math.sin(a)) for a in np.arange(8) * math.pi / 4])
+        x, y = s['at']; e = edge(x, y) - math.hypot(x, y); r = max(0.05, min(s.get('r', 0.2 * times), 0.2 * times, e - 0.04)); zt = np.array([top_of(F, x + r * math.cos(a), y + r * math.sin(a)) for a in np.arange(8) * math.pi / 4])
         if np.median(zt) > s['z'] + 0.08 or (abs(np.median(zt) - s['z']) < 0.08 and np.ptp(zt) < 0.14): continue
         c = min((q for q in range(len(cols)) if gen[q] == 0), key=lambda q: math.hypot(cols[q][0] - x, cols[q][1] - y) - cols[q][10]); Q = min(0.52, max(r + 0.22, 0.75 * s['z'] + 0.16))
         k = min(0.0, 0.5 * (e - Q)) / max(math.hypot(x, y), 1e-6)   # a broad low dome, not a post: it leans on the head, and the lane cuts its outer side
@@ -226,18 +239,18 @@ def grow(rec, seed, h=0.02, log=print):
     if sit: F, O = field()
     # the footprint is the lane's: the current keeps it clear above the sand
     zz = lo[2] + np.arange(n[2]) * h; gx, gy = np.meshgrid(lo[0] + np.arange(n[0]) * h, lo[1] + np.arange(n[1]) * h, indexing='ij'); E = np.interp(np.arctan2(gy, gx) % (2 * math.pi), np.r_[th, 2 * math.pi], np.r_[foot, foot[0]]) - np.hypot(gx, gy) + 0.03
-    def lane(F, k=0.10): m = np.maximum(k - np.abs(F - E[:, :, None]), 0) / k; return np.where(zz[None, None, :] > -0.1, np.minimum(F, E[:, :, None]) - m * m * k * 0.25, F).astype(np.float32)
+    def lane(F, k=0.10): m = np.maximum(k - np.abs(F - E[:, :, None]), 0) / k; return np.where(zz[None, None, :] > -0.1 + sand, np.minimum(F, E[:, :, None]) - m * m * k * 0.25, F).astype(np.float32)
     F = lane(F)
     d = G.redistance(F, h, 0.4); log('fronts %.1f s, %d colonies' % (time.time() - t0, len(cols)))
     # 4. the undercut and the shaded undersides, paid in blocks
     u = rec['undercut']; j = rec.get('joints', {})
-    foot_close = G.redistance(d + 0.16, h, 0.4) - 0.16; zz = lo[2] + np.arange(n[2]) * h; d = np.maximum(d, foot_close - np.maximum(0, zz - 0.05)[None, None, :] * 1.6)   # sand and rubble bind the foot: no gaps between its parts
+    foot_close = G.redistance(d + 0.16, h, 0.4) - 0.16; zz = lo[2] + np.arange(n[2]) * h; d = np.maximum(d, foot_close - np.maximum(0, zz - 0.05 - sand)[None, None, :] * 1.6)   # sand and rubble bind the foot: no gaps between its parts
     body = G.blur((d > 0).astype(np.float32), max(1, int(round(0.12 / h)))); soft = G.blur(d, max(1, int(round(0.06 / h))))
     # one stand of the sea cuts deep; a short stand ("notches") leaves a shallow line of shade under a low ledge
     loss = np.max([notch(d, soft, body, lo, h, v['z'], v['depth'], math.radians(v['az']), seed + 11 + 7 * q, 0.03, v.get('sill', 0.16), *dip, v.get('back', 0.25)) for q, v in enumerate([u] + rec.get('notches', []))], 0)
     # a living coral shields the rock it stands on: under each seat the bed itself is still there (the bed only: the sea still works below it)
     shield = np.zeros(d.shape, np.float32)
-    for s in seats: shield = np.maximum(shield, np.clip(1.6 - np.hypot(gx - s['at'][0], gy - s['at'][1]) / (s.get('r', 0.2) + 0.06), 0, 1)[:, :, None] * np.clip((zz - s['z'] + 0.17) / 0.06, 0, 1)[None, None, :] * (zz < s['z'] + 0.25)[None, None, :])
+    for s in seats: shield = np.maximum(shield, np.clip(1.6 - np.hypot(gx - s['at'][0], gy - s['at'][1]) / (s.get('r', 0.2 * times) + 0.06), 0, 1)[:, :, None] * np.clip((zz - s['z'] + 0.17) / 0.06, 0, 1)[None, None, :] * (zz < s['z'] + 0.25)[None, None, :])
     loss = loss * (1 - shield)
     ang = np.arctan2(*np.meshgrid(lo[1] + np.arange(n[1]) * h, lo[0] + np.arange(n[0]) * h)); open_ = 0.35 + 0.65 * (0.5 + 0.5 * np.cos(ang - math.radians(u['az']))) ** 2
     low = np.clip((zz - 0.35) / 0.2, 0.12, 1)[None, None, :].astype(np.float32)   # near the sand scour packs the hollows again: undersides open only higher up
