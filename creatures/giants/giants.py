@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""giants.py 0.1.2: the sea's big swimmers for the game: a humpback whale and a giant manta ray, light versions for 8 m and further.
+"""giants.py 0.1.3: the sea's big swimmers for the game: a humpback whale and a giant manta ray, light versions for 8 m and further.
 Each animal is one set of closed surfaces over (u, v) charts, so every detail level is the same shape read at a coarser step (no decimation, no pops), and the
 colour and fine relief (throat pleats, knobs, gills, spots) are read from the same formulas into two textures.
 usage: giants.py OUT [species ...]   -> OUT/<species>/{giant,giant_LOD1,giant_LOD2}.glb (colour, relief and collision hulls inside the finest)
@@ -42,9 +42,9 @@ def hb_colour(h, w):
     for sd in (0, np.pi):      # the eye, just above the mouth corner
         an = np.angle(np.exp(1j * (a - (sd + (-.33 if sd == 0 else .33))))); e = np.clip(1.4 - np.hypot((t - .220) / .0056, an / .076), 0, 1)[..., None]; C = C * (1 - e) + lin('#0b0d12') * e; e = np.clip(1.4 - np.hypot((t - .2178) / .0013, (an - (.030 if sd == 0 else -.030)) / .018), 0, 1)[..., None]; C = C * (1 - e) + lin('#dfeaf2') * e      # and its glint
     return np.clip(C, 0, 1), P
-BLADES = {"pec": dict(root=(.235, .060, -.052), span=.30, cr=.085, ct=.030, sweep=(.17, 1.5), th=.16, up=-.10, wave=1., curve=.12), "fluke": dict(root=(-.482, .0, .0), span=.172, cr=.105, ct=.018, sweep=(.085, 1.4), th=.10, up=.012, wave=0., curve=.18, fil=.040)}
-def blade(s, an, side, root, span, cr, ct, sweep, th, up, wave, curve, fil=0.):
-    ch = (cr + (ct - cr) * s ** 1.1) * np.sqrt(np.clip(1.005 - s ** 5, 0, 1)) * (1 + wave * np.sin(s * 28) * .10); q = .5 + .5 * np.cos(an); tt = np.sin(an) * (1 - .55 * (1 - q)) * np.sqrt(np.clip(q, 0, 1) + .02) * th
+BLADES = {"pec": dict(root=(.235, .060, -.052), span=.30, cr=.100, ct=.050, sweep=(.24, 2.1), th=.16, up=-.14, wave=1., curve=.20, neck=.42), "fluke": dict(root=(-.482, .0, .0), span=.172, cr=.105, ct=.018, sweep=(.085, 1.4), th=.10, up=.012, wave=0., curve=.18, fil=.040)}
+def blade(s, an, side, root, span, cr, ct, sweep, th, up, wave, curve, fil=0., neck=0.):      # neck: narrower where it leaves the body. A flipper is a third of a humpback's length, whichever way it hangs: keep span^2 + up^2 near .33^2
+    ch = (cr + (ct - cr) * s ** 1.1) * np.sqrt(np.clip(1.005 - s ** 5, 0, 1)) * (1 + wave * np.sin(s * 28) * .10) * (1 - neck * np.exp(-(s / .16) ** 2)); q = .5 + .5 * np.cos(an); tt = np.sin(an) * (1 - .55 * (1 - q)) * np.sqrt(np.clip(q, 0, 1) + .02) * th
     x = root[0] - sweep[0] * s ** sweep[1] + ch * (q - .4) + fil * np.exp(-(s / .13) ** 2) * q ** 1.5 + fil * .55 * np.exp(-(s / .07) ** 2) * (1 - q); out = span * (s - .06 * curve * s ** 3); z = root[2] + up * s + curve * span * .35 * s ** 2 + tt * ch * (1.1 - .6 * s); return np.stack(np.broadcast_arrays(x, side * (root[1] + out), z), -1)
 
 # ---- manta: the disc's upper and lower sheet over (s across, q from front edge to back edge), horns, tail
@@ -86,7 +86,7 @@ def glb(path, name, V, F, U, C, N, extras, pics=()):
     if len(pics) > 1: mat['normalTexture'] = dict(index=1)
     off = np.cumsum([0] + [len(b) for b in B]); n = len(V)
     acc = [dict(bufferView=0, componentType=5126, count=n, type='VEC3'), dict(bufferView=1, componentType=5126, count=n, type='VEC3', min=V.min(0).astype(float).tolist(), max=V.max(0).astype(float).tolist()), dict(bufferView=2, componentType=5126, count=n, type='VEC2'), dict(bufferView=3, componentType=5123, normalized=True, count=n, type='VEC4'), dict(bufferView=4, componentType=5125, count=int(F.size), type='SCALAR')]
-    J = dict(asset=dict(version='2.0', generator='giants.py 0.1.2'), scene=0, scenes=[dict(nodes=[0], extras=extras)], nodes=[dict(mesh=0, name=name, extras=extras)], meshes=[dict(name=name, primitives=[dict(attributes=dict(NORMAL=0, POSITION=1, TEXCOORD_0=2, COLOR_0=3), indices=4, material=0)])], materials=[mat],
+    J = dict(asset=dict(version='2.0', generator='giants.py 0.1.3'), scene=0, scenes=[dict(nodes=[0], extras=extras)], nodes=[dict(mesh=0, name=name, extras=extras)], meshes=[dict(name=name, primitives=[dict(attributes=dict(NORMAL=0, POSITION=1, TEXCOORD_0=2, COLOR_0=3), indices=4, material=0)])], materials=[mat],
              accessors=acc, bufferViews=[dict(buffer=0, byteOffset=int(off[i]), byteLength=len(b), **(dict(target=34963 if i == 4 else 34962) if i < nb else {})) for i, b in enumerate(B)], buffers=[dict(byteLength=int(off[-1]))])
     if pics: J['images'] = [dict(name=os.path.basename(p)[:-4], mimeType='image/png', bufferView=nb + i) for i, p in enumerate(pics)]; J['textures'] = [dict(source=i) for i in range(len(pics))]
     j = json.dumps(J, separators=(',', ':')).encode(); j += b' ' * (-len(j) % 4); b = b''.join(B); b += b'\0' * (-len(b) % 4)
