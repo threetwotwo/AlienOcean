@@ -145,6 +145,7 @@ static func derive(p: Dictionary) -> Dictionary:
 	var hs := maxf(float(p.get("swell_hs", 0.0)), 0.0)
 	var ws := TAU / maxf(float(p.get("swell_tp", 12.0)), 2.0)
 	d.swell_w = ws; d.swell_gamma = 7.0
+	d.swell_deep = float(p.get("swell_deep", 0.0))   # 1 = v98's maths (the port check only), see spectrum()
 	d.swell_dir = deg_to_rad(float(p.get("swell_deg", 40.0)))
 	d.swell_s = maxf(float(p.get("swell_s", 40.0)), 1.0)
 	var m0 := 0.0; var n := 4000
@@ -192,10 +193,16 @@ static func spectrum(kx: float, ky: float, d: Dictionary) -> float:
 	var out := s * beta / (2.0 * tanh(beta * PI)) / pow(cosh(beta * a), 2) / k
 	if d.swell_a > 0.0:
 		var ws: float = d.swell_w
+		var dwdk := G * (1.0 + 3.0 * pow(k / KM, 2)) / (2.0 * w)
+		if d.swell_deep < 0.5:
+			# a swell keeps its period as it runs into the shallows and its wavelength shortens (12 s: 224 m at sea, 58 m over 2.4 m).
+			# v98 took the wavelength from deep water but the speed from the lagoon's depth, so the 12 s swell swung over 35-46 s
+			var kh := minf(k * d.depth, 10.0)
+			w *= sqrt(tanh(kh))
+			dwdk = 0.5 * w / k * (1.0 + 2.0 * kh / sinh(2.0 * kh))
 		var sg := 0.07 if w <= ws else 0.09
 		var rr := exp(-pow(w - ws, 2) / (2.0 * sg * sg * ws * ws))
 		var sw: float = d.swell_a * G * G * pow(w, -5) * exp(-1.25 * pow(ws / w, 4)) * pow(d.swell_gamma, rr)
-		var dwdk := G * (1.0 + 3.0 * pow(k / KM, 2)) / (2.0 * w)
 		var b := atan2(sin(th - d.swell_dir), cos(th - d.swell_dir))
 		out += sw * dwdk * d.swell_norm * pow(absf(cos(0.5 * b)), 2.0 * d.swell_s) / k
 	if d.calm_k > 0.0:
@@ -240,10 +247,10 @@ static func moments(d: Dictionary) -> Dictionary:
 		"mom_r": Vector4(res.y, res.z, res.w, 4.0 * sqrt(vh))}
 
 static func spec_vectors(d: Dictionary) -> Array:
-	## SpecA..D as v98 packed them, + Depth (depth m, calm k, fine pass-through, 0)
+	## SpecA..D as v98 packed them, + Depth (depth m, calm k, fine pass-through, deep-water swell)
 	return [Vector4(d.kp, d.cp, d.alpha_p, d.gamma), Vector4(d.sigma, d.alpha_m, d.Omega, d.wp),
 		Vector4(d.wind, d.swell_a, d.swell_w, d.swell_dir), Vector4(d.swell_s, d.swell_norm, d.swell_gamma, SEED),
-		Vector4(d.depth, d.calm_k, 0.0, 0.0)]
+		Vector4(d.depth, d.calm_k, 0.0, d.swell_deep)]
 
 ## lever AO_CALM_K (look thread 19 Dec): the slick's cut-off for a slicked sea (calm_k > 0, the lagoon), rad/m. A calm cut
 ## removes the capillaries that focus the light net in the first metre (rock tops ~1.2 m deep read a soft net). Unset = the record.

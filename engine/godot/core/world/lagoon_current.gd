@@ -31,7 +31,8 @@ const WATER_BEHIND := 1000.0       # m of lagoon between the site and the shore 
 const SHORE_DEG := 25.0            # heading from the reef crest toward the shore (plugin ShorewardHeadingDeg)
 const C_D_SAND := 0.01             # mean-flow drag on sand (Rogers 2013; flow_proto.py C_D)
 const EDDY_L := [4.0, 1.0]         # m: the two eddy scales
-const NK := 18                     # spectrum cells: log k
+const NK := 36                     # spectrum cells: log k
+const NSUB := 5                     # readings across one cell in k
 const NTH := 16                    # and direction
 const KEEP := 64                   # strongest components kept
 const K_LO := 0.03                 # rad/m (210 m waves)
@@ -63,12 +64,17 @@ func configure(p: Dictionary) -> void:
 	var a0 := log(K_LO); var b0 := log(K_HI); var dth := TAU / NTH
 	var all := []
 	for i in NK:
-		var k := exp(a0 + (b0 - a0) * (i + 0.5) / NK)
-		var dk := k * (b0 - a0) / NK
 		for j in NTH:
+			var k := exp(a0 + (b0 - a0) * (i + 0.5) / NK)
 			var th := -PI + (j + 0.5) * dth
-			var e := SeaSpectrum.spectrum(k * cos(th), k * sin(th), d) * k * dk * dth   # variance m^2 in the cell
+			# variance (m^2) in the cell and its middle by energy: read at NSUB points, since a swell's peak is narrower than a cell
+			var e := 0.0; var ek := 0.0
+			for q in NSUB:
+				var kq := k * exp((b0 - a0) / NK * ((q + 0.5) / NSUB - 0.5))
+				var eq := SeaSpectrum.spectrum(kq * cos(th), kq * sin(th), d) * kq * kq * (b0 - a0) / (NK * NSUB) * dth
+				e += eq; ek += eq * kq
 			if e <= 0.0: continue
+			k = ek / e
 			var w := sqrt(G * k * tanh(k * depth))      # finite-depth dispersion (plugin SolveWavenumber, here k given)
 			var ph := fposmod(sin(float(i * 131 + j * 17) * 12.9898) * 43758.5453, 1.0) * TAU   # fixed phases
 			all.append([cos(th), sin(th), k, w, sqrt(2.0 * e), ph, e])

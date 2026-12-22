@@ -5,6 +5,10 @@ Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory inde
 day the milestone was reached.
 
 
+## The lagoon's swell keeps its period (22 Dec, lagoon surfaces thread)
+- The 12 s swell swung over 35 to 46 s inside the lagoon, for the girl, the fish, the drifting particles and the drawn sea: the spectrum took the swell's wavelength from deep water (224 m) and its speed from the 2.4 m lagoon. A real swell keeps its period and shortens to 57 m. Fixed in SeaSpectrum.spectrum and its GPU copy look/sea_spectrum.glsl; the open sea is unchanged. LagoonCurrent also reads each spectrum cell at 5 points, since the swell's peak is narrower than a cell.
+- Water at swimmer depth: 0.89 -> 1.52 cm/s rms, a wave every 10 s instead of 20. The drawn sea keeps its height (0.049 m) and slope (0.091). New check C10 in tests/test_lagoon_current.gd.
+
 ## Seagrass grows only on sand (22 Dec, lagoon surfaces thread)
 - About one blade in nine of the lagoon's meadow stood on rock or in the air over it: a tile carries its blades' roots, and nothing asked what was under each one once the level had put rock there. Now each root looks down from 4 m above itself when the tile is planted; the first thing it meets must be sand, no steeper than 37 degrees, or that shoot does not grow (GrassField, stats.not_sand). In the lagoon: 1,470 of 12,847 blades removed, 205,552 -> 182,032 triangles. Any level, any meadow.
 - One rule for "is this sand": new adapters/godot/substrate.gd (metadata from the world's own substrate record, else the collider's name). The shell beds now ask the same rule. A hard floor piece whose name holds "floor" must set meta substrate = "hard".
