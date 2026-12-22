@@ -35,7 +35,7 @@ void fragment() {
 	vec3 nemo_b = ALBEDO * w_nemo_bounce(z, 2.0 * up - 1.0);   // style A shared sand bounce (0 otherwise)
 	if (water_fill_ao > 0.5) {
 		vec3 fr = w_fill_here(wpos, normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz), z, up);
-		AO = ao_open(ao_reef(min(AO, screen_ao(SCREEN_UV)), fr, z, up), ALBEDO);   // CORTAO when on (look/screen_ao.gdshaderinc)
+		AO = ao_reef(min(AO, screen_ao(SCREEN_UV)), fr, z, up);   // CORTAO when on (look/screen_ao.gdshaderinc)
 		v_fr = fr;
 		ALBEDO *= fr;
 		// the sheen reflects Godot's sky, which under water is the field at z_ref: dim it with the fill at this depth, as the

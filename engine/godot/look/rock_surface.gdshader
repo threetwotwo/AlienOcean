@@ -129,7 +129,7 @@ void fragment() {
 	vec3 nemo_b = ALBEDO * w_nemo_bounce(z, 2.0 * up - 1.0);   // style A shared sand bounce (0 otherwise)
 	if (water_fill_ao > 0.5) {
 		v_fr = w_fill_here(wpos, wnorm, z, up);
-		AO = ao_open(min(ao_reef(min(AO, screen_ao(SCREEN_UV)), v_fr, z, up), aob), ALBEDO);
+		AO = min(ao_reef(min(AO, screen_ao(SCREEN_UV)), v_fr, z, up), aob);
 		ALBEDO *= v_fr;
 	} else {
 		EMISSION = ALBEDO * w_fill(z, up) * aob;

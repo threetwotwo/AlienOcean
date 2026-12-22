@@ -1,13 +1,13 @@
 ## The water's and light's levers by short name, for the lab tools (tools/water_lab.gd = the game's own cameras, tools/look_box.gd = a stand-in
 ## reef that loads in a minute). A lever is one of the names below or any global shader uniform (float).
 ##   distance: far tint scat silt glow cdom red exact      surface from below: ufar unear uedge ufold ulp mirror calm wind      shafts: wide shade
-##   light on things: reef (own bounce, 0 = SDFGI + SSIL) gi ssil aor aos aob sunlin evart
+##   light on things: reef (own bounce, 0 = SDFGI + SSIL) gi ssil aor aos sunlin evart
 extends RefCounted
 class_name WaterLevers
 
-const SHORT := {"ufar": "water_under_far", "unear": "water_under_near", "uedge": "water_under_edge", "ufold": "water_under_fold", "ulp": "water_under_lp", "exact": "water_glow_exact", "aob": "ao_bounce_k", "aos": "reef_ao_share", "mirror": "water_mirror_fe"}
+const SHORT := {"ufar": "water_under_far", "unear": "water_under_near", "uedge": "water_under_edge", "ufold": "water_under_fold", "ulp": "water_under_lp", "exact": "water_glow_exact", "aos": "reef_ao_share", "mirror": "water_mirror_fe"}
 ## the look of main 97b6c1f, before the lagoon's water and light were redone (the same as AO_LAGOON_LIGHT=0)
-const BEFORE := {"reef": 0.0, "silt": 0.0, "far": 1.0, "tint": 1.0, "scat": 0.8, "red": 0.0, "exact": 0.0, "ufar": 0.35, "unear": 0.45, "uedge": 1.0, "ufold": 0.0, "ulp": 0.0, "mirror": 1.0, "wide": 0.0, "shade": 0.0, "aob": 0.0, "sunlin": 0.0}
+const BEFORE := {"reef": 0.0, "silt": 0.0, "far": 1.0, "tint": 1.0, "scat": 0.8, "red": 0.0, "exact": 0.0, "ufar": 0.35, "unear": 0.45, "uedge": 1.0, "ufold": 0.0, "ulp": 0.0, "mirror": 1.0, "wide": 0.0, "shade": 0.0, "sunlin": 0.0}
 
 var wr: WorldRoot
 var _now := {}          # global uniform -> its value (the server can't be asked in a running game)
@@ -51,6 +51,7 @@ func read(k: String) -> float:
 		"evart": return wr.under_exposure_art
 		"ssil": return 1.0 if wr.env.ssil_enabled else 0.0
 		"aor": return wr.cortao_fx.radius
+		"pan": return wr.light.directional_shadow_pancake_size
 	k = SHORT.get(k, k)
 	return _now.get(k, WorldRoot.global_start.get(k, 0.0))
 
@@ -73,6 +74,7 @@ func put(k: String, v: float) -> void:
 		"evart": wr.under_exposure_art = v
 		"ssil": wr.env.ssil_enabled = v > 0.5
 		"aor": wr.cortao_fx.radius = v
+		"pan": wr.light.directional_shadow_pancake_size = v
 		_: _glob(SHORT.get(k, k), v)
 
 func _glob(k: String, v: float) -> void:

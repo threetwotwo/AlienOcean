@@ -19,6 +19,7 @@ const SEA_LAYER := 2           # visual layer the sea mesh sits on (never captur
 const PASS_LAYER := 3          # the height pass quad (only the height capture sees it)
 const EYE_LAYER := 4           # the eye's own full-screen quads (WorldRoot.attach_camera: the underwater view)
 const MOVER_LAYER := 5         # things that move (mark_mover): never frozen into the map
+const PLANT_LAYER := 6         # seagrass (adapters/godot/grass_field.gd): seen by every camera, but no solid to the reef light, which works leaf by leaf (its shader's canopy)
 const MOVER_GROUP := &"sea_mover"
 const ALTITUDE := 60.0       # m: the captures look down from here (world y), to 100 m below sea level
 @export var size_m := 96.0
@@ -72,7 +73,7 @@ func _init() -> void:
 		cam.environment = env; cam.attributes = attr; cam.compositor = Compositor.new()
 		cam.cull_mask = 0xFFFFF & ~(1 << (SEA_LAYER - 1)) & ~(1 << (PASS_LAYER - 1)) & ~(1 << (EYE_LAYER - 1)) & ~(1 << (MOVER_LAYER - 1))
 		if k >= 1: cam.cull_mask |= 1 << (PASS_LAYER - 1)
-		if k == 2: cam.near = 0.02; cam.far = 80.0
+		if k == 2: cam.near = 0.02; cam.far = 80.0; cam.cull_mask &= ~(1 << (PLANT_LAYER - 1))
 		vp.add_child(cam); add_child(vp); _cams.append(cam)
 		if k == 0: _vp_alb = vp
 		elif k == 1: _vp_h = vp

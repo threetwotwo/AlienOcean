@@ -23,7 +23,7 @@ render_mode specular_disabled;
 uniform float paint = 0.4; global uniform float test_direct; varying vec3 v_fr; varying vec3 wp; varying vec3 wn;
 void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; wn = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz); }
 void fragment() { float z = max(water_y - wp.y, 0.0); v_fr = w_fill_here(wp, wn, z, 0.5 + 0.5 * wn.y); ALBEDO = vec3(paint) * v_fr;
-	AO = ao_open(ao_reef(screen_ao(SCREEN_UV), v_fr, z, 0.5 + 0.5 * wn.y), vec3(paint)); }   // as the rock and the corals do it
+	AO = ao_reef(screen_ao(SCREEN_UV), v_fr, z, 0.5 + 0.5 * wn.y); }   // as the rock and the corals do it
 void light() { DIFFUSE_LIGHT += test_direct * max(dot(NORMAL, LIGHT), 0.0) * ATTENUATION * LIGHT_COLOR / PI / v_fr; }
 """
 var wr; var cam: Camera3D; var fm: SeaFloorMap; var n := 0; var si := -1; var ref := Vector3.ZERO; var bad := 0; var jump_at := -1

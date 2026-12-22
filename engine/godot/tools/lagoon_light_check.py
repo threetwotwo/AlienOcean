@@ -78,7 +78,7 @@ def game(dy, a, b, rho, kd):
 
 def main():
     v = [float(x) for x in sys.argv[1:] if x != '--old'] + [None, None]
-    k0 = 2.4 if v[0] is None else v[0]; cdom = .015 if v[1] is None else v[1]
+    k0 = 1.6 if v[0] is None else v[0]; cdom = .015 if v[1] is None else v[1]
     bad = 0
     for m in (.25, 1., 2.):
         a, b = water(k0 * m, cdom); kd = float(((a + b * .019) / MUS) @ LUM)     # the light's way down is one neutral loss (light_neutral)

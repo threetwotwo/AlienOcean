@@ -14,6 +14,7 @@ render_mode blend_mix, cull_disabled, diffuse_lambert, specular_schlick_ggx, wor
 #include "res://look/port_view.gdshaderinc"
 #include "res://look/caustics.gdshaderinc"
 #include "res://look/water_sway.gdshaderinc"
+#include "res://look/reef_light.gdshaderinc"
 
 #include "res://look/ribbon_leaf.gdshaderinc"
 
@@ -38,6 +39,7 @@ varying float open_;   // light left at this point, 1 = nothing above
 varying float age;
 varying float tone;
 varying float far_;     // 0 near, 1 from 14 m on
+varying vec3 v_fr;      // the water's fill here (look/reef_light.gdshaderinc), carried by ALBEDO; light() takes it back out
 varying float crown;   // the sunlit top of the bed: from afar it reads as one broad band, not as single tips
 
 void vertex() {
@@ -68,7 +70,7 @@ void fragment() {
 	ROUGHNESS = 0.95; SPECULAR = 0.04;
 	AO = mix(0.66, 1.0, open_); AO_LIGHT_AFFECT = 0.0;
 	float z = max(water_y - wpos.y, 0.0);
-	if (water_fill_ao > 0.5) { ALBEDO *= w_fill_ratio(z, 0.8); }
+	if (water_fill_ao > 0.5) { v_fr = w_fill_here(wpos, vec3(0.447, 0.775, 0.447), z, 0.8); ALBEDO *= v_fr; }   // leaves look all round, mostly up (n.n = .2, .6, .2)
 	else { EMISSION = ALBEDO * AO * w_fill(z, 0.8); AO = 0.0; }
 	SPECULAR *= open_;
 	BACKLIGHT = c * col_through * through_k * mix(0.5, 1.0, smoothstep(0.45, 1.0, h01));   // the thin end lets the light through, the thick foot half as much
@@ -81,7 +83,7 @@ void light() {
 	float caus = caustic_sun(wpos, water_y - wpos.y, water_sun_w, px, TIME, caustic_strength);
 	if (!LIGHT_IS_DIRECTIONAL) { corr = w_lamp_k(wpos); caus = 1.0; }
 	vec3 fr = vec3(1.0);
-	if (water_fill_ao > 0.5) fr = w_fill_ratio(z, 0.8);
+	if (water_fill_ao > 0.5) fr = v_fr;
 	float nl = dot(NORMAL, LIGHT), nv = dot(NORMAL, VIEW);
 	vec3 lit_ = ATTENUATION * LIGHT_COLOR / PI * corr * caus / fr * mix(open_, 1.0, 0.25);
 	float same = smoothstep(-0.15, 0.15, nl * nv);                       // seen from the side the light falls on

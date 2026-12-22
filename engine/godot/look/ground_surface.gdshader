@@ -177,7 +177,7 @@ void fragment() {
 	vec3 nemo_b = ALBEDO * w_nemo_bounce(z, 2.0 * up - 1.0);   // style A shared sand bounce (0 otherwise)
 	if (water_fill_ao > 0.5) {   // the fill through Godot's ambient (occluded by SSAO / SSIL / AO); light() divides the ratio back out
 		v_fr = w_fill_here(wpos, nf, z, up);
-		AO = ao_open(ao_reef(min(AO, screen_ao(SCREEN_UV)), v_fr, z, up), ALBEDO);   // CORTAO when on (look/screen_ao.gdshaderinc)
+		AO = ao_reef(min(AO, screen_ao(SCREEN_UV)), v_fr, z, up);   // CORTAO when on (look/screen_ao.gdshaderinc)
 		ALBEDO *= v_fr;
 	} else {
 		EMISSION = ALBEDO * ao_f * w_fill(z, up);   // nits; Godot applies the exposure
