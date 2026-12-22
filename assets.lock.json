@@ -6454,6 +6454,90 @@
    "bytes": 33604,
    "store": "project files assets/creatures/manta/giant_v1_dec22/",
    "built_by": "creatures/giants/giants.py"
+  },
+  {
+   "path": "engine/godot/assets/life/soft/anemone_long/soft.glb",
+   "md5": "ce81301860ff1ca8df2e44b1d4524ddd",
+   "bytes": 821936,
+   "store": "project files assets/life/soft/anemone_long/soft_v1_dec22/",
+   "built_by": "creatures/soft/soft_life.py"
+  },
+  {
+   "path": "engine/godot/assets/life/soft/anemone_long/soft_LOD1.glb",
+   "md5": "8f83f26e346e8601a2f5a2c5b6ef4fec",
+   "bytes": 193888,
+   "store": "project files assets/life/soft/anemone_long/soft_v1_dec22/",
+   "built_by": "creatures/soft/soft_life.py"
+  },
+  {
+   "path": "engine/godot/assets/life/soft/anemone_long/soft_LOD2.glb",
+   "md5": "fb9fefbc8fd761303bea1489e28cd396",
+   "bytes": 62060,
+   "store": "project files assets/life/soft/anemone_long/soft_v1_dec22/",
+   "built_by": "creatures/soft/soft_life.py"
+  },
+  {
+   "path": "engine/godot/assets/life/soft/anemone_magnifica/soft.glb",
+   "md5": "6c8f5d043e7e9d6a49811fff4d309e2f",
+   "bytes": 2509448,
+   "store": "project files assets/life/soft/anemone_magnifica/soft_v1_dec22/",
+   "built_by": "creatures/soft/soft_life.py"
+  },
+  {
+   "path": "engine/godot/assets/life/soft/anemone_magnifica/soft_LOD1.glb",
+   "md5": "61b106dff48d1fec970eef268184e5e5",
+   "bytes": 412608,
+   "store": "project files assets/life/soft/anemone_magnifica/soft_v1_dec22/",
+   "built_by": "creatures/soft/soft_life.py"
+  },
+  {
+   "path": "engine/godot/assets/life/soft/anemone_magnifica/soft_LOD2.glb",
+   "md5": "67ad5cae2bf644c9af6b59558dc34b6d",
+   "bytes": 74324,
+   "store": "project files assets/life/soft/anemone_magnifica/soft_v1_dec22/",
+   "built_by": "creatures/soft/soft_life.py"
+  },
+  {
+   "path": "engine/godot/assets/life/soft/leather_toadstool/soft.glb",
+   "md5": "660908c25063de0dd2b6c00377004fb6",
+   "bytes": 1822088,
+   "store": "project files assets/life/soft/leather_toadstool/soft_v1_dec22/",
+   "built_by": "creatures/soft/soft_life.py"
+  },
+  {
+   "path": "engine/godot/assets/life/soft/leather_toadstool/soft_LOD1.glb",
+   "md5": "e8ecf16c137a8629147b9a71d78a0323",
+   "bytes": 337480,
+   "store": "project files assets/life/soft/leather_toadstool/soft_v1_dec22/",
+   "built_by": "creatures/soft/soft_life.py"
+  },
+  {
+   "path": "engine/godot/assets/life/soft/leather_toadstool/soft_LOD2.glb",
+   "md5": "b8b9e77dc8a5d89f516f4b3a798630c8",
+   "bytes": 10028,
+   "store": "project files assets/life/soft/leather_toadstool/soft_v1_dec22/",
+   "built_by": "creatures/soft/soft_life.py"
+  },
+  {
+   "path": "engine/godot/assets/life/soft/pulse_xenia/soft.glb",
+   "md5": "d87a6066fff9259611c4d0386f526a6f",
+   "bytes": 1168420,
+   "store": "project files assets/life/soft/pulse_xenia/soft_v1_dec22/",
+   "built_by": "creatures/soft/soft_life.py"
+  },
+  {
+   "path": "engine/godot/assets/life/soft/pulse_xenia/soft_LOD1.glb",
+   "md5": "7aaa4064b6cd36f94aad6ba75b8fa5f1",
+   "bytes": 309724,
+   "store": "project files assets/life/soft/pulse_xenia/soft_v1_dec22/",
+   "built_by": "creatures/soft/soft_life.py"
+  },
+  {
+   "path": "engine/godot/assets/life/soft/pulse_xenia/soft_LOD2.glb",
+   "md5": "49d39551e8c0dbec1c9325e615f2c879",
+   "bytes": 72156,
+   "store": "project files assets/life/soft/pulse_xenia/soft_v1_dec22/",
+   "built_by": "creatures/soft/soft_life.py"
   }
  ]
 }

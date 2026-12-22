@@ -4,6 +4,10 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Soft life: anemones, leather coral, pulsing coral (22 Dec, dream key frame thread)
+- creatures/soft/soft_life.py writes four soft animals at three detail levels from one record each: magnificent anemone (39,040 / 5,664 / 906 triangles), long-armed anemone, toadstool leather coral, pulsing coral. The key frame pictures use the same builder, finer.
+- An arm is a curve that keeps its length, so it bends and never stretches. look/soft_life.gdshader turns each arm with the water's own current (WaterSway), makes way for what swims by (LeafMovers, when the seagrass thread's part is in), folds in when touched and opens again slowly. The far levels hold the same arms, so nothing pops.
+- adapters/godot/soft_life.gd sets them (add, tick) with a firm foot to bump into. tests/test_soft_life.gd with two planted faults; tools/soft_shot.gd takes their picture in the game's water. In no level yet.
 ## A light whale and manta for the game (22 Dec, dream key frame thread)
 - creatures/giants/giants.py writes the humpback (14 m) and the manta (6.6 m wide) at three detail levels: 18,672 / 4,228 / 920 and 12,920 / 3,330 / 886 triangles, one material each. The picture versions have 134,736 and 176,572.
 - GiantSwimmer (fish/giant_swimmer.gd) puts that skin on the blockout rider: same path, speed, swim law and grab slots, now with hulls that move with the body in place of one capsule. fish/giant.gdshader bends and lights it.

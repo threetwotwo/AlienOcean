@@ -1,0 +1,17 @@
+# Soft life: anemones and soft corals (0.1.0)
+`python3 creatures/soft/soft_life.py engine/godot/assets/life/soft [species]` (numpy) writes three detail levels a species.
+
+| | near | middle | far | arms near |
+|---|---|---|---|---|
+| Magnificent anemone, 46 cm across the disc | 39,040 triangles | 5,664 | 906 | 520 |
+| Long-armed anemone, 26 cm across the disc | 13,034 | 2,864 | 820 | 133 |
+| Toadstool leather coral, 40 cm | 25,368 | 4,264 | 120 (bare cap) | 936 polyps |
+| Pulsing coral, 29 cm | 17,680 | 4,160 | 864 | 34 hands of 8 |
+
+- An animal is a body plus arms. An arm is a curve with a lean at its foot and a lean at its tip. It keeps its length, so whatever moves it only bends it.
+- Fewer arms far away: a coarser level holds the first arms of the finer one, and the others draw in on the way, so nothing pops.
+- In the game: `SoftLife.add(kind, transform, tone)` and `tick(dt)` (engine/godot/adapters/godot/soft_life.gd). The water's current (WaterSway) leans the arms,
+  passing animals part them (LeafMovers), a touch folds the animal in, and it opens again over about ten seconds. The foot is a firm shape to bump into.
+- The key frame pictures call `build(name, fine=...)`, so picture and game show the same animal.
+- Check: `godot --headless --path engine/godot --script res://tests/test_soft_life.gd` (planted faults: `-- --fault rest`, `-- --fault inside`). Picture: `tools/soft_shot.gd`.
+- Not in it: the clownfish that live in it, an anemone that walks, feeding.
