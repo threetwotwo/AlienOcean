@@ -86,7 +86,7 @@ func done() -> bool: return _made == squares.size() and _q.is_empty()
 ## Two rounds. First every square, nearest first, is laid on its sand and drawn, but for the leaves a rock or a coral may be within reach of: a second or two, while the
 ## level comes up. Then those leaves, square by square, wherever the swimmer is now.
 func _physics_process(_d: float) -> void:
-	if squares.is_empty() or done(): return
+	if squares.is_empty() or done() or not field.solid_ready(): return
 	var t0 := Time.get_ticks_usec(); var space := get_world_3d().direct_space_state; var first := _made < squares.size(); stats.ticks += 1
 	if room == null: room = GrassField.LeafRoom.new(space, field.seat_mask)
 	room.space = space

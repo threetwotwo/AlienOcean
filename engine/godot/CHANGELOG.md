@@ -7,6 +7,11 @@
 - look/soft_life.gdshader: anemones, leathers and soft corals now stand in the same warm sun as sand, stone and coral (`water_lit_tint`). They stood in white sun, one reason
   why two blind judges called the garden's light cool. RULE: every shader with its own light() multiplies the sun by water_lit_tint.
 
+## 0.6.0-dev (22 Dec 2026, seagrass): the grass waits for the reef
+- 445 of the lagoon's 19,000 blades still passed through a coral, in three beds beside the grown reef. A blade is fitted once to what is solid round it, and the reef puts its colliders in over its first frames: the first beds were fitted before the corals beside them were there. The reef now says while it is still filling (group "solid_filling", reef_cell.gd) and grass_field.gd and meadow_beds.gd wait for it, about half a second at load. None passes through one now (0 of 18,805).
+- New check tests/test_grass_in_level.gd (10 s, in run_all.sh): the lagoon as the game loads it, every blade against every solid; planted fault "early". The clip test before it had a bed and rocks of its own, all there from the start, so it could not see this.
+- tools/made_vs_drawn/booth.gd: fits the blades it is given the way the game does, waits until the beds are seated, and counts a bed with nothing left to draw as replaced. It was this check's three open seagrass losses that led here.
+
 ## 0.6.0-dev (22 Dec 2026, seagrass): a leaf that is touched is a bending blade that remembers its side
 - Gary: "Make sure the grass never clips and reacts to things swimming/moving through it." In the clip with the girl a few leaves on her arms still turned a sharp corner and one stuck out of her hip. Why: where a
   leaf lies was worked out afresh every frame, place by place, so it had to guess on which side of an arm it lay, and one place could be pushed off without the rest. Softening that twice did not cure it.
