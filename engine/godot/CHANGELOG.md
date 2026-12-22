@@ -7,6 +7,20 @@
 - look/soft_life.gdshader: anemones, leathers and soft corals now stand in the same warm sun as sand, stone and coral (`water_lit_tint`). They stood in white sun, one reason
   why two blind judges called the garden's light cool. RULE: every shader with its own light() multiplies the sun by water_lit_tint.
 
+## 0.6.0-dev (22 Dec 2026, seagrass): a leaf that is touched is a bending blade that remembers its side
+- Gary: "Make sure the grass never clips and reacts to things swimming/moving through it." In the clip with the girl a few leaves on her arms still turned a sharp corner and one stuck out of her hip. Why: where a
+  leaf lies was worked out afresh every frame, place by place, so it had to guess on which side of an arm it lay, and one place could be pushed off without the rest. Softening that twice did not cure it.
+- look/leaf_chain.glsl + adapters/godot/leaf_chain.gd (new): each leaf keeps how far its ten stretches are turned. It leaves a body on the side it lies on; a touch turns the whole length below it a little, as a blade
+  held at its foot gives, so it cannot turn a corner; let go it comes back slowly (REST 0.9 s) and never past its rest. A body moves the water ahead of it, 10 cm. One compute pass a frame, every leaf that nothing is near skipped.
+- Under a swimming child, of the leaves that lie on it, the sharpest turn between two rows is 18 degrees in the middle leaf and 25 at most (31 and 67 before), under a big fish 15 and 22 (35 and 91). None is inside a body
+  and none jumps from side to side: 999 of 1000 places move less than 32 mm in a frame at 30 a second, while what passes moves 27.
+- look/ribbon_leaf.gdshaderinc 0.6.0 no longer goes through every body for every corner of every leaf: it reads the bend from a small picture. Its curve is handed to the compute pass as it stands, so what is bent is what is drawn.
+  The look back that TAA uses reads the picture of the frame before.
+- adapters/godot/leaf_movers.gd 0.2.0: rows() = the bodies alone, now and a frame ago. The wakes stay for plants without a memory (look/soft_life.gdshader). Outer beds (meadow_beds.gd 0.2.0): a square something swims
+  through gets a place in the memory and gives it back six seconds later.
+- Cost: 6 ms a frame on this cloud machine's four processor cores with 20,480 leaves, the girl and 14 fish, 0.14 ms with nobody near; not yet timed on a graphics chip.
+- Tests: test_leaf_chain (the pass on the graphics chip and the checks' own sum agree; fault "late"), test_grass_clip C3 to C9 on the new sum (C9 no jumps, C6 nothing trembles), test_grass_jitter J1, J3.
+
 ## 0.6.0-dev (22 Dec 2026, open world map): the grey home caves, five rooms in the locked cave rock
 - Gary 15:41Z "Cave systems are another main pillar of the game". sandboxes/grey_home_caves (S4), a separate level; the lagoon, the atoll and the rock's shape do not change.
   run_grey_home_caves.command; tests/run_grey_home_caves.sh plays it twice by script against PASS.md H1 to H12.
