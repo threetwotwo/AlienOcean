@@ -290,12 +290,16 @@ if (P.brood) { const B = P.brood, FD = B.density ?? 40, fp = [], LG = new Map(),
     const want = A2 / 2 * FD, n = Math.floor(want) + (hash(t, 4, 3) < want - Math.floor(want) ? 1 : 0);
     for (let s = 0; s < n; s++) { let r1 = hash(t, s, 21), r2 = hash(t, s, 23); if (r1 + r2 > 1) { r1 = 1 - r1; r2 = 1 - r2; } const x = pos[a] + r1 * ux + r2 * vx, y = pos[a + 1] + r1 * uy + r2 * vy, z = pos[a + 2] + r1 * uz + r2 * vz;
       if (!inArea(x, y) || z > -P.bare_above_m || KEEP.some((k, q) => !(CORAL && q < skin.keep_items.length) && (x - k[0]) ** 2 + (y - k[1]) ** 2 + (z - k[2]) ** 2 < (k[3] * (P.faces_keep ?? 0.7)) ** 2)) continue; const L = lightAt(x, y, z, [nx, ny, nz]); if (L == null) continue; if (z < sandTop + (B.aboveSand ?? 0.12)) continue; const p = [x, y, z, nx, ny, nz, 1, 0]; p[14] = L; fp.push(p); } }
+  // HOW HIGH ON ITS ROCK (p[15], for brood.kinds[k].high): the seat's height over the sand / that of the highest rock within 2 m of it
+  { const T = new Map(), hk = (x, y) => Math.floor(x / 0.5) + ',' + Math.floor(y / 0.5); for (const p of fp) { const q = hk(p[0], p[1]); if (!(T.get(q) >= p[2])) T.set(q, p[2]); }
+    for (const p of fp) { let top = p[2]; for (let a = -4; a <= 4; a++) for (let b = -4; b <= 4; b++) if (a * a + b * b <= 16) top = Math.max(top, T.get(hk(p[0] + a * 0.5, p[1] + b * 0.5)) ?? -1e9); p[15] = (p[2] - sandTop) / Math.max(0.3, top - sandTop); } }
+  const placed = (skin.keep_items || []).map(q => ({ k: q.kind, x: (q.lo[0] + q.hi[0]) / 2, y: (q.lo[1] + q.hi[1]) / 2, z: (q.lo[2] + q.hi[2]) / 2 }));
   let olds; if (process.env.BASE_GROW) { BASE = JSON.parse(fs.readFileSync(process.env.BASE_GROW)); const OLD = process.env.BASE_OLD ? JSON.parse(fs.readFileSync(process.env.BASE_OLD)).cells : null; olds = []; let cut = 0;
     for (const key in BASE.cells) BASE.cells[key].forEach((r, i) => { if (!(r[7] > 0)) return; const grown = OLD ? OLD[key] && OLD[key][i] && r.length === 8 && OLD[key][i].every((v, q) => v === r[q]) : r.length === 8;
       if (grown && !['halimeda', 'turtle_grass'].includes(r[0]) && 2 * P.draw_scale * r[7] < B.keepD) { r[7] = 0; cut++; return; } olds.push({ k: r[0], x: r[1], y: r[2], z: r[3], nx: r[4], ny: r[5], nz: r[6], r: r[7], look: r.slice(8) }); }); console.log('REEF_BROOD_BASE', olds.length, 'live on,', cut, 'small grown colonies give way'); }
   else { cols = cols.filter(c => c.accent || c.hero || (P.sand || {})[c.k] || 2 * P.draw_scale * c.r >= B.keepD); olds = cols; }
   const so = Object.assign({ ds: P.draw_scale, dropUnseated: true, rockFrom: ROCK_FROM }, P.seat || {}, P.faces_seat || {}, B.seat || {});
-  const nb = SG.brood(fp, olds, cs => SG.seat(cs, { pos, idx }, so).cols, Object.assign({ ds: P.draw_scale, blocked }, B)), g = [0, 0, 0], kc = {}; for (const c of nb) { g[c.gen]++; kc[c.k] = (kc[c.k] || 0) + 1; }
+  const nb = SG.brood(fp, olds, cs => SG.seat(cs, { pos, idx }, so).cols, Object.assign({ ds: P.draw_scale, blocked, placed }, B)), g = [0, 0, 0], kc = {}; for (const c of nb) { g[c.gen]++; kc[c.k] = (kc[c.k] || 0) + 1; }
   console.log('REEF_BROOD ' + JSON.stringify({ samples: fp.length, founders: g[0], followers: g[1], youngest: g[2], kinds: kc }));
   // FAMILY COLOUR (brood.colour {albedo: {kind: rgb}, tones: {name: rgb}, kinds: {kind: [names]}, region m, pick}): a family is one brood, so it has one colour; a region (region m wide) holds
   // only `pick` of the tones, so neighbours share a palette. 'raw' = the kind's own colour. Members of an old leader's family take its look; young ones are a little paler (new growth).

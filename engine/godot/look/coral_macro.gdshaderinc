@@ -1,22 +1,25 @@
-// Coral macro skin 0.1.0 (reef thread, 22 Dec 2026; Gary's macro mode: detail far beyond Abzu when you come close). The small cups a coral's
+// Coral macro skin 0.2.0 (reef thread, 22 Dec 2026; Gary's macro mode: detail far beyond Abzu when you come close). The small cups a coral's
 // polyps sit in, seen only inside about 1.5 m and gone by 3 m, so it never becomes noise (PR 352's grain lost because it was drawn far away).
 // Opt-in per vertex: UV = (cup spacing in m, relief 0..1), written by tools/reef/kit; a mesh without UV has none. Cups are cells in the colony's own
 // space (they ride a moving or scaled colony), each one round on the skin: a soft raised lip, a slightly deeper-coloured hollow. Moon coral
 // (UV.y below 0) has septa instead: soft spokes from each head's middle to its groove; UV2 = where on its head a vertex lies (head widths).
+// Relief is per vertex: full where the colony grows (pale tips), almost none on old trunks (lead, 22 Dec: "punched leather" when it was even).
+// On corals with cups UV2.x = how near (m) the skin is full; it is gone at twice that. 0 = CM_NEAR.
 // Pixel guard: a cup under 3 pixels fades whatever the distance. Gradients are analytic (no screen-space quads).
 varying vec3 cm_p;            // colony space, metres as drawn
 varying vec3 cm_n;
 varying mat3 cm_m;            // colony -> world turn
 uniform float coral_macro_k : hint_range(0.0, 2.0) = 1.0;
-const vec2 CM_FADE = vec2(1.5, 3.0);
+const float CM_NEAR = 1.5;
 
 vec3 cm_hash(vec3 p) { p = fract(p * vec3(0.1031, 0.1030, 0.0973)); p += dot(p, p.yxz + 33.33); return fract((p.xxy + p.yxx) * p.zyx); }
 
 // jump = length(fwidth(UV2)), taken outside every branch (derivatives inside one are undefined)
 // bends the view normal and tints the paint. dist = metres from the eye, px = metres per pixel there
 void coral_macro(vec2 uv, vec2 uv2, float jump, float dist, float px, mat4 view, inout vec3 nrm, inout vec3 alb) {
-	if (uv.x <= 0.0005 || dist > CM_FADE.y || coral_macro_k <= 0.0) return;
-	float k = coral_macro_k * abs(uv.y) * (1.0 - smoothstep(CM_FADE.x, CM_FADE.y, dist)) * smoothstep(2.5, 5.0, uv.x / max(px, 1e-6));
+	float near = uv.y > 0.0 && uv2.x > 0.0 ? uv2.x : CM_NEAR;
+	if (uv.x <= 0.0005 || dist > 2.0 * near || coral_macro_k <= 0.0) return;
+	float k = coral_macro_k * abs(uv.y) * (1.0 - smoothstep(near, 2.0 * near, dist)) * smoothstep(2.5, 5.0, uv.x / max(px, 1e-6));
 	if (k <= 0.002) return;
 	vec3 n = normalize(cm_n);
 	if (uv.y < 0.0) {      // (uv2 jumping between two heads inside a triangle: no spokes there)
@@ -25,10 +28,11 @@ void coral_macro(vec2 uv, vec2 uv2, float jump, float dist, float px, mat4 view,
 		nrm = normalize(nrm - (view * vec4(cm_m * ((B * uv2.x - A * uv2.y) / max(r, 0.05) * (-sin(th * 18.0)) * 0.40 * w), 0.0)).xyz);
 		alb = mix(alb, alb * alb * 0.95, (0.5 - 0.5 * c) * 0.55 * w); return;
 	}
-	vec3 q = cm_p / uv.x, i = floor(q), f = q - i, bv = vec3(0.0); float d1 = 9.0, d2 = 9.0;
+	vec3 q = cm_p / uv.x, i = floor(q), f = q - i, bv = vec3(0.0), cell = i; float d1 = 9.0, d2 = 9.0;
 	for (int z = -1; z <= 1; z++) for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
 		vec3 o = vec3(float(x), float(y), float(z)), r = o + 0.5 + 0.55 * (cm_hash(i + o) - 0.5) - f; float d = dot(r, r);
-		if (d < d1) { d2 = d1; d1 = d; bv = r; } else if (d < d2) d2 = d; }
+		if (d < d1) { d2 = d1; d1 = d; bv = r; cell = i + o; } else if (d < d2) d2 = d; }
+	k *= 0.55 + 0.45 * cm_hash(cell + 7.0).x;      // no two cups alike
 	vec3 t = bv - n * dot(bv, n); float s = length(t), edge = smoothstep(0.02, 0.22, sqrt(d2) - sqrt(d1));      // distance on the skin to this cup's middle
 	float a = (s - 0.30) / 0.13, lip = exp(-a * a), b = s / 0.17, pit = exp(-b * b);
 	float dh = (-2.0 * a / 0.13 * lip + 2.0 * b / 0.17 * pit) * 0.10 * edge;      // height = lip - pit, slope along s

@@ -10,12 +10,12 @@ from multiprocessing import Pool
 import numpy as np, fast_simplification
 from scipy.spatial import cKDTree
 import coral_kit as K, kit_export as X
-KIND = {"table": "table", "wall_plates": "tiers", "staghorn": "thicket", "leather": "bush", "finger": "fingers", "brain": "brain", "boulder": "moon", "fan": "fan"}
+KIND = {"table": "table", "wall_plates": "tiers", "staghorn": "thicket", "leather": "bush", "finger": "fingers", "brain": "brain", "boulder": "moon", "fan": "fan", "cathedral_spire": "pillar"}
 SEEDS = {True: 2, False: 3}
 CHAIN = [(12000, 0.0, .95), (4000, 1.6, .94), (1200, 4.0, .90), (300, 10.0, .82)]; YOUNG = .5; REF = .65; CULL = 40.0      # triangles, from (m, for a colony REF wide), silhouette; a young one gets half the triangles
 
 def one(job):
-    kind, tilt, small, v, out = job; V, F, C = K.build(KIND[kind], None, tilt, v, small); V = V.astype(float); N = K.normals(V, F); a = np.radians(tilt); d = V[:, 0] * np.sin(a) + V[:, 1] * np.cos(a); u = V[:, 0] * np.cos(a) - V[:, 1] * np.sin(a); w = -V[:, 2]
+    kind, tilt, small, v, out = job; V, F, C = K.build(KIND[kind], None, tilt, v, small); V = V.astype(float); new = np.ones(len(V)) if KIND[kind] in ("moon", "brain") else K.finish.new; N = K.normals(V, F); a = np.radians(tilt); d = V[:, 0] * np.sin(a) + V[:, 1] * np.cos(a); u = V[:, 0] * np.cos(a) - V[:, 1] * np.sin(a); w = -V[:, 2]
     r = np.hypot(u, w); D = 2 * r.max(); H = d.max(); b = np.clip((d / H * 6).astype(int), 0, 5); q = np.minimum(((np.arctan2(w, u) / (2 * np.pi)) % 1 * 12).astype(int), 11); ol = np.zeros(72); np.maximum.at(ol, b * 12 + q, r)
     name = "%s_t%d_c%d_v%d" % (kind, tilt, 0 if small else 1, v); T = cKDTree(V); chain = []; ok = True; o = 1
     for l, (tris, frm, want) in enumerate(CHAIN):
@@ -26,7 +26,7 @@ def one(job):
             if o >= want: break
             tris = int(tris * 1.4)
         i = T.query(vv, k=3)[1]; nn = N[i].mean(1); nn /= np.linalg.norm(nn, axis=1)[:, None] + 1e-9
-        ok &= o >= want; f = "%s_c%d.glb" % (name, l); X.glb(os.path.join(out, f), name, vv, ff, nn, C[i].mean(1), None, X.CUPS[KIND[kind]] if l < 2 else (0, 0), K.moon.uv2[i[:, 0]] if KIND[kind] == "moon" else None); chain.append({"file": f, "tris": len(ff), "budget": tris, "from_m": round(frm, 3), "silhouette": round(o, 3)})
+        ok &= o >= want; f = "%s_c%d.glb" % (name, l); uv, near = X.cups(KIND[kind], new[i[:, 0]]) if l < 2 else (None, None); X.glb(os.path.join(out, f), name, vv, ff, nn, C[i].mean(1), None, uv, K.moon.uv2[i[:, 0]] if l < 2 and KIND[kind] == "moon" else near); chain.append({"file": f, "tris": len(ff), "budget": tris, "from_m": round(frm, 3), "silhouette": round(o, 3)})
     return name, {"kind": kind, "maker_kind": "kit_" + KIND[kind], "seed_id": "kit_%s_%d" % (KIND[kind], v), "tilt": tilt, "cls": 0 if small else 1, "D": round(D, 4), "H": round(H, 4), "outline": np.round(ol / D, 3).tolist(), "chain": chain, "ref_w": round(D, 4), "cull_m": round(CULL * (D / REF) ** .5, 2)}, ok
 
 if __name__ == "__main__":
