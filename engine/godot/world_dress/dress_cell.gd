@@ -64,7 +64,7 @@ var _tex := {}
 ## to_world (home, path points, anchor). An entry: {home: [x, y, z] (required), species (trevally), count (the record's), size (body
 ## length m; the export's), seed (index + 1), path: [[x, y, z], ...] closed (school_sim.gd D10), path_phase_m (the head's metres
 ## along the path at t = 0; default home's nearest point on the path; a path school's home is that point), path_speed_m, lead_frac,
-## tether (radius m round home or the travelling point; the record's), curious, spawn_len_m, anchor: [x, y, z] (a hero's host),
+## tether (radius m round home or the travelling point; the record's), curious, mood (a preset name), spawn_len_m, anchor: [x, y, z] (a hero's host),
 ## host (that item's piece), id, frame ("world": home in world metres, no to_world)}. [] when the manifest has none (the caller keeps its own; adapters/godot/test_level/test_level.gd).
 func school_configs() -> Array:
 	var out := []
@@ -79,6 +79,7 @@ func school_configs() -> Array:
 		if sc.has("anchor"): cfg["anchor"] = to_world(sc.anchor)
 		if sc.has("host"): cfg["host"] = String(sc.host)
 		if sc.has("curious"): cfg["curious"] = float(sc.curious)
+		if sc.has("mood"): cfg["params"] = {"mood": String(sc.mood)}      # school_species.gd: "lagoon" = idling, each its own way
 		if sc.has("spawn_len_m"): cfg["spawn_len"] = float(sc.spawn_len_m)
 		var pts := PackedVector3Array()
 		for v in sc.get("path", []): pts.append(to_world(v))

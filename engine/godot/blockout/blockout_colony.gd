@@ -21,10 +21,13 @@ var cover := PackedVector3Array()        # where each one hides (fish: a point i
 var doing := "feeding"
 var second := ""                         # what it does once it knows her; "" = nothing more to see
 const BOND := 0.6
-const DRAW_FULL := 22.0                  # m
-var _far := false
+const DRAW_FULL := 22.0                  # m from its edge: beyond this it is drawn 15 times a second
+const DRAW_HALF := 10.0                  # beyond this 30 times
 var _n := 0
 var _late := 0.0
+var guest := Vector3.INF                 # cleaners: where the animal is that they clean now, INF = nobody (core/m35_lives)
+var guest_here := false
+var _busy := 0.0
 var bond := 0.0                          # 0..1, eased
 var flow := Vector3(-1, 0, 0)            # they face into the water
 var _mm: MultiMesh
@@ -66,8 +69,10 @@ func plug_tick(dt: float, services) -> void:
 	var a = services.actors.player()
 	if a != null: sim.step(dt, a.pos, (a.vel as Vector3).length())
 	bond = lerpf(bond, 1.0 if second != "" and sim.trust > BOND else 0.0, 1.0 - exp(-0.9 * dt))
-	_far = a != null and a.pos.distance_to(sim.middle) > sim.spread + DRAW_FULL
-	if not _far or _n % 4 == 0: _draw_all()              # from afar a 15 Hz sway is not seen
+	_busy = lerpf(_busy, 1.0 if guest_here else 0.0, 1.0 - exp(-1.2 * dt))
+	var off: float = a.pos.distance_to(sim.middle) - sim.spread if a != null else 0.0
+	var every := 4 if off > DRAW_FULL else 2 if off > DRAW_HALF else 1      # from afar a 15 Hz sway is not seen, nor 30 Hz from ten metres
+	if (_n + get_index()) % every == 0: _draw_all()      # not all of them on the same tick
 
 func observe_subject(eye: Vector3, fwd: Vector3) -> Dictionary:
 	if eye.distance_to(sim.middle) > sim.spread + 32.0: return {}
@@ -105,7 +110,8 @@ func _draw_all() -> void:
 				var nest := cover[0] + Vector3(0.45 * sin(ph * 5.0), 0.75 + 0.12 * sin(ph * 9.0), 0.45 * cos(ph * 5.0))
 				p = p.lerp(nest + Vector3(0, 0.03 * sin(_t * 9.0 + ph), 0), bond * o); y2 = lerp_angle(y2, atan2(p.x - cover[0].x, p.z - cover[0].z), bond)
 			var bf := Basis(Vector3.UP, y2) * Basis(Vector3.RIGHT, 0.9 * (1.0 - o) * o * 4.0)
-			_mm.set_instance_transform(i, Transform3D(bf, p))
+			if guest != Vector3.INF and i % 3 != 2: p = p.lerp(guest + Vector3(sin(ph * 7.0 + _t * 0.6) * 0.34, 0.24 * sin(ph * 11.0 + _t * 0.8), cos(ph * 5.0 + _t * 0.5) * 0.34), _busy * o); y2 = lerp_angle(y2, atan2(p.x - guest.x, p.z - guest.z), _busy)      # cleaners go to work on whoever hangs there
+			_mm.set_instance_transform(i, Transform3D(bf if sim.away[i] == 0 else Basis.from_scale(Vector3.ONE * 1e-4), p))
 
 ## A ribbon standing in a slow curve, head bent over into the water (-Z), its foot at the origin.
 func _eel_mesh() -> Mesh:

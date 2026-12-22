@@ -55,7 +55,7 @@ def _nostrils(R, N, src):
     fits = lambda u, y: y < T(u) and np.hypot(*(_along(seam, np.linspace(0, 1, 40)) - [u, y]).T).min() > lip and np.hypot(u - E['u'], y - E['y']) > E['orbitR']
     for n, v in (('nostrilP', N[1]), ('nostrilA', N[0])):
         o = R.get(n) or {}; P = R.get('nostrilP') or {}
-        if v: R[n] = dict(o, u=round(v[0] * g, 2), y=round(v[1] * g, 2), r=round(v[2] * g, 2), _origin=src)
+        if v: R[n] = dict(o, u=round(v[0] * g, 2), y=round(min(v[1] * g, T(v[0] * g)), 2), r=round(v[2] * g, 2), _origin=src)
         elif o.get('u') and (not fits(o['u'], o['y']) or (n == 'nostrilA' and P.get('u') and o['u'] > P['u'] - g)):
             # the rear one by the eye and the snout, the front one from the rear one, down the snout's own slope
             u = NOSTRIL_AT[1] * front if n == 'nostrilP' or not P.get('u') else P['u'] * NOSTRIL_AT[0] / NOSTRIL_AT[1]
@@ -64,33 +64,38 @@ def _nostrils(R, N, src):
 
 
 def write(R, F):
-    """the reads F into record R (the inner 'record' dict), in place. The jaw bones and lip edges keep the arrangement they had about the mouth
-    and are carried, turned and sized by two points the photo gives: the mouth's tip and the maxilla's end; their z is what they had at that u."""
+    """the reads F into record R (the inner 'record' dict), in place. The jaw bones and lip edges are laid off the mouth line by the lips' own
+    heights, the maxilla on its own read line; their z is what they had at that u."""
     g = R['SL'] / 100; r2 = lambda P: np.round(P, 2).tolist(); src = f"MEASURED, read by eye on {F.get('photo', 'the traced photo')} ({F.get('by', 'faces.py')})"
     J, L, M, G = R.get('jaw') or {}, R.get('lips') or {}, R['mouth'], R['skeleton']['gills']
     if F.get('back'):
-        T, B = R['outline']['top'], np.asarray(F['back'], float) * g; R['outline']['top'] = sorted([p for p in T if not B[0, 0] - 1e-6 <= p[0] <= B[-1, 0] + 1e-6] + r2(B)); R['outline']['_origin_back'] = src + ': the stretch where the trace left the fish'
+        T, B = R['outline']['top'], np.asarray(F['back'], float) * g      # (an old station right beside a read one goes too: two at one u broke the maker's fairing)
+        R['outline']['top'] = sorted([p for p in T if not B[0, 0] - 0.4 * g <= p[0] <= B[-1, 0] + 0.4 * g] + r2(B)); R['outline']['_origin_back'] = src + ': the stretch where the trace left the fish'
     if F.get('mouth'):
         old = np.asarray(M['seam'], float); new = np.asarray(F['mouth'], float) * g; seam = _along(new, np.linspace(0, 1, 8))
         a, b = old[0], np.asarray(J['maxilla'], float)[-1, :2] if J.get('maxilla') else old[-1]
         A, B = new[0], np.asarray(F['maxilla'], float)[-1] * g if F.get('maxilla') else new[-1] + (b - old[-1]) * np.linalg.norm(new[-1] - new[0]) / np.linalg.norm(old[-1] - old[0])
-        k = complex(*(B - A)) / complex(*(b - a))
-        def carry(P):
-            P = np.atleast_2d(np.asarray(P, float)); q = (P[:, 0] - a[0] + 1j * (P[:, 1] - a[1])) * k; Q = P.copy(); Q[:, 0], Q[:, 1] = np.maximum(A[0] + q.real, min(P[:, 0].min(), A[0])), A[1] + q.imag       # never ahead of the snout
-            if len(P) > 2 and P.shape[1] > 2: o = np.argsort(P[:, 0]); Q[:, 2] = np.interp(Q[:, 0], P[o, 0], P[o, 2])
-            elif P.shape[1] > 2: Q[:, 2] *= abs(k)
-            return Q
-        for n in ('maxilla', 'premax', 'dentary'):
-            if J.get(n): J[n] = r2(carry(J[n]))
-        if J.get('maxKnob'): J['maxKnob'] = r2(carry(J['maxKnob'])[0])
-        for n in ('upEdge', 'loEdge'):
-            if L.get(n): L[n] = r2(carry(L[n]))
-        for n in ('upFront', 'chin'):
-            if L.get(n): L[n]['c'] = r2(carry(L[n]['c'])[0])
-        z = M['corner'][2] if M.get('corner') else None; gap = (np.asarray(M['corner'][:2], float) - old[-1]) * abs(k) if z is not None else None
+        k = np.linalg.norm(B - A) / np.linalg.norm(b - a); th = {n: [x * g for x in F['lip_' + n]] if F.get('lip_' + n) else ((L.get('thick') or {}).get(n) or [0.012 * R['SL']] * 2) for n in ('up', 'lo')}
+        run = np.r_[seam[:, :2], [seam[-1, :2] + (seam[-1, :2] - seam[-3, :2]) / max(seam[-1, 0] - seam[-3, 0], 1e-6) * max(B[0] - seam[-1, 0], 1e-3)]]; tz = lambda P, u: np.interp(u, *np.asarray(P, float)[np.argsort(np.asarray(P, float)[:, 0])][:, [0, 2]].T)
+        def along(P, side, h):
+            # a bone or lip edge of the jaw: h lip heights off the mouth line, up (side 1) or down (-1), at the shares of its length it had
+            P = np.asarray(P, float); t = np.clip(np.r_[0, np.cumsum(np.linalg.norm(np.diff(P[:, :2], axis=0), axis=1))], 0, None); t = t / t[-1] * (0.98 if h < 1 else 1.0); Q = _along(run, t); d = np.gradient(_along(run, np.linspace(0, 1, 41)), axis=0)
+            n = np.c_[-np.interp(t, np.linspace(0, 1, 41), d[:, 1]), np.interp(t, np.linspace(0, 1, 41), d[:, 0])]; n /= np.linalg.norm(n, axis=1, keepdims=True); Q = Q + side * h * np.interp(t, [0, 1], th['up' if side > 0 else 'lo'])[:, None] * n
+            Q[:, 0] = np.maximum(Q[:, 0], A[0]); return r2(np.c_[Q, tz(P, Q[:, 0])])       # never ahead of the snout; z = what it had at that u
+        # the bones follow from what the photo gives (mouth line, lip heights, plate). Carried over from the drafts they kept the snapper's arrangement on
+        # every fish (probe RU3, one jaw on 24 of 38), and even there not about its own mouth: a parrotfish's lower jaw lay above its mouth line
+        for D, n, side, h in ((J, 'premax', 1, 0.5), (J, 'dentary', -1, 1.0), (L, 'upEdge', 1, 1.0), (L, 'loEdge', -1, 1.0)):
+            if D.get(n): D[n] = along(D[n], side, h)
+        if J.get('maxilla'):
+            m = np.asarray(J['maxilla'], float); o = np.asarray(F['maxilla'], float) * g if F.get('maxilla') else _along(run, [0.1, 1]); h = np.r_[0, np.cumsum(np.linalg.norm(np.diff(m[:, :2], axis=0), axis=1))]
+            q = _along(o, h / h[-1]); J['maxilla'] = r2(np.c_[q, tz(m, q[:, 0])])
+            if J.get('maxKnob'): J['maxKnob'] = r2(np.r_[q[0], J['maxKnob'][2]])
+        for n, i in (('upFront', 1), ('chin', -1)):
+            if L.get(n): c = np.asarray(L[n]['c'], float); L[n]['c'] = r2(np.r_[max(A[0], A[0] + (c[0] - a[0]) * k), A[1] + i * 0.5 * th['up' if i > 0 else 'lo'][0], c[2:]])
+        z = M['corner'][2] if M.get('corner') else None; gap = (np.asarray(M['corner'][:2], float) - old[-1]) * k if z is not None else None
         M['seam'], M['rictus'] = r2(seam), round(float(seam[-1, 0]), 2)
         if z is not None: M['corner'] = r2(np.r_[seam[-1] + gap, z * (seam[-1, 0] / old[-1, 0]) ** 0.5])
-        M['_origin'] = src + ': the lips\' meeting line, tip to corner; jaw bones carried by the tip and the maxilla\'s end'
+        M['_origin'] = src + ': the lips\' meeting line, tip to corner; jaw bones and lip edges laid off it by the lips\' heights, the maxilla on its own line'
     if F.get('eye'):
         E = R['skeleton']['eye']; k = F['eye'][2] * g / E['R']; E['orbitR'] = round(E['orbitR'] * k, 2); E['u'], E['y'], E['R'] = (round(v * g, 2) for v in F['eye']); E['_origin_traced'] = src + ': centre and radius of the visible eyeball'
     _nostrils(R, F.get('nostrils') or [None, None], src)

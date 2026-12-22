@@ -36,6 +36,9 @@ const DEFAULTS := {
 	"school_size": 120, "bl_m_standin": 0.2,
 }
 
+const MOOD_KEYS := ["g_att", "g_ali", "lal", "eps", "tau_v", "k_speed", "k_turn", "wmax_deg", "noise", "vspread"]
+const MOOD_PACE := 0.55      # ESTIMATE: an idling school's cruise beside its travelling one
+
 static var _cache: Dictionary = {}
 
 static func records() -> Dictionary:
@@ -53,6 +56,12 @@ static func params(id: String, body_m: float = -1.0, over: Dictionary = {}) -> D
 	var out := DEFAULTS.duplicate()
 	out.merge(R.presets[rec.get("base", "open")], true)
 	out.merge(rec, true)
+	# a school's mood (22 Dec): how closely it moves as one, taken from another preset; spacing, size and senses stay the species' own.
+	# A jack school crossing open water is a drill (P 0.97); the same fish idling at a reef face every way they like (P about 0.6)
+	if R.presets.has(over.get("mood", "")):
+		var pre: Dictionary = R.presets[over.mood]
+		for key in MOOD_KEYS: out[key] = pre[key]
+		out["v0"] = float(out.v0) * MOOD_PACE if float(pre.v0) < float(out.v0) else float(out.v0)
 	out.merge(over, true)
 	var bl: float = body_m if body_m > 0.0 else float(out.bl_m_standin)
 	out["bl_m"] = bl

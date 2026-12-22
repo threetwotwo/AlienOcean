@@ -47,5 +47,11 @@ def test_a_nostril_is_the_photos_or_stays_unless_it_floats():
 
 
 def test_a_stretch_of_the_back_is_read_again():
-    R = rec(); R['outline'] = dict(top=[[0, 2], [18, 20], [22, 27], [30, 28], [40, 30]]); T = faces.write(R, dict(back=[[9, 10], [15, 13]]))['outline']['top']
+    R = rec(); R['outline'] = dict(top=[[0, 2], [17.99, 21], [22, 27], [30, 28], [40, 30]]); T = faces.write(R, dict(back=[[9, 10], [15, 13]]))['outline']['top']
     assert T == [[0, 2], [18, 20], [30, 26], [40, 30]]
+
+
+def test_the_jaw_bones_lie_about_the_species_own_mouth():
+    R = rec(); R['jaw']['dentary'] = [[0.2, 3, 1], [13, 4, 5]]; Q = faces.write(R, F)      # (a draft whose lower jaw lay above the mouth line)
+    s = np.array(Q['mouth']['seam']); at = lambda P: np.array([p[1] - np.interp(p[0], s[:, 0], s[:, 1]) for p in P if p[0] <= s[-1, 0]])
+    assert (at(Q['jaw']['dentary']) < 0).all() and (at(Q['jaw']['premax']) > 0).all() and (at(Q['lips']['upEdge']) > 0).all()

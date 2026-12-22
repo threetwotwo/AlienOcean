@@ -2,18 +2,24 @@
 ## draws it (fish/creature_school_mesh.gd meshes and materials), so eye, mouth and head are judged where a swimmer sees them.
 ## Run: AO_STYLE=nemo xvfb-run -a godot --path . --rendering-driver vulkan --script res://tools/fish_close.gd -- OUT_DIR ID[,ID...] [W H] [VIEWS]
 ##   ID = a folder of assets/creatures, with "@0", "@1" or "@2" to draw that level (default: the nearest there is)
-##   VIEWS (default side,q,front,half,far): side / q / front fill the frame with the head (0.42 body lengths off: 0.25 m for a 60 cm fish, 0.11 m for a 25 cm one);
+##   VIEWS (default side,q,front,half,far): side / q / front / tail fill the frame with the head (0.42 body lengths off: 0.25 m for a 60 cm fish, 0.11 m for a 25 cm one);
 ##   half = the whole fish, 1.55 lengths off (0.9 m / 0.4 m); far = 6 lengths (3.6 m / 1.5 m); school = 10 lengths, the nearest fish of the school view.
 ##   AO_CLOSE_SET="name=value,fins:name=value|name=value": shader values laid over the fish (body and fins, or the one named), each "|" part its own
 ##   picture _v0, _v1...: one light term off at a time in one run, for finding what draws a fault
+##   AO_CLOSE_HEAD="feed@0.12,feed@0.21,0.5/0/1/0": the head in motion (fish/head_motion.gd), each part its own picture _h0, _h1...: a clip at a time (s), or
+##   the four drives (jaw/throat/cover/skull, 0 .. 1); "act:6.5:feed=1.7,yawn=3" = the frames of a clip (24 a second)
 ## Out: OUT_DIR/<id>_<view>.png
 extends SceneTree
 
 const CreatureMesh := preload("res://fish/creature_school_mesh.gd")
+const HeadMotion := preload("res://fish/head_motion.gd")
 const VIEWS := {        # direction from the fish to the eye (x = ahead of it), distance in body lengths, aim along the body (0 = snout)
+	"tail": [Vector3(-0.35, 0.12, 1), 0.36, 0.9],
 	"side": [Vector3(0.05, 0.02, 1), 0.42, 0.15], "q": [Vector3(0.75, 0.1, 0.72), 0.42, 0.12], "front": [Vector3(1, 0.04, 0.16), 0.42, 0.1],
-	"half": [Vector3(0.45, 0.12, 0.9), 1.55, 0.48], "far": [Vector3(0.3, 0.1, 1), 6.0, 0.48], "school": [Vector3(0.1, 0.05, 1), 10.0, 0.48], "below": [Vector3(0.5, -0.5, 0.7), 0.7, 0.15]}
+	"half": [Vector3(0.45, 0.12, 0.9), 1.55, 0.48], "far": [Vector3(0.3, 0.1, 1), 6.0, 0.48], "school": [Vector3(0.1, 0.05, 1), 10.0, 0.48], "below": [Vector3(0.5, -0.5, 0.7), 0.7, 0.15],
+	"face": [Vector3(0.62, 0.06, -0.8), 0.36, 0.13]}
 const SETTLE := 48
+const SETTLE_STEP := 8      # the same fish in the same view, its head moved on
 
 var out := ""
 var ids: PackedStringArray
@@ -29,12 +35,14 @@ func _initialize() -> void:
 	var a := OS.get_cmdline_user_args()
 	out = a[0]; ids = a[1].split(","); DirAccess.make_dir_recursive_absolute(out)
 	root.size = Vector2i(int(a[2]) if a.size() > 2 else 1280, int(a[3]) if a.size() > 3 else 720)
-	for id in ids:
-		for v in (a[4].split(",") if a.size() > 4 else PackedStringArray(["side", "q", "front", "half", "far"])):
-			for t in OS.get_environment("AO_CLOSE_SET").split("|"): jobs.append([id, v, t])
 	g = GameRoot.new(); g.blockout = true; g.use_sea = true; g.blockout_station = "lagoon pool 2.4 m"
 	root.add_child.call_deferred(g)
-	g.ready.connect(func():
+	g.ready.connect(func():      # (the fish's materials read the world's shader globals: not before it stands)
+		for id in ids:
+			for v in (a[4].split(",") if a.size() > 4 else PackedStringArray(["side", "q", "front", "half", "far"])):
+				for t in OS.get_environment("AO_CLOSE_SET").split("|"):
+					var hs := _heads()
+					for h in hs.size(): jobs.append([id, v, t, hs[h], h])
 		cam = Camera3D.new(); cam.far = 400.0; cam.near = 0.02; g.add_child(cam); g.world_root.attach_camera(cam); cam.current = true; g.cam.current = false)
 
 func _next() -> bool:
@@ -49,10 +57,16 @@ func _next() -> bool:
 	shown = MultiMeshInstance3D.new(); var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_custom_data = true
 	mm.mesh = s.meshes[at_lod if at_lod >= 0 else (0 if s.meshes.size() < 4 else 3)]; mm.instance_count = 1; mm.set_instance_transform(0, Transform3D(Basis().scaled(Vector3.ONE * bl), at)); mm.set_instance_custom_data(0, Color(0, 0, 0, 0))
 	_set_terms(mm, String(jobs[ji][2]))
+	var hs := String(jobs[ji][3])
+	if hs != "" and s.swim.has("head_motion"):
+		var hm := HeadMotion.new(s.swim, 1); var d := Color(0, 0, 0, 0)
+		if "@" in hs: d = hm.drives(hs.get_slice("@", 0), float(hs.get_slice("@", 1)))
+		else: for j in 4: d[j] = float(hs.get_slice("/", j))
+		hm.put(0, 0, d); hm.flush(); for k in mm.mesh.get_surface_count(): mm.mesh.surface_get_material(k).set_shader_parameter("head_tex", hm.tex)
 	shown.multimesh = mm; shown.custom_aabb = AABB(at - Vector3.ONE, Vector3.ONE * 2.0); g.add_child(shown)
 	var v: Array = VIEWS[jobs[ji][1]]; var aim := at + Vector3((0.5 - v[2]) * bl, 0, 0)
 	g.world_root.set_fov(50.0); cam.look_at_from_position(aim + (v[0] as Vector3).normalized() * float(v[1]) * bl, aim, Vector3.UP); g.world_root.apply(cam.global_position.y)
-	hold = SETTLE
+	hold = SETTLE if ji < 2 or jobs[ji][0] != jobs[ji - 1][0] or jobs[ji][1] != jobs[ji - 1][1] else SETTLE_STEP
 	return true
 
 ## One variant's shader values on a copy of the fish's materials: "name=value,fins:name=value" (body and fins, or the material named).
@@ -67,10 +81,26 @@ func _set_terms(mm: MultiMesh, terms: String) -> void:
 			var key := kv.get_slice("=", 0); var of := key.get_slice(":", 0) if ":" in key else ""
 			if of == "" or (of == "fins") == fins: sm.set_shader_parameter(key.get_slice(":", 1) if of != "" else key, float(kv.get_slice("=", 1)))
 
+## AO_CLOSE_HEAD's parts; "act:SECONDS:breathe=0,feed=1.7,yawn=3" = a clip: the fish breathing all through, each act begun at its time, 24 pictures a second.
+func _heads() -> PackedStringArray:
+	var e := OS.get_environment("AO_CLOSE_HEAD")
+	if not e.begins_with("act:"): return e.split(",")
+	var out_ := PackedStringArray(); var hm: HeadMotion = null; var acts := e.get_slice(":", 2).split(",")
+	var s: Dictionary = CreatureMesh.load_species(ids[0].get_slice("@", 0)); assets[ids[0].get_slice("@", 0)] = s; hm = HeadMotion.new(s.swim, 1); hm.hold_acts()
+	for f in int(float(e.get_slice(":", 1)) * 24.0):
+		for a in acts: if absf(float(a.get_slice("=", 1)) - f / 24.0) < 0.5 / 24.0: hm.play(0, a.get_slice("=", 0))
+		var d := hm.now(0); out_.append("%.4f/%.4f/%.4f/%.4f" % [d.r, d.g, d.b, d.a]); hm.advance(1.0 / 24.0)
+	return out_
+
+func _name(j: Array) -> String:
+	var v := "" if j[2] == "" else "_v%d" % OS.get_environment("AO_CLOSE_SET").split("|").find(j[2])
+	var h := "" if j[3] == "" else "_h%03d" % int(j[4])
+	return "%s_%s%s%s" % [String(j[0]).replace("@", "_L"), j[1], v, h]
+
 func _process(_d: float) -> bool:
 	if g == null or not g.ready_done or cam == null: return false
 	if hold == 0:
-		if ji >= 0: root.get_texture().get_image().save_png(out.path_join("%s_%s.png" % [String(jobs[ji][0]).replace("@", "_L"), String(jobs[ji][1]) + ("" if jobs[ji][2] == "" else "_v%d" % (OS.get_environment("AO_CLOSE_SET").split("|").find(jobs[ji][2])))])); print("CLOSE ", jobs[ji])
+		if ji >= 0: root.get_texture().get_image().save_png(out.path_join(_name(jobs[ji]) + ".png")); print("CLOSE ", jobs[ji])
 		if not _next(): print("CLOSE DONE"); quit(0)
 		return false
 	hold -= 1
