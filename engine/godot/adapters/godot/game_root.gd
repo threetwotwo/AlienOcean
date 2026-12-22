@@ -32,6 +32,7 @@ const Rig := preload("res://adapters/godot/camera_rig.gd")
 const InputReaderScript := preload("res://adapters/godot/input_reader.gd")
 const StreamLoader := preload("res://adapters/godot/stream_loader.gd")
 const WorldQuery := preload("res://adapters/godot/world_query.gd")
+const LENS_R := 0.12          # m round the lens that stay free of leaves; the picture starts 2 cm in front of it
 const Packet := preload("res://core/m01_input/input_packet.gd")
 const FishSenses := preload("res://core/m31_school/fish_senses.gd")
 const GirlNoise := preload("res://core/m31_school/girl_noise.gd")
@@ -453,6 +454,7 @@ func adopt_grass() -> GrassField:
 	grass.flow_sway = flow_sway
 	if grass.style.has("meadow"):      # everything that swims or walks here, at its own size (leaf_movers.gd)
 		grass.movers = GrassField.LeafMovers.new(); grass.movers.actors = actors; grass.movers.schools = school_nodes; grass.movers.parts_fn["girl"] = girl.parts
+		grass.movers.parts_fn["lens"] = func(): return [] if cam == null else [[cam.global_position, cam.global_position, LENS_R]]   # no leaf is cut by the picture's edge
 	var lie: Vector3 = world_root.water.flow.mean(maxf(world_root.water.flow.depth - PlantSway.HEIGHT, 0.0))
 	grass.drift = Vector2(lie.x, lie.z).length() * float(grass.style.get("tau", 0.0))
 	if Vector2(lie.x, lie.z).length() > 1e-4: grass.comb = Vector2(lie.x, lie.z).normalized()   # the ribbons lie the way the water runs here

@@ -3,7 +3,7 @@
 ## C1 no leaf passes through anything solid, over half a minute of the lagoon's own swell; C2 none hangs in the sand of the bank;
 ## C3 nothing of a leaf is inside what swims by (a child's limbs, a shoal of small fish, a big fish known only to the actor registry): at most
 ## DEEP of it, and not further than SKIN; C4 every one of them moves the leaves it passes; C5 a while after it has gone they are at rest again,
-## to a millimetre, having come back slowly. C6 one that hovers holds them still.
+## to a millimetre, having come back slowly. C6 one that hovers holds them still. C7 what jumps (a teleport, a cut) leaves no wake across.
 ## Planted faults: "-- noroom" (a leaf knows only the sand it stands on, the rule before 22 Dec) must fail C1; "-- noskin" (bodies are only
 ## felt from afar) must fail C3; "-- still" (nothing is told to the grass) must fail C4.
 ## Run: godot --headless --path . --script res://tests/test_grass_clip.gd [-- noroom | noskin | still]
@@ -119,6 +119,16 @@ func _run() -> void:
 		if fault == "" or fault == "still": _say(c4 != (fault == "still"), "C4 the %s moves the leaves it passes" % who, "%s: %d of %d by more than 5 cm" % [" (fault still: caught)" if fault == "still" and not c4 else "", moved, near.size()])
 		if fault == "": _say(back < 0.001, "C5 at rest again after the %s" % who, ": the last is %.2f mm off" % (back * 1000.0))
 		if sh != null: sh.queue_free()
+	# C7: what is put somewhere else (a teleport, a cut of the camera) has no way behind it
+	var jm = GrassField.LeafMovers.new(); var jp := {"p": Vector3.ZERO}; jm.parts_fn["lens"] = func(): return [[jp.p, jp.p, 0.12]]
+	var all := AABB(Vector3(-9, -9, -9), Vector3(18, 18, 18)); var long := 0.0; var way := 0.0
+	for f in 80:
+		jp.p += Vector3(0.02, 0, 0) if f != 50 else Vector3(0, 0, 4.0)
+		jm.tick(); jm.frame(1.0 / 60.0, 1.0, Vector3.ZERO, [all], all)
+		for i in jm.count:
+			if f < 50: way = maxf(way, jm.c[i].w)
+			else: long = maxf(long, jm.c[i].w)
+	if fault == "": _say(long < 1.0 and way > 0.15, "C7 what jumps leaves no wake across", ": its longest piece after the jump %.2f m, before it %.2f m" % [long, way])
 	quit(0 if ok else 1)
 
 func _at_rest(l: Array, q: Array) -> Vector3:

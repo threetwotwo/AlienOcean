@@ -9,10 +9,11 @@
 - look/ribbon_leaf.gdshaderinc 0.4.0: one Pose for a leaf (lean, wall, push, slope of its sand); everything that moves is a round cone. A leaf is
   led round the cone's skin and leaves it at right angles to its axis, so nothing of it stays inside. adapters/godot/grass_field.gd has the same curve for the tests.
 - adapters/godot/leaf_movers.gd 0.1.0 (new): what swims or walks there, each at its true size: the girl by her head, trunk, arms and legs (ActorRig.parts), any other
-  animal by its place in the actor registry, the 14 nearest fish from nose to tail. Behind each lies its wake, the way it really came: the leaves swing back
+  animal by its place in the actor registry, the 14 nearest fish from nose to tail. The camera's lens counts as well (12 cm), so no leaf is cut by the picture's edge. Behind each lies its wake, the way it really came: the leaves swing back
   along it in 2.6 s (1.8 s behind a fish), slowly and past upright once. Nothing is stored or stepped per leaf, so it is the same at every frame rate.
 - Before, three balls along her body stood for the girl and one ball for each fish, a leaf stood up again as soon as they had passed, and rock and coral were not known at all.
-- Tests: test_grass_clip C1 to C6 (new, three planted faults), test_grass_jitter J1 and J3 through the new movers.
+- Cost on the cloud's processor: 0.45 ms a frame with the girl, the lens and 420 fish about.
+- Tests: test_grass_clip C1 to C7 (new, three planted faults), test_grass_jitter J1 and J3 through the new movers.
 
 ## 0.6.0-dev (22 Dec 2026, seagrass): one combed bed, and a clear sand path to the gate
 - A leaf now has one rule for every length (look/ribbon_leaf.gdshaderinc 0.3.0): it rises for half its length, rolls over once in the direction of the current and lets its end

@@ -1,6 +1,6 @@
 ## Leaf movers 0.1.0 (thread "Rebuild the seagrass", 22 Dec 2026; Gary: "make sure the grass never clips and reacts to things swimming/moving
 ## through it"): everything that swims or walks through a meadow, as round cones for look/ribbon_leaf.gdshaderinc. Each thing is its own size:
-## the girl by her limbs, any other actor by its capsule, a fish from nose to tail. A cone of the first kind is a body (no leaf may be inside
+## the girl by her limbs, the lens, any other actor by its capsule, a fish from nose to tail. A cone of the first kind is a body (no leaf may be inside
 ## it); behind it lies its wake, the way it came in the last REST seconds, along which the leaves come back.
 ## Nothing is stored per leaf and nothing is stepped: a wake is where the thing really was, so the picture is the same at any frame rate.
 extends RefCounted
@@ -11,6 +11,8 @@ const RANGE := 12.0        # m from the camera: a leaf that moves further off is
 const REST := 2.6          # s: how long the leaves take to be at rest again behind the girl
 const FISH_REST := 1.8     # s: behind a fish
 const SAMPLE := 0.12       # s between the places a wake remembers
+const CLOSE := 0.4         # m: further than a fish swims between two samples
+const JUMP := 1.0          # m in one tick: it was put there and did not swim, so it has no way behind it
 
 var parts_fn := {}         # actor id -> Callable() -> Array of [a: Vector3, b: Vector3, radius: float] (the girl's limbs); others are one capsule
 var actors = null          # ActorRegistry
@@ -21,6 +23,7 @@ var count := 0
 var bound := Vector4(0, -1e6, 0, 0)
 var _t := 0.0
 var _bodies := {}          # id -> {prev, cur: parts, trail: [[t, p], ...] newest first}
+var _close := {}           # school instance id -> the fish near enough to matter until the next sample
 var _shoals := {}          # school instance id -> [[t, PackedVector3Array], ...] newest first
 
 func tick() -> void:
@@ -35,7 +38,7 @@ func tick() -> void:
 	for id in seen:
 		if (seen[id] as Array).is_empty(): continue
 		var o: Dictionary = _bodies.get(id, {})
-		if o.is_empty() or (o.cur as Array).size() != (seen[id] as Array).size(): _bodies[id] = {"prev": seen[id], "cur": seen[id], "trail": []}
+		if o.is_empty() or (o.cur as Array).size() != (seen[id] as Array).size() or _middle(o.cur).distance_to(_middle(seen[id])) > JUMP: _bodies[id] = {"prev": seen[id], "cur": seen[id], "trail": []}
 		else: o.prev = o.cur; o.cur = seen[id]
 	for id in _bodies.keys(): if not seen.has(id): _bodies.erase(id)
 
@@ -100,11 +103,15 @@ func frame(delta: float, frac: float, eye: Vector3, boxes: Array, union: AABB) -
 		var same := prv.size() == cur.size(); var hist: Array = _shoals.get_or_add(id, [])
 		if hist.is_empty() or _t - hist[0][0] >= SAMPLE:
 			var all := PackedVector3Array(); all.resize(cur.size())
-			for i in cur.size(): all[i] = prv[i].lerp(cur[i], f) if same else cur[i]
-			hist.push_front([_t, all])
+			var close := PackedInt32Array(); var wide := union.grow(CLOSE); var r2 := (RANGE + CLOSE) * (RANGE + CLOSE)
+			for i in cur.size():
+				all[i] = prv[i].lerp(cur[i], f) if same else cur[i]
+				if wide.has_point(all[i]) and all[i].distance_squared_to(eye) < r2: close.append(i)
+			hist.push_front([_t, all]); _close[id] = close
 		while hist.size() > 2 and _t - hist[-2][0] > FISH_REST + 0.6: hist.pop_back()
 		var bl: float = float(sc.params.get("bl_m", 0.25)) if "params" in sc and sc.params is Dictionary else 0.25
-		for i in cur.size():
+		for i in _close[id]:
+			if i >= cur.size(): continue
 			var p: Vector3 = prv[i].lerp(cur[i], f) if same else cur[i]
 			if not union.has_point(p) or p.distance_squared_to(eye) > RANGE * RANGE: continue
 			for bx in boxes: if (bx as AABB).has_point(p): near.append([p.distance_to(eye), p, sc, i, bl, hist]); break
