@@ -5,6 +5,11 @@ Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory inde
 day the milestone was reached.
 
 
+## Seagrass from the tiles' own blades (22 Dec, lagoon surfaces thread)
+- Style A's meadow now draws each blade the dressing tile was built with (root, comb, length, bend, width, colour), as the Blender key frame does. GrassField had kept only the roots and planted 30 mm straps. New: tools/lagoon_dress/grass_blades.py (writes world_dress/grass_blades.json), the bend in look/seagrass.gdshader, tests/test_grass_blades.gd.
+- Won blind against the straps in key, wide and gate, both runs (plans/look/v8/critic/critic_dec22_grass_floor_parity.md). 479,424 -> 205,552 triangles in the lagoon.
+- Known: near blades flicker slightly more than the straps did, and the jitter test does not cover the shader's bend yet. Old grass: AO_GRASS_STYLE=nemo. Supersedes the straps (nemo G2) as the default.
+
 ## Fish maker: style A fins keep their rays (22 Dec, fish thread)
 - The game trevally's fins were flat blue shapes: the maker paints every ray and its relief, then the style export shrank the fin atlas to 32 px, 10 texels across a 20-ray fin. The density was read by area, where a falcate fin's narrow lobe counts as dense. Now it is read on the fin the atlas serves worst, and each ray's spacing keeps 4 texels (ao_style.fin_size): 304 px for the trevally, about 100 kB more in the near model. Mip maps still melt the rays away with distance, so nothing thin shimmers. No new geometry.
 

@@ -89,7 +89,10 @@ const STYLES := {
 				"tile_col_mix": 0.5, "saturation": 1.0, "min_px": 1.2, "thin_start": 8.0, "thin_end": 30.0, "tile_blades": 1.0, "blade_w": 0.014,
 				"up_mix": 0.5, "root_ao": 0.45, "backlight_tint": Color(0.30, 0.62, 0.36)}},
 }
-var style: Dictionary = STYLES.get((OS.get_environment("AO_GRASS_STYLE") if OS.get_environment("AO_GRASS_STYLE") != "" else AoStyle.current()).replace("nemo_g2", "nemo"), {})   # AO_GRASS_STYLE: a trial variant judged blind before it replaces the style's own (nemo_g2 = now nemo)
+const DEFAULT_OF := {"nemo": "nemo_tile"}   # style A draws the tiles' own blades (22 Dec, won blind in key, wide and gate, both runs)
+## AO_GRASS_STYLE names an entry of STYLES as it is: nemo = the straps before 22 Dec (the way back), or a trial variant judged blind
+## before it replaces the style's own (nemo_g2 = nemo).
+var style: Dictionary = STYLES.get(OS.get_environment("AO_GRASS_STYLE").replace("nemo_g2", "nemo") if OS.get_environment("AO_GRASS_STYLE") != "" else String(DEFAULT_OF.get(AoStyle.current(), AoStyle.current())), {})
 
 const BLADES := "res://world_dress/grass_blades.json"   # tools/lagoon_dress/grass_blades.py
 var _blade_table := {}
