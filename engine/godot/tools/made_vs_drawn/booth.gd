@@ -60,7 +60,9 @@ func _run() -> void:
 	while not lvl.ready_done: await process_frame
 	root.disable_3d = true
 	g = lvl.game
-	for i in 40: await physics_frame        # grass seats one tile a physics frame, shells lay their tiles
+	for i in 600:                           # shells lay their tiles; the grass waits for the reef's colliders, then seats a bed a tick
+		await physics_frame
+		if i >= 40 and g.grass.tiles.all(func(t): return t.seated): break
 	_read_meadow()                          # asks the ground, so before the ground is put to sleep with the rest
 	g.process_mode = Node.PROCESS_MODE_DISABLED      # hold everything where it stands
 	g.get_node("WaterSway").free()                   # and the water still: a file holds a plant at rest
@@ -135,39 +137,44 @@ func _read_meadow() -> void:
 	if _table == "" or g.grass == null: return
 	var rows: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(_table)).tiles
 	for t in g.grass.tiles:
-		var xf: Transform3D = t.src.global_transform; var stand := []
+		var xf: Transform3D = t.src.global_transform; var stand := []; var room := GrassField.LeafRoom.new(g.grass.get_world_3d().direct_space_state, g.grass.seat_mask)
 		for r in rows.get(String(t.src.name), []):
 			var p := xf * Vector3(r[0], r[1], r[2])
 			var h: Dictionary = g.grass.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(p + Vector3(0, GrassField.SKY_M, 0), p - Vector3(0, 1, 0), g.grass.seat_mask))
 			if not h.is_empty():
 				if h.normal.y < Substrate.MIN_UP or not Substrate.is_soft(h.collider, h.position): continue
 				p.y = h.position.y
-			stand.append([p, xf.basis, r])
+			var q := _posture(xf.basis, r); var f: Array = room.fit(p - Vector3(0, 0.02, 0), q[0], q[1], q[2], g.grass.comb.normalized() * g.grass.drift * GrassField.leaf_give(q[2]))
+			if f[2] > 0.0: stand.append([p, xf.basis, r, f])      # beside a rock or a coral a leaf leans less or is shorter: that is how it is grown there
 		_meadow[String(t.src.name)] = stand
 
 func _or_grown(s: Dictionary) -> Dictionary:
 	if g.grass != null: for t in g.grass.tiles: if t.sets.any(func(q): return q.mmi in s.drawn) and _meadow.has(String(t.src.name)): s.made = "%s#%s" % [_table, t.src.name]; s.xf = Transform3D.IDENTITY
 	return s
 
+## What a row of the table says a leaf does on this tile: its lean at the sand, its lean at the tip (rad), its length (m).
+func _posture(bs: Basis, r: Array) -> Array:
+	var c := g.grass.comb.normalized(); var k := bs.get_scale().y; var foot := bs * Vector3(r[3], 0, r[4]) / k; var own := bs * Vector3(r[5], 0, r[6]) / k
+	return [Vector2(foot.x, foot.z), (Vector2(own.x, own.z) + c * float(r[7]) + Vector2(-c.y, c.x) * float(r[8])).normalized() * float(r[9]), float(r[10]) * k]
+
 ## The table's leaves as plainly as the numbers say it: a strip along each leaf's curve (its lean at the sand, its lean at the tip, its length),
 ## a leaf wide and narrower toward its end, and across it a narrow second strip, since a leaf is a channel and seen edge-on it is not gone. How far a leaf turns about
 ## itself is the shader's (look/ribbon_leaf.gdshaderinc, "tw"), drawn from the leaf's own number in the table.
 func _grown_node(tile: String) -> Node3D:
 	var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var c := g.grass.comb.normalized(); var f32 := GrassField._f32
+	var f32 := GrassField._f32
 	var chance := func(n: float) -> float: return fposmod(f32.call(f32.call(sin(f32.call(f32.call(n) * 12.9898))) * 43758.5453), 1.0)
 	for q in _meadow[tile]:
 		var bs: Basis = q[1]; var r: Array = q[2]; var k := bs.get_scale().y; var ph: float = f32.call(r[15])
-		var foot := bs * Vector3(r[3], 0, r[4]) / k; var own := bs * Vector3(r[5], 0, r[6]) / k
-		var tip := (Vector2(own.x, own.z) + c * float(r[7]) + Vector2(-c.y, c.x) * float(r[8])).normalized() * float(r[9])
+		var f: Array = q[3]; var w := _posture(bs, r); var tip: Vector2 = w[1]; var pose := [w[0], tip, Vector2.ZERO, Vector2.ZERO, f[0], float(f[2])]; var thin := minf(float(f[2]) / float(w[2]) * 1.15, 1.0)
 		var level := Vector3(-tip.y, 0, tip.x).normalized(); var was := []
 		var turn: float = (chance.call(ph * 5.71) - 0.5) * 0.9; var turn0: float = (chance.call(ph * 3.3) - 0.5) * 0.6
 		for i in 13:
 			var h := i / 12.0
-			var p: Vector3 = q[0] - Vector3(0, 0.02, 0) + GrassField.leaf_curve(h, [Vector2(foot.x, foot.z), tip, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, float(r[10]) * k])      # planted 2 cm deep
-			var along := GrassField.leaf_dir(GrassField.leaf_lean(h, [Vector2(foot.x, foot.z), tip, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, float(r[10]) * k]))
+			var p: Vector3 = q[0] - Vector3(0, 0.02, 0) + GrassField.leaf_curve(h, pose)      # planted 2 cm deep
+			var along := GrassField.leaf_dir(GrassField.leaf_lean(h, pose))
 			var side := (level - along * level.dot(along)).normalized().rotated(along, -turn * (0.35 + 0.65 * h) - turn0 * (1.0 - h))
-			var a := side * float(r[11]) * k * 0.5 * (lerpf(0.45, 1.0, smoothstep(0.0, 0.4, h)) * lerpf(1.0, 0.58, smoothstep(0.5, 1.0, h)) if i < 12 else 0.25); var b := along.cross(a) * 0.35
+			var a := side * float(r[11]) * k * 0.5 * thin * (lerpf(0.45, 1.0, smoothstep(0.0, 0.4, h)) * lerpf(1.0, 0.58, smoothstep(0.5, 1.0, h)) if i < 12 else 0.25); var b := along.cross(a) * 0.35
 			if i > 0: for v in [was[0], was[1], p - a, was[1], p + a, p - a, was[2], was[3], p - b, was[3], p + b, p - b]: st.add_vertex(v)
 			was = [p - a, p + a, p - b, p + b]
 	var n := Node3D.new(); var m := MeshInstance3D.new(); m.mesh = st.commit(); n.add_child(m)
@@ -529,6 +536,7 @@ func _ledger() -> Dictionary:
 			if it.has("opt") and not (String(it.opt) in opts): missing.append({"p": p, "at": it.at, "why": "opt " + String(it.opt)}); continue
 			var lf: Dictionary = dress.layered_floor      # what the built floor says it brings itself: not lost, laid by it
 			if not lf.is_empty() and (String(lf.drop_role) in String(it.get("role", "")) or p in lf.drop_pieces or String(it.p) in lf.drop_pieces or dress._kind(p) in lf.drop_kinds): replaced += 1; continue
+			if g.grass != null and g.grass.bare.has(p): replaced += 1; continue      # a grass tile whose ground is a path of open sand now
 			var got := false
 			for e in dress.items:
 				if is_same(e.item, it) and e.p == p and not drawn_under(e.node).is_empty(): got = true; break
