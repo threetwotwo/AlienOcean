@@ -29,6 +29,14 @@ day the milestone was reached.
 - Each opening of a cave lights its own room and fades with the way in (`fill`, `fill_m` of a pool in a level's cave record). Stand-in until each cave room has its light bake.
 - Grey home caves: the mound under the skylight moved so that the sun's spot falls on the slope she sees first.
 
+## The lagoon's final set: rocks, arch, outer islands, sand, and a dense coloured reef (22 Dec, reef thread; layout 0.5.1)
+- The picture changes everywhere in the lagoon, toward the garden picture Gary locked as the style on 22 Dec. Layout 0.5.1 brings the grown rocks and arch (reef rock thread), 133 rocks in 30 outer islands (swimmer views thread), 16 hero corals (hero corals thread, fans v206) and the floor pack v095_l051 (floor thread). The four only work together.
+- Reef v114: 17,191 corals (was 497) of 10 kinds in 10 tones, grown by tools/reef/garden_reef.py: families that touch, unlike neighbours, then the widest gap filled first by what fits it. Every outer island has one big leader. The arch's opening and its rim stay free, and no tip is nearer than 20 cm to the surface.
+- Kit: tube sponges and soft coral trees are new; every coral has a fifth level (80 triangles); one shape wears any tone (paint ramp in the vertex alpha, look/coral_tones.gdshaderinc). Staghorns, tables and wall fans over half a metre are the hero corals' shapes (kit/hero_library.py).
+- Reef cells: corals that rock hides from the eye are skipped, less is given outside the view, and young corals beyond about 3 m throw no sun shadow of their own.
+- Corals nearer than a few metres throw the sun shadow of their simpler level 2, not of the full shape (reef_cell.gd _light_copy; AO_REEF_SHADOW_COPY=0 = as before): close to the reef the shadows took more triangles than the picture.
+- Bars raised in test_lagoon_reef with the key frame lead's word quoted there: 700k triangles drawn (was 400k), 450 draw calls (was 350). Neither has been timed on the Mac.
+- Supersedes reef v113 (cells_lagoon_v8_v113, lib_kit), floor pack v093_l0427, the bommies of 0.4.27, and layouts 0.4.28 and 0.5.0.
 ## A clear sky no longer looks cloudy in the water's surface (22 Dec, "Perfect the lagoon water and light")
 Gary 22:08Z: "Water surface should be physically correct if there are no clouds then it should not look like there are clouds."
 - The bright patches in the surface seen from below were invented: PR 455 tilted it with long waves of slope 0.3 that are not in the sea (AO_UNDER_GLIM, _SKY, _ROUND), to echo the locked garden picture's bright spots. Deleted, not turned down. Sky shows only where a real ripple turns inside the critical angle: none of it looking up less than 25 degrees, all of it from about 45.

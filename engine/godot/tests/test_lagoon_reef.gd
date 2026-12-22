@@ -4,18 +4,18 @@
 ## Lagoon reef budget 0.1.0 (reef life thread, 18 Dec 2026; gap 6 of the in-game critique: the game lagoon is ~70 % bare sand, the lever is
 ## the v8 reef in the game). The flat-world reef cells (tools/reef/build_cells.gd --world flat --manifest lagoon_v8) drawn at the game's
 ## own budget rows of tests/test_reef_cell.gd, at every camera of the dress manifest (all cells at once: the lagoon is one place):
-##   R6 triangles given <= 1.5M, drawn <= 400k, draw calls <= 350 (worst camera); R7 main-thread add <= 1 ms a cell, file <= 6 MB.
+##   R6 triangles given <= 1.5M, drawn <= 700k, draw calls <= 450 (worst camera); R7 main-thread add <= 1 ms a cell, file <= 6 MB.
 ## R1 is the build's own seat check on the ground it was GIVEN (build_cells drops floaters); R1g is the ground the game draws.
 ## No game, no renderer frames: it runs without the 9-11 GB game render (cloud lavapipe OOMs with game + reef).
 ## Run: xvfb-run -a godot --path . --rendering-driver vulkan --script res://tests/test_lagoon_reef.gd -- \
-##        --cells res://assets/world/reef/cells_lagoon_v8 --lib res://assets/world/reef/lib_kit --manifest res://world_dress/lagoon_v8.json
+##        --cells res://assets/world/reef/cells_lagoon_v8 --lib res://assets/world/reef/lib_garden3 --manifest res://world_dress/lagoon_v8.json
 extends SceneTree
 
 const FLOAT_M := 0.03      # a foot this far over the ground reads as floating
 const FLOAT_MAX := 0.01    # share of colonies allowed to
 const YAW := 0.92806851863861
 const ANCHOR := Vector2(24.0, 20.0)
-var args := {"cells": "res://assets/world/reef/cells_lagoon_v8", "lib": "res://assets/world/reef/lib_kit", "manifest": "res://world_dress/lagoon_v8.json"}
+var args := {"cells": "res://assets/world/reef/cells_lagoon_v8", "lib": "res://assets/world/reef/lib_garden3", "manifest": "res://world_dress/lagoon_v8.json"}
 var fails := 0
 
 func check(name: String, ok: bool, detail: String) -> void:
@@ -38,7 +38,7 @@ func _grounded(cells: Array[ReefCell]) -> void:
 	if g == null: check("R1g the game's ground builds", false, "see the error above"); return
 	await g.solid(self)
 	var space := root.get_world_3d().direct_space_state
-	var n := 0; var over := 0; var lifted := 0; var worst := []; var feet := 0; var bare := []; var bare10 := 0
+	var n := 0; var over := 0; var lifted := 0; var worst := []; var feet := 0; var bare := []; var bare10 := 0; var bare_at := []
 	for c in cells:
 		for i in c.seat.size():
 			var p := c.global_transform * c.seat[i]; var nn := c.seat_n[i].normalized(); var r: float = c.radius[i]
@@ -47,11 +47,13 @@ func _grounded(cells: Array[ReefCell]) -> void:
 			if g.gap(space, p + Vector3.UP * 0.10, nn, r) > FLOAT_M: lifted += 1
 			if i < c.foot.size() and c.foot[i].x > 0.0:      # R1f the whole foot: rock under every part of it, nearer than the foot is deep
 				feet += 1; var fg := g.foot_gap(space, p, nn, c.foot[i].x)
-				if fg > c.foot[i].y + 0.01: bare.append([snappedf(fg - c.foot[i].y, 0.01), String(c.name), i])
+				if fg > c.foot[i].y + 0.01: bare.append([snappedf(fg - c.foot[i].y, 0.01), String(c.name), i]); bare_at.append([p.x, p.y, p.z])
 				if g.foot_gap(space, p + nn * 0.10, nn, c.foot[i].x) > c.foot[i].y + 0.01: bare10 += 1
 	worst.sort_custom(func(a, b): return a[0] > b[0])
 	check("R1g colonies standing > 3 cm over the ground the game draws <= 1 %", n > 0 and over <= FLOAT_MAX * n, "%d of %d, worst [m, cell, row] %s" % [over, n, str(worst.slice(0, 5))])
 	check("R1g planted fault: the reef lifted 10 cm is caught", lifted > FLOAT_MAX * n, "%d of %d" % [lifted, n])
+	if args.has("bare_out"):      # for build_cells --bare: the game's ground has the last word on a foot (the skin's sand is coarser at a rock's foot)
+		FileAccess.open(String(args.bare_out), FileAccess.WRITE).store_string(JSON.stringify(bare_at))
 	if feet > 0:
 		check("R1f colonies with a part of the foot over open water: none", bare.is_empty(), "%d of %d, worst [m, cell, row] %s" % [bare.size(), feet, str(bare.slice(0, 5))])
 		check("R1f planted fault: the reef raised 10 cm off its seats is caught", bare10 > feet / 4, "%d of %d" % [bare10, feet])
@@ -119,7 +121,9 @@ func _run() -> void:
 		print("  cam %-9s given %8d (by tier %s) drawn %7d calls %4d" % [k, sub, str(by_t), drawn, calls])
 		worst.sub = maxi(worst.sub, sub); worst.drawn = maxi(worst.drawn, drawn); worst.calls = maxi(worst.calls, calls)
 	check("R6 reef triangles given <= 1.5M", worst.sub <= 1500000, str(worst))
-	check("R6 reef triangles drawn <= 400k", worst.drawn <= 400000, str(worst))
-	check("R6 reef draw calls <= 350", worst.calls <= 350, str(worst))
+	# 0.3.0 (22 Dec, the dense garden reef): key frame lead: "700,000 in the key view is the new bar; bring the measured number and change the test in the same pull request with my word quoted"
+	# and "raise the draw call bar to 450 in the same pull request, and write beside it that it is untimed on the Mac". Neither number has been timed on the Mac.
+	check("R6 reef triangles drawn <= 700k", worst.drawn <= 700000, str(worst))
+	check("R6 reef draw calls <= 450", worst.calls <= 450, str(worst))
 	print("LAGOON REEF %s (%d failed)" % ["PASS" if fails == 0 else "FAIL", fails])
 	quit(1 if fails > 0 else 0)
