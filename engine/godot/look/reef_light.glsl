@@ -22,7 +22,7 @@ layout(set = 0, binding = 5, std140) uniform U {
 	vec4 sun_loss;    // and its loss per m of depth (rgb)
 	vec4 sky;         // sky irradiance just under the surface (lux, rgb), w = floor y
 	vec4 loss;        // the diffuse light's loss per m of way (rgb), w free
-	vec4 mean;        // the floor's mean radiance (nits)
+	vec4 mean;        // the floor's mean radiance (nits), w = first row of this dispatch
 	vec4 rescale;     // the lagoon's light now over its light when the floor map was drawn (rgb); w 1 = no rays, only the grid itself x rgb
 };
 const float PI = 3.14159265;
@@ -104,7 +104,7 @@ mat3 turn(float s) {
 	return mat3(ca, 0.0, -sa, 0.0, 1.0, 0.0, sa, 0.0, ca) * mat3(1.0, 0.0, 0.0, 0.0, cb, sb, 0.0, -sb, cb);
 }
 void main() {
-	ivec3 id = ivec3(gl_GlobalInvocationID.xy, int(gl_GlobalInvocationID.z) + n.w);
+	ivec3 id = ivec3(gl_GlobalInvocationID.x, int(gl_GlobalInvocationID.y) + int(mean.w + 0.5), int(gl_GlobalInvocationID.z) + n.w);
 	if (id.x >= n.x || id.y >= n.y || id.z >= n.z) return;
 	if (rescale.w > 0.5) { for (int f = 0; f < 6; f++) { ivec3 o = ivec3(id.xy, id.z + f * n.z); imageStore(outp, o, texelFetch(prev, o, 0) * vec4(rescale.rgb, 1.0)); } return; }
 	vec3 p = vec3(vol_org.x + (float(id.x) + 0.5 - 0.5 * float(n.x)) * vol_org.z, water.y + float(id.z) * vol_org.w, vol_org.y + (float(id.y) + 0.5 - 0.5 * float(n.y)) * vol_org.z);

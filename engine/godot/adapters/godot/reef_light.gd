@@ -9,8 +9,10 @@ class_name ReefLight
 extends RefCounted
 
 const NX := 64                  # points in x and z
-const RAYS := 48                # rays per point and pass
-const PASSES := 10              # passes until it rests: each one also carries the light one bounce further
+const RAYS := 96                # rays per point and pass: the same ones every pass, so a pass changes only what the light changed (with other
+                                # rays each time the shade under a ledge moved by up to 12 % a pass while the eye swam on; now under 1 %)
+const PASSES := 6               # passes until it rests: each one also carries the light one bounce further
+const SLICES := 2               # a layer is drawn in this many frames
 const SNAP := 4                 # the grid moves with the eye in steps of this many points
 var spacing := 0.7              # m between points: 64 reach 22 m round the eye
 var layers := 8                 # points in height
@@ -26,6 +28,7 @@ var main_rid := RID()
 var _work := RID()
 var _pass := PASSES             # the pass running now (PASSES = at rest)
 var _layer := 0
+var _slice := 0
 var _fresh := 0                 # passes left of a start from nothing (all layers in one frame)
 var _centre := Vector2(INF, INF)
 var _version := -1
@@ -87,16 +90,16 @@ func step(fm: SeaFloorMap, eye: Vector3, s: Dictionary) -> void:
 			if far: RenderingServer.call_on_render_thread(_scroll.bind(NX, NX))
 			else: RenderingServer.call_on_render_thread(_scroll.bind(roundi((c.x - _centre.x) / spacing), roundi((c.y - _centre.y) / spacing)))
 		_centre = c; _version = fm.version; _light = l
-		if moved or jump: _layer = 0          # (a light that only drifts lets the round run on: time running fast must not hold the upper layers back)
+		if moved or jump: _layer = 0; _slice = 0          # (a light that only drifts lets the round run on: time running fast must not hold the upper layers back)
 		if far or jump: _fresh = PASSES; _pass = 0
-		else: _pass = mini(_pass, 3)          # from pass 3 on each one weighs 1/4: the old light turns into the new one without a jump
+		else: _pass = mini(_pass, 3)          # from pass 3 on each one weighs a half: the old light turns into the new one without a jump
 		var org: Vector2 = fm.org_now
 		_p = s.duplicate(); _p["maps"] = maps; _p["map_org"] = Vector3(org.x, org.y, fm.size_m); _p["centre"] = c
 		_p["base_y"] = float(s.floor_y) + 0.15
 		var rs := RenderingServer
 		rs.global_shader_parameter_set("reef_light_org", Vector4(c.x, c.y, spacing, 1.0 if on else 0.0))
 		rs.global_shader_parameter_set("reef_light_lay", Vector4(_p.base_y, step_y, layers, NX))
-	if _layer == 0 and not _p.is_empty() and (ratio - Vector3.ONE).length() > 0.01:
+	if _layer == 0 and _slice == 0 and not _p.is_empty() and (ratio - Vector3.ONE).length() > 0.01:
 		var q := _p.duplicate(); q["mean"] = Vector3.ZERO; q["rescale"] = ratio; _ref = ref
 		RenderingServer.call_on_render_thread(dispatch.bind(q, -1, 0, layers))
 	if _pass >= PASSES + (4 if _fresh > 0 else 0):
@@ -104,9 +107,10 @@ func step(fm: SeaFloorMap, eye: Vector3, s: Dictionary) -> void:
 		_fresh = 0; return
 	_p["rescale"] = _since(ref, fm.light_of)
 	_p["mean"] = fm.mean_nits * _since(ref, fm.mean_light) if fm.mean_light != Vector3.ZERO else s.sand_nits
-	var n := layers if _fresh > 0 else 1
-	RenderingServer.call_on_render_thread(dispatch.bind(_p, _pass, _layer, n))
-	_layer += n
+	if _fresh > 0: RenderingServer.call_on_render_thread(dispatch.bind(_p, _pass, 0, layers)); _layer = layers
+	else:
+		RenderingServer.call_on_render_thread(dispatch.bind(_p, _pass, _layer, 1, _slice)); _slice += 1
+		if _slice >= SLICES: _slice = 0; _layer += 1
 	if _layer >= layers: _layer = 0; _pass += 1
 
 var on := true
@@ -125,20 +129,20 @@ func _scroll(dx: int, dz: int) -> void:
 		rd.texture_copy(_work, main_rid, o, o, Vector3(w, h, d), 0, 0, 0, 0)
 
 ## p: maps (RD textures light, top, under), map_org (Vector3 x, z, size), centre (Vector2), base_y, water_y, floor_y, sun (Vector3), sun_e, sun_loss, sky_e, loss, mean (Vector3)
-func pack(p: Dictionary, pass_k: int, layer0: int) -> PackedByteArray:
-	var f := PackedFloat32Array([p.map_org.x, p.map_org.y, p.map_org.z, float(pass_k) + 0.5, p.centre.x, p.centre.y, spacing, step_y]).to_byte_array()
+func pack(p: Dictionary, pass_k: int, layer0: int, slice := -1) -> PackedByteArray:
+	var f := PackedFloat32Array([p.map_org.x, p.map_org.y, p.map_org.z, 0.5, p.centre.x, p.centre.y, spacing, step_y]).to_byte_array()
 	f.append_array(PackedInt32Array([NX, NX, layers, layer0]).to_byte_array())
 	var v := func(a: Vector3, w: float) -> PackedByteArray: return PackedFloat32Array([a.x, a.y, a.z, w]).to_byte_array()
-	f.append_array(PackedFloat32Array([p.water_y, p.base_y, 1.0 / float(pass_k + 1) if pass_k < 3 else 0.25, float(RAYS)]).to_byte_array())
+	f.append_array(PackedFloat32Array([p.water_y, p.base_y, 1.0 if pass_k < 3 else 0.5, float(RAYS)]).to_byte_array())
 	f.append_array(v.call(p.sun, 0.0)); f.append_array(v.call(p.sun_e, 0.0)); f.append_array(v.call(p.sun_loss, 0.0))
-	f.append_array(v.call(p.sky_e, p.floor_y)); f.append_array(v.call(p.loss, 0.0)); f.append_array(v.call(p.mean, 0.0))
+	f.append_array(v.call(p.sky_e, p.floor_y)); f.append_array(v.call(p.loss, 0.0)); f.append_array(v.call(p.mean, float(NX / SLICES * maxi(slice, 0))))
 	var k: Vector3 = p.get("rescale", Vector3.ONE); f.append_array(v.call(k, 1.0 if pass_k < 0 else 0.0))
 	return f
 
-## render thread: draw `count` layers of pass pass_k from layer0 into the work texture; after the last layer copy it to the one the materials read
-func dispatch(p: Dictionary, pass_k: int, layer0: int, count: int) -> void:
+## render thread: draw `count` layers (or one slice of one layer: rows) of pass pass_k from layer0 into the work texture; after the last layer copy it to the one the materials read
+func dispatch(p: Dictionary, pass_k: int, layer0: int, count: int, slice := -1) -> void:
 	if rd == null or not _pipe.is_valid(): return
-	var b := pack(p, pass_k, layer0); rd.buffer_update(_ubo, 0, b.size(), b)
+	var b := pack(p, pass_k, layer0, slice); rd.buffer_update(_ubo, 0, b.size(), b)
 	var us := []
 	for i in 3:
 		var u := RDUniform.new(); u.uniform_type = RenderingDevice.UNIFORM_TYPE_SAMPLER_WITH_TEXTURE; u.binding = i; u.add_id(_s_near); u.add_id(p.maps[i]); us.append(u)
@@ -148,9 +152,9 @@ func dispatch(p: Dictionary, pass_k: int, layer0: int, count: int) -> void:
 	var cl := rd.compute_list_begin()
 	rd.compute_list_bind_compute_pipeline(cl, _pipe)
 	rd.compute_list_bind_uniform_set(cl, UniformSetCacheRD.get_cache(_shader, 0, us) if rd == RenderingServer.get_rendering_device() else rd.uniform_set_create(us, _shader, 0), 0)
-	rd.compute_list_dispatch(cl, (NX + 3) / 4, (NX + 3) / 4, count)
+	rd.compute_list_dispatch(cl, (NX + 3) / 4, (NX / (SLICES if slice >= 0 else 1) + 3) / 4, count)
 	rd.compute_list_end()
-	if layer0 + count >= layers:
+	if layer0 + count >= layers and (slice < 0 or slice == SLICES - 1):
 		rd.texture_copy(_work, main_rid, Vector3.ZERO, Vector3.ZERO, Vector3(NX, NX, layers * 6), 0, 0, 0, 0)
 
 func free_rd() -> void:

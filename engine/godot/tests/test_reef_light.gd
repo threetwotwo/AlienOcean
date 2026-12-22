@@ -71,6 +71,15 @@ func _init() -> void:
 			var e := read(data, sp[2], sp[3]) * PI / (ES + EK); var ok := absf(e - sp[4]) <= maxf(.35 * sp[4], .02)
 			if not ok: bad += 1
 			print("%-4s %-28s grid %.3f  exact %.3f  (%+.0f %%)" % ["ok" if ok else "FAIL", sp[0], e, sp[4], 100.0 * (e / sp[4] - 1.0)])
+		var was := []; var worst := 0.0      # a round more from rest, as while the eye swims: what no light changed may not move
+		for k in range(3, ReefLight.PASSES):
+			for la in L.layers: for sl in ReefLight.SLICES: L.dispatch(P, k, la, 1, sl)
+			rd.submit(); rd.sync(); var dd := rd.texture_get_data(L.main_rid, 0); var now := []
+			for sp in SPOTS: if sp[1] == s: now.append(read(dd, sp[2], sp[3]))
+			for i in was.size(): worst = maxf(worst, absf(now[i] / was[i] - 1.0))
+			was = now
+		if worst > 0.03: bad += 1
+		print("%-4s no flicker: %.1f %% a pass at most (3)" % ["ok" if worst <= 0.03 else "FAIL", 100.0 * worst])
 	print("reef light: %s (%d of %d spots off)" % ["PASS" if bad == 0 else "FAIL", bad, SPOTS.size()])
 	L.free_rd(); quit(0 if bad == 0 else 1)
 
