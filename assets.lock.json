@@ -3349,43 +3349,43 @@
   },
   {
    "path": "engine/godot/assets/world/reef/cells_lagoon_v8/-1_-1.scn",
-   "md5": "b5374fefcaf86f3a0be1c46dac42ac41",
+   "md5": "6b66aa1429090b90218e503c68c121b8",
    "bytes": 17966,
    "store": "project files assets/world/reef/cells_lagoon_v8_v113/",
    "built_by": "engine/godot/tools/reef/build_cells.gd (grow plans/reef_life/lagoon_v8/grow_v113.json, preset lagoon_v8_kit, layout 0.4.27, floor pack v090_l0427; lib lib_kit)"
   },
   {
    "path": "engine/godot/assets/world/reef/cells_lagoon_v8/-1_0.scn",
-   "md5": "54c7d28601dc6fca99aa8ecf2746f76c",
+   "md5": "8b39686fd32b5b57e34944ca5636c6c4",
    "bytes": 60394,
    "store": "project files assets/world/reef/cells_lagoon_v8_v113/",
    "built_by": "engine/godot/tools/reef/build_cells.gd (grow plans/reef_life/lagoon_v8/grow_v113.json, preset lagoon_v8_kit, layout 0.4.27, floor pack v090_l0427; lib lib_kit)"
   },
   {
    "path": "engine/godot/assets/world/reef/cells_lagoon_v8/0_-1.scn",
-   "md5": "741ba8a5561b5424ea512f29ccd89bc0",
+   "md5": "d39ea415e19eba20172520e1f30a8270",
    "bytes": 87803,
    "store": "project files assets/world/reef/cells_lagoon_v8_v113/",
    "built_by": "engine/godot/tools/reef/build_cells.gd (grow plans/reef_life/lagoon_v8/grow_v113.json, preset lagoon_v8_kit, layout 0.4.27, floor pack v090_l0427; lib lib_kit)"
   },
   {
    "path": "engine/godot/assets/world/reef/cells_lagoon_v8/0_0.scn",
-   "md5": "93d849b14910bf0e5c12d4c7e79824da",
+   "md5": "68456bae95784ccefb3066b26b1e8a57",
    "bytes": 188907,
    "store": "project files assets/world/reef/cells_lagoon_v8_v113/",
    "built_by": "engine/godot/tools/reef/build_cells.gd (grow plans/reef_life/lagoon_v8/grow_v113.json, preset lagoon_v8_kit, layout 0.4.27, floor pack v090_l0427; lib lib_kit)"
   },
   {
    "path": "engine/godot/assets/world/reef/cells_lagoon_v8/cells_report.json",
-   "md5": "c929acb3fa96ed726197ba254f3db211",
-   "bytes": 2397,
+   "md5": "3538fcde15b4bceaa58c7599e5854d76",
+   "bytes": 2392,
    "store": "project files assets/world/reef/cells_lagoon_v8_v113/",
    "built_by": "engine/godot/tools/reef/build_cells.gd (grow plans/reef_life/lagoon_v8/grow_v113.json, preset lagoon_v8_kit, layout 0.4.27, floor pack v090_l0427; lib lib_kit)"
   },
   {
    "path": "engine/godot/assets/world/reef/lib_kit/library.json",
-   "md5": "77de749f7cd918e6551a28d05d3b16d6",
-   "bytes": 235712,
+   "md5": "bacbdf64891b6b613abf0295688a98aa",
+   "bytes": 235701,
    "store": "project files assets/world/reef/lib_kit/",
    "built_by": "engine/godot/tools/reef/kit/kit_library.py (coral kit 0.4.0)"
   },
@@ -3916,154 +3916,154 @@
   },
   {
    "path": "engine/godot/assets/world/reef/lib_kit/meshes/fan_t45_c0_v0_l0.res",
-   "md5": "ec56c812dd910b8e3c5ea9245a21d06d",
+   "md5": "98bf54d119c87f67b96ea47c0dab79ca",
    "bytes": 132225,
    "store": "project files assets/world/reef/lib_kit/meshes/",
    "built_by": "engine/godot/tools/reef/kit/kit_library.py + build_cells.gd (lib_kit meshes the cells use)"
   },
   {
    "path": "engine/godot/assets/world/reef/lib_kit/meshes/fan_t45_c0_v0_l1.res",
-   "md5": "6d089b6ef82ff6c16ac8fbc44ee04e1f",
+   "md5": "4b1ea69e0bec6c07504149ca04f12be6",
    "bytes": 61857,
    "store": "project files assets/world/reef/lib_kit/meshes/",
    "built_by": "engine/godot/tools/reef/kit/kit_library.py + build_cells.gd (lib_kit meshes the cells use)"
   },
   {
    "path": "engine/godot/assets/world/reef/lib_kit/meshes/fan_t45_c0_v0_l2.res",
-   "md5": "d2d3cc38b17ea0455da6ad1544300b24",
-   "bytes": 15529,
+   "md5": "29e1448c06f15ff96dd0906429bdc8b6",
+   "bytes": 15553,
    "store": "project files assets/world/reef/lib_kit/meshes/",
    "built_by": "engine/godot/tools/reef/kit/kit_library.py + build_cells.gd (lib_kit meshes the cells use)"
   },
   {
    "path": "engine/godot/assets/world/reef/lib_kit/meshes/fan_t45_c0_v0_l3.res",
-   "md5": "7d6250edfda8f2b850b3467950118052",
-   "bytes": 4333,
+   "md5": "ec9d835578d5dd8eea28f6f5d3925ed6",
+   "bytes": 4309,
    "store": "project files assets/world/reef/lib_kit/meshes/",
    "built_by": "engine/godot/tools/reef/kit/kit_library.py + build_cells.gd (lib_kit meshes the cells use)"
   },
   {
    "path": "engine/godot/assets/world/reef/lib_kit/meshes/fan_t45_c0_v1_l0.res",
-   "md5": "dccb1c13a294b9d532f97c505412d1d7",
+   "md5": "82a8a1193a2d745ea590c8ebc42c16eb",
    "bytes": 132481,
    "store": "project files assets/world/reef/lib_kit/meshes/",
    "built_by": "engine/godot/tools/reef/kit/kit_library.py + build_cells.gd (lib_kit meshes the cells use)"
   },
   {
    "path": "engine/godot/assets/world/reef/lib_kit/meshes/fan_t45_c0_v1_l1.res",
-   "md5": "a2b73bbefb25b667e47dd695de198df5",
+   "md5": "5470dc5ccc898a78d3e7993b6ea7fd22",
    "bytes": 44513,
    "store": "project files assets/world/reef/lib_kit/meshes/",
    "built_by": "engine/godot/tools/reef/kit/kit_library.py + build_cells.gd (lib_kit meshes the cells use)"
   },
   {
    "path": "engine/godot/assets/world/reef/lib_kit/meshes/fan_t45_c1_v0_l2.res",
-   "md5": "07c226efe1b2fc1c6be23f258d76e3ef",
+   "md5": "df4ef05e61b3614fa80d671b381fca4c",
    "bytes": 21769,
    "store": "project files assets/world/reef/lib_kit/meshes/",
    "built_by": "engine/godot/tools/reef/kit/kit_library.py + build_cells.gd (lib_kit meshes the cells use)"
   },
   {
    "path": "engine/godot/assets/world/reef/lib_kit/meshes/fan_t45_c1_v0_l3.res",
-   "md5": "be9a691f58b32a129f7ae7f70be53f26",
+   "md5": "ae9a297246ef64ae8cfe518068a8f933",
    "bytes": 7777,
    "store": "project files assets/world/reef/lib_kit/meshes/",
    "built_by": "engine/godot/tools/reef/kit/kit_library.py + build_cells.gd (lib_kit meshes the cells use)"
   },
   {
    "path": "engine/godot/assets/world/reef/lib_kit/meshes/fan_t45_c1_v1_l0.res",
-   "md5": "11fad5b2f3ef64ed86bcb42e28c4ff00",
+   "md5": "486ee7294eb5a017e3f58f384a38dca5",
    "bytes": 264161,
    "store": "project files assets/world/reef/lib_kit/meshes/",
    "built_by": "engine/godot/tools/reef/kit/kit_library.py + build_cells.gd (lib_kit meshes the cells use)"
   },
   {
    "path": "engine/godot/assets/world/reef/lib_kit/meshes/fan_t45_c1_v1_l1.res",
-   "md5": "aaeebf1bd92e8b8f368e1c1fedd4e235",
+   "md5": "50769285465b975508bf6e78f38644e1",
    "bytes": 88225,
    "store": "project files assets/world/reef/lib_kit/meshes/",
    "built_by": "engine/godot/tools/reef/kit/kit_library.py + build_cells.gd (lib_kit meshes the cells use)"
   },
   {
    "path": "engine/godot/assets/world/reef/lib_kit/meshes/fan_t45_c1_v2_l0.res",
-   "md5": "b46a7b85eb7b019380d7ef9091b785dd",
+   "md5": "776bfb6f21b2bbf851a3896520adb4b5",
    "bytes": 264545,
    "store": "project files assets/world/reef/lib_kit/meshes/",
    "built_by": "engine/godot/tools/reef/kit/kit_library.py + build_cells.gd (lib_kit meshes the cells use)"
   },
   {
    "path": "engine/godot/assets/world/reef/lib_kit/meshes/fan_t45_c1_v2_l1.res",
-   "md5": "e5d1f8aee2796b99fd2b724c95447cd0",
+   "md5": "ce8d454882b922e0e98f7256e7df322a",
    "bytes": 88545,
    "store": "project files assets/world/reef/lib_kit/meshes/",
    "built_by": "engine/godot/tools/reef/kit/kit_library.py + build_cells.gd (lib_kit meshes the cells use)"
   },
   {
    "path": "engine/godot/assets/world/reef/lib_kit/meshes/fan_t90_c0_v0_l0.res",
-   "md5": "f3f753fd9be23372704e715fdc1039ad",
+   "md5": "be42bf81da9c4ba3b9fdfac904795aaf",
    "bytes": 132225,
    "store": "project files assets/world/reef/lib_kit/meshes/",
    "built_by": "engine/godot/tools/reef/kit/kit_library.py + build_cells.gd (lib_kit meshes the cells use)"
   },
   {
    "path": "engine/godot/assets/world/reef/lib_kit/meshes/fan_t90_c0_v0_l1.res",
-   "md5": "6e63b4747b0e8e19910eea64b954c827",
+   "md5": "141093c86b155cc9a122b9960a0be8e9",
    "bytes": 44257,
    "store": "project files assets/world/reef/lib_kit/meshes/",
    "built_by": "engine/godot/tools/reef/kit/kit_library.py + build_cells.gd (lib_kit meshes the cells use)"
   },
   {
    "path": "engine/godot/assets/world/reef/lib_kit/meshes/fan_t90_c0_v0_l2.res",
-   "md5": "eed5da2b151763532524b49ace45e00e",
+   "md5": "2b324d31a32b3dfa9309588235d19c83",
    "bytes": 11233,
    "store": "project files assets/world/reef/lib_kit/meshes/",
    "built_by": "engine/godot/tools/reef/kit/kit_library.py + build_cells.gd (lib_kit meshes the cells use)"
   },
   {
    "path": "engine/godot/assets/world/reef/lib_kit/meshes/fan_t90_c0_v0_l3.res",
-   "md5": "ff748013d654306a7bf96f0b6f6939dc",
-   "bytes": 4333,
+   "md5": "5c371251507213f05e5cdd65f749ad0b",
+   "bytes": 4285,
    "store": "project files assets/world/reef/lib_kit/meshes/",
    "built_by": "engine/godot/tools/reef/kit/kit_library.py + build_cells.gd (lib_kit meshes the cells use)"
   },
   {
    "path": "engine/godot/assets/world/reef/lib_kit/meshes/fan_t90_c0_v1_l0.res",
-   "md5": "0fa3097bc25f3effffb4a8f9b37c6846",
+   "md5": "b76dbc2565b676dde923e6218740788d",
    "bytes": 132481,
    "store": "project files assets/world/reef/lib_kit/meshes/",
    "built_by": "engine/godot/tools/reef/kit/kit_library.py + build_cells.gd (lib_kit meshes the cells use)"
   },
   {
    "path": "engine/godot/assets/world/reef/lib_kit/meshes/fan_t90_c0_v1_l1.res",
-   "md5": "7ee09cb48d634ce616836e74e8f32c7d",
+   "md5": "c3ea422e12401a16dac767de76f2081c",
    "bytes": 44513,
    "store": "project files assets/world/reef/lib_kit/meshes/",
    "built_by": "engine/godot/tools/reef/kit/kit_library.py + build_cells.gd (lib_kit meshes the cells use)"
   },
   {
    "path": "engine/godot/assets/world/reef/lib_kit/meshes/fan_t90_c1_v0_l2.res",
-   "md5": "2c9e248edbf23633726ed9625ca4d42c",
+   "md5": "7ce647ed91402c4302eb4f5a099a33ee",
    "bytes": 21745,
    "store": "project files assets/world/reef/lib_kit/meshes/",
    "built_by": "engine/godot/tools/reef/kit/kit_library.py + build_cells.gd (lib_kit meshes the cells use)"
   },
   {
    "path": "engine/godot/assets/world/reef/lib_kit/meshes/fan_t90_c1_v0_l3.res",
-   "md5": "6595eb884cd572f29ad5e8855568b043",
+   "md5": "6ec84a4d42854ce5e7bf55e027f8df44",
    "bytes": 10825,
    "store": "project files assets/world/reef/lib_kit/meshes/",
    "built_by": "engine/godot/tools/reef/kit/kit_library.py + build_cells.gd (lib_kit meshes the cells use)"
   },
   {
    "path": "engine/godot/assets/world/reef/lib_kit/meshes/fan_t90_c1_v1_l0.res",
-   "md5": "1714231619cb85471e7964e5e71550a0",
+   "md5": "900027c38f4342b9d37ca53fb9737bfc",
    "bytes": 264225,
    "store": "project files assets/world/reef/lib_kit/meshes/",
    "built_by": "engine/godot/tools/reef/kit/kit_library.py + build_cells.gd (lib_kit meshes the cells use)"
   },
   {
    "path": "engine/godot/assets/world/reef/lib_kit/meshes/fan_t90_c1_v1_l1.res",
-   "md5": "551dc67ea577a346e942e91b58f7231b",
+   "md5": "f36c28b8db3ce386358683d261e1dfcd",
    "bytes": 88257,
    "store": "project files assets/world/reef/lib_kit/meshes/",
    "built_by": "engine/godot/tools/reef/kit/kit_library.py + build_cells.gd (lib_kit meshes the cells use)"

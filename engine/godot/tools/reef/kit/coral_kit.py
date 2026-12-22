@@ -112,7 +112,7 @@ def skin_branches(seg, tips, h, k, foot, tones, glow, tilt=0, lean=.5, swell=1.1
     for a, b, ra, rb in seg: S.cone(a, b, ra, rb, k)
     for p, r in tips: S.cone(p, p, r * swell, r * swell, k * .8)      # a growing end swells a little: blunt, never a spike
     if collar:      # one lone stem: old skeleton climbs it, so where the foot sits deep the stem still meets the stone as a flare, not as a peg
-        for q, w in ((.5, .62), (1, .42)): S.cone(-.3 * foot * n, (n + unit(M[:, 1])) * .5 * collar * foot * q, foot * .8, foot * w, foot * .35)
+        for q, w in ((.45, .46), (1, .34)): S.cone(-.3 * foot * n, (n + unit(M[:, 1])) * .5 * collar * foot * q, foot * .66, foot * w, foot * .45)
     root(S, n, foot, max(k * 1.6, foot * .22))
     T = np.array([t[0] for t in tips])
     tree = cKDTree(T); return S, (lambda V: np.exp(-np.maximum(tree.query(V)[0] - R * .55, 0) / glow))

@@ -3,7 +3,7 @@
 Per kit coral: 3 seat bands (0, 45, 90 degrees) x 2 ages (a young small one, a grown one) x seeds, each with its OWN four detail levels, every level measured against its
 fine skin with the gaps (kit_export.overlap) at the nearest distance it is drawn from. A level under its pass number stops the bake.
 Reef kinds keep their growth records (light, faces, weights); only what they look like changes: KIND.
-usage: kit_library.py <out dir> [jobs]
+usage: kit_library.py <out dir> [jobs] [kinds, comma list: build only these again, keep the rest of <out>]
 """
 import json, os, sys
 from multiprocessing import Pool
@@ -31,8 +31,10 @@ def one(job):
     return name, {"kind": kind, "maker_kind": "kit_" + KIND[kind], "seed_id": "kit_%s_%d" % (KIND[kind], v), "tilt": tilt, "cls": 0 if small else 1, "D": round(D, 4), "H": round(H, 4), "foot": [round(float(q), 4) for q in FT], "outline": np.round(ol / D, 3).tolist(), "chain": chain, "ref_w": round(D, 4), "cull_m": round(CULL * (D / REF) ** .5, 2)}, ok
 
 if __name__ == "__main__":
-    out = sys.argv[1]; os.makedirs(out, exist_ok=True); jobs = [(k, t, s, v, out) for k in KIND for t in (0, 45, 90) for s in (True, False) for v in range(SEEDS[s])]
+    out = sys.argv[1]; os.makedirs(out, exist_ok=True); only = sys.argv[3].split(',') if len(sys.argv) > 3 else list(KIND)      # kinds to build again; the others stay as the library in <out> has them
+    jobs = [(k, t, s, v, out) for k in only for t in (0, 45, 90) for s in (True, False) for v in range(SEEDS[s])]
     with Pool(int(sys.argv[2]) if len(sys.argv) > 2 else 3) as p: R = p.map(one, jobs, chunksize=1)
+    if len(only) < len(KIND): R = [(n, e, True) for n, e in json.load(open(os.path.join(out, 'library.json')))['meshes'].items() if e['kind'] not in only] + R
     M = {n: e for n, e, _ in R}; bad = [(n, [(c["silhouette"], c["form_px"]) for c in e["chain"]]) for n, e, ok in R if not ok]; cl = {}
     for n, e, _ in R: cl.setdefault("%s_t%d" % (e["kind"], e["tilt"]), {}).setdefault(e["cls"], []).append(e["D"])
     for e in M.values(): e["W_cls"] = round(float(np.mean(cl["%s_t%d" % (e["kind"], e["tilt"])][e["cls"]])), 4)
