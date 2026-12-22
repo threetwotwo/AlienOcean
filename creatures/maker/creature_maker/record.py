@@ -186,6 +186,30 @@ def caudal_outline(rnd):
     return [[float(a), float(b)] for a, b in zip(ty, f)]
 
 
+FAIR_BEND = 8.0       # DEFAULT: the trunk's outline turns no faster than this (1 / SL; a turn of radius 12 % SL). A trevally's own back peaks at 3
+FAIR_MOVE = 0.008     # DEFAULT: ... and never moves further than this (SL) from the trace: a deep-bodied fish's own quick turns are its shape
+FAIR_X = (0.12, 0.16) # DEFAULT: the snout's and the tail stalk's share of the length left as traced: they do turn fast
+
+
+def fair_outline(pts, bend=FAIR_BEND):
+    """a traced back or belly line without the corners the trace put in it. A tracer follows the edge of the fish in the photo, and where a fin
+    starts the edge jumps from skin to spine and back: 17 of the 20 traces turn there within 1 % of the length (the snapper's shoulder, a hump with a
+    crease down its flank at arm's length). Only there: round every spot that turns faster than `bend` the line relaxes until it does not."""
+    from scipy.interpolate import PchipInterpolator
+    from scipy.ndimage import gaussian_filter1d, maximum_filter1d
+    P = np.asarray(pts, float); h = 0.005; x0, x1 = P[0, 0] + FAIR_X[0], P[-1, 0] - FAIR_X[1]
+    if x1 - x0 < 0.2: return pts
+    f = PchipInterpolator(*P[np.r_[True, np.diff(P[:, 0]) > 1e-9]].T); x = np.arange(x0, x1, h); y = y0 = f(x); hold = np.clip(np.minimum(x - x0, x1 - h - x) / 0.03, 0, 1)
+    for _ in range(400):
+        k = np.zeros(len(y)); k[2:-2] = np.abs(y[4:] - 2 * y[2:-2] + y[:-4]) / (2 * h) ** 2 * (hold[2:-2] > 0.99)
+        if k.max() <= bend: break
+        w = gaussian_filter1d(maximum_filter1d((k > bend) * 1.0, 13), 4) * hold; y = y0 + np.clip(y + w * (gaussian_filter1d(y, 2.0, mode='nearest') - y) - y0, -FAIR_MOVE, FAIR_MOVE)
+    m = np.abs(y - y0) > 1e-6
+    if not m.any(): return pts
+    i, j = np.where(m)[0][[0, -1]]; a, b = x[i], x[j]
+    return [list(map(float, p)) for p in P if p[0] < a - 1e-6] + [[float(u), float(v)] for u, v in zip(x[i:j + 1:2], y[i:j + 1:2])] + [list(map(float, p)) for p in P if p[0] > x[i:j + 1:2][-1] + 1e-6]
+
+
 def adapt(path, style=None):
     D = json.load(open(path)); R = D['record']; prov = []; DEFAULTS.clear()
     SL = float(get(R, 'outline.end')); f = 1.0 / SL
@@ -197,7 +221,7 @@ def adapt(path, style=None):
     if sl_mm is None: sl_mm = get(R, 'SL', SL, need=False); DEFAULTS.append(dict(input='size.SL_mm', source='DEFAULT', value=f'record.SL ({sl_mm}), outline units, not mm'))
     out = dict(species=D.get('species'), label=get(R, 'name', '', need=False), SL_mm=float(sl_mm))
     sc = lambda tab: [[a * f, b * f] for a, b in tab]
-    out['outline'] = dict(top=sc(O['top']), bot=sc(O['bot']), hw=sc(O['hw']),
+    out['outline'] = dict(top=fair_outline(sc(O['top'])), bot=fair_outline(sc(O['bot'])), hw=sc(O['hw']),
                           nUp=[[a * f, b] for a, b in O['nUp']], nLo=[[a * f, b] for a, b in O['nLo']])
     if O.get('sections'):     # traced cross-sections: x in record units, w as [s, half-width share] (form.Form._sections)
         out['outline']['sections'] = [dict(x=q['u'] * f, w=q['w']) for q in O['sections']]

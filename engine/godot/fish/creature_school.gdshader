@@ -160,6 +160,10 @@ varying vec3 cl_wn;
 //   forward-scattered disc (x cs_flash / pi). Driven by orientation only, never random: as a fish rolls into the light its flank
 //   flashes, as real silver schools do (the school's own lean / bank: school_node.gd). 0 = off.
 uniform float cs_back_dark = 0.0;
+// far_only (22 Dec, first look at 0.5 m): the share of the dark back and of the belly's lift that is there for the school's distance and goes as
+//   the fish fills the view (cl_small: rendered length 240 -> 80 px). They set value steps a fish of 40 px needs; up close the back they darken
+//   drew brown (little of its own blue left under the warm sun highlight) and the lift laid one flat white over the face. 0 = the same at any size.
+uniform float far_only = 0.0;
 uniform float cs_flash = 0.0;
 uniform vec2 cs_flash_cos = vec2(0.38, 0.56);
 varying vec3 cl_side;
@@ -344,7 +348,7 @@ void fragment() {
 		mir = mix(mir, vec3(dot(mir, vec3(0.2126, 0.7152, 0.0722))), mirror_neutral);   // round A12: a broadband mirror
 		ALBEDO *= 1.0 - sv * (1.0 - silver_diffuse);
 	}
-	ALBEDO *= 1.0 - cs_back_dark * cl_up;   // round A5: the dark blue-grey back
+	ALBEDO *= 1.0 - cs_back_dark * mix(1.0 - far_only, 1.0, cl_small) * cl_up;   // round A5: the dark blue-grey back
 	SPECULAR = specular_amt;
 	if (use_ao_tex > 0.5) AO = texture(ao_tex, UV).r;
 	if (use_normal_tex > 0.5) { NORMAL_MAP = texture(normal_tex, UV).rgb; NORMAL_MAP_DEPTH = normal_scale; }
@@ -434,7 +438,7 @@ void fragment() {
 			// below keeps A3's value step (t2: 36 % of the lift's pixel energy was a new bright belly edge over the next fish)
 			float face = smoothstep(belly_face.x, belly_face.y, abs(dot(wn, normalize(INV_VIEW_MATRIX[3].xyz - cl_wpos))));
 			vec3 Tv = exp(-w_c_obj() * length(cl_wpos - INV_VIEW_MATRIX[3].xyz) * belly_fog);
-			EMISSION += belly_lift * face * svb * cl_belly * cb * eb * Tv;
+			EMISSION += belly_lift * mix(1.0 - far_only, 1.0, cl_small) * face * svb * cl_belly * cb * eb * Tv;
 		}
 	}
 	if (cl_finfl > 0.0 && silver <= 0.0 && cl_wpos.y < water_y) {

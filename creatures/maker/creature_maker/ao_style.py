@@ -25,13 +25,17 @@ PROFILES = {
     'nemo': dict(
         name='nemo',
         relief=0.0,            # share of the scale relief, lateral line and scale-pocket pigment kept (micro detail: sub-2 px at game cameras)
+        near_skin=dict(relief=0.5, pocket=0.2, tone=0.045, line=0.1),   # ... and at arm's length, where a scale is 10-20 px: its relief (share), pigment in its pocket, own tone, the lateral line (shares of the colour)
         irid_scale_var=0.0,    # per-scale variance of the iridophore wash (a scale is ~1 px at the girl camera): an even wash
         back_tint=0.55,        # (no palette back) back colour leans this share to the record's iridophore blue at the back's own luminance
         line_shift=0.0,        # countershade line at the record's own height. Round 2d moved it DOWN (-0.12: from the school camera's side-and-
                                # below view a thin back left a silver-white fish); in the engine (A12, 18 Dec, Fable gap 2 "fish = water") that
                                # left the mirror on 23 % of a school fish's pixels, and the mirror zone is the only part that reads over the
                                # water (+17 L*; the dark back sits 5-7 L* under it). Since A5 the engine darkens the back itself (cs_back_dark).
-        soft_max=0.3,          # countershade soft width at most this (the record's 1.0 fades back into belly over the whole side)
+        soft_max=0.7,          # countershade soft width at most this (the record's 1.0 fades back into belly over the whole side). 22 Dec: 0.3 -> 0.7
+                               # with a sheen where the back turns into the mirror (palette sheen x sheen: the blue reflectors lie densest there,
+                               # record irid): the two flat halves of 0.3 read as a painted toy at arm's length
+        sheen=0.6,
         zones=None,            # no flat zones: a smooth countershade
         regions=True,          # head regions kept (cheek, gill cover)
         # round 2 (Gary 14:48Z "they must not look like the same game"): the style's OWN palette (STYLE_AB: each style owns its
@@ -40,7 +44,25 @@ PROFILES = {
         # style A refine (12 Dec): the mirror is near-neutral cool silver (measured fish silver is broadband): the engine's silver now
         # reflects the water itself (fish/creature_school.gdshader silver), which brings the blue-green; a blue F0 on top doubled it.
         # fin: the bluefin's blue lifted and less saturated (a thin film tinted blue; (30,112,232) drew loud cobalt paddles)
-        palette=dict(back=(10, 84, 122), mirror=(196, 212, 226), fin=(64, 132, 206), mark_dark=(14, 20, 38)),
+        palette=dict(back=(10, 84, 122), mirror=(196, 212, 226), sheen=(52, 158, 200), fin=(64, 132, 206), mark_dark=(14, 20, 38)),
+        # the eye, drawn as Pixar draws a fish's (22 Dec: "a big clear eye and one catchlight"; the record's own read as a grey washer on the
+        # snapper and as a small stare on the trevally at 0.5 m). The record keeps its hues; the style sets their values:
+        #   iris: the pigment's luminance on the ring's middle; sat: x its saturation (floor for a grey one: sat_min); inner: a bright ring
+        #   (L, share of the iris's width) at the pupil's edge, in the record's silver / second iris colour: the reflecting tissue shows there on
+        #   a live fish; outer: the outermost third falls to this share (the limbus's own dark band); lit: the half away from the light is
+        #   brighter by this (light through the lens falls there), the brow's half darker; pupil: x the record's, inside pupil_max of the eye;
+        #   catch: one crisp highlight (cover, radius, softness of its edge; eye radii) at the pupil's upper edge
+        eye=dict(iris=0.20, sat=1.0, sat_min=0.35, inner=(0.5, 0.16), outer=0.32, lit=0.45, pupil=1.12, pupil_max=0.64, catch=(0.96, 0.15, 0.05), catch_at=(0.4, 118.0)),
+        # a fish that is not a mirror keeps its OWN colours (22 Dec: the palette and the speck rules above are the silver fish's; laid on the
+        # yellow, blue-striped snapper they drew a blue tuna with one blot for its four stripes). Its record's photo colours are developed as a
+        # print is: exposed until its own pale belly is white (luminance `white`, at most x gain_max; a fish with no pale belly x `dark`), then
+        # the chroma x sat (a near-grey keeps `cast` of the tint it has: that is the water's, not the skin's). A strong pigment (chroma vivid_c) goes `vivid` of the way to the lightness its hue is purest at (yellow is bright, blue is
+        # deep: a dark yellow is olive), and a fin within one_hue degrees of the back's hue is the same pigment, so it takes the back's hue (the
+        # photos' thin fins pick up the green water behind them). Its marks keep their measured size, place and lightness, with the chroma x mark_sat (at most mark_c, CIE Lab),
+        # and stripes and bars get a clean, soft edge (line_soft: soften);
+        # spots too small to draw are grown larger and further apart until one is spot_px texels. Its fins are its own pigment: dense unless its
+        # record says see-through, and the skin runs out on to them over skin_out of their rays (maps.join_coat).
+        own=dict(white=0.82, gain_max=2.3, dark=1.3, belly_c=12.0, sat=1.3, L_max=93.0, vivid=0.75, vivid_c=(12.0, 38.0), one_hue=25.0, cast=0.4, line_soft=(0.004, 2.2), mark_sat=1.7, mark_c=50.0, spot_px=3.5, fin=dict(see_dense=0.1), metal=dict(back=0.1, flank=0.1, belly=0.2)),
         eye_scale=1.12,        # the record eye's diameter x this (Pixar's slightly enlarged eye): the builder's own eye knob (record_style)
         # grown marks by kind: the dark specks at a scale that reads at game distance, fewer; the pale splatter (invisible on a mirror)
         # dropped; no budget halo.
@@ -63,7 +85,7 @@ PROFILES = {
         rough=dict(back=0.3, flank=0.17, belly=0.24),     # glossy: a crisp sun highlight on the back and flank
         mirror_rgb_min=0.86,   # base colour (F0) of the mirror zone at least this (linear): measured fish silver reflects 70-95 %
         mirror_tint=0.5,       # (no palette mirror) the mirror leans this share to the record's iridophore hue at its own luminance
-        fin=dict(Y_min=0.16, rays=True, ray_dark=0.32, grad=0.15, joint=0.0, relief=0.08, see=0.4, notch=None, sheath=False, rough=0.3, backlight=0.8),
+        fin=dict(Y_min=0.16, rays=True, ray_dark=0.32, grad=0.15, joint=0.0, relief=0.08, see=0.4, notch=None, sheath=False, skin_out=0.16, rough=0.3, backlight=0.8),
         # texel density: one texel a screen pixel with the fish 1.5 m from the game's camera (386 px/m at 540 lines), and a third over it so
         # a texel lost to the atlas's stretch still covers a pixel. At 256 the body map was 160 px, 0.65 texels a pixel: a soft face (22 Dec)
         px_per_m=512.0, fin_px_per_m=512.0,
@@ -115,12 +137,69 @@ def lum(c):
     return float(np.asarray(c, float) @ np.array([0.2126, 0.7152, 0.0722]))
 
 
+def exposure(PA, O):
+    """the gain that makes the fish's own pale belly white (see PROFILES own); a belly with a colour of its own is no white card."""
+    b = lab(PA['belly'])
+    return float(np.clip(O['white'] / max(lum(PA['belly']), 1e-6), 1.0, O['gain_max'])) if np.hypot(b[1], b[2]) < O['belly_c'] else O['dark']
+
+
+def cusp(h, _memo={}):
+    """(lightness, chroma) of the purest sRGB colour of a CIE Lab hue (degrees)."""
+    if not _memo:
+        t = np.linspace(0, 1, 60, endpoint=False); o = np.zeros_like(t); e = np.ones_like(t)
+        ring = np.concatenate([np.stack(v, -1) for v in ((e, t, o), (1 - t, e, o), (o, e, t), (o, 1 - t, e), (t, o, e), (e, o, 1 - t))])
+        _memo['L'] = np.array([lab(c) for c in ring])
+    R = _memo['L']; d = np.abs((np.degrees(np.arctan2(R[:, 2], R[:, 1])) - h + 180) % 360 - 180); k = int(d.argmin())
+    return float(R[k, 0]), float(np.hypot(R[k, 1], R[k, 2]))
+
+
+def develop(c, gain, sat, L_max=100.0, c_max=None, vivid=0.0, vivid_c=(12.0, 38.0), hue=None, cast=1.0):
+    """a photo's colour (linear) exposed by gain, its chroma x sat (at most c_max), taken `vivid` of the way to its hue's purest colour as far as
+    it is a strong pigment; hue: (degrees, reach) of the pigment it shares. -> linear RGB list"""
+    L0 = lab(np.asarray(c, float)); L = lab(np.asarray(c, float) * gain); C = float(np.hypot(L[1], L[2])); h = float(np.degrees(np.arctan2(L[2], L[1])))
+    w = np.clip((np.hypot(L0[1], L0[2]) - vivid_c[0]) / (vivid_c[1] - vivid_c[0]), 0, 1)
+    if hue and w > 0 and abs((h - hue[0] + 180) % 360 - 180) < hue[1]: h = hue[0]
+    C = C * sat if c_max is None else max(min(C * sat, c_max), C)
+    if np.hypot(L0[1], L0[2]) < vivid_c[0]: C = C / sat * cast
+    if vivid: Lc, Cc = cusp(h); L[0] += vivid * w * (Lc - L[0]); C += vivid * w * max(0.9 * Cc - C, 0)
+    r = np.radians(h)
+    return np.round(lab_rgb(np.array([min(L[0], L_max), C * np.cos(r), C * np.sin(r)])), 5).tolist()
+
+
+def own_colours(rec, P):
+    """a fish that is no mirror under a style with `own`: its record's colours developed in place, its marks its own. -> rec"""
+    from .record import cells_rgb
+    PA = rec['paint']; O = P['own']; g = exposure(PA, O); b0 = lab(PA['back'])
+    hue = (float(np.degrees(np.arctan2(b0[2], b0[1]))), O['one_hue']) if np.hypot(b0[1], b0[2]) > O['vivid_c'][0] else None
+    dev = lambda c: develop(c, g, O['sat'], O['L_max'], None, O['vivid'], O['vivid_c'], hue, O['cast'])
+    for k in ('back', 'flank', 'belly', 'fin'):
+        if PA.get(k) is not None: PA[k] = dev(PA[k])
+    # a see-through fin was photographed with the dim water behind it: its film itself is pale, halfway to the belly's white
+    see = PA.get('fins_see') or {}; PA['fins'] = {k: dev(c) if not see.get(k) else np.round(0.5 * (np.array(dev(c)) + np.array(PA['belly'])), 5).tolist() for k, c in (PA.get('fins') or {}).items()}
+    PA['regions'] = {k: dict(R, rgb=dev(R['rgb'])) for k, R in (PA.get('regions') or {}).items()}
+    keep = []
+    for L in PA.get('grown') or []:
+        L = dict(L); c = lab_rgb(L['lab']) if L.get('lab') else cells_rgb(L['cells'])
+        L['lab'] = [round(float(v), 2) for v in lab(develop(c, 1.0, O['mark_sat'], c_max=O['mark_c']))]
+        if L.get('class') in ('lines', 'bars'): L['_soften_SL'], L['_soften_gain'] = O['line_soft']
+        if L.get('class') == 'spots':
+            k = max(O['spot_px'] / (float(L['size_SL']) * rec['SL_mm'] / 1000.0 * P['px_per_m']), 1.0)
+            for q in ('size_SL', 'spacing_SL', 'ring_SL', 'blur_SL'):
+                if q in L: L[q] = float(L[q]) * k
+        keep.append(L)
+    PA['grown'] = keep
+    P.update(palette={}, fin=dict(P['fin'], **O['fin']), metal=O['metal'], own_gain=round(g, 3))
+    rec['ao_style'] = P['name']; rec['ao_coat'] = 'pigment'      # (the engine's mirror light is not for this coat: export material extras)
+    return rec
+
+
 def apply_record(rec, P):
     """the style's record-level changes (rec['paint'] in place): grown mark size and seating, countershade line. -> rec"""
     if P is None: return rec
     PA = rec['paint']
     PA['line'] = float(PA['line']) + P['line_shift']
     if P.get('soft_max'): PA['soft'] = min(float(PA['soft']), P['soft_max'])
+    if P.get('own') and not PA.get('silvery'): return own_colours(rec, P)
     M = P['marks']; keep = []
     sl_m = rec['SL_mm'] / 1000.0
     for L in PA.get('grown') or []:
@@ -202,7 +281,9 @@ def ground(PA, P, hs, wb):
         ic = np.asarray(PA['irid']['ic'], float); mt = P['mirror_tint']
         mir = np.clip(mir * (1 - mt) + ic * lum(mir) / max(lum(ic), 1e-6) * mt, 0, 1)
     w_l = 1 - sst(-0.75, -0.3, hs)      # the belly: the lower third of the section
-    return back * wb[:, None] + mir * (1 - wb)[:, None], wb, w_l * (1 - wb)
+    col = back * wb[:, None] + mir * (1 - wb)[:, None]; sh = pal(P, 'sheen')
+    if sh is not None: k = (P['sheen'] * (4 * wb * (1 - wb)) ** 2)[:, None]; col = col * (1 - k) + sh * k
+    return col, wb, w_l * (1 - wb)
 
 
 def band(P, col, fh, x, ll_frac):

@@ -2258,3 +2258,27 @@ def test_a_resized_map_keeps_its_colour_where_it_is_clear():
     a = np.zeros((64, 64, 4), np.uint8); a[16:48, 16:48] = (200, 120, 60, 255)
     o = np.asarray(ao_style.scaled(Image.fromarray(a), (32, 32)), int)
     assert o[0, 0, 3] == 0 and (np.abs(o[..., :3] - (200, 120, 60)).max() <= 1)
+
+
+def test_the_near_level_lies_on_the_face_and_nl1_catches_its_faults(tmp_path):
+    """The near level (cage/near.py): closed, on the form, lips shut; weights and UVs carried from the cage; NL1 catches each planted fault."""
+    import copy
+    from creature_maker.build import build
+    from creature_maker.cage import near
+    from creature_maker.checks import near_checks
+    from creature_maker.face import Face, edge_side
+    from creature_maker.form import Form
+    from creature_maker.record import adapt
+    out = str(tmp_path / 'b'); build(REC, out, res=128, dense_form=False); C = json.load(open(out + '/cage.json')); V = np.load(out + '/cage.npz')['V']
+    F = Form(adapt(REC, C.get('style'))); face = Face(F); R = near.build(C, V, F, face); st = lambda R_: near_checks(dict(near=dict(near.audit(C, R_, face), tris_all=48000), tris_total=12000))
+    assert st(R)['NL1_pass'], st(R)
+    S = R['S']; assert S.shape == (len(R['V']), len(V)) and np.allclose(np.asarray(S.sum(1)).ravel(), 1)           # every near vertex is a weighted mean of the cage's own
+    assert np.allclose(R['V'][S.getnnz(1) == 0], 0) and sum(t in ('cavity', 'gill') for t in R['tags']) > 0
+    skin = np.where(~R['held'] & (R['V'][:, 0] < 0.25))[0]
+    B = copy.copy(R); B['V'] = R['V'].copy(); B['V'][skin] -= 0.002 * R['VN'][skin]; assert not st(B)['NL1_pass']           # the skin sunk under the form
+    B = copy.copy(R); B['faces'] = [f[::-1] if k % 50 == 0 else f for k, f in enumerate(R['faces'])]; assert not st(B)['NL1_pass']      # faces turned over
+    k = next(i for i, f in enumerate(R['faces']) if not R['held'][f].any()); B = copy.copy(R); B['faces'] = [f for i, f in enumerate(R['faces']) if i != k]; B['tags'] = [t for i, t in enumerate(R['tags']) if i != k]
+    assert not st(B)['NL1_pass']           # one face missing
+    lip = [v for v in np.where(R['side'] != 0)[0] if R['held'][v]]; B = copy.copy(R); B['V'] = R['V'].copy(); B['V'][lip, 1] += 0.004 * R['side'][lip]; assert not st(B)['NL1_pass']       # the lips standing open
+    # a plate edge's two sides are told apart past its ends too (a jagged corner on the snapper's gill cover, 22 Dec)
+    L = np.stack([np.full(20, 0.2), np.linspace(0.1, -0.1, 20)], -1); s = edge_side(np.array([[0.19, 0.2], [0.21, 0.2], [0.19, -0.2], [0.21, -0.2]]), L)[0]; assert s[0] * s[1] < 0 and s[0] * s[2] > 0 and s[1] * s[3] > 0

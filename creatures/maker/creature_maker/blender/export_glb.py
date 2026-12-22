@@ -1,6 +1,6 @@
 """Stage 8, EXPORT (Blender Python, bpy): cage + form -> Blender bake (selected-to-active, MikkTSpace normal + AO) -> interior slot,
 rig (spine, jaw, gill covers), clips (swim_loop, breathe_loop, gape, flare), swim extras, LODs (meshoptimizer), collision (CoACD) ->
-fish.glb, fish_LOD1.glb, fish_LOD2.glb + glb_stats.json + renders.
+fish_near.glb, fish.glb, fish_LOD1.glb, fish_LOD2.glb + glb_stats.json + renders.
 Usage: python -m creature_maker glb OUTDIR --record RECORD.json [--res 2048] [--views] [--wire] [--form] [--samples N]
 """
 import bpy, bmesh, json, sys, os, math
@@ -95,6 +95,7 @@ MAT_X = {'fins': {'alien_ocean': dict(backlight=dict(share=FIN_BACKLIGHT, rgb=[r
 if LK:    # the style rides in the materials' extras, so an engine draws the candidate's own light model (school shader) from the asset itself
     for _mn in ('body', 'fins'):    # (the far LODs' materials take it where they are made, below; the eyes after their own extras)
         MAT_X.setdefault(_mn, {}).setdefault('alien_ocean', {})['style'] = LK['name']
+        if C.get('ao_coat'): MAT_X[_mn]['alien_ocean']['coat'] = C['ao_coat']      # 'pigment': no mirror (ao_style.own_colours)
 
 def mesh_obj(name, verts, faces, uvs, mat, smooth=True, normals=None):
     me = bpy.data.meshes.new(name); me.from_pydata([B(v) for v in verts], [], faces); me.update()
@@ -131,7 +132,7 @@ LINING = [k for k, (f, t) in enumerate(zip(C['faces'], C['ftag'])) if t == 'eye'
 # that touches a lip: one large face at the corner of the gill slit carried most of the map's steepest texels and all but one
 # of its specks (export r5). The eye rims are such edges too (skin face / orbit lining): up to 0.6.x they were smooth, and the
 # skin round every eye carried the counter-lean as streaks of highlight at the socket's edge (ceiling scores 4 Dec, E-e).
-_ln = set(LINING); _ek = {}
+_ln = _ln_all = set(LINING); _ek = {}
 for _p in body.data.polygons:
     for _k in _p.edge_keys: _ek.setdefault(_k, set()).add(1 if C['ftag'][_p.index] in interior.INNER else 2 if _p.index in _ln else 0)
 _plant = os.environ.get('CREATURE_PLANT_BAKE_FAULT', '')
@@ -160,12 +161,12 @@ def bake(kind, img):
     bpy.ops.object.bake(type=kind, use_selected_to_active=True, cage_extrusion=0.012 * S, max_ray_distance=0.03 * S,
                         normal_space='TANGENT', margin=16, use_clear=True)
     return np.array(img.pixels[:], np.float32).reshape(RES, RES, 4)
-import time as _t; t0 = _t.time()
+import time as _t_mod; t0 = _t_mod.time()
 imn = bpy.data.images.new('bake_n', RES, RES, float_buffer=True); imn.colorspace_settings.name = 'Non-Color'
 NB_ = bake('NORMAL', imn)[..., :3] * 2 - 1
 ima = bpy.data.images.new('bake_ao', RES, RES, float_buffer=True); ima.colorspace_settings.name = 'Non-Color'
 scn.cycles.samples = 32; AO = bake('AO', ima)[..., 0]
-bake_s = round(_t.time() - t0, 1)
+bake_s = round(_t_mod.time() - t0, 1)
 for k in LINING: body.data.polygons[k].material_index = 0
 for k in _inner: body.data.polygons[k].material_index = INT_IDX
 # the cage's sunk rows (C['sink']: the gap under a plate's edge, a nostril's floor) are forms of the cage's own that the dense
@@ -210,7 +211,7 @@ if H.shape[0] != RES:
     from PIL import Image as _I
     H = np.asarray(_I.fromarray(H).resize((RES, RES), _I.BILINEAR)); Mk = np.asarray(_I.fromarray(Mk.astype(np.uint8) * 255).resize((RES, RES))) > 127
 k = C['hamp'] * RES * C.get('s_uv', 0.94 / (C['xend'] + 0.02))
-gx = np.gradient(H, axis=1) * k; gy = np.gradient(H, axis=0) * k
+k_H = k; gx = np.gradient(H, axis=1) * k; gy = np.gradient(H, axis=0) * k
 Nd = np.stack([-gx, -gy, np.ones_like(H)], -1); Nd /= np.linalg.norm(Nd, axis=-1, keepdims=True)
 t_ = NB_ + np.array([0, 0, 1.0]); u_ = Nd * np.array([-1, -1, 1.0])
 NRM = t_ * (t_ * u_).sum(-1, keepdims=True) / t_[..., 2:3] - u_
@@ -240,6 +241,8 @@ if _PK.shape[0] != RES: _PK = np.asarray(_I.fromarray(_PK.astype(np.float32)).re
 orm = orm.copy(); orm[..., 0] = np.clip(AO[::-1] * (1 - 0.25 * _PK[::-1]), 0.3, 1)
 _I.fromarray((orm * 255 + 0.5).astype(np.uint8)).save(os.path.join(OUT, 'body_orm.png'))
 bpy.data.objects.remove(form)
+NEAR_FOLD = ((0.62, 0.5, 0.42), (0.6, 0.0, 0.0))     # DEFAULT: share a full fold takes off the coat's r, g, b (sRGB; its own water is blue, so the shade is cool) and off the occlusion map
+NEAR_PX_M = 4000.0     # DEFAULT: the near level's maps, texels a metre of fish: one a pixel at 0.3 m (1080 lines, 50 deg)
 BODY_FILES = ('body_base.png', 'body_normal.png', 'body_orm.png')
 if LK:   # H1: the body maps at the style's texel density (box/Lanczos down from the bake: a prefilter, so no detail finer than a texel)
     _bs = ao_style.size_for(RES, ao_style.body_px_per_m(OUT, S, RES), LK['px_per_m'])
@@ -516,6 +519,7 @@ for m_ in (far_b, far_f):
 # each GLB's own texture (fish_LOD1_fish_far_base.png, fish_LOD2_...), so an engine loader that wants one texture set loads these files
 _tx = dict(textures=dict(base=FL.FILES[0], normal=FL.FILES[1], orm=FL.FILES[2], rule='far LODs share these files beside the GLB'))
 MAT_X['fins_far'] = {'alien_ocean': dict(MAT_X['fins']['alien_ocean'], **_tx)}; MAT_X['body_far'] = {'alien_ocean': dict(_tx)}
+if LK and C.get('ao_coat'): MAT_X['body_far']['alien_ocean']['coat'] = C['ao_coat']
 if LK: MAT_X['body_far']['alien_ocean']['style'] = LK['name']     # the far body is drawn in the candidate's style too (engine: no shader paint over its coat)
 _bn = lambda n: (n[0], -n[2], n[1])   # a direction, record -> Blender axes (B without the scale)
 _sockets = [(tuple(B(e['c'])), _bn(e['n']), e['r'] * S, sorted(set(v for ring in rings for v in ring))) for e, rings in zip(C['eyes'], C['openings']['eye_rings'])]
@@ -556,6 +560,53 @@ for lod, ratio, budget in [(c['lod'], 0.4 if c['lod'] == 1 else 0.14, c['tris'])
     pth = os.path.join(OUT, f'fish_LOD{lod}.glb'); _exp(pth, keep); finish(pth, lod)
     lods[f'LOD{lod}'] = dict(tris=tris_of(keep), kb=round(os.path.getsize(pth) / 1024), interior_tris=0, meshes=1, surfaces=len(far.data.materials), open_edges_simplified=open_e, open_edges=open_after, socket_depth=sock)
     lod_obs[lod] = [far]
+# ---------------------------------------------------------------- the near level (cage/near.py): the head's form as geometry, for the fish within an arm's length
+from creature_maker.cage import near as NEARL
+from creature_maker.face import Face
+from creature_maker.form import Form
+_t = _t_mod.time(); _uvl = body.data.uv_layers['UV0'].data
+NR = NEARL.build(dict(C, uv=[[tuple(_uvl[li].uv) for li in p_.loop_indices] for p_ in body.data.polygons]), V, (_FO := Form(REC)), Face(_FO))    # (the lining's UVs are the interior slot's)
+NEAR_FILES = ('near_base.png', 'near_normal.png', 'near_orm.png')
+_nv = np.load(os.path.join(OUT, 'body_mask.npy'))[::-1]
+if _nv.shape[0] != RES: _nv = np.asarray(_I.fromarray(_nv.astype(np.uint8) * 255).resize((RES, RES))) > 127
+# its form is in the mesh, so its normal map holds the skin's own relief alone (the bake of the form would lay every edge a second time);
+# a style that leaves the scales off the school's fish has them here (maps.py near_skin)
+_nsk = os.path.join(OUT, 'near_skin.npy'); _nsk = np.load(_nsk) if LK and os.path.exists(_nsk) else None; _Nn = Nd
+if _nsk is not None:
+    if _nsk.shape[0] != RES: _nsk = np.stack([np.asarray(_I.fromarray(_nsk[..., c_]).resize((RES, RES), _I.BILINEAR)) for c_ in (0, 1)], -1)
+    _Nn = np.stack([-np.gradient(_nsk[..., 0], axis=1) * k_H, -np.gradient(_nsk[..., 0], axis=0) * k_H, np.ones(_nsk.shape[:2])], -1); _Nn /= np.linalg.norm(_Nn, axis=-1, keepdims=True)
+_I.fromarray(((_Nn[::-1] * 0.5 + 0.5) * 255 + 0.5).clip(0, 255).astype(np.uint8)).save(os.path.join(OUT, NEAR_FILES[1]))
+_ns = ao_style.size_for(RES, ao_style.body_px_per_m(OUT, S, RES), NEAR_PX_M, mult=32)
+for _a, _b in zip(('body_base.png', NEAR_FILES[1], 'body_orm.png'), NEAR_FILES): ao_style.resample(os.path.join(OUT, _a), (_ns, _ns), _nv, os.path.join(OUT, _b))
+# ... and what the form's folds shade (lip line, gum fold, behind the cheek and the covers) is laid into occlusion and colour: water light comes
+# from all round, so on a pale throat no lamp draws these forms (22 Dec, first look in the game: the lower face one flat white)
+from creature_maker.maps import raster as _raster, dilate as _dilate
+_sf = [k_ for k_, t_ in enumerate(NR['tags']) if t_ not in interior.INNER and NR['fold'][NR['faces'][k_]].max() > 0.01]; _tr, _tu = [], []
+for k_ in _sf:
+    for i_ in range(1, len(NR['faces'][k_]) - 1): _tr.append([NR['faces'][k_][j_] for j_ in (0, i_, i_ + 1)]); _tu.append(np.asarray(NR['uv'][k_])[[0, i_, i_ + 1]])
+_fd, _, _, _ff = _raster(_tr, _tu, np.repeat(NR['fold'][:, None], 3, 1), NR['VN'], _ns); _fd = np.clip(_dilate(np.nan_to_num(_fd), _ff >= 0, 6)[::-1, :, 0], 0, 1)
+for _f, _amt in ((NEAR_FILES[0], NEAR_FOLD[0]), (NEAR_FILES[2], NEAR_FOLD[1])):
+    _im = np.asarray(_I.open(os.path.join(OUT, _f))).astype(np.float32); _q = 1 - np.asarray(_amt)[None, None] * _fd[..., None];
+    if _nsk is not None and _f == NEAR_FILES[0]: _q = _q * (1 + np.asarray(_I.fromarray(_nsk[::-1, :, 1]).resize((_ns, _ns), _I.BOX)))[..., None] ** (1 / 2.2)     # (the pockets' pigment: linear light, on an sRGB map)
+    _im[..., :3] = (np.clip(_im[..., :3] / 255 * _q, 0, 1) * 255 + 0.5); _I.fromarray(_im.astype(np.uint8)).save(os.path.join(OUT, _f))
+near_m = pbr('body_near', image('near_base', NEAR_FILES[0]), image('near_normal', NEAR_FILES[1], True), image('near_orm', NEAR_FILES[2], True))
+near_m.node_tree.nodes['Principled BSDF'].inputs['IOR'].default_value = 1.33
+if LK: MAT_X['body_near'] = {'alien_ocean': dict(MAT_X['body']['alien_ocean'])}
+near_ob = mesh_obj('body_near', NR['V'], NR['faces'], NR['uv'], near_m); near_ob.data.materials.append(int_m)
+for p_, t_ in zip(near_ob.data.polygons, NR['tags']): p_.material_index = 1 if t_ in interior.INNER else 0
+_ek = {}
+for p_ in near_ob.data.polygons:
+    for _k in p_.edge_keys: _ek.setdefault(_k, set()).add(1 if p_.material_index else 2 if NR['up'][p_.index] in _ln_all else 0)
+for _e in near_ob.data.edges: _e.use_edge_sharp = len(_ek.get(tuple(sorted(_e.vertices)), ())) == 2
+colour0(near_ob, np.ones(len(NR['V']))); rigging.bind_groups(near_ob, rig, {n_: NR['S'] @ np.asarray(w_, float) for n_, w_ in W_body.items()})
+_bm = bmesh.new(); _bm.from_mesh(near_ob.data); bmesh.ops.triangulate(_bm, faces=[f_ for f_ in _bm.faces if len(f_.verts) > 4]); _bm.to_mesh(near_ob.data); _bm.free()     # (the faces that took in a finer neighbour's points: tangents need triangles)
+_teeth = []
+for _t0 in tooth_obs:
+    _t1 = _t0.copy(); _t1.data = _t0.data.copy(); scn.collection.objects.link(_t1); _t1.name = 'teeth_near'; _teeth.append(_t1)
+    for _v, _p in zip(_t1.data.vertices, NEARL.seat_teeth(Face(_FO), TEETH['V'], TEETH['of'])): _v.co = B(_p)
+NEAR_OBS = [near_ob, rig] + list(fin_obs.values()) + [o for o in eye_obs if not (LK and LK.get('eye') and 'cornea' in o.name)] + _teeth; _np = os.path.join(OUT, 'fish_near.glb')
+_exp(_np, NEAR_OBS); finish(_np, -1); NEAR = dict(NR['stats'], tris_all=tris_of(NEAR_OBS), map_px=_ns, kb=round(os.path.getsize(_np) / 1024), build_s=round(_t_mod.time() - _t, 1)); near_ob.hide_render = True
+for _o in _teeth: _o.hide_render = True
 SW['extras']['lod_chain'] = dict(levels=CHAIN, reach0_m=round(REACH0, 3), area_m2=round(A0, 5),
     rule='Unreal-era intake rule (tools/optimise/creature_meter.py K2): level 0 is needed inside reach0 (2 px edges at 1920 px, 90 deg); each level 4 x fewer triangles from twice the distance; from_m = first distance to draw that level')
 for _p, _l in [(glb, 0)] + [(os.path.join(OUT, f'fish_LOD{c["lod"]}.glb'), c['lod']) for c in CHAIN[1:]]: finish(_p, _l)
@@ -566,7 +617,7 @@ for c in CHAIN[1:]:   # the far levels share one atlas: files beside the GLBs (f
     FAR.setdefault('shared', {})[f'LOD{c["lod"]}'] = sorted(i.get('uri', '<embedded>') for i in glbpatch.read(_p)[0].get('images', []))
 json.dump(dict(SW['extras']), open(os.path.join(OUT, 'swim.json'), 'w'), indent=1, default=float)
 stats = dict(glb_kb=round(os.path.getsize(glb) / 1024), objects=len([o for o in LOD0 if o.type == 'MESH' and not o.name.startswith('col_')]))
-stats['far'] = FAR; stats['tris_total'] = tris_of(LOD0); stats['normal_specks_fixed'] = SPECKS_FIXED; stats['bones'] = len(rig.data.bones); stats['lods'] = lods; stats['lod_chain'] = SW['extras']['lod_chain']; stats['blender_bake_s'] = bake_s
+stats['far'] = FAR; stats['tris_total'] = tris_of(LOD0); stats['normal_specks_fixed'] = SPECKS_FIXED; stats['bones'] = len(rig.data.bones); stats['lods'] = lods; stats['near'] = NEAR; stats['lod_chain'] = SW['extras']['lod_chain']; stats['blender_bake_s'] = bake_s
 stats.update(INT_STATS); stats.update(RIG_INFO); stats.update(EXS); stats.update(RG)
 stats['teeth'] = dict(TEETH.get('stats') or {}, tris=tris_of(tooth_obs)); stats['eye_shell_tris'] = tris_of(eye_obs); stats['eye_tris_per_eye'] = tris_of(eye_obs) // max(len(C['eyes']), 1)
 stats['eye_tris_per_eye_lod1'] = tris_of(eye_discs) // max(len(C['eyes']), 1)   # far LODs draw one flat disc an eye (far_lod.py)

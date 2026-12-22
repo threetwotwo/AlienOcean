@@ -1,0 +1,168 @@
+"""The near level: the cage's own faces cut finer and laid on the face form (face.py), for the fish within an arm's length of the lens.
+
+The game mesh has about 1,500 faces for a whole head, so what the form knows about lips, cheek and covers reached the game as a
+normal map on a flat sheet: right at 5 m, a mask at 0.5 m. Here every skin face of the head is cut twice and the rest of the fish once,
+the new vertices are placed by Catmull-Clark's rule (so rows run smooth through the old ones) and the skin is moved onto the form.
+Faces keep their parents' tags and UV cell, vertices are weighted sums of the cage's own, so the coat, the skin weights and every clip
+of the plain level hold on this one unchanged. The mesh stays closed: where a finer face meets a coarser one, the coarser takes the
+finer one's points into its rim.
+"""
+import numpy as np
+from scipy.sparse import csr_matrix, identity
+from scipy.spatial import cKDTree
+from ..mesh import INNER_TAGS, SKIN_TAGS, vnormals
+from ..face import SEAM
+from ..form import grad
+from .finish import snap
+
+REACH = (0.02, 0.008)     # DEFAULT: how far a vertex may move onto the form, first and second pass (a lip roll stands up to 1.5 % SL out of the loft)
+SCAN = 12                 # DEFAULT: samples a reach on the way to the form (0.17 % SL: under the thinnest roll), then halved 14 times
+LINING = 0.05             # DEFAULT: a lining goes with its rim, dying out over this depth (many times any rim's move, so it cannot fold), and the throat stays
+UNDER = 0.002             # DEFAULT: how deep under the skin a lining lies at least (half its way to the rim, up to this)
+TOOTH_IN = 0.0015         # DEFAULT: how far behind the closed lips' seam a tooth stands
+EVEN = 6                  # DEFAULT: rounds of evening out folded spots at most
+FOLD_AT = ((0.004, 0.6), (0.01, 0.35), (0.022, 0.05))     # DEFAULT: distances over the skin at which a fold's shade is felt, and their shares
+FOLD_GAIN = 1.5           # DEFAULT: the folds drawn this much deeper than the open light alone would: a pale face in even water light has no other shade
+LIP_LINE = (0.8, 0.45)    # DEFAULT: the shut mouth's own line: its depth, its half width x the lips' radius
+EYE_KEEP = 1.12           # DEFAULT: nothing inside this many eye radii of the eye's axis moves: the orbit's rim and its patch fit the eyeball
+
+
+def _split(V, faces, uv, tags, cut):
+    """one round of cuts: the faces in `cut` into quads, their neighbours taking the new edge points in.
+    -> (weights new x old, faces, uv, tags, parent face)."""
+    ef = {}
+    for k, f in enumerate(faces):
+        for a, b in zip(f, f[1:] + f[:1]): ef.setdefault((a, b) if a < b else (b, a), []).append(k)
+    skin = lambda k: tags[k] in SKIN_TAGS
+    hard = {e for e, ks in ef.items() if len(ks) != 2 or skin(ks[0]) != skin(ks[1])}      # an opening's rim is a curve of its own: skin and lining share it
+    n = len(V); row, col, val = [], [], []
+    def add(r, terms):
+        for c, w in terms: row.append(r); col.append(c); val.append(w)
+    mean = lambda k, w: [(v, w / len(faces[k])) for v in faces[k]]
+    fc, ep = {}, {}
+    for k in sorted(cut): fc[k] = n; add(n, mean(k, 1.0)); n += 1
+    for e, ks in ef.items():
+        if any(k in cut for k in ks):
+            ep[e] = n; add(n, [(v, 0.5) for v in e] if e in hard else [(v, 0.25) for v in e] + mean(ks[0], 0.25) + mean(ks[1], 0.25)); n += 1
+    around, rim = {}, {}
+    for k in cut:
+        for v in faces[k]: around.setdefault(v, []).append(k)
+    ring = {}
+    for e in ef:
+        for a, b in (e, e[::-1]):
+            ring.setdefault(a, []).append(b)
+            if e in hard: rim.setdefault(a, []).append(b)
+    for v in range(len(V)):
+        ks, nb = around.get(v, []), ring.get(v, [])
+        if v in rim: add(v, [(v, 0.75), (rim[v][0], 0.125), (rim[v][1], 0.125)] if len(rim[v]) == 2 else [(v, 1.0)])
+        elif ks and len(ks) == len(nb):          # a smooth vertex whose every face is cut
+            m = len(ks); add(v, [(v, (m - 2) / m)] + [(b, 1 / m ** 2) for b in nb])
+            for k in ks: add(v, mean(k, 1 / m ** 2))
+        else: add(v, [(v, 1.0)])
+    F2, U2, T2, up = [], [], [], []
+    for k, f in enumerate(faces):
+        q = np.asarray(uv[k], float); m = len(f); es = [tuple(sorted((f[i], f[(i + 1) % m]))) for i in range(m)]; mid = (q + np.roll(q, -1, 0)) / 2
+        if k in cut:
+            c = q.mean(0)
+            for i in range(m): F2.append([f[i], ep[es[i]], fc[k], ep[es[i - 1]]]); U2.append(np.array([q[i], mid[i], c, mid[i - 1]])); T2.append(tags[k]); up.append(k)
+        else:
+            g, h = [], []
+            for i in range(m):
+                g.append(f[i]); h.append(q[i])
+                if es[i] in ep: g.append(ep[es[i]]); h.append(mid[i])
+            F2.append(g); U2.append(np.array(h)); T2.append(tags[k]); up.append(k)
+    return csr_matrix((val, (row, col)), shape=(n, len(V))), F2, U2, T2, np.array(up)
+
+
+def build(C, V0, form, face):
+    """-> dict(V, VN, faces, uv, tags, up = the cage face each comes from, S = weights near vertex x cage vertex, stats)."""
+    V0 = np.asarray(V0, float); V, faces, uv, tags = V0, [list(f) for f in C['faces']], C['uv'], list(C['ftag'])
+    S = identity(len(V), format='csr'); up = np.arange(len(faces)); end = face.end + 0.03
+    for cut in (lambda k: True, lambda k: tags[k] in SKIN_TAGS and V[faces[k]][:, 0].min() < end):
+        W, faces, uv, tags, p = _split(V, faces, uv, tags, {k for k in range(len(faces)) if cut(k)}); V = W @ V; S = W @ S; up = up[p]
+    still = {v for f, t in zip(faces, tags) if t in INNER_TAGS for v in f}       # linings, and the rims they share with the skin
+    # what the cage seats by hand is not laid on the form: a nostril's pit goes with the skin round it, the trailing edge and the
+    # orbit's lining stay where they are
+    pit, seat = np.zeros(len(V0)), np.zeros(len(V0)); pit[[v for n in C.get('nostrils', []) if n.get('laid') for v in list(n['rim']) + list(n['floor'])]] = 1
+    seat[[v for e in C.get('tail_edge', []) for v in np.ravel(e).astype(int)]] = 1; seat[[v for r in C['openings']['eye_rings'] for v in r[-1]]] = 1
+    held = S @ (seat + pit) > 0.01; held[sorted(still)] = True
+    for e in C['eyes']:
+        c, n = np.asarray(e['c'], float), np.asarray(e['n'], float); d = V - c; h = d @ n; r = np.linalg.norm(d - h[:, None] * n, axis=1)
+        held |= (r < EYE_KEEP * e['r']) & (np.abs(h) < 2 * e['r'])
+    A = [(a, b) for f in faces for a, b in zip(f, f[1:] + f[:1])]; A = np.array(A); A = csr_matrix((np.ones(2 * len(A)), (np.r_[A[:, 0], A[:, 1]], np.r_[A[:, 1], A[:, 0]])), shape=(len(V),) * 2)
+    A.data[:] = 1; deg = np.maximum(np.asarray(A.sum(1)).ravel(), 1); lost = 0; pinned = S @ seat > 0.5
+    skin = {v for f, t in zip(faces, tags) if t in SKIN_TAGS for v in f}; rim = skin; edge, inner = (np.array(sorted(x), int) for x in (still & skin, still - skin))
+    near_ = cKDTree(V[edge]).query(V[inner], k=min(6, len(edge))) if len(edge) else None
+    def follow(V, D):         # what the linings do when their rims move by D
+        out = np.zeros_like(V)
+        if near_ is not None: d, k = near_; w = 1 / (d + 1e-4) ** 2; out[inner] = (D[edge][k] * (w / w.sum(1, keepdims=True))[:, :, None]).sum(1) * np.exp(-(d[:, :1] / LINING) ** 2)
+        return out
+    # the lips shut: the mouth's rim lies on the seam between the two rolls (the cage leaves it standing open by lip_gap, for its own
+    # flat lips: seen from half a metre a black slot full of teeth). Which jaw a rim vertex is of: the side its skin lies on
+    on_skin = np.zeros(len(V), bool); on_skin[sorted(skin)] = True
+    mouth = {v for f, t in zip(faces, tags) if t == 'cavity' for v in f}; lip = np.array(sorted(rim & mouth), int); shut = np.zeros((len(V), 3)); side = np.zeros(len(V))
+    if len(lip):
+        nb = A[lip].multiply(np.where(np.isin(np.arange(len(V)), sorted(rim - mouth)), 1.0, 0.0)[None]).tocsr(); jaw = np.sign(np.asarray(nb @ V)[:, 1] / np.maximum(np.asarray(nb.sum(1)).ravel(), 1e-9) - V[lip][:, 1])
+        for _ in range(6): jaw = np.sign(jaw + 0.6 * (A[lip][:, lip] @ jaw))      # (a rim keeps to one jaw)
+        T, far, share = face.seam(V[lip], jaw); T = V[lip] + (T - V[lip]) * share[:, None]
+        # toward the corner, where the rolls' seam runs out, the two rims meet halfway instead: each on the other's nearest point
+        for s_ in (1, -1):
+            m, o = jaw == s_, jaw == -s_
+            if m.any() and o.sum() > 1: d_, k_ = cKDTree(V[lip][o]).query(V[lip][m]); half = 0.5 * (V[lip][o][k_] - V[lip][m]); half[:, 1] += SEAM * s_ * (d_ > 1e-6); T[m] += half * [0, 1, 0] * (1 - share[m])[:, None]
+        keep = far < 0.03; side[lip] = jaw; lip, T, share = lip[keep], T[keep], share[keep]; shut[lip] = T - V[lip]; pinned[lip[share > 0.5]] = True; V[lip] = T
+        for _ in range(8): m = (side == 0) & on_skin; side[m] = np.sign((A[m] @ side) * (np.abs(A[m] @ side) > 0))     # ... and the skin beside it belongs to that jaw's roll: the two touch, and a vertex sent out along its normal landed on the other one
+        V = V + follow(V, shut)
+    for reach in REACH:
+        N = vnormals(V, faces); D = np.zeros_like(V); go = np.where(~held)[0]; D[go] = snap(V[go], N[go], lambda P: face.sd(P, side[go]), reach, n=SCAN, it=14) - V[go]
+        ok = ~held; ok[go] = np.linalg.norm(D[go], axis=1) < 0.98 * reach; D[~ok] = 0; lost = int((~ok).sum() - held.sum()); free = np.where(~ok & ~pinned)[0]
+        free = free[on_skin[free]]; near_skin = A[free].multiply(on_skin[None]).tocsr(); cnt = np.maximum(np.asarray(near_skin.sum(1)).ravel(), 1)[:, None]
+        for _ in range(40): D[free] = (near_skin @ D) / cnt        # a rim goes with the skin beside it (finish.snap_to_form's rule) ...
+        D = D + follow(V, D)                                       # ... and the lining with its rim (or it stood through a lip that had moved: a comb of slivers)
+        V = V + D
+    # where a face still looks the wrong way (the snapper's mouth corner: rows crowd in where two lips meet) the vertices round it slide along the
+    # form to even places
+    sf = np.array([k for k, t in enumerate(tags) if t in SKIN_TAGS and len(faces[k]) == 4]); Q = np.array([faces[k] for k in sf]); near_skin = A.multiply(on_skin[None]).tocsr(); cnt = np.maximum(np.asarray(near_skin.sum(1)).ravel(), 1)[:, None]
+    for _ in range(EVEN):
+        q = V[Q].mean(1); n = np.cross(V[Q[:, 2]] - V[Q[:, 0]], V[Q[:, 3]] - V[Q[:, 1]]); m = (q[:, 0] < end) & (np.abs(face.sd(q)) < 0.01); bad = np.where(m)[0]; j = np.sign(side[Q[bad]].sum(1)); bad = bad[(n[bad] * grad(lambda P: face.sd(P, np.tile(j, len(P) // len(j))), q[bad])).sum(1) < 0]
+        if not len(bad): break
+        z = np.zeros(len(V)); z[Q[bad].ravel()] = 1
+        for _ in range(2): z = np.maximum(z, (near_skin @ z > 0) * 1.0)
+        z = np.where((z > 0) & ~held)[0]
+        for _ in range(6): V[z] += 0.5 * ((near_skin[z] @ V) / cnt[z] - V[z]); V[z] -= face.sd(V[z], side[z])[:, None] * grad(lambda P: face.sd(P, np.tile(side[z], len(P) // len(z))), V[z])
+    # a lining lies under the skin: at the narrow foot of the gill slit it is a hair behind the sheet the form has moved, and stood through it in a
+    # comb of slivers
+    if len(edge) and len(inner):
+        far = near_[0][:, 0]; w = inner[(far < LINING) & (V[inner][:, 0] < end)]; deep = np.minimum(0.5 * cKDTree(V[edge]).query(V[w])[0], UNDER)
+        for _ in range(4): V[w] -= np.maximum(face.sd(V[w]) + deep, 0)[:, None] * grad(face.sd, V[w])
+    VN = vnormals(V, faces); fold = np.zeros(len(V)); m = np.where(on_skin & ~held)[0]; m = m[V[m, 0] < end + 0.05]
+    for h, w in FOLD_AT: fold[m] += w * np.clip(1 - face.sd(V[m] + VN[m] * h, side[m]) / h, 0, 1)      # how much of the open water over a point the form itself takes up
+    _, d, w = face.seam(V[m], side[m]); fold[m] = np.clip(FOLD_GAIN * fold[m] + LIP_LINE[0] * w * np.exp(-(d / (LIP_LINE[1] * face.rm)) ** 2), 0, 1)      # ... and the line where the lips meet
+    R = dict(V=V, VN=VN, fold=fold, faces=faces, uv=uv, tags=tags, up=up, S=S, held=held, side=side)
+    R['stats'] = dict(faces=len(faces), tris=sum(len(f) - 2 for f in faces), lost=lost, **audit(C, R, face)); return R
+
+
+def seat_teeth(face, V, of):
+    """the teeth behind the closed lips: each tooth, whole, moves straight in until all of it is TOOTH_IN behind the seam (the plain level's teeth
+    stand for flat lips; the rolls curl in past them, and the tips stood through the lip line as a row of dark dots). -> V"""
+    V = np.array(V, float); of = np.asarray(of); q = V * [1, 1, 0] + np.abs(V[:, 2:]) * [0, 0, 1]
+    k = cKDTree(face.M).query(q)[1]; N = face.N[k]; need = ((q - face.M[k]) * N).sum(1) + 0.8 * np.minimum(face.ru, face.rl)[k] + TOOTH_IN
+    n = of.max() + 1; most = np.full(n, -1e9); np.maximum.at(most, of, need); worst = np.zeros(n, int); m = need >= most[of] - 1e-12; worst[of[m]] = np.where(m)[0]
+    return V - np.maximum(most, 0)[of, None] * N[worst[of]] * np.where(V[:, 2:] < 0, [1, 1, -1], [1, 1, 1])
+
+
+def audit(C, R, face):
+    """what the near level is held to (checks NL1), measured on the mesh itself: how far its skin lies off the form, skin faces that look the
+    wrong way, open edges the cage does not have (a seam between fine and coarse), how far the closed lips stand apart."""
+    V, faces, tags = R['V'], R['faces'], R['tags']; go = ~R['held']; off = np.abs(face.sd(V[go], R['side'][go]))
+    sk = [f for f, t in zip(faces, tags) if t in SKIN_TAGS and not R['held'][f].any()]; c = np.array([V[f].mean(0) for f in sk]); n = np.array([np.cross(V[f[2]] - V[f[0]], V[f[-1]] - V[f[1]]) if len(f) > 3 else np.cross(V[f[1]] - V[f[0]], V[f[2]] - V[f[0]]) for f in sk])
+    j = np.array([np.sign(R['side'][f].sum()) for f in sk])      # (a lip is judged against its own jaw's roll, not the one it touches)
+    g = grad(lambda P: face.sd(P, np.tile(j, len(P) // len(j))), c); cs = (n * g).sum(1) / (np.linalg.norm(n, axis=1) * np.linalg.norm(g, axis=1) + 1e-15)
+    def rim(fs):
+        e = {}
+        for f in fs:
+            for a, b in zip(f, f[1:] + f[:1]): k = (a, b) if a < b else (b, a); e[k] = e.get(k, 0) + 1
+        return [k for k, m in e.items() if m == 1]
+    b0 = np.zeros(R['S'].shape[1]); b0[[v for k in rim(C['faces']) for v in k]] = 1; own = R['S'] @ b0 > 0.99; torn = [k for k in rim(faces) if not (own[k[0]] and own[k[1]])]
+    lip = np.array(sorted({v for f, t in zip(faces, tags) if t == 'cavity' for v in f} & {v for f, t in zip(faces, tags) if t in SKIN_TAGS for v in f}), int); gap = 0.0
+    if len(lip): _, d, w = face.seam(V[lip], R['side'][lip]); d = d[(w > 0.5) & (R['side'][lip] != 0)]; gap = float(np.percentile(d, 95)) if len(d) else 0.0
+    return dict(off_p95_pctSL=round(100 * float(np.percentile(off, 95)), 4), turned=int((cs < 0).sum()), turned_share=round(float((cs < 0).mean()), 5), torn_edges=len(torn), lips_apart_pctSL=round(100 * gap, 4))

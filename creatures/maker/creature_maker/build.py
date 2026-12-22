@@ -74,5 +74,5 @@ def write(B, uvr, fins, eyes, rec, form, map_prov, out, stats):
                    parts=dict(eyes=len(B.eye['rims']), fins=sorted(fins.keys())), form_rules=dict(paired_fins=getattr(form, 'PAIRED', {}), orbit_lift_pctSL=round(form.ORBIT_LIFT * 100, 2), jaw_lift_pctSL=round(form.JAW_LIFT * 100, 2), orbit=form.ORBIT),
                    uv_relax={str(k): v for k, v in uvr['uv_relax'].items()},
                    provenance=form.provenance() + map_prov,
-                   stats=stats, **({'ao_style': rec['ao_style']} if rec.get('ao_style') else {})),
+                   stats=stats, **{k: rec[k] for k in ('ao_style', 'ao_coat') if rec.get(k)}),
               open(os.path.join(out, 'cage.json'), 'w'))

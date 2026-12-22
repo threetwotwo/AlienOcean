@@ -85,6 +85,7 @@ validator, P11 silhouette against the ceiling frame (info), and the export stage
       showed a brown plane in an open mouth where the full mesh is dark (EXP-LOD-1 r2)
   FL5 the far atlas is filled past the skin's, the fins' and the eye patch's edges: at mips 1-3 (a far fish down to about 40 px long; past that its eye is under 2 px) the skin's
       edge texels and the ring round the pupil keep at least FL_MIP_MIN of their own light (unfilled, black mixed in: trevally 0.92 and 0.95)
+  NL1 the near level (cage/near.py): its skin lies on the face form, looks outward, is closed where finer faces meet coarser, and its lips shut
   EX4 clips swim_loop, breathe_loop, gape, flare exist; swim_loop closes (last frame = first within 1e-4 BL)
   EX5 collision: at least 3 hulls (a body that bends), >= 99 % of the form's inside covered, hull volume <= 1.3 x form volume
   EX6 the swim settings ride in the glTF (rig node extras alien_ocean.swim: envelope with phase, envelopes at >= 2 speeds, wavelength, beat law, clips)
@@ -2573,6 +2574,19 @@ def far_checks(out, st):
     return R
 
 
+NL_OFF_MAX = 0.02        # DEFAULT (% SL): the near level's skin lies on the face form: 95 % of it within this (0.1 mm on a 52 cm fish)
+NL_TURNED_MAX = 0.002    # DEFAULT: share of its skin faces that may look the wrong way (a tuck at a mouth corner: 1 in 2,000 on the damsel)
+NL_LIPS_MAX = 0.15       # DEFAULT (% SL): the closed lips' rims lie within this of the seam (the cage's own slit: 0.5 to 1.2)
+NL_TRIS = (3.0, 7.0)     # DEFAULT: its triangles, x the plain level's: enough to carry a lip as a volume, no more
+
+
+def near_checks(st):
+    """NL1 (export stage): the near level (cage/near.py) from what it measured on itself (near.audit)."""
+    n = st.get('near') or {}; k = (n.get('tris_all') or 0) / max(st.get('tris_total') or 1, 1); R = {'NL1_near': dict(n, x_plain=round(k, 2))}
+    R['NL1_pass'] = bool(n) and n['off_p95_pctSL'] <= NL_OFF_MAX and n['turned_share'] <= NL_TURNED_MAX and n['torn_edges'] == 0 and n['lips_apart_pctSL'] <= NL_LIPS_MAX and NL_TRIS[0] <= k <= NL_TRIS[1]
+    return R
+
+
 def ex_checks(out, st):
     """EX1-EX7 (export stage) from glb_stats.json and the written fish.glb."""
     R = {}
@@ -2584,7 +2598,7 @@ def ex_checks(out, st):
     lods = st.get('lods', {})
     R['EX3_interior_faces'] = st.get('interior_faces'); R['EX3_lod_interior_tris'] = {k: v.get('interior_tris') for k, v in lods.items()}
     R['EX3_pass'] = bool(st.get('interior_faces')) and (want is None or st['interior_faces'] == want)
-    R.update(far_checks(out, st))
+    R.update(far_checks(out, st)); R.update(near_checks(st))
     clips = st.get('clips', {})
     R['EX4_clips'] = sorted(clips); R['EX4_swim_loop_closure_BL'] = st.get('swim_loop_closure_BL')
     R['EX4_pass'] = {'swim_loop', 'breathe_loop', 'gape', 'flare'} <= set(clips) and (st.get('swim_loop_closure_BL') if st.get('swim_loop_closure_BL') is not None else 1) < 1e-4

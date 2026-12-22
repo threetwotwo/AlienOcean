@@ -358,7 +358,7 @@ func _run() -> void:
 			print("SKIP  S14 export %s not present (assets are gitignored; fetch per assets.lock.json)" % aid)
 		else:
 			var a: Dictionary = CM.load_species(aid)
-			var ok: bool = a.meshes.size() == 3
+			var ok: bool = a.meshes.size() in [3, 4]      # (4 = with the near level, maker cage/near.py)
 			var snout := INF; var tail := -INF
 			var m0: ArrayMesh = a.meshes[0]
 			var vs: PackedVector3Array = m0.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
@@ -385,9 +385,16 @@ func _run() -> void:
 			var g0 := float(glide[0]) / steps; var g1 := float(glide[1]) / steps
 			ok = ok and absf(a.bl_m - float(sw.body_length_m)) < 1e-4 and absf(snout) < 0.01 and absf(tail - 1.0) < 0.01 and beat_err < 1e-3
 			ok = ok and g0 >= 0.25 and g0 <= 0.6 and g1 == 0.0 and absf(ub[0] - um) < 1e-6 and absf(ub[1] - 2.0) < 1e-6
-			_add("S14", "maker export in the school: 3 LODs, body length from the glb, snout at s 0 and tail at s 1, beat at each envelope speed and the record's cruise; below U_min it beats then glides (r2)", ok,
+			_add("S14", "maker export in the school: 3 LODs (and a near level when it has one), body length from the glb, snout at s 0 and tail at s 1, beat at each envelope speed and the record's cruise; below U_min it beats then glides (r2)", ok,
 				{"bl_m": a.bl_m, "body_s_range": [snappedf(snout, 0.001), snappedf(tail, 0.001)], "beat_err_Hz": snappedf(beat_err, 0.0001), "f_at_U_rec": snappedf(f_rec, 0.0001),
 				 "glide_frac_slow": snappedf(g0, 0.01), "glide_frac_cruise": g1, "surfaces": [a.meshes[0].get_surface_count(), a.meshes[1].get_surface_count(), a.meshes[2].get_surface_count()]})
+	# S31: the near level (62k triangles) is for the few fish that fill the view: drawn over near_px on screen, held 10 % under it, never without a
+	# near file or a camera, and a mid-water fish keeps its old levels. Planted: near_px 0 draws every fish near.
+	if _want("S31"):
+		var P := func(px: float, was: int, near: bool, near_at := 450.0) -> int: return FishSchool.pick_level(px, was, 0, near, Vector2(120.0, 40.0), near_at)
+		var got31 := [P.call(500.0, 0, true), P.call(430.0, 3, true), P.call(430.0, 0, true), P.call(400.0, 3, true), P.call(500.0, 0, false), P.call(100.0, 0, true), P.call(20.0, 1, true)]
+		var planted: int = P.call(20.0, 1, true, 0.0)
+		_add("S31", "near level: over 450 px on screen, held to 409, not without a near file; 100 px and 20 px fish draw levels 1 and 2; planted near_px 0 draws a 20 px fish near", got31 == [3, 3, 0, 0, 0, 1, 2] and planted == 3, {"levels": got31, "planted": planted})
 	# S20: school fish textures are clean at distance (export thread 11 Dec: the lagoon film at the game's half-res FSR1 showed
 	# speckle over the school). (a) every texture the school samples has mipmaps (the far LODs' shared atlas came in without);
 	# (b) no fin web is hashed (glTF BLEND fins are cut at BLEND_CUT). Planted: a no-mip texture and a hashed fin are caught.

@@ -1,0 +1,128 @@
+"""The head as one form, from the skull out: the skin a lens at half a metre sees (the near level, cage/near.py).
+
+Built like the real thing: the loft (form.sd_body) is the trunk and the skull's outline; on it lie the parts a bony fish's face is made
+of, each where the record's own bones put it and each a volume of its own, joined by flesh (smooth unions), not lines drawn on a skin:
+  lips       two round rolls of flesh along the jaws' edges (record lips.up / lips.lo), full at the snout, thinner to the corner
+  gum fold   the skin turns in behind the rolls, so a roll has a back
+  maxilla    a flat bar behind the upper lip that widens to its rounded end (record maxilla.line, mouth.maxilla_h)
+  cheek      the jaw muscle's mound between the eye, the jaw joint and the preopercle
+  covers     preopercle and gill cover end in soft edges that stand off the skin behind them (record cover.preop / cover.rear)
+Every length is in body lengths (SL). `Face(form).sd(P)` is a signed distance like form.sd_body's.
+
+The older route (form.sd_full: bone plates and lips as 0.3 % SL steps over the loft) is what the plain levels are laid on; seen from a
+metre away both draw the same outline, and the bake carries the difference.
+"""
+import numpy as np
+from .form import smin, sstep
+
+LIP_R = 0.5        # DEFAULT: a lip roll's radius / the record's lip height
+LIP_TOP = 0.42     # DEFAULT: ... never over this share of the snout's height above the mouth (a low snout)
+LIP_LEN = (0.16, 0.18)     # DEFAULT: ... nor over these shares of the jaw's length (upper, lower): a tiny mouth has thin lips
+LIP_PROUD = 0.3    # DEFAULT: how far a roll stands out of the skin, x its radius
+FOLD = 0.45        # DEFAULT: depth of the gum fold behind the rolls, x the larger roll's radius
+CHEEK = 0.012      # DEFAULT: height of the cheek's mound
+COVER, PREOP = 0.0085, 0.0045      # DEFAULT: step at the gill cover's and the preopercle's free edge
+EDGE = 0.012       # DEFAULT: width of those steps (soft skin over bone, not a cut)
+MAXI = 0.0025      # DEFAULT: how far the maxilla's bar stands out of the skin
+CORNER = 0.8       # DEFAULT: from this share of the jaw's length on the two lips grow into one at the corner
+ROOT, ROOT_W = 0.006, 0.6     # DEFAULTS: the muscle lobe at the flank fin's root: height, half width x half the root's length
+SEAM = -0.0003     # DEFAULT: a jaw's rim passes the seam by this, behind the rolls, so no slit is left to look through (22 Dec: a gap this size drew black dots along the snapper's lips at 0.5 m)
+NEAR = 0.05        # DEFAULT: the face's parts act within this distance of the loft's skin
+
+
+def _resample(C, n):
+    L = np.r_[0, np.cumsum(np.linalg.norm(np.diff(C, axis=0), axis=1))]; t = np.linspace(0, L[-1], n)
+    return np.stack([np.interp(t, L, C[:, k]) for k in range(C.shape[1])], -1), L[-1]
+
+
+def _faired(C, n=60, it=60):
+    C, _ = _resample(np.asarray(C, float), n)
+    for _ in range(it): C[1:-1] = 0.25 * C[:-2] + 0.5 * C[1:-1] + 0.25 * C[2:]
+    return C
+
+
+def tube(P, C, R):
+    """signed distance to a chain of round cones through C (n, 3) with radii R, and the share along the chain of the nearest point."""
+    best = np.full(len(P), 1e9); u = np.zeros(len(P)); n = len(C) - 1
+    for i in range(n):
+        e = C[i + 1] - C[i]; t = np.clip(((P - C[i]) @ e) / (e @ e + 1e-15), 0, 1)
+        d = np.linalg.norm(P - C[i] - t[:, None] * e, axis=1) - (R[i] + (R[i + 1] - R[i]) * t); m = d < best
+        best = np.where(m, d, best); u = np.where(m, (i + t) / n, u)
+    return best, u
+
+
+def edge_side(p, C, past=0.3):
+    """(signed distance to the plate edge C seen from the side, + in front of it; a smooth distance for the fall-off behind the
+    edge; the share along it). The edge runs on straight past both ends, so its two sides are told apart there too; the share is
+    clipped to 0 or 1 past the ends, where the callers' weight is 0."""
+    a, b = C[0] - C[3], C[-1] - C[-4]; X = np.vstack([C[0] + past * a / np.linalg.norm(a), C, C[-1] + past * b / np.linalg.norm(b)])
+    best = np.full(len(p), 1e9); s = np.zeros(len(p))
+    for i in range(len(X) - 1):
+        e = X[i + 1] - X[i]; t = np.clip(((p - X[i]) @ e) / (e @ e + 1e-15), 0, 1); q = p - X[i] - t[:, None] * e; d = np.linalg.norm(q, axis=1); m = d < best - 1e-12
+        s = np.where(m, np.sign(q[:, 0] * e[1] - q[:, 1] * e[0]), s); best = np.where(m, d, best)
+    w = np.maximum(np.linalg.norm(p[:, None] - C[None], axis=2), 1e-6) ** -4.0
+    return best * s, np.mean(w, 1) ** -0.25, w @ np.linspace(0, 1, len(C)) / w.sum(1)
+
+
+class Face:
+    def __init__(self, form):
+        self.form = F = form; r = F.rec; M, length = _resample(np.asarray(F._lips(r)['L3'], float), 25)
+        for _ in range(6):     # the arch turns round the snout: smooth across the midline
+            E = np.vstack([M[2:0:-1] * [1, 1, -1], M]); E[1:-1] = 0.25 * E[:-2] + 0.5 * E[1:-1] + 0.25 * E[2:]; M[:-1] = E[2:][:-1]; M[0, 2] = 0
+        N = np.stack([F.sd_body(M + v) - F.sd_body(M - v) for v in np.eye(3) * 1e-3], -1); unit = lambda A: A / np.linalg.norm(A, axis=1, keepdims=True)
+        N = unit(N); M = M - F.sd_body(M)[:, None] * N; M[0, 2] = N[0, 2] = 0
+        for _ in range(3): N[1:-1] = (N[:-2] + N[1:-1] + N[2:]) / 3
+        N = unit(N); T = np.gradient(M, axis=0); T[0] = [0, 0, 1]; U = np.cross(unit(T), N); U *= np.sign(U[:, 1:2])
+        s = np.linspace(0, 1, len(M)); taper = (1 - 0.45 * s ** 2) * np.where(s > 0.93, 1 - 0.35 * (s - 0.93) / 0.07, 1)
+        snout = np.maximum(F.TOP(np.clip(M[:, 0] + 0.012, 0, 1)) - M[:, 1], 0.004); lips = r.get('lips') or dict(up=[0.02, 0.014], lo=[0.02, 0.014])
+        up, lo = (np.interp(s, [0, 1], lips[k]) * LIP_R * taper for k in ('up', 'lo'))
+        self.ru = up = np.minimum(np.minimum(up, LIP_TOP * snout), LIP_LEN[0] * length); self.rl = lo = np.minimum(lo, LIP_LEN[1] * length)
+        out = LIP_PROUD * sstep(0.25 + s / 0.25)
+        self.Cu = M + U * (0.93 * up)[:, None] - N * (up * (1 - out))[:, None]; self.Cl = M - U * (0.93 * lo)[:, None] - N * (lo * (1.05 - out))[:, None]
+        self.Cu[0, 2] = self.Cl[0, 2] = 0; self.M, self.N = M, N; self.rm = float(max(up.max(), lo.max()))
+        top_first = lambda C: C if C[0, 1] >= C[-1, 1] else C[::-1]
+        self.pre = _faired(top_first(np.array(r['cover']['preop'], float))); self.rear = _faired(top_first(np.array(r['cover']['rear'], float)), it=40)
+        ex, ey, er = F.ex, F.eyy, F.er; low = self.pre[np.argmin(self.pre[:, 1])]; pf = float(self.pre[np.argmin(np.abs(self.pre[:, 1] - (ey - 1.6 * er))), 0])
+        self.cheek_c = np.array([0.45 * ex + 0.55 * pf, 0.5 * (ey - 1.25 * er) + 0.5 * low[1]])
+        self.cheek_r = np.array([max(0.62 * (pf - 0.75 * ex), 0.02), max(0.62 * (ey - 1.1 * er - low[1]), 0.02)])
+        # a record with no maxilla of its own (an older trace) gets the bone where it lies on every one that has: along the back two thirds of the jaw
+        mx = np.array(r['maxilla']['line'], float) if (r.get('maxilla') or {}).get('line') else (M + 0.6 * up[:, None] * U)[8:, :2]; self.mx = np.c_[mx, np.zeros(len(mx))]
+        self.mxr = 0.8 * (r['mouth'].get('maxilla_h') or 0.14 * length) * np.interp(np.linspace(0, 1, len(mx)), [0, 1], [0.3, 0.5]); self.end = r['gill_u'] + 0.05
+
+        # the flank fin stands on a muscle: its root is not a slit in the skin but a low lobe the rays come out of
+        b = np.array(((r.get('fins') or {}).get('pectoral') or {}).get('base_line') or [], float)[:, :2] if ((r.get('fins') or {}).get('pectoral') or {}).get('base_line') else None
+        self.root = None if b is None else (0.5 * (b[0] + b[-1]), (b[-1] - b[0]) / 2)
+        if self.root: self.end = max(self.end, self.root[0][0] + 2.0 * ROOT_W * float(np.linalg.norm(self.root[1])))
+
+    def seam(self, P, up):
+        """where the lips meet: for points of the mouth's rim, (their place on the seam, how far they are from it, their share in it: it runs out toward the corner, where the cage's own fold is right). The rolls touch along
+        the mouth line; the seam lies a little behind it, between them, each jaw's rim on its own side (up: +1 upper, -1 lower)."""
+        P = np.asarray(P, float); q = P * [1, 1, 0] + np.abs(P[:, 2:]) * [0, 0, 1]; best = np.full(len(q), 1e9); T = np.zeros_like(q); u = np.zeros(len(q)); C = self.M - self.N * (0.8 * np.minimum(self.ru, self.rl))[:, None]
+        for i in range(len(C) - 1):
+            e = C[i + 1] - C[i]; t = np.clip(((q - C[i]) @ e) / (e @ e + 1e-15), 0, 1); X = C[i] + t[:, None] * e; d = np.linalg.norm(q - X, axis=1); m = d < best
+            best = np.where(m, d, best); T[m] = X[m]; u = np.where(m, (i + t) / (len(C) - 1), u)
+        T[:, 1] += SEAM * np.asarray(up); T[:, 2] *= np.where(P[:, 2] < 0, -1, 1)
+        return T, best, 1 - sstep((u - CORNER) / (0.97 - CORNER))
+
+    def relief(self, Q):
+        """height over the loft of what lies under the skin of the head's side: the cheek's muscle, the two covers' edges."""
+        p = Q[:, :2]; R = CHEEK * np.exp(-1.3 * (((p - self.cheek_c) / self.cheek_r) ** 2).sum(1))
+        for C, h, k, w1 in ((self.pre, PREOP, 0.02, 0.3), (self.rear, COVER, 0.045, 0.35)):
+            a, far, u = edge_side(p, C); R += h * sstep((a + EDGE / 2) / EDGE) * np.exp(-np.maximum(far - 0.03, 0) / k) * sstep(u / 0.35) * sstep((1 - u) / w1)
+        if self.root is not None:
+            c, h = self.root; L2 = h @ h; q = p - c; t = q @ h / L2; w = (q[:, 0] * h[1] - q[:, 1] * h[0]) / np.sqrt(L2) / (ROOT_W * np.sqrt(L2))
+            R = R + ROOT * np.exp(-1.4 * ((t / 1.15) ** 4 + w ** 2))
+        return R
+
+    def sd(self, P, jaw=None):
+        """jaw: +1 / -1 a point = of the upper / lower jaw alone (its own roll, not the one it meets), 0 = both."""
+        F = self.form; P = np.asarray(P, float); sh = P.shape[:-1]; Q = P.reshape(-1, 3).copy(); Q[:, 2] = np.abs(Q[:, 2]); d0 = F.sd_body(Q); out = d0.copy()
+        m = (np.abs(d0) < NEAR) & (Q[:, 0] < self.end); q, b = Q[m], d0[m]
+        if len(q):
+            b = b - self.relief(q) * sstep(q[:, 2] / (0.35 * np.maximum(F.HW(np.clip(q[:, 0], 0, 1)), 1e-3)))      # (the sides' alone: none over the crown and throat)
+            du, _ = tube(q, self.Cu, self.ru); dl, _ = tube(q, self.Cl, self.rl); dm, um = tube(q, self.M, np.zeros(len(self.M))); rm = self.rm
+            if jaw is not None: j = np.reshape(jaw, -1)[m] * (1 - sstep((um - CORNER) / (0.97 - CORNER))); du = du + rm * np.maximum(-j, 0); dl = dl + rm * np.maximum(j, 0)
+            b = b + FOLD * rm * (1 - sstep((dm - 1.6 * rm) / (1.4 * rm))) * (1 - 0.5 * sstep((um - 0.75) / 0.25))
+            bar, _ = tube(q * [1, 1, 0], self.mx, self.mxr); b = smin(b, np.maximum(bar, np.abs(d0[m]) - MAXI), 0.01)
+            out[m] = smin(b, smin(du, dl, 0.0004), 0.45 * rm)
+        return out.reshape(sh)
