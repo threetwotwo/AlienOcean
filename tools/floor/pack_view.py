@@ -1,18 +1,19 @@
 #!/usr/bin/env python3
 """Pack preview (lagoon floor thread, 22 Dec 2026): a floor pack with the layout's rocks and corals from a manifest camera in 20 s, before the
 20-minute game render: what is in view, how large, behind what. Points on the triangles into a z-buffer, vertex colour, one sun; no water, no
-seating (colonies on rock stand at their layout height). python3 pack_view.py FLOOR08 <pack folder> <camera> <out.png> [yaw]"""
+seating (colonies on rock stand at their layout height). python3 pack_view.py FLOOR08 <pack folder> <camera> <out.png> [yaw]
+camera: a name, or x,y,z,look_x,look_y,look_z in layout metres (a swimmer's view, 60 deg)"""
 import sys,json,glob,numpy as np,trimesh
 from PIL import Image
 import os
 HERE=os.path.dirname(os.path.abspath(__file__)); sys.path[:0]=[sys.argv[1],HERE]
 import layered_floor as LF, game_floor as GF
 R=HERE+'/../../engine/godot/'; man=json.load(open(R+'world_dress/lagoon_v8.json')); D=R+'assets/world/lagoon_keyframe/style_nemo/'
-pack,cam,out=sys.argv[2:5]; W=GF.World(man,float(sys.argv[5]) if len(sys.argv)>5 else 53.1744092); c=man['cams'].get(cam) or man['cams_v8'][cam]
+pack,cam,out=sys.argv[2:5]; W=GF.World(man,float(sys.argv[5]) if len(sys.argv)>5 else 53.1744092); c=dict(zip(('at','look','vfov'),(lambda n:(n[:3],n[3:6],60.0))([float(q) for q in cam.split(',')]))) if ',' in cam else man['cams'].get(cam) or man['cams_v8'][cam]
 S=[]
 for f in glob.glob(pack+'/*.glb'):
-    m=list(trimesh.load(f,process=False).geometry.values())[0]; v=np.asarray(m.vertices); x,y=W.to_layout(v[:,0],v[:,2]); C=np.asarray(m.visual.vertex_colors)[:,:3]/255.
-    S.append((np.c_[x,y,v[:,1]],np.asarray(m.faces),C))
+    for m in trimesh.load(f,process=False).geometry.values():
+        v=np.asarray(m.vertices); x,y=W.to_layout(v[:,0],v[:,2]); S.append((np.c_[x,y,v[:,1]],np.asarray(m.faces),np.asarray(m.visual.vertex_colors)[:,:3]/255.))
 z0=np.median(np.concatenate([s[0][:,2] for s in S if len(s[0])>9000]))
 for s in S: s[0][:,2]-=z0
 for it in man['items']:

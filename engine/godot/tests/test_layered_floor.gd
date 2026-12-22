@@ -101,5 +101,5 @@ func _run() -> void:
 	var fl_m := {}
 	for h in st.hard: fl_m[h] = float(st.checks[String(h).get_basename() + "_float_max_m"])
 	check("LF6 nothing hangs over its bed", fl_m.values().max() <= 0.01, "%s m (measured by the builder)" % str(fl_m))
-	check("LF7 triangles as stamped", int(fl.stats.tris) == int(st.sand_tris + st.plates_tris + st.get("rubble_tris", 0) + st.get("coral_rubble_tris", 0)), "%d drawn, %d more than the tiles it replaces" % [fl.stats.tris, st.added_tris])
+	check("LF7 triangles as stamped", int(fl.stats.tris) == int(st.sand_tris) + st.hard.reduce(func(n, h): return n + int(st[String(h).get_basename() + "_tris"]), 0), "%d drawn, %d more than the tiles it replaces" % [fl.stats.tris, st.added_tris])
 	print("RESULT %s" % ("PASS" if fails == 0 else "FAIL %d" % fails)); quit(1 if fails else 0)

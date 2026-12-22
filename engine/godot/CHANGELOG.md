@@ -1,5 +1,25 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (22 Dec 2026, seagrass): the meadow rebuilt from scratch, now the default (AO_GRASS_STYLE=nemo_tile = the way back)
+- Two blind critics, letters swapped, on 1 m, 4 m and 15 m views: 6.5 and 6.5 against 4.0 and 4.5 for the old grass, better in all three.
+- Why every earlier meadow read as combed wire: one leaf stood on each point of an even field. Tape seagrass grows as a runner with a small sheaf of
+  leaves every hand's breadth. tools/lagoon_dress/grow_meadow.py grows it that way on the ground the tiles cover (world_dress/seagrass_meadow.json):
+  11,460 leaves, 3 to 5 a sheaf, 25 mm wide and 0.86 m long at the median. One slow field (about 1.5 m from swell to swell) sets height, spacing and
+  droop together, so the top rolls; the front starts thin and low, with bays, tongues and its feet spread over the sand.
+- look/ribbon_grass.gdshader draws each leaf as a curve: it stands, arches and rolls over, all of a bed the way the lagoon's current runs. The young ones
+  inside a sheaf stand, the oldest hang. The foot answers the water at once, the tip late. A leaf is a shallow channel: seen edge-on it still shows a third
+  of its width. From 6 m on there are fewer and wider leaves, and the lit top of the bed reads as one band.
+- Three meshes by distance: 15 steps along a leaf within 2 m of a tile, 10 to 6 m, 5 beyond.
+- Light: what stands over a leaf decides how dark it is, so the leaves take no screen-space shade on top. With both, the inside was shaded twice and
+  went near black. Green leaves pass on half the green light they catch, which canopy_k allows for.
+- The meadow stands in its own soft shade: look/ribbon_shade.gdshader draws it, coarse and at 60 %, into the shade map fish and swimmer use.
+- Moving plants shimmered because they told the engine they stood still: the sway's phase came from uniforms, and the engine's look back (for TAA) only
+  turns TIME back. adapters/godot/water_sway.gd 0.2.0 now tells the shaders where TIME stands (sway_ago in look/water_sway.gdshaderinc). Measured on
+  the ribbons, same two seconds: 22 % less edge shimmer inside the meadow, 9 % at its edge. The other plants can use it by passing their TIME.
+- made_vs_drawn reads a grown meadow's file as what it is, the grower's table: every row is drawn as a plain strip and compared with the leaf in the game,
+  in still water. 19 of the 20 meadow tiles leave the known list: the game draws each leaf where the table has it, 1 to 4 mm off at the median. (The 20th is an empty file.)
+- Tests: test_grass_blades G2 (leaves), test_grass_planting P5 and P6 (planting, shade), test_grass_jitter J1 and J3 (no jitter), test_plant_sway W7 (TIME).
+
 ## 0.6.0-dev (22 Dec 2026, made against drawn): the plain trevally's rows leave the known list
 - Since PR 414 the game draws the style A trevally; the old fish and its 5 losses are gone. Up close (1.5 m) the new one matches its file.
 - Red on a new, unlisted loss: at 5 m its paint keeps 0.55 of its variety and 0.32 of its detail, so back and belly run together and the eye and spots
