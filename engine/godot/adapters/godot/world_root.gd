@@ -147,6 +147,13 @@ static var tonemap := OS.get_environment("AO_TONEMAP") if OS.get_environment("AO
 const SOFT_GLOW := {"glow_levels/1": 0.0, "glow_levels/2": 1.0, "glow_levels/3": 0.6, "glow_levels/4": 0.0, "glow_levels/5": 0.0,
 	"glow_levels/6": 0.0, "glow_levels/7": 0.0, "glow_blend_mode": Environment.GLOW_BLEND_MODE_SCREEN, "glow_hdr_threshold": 2.0,
 	"glow_intensity": 0.12, "tonemap_exposure": 0.76, "adjustment_enabled": true, "adjustment_contrast": 1.07, "adjustment_saturation": 1.02}
+## The sunny lagoon's finish (22 Dec). AgX greys colours as they get brighter and is made to be followed by a "look" that gives the strength
+## back; SOFT_GLOW gives 2 %, so the lagoon had half the colour of the picture Gary locked as the style (project files plans/look/STYLE.md).
+## FILM_CON = the curve's own contrast (Godot's 1.25), FILM_SAT = the strength after it. In full sun, under water, in the lagoon only (as SUN_EV): the
+## air, dusk, grey days, night and the deep were picked by eye on the old finish and wait for their own before and after. AO_FILM_CON=1.25 AO_FILM_SAT=1.02 = before.
+const AGX_CON := 1.25
+static var FILM_CON := _envf("AO_FILM_CON", 1.4)
+static var FILM_SAT := _envf("AO_FILM_SAT", 1.45)
 ## vignette: light lost at the frame corners (0.15 = corners keep 85 %), natural falloff in scene light; 0 = off
 @export var vignette := 0.0
 @export var glow_k := 1.0                  # Gary picked "Brighter" (haze 1.0; Unreal GlowK was 2.5)
@@ -698,9 +705,11 @@ func apply(cam_y: float) -> Dictionary:
 	var bias: float = SkyClock.EXPOSURE_BIAS.get(place, 0.0)
 	bias += nw * (night_key_stops(st.total) + NIGHT_LIFT)
 	bias += _dawn_dim(st.total, noon_total, nw)
+	# how sunny it is: the direct sun's share of the light on level ground (.87 at noon, .67 at 17:00, .44 at 17:30, 0 at sunset or under a full deck)
+	var sunny := smoothstep(0.0, FULL_SUN, beam_h / maxf(st.total, 1e-3)) if key == "sun" else 0.0
 	var moon_lux: float = float(st.A.horiz) + float(st.B.horiz)
 	var nul := night_under_lift if night_under_moon < -50.0 else lerpf(night_under_lift, night_under_moon, smoothstep(0.02, 0.1, moon_lux))
-	if under: bias += under_exposure_art - NIGHT_EYE_UNDER * nw + nul * nw - SUN_EV * _sun_linear() * lagoon_share(water_y)
+	if under: bias += under_exposure_art - NIGHT_EYE_UNDER * nw + nul * nw - lerpf(SUN_EV_DIM, SUN_EV, sunny) * _sun_linear() * lagoon_share(water_y)
 	if under: bias += deep_eye_stops(water_y - cam_y)
 	# the water's haze dial (Gary 5 Dec picked 0.5 on the DEEP views) belongs to the deep: it was global, so the lagoon's haze was
 	# halved too and its shaded faces stayed near black past 20 m (coherence round 1, 12 Dec: key camera darks L* 22 vs v7c 32;
@@ -716,8 +725,10 @@ func apply(cam_y: float) -> Dictionary:
 	var sdim := storm_dim * float(st.overcast) * float(st.overcast)
 	if under: sdim *= 1.0 - 0.8 * _grade_floor(water_y, cam_y)
 	bias -= sdim
-	if env.adjustment_enabled and (storm_desat > 0.0 or night_desat > 0.0):
-		env.adjustment_saturation = float(SOFT_GLOW.adjustment_saturation) * (1.0 - storm_desat * float(st.overcast) * float(st.overcast)) * (1.0 - night_desat * nw)
+	var film := sunny * _sun_linear() * lagoon_share(water_y) if under and tonemap == "godot" else 0.0
+	env.tonemap_agx_contrast = lerpf(AGX_CON, FILM_CON, film)
+	if env.adjustment_enabled:
+		env.adjustment_saturation = lerpf(SOFT_GLOW.adjustment_saturation, FILM_SAT, film) * (1.0 - storm_desat * float(st.overcast) * float(st.overcast)) * (1.0 - night_desat * nw)
 	if interior_lux > 0.0:
 		# indoors (a gallery, a room in Haven): the eye meters the room's own light, not the sky outside (sandbox thread,
 		# 11 Dec: the aquarium at night opened to the moonlit sky's EV and its 2,000 lux tank went white)
@@ -726,6 +737,7 @@ func apply(cam_y: float) -> Dictionary:
 		# and sees in colour: the scotopic night / storm desaturation is the outdoor eye's (the aquarium at hour 22 lost half
 		# its colour, coherence critique 12 Dec: grey-cyan water, C2)
 		if env.adjustment_enabled: env.adjustment_saturation = float(SOFT_GLOW.adjustment_saturation)
+		env.tonemap_agx_contrast = AGX_CON
 	# EV100 = log2(N^2 / t) at ISO 100. f/22 keeps Godot's physical depth of field out of the way (deep focus).
 	cam_attr.exposure_sensitivity = 100.0; cam_attr.exposure_aperture = 22.0
 	no_dof(cam_attr)
@@ -902,8 +914,14 @@ func _gi_reset_tick() -> void:
 ## SUN_LINEAR 1 hands it over as a display colour, so what Godot uses is what the clock says. The ambient's follows with the reef light.
 static var SUN_LINEAR := _pick("AO_SUN_LINEAR", 1.0, 0.0)
 ## By day and under water only: the air's sun, dusk and night were picked by eye with the old colour (Gary, Nov to Dec) and wait for their own
-## before and after. SUN_EV: what the lagoon's exposure gives back for the stronger sun, so lit sand keeps the brightness Gary picked (27 Nov)
-const SUN_EV := 0.55   # key view, 22 Dec: sand 77 / rock 41 / open water 53 (L*, middle), path traced 71 / 41 / 48
+## before and after. SUN_EV: stops the lagoon's exposure takes away in full sun. It was 0.55 (SUN_EV_DIM), to keep lit sand at the brightness of
+## 27 Nov when the sun's colour was cured. On 22 Dec Gary locked the look of a sunnier picture (project files plans/look/STYLE.md), so in full
+## sun the lagoon no longer gives light back. Dusk and grey days keep SUN_EV_DIM (the water thread saw 18:00 turn neon blue without that); the
+## deep and the night never had it (lagoon_share, _sun_linear). FULL_SUN: the direct sun's share from which a day counts as sunny.
+## AO_SUN_EV=0.55 = the look before.
+const SUN_EV_DIM := 0.55
+const FULL_SUN := 0.67
+static var SUN_EV := _envf("AO_SUN_EV", 0.0)
 func _sun_linear() -> float: return SUN_LINEAR * (1.0 - night_weight(float(state.get("total", 0.0)))) if not state.is_empty() else SUN_LINEAR
 func _light_col(c: Color) -> Color: return c.lerp(c.linear_to_srgb(), _sun_linear())
 func _amb_col(c: Color) -> Color: return c.linear_to_srgb() if reef_light and reef_light.on or SUN_LINEAR > 0.5 else c

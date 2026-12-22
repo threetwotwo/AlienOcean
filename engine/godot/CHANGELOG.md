@@ -34,6 +34,22 @@
   Not passed: the scripted visit is 3.9 min against our guess of 4 (the script knows the way).
 - sandbox_check SB1: a test may name the sandbox whose id is in its file name (was: only the aquarium's).
 
+## 0.6.0-dev (22 Dec 2026, seagrass): leaves never clip, and give way to whatever swims through
+- Gary: "Make sure the grass never clips and reacts to things swimming/moving through it." Counted in the loaded lagoon, 239 of 18,567 leaves passed
+  through a rock or a coral (the head behind the bed 76, the fan 64, the bommie 52); now none, and none through the sand.
+- adapters/godot/leaf_room.gd 0.1.0 (new): a leaf grows with the room it has. When the bed is planted each leaf is held against the solids round it in every
+  pose the swell and a passing body can put it in. A leaf that would touch learns how far it may lean that way (its wall) and stands up beside the rock
+  instead; one with too little water over it grows shorter; where none could stand, none grows (41 leaves on tonight's reef and sand floor, #437; 18,805 stand). Sand is told from rock by Substrate, as before.
+- look/ribbon_leaf.gdshaderinc 0.4.0: one Pose for a leaf (lean, wall, push, slope of its sand); everything that moves is a round cone. A leaf gives way
+  32 cm before it is touched, is lifted from 8 cm off, and leaves a body at right angles to its axis, so it drapes over it in a curve and nothing of it stays inside. adapters/godot/grass_field.gd has the same curve for the tests.
+- adapters/godot/leaf_movers.gd 0.1.0 (new): what swims or walks there, each at its true size: the girl by her head, trunk, arms and legs (ActorRig.parts), any other
+  animal by its place in the actor registry, the 14 nearest fish from nose to tail. The camera's lens counts as well (12 cm), so no leaf is cut by the picture's edge. Behind each lies its wake, the way it really came: the leaves swing back
+  along it in 2.6 s (1.8 s behind a fish), slowly and past upright once. Nothing is stored or stepped per leaf, so it is the same at every frame rate.
+- Before, three balls along her body stood for the girl and one ball for each fish, a leaf stood up again as soon as they had passed, and rock and coral were not known at all.
+- Cost on the cloud's processor: 0.45 ms a frame with the girl, the lens and 420 fish about.
+- Tests: test_grass_clip C1 to C8 (new, three planted faults), test_grass_jitter J1 and J3 through the new movers; J1 also
+  has a limit of its own now (50 mm a frame), since a leaf that flips from one side of a body to the other is true to the continuous motion and still a jump.
+
 ## 0.6.0-dev (22 Dec 2026, swimmer views + lead): the sea stays out of the mask pictures
 - `tools/coherence_shots.gd` hides what a mask or depth picture must not show by render layer, not by `visible`. Since PR 435 the sea decides each frame whether it is drawn, so it switched itself back on and
   stood in every mask: a bare view counted as full of life. `tests/roam_check.py` now refuses a mask in which more than 10 % of the pixels have no class colour (planted case in `test_roam_check.py`).

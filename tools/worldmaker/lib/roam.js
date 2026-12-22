@@ -22,16 +22,27 @@ function solids(forms) {
 function cams(L, o) {
   // o.zoneOf: the layout whose footprint is the zone (a candidate that adds rocks is judged from the SAME places as its base)
   o = Object.assign({ zoneOf: L, seed: 1, n: 200, margin: 4, fov: 74, flats: 20 }, o || {});
-  const R = rng(o.seed), S = solids(L.forms), cen = solids(o.zoneOf.forms).box.map(b => [(b[0] + b[3]) / 2, (b[2] + b[5]) / 2]), out = [];
+  const R = rng(o.seed), S = solids(L.forms), mid = F => solids(F).box.map(b => [(b[0] + b[3]) / 2, (b[2] + b[5]) / 2]), gar = mid(o.zoneOf.forms.filter(f => !f.outer)), isl = mid(o.zoneOf.forms.filter(f => f.outer)), out = [];
+  // zones: "garden" = within the margin of an item that is not an outer island; "islands" = of an outer island, and not in the garden; "flats" = the rest
+  const cen = o.zone === "islands" ? isl : gar, to = (C, x, z) => Math.min(Infinity, ...C.map(c => Math.hypot(c[0] - x, c[1] - z))); if (!cen.length) return out;
   let x0 = Math.min(...cen.map(c => c[0])) - o.margin, x1 = Math.max(...cen.map(c => c[0])) + o.margin, z0 = Math.min(...cen.map(c => c[1])) - o.margin, z1 = Math.max(...cen.map(c => c[1])) + o.margin;
   if (o.zone === "flats") { x0 -= o.flats; x1 += o.flats; z0 -= o.flats; z1 += o.flats; }
   const sx = R(), sz = R(), nrm = () => Math.sqrt(-2 * Math.log(1 - R())) * Math.cos(2 * Math.PI * R());
   for (let t = 0; out.length < o.n && t < o.n * 400; t++) { const x = x0 + (x1 - x0) * ((sx + 0.7548776662 * t) % 1), z = z0 + (z1 - z0) * ((sz + 0.5698402910 * t) % 1);
-    const d = Math.min(...cen.map(c => Math.hypot(c[0] - x, c[1] - z))); if ((d <= o.margin) !== (o.zone !== "flats")) continue;
+    if ((to(gar, x, z) <= o.margin ? "garden" : to(isl, x, z) <= o.margin ? "islands" : "flats") !== (o.zone || "garden")) continue;
     const y = 0.5 + R() * (L.depth - 0.35 - 0.5), at = [x, y, z]; if (!S.ok(at)) continue;
     const yaw = R() * 2 * Math.PI, pt = Math.max(-40, Math.min(30, -6 + 12 * nrm())) * Math.PI / 180;
     out.push({ name: `r${o.seed}_${o.zone || "garden"}_${out.length}`, at, look: [x + Math.sin(yaw) * Math.cos(pt), y + Math.sin(pt), z - Math.cos(yaw) * Math.cos(pt)], vfov: o.fov }); }
   return out;
+}
+
+// stand-in grass on the ground of grow_meadows.js: an upright card of a sheaf's width in every cell, 0.25 m high at a bed's front, 0.75 m in its middle
+function standIn(D) {
+  const pos = [], idx = [], R = rng(1);
+  D.full.forEach((row, j) => { for (let i = 0; i < row.length; i++) { const f = +row[i] / 9; if (!f) continue;
+    const a = R() * Math.PI, c = 0.16 * Math.cos(a), s = 0.16 * Math.sin(a), h = 0.25 + 0.5 * f, k = pos.length / 3, X = D.origin[0] + (i + R()) * D.cell, Z = D.origin[1] + (j + R()) * D.cell;
+    pos.push(X - c, 0, Z - s, X + c, 0, Z + s, X + c, h, Z + s, X - c, h, Z - s); idx.push(k, k + 1, k + 2, k, k + 2, k + 3); } });
+  return { name: "meadow stand-in", role: "grass", pos, idx };
 }
 
 // shares per view + faults EMPTY (forms < 5 %) and FLAT (fewer than 2 of the 3 layers <3, 3-8, 8-20 m hold >= 2 %, and no near form fills a quarter of the frame); fog hides past 20 m
@@ -41,4 +52,4 @@ function judge(L, C, W, H) {
     const N = W * H, s = b.map(x => x / N), forms = s[0] + s[1] + s[2], f = []; if (forms < 0.05) f.push("EMPTY"); if (s[0] < 0.25 && s.filter(x => x >= 0.02).length < 2) f.push("FLAT");
     return { name: c.name, at: c.at, look: c.look, near: s[0], mid: s[1], far: s[2], forms, sand: sand / N, faults: f }; });
 }
-module.exports = { cams, judge, rng };
+module.exports = { standIn, cams, judge, rng };
