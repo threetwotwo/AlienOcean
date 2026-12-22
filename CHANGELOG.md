@@ -11,6 +11,11 @@ day the milestone was reached.
 - tools/floor_lab.gd: several floor packs from several cameras in one load of the game. Pack v090_l0427 supersedes v0811_l0427_r5 and v08_l0427_r4.
 - All seven look references renewed, for this floor and for the cloud renderer's bounce light (below) at once: project files plans/look_refs/floor_bare_bounce/.
 
+## The sea is not drawn when it is out of view (22 Dec, 60 fps thread)
+- The sea's mesh follows the camera and was drawn in every frame, up to twice, even when looking down at the sand (94 thousand camera triangles each time). SeaSurface now skips it when no ray of the picture can reach the waves (out_of_view: the frame's corners against a slab of 2 Hs + 25 cm round the still level). AO_SEA_CULL=0 = always drawn; bench lever sea_cull. tests/test_sea_cull.gd (SO1-SO3 + planted fault) in run_all.
+## Test pictures in fewer drawn frames (22 Dec, key frame lead)
+- tools/coherence_shots.gd 0.9.0: run it with --fixed-fps 5. The swim before the shots then takes 30 drawn frames, not 90; the simulation still steps at 60 Hz, and the views settle at 1/15 s a frame as before. Views that AO_COH_VIEWS leaves out are waited out but not drawn. In the cloud that is 4 minutes less a run and about 3 less for each view left out. Fixed views come out the same (median change 0 to 2 of 255 on rock and coral that did not change). Supersedes 0.8.0's --fixed-fps 15, which still works. No game change.
+
 ## Cloud renders: the bounce light is back (22 Dec, "Make the reef look good from anywhere")
 - On cloud machines with the newer software renderer (line 2 of the Godot log: Vulkan 1.4.354) shade under ledges came out near black, and rock and sand lacked blue. The game was not at fault. The renderer filters 8-bit textures in 8-bit whole numbers by default, and Godot's bounce light (SDFGI) loses most of its light that way.
 - Cure: export GALLIVM_PERF=no_aos_sampling. In an empty scene under an even sky, open sand goes from 0.032 to 0.751 and a wall from 0.007 to 0.245. The older renderer (1.4.335) also gains low on walls, 0.028 to 0.085.

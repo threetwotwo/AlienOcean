@@ -15,9 +15,9 @@ OUT=${OUT:-/tmp}/coherence
 TARGET=${TARGET:-/mnt/project-files/papers/process/art_bible/style_level/keyframe/key_frame_v7_1080.png}
 A="assets/world/lagoon_base assets/world/worldtex assets/world/lagoon_keyframe"
 mkdir -p "$OUT"; rc=0
-$X "$G" --path . --rendering-driver vulkan --fixed-fps 15 --script res://tools/coherence_shots.gd -- $A "$OUT/scene" 960 540 > "$OUT/scene.log" 2>&1 || { echo "FAIL scene render"; exit 1; }
+$X "$G" --path . --rendering-driver vulkan --fixed-fps 5 --script res://tools/coherence_shots.gd -- $A "$OUT/scene" 960 540 > "$OUT/scene.log" 2>&1 || { echo "FAIL scene render"; exit 1; }
 python3 tests/look_check.py coherence "$OUT/scene" "$TARGET" --json "$OUT/scene.json" | grep -E "^(PASS|FAIL)"
-AO_COH_FAULT=warmrock AO_COH_VIEWS=key $X "$G" --path . --rendering-driver vulkan --fixed-fps 15 --script res://tools/coherence_shots.gd -- $A "$OUT/fault" 960 540 > "$OUT/fault.log" 2>&1 || { echo "FAIL fault render"; exit 1; }
+AO_COH_FAULT=warmrock AO_COH_VIEWS=key $X "$G" --path . --rendering-driver vulkan --fixed-fps 5 --script res://tools/coherence_shots.gd -- $A "$OUT/fault" 960 540 > "$OUT/fault.log" 2>&1 || { echo "FAIL fault render"; exit 1; }
 if python3 tests/look_check.py coherence "$OUT/fault" "$TARGET" --views key | grep -E "^FAIL LC4 key:.*C1 rock" > /dev/null; then
   echo "LC4 planted fault warmrock caught"
 else
