@@ -1,5 +1,12 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (22 Dec 2026, key frame thread): lagoon_v8 0.4.27, the key frame's own corals
+- 14 hand-placed corals now use the pieces the Blender key frame was built with: bushy cream staghorn thickets (v93) instead of thick green fingers (v109), the striped
+  brain coral (v84) instead of plain orange domes, and lattice fans v80/v81 with the orange one at the gate. The game had drifted to other versions round by round.
+  Two staghorns take their size and place from that frame (s 2.1 -> 1.6; 0.5 m along). kf_staghorn_3 stays v109: its v75 reads as thin poles from the gate.
+- Won blind on key, wide and gate in both runs (plans/look/v8/critic/critic_gceil_corals.md). No new assets.
+- The floor pack is restamped for 0.4.27; its geometry is unchanged, since only corals moved (test_layered_floor LF1-LF7 pass, 26 of 26 corals on hard ground).
+
 ## 0.6.0-dev (22 Dec 2026, lagoon floor thread): the built lagoon floor as geometry (on for lagoon_v8; AO_FLOOR_LAYERS=0 = the plain sand)
 - Won blind against the plain sand floor: closer to the Blender key frame in 5 of 6 calls, preferred in 5 of 6 (plans/look/v8/critic/critic_dec22_grass_floor_parity.md).
 - world_dress/layered_floor.gd: the ceiling frame's floor 0.8.0 (sand with relief, limestone plates, rubble) in place of the nine level sand tiles
