@@ -371,7 +371,11 @@ func seat(space: PhysicsDirectSpaceState3D, sink := 0.015) -> Dictionary:
 			var uy: float = under.position.y + float(moved.get(under.rid, 0.0))
 			if uy > gy: gy = uy; hit = under
 		var dy := (gy - sink - bb.position.y) if keep else (gy + float(e.item.at[2]) - h.global_position.y)
-		if e.kind != "skirt" and e.kind != "grass" and (layered_floor.is_empty() or e.kind != "rock"):   # the sand it was seated on, for the sediment skirt
+		# the sand it was seated on, for the sediment skirt. A piece that rests on rock has no sand to settle on it (22 Dec: every lagoon
+		# coral stands on a rock head, and the lowest 12-24 cm of each, up to half a small colony, was painted sand). The built floor
+		# brings its own sand up to the rocks' feet
+		e["on_sand"] = Substrate.is_soft(hit.collider, hit.position)
+		if e.on_sand and e.kind != "skirt" and e.kind != "grass" and (layered_floor.is_empty() or e.kind != "rock"):
 			for mi in h.find_children("*", "MeshInstance3D", false, false): (mi as MeshInstance3D).set_instance_shader_parameter("seat_y", gy)
 		h.global_position.y += dy; rep.seated += 1; rep.dy.append(snappedf(dy, 0.001)); moved[h.get_node("Body").get_rid()] = dy
 		e["seat_rid"] = hit.rid; e["seat_probe"] = probe

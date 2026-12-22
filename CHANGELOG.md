@@ -5,6 +5,9 @@ Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory inde
 day the milestone was reached.
 
 
+## Corals keep their own colours at the foot (22 Dec, lagoon surfaces thread)
+- The sand film meant for rock feet was laid over the lowest 12-24 cm of every coral, up to half of a small one: a brain coral read as a pale stone and the teal finger corals vanished. Sand now settles only where a piece stands on sand (DressCell.seat asks Substrate.is_soft at the seat). In the lagoon that is the loose coral rubble; all the living corals stand on rock. Rocks are unchanged. Rule agreed with the floor thread. tests/test_dress_cell.gd D8.
+
 ## The big rocks read their relief the right way round again (22 Dec, lagoon surfaces thread)
 - Patches with straight, stepped edges on every big rock since the grey repaint of 19 Dec: the repaint wrote the files without tangents (the frame a normal map is read in), and Godot's run-time loader does not rebuild them unless asked. It made up a frame per vertex, on average 113 degrees off on head S14, so each map piece's relief pointed its own way. GlbLoader.load_scene(path, tangents) now asks for real ones (0.03 degrees off) for every piece drawn with a bake, and repaint_pieces.py keeps them in the file. All 12 v8 heads, the arch and the other baked rocks.
 - tests/test_dress_cell.gd D9 (planted fault: the same load without asking, 90 degrees off).

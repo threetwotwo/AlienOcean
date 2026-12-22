@@ -1,7 +1,7 @@
 ## Plants sway in the water's own current (lagoon surfaces thread, 22 Dec 2026): core/world/plant_sway.gd.
-## W1 the closed answer is the spring's: d' = u - d / tau stepped at 1 kHz with LagoonCurrent's own orbit + mean gives the same tip within 3 %
+## W1 the closed answer is the spring's: d' = u - d / tau stepped at 250 Hz with LagoonCurrent's own orbit + mean gives the same tip within 3 %
 ##    of the sway (the waves left out of the 16 included);
-## W2 no jitter: the tip's track sampled at 30, 60, 120 and 144 Hz with uneven frames never departs from the 1 kHz track, and its largest
+## W2 no jitter: the tip's track sampled at 30, 60, 120 and 144 Hz with uneven frames never departs from that track, and its largest
 ##    acceleration is the swell's own; W3 the shader's sum is this one (same line in both sources, same wave count);
 ## W4 a softer blade moves further and lags more; W5 cost of one frame's uniforms.
 ## Run: godot --headless --path . --script res://tests/test_plant_sway.gd [-- stiff]   (fault: the spring without its lag)

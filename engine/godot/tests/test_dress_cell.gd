@@ -5,6 +5,7 @@
 ## D6 a "seat": "hard" coral rests on the rock under it (key frame v7 seat_z), a plain one on the sand.
 ## D7 the manifest's `schools` (v8 life): an entry with path/count/size/species/tether/anchor becomes that GameRoot school config
 ## (every point through to_world, a path school's home on its path); a manifest without `schools` -> TestLevel's fixed homes.
+## D8 the sediment skirt's sand height is written to pieces that stand on sand only, never to a coral on a rock.
 ## D9 a piece drawn with a normal map gets real tangents (along its UVs) when its file has none; the same load without asking must fail.
 ## Planted fault: a keep-clear volume moved onto the rock must be REPORTED (proves D3 can fail).
 extends SceneTree
@@ -43,7 +44,7 @@ func _init():
 	process_frame.connect(_run, CONNECT_ONE_SHOT)
 
 func _run():
-	var floor := StaticBody3D.new(); var cs := CollisionShape3D.new(); var bx := BoxShape3D.new(); bx.size = Vector3(200, 1, 200)
+	var floor := StaticBody3D.new(); floor.name = "t_floor"; var cs := CollisionShape3D.new(); var bx := BoxShape3D.new(); bx.size = Vector3(200, 1, 200)
 	cs.shape = bx; cs.position = Vector3(0, -0.8, 0); floor.add_child(cs); root.add_child(floor)   # ground top at y = -0.3
 	var d := DressCell.new(); root.add_child(d); d.setup(DIR + "/t.json", ProjectSettings.globalize_path(DIR)); d.build()
 	check("D4 axis map", DressCell.kf([1.0, 2.0, 3.0]).is_equal_approx(Vector3(1, 3, -2)))
@@ -58,6 +59,11 @@ func _run():
 	check("D2 rock base on ground", absf(rock.global_position.y - (-0.3)) < 0.001, str(rock.global_position.y))
 	check("D2 grass roots 1.5 cm in", absf(d._aabb_world(grass).position.y - (-0.315)) < 0.002, str(d._aabb_world(grass).position.y))
 	check("D6 hard coral on the rock", absf(d.items[2].node.global_position.y - (-0.3 + 1.0 - 0.04)) < 0.001, str(d.items[2].node.global_position.y))
+	var sandy := []
+	for it in d.items:
+		var mi: MeshInstance3D = it.node.find_children("*", "MeshInstance3D", false, false)[0]
+		var y = mi.get_instance_shader_parameter("seat_y"); sandy.append(y != null and float(y) > -9999.0)   # -10000 = the shader's own "no sand"
+	check("D8 sand settles on the pieces that stand on sand, not on corals on rock", sandy == [true, false, false, true, false, true], str(sandy))
 	check("D6b hard coral listed before its rock rests on the seated rock", absf(d.items[4].node.global_position.y - (-0.3 + 1.0 - 0.04)) < 0.001, str(d.items[4].node.global_position.y))
 	check("D6 plain coral on the sand", absf(d.items[3].node.global_position.y - (-0.3)) < 0.001, str(d.items[3].node.global_position.y))
 	var kc: Array = d.cam("k")
