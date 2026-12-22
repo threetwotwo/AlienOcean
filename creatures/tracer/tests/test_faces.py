@@ -31,3 +31,8 @@ def test_reading_twice_changes_nothing_and_a_part_not_read_keeps_its_label():
 def test_the_covers_edge_is_cut_where_it_turns_forward():
     G = faces.write(rec(), dict(opercle=[[26, 9], [27, 3], [27, -3], [24, -9], [20, -12], [14, -14]]))['skeleton']['gills']
     assert G['opercle']['margin'][-1] == [48, -18] and [p[:2] for p in G['subopercle']] == [[48, -18], [40, -24], [28, -28]]
+
+
+def test_an_eye_read_again_moves_the_eye_and_keeps_its_orbit_ratio():
+    R = rec(); R['skeleton']['eye'] = dict(u=18.0, y=12.0, R=6.0, orbitR=7.5); e = faces.write(R, dict(eye=[9.25, 8.1, 3.3]))['skeleton']['eye']
+    assert [e[k] for k in ('u', 'y', 'R', 'orbitR')] == [18.5, 16.2, 6.6, 8.25]

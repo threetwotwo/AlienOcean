@@ -10,7 +10,8 @@ grid, the lines are read off that sheet into a small JSON per species, and write
 
 READS (all % SL, [u, y] points): mouth = the lips' meeting line, tip to corner; lip_up, lip_lo = [height at the tip, at the corner] of the two
 lips; maxilla = its lower free edge's line, front to its rounded end; maxilla_h = the end's height; preop, opercle = the two free edges, top to
-bottom; photo, by, notes.
+bottom; eye = [u, y, R] of the visible eyeball, where the trace's own landmark missed it (22 Dec: five of 28 were 0.3-0.9 radii off centre);
+photo, by, notes.
 """
 import json, sys
 import numpy as np
@@ -69,6 +70,8 @@ def write(R, F):
         M['seam'], M['rictus'] = r2(seam), round(float(seam[-1, 0]), 2)
         if z is not None: M['corner'] = r2(np.r_[seam[-1] + gap, z * (seam[-1, 0] / old[-1, 0]) ** 0.5])
         M['_origin'] = src + ': the lips\' meeting line, tip to corner; jaw bones carried by the tip and the maxilla\'s end'
+    if F.get('eye'):
+        E = R['skeleton']['eye']; k = F['eye'][2] * g / E['R']; E['orbitR'] = round(E['orbitR'] * k, 2); E['u'], E['y'], E['R'] = (round(v * g, 2) for v in F['eye']); E['_origin_traced'] = src + ': centre and radius of the visible eyeball'
     if F.get('maxilla_h'): M['maxilla_h'] = round(F['maxilla_h'] / 100, 4); M['_origin_maxilla_h'] = src
     for n, roll in (('up', 'upRoll'), ('lo', 'lowRoll')):
         if F.get('lip_' + n):
