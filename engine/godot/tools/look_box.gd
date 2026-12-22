@@ -2,14 +2,15 @@
 ## many settings in one run. Loads in about a minute and takes ~20 s a picture in the cloud, where the lagoon takes ~30 min and ~4 min, so a
 ## lever is tried here first and then judged in the lagoon (tools/water_lab.gd).
 ## BOX="new;before:BEFORE;pale:scat=3"   levers: tools/water_levers.gd        OUT=dir   W=640 HH=360 (picture size)   HOURS=12   DEEP=9 (m of water over the sand; 2.4)
-## CAMS=side,over,arch,sun,air   side = along the reef, over = the ceiling, arch = undersides and shade, sun = into the light, air = from above, top = straight down
+## CAMS=side,over,arch,sun,air   side = along the reef, over = the ceiling, arch = undersides and shade, sun = into the light, air = from above, top = straight down, window = from below up into the sky
 ## Run: GALLIVM_PERF=no_aos_sampling xvfb-run -a godot --path . --rendering-driver vulkan --fixed-fps 15 -s res://tools/look_box.gd
 extends SceneTree
 
 const CAMS := {       # from, to, field of view
 	"side": [Vector3(0, 1.1, 9), Vector3(0, 1.25, 0), 62.0], "over": [Vector3(-1.5, 0.7, 7), Vector3(0, 2.2, 0), 70.0],
 	"arch": [Vector3(4.6, 0.7, 3.4), Vector3(6.6, 0.95, -1), 60.0], "sun": [Vector3(6.4, 0.5, -4.2), Vector3(6.6, 1.5, 0), 65.0],
-	"air": [Vector3(0, 4.6, 9), Vector3(0, 1.0, -2), 62.0], "top": [Vector3(1.5, 6.0, 5.0), Vector3(1.5, 0.0, 4.5), 55.0], "sky": [Vector3(0, 4.6, 9), Vector3(0, 9.6, -2), 70.0]}
+	"air": [Vector3(0, 4.6, 9), Vector3(0, 1.0, -2), 62.0], "top": [Vector3(1.5, 6.0, 5.0), Vector3(1.5, 0.0, 4.5), 55.0], "sky": [Vector3(0, 4.6, 9), Vector3(0, 9.6, -2), 70.0],
+	"window": [Vector3(0, 0.9, 9), Vector3(0, 4.9, 5.2), 75.0]}
 const HEADS := [[-3, 0.5, -1, 2.4, 1.3, 1.8], [-3.1, 1.25, -1, 3.2, 0.45, 2.4], [-6, 0.4, -6, 3, 1.6, 2], [1, 0.3, -4, 1.6, 1.4, 1.6],
 	[0.9, 0.95, -4, 2.5, 0.35, 2.2], [-1, 0.4, -11, 3.6, 1.8, 2.4], [9, 0.5, -9, 4, 1.7, 3], [3, 0.4, -14, 4, 1.6, 2]]      # x y z, size
 const ARCH := [[5.3, 0.7, 0, 0.9, 1.5, 1.2], [8.1, 0.7, 0, 0.9, 1.5, 1.2], [6.7, 1.65, 0, 4.2, 0.45, 1.6]]
