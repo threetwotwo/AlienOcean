@@ -207,16 +207,13 @@ static var SUNNY_WARM := _pick("AO_SUNNY_WARM", 2.0, 1.0)
 ## The water's own light there: the locked picture's open water is L* 45 beside sand of 95; ours is lit by 2.4 m bright sand and drew 57. An art choice:
 ## the exposure's half stop more (SUN_EV) goes to things, not to the water between them. Shade keeps the true light (reef_light). AO_SUNNY_GLOW=1 = before
 static var SUNNY_GLOW := _pick("AO_SUNNY_GLOW", 0.7, 1.0)
-## The light in the shade there: the locked picture's shade is soft and light (L* 40), and the firmer film curve (FILM_CON) presses ours down to 30.
-## An art choice, x the true fill (path traced, tools/lagoon_shade_exact.py). AO_SUNNY_FILL=1 = the true amount
-static var SUNNY_FILL := _pick("AO_SUNNY_FILL", 1.35, 1.0)
 ## The surface from below: [in the sunny lagoon (_sunny), at sunset and under cloud, at night and in the deep, whose surfaces Gary picked]
 static var UNDER := {"water_mirror_k": [_pick("AO_MIRROR_K", 0.5, 1.0), 0.0 if REDONE else 1.0],
-	"water_under_calm": [_pick("AO_UNDER_CALM", 0.015, 0.0), 0.0],
-	"water_under_facets": [_pick("AO_UNDER_FACETS", 1.0, 0.0), 0.0],
-	"water_under_sand": [_pick("AO_UNDER_SAND", 0.4, 1.0), 1.0],
-	"water_under_hue": [_pick("AO_UNDER_HUE", 0.5, 0.0), 0.0],
-	"water_under_sky": [_pick("AO_UNDER_SKY", 0.3, 1.0), 1.0],
+	"water_under_calm": [_pick("AO_UNDER_CALM", 0.0, 0.0), 0.0],
+	"water_under_facets": [_pick("AO_UNDER_FACETS", 0.4, 0.0), 0.0],
+	"water_under_sand": [_pick("AO_UNDER_SAND", 0.55, 1.0), 1.0],
+	"water_under_hue": [_pick("AO_UNDER_HUE", 0.7, 0.0), 0.0],
+	"water_under_sky": [_pick("AO_UNDER_SKY", 0.65, 1.0), 1.0],
 	"water_under_glim": [_pick("AO_UNDER_GLIM", 0.3, 0.0), 0.0]}
 ## How much of the sunny lagoon's finish applies (SUNNY_*, UNDER, FILM_*, SUN_EV): eye under water, in the shallows, not in a tank, and by the share of
 ## direct sun in the light: .87 at noon, .67 an hour before sunset, 0 at sunset and under a closed deck, whose looks Gary picked on the old finish
@@ -655,12 +652,11 @@ static func no_dof(attr: CameraAttributesPhysical) -> void:
 	## near/far), so the lens keeps its exposure and field of view and loses only the unwanted blur pass.
 	RenderingServer.camera_attributes_set_dof_blur(attr.get_rid(), false, 10.0, -1.0, false, 10.0, -1.0, 0.0)
 
-## The soft background (Gary's locked look, 22 Dec: "the background is soft; faces and animals are sharp"): water scatters light forward, so what lies
-## far behind it blurs, more with every metre: sharp to 3 m, whole from 12 m. Drawn with the engine's far blur (stand-in for a true forward scattering
-## pass); under water only. WATER_SOFT = its size, 0 = off
-static var WATER_SOFT := _pick("AO_WATER_SOFT", 0.04, 0.0)
-static var SOFT_FROM_M := _envf("AO_SOFT_FROM", 3.0)
-static var SOFT_OVER_M := _envf("AO_SOFT_OVER", 9.0)
+## A lens's soft background for photos and key frame pictures (.04 = as the locked garden picture), under water only. Off in play: it blurred the
+## ripples of the surface and whatever the player looks at (Gary, 22 Dec: "The water surface details went missing"). WATER_SOFT = its size, 0 = off
+static var WATER_SOFT := _envf("AO_WATER_SOFT", 0.0)
+static var SOFT_FROM_M := _envf("AO_SOFT_FROM", 5.0)
+static var SOFT_OVER_M := _envf("AO_SOFT_OVER", 8.0)
 func _soft_far(under: bool) -> void:
 	if not under or WATER_SOFT <= 0.0: no_dof(cam_attr); return
 	RenderingServer.camera_attributes_set_dof_blur(cam_attr.get_rid(), true, SOFT_FROM_M, SOFT_OVER_M, false, 10.0, -1.0, WATER_SOFT)
@@ -867,7 +863,7 @@ func apply(cam_y: float) -> Dictionary:
 		var mx := maxf(amb.x, maxf(amb.y, amb.z))
 		env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 		env.ambient_light_color = _amb_col(Color(amb.x / mx, amb.y / mx, amb.z / mx)) if mx > 0.0 else Color.BLACK
-		env.ambient_light_energy = mx * lerpf(1.0, SUNNY_FILL, _sunny)   # the true amount stays in water_amb_ref: this lifts all shade alike
+		env.ambient_light_energy = mx
 		RenderingServer.global_shader_parameter_set("water_amb_ref", amb / maxf(exposure, 1e-12))
 		if not amb_sky: floor_amb = amb / maxf(exposure, 1e-12)
 	else:
@@ -1019,7 +1015,7 @@ static func declare_globals() -> void:
 		# the light net (look/caustics.gdshaderinc): its map, and x 1 = read the map / 0 = per pixel, y the net's time (-1 = TIME)
 		"water_caus_map": [RenderingServer.GLOBAL_VAR_TYPE_SAMPLER2D, RID()], "water_sun_map": [RenderingServer.GLOBAL_VAR_TYPE_SAMPLER2D, RID()], "water_sun_org": [RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO],
 		"water_depth_map": [RenderingServer.GLOBAL_VAR_TYPE_SAMPLER2D, RID()], "water_depth_rect": [RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO],
-		"water_caus_k": [RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4(0.0, -1.0, 0.0, 0.0)],
+		"water_caus_k": [RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4(0.0, -1.0, 0.0, 0.0)], "water_net_far": [V, Vector3(4.0, 24.0, 0.3)],
 		# the sea surface (water surface thread): the sky dome's shape sun and scale, the key body in air and its beam lux
 		"water_amb_ref": [V, Vector3.ONE], "water_fill_ao": [F, 1.0], "water_amb_sky": [F, 0.0],
 		"water_dome_sun": [V, Vector3.UP], "water_sky_norm": [F, 0.0], "sky_turbidity": [F, turbidity], "sky_overcast": [F, 0.0], "sky_oc_zenith": [F, 0.0], "sky_rayleigh": [V, rayleigh], "sky_horizon_k": [F, horizon_k], "sky_time": [F, 0.0], "sky_eye": [V, Vector3.ZERO], "water_sun_air": [V, Vector3.UP], "water_sun_lux": [F, 0.0],
