@@ -32,3 +32,6 @@ core/, adapters/godot/ and look/, and the main game turns their mounts on.
 | S4 reef / level bench | level design tool output | | 0.11, 0.12 | level design thread owns |
 | S4 grey_garden | the open world map's Coral Garden in plain grey: film, sample, ride, animals that trust her or hide | run_grey_garden.command | 0.12 (is the place worth staying in) | round 1 (22 Dec) |
 | S4 grey_cathedral | the Blue Hole and the great cave hall under it in plain grey, in the locked cave rock | run_grey_cathedral.command | 0.12 (is the drop worth it) | round 1 (22 Dec) |
+| S4 grey_low_way | from the great canyon by a crack in the reef into the First Cave and up the Chimney, in plain grey | run_grey_low_way.command | 0.12 (does the way pull her in, and does the cave bring release) | round 2 (22 Dec) |
+| S4 grey_home_caves | the way home through the locked cave rock in plain grey: five rooms, each with its own round and its own light | run_grey_home_caves.command | 0.12 (is it five rooms or a corridor) | round 1 (22 Dec) |
+| S4 grey_lives | the grey garden with animals that hunt together, follow a scent, are cleaned, and may ask her for help | run_grey_lives.command | 0.12 (do stories come out of senses and wants) | round 1 (22 Dec) |

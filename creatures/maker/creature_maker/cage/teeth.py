@@ -18,6 +18,13 @@ DOWN = 0.6         # DEFAULT: how far a tooth stands across the mouth (up or dow
 
 DEPTH = 0.12       # DEFAULT: a jaw's depth as a share of the mouth's length, where the record has no lips.upEdge / jaw.dentary to read it from
 
+GOLD = 0.6180339887      # (the golden ratio's fraction: a run of values that never repeats and never bunches)
+YOUNG = 0.5        # DEFAULT, ESTIMATE: the youngest tooth in a row stands this share of a grown one
+STAGGER = 0.3      # DEFAULT, ESTIMATE: a tooth stands up to this share of the row's spacing off its even place
+TILT = 6.0         # DEFAULT, ESTIMATE (deg): and leans up to this much its own way
+ROW_FRONT, ROW_BACK = 1.35, 0.75    # DEFAULT, ESTIMATE: a row's teeth at its front and at its back, times the record's length
+UNIFORM = False    # planted fault: the comb
+
 
 def _at(T, u): T = np.asarray(T, float); return float(np.interp(u, T[:, 0], T[:, 1]))
 
@@ -49,9 +56,15 @@ def _slots(J, D, T):
     can = [o[0] for o in out]
     for r in J.get('rows') or []:
         n = int(round(r.get('n', 0) * cK))
-        for t in (np.linspace(r['from'], r['to'], n) if n > 1 else [0.5 * (r['from'] + r['to'])] * n):
+        # a fish sheds and regrows its teeth all its life, each in its own turn: along a row the teeth stand at their own stages of growth
+        # and never quite evenly, and the row runs down toward the corner. (All alike and evenly spaced they were a comb, 22 Dec)
+        step = (r['to'] - r['from']) / max(n - 1, 1)
+        for i, t0 in enumerate(np.linspace(r['from'], r['to'], n) if n > 1 else [0.5 * (r['from'] + r['to'])] * n):
+            stage, place_, tilt = ((i + 1) * GOLD % 1, (i + 1) * GOLD ** 2 * 1.7 % 1, (i + 1) * GOLD * 2.3 % 1) if not UNIFORM else (1.0, 0.5, 0.5)
+            t = float(np.clip(t0 + STAGGER * step * (2 * place_ - 1), min(r['from'], r['to']), max(r['from'], r['to'])))
             if not r.get('in') and any(abs(t - c) < 0.02 for c in can): continue        # the canine stands there
-            out.append((float(t), r.get('in', 0.0) * D(t), r['len'] * lK * D(t), r.get('wid', 0.45) * wK, r.get('lean', 0.0), 0.0))
+            grown = 1.0 if UNIFORM else (YOUNG + (1 - YOUNG) * stage) * (ROW_FRONT + (ROW_BACK - ROW_FRONT) * (t0 - r['from']) / max(r['to'] - r['from'], 1e-9))
+            out.append((t, r.get('in', 0.0) * D(t), r['len'] * lK * D(t) * grown, r.get('wid', 0.45) * wK * grown ** -0.35, r.get('lean', 0.0) + TILT * (2 * tilt - 1), 0.0))
     return out
 
 

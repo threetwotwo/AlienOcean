@@ -8,9 +8,11 @@ class_name WaterLevers
 const SHORT := {"ufar": "water_under_far", "unear": "water_under_near", "uedge": "water_under_edge", "ufold": "water_under_fold", "ulp": "water_under_lp", "exact": "water_glow_exact", "aos": "reef_ao_share", "mirror": "water_mirror_fe", "mk": "water_mirror_k", "ucalm": "water_under_calm", "ufac": "water_under_facets", "unet": "water_under_net", "glim": "water_under_glim", "usand": "water_under_sand", "uhue": "water_under_hue", "usky": "water_under_sky", "uround": "water_under_round"}
 ## the look of main 97b6c1f, before the lagoon's water and light were redone (the same as AO_LAGOON_LIGHT=0)
 const BEFORE := {"reef": 0.0, "rwat": 0.0, "silt": 0.0, "far": 1.0, "tint": 1.0, "scat": 0.8, "red": 0.0, "exact": 0.0, "ufar": 0.35, "unear": 0.45, "uedge": 1.0, "ufold": 0.0, "ulp": 0.0, "mirror": 1.0, "wide": 0.0, "shade": 0.0, "sunlin": 0.0,
-	"mk": 1.0, "ucalm": 0.0, "ufac": 0.0, "glim": 0.0, "unet": 0.0, "usand": 1.0, "uhue": 0.0, "usky": 1.0, "soft": 0.0, "con": 1.25, "sat": 1.02, "warm": 1.0, "sglow": 1.0, "sunev": 0.55, "net": -0.25, "netd": 24.0, "sbase": 1.0, "swave": 0.0, "sgain": 0.0}
+	"mk": 1.0, "ucalm": 0.0, "ufac": 0.0, "glim": 0.0, "unet": 0.0, "usand": 1.0, "uhue": 0.0, "usky": 1.0, "soft": 0.0, "con": 1.25, "sat": 1.02, "warm": 1.0, "sglow": 1.0, "sunev": 0.55, "net": -0.25, "netd": 24.0, "sbase": 1.0, "swave": 0.0, "sgain": 0.0,
+	"uround": 0.0, "sunair": 0.0, "filmair": 0.0, "airev": 0.0, "skyb": 1.0}
 ## main d260d71: the first half (PR 436) alone, without the shade colour, the calm surface and the sun map
-const FIRST := {"rwat": 0.0, "mirror": 1.0, "mk": 1.0, "ucalm": 0.0, "ufac": 0.0, "glim": 0.0, "unet": 0.0, "unear": 0.45, "usand": 1.0, "uhue": 0.0, "usky": 1.0, "soft": 0.0, "con": 1.25, "sat": 1.02, "warm": 1.0, "sglow": 1.0, "sunev": 0.55, "net": -0.25, "netd": 24.0, "wide": 0.0, "shade": 0.0, "sbase": 1.0, "swave": 0.0, "sgain": 0.0}
+const FIRST := {"rwat": 0.0, "mirror": 1.0, "mk": 1.0, "ucalm": 0.0, "ufac": 0.0, "glim": 0.0, "unet": 0.0, "unear": 0.45, "usand": 1.0, "uhue": 0.0, "usky": 1.0, "soft": 0.0, "con": 1.25, "sat": 1.02, "warm": 1.0, "sglow": 1.0, "sunev": 0.55, "net": -0.25, "netd": 24.0, "wide": 0.0, "shade": 0.0, "sbase": 1.0, "swave": 0.0, "sgain": 0.0,
+	"uround": 0.0, "sunair": 0.0, "filmair": 0.0, "airev": 0.0, "skyb": 1.0}
 
 ## + the lead's finish (PR 447) = main 95636fe
 const FINISH := {"sunev": 0.0, "con": 1.4, "sat": 1.45}
@@ -61,10 +63,10 @@ func read(k: String) -> float:
 		"soft": return WorldRoot.WATER_SOFT
 		"softf": return WorldRoot.SOFT_FROM_M
 		"softo": return WorldRoot.SOFT_OVER_M
-		"sat": return WorldRoot.FILM_SAT
-		"sglow": return WorldRoot.SUNNY_GLOW
-		"warm": return WorldRoot.SUNNY_WARM
-		"con": return WorldRoot.FILM_CON
+		"sat": return WorldRoot.of_level("strength", WorldRoot.FILM_SAT)
+		"sglow": return WorldRoot.of_level("glow", WorldRoot.SUNNY_GLOW)
+		"warm": return WorldRoot.of_level("warmth", WorldRoot.SUNNY_WARM)
+		"con": return WorldRoot.of_level("contrast", WorldRoot.FILM_CON)
 		"sunev": return WorldRoot.SUN_EV
 		"slen": return float(SunMap.level.get("wave_m", 1.5))
 		"net": return wr.caustics._soft()
@@ -73,7 +75,13 @@ func read(k: String) -> float:
 		"reef": return 1.0 if wr.reef_light and wr.reef_light.on else 0.0
 		"sunlin": return WorldRoot.SUN_LINEAR
 		"evart": return wr.under_exposure_art
-		"feye": return WorldRoot.FLOOR_EYE
+		"feye": return WorldRoot.of_level("eye", WorldRoot.FLOOR_EYE)
+		"filmair": return WorldRoot.FILM_AIR
+		"airev": return WorldRoot.AIR_EV
+		"skyb": return WorldRoot.SKY_BLUE
+		"turb": return wr.turbidity
+		"hzk": return wr.horizon_k
+		"sunair": return WorldRoot.SUN_AIR
 		"ssil": return 1.0 if wr.env.ssil_enabled else 0.0
 		"aor": return wr.cortao_fx.radius
 		"pan": return wr.light.directional_shadow_pancake_size
@@ -102,10 +110,10 @@ func put(k: String, v: float) -> void:
 		"soft": WorldRoot.WATER_SOFT = v
 		"softf": WorldRoot.SOFT_FROM_M = v
 		"softo": WorldRoot.SOFT_OVER_M = v
-		"sat": WorldRoot.FILM_SAT = v
-		"sglow": WorldRoot.SUNNY_GLOW = v
-		"warm": WorldRoot.SUNNY_WARM = v
-		"con": WorldRoot.FILM_CON = v
+		"sat": WorldRoot.FILM_SAT = v; WorldRoot.level_water.erase("strength")   # the lever over the level's own
+		"sglow": WorldRoot.SUNNY_GLOW = v; WorldRoot.level_water.erase("glow")
+		"warm": WorldRoot.SUNNY_WARM = v; WorldRoot.level_water.erase("warmth")
+		"con": WorldRoot.FILM_CON = v; WorldRoot.level_water.erase("contrast")
 		"sunev": WorldRoot.SUN_EV = v
 		"slen": SunMap.level["wave_m"] = v
 		"netd": CausticsMap.FAR = CausticsMap.FAR_OLD if v > 20.0 else Vector3(CausticsMap.FAR.x, v, 0.1); wr.caustics._push()
@@ -114,7 +122,13 @@ func put(k: String, v: float) -> void:
 		"reef": wr.set_reef_light(v > 0.5)      # needs the floor map's undersides: a game started with AO_REEF_LIGHT=0 can't switch it on
 		"sunlin": WorldRoot.SUN_LINEAR = v
 		"evart": wr.under_exposure_art = v
-		"feye": WorldRoot.FLOOR_EYE = v
+		"feye": WorldRoot.FLOOR_EYE = v; WorldRoot.level_water.erase("eye")
+		"filmair": WorldRoot.FILM_AIR = v
+		"airev": WorldRoot.AIR_EV = v
+		"skyb": WorldRoot.SKY_BLUE = v
+		"turb": wr.turbidity = v
+		"hzk": wr.horizon_k = v
+		"sunair": WorldRoot.SUN_AIR = v
 		"ssil": wr.env.ssil_enabled = v > 0.5
 		"aor": wr.cortao_fx.radius = v
 		"pan": wr.light.directional_shadow_pancake_size = v

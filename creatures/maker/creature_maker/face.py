@@ -15,11 +15,11 @@ metre away both draw the same outline, and the bake carries the difference.
 import numpy as np
 from .form import smin, sstep
 
-LIP_R = 0.5        # DEFAULT: a lip roll's radius / the record's lip height
+LIP_R = 0.38       # DEFAULT: a lip roll's radius / the record's lip height
 LIP_TOP = 0.42     # DEFAULT: ... never over this share of the snout's height above the mouth (a low snout)
 LIP_LEN = (0.16, 0.18)     # DEFAULT: ... nor over these shares of the jaw's length (upper, lower): a tiny mouth has thin lips
-LIP_PROUD = 0.3    # DEFAULT: how far a roll stands out of the skin, x its radius
-FOLD = 0.45        # DEFAULT: depth of the gum fold behind the rolls, x the larger roll's radius
+LIP_PROUD = 0.08   # DEFAULT: how far a roll stands out of the skin, x its radius (0.3 with a fold of 0.45 was a shelf round the snout, a flat beak from the front, 22 Dec)
+FOLD = 0.2         # DEFAULT: depth of the gum fold behind the rolls, x the larger roll's radius
 CHEEK = 0.004      # DEFAULT: height of the cheek's mound (CC0 scans of giant and bigeye trevally and a snapper, 22 Dec: the whole cheek has 0.15-0.23 % SL of relief at 2 % SL; 0.012 drew 0.53)
 COVER, PREOP = 0.003, 0.0012      # DEFAULT: step at the gill cover's and the preopercle's free edge (the same scans: 0.23 and under 0.15 % SL; skin runs over both bones)
 EDGE = 0.007       # DEFAULT: width of those steps (soft skin over bone, not a cut), all of it behind the bone's own edge, which stands at full height

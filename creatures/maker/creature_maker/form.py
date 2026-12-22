@@ -63,6 +63,9 @@ TAIL_END_H = 0.45  # DEFAULT: the stalk's half-height comes in to this share of 
                   # row, fins.TAIL_ROOT_DEPTH in front of the edge, stands inside the skin and its membrane fills the corners). At 0.6
                   # the side view ended in a vertical edge most of the stalk's height (the "boxy" read, round 1 caudal close-up); at
                   # 0.45 TJ1's largest step is 0.118-0.134 (limit 0.15) on the four fish, at 0.35 the damsel's form alone is past it
+TAIL_LOBE = (0.025, 0.866)      # DEFAULT, ESTIMATE from photos: over the last 2.5 % SL the skin rounds off seen from the side, a tongue running out over the fin's rays,
+                  # to sqrt(1 - 0.866^2) = half that height. Ended straight, the thin blade showed two square corners and an upright line across the
+                  # tail root (snapper at arm's length, 22 Dec); bent into the cage alone it lay outside the form and took no true normal: a dark wedge
 HW_MIN = 0.002    # DEFAULT: least half-width of a cross-section (SL). A traced top view can close to a point at the snout
                   # while the side view still has height there; a zero width is a section with no inside (the loft divided by it)
 NOSE_ROUND = 1.0   # DEFAULT: radius of the snout tip seen from above, x half the snout's height at x = 0 (as round from above as it is blunt from the side)
@@ -168,6 +171,7 @@ LOBE_OVER = 0.15        # DEFAULT: the pectoral's fleshy base reaches this much 
 LOBE_FULL = 1.2         # DEFAULT: the lobe stands this much fuller than the fin's rise over its base, so the base lies in it (no daylight)
 LOBE_FALL = 0.7         # DEFAULT: it rises from every edge as a round over this share of the base band's depth (all its edges buried:
                         # a free rear margin, a bevelled wall under the fin, showed through the membrane as a pad with a shiny rim, trevally r2 first build)
+LOBE_CLEAR = 0.003      # DEFAULT (SL): ... but starts no further forward than this behind the gill cover's free margin (the flap's own wall)
 LOBE_FRONT = 0.1        # DEFAULT: ... and runs out in front of the root line over this share of its half-length (0.8 parked: the mound
                         # read as a lump in front of the fin; the wedge needs only to start under the fin's root)
 LOBE_BASE = 0.12        # DEFAULT: its depth behind the root line, a share of the fin's reach: the fin's base band (record baseBand.w; fins.PAIR_BASE)
@@ -400,15 +404,16 @@ class Form:
         _xt = _xe - TAIL_TIP
         def _ease(t):
             t = np.clip(t, 0, 1); return t * t * (3 - 2 * t)
-        def _closing(L):
+        def _closing(L, rnd=False):
             # a blend from the traced value to the end value, smooth at both ends: at a share s of the run the trace weighs 1 - s,
             # so what the trace does in the run's last slices (a top view cut where the fin starts, a side view flaring into the
             # fin's base) fades out with the trace itself, and the trailing edge meets the fin's plane flat (a sheath, no chisel)
             hh_end = TAIL_END_H * 0.5 * float(_t1(_xt) - _b1(_xt)); x0 = _xt - L      # the run: x0 .. the trailing edge
+            lobe = lambda x: np.sqrt(1 - (TAIL_LOBE[1] * np.clip((np.asarray(x, float) - _xt) / TAIL_LOBE[0] + 1, 0, 1)) ** 2) if rnd else 1.0
             def fw(x):
                 s_ = _ease((np.asarray(x, float) - x0) / (TAIL_W_SHARE * L)); h = np.maximum(_hwt(x), HW_MIN); return ((1 - s_) * h + s_ * HW_MIN) / h
             def fh(x):
-                s_ = _ease((np.asarray(x, float) - x0) / L); h = np.maximum(0.5 * (_t1(x) - _b1(x)), 1e-6); return ((1 - s_) * h + s_ * hh_end) / h
+                s_ = _ease((np.asarray(x, float) - x0) / L); h = np.maximum(0.5 * (_t1(x) - _b1(x)), 1e-6); return ((1 - s_) * h + s_ * hh_end) / h * lobe(x)
             return fw, fh
         def _worst(L):
             xs = np.arange(_xt, _xt - TAIL_RUN_MIN - TAIL_SLICE / 2, -TAIL_SLICE)[::-1]; fw, fh = _closing(L)      # the critique's window: the last TAIL_RUN_MIN
@@ -421,7 +426,7 @@ class Form:
         _ok = [L_ for L_, w_ in zip(_Ls, _ws) if w_ <= 1.0]
         _Lr = float(_ok[0]) if _ok else float(_Ls[int(np.argmin(_ws))])     # the shortest run that meets both, else the best one
         self.tail_close = _Lr + TAIL_TIP; self.tail_run = _Lr; self.tail_step = round(_worst(_Lr), 3)     # (_Lr: _L is the nose cap's, read late by _cap)
-        _fw, _fh = _closing(_Lr)
+        _fw, _fh = _closing(_Lr, True)
         self.HW = lambda x: np.maximum(_hwt(x) * _fw(x), HW_MIN)
         self.tail_round = 0.0
         def _closed(own, sgn, x0=_xt - _Lr):
@@ -666,7 +671,14 @@ class Form:
         # lobe stands whole under the leading and last rays too (drawn on the footprint, those rays lay on its outline: 0 high)
         P_ = np.r_[front, rear]; nf = len(front); sgn = np.sign(np.sum(P_[:, 0] * np.roll(P_[:, 1], -1) - np.roll(P_[:, 0], -1) * P_[:, 1]))
         tn = np.roll(P_, -1, 0) - np.roll(P_, 1, 0); nv = np.c_[tn[:, 1], -tn[:, 0]] * sgn; nv /= np.linalg.norm(nv, axis=1, keepdims=True) + 1e-12
-        P_ = P_ + ridge * nv; front, rear = P_[:nf], P_[nf:]
+        P_ = P_ + ridge * nv
+        # ... and it starts behind the gill opening: the fin hangs on the shoulder girdle, which the cover closes on, so where the
+        # lobe reaches in front of the cover's free margin it lies UNDER the cover. Raised through it, the lobe was pressed into the
+        # flap itself, a round tongue on the cover's edge that swung out with it (trevally, 22 Dec)
+        if F.get('fault') != 'lobe_on_cover':
+            rl = np.array(sorted(rec['cover']['rear'], key=lambda p: p[1]), float); in_ = (P_[:, 1] >= rl[0, 1]) & (P_[:, 1] <= rl[-1, 1])
+            P_[:, 0] = np.where(in_, np.maximum(P_[:, 0], np.interp(P_[:, 1], rl[:, 1], rl[:, 0]) + LOBE_CLEAR), P_[:, 0])
+        front, rear = P_[:nf], P_[nf:]
         return dict(front=front, rear=rear, step=step, over=over, ridge=ridge, fore=fore, root=np.array([R0[0], R0[-1]]),
                     source='base_line (traced)' if not f.get('synth') else 'base + span (outline drawn from them)')
 

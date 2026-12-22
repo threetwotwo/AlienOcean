@@ -21,6 +21,10 @@ var _rest := false
 var _in := PackedByteArray()           # 1 = taking cover
 var trust := 0.0
 var last_scared := 0                   # animals that took cover on the last step
+var threats: Array = []                # what else they fear now: [{pos, reach (m)}] (core/m35_lives: a hunter), empty = only her
+var away := PackedByteArray()          # 1 = not here: eaten, or driven out into the open (drawn by whoever drove it)
+var _back := PackedFloat32Array()      # s until a new one has taken the empty place
+var _flinch := 0.0                     # a fright passed on by a neighbouring group, 0..1
 var _rng := RandomNumberGenerator.new()
 
 func setup(homes: PackedVector3Array, seed_: int, params := {}) -> void:
@@ -28,25 +32,40 @@ func setup(homes: PackedVector3Array, seed_: int, params := {}) -> void:
 	_rng.seed = seed_
 	home = homes; n = homes.size()
 	for a in [shy, out, _v, _wait]: a.resize(n)
-	_in.resize(n)
+	_in.resize(n); away.resize(n); _back.resize(n)
 	middle = Vector3.ZERO; spread = 0.0
 	for h in homes: middle += h / n
 	for h in homes: spread = maxf(spread, middle.distance_to(h))
 	for i in n:
 		shy[i] = _rng.randf_range(0.75, 1.25); out[i] = 1.0; _v[i] = 0.0; _wait[i] = 0.0; _in[i] = 0
 
+var _calm_dt := 0.0
+var _calm_n := 0
 ## One step. her: position of her body, her_v: speed through the water (m/s).
 func step(dt: float, her: Vector3, her_v: float) -> void:
 	var r: float = Wariness.reach(her_v, trust, p)
-	if _rest and middle.distance_to(her) > maxf(float(p.notice_m), r * 1.25) + spread:      # all out and she is far off: nothing can change
+	if _rest and threats.is_empty() and _flinch <= 0.0 and middle.distance_to(her) > maxf(float(p.notice_m), r * 1.25) + spread:      # all out and she is far off: nothing can change
 		last_scared = 0
+		return
+	if _rest and threats.is_empty() and _flinch <= 0.0 and middle.distance_to(her) > r * 1.25 + spread:      # she is in sight but none can fear her yet: only their trust grows,
+		last_scared = 0; _calm_dt += dt; _calm_n += 1                                                        # by the same amount in four steps of one as in four of a quarter
+		if _calm_n < 4: return
+		var close := INF
+		for h in home: close = minf(close, h.distance_to(her))
+		trust = Wariness.company(trust, close, her_v, 0.0, _calm_dt, p); _calm_dt = 0.0; _calm_n = 0
 		return
 	var scared := 0
 	var near := INF
 	for i in n:
 		var d := home[i].distance_to(her)
 		near = minf(near, d)
-		if d < r * shy[i]:
+		if away[i] == 1:
+			out[i] = 0.0; _v[i] = 0.0; _in[i] = 1; _back[i] -= dt
+			if _back[i] <= 0.0: away[i] = 0; _wait[i] = 0.5
+			continue
+		var fear := d < r * shy[i] or (_flinch > 0.0 and shy[i] - 0.75 < 0.5 * _flinch)
+		for q in threats: fear = fear or home[i].distance_to(q.pos) < float(q.reach) * shy[i]
+		if fear:
 			if _in[i] == 0:
 				_in[i] = 1
 				if out[i] > 0.5: scared += 1
@@ -55,11 +74,11 @@ func step(dt: float, her: Vector3, her_v: float) -> void:
 			_wait[i] -= dt
 			if _wait[i] <= 0.0: _in[i] = 0
 		_ease(i, 0.0 if _in[i] == 1 else 1.0, float(p.hide_hl) if _in[i] == 1 else float(p.rise_hl) * (0.7 + 0.6 * fmod(shy[i] * 7.3, 1.0)), dt)
-	last_scared = scared
+	last_scared = scared; _flinch = 0.0
 	_rest = true
 	for i in n:
-		if _in[i] == 1 or out[i] < 0.9995: _rest = false; break
-	trust = Wariness.company(trust, near, her_v, float(scared) / maxf(n, 1.0), dt, p)
+		if _in[i] == 1 or out[i] < 0.9995 or away[i] == 1: _rest = false; break
+	trust = Wariness.company(trust, near, her_v, float(scared) / maxf(n, 1.0) if threats.is_empty() else 0.0, dt, p)      # what a hunter did is not held against her
 
 ## critically damped, exact for any dt (nocut_camera Spring1): smooth start and end, never past the goal's side for long
 func _ease(i: int, goal: float, hl: float, dt: float) -> void:
@@ -95,3 +114,26 @@ func focus(eye: Vector3, fwd: Vector3, k := 12) -> Dictionary:
 	var rad := 0.0
 	for b in best: rad = maxf(rad, home[b[1]].distance_to(c))
 	return {"pos": c, "radius": maxf(rad * 0.7, 0.4), "calm": o / best.size()}
+
+## ---- for the animals that live with them (core/m35_lives) ----
+## A neighbouring group took fright: the shyest of them hide for a moment (k 0..1: how near it was).
+func flinch(k: float) -> void: _flinch = maxf(_flinch, k)
+func nearest_out(q: Vector3) -> Vector3:
+	var b := middle; var bs := INF
+	for i in n:
+		if out[i] > 0.5 and home[i].distance_to(q) < bs: bs = home[i].distance_to(q); b = home[i]
+	return b
+## The one at q is caught. Its place stays empty until another moves in.
+func take(q: Vector3) -> bool:
+	for i in n:
+		if away[i] == 0 and home[i].distance_to(q) < 0.05: away[i] = 1; _back[i] = 75.0; return true
+	return false
+func lose_one() -> void:
+	var i := _rng.randi() % maxi(n, 1)
+	if not _bolted.is_empty(): i = _bolted.pop_back()
+	away[i] = 1; _back[i] = 75.0
+var _bolted: Array = []
+func send_out() -> void:               # one leaves the coral: it is somewhere in the open until come_back() or lose_one()
+	var i := _rng.randi() % maxi(n, 1); away[i] = 1; _back[i] = 40.0; _bolted.append(i)
+func come_back() -> void:
+	if not _bolted.is_empty(): _back[_bolted.pop_back()] = 6.0

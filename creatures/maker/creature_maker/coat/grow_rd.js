@@ -27,6 +27,9 @@ const CLASS = {
 };
 const KOFF = 0.075;
 const LINES_EXPR = [0.02, 0.3];   // lines_only: expression ramps in over this course weight bo (Gaussian over lines_reach x half width: bo 0.37 at the reach, 0.02 at twice it)
+const OUTLINE_SWAY = 0.0015;   // ESTIMATE (SL): how far the grown field sways the edge of a settled band
+const LINES_SWAY = 0.12;   // ESTIMATE (own read of the bluestripe photos): how far the grown field sways a held course's width, share of the width
+const cutCorners = pl => { for (let k = 0; k < 3; k++) { const o = [pl[0]]; for (let q = 0; q + 1 < pl.length; q++) { const a = pl[q], b = pl[q + 1]; if (q > 0) o.push([0.75 * a[0] + 0.25 * b[0], 0.75 * a[1] + 0.25 * b[1]]); if (q + 2 < pl.length) o.push([0.25 * a[0] + 0.75 * b[0], 0.25 * a[1] + 0.75 * b[1]]); } o.push(pl[pl.length - 1]); pl = o; } return pl; };   // a measured polyline as one smooth course, its ends kept
 const KBAR = +(typeof process !== "undefined" && process.env.GRD_KBAR || 0.008);   // k lowered along a measured bar (prepattern strength 1); grouper: 0.004 left bar 1 0.024 SL off, 0.008 puts all six within 0.009 SL        // k where no pattern survives (outside a zone the solve eases k to this, so marks shrink and die out at a zone's edge instead of being cut)
 const DENS = 16;           // points per wavelength (blue noise): below ~12 the mitosis regime stops splitting (flat sheet, DENS 8 and 10 never fill)
 const GROW0 = 1.3;         // juvenile wavelength / adult wavelength at the start of the solve (body growth: early spots split and new ones insert)
@@ -736,9 +739,13 @@ function softGrown(L, X, c) {
       // their measured widths (SL). The skin's competence is a little lower along each, as for bars, so the grown stripes lock to the measured
       // course instead of wandering; the stripe's edge, width variation and ends are the reaction's own.
       if (PB && Array.isArray(PB.lines) && ri === K - 1) { seed0 = new Float32Array(n); const LW = PB.lines_w || [];
+        // the measured stations are joined as one smooth course (corner cutting, ends kept), and lines_taper (SL) lets a course's width run out
+        // toward its two ends: a snapper's stripe ends in a point, the reaction alone rounds it off like a brush mark
+        const TPR = num(PB.lines_taper) ?? 0, LINES = TPR > 0 ? PB.lines.map(cutCorners) : PB.lines;
         for (let i = 0; i < n; i++) { const x = B.P[3 * i], y = B.P[3 * i + 1], s = x / SL, { e: ex, dy, hh } = ext(x, y), hu = (dy >= 0 ? ex.up : ex.lo) / SL; let b = 0, bo = 0, bestD = 1e9;
-          PB.lines.forEach((pl, j) => { const w2 = (num(LW[j]) ?? 0.012) / 2; let d = 1e9, tg = null; for (let q = 0; q + 1 < pl.length; q++) { const ax = pl[q][0], ay = pl[q][1] * hu, bx = pl[q + 1][0], by = pl[q + 1][1] * hu, px = s, py = hh * hu, vx = bx - ax, vy = by - ay, t = clamp01(((px - ax) * vx + (py - ay) * vy) / Math.max(1e-12, vx * vx + vy * vy)), dd = Math.hypot(px - ax - t * vx, py - ay - t * vy); if (dd < d) { d = dd; tg = [vx, vy]; } }
+          LINES.forEach((pl, j) => { let w2 = (num(LW[j]) ?? 0.012) / 2; let d = 1e9, tg = null; for (let q = 0; q + 1 < pl.length; q++) { const ax = pl[q][0], ay = pl[q][1] * hu, bx = pl[q + 1][0], by = pl[q + 1][1] * hu, px = s, py = hh * hu, vx = bx - ax, vy = by - ay, t = clamp01(((px - ax) * vx + (py - ay) * vy) / Math.max(1e-12, vx * vx + vy * vy)), dd = Math.hypot(px - ax - t * vx, py - ay - t * vy); if (dd < d) { d = dd; tg = [vx, vy]; } }
             if (dir && tg && d < bestD) { bestD = d; const tl = Math.hypot(tg[0], tg[1]) || 1, ry = y - ex.yc, zz = B.P[3 * i + 2], rl = Math.hypot(ry, zz) || 1, ay = -zz / rl, az = ry / rl, tx = tg[0] / tl, ty = tg[1] / tl; dir[3 * i] = -ty; dir[3 * i + 1] = tx * ay; dir[3 * i + 2] = tx * az; }   // the reaction's fast direction runs across the nearest measured course, so the stripe grows along it (a diagonal course does not break into dashes)
+            if (TPR > 0) { const e = Math.min(Math.abs(s - pl[0][0]), Math.abs(s - pl[pl.length - 1][0])), out = s < pl[0][0] || s > pl[pl.length - 1][0]; w2 *= out ? 0.08 : 0.08 + 0.92 * Math.sqrt(clamp01(e / TPR)); }
             b += Math.exp(-((d / w2) ** 2)); if (d < w2) seed0[i] = 1; bo = Math.max(bo, Math.exp(-((d / (PB.lines_reach ?? 2.5) / w2) ** 2))); });
           // lines_only: the skin is competent only along the measured courses (stripes laid down on positional bands, no free stripes between)
           if (PB.lines_only) { Ki[i] = KOFF + (Ki[i] - KOFF) * bo; W[i] *= sstep(LINES_EXPR[0], LINES_EXPR[1], bo); } Ki[i] -= KBAR * Math.min(1, b); } }
@@ -777,6 +784,19 @@ function softGrown(L, X, c) {
     EP.push({ B, v, W, t, sw, tr, a: ri < 0 ? (num(BIG.a) ?? 0.35) : persOf(ri), SPREAD, rng: qq(0.99) - qq(0.01), big: ri < 0 });
   }
   if (X.notes) X.notes.push(`paint: grown ${cname} soft layer: ${K} epoch(s), points ${EP.map(q => q.B.n).join("/")}, ${Date.now() - t0} ms`);
+  // prepattern lines_hold (0-1): the pattern once it has settled on its measured courses. A stripe narrower than the reaction's own wavelength
+  // starves and beads (22 Dec, snapper: the two upper stripes broke into dots, ends swelled), while in the adult fish the band of light
+  // cells is locked to its course from end to end. So at each skin sample the band is the course itself, lines_w wide and running out over
+  // lines_taper, its width swayed up to LINES_SWAY by the grown field; lines_edge (SL) = the dark margin. Expression only: no re-solve
+  // outlines (22 Dec, clownfish): the same for bands with a shape of their own, polygons [[s, h], ...] traced on the photo (h past 1 = over the
+  // back): settled domains of pale cells with a dark margin lines_edge wide, their edge swayed by the grown field
+  const HO = PB && Array.isArray(PB.outlines) ? PB.outlines.map(o => { let q = o; for (let r = 0; r < 2; r++) q = q.flatMap((a, k) => { const b = q[(k + 1) % q.length]; return [[0.75 * a[0] + 0.25 * b[0], 0.75 * a[1] + 0.25 * b[1]], [0.25 * a[0] + 0.75 * b[0], 0.25 * a[1] + 0.75 * b[1]]]; }); return q; }) : null;
+  const HOLD = PB && (Array.isArray(PB.lines) || HO) ? clamp01(num(PB.lines_hold) ?? 0) : 0, HL = HOLD > 0 ? (PB.lines || []).map(cutCorners) : null, HE = HOLD > 0 ? num(PB.lines_edge) ?? 0 : 0;
+  const held = (x, y, val) => { const eb = X.extAt(x), dy = y - eb.yc, half = dy >= 0 ? eb.up : eb.lo, hu = half / SL, s = x / SL, ph = dy / SL, q = EP[KT - 1], sway = 1 + LINES_SWAY * (2 * clamp01((val - q.t) / Math.max(1e-6, q.rng) + 0.5) - 1); let a = 0, r = 0;
+    HL.forEach((pl, j) => { const s0 = pl[0][0], s1 = pl[pl.length - 1][0], w0 = (num((PB.lines_w || [])[j]) ?? 0.012) / 2; if (s < s0 - w0 || s > s1 + w0) return; let d = 1e9; for (let k = 0; k + 1 < pl.length; k++) { const ax = pl[k][0], bx = pl[k + 1][0]; if (s < Math.min(ax, bx) - 0.03 || s > Math.max(ax, bx) + 0.03) continue; const ay = pl[k][1] * hu, vx = bx - ax, vy = pl[k + 1][1] * hu - ay, t = clamp01(((s - ax) * vx + (ph - ay) * vy) / Math.max(1e-12, vx * vx + vy * vy)); d = Math.min(d, Math.hypot(s - ax - t * vx, ph - ay - t * vy)); }
+      const e = Math.min(s - s0, s1 - s), tp = num(PB.lines_taper) > 0 ? Math.sqrt(clamp01(e / PB.lines_taper)) : 1, w2 = w0 * tp * sway, sf = Math.max(0.0008, 0.5 * soft * w0); a = Math.max(a, 1 - sstep(w2 - sf, w2 + sf, d)); r = Math.max(r, (1 - sstep(w2 + HE * tp - sf, w2 + HE * tp + sf, d)) * sstep(0, 0.3, tp)); });
+    if (HO) { const hy = h => h * (h >= 0 ? eb.up : eb.lo) / SL, sf = 0.0015; for (const o of HO) { const d = polySD(o, s, dy / Math.max(1e-6, half), hy) - OUTLINE_SWAY * (sway - 1) / LINES_SWAY; a = Math.max(a, 1 - sstep(-sf, sf, d)); r = Math.max(r, 1 - sstep(HE - sf, HE + sf, d)); } }
+    return [a, r]; };
   const PV = X.PV, ns = PV.length, RCS = new Float32Array(ns), core = new Float32Array(ns), ring = num(L.ring_cover) ? new Float32Array(ns) : null, EID = KT > 1 ? new Uint8Array(ns) : null;
   const S = EP.map(q => sampler(q.B, q.v)), SW = sampler(EP[KT - 1].B, EP[KT - 1].W);
   for (let i = 0; i < ns; i++) { const k = X.sampleLab(i); if (!k || (k === 2 && !onFin)) continue; const p = PV[i], ww = sstep(0.02, 0.5, SW(p[0], p[1], p[2])); if (ww <= 0) continue;
@@ -796,6 +816,7 @@ function softGrown(L, X, c) {
       // at the eye rim (default 0.35) to none at calm_R eye radii; oriented classes keep the face lead instead
       ex1 *= clamp01(RA[3]); if (!ORI && RG && X.eye && (num(RG.head.calm) ?? 0) > 0) { const E = X.eye, dd = Math.hypot(p[0] - E.u, p[1] - E.y, Math.abs(p[2]) - Math.abs(E.z || 0)); ex1 *= 1 - num(RG.head.calm) * (1 - sstep(1.2 * E.R, (num(RG.head.calm_R) ?? 3) * E.R, dd)); }
       RCS[i] = clamp01(RA[2]) * ww * ex1; }   // tone share: belly countershade x plan mass covers (the head region changes the marks, not the tone) (head and plan covers change the marks, not the region's tone)
+    if (HOLD > 0 && k !== 2) { const [ha, hr] = held(p[0], p[1], S[KT - 1](p[0], p[1], p[2])); keep = keep * (1 - HOLD) + (1 - ha) * HOLD; kr = kr * (1 - HOLD) + (1 - Math.max(ha, hr)) * HOLD; }
     core[i] = ww * ex1 * (1 - keep); if (ring) ring[i] = Math.max(0, ww * ex1 * (1 - kr) - core[i]); if (EID) EID[i] = Math.max(0, be - NB); }
   // per-epoch cells ride on paint's zone-cells path (zid = the generation that carries the sample)
   const EC = Array.isArray(L.epoch_cells) && EID ? L.epoch_cells.map(cc => cc ? cellsOf(cc) : null) : null;

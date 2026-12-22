@@ -801,52 +801,52 @@
   },
   {
    "path": "engine/godot/assets/look_refs/school_above_f0060.png",
-   "md5": "a1ecc10ccaeb2177adcd6b7717ff3bb3",
-   "bytes": 685171,
-   "store": "project files plans/look_refs/lagoon_light_A/",
-   "built_by": "LC1 renders with the lagoon's light and air redone (PR 436) on main 052434c, 22 Dec. Against the last refs: the sunken rocks' shade is deeper and the sand in the school view a little greyer (low_behind 9.6 dE in 22 of 480 blocks, all rock; school 5.4 dE in 64; above 3.4 dE in 2). Before/after in the store"
+   "md5": "333df08218d0c6fdd69d2cee1f5f79ba",
+   "bytes": 660519,
+   "store": "project files plans/look_refs/locked_look/",
+   "built_by": "LC1 renders with the lagoon in the light of the garden picture Gary locked (PR 455), main 7ec2437 merged, 22 Dec. Against the last refs: blue sky instead of grey, turquoise water and brighter sand instead of olive, broad patches of sun. Before/after in the store"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_above_0.png",
-   "md5": "54223c7d267363a00222ba4e09fa0e5b",
-   "bytes": 625863,
-   "store": "project files plans/look_refs/lagoon_light_A/",
-   "built_by": "LC1 renders with the lagoon's light and air redone (PR 436) on main 052434c, 22 Dec. Against the last refs: the sunken rocks' shade is deeper and the sand in the school view a little greyer (low_behind 9.6 dE in 22 of 480 blocks, all rock; school 5.4 dE in 64; above 3.4 dE in 2). Before/after in the store"
+   "md5": "bccd5c94506f10f14ad83f40bf2f093e",
+   "bytes": 608328,
+   "store": "project files plans/look_refs/locked_look/",
+   "built_by": "LC1 renders with the lagoon in the light of the garden picture Gary locked (PR 455), main 7ec2437 merged, 22 Dec. Against the last refs: blue sky instead of grey, turquoise water and brighter sand instead of olive, broad patches of sun. Before/after in the store"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_above_1.png",
-   "md5": "e950927e0312e13673b46dfa9da18632",
-   "bytes": 630667,
-   "store": "project files plans/look_refs/lagoon_light_A/",
-   "built_by": "LC1 renders with the lagoon's light and air redone (PR 436) on main 052434c, 22 Dec. Against the last refs: the sunken rocks' shade is deeper and the sand in the school view a little greyer (low_behind 9.6 dE in 22 of 480 blocks, all rock; school 5.4 dE in 64; above 3.4 dE in 2). Before/after in the store"
+   "md5": "4338a3ddf6fb9b66015e53bfbfbef249",
+   "bytes": 613448,
+   "store": "project files plans/look_refs/locked_look/",
+   "built_by": "LC1 renders with the lagoon in the light of the garden picture Gary locked (PR 455), main 7ec2437 merged, 22 Dec. Against the last refs: blue sky instead of grey, turquoise water and brighter sand instead of olive, broad patches of sun. Before/after in the store"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_above_2.png",
-   "md5": "b4d036a6e195ad5a31f19adeea60dd84",
-   "bytes": 625782,
-   "store": "project files plans/look_refs/lagoon_light_A/",
-   "built_by": "LC1 renders with the lagoon's light and air redone (PR 436) on main 052434c, 22 Dec. Against the last refs: the sunken rocks' shade is deeper and the sand in the school view a little greyer (low_behind 9.6 dE in 22 of 480 blocks, all rock; school 5.4 dE in 64; above 3.4 dE in 2). Before/after in the store"
+   "md5": "f317c2ee716bd291519c7f69f4304460",
+   "bytes": 608974,
+   "store": "project files plans/look_refs/locked_look/",
+   "built_by": "LC1 renders with the lagoon in the light of the garden picture Gary locked (PR 455), main 7ec2437 merged, 22 Dec. Against the last refs: blue sky instead of grey, turquoise water and brighter sand instead of olive, broad patches of sun. Before/after in the store"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_low_behind_0.png",
-   "md5": "bc5e8a5c49de4aa4711302dc7f5aa336",
-   "bytes": 525469,
-   "store": "project files plans/look_refs/lagoon_light_A/",
-   "built_by": "LC1 renders with the lagoon's light and air redone (PR 436) on main 052434c, 22 Dec. Against the last refs: the sunken rocks' shade is deeper and the sand in the school view a little greyer (low_behind 9.6 dE in 22 of 480 blocks, all rock; school 5.4 dE in 64; above 3.4 dE in 2). Before/after in the store"
+   "md5": "188ed15bc679b12c8e374d602f8e8b52",
+   "bytes": 510018,
+   "store": "project files plans/look_refs/locked_look/",
+   "built_by": "LC1 renders with the lagoon in the light of the garden picture Gary locked (PR 455), main 7ec2437 merged, 22 Dec. Against the last refs: blue sky instead of grey, turquoise water and brighter sand instead of olive, broad patches of sun. Before/after in the store"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_low_behind_1.png",
-   "md5": "54edce4c883f663e313ad17169374b7e",
-   "bytes": 526861,
-   "store": "project files plans/look_refs/lagoon_light_A/",
-   "built_by": "LC1 renders with the lagoon's light and air redone (PR 436) on main 052434c, 22 Dec. Against the last refs: the sunken rocks' shade is deeper and the sand in the school view a little greyer (low_behind 9.6 dE in 22 of 480 blocks, all rock; school 5.4 dE in 64; above 3.4 dE in 2). Before/after in the store"
+   "md5": "352325be853f4a6493062db2a6567bb3",
+   "bytes": 510638,
+   "store": "project files plans/look_refs/locked_look/",
+   "built_by": "LC1 renders with the lagoon in the light of the garden picture Gary locked (PR 455), main 7ec2437 merged, 22 Dec. Against the last refs: blue sky instead of grey, turquoise water and brighter sand instead of olive, broad patches of sun. Before/after in the store"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_low_behind_2.png",
-   "md5": "4aad1172269e8a94b7d28a6c02c001e3",
-   "bytes": 524866,
-   "store": "project files plans/look_refs/lagoon_light_A/",
-   "built_by": "LC1 renders with the lagoon's light and air redone (PR 436) on main 052434c, 22 Dec. Against the last refs: the sunken rocks' shade is deeper and the sand in the school view a little greyer (low_behind 9.6 dE in 22 of 480 blocks, all rock; school 5.4 dE in 64; above 3.4 dE in 2). Before/after in the store"
+   "md5": "a5a5b5574c69417b0a9f981c55ccdd92",
+   "bytes": 511456,
+   "store": "project files plans/look_refs/locked_look/",
+   "built_by": "LC1 renders with the lagoon in the light of the garden picture Gary locked (PR 455), main 7ec2437 merged, 22 Dec. Against the last refs: blue sky instead of grey, turquoise water and brighter sand instead of olive, broad patches of sun. Before/after in the store"
   },
   {
    "path": "engine/godot/assets/world/shells/shell_meshes.json",
@@ -937,48 +937,6 @@
    "md5": "897885b2aaa099ae7f8faa1c54eee6be",
    "bytes": 7894,
    "store": "project files assets/creatures/caranx_melampygus_abzu/",
-   "built_by": "creatures/maker: python -m creature_maker glb"
-  },
-  {
-   "path": "engine/godot/assets/creatures/caranx_melampygus_nemo/fish.glb",
-   "md5": "7163f613ea24e9d82ca002d1c8d6b327",
-   "bytes": 2510472,
-   "store": "project files assets/creatures/caranx_melampygus_nemo/r2_dec22/",
-   "built_by": "creatures/maker: python -m creature_maker glb"
-  },
-  {
-   "path": "engine/godot/assets/creatures/caranx_melampygus_nemo/fish_LOD1.glb",
-   "md5": "bb4018686d7330d4425c25924cf8df0c",
-   "bytes": 276580,
-   "store": "project files assets/creatures/caranx_melampygus_nemo/r2_dec22/",
-   "built_by": "creatures/maker: python -m creature_maker glb"
-  },
-  {
-   "path": "engine/godot/assets/creatures/caranx_melampygus_nemo/fish_LOD2.glb",
-   "md5": "18912ec1acd173f3a4b0546198d846d1",
-   "bytes": 182376,
-   "store": "project files assets/creatures/caranx_melampygus_nemo/r2_dec22/",
-   "built_by": "creatures/maker: python -m creature_maker glb"
-  },
-  {
-   "path": "engine/godot/assets/creatures/caranx_melampygus_nemo/fish_far_base.png",
-   "md5": "b912343078042e7522f3b194fe42b1a8",
-   "bytes": 131137,
-   "store": "project files assets/creatures/caranx_melampygus_nemo/r2_dec22/",
-   "built_by": "creatures/maker: python -m creature_maker glb"
-  },
-  {
-   "path": "engine/godot/assets/creatures/caranx_melampygus_nemo/fish_far_normal.png",
-   "md5": "86e365f2339ce7c2fc66074af8dc8943",
-   "bytes": 118207,
-   "store": "project files assets/creatures/caranx_melampygus_nemo/r2_dec22/",
-   "built_by": "creatures/maker: python -m creature_maker glb"
-  },
-  {
-   "path": "engine/godot/assets/creatures/caranx_melampygus_nemo/fish_far_orm.png",
-   "md5": "3221ca1aa3bc87aad90f1352f9ca9241",
-   "bytes": 51878,
-   "store": "project files assets/creatures/caranx_melampygus_nemo/r2_dec22/",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
@@ -8960,6 +8918,153 @@
    "bytes": 5058400,
    "store": "project files assets/world/meadow/l051/",
    "built_by": "engine/godot/tools/lagoon_dress/grow_meadow.py --ground plans/look/roam/layout_051/meadow_ground_051.json (grower 0.6.0)"
+  },
+  {
+   "path": "engine/godot/assets/creatures/amphiprion_ocellaris_nemo/fish_near.glb",
+   "md5": "434c5c0608cbaf08cb957a009cb3af45",
+   "bytes": 4689608,
+   "store": "project files assets/creatures/amphiprion_ocellaris_nemo/r1_dec22/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/amphiprion_ocellaris_nemo/fish.glb",
+   "md5": "c0cdd7aef858839955ec5d3cac416d75",
+   "bytes": 1983896,
+   "store": "project files assets/creatures/amphiprion_ocellaris_nemo/r1_dec22/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/amphiprion_ocellaris_nemo/fish_LOD1.glb",
+   "md5": "6096fb3299a83433a69d63266614175b",
+   "bytes": 454496,
+   "store": "project files assets/creatures/amphiprion_ocellaris_nemo/r1_dec22/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/amphiprion_ocellaris_nemo/fish_LOD2.glb",
+   "md5": "321aa1050ac1406ab372e6717bcad7d0",
+   "bytes": 366200,
+   "store": "project files assets/creatures/amphiprion_ocellaris_nemo/r1_dec22/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/amphiprion_ocellaris_nemo/fish_far_base.png",
+   "md5": "10ec93e074dda3f9b7240a53ed599d29",
+   "bytes": 7582,
+   "store": "project files assets/creatures/amphiprion_ocellaris_nemo/r1_dec22/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/amphiprion_ocellaris_nemo/fish_far_normal.png",
+   "md5": "bff68491eeceadd2d074ee7939ca4d4a",
+   "bytes": 3792,
+   "store": "project files assets/creatures/amphiprion_ocellaris_nemo/r1_dec22/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/amphiprion_ocellaris_nemo/fish_far_orm.png",
+   "md5": "185b3fdbee542aaff249f0d3c1f78af4",
+   "bytes": 1773,
+   "store": "project files assets/creatures/amphiprion_ocellaris_nemo/r1_dec22/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/caranx_melampygus_nemo/fish_near.glb",
+   "md5": "1b0189f20ceab1b1a5b6966ac8ceafaf",
+   "bytes": 8826632,
+   "store": "project files assets/creatures/caranx_melampygus_nemo/r3_dec22/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/caranx_melampygus_nemo/fish.glb",
+   "md5": "68c19a512c6828e8754996ae567b164e",
+   "bytes": 2176748,
+   "store": "project files assets/creatures/caranx_melampygus_nemo/r3_dec22/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/caranx_melampygus_nemo/fish_LOD1.glb",
+   "md5": "a8e9a304de10a995a8830cf8a34b29f0",
+   "bytes": 471304,
+   "store": "project files assets/creatures/caranx_melampygus_nemo/r3_dec22/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/caranx_melampygus_nemo/fish_LOD2.glb",
+   "md5": "7e79d497f5c2560d3c89f993e82e09ff",
+   "bytes": 377484,
+   "store": "project files assets/creatures/caranx_melampygus_nemo/r3_dec22/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/caranx_melampygus_nemo/fish_far_base.png",
+   "md5": "0bf446083e2c7b59e676a5f4a027211a",
+   "bytes": 146814,
+   "store": "project files assets/creatures/caranx_melampygus_nemo/r3_dec22/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/caranx_melampygus_nemo/fish_far_normal.png",
+   "md5": "e539cb6471004fe3b84a7d265dfe47b8",
+   "bytes": 114548,
+   "store": "project files assets/creatures/caranx_melampygus_nemo/r3_dec22/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/caranx_melampygus_nemo/fish_far_orm.png",
+   "md5": "2c2f188ec35fe9ff806a9d5eb394199a",
+   "bytes": 52466,
+   "store": "project files assets/creatures/caranx_melampygus_nemo/r3_dec22/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/lutjanus_kasmira_nemo/fish_near.glb",
+   "md5": "a061f9db37dc3c5704409401b9155e0e",
+   "bytes": 5191904,
+   "store": "project files assets/creatures/lutjanus_kasmira_nemo/r1_dec22/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/lutjanus_kasmira_nemo/fish.glb",
+   "md5": "1c8b3a787f686011ced18bf77dce8b3d",
+   "bytes": 1838732,
+   "store": "project files assets/creatures/lutjanus_kasmira_nemo/r1_dec22/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/lutjanus_kasmira_nemo/fish_LOD1.glb",
+   "md5": "959fe59ef2d83b899653b78ffc574d0b",
+   "bytes": 441376,
+   "store": "project files assets/creatures/lutjanus_kasmira_nemo/r1_dec22/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/lutjanus_kasmira_nemo/fish_LOD2.glb",
+   "md5": "ebe87011a20a116ec7d66d856fa22d26",
+   "bytes": 360804,
+   "store": "project files assets/creatures/lutjanus_kasmira_nemo/r1_dec22/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/lutjanus_kasmira_nemo/fish_far_base.png",
+   "md5": "ad036db9e56483a527296d6b35cf393b",
+   "bytes": 30542,
+   "store": "project files assets/creatures/lutjanus_kasmira_nemo/r1_dec22/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/lutjanus_kasmira_nemo/fish_far_normal.png",
+   "md5": "9810672c2e8ee354e06d4cb1204f1380",
+   "bytes": 26687,
+   "store": "project files assets/creatures/lutjanus_kasmira_nemo/r1_dec22/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/lutjanus_kasmira_nemo/fish_far_orm.png",
+   "md5": "48222d96d360a1c3847f2862d51cf8d9",
+   "bytes": 8669,
+   "store": "project files assets/creatures/lutjanus_kasmira_nemo/r1_dec22/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
   }
  ]
 }

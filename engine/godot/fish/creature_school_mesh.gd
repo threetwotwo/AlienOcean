@@ -14,6 +14,8 @@ const NEAR_FILE := "fish_near.glb"
 const SHADER := preload("res://fish/creature_school.gdshader")
 const BLEND_CUT := 0.25   # glTF BLEND fin webs: membrane ~0.5-0.75 kept solid, outline at 0 cut (export thread 11 Dec)
 
+const EYE_GAZE := 0.07                  # DEFAULT: how far a pupil slides (share of the iris disc; the style A iris is 0.12 wide round the pupil)
+
 static func dir_of(species: String) -> String:
 	return "res://assets/creatures/%s/" % species
 
@@ -84,17 +86,17 @@ const _ABZU_BODY := {"cl_bands": 1.0, "cl_flat": 0.9, "cl_shade": 0.3, "specular
 ##   Round A6b (A26 critics: "a broad soft pale flank on every fish: dark back, light silver side, pale belly; the coat a step lighter
 ##     toward silver-mint"): mir_spread 0.5 (the flank's platelet scatter: the side's own share of the water's light, at body scale),
 ##     flank_mint 0.5 (that share leans to silver-mint).
-const _NEMO_BODY := {"roughness": 0.6, "silver": 1.0, "silver_diffuse": 0.15, "cl_veil_bounce": 1.0, "cl_own_fill": 1.0, "irid": 0.12, "irid_flank": 1.0, "cl_rim": 0.0, "specular_amt": 0.5, "cl_sao": 0.4, "cl_shadow": 0.25, "cl_spec_rough_min": 0.38,
+const _NEMO_BODY := {"cl_f0": 0.012, "roughness": 0.6, "silver": 1.0, "silver_diffuse": 0.15, "cl_veil_bounce": 1.0, "cl_own_fill": 1.0, "irid": 0.12, "irid_flank": 1.0, "cl_rim": 0.0, "specular_amt": 0.5, "cl_sao": 0.4, "cl_shadow": 0.25, "cl_spec_rough_min": 0.38,
 	"px_aa": 1.0, "mirror_aa": 1.0, "tex_bias": 1.0, "px_small": 1.0, "px_small_bias": 2.0, "belly_lift": 0.4, "cs_back_dark": 0.75, "cs_flash": 1.0,
 	"glint_cap": 2.0, "cs_flash_cos": Vector2(0.3, 0.62), "mir_spread": 0.0, "flank_mint": 0.0, "mirror_neutral": 1.0, "mirror_lobe": 0.0, "mirror_lobe_small": 0.65, "far_only": 0.65, "cl_env_tir": 1.0}
-const _NEMO_FINS := {"cl_veil_bounce": 1.0, "cl_own_fill": 1.0, "cl_spec_own": 0.3, "fin_see": 1.2, "fin_see_alpha_min": 0.62, "cl_rim": 0.0, "specular_amt": 0.3, "cl_sao": 0.4, "cl_shadow": 0.25,
+const _NEMO_FINS := {"cl_f0": 0.012, "cl_veil_bounce": 1.0, "cl_own_fill": 1.0, "cl_spec_own": 0.3, "fin_see": 1.2, "fin_see_alpha_min": 0.62, "cl_rim": 0.0, "specular_amt": 0.3, "cl_sao": 0.4, "cl_shadow": 0.25,
 	"px_aa": 1.0, "px_small": 1.0, "px_small_bias": 0.0, "px_small_see": 1.0, "belly_lift": 0.4, "belly_fin": 0.35, "fin_flank": 0.5, "fin_over": 0.85, "far_only": 1.0, "mirror_neutral": 1.0}
 ##   The skin runs out on to a fin's foot (maker maps.join_coat, fin_orm.png: metal and gloss there, none on the web), so the foot has the body's mirror.
 const _FOOT := ["silver", "silver_diffuse", "mirror_aa", "mirror_lobe", "mirror_lobe_small", "irid", "irid_flank"]     # (not cl_env_tir: the web's see-through reads the same water)
 ##   At arm's length (22 Dec): the lift, the dark back and the mirror's broad lobe were tuned on a fish of 30-60 px; they go as the fish fills the
 ##     view (far_only; the lobe's whole share is in mirror_lobe_small). The near level (maker cage/near.py) adds its folds' occlusion (near_orm's red), its maps
 ##     at full sharpness and a tighter sun highlight: wet skin.
-const _NEAR := {"use_ao_tex": 1.0, "tex_bias": 0.0, "belly_lift": 0.0, "cl_spec_rough_min": 0.22}
+const _NEAR := {"use_ao_tex": 1.0, "tex_bias": 0.0, "belly_lift": 0.0, "cl_spec_rough_min": 0.3}
 ##   A pigment coat (22 Dec, maker ao_style.own_colours): the dark back that sets a silver fish off from its own mirror, and the sun flashing on
 ##     that mirror, belong to the mirror. On the yellow snapper the first drew its back brown.
 const _PIGMENT := {"cs_back_dark": 0.15, "cs_flash": 0.0, "mirror_lobe": 0.0, "mirror_lobe_small": 0.0}
@@ -143,7 +145,7 @@ static func load_species(species: String, look := {}) -> Dictionary:
 				var key: String = String(mat.resource_name) if mat and mat.resource_name != "" else "surf"
 				if not groups.has(key):
 					groups[key] = {"v": PackedVector3Array(), "n": PackedVector3Array(), "t": PackedFloat32Array(),
-						"uv": PackedVector2Array(), "idx": PackedInt32Array(), "col": PackedColorArray(), "src": mat}
+						"uv": PackedVector2Array(), "idx": PackedInt32Array(), "col": PackedColorArray(), "c0": PackedByteArray(), "c1": PackedByteArray(), "src": mat}
 				var g: Dictionary = groups[key]
 				var arr := m.surface_get_arrays(si)
 				var base: int = g.v.size()
@@ -152,6 +154,7 @@ static func load_species(species: String, look := {}) -> Dictionary:
 				var ts = arr[Mesh.ARRAY_TANGENT]
 				var uvs = arr[Mesh.ARRAY_TEX_UV]
 				var cs = arr[Mesh.ARRAY_COLOR]   # G = 1 - a back or belly fin's share of the body's sway (maker rig.median_sway)
+				_head_weights(nd, arr, g.c0, g.c1)
 				var xf: Transform3D = nd.transform
 				for k in vs.size():
 					var p: Vector3 = xf * vs[k]
@@ -189,11 +192,71 @@ static func load_species(species: String, look := {}) -> Dictionary:
 			# the sway channel is read on the fins alone, and only from an export that says it carries it (far models before it
 			# left COLOR_0 at 0 on their eye discs and caps, which would read as a full share)
 			if key.begins_with("fins") and out.swim.get("rig", {}).get("median_sway") is Dictionary: arr2[Mesh.ARRAY_COLOR] = g.col
-			am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr2)
-			if not mats.has(key): mats[key] = _material(g.src, out.swim, look, dir_of(species))
+			var fmt := 0
+			if out.swim.has("head_motion"):
+				arr2[Mesh.ARRAY_CUSTOM0] = g.c0; arr2[Mesh.ARRAY_CUSTOM1] = g.c1
+				fmt = (Mesh.ARRAY_CUSTOM_RGBA8_UNORM << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT) | (Mesh.ARRAY_CUSTOM_RGBA8_UNORM << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT)
+			am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr2, [], {}, fmt)
+			if not mats.has(key): mats[key] = _material(g.src, out.swim, look, dir_of(species)); head_uniforms(mats[key], out.swim, bl)
+			if key == "eye" and out.swim.has("head_motion"): mats[key].set_shader_parameter("eye_gaze", EYE_GAZE)
 			am.surface_set_material(am.get_surface_count() - 1, mats[key])
 		out.meshes.append(am)
 	return out
+
+## The head's bones on the vertices (fish/head_motion.gd): the skin's weights on jaw, throat bar, maxilla, premaxilla | lip membrane, gill cover,
+## its lower fan, a byte each.
+const HEAD_SLOTS := {"jaw": 0, "hyoid": 1, "maxilla": 2, "premax": 3, "rictus": 4, "opercleL": 5, "opercleR": 5, "opercleL_fan": 6, "opercleR_fan": 6}
+static func _head_weights(nd: MeshInstance3D, arr: Array, c0: PackedByteArray, c1: PackedByteArray) -> void:
+	var n: int = arr[Mesh.ARRAY_VERTEX].size(); var a := c0.size(); c0.resize(a + 4 * n); c1.resize(a + 4 * n)
+	var bones = arr[Mesh.ARRAY_BONES]; var ws = arr[Mesh.ARRAY_WEIGHTS]
+	if bones == null or ws == null or nd.skin == null: return
+	var sk := nd.get_node_or_null(nd.skeleton) as Skeleton3D; var slot := PackedInt32Array()
+	for b in nd.skin.get_bind_count():
+		var nm := String(nd.skin.get_bind_name(b))
+		if nm == "" and sk != null and nd.skin.get_bind_bone(b) >= 0: nm = sk.get_bone_name(nd.skin.get_bind_bone(b))
+		slot.append(HEAD_SLOTS.get(nm, -1))
+	var per: int = bones.size() / n
+	for k in n:
+		var w := PackedFloat32Array([0, 0, 0, 0, 0, 0, 0])
+		for j in per:
+			var q: int = slot[bones[per * k + j]]
+			if q >= 0: w[q] += ws[per * k + j]
+		for q in 7:
+			if q < 4: c0[a + 4 * k + q] = roundi(255.0 * w[q])
+			else: c1[a + 4 * k + q - 4] = roundi(255.0 * w[q])
+
+## The head's joints for the shader, from the export's extras (glTF metres -> the school's frame: one body length, head toward +x, centred).
+static func head_uniforms(sm: ShaderMaterial, swim: Dictionary, bl: float) -> void:
+	var hm: Dictionary = swim.get("head_motion", {}); var hb: Dictionary = swim.get("head_bones", {})
+	if hm.is_empty() or not hb.has("jaw"): return
+	var at := func(p: Array) -> Vector3: return Vector3(0.5 - float(p[0]) / bl, float(p[1]) / bl, -float(p[2]) / bl)
+	var ax := func(p: Array) -> Vector3: return Vector3(-float(p[0]), float(p[1]), -float(p[2])).normalized()
+	var xy := func(p: Array) -> Vector2: var v: Vector3 = at.call(p); return Vector2(v.x, v.y)
+	var far := Vector4()
+	for j in 4: far[j] = deg_to_rad(float(hm.reach_deg[hm.drives[j]]))
+	# every head bone but the covers turns about the axis across the body; here that axis' sign goes into the angle (+z = 1)
+	var sg := signf((ax.call(hb.jaw.axis_gltf) as Vector3).z); var gape: float = float(hm.reach_deg.jaw)
+	sm.set_shader_parameter("head_far", Vector4(far.x * sg, far.y * sg, far.z, far.w * -sg)); sm.set_shader_parameter("jaw_pv", xy.call(hb.jaw.pivot_m))
+	if hb.has("hyoid"): sm.set_shader_parameter("hy_pv", xy.call(hb.hyoid.pivot_m)); sm.set_shader_parameter("hy_share", float(hb.hyoid.share))
+	var tab := PackedVector4Array(); tab.resize(17); var rc := PackedVector2Array(); rc.resize(17)
+	for nm in ["maxilla", "premax", "rictus"]:
+		if not hb.has(nm): continue
+		var b: Dictionary = hb[nm]; sm.set_shader_parameter("mx_pv", xy.call(b.pivot_m)); var s1 := signf((ax.call(b.axis_gltf) as Vector3).z)
+		for k in 17:
+			var q := gape * k / 16.0; var i := mini(int(q), b.turn_deg.size() - 2); var f := q - i      # (tabled a degree at a time)
+			var t := deg_to_rad(lerpf(b.turn_deg[i], b.turn_deg[i + 1], f)) * s1
+			var mv := Vector2()
+			if b.has("slide_m"): mv = Vector2(-lerpf(b.slide_m[i][0], b.slide_m[i + 1][0], f), lerpf(b.slide_m[i][1], b.slide_m[i + 1][1], f)) / bl
+			if nm == "maxilla": tab[k].x = t
+			elif nm == "premax": tab[k].y = t; tab[k].z = mv.x; tab[k].w = mv.y
+			else: rc[k] = mv      # (its turn is the jaw's)
+	sm.set_shader_parameter("uj_table", tab); sm.set_shader_parameter("rc_table", rc)
+	if hb.has("opercleL"):
+		sm.set_shader_parameter("cov_pv", at.call(hb.opercleL.pivot_m)); sm.set_shader_parameter("cov_ax", ax.call(hb.opercleL.axis_gltf))
+		sm.set_shader_parameter("fan_ax", ax.call(hb.get("opercleL_fan", hb.opercleL).axis_gltf))
+	var nk: Dictionary = hm.neck; sm.set_shader_parameter("neck_p0", xy.call(nk.pivots_m[0])); sm.set_shader_parameter("neck_p1", xy.call(nk.pivots_m[1]))
+	sm.set_shader_parameter("neck_share", Vector2(nk.share[0], nk.share[1])); sm.set_shader_parameter("neck_x", Vector3(0.5 - nk.blend_x_m[0] / bl, 0.5 - nk.blend_x_m[1] / bl, 0.5 - nk.blend_x_m[2] / bl))
+	sm.set_shader_parameter("head_on", 1.0)
 
 ## The maker's PBR material for one fish outside a school (a hero drawn as a skinned MeshInstance3D): the same shader, so it is
 ## lit the same way (look/creature_light.gdshaderinc: caustics, the fill's depth change), with the shader's swim wave off.

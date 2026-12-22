@@ -152,6 +152,7 @@ func _pad(t: float):
 			var sub := _subject(s[1])
 			var got: int = m.kit.events.filter(func(e): return e[1] == "clip" and String(e[2]).begins_with(String(s[1]) + "/")).size()
 			var over: bool = step_t > float(s[2]) or got >= (int(s[3]) if s.size() > 3 else 1)
+			if over and step_t < 0.05 and not m.kit.want_up: _next(); return inp      # someone else's film already caught this one
 			_button("observe", step_t < 0.1 or (over and m.kit.want_up))
 			if not sub.is_empty(): _aim(inp, sub.pos, 0.5)
 			var fill: float = m.kit.cam_core.subject.get("fill", 0.1)

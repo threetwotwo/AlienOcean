@@ -64,7 +64,7 @@ var _tex := {}
 ## to_world (home, path points, anchor). An entry: {home: [x, y, z] (required), species (trevally), count (the record's), size (body
 ## length m; the export's), seed (index + 1), path: [[x, y, z], ...] closed (school_sim.gd D10), path_phase_m (the head's metres
 ## along the path at t = 0; default home's nearest point on the path; a path school's home is that point), path_speed_m, lead_frac,
-## tether (radius m round home or the travelling point; the record's), curious, spawn_len_m, anchor: [x, y, z] (a hero's host),
+## tether (radius m round home or the travelling point; the record's), curious, mood (a preset name), spawn_len_m, anchor: [x, y, z] (a hero's host),
 ## host (that item's piece), id, frame ("world": home in world metres, no to_world)}. [] when the manifest has none (the caller keeps its own; adapters/godot/test_level/test_level.gd).
 func school_configs() -> Array:
 	var out := []
@@ -79,6 +79,7 @@ func school_configs() -> Array:
 		if sc.has("anchor"): cfg["anchor"] = to_world(sc.anchor)
 		if sc.has("host"): cfg["host"] = String(sc.host)
 		if sc.has("curious"): cfg["curious"] = float(sc.curious)
+		if sc.has("mood"): cfg["params"] = {"mood": String(sc.mood)}      # school_species.gd: "lagoon" = idling, each its own way
 		if sc.has("spawn_len_m"): cfg["spawn_len"] = float(sc.spawn_len_m)
 		var pts := PackedVector3Array()
 		for v in sc.get("path", []): pts.append(to_world(v))
@@ -245,11 +246,12 @@ func _material_for(kind: String, p := "") -> Material:
 	return _seabed
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_PREDELETE: SunMap.drop_level(self)
+	if what == NOTIFICATION_PREDELETE: SunMap.drop_level(self); WorldRoot.drop_level_water(self)
 
 ## Builds every item (unseated: y from the manifest). Call seat() once the floor collision is in the physics space.
 func build() -> void:
 	if manifest.has("sun"): SunMap.set_level(manifest.sun, anchor_xform, self)   # where the sun lands here (adapters/godot/sun_map.gd)
+	if manifest.has("water"): WorldRoot.set_level_water(manifest.water, self)   # its depth, colour and finish (adapters/godot/world_root.gd LEVEL_WATER)
 	var opts := OS.get_environment("AO_DRESS_OPT").split(",", false)   # optional item groups ("opt" in the manifest), off unless named: trial levers wait for a blind pairwise win before they draw by default
 	for it in manifest.get("items", []):
 		if it.has("opt") and not (String(it.opt) in opts): continue
@@ -339,6 +341,7 @@ func _add_near(p: String, holder: Node3D, s: float, mat: Material) -> void:
 	for mi in tpl.find_children("*", "MeshInstance3D", true, false):
 		var vis := MeshInstance3D.new(); vis.name = "Near"; vis.mesh = mi.mesh; vis.material_override = mat
 		vis.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; vis.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+		vis.set_instance_shader_parameter("near_k", 1.0)
 		vis.visibility_range_end = NEAR_END + vis.mesh.get_aabb().size.length() * 0.5 * s; holder.add_child(vis)
 		stats["near_tris"] = int(stats.get("near_tris", 0)) + vis.mesh.get_faces().size() / 3
 
