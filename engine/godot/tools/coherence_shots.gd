@@ -8,6 +8,7 @@
 ## Run: xvfb-run -a godot --path . --rendering-driver vulkan --fixed-fps 5 --script res://tools/coherence_shots.gd -- \
 ##        <pieces_dir> <worldtex_dir> <dress_pieces_dir> <out_dir> [w h]
 ## 0.3.0 (13 Dec): the school camera backs off by the school's own spread, no fish of any school nearer than 4 m.
+## 0.10.0 (22 Dec): AO_COH_PARTS=1 ranks what every part of a view takes to draw (cost.json, see PartGroups below).
 ## 0.4.0 (13 Dec): coral meshes drawn by kind in the mask (staghorn / brain / table, blue family; look_check counts them as coral and reports C5px per kind, report only).
 ## 0.5.0 (13 Dec): MSAA off by default. With 4x MSAA every silhouette against water got a dotted 1-px bright rim and rock detail
 ##        read softer; the game has no MSAA (FSR1 + TAA). Key A/B: papers/process/coherence/style_a1/a15/msaa_rim_ab.png.
@@ -32,6 +33,7 @@
 ##      AO_COH_LUT=<strip.png> (style A refine, 12 Dec): a palette-discipline LUT built by tools/palette_lut.py, set as the game
 ##      Environment's adjustment_color_correction (tonemap.glsl applies it last, in sRGB). A lever under test; the look thread moves
 ##      it into world_root once it passes. N*N x N strip, slice = blue along x, red within a slice, green down.
+## 0.7.1 (22 Dec): AO_COH_CAMS=<json> adds cameras of your own, [{name, at, look, fov}] in layout coordinates: a close look at one spot.
 ## 0.9.0 (22 Dec, key frame lead): run it with --fixed-fps 5. The run-up (AO_COH_SWIM seconds of game) then takes 30 drawn frames, not 90:
 ##   the simulation still steps at 60 Hz (12 steps a frame), only the pictures nobody keeps are fewer. From the hold on, time runs at
 ##   1/15 s a frame as before, whatever the flag says (sway, caustics and TAA settle as they always did). --fixed-fps 15 works as it did.
@@ -174,6 +176,9 @@ func _wait_ready() -> void:
 		all = (all if kp == "1" else all.filter(func(v): return v[0] in kp.split(",", false))) + rv
 		var jf := FileAccess.open(out.path_join("views.json"), FileAccess.WRITE); jf.store_string(JSON.stringify(log, " ")); jf.close()
 		print("COH roam views ", rv.size())
+	var cams := OS.get_environment("AO_COH_CAMS")
+	if cams != "":
+		for c in JSON.parse_string(FileAccess.get_file_as_string(cams)): all.append([String(c.name), "fixed", g._dress.to_world(c.at), g._dress.to_world(c.look), float(c.fov)])
 	if OS.get_environment("AO_COH_NOGI") == "1":   # every roam view once more at the end with the bounce light (SDFGI) off: is a dark place dark because its probes hold nothing?
 		for v in all.duplicate():
 			if String(v[0]).begins_with("r") and roam != "": all.append([v[0] + "_nogi"] + v.slice(1))
@@ -201,6 +206,7 @@ func _process(_d: float) -> bool:
 				if OS.get_environment("AO_COH_ROAM") != "": g.girl.visible = false
 				if OS.get_environment("AO_COH_SCAN") == "1": stage = "scan"; _scan()
 				else: _next_view()
+		"parts": _parts_step()
 		"beauty", "ab", "ba", "mask", "depth":
 			wait -= 1
 			if stage == "beauty" and (settle - wait) in ladder and wait > 0 and not root.disable_3d: RenderingServer.frame_post_draw.connect(_save.bind("%s_f%d" % [views[vi][0], settle - wait], stage), CONNECT_ONE_SHOT)
@@ -215,16 +221,47 @@ func _process(_d: float) -> bool:
 ## What the view costs to draw (the frame before the one saved): triangles and draw calls, eye and sun shadows. Written to cost.json.
 var cost := {}
 func _count_cost(name_: String) -> void:
-	var vp := root.get_viewport_rid(); var R := RenderingServer; var c := {}
-	for t in [["main", R.VIEWPORT_RENDER_INFO_TYPE_VISIBLE], ["shadow", R.VIEWPORT_RENDER_INFO_TYPE_SHADOW]]:
-		c[t[0] + "_tris"] = R.viewport_get_render_info(vp, t[1], R.VIEWPORT_RENDER_INFO_PRIMITIVES_IN_FRAME)
-		c[t[0] + "_draws"] = R.viewport_get_render_info(vp, t[1], R.VIEWPORT_RENDER_INFO_DRAW_CALLS_IN_FRAME)
+	var R := RenderingServer; var c := _counts()
 	if g.world_root != null:   # the light's state for this view: two views of one place that differ in shade can be told apart
 		var wr = g.world_root
 		c["light"] = {"sdfgi": wr.env.sdfgi_enabled, "ambient": wr.env.ambient_light_energy, "amb_sky": R.global_shader_parameter_get("water_amb_sky"), "amb_ref": str(R.global_shader_parameter_get("water_amb_ref")),
 			"under": wr.last.get("under"), "ev100": wr.last.get("ev100"), "eye": str(g.cam.global_position)}
 	cost[name_] = c
 	var f := FileAccess.open(out.path_join("cost.json"), FileAccess.WRITE); f.store_string(JSON.stringify(cost, " ")); f.close()
+
+## 0.10.0 (22 Dec, 60 fps thread): AO_COH_PARTS=1: after a view's picture, every part the level draws is hidden in turn
+## (tools/perf_runner/part_groups.gd) and what it takes is written to cost.json under the view's "parts". About
+## 2 frames a part; the picture is taken first and is not touched.
+const PartGroups := preload("res://tools/perf_runner/part_groups.gd")
+var parts_on := OS.get_environment("AO_COH_PARTS") == "1"
+var _pg := {}; var _pk := []; var _pi := 0; var _pw := 0; var _p_before := {}
+func _counts() -> Dictionary:
+	var vp := root.get_viewport_rid(); var R := RenderingServer; var c := {}
+	for t in [["main", R.VIEWPORT_RENDER_INFO_TYPE_VISIBLE], ["shadow", R.VIEWPORT_RENDER_INFO_TYPE_SHADOW]]:
+		c[t[0] + "_tris"] = R.viewport_get_render_info(vp, t[1], R.VIEWPORT_RENDER_INFO_PRIMITIVES_IN_FRAME)
+		c[t[0] + "_draws"] = R.viewport_get_render_info(vp, t[1], R.VIEWPORT_RENDER_INFO_DRAW_CALLS_IN_FRAME)
+	return c
+func _parts_begin() -> void:
+	stage = "parts"; _pg = PartGroups.collect(root); _pk = _pg.keys(); _pi = 0; _pw = 0; _p_before = _counts()
+	cost[views[vi][0]]["parts"] = {}
+func _parts_step() -> void:
+	# the world is held, so one set of counts serves every part. A frame's counts can be read once the next one has begun: hide, read
+	# three frames on, show it and hide the next. At the end everything is back and must count as at the start.
+	if _pw < 3:
+		if _pw == 0 and _pi < _pk.size(): PartGroups.show(_pg[_pk[_pi]], false)
+		_pw += 1; return
+	var now := _counts()
+	if _pi < _pk.size():
+		var d := {}
+		for k in now: d[k] = _p_before[k] - now[k]
+		cost[views[vi][0]].parts[_pk[_pi]] = d
+		PartGroups.show(_pg[_pk[_pi]], true); _pi += 1
+		if _pi < _pk.size(): PartGroups.show(_pg[_pk[_pi]], false)
+		_pw = 1 if _pi < _pk.size() else 0
+		return
+	var f := FileAccess.open(out.path_join("cost.json"), FileAccess.WRITE); f.store_string(JSON.stringify(cost, " ")); f.close()
+	print("PARTS ", views[vi][0], " ", _pk.size(), " counts at the end ", "as at the start" if now == _p_before else "MOVED: %s, were %s" % [now, _p_before])
+	_restore(); _start("mask", 3)
 
 func _hold() -> void:
 	## 0.6.0 (20 Dec): hold the world with the GAME's own pause (SimClock.paused, as the Options menu: GameRoot then skips the
@@ -345,6 +382,7 @@ func _advance() -> void:
 	elif stage == "ab":
 		_ab_count(ab + " flipped"); _flip(); _start("ba", settle)
 	elif stage == "ba": _ab_count(ab + " as built again"); _restore(); _start("mask", 3)
+	elif stage == "beauty" and parts_on and not root.disable_3d: _parts_begin()
 	elif stage == "beauty": _restore(); _start("mask", 3)
 	elif stage == "mask": _restore(); _start("depth", 3)
 	else: _restore(); _next_view()
@@ -414,7 +452,7 @@ func _override(s: String) -> void:
 		var hide := false
 		for h in HIDE: if p.contains(h): hide = true
 		if hide:
-			if x.visible: hidden.append(x); x.visible = false
+			if x.layers != 0: hidden.append([x, x.layers]); x.layers = 0      # by layer, not by visible: a node that picks what it draws each frame (SeaSurface 0.4.0) switched itself on again and stood in the mask
 			continue
 		saved[x] = x.material_override
 		if s == "depth": x.material_override = _depth()
@@ -461,7 +499,7 @@ func _restore() -> void:
 	for x in saved: if is_instance_valid(x): x.material_override = saved[x]
 	if lvl != null: for c in lvl.reef_cells: (c as ReefCell).set_override(Callable())
 	saved.clear()
-	for x in hidden: if is_instance_valid(x): x.visible = true
+	for h in hidden: if is_instance_valid(h[0]): h[0].layers = h[1]
 	hidden.clear()
 	if cam_env_saved != null or cam_comp_saved != null or stage != "beauty":
 		g.cam.environment = cam_env_saved; g.cam.compositor = cam_comp_saved

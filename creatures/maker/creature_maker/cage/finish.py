@@ -62,7 +62,7 @@ SNAP_SCAN = 24          # DEFAULT: samples per reach when looking for the surfac
                         # form's cell (0.2 % SL), so nothing the bake can see is stepped over
 
 
-def snap(P, N, f, reach=None, it=22):
+def snap(P, N, f, reach=None, it=22, n=None):
     """move each point along its normal onto the zero set of f: the outermost crossing within reach, which is the surface
     the bake's rays meet first. (Plain bisection from the point itself was a coin toss wherever the form has a second
     surface above the body, a bone plate's edge: every template vertex starts exactly on the loft, where
@@ -70,7 +70,7 @@ def snap(P, N, f, reach=None, it=22):
     fell differently on the two sides of 7 of the 28 traced species: mouth corners up to 0.6 % SL apart.)
     A point with the form above it all the way out goes to +reach, one with none within reach to -reach, as before."""
     reach = SNAP_REACH if reach is None else reach
-    ms = np.linspace(reach, -reach, 2 * SNAP_SCAN + 1)                      # from outside in
+    ms = np.linspace(reach, -reach, 2 * (n or SNAP_SCAN) + 1)                      # from outside in
     ins = np.stack([f(P + N * m) < 0 for m in ms], 1)                       # (points, samples)
     k = np.where(ins.any(1), ins.argmax(1), len(ms) - 1)                    # first sample inside the form
     hi = np.where(k > 0, ms[np.maximum(k - 1, 0)], reach); lo = np.where(ins.any(1), ms[k], -reach)

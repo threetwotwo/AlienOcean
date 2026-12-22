@@ -14,6 +14,8 @@ uniform vec2 sand_px = vec2(2.0);
 uniform float sand_on = 0.0;
 #include "res://look/world_surface.gdshaderinc"
 #include "res://look/water_physics.gdshaderinc"
+#include "res://look/reef_light.gdshaderinc"
+varying vec3 v_fr;   // the fill ratio ALBEDO carries; light() takes it back out
 #include "res://look/port_view.gdshaderinc"   // aquarium/port windows: the per-vertex apparent position (sandbox thread 18 Dec)
 #include "res://look/caustics.gdshaderinc"
 #include "res://look/sun_under.gdshaderinc"
@@ -174,8 +176,9 @@ void fragment() {
 		ALBEDO *= mix(water_sand_k, 1.0, max(caus_pool1(wpos, water_caus_pool0), caus_pool1(wpos, water_caus_pool1)));
 	vec3 nemo_b = ALBEDO * w_nemo_bounce(z, 2.0 * up - 1.0);   // style A shared sand bounce (0 otherwise)
 	if (water_fill_ao > 0.5) {   // the fill through Godot's ambient (occluded by SSAO / SSIL / AO); light() divides the ratio back out
-		AO = min(AO, screen_ao(SCREEN_UV));   // CORTAO when on (look/screen_ao.gdshaderinc)
-		ALBEDO *= w_fill_ratio(z, up);
+		v_fr = w_fill_here(wpos, nf, z, up);
+		AO = ao_reef(min(AO, screen_ao(SCREEN_UV)), v_fr, z, up);   // CORTAO when on (look/screen_ao.gdshaderinc)
+		ALBEDO *= v_fr;
 	} else {
 		EMISSION = ALBEDO * ao_f * w_fill(z, up);   // nits; Godot applies the exposure
 		AO = 0.0;                  // no Godot ambient on top
@@ -187,7 +190,7 @@ void light() {
 	// the sun's beam at this depth, with the light net (look/sun_under.gdshaderinc, one copy with the creatures)
 	vec3 sun_k = (LIGHT_IS_DIRECTIONAL ? sun_under(wpos, sun_under_pixel_m(wpos, INV_VIEW_MATRIX, PROJECTION_MATRIX, VIEWPORT_SIZE), TIME, caustic_strength * caus_face(dot(v_rn, LIGHT)) * caus_far(length(wpos - INV_VIEW_MATRIX[3].xyz)) * caus_pool(wpos)) : w_lamp_k(wpos));   // LIGHT_UNDER with the relief normal
 	vec3 fr = vec3(1.0);
-	if (water_fill_ao > 0.5) fr = w_fill_ratio(z, v_up);   // ALBEDO carries the fill ratio: take it back out
+	if (water_fill_ao > 0.5) fr = v_fr;   // ALBEDO carries the fill ratio: take it back out
 	// ROUND 3a slope gain (sand thread 18 Dec; Journey's sand, Edwards GDC 2013): under water the refracted sun stays near vertical, so real
 	// sand form (the floor mesh, metre scale) changes Lambert by 1-3 % and the light net hides it. The sun sees the mesh normal's horizontal part
 	// x g (the ripple relief rides on top unchanged), floored at 0.45 of a flat floor so slip faces read as soft shade, never black.

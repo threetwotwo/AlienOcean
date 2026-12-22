@@ -1067,7 +1067,7 @@ def build_fins(form, rec, out, tris_left=None):
         # (round 6) only where the record says the fin is see-through, or where its colour was never measured: a measured colour is
         # the colour seen (record.py fins_see)
         see_ = (rec['paint'].get('fins_see') or {}).get(key, True)
-        film = 1 - FIN_SEE * (0.75 + 0.25 * tv) * see_ if not LF else 1 - LF['see'] * (0.75 + 0.25 * tv)   # nemo: every membrane a thin film
+        film = 1 - FIN_SEE * (0.75 + 0.25 * tv) * see_ if not LF else 1 - (LF['see'] if see_ or 'see_dense' not in LF else LF['see_dense']) * (0.75 + 0.25 * tv)   # nemo: every membrane a thin film
         alpha = alpha * np.maximum(np.maximum(film, ray), sh[..., 0])
         fb[m, :3] = col[m]; fb[m, 3] = alpha[m]
         mem_ = m & (ray < 0.3) & (sh[..., 0] < 0.05) & (alpha > 0.02) & (tv > 0.3) & (tv < 0.9)    # the membrane between rays (CC1)

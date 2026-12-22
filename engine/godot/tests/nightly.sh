@@ -44,6 +44,9 @@ suite() {   # suite NAME command...   (output to OUT/NAME.txt; records the time 
 suite run_all env OUT="$OUT/run_all" bash -c 'mkdir -p "$OUT"; bash tests/run_all.sh 2 60'
 suite fft_sea $XVFB "$G" --path . --rendering-driver vulkan --script res://tests/test_fft_sea.gd
 suite bloom env OUT="$OUT" bash tests/run_bloom.sh
+suite reef_light env GALLIVM_PERF=no_aos_sampling $XVFB "$G" --path . --rendering-driver vulkan --script res://tests/test_reef_light.gd
+suite reef_light_world env GALLIVM_PERF=no_aos_sampling $XVFB "$G" --path . --rendering-driver vulkan --fixed-fps 15 --script res://tests/test_reef_light_world.gd
+suite lagoon_light python3 tools/lagoon_light_check.py
 suite cortao env OUT="$OUT" bash tests/run_cortao.sh
 suite look_check env OUT="$OUT/look" bash tests/run_look_check.sh
 suite drawn env OUT="$OUT" bash tests/run_drawn.sh

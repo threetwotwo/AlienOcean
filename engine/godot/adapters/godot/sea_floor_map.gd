@@ -19,6 +19,7 @@ const SEA_LAYER := 2           # visual layer the sea mesh sits on (never captur
 const PASS_LAYER := 3          # the height pass quad (only the height capture sees it)
 const EYE_LAYER := 4           # the eye's own full-screen quads (WorldRoot.attach_camera: the underwater view)
 const MOVER_LAYER := 5         # things that move (mark_mover): never frozen into the map
+const PLANT_LAYER := 6         # seagrass (adapters/godot/grass_field.gd): seen by every camera, but no solid to the reef light, which works leaf by leaf (its shader's canopy)
 const MOVER_GROUP := &"sea_mover"
 const ALTITUDE := 60.0       # m: the captures look down from here (world y), to 100 m below sea level
 @export var size_m := 96.0
@@ -29,10 +30,25 @@ var centre := Vector2(INF, INF)
 var _vp_alb: SubViewport
 var _vp_h: SubViewport
 var _cams := []
-var _pending := 0
 var _env: Environment
 var frozen := false            # no more captures (tools/perf_runner/teleport_stress.gd isolates the hang with it)
 var _dirty := false            # the light changed (WorldRoot.apply): capture again where we are
+## the lagoon's shape for the reef light (22 Dec): a third camera looks up and down from every layer of light points, one look a frame, and
+## adapters/godot/reef_shape.gd makes the solid stretches of every column of them. The looks come first and the light and tops last, so that
+## all the maps change to the new place together; after a jump the light and tops come first (the mirror needs them at once)
+static var UNDER_ON := false   # WorldRoot.make_surface sets it (REEF_LIGHT)
+static var floor_level := 0.0  # world y of the lagoon's floor (WorldRoot)
+var shape: ReefShape = null
+var _todo: Array = []          # what is left to do for the new map, one step a frame
+var _shaped := Vector2(INF, INF)   # the centre the shape was taken at (the light alone may change: then no looks)
+var _vp_u: SubViewport
+var version := 0               # + 1 when a capture is ready (reef light draws again from it)
+var light_now := Vector3.ZERO
+var _light_drawn := Vector3.ZERO
+var light_of := Vector3.ZERO   # the light the ready capture was drawn in
+var org_now := Vector2.ZERO    # the centre of the capture that is ready (centre runs ahead while one is drawn)
+var mean_nits := Vector3.ZERO  # the floor's mean radiance (water_floor_mean), 0 until the first read back
+var mean_light := Vector3.ZERO # and the light that capture was drawn in
 
 func _init() -> void:
 	name = "SeaFloorMap"
@@ -46,7 +62,7 @@ func _init() -> void:
 	attr.exposure_aperture = 22.0; attr.exposure_shutter_speed = 1.0 / (1.2 * 22.0 * 22.0); attr.exposure_sensitivity = 100.0
 	attr.exposure_multiplier = 1.0
 	WorldRoot.no_dof(attr)   # deep focus: no depth-of-field pass in the captures either
-	for k in 2:
+	for k in (3 if UNDER_ON else 2):
 		var vp := SubViewport.new()
 		vp.size = Vector2i(res, res); vp.use_hdr_2d = true; vp.transparent_bg = true
 		vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
@@ -56,10 +72,12 @@ func _init() -> void:
 		cam.near = 0.05; cam.far = ALTITUDE + 100.0
 		cam.environment = env; cam.attributes = attr; cam.compositor = Compositor.new()
 		cam.cull_mask = 0xFFFFF & ~(1 << (SEA_LAYER - 1)) & ~(1 << (PASS_LAYER - 1)) & ~(1 << (EYE_LAYER - 1)) & ~(1 << (MOVER_LAYER - 1))
-		if k == 1: cam.cull_mask |= 1 << (PASS_LAYER - 1)
+		if k >= 1: cam.cull_mask |= 1 << (PASS_LAYER - 1)
+		if k == 2: cam.near = 0.02; cam.far = 80.0; cam.cull_mask &= ~(1 << (PLANT_LAYER - 1))
 		vp.add_child(cam); add_child(vp); _cams.append(cam)
 		if k == 0: _vp_alb = vp
-		else: _vp_h = vp
+		elif k == 1: _vp_h = vp
+		else: _vp_u = vp
 	var q := MeshInstance3D.new(); q.name = "FloorHeightPass"
 	var qm := QuadMesh.new(); qm.size = Vector2(2, 2); q.mesh = qm
 	var mat := ShaderMaterial.new(); mat.shader = load("res://look/sea_floor_height.gdshader"); q.material_override = mat
@@ -67,6 +85,14 @@ func _init() -> void:
 	q.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	q.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 	_cams[1].add_child(q)
+	if UNDER_ON:   # the same height pass for the camera that looks up
+		var q2 := q.duplicate() as MeshInstance3D; q2.name = "FloorUnderPass"; _cams[2].add_child(q2)
+
+	if UNDER_ON:
+		shape = ReefShape.new(); RenderingServer.call_on_render_thread(shape.init_rd.bind(res))
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE and shape: RenderingServer.call_on_render_thread(shape.free_rd)
 
 static func declare_globals() -> void:
 	if Engine.has_meta("floor_map_globals"): return
@@ -102,14 +128,16 @@ func _on_node_added(n: Node) -> void:
 		if p.is_in_group(MOVER_GROUP): _to_mover_layer(n); return
 		p = p.get_parent()
 
-func set_ambient(nits: Vector3) -> void:
+func set_ambient(nits: Vector3, light := Vector3.ZERO) -> void:
 	## the ambient the floor's shaders expect (WorldRoot.apply: the water's fill reference, nits): the captures run at
 	## exposure x 1, so nits go in as they are. Without it the floor here was lit by the sun alone (no fill), and the
 	## mirror under the surface read navy where it should show the bright sand (0.1.2, 28 Nov)
 	var mx := maxf(nits.x, maxf(nits.y, nits.z))
 	_env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	_env.ambient_light_color = Color(nits.x / mx, nits.y / mx, nits.z / mx) if mx > 0.0 else Color.BLACK
+	var col := Color(nits.x / mx, nits.y / mx, nits.z / mx) if mx > 0.0 else Color.BLACK
+	_env.ambient_light_color = col.linear_to_srgb() if UNDER_ON else col   # Godot takes a display colour and converts it (as WorldRoot._amb_col)
 	_env.ambient_light_energy = mx
+	light_now = light      # open sand's light (nits) at this moment: a capture is known by the light it was drawn in (reef_light.gd)
 
 func refresh() -> void:
 	## the light changed (the hour, the eye going under or out): the radiance captured under the old light is stale,
@@ -119,28 +147,62 @@ func refresh() -> void:
 func touch(rect: Rect2) -> void:
 	## the world changed under this square (x, z; m; the streamer drew or freed ground there): capture again if the map holds it
 	if centre.x == INF: return
-	if rect.intersects(Rect2(centre - Vector2.ONE * size_m * 0.5, Vector2.ONE * size_m)): _dirty = true
+	if rect.intersects(Rect2(centre - Vector2.ONE * size_m * 0.5, Vector2.ONE * size_m)): _dirty = true; _shaped = Vector2(INF, INF)
 
 func follow(eye: Vector3) -> void:
 	## call each frame (or when the eye moves) with the eye
 	if frozen: return
 	var c := Vector2(eye.x, eye.z)
-	if c.distance_to(centre) < recentre_m and _pending == 0 and not _dirty: return
-	if _pending == 0:
-		_dirty = false
+	if _todo.is_empty():
+		if c.distance_to(centre) < recentre_m and not _dirty: return
+		var jump := c.distance_to(centre) > size_m * 0.25; _dirty = false
 		centre = (c / snap_m).round() * snap_m
-		for cam in _cams:
+		var maps := ["draw", "wait", "wait", "show"]; var looks := []   # (two frames until the drawn maps can be read back)
+		if shape and centre != _shaped:
+			for k in shape.looks(): looks.append(k)
+			looks.append("took"); _shaped = centre
+		_todo = maps + looks + ["ready"] if jump else looks + maps + ["ready"]
+	while true:   # (what needs no frame of its own runs with the step before it)
+		_step(_todo.pop_front())
+		if _todo.is_empty() or not (_todo[0] is String and _todo[0] in ["show", "ready"]): return
+
+func _step(st) -> void:
+	if st is int:      # a look for the shape: first take in the one before
+		if st > 0: RenderingServer.call_on_render_thread(shape.run.bind(0, st - 1, _vp_u.get_texture().get_rid()))
+		var l := shape.look(st)
+		_cams[2].global_transform = Transform3D(Basis.looking_at(Vector3.UP if l[1] else Vector3.DOWN, Vector3.FORWARD), Vector3(centre.x, floor_level + l[0], centre.y))
+		_vp_u.render_target_update_mode = SubViewport.UPDATE_ONCE
+	elif st == "took": RenderingServer.call_on_render_thread(shape.run.bind(0, shape.looks() - 1, _vp_u.get_texture().get_rid()))
+	elif st == "draw":
+		for cam in _cams.slice(0, 2):
 			cam.global_transform = Transform3D(Basis.looking_at(Vector3.DOWN, Vector3.FORWARD), Vector3(centre.x, ALTITUDE, centre.y))
 		_vp_alb.render_target_update_mode = SubViewport.UPDATE_ONCE
 		_vp_h.render_target_update_mode = SubViewport.UPDATE_ONCE
-		_pending = 2
-		return
-	_pending -= 1
-	if _pending == 0:
-		RenderingServer.global_shader_parameter_set("water_floor_org", Vector4(centre.x, centre.y, size_m, 1.0))
+		_light_drawn = light_now
+	elif st == "show": RenderingServer.global_shader_parameter_set("water_floor_org", Vector4(centre.x, centre.y, size_m, 1.0))
+	elif st == "ready":
+		if shape: RenderingServer.call_on_render_thread(shape.run.bind(1, 0, _vp_h.get_texture().get_rid()))
+		version += 1; org_now = centre; light_of = _light_drawn
 		_floor_mean()
 
+## the maps of the old place are being overwritten (light and tops drawn, not yet "ready"): the reef light waits these frames
+func changing() -> bool: return not _todo.is_empty() and _todo.find("draw") < 0
+
+## the height capture as a RenderingDevice texture (the light shafts' pass)
+func rd_height() -> RID: return RenderingServer.texture_get_rd_texture(_vp_h.get_texture().get_rid())
+
+## the maps as RenderingDevice textures: light, tops, solid stretches (empty while one is missing)
+func rd_maps() -> Array:
+	if shape == null or not shape.solid.is_valid(): return []
+	var o := []
+	for vp in [_vp_alb, _vp_h]:
+		var r := RenderingServer.texture_get_rd_texture(vp.get_texture().get_rid())
+		if not r.is_valid(): return []
+		o.append(r)
+	return o + [shape.solid]
+
 var _mean_pending := false
+var _mean_of := Vector3.ZERO
 
 func _floor_mean() -> void:
 	## the floor's mean radiance in the map (nits; 32 x 32 samples, where something is drawn): the floor beyond the drawn
@@ -152,7 +214,7 @@ func _floor_mean() -> void:
 	if _mean_pending: return
 	var tex := RenderingServer.texture_get_rd_texture(_vp_alb.get_texture().get_rid())
 	if not tex.is_valid(): return
-	_mean_pending = true
+	_mean_pending = true; _mean_of = light_of
 	var w := _vp_alb.size.x; var h := _vp_alb.size.y
 	# bound methods, not lambdas (perf thread, 28 Nov): a readback still in flight at quit is answered by the GPU flush that runs
 	# while Godot closes the window, after the scene and the message queue are gone. A lambda ran anyway and its call_deferred
@@ -185,5 +247,5 @@ func _got_mean(data: PackedByteArray, w: int, h: int, f: int) -> void:
 			elif bpp == 16: c = Color(data.decode_float(i), data.decode_float(i + 4), data.decode_float(i + 8), data.decode_float(i + 12))
 			else: c = Color(data[i] / 255.0, data[i + 1] / 255.0, data[i + 2] / 255.0, data[i + 3] / 255.0)
 			if c.a > 0.5: sum += Vector3(c.r, c.g, c.b); n += 1
-	var m := sum / maxf(float(n), 1.0)
+	var m := sum / maxf(float(n), 1.0); if n > 64: mean_nits = m; mean_light = _mean_of
 	RenderingServer.global_shader_parameter_set("water_floor_mean", Vector4(m.x, m.y, m.z, 1.0 if n > 64 else 0.0))

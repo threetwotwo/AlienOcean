@@ -16,7 +16,7 @@ const DEFAULT_WORLDTEX := "res://assets/world/worldtex"
 ## Old look: AO_DRESS=res://world_dress/lagoon_keyframe.json AO_REEF_DIR=off (fallback main 0995612).
 const DEFAULT_DRESS := "res://world_dress/lagoon_v8.json"
 const DEFAULT_REEF_DIR := "res://assets/world/reef/cells_lagoon_v8"   # ReefCell .scn grown for lagoon_v8 (reef life, cells_v080)
-const DEFAULT_REEF_LIB := "res://assets/world/reef/lib_v8e"           # the lib those cells reference (meshes/*.res + reef.tres)
+const DEFAULT_REEF_LIB := "res://assets/world/reef/lib_kit"           # the lib those cells reference (meshes/*.res + reef.tres)
 const DEFAULT_DRESS_PIECES := "res://assets/world/lagoon_keyframe"
 const FIXED_HOMES := [Vector3(21.5, 1.8, 12.5), Vector3(28, 2.2, 15)]   # the two trevally schools when the dress manifest has no `schools`
 const SEA_STATES := ["lagoon", "B0", "B1", "B2", "B3", "B4", "B5", "B6", "B7", "B8", "B9", "B10", "B11", "B12"]
@@ -154,6 +154,15 @@ var half_scale: float:
 	get:
 		if OS.get_environment("AO_SCALE") != "": return clampf(float(OS.get_environment("AO_SCALE")), 0.25, 1.0)
 		return QUALITY_SCALE if preset == "quality" else 0.5
+
+## Mesh detail follows the pixels the game really draws (60 fps thread, 22 Dec). Godot picks a mesh's level so its error stays under
+## mesh_lod_threshold pixels of the WINDOW (renderer_viewport.cpp: threshold / size.width), also when the 3D is drawn at a fraction of it:
+## at Quality's 0.42 every rock, coral and shadow was drawn 2.4 times finer than one drawn pixel. The threshold is now one drawn pixel.
+## AO_LOD_RENDER=0 = one window pixel, as before; bench lever lod_by_render.
+static var lod_by_render := OS.get_environment("AO_LOD_RENDER") != "0"
+func mesh_detail() -> void:
+	var vp := get_viewport()
+	vp.mesh_lod_threshold = 1.0 / clampf(vp.scaling_3d_scale, 0.25, 1.0) if lod_by_render else 1.0
 
 func _render_size_override() -> void:
 	var rs := OS.get_environment("AO_RENDER_SIZE")
@@ -352,7 +361,7 @@ func worst_frame_ms(seconds := 10.0) -> float:
 # ---- switches: every one has a getter and a setter, so the test can prove each one returns to where it was ----
 
 func toggle_names() -> Array:
-	return ["sdfgi", "god_rays", "caustics", "agx", "bloom", "taa", "ssao", "cortao", "gtao", "vbao", "ssil", "shadows", "half_res", "grass_v2", "schools", "sea", "lagoon", "tide", "collider", "bubbles", "gi_half", "shadow_8k", "shadow_soft_high", "lagoon_floor", "lagoon_dress", "lagoon_reef", "grass"] + CostProbes.NAMES + ShadowLevers.names()
+	return ["sdfgi", "reef_light", "god_rays", "caustics", "agx", "bloom", "taa", "ssao", "cortao", "gtao", "vbao", "ssil", "shadows", "half_res", "grass_v2", "schools", "sea", "lagoon", "tide", "collider", "bubbles", "gi_half", "shadow_8k", "shadow_soft_high", "lagoon_floor", "lagoon_dress", "lagoon_reef", "grass"] + CostProbes.NAMES + ShadowLevers.names()
 
 var _gi_half := false
 var _shadow_8k := false         # project default 4096 / medium for both presets (Gary 6 Dec); on = 8192 / high, a bench lever
@@ -362,6 +371,7 @@ func get_toggle(n: String) -> bool:
 	var wr := game.world_root
 	match n:
 		"sdfgi": return wr.sdfgi_wanted
+		"reef_light": return wr.reef_light != null and wr.reef_light.on
 		"god_rays": return wr.god_rays
 		"caustics": return wr.caustics.enabled
 		"agx": return wr.ported_curve()
@@ -394,6 +404,7 @@ func set_toggle(n: String, on: bool) -> void:
 	var wr := game.world_root
 	match n:
 		"sdfgi": wr.sdfgi_wanted = on; wr.env.sdfgi_enabled = on
+		"reef_light": wr.set_reef_light(on)   # off = SDFGI and SSIL back in its place
 		"god_rays": wr.god_rays = on
 		"caustics": wr.caustics.enabled = on
 		"agx": wr.set_agx(on)
@@ -409,6 +420,7 @@ func set_toggle(n: String, on: bool) -> void:
 			get_viewport().scaling_3d_mode = m if on else Viewport.SCALING_3D_MODE_BILINEAR
 			get_viewport().scaling_3d_scale = half_scale if on else 1.0
 			if on and needs_taa(m): get_viewport().use_taa = true
+			mesh_detail()
 		"grass_v2": if grass: grass.set_enabled(on)
 		"schools":
 			game.mounts.set_mount("fauna", on)
