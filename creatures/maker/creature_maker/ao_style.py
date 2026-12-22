@@ -319,16 +319,30 @@ def body_px_per_m(out, sl_m, res_now):
     return float(np.sqrt(t)) / sl_m * res_now / res_b
 
 
+RAY_TEXELS = 4.0     # DEFAULT: texels a fin ray's spacing keeps in the style's fin atlas (2 is the sampling limit: the ray is gone; 4 draws a ray
+                     # and its membrane). Under it a fin was one flat tone however its rays were painted
+
+
 def fin_px_per_m(C, FR):
-    """the fin atlas's texel density (px/m, median over the fins) at FR px: 3D card area against its atlas area."""
+    """the fin atlas's texel density (px/m) at FR px on the fin it serves worst. Every fin has the same rectangle whatever its size, so the
+    density differs five-fold between fins; and it is read along the card's edges (their quarter), not by area: a falcate fin's narrow lobe
+    crowds its columns together, which by area read as 4 times the density its broad base has (trevally anal: 48 px/m called 256)."""
     S = C['SL_mm'] / 1000.0; d = []
     for nm, f in C['fins'].items():
         if nm.endswith('_R'): continue
-        V = np.asarray(f['V'], float) * S; UV = np.asarray(f['UV'], float) * FR; a3 = au = 0.0
-        for q in f['F']:
-            for i in range(1, len(q) - 1):
-                a, b, c = q[0], q[i], q[i + 1]
-                a3 += np.linalg.norm(np.cross(V[b] - V[a], V[c] - V[a])) / 2
-                e1, e2 = UV[b] - UV[a], UV[c] - UV[a]; au += abs(e1[0] * e2[1] - e1[1] * e2[0]) / 2
-        if a3 > 0: d.append(np.sqrt(au / a3))
-    return float(np.median(d)) if d else FR
+        V = np.asarray(f['V'], float) * S; UV = np.asarray(f['UV'], float) * FR
+        E = np.array([(q[i], q[(i + 1) % len(q)]) for q in f['F'] for i in range(len(q))])
+        L = np.linalg.norm(V[E[:, 0]] - V[E[:, 1]], axis=1); D = np.linalg.norm(UV[E[:, 0]] - UV[E[:, 1]], axis=1); ok = L > 1e-9
+        o = np.argsort(D[ok] / L[ok]); w = np.cumsum(L[ok][o])
+        if len(o): d.append(float((D[ok] / L[ok])[o][np.searchsorted(w, 0.25 * w[-1])]))
+    return min(d) if d else FR
+
+
+def fin_size(C, FR, P):
+    """the style's fin atlas size (px): its texel density on every fin, and RAY_TEXELS to each ray's spacing where the style draws rays."""
+    s = size_for(FR, fin_px_per_m(C, FR), P['fin_px_per_m'])
+    if P['fin']['rays']:
+        for f in C['fins'].values():
+            u = np.asarray(f['UV'], float)[:, 0]
+            if f.get('rays', 0) > 1: s = max(s, 16 * int(np.ceil(RAY_TEXELS * (f['rays'] - 1) / np.ptp(u) / 16)))
+    return min(s, FR)

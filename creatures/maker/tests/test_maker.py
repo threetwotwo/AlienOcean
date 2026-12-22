@@ -59,7 +59,7 @@ def test_swim_clip_loops(tmp_path):
     import shutil, pytest
     if shutil.which('node') is None: pytest.skip('node not installed')
     from creature_maker.record import adapt
-    from creature_maker import rig, swim_clip
+    from creature_maker import checks, rig, swim_clip
     out = str(tmp_path / 'beryx'); build(REC, out, res=64, dense_form=False, log=lambda *a: None)
     C = json.load(open(os.path.join(out, 'cage.json'))); V = np.load(os.path.join(out, 'cage.npz'))['V']; rec = adapt(REC, C.get('style'))
     raw = json.load(open(REC)); bl = rig.bones(C, V, rec)
@@ -839,7 +839,7 @@ def test_head_is_one_rigid_bone_and_the_bend_starts_behind_the_gill_covers(tmp_p
     spine_00 runs from the snout to the head's end (the gill cover's rear line of the record, no further back than the pectoral base),
     every vertex ahead of it rides the head bone alone, so linear blend skinning through the swim clip moves no head vertex against
     the head bone. Planted: the old rule (bones evenly from the snout, weights blended between bone centres) bends the skull."""
-    from creature_maker import rig, swim_clip
+    from creature_maker import checks, rig, swim_clip
     C, V, rec, raw = _rig_setup(tmp_path)
     he = rig.head_end(rec); assert C['head_end'] == he == min(np.asarray(rec['cover']['rear'])[:, 0].max(), rec['fins']['pectoral']['x'])
     NB, xs = rig.spine_stations(C); assert xs[1] == he and np.allclose(np.diff(xs[1:]), np.diff(xs[1:])[0]) and xs[1] - xs[0] > 2 * (xs[2] - xs[1])
@@ -861,10 +861,10 @@ def test_fin_chains_carry_the_fins_and_trail_the_body(tmp_path):
     root -> tip chain, the caudal fin a root and two lobe bones; weights pass along the fin by T; in swim_loop each tip trails its
     rigid place (a positive phase lag) with a measured flex, the loop still closes and no key kinks (JT1 at 30/60/120/144 Hz).
     Planted: a fin all on its root bone, chains that do not trail (boards), chains that LEAD the body."""
-    from creature_maker import rig, swim_clip
+    from creature_maker import checks, rig, swim_clip
     C, V, rec, raw = _rig_setup(tmp_path)
     fb = rig.fin_bones(C); bl = rig.bones(C, V, rec) + fb; names = [b['name'] for b in bl]
-    assert len(names) == len(set(names)) <= 24                                   # the export's bone budget (P7)
+    assert len(names) == len(set(names)) <= checks.BONES_MAX                                   # the export's bone budget (P7)
     assert not {b['name'] for b in fb} & ({'fin_' + k for k in C['fins']} | set(C['fins']))     # no bone named as a fin's mesh node (Godot)
     assert {'fin_caudal_root', 'fin_caudal_upper', 'fin_caudal_lower'} <= set(names)
     for k, f in C['fins'].items():
@@ -879,14 +879,18 @@ def test_fin_chains_carry_the_fins_and_trail_the_body(tmp_path):
             assert own == [f'fin_{k}_root', f'fin_{k}_tip'] and g[f'fin_{k}_tip'][T >= 1].min() == 1.0 and g[f'fin_{k}_root'][T >= 1].max() == 0.0
             assert sum(g[n] for n in own)[T <= 0].max() == 0.0                    # the root row stays welded to the skin's own bones
         elif k == 'caudal': assert len(own) == 3 and (g['fin_caudal_upper'] + g['fin_caudal_lower'])[T >= 1].min() > 0.999
-        else: assert not own                                                      # median fins follow the trunk
+        else:                                                                     # soft rays lean on their ray bones, spines and the root row ride the trunk
+            w = rig.median_place(C, k); nc = f['median']['cols']; tot = sum((g[n] for n in own), np.zeros(len(T)))
+            assert np.allclose(tot, w, atol=0.021) and tot[:nc].max() == 0.0 and w.max() > 0.9 * (f['median']['rays'] > f['median']['spines'])
+            if f['median']['spines']: assert w.reshape(-1, nc)[:, 0].max() == 0.0
+            sw = rig.median_sway(C, k, swim_clip.MED_GAIN); assert sw[:nc].max() == 0.0 and sw.max() <= 1.0
     W, _ = rig.weights(C, V, rec); SW = swim_clip.clips(C, V, raw, bl); R = swim_clip.rig_checks(C, V, W, bl, SW)
-    assert R['RG2_pass'] and R['RG3_pass'] and R['RG_pass'], R
+    assert R['RG2_pass'] and R['RG3_pass'] and R['RG4_pass'] and R['RG_pass'], R
     c = R['RG3_caudal']['caudal']; assert swim_clip.RG3_FLEX_MIN <= c['flex_peak_deg'] <= swim_clip.FLEX_MAX_DEG and c['tip_lag_turns'] > swim_clip.RG_LAG_MIN, c
     assert SW['loop_err'] < 1e-4 and SW['extras']['jitter']['JT1_pass'] and len(SW['swim'][0]) == C['bones'] + 4 + 2 * len(fb), SW['extras']['jitter']   # chain + 2 covers + fin bones and their tips
     assert set(SW['extras']['rig']['fin_measures']) == {b['name'] for b in fb}
     # planted
-    Rr = swim_clip.rig_checks(C, V, W, bl, SW, fin_fault='rigid'); assert not Rr['RG2_pass'] and not Rr['RG3_pass'], Rr
+    Rr = swim_clip.rig_checks(C, V, W, bl, SW, fin_fault='rigid'); assert not Rr['RG2_pass'] and not Rr['RG3_pass'] and not Rr['RG4_pass'], Rr
     Rb = swim_clip.rig_checks(C, V, W, bl, swim_clip.clips(C, V, raw, bl, fin_fault='board')); assert not Rb['RG2_pass'] and not Rb['RG3_pass'], Rb
     nb = C['bones'] + 4; body = tuple(a[:, :nb] if i > 1 else a[:nb] for i, a in enumerate(SW['swim']))
     lead, m = swim_clip.fin_lag(body, C, bl, {b['fin']: 0.25 for b in fb}, {b['fin']: -0.25 for b in fb})
@@ -2009,6 +2013,67 @@ require("fs").writeFileSync(process.argv[4], JSON.stringify(Array.from(r.core)))
     x = Vf[:, 0] / 100.0; fl = x > 0.3; d = np.abs(cores[0] - cores[1])[fl]
     assert (cores[0][fl] > 0.5).mean() > 0.03                       # marks grew on the flank
     assert d.max() < 0.05 and (d > 0.01).mean() < 0.002, (d.max(), (d > 0.01).mean())
+
+
+def test_a_wide_pattern_solves_in_super_steps_to_the_same_marks(tmp_path):
+    """a pattern far wider than its point spacing (bars 0.9 SL apart: 324 explicit sub-steps a step, over 30 minutes a coat, so the damsel,
+    snapper, goatfish and butterflyfish never built) solves its diffusion in Runge-Kutta-Legendre stages. On a flat sheet at 48 points per
+    wavelength the grown field is the explicit solve's, point for point, and a coat at the calibrated sampling never takes that path."""
+    import shutil, subprocess, pytest
+    if shutil.which('node') is None: pytest.skip('node not installed (grown coat solver)')
+    from creature_maker.coat import grown as GC
+    js = tmp_path / 'sup.js'
+    js.write_text('''const G = require(process.argv[2]), run = (ppw, size, iters, mins) => { const lam = 10, V = Float64Array.from([0, 0, 0, size, 0, 0, size, size, 0, 0, size, 0]);
+  const B = G.bluePoints(V, Int32Array.from([0, 1, 2, 0, 2, 3]), lam / ppw, 3), E = G.edges(B, null, 0), L = new Float64Array(B.n).fill(lam);
+  return mins.map(m => { const r = G.solve(B, E, L, G.CLASS.spots, { seed: 2, iters, superMin: m }); return { sub: r.sub, v: Array.from(r.v) }; }); };
+console.log(JSON.stringify({ wide: run(48, 14, 1500, [1e9, undefined]), usual: run(16, 20, 200, [1e9, undefined]) }));''')
+    J = json.loads(subprocess.run(['node', str(js), os.path.join(os.path.dirname(GC.__file__), 'grow_rd.js')], check=True, capture_output=True, text=True).stdout)
+    a, b = (np.array(r['v']) for r in J['wide'])
+    assert J['wide'][0]['sub'] > 8 and a.std() > 0.1                     # it would have needed the sub-steps, and marks grew
+    assert np.corrcoef(a, b)[0, 1] > 0.99 and np.abs(a - b).max() < 0.1
+    a, b = (np.array(r['v']) for r in J['usual']); assert np.array_equal(a, b)
+
+
+def test_the_coat_wears_the_fins_colour_where_the_fin_leaves_it(tmp_path):
+    """maps.join_coat: the stalk's end wears the tail fin's own ground colour (JC1), dull as a fin, and the flank keeps the coat; a mark
+    painted on the fin's foot does not run up the stalk with it (the grouper's white wedges)."""
+    from types import SimpleNamespace
+    from PIL import Image
+    from creature_maker import maps
+    FR = 128; img = np.zeros((FR, FR, 4), np.uint8); img[...] = (40, 90, 200, 160); img[:, 60:68] = (255, 255, 255, 160)      # a blue tail, one white spot column
+    Image.fromarray(img, 'RGBA').save(tmp_path / 'fin_base.png')
+    n = 9; y = np.linspace(-0.04, 0.04, n); x = np.linspace(0.98, 1.2, n)
+    V = np.array([[a, 0, b] for a in x for b in y]); UV = np.array([[0.02 + 0.96 * j / (n - 1), 0.02 + 0.96 * i / (n - 1)] for i in range(n) for j in range(n)])
+    F = [[i * n + j, i * n + j + 1, (i + 1) * n + j + 1, (i + 1) * n + j] for i in range(n - 1) for j in range(n - 1)]
+    form = SimpleNamespace(XEND=1.0, sec=lambda s: (0, 0.04, 0.04), sd_full=lambda P, cleft=False: np.asarray(P)[:, 0] - 1.0)
+    g = np.array([[a, 0.0, b] for a in np.linspace(0.6, 1.0, 81) for b in np.linspace(-0.04, 0.04, 17)])
+    grey = np.full((len(g), 3), 0.5); col, metal, rough, J, st = maps.join_coat(grey, np.ones(len(g)), np.full(len(g), 0.2), g, {'caudal': dict(V=V, F=F, UV=UV)}, str(tmp_path), form, 0.5)
+    end, fl = g[:, 0] > 0.999, g[:, 0] < 0.8
+    assert st['caudal']['before'] > 20 and st['caudal']['after'] < 1
+    assert metal[end].max() < 0.05 and np.allclose(rough[end], 0.5, atol=0.02)
+    assert np.ptp(col[end], axis=0).max() < 0.02                          # one ground colour across the line, no wedge under the spot
+    assert np.array_equal(col[fl], grey[fl]) and metal[fl].min() == 1 and J[fl].max() == 0
+    mk = np.abs(g[:, 2]) < 0.006; c2 = maps.join_coat(grey, np.ones(len(g)), np.full(len(g), 0.2), g, {'caudal': dict(V=V, F=F, UV=UV)}, str(tmp_path), form, 0.5, marks=mk.astype(float))[0]
+    assert np.array_equal(c2[mk], grey[mk]) and np.allclose(c2[~mk], col[~mk])      # the body's own marks run on to the fin
+    two = maps.join_coat(grey, np.ones(len(g)), np.full(len(g), 0.2), g, {k: dict(V=V, F=F, UV=UV) for k in ('caudal', 'caudal2')}, str(tmp_path), form, 0.5, ground=grey)[0]
+    assert np.allclose(two[end], col[end], atol=0.02)                      # two fins close together turn the ground once, not twice
+
+
+def test_the_style_fin_atlas_holds_every_ray():
+    """ao_style.fin_size: a style's fin atlas keeps its texel density on the fin it serves worst and RAY_TEXELS to each ray's spacing. By area
+    a falcate fin's narrow lobe read as dense, so the trevally's atlas came out 32 px, 10 texels to a 20-ray fin: no ray survived it."""
+    from creature_maker import ao_style as A
+    def card(w_root, w_tip, h, rays, n=11, m=6):        # metres; a fin narrowing to its tip, on its third of the atlas
+        V, UV = [], []
+        for j in range(m):
+            for i in range(n):
+                u, t = i / (n - 1), j / (m - 1); V.append([u * (w_root + (w_tip - w_root) * min(4 * t, 1)), h * t, 0]); UV.append([0.02 + 0.29 * u, 0.02 + 0.46 * t])
+        return dict(V=V, UV=UV, rays=rays, F=[[j * n + i, j * n + i + 1, (j + 1) * n + i + 1, (j + 1) * n + i] for j in range(m - 1) for i in range(n - 1)])
+    C = dict(SL_mm=1000.0, fins=dict(anal=card(0.19, 0.01, 0.11, 20), pelvic_L=card(0.04, 0.02, 0.04, 6), pelvic_R=card(0.04, 0.02, 0.04, 6)))
+    P = A.profile('nemo'); s = A.fin_size(C, 1024, P)
+    assert 0.29 * s / 19 >= A.RAY_TEXELS and s % 16 == 0 and s < 512
+    assert A.fin_px_per_m(C, 1024) < 0.29 * 1024 / 0.04                    # the long fin's own density, not the small fins'
+    flat = dict(P, fin=dict(P['fin'], rays=False)); assert A.fin_size(C, 1024, flat) < s     # a style with no rays asks for none
 
 
 def test_ct5_measures_each_mark_by_its_own_skin_area():

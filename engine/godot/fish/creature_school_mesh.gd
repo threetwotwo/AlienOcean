@@ -128,7 +128,7 @@ static func load_species(species: String, look := {}) -> Dictionary:
 				var key: String = String(mat.resource_name) if mat and mat.resource_name != "" else "surf"
 				if not groups.has(key):
 					groups[key] = {"v": PackedVector3Array(), "n": PackedVector3Array(), "t": PackedFloat32Array(),
-						"uv": PackedVector2Array(), "idx": PackedInt32Array(), "src": mat}
+						"uv": PackedVector2Array(), "idx": PackedInt32Array(), "col": PackedColorArray(), "src": mat}
 				var g: Dictionary = groups[key]
 				var arr := m.surface_get_arrays(si)
 				var base: int = g.v.size()
@@ -136,12 +136,14 @@ static func load_species(species: String, look := {}) -> Dictionary:
 				var ns = arr[Mesh.ARRAY_NORMAL]
 				var ts = arr[Mesh.ARRAY_TANGENT]
 				var uvs = arr[Mesh.ARRAY_TEX_UV]
+				var cs = arr[Mesh.ARRAY_COLOR]   # G = 1 - a back or belly fin's share of the body's sway (maker rig.median_sway)
 				var xf: Transform3D = nd.transform
 				for k in vs.size():
 					var p: Vector3 = xf * vs[k]
 					g.v.append(p)
 					g.n.append((xf.basis * ns[k]).normalized() if ns != null else Vector3.UP)
 					g.uv.append(uvs[k] if uvs != null else Vector2.ZERO)
+					g.col.append(cs[k] if cs != null and cs.size() > k else Color.WHITE)
 					if ts != null and ts.size() >= 4 * (k + 1):
 						g.t.append_array(PackedFloat32Array([ts[4 * k], ts[4 * k + 1], ts[4 * k + 2], ts[4 * k + 3]]))
 					else:
@@ -169,6 +171,9 @@ static func load_species(species: String, look := {}) -> Dictionary:
 			var arr2 := []; arr2.resize(Mesh.ARRAY_MAX)
 			arr2[Mesh.ARRAY_VERTEX] = v2; arr2[Mesh.ARRAY_NORMAL] = n2; arr2[Mesh.ARRAY_TANGENT] = t2
 			arr2[Mesh.ARRAY_TEX_UV] = g.uv; arr2[Mesh.ARRAY_INDEX] = g.idx
+			# the sway channel is read on the fins alone, and only from an export that says it carries it (far models before it
+			# left COLOR_0 at 0 on their eye discs and caps, which would read as a full share)
+			if key.begins_with("fins") and out.swim.get("rig", {}).get("median_sway") is Dictionary: arr2[Mesh.ARRAY_COLOR] = g.col
 			am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr2)
 			if not mats.has(key): mats[key] = _material(g.src, out.swim, look, dir_of(species))
 			am.surface_set_material(am.get_surface_count() - 1, mats[key])
@@ -336,6 +341,8 @@ static func _material(src: Material, swim: Dictionary, look: Dictionary, dir := 
 	sm.set_shader_parameter("env_s", es)
 	sm.set_shader_parameter("env_u", Vector3(us[0], us[1], us[2]))
 	sm.set_shader_parameter("env_n", n_rows)
+	var ms = swim.get("rig", {}).get("median_sway")
+	if ms is Dictionary: sm.set_shader_parameter("fin_sway_delay", float(ms.get("delay_beats", 0.125)))
 	for k in look: sm.set_shader_parameter(k, look[k])
 	return sm
 
