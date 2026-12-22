@@ -8,6 +8,8 @@ day the milestone was reached.
 - A swimmer looking out of the garden saw bare sand to the horizon. 118 rock heads in 27 islands now stand round it, thinning with distance (tools/worldmaker/grow_islands.js, seed 4; no item of the garden moved, and the authored cameras see them only behind what they show). 80 unseen swimmer places: empty views 15 % -> 3 %, flat 25 % -> 8 % (layout check, same places before and after).
 - grow_islands.js: a tower never stands alone (it reads as a stacked cairn) and an island has at most one; the new heads are written behind the manifest's last item, so a diff shows nothing else.
 - Floor pack for 0.4.28: tools/floor/game_floor.py 0.5.1 eases the built relief out at the level's own rim too (a floor built past it ended in a step of up to 30 cm). tests/test_layered_floor.gd LF2 compares sand with sand only (a loose stone lying across a tile line counted as a step).
+- tools/floor/v08/layered_floor.py: the noise is anchored to the garden's rectangle (HOME). Its lattice was sized from --bounds, so a bigger map re-rolled the garden's own dunes (5th-95th percentile -39..+24 cm; now -5.5..+2 cm). At the old bounds the floor is the same to the last digit.
+- coherence_shots.gd hides nodes from its mask and depth pictures by render layer, not by visible: the sea switches itself back on each frame since PR 435 and stood in every mask. tests/roam_check.py refuses masks with over 10 % of pixels in no class.
 - roam_shots.sh SAME=<earlier run> / AO_COH_ROAM="@<views.json>": the places of an earlier run once more, for the "after" of a layout change.
 
 ## The lagoon floor without stone sheets (22 Dec, lagoon floor thread)
