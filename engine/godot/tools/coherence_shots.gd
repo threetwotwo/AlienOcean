@@ -39,7 +39,7 @@
 ##   1/15 s a frame as before, whatever the flag says (sway, caustics and TAA settle as they always did). --fixed-fps 15 works as it did.
 ##   Views that AO_COH_VIEWS leaves out are waited out as before but not drawn (about 3 minutes less each in the cloud).
 ## 0.7.0 (22 Dec): random swimmer views (tools/roam_views.gd) in place of the authored cameras: AO_COH_ROAM="<seed>:<zone>:<n>[,...]",
-##   zone garden | flats (AO_COH_ROAM_KEEP=1 keeps the fixed cameras in the run too). The girl (a stand-in body) is hidden: these views judge the place. AO_COH_SCAN=1 saves only
+##   zone garden | islands | flats, or "@<views.json of an earlier run>" = the same places again after a layout change (AO_COH_ROAM_KEEP=1 keeps the fixed cameras in the run too). The girl (a stand-in body) is hidden: these views judge the place. AO_COH_SCAN=1 saves only
 ##   class mask + depth, 3 frames a view with the flat materials put on once, so hundreds of views can be measured
 ##   (tests/roam_check.py). Writes views.json beside the frames.
 extends SceneTree
@@ -164,6 +164,7 @@ func _wait_ready() -> void:
 		var log := []
 		var rv := []
 		for part in roam.split(",", false):
+			if part.begins_with("@"): rv.append_array(Roam.again(g, part.substr(1), log)); continue   # "@<views.json>": the places of an earlier run
 			var f := part.split(":")
 			rv.append_array(Roam.draw(g, int(f[0]), int(f[2]), f[1], log))
 		var only := OS.get_environment("AO_COH_ROAM_ONLY").split(",", false)   # some of the drawn places, by number: AO_COH_ROAM_ONLY="0,9"

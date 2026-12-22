@@ -9,6 +9,15 @@ day the milestone was reached.
 - The lagoon's sand is Gary's #f0e1c0 again. Style A had drawn a cooler sand (f1e8d6) since 12 Dec, tuned while the grain fault browned the near sand.
 - Floor generator 0.9.4: hollows under ledges 10 to 90 cm high stay open, the bank of sand stops at their mouth. The pack in the game is still v093; the next one, for the final rocks, uses it.
 
+## Tools for outer islands, meadows and swimmer views (22 Dec, "Make the reef look good from anywhere")
+- Tools only: nothing in the game changes. The layout they made (0.5.1: the final rocks, 133 outer heads in 30 islands, ground for 15 meadows) is in project files plans/look/roam/layout_051/; the floor thread builds the sand on it, then the reef thread the corals.
+- tools/worldmaker/grow_islands.js: a tower never stands alone (it reads as a stacked cairn) and an island has at most one; it uses every head of the final rock set; where a rock stands in the layout more than once, the largest copy counts; the new heads are written behind the manifest's last item.
+- tools/worldmaker/grow_meadows.js (new): the ground seagrass covers between the islands. rules.js --roam ... --meadows judges a layout with stand-in grass.
+- roam_views 0.3.0 and rules.js --roam: "garden" is now the garden alone and "islands" its own zone. Before, the garden grew with the islands, so shares before and after could not be compared.
+- tools/worldmaker/roam_level.js (new): empty views of a grey level, in 8 directions from every place.
+- roam_shots.sh SAME=<earlier run> / AO_COH_ROAM="@<views.json>": the places of an earlier run once more, for the "after" of a layout change.
+- tests/roam_check.py refuses masks with over 10 % of pixels in no class, and prints the colours of the locked look (project files plans/look/STYLE.md) as information.
+
 ## A sunnier lagoon with its full colour (22 Dec, key frame lead)
 - Gary locked the look of a sunny, many-coloured garden picture (project files plans/look/STYLE.md). Against it the lagoon was half a stop to three quarters too dark and had half the colour.
 - The dimming the noon lagoon got when the sun's colour was cured is gone (WorldRoot.SUN_EV 0.55 -> 0).
