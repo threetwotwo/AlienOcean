@@ -1,4 +1,4 @@
-# Giants: light big swimmers for the game (0.1.0)
+# Giants: light big swimmers for the game (0.1.3)
 `python3 creatures/giants/giants.py engine/godot/assets/creatures [humpback|manta]` (numpy, scipy, Pillow) writes three detail levels a species.
 
 | | near | from | middle | from | far | moving hulls |
@@ -15,3 +15,5 @@
 - A new giant is a new set of formulas here and a swim profile in blockout/blockout_species.gd. Bony fish belong to creatures/maker, never here.
 - Joins (0.1.1): the whale's tail stock ends flat and thin inside the flukes and the flukes start with a fillet, so there is no stub; the manta's horns start inside the head and its
   tail rises out of the back. Move a root outward and the step comes back.
+- Flippers (0.1.3): a humpback's flipper is a third of its length, broad in the middle, narrower where it leaves the body, and trails back toward the tip. `up` in BLADES is a drop, not an
+  angle: keep span² + up² near .33², or a hanging flipper grows longer and reads as a plank.

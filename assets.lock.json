@@ -6373,23 +6373,23 @@
   },
   {
    "path": "engine/godot/assets/creatures/humpback/giant.glb",
-   "md5": "a1fb55b1c10dd9ca9c2416d0a6ba6e97",
-   "bytes": 1873476,
-   "store": "project files assets/creatures/humpback/giant_v3_dec22/",
+   "md5": "19ce8f9b5020d91739a78e872da27951",
+   "bytes": 1873640,
+   "store": "project files assets/creatures/humpback/giant_v4_dec22/",
    "built_by": "creatures/giants/giants.py"
   },
   {
    "path": "engine/godot/assets/creatures/humpback/giant_LOD1.glb",
-   "md5": "80285a0da6bb11b50fbcba922d30b570",
+   "md5": "1a23a26d9e676d70ec76fab0033678c5",
    "bytes": 144036,
-   "store": "project files assets/creatures/humpback/giant_v3_dec22/",
+   "store": "project files assets/creatures/humpback/giant_v4_dec22/",
    "built_by": "creatures/giants/giants.py"
   },
   {
    "path": "engine/godot/assets/creatures/humpback/giant_LOD2.glb",
-   "md5": "41621f83a25091007489fb53420f64a5",
-   "bytes": 34572,
-   "store": "project files assets/creatures/humpback/giant_v3_dec22/",
+   "md5": "b5d53c6863f3099a0e36c0eda174e015",
+   "bytes": 34568,
+   "store": "project files assets/creatures/humpback/giant_v4_dec22/",
    "built_by": "creatures/giants/giants.py"
   },
   {
