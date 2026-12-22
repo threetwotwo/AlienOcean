@@ -3,7 +3,8 @@
 ## Checks: LF1 noon, 1 m down: the lagoon's finish; LF2 noon, in the air: the same; LF3 midnight, 1 m down: the old one, at night's share of
 ## colour; LF4 noon, 60 m down: the old one; LF5 going down from 1 to 60 m it never jumps (no step over a tenth per metre); LF6 sunset (18:00) and a
 ## full grey deck at noon, under water and above: the old one, a cloudy sky's share of colour aside; LF7 from 16:00 to 18:30 it goes without a jump
-## (a tenth per 5 minutes); LF8 the same above the water, its brightness too.
+## (a tenth per 5 minutes); LF8 the same above the water, its brightness too; LF9 a level's own water ("water" in its manifest)
+## is taken when it comes and given back when it goes.
 ## Run: godot --headless --path . --script res://tests/test_lagoon_finish.gd [-- --fault]   (exit 0 = pass; --fault asks for the old finish in the air)
 extends SceneTree
 
@@ -45,5 +46,11 @@ func _process(_d: float) -> bool:
 		if i <= 36: ej = maxf(ej, absf(log(wr.exposure / e0) / log(2.0)))   # to 17:00: after that the eye opens for dusk, as before
 		e0 = wr.exposure
 	print("LF8 above the water, 14:00 to 18:30, largest step in 5 minutes: %.3f, light %.2f stops (want under 0.1 and 0.2): %s" % [jump, ej, "PASS" if jump < 0.1 and ej < 0.2 else "FAIL"]); ok = ok and jump < 0.1 and ej < 0.2
+	var by := Node.new(); var own := [wr.floor_y, wr.cdom, wr.light_neutral_z]; var film0 := _at(12.0, -1.0)
+	WorldRoot.set_level_water({"depth": 9.0, "cdom": 0.05, "contrast": 1.3}, by)
+	_check("LF9 a garden under 9 m of water, 8 m down", _at(12.0, -8.0), Vector2(film.x, 1.3))
+	var there := is_equal_approx(LagoonWaterField.SURFACE_Y - wr.floor_y, 9.0) and is_equal_approx(wr.cdom, 0.05) and wr.floor_eye_stops() > 0.5
+	WorldRoot.drop_level_water(by); by.free(); var back := _at(12.0, -1.0).distance_to(film0) < 1e-4 and own == [wr.floor_y, wr.cdom, wr.light_neutral_z] and wr.floor_eye_stops() == 0.0
+	print("LF9 its depth, colour and open eye %s, and the lagoon's own again after it: %s" % ["PASS" if there else "FAIL", "PASS" if back else "FAIL"]); ok = ok and there and back
 	print("PASS lagoon finish" if ok else "FAIL lagoon finish"); quit(0 if ok else 1)
 	return true

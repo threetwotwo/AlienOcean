@@ -154,6 +154,27 @@ const SOFT_GLOW := {"glow_levels/1": 0.0, "glow_levels/2": 1.0, "glow_levels/3":
 ## FILM_CON = the curve's own contrast (Godot's 1.25), FILM_SAT = the strength after it. In full sun, under water, in the lagoon only (as SUN_EV), and in the air over it (FILM_AIR below):
 ## dusk, grey days, night and the deep were picked by eye on the old finish and wait for their own before and after. AO_FILM_CON=1.25 AO_FILM_SAT=1.02 = before.
 const AGX_CON := 1.25
+## A level's own water, from its manifest's "water" (world_dress/dress_cell.gd hands it over and takes it back). Every key may be left out; the
+## lagoon's value stands then, as it does where the switch on the right is set:
+##   "water": {"depth": 9.0, "cdom": 0.05, "contrast": 1.3, "strength": 1.45, "warmth": 3.0, "eye": 1.0, "glow": 0.85}
+const LEVEL_WATER := {"depth": "", "cdom": "AO_CDOM", "contrast": "AO_FILM_CON", "strength": "AO_FILM_SAT", "warmth": "AO_SUNNY_WARM", "eye": "AO_FLOOR_EYE", "glow": "AO_SUNNY_GLOW"}
+static var level_water := {}
+var _lw := 0                # which level's water this world runs on now, 0 = its own
+var _lw_own := []           # ... and what it had before: [floor_y, cdom]
+static func set_level_water(w: Dictionary, by: Object) -> void:
+	level_water = {"by": by.get_instance_id(), "id": hash([by.get_instance_id(), w])}
+	for k in w:
+		if not LEVEL_WATER.has(k): push_error("level water: no such setting: %s" % k)
+		elif LEVEL_WATER[k] == "" or OS.get_environment(LEVEL_WATER[k]) == "": level_water[k] = float(w[k])
+static func drop_level_water(by: Object) -> void:
+	if level_water.get("by", 0) == by.get_instance_id(): level_water = {}
+static func of_level(k: String, own: float) -> float: return level_water.get(k, own)
+func _take_level_water() -> void:
+	if _lw == level_water.get("id", 0): return
+	if _lw == 0: _lw_own = [floor_y, cdom]
+	_lw = level_water.get("id", 0)
+	floor_y = LagoonWaterField.SURFACE_Y - level_water.depth if level_water.has("depth") else _lw_own[0]
+	cdom = of_level("cdom", _lw_own[1])
 static var FILM_CON := _envf("AO_FILM_CON", 1.4)
 static var FILM_SAT := _envf("AO_FILM_SAT", 1.45)
 ## The same finish above the water in full sun (22 Dec): the lagoon from above was grey and most of a stop too dark, its sky grey to the horizon (Gary 28 Nov:
@@ -221,7 +242,7 @@ static func shade_tint(shade: bool, warm := SAND_WARM) -> Vector3:
 	return r
 ## the same by day in the sunny shallows (the locked garden picture's sun is (1, .93, .80), its near sand b* 13): SUNNY_WARM x that cream-gold. 1 = no more: since the sand near the eye keeps its light (PR 448) it has that warmth in the lagoon by itself (b* 17)
 func lit_tint() -> Vector3:
-	return shade_tint(false, SAND_WARM * lerpf(1.0, SUNNY_WARM, _sunny))
+	return shade_tint(false, SAND_WARM * lerpf(1.0, of_level("warmth", SUNNY_WARM), _sunny))
 static var SUNNY_WARM := _pick("AO_SUNNY_WARM", 1.0, 1.0)
 ## The water's own light there: the locked picture's open water is L* 45 beside sand of 95; ours is lit by 2.4 m bright sand and drew 57. An art choice:
 ## the exposure's half stop more (SUN_EV) goes to things, not to the water between them. Shade keeps the true light (reef_light). AO_SUNNY_GLOW=1 = before
@@ -536,7 +557,7 @@ func floor_eye_stops() -> float:
 	var d := LagoonWaterField.SURFACE_Y - floor_y
 	if d > 12.0: return 0.0
 	var op := _water_optics()
-	return FLOOR_EYE * maxf(d - LagoonWaterField.SURFACE_Y, 0.0) * _art_k((op.a + op.bb) / 0.9).dot(Vector3(0.2126, 0.7152, 0.0722)) / log(2.0)
+	return of_level("eye", FLOOR_EYE) * maxf(d - LagoonWaterField.SURFACE_Y, 0.0) * _art_k((op.a + op.bb) / 0.9).dot(Vector3(0.2126, 0.7152, 0.0722)) / log(2.0)
 
 func deep_eye_stops(z: float) -> float:
 	var dz := z - light_neutral_z
@@ -722,6 +743,7 @@ func effective_overcast() -> float:
 	return oc
 
 func apply(cam_y: float) -> Dictionary:
+	_take_level_water()
 	if is_instance_valid(_surface) and _surface.floor_map: _surface.floor_map.refresh()   # its radiance was lit by the old light
 	if tide_on: water.set_clock(hours)   # the sea level follows the two moons (core/world/tide.gd)
 	var water_y := water.level
@@ -788,9 +810,9 @@ func apply(cam_y: float) -> Dictionary:
 	_sunny_air = high if not under and interior_lux <= 0.0 else 0.0
 	var film := maxf(_sunny, FILM_AIR * _sunny_air) if tonemap == "godot" else 0.0
 	bias += AIR_EV * _sunny_air
-	env.tonemap_agx_contrast = lerpf(AGX_CON, FILM_CON, film)
+	env.tonemap_agx_contrast = lerpf(AGX_CON, of_level("contrast", FILM_CON), film)
 	if env.adjustment_enabled:
-		env.adjustment_saturation = lerpf(SOFT_GLOW.adjustment_saturation, FILM_SAT, film) * (1.0 - storm_desat * float(st.overcast) * float(st.overcast)) * (1.0 - night_desat * nw)
+		env.adjustment_saturation = lerpf(SOFT_GLOW.adjustment_saturation, of_level("strength", FILM_SAT), film) * (1.0 - storm_desat * float(st.overcast) * float(st.overcast)) * (1.0 - night_desat * nw)
 	if interior_lux > 0.0:
 		# indoors (a gallery, a room in Haven): the eye meters the room's own light, not the sky outside (sandbox thread,
 		# 11 Dec: the aquarium at night opened to the moonlit sky's EV and its 2,000 lux tank went white)
@@ -1126,7 +1148,7 @@ func _push_water(water_y: float, sun_up_air: Vector3, beam_h_lux: float, sky_lux
 	rs.global_shader_parameter_set("water_ek0", maxf(sky_lux, night_floor_lux) * WaterOptics.FRESNEL_SKY * sky_fill_k * roof_light)      # horizontal lux of the sky just under
 	rs.global_shader_parameter_set("water_exposure", exposure)
 	live_exposure = exposure
-	rs.global_shader_parameter_set("water_glow_k", glow_k * lerpf(1.0, SUNNY_GLOW, _sunny))
+	rs.global_shader_parameter_set("water_glow_k", glow_k * lerpf(1.0, of_level("glow", SUNNY_GLOW), _sunny))
 	rs.global_shader_parameter_set("water_glow_ms", glow_ms)
 	rs.global_shader_parameter_set("water_bathy", Vector4(lagoon_centre.x, lagoon_centre.y, lagoon_radius, deg_to_rad(reef_sector_deg)))
 	rs.global_shader_parameter_set("water_rrs_deep", WaterOptics.OCEAN.rrs)   # the open ocean's own colour past the reef (look/sea_top)

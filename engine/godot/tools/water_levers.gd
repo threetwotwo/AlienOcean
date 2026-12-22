@@ -63,10 +63,10 @@ func read(k: String) -> float:
 		"soft": return WorldRoot.WATER_SOFT
 		"softf": return WorldRoot.SOFT_FROM_M
 		"softo": return WorldRoot.SOFT_OVER_M
-		"sat": return WorldRoot.FILM_SAT
-		"sglow": return WorldRoot.SUNNY_GLOW
-		"warm": return WorldRoot.SUNNY_WARM
-		"con": return WorldRoot.FILM_CON
+		"sat": return WorldRoot.of_level("strength", WorldRoot.FILM_SAT)
+		"sglow": return WorldRoot.of_level("glow", WorldRoot.SUNNY_GLOW)
+		"warm": return WorldRoot.of_level("warmth", WorldRoot.SUNNY_WARM)
+		"con": return WorldRoot.of_level("contrast", WorldRoot.FILM_CON)
 		"sunev": return WorldRoot.SUN_EV
 		"slen": return float(SunMap.level.get("wave_m", 1.5))
 		"net": return wr.caustics._soft()
@@ -75,7 +75,7 @@ func read(k: String) -> float:
 		"reef": return 1.0 if wr.reef_light and wr.reef_light.on else 0.0
 		"sunlin": return WorldRoot.SUN_LINEAR
 		"evart": return wr.under_exposure_art
-		"feye": return WorldRoot.FLOOR_EYE
+		"feye": return WorldRoot.of_level("eye", WorldRoot.FLOOR_EYE)
 		"filmair": return WorldRoot.FILM_AIR
 		"airev": return WorldRoot.AIR_EV
 		"skyb": return WorldRoot.SKY_BLUE
@@ -110,10 +110,10 @@ func put(k: String, v: float) -> void:
 		"soft": WorldRoot.WATER_SOFT = v
 		"softf": WorldRoot.SOFT_FROM_M = v
 		"softo": WorldRoot.SOFT_OVER_M = v
-		"sat": WorldRoot.FILM_SAT = v
-		"sglow": WorldRoot.SUNNY_GLOW = v
-		"warm": WorldRoot.SUNNY_WARM = v
-		"con": WorldRoot.FILM_CON = v
+		"sat": WorldRoot.FILM_SAT = v; WorldRoot.level_water.erase("strength")   # the lever over the level's own
+		"sglow": WorldRoot.SUNNY_GLOW = v; WorldRoot.level_water.erase("glow")
+		"warm": WorldRoot.SUNNY_WARM = v; WorldRoot.level_water.erase("warmth")
+		"con": WorldRoot.FILM_CON = v; WorldRoot.level_water.erase("contrast")
 		"sunev": WorldRoot.SUN_EV = v
 		"slen": SunMap.level["wave_m"] = v
 		"netd": CausticsMap.FAR = CausticsMap.FAR_OLD if v > 20.0 else Vector3(CausticsMap.FAR.x, v, 0.1); wr.caustics._push()
@@ -122,7 +122,7 @@ func put(k: String, v: float) -> void:
 		"reef": wr.set_reef_light(v > 0.5)      # needs the floor map's undersides: a game started with AO_REEF_LIGHT=0 can't switch it on
 		"sunlin": WorldRoot.SUN_LINEAR = v
 		"evart": wr.under_exposure_art = v
-		"feye": WorldRoot.FLOOR_EYE = v
+		"feye": WorldRoot.FLOOR_EYE = v; WorldRoot.level_water.erase("eye")
 		"filmair": WorldRoot.FILM_AIR = v
 		"airev": WorldRoot.AIR_EV = v
 		"skyb": WorldRoot.SKY_BLUE = v
