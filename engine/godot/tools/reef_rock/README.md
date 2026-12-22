@@ -1,4 +1,4 @@
-# Reef rock, grown (0.5.0, 22 Dec 2026)
+# Reef rock, grown (0.6.0, 22 Dec 2026)
 
 Every standing rock of the lagoon (heads, pinnacles, later the arch) comes from one grower and one record per rock. Form and coat are made together.
 
@@ -14,6 +14,10 @@ A whole lagoon, from `engine/godot` (heads_lagoon.json = one row per place: item
     L="tools/reef_rock/heads_lagoon.json world_dress/lagoon_v8.json assets/world/lagoon_keyframe"
     python3 tools/reef_rock/choose.py $L <work> --only 25,34 --seeds 1,2,3 --forms steps,dome    # 15 s a try: pass numbers and clay pictures side by side
     python3 tools/reef_rock/batch.py  $L <work> --only 25,34                                      # the finished pieces of the chosen rows
+    python3 tools/reef_rock/batch.py  tools/reef_rock/heads_lagoon.json world_dress/lagoon_v8.json - - --swap new.json   # the layout with the new heads (a new version, never over the old)
+
+A row may say `rec` (its record is written by hand, path from this folder) or `drop` (the place has no rock of its own any more, and why). A record is
+the truth of a piece, not the seed: compose.py may change, so the record a piece was grown from is stored with it.
 
 - **site.py**: outline, height and coral seats of a rock's place, read from the layout and today's piece (two item numbers = one rock takes both places).
   It leaves `masses` empty: author them for a rock people look at, or let compose.py lay them out.
@@ -23,8 +27,8 @@ A whole lagoon, from `engine/godot` (heads_lagoon.json = one row per place: item
   neighbours different ones, or the outlines repeat. Left alone, proportion and seed pick. A head under 1 m mean radius is grown at bommie size and set down small.
 - **grow_head.py**: masses found and meet (coral growth, smooth unions), coral seats rise as broad low domes, the undercut is worn where the
   record says, joint blocks break off and leave plain faces, wear rounds only what sticks out; near the sand scour rounds everything, so the foot swells
-  out of it. Record keys worth knowing: `lip` (thinnest rock that lasts, m), `sand` (height of the sand in the piece's frame), `uneven` (relief of the
-  tops, half a metre and up), `knoll` (the same at hand size), `undercut` / `notches`, `dip` (tilt of the beds). `--cell 0.02` is the quick try (40 s).
+  out of it. Record keys worth knowing: `lip` (thinnest skin that lasts, m), `snap` (a wing thinner than this breaks off; ordinary edges keep their shape), `sand` (height of the sand in the piece's frame), `uneven` (relief of the
+  tops, half a metre and up), `knoll` (the same at hand size), `joints.plane` and `joints.swell` (broad worn planes on the tops), `late` on a mass (added without shifting the random draws of the others), `undercut` / `notches`, `dip` (tilt of the beds). `--cell 0.02` is the quick try (40 s).
 - **finish_head.py**: 30,000 triangles, watertight, normals from the field, colour by zones of light (sun, wall, deep), few crust families, pits,
   bites; `_TRI` collision skin of about 3,000 triangles inside the piece.
 - **check_head.py**: high points, longest straight top edge, undercut, seats, footprint, mesh, collision.
