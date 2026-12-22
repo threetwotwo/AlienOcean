@@ -322,8 +322,7 @@ const GROUND_MASK := 1
 ## ground, everything but the hard-seated colonies and the grass is seated on that (LayeredFloor.LEVEL_GROUND), as are the cameras.
 var layered_floor := {}
 ## Before build(). The painted sand film at a ROCK's foot goes too (seat() leaves its seat_y unset): it is a level band over the level's ground, and
-## this floor has relief (under the key ledge the sand lies 15 cm lower, and the band hung over it as a pale wall). A coral keeps its film: it is seated
-## on the very ground its foot meets (22 Dec: without it the near staghorns went from cream to grey-teal, and a small brain coral showed bright orange).
+## this floor has relief (under the key ledge the sand lies 15 cm lower, and the band hung over it as a pale wall).
 func stand_on(stamp: Dictionary) -> void:
 	layered_floor = stamp
 
