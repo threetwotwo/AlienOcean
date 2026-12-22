@@ -18,7 +18,7 @@ const C = require(process.env.COLONY_JS || PF + '/life/colony_maker/colony.js');
 const args = process.argv.slice(2), oi = args.indexOf('--out'), out = args[oi + 1], grows = args.filter((a, i) => i !== oi && i !== oi + 1);
 const AGE_MAX = +(process.env.AGE_MAX || 2.2);     // past this the maker's colonies stop widening (bake 5 Dec: D/W fell to 0.2-0.7 at age 2.8-20)
 const TILTS = [0, 45, 90], DRAW = 1.17, CLASS_Q = +(process.env.CLASS_Q || 1.56), MAX_CLASSES = +(process.env.MAX_CLASSES || 5);
-const MAKER = { plate: 'table', boulder: 'boulder_grown' };
+const MAKER = { plate: 'table', boulder: 'boulder_grown', pillar: 'cathedral_spire' };     // pillar (22 Dec) = the maker's tapered cathedral_spire record (v86+), under its own name so the lagoon's placed cathedral_spire (v85) meshes stay as they are
 const SITE = require('./bake_kinds_site.json');    // [depth m, light, flow] per kind (shared with measure_tiers.js)
 const tiltOf = nz => { const a = Math.acos(Math.max(-1, Math.min(1, nz))) * 180 / Math.PI; return TILTS.reduce((b, t) => Math.abs(t - a) < Math.abs(b - a) ? t : b, TILTS[0]); };
 const widths = {};

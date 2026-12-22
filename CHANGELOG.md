@@ -32,6 +32,11 @@ day the milestone was reached.
 - Schools swim without bones: the share and each vertex's distance behind its ray's root ride in COLOR_0 G and B of the fins, and creature_school.gdshader adds the same lean. Exports without the channel (all shipped today) draw as before; the trevally re-ships with the next maker lever.
 - A pectoral whose insertion would not widen when asked was rebuilt for ever: the needlefish never finished building (fins.paired_sheet). Fixed; the board now also survives a stuck species.
 - Open: the moorish idol fails RG4 (lean 0.24 under 0.35): its record files the streamer, a spine in life, as a soft ray.
+## Lagoon reef v100: middle-size corals (22 Dec, reef life)
+- cells_lagoon_v8 = v100: v098b + 16 colonies about 30 to 70 cm in mint, sage, teal, lilac and cream on the focal stack (5), the far-left rock (6) and the gate's left wall (5). Won the blind in-game pair on key, wide and gate in both runs. Six wall_whip meshes added to the lock. Supersedes v098b (store cells_lagoon_v8_v098b/).
+
+## Reef kit: tapered pillar and tiered table (22 Dec, reef life)
+- bake_kinds.js grows two more kinds from colony_v99.js: `pillar` (the maker's tapered cathedral_spire, flat seats only) and `tiered_table` (one large size on flat seats, two sizes on slopes). 12 meshes, added beside the 401 in lib_v8e; the v098b reef rebuilt with the larger kit gives a byte-identical GLB. Nothing uses them in game yet. Pack: plans/reef_life/lagoon_v8/lib_v8e_add_pillar_tiered.tgz.
 
 ## Reef tools: which colony covers which pixel (22 Dec, reef life)
 - build_cells.gd --glb_rows <json> lists the colony behind every triangle of the reef GLB; tools/reef/cam_share.py casts one ray per pixel of a manifest camera against that GLB and the rock and gives each colony's true share of the frame. No game change. First use: Blender reef v077 vs game lock v098b in the key view, 7.2 % vs 5.4 % of the frame (project files plans/look/keyframe_parity_dec22/reef_diff_v077_v098b.md). It replaces the ellipsoid estimate of 20 Dec, which had the order the wrong way round.
