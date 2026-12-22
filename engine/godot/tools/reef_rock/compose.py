@@ -44,11 +44,11 @@ def quiet(site, seed, rot, open_, form):
     for i, (top, r, off, side, z0, kd) in enumerate(Q['masses']):
         j = rng.uniform(-1, 1, 5); a = face + s * math.radians(side + 22 * j[0]); r_ = r * Rm * (1 + .06 * j[1]); st = H * top * (1 + (.07 * j[2] if 0 < top < .97 else .02 * j[2])); d = off * rim(a) * (1 + .25 * j[3]); dome = (.20 + .06 * j[4]) * r_
         M.append(dict(id=('the mass', 'second', 'third')[i], at=[round(d * math.cos(a), 2), round(d * math.sin(a), 2)], r=round(r_, 2), stand=round(st - dome, 2), n=6 if i == 0 else 5, z=round(H * z0, 2), ku=round(max(1.1, 1.2 * (st - H * z0) / r_), 2), kd=kd, rim=round(.17 * k, 3), dish=round(-dome, 3), clone=900))
-    deg = lambda x: round(math.degrees(face + s * math.radians(x))) % 360; z, dp, side = Q['under']; cut = dp * Rm; t = rng.uniform(.05, .10); ta = face + s * rng.uniform(1.2, 2.6)
-    return dict(site, seed=seed, form=form, masses=M, undercut=dict(z=round(z * H, 2), depth=round(min(.75, cut), 2), az=deg(side), sill=round(min(.40, .22 * H), 2), back=.2),
+    deg = lambda x: round(math.degrees(face + s * math.radians(x))) % 360; z, dp, side = Q['under']; cut = dp * Rm; t = rng.uniform(.10, .20); ta = face + s * rng.uniform(1.2, 2.6)   # beds lie clearly tilted: a level crease right round makes a lid on a pot
+    return dict(site, seed=seed, form=form, masses=M, undercut=dict(z=round(z * H, 2), depth=round(min(.75, cut), 2), az=deg(side), sill=round(min(.40, .22 * H), 2), back=.03),
         notches=[dict(z=.16, depth=.10, az=0, sill=.10, back=1.0)], breaks=[],
         dip=[round(-t * math.cos(ta), 3), round(-t * math.sin(ta), 3)], warp=.09, uneven=round(.26 * min(1.2, max(.6, Rm / 1.4)), 3), knoll=.05, lip=.10, snap=.20, hollow=.03, foot_n=8, wear_m=.014, small=dict(juveniles=[0, [0, 0]], spalls=[0, [0, 0]], bores=[0, [2, 4]]),
-        cracks=dict(deep=.05, wide=.016), joints=dict(size=round(.95 * max(.6, k), 2), tall=round(.55 * max(.6, k), 2), bite=.45, step=.04, keep=.12, plane=.6, swell=.5, **{'from': .05}))
+        cracks=dict(deep=.05, wide=.018), pits=dict(deep=.55, sizes=[round(q * max(.6, k), 3) for q in (.30, .17, .10)]), joints=dict(size=round(.95 * max(.6, k), 2), tall=round(.55 * max(.6, k), 2), bite=.45, step=.04, keep=.12, plane=.6, swell=.5, **{'from': .05}))
 
 
 def form_of(top, r, seed=0):
