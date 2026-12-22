@@ -23,8 +23,6 @@ uniform float roughness_base : hint_range(0.0, 1.0) = 0.92;
 uniform float caustic_strength : hint_range(0.0, 3.0) = 1.0;   // Unreal's NetK: x the saved net strength (1 = the Unreal picture)
 #include "res://look/sediment_skirt.gdshaderinc"
 #include "res://look/style_light.gdshaderinc"
-#include "res://look/water_sway.gdshaderinc"   // sea fans: sway_tau > 0 on their own material (dress_cell)
-instance uniform float sway_h = 1.0;   // m: the colony's height
 varying vec3 wpos;
 varying float v_sheet;
 uniform float sheet_k = 0.0;       // 1 on sea fan pieces (dress_cell): vertices painted with COLOR.a 0.5 are the colony's membrane (colony.js v79 sheet)
@@ -81,10 +79,6 @@ void vertex() {
 	}
 	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	wnorm = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
-	if (sway_tau > 0.0) {
-		vec3 sw = colony_sway(wpos, MODEL_MATRIX[3].xyz, sway_h, sway_tau);
-		wpos += sw; VERTEX += inverse(mat3(MODEL_MATRIX)) * sw;
-	}
 	PORT_VIEW(wpos);   // seen through a window from air: drawn where the bent light shows it (look/port_view.gdshaderinc)
 }
 void fragment() {

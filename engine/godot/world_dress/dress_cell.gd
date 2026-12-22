@@ -18,7 +18,6 @@ var cache := {}              # piece -> generated scene (template)
 var stats := {"items": 0, "tris": 0, "hulls": 0, "concave": 0, "soft": 0, "missing": []}
 var _seabed: ShaderMaterial
 var _sheet_mat: ShaderMaterial = null
-const FAN_TAU := 0.7      # s: a sea fan's horny branches are stiff, so it nods with the swell and springs back sooner than a seagrass blade (3 s)
 var _space: PhysicsDirectSpaceState3D = null
 var _excl: Array = []
 var _cam_ground := {}        # cam name -> [sand y under at, sand y under look] (seat() fills it)
@@ -230,7 +229,7 @@ func _material_for(kind: String, p := "") -> Material:
 		if ground_material: return ground_material
 		var m := _seabed.duplicate(); m.set_shader_parameter("sand_lock", 1.0); m.set_shader_parameter("skirt_k", 0.0); return m
 	if p.begins_with("kf_fan"):   # sea fans: membrane vertices (COLOR.a 0.5, kf_paint from colony.js v79 sheet) get back-light transmission
-		if _sheet_mat == null: _sheet_mat = _seabed.duplicate(); _sheet_mat.set_shader_parameter("sheet_k", 1.0); WaterSway.join(_sheet_mat, FAN_TAU)
+		if _sheet_mat == null: _sheet_mat = _seabed.duplicate(); _sheet_mat.set_shader_parameter("sheet_k", 1.0)
 		return _sheet_mat
 	return _seabed
 
@@ -299,8 +298,6 @@ func _add(it: Dictionary, p: String) -> void:
 			for si in vis.mesh.get_surface_count(): vis.set_surface_override_material(si, mat)
 			if kind == "skirt" and seam and vis.mesh is ArrayMesh and (vis.mesh.surface_get_format(0) & Mesh.ARRAY_FORMAT_TEX_UV2) != 0:
 				vis.set_instance_shader_parameter("contact_k", 1.0)   # the skirt's UV2.x contact shade; a skirt without UV2 (older export) stays unshaded, never black
-			if mat == _sheet_mat and mat != null:
-				var vb := xf * vis.mesh.get_aabb(); vis.set_instance_shader_parameter("sway_h", maxf(vb.end.y * s, 0.05))   # its height over its foot (m)
 			holder.add_child(vis); stats.tris += vis.mesh.get_faces().size() / 3
 			if kind == "grass":   # soft volume: the tile's own box (swim-through)
 				var cs := CollisionShape3D.new(); var bx := BoxShape3D.new(); var bb: AABB = vis.mesh.get_aabb()
@@ -374,11 +371,7 @@ func seat(space: PhysicsDirectSpaceState3D, sink := 0.015) -> Dictionary:
 			var uy: float = under.position.y + float(moved.get(under.rid, 0.0))
 			if uy > gy: gy = uy; hit = under
 		var dy := (gy - sink - bb.position.y) if keep else (gy + float(e.item.at[2]) - h.global_position.y)
-		# the sand it was seated on, for the sediment skirt. A piece that rests on rock has no sand to settle on it (22 Dec: every lagoon
-		# coral stands on a rock head, and the lowest 12-24 cm of each, up to half a small colony, was painted sand). The built floor
-		# brings its own sand up to the rocks' feet
-		e["on_sand"] = Substrate.is_soft(hit.collider, hit.position)
-		if e.on_sand and e.kind != "skirt" and e.kind != "grass" and (layered_floor.is_empty() or e.kind != "rock"):
+		if e.kind != "skirt" and e.kind != "grass" and (layered_floor.is_empty() or e.kind != "rock"):   # the sand it was seated on, for the sediment skirt
 			for mi in h.find_children("*", "MeshInstance3D", false, false): (mi as MeshInstance3D).set_instance_shader_parameter("seat_y", gy)
 		h.global_position.y += dy; rep.seated += 1; rep.dy.append(snappedf(dy, 0.001)); moved[h.get_node("Body").get_rid()] = dy
 		e["seat_rid"] = hit.rid; e["seat_probe"] = probe

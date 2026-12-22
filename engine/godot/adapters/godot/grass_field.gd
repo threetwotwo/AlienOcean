@@ -25,7 +25,9 @@ var tiles: Array = []               # [{src: MeshInstance3D, mmi: MultiMeshInsta
 var stats := {"tiles": 0, "blades": 0, "src_tris": 0, "tris": 0, "build_ms": 0.0}
 var girl_fn = null                  # Callable() -> Vector3 (her centre); null = no girl
 var girl_capsule_fn = null          # Callable() -> [centre, axis, half_len] (her body capsule); pushes at head, middle and feet
-var flow_sway := false              # the blades sway in the water's own current (WaterSway writes it), else on two fixed sines
+var flow: LagoonCurrent = null      # the water's own current; with time_fn set the blades sway in it (PlantSway), else on two fixed sines
+var time_fn := Callable()           # Callable() -> float: game time at this drawn frame (the clock the swimmer and the fish read the current on)
+var _sway: PlantSway = null
 const SWAY_TAU := 3.0               # s: how slowly a blade of stiffness 1 comes back to rest
 var current_dir := Vector2(0.8, 0.6)  # the meadow's comb direction (matches the shader's current_dir)
 var seat_mask := Substrate.GROUND_MASK   # physics layers the planting ray hits: the still world, never a swimmer
@@ -92,13 +94,11 @@ const STYLES := {
 				"tile_col_mix": 0.5, "saturation": 1.0, "min_px": 1.2, "thin_start": 8.0, "thin_end": 30.0, "tile_blades": 1.0, "blade_w": 0.014,
 				"up_mix": 0.5, "root_ao": 0.45, "backlight_tint": Color(0.30, 0.62, 0.36)}},
 	# tile2 (22 Dec, both critics on nemo_tile: twice the density, a dark cool base mass, less yellow): the shoots' younger leaves + a cooler green;
-	# 22 Dec, blind pair (6 of 8 for tile2): one bow from root to tip and a round strap end, no leaf thinner than min_px seen edge-on;
-	# the green was first tuned while half the leaves took the sand's warm light on a flipped normal (two_lit); under the right light it is 0.42 of that;
 	# seen from inside the meadow the blades stood on the sand on feet as wide as themselves: a sheath now narrows into it
-	"nemo_tile2": {"tile_blades": true, "root_taper": 0.6, "round_tip": true, "segs": 7, "bow": 1.2, "young": 1, "young_shade": Color(0.45, 0.50, 0.58), "tint": Color(0.42, 0.546, 0.819), "w": 0.014, "keep": 1.0, "n": [1, 1], "fan": 0.0, "gap": 0.0,
+	"nemo_tile2": {"tile_blades": true, "root_taper": 0.6, "young": 1, "young_shade": Color(0.45, 0.50, 0.58), "tint": Color(1.0, 1.3, 1.95), "w": 0.014, "keep": 1.0, "n": [1, 1], "fan": 0.0, "gap": 0.0,
 		"par": {"col_root": Color(0.506, 0.570, 0.473), "col_mid": Color(0.459, 0.594, 0.389), "col_tip": Color(0.519, 0.665, 0.414), "col_old": Color(0.519, 0.665, 0.414), "col_brown": Color(0.519, 0.665, 0.414), "col_margin": Color(0.50, 0.66, 0.46),
 				"tile_col_mix": 0.8, "saturation": 1.0, "min_px": 1.2, "thin_start": 8.0, "thin_end": 30.0, "tile_blades": 1.0, "blade_w": 0.014,
-				"up_mix": 0.5, "root_ao": 0.35, "bend_turn": 1.0, "edge_min": 1.0, "two_lit": 1.0, "tile_lum": 1.0, "blade_var": 0.9, "backlight_tint": Color(0.30, 0.62, 0.36)}},
+				"up_mix": 0.5, "root_ao": 0.35, "tile_lum": 1.0, "blade_var": 0.9, "backlight_tint": Color(0.30, 0.62, 0.36)}},
 }
 const DEFAULT_OF := {"nemo": "nemo_tile"}   # style A draws the tiles' own blades (22 Dec, won blind in key, wide and gate, both runs)
 ## AO_GRASS_STYLE names an entry of STYLES as it is: nemo = the straps before 22 Dec (the way back), or a trial variant judged blind
@@ -119,15 +119,14 @@ func _tile_blades(mi: MeshInstance3D) -> Array:
 		out.append([xf * Vector3(r[0], r[1], r[2]) - Vector3(0, 0.02, 0), Vector2(d.x, d.z).normalized(), float(r[5]) * s, float(r[6]), float(r[7]) * s, Color(r[8], r[9], r[10])])
 	return out
 
-const TIP_H := 0.985            # round_tip: the last row before the end, about half a blade width under it, so the strap ends round
-static func blade_mesh(segments := 6, blade_w := BLADE_W, root_taper := 0.0, round_tip := false) -> ArrayMesh:
+static func blade_mesh(segments := 6, blade_w := BLADE_W, root_taper := 0.0) -> ArrayMesh:
 	## one blade, 1 m tall (scaled per instance), BLADE_W wide at the root tapering to a point; a slight natural curl forward.
 	## UV.y = 0 root .. 1 tip (the shader's height share); UV.x = 0 / 1 on the two edges (pale leaf margins).
 	var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var rows := []
 	for i in segments + 1:
-		var h := float(i) / segments if not round_tip else (float(i) / (segments - 1) * TIP_H if i < segments else 1.0)
-		var w := blade_w * (1.0 - 0.15 * h) * (1.0 if i < segments else (0.45 if round_tip else 0.75))   # strap end, not a point: points read sharp and go sub-pixel
+		var h := float(i) / segments
+		var w := blade_w * (1.0 - 0.15 * h) * (1.0 if i < segments else 0.75)   # strap end, not a point: points read sharp and go sub-pixel
 		if root_taper > 0.0 and i == 0: w *= 1.0 - root_taper   # a sheath narrowing into the sand (blind A11: "card-cut squared blade bases")
 		rows.append([h, w, 0.16 * h * h])
 	for i in segments:
@@ -147,9 +146,8 @@ func adopt(root: Node) -> void:
 	var t0 := Time.get_ticks_usec()
 	if material == null:
 		material = ShaderMaterial.new(); material.shader = load(SHADER)
-	if flow_sway: WaterSway.join(material, SWAY_TAU)
-	var segs := int(style.get("segs", 8 if style.has("tile_blades") else 6))   # the long bent blades need two more steps to read as a curve
-	var blade := blade_mesh(segs, float(style.get("w", BLADE_W)), float(style.get("root_taper", 0.0)), style.has("round_tip"))
+	var segs := 8 if style.has("tile_blades") else 6   # the long bent blades need two more steps to read as a curve
+	var blade := blade_mesh(segs, float(style.get("w", BLADE_W)), float(style.get("root_taper", 0.0)))
 	for k in style.get("par", {}): material.set_shader_parameter(k, style.par[k])
 	for mi in root.find_children("*", "MeshInstance3D", true, false):
 		if not "seagrass" in String(mi.name).to_lower() or not mi.visible or mi.mesh == null: continue
@@ -162,7 +160,6 @@ func adopt(root: Node) -> void:
 		var cur := Vector2(current_dir.x, current_dir.y).normalized()
 		var yaw_cur := atan2(cur.x, cur.y)             # the blade curls toward local +z; yaw so +z points down the current
 		var leaves := []
-		var bow := float(style.get("bow", 1.0))   # bend_turn 1 spreads the turn over the whole leaf, so its end leans further for the same lean overall
 		for r in own:
 			var b := Basis(Vector3.UP, atan2(r[1].x, r[1].y)).scaled_local(Vector3(r[4] / float(style.w), r[2], 1.0))   # +z down the blade's own comb
 			var tint: Color = style.get("tint", Color(1, 1, 1))
@@ -175,8 +172,8 @@ func adopt(root: Node) -> void:
 				var yo := Vector3(_rng.randf_range(-0.035, 0.035), 0.0, _rng.randf_range(-0.035, 0.035))
 				var yb := Basis(Vector3.UP, atan2(yd.x, yd.y)).scaled_local(Vector3(r[4] * 0.95 / float(style.w), yl, 1.0))
 				var ys: Color = style.get("young_shade", Color(0.6, 0.6, 0.6))
-				leaves.append([Transform3D(yb, r[0] + yo), Color(c0.r * ys.r, c0.g * ys.g, c0.b * ys.b), Color(_f32(_rng.randf() * TAU), _rng.randf_range(0.8, 1.25), minf(r[3] * 0.8 * bow, 1.5), yl)])
-			leaves.append([Transform3D(b, r[0]), c0, Color(_f32(_rng.randf() * TAU), _rng.randf_range(0.8, 1.25), minf(r[3] * bow, 1.5), r[2])])
+				leaves.append([Transform3D(yb, r[0] + yo), Color(c0.r * ys.r, c0.g * ys.g, c0.b * ys.b), Color(_f32(_rng.randf() * TAU), _rng.randf_range(0.8, 1.25), r[3] * 0.8, yl)])
+			leaves.append([Transform3D(b, r[0]), c0, Color(_f32(_rng.randf() * TAU), _rng.randf_range(0.8, 1.25), r[3], r[2])])
 		for r in roots:
 			if not style.is_empty() and _rng.randf() > float(style.keep): continue   # style clumps: fewer roots, more leaves each
 			var p: Vector3 = r[0] + Vector3(_rng.randf_range(-0.015, 0.015), 0.0, _rng.randf_range(-0.015, 0.015))
@@ -363,13 +360,13 @@ static func _fill(mm: MultiMesh, leaves: Array, idx: PackedInt32Array) -> void:
 ## look/seagrass.gdshader's tile-blade curve on the CPU, for the jitter check (tests/test_grass_jitter.gd compares the two sources'
 ## numbers): the bend a blade has turned through at height share h, and where that puts a blade of length 1 (x, up, z).
 const BEND_TURN := 0.6
-static func bend_dir(b: Vector2, h: float, turn := BEND_TURN) -> Vector3:
-	var a := 1.0 - minf(h / turn, 1.0)
+static func bend_dir(b: Vector2, h: float) -> Vector3:
+	var a := 1.0 - minf(h / BEND_TURN, 1.0)
 	var m := b.length(); var t := m * (1.0 - a * a)
 	var xz := b * (sin(t) / m) if m > 1e-5 else Vector2.ZERO
 	return Vector3(xz.x, cos(t), xz.y)
-static func bend_pos(b: Vector2, h: float, turn := BEND_TURN) -> Vector3:
-	return h * (0.173927 * (bend_dir(b, h * 0.069432, turn) + bend_dir(b, h * 0.930568, turn)) + 0.326073 * (bend_dir(b, h * 0.330009, turn) + bend_dir(b, h * 0.669991, turn)))
+static func bend_pos(b: Vector2, h: float) -> Vector3:
+	return h * (0.173927 * (bend_dir(b, h * 0.069432) + bend_dir(b, h * 0.930568)) + 0.326073 * (bend_dir(b, h * 0.330009) + bend_dir(b, h * 0.669991)))
 static func bend_limit(b: Vector2) -> Vector2:
 	var m := b.length()
 	return b * ((1.2 + 0.35 * tanh((m - 1.2) / 0.35)) / m) if m > 1.2 else b
@@ -388,11 +385,10 @@ func _measure_jitter(arr: Array, delta: float) -> void:
 	var offs := PackedVector3Array()
 	var tb := style.has("tile_blades")
 	var L := 0.85 if tb else 0.6                                  # the probe blade: a median tile blade, or a strap
-	var turn := float(style.get("par", {}).get("bend_turn", BEND_TURN))
-	var rest := current_dir.normalized() * 0.95 * float(style.get("bow", 1.0)) if tb else Vector2.ZERO   # a median tile blade's own bend (rad)
+	var rest := current_dir.normalized() * 0.95 if tb else Vector2.ZERO   # a median tile blade's own bend (rad)
 	for k in 9:
 		var pr := _probe_o + Vector3((k % 3 - 1) * 0.35, -0.3, (k / 3 - 1) * 0.35)
-		var tip := pr + (bend_pos(rest, 1.0, turn) * L if tb else Vector3(0, L, 0))
+		var tip := pr + (bend_pos(rest, 1.0) * L if tb else Vector3(0, L, 0))
 		var off := Vector2.ZERO
 		for v in arr:
 			if v.w <= 0.0: continue
@@ -402,7 +398,7 @@ func _measure_jitter(arr: Array, delta: float) -> void:
 			var dl := Vector2(d.x, d.z).length()
 			if sk > 0.0: off += Vector2(d.x, d.z) / sqrt(dl * dl + 0.0225) * sk * sk * (3.0 - 2.0 * sk) * L * 1.6 * clampf(v.w / 0.3, 0.0, 1.0)
 		if tb:
-			offs.append(bend_pos(bend_limit(rest + off / (0.75 * L)), 1.0, turn) * L)   # where the shader puts this blade's tip
+			offs.append(bend_pos(bend_limit(rest + off / (0.75 * L)), 1.0) * L)   # where the shader puts this blade's tip
 			continue
 		var ol := off.length(); var cap := 0.92 * L
 		if ol > 1e-6: off *= cap * tanh(ol / cap) / ol
@@ -454,6 +450,10 @@ func _process(delta: float) -> void:
 	if not enabled or material == null: return
 	var tp := Time.get_ticks_usec()
 	_t += delta
+	if flow != null and time_fn.is_valid():
+		if _sway == null: _sway = PlantSway.new(flow); material.set_shader_parameter("sway_tau", SWAY_TAU)
+		var u := _sway.uniforms(time_fn.call())
+		material.set_shader_parameter("sway_k", u[0]); material.set_shader_parameter("sway_u", u[1]); material.set_shader_parameter("sway_mean", u[2])
 	var arr := []
 	# the girl now and her fading trail
 	if girl_fn != null:
