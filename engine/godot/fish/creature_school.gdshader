@@ -227,9 +227,10 @@ uniform float mirror_lobe = 0.0;
 uniform float mir_spread_open = 0.0;
 uniform float mirror_lobe_px = 1.0;
 uniform float mirror_lobe_small = 0.0;
-varying float cl_tone;
-varying float cl_finfl;
-varying float cl_over;
+varying vec3 cl_pack;                    // (three in one: a shader has 32 slots in all and this one fills them)
+#define cl_tone cl_pack.x
+#define cl_finfl cl_pack.y
+#define cl_over cl_pack.z
 uniform float use_ao_tex = 0.0;
 varying float cs_back;
 uniform float env_s[16];
@@ -283,7 +284,66 @@ float lateral(float s, float ph, float U, float amp, float bend) {
 // sway their own root (COLOR.b = 1 - how far ahead it is, body lengths) had this many beats ago (extras swim.rig.median_sway); an export without the channel draws 1 = none
 uniform float fin_sway_delay = 0.125;
 
+// The head's bones without a skeleton (fish/head_motion.gd 0.1.0): the export's own weights ride in CUSTOM0 (jaw, throat bar, maxilla, premaxilla)
+// and CUSTOM1 (lip membrane at the corner, gill cover, the cover's lower fan), each turned as the maker's rig turns it (rig.py, pose_head.py,
+// head_clip.py), so an open mouth in a school is the mouth the maker's stress test passed. Which fish does what comes a texel a fish.
+uniform float head_on = 0.0;
+uniform sampler2D head_tex : filter_nearest, repeat_disable, hint_default_black;   // x = INSTANCE_ID, y = head_row: jaw, throat, cover, skull, 0 .. 1
+instance uniform int head_row = 0;
+uniform float eye_gaze = 0.0;           // the eye's own material: its pupil slides at most this far on the iris disc (share of the disc; 0 = no eye)
+varying flat vec2 cl_gaze;
+uniform vec4 head_far = vec4(0.0);      // each drive's reach (rad)
+uniform float hy_share = 0.0;           // the throat bar's turn a turn of the jaw
+uniform vec2 jaw_pv; uniform vec2 hy_pv; uniform vec2 mx_pv;
+uniform vec4 uj_table[17];              // the upper jaw over the gape, 0 .. full: maxilla turn, premaxilla turn (rad), its slide x, y
+uniform vec2 rc_table[17];              // the lip membrane at the corner: it turns with the jaw about mx_pv, then moves by x, y
+uniform vec3 cov_pv; uniform vec3 cov_ax; uniform vec3 fan_ax;   // the left cover (z < 0 here); the right one is its mirror
+uniform vec2 neck_p0; uniform vec2 neck_p1; uniform vec2 neck_share = vec2(1.0, 0.5); uniform vec3 neck_x;
+
+void turn2(inout vec3 v, inout vec3 n, inout vec3 t, vec2 p, float a) {
+	float c = cos(a), s = sin(a); mat2 m = mat2(vec2(c, s), vec2(-s, c));
+	v.xy = p + m * (v.xy - p); n.xy = m * n.xy; t.xy = m * t.xy;
+}
+
+vec3 turn3(vec3 d, vec3 u, float a) { return d * cos(a) + cross(u, d) * sin(a) + u * dot(d, u) * (1.0 - cos(a)); }
+
+void head_pose(inout vec3 V, inout vec3 N, inout vec3 T, vec4 w0, vec4 w1, vec4 d) {
+	float g = d.x * head_far.x; float wt = w0.x + w0.y + w0.z + w0.w + w1.x + w1.y + w1.z;
+	float x0 = V.x;
+	if (wt > 0.002) {
+		vec3 v = V * max(1.0 - wt, 0.0), n = N * max(1.0 - wt, 0.0), t = T * max(1.0 - wt, 0.0); vec3 a, b, c;
+		float q = clamp(d.x, 0.0, 1.0) * 16.0; int k = min(int(q), 15); vec4 uj = mix(uj_table[k], uj_table[k + 1], q - float(k));
+		if (w0.x > 0.0) { a = V; b = N; c = T; turn2(a, b, c, jaw_pv, g); v += w0.x * a; n += w0.x * b; t += w0.x * c; }
+		if (w0.y > 0.0) { a = V; b = N; c = T; turn2(a, b, c, hy_pv, hy_share * g + head_far.y * d.y); v += w0.y * a; n += w0.y * b; t += w0.y * c; }
+		if (w0.z > 0.0) { a = V; b = N; c = T; turn2(a, b, c, mx_pv, uj.x); v += w0.z * a; n += w0.z * b; t += w0.z * c; }
+		if (w0.w > 0.0) { a = V; b = N; c = T; turn2(a, b, c, mx_pv, uj.y); a.xy += uj.zw; v += w0.w * a; n += w0.w * b; t += w0.w * c; }
+		if (w1.x > 0.0) { a = V; b = N; c = T; turn2(a, b, c, mx_pv, g); a.xy += mix(rc_table[k], rc_table[k + 1], q - float(k)); v += w1.x * a; n += w1.x * b; t += w1.x * c; }
+		if (w1.y + w1.z > 0.0) {
+			vec3 m = vec3(1.0, 1.0, V.z * cov_pv.z < 0.0 ? -1.0 : 1.0); float e = d.z * head_far.z * m.z;      // mirrored about the middle: the axis' z and the turn change sign
+			vec3 p = cov_pv * m; vec3 u = cov_ax * m, f = fan_ax * m;
+			v += w1.y * (p + turn3(V - p, u, e)) + w1.z * (p + turn3(V - p, f, e));
+			n += w1.y * turn3(N, u, e) + w1.z * turn3(N, f, e); t += w1.y * turn3(T, u, e) + w1.z * turn3(T, f, e);
+		}
+		V = v; N = normalize(n); T = normalize(t);
+	}
+	if (d.w > 0.0) {      // the head lifts on the neck, all that rides on it with it
+		float up = d.w * head_far.w;
+		float k0 = clamp((x0 - neck_x.y) / (neck_x.x - neck_x.y), 0.0, 1.0), k1 = min(clamp((x0 - neck_x.z) / (neck_x.y - neck_x.z), 0.0, 1.0), 1.0 - k0);
+		vec3 a = V, b = N, c = T, e = V, f = N, i = T;
+		turn2(a, b, c, neck_p1, neck_share.y * up);
+		turn2(e, f, i, neck_p0, (neck_share.x - neck_share.y) * up); turn2(e, f, i, neck_p1, neck_share.y * up);
+		float r = 1.0 - k0 - k1; V = r * V + k1 * a + k0 * e; N = normalize(r * N + k1 * b + k0 * f); T = normalize(r * T + k1 * c + k0 * i);
+	}
+}
+
 void vertex() {
+	float s = 0.5 - VERTEX.x;      // (the place along the body at rest: a moving jaw keeps its place in the swim wave)
+	cl_gaze = vec2(0.0);
+	if (head_on > 0.5) {
+		if (eye_gaze > 0.0) { vec4 gz = texelFetch(head_tex, ivec2(INSTANCE_ID, head_row + 5), 0); cl_gaze = eye_gaze * (VERTEX.z > 0.0 ? gz.xy : gz.zw); }
+		vec4 hd = texelFetch(head_tex, ivec2(INSTANCE_ID, head_row), 0);
+		if (hd.x + hd.y + hd.z + hd.w > 0.0) { vec3 hv = VERTEX, hn = NORMAL, ht = TANGENT; head_pose(hv, hn, ht, CUSTOM0, CUSTOM1, hd); VERTEX = hv; NORMAL = hn; TANGENT = ht; }
+	}
 	cs_back = smoothstep(back_lo, back_hi, normalize(NORMAL).y) * countershade;
 	cl_up = smoothstep(-0.1, 0.6, normalize(NORMAL).y);
 	cl_flank = smoothstep(flank_lo.x, flank_lo.y, normalize(NORMAL).y) * (1.0 - smoothstep(flank_hi.x, flank_hi.y, normalize(NORMAL).y));
@@ -291,7 +351,6 @@ void vertex() {
 	cl_tone = 1.0 + tone_spread * (2.0 * sc_hash - 1.0);
 	cl_over = smoothstep(fin_flank_y.x, fin_flank_y.y, VERTEX.y) * smoothstep(fin_flank_x.x, fin_flank_x.y, VERTEX.x); cl_finfl = fin_flank * cl_over;
 	cl_belly = belly_fin > 0.0 ? smoothstep(belly_y.x, belly_y.y, VERTEX.y) : smoothstep(belly_ny.x, belly_ny.y, normalize(NORMAL).y);
-	float s = 0.5 - VERTEX.x;
 	float ph = INSTANCE_CUSTOM.r;
 	float U = INSTANCE_CUSTOM.g;
 	float bend = INSTANCE_CUSTOM.b;
@@ -322,7 +381,9 @@ void vertex() {
 
 void fragment() {
 	vec4 col = albedo;
-	if (use_albedo_tex > 0.5) col *= texture(albedo_tex, UV, tex_bias + px_small_bias * cl_small);
+	// a turned eyeball: the pupil slides on its disc, the iris narrows on the side it looks to, the rim stays in its socket
+	vec2 uv = UV; if (eye_gaze > 0.0) uv -= cl_gaze * vec2(1.0, -1.0) * (1.0 - smoothstep(0.34, 0.46, length(UV - 0.5)));
+	if (use_albedo_tex > 0.5) col *= texture(albedo_tex, uv, tex_bias + px_small_bias * cl_small);
 	ALPHA = alpha_mode == 0 ? 1.0 : (alpha_mode == 1 ? step(alpha_cut, col.a) : col.a);
 	ALPHA_HASH_SCALE = 1.0;
 	BACKLIGHT = backlight_rgb;
@@ -332,7 +393,7 @@ void fragment() {
 	ALBEDO = mix(mix(col.rgb, flank_colour * dot(col.rgb, vec3(0.333)) / 0.743, flank_silver), back_colour, cs_back);
 	ALBEDO *= cl_tone;   // round A7: each fish its own value (tone_spread)
 	float m = metallic; float r = roughness;
-	if (use_mr_tex > 0.5) { m *= texture(metallic_tex, UV, tex_bias + px_small_bias * cl_small).b; r *= texture(roughness_tex, UV, tex_bias + px_small_bias * cl_small).g; }
+	if (use_mr_tex > 0.5) { m *= texture(metallic_tex, uv, tex_bias + px_small_bias * cl_small).b; r *= texture(roughness_tex, uv, tex_bias + px_small_bias * cl_small).g; }
 	METALLIC = m;
 	ROUGHNESS = r;
 	float aa_a2 = 0.0;   // px_aa: the normal's spread in this pixel as GGX alpha^2 (0 = off)

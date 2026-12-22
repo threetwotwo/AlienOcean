@@ -34,6 +34,10 @@ def soften(C, w, pins, it=SOFTEN_IT, tags=None):
 HINGE = 3.0                 # DEFAULT: the corner blends over this many times the gap it must take up (gape x rictus-to-joint)
 HINGE_MIN = 0.009           # DEFAULT: and never over less than three lip thicknesses (SL)
 HINGE_LIPS = 0.5            # DEFAULT: nor over more than this share of the mouth's length: the front of each lip is its jaw's
+CORNER_JAW = 0.9            # DEFAULT: the jaw's share at the corner itself. The lower lip lies on the dentary, a stiff bar, right back to the corner, and
+                            # the corner hangs from that bar; what stretches is the upper side, the fold between maxilla and jaw. Shared half
+                            # and half (22 Dec and before) the rear half of the lower lip lagged: a jaw bent like a banana (0.55 % SL, snapper)
+LOWER_BLEND = 0.12          # DEFAULT: ... and the lower lip is wholly the jaw's from this share of the mouth's length in front of the corner
 FAN = 45.0                  # DEFAULT: half-angle of the blend between rictus and joint (deg)
 FADE_START = 30.0           # DEFAULT: the jaw's fade below the joint starts no later than this angle from the jaw line (deg)
 FADE_PAST = 35.0            # DEFAULT: and ends this far past the ray its turn carries neither up nor down (deg; that ray leans forward of
@@ -42,6 +46,12 @@ FADE_PAST = 35.0            # DEFAULT: and ends this far past the ray its turn c
                             # out-lifted the bar (grouper and lionfish throats rose 0.56 % SL: GP2); 70 past the ray still lifted 0.1-0.4
                             # on seven fish; ended right on the ray (no bar) the mandible ridge folded (r8mouth/parked) and the stylized
                             # gape fell short of SR1 (batfish, glassy sweeper, porcupinefish)
+FLOOR_FROM = 0.8           # DEFAULT: ... starting this share of that length in front of the hypohyal
+FLOOR_RUN = 0.4            # DEFAULT: the jaw lets go of that floor over this share of the way from hypohyal to joint
+FLOOR_CHIN = (0.3, 1.2)     # DEFAULT: the chin is the jaw's own (its two halves are one bone there): the bar's floor grows in between these shares of the mouth's length,
+                            # one long slant from chin to throat (grown in over 0.38-0.6 it hung as a wall under the chin)
+FLOOR_SOFTEN = 2           # DEFAULT: neighbour-averaging passes over it
+FLOOR_WIDE = 0.8           # DEFAULT: ... within this share of the head's half width
 FADE_ROOM = 2.0           # DEFAULT: the fade is at least this many times wider than the narrowest that keeps a ring of throat skin in
                             # order at the stylized gape: skin at angle psi turns by g w(psi), and a smoothstep over a width D has slope 1.5 / D
                             # at most, so D > 1.5 g. (1.15 folded the throat at 45 deg of gape on trevally once the fade ended on the ray.)
@@ -63,8 +73,8 @@ def jaw_weights(C, V, rec, fade_end=None):
     the mouth tip to the jaw joint (the mandible): along it, and square to it toward the skull. The line from rictus to
     joint was the frame before; it is as short as 0.6 % SL and points anywhere (up, on the sweetlips and the blenny), and
     the whole field turned with it. The field is built round the two points of the hinge:
-      rictus   the upper lip stays (0), the lower lip goes (1), and they blend to 1/2 toward the corner over the length the
-               corner has to stretch (the real rictal fold has that much spare skin). A blend by column count was too short
+      rictus   the upper lip stays (0), the lower lip goes (1), and they blend to CORNER_JAW at the corner: the upper lip over the
+               length the corner has to stretch (the real rictal fold has that much spare skin), the lower lip over LOWER_BLEND. A blend by column count was too short
                on a sparse lower lip and too long on a dense one.
       between  rictus and joint the blend is a lens through both points (circle arcs), narrow at both ends. The skull side
                of it is taken across the jaw line: above the line from rictus to joint, and behind the joint above the jaw
@@ -95,12 +105,23 @@ def jaw_weights(C, V, rec, fade_end=None):
     # the blend stops short of the lip tips: the front of each lip belongs to its jaw. A joint far behind the rictus
     # (trevally: 5 % SL, as long as its mouth) asked for a blend longer than the mouth; the upper lip's tip then went 20 %
     # of the way down with the jaw and the lower lip's only 80 %: a snout that droops and a mouth that hardly opens.
-    w = 0.5 + (w - 0.5) * corner_blend(V, rec, J)
+    cb = corner_blend(V, rec, J); low = smooth(np.linalg.norm(a, axis=1) / (LOWER_BLEND * float(np.linalg.norm(R - ml[0])))); q = CORNER_JAW
+    w = np.where(w < 0.5, 2 * q * w, q + (1 - q) * (2 * w - 1)); w = q + (w - q) * np.where(up, cb, np.maximum(cb, low))
     ang = lambda q: (lambda p_: np.where(p_ < -90, p_ + 360, p_))(np.degrees(np.arctan2(-(q @ n), -(q @ e))))   # 0 toward the mouth tip, 90 below
     psi = ang(b); g2 = np.radians(rec.get('gape_deg', 30.0)) / 2
     end = float(ang(np.array([-np.sin(g2), -np.cos(g2)]))) + FADE_PAST if fade_end is None else float(fade_end)
     start = max(min(end - FADE_ROOM * 1.5 * gape_target(rec), FADE_START), 0.0)
     w = w * smooth((end - psi) / (end - start))
+    # the floor between the two halves of the jaw is not the jaw's: behind the hypohyal it hangs from the throat bar (hyoid_weights takes what
+    # is left here), and the jaw keeps its sides. Held by the jaw, whose drop runs out toward its joint, it stood up in a notch between
+    # chin and throat (GP3 0.7-0.8 % SL, snapper and grouper with a throat that drops)
+    if rec.get('hyoid') and C.get('rig_fault') != 'jaw_floor':
+        fr = hyoid_frame(rec)[1]; b_ = np.array(rec['outline']['bot']); lo = np.interp(P[:, 0], b_[:, 0], b_[:, 1]); mid_ = np.interp(P[:, 0], [R[0], J[0]] if J[0] > R[0] else [J[0], R[0] + 1e-9], [R[1], J[1]] if J[0] > R[0] else [J[1], R[1]])
+        w_ = np.array(rec['outline']['hw']); hw = np.interp(P[:, 0], w_[:, 0], w_[:, 1]); run = FLOOR_RUN * max(J[0] - fr[0], 0.02)
+        fl = (smooth((P[:, 0] - fr[0]) / run + FLOOR_FROM) * smooth(1.2 - np.abs(V[:, 2]) / np.maximum(FLOOR_WIDE * hw, 1e-4)) * smooth((mid_ - P[:, 1]) / np.maximum(0.8 * (mid_ - lo), 1e-4)))
+        lip = [v for row in O['mouth_rows'][:4 if O.get('lip_rows') else 2] + O['cavity_rows'][:O.get('mouth_lining_rows', 2)] for v in row]; fl[lip] = 0.0      # (the lips are the jaw's)
+        t_, r_ = float(ml[0][0]), float(R[0]); chin = smooth(((P[:, 0] - t_) / max(r_ - t_, 1e-6) - FLOOR_CHIN[0]) / (FLOOR_CHIN[1] - FLOOR_CHIN[0]))      # (a joint right on the mouth's corner brings the bar forward under the chin)
+        w = w * (1 - chin * soften(C, fl, lip, it=FLOOR_SOFTEN, tags=('body', 'mouth', 'cavity')))
     for row in O['cavity_rows'][1:O.get('mouth_lining_rows', 2)]: w[row] = w[O['cavity_rows'][0]]    # a lip's lining goes with its lip
     still = set(v for f, t in zip(C['faces'], C['ftag']) if t in ('eye', 'gill') for v in f)
     w[list(still)] = 0.0
@@ -193,10 +214,10 @@ def gape(V, w, joint, deg, hy=None, uj=None):
     """the mouth opened by deg: the jaw turns about its joint; with hy = (weights, pivot, share) the throat (hyoid) bar turns
     with it about its own rear end by share x deg (linear blend skinning of both bones, as the export rig does it); with
     uj = pose_head.upper_jaw_rig(...) the maxilla turns and the premaxilla slides forward and down (EXP-HEAD-1)."""
-    if uj is not None and uj[2].get('jaw_out') is not None: w = w - uj[2]['jaw_out']       # what the lip membrane takes from the jaw (pose_head)
+    keep = 1.0 if uj is None else uj[2]['keep']; w = w * keep       # what the upper jaw and the lip membrane leave (pose_head)
     P = V + w[:, None] * (_turn(V, joint, deg) - V)
     if hy is not None:
-        wh, pv, k = hy; P = P + wh[:, None] * (_turn(V, pv, k * deg) - V)
+        wh, pv, k = hy; P = P + (wh * keep)[:, None] * (_turn(V, pv, k * deg) - V)
     if uj is not None:
         from .pose_head import apply as _uj_apply
         P = P + _uj_apply(V, uj, deg)
@@ -211,14 +232,19 @@ def gape(V, w, joint, deg, hy=None, uj=None):
 # the throat behind the joint rose 0.5-0.8 % SL at the real gape). The hyoid carries that floor down instead.
 HYOID_UP = 1.0      # DEFAULT: the bar's weight fades in below the jaw's divide carried on to the bar's pivot over this share of the
                     # bar's front-to-joint distance (0 on the divide: the cheek and the skull side never go with the floor)
-HYOID_BACK = 0.35   # DEFAULT: and runs out toward its pivot over this share of the bar's length (0 at the pivot: the turn itself
+HYOID_SKIN = 0.85   # DEFAULT: ... and over no more than this share of the way down to the throat's underside
+HYOID_GIRDLE = 0.35  # DEFAULT, own guess, judged against open-mouth photos (hyoid_frame)
+HYOID_BACK = 0.8   # DEFAULT: and runs out toward its pivot over this share of the bar's length (0 at the pivot: the turn itself
                     # carries the floor less and less toward the pivot, drop = angle x distance; a fade centred on the pivot carried the
                     # floor behind it up into the gill passages, crossings)
 HYOID_FRONT = 0.35  # DEFAULT: the bar's weight runs out over this share of its length in front of the hypohyal (whole at it)
 
 
 def hyoid_frame(rec):
-    H = rec.get('hyoid') or {}; return np.array(H['pivot'], float), np.array(H['front'], float)
+    """(pivot, front) of the throat's floor. It does not end at the bar's own rear joint: behind it the floor goes on into the isthmus, and the
+    girdle the bar is pulled by swings back with it, so the floor bends down as one bag from chin to belly. Bent about the bar's rear joint
+    alone the bag stopped short in a step in front of it. The pivot lies HYOID_GIRDLE of the bar's length behind that joint."""
+    H = rec.get('hyoid') or {}; p, f = np.array(H['pivot'], float), np.array(H['front'], float); return p + HYOID_GIRDLE * (p - f), f
 
 
 def hyoid_share(C, rec):
@@ -252,6 +278,9 @@ def hyoid_weights(C, V, rec, jaw_w=None):
     # whole at the hypohyal and run out in front of it over HYOID_FRONT (ahead of it the chin is the jaw's; under the rami the
     # bar takes what the jaw leaves). Faded to 0 at the hypohyal itself, the bar and the jaw both let go of the throat behind
     # it (weights summing to 0.73 there): the open throat's outline had a notch where the floor met the jaw (export r11, GP3)
+    # and whole on the throat's underside, however shallow the head is there: that skin hangs from the bar (a low bar left it 0.3-0.45 of the
+    # turn on snapper and grouper: a throat that did not answer the mouth, Gary 22 Dec)
+    b_ = np.array(rec['outline']['bot']); room = np.interp(P[:, 0], kx[o], ky[o]) - np.interp(P[:, 0], b_[:, 0], b_[:, 1]); up = np.clip(HYOID_SKIN * room, 0.004, up)
     w = smooth(below / up) * smooth(along / (HYOID_BACK * bl)) * smooth((bl * (1 + HYOID_FRONT) - along) / (HYOID_FRONT * bl))
     still = set(v for f, t in zip(C['faces'], C['ftag']) if t == 'eye' for v in f)       # the lips: the jaw holds the lower lip whole, the bar takes only what it leaves
     w[list(still)] = 0.0
@@ -474,6 +503,11 @@ def stress(C, V, rec, gape_steps=None, flare_steps=(0, 10, 20), jaw_w=None, hyoi
         n = np.cross(P[T[:, 1]] - P[T[:, 0]], P[T[:, 2]] - P[T[:, 0]]); return n / (np.linalg.norm(n, axis=1, keepdims=True) + 1e-15)
     hair = set(v for ch in C.get('commissures', []) for v in ch)
     free = np.array([not (set(t) & hair) for t in T.tolist()])
+    # the lip membrane folds: as the corner slides forward along the lower jaw the skin at it doubles over behind the maxilla's end, as in the
+    # fish. Faces that turn over there (the corner's columns, two to each side) are counted apart ('folded'); anywhere else a flip is a fault
+    O = C['openings']; NT = len(O['mouth_rows'][0]); fold = set(row[j] for row in O['mouth_rows'][:-1] for j in range(len(row)) if len(row) == NT and abs((j if j <= NT // 2 else NT - j) - O['jr']) <= 2)
+    folds = np.array([set(t) <= fold for t in T.tolist()])
+    def flips(P): b = ((normals(P) * N0).sum(1) < 0) & free; return int((b & ~folds).sum()), int((b & folds).sum())
     N0 = normals(V); rims = [v for r in C['rolls'][2 + len(C.get('junctions', [])):-1] for v in r]
     out = dict(rest_crossings=n0, GP0_pass=n0 == 0, gape={}, flare={})
     wj = jaw_weights(C, V, rec) if jaw_w is None else jaw_w; wc = cover_weights(C, V, rec)
@@ -485,7 +519,7 @@ def stress(C, V, rec, gape_steps=None, flare_steps=(0, 10, 20), jaw_w=None, hyoi
     fan = cover_fan(C, V, rec, wc)                                 # the covers' fan as the export skins it (EXP-HEAD-1)
     for deg in gape_steps:
         P = gape(V, wj, C['openings']['jaw_joint'], deg, hyo, uj)
-        out['gape'][deg] = dict(new_crossings=new_pairs(P), flipped=int((((normals(P) * N0).sum(1) < 0) & free).sum()),
+        fl, fo = flips(P); out['gape'][deg] = dict(new_crossings=new_pairs(P), flipped=fl, folded=fo,
                                 eye_rim_drift_pctSL=round(float(np.abs(P[rims] - V[rims]).max()) * 100, 3) if rims else 0.0)
     for deg in flare_steps:
         P = flare_fan(V, fan, deg) if fan else flare(V, wc, C['openings']['opercle_hinge'], deg, zh, flare_apex(C))
