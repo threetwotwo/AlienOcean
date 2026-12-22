@@ -11,7 +11,9 @@ day the milestone was reached.
 - A species can carry its own art direction (record.style; the snapper's friendlier resting mouth, smile 0.4).
 - Stripes thinner than the growth pattern's own scale broke into dots: a coat can now hold its lines on their measured course from end to end, with pointed ends and a dark margin (grow_rd.js prepattern lines_hold, lines_taper, lines_edge).
 - A spiny fin starts with a short spine and the next ones grow (fins.py SPINE_FIRST): the first spine was the longest and the fin's front edge looked torn. Two joined back fins share one ray.
-- The tail's skin runs out over the fin as a rounded tongue (cage/template.py TAIL_TONGUE); the body ended in an upright edge.
+- The tail's skin runs out over the fin as a rounded tongue (form.py TAIL_LOBE); the body ended in an upright edge.
+- The throat hangs from the jaw: it drops with it, goes a few degrees further as the mouth fills, and tucks back as it shuts (head_clip.py THROAT_LOOSE); before it hung down like a pouch after the mouth had closed.
+- Fins can wear rims along their free edge and carry the coat's own bands (record paint.fins.<fin>.rims, run_on), and turn colour toward the edge (tip_lab). Coat stripes can be held to traced outlines. The clownfish (own ocellaris record) is the first to use them; the school has a "clownfish" record.
 - A school has a mood (a dress manifest's `mood`, core/m31_school/school_species.gd): the fish in the lagoon's arch swam like a drill on the open sea habit; idling they are looser, slower and each a little their own way (test S34).
 - Small reef fish (wrasse, sergeant major) go about their day close to level (pitch_max_deg 28, was 50): a lone wrasse stood on its nose in open water. New school species "snapper".
 - The sun's shine on fish skin takes water's small step, not air's (cl_f0 0.012 on fish, 0.04 elsewhere as before): no hard white blobs.

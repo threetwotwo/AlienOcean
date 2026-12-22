@@ -2426,3 +2426,24 @@ def test_the_lower_lip_is_the_jaws_to_the_corner(tmp_path):
     try: old = bend()
     finally: pose.CORNER_JAW, pose.LOWER_BLEND = q, l
     assert now < 0.003 and old > 1.5 * now, (now, old)
+
+
+def test_a_fin_wears_its_rims_and_the_coats_band(tmp_path):
+    """a fin's rims lie along its free edge from the edge inward, and a band of the coat that says so runs on over the fin that stands in it
+    (clownfish: a black rim, a white band from the stalk on to the tail's foot). Planted: the same fin without either is one colour."""
+    from creature_maker.record import adapt
+    from creature_maker.fins import build_fins, _poly_sd
+    from creature_maker.form import Form
+    assert np.allclose(_poly_sd([[0, 0], [1, 0], [1, 1], [0, 1]], np.array([[0.5, 0.5], [2.0, 0.5], [0.5, 0.9]])), [-0.5, 1.0, -0.1])
+
+    def tail(rims, band):
+        raw = json.load(open(REC)); P = raw['record']['paint']; P.setdefault('fins', {})['caudal'] = dict(lab=[60, 40, 60], translucent=False, **(dict(rims=[dict(w=0.03, lab=[6, 0, 0])]) if rims else {}))
+        P['marks'] = [dict(kind='grown', **{'class': 'bars'}, express='soft', spacing_SL=0.3, lab=[95, 0, 0], cells=dict(I=1.0), run_on=True,
+                           prepattern=dict(bars_s=[0.95], bars_w=[0.1], outlines=[[[0.9, -3], [1.03, -3], [1.03, 3], [0.9, 3]]], lines_hold=1))] if band else []
+        p = str(tmp_path / 'r.json'); json.dump(raw, open(p, 'w')); rec = adapt(p); form = Form(rec); f = build_fins(form, rec, str(tmp_path), tris_left=0)
+        from PIL import Image
+        A = np.asarray(Image.open(tmp_path / 'fin_base.png').convert('RGB'), float)[::-1]; uv = np.asarray(f['caudal']['UV'], float); (u0, v0), (u1, v1) = uv.min(0), uv.max(0); n = len(A)
+        at = lambda t: A[int((v0 + t * (v1 - v0)) * n), int((u0 + 0.155 * (u1 - u0)) * n)]
+        return at(0.98), at(0.6), at(0.12)
+    edge, mid, foot = tail(True, True); assert edge.max() < 60 and mid[0] > 1.5 * mid[2] and foot.min() > 150, (edge, mid, foot)
+    edge, mid, foot = tail(False, False); assert edge[0] > 100 and foot[0] > 1.3 * foot[2], (edge, mid, foot)
