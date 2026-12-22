@@ -190,16 +190,6 @@
   },
   {
    "ids": [
-    "reef cells"
-   ],
-   "owner": "reef life thread",
-   "why": "colonies grown, then thrown away by the cell builder",
-   "lost": {
-    "reef cells": {"S2 reef": 0.163}
-   }
-  },
-  {
-   "ids": [
     "ground_surface.gdshader"
    ],
    "owner": "sand thread",

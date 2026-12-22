@@ -63,26 +63,17 @@ func _init() -> void:
 
 func _run() -> void:
 	var sy := 2.4
-	var d := DressCell.new()
-	d.setup(String(args.manifest), String(args.pieces))
-	if d.manifest.is_empty(): push_error("no manifest"); quit(1); return
-	sy = float(d.manifest.get("water_z", 2.4))
-	var GAME := String(args.game) == "1"; var lag: Node3D = null; var fl: LayeredFloor = null
+	var GAME := String(args.game) == "1"; var gg: ReefGameGround = null; var d: DressCell
 	if GAME:
-		lag = Node3D.new(); root.add_child(lag); const TILES := "res://assets/world/lagoon_base"
-		for f in DirAccess.get_files_at(TILES):
-			if not f.begins_with("LG_floor") or not f.ends_with(".glb"): continue
-			var sc := GlbLoader.load_scene(TILES.path_join(f)); lag.add_child(sc)
-			for mi in sc.find_children("*", "MeshInstance3D", true, false): mi.create_trimesh_collision()
-		fl = LayeredFloor.lay(String(args.floor_pack) if String(args.floor_pack) != "" else LayeredFloor.DEFAULT_DIR, lag, d, null)
-		if fl == null: push_error("the floor pack does not fit this manifest"); quit(1); return
-		lag.add_child(d); d.build()
-		for e in d.items: e["y0"] = (e.node as Node3D).global_position.y
-		await physics_frame; await physics_frame
-		d.seat(root.get_world_3d().direct_space_state); fl.release(); await physics_frame; await physics_frame
+		gg = await ReefGameGround.build(self, String(args.manifest), String(args.pieces), String(args.floor_pack))
+		if gg == null: quit(1); return
+		d = gg.dress
 	else:
+		d = DressCell.new(); d.setup(String(args.manifest), String(args.pieces))
+		if d.manifest.is_empty(): push_error("no manifest"); quit(1); return
 		root.add_child(d)
 		d.build()
+	sy = float(d.manifest.get("water_z", 2.4))
 	var bx := []
 	if String(args.bounds) != "": bx = Array(String(args.bounds).split_floats(","))
 	else:
@@ -129,9 +120,9 @@ func _run() -> void:
 				idx.append_array([base, base + 1, base + 2])
 		return (idx.size() - k0) / 3
 	if GAME:
-		nz = 0; world_tris.call(fl, true)
-		for t in lag.get_children():
-			if t != d and t != fl and t != fl._hard: world_tris.call(t, true)     # the level's sand past the pack
+		nz = 0; world_tris.call(gg.floor_, true)
+		for t in gg.lagoon.get_children():
+			if t != d and t != gg.floor_ and t != gg.floor_._hard: world_tris.call(t, true)     # the level's sand past the pack
 	for j in nz:
 		for i in nx:
 			var p: Vector3 = sg.call(Vector3(x0 + i, 0.0, z0 + j)); pos.append_array([p.x, p.y, p.z])
@@ -172,9 +163,9 @@ func _run() -> void:
 			var k1 := tri_piece.size()
 			add_mesh.call(e); var k2 := idx.size() / 3 - rock_from; tri_piece.resize(k2)
 			for k in range(k1, k2): tri_piece[k] = pieces.size()
-			counts.rock_tris += k2 - k1; counts.rock_pieces += 1; pieces.append({"p": e.p, "dy": snappedf((e.node as Node3D).global_position.y - float(e.get("y0", (e.node as Node3D).global_position.y)), 0.0001)})
+			counts.rock_tris += k2 - k1; counts.rock_pieces += 1; pieces.append({"p": e.p, "dy": snappedf((e.node as Node3D).global_position.y - float(gg.y0[d.items.find(e)] if GAME else (e.node as Node3D).global_position.y), 0.0001)})
 	var piece_tris := idx.size() / 3 - rock_from
-	if GAME: counts.floor_hard_tris = world_tris.call(fl._hard, false); counts.rock_tris += counts.floor_hard_tris
+	if GAME: counts.floor_hard_tris = world_tris.call(gg.floor_._hard, false); counts.rock_tris += counts.floor_hard_tris
 	if FL != "":     # exposed pavement and rubble are hard ground: rock for SurfGrow and the seat (hardGround)
 		counts.floor_hard_tris = floor_tris.call(FL + "/floor_hard.glb", pos, idx)
 		# floor_hard already covers the rubble aprons (fields hard = pavement + rubble apron); the rubble pieces themselves (~3M tris) only with --floor_rubble 1
