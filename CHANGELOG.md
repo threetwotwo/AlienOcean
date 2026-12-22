@@ -10,6 +10,10 @@ day the milestone was reached.
 - Cloud waterline render (lavapipe, one run each): peak memory 15.2 -> 12.9 GB, time 34 -> 17 min. Same pictures: 'above' within 4/255, 'low' within 6/255 on 149 pixels where one school had drifted. No Mac timing yet.
 - tests/test_water_box.gd (no tank / a tank enters / it leaves), run by tests/run_aquarium.sh. Closes HARD_PROBLEMS box-path-cost.
 
+## The lagoon's swell keeps its period (22 Dec, lagoon surfaces thread)
+- The 12 s swell swung over 35 to 46 s inside the lagoon, for the girl, the fish, the drifting particles and the drawn sea: the spectrum took the swell's wavelength from deep water (224 m) and its speed from the 2.4 m lagoon. A real swell keeps its period and shortens to 57 m. Fixed in SeaSpectrum.spectrum and its GPU copy look/sea_spectrum.glsl; the open sea is unchanged. LagoonCurrent also reads each spectrum cell at 5 points, since the swell's peak is narrower than a cell.
+- Water at swimmer depth: 0.89 -> 1.52 cm/s rms, a wave every 10 s instead of 20. The drawn sea keeps its height (0.049 m) and slope (0.091). New check C10 in tests/test_lagoon_current.gd.
+
 ## Seagrass grows only on sand (22 Dec, lagoon surfaces thread)
 - About one blade in nine of the lagoon's meadow stood on rock or in the air over it: a tile carries its blades' roots, and nothing asked what was under each one once the level had put rock there. Now each root looks down from 4 m above itself when the tile is planted; the first thing it meets must be sand, no steeper than 37 degrees, or that shoot does not grow (GrassField, stats.not_sand). In the lagoon: 1,470 of 12,847 blades removed, 205,552 -> 182,032 triangles. Any level, any meadow.
 - One rule for "is this sand": new adapters/godot/substrate.gd (metadata from the world's own substrate record, else the collider's name). The shell beds now ask the same rule. A hard floor piece whose name holds "floor" must set meta substrate = "hard".
@@ -33,6 +37,11 @@ day the milestone was reached.
 - Schools swim without bones: the share and each vertex's distance behind its ray's root ride in COLOR_0 G and B of the fins, and creature_school.gdshader adds the same lean. Exports without the channel (all shipped today) draw as before; the trevally re-ships with the next maker lever.
 - A pectoral whose insertion would not widen when asked was rebuilt for ever: the needlefish never finished building (fins.paired_sheet). Fixed; the board now also survives a stuck species.
 - Open: the moorish idol fails RG4 (lean 0.24 under 0.35): its record files the streamer, a spine in life, as a soft ray.
+## Lagoon reef v100: middle-size corals (22 Dec, reef life)
+- cells_lagoon_v8 = v100: v098b + 16 colonies about 30 to 70 cm in mint, sage, teal, lilac and cream on the focal stack (5), the far-left rock (6) and the gate's left wall (5). Won the blind in-game pair on key, wide and gate in both runs. Six wall_whip meshes added to the lock. Supersedes v098b (store cells_lagoon_v8_v098b/).
+
+## Reef kit: tapered pillar and tiered table (22 Dec, reef life)
+- bake_kinds.js grows two more kinds from colony_v99.js: `pillar` (the maker's tapered cathedral_spire, flat seats only) and `tiered_table` (one large size on flat seats, two sizes on slopes). 12 meshes, added beside the 401 in lib_v8e; the v098b reef rebuilt with the larger kit gives a byte-identical GLB. Nothing uses them in game yet. Pack: plans/reef_life/lagoon_v8/lib_v8e_add_pillar_tiered.tgz.
 
 ## Reef tools: which colony covers which pixel (22 Dec, reef life)
 - build_cells.gd --glb_rows <json> lists the colony behind every triangle of the reef GLB; tools/reef/cam_share.py casts one ray per pixel of a manifest camera against that GLB and the rock and gives each colony's true share of the frame. No game change. First use: Blender reef v077 vs game lock v098b in the key view, 7.2 % vs 5.4 % of the frame (project files plans/look/keyframe_parity_dec22/reef_diff_v077_v098b.md). It replaces the ellipsoid estimate of 20 Dec, which had the order the wrong way round.
