@@ -291,7 +291,14 @@ uniform float head_on = 0.0;
 uniform sampler2D head_tex : filter_nearest, repeat_disable, hint_default_black;   // x = INSTANCE_ID, y = head_row: jaw, throat, cover, skull, 0 .. 1
 instance uniform int head_row = 0;
 uniform float eye_gaze = 0.0;           // the eye's own material: its pupil slides at most this far on the iris disc (share of the disc; 0 = no eye)
-varying flat vec2 cl_gaze;
+varying flat vec2 cl_gaze;               // (the light organ's surface has no gaze: x carries how far its light is on)
+// A light organ (maker light_organ.py, surface 'glow'): it shines by itself, each fish blinking its own (head_motion.gd, third set of rows).
+// Far off the lamp is far under a pixel: it is drawn at least organ_px wide with its light thinned by as much, so a school in the dark stays
+// a cloud of steady points and does not twinkle by the pixel grid.
+uniform vec3 organ_glow = vec3(0.0);     // its light (linear, exposed units: 0.18 = middle grey, the same on the screen by day and night); 0 = no organ
+uniform vec3 organ_at = vec3(0.0);       // its middle on the fish's +z side (body lengths, the mesh's frame)
+uniform float organ_r = 0.03;            // its mean radius (body lengths)
+uniform float organ_px = 2.2;
 uniform vec4 head_far = vec4(0.0);      // each drive's reach (rad)
 uniform float hy_share = 0.0;           // the throat bar's turn a turn of the jaw
 uniform vec2 jaw_pv; uniform vec2 hy_pv; uniform vec2 mx_pv;
@@ -339,6 +346,12 @@ void head_pose(inout vec3 V, inout vec3 N, inout vec3 T, vec4 w0, vec4 w1, vec4 
 void vertex() {
 	float s = 0.5 - VERTEX.x;      // (the place along the body at rest: a moving jaw keeps its place in the swim wave)
 	cl_gaze = vec2(0.0);
+	if (organ_glow.b > 0.0) {
+		cl_gaze.x = head_on > 0.5 ? texelFetch(head_tex, ivec2(INSTANCE_ID, head_row + 10), 0).x : 1.0;
+		vec3 c = organ_at * vec3(1.0, 1.0, VERTEX.z < 0.0 ? -1.0 : 1.0);
+		float px = organ_r * length(MODEL_MATRIX[0].xyz) * abs(PROJECTION_MATRIX[1][1]) * VIEWPORT_SIZE.y / max(length((MODELVIEW_MATRIX * vec4(c, 1.0)).xyz), 1e-3);
+		float k = max(1.0, organ_px / px); VERTEX = c + (VERTEX - c) * k; cl_gaze.x /= k;
+	}
 	if (head_on > 0.5) {
 		if (eye_gaze > 0.0) { vec4 gz = texelFetch(head_tex, ivec2(INSTANCE_ID, head_row + 5), 0); cl_gaze = eye_gaze * (VERTEX.z > 0.0 ? gz.xy : gz.zw); }
 		vec4 hd = texelFetch(head_tex, ivec2(INSTANCE_ID, head_row), 0);
@@ -551,4 +564,5 @@ void fragment() {
 		SPECULAR = 0.0;
 	}
 	ALBEDO = creature_debug_albedo(ALBEDO, TIME, INV_VIEW_MATRIX, PROJECTION_MATRIX, VIEWPORT_SIZE);
+	if (organ_glow.b > 0.0) EMISSION += organ_glow / max(water_exposure, 1e-12) * cl_gaze.x * mix(0.55, 1.0, smoothstep(0.5, 0.2, length(UV - 0.5)));      // (brightest in its middle)
 }

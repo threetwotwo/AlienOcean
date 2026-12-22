@@ -4,6 +4,21 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Fins and tail that grow out of the body (23 Dec, fish thread)
+- Fin bases had slipped back since 12 Dec: the style dropped the skin sheath, and a join fix of 22 Dec cancelled the soft foot of 5 Dec. A fin's foot now wears the skin's colour, stripes, silver and gloss, its rays rise out of it (maps.py RAY_RISE), and a side fin's facing starts as the skin's own (export_glb.py foot_normals).
+- The tail stalk keeps its height and closes by thinning (form.py TAIL_END_H, TAIL_W_SOFT); it was pinched to a pointed stump lying on the fin.
+- New checks JN1 (rays do not start at a cut line) and JN2 (stalk height), each with its planted fault, so neither can slip back unseen.
+- Gills: arches and filaments behind the cover, lit as they are with the cover lifted (interior.py gills); they were a brown hole.
+- Shipped again with all of this: snapper (lutjanus_kasmira_nemo r2_dec22), bluefin trevally (caranx_melampygus_nemo r4_dec22, supersedes r3_dec22), clownfish (amphiprion_ocellaris_nemo r2_dec22, supersedes r1_dec22).
+- Teeth: fewer, less even. A black fish stays black all over. Under a roof of rock no noon light bounces off the sand onto the fish (water_roof).
+
+## The first cave fish, and a golder snapper (22 Dec, fish thread)
+- Light organs: a record's `light_organ` puts a glowing pocket on the skin (maker light_organ.py, export material `glow`), at every distance level. The game lights it (creature_school.gdshader organ_*), blinks it and puts a hushed school out one by one (fish/head_motion.gd light(), hush). Test S36.
+- Flashlight fish (anomalops_katoptron_nemo r1_dec22) and glassy sweeper (parapriacanthus_ransonneti_nemo r1_dec22): traced from their own photos.
+- Snapper warmed from lemon to gold, lighter fin tips (lutjanus_kasmira_nemo r2_dec22, supersedes r1_dec22): record.style `hue_deg` turns a species' own pigment, pale skin stays. A black fish is no longer developed to a white belly.
+- tools/fish_close.gd: AO_CLOSE_DEPTH (the dark), AO_CLOSE_CROWD (the school behind it).
+
+
 ## White space in the grey levels (23 Dec, open world map thread)
 - tests/rest_rule.py measures where a visit is busy and where it rests; every grey level's calm run now writes the data for it ("rest", once a second). It replaces the edge level's rule that something alive must be on screen every 14 s.
 - Grey edge, round 2: bare slide of sand, empty blue before the whale, nothing along the wall but the falling sand; soft banks and no crack where the rock begins.

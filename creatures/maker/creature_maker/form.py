@@ -54,18 +54,15 @@ TAIL_SLOPE = 1.2     # DEFAULT: ... and the half-width and the outline fall no s
 TAIL_STEP_FIT = 0.8  # DEFAULT: the run is sized for this share of TAIL_STEP on the form: the cage carries the curve on rings
                      # template.TAIL_RING apart, and a chord between two rings steps a little more than the curve under it
 TAIL_RUN_MAX = 0.15  # DEFAULT (SL): ... over no more than this
-TAIL_W_SHARE = 1.0  # DEFAULT: the half-width comes in to HW_MIN over this first share of the run, the height over all of it: the
-                     # stalk is a thin blade at the trailing edge, its area still falling to the edge (TAIL_STEP). Both closed at the
-                     # edge itself most of the narrowing in width fell in the run's last 2 %: the last band a 33-43 deg chisel, a flat
-                     # face at the end in the caudal close-up (round 1 grey read). (A blade of constant section in front of the edge
-                     # cannot meet TAIL_STEP: the window's area would have to fall to the blade's in what is left of it)
-TAIL_END_H = 0.45  # DEFAULT: the stalk's half-height comes in to this share of the traced at the trailing edge (the caudal fin's root
-                  # row, fins.TAIL_ROOT_DEPTH in front of the edge, stands inside the skin and its membrane fills the corners). At 0.6
-                  # the side view ended in a vertical edge most of the stalk's height (the "boxy" read, round 1 caudal close-up); at
-                  # 0.45 TJ1's largest step is 0.118-0.134 (limit 0.15) on the four fish, at 0.35 the damsel's form alone is past it
-TAIL_LOBE = (0.025, 0.866)      # DEFAULT, ESTIMATE from photos: over the last 2.5 % SL the skin rounds off seen from the side, a tongue running out over the fin's rays,
-                  # to sqrt(1 - 0.866^2) = half that height. Ended straight, the thin blade showed two square corners and an upright line across the
-                  # tail root (snapper at arm's length, 22 Dec); bent into the cage alone it lay outside the form and took no true normal: a dark wedge
+TAIL_W_SHARE = 0.92  # DEFAULT: the half-width comes in to HW_MIN over this first share of the run, evenly (TAIL_W_SOFT): the stalk
+                     # thins sideways to a blade that lies on the fin's rays. Closed at the edge itself the last band was a chisel
+TAIL_W_SOFT = 0.3    # DEFAULT: share of that taper spent easing in, and easing out. A smoothstep put most of the turn in one band: a dark
+                     # collar round the tail root (joins sheet, 23 Dec)
+TAIL_END_H = 0.95  # DEFAULT, from photos: the stalk keeps this share of its traced half-height to the edge. A real stalk stays full height
+                  # to the fin's root and closes by thinning (the traced tail.fleshEnd margins: snapper, trevally, flashlight fish stand at
+                  # full height over their last 4 % SL). Brought in to 0.45 it ended as a pointed stump lying on the fin (Gary, 23 Dec)
+TAIL_LOBE = (0.045, 0.985)      # DEFAULT, from the traced margins: over the last 4.5 % SL the skin's edge rounds off seen from the side, a shallow
+                  # convex margin across the rays. In the cage alone it lay outside the form and took no true normal: a dark wedge
 HW_MIN = 0.002    # DEFAULT: least half-width of a cross-section (SL). A traced top view can close to a point at the snout
                   # while the side view still has height there; a zero width is a section with no inside (the loft divided by it)
 NOSE_ROUND = 1.0   # DEFAULT: radius of the snout tip seen from above, x half the snout's height at x = 0 (as round from above as it is blunt from the side)
@@ -404,6 +401,9 @@ class Form:
         _xt = _xe - TAIL_TIP
         def _ease(t):
             t = np.clip(t, 0, 1); return t * t * (3 - 2 * t)
+        def _even(t):   # an even taper with soft ends (TAIL_W_SOFT): the flank turns toward the fin a little everywhere, not in one band
+            t = np.clip(t, 0, 1); k = TAIL_W_SOFT; m = 1 / (1 - k)
+            return np.where(t < k, m * t * t / (2 * k), np.where(t > 1 - k, 1 - m * (1 - t) ** 2 / (2 * k), m * (t - k / 2)))
         def _closing(L, rnd=False):
             # a blend from the traced value to the end value, smooth at both ends: at a share s of the run the trace weighs 1 - s,
             # so what the trace does in the run's last slices (a top view cut where the fin starts, a side view flaring into the
@@ -411,7 +411,7 @@ class Form:
             hh_end = TAIL_END_H * 0.5 * float(_t1(_xt) - _b1(_xt)); x0 = _xt - L      # the run: x0 .. the trailing edge
             lobe = lambda x: np.sqrt(1 - (TAIL_LOBE[1] * np.clip((np.asarray(x, float) - _xt) / TAIL_LOBE[0] + 1, 0, 1)) ** 2) if rnd else 1.0
             def fw(x):
-                s_ = _ease((np.asarray(x, float) - x0) / (TAIL_W_SHARE * L)); h = np.maximum(_hwt(x), HW_MIN); return ((1 - s_) * h + s_ * HW_MIN) / h
+                s_ = _even((np.asarray(x, float) - x0) / (TAIL_W_SHARE * L)); h = np.maximum(_hwt(x), HW_MIN); return ((1 - s_) * h + s_ * HW_MIN) / h
             def fh(x):
                 s_ = _ease((np.asarray(x, float) - x0) / L); h = np.maximum(0.5 * (_t1(x) - _b1(x)), 1e-6); return ((1 - s_) * h + s_ * hh_end) / h * lobe(x)
             return fw, fh
