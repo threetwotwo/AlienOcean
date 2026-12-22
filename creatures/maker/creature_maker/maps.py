@@ -288,7 +288,7 @@ def join_coat(col, metal, rough, P, fins, out, form, fin_rough, marks=None, grou
     lay on the side like a sticker. Reads the painted fin atlas, so what meets is the colour drawn.
     marks: each texel's grown-mark cover (0-1): only the ground between the marks turns; the spots, stripes and bars are the species' own and run
     on to the fin, over the ground as it turns (ground: each texel's coat without its marks). (A join over everything wiped the grouper's spots and the snapper's stripes off the stalk).
-    skin_out: the other way about (a style's coat): the fin's foot wears the skin's colour and turns into its own over this share of the rays past
+    skin_out: the other way about (a style's coat): the fin's foot wears the skin's colour, silver and gloss (fin_orm.png) and turns into its own over this share of the rays past
     the line; the body keeps its coat but at the tail stalk. (A pale side fin on a yellow flank left a grey patch on it.)
     -> (col, metal, rough, each texel's share of fin, {fin: the colour step (dE) over the join before and after, JC1})"""
     from scipy.spatial import cKDTree
@@ -296,6 +296,7 @@ def join_coat(col, metal, rough, P, fins, out, form, fin_rough, marks=None, grou
     rgba = np.asarray(Image.open(os.path.join(out, 'fin_base.png')).convert('RGBA'), float)[::-1] / 255.0; fb = rgba[..., :3]; FR = len(fb)
     lin = np.where(fb <= 0.04045, fb / 12.92, ((fb + 0.055) / 1.055) ** 2.4)
     col, metal, rough = np.array(col, float), np.array(metal, float), np.array(rough, float); J = np.zeros(len(P)); st = {}; gr = np.array(col if ground is None else ground, float); free = 1 - np.clip(np.zeros(len(P)) if marks is None else marks, 0, 1)
+    orm = np.stack([np.ones((FR, FR)), np.full((FR, FR), float(fin_rough)), np.zeros((FR, FR))], -1)
     for nm in fins:
         ex = fin_exit(fins, nm, out, form, FR)
         if ex is None or not len(ex[0]): continue
@@ -308,6 +309,8 @@ def join_coat(col, metal, rough, P, fins, out, form, fin_rough, marks=None, grou
         if skin_out and nm != 'caudal' and nm[-2:] != '_R':
             _, ks = cKDTree(P).query(Q, k=12); cs = np.stack([np.interp(cc, c, gaussian_filter1d(gr[ks].mean(1)[:, m_], max(0.03 * len(c), 1.0), mode='nearest')) for m_ in range(3)], -1)
             q = 1 - np.clip((((rr + 0.5) / FR - v0)[:, None] / (v1 - v0) - np.interp(cc, c, t)[None]) / skin_out, 0, 1); q = (q * q * (3 - 2 * q))[..., None]
+            # ... and its silver and gloss: matte paint of the flank's own colour beside a mirror of blue water was a white block (trevally, 22 Dec)
+            for m_, v_ in ((1, rough), (2, metal)): a_ = orm[np.ix_(rr, cc, [m_])]; orm[np.ix_(rr, cc, [m_])] = a_ * (1 - q) + np.interp(cc, c, gaussian_filter1d(v_[ks].mean(1), max(0.03 * len(c), 1.0), mode='nearest'))[None, :, None] * q
             foot = lin[np.ix_(rr, cc)] * (1 - q) + cs[None] * q; lin[np.ix_(rr, cc)] = foot; rgba[np.ix_(rr, cc, [0, 1, 2])] = np.where(foot <= 0.0031308, 12.92 * foot, 1.055 * np.clip(foot, 0, 1) ** (1 / 2.4) - 0.055)
         n = len(c); cm = median_filter(lin[r, c], (max(3, int(0.35 * n)) | 1, 1), mode='nearest'); cg = gaussian_filter1d(cm, 0.08 * n, axis=0, mode='nearest')
         W = JOIN_TAIL * 2 * float(form.sec(form.XEND - TAIL_TIP)[1]) if nm == 'caudal' else max(JOIN_MIN, JOIN_PAIR * float(np.linalg.norm(np.ptp(Q, axis=0)))) if nm[-2:] in ('_L', '_R') else JOIN_MIN
@@ -321,6 +324,9 @@ def join_coat(col, metal, rough, P, fins, out, form, fin_rough, marks=None, grou
         was = step(); J[near] = np.maximum(J[near], w); turn = w[:, None] * (cf - gr[near]); gr[near] += turn; col[near] = np.clip(col[near] + free[near][:, None] * turn, 0, None);     # (the ground itself turns: the next fin's join, a pelvic's beside its twin, starts from it)
         metal[near] *= 1 - w ** 3; rough[near] = rough[near] * (1 - w) + fin_rough * w; st[nm] = dict(before=was, after=step(), read=bool(np.sort(d)[min(15, len(d) - 1)] <= 0.3 * W))     # (read: the map has texels on the line; a 64 px proof map has none inside a short join)
     Image.fromarray((np.clip(rgba[::-1], 0, 1) * 255 + 0.5).astype(np.uint8), 'RGBA').save(os.path.join(out, 'fin_base.png'))
+    fo = os.path.join(out, 'fin_orm.png')
+    if skin_out: Image.fromarray((np.clip(orm[::-1], 0, 1) * 255 + 0.5).astype(np.uint8)).save(fo)
+    elif os.path.exists(fo): os.remove(fo)
     return col, metal, rough, J, st
 
 

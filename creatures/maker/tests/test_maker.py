@@ -2280,5 +2280,29 @@ def test_the_near_level_lies_on_the_face_and_nl1_catches_its_faults(tmp_path):
     k = next(i for i, f in enumerate(R['faces']) if not R['held'][f].any()); B = copy.copy(R); B['faces'] = [f for i, f in enumerate(R['faces']) if i != k]; B['tags'] = [t for i, t in enumerate(R['tags']) if i != k]
     assert not st(B)['NL1_pass']           # one face missing
     lip = [v for v in np.where(R['side'] != 0)[0] if R['held'][v]]; B = copy.copy(R); B['V'] = R['V'].copy(); B['V'][lip, 1] += 0.004 * R['side'][lip]; assert not st(B)['NL1_pass']       # the lips standing open
+    top = (R['V'][:, 0] > 0.15) & (R['V'][:, 0] < 0.33) & (R['VN'][:, 1] > 0.5) & ~R['held']; assert np.percentile(R['fold'][top], 90) < 0.12 and R['fold'].max() > 0.5       # a smooth nape is no fold (a dark smudge on the snapper, 22 Dec); the lip line is
+    if len(R['teeth']): B = copy.copy(R); B['teeth'] = R['teeth'] + face.N[0] * 0.02; assert not st(B)['NL1_pass']       # tooth tips through the closed lips (a row of dark dots on the snapper, 22 Dec)
     # a plate edge's two sides are told apart past its ends too (a jagged corner on the snapper's gill cover, 22 Dec)
     L = np.stack([np.full(20, 0.2), np.linspace(0.1, -0.1, 20)], -1); s = edge_side(np.array([[0.19, 0.2], [0.21, 0.2], [0.19, -0.2], [0.21, -0.2]]), L)[0]; assert s[0] * s[1] < 0 and s[0] * s[2] > 0 and s[1] * s[3] > 0
+
+
+def test_a_traced_outline_loses_its_corner_and_keeps_its_shape():
+    """record.fair_outline: the corner a tracer puts in the back where the fin starts goes; a smooth back, the snout and the stalk stay as traced."""
+    from creature_maker.record import fair_outline, FAIR_MOVE
+    x = np.linspace(0, 1, 101); y = 0.18 * np.sin(np.pi * np.clip(x, 0, 1)) ** 0.7; smooth = np.c_[x, y]
+    bend = lambda P: np.abs(np.diff(np.interp(np.arange(0.2, 0.7, 0.01), *np.asarray(P).T), 2)).max() / 1e-4
+    same = np.asarray(fair_outline(smooth.tolist())); assert np.abs(np.interp(x, *same.T) - y).max() < 5e-4
+    k = smooth.copy(); k[:, 1] += 0.012 * np.clip(1 - np.abs(x - 0.33) / 0.03, 0, 1); f = np.asarray(fair_outline(k.tolist())); assert bend(k) > 30 and bend(f) < 0.5 * bend(k)
+    d = np.abs(np.interp(x, *f.T) - k[:, 1]); assert d.max() <= FAIR_MOVE + 1e-3 and d[x < 0.11].max() == 0 and d[x > 0.86].max() == 0
+
+
+def test_a_style_keeps_a_fish_that_is_no_mirror_in_its_own_colours():
+    """ao_style.own_colours: a dim photo of a yellow fish with blue stripes gives a bright yellow fish with blue stripes, not the silver fish's palette
+    (the snapper came out a blue tuna, 22 Dec); its fins share its yellow; a silver fish still takes the palette."""
+    from creature_maker import ao_style as A
+    paint = lambda silver: dict(back=[0.257, 0.192, 0.034], flank=[0.35, 0.31, 0.23], belly=[0.42, 0.40, 0.39], fin=[0.257, 0.192, 0.034], fins=dict(anal=[0.40, 0.40, 0.05]), line=-0.4, soft=0.8, silvery=silver,
+                                grown=[{'class': 'lines', 'size_SL': 0.017, 'spacing_SL': 0.075, 'lab': [57, -1, -32]}, {'class': 'spots', 'size_SL': 0.002, 'spacing_SL': 0.01, 'lab': [79, -10, -17]}])
+    P = A.profile('nemo'); r = A.apply_record(dict(paint=paint(False), SL_mm=207.0), P); p = r['paint']; b, f, w = A.lab(p['back']), A.lab(p['fins']['anal']), A.lab(p['belly']); hue = lambda L: np.degrees(np.arctan2(L[2], L[1]))
+    assert b[0] > 75 and np.hypot(b[1], b[2]) > 65 and abs(hue(b) - hue(A.lab(paint(False)['back']))) < 6 and abs(hue(f) - hue(b)) < 6 and w[0] > 90 and np.hypot(w[1], w[2]) < 5
+    s, d = p['grown']; assert s['size_SL'] == 0.017 and s['lab'][2] < -40 and d['size_SL'] * 0.207 * P['px_per_m'] >= P['own']['spot_px'] - 1e-6 and r['ao_coat'] == 'pigment' and not P['palette']
+    P = A.profile('nemo'); r = A.apply_record(dict(paint=paint(True), SL_mm=518.0), P); assert P['palette'] and 'ao_coat' not in r and r['paint']['back'] == paint(True)['back']

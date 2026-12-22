@@ -74,7 +74,8 @@ if LK:   # H1: the fin atlas at the style's texel density (copies beside the ful
     FIN_FILES = ('fin_base_ao.png', 'fin_normal_ao.png')
     ao_style.resample(os.path.join(OUT, 'fin_base.png'), (_fs, _fs), _fv, os.path.join(OUT, FIN_FILES[0]))
     ao_style.resample(os.path.join(OUT, 'fin_normal.png'), (_fs, _fs), _fv, os.path.join(OUT, FIN_FILES[1]))
-fin_m = pbr('fins', image('fin_base', FIN_FILES[0]), image('fin_normal', FIN_FILES[1], True), alpha='blend', two_sided=True)
+    if os.path.exists(os.path.join(OUT, 'fin_orm.png')): FIN_FILES += ('fin_orm_ao.png',); ao_style.resample(os.path.join(OUT, 'fin_orm.png'), (_fs, _fs), _fv, os.path.join(OUT, FIN_FILES[2]))
+fin_m = pbr('fins', image('fin_base', FIN_FILES[0]), image('fin_normal', FIN_FILES[1], True), *([image('fin_orm', FIN_FILES[2], True)] if len(FIN_FILES) > 2 else []), alpha='blend', two_sided=True)
 fin_m.node_tree.nodes['Principled BSDF'].inputs['Roughness'].default_value = LK['fin']['rough'] if LK else 0.5
 # no KHR_materials_transmission on fins: Godot's importer ignores it. A single-sheet fin with no light through it goes black on its
 # shaded side, so a pair of mirrored fins reads as one dark and one pale (r12 pelvics, 28 Nov). The fin material carries its
@@ -241,7 +242,14 @@ if _PK.shape[0] != RES: _PK = np.asarray(_I.fromarray(_PK.astype(np.float32)).re
 orm = orm.copy(); orm[..., 0] = np.clip(AO[::-1] * (1 - 0.25 * _PK[::-1]), 0.3, 1)
 _I.fromarray((orm * 255 + 0.5).astype(np.uint8)).save(os.path.join(OUT, 'body_orm.png'))
 bpy.data.objects.remove(form)
-NEAR_FOLD = ((0.62, 0.5, 0.42), (0.6, 0.0, 0.0))     # DEFAULT: share a full fold takes off the coat's r, g, b (sRGB; its own water is blue, so the shade is cool) and off the occlusion map
+NEAR_FOLD = (0.7, 0.6)     # DEFAULT: share of the open water's light a full fold takes, in the coat and in the occlusion map
+
+
+def bounce(a, rho):
+    """the light left in a fold open to a share a of the water, for skin of reflectance rho (linear): what the skin's own colour bounces back in
+    (Jimenez et al. 2016, multi-bounce occlusion). A fold in yellow skin goes gold; the same grey laid on every colour made it green-black."""
+    return np.maximum(a, ((a * (2.0404 * rho - 0.3324) + (0.6417 - 4.7951 * rho)) * a + (2.7552 * rho + 0.6903)) * a)
+
 NEAR_PX_M = 4000.0     # DEFAULT: the near level's maps, texels a metre of fish: one a pixel at 0.3 m (1080 lines, 50 deg)
 BODY_FILES = ('body_base.png', 'body_normal.png', 'body_orm.png')
 if LK:   # H1: the body maps at the style's texel density (box/Lanczos down from the bake: a prefilter, so no detail finer than a texel)
@@ -586,9 +594,13 @@ for k_ in _sf:
     for i_ in range(1, len(NR['faces'][k_]) - 1): _tr.append([NR['faces'][k_][j_] for j_ in (0, i_, i_ + 1)]); _tu.append(np.asarray(NR['uv'][k_])[[0, i_, i_ + 1]])
 _fd, _, _, _ff = _raster(_tr, _tu, np.repeat(NR['fold'][:, None], 3, 1), NR['VN'], _ns); _fd = np.clip(_dilate(np.nan_to_num(_fd), _ff >= 0, 6)[::-1, :, 0], 0, 1)
 for _f, _amt in ((NEAR_FILES[0], NEAR_FOLD[0]), (NEAR_FILES[2], NEAR_FOLD[1])):
-    _im = np.asarray(_I.open(os.path.join(OUT, _f))).astype(np.float32); _q = 1 - np.asarray(_amt)[None, None] * _fd[..., None];
-    if _nsk is not None and _f == NEAR_FILES[0]: _q = _q * (1 + np.asarray(_I.fromarray(_nsk[::-1, :, 1]).resize((_ns, _ns), _I.BOX)))[..., None] ** (1 / 2.2)     # (the pockets' pigment: linear light, on an sRGB map)
-    _im[..., :3] = (np.clip(_im[..., :3] / 255 * _q, 0, 1) * 255 + 0.5); _I.fromarray(_im.astype(np.uint8)).save(os.path.join(OUT, _f))
+    _im = np.asarray(_I.open(os.path.join(OUT, _f))).astype(np.float32); _c = _im[..., :3] / 255; _open = 1 - _amt * _fd[..., None]
+    if _f == NEAR_FILES[0]:      # (linear light, on an sRGB map; with the pockets' pigment)
+        _q = bounce(_open, _c ** 2.2)
+        if _nsk is not None: _q = _q * (1 + np.asarray(_I.fromarray(_nsk[::-1, :, 1]).resize((_ns, _ns), _I.BOX)))[..., None]
+        _c = _c * _q ** (1 / 2.2)
+    else: _c = _c * np.concatenate([_open, np.ones_like(_c[..., 1:])], -1)
+    _im[..., :3] = np.clip(_c, 0, 1) * 255 + 0.5; _I.fromarray(_im.astype(np.uint8)).save(os.path.join(OUT, _f))
 near_m = pbr('body_near', image('near_base', NEAR_FILES[0]), image('near_normal', NEAR_FILES[1], True), image('near_orm', NEAR_FILES[2], True))
 near_m.node_tree.nodes['Principled BSDF'].inputs['IOR'].default_value = 1.33
 if LK: MAT_X['body_near'] = {'alien_ocean': dict(MAT_X['body']['alien_ocean'])}
@@ -603,7 +615,7 @@ _bm = bmesh.new(); _bm.from_mesh(near_ob.data); bmesh.ops.triangulate(_bm, faces
 _teeth = []
 for _t0 in tooth_obs:
     _t1 = _t0.copy(); _t1.data = _t0.data.copy(); scn.collection.objects.link(_t1); _t1.name = 'teeth_near'; _teeth.append(_t1)
-    for _v, _p in zip(_t1.data.vertices, NEARL.seat_teeth(Face(_FO), TEETH['V'], TEETH['of'])): _v.co = B(_p)
+    for _v, _p in zip(_t1.data.vertices, NR['teeth']): _v.co = B(_p)
 NEAR_OBS = [near_ob, rig] + list(fin_obs.values()) + [o for o in eye_obs if not (LK and LK.get('eye') and 'cornea' in o.name)] + _teeth; _np = os.path.join(OUT, 'fish_near.glb')
 _exp(_np, NEAR_OBS); finish(_np, -1); NEAR = dict(NR['stats'], tris_all=tris_of(NEAR_OBS), map_px=_ns, kb=round(os.path.getsize(_np) / 1024), build_s=round(_t_mod.time() - _t, 1)); near_ob.hide_render = True
 for _o in _teeth: _o.hide_render = True

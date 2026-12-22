@@ -200,6 +200,10 @@ varying float cl_flank;
 // (A6b lifted the flank under it, so the unlit fin drew the stamp). 0 = off.
 uniform float tone_spread = 0.0;
 uniform float fin_flank = 0.0;
+// fin_over: through the web of a fin lying over the flank (same place as fin_flank's) the eye sees the fish, not the water: the see-through
+// loses this share. Fades out on a small fish, whose fins were judged as they are. Without it the trevally's blue side fin glowed white over
+// its dark flank up close (22 Dec): fin_see laid the bright water of the far side over it.
+uniform float fin_over = 0.0;
 uniform vec2 fin_flank_y = vec2(0.12, 0.06);   // object y (body lengths) where the fin share starts / is full, going down
 uniform vec2 fin_flank_x = vec2(-0.02, 0.08);  // object x (head +0.5): fins ahead of this only (pectoral + pelvic, not the anal fin's spines)
 // Round A12 (Fable blind in-game critique 18 Dec, gap 2: "style A fish come out the same blue as the water, no silver"). Measured on the
@@ -225,6 +229,7 @@ uniform float mirror_lobe_px = 1.0;
 uniform float mirror_lobe_small = 0.0;
 varying float cl_tone;
 varying float cl_finfl;
+varying float cl_over;
 uniform float use_ao_tex = 0.0;
 varying float cs_back;
 uniform float env_s[16];
@@ -284,7 +289,7 @@ void vertex() {
 	cl_flank = smoothstep(flank_lo.x, flank_lo.y, normalize(NORMAL).y) * (1.0 - smoothstep(flank_hi.x, flank_hi.y, normalize(NORMAL).y));
 	float sc_hash = fract(sin(length(MODEL_MATRIX[0].xyz) * 9173.31) * 43758.5453);
 	cl_tone = 1.0 + tone_spread * (2.0 * sc_hash - 1.0);
-	cl_finfl = fin_flank * smoothstep(fin_flank_y.x, fin_flank_y.y, VERTEX.y) * smoothstep(fin_flank_x.x, fin_flank_x.y, VERTEX.x);
+	cl_over = smoothstep(fin_flank_y.x, fin_flank_y.y, VERTEX.y) * smoothstep(fin_flank_x.x, fin_flank_x.y, VERTEX.x); cl_finfl = fin_flank * cl_over;
 	cl_belly = belly_fin > 0.0 ? smoothstep(belly_y.x, belly_y.y, VERTEX.y) : smoothstep(belly_ny.x, belly_ny.y, normalize(NORMAL).y);
 	float s = 0.5 - VERTEX.x;
 	float ph = INSTANCE_CUSTOM.r;
@@ -409,7 +414,7 @@ void fragment() {
 	}
 	if (fin_see > 0.0) {
 		// px_small_see: a small fish's membrane shows more of the water behind (a thin film under a pixel is mostly what is behind it)
-		float see = clamp(fin_see * (1.0 + px_small_see * cl_small) * (1.0 - max(col.a, fin_see_alpha_min)), 0.0, 0.9);
+		float see = clamp(fin_see * (1.0 + px_small_see * cl_small) * (1.0 - max(col.a, fin_see_alpha_min)), 0.0, 0.9) * (1.0 - fin_over * cl_over * (1.0 - cl_small));
 		ALBEDO *= 1.0 - see;
 		EMISSION += see * creature_water_env(cl_wpos, -normalize((INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz));
 	}
@@ -425,7 +430,7 @@ void fragment() {
 		// Its mask and colour are the coat's at body scale (belly_bias mips): the specks, the mirror zone's edge and the countershade
 		// line under it are not redrawn as a brighter pattern (t1: the lift on the per-texel mirror share drew hard bright patches)
 		vec3 cb = belly_tint; float svb = belly_fin;
-		if (silver > 0.0) {
+		if (silver > 0.0 && belly_fin <= 0.0) {
 			cb = albedo.rgb * (use_albedo_tex > 0.5 ? texture(albedo_tex, UV, belly_bias).rgb : vec3(1.0));
 			svb = clamp(silver * metallic * (use_mr_tex > 0.5 ? texture(metallic_tex, UV, belly_bias).b : 1.0), 0.0, 1.0);
 		}
@@ -441,11 +446,11 @@ void fragment() {
 			EMISSION += belly_lift * mix(1.0 - far_only, 1.0, cl_small) * face * svb * cl_belly * cb * eb * Tv;
 		}
 	}
-	if (cl_finfl > 0.0 && silver <= 0.0 && cl_wpos.y < water_y) {
+	if (cl_finfl > 0.0 && cl_wpos.y < water_y) {
 		// round A7: a fin over the flank takes the flank's light (fin_flank), in the flank tint, faded off the outline
 		float face = smoothstep(belly_face.x, belly_face.y, abs(dot(normalize(cl_wn), normalize(INV_VIEW_MATRIX[3].xyz - cl_wpos))));
 		vec3 ft = mix(belly_tint, flank_tint, flank_mint);
-		EMISSION += cl_finfl * face * mix(ft, vec3(dot(ft, vec3(0.2126, 0.7152, 0.0722))), mirror_neutral) * cl_tone * creature_fill_veiled(max(water_y - cl_wpos.y, 0.0), 0.5);
+		EMISSION += cl_finfl * (1.0 - sv) * mix(1.0 - far_only, 1.0, cl_small) * face * mix(ft, vec3(dot(ft, vec3(0.2126, 0.7152, 0.0722))), mirror_neutral) * cl_tone * creature_fill_veiled(max(water_y - cl_wpos.y, 0.0), 0.5);
 	}
 	if (mir_spread > 0.0 && silver > 0.0 && (cl_wpos.y < water_y || w_box_radiance(cl_wpos, vec3(0.0, 1.0, 0.0)).x >= 0.0)) {
 		// round A6: the flank's platelet scatter (see mir_spread): the side's own share of the water's light (a vertical platelet:

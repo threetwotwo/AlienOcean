@@ -21,6 +21,7 @@ LINING = 0.05             # DEFAULT: a lining goes with its rim, dying out over 
 UNDER = 0.002             # DEFAULT: how deep under the skin a lining lies at least (half its way to the rim, up to this)
 TOOTH_IN = 0.0015         # DEFAULT: how far behind the closed lips' seam a tooth stands
 EVEN = 6                  # DEFAULT: rounds of evening out folded spots at most
+FOLD_EPS = 0.0004         # NUM: step the field's slope at the skin is read over
 FOLD_AT = ((0.004, 0.6), (0.01, 0.35), (0.022, 0.05))     # DEFAULT: distances over the skin at which a fold's shade is felt, and their shares
 FOLD_GAIN = 1.5           # DEFAULT: the folds drawn this much deeper than the open light alone would: a pale face in even water light has no other shade
 LIP_LINE = (0.8, 0.45)    # DEFAULT: the shut mouth's own line: its depth, its half width x the lips' radius
@@ -135,17 +136,25 @@ def build(C, V0, form, face):
         far = near_[0][:, 0]; w = inner[(far < LINING) & (V[inner][:, 0] < end)]; deep = np.minimum(0.5 * cKDTree(V[edge]).query(V[w])[0], UNDER)
         for _ in range(4): V[w] -= np.maximum(face.sd(V[w]) + deep, 0)[:, None] * grad(face.sd, V[w])
     VN = vnormals(V, faces); fold = np.zeros(len(V)); m = np.where(on_skin & ~held)[0]; m = m[V[m, 0] < end + 0.05]
-    for h, w in FOLD_AT: fold[m] += w * np.clip(1 - face.sd(V[m] + VN[m] * h, side[m]) / h, 0, 1)      # how much of the open water over a point the form itself takes up
+    s0 = face.sd(V[m], side[m]); slope = np.clip((face.sd(V[m] + VN[m] * FOLD_EPS, side[m]) - s0) / FOLD_EPS, 0.2, 1)      # the form's field is no true distance: it rises 0.5-0.8 a unit over a tapering nape and snout (a smooth nape came out "folded", 22 Dec)
+    for h, w in FOLD_AT: fold[m] += w * np.clip(1 - (face.sd(V[m] + VN[m] * h, side[m]) - s0) / (slope * h), 0, 1)      # how much of the open water over a point the form itself takes up
     _, d, w = face.seam(V[m], side[m]); fold[m] = np.clip(FOLD_GAIN * fold[m] + LIP_LINE[0] * w * np.exp(-(d / (LIP_LINE[1] * face.rm)) ** 2), 0, 1)      # ... and the line where the lips meet
-    R = dict(V=V, VN=VN, fold=fold, faces=faces, uv=uv, tags=tags, up=up, S=S, held=held, side=side)
+    T = C.get('teeth') or {}; teeth = seat_teeth(face, T['V'], T['of']) if T.get('F') else np.zeros((0, 3))
+    R = dict(teeth=teeth, V=V, VN=VN, fold=fold, faces=faces, uv=uv, tags=tags, up=up, S=S, held=held, side=side)
     R['stats'] = dict(faces=len(faces), tris=sum(len(f) - 2 for f in faces), lost=lost, **audit(C, R, face)); return R
+
+
+def _tooth_depth(face, V):
+    """how far points of the teeth stand forward of TOOTH_IN behind the seam (> 0: too far out), and the way out of the mouth there."""
+    q = V * [1, 1, 0] + np.abs(V[:, 2:]) * [0, 0, 1]; k = cKDTree(face.M).query(q)[1]; N = face.N[k]
+    return ((q - face.M[k]) * N).sum(1) + 0.8 * np.minimum(face.ru, face.rl)[k] + TOOTH_IN, N
 
 
 def seat_teeth(face, V, of):
     """the teeth behind the closed lips: each tooth, whole, moves straight in until all of it is TOOTH_IN behind the seam (the plain level's teeth
     stand for flat lips; the rolls curl in past them, and the tips stood through the lip line as a row of dark dots). -> V"""
-    V = np.array(V, float); of = np.asarray(of); q = V * [1, 1, 0] + np.abs(V[:, 2:]) * [0, 0, 1]
-    k = cKDTree(face.M).query(q)[1]; N = face.N[k]; need = ((q - face.M[k]) * N).sum(1) + 0.8 * np.minimum(face.ru, face.rl)[k] + TOOTH_IN
+    V = np.array(V, float); of = np.asarray(of)
+    need, N = _tooth_depth(face, V)
     n = of.max() + 1; most = np.full(n, -1e9); np.maximum.at(most, of, need); worst = np.zeros(n, int); m = need >= most[of] - 1e-12; worst[of[m]] = np.where(m)[0]
     return V - np.maximum(most, 0)[of, None] * N[worst[of]] * np.where(V[:, 2:] < 0, [1, 1, -1], [1, 1, 1])
 
@@ -165,4 +174,5 @@ def audit(C, R, face):
     b0 = np.zeros(R['S'].shape[1]); b0[[v for k in rim(C['faces']) for v in k]] = 1; own = R['S'] @ b0 > 0.99; torn = [k for k in rim(faces) if not (own[k[0]] and own[k[1]])]
     lip = np.array(sorted({v for f, t in zip(faces, tags) if t == 'cavity' for v in f} & {v for f, t in zip(faces, tags) if t in SKIN_TAGS for v in f}), int); gap = 0.0
     if len(lip): _, d, w = face.seam(V[lip], R['side'][lip]); d = d[(w > 0.5) & (R['side'][lip] != 0)]; gap = float(np.percentile(d, 95)) if len(d) else 0.0
-    return dict(off_p95_pctSL=round(100 * float(np.percentile(off, 95)), 4), turned=int((cs < 0).sum()), turned_share=round(float((cs < 0).mean()), 5), torn_edges=len(torn), lips_apart_pctSL=round(100 * gap, 4))
+    t = R.get('teeth'); out = int((_tooth_depth(face, t)[0] > TOOTH_IN / 2).sum()) if t is not None and len(t) else 0
+    return dict(teeth_out=out, off_p95_pctSL=round(100 * float(np.percentile(off, 95)), 4), turned=int((cs < 0).sum()), turned_share=round(float((cs < 0).mean()), 5), torn_edges=len(torn), lips_apart_pctSL=round(100 * gap, 4))
