@@ -72,18 +72,16 @@ func _paint(rough := 0.75, both_sides := false, macro := false) -> ShaderMateria
 
 ## The fish wear the maker's textures (the pack carries only vertex colour, white on them) in the game's own fish shader.
 const CREATURES := "res://assets/creatures/"
-const COATS := {"hero": "snapper_key_paint.glb", "snaps": "snapper_key_paint.glb", "serg": CREATURES + "abudefduf_vaigiensis/fish.glb",
-	"clown": CREATURES + "abudefduf_vaigiensis/fish.glb", "school": CREATURES + "caranx_melampygus_nemo/fish_LOD1.glb"}
-const NEW_COATS := {"hero": "lutjanus_kasmira_nemo/r1_dec22/fish_near.glb", "snaps": "lutjanus_kasmira_nemo/r1_dec22/fish_near.glb", "clown": "amphiprion_ocellaris_nemo/r1_dec22/fish_near.glb"}
-const COAT_OF := {"body": ["body_near", "body"], "fish": ["body_far"], "eye_iris": ["eye"], "eye_cornea": ["cornea", "interior"], "fin": ["fins"], "teeth": ["interior"]}
+const COATS := {"hero": "snapper_near_with_textures.glb", "snaps": "snapper_near_with_textures.glb", "clown": "clownfish_near_with_textures.glb", "serg": CREATURES + "abudefduf_vaigiensis/fish.glb",
+	"school": CREATURES + "caranx_melampygus_nemo/fish_LOD1.glb"}
+const COAT_OF := {"body": ["body_near", "body"], "fish": ["body_far"], "eye_iris": ["eye"], "eye_cornea": ["cornea"], "fin": ["fins"], "teeth": ["interior"]}
 var coats := {}            # file -> {material name: the game's material}
 
 func _coat(group: String, piece: String) -> Material:
-	if not COATS.has(group) or (group == "clown" and not swaps.has(piece) and not piece.begins_with("eye")): return null   # the pack's clownfish is a repainted sergeant: its paint is its vertex colour
+	if not COATS.has(group): return null
 	var file: String = COATS[group]
-	if swaps.has(piece): file = _env("COATS_DIR", ProjectSettings.globalize_path(CREATURES)).path_join(NEW_COATS[group])   # a maker's fish of its own, bent into the picture's pose (keyframe_fish.py)
 	if not coats.has(file):
-		coats[file] = {}; var sc: Node = (load(file) as PackedScene).instantiate() if file.begins_with("res://") else GlbLoader.load_scene(file if file.begins_with("/") else pack.path_join(file), true)
+		coats[file] = {}; var sc: Node = (load(file) as PackedScene).instantiate() if file.begins_with("res://") else GlbLoader.load_scene(pack.path_join(file), true)
 		for mi in sc.find_children("*", "MeshInstance3D", true, false):
 			for s in mi.mesh.get_surface_count():
 				var m: Material = mi.mesh.surface_get_material(s)
@@ -145,6 +143,9 @@ func _girl(h: Node3D, file: String, at: Transform3D) -> void:
 			var b := []; b.resize(Mesh.ARRAY_MAX); b[Mesh.ARRAY_VERTEX] = a[Mesh.ARRAY_VERTEX]; b[Mesh.ARRAY_NORMAL] = a[Mesh.ARRAY_NORMAL]; b[Mesh.ARRAY_INDEX] = caster_idx
 			low = ArrayMesh.new(); low.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, b)
 		var c := MeshInstance3D.new(); c.mesh = low; c.transform = at; c.material_override = caster; c.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY; h.add_child(c)
+		if p.name == "hair":   # hair casts from its near side too, 4 mm inside, or the sun creeps in under its edge and draws bright marks on her brow
+			var near := Shader.new(); near.code = code.replace("NORMAL * 0.009", "NORMAL * 0.004"); var nm := ShaderMaterial.new(); nm.shader = near
+			var c2: MeshInstance3D = c.duplicate(); c2.material_override = nm; h.add_child(c2)
 
 func _soft(h: Node3D, places: Array, swap: Dictionary) -> int:
 	## anemones, leathers and pulsing coral in their own shader; the level by metres over size, as the list says
