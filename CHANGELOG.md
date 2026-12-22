@@ -5,6 +5,8 @@ Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory inde
 day the milestone was reached.
 
 
+## The sea is not drawn when it is out of view (22 Dec, 60 fps thread)
+- The sea's mesh follows the camera and was drawn in every frame, up to twice, even looking straight down at the sand: 0.19 of 0.69 M camera triangles there. SeaSurface now skips it when no ray of the picture can reach the waves (out_of_view: the frame's corners against a slab of 2 Hs + 25 cm round the still level). AO_SEA_CULL=0 = always drawn; bench lever sea_cull. tests/test_sea_cull.gd (SO1-SO3 + planted fault) in run_all.
 ## The frame's cost, part by part (22 Dec, 60 fps thread)
 - perf_runner --census by_part (tools/perf_runner/part_groups.gd): finds every part the level draws from the scene itself (rock heads, shadow copies, each kind of coral and reef colony, the built floor, seagrass), hides one at a time and counts its triangles and draws in the camera and the sun shadow. The old census needed a switch per part and could not see the reef colonies.
 ## The lagoon's swell is 9 cm, and the plants move in the water's own current (22 Dec, Gary's pick)
