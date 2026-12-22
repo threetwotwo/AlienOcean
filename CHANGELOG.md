@@ -5,6 +5,11 @@ Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory inde
 day the milestone was reached.
 
 
+## The lagoon stops compiling the aquarium's enclosed-water code (22 Dec, 60 fps thread)
+- look/water_box.gdshaderinc is empty by default; the first tank to register turns it into #define AO_WATER_BOX and Godot recompiles the shaders that include it. The tank tests, tank lamps and reflections, the net under tank lamps and the port view sit behind it. The game code calls the same names either way.
+- Cloud waterline render (lavapipe, one run each): peak memory 15.2 -> 12.9 GB, time 34 -> 17 min. Same pictures: 'above' within 4/255, 'low' within 6/255 on 149 pixels where one school had drifted. No Mac timing yet.
+- tests/test_water_box.gd (no tank / a tank enters / it leaves), run by tests/run_aquarium.sh. Closes HARD_PROBLEMS box-path-cost.
+
 ## Water haze: delta-Eddington lobe, clearer water for style A (21 Dec, look thread)
 - The water's glow credited the sun's whole forward-scatter peak (Henyey-Greenstein g 0.9: g^2 = 81 % of the scattered light within a few degrees of the beam) with the lit sand across a half-space. Against an exact single-scatter integral (tools/glow_exact_check.py) that ran 1.7x on a level open ray and 3-4x next to dark rock: a veil over near shade and rock. Now delta-Eddington, the standard split for strongly forward water: the peak (f = g^2) stays on the ray (objects and glow lose light at a + b(1 - f), not a + b), and only the broad rest scatters, with g' = g/(1 + g) = 0.47 for the sun's phase and the up/down weight. The same terms in every water path (geometry fog, lagoon water rays, sky window, sea from below and above, bubbles, snow, creatures, lamp). AO_GLOW_DE=0 = old lobe.
 - With the veil per unit scatter about 1/6 of the old lobe's, style A's water goes to b(550) 0.04 (scat_k 0.20 -> 0.80): the clearest Case-1 open ocean (0.044, Morel & Maritorena 2001, Chl 0.05), still clearer than the reef range 0.09-0.27. AO_SCAT=0.2 with AO_GLOW_DE=0 = old.
