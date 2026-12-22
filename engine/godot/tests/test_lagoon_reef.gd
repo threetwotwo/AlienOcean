@@ -38,7 +38,7 @@ func _grounded(cells: Array[ReefCell]) -> void:
 	if g == null: check("R1g the game's ground builds", false, "see the error above"); return
 	await g.solid(self)
 	var space := root.get_world_3d().direct_space_state
-	var n := 0; var over := 0; var lifted := 0; var worst := []; var feet := 0; var bare := []; var bare10 := 0
+	var n := 0; var over := 0; var lifted := 0; var worst := []; var feet := 0; var bare := []; var bare10 := 0; var bare_at := []
 	for c in cells:
 		for i in c.seat.size():
 			var p := c.global_transform * c.seat[i]; var nn := c.seat_n[i].normalized(); var r: float = c.radius[i]
@@ -47,11 +47,13 @@ func _grounded(cells: Array[ReefCell]) -> void:
 			if g.gap(space, p + Vector3.UP * 0.10, nn, r) > FLOAT_M: lifted += 1
 			if i < c.foot.size() and c.foot[i].x > 0.0:      # R1f the whole foot: rock under every part of it, nearer than the foot is deep
 				feet += 1; var fg := g.foot_gap(space, p, nn, c.foot[i].x)
-				if fg > c.foot[i].y + 0.01: bare.append([snappedf(fg - c.foot[i].y, 0.01), String(c.name), i])
+				if fg > c.foot[i].y + 0.01: bare.append([snappedf(fg - c.foot[i].y, 0.01), String(c.name), i]); bare_at.append([p.x, p.y, p.z])
 				if g.foot_gap(space, p + nn * 0.10, nn, c.foot[i].x) > c.foot[i].y + 0.01: bare10 += 1
 	worst.sort_custom(func(a, b): return a[0] > b[0])
 	check("R1g colonies standing > 3 cm over the ground the game draws <= 1 %", n > 0 and over <= FLOAT_MAX * n, "%d of %d, worst [m, cell, row] %s" % [over, n, str(worst.slice(0, 5))])
 	check("R1g planted fault: the reef lifted 10 cm is caught", lifted > FLOAT_MAX * n, "%d of %d" % [lifted, n])
+	if args.has("bare_out"):      # for build_cells --bare: the game's ground has the last word on a foot (the skin's sand is coarser at a rock's foot)
+		FileAccess.open(String(args.bare_out), FileAccess.WRITE).store_string(JSON.stringify(bare_at))
 	if feet > 0:
 		check("R1f colonies with a part of the foot over open water: none", bare.is_empty(), "%d of %d, worst [m, cell, row] %s" % [bare.size(), feet, str(bare.slice(0, 5))])
 		check("R1f planted fault: the reef raised 10 cm off its seats is caught", bare10 > feet / 4, "%d of %d" % [bare10, feet])

@@ -48,6 +48,7 @@ func _init() -> void:
 		_flat = true
 		if String(args.get("skin", "")) != "": _skin_rock(String(args.skin))
 	elif not w.load_dir(args.world): push_error("no world record"); quit(1); return
+	if String(args.get("bare", "")) != "": _bare = JSON.parse_string(FileAccess.get_file_as_string(String(args.bare)))
 	var report := {}
 	for key in g.cells:
 		report[key] = _build_cell(String(key), g.cells[key], w)
@@ -461,6 +462,7 @@ func _foot_gap(p: Vector3, n: Vector3, foot: float) -> float:
 const RESEAT_UP_MIN := 0.94      # cos 20 deg
 const RESEAT_LEDGE_NY := 0.7
 var _hit_n := Vector3.UP
+var _bare := []        # --bare <file.json>: where the game's own ground left a part of a foot bare (tests/test_lagoon_reef.gd --bare_out), in metres; those colonies are left out
 var _dropped := []     # --dropped_out <file.json>: [cell, row] of every colony the foot check dropped (compose tools re-place them)
 
 ## The surface point under o along -n (segment o + 0.5 n .. o - 1 n on the seat hash), or null.
@@ -559,6 +561,10 @@ func _build_cell(key: String, cols: Array, w: WorldHeight) -> Dictionary:
 			# not drowned (v113: a tenth of the colonies stood half to a whole foot radius under the stone, so stems came out of bare rock like pegs): raised along its normal until
 			# the middle of the foot is level with the stone and its flare shows, as far as the foot's lowest side stays in the rock
 			p += ng * maxf(0.0, minf(-_foot_mid, 0.9 * fd - fw))
+			if _bare.any(func(b): return p.distance_to(Vector3(b[0], b[1], b[2])) < 0.002):
+				counts.dropped_bare = int(counts.get("dropped_bare", 0)) + 1
+				if String(args.get("dropped_out", "")) != "": _dropped.append([key, idx])
+				continue
 		var me := pos.size()
 		# --lift_skirt 1 (lagoon v8, 13 Dec): the maker's mesh reaches below its origin (a foot skirt, ~4 cm on a 17 cm brain = 23 % of its height)
 		# and the seat sinks 1 cm, so a low dome had ~30 % of its vertices in the rock (coherence lead: <= 15 %). Lifted along the seat normal by
