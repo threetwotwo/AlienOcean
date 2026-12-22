@@ -9415,6 +9415,104 @@
    "bytes": 1954,
    "store": "project files assets/creatures/amphiprion_ocellaris_nemo/r2_dec22/",
    "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/anomalops_katoptron_nemo/fish_near.glb",
+   "md5": "de7cd0192ad8bf3c73fefccfb099fd94",
+   "bytes": 4657564,
+   "store": "project files assets/creatures/anomalops_katoptron_nemo/r1_dec22/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/anomalops_katoptron_nemo/fish.glb",
+   "md5": "945cda8092c44099effd997b95f4fa54",
+   "bytes": 1801208,
+   "store": "project files assets/creatures/anomalops_katoptron_nemo/r1_dec22/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/anomalops_katoptron_nemo/fish_LOD1.glb",
+   "md5": "58fbdfe932b424240f8fe389335d1295",
+   "bytes": 419196,
+   "store": "project files assets/creatures/anomalops_katoptron_nemo/r1_dec22/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/anomalops_katoptron_nemo/fish_LOD2.glb",
+   "md5": "aa8577d560e63bb5ea11b316b898ad38",
+   "bytes": 327000,
+   "store": "project files assets/creatures/anomalops_katoptron_nemo/r1_dec22/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/anomalops_katoptron_nemo/fish_far_base.png",
+   "md5": "9869e18562e41e2dd2ae74ba68039a71",
+   "bytes": 6313,
+   "store": "project files assets/creatures/anomalops_katoptron_nemo/r1_dec22/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/anomalops_katoptron_nemo/fish_far_normal.png",
+   "md5": "bed9bfa14586effbb60c4870bc95806a",
+   "bytes": 6826,
+   "store": "project files assets/creatures/anomalops_katoptron_nemo/r1_dec22/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/anomalops_katoptron_nemo/fish_far_orm.png",
+   "md5": "bab6c081d5cc1e905b74b0148139f6b3",
+   "bytes": 2782,
+   "store": "project files assets/creatures/anomalops_katoptron_nemo/r1_dec22/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/parapriacanthus_ransonneti_nemo/fish_near.glb",
+   "md5": "951fb22c6e19e0825c2c99a1cd51b185",
+   "bytes": 4655744,
+   "store": "project files assets/creatures/parapriacanthus_ransonneti_nemo/r1_dec22/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/parapriacanthus_ransonneti_nemo/fish.glb",
+   "md5": "3428f95d59d252266a8136658c67716b",
+   "bytes": 1837700,
+   "store": "project files assets/creatures/parapriacanthus_ransonneti_nemo/r1_dec22/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/parapriacanthus_ransonneti_nemo/fish_LOD1.glb",
+   "md5": "5a670352f1f8846d6357350d7678ec05",
+   "bytes": 392492,
+   "store": "project files assets/creatures/parapriacanthus_ransonneti_nemo/r1_dec22/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/parapriacanthus_ransonneti_nemo/fish_LOD2.glb",
+   "md5": "e307ef27340dd6e3d6c5e40e4f49dff5",
+   "bytes": 301588,
+   "store": "project files assets/creatures/parapriacanthus_ransonneti_nemo/r1_dec22/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/parapriacanthus_ransonneti_nemo/fish_far_base.png",
+   "md5": "757189a83697a109afed9b2abaa46c43",
+   "bytes": 4780,
+   "store": "project files assets/creatures/parapriacanthus_ransonneti_nemo/r1_dec22/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/parapriacanthus_ransonneti_nemo/fish_far_normal.png",
+   "md5": "244841c76e292e2e7f6cbaf44f95845e",
+   "bytes": 4067,
+   "store": "project files assets/creatures/parapriacanthus_ransonneti_nemo/r1_dec22/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/parapriacanthus_ransonneti_nemo/fish_far_orm.png",
+   "md5": "c4c179dc2b05d6ddd30c035e8e535e8f",
+   "bytes": 1924,
+   "store": "project files assets/creatures/parapriacanthus_ransonneti_nemo/r1_dec22/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
   }
  ]
 }
