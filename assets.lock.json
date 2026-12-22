@@ -801,10 +801,10 @@
   },
   {
    "path": "engine/godot/assets/look_refs/school_above_f0060.png",
-   "md5": "3274931ffc79026807072b5c7daef4c7",
-   "bytes": 707786,
-   "store": "project files plans/look_refs/swell9_rock_coral/",
-   "built_by": "LC1 renders of the waterline frames and the school from above with the 9 cm swell (Gary's pick, 22 Dec), the rocks' relief and the coral feet (PR 419) on main 8e5ec5c (PR 425 reef), lagoon surfaces thread. Against the last refs: waterline above up to 2.8 dE (0 blocks over 3), low_behind 3.5-5.9 dE (2-3 of 480 blocks: a coral moved onto its rock), school 3.5 dE (17 blocks: the surface moves); before/after in the store"
+   "md5": "45354c8a17d3f115896a372ebde63354",
+   "bytes": 705020,
+   "store": "project files plans/look_refs/fish_plain_run_style_a/",
+   "built_by": "LC1 render of the school from above on PR 414 with main 97b6c1f (9 cm swell), fish thread, 22 Dec: plain runs now draw the style A trevally (blue back) that was the default since PR 353. Against the last ref: up to 7.6 dE in 15 of 480 blocks, all on the fish; before/after in the store"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_above_0.png",
