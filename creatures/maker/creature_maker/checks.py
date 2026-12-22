@@ -1402,6 +1402,8 @@ TJ1_SLICE = 0.005       # DEFAULT (SL): ... on slices this far apart, from the w
 TJ1_STEP_MAX = 0.15     # DEFAULT: ... where the section's area changes by no more than this share of the window's first section from one slice to
                         # the next (form.TAIL_STEP: against each slice's own area no blade end is possible within 6 % SL, see there) ...
 TJ1_BACK_DEG = 30.0     # DEFAULT (deg): ... no skin face there faces within this of straight back (a flat rear face) ...
+JN2_AT = 0.02           # DEFAULT (SL): the stalk's height this far in front of its trailing edge ...
+JN2_MIN = 0.72          # DEFAULT: ... is at least this share of its height TJ1_WINDOW in front
 TJ1_ROOT_IN = 0.03      # DEFAULT (SL): ... and the caudal fin's root row lies at least this far in front of the trailing edge, inside the body's outline
 
 
@@ -1453,6 +1455,9 @@ def tail_join_check(C, V, form):
         inside = bool(np.all((R0[:, 1] < form.TOP(xc)) & (R0[:, 1] > form.BOT(xc))))
     R = dict(TJ1_area_step_max=round(step, 3), TJ1_back_faces=int(back), TJ1_root_in_pctSL=round(root * 100, 2) if root is not None else None, TJ1_root_inside=inside,
              TJ1_area_pctSL2=[round(float(a) * 1e4, 3) for a in A])
+    # JN2: the stalk keeps its height to the fin and closes by thinning; pinched in height as well it was a pointed stump on a flat card (Gary, 23 Dec)
+    xq = xe - np.array([JN2_AT, TJ1_WINDOW]); P_ = np.unique(np.array(T3).ravel()) if len(T3) else []; Yb = [np.ptp(V[[v for v in P_ if abs(V[v, 0] - x) < JN2_AT / 2 + 1e-9], 1]) if any(abs(V[v, 0] - x) < JN2_AT / 2 + 1e-9 for v in P_) else np.nan for x in xq]
+    R['JN2_stalk_height'] = round(float(Yb[0] / Yb[1]), 3) if np.all(np.isfinite(Yb)) else None; R['JN2_pass'] = R['JN2_stalk_height'] is None or R['JN2_stalk_height'] >= JN2_MIN
     R['TJ1_pass'] = step <= TJ1_STEP_MAX and back == 0 and (root is None or (root >= TJ1_ROOT_IN - 1e-4 and inside))
     return R
 
@@ -3461,6 +3466,8 @@ def gill_steps(gp):
     return worst if n else None       # too few texels per cell to compare (a coarse test bake): not measured
 
 
+JN1_SHARE = 0.35     # DEFAULT: at the skin's line a fin shows at most this share of the ray lines and ridges it shows at mid length (maps.foot_read) ...
+JN1_FLOOR = 0.004    # DEFAULT: ... read only where it shows any there
 JC1_DE = 5.0        # DEFAULT: colour step (dE) between a fin's painted foot and the skin it leaves (CC5's limit for the gill opening)
 
 
@@ -3514,6 +3521,10 @@ def coat_skin_checks(out, rec, raw, stats=None, fstats=None):
     if any(v.get('read', True) for v in (stats.get('join') or {}).values()):          # JC1: where a fin comes out of the skin the two wear one colour (maps.join_coat): no square tail cut, no stuck-on fin
         R['JC1_join_dE'] = {k: v['after'] for k, v in stats['join'].items() if v.get('read', True)}; R['JC1_unjoined_dE'] = {k: v['before'] for k, v in stats['join'].items()}; R['JC1_not_read'] = [k for k, v in stats['join'].items() if not v.get('read', True)]     # (the map is too coarse to hold a texel on the line)
         R['JC1_pass'] = all(v <= JC1_DE for v in R['JC1_join_dE'].values())
+    feet = {k: v['foot'] for k, v in (stats.get('join') or {}).items() if v.get('foot')}      # JN1: a fin's rays rise out of its foot, they do not start at a cut line on the skin
+    if feet:
+        q = lambda f, k: f[k] / f[k + '_mid'] if f.get(k + '_mid', 0) > JN1_FLOOR else 0.0
+        R['JN1_foot'] = {k: [round(q(f, 'lines'), 2), round(q(f, 'ridges'), 2)] for k, f in feet.items()}; R['JN1_pass'] = all(max(v) <= JN1_SHARE for v in R['JN1_foot'].values())
     if stats.get('relief_step_share') is not None:
         R['CC6_relief_step_share'] = round(stats['relief_step_share'], 5); R['CC6_centre_read_share'] = stats.get('relief_step_share_centre_read')
         R['CC6_min_texels_per_scale'] = stats.get('relief_min_texels_per_scale')
@@ -3569,6 +3580,11 @@ def planted_coat_skin(out, rec, raw):
         s8 = copy.deepcopy(st)
         for v in s8['join'].values(): v['after'] = v['before']
         PL['JC1 (the coat runs to the fin and stops)'] = not coat_skin_checks(out, rec, raw, s8, fs)['JC1_pass']
+    if 'JN1_pass' in base:
+        s9 = copy.deepcopy(st)
+        for v in s9['join'].values():
+            if v.get('foot'): v['foot'].update({k: v['foot'][k + '_mid'] for k in ('lines', 'ridges') if k + '_mid' in v['foot']})
+        PL['JN1 (the rays start at full strength on the skin: 22 Dec)'] = not coat_skin_checks(out, rec, raw, s9, fs)['JN1_pass']
     if 'CC6_pass' in base and st.get('relief_step_share_centre_read') is not None:
         s7 = copy.deepcopy(st); s7['relief_step_share'] = st['relief_step_share_centre_read']
         PL['CC6 (relief read once per texel centre: r5 staircase)'] = not coat_skin_checks(out, rec, raw, s7, fs)['CC6_pass']

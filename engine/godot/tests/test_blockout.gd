@@ -90,7 +90,7 @@ func _kit_cases() -> void:
 		var w := _world()
 		var r := Kit.build(w, k, {"angle": 30.0, "h": 0.3, "s": 1.0})
 		var n_shapes := w.find_children("*", "CollisionShape3D", true, false).size()
-		var ok: bool = n_shapes > 0 and r.markers.has("start")
+		var ok: bool = (n_shapes == 0 if k == "fall" else n_shapes > 0) and r.markers.has("start")   # sand in mid water: she swims through it
 		var worst := 0.0
 		for m in r.markers:
 			var b: Basis = r.markers[m].basis

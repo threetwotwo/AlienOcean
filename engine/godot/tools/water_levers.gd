@@ -5,14 +5,14 @@
 extends RefCounted
 class_name WaterLevers
 
-const SHORT := {"ufar": "water_under_far", "unear": "water_under_near", "uedge": "water_under_edge", "ufold": "water_under_fold", "ulp": "water_under_lp", "exact": "water_glow_exact", "aos": "reef_ao_share", "mirror": "water_mirror_fe", "mk": "water_mirror_k", "ucalm": "water_under_calm", "ufac": "water_under_facets", "unet": "water_under_net", "glim": "water_under_glim", "usand": "water_under_sand", "uhue": "water_under_hue", "usky": "water_under_sky", "uround": "water_under_round"}
+const SHORT := {"ufar": "water_under_far", "unear": "water_under_near", "uedge": "water_under_edge", "ufold": "water_under_fold", "ulp": "water_under_lp", "exact": "water_glow_exact", "aos": "reef_ao_share", "mirror": "water_mirror_fe", "mk": "water_mirror_k", "ucalm": "water_under_calm", "ufac": "water_under_facets", "unet": "water_under_net", "usand": "water_under_sand", "uhue": "water_under_hue"}
 ## the look of main 97b6c1f, before the lagoon's water and light were redone (the same as AO_LAGOON_LIGHT=0)
 const BEFORE := {"reef": 0.0, "rwat": 0.0, "silt": 0.0, "far": 1.0, "tint": 1.0, "scat": 0.8, "red": 0.0, "exact": 0.0, "ufar": 0.35, "unear": 0.45, "uedge": 1.0, "ufold": 0.0, "ulp": 0.0, "mirror": 1.0, "wide": 0.0, "shade": 0.0, "sunlin": 0.0,
-	"mk": 1.0, "ucalm": 0.0, "ufac": 0.0, "glim": 0.0, "unet": 0.0, "usand": 1.0, "uhue": 0.0, "usky": 1.0, "soft": 0.0, "con": 1.25, "sat": 1.02, "warm": 1.0, "sglow": 1.0, "sunev": 0.55, "net": -0.25, "netd": 24.0, "sbase": 1.0, "swave": 0.0, "sgain": 0.0,
-	"uround": 0.0, "sunair": 0.0, "filmair": 0.0, "airev": 0.0, "skyb": 1.0}
+	"mk": 1.0, "ucalm": 0.0, "ufac": 0.0, "unet": 0.0, "usand": 1.0, "uhue": 0.0, "soft": 0.0, "con": 1.25, "sat": 1.02, "warm": 1.0, "sglow": 1.0, "sunev": 0.55, "net": -0.25, "netd": 24.0, "sbase": 1.0, "swave": 0.0, "sgain": 0.0,
+	"sunair": 0.0, "filmair": 0.0, "airev": 0.0, "skyb": 1.0}
 ## main d260d71: the first half (PR 436) alone, without the shade colour, the calm surface and the sun map
-const FIRST := {"rwat": 0.0, "mirror": 1.0, "mk": 1.0, "ucalm": 0.0, "ufac": 0.0, "glim": 0.0, "unet": 0.0, "unear": 0.45, "usand": 1.0, "uhue": 0.0, "usky": 1.0, "soft": 0.0, "con": 1.25, "sat": 1.02, "warm": 1.0, "sglow": 1.0, "sunev": 0.55, "net": -0.25, "netd": 24.0, "wide": 0.0, "shade": 0.0, "sbase": 1.0, "swave": 0.0, "sgain": 0.0,
-	"uround": 0.0, "sunair": 0.0, "filmair": 0.0, "airev": 0.0, "skyb": 1.0}
+const FIRST := {"rwat": 0.0, "mirror": 1.0, "mk": 1.0, "ucalm": 0.0, "ufac": 0.0, "unet": 0.0, "unear": 0.45, "uedge": 1.0, "usand": 1.0, "uhue": 0.0, "soft": 0.0, "con": 1.25, "sat": 1.02, "warm": 1.0, "sglow": 1.0, "sunev": 0.55, "net": -0.25, "netd": 24.0, "wide": 0.0, "shade": 0.0, "sbase": 1.0, "swave": 0.0, "sgain": 0.0,
+	"sunair": 0.0, "filmair": 0.0, "airev": 0.0, "skyb": 1.0}
 
 ## + the lead's finish (PR 447) = main 95636fe
 const FINISH := {"sunev": 0.0, "con": 1.4, "sat": 1.45}

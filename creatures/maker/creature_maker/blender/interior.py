@@ -81,6 +81,33 @@ def island_box(C):
     lo, hi = U.min(0), U.max(0); return lo, hi
 
 
+GILL_ARCHES = 3                 # DEFAULT: arches that show behind a lifted cover (a bony fish has four a side; the last hides behind the others)
+GILL_COMB = 34                  # DEFAULT, ESTIMATE from photos: filaments along an arch, as many as the map can draw
+GILL_SPAN = (0.10, 0.80)        # DEFAULT: the arches stand over this stretch of the passage (0 the slit, 1 the hole in the throat's wall)
+GILL_DEEP, GILL_TIP = 0.30, 1.45    # DEFAULT: the red between two arches, and at a filament's lit tip, times the record's
+
+
+def gill_place(C, nv):
+    """per vertex of the gill passages: (depth 0 at the slit .. 1 at the throat's wall, place along the slit 0..1, 1 = on a passage)."""
+    q = np.zeros((nv, 3))
+    for rows in C['openings'].get('gill_rows', []):
+        n = max(len(rows) - 1, 1); h = max(len(rows[0]) // 2, 1)
+        for r, row in enumerate(rows):
+            for m, v in enumerate(row): q[v] = (r / n, (m if m <= h else len(row) - m) / h, 1.0)
+    return q
+
+
+def gills(q, red):
+    """the gills themselves: crescents one behind another along the slit, each a comb of filaments, blood red, dark in the gaps between and
+    lit at the filaments' tips. (One flat red over the whole passage read as a brown hole behind an open cover, 22 Dec.) q as gill_place, a texel."""
+    s = (q[..., 0] - GILL_SPAN[0]) / (GILL_SPAN[1] - GILL_SPAN[0]) * GILL_ARCHES; k = np.floor(s); p = np.clip(s - k, 0, 1)      # p: across one arch, its tips toward the slit
+    ends = np.clip(np.minimum(q[..., 1], 1 - q[..., 1]) / 0.08, 0, 1); body = np.clip(p / 0.12, 0, 1) * np.clip((1 - p) / 0.35, 0, 1)
+    comb = 0.5 + 0.5 * np.cos(2 * np.pi * (q[..., 1] * GILL_COMB + 0.5 * (k % 2) + 0.25 * np.sin(3 * q[..., 1] + k)))
+    v = GILL_DEEP + body * (0.75 + 0.25 * comb) * (1 - GILL_DEEP) + (GILL_TIP - 1) * np.exp(-((p - 0.2) / 0.12) ** 2) * comb
+    v = np.where((s < 0) | (s >= GILL_ARCHES), GILL_DEEP, v); v = GILL_DEEP + (v - GILL_DEEP) * ends
+    return red * v[..., None]
+
+
 def tissue(C, nv):
     """per vertex: 0 = mucosa, 1 = gill red. Gill passage rows: row 0 is the slit (lining), the last row the hole in the cavity wall."""
     t = np.zeros(nv)
@@ -90,7 +117,7 @@ def tissue(C, nv):
             # Structure rule: the filaments hang in the passage between its two ends; the hole's own rim in the pharynx wall is
             # the wall's lining (gill rakers, mucosa). Red run right out to that rim made the rim's edge-on faces, seen straight
             # down the open mouth and lit by the mouth's light, a hard red sliver on the passage opening (export r11)
-            s_ = r / max(n, 1); t_ = (4 * s_ * (1 - s_)) ** 1.5 if s_ > 0.5 else s_ ** 1.5 / 0.5 ** 1.5
+            s_ = r / max(n, 1); t_ = (4 * s_ * (1 - s_)) ** 1.5 if s_ > 0.5 else min(1.0, s_ / GILL_SPAN[0])
             for v in row: t[v] = max(t[v], t_)
     skin = set(v for f, tg in zip(C['faces'], C['ftag']) if tg not in INNER for v in f)
     for v in skin: t[v] = 0.0                                       # the lip roll and the slit lip are skin-side: lining colour
@@ -111,7 +138,7 @@ def slot(body, C):
     return idx, skip
 
 
-def setup(body, body_m, C, out, idx, skip, res=512, V=None, open_co=None):
+def setup(body, body_m, C, out, idx, skip, res=512, V=None, open_co=None, flare_co=None):
     """remaps the interior UV island to fill its own texture, bakes its maps and returns (slot index, stats). idx and skip come
     from slot()."""
     me = body.data
@@ -139,6 +166,9 @@ def setup(body, body_m, C, out, idx, skip, res=512, V=None, open_co=None):
     # r9-r11). Each mouth ring takes its mean share.
     if not plant and V is not None:
         for r in C['openings']['cavity_rows']: rw[r] = rw[r].mean()
+        # ... and behind a gill cover the body's lip is one skin fold thick: its first passage row is gill already, where the cover's own lining
+        # stays skin. (Skin to RIM_FADE on both, a lifted cover showed a brown groove in the coat's colours and no gills, 23 Dec)
+        for rows_ in C['openings'].get('gill_rows', []): h_ = len(rows_[0]) // 2; rw[rows_[1][h_ + 1:]] = 1.0
     col = rw[:, None] * col + (1 - rw)[:, None] * rcol
     # Structure rule: the mouth's wall is mucosa all over; gill red belongs to the passage behind the hole in that wall. The
     # tissue is therefore set per face corner: a cavity face is mucosa at every corner, a passage face grades to red. Set per
@@ -162,6 +192,11 @@ def setup(body, body_m, C, out, idx, skip, res=512, V=None, open_co=None):
         return np.array(img.pixels[:], np.float32).reshape(H, W, 4)
     base = bake('EMIT', 'interior_emit', 1)[..., :3]
     ca.data.foreach_set('color', np.c_[rw, rw, rw, np.ones(len(rw))][lv].ravel()); own = bake('EMIT', 'interior_own', 1)[..., 0]
+    # the gills hang in the passage: their arches and filaments are drawn a texel at a time, where the passage is gill tissue
+    gq = gill_place(C, len(me.vertices)); gq[:, 2] = np.where(gq[:, 2] > 0, t * rw, 0.0); flat = os.environ.get('CREATURE_PLANT_BAKE_FAULT', '') == 'gills_flat' or red_wall      # tests only: one flat red
+    ca.data.foreach_set('color', np.c_[np.where(lgill[:, None], gq[lv], 0.0), np.ones(len(lv))].ravel()); GQ = bake('EMIT', 'interior_gill', 1)[..., :3]; gs = np.clip(GQ[..., 2:3], 0, 1)
+    if not flat: base = base + gs * (gills(GQ, GILL_RED) - GILL_RED)
+    base = np.clip(base, 0, 1)
     # Structure rule: a lining is lit as it is seen, and the mouth's lining is only seen with the mouth open. Baked with the
     # lips closed the whole cavity is a sealed tube: every texel at the floor but the few a ray reaches through the lips'
     # gap, so the lining was one flat near-black with a black dither where it meets the rim's skin band (export r7). The
@@ -171,6 +206,10 @@ def setup(body, body_m, C, out, idx, skip, res=512, V=None, open_co=None):
     co0 = np.zeros(3 * len(me.vertices)); me.vertices.foreach_get('co', co0)
     if open_co is not None and not at_rest: me.vertices.foreach_set('co', np.asarray(open_co, float).ravel()); me.update()
     ao4 = bake('AO', 'interior_ao', AO_SAMPLES); ao = ao4[..., 0]
+    # ... and the gills with their cover lifted, the only time they are seen from outside: baked under a shut cover they were black
+    if flare_co is not None and not at_rest:
+        me.vertices.foreach_set('co', np.asarray(flare_co, float).ravel()); me.update()
+        near = np.clip((0.85 - GQ[..., 0]) / 0.35, 0, 1) * gs[..., 0]; ao = ao + near * np.maximum(bake('AO', 'interior_ao_flare', AO_SAMPLES)[..., 0] - ao, 0)
     me.vertices.foreach_set('co', co0); me.update()
     if not at_rest:
         from scipy.ndimage import gaussian_filter
