@@ -164,8 +164,8 @@ func _grown_node(tile: String) -> Node3D:
 		var turn: float = (chance.call(ph * 5.71) - 0.5) * 0.9; var turn0: float = (chance.call(ph * 3.3) - 0.5) * 0.6
 		for i in 13:
 			var h := i / 12.0
-			var p: Vector3 = q[0] - Vector3(0, 0.02, 0) + GrassField.leaf_curve(h, [Vector2(foot.x, foot.z), tip, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, float(r[10]) * k])      # planted 2 cm deep
-			var along := GrassField.leaf_dir(GrassField.leaf_lean(h, [Vector2(foot.x, foot.z), tip, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, float(r[10]) * k]))
+			var p: Vector3 = q[0] - Vector3(0, 0.02, 0) + GrassField.leaf_curve(h, [Vector2(foot.x, foot.z), tip, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, float(r[10]) * k])      # planted 2 cm deep
+			var along := GrassField.leaf_dir(GrassField.leaf_lean(h, [Vector2(foot.x, foot.z), tip, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, float(r[10]) * k]))
 			var side := (level - along * level.dot(along)).normalized().rotated(along, -turn * (0.35 + 0.65 * h) - turn0 * (1.0 - h))
 			var a := side * float(r[11]) * k * 0.5 * (lerpf(0.45, 1.0, smoothstep(0.0, 0.4, h)) * lerpf(1.0, 0.58, smoothstep(0.5, 1.0, h)) if i < 12 else 0.25); var b := along.cross(a) * 0.35
 			if i > 0: for v in [was[0], was[1], p - a, was[1], p + a, p - a, was[2], was[3], p - b, was[3], p + b, p - b]: st.add_vertex(v)
