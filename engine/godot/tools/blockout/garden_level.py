@@ -19,6 +19,11 @@ DOOR = ("fan", 10.2, -19.2, 1.2, 1.6)                          # a coral beside 
 # the turtle: in over the north-east terraces, round to the station, out south-east over the top step to the canyon's edge
 ROUTE = [(70, 34, -2.4), (52, 24, -1.5), (36, 15, -5.0), (24, 8, -7.2), (17, 2.2, -7.5), (12, -8, -7.6), (15, -22, -7.0), (24, -34, -3.0), (31, -46, -2.6), (34, -56, -3.0), (40, -63, -6.0), (52, -67, -9.0), (68, -70, -13.0), (83, -75, -15.0)]
 STATION = 4
+# islands: where random swimmers saw nothing (tools/worldmaker/roam_level.js, 240 places in 8 directions: 26 % of views empty, most of them over the
+# western basin). Each is one leader with its followers. The Watchtower is the tall one, seen from the arrival; the two low ones make a gate on the lane.
+ISLANDS = [("bommie", -46, 9, 3.3, 7.6, 9), ("table", -55, -19, 2.8, 3.2, 8), ("bommie", -27, 3, 2.0, 3.0, 6), ("thicket", -36, -25, 2.4, 1.5, 6), ("pillar", -35, 24, 1.8, 4.2, 7),
+           ("table", -64, 17, 2.4, 2.6, 6), ("pillar", -53, 33, 1.6, 3.4, 5), ("bommie", 52, -37, 2.6, 4.6, 8), ("table", 43, -26, 1.9, 1.8, 5),
+           ("bommie", -64, -36, 2.8, 5.6, 8), ("pillar", -47, -40, 1.8, 3.6, 7), ("dome", -72, -22, 1.8, 1.5, 5), ("fan", -22, -20, 1.3, 1.9, 5)]
 
 def main():
     W = np.load(sys.argv[1]); Z = W["Z"]
@@ -99,6 +104,14 @@ def main():
     W_ = []                                                                       # sweepers in the shade of the two jammed blocks
     for (x, y, zf, rad), m in zip(WEDGED, (26, 34)):
         for _ in range(m): W_.append([round(x + r.normal(0, .55), 2), round(y + r.normal(0, 1.1), 2), round(zf - .35 - abs(r.normal(0, .55)), 2)])
+    r = np.random.default_rng(31)                                                  # its own draws: the families above stay where they were
+    for form, x, y, R, h, n in ISLANDS:
+        if not free(x, y, R, h): print("  island has no room", form, x, y); continue
+        put(form, x, y, R, h); near = ["table", "dome", "fan", "thicket", "dome"]; a0 = r.uniform(0, 2 * math.pi)
+        for i in range(n):                                                         # followers on one side mostly, lee of the leader, smaller outwards
+            a, q = a0 + r.normal(0, 1.1), R * (1.35 + 1.9 * (i / n) ** .8) + r.uniform(0, .8); k = r.uniform(.30, .62) * (1.1 - .5 * i / n) * min(R, 2.6); f2 = near[(i + int(r.integers(2))) % 5]
+            hk = {"table": .95, "dome": .75, "fan": 1.25, "thicket": .65}[f2]; px, py = x + q * math.cos(a), y + q * math.sin(a)
+            if free(px, py, k, k * hk): put(f2, px, py, k, k * hk)
     P = {"schema": "sandbox-profile/1", "level": "kit-level/1", "id": "grey_garden", "hour": 11.0,
          "note": "Coral Garden of the open world map in plain grey, to test what she does there. Built by tools/blockout/garden_level.py; edit that, not this.",
          "map_middle": list(MID), "ground": {"file": "ground.b64", "nx": nx, "ny": ny, "x0": X[0], "y0": Y[0], "cell": 1.0},
