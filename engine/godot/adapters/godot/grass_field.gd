@@ -29,6 +29,7 @@ var girl_capsule_fn = null          # Callable() -> [centre, axis, half_len] (he
 var flow_sway := false              # the blades sway in the water's own current (WaterSway writes it), else on two fixed sines
 const SWAY_TAU := 3.0               # s: how slowly a blade of stiffness 1 comes back to rest
 var comb := Vector2(0.8, 0.6)       # the way the water runs over the meadow on average (GameRoot sets it from the lagoon's own current)
+var bare: Array[String] = []      # meadow tiles with no leaves: all of their ground is a path of open sand (grow_meadow.py LANES)
 var shares: Array = TIERS           # the sets this style draws (ribbon: two more, all leaves on smoother and on coarser ribbons)
 var current_dir := Vector2(0.8, 0.6)  # the meadow's comb direction (matches the shader's current_dir)
 var seat_mask := Substrate.GROUND_MASK   # physics layers the planting ray hits: the still world, never a swimmer
@@ -135,14 +136,16 @@ func _meadow_leaves(mi: MeshInstance3D) -> Array:
 		var f := xf.basis * Vector3(r[3], 0.0, r[4]) / s; var o := xf.basis * Vector3(r[5], 0.0, r[6]) / s
 		var tip := (Vector2(o.x, o.z) + c * float(r[7]) + side * float(r[8])).normalized() * float(r[9])
 		var b := Basis(Vector3.UP, atan2(tip.x, tip.y)).scaled_local(Vector3(float(r[11]) * s, float(r[10]) * s, 1.0))
+		var g := xf.basis * Vector3(r[16], 0.0, r[17]) / s; var bx := b.x.normalized(); var bz := b.z.normalized()
+		b.z = bz * (3.0 + clampf(g.dot(bz), -2.0, 2.0)) + Vector3.UP * g.dot(bx)   # the leaf is flat and has no use for its third axis: it carries the slope of the bed's top (ribbon_grass.gdshader top_n)
 		out.append([Transform3D(b, xf * Vector3(r[0], r[1], r[2]) - Vector3(0, 0.02, 0)), Color(f.x, f.z, tip.x, tip.y), Color(_f32(r[15]), r[12], float(r[13]) * s, r[14])])
 	return out
 
 ## A ribbon 1 m long and 1 m wide (scaled per leaf), flat: the shader bends it. Rows of [height share, width share], closer
 ## together where it turns over; a third number = that many leaf widths short of it: the round end.
-const RIBBON_CLOSE := [[0.0, 0.42], [0.10, 0.62], [0.20, 0.80], [0.30, 0.92], [0.40, 0.98], [0.49, 1.0], [0.57, 1.0], [0.65, 1.0], [0.72, 0.98], [0.79, 0.96], [0.86, 0.93], [0.93, 0.90], [1.0, 0.86, 1.3], [1.0, 0.74, 0.62], [1.0, 0.50, 0.20], [1.0, 0.14]]
-const RIBBON_NEAR := [[0.0, 0.42], [0.18, 0.77], [0.36, 0.96], [0.52, 1.0], [0.64, 1.0], [0.76, 0.97], [0.88, 0.92], [1.0, 0.86, 1.2], [1.0, 0.74, 0.55], [1.0, 0.50, 0.16], [1.0, 0.14]]
-const RIBBON_FAR := [[0.0, 0.42], [0.30, 0.92], [0.60, 1.0], [0.82, 0.98], [1.0, 0.88, 0.8], [1.0, 0.30]]
+const RIBBON_CLOSE := [[0.0, 0.45], [0.10, 0.62], [0.20, 0.80], [0.30, 0.93], [0.40, 1.0], [0.48, 1.0], [0.56, 0.98], [0.64, 0.94], [0.72, 0.88], [0.79, 0.81], [0.86, 0.74], [0.93, 0.66], [1.0, 0.58, 0.95], [1.0, 0.47, 0.45], [1.0, 0.30, 0.14], [1.0, 0.09]]
+const RIBBON_NEAR := [[0.0, 0.45], [0.18, 0.77], [0.36, 0.98], [0.50, 1.0], [0.62, 0.95], [0.74, 0.86], [0.87, 0.73], [1.0, 0.58, 0.9], [1.0, 0.47, 0.42], [1.0, 0.30, 0.13], [1.0, 0.09]]
+const RIBBON_FAR := [[0.0, 0.45], [0.36, 0.96], [0.68, 0.92], [1.0, 0.58, 0.6], [1.0, 0.22]]
 static func ribbon_mesh(rows: Array) -> ArrayMesh:
 	var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for i in rows.size() - 1:
@@ -195,6 +198,7 @@ func adopt(root: Node) -> void:
 		var own := _tile_blades(mi) if style.has("tile_blades") else []
 		var leaves := _meadow_leaves(mi) if ribbon else []
 		var roots := _roots(mi) if own.is_empty() and not ribbon else []
+		if ribbon and leaves.is_empty() and _blade_table.has(String(mi.name)): mi.visible = false; bare.append(String(mi.name))
 		if roots.is_empty() and own.is_empty() and leaves.is_empty(): continue
 		if style.has("tile_blades") and own.is_empty(): print("GRASS no blade table for ", mi.name, " roots ", roots.size())
 		# each root is a shoot of 1-2 leaves. Art direction (key frame v7c; Gary 28 Nov "too noisy"): the meadow reads as one
@@ -420,12 +424,12 @@ static func bend_limit(b: Vector2) -> Vector2:
 
 ## look/ribbon_grass.gdshader's curve on the CPU, for the same check: where height share h of a leaf of length 1 is, for the lean of its
 ## foot and tip and the push d (tip) and 0.6 d (foot), both in leaf lengths.
-const RIBBON_BOW := 2.0
-const RIBBON_FOOT := 0.18
+const RIBBON_FOOT := 0.14
+const RIBBON_PUSH := 2.4      # rad: how far the swimmer turns a leaf at most, whatever its length
 static func ribbon_dir(foot: Vector2, tip: Vector2, d: Vector2, h: float) -> Vector3:
-	var b := foot.lerp(tip, lerpf(RIBBON_FOOT, 1.0, pow(h, RIBBON_BOW))) + d * lerpf(0.6, 1.0, h) * (h / 0.62)
+	var b := foot.lerp(tip, lerpf(RIBBON_FOOT, 1.0, h * h * h * (4.0 - 3.0 * h))) + d * lerpf(0.6, 1.0, h) * h
 	var m := b.length()
-	if m > 1.7: b *= (1.7 + 0.65 * tanh((m - 1.7) / 0.65)) / m; m = b.length()
+	if m > 1.45: b *= (1.45 + 0.45 * tanh((m - 1.45) / 0.45)) / m; m = b.length()
 	return Vector3(b.x * sin(m) / m, cos(m), b.y * sin(m) / m) if m > 1e-5 else Vector3.UP
 static func ribbon_pos(foot: Vector2, tip: Vector2, d: Vector2, h: float) -> Vector3:
 	return h * (0.173927 * (ribbon_dir(foot, tip, d, h * 0.069432) + ribbon_dir(foot, tip, d, h * 0.930568)) + 0.326073 * (ribbon_dir(foot, tip, d, h * 0.330009) + ribbon_dir(foot, tip, d, h * 0.669991)))
@@ -445,7 +449,7 @@ func _measure_jitter(arr: Array, delta: float) -> void:
 	var tb := style.has("tile_blades")
 	var rb := style.has("meadow")
 	var L := 0.85 if tb else (0.8 if rb else 0.6)                 # the probe blade: a median tile blade, a median ribbon, or a strap
-	var rf := comb.normalized() * 0.3; var rt := comb.normalized() * 1.6   # that ribbon's own foot and tip lean
+	var rf := comb.normalized() * 0.3; var rt := comb.normalized() * 1.3   # that ribbon's own foot and tip lean
 	var rest := current_dir.normalized() * 0.95 if tb else Vector2.ZERO   # a median tile blade's own bend (rad)
 	for k in 9:
 		var pr := _probe_o + Vector3((k % 3 - 1) * 0.35, -0.3, (k / 3 - 1) * 0.35)
@@ -462,7 +466,7 @@ func _measure_jitter(arr: Array, delta: float) -> void:
 			offs.append(bend_pos(bend_limit(rest + off / (0.75 * L)), 1.0) * L)   # where the shader puts this blade's tip
 			continue
 		if rb:
-			offs.append(ribbon_pos(rf, rt, off / L, 1.0) * L)
+			offs.append(ribbon_pos(rf, rt, off * RIBBON_PUSH / (1.6 * L), 1.0) * L)
 			continue
 		var ol := off.length(); var cap := 0.92 * L
 		if ol > 1e-6: off *= cap * tanh(ol / cap) / ol
