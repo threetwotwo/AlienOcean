@@ -7359,37 +7359,37 @@
    "built_by": "tools/reef_rock/skin_tile.py 0.1.0 (grown rock's arm's-length skin)"
   },
   {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_arch_g7.glb",
-   "md5": "00626d7db03794a89366d1a7050e4004",
-   "bytes": 4391328,
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_arch_g8.glb",
+   "md5": "2b56fe7c2acb99a460c2cb8e2e04adde",
+   "bytes": 4457496,
    "store": "project files assets/world/lagoon_keyframe/style_nemo/",
    "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
   },
   {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/v8_head_arch_g7.glb",
-   "md5": "00626d7db03794a89366d1a7050e4004",
-   "bytes": 4391328,
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/v8_head_arch_g8.glb",
+   "md5": "2b56fe7c2acb99a460c2cb8e2e04adde",
+   "bytes": 4457496,
    "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
    "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
   },
   {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_arch_g7_BC.png",
-   "md5": "cf6fb3d4240a376c5ec88e580e255736",
-   "bytes": 1580783,
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_arch_g8_BC.png",
+   "md5": "a03f3548cc9515cb686c416dadb984c1",
+   "bytes": 1598122,
    "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
    "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
   },
   {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_arch_g7_N.png",
-   "md5": "8de1af91c67b2c426a984b7d904bd80a",
-   "bytes": 2484889,
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_arch_g8_N.png",
+   "md5": "3e720eb9788bbad607d2975362133893",
+   "bytes": 2560230,
    "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
    "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
   },
   {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_arch_g7_ORM.png",
-   "md5": "ab148db8f8200cd48a162438b417f0c9",
-   "bytes": 965181,
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_arch_g8_ORM.png",
+   "md5": "d170fec39119259891bdb7255f1cda9e",
+   "bytes": 982659,
    "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
    "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
   }
