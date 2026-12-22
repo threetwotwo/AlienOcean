@@ -53,6 +53,7 @@ uniform vec3 mRock = vec3(0.5); uniform vec3 mTurf = vec3(0.5); uniform vec3 mCr
 // by the rock in UV2.x (1 open .. ~0.6 at the foot, export_pieces skirt); per instance, so only skirts read it (DressCell sets it).
 instance uniform float contact_k = 0.0;
 uniform float share = 1.0;           // sand share where the mesh carries none (lagoon floor: all sand)
+uniform float lag_vertex = 0.0;      // 1: the vertex colour is the coarse lag's own dry paint (broken shell the current leaves), its alpha the share of plain sand (LayeredFloor; tools/floor/game_floor.py --lag)
 uniform float share_vertex = 0.0;    // 1: the sand share is the vertex colour's alpha (the streamed ground: TerrainPaint's reef zones)
 // Sand glitter (sand audit, 28 Nov): the Better-sand Glitter (WorldSurface.ush, GLITTER_RECIPE.md) was built but never called (glit 0,
 // sun straight up) and this material has no specular, so a facet that mirrors the sun could not show. glit = grains per pixel-cell
@@ -124,6 +125,7 @@ void fragment() {
 	G.cRubA = cRubA; G.cRubB = cRubB; G.cRubMid = cRubMid; G.mRock = mRock; G.mTurf = mTurf; G.mCrust = mCrust; G.mGrain = mGrain;
 	WsSurf S = GroundBlend(Wg, P, N, fp, G, rBC, rN, rORM, tBC, tN, tORM, cBC, cN, cORM, gBC, gN, gM, dBC, dN, dM, fA, fB, fC, fD);
 	ALBEDO = mix(S.alb, COLOR.rgb, mfade);   // streamed ground: fade to the FAR tier's paint over the morph band
+	if (lag_vertex > 0.5) ALBEDO = mix(COLOR.rgb, ALBEDO, COLOR.a);   // before the wet law: the lag is wet, too
 	ALBEDO = wet_albedo(ALBEDO, water_sand_wet * smoothstep(0.0, 0.05, water_y - wpos.y));   // under water = wet: deeper and warmer, from the paint itself
 	ALBEDO *= mix(1.0, clamp(UV2.x, 0.0, 1.0), contact_k);
 	ROUGHNESS = S.rough;
@@ -153,6 +155,7 @@ void fragment() {
 		NORMAL = normalize((VIEW_MATRIX * vec4(nf, 0.0)).xyz);
 		vec3 a_sun = ALBEDO;
 		ALBEDO = mix(Wg.rfAlb, COLOR.rgb, mfade);
+		if (lag_vertex > 0.5) ALBEDO = mix(COLOR.rgb, ALBEDO, COLOR.a);
 		v_sun_k = a_sun / max(ALBEDO, vec3(1e-3));
 		ao_f = Wg.rfAo;
 		AO *= ao_f / max(S.ao, 1e-3);

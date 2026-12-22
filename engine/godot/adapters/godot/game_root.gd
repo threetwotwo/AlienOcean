@@ -406,11 +406,13 @@ func _build_lagoon() -> void:
 	if dress_manifest != "":
 		var dress := DressCell.new(); dress.setup(dress_manifest, dress_pieces)
 		dress.ground_material = _ground
+		if LayeredFloor.wanted() != "": _floor = LayeredFloor.lay(LayeredFloor.wanted(), lagoon, dress, _ground)   # the built floor in place of the level's sand tiles (AO_FLOOR_LAYERS=0 = off)
 		lagoon.add_child(dress); dress.build()
 		_dress = dress
 
 var _ground: Material = null
 var _dress: DressCell = null
+var _floor: LayeredFloor = null
 var _shells: ShellBedView = null
 
 ## Seat the authored place on the floor (needs one physics frame for the floor collision to exist), then the meadow's blades.
@@ -419,6 +421,7 @@ func seat_dress() -> Dictionary:
 		adopt_grass(); return {}
 	var space := get_world_3d().direct_space_state
 	var r := {"seat": _dress.seat(space), "keep_clear": _dress.keep_clear_report(space)}
+	if _floor: _floor.release()   # rocks and cameras have taken their heights from the level's ground
 	# lever (look thread 13 Dec, A22 critics: even stripes across the thin v68 table plate's shadow): the shadow map sees through
 	# a thin single-sided plate in bands; dress pieces cast from both faces. AO_SHADOW_2SIDED=1
 	if OS.get_environment("AO_SHADOW_2SIDED") == "1":
