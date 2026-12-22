@@ -39,7 +39,7 @@ HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))   # rubble_rule.py is shared with the later line
 import rubble_rule as RR
 
-VERSION = '0.8.1'   # 0.8.0 (the Blender key frame's floor) + every rock's foot (22 Dec, Gary: root fixes, not a stage set for four cameras)
+VERSION = '0.9.0'   # 0.9.0 (22 Dec): the sand alone, no stone sheets or convex stones (--set sheets=1 = 0.8.1). 0.8.1 = 0.8.0 (the Blender key frame's floor) + every rock's foot (22 Dec, Gary: root fixes, not a stage set for four cameras)
 P = dict(
     rock_kinds=['SB_', 'v8_head_', 'v8_bommie_', 'v8_pinnacle_'],   # overridden by manifest 'rock_kinds' if present
     knoll_role='dead-coral outcrop',   # manifest stand-in knolls the floor replaces with pavement highs (--knolls drop)
@@ -75,6 +75,7 @@ P = dict(
     slab_thr=(0.55, 0.72),# metaball level of the slab edge (outer, inner): a ~0.3 m rounded edge
     plate_form=0.03,   # m: height of the worn rises on a plate's top; rises carry turf (0 = 0.8.0's flat, pale tops: a rug close up)
     every_rock=True, foot_r=0.45, foot_clear=2.0,   # 0.8.1: every rock at least foot_r in radius has bare plates where the current runs fastest along its foot (unless a slab is within foot_clear) and an apron in its lee
+    sheets=False,        # True: 0.8.1's stone sheets and convex stones. Stone at the sand is now the rocks' own feet, coral_base.py and shed_rubble.py (game_floor.py)
     slab_gate=1.0,       # weight of the gate lane (chan) in the slab field
     slab_h=0.08,         # m: slab top over the surrounding sand (+-30 % undulation; bar < 0.15)
     slab_lap=0.035,      # m: sand laps the slab edges up to this (+- noise at 0.35 m): a ragged waterline, not a ring
@@ -370,7 +371,8 @@ def build(man, pdir, out, res=0.05, bounds=None, seed=1, knolls='drop', log=prin
             for (a, b) in got:
                 if any(math.hypot(a - x, b - y) < P['foot_clear'] for x, y, _ in given): continue
                 sg = min(0.75, 0.35 + 0.2 * re_[lb_]); seeds += [(a, b, sg), (a + u[0] * 0.8 * sg + 0.2, b + u[1] * 0.8 * sg - 0.1, 0.8 * sg)]
-    gmb = P['slab_gate'] * chan
+    if not P['sheets']: seeds = []
+    gmb = P['slab_gate'] * chan * P['sheets']
     for (x, y, sg) in seeds: gmb = gmb + np.exp(-((G.X - x) ** 2 + (G.Y - y) ** 2) / sg ** 2)
     gw = gmb * (1 + 0.25 * warp / 0.6) + 0.07 * smooth_noise(G, rng, 0.4, 2) / 0.6      # r4: a broken outline
     gy_m, gx_m = np.gradient(ndimage.gaussian_filter(gw, 0.1 / res), res); gl_ = np.hypot(gx_m, gy_m) + 1e-6
@@ -395,6 +397,7 @@ def build(man, pdir, out, res=0.05, bounds=None, seed=1, knolls='drop', log=prin
         need |= m_ & ~rock
     need_core = ndimage.binary_dilation(need, iterations=max(1, int(0.12 / res)))
     need_d = ndimage.binary_dilation(need, iterations=int(0.25 / res))
+    if not P['sheets']: need_core &= False; need_d &= False; slab = 0 * slab
     slab = np.maximum(slab, np.clip(ndimage.gaussian_filter(need_d.astype(float), 0.08 / res) * 2, 0, 1))
     # pavement can't sit under a rock's own base (the rock rests on it): keep it at least 3 cm over the base near feet
     near = d_rock < 0.6
@@ -456,7 +459,7 @@ def build(man, pdir, out, res=0.05, bounds=None, seed=1, knolls='drop', log=prin
     zone = ndimage.gaussian_filter((slab > 0.02).astype(float), 0.1 / res)                 # r4: the slab keeps its lip and cracks (2.5 cm)
     z = z * (1 - zone) + ndimage.gaussian_filter(zp + t, 0.025 / res) * zone
     plate_m = np.zeros(z.shape, bool); plan_m = plate_m.copy(); zt_field = np.full(z.shape, np.nan); zt_flat = zt_field.copy(); plates_meta = []
-    if P['plates']:
+    if P['plates'] and P['sheets']:
         import shapely
         from shapely.geometry import Polygon
         from shapely.ops import unary_union
@@ -555,7 +558,7 @@ def build(man, pdir, out, res=0.05, bounds=None, seed=1, knolls='drop', log=prin
     Ex, Ey = G.xs[E[:, 1]], G.ys[E[:, 0]]; lab_e = rlab[E[:, 0], E[:, 1]]; on_ = -nrm_x / nl_, -nrm_y / nl_
     cam_at = [np.array(c['at'][:2]) for c in cams.values() if 'at' in c]; arr = random.Random(seed + 41); built = []
     named = [it for it in rock_items if any(r_ in it.get('role', '') for r_ in P['apron_roles'])]; done_ = set()
-    for it in named + ([it for it in rock_items if it not in named] if P['every_rock'] else []):   # the named feet first: their stones stay the ones that won
+    for it in (named + ([it for it in rock_items if it not in named] if P['every_rock'] else [])) * P['sheets']:   # the named feet first: their stones stay the ones that won
         ci_, cj_ = [int(round(v)) for v in G.ij(it['at'][0], it['at'][1])]
         if not (0 <= ci_ < G.ny and 0 <= cj_ < G.nx): continue
         lb = rlab[ci_, cj_] if rock[ci_, cj_] else rlab[ni[ci_, cj_], nj[ci_, cj_]]
@@ -952,7 +955,7 @@ def main():
     ap.add_argument('--set', action='append', default=[], help='param=value override')
     a = ap.parse_args()
     for kv in a.set:
-        k, v = kv.split('='); P[k] = type(P[k])(v) if not isinstance(P[k], list) else v.split(',')
+        k, v = kv.split('='); P[k] = v in ('1', 'True') if isinstance(P[k], bool) else type(P[k])(v) if not isinstance(P[k], list) else v.split(',')
     man = json.load(open(a.manifest))
     b = tuple(float(v) for v in a.bounds.split(',')) if a.bounds else None
     G, F, pieces, meta, rock = build(man, a.pieces, a.out, a.res, b, a.seed, a.knolls)

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Game floor 0.4.0 (lagoon floor thread, 22 Dec 2026): a layered_floor.py build -> the floor pack the game draws (world_dress/layered_floor.gd).
+"""Game floor 0.5.0 (lagoon floor thread, 22 Dec 2026): a layered_floor.py build -> the floor pack the game draws (world_dress/layered_floor.gd).
 
 The ceiling frame (plans/look/keyframe_parity_dec22) stands on floor 0.8.0; the game drew its own smooth sand tiles (LG_floor_*). This lays
 the built floor over the level's ground, so the plates, the rubble and the sand they sit in keep the heights they were built at:
@@ -11,13 +11,14 @@ the built floor over the level's ground, so the plates, the rubble and the sand 
 Out (--out DIR), all in world metres (Godot frame), split into tiles for culling:
   sand_<i>_<j>.glb    the drawn sand, replacing the level tiles it covers whole (floor.json "replaces"): error-driven grid, 0.4 m where the
                       ground is smooth down to 5 cm at a joint or lip, one Delaunay mesh (no cracks); equal to the level's own vertices at its edge
-  plates.glb, rubble.glb, coral_rubble.glb   hard pieces (COLOR_0 linear rock paint); coral_rubble = the dress's LOOSE items, laid again piece by piece
+  coral_base.glb, coral_rubble.glb   hard pieces (COLOR_0 linear paint): what the corals on open sand stand on (coral_base.py), and the broken pieces round
+                      them and in the lee of every rock (shed_rubble.py). A floor built with sheets=1 (0.8.1) has plates.glb and rubble.glb instead
   floor.json          stamp (manifest version, anchor, yaw, builder), tiles it replaces, dress items it replaces, counts and the measured checks
 The yaw comes from the dress manifest's match_sun_hour through SkyClock; print it with tools/floor/print_yaw.gd. The game refuses a pack
 whose manifest version or anchor differs from the dress it builds.
 
 Usage: python3 tools/floor/game_floor.py --floor DIR --manifest engine/godot/world_dress/lagoon_v8.json --level engine/godot/assets/world/lagoon_base
-       --pieces <style piece dir> --yaw DEG --out DIR [--generator layered_floor.py's folder] [--shed <coral rubble kit>]
+       --pieces <style piece dir> --yaw DEG --out DIR --shed <coral rubble kit> [--generator layered_floor.py's folder]
 Needs numpy, scipy, trimesh.
 """
 import argparse, glob, json, math, os, re, sys, time
@@ -25,7 +26,7 @@ import numpy as np
 from scipy import ndimage
 from scipy.spatial import Delaunay
 
-VERSION = '0.4.0'
+VERSION = '0.5.0'
 CELL = 0.4            # m: the level tiles' own vertex spacing
 LEVELS = 4            # 0.4, 0.2, 0.1, 0.05 m
 EDGE_M = 3.0          # m: the built relief eases out over this inside the built bounds
@@ -245,17 +246,23 @@ def main():
     G = LF.Grid(tuple(float(v) for v in fz['bounds']), float(fz['res'])); W = World(man, a.yaw); lev = Level(a.level)
     fit, laid = rock_fit(G, W, lev, LF, man, a.pieces)
     sand = fz['z'].astype(float); hard = {}
-    for nm in ('plates', 'rubble'):
+    for nm in ('plates', 'rubble') if rep['params'].get('sheets', True) else ():
         m = list(trimesh.load(os.path.join(a.floor, nm + '.glb'), process=False).geometry.values())[0]; v = np.asarray(m.vertices)
         hard[nm] = (np.c_[v[:, 0], -v[:, 2], v[:, 1]], np.asarray(m.faces), np.asarray(m.visual.vertex_colors) / 255.0)
-    plate = LF.raster_rock(G, [hard['plates'][:2]])[0]; rock, under = LF.raster_rock(G, [r[:2] for r in laid]); extra = {}
+    rock, under = LF.raster_rock(G, [r[:2] for r in laid]); extra = {}
+    taken = None
+    if hard: plate = LF.raster_rock(G, [hard['plates'][:2]])[0]
+    elif not a.shed: sys.exit('a floor without sheets needs --shed: the corals on open sand stand on their own broken pieces')
+    else:                                                    # no sheets: hard ground on open sand = what the corals there left behind
+        import coral_base as CB
+        base = CB.bases(G, LF, man, a.pieces, a.shed, sand, rock, rock_colour(laid), KNOLL); plate, taken = base['top'], base['feet']; hard['coral_base'] = (base['V'], base['F'], base['C']); extra = dict(coral_bases=base['list'])
     cams = [c for c in list(man.get('cams', {}).values()) + list(man.get('cams_v8', {}).values()) if isinstance(c, dict) and 'at' in c]
     if a.shed:
         import shed_rubble as SH
-        shed = SH.aprons(G, LF, man, a.pieces, a.shed, sand, plate, rock, np.where(rock > -5, under, 9.0), rock_colour(laid), [c['at'] for c in cams], [c['look'] for c in cams], KNOLL)
-        sand = sand + shed['swell']; shed_bed = np.maximum(sand, plate); hard['coral_rubble'] = (shed['V'], shed['F'], shed['C']); extra = dict(shed_version=SH.VERSION, shed_piles=len(shed['piles']), shed_pieces=len(shed['pieces']), shed_checks=SH.checks(shed))
+        shed = SH.aprons(G, LF, man, a.pieces, a.shed, sand, plate, rock, np.where(rock > -5, under, 9.0), rock_colour(laid), [c['at'] for c in cams], [c['look'] for c in cams], KNOLL, taken)
+        sand = sand + shed['swell']; shed_bed = np.maximum(sand, plate); hard['coral_rubble'] = (shed['V'], shed['F'], shed['C']); extra |= dict(shed_version=SH.VERSION, shed_piles=len(shed['piles']), shed_pieces=len(shed['pieces']), shed_checks=SH.checks(shed))
         json.dump(shed['pieces'], open(os.path.join(a.out, 'coral_rubble_pieces.json'), 'w'))
-    sand = sand + rim_sand(G, sand, plate, fz, [(*it['at'][:2], SEAT_M) for it in man['items'] if it.get('seat') == 'hard'])
+    if 'plates' in hard: sand = sand + rim_sand(G, sand, plate, fz, [(*it['at'][:2], SEAT_M) for it in man['items'] if it.get('seat') == 'hard'])
     sand = slump(sand, plate, G.r); bed = np.maximum(sand, plate)
     if not a.shed:
         loose = lay_loose(G, LF, man, a.pieces, bed, rock)
@@ -310,6 +317,8 @@ def main():
         if settle is not None:                  # a stone goes down with the sand it was bedded in
             k = np.arange(lab.max() + 1); foot_v = Vl[:, 2] < ndimage.minimum(Vl[:, 2], lab, k)[lab] + 0.01      # by what the ground lost under its lowest centimetre
             Vl = Vl.copy(); Vl[:, 2] += np.minimum(ndimage.mean(G.sample(settle, Vl[foot_v, 0], Vl[foot_v, 1]), lab[foot_v], k), 0.0)[lab]
+            if nm == 'coral_rubble':                # and rolls on until some of it touches
+                air = ndimage.minimum(Vl[:, 2] - np.maximum(G.sample(bed, Vl[:, 0], Vl[:, 1]), G.sample(rock, Vl[:, 0], Vl[:, 1])), lab, k); Vl[:, 2] -= np.maximum(air + 0.005, 0.0)[lab]
         x, y, zb = Vl.T; wx, wz = W.to_world(x, y)
         fi = G.sample(D - sand, x, y)          # fit (edge weight 1 here)
         Vw = np.c_[wx, zb + lev.at(wx, wz) + fi, wz]
@@ -320,7 +329,7 @@ def main():
         gap = Vw[:, 1] - lin(Vw[:, 0], Vw[:, 2])
         if nm == 'coral_rubble': gap = np.minimum(gap, zb - np.maximum(G.sample(bed, x, y), G.sample(rock, x, y)))   # it may lie on a plate or a rock
         lo = ndimage.minimum(gap, lab, np.arange(lab.max() + 1))
-        if nm == 'plates': lo = gap[np.unique(np.concatenate(boundary_loops(F)))]     # a plate's open ring is its buried foot
+        if nm in ('plates', 'coral_base'): lo = gap[np.unique(np.concatenate(boundary_loops(F)))]     # the open ring of a plate or a coral's base is its buried foot
         out['checks'][nm + '_float_max_m'] = round(float(np.nanmax(lo)), 4); out['checks'][nm + '_float_over_1cm'] = int((lo > 0.01).sum()); out['checks'][nm + '_edges'] = int(len(lo))
     # drawn sand against the heights it stands for
     rng = np.random.default_rng(1); k = rng.integers(0, H.size, 200000); e = np.abs(lin(XX.ravel()[k], ZZ.ravel()[k]) - H.ravel()[k]); near = de.ravel()[k] < TOL_R[0]

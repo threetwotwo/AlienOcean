@@ -228,7 +228,21 @@ on purpose (the critic asked for a broad band); lever band outer edge.
   but the form is wrong. R4: the superellipsoid METHOD is the root (same fault twice) -> reuse 0.10's frag_piece/branch_piece forms,
   band from rock feet only (not crags), D max ~15 cm, cover only in the first 0.4 m. Ask Fable before another rubble round.
 
-## The floor in the game (game_floor.py 0.4.0, generator v08 = 0.8.1, 22 Dec 2026)
+## No more stone sheets (game_floor.py 0.5.0, generator 0.9.0, coral_base.py 0.1.0, shed_rubble.py 0.3.0; 22 Dec 2026)
+Nine rounds laid limestone sheets on the sand. Critics named them, in turn: tinted sand, rug, decal, puddle, swollen pillow, slug. The last (0.8.1 at every rock,
+PR 426) lost 6 of 8 (project files plans/look/v8/critic/critic_gfl26_floor.md). ROOT: the form itself. A sheet's outline is drawn at one height, so however it is
+painted or bevelled it lies ON the sand; a calm lagoon floor shows no such thing. What it shows is sand, the reef's own broken coral where the current drops it, and
+rock only where rock comes up through the sand. So:
+- The floor is sand (generator, sheets=False). Its scour, lee drift and swells are 0.8.0's.
+- Standing rock down to 40 cm under the sand belongs to the rock maker, foot included. The floor lays no stone against a rock.
+- A coral that stands out on open sand (10 of 26 hard-seated ones, 6 bases) stands on a low heap of its own old pieces, fused (coral_base.py): pieces of the same
+  coral dropped over its footprint, the gaps filled, highest under the colony. The base ends where it passes under the sand; no outline is drawn. The rock maker will
+  grow these six later from the same stone as the heads (project files plans/rock/small_heads.json).
+- Broken coral (shed_rubble.py) lies in the lee of every rock over 0.45 m and round every coral that sheds, no longer only near the cameras; pieces far from the
+  cameras have 30 % of the triangles. A piece falls until it touches.
+- Build: v08/layered_floor.py as below, then game_floor.py with --shed <coral_rubble_kit_v3> (both under half a minute).
+- First game frame: the heap read as sand, because the game wets the sand's paint and not the rock's: WET .65.
+## The floor in the game (game_floor.py 0.4.0, generator 0.8.1: superseded above, except for the frame, the heights and the sand mesh, 22 Dec 2026)
 Key frame parity (project files plans/look/keyframe_parity_dec22/PLAN.md): the ceiling stands on floor 0.8.0, the game drew its smooth sand tiles.
 - Build (generator = tools/floor/v08, 0.8.1; 0.8.0 is commit 320203a; tools/floor/layered_floor.py is the later 0.16 line, which did not win):
       python3 tools/floor/v08/layered_floor.py engine/godot/world_dress/lagoon_v8.json <style_nemo pieces> --out /tmp/floor08 --knolls drop --bounds=-19,-8,24,40
