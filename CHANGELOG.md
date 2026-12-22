@@ -4,6 +4,13 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## The whole locked cave in grey, and a hall inside the Cathedral (23 Dec, open world caves thread)
+- New test level sandboxes/grey_east_caves: the seven rooms of the 12 November cave that no grey level had (East Hall, Lobster Gallery, Heads Skylight, Sleeping Chamber, Curtain Hall, Lower Loop, Drowned Pillars). Test tests/run_grey_east_caves.sh.
+- New sandboxes/grey_whole_cave: all thirteen rooms joined, no copy of the rock; tools/blockout/level_flyby.gd flies a camera through any grey level.
+- New sandboxes/grey_hollow_cathedral: Gary's sculpt with a hall inside; the outside keeps its own triangles, cut only at two doors and nine light holes. Test tests/run_grey_hollow_cathedral.sh.
+- Sunbeams through a cave's openings (adapters/godot/opening_shafts.gd `setup_holes`, "shafts" in a cave record); the lagoon's own shafts are unchanged.
+- Both tests also measure transitions (light at most halves or doubles within 3 s) and rests (tests/rest_rule.py). A visitor's `scale` in a record is now used.
+
 ## White space in the grey levels (23 Dec, open world map thread)
 - tests/rest_rule.py measures where a visit is busy and where it rests; every grey level's calm run now writes the data for it ("rest", once a second). It replaces the edge level's rule that something alive must be on screen every 14 s.
 - Grey edge, round 2: bare slide of sand, empty blue before the whale, nothing along the wall but the falling sand; soft banks and no crack where the rock begins.

@@ -91,6 +91,7 @@ def main():
         n_ = math.hypot(dx, dy); dx, dy = dx / n_, dy / n_; yaw = math.degrees(math.atan2(dy, dx)) + 90
         for j in range(3):
             zz = z - 2.3 + j * 2.1; block((x - dx * (.5 - .5 * j) , y - dy * (.5 - .5 * j), zz), (7.4 - j * 1.1, 4.6, .9), yaw + 7 * (j - 1), 2 * (-1) ** j, 20 + k * 3 + j, .14)
+            if k in (0, 5): continue                                                               # the two ledges by the way out are empty: a rest before the skylight
             for e in np.linspace(-2.2 + .3 * j, 2.2 - .3 * j, 5 - j): holes.append((x - dx * (2.5 - .5 * j) - dy * e, y - dy * (2.5 - .5 * j) + dx * e, zz + .5))
     # Heads Skylight: the roof came down in one piece and lies as a table in its own light, propped at one end: over it, or under it
     hf = -28.0; hx, hy = lit(HEADS, hf + 3.6); block((hx, hy, hf + 3.4), (13, 9, 1.9), 35, 9, 41, .2); block((hx + 4.6, hy + 2.8, hf + 1.2), (4.2, 5.0, 3.0), 120, 3, 42); block((hx - 7.6, hy + 4.4, hf + .7), (3, 2.4, 2.0), 15, -8, 43)
@@ -111,7 +112,6 @@ def main():
     def cloud(c, sd, n, sp, lab_, doing, seed): C.append({"kind": "roof", "species": sp, "label": lab_, "doing": doing, "size": .5, "flow_deg": 0, "seed": seed, "params": soft, "at": [l(c[0] + r.normal(0, sd[0]), c[1] + r.normal(0, sd[1]), c[2] + r.normal(0, sd[2])) for _ in range(n)]})
     C.append({"kind": "eel", "species": "lobster", "label": "Painted lobsters", "doing": "feeling the water from their holes", "second": "walking out to look at her", "size": .42, "seed": 3, "flow_deg": 60, "params": {"fid_m": 1.8, "wait_lo": 1, "wait_hi": 4, "notice_m": 8}, "at": [l(*q) for q in holes]})
     C.append({"kind": "rest", "species": "peacock_grouper", "label": "Peacock groupers", "doing": "waiting in the light for the cleaners", "second": "opening its mouth wide", "size": .8, "flow_deg": 200, "seed": 5, "away": [-9, 5, -2], "params": {"fid_m": 2.4, "still_k": .35, "hide_hl": 1.0, "rise_hl": 2.2, "wait_lo": 6, "wait_hi": 11, "notice_m": 9, "trust_s": 16}, "at": [l(hx - 1.5, hy + .6, hf + 5.3), l(hx + 1.2, hy - 1.2, hf + 5.9), l(hx + 2.2, hy + 1.6, hf + 5.7)]})
-    cloud((HEADS[0] + .8, HEADS[1] + .9, -14.5), (1.6, 1.6, 1.4), 60, "copper_sweeper", "Copper sweepers", "hanging in the light", 15)
     cloud((94.5, 73.5, -25), (3.0, 1.2, 2.6), 60, "cardinalfish", "Cardinalfish", "standing along the great curtain", 16); cloud((86, 66.5, -30), (1.8, 1.6, 1.6), 34, "cardinalfish", "Cardinalfish", "standing in the curtain's shade", 17)
     cloud((24.9, 28.4, -39.3), (2.3, 2.3, 1.1), 90, "glassy_sweeper", "Glassy sweepers", "hanging in the light", 18)
     cloud((-5, -99, -6.2), (4.5, 4.0, 1.2), 60, "bluestripe_snapper", "Bluestripe snappers", "drifting among the pillars", 19)
