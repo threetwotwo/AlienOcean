@@ -25,6 +25,7 @@ def main():
     yy, xx = np.mgrid[-460:Z.shape[0] - 460, -640:Z.shape[1] - 640].astype(float)
     base = np.interp(xx, [-338, -320, -298, -260, -230, -205], [-22.6, -20.6, -18.0, -14.4, -11.4, -9.2]); off = np.abs(yy + 53 - 2.6 * np.sin(xx / 17)) - 11 - 2.2 * np.sin(xx / 11 + 1); off = np.maximum(off, np.maximum(xx + 211, -330 - xx) * 1.6)
     G = np.minimum(G, np.where(off < 26, base + .25 + .045 * np.maximum(off, 0) ** 1.7, 99))                                      # the old small bumps go: one even slide of sand between soft banks. Bare on purpose: a rest before the edge
+    k_ = np.clip((xx + 216) / 8, 0, 1); G = (1 - k_) * G + k_ * gaussian_filter(G, 2.2)                                          # the crest she comes over: the map's one-metre steps smoothed
     for k, (x, y, h, r) in enumerate(STONES):
         z0 = float(at(G, [x], [y])[0]) - 1.2; ax, ay, az = np.arange(x - 9, x + 9, CELL), np.arange(y - 9, y + 9, CELL), np.arange(z0 - .5, z0 + h + 2.6, CELL); PX, PY, PZ = np.meshgrid(ax, ay, az, indexing="ij"); n1 = noise(PX.shape, 6, 50 + k)
         t_ = np.clip((PZ - z0) / (h + 1.2), 0, 1); waist = -.55 * np.exp(-((t_ - .28) / .16) ** 2) * r * .5; more.append(mesh(stone(PX, PY, PZ, x, y, z0, z0 + 1.2 + h, r * .82, r * .62, (-1.9 - .12 * h, .5 * (-1) ** k), n1 + waist * 2.2), (ax[0], ay[0], az[0])))      # worn thin near the foot, leaning the way the sand goes
