@@ -8,6 +8,8 @@ shader_type spatial;
 render_mode blend_mix, cull_back, diffuse_lambert, specular_disabled;
 
 #include "res://look/water_physics.gdshaderinc"
+#include "res://look/reef_light.gdshaderinc"
+varying vec3 v_fr;   // the fill ratio ALBEDO carries; light() takes it back out
 #include "res://look/port_view.gdshaderinc"   // aquarium/port windows: the per-vertex apparent position (sandbox thread 18 Dec)
 #include "res://look/caustics.gdshaderinc"
 #include "res://look/sun_under.gdshaderinc"
@@ -118,8 +120,9 @@ void fragment() {
 	float up = 0.5 + 0.5 * wnorm.y;
 	vec3 nemo_b = ALBEDO * w_nemo_bounce(z, 2.0 * up - 1.0);   // style A shared sand bounce (0 otherwise)
 	if (water_fill_ao > 0.5) {   // the fill through Godot's ambient (occluded by SSAO / SSIL / AO); light() divides the ratio back out
-		AO = min(AO, screen_ao(SCREEN_UV));   // CORTAO when on (look/screen_ao.gdshaderinc)
-		ALBEDO *= w_fill_ratio(z, up);
+		v_fr = w_fill_here(wpos, wnorm, z, up);
+		AO = ao_reef(min(AO, screen_ao(SCREEN_UV)), v_fr, z, up);   // CORTAO when on (look/screen_ao.gdshaderinc)
+		ALBEDO *= v_fr;
 	} else {
 		EMISSION = ALBEDO * w_fill(z, up);   // nits; Godot applies the exposure
 		AO = 0.0;                  // no Godot ambient on top
@@ -138,7 +141,7 @@ void light() {
 	vec3 sun_k = LIGHT_UNDER(wpos, sun_under_pixel_m(wpos, INV_VIEW_MATRIX, PROJECTION_MATRIX, VIEWPORT_SIZE), TIME, caustic_strength * mix(1.0, 1.0 / max(far_r, 0.15), 0.7 * top_r));
 	sun_k *= mix(vec3(1.0), vec3(1.4, 1.05, 0.72), top_r * sun_tint_k);   // sun_tint_k 0 (lever AO_SUN_WARM_SAND): no warm top light either
 	vec3 fr = vec3(1.0);
-	if (water_fill_ao > 0.5) fr = w_fill_ratio(z, 0.5 + 0.5 * normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz).y);   // ALBEDO carries the fill ratio: take it back out
+	if (water_fill_ao > 0.5) fr = v_fr;   // ALBEDO carries the fill ratio: take it back out
 	DIFFUSE_LIGHT += style_nl(dot(NORMAL, LIGHT)) * ATTENUATION * LIGHT_COLOR / PI * sun_k / fr;
 	if (v_sheet > 0.0)   // thin membrane: the sun on the far side shows through (wrapped back-light), so a fan against the light glows
 		DIFFUSE_LIGHT += v_sheet * sheet_trans * clamp(0.25 - dot(NORMAL, LIGHT), 0.0, 1.0) / 1.25 * ATTENUATION * LIGHT_COLOR / PI * sun_k / fr;

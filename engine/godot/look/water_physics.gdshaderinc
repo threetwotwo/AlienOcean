@@ -77,6 +77,13 @@ const float DE_G = W_G / (1.0 + W_G);
 float w_de() { return water_glow_de > 0.5 ? 1.0 : 0.0; }
 // the loss of what a ray sees (objects, the floor, the surface) on its way to the eye
 vec3 w_c_obj() { return water_a + water_b * (1.0 - DE_F * w_de()); }
+// The same loss as the eye reads it for THINGS (sand, rock, coral, bodies; look thread, 22 Dec): one warm sand turned mint past 6 m, because
+// water takes red five times faster than green on its way to the eye (sand thread's measurement, plans/sand/wet_fill2/MEASURE.md). The
+// light on its way down is already neutral to 3 m (Gary's "Full"); this is the same choice on the way back. Red only, so far shapes fade
+// no faster; things only, so the water's own light and the mirror under the surface keep the true loss and stay blue-green.
+// water_view_red = the share of red's extra loss (over green's) given back; WorldRoot fades it out below the shallows. 0 = true water
+global uniform float water_view_red;
+vec3 w_c_eye() { vec3 c = w_c_obj(); c.r -= water_view_red * max(water_a.r - water_a.g, 0.0); return c; }
 // the scattering that leaves the ray, and the share of a broad lobe from the lower half-space (Wd) for a ray going d.y
 vec3 w_b_glow() { return water_b * (1.0 - DE_F * w_de()); }
 float w_Wd(float dy) {
@@ -102,6 +109,22 @@ vec3 w_Ipr(vec3 c, float z0, float dy, float L, vec3 kA, vec3 kB) {
 	float z1 = z0 - dy * s1;
 	vec3 e = (kA * min(z1, nz) + kB * max(z1 - nz, 0.0)) - (kA * min(z0, nz) + kB * max(z0 - nz, 0.0));
 	return w_G(c - (deep0 ? kB : kA) * dy, s1) + exp(clamp(-e - c * s1, -60.0, 60.0)) * w_G(c - (deep0 ? kA : kB) * dy, max(L - s1, 0.0));
+}
+// The silt thins out toward the eye (22 Dec, two blind critics and the path-traced key frame: "take the grey veil off near things"). At the
+// amount of silt that makes far water soft, the veil over a rock 3 m away was three times that of clear water and its shade went grey.
+// x: the share of the scattering that is silt (/m, WaterOptics.scatter past CLEAR_K), y: how fast it comes in, m (0 = evenly spread):
+// silt x (1 - exp(-s / y))^2, s m from the eye. An art choice, labelled so: water does not know where the eye is. The horizon keeps its
+// colour and the first metres are as clear as clear water. Only for rays that start at the eye.
+global uniform vec2 water_silt;
+vec3 w_silt_glow(float L) {   // x the glow of a ray L m long
+	if (water_silt.y <= 0.0) return vec3(1.0);
+	float q = 1.0 / water_silt.y; vec3 c = w_c_obj(); L = clamp(L, 1e-2, 1e3);
+	return 1.0 - water_silt.x / max(water_b, vec3(1e-6)) * (2.0 * w_G(c + q, L) - w_G(c + 2.0 * q, L)) / w_G(c, L);
+}
+float w_silt_gain(float L) {   // x what a thing L m away keeps of its light: the silt that is not there takes none
+	if (water_silt.y <= 0.0) return 1.0;
+	float e = exp(-L / water_silt.y);
+	return exp(water_silt.x * (1.0 - DE_F * w_de()) * water_silt.y * (2.0 * (1.0 - e) - 0.5 * (1.0 - e * e)));
 }
 // The sun's scattering lobe at depth z0 (look thread, Gary 5 Dec "end of tunnel" at 250 m looking up): the HG g = W_G lobe is
 // one scattering of the sun's beam, but past the neutral layer the beam is scattered b x path times on its way down
@@ -140,6 +163,13 @@ vec3 w_bounce_src(vec3 EH) {
 	}
 	return EH * water_sand.rgb;
 }
+// The haze's two missing steps (water and light thread, 22 Dec; tools/lagoon_light_check.py against an exact light transport solve): the
+// sand's light loses colour on its way UP to the water that scatters it (x: 2 m of path per metre above the sand), and light scattered
+// once is scattered again (y: 1 / (1 - half the scattering share of the loss)). Without them the level water was 6-19 % short in blue and
+// 60 % too red, more with more scattering; with them green and blue stay within 9 % for b(550) 0.04 to 0.16. 1 = on, 0 = off
+global uniform float water_glow_exact;
+vec3 w_glow_again(vec3 c) { return mix(vec3(1.0), 1.0 / (1.0 - 0.5 * w_b_glow() / c), water_glow_exact); }
+vec3 w_glow_up(vec3 c, float h) { return mix(vec3(1.0), exp(-2.0 * c * max(h, 0.0)), water_glow_exact); }
 // in-scattered light (nits) along a ray from depth z0 (m under the surface), direction d (y up), length L
 vec3 w_glow(vec3 d, float z0, float L) {
 	// the haze's own loss: light scattered forward (HG g = W_G) stays on the ray, so the glow builds up to b J / (a + b (1 - g))
@@ -157,9 +187,9 @@ vec3 w_glow(vec3 d, float z0, float L) {
 	vec3 ph = w_sun_phase(z0, ct, muw);
 	float Wd = w_Wd(d.y);
 	// sun, sky and the sand's bounce by the depth profile along the ray (w_Ipr), each relative to its value at the eye
-	return water_glow_k * water_fog_k * w_b_glow() * (water_es0 * w_Td(z0) / muw * ph * w_Ipr(c, z0, d.y, L, water_kd, water_kd_true)
+	return water_glow_k * water_fog_k * w_b_glow() * w_glow_again(c) * (water_es0 * w_Td(z0) / muw * ph * w_Ipr(c, z0, d.y, L, water_kd, water_kd_true)
 		+ (water_ek0 * water_sky_hue * w_Tu(z0) * w_Ipr(c, z0, d.y, L, water_ku, water_ku_true) * (1.0 - Wd)
-		+ w_bounce_src(EH) * w_Tu_ratio(H, z0) * w_Ipr(c, z0, d.y, L, -water_ku, -water_ku_true) * Wd) / PI);
+		+ w_bounce_src(EH) * w_glow_up(c, H - z0) * w_Tu_ratio(H, z0) * w_Ipr(c, z0, d.y, L, -water_ku, -water_ku_true) * Wd) / PI);
 }
 // The open ocean's deep water (no floor under the ray): PORTED from the Unreal open-water tank's deep-water light field
 // (openocean_tank_v374 DEEP, drawn by M_OO_Abyss, the water seen looking down into the abyss). The upwelling radiance just
@@ -232,10 +262,7 @@ vec3 w_EH() {
 
 // the water's diffuse light on a surface at depth z (m under the surface) whose normal points up by `up` (0.5 + 0.5 n.y), in nits per
 // unit albedo: sky from above exp(-Ku z), the sand's bounce from below (as under_model.py); seabed_surface and ground_surface
-vec3 w_fill(float z, float up) {
-	// the floor the bounce comes from: the seabed under the eye where the world knows it (Mac bench 5 Dec: out over the open ocean
-	// she was lit from below by lagoon sand that is not there and read white), else the lagoon's floor
-	float H = max(water_eye_floor > 0.0 ? max(water_eye_floor, water_y - water_floor_y) : water_y - water_floor_y, 0.05);
+vec3 w_fill_h(float z, float up, float H) {   // over a floor H m down
 	vec3 ek = water_ek0 * water_sky_hue * w_Tu(z);
 	vec3 eh = water_es0 * w_Td(H) + water_ek0 * water_sky_hue * w_Tu(H);
 	vec3 eu = eh * water_sand.rgb * w_Tu_ratio(max(H, z), z);
@@ -245,6 +272,11 @@ vec3 w_fill(float z, float up) {
 	vec3 eu_deep = (water_es0 * w_Td(z) + water_ek0 * water_sky_hue * w_Tu(z)) * PI * 1.8 * water_rrs;
 	eu = mix(eu, eu_deep, smoothstep(H, H + 10.0, z));
 	return (ek * up + eu * (1.0 - up)) / PI;
+}
+vec3 w_fill(float z, float up) {
+	// the floor the bounce comes from: the seabed under the eye where the world knows it (Mac bench 5 Dec: out over the open ocean
+	// she was lit from below by lagoon sand that is not there and read white), else the lagoon's floor
+	return w_fill_h(z, up, max(water_eye_floor > 0.0 ? max(water_eye_floor, water_y - water_floor_y) : water_y - water_floor_y, 0.05));
 }
 // Godot's ambient is one colour (water_amb_ref), so the fill's own colour and depth ride in the albedo as a ratio; the direct light
 // divides it back out (light()), so the sun and the net are unchanged while SSAO / SSIL / AO now occlude the fill
@@ -272,9 +304,17 @@ vec3 w_nemo_bounce(float z, float ny) {
 	float hf = smoothstep(0.2, 1.4, H - z);
 	return 0.6 * water_nemo_bounce_k * eu / PI * smoothstep(0.1, 1.0, -ny) * hf * (1.0 - smoothstep(H, H + 10.0, z));
 }
+// What the fill at depth z is divided by: Godot's ambient for this normal. With GI on that is the lagoon's light field at z_ref; without it
+// (the reef light carries the bounce, adapters/godot/reef_light.gd) the ambient is one colour, and the field's own shape comes in here.
+// Over the open ocean the two must agree as well: the deep look Gary picked (5 and 21 Dec) was lit by the field, sand glow and all, and
+// with the ambient alone a thing 20 m down lost half its light (22 Dec). In the lagoon this is water_amb_ref exactly.
+vec3 w_fill_ref(float up) {
+	vec3 here = max(w_fill(water_zref, up), vec3(1e-9));
+	if (water_amb_sky > 0.5) return here;
+	return max(water_amb_ref, vec3(1e-9)) * here / max(w_fill_h(water_zref, up, max(water_y - water_floor_y, 0.05)), vec3(1e-9));
+}
 vec3 w_fill_ratio(float z, float up) {
-	if (water_amb_sky > 0.5) return max(w_fill(z, up) / max(w_fill(water_zref, up), vec3(1e-9)), vec3(2e-4));
-	return max(w_fill(z, up) / max(water_amb_ref, vec3(1e-9)), vec3(2e-4));
+	return max(w_fill(z, up) / w_fill_ref(up), vec3(2e-4));
 }
 // A light under the water that is not the sky's (a torch, the test lamp, later the biolights and ship lights): it is not
 // pre-attenuated to z_ref and has no light net; only the water between it and the point dims it, exp(-c d), the beam
@@ -344,12 +384,16 @@ vec3 w_lamp_k(vec3 wpos) {
 	return exp(-w_c_obj() * length(wpos - water_lamp.xyz));
 }
 
-// STYLE A (nemo, water_style 1, round A1 toward v7c): a grade on the finished colour. Cool near-white near (v7c sand b* 4),
-// a clean deep blue with distance: one smooth gradient, no saturation step at the horizon (no violet: red not lifted over green)
+// STYLE A (nemo, water_style 1): the near tint only. Until 22 Dec this also repainted the picture by distance: up to 80 % of its colour
+// replaced by one fixed blue at x0.85 brightness (round A1, 12 Dec, made for the old haze, which was wrong far off). The haze has been
+// rebuilt since (PRs 382, 393, 397, 399) and now matches an exact light transport solve of the lagoon (tools/lagoon_light_check.py), so
+// the repaint darkened correct water by 15 % and took its red: the navy band. AO_FAR_PAINT=1 = the old repaint.
+global uniform float water_far_paint;
 vec3 w_nemo(vec3 c, float L) {
-	float f = smoothstep(0.0, 1.0, 1.0 - exp(-L / 40.0));
-	float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
 	vec3 cool = c * mix(vec3(0.93, 1.0, 1.06), vec3(1.0), water_sand_warm);   // AO_SAND_WARM: the near cool tint eased off (Gary 14 Dec: warmer, inviting sand)
-	vec3 blue = mix(c, vec3(l) * vec3(0.05, 1.25, 1.30), 0.8) * 0.85;   // A1: far hue held to v7c's bluest tone (~43/-16/-20), no added chroma
+	float f = water_far_paint * smoothstep(0.0, 1.0, 1.0 - exp(-L / 40.0));
+	if (f <= 0.0) return max(cool, vec3(0.0));
+	float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
+	vec3 blue = mix(c, vec3(l) * vec3(0.05, 1.25, 1.30), 0.8) * 0.85;
 	return max(mix(cool, blue, f), vec3(0.0));
 }

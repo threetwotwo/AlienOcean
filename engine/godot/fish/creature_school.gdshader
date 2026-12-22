@@ -459,7 +459,7 @@ void fragment() {
 			vec3 fl = cs_flash * fc * water_es0 * w_Td(zw) / PI;
 			if (glint_cap > 0.0) {
 				// round A6: soft, below white, fading with the water to the eye and with the fish's footprint (see glint_cap)
-				fl *= exp(-w_c_obj() * length(cl_wpos - INV_VIEW_MATRIX[3].xyz)) * (1.0 - glint_small * cl_small);
+				fl *= exp(-w_c_eye() * length(cl_wpos - INV_VIEW_MATRIX[3].xyz)) * (1.0 - glint_small * cl_small);
 				fl = min(fl, glint_cap * creature_fill_veiled(zw, 1.0));
 			}
 			env += fl;
@@ -496,7 +496,7 @@ void fragment() {
 			// off the outline: the lift fades where the smooth body turns away from the eye, so the belly's edge against the fish
 			// below keeps A3's value step (t2: 36 % of the lift's pixel energy was a new bright belly edge over the next fish)
 			float face = smoothstep(belly_face.x, belly_face.y, abs(dot(wn, normalize(INV_VIEW_MATRIX[3].xyz - cl_wpos))));
-			vec3 Tv = exp(-w_c_obj() * length(cl_wpos - INV_VIEW_MATRIX[3].xyz) * belly_fog);
+			vec3 Tv = exp(-w_c_eye() * length(cl_wpos - INV_VIEW_MATRIX[3].xyz) * belly_fog);
 			EMISSION += belly_lift * mix(1.0 - far_only, 1.0, cl_small) * face * svb * cl_belly * cb * eb * Tv;
 		}
 	}

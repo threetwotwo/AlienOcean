@@ -4,6 +4,18 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## A sunnier lagoon with its full colour (22 Dec, key frame lead)
+- Gary locked the look of a sunny, many-coloured garden picture (project files plans/look/STYLE.md). Against it the lagoon was half a stop to three quarters too dark and had half the colour.
+- The dimming the noon lagoon got when the sun's colour was cured is gone (WorldRoot.SUN_EV 0.55 -> 0).
+- AgX, the curve that turns light into screen colours, greys what it brightens and needs a "look" after it. The lagoon now has one: FILM_CON 1.4 (was 1.25), FILM_SAT 1.45 (was 1.02). In full sun, under water, in the lagoon only; the air, dusk, grey days, night and the deep are unchanged (tests/test_lagoon_finish.gd).
+- AO_SUN_EV=0.55 AO_FILM_CON=1.25 AO_FILM_SAT=1.02 = the look before.
+
+## The lagoon floor next to rock and under corals (22 Dec, lagoon floor thread)
+- Broken coral: twos and threes in the lee of rock, each piece still a forked branch or a broken edge, a quarter buried (shed_rubble.py 0.5.0).
+- A coral on open sand stands on a low dome of old reef grown by the rock maker, widest under the sand, knobs on its flanks (low_heads.py 0.2.0, coral_base.py 0.3.0).
+- The sand answers every rock: a wide bank in the lee, a shallow scour on the current's side, a foot line that laps unevenly (generator 0.9.3). Why: tools/floor/FLOOR.md.
+- The built floor adds 222 thousand triangles over the plain sand tiles (523 thousand before). Pack v093_l0427 supersedes v090_l0427.
+
 ## Fish at arm's length (22 Dec, fish thread)
 - Every near fish was drawn as a far speck. creature_school.gdshader read the projection's y scale without its sign (it is negative in Godot 4), so from about 14 Dec (round A3) a fish at 25 cm got the far fish's blurred coat, flat mirror and broad highlight. Read with abs() now, as the other shaders do; school test S32 looks for a bare read in every shader. A fish under 80 px on screen is drawn as before.
 - Maker: the head is one form (face.py: lips, gum fold, cheek, gill cover) and an export carries a near level (cage/near.py, fish_near.glb, 57 to 70 thousand triangles) that a school draws only for fish longer than 450 px on screen (school_node near_px, test S31). An export without the file draws as before.
@@ -28,6 +40,17 @@ day the milestone was reached.
 - Hard pieces are drawn per 6 m square, so far ones coarsen and cull; the sand casts no shadow; hard pieces say so to Substrate; sand no longer stands steeper than its angle of repose.
 - tools/floor_lab.gd: several floor packs from several cameras in one load of the game. Pack v090_l0427 supersedes v0811_l0427_r5 and v08_l0427_r4.
 - All seven look references renewed, for this floor and for the cloud renderer's bounce light (below) at once: project files plans/look_refs/floor_bare_bounce/.
+
+## The lagoon's light and air, redone (22 Dec, "Perfect the lagoon water and light")
+On by default in style A as one set. AO_LAGOON_LIGHT=0 = the look before; each part also has its own switch. The surface seen from below and the light shafts are as before; a shaft now fades out within 6 m of the eye, so none stands in front of near things.
+- Distance: the navy band is gone and sand stays warm to the far end. Roots: a fixed blue laid over far water on 12 Dec (AO_FAR_PAINT, now 0 in the lagoon, all of it kept in deep water), the open sea's grade by distance reaching into the lagoon (a camera balance x (.97, .87, 1.25) from 10 to 40 m and a stop of lift on far darks: a strong blue strip by day, violet at dusk, glowing at night; AO_FAR_TINT, now 0 in the lagoon, whole in the deep), water as clear as open ocean (AO_SCAT 0.8 to 1.6 = a clear reef lagoon; what is more than clear water is silt: it scatters every colour alike, so far water turns paler and not bluer, and it comes in over the first metres from the eye, AO_SILT_M 4, so near things keep their dark), two missing steps in the haze (AO_GLOW_EXACT; tools/lagoon_light_check.py), and half of the red a diver's eye gives back to things (AO_VIEW_RED 0.5; never to the water itself).
+- Bounced light: the reef's own grid of light points (adapters/godot/reef_light.gd, look/reef_light.glsl) in place of Godot's SDFGI and SSIL, whose points stand 1.6 m apart in a reef 2.4 m deep. It knows every shelf and hollow of the reef: adapters/godot/reef_shape.gd takes one small look a frame, up and down from each layer of light points, when the eye has moved to a new map (12 m). With one top and one underside a column a hollow between two shelves got 3.5 times its light, and near rock looked grey. The screen AO and the grid count the same rock, so the darker of the two stands (AO_REEF_AO_SHARE). Seagrass is no solid to the grid: its leaves work out their own shade. Checked at 15 spots against path tracing (tests/test_reef_light.gd, test_reef_light_world.gd; the exact numbers: tools/lagoon_shade_exact.py). Scenes without a sea keep SDFGI. AO_REEF_LIGHT=0 = SDFGI.
+- Deep water: the same water, and things in it keep the light they had (SDFGI added a glow of lagoon sand even over the open ocean; the fill now carries it, water_physics w_fill_ref).
+- Sun colour: Godot takes a light's colour as a display colour and it was handed over linear, so the drawn sun at noon lacked 30 % of its green and 45 % of its blue, and paints read yellow. Fixed for daytime under water (AO_SUN_LINEAR), with 0.55 stops less exposure so lit sand keeps its brightness. In air, at dusk and at night the approved look stands until it has its own before and after.
+- Built, off, each its own next step: the calm ceiling with the reef mirrored in it (AO_UNDER_LP, AO_UNDER_FAR / NEAR / EDGE / FOLD, AO_MIRROR_FLOOR_E=2; two blind critics preferred today's surface) and broad light shafts that rock can cut (AO_GOD_WIDE, AO_ROCK_SHADE).
+- Tools: tools/look_box.gd (a lever on a stand-in reef in about two minutes), tools/water_lab.gd (many settings in one run of the game), one list of levers in tools/water_levers.gd.
+- Found on the way: a stopped clock (pause, two pictures of one moment) took every fish out of the picture for good, 0 / 0 in the drawn turn rate (adapters/godot/school_node.gd; check S30 in tests/test_school.gd).
+- Not measured yet: the cost on the Mac. SDFGI (about 5.5 ms) and SSIL go off; the grid comes on while the eye moves or the light changes.
 
 ## The sea is not drawn when it is out of view (22 Dec, 60 fps thread)
 - The sea's mesh follows the camera and was drawn in every frame, up to twice, even when looking down at the sand (94 thousand camera triangles each time). SeaSurface now skips it when no ray of the picture can reach the waves (out_of_view: the frame's corners against a slab of 2 Hs + 25 cm round the still level). AO_SEA_CULL=0 = always drawn; bench lever sea_cull. tests/test_sea_cull.gd (SO1-SO3 + planted fault) in run_all.

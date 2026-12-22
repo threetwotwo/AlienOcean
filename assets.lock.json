@@ -801,52 +801,52 @@
   },
   {
    "path": "engine/godot/assets/look_refs/school_above_f0060.png",
-   "md5": "afb6c6fc13df262d0a71b217a7857e94",
-   "bytes": 700969,
-   "store": "project files plans/look_refs/seagrass_ribbon/",
-   "built_by": "LC1 renders with the rebuilt seagrass (PR 427) and the wet sand paint in shade (PR 433) on main 9ae8865, 22 Dec. Against the last refs: school 1.9 dE and low_behind 2.6 dE at most (0 blocks over 3), waterline above 3.6 dE (17 of 480 blocks). No meadow stands in the waterline views; the whole floor went 1 darker and 2 yellower, the sand's paint. Before/after in the store"
+   "md5": "a1ecc10ccaeb2177adcd6b7717ff3bb3",
+   "bytes": 685171,
+   "store": "project files plans/look_refs/lagoon_light_A/",
+   "built_by": "LC1 renders with the lagoon's light and air redone (PR 436) on main 052434c, 22 Dec. Against the last refs: the sunken rocks' shade is deeper and the sand in the school view a little greyer (low_behind 9.6 dE in 22 of 480 blocks, all rock; school 5.4 dE in 64; above 3.4 dE in 2). Before/after in the store"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_above_0.png",
-   "md5": "60751ec106e574b11004c3821dd14fe9",
-   "bytes": 626365,
-   "store": "project files plans/look_refs/seagrass_ribbon/",
-   "built_by": "LC1 renders with the rebuilt seagrass (PR 427) and the wet sand paint in shade (PR 433) on main 9ae8865, 22 Dec. Against the last refs: school 1.9 dE and low_behind 2.6 dE at most (0 blocks over 3), waterline above 3.6 dE (17 of 480 blocks). No meadow stands in the waterline views; the whole floor went 1 darker and 2 yellower, the sand's paint. Before/after in the store"
+   "md5": "54223c7d267363a00222ba4e09fa0e5b",
+   "bytes": 625863,
+   "store": "project files plans/look_refs/lagoon_light_A/",
+   "built_by": "LC1 renders with the lagoon's light and air redone (PR 436) on main 052434c, 22 Dec. Against the last refs: the sunken rocks' shade is deeper and the sand in the school view a little greyer (low_behind 9.6 dE in 22 of 480 blocks, all rock; school 5.4 dE in 64; above 3.4 dE in 2). Before/after in the store"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_above_1.png",
-   "md5": "47a6c6f2981eaf6d0c533b4653b77b68",
-   "bytes": 631144,
-   "store": "project files plans/look_refs/seagrass_ribbon/",
-   "built_by": "LC1 renders with the rebuilt seagrass (PR 427) and the wet sand paint in shade (PR 433) on main 9ae8865, 22 Dec. Against the last refs: school 1.9 dE and low_behind 2.6 dE at most (0 blocks over 3), waterline above 3.6 dE (17 of 480 blocks). No meadow stands in the waterline views; the whole floor went 1 darker and 2 yellower, the sand's paint. Before/after in the store"
+   "md5": "e950927e0312e13673b46dfa9da18632",
+   "bytes": 630667,
+   "store": "project files plans/look_refs/lagoon_light_A/",
+   "built_by": "LC1 renders with the lagoon's light and air redone (PR 436) on main 052434c, 22 Dec. Against the last refs: the sunken rocks' shade is deeper and the sand in the school view a little greyer (low_behind 9.6 dE in 22 of 480 blocks, all rock; school 5.4 dE in 64; above 3.4 dE in 2). Before/after in the store"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_above_2.png",
-   "md5": "46620a2014ba1c7d0b9f909114a7943b",
-   "bytes": 626414,
-   "store": "project files plans/look_refs/seagrass_ribbon/",
-   "built_by": "LC1 renders with the rebuilt seagrass (PR 427) and the wet sand paint in shade (PR 433) on main 9ae8865, 22 Dec. Against the last refs: school 1.9 dE and low_behind 2.6 dE at most (0 blocks over 3), waterline above 3.6 dE (17 of 480 blocks). No meadow stands in the waterline views; the whole floor went 1 darker and 2 yellower, the sand's paint. Before/after in the store"
+   "md5": "b4d036a6e195ad5a31f19adeea60dd84",
+   "bytes": 625782,
+   "store": "project files plans/look_refs/lagoon_light_A/",
+   "built_by": "LC1 renders with the lagoon's light and air redone (PR 436) on main 052434c, 22 Dec. Against the last refs: the sunken rocks' shade is deeper and the sand in the school view a little greyer (low_behind 9.6 dE in 22 of 480 blocks, all rock; school 5.4 dE in 64; above 3.4 dE in 2). Before/after in the store"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_low_behind_0.png",
-   "md5": "8e6b87cec4eb42738cb5eca663c72eb8",
-   "bytes": 523034,
-   "store": "project files plans/look_refs/seagrass_ribbon/",
-   "built_by": "LC1 renders with the rebuilt seagrass (PR 427) and the wet sand paint in shade (PR 433) on main 9ae8865, 22 Dec. Against the last refs: school 1.9 dE and low_behind 2.6 dE at most (0 blocks over 3), waterline above 3.6 dE (17 of 480 blocks). No meadow stands in the waterline views; the whole floor went 1 darker and 2 yellower, the sand's paint. Before/after in the store"
+   "md5": "bc5e8a5c49de4aa4711302dc7f5aa336",
+   "bytes": 525469,
+   "store": "project files plans/look_refs/lagoon_light_A/",
+   "built_by": "LC1 renders with the lagoon's light and air redone (PR 436) on main 052434c, 22 Dec. Against the last refs: the sunken rocks' shade is deeper and the sand in the school view a little greyer (low_behind 9.6 dE in 22 of 480 blocks, all rock; school 5.4 dE in 64; above 3.4 dE in 2). Before/after in the store"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_low_behind_1.png",
-   "md5": "ae2b5b014046cb3e76ba39957b333045",
-   "bytes": 525313,
-   "store": "project files plans/look_refs/seagrass_ribbon/",
-   "built_by": "LC1 renders with the rebuilt seagrass (PR 427) and the wet sand paint in shade (PR 433) on main 9ae8865, 22 Dec. Against the last refs: school 1.9 dE and low_behind 2.6 dE at most (0 blocks over 3), waterline above 3.6 dE (17 of 480 blocks). No meadow stands in the waterline views; the whole floor went 1 darker and 2 yellower, the sand's paint. Before/after in the store"
+   "md5": "54edce4c883f663e313ad17169374b7e",
+   "bytes": 526861,
+   "store": "project files plans/look_refs/lagoon_light_A/",
+   "built_by": "LC1 renders with the lagoon's light and air redone (PR 436) on main 052434c, 22 Dec. Against the last refs: the sunken rocks' shade is deeper and the sand in the school view a little greyer (low_behind 9.6 dE in 22 of 480 blocks, all rock; school 5.4 dE in 64; above 3.4 dE in 2). Before/after in the store"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_low_behind_2.png",
-   "md5": "5f55828a36d0f74ead5ccfb3e971db44",
-   "bytes": 523380,
-   "store": "project files plans/look_refs/seagrass_ribbon/",
-   "built_by": "LC1 renders with the rebuilt seagrass (PR 427) and the wet sand paint in shade (PR 433) on main 9ae8865, 22 Dec. Against the last refs: school 1.9 dE and low_behind 2.6 dE at most (0 blocks over 3), waterline above 3.6 dE (17 of 480 blocks). No meadow stands in the waterline views; the whole floor went 1 darker and 2 yellower, the sand's paint. Before/after in the store"
+   "md5": "4aad1172269e8a94b7d28a6c02c001e3",
+   "bytes": 524866,
+   "store": "project files plans/look_refs/lagoon_light_A/",
+   "built_by": "LC1 renders with the lagoon's light and air redone (PR 436) on main 052434c, 22 Dec. Against the last refs: the sunken rocks' shade is deeper and the sand in the school view a little greyer (low_behind 9.6 dE in 22 of 480 blocks, all rock; school 5.4 dE in 64; above 3.4 dE in 2). Before/after in the store"
   },
   {
    "path": "engine/godot/assets/world/shells/shell_meshes.json",
@@ -6324,93 +6324,93 @@
   },
   {
    "path": "engine/godot/assets/world/lagoon_floor/coral_base.glb",
-   "md5": "aabdeba375fea2d243fe192fed61edd8",
-   "bytes": 1204912,
-   "store": "project files assets/world/lagoon_floor/v090_l0427/",
+   "md5": "4d19523719626a529df4565c6a71cc68",
+   "bytes": 798004,
+   "store": "project files assets/world/lagoon_floor/v093_l0427/",
    "built_by": "tools/floor/game_floor.py"
   },
   {
    "path": "engine/godot/assets/world/lagoon_floor/coral_rubble.glb",
-   "md5": "54fd42b8593e18da47f36298d752c151",
-   "bytes": 9497644,
-   "store": "project files assets/world/lagoon_floor/v090_l0427/",
+   "md5": "f17ddae5efcb150465fede19b14f5aba",
+   "bytes": 601932,
+   "store": "project files assets/world/lagoon_floor/v093_l0427/",
    "built_by": "tools/floor/game_floor.py"
   },
   {
    "path": "engine/godot/assets/world/lagoon_floor/coral_rubble_pieces.json",
-   "md5": "1dd5d67d12d19b2e297af9bdd8923eca",
-   "bytes": 150562,
-   "store": "project files assets/world/lagoon_floor/v090_l0427/",
+   "md5": "3b4246ce2afa788ae17231b404fb59f7",
+   "bytes": 5637,
+   "store": "project files assets/world/lagoon_floor/v093_l0427/",
    "built_by": "tools/floor/game_floor.py"
   },
   {
    "path": "engine/godot/assets/world/lagoon_floor/floor.json",
-   "md5": "fa1d5902bf229f6fb5e20bc737f3b5b3",
-   "bytes": 3649,
-   "store": "project files assets/world/lagoon_floor/v090_l0427/",
+   "md5": "faef2ecac503142f272524ff06bfac87",
+   "bytes": 3262,
+   "store": "project files assets/world/lagoon_floor/v093_l0427/",
    "built_by": "tools/floor/game_floor.py"
   },
   {
    "path": "engine/godot/assets/world/lagoon_floor/sand_1_1.glb",
-   "md5": "ea1e9a621482ebd376baddca7f95647f",
-   "bytes": 301952,
-   "store": "project files assets/world/lagoon_floor/v090_l0427/",
+   "md5": "28e607a5f243d38fc9abb43a1055aaad",
+   "bytes": 349056,
+   "store": "project files assets/world/lagoon_floor/v093_l0427/",
    "built_by": "tools/floor/game_floor.py"
   },
   {
    "path": "engine/godot/assets/world/lagoon_floor/sand_1_2.glb",
-   "md5": "680db3867e6a636fa491808a09c59871",
-   "bytes": 556280,
-   "store": "project files assets/world/lagoon_floor/v090_l0427/",
+   "md5": "f37503c1d24db0a531ede353042cb074",
+   "bytes": 661420,
+   "store": "project files assets/world/lagoon_floor/v093_l0427/",
    "built_by": "tools/floor/game_floor.py"
   },
   {
    "path": "engine/godot/assets/world/lagoon_floor/sand_1_3.glb",
-   "md5": "e161e61acaa9c7352742d8419edb6954",
+   "md5": "9fd6b37fddff327d46ec5f944b1be73b",
    "bytes": 211196,
-   "store": "project files assets/world/lagoon_floor/v090_l0427/",
+   "store": "project files assets/world/lagoon_floor/v093_l0427/",
    "built_by": "tools/floor/game_floor.py"
   },
   {
    "path": "engine/godot/assets/world/lagoon_floor/sand_2_1.glb",
-   "md5": "f08377829d433f798f7aac8ae2ae324f",
-   "bytes": 889212,
-   "store": "project files assets/world/lagoon_floor/v090_l0427/",
+   "md5": "a4c135997ae50bdbf2e9691940625308",
+   "bytes": 1060324,
+   "store": "project files assets/world/lagoon_floor/v093_l0427/",
    "built_by": "tools/floor/game_floor.py"
   },
   {
    "path": "engine/godot/assets/world/lagoon_floor/sand_2_2.glb",
-   "md5": "8cd980e7239cc9e2b0fbe7ba534053be",
-   "bytes": 2905892,
-   "store": "project files assets/world/lagoon_floor/v090_l0427/",
+   "md5": "ec1444b27f552821dd0baa946f7e4107",
+   "bytes": 3975052,
+   "store": "project files assets/world/lagoon_floor/v093_l0427/",
    "built_by": "tools/floor/game_floor.py"
   },
   {
    "path": "engine/godot/assets/world/lagoon_floor/sand_2_3.glb",
-   "md5": "f6611704dc93e9880d42748c95909baa",
-   "bytes": 632436,
-   "store": "project files assets/world/lagoon_floor/v090_l0427/",
+   "md5": "fe15e7a93b0b49bc785f59aa4d40be18",
+   "bytes": 660740,
+   "store": "project files assets/world/lagoon_floor/v093_l0427/",
    "built_by": "tools/floor/game_floor.py"
   },
   {
    "path": "engine/godot/assets/world/lagoon_floor/sand_3_1.glb",
-   "md5": "970afe4f9d3581172dacec7ac88dac88",
-   "bytes": 233904,
-   "store": "project files assets/world/lagoon_floor/v090_l0427/",
+   "md5": "eafc114cf32e90546d31c0cf0e3140f8",
+   "bytes": 236352,
+   "store": "project files assets/world/lagoon_floor/v093_l0427/",
    "built_by": "tools/floor/game_floor.py"
   },
   {
    "path": "engine/godot/assets/world/lagoon_floor/sand_3_2.glb",
-   "md5": "79b8657e59caddf4c234631511e6d514",
-   "bytes": 1003004,
-   "store": "project files assets/world/lagoon_floor/v090_l0427/",
+   "md5": "282d184a9e2fc8df71635f0afaa128c5",
+   "bytes": 1026104,
+   "store": "project files assets/world/lagoon_floor/v093_l0427/",
    "built_by": "tools/floor/game_floor.py"
   },
   {
    "path": "engine/godot/assets/world/lagoon_floor/sand_3_3.glb",
-   "md5": "e48651d2237e769755bcc34bfb4b97ac",
-   "bytes": 234408,
-   "store": "project files assets/world/lagoon_floor/v090_l0427/",
+   "md5": "9af4abdebed7cba5eaa9e35e4553406d",
+   "bytes": 234392,
+   "store": "project files assets/world/lagoon_floor/v093_l0427/",
    "built_by": "tools/floor/game_floor.py"
   }
  ]
