@@ -97,7 +97,9 @@ void fragment() {
 	if (water_under_glim > 0.0) {
 		vec2 tilt = water_under_glim * sun_slope(vec2(wi.x, -wi.y)) * smoothstep(0.1, 0.32, I.z);   // only where the eye looks up at 6 to 19 degrees or more: flatter, any patch on a level surface is squeezed into a streak
 		S.xy += tilt;
-		own = smoothstep(-0.1, 0.15, 1.0 - 1.7689 * (1.0 - I.z * I.z));   // 1 = Snell's window over the viewer, which keeps its true light
+		// 1 = Snell's window over the viewer, which keeps its true light, and everywhere once the opened windows are gone (they go with the direct sun: at
+		// sunset the last trace of them still softened the window's edge, and white spread over the surface)
+		own = mix(1.0, smoothstep(-0.1, 0.15, 1.0 - 1.7689 * (1.0 - I.z * I.z)), min(water_under_glim * 10.0, 1.0));
 		win_k = mix(water_under_sky, 1.0, own); win_soft = 0.04 * (1.0 - own);
 	}
 	if (water_style > 0.5 && water_style < 1.5) S.xy *= mix(1.0, water_under_far, smoothstep(12.0, 50.0, length(wi - cam)));   // style A: far ripples calm (no pixel-size detail at grazing)
@@ -129,7 +131,7 @@ void fragment() {
 	// (critique 27 Nov). Inside the window this is refract() exactly; the window's own edge is still cov's.
 	float cni = dot(Nm, I);
 	vec3 Tn = normalize(1.33 * I - (1.33 * cni + sqrt(max(1.0 - 1.7689 * (1.0 - cni * cni), 0.0))) * Nm);
-	if (water_under_glim > 0.0) Tn = normalize(vec3(Tn.xy, max(Tn.z, 0.05)));   // a window the long waves open at a shallow angle: its ray could leave below the horizon, where the sky is black (a dark sliver, 22 Dec)
+	if (water_under_glim > 0.0) Tn = normalize(vec3(Tn.xy, max(Tn.z, 0.05 * (1.0 - own))));   // a window the long waves open at a shallow angle: its ray could leave below the horizon, where the sky is black (a dark sliver, 22 Dec)
 	float tok = 1.0;
 	// 0.4.0: what stands above the water along the refracted ray: the ray marched up out of the water through the screen's
 	// depth (look/sea_march.gdshaderinc, the same march the top side uses), inside Snell's window only (outside it Tn is
