@@ -395,6 +395,24 @@ func _run() -> void:
 		var got31 := [P.call(500.0, 0, true), P.call(430.0, 3, true), P.call(430.0, 0, true), P.call(400.0, 3, true), P.call(500.0, 0, false), P.call(100.0, 0, true), P.call(20.0, 1, true)]
 		var planted: int = P.call(20.0, 1, true, 0.0)
 		_add("S31", "near level: over 450 px on screen, held to 409, not without a near file; 100 px and 20 px fish draw levels 1 and 2; planted near_px 0 draws a 20 px fish near", got31 == [3, 3, 0, 0, 0, 1, 2] and planted == 3, {"levels": got31, "planted": planted})
+	# S34 (22 Dec, fish in the arch like a drill): a school's mood. The same species, size and lead path: travelling it moves as one, idling
+	# ("lagoon") it is looser and slower, still one school, still nobody inside a neighbour. Planted: no mood reads as a drill
+	if _want("S34"):
+		var Mr := {}
+		for mood in ["", "lagoon"]:
+			var o := {} if mood == "" else {"mood": mood}
+			var q := Species.params("trevally", 0.18, o); q.R_home = 5.0 / 0.18
+			q.path = PackedVector3Array([Vector3(0, 0, 0), Vector3(-30, 1, 5), Vector3(-45, 0, -20), Vector3(-10, -1, -45)]); q.path_v = 0.9 * q.v0; q.path_phase = 0.0; q.lead_n = 8
+			var S = load("res://core/m31_school/school_sim.gd").new(); S.setup(q, 80, 2, 0.18, Vector3(0, -5, 0)); S.spawn_on_path(17.0, 5.0)
+			var P := 0.0; var close := INF
+			for st in 900:
+				S.step({})
+				if st >= 300 and st % 60 == 0:
+					var mm: Dictionary = S.metrics(); P += mm.P / 10.0; close = minf(close, mm.nnd_min)
+			Mr[mood] = {"P": snappedf(P, 0.01), "nnd_min": snappedf(close, 0.01), "group": S.largest_group()}
+		var idle: Dictionary = Mr["lagoon"]; var drill: Dictionary = Mr[""]
+		_add("S34", "an idling school: polarisation 0.55-0.92 and at least 0.05 under the travelling one, no two fish within the clump line of S5 (0.3 BL), nine in ten in one group; planted travelling school reads as a drill (P > 0.94)",
+			idle.P > 0.55 and idle.P < 0.92 and idle.P < drill.P - 0.05 and idle.nnd_min > 0.3 and idle.group > 0.9 and drill.P > 0.94, Mr)
 	# S33 (22 Dec, Gary "Mouth and its neighboring anatomy should work well when opening or feeding too"): the head in motion (fish/head_motion.gd):
 	# the strike opens front to back, no drive ever jumps, a startled fish gapes, and 160 fish cost little. Planted: all at once; a clip cut short
 	if _want("S33"):

@@ -12,6 +12,7 @@ day the milestone was reached.
 - Stripes thinner than the growth pattern's own scale broke into dots: a coat can now hold its lines on their measured course from end to end, with pointed ends and a dark margin (grow_rd.js prepattern lines_hold, lines_taper, lines_edge).
 - A spiny fin starts with a short spine and the next ones grow (fins.py SPINE_FIRST): the first spine was the longest and the fin's front edge looked torn. Two joined back fins share one ray.
 - The tail's skin runs out over the fin as a rounded tongue (cage/template.py TAIL_TONGUE); the body ended in an upright edge.
+- A school has a mood (a dress manifest's `mood`, core/m31_school/school_species.gd): the fish in the lagoon's arch swam like a drill on the open sea habit; idling they are looser, slower and each a little their own way (test S34).
 - Small reef fish (wrasse, sergeant major) go about their day close to level (pitch_max_deg 28, was 50): a lone wrasse stood on its nose in open water. New school species "snapper".
 - The sun's shine on fish skin takes water's small step, not air's (cl_f0 0.012 on fish, 0.04 elsewhere as before): no hard white blobs.
 
