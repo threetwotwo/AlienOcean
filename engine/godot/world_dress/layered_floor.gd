@@ -42,11 +42,18 @@ static func lay(dir: String, lagoon: Node3D, dress: DressCell, ground: Material)
 	f._take_out_tiles(lagoon)
 	f._hard = Node3D.new(); f._hard.name = "RockPavement"; lagoon.add_child(f._hard)   # beside the sand, not under it: whatever asks a collider's path "is this floor sand?" (shell beds, shot masks) must see rock
 	dress.stand_on(st)
-	if st.get("lag", false): ground = ground.duplicate(); (ground as ShaderMaterial).set_shader_parameter("lag_vertex", 1.0)   # its sand carries the coarse lag's paint
+	if st.get("lag", false): ground = with_lag(ground)   # its sand carries the coarse lag's paint
 	for nm in st.sand: f._piece(dir.path_join(nm), f, ground, false)
 	for nm in st.hard: f._piece(dir.path_join(nm), f._hard, dress.rock_material(), true)
 	print("LAYERED FLOOR ", dir, " ", f.stats)
 	return f
+
+## The ground's material for a mesh that carries the coarse shell sand (COLOR_0 = its paint, alpha = the share of plain sand), drawn as single pieces up close.
+static func with_lag(ground: Material) -> ShaderMaterial:
+	var m := ground.duplicate() as ShaderMaterial; m.set_shader_parameter("lag_vertex", 1.0)
+	var img := Image.load_from_file("res://look/lag_grain.png")
+	if img != null: img.generate_mipmaps(); m.set_shader_parameter("lag_grain", ImageTexture.create_from_image(img)); m.set_shader_parameter("lag_grain_m", 0.8)
+	return m
 
 func _take_out_tiles(lagoon: Node3D) -> void:
 	_level = Node3D.new(); _level.name = "LevelGround"; add_child(_level)
