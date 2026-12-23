@@ -8,7 +8,7 @@
 ##   visitors [{doing, second, rolls, scale, species, label, route: [[x, y, z], ...], station: index, start_m, params, sleeps: {seed, lit_by: species of the glow colonies that show it}}]   (sleeps: it lies asleep at the station, blockout_sleeper.gd)
 ##   schools  [{species, at: [x, y, z], count, seed}]     the fish school sim (GameRoot.schools), a stand-in body where there is no asset
 ##   lives    {seed, station, hunts, animals}: animals with wants of their own that live with the rest (blockout_lives.gd, core/m35_lives)
-##   base     another record this one adds to; more {shapes: [...], colonies: [...]}: added to the base's own lists
+##   base     another record this one adds to; more {shapes: [...], colonies: [...]}: added to the base's own lists; less {colonies: [species, ...]}: taken out of them
 ##   shift    fish that sleep in a cave by day and stream out at dusk (blockout_shift.gd, core/m35_lives/shift.gd)
 ##   lamps    flashlight fish in a black cave (blockout_lamps.gd, core/m35_lives/lamps.gd)
 ##   bed_lux  {fish: lux, eel: lux}: the light at which the colonies of that kind go in for the night (a colony's own params win)
@@ -30,6 +30,7 @@ static func load_record(path: String) -> Dictionary:
 	if rec.has("base"):                          # a level that is another one with something added (its own keys win)
 		var b := load_record(rec.base); var more: Dictionary = rec.get("more", {}); rec.erase("more"); b.merge(rec, true)
 		for k in more: b[k] = Array(b.get(k, [])) + Array(more[k])
+		for k in rec.get("less", {}): b[k] = Array(b.get(k, [])).filter(func(q): return not q.get("species") in rec.less[k])
 		return b
 	rec["_dir"] = path.get_base_dir()
 	return rec
@@ -98,6 +99,8 @@ static func build(parent: Node3D, rec: Dictionary, surface_y: float) -> Dictiona
 		var n = load("res://blockout/blockout_lives.gd").new(); n.setup(rec.lives, rec, out, surface_y); parent.add_child(n); out.plugs.append(n)
 	if rec.has("shift"):
 		var n = load("res://blockout/blockout_shift.gd").new(); n.setup(rec.shift, surface_y); parent.add_child(n); out.plugs.append(n)
+	if rec.has("heap"):
+		var n = load("res://blockout/blockout_heap.gd").new(); n.setup(rec.heap, surface_y, height); parent.add_child(n); out.plugs.append(n)
 	if rec.has("lamps"):
 		var n = load("res://blockout/blockout_lamps.gd").new(); n.setup(rec.lamps, surface_y); parent.add_child(n); out.plugs.append(n)
 	for q in rec.get("schools", []):
