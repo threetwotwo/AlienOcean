@@ -33,8 +33,19 @@ func _clock(pause: float, secs: float) -> Array:
 	var so := ms.duplicate(); so.sort()
 	return [sum / ms.size(), so[int(ms.size() * 0.95)], cpu / ms.size(), ms.size()]
 
+## The garden's sand reads its noise from a bake, as the game's sand does (GameRoot._bake_sand); the stage alone hashes it for every fragment, and the garden
+## would be charged for what no level pays (AO_SAND_BAKE=0 = the stage's way).
+func _sand_from_bake() -> void:
+	if _env("AO_SAND_BAKE") == "0" or not ground is ShaderMaterial: return
+	var gs := SandBake.grounds(root, ground.shader); var lies := func(m) -> bool: return m.material_override in gs or range(m.get_surface_override_material_count()).any(func(q): return m.get_surface_override_material(q) in gs)
+	var floors := root.find_children("*", "MeshInstance3D", true, false).filter(func(m): return m.mesh != null and lies.call(m) and maxf(m.get_aabb().size.x, m.get_aabb().size.z) < 80.0)
+	if floors.is_empty(): print("GARDEN no sand to bake"); return
+	var b := SandBake.new(); await b.bake(root, SandBake.island_rect(floors))
+	for m in gs: b.apply(m)
+	print("GARDEN sand baked: %d materials, %.0f x %.0f m" % [gs.size(), b.box.z, b.box.w])
+
 func _shoot(s: Array) -> void:
-	if _all.is_empty(): _light = _light_shadows()
+	if _all.is_empty(): _light = _light_shadows(); await _sand_from_bake()
 	_lighter(false)      # built with both, timed as it is
 	await super(s)
 	var rows := []; var vp := root.get_viewport_rid(); RenderingServer.viewport_set_measure_render_time(vp, true); var secs := float(_env("SECS", "4"))
@@ -42,17 +53,21 @@ func _shoot(s: Array) -> void:
 		_scale(sc); var c := await _clock(1.5, secs)
 		rows.append({"scale": sc, "mean_ms": c[0], "p95_ms": c[1], "cpu_render_ms": c[2], "frames": c[3]})
 		print("GARDEN %s scale %.2f: mean %.1f ms, p95 %.1f, processor's drawing work %.1f ms" % [s[0], sc, c[0], c[1], c[2]])
-	var one := {"name": s[0], "rows": rows, "geometry": _geometry()}; _all.append(one)
+	var one := {"name": s[0], "rows": rows, "geometry": await _geometry()}; _all.append(one)
 	if _env("PARTS") == "1" and _all.size() == 1: one["parts"] = await _time_parts(secs * 0.5)
 	var f := FileAccess.open(_env("OUT").path_join("garden_time.json"), FileAccess.WRITE)
 	f.store_string(JSON.stringify({"window": [root.size.x, root.size.y], "shots": _all}, " ")); f.close()
 
+## what a frame draws
 func _geometry() -> Dictionary:
 	var R := RenderingServer; var vp := root.get_viewport_rid(); var info := {}
 	for k in [["main", R.VIEWPORT_RENDER_INFO_TYPE_VISIBLE], ["shadow", R.VIEWPORT_RENDER_INFO_TYPE_SHADOW]]:
 		info[k[0] + "_tris"] = R.viewport_get_render_info(vp, k[1], R.VIEWPORT_RENDER_INFO_PRIMITIVES_IN_FRAME)
 		info[k[0] + "_draws"] = R.viewport_get_render_info(vp, k[1], R.VIEWPORT_RENDER_INFO_DRAW_CALLS_IN_FRAME)
-	info["all_tris"] = R.get_rendering_info(R.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME); info["all_draws"] = R.get_rendering_info(R.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)
+	info["all_tris"] = 0; info["all_draws"] = 0
+	for k in 2:      # the mean of two frames: the mirror is drawn in every second one
+		await process_frame; info.all_tris += R.get_rendering_info(R.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME); info.all_draws += R.get_rendering_info(R.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)
+	info.all_tris /= 2; info.all_draws /= 2
 	return info
 
 ## name -> the nodes that make it up. A thing's kind is read from what the stage set on it: movers (fish), what plants may stand on (sand and stones), the rest is reef life.
@@ -75,10 +90,10 @@ func _time_parts(secs: float) -> Dictionary:
 	for k: String in parts:
 		var d := []; var cpu := []; var was := await _clock(0.4, secs); var tris := {}
 		for r in ROUNDS:
-			parts[k].call(false); var off := await _clock(0.4, secs); tris = _geometry()
+			parts[k].call(false); var off := await _clock(0.4, secs); tris = await _geometry()
 			parts[k].call(true); var now := await _clock(0.4, secs)
 			d.append(0.5 * (was[0] + now[0]) - off[0]); cpu.append(0.5 * (was[2] + now[2]) - off[2]); was = now
-		d.sort(); cpu.sort(); var full := _geometry()
+		d.sort(); cpu.sort(); var full := await _geometry()
 		out[k] = {"ms": d[ROUNDS / 2], "least": d[0], "most": d[-1], "cpu_ms": cpu[ROUNDS / 2], "base_ms": was[0], "tris": full.all_tris - tris.all_tris, "draws": full.all_draws - tris.all_draws}
 		print("GARDEN PART %s: %.1f ms (%.1f to %.1f), processor %.1f ms, %.2f M triangles, %d draws" % [k, out[k].ms, d[0], d[-1], out[k].cpu_ms, out[k].tris / 1e6, out[k].draws])
 	return out

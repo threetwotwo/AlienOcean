@@ -156,8 +156,9 @@ float caustic_net(vec3 wpos, float depth, vec3 sun_w, float pixel_m, float time_
 // The sun's light function (Unreal M_LW_LF_Caustics): S = (CausticStrength + CausticPerStop x ExposureBias) x NetK,
 // under water only, never over the headroom. net_k 1 = the saved Unreal picture.
 // The net alone (a lamp over a tank)
+float caustic_share(float depth, float net_k) { return CAUS_S * max(net_k, 0.0) * clamp(depth / CAUS_MASK_M, 0.0, 1.0) * max(1.0 + water_caus_k.w, 0.0); }
 float caustic_lamp(vec3 wpos, float depth, vec3 sun_w, float pixel_m, float time_s, float net_k) {
-	float s = CAUS_S * max(net_k, 0.0) * clamp(depth / CAUS_MASK_M, 0.0, 1.0) * max(1.0 + water_caus_k.w, 0.0);
+	float s = caustic_share(depth, net_k);
 	if (s <= 0.0) return 1.0;
 	return clamp(1.0 + s * (caustic_net(wpos, depth, sun_w, pixel_m, time_s) - 1.0), 0.0, CAUS_HEADROOM);
 }
@@ -184,4 +185,9 @@ float sun_wave(vec2 e) {   // the same long waves' height (root mean square 1; t
 float caustic_sun(vec3 wpos, float depth, vec3 sun_w, float pixel_m, float time_s, float net_k) {
 	return caustic_lamp(wpos, depth, sun_w, pixel_m, time_s, net_k)
 		* mix(1.0, sun_places(wpos.xz + sun_w.xz * (max(depth, 0.0) / max(sun_w.y, 0.2))), clamp(depth / CAUS_MASK_M, 0.0, 1.0));
+}
+// The same where the net and the places are known already: seen = SUN_SCREEN(wpos) (look/sun_screen.gdshaderinc), a 0 = they are not
+float caustic_sun_seen(vec4 seen, vec3 wpos, float depth, vec3 sun_w, float pixel_m, float time_s, float net_k) {
+	if (seen.a < 0.5) return caustic_sun(wpos, depth, sun_w, pixel_m, time_s, net_k);
+	return clamp(1.0 + caustic_share(depth, net_k) * (seen.r - 1.0), 0.0, CAUS_HEADROOM) * mix(1.0, seen.g, clamp(depth / CAUS_MASK_M, 0.0, 1.0));
 }
