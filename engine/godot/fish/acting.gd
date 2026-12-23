@@ -25,12 +25,14 @@ const ACTS := {
 	"notice": {SPINY: [[0, 0], [0.25, -0.35], [0.75, 0]], BELLY: [[0, 0], [0.3, -0.15], [0.75, 0]], TAIL: [[0, 0], [0.22, -0.25], [0.7, 0]]},
 	"cough": {JAW: [[0, 0], [0.06, 0.55], [0.16, 0.2], [0.3, 0]], COVER: [[0, 0], [0.06, 0], [0.14, 0.8], [0.32, 0]], THROAT: [[0, 0], [0.06, 1], [0.16, 0], [0.4, 0]]},
 	"flick": {ROLL: [[0, 0], [0.13, -2], [0.46, 12], [1.03, -2.5], [1.43, 0]], BEAT: [[0, 0], [0.13, 0], [0.17, 1], [0.63, 1], [0.73, -0.85], [1.53, -0.85], [1.73, 0]], SIDE: [[0, 0], [0.13, 0], [0.23, -0.8], [0.63, -0.6], [1.23, 0.7], [1.73, 0]], SPINY: [[0, 0], [0.23, 0.6], [0.63, 0.6], [1.13, -0.4], [1.73, 0]]},
+	"bolt": {SPINY: [[0, 0], [0.07, 1.0], [0.8, 1.0], [1.3, 0]], SOFT: [[0, 0], [0.07, 1.0], [0.8, 1.0], [1.3, 0]], BELLY: [[0, 0], [0.07, 1.0], [0.8, 1.0], [1.3, 0]], TAIL: [[0, 0], [0.07, 0.4], [0.3, -0.4], [0.9, 0]], SIDE: [[0, 0], [0.07, -1], [1.0, -1], [1.3, 0]],
+		YAW: [[0, 0], [0.08, -22], [0.2, 6], [0.5, 0]], BEAT: [[0, 0], [0.1, 0], [0.14, 1.4], [0.7, 0.6], [1.3, 0]], STROKE: [[0, 0], [0.1, 0], [0.14, 0.6], [1.3, 0]]},      # everything clapped shut, the head thrown away from it (the start itself is the school's)
 	"shake": {YAW: [[0, 0], [0.12, 9], [0.3, -9], [0.48, 8], [0.66, -7], [0.84, 4], [1.05, 0]], ROLL: [[0, 0], [0.12, 4], [0.3, -4], [0.48, 4], [0.66, -3], [1.05, 0]], SPINY: [[0, 0], [0.2, -0.5], [0.8, -0.5], [1.05, 0]]},      # a grouper asking an eel along shakes itself
 }
 # why -> the mood it brings (and for how long: the last thing seen fades), the act, the clip of the export (mouth, throat, covers) and how far that goes
 const REASONS := {
 	"food": {"mood": "curious", "hold": 1.6, "bite": 0.55}, "strike": {"mood": "curious", "hold": 0.8, "bite": 1.0}, "her": {"mood": "curious", "hold": 4.0, "act": "inspect"},
-	"rival": {"mood": "threat", "hold": 3.0, "clip": "threat"}, "fright": {"mood": "wary", "hold": 5.0, "clip": "startle", "after": "look_back"}, "rest": {"mood": "sleepy", "hold": 12.0},
+	"rival": {"mood": "threat", "hold": 3.0, "clip": "threat"}, "fright": {"mood": "wary", "hold": 5.0, "clip": "startle", "act": "bolt", "after": "look_back"}, "rest": {"mood": "sleepy", "hold": 12.0},
 	"effort": {"mood": "wary", "hold": 4.0, "weight": 0.5, "act": "cough"}, "ask": {"mood": "curious", "hold": 2.5, "act": "shake"}, "clean": {"mood": "content", "hold": 3.0, "open": Vector2(0.55, 0.7)},
 }
 const STYLE := 0.6        # DEFAULT: between a real fish (0) and a drawn one (1)

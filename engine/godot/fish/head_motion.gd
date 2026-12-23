@@ -243,6 +243,7 @@ func doing(i: int) -> String: return _clip[i] if not data.is_empty() else ""
 func advance(dt: float, alarm := PackedFloat64Array()) -> void:
 	if data.is_empty(): return
 	mood.step(self, dt)
+	for i in mood.feeling(): var f := mood.fins(i); unpaired(i, f.r, f.g, f.b, f.a, 0.2)      # (the back, belly and tail fins say it as loud as the face; a real start still folds them)
 	for i in _n:
 		gaze_step(i, dt); light_step(i, dt, alarm.size() == _n and alarm[i] > 0.5); fold_step(i, dt, alarm.size() == _n and alarm[i] > 0.5)
 		_oar[i] = fposmod(_oar[i] + dt * OAR_HZ * _rate[i], 1.0); var fear := alarm.size() == _n and alarm[i] > 0.5
