@@ -148,11 +148,11 @@ def relief(P, N, por, turf, pl, lo, gs, gn, st, it, bore, bite, seed, px, only_h
         X, Y, Z = P[i]; x, y, z = 0.36 * X + 0.48 * Y - 0.80 * Z, -0.80 * X + 0.60 * Y, 0.48 * X + 0.64 * Y + 0.60 * Z      # patterns are read on a turned grid, or their cells line up with the rock's own beds
         h = 0.0085 * vnoise(x * 8, y * 8, z * 8, seed + 26) + 0.0022 * vnoise(x * 23, y * 24, z * 24, seed + 27); c = 0.0      # worn swells: no face of a rock is flat for longer than a hand
         # the stone: hollows a hand wide, cups and pores in them, gathered in runs; crisp rims
-        t = min(max((vnoise(x * 3.1, y * 3.1, z * 3.1, seed + 20) + 0.45 * vnoise(x * 9, y * 9, z * 9, seed + 21) + 1.7 * por[i] - 0.12) / 0.8, 0.0), 1.0)
+        t = min(max((vnoise(x * 3.1, y * 3.1, z * 3.1, seed + 20) + 0.45 * vnoise(x * 9, y * 9, z * 9, seed + 21) + 1.5 * por[i] - 0.26) / 0.8, 0.0), 1.0)
         if t > 0.02:
             q1, q2, q3 = 0.012 * vnoise(x * 19, y * 19, z * 19, seed + 33), 0.012 * vnoise(x * 19, y * 19, z * 19, seed + 34), 0.006 * vnoise(x * 45, y * 45, z * 45, seed + 35)
-            e = _cells(x + q1, y + q2, z + q3, 0.150, seed + 36, 0.85 * t, 0.58, 0.3); a = _cells(x + q1 * 0.5 + q3, y + q2 * 0.5, z, 0.064, seed + 30, 1.00 * t, 0.62, 0.75); h -= 0.018 * e + 0.0105 * a; c = max(0.35 * e, 0.75 * a)
-            if fine > 0: b = _cells(x + q3 * 0.5, y, z, 0.027, seed + 40, 0.95 * t, 0.60, 0.8); h -= 0.0046 * b; c = max(c, 0.7 * b)
+            e = _cells(x + q1, y + q2, z + q3, 0.150, seed + 36, 0.80 * t, 0.58, 0.3); a = _cells(x + q1 * 0.5 + q3, y + q2 * 0.5, z, 0.064, seed + 30, 0.80 * t, 0.62, 0.75); h -= 0.018 * e + 0.0105 * a; c = max(0.35 * e, 0.75 * a)
+            if fine > 0: b = _cells(x + q3 * 0.5, y, z, 0.027, seed + 40, 0.80 * t, 0.60, 0.8); h -= 0.0046 * b; c = max(c, 0.7 * b)
         for q in range(len(bore)):
             u, v, k = X - bore[q, 0], Y - bore[q, 1], Z - bore[q, 2]; r = bore[q, 3]
             if abs(u) > 1.3 * r or abs(v) > 1.3 * r: continue
@@ -210,7 +210,7 @@ def coat(P, seed, up, sky, young, cv, own, S, lob, pal, film_k, broad=0.0, crack
     s = sky + 0.10 * lob; sun = ss(s, 0.34, 0.70); deep = 1 - ss(s, 0.08, 0.34); a = mix(np.tile(c['wall'], (len(up), 1)), c['sun'], sun); a = mix(a, c['deep'], deep); a = mix(a, c['young'], 0.55 * young * (1 - deep) * (1 - sun))
     fl = film_k * ss(up + 0.10 * lob, 0.86, 0.95) * ss(sky, 0.5, 0.75) * (1 - ss(cv, 2, 6)); a = mix(a, c['film'], fl)       # sand settles on flat tops
     st = 0.6 * margins(P * 2.2, seed + 401) + 0.4 * margins(P * 6.5, seed + 402); a = mix(a, c['turf'], 0.22 * ss(st, 0.05, 0.55) * (1 - deep)); a = a * (1 + 0.10 * ss(-st, 0.0, 0.5))[:, None]      # bare is never one colour: a thin green film here, washed stone there
-    a = mix(a, c['pit'], 0.60 * cav * (1 - M) * (1 - tf)); grow = 1 - 0.28 * deep
+    a = mix(a, c['pit'], 0.46 * cav * (1 - M) * (1 - tf)); grow = 1 - 0.28 * deep
     for k, name, cover in ((ROSE, 'crust', 0.58), (VIOLET, 'crust2', 0.58), (SPONGE, 'sponge', 0.60), (SPAT, 'spat', 0.75)):
         w = np.flatnonzero((kd == k) & (M > 0))
         if not len(w): continue

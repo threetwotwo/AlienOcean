@@ -3,7 +3,7 @@
 Without --layout nothing in the game changes: the pieces are there for whoever builds the floor and the corals on them; the layout follows with those.
 A store piece is never overwritten: a name that is there already with other bytes stops the run before anything is written.
 usage (repo root): python3 engine/godot/tools/reef_rock/install.py <list.json> <folder with the finished pieces> [--layout engine/godot/world_dress/lagoon_v8.json --version 0.5.0] [--skin] [--store /mnt/project-files] [--dry]
-  Every piece = <name>.glb and T_<name>_{BC,N,ORM}3.png (3 = the skin the game reads, world_dress/dress_cell.gd SKIN). --skin: only the maps of pieces that are in the game already; their older maps leave the lock file. The game reads style_nemo/<name>.glb and, for the baked copy, style_nemo/baked/ (dress_cell.gd _style_piece, _bake_dir).
+  Every piece = <name>.glb and T_<name>_{BC,N,ORM}3.png (3 = the skin the game reads, world_dress/dress_cell.gd SKIN). --skin: only the maps of pieces that are in the game already (a new one comes whole); their older maps leave the lock file. The game reads style_nemo/<name>.glb and, for the baked copy, style_nemo/baked/ (dress_cell.gd _style_piece, _bake_dir).
   The store re-encodes PNGs on upload, so md5 and bytes in the lock are read back from the store: run `python3 tools/fetch_assets.py --check` afterwards.
 """
 import argparse, hashlib, json, os, re, shutil, sys, time
@@ -23,7 +23,7 @@ def main():
     for w in rows:
         n = w['piece']; d = next((q for q in a.pieces if os.path.exists(os.path.join(q, n + '.glb'))), None)
         if d is None: sys.exit('no finished piece ' + n)
-        if not a.skin: todo += [(os.path.join(d, n + '.glb'), KEY + n + '.glb'), (os.path.join(d, n + '.glb'), KEY + 'baked/' + n + '.glb')]
+        if not (a.skin and os.path.exists(os.path.join(a.store, KEY + n + '.glb'))): todo += [(os.path.join(d, n + '.glb'), KEY + n + '.glb'), (os.path.join(d, n + '.glb'), KEY + 'baked/' + n + '.glb')]
         todo += [(os.path.join(d, 'T_%s_%s.png' % (n, t)), KEY + 'baked/T_%s_%s.png' % (n, t)) for t in (q + SKIN for q in ('BC', 'N', 'ORM'))]
     clash = [k for s, k in todo if os.path.exists(os.path.join(a.store, k)) and (k.endswith('.png') or md5(os.path.join(a.store, k)) != md5(s))]
     if clash: sys.exit('in the store with other bytes, give the new growth a new name: ' + ', '.join(clash))

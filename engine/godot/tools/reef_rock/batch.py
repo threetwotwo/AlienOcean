@@ -49,7 +49,7 @@ def main():
         if a.stage == 'skin': run(P('finish_head.py'), t + '.npz', rec, w['piece'], a.work, '--res', w['res'], '--on', glb, log=log); print(w['item'], w['piece'], open(log).read().splitlines()[-1], flush=True); continue
         if os.path.exists(glb): os.remove(glb)   # a run that fails must not be checked on the last one's piece
         run(P('finish_head.py'), t + '.npz', rec, w['piece'], a.work, '--tris', w['tris'], '--res', w['res'], log=log)
-        run(P('check_head.py'), glb, rec, log=log); a.stage or os.remove(t + '.npz')
+        run(P('check_head.py'), glb, rec, '--max-tris', max(30000, w['tris']), log=log); a.stage or os.remove(t + '.npz')
         L = open(log).read().splitlines(); bad = [q for q in L if ' FAIL ' in q]; print(w['item'], w['piece'], 'seed', seed, 'ALL PASS' if 'ALL PASS' in L else '; '.join(' '.join(q.split()) for q in bad)[:260] or 'no result: ' + log, flush=True)
 
 
