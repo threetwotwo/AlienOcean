@@ -19,7 +19,7 @@ for spot in SPOTS:
     rows = [r for r in res["modes"] if r["station"] == st and not r.get("missing")]
     if not rows: print("no pictures of", st); continue
     own = res["render_scale"] if "render_scale" in res else 0.42
-    cell = {("fsr", round(own, 2)): ("today", sum(r["own_ms"] for r in rows) / len(rows), D / f"{st}.png")}
+    cell = {("fsr", round(own, 2)): ("today", sum(r["own_ms"] for r in rows) / len(rows), next(f for f in (D / f"{st}_today.png", D / f"{st}.png") if f.exists()))}
     for r in rows: cell[(r["mode"], round(r["scale"], 2))] = ("", r["ms"], D / f"{st}_{r['mode']}_{r['scale']:.2f}.png")
     kinds = [k for k in NAMES if any(c[0] == k for c in cell)]; sizes = sorted({c[1] for c in cell})
     sheet = Image.new("RGB", (W * len(sizes), (H + BAR) * len(kinds)), "black"); dr = ImageDraw.Draw(sheet)

@@ -24,7 +24,7 @@
 ##   ao_own_normal     the ambient occlusion's normals from the depth alone, so Godot's depth pre-pass draws depth and nothing else (off = every material's fragment() runs there too)
 ##   water_small       (default off; a question for the bench) the water's veil and the sea from below in smaller programs: without what play never uses (the film lens,
 ##                     the full size shafts, the sea's profiling switches). The same picture; does a program with less in it run faster on the Mac?
-##   tex_packed        (default off; a question for the bench) every plain picture of 1024 dots a side and more that the ground, reef and grass read (four bytes a dot) in
+##   tex_packed        (default off; a question for the bench) every plain picture of 1024 dots a side and more that the ground, reef, grass and fish read (four bytes a dot) in
 ##                     block compression, with smaller copies: does reading less memory make the frame faster? Compresses fast, not finely: not a look to keep
 ##   aniso_off         (default off; the same question) every picture read once where the ground is seen slantwise, not up to four times (blurs it far off: not a look to keep)
 ##   overdraw          (default off; a question for the bench) the picture as Godot's overdraw view: every thing's triangles, none of its shading
@@ -91,7 +91,7 @@ static func _pack_textures(root: Node, on: bool) -> void:
 	if not on:
 		for r in _plain: r[0].set_shader_parameter(r[1], r[2])
 		_plain = []; return
-	var small := {}; var seen := {}
+	var small := {}; var seen := {}; var mb := 0.0
 	for g: GeometryInstance3D in _geoms(root):
 		var ms := [g.material_override, g.material_overlay]; var mesh: Mesh = null
 		if g is MeshInstance3D:
@@ -103,11 +103,13 @@ static func _pack_textures(root: Node, on: bool) -> void:
 			seen[m] = true
 			for u in m.shader.get_shader_uniform_list():
 				var t = m.get_shader_parameter(u.name) if u.type == TYPE_OBJECT else null
-				if not t is ImageTexture or t.get_width() * t.get_height() < 1 << 20 or not t.get_format() in [Image.FORMAT_RGB8, Image.FORMAT_RGBA8]: continue
+				if not (t is ImageTexture or t is CompressedTexture2D) or t.get_width() * t.get_height() < 1 << 20 or small.get(t, true) == null: continue
 				if not small.has(t):
-					var img: Image = t.get_image(); img.clear_mipmaps(); img.generate_mipmaps(); img.compress(Image.COMPRESS_S3TC); small[t] = ImageTexture.create_from_image(img)
+					var img: Image = t.get_image()
+					if img == null or not img.get_format() in [Image.FORMAT_L8, Image.FORMAT_RGB8, Image.FORMAT_RGBA8]: small[t] = null; continue
+					mb += t.get_width() * t.get_height() * 5.33 / 1e6; img.clear_mipmaps(); img.generate_mipmaps(); img.compress(Image.COMPRESS_S3TC); small[t] = ImageTexture.create_from_image(img)
 				_plain.append([m, u.name, t]); m.set_shader_parameter(u.name, small[t])
-	print("tex_packed: %d pictures in %d places" % [small.size(), _plain.size()])
+	print("tex_packed: %d pictures in %d places, %.0f MB before" % [small.values().filter(func(v): return v != null).size(), _plain.size(), mb])
 
 static func _part_nodes(lvl, part: String) -> Array:
 	var out := []
