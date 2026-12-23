@@ -17,9 +17,9 @@ BLOCK = 24.0      # m: one piece of wall
 def paint(P, N, open_):      # reef rock: lilac stone, pale and warm where light lies on it, rose and violet crusts in patches, olive turf on the tops, plum in the shade
     n = lambda lam, s, k=1.0: LR.noise3(P[:, 0], P[:, 1], P[:, 2] * k, lam, s); st = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a), 0, 1))[:, None]
     up = N[:, 2]; mix = lambda a, b, t: a * (1 - t) + np.array(b) * t
-    c = np.tile([.26, .165, .30], (len(P), 1)) * (1 + .16 * n(.9, 1)[:, None] + .10 * n(3.5, 2, 2)[:, None])
-    c = mix(c, (.48, .36, .40), st(.35, .95, up) * .85); c = mix(c, (.40, .14, .22), st(.35, .95, n(2.2, 3) + .35 * n(.6, 4)) * .45); c = mix(c, (.25, .15, .36), st(.55, .95, n(2.7, 5) + .35 * n(.6, 6)) * .45)
-    c = mix(c, (.24, .23, .10), st(.25, .8, n(1.9, 7) + .4 * n(.5, 8)) * st(.3, .8, up) * .7); c = mix(c, (.085, .05, .085), st(.62, .20, open_) * .8); return np.clip(c, .01, .9)
+    c = np.tile([.26, .19, .275], (len(P), 1)) * (1 + .16 * n(.9, 1)[:, None] + .10 * n(3.5, 2, 2)[:, None])
+    c = mix(c, (.48, .39, .38), st(.35, .95, up) * .85); c = mix(c, (.40, .14, .22), st(.35, .95, n(2.2, 3) + .35 * n(.6, 4)) * .45); c = mix(c, (.25, .15, .36), st(.55, .95, n(2.7, 5) + .35 * n(.6, 6)) * .45)
+    c = mix(c, (.24, .23, .10), st(.25, .8, n(1.9, 7) + .4 * n(.5, 8)) * st(.3, .8, up) * .7); c = mix(c, (.12, .085, .13), st(.62, .20, open_) * .8); return np.clip(c, .01, .9)
 
 def skin_down(v, t, keep):   # fewer triangles where the stone is flat
     import bpy
@@ -30,13 +30,13 @@ def skin_down(v, t, keep):   # fewer triangles where the stone is flat
 def raw(path, V, N, K, T):   # x east, y north, z up -> Godot's; colour as it is
     g = lambda a: np.c_[a[:, 0], a[:, 2], -a[:, 1]].astype("<f4"); F = T[:, ::-1].astype("<i4"); open(path, "wb").write(struct.pack("<ii", len(V), F.size) + g(V).tobytes() + g(N).tobytes() + (K if K.shape[1] == 4 else np.c_[K, np.ones(len(K))]).astype("<f4").tobytes() + F.tobytes())
 
-KINDS = {"wall": [("fan", (10, 3, 14)), ("wall_plates", (4, 2, 6)), ("fan", (3, 10))], "sun": [("staghorn", (6, 1, 4)), ("table", (4, 7, 6)), ("finger", (7, 5, 4)), ("staghorn", (4, 6)), ("brain", (6, 3)), ("soft_tree", (7, 10)), ("leather", (7, 2, 3))], "lip": [("wall_plates", (4, 2, 6)), ("table", (2, 4)), ("leather", (2, 7))], "shade": [("fan", (10, 3)), ("fan", (14, 10)), ("soft_tree", (10, 14, 3)), ("tubes", (4, 6))]}      # kind, tones it may wear (look/coral_tones.gdshaderinc, from 1)
+KINDS = {"wall": [("fan", (10, 3, 14)), ("wall_plates", (4, 6)), ("fan", (3, 10))], "sun": [("staghorn", (6, 1, 4)), ("table", (4, 7, 6)), ("finger", (7, 5, 4)), ("staghorn", (4, 6)), ("brain", (6, 3)), ("soft_tree", (7, 10)), ("leather", (7, 2, 3))], "lip": [("wall_plates", (4, 6)), ("table", (2, 4)), ("leather", (2, 7))], "shade": [("fan", (10, 3)), ("fan", (14, 10)), ("soft_tree", (10, 14, 3)), ("tubes", (4, 6))]}      # kind, tones it may wear (look/coral_tones.gdshaderinc, from 1)
 def plant(v, t, N, op, sky, way, floor, dim, seed=5):      # one kind and colour to a stretch of ledge, thick in its middle and thin at its edge; bushes and tables in the sun, plates on the lips, fans where the wall leans over; the faces between stay bare
     LIB = json.load(open(os.path.join(HERE, "assets", "world", "reef", "lib_garden8", "library.json")))["meshes"]; have = {f.rsplit("_l", 1)[0] for f in os.listdir(os.path.join(HERE, "assets", "world", "reef", "lib_garden8", "meshes"))}; by = {}
     for k, e in LIB.items():
         if k in have and k.endswith("_v0"): by.setdefault((e["kind"], e["tilt"]), []).append((k, e["D"]))
     r = np.random.default_rng(seed); m = v[t].mean(1); ar = np.linalg.norm(np.cross(v[t[:, 1]] - v[t[:, 0]], v[t[:, 2]] - v[t[:, 0]]), axis=1); n = N[t].mean(1); n /= np.linalg.norm(n, axis=1, keepdims=True) + 1e-9; o = op[t].mean(1); near = way.query(m)[0]
-    ok = np.flatnonzero((near < 24) & (m[:, 2] < -3.2) & (m[:, 2] > floor(m[:, 0], m[:, 1]) + .15)); i = r.choice(ok, 90000, p=ar[ok] / ar[ok].sum()); P, Q, O, lit = m[i], n[i], o[i], .45 + .55 * sky[t[i]].mean(1); tree = cKDTree(P); done = np.empty((0, 4)); life = []
+    ok = np.flatnonzero((near < 17) & (m[:, 2] < -3.2) & (m[:, 2] > floor(m[:, 0], m[:, 1]) + .15)); i = r.choice(ok, 90000, p=ar[ok] / ar[ok].sum()); P, Q, O, lit = m[i], n[i], o[i], .45 + .55 * sky[t[i]].mean(1); tree = cKDTree(P); done = np.empty((0, 4)); life = []
     use = np.where((Q[:, 2] > .7) & (O > .40), 0, np.where((Q[:, 2] > .2) & (O > .55), 1, np.where((Q[:, 2] > -.55) & (O > .2), 2, 3)))
     dark = dim(P); use[(dark > 0) & (use < 3)] = 2      # under a roof only what lives in shade
     flat = Q[:, 2] > .55; edge = tree.query_ball_point(P, .9); rim = np.array([flat[e].any() and (~flat[e]).any() for e in edge])      # where a ledge turns down: that is where most of them stand
@@ -51,6 +51,7 @@ def plant(v, t, N, op, sky, way, floor, dim, seed=5):      # one kind and colour
         if r.random() < .16: continue      # bare
         mine = []; new = []
         def put(j, kd, tone, size, gap):
+            if kd == "tubes": kd, size = ("tubes", min(size, .8)) if Q[j, 2] > .5 else ("fan", size)      # tubes stand up; big ones lying out of a wall look wrong
             z = 0 if Q[j, 2] > .86 else 45 if Q[j, 2] > .38 else 90; L = by.get((kd, z)) or by.get((kd, 45)); L = sorted(L, key=lambda a: abs(math.log(size / a[1])))[:2]; k, D = L[r.integers(len(L))]; size = min(size, (2.3 if kd == "fan" else 1.8) * D)
             if any(np.linalg.norm(P[j] - a) < gap * (size + b) for a, b in mine) or way.query(P[j])[0] < 1.6 + .5 * size: return False
             mine.append((P[j], size)); new.append([k, [round(float(a), 2) for a in P[j] - .03 * Q[j]], [round(float(a), 2) for a in Q[j]], round(size / D, 3), tone, round(float(r.uniform(.8, 1.0) * lit[j]), 2)]); return True
@@ -102,7 +103,7 @@ def main():
     a, b, c, d = CAN; pad = 8; sub = G[c - pad - y0:d + pad - y0, a - pad - x0:min(b + pad - x0, nx)]; xs, ys, zs = np.arange(a, b, C), np.arange(c, d, C), np.arange(-27, -.2, C); X, Y = np.meshgrid(xs, ys, indexing="ij")
     f, lv = LR.wall_field(sub, a - pad, c - pad, X, Y, zs)
     def D(k): t = np.clip((zs[k] - lv[0]) / (lv[1] - lv[0]), 0, len(lv) - 1.001); i = int(t); return f[i] * (1 - t + i) + f[i + 1] * (t - i)
-    F = LR.layered(D, X, Y, zs, LR.bedding(-28, 1, 5, (.75, 1.6), (.3, .55)), 7, 1.15, 1.25, block=3.6); line = np.array([q[:2] for q in p["line"][:13]] , float); W = [np.array(WAY, float), line[np.argsort(-line[:, 0])]]
+    F = LR.layered(D, X, Y, zs, [q for q in LR.bedding(-28, 1, 5, (.8, 1.7), (.42, .6)) if q[0] < -7] + [(-6.2, -3.6, 1), (-3.9, 1, 1)], 7, 1.15, 1.25, block=3.6); line = np.array([q[:2] for q in p["line"][:13]] , float); W = [np.array(WAY, float), line[np.argsort(-line[:, 0])]]
     q = np.vstack([np.linspace(u, v, 40) for w in W for u, v in zip(w[:-1], w[1:])]); wide = np.r_[np.full(40 * (len(W[0]) - 1), 3.6), np.full(40 * (len(W[1]) - 1), 2.7)]; dw, j = cKDTree(q).query(np.c_[X.ravel(), Y.ravel()]); dw, wide = dw.reshape(X.shape), wide[j].reshape(X.shape)
     top = map_coordinates(gaussian_filter(sub, 1), [Y - c + pad, X - a + pad], order=1, mode="nearest")
     for k, z in enumerate(zs): F[..., k] = LR.both(F[..., k], dw - wide - .16 * (z + 20), .6)

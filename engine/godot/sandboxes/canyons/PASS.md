@@ -16,4 +16,6 @@ ledges full of life, open blue at the end? Only Gary can judge that. These numbe
 ## Results
 
 23 Dec 2026, round 2 (cloud machine): 8 of 8. Stuck 0.1 s; rock before the camera 0.2 s; crack to the cave's door 24 s, door to the Chimney's top 59 s; 5 kinds filmed, 1 thing taken; .07 of the
-open sky in the cave; 55 pieces of rock; 13,759 corals, 935 of them in the cave, none there that needs the sun; new parts 0.56 ms a tick. Speed on the Mac: not measured.
+open sky in the cave; 55 pieces of rock; 13,756 corals, 920 of them in the cave, none there that needs the sun; new parts 0.56 ms a tick. Speed on the Mac: not measured.
+Outside critic before the last changes (1 to 10, round 1 then round 2): canyon composition 5, 6; rock shape 4, 6; rock surface 3, 5; corals 3, 5; colour 6, 6; canyon light 5, 6; cave mood 5, 7;
+cave rock 2, 5; cave light 6, 7. Changed after it: fewer carved lines, a clean top edge, denser corals, greyer stone. Not finished: the locked picture is still richer.

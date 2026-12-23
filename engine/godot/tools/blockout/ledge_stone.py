@@ -13,14 +13,14 @@ def noise(nu, nv, seed):      # smooth, sd 1, nu by nv humps a tile
 def fractal(n, seed, oct_=4): return sum(noise(n * 2 ** k, n * 2 ** k, seed + k) * .55 ** k for k in range(oct_)) / 1.35
 step = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a), 0, 1))
 
-y, x = np.mgrid[0:N, 0:N].astype("f4") * PX; v = (y + .11 * noise(3, 2, 1) + .035 * noise(11, 6, 2) + .010 * noise(40, 20, 3)) % SIDE
+y, x = np.mgrid[0:N, 0:N].astype("f4") * PX; v = (y + .16 * noise(3, 2, 1) + .035 * noise(11, 6, 2) + .010 * noise(40, 20, 3)) % SIDE
 cut = [0.0]
-while cut[-1] < SIDE - .5: cut.append(cut[-1] + (rng.uniform(.28, .62) if rng.random() < .38 else rng.uniform(.07, .2)))
+while cut[-1] < SIDE - .9: cut.append(cut[-1] + (rng.uniform(.55, 1.15) if rng.random() < .7 else rng.uniform(.14, .26)))
 cut = np.array(cut); n = len(cut); i = np.searchsorted(cut, v, "right") - 1; lo, hi = cut[i], np.r_[cut[1:], SIDE][i]; thick = hi - lo; d = np.minimum(v - lo, hi - v)      # m to the bed's own edge
 # joints: each bed is broken at its own places
 u = x + .05 * noise(9, 14, 5) + .015 * noise(40, 50, 6); near = np.full((N, N), 9.0, "f4"); block = np.zeros((N, N), int)
 for k in range(n):
-    m = i == k; T = (np.r_[cut[1:], SIDE] - cut)[k]; js = np.sort(rng.uniform(0, SIDE, max(1, int(SIDE / (T * rng.uniform(2.5, 6)))))); q = u[m] % SIDE; j = np.searchsorted(js, q) % len(js); a = np.abs(q[:, None] - js[None]); a = np.minimum(a, SIDE - a).min(1); near[m] = a; block[m] = k * 97 + j
+    m = i == k; T = (np.r_[cut[1:], SIDE] - cut)[k]; js = np.sort(rng.uniform(0, SIDE, max(1, int(SIDE / (T * rng.uniform(1.6, 3.2)))))); q = u[m] % SIDE; j = np.searchsorted(js, q) % len(js); a = np.abs(q[:, None] - js[None]); a = np.minimum(a, SIDE - a).min(1); near[m] = a; block[m] = k * 97 + j
 tone = rng.standard_normal(n * 97 + 97); out = rng.standard_normal(n * 97 + 97)
 r = np.minimum(.045, thick * .4); edge = np.minimum(d, np.where(near < 9, near + .012 * noise(60, 60, 7), 9)); round_ = np.where(edge < r, r - np.sqrt(np.clip(r * r - (r - np.clip(edge, 0, None)) ** 2, 0, None)), 0)
 base = rng.standard_normal(n)[i] * .022 + out[block] * .012; crack = np.abs(fractal(3, 30, 5)); crack2 = np.abs(fractal(5, 50, 5)); hold = step(-.3, .7, noise(4, 4, 60)); c = np.clip((1 - step(.004, .028, crack)) * hold + (1 - step(.004, .022, crack2)) * step(.7, 1.3, noise(4, 4, 61)), 0, 1)
