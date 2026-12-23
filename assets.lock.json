@@ -12134,22 +12134,22 @@
   },
   {
    "path": "engine/godot/assets/creatures/nautilus/body.glb",
-   "md5": "a8c58000dbd2dd3e207c89d4c51ff448",
-   "bytes": 3653616,
+   "md5": "eff8d1eda1feff09777f8788a42892e5",
+   "bytes": 3661416,
    "store": "project files assets/creatures/nautilus/v2_dec23/",
    "built_by": "creatures/cave/cave_life.py"
   },
   {
    "path": "engine/godot/assets/creatures/nautilus/body_LOD1.glb",
-   "md5": "0bebb37f342f205d3fa170a80bd9beb8",
-   "bytes": 115616,
+   "md5": "8141cf2515b9be0b47d090b3c34dc2d1",
+   "bytes": 116808,
    "store": "project files assets/creatures/nautilus/v2_dec23/",
    "built_by": "creatures/cave/cave_life.py"
   },
   {
    "path": "engine/godot/assets/creatures/nautilus/body_LOD2.glb",
-   "md5": "2c590265d7348745e989cff20d9da54f",
-   "bytes": 36108,
+   "md5": "f555d4d40f872cb776e794d446159ae6",
+   "bytes": 36660,
    "store": "project files assets/creatures/nautilus/v2_dec23/",
    "built_by": "creatures/cave/cave_life.py"
   },

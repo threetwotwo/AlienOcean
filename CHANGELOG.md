@@ -6,7 +6,7 @@ day the milestone was reached.
 
 ## Comb jelly and nautilus for the caves (23 Dec, key frame thread)
 - Comb jelly, the glass animal at her hand in the dark hallway key frame: 4,794 / 1,206 / 304 triangles, see-through. Its rainbow is worked out from the angle of the light on combs that beat 5 times a second, so without light there is none. A hand makes it glow blue-green for a moment and it moves off. fish/comb_jelly.gd, fish/comb_jelly.gdshader.
-- Nautilus, the second living fossil: 15,952 / 2,944 / 736 triangles, 18 moving hulls. Swims by jets, shell first, bumps into walls, shuts its arms, floats off. creatures/cave/nautilus.py, fish/nautilus.gd.
+- Nautilus, the second living fossil: 16,192 / 2,980 / 752 triangles, 18 moving hulls. Swims by jets, shell first, bumps into walls, shuts its arms, floats off. creatures/cave/nautilus.py, fish/nautilus.gd.
 - fish/parted_animal.gd: what coelacanth and nautilus share (detail levels, joints, hulls on the skin). fish/coelacanth.gd now builds on it, unchanged in look and motion.
 - Lantern sponge: clear glass that throws less light back, and a deeper amber, so it is gold on the screen and not wheat. Its lamp gives 2.8 (was 0.7), so it lights the sand a step away as in the key frame. Files v2 supersede v1_dec23.
 - tools/cave_shot.gd ROOF=0.05: a picture under a roof of rock by day, the light SkyShare gives in a cave.
