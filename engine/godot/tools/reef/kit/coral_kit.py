@@ -149,8 +149,8 @@ def meander(V, F, W, wave, seed, steps=70):      # labyrinth of ridge and valley
 TONES = {"cream": ("#a48a86", "#e6cd9f", "#fbf0d6"), "teal": ("#548b96", "#83c5b5", "#cdf0e0"), "orange": ("#b34a3c", "#ee8a45", "#ffcf8f"), "lilac": ("#8a68ba", "#bb92e2", "#f0dcfb"),
          "sage": ("#5f8c5c", "#a2c866", "#e2f0a4"), "ochre": ("#c98558", "#eab14e", "#ffe59c"), "rose": ("#b04478", "#f0789c", "#ffc6cf"),
          "moss": ("#6c8276", "#aebf90", "#e4ebc6"), "sea": ("#3a7080", "#6cada6", "#b4ddd2"), "wine": ("#9c3068", "#dc5f8c", "#f7b6c4"),
-         "petal": ("#de5687", "#f68fac", "#fbbbc9"), "mauve": ("#8f5f9c", "#cf8fc4", "#f3d2ea"),
-         "salmon": ("#f66544", "#ff9e82", "#ffc4a9"), "grape": ("#352857", "#a283ce", "#c3a7e6")}      # moss = sage, quieter: for a big old dome that must not lead
+         "petal": ("#d8648c", "#fbb9c8", "#f9dde0"), "mauve": ("#9a68ab", "#e0b4e2", "#f5e6f3"),
+         "salmon": ("#9c4a38", "#eea98a", "#f6e0d0"), "grape": ("#3f2661", "#956cc9", "#cfb5ee"), "oldrose": ("#8c4150", "#e9a6ae", "#f3dcd9"), "orchid": ("#8f76c8", "#cdb2f0", "#efe6fb")}      # moss = sage, quieter: for a big old dome that must not lead
 def ramp(v, t):
     a, b, c = (srgb(q) for q in t); v = np.clip(v, 0, 1)[:, None]; return np.c_[np.where(v < .5, a + (b - a) * v * 2, b + (c - b) * (v * 2 - 1)), v]
 def tones_inc(path):
@@ -302,7 +302,7 @@ def tubes(rng, tone, tilt=0, n=7, H=.42, R=.040):
         val = np.zeros(len(V)); best = np.full(len(V), 9.)
         for (b, m, e, r), (u, v, k, f0, f1, f2) in zip(seg, ways):
             d = unit(e - m); t = (V - e) @ d; w = np.linalg.norm(V - e - t[:, None] * d, axis=1); th = np.arctan2((V - e) @ v, (V - e) @ u); L = np.linalg.norm(e - b); g = np.clip(1 + t / L, 0, 1)
-            rib = .05 * np.cos(k * th + f2 + .5 * np.sin(t / r * .8 + f0)); q = np.where(w < r * .80, .55 * np.exp(-np.maximum(-t - .008, 0) / .016), np.clip(.12 + .46 * g + rib + .42 * np.exp(-(np.minimum(t, 0) / (.40 * r)) ** 2), 0, 1)); z = abs(w - r); hit = (z < best) & (t > -L * 1.1) & (t < r); val[hit] = q[hit]; best = np.minimum(best, np.where((t > -L * 1.1) & (t < r), z, 9.))
+            rib = .05 * np.cos(k * th + f2 + .5 * np.sin(t / r * .8 + f0)); q = np.where(w < r * .80, .55 * np.exp(-np.maximum(-t - .008, 0) / .016), np.clip(.12 + .50 * g + rib + .42 * np.exp(-(np.minimum(t, 0) / (.62 * r)) ** 2), 0, 1)); z = abs(w - r); hit = (z < best) & (t > -L * 1.1) & (t < r); val[hit] = q[hit]; best = np.minimum(best, np.where((t > -L * 1.1) & (t < r), z, 9.))
         return val
     return finish(S, lambda V: np.zeros(len(V)), TONES[tone], .05, 4, at)
 
@@ -310,23 +310,23 @@ def soft_far(seg, tips, C, big, foot, tilt, lumps, a):
     """What a few hundred triangles can still say of a soft coral: from 2 m a cloud of eight big soft heads, from 5 m one round ball. Thinned from its florets a cloud became a handful of shards (lagoon, 5 m, 23 Dec)."""
     S, _ = skin_branches(seg, tips, .0040, .014, foot, None, .05, tilt, .7)
     for c in C:
-        if not lumps: S.cone(c, c, .050 * big, .050 * big, .012); continue
+        if not lumps: S.cone(c, c, .053 * big, .053 * big, .012); continue
         S.cone(c, c, .040 * big, .038 * big, .012); a += 1.7
-        for i in range(lumps): h = 1 - 2 * (i + .5) / lumps; t = a + i * np.pi * (3 - 5 ** .5); o = np.array([np.sqrt(1 - h * h) * np.cos(t), h * .8, np.sqrt(1 - h * h) * np.sin(t)]) * .031 * big; S.cone(c + o, c + o, .0225 * big, .0225 * big, .006)
+        for i in range(lumps): h = 1 - 2 * (i + .5) / lumps; t = a + i * np.pi * (3 - 5 ** .5); o = np.array([np.sqrt(1 - h * h) * np.cos(t), h * .8, np.sqrt(1 - h * h) * np.sin(t)]) * .034 * big; S.cone(c + o, c + o, .0228 * big, .0228 * big, .006)
     V, F = biggest(*S.mesh()); return relax(V, F, 3)[0].astype(float), F
 
 def soft(rng, tone, tilt=0, stems=7, H=.42, r0=.0205, forks=3, foot=.10):
-    """Soft coral tree (Dendronephthya): water-filled stems that carry clouds of polyps. A cloud is a dozen round heads grown into one, pale on top; the stem is the deepest colour (the locked garden's: 18 Lab lighter from stem to tip)."""
-    seg, tips = antler(rng, stems, H * .84, .85, r0, forks, .7, gap=2.9, open_=.95, taper=.80, L0=H * .34); S, _ = skin_branches(seg, tips, .0040, .014, foot, TONES[tone], .05, tilt, .7); M = tip(tilt * .7); C = np.array([M @ p for p, r in tips]); B = []
-    NB, big = (24, 1.0) if stems > 5 else (16, .84)      # a young tree has fewer, not finer, florets: what its far versions can still carry
+    """Soft coral tree (Dendronephthya): water-filled stems that carry clouds of polyps. A cloud is two dozen round florets grown into one, the colour sits in them, and the trunk is pale."""
+    seg, tips = antler(rng, stems, H * .84, .85, r0, forks, .7, gap=2.9, open_=.95, taper=.80, L0=H * .34); S, _ = skin_branches(seg, tips, .0032, .014, foot, TONES[tone], .05, tilt, .7); M = tip(tilt * .7); C = np.array([M @ p for p, r in tips]); B = []
+    NB, big = (34, 1.0) if stems > 5 else (20, .84)      # a young tree has fewer, not finer, florets: what its far versions can still carry
     for c in C:
-        S.cone(c, c, .033 * big, .031 * big, .004)      # the cloud is solid: florets round nothing left holes into a dark hollow, and half the triangles went to its inside (garden stage, 23 Dec)
+        S.cone(c, c, .034 * big, .034 * big, .004)      # the cloud is solid: florets round nothing left holes into a dark hollow, and half the triangles went to its inside (garden stage, 23 Dec)
         for i in range(NB):      # florets the size of a pea all round a ball, grown into each other like a cauliflower (the locked garden picture; a dozen cherries read as lumps: judges, 23 Dec)
-            h = 1 - 2 * (i + .5) / NB; t = i * np.pi * (3 - 5 ** .5) + rng.uniform(-.3, .3); o = np.array([np.sqrt(1 - h * h) * np.cos(t), h * .8, np.sqrt(1 - h * h) * np.sin(t)]) * rng.uniform(.036, .044) * big; r = rng.uniform(.0135, .0170) * big; S.cone(c + o, c + o, r, r, .004); B.append(np.r_[c + o, r])
+            h = 1 - 2 * (i + .5) / NB; t = i * np.pi * (3 - 5 ** .5) + rng.uniform(-.3, .3); o = np.array([np.sqrt(1 - h * h) * np.cos(t), h * .8, np.sqrt(1 - h * h) * np.sin(t)]) * rng.uniform(.040, .047) * big; r = rng.uniform(.0120, .0148) * big * (1 if stems > 5 else 1.12); S.cone(c + o, c + o, r, r, .0012); B.append(np.r_[c + o, r])
     B = np.array(B); T = cKDTree(B[:, :3]); G = cKDTree(C)
     far = {l: soft_far(seg, tips, C, big, foot, tilt, lumps, rng.uniform(0, 6.28)) for l, lumps in ((2, 8), (3, 0))}
     def at(V):
-        d, i = T.query(V); g = G.query(V)[0]; q = np.clip((d - B[i, 3]) / .02, 0, 1); h = np.clip((V[:, 1] - V[:, 1].min()) / np.ptp(V[:, 1]), 0, 1); out = np.clip((g - .036) / .026, 0, 1); lo = np.clip((V[:, 1] - C[G.query(V)[1], 1]) / .05 * .5 + .5, 0, 1); up = np.clip((V[:, 1] - B[i, 1]) / B[i, 3] * .5 + .5, 0, 1); return (.16 + .34 * lo + .34 * up + .20 * h) * (1 - q) + (.04 + .30 * h) * q
+        d, i = T.query(V); g = G.query(V)[0]; q = np.clip((.046 * big - g) / (.012 * big), 0, 1); h = np.clip((V[:, 1] - V[:, 1].min()) / np.ptp(V[:, 1]), 0, 1); out = np.clip((g - .052 * big) / .014, 0, 1) * np.clip((d - B[i, 3]) / .004, 0, 1); lo = np.clip((V[:, 1] - C[G.query(V)[1], 1]) / .05 * .5 + .5, 0, 1); up = np.clip((V[:, 1] - B[i, 1]) / B[i, 3] * .5 + .5, 0, 1); skin = (.24 + .05 * lo + .19 * up ** 1.4 + .04 * h) * (1 - q); return skin * (1 - out) + (.88 + .12 * h) * out      # florets deep in the clefts and light on their crowns, stems pale and glassy: a real one's trunk is clear water in a thin skin, and the locked garden's are its lightest colour (vertex colours read 23 Dec; they were painted deepest until then)
     R = finish(S, lambda V: np.zeros(len(V)), TONES[tone], .04, 3, at); finish.far = far; return R
 
 # kind -> grower, tone, seed, what a small one is grown with. A small colony is a YOUNG one: fewer stems at nearly full thickness, never the big one shrunk to wires.

@@ -4,6 +4,13 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Reef: soft corals with pale stems and round florets (23 Dec, reef thread)
+- tools/reef/kit/coral_kit.py: a soft coral's trunk is pale and glassy and the colour sits in its florets, as in the locked garden picture (vertex colours read from it: stems .82 bright, clouds .49; they were painted the other way round). 34 small round florets a cloud, was 24 lumps, at the same 12,000 triangles up close. Their second level keeps up to 7,800 (was 4,000), a young one starts with 64 % of a grown one's triangles, was half (kit_library.py SPARE).
+- Tones: petal, mauve, salmon (now terracotta) and grape retuned, oldrose and orchid new (look/coral_tones.gdshaderinc). In the lagoon only soft corals and tubes wear these.
+- Tube sponges have paler, wider rims.
+- The same places in the level (rows soft_v119/grow_r2.json); library lib_garden7, cells v119.
+- Supersedes: store reef/cells_lagoon_v8_v117, reef/lib_garden6.tar.
+
 ## Reef: shade givers, no corals under the sand, rounder tube sponges (23 Dec, reef thread)
 - tools/reef/garden_reef.py `shade` (0 = none and the reef exactly as before, 1 = every good place at the spacing tables keep in nature): table corals along the edges of paths and clearings, where their noon shade falls on the reef's front and not on open sand. `sun` = the level's own sun; crowns level, clear of hand-placed corals, 2.2 m of open water kept. `onto=<rows>` adds them to a grown reef and moves nothing else.
 - `want` = places the level's author marks to lie in shade (point and radius): the grower looks up-sun from each for a natural seat, on a small stone head where the ground is too low (`stands` in the rows file), and says so when there is none. `view` = framed views that no crown or stem may enter. Sea fans, anemones and every other single coral over 0.6 m are never taken out to make room.
