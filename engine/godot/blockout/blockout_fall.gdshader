@@ -1,4 +1,4 @@
-// Blockout fall 0.2.0 (blockout kit, 23 Dec 2026): sand that pours over an edge, as pale streaks in still water. Stand-in: each streak falls at
+// Blockout fall 0.2.1 (blockout kit, 23 Dec 2026): sand that pours over an edge, as pale streaks in still water. Stand-in: each streak falls at
 // its own even speed (sand clouds sink at about 0.5 to 1.5 m/s) and spreads a little on the way; its place comes from INSTANCE_CUSTOM.
 // 0.2.0: solid grains with gaps between them. As a see-through film (0.1.0) it was never seen: the underwater view is drawn over everything see-through.
 shader_type spatial;
@@ -22,6 +22,7 @@ void vertex() {
 float grain(vec2 c) { return fract(sin(dot(c, vec2(12.9898, 78.233)) + own * 57.0) * 43758.5453); }
 void fragment() {
 	ALBEDO = base; ROUGHNESS = 1.0; SPECULAR = 0.0;
+	AO = min(AO, screen_ao(SCREEN_UV));   // CORTAO, as every lit material
 	float soft = (1.0 - smoothstep(0.1, 0.5, abs(at.x - 0.5))) * (1.0 - smoothstep(0.2, 0.5, abs(at.y - 0.5)));
 	vec2 g = at * vec2(5.0, 96.0);         // round grains of about 2 cm
 	if (length(fract(g) - 0.5) > 0.5 || grain(floor(g)) > 0.75 * soft * smoothstep(0.0, 0.04, down) * (1.0 - smoothstep(0.75, 1.0, down))) discard;      // the grains fall with their streak
