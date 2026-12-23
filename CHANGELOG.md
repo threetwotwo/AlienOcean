@@ -4,6 +4,10 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Lagoon: grown pillar corals left of the arch (23 Dec, reef thread, v121)
+- kf_cathedral_spire_1, 2, 3_v73 (bare domed columns that read as toes) make room for kf_pillar_a_gold, b_ochre and c_gold_v212 (hero corals thread): the tall one on the old knoll, the two smaller ones in front of it, each on the flattest ground for its foot. New floor pack with stone under the two (floor thread), layout version unchanged.
+- coral_kit.py: tone "iris", the paler violet of the garden's tube sponges (kf_kit_tubes_1, 2_v121; .225 bright over the surface instead of .155).
+
 ## Pillar corals that read as a coral castle (23 Dec, hero corals thread)
 - hero_pillar.py 0.2.0: three pillars grown from one crust each (1.3, 0.95 and 0.6 m above the sand): columns joined low down, each ending at its own height, each a bundle of short round lobes with staggered ends. Bare columns read as fingers or toes, whether capped, fluted or lobed at the end.
 - hero_export.py 0.2.0 and hero_far.py 0.4.0 take `pillar_`: checks for lobes, stance and stepped tops, and four far levels cut from the solid.
