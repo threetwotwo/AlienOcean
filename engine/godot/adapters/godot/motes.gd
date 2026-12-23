@@ -56,11 +56,15 @@ const CELL := 0.25                        # m, MOTE_C
 const HAND_ON := ["density", "size_mm", "focus_m", "snow_k", "fwd_g", "drift", "reach_m"]
 var _quads: MultiMeshInstance3D = null
 
-func _make_quads() -> void:
+static func quad_cells() -> PackedVector3Array:   # every cell within reach, as steps from the eye's own cell
 	var at := PackedVector3Array(); var n := int(ceil(REACH / CELL))
 	for x in range(-n, n + 1): for y in range(-n, n + 1): for z in range(-n, n + 1):
 		var c := Vector3i(x, y, z); var near := (Vector3(c.abs()) - Vector3.ONE).max(Vector3.ZERO)      # the cell's nearest point, wherever in its own cell the eye is
 		if near.length() * CELL <= REACH: at.append(Vector3(c))
+	return at
+
+func _make_quads() -> void:
+	var at := quad_cells()
 	var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D
 	var q := QuadMesh.new(); q.size = Vector2(1, 1); mm.mesh = q; mm.instance_count = at.size()
 	for i in at.size(): mm.set_instance_transform(i, Transform3D(Basis.IDENTITY, at[i]))
