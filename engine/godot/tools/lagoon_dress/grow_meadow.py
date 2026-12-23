@@ -24,6 +24,7 @@ Not carried over: its one-leaf-at-a-time collision test and its frozen flutter (
 Usage (from engine/godot): python tools/lagoon_dress/grow_meadow.py world_dress/grass_blades.json world_dress/lagoon_v8.json world_dress/seagrass_meadow.json [seed]
 (numpy + scipy; deterministic. The layout must be the one the level loads, lagoon_v8.json: the tiles lie elsewhere in the older one)
        ... --ground <map.json> <out.bin> [seed] [layout version]     big beds on a map of where grass may stand, 16 bytes a leaf (adapters/godot/meadow_beds.gd)
+       ... --clear <beds.bin>                                             no leaf of it reaches anything solid in its level (tests/test_grass_in_level.gd L3 found so)
        ... --clumps <scene.json> <out.bin>          single old plants at a rock's foot, at the places a picture's scene file has its "grass" pieces
 Out: {"tiles": {tile: [[x, y, z, sx, sz, rx, rz, along, cross, droop, length, width, age, canopy, tone, phase, gx, gz], ...]}} metres and radians,
 tile frame, y up. s = the lean of the leaf's foot (a turn from upright toward s). The leaf bows over by `droop` toward its own side r plus
@@ -191,6 +192,9 @@ if __name__ == '__main__':
         m = json.load(open(sys.argv[2])); a, o, c, at = ground_map(m); ij = np.argwhere(a > 0); seed = int(sys.argv[4]) if len(sys.argv) > 4 else 22; rng = np.random.default_rng(seed * 1000 + 100)
         A, T, _ = grow(Field(o + ij.min(0) * c, o + (ij.max(0) + 1) * c, at, [], rng, over=0.45), rng)
         k = pack(A, sys.argv[3], {"version": "0.7.0", "seed": seed, "ground": m['version'], "layout": sys.argv[5] if len(sys.argv) > 5 else m['manifest']}); print('leaves', len(A), 'sheaves', len(T), 'squares', k); sys.exit()
+    if sys.argv[1] == '--clear':       # said of a bed file once tests/test_grass_in_level.gd L3 has found that none of its leaves can reach a rock or a coral: the game then need not ask
+        b = open(sys.argv[2], 'rb').read(); n = int(np.frombuffer(b[8:12], '<u4')[0]); h = json.dumps(dict(json.loads(b[16:16 + n]), clear=True), separators=(',', ':')).encode(); h += b' ' * (-len(h) % 16)
+        open(sys.argv[2], 'wb').write(b[:8] + np.array([len(h), 0], '<u4').tobytes() + h + b[16 + n:]); print('clear'); sys.exit()
     if sys.argv[1] == '--clumps':      # single plants at the places a picture has them: {"name", "pieces": [{"group": "grass", "places": [3 x 4 matrix, z up, ...]}]}
         m = json.load(open(sys.argv[2])); M = np.array([q for p in m['pieces'] if p['group'] == 'grass' for q in p['places']]).reshape(-1, 3, 4)
         A = clumps(np.stack([M[:, 0, 3], -M[:, 1, 3], np.linalg.norm(M[:, :, 2], axis=1) * 1.25], 1), np.random.default_rng(22))

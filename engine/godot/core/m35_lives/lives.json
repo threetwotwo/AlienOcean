@@ -6,5 +6,8 @@
  "trevally": {"label": "Bluefin trevally", "len_m": 0.6, "cruise": 1.15, "slow": 0.5, "burst": 3.6, "turn": 2.0, "eye": 1.1, "fov_deg": 300, "hears_db": 95, "hunger_s": 120.0, "start": {"hunger": 0.35}, "fid_m": 1.8, "calm_v": 1.4, "trust_s": 30.0, "notice_m": 9.0, "trust_k": 0.35, "calm_s": 5.0, "src": "follows rays and other diggers; numbers are guesses"},
  "table": {"feel_m": 0.55, "food_m2": 0.22, "dig_s": [14.0, 30.0], "bury_s": [18.0, 40.0], "again_s": 240.0, "patch_s": 90.0, "bit_s": [1.4, 3.2], "bit_life": 9.0, "pit_m": 0.42, "cloud_s": 26.0, "sees_m": 11.0, "big_sees_m": 15.0, "room_m": 1.9, "idle_s": 14.0, "small_each": 2, "small_hunger_s": 90.0, "stir_m": 1.1, "src": "small fish follow a stirring ray 40 to 84 s at a time in shoals of 5 to 8 (Garrone-Neto & Sazima); a ray's pits stay for days (O'Shea et al. 2012); the electric sense reaches some tens of centimetres; the rest are guesses"},
  "alarm": {"share": 0.35, "speed": 12.0, "reach_m": 15.0, "again_s": 6.0, "src": "a fright runs through a group faster than the hunter swims (Treherne & Foster 1981); speed and reach are guesses"},
- "scent": {"miss_s": 170.0, "src": "a struck fish leaks scent; the time is a guess"}
+ "scent": {"miss_s": 170.0, "src": "a struck fish leaks scent; the time is a guess"},
+ "night": {"spin_s": 120.0, "find_m": 0.8, "rest_s": 20.0, "lost_s": 14.0, "out_s": 260.0, "look_s": 3.5, "bare_label": "Bullethead parrotfish",
+  "sleeper": {"label": "Daisy parrotfish", "len_m": 0.42, "cruise": 1.1, "burst": 2.2, "fid_m": 0.75, "still_k": 0.25, "rush_k": 4.2, "calm_v": 1.2},
+  "src": "a bubble is spun in under an hour (Grutter et al. 2010, by way of National Geographic); 120 s is half a game hour in this level. All else is a guess"}
 }
