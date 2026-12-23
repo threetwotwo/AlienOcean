@@ -16,7 +16,7 @@
 global uniform sampler2DArray sea_disp : filter_linear_mipmap, repeat_enable;
 global uniform sampler2DArray sea_deriv : filter_linear_mipmap, repeat_enable;
 global uniform vec4 sea_patch;
-global uniform float sea_px;             // how much of a drawn pixel a read of the waves covers: less than 1 when the picture is enlarged, so that the finished picture's own pixels count (FftSea.px_of)
+global uniform float sea_px;             // how much of a drawn pixel a read of the waves covers (SeaFreshEffect.FINEST; 1 = all of it)
 global uniform vec4 sea_ring_hi;
 global uniform vec4 sea_mom_x;
 global uniform vec4 sea_mom_y;

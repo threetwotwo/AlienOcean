@@ -5,6 +5,9 @@ extends CompositorEffect
 static var ON := OS.get_environment("AO_SEA_FRESH") != "0"
 ## FSR 2 takes the water's drawn points a little beside each other every frame, so a surface that is all newest frame trembles: how much of the newest frame it keeps there (its reactive value)
 static var FSR2_SHARE := float(OS.get_environment("AO_SEA_FRESH_SHARE")) if OS.get_environment("AO_SEA_FRESH_SHARE") != "" else 0.6
+## One look a drawn pixel shows waves down to about this part of its size without breaking them into dashes; finer ones are averaged in the shader (look/sea_waves.gdshaderinc sea_px). Tried
+## against a picture drawn in full: at 0.42 crisper, and half of what was drawn was wrong; at 1 the ripples went soft. AO_SEA_PX = another
+static var FINEST := float(OS.get_environment("AO_SEA_PX")) if OS.get_environment("AO_SEA_PX") != "" else 0.7
 static var _said := Vector2(-1.0, -1.0)
 var rd: RenderingDevice
 var shader: RID
@@ -16,9 +19,9 @@ static func declare_globals() -> void:
 	RenderingServer.global_shader_parameter_add("lens_still", RenderingServer.GLOBAL_VAR_TYPE_FLOAT, 0.0)
 	Engine.set_meta("sea_fresh_globals", true)
 
-## Every frame, for the viewport the eye looks through: does TAA move the lens, and how large is a pixel of the finished picture beside one that is drawn
+## Every frame, for the viewport the eye looks through: does TAA move the lens, and how fine are the waves drawn
 static func settings(vp: Viewport) -> void:
-	var now := Vector2(1.0 if still(vp) else 0.0, minf(vp.scaling_3d_scale, 1.0) if ON else 1.0)
+	var now := Vector2(1.0 if still(vp) else 0.0, FINEST if ON else 1.0)
 	if now == _said: return
 	_said = now
 	RenderingServer.global_shader_parameter_set(&"lens_still", now.x); RenderingServer.global_shader_parameter_set(&"sea_px", now.y)
