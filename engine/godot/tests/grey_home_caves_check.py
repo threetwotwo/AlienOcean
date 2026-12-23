@@ -8,7 +8,8 @@ KEY = ["t", "x", "y", "z", "v", "seen", "sharks", "trust", "turtle_state", "turt
 rows, fast = ([dict(zip(KEY, r)) for r in q["rows"]] for q in (C, R)); MC, MR = ({k: t for t, k in q["marks"]} for q in (C, R)); ev = lambda q, k: [e for e in q["events"] if e[1] == k]
 def say(k, ok, text): fails.append(k) if not ok else None; print(k, "PASS" if ok else "FAIL", text)
 tri = []
-for _, a, _, _ in P["shapes"]:
+for kind, a, _, _ in P["shapes"]:
+    if kind != "rock": continue
     raw = gzip.decompress(base64.b64decode(open(os.path.join(D, a["file"])).read())); nv, nt = np.frombuffer(raw[:8], "<i4"); V = np.frombuffer(raw[8:8 + nv * 6], "<i2").reshape(-1, 3) * .01; tri.append(V[np.frombuffer(raw[8 + nv * 9:], "<u2").reshape(-1, 3)])
 T = np.concatenate(tri); E1, E2 = T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]; g = P["ground"]; G = np.frombuffer(base64.b64decode(open(os.path.join(D, g["file"])).read()), "<i2").reshape(g["ny"], g["nx"]) * .01
 def clear(a, b):                                   # neither rock nor ground between two points

@@ -20,11 +20,12 @@ render_mode specular_disabled;
 #include "res://look/water_physics.gdshaderinc"
 #include "res://look/reef_light.gdshaderinc"
 #include "res://look/screen_ao.gdshaderinc"
-uniform float paint = 0.4; global uniform float test_direct; varying vec3 v_fr; varying vec3 wp; varying vec3 wn;
-void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; wn = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz); }
+uniform float paint = 0.4; global uniform float test_direct; varying flat vec3 sun_c; varying vec3 v_fr; varying vec3 wp; varying vec3 wn;
+void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; wn = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
+	sun_c = PROJECTION_MATRIX[3][3] > 0.5 ? water_lit_tint : vec3(1.0); }   // the floor map's captures see sand in the warm sun, as the game's sand is; what is read off here is over white light, as the exact numbers are
 void fragment() { float z = max(water_y - wp.y, 0.0); v_fr = w_fill_here(wp, wn, z, 0.5 + 0.5 * wn.y); ALBEDO = vec3(paint) * v_fr;
 	AO = ao_reef(screen_ao(SCREEN_UV), v_fr, z, 0.5 + 0.5 * wn.y); }   // as the rock and the corals do it
-void light() { DIFFUSE_LIGHT += test_direct * max(dot(NORMAL, LIGHT), 0.0) * ATTENUATION * LIGHT_COLOR / PI / v_fr; }
+void light() { DIFFUSE_LIGHT += test_direct * max(dot(NORMAL, LIGHT), 0.0) * ATTENUATION * LIGHT_COLOR * sun_c / PI / v_fr; }
 """
 var wr; var cam: Camera3D; var fm: SeaFloorMap; var n := 0; var si := -1; var ref := Vector3.ZERO; var bad := 0; var jump_at := -1
 
@@ -63,7 +64,6 @@ func _process(_d: float) -> bool:
 	if n < 2: return false
 	if wr.under_quad: wr.under_quad.layers = 0
 	fm.follow(Vector3(0, 1, 0))
-	if wr.reef_light and not wr._rl_s.is_empty(): wr._rl_s.untint = Vector3.ONE   # the sand here has no warm tint to take out
 	if wr.reef_light: wr.reef_light.step(fm, Vector3(0, 1, 0), wr._rl_s)
 	if n < (56 if wr.reef_light else 40) or n % 4 != 0: return false
 	if si >= 0 and jump_at < 0:
@@ -72,7 +72,9 @@ func _process(_d: float) -> bool:
 		if si == 0: ref = e; print("open sand, exposed: ", px, " floor map mean ", fm.mean_nits, " nits, expected ", (wr._rl_s.sand_nits as Vector3) / Vector3(wr.bounce_sand().r, wr.bounce_sand().g, wr.bounce_sand().b) * .36, " ", wr._rl_s)
 		else:
 			var g := e / ref; var x: Vector3 = SPOTS[si][4]; var ok := true
-			for c in 3: ok = ok and absf(g[c] - x[c]) <= maxf(.4 * x[c], .03 if SPOTS[si].size() < 6 else .06)   # (a hollow: the light point stands 0.3 m off its wall, nearer the opening)
+			# warm sand throws warm light (AO_BOUNCE_WARM, off by default): then the sun's share of a spot's light is x bounce_tint, the sky's is not
+			var warm: Vector3 = wr.bounce_tint(); var lo := x * warm.min(Vector3.ONE); var hi := x * warm.max(Vector3.ONE)
+			for c in 3: var lee := maxf(.4 * x[c], .03 if SPOTS[si].size() < 6 else .06); lee *= maxf(1.0, warm[c]); ok = ok and g[c] >= lo[c] - lee and g[c] <= hi[c] + lee   # (a hollow: the light point stands 0.3 m off its wall, nearer the opening)
 			if not ok: bad += 1
 			print("%-4s %-28s game %.3f %.3f %.3f  exact %.3f %.3f %.3f" % ["ok" if ok else "FAIL", SPOTS[si][0], g.x, g.y, g.z, x.x, x.y, x.z])
 	if jump_at < 0: si += 1

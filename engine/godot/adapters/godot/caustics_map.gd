@@ -73,7 +73,7 @@ func _exit_tree() -> void:
 func _push() -> void:
 	if not is_inside_tree(): return
 	RenderingServer.global_shader_parameter_set("water_caus_k", Vector4(0.0 if per_pixel else 1.0, frozen_time, 0.0 if enabled else 1.0, _soft()))
-	RenderingServer.global_shader_parameter_set("water_net_far", FAR if WorldRoot.REDONE else FAR_OLD)
+	RenderingServer.global_shader_parameter_set("water_net_far", FAR if WorldRoot.REDONE and lagoon else FAR_OLD)
 	var mode := SubViewport.UPDATE_DISABLED if (per_pixel or not enabled) else SubViewport.UPDATE_ALWAYS
 	for vp: SubViewport in slope_vps: vp.render_target_update_mode = mode
 	focus_vp.render_target_update_mode = mode; map_vp.render_target_update_mode = mode
@@ -82,9 +82,11 @@ func _push() -> void:
 ## clear on the sand and stone at your feet, gone by about 10 m, where the sun map's broad patches carry the light. FAR_OLD = before
 const FAR_OLD := Vector3(4.0, 24.0, 0.3)
 static var FAR := Vector3(2.5, 10.0, 0.1)
+var lagoon := true:            # false in a tank (WorldRoot.interior_lux): its net stays as it was
+	set(v): lagoon = v; _push()
 ## w: the net's strength change, 0 = today; style A (AO_STYLE=nemo): see _soft(). AO_CAUS_GAIN wins.
 func _soft() -> float:
 	if OS.get_environment("AO_CAUS_GAIN") != "": return float(OS.get_environment("AO_CAUS_GAIN"))
 	var st := AoStyle.current()
-	if WorldRoot.REDONE: return -0.1   # the locked look (22 Dec): clear near the eye (FAR), beyond it the broad patches carry the light (adapters/godot/sun_map.gd)
+	if WorldRoot.REDONE and lagoon: return -0.1   # the locked look (22 Dec): clear near the eye (FAR), beyond it the broad patches carry the light (adapters/godot/sun_map.gd)
 	return -0.25 if st == "nemo" else 0.0   # style A round A1: half nemo r1's contrast (v7c near-sand spread 15.5)
