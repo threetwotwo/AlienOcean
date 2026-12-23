@@ -1,4 +1,4 @@
-"""nautilus.py 0.1.0: the chambered nautilus for the caves, a living fossil. Used through cave_life.py (OUT/nautilus/{body,body_LOD1,body_LOD2}.glb).
+"""nautilus.py 0.1.1: the chambered nautilus for the caves, a living fossil. Used through cave_life.py (OUT/nautilus/{body,body_LOD1,body_LOD2}.glb).
 The shell is the spiral it really grows in: one outline of the opening, 3.2 times larger with every turn, wound tightly on itself, so each whorl hides the one before. Its lip has a
 bay for the eye and one for the funnel; growth lines and the rust brown flames follow that lip. Old shell is striped, the newest part and so the under side is plain.
 Frame here: x forward, y left, z up, coil axis = y, length 1 = across the shell. Parts for fish/parted.gdshader: 1-10 bundles of arms, 11 funnel, 12 and 13 eyes.
@@ -56,16 +56,17 @@ def paint():
     return np.clip(C, 0, 1), N
 def out_of(P, F, c): m = P[F].mean(1); n = np.cross(P[F[:, 1]] - P[F[:, 0]], P[F[:, 2]] - P[F[:, 0]]); return F if (n * (m - c)).sum() > 0 else F[:, ::-1]
 
+def inner_(n): return max(3, n // 7)      # rings of the living chamber's own wall, a third of a turn deep: seen from in front past the head, never the water behind it
 def nautilus(out, sp):
     import os; os.makedirs(out, exist_ok=True); C, N_ = paint(); png(out + '/albedo.png', C, True); png(out + '/normal.png', N_ * .5 + .5, False); L = sp['length']; two = 2 * np.pi; lods = []; col = lambda r, part, wet=0.: np.stack(np.broadcast_arrays(r, part / 16, wet, 1.), -1).reshape(-1, 4)
     for q in sp['lod']:
         M = Mesh(); n, m = q['shell']; t, v = np.meshgrid(np.linspace(0, 1, n), np.linspace(-1, 1, m), indexing='ij'); v = np.sign(v) * np.abs(v) ** .92; P = shell(t * TURN, v, False); f = grid(n, m, False); i = f[len(f) // 4]; o = np.cross(P.reshape(-1, 3)[i[1]] - P.reshape(-1, 3)[i[0]], P.reshape(-1, 3)[i[2]] - P.reshape(-1, 3)[i[0]]); mid_ = P.reshape(-1, 3)[i[0]]
         f = f if o @ (mid_ + MID_) > 0 else f[:, ::-1]; M.add(P.reshape(-1, 3), f, into('shell', t, v * .5 + .5).reshape(-1, 2), col(0. * t, 0))
-        k = max(3, n // 9); ti, v = np.meshgrid(np.linspace(0, .10, k), np.linspace(-1, 1, m), indexing='ij'); P = shell(ti * TURN, v, False, .965); P[0] = shell(0. * ti[0], v[0], False, 1.); M.add(P.reshape(-1, 3), f[:0] if k < 2 else (grid(k, m, False)[:, ::-1] if (f == grid(n, m, False)).all() else grid(k, m, False)), into('shell', .03 + 0 * ti, .5 + .02 * v).reshape(-1, 2), col(0. * ti, 0))      # the lip's inner side
+        k = inner_(n); ti, v = np.meshgrid(np.linspace(0, .30, k), np.linspace(-1, 1, m), indexing='ij'); P = shell(ti * TURN, v, False, .965); P[0] = shell(0. * ti[0], v[0], False, 1.); M.add(P.reshape(-1, 3), f[:0] if k < 2 else (grid(k, m, False)[:, ::-1] if (f == grid(n, m, False)).all() else grid(k, m, False)), into('shell', .03 + 0 * ti, .5 + .02 * v).reshape(-1, 2), col(0. * ti, 0))      # the lip's inner side
         def lump_(fn, name, n, m, c, uvf): u, a = np.meshgrid(np.linspace(.001, 1, n), np.linspace(0, two, m + 1), indexing='ij'); P = fn(u, a).reshape(-1, 3); M.add(P, out_of(P, grid(n, m + 1, False), c), uvf(u, a / two).reshape(-1, 2), col(0. * u, 0))
         n, m = q['hood']; lump_(lambda u, a: hood(u, a, False), 'hood', n, m, head(-.035, 0., .08), lambda u, v: into('hood', u, v)); lump_(lambda u, a: lump(u * 2.5, a, (-.045, 0, -.070), (.150, .205, .150)), 'head', n, m, head(-.045, 0., -.070), lambda u, v: into('flesh', v, .02 + .2 * u))
         lump_(lambda u, a: lump(u * 1.75, a, (-.130, 0, .015), (.150, .212, .205)), 'mantle', max(3, n // 2), m, head(-.15, 0., .01), lambda u, v: into('flesh', v, .02 + .1 * u))      # the mantle that fills the opening behind the head
-        for sd in (1, -1): lump_(lambda u, a: A([0, sd * .080, 0]) - MID_ + np.stack(np.broadcast_arrays(np.sin(u * 2.2) * np.cos(a), sd * np.cos(u * 2.2), np.sin(u * 2.2) * np.sin(a)), -1) * A([.066, .034, .066]), 'callus', max(3, n // 3), max(5, m // 2), A([0, sd * .080, 0]) - MID_, lambda u, v: into('shell', .05 + 0 * u, .96 + 0 * u))      # the plug that closes the hub
+        for sd in (1, -1): lump_(lambda u, a: A([0, sd * .116, 0]) - MID_ + np.stack(np.broadcast_arrays(np.sin(u * 2.2) * np.cos(a), sd * np.cos(u * 2.2), np.sin(u * 2.2) * np.sin(a)), -1) * A([.100, .024, .100]), 'callus', max(3, n // 3), max(5, m // 2), A([0, sd * .116, 0]) - MID_, lambda u, v: into('shell', .05 + 0 * u, .96 + 0 * u))      # the plug that closes the hub: a low dome level with the whorls, not a ball in a pit
         cnt, n, m, thick = q['arms']
         for e in arms(cnt): u, a = np.meshgrid(np.linspace(0, 1, n) ** .85, np.linspace(0, two, m + 1), indexing='ij'); P = arm(e, u, a, thick).reshape(-1, 3); f = grid(n, m + 1, False); c = arm(e, u, a, 0.).reshape(-1, 3)[f].mean(1); g = np.cross(P[f[:, 1]] - P[f[:, 0]], P[f[:, 2]] - P[f[:, 0]]); f = f if (g * (P[f].mean(1) - c)).sum() > 0 else f[:, ::-1]; M.add(P, f, into('flesh', a / two, u).reshape(-1, 2), col(u, e[4]))
         n, m = q['funnel']; u, a = np.meshgrid(np.linspace(0, 1, n), np.linspace(0, two, m + 1), indexing='ij')
@@ -79,7 +80,7 @@ def nautilus(out, sp):
     for p, sd in ((12, 1), (13, -1)): J[p] = dict(name='eye_l' if sd > 0 else 'eye_r', root=r4(turn(head(EYE_AT[0], sd * (EYE_AT[1] - .03), EYE_AT[2])) * L), out=[-float(sd), 0., 0.], back=[0., 0., 1.])
     V, F, U, c, _ = lods[0]; part = np.round(c[:, 1] * 16).astype(int); hs = []; n, m = sp['lod'][0]['shell']; X = V[:n * m].reshape(n, m, 3); t = np.linspace(0, TURN, n)
     for i in range(6): w = (t >= i * two / 6 - .05) & (t <= (i + 1) * two / 6 + .05); hs.append(dict(part=0, points=hull(X[w][:, ::2].reshape(-1, 3), 24)))
-    hs.append(dict(part=0, points=hull(V[n * m + max(3, n // 9) * m:][part[n * m + max(3, n // 9) * m:] == 0], 24)))
+    hs.append(dict(part=0, points=hull(V[n * m + inner_(n) * m:][part[n * m + inner_(n) * m:] == 0], 24)))
     for p in range(1, 12): hs.append(dict(part=p, points=hull(V[part == p], 12)))
     pics = ['albedo.png', 'normal.png']
     for l, (V, F, U, c, nn) in enumerate(lods): glb('%s/body%s.glb' % (out, '_LOD%d' % l if l else ''), 'nautilus_LOD%d' % l, V, F, U, c, nn, {"alien_ocean": dict(species='nautilus', length_m=L, joints=J, **({} if l else dict(hulls=hs)))}, [os.path.join(out, p) for p in pics] if not l else ())
