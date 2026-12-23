@@ -182,14 +182,26 @@ func _plan() -> void:
 		for f in from: for s in sets.size(): for v in variants.size(): shots.append(["%s__%s" % [f[0], names[s] if variants.size() == 1 else variants[v][0] if sets.size() == 1 else names[s] + "_" + variants[v][0]], s, v, f[1], f[2], f[3]])
 
 var _at := ""
+var _lit := -1   # the version the sand's own light was last drawn in
+var _film0 := -1.0
 func _shoot(s: Array) -> void:
 	for k in sets.size(): sets[k].visible = k == s[1]
 	var hdr := float(variants[s[2]][1].get("hdr", _env("HDR", "0"))) > 0.0
 	if root.use_hdr_2d and not hdr: root.use_hdr_2d = false; wr.set_agx(false)   # back to the game's own finish
-	levers.use(variants, s[2]); cam.look_at_from_position(s[3], s[4], Vector3.UP); wr.set_fov(s[5]); wr.apply(cam.global_position.y)
+	if _at == "": wr.apply(cam.global_position.y)   # the world takes the level's own water first, or it would lay it over the first version's levers
+	levers.use(variants, s[2])
+	if _film0 < 0.0: _film0 = WorldRoot.of_level("film", WorldRoot.LOOK_FILM)
+	if WorldRoot.level_water.has("film"): WorldRoot.level_water.film = 0.0 if hdr else _film0   # (light before film: the level's own film off)
+	cam.look_at_from_position(s[3], s[4], Vector3.UP); wr.set_fov(s[5]); wr.apply(cam.global_position.y)
 	if hdr: root.use_hdr_2d = true; wr.env.tonemap_mode = Environment.TONE_MAPPER_LINEAR; wr.env.tonemap_exposure = 1.0; wr.env.adjustment_enabled = false; wr.env.glow_enabled = false
 	if sets.size() > 1 and wr._surface and wr._surface.floor_map: wr._surface.floor_map.touch(Rect2(-50, -50, 100, 100))   # another version: the light grid looks at it again
-	var key := "%d %s" % [s[1], s[3]]; var wait := 48 if key != _at else 24
+	var relit: bool = variants.size() > 1 and _lit != s[2]; _lit = int(s[2])
+	if relit and wr._surface and wr._surface.floor_map:   # another version's light: the sand is drawn again in it, then the light it throws up is worked out from that
+		var fm: SeaFloorMap = wr._surface.floor_map; var v0 := fm.version; fm.refresh()
+		for k in 60: if fm.version == v0 or fm.changing(): await process_frame
+		if wr.reef_light: wr.reef_light.again()
+		print("STAGE the sand's light: map %d, seen %s, open sand %s nits" % [fm.version, fm.mean_nits, wr._rl_s.get("sand_nits")])
+	var key := "%d %s" % [s[1], s[3]]; var wait := 48 if key != _at or relit else 24
 	if variants[s[2]][1].has("clock"): wr._surface.fft.time_s = float(variants[s[2]][1].clock) - wait / 15.0   # so every picture is of that moment, however long it settles
 	for k in wait: await process_frame   # the light and the anti-aliasing settle
 	_at = key; var out := _env("OUT", "user://"); await RenderingServer.frame_post_draw

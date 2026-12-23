@@ -8,7 +8,7 @@
 ##   visitors [{doing, second, rolls, scale, species, label, route: [[x, y, z], ...], station: index, start_m, params, sleeps: {seed, lit_by: species of the glow colonies that show it}}]   (sleeps: it lies asleep at the station, blockout_sleeper.gd)
 ##   schools  [{species, at: [x, y, z], count, seed}]     the fish school sim (GameRoot.schools), a stand-in body where there is no asset
 ##   lives    {seed, station, hunts, animals}: animals with wants of their own that live with the rest (blockout_lives.gd, core/m35_lives)
-##   base     another record this one adds to; more {shapes: [...], colonies: [...]}: added to the base's own lists
+##   base     another record this one adds to; more {shapes: [...], colonies: [...]}: added to the base's own lists; less {colonies: [species, ...]}: taken out of them
 ##   shift    fish that sleep in a cave by day and stream out at dusk (blockout_shift.gd, core/m35_lives/shift.gd)
 ##   lamps    flashlight fish in a black cave (blockout_lamps.gd, core/m35_lives/lamps.gd)
 ##   bed_lux  {fish: lux, eel: lux}: the light at which the colonies of that kind go in for the night (a colony's own params win)
@@ -30,6 +30,7 @@ static func load_record(path: String) -> Dictionary:
 	if rec.has("base"):                          # a level that is another one with something added (its own keys win)
 		var b := load_record(rec.base); var more: Dictionary = rec.get("more", {}); rec.erase("more"); b.merge(rec, true)
 		for k in more: b[k] = Array(b.get(k, [])) + Array(more[k])
+		for k in rec.get("less", {}): b[k] = Array(b.get(k, [])).filter(func(q): return not q.get("species") in rec.less[k])
 		return b
 	rec["_dir"] = path.get_base_dir()
 	return rec
@@ -81,8 +82,10 @@ static func build(parent: Node3D, rec: Dictionary, surface_y: float) -> Dictiona
 		var fd := deg_to_rad(float(c.get("flow_deg", 90.0)))      # compass: where the water comes from
 		n.setup(c.kind, homes, covers, int(c.get("seed", 1)), {"species": c.species, "label": c.label, "size": float(c.get("size", 0.7)), "flow": Vector3(sin(fd), 0, -cos(fd)), "tint": c.get("tint", []), "dim": c.get("dim", 0.06), "late": c.get("late", 0.0), "throw": c.get("throw", 0.0), "doing": c.get("doing", "feeding"), "second": c.get("second", ""), "params": c.get("params", {}).merged({"bed_lux": float(bl[c.kind])}) if bl.has(c.kind) else c.get("params", {})})
 		parent.add_child(n); out.plugs.append(n)
+	var nth := 0
 	for v in rec.get("visitors", []):
-		var route := PackedVector3Array()
+		var route := PackedVector3Array(); v.params = v.get("params", {}).duplicate(); nth += 1
+		if not v.params.has("who"): v.params.who = preload("res://core/m36_individual/individual.gd").of(String(rec.get("id", "")).hash(), nth)      # which one of its kind (core/m08_wary/nature.gd)
 		for p in v.route: route.append(world(p, surface_y))
 		var n = load("res://blockout/blockout_sleeper.gd").new() if v.has("sleeps") else Visitor.new(); n.species = v.species; n.label = v.label; n.scale_k = float(v.get("scale", 1.0))
 		n.doing = v.get("doing", n.doing); n.second = v.get("second", ""); n.rolls = v.get("rolls", false); n.on_way = v.get("on_way", n.on_way)
@@ -96,6 +99,8 @@ static func build(parent: Node3D, rec: Dictionary, surface_y: float) -> Dictiona
 		var n = load("res://blockout/blockout_lives.gd").new(); n.setup(rec.lives, rec, out, surface_y); parent.add_child(n); out.plugs.append(n)
 	if rec.has("shift"):
 		var n = load("res://blockout/blockout_shift.gd").new(); n.setup(rec.shift, surface_y); parent.add_child(n); out.plugs.append(n)
+	if rec.has("heap"):
+		var n = load("res://blockout/blockout_heap.gd").new(); n.setup(rec.heap, surface_y, height); parent.add_child(n); out.plugs.append(n)
 	if rec.has("lamps"):
 		var n = load("res://blockout/blockout_lamps.gd").new(); n.setup(rec.lamps, surface_y); parent.add_child(n); out.plugs.append(n)
 	for q in rec.get("schools", []):

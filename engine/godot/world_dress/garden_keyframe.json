@@ -1,2 +1,2 @@
 {"version": "0.2.0", "name": "garden_keyframe", "what": "the garden key frame's light, as a level says it (tools/keyframe_stage.gd LIGHT=garden_keyframe). Frame: the picture's own, x right, y away, z up, sand at 0. It names no bright places: what is brighter is where the long waves gather the sun, and the picture waits for its moment (lever clock)", "light": "sunny_garden",
- "water": {"depth": 9.0}}
+ "water": {"depth": 6.0}}

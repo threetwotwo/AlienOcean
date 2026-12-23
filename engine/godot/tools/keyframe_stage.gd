@@ -82,6 +82,12 @@ const COATS := {"hero": "snapper_near_with_textures.glb", "snaps": "snapper_near
 const COAT_OF := {"body": ["body_near", "body"], "fish": ["body_far"], "eye_iris": ["eye"], "eye_cornea": ["cornea"], "fin": ["fins"], "teeth": ["interior"]}
 var coats := {}            # file -> {material name: the game's material}
 
+## The snappers' eyes carry the game's eye frame (tools/keyframe_fish.py), so they get its clear dome and the light mirrored in it, as in a swimming school.
+func _eye_dome(src: Material, sm: ShaderMaterial, group: String) -> void:
+	var d: Dictionary = load("res://fish/creature_school_mesh.gd")._dome(src) if src.resource_name == "eye" and group in ["hero", "snaps"] else {}
+	if d.is_empty(): return
+	sm.set_shader_parameter("eye_dome", Vector3(float(d.rise), tan(deg_to_rad(float(d.curve_deg))), 0.5 * float(d.rim_uv))); sm.set_shader_parameter("eye_catch", Vector2(d.catch[0], d.catch[1]))
+
 func _coat(group: String, piece: String) -> Material:
 	if not COATS.has(group): return null
 	var file: String = COATS[group]
@@ -90,7 +96,7 @@ func _coat(group: String, piece: String) -> Material:
 		for mi in sc.find_children("*", "MeshInstance3D", true, false):
 			for s in mi.mesh.get_surface_count():
 				var m: Material = mi.mesh.surface_get_material(s)
-				if m and not coats[file].has(m.resource_name): coats[file][m.resource_name] = load("res://fish/creature_school_mesh.gd").creature_material(m)
+				if m and not coats[file].has(m.resource_name): coats[file][m.resource_name] = load("res://fish/creature_school_mesh.gd").creature_material(m); _eye_dome(m, coats[file][m.resource_name], group)
 		sc.free()
 	for k in COAT_OF: if piece.begins_with(k): for n in COAT_OF[k]: if coats[file].has(n): return coats[file][n]
 	push_error("STAGE: no coat for %s in %s (%s)" % [piece, file, coats[file].keys()]); return null

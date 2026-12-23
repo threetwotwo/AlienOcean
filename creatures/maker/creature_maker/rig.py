@@ -87,6 +87,17 @@ def spine_groups(C, x, share=1.0):
 def _chain_levels(n): return ['root', 'tip'] if n == 2 else ['root'] + [f'mid{j}' if n > 3 else 'mid' for j in range(1, n - 1)] + ['tip']
 
 
+RAY_HOLD = 0.12         # DEFAULT, ESTIMATE: a ray is hinged on its bone at the fin's foot: over the first eighth of its length the skin of the fin's base rolls with it,
+                        # from there out it is one rod (muscle layer, fin_base_drive/answer.md, 21 Nov: "rigid from the condyle out"). Until 23 Dec a
+                        # fin followed its bones by T, none at the foot to all at the tip: every ray bent evenly from end to end, like rubber
+RAY_BEND = 0.3          # DEFAULT, ESTIMATE: a soft ray of a back or belly fin bends on top of that: at its foot it follows this much less than at its tip
+
+
+def ray_hold(T, bend=0.0):
+    """how far a point at T (0 the ray's foot, 1 its tip) goes with its ray."""
+    x = np.clip(np.asarray(T, float) / RAY_HOLD, 0, 1); return x * x * (3 - 2 * x) * (1 - bend * (1 - np.clip(T, 0, 1)))
+
+
 def fin_bones(C):
     """bones of the fins that move on their own: per paired fin a chain of FIN_CHAIN bones from the root row's middle to the free
     edge's middle; for the caudal fin a root bone over the inner half and one bone per lobe. Each: name, head, tail (record units),
@@ -129,7 +140,7 @@ MEDIAN_RAMP = 2.0       # DEFAULT (rays): a median fin's flex grows from none on
 
 def median_place(C, k):
     """how far each vertex of a back or belly fin (fins.<k>.median: its card's columns and rows, rays, spines) follows its ray bones,
-    0 .. 1: T from root to free edge, times its ray's softness: none on the spines (solid bone, they hold still: Standen & Lauder
+    0 .. 1: ray_hold from root to free edge, times its ray's softness: none on the spines (solid bone, they hold still: Standen & Lauder
     2005, bluegill), whole MEDIAN_RAMP rays past the last one; none on a ray two fins share (one membrane, no tear)."""
     f = C['fins'][k]; md = f['median']; nc, n0 = int(md['cols']), int(md['cols']) * int(md['rows']); V = np.asarray(f['V'], float); T = np.clip(np.asarray(f['T'], float), 0, 1)
     ray = np.linspace(0, max(int(md['rays']) - 1, 1), nc); sp = int(md['spines']); soft = np.ones(nc)
@@ -143,7 +154,7 @@ def median_place(C, k):
         if shut(G[-1, -1], H[-1, 0]): soft = np.minimum(soft, ramp(ray[-1] - ray))
     w = np.zeros(len(V)); w[:n0] = np.tile(soft, len(G))
     if len(V) > n0: w[n0:] = w[:n0][np.argmin(((V[n0:, None] - V[None, :n0]) ** 2).sum(-1), axis=1)]     # a ray tube takes its card's
-    return w * T
+    return w * ray_hold(T, RAY_BEND)
 
 
 def median_root(C, k):
@@ -220,6 +231,7 @@ def fin_groups(C, k, fault=None):
         for nm, a in spine_groups(C, median_root(C, k), w).items():
             rb = f'fin_{k}_ray{nm[-2:]}'; to = rb if rb in have else nm; g[to] = g.get(to, 0) + a
         return g
+    if paired and f.get('fan'): T = ray_hold(T)      # (each ray turns about its own head)
     g = spine_groups(C, V[:, 0], 1 - T)
     u = np.interp(T, (np.arange(n) + 0.5) / n, np.arange(n))          # place along the chain, in bones
     if fault == 'rigid': u = np.zeros(len(T))

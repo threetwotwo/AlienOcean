@@ -388,12 +388,44 @@ def shell_meshes(e, loop):
     return dict(iris=iris, cornea=cornea)
 
 
-def eye_row(V, rim, outer, n, side, EY):
+DOME_SEG, DOME_T = 64, (0.965, 0.86, 0.68, 0.46, 0.22)     # DEFAULT: the near level's cornea dome: vertices a ring, the rings' radii (x its foot) inside the foot
+
+
+def even_rim(loop, q):
+    """the rim's radius at the angles q on the even oval the near level draws the skin's edge on (near.round_rims: the same fit through the ring's own vertices)."""
+    B = lambda t: np.stack([np.ones_like(t), np.cos(t), np.sin(t), np.cos(2 * t), np.sin(2 * t)], -1); return B(q) @ np.linalg.lstsq(B(loop['ph']), loop['rho'], rcond=None)[0]
+
+
+def dome_mesh(e, loop, rise, curve):
+    """the eye of the near level (22 Dec 2026, "eyes might have regressed too"): one OPAQUE shell with the cornea's own form: it leaves the
+    socket under the skin's edge all round and stands `rise` eye radii over it, so a head seen from the front has a round eye and not a
+    disc in a hole. The iris is drawn on it as it is seen THROUGH the clear dome (the engine's shader shifts it by the dome's depth; a
+    viewer without that shader sees it lie on the dome). Opaque, because an engine draws a blended film as a dither in the opaque pass.
+      N = the wet curve: a cap turned `curve` deg at the rim. UV as the iris shell's (radius 1 = IRIS_OVER x the rim): the eye's own plane
+      out to the pupil's ring, turning into the rim's oval at the foot."""
+    e1, e2, n = frame(e['n']); c = np.asarray(e['c'], float); r = e['r']; o = e['optics']; dph, drho, dh, _ = loop['dense']
+    q = -np.pi + 2 * np.pi * np.arange(DOME_SEG) / DOME_SEG; rho, h = (np.interp(q, dph, v, period=2 * np.pi) for v in (drho, dh))
+    rho = even_rim(loop, q)      # (laid on the cage rim's own corners, some 20 uneven ones, the eye's outline was a polygon: 'cut in facets', judge 23 Dec)
+    rad = e1 * np.cos(q)[:, None] + e2 * np.sin(q)[:, None]; k = 1.0 / (IRIS_OVER * r); tK = np.tan(np.radians(curve)); V, UV, N, F = [], [], [], []
+    for t in (1.0,) + DOME_T:
+        R = t * IRIS_OVER * rho; z = o['iris_seat'] + h * t ** 2 + rise * r * (1 - t * t); w = np.clip((t - 0.6) / 0.4, 0, 1) ** 2
+        s = np.minimum((1 - w) * R * k + w * t, 1.0); d = rad * R[:, None]
+        nn = n + tK * d / r; V += list(c + d + n * z[:, None]); UV += list(np.stack([0.5 + 0.5 * s * np.cos(q), 0.5 + 0.5 * s * np.sin(q)], -1)); N += list(nn / np.linalg.norm(nn, axis=1, keepdims=True))
+    V.append(c + n * (o['iris_seat'] + rise * r)); UV.append((0.5, 0.5)); N.append(n); m = DOME_SEG
+    for a in range(len(DOME_T)):
+        for i in range(m): j = (i + 1) % m; F += [[a * m + i, a * m + j, (a + 1) * m + j], [a * m + i, (a + 1) * m + j, (a + 1) * m + i]]
+    a = len(DOME_T) * m; F += [[a + i, a + (i + 1) % m, len(V) - 1] for i in range(m)]
+    if float(np.cross(e1, e2) @ n) < 0: F = [f[::-1] for f in F]
+    return dict(V=np.array(V).tolist(), F=F, UV=np.array(UV).tolist(), N=np.array(N).tolist(), rings=[m] * (len(DOME_T) + 1))
+
+
+def eye_row(V, rim, outer, n, side, EY, dome=None):
     """one eye from its rim ring as built (outer = the patch ring outside it): placement, optics, shells and map radii."""
     c, r, r_side = opening(V, rim, n)
     e = dict(c=c, n=np.asarray(n, float), r=r, r_side=r_side, side=side); e['optics'] = o = optics(EY, r)
     loop = rim_loop(V, rim, outer, c, n)
     e['shells'] = shell_meshes(e, loop)
+    if dome: e['shells']['dome'] = dome_mesh(e, loop, *dome)
     k = 1.0 / (IRIS_OVER * r); sag = o['cornea_sag']                      # eye map radius per SL on the iris shell (its root = 1)
     cu = np.array(e['shells']['cornea']['UV'])[:-1] - 0.5; cu = cu[np.argsort(np.arctan2(cu[:, 1], cu[:, 0]))]; d = np.roll(cu, -1, 0) - cu
     edge_in = float((np.abs(cu[:, 0] * d[:, 1] - cu[:, 1] * d[:, 0]) / np.maximum(np.hypot(d[:, 0], d[:, 1]), 1e-12)).min() * 2)
@@ -413,9 +445,9 @@ def eye_row(V, rim, outer, n, side, EY):
     return e
 
 
-def shells(B, V):
+def shells(B, V, dome=None):
     """eye shell placement and meshes, seated on each rim ring and aimed down the eye's own axis. The rim lies in the plane
     square to that axis (the form's swelling round the rim carries the skin out to it), so the shells sit true in the opening.
     Up to 0.5.x the aim was the normal of three rim points: the skin's facing at the eye, further up than the skin round it,
     where real eyes aim below it."""
-    return [eye_row(V, rim, rings[-3], B.form.eye_axis(sg), sg, B.form.EY) for (sg, rim), rings in zip(B.eye['rims'], B.eye['rings'])]
+    return [eye_row(V, rim, rings[-3], B.form.eye_axis(sg), sg, B.form.EY, dome) for (sg, rim), rings in zip(B.eye['rims'], B.eye['rings'])]

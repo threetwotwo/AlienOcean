@@ -163,8 +163,10 @@ def iris_maps(EY, uv, n, ST=None):
     sh = info['shine'] or dict(rough=0.5, reflect=0.85)
     if ST:      # a style's catch lies on the opaque iris, not on the clear cornea: an engine without sorting draws a blended film as a dither, and a crisp
                 # highlight in it came out as a handful of white dots (22 Dec, snapper at 0.4 m in the game). So does its limbus: the iris runs dark at its edge
-        rim = _sst(0.86, 0.965, s) * 0.92; col = col * (1 - rim[..., None]) + shade_colour(ball)[None, None] * rim[..., None]
-        c = glow(x * 1.03, y * 1.03, ST)[..., None]; col = col * (1 - c) + c
+        a, b, k = ST['rim']; rim = _sst(a, b, s)[..., None] * k; own = 0.10 * col + shade_colour(ball); col = col * (1 - rim) + own * rim
+        # the catch light itself is NOT drawn here (22 Dec to 23 Dec it was: a sticker that stood still): the engine draws it on the dome, where the light and
+        # the viewer put it. The far levels' atlas keeps a drawn one (eye_far.png: 1-6 px on the screen)
+        c = glow(x * 1.03, y * 1.03, ST)[..., None]; info['far'] = col * (1 - c) + c
     metal = np.clip(mirror * sh['reflect'], 0, 1) * (1 - pupil) * (1 - out)   # the argentea's mirror share; the pupil a dielectric (4 %: the wet surface's own)
     rough = np.full_like(s, WET_ROUGH)                                        # one wet surface over pupil and iris
     ao = 1 - RIM_SHADE * _sst(uv['iris_edge'], 1.0, s)
@@ -180,20 +182,34 @@ def iris_maps(EY, uv, n, ST=None):
     return col, nrm * 0.5 + 0.5, np.dstack([ao, rough, metal]), info
 
 
+def strands(x, y, k, seed=3):
+    """the iris's stroma: strands that run from the pupil's ring to the iris's edge, each one whole, in loose bundles, a little wavy, no two
+    alike. -> (fine, bundle), each about 0 with a spread of 1. x, y the disc, k 0 at the pupil and 1 at the iris's edge."""
+    from scipy.ndimage import gaussian_filter, map_coordinates
+    rng = np.random.default_rng(seed); nt, nk = 2048, 96; f = lambda st, sk: (lambda a: (a - a.mean()) / a.std())(gaussian_filter(rng.standard_normal((nt, nk)), (st, sk), mode=('wrap', 'nearest')))
+    fine = 0.75 * f(4.0, 60) + 0.45 * f(1.8, 30); fine = 1.1 - 1.9 * np.abs(fine) ** 0.8; bun = f(17, 60); wave = f(90, 45)
+    th = (np.arctan2(y, x) / (2 * np.pi) % 1.0) * nt; kk = np.clip(k, 0, 1) * (nk - 1); at = lambda a, t: map_coordinates(np.vstack([a, a[:8]]), [t % nt, kk], order=1)
+    t = th + 7.0 * at(wave, th) * np.clip(k, 0, 1); return (lambda a: (a - fine.mean()) / fine.std())(at(fine, t)), at(bun, t)
+
+
 def styled_iris(col, EY, uv, x, y, s, ST):
-    """the iris in a style's values (ao_style PROFILES eye): the designer's fibres and the record's hues kept, the light laid on them."""
+    """the iris in a style's values (ao_style PROFILES eye): the record's hues, the light laid on them, and in it the iris's own build: strands from the
+    pupil's ring outward (`strands`), pale and warm on their crests, dark between, and the designer's platelets as a fine grain over them. (The platelets
+    alone read as a flat ring of felt: 'fine radial fibres are missing', both blind judges 23 Dec.)"""
     L = lambda c: np.asarray(c, float) @ np.array([0.2126, 0.7152, 0.0722]); look = EY.get('look') or {}
     def dye(c, floor=True):       # a hue at luminance 1, its saturation lifted
         c = _lin(c); c = c / max(L(c), 1e-6); g = 1 + (c - 1) * ST['sat']; hi = 1 - g.min() / max(g.max(), 1e-6)
         if floor and hi < ST['sat_min']:           # a grey iris leans to the record's second eye colour (its silver's tint)
-            t = _lin(hex_rgb(look['silverC']) if look.get('silverC') else [0.62, 0.56, 0.44]); g = 0.45 * g + 0.55 * t / max(L(t), 1e-6)
+            t = _lin(hex_rgb(look['silverC']) if look.get('silverC') else [0.62, 0.56, 0.44]); q = ST['lean']; g = (1 - q) * g + q * t / max(L(t), 1e-6)
         return np.clip(g, 0, None) / max(L(np.clip(g, 0, None)), 1e-6)
     main = dye(EY['iris']); ring = dye(hex_rgb(look['silverC']) if look.get('silverC') else look.get('iris2') and hex_rgb(look['iris2']) or EY['iris'], False); ring = 0.5 * ring + 0.5
     k = np.clip((s - uv['pupil']) / max(uv['iris_edge'] - uv['pupil'], 1e-6), 0, 1); w = 1 - _sst(0.5 * ST['inner'][1], 1.5 * ST['inner'][1], k)
-    fib = L(col); m = fib[(k > 0.15) & (k < 0.7)]; fib = np.clip(fib / max(float(m.mean()) if m.size else 1.0, 1e-6), 0.45, 1.8) ** 0.7
+    fib = L(col); m = fib[(k > 0.15) & (k < 0.7)]; fib = np.clip(fib / max(float(m.mean()) if m.size else 1.0, 1e-6), 0.45, 1.8) ** ST['grain']
+    fine, bun = strands(x, y, k); run = _sst(0.02, 0.2, k) * (1 - 0.6 * _sst(0.6, 1.0, k)); st = np.clip(ST['strand'] * fine + 0.8 * ST['strand'] * bun, -1.2, 1.2) * run; fib = fib * np.exp(st)
     th = np.radians(ST['catch_at'][1]); away = -(x * np.cos(th) + y * np.sin(th)) / np.maximum(s, 1e-6); lit = 1 + ST['lit'] * away
-    val = (ST['iris'] * (1 - w) + ST['inner'][0] * w) * lit * (1 - (1 - ST['outer']) * _sst(0.55, 1.0, k)) * (fib * (1 - 0.6 * w) + 0.6 * w)
-    return np.clip(val[..., None] * (main * (1 - w[..., None]) + ring * w[..., None]), 0, 1)
+    val = (ST['iris'] * (1 - w) + ST['inner'][0] * w) * lit * (1 - (1 - ST['outer']) * _sst(0.45, 1.0, k)) * (fib * (1 - 0.6 * w) + 0.6 * w)
+    warm = np.clip(0.5 + st / (2 * max(ST['strand'], 1e-6) * 2), 0, 1)[..., None] * 0.35 * (1 - w[..., None]); body = main * (1 - warm) + ring * main ** 0.5 * warm      # a crest is paler and a little nearer the ring's own colour
+    return np.clip(val[..., None] * (body * (1 - w[..., None]) + ring * w[..., None]), 0, 1)
 
 
 def pupil_edge(pupil, x, y, pup, n, r0=None):
@@ -264,6 +280,9 @@ def bake(out, res, C=None, log=None):
     crgba, corm, cnrm = cornea_maps(uv, nc, _lin(C['eye'].get('ball', [0.17, 0.16, 0.15])), ST)
     u8 = lambda a: (np.clip(a, 0, 1) * 255 + 0.5).astype(np.uint8)
     Image.fromarray(_srgb8(base)).save(os.path.join(out, 'eye_base.png'))
+    fp, far = os.path.join(out, 'eye_far.png'), info.pop('far', None)
+    if far is not None: Image.fromarray(_srgb8(far)).save(fp)
+    elif os.path.exists(fp): os.remove(fp)
     Image.fromarray(u8(nrm)).save(os.path.join(out, 'eye_normal.png'))
     Image.fromarray(u8(orm)).save(os.path.join(out, 'eye_orm.png'))
     Image.fromarray(np.dstack([_srgb8(crgba[..., :3]), u8(crgba[..., 3])])).save(os.path.join(out, 'cornea_base.png'))

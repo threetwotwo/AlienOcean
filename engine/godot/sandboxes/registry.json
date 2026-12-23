@@ -10,10 +10,12 @@
     {"id": "grey_night", "slot": "S4", "scene": "res://sandboxes/grey_night/grey_night.tscn", "test": "tests/run_grey_night.sh", "run": "run_grey_night.command", "carries": ["0.12"]},
     {"id": "grey_grotto", "slot": "S4", "scene": "res://sandboxes/grey_grotto/grey_grotto.tscn", "test": "tests/run_grey_grotto.sh", "run": "run_grey_grotto.command", "carries": ["0.12"]},
     {"id": "grey_sleeper", "slot": "S4", "scene": "res://sandboxes/grey_sleeper/grey_sleeper.tscn", "test": "tests/run_grey_sleeper.sh", "run": "run_grey_sleeper.command", "carries": ["0.12"]},
+    {"id": "grey_heap", "slot": "S4", "scene": "res://sandboxes/grey_heap/grey_heap.tscn", "test": "tests/run_grey_heap.sh", "run": "run_grey_heap.command", "carries": ["0.12"]},
     {"id": "grey_dusk", "slot": "S4", "scene": "res://sandboxes/grey_dusk/grey_dusk.tscn", "test": "tests/run_grey_dusk.sh", "run": "run_grey_dusk.command", "carries": ["0.12"]},
     {"id": "grey_low_way", "slot": "S4", "scene": "res://sandboxes/grey_low_way/grey_low_way.tscn", "test": "tests/run_grey_low_way.sh", "run": "run_grey_low_way.command", "carries": ["0.12"]},
     {"id": "grey_home_caves", "slot": "S4", "scene": "res://sandboxes/grey_home_caves/grey_home_caves.tscn", "test": "tests/run_grey_home_caves.sh", "run": "run_grey_home_caves.command", "carries": ["0.12"]},
     {"id": "grey_edge", "slot": "S4", "scene": "res://sandboxes/grey_edge/grey_edge.tscn", "test": "tests/run_grey_edge.sh", "run": "run_grey_edge.command", "carries": ["0.12"]},
+    {"id": "grey_trees", "slot": "S4", "scene": "res://sandboxes/grey_trees/grey_trees.tscn", "test": "tests/run_grey_trees.sh", "run": "run_grey_trees.command", "carries": ["0.12"]},
     {"id": "grey_east_caves", "slot": "S4", "scene": "res://sandboxes/grey_east_caves/grey_east_caves.tscn", "test": "tests/run_grey_east_caves.sh", "run": "run_grey_east_caves.command", "carries": ["0.12"]},
     {"id": "grey_hollow_cathedral", "slot": "S4", "scene": "res://sandboxes/grey_hollow_cathedral/grey_hollow_cathedral.tscn", "test": "tests/run_grey_hollow_cathedral.sh", "run": "run_grey_hollow_cathedral.command", "carries": ["0.12"]}
   ]

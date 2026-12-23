@@ -14,7 +14,9 @@ KIND = {"table": "table", "wall_plates": "tiers", "staghorn": "thicket", "leathe
 SEEDS = {True: 2, False: 3}
 CHAIN = [(12000, 0.0, .95), (4000, 1.6, .94), (1200, 4.0, .90), (300, 10.0, .82), (80, 14.0, .62)]; FORM = 1.1; YOUNG = .5; REF = .65; CULL = 40.0      # triangles, from (m, for a colony REF wide), silhouette; a young one gets half the triangles, but for the last level: a colony there is under 30 pixels wide in a 1080 frame and only its patch of colour and its rough outline count (no form check)
 
+SPARE = {"soft_tree": .64}      # a young soft coral keeps more triangles than other young ones: its florets are no smaller, only fewer
 ROUGH = {"soft_tree": 1.8}      # a cloud of florets is all bumps, so the faces of its second level may lie further off
+HOLD = {"soft_tree": 1.6, "tubes": 1.5}      # florets and round tubes keep their second level this much further: at 3 to 6 m their third read as lumps and as square posts (garden round 8, 23 Dec)
 # A maker may give a colony simpler skins for its far levels (finish.far = {from level: (V, F)}): thinned, measured for roundness and lit from that skin; its outline is still measured against the fine one, its paint is the mean of the fine skin round each vertex
 
 def one(job):
@@ -22,7 +24,7 @@ def one(job):
     r = np.hypot(u, w); D = 2 * r.max(); H = d.max(); b = np.clip((d / H * 6).astype(int), 0, 5); q = np.minimum(((np.arctan2(w, u) / (2 * np.pi)) % 1 * 12).astype(int), 11); ol = np.zeros(72); np.maximum.at(ol, b * 12 + q, r)
     name = "%s_t%d_c%d_v%d" % (kind, tilt, 0 if small else 1, v); T = cKDTree(V); chain = []; ok = True; o = 1
     for l, (tris, frm, want) in enumerate(CHAIN):
-        last = l == len(CHAIN) - 1; tris = int(tris * (YOUNG if small and not last else 1)); frm = frm * D / REF
+        last = l == len(CHAIN) - 1; tris = int(tris * (SPARE.get(kind, YOUNG) if small and not last else 1)); frm = frm * D / REF * (HOLD.get(kind, 1) if l > 1 else 1)
         on = [s for f, s in far.items() if l >= f]; A, B, M, U = on[-1] if on else fine; form = FORM * (1 if on else ROUGH.get(kind, 1))
         for _ in range(6):      # an open colony (fan, antler) needs more triangles than a dome to keep its gaps: it gets them, up to 5.4 x
             vv, ff = fast_simplification.simplify(A.astype("f4"), B, target_count=tris, agg=5)[:2]

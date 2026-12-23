@@ -500,8 +500,9 @@ def test_the_crown_is_one_sheet_with_the_skull():
     from creature_maker import form as fm, checks
     rec = adapt(REC); F = fm.Form(rec); R = checks.crown_groove(F); assert R['FM4_pass'], R
     assert (F._crown['K'] > 1.02).any() and F._crown['K'].min() > 0.999          # it only ever widens the section
-    try: fm.CROWN_DRAPE = False; bad = checks.crown_groove(fm.Form(rec))
-    finally: fm.CROWN_DRAPE = True
+    ce = fm.CROWN_EYE      # (planted on the crown as it was, held to the gill cover: this fish has no groove to make in front of its eye)
+    try: fm.CROWN_DRAPE, fm.CROWN_EYE = False, 9.0; bad = checks.crown_groove(fm.Form(rec))
+    finally: fm.CROWN_DRAPE, fm.CROWN_EYE = True, ce
     assert not bad['FM4_pass'] and bad['FM4_groove_deg'] > 20, bad
 
 
@@ -1310,6 +1311,33 @@ def _socket(step0=None, n=14, r=0.02, steep=1.2):
     return V, [ids(0), ids(1), ids(2)], ax
 
 
+def test_a_styles_eye_has_a_clear_dome_and_no_drawn_highlight():
+    """EY9: a style's eye.dome lays a clear dome on any rim (cage/eye.py dome_mesh): it stands over the rim, its foot lies under the skin's edge all
+    round, its facings are one even cap; without a style there is none and no row. Planted: a highlight drawn in the pupil (22 Dec's eye), a dome sunk
+    to a flat shell, one lifted off its rim, facings bent on one side."""
+    import copy
+    from creature_maker.record import adapt
+    from creature_maker.cage.eye import eye_row
+    from creature_maker import checks, ao_style
+    EY = adapt(REC)['eye']; r = EY['d'] / 2; dome = ao_style.PROFILES['nemo']['eye']['dome']
+    for step in (None, 60.0):
+        V, rings, ax = _socket(step0=step, r=r)
+        def cage(d):
+            e = eye_row(V, rings[1], rings[0], ax, 1, EY, dome=d)
+            return dict(eyes=[dict(c=e['c'].tolist(), n=e['n'].tolist(), r=e['r'], shells=e['shells'], uv=e['uv'])], openings=dict(eye_rings=[rings]))
+        assert checks.eye_dome_checks(cage(None), V) == {}
+        C = cage(dome); m = C['eyes'][0]['shells']['dome']; clean = np.full((256, 256, 3), 0.05)
+        R = checks.eye_dome_checks(C, V, clean); assert R['EY9_pass'], R
+        P = np.array(m['V']); assert len(m['F']) <= 720 and all(np.cross(P[f[1]] - P[f[0]], P[f[2]] - P[f[0]]) @ ax > 0 for f in m['F'])      # (720: a rim of 64 corners reads round at arm's length, 40 did not; two eyes are 2 % of the near fish's triangles)
+        def planted(k, move):
+            D = copy.deepcopy(C); D['eyes'][0]['shells']['dome'][k] = move(np.array(m[k])).tolist(); return checks.eye_dome_checks(D, V, clean)
+        drawn = clean.copy(); drawn[110:122, 118:130] = 1.0
+        assert not checks.eye_dome_checks(C, V, drawn)['EY9_pass']
+        assert not planted('V', lambda v: v - 0.2 * r * ax)['EY9_pass'] and not planted('V', lambda v: v + 0.05 * r * ax)['EY9_pass']
+        def bend(n): n = n.copy(); n[: len(n) // 5] += 0.3 * np.array([1.0, 0, 0]); return n / np.linalg.norm(n, axis=1, keepdims=True)
+        assert not planted('N', bend)['EY9_pass']
+
+
 def test_eye_shells_close_any_socket_and_stay_light():
     """the eye's two shells are laid on the rim as built: on an oval rim (the record's circle on a head that turns away) with
     unevenly spaced vertices they leave no opening beside them, the iris passes under the skin's edge and the cornea over it
@@ -1950,8 +1978,8 @@ def test_the_lips_foot_is_the_nearest_skin_point(tmp_path):
 
 
 def test_the_maxilla_swings_down_over_the_lower_jaw_with_the_corner(tmp_path):
-    """MX1: at the record's gape, the maxilla turned pose.MX_TURN deg about its record knob adds no skin crossing and flips no
-    skin face. The cage has one skin from the upper lip over the corner to the lower jaw; the weights carry the lip membrane:
+    """MX1: at the record's gape, the maxilla of the exported rig (pose_head: it turns by its own linkage) adds no skin crossing and flips no
+    skin face. The plain blend's weights (pose.maxilla_weights) keep the corner one piece for records that rig cannot read. The cage has one skin from the upper lip over the corner to the lower jaw; the weights carry the lip membrane:
     the corner column is one piece, the lower lip's rear part follows it, the band's turn runs out behind the corner
     (pose.maxilla_weights). Planted: the band turned whole over a still lower lip (export thread: crossings from 10 deg)."""
     from creature_maker import pose
@@ -1966,7 +1994,7 @@ def test_the_maxilla_swings_down_over_the_lower_jaw_with_the_corner(tmp_path):
     assert 0.0 < w[m0[jr + 1]] <= w[m0[jr]]                                                       # the lower lip's rear part follows the corner
     S = pose.maxilla_swing(C, V, rec); assert S['applicable'] and S['MX1_pass'] and S['moved_verts'] > 50, {k: v for k, v in S.items() if k != 'P'}
     H = pose.maxilla_swing(C, V, rec, weights=pose.maxilla_weights(C, V, rec, hold=0.0, soft=0)); assert not H['MX1_pass'], {k: v for k, v in H.items() if k != 'P'}
-    R_ = pose_checks(C, V, rec, sweep=False); assert R_['MX1_applicable'] and R_['MX1_pass'] and R_['MX1_turn_deg'] == pose.MX_TURN
+    R_ = pose_checks(C, V, rec, sweep=False); assert R_['MX1_applicable'] and R_['MX1_pass'] and R_['MX1_turn_deg'] == S['deg'] > 10
     C0, V0, rec0, form0, B0 = _plain(tmp_path); assert pose.maxilla_swing(C0, V0, rec0) == dict(applicable=False, MX1_pass=True)      # no knob in the record: nothing to turn
 
 
@@ -2326,7 +2354,7 @@ def test_a_style_keeps_a_fish_that_is_no_mirror_in_its_own_colours():
     paint = lambda silver: dict(back=[0.257, 0.192, 0.034], flank=[0.35, 0.31, 0.23], belly=[0.42, 0.40, 0.39], fin=[0.257, 0.192, 0.034], fins=dict(anal=[0.40, 0.40, 0.05]), line=-0.4, soft=0.8, silvery=silver,
                                 grown=[{'class': 'lines', 'size_SL': 0.017, 'spacing_SL': 0.075, 'lab': [57, -1, -32]}, {'class': 'spots', 'size_SL': 0.002, 'spacing_SL': 0.01, 'lab': [79, -10, -17]}])
     P = A.profile('nemo'); r = A.apply_record(dict(paint=paint(False), SL_mm=207.0), P); p = r['paint']; b, f, w = A.lab(p['back']), A.lab(p['fins']['anal']), A.lab(p['belly']); hue = lambda L: np.degrees(np.arctan2(L[2], L[1]))
-    assert b[0] > 70 and np.hypot(b[1], b[2]) > 60 and abs(hue(b) - hue(A.lab(paint(False)['back']))) < 6 and abs(hue(f) - hue(b)) < 6 and 80 < w[0] < 87 and np.hypot(w[1], w[2]) < 5      # (white skin, not white paper: a yellow back burned out at noon, 22 Dec)
+    assert b[0] > 70 and np.hypot(b[1], b[2]) > 60 and abs(hue(b) - hue(A.lab(paint(False)['back']))) < 6 and abs(hue(f) - hue(b)) < 6 and 84 < w[0] < 92 and 5 < np.hypot(w[1], w[2]) < 9 and 60 < hue(w) < 100      # (warm cream: a neutral belly mirrored the water and two judges called it grey-blue and lifeless, 23 Dec; white skin, not white paper: a yellow back burned out at noon, 22 Dec)
     dark = A.lab(A.develop(A.lab_rgb([17.6, 15.2, 21.8]), 1.3, P['own']['sat'], vivid=P['own']['vivid'], vivid_c=P['own']['vivid_c'])); assert dark[0] < 30       # a dark brown coat stays dark (the grouper came out orange, 22 Dec)
     s, d = p['grown']; assert s['size_SL'] == 0.017 and s['lab'][2] < -36 and d['size_SL'] * 0.207 * P['px_per_m'] >= P['own']['spot_px'] - 1e-6 and r['ao_coat'] == 'pigment' and not P['palette']
     P = A.profile('nemo'); r = A.apply_record(dict(paint=paint(True), SL_mm=518.0), P); assert P['palette'] and 'ao_coat' not in r and r['paint']['back'] == paint(True)['back']
@@ -2364,15 +2392,16 @@ def test_the_flank_fins_root_is_as_deep_at_arms_length_as_in_the_form():
 
 
 def test_a_gill_slit_lies_shut_under_its_cover():
-    """near._gill_shut: the slit's rear (body) rim goes to the cover's edge and just under it; the cover's edge and the slit's ends stay; a wide opening stays open."""
-    from creature_maker.cage.near import TUCK, _gill_shut
+    """near._gill_shut: the slit's rear (body) rim goes to the cover's edge, just under it, and on in under the cover (UNDER_COVER: edge on edge, a hair of the lining showed past it); the cover's edge and the slit's ends stay; a wide opening stays open."""
+    from creature_maker.cage.near import TUCK, UNDER_COVER, _gill_shut
     from creature_maker.mesh import SKIN_TAGS
     n = 24; a = 2 * np.pi * np.arange(n) / n
     def slit(w):
         r = lambda k, z: np.c_[0.3 + w * k * np.sin(a), 0.1 * k * np.cos(a), np.full(n, 0.05 + z)]; V = np.r_[r(1.0, 0), r(1.8, 0), r(0.8, -0.02)]; q = lambda o: [[i, (i + 1) % n, o + (i + 1) % n, o + i] for i in range(n)]
         VN = np.tile([0.0, 0.0, 1.0], (len(V), 1)); return V, _gill_shut(V, VN, q(n) + q(2 * n), [next(iter(SKIN_TAGS))] * n + ['gill'] * n)
     V, D = slit(0.004); body = V[:n, 0] > 0.3 + 1e-6; X = V + D
-    assert np.allclose(D[:n][~body], 0) and np.allclose(D[n:], 0) and np.allclose(X[:n][body][:, 2], 0.05 - TUCK) and (X[:n][body][:, 0] <= 0.3 + 1e-6).all()
+    assert np.allclose(D[:n][~body], 0) and np.allclose(D[n:], 0) and (X[:n][body][:, 2] <= 0.05 - TUCK + 1e-9).all() and (X[:n][body][:, 2] > 0.05 - 0.003).all() and (X[:n][body][:, 0] <= 0.3 + 1e-6).all()
+    m = n // 4; edge_x = V[:n, 0].min(); assert edge_x + 0.5 * UNDER_COVER < 0.3 and X[m, 0] < edge_x - 0.8 * UNDER_COVER, (X[m], edge_x)
     assert np.allclose(slit(0.05)[1][n // 4], 0)
 
 
@@ -2502,3 +2531,21 @@ def test_a_black_fish_is_painted_black_all_over():
         for k in ('back', 'flank', 'belly'): P[k] = S.lab_rgb(np.array([L if k == 'belly' else 15.0, 1.0, -4.0])).tolist()
         S.own_colours(r, st); col, _, _ = S.ground(P, st, np.array([0.8, -0.9]), np.array([1.0, 0.0])); return S.lab(col[0])[0], S.lab(col[1])[0], S.lab(np.asarray(S.fin_colour(S.lab_rgb(np.array([17.0, 1.0, -8.0])), st)))[0]
     assert max(painted(20.0)) < 26 and painted(70.0)[1] > 70, (painted(20.0), painted(70.0))
+
+
+def test_the_side_fins_fleshy_base_swells_gently_out_of_the_flank(monkeypatch):
+    """form.LOBE_SLOPE: the trevally's base rose as a ramp of 27 deg, whose upper face stood in the sun as a pale patch over the fin's root (23 Dec)."""
+    from creature_maker import form as FM
+    from creature_maker.record import adapt
+    from creature_maker.form import Form
+    rec = adapt(REC); steep = lambda: (lambda L: 1.5 * L['step'] / L['ridge'])(Form(rec).fin_lobe(rec))
+    assert steep() <= FM.LOBE_SLOPE + 1e-6
+    monkeypatch.setattr(FM, 'LOBE_SLOPE', 9.0); assert steep() > 0.25        # planted: the ramp as it was
+
+
+def test_a_grey_bone_on_grey_skin_is_no_plate():
+    """ao_style.apply_record: a head region parts from the skin round it or it is not painted (the trevally's greenish gill cover, 23 Dec)."""
+    from creature_maker import ao_style as A
+    lin = lambda *L: A.lab_rgb(np.array(L, float)).tolist(); paint = dict(back=lin(45, 0, 8), flank=lin(60, 0, 2), belly=lin(72, 0, 0), fin=lin(50, 0, 5), fins={}, line=0.0, soft=0.5, silvery=True, grown=[],
+        regions={'gill cover': dict(rgb=lin(64, -5, 0), soft=0.03), 'head': dict(rgb=lin(50, 5, 30), soft=0.03), 'preopercle': dict(rgb=lin(20, 0, 0), soft=0.03)})
+    r = A.apply_record(dict(paint=paint, SL_mm=500.0), A.profile('nemo')); assert set(r['paint']['regions']) == {'head', 'preopercle'}

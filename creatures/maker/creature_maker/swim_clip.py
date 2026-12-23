@@ -134,6 +134,24 @@ def fan_axes(f, sg):
     return a, n, hd, G[-1, 0], G[-1, -1]
 
 
+def fan_strokes(C):
+    """the side fins' stroke for a shader without bones, one row a fin of the left side (the right one is its mirror): the heads of its first and last
+    ray (body lengths, glTF axes), the axis its row of heads makes (positive lifts it off the body), its normal at the base, and how far the first and the last ray
+    turn about that normal when it opens (deg; signs: apart). The same stroke fin_lag puts on the bones."""
+    from scipy.spatial.transform import Rotation as Rt
+    out = {}
+    for k, f in C['fins'].items():
+        if not (k.startswith(rig.PAIRED) and f.get('fan') and k.endswith('_L')): continue
+        ax, nz, hd, t0, t1 = fan_axes(f, 1.0); G0 = np.asarray(f['V'], float)[:int(f['fan']['cols'])]
+        turn = lambda p, a, r: Rt.from_rotvec(a * r).apply(p - hd) + hd
+        ang = lambda p, q, o: float(np.arccos(np.clip((p - o) @ (q - o) / (np.linalg.norm(p - o) * np.linalg.norm(q - o) + 1e-15), -1, 1)))
+        if abs(turn(t0, ax, 0.05)[2]) < abs(t0[2]): ax = -ax
+        s_o = 1.0 if ang(turn(t1, nz, 0.05), t0, hd) > ang(t1, t0, hd) else -1.0; sp = math.degrees(ang(t0, t1, G0.mean(0)))
+        out[k[:-2]] = dict(first_BL=[round(float(v) / C['xend'], 6) for v in G0[0]], last_BL=[round(float(v) / C['xend'], 6) for v in G0[-1]], lift_axis=[round(float(v), 6) for v in ax], open_axis=[round(float(v), 6) for v in nz],
+                           lift_deg=PEC_FLICK_DEG, open_deg=[round(-s_o * PEC_OPEN_FIRST * PEC_FAN_SHARE * sp, 3), round(s_o * (1 - PEC_OPEN_FIRST) * PEC_FAN_SHARE * sp, 3)])
+    return out
+
+
 def fin_lag(clip, C, bone_list, lag, flex, loop=True, flex_max=FLEX_MAX_DEG, active=True):
     """the fin chains' frames, added to a body clip. clip = (names, rest, W, Q) of body_frames; bone_list holds rig.fin_bones (those
     with a 'fin' key); lag {fin: the tip's delay, in turns of the clip when it loops (one beat), else in keys}, flex {fin: share}.
@@ -475,7 +493,8 @@ def clips(C, V, raw_record, bone_list, checks=None, fin_fault=None):
     ext['rig'] = dict(head_end_SL=round(float(C['head_end']), 4) if 'head_end' in C else None, head_bone='spine_00',
                       rule='spine_00 is the rigid head (snout to head_end: the gill cover rear line, no further back than the pectoral base); the wave starts at its end. Fin chains (fin_<fin>_root.._tip, fin_caudal_root/_upper/_lower) trail the body in swim_loop: each bone points at where its tip was lag x (level + 1) / levels of a beat earlier, taking up flex of the offset, at most flex_max_deg',
                       fin_lag_beats={k: round(v, 4) for k, v in lag.items()}, fin_flex=flex, flex_max_deg=FLEX_MAX_DEG, fin_measures=fin_meas,
-                      median_sway=dict(delay_beats=MED_DELAY, share='1 - COLOR_0.g', root='1 - COLOR_0.b', rule='a school shader without bones: z += share x z_body(s - root, phase - 2 pi delay_beats), the body wave alone at the ray\'s own root (rig.median_sway, rig.median_root)') if med else None)
+                      median_sway=dict(delay_beats=MED_DELAY, share='1 - COLOR_0.g', root='1 - COLOR_0.b', rule='a school shader without bones: z += share x z_body(s - root, phase - 2 pi delay_beats), the body wave alone at the ray\'s own root (rig.median_sway, rig.median_root)') if med else None,
+                      fan_strokes=fan_strokes(C))
     if checks:
         ext['pose_limits'] = dict(SR1_safe=checks.get('SR1_safe'), real=dict(gape_deg=checks.get('real_gape_deg'), flare_deg=checks.get('real_flare_deg')),
                                   source='creature_maker check (SR1 stylized range: largest amplitude with no crossing, fold or crush), measured on the cage with pose.py deformers, NOT on the exported 10-bone skin: treat body limits as upper bounds')
