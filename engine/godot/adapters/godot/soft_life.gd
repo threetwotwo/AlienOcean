@@ -1,4 +1,4 @@
-## Soft life 0.2.0 (key frame thread, 22 Dec 2026): anemones, leather coral and pulsing coral in a level. One node holds them all.
+## Soft life 0.3.0 (key frame thread, 22 Dec 2026): anemones, leather coral and pulsing coral in a level. One node holds them all.
 ## Each animal is three detail levels of creatures/soft/soft_life.py that turn into one another (look/soft_life.gdshader), so nothing pops.
 ## They sway with the water (WaterSway), give way to what swims by (LeafMovers: set `movers`, the meadow's own) and fold in when something in
 ## `touch_fn` touches them, then open again slowly. A soft body is no wall: only the firm part (foot and stalk) has a collision shape.
@@ -14,7 +14,7 @@ const CLOSE := "soft_close.glb"      # the same arms, rounder, for an eye that c
 const KINDS := {
 	"anemone_magnifica": {"close": 2.2, "lod": [3.2, 9.0], "share": [0.42, 0.13], "size": [1.44, 1.64], "tau": 0.55, "reach": 0.26, "core": [0.14, 0.30], "far": 60.0},
 	"anemone_long": {"close": 1.0, "lod": [3.0, 8.0], "share": [0.35, 0.22], "size": [1.34, 1.22], "tau": 0.9, "reach": 0.22, "core": [0.10, 0.21], "far": 45.0},
-	"leather_toadstool": {"lod": [2.0, 7.0], "share": [0.12, 0.0], "size": [1.59, 1.0], "tau": 0.35, "reach": 0.20, "core": [0.085, 0.22], "far": 60.0},
+	"leather_toadstool": {"lod": [2.0, 7.0], "share": [0.0, 0.0], "size": [1.0, 1.0], "tau": 0.35, "reach": 0.20, "core": [0.085, 0.22], "far": 60.0},
 	"pulse_xenia": {"lod": [2.5, 7.0], "share": [0.6, 0.25], "size": [1.17, 1.30], "tau": 0.5, "reach": 0.14, "core": [0.0, 0.0], "far": 35.0, "pulse": 2.4},
 	"sun_coral": {"lod": [2.5, 7.0], "share": [0.6, 0.25], "size": [1.17, 1.30], "tau": 0.3, "reach": 0.15, "core": [0.065, 0.13], "far": 40.0},      # needs no sun: for caves and under ledges
 }

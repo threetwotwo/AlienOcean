@@ -8,10 +8,10 @@ render_mode cull_back, diffuse_lambert, specular_schlick_ggx;
 #include "res://look/water_physics.gdshaderinc"
 #include "res://look/port_view.gdshaderinc"
 
-uniform vec3 glow_colour = vec3(1.0, 0.50, 0.14);
+uniform vec3 glow_colour = vec3(1.0, 0.47, 0.07);
 uniform float glow = 2.2;             // in exposed units: 0.18 = middle grey, 1 = white: the same on the screen by day and in the dark
 uniform float lit = 1.0;              // how full of light it is: follows the day above and runs out in the night (adapters/godot/lantern_sponges.gd)
-uniform vec3 glass : source_color = vec3(0.88, 0.95, 0.93);
+uniform vec3 glass : source_color = vec3(0.52, 0.60, 0.58);      // clear threads throw little light back: what you see in them is what comes up from inside
 uniform float strands = 22.0;
 uniform float rings = 15.0;
 uniform float wind = 0.50930;         // turns a thread makes from foot to lip (3.2 rad)
@@ -26,8 +26,8 @@ void fragment() {
 	MIRROR_CLIP(wpos)
 	float n = COLOR.g * 1.3; float light_ = lit * n; float face = clamp(dot(NORMAL, VIEW), 0.0, 1.0);
 	vec3 gold = glow_colour * glow * light_;
-	vec3 inside = mix(gold, gold * vec3(1.0, 1.25, 1.6), smoothstep(0.7, 1.3, light_)) * mix(0.45, 1.0, face);      // hottest in the middle, where it is deepest
-	vec3 thread = glow_colour * vec3(1.0, 1.35, 1.9) * glow * light_ * 0.42;      // the glass is lit from within
+	vec3 inside = mix(gold, gold * vec3(1.0, 1.18, 1.3), smoothstep(0.7, 1.3, light_)) * mix(0.45, 1.0, face);      // hottest in the middle, where it is deepest
+	vec3 thread = glow_colour * vec3(1.0, 1.25, 1.6) * glow * light_ * 0.62;      // the glass is lit from within
 	float g = 1.0;
 	if (COLOR.r > 0.75) { ALBEDO = vec3(0.02); EMISSION = inside / max(water_exposure, 1e-12); g = 0.0; }
 	else {

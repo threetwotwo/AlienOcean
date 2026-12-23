@@ -1,8 +1,9 @@
-## Soft life test 0.1.0 (adapters/godot/soft_life.gd, look/soft_life.gdshader, creatures/soft/soft_life.py).
+## Soft life test 0.2.0 (adapters/godot/soft_life.gd, look/soft_life.gdshader, creatures/soft/soft_life.py).
 ## Pass checks (written first): close <= 90,000 and near <= 40,000 triangles, middle <= 6,000, far <= 1,000, one material a level; the arm numbers beside each vertex put it
 ## where the file's own still mesh has it (<= 1 mm), so shader and picture are one shape; an arm keeps its length however it is bent (<= 2 %); the arms a
 ## finer level keeps are the coarser level's arms (roots <= 1 mm); folding in is quick, opening slow, never past the end, the same at 30 and 120 ticks
-## a second (<= 0.01); a touch folds only the one that was touched; each animal with a stalk has a firm shape.
+## a second (<= 0.01); a touch folds only the one that was touched; each animal with a stalk has a firm shape;
+## a cap too finely furred to model is furred on its upper skin at every level (>= 98 % of it) and bare below (none), so it does not change its coat as you come near.
 ## Run: godot --headless --path . --script res://tests/test_soft_life.gd     (-- --fault rest: roots moved 5 mm, must FAIL)
 extends SceneTree
 
@@ -37,6 +38,13 @@ func _run() -> void:
 				var f := (v[ix[t + 2]] - v[ix[t]]).cross(v[ix[t + 1]] - v[ix[t]]) * (-1.0 if inside else 1.0); all += f.length(); good += f.length() if f.dot(nr[ix[t]] + nr[ix[t + 1]] + nr[ix[t + 2]]) > 0.0 else 0.0
 			_res("%s level %d skin faces outward" % [kind, i], good > 0.97 * all, "%.3f of its area" % (good / all))
 			var c0: PackedFloat32Array = ar[Mesh.ARRAY_CUSTOM0]; var c1: PackedFloat32Array = ar[Mesh.ARRAY_CUSTOM1]; var c2: PackedFloat32Array = ar[Mesh.ARRAY_CUSTOM2]; var uv: PackedVector2Array = ar[Mesh.ARRAY_TEX_UV]
+			if kind == "leather_toadstool":
+				var top := [0, 0]; var low := [0, 0]
+				for q in v.size():
+					if c2[4 * q] > 0.0: continue
+					if nr[q].y > 0.5: top[0] += 1; top[1] += int(c1[4 * q + 3] > 0.9)
+					elif nr[q].y < -0.2: low[0] += 1; low[1] += int(c1[4 * q + 3] > 0.5)
+				_res("%s level %d furred above, bare below" % [kind, i], top[1] >= 0.98 * top[0] and low[1] == 0, "%d of %d above, %d of %d below" % [top[1], top[0], low[1], low[0]])
 			var far := 0.0; var set_ := {}
 			for q in v.size():
 				var L := c2[4 * q]; if L <= 0.0: continue

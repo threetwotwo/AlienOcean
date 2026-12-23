@@ -155,7 +155,7 @@ def lantern_shape(seed):
     def at(z, an, k=1.):
         z, an = np.broadcast_arrays(z, an); q = prof(z) * (1 + .05 * np.sin(2 * an + ph[0] + 2 * z) + .03 * np.sin(3 * an + ph[1] - 5 * z) + .035 * np.sin(9 * z + ph[2])) * k; return np.stack([q * np.cos(an) + lean[0] * z * np.abs(z), q * np.sin(an) + lean[1] * z * np.abs(z), z], -1)
     return at, r
-GLOW = lambda z: np.exp(-((z - .34) / .30) ** 2) + .16      # how bright the light inside is at height z: strongest low down, where its algae live
+GLOW = lambda z: np.exp(-((z - .42) / .42) ** 2) + .10      # how bright the light inside is at height z: strongest below the middle, where its algae live
 WIND = 3.2                                                # rad a thread turns from foot to lip
 def tube(P, R, k):
     T = np.gradient(P, axis=0); T = unit(T); u = np.cross(T, [0, 0, 1.]); bad = np.linalg.norm(u, axis=1) < 1e-3; u[bad] = [1, 0, 0]; u = unit(u); v = np.cross(u, T); an = np.linspace(0, 2 * np.pi, k + 1); V = P[:, None] + u[:, None] * (np.cos(an)[None] * R[:, None])[..., None] + v[:, None] * (np.sin(an)[None] * R[:, None])[..., None]; return V.reshape(-1, 3), grid(len(P), k + 1, False)

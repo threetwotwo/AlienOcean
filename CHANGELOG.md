@@ -4,6 +4,11 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Lantern sponge, and soft corals lit from the sand (23 Dec, key frame thread)
+- Lantern sponge, the gold lamp of the dark hallway key frame (our own species): three grown shapes of woven glass, 9,956 / 1,456 / 264 triangles, solid. adapters/godot/lantern_sponges.gd: add(), grove() = one lamp a group, daylight. It fills by day, glows on after dusk and keeps a fifth through the night. In no level yet.
+- soft_life 0.3.0, from two blind judges of the garden: the near-black foot of the anemone and under side of the leather coral came from one even light the shader gave them whichever way they faced; they now take the reef's own bounce, as sand, stone and fish do. The leather coral's glitter came from one polyp in three drawn three times as fat from 2 m on; its cap now carries all its polyps on the skin.
+- Files: leather_toadstool v3 supersedes v2 (dec22).
+
 ## The coelacanth, a living fossil for the cave (23 Dec, key frame thread)
 - creatures/cave/cave_life.py writes the star of the sunlit cave hall at three detail levels (13,672 / 3,064 / 682 triangles, 1.9 m), one material, 12 moving hulls. It is the animal of the cave key frame, built again for the game the way the giants are.
 - fish/coelacanth.gd and fish/parted.gdshader: seven fins on their own joints, stroked as filmed on living ones (1.9 to 5.8 s a stroke, left and right opposite, chest fin with the belly fin across). It holds its place, looks at `watch`, turns its side to it, and stands on its head when asked.

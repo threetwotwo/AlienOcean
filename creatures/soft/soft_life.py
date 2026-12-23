@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""soft_life.py 0.2.0: the reef's soft bodies: anemones, leather coral, pulsing coral. One builder, one record a species, used by the key frame pictures
+"""soft_life.py 0.3.0: the reef's soft bodies: anemones, leather coral, pulsing coral. One builder, one record a species, used by the key frame pictures
 (Blender, fine) and by the game (three light levels), so both show the same animal.
 A soft body here = a fixed body (foot, stalk, disc) + many ARMS. An arm is a round tube along a curve that keeps its length: it leaves the body at the lean
 `foot`, ends at the lean `tip` (each a turn from upright, radians toward x and z), and its lean grows evenly between them. Everything that moves an arm (water,
@@ -29,7 +29,7 @@ SPECIES = {
         paint=dict(body=("#6a3a2c", "#9b5a3e"), disc="#8d7466", arm=("#6f5f58", "#bfa98f", "#f3e6cc")), close=(.70, 6, 6, 40, 16, 9), lod=[(.70, 10, 5, 28, 12), (.35, 6, 4, 14, 6), (.22, 4, 3, 8, 3)]),
     # toadstool leather coral (Sarcophyton): a fleshy folded cap on a thick stalk, furred with short fine polyps
     "leather_toadstool": dict(disc=.20, height=.17, stalk=.42, fold=(.17, 3, 5), drop=.26, bare=.0, arms=dict(n=2600, len=.015, r=.0012, end=1.6, taper=.0), splay=1.25, droop=.10, comb=.25, wild=.22,
-        paint=dict(body=("#8a5f2c", "#d9a94e"), disc="#dcae52", arm=("#c4923f", "#ecc873", "#fff2c4")), lod=[(.36, 4, 4, 44, 20), (.12, 3, 3, 20, 9), (0., 0, 0, 10, 5)]),
+        paint=dict(body=("#a5835a", "#dcc190"), disc="#d9b877", arm=("#cfa862", "#ecd08c", "#fbeec6")), lod=[(.36, 4, 4, 48, 22), (0., 0, 0, 32, 16), (0., 0, 0, 14, 7)]),
     # pulsing coral (Xenia): a clump of soft stalks, each ends in a hand of eight feathery fingers that open and close
     "pulse_xenia": dict(hands=34, spread=.13, height=(.06, .13), stalk_r=.0055, arms=dict(n=8, len=.030, r=.0017, end=.8, taper=.25), splay=1.25, droop=.35, comb=.2, wild=.08,
         paint=dict(body=("#8f5f7e", "#dba0bd"), disc="#dba0bd", arm=("#c9789f", "#f0b3cb", "#fff0f2")), lod=[(1., 7, 5, 8, 5), (.6, 4, 4, 6, 4), (.25, 3, 3, 4, 3)]),
@@ -123,7 +123,8 @@ def build(name, lod=0, seed=1, fine=None):
         T = np.stack([f(np.full(m, q), an) for q in np.linspace(1, 0., max(k * 3 // 4, 3))]); G = np.concatenate([B, T[1:]]); n1 = len(G); du = np.gradient(G, axis=0); dv = np.roll(G, -1, 1) - np.roll(G, 1, 1); N = np.cross(du, dv); N[-1] = (0, 1, 0); N /= np.linalg.norm(N, axis=2, keepdims=True) + 1e-12
         if np.mean(np.sum(N[1:len(B) - 1] * (G[1:len(B) - 1] * A([1, 0, 1])), 2)) < 0: N = -N; N[-1] = (0, 1, 0)
         q = np.r_[s, 1 + np.linspace(0, 1, n1 - ks)][:, None, None]; C = np.where(q <= 1, mix(b0, b1, np.clip(q, 0, 1) ** .7), mix(b1, dk, ss(q, 1., 1.25))) * np.ones((1, m, 1)); op = np.where(q[..., 0] <= 1, .30 + .5 * np.clip(q[..., 0], 0, 1), np.where(a["len"] > .04, .30, .9)) * np.ones((1, m))
-        put(G.reshape(-1, 3), N.reshape(-1, 3), C.reshape(-1, 3), open_=op.ravel()); F.append(grid(n1, m))
+        fur = (ss(q, .90, 1.02) if a["len"] < .04 else 0 * q) * np.ones((1, m, 1)); fur = np.concatenate([np.broadcast_to(c2, C.shape), fur], 2).reshape(-1, 4)      # polyps too fine to model one by one: the shader sets them on the skin
+        put(G.reshape(-1, 3), N.reshape(-1, 3), C.reshape(-1, 3), foot=fur[:, :2], tip=fur[:, 2:], open_=op.ravel()); F.append(grid(n1, m))
     else:
         for p, f, t, l, ph, rank in st: tube(p, f, t, l, 1. / share ** .3, ph, lambda q: S["stalk_r"] * (1.25 - .35 * q + .35 * ss(q, .8, 1.)), lambda q: mix(b0, b1, ss(q, 0., .9)[:, None]), max(nr - 2, 3), ns, lambda q: .25 + .6 * q, rank)
     if nr:
@@ -133,7 +134,7 @@ def build(name, lod=0, seed=1, fine=None):
 
 def write(path, V, name):
     """GLB: NORMAL, COLOR_0 = paint (sRGB) + how open to the light; TEXCOORD_0 = rank (arms_of), slope of the arm's skin; _2.._7 = CUSTOM0..2 of Godot:
-    CUSTOM0 = the arm's root xyz, h; CUSTOM1 = foot lean xz, tip lean xz; CUSTOM2 = length (0 = body, does not bend), phase, skin offset x z round the arm; TEXCOORD_1 = the lean of the hand an arm belongs to (0 = none)"""
+    CUSTOM0 = the arm's root xyz, h; CUSTOM1 = foot lean xz, tip lean xz (on the body: the colour of its polyps' heads rgb, how furred it is); CUSTOM2 = length (0 = body, does not bend), phase, skin offset x z round the arm; TEXCOORD_1 = the lean of the hand an arm belongs to (0 = none)"""
     f4 = lambda *q: np.stack(q, -1).astype("<f4"); p, r = V["p"], V["root"]
     at = [("POSITION", p.astype("<f4"), 5126, "VEC3"), ("NORMAL", V["n"].astype("<f4"), 5126, "VEC3"), ("COLOR_0", (np.c_[V["col"], V["open"]] * 255 + .5).astype("u1"), 5121, "VEC4"), ("TEXCOORD_0", f4(V["rank"], V["slope"]), 5126, "VEC2"), ("TEXCOORD_1", f4(V["axis"][:, 0], V["axis"][:, 1]), 5126, "VEC2"),
           ("TEXCOORD_2", f4(r[:, 0], r[:, 1]), 5126, "VEC2"), ("TEXCOORD_3", f4(r[:, 2], V["h"]), 5126, "VEC2"), ("TEXCOORD_4", f4(V["foot"][:, 0], V["foot"][:, 1]), 5126, "VEC2"), ("TEXCOORD_5", f4(V["tip"][:, 0], V["tip"][:, 1]), 5126, "VEC2"), ("TEXCOORD_6", f4(V["L"], V["ph"]), 5126, "VEC2"), ("TEXCOORD_7", f4(V["ox"], V["oz"]), 5126, "VEC2")]
@@ -144,7 +145,7 @@ def write(path, V, name):
         if ct == 5121: e["normalized"] = True
         acc.append(e); pr[q] = len(acc) - 1; buf += v.tobytes(); buf += b"\0" * (-len(buf) % 4)
     t = V["tri"].astype("<u4").ravel(); views.append(dict(buffer=0, byteOffset=len(buf), byteLength=t.nbytes, target=34963)); acc.append(dict(bufferView=len(views) - 1, componentType=5125, count=len(t), type="SCALAR")); buf += t.tobytes()
-    g = dict(asset=dict(version="2.0", generator="soft_life.py 0.2.0"), scene=0, scenes=[dict(nodes=[0])], nodes=[dict(name=name, mesh=0)], meshes=[dict(name=name, primitives=[dict(attributes=pr, indices=len(acc) - 1)])], accessors=acc, bufferViews=views, buffers=[dict(byteLength=len(buf))])
+    g = dict(asset=dict(version="2.0", generator="soft_life.py 0.3.0"), scene=0, scenes=[dict(nodes=[0])], nodes=[dict(name=name, mesh=0)], meshes=[dict(name=name, primitives=[dict(attributes=pr, indices=len(acc) - 1)])], accessors=acc, bufferViews=views, buffers=[dict(byteLength=len(buf))])
     j = json.dumps(g, separators=(",", ":")).encode(); j += b" " * (-len(j) % 4)
     with open(path, "wb") as o: o.write(struct.pack("<III", 0x46546C67, 2, 12 + 8 + len(j) + 8 + len(buf)) + struct.pack("<II", len(j), 0x4E4F534A) + j + struct.pack("<II", len(buf), 0x004E4942) + buf)
 
