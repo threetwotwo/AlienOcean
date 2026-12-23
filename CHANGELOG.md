@@ -4,6 +4,10 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## No bench switch disturbs another (24 Dec, 60 fps thread)
+- Flipping `sand_bake` off and on left `ground_split` off, so every timing after it was of another game (found in the rehearsal of the third Mac session). Fixed; L4 of `tests/test_test_level.gd` now fails when a switch flipped and flipped back changes any other.
+- `perf_runner.gd --mode-frames` (60): the picture of an enlarger is taken when FSR 2's edges are whole.
+
 ## Painted once: the sand's ripples from their bake again, the sun once a picture, smaller sand programs, simple far fish (23 Dec, 60 fps thread)
 - Why the frame did not get faster on the Mac today: the sand's noise fields are baked into textures at the start (`SandBake`, 28 Nov: about 90 of 136 hashed corners a fragment fewer), but since PR 501 the built floor lies in a COPY of the ground's material, and the bake was handed to the original only. The whole lagoon's sand hashed everything again; the sand's paint took 12 ms of the key view and 18 of the close garden. (garden_time.gd bakes the garden's sand too, as a level would.) Every material of the ground's shader in the lagoon gets it now. tests/test_sand_bake.gd (planted `--fault`), lever `sand_bake`.
 - Sand in smaller programs (`GroundSplit`): `ground_surface.gdshader` is one program for sand, rock, turf, crust, rubble, bits and grains. A piece that is plain sand all over is drawn with the same text without the rest (WS_SAND_ONLY, WS_IN_BAKE), and without bits and grains too (WS_FAR) while each of its pixels is wider than they are. The very same picture: tests/test_ground_split.gd compares dot for dot. Lever `ground_split`, AO_GROUND_SPLIT=0.

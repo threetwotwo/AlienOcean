@@ -46,6 +46,7 @@ const PartGroups := preload("res://tools/perf_runner/part_groups.gd")
 var census: Array = []   # --census a,b: at each station, the triangles and draws each switch's part takes (main view vs sun shadow)
 var scales: Array = []
 var modes: Array = []
+var mode_frames := 60           # --mode-frames: frames drawn with an enlarger, after its time was taken, before its picture
 var part_times := 0
 var part_coarser := 0
 var details: Array = []
@@ -81,6 +82,7 @@ func _initialize() -> void:
 			"--census": census = Array(v.split(",")); i += 1
 			"--scales": scales = Array(v.split(",", false)).map(func(x): return float(x)); i += 1
 			"--modes": modes = Array(v.split(",", false)); i += 1
+			"--mode-frames": mode_frames = int(v); i += 1
 			"--part-times": part_times = int(v); i += 1
 			"--part-coarser": part_coarser = int(v); i += 1
 			"--details": details = Array(v.split(",", false)).map(func(x): return float(x)); i += 1
@@ -234,6 +236,7 @@ func _mode_sweep(st: Dictionary, first: Dictionary) -> void:
 		var what := md.get_slice(":", 0); var sc := float(md.get_slice(":", 1)); var m := TestLevel.upscaler_of(what)
 		if m < 0: print("MODE %-20s %s: not on this machine" % [st.name, what]); results.modes.append({"station": st.name, "mode": what, "scale": sc, "missing": true}); continue
 		put.call(m, sc, TestLevel.needs_taa(m)); var r := await _station(st, false, toggle_measure_s, false)
+		for k in mode_frames: _aim(lvl.game.cam, st); await process_frame      # FSR 2 builds its edges over about 45 frames: the picture is taken when they are whole
 		root.get_texture().get_image().save_png(out.path_join("%s_%s_%.2f.png" % [st.name, what, sc]))
 		put.callv(own); var after := await _station(st, false, toggle_measure_s, false); var b := _mean_rows([before, after])
 		results.modes.append({"station": st.name, "mode": what, "scale": sc, "own_ms": b.mean_ms, "ms": r.mean_ms, "own_spread_ms": b.spread_ms, "p95_ms": r.p95_ms, "gpu_ms": r.gpu_ms, "passes": r.get("gpu_passes", {}), "main_tris": r.geometry.main_tris})
