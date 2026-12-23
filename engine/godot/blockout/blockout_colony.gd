@@ -34,6 +34,7 @@ var bond := 0.0                          # 0..1, eased
 var flow := Vector3(-1, 0, 0)            # they face into the water
 var _mm: MultiMesh
 var _t := 0.0
+var _placed := false
 var _ph := PackedFloat32Array()
 
 func setup(k: String, homes: PackedVector3Array, covers: PackedVector3Array, seed_: int, opts := {}) -> void:
@@ -64,9 +65,9 @@ func _ready() -> void:
 func plug_tick(dt: float, services) -> void:
 	_t += dt
 	_n += 1
-	if kind == "glow":                                   # hundreds of points that change slowly: 15 times a second is enough
+	if kind == "glow":                                   # hundreds of points that change slowly: 15 times a second is enough, 10 once nothing happens
 		_late += dt
-		if _n % 4 != 0: return
+		if _n % (6 if sim._rest else 4) != 0: return
 		dt = _late; _late = 0.0
 	if abed:                                             # all of them are in for the night: nothing to see or decide but the light, twice a second
 		_late += dt
@@ -97,7 +98,8 @@ func observe_subject(eye: Vector3, fwd: Vector3) -> Dictionary:
 
 func _draw_all() -> void:
 	var yaw := atan2(-flow.x, -flow.z)
-	for i in sim.n:
+	var half: bool = kind == "glow" and _placed and sim._rest      # all lit and nothing happens: their slow shimmer is worked out for every other one in turn
+	for i in range((_n / 6) & 1 if half else 0, sim.n, 2 if half else 1):
 		var o: float = sim.out[i]
 		var h: Vector3 = sim.home[i]
 		var ph: float = _ph[i]
@@ -107,7 +109,7 @@ func _draw_all() -> void:
 			_mm.set_instance_transform(i, Transform3D(b.scaled(Vector3.ONE * (0.8 + 0.4 * fmod(ph, 1.0))), h + Vector3(0, (0.30 * bond * o - (1.0 - o) * 1.25) * size, 0)))
 		elif kind == "glow":  # a dim point; as she stays they come up one after another, and ripple
 			var up := clampf(sim.trust * 1.6 - 0.6 * fmod(ph, 1.0), 0.0, 1.0)
-			_mm.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ONE * size * (0.7 + 0.6 * fmod(ph * 3.0, 1.0))), h))
+			if not _placed: _mm.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ONE * size * (0.7 + 0.6 * fmod(ph * 3.0, 1.0))), h))      # they never move
 			_mm.set_instance_custom_data(i, Color(o * (0.06 + 0.94 * up) * (0.8 + 0.2 * sin(_t * 0.8 + h.x * 0.35 + h.z * 0.25)), fmod(ph, 1.0), 0, 0))
 		elif kind == "rest":  # nose to the current on the sand; it lifts its head as it wakes, then goes
 			var go: Vector3 = cover[i] - h; var ya := yaw + 0.5 * sin(ph * 3.0)
@@ -125,6 +127,7 @@ func _draw_all() -> void:
 			var bf := Basis(Vector3.UP, y2) * Basis(Vector3.RIGHT, 0.9 * (1.0 - o) * o * 4.0)
 			if guest != Vector3.INF and i % 3 != 2: p = p.lerp(guest + Vector3(sin(ph * 7.0 + _t * 0.6) * 0.34, 0.24 * sin(ph * 11.0 + _t * 0.8), cos(ph * 5.0 + _t * 0.5) * 0.34), _busy * o); y2 = lerp_angle(y2, atan2(p.x - guest.x, p.z - guest.z), _busy)      # cleaners go to work on whoever hangs there
 			_mm.set_instance_transform(i, Transform3D(bf if sim.away[i] == 0 else Basis.from_scale(Vector3.ONE * 1e-4), p))
+	_placed = true
 
 ## A ribbon standing in a slow curve, head bent over into the water (-Z), its foot at the origin.
 func _eel_mesh() -> Mesh:
