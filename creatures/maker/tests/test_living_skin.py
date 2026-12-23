@@ -45,3 +45,28 @@ def test_a_stripe_is_purest_along_its_middle_and_the_skin_beside_it_deeper():
 def test_a_blurred_border_is_drawn_in():
     c = np.linspace(0, 1, 101); q = skin.crisp(c, 0.5); w = lambda v: ((v > 0.1) & (v < 0.9)).sum()
     assert w(q) < 0.55 * w(c) and q[50] == 0.5 and q[0] == 0 and q[-1] == 1
+
+
+def test_the_skin_shows_more_than_one_pigment_up_close_and_keeps_its_mean():
+    """layers under and in the pigment: patches of other hues and scales that differ, while the patch as a whole keeps the coat's colour."""
+    P, hs, col, _ = flank((0.75, 0.55, 0.3)); T = np.full(len(P), 0.6); SID = np.floor(P[:, 0] * 60) + 97 * np.floor(P[:, 1] * 60); on = np.ones(len(P)); a0 = skin.to_lab(col)
+    read = lambda k: skin.to_lab(skin.layers(col, P, hs, k, T, np.zeros(len(P)), None, SID, on)); L = read(K)
+    ab = np.linalg.norm(L[:, 1:] - L[:, 1:].mean(0), axis=1); assert np.median(ab) > 3 and np.abs(L.mean(0) - a0.mean(0)).max() < 4, (np.median(ab), L.mean(0) - a0.mean(0))
+    L = read(dict(K, blood=0.0, bruise=0.0, vein=0.0, plate=0.0)); assert np.linalg.norm(L - a0, axis=1).max() < 0.5      # planted: one flat paint
+
+
+def test_vessels_branch_and_thicken_toward_their_root():
+    n = 260; y, x = np.mgrid[0:n, 0:n]; P = np.stack([x.ravel() / n, y.ravel() / n, np.zeros(n * n)], -1) * 0.6; PX = np.c_[x.ravel(), y.ravel()] * 4
+    V = skin.vessels(P, PX, np.array([[0.0, 0.3, 0.0]]), 4 * n, n=2500); near, far = V[:, 60:200], V[:, 700:900]
+    assert 0.01 < (V > 0.3).mean() < 0.25 and near.max() >= far.max() and (near > 0.3).any(0).mean() > 0.9, (V > 0.3).mean()
+    from scipy.ndimage import label
+    lb, k = label(V > 0.12, np.ones((3, 3))); assert np.bincount(lb.ravel())[1:].max() > 0.5 * (V > 0.12).sum()      # one tree, not scattered hairs
+
+
+def test_the_muscle_map_has_one_block_a_vertebra_and_its_cone_points_forward():
+    x = np.linspace(0.0, 1.0, 4001); eye, gill = (0.12, 0.05, 0.03), 0.28
+    def sheets(h):
+        s = skin.flesh(np.c_[x, 0 * x + 0.2 * h, 0 * x], 0 * x + h, eye, gill, 0.95)[1] > 0.5; s &= x > gill + 0.03; return x[1:][s[1:] & ~s[:-1]]
+    a, b, c = sheets(0.0), sheets(0.5), sheets(0.95); assert 19 <= len(a) <= 25
+    step = np.median(np.diff(a)); lag = lambda q: np.median([(q[q > v + 0.55 * step][0] - v) / step for v in a[2:14]]); assert 1.0 < lag(b) < 1.9 and lag(b) - lag(c) > 0.3, (lag(b), lag(c))      # back at the arms, forward again at the edge
+    red, sep = skin.flesh(np.c_[0 * x + 0.05, x * 0.1, 0 * x], 0 * x, eye, gill, 0.95); assert red.max() < 0.3      # none on the snout, which is bone and lip

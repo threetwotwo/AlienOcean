@@ -403,6 +403,13 @@ void vertex() {
 	PORT_VIEW(cl_wpos);   // seen through a window from air: drawn where the bent light shows it (look/port_view.gdshaderinc)
 }
 
+// a fish within an arm's length (23 Dec, Gary: "real fish skin has layers ... mucus"): the scales' relief turns the water's light too, not the lamps' alone
+// (it comes from all round, so with the relief left to NORMAL_MAP the scales lay flat in the game), and over them lies the slime, a clear wet film
+// that fills the pockets: its own smooth face mirrors the bright water overhead in broad, soft streaks and turns milky where it is seen edge on.
+uniform float relief_fill = 0.0;
+uniform float mucus = 0.0;
+const float MUCUS_FACE = 0.55;      // how much of the scales' relief is left on the film's own face
+
 void fragment() {
 	vec4 col = albedo;
 	// a turned eyeball: the pupil slides on its disc, the iris narrows on the side it looks to, the rim stays in its socket
@@ -438,9 +445,15 @@ void fragment() {
 		ALBEDO *= (1.0 + 0.5 * smoothstep(0.1, 0.8, far)) * (1.0 - 0.5 * smoothstep(0.74, 1.06, length(ep + vec2(0.0, 0.07)))) * (1.0 - eye_mirror);
 		NORMAL = normalize(en + 0.5 * eye_dome.y * (ep.x * et + ep.y * eb));
 	}
+	vec3 film_n = NORMAL;
+	if (relief_fill > 0.0 && use_normal_tex > 0.5 && !dome) {
+		vec3 nt = texture(normal_tex, UV).rgb * 2.0 - 1.0; nt.z = sqrt(max(1.0 - dot(nt.xy, nt.xy), 0.0));
+		NORMAL = normalize(mix(NORMAL, normalize(TANGENT * nt.x + BINORMAL * nt.y + NORMAL * nt.z), relief_fill * normal_scale)); film_n = normalize(mix(film_n, NORMAL, MUCUS_FACE));
+	}
 	float m = metallic; float r = roughness;
 	if (use_mr_tex > 0.5) { m *= texture(metallic_tex, uv, tex_bias + px_small_bias * cl_small).b; r *= texture(roughness_tex, uv, tex_bias + px_small_bias * cl_small).g; }
 	METALLIC = m;
+	if (mucus > 0.0 && !dome) ALBEDO = pow(ALBEDO, vec3(1.0 + 0.16 * mucus));      // wet skin is deeper in colour than dry (light bounces back into it from the film's face)
 	ROUGHNESS = r;
 	float aa_a2 = 0.0;   // px_aa: the normal's spread in this pixel as GGX alpha^2 (0 = off)
 	if (px_aa > 0.0) {
@@ -463,7 +476,7 @@ void fragment() {
 	ALBEDO *= 1.0 - cs_back_dark * mix(1.0 - far_only, 1.0, cl_small) * cl_up;   // round A5: the dark blue-grey back
 	SPECULAR = specular_amt;
 	if (use_ao_tex > 0.5) AO = texture(ao_tex, UV).r;
-	if (use_normal_tex > 0.5 && !dome) { NORMAL_MAP = texture(normal_tex, UV).rgb; NORMAL_MAP_DEPTH = normal_scale; }
+	if (use_normal_tex > 0.5 && !dome && relief_fill <= 0.0) { NORMAL_MAP = texture(normal_tex, UV).rgb; NORMAL_MAP_DEPTH = normal_scale; }
 	if (irid > 0.0) {
 		float nv = clamp(dot(NORMAL, VIEW), 0.0, 1.0);
 		// facing: blue silver, half-turned: violet-rose, grazing: teal (the film's hue at the coat's own luminance)
@@ -605,6 +618,22 @@ void fragment() {
 		float d = length(ep - eye_at) / (2.2 * eye_catch.x);
 		EMISSION += lit * eye_catch_light * (eye_mirror + 0.04 * exp(-d * d));                // the light, and its bloom in the wet film
 		EMISSION += (0.012 + 0.3 * pow(1.0 - clamp(dot(dn, vw), 0.0, 1.0), 5.0)) * creature_water_env(cl_wpos, reflect(-vw, dn)) * (1.0 - eye_mirror);     // the water all round, at the dome's edge
+	}
+	if (mucus > 0.0 && !dome) {
+		float mu = mucus * (fin_see > 0.0 ? 0.3 : 1.0);      // (a fin's rays are thinner than a pixel a metre away: a full film's glints ran along them as beads)
+		vec3 vw = normalize((INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz); vec3 fn = normalize((INV_VIEW_MATRIX * vec4(film_n, 0.0)).xyz); if (dot(fn, vw) < 0.0) fn = -fn;
+		float nv = clamp(dot(fn, vw), 0.0, 1.0); float z = max(water_y - cl_wpos.y, 0.0);
+		vec3 lit = cl_wpos.y < water_y ? water_es0 * w_Td(z) * water_roof / PI + creature_fill_veiled(z, 1.0) : water_amb_ref; vec3 bxl = w_box_radiance(cl_wpos, vec3(0.0, 1.0, 0.0));
+		if (bxl.x >= 0.0) lit = bxl;
+		lit = mix(lit, vec3(dot(lit, vec3(0.2126, 0.7152, 0.0722))), 0.5);
+		// the light overhead (the eye's own: up, a little to the viewer's and the sun's side) in the film: a soft streak with a bright core, faintly rose and green at its rim
+		vec3 up = vec3(0.0, 1.0, 0.0); vec3 from = normalize(up + 0.9 * (vw - up * vw.y) + 0.5 * vec3(water_sun_w.x, 0.0, water_sun_w.z));
+		float a = acos(clamp(dot(fn, normalize(vw + from)), 0.0, 1.0)); float wide = exp(-pow(a / 0.3, 2.0)), core = exp(-pow(a / 0.1, 2.0));
+		vec3 tint = mix(vec3(1.0), 0.5 + 0.5 * cos(vec3(0.0, 2.1, 4.2) + 16.0 * a), 0.25 * (1.0 - core));
+		EMISSION += mu * AO * lit * (0.012 * wide * tint + 0.8 * core);
+		// the water all round, and the milk of the film seen edge on
+		EMISSION += mu * AO * (0.01 + 0.2 * pow(1.0 - nv, 5.0)) * creature_water_env(cl_wpos, reflect(-vw, fn));
+		EMISSION += mu * AO * 0.03 * pow(1.0 - nv, 3.0) * lit * vec3(0.85, 0.97, 1.0);
 	}
 	ALBEDO = creature_debug_albedo(ALBEDO, TIME, INV_VIEW_MATRIX, PROJECTION_MATRIX, VIEWPORT_SIZE);
 	if (organ_glow.b > 0.0) EMISSION += organ_glow / max(water_exposure, 1e-12) * cl_gaze.x * mix(0.55, 1.0, smoothstep(0.5, 0.2, length(UV - 0.5)));      // (brightest in its middle)

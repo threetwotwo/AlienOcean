@@ -4,6 +4,15 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Skin in layers, fins built from rays (23 Dec, fish thread)
+Gary: "Real fish skin has layers ... multitude of colors, reeling vein work and something like bruising", "Mucus", "Are you happy with the fish anatomy including fins" (no), "Check out older muscle layer work that was parked".
+- `coat/skin.py`: what lies under the coat shows where the skin is thin (`thin`): blood at lips, eye rim and fin feet; `vessels`, one tree grown from the gill, the eye and the fins' feet, each as wide as what it feeds; `flesh`, the muscle map (from the parked muscle layer of 21 Nov: the jaw muscle's fan on the cheek, one W-folded block a vertebra); bruise tones and scale-to-scale hues that keep the coat's mean. Knobs: `ao_style` PROFILES `skin` blood, bruise, vein, flesh, plate.
+- `cage/near_fins.py`: the near level has fins of its own. Rays are rods with a flared head that fork twice, the web hangs slack between them, spines are needles that stand clear of a saw-edged web. Weights and colours follow the card (`S`). The far fish's rays fork in the atlas too, with joints and a vessel beside each.
+- `fins.margin`: rays end on one fair curve (over spines: the curve resting on their tips). Traced point by point, the outline dropped into some webs and climbed some spines: the snapper's jag, the angelfish's fin off its back.
+- `form.CROWN_RUN` 0.06 -> 0.10 (the step across the nape), `record.full_snout` (an unread plan drew the snout in to a bill), `record.COVER_SHORT` (a drafted gill cover that stops short of the head's measured end is carried back: angelfish 3 % SL).
+- Engine: `creature_school.gdshader` `relief_fill` (the scales' relief turns the water's light, not the lamps' alone) and `mucus` (a clear wet film: deeper colour, wet glints, a milky rim), near level only.
+- Tests: `test_living_skin.py`, `test_near_fins.py`, planted faults each.
+
 ## Living skin and clear eyes for the bony fish (23 Dec, fish thread)
 - Every coat now ends with one step, `coat/skin.py`: a pigment is deeper on the back and lighter below and its hue drifts slowly along the body, stripes are purest along their middle with deeper skin beside them, borders are crisp and lean round the scales. Flat patches of one paint are gone. The numbers are style A's (`ao_style.py` PROFILES skin). Test tests/test_living_skin.py.
 - Up close, cheek, gill cover and nape carry small scales that end round the eye and on the bare snout; scales have darker pockets and each its own tone (`near_skin` cheek, pocket, tone).

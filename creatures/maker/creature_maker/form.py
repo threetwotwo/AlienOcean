@@ -237,10 +237,9 @@ CROWN_R = 0.5           # DEFAULT: least radius of the head's crown from the fro
 CROWN_A = 0.4           # DEFAULT: ... and of CROWN_A x its half-height (never past the half-width): the cage's columns stand 10 deg apart round
                         # the head's section centre (plain angle, template 36 columns), so the first column off the midline lies 0.17 x the
                         # half-height across, and a crown carries a turn under 30 deg at that vertex only with a radius of 1.9 such spacings
-CROWN_RUN = 0.06        # DEFAULT (SL): behind the gill cover's rear line the crown hands back to the traced section over this length. At
-                        # 0.2 the crown still stood at 0.4 SL, past the gill cover (traced cross-section test); shorter than FM1_WINDOW it
-                        # rippled the back's line 2.0 deg (FM1, proof record) only while each station's radius jumped on its own: with
-                        # CROWN_SMOOTH the 0.06 hand-back reads 0.27 deg there (trevally, grouper, damsel pass; snapper 1.57 as in round 2)
+CROWN_RUN = 0.10        # DEFAULT (SL): behind the gill cover's rear line the crown hands back to the traced section over this length: the nape's
+                        # muscle (epaxial) runs on from the back of the skull, no edge between them. At 0.06 the round head stood on the sharper back as
+                        # a cap, a V-shaped step across the nape (seen from above, 23 Dec); past 0.4 SL the traced section stands alone (0.18 still changed it there)
 CROWN_SMOOTH = 0.03     # DEFAULT (SL): the crown's radius, as a share of its default, is carried along the body as its mean over this length
 CROWN_T = 160           # DEFAULT: samples of the crown's width factor down the upper half of a section, even in the root of the depth under the edge
 CROWN_CROSS = 55.0      # DEFAULT (deg): the most the crown's circle may cross the bare edge at: a circle that crosses steeper is wider than the

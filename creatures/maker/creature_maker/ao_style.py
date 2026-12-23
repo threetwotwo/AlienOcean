@@ -25,12 +25,12 @@ PROFILES = {
     'nemo': dict(
         name='nemo',
         relief=0.0,            # share of the scale relief, lateral line and scale-pocket pigment kept (micro detail: sub-2 px at game cameras)
-        near_skin=dict(relief=1.1, pocket=0.75, tone=0.12, line=0.14, cheek=0.7, cheek_size=0.6),   # ... and at arm's length, where a scale is 10-20 px: its relief (share), pigment in its pocket, own tone, the lateral line (shares of the colour)
+        near_skin=dict(relief=1.1, pocket=1.0, tone=0.14, line=0.14, cheek=0.7, cheek_size=0.6),   # ... and at arm's length, where a scale is 10-20 px: its relief (share), pigment in its pocket, own tone, the lateral line (shares of the colour)
         # the living skin over every coat (coat/skin.py, 23 Dec, Gary "coat work is still very weak"): how far a mark's border turns round the
         # scales (share) and how much of its photo's blur it keeps (share); lightness back to belly and slow drift (CIE L*), chroma (share) and hue (degrees; x irid on a silver fish: its colour is
         # structural and turns with the plates) that go with them; how much purer a
         # mark is along its middle and the skin beside it deeper (L*)
-        skin=dict(seat=0.15, crisp=0.5, back=7.0, drift=3.5, chroma=0.16, hue=14.0, irid=2.4, core=7.0, halo=5.0),
+        skin=dict(seat=0.15, crisp=0.5, back=7.0, drift=3.5, chroma=0.16, hue=14.0, irid=2.4, core=7.0, halo=5.0, blood=1.1, bruise=1.0, vein=2.2, flesh=1.3, plate=1.1),   # (blood .. plate: the layers under and in the pigment, skin.layers; 1 = as read off photos; the vessels stronger, for water softens them)
         irid_scale_var=0.0,    # per-scale variance of the iridophore wash (a scale is ~1 px at the girl camera): an even wash
         back_tint=0.1,         # (no palette back) back colour leans this share to the record's iridophore blue at the back's own luminance
         line_shift=0.0,        # countershade line at the record's own height. Round 2d moved it DOWN (-0.12: from the school camera's side-and-
@@ -99,7 +99,7 @@ PROFILES = {
         rough=dict(back=0.3, flank=0.17, belly=0.24),     # glossy: a crisp sun highlight on the back and flank
         mirror_rgb_min=0.86,   # base colour (F0) of the mirror zone at least this (linear): measured fish silver reflects 70-95 %
         mirror_tint=0.5,       # (no palette mirror) the mirror leans this share to the record's iridophore hue at its own luminance
-        fin=dict(Y_min=0.16, rays=True, ray_dark=0.36, grad=0.2, joint=0.0, relief=0.08, see=0.4, notch=None, sheath=False, skin_out=0.16, rough=0.3, backlight=0.8),
+        fin=dict(Y_min=0.16, rays=True, ray_dark=0.36, grad=0.2, joint=0.16, relief=0.08, see=0.4, notch=None, sheath=False, skin_out=0.16, rough=0.3, backlight=0.8),
         # texel density: one texel a screen pixel with the fish 1.5 m from the game's camera (386 px/m at 540 lines), and a third over it so
         # a texel lost to the atlas's stretch still covers a pixel. At 256 the body map was 160 px, 0.65 texels a pixel: a soft face (22 Dec)
         px_per_m=512.0, fin_px_per_m=512.0,

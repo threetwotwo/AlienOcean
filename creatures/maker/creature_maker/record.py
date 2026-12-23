@@ -227,6 +227,18 @@ def close_jaw(bot):
     return [[float(a), float(np.interp(a, x, y))] for a in q] + [list(map(float, r)) for r in P if r[0] > JAW_JOINT], g
 
 
+COVER_SHORT = 0.012  # DEFAULT (SL): a drafted gill cover may stop this far in front of the measured head length
+SNOUT_FULL = 1.12    # ESTIMATE (own read of snapper, sea bream and jack photos from above and of the CC0 snapper scan's plan): the lips' width over the snout behind them
+
+
+def full_snout(hw, xe):
+    """half-widths the trace could not see (no top view), from the lips to the eye: the bone in front of the orbit (lachrymal) carries the cheek's skin straight
+    from the lips to the eye, so the head's plan is a wedge. The estimate drew in between them: a duck's bill in front of a brow (snapper, 23 Dec)."""
+    T = np.asarray(hw, float); f = 0.375 * xe; at = lambda x: np.interp(x, T[:, 0], T[:, 1]); x = np.unique(np.r_[T[:, 0], np.linspace(0.5 * f, xe, 14)]); y = at(x)
+    a, b = SNOUT_FULL * at(f), at(0.95 * xe); m = (x > f) & (x < 0.95 * xe); y[m] = np.maximum(y[m], a + (b - a) * (x[m] - f) / (0.95 * xe - f)); r = (x > 0.75 * f) & (x <= f); y[r] *= 1 + (SNOUT_FULL - 1) * (x[r] - 0.75 * f) / (0.25 * f)      # (the lips themselves stay as they were)
+    return np.c_[x, y].tolist()
+
+
 def adapt(path, style=None):
     D = json.load(open(path)); R = D['record']; prov = []; DEFAULTS.clear()
     SL = float(get(R, 'outline.end')); f = 1.0 / SL
@@ -248,6 +260,7 @@ def adapt(path, style=None):
     E = R['skeleton']['eye']
     out['eye'] = dict(x=E['u'] * f, y=E['y'] * f, d=2 * E['R'] * f, orbit=dget(E, 'orbitR', E['R'] / 0.8, 'skeleton.eye') * f,
                       iris=eye_iris(R, E), pupil=eye_pupil(E))     # a pupil stated as a share of the visible eye wins over pupil_ED (cage.eye.optics)
+    if any('outline.hw' in str(e) for e in (D.get('_trace') or {}).get('estimate') or []): out['outline']['hw'] = full_snout(out['outline']['hw'], out['eye']['x'])
     P('eye opening', "record.skeleton.eye.u/y/R (R = visible eye, 0.8 orbitR); the soft tissue roll on the orbit's margin from orbitR")
     if out['eye']['pupil'] is not None: P('pupil size', 'record.skeleton.eye.pupil (pupil radius / visible eye radius, read on photos)')
     # the swelling round the eye (form.Form._orbit): record.eye.bulge = how far it stands the eye's edge proud of the skin,
@@ -318,6 +331,12 @@ def adapt(path, style=None):
     G = R['skeleton']['gills']
     margin = [[a * f, b * f] for a, b in G['opercle']['margin']]
     sub = [[p[0] * f, p[1] * f] for p in dget(G, 'subopercle', [], 'skeleton.gills')]
+    # the head ends at the cover's rear edge (that is what head length, gill.u, is measured to): a drafted cover that stops short of it left the slit in the
+    # middle of the head (angelfish 3 % SL, 23 Dec). Its rear part is carried back to it, its front, on the preopercle, stays
+    short = float(get(R, 'gill.u')) * f - max(p[0] for p in margin)
+    if short > COVER_SHORT:
+        x0_, x1_ = max(p[0] * f for p in G['preopercle']), max(p[0] for p in margin); go = lambda p: [p[0] + short * min(max((p[0] - x0_) / max(x1_ - x0_, 1e-6), 0.0), 1.0), p[1]]; margin, sub = [go(p) for p in margin], [go(p) for p in sub]
+        P('opercle rear edge', f'carried back {100 * short:.1f} % SL to record.gill.u (the measured head length)')
     if sub and math.dist(sub[0], margin[-1]) < math.dist(sub[-1], margin[-1]): sub = sub[::-1]   # either order: walk away from the margin
     sub = sub[::-1]
     # cover free edge, side part: opercle margin, then the subopercle down to the cover's lower corner, where it turns to run
