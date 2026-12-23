@@ -369,13 +369,14 @@ func _mirror_copy(i: int) -> MultiMesh:
 	var c := MultiMesh.new(); c.transform_format = mm.transform_format; c.use_colors = mm.use_colors; c.use_custom_data = mm.use_custom_data; c.mesh = load(pth)
 	return c
 
+static var eye_copy := false        # a question for the bench, never the game: what would the eye's view cost with the mirror's copies? (lever "eye_reef_coarse")
 func _mirror_layers(i: int, rid: RID) -> void:      # who sees the entry, who its copy
-	RenderingServer.instance_set_layer_mask(rid, 1 << (SeaMirror.SUN_LAYER - 1) if mirror_copy else 1)
-	RenderingServer.instance_set_layer_mask(_mi_rids[i], 1 << (SeaMirror.MIRROR_LAYER - 1) if mirror_copy else 0)
+	RenderingServer.instance_set_layer_mask(rid, 0 if eye_copy else 1 << (SeaMirror.SUN_LAYER - 1) if mirror_copy else 1)
+	RenderingServer.instance_set_layer_mask(_mi_rids[i], 1 | 1 << (SeaMirror.MIRROR_LAYER - 1) if eye_copy else 1 << (SeaMirror.MIRROR_LAYER - 1) if mirror_copy else 0)
 
 ## Bench and picture lever ("mirror_light", test_level/shadow_levers.gd): the mirror's own coarser colonies, or the eye's.
-static func set_mirror(root: Node, on: bool) -> void:
-	mirror_copy = on
+static func set_mirror(root: Node, on: bool, eye := false) -> void:
+	mirror_copy = on; eye_copy = eye
 	for n in root.find_children("*", "ReefCell", true, false):
 		for i in n._mi_rids.size(): if n._mi_rids[i].is_valid(): n._mirror_layers(i, n._rids[i])
 

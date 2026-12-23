@@ -72,6 +72,7 @@ var _shadow: MultiMeshInstance3D      # shadow-only LOD2 copy of the near fish
 const MAPS_PX := 160.0
 const MAPS_LAYERS := 1 << (SeaMirror.MIRROR_LAYER - 1) | 1 << (MoverShade.SHADE_LAYER - 1)
 var _maps: Array[MultiMeshInstance3D] = []     # [the last level, FarFish]
+static var eye_plain := false          # a question for the bench, never the game: what would the eye's view cost with the maps' simple fish? (lever "eye_fish_coarse")
 var _apart := false                    # the four levels are for the eye's camera alone now
 var _lod := PackedByteArray()          # each fish's LOD last frame (hysteresis)
 var _task := -1
@@ -479,10 +480,12 @@ func _far_mesh(m: Mesh) -> Mesh:
 	return f
 
 func _set_apart(on: bool) -> void:
-	if on == _apart: return
+	var eye := 1 << (SeaFloorMap.FINE_MOVER_LAYER - 1); var plain := eye_plain and on
+	var see := MAPS_LAYERS | eye if plain else MAPS_LAYERS
+	if on == _apart and _maps[0].layers == see: return
 	_apart = on
-	for c in _maps: c.visible = on
-	for m in _mm: m.layers = 1 << ((SeaFloorMap.FINE_MOVER_LAYER if on else SeaFloorMap.MOVER_LAYER) - 1)
+	for c in _maps: c.visible = on; c.layers = see
+	for m in _mm: m.layers = 0 if plain else eye if on else 1 << (SeaFloorMap.MOVER_LAYER - 1)
 
 ## Caches the export's swim numbers (U_min, beat table) for the per-frame drawing.
 func _swim_setup() -> void:

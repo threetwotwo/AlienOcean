@@ -8,6 +8,8 @@
 ##   mirror            (default on) the second camera whose picture the water's surface mirrors (adapters/godot/sea_mirror.gd); off = the floor map's mirror
 ##   mirror_light      (default on) that picture in coarser levels than the eye's and only as far as the water shows it (fish: in the soft shadows' map too); off = as on 22 Dec
 ##   fish_once         (default on) each fish is drawn once; off = as from 14 to 23 Dec, its coarsest level drawn over it as well (MoverShade._no_cast)
+##   eye_reef_coarse   (default off; a question for the bench) the eye too sees every coral two levels coarser: are the many small triangles what costs?
+##   eye_fish_coarse   (default off; the same question) the eye too sees the simple fish of about 100 triangles
 ##   sea_cull          (default on) the sea is not drawn when the picture cannot hold it (SeaSurface.out_of_view); off = always drawn
 ##   lod_by_render     (default on) a mesh's level of detail is picked for the pixels drawn, not the window's (TestLevel.mesh_detail); off = the window's
 ##   reef_fine_pick    (default on) the GPU is given only the reef corals its detail windows draw (ReefCell.fine_pick); off = half a metre more of each level
@@ -22,7 +24,7 @@
 ##                  own default material, so compare against plain_ground for the geometry cost)
 extends RefCounted
 
-const NAMES := ["reef_shadow_copy", "rock_shadow_copy", "shadow_copy_light", "game_steps", "mirror", "mirror_light", "fish_once", "sea_cull", "lod_by_render", "reef_fine_pick", "sand_levels", "grass_tiers", "nocast_reef", "nocast_floor", "nocast_dress", "proxy_cast", "sun_2split", "sun_40m", "sdfgi_3casc", "terrain_floor"]
+const NAMES := ["reef_shadow_copy", "rock_shadow_copy", "shadow_copy_light", "game_steps", "mirror", "mirror_light", "fish_once", "eye_reef_coarse", "eye_fish_coarse", "sea_cull", "lod_by_render", "reef_fine_pick", "sand_levels", "grass_tiers", "nocast_reef", "nocast_floor", "nocast_dress", "proxy_cast", "sun_2split", "sun_40m", "sdfgi_3casc", "terrain_floor"]
 static var _on := {}
 static var _terrain: Node3D = null
 const TerrainFloorS := preload("res://adapters/godot/terrain_floor.gd")
@@ -65,6 +67,8 @@ static func set_lever(lvl, n: String, on: bool) -> void:
 		"mirror_light": 
 			SeaMirror.LIGHT = on; ReefCell.set_mirror(lvl, on)
 			for g in lvl.find_children("*", "GrassField", true, false): g.set_mirror(on)
+		"eye_reef_coarse": ReefCell.set_mirror(lvl, ReefCell.mirror_copy, on)
+		"eye_fish_coarse": FishSchool.eye_plain = on
 		"fish_once":
 			for f in lvl.find_children("*", "FishSchool", true, false):
 				if f._shadow != null and f._shadow.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF: f._shadow.visible = not on
