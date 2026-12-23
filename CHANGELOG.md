@@ -11,6 +11,21 @@ day the milestone was reached.
 - tools/look_box.gd: SCALE=.67 draws smaller and enlarges, CAMS=lens puts the eye 1 cm over the still level, in and out of the waves. Lever `deband` (tools/water_levers.gd).
   CAMS=row measures what the water leaves of a thing's contrast from 2 to 32 m away (KEPT): 53 % at 9 m, 39 at 13, 25 at 18 in the garden's light; so far forms sink into the blue by standing at 13 m and more, not by a setting.
 
+## Lagoon: grown pillar corals left of the arch (23 Dec, reef thread, v121)
+- kf_cathedral_spire_1, 2, 3_v73 (bare domed columns that read as toes) make room for kf_pillar_a_gold, b_ochre and c_gold_v212 (hero corals thread): the tall one on the old knoll, the two smaller ones in front of it, each on the flattest ground for its foot. New floor pack with stone under the two (floor thread), layout version unchanged.
+- Reef cells v121: the v120 rows settled onto the new sand (tools/reef/settle_rows.gd): three small corals rose with it, one went. Supersedes store reef/cells_lagoon_v8_v120.
+- coral_kit.py: tone "iris", the paler violet of the garden's tube sponges (kf_kit_tubes_1, 2_v121; .225 bright over the surface instead of .155).
+
+## Lagoon floor: a stone of its own under each pillar coral (23 Dec, floor thread)
+- The three new pillar corals left of the arch stand on three grown stones instead of the spires' single knoll. Wide corals share no stone, and a stone's top follows its coral's foot, and sand banks up against it (tools/floor/coral_base.py 0.4.0, low_heads.py 0.3.0).
+- Supersedes: store lagoon_floor/v098_l051_lowered.
+
+## Pillar corals that read as a coral castle (23 Dec, hero corals thread)
+- hero_pillar.py 0.2.0: three pillars grown from one crust each (1.3, 0.95 and 0.6 m above the sand): columns joined low down, each ending at its own height, each a bundle of short round lobes with staggered ends. Bare columns read as fingers or toes, whether capped, fluted or lobed at the end.
+- hero_export.py 0.2.0 and hero_far.py 0.4.0 take `pillar_`: checks for lobes, stance and stepped tops, and four far levels cut from the solid.
+- tools/fetch_assets.py: a .tar may hold pieces of a shared folder (named like the .tar inside it).
+- 15 files in the lock (kf_pillar_a_gold, b_ochre, c_gold, v212, with _l1 to _l4), stored as pillars_v212.tar. No level names them yet; meant to replace kf_cathedral_spire_1, 2, 3_v73 in the lagoon (reef thread places them).
+
 ## Corals keep their smoothing while she swims (23 Dec, "Make the moving picture clean")
 - Gary: "I still see lots of artifacts in game". One root: the smoothing (TAA) asks where each thing was a frame ago, and Godot keeps that by an instance's place in its MultiMesh. A reef pick packs the corals in view to the front, so places change hands though no coral moves, and every packed coral seemed to jump: while swimming, at every fine pick (each 6 cm), the reef lost its smoothing and smeared.
 - world_dress/reef_cell.gd `_send`: a pick is sent as a fresh buffer, which has no past, so still corals stand still. Same picks, same picture. AO_REEF_STILL=0 = as before. The fish had the same fault (60 fps thread, school_node.gd).
