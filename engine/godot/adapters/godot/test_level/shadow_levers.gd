@@ -30,6 +30,8 @@
 ##   lod_by_render     (default on) a mesh's level of detail is picked for the pixels drawn, not the window's (TestLevel.mesh_detail); off = the window's
 ##   reef_fine_pick    (default on) the GPU is given only the reef corals its detail windows draw (ReefCell.fine_pick); off = half a metre more of each level
 ##   sand_levels       (default on) the built floor's sand pieces are drawn at Godot's levels of detail; off = every piece in full
+##   sand_bake         (default on) the sand's noise fields from the textures baked at the start; off = hashed for every fragment (as from PR 501 to 23 Dec by mistake)
+##   ground_split      (default on) plain sand in programs without the rock, turf, bits and grains (GroundSplit); off = the one big program
 ##   sand_coarse       (default off; a question for the bench) those pieces at Godot's levels 2.5 times coarser
 ##   grass_tiers       (default on) the seagrass's distance sets; off = every blade to thin_end, then one in 8
 ##   nocast_reef / nocast_floor / nocast_dress  that lagoon part casts no sun shadow (it still receives them)
@@ -41,7 +43,7 @@
 ##                  own default material, so compare against plain_ground for the geometry cost)
 extends RefCounted
 
-const NAMES := ["sand_coarse", "reef_shadow_copy", "rock_shadow_copy", "shadow_copy_light", "game_steps", "mirror", "mirror_light", "mirror_sand", "fish_once", "eye_reef_coarse", "eye_fish_coarse", "motes", "motes_quads", "snow_far", "world_seen", "eye_veil", "eye_effects", "shade_map", "sea_steps", "fish_far", "sun_once", "ao_own_normal", "overdraw", "light_only", "sea_cull", "lod_by_render", "reef_fine_pick", "sand_levels", "grass_tiers", "nocast_reef", "nocast_floor", "nocast_dress", "proxy_cast", "sun_2split", "sun_40m", "sdfgi_3casc", "terrain_floor"]
+const NAMES := ["sand_bake", "ground_split", "sand_coarse", "reef_shadow_copy", "rock_shadow_copy", "shadow_copy_light", "game_steps", "mirror", "mirror_light", "mirror_sand", "fish_once", "eye_reef_coarse", "eye_fish_coarse", "motes", "motes_quads", "snow_far", "world_seen", "eye_veil", "eye_effects", "shade_map", "sea_steps", "fish_far", "sun_once", "ao_own_normal", "overdraw", "light_only", "sea_cull", "lod_by_render", "reef_fine_pick", "sand_levels", "grass_tiers", "nocast_reef", "nocast_floor", "nocast_dress", "proxy_cast", "sun_2split", "sun_40m", "sdfgi_3casc", "terrain_floor"]
 const SEA := {"sea_flat": 1, "sea_no_slope": 4, "sea_no_above": 8, "sea_no_foam": 16, "sea_no_shafts": 2048, "sea_own_shafts": 16384, "sea_no_image": 4096, "sea_one_facet": 8192}
 static var _on := {}
 static var _terrain: Node3D = null
@@ -58,9 +60,10 @@ static func is_on(n: String) -> bool:
 	if n == "mirror_sand": return SeaMirror.SAND_FP > 0.0
 	if n == "motes_quads": return Motes.QUADS
 	if n == "fish_far": return FishSchool.FAR_PX.x > 0.0
+	if n == "ground_split": return _on.get(n, GroundSplit.ON)
 	if n == "sun_once": return SunScreenEffect.ON
 	if n == "ao_own_normal": return _on.get(n, CortaoEffect.OWN_NORMAL)
-	return _on.get(n, n in ["reef_shadow_copy", "sand_levels", "grass_tiers", "game_steps", "fish_once", "motes", "snow_far", "world_seen", "eye_veil", "eye_effects", "shade_map", "sea_steps"] or (n in ["rock_shadow_copy", "shadow_copy_light"] and ShadowCopy.on) or (n == "sea_cull" and SeaSurface.cull_out) or (n == "lod_by_render" and TestLevel.lod_by_render) or (n == "reef_fine_pick" and ReefCell.fine_pick))   # today's defaults
+	return _on.get(n, n in ["reef_shadow_copy", "sand_bake", "sand_levels", "grass_tiers", "game_steps", "fish_once", "motes", "snow_far", "world_seen", "eye_veil", "eye_effects", "shade_map", "sea_steps"] or (n in ["rock_shadow_copy", "shadow_copy_light"] and ShadowCopy.on) or (n == "sea_cull" and SeaSurface.cull_out) or (n == "lod_by_render" and TestLevel.lod_by_render) or (n == "reef_fine_pick" and ReefCell.fine_pick))   # today's defaults
 
 static func _part_nodes(lvl, part: String) -> Array:
 	var out := []
@@ -132,6 +135,12 @@ static func set_lever(lvl, n: String, on: bool) -> void:
 			for c: ReefCell in lvl.reef_cells: c.pick_now(c._last_eye, c._view())
 		"sand_levels":
 			for g: GeometryInstance3D in _part_nodes(lvl, "lagoon_floor"): g.lod_bias = 1.0 if on else 1000.0
+		"sand_bake":
+			lvl.game.set_sand_bake(on)
+			if lvl.game.sand_split: GroundSplit.ON = on and is_on("ground_split"); lvl.game.sand_split.same(); lvl.game.sand_split.pick()      # (the split sand lives on the bake)
+		"ground_split":
+			GroundSplit.ON = on
+			if lvl.game.sand_split: lvl.game.sand_split.pick()
 		"sand_coarse":
 			for g: GeometryInstance3D in _part_nodes(lvl, "lagoon_floor"): g.lod_bias = 0.4 if on else 1.0
 		"grass_tiers":
