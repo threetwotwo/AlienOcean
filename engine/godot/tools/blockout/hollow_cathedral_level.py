@@ -18,6 +18,8 @@ NAVE = (-3.0, 2.0, -8.0); CHOIR = (-18.5, 11.0, 2.4)                            
 DOOR = [((6.2, -4.5, 3.0), 2.5), ((.5, -1.8, 2.6), 2.4), ((-3.4, .8, -.8), 2.8)]                    # in the tall gate, in the face of its west pillar: level, then down
 BACK = [((-10.6, 7.2, 2.2), 1.7), ((-14.2, 10.2, 3.0), 1.7), ((-18, 11.4, 4.4), 2.0)]                # in the low gate: seen from inside as a blue light
 STARS = 9
+HIDE = .05                                        # the card: "The outside stays exactly as you sculpted it": a light hole is cut only where at most one in twenty places beside the sculpt sees it.
+EYES = (2, 5, 8, 11, 14)                          # m above the sand. From higher up a hole in a roof always shows (0 of 718 places are hidden from 20 m up)
 
 def solid(p, t):                                  # signed distance on the grid, + inside the sculpt
     v = p[t]; r = np.random.default_rng(0); tree = cKDTree(np.vstack([p, v.mean(1)] + [(v * r.dirichlet([1, 1, 1], len(v))[:, :, None]).sum(1) for _ in range(6)]))
@@ -68,20 +70,31 @@ def main():
         for j in range(12, N[1] - 12):
             if np.isnan(top[i, j]) or np.isnan(ceil[i, j]): continue
             q = np.array([top[np.clip(int(i + a / CELL), 0, N[0] - 1), np.clip(int(j + b / CELL), 0, N[1] - 1)] for a, b in ring]); deep = np.nanmean(np.where(np.isnan(q), top[i, j] - 3, q)) - top[i, j]; cand.append((deep * 1.2 - .5 * (top[i, j] - ceil[i, j]), i, j))
-    cand.sort(reverse=True); stars = []
-    for s, i, j in cand:
+    eyes = np.array([(46 * math.cos(q), 46 * math.sin(q), z) for q in np.arange(0, 6.28, .175) for z in EYES])
+    def seen(x, y, z, r):                          # share of the places round the sculpt, from the sand to 14 m up, that see any of the hole
+        q = np.array([(x + r * c, y + r * s_, z + .15) for c, s_ in ((0, 0), (1, 0), (-1, 0), (0, 1), (0, -1))]); out = np.zeros(len(eyes), bool); u = np.linspace(.02, 1, 90)
+        for k, o in enumerate(q):
+            h = at(S, o)[0]; o = o + [0, 0, max(h + .1, 0) if k else 0]; ray = o + (eyes[:, None] - o) * u[None, :, None]; out |= (at(S, ray.reshape(-1, 3)).reshape(len(eyes), -1) > .05).sum(1) == 0
+        return out.mean()
+    lit = lambda i, j: all(hall[int(i + SUN[0] * q / CELL), int(j + SUN[1] * q / CELL), int((top[i, j] - q - O[2]) / CELL)] > 0 for q in (8, 11))
+    cand = [(seen(O[0] + i * CELL, O[1] + j * CELL, float(top[i, j]), .6), -v_, i, j) for v_, i, j in cand if top[i, j] > 10 and top[i, j] - ceil[i, j] < 7 and lit(i, j)]; cand.sort(); stars = []
+    print("light holes: places to choose from", len(cand), "hidden from every side", sum(c[0] == 0 for c in cand), [round(c[0], 2) for c in cand[::max(len(cand) // 12, 1)]])
+    for s, _, i, j in cand:
         x, y = O[0] + i * CELL, O[1] + j * CELL
-        if len(stars) < STARS and all(math.hypot(x - a[0], y - a[1]) > 3.6 for a in stars) and top[i, j] - ceil[i, j] < 7 and top[i, j] > 11 and all(hall[int(i + SUN[0] * q / CELL), int(j + SUN[1] * q / CELL), int((top[i, j] - q - O[2]) / CELL)] > 0 for q in (8, 11)): stars.append((x, y, float(top[i, j]), float(ceil[i, j])))
+        if s <= HIDE and len(stars) < STARS and all(math.hypot(x - a[0], y - a[1]) > 2.6 for a in stars): stars.append((x, y, float(top[i, j]), float(ceil[i, j])))
     big = min(range(len(stars)), key=lambda k: math.hypot(stars[k][0] - NAVE[0], stars[k][1] - NAVE[1])); ST = []
     for k, (x, y, zt, zc) in enumerate(stars):
-        r = 1.7 if k == big else .55 + .4 * ((k * .618) % 1); a, b = zt + 1.5, zc - 2.0; hall = np.maximum(hall, tube(G, (x - SUN[0] * 1.5, y - SUN[1] * 1.5, a), r * .9, (x + SUN[0] * (zt - b), y + SUN[1] * (zt - b), b), r * 1.15)); ST.append([x, y, zt, r])
+        r = 1.0 if k == big else .45 + .2 * ((k * .618) % 1); a, b = zt + 1.5, zc - 2.0; hall = np.maximum(hall, tube(G, (x - SUN[0] * 1.5, y - SUN[1] * 1.5, a), r * .9, (x + SUN[0] * (zt - b), y + SUN[1] * (zt - b), b), r * 1.15)); ST.append([x, y, zt, r])
     lab, _ = label(hall > 0); hall = np.where((lab == lab[tuple(((np.array([-3., 2, 0]) - O) / CELL).astype(int))]) | (hall <= 0), hall, -.05)
+    show = [round(float(seen(x, y, z, r)), 3) for x, y, z, r in ST]; print("seen from beside it", show); assert max(show) <= HIDE + .01, "a light hole shows from beside the sculpt"
     print("stars", [[round(q, 1) for q in s] for s in ST], "hall m3", int((hall[SX > 0] > 0).sum() * CELL ** 3))
     # ---- the two skins -----------------------------------------------------------------------------------------------------------------------
     n = normals(p, t); c = p[t].mean(1) + n[t].mean(1) * .4
     if at(S, c).mean() > 0: n = -n; t = t[:, ::-1]
     area = lambda P_, T_: float(np.linalg.norm(np.cross(P_[T_[:, 1]] - P_[T_[:, 0]], P_[T_[:, 2]] - P_[T_[:, 0]]), axis=1).sum() * .5)
-    A = clip(p, n, t, at(hall, p)); v, m, q = mesh(-hall, O); B = clip(v, m, q, np.where(v[:, 2] < .4, -1.0, -at(S, v)))
+    A = clip(p, n, t, at(hall, p)); v, m, q = mesh(-hall, O)
+    box = ((v < O + CELL) | (v > O + CELL * (np.array(N) - 2))).any(1); q = q[~box[q].any(1)]                # the outer box of the grid is no wall: it came up through the sand 12 m behind the rock
+    B = clip(v, m, q, np.where(v[:, 2] < .4, -1.0, -at(S, v)))
     cut = 1 - area(A[0], A[2]) / area(p, t); keep = cKDTree(p).query(A[0])[0]; print(f"outside: {cut * 100:.1f} % of its face cut away for doors and stars, no point of the rest moved")
     up = np.array([MID[0], MID[1], FOOT]); print("outside", write_rock([(A[0] + up, A[1], A[2])], os.path.join(out, "sculpt.b64"), MID), "hall", write_rock([(B[0] + up, B[1], B[2])], os.path.join(out, "hall.b64"), MID))
     # ---- the ground: the map's, open inside the pillars ---------------------------------------------------------------------------------------
@@ -94,7 +107,7 @@ def main():
     def cloud(c, sd, k, sp, lab_, doing, seed): return {"kind": "roof", "species": sp, "label": lab_, "doing": doing, "size": .5, "flow_deg": 0, "seed": seed, "params": soft, "at": [l(*(c[q] + rnd.normal(0, sd[q]) for q in range(3))) for _ in range(k)]}
     C = [cloud((2, -26, 9), (9, 3, 3), 90, "chromis", "Chromis", "feeding off the wall", 4)]
     shafts = []
-    for x, y, zt, r in ST: f = deep(x + SUN[0] * 18, y + SUN[1] * 18); shafts.append({"at": l(x, y, zt), "r": round(r, 2), "foot": round(f + FOOT, 1), "k": 2.0, "n": 9 if r > 1.5 else 3, "w": [.5, 1.5] if r > 1.5 else [.25, .7]})
+    for x, y, zt, r in ST: f = deep(x + SUN[0] * 18, y + SUN[1] * 18); shafts.append({"at": l(x, y, zt), "r": round(r, 2), "foot": round(f + FOOT, 1), "k": 2.0, "n": 9 if r > .9 else 3, "w": [.4, 1.1] if r > .9 else [.25, .7]})
     bx, by, bz, _ = ST[big]; f = deep(bx + 4, by + 4); circ = [l(NAVE[0] + 4.2 * math.cos(a), NAVE[1] + 1.0 + 4.6 * math.sin(a), 3.5 + 2.6 * math.sin(a * .5) ** 2) for a in np.arange(0, 6.28, .7)]
     prof = {"schema": "sandbox-profile/1", "level": "kit-level/1", "id": "grey_hollow_cathedral", "hour": 11.0, "roofed": True,
             "cave": {"dark": .05, "clear": .3, "pools": [{"at": l(bx + SUN[0] * (bz - f), by + SUN[1] * (bz - f), f + 1), "r": 3.0, "k": 1.1, "reach": 34, "fill": .24, "fill_m": 22}, {"at": l(CHOIR[0], CHOIR[1], CHOIR[2] + 1.5), "r": 1.6, "k": .6, "reach": 16, "fill": .14, "fill_m": 12}, {"at": l(3.5, -3.2, 2), "r": 2.6, "k": .8, "reach": 14, "fill": .16, "fill_m": 9}, {"at": l(*BACK[0][0]), "r": 1.6, "k": .6, "reach": 9, "fill": .42, "fill_m": 9}], "shafts": shafts},
