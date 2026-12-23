@@ -85,6 +85,7 @@ void main() {
 	vp.xyz /= vp.w;
 	float L = min(length(vp.xyz), P.misc.x);
 	vec3 d = normalize((P.inv_view * vec4(vp.xyz, 0.0)).xyz);
+	if (d.y > 1e-3 && P.cam.y < water_y) L = min(L, (water_y - P.cam.y) / d.y);   // a ray up ends at the surface, so all its steps lie in the water (look/sea_under reads them too)
 	float acc = P.misc.w > 0.5 ? god_acc(P.cam.xyz, d, L, god_jitter4(q, P.cam.w)) : 0.0;
 	imageStore(dst, q, vec4(acc, L, 0.0, 0.0));
 }

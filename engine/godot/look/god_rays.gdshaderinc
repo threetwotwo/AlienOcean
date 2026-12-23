@@ -239,13 +239,15 @@ float god_acc_half(vec2 frag, float L) {
 	// half size that 8 TAA frames did not clear; the shafts are metres wide, so a 2-texel blur takes the hatch, not the shafts
 	vec2 hc = h - 0.25;
 	ivec2 q0 = ivec2(floor(hc)) - ivec2(1);
-	float acc = 0.0, wsum = 0.0;
+	float acc = 0.0, wsum = 0.0, far = 5.0 * god_vis_m() / 3.0;
 	for (int k = 0; k < 16; k++) {
 		ivec2 o = ivec2(k & 3, k >> 2);
 		vec2 t = texelFetch(god_tex, clamp(q0 + o, ivec2(0), hs - 1), 0).rg;
 		vec2 dd = abs(vec2(q0 + o) - hc);
 		float wb = max(2.0 - dd.x, 0.0) * max(2.0 - dd.y, 0.0);
-		float wd = 1.0 / (1e-3 + abs(t.y - L) / max(L, 0.5));      // path lengths within a few % count fully
+		// path lengths within a few % count fully (the sum ends at 5 / a, god_acc: beyond that all are alike). 0.8.0: until now only the row that lay nearest counted,
+		// so far water and the surface toward the horizon, where the path grows from row to row, kept the march's pattern as fine level lines
+		float dl = (min(t.y, far) - min(L, far)) / max(min(L, far), 0.5), wd = 1.0 / (1.0 + 150.0 * dl * dl);
 		float w = wb * wd + 1e-6;
 		acc += t.x * w; wsum += w;
 	}
