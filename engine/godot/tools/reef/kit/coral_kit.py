@@ -31,6 +31,10 @@ class Skin:
         return i0, i1, tuple(slice(a, b) for a, b in zip(i0, i1))
     def join(self, sl, d, k):      # soft union: a fillet of size k where two parts meet
         o = self.D[sl]; q = np.clip(.5 + .5 * (o - d) / k, 0, 1); self.D[sl] = o * (1 - q) + d * q - k * q * (1 - q)
+    def cut(self, a, b, ra, rb, k):      # a hollow, its rim rounded over k
+        a, b = np.array(a, float), np.array(b, float); i0, i1, sl = self.box(np.minimum(a, b), np.maximum(a, b), max(ra, rb) + k * 1.5 + self.h); X = self.axes(i0, i1)
+        v = b - a; t = np.clip(sum((X[i] - a[i]) * v[i] for i in range(3)) / max(v @ v, 1e-9), 0, 1); d = (ra + (rb - ra) * t) - np.sqrt(sum((X[i] - a[i] - t * v[i]) ** 2 for i in range(3)))
+        o = self.D[sl]; q = np.clip(.5 + .5 * (d - o) / k, 0, 1); self.D[sl] = o * (1 - q) + d * q + k * q * (1 - q)
     def cone(self, a, b, ra, rb, k):
         a, b = np.array(a, float), np.array(b, float); i0, i1, sl = self.box(np.minimum(a, b), np.maximum(a, b), max(ra, rb) + k * 1.5 + self.h); X = self.axes(i0, i1)
         v = b - a; t = np.clip(sum((X[i] - a[i]) * v[i] for i in range(3)) / max(v @ v, 1e-9), 0, 1)
