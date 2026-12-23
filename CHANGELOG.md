@@ -4,6 +4,11 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## No false shadow round the lagoon's edge, no ledge where its floor ends (23 Dec, lagoon floor thread)
+- The seabed past the level (adapters/godot/reef_terrain.gd 0.2.0) cast its sun shadow from a coarser copy of itself. The copy hung over every dip and laid a flat grey shadow there: 5.7 % of the ground within 80 m of the centre, about 1,470 m2, on the lagoon's sand too. Every vertex of the copy now takes the lowest height round it, so it stands nowhere above the ground.
+- That seabed met the level at a ledge of up to 43 cm. It now starts at the floor tiles' own rim (ReefTerrain.join), at their height (1 cm at most), and eases into the reef's shape over 8 m. Nothing of it lies under the lagoon's sand any more.
+- tests/test_reef_rim.gd (RR1 to RR3), in run_all. The old code fails all three. Found by the swimmer-view thread, view 139.
+
 ## Living colour on the reef rock (23 Dec, rock thread)
 - All 22 grown rocks and the arch wear a new coat: rose-cream stone in the sun, plum in the shade, with rose crust, violet crust and olive turf growing against each other in broad patches. At arm's length the stone between the corals was one flat grey-violet. Shape, collision, names and every coral on them are unchanged.
 - The coat map is now `T_<rock>_BC2.png` (supersedes `T_<rock>_BC.png`; dress_cell.gd `COAT`) and holds the final colour, so the level's own tint on grown rock (GROWN_WARM, `coat_gain`) is gone. The arm's-length skin reads a third stronger.
