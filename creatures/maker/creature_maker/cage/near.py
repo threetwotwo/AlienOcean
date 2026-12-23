@@ -15,6 +15,7 @@ from ..face import SEAM
 from ..form import grad
 from .finish import snap
 
+OFF_FAR = 0.003     # DEFAULT (SL): a point of the near skin further off the form than this is a fault, however few they are (an angelfish's nape, 23 Dec: 30 points, 2 % SL)
 REACH = (0.02, 0.008)     # DEFAULT: how far a vertex may move onto the form, first and second pass (a lip roll stands up to 1.5 % SL out of the loft)
 SCAN = 12                 # DEFAULT: samples a reach on the way to the form (0.17 % SL: under the thinnest roll), then halved 14 times
 LINING = 0.05             # DEFAULT: a lining goes with its rim, dying out over this depth (many times any rim's move, so it cannot fold), and the throat stays
@@ -242,7 +243,10 @@ def build(C, V0, form, face):
     W, uv = _ride(V, faces, uv, tags, held | pinned, [lambda P, C=C: np.where(P[:, 0] < end, face.edge(P, C), np.nan) for C in (face.pre, face.rear)]); V = W @ V; S = W @ S
     for reach in REACH:
         N = vnormals(V, faces); D = np.zeros_like(V); go = np.where(~held)[0]; D[go] = snap(V[go], N[go], lambda P: face.sd(P, side[go]), reach, n=SCAN, it=14) - V[go]
-        ok = ~held; ok[go] = np.linalg.norm(D[go], axis=1) < 0.98 * reach; D[~ok] = 0; lost = int((~ok).sum() - held.sum()); free = np.where(~ok & ~pinned)[0]
+        # (a point that finds nothing within reach stays, for it may have been on its way to another lip. One deep under the skin and clear of every rim has only the one
+        # way: out, as far as it may, and the next round takes it home. A thin fish's sharp nape is rounded off by the splitting more than the first reach: it stayed a trough, 23 Dec)
+        clear = (face.sd(V[go], side[go]) < 0) & (cKDTree(V[edge]).query(V[go])[0] > 2 * reach if len(edge) else True)
+        ok = ~held; ok[go] = (np.linalg.norm(D[go], axis=1) < 0.98 * reach) | clear; D[~ok] = 0; lost = int((~ok).sum() - held.sum()); free = np.where(~ok & ~pinned)[0]
         free = free[on_skin[free]]; near_skin = A[free].multiply(on_skin[None]).tocsr(); cnt = np.maximum(np.asarray(near_skin.sum(1)).ravel(), 1)[:, None]
         for _ in range(40): D[free] = (near_skin @ D) / cnt        # a rim goes with the skin beside it (finish.snap_to_form's rule) ...
         D = D + follow(V, D)                                       # ... and the lining with its rim (or it stood through a lip that had moved: a comb of slivers)
@@ -312,4 +316,4 @@ def audit(C, R, face):
     lip = np.array(sorted({v for f, t in zip(faces, tags) if t == 'cavity' for v in f} & {v for f, t in zip(faces, tags) if t in SKIN_TAGS for v in f}), int); gap = 0.0
     if len(lip): _, d, w = face.seam(V[lip], R['side'][lip]); d = d[(w > 0.5) & (R['side'][lip] != 0)]; gap = float(np.percentile(d, 95)) if len(d) else 0.0
     t = R.get('teeth'); out = int((_tooth_depth(face, t)[0] > TOOTH_IN / 2).sum()) if t is not None and len(t) else 0
-    return dict(teeth_out=out, off_p95_pctSL=round(100 * float(np.percentile(off, 95)), 4), turned=int((cs < 0).sum()), turned_share=round(float((cs < 0).mean()), 5), torn_edges=len(torn), lips_apart_pctSL=round(100 * gap, 4))
+    return dict(teeth_out=out, off_p95_pctSL=round(100 * float(np.percentile(off, 95)), 4), off_points=int((off > OFF_FAR).sum()), turned=int((cs < 0).sum()), turned_share=round(float((cs < 0).mean()), 5), torn_edges=len(torn), lips_apart_pctSL=round(100 * gap, 4))

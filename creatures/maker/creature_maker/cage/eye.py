@@ -9,7 +9,7 @@ import numpy as np
 
 KR = 4   # rings from block boundary to the eye rim
 TUCK_MAX, TUCK_K = 0.012, 0.6   # orbit lining depth: at most 1.2 % SL, and 0.6 eye radii on small eyes
-GAP_LO, GAP_HI = 0.25, 2.0   # spoke angle step round the rim, as a multiple of an even step
+GAP_LO, GAP_HI = 0.6, 2.0    # spoke angle step round the rim, as a multiple of an even step (0.25 up to 23 Dec: two spokes of a trevally ran so close side by side that no loop between them lay open)
 RIM_STEP_MAX = 36.0          # DEFAULT (deg): widest step between two rim vertices round the record's eye circle (side view). The skin's
                              # rim in the glTF is the polygon of these vertices: a straight edge over 36 deg cuts 0.049 of the eye's radius
                              # off its round outline (checks.EY3_FLAT_MAX 0.08 is reached at 46 deg). Up to 0.6.x only the spokes' angles in
@@ -80,6 +80,27 @@ def blocks(B):
     return out
 
 
+UNTANGLE = 0.08        # DEFAULT: the least a triangle between the patch border and the first loop may have, x the middle one there
+
+
+def untangled(outer, ring, inner, order, least=UNTANGLE):
+    """the loop next to the patch border with every quad on both its sides open, whichever way it is cut. Where the border turns a corner
+    or doubles back as seen from the eye (a trevally: two border vertices one below the other in front of the eye), the spoke of one
+    vertex ran past the other and the skin crossed itself. Only the loop's vertices of such a quad move, square to the edge they stood on
+    the wrong side of, and no further than it takes."""
+    L = len(ring); m = np.arange(L); n = (m + 1) % L; turn = np.array([[0, -1], [1, 0]], float) * -order; P = np.concatenate([outer, ring, inner]); own = lambda T: (T >= L) & (T < 2 * L)
+    need = [least * np.median(np.linalg.norm(a - b, axis=1) * np.linalg.norm(a[n] - a, axis=1)) / 2 for a, b in ((outer, ring), (ring, inner))]
+    for _ in range(200):
+        still = True
+        for o, least_ in zip((0, L), need):
+            for T in ([m, L + m, L + n], [m, L + n, n], [n, m, L + m], [n, L + m, L + n]):
+                T = np.stack(T, 1) + o; G = np.stack([(P[T[:, (k + 2) % 3]] - P[T[:, (k + 1) % 3]]) @ turn.T / 2 for k in range(3)], 1) * own(T)[..., None]     # how the area grows with each corner
+                e, f = P[T[:, 1]] - P[T[:, 0]], P[T[:, 2]] - P[T[:, 0]]; A = -order * (e[:, 0] * f[:, 1] - e[:, 1] * f[:, 0]) / 2; low = A < least_ * (1 - 1e-3)
+                if low.any(): still = False; np.add.at(P, T[low], G[low] * ((least_ - A[low]) / ((G[low] ** 2).sum((1, 2)) + 1e-18))[:, None, None])
+        if still: break
+    return P[L:2 * L]
+
+
 def build_patches(B):
     """fill each eye block. Writes B.eye = dict(rims=[(side, rim)], tucks=[(rim, tuck)], rings=[...], tissue=[vertices of the
     loops laid on the soft tissue round the eye])."""
@@ -137,9 +158,12 @@ def build_patches(B):
         if ring:
             dk[3] = cl[:, -1] - wr * fit; dk[2] = cl[:, -1] - 2 * wr * fit; dk[1] = 0.5 * dk[2]
         rings = [bidx]; QS = [Pb]
+        along = lambda k: np.array([np.interp(dk[k][m] if ring else k / KR * cl[m, -1], cl[m], ts) for m in range(L)]) if k < KR else np.ones(L)
         for k in range(1, KR + 1):
-            tk = np.array([np.interp(dk[k][m] if ring else k / KR * cl[m, -1], cl[m], ts) for m in range(L)]) if k < KR else np.ones(L)
-            Q2 = Pb + tk[:, None] * (Rb - Pb); P3, qx, qt = lift(Q2)
+            tk = along(k)
+            Q2 = Pb + tk[:, None] * (Rb - Pb)
+            if k == 1: Q2 = untangled(Pb, Q2, Pb + along(2)[:, None] * (Rb - Pb), order)
+            P3, qx, qt = lift(Q2)
             if k == KR: P3 = Rb3
             QS.append(Q2); rings.append([mesh.add_v(p, x_, t_) for p, x_, t_ in zip(P3, qx, qt)])
         B.debug(f'eye{sg}', QS=np.array(QS))
