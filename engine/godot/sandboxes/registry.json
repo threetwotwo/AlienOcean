@@ -12,6 +12,7 @@
     {"id": "grey_sleeper", "slot": "S4", "scene": "res://sandboxes/grey_sleeper/grey_sleeper.tscn", "test": "tests/run_grey_sleeper.sh", "run": "run_grey_sleeper.command", "carries": ["0.12"]},
     {"id": "grey_heap", "slot": "S4", "scene": "res://sandboxes/grey_heap/grey_heap.tscn", "test": "tests/run_grey_heap.sh", "run": "run_grey_heap.command", "carries": ["0.12"]},
     {"id": "grey_bloom", "slot": "S4", "scene": "res://sandboxes/grey_bloom/grey_bloom.tscn", "test": "tests/run_grey_bloom.sh", "run": "run_grey_bloom.command", "carries": ["0.12"]},
+    {"id": "grey_giants", "slot": "S4", "scene": "res://sandboxes/grey_giants/grey_giants.tscn", "test": "tests/run_grey_giants.sh", "run": "run_grey_giants.command", "carries": ["0.12"]},
     {"id": "grey_days", "slot": "S4", "scene": "res://sandboxes/grey_days/grey_days.tscn", "test": "tests/run_grey_days.sh", "run": "run_grey_days.command", "carries": ["0.12"]},
     {"id": "grey_dusk", "slot": "S4", "scene": "res://sandboxes/grey_dusk/grey_dusk.tscn", "test": "tests/run_grey_dusk.sh", "run": "run_grey_dusk.command", "carries": ["0.12"]},
     {"id": "grey_low_way", "slot": "S4", "scene": "res://sandboxes/grey_low_way/grey_low_way.tscn", "test": "tests/run_grey_low_way.sh", "run": "run_grey_low_way.command", "carries": ["0.12"]},

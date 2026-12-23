@@ -2,6 +2,7 @@
 ##   "eel"   garden eels: standing ribbons out of the sand that sink into it          (doing: feeding)
 ##   "fish"  damselfish over a coral: they hang above it and dive into its branches  (doing: feeding)
 ##   "roof"  sweepers hanging under a ledge: a cloud that parts as she comes through  (doing: hanging in the shade)
+##           opts for these: fish {long: m, tall: x, thin: x, colour: [r, g, b], spots: m between them, turn: how far each looks about (rad), sway: [m, x speed], roll: rad it lies over to one side until it knows her}
 ##   "rest"  sharks asleep on the sand: they swim off along `away` when rushed        (doing: asleep on the sand)
 ##   "glow"  points of living light on a roof: a rush puts them out, hanging still near them lets them all come up
 ## Each colony shows her a second thing once it knows her (trust over BOND): what `second` names (eels: neighbours rise higher and
@@ -30,6 +31,8 @@ var _late := 0.0
 var guest := Vector3.INF                 # cleaners: where the animal is that they clean now, INF = nobody (core/m35_lives)
 var guest_here := false
 var _busy := 0.0
+var fish := {}                           # roof: what kind of fish they are, see the head
+var _turn := 0.7; var _sway := 0.16; var _haste := 1.0; var _roll := 0.0
 var abed := false                        # all in for the night
 var bond := 0.0                          # 0..1, eased
 var flow := Vector3(-1, 0, 0)            # they face into the water
@@ -48,6 +51,7 @@ func setup(k: String, homes: PackedVector3Array, covers: PackedVector3Array, see
 	species = opts.get("species", species); label = opts.get("label", label); size = float(opts.get("size", size))
 	tint = opts.get("tint", tint); flow = opts.get("flow", flow); doing = opts.get("doing", doing); second = opts.get("second", second)
 	dim = float(opts.get("dim", dim)); late = float(opts.get("late", late)); throw = float(opts.get("throw", throw))
+	fish = opts.get("fish", fish); _turn = float(fish.get("turn", _turn)); var sw: Array = fish.get("sway", [_sway, 1.0]); _sway = float(sw[0]); _haste = float(sw[1]); _roll = float(fish.get("roll", 0.0))
 	sim.setup(homes, seed_, opts.get("params", {}))
 	var r := RandomNumberGenerator.new(); r.seed = seed_ + 7
 	for i in homes.size(): _ph.append(r.randf() * TAU)
@@ -61,6 +65,7 @@ func _ready() -> void:
 	_mm = MultiMesh.new(); _mm.transform_format = MultiMesh.TRANSFORM_3D
 	_mm.mesh = _eel_mesh() if kind == "eel" else _shark_mesh() if kind == "rest" else _dot_mesh() if kind == "glow" else _fish_mesh()
 	if kind == "glow": mat.shader = preload("res://blockout/blockout_glow.gdshader"); _mm.use_custom_data = true
+	if fish.has("colour"): mat.shader = preload("res://blockout/blockout_animal.gdshader"); mat.set_shader_parameter("base", Color(fish.colour[0], fish.colour[1], fish.colour[2])); mat.set_shader_parameter("spots", float(fish.get("spots", 0.0))); mat.set_shader_parameter("tail_z", 0.36 * float(fish.get("long", 0.19)))
 	if tint.size() == 3: mat.set_shader_parameter("cool", Color(tint[0], tint[1], tint[2])); mat.set_shader_parameter("warm", Color(tint[0], tint[1], tint[2]))
 	_mm.instance_count = sim.n
 	var mi := MultiMeshInstance3D.new(); mi.multimesh = _mm; mi.material_override = mat; mi.top_level = true
@@ -135,13 +140,14 @@ func _draw_all() -> void:
 			var bs := Basis(Vector3.UP, ya + 0.10 * sin(_t * 5.0) * smoothstep(0.0, 0.2, 1.0 - o)) * Basis(Vector3.RIGHT, 0.10 * bond + 0.05 * sin(_t * 1.3 + ph))
 			_mm.set_instance_transform(i, Transform3D(bs.scaled(Vector3.ONE * size * (0.85 + 0.3 * fmod(ph, 1.0))), cover[i].lerp(h, o) + arc))
 		else:                 # hangs picking at the water; its cover is a branch (or the dark under the ledge)
-			var w := Vector3(sin(_t * 0.7 + ph), 0.5 * sin(_t * 0.9 + ph * 2.0), cos(_t * 0.6 + ph * 1.7)) * 0.16 * o
+			var th := _t * _haste; var w := Vector3(sin(th * 0.7 + ph), 0.5 * sin(th * 0.9 + ph * 2.0), cos(th * 0.6 + ph * 1.7)) * _sway * o
 			var p: Vector3 = cover[i].lerp(h, o) + w
-			var y2 := yaw + 0.7 * sin(_t * 0.5 + ph)
-			if i % 4 == 0 and bond > 0.0:      # the ones that guard the eggs: down on one branch, fanning
+			var y2 := yaw + _turn * sin(th * 0.5 + ph)
+			if i % 4 == 0 and bond > 0.0 and kind == "fish":      # the ones that guard the eggs: down on one branch, fanning
 				var nest := cover[0] + Vector3(0.45 * sin(ph * 5.0), 0.75 + 0.12 * sin(ph * 9.0), 0.45 * cos(ph * 5.0))
 				p = p.lerp(nest + Vector3(0, 0.03 * sin(_t * 9.0 + ph), 0), bond * o); y2 = lerp_angle(y2, atan2(p.x - cover[0].x, p.z - cover[0].z), bond)
 			var bf := Basis(Vector3.UP, y2) * Basis(Vector3.RIGHT, 0.9 * (1.0 - o) * o * 4.0)
+			if _roll != 0.0: bf = bf * Basis(Vector3.BACK, (_roll + 0.5 * sin(th * 0.8 + ph * 3.0)) * (1.0 - bond) * o)      # a leaf that turns over in the water, until it is a fish
 			if guest != Vector3.INF and i % 3 != 2: p = p.lerp(guest + Vector3(sin(ph * 7.0 + _t * 0.6) * 0.34, 0.24 * sin(ph * 11.0 + _t * 0.8), cos(ph * 5.0 + _t * 0.5) * 0.34), _busy * o); y2 = lerp_angle(y2, atan2(p.x - guest.x, p.z - guest.z), _busy)      # cleaners go to work on whoever hangs there
 			_mm.set_instance_transform(i, Transform3D(bf if sim.away[i] == 0 else Basis.from_scale(Vector3.ONE * 1e-4), p))
 	_placed = true
@@ -182,8 +188,9 @@ func _dot_mesh() -> Mesh:
 
 func _fish_mesh() -> Mesh:
 	var st := SurfaceTool.new()
+	var l := float(fish.get("long", 0.19)) / 0.19; var k := Basis.from_scale(Vector3(float(fish.get("thin", 1.0)), float(fish.get("tall", 1.0)), 1.0) * l)
 	var s := SphereMesh.new(); s.radius = 1.0; s.height = 2.0; s.radial_segments = 8; s.rings = 5
-	st.append_from(s, 0, Transform3D(Basis.from_scale(Vector3(0.018, 0.045, 0.075)), Vector3.ZERO))
+	st.append_from(s, 0, Transform3D(k * Basis.from_scale(Vector3(0.018, 0.045, 0.075)), Vector3.ZERO))
 	var t := PrismMesh.new(); t.size = Vector3(0.07, 0.05, 0.008)
-	st.append_from(t, 0, Transform3D(Basis(Vector3.UP, PI * 0.5) * Basis(Vector3.BACK, PI * 0.5), Vector3(0, 0, 0.09)))
+	st.append_from(t, 0, Transform3D(k * Basis(Vector3.UP, PI * 0.5) * Basis(Vector3.BACK, PI * 0.5), Vector3(0, 0, 0.09 * l)))
 	return st.commit()
