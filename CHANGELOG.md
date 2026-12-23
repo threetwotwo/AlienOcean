@@ -10,6 +10,19 @@ day the milestone was reached.
 - A mood moves mouth, gill covers, breath, eyes (where they tend, how far they roam, how often they jump), side fins, the back, belly and tail fins (`unpaired`) and turns the body (`mood.body`). At most 12 fish of a school feel something at a time, only those at the near level.
 - In a school: a fish within 1.2 m turns an eye on her now and then, each on its own clock; a startled one stays on guard for some seconds. A calm fish no longer pulls curious faces at nothing.
 - Test S44. Film tool: `fish_bite.gd` takes `feel.her=1` and the other reasons.
+## Corals keep their smoothing while she swims (23 Dec, "Make the moving picture clean")
+- Gary: "I still see lots of artifacts in game". One root: the smoothing (TAA) asks where each thing was a frame ago, and Godot keeps that by an instance's place in its MultiMesh. A reef pick packs the corals in view to the front, so places change hands though no coral moves, and every packed coral seemed to jump: while swimming, at every fine pick (each 6 cm), the reef lost its smoothing and smeared.
+- world_dress/reef_cell.gd `_send`: a pick is sent as a fresh buffer, which has no past, so still corals stand still. Same picks, same picture. AO_REEF_STILL=0 = as before. The fish had the same fault (60 fps thread, school_node.gd).
+- tests/test_still_corals.gd (nightly): 600 bars packed anew every frame differ from the still picture by 0.6 of 255, by 4.6 when sent as before (planted fault).
+- tools/clean_film.gd, clean_film.sh, clean_measure.py: one swim filmed with many smoothing and enlarging settings at the real window size, beside the true picture; runs in the cloud and on the Mac.
+
+## The coral forest gets life at its feet and calmer skin (23 Dec, "Finish the open world caves and map")
+- sandboxes/coral_trees: about 4,800 small corals on the trees' feet (assets/world/coral_trees/life.res, 27 corals out of the reef library; far ones rest); a young tree by the stump, `CoralForest.sapling(m)`.
+- All trees grown again: slimmer branch ends, fingers one after another along the branch (from one point they read as hands). Old wood dusky rose instead of flesh red. Night tips greener, held back close to the eye.
+- Fault found: the hall's bounce lamp (sky_share) lit the trees 2.6 times by day through the night's own light term in look/coral_tree.gdshader; now that term counts only at night.
+- Finer branch ends, broad lilac and gold patches on old wood, truer shade ("fill" 1.2 with "film_ev" 2.3 instead of "fill" 3: advice of the water thread). Trees of this round: store folder coral_trees_r2.
+- New level water keys: "night_glow" (a deep blue night behind the trees instead of black) and "ev_top" (world_root.gd view_adapt): stops the eye gives up as it rises into bright water. look/seabed_surface.gdshader: `fluor_k`, 0 everywhere but here.
+- tools/blockout/level_stills.gd: "settle" frames and "tree" skin values per look.
 
 ## Fins stand in flesh, and rise and fold (23 Dec, fish thread; Gary: "Fins need their bases too. Has the muscle layer been implanted", "Proper deformation")
 - The foot of a back or belly fin (`cage/fin_foot.py`): the skin climbs on both sides of the rays, a sixth of the soft rays high and lower on the spines, a low rib to each ray, each ray coming up out of it little by little. It wears the scales and stripes of the back it was lifted from (`near_fins.root_skin`) and rolls along when a ray leans. Two back fins on one line share one foot. Advisor's fin base answer of 21 Nov, never built until now.
