@@ -125,7 +125,7 @@ func _process(_d: float) -> bool:
 			if n % 16 == 15:
 				var im := root.get_texture().get_image(); if OS.get_environment("OUT") != "": im.save_png(OS.get_environment("OUT") + "/v6_%d.png" % i)
 				var bare := 0
-				for x in range(4, im.get_width(), 8): for y in range(im.get_height() / 3, im.get_height() - 16):
+				for x in range(4, im.get_width(), 8): for y in range(int(im.get_height() * 0.46), im.get_height()):   # from 3 degrees under the horizon down (V4 holds the horizon itself)
 					var c := im.get_pixel(x, y); if c.r > 1.35 * maxf(c.g, c.b): bare += 1
 				worst = maxf(worst, bare); note.append(bare); i += 1
 				if i == 6: _end("V6", "the lens half in a wave: pixels of bare floor along the water's edge, worst %d of 6" % worst, worst <= 6.0)

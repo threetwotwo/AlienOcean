@@ -49,7 +49,12 @@ global uniform float sea_crest_glow;    // art lever on the light through the cr
 uniform sampler2D depth_tex : hint_depth_texture, filter_nearest;
 global uniform vec3 sea_air_white;
 global uniform float sea_air_true;     // 1 = seen from the air, the light that reached a thing lost its colours on the way down as the water takes them (WorldRoot.AIR_TRUE); 0 = the diver's neutral light
-vec3 sea_true_down(float z) { return exp(-sea_air_true * (water_kd_true - water_kd) * clamp(z, 0.0, water_neutral_z)); }   // below the neutral depth the light has its true colour already (w_Td)
+// The eye gets used to the air as it rises: at the water it still sees as the diver (one lens, one white: the sand jumped from cream to turquoise across the water's
+// edge on the lens), half a metre up it sees the water's own colour whole
+const float SEA_AIR_USED = 0.5;
+vec3 sea_true_down(float z, float over) {   // z m deep, the eye over m above the level. Below the neutral depth the light has its true colour already (w_Td)
+	return exp(-sea_air_true * smoothstep(0.0, SEA_AIR_USED, over) * (water_kd_true - water_kd) * clamp(z, 0.0, water_neutral_z));
+}
 uniform float nq = 32.0;
 uniform float sun_size = 1.0;
 uniform float sea_body_veil = 1.0;     // art lever (0.8.2; 0.9.0: 1 = the true path, Gary asked for physically correct): how much water a body under the surface is seen through, x the true path
@@ -102,7 +107,8 @@ void fragment() {
 	// 0.11.2 art lever (Gary 28 Nov 23:39: "too noisy", fish shattered from above): the view down through the surface bends
 	// by sea_refract_k of the drawn ripples' tilt (1 = the true bend). At the lagoon's 2.5 m/s the true bend breaks a
 	// trevally into fragments; the waves, glints, caustics and the reflection keep the full slope
-	float nw = sea_view > 0.5 ? sea_n(cam.z - water_y) : 1.333;     // as look/port_view bends the things under it (less with the lens at the water)
+	float eye_over = cam.z - water_y;
+	float nw = sea_view > 0.5 ? sea_n(eye_over) : 1.333;     // as look/port_view bends the things under it (less with the lens at the water)
 	vec3 T = refract(-V, normalize(mix(vec3(0.0, 0.0, 1.0), N, sea_refract_k)), 1.0 / nw);   // down into the water
 	// 0.12.0 (22 Dec): what lies under the water is already drawn where a level sea's bent light shows it (look/port_view.gdshaderinc, sea_seen), and the
 	// depth holds that light's own way through the water. This pixel holds what its ray meets. What the drawn waves add is their ripples' share: where this
@@ -142,10 +148,10 @@ void fragment() {
 	if (wsc < 1.0) {
 		// past everything drawn: the floor beyond's sand at that depth (sea_bathy)
 		float Lg = min(min(Hg, 60.0) / cz, 400.0);
-		under = (sea_bathy_sand(Hg) * exp(-c * Lg) * sea_true_down(Hg) + w_glow(sea_gdt(T), 0.0, Lg) * sea_true_down(0.5 * Hg)) * water_exposure;
+		under = (sea_bathy_sand(Hg) * exp(-c * Lg) * sea_true_down(Hg, eye_over) + w_glow(sea_gdt(T), 0.0, Lg) * sea_true_down(0.5 * Hg, eye_over)) * water_exposure;
 	} else {
 		float Lp = min(th, 400.0) * mix(1.0, sea_body_veil, body);
-		under = textureLod(screen_tex, uvh, 0.0).rgb * exp(-c * Lp) * sea_true_down(hsc) + w_glow(sea_gdt(T), 0.0, Lp) * sea_true_down(0.5 * hsc) * water_exposure;
+		under = textureLod(screen_tex, uvh, 0.0).rgb * exp(-c * Lp) * sea_true_down(hsc, eye_over) + w_glow(sea_gdt(T), 0.0, Lp) * sea_true_down(0.5 * hsc, eye_over) * water_exposure;
 	}
 	float H = mix(Hg, hsc, wsc);
 	// 0.11.0 lit faces (Gary's style pick 28 Nov 13:08Z, "Subtle": storm waves read as lit masses with a shaded side): the
