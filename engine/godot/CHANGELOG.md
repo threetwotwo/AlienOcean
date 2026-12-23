@@ -1,5 +1,11 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (23 Dec 2026, open world thread): the forest of giant coral trees, the first open world place that is no longer grey
+- sandboxes/coral_trees (new, 7 of 7): four giants with a story each (Grandmother, Sisters, Fallen One, One on Tiptoe) and 81 trees of mixed ages, their crowns closing over the wood, on the way and round the hole of light of grey_trees, which stays as it was.
+- The trees are grown (tools/reef/kit/coral_tree.py, coral_giants.py; all of it: grow_forest.sh), planted by tools/blockout/coral_trees_level.py, which keeps her way free of every low branch, and baked with levels of detail (coral_trees_bake.gd).
+- look/coral_tree.gdshader: calm coral skin that shows its age, pink that holds in the shade 20 m down, blue-green tips and sparse specks by night (Gary's pick). adapters/godot/coral_forest.gd draws them; mood(name, k) = how much a giant glows.
+- A kit level may now wear a ready light ("light"), the game's own materials ("skins") and a "forest". New level water settings: "neutral" (how deep the light keeps its red), "night_desat".
+
 ## 0.6.0-dev (23 Dec 2026, open world thread): the coral trees stand in plain grey
 - grey_trees (new, 13 of 13): a hall under the crowns of Gary's own pink coral trees, one hole of light, an old stump to rest on beside it, the Long Wall and a low cave with two doors at its foot. Seven of the eleven places now have a grey level; Home Water, Long Meadow, Boneyard and Kelp do not.
 - Built by tools/blockout/trees_level.py; the record's "perch" is kept free for the ecosystem thread's night cast.

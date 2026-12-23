@@ -415,6 +415,7 @@ static func _heightfield(world: Node3D, p: Dictionary) -> void:
 	var arr := []; arr.resize(Mesh.ARRAY_MAX); arr[Mesh.ARRAY_VERTEX] = vs; arr[Mesh.ARRAY_NORMAL] = ns; arr[Mesh.ARRAY_INDEX] = ix
 	var mat := grey_material()
 	if p.has("trail"): arr[Mesh.ARRAY_COLOR] = _trail(vs, p.trail); mat = mat.duplicate(); mat.set_shader_parameter("sand", 1.0)
+	if p.get("skin", "") == "sand": mat = _skin("sand"); arr[Mesh.ARRAY_COLOR] = null
 	var m := ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
 	var sb := StaticBody3D.new(); sb.name = "Ground"; sb.collision_layer = 1
 	var mi := MeshInstance3D.new(); mi.mesh = m; mi.material_override = mat; sb.add_child(mi)
@@ -435,6 +436,21 @@ static func _trail(vs: PackedVector3Array, line: Array) -> PackedColorArray:
 			o[k].r = maxf(o[k].r, smoothstep(float(line[i][2]) + 1.0, float(line[i][2]) - 1.0, v.distance_to(Geometry2D.get_closest_point_to_segment(v, a, b))))
 	return o
 
+## A kit piece in the game's own material (a level that is finished, no longer grey): sand (WorldTextures), rock (the dress rocks'), tree (dead coral wood).
+static func _skin(kind: String) -> ShaderMaterial:
+	if kind == "sand": return WorldTextures.make_material("res://assets/world/worldtex")
+	if kind == "tree": var t := ShaderMaterial.new(); t.shader = load("res://look/coral_tree.gdshader"); t.set_shader_parameter("age_k", 0.7); return t
+	var c := DressCell.new(); c.tex_dir = "res://assets/world/worldtex"; var m := c.rock_material(); c.free(); return m
+
+## ... and its paint: reef rock, warm grey-brown under, paler and greener where light lies on it, in broad patches; dead coral wood in deep rose.
+static func _paint(vs: PackedVector3Array, ns: PackedVector3Array, kind: String) -> PackedColorArray:
+	var o := PackedColorArray(); o.resize(vs.size()); var f := FastNoiseLite.new(); f.seed = 7; f.frequency = 0.16
+	for k in vs.size():
+		if kind == "tree": o[k] = Color(0.50, 0.25, 0.33, 0.0); continue
+		var a := 0.5 + 0.5 * f.get_noise_3dv(vs[k]); var up := smoothstep(-0.2, 0.9, ns[k].y)
+		o[k] = Color(0.17, 0.12, 0.10).lerp(Color(0.34, 0.29, 0.20), up).lerp(Color(0.33, 0.15, 0.21), 0.6 * smoothstep(0.52, 0.72, a))
+	return o
+
 ## Real rock as a grey shape: a mesh file written by tools/blockout/cave_level.py (gzip in base64: nv, nt as int32, then nv x 3
 ## int16 cm, nv x 3 int8 normals, nt x 3 uint16; x east, y north, z up), solid from both sides; pale = a bank of sand. Without a file: a small arch of boxes.
 static func _rock(world: Node3D, p: Dictionary) -> void:
@@ -452,9 +468,11 @@ static func _rock(world: Node3D, p: Dictionary) -> void:
 		for j in 3:
 			var i := raw.decode_u16(w + (k * 3 + [0, 2, 1][j]) * 2); ix[k * 3 + j] = i; fs[k * 3 + j] = vs[i]
 	var arr := []; arr.resize(Mesh.ARRAY_MAX); arr[Mesh.ARRAY_VERTEX] = vs; arr[Mesh.ARRAY_NORMAL] = ns; arr[Mesh.ARRAY_INDEX] = ix
+	var skin: String = p.get("skin", "")
+	if skin != "": arr[Mesh.ARRAY_COLOR] = _paint(vs, ns, skin)
 	var m := ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
 	var sb := StaticBody3D.new(); sb.name = "Rock"; sb.collision_layer = 1
-	var mat := grey_material()
+	var mat := grey_material() if skin == "" else _skin(skin)
 	if p.get("pale", false): mat = mat.duplicate(); mat.set_shader_parameter("base", Color(0.90, 0.88, 0.80))      # a bank of sand
 	var mi := MeshInstance3D.new(); mi.mesh = m; mi.material_override = mat; sb.add_child(mi)
 	var cp := ConcavePolygonShape3D.new(); cp.backface_collision = true; cp.set_faces(fs)
