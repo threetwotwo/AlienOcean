@@ -4,6 +4,12 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Slow gradients no longer come out in steps (23 Dec, "Perfect the lagoon water and light")
+- Found by the audit of the Unreal to Godot move: Unreal spreads the rounding to 8 bits over neighbouring pixels by default, Godot does not, and it had never been switched on. Measured on the game's own water (tools/look_box.gd): at
+  night 23 to 33 % of the picture lay in flat plates of one single level (13 pixels and more) with hard edges between them, now none, at full size and enlarged from .67 (FSR 1). By day the steps are 2 to 3 pixels and one level high:
+  no difference to see. project.godot `rendering/anti_aliasing/quality/use_debanding`. Test tests/test_smooth_steps.gd (--fault = without).
+- tools/look_box.gd: SCALE=.67 draws smaller and enlarges, CAMS=lens puts the eye 1 cm over the still level, in and out of the waves. Lever `deband` (tools/water_levers.gd).
+
 ## The garden lies towards the sun, and corals light themselves (23 Dec, "Perfect the lagoon water and light")
 - Blind round 13 (both judges for Godot) asked for the left reef's shade to come up to clean pastels, with the sun still felt. Two roots:
   the picture it is measured against has a painted map of soft sun patches laid over it (dream_dec22/src/k3.py `big`), 1.35 to 1.6 on just that reef, which no real sun gives, so it is not copied; and two

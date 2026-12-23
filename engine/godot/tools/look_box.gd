@@ -3,7 +3,8 @@
 ## lever is tried here first and then judged in the lagoon (tools/water_lab.gd).
 ## BOX="new;before:BEFORE;pale:scat=3"   levers: tools/water_levers.gd        OUT=dir   W=640 HH=360 (picture size)   HOURS=12   DEEP=9 (m of water over the sand; 2.4)
 ## LIGHT=sunny_garden   a ready light of world_dress/light, over these DEEP metres; single settings of it as levers: BOX="now;teal:level.cdom=.04"
-## CAMS=side,over,arch,sun,air   side = along the reef, over = the ceiling, arch = undersides and shade, sun = into the light, air = from above, top = straight down, window = from below up into the sky
+## CAMS=side,over,arch,sun,air   side = along the reef, over = the ceiling, arch = undersides and shade, sun = into the light, air = from above, top = straight down, window = from below up into the sky, lens = 1 cm over the still level (in or out of a wave, by the lever clock)
+## SCALE=.67   drawn smaller and enlarged (FSR 1), as the game does on the Mac
 ## Run: GALLIVM_PERF=no_aos_sampling xvfb-run -a godot --path . --rendering-driver vulkan --fixed-fps 15 -s res://tools/look_box.gd
 extends SceneTree
 
@@ -11,7 +12,7 @@ const CAMS := {       # from, to, field of view
 	"side": [Vector3(0, 1.1, 9), Vector3(0, 1.25, 0), 62.0], "over": [Vector3(-1.5, 0.7, 7), Vector3(0, 2.2, 0), 70.0],
 	"arch": [Vector3(4.6, 0.7, 3.4), Vector3(6.6, 0.95, -1), 60.0], "sun": [Vector3(6.4, 0.5, -4.2), Vector3(6.6, 1.5, 0), 65.0],
 	"air": [Vector3(0, 4.6, 9), Vector3(0, 1.0, -2), 62.0], "top": [Vector3(1.5, 6.0, 5.0), Vector3(1.5, 0.0, 4.5), 55.0], "sky": [Vector3(0, 4.6, 9), Vector3(0, 9.6, -2), 70.0],
-	"window": [Vector3(0, 0.9, 9), Vector3(0, 4.9, 5.2), 75.0]}
+	"window": [Vector3(0, 0.9, 9), Vector3(0, 4.9, 5.2), 75.0], "lens": [Vector3(0, 2.41, 9), Vector3(0, 2.41, 0), 62.0]}
 const HEADS := [[-3, 0.5, -1, 2.4, 1.3, 1.8], [-3.1, 1.25, -1, 3.2, 0.45, 2.4], [-6, 0.4, -6, 3, 1.6, 2], [1, 0.3, -4, 1.6, 1.4, 1.6],
 	[0.9, 0.95, -4, 2.5, 0.35, 2.2], [-1, 0.4, -11, 3.6, 1.8, 2.4], [9, 0.5, -9, 4, 1.7, 3], [3, 0.4, -14, 4, 1.6, 2]]      # x y z, size
 const ARCH := [[5.3, 0.7, 0, 0.9, 1.5, 1.2], [8.1, 0.7, 0, 0.9, 1.5, 1.2], [6.7, 1.65, 0, 4.2, 0.45, 1.6]]
@@ -31,6 +32,7 @@ static func _env(k: String, d: String) -> String: return OS.get_environment(k) i
 
 func _initialize() -> void:
 	root.size = Vector2i(int(_env("W", "640")), int(_env("HH", "360"))); root.use_taa = true
+	if _env("SCALE", "") != "": root.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR; root.scaling_3d_scale = float(_env("SCALE", "1"))
 	variants = WaterLevers.parse(_env("BOX", "new;before:BEFORE"))
 	wr = WorldRoot.new(); wr.floor_y = -drop; root.add_child(wr); wr.hours = float(_env("HOURS", "12")); wr.tide_on = false
 	cam = Camera3D.new(); root.add_child(cam); wr.attach_camera(cam)
@@ -67,10 +69,11 @@ func _add(mesh: Mesh, at: Vector3, m: Material, size := Vector3.ONE, turn := 0.0
 	return i
 
 func _process(_d: float) -> bool:
+	if ci < cams.size() and cams[ci] == "lens" and is_instance_valid(wr._surface): wr.set_eye_wave(wr._surface.fft.height_at(cam.global_position.x, cam.global_position.z)); wr.apply(cam.global_position.y - wr._eye_wave)
 	if wait > 0: wait -= 1; return false
 	if vi >= 0:
 		root.get_texture().get_image().save_png("%s/%s__%s.png" % [_env("OUT", "user://"), cams[ci], variants[vi][0]])
-		print("BOX ", cams[ci], " ", variants[vi][0], " ", Time.get_ticks_msec() / 1000, " s, hour ", snappedf(wr.hours, 0.001), ", in full sun ", snappedf(wr._sunny, 0.001))
+		print("BOX ", cams[ci], " ", variants[vi][0], " ", Time.get_ticks_msec() / 1000, " s, hour ", snappedf(wr.hours, 0.001), ", in full sun ", snappedf(wr._sunny, 0.001), ", the wave at the eye ", snappedf(wr._eye_wave, 0.001), " m")
 	vi += 1
 	if vi >= variants.size(): vi = 0; ci += 1
 	if ci >= cams.size(): quit(); return true
