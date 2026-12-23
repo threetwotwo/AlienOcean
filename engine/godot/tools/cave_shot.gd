@@ -1,6 +1,6 @@
-## Cave shot 0.3.0: the coelacanth (fish/coelacanth.gd), or a grove of lantern sponges (adapters/godot/lantern_sponges.gd) with two comb jellies over it (fish/comb_jelly.gd), or the nautilus (fish/nautilus.gd), in the game's own water over plain sand, a picture per camera or a run of frames.
+## Cave shot 0.4.0: the coelacanth (fish/coelacanth.gd), or a grove of lantern sponges (adapters/godot/lantern_sponges.gd) with two comb jellies over it (fish/comb_jelly.gd), or the nautilus (fish/nautilus.gd), in the game's own water over plain sand, a picture per camera or a run of frames.
 ## SP=coelacanth|lantern|nautilus   CAMS=side,head,front,stand,low; for the grove grove,lamp,off,jelly,touch; for the nautilus near,face,away   OUT=dir   W HH   T=seconds it has lived   FRAMES=n (a run of the first camera, 1/15 s apart)   WATCH=1: a grey ball drifts by and it looks
-## DEPTH=metres of water   HOURS=clock
+## DEPTH=metres of water   HOURS=clock   ROOF=share of the day's light in the water under a roof of rock, as SkyShare sets it in a cave (0.05): with a slab of rock 3.2 m over the floor and no sun
 ## Run: GALLIVM_PERF=no_aos_sampling VK_ICD_FILENAMES=/opt/lavapipe/lvp_icd.json xvfb-run -a godot --path . --rendering-driver vulkan --fixed-fps 15 -s res://tools/cave_shot.gd
 extends SceneTree
 
@@ -27,6 +27,8 @@ static func _env(k: String, d: String) -> String: return OS.get_environment(k) i
 func _initialize() -> void:
 	root.size = Vector2i(int(_env("W", "960")), int(_env("HH", "540"))); root.use_taa = true
 	wr = WorldRoot.new(); root.add_child(wr); wr.hours = float(_env("HOURS", "11")); wr.tide_on = false
+	var roofed := _env("ROOF", "") != ""
+	if roofed: wr.roof_light = float(_env("ROOF", "1")); wr.light.visible = false
 	cam = Camera3D.new(); root.add_child(cam); wr.attach_camera(cam); root.add_child(wr.make_surface())
 	var deep := float(_env("DEPTH", "7.0"))
 	c = Coelacanth.new(); c.home = Vector3(0, 1.6 - deep, 0); c.paused = true
@@ -42,6 +44,8 @@ func _initialize() -> void:
 	var pl := PlaneMesh.new(); pl.size = Vector2(120, 120); var m := ShaderMaterial.new(); m.shader = load("res://look/body_surface.gdshader")
 	m.set_shader_parameter("masks_in_color", false); m.set_shader_parameter("tint", Vector3(0.50, 0.44, 0.33)); m.set_shader_parameter("roughness_base", 0.9)
 	var s := MeshInstance3D.new(); s.mesh = pl; s.material_override = m; s.position.y = -deep; root.add_child(s)
+	if roofed:
+		var rs := MeshInstance3D.new(); rs.mesh = pl; rs.material_override = m; rs.position.y = 3.2 - deep; rs.rotation.x = PI; root.add_child(rs)
 	if _env("WATCH", "") == "1":
 		ball = MeshInstance3D.new(); var sp := SphereMesh.new(); sp.radius = 0.06; sp.height = 0.12; ball.mesh = sp; ball.material_override = m; root.add_child(ball); c.watch = ball
 

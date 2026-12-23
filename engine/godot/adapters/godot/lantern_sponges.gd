@@ -10,7 +10,7 @@ const DIR := "res://assets/creatures/lantern_sponge/"
 const SHAPES := ["a", "b", "c"]
 const LOD_M := [2.6, 9.0]            # m at size 1 where each finer level hands over
 const FAR := 45.0
-const LAMP := Color(1.0, 0.62, 0.26)
+const LAMP := Color(1.0, 0.68, 0.30)
 const LUMENS := 0.7                  # what one grown sponge gives, in exposed units as its glow is: pi x its brightness (0.85) x its lit side (0.27 m2).
                                      # Divided by the exposure of the moment, so the body you see and the light it throws are one, by day and in the dark
 const STORE_S := 900.0               # s its stored light lasts: it glows on long after dusk
