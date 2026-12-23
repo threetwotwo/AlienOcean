@@ -24,7 +24,7 @@ var light: DirectionalLight3D
 var _vps: Array = []
 var _cam: Camera3D
 var _n := 0
-var vp_now := Projection.IDENTITY; var o_now := Vector4.ZERO; var t_now := Vector4.ZERO   # what the shaders got this frame (the shafts' pass reads the map too)
+var vp_now := Projection.IDENTITY; var o_now := Vector4.ZERO; var t_now := Vector4.ZERO; var a_now := Vector4.ZERO   # what the shaders got this frame (the shafts' pass reads the map too)
 static var DUMP := OS.get_environment("AO_SHADE_DUMP")   # debug: saves the map read this frame every 40 frames
 
 static func declare_globals() -> void:
@@ -99,7 +99,7 @@ func _process(_dt: float) -> void:
 	if DUMP != "" and _n % 40 == 0: _vps[0].get_texture().get_image().save_exr(DUMP.path_join("shade_%d.exr" % _n))
 	var tan_d := tan(deg_to_rad(maxf(light.light_angular_distance, 0.1)) * 0.5)
 	var tan_s := tan(deg_to_rad(LOBE_DEG) * 0.5)
-	RenderingServer.global_shader_parameter_set("water_shade_a", Vector4(tan_d, tan_s, 1.0 / SIZE_M, tm))
+	a_now = Vector4(tan_d, tan_s, 1.0 / SIZE_M, tm); RenderingServer.global_shader_parameter_set("water_shade_a", a_now)
 
 static func _no_cast(n: Node) -> void:
 	if n is GeometryInstance3D:

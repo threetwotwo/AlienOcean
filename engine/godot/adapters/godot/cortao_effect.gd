@@ -20,6 +20,12 @@ var filter_normal := 16.0           # CORTAO default 128; 16 with shape normals:
 var animate := false              # force a new seed every frame; otherwise it follows the viewport (TAA / FSR 2 / MetalFX temporal); constant without one: no flicker
 var invert_flip := false          # checks only: the planted fault (AO lands mirrored)
 var depth_normals := true         # the shape's normal from depth, not the materials' detail normal (see cortao_prepass.glsl)
+## true (23 Dec 2026): the pass asks Godot for the depth alone. With the normal_roughness buffer Godot's depth pre-pass runs every material's whole
+## fragment() a second time (the sand's ripples, the polyps) only to say which side of a surface faces out, and what the eye sees faces the eye.
+## Off (AO_CORTAO_NORMALS=1, lever "ao_own_normal", or depth_normals off) = the buffer, as before.
+static var OWN_NORMAL := OS.get_environment("AO_CORTAO_NORMALS") != "1"
+var own_normal := OWN_NORMAL:
+	set(v): own_normal = v; needs_normal_roughness = not (v and depth_normals)
 var light_weighted := true        # each open ray counts by the water's light from its direction (above: light_down, below: light_up).
                                   # Key frame 28 Nov: darkens only what sits under an overhang (table coral's stalk and the corals beneath, up to
                                   # ~10/255), leaves open sand alone; toward v7c's darker under-coral shadow. Off: AO_CORTAO_LIGHT=0
@@ -113,7 +119,7 @@ const DIR := "res://third_party/cortao/"
 
 func _init() -> void:
 	effect_callback_type = EFFECT_CALLBACK_TYPE_PRE_OPAQUE
-	needs_normal_roughness = true
+	needs_normal_roughness = not (own_normal and depth_normals)
 	RenderingServer.call_on_render_thread(_init_compute)
 
 func _notification(what: int) -> void:
@@ -299,9 +305,10 @@ func _render_callback(_type: int, render_data: RenderData) -> void:
 	if sz != size: _make_targets(sz)
 	if not retired.is_empty(): _free_retired()
 	if rsb.get_view_count() != 1: return   # mono only (no XR)
-	if not rsb.has_texture(&"forward_clustered", &"normal_roughness"): return
+	var own := own_normal and depth_normals
+	if not own and not rsb.has_texture(&"forward_clustered", &"normal_roughness"): return
 	var depth := rsb.get_depth_layer(0)
-	var normal := rsb.get_texture_slice(&"forward_clustered", &"normal_roughness", 0, 0, 1, 1)
+	var normal := depth if own else rsb.get_texture_slice(&"forward_clustered", &"normal_roughness", 0, 0, 1, 1)
 	if not rd.texture_is_valid(depth) or not rd.texture_is_valid(normal): return   # teardown: buffers already freed
 	var P := rsd.get_view_projection(0)
 	var I := P.inverse()
@@ -337,7 +344,7 @@ func _render_callback(_type: int, render_data: RenderData) -> void:
 	fp.encode_u32(0, wres); fp.encode_float(4, filter_depth); fp.encode_float(8, filter_normal)
 
 	var ub := PackedFloat32Array([mp.decode_float(16), mp.decode_float(20), mp.decode_float(24), mp.decode_float(28),
-		1.0 / sz.x, 1.0 / sz.y, 0.0, 0.0, 1.0 if depth_normals else 0.0, 0.0, 0.0, 0.0]).to_byte_array()
+		1.0 / sz.x, 1.0 / sz.y, 0.0, 0.0, 1.0 if depth_normals else 0.0, 1.0 if own else 0.0, 0.0, 0.0]).to_byte_array()
 	rd.buffer_update(ubo, 0, ub.size(), ub)
 	# world up in view space, for the light weighting
 	var upv: Vector3 = rsd.get_cam_transform().basis.inverse() * Vector3.UP

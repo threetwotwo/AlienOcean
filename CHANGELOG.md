@@ -4,11 +4,30 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Painted once: the sand's ripples from their bake again, the sun once a picture, smaller sand programs, simple far fish (23 Dec, 60 fps thread)
+- Why the frame did not get faster on the Mac today: the sand's noise fields are baked into textures at the start (`SandBake`, 28 Nov: about 90 of 136 hashed corners a fragment fewer), but since PR 501 the built floor lies in a COPY of the ground's material, and the bake was handed to the original only. The whole lagoon's sand hashed everything again; the sand's paint took 12 ms of the key view and 18 of the close garden. (garden_time.gd bakes the garden's sand too, as a level would.) Every material of the ground's shader in the lagoon gets it now. tests/test_sand_bake.gd (planted `--fault`), lever `sand_bake`.
+- Sand in smaller programs (`GroundSplit`): `ground_surface.gdshader` is one program for sand, rock, turf, crust, rubble, bits and grains. A piece that is plain sand all over is drawn with the same text without the rest (WS_SAND_ONLY, WS_IN_BAKE), and without bits and grains too (WS_FAR) while each of its pixels is wider than they are. The very same picture: tests/test_ground_split.gd compares dot for dot. Lever `ground_split`, AO_GROUND_SPLIT=0.
+- The sun under water once a picture (`SunScreenEffect`, look/sun_screen.glsl): the light net, the bright places and the movers' shade are worked out from the depth, once a pixel, before the solid things are drawn; each lit material did it itself, 22 to 54 texture reads a fragment and several fragments a pixel where triangles are small. A material asks the pass only where the point is its own; the mirror, maps, see-through things and a camera without the pass work it out as before. tests/run_sun_screen.sh (planted: a frame late, a pixel aside). Lever `sun_once`, AO_SUN_ONCE=0.
+- CORTAO takes the shape's normals from the depth, so Godot's depth pre-pass draws depth alone; asking Godot for normals ran every material's fragment() a second time. Lever `ao_own_normal`, AO_CORTAO_NORMALS=1 = before. tests/run_cortao.sh as before; tools/cortao_check.gd C7 leaves out sky dots, which hold no number.
+- A school's fish keeps its place in its level's MultiMesh while it stays in that level (`FishSchool.Slots`). Godot remembers last frame's transform by place, so with the list packed anew each frame TAA looked for a fish where its neighbour had been: the blue smudges between fish (found by "Make the moving picture clean" and by the audit of the Unreal move). tests/test_school_maps.gd C5 (planted `--pack`).
+- Fish shorter than 45 and 24 rendered pixels are simple ones of about 250 and 109 triangles instead of 694 (`fish/far_mesh.gd`), with their own build and tint: in the key view all 236. Lever `fish_far`, AO_FISH_FAR=0. C6, C7.
+- For the bench: perf_runner.gd `--modes` (other enlargers and picture sizes beside today's, with a picture of each), `--part-coarser`; levers `light_only`, `overdraw`, `sand_coarse`, `water_small` (the veil and the sea from below in smaller programs), `tex_packed` (the big pictures the ground, reef and grass read, block compressed), `aniso_off` (pictures read once where they are seen slantwise, not up to four times), and the parts of the empty frame (`eye_veil`, `eye_effects`, `shade_map`, `sea_steps`); station `key_empty`; mac_session.sh steps `cuts`, `modes`, `empty`, `grain`.
+- Untimed: the gain in milliseconds waits for the next Mac session.
+
+## The sand in the water's mirror in its far look, and the fixed price of a frame (23 Dec, 60 fps thread)
+- The mirror under the surface painted the sand with every ripple, shell bit and grain, for a picture a quarter of the screen wide that the waves then break up. It takes the ground's own far look now (`SeaMirror.SAND_FP`, shader global `water_mirror_fp`: the ground is painted as if a pixel covered at least 9 cm of it). The light net on it stays. Lever `mirror_sand`; AO_MIRROR_LIGHT=0 turns it off too.
+- Bench: switch `world_seen` leaves the eye nothing of the world, so what is left is the fixed price of a frame (sky, mirror, shade map, the water's veil, what is done to the finished picture). It says how low a frame can get at all. In mac_session.sh step `mirror`.
+- garden_time.gd counts a part's triangles over two frames: the mirror is drawn in every second one, and a single frame gave parts up to .8 M triangles too many or too few.
+- Untimed: the gain in milliseconds waits for the next Mac session.
+
+
+
 ## FSR 2 may trust the frames before (24 Dec, "Make the moving picture clean")
 - Gary: "Idk if it could be the settings related to anti aliasing that we decided early on". The comparison behind that choice was made with a broken FSR 2: Godot hands it the picture's alpha as its reactive mask, and our colour pass (look/agx_post.glsl) wrote 1 there, "every pixel is new", so FSR 2 smoothed nothing and edges had steps as soon as the lens moved.
 - AgxEffect.react: alpha 0 when the upscaler is FSR 2, 1 otherwise. No colour changes; the game's setting (FSR 1 + TAA) is untouched. AO_FSR2_REACT=1 = as before.
 - tests/test_fsr2_history.gd (nightly): thin bars, moving lens: error 2.1 of 255 with our pass, 2.3 without it; 3.0 as before (planted fault).
 - tools/clean_film.gd 0.2.0: 60 steps before each picture. FSR 2 at 0.42 needs some 45 frames before its edges are whole; 16 made it look stepped. New setting `soft` (the water overhead as a soft mirror).
+
 ## Faces with a reason (23 Dec, faces thread)
 - `engine/godot/fish/acting.gd` 0.1.0: what a fish feels and why, on the whole animal. Six moods (calm, curious, wary, threat, content, sleepy) and short acts (one eye brought to bear, look back, notice, cough, flick, bolt, shake), ported from the acting layer of 9 Nov 2026 (`plans/handover/fish_acting_v10.tar.gz`, v10); its flick and notice wait for a caller, its style dial is set at 0.6.
 - `head.show(i, reason, strength, toward)` with nine reasons: food, strike, her, rival, fright, rest, effort, ask, clean; `head.calm(i)` lets go. A second reason is refused while the first is felt, a fright never is. Moods come over a fish by a spring, nothing jumps.
@@ -16,6 +35,7 @@ day the milestone was reached.
 - The body acts too: it curves into a turn and out of it, coils away and kicks in a fright, jerks as the jaws clack at a rival, breathes out long as it settles; a fish hanging still rocks to and fro as its side fins row. The eye goes first. A pupil slides a third further (`EYE_GAZE` 0.095).
 - In a school: a fish within 1.2 m turns an eye on her now and then, each on its own clock; a startled one stays on guard for some seconds. A calm fish no longer pulls curious faces at nothing.
 - Test S44. Film tool: `fish_bite.gd` takes `feel.her=1` and the other reasons.
+
 ## Slow gradients no longer come out in steps (23 Dec, "Perfect the lagoon water and light")
 - Found by the audit of the Unreal to Godot move: Unreal spreads the rounding to 8 bits over neighbouring pixels by default, Godot does not, and it had never been switched on. Measured on the game's own water (tools/look_box.gd): at
   night 23 to 33 % of the picture lay in flat plates of one single level (13 pixels and more) with hard edges between them, now none, at full size and enlarged from .67 (FSR 1). By day the steps are 2 to 3 pixels and one level high:
@@ -38,11 +58,13 @@ day the milestone was reached.
 - tools/fetch_assets.py: a .tar may hold pieces of a shared folder (named like the .tar inside it).
 - 15 files in the lock (kf_pillar_a_gold, b_ochre, c_gold, v212, with _l1 to _l4), stored as pillars_v212.tar. No level names them yet; meant to replace kf_cathedral_spire_1, 2, 3_v73 in the lagoon (reef thread places them).
 
+
 ## Corals keep their smoothing while she swims (23 Dec, "Make the moving picture clean")
 - Gary: "I still see lots of artifacts in game". One root: the smoothing (TAA) asks where each thing was a frame ago, and Godot keeps that by an instance's place in its MultiMesh. A reef pick packs the corals in view to the front, so places change hands though no coral moves, and every packed coral seemed to jump: while swimming, at every fine pick (each 6 cm), the reef lost its smoothing and smeared.
 - world_dress/reef_cell.gd `_send`: a pick is sent as a fresh buffer, which has no past, so still corals stand still. Same picks, same picture. AO_REEF_STILL=0 = as before. The fish had the same fault (60 fps thread, school_node.gd).
 - tests/test_still_corals.gd (nightly): 600 bars packed anew every frame differ from the still picture by 0.6 of 255, by 4.6 when sent as before (planted fault).
 - tools/clean_film.gd, clean_film.sh, clean_measure.py: one swim filmed with many smoothing and enlarging settings at the real window size, beside the true picture; runs in the cloud and on the Mac.
+
 
 ## The coral forest gets life at its feet and calmer skin (23 Dec, "Finish the open world caves and map")
 - sandboxes/coral_trees: about 4,800 small corals on the trees' feet (assets/world/coral_trees/life.res, 27 corals out of the reef library; far ones rest); a young tree by the stump, `CoralForest.sapling(m)`.
@@ -51,6 +73,7 @@ day the milestone was reached.
 - Finer branch ends, broad lilac and gold patches on old wood, truer shade ("fill" 1.2 with "film_ev" 2.3 instead of "fill" 3: advice of the water thread). Trees of this round: store folder coral_trees_r2.
 - New level water keys: "night_glow" (a deep blue night behind the trees instead of black) and "ev_top" (world_root.gd view_adapt): stops the eye gives up as it rises into bright water. look/seabed_surface.gdshader: `fluor_k`, 0 everywhere but here.
 - tools/blockout/level_stills.gd: "settle" frames and "tree" skin values per look.
+
 
 ## Fins stand in flesh, and rise and fold (23 Dec, fish thread; Gary: "Fins need their bases too. Has the muscle layer been implanted", "Proper deformation")
 - The foot of a back or belly fin (`cage/fin_foot.py`): the skin climbs on both sides of the rays, a sixth of the soft rays high and lower on the spines, a low rib to each ray, each ray coming up out of it little by little. It wears the scales and stripes of the back it was lifted from (`near_fins.root_skin`) and rolls along when a ray leans. Two back fins on one line share one foot. Advisor's fin base answer of 21 Nov, never built until now.

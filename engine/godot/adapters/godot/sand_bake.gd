@@ -75,5 +75,14 @@ func apply(m: ShaderMaterial, on := true) -> void:
 	m.set_shader_parameter("sand_box", box); m.set_shader_parameter("sand_px", px)
 	m.set_shader_parameter("sand_on", 1.0 if on else 0.0)
 
+## Every material of the ground's shader drawn under root, each once: the level's own and every copy of it. From PR 501 to 23 Dec 2026 the bake was handed
+## to the level's own only, while the built floor lies in a copy (LayeredFloor.with_lag): the whole lagoon's sand hashed its ~136 noise corners a fragment again.
+static func grounds(root: Node, shader: Shader) -> Array:
+	var out := []
+	for mi: MeshInstance3D in root.find_children("*", "MeshInstance3D", true, false):
+		for m in [mi.material_override] + range(mi.get_surface_override_material_count()).map(mi.get_surface_override_material):
+			if m is ShaderMaterial and m.shader == shader and not m in out: out.append(m)
+	return out
+
 func bytes() -> int:
 	return int(px.x * px.y * (8 * 2 + 2) * 4 / 3)   # two RGBA half-float textures + one R half-float (v4), with mip chains

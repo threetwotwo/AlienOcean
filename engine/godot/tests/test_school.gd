@@ -414,7 +414,7 @@ func _run() -> void:
 		for ln in FileAccess.get_file_as_string("res://fish/creature_school.gdshader").split("\n"): slots += int(ln.begins_with("varying "))
 		var A: Color = got.ahead; var R: Color = got.right; var N: Color = got.none
 		_add("S35", "eyes follow a target: both when it is ahead, only the near side's eye when it is beside, small glances when there is none", A.r > 0.95 and A.b > 0.95 and R.r > 0.5 and R.g > 0.25 and
-			absf(R.b) < 0.01 and Vector2(N.r, N.g).length() < 0.7 and h.tex.get_height() == Hm.SETS * Hm.ROWS and eyes >= 1 and others == 0 and slots <= 11,
+			absf(R.b) < 0.01 and Vector2(N.r, N.g).length() < 0.7 and h.tex.get_height() == Hm.ALL_ROWS and eyes >= 1 and others == 0 and slots <= 11,
 			{"ahead": str(A), "right": str(R), "none": str(N), "eye_surfaces": eyes, "varyings": slots})
 	# S38 (23 Dec, muscle layer step 3): the side fins of a fish without a skeleton. At a cruise they lie along the body and flick no further than the maker's own
 	# clip; a hanging fish rows, left and right in turn; a startled one claps them shut within half a second and opens them again; no jump from one picture to the
