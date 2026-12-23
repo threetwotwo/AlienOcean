@@ -4,6 +4,15 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## The sea's surface mirrors what is really under it (22 Dec, "Perfect the lagoon water and light")
+Gary 22:34Z: "What about the reflections are they physically correct too do they reflect what's underneath". They were not: fish and the girl were missing, and the reef was read from a height map seen from above.
+- A camera at the eye mirrored in the sea's level draws the water world, what swims in it too, and each ripple's own ray is followed into that picture (adapters/godot/sea_mirror.gd 0.2.0, sea_mirror_effect.gd, look/sea_mirror_post.glsl, look/sea_under.gdshader). On by default; AO_MIRROR_PLANAR=0 = the height map's mirror.
+- It is the parked mirror of 14 Dec, which lost for streaks and dark steps: it shifted the picture by the ripple's tilt instead of following the ray, and left out what moves.
+- Cost: one picture at a quarter of the screen's width and height (it was two), every second frame (AO_MIRROR_EVERY), with a sun of its own whose shadow is one picture instead of four (AO_MIRROR_SUN=0 = the world's). None from the air, none when the picture meets no surface (looking down), none below 20 m.
+- Supersedes look/sea_mirror_path.gdshader (deleted). Cameras other than the mirror's leave out render layer 20; the world's sun stands on layer 18.
+- tests/test_true_mirror.gd: a moving ball's image stands within 1 degree of its true place, and goes with it; planted fault: the mirror camera off.
+- tools/stage.gd: FISH=1 the layout's schools, GIRL=x,y,z,yaw her too.
+
 ## Lighter sun shadows far away, and from the big corals (23 Dec, 60 fps thread)
 - ShadowCopy 0.2.0: a rock's shadow copy gets coarser with distance (it stayed at its near level however far off). Off by at most 3 pixels on a 1440 pixel wide screen, never by more than 25 cm.
 - The big corals of the dress (staghorn, tables, pillars) cast from such a copy too, at most 12 mm off. Fans still cast themselves: they sway.
