@@ -4,6 +4,10 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## The garden stage draws her single hairs, and what swims stays out of the reef light's map (23 Dec, key frame lead)
+- tools/keyframe_stage.gd: pieces named strands* wear girl_hair.gdshader and throw their own shadow; the clear dome over her iris (cornea).
+- The picture's fish are marked as movers (SeaFloorMap.mark_mover), as in the game. Frozen into the sea floor map each was a roof over the reef's light and left a stale print on the floor.
+
 ## Real ripples for the garden picture's sand (23 Dec, lagoon floor thread)
 - tools/floor/ripples.py grows low, rounded wave ripples as height: crests that fork, bend and wash out. A normal map can't do it here: the sun stands high under water, so painted relief changes the light by 2 to 3 % and fades out within 3 m.
 - tools/floor/garden_sand.py lays them on the garden key frame's ground, whose own relief was lost when the pack was thinned to 60,000 triangles. The file is in project files plans/look/keyframe_in_game/sand_dec23/. Tools only: no level changes.
