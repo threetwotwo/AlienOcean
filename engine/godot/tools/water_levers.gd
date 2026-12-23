@@ -67,6 +67,12 @@ func read(k: String) -> float:
 		"softo": return WorldRoot.SOFT_OVER_M
 		"sat": return WorldRoot.of_level("strength", WorldRoot.FILM_SAT)
 		"sglow": return WorldRoot.of_level("glow", WorldRoot.SUNNY_GLOW)
+		"sblue": return WorldRoot.of_level("shade_blue", WorldRoot.SHADE_BLUE)
+		"skyf": return wr.sky_fill_k
+		"gfilm": return WorldRoot.of_level("film", WorldRoot.GARDEN_FILM)
+		"gev": return WorldRoot.of_level("film_ev", WorldRoot.GARDEN_FILM_EV)
+		"gcon": return wr.agx_fx.film_con
+		"gsat": return wr.agx_fx.film_sat
 		"warm": return WorldRoot.of_level("warmth", WorldRoot.SUNNY_WARM)
 		"bwarm": return WorldRoot.of_level("bounce", WorldRoot.BOUNCE_WARM)
 		"con": return WorldRoot.of_level("contrast", WorldRoot.FILM_CON)
@@ -117,6 +123,12 @@ func put(k: String, v: float) -> void:
 		"softo": WorldRoot.SOFT_OVER_M = v
 		"sat": WorldRoot.FILM_SAT = v; WorldRoot.level_water.erase("strength")   # the lever over the level's own
 		"sglow": WorldRoot.SUNNY_GLOW = v; WorldRoot.level_water.erase("glow")
+		"sblue": WorldRoot.SHADE_BLUE = v; WorldRoot.level_water.erase("shade_blue")
+		"skyf": wr.sky_fill_k = v
+		"gfilm": WorldRoot.GARDEN_FILM = v; WorldRoot.level_water.erase("film")
+		"gev": WorldRoot.GARDEN_FILM_EV = v; WorldRoot.level_water.erase("film_ev")
+		"gcon": wr.agx_fx.film_con = v
+		"gsat": wr.agx_fx.film_sat = v
 		"warm": WorldRoot.SUNNY_WARM = v; WorldRoot.level_water.erase("warmth")
 		"bwarm": WorldRoot.BOUNCE_WARM = v; WorldRoot.level_water.erase("bounce")
 		"con": WorldRoot.FILM_CON = v; WorldRoot.level_water.erase("contrast")

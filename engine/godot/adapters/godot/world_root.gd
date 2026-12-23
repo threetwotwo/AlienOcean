@@ -162,7 +162,7 @@ const AGX_CON := 1.25
 ## A level's own water, from its manifest's "water" (world_dress/dress_cell.gd hands it over and takes it back). Every key may be left out; the
 ## lagoon's value stands then, as it does where the switch on the right is set:
 ##   "water": {"depth": 9.0, "cdom": 0.05, "contrast": 1.3, "strength": 1.45, "warmth": 3.0, "eye": 1.0, "glow": 0.85}
-const LEVEL_WATER := {"depth": "", "cdom": "AO_CDOM", "contrast": "AO_FILM_CON", "strength": "AO_FILM_SAT", "warmth": "AO_SUNNY_WARM", "bounce": "AO_BOUNCE_WARM", "eye": "AO_FLOOR_EYE", "glow": "AO_SUNNY_GLOW"}
+const LEVEL_WATER := {"depth": "", "cdom": "AO_CDOM", "contrast": "AO_FILM_CON", "strength": "AO_FILM_SAT", "warmth": "AO_SUNNY_WARM", "bounce": "AO_BOUNCE_WARM", "eye": "AO_FLOOR_EYE", "glow": "AO_SUNNY_GLOW", "shade_blue": "AO_SHADE_BLUE", "film": "AO_GARDEN_FILM", "film_ev": "AO_GARDEN_FILM_EV"}
 static var level_water := {}
 var _lw := 0                # which level's water this world runs on now, 0 = its own
 var _lw_own := []           # ... and what it had before: [floor_y, cdom]
@@ -182,6 +182,10 @@ func _take_level_water() -> void:
 	cdom = of_level("cdom", _lw_own[1])
 static var FILM_CON := _envf("AO_FILM_CON", 1.4)
 static var FILM_SAT := _envf("AO_FILM_SAT", 1.45)
+## THE GARDEN FILM (look/agx_post.glsl garden_film): the locked garden picture's own film in place of Godot's AgX, by day under water. A level's "water": {"film": 1,
+## "film_ev": stops}. With it "contrast" and "strength" (Godot's film) no longer count: the film has its own
+static var GARDEN_FILM := _envf("AO_GARDEN_FILM", 0.0)
+static var GARDEN_FILM_EV := _envf("AO_GARDEN_FILM_EV", 0.0)
 ## The same finish above the water in full sun (22 Dec): the lagoon from above was grey and most of a stop too dark, its sky grey to the horizon (Gary 28 Nov:
 ## "horizon seems off, very grey"). FILM_AIR = its share there, AIR_EV = stops more light on the picture. SKY_BLUE = an art gain: each colour's share of the
 ## clear sky's light to this power, because the curve greys what it brightens (1 = the air model's own). All go by the direct sun and its height, so the
@@ -466,6 +470,16 @@ func set_ao(mode: String) -> void:
 	cortao_fx.enabled = screen
 	if screen: cortao_fx.algo = mode
 	RenderingServer.global_shader_parameter_set("cortao_on", 1.0 if screen else 0.0)
+
+func _garden_film(share: float) -> void:
+	if share <= 0.0 and agx_fx.film <= 0.0: return
+	if share > 0.0:   # both films run in the effect, so the way between them has no step
+		agx_fx.enabled = true; agx_fx.film_ev = of_level("film_ev", GARDEN_FILM_EV)
+		agx_fx.godot_film = Vector4(SOFT_GLOW.tonemap_exposure, env.tonemap_agx_contrast, SOFT_GLOW.adjustment_contrast, env.adjustment_saturation)
+	if (share > 0.0) != (agx_fx.film > 0.0):
+		env.tonemap_mode = Environment.TONE_MAPPER_LINEAR if share > 0.0 else Environment.TONE_MAPPER_AGX
+		env.tonemap_exposure = 1.0 if share > 0.0 else float(SOFT_GLOW.tonemap_exposure); env.adjustment_enabled = share <= 0.0
+	agx_fx.film = share
 
 func set_agx(on: bool) -> void:
 	## on: the Unreal AgX tonemapper (look/agx_post.glsl) replaces Godot's; LINEAR leaves only the sRGB encoding and
@@ -823,8 +837,9 @@ func apply(cam_y: float) -> Dictionary:
 	var film := maxf(_sunny, FILM_AIR * _sunny_air) if tonemap == "godot" else 0.0
 	bias += AIR_EV * _sunny_air
 	env.tonemap_agx_contrast = lerpf(AGX_CON, of_level("contrast", FILM_CON), film)
-	if env.adjustment_enabled:
+	if env.adjustment_enabled or agx_fx.film > 0.0:
 		env.adjustment_saturation = lerpf(SOFT_GLOW.adjustment_saturation, of_level("strength", FILM_SAT), film) * (1.0 - storm_desat * float(st.overcast) * float(st.overcast)) * (1.0 - night_desat * nw)
+	_garden_film(of_level("film", GARDEN_FILM) * _sunny if under and interior_lux <= 0.0 and tonemap == "godot" else 0.0)
 	if interior_lux > 0.0:
 		# indoors (a gallery, a room in Haven): the eye meters the room's own light, not the sky outside (sandbox thread,
 		# 11 Dec: the aquarium at night opened to the moonlit sky's EV and its 2,000 lux tank went white)
@@ -1221,7 +1236,9 @@ func sky_hue(overcast: float) -> Vector3:
 		dz = _dome_rgb
 	var l := dz.dot(Vector3(0.2126, 0.7152, 0.0722))
 	if l <= 1e-12: return Vector3.ONE
-	return (dz / l).lerp(Vector3.ONE, overcast)
+	return (Vector3.ONE.lerp(dz / l, of_level("shade_blue", SHADE_BLUE)).max(Vector3.ONE * 0.02)).lerp(Vector3.ONE, overcast)
+## how much of the sky's blue the light in shade has: 1 = the clear sky's own, 0 = white, more = an art gain (a level's "water": {"shade_blue"})
+static var SHADE_BLUE := _envf("AO_SHADE_BLUE", 1.0)
 static func dome(v: Vector3, s: Vector3) -> Vector3:
 	## mirror of sky.gdshader dome(): Godot's PhysicalSkyMaterial shape at its defaults (turbidity: sky_turbidity)
 	var za := clampf(s.y, -1.0, 1.0)

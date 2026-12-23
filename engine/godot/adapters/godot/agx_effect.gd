@@ -28,6 +28,13 @@ var deep_lift := 0.0           # mode 3: stops of lift for far under-water darks
 var teal_trim := 0.0           # mode 3: share of a blue-green pixel's green moved toward blue (look/agx_post.glsl)
 var grade_floor := 0.0         # mode 3: the grade's least weight anywhere (the eye's depth)
 var far_share := 1.0           # mode 3: the share of what distance alone brings in (the far tint and the deep darks lift); 0 = none, as in the lagoon
+var film := 0.0                # mode 3: the garden film's share (0 = Godot's film makes the whole picture; WorldRoot sets the environment's tonemapper to linear above 0)
+var film_ev := -0.842          # its stops, contrast, colour strength, hue kept, white balance: the locked garden picture's own (dream_dec22/src/q3.py)
+var film_con := 1.30
+var film_sat := 1.13
+var film_hue := 0.35
+var film_white := Vector3(1.122, 1.0, 1.134)
+var godot_film := Vector4(0.76, 1.25, 1.07, 1.02)   # Godot's: exposure, AgX contrast, picture contrast, strength (WorldRoot)
 var mode := 0                  # 0 AgX, 1 identity (calibration), 2 constant 0.5 (calibration),
                                # 3 grade only: everything before the tone curve (depth gain, night look, white balance, night sky, sky
                                # blue), written back in buffer units for Godot's own AgX + glow (the game default since 28 Nov)
@@ -120,7 +127,7 @@ func _init_compute() -> void:
 		push_error("bloom.glsl: " + bv.compile_error_compute); return
 	bloom_shader = rd.shader_create_from_spirv(bv)
 	bloom_pipeline = rd.compute_pipeline_create(bloom_shader)
-	ubo = rd.uniform_buffer_create(21 * 16)
+	ubo = rd.uniform_buffer_create(24 * 16)
 
 static func bloom_plan(width: int) -> Array:
 	## [level, sigma in that level's px] per PSF part. Each level halves; the 13-tap chain already blurs ~0.7 px at a level,
@@ -234,7 +241,9 @@ func _render_callback(_type: int, render_data: RenderData) -> void:
 			float(size.x), float(size.y), grade_far, grade_floor,
 			bloom if glare.size() == 5 else 0.0, deep_lift if mode == 3 else bloom_thr, vignette, bloom_max,
 			far_share if mode == 3 else bloom_w[0], bloom_w[1], bloom_w[2], bloom_w[3], bloom_w[4],
-			deep_stretch if mode == 3 else bloom_keep, deep_hue if mode == 3 else bloom_iso_floor, bloom_iso_k])
+			deep_stretch if mode == 3 else bloom_keep, deep_hue if mode == 3 else bloom_iso_floor, bloom_iso_k,
+			film if mode == 3 else 0.0, film_ev, film_con, film_sat, film_white.x, film_white.y, film_white.z, film_hue,
+			godot_film.x, godot_film.y, godot_film.z, godot_film.w])
 		rd.buffer_update(ubo, 0, f.size() * 4, f.to_byte_array())
 		var u0 := RDUniform.new(); u0.uniform_type = RenderingDevice.UNIFORM_TYPE_IMAGE; u0.binding = 0; u0.add_id(color)
 		var u1 := RDUniform.new(); u1.uniform_type = RenderingDevice.UNIFORM_TYPE_SAMPLER_WITH_TEXTURE; u1.binding = 1; u1.add_id(sampler); u1.add_id(copy)

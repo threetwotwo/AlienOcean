@@ -184,9 +184,13 @@ var _at := ""
 func _shoot(s: Array) -> void:
 	for k in sets.size(): sets[k].visible = k == s[1]
 	levers.use(variants, s[2]); cam.look_at_from_position(s[3], s[4], Vector3.UP); wr.set_fov(s[5]); wr.apply(cam.global_position.y)
+	if _env("HDR") == "1": root.use_hdr_2d = true; wr.env.tonemap_mode = Environment.TONE_MAPPER_LINEAR; wr.env.tonemap_exposure = 1.0; wr.env.adjustment_enabled = false; wr.env.glow_enabled = false
 	if sets.size() > 1 and wr._surface and wr._surface.floor_map: wr._surface.floor_map.touch(Rect2(-50, -50, 100, 100))   # another version: the light grid looks at it again
 	var key := "%d %s" % [s[1], s[3]]; for k in (48 if key != _at else 24): await process_frame   # the light and the anti-aliasing settle
 	_at = key; var out := _env("OUT", "user://"); await RenderingServer.frame_post_draw
-	root.get_texture().get_image().save_png("%s/%s.png" % [out, s[0]]); print("STAGE ", s[0], " at %.0f s" % (Time.get_ticks_msec() / 1000.0))
+	if root.use_hdr_2d:   # HDR=1: the light itself, before film and grade (tools/film_try.py tries grades on it in seconds): half floats, rgba, W x HH
+		var im := root.get_texture().get_image(); FileAccess.open("%s/%s_%dx%d.f16" % [out, s[0], im.get_width(), im.get_height()], FileAccess.WRITE).store_buffer(im.get_data())
+	else: root.get_texture().get_image().save_png("%s/%s.png" % [out, s[0]])
+	print("STAGE ", s[0], " at %.0f s" % (Time.get_ticks_msec() / 1000.0))
 	for k in int(float(_env("CLIP", "0")) * 15.0):
 		await RenderingServer.frame_post_draw; root.get_texture().get_image().save_jpg("%s/%s_f%03d.jpg" % [out, s[0], k], .93); await process_frame

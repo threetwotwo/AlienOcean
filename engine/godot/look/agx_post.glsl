@@ -26,6 +26,9 @@ layout(set = 0, binding = 3, std140) uniform Params {
 	vec4 p6;          // Bloom (0 off, 1 key frame), BloomThr (exposed units), Vignette (corner light lost), BloomMax (excess cap)
 	vec4 p7;          // PSF weights 0-3; mode 3 (no bloom): x = the share of what distance alone brings in (far tint, deep darks lift), 0 in the lagoon
 	vec4 p8;          // PSF weight 4, Keep (1 energy kept, 0 added glow), IsoFloor, IsoK (look/bloom.glsl lone-texel rule)
+	vec4 f0;          // the garden film (mode 3): its share of the picture (0 = off, Godot's own film makes it), stops, contrast, colour strength
+	vec4 f1;          // its white balance rgb, how much of a colour's own hue it keeps
+	vec4 a0;          // Godot's film for the rest of the share: exposure, AgX contrast, picture contrast, colour strength
 } P;
 layout(set = 0, binding = 4) uniform sampler2D glare0;
 layout(set = 0, binding = 5) uniform sampler2D glare1;
@@ -50,6 +53,32 @@ float agx_curve1(float x) {
 // HLSL float3x3(a..i) is row-major and mul(M, v) = rows . v; GLSL mat3 is column-major, so build with transpose().
 mat3 hm(float a, float b, float c, float d, float e, float f, float g, float h, float i) {
 	return transpose(mat3(a, b, c, d, e, f, g, h, i));
+}
+
+// THE GARDEN FILM (23 Dec, water and light thread): the film of the picture Gary locked as the style (plans/look/dream_dec22/src/post.py film(), q3.py's
+// numbers), so the game's light goes through the same curve. Against Godot's AgX with the strength turned up after it (1.45): lit colours stay soft and pale
+// instead of loud, shade keeps its colour. x = scene light, exposed (0.18 = middle grey)
+vec3 garden_film(vec3 x) {
+	x *= P.f1.rgb * exp2(P.f0.y);
+	float l = dot(x, LUMA);
+	x = max(l + (x - l) * P.f0.w, vec3(0.0)) + vec3(0.0035, 0.0042, 0.0077);            // a breath of blue in the deepest shade
+	float lo = max(dot(x, vec3(0.25, 0.6, 0.15)), 1e-6);
+	vec3 y = P.f1.w * x / lo * (lo * (1.0 + lo / 25.0) / (1.0 + lo)) + (1.0 - P.f1.w) * (x * (1.0 + x / 25.0) / (1.0 + x));
+	return clamp(0.18 * pow(clamp(y, vec3(1e-6), vec3(1.0)) / 0.18, vec3(P.f0.z)), vec3(0.0), vec3(1.0));   // display light
+}
+vec3 to_srgb(vec3 c) { return mix(1.055 * pow(max(c, vec3(1e-9)), vec3(1.0 / 2.4)) - 0.055, 12.92 * c, lessThan(c, vec3(0.0031308))); }
+vec3 to_linear(vec3 c) { return mix(pow((max(c, vec3(0.0)) + 0.055) / 1.055, vec3(2.4)), c / 12.92, lessThan(c, vec3(0.04045))); }
+// Godot 4.7's own AgX (tonemap.glsl, allenwp curve; white 16.29) and picture contrast and strength after it, for the way between the two films
+vec3 godot_film(vec3 x) {
+	const mat3 IN = mat3(0.544814746488245, 0.140416948464053, 0.0888104196149096, 0.373787398372697, 0.754137554567394, 0.178871756420858, 0.0813978551390581, 0.105445496968552, 0.732317823964232);
+	const mat3 OUT = mat3(1.96488741169489, -0.299313364904742, -0.164352742528393, -0.855988495690215, 1.32639796461980, -0.238183969428088, -0.108898916004672, -0.0270845997150571, 1.40253671195648);
+	x = IN * max(x * P.a0.x, vec3(0.0));
+	float k = P.a0.y, m = pow(0.18, k), ta = (1.0 / 0.18 - 1.0) * m, sl = k * pow(0.18, k - 1.0) * ta / ((m + ta) * (m + ta)), w = (16.29 - 0.18) * (16.29 - 0.18) / 0.82 * sl;
+	vec3 s = sl * (x - 0.18); s = s * (1.0 + (x - 0.18) / w) / (1.0 + s / 0.82) + 0.18;
+	vec3 t = pow(x, vec3(k)); t = t / (t + ta);
+	vec3 y = to_srgb(max(OUT * min(mix(s, t, lessThan(x, vec3(0.18))), vec3(1.0)), vec3(0.0)));
+	y = mix(vec3(0.5), y, P.a0.z);
+	return to_linear(clamp(mix(vec3(dot(y, vec3(0.33333))), y, P.a0.w), vec3(0.0), vec3(1.0)));
 }
 
 void main() {
@@ -231,6 +260,7 @@ void main() {
 			g *= exp2(P.p6.y * w) * st;
 			g.g *= 1.0 - P.p8.z * w;
 		}
+		if (P.f0.x > 0.0) g = mix(godot_film(g), garden_film(g), P.f0.x);
 		imageStore(color_out, px, vec4(g, 1.0)); return;
 	}
 
