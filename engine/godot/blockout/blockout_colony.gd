@@ -35,12 +35,18 @@ var flow := Vector3(-1, 0, 0)            # they face into the water
 var _mm: MultiMesh
 var _t := 0.0
 var _placed := false
+var dim := 0.06                          # glow: how bright a point is before it knows her
+var late := 0.0                          # glow: trust at which the first point comes up (0 = at once)
+var throw := 0.0                         # glow: light it throws on things (0 = none), against the eye's exposure in the dark
+var _lamp: OmniLight3D
+var known := 0.0                         # glow: trust, eased
 var _ph := PackedFloat32Array()
 
 func setup(k: String, homes: PackedVector3Array, covers: PackedVector3Array, seed_: int, opts := {}) -> void:
 	kind = k; cover = covers
 	species = opts.get("species", species); label = opts.get("label", label); size = float(opts.get("size", size))
 	flow = opts.get("flow", flow); doing = opts.get("doing", doing); second = opts.get("second", second)
+	dim = float(opts.get("dim", dim)); late = float(opts.get("late", late)); throw = float(opts.get("throw", throw))
 	sim.setup(homes, seed_, opts.get("params", {}))
 	var r := RandomNumberGenerator.new(); r.seed = seed_ + 7
 	for i in homes.size(): _ph.append(r.randf() * TAU)
@@ -60,6 +66,8 @@ func _ready() -> void:
 	for h in sim.home: box = box.expand(h)
 	mi.custom_aabb = box.grow(2.0)
 	add_child(mi)
+	if kind == "glow" and throw > 0.0:
+		_lamp = OmniLight3D.new(); _lamp.light_color = Color(0.45, 0.90, 1.0); _lamp.omni_range = 9.0; _lamp.light_specular = 0.2; _lamp.light_intensity_lumens = 0.0; _lamp.shadow_enabled = false; _lamp.top_level = true; add_child(_lamp); _lamp.global_position = sim.middle + Vector3.UP * 0.3
 	_draw_all()
 
 func plug_tick(dt: float, services) -> void:
@@ -82,11 +90,18 @@ func plug_tick(dt: float, services) -> void:
 	if not sim.bed.is_empty() and (_n + get_index()) % 30 == 0:
 		abed = kind != "glow" and sim._day_max() <= 0.0
 		for i in sim.n: if sim.out[i] > 0.001: abed = false; break
+	if kind == "glow": settle(dt)
+	if _lamp != null: _lamp.light_intensity_lumens = throw * shine() / maxf(WorldRoot.live_exposure, 1e-9); _lamp.visible = shine() > 0.01
 	bond = lerpf(bond, 1.0 if second != "" and sim.trust > BOND else 0.0, 1.0 - exp(-0.9 * dt))
 	_busy = lerpf(_busy, 1.0 if guest_here else 0.0, 1.0 - exp(-1.2 * dt))
 	var off: float = a.pos.distance_to(sim.middle) - sim.spread if a != null else 0.0
 	var every := 4 if off > DRAW_FULL else 2 if off > DRAW_HALF else 1      # from afar a 15 Hz sway is not seen, nor 30 Hz from ten metres
 	if (_n + get_index()) % every == 0: _draw_all()      # not all of them on the same tick
+
+## glow: how much of it is alight, 0..1
+func shine() -> float: return sim.out_share() * smoothstep(late, late + (1.0 - late) * 0.9, known)
+## its light follows what it makes of her within a second, not in one step
+func settle(dt: float) -> void: known = move_toward(known, sim.trust, 1.1 * dt)
 
 func observe_subject(eye: Vector3, fwd: Vector3) -> Dictionary:
 	if eye.distance_to(sim.middle) > sim.spread + 32.0: return {}
@@ -108,9 +123,9 @@ func _draw_all() -> void:
 			var b := Basis(Vector3.UP, yaw + 0.5 * sin(ph * 3.0) * (1.0 - bond) + turn) * Basis(Vector3.RIGHT, (0.10 * sin(_t * 1.1 + ph) + 0.10 * bond * sin(_t * 2.3 + ph)) * o)
 			_mm.set_instance_transform(i, Transform3D(b.scaled(Vector3.ONE * (0.8 + 0.4 * fmod(ph, 1.0))), h + Vector3(0, (0.30 * bond * o - (1.0 - o) * 1.25) * size, 0)))
 		elif kind == "glow":  # a dim point; as she stays they come up one after another, and ripple
-			var up := clampf(sim.trust * 1.6 - 0.6 * fmod(ph, 1.0), 0.0, 1.0)
+			var up := clampf(maxf(0.0, known - late) / (1.0 - late) * 1.6 - 0.6 * fmod(ph, 1.0), 0.0, 1.0)
 			if not _placed: _mm.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ONE * size * (0.7 + 0.6 * fmod(ph * 3.0, 1.0))), h))      # they never move
-			_mm.set_instance_custom_data(i, Color(o * (0.06 + 0.94 * up) * (0.8 + 0.2 * sin(_t * 0.8 + h.x * 0.35 + h.z * 0.25)), fmod(ph, 1.0), 0, 0))
+			_mm.set_instance_custom_data(i, Color(o * (dim + (1.0 - dim) * up) * (0.8 + 0.2 * sin(_t * 0.8 + h.x * 0.35 + h.z * 0.25)), fmod(ph, 1.0), 0, 0))
 		elif kind == "rest":  # nose to the current on the sand; it lifts its head as it wakes, then goes
 			var go: Vector3 = cover[i] - h; var ya := yaw + 0.5 * sin(ph * 3.0)
 			if o < 0.98: ya = lerp_angle(ya, atan2(-go.x, -go.z), smoothstep(0.0, 0.35, 1.0 - o))

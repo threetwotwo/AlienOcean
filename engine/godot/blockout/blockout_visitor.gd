@@ -49,8 +49,9 @@ func _carry() -> void:
 	var lean := Basis(Vector3.BACK, pose * (0.55 + 0.45 * sin(t * 0.7))) if rolls else Basis(Vector3.RIGHT, 0.42 * pose) * Basis(Vector3.BACK, 0.16 * pose * sin(t * 0.5))
 	global_transform = Transform3D(Basis(x, x.cross(f), -f) * lean, brain.pos + (Vector3(0, -60, 0) if away else Vector3.ZERO))
 	velocity = Vector3.ZERO if away else brain.vel
-	if species != "": _swim(t)
+	if species != "": _swim(_beat())
 
+func _beat() -> float: return t         # how far its stroke has gone
 func holdable() -> bool: return brain.holdable()
 
 func observe_subject(_eye: Vector3, _fwd: Vector3) -> Dictionary:
