@@ -4,6 +4,14 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## The grey veil is off the garden, and large calm ripples stand over it (23 Dec, "Perfect the lagoon water and light")
+- Blind round 9 was a draw. Both judges named the same two faults on ours: "a grey-teal veil over the whole picture" and no visible surface overhead.
+- The veil: a table of brightness by distance beside Blender's picture showed our darkest shade 6 to 7 L* too light within 3 m of the eye, just what the haze of those first metres adds. "clear" (AO_CLEAR_M), metres: a level may ask that all its haze comes in with distance from the eye, as the lagoon's silt already did. An art choice, labelled so: water does not know where the eye is. Test: tests/test_clear_near.gd (a black board 2 m away goes from L* 29 to 11, the open water stays within 5).
+- The surface: at 9 m it lies behind 20 m of water, so the garden thread moved the garden up to 6 m. Its ripples were fine because the lagoon's breeze has crossed only 1 km of water. "wind", "fetch" and "slick" give a level its own sea; 4 m/s over 20 km with the finest ripples calmed makes large calm patches. The drawn waves, their light and the currents under them all take it (test_level_light.gd T5). Nothing is painted.
+- "film_blue" (AO_LOOK_FILM_BLUE) and "film_contrast" (AO_LOOK_FILM_CON): the film's white balance and contrast as a level's settings. 6 m of water leaves the sun yellower than 9 m; 1.16 makes white sand white again.
+- Rays past the reef's edge now thin their silt near the eye as rays over the sand do (they skipped it).
+- The lagoon asks for none of this.
+
 ## Shade gets the sand's light in full, and the garden's water is clearer (23 Dec, "Perfect the lagoon water and light")
 - Two blind judges on the garden key frame: shade "reads grey-green", the water overhead is plain blue, yellows are acid. Three causes, found by drawing sun, sky, bounced light and the water's own light one at a time.
 - Grey shade: a level's stronger sun ("sun": {"base"}) lit the sand but not the light the sand throws back up. Now all bounced light knows that sun (SunMap.base(), read by WorldRoot: sand, reef light, floor map, the water's lit floor). Test: tests/test_level_light.gd T4. A level at 1 (the lagoon) draws as before.
