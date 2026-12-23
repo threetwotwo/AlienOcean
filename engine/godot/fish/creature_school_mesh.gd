@@ -153,7 +153,7 @@ static func load_species(species: String, look := {}) -> Dictionary:
 				var key: String = String(mat.resource_name) if mat and mat.resource_name != "" else "surf"
 				if not groups.has(key):
 					groups[key] = {"v": PackedVector3Array(), "n": PackedVector3Array(), "t": PackedFloat32Array(),
-						"uv": PackedVector2Array(), "idx": PackedInt32Array(), "col": PackedColorArray(), "c0": PackedByteArray(), "c1": PackedByteArray(), "c2": PackedByteArray(), "src": mat}
+						"uv": PackedVector2Array(), "idx": PackedInt32Array(), "col": PackedColorArray(), "c0": PackedByteArray(), "c1": PackedByteArray(), "c2": PackedByteArray(), "c3": PackedByteArray(), "src": mat}
 				var g: Dictionary = groups[key]
 				var arr := m.surface_get_arrays(si)
 				var base: int = g.v.size()
@@ -162,7 +162,7 @@ static func load_species(species: String, look := {}) -> Dictionary:
 				var ts = arr[Mesh.ARRAY_TANGENT]
 				var uvs = arr[Mesh.ARRAY_TEX_UV]
 				var cs = arr[Mesh.ARRAY_COLOR]   # G = 1 - a back or belly fin's share of the body's sway (maker rig.median_sway)
-				_head_weights(nd, arr, g.c0, g.c1); if key.begins_with("fins"): _fan_weights(nd, arr, g.c2)
+				_head_weights(nd, arr, g.c0, g.c1); if key.begins_with("fins"): _fan_weights(nd, arr, g.c2); _fold_weights(nd, arr, g.c3, out.swim.get("fin_fold", {}), bl)
 				var xf: Transform3D = nd.transform
 				for k in vs.size():
 					var p: Vector3 = xf * vs[k]
@@ -206,6 +206,7 @@ static func load_species(species: String, look := {}) -> Dictionary:
 				arr2[Mesh.ARRAY_CUSTOM0] = g.c0; arr2[Mesh.ARRAY_CUSTOM1] = g.c1
 				fmt = (Mesh.ARRAY_CUSTOM_RGBA8_UNORM << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT) | (Mesh.ARRAY_CUSTOM_RGBA8_UNORM << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT)
 				if g.c2.size() == g.c0.size() and strokes is Dictionary and not strokes.is_empty(): arr2[Mesh.ARRAY_CUSTOM2] = g.c2; fmt |= Mesh.ARRAY_CUSTOM_RGBA8_UNORM << Mesh.ARRAY_FORMAT_CUSTOM2_SHIFT
+				if key.begins_with("fins") and out.swim.has("fin_fold"): arr2[Mesh.ARRAY_CUSTOM3] = g.c3; fmt |= Mesh.ARRAY_CUSTOM_RGBA_HALF << Mesh.ARRAY_FORMAT_CUSTOM3_SHIFT
 			am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr2, [], {}, fmt)
 			# the near level's fins bring their own map, as fine as its skin (maker export_glb, fin_near_*). Under the shared name they were drawn with the school's
 			# 200-400 px atlas from the day that map was made (23 Dec): smeared rays, and the skin's scales on the fins' roots never seen in the game
@@ -213,6 +214,7 @@ static func load_species(species: String, look := {}) -> Dictionary:
 			if not mats.has(mk): mats[mk] = _material(g.src, out.swim, look, dir_of(species)); head_uniforms(mats[mk], out.swim, bl)
 			if out.swim.has("head_motion") and mats[mk].get_shader_parameter("who_on") == null: who_uniforms(mats[mk], g.src)
 			if strokes is Dictionary and key.begins_with("fins") and out.swim.has("head_motion"): fan_uniforms(mats[mk], strokes)
+			if key.begins_with("fins") and out.swim.has("head_motion") and out.swim.has("fin_fold"): mats[mk].set_shader_parameter("fold_on", 1.0)
 			if key == "eye" and out.swim.has("head_motion"): mats[mk].set_shader_parameter("eye_gaze", EYE_GAZE)
 			am.surface_set_material(am.get_surface_count() - 1, mats[mk])
 		out.meshes.append(am)
@@ -265,6 +267,19 @@ static func _fan_weights(nd: MeshInstance3D, arr: Array, c2: PackedByteArray) ->
 			var q: int = slot[bones[per * k + j]]
 			if q >= 0: w[q] += ws[per * k + j]
 		for q in 4: c2[a + 4 * k + q] = roundi(255.0 * w[q])
+
+## How the back fins, the belly's and the tail fold (maker cage/fin_fold.py, extras fin_fold): each point's own hinge (x, y, this mesh's frame), how far it turns about
+## it when its fin lies down (rad, counterclockwise seen from +z), and which drive it answers: 0 spiny back fin .. 1 soft back fin, 2 belly, 3 tail; four half floats.
+## Where a spiny and a soft back fin meet at one ray (seam_m), the last web of the spiny part goes over from the one drive to the other.
+static func _fold_weights(nd: MeshInstance3D, arr: Array, c3: PackedByteArray, folds: Dictionary, bl: float) -> void:
+	var n: int = arr[Mesh.ARRAY_VERTEX].size(); var a := c3.size(); c3.resize(a + 8 * n); var uv2 = arr[Mesh.ARRAY_TEX_UV2]; var cs = arr[Mesh.ARRAY_COLOR]
+	var nm := String(nd.name); var f: Dictionary = folds.get(nm.substr(nm.find("_") + 1), {})
+	if f.is_empty() or uv2 == null or cs == null or bl <= 0.0: return
+	var ch := float(f.channel); var seam: Array = f.get("seam_m", []); var mid := float(f.get("middle_m", 0.0))
+	for k in n:
+		var h: Vector2 = uv2[k]; var turn: float = (1.0 - cs[k].a) * PI * float(f.way) * (-signf(h.y - mid) if ch > 2.5 else 1.0); var c := ch
+		if seam.size() == 2: c = smoothstep(0.0, 1.0, 1.0 - (float(seam[0]) - h.x) / float(seam[1]))
+		c3.encode_half(a + 8 * k, 0.5 - h.x / bl); c3.encode_half(a + 8 * k + 2, h.y / bl); c3.encode_half(a + 8 * k + 4, -turn); c3.encode_half(a + 8 * k + 6, c)      # (the fish is turned about: its snout points to +x here)
 
 ## Which of `names` each bone the skin binds is (-1 = none of them).
 static func _slots(nd: MeshInstance3D, names: Dictionary) -> PackedInt32Array:

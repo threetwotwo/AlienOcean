@@ -375,6 +375,14 @@ void fan_pose(inout vec3 V, inout vec3 N, inout vec3 T, vec4 w, vec4 d, float la
 	N = normalize(N); T = normalize(T);
 }
 
+// The back fins, the belly's and the tail rise and fold (23 Dec, Gary: "Fins need their bases too"; maker cage/fin_fold.py): CUSTOM3 = each point's own ray's hinge (x, y), its turn
+// when the fin lies down (rad), and its drive: 0 spiny back fin .. 1 soft back fin, 2 belly, 3 tail. How far, head_motion.gd says (a fifth set of rows: 0 as it stands, 1 folded, below 0 raised).
+uniform float fold_on = 0.0;
+
+void fold_pose(inout vec3 V, inout vec3 N, inout vec3 T, vec4 w, vec4 d) {
+	turn2(V, N, T, w.xy, w.z * (w.w < 1.5 ? mix(d.x, d.y, clamp(w.w, 0.0, 1.0)) : w.w < 2.5 ? d.z : d.w));
+}
+
 // Every fish its own (core/m36_individual, creature_school_mesh.gd who_table): one number a fish, two rows of four. Its build is laid on last, over whatever the head
 // and the fins are doing; its coat in fragment(), all of it worked out from the species' one map.
 uniform float who_on = 0.0;
@@ -427,6 +435,7 @@ void vertex() {
 			vec4 fd = texelFetch(head_tex, ivec2(INSTANCE_ID, head_row + 15), 0);
 			if (fd.x + fd.y + fd.z > 0.0 || build.z != 0.0) { vec3 fv = VERTEX, fn = NORMAL, ft = TANGENT; fan_pose(fv, fn, ft, CUSTOM2, fd, build.z); VERTEX = fv; NORMAL = fn; TANGENT = ft; }
 		}
+		if (fold_on > 0.5) { vec3 fv = VERTEX, fn = NORMAL, ft = TANGENT; fold_pose(fv, fn, ft, CUSTOM3, texelFetch(head_tex, ivec2(INSTANCE_ID, head_row + 20), 0)); VERTEX = fv; NORMAL = fn; TANGENT = ft; }
 		if (who_on > 0.5) { vec3 wv = VERTEX; who_build(wv, rest, build); VERTEX = wv; }
 	}
 	cs_back = smoothstep(back_lo, back_hi, normalize(NORMAL).y) * countershade;

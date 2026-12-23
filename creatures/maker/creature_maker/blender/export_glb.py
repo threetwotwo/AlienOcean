@@ -277,12 +277,25 @@ body.data.materials[INT_IDX] = int_m
 for m_ in (body_m, fin_m, int_m):
     try: m_.node_tree.nodes['Principled BSDF'].inputs['IOR'].default_value = 1.33
     except Exception: pass
-def colour0(ob, vals, sway=None, back=None):      # R fin thickness, G 1 - a back or belly fin's share of the body's sway (rig.median_sway; 1 = none), B 1 - how far back of its ray's root it lies (s, body lengths)
-    ca = ob.data.color_attributes.new('Col', 'FLOAT_COLOR', 'POINT')
-    ca.data.foreach_set('color', np.repeat(np.stack([vals, np.ones_like(vals) if sway is None else 1 - sway, np.ones_like(vals) if back is None else 1 - back, np.ones_like(vals)], -1), 1, 0).ravel())
+def colour0(ob, vals, sway=None, back=None, fold=None):      # R fin thickness, G 1 - a back or belly fin's share of the body's sway (rig.median_sway; 1 = none), B 1 - how far back of its ray's root it lies (s, body lengths)
+    # fold (hinge, turn): A 1 - how far it turns when its fin folds (of half a turn; 1 = not at all), TEXCOORD_1 its ray's hinge (x, y, metres): cage/fin_fold.py
+    ca = ob.data.color_attributes.new('Col', 'FLOAT_COLOR', 'POINT'); one = np.ones_like(vals)
+    ca.data.foreach_set('color', np.stack([vals, one if sway is None else 1 - sway, one if back is None else 1 - back, one if fold is None else 1 - np.abs(fold[1]) / np.pi], -1).ravel())
     ob.data.color_attributes.active_color = ca
+    if fold is not None:
+        me = ob.data; uv = np.stack([fold[0][:, 0] * S, 1 - fold[0][:, 1] * S], -1); li = np.empty(len(me.loops), int); me.loops.foreach_get('vertex_index', li)      # (the exporter turns v over)
+        me.uv_layers.new(name='FinHinge').data.foreach_set('uv', uv[li].ravel()); me.uv_layers.active_index = 0
 sway_of = lambda c, k: (RIG.median_sway(c, k, swim_clip.MED_GAIN), np.clip((np.asarray(c['fins'][k]['V'], float)[:, 0] - RIG.median_root(c, k)) / C['xend'], 0, 1))
 colour0(body, np.ones(len(body.data.vertices)))
+from creature_maker.cage import fin_fold as FOLD      # noqa: E402
+from creature_maker.form import Form as _Form         # noqa: E402
+_FO = _Form(_rec0); FOLDS = FOLD.folds(C, _FO)
+def fold_of(k, V, S_=None):
+    """the fold's hinge and turn at a fin's points: through their shares S_ of the card's, or the nearest of the card's (the first ones are the card's own)."""
+    d = FOLDS.get(k)
+    if d is None: return None
+    if S_ is None: i = np.argmin(((np.asarray(V, float)[:, None] - np.asarray(C['fins'][k]['V'], float)[None]) ** 2).sum(-1), 1); return d['hinge'][i], d['turn'][i]
+    return S_ @ d['hinge'], S_ @ d['turn']
 fin_obs = {}
 FOOT_TURN = 0.4      # DEFAULT, ESTIMATE: a side fin's facing leaves the body's own over this share of its rays
 
@@ -320,7 +333,7 @@ CM = dict(C, fins=FINS_M)
 for k, f in FINS_M.items():
     fv = np.array(f['V']); fuv = np.array(f['UV'])
     fin_obs[k] = mesh_obj('fin_' + k, fv, f['F'], [[fuv[i] for i in q] for q in f['F']], fin_m, normals=foot_normals(k, fv, f))
-    colour0(fin_obs[k], 1 - 0.85 * np.array(f['T']), *(sway_of(CM, k) if f.get('median') else ()))   # COLOR_0 R = fin thickness (FUNDAMENTALS: fish exports), root 1 -> edge 0.15
+    colour0(fin_obs[k], 1 - 0.85 * np.array(f['T']), *(sway_of(CM, k) if f.get('median') else (None, None)), fold_of(k, fv))   # COLOR_0 R = fin thickness (FUNDAMENTALS: fish exports), root 1 -> edge 0.15
 
 # eyes: two small shells an eye, made with the cage (cage/eye.py shell_meshes: the iris with its pupil and the lens's dome, the
 # cornea), laid on the rim as built. The look is in the maps (eye_look/maps.py, written by the build): iris pigment from the old iris
@@ -398,7 +411,7 @@ fin_cards = {}
 for k, f in C['fins'].items():
     fv = np.array(f['V']); fuv = np.array(f['UV'])
     fin_cards[k] = mesh_obj('fincard_' + k, fv, f['F'], [[fuv[i] for i in q] for q in f['F']], fin_m, normals=foot_normals(k, fv, f)); fin_cards[k].hide_render = True
-    colour0(fin_cards[k], 1 - 0.85 * np.array(f['T']), *(sway_of(C, k) if f.get('median') else ())); rigging.bind_groups(fin_cards[k], rig, RIG.fin_groups(C, k))
+    colour0(fin_cards[k], 1 - 0.85 * np.array(f['T']), *(sway_of(C, k) if f.get('median') else (None, None)), fold_of(k, fv)); rigging.bind_groups(fin_cards[k], rig, RIG.fin_groups(C, k))
 # far LODs' eyes: one flat disc an eye on the rim plane (16 triangles), coloured from the atlas' eye patch, in place of the three shells
 eye_discs = []
 for e in C['eyes']:
@@ -482,6 +495,7 @@ def head_frames(name):
     return out
 for _n in HC.CLIPS:
     rigging.key_clip(rig, _n, head_frames(_n), FPS); SW['extras']['clips'][_n] = dict(seconds=round(HC.length(_n), 5), loop=False)
+SW['extras']['fin_fold'] = {k_: dict(channel=d_['channel'], way=d_['way'], room_deg=[round(v_, 1) for v_ in d_['room']], **({'seam_m': [round(v_ * S, 6) for v_ in d_['seam']]} if 'seam' in d_ else {}), **({'middle_m': round(d_['middle'] * S, 6)} if 'middle' in d_ else {})) for k_, d_ in FOLDS.items()}      # what the game's fold_pose needs beside each point's own hinge and turn
 SW['extras']['head_motion'] = HC.extras(REC, BL, HEAD_FAR, S)
 SW['extras']['clips']['gape']['peak_deg'] = GAPE_CLIP; SW['extras']['clips']['flare']['peak_deg'] = FLARE_CLIP
 SW['extras']['clips']['gape']['peak_rule'] = SW['extras']['clips']['flare']['peak_rule'] = 'min(real angle, SR1_safe): the clip never opens past the clean stress-test range'
@@ -636,7 +650,7 @@ from creature_maker.cage import near as NEARL
 from creature_maker.face import Face
 from creature_maker.form import Form
 _t = _t_mod.time(); _uvl = body.data.uv_layers['UV0'].data
-NR = NEARL.build(dict(C, uv=[[tuple(_uvl[li].uv) for li in p_.loop_indices] for p_ in body.data.polygons]), V, (_FO := Form(REC)), Face(_FO))    # (the lining's UVs are the interior slot's)
+NR = NEARL.build(dict(C, uv=[[tuple(_uvl[li].uv) for li in p_.loop_indices] for p_ in body.data.polygons]), V, _FO, Face(_FO))    # (the lining's UVs are the interior slot's)
 NEAR_FILES = ('near_base.png', 'near_normal.png', 'near_orm.png')
 _nv = np.load(os.path.join(OUT, 'body_mask.npy'))[::-1]
 if _nv.shape[0] != RES: _nv = np.asarray(_I.fromarray(_nv.astype(np.uint8) * 255).resize((RES, RES))) > 127
@@ -683,10 +697,15 @@ for _t0 in tooth_obs:
 from creature_maker.cage import near_fins as NEARF
 _nfo = []
 _skin = np.array(sorted({v for q, t in zip(C['faces'], C['ftag']) if t == 'body' for v in q}))
-_NF = NEARF.build(C, body=(V[_skin], Z['VN'][_skin]))
+_NF = NEARF.build(C, body=(V[_skin], Z['VN'][_skin]), form=_FO)
+# ... the back and belly fins stand in a foot of flesh (cage/fin_foot.py): the skin climbs their rays
+from creature_maker.cage import fin_foot as FOOTF
+_FEET = FOOTF.build(C['fins'], _NF, _FO)
 for k, f in _NF.items():
-    _card = C['fins'][k]; _o = mesh_obj('finnear_' + k, f['V'], f['F'], [[f['UV'][i] for i in q] for q in f['F']], fin_m, normals=foot_normals(k, f['V'], f)); _nfo.append(_o)
-    colour0(_o, f['S'] @ (1 - 0.85 * np.array(_card['T'])), *([f['S'] @ np.asarray(a_, float) for a_ in sway_of(C, k)] if _card.get('median') else ()))
+    _card = C['fins'][k]; _nn = foot_normals(k, f['V'], f); _ft = _FEET.get(k)
+    if _ft: f.update(F=f['F'] + [[i + len(f['V']) for i in q] for q in _ft['F']], V=np.vstack([f['V'], _ft['V']]), UV=np.vstack([f['UV'], _ft['UV']]), S=FOOTF.vstack([f['S'], _ft['S']]).tocsr()); _nn = np.vstack([_nn, _ft['N']])
+    _o = mesh_obj('finnear_' + k, f['V'], f['F'], [[f['UV'][i] for i in q] for q in f['F']], fin_m, normals=_nn); _nfo.append(_o)
+    colour0(_o, f['S'] @ (1 - 0.85 * np.array(_card['T'])), *([f['S'] @ np.asarray(a_, float) for a_ in sway_of(C, k)] if _card.get('median') else (None, None)), fold_of(k, None, f['S']))
     rigging.bind_groups(_o, rig, {n_: f['S'] @ np.asarray(w_, float) for n_, w_ in RIG.fin_groups(C, k).items()})
 NEAR_OBS = [near_ob, rig] + _nfo + (dome_obs or eye_obs) + organ_obs + _teeth; _np = os.path.join(OUT, 'fish_near.glb')
 
@@ -701,6 +720,8 @@ if LK:
     _rd = lambda n_: np.asarray(_I.open(os.path.join(OUT, n_))).astype(float); _sm = [_rd(n_)[..., :3] for n_ in NEAR_FILES]; _fg = ('fin_near_base.png', 'fin_near_normal.png', 'fin_near_orm.png'); _fm = [_rd(n_) for n_ in _fg]
     for k in ('pectoral_L', 'pelvic_L', 'caudal'):
         if k in _NF: _fm, _ = NEARF.root_skin(_NF[k], _sk, _fm, _sm, bands=[(b_[0](_FO), b_[3]) for b_ in NEARF.FINS._run_on(REC)] if k == 'caudal' else ())
+    for k, _ft in _FEET.items():
+        _fm, _ = NEARF.root_skin(dict(V=_ft['look'], F=_ft['F1'], UV=_ft['UV'][:_ft['one']], free=NEARF.ROOT_SKIN[1] * _ft['bare'] ** 1.3, cols=_ft['one'], rows=1, flesh=FOOTF.FLESH), _sk, _fm, _sm, bands=[(b_[0](_FO), b_[3]) for b_ in NEARF.FINS._run_on(REC)])
     for _g, _m in zip(_fg, _fm): _I.fromarray(np.clip(_m + 0.5, 0, 255).astype(np.uint8)).save(os.path.join(OUT, _g))
     for _f, _g in zip(FIN_FILES, _fg):
         _im = image(_g[:-4], _g, _g != 'fin_near_base.png')

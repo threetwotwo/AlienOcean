@@ -426,12 +426,12 @@ func _draw(alpha: float) -> void:
 		mm.set_instance_transform(k, xf)
 		mm.set_instance_custom_data(k, cd)
 		var acts: bool = head != null and (lod == 0 or lod == 3)      # further off a mouth is under a few pixels
-		if head != null: head.put(lod, k, head.now(i) if acts else Color(0, 0, 0, 0)); head.put_gaze(lod, k, head.gaze(i) if acts else Color(0, 0, 0, 0)); head.put_light(lod, k, head.light(i), i); head.put_fins(lod, k, head.fins(i, look_u[i], _swim_ph[i], look_bend[i]) if acts else Color(0, 0, 0, 0))
+		if head != null: head.put(lod, k, head.now(i) if acts else Color(0, 0, 0, 0)); head.put_gaze(lod, k, head.gaze(i) if acts else Color(0, 0, 0, 0)); head.put_light(lod, k, head.light(i), i); head.put_fins(lod, k, head.fins(i, look_u[i], _swim_ph[i], look_bend[i]) if acts else Color(0, 0, 0, 0)); head.put_unpaired(lod, k, head.unpaired_now(i, look_u[i], look_bend[i]))
 		counts[lod] = k + 1
 		blo[lod] = (blo[lod] as Vector3).min(pos); bhi[lod] = (bhi[lod] as Vector3).max(pos); rmax = maxf(rmax, r)
 		if lod_d < 2 and sm != null and px >= shadow_px:
 			sm.set_instance_transform(ns, xf); sm.set_instance_custom_data(ns, cd)
-			if head != null: head.put(4, ns, head.now(i) if acts else Color(0, 0, 0, 0)); head.put_light(4, ns, 1.0, i); head.put_fins(4, ns, head.fins(i, look_u[i], _swim_ph[i], look_bend[i]) if acts else Color(0, 0, 0, 0))
+			if head != null: head.put(4, ns, head.now(i) if acts else Color(0, 0, 0, 0)); head.put_light(4, ns, 1.0, i); head.put_fins(4, ns, head.fins(i, look_u[i], _swim_ph[i], look_bend[i]) if acts else Color(0, 0, 0, 0)); head.put_unpaired(4, ns, head.unpaired_now(i, look_u[i], look_bend[i]))
 			ns += 1; slo = slo.min(pos); shi = shi.max(pos)
 	if head != null: head.flush()
 	for lod in mms.size():
