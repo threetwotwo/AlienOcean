@@ -20,7 +20,7 @@ var label := "Garden eels"
 var size := 0.7                          # m: how far an eel stands out of the sand / how high the fish hang over their coral
 var cover := PackedVector3Array()        # where each one hides (fish: a point inside the coral)
 var doing := "feeding"
-var tint := []                           # glow: [r, g, b] of all its points, so that one door is told from another; [] = blue with some green
+var tint := []                           # glow: [r, g, b] of all its points, so that one door is told from another (0.05 at most: brighter reads white); [] = blue with some green
 var second := ""                         # what it does once it knows her; "" = nothing more to see
 const BOND := 0.6
 const DRAW_FULL := 22.0                  # m from its edge: beyond this it is drawn 15 times a second
