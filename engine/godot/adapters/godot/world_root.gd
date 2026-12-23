@@ -166,10 +166,11 @@ const AGX_CON := 1.25
 ## toward and from the sun (1 = as they lie), "motes" and "motes_far" how bright the drifting specks are, within 2.5 m of the eye
 ## and beyond (1 = as they were set; far: 0 = none), "net" and "net_to" the ripples' light net on
 ## the ground: its strength (0 = as it falls) and how many metres from the eye it is seen, "film" and "film_ev" see LOOK_FILM,
+## "veil" the share of every point's light that spreads softly round it (0 = none, 0.1 = a gentle glow; look/agx_post.glsl),
 ## "whole_sky" the colour of the light in shade: 1 = the whole sky's over the sea (true), 0 = the deep blue straight up, "fill" the share of the sky's light that enters the water (1 = true)
 const LEVEL_WATER := {"depth": "", "cdom": "AO_CDOM", "contrast": "AO_FILM_CON", "strength": "AO_FILM_SAT", "warmth": "AO_SUNNY_WARM", "bounce": "AO_BOUNCE_WARM", "eye": "AO_FLOOR_EYE", "glow": "AO_SUNNY_GLOW", "whole_sky": "AO_SKY_HUE_IRR", "fill": "AO_SKY_FILL", "film": "AO_LOOK_FILM", "film_ev": "AO_LOOK_FILM_EV",
 	"silt": "AO_SCAT", "red": "AO_VIEW_RED", "ev": "", "net": "AO_CAUS_GAIN", "net_to": "", "sand": "AO_SAND_K", "sand_slope": "AO_SAND_SLOPE",
-	"motes": "", "motes_far": "AO_SNOW_FAR"}
+	"motes": "", "motes_far": "AO_SNOW_FAR", "veil": "AO_VEIL"}
 static var level_water := {}
 var _lw := 0                # which level's water this world runs on now, 0 = its own
 var _lw_own := []           # ... and what it had before: [floor_y, cdom]
@@ -216,6 +217,7 @@ static var FILM_SAT := _envf("AO_FILM_SAT", 1.45)
 ## "film_ev": stops}. With it "contrast" and "strength" (Godot's film) no longer count: the film has its own
 static var LOOK_FILM := _envf("AO_LOOK_FILM", 0.0)
 static var LOOK_FILM_EV := _envf("AO_LOOK_FILM_EV", 0.0)
+static var VEIL := _envf("AO_VEIL", 0.0)
 ## The same finish above the water in full sun (22 Dec): the lagoon from above was grey and most of a stop too dark, its sky grey to the horizon (Gary 28 Nov:
 ## "horizon seems off, very grey"). FILM_AIR = its share there, AIR_EV = stops more light on the picture. SKY_BLUE = an art gain: each colour's share of the
 ## clear sky's light to this power, because the curve greys what it brightens (1 = the air model's own). All go by the direct sun and its height, so the
@@ -868,6 +870,7 @@ func apply(cam_y: float) -> Dictionary:
 	env.tonemap_agx_contrast = lerpf(AGX_CON, of_level("contrast", FILM_CON), film)
 	if env.adjustment_enabled or agx_fx.film > 0.0:
 		env.adjustment_saturation = lerpf(SOFT_GLOW.adjustment_saturation, of_level("strength", FILM_SAT), film) * (1.0 - storm_desat * float(st.overcast) * float(st.overcast)) * (1.0 - night_desat * nw)
+	agx_fx.veil = of_level("veil", VEIL) * clampf((water_y - cam_y) / UNDER_WHITE_FADE_M, 0.0, 1.0) if under and interior_lux <= 0.0 else 0.0
 	_look_film(of_level("film", LOOK_FILM) * _sunny if under and interior_lux <= 0.0 and tonemap == "godot" else 0.0)
 	if interior_lux > 0.0:
 		# indoors (a gallery, a room in Haven): the eye meters the room's own light, not the sky outside (sandbox thread,

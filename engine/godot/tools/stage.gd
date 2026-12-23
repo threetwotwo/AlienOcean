@@ -35,7 +35,7 @@ var schools: Array[FishSchool] = []
 static func _env(k: String, d := "") -> String: return OS.get_environment(k) if OS.get_environment(k) != "" else d
 
 func _initialize() -> void:
-	root.size = Vector2i(int(_env("W", "960")), int(_env("HH", "540"))); root.use_taa = true
+	root.use_taa = true
 	variants = WaterLevers.parse(_env("BOX", "new"))
 	wr = WorldRoot.new(); root.add_child(wr); wr.hours = float(_env("HOURS", "12")); wr.tide_on = false
 	root.add_child(cam); wr.attach_camera(cam); root.add_child(wr.make_surface()); levers.wr = wr
@@ -43,6 +43,7 @@ func _initialize() -> void:
 	_run.call_deferred()
 
 func _run() -> void:
+	root.size = Vector2i(int(_env("W", "960")), int(_env("HH", "540")))   # here, not in _initialize: the window takes the project's own size after that
 	var what := _env("STAGE", "key"); var t0 := Time.get_ticks_msec()
 	match what:
 		"pieces": await _pieces()

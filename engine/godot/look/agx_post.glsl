@@ -29,6 +29,8 @@ layout(set = 0, binding = 3, std140) uniform Params {
 	vec4 f0;          // the look's film (mode 3): its share of the picture (0 = off, Godot's own film makes it), stops, contrast, colour strength
 	vec4 f1;          // its white balance rgb, how much of a colour's own hue it keeps
 	vec4 a0;          // Godot's film for the rest of the share: exposure, AgX contrast, picture contrast, colour strength
+	vec4 h0;          // the veil (mode 3): the share of every point's light spread round it, and its PSF weights 0-2
+	vec4 h1;          // PSF weights 3-4, -, BloomMax
 } P;
 layout(set = 0, binding = 4) uniform sampler2D glare0;
 layout(set = 0, binding = 5) uniform sampler2D glare1;
@@ -259,6 +261,12 @@ void main() {
 			float st = exp2(max(lsm, lfl));
 			g *= exp2(P.p6.y * w) * st;
 			g.g *= 1.0 - P.p8.z * w;
+		}
+		// the veil: water and lens spread a share of every point's light softly round it (no threshold: nothing pops in or out, no light is made).
+		// Bright sand breathes into the water before it, a far edge is a little softer than a near one's inside
+		if (P.h0.x > 0.0) {
+			vec3 v = P.h0.y * texture(glare0, uv).rgb + P.h0.z * texture(glare1, uv).rgb + P.h0.w * texture(glare2, uv).rgb + P.h1.x * texture(glare3, uv).rgb + P.h1.y * texture(glare4, uv).rgb;
+			g = max(g + P.h0.x * (v - clamp(buf, vec3(0.0), vec3(P.h1.w))), vec3(0.0));
 		}
 		if (P.f0.x > 0.0) g = mix(godot_film(g), look_film(g), P.f0.x);
 		imageStore(color_out, px, vec4(g, 1.0)); return;

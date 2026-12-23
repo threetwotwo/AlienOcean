@@ -71,6 +71,7 @@ func read(k: String) -> float:
 		"skyf": return wr.sky_fill_k
 		"gfilm": return WorldRoot.of_level("film", WorldRoot.LOOK_FILM)
 		"gev": return WorldRoot.of_level("film_ev", WorldRoot.LOOK_FILM_EV)
+		"veil": return WorldRoot.of_level("veil", WorldRoot.VEIL)
 		"gcon": return wr.agx_fx.film_con
 		"gsat": return wr.agx_fx.film_sat
 		"warm": return WorldRoot.of_level("warmth", WorldRoot.SUNNY_WARM)
@@ -130,6 +131,7 @@ func put(k: String, v: float) -> void:
 		"skyf": wr.sky_fill_k = v
 		"gfilm": WorldRoot.LOOK_FILM = v; WorldRoot.level_water.erase("film")
 		"gev": WorldRoot.LOOK_FILM_EV = v; WorldRoot.level_water.erase("film_ev")
+		"veil": WorldRoot.VEIL = v; WorldRoot.level_water.erase("veil")
 		"gcon": wr.agx_fx.film_con = v
 		"gsat": wr.agx_fx.film_sat = v
 		"warm": WorldRoot.SUNNY_WARM = v; WorldRoot.level_water.erase("warmth")
