@@ -498,6 +498,23 @@ func _run() -> void:
 					var q: Array = flesh43.call(ms[li].surface_get_arrays(k)[Mesh.ARRAY_COLOR]); ok43 = ok43 and lit43.call(m, li == 3) and (li == 0 or good43.call(q)); seen43["%s %d" % [sp, li]] = q
 		var web43 := PackedColorArray(); web43.resize(100); web43.fill(Color(0.9, 1, 1, 1)); var old43 := ShaderMaterial.new(); old43.shader = M43.SHADER
 		_add("S43", "a fin's foot of muscle is lit as skin, its rays as a thin sheet, near and in the school; planted: web all over, and a fin with the old light, are caught", ok43 and not good43.call(flesh43.call(web43)) and not lit43.call(old43, false), seen43)
+	# S45 (24 Dec): a fin is thin skin between solid rays. The map of a near fish's fins says where it is thin (alpha), and the sun behind comes through the skin at least three times
+	# as strongly as through a ray, a root or a black edge. Planted: the card it was (91 % solid all over, the root as bright as the skin), and an export that does not say.
+	if _want("S45"):
+		var M45 := preload("res://fish/creature_school_mesh.gd"); var ok45 := true; var seen45 := {}
+		var through45 := func(m: ShaderMaterial, a: float) -> float: return m.get_shader_parameter("fin_solid") + m.get_shader_parameter("membrane") * (1.0 - maxf(a, m.get_shader_parameter("fin_see_alpha_min")))
+		var fair45 := func(m: ShaderMaterial, solid: float, thin: float) -> bool: return m.get_shader_parameter("fin_solid") != null and through45.call(m, thin) > 3.0 * through45.call(m, solid)
+		for sp in ["lutjanus_kasmira_nemo", "caranx_melampygus_nemo", "amphiprion_ocellaris_nemo"]:
+			var ms: Array = M45.load_species(sp).get("meshes", []); if ms.size() < 4: ok45 = false; continue
+			for k in ms[3].get_surface_count():
+				var m: ShaderMaterial = ms[3].surface_get_material(k); if m.get_shader_parameter("fan_on") == null: continue
+				var im: Image = m.get_shader_parameter("albedo_tex").get_image(); if im.is_compressed(): im.decompress()
+				var al := []; for y in range(0, im.get_height(), 4): for x in range(0, im.get_width(), 4): var a := im.get_pixel(x, y).a; if a > 0.5: al.append(a)
+				al.sort(); var solid: float = al[int(0.95 * al.size())]; var thin: float = al[int(0.2 * al.size())]
+				ok45 = ok45 and fair45.call(m, solid, thin); seen45[sp] = [snappedf(solid, 0.01), snappedf(thin, 0.01), m.get_shader_parameter("fin_solid")]
+		var card45 := ShaderMaterial.new(); card45.shader = M45.SHADER; for k in {"fin_solid": 1.0, "membrane": 2.0, "fin_see_alpha_min": 0.62}: card45.set_shader_parameter(k, {"fin_solid": 1.0, "membrane": 2.0, "fin_see_alpha_min": 0.62}[k])
+		var thin45: ShaderMaterial = card45.duplicate(); for k in M45._THIN_FINS: thin45.set_shader_parameter(k, M45._THIN_FINS[k])
+		_add("S45", "light comes through a fin's thin skin at least three times as strongly as through its rays, root and black edges; planted: the card it was, in its map and in its light, is caught", ok45 and seen45.size() == 3 and not fair45.call(card45, 1.0, 0.7) and not fair45.call(thin45, 0.99, 0.91) and fair45.call(thin45, 1.0, 0.7), seen45)
 	# S41 (23 Dec, Gary "Fins need their bases too"): the back, belly and tail fins rise and fold. A fish at a cruise carries its spines low, a hanging or turning one has them up,
 	# a startled one lays them flat within a fifth of a second; what a mood asks for wins while it is asked for and lapses by itself; a fright beats a mood; nothing jumps.
 	# Planted: the same course with no spring in it (each picture takes the wanted pose at once) is caught as a jump

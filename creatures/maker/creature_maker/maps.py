@@ -587,6 +587,7 @@ def bake_body(B, uvr, res, out, fins=None):
             if SK and getattr(form, 'FIN_SHADE', None) is not None:      # a mark on a fin lies in the same rays and web as the fin's own colour
                 on_ = np.max([np.maximum(g['core'][nb:], 0 if g['ring'] is None else g['ring'][nb:]) for g in G], axis=0).clip(0, 1); sh_ = form.FIN_SHADE[yy, xx]
                 fc = np.maximum(fc, 1e-4) ** (1 + on_ * sh_[:, 0])[:, None] * (1 - on_ * (1 - sh_[:, 1]))[:, None]
+                if 'see_dense' in LK['fin']: a_ = fb[yy, xx, 3]; fb[yy, xx, 3] = np.where(a_ > 0.5, a_ + (1 - a_) * on_, a_)      # a mark's pigment fills the web it lies in: no light through a black edge (0.5: the outline's own soft edge is left)
             lin[yy, xx] = fc; fb[..., :3] = np.where(lin <= 0.0031308, 12.92 * lin, 1.055 * np.clip(lin, 0, 1) ** (1 / 2.4) - 0.055)
             Image.fromarray((np.clip(fb[::-1], 0, 1) * 255 + 0.5).astype(np.uint8), 'RGBA').save(os.path.join(out, 'fin_base.png'))
     col = col * (0.86 + 0.14 * hh[:, None]) / (0.86 + 0.14 * HBAR)   # scale-pocket pigment only, mean-neutral (naked skin = a scale's mean)

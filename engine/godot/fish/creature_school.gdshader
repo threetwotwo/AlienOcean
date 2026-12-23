@@ -51,6 +51,12 @@ uniform sampler2D ao_tex : hint_default_white, filter_linear_mipmap;
 // Style candidates (AO_STYLE nemo/abzu, fish/creature_school_mesh.gd): the fin membrane's see-through share (1 - its atlas alpha)
 // adds to the light through it (look/creature_light.gdshaderinc cl_backlight). 0 = today's.
 uniform float membrane = 0.0;
+// A fin is thin skin between solid rays (exports that say how thin: alien_ocean.backlight.web, 24 Dec). fin_solid: the light that comes through what is as thick as a ray
+// (1 = as much as through the skin: a white root on the belly burnt out against the sun). fin_fill: the water's soft light on the far side comes through the thin skin too, not
+// only the sun, so a fin seen against the light glows (up close only). fin_hue: the water seen through the skin takes the pigment's colour, as through stained glass. 1, 0, 0 = before.
+uniform float fin_solid = 1.0;
+uniform float fin_fill = 0.0;
+uniform float fin_hue = 0.0;
 // nemo: thin-film iridescence (guanine platelets): the coat's colour turns through blue-green-violet with the view angle, this
 // share on the back (cl_up) and irid_flank of it on the flank; nemo eyes: a wet cornea's catch light. 0 = today's.
 uniform float irid = 0.0;
@@ -554,7 +560,7 @@ void fragment() {
 	BACKLIGHT = backlight_rgb;
 	// the membrane's thinness, not the outline's coverage (round A3: as fin_see_alpha_min for the see-through; the mipped cut edge,
 	// alpha 0.25-0.4, took the light through at up to 2.5 x: a pale dotted rim round every small fish's fins)
-	cl_bl = cl_backlight * web * (1.0 + membrane * (1.0 - max(col.a, fin_see_alpha_min)));
+	cl_bl = cl_backlight * web * (fin_solid + membrane * (1.0 - max(col.a, fin_see_alpha_min)));
 	ALBEDO = mix(mix(col.rgb, flank_colour * dot(col.rgb, vec3(0.333)) / 0.743, flank_silver), back_colour, cs_back);
 	ALBEDO *= cl_tone;   // round A7: each fish its own value (tone_spread)
 	float eye_mirror = 0.0; vec2 eye_at = vec2(0.0);
@@ -662,7 +668,7 @@ void fragment() {
 		// px_small_see: a small fish's membrane shows more of the water behind (a thin film under a pixel is mostly what is behind it)
 		float see = clamp(fin_see * (1.0 + px_small_see * cl_small) * (1.0 - max(col.a, fin_see_alpha_min)), 0.0, 0.9) * (1.0 - fin_over * cl_over * (1.0 - cl_small));
 		ALBEDO *= 1.0 - see;
-		EMISSION += see * creature_water_env(cl_wpos, -normalize((INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz));
+		EMISSION += see * mix(vec3(1.0), sqrt(col.rgb / max(max(col.r, max(col.g, col.b)), 1e-3)), fin_hue) * creature_water_env(cl_wpos, -normalize((INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz));
 	}
 	cl_n = NORMAL;
 	if (cl_flat > 0.0) NORMAL = normalize(mix(NORMAL, normalize((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz), cl_flat));
@@ -722,6 +728,10 @@ void fragment() {
 		// the lagoon's reference: Godot's ambient (the tank's probe) sees ALBEDO 0 here, so fish in a dark tank read black (19 Dec)
 		vec3 bxf = w_box_radiance(cl_wpos, wn);
 		if (bxf.x >= 0.0) fl = bxf * cl_amb;
+		if (fin_fill > 0.0 && web > 0.0 && cl_small < 1.0) {      // the light on a fin's far side, by how thin it is here
+			float thin = cl_backlight * web * fin_fill * (1.0 - max(col.a, fin_see_alpha_min)) * (1.0 - cl_small); vec3 bxb = w_box_radiance(cl_wpos, -wn);
+			fl += thin * cl_amb * (bxb.x >= 0.0 ? bxb : cl_wpos.y < water_y ? creature_fill_veiled(z, 0.5 - 0.5 * wn.y) : water_amb_ref);
+		}
 		EMISSION += cl_dalb * fl * AO;
 		ALBEDO = vec3(0.0);
 		// the dielectric's own reflection of the water where the mirror isn't, in place of Godot's GI reflection (SPECULAR 0). Skin
