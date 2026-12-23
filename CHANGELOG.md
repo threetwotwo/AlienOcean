@@ -4,6 +4,11 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Real ripples for the garden picture's sand (23 Dec, lagoon floor thread)
+- tools/floor/ripples.py grows low, rounded wave ripples as height: crests that fork, bend and wash out. A normal map can't do it here: the sun stands high under water, so painted relief changes the light by 2 to 3 % and fades out within 3 m.
+- tools/floor/garden_sand.py lays them on the garden key frame's ground, whose own relief was lost when the pack was thinned to 60,000 triangles. The file is in project files plans/look/keyframe_in_game/sand_dec23/. Tools only: no level changes.
+- Coarse shell sand gathers in the ripple hollows (garden_sand.py --lag, stage SAND=lag): the ground shader draws single pieces from one small tile (look/lag_grain.png, tools/floor/lag_grain.py) up close and the same share as an even tone past about 5 m. Off unless a mesh carries it: the game's own floor doesn't yet.
+
 ## Deep water stays steady as waves pass, and tanks have clear water again (23 Dec, "Perfect the lagoon water and light")
 - The lead, on the garden: the open water behind the fish went from 46 to 58 L* within seconds. The broad sunbeams (look/god_rays.gdshaderinc 0.7.0) counted only the light a wave gathers, never the light then missing beside it, so every passing wave lit the whole water. Now beams and gaps both count: waves move the light about and add none.
 - What a level's water had of that light is now a setting of its own that stands still: "haze" in its "sun" (adapters/godot/sun_map.gd 0.1.1; left out = 0.32 x waves, the share the beams used to add). The lagoon's open water keeps its colour: L* 50.6, a* -11.0, b* -34.6 for 50.3, -10.7, -34.8 before. With no haze it would be 42 and navy. An art gain.
