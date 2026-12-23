@@ -93,6 +93,21 @@ if [ "$ASSETS_OK" = 0 ] || [ -n "$miss" ]; then
   rc=1; lines+=("FAIL assets_used: $([ "$ASSETS_OK" = 0 ] && echo "fetch_assets: $(tail -1 "$OUT/assets.txt") ")$(echo "$miss" | head -3 | sed -E 's/^ *([0-9]+) /\1x /' | tr '\n' ' ' | cut -c1-300)")
   { echo "$miss"; } > "$OUT/assets_used.txt"
 else lines+=("PASS assets_used (no missing-asset lines in any suite log)"); fi
+# (c) a test names an asset that is not on disk after fetch_assets (23 Dec night: test_reef_fine_pick named lib_garden3, which
+# the lock no longer had; the test errored every frame and hung run_all for 3 h). Only tests some tests/*.sh runs; literal paths only.
+tmiss=$(python3 - <<'PY'
+import glob, os, re
+run = " ".join(open(f, errors="ignore").read() for f in glob.glob("tests/*.sh"))
+out = []
+for t in sorted(glob.glob("tests/*.gd")):
+    if os.path.basename(t) not in run: continue
+    for p in sorted(set(re.findall(r'"res://(assets/[^"%]*)"', open(t, errors="ignore").read()))):
+        if not os.path.exists(p.rstrip("/")): out.append(f"{os.path.basename(t)} names res://{p}")
+print("\n".join(out))
+PY
+)
+if [ -n "$tmiss" ]; then rc=1; lines+=("FAIL test_assets: $(echo "$tmiss" | head -3 | tr '\n' ' ' | cut -c1-300)"); echo "$tmiss" > "$OUT/test_assets.txt"
+else lines+=("PASS test_assets (every asset a test names is on disk)"); fi
 echo "== NIGHTLY $(git rev-parse --short HEAD) $(git log -1 --format=%s | cut -c1-70)"
 for l in "${lines[@]}"; do echo "$l"; done
 grep -h "^REPORT" "$OUT"/run_all/*.txt "$OUT"/run_all.txt 2>/dev/null | sort -u | head -5

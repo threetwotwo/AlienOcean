@@ -12,6 +12,12 @@ day the milestone was reached.
 - Tests: `tests/test_tail_foot.py`, planted with the old foot and the old rays; `test_school.gd` S46, planted with the fins' own light and with a light value nobody has named.
 - In the game: snapper r12_dec24, trevally r13_dec24, clownfish r10_dec24.
 
+## The Mac speed session runs on battery too (24 Dec, 60 fps thread)
+- `run_mac_session.command` no longer waits for the charger (Gary's ask); it says how full the battery is. Low Power Mode must still be off, because it slows the graphics. machine.txt keeps saying which it was.
+
+## Two reef tests no longer hang the nightly (24 Dec, 60 fps thread)
+- `test_reef_fine_pick.gd` and `test_reef_mirror_copy.gd` asked for the coral library of 23 Dec morning, which is no longer kept: every cell failed on every frame and the test never ended. Both now take the reef the game itself uses (`TestLevel.DEFAULT_REEF_DIR`, `DEFAULT_REEF_LIB`), so they follow the next library by themselves; without one they say FAIL and stop.
+
 ## The tail grows out of its stalk (24 Dec, fish thread)
 - Seen in the last pictures: the snapper's stalk rounded off like a chin and stopped with an edge over the tail; under the back fin the flesh ended in a row of small straight shelves over dark slits.
 - Maker (`cage/fin_foot.py`): the tail has a foot of flesh too (`build_tail`). The stalk's skin runs on over the first part of the rays, over the small muscles that spread the fan, and thins away along each ray. It wears the stalk's own scales, read back from its end, in the tone the skin has there (`near_fins.root_skin`: `tone`).
