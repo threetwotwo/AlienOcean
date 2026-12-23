@@ -1,4 +1,4 @@
-// Sea seen from above 0.12.0 (0.12.0, water and light thread 22 Dec: things under the water are drawn bent, port_view sea_seen, no march; 0.11.9, sea speed thread 6 Dec: the same shading, reordered so less is held through the march, one march copy; 0.11.8: the straight-view stand-in only off the screen and looking down; 0.11.7: the march reaches past the floor, not just to it; 0.11.6: the stand-in takes the floor's cover, looks past bodies; 0.11.5: the body fallback only looking steeply down; 0.11.4: the off-screen fallback is the straight view, for bodies only; 0.11.3: a hidden ray's stand-in mirrored across the edge, not one point per edge; 0.11.2: a glint's width from the spread of the reflected ray, not its angle to the sun; 0.11.1: a ray off the screen asked again with less bend; 0.11.0: the sun lights the wave faces; water surface thread; 0.9.0: the bent ray marched through the screen, every object alike; 0.10.0: it ends only on things under the water, no jitter): the lagoon's top side on the FFT sea (look/sea_waves.gdshaderinc).
+// Sea seen from above 0.12.1 (0.12.1, 23 Dec: near the picture's edge a ripple no longer looks outside the picture; 0.12.0, water and light thread 22 Dec: things under the water are drawn bent, port_view sea_seen, no march; 0.11.9, sea speed thread 6 Dec: the same shading, reordered so less is held through the march, one march copy; 0.11.8: the straight-view stand-in only off the screen and looking down; 0.11.7: the march reaches past the floor, not just to it; 0.11.6: the stand-in takes the floor's cover, looks past bodies; 0.11.5: the body fallback only looking steeply down; 0.11.4: the off-screen fallback is the straight view, for bodies only; 0.11.3: a hidden ray's stand-in mirrored across the edge, not one point per edge; 0.11.2: a glint's width from the spread of the reflected ray, not its angle to the sun; 0.11.1: a ray off the screen asked again with less bend; 0.11.0: the sun lights the wave faces; water surface thread; 0.9.0: the bent ray marched through the screen, every object alike; 0.10.0: it ends only on things under the water, no jitter): the lagoon's top side on the FFT sea (look/sea_waves.gdshaderinc).
 // 0.2.0 (28 Nov): the water's own colour, one model from the lagoon's sand to the open sea (Rrs x Ed where the floor
 // fades; it read jet black: the lagoon's path only saw the floor).
 // 0.5.0 (28 Nov): the sun's glitter sparkles (the tank's moon sparkle, run for the sun).
@@ -126,7 +126,10 @@ void fragment() {
 		if (k > 0) {
 			vec4 l = pv * vec4(sea_seen(sea_gdt(wi + T * th), sea_gdt(cam)), 1.0);
 			if (l.w < 1e-3) break;
-			uv = clamp(l.xy / l.w * 0.5 + 0.5, vec2(0.001), vec2(0.999));
+			// near the picture's edge a ripple can bend the ray to a spot outside it, which no picture holds: over .3 of the room up to the edge the bend
+			// eases off, to .6 of it at most, so the last strip shows its own water's floor (cut off at the edge, the last row was drawn out into stripes; V7)
+			vec2 o = l.xy / l.w * 0.5 + 0.5 - SCREEN_UV, room = max(mix(SCREEN_UV, 1.0 - SCREEN_UV, step(0.0, o)), 1e-5), w = abs(o) / room;
+			uv = SCREEN_UV + sign(o) * room * mix(w, 0.6 - 0.3 * exp(1.0 - w / 0.3), step(0.3, w));
 		}
 		float d = textureLod(depth_tex, uv, 0.0).r;
 		if (d < 1e-7) break;                                // the sky or the far sea: nothing drawn under the water here

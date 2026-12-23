@@ -181,7 +181,7 @@ void fragment() {
 	vec3 f_lit0 = f_lit;
 	float R = 1.0 - tr;
 	float f_on = 0.0;                                     // 0.4.2: the share of the mirror that met the floor map's floor
-	if (water_mirror_on > 0.5 && R > 0.06) {
+	if (water_mirror_on > 0.5 && R > 0.06 && (sea_prof & 4096) == 0) {   // profiling 4096: no reef image in the mirror
 		// THE TRUE MIRROR (look thread 14 Dec; water and light thread 22 Dec, Gary: "do they reflect what's underneath"): a camera at the eye mirrored in the
 		// level looks down into the water, with the fish and the girl (adapters/godot/sea_mirror.gd). A facet's ray from here, pg + Rr t, is found in that
 		// picture by projecting it: the picture's own path says where the thing seen there stands, and the point of the ray nearest to it is the next guess
@@ -316,7 +316,7 @@ void fragment() {
 		// front of it: a dark slab where the reef met the mirror. Now the open mirror (glow over the open path + the far floor at its
 		// true radiance) and, where the floor map's floor met the ray, that object's true reflection (glow to it + its light).
 		vec3 u_bare = w_glow(rg, 0.0, uL0) + f_lit0 * exp(-c * uL0);
-		if (water_under_facets > 0.0) {
+		if (water_under_facets > 0.0 && (sea_prof & 8192) == 0) {   // profiling 8192: the open mirror at one facet, not four
 			float sd = sqrt(0.5 * max(S.z, 0.0)); vec2 ih = normalize(I.xy + vec2(1e-5, 0.0));
 			vec2 s0 = (water_style > 0.5 && water_style < 1.5) ? S.xy * water_under_near : S.xy;
 			vec3 fs = vec3(0.0); float fw = 0.0;
@@ -382,7 +382,7 @@ void fragment() {
 		vec3 glow = w_glow(d, z0, L);
 		if (kd > 0.0) glow = mix(glow, w_deep_o(d, z0, L, ocean), kd);
 		glow *= w_silt_glow(L);   // the silt is the lagoon's: far from it its share is 0
-		vec3 god = sea_god.x > 0.5 ? god_rays(eye, d, L, FRAGCOORD.xy, sea_god.y) : vec3(0.0);
+		vec3 god = sea_god.x > 0.5 && (sea_prof & 2048) == 0 ? ((sea_prof & 16384) == 0 ? god_rays_auto(eye, d, L, FRAGCOORD.xy, sea_god.y) : god_rays(eye, d, L, FRAGCOORD.xy, sea_god.y)) : vec3(0.0);   // from the half size picture, as the water beside it (23 Dec; until then its 20 steps were walked again for every pixel here, and without the reef's shade in them). Profiling 2048: no shafts, 16384: per pixel as before
 		god = max(god, -GOD_GAP_GLOW * glow);   // god_rays 0.4.0: a gap only dims the water's own light that is there
 		// (look thread, Gary 5 Dec "the hard halo when looking up at 250 m"): the window's sharp image (the sun, the window's rim)
 		// is the unscattered share of the light; through tens of metres of water many small forward scatterings smear it into
