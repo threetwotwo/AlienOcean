@@ -2,7 +2,7 @@
 ##   V1 without the surface drawn: the ball stands where Snell's law puts it (exact by bisection), within a pixel, from 3 cm to 8 m over the water
 ##   V2 through the drawn, rippling sea: one ball, not two, and within 1.5 degrees of that place (0.11.9 showed it bent and straight near the lens)
 ##   V3 an eye under water sees it straight
-##   V4 an eye near the water: no far floor shows past the sea's own horizon (an orange line crept along it in the first real reef pictures), 4 heights, 3 s each
+##   V4 an eye near the water: no far floor shows past the sea's own horizon (an orange line crept along it in the first real reef pictures), 7 heights from 2 cm up, 3 s each
 ##   V5 the lens at the water, 2 to 9 cm over it, on a calm sea: one ball, where the growing bend shows it (the surface used to bend fully there, the things
 ##      under it hardly: the picture's last row was drawn as streaks up to the horizon, the first real picture at the waterline, 23 Dec)
 ##   V6 the lens half in the lagoon's own waves, 6 heights: no bare line where the water meets the lens (between the drawn sea and the water under the lens a
@@ -21,7 +21,7 @@ void fragment() { ALBEDO = paint * water_exposure * 40000.0; }
 ## eye over the water, ball under it, how far away (m)
 const LOW := [[0.02, 1.0, 3.2], [0.04, 1.5, 2.6], [0.06, 1.5, 1.8], [0.09, 1.0, 1.0]]   # steep enough that the mirrored sky does not hide it
 const AT := [[1.3, 2.3, 2.6], [1.3, 2.3, 4.0], [1.3, 1.2, 1.4], [0.3, 1.0, 3.0], [2.5, 2.3, 9.0], [8.0, 2.3, 6.0], [0.4, 2.3, 0.6], [0.2, 2.3, 12.0]]
-var wr: WorldRoot; var cam: Camera3D; var ball: MeshInstance3D; var sea: Node3D; var n := 0; var i := 0; var part := 0; var bad := 0; var worst := 0.0; var note := []; var floor_far: MeshInstance3D; var fresh := true   # fresh = a part's first frame
+var wr: WorldRoot; var cam: Camera3D; var ball: MeshInstance3D; var sea: Node3D; var n := 0; var i := 0; var part := 0; var bad := 0; var worst := 0.0; var note := []; var floor_far: MeshInstance3D; var reef_top: MeshInstance3D; var fresh := true   # fresh = a part's first frame
 
 func _paint(c: Vector3) -> ShaderMaterial:
 	var sh := Shader.new(); sh.code = CODE; var m := ShaderMaterial.new(); m.shader = sh; m.set_shader_parameter("paint", c); return m
@@ -72,6 +72,8 @@ func _see() -> Array:   # [degrees under the horizon of the red's middle, how ma
 func _far() -> void:   # a red floor, 2.5 km of it
 	var pm := PlaneMesh.new(); pm.size = Vector2(5000, 5000); pm.subdivide_width = 500; pm.subdivide_depth = 500
 	var f := MeshInstance3D.new(); f.mesh = pm; f.material_override = _paint(Vector3(1.0, 0.0, 0.0)); f.position.y = wr.water.level - 3.0; root.add_child(f); ball.visible = false; floor_far = f
+	var top := PlaneMesh.new(); top.size = Vector2(36, 18); top.subdivide_width = 120; top.subdivide_depth = 60      # and a reef's flat top 25 cm under the water, 4 to 22 m off
+	reef_top = MeshInstance3D.new(); reef_top.mesh = top; reef_top.material_override = f.material_override; reef_top.position = Vector3(0, wr.water.level - 0.25, -13); root.add_child(reef_top)
 
 func _end(id: String, what: String, yes: bool) -> void:
 	print("PASS " if yes else "FAIL ", id, " ", what, " ", note); if not yes: bad += 1
@@ -101,17 +103,18 @@ func _process(_d: float) -> bool:
 			if n % 8 == 7: var g := _see(); note.append("%.2f of %.2f" % [g[0], want]); _end("V3", "under water: straight", absf(g[0] - want) < 0.12)
 		3:
 			if first: _far()
-			var a: float = [0.2, 0.4, 1.3, 4.0][i]; cam.position = Vector3(0, wr.water.level + a, 0); cam.rotation_degrees = Vector3(0, 6, 0)
+			var a: float = [0.008, 0.03, 0.08, 0.2, 0.4, 1.3, 4.0][i]; cam.position = Vector3(0, wr.water.level + a, 0); cam.rotation_degrees = Vector3(0, 6, 0)
+			reef_top.visible = a < 0.15; var under := 0 if a < 0.15 else 12     # from so low the reef's top lies right under the horizon, and may: only what stands over it counts
 			if n % 16 == 15:
 				var im := root.get_texture().get_image(); var got := 0
-				for y in range(im.get_height() / 2 - 12, im.get_height() / 2 + 13): for x in im.get_width():
+				for y in range(im.get_height() / 2 - 12, im.get_height() / 2 + under + 1): for x in im.get_width():
 					var c := im.get_pixel(x, y); if c.r > 0.1 and c.r > 1.15 * maxf(c.g, c.b): got += 1
 				if OS.get_environment("OUT") != "" and n % 48 == 47: im.save_png(OS.get_environment("OUT") + "/v4_%d.png" % i)
 				worst = maxf(worst, got); note.append(got)
 				if n % 48 == 47: i += 1
-				if i == 4: _end("V4", "pixels of the far floor along the horizon, worst %d of 8 (sand drawn at the level sea's own edge: 337)" % worst, worst <= 8.0)
+				if i == 7: _end("V4", "pixels of the far floor along the horizon, worst %d of 8 (sand drawn at the level sea's own edge: 337)" % worst, worst <= 8.0)
 		4:
-			if floor_far: floor_far.visible = false
+			if floor_far: floor_far.visible = false; reef_top.visible = false
 			if first: ball.visible = true; var calm := SeaSpectrum.LAGOON.duplicate(); calm.merge({"U10": 0.5, "swell_hs": 0.004}, true); sea.fft.set_params(calm)
 			var a: Array = LOW[i]; var want := _put(a[0], a[1], a[2], 0.25)
 			if n % 16 == 15:

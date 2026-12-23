@@ -27,7 +27,11 @@ const float SEA_VIEW_EASE = 0.12;    // m: the bend comes in over the eye's firs
 float sea_n(float a) { return mix(1.0, 1.333, smoothstep(0.0, SEA_VIEW_EASE, a)); }
 // how far the far floor goes down with the curved sea (sea_waves SEA_CURVE_M), and a hair more past 30 m (0.09 degrees at most): drawn right at the level sea's
 // edge, sand showed as a thin line on the horizon wherever a trough lay there (tests/test_sea_view.gd V4)
-float sea_seen_sink(float R, float over) { return R * R / 4.0e5 * smoothstep(0.0, 1.0, over) + 0.0015 * max(R - 30.0, 0.0); }   // over = the eye over the level, m (sea_waves sea_bends)
+// 23 Dec: so near the water the bend squeezes a whole reef top some metres off into one line right under the level horizon, and in a trough that line stood over the
+// drawn sea in bright coral colours: it goes down by as much as the lagoon's troughs do (6 cm), less near by, none from 25 cm up
+float sea_seen_sink(float R, float over) {   // over = the eye over the level, m (sea_waves sea_bends)
+	return R * R / 4.0e5 * smoothstep(0.0, 1.0, over) + 0.0015 * max(R - 30.0, 0.0) + min(0.006 * R, 0.06) * (1.0 - smoothstep(0.1, 0.25, over));
+}
 vec3 sea_seen(vec3 p, vec3 e) {
 	float a = e.y - water_y; float z = water_y - p.y;
 	if (sea_view < 0.5 || a <= 0.0 || z <= 0.0) return p;
