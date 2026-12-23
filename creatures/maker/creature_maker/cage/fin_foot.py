@@ -30,6 +30,7 @@ Q = np.r_[0, 0.07, 0.16, 0.28, 0.42, 0.57, 0.72, 0.86, 1.0, 1.12]      # rows, s
 ENDS = np.r_[0.14, 0.3, 0.48, 0.66, 0.83, 1.0]      # DEFAULT: columns past the fin's first and last ray, where the flesh runs down to nothing ...
 END_LONG = 2.0              # DEFAULT: ... this many times its width there
 FLESH = 0.75                # DEFAULT: the foot is solid this far up; over the rest the web's own thinness comes in
+SEE_FROM = 0.15             # DEFAULT: no sun comes through the foot this far up; from here to its upper edge it lets more and more through, as the web does
 unit = lambda v: v / (np.linalg.norm(v, axis=-1, keepdims=True) + 1e-15)
 ease = lambda x: np.clip(x, 0, 1) ** 2 * (3 - 2 * np.clip(x, 0, 1))
 
@@ -151,6 +152,7 @@ PAIR_HIGH = dict(pectoral=0.13, pelvic=0.10)      # ESTIMATE from the photos (th
 PAIR_LOW = 0.6              # DEFAULT: ... and no higher than this x the row of its rays' roots is long: a stalk, not a sleeve
 PAIR_PLUMP = 0.16           # ESTIMATE: half the thickness of the muscle where the fin leaves the skin, x how high it climbs; it thins to the rays' own at its upper edge
 PAIR_ENDS = 0.35            # DEFAULT: at the first and the last ray it is this much of that thick: a muscle's belly is in its middle
+CLIMB = 0.85                # DEFAULT: over a fin that lies along the flank the muscle takes this share of its way up to come to its full height
 PAIR_FILLET = 0.55          # DEFAULT: the round the skin makes from the flank onto the muscle, x how high it climbs
 Q2 = np.r_[0, 0.08, 0.18, 0.3, 0.43, 0.56, 0.69, 0.81, 0.91, 1.0]      # rows, share of the way
 TURN = np.radians([45, 68, 90, 112, 135])      # DEFAULT: past the first and the last ray it runs round the fin's edge onto the inner side: one closed collar
@@ -166,6 +168,11 @@ def build_pairs(cards, fines, form):
 
 
 RAY_SHOWS = 0.3             # DEFAULT: over this share of its length past the flesh a side fin's ray comes up out of it: at the flesh's edge the fin is one smooth sheet
+
+
+def flesh(foot):
+    """what a foot says of its thickness in the export (COLOR_0 R): 1 = as thick as the body, 0.9 = rays and web. The engine lights the first as skin and the second as a thin sheet (creature_school.gdshader fin_flesh)."""
+    return 1 - 0.1 * np.clip((np.resize(foot['rise'], len(foot['V'])) - SEE_FROM) / (1 - SEE_FROM), 0, 1)
 
 
 def root_facing(foot, sheet):
@@ -223,10 +230,16 @@ def _pair(name, card, fine, form):
     S0 = V[:, 0] = onto(V[:, 0]); n0 = grad(sd, S0)
     for _ in range(8):      # every point onto the muscle's own surface
         q = V.reshape(-1, 3); G = grad(field, q); V = V - w * (np.clip(field(q), -0.15 * H, 0.15 * H)[:, None] * G).reshape(V.shape)
-    N = grad(field, V.reshape(-1, 3)).reshape(V.shape); N[:, 0] = n0; N[:, -1] = unit(N[:, -2] + face); V[:, 0] = S0 - n0 * LIFT
+    lies = 1 - ease((np.abs((unit(E - P0) * N0).sum(1)) - 0.45) / 0.35)[c][:, None, None]; N = grad(field, V.reshape(-1, 3)).reshape(V.shape)
+    # ... but over a fin that lies along the flank it climbs no faster than what it covers: the plate about the roots stood at its full height a third of the way up, long before the rays came
+    # out of the skin, and the front of the muscle caught the light as a drawn line (the snapper: 29 degrees off the skin beside it, 23 Dec)
+    q = V.reshape(-1, 3); h = sd(q).reshape(V.shape[:2]); far = np.c_[np.zeros(len(c)), np.cumsum(np.linalg.norm(np.diff(V, axis=1), axis=2), 1)]; top = gaussian_filter1d(h.max(1)[:-1], 2, mode='wrap')[np.r_[:len(c) - 1, 0]][:, None]
+    low = np.clip(np.cos(a), 0, 1)[:, None] * lies[..., 0]; V = V - (low * np.maximum(h - top * ease(far / (CLIMB * far[:, -1:])), 0))[..., None] * grad(sd, q).reshape(V.shape)
+    turn = np.cross(np.gradient(V, axis=0), np.gradient(V, axis=1)); turn[[0, -1]] = np.cross(V[1] - V[-2], np.gradient(V[0], axis=0)); turn = unit(turn * np.where((turn * N).sum(-1, keepdims=True) < 0, -1, 1)); N = unit(N * (1 - low[..., None]) + turn * low[..., None])
+    N[:, 0] = n0; N[:, -1] = unit(N[:, -2] + face); V[:, 0] = S0 - n0 * LIFT
     # the skin it was lifted from: under a fin that lies along the flank the skin right below each point (its stripes run on over the foot as they are); under one that stands off it
     # the flank from where the foot starts to under its upper edge. Worn as far as the fin's own root wears it there (near_fins.root_skin: free)
-    lies = 1 - ease((np.abs((unit(E - P0) * N0).sum(1)) - 0.45) / 0.35)[c][:, None, None]; look = onto((V * lies + (S0[:, None] * (1 - y) + onto(E[c])[:, None] * y) * (1 - lies)).reshape(-1, 3)); T = Q2[None] * edge[c][:, None]; v0, v1 = uv[..., 1].min(), uv[..., 1].max(); u = uv[0, c, 0][:, None]
+    look = onto((V * lies + (S0[:, None] * (1 - y) + onto(E[c])[:, None] * y) * (1 - lies)).reshape(-1, 3)); T = Q2[None] * edge[c][:, None]; v0, v1 = uv[..., 1].min(), uv[..., 1].max(); u = uv[0, c, 0][:, None]
     # its place on the fin's map: at its upper edge every column at its own ray, at its lower edge spread over the map's whole width, so the stations round the first and the last ray have
     # paint of their own (all on one line of texels, a stripe that runs over the first ray broke off there); the inner side reads what the outer does
     m = nc + 2 * len(TURN); far = np.r_[0, np.cumsum(np.linalg.norm(np.diff(S0[:m], axis=0), axis=1))]; far = uv[0, 0, 0] + far / far[-1] * (uv[0, -1, 0] - uv[0, 0, 0]); back = np.r_[m - len(TURN) - 1:len(TURN) - 1:-1, 0]

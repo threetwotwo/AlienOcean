@@ -212,6 +212,7 @@ static func load_species(species: String, look := {}) -> Dictionary:
 			# 200-400 px atlas from the day that map was made (23 Dec): smeared rays, and the skin's scales on the fins' roots never seen in the game
 			var mk: String = key + "@near" if li == 3 and key.begins_with("fins") else key
 			if not mats.has(mk): mats[mk] = _material(g.src, out.swim, look, dir_of(species)); head_uniforms(mats[mk], out.swim, bl)
+			if key == "fins" and arr2[Mesh.ARRAY_COLOR] != null and _style_extras(g.src) == "nemo": flesh_uniforms(mats[mk], g.src, li == 3)
 			if key.begins_with("body") and out.swim.get("head_motion", {}).has("cheek"):
 				var ck: Dictionary = out.swim.head_motion.cheek; mats[mk].set_shader_parameter("cheek_at", Vector4(0.5 - ck.at_m[0] / bl, ck.at_m[1] / bl, ck.radii_m[0] / bl, ck.radii_m[1] / bl)); mats[mk].set_shader_parameter("cheek_swell", ck.swell_m / bl)
 			if out.swim.has("head_motion") and mats[mk].get_shader_parameter("who_on") == null: who_uniforms(mats[mk], g.src)
@@ -317,6 +318,14 @@ static func who_uniforms(sm: ShaderMaterial, src: Material) -> void:
 	if o.has("mark"): sm.set_shader_parameter("who_ground", Vector3(o.ground[0], o.ground[1], o.ground[2])); sm.set_shader_parameter("who_mark", Vector3(o.mark[0], o.mark[1], o.mark[2]))
 	if o.has("mark_half_BL"): sm.set_shader_parameter("who_half", float(o.mark_half_BL))
 	if o.has("uv_BL") and nm.begins_with("body"): sm.set_shader_parameter("who_uv", Vector2(-o.uv_BL[0], o.uv_BL[1]))      # (the school's fish swims toward +x)
+	if nm == "fins": sm.set_shader_parameter("who_laid", 1.0)      # its bars and stripes run on over its fins: they move and widen there with the skin's (clownfish: a bar broke off at the back fin's root)
+
+## The foot of flesh a fin stands on takes the light as the skin beside it does (shader fin_flesh): the near level's wet film, its scales' relief and its folds' shade too.
+static func flesh_uniforms(sm: ShaderMaterial, src: Material, near: bool) -> void:
+	sm.set_shader_parameter("fin_flesh", 1.0)
+	if not near: return
+	for k in ["relief_fill", "mucus"]: sm.set_shader_parameter(k, _NEAR[k])
+	if src is StandardMaterial3D and src.roughness_texture: sm.set_shader_parameter("ao_tex", mipped(src.roughness_texture)); sm.set_shader_parameter("use_ao_tex", _NEAR.use_ao_tex)
 
 ## The side fins' hinges for the shader (maker swim_clip.fan_strokes: the left fin's, body lengths; the right one is its mirror).
 static func fan_uniforms(sm: ShaderMaterial, st: Dictionary) -> void:

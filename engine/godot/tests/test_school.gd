@@ -478,6 +478,26 @@ func _run() -> void:
 			var t0: Texture2D = fins_of.call(ms[0]).get_shader_parameter("albedo_tex"); var t3: Texture2D = fins_of.call(ms[3]).get_shader_parameter("albedo_tex")
 			seen40[sp] = "%d px near, %d px in the school" % [t3.get_width(), t0.get_width()]; ok40 = ok40 and own.call(ms[3]) and not own.call(ms[0]) and fins_of.call(ms[1]) == fins_of.call(ms[2])
 		_add("S40", "the near level's fins are drawn with their own map, the school's three levels share theirs; planted: level 0's material on the near fins", ok40, seen40)
+	# S43 (23 Dec): the foot of muscle a fin stands on is lit as the skin beside it, its rays and web as a thin sheet. The near fish's fins say which is which (vertex colour R, maker
+	# fin_foot.flesh), and their material wears the skin's film, relief and folds' shade there. Lit as web all over, a side fin's muscle was a pale pad with a drawn edge.
+	# Planted: the same fins saying web all over; a fish whose fins were left with the old light
+	if _want("S43"):
+		var M43 := preload("res://fish/creature_school_mesh.gd"); var ok43 := true; var seen43 := {}
+		var flesh43 := func(col: PackedColorArray) -> Array:      # (share of the points that are flesh, share that is web)
+			var a := 0; var b := 0
+			for c in col: a += int(c.r > 0.97); b += int(c.r < 0.905)
+			return [snappedf(float(a) / maxi(col.size(), 1), 0.001), snappedf(float(b) / maxi(col.size(), 1), 0.001)]
+		var good43 := func(q: Array) -> bool: return q[0] > 0.12 and q[1] > 0.4
+		var lit43 := func(m, near: bool) -> bool:
+			return m.get_shader_parameter("fin_flesh") == 1.0 and (not near or (m.get_shader_parameter("mucus") == M43._NEAR.mucus and m.get_shader_parameter("relief_fill") == M43._NEAR.relief_fill and m.get_shader_parameter("ao_tex") is Texture2D))
+		for sp in ["lutjanus_kasmira_nemo", "caranx_melampygus_nemo", "amphiprion_ocellaris_nemo"]:
+			var ms: Array = M43.load_species(sp).get("meshes", []); if ms.size() < 4: ok43 = false; continue
+			for li in [0, 3]:
+				for k in ms[li].get_surface_count():
+					var m = ms[li].surface_get_material(k); if m.get_shader_parameter("fan_on") == null: continue
+					var q: Array = flesh43.call(ms[li].surface_get_arrays(k)[Mesh.ARRAY_COLOR]); ok43 = ok43 and lit43.call(m, li == 3) and (li == 0 or good43.call(q)); seen43["%s %d" % [sp, li]] = q
+		var web43 := PackedColorArray(); web43.resize(100); web43.fill(Color(0.9, 1, 1, 1)); var old43 := ShaderMaterial.new(); old43.shader = M43.SHADER
+		_add("S43", "a fin's foot of muscle is lit as skin, its rays as a thin sheet, near and in the school; planted: web all over, and a fin with the old light, are caught", ok43 and not good43.call(flesh43.call(web43)) and not lit43.call(old43, false), seen43)
 	# S41 (23 Dec, Gary "Fins need their bases too"): the back, belly and tail fins rise and fold. A fish at a cruise carries its spines low, a hanging or turning one has them up,
 	# a startled one lays them flat within a fifth of a second; what a mood asks for wins while it is asked for and lapses by itself; a fright beats a mood; nothing jumps.
 	# Planted: the same course with no spring in it (each picture takes the wanted pose at once) is caught as a jump

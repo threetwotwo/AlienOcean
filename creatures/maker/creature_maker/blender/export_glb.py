@@ -709,11 +709,12 @@ _NF = NEARF.build(C, body=(V[_skin], Z['VN'][_skin]), form=_FO)
 # ... every fin but the tail stands in a foot of flesh (cage/fin_foot.py): the skin climbs its rays
 from creature_maker.cage import fin_foot as FOOTF
 _FEET = {**FOOTF.build(C['fins'], _NF, _FO), **FOOTF.build_pairs(C['fins'], _NF, _FO)}
+_thick = lambda r_, ft_: r_ if not ft_ else np.r_[r_[:len(r_) - len(ft_['V'])], FOOTF.flesh(ft_)]      # (a foot is as thick as the body: no sun comes through it)
 for k, f in _NF.items():
     _card = C['fins'][k]; _ft = _FEET.get(k); _nn = foot_normals(k, f['V'], f, _ft); _hg = fold_of(k, None, f['S'], f['T'])
     if _ft: f.update(F=f['F'] + [[i + len(f['V']) for i in q] for q in _ft['F']], V=np.vstack([f['V'], _ft['V']]), UV=np.vstack([f['UV'], _ft['UV']]), S=FOOTF.vstack([f['S'], _ft['S']]).tocsr()); _nn = np.vstack([_nn, FOOTF.facing(_ft, _nn)])
     _o = mesh_obj('finnear_' + k, f['V'], f['F'], [[f['UV'][i] for i in q] for q in f['F']], fin_m, normals=_nn); _nfo.append(_o)
-    colour0(_o, f['S'] @ (1 - 0.85 * np.array(_card['T'])), *([f['S'] @ np.asarray(a_, float) for a_ in sway_of(C, k)] if _card.get('median') else (None, None)), _hg if _hg is None or not _ft else [np.concatenate(q_) for q_ in zip(_hg, fold_of(k, None, _ft['S']))])
+    colour0(_o, _thick(f['S'] @ (1 - 0.85 * np.array(_card['T'])), _ft), *([f['S'] @ np.asarray(a_, float) for a_ in sway_of(C, k)] if _card.get('median') else (None, None)), _hg if _hg is None or not _ft else [np.concatenate(q_) for q_ in zip(_hg, fold_of(k, None, _ft['S']))])
     rigging.bind_groups(_o, rig, {n_: f['S'] @ np.asarray(w_, float) for n_, w_ in RIG.fin_groups(C, k).items()})
 NEAR_OBS = [near_ob, rig] + _nfo + (dome_obs or eye_obs) + organ_obs + _teeth; _np = os.path.join(OUT, 'fish_near.glb')
 

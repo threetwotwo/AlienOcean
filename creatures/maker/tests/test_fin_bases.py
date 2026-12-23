@@ -167,3 +167,25 @@ def test_the_flank_a_fin_stands_on_is_the_near_level_s_own_skin():
     P = np.stack([x, y, form.skin_z(x, y)], -1)
     for _ in range(6): P = P - face.sd(P)[:, None] * grad(face.sd, P)
     assert len(P) > 60 and np.abs(form.sd_flank(P)).max() < 2e-4 and np.abs(form.sd_body(P)).max() > 1e-3, (np.abs(form.sd_flank(P)).max(), np.abs(form.sd_body(P)).max())      # planted: the loft alone lies under it
+
+
+def test_a_foot_says_it_is_flesh_and_the_web_that_it_is_not():
+    """the export's thickness (COLOR_0 R): the engine lights 1 as skin, 0.9 and under as a thin sheet. The foot is flesh where it leaves the flank and web at its upper edge, on every fin."""
+    b, C, fines, feet = fish()
+    for k, f in feet.items():
+        r = fin_foot.flesh(f); up = np.resize(f['rise'], len(r)); assert len(r) == len(f['V'])
+        assert (r[up < 0.15] == 1).all() and np.allclose(r[up == 1], 0.9) and (np.diff(r[np.argsort(up)]) < 1e-12).all(), k
+        assert np.allclose(r[:f['one']], r[f['one']:])      # both sides of the fish alike
+        assert not ((1 - 0.85 * f['T'])[up < 0.15] > 0.98).all()      # planted: the thickness as it was, by the way along the ray alone, lets the sun through the muscle's belly
+
+
+def test_the_muscle_rises_with_the_rays_it_covers():
+    """23 Dec: over a fin that lies along the flank the muscle stood at its full height a third of the way up, and its front caught the light as a drawn line. It leaves the skin gently now."""
+    from creature_maker.form import grad
+    k = len(fin_foot.Q2); e = len(fin_foot.TURN); c = side_fin(0.12); fine = NF.refine(c, 'pectoral_L', body=flank(Trunk)); own = np.arange(e + fine['cols'] // 5, e + fine['cols'] * 4 // 5)
+    def steep():      # degrees between the muscle's facing and the skin's under it, the worst of each column's lower two thirds
+        f = fin_foot.build_pairs(dict(pectoral_L=c), dict(pectoral_L=fine), Trunk)['pectoral_L']; V, N = (f[q].reshape(-1, k, 3)[own, 1:7] for q in 'VN'); return float(np.median(np.degrees(np.arccos(np.clip((N * grad(Trunk.sd_flank, V)).sum(-1), -1, 1))).max(1)))
+    now, was = steep(), fin_foot.CLIMB; fin_foot.CLIMB = 1e-6
+    try: plate = steep()      # planted: the plate about the roots, at its full height at once
+    finally: fin_foot.CLIMB = was
+    assert now < 16 and plate > now + 5, (now, plate)
