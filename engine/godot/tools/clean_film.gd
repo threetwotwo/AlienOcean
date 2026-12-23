@@ -57,26 +57,32 @@ func _all() -> void:
 	_world(false)
 	_set_mode("fsr1", 0.42)      # settle at the size the game draws, not at full size
 	for i in settle: await process_frame
-	for part in OS.get_environment("AO_CLEAN").split(",", false):
-		var name_ := part.get_slice("=", 0); var f := part.get_slice("=", 1).split(":"); var t := Time.get_ticks_msec()
+	var parts := OS.get_environment("AO_CLEAN").split(",", false)
+	for part in parts:      # first everything in the held world, so that all settings and the true picture show the same moment
+		var name_ := part.get_slice("=", 0); var f := part.get_slice("=", 1).split(":")
 		_set_mode(f[0], float(f[1])); ReefCell.still = not "still0" in f
 		for i in steps:
 			_pose(i); await process_frame
 			if i >= steps - keep: await _shot("%s_swim_%02d" % [name_, i - steps + keep])
 		for i in 8: await process_frame
 		for i in 6: await process_frame; await _shot("%s_still_%02d" % [name_, i])
+		log_[name_] = {"mode": f[0], "scale": float(f[1]), "size": [root.size.x, root.size.y], "mode_used": root.scaling_3d_mode, "still": ReefCell.still}
+		var jf := FileAccess.open(out.path_join("clean.json"), FileAccess.WRITE); jf.store_string(JSON.stringify(log_, " ")); jf.close()
+		print("CLEAN %s swum" % name_)
+	var n := int(OS.get_environment("AO_CLEAN_TRUTH")) if OS.get_environment("AO_CLEAN_TRUTH") != "" else 16
+	if n > 0:
+		_set_mode("none", 1.0)
+		for i in n:
+			_pose(steps - 1); await process_frame
+		await _shot("truth")
+	for part in parts:
+		var name_ := part.get_slice("=", 0); var f := part.get_slice("=", 1).split(":")
+		_set_mode(f[0], float(f[1])); ReefCell.still = not "still0" in f
 		_world(true)
 		for i in steps:
 			await process_frame
 			if i >= steps - keep: await _shot("%s_run_%02d" % [name_, i - steps + keep])
 		_world(false)
-		log_[name_] = {"mode": f[0], "scale": float(f[1]), "size": [root.size.x, root.size.y], "mode_used": root.scaling_3d_mode, "still": ReefCell.still}
-		print("CLEAN %s done in %.0f s" % [name_, (Time.get_ticks_msec() - t) / 1000.0])
-		var jf := FileAccess.open(out.path_join("clean.json"), FileAccess.WRITE); jf.store_string(JSON.stringify(log_, " ")); jf.close()
-	var n := int(OS.get_environment("AO_CLEAN_TRUTH")) if OS.get_environment("AO_CLEAN_TRUTH") != "" else 16
-	if n > 0:
-		_set_mode("none", 1.0)
-		for i in n: _pose(steps - 1); await process_frame
-		await _shot("truth")
+		print("CLEAN %s ran" % name_)
 	print("CLEAN FILM done -> ", out)
 	quit(0)
