@@ -17,7 +17,7 @@ func go() -> void:
 	for i in 12: y = again(y); h.append(y.tall()); night(y, 90, INF)
 	for i in 5: var z = again(y); night(z, 20, INF); kept = maxi(kept, z.save().visits)
 	var g := range(1, 8).map(func(i): return h[i] / h[i - 1]); say("Y2", is_equal_approx(h[0], 0.15) and is_equal_approx(h[7], 1.2) and h.max() <= 1.2001 and g.min() >= 1.2 and g.max() <= 1.5 and kept == y.visits, "%s m, each time %.2f times taller; 20 s visits add nothing" % [", ".join(h.slice(0, 9).map(func(q): return "%.2f" % q)), g.max()])
-	var rec := Level.load_record("res://sandboxes/coral_trees/profile.json"); var fish := {}; var tall := {}; var out := {}; var gap := 0.0; var free := 0; var over := false; var perch := 0.0
+	var rec := Level.load_record("res://sandboxes/coral_trees/profile.json"); var fish := {}; var tall := {}; var out := {}; var gap := 0.0; var free := 0; var over := false; var sunk := -1.0; var perch := 0.0
 	for v in [0, 3, 6, 7]:
 		_write(JSON.stringify({"seen": true, "visits": v})); var r := Node3D.new(); root.add_child(r); var q := rec.duplicate(true); q.erase("skins"); q.visitors = []; q.schools = []; q.items = []; out = Level.build(r, q, 0.0)
 		var c: Array = out.plugs.filter(func(p): return p.get("species") == "humbug"); fish[v + 1] = c[0].sim.homes.size() if c.size() > 0 and c[0].sim.get("homes") != null else c[0].cover.size() if c.size() > 0 else 0; tall[v + 1] = out.forest._young.scale.y * out.forest._young.mesh.get_aabb().end.y if out.forest._young.visible else 0.0
@@ -25,10 +25,11 @@ func go() -> void:
 			for i in 3: await physics_frame
 			var f: Vector3 = out.forest._young.position; gap = absf(f.y - out.height.call(f.x, f.z)); perch = Vector2(f.x - rec.perch.at[0], f.z + rec.perch.at[1]).length(); var sp := r.get_world_3d().direct_space_state
 			for i in 16: free += 1 if sp.intersect_ray(PhysicsRayQueryParameters3D.create(f + Vector3.UP * 0.7, f + Vector3(2.0 * cos(i * TAU / 16), 0.7, 2.0 * sin(i * TAU / 16)), 1)).is_empty() else 0
+			for i in 9: var c_ := f + Vector3(0.3 * cos(i * TAU / 8), 0, 0.3 * sin(i * TAU / 8)) * (1.0 if i < 8 else 0.0); var on := sp.intersect_ray(PhysicsRayQueryParameters3D.create(c_ + Vector3.UP * 3.0, c_ + Vector3.DOWN, 1)); sunk = maxf(sunk, (on.position.y if on else c_.y - 1.0) - f.y)      # nothing covers its foot, a third of a metre round
 			over = sp.intersect_ray(PhysicsRayQueryParameters3D.create(f + Vector3.UP * 0.3, f + Vector3.UP * 5.0, 1)).is_empty()
 		for p in out.plugs: if p.get("keep") != null: p.keep = ""
 		r.free()
-	say("Y3", gap <= 0.05 and perch >= 1.5 and free >= 11 and over, "foot %.2f m off the sand, %.1f m from her resting place, %d of 16 ways free for 2 m, the water over it too" % [gap, perch, free])
+	say("Y3", gap <= 0.05 and sunk <= 0.12 and perch >= 1.5 and free == 16 and over, "foot %.2f m off the sand, %.1f m from her resting place, %d of 16 ways free for 2 m, the water over it too, the ground round its foot at most %.2f m higher" % [gap, perch, free, sunk])
 	rec.hour = 1.0; var dr := Node3D.new(); root.add_child(dr); var nightly := Level.build(dr, _bare(rec), 0.0); var dark: int = nightly.plugs.filter(func(p): return p.get("species") == "humbug").size()
 	for p in nightly.plugs: if p.get("keep") != null: p.keep = ""
 	dr.free(); say("Y5", fish[1] == 0 and fish[4] == 0 and fish[7] >= 1 and fish[8] >= 2 and fish[8] <= 3 and dark == 0, "fish in it %s by day at %s m, %d by night" % [str(fish.values()), ", ".join(tall.values().map(func(q): return "%.2f" % q)), dark])

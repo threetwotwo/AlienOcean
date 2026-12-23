@@ -2,6 +2,7 @@
 // a random number, how big). The way it takes is core/m35_lives/bloom.gd egg_at(): slow between the trees, then off on the current, and it stays under the surface. An egg is a flat card turned to the eye, shaded as the ball it is. Whoever swims through pushes them aside for a while.
 shader_type spatial;
 render_mode cull_disabled, specular_disabled, shadows_disabled;
+#include "res://look/screen_ao.gdshaderinc"
 uniform float now = 0.0;
 uniform vec3 current = vec3(-0.25, 0.0, 0.0);
 uniform float crown_y = -7.0;
@@ -29,4 +30,4 @@ void vertex() {
 void fragment() {
 	vec2 u = UV * 2.0 - 1.0; float d = dot(u, u); if (d > 1.0 || shown < 0.5) discard;
 	NORMAL = normalize(vec3(u.x, -u.y, sqrt(1.0 - d) + 0.15));
-	ALBEDO = egg; ROUGHNESS = 0.8; BACKLIGHT = egg * 0.6; EMISSION = lit * egg * egg * (0.6 + 0.4 * sqrt(1.0 - d)); }
+	ALBEDO = egg; ROUGHNESS = 0.8; AO = min(AO, screen_ao(SCREEN_UV)); BACKLIGHT = egg * 0.6; EMISSION = lit * egg * egg * (0.6 + 0.4 * sqrt(1.0 - d)); }

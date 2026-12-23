@@ -53,7 +53,7 @@ Real: a coral larva settles near light and near its own kind, and humbug damself
 |---|---|---|
 | Y1 | nothing stands there before; nor after a full moon night, nor after a night on which she was near for under 10 s | it is hers |
 | Y2 | the next visit 0.15 m, then taller each time by 1.2 to 1.5 times, 1.2 m at the eighth, never more; a visit under a minute does not count | seen to grow, not to be hurried |
-| Y3 | its foot on the sand to 5 cm, 1.5 m or more from where she rests, free water over it and for 2 m on two sides of three (changed from all round: the old stump stands behind it, which is the picture) | in the light, not in her way |
+| Y3 | its foot on the sand to 5 cm and nothing over it for 0.3 m round (added after a picture: it stood inside the stump's flare, a hand-high one could not be seen), 1.5 m or more from where she rests, 2 m of free water all round and over it | in the light, not in her way |
 | Y4 | through the game: with the camera up she films it, by its name | |
 | Y5 | from 0.45 m by day one small fish lives in it, two or three when it is grown; by night none | the wood renews its residents too |
 | Y6 | it is there again after a restart; a broken or missing file only means a fresh start | |
