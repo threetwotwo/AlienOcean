@@ -4,6 +4,10 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Every fish's own marks move whole (23 Dec, fish thread)
+- `creature_school.gdshader`: a mark is made wider or thinner by drawing the map along, toward the mark or away from it (`WHO_DRAW`), so its dark outline, its scales and its gloss go with the edge. Before, the pixels between the old edge and the new one were recoloured, and a dark outline there turned teal inside the clownfish's black lines, blue along the snapper's stripes, orange inside a white band.
+- `creatures/maker/tests/test_own_marks.py`: the step on a small coat with the shader's own number: only the species' own colours, no fold, the outline still there; planted: the recolouring, and three times the draw.
+
 ## The lens stops at the picture's edge; clownfish in the key frame's poses (23 Dec, key frame lead)
 - look/underwater_view.gdshader `lens_light`: a look past the edge of the picture came round from the other side (a screen texture repeats by default), which drew a strip of her orange suit down the left edge of the garden. Such looks no longer count. Only key frames and photos use the lens; it stays off in play.
 - tests/test_lens.gd L1, with the old fault planted; in the nightly.
