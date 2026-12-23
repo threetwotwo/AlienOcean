@@ -4,6 +4,11 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## A red sea fan of thin branches, a deep blue-violet staghorn (23 Dec, hero corals thread)
+- hero_fan.py 0.5.0: shape c, a whip-like fan whose thin branches end free; about a fifth of the cross ties close (`closed`, `ease`), and a side twig under 3 cm is left out. Deep red. For the fan close to the eye in the garden, where the net read as thick wire.
+- hero_staghorn.py: way "iris", deep blue-violet, for the big violet staghorn. hero_table.py: lilac is bluer. Both now within 3 (Lab) of the key frame's mean paint.
+- kf_fan_c_red_v209, kf_staghorn_b_iris_v209, kf_table_b_lilac_v209 with their near and far levels in the lock file. No level names them yet.
+
 ## The garden stage draws her single hairs, and what swims stays out of the reef light's map (23 Dec, key frame lead)
 - tools/keyframe_stage.gd: pieces named strands* wear girl_hair.gdshader and throw their own shadow; the clear dome over her iris (cornea).
 - The picture's fish are marked as movers (SeaFloorMap.mark_mover), as in the game. Frozen into the sea floor map each was a roof over the reef's light and left a stale print on the floor.
