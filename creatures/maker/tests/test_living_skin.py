@@ -90,10 +90,20 @@ def test_what_lies_under_the_skin_does_not_dye_a_coat():
     def shift(c, cover=None, k=K):
         P, hs, col, _ = flank(c); n = len(P); L = skin.to_lab(skin.layers(col, P, hs, k, np.full(n, 0.7), np.full(n, 0.8), cover=None if cover is None else np.full(n, cover))); return (L - skin.to_lab(col))[:, 1].mean()
     olive, gold, blue = (0.12, 0.11, 0.05), GOLD, BLUE; assert shift(olive) < 2.0 and shift(gold) > shift(olive), (shift(olive), shift(gold))
-    assert shift(blue, 1.0) < 0.5 * shift(blue, 0.0), (shift(blue, 1.0), shift(blue, 0.0))
-    keep = skin.UNDYED
+    keep, hold = skin.UNDYED, skin.HUE_HOLD
+    try: skin.HUE_HOLD = 90.0; assert shift(blue, 1.0) < 0.5 * shift(blue, 0.0), (shift(blue, 1.0), shift(blue, 0.0))      # (the cover's own work, without the hue's hold)
+    finally: skin.HUE_HOLD = hold
     try: skin.UNDYED = 0.0; assert shift(olive) > 2.0, shift(olive)      # planted: the reds left to add up
     finally: skin.UNDYED = keep
+
+
+def test_a_dense_pigment_keeps_its_hue_over_blood():
+    def turn(c):      # the most its hue is turned by what lies under it (deg)
+        P, hs, col, _ = flank(c); n = len(P); a, b = skin.to_lab(col), skin.to_lab(skin.layers(col, P, hs, K, np.full(n, 0.8), np.full(n, 1.0))); q = lambda L: np.degrees(np.arctan2(L[:, 2], L[:, 1])); return float(np.percentile(np.abs(q(b) - q(a)), 98))
+    orange = tuple(skin.to_rgb(np.array([[57.0, 50.0, 66.0]]))[0]); held = turn(orange), turn(GOLD); assert max(held) < 7.5, held
+    keep = skin.HUE_HOLD
+    try: skin.HUE_HOLD = 90.0; bare = turn(orange), turn(GOLD); assert bare[0] > 9 and bare[1] > 14, bare      # planted: the clownfish's crimson nose, the snapper's orange back
+    finally: skin.HUE_HOLD = keep
 
 
 def test_the_gill_cover_ends_in_a_dark_gap_and_a_pale_rim():

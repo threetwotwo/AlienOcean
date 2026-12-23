@@ -195,9 +195,13 @@ def layers(col, P, hs, K, T, blood, vein=None, SID=None, w=None, h=None, meat=No
     # what lies under the skin mottles a coat, it does not dye it: on a coat with little pigment of its own the reds taken together stay near the species' own tone
     # (a bluefin trevally's brassy green back and head went to rust in the game's light, 23 Dec). A warm, saturated coat keeps its blush
     add[:, 1] -= UNDYED * (1 - smooth(18, 48, C)) * np.maximum(lowpass(P, add[:, 1], DYE_SL), 0)
-    L = L + add; L[:, 0] = np.clip(L[:, 0], 0, 99); return to_rgb(L)
+    # ... and a dense pigment keeps its hue: blood shines through it as a deeper or duller tone of its own, not as another colour (a clownfish's orange nose and back went
+    # to crimson and it melted into the red fan behind it; the snapper's gold read as 'heavily orange': garden judges, 23 Dec)
+    M = L + add; h0, h1 = np.arctan2(L[:, 2], L[:, 1]), np.arctan2(M[:, 2], M[:, 1]); d = np.angle(np.exp(1j * (h1 - h0))); r = np.radians(HUE_HOLD); w_ = smooth(30, 50, C)
+    hue = h0 + d * (1 - w_) + r * np.tanh(d / r) * w_; c1 = np.hypot(M[:, 1], M[:, 2]); return to_rgb(np.stack([np.clip(M[:, 0], 0, 99), c1 * np.cos(hue), c1 * np.sin(hue)], -1))
 
 
+HUE_HOLD = 4.0       # DEFAULT (deg): the most what lies under the skin turns the hue of a dense pigment (chroma past 30 to 50)
 UNDYED, DYE_SL = 0.75, 0.05      # DEFAULT: how much of the reds' own mean is taken back there, the mean read over this many body lengths
 OWN_HALF_MAX = 0.02      # DEFAULT (body lengths)
 
