@@ -55,6 +55,17 @@ vec3 sea_disp_at(vec2 X, float de) {
 	return D;
 }
 
+// how far a point at the lens (island m) stands over the sea as the mesh round the eye draws it: its own waves (spacing SEA_D0), the sideways push undone.
+// The lens is 5 cm from the eye, so 1 mm of height is 25 pixels: whoever asks where the water stands at the lens asks here (look/waterline_post.glsl holds a copy)
+float sea_lens_over(vec3 p, float surf) {
+	vec2 X = p.xy; vec3 D = vec3(0.0);
+	for (int it = 0; it < 3; it++) { D = sea_disp_at(X, SEA_D0); X = p.xy - D.xy; }
+	return p.z - (surf + D.z);
+}
+const float SEA_LENS_HAIR = 0.0005; // m: the mesh runs straight between its points, up to .2 mm off the wave. The water under the lens reaches this far up behind it (the sea is drawn over it), so no bare line shows between the two
+
+float sea_bends(float over) { return smoothstep(0.0, 1.0, over); }   // how much of the bend an eye so many m over the level sees
+
 // the sea mesh vertex: lp = the mesh vertex (island xy, rings centred at 0), cam = island camera, surf = still level.
 // Returns the world point (island) and writes the still-water point.
 vec3 sea_vertex_world(vec2 lp, vec3 cam, float surf, float nq, out vec2 still) {
@@ -83,7 +94,9 @@ vec3 sea_vertex_world(vec2 lp, vec3 cam, float surf, float nq, out vec2 still) {
 	still = X;
 	vec3 world = vec3(X + D.xy, surf + D.z);
 	vec2 cv = world.xy - cam.xy;
-	world.z -= dot(cv, cv) / (2.0 * SEA_CURVE_M);
+	// The sea bends down with distance for an eye over it. Under water it runs level: bent, its far side (past 550 m for an eye 0.75 m down) came down below
+	// the horizon and shone through the pass in the reef as a straight blue bar (swimmer views, 23 Dec). Over the first metre above the level it eases in
+	world.z -= dot(cv, cv) / (2.0 * SEA_CURVE_M) * sea_bends(cam.z - surf);
 	return world;
 }
 
