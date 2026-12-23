@@ -350,6 +350,8 @@ def adapt(path, style=None):
     # rear edge (a bone plate is thin against the head it lies on)
     hw_c = float(np.interp(np.mean([p[0] for p in rear]), *zip(*out['outline']['hw'])))
     out['cover'] = dict(rear=rear, preop=preop, step=float(get(R, 'skeleton.gills.step', min(0.006, COVER_STEP_HW * hw_c) / f, need=False)) * f)
+    nt = G.get('preopercle_notch')      # a snapper's preopercle has a notch in its rear edge that takes the knob of the bone behind it
+    if nt: out['cover']['preop_notch'] = dict(at=[nt['at'][0] * f, nt['at'][1] * f], depth=nt['depth'] * f, width=nt['width'] * f); P('preopercle notch', 'record.skeleton.gills.preopercle_notch')
     # the slit's ring is taken from the whole free edge, ventral margin too: from the side part alone it fell one ring
     # further back on deep bodies, where the flap crossed the body skin
     out['cover']['edge_all'] = sorted(margin + [p for p in sub if p[1] < margin[-1][1]], key=lambda p: -p[1])
@@ -614,12 +616,17 @@ def stylize(out, style, P):
     if k:
         ml = np.array(out['mouth']['line']); tip, R = ml[0], ml[-1]; J = np.array(out['jaw_joint'])
         ease = lambda t: (lambda u: u * u * (3 - 2 * u))(np.clip(t, 0, 1))
-        def up(p, bone=False):      # how much higher a point of the jaws sits: the line's own lift at its x; behind the corner run out by the joint, but not along the maxilla: it is one
-            # bone, free of the joint, and hangs over the corner whole (its rear end left where it was, it broke downward at the corner like a knee: snapper 23 Dec)
+        def up(p):      # how much higher a point of the jaws sits: the line's own lift at its x, behind the corner run out by the joint
             x = float(p[0]); d = k * (tip[1] - np.interp(x, ml[:, 0], ml[:, 1])) + SMILE_CURL * k * (R[0] - tip[0]) * ease((x - tip[0]) / (R[0] - tip[0]) * 2 - 1)
-            return [x, float(p[1] + d * (1 if bone else 1 - ease((x - R[0]) / max(J[0] - R[0], 0.02))))] + list(p[2:])
+            return [x, float(p[1] + d * (1 - ease((x - R[0]) / max(J[0] - R[0], 0.02))))] + list(p[2:])
         out['mouth']['line'] = [up(p) for p in ml.tolist()]
-        if out.get('maxilla'): out['maxilla'] = dict(knob=up(out['maxilla']['knob'], True), line=[up(p, True) for p in np.asarray(out['maxilla']['line']).tolist()])
+        if out.get('maxilla'):
+            # the maxilla is one bone, free of the joint: it turns about its knob until it is as much higher over the corner as the corner is, and keeps its shape. (Lifted point by
+            # point it broke: downward at the corner like a knee, snapper 23 Dec; then, with its rear end lifted whole, upward in front of it: a frown over a clownfish's smile)
+            K0 = np.array(out['maxilla']['knob'], float); M = np.array(out['maxilla']['line'], float); K1 = np.array(up(K0.tolist())); at = np.array([R[0], np.interp(R[0], M[:, 0], M[:, 1])]) - K0[:2]
+            lift = up(R.tolist())[1] - R[1] - (K1[1] - K0[1]); q = np.arctan2(at[1] + lift, at[0]) - np.arctan2(at[1], at[0]); c, s_ = np.cos(q), np.sin(q)
+            turn = lambda p: (K1[:2] + np.array([[c, -s_], [s_, c]]) @ (np.asarray(p[:2], float) - K0[:2])).tolist() + list(p[2:])
+            out['maxilla'] = dict(knob=K1.tolist(), line=[turn(p) for p in M.tolist()])
         for key in ('dentary', 'low'):
             if out['jaw'][key]: out['jaw'][key] = [up(p) for p in out['jaw'][key]]
     k = float(style.get('girth', 1.0)); out['outline']['hw'] = [[a, b * k] for a, b in out['outline']['hw']]

@@ -10,6 +10,7 @@ var pitch := 0.0
 var speed := 0.0
 var vel := Vector3.ZERO
 var turn := 1.6                         # rad/s, the most
+var dash := 0.09                        # s: how soon it is up to speed in a hurry; a big one needs longer
 var half := 0.25                        # m: how much room it needs
 var over := true                        # may it go over a low coral; an eel goes round
 var through = null                      # the one solid it may enter (an eel in a coral), or null
@@ -57,7 +58,7 @@ func step(dt: float, goal: Vector3, v: float, floor_y: Callable, solids: Array, 
 	# whole eases (never its speed and direction apart: that shook when it hung on the spot)
 	var side_ := clampf(1.0 - speed / 1.2, 0.0, 1.0) if not hurry else 0.7
 	var goal_v := (fwd().lerp(want, side_).normalized() if nose == 0.0 else want) * v_want
-	var y := 2.7725887 / (0.09 if hurry else 0.6)
+	var y := 2.7725887 / (dash if hurry else 0.6)
 	if not hurry: _a = _a.limit_length(6.0)                                   # after a strike it glides out
 	var j0 := vel - goal_v; var j1 := _a + j0 * y; var x := exp(-y * dt)
 	vel = (j0 + j1 * dt) * x + goal_v; _a = (_a - j1 * y * dt) * x

@@ -89,3 +89,59 @@ def slack(fine, k_rays):
     """how far the web hangs out of its two rays' chord at mid height, share of the gap: median over the gaps."""
     nc, nr = fine['cols'], k_rays; q = (nc - 1) // (nr - 1); P = np.asarray(fine['V'])[:nc * fine['rows']].reshape(fine['rows'], nc, 3)[int(0.7 * fine['rows'])]
     a, b = P[:-1:q], P[q::q]; m = P[q // 2::q][:len(a)]; ch = b - a; L = np.linalg.norm(ch, axis=1) + 1e-15; d = m - a; return float(np.median(np.linalg.norm(d - (np.sum(d * ch, 1) / L ** 2)[:, None] * ch, axis=1) / L))
+
+
+ROOT_SKIN = (0.03, 0.20)      # ESTIMATE from photos (bluestripe snapper and bluefin trevally in the hand: the side fin's base is a scaled pad): over this share of its free length
+                              # a side fin, or the tail, still wears the skin it grew out of
+
+
+def _on_map(faces, uvs, V, val, n):
+    """a mesh laid out on its map: per texel its point and one number (NaN where nothing lies). Rows count up from the map's foot."""
+    from ..maps import raster
+    tri, tuv = [], []
+    for f, u in zip(faces, uvs):
+        u = np.asarray(u, float)
+        for i in range(1, len(f) - 1): tri.append([f[0], f[i], f[i + 1]]); tuv.append(u[[0, i, i + 1]])
+    val = np.repeat(np.asarray(val, float)[:, None], 3, 1); up = np.tile([0.0, 0.0, 1.0], (len(V), 1)); P = raster(tri, tuv, np.asarray(V, float), up, n)[0]; return P, raster(tri, tuv, val, up, n)[0][..., 0]
+
+
+def _frame(P):
+    """the map's own two ways in space, per texel (unit)."""
+    out = []
+    for ax in (1, 0):
+        d = np.roll(P, -1, ax) - np.roll(P, 1, ax); d = np.where(np.isfinite(d), d, 0); out.append(d / np.maximum(np.linalg.norm(d, axis=-1, keepdims=True), 1e-15))
+    return out
+
+
+def _place_in(bands, P, S):
+    """how far each fin point P may wear the skin found at S, 0 .. 1: all of it where both lie in the same part of every band of the coat (inside, on its dark
+    margin, outside), none where a border runs between them. bands: (closed outline, its margin's width) in side view."""
+    from ..fins import _poly_sd
+    keep = np.ones(len(P))
+    for O, w in bands:
+        at = lambda q: np.clip(_poly_sd(np.asarray(O, float), q[:, :2]) / max(w, 0.004), -0.5, 1.5); x = np.clip((np.abs(at(P) - at(S)) - 0.15) / 0.5, 0, 1); keep *= 1 - x * x * (3 - 2 * x)
+    return keep
+
+
+def root_skin(fin, skin, fin_maps, skin_maps, reach=0.03, bands=()):
+    """the skin runs out onto a fin's root as it is, scale for scale, and thins away over ROOT_SKIN: the line where the fin's sheet cuts the skin is no line in the picture.
+    (With the skin's tone alone carried over, a smooth fin began at a clean edge on a scaled flank: a leaf glued on; both blind judges, 23 Dec.)
+    fin: dict(V, F, UV, free, cols, rows) of near_fins; skin: dict(V, faces, uv) of the near level's outer skin; maps: [colour, normal, orm] as float arrays in the
+    pictures' own rows, the fin's colour with its alpha. reach: how far the skin is looked for (body lengths x the mesh's scale). bands: the coat's bands that run on over this
+    fin (fins._run_on): the fin draws them where they are, so the skin is worn only up to a band's border (a clownfish's white stalk wiped out the middle of the dark line behind it). -> the fin's maps, how much of the skin each texel took."""
+    n1 = fin['cols'] * fin['rows']; Fs = [q for q in fin['F'] if max(q) < n1]; nf, ns = len(fin_maps[0]), len(skin_maps[0]); V = np.asarray(fin['V'], float); uv = np.asarray(fin['UV'], float)
+    Pf, fr = _on_map(Fs, [uv[q] for q in Fs], V, fin['free'], nf); want = np.isfinite(fr) & (fr < ROOT_SKIN[1])
+    if not want.any(): return fin_maps, np.zeros((nf, nf))
+    SV = np.asarray(skin['V'], float); lo, hi = Pf[want].min(0) - reach, Pf[want].max(0) + reach; k = [i for i, q in enumerate(skin['faces']) if (SV[list(q)].max(0) >= lo).all() and (SV[list(q)].min(0) <= hi).all()]
+    Ps, _ = _on_map([skin['faces'][i] for i in k], [skin['uv'][i] for i in k], SV, np.zeros(len(SV)), ns); at = np.argwhere(np.isfinite(Ps[..., 0]))
+    pts = Ps[tuple(at.T)]; d, i = cKDTree(pts).query(Pf[want], k=6); q = np.exp(-((d - d[:, :1]) / (0.7 * np.median(d[:, 3] - d[:, 0]) + 1e-12)) ** 2); q /= q.sum(1, keepdims=True); d = d[:, 0]      # (six texels, weighed: the nearest alone drew every scale's edge as a row of stitches)
+    read = lambda A: (A[at[i][..., 0], at[i][..., 1]] * q[..., None]).sum(1); f_ = fr[want]; x = np.clip((ROOT_SKIN[1] - f_) / (ROOT_SKIN[1] - ROOT_SKIN[0]), 0, 1); x = x * x * (3 - 2 * x); y = np.clip((reach - d) / (0.7 * reach), 0, 1); x = x * y * y * (3 - 2 * y)
+    if len(bands): x = x * _place_in(bands, Pf[want], pts[i[:, 0]])
+    W = np.zeros((nf, nf)); W[want] = x; out = [np.array(m, float)[::-1].copy() for m in fin_maps]; S = [np.asarray(m, float)[::-1] for m in skin_maps]; w = x[:, None]
+    out[0][want] = np.concatenate([out[0][want][:, :3] * (1 - w) + read(S[0])[:, :3] * w, np.maximum(out[0][want][:, 3:], 255 * w)], -1) if out[0].shape[-1] == 4 else out[0][want] * (1 - w) + read(S[0])[:, :3] * w
+    out[2][want] = out[2][want] * (1 - w) + read(S[2])[:, :out[2].shape[-1]] * w
+    # the scales' relief, turned from the skin's map into the fin's: the same slope in space, read along the fin map's own two ways
+    (sx, sy), (fx, fy) = _frame(Ps), _frame(Pf); m = read(S[1])[:, :3] / 127.5 - 1; near = tuple(at[i[:, 0]].T); g = m[:, :1] * sx[near] + m[:, 1:2] * sy[near]
+    t = np.stack([(g * fx[want]).sum(-1), (g * fy[want]).sum(-1), np.maximum(m[:, 2], 0.05)], -1); v = out[1][want][:, :3] / 127.5 - 1; v = v * (1 - w) + t * w; v /= np.maximum(np.linalg.norm(v, axis=-1, keepdims=True), 1e-9); out[1][want] = (v + 1) * 127.5
+    from ..maps import dilate
+    return [dilate(m_, np.isfinite(fr), 2)[::-1] for m_ in out], W[::-1]      # (two texels past the sheet's own edge take the same: the picture is read smoothly there)

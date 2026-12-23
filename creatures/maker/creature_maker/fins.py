@@ -979,7 +979,8 @@ def _poly_sd(P, q):
 
 def _run_on(rec):
     """the coat's settled bands (prepattern outlines, coat/grow_rd.js) that the record lets run on over the fins (run_on): (polygon in SL, its colour,
-    its margin's colour, the margin's width). Past the skin a point's height goes on in the half height of the section under it."""
+    its margin's colour, the margin's width). A point's height counts in the half height of the section it stands on; past the tail's root row, in the
+    stalk's own there: behind it the skin closes inside the fin. (Read off the closing sections, a clownfish's tail band was drawn a fifth as high as it is, and its rear edge ended in a W, 23 Dec.)"""
     from .record import lab_to_lin, cells_rgb
     out = []
     for L in rec['paint'].get('grown') or []:
@@ -988,7 +989,7 @@ def _run_on(rec):
         rgb = lab_to_lin(L['lab']) if L.get('lab') else cells_rgb(L['cells']); dark = cells_rgb(L['ring_cells']) if L.get('ring_cells') else rgb
         for o in PB['outlines']:
             def poly(form, o=np.asarray(o, float)):
-                x = np.clip(o[:, 0], 0.002, form.XEND - 0.002); c, a = form.sec(x)[:2]; up, lo = form.TOP(x) - c, c - form.BOT(x)
+                x = np.clip(o[:, 0], 0.002, form.XEND - TAIL_TIP - TAIL_ROOT_DEPTH); c, a = form.sec(x)[:2]; up, lo = form.TOP(x) - c, c - form.BOT(x)
                 return np.c_[o[:, 0], c + o[:, 1] * np.where(o[:, 1] >= 0, up, lo)]
             out.append((poly, np.asarray(rgb, float), np.asarray(dark, float), float(PB.get('lines_edge', 0) or 0)))
     return out

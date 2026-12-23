@@ -1,0 +1,32 @@
+"""The skin runs out onto a fin's root scale for scale (cage/near_fins.root_skin): where the sheet leaves the skin the two pictures are the same, so no line shows."""
+import numpy as np
+from creature_maker.cage import near_fins as NF
+
+
+def scene(n=128):
+    """a flat flank with a chequered coat on its own map, and a fin's sheet that rises off it."""
+    SV = np.array([[0, -0.5, 0], [1, -0.5, 0], [1, 0.5, 0], [0, 0.5, 0]], float) * (0.4, 0.4, 1); skin = dict(V=SV, faces=[[0, 1, 2, 3]], uv=[np.array([[0, 0], [1, 0], [1, 1], [0, 1]], float)])
+    cols, rows = 9, 13; c, r = np.meshgrid(np.linspace(-0.05, 0.05, cols), np.linspace(0, 1, rows)); V = np.c_[(0.15 + 0.2 * r).ravel(), c.ravel(), (0.04 * r ** 2).ravel()]; uv = np.c_[(0.25 + 5 * c).ravel(), r.ravel()]
+    F = [[a * cols + b, a * cols + b + 1, (a + 1) * cols + b + 1, (a + 1) * cols + b] for a in range(rows - 1) for b in range(cols - 1)]; fin = dict(V=V, F=F, UV=uv, free=r.ravel(), cols=cols, rows=rows)
+    q = (np.indices((n, n)) // 6).sum(0) % 2; coat = np.repeat(np.where(q, 220.0, 60.0)[..., None], 3, 2); flat = np.tile([127.5, 127.5, 255.0], (n, n, 1)); bump = flat.copy(); bump[..., 0] = np.where(q, 180.0, 90.0)
+    return fin, skin, [np.concatenate([np.full((n, n, 3), 120.0), np.full((n, n, 1), 150.0)], -1), flat.copy(), np.full((n, n, 3), 200.0)], [coat, bump, np.full((n, n, 3), 90.0)]
+
+
+def test_the_skin_goes_on_over_the_fins_root():
+    fin, skin, fm, sm = scene(); out, W = NF.root_skin(fin, skin, fm, sm); n = len(W); col = slice(int(0.05 * n), int(0.45 * n)); row = lambda t: n - 1 - int(t * n)      # (the map's foot is the picture's last row)
+    root, far = out[0][row(0.01), col], out[0][row(0.5), col]
+    P = np.c_[0.15 + 0.2 * np.full(root.shape[0], 0.01), (np.arange(n)[col] + 0.5) / n * 0.2 - 0.05]; want = sm[0][n - 1 - ((P[:, 1] / 0.4 + 0.5) * n).astype(int), (P[:, 0] / 0.4 * n).astype(int), 0]
+    assert (np.abs(root[:, 0] - want) < 40).mean() > 0.8 and np.ptp(root[:, 0]) > 100 and root[:, 3].min() > 200      # the coat's own chequers, and no see-through web there
+    assert np.abs(far[:, 0] - 120).max() < 1 and np.abs(far[:, 3] - 150).max() < 1 and W[row(0.5), col].max() == 0      # the open fin keeps its own
+    g = out[1][row(0.01), col]; assert np.ptp(g[:, 1]) > 40 and np.abs(np.linalg.norm(g / 127.5 - 1, axis=1) - 1).max() < 0.02      # the relief came along, turned: the skin's x is the fin's y here
+    assert np.abs(out[2][row(0.01), col] - 90).max() < 3
+    # planted: only the skin's tone carried over, as before: the root is smooth on a chequered flank
+    assert np.ptp(fm[0][row(0.01), col][:, 0]) < 1
+
+
+def test_a_bands_dark_line_stays_whole_on_the_fins_root():
+    """a white stalk ends in front of the band's border: the line behind it is the fin's own, all the way across (the clownfish's tail: the stalk's white had wiped out its middle)."""
+    fin, skin, fm, sm = scene(); skin['V'] = skin['V'].copy(); skin['V'][1:3, 0] = 0.155; band = [(np.array([[-1, -1], [0.165, -1], [0.165, 1], [-1, 1]], float), 0.004)]
+    n = len(fm[0]); row = lambda x: n - 1 - int((x - 0.15) / 0.2 * n); col = slice(int(0.05 * n), int(0.45 * n))
+    W = NF.root_skin(fin, skin, fm, sm, bands=band)[1]; assert W[row(0.152), col].min() > 0.8 and W[row(0.168), col].max() < 0.05 and W[row(0.175), col].max() < 0.01
+    assert NF.root_skin(fin, skin, fm, sm)[1][row(0.168), col].min() > 0.2      # planted: the skin carried on past the border
