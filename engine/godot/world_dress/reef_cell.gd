@@ -380,11 +380,23 @@ static func set_mirror(root: Node, on: bool, eye := false) -> void:
 	for n in root.find_children("*", "ReefCell", true, false):
 		for i in n._mi_rids.size(): if n._mi_rids[i].is_valid(): n._mirror_layers(i, n._rids[i])
 
+## Corals stand still, but a pick packs the ones in view to the front of the buffer, so a slot holds another coral than a frame ago. Godot
+## remembers last frame's place by slot (mesh_storage.cpp, motion_vectors_previous_offset) and told TAA that every packed coral had jumped to its
+## neighbour's place: swimming, the reef lost its smoothing at every pick, about 13 times a second. A buffer made new has no past: both of
+## its halves get the same rows, so nothing moved. (tests/test_still_corals.gd; AO_REEF_STILL=0 = as before.)
+static var still := OS.get_environment("AO_REEF_STILL") != "0"
+static func _send(mm: MultiMesh, rows: PackedFloat32Array) -> void:
+	var rs := RenderingServer; var id := mm.get_rid()
+	if still:
+		rs.multimesh_allocate_data(id, 0, rs.MULTIMESH_TRANSFORM_3D, mm.use_colors, mm.use_custom_data)
+		rs.multimesh_allocate_data(id, mm.instance_count, rs.MULTIMESH_TRANSFORM_3D, mm.use_colors, mm.use_custom_data)
+	rs.multimesh_set_buffer(id, rows)
+
 func _apply_one(i: int) -> void:
 	var res: Array = _picked[i]
 	var mm: MultiMesh = draw_mm[i]
 	if not _rids[i].is_valid(): return
-	if int(res[1]) > 0: RenderingServer.multimesh_set_buffer(mm.get_rid(), res[0])
+	if int(res[1]) > 0: _send(mm, res[0])
 	mm.visible_instance_count = int(res[1])
 	mm.custom_aabb = res[2]
 	RenderingServer.instance_set_visible(_rids[i], int(res[1]) > 0)
