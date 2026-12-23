@@ -81,7 +81,7 @@ global uniform float water_roof;
 vec3 creature_seen_floor(vec3 d, float z) {
 	float L = w_floor_dist(d, z);
 	if (L < 0.0) return w_glow(d, z, 1e4);
-	return w_floor_nits() * exp(-w_c_obj() * L) + w_glow(d, z, L);
+	return w_floor_nits_by(water_bounce_tint) * exp(-w_c_obj() * L) + w_glow(d, z, L);
 }
 // the water's light on a surface at depth z with up = 0.5 + 0.5 n.y as w_fill, the bounce from below veiled (cl_veil_bounce)
 vec3 creature_fill_veiled(float z, float up) {

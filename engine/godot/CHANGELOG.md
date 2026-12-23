@@ -9,6 +9,8 @@
 - Gary 23 Dec: "Godot looks a bit washed out compared to blender". Half was exposure (the garden's own level). The other half: the sunlight on things is cream (water_lit_tint), but the
   sand sent it back up as white light, so every shade, belly and chin was lit cold; the garden's warmer sun made it plain. New: AO_BOUNCE_WARM, a level's "water": {"bounce": k}, lever bwarm: the bounce takes that
   share of the sun's own tint, in the open water's fill, the reef light and the ambient alike. In the garden the cream of the girl's suit went from Lab 78 3 -3 to 84 2 21 (Blender 82 1 21). 0 in the lagoon for now (= before), to be judged there.
+  Fish take the sand's light from a formula of their own (creature_light creature_seen_floor): the same tint there, or their bellies stay grey beside a warm girl.
+  tests/test_reef_light_world.gd holds with it off; its own sand is untinted, so it can't judge it on.
 
 ## 0.6.0-dev (22 Dec 2026, seagrass): a fresher green, and outer meadows that are fuller and cost less
 - The leaves' green was mixed under the dimmer light the lagoon had before #467, so in today's sun a bed seen with the sun behind the eye was pale and flat. A deeper green in the same three steps (root, middle, tip):

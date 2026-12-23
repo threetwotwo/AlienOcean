@@ -251,10 +251,11 @@ float w_floor_dist(vec3 d, float z0) {
 	float H = max(water_y - water_floor_y, z0 + 0.05);
 	return d.y < -1e-3 ? (H - z0) / (-d.y) : -1.0;
 }
-vec3 w_floor_nits() {
+vec3 w_floor_nits_by(vec3 sun_tint) {
 	float H = max(water_y - water_floor_y, 0.05);
-	return (water_es0 * w_Td(H) + water_ek0 * water_sky_hue * w_Tu(H)) * water_sand.rgb * water_sand_k / PI;   // x water_sand_k: the far stand-in floor matches the drawn one (v8 lever)
+	return (water_es0 * sun_tint * w_Td(H) + water_ek0 * water_sky_hue * w_Tu(H)) * water_sand.rgb * water_sand_k / PI;   // x water_sand_k: the far stand-in floor matches the drawn one (v8 lever)
 }
+vec3 w_floor_nits() { return w_floor_nits_by(vec3(1.0)); }
 // irradiance on the flat sand (lux per band)
 vec3 w_EH() {
 	float H = max(water_y - water_floor_y, 0.05);

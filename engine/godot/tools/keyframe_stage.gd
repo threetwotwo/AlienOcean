@@ -158,7 +158,8 @@ func _soft(h: Node3D, places: Array, swap: Dictionary) -> int:
 	SoftLife._load(swap.kind); var mats: Array = SoftLife._mats[swap.kind]
 	for m in mats: for k in ["lod_a", "lod_b", "pulse_s"]: m.set_shader_parameter(k, 0.0)
 	for i in places.size():
-		var t := _at_place(places[i]); var l := _start(swap.start_m_at_scale_1, t.origin.distance_to(view[0]) / t.basis.x.length())
+		var t := _at_place(places[i]); var d := t.origin.distance_to(view[0]) / t.basis.x.length(); var l := _start(swap.start_m_at_scale_1, d)
+		if SoftLife._meshes[swap.kind].size() > SoftLife.FILES.size() and d < SoftLife.KINDS[swap.kind].close: l = SoftLife.FILES.size()   # its roundest arms
 		var mi := MeshInstance3D.new(); mi.mesh = SoftLife._meshes[swap.kind][l]; mi.material_override = mats[l]; mi.transform = t; mi.extra_cull_margin = 0.2
 		mi.set_instance_shader_parameter("tone", fposmod(i * 0.618, 1.0) - 0.5); mi.set_instance_shader_parameter("shut", 0.0); h.add_child(mi)
 	return places.size()
