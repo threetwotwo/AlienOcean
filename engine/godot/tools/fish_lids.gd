@@ -2,12 +2,12 @@
 ## takes seconds where the world takes minutes. Per species, on both eyes, how much of the open eye still shows as the lids come down: it must only ever fall, and be gone when they are shut
 ## (skin that sinks into the eye lets it show through). Planted: the same with the lids' lift off the eye taken out must fail.
 ##   xvfb-run godot --path engine/godot --rendering-driver vulkan --resolution 640x640 --script res://tools/fish_lids.gd -- OUT [species ...]
-## Out: OUT/<species>_<state>.png (rest, half, shut, angry, sad, surprised), OUT/lids.json; exit 1 = a lid lets the eye through.
+## Out: OUT/<species>_<state>.png (rest, half, sleepy, shut, angry, sad, surprised), OUT/lids.json; exit 1 = a lid lets the eye through.
 extends SceneTree
 
 const CreatureMesh := preload("res://fish/creature_school_mesh.gd")
 const HeadMotion := preload("res://fish/head_motion.gd")
-const FACES := {"rest": Vector2(0.1, 0), "half": Vector2(0.5, 0), "shut": Vector2(1, 0), "angry": Vector2(0.32, 1), "sad": Vector2(0.32, -1), "surprised": Vector2(-0.35, -0.3)}
+const FACES := {"rest": Vector2(0.1, 0), "half": Vector2(0.5, 0), "sleepy": Vector2(0.5, -0.6), "shut": Vector2(1, 0), "angry": Vector2(0.32, 1), "sad": Vector2(0.32, -1), "surprised": Vector2(-0.35, -0.3)}
 const STEPS := [0.0, 0.15, 0.3, 0.45, 0.6, 0.75, 0.9, 1.0]
 const LEFT := 0.03        # DEFAULT: what may still show of a shut eye (the corners), share of the open one
 const RISE := 0.01        # DEFAULT: how much more of the eye may show a step later (the grain of the picture)

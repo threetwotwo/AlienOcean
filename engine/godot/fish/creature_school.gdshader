@@ -346,6 +346,7 @@ uniform vec4 lid_eye = vec4(0.0);       // the eye on the z side: its middle (th
 uniform vec3 lid_axis = vec3(0.0, 0.0, 1.0);
 uniform float lid_rise = 0.0;           // how far the dome stands over the rim (eye radii)
 const float LID_REACH = 1.35;           // DEFAULT (eye radii): skin further out stays where it is
+const float LID_CORNER = 1.1;           // DEFAULT (eye radii): the corners of the lids lie this far out, on the skin: on the rim itself the skin tore into small horns there
 const float LID_THICK = 0.045;          // DEFAULT (eye radii)
 const float LID_BROW = 0.10;            // DEFAULT (eye radii): the fold above a lowered or lifted lid
 
@@ -357,14 +358,14 @@ const float LID_SHADE_TO = 0.5;         // DEFAULT (eye radii): ... and gone thi
 // How far the upper lid has come at x: 0 = on the rim, 1 = on the eye's middle, 1.75 = shut.
 float lid_down(float x, float shut, float tilt) {
 	float l = clamp(shut, 0.0, 1.0), v = l + tilt * 0.32 * (x * (1.25 - 0.5 * x * x) + 0.15) * (1.0 - l); v = 0.5 * (v + sqrt(v * v + 0.004 * tilt * tilt));      // (never above the open rim, and with no corner where it gets there)
-	return clamp(v, 0.0, 1.0) * 1.75 * smoothstep(0.0, 0.15, 1.0 - x * x);
+	return clamp(v, 0.0, 1.0) * 1.75;
 }
 
 vec3 lid_at(vec3 p, float shut, float tilt, out float over) {      // over: how much this skin lies on the eye now
 	over = 0.0; float e = length(p.xy); if (e >= LID_REACH) return p;
 	bool up = p.y >= 0.0; float y = abs(p.y), a = clamp(p.x, -1.0, 1.0), flat_ = 1.0 - a * a, l = clamp(shut, 0.0, 1.0), lift = clamp(-shut, 0.0, 1.0);
-	float yr = sqrt(flat_), yo = sqrt(max(LID_REACH * LID_REACH - p.x * p.x, 1e-6));
-	float q = up ? lid_down(a, shut, tilt) : 0.32 * l * smoothstep(0.0, 0.15, flat_);      // (the lower lid comes a little way to meet it)
+	float c = clamp(p.x / LID_CORNER, -1.0, 1.0), yr = sqrt(1.0 - c * c), yo = sqrt(max(LID_REACH * LID_REACH - p.x * p.x, 1e-6));
+	float q = up ? lid_down(a, shut, tilt) : 0.32 * l;      // (the lower lid comes a little way to meet it)
 	float u = clamp((y - yr) / max(yo - yr, 0.05), 0.0, 1.0), k = clamp(q * 6.0, 0.0, 1.0), be = (e - 1.17) / 0.13;
 	float b = up ? exp(-be * be) * (1.0 - 0.8 * a * a) * smoothstep(LID_REACH, 1.28, e) : 0.0;
 	y += 0.35 * lift * b - q * min(yr, y) * (1.0 - u) * (1.0 - u) * (1.0 + 0.6 * u);

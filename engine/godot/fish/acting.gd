@@ -17,7 +17,7 @@ const MOODS := {
 	"wary": {BREATH: 1.8, SCULL: 0.5, SIDE: -0.7, SPINY: 0.05, SOFT: 0.05, BELLY: 0.2, TAIL: 0.4, BEAT: 1.15, STROKE: 0.8, SPEED: 1.1, EYE_X: -0.1, ROAM: 1.25, LOOKS: 3.5, LID: -0.35, BROW: -0.4},
 	"threat": {JAW: 0.28, COVER: 0.85, BREATH: 1.5, SCULL: 0.7, SIDE: 0.9, SPINY: -0.15, SOFT: -0.15, BELLY: -0.15, TAIL: 0.0, PITCH: 4.0, BEAT: 0.45, STROKE: 0.9, SPEED: 0.08, EYE_X: 0.7, EYE_Y: -0.05, ROAM: 0.2, LOOKS: 0.6, LID: 0.32, BROW: 1.0},
 	"content": {BREATH: 0.85, SIDE: 0.3, SPINY: 0.2, SOFT: 0.2, BELLY: 0.2, TAIL: 0.0, BEAT: 0.75, STROKE: 0.85, SPEED: 0.65, EYE_X: 0.15, ROAM: 0.8, LOOKS: 0.7, LID: 0.42, BROW: -0.15},
-	"sleepy": {JAW: 0.1, BREATH: 0.65, SCULL: 0.9, SIDE: 0.0, SPINY: 1.0, SOFT: 1.0, BELLY: 1.0, TAIL: 0.5, PITCH: -10.0, BEAT: 0.2, STROKE: 0.3, SPEED: 0.04, EYE_X: -0.1, EYE_Y: -0.8, ROAM: 0.5, LOOKS: 0.5, LID: 0.62, BROW: -0.2},
+	"sleepy": {JAW: 0.1, BREATH: 0.65, SCULL: 0.9, SIDE: 0.0, SPINY: 1.0, SOFT: 1.0, BELLY: 1.0, TAIL: 0.5, PITCH: -10.0, BEAT: 0.2, STROKE: 0.3, SPEED: 0.04, EYE_X: -0.1, EYE_Y: -0.8, ROAM: 0.5, LOOKS: 0.5, LID: 0.5, BROW: -0.6},
 }
 # acts: channel -> [(seconds, how much)], laid over the mood
 const ACTS := {
