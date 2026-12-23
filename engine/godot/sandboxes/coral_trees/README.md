@@ -12,3 +12,5 @@ A young tree waits, unseen, in the lit sand by the stump: `CoralForest.sapling(m
 Play: the scene `coral_trees.tscn`. Composition only: `profile.json` is written by `tools/blockout/coral_trees_level.py`; the trees are grown by `tools/reef/kit/coral_tree.py` and `coral_giants.py` (`tools/reef/kit/grow_forest.sh` does it all) and baked by
 `tools/blockout/coral_trees_bake.gd`. Drawn by `adapters/godot/coral_forest.gd` and `look/coral_tree.gdshader`, light `world_dress/light/coral_trees.json`.
 Test: `tests/run_coral_trees.sh` (slow and rushed visitor, PASS.md).
+
+The young tree by the stump is there only for one who has seen the night of the eggs (`sandboxes/grey_bloom`); `blockout/blockout_young.gd` keeps it in `user://coral_family.json` and makes it taller at each visit. Delete that file to begin again.
