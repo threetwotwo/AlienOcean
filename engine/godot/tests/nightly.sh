@@ -61,6 +61,7 @@ suite look_film env GALLIVM_PERF=no_aos_sampling $XVFB "$G" --path . --rendering
 suite true_mirror env GALLIVM_PERF=no_aos_sampling $XVFB "$G" --path . --rendering-driver vulkan --fixed-fps 15 --script res://tests/test_true_mirror.gd
 suite sea_view env GALLIVM_PERF=no_aos_sampling $XVFB "$G" --path . --rendering-driver vulkan --fixed-fps 15 --script res://tests/test_sea_view.gd
 suite far_sea env GALLIVM_PERF=no_aos_sampling $XVFB "$G" --path . --rendering-driver vulkan --fixed-fps 15 --script res://tests/test_far_sea.gd
+suite lens env GALLIVM_PERF=no_aos_sampling $XVFB "$G" --path . --rendering-driver vulkan --fixed-fps 15 --script res://tests/test_lens.gd
 suite lagoon_light python3 tools/lagoon_light_check.py
 suite cortao env OUT="$OUT" bash tests/run_cortao.sh
 suite look_check env OUT="$OUT/look" bash tests/run_look_check.sh

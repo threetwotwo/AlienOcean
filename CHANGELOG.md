@@ -4,6 +4,12 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## The lens stops at the picture's edge; clownfish in the key frame's poses (23 Dec, key frame lead)
+- look/underwater_view.gdshader `lens_light`: a look past the edge of the picture came round from the other side (a screen texture repeats by default), which drew a strip of her orange suit down the left edge of the garden. Such looks no longer count. Only key frames and photos use the lens; it stays off in play.
+- tests/test_lens.gd L1, with the old fault planted; in the nightly.
+- tools/keyframe_fish.py takes the clownfish too (`snapper|clownfish`) and reads the eye's direction from the fish's own file; tools/keyframe_stage.gd gives the clownfish the clear eye dome.
+- Garden, blind round 12: both judges prefer the game's picture to the Blender one, 7.5 to 6 and 7.2 to 6.5.
+
 ## Head, eye and fin roots after two blind judges (23 Dec, fish thread)
 Scores against Nestaeric (flow/ceiling_scores/2026-12-23.md, one judge on both sets): snapper 44 (11 Dec) to 55, trevally 45 to 59. This entry is what they disliked most.
 - The neck: the round head was held whole to the gill cover and gone 0.1 of the body behind it, a helmet from above. `form.CROWN_EYE`: it hands back from the eye's rear edge, where the skull's crest rises.
