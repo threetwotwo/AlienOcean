@@ -4,6 +4,18 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Head, eye and fin roots after two blind judges (23 Dec, fish thread)
+Scores against Nestaeric (flow/ceiling_scores/2026-12-23.md, one judge on both sets): snapper 44 (11 Dec) to 55, trevally 45 to 59. This entry is what they disliked most.
+- The neck: the round head was held whole to the gill cover and gone 0.1 of the body behind it, a helmet from above. `form.CROWN_EYE`: it hands back from the eye's rear edge, where the skull's crest rises.
+- Over the eye: `form.BROW_FROM`, one convex sheet from the swelling round the eye to the roof (the trevally had a crease of 68 deg there: ragged highlights).
+- The eye's outline: `near.round_rims` and `eye.dome_mesh` lay the skin's edge and the clear dome on one even oval instead of the cage ring's 20 uneven corners.
+- Side fins and the tail come out of the flesh: `near_fins.leave` finds where each ray really leaves the body (a snapper's long upper ray at a tenth of its length, a short low one at a third to a half); from there the web lies flat and the rays rise (`fins.RAY_FOOT`). One fixed depth for all had left a comb of spikes at the root. A ray is a ridge in the fin's skin on each face of the web (`fins.tube_mesh skin`), not a rod through it: no black slits.
+- The iris: `eye_look.maps.strands`, fine strands from the pupil's ring outward in loose bundles, pale crests and dark valleys, the platelets a fine grain over them; a grey iris leans further to its silver's own gold (`ao_style` eye `lean`, `strand`, `grain`).
+- A smile (`record.style.smile`) lifts the upper jaw bone whole: its rear end had stayed behind and the bone broke at the corner like a knee.
+- Coat: `skin.margins`, the gill cover's pale rim and the dark gap behind it; marks stand over blood and bruise (no purple on a blue stripe); `skin.UNDYED`: what lies under the skin mottles an olive back and does not turn it to rust. The snapper's side fin is see-through again, as its photos say. The garden's judges: snapper `smile` 0.65 and pigment turned 4 deg to gold instead of 8 (it read as orange), clownfish 6 deg from red to orange.
+- Open mouths: `pose_head.CORNER_HOLD` 0.6 and `LINING_OWN`: sweetlips 86 places where skin cut skin, grouper 44, now none at their widest.
+- Tests: `test_head_form.py` (neck, brow, eye outline, smile, iris), new ones in `test_near_fins.py` and `test_living_skin.py`, each with its old fault planted.
+
 ## Every fish its own (23 Dec, fish thread)
 Gary: "the universal maker should also have a pass that gives each fish a unique slightly different look/personality. to avoid copy paste, and also to enhance emotion connection and storytelling", "coat work should also be included", "is there a way to compute this on the fly? like procedural".
 - `core/m36_individual/individual.gd`: one whole number a fish gives its build (depth, belly, fins, tail), its coat (warmth, how strong its marks are, blush and bruise, where they lie) and its temperament (bold, lively, curious, each 0 to 1). No state, the same after a reload; a record can say any of it by hand (`school_node.by_hand`). Shared with the animals of the ecosystem levels.

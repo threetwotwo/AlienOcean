@@ -83,3 +83,20 @@ def test_a_map_says_what_makes_each_fish_its_own():
     assert np.allclose(o['uv_BL'], [0.72, -0.84], atol=0.01) and np.allclose(o['ground'], gold, atol=0.01) and np.allclose(o['mark'], blue, atol=0.01), o
     assert 0.6 * 0.02 / 1.2 < o['mark_half_BL'] < 1.1 * 0.02 / 1.2, o      # half the stripe's width: how far the engine may move its edges
     assert np.linalg.norm(col[core < 0.5].mean(0) - gold) > 0.2 and 'mark' not in skin.own_range(col, P, uv, None, n, 1.2)
+
+
+def test_what_lies_under_the_skin_does_not_dye_a_coat():
+    """an olive back stays olive with blood under it, a golden cheek may blush; and a blue mark stands over what is under it."""
+    def shift(c, cover=None, k=K):
+        P, hs, col, _ = flank(c); n = len(P); L = skin.to_lab(skin.layers(col, P, hs, k, np.full(n, 0.7), np.full(n, 0.8), cover=None if cover is None else np.full(n, cover))); return (L - skin.to_lab(col))[:, 1].mean()
+    olive, gold, blue = (0.12, 0.11, 0.05), GOLD, BLUE; assert shift(olive) < 2.0 and shift(gold) > shift(olive), (shift(olive), shift(gold))
+    assert shift(blue, 1.0) < 0.5 * shift(blue, 0.0), (shift(blue, 1.0), shift(blue, 0.0))
+    keep = skin.UNDYED
+    try: skin.UNDYED = 0.0; assert shift(olive) > 2.0, shift(olive)      # planted: the reds left to add up
+    finally: skin.UNDYED = keep
+
+
+def test_the_gill_cover_ends_in_a_dark_gap_and_a_pale_rim():
+    P, hs, col, _ = flank(GOLD); y = np.linspace(0.08, -0.08, 40); M = np.c_[0.5 + 0 * y, y, 0.08 * np.cos(np.arcsin(y / 0.15))]; plates = [dict(name='gill cover', free=[M]), dict(name='mandible', free=[M - [0.2, 0, 0]])]
+    d = (skin.to_lab(skin.margins(col, P, plates, (0.3, 0.03, 0.02), K)) - skin.to_lab(col))[:, 0]; on = (np.abs(P[:, 1]) < 0.03) & (P[:, 2] > 0); at = lambda a, b: d[on & (P[:, 0] > a) & (P[:, 0] < b)]
+    assert at(0.5, 0.503).max() < -8 and at(0.4935, 0.4975).min() > 2 and np.abs(at(0.53, 0.9)).max() < 0.1 and np.abs(at(0.2, 0.47)).max() < 0.1      # (only where a bone ends in the open: the jaw's edge draws nothing)

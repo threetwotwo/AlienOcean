@@ -1,0 +1,80 @@
+"""the head's form behind and over the eye, and the eye's round outline (form._crown_table, form._brow_table, near.round_rims, eye.dome_mesh), with planted faults."""
+import os
+import numpy as np
+import pytest
+from creature_maker import form as F, record
+from creature_maker.cage import eye, near
+
+TREV = os.path.join(os.path.dirname(__file__), '..', '..', 'tracer', 'tests', 'data', 'trevally_record.json')
+
+
+@pytest.fixture(scope='module')
+def trev(): return record.adapt(TREV)
+
+
+def width(f, x, d):
+    """half the body's width at depth d under the back's edge."""
+    c, a, b = f.sec(np.asarray(x, float)); u = 1 - d / a; return b * f._wnorm0(x, u) * f._tissue(x, u)
+
+
+def trough(f):
+    """how deep the skin over the eye dips under a sheet drawn from the swelling round the eye to the roof (eye radii, the worst section)."""
+    worst = 0.0
+    for x in f.ex + f.er * np.linspace(-1.2, 1.2, 13):
+        c, a, _ = f.sec(np.array([x])); d = np.linspace(1e-4, float(c[0] + a[0] - f.eyy - 1.8 * f.er), 160)
+        if d[-1] < 0.3 * f.er: continue
+        z = width(f, np.full(len(d), x), d); h = []
+        for j in range(len(d)):
+            while len(h) > 1 and (z[h[-1]] - z[h[-2]]) * (d[j] - d[h[-2]]) <= (z[j] - z[h[-2]]) * (d[h[-1]] - d[h[-2]]): h.pop()
+            h.append(j)
+        worst = max(worst, float((np.interp(d, d[h], z[h]) - z).max()) / f.er)
+    return worst
+
+
+def test_the_skin_over_the_eye_is_one_sheet_to_the_roof(trev, monkeypatch):
+    a = trough(F.Form(trev)); monkeypatch.setattr(F, 'BROW_FROM', 0.0); b = trough(F.Form(trev)); assert a < 0.004 and b > 0.008, (a, b)      # planted: the crown and the swelling with a groove between them
+
+
+def test_the_neck_runs_on_from_the_skull_without_a_step(trev, monkeypatch):
+    def steep(f): x = np.linspace(f.ex + 1.5 * f.er, 0.5, 200); return -np.gradient(width(f, x, 0.02), x).min()
+    a = steep(F.Form(trev)); monkeypatch.setattr(F, 'CROWN_EYE', 9.0); b = steep(F.Form(trev)); assert a < 0.25 and b > 1.5 * a, (a, b)      # planted: the round head whole to the gill cover, then gone within a tenth of the body
+
+
+def ring(r, uneven, h=0.0, n=20):
+    t = np.linspace(0, 2 * np.pi, n, endpoint=False) + uneven * np.sin(5 * np.linspace(0, 2 * np.pi, n, endpoint=False)); return np.stack([r * np.cos(t), r * np.sin(t), np.full(n, h)], -1)
+
+
+def corner(P):
+    """the sharpest turn of a closed line over what an even oval of as many points turns."""
+    e = np.roll(P, -1, 0) - P; u = e / np.linalg.norm(e, axis=1)[:, None]; L = np.linalg.norm(e, axis=1); k = np.arccos(np.clip((u * np.roll(u, 1, 0)).sum(1), -1, 1)) / (0.5 * (L + np.roll(L, 1))); return float(k.max() * np.linalg.norm(P - P.mean(0), axis=1).mean())
+
+
+def test_the_eye_is_round_however_its_ring_is_cut():
+    r = 0.02; R = [ring(r * q, 0.12, h) for q, h in ((2.0, -0.01), (1.4, -0.004), (1.2, -0.001), (1.0, 0.0), (1.0, -0.01))]; V0 = np.concatenate(R); ids = [list(range(20 * k, 20 * k + 20)) for k in range(5)]
+    C = dict(openings=dict(eye_rings=[ids]), eyes=[dict(c=[0, 0, 0], n=[0, 0, 1], r=r)]); B = V0[ids[3]]
+    for _ in range(2): B = np.stack([0.75 * B + 0.125 * (np.roll(B, 1, 0) + np.roll(B, -1, 0)), 0.5 * (B + np.roll(B, -1, 0))], 1).reshape(-1, 3)
+    a, b = corner(near.round_rims(C, V0, B)), corner(B); assert a < 1.25 and b > 1.4, (a, b)      # planted: the line as the cuts alone draw it
+    e = dict(c=np.zeros(3), n=np.array([0, 0, 1.0]), r=r, optics=dict(iris_seat=0.0)); loop = eye.rim_loop(V0, ids[3], ids[2], np.zeros(3), np.array([0, 0, 1.0]))
+    D = np.array(eye.dome_mesh(e, loop, 0.2, 14.0)['V'])[:eye.DOME_SEG]; dph, drho, _, _ = loop['dense']; q = np.arctan2(D[:, 1], D[:, 0]); o = np.argsort(q)
+    assert corner(D) < 1.25 and (np.interp(dph, q[o], np.hypot(D[o, 0], D[o, 1]), period=2 * np.pi) >= drho).all()      # and it reaches under the skin's edge all round
+
+
+def test_a_smile_lifts_the_upper_jaw_bone_whole():
+    from creature_maker.record import stylize
+    ln = [[0.0, 0.0], [0.03, -0.012], [0.06, -0.024], [0.09, -0.036]]; mx = [[0.02, 0.004], [0.06, -0.01], [0.09, -0.025], [0.13, -0.06]]
+    o = dict(eye=dict(d=0.06, orbit=0.07), mouth=dict(line=[list(p) for p in ln], maxilla_h=0.02), lips=dict(up=[0.01], lo=[0.01], out_up=0.003, out_lo=0.003), jaw_joint=[0.145, -0.06], maxilla=dict(knob=[0.02, 0.0], line=[list(p) for p in mx]),
+             jaw=dict(dentary=[[0.0, -0.01, 0.0], [0.09, -0.045, 0.02], [0.14, -0.07, 0.03]], low=None), cover=dict(apex_x=None), outline=dict(hw=[[0, 0.01], [1, 0.01]]))
+    stylize(o, dict(smile=0.65), lambda *a: None); lift = np.array(o['maxilla']['line'])[:, 1] - np.array(mx)[:, 1]; jaw = np.array(o['jaw']['dentary'])[:, 1] - np.array([-0.01, -0.045, -0.07])
+    assert lift[2] > 0.02 and abs(lift[3] - lift[2]) < 1e-6 and jaw[2] < 0.1 * jaw[1]      # (the lower jaw stays on its joint; so did the bone's end, and it broke at the corner like a knee)
+
+
+def test_the_iris_is_made_of_strands_that_run_outward():
+    from creature_maker.eye_look import maps as M
+    x, y, s, _ = M.grid(512); k = np.clip((s - 0.5) / 0.45, 0, 1); fine, bun = M.strands(x, y, k)
+    def along(a):      # how alike a strand is to itself a third of the iris further out (each stretch let slip a little), and to its neighbour 3 deg round
+        th = np.linspace(0, 2 * np.pi, 720, endpoint=False); at = lambda r: a[np.clip(((1 - r * np.sin(th)) * 256).astype(int), 0, 511), np.clip(((1 + r * np.cos(th)) * 256).astype(int), 0, 511)]
+        c = lambda p, q: float(np.corrcoef(p, q)[0, 1]); w = lambda p, q: float(np.mean([max(c(p[i:i + 40], np.roll(q, d)[i:i + 40]) for d in range(-5, 6)) for i in range(0, 720, 40)]))
+        return w(at(0.63), at(0.77)), c(at(0.7), np.roll(at(0.7), 6))
+    out, side = along(fine); rng = np.random.default_rng(0); from scipy.ndimage import gaussian_filter
+    chance, _ = along(gaussian_filter(rng.standard_normal((512, 512)), 1.2)); assert out > chance + 0.2 and side < 0.2, (out, chance, side)      # planted: platelets alone, the same every way
+    st = np.exp(0.22 * fine); assert 0.12 < np.std(np.log(st[(k > 0.2) & (k < 0.8)])) < 0.35

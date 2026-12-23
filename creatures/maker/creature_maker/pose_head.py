@@ -26,9 +26,13 @@ UJ_END = (0.85, 1.2)   # DEFAULT: the premaxilla hands its lip over to the maxil
 UJ_ASC = 2.0           # DEFAULT: the snout skin over the premaxilla stretches over this share of the ascending process' height (rig.js 0.6:
                        # the protruded snout's outline kinked where the stretch began, Fable read of the Godot gape 4 Dec; 2.0 moves the
                        # snout's front with the lip, both trevally cages still clean to 1.3 x the gape)
-CORNER_HOLD = 0.35     # DEFAULT: the premaxilla lets go of the lip over this share of the mouth's length before the corner (the corner's
+CORNER_HOLD = 0.6      # DEFAULT: the premaxilla lets go of the lip over this share of the mouth's length before the corner (the corner's
                        # fold: rig.js UJ_SEAL put it at the bone's end, here a fixed share since the stress trevally's bone runs past the
-                       # seam's end; it needs at least 0.2, the tracer trevally's bone ends 0.37 before the corner)
+                       # seam's end; it needs at least 0.2, the tracer trevally's bone ends 0.37 before the corner). At 0.35 the sweetlips' upper lip slid
+                       # forward whole just in front of the corner, over a lower lip that draws together slowly: 86 crossing pairs, at 0.6 none (23 Dec)
+LINING_OWN = 1.0       # DEFAULT: the lining inside the lower lip draws together by its own place along the mouth at its inmost row (1), by the lip's column in
+                       # front of it at the margin. It lies further back than its lip, so by the lip's share alone its columns overtook each other as
+                       # the mouth opened (grouper at 40 deg: 44 crossing pairs, 58 faces turned over; by its own place 0 and 14)
 UJ_SOFTEN = 12         # DEFAULT: neighbour-averaging passes over the snout skin's shares (pose.SOFTEN_IT)
 UJ_REAR = 0.1          # DEFAULT: behind the mouth's corner the band fades within this share of the mouth's length
 MX_MOST = 65.0         # DEFAULT (deg): the maxilla never turns further (upright)
@@ -222,10 +226,11 @@ def upper_jaw_rig(C, V, rec, jaw_w=None):
     mid = max(maxilla_turn(L, g), 1.0); mid = np.log(mid / (g + mid)) / np.log(0.5)
     F = np.where(upper, 0.0, np.where(lower, 1.0, (1 - cs(-SPLIT, SPLIT, a_)) ** mid))
     m0 = O['mouth_rows'][0]
+    deep = {id(r): LINING_OWN * i / max(nl - 1, 1) for i, r in enumerate(O['cavity_rows'][:nl])}      # the lining's rows, by how far in they lie
     for row in lips:
         for j, v in enumerate(row):
             F[v] = 0.5 if col(j) == jr else float(col(j) > jr)
-            q = m0[j]; T[v] = 1.0 if col(j) == jr else _lower_run(u[q], d) if col(j) > jr else 1 - cs(0, UP_RUN, u[q])      # (upper: the maxilla's, by F)
+            q = m0[j]; T[v] = 1.0 if col(j) == jr else _lower_run(u[q] + deep.get(id(row), 0.0) * (u[v] - u[q]), d) if col(j) > jr else 1 - cs(0, UP_RUN, u[q])      # (upper: the maxilla's, by F)
             if col(j) == jr: wm[v] = wp[v] = 0.0
             elif col(j) > jr: wm[v] = wp[v] = 0.0
             else: wp[v] = float(_pm_reach(L, x[q])); wm[v] = 1 - wp[v]
