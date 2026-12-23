@@ -1,5 +1,5 @@
 #version 450
-// Waterline 0.2.0 (water surface thread, 28 Nov 2026), after the transparent pass (adapters/godot/waterline_effect.gd):
+// Waterline 0.3.0 (0.2.0: water surface thread, 28 Nov 2026), after the transparent pass (adapters/godot/waterline_effect.gd):
 // the Unreal tank's M_PP_OO_Waterline (WATERLINE_HLSL, openocean v374), ported. Gary 28 Nov: "under water to over water
 // transitions ... not great/responsive", "cant you check ue5 open water code?". Each pixel's point on the lens (the near
 // plane) is over or under the wave there: the FFT sea's height with its sideways push undone (three fixed-point steps
@@ -16,13 +16,18 @@ layout(set = 0, binding = 3, std140) uniform Params {
 	mat4 cam;          // camera transform (basis + origin), Godot world
 	vec4 tiles;        // the cascades' tile sizes (m)
 	vec4 p0;           // water_y (still level), time, width, height
+	vec4 ring;         // the cascades' sea_ring_hi
 } P;
 
-vec3 disp(vec2 X) {    // island xy -> (push x, push y, height), the three long cascades (the 0.32 m one is mm)
+// 0.3.0 (water and light thread, 23 Dec): only the waves the mesh round the eye draws (sea_waves sea_disp_at at SEA_D0). It took the 2.56 m tile whole,
+// 3 mm at the lens, so the film ran 75 pixels off the edge of the water it belongs to.
+vec3 disp(vec2 X) {    // island xy -> (push x, push y, height)
+	const float DE = 0.0625;   // sea_waves SEA_D0
 	vec3 D = vec3(0.0);
-	D += textureLod(sea_disp, vec3(X / P.tiles.x, 0.0), 0.0).xyz;
-	D += textureLod(sea_disp, vec3(X / P.tiles.y, 1.0), 0.0).xyz;
-	D += textureLod(sea_disp, vec3(X / P.tiles.z, 2.0), 0.0).xyz;
+	for (int c = 0; c < 4; c++) {
+		float w = c == 0 ? 1.0 : clamp((P.tiles[c] / P.ring[c] / DE - 4.0) / 4.0, 0.0, 1.0);
+		if (w > 0.0) D += w * textureLod(sea_disp, vec3(X / P.tiles[c], float(c)), max(log2(DE * 256.0 / P.tiles[c]), 0.0)).xyz;
+	}
 	return D;
 }
 

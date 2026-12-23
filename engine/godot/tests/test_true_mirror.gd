@@ -3,6 +3,8 @@
 ##   R1 the image stands where a mirror puts it: at the ball's place mirrored in the level, within 1.5 degrees, on a sea made nearly still,
 ##      from several places, one after the other. Read as the difference of a picture with the ball and one without
 ##   R2 the ball gone: the image is gone two pictures later
+##   R3 a level's finest ripples ("ripple") make the image soft and lose none of its light: drawn out up and down by twice their slope over its
+##      share of the way, less to the sides (a tilt across the view turns the ray by its slope times the sine of the view)
 ##   GALLIVM_PERF=no_aos_sampling xvfb-run -a godot --path . --rendering-driver vulkan --fixed-fps 15 -s res://tests/test_true_mirror.gd [-- --fault]
 ##   --fault leaves the mirror camera off (the floor map alone knows no fish): R1 must fail
 extends SceneTree
@@ -41,6 +43,19 @@ func _see(over: float) -> Array:   # [middle of the bright spot: degrees up, deg
 	if cnt < 6: return [Vector2(99, 99), cnt]
 	var d := sum.normalized(); return [Vector2(rad_to_deg(asin(d.y)), rad_to_deg(atan2(d.x, -d.z))), cnt]
 
+const SLOPE := 0.08
+func _spread(over: float) -> Array:   # [light, its spread up and down, to the sides (degrees), the brightest pixel]
+	var im := root.get_texture().get_image(); var s := 0.0; var m := Vector2.ZERO; var q := Vector2.ZERO; var top := 0.0
+	for y in im.get_height(): for x in im.get_width():
+		var c := im.get_pixel(x, y).srgb_to_linear().get_luminance(); var l := c - bare.get_pixel(x, y).srgb_to_linear().get_luminance(); top = maxf(top, c)
+		if absf(l) < 0.002: continue
+		var d := cam.project_ray_normal(Vector2(x + 0.5, y + 0.5)); var a := Vector2(rad_to_deg(asin(d.y)), rad_to_deg(atan2(d.x, -d.z)))
+		if a.x > over: s += l; m += l * a; q += l * a * a
+	if OS.get_environment("OUT") != "": im.save_png(OS.get_environment("OUT").path_join("tm_soft_%d.png" % n))
+	if s <= 0.0: return [0.0, 0.0, 0.0, top]
+	m /= s; q = q / s - m * m; return [s, sqrt(maxf(q.x, 0.0)), sqrt(maxf(q.y, 0.0)), top]
+
+var _sharp := []; var _k := -1
 func _end(id: String, what: String, yes: bool) -> void:
 	print("PASS " if yes else "FAIL ", id, " ", what, " ", note); if not yes: bad += 1
 	note = []; part += 1
@@ -63,5 +78,18 @@ func _process(_d: float) -> bool:
 		1:
 			var want := _put(AT[i]); ball.visible = false
 			if n % 12 == 5: var g := _see(0.5 * want.x); note.append("%d px" % g[1]); _end("R2", "gone with the ball", g[1] < 6)
-		2: print("true mirror: ", "PASS" if bad == 0 else "FAIL (%d)" % bad); quit(1 if bad else 0); return true
+		2:
+			var a: Array = AT[1]; var want := _put([a[0], a[1], a[2], 0.0]); var at := n % 24; ball.visible = at >= 12; wr.env.tonemap_exposure = 0.15
+			if at == 0: _k += 1; var r: float = [0.0, SLOPE][mini(_k, 1)]; SeaMirrorEffect.soft = r > 0.0; RenderingServer.global_shader_parameter_set("water_ripple", r if not "--fault" in OS.get_cmdline_user_args() else 0.0)
+			elif at == 11 and _k >= 0: bare = root.get_texture().get_image()
+			elif at == 23 and _k >= 0:
+				var g := _spread(0.3 * want.x)
+				if _k == 0: _sharp = g
+				else:
+					var up := rad_to_deg(2.0 * SLOPE * a[1] / (a[0] + a[1])); var side := up * sin(deg_to_rad(want.x)); var got := Vector2(sqrt(maxf(g[1] ** 2 - _sharp[1] ** 2, 0.0)), sqrt(maxf(g[2] ** 2 - _sharp[2] ** 2, 0.0)))
+					note = ["light %.2f of the sharp image's" % (g[0] / maxf(_sharp[0], 1e-6)), "brightest %.2f, was %.2f" % [g[3], _sharp[3]]]
+					_end("R3", "the finest ripples spread it by %.1f degrees up and down (should be %.1f), %.1f to the sides (%.1f)" % [got.x, up, got.y, side],
+						absf(got.x / up - 1.0) < 0.35 and absf(got.y / side - 1.0) < 0.5 and absf(g[0] / maxf(_sharp[0], 1e-6) - 1.0) < 0.25)
+					SeaMirrorEffect.soft = false; RenderingServer.global_shader_parameter_set("water_ripple", 0.0);
+		3: print("true mirror: ", "PASS" if bad == 0 else "FAIL (%d)" % bad); quit(1 if bad else 0); return true
 	return false
