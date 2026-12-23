@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""soft_life.py 0.3.0: the reef's soft bodies: anemones, leather coral, pulsing coral. One builder, one record a species, used by the key frame pictures
+"""soft_life.py 0.4.0: the reef's soft bodies: anemones, leather coral, pulsing coral. One builder, one record a species, used by the key frame pictures
 (Blender, fine) and by the game (three light levels), so both show the same animal.
 A soft body here = a fixed body (foot, stalk, disc) + many ARMS. An arm is a round tube along a curve that keeps its length: it leaves the body at the lean
 `foot`, ends at the lean `tip` (each a turn from upright, radians toward x and z), and its lean grows evenly between them. Everything that moves an arm (water,
@@ -19,14 +19,14 @@ def mix(a, b, t): return a * (1 - t) + b * t
 # Sizes are of grown animals. disc: radius (m); height: how high the disc stands; stalk: the body's width at its narrowest, as a share of the disc;
 # close: the level for an eye that is near (metres: SoftLife KINDS close): (share of the arms, rings up to .6 of the arm, sides there, disc sides, disc rings, sides of the round end).
 # fold: how much the margin waves, and in how many waves; drop: how far the margin hangs down (share of the radius); arms: length, thickness (radius), how
-# thick the end is against the middle; splay: lean of the outermost arms (rad); comb: how far the water's last push still leans neighbouring arms one way.
+# thick the end is against the middle; folds: how many the soft wall of the body lies in, and how deep (share of the radius): it holds water, not bone, so it never stands smooth; splay: lean of the outermost arms (rad); comb: how far the water's last push still leans neighbouring arms one way.
 SPECIES = {
     # magnificent anemone (Heteractis magnifica): a wide folded disc on a bright smooth body, blunt fingers with pale swollen ends
-    "anemone_magnifica": dict(disc=.23, height=.15, stalk=.62, fold=(.15, 3, 7), drop=.36, bare=.13, arms=dict(n=520, len=.092, r=.0068, end=1.28, taper=.10), splay=1.75, droop=.55, comb=.42, wild=.17,
-        paint=dict(body=("#7c1f55", "#b8447e"), disc="#8a5a7e", arm=("#6f4a78", "#b58bb0", "#f4e2c0")), close=(1., 4, 6, 56, 24, 10), lod=[(1., 8, 5, 40, 20), (.42, 4, 4, 18, 8), (.13, 3, 3, 9, 4)]),
+    "anemone_magnifica": dict(disc=.23, height=.15, stalk=.62, fold=(.15, 3, 7), drop=.36, bare=.13, arms=dict(n=520, len=.092, r=.0068, end=1.28, taper=.10), splay=1.75, droop=.55, comb=.42, wild=.17, folds=(13, .055), over=.55,
+        paint=dict(body=("#5e3b60", "#844f80"), disc="#8a5a7e", arm=("#6f4a78", "#b58bb0", "#f4e2c0")), close=(1., 4, 6, 104, 24, 10), lod=[(1., 8, 5, 54, 20), (.42, 4, 4, 18, 8), (.13, 3, 3, 9, 4)]),
     # long-armed anemone (Macrodactyla doreensis): few long soft arms that trail with the water, on a low body in the sand
-    "anemone_long": dict(disc=.13, height=.05, stalk=.85, fold=(.10, 3, 5), drop=.10, bare=.16, arms=dict(n=190, len=.17, r=.0050, end=.80, taper=.25), splay=1.0, droop=1.15, comb=1.05, wild=.20,
-        paint=dict(body=("#6a3a2c", "#9b5a3e"), disc="#8d7466", arm=("#6f5f58", "#bfa98f", "#f3e6cc")), close=(.70, 6, 6, 40, 16, 9), lod=[(.70, 10, 5, 28, 12), (.35, 6, 4, 14, 6), (.22, 4, 3, 8, 3)]),
+    "anemone_long": dict(disc=.13, height=.05, stalk=.85, fold=(.10, 3, 5), drop=.10, bare=.16, arms=dict(n=190, len=.17, r=.0050, end=.80, taper=.25), splay=1.0, droop=1.15, comb=1.05, wild=.20, folds=(13, .035),
+        paint=dict(body=("#6a3a2c", "#9b5a3e"), disc="#8d7466", arm=("#6f5f58", "#bfa98f", "#f3e6cc")), close=(.70, 6, 6, 78, 16, 9), lod=[(.70, 10, 5, 52, 12), (.35, 6, 4, 14, 6), (.22, 4, 3, 8, 3)]),
     # toadstool leather coral (Sarcophyton): a fleshy folded cap on a thick stalk, furred with short fine polyps
     "leather_toadstool": dict(disc=.20, height=.17, stalk=.42, fold=(.17, 3, 5), drop=.26, bare=.0, arms=dict(n=2600, len=.015, r=.0012, end=1.6, taper=.0), splay=1.25, droop=.10, comb=.25, wild=.22,
         paint=dict(body=("#a5835a", "#dcc190"), disc="#d9b877", arm=("#cfa862", "#ecd08c", "#fbeec6")), lod=[(.36, 4, 4, 48, 22), (0., 0, 0, 32, 16), (0., 0, 0, 14, 7)]),
@@ -51,6 +51,24 @@ def margin(S, seed):      # the disc's shape: height and reach at (share of the 
         z = H + R * (.10 * q ** 2 - d * q ** 4 + a * q ** 3 * (np.sin(k1 * an + ph[2]) + .55 * np.sin(k2 * an + ph[3])))
         return np.stack(np.broadcast_arrays(R * lobe * q * np.cos(an), np.maximum(z, .03), R * lobe * q * np.sin(an)), -1)
     return f
+
+def folds(S, seed, s, an):      # the body's wall lies in soft folds from the foot up to the lip: round backs, tight valleys, no two alike. -> how far it stands out, how deep in a valley (0..1)
+    n, d = S["folds"]; r = np.random.default_rng(seed + 21); w = np.stack([np.cos(an), np.sin(an)], -1); u = n * an + 1.5 * noise(w, seed + 22, 1.6) + .5 * np.sin(3.1 * s + r.uniform(0, 6)); back = np.abs(np.cos(u / 2)) ** .55
+    big = .75 + .35 * noise(w, seed + 23, 2.4); k = ss(s, -.05, .18) * (1 - ss(s, .80, .99)); return S["disc"] * d * big * k * (back - .62), (1 - back) * k
+
+def openness(P, N, arms, a, body, tri, n=40, seed=5):
+    """the share of the water's light that comes to a place on the body (0..1), after its own folds and the crown of arms over it have taken theirs: n rays over the
+    open half, more of them where the light falls straight; an arm lets a third of the light on (thin living tissue), the body lets none through"""
+    r = np.random.default_rng(seed); u1, u2 = (np.arange(n) + .5) / n, np.mod(np.arange(n) * .6180339, 1); z = np.sqrt(1 - u1); q = np.sqrt(u1); h = np.linspace(0, 1, 5); seg = []
+    for p0, f, t, l, sz, *_ in arms: X = p0 + curve(np.repeat(f[None], 5, 0), np.repeat(t[None], 5, 0), l * np.ones(5), h); seg.append(np.stack([X[:-1], X[1:]], 1))
+    seg = np.concatenate(seg); rad = np.repeat([a["r"] * x[4] for x in arms], 4); sa, sd = seg[:, 0], seg[:, 1] - seg[:, 0]; dd = (sd ** 2).sum(1); ta, e1, e2 = body[tri[:, 0]], body[tri[:, 1]] - body[tri[:, 0]], body[tri[:, 2]] - body[tri[:, 0]]; E = np.zeros(len(P))
+    for i, (p, nn) in enumerate(zip(P, N)):
+        x = np.cross(nn, (0, 1., 0) if abs(nn[1]) < .9 else (1., 0, 0)); x /= np.linalg.norm(x); y = np.cross(nn, x); ph = 6.2832 * (u2 + r.random()); D = (q * np.cos(ph))[:, None] * x + (q * np.sin(ph))[:, None] * y + z[:, None] * nn; o = p + nn * .004
+        light = np.where(D[:, 1] > 0, .08 + .92 * D[:, 1], .08 * (1 + D[:, 1]))      # under water nearly all of it comes from overhead; level and below only what water and sand throw back
+        w0 = o - sa; b = D @ sd.T; dw = D @ w0.T; ew = (sd * w0).sum(1); den = np.maximum(dd - b * b, 1e-12); sc = np.clip((ew - b * dw) / den, 0, 1); tc = np.maximum(b * sc - dw, 0); C = w0[None] + tc[..., None] * D[:, None] - sc[..., None] * sd[None]; hit = ((C ** 2).sum(-1) < rad ** 2) & (tc > .001); T = .36 ** np.minimum(hit.sum(1), 6)
+        pv = np.cross(D[:, None], e2[None]); det = (pv * e1).sum(-1); inv = 1 / np.where(np.abs(det) < 1e-12, 1e-12, det); tv = o - ta; uu = (pv * tv).sum(-1) * inv; qv = np.cross(tv, e1); vv = (D @ qv.T) * inv; tt = (qv * e2).sum(-1) * inv; T = T * ~((uu >= 0) & (vv >= 0) & (uu + vv <= 1) & (tt > .006)).any(1)
+        E[i] = (light * T).sum() / light.sum() if light.sum() > 0 else 0
+    return E
 
 def grid(n, m, wrap=True):
     i = np.arange(n * m).reshape(n, m); j = np.roll(i, -1, 1); a, b, c, d = i[:-1], i[1:], j[1:], j[:-1]
@@ -95,11 +113,18 @@ def arms_of(S, seed, share):
         return st, O
     n = int(a["n"]); i = np.arange(n); an = i * 2.39996 + r.normal(size=n) * .10; q = np.sqrt((i + .5) / n) * (1 - S["bare"]) + S["bare"]; q = np.minimum(q + r.normal(size=n) * .008, 1.); f = margin(S, seed); e = 1e-3; P = f(q, an); du = f(np.minimum(q + e, 1.02), an) - f(q - e, an); dv = f(q, an + e) - f(q, an - e); N = np.cross(dv, du); N /= np.linalg.norm(N, axis=1)[:, None]; N *= np.sign(N[:, 1:2] + .35)
     m = np.arccos(np.clip(N[:, 1], -1, 1)); w = N[:, [0, 2]]; w = w / (np.linalg.norm(w, axis=1)[:, None] + 1e-6) * m[:, None]; out = np.stack([np.cos(an), np.sin(an)], -1); comb = np.stack([noise(P / S["disc"], seed + 1, 1.7), noise(P / S["disc"], seed + 2, 1.7)], -1) * S["comb"]
-    foot = w * .65 + out * (S["splay"] * .40 * q ** 2)[:, None] + comb * .35 + r.normal(size=(n, 2)) * S["wild"] * .5; tip = w * .55 + out * ((S["splay"] * .62 + S["droop"]) * q ** 1.6)[:, None] + comb + r.normal(size=(n, 2)) * S["wild"]
+    if S["bare"] > 0:      # at the margin no arm leans in over the disc, however the edge curls: they hang out and down over it, so the wall under them is never bare
+        rim = ss(q, .62, .92)[:, None]; inn = (w * out).sum(1, keepdims=True); w = w + out * (np.maximum(inn, .25) - inn) * rim; over = S.get("over", 0.) * ss(q, .80, .97)[:, None] * out
+    else: over = 0.
+    foot = w * .65 + out * (S["splay"] * .40 * q ** 2)[:, None] + comb * .35 + r.normal(size=(n, 2)) * S["wild"] * .5; tip = w * .55 + over + out * ((S["splay"] * .62 + S["droop"]) * q ** 1.6)[:, None] + comb + r.normal(size=(n, 2)) * S["wild"]
     L = a["len"] * r.uniform(.80, 1.12, n) * (.78 + .30 * q); ph = 6.2832 * np.mod(noise(P / S["disc"], seed + 3, 1.2) * .5 + r.random(n) * .15, 1); tone = np.clip(.5 + .5 * noise(P / S["disc"], seed + 4, 2.2) * .7 + r.normal(size=n) * .15, 0, 1); keep = np.argsort(np.mod(i * .7548777, 1))[:int(round(n * share))]; s = 1 / max(share, .05) ** .42
     # the order must not follow the spiral's own step (.618 of a turn, as it did at first), or fewer arms means a bald side
     if len(keep) > 40: c = np.histogram(np.mod(an[keep], 6.28318), 8, (0, 6.28318))[0]; assert c.min() > .5 * c.mean(), f"arms on one side only: {c}"
     return None, [(P[k] - N[k] * .003, foot[k], tip[k], L[k], s, ph[k], tone[k], (j + .5) / n, 0.) for j, k in enumerate(keep)]
+
+def body_of(S, seed, m=24, k=10):      # the body without its folds, coarse: what stands between a place on it and the light
+    f = margin(S, seed); an = np.arange(m) / m * 6.2832; top = f(np.ones(m), an); w, R = S["stalk"], S["disc"]; ring = lambda x, y: np.stack([np.cos(an) * R * w * x, 0 * an + y, np.sin(an) * R * w * x], -1)
+    return np.concatenate([[(1 - q) ** 2 * ring(.98, -.03) + 2 * q * (1 - q) * ring(.86, S["height"] * .45) + q ** 2 * top for q in np.linspace(0, 1, k)], [f(np.full(m, q), an) for q in np.linspace(1, 0, 7)[1:]]]).reshape(-1, 3)
 
 def build(name, lod=0, seed=1, fine=None):
     """-> dict of arrays, one row a vertex, and the triangles. fine = (share of the arms, rings, sides, disc sides, disc rings) for a picture"""
@@ -122,7 +147,14 @@ def build(name, lod=0, seed=1, fine=None):
         B = np.concatenate([[(1 - q) ** 2 * foot_ + 2 * q * (1 - q) * (waist * 1.0) + q ** 2 * top] for q in s]); lip = ss(s, .75, 1.)[:, None, None]; B = B - A([0, .012, 0]) * lip * (1 - lip) * 4
         T = np.stack([f(np.full(m, q), an) for q in np.linspace(1, 0., max(k * 3 // 4, 3))]); G = np.concatenate([B, T[1:]]); n1 = len(G); du = np.gradient(G, axis=0); dv = np.roll(G, -1, 1) - np.roll(G, 1, 1); N = np.cross(du, dv); N[-1] = (0, 1, 0); N /= np.linalg.norm(N, axis=2, keepdims=True) + 1e-12
         if np.mean(np.sum(N[1:len(B) - 1] * (G[1:len(B) - 1] * A([1, 0, 1])), 2)) < 0: N = -N; N[-1] = (0, 1, 0)
-        q = np.r_[s, 1 + np.linspace(0, 1, n1 - ks)][:, None, None]; C = np.where(q <= 1, mix(b0, b1, np.clip(q, 0, 1) ** .7), mix(b1, dk, ss(q, 1., 1.25))) * np.ones((1, m, 1)); op = np.where(q[..., 0] <= 1, .30 + .5 * np.clip(q[..., 0], 0, 1), np.where(a["len"] > .04, .30, .9)) * np.ones((1, m))
+        deep = np.zeros((ks, m)); wall = None
+        if "folds" in S:      # its own soft folds, and the shade of its crown
+            big = G.reshape(-1, 3).copy(), grid(n1, m); out_, deep = folds(S, seed, s[:, None], an[None]); fine_ = m >= 4 * S["folds"][0]
+            if fine_: G[:ks] += N[:ks] * out_[..., None]; du = np.gradient(G, axis=0); dv = np.roll(G, -1, 1) - np.roll(G, 1, 1); M_ = np.cross(du, dv); M_ /= np.linalg.norm(M_, axis=2, keepdims=True) + 1e-12; N[:ks] = M_[:ks] * np.sign((M_[:ks] * N[:ks]).sum(2, keepdims=True) + 1e-9)
+            else: deep = deep * 0 + deep.mean()
+            wall = openness(G[:ks].reshape(-1, 3), N[:ks].reshape(-1, 3), arms_of(S, seed, 1.)[1], a, big[0] if m < 30 else body_of(S, seed), big[1] if m < 30 else grid(16, 24)).reshape(ks, m) * (1 - .45 * deep)
+        q = np.r_[s, 1 + np.linspace(0, 1, n1 - ks)][:, None, None]; C = np.where(q <= 1, mix(b0, b1, np.clip(q, 0, 1) ** (1.5 if "folds" in S else .7)), mix(b1, dk, ss(q, 1., 1.25))) * np.ones((1, m, 1)); C[:ks] *= 1 - .30 * deep[..., None]; op = np.where(q[..., 0] <= 1, .30 + .5 * np.clip(q[..., 0], 0, 1), np.where(a["len"] > .04, .30, .9)) * np.ones((1, m))
+        if wall is not None: op[:ks] = mix(wall, op[ks], ss(s, .94, 1.)[:, None])
         fur = (ss(q, .90, 1.02) if a["len"] < .04 else 0 * q) * np.ones((1, m, 1)); fur = np.concatenate([np.broadcast_to(c2, C.shape), fur], 2).reshape(-1, 4)      # polyps too fine to model one by one: the shader sets them on the skin
         put(G.reshape(-1, 3), N.reshape(-1, 3), C.reshape(-1, 3), foot=fur[:, :2], tip=fur[:, 2:], open_=op.ravel()); F.append(grid(n1, m))
     else:
@@ -145,7 +177,7 @@ def write(path, V, name):
         if ct == 5121: e["normalized"] = True
         acc.append(e); pr[q] = len(acc) - 1; buf += v.tobytes(); buf += b"\0" * (-len(buf) % 4)
     t = V["tri"].astype("<u4").ravel(); views.append(dict(buffer=0, byteOffset=len(buf), byteLength=t.nbytes, target=34963)); acc.append(dict(bufferView=len(views) - 1, componentType=5125, count=len(t), type="SCALAR")); buf += t.tobytes()
-    g = dict(asset=dict(version="2.0", generator="soft_life.py 0.3.0"), scene=0, scenes=[dict(nodes=[0])], nodes=[dict(name=name, mesh=0)], meshes=[dict(name=name, primitives=[dict(attributes=pr, indices=len(acc) - 1)])], accessors=acc, bufferViews=views, buffers=[dict(byteLength=len(buf))])
+    g = dict(asset=dict(version="2.0", generator="soft_life.py 0.4.0"), scene=0, scenes=[dict(nodes=[0])], nodes=[dict(name=name, mesh=0)], meshes=[dict(name=name, primitives=[dict(attributes=pr, indices=len(acc) - 1)])], accessors=acc, bufferViews=views, buffers=[dict(byteLength=len(buf))])
     j = json.dumps(g, separators=(",", ":")).encode(); j += b" " * (-len(j) % 4)
     with open(path, "wb") as o: o.write(struct.pack("<III", 0x46546C67, 2, 12 + 8 + len(j) + 8 + len(buf)) + struct.pack("<II", len(j), 0x4E4F534A) + j + struct.pack("<II", len(buf), 0x004E4942) + buf)
 
