@@ -16,6 +16,9 @@
 ## --school-t S (14 Dec): fixed school clock. At each station (after its teleport) every fish school starts again from its seed
 ##   and is stepped S seconds (FishSchool.restart), so the fish in view are the same in every run of a tree; without it the schools
 ##   run on frame time from game start and a late station sees them wherever the earlier stations' frame times put them.
+## --scales 0.21,0.5 (23 Dec): at every station the frame is timed again at these 3D render scales, each between two runs at the preset's
+##   own (ABA). Mesh detail stays as it is, so only the pixels change: what a frame costs when hardly any pixel is drawn is the
+##   processor's work and the triangles, the rest is shading. Works on Metal, which gives no GPU times. Rows go to results.scales.
 ## --fault windowed: planted fault, the full-screen check demands twice the screen width; the runner must quit (code 4) within 10 s without measuring.
 ## --fault slow: planted fault, burns 40 ms of CPU per frame at the station "keyframe_view"; the summary must show it as the
 ## worst station (tests/run_perf_runner.sh checks it).
@@ -33,6 +36,7 @@ var ab_rounds := 1
 var school_t := -1.0       # --school-t S: at each station every school restarts from its seed and is stepped S s (fixed school clock); < 0 = off
 const PartGroups := preload("res://tools/perf_runner/part_groups.gd")
 var census: Array = []   # --census a,b: at each station, the triangles and draws each switch's part takes (main view vs sun shadow)
+var scales: Array = []
 var fault := ""
 var run_label := ""
 var shot_count := 1
@@ -63,6 +67,7 @@ func _initialize() -> void:
 			"--toggles": only_toggles = Array(v.split(",")); i += 1
 			"--ab-rounds": ab_rounds = maxi(1, int(v)); i += 1
 			"--census": census = Array(v.split(",")); i += 1
+			"--scales": scales = Array(v.split(",", false)).map(func(x): return float(x)); i += 1
 			"--school-t": school_t = float(v); i += 1
 		i += 1
 	if out == "":
@@ -135,7 +140,7 @@ func _run(main) -> void:
 			"driver": RenderingServer.get_video_adapter_api_version(), "godot": Engine.get_version_info().string},
 		"window": [root.size.x, root.size.y], "render_size": [root.content_scale_size.x, root.content_scale_size.y] if root.content_scale_mode == Window.CONTENT_SCALE_MODE_VIEWPORT else [root.size.x, root.size.y], "render_scale": root.scaling_3d_scale, "fullscreen": DisplayServer.window_get_mode() >= DisplayServer.WINDOW_MODE_FULLSCREEN, "screen": [DisplayServer.screen_get_size().x, DisplayServer.screen_get_size().y], "vsync": "off", "settle_s": settle_s, "measure_s": measure_s, "school_t": school_t,
 		"fault": fault, "label": run_label, "base_state": base_state, "missing_assets": lvl.missing_assets,
-		"stations": [], "toggles": [],
+		"stations": [], "toggles": [], "scales": [],
 	}
 	var by_name := {}
 	for st in cfg.stations:
@@ -148,6 +153,7 @@ func _run(main) -> void:
 		var pk: Array = r.gpu_passes.keys()
 		for j in mini(pk.size(), 12): print("PASS %-24s %-48s %6.2f ms" % [st.name, pk[j], r.gpu_passes[pk[j]]])
 		_save()
+		if not scales.is_empty(): await _scale_sweep(st, r)
 	if do_toggles:
 		var skip: Array = cfg.get("skip_toggles", [])
 		for sn in cfg.get("toggle_stations", []):
@@ -187,6 +193,20 @@ func _run(main) -> void:
 	_save()
 	print("PERF done -> " + out)
 	quit(0)
+
+## --scales: the station again at other 3D render scales, mesh detail held, each between two runs at the preset's own scale
+func _scale_sweep(st: Dictionary, first: Dictionary) -> void:
+	var own: float = root.scaling_3d_scale; var before := first
+	for sc: float in scales:
+		root.scaling_3d_scale = sc
+		var r := await _station(st, false, toggle_measure_s, false)
+		root.scaling_3d_scale = own
+		var after := await _station(st, false, toggle_measure_s, false)
+		var b := _mean_rows([before, after])
+		results.scales.append({"station": st.name, "own_scale": own, "scale": sc, "own_ms": b.mean_ms, "ms": r.mean_ms, "own_spread_ms": b.spread_ms,
+			"cpu_render_ms": r.cpu_render_ms, "gpu_ms": r.gpu_ms, "main_tris": r.geometry.main_tris, "p95_ms": r.p95_ms})
+		print("SCALE %-20s %.2f: %6.1f ms, at %.2f: %6.1f ms (spread %.1f)" % [st.name, own, b.mean_ms, sc, r.mean_ms, b.spread_ms])
+		before = after; _save()
 
 func _hide_canvas(n: Node) -> void:
 	for c in n.get_children():
