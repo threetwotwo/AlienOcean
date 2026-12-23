@@ -33,13 +33,19 @@ if [ "$SWAP_GB" -gt 0 ] && [ "$(id -u)" = 0 ] && [ -z "$(swapon --show --noheadi
     echo "swap: ${SWAP_GB} GB on for the cloud render"
   else rm -f "$SWAPF"; echo "swap: could not add ${SWAP_GB} GB (the waterline render may run out of memory)"; fi
 fi
+# Python modules the judges import (made_vs_drawn.py needs scipy; a fresh cloud container has numpy + PIL but not scipy, 23 Dec)
+for m in numpy PIL scipy; do python3 -c "import $m" 2>/dev/null || pip install -q "$([ $m = PIL ] && echo pillow || echo $m)" > /dev/null 2>&1 || echo "python: could not install $m"; done
 ASSETS_OK=1
 python3 ../../tools/fetch_assets.py --root "${ASSET_ROOT:-/mnt/project-files}" > "$OUT/assets.txt" 2>&1 || { ASSETS_OK=0; echo "assets: $(tail -1 "$OUT/assets.txt")"; }
 "$G" --headless --path . --import > "$OUT/import.log" 2>&1
 rc=0; lines=()
 suite() {   # suite NAME command...   (output to OUT/NAME.txt; records the time and result)
   local name=$1; shift; local t0=$SECONDS
-  if "$@" > "$OUT/$name.txt" 2>&1; then lines+=("PASS $name ($((SECONDS - t0)) s)"); else lines+=("FAIL $name ($((SECONDS - t0)) s): $(grep -E "FAIL|NOT CAUGHT" "$OUT/$name.txt" | head -3 | tr '\n' ' ' | cut -c1-300)"); rc=1; fi
+  # one hung suite must not eat the night (23 Dec: lagoon_reef printed all PASS, then its Godot slept at quit for 80 min):
+  # each suite gets AO_SUITE_TIMEOUT s (default 3 h; run_all ~1.7 h and soak ~1.1 h are the longest), then any Godot left is stopped
+  local st=0; timeout -k 60 "${AO_SUITE_TIMEOUT:-10800}" "$@" > "$OUT/$name.txt" 2>&1 || st=$?
+  if [ $st = 124 ] || [ $st = 137 ]; then echo "FAIL $name TIMED OUT after ${AO_SUITE_TIMEOUT:-10800} s (hung)" >> "$OUT/$name.txt"; pkill -f "$(basename "$G") --path" 2>/dev/null; sleep 2; fi
+  if [ $st = 0 ]; then lines+=("PASS $name ($((SECONDS - t0)) s)"); else lines+=("FAIL $name ($((SECONDS - t0)) s): $(grep -E "FAIL|NOT CAUGHT" "$OUT/$name.txt" | head -3 | tr '\n' ' ' | cut -c1-300)"); rc=1; fi
 }
 suite run_all env OUT="$OUT/run_all" bash -c 'mkdir -p "$OUT"; bash tests/run_all.sh 2 60'
 suite fft_sea $XVFB "$G" --path . --rendering-driver vulkan --script res://tests/test_fft_sea.gd

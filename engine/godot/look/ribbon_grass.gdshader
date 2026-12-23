@@ -5,7 +5,7 @@
 // - motion: the water's own current (look/water_sway.gdshaderinc). The foot answers it at once, the tip late (a long, soft leaf comes
 //   back slowly), so a swell runs up the leaf instead of rocking it.
 // - light: what a leaf has above it decides how dark it is (canopy height, INSTANCE_CUSTOM.z): dark feet, light backs, one mass from afar.
-//   That is all the shade it gets: no screen_ao on top, or the inside is shaded twice and goes black.
+//   That is all the shade it gets: no screen_ao on top, or the inside is shaded twice and goes black (own_shade says so to tests/test_screen_ao_gate.gd).
 //   A leaf takes light on the side the light falls and lets some through to the other, so it glows against the sun.
 shader_type spatial;
 render_mode blend_mix, cull_disabled, diffuse_lambert, specular_schlick_ggx, world_vertex_coords;
@@ -71,7 +71,7 @@ void fragment() {
 	c *= 1.0 - 0.10 * fine * exp(-9.0 * u11 * u11);     // the thick middle, a soft midrib along the fold
 	ALBEDO = c;
 	ROUGHNESS = 0.95; SPECULAR = 0.04;
-	AO = mix(0.66, 1.0, open_); AO_LIGHT_AFFECT = 0.0;
+	AO = own_shade(mix(0.66, 1.0, open_)); AO_LIGHT_AFFECT = 0.0;
 	float z = max(water_y - wpos.y, 0.0);
 	if (water_fill_ao > 0.5) { v_fr = w_fill_here(wpos, vec3(0.447, 0.775, 0.447), z, 0.8); ALBEDO *= v_fr; }   // leaves look all round, mostly up (n.n = .2, .6, .2)
 	else { EMISSION = ALBEDO * AO * w_fill(z, 0.8); AO = 0.0; }

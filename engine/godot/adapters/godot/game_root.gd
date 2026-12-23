@@ -412,9 +412,10 @@ func _build_lagoon() -> void:
 	if pieces_dir == "" or not DirAccess.dir_exists_absolute(pieces_dir):
 		_flat_floor()
 	else:
-		_load_pieces()
+		var tiles := _load_pieces()
 		if reef_on and world_root.lagoon_radius > 0.0 and world != "island":   # the drawn seabed past the tiles: the reef and its drop-off to the deep
 			var reef := ReefTerrain.new(); reef.name = "Reef"; lagoon.add_child(reef)
+			reef.join(tiles)
 			reef.build(world_root.bathymetry(), LagoonWaterField.SURFACE_Y)   # the mean level (the seabed does not follow the tide)
 	if pieces_dir != "" and OS.get_environment("AO_SHELLS") != "0":   # the Debris Maker's shell beds on open sand (sand audit 29 Nov); AO_SHELLS=0 = off
 		var shells := ShellBedView.new(); shells.name = "ShellBeds"; lagoon.add_child(shells); _shells = shells
@@ -487,12 +488,12 @@ func _flat_floor() -> void:
 	mi.material_override = m; sb.add_child(mi)
 	lagoon.add_child(sb)
 
-func _load_pieces() -> void:
+func _load_pieces() -> Array:   # -> its floor tiles
 	## the lagoon pieces as tools/lagoon_shots.gd builds them (engine thread): floor tiles in the shared ground material,
 	## the rest in the water-lit seabed material; solid pieces get trimesh collision (grass stays swim-through)
 	var seabed := ShaderMaterial.new(); seabed.shader = load("res://look/seabed_surface.gdshader")
 	if worldtex_dir != "": _ground = WorldTextures.make_material(worldtex_dir)
-	var floors := []
+	var floors := []; var tiles := []
 	for f in DirAccess.get_files_at(pieces_dir):
 		if not f.ends_with(".glb"): continue
 		var sc := GlbLoader.load_scene(pieces_dir.path_join(f))   # imported GLBs bring their LODs and shadow meshes
@@ -507,9 +508,11 @@ func _load_pieces() -> void:
 		for mi in sc.find_children("*", "MeshInstance3D", true, false):
 			for s in mi.mesh.get_surface_count(): mi.set_surface_override_material(s, mat)
 			if not "seagrass" in lf: mi.create_trimesh_collision()
+			if "floor" in lf: tiles.append(mi)
 			if mat == _ground and _ground != null: floors.append(mi)
 	if not floors.is_empty() and OS.get_environment("AO_SAND_BAKE") != "0":
 		_bake_sand.call_deferred(SandBake.island_rect(floors))
+	return tiles
 
 ## The sand's fixed noise fields baked once over the floor tiles (adapters/godot/sand_bake.gd): until it lands (a couple of frames)
 ## the ground shader computes them itself, and the picture is the same either way.
