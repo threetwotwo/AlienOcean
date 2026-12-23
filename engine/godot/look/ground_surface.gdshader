@@ -198,7 +198,7 @@ void fragment() {
 void light() {
 	float z = max(water_y - wpos.y, 0.0);
 	// the sun's beam at this depth, with the light net (look/sun_under.gdshaderinc, one copy with the creatures)
-	vec3 sun_k = (LIGHT_IS_DIRECTIONAL ? sun_under(wpos, sun_under_pixel_m(wpos, INV_VIEW_MATRIX, PROJECTION_MATRIX, VIEWPORT_SIZE), TIME, caustic_strength * caus_face(dot(v_rn, LIGHT)) * caus_far(length(wpos - INV_VIEW_MATRIX[3].xyz)) * caus_pool(wpos)) : w_lamp_k(wpos));   // LIGHT_UNDER with the relief normal
+	vec3 sun_k = (LIGHT_IS_DIRECTIONAL ? sun_under(SUN_SCREEN(wpos), wpos, sun_under_pixel_m(wpos, INV_VIEW_MATRIX, PROJECTION_MATRIX, VIEWPORT_SIZE), TIME, caustic_strength * caus_face(dot(v_rn, LIGHT)) * caus_far(length(wpos - INV_VIEW_MATRIX[3].xyz)) * caus_pool(wpos)) : w_lamp_k(wpos));   // LIGHT_UNDER with the relief normal
 	vec3 fr = vec3(1.0);
 	if (water_fill_ao > 0.5) fr = v_fr;   // ALBEDO carries the fill ratio: take it back out
 	// ROUND 3a slope gain (sand thread 18 Dec; Journey's sand, Edwards GDC 2013): under water the refracted sun stays near vertical, so real

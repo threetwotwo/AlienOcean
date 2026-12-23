@@ -17,12 +17,20 @@
 ##   motes, snow_far   (default on; questions for the bench) the drifting specks round the eye, and the finer ones further off: what each costs
 ##   world_seen        (default on; a question for the bench) everything that stands or swims in the picture, sand and sea too; off = the eye sees none of it, so what
 ##                     is left is the fixed price of a frame: sky, the mirror, the movers' shade map, the water's veil and what is done to the finished picture
+##   eye_veil, eye_effects, shade_map, sea_steps  (default on; the same question, one share at a time) the full-screen quads and specks before the eye; what the compositor does
+##                     to the picture (AO, god rays, waterline, curve); the movers' shade map; the waves' own computing (off = the sea stands still)
+##   fish_far          fish shorter than 45 and 24 pixels on screen drawn as simple ones of about 250 and 109 triangles (off = never fewer than 694)
+##   sun_once          the light net, the bright places and the movers' shade worked out once a pixel before anything is lit (off = in every material, for every triangle)
+##   ao_own_normal     the ambient occlusion's normals from the depth alone, so Godot's depth pre-pass draws depth and nothing else (off = every material's fragment() runs there too)
+##   overdraw          (default off; a question for the bench) the picture as Godot's overdraw view: every thing's triangles, none of its shading
+##   light_only        (default off; the same question) Godot's lighting view: every thing in one plain white material under the same sun and shadows
 ##   eye_reef_coarse   (default off; a question for the bench) the eye too sees every coral two levels coarser: are the many small triangles what costs?
 ##   eye_fish_coarse   (default off; the same question) the eye too sees the simple fish of about 100 triangles
 ##   sea_cull          (default on) the sea is not drawn when the picture cannot hold it (SeaSurface.out_of_view); off = always drawn
 ##   lod_by_render     (default on) a mesh's level of detail is picked for the pixels drawn, not the window's (TestLevel.mesh_detail); off = the window's
 ##   reef_fine_pick    (default on) the GPU is given only the reef corals its detail windows draw (ReefCell.fine_pick); off = half a metre more of each level
 ##   sand_levels       (default on) the built floor's sand pieces are drawn at Godot's levels of detail; off = every piece in full
+##   sand_coarse       (default off; a question for the bench) those pieces at Godot's levels 2.5 times coarser
 ##   grass_tiers       (default on) the seagrass's distance sets; off = every blade to thin_end, then one in 8
 ##   nocast_reef / nocast_floor / nocast_dress  that lagoon part casts no sun shadow (it still receives them)
 ##   proxy_cast     every lagoon caster draws its shadow from a coarser LOD of its own mesh (a shadows-only twin, lod_bias 0.25)
@@ -33,7 +41,7 @@
 ##                  own default material, so compare against plain_ground for the geometry cost)
 extends RefCounted
 
-const NAMES := ["reef_shadow_copy", "rock_shadow_copy", "shadow_copy_light", "game_steps", "mirror", "mirror_light", "mirror_sand", "fish_once", "eye_reef_coarse", "eye_fish_coarse", "motes", "motes_quads", "snow_far", "world_seen", "sea_cull", "lod_by_render", "reef_fine_pick", "sand_levels", "grass_tiers", "nocast_reef", "nocast_floor", "nocast_dress", "proxy_cast", "sun_2split", "sun_40m", "sdfgi_3casc", "terrain_floor"]
+const NAMES := ["sand_coarse", "reef_shadow_copy", "rock_shadow_copy", "shadow_copy_light", "game_steps", "mirror", "mirror_light", "mirror_sand", "fish_once", "eye_reef_coarse", "eye_fish_coarse", "motes", "motes_quads", "snow_far", "world_seen", "eye_veil", "eye_effects", "shade_map", "sea_steps", "fish_far", "sun_once", "ao_own_normal", "overdraw", "light_only", "sea_cull", "lod_by_render", "reef_fine_pick", "sand_levels", "grass_tiers", "nocast_reef", "nocast_floor", "nocast_dress", "proxy_cast", "sun_2split", "sun_40m", "sdfgi_3casc", "terrain_floor"]
 const SEA := {"sea_flat": 1, "sea_no_slope": 4, "sea_no_above": 8, "sea_no_foam": 16, "sea_no_shafts": 2048, "sea_own_shafts": 16384, "sea_no_image": 4096, "sea_one_facet": 8192}
 static var _on := {}
 static var _terrain: Node3D = null
@@ -49,7 +57,10 @@ static func is_on(n: String) -> bool:
 	if n == "mirror_light": return SeaMirror.LIGHT
 	if n == "mirror_sand": return SeaMirror.SAND_FP > 0.0
 	if n == "motes_quads": return Motes.QUADS
-	return _on.get(n, n in ["reef_shadow_copy", "sand_levels", "grass_tiers", "game_steps", "fish_once", "motes", "snow_far", "world_seen"] or (n in ["rock_shadow_copy", "shadow_copy_light"] and ShadowCopy.on) or (n == "sea_cull" and SeaSurface.cull_out) or (n == "lod_by_render" and TestLevel.lod_by_render) or (n == "reef_fine_pick" and ReefCell.fine_pick))   # today's defaults
+	if n == "fish_far": return FishSchool.FAR_PX.x > 0.0
+	if n == "sun_once": return SunScreenEffect.ON
+	if n == "ao_own_normal": return _on.get(n, CortaoEffect.OWN_NORMAL)
+	return _on.get(n, n in ["reef_shadow_copy", "sand_levels", "grass_tiers", "game_steps", "fish_once", "motes", "snow_far", "world_seen", "eye_veil", "eye_effects", "shade_map", "sea_steps"] or (n in ["rock_shadow_copy", "shadow_copy_light"] and ShadowCopy.on) or (n == "sea_cull" and SeaSurface.cull_out) or (n == "lod_by_render" and TestLevel.lod_by_render) or (n == "reef_fine_pick" and ReefCell.fine_pick))   # today's defaults
 
 static func _part_nodes(lvl, part: String) -> Array:
 	var out := []
@@ -86,6 +97,24 @@ static func set_lever(lvl, n: String, on: bool) -> void:
 			var eye: Camera3D = lvl.get_viewport().get_camera_3d()
 			if not on: eye.set_meta("lever_mask", eye.cull_mask); eye.cull_mask = 1 << (SeaFloorMap.EYE_LAYER - 1)
 			elif eye.has_meta("lever_mask"): eye.cull_mask = eye.get_meta("lever_mask"); eye.remove_meta("lever_mask")
+		"eye_veil":
+			var eye: Camera3D = lvl.get_viewport().get_camera_3d(); var bit := 1 << (SeaFloorMap.EYE_LAYER - 1)
+			eye.cull_mask = eye.cull_mask | bit if on else eye.cull_mask & ~bit
+			if eye.has_meta("lever_mask"): eye.set_meta("lever_mask", eye.get_meta("lever_mask") | bit if on else eye.get_meta("lever_mask") & ~bit)
+		"eye_effects":
+			for e: CompositorEffect in lvl.find_children("*", "WorldEnvironment", true, false)[0].compositor.compositor_effects:
+				if not on: e.set_meta("lever_was", e.enabled); e.enabled = false
+				elif e.has_meta("lever_was"): e.enabled = e.get_meta("lever_was"); e.remove_meta("lever_was")
+		"shade_map":
+			for m: MoverShade in lvl.find_children("*", "MoverShade", true, false):
+				for v: SubViewport in m._vps: v.render_target_update_mode = SubViewport.UPDATE_ALWAYS if on else SubViewport.UPDATE_DISABLED
+		"sea_steps":
+			for f: FftSea in lvl.find_children("*", "FftSea", true, false): f.set_process(on)
+		"fish_far": FishSchool.FAR_PX = Vector2(45.0, 24.0) if on else Vector2.ZERO
+		"sun_once": SunScreenEffect.ON = on
+		"ao_own_normal": wr.cortao_fx.own_normal = on
+		"overdraw": lvl.get_viewport().debug_draw = Viewport.DEBUG_DRAW_OVERDRAW if on else Viewport.DEBUG_DRAW_DISABLED
+		"light_only": lvl.get_viewport().debug_draw = Viewport.DEBUG_DRAW_LIGHTING if on else Viewport.DEBUG_DRAW_DISABLED
 		"mirror": SeaMirror.SHOW = on
 		"mirror_sand": SeaMirror.SAND_FP = 0.09 if on else 0.0
 		"mirror_light": 
@@ -103,6 +132,8 @@ static func set_lever(lvl, n: String, on: bool) -> void:
 			for c: ReefCell in lvl.reef_cells: c.pick_now(c._last_eye, c._view())
 		"sand_levels":
 			for g: GeometryInstance3D in _part_nodes(lvl, "lagoon_floor"): g.lod_bias = 1.0 if on else 1000.0
+		"sand_coarse":
+			for g: GeometryInstance3D in _part_nodes(lvl, "lagoon_floor"): g.lod_bias = 0.4 if on else 1.0
 		"grass_tiers":
 			if lvl.grass: lvl.grass.set_tiers(on)
 		"nocast_reef", "nocast_floor", "nocast_dress":

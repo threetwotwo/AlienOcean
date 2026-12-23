@@ -14,6 +14,11 @@
 #   shade      (only when named; second session) what the sand's and the corals' own shading costs: drawn plain grey, the sand without its texture blend,
 #              without the light net, without ripples (adapters/godot/test_level/cost_probes.gd); and the drifting specks. Says what to rewrite first
 #   sea        (only when named; second session, asked by the water thread) the sea seen from below without one of its parts at a time (AO_SEA_PROF's bits)
+#   empty      (only when named; third session) the key view with nothing of the world drawn: which part of the fixed price costs what
+#   grain      (only when named; third session) the heaviest parts at coarser mesh levels, and the picture without any shading: is it the triangles smaller than a pixel?
+#   cuts       (only when named; third session) what the cuts of 23 Dec bring (the sun's light once a picture, the depth pre-pass without materials, simple far
+#              fish, coarser sand), and what the light net and each material still cost; on Vulkan, so each drawing pass has its own GPU time
+#   modes      (only when named; third session) other enlargers and picture sizes beside today's FSR 1 + TAA at 0.42: time and a picture of each
 # Usage: GODOT=.../Godot.app/Contents/MacOS/Godot tools/perf_runner/mac_session.sh OUT [step ...]     GARDEN=dir with the garden's files
 #   DRY=1 only says what would run; WINDOWED=1 (rehearsal in the cloud) small windows, two views, short timings
 # A step that fails is named at the end; the others still run. A step already done in OUT (OUT/<step>/DONE) is skipped: run it again to go on.
@@ -24,6 +29,7 @@ OUT=${1:?where the results go}; shift; mkdir -p "$OUT"; OUT="$(cd "$OUT" && pwd)
 : "${GODOT:?set GODOT to the Godot binary}"; export GODOT
 P="$PWD"; bad=""; W=${WINDOWED:-0}; GARDEN=${GARDEN:-}
 [ -n "$GARDEN" ] && GARDEN="$(cd "$GARDEN" && pwd)"
+MODES=${MODES:-fsr2:0.42,metalfx_temporal:0.42,fsr:0.5,fsr2:0.5,metalfx_temporal:0.5,fsr:0.59,fsr2:0.59,metalfx_temporal:0.59}
 ST=res://tools/perf_runner/stations_mac_session.json
 if [ "$W" = 1 ]; then export PROFILES=960x540; T=(--settle 0.2 --measure 0.2 --toggle-measure 0.2); SWIM=0.1; SHORT=0.05; O1=(--only start,garden_close); O2=garden_close; O3=garden_close; NP=2; R5=1; TG=shadow_copy_light,schools; else T=(--settle 8 --measure 4 --toggle-measure 2); SWIM=3; SHORT=2; O1=(); O3=keyframe_view,garden_close; NP=18; R5=2
   TG=shadows,reef_light,god_rays,cortao,bloom,taa,sea,grass,schools,lagoon_reef,lagoon_dress,reef_fine_pick,sand_levels,shadow_copy_light,sun_2split; fi
@@ -37,6 +43,10 @@ cause() { AO_PRESET=quality OUT="$D" bash tools/perf_runner/run_perf.sh --statio
 mirror() { AO_PRESET=quality OUT="$D" bash tools/perf_runner/run_perf.sh --stations $ST --only $O3 --ab-rounds 3 "${T[@]}" --toggles world_seen,mirror,mirror_light,mirror_sand,fish_once,eye_reef_coarse,eye_fish_coarse; }
 shade() { AO_PRESET=quality OUT="$D" bash tools/perf_runner/run_perf.sh --stations $ST --only $O3 --ab-rounds 3 "${T[@]}" --toggles plain_ground,ground_noblend,ground_nonet,ground_noripple,plain_seabed,motes,motes_quads,snow_far; }
 sea() { AO_PRESET=quality OUT="$D" bash tools/perf_runner/run_perf.sh --stations $ST --only ${O2:-keyframe_view,open_ocean_level} --ab-rounds 3 "${T[@]}" --toggles sea_flat,sea_no_slope,sea_no_above,sea_no_foam,sea_no_shafts,sea_own_shafts,sea_no_image,sea_one_facet; }
+empty() { AO_PRESET=quality OUT="$D" bash tools/perf_runner/run_perf.sh --stations $ST --only key_empty --ab-rounds 3 "${T[@]}" --scales 0.21 --toggles mirror,god_rays,bloom,taa,cortao,caustics,shadows,game_steps,eye_veil,eye_effects,shade_map,sea_steps,schools,grass; }
+grain() { AO_PRESET=quality OUT="$D" bash tools/perf_runner/run_perf.sh --stations $ST --only $O3 --ab-rounds $R5 "${T[@]}" --part-coarser $((NP > 10 ? 10 : NP)) --toggles overdraw,light_only,eye_fish_coarse,eye_reef_coarse; }
+cuts() { AO_PRESET=quality OUT="$D" DRIVER=${DRIVER-vulkan} bash tools/perf_runner/run_perf.sh --stations $ST --only $O3 --ab-rounds 3 "${T[@]}" --toggles sun_once,ao_own_normal,fish_far,sand_coarse,caustics,plain_ground,plain_rock,plain_fish,plain_grass; }
+modes() { AO_PRESET=quality OUT="$D" bash tools/perf_runner/run_perf.sh --stations $ST --only $O3 --no-toggles "${T[@]}" --modes $MODES; }
 passes() { AO_PRESET=quality OUT="$D" DRIVER=vulkan bash tools/perf_runner/run_perf.sh --stations $ST --no-toggles --only start,keyframe_view,garden_close,open_ocean_level "${T[@]}"; }
 garden() {
   [ -n "$GARDEN" ] && [ -f "$GARDEN/pack/scene.json" ] || { echo "no garden files"; return 1; }

@@ -139,7 +139,7 @@ void fragment() {
 			var e: Vector3 = nrm.call(i, nh - 1) if side == 0 else nrm.call(nw - 1, i)
 			var inn := Vector3.ZERO
 			for k in range(6, 11): inn += nrm.call(i, nh - 1 - k) if side == 0 else nrm.call(nw - 1 - k, i)
-			if absf(e.length() - 1.0) > 0.05 or absf(inn.length() - 5.0) > 0.25: continue   # sky: the prepass writes no shape normal there (whatever the memory holds)
+			if not (absf(e.length() - 1.0) <= 0.05 and absf(inn.length() - 5.0) <= 0.25): continue   # sky: the prepass writes no shape normal there (whatever the memory holds, not-a-number too)
 			inn = inn.normalized()
 			if (ao.get_pixel(i * aw / nw, ah - 8).r if side == 0 else ao.get_pixel(aw - 8, i * ah / nh).r) < 0.9: continue   # not open floor (the box)
 			edge_dev = maxf(edge_dev, rad_to_deg(acos(clampf(e.normalized().dot(inn), -1.0, 1.0))))
