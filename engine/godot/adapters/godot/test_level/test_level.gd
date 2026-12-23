@@ -395,7 +395,7 @@ func get_toggle(n: String) -> bool:
 		"lagoon_floor", "lagoon_dress", "lagoon_reef": return _lagoon_part_visible(n)
 		"grass": return grass != null and grass.visible
 		_ when n in CostProbes.NAMES: return CostProbes.is_on(n)
-		_ when n in ShadowLevers.NAMES: return ShadowLevers.is_on(n)
+		_ when n in ShadowLevers.names(): return ShadowLevers.is_on(n)
 		"shadow_8k": return _shadow_8k
 		"shadow_soft_high": return _shadow_soft_high
 	push_error("TestLevel: unknown toggle " + n); return false
@@ -434,7 +434,7 @@ func set_toggle(n: String, on: bool) -> void:
 		"lagoon_floor", "lagoon_dress", "lagoon_reef":
 			for c in _lagoon_parts(n): (c as Node3D).visible = on
 		"grass": if grass: grass.visible = on        # the seagrass field drawn at all (grass_v2 swaps old tiles for it)
-		_ when n in ShadowLevers.NAMES: ShadowLevers.set_lever(self, n, on)
+		_ when n in ShadowLevers.names(): ShadowLevers.set_lever(self, n, on)
 		_ when n in CostProbes.NAMES: CostProbes.set_probe(self, n, on)   # measurement only (adapters/godot/test_level/cost_probes.gd)
 		"collider": _set_collider(on)
 		"bubbles": if game.bubbles: game.bubbles.visible = on     # the draw (its births cost 0.03 ms CPU and keep running)
@@ -453,18 +453,21 @@ func set_toggle(n: String, on: bool) -> void:
 ## The upscaler behind half_res. AO_UPSCALER = fsr | fsr2 | metalfx | metalfx_temporal picks one; by default AMD FSR 1 with Godot
 ## TAA (Gary's pick, 28 Nov). FSR 1 alone is spatial, with no anti-aliasing: his fullscreen playtest showed stair-stepped grass.
 static func upscaler() -> int:
-	var rd := RenderingServer.get_rendering_device()
-	var mfx_t := rd != null and rd.has_feature(RenderingDevice.SUPPORTS_METALFX_TEMPORAL)
-	var mfx_s := rd != null and rd.has_feature(RenderingDevice.SUPPORTS_METALFX_SPATIAL)
-	match OS.get_environment("AO_UPSCALER"):
-		"fsr": return Viewport.SCALING_3D_MODE_FSR
-		"fsr2": return Viewport.SCALING_3D_MODE_FSR2
-		"metalfx": return Viewport.SCALING_3D_MODE_METALFX_SPATIAL if mfx_s else Viewport.SCALING_3D_MODE_FSR
-		"metalfx_temporal": return Viewport.SCALING_3D_MODE_METALFX_TEMPORAL if mfx_t else Viewport.SCALING_3D_MODE_FSR
 	# default FSR 1 + Godot TAA (needs_taa): Gary's pick, 28 Nov 11:25Z (Style choices "upscaler"), from side-by-side Mac clips.
 	# Mac fullscreen all on, key-frame / floor ms: FSR 1 + TAA 39.5 / 34.9, MetalFX temporal 43.8 / 40.2. MetalFX was calmer on
 	# smooth shading in motion (tools/ao_motion_check.gd: TAA at half res 4.4 RMS levels vs 0.48 FSR 2); Gary judged the look.
-	return Viewport.SCALING_3D_MODE_FSR
+	var m := upscaler_of(OS.get_environment("AO_UPSCALER"))
+	return m if m >= 0 else Viewport.SCALING_3D_MODE_FSR
+
+## One of those names as Godot's mode; -1 = no such name, or a MetalFX this machine has not got.
+static func upscaler_of(what: String) -> int:
+	var rd := RenderingServer.get_rendering_device()
+	match what:
+		"fsr": return Viewport.SCALING_3D_MODE_FSR
+		"fsr2": return Viewport.SCALING_3D_MODE_FSR2
+		"metalfx": return Viewport.SCALING_3D_MODE_METALFX_SPATIAL if rd != null and rd.has_feature(RenderingDevice.SUPPORTS_METALFX_SPATIAL) else -1
+		"metalfx_temporal": return Viewport.SCALING_3D_MODE_METALFX_TEMPORAL if rd != null and rd.has_feature(RenderingDevice.SUPPORTS_METALFX_TEMPORAL) else -1
+	return -1
 
 static func needs_taa(mode: int) -> bool:
 	## a spatial upscaler does no anti-aliasing of its own: TAA goes with it

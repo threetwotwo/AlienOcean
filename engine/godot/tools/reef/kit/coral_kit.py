@@ -31,6 +31,10 @@ class Skin:
         return i0, i1, tuple(slice(a, b) for a, b in zip(i0, i1))
     def join(self, sl, d, k):      # soft union: a fillet of size k where two parts meet
         o = self.D[sl]; q = np.clip(.5 + .5 * (o - d) / k, 0, 1); self.D[sl] = o * (1 - q) + d * q - k * q * (1 - q)
+    def cut(self, a, b, ra, rb, k):      # a hollow, its rim rounded over k
+        a, b = np.array(a, float), np.array(b, float); i0, i1, sl = self.box(np.minimum(a, b), np.maximum(a, b), max(ra, rb) + k * 1.5 + self.h); X = self.axes(i0, i1)
+        v = b - a; t = np.clip(sum((X[i] - a[i]) * v[i] for i in range(3)) / max(v @ v, 1e-9), 0, 1); d = (ra + (rb - ra) * t) - np.sqrt(sum((X[i] - a[i] - t * v[i]) ** 2 for i in range(3)))
+        o = self.D[sl]; q = np.clip(.5 + .5 * (d - o) / k, 0, 1); self.D[sl] = o * (1 - q) + d * q + k * q * (1 - q)
     def cone(self, a, b, ra, rb, k):
         a, b = np.array(a, float), np.array(b, float); i0, i1, sl = self.box(np.minimum(a, b), np.maximum(a, b), max(ra, rb) + k * 1.5 + self.h); X = self.axes(i0, i1)
         v = b - a; t = np.clip(sum((X[i] - a[i]) * v[i] for i in range(3)) / max(v @ v, 1e-9), 0, 1)
@@ -150,7 +154,8 @@ TONES = {"cream": ("#a48a86", "#e6cd9f", "#fbf0d6"), "teal": ("#548b96", "#83c5b
          "sage": ("#5f8c5c", "#a2c866", "#e2f0a4"), "ochre": ("#c98558", "#eab14e", "#ffe59c"), "rose": ("#b04478", "#f0789c", "#ffc6cf"),
          "moss": ("#6c8276", "#aebf90", "#e4ebc6"), "sea": ("#3a7080", "#6cada6", "#b4ddd2"), "wine": ("#9c3068", "#dc5f8c", "#f7b6c4"),
          "petal": ("#d8648c", "#fbb9c8", "#f9dde0"), "mauve": ("#9a68ab", "#e0b4e2", "#f5e6f3"),
-         "salmon": ("#9c4a38", "#eea98a", "#f6e0d0"), "grape": ("#3f2661", "#956cc9", "#cfb5ee"), "oldrose": ("#8c4150", "#e9a6ae", "#f3dcd9"), "orchid": ("#8f76c8", "#cdb2f0", "#efe6fb")}      # moss = sage, quieter: for a big old dome that must not lead
+         "salmon": ("#9c4a38", "#eea98a", "#f6e0d0"), "grape": ("#3f2661", "#956cc9", "#cfb5ee"), "oldrose": ("#8c4150", "#e9a6ae", "#f3dcd9"), "orchid": ("#8f76c8", "#cdb2f0", "#efe6fb"),
+         "iris": ("#59427e", "#ad93d4", "#cbb6e7")}      # moss = sage, quieter: for a big old dome that must not lead
 def ramp(v, t):
     a, b, c = (srgb(q) for q in t); v = np.clip(v, 0, 1)[:, None]; return np.c_[np.where(v < .5, a + (b - a) * v * 2, b + (c - b) * (v * 2 - 1)), v]
 def tones_inc(path):

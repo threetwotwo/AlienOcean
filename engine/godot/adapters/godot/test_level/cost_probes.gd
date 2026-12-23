@@ -17,6 +17,7 @@ const NAMES := ["plain_ground", "plain_rock", "plain_seabed", "plain_standin", "
 	"ground_nonet", "ground_noblend", "ground_noglit", "ground_noripple"]
 
 static var _on := {}
+static var _split := true
 static var _plain: ShaderMaterial
 static var _variants := {}          # probe -> Shader
 
@@ -36,7 +37,7 @@ static func _variant_shader(n: String, src: Shader) -> Shader:
 		code = re.sub(code, "vec3 sun_k = vec3(1.0);")
 	elif n == "ground_noblend":
 		re.compile("WsSurf S = GroundBlend\\([^;]*;")
-		code = re.sub(code, "WsSurf S; S.alb = cSand; S.rough = 0.9; S.ao = 1.0; S.n = N;")
+		code = re.sub(code, "WsSurf S; S.alb = cSand; S.rough = 0.9; S.ao = 1.0; S.n = N; S.glint = 0.0; S.ghot = 0.0; S.pm = 0.0; S.fp = fp;")
 	elif n == "ground_noglit":
 		assert(code.contains("G.glit = glit;") and code.contains("jewel_k > 0.0 &&"), "ground_noglit: the glint hooks moved")
 		code = code.replace("G.glit = glit;", "G.glit = 0.0;").replace("jewel_k > 0.0 &&", "false &&")
@@ -68,6 +69,10 @@ static func set_probe(root: Node, n: String, on: bool) -> void:
 	if on == is_on(n): return
 	_on[n] = on
 	var target := _target(n)
+	if target == "ground_surface":      # the sand lies in smaller programs of that shader (GroundSplit): the whole one back while a probe looks for it
+		if on: _split = GroundSplit.ON
+		GroundSplit.ON = false if on else _split
+		for g in root.find_children("*", "Node", true, false): if g is GroundSplit: g.pick()
 	var key := "cost_probe_" + n
 	var st: Array = [root]
 	while not st.is_empty():

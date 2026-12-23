@@ -4,6 +4,110 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Two reef tests no longer hang the nightly (24 Dec, 60 fps thread)
+- `test_reef_fine_pick.gd` and `test_reef_mirror_copy.gd` asked for the coral library of 23 Dec morning, which is no longer kept: every cell failed on every frame and the test never ended. Both now take the reef the game itself uses (`TestLevel.DEFAULT_REEF_DIR`, `DEFAULT_REEF_LIB`), so they follow the next library by themselves; without one they say FAIL and stop.
+
+## The tail grows out of its stalk (24 Dec, fish thread)
+- Seen in the last pictures: the snapper's stalk rounded off like a chin and stopped with an edge over the tail; under the back fin the flesh ended in a row of small straight shelves over dark slits.
+- Maker (`cage/fin_foot.py`): the tail has a foot of flesh too (`build_tail`). The stalk's skin runs on over the first part of the rays, over the small muscles that spread the fan, and thins away along each ray. It wears the stalk's own scales, read back from its end, in the tone the skin has there (`near_fins.root_skin`: `tone`).
+- Causes fixed under the back and belly fins: the flesh was laid on the fish's ideal round back while the drawn back runs in straight pieces up to a thousandth of the fish lower (`seat` lets it into the drawn skin), and between two rays it stood off the web by a ray's thickness (it now runs out onto the web).
+- The flesh thins out into the web it ends on, and each ray breaks through it as a point that widens (`fin_foot.FLESH`, `RAY_OUT`, `near_fins.root_skin`: `rise`). It stopped being solid all at once at its edge, and the rays came out thick in one row: a faint straight line across every tail. Side fins too.
+- The line a back or belly fin stands on no longer rounds off with the stalk's end (`form.lobe`): on the emperor angelfish the foot ran down round that end.
+- A long low back fin no longer sinks into the back (`fins.fringe`): the trevally's was traced a hair under its own back for a tenth of the fish.
+- Up close the stalk wears its own coat (`maps.OWN_COAT`). The tail's colour used to run forward into it to hide the old join; with a foot of real skin there, it stood as a blue corner on the trevally.
+- Tests: `tests/test_tail_foot.py` (8, each with its fault planted), two more in `test_root_skin.py`.
+- In the game: snapper r11_dec24, trevally r12_dec24, clownfish r9_dec24. Other species get it when they are packed again.
+
+## Light through the fins (24 Dec, fish thread)
+- Found by the garden's judges: the snapper's fins read as solid orange card. The skin between the rays was painted as deep as the rays and stored 91 % solid, and the light behind came through the thick root as strongly as through the skin, so the root of a belly fin burnt out white.
+- Maker (`fins.py`): the skin between the rays holds less pigment than a ray (record `paint.fins.<fin>.web`, read ray against web in the species' photo: snapper 0.55, clownfish 0.88, 0.75 where nobody read it) and thins toward the free edge (`web_thins`). It lets up to 30 % of the light through. A black edge or mark stays solid. Fins the record calls see-through keep their measured film.
+- Game (`creature_school.gdshader`): the sun behind a fin comes through by how thin it is (`fin_solid`, `membrane`), the water's soft light on the far side too, up close (`fin_fill`), and the water seen through takes the pigment's colour (`fin_hue`). Only for exports whose map says how thin (`alien_ocean.backlight.web`); an older export looks as before.
+- Tests: `tests/test_fin_light.py`, engine S45; both catch the old card.
+- In the game: snapper r10_dec24, trevally r11_dec24, clownfish r8_dec24.
+
+## A warning is no longer a smile (24 Dec, faces thread)
+- A fish that warns a rival makes short charges, opens its jaws, lifts its head and slams them shut, as clownfish do (Parmentier 2007). Before, its head hung down, so the open mouth was seen from above and looked like a grin, and it shook its head, which is how a real clownfish gives in (Colleye & Parmentier 2012).
+- New reason `yield`: the weaker fish gives in, a shiver from the head back, fins down, belly turned to the other.
+
+## Louder faces, close up (24 Dec, faces thread)
+- An eye turns about 18 degrees instead of 11 (`EYE_GAZE` 0.15) and its iris narrows on that side, as a ball in a socket; the warp never folds. A mood takes the eyes along within a third of a second, and a fish at rest no longer stares at what is near.
+- Breath: throat 0.35 and gill covers 0.7 of their reach (were 0.25 and 0.55); slow breaths are deep, quick ones shallow. A hanging fish rocks more.
+- A warned-off rival sees a steadier body: the jerks go one way instead of whipping the tail from side to side.
+## A reflection no longer wears the shade of what stands before the eye (23 Dec, "Perfect the lagoon water and light")
+- Found in the code by the thread "Make the moving picture clean". The contact shade (CORTAO) is worked out from the eye's picture, but every lit material asked for it at its own place on the screen, also when the water's mirror
+  or the floor map drew it. There it got the shade of whatever stood at that place in the eye's view: dark patches in the reflection that slide as she turns, and sand that throws back too little light where a rock stood in view.
+  Full shade over the whole picture took 21 % off the mirror's light and 14 % off the floor map's; now nothing. In a plain view the difference is small (.2 % of the pixels by more than 3 of 255).
+- look/screen_ao.gdshaderinc 0.2.0: `eye_picture`, one place for every material: a camera whose picture has another size than the shade gets none. Test tests/test_eye_shade.gd (nightly; --fault = the mirror taken for the eye).
+- tests/test_sun_map.gd U2 was red on main at the edge of its limit: it read the one brightest column of a shaft with a flat top. It takes the middle of the shaft's brighter half now, against where the sun's ray passes: 5 cm apart.
+
+## Corals no longer pop in while shaders are built (24 Dec, "Make the moving picture clean")
+- Found in the film for the smoothing test: a table coral a metre wide stood missing for two seconds of swimming, then popped in. The choice of which corals to draw (ReefCell) waited behind Godot's own shader jobs in the low-priority queue, which only gets part of the helper threads.
+- The coral pick and the fish school's step now have priority. tests/test_reef_fine_pick.gd FP3: helper threads busy, she turns 60 degrees: 0 corals missing, 535 before.
+- tools/clean_film.gd: any ripple value (`soft0.02`), 24 frames of running world.
+- clean_film: `smaa` = FSR 2 with Godot's own edge smoothing after it; in a plain test scene it takes away the small steps FSR 2 leaves on what moves fast (24 Dec).
+
+## Enlargers photographed at the same moment (24 Dec, 60 fps thread)
+- `perf_runner.gd --modes` stops the game's steps while it goes through the enlargers, so every picture has the same eye, fish and light and lies dot for dot on the next (before, she drifted 2 to 14 cm between two pictures). `<station>_today.png` is today's setting at that same moment. How they look in motion stays with `tools/clean_film.sh`.
+- Bench switch `tex_packed` also asks about the fish's and the reef's imported pictures, and says how many MB they were.
+- `--modes fsr2:0.42:smaa` times and photographs an enlarger with Godot's edge smoothing after it; the Mac session asks it at 42, 50 and 59 % (the film's best picture so far, `tools/clean_film.gd`).
+
+## The key frame stage throws its shadows from lighter forms (24 Dec, key frame lead)
+- A coral in the stage threw its sun shadow from its full mesh. Now a level coarser does it, two under 160 pixels wide; the stones by the game's own `ShadowCopy`; anemones by their next level, none from their far one. Worked out by "Research how engines render huge forests" (plans/look/keyframe_in_game/lighter_dec23).
+- The garden: 11.9 -> 8.9 M triangles in all passes, 1,623 -> 1,467 draws; 1.5 ms a frame less on Gary's M1 Pro. Picture beside the one before: seven areas within 1 of 255, the lower right reef 2 to 6 of 255 darker. Switch `CAST=0` = as before.
+
+
+## The ground's textures lie packed on the graphics card (24 Dec, 60 fps thread)
+- `WorldTextures` handed its 20 pictures to the card as they are, four bytes a dot: 486 MB of the game's 2 GB, and the sand reads up to 22 of them a pixel. Now block compressed as the rock's and the corals' maps always were (S3TC, normals in two channels): about 120 MB, for half a second of loading. The sand's fine marks (`gM`) and the field the ripples turn by (`fC`) stay plain. Found by the Unreal to Godot audit.
+- `AO_TEX_RAW=1` = all plain, as before (the same switch as for the rock and coral maps). `tests/test_ground_split.gd` GS5 holds it.
+
+## No bench switch disturbs another (24 Dec, 60 fps thread)
+- Flipping `sand_bake` off and on left `ground_split` off, so every timing after it was of another game (found in the rehearsal of the third Mac session). Fixed; L4 of `tests/test_test_level.gd` now fails when a switch flipped and flipped back changes any other.
+- `perf_runner.gd --mode-frames` (60): the picture of an enlarger is taken when FSR 2's edges are whole.
+
+## Painted once: the sand's ripples from their bake again, the sun once a picture, smaller sand programs, simple far fish (23 Dec, 60 fps thread)
+- Why the frame did not get faster on the Mac today: the sand's noise fields are baked into textures at the start (`SandBake`, 28 Nov: about 90 of 136 hashed corners a fragment fewer), but since PR 501 the built floor lies in a COPY of the ground's material, and the bake was handed to the original only. The whole lagoon's sand hashed everything again; the sand's paint took 12 ms of the key view and 18 of the close garden. (garden_time.gd bakes the garden's sand too, as a level would.) Every material of the ground's shader in the lagoon gets it now. tests/test_sand_bake.gd (planted `--fault`), lever `sand_bake`.
+- Sand in smaller programs (`GroundSplit`): `ground_surface.gdshader` is one program for sand, rock, turf, crust, rubble, bits and grains. A piece that is plain sand all over is drawn with the same text without the rest (WS_SAND_ONLY, WS_IN_BAKE), and without bits and grains too (WS_FAR) while each of its pixels is wider than they are. The very same picture: tests/test_ground_split.gd compares dot for dot. Lever `ground_split`, AO_GROUND_SPLIT=0.
+- The sun under water once a picture (`SunScreenEffect`, look/sun_screen.glsl): the light net, the bright places and the movers' shade are worked out from the depth, once a pixel, before the solid things are drawn; each lit material did it itself, 22 to 54 texture reads a fragment and several fragments a pixel where triangles are small. A material asks the pass only where the point is its own; the mirror, maps, see-through things and a camera without the pass work it out as before. tests/run_sun_screen.sh (planted: a frame late, a pixel aside). Lever `sun_once`, AO_SUN_ONCE=0.
+- CORTAO takes the shape's normals from the depth, so Godot's depth pre-pass draws depth alone; asking Godot for normals ran every material's fragment() a second time. Lever `ao_own_normal`, AO_CORTAO_NORMALS=1 = before. tests/run_cortao.sh as before; tools/cortao_check.gd C7 leaves out sky dots, which hold no number.
+- A school's fish keeps its place in its level's MultiMesh while it stays in that level (`FishSchool.Slots`). Godot remembers last frame's transform by place, so with the list packed anew each frame TAA looked for a fish where its neighbour had been: the blue smudges between fish (found by "Make the moving picture clean" and by the audit of the Unreal move). tests/test_school_maps.gd C5 (planted `--pack`).
+- Fish shorter than 45 and 24 rendered pixels are simple ones of about 250 and 109 triangles instead of 694 (`fish/far_mesh.gd`), with their own build and tint: in the key view all 236. Lever `fish_far`, AO_FISH_FAR=0. C6, C7.
+- For the bench: perf_runner.gd `--modes` (other enlargers and picture sizes beside today's, with a picture of each), `--part-coarser`; levers `light_only`, `overdraw`, `sand_coarse`, `water_small` (the veil and the sea from below in smaller programs), `tex_packed` (the big pictures the ground, reef and grass read, block compressed), `aniso_off` (pictures read once where they are seen slantwise, not up to four times), and the parts of the empty frame (`eye_veil`, `eye_effects`, `shade_map`, `sea_steps`); station `key_empty`; mac_session.sh steps `cuts`, `modes`, `empty`, `grain`.
+- Untimed: the gain in milliseconds waits for the next Mac session.
+
+## The sand in the water's mirror in its far look, and the fixed price of a frame (23 Dec, 60 fps thread)
+- The mirror under the surface painted the sand with every ripple, shell bit and grain, for a picture a quarter of the screen wide that the waves then break up. It takes the ground's own far look now (`SeaMirror.SAND_FP`, shader global `water_mirror_fp`: the ground is painted as if a pixel covered at least 9 cm of it). The light net on it stays. Lever `mirror_sand`; AO_MIRROR_LIGHT=0 turns it off too.
+- Bench: switch `world_seen` leaves the eye nothing of the world, so what is left is the fixed price of a frame (sky, mirror, shade map, the water's veil, what is done to the finished picture). It says how low a frame can get at all. In mac_session.sh step `mirror`.
+- garden_time.gd counts a part's triangles over two frames: the mirror is drawn in every second one, and a single frame gave parts up to .8 M triangles too many or too few.
+- Untimed: the gain in milliseconds waits for the next Mac session.
+
+
+
+## FSR 2 may trust the frames before (24 Dec, "Make the moving picture clean")
+- Gary: "Idk if it could be the settings related to anti aliasing that we decided early on". The comparison behind that choice was made with a broken FSR 2: Godot hands it the picture's alpha as its reactive mask, and our colour pass (look/agx_post.glsl) wrote 1 there, "every pixel is new", so FSR 2 smoothed nothing and edges had steps as soon as the lens moved.
+- AgxEffect.react: alpha 0 when the upscaler is FSR 2, 1 otherwise. No colour changes; the game's setting (FSR 1 + TAA) is untouched. AO_FSR2_REACT=1 = as before.
+- tests/test_fsr2_history.gd (nightly): thin bars, moving lens: error 2.1 of 255 with our pass, 2.3 without it; 3.0 as before (planted fault).
+- tools/clean_film.gd 0.2.0: 60 steps before each picture. FSR 2 at 0.42 needs some 45 frames before its edges are whole; 16 made it look stepped. New setting `soft` (the water overhead as a soft mirror).
+
+## Faces with a reason (23 Dec, faces thread)
+- `engine/godot/fish/acting.gd` 0.1.0: what a fish feels and why, on the whole animal. Six moods (calm, curious, wary, threat, content, sleepy) and short acts (one eye brought to bear, look back, notice, cough, flick, bolt, shake), ported from the acting layer of 9 Nov 2026 (`plans/handover/fish_acting_v10.tar.gz`, v10); its flick and notice wait for a caller, its style dial is set at 0.6.
+- `head.show(i, reason, strength, toward)` with nine reasons: food, strike, her, rival, fright, rest, effort, ask, clean; `head.calm(i)` lets go. A second reason is refused while the first is felt, a fright never is. Moods come over a fish by a spring, nothing jumps.
+- A mood moves mouth, gill covers, breath, eyes (where they tend, how far they roam, how often they jump), side fins, the back, belly and tail fins (`unpaired`) and turns the body (`mood.body`). At most 12 fish of a school feel something at a time, only those at the near level.
+- The body acts too: it curves into a turn and out of it, coils away and kicks in a fright, jerks as the jaws clack at a rival, breathes out long as it settles; a fish hanging still rocks to and fro as its side fins row. The eye goes first. A pupil slides a third further (`EYE_GAZE` 0.095).
+- In a school: a fish within 1.2 m turns an eye on her now and then, each on its own clock; a startled one stays on guard for some seconds. A calm fish no longer pulls curious faces at nothing.
+- Test S44. Film tool: `fish_bite.gd` takes `feel.her=1` and the other reasons.
+
+## Slow gradients no longer come out in steps (23 Dec, "Perfect the lagoon water and light")
+- Found by the audit of the Unreal to Godot move: Unreal spreads the rounding to 8 bits over neighbouring pixels by default, Godot does not, and it had never been switched on. Measured on the game's own water (tools/look_box.gd): at
+  night 23 to 33 % of the picture lay in flat plates of one single level (13 pixels and more) with hard edges between them, now none, at full size and enlarged from .67 (FSR 1). By day the steps are 2 to 3 pixels and one level high:
+  no difference to see. project.godot `rendering/anti_aliasing/quality/use_debanding`. Test tests/test_smooth_steps.gd (--fault = without).
+- tools/look_box.gd: SCALE=.67 draws smaller and enlarges, CAMS=lens puts the eye 1 cm over the still level, in and out of the waves. Lever `deband` (tools/water_levers.gd).
+  CAMS=row measures what the water leaves of a thing's contrast from 2 to 32 m away (KEPT): 53 % at 9 m, 39 at 13, 25 at 18 in the garden's light; so far forms sink into the blue by standing at 13 m and more, not by a setting.
+
+## Lagoon: grown pillar corals left of the arch (23 Dec, reef thread, v121)
+- kf_cathedral_spire_1, 2, 3_v73 (bare domed columns that read as toes) make room for kf_pillar_a_gold, b_ochre and c_gold_v212 (hero corals thread): the tall one on the old knoll, the two smaller ones in front of it, each on the flattest ground for its foot. New floor pack with stone under the two (floor thread), layout version unchanged.
+- Reef cells v121: the v120 rows settled onto the new sand (tools/reef/settle_rows.gd): three small corals rose with it, one went. Supersedes store reef/cells_lagoon_v8_v120.
+- coral_kit.py: tone "iris", the paler violet of the garden's tube sponges (kf_kit_tubes_1, 2_v121; .225 bright over the surface instead of .155).
+
 ## Lagoon floor: a stone of its own under each pillar coral (23 Dec, floor thread)
 - The three new pillar corals left of the arch stand on three grown stones instead of the spires' single knoll. Wide corals share no stone, and a stone's top follows its coral's foot, and sand banks up against it (tools/floor/coral_base.py 0.4.0, low_heads.py 0.3.0).
 - Supersedes: store lagoon_floor/v098_l051_lowered.
@@ -13,6 +117,72 @@ day the milestone was reached.
 - hero_export.py 0.2.0 and hero_far.py 0.4.0 take `pillar_`: checks for lobes, stance and stepped tops, and four far levels cut from the solid.
 - tools/fetch_assets.py: a .tar may hold pieces of a shared folder (named like the .tar inside it).
 - 15 files in the lock (kf_pillar_a_gold, b_ochre, c_gold, v212, with _l1 to _l4), stored as pillars_v212.tar. No level names them yet; meant to replace kf_cathedral_spire_1, 2, 3_v73 in the lagoon (reef thread places them).
+
+
+## Corals keep their smoothing while she swims (23 Dec, "Make the moving picture clean")
+- Gary: "I still see lots of artifacts in game". One root: the smoothing (TAA) asks where each thing was a frame ago, and Godot keeps that by an instance's place in its MultiMesh. A reef pick packs the corals in view to the front, so places change hands though no coral moves, and every packed coral seemed to jump: while swimming, at every fine pick (each 6 cm), the reef lost its smoothing and smeared.
+- world_dress/reef_cell.gd `_send`: a pick is sent as a fresh buffer, which has no past, so still corals stand still. Same picks, same picture. AO_REEF_STILL=0 = as before. The fish had the same fault (60 fps thread, school_node.gd).
+- tests/test_still_corals.gd (nightly): 600 bars packed anew every frame differ from the still picture by 0.6 of 255, by 4.6 when sent as before (planted fault).
+- tools/clean_film.gd, clean_film.sh, clean_measure.py: one swim filmed with many smoothing and enlarging settings at the real window size, beside the true picture; runs in the cloud and on the Mac.
+
+
+## The coral forest gets life at its feet and calmer skin (23 Dec, "Finish the open world caves and map")
+- sandboxes/coral_trees: about 4,800 small corals on the trees' feet (assets/world/coral_trees/life.res, 27 corals out of the reef library; far ones rest); a young tree by the stump, `CoralForest.sapling(m)`.
+- All trees grown again: slimmer branch ends, fingers one after another along the branch (from one point they read as hands). Old wood dusky rose instead of flesh red. Night tips greener, held back close to the eye.
+- Fault found: the hall's bounce lamp (sky_share) lit the trees 2.6 times by day through the night's own light term in look/coral_tree.gdshader; now that term counts only at night.
+- Finer branch ends, broad lilac and gold patches on old wood, truer shade ("fill" 1.2 with "film_ev" 2.3 instead of "fill" 3: advice of the water thread). Trees of this round: store folder coral_trees_r2.
+- New level water keys: "night_glow" (a deep blue night behind the trees instead of black) and "ev_top" (world_root.gd view_adapt): stops the eye gives up as it rises into bright water. look/seabed_surface.gdshader: `fluor_k`, 0 everywhere but here.
+- tools/blockout/level_stills.gd: "settle" frames and "tree" skin values per look.
+
+
+## Fins stand in flesh, and rise and fold (23 Dec, fish thread; Gary: "Fins need their bases too. Has the muscle layer been implanted", "Proper deformation")
+- The foot of a back or belly fin (`cage/fin_foot.py`): the skin climbs on both sides of the rays, a sixth of the soft rays high and lower on the spines, a low rib to each ray, each ray coming up out of it little by little. It wears the scales and stripes of the back it was lifted from (`near_fins.root_skin`) and rolls along when a ray leans. Two back fins on one line share one foot. Advisor's fin base answer of 21 Nov, never built until now.
+- A side fin or a pelvic grows out of a small muscle (`fin_foot.build_pairs`): one closed collar of flesh round its rays' roots, thick at the skin and thin as the rays at its upper edge, joined to the flank with a round. The fish's skin, scales and stripes run up it onto the rays, and it lies round both faces, so the fin has a root from behind too when it opens. It stands on the skin the fish wears, the fleshy shoulder included (`form.sd_flank`; laid on the bare loft its lower half sank out of sight on the snapper and the trevally: seen in the game's own pictures, not in the maker's), its front edge runs even, and past the first ray its inner side is painted as the skin beside it.
+- That muscle takes the light as the skin beside it does. The game lit a whole fin as a thin sheet: sun came through the flesh, without the skin's wet film and scale relief, a pale pad with a drawn edge. The export says now where a fin is flesh (`fin_foot.flesh`, COLOR_0 R: 1 flesh, 0.9 and under rays and web) and `creature_school.gdshader fin_flesh` lights that share as skin (test S43). Over a fin that lies along the flank the muscle climbs with the rays it covers (`fin_foot.CLIMB`): 12 degrees off the skin on the snapper instead of 21.
+- Round the roots of a pair of fins the fish's two sides wear one coat (`maps.both_alike`). Both fins of a pair read one map, painted from the left side's skin, and the right side's own freckles, veins and shades met it at the right fin's root as another skin: 9 to 23 levels of colour off on every fish.
+- The inner side of a side fin's muscle wears what is painted as high up the flank as it stands itself (`fin_foot.INNER`). It read the outer side's paint ray by ray, and there the same ray starts lower: the trevally's pale belly stood over its side fin. (The shiny knob there was its shape, not its paint: see the next line.)
+- That muscle is a lens (`fin_foot.PAIR_LENS`), its ends lie down on the flank and the first ray comes out of it low; it had climbed the first ray as high as the middle ones, and a shelf stood over the trevally's side fin that faced the sky and shone. Its inner side starts under the fin, along the rays (`SWEPT`; the trevally's run 40 degrees off the square of their row, so it had started above the fin and climbed over its rim), and only climbs from there. Skin turned inside out on the muscle: trevally down to a thirteenth of what it was, snapper a sixth, clownfish under a half (`test_no_shelf_stands_over_a_swept_fin`).
+- The close level's shade lies in the folds (`cage/near.shade`): how high the skin round a point stands over it (sine squared, the share of light it takes), read off the skin itself. It was read off how slowly the form's field rises over the skin, which is no true distance: every snout had a dark ridge and the clownfish's bare throat dark drips (seen by the faces thread), while the grooves round the lips, the eyes and the gill covers had almost none. It darkens colour and occlusion as before (`NEAR_FOLD`).
+- The tip of a snout keeps its traced width (`form.SNOUT_FROM` had taken it to nothing, and beryx's lips lost their rows). NL1 counts a point as off the skin only where no skin lies within 0.3 % of its length along its facing, and evening out no longer drops a point through a jump of the field beside a very large eye.
+- What a fish's own number does to its stripes and bars runs on over the fins' roots (`who_laid`): a fin's map is laid out ray by ray, so its run is read off the surface at each pixel. The snapper's stripe was narrower on the fin than on the cheek.
+- Every ray folds on its own hinge, a little under the skin (`cage/fin_fold.py`): spines all the way down, soft rays three quarters, the tail closing where its rays leave the stalk, and folded rays lie one on the other in their order. How far each ray may go is measured on the fish. In the game (`head_motion.gd` a fifth set of rows, `creature_school.gdshader fold_pose`, all levels): half down at a cruise, up when the fish hangs or turns, flat in a fright. `head.unpaired(i, spiny, soft, belly, tail, for_s)` lets a mood hold them. Extras `swim.fin_fold`, hinge in TEXCOORD_1, turn in COLOR_0's alpha.
+- A back or belly fin no longer roots on the tail's stalk (`fins.BARE_STALK`): the angelfish's last five rays stood in its tail and hung loose behind it.
+- The near level's skin lies on the form everywhere (`cage/near.py`): a thin fish's sharp nape was rounded off by the splitting more than one step could bring back, and then left there (angelfish, 2 % of its length under the back fin). NL1 counts single points now, not only the 95th percentile.
+- The loop round the eye keeps clear of the patch border (`cage/eye.untangled`): the trevally's skin crossed itself in front of the eye in 3 places, now none.
+- A snout is no sharper than a parabola seen from above (`form.SNOUT_FROM`): the trace gives the tip one or two knots, and the clownfish's head came out a wedge with a waist, its mouth a triangle with a crease down the chin. It opens as a round bowl now (found by the faces thread).
+- Shipped: snapper r9_dec24, trevally r10_dec24, clownfish r7_dec24, with the faces thread's mouth, cheek muscle and suction in them. The close level is 95 to 107 thousand triangles now (the snapper's was 82), not yet measured on the Mac.
+- tools/fish_close.gd: `fold` in an order (spiny/soft/belly/tail); a new order cuts the one before it short.
+- Tests: `test_fin_bases.py`, `test_head_form.py` (roundness of a snout, shade in the folds), `test_root_skin.py`; engine checks S41, S43.
+
+## The garden lies towards the sun, and corals light themselves (23 Dec, "Perfect the lagoon water and light")
+- Blind round 13 (both judges for Godot) asked for the left reef's shade to come up to clean pastels, with the sun still felt. Two roots:
+  the picture it is measured against has a painted map of soft sun patches laid over it (dream_dec22/src/k3.py `big`), 1.35 to 1.6 on just that reef, which no real sun gives, so it is not copied; and two
+  thirds of what the camera sees of that reef lay in its own shade, because the sun stood too far to the side (single corals followed ray by ray: .16 to .23 of the sun straight on; Blender's hidden patches made up for it).
+- A level can say how it lies: "sun": {"turn": degrees under the sun's path} (sun_map.gd, WorldRoot). The garden key frame turned by 30 degrees, at 15:48 instead of 15:06, at second 213.82 of the sea's clock: its left corals catch 1.4 to 1.8 x
+  the sun, L* 39 -> 55 (dome), 49 -> 56 (green), 52 -> 60 (tubes), 47 -> 55 (teal), Blender 56, 65, 63, 59. Nothing was painted and no light added.
+- "own" (LEVEL_WATER, look/reef_light.gdshaderinc `ao_own`): light that has gone in between a coral's branches falls from one to the next before it comes out, so its hollows are lighter than their openness says and deeper in
+  its own colour. Left out until now: hollows read too dark and too grey. The formula is within .011 of light followed ray by ray on six corals. In all six surfaces that take the reef's shade. Off unless a level asks
+  (sunny_garden does; the lagoon looks as before).
+- "moment": {"hour", "clock"} in a key frame's manifest: when its picture is taken (tools/keyframe_stage.gd). Turning the sun had left both faces between two waves' light.
+- tools/light_truth/coral_light.py (+ trace.c): `turn` = how much sun the seen side of single corals catches for any way a place may lie, `hollow` = the truth beside the formula, `moment` = the seconds at which the
+  long waves' light stands on chosen spots. Seconds each, no renderer. Levers yaw, hour, aown, level.<any setting of a level> (tools/water_levers.gd); LIGHT=<light set> in tools/look_box.gd. Tests T7, T8 in
+  tests/test_level_light.gd.
+- A stage picture is of its moment to the frame now: it could be a fifteenth of a second off, which moves the light net on the sand by a hand's breadth and took the sun off the snapper.
+
+## The garden stage dresses the girl as her own maker does (23 Dec, "Build garden key frame in Godot")
+- tools/keyframe_stage.gd: a girl who comes with girl_eye.gdshader (her version of 23 Dec and later) is dressed by film.gd, the same script her maker's server runs: eyes as one clear ball, single hairs, light through skin, the lamp in her visor. A new version drops in with its own numbers; the stage keeps none of its own. Older versions are drawn as before.
+- lamp.txt beside her file is read again for every picture, so her visor's lamp can be tried in a stage that is up.
+
+## The water's mirror costs a fraction, and each fish is drawn once (23 Dec, 60 fps thread)
+- Found on the Mac (second session, key view 94 and 60 ms in turn): since 22 Dec the mirror under the surface (adapters/godot/sea_mirror.gd) drew the reef a second time every second frame, 1.1 to 1.5 M triangles into 0.3 M pixels, nearly as many as the eye's own view. The turns are stutter that a mean hides.
+- Lever `mirror_light` (AO_MIRROR_LIGHT=0 = as on 22 Dec): the mirror sees each coral two levels coarser, at the same place and in the same colours (`ReefCell.MIRROR_DOWN`); a mesh may be off by 3 of its pixels; nothing beyond 40 m, where the water hides it; not the leaves that only the soft shadows' map needs; the seagrass thinned as if twice as far off (`GrassField.MIRROR_FAR`); no small shells. Key view: 1.06 to 0.35 M triangles; a metre from a school: 1.19 to 0.29 M. The corals' shadows, the sand's brightness and what swims stay in it. `tools/perf_runner/mirror_census.gd` counts it part by part.
+- A simple fish (`fish/far_mesh.gd`, about 100 triangles from the last level's 690, same coat, same swim) for the mirror and for the map of the soft shadows (MoverShade), which both drew every fish as fine as the eye's camera does. That map: 0.45 to 0.29 M triangles in key, 0.91 to 0.27 M a metre from a school.
+- An old fault: from 14 Dec each school fish within 25 m was drawn twice, its coarsest body over its fine one. MoverShade told the school's shadow-only copy to cast no shadow, and Godot then draws it. Such copies are hidden now: no black scratches at mouth and gill any more, and the marks of the coat are whole. Lever `fish_once`. tests/test_school_maps.gd: the eye, the mirror and the shade map each see every fish once (the fault planted: C2, C3 fail).
+- perf_runner.gd tells the slow and the fast frames apart (`slow_ms`, `fast_ms`). mac_session.sh: step `mirror`; the garden step draws it with its own light, with the lens off (as in play) and on, and `garden_time.gd` 0.2.0 (PARTS=1) hides the girl, the fish, the reef life, the sand and stones, the plants, the sea, the mirror, the specks and all sun shadows in turn, each between two untouched readings. coherence_shots.gd 0.9.0: view `fish`, one of a school from a metre away.
+- The drifting specks near the eye (`Motes`): each is a small quad of its own now (`look/marine_snow_quads.gdshader`, one instance a cell) where every pixel of the screen searched up to 17 cells of water for them. The same specks from the same hashes, shapes and light (`look/marine_snow_mote.gdshaderinc`, split out of the old shader). Lever `motes_quads`, AO_MOTES_QUADS=0 = the search.
+- More questions for the bench, never for play: `eye_reef_coarse`, `eye_fish_coarse` (what do many small triangles cost?), `motes`, `snow_far`, and the water thread's `sea_...` (one part of the sea seen from below left out at a time). mac_session.sh: steps `shade` and `sea`.
+- Found by the pictures, held by tests/test_reef_mirror_copy.gd: a second copy of a ReefCell entry must get the entry's distance window again when `_set_fpx` remakes the windows for the screen's pixels. Without it the corals nearest to the eye were missing from the mirror (9 tiles in 100 beside a reef head; planted as RM2).
+- Untimed: the gain in milliseconds waits for the next Mac session.
 
 ## The garden's water is a purer, deeper blue under a warmer sun (23 Dec, "Perfect the lagoon water and light")
 - Blind round 12 (both judges for Godot) asked for "clear blue" in place of green teal and "a warmer key". Measured beside the locked picture: our open water had the right hue but was 4 to 8 L* too light. Root: "glow" 2.0 let the water glow twice as strongly as it does.

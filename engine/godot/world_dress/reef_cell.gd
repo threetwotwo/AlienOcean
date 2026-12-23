@@ -78,6 +78,8 @@ var _rids: Array[RID] = []                         # rendering-server instance p
                                                     # [rid, level, ids, src, win, mm] array per MultiMesh (1,400 of them cost ~1 ms of the main-thread add)
 var _sh_rids: Array[RID] = []                      # the light copy that throws the sun shadow of a near entry (SHADOW_FROM), RID() where the drawn one throws its own
 var _sh_mm := {}                                   # entry -> that copy's MultiMesh
+var _mi_rids: Array[RID] = []                      # the coarser copy only the water's mirror sees (MIRROR_DOWN), RID() where the mirror draws the entry itself
+var _mi_mm := {}                                   # entry -> that copy's MultiMesh
 var _made := 0                                     # entries with an instance so far
 var _last_eye := Vector3(1e9, 1e9, 1e9)
 var _last_fwd := Vector3.ZERO
@@ -110,14 +112,14 @@ func _ready() -> void:
 			_registered = true
 	elif _eye_owner == 0:
 		_eye_owner = get_instance_id()     # no streamed ground (a test scene): one cell drives the eye from the camera
-	_rids.resize(draw_mm.size()); _rids.fill(RID()); _sh_rids.resize(_rids.size()); _sh_rids.fill(RID())
+	_rids.resize(draw_mm.size()); _rids.fill(RID()); _sh_rids.resize(_rids.size()); _sh_rids.fill(RID()); _mi_rids.resize(_rids.size()); _mi_rids.fill(RID())
 	_sort(_eye())
 	if _next < _chunk_order.size(): add_to_group(FILLING)
 	_shade_init()
 	var v0 := _view()
 	_set_fpx(v0)
 	_last_eye = _eye(); _fine_eye = _last_eye; _seen_eye = _last_eye; _last_fwd = v0[2] if v0.size() >= 5 else Vector3.ZERO
-	_task = WorkerThreadPool.add_task(_pick.bind(_last_eye, v0), false, "reef pick")   # drawn when it is done (no main-thread spike)
+	_task = WorkerThreadPool.add_task(_pick.bind(_last_eye, v0), true, "reef pick")   # drawn when it is done (no main-thread spike)
 
 func _exit_tree() -> void:
 	if _task >= 0: WorkerThreadPool.wait_for_task_completion(_task); _task = -1
@@ -126,7 +128,9 @@ func _exit_tree() -> void:
 		_rids[i] = RID()
 		if _sh_rids[i].is_valid(): RenderingServer.free_rid(_sh_rids[i])
 		_sh_rids[i] = RID()
-	_sh_mm.clear()
+		if _mi_rids[i].is_valid(): RenderingServer.free_rid(_mi_rids[i])
+		_mi_rids[i] = RID()
+	_sh_mm.clear(); _mi_mm.clear()
 	_made = 0
 	if _eye_owner == get_instance_id(): _eye_owner = 0
 	for r in _bodies: PhysicsServer3D.free_rid(r)
@@ -192,7 +196,7 @@ func _set_fpx(view: Array) -> bool:
 	for m in draw_mm.size():
 		_win[m] = shade_win(draw_win[m], _tsq[m], _tsqn[m], fpx)
 		if m < _rids.size() and _rids[m].is_valid():
-			for q in [_rids[m], _sh_rids[m]]: if q.is_valid(): RenderingServer.instance_geometry_set_shader_parameter(q, "reef_win", _win[m])
+			for q in [_rids[m], _sh_rids[m], _mi_rids[m]]: if q.is_valid(): RenderingServer.instance_geometry_set_shader_parameter(q, "reef_win", _win[m])
 	return true
 
 func sea_view_reach(m: float) -> void:   # WorldRoot.sea_air
@@ -310,6 +314,13 @@ func make_draws(budget_ms: float) -> bool:
 			rs.instance_set_transform(q, xf); rs.instance_geometry_set_material_override(q, mat.get_rid()); rs.instance_geometry_set_shader_parameter(q, "reef_win", win)
 			rs.instance_geometry_set_cast_shadows_setting(q, rs.SHADOW_CASTING_SETTING_SHADOWS_ONLY); rs.instance_set_visible(q, false)
 			_sh_rids[_made] = q; _sh_mm[_made] = light
+		var far := _mirror_copy(_made)
+		if far != null:
+			far.instance_count = mm.instance_count; far.visible_instance_count = 0
+			var q := rs.instance_create2(far.get_rid(), scen)
+			rs.instance_set_transform(q, xf); rs.instance_geometry_set_material_override(q, mat.get_rid()); rs.instance_geometry_set_shader_parameter(q, "reef_win", win)
+			rs.instance_geometry_set_cast_shadows_setting(q, rs.SHADOW_CASTING_SETTING_ON if light == null and _casts(_made) else rs.SHADOW_CASTING_SETTING_OFF); rs.instance_set_visible(q, false)
+			_mi_rids[_made] = q; _mi_mm[_made] = far; _mirror_layers(_made, rid)
 		rs.instance_set_visible(rid, false)
 		_rids[_made] = rid; rs.instance_set_extra_visibility_margin(rid, WorldRoot.sea_air)
 		if _picked.size() == _rids.size(): _apply_one(_made)
@@ -340,11 +351,52 @@ func _light_copy(i: int) -> MultiMesh:
 	var c := MultiMesh.new(); c.transform_format = mm.transform_format; c.use_colors = mm.use_colors; c.use_custom_data = mm.use_custom_data; c.mesh = load(pth)
 	return c
 
+## The water's mirror (adapters/godot/sea_mirror.gd) draws the reef again at a quarter of the screen's width and height, and ripples break its picture up.
+## The levels are picked for the eye, so it drew about 8 triangles for every pixel of its own (Mac, 23 Dec: some 15 ms of the key view's 72). A quarter
+## of the size is a colony four times as far away, which is about two levels: so the mirror sees each colony MIRROR_DOWN levels coarser than the eye does,
+## at the same place and in the same colours. The eye never sees these copies; they throw a shadow, in the mirror's own shadow map alone, where the colony it stands for throws its own. AO_MIRROR_LIGHT=0 = the eye's own levels, as before.
+const MIRROR_DOWN := 2
+const LAST_TIER := 4
+static var mirror_copy := SeaMirror.LIGHT
+func _mirror_copy(i: int) -> MultiMesh:
+	var mm: MultiMesh = draw_mm[i]
+	if not SeaMirror.ON or mm.mesh == null: return null
+	var pth := ""
+	for to in range(mini(draw_tier[i] + MIRROR_DOWN, LAST_TIER), draw_tier[i], -1):      # (a kit with fewer levels: its coarsest)
+		var at := mm.mesh.resource_path.replace("_l%d." % draw_tier[i], "_l%d." % to)
+		if at != mm.mesh.resource_path and ResourceLoader.exists(at): pth = at; break
+	if pth == "": return null
+	var c := MultiMesh.new(); c.transform_format = mm.transform_format; c.use_colors = mm.use_colors; c.use_custom_data = mm.use_custom_data; c.mesh = load(pth)
+	return c
+
+static var eye_copy := false        # a question for the bench, never the game: what would the eye's view cost with the mirror's copies? (lever "eye_reef_coarse")
+func _mirror_layers(i: int, rid: RID) -> void:      # who sees the entry, who its copy
+	RenderingServer.instance_set_layer_mask(rid, 0 if eye_copy else 1 << (SeaMirror.SUN_LAYER - 1) if mirror_copy else 1)
+	RenderingServer.instance_set_layer_mask(_mi_rids[i], 1 | 1 << (SeaMirror.MIRROR_LAYER - 1) if eye_copy else 1 << (SeaMirror.MIRROR_LAYER - 1) if mirror_copy else 0)
+
+## Bench and picture lever ("mirror_light", test_level/shadow_levers.gd): the mirror's own coarser colonies, or the eye's.
+static func set_mirror(root: Node, on: bool, eye := false) -> void:
+	mirror_copy = on; eye_copy = eye
+	for n in root.find_children("*", "ReefCell", true, false):
+		for i in n._mi_rids.size(): if n._mi_rids[i].is_valid(): n._mirror_layers(i, n._rids[i])
+
+## Corals stand still, but a pick packs the ones in view to the front of the buffer, so a slot holds another coral than a frame ago. Godot
+## remembers last frame's place by slot (mesh_storage.cpp, motion_vectors_previous_offset) and told TAA that every packed coral had jumped to its
+## neighbour's place: swimming, the reef lost its smoothing at every pick, about 13 times a second. A buffer made new has no past: both of
+## its halves get the same rows, so nothing moved. (tests/test_still_corals.gd; AO_REEF_STILL=0 = as before.)
+static var still := OS.get_environment("AO_REEF_STILL") != "0"
+static func _send(mm: MultiMesh, rows: PackedFloat32Array) -> void:
+	var rs := RenderingServer; var id := mm.get_rid()
+	if still:
+		rs.multimesh_allocate_data(id, 0, rs.MULTIMESH_TRANSFORM_3D, mm.use_colors, mm.use_custom_data)
+		rs.multimesh_allocate_data(id, mm.instance_count, rs.MULTIMESH_TRANSFORM_3D, mm.use_colors, mm.use_custom_data)
+	rs.multimesh_set_buffer(id, rows)
+
 func _apply_one(i: int) -> void:
 	var res: Array = _picked[i]
 	var mm: MultiMesh = draw_mm[i]
 	if not _rids[i].is_valid(): return
-	if int(res[1]) > 0: RenderingServer.multimesh_set_buffer(mm.get_rid(), res[0])
+	if int(res[1]) > 0: _send(mm, res[0])
 	mm.visible_instance_count = int(res[1])
 	mm.custom_aabb = res[2]
 	RenderingServer.instance_set_visible(_rids[i], int(res[1]) > 0)
@@ -353,6 +405,11 @@ func _apply_one(i: int) -> void:
 		if int(res[1]) > 0: RenderingServer.multimesh_set_buffer(c.get_rid(), res[0])
 		c.visible_instance_count = int(res[1]); c.custom_aabb = res[2]
 		RenderingServer.instance_set_visible(_sh_rids[i], int(res[1]) > 0)
+	if _mi_rids[i].is_valid():
+		var c: MultiMesh = _mi_mm[i]
+		if int(res[1]) > 0: RenderingServer.multimesh_set_buffer(c.get_rid(), res[0])
+		c.visible_instance_count = int(res[1]); c.custom_aabb = res[2]
+		RenderingServer.instance_set_visible(_mi_rids[i], int(res[1]) > 0)
 
 func _apply() -> void:
 	_picked = _fresh
@@ -403,10 +460,10 @@ func _process(dt: float) -> void:
 		var ch := _set_fpx(v)
 		if ch or eye.distance_to(_last_eye) > MOVE_M or f.dot(_last_fwd) < cos(deg_to_rad(TURN_DEG * 0.5)):
 			_last_eye = eye; _fine_eye = eye; _last_fwd = f
-			_task = WorkerThreadPool.add_task(_pick.bind(eye, v, slack), false, "reef pick")
+			_task = WorkerThreadPool.add_task(_pick.bind(eye, v, slack), true, "reef pick")
 		elif fine_pick and eye.distance_to(_fine_eye) > FINE_M:
 			_fine_eye = eye
-			_task = WorkerThreadPool.add_task(_pick_fine.bind(eye, slack), false, "reef fine pick")
+			_task = WorkerThreadPool.add_task(_pick_fine.bind(eye, slack), true, "reef fine pick")
 	if _made < _rids.size(): make_draws(DRAW_BUDGET_MS)
 	if _next < _chunk_order.size(): fill(BUDGET_MS)
 

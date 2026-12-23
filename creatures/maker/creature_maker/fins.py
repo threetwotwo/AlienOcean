@@ -113,6 +113,25 @@ def margin(E, skin, sgn, base, rays, spines=0, hold=()):
     return np.stack([fair(sa, E[:, k], MARGIN_TOL, MARGIN_LEN, tuple(sorted(keep))) for k in (0, 1)], -1)
 
 
+FRINGE = 0.014       # ESTIMATE from photos (bluefin trevally, bluestripe snapper; SL): between its two ends a back or belly fin's free edge stands at least this far off the skin
+
+
+def fringe(E, skin, sgn):
+    """a traced free edge that never sinks into the fish. The trace of a fin and the trace of the body are two reads, and where a long fin is low the one lies in the other: the trevally's
+    soft back fin went under its own back for a tenth of the fish and came up again behind (24 Dec). Its rays are short there, but they stand. E: the edge from where it leaves the skin
+    to where it comes back; skin: x -> the body's own edge."""
+    E = np.asarray(E, float).copy(); s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(E, axis=0), axis=1))]; y = np.asarray(skin(E[:, 0]), float); w = np.clip(np.minimum(s, s[-1] - s) / (3 * FRINGE), 0, 1); w = w * w * (3 - 2 * w)
+    E[:, 1] = np.where(w > 0, y + sgn * np.maximum(sgn * (E[:, 1] - y), FRINGE * w), E[:, 1]); return E
+
+
+WEB_THIN = (0.15, 0.65)      # ESTIMATE from photos (bluestripe snapper): the skin between the rays starts this thin at the root (0 as thick as a ray, 1 as thin as it gets), and is at its thinnest from this share of the ray on
+
+
+def web_thins(tv):
+    """how thin the skin between the rays is, tv up the ray (0 root, 1 margin)."""
+    x = np.clip(tv / WEB_THIN[1], 0, 1); return WEB_THIN[0] + (1 - WEB_THIN[0]) * x * x * (3 - 2 * x)
+
+
 def fray_depth(fin, nr, su):
     """how far (share of the ray's length) a soft fin's edge recedes between two ray tips, at the atlas column su (0..1
     across the fin): SOFT_FRAY at most, and no more than FRAY_GAP of the gap between the ray tips on the card's margin
@@ -960,6 +979,7 @@ def join_median(ms, form):
     return ms
 
 
+BARE_STALK = 0.015  # ESTIMATE from photos (SL): the shortest bare stalk between the last ray of a back or belly fin and the tail's root (angelfish, moorish idol: 0.015-0.03)
 POLY_STEP = 0.0005  # DEFAULT (SL): well under the soft edge a band is drawn with
 RIM_SWAY = 0.18     # ESTIMATE from photos: a rim's inner edge lies this share of its width further in or out from ray to ray
 
@@ -1035,7 +1055,7 @@ def build_fins(form, rec, out, tris_left=None):
         fins[name] = dict(V=vs, F=fs, UV=np.array(uv), rays=nrays, lens=lens, T=[q for _, q in uv])
 
     def median(m):
-        x0, x1 = m['base']; Mb = int(np.clip(len(m['h']) + 2, 9, EDGE_RAYS if m.get('edge') else 17))
+        x0, x1 = m['base']; x1 = min(x1, stalk) if F.get('fault') != 'no stalk' else x1; Mb = int(np.clip(len(m['h']) + 2, 9, EDGE_RAYS if m.get('edge') else 17))
         top = m['top']; sgn = 1 if top else -1; E = None
         if m.get('edge') and F.get('fault') not in ('relaxed', 'dip'):
             # the free edge is what stands off the body. A traced outline can dip under the skin (the trace of the fin and the
@@ -1050,6 +1070,7 @@ def build_fins(form, rec, out, tris_left=None):
                 if i0 > 0: x0 = float(np.clip(E[i0, 0], x0, x1))
                 if i1 < len(E) - 1: x1 = float(np.clip(E[i1, 0], x0, x1))
                 E = E[i0:i1 + 1]
+            if F.get('fault') != 'sunk': E = fringe(E, lambda x: (TOP if top else BOT)(np.clip(x, 0, form.XEND)), sgn)
         elif m.get('edge'): E = np.asarray(m['edge'], float)
         if E is not None and F.get('fault') != 'relaxed':
             E = fair_edge(E)
@@ -1062,6 +1083,9 @@ def build_fins(form, rec, out, tris_left=None):
         dirs = np.stack([np.sin(lean), sgn * np.cos(lean), 0 * xs], -1)
         hs = np.maximum(hs, 0.004)
         card(base, dirs, hs + ROOT_UNDER, 5, m['name'], m['rays'])
+    # every bony fish has a bare stalk between its back and belly fins and its tail: the last ray stands in front of it and sweeps back over it. A trace that follows the
+    # membrane down to the tail read the stalk as base (angelfish, 23 Dec: five rays rooted in the tail, their web hanging loose behind the fish)
+    stalk = min(F['caudal']['x'] - 0.012, form.XEND - TAIL_TIP - TAIL_ROOT_DEPTH) - BARE_STALK
     for m in join_median(F['median'], form):
         median(m); fins[m['name']].update(spines=m.get('spines', 0), notch=m.get('notch', 0.0))
     c = F['caudal']; Mb = EDGE_RAYS if c.get('edge') else 17; cx = c['x']
@@ -1172,20 +1196,26 @@ def build_fins(form, rec, out, tris_left=None):
         tip_c = (rec['paint'].get('fins_tip') or {}).get(key); e_ = np.clip((tv - 0.15) / 0.85, 0, 1)[..., None]; e_ = e_ * e_ * (3 - 2 * e_)
         if tip_c is not None: fin_c = fin_c * (1 - e_) + (ao_style.fin_colour(np.array(tip_c), LK) if LF else np.array(tip_c)) * e_
         rd_, gd_ = (LF['ray_dark'], LF['grad']) if LF else (RAY_DARK, 0.2)
+        # a fin that is pigment through and through (its measured colour is the colour seen, record.py fins_see) is still a thin skin between rays: the web holds less of the
+        # pigment (record paint.fins.<fin>.web), so it is paler, and it lets light through (see_dense), both more toward the free edge. Painted as deep as its rays and 91 % solid,
+        # it was a card (garden judges, 23 Dec). A fin the record calls see-through was measured as the film it is
+        see_ = (rec['paint'].get('fins_see') or {}).get(key, True); dense = bool(LF) and 'see_dense' in LF and not see_
+        thin = (1 - ray) * web_thins(tv) if dense else np.zeros_like(tv); web_ = (rec['paint'].get('fins_web') or {}).get(key, LF['web']) if dense else 1.0
         if LF:      # half of a ray's darkness is more of the fin's own pigment (light crosses more of it: a gold goes orange, a blue deep), half is shade
             thick = rd_ * ray + gd_ * tv; shade_[m] = np.stack([0.6 * thick, (1 - 0.5 * rd_ * ray) * (1 - 0.5 * gd_ * tv), np.exp(-((np.abs(fr) - 0.2 - 0.03 * np.sin(tv * 9 + kk * 2.1)) / 0.035) ** 2) * np.clip(1.1 - tv, 0, 1) * np.where(fr * np.where(kk % 2 > 0, 1, -1) > 0, 1.0, 0.45)], -1)[m]      # (the marks painted over the fin later take it too: maps.py)
-            col = np.maximum(fin_c, 1e-4) ** (1 + 0.6 * thick[..., None]) * ((1 - 0.5 * rd_ * ray) * (1 - 0.5 * gd_ * tv))[..., None]
+            col = np.maximum(fin_c, 1e-4) ** (1 + 0.6 * thick - (1 - web_) * thin)[..., None] * ((1 - 0.5 * rd_ * ray) * (1 - 0.5 * gd_ * tv))[..., None]
         else: col = fin_c * (1 - rd_ * ray[..., None]) * (1 - gd_ * tv[..., None])
         rims = (rec['paint'].get('fins_rims') or {}).get(key) or []; bands = _run_on(rec) if key not in ('pectoral', 'pelvic') else []
         if rims or bands:
             UV_, PV_ = np.asarray(fins[fname]['UV'], float), np.asarray(fins[fname]['V'], float); at = LinearNDInterpolator(UV_, PV_[:, :2]); at_ = NearestNDInterpolator(UV_, PV_[:, :2]); q = np.zeros(tv.shape + (2,))
             q[m] = at(su[m], tv[m]); bad = m & ~np.isfinite(q[..., 0]); q[bad] = at_(su[bad], tv[bad])
+        shut = 0.0
         if rims:                                    # rims along the free edge, measured along the rays, a little further in at some rays than at others
             e_ = q.copy(); tip_ = np.minimum(edge, 0.999); e_[m] = at_(su[m], tip_[m]); far = at(su[m], tip_[m]); ok = np.isfinite(far[:, 0]); e_[np.flatnonzero(m.ravel())[ok] // FR, np.flatnonzero(m.ravel())[ok] % FR] = far[ok]
-            de = np.linalg.norm(q - e_, axis=-1); sway = 1 + RIM_SWAY * np.sin(ph * 2.4) * np.sin(ph * 0.7 + 1); a_ = np.zeros_like(tv); see_rim = np.ones_like(tv)
+            de = np.linalg.norm(q - e_, axis=-1); sway = 1 + RIM_SWAY * np.sin(ph * 2.4) * np.sin(ph * 0.7 + 1); a_ = np.zeros_like(tv); see_rim = np.ones_like(tv); shut = np.zeros_like(tv)
             for r_ in rims:
                 a0, a_ = a_, a_ + r_['w'] * sway; k_ = (np.clip((de - a0) / 0.002 + 0.5, 0, 1) if np.any(a0) else 1.0) * np.clip((a_ - de) / 0.002 + 0.5, 0, 1)
-                col = col * (1 - k_[..., None]) + np.array(r_['rgb']) * k_[..., None]; see_rim = see_rim * (1 - k_) + r_['alpha'] * k_
+                col = col * (1 - k_[..., None]) + np.array(r_['rgb']) * k_[..., None]; see_rim = see_rim * (1 - k_) + r_['alpha'] * k_; shut = shut * (1 - k_) + (r_['alpha'] >= 1) * k_
             alpha = alpha * see_rim
         # soft rays are segmented: a dark joint across the ray every 1/9 of its length past its base (the tubes carry the same
         # columns, so the joints ring the ray geometry); spines are whole bone
@@ -1205,8 +1235,7 @@ def build_fins(form, rec, out, tris_left=None):
         # sheath over the base are opaque
         # (round 6) only where the record says the fin is see-through, or where its colour was never measured: a measured colour is
         # the colour seen (record.py fins_see)
-        see_ = (rec['paint'].get('fins_see') or {}).get(key, True)
-        film = 1 - FIN_SEE * (0.75 + 0.25 * tv) * see_ if not LF else 1 - (LF['see'] if see_ or 'see_dense' not in LF else LF['see_dense']) * (0.75 + 0.25 * tv)   # nemo: every membrane a thin film
+        film = 1 - (LF['see_dense'] * thin if dense else (LF['see'] if LF else FIN_SEE * see_) * (0.75 + 0.25 * tv)) * (1 - shut)   # nemo: every membrane a thin film (a solid rim painted on it, black say, lets nothing through)
         alpha = alpha * np.maximum(np.maximum(film, ray), sh[..., 0])
         fb[m, :3] = col[m]; fb[m, 3] = alpha[m]
         mem_ = m & (ray < 0.3) & (sh[..., 0] < 0.05) & (alpha > 0.02) & (tv > 0.3) & (tv < 0.9)    # the membrane between rays (CC1)

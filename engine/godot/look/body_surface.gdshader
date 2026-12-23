@@ -11,6 +11,7 @@ render_mode blend_mix, cull_disabled, diffuse_lambert, specular_schlick_ggx;
 varying vec3 v_fr;   // the fill ratio ALBEDO carries; light() takes it back out
 #include "res://look/port_view.gdshaderinc"   // aquarium/port windows: the per-vertex apparent position (sandbox thread 18 Dec)
 #include "res://look/caustics.gdshaderinc"
+#include "res://look/sun_screen.gdshaderinc"
 #include "res://look/body_masks.gdshaderinc"
 
 uniform float roughness_base : hint_range(0.0, 1.0) = 0.6;
@@ -37,7 +38,7 @@ void fragment() {
 	if (water_fill_ao > 0.5) {
 		vec3 fr = w_fill_here(wpos, normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz), z, up);
 		AO = ao_reef(min(AO, screen_ao(SCREEN_UV)), fr, z, up);   // CORTAO when on (look/screen_ao.gdshaderinc)
-		v_fr = fr;
+		fr *= ao_own(AO, ALBEDO); v_fr = fr;
 		ALBEDO *= fr;
 		// the sheen reflects Godot's sky, which under water is the field at z_ref: dim it with the fill at this depth, as the
 		// diffuse fill is (deep down she read pale from the 2 m reflection alone)
@@ -52,7 +53,7 @@ void light() {
 	float z = max(water_y - wpos.y, 0.0);
 	vec3 corr = (w_Td(z) / w_Td(water_zref));
 	float px = length(wpos - INV_VIEW_MATRIX[3].xyz) * 2.0 / (abs(PROJECTION_MATRIX[1][1]) * VIEWPORT_SIZE.y);
-	float caus = caustic_sun(wpos, water_y - wpos.y, water_sun_w, px, TIME, caustic_strength);
+	float caus = caustic_sun_seen(SUN_SCREEN(wpos), wpos, water_y - wpos.y, water_sun_w, px, TIME, caustic_strength);
 #ifdef AO_WATER_BOX
 	if (!LIGHT_IS_DIRECTIONAL) { corr = w_lamp_k(wpos); caus = w_box_level(wpos) > -1e8 ? caustic_lamp(wpos, w_box_level(wpos) - wpos.y, vec3(0.0, 1.0, 0.0), px, TIME, caustic_strength) : 1.0; }   // a local light (the test lamp): only the water between
 #else

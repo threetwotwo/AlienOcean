@@ -49,6 +49,22 @@ func _init():
 	var moved: float = ((mat.get_shader_parameter("drift") as Vector3) - held).length()
 	print("MS6 off the game clock's drift ", snappedf(off, 1e-6), " m; moved while paused ", snappedf(moved, 1e-6), " m")
 	if off > 1e-4 or moved > 1e-6: ok = false; print("FAIL MS6 game clock")
+	# MS7 (23 Dec): the quads' cells are all the cells that the walk along a pixel's ray can come through, wherever in its own cell the eye is, and what is
+	# set on this node's material reaches them (planted fault: one ring of cells short)
+	var have := {}; var cells := Motes.quad_cells()
+	for c0 in cells:
+		var at := Vector3i(c0.round())
+		if not fault or maxi(absi(at.x), maxi(absi(at.y), absi(at.z))) < int(Motes.REACH / Motes.CELL): have[at] = true
+	var rng := RandomNumberGenerator.new(); rng.seed = 5; var missing := 0; var met := {}
+	for n in 20000:
+		var q := Vector3(rng.randf(), rng.randf(), rng.randf()); var d := Vector3(rng.randfn(), rng.randfn(), rng.randfn()).normalized()
+		for j in 101:
+			var cell := Vector3i((q + d * (Motes.REACH / Motes.CELL) * j / 100.0).floor()); met[cell] = true
+			if not have.has(cell): missing += 1
+	mat.set_shader_parameter("snow_k", 0.37); m._process(0.02)
+	var got: float = (m._quads.material_override as ShaderMaterial).get_shader_parameter("snow_k")
+	print("MS7 quads ", m._quads.multimesh.instance_count, ", cells the walk can meet ", met.size(), ", of them without a quad ", missing, "; a setting handed on ", snappedf(got, 0.01))
+	if missing > 0 or m._quads.multimesh.instance_count != cells.size() or absf(got - 0.37) > 1e-5: ok = false; print("FAIL MS7 a quad for every cell")
 	m.free()
 	print("PASS marine snow" if ok else "FAIL marine snow")
 	quit(0 if ok else 1)

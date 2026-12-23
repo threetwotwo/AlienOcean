@@ -1,0 +1,56 @@
+{
+ "schema": "sandbox-profile/1",
+ "level": "kit-level/1",
+ "id": "grey_family",
+ "base": "res://sandboxes/grey_garden/profile.json",
+ "note": "A clownfish family of four on its stone in the Coral Garden: ranks, a father at the eggs, a mother who stands before you, and the smallest that comes nearest in the end. Real bodies, faces and anemone.",
+ "spawn": {
+  "at": [
+   -18.0,
+   -3.2,
+   -7.9
+  ],
+  "yaw": 240
+ },
+ "less": {
+  "colonies": [
+   "clownfish"
+  ],
+  "shapes": [
+   [
+    -22.8,
+    -6.0
+   ]
+  ]
+ },
+ "family": {
+  "at": [
+   -22.8,
+   -6.0
+  ],
+  "stone": 0.42,
+  "eggs_deg": 85,
+  "flow_deg": 335,
+  "seed": 3,
+  "size": 1.1
+ },
+ "more": {
+  "shapes": [
+   [
+    "coral",
+    {
+     "form": "dome",
+     "r": 0.42,
+     "h": 0.38,
+     "seed": 12
+    },
+    [
+     -22.8,
+     -6.0,
+     null
+    ],
+    0
+   ]
+  ]
+ }
+}

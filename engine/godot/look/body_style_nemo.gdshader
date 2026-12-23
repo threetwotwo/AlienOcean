@@ -18,6 +18,7 @@ render_mode blend_mix, cull_disabled, diffuse_lambert, specular_schlick_ggx;
 varying vec3 v_fr;   // the fill ratio ALBEDO carries; light() takes it back out
 #include "res://look/port_view.gdshaderinc"   // aquarium/port windows: the per-vertex apparent position (sandbox thread 18 Dec)
 #include "res://look/caustics.gdshaderinc"
+#include "res://look/sun_screen.gdshaderinc"
 #include "res://look/style_light.gdshaderinc"
 #include "res://look/body_masks.gdshaderinc"
 
@@ -61,7 +62,7 @@ void fragment() {
 	if (water_fill_ao > 0.5) {
 		vec3 fr = w_fill_here(wpos, normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz), z, up);
 		AO = ao_reef(min(AO, screen_ao(SCREEN_UV)), fr, z, up);
-		v_fr = fr;
+		fr *= ao_own(AO, ALBEDO); v_fr = fr;
 		ALBEDO *= fr;
 		SPECULAR = 0.1 * clamp(dot(fr, vec3(0.2126, 0.7152, 0.0722)), 0.0, 1.0);
 		EMISSION = w_rim;     // (A5) the same absolute water fill the non-AO path emits
@@ -76,7 +77,7 @@ void light() {
 	float z = max(water_y - wpos.y, 0.0);
 	vec3 corr = (w_Td(z) / w_Td(water_zref));
 	float px = length(wpos - INV_VIEW_MATRIX[3].xyz) * 2.0 / (abs(PROJECTION_MATRIX[1][1]) * VIEWPORT_SIZE.y);
-	float caus = caustic_sun(wpos, water_y - wpos.y, water_sun_w, px, TIME, caustic_strength);
+	float caus = caustic_sun_seen(SUN_SCREEN(wpos), wpos, water_y - wpos.y, water_sun_w, px, TIME, caustic_strength);
 	if (!LIGHT_IS_DIRECTIONAL) { corr = w_lamp_k(wpos); caus = 1.0; }
 	vec3 fr = vec3(1.0);
 	if (water_fill_ao > 0.5) fr = v_fr;

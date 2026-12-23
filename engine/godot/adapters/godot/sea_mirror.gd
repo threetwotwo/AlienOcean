@@ -8,18 +8,25 @@
 ## the surface looks it up by places in the world, so it stays right while the eye turns.
 ## Geometry above the still level is clipped in the world shaders by MIRROR_LAYER (MIRROR_CLIP in look/water_physics.gdshaderinc).
 ## On by default since 22 Dec 2026 (Gary: "do they reflect what's underneath"); AO_MIRROR_PLANAR=0 = the floor map's mirror as before. Its cost: CHANGELOG.
-## Shader globals: water_mirror_tex (sampler2D), water_mirror_way (sampler2D: the water path of its blurred copies), water_mirror_vp (mat4: world -> mirror clip), water_mirror_eye (vec3: the mirrored eye), water_mirror_on.
+## Shader globals: water_mirror_tex (sampler2D), water_mirror_way (sampler2D: the water path of its blurred copies), water_mirror_vp (mat4: world -> mirror clip), water_mirror_eye (vec3: the mirrored eye), water_mirror_on, water_mirror_fp (m).
 class_name SeaMirror
 extends Node3D
 
 const MIRROR_LAYER := 20        # only the mirror camera sees this layer (the world shaders clip above the level for it, and its own sun stands on it): any other camera leaves it out
-const RES_K := 0.25             # capture size / main viewport size (per axis)
+static var RES_K := 0.25             # capture size / main viewport size (per axis)
 const SUN_LAYER := 18           # the world's sun stands on this layer, which the mirror camera does not see: the mirror has a sun of its own
 const SHADE_M := 30.0           # ... whose shadow is one picture over this far, not the main view's four over 60 m
 const DEEP_M := 20.0            # m: from here down the way up and back (over 60 m of water) leaves nothing of the image; it goes out over the last 5 m
 const WIDER := 1.2              # the mirror sees this much more than the screen: a ripple turns rays past its edge
 static var ON := OS.get_environment("AO_MIRROR_PLANAR") != "0"
 static var EVERY := maxi(int(OS.get_environment("AO_MIRROR_EVERY")), 1) if OS.get_environment("AO_MIRROR_EVERY") != "" else 2
+## The image is a quarter of the screen each way and the ripples break it up, so it needs far less than the eye's view (Mac, 23 Dec 2026: it drew 2.4 M
+## triangles into 0.3 M pixels, some 15 ms of the key view's 72). LIGHT: meshes may be off by LOD_PX of the image's own pixels, the reef's corals come
+## two levels coarser (ReefCell.MIRROR_DOWN), the fish simpler still (SchoolNode._maps), the seagrass thinned as if twice as far off (GrassField.set_mirror), and nothing is drawn beyond FAR_M, where the water hides it. AO_MIRROR_LIGHT=0 = as on 22 Dec.
+static var LIGHT := OS.get_environment("AO_MIRROR_LIGHT") != "0"
+static var SAND_FP := 0.09      # m: with LIGHT the ground is painted in its far look, without ripples, bits and grains (look/ground_surface.gdshader); 0 = in full
+static var LOD_PX := 3.0
+static var FAR_M := 40.0
 static var SHOW := true          # false: built but not drawn (pairs in one run, tools/water_levers.gd "planar")
 var _vp: SubViewport
 var _cam: Camera3D
@@ -38,6 +45,7 @@ static func declare_globals() -> void:
 	rs.global_shader_parameter_add("water_mirror_vp", rs.GLOBAL_VAR_TYPE_MAT4, Projection.IDENTITY)
 	rs.global_shader_parameter_add("water_mirror_eye", rs.GLOBAL_VAR_TYPE_VEC3, Vector3.ZERO)
 	rs.global_shader_parameter_add("water_mirror_on", rs.GLOBAL_VAR_TYPE_FLOAT, 0.0)
+	rs.global_shader_parameter_add("water_mirror_fp", rs.GLOBAL_VAR_TYPE_FLOAT, 0.0)
 	Engine.set_meta("sea_mirror_globals", true)
 
 func _init(fm: SeaFloorMap = null) -> void:
@@ -51,7 +59,8 @@ func _init(fm: SeaFloorMap = null) -> void:
 	if fm: _cam.environment = fm._env; _cam.attributes = fm._cams[0].attributes
 	_cam.compositor = Compositor.new(); _cam.compositor.compositor_effects = [_fx]
 	# what moves is in it: the girl, the fish. Not in it: the sea itself, the captures' own passes, her eye's things
-	_cam.cull_mask = 0xFFFFF & ~(1 << (SeaFloorMap.SEA_LAYER - 1)) & ~(1 << (SeaFloorMap.PASS_LAYER - 1)) & ~(1 << (SeaFloorMap.EYE_LAYER - 1)) & ~(1 << (SUN_LAYER - 1)) | (1 << (MIRROR_LAYER - 1))
+	_cam.cull_mask = 0xFFFFF & ~(1 << (SeaFloorMap.SEA_LAYER - 1)) & ~(1 << (SeaFloorMap.PASS_LAYER - 1)) & ~(1 << (SeaFloorMap.EYE_LAYER - 1)) & ~(1 << (SUN_LAYER - 1)) \
+		& ~(1 << (SeaFloorMap.FINE_MOVER_LAYER - 1)) & ~(1 << (SeaFloorMap.FINE_PLANT_LAYER - 1)) & ~(1 << (MoverShade.SHADE_LAYER - 1)) | (1 << (MIRROR_LAYER - 1))      # nor the finer fish and the leaves that only the shade map needs
 	_vp.add_child(_cam); add_child(_vp)
 
 func _ready() -> void:
@@ -86,6 +95,7 @@ func _process(_dt: float) -> void:
 	var sz := Vector2i(maxi(int(win.x * RES_K), 32), maxi(int(win.y * RES_K), 32))
 	if _vp.size != sz: _vp.size = sz
 	_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	_vp.mesh_lod_threshold = LOD_PX if LIGHT else 1.0; _cam.far = FAR_M if LIGHT else 400.0
 	var t := cam.global_transform
 	var p := t.origin; p.y = 2.0 * lvl - p.y
 	var f := -t.basis.z; f.y = -f.y
@@ -96,5 +106,6 @@ func _process(_dt: float) -> void:
 	if _own: for k in ["global_transform", "light_color", "light_energy", "light_intensity_lux", "light_angular_distance", "light_specular", "directional_shadow_pancake_size", "visible"]: _own.set(k, sun.get(k))
 	RenderingServer.global_shader_parameter_set("water_mirror_vp", _cam.get_camera_projection() * Projection(_cam.global_transform.affine_inverse()))
 	RenderingServer.global_shader_parameter_set("water_mirror_eye", p)
+	RenderingServer.global_shader_parameter_set("water_mirror_fp", SAND_FP if LIGHT else 0.0)
 	RenderingServer.global_shader_parameter_set("water_mirror_on", clampf((DEEP_M - deep) / 5.0, 0.51, 1.0))      # over .5 = on; how much of the image shows
 	if DUMP != "" and _n % 60 == 1: _vp.get_texture().get_image().save_exr(DUMP.path_join("mirror_%d.exr" % _n))   # debug: AO_MIRROR_DUMP=<dir>

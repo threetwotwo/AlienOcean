@@ -1,5 +1,23 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (24 Dec 2026, tests audit thread): one stuck test costs minutes, and a test may not name an asset the cloud lacks
+- tests/run_all.sh: every Godot run gets AO_TEST_TIMEOUT s (default 1500, 0 = off), then "FAIL <script> TIMED OUT" and a list of hung tests at the end. On the 23 Dec night test_reef_fine_pick (no reef library) held run_all for 3 h.
+- tests/nightly.sh: new line test_assets. Red when a test that some tests/*.sh runs names a res://assets path that is not on disk after fetch_assets (caught lib_garden3 on 0a66b91; green after PR 567).
+
+## 0.6.0-dev (23 Dec 2026, open world thread): the Canyons and the First Cave, the second open world place that is no longer grey
+- sandboxes/canyons (new, 8 of 8): the grey low way with real layered rock, sand, light and about 13,700 corals, after the locked giant ray picture. The grey level stays as it was.
+- tools/blockout/ledge_rock.py: beds of stone over any wall whose distance field is known (ledges, overhangs, joints, fallen slabs), and how much of the sky reaches each stone. canyons_level.py builds the place, plants it and keeps her way free.
+- A kit level may now have "ledges" (baked walls with levels of detail, a slimmer shadow copy and their solids). look/rock_surface.gdshader: "wide" skin of thin beds, joints and crusts (tools/blockout/ledge_stone.py) for walls too big for their own maps, off everywhere else.
+- CoralForest: small corals are batched by level and small blocks of water: the canyon's picture went from 67 to about 6 million triangles; the coral trees gain too. New: "fine", "shade_m".
+- Round 3 of the Canyons: corals at the feet of the walls and in groups on them, a garden of shade kinds under the cave's opening, sand dust on the foot of the rock.
+- level_stills.gd prints draw calls and triangles with every picture.
+
+## 0.6.0-dev (23 Dec 2026, open world thread): the forest of giant coral trees, the first open world place that is no longer grey
+- sandboxes/coral_trees (new, 7 of 7): four giants with a story each (Grandmother, Sisters, Fallen One, One on Tiptoe) and 81 trees of mixed ages, their crowns closing over the wood, on the way and round the hole of light of grey_trees, which stays as it was.
+- The trees are grown (tools/reef/kit/coral_tree.py, coral_giants.py; all of it: grow_forest.sh), planted by tools/blockout/coral_trees_level.py, which keeps her way free of every low branch, and baked with levels of detail (coral_trees_bake.gd).
+- look/coral_tree.gdshader: calm coral skin that shows its age, pink that holds in the shade 20 m down, blue-green tips and sparse specks by night (Gary's pick). adapters/godot/coral_forest.gd draws them; mood(name, k) = how much a giant glows.
+- A kit level may now wear a ready light ("light"), the game's own materials ("skins") and a "forest". New level water settings: "neutral" (how deep the light keeps its red), "night_desat".
+
 ## 0.6.0-dev (23 Dec 2026, open world thread): the coral trees stand in plain grey
 - grey_trees (new, 13 of 13): a hall under the crowns of Gary's own pink coral trees, one hole of light, an old stump to rest on beside it, the Long Wall and a low cave with two doors at its foot. Seven of the eleven places now have a grey level; Home Water, Long Meadow, Boneyard and Kelp do not.
 - Built by tools/blockout/trees_level.py; the record's "perch" is kept free for the ecosystem thread's night cast.

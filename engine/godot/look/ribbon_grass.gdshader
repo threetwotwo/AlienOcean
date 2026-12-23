@@ -13,6 +13,7 @@ render_mode blend_mix, cull_disabled, diffuse_lambert, specular_schlick_ggx, wor
 #include "res://look/water_physics.gdshaderinc"
 #include "res://look/port_view.gdshaderinc"
 #include "res://look/caustics.gdshaderinc"
+#include "res://look/sun_screen.gdshaderinc"
 #include "res://look/water_sway.gdshaderinc"
 #include "res://look/reef_light.gdshaderinc"
 
@@ -45,7 +46,7 @@ varying vec3 v_fr;      // the water's fill here (look/reef_light.gdshaderinc), 
 
 void vertex() {
 	h01 = ribbon_h(MODEL_MATRIX, UV, UV2); u11 = UV.x * 2.0 - 1.0; age = INSTANCE_CUSTOM.y; tone = INSTANCE_CUSTOM.w;
-	Leaf f = ribbon_leaf(MODEL_MATRIX, COLOR, INSTANCE_CUSTOM.x, h01, u11, UV2.x, CAMERA_POSITION_WORLD, PROJECTION_MATRIX, VIEWPORT_SIZE.y, TIME);
+	Leaf f = ribbon_leaf(MODEL_MATRIX, COLOR, INSTANCE_CUSTOM.x, h01, u11, UV2.x, CAMERA_POSITION_WORLD, PROJECTION_MATRIX, VIEWPORT_SIZE.y, TIME, (CAMERA_VISIBLE_LAYERS & (1u << 19u)) != 0u);
 	far_ = PROJECTION_MATRIX[3][3] > 0.5 ? 0.0 : smoothstep(3.5, 11.0, distance(MODEL_MATRIX[3].xyz, CAMERA_POSITION_WORLD));
 	float up = f.y / max(INSTANCE_CUSTOM.z, 0.1);
 	open_ = exp(-canopy_k * (1.0 - 0.35 * far_) * max(1.0 - up, 0.0));     // a far leaf stands for eight, of which the eye meets the sunlit ones first
@@ -85,7 +86,7 @@ void light() {
 	float z = max(water_y - wpos.y, 0.0);
 	vec3 corr = w_Td(z) / w_Td(water_zref);
 	float px = (PROJECTION_MATRIX[3][3] > 0.5 ? 1.0 : length(wpos - INV_VIEW_MATRIX[3].xyz)) * 2.0 / (abs(PROJECTION_MATRIX[1][1]) * VIEWPORT_SIZE.y);
-	float caus = caustic_sun(wpos, water_y - wpos.y, water_sun_w, px, TIME, caustic_strength);
+	float caus = caustic_sun_seen(SUN_SCREEN(wpos), wpos, water_y - wpos.y, water_sun_w, px, TIME, caustic_strength);
 	if (!LIGHT_IS_DIRECTIONAL) { corr = w_lamp_k(wpos); caus = 1.0; }
 	vec3 fr = vec3(1.0);
 	if (water_fill_ao > 0.5) fr = v_fr;

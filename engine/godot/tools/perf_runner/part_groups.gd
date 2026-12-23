@@ -7,7 +7,7 @@ extends RefCounted
 static var weight := {}   # part -> its triangles standing, from the last collect()
 const SMALL := 3000   # parts with fewer source triangles than this are counted together as "small"
 
-## {part: [[instance RID, visible when shown], ...]}
+## {part: [[instance RID, visible when shown, its lod bias], ...]}
 static func collect(root: Node) -> Dictionary:
 	var found := {}; var tris := {}
 	var stack: Array = [[root, ""]]
@@ -24,6 +24,7 @@ static func collect(root: Node) -> Dictionary:
 				var mm: MultiMesh = n.draw_mm[i]
 				if not n._rids[i].is_valid() or mm.mesh == null: continue
 				_put(found, tris, "reef colony: " + mm.mesh.resource_path.get_file().get_slice("_t", 0), n._rids[i], mm.visible_instance_count > 0, _tris(mm.mesh) * maxi(mm.visible_instance_count, 0))
+				if n._mi_rids[i].is_valid(): _put(found, tris, "reef mirror copies", n._mi_rids[i], mm.visible_instance_count > 0, _tris(n._mi_mm[i].mesh) * maxi(mm.visible_instance_count, 0))
 				if n._sh_rids[i].is_valid(): _put(found, tris, "reef shadow copies", n._sh_rids[i], mm.visible_instance_count > 0, _tris(n._sh_mm[i].mesh) * maxi(mm.visible_instance_count, 0))
 		if n is GeometryInstance3D and (n as Node3D).is_visible_in_tree():
 			var t := 0
@@ -32,7 +33,7 @@ static func collect(root: Node) -> Dictionary:
 				t = _tris(n.multimesh.mesh) * (n.multimesh.visible_instance_count if n.multimesh.visible_instance_count >= 0 else n.multimesh.instance_count)
 			var nm := part if part != "" else _where(n)
 			if n.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY: nm += " (shadow copy)"
-			_put(found, tris, nm, n.get_instance(), true, t)
+			_put(found, tris, nm, n.get_instance(), true, t, n.lod_bias)
 		for c in n.get_children(): stack.append([c, part])
 	var out := {}; weight = {}
 	for k in found:
@@ -44,9 +45,13 @@ static func collect(root: Node) -> Dictionary:
 static func show(group: Array, on: bool) -> void:
 	for g in group: RenderingServer.instance_set_visible(g[0], on and g[1])
 
-static func _put(found: Dictionary, tris: Dictionary, k: String, rid: RID, vis: bool, t: int) -> void:
+## Godot's own mesh levels k times coarser for one part (1 = as built). Reef colonies pick their levels themselves (lever eye_reef_coarse).
+static func coarser(group: Array, k: float) -> void:
+	for g in group: RenderingServer.instance_geometry_set_lod_bias(g[0], g[2] / k)
+
+static func _put(found: Dictionary, tris: Dictionary, k: String, rid: RID, vis: bool, t: int, bias := 1.0) -> void:
 	if not found.has(k): found[k] = []; tris[k] = 0
-	found[k].append([rid, vis]); tris[k] += t
+	found[k].append([rid, vis, bias]); tris[k] += t
 
 ## A piece's name up to its first number: kf_staghorn_3_v -> kf_staghorn, LG_floor_0_3_L -> LG_floor.
 static func _piece(p: String) -> String:

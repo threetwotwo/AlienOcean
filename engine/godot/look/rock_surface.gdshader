@@ -41,6 +41,14 @@ uniform float top_mix = 1.0;      // 1 = rock (tile a on lit tops, b on walls), 
 uniform vec2 near_start_end = vec2(0.5, 6.0);   // v7c near0, near1
 uniform float near_mid_value = 0.45;
 uniform vec2 grain_px = vec2(150.0, 300.0);   // px per tile where the grain fades in (features ~3 -> ~6 px)
+// a wall too big for maps of its own (blockout_level.gd _ledges): one tile of thin beds, joints, cracks and crusts on its sides (tools/blockout/ledge_stone.py), the grown crust plates on its tops
+uniform sampler2D wide_c : filter_linear_mipmap_anisotropic, repeat_enable;    // paint as a factor round 0.5; alpha = how open
+uniform sampler2D wide_n : filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D wide_top : filter_linear_mipmap_anisotropic, repeat_enable;
+uniform float wide_k = 0.0;       // 0 = off
+uniform float wide_tile = 5.0;
+uniform float wide_top_tile = 2.2;
+uniform float wide_bump = 1.0;
 uniform float bump_m = 0.012;     // kf_family _finish near bump distance
 uniform float bump_k = 0.9;       // and strength
 uniform float normal_k = 1.0;     // baked form normal strength (1 = as baked)
@@ -113,6 +121,13 @@ void fragment() {
 		vec3 grad = sign(det) * (dFdx(h) * r1 + dFdy(h) * r2);
 		NORMAL = normalize(abs(det) * NORMAL - grad);
 	}
+	vec3 wn = wnorm; float wide_ao = 1.0;
+	if (wide_k > 0.0) {
+		vec3 n0 = normalize(onorm); vec3 w = pow(abs(n0), vec3(4.0)); w /= w.x + w.y + w.z; vec3 q = opos + 0.12 * sin(opos.yzx * 0.7); q.y = -q.y; vec3 gx = vec3(opx.x, -opx.y, opx.z), gy = vec3(opy.x, -opy.y, opy.z); float T = wide_tile, P = wide_top_tile;
+		vec4 c = w.x * textureGrad(wide_c, q.zy / T, gx.zy / T, gy.zy / T) + w.z * textureGrad(wide_c, q.xy / T + 0.37, gx.xy / T, gy.xy / T) + w.y * vec4(vec3(pow(textureGrad(wide_top, q.xz / P, gx.xz / P, gy.xz / P).r / 0.5, 2.2) * 0.5), 1.0);
+		vec2 a = textureGrad(wide_n, q.zy / T, gx.zy / T, gy.zy / T).xy * 2.0 - 1.0, b = textureGrad(wide_n, q.xy / T + 0.37, gx.xy / T, gy.xy / T).xy * 2.0 - 1.0;
+		wn = normalize(n0 + wide_bump * (w.x * vec3(0.0, a.y, a.x) + w.z * vec3(b.x, b.y, 0.0))); alb *= c.rgb * 2.0; wide_ao = c.a; NORMAL = normalize((VIEW_MATRIX * vec4(wn, 0.0)).xyz);
+	}
 	// crevice colour (style A round 6: 'clay / airbrushed' at 8-20 m is crevice value, not normals): the baked 0.5 m AO darkens the
 	// paint itself in the vertical slots and under overhangs (silt, shade-loving growth), strongly enough to survive the haze
 	float ao_c = texture(bake_orm, UV).r;
@@ -125,13 +140,14 @@ void fragment() {
 	NORMAL_MAP_DEPTH = normal_k;
 	vec2 orm = texture(bake_orm, UV).rg;
 	ROUGHNESS = roughness_base * orm.g / 0.85;
-	float aob = orm.r;
+	float aob = orm.r * mix(1.0, (0.35 + 0.65 * COLOR.a) * wide_ao, wide_k);      // a wall's paint carries in its alpha how much of the sky reaches it (tools/blockout/ledge_rock.py sky_seen)
 	float z = max(water_y - wpos.y, 0.0);
-	float up = 0.5 + 0.5 * wnorm.y;
+	float up = 0.5 + 0.5 * wn.y;
 	vec3 nemo_b = ALBEDO * w_nemo_bounce(z, 2.0 * up - 1.0);   // style A shared sand bounce (0 otherwise)
 	if (water_fill_ao > 0.5) {
-		v_fr = w_fill_here(wpos, wnorm, z, up);
+		v_fr = w_fill_here(wpos, wn, z, up);
 		AO = min(ao_reef(min(AO, screen_ao(SCREEN_UV)), v_fr, z, up), aob);
+		v_fr *= ao_own(AO, ALBEDO);
 		ALBEDO *= v_fr;
 	} else {
 		EMISSION = ALBEDO * w_fill(z, up) * aob;

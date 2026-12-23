@@ -1,7 +1,7 @@
 ## Stills of a grey level from fixed places, with the look's numbers changed between them (23 Dec 2026): to judge a level's light without playing it.
 ## Run: xvfb-run -a godot --path . --rendering-driver vulkan --script res://tools/blockout/level_stills.gd -- --record <a level record, profile.json>
 ##        --shots shots.json --out DIR [--size W H]
-## shots.json: {"places": [[name, [x, y, z], [look x, y, z]], ...], "looks": [[name, {"cave": {...}}], ...]}; record frame (x east, y north, z up from the water)
+## shots.json: {"settle": frames before the first look is saved (50; 24 is enough where no light builds up slowly), "places": [[name, [x, y, z], [look x, y, z]], ...], "looks": [[name, {"cave": {...}, "world": {...}, "water": {...}, "tree": {...}}], ...]}; record frame (x east, y north, z up from the water)
 extends SceneTree
 
 var a := {"--record": "", "--shots": "", "--out": "/tmp/stills"}; var size_ := Vector2i(960, 540)
@@ -30,12 +30,15 @@ func _process(_d: float) -> bool:
 	if n == 0 and g.sky_share != null: g.sky_share.set_look(S.looks[j][1].get("cave", {}))
 	if n == 0:                                             # any other knob of the world: "world": {"god_rays": false}
 		for k in S.looks[j][1].get("world", {}): g.world_root.set(k, S.looks[j][1].world[k])
+	if n == 0 and S.looks[j][1].has("water"): WorldRoot.set_level_water(S.looks[j][1].water, self)      # the level's water settings, whole (adapters/godot/world_root.gd LEVEL_WATER)
+	if n == 0 and g.level.get("forest") != null:      # the coral trees' skin: "tree": {"fluor_k": 0}
+		for k in S.looks[j][1].get("tree", {}): g.level.forest.mat.set_shader_parameter(k, S.looks[j][1].tree[k])
 	n += 1
-	if n == (50 if j == 0 else 24):
+	if n == int(S.get("settle", 50) if j == 0 else 24):
 		RenderingServer.frame_post_draw.connect(_save.bind("%s/%s_%s.jpg" % [a["--out"], P[0], S.looks[j][0]]), CONNECT_ONE_SHOT)
-	if n > (50 if j == 0 else 24):
+	if n > int(S.get("settle", 50) if j == 0 else 24):
 		n = 0; j += 1
 		if j >= S.looks.size(): j = 0; i += 1
 	return false
 
-func _save(f: String) -> void: root.get_texture().get_image().save_jpg(f, 0.92); print("still ", f, "  sky seen %.2f, light left %.3f" % [g.sky_share.seen if g.sky_share else 1.0, g.world_root.roof_light])
+func _save(f: String) -> void: root.get_texture().get_image().save_jpg(f, 0.92); print("still ", f, "  sky seen %.2f, light left %.3f, %d draw calls, %d thousand triangles" % [g.sky_share.seen if g.sky_share else 1.0, g.world_root.roof_light, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME) / 1000])

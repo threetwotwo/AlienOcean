@@ -5,6 +5,24 @@ set -u
 cd "$(dirname "$0")/.."
 G=${GODOT:?set GODOT to the Godot binary}
 OUT=${OUT:-/tmp}
+# one stuck test must cost minutes, not the whole run (23 Dec night: test_reef_fine_pick lacked its reef library, errored every
+# frame and never quit; run_all sat 3 h until nightly.sh's suite limit). Every Godot run here gets AO_TEST_TIMEOUT s (default
+# 1500; the longest test, the bubbles module, takes ~13 min on the cloud), then prints "FAIL <script> TIMED OUT" and exits 124.
+# The hung tests are listed again at the end. AO_TEST_TIMEOUT=0 turns it off.
+if [ "${AO_TEST_TIMEOUT:-1500}" != 0 ]; then
+  mkdir -p "$OUT"; HUNG="$OUT/hung_tests.txt"; : > "$HUNG"
+  GW="$OUT/godot_with_limit.sh"
+  cat > "$GW" <<WRAP
+#!/bin/bash
+timeout -k 30 ${AO_TEST_TIMEOUT:-1500} "$G" "\$@"; st=\$?
+if [ \$st = 124 ] || [ \$st = 137 ]; then
+  s=\$(printf '%s\\n' "\$@" | grep -m1 'res://' || echo "\$*")
+  echo "FAIL \$s TIMED OUT after ${AO_TEST_TIMEOUT:-1500} s (hung)"; echo "\$s \$*" >> "$HUNG"; exit 124
+fi
+exit \$st
+WRAP
+  chmod +x "$GW"; G="$GW"; export GODOT="$GW"
+fi
 rc=0
 echo "== M01 input"
 "$G" --headless --fixed-fps 60 --path . --script res://tests/test_input.gd 2>&1 | grep -E "FAIL|M01" || true
@@ -322,5 +340,6 @@ if [ "${RUN_ALL_MODULES:-1}" = 1 ]; then
 fi
 echo "== Quit without crashing (lambda lint here; the real quit needs a window: GODOT=... tests/run_quit.sh)"
 GODOT= bash tests/run_quit.sh || rc=1
+if [ -n "${HUNG:-}" ] && [ -s "$HUNG" ]; then echo "FAIL hung tests (each stopped after ${AO_TEST_TIMEOUT:-1500} s):"; sed 's/^/  /' "$HUNG" | sort -u; rc=1; fi
 echo "== result: $([ $rc = 0 ] && echo ALL GREEN || echo FAILURES)"
 exit $rc

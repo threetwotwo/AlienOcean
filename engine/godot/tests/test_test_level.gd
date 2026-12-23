@@ -102,6 +102,7 @@ func _run() -> void:
 			continue
 		var was := lvl.get_toggle(nm)
 		var f0 := Engine.get_frames_drawn()
+		var all0 := lvl.toggle_names().map(lvl.get_toggle)
 		lvl.set_toggle(nm, not was)
 		if fault == "stuck" and nm == "god_rays": lvl.set_toggle(nm, was)   # planted: the setter 'ignores' the change
 		await _frames(3)
@@ -109,7 +110,10 @@ func _run() -> void:
 		lvl.set_toggle(nm, was)
 		await _frames(3)
 		flip_frames.append([nm, f0])
-		rows.append({"switch": nm, "changed": changed, "back": lvl.get_toggle(nm) == was})
+		# a switch flipped and flipped back leaves every other one as it was (the sand's bake once left the ground split off: every timing after it was of another game)
+		var all1 := lvl.toggle_names().map(lvl.get_toggle); var took := []
+		for k in all0.size(): if all0[k] != all1[k] and not (nm == "half_res" and lvl.toggle_names()[k] == "taa"): took.append(lvl.toggle_names()[k])      # (half size brings its smoothing with it, and leaves it)
+		rows.append({"switch": nm, "changed": changed, "back": lvl.get_toggle(nm) == was and took.is_empty(), "took_along": took})
 	lvl.set_hour(20.5); lvl.set_sea_state("B12"); lvl.set_day_speed("2 min day")
 	await _frames(3)
 	var moved := lvl.get_state()

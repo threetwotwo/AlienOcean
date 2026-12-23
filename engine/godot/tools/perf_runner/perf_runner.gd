@@ -19,10 +19,14 @@
 ## --scales 0.21,0.5 (23 Dec): at every station the frame is timed again at these 3D render scales, each between two runs at the preset's
 ##   own (ABA). Mesh detail stays as it is, so only the pixels change: what a frame costs when hardly any pixel is drawn is the
 ##   processor's work and the triangles, the rest is shading. Works on Metal, which gives no GPU times. Rows go to results.scales.
+## --modes fsr2:0.42,fsr2:0.42:smaa,metalfx_temporal:0.42 (23 Dec; :smaa = Godot's edge smoothing after it): the frame again with other enlargers and picture sizes (TestLevel.upscaler's names), each
+##   between two runs of the preset's own, with a picture of each (<station>_<name>_<size>.png). Mesh detail and TAA go with the mode, as in the
+##   game. One this machine lacks is named and left out. Rows go to results.modes.
 ## --part-times 20 (23 Dec): at every station the 20 heaviest drawn parts (part_groups.gd) are hidden in turn and the frame timed, each between
 ##   two runs with everything shown (--ab-rounds). Finds the parts in the scene itself: the switch "lagoon_reef" hides only the old reef
 ##   terrain, never the grown corals, and nobody saw it. "all reef colonies" and "all of the dress" are timed as wholes too.
 ## --details 2,4 (23 Dec): the frame at 2 and 4 times coarser mesh levels (mesh_lod_threshold), the same way. Rows go to results.parts.
+## --part-coarser 12 (23 Dec): the 12 heaviest parts at 4 times coarser mesh levels, one at a time, the same way: is it the many small triangles that cost?
 ## --fault windowed: planted fault, the full-screen check demands twice the screen width; the runner must quit (code 4) within 10 s without measuring.
 ## --fault slow: planted fault, burns 40 ms of CPU per frame at the station "keyframe_view"; the summary must show it as the
 ## worst station (tests/run_perf_runner.sh checks it).
@@ -41,7 +45,10 @@ var school_t := -1.0       # --school-t S: at each station every school restarts
 const PartGroups := preload("res://tools/perf_runner/part_groups.gd")
 var census: Array = []   # --census a,b: at each station, the triangles and draws each switch's part takes (main view vs sun shadow)
 var scales: Array = []
+var modes: Array = []
+var mode_frames := 60           # --mode-frames: frames drawn with an enlarger, after its time was taken, before its picture
 var part_times := 0
+var part_coarser := 0
 var details: Array = []
 var fault := ""
 var run_label := ""
@@ -74,7 +81,10 @@ func _initialize() -> void:
 			"--ab-rounds": ab_rounds = maxi(1, int(v)); i += 1
 			"--census": census = Array(v.split(",")); i += 1
 			"--scales": scales = Array(v.split(",", false)).map(func(x): return float(x)); i += 1
+			"--modes": modes = Array(v.split(",", false)); i += 1
+			"--mode-frames": mode_frames = int(v); i += 1
 			"--part-times": part_times = int(v); i += 1
+			"--part-coarser": part_coarser = int(v); i += 1
 			"--details": details = Array(v.split(",", false)).map(func(x): return float(x)); i += 1
 			"--school-t": school_t = float(v); i += 1
 		i += 1
@@ -148,7 +158,7 @@ func _run(main) -> void:
 			"driver": RenderingServer.get_video_adapter_api_version(), "godot": Engine.get_version_info().string},
 		"window": [root.size.x, root.size.y], "render_size": [root.content_scale_size.x, root.content_scale_size.y] if root.content_scale_mode == Window.CONTENT_SCALE_MODE_VIEWPORT else [root.size.x, root.size.y], "render_scale": root.scaling_3d_scale, "fullscreen": DisplayServer.window_get_mode() >= DisplayServer.WINDOW_MODE_FULLSCREEN, "screen": [DisplayServer.screen_get_size().x, DisplayServer.screen_get_size().y], "vsync": "off", "settle_s": settle_s, "measure_s": measure_s, "school_t": school_t,
 		"fault": fault, "label": run_label, "base_state": base_state, "missing_assets": lvl.missing_assets,
-		"stations": [], "toggles": [], "scales": [], "parts": [],
+		"stations": [], "toggles": [], "scales": [], "modes": [], "parts": [],
 	}
 	var by_name := {}
 	for st in cfg.stations:
@@ -162,7 +172,8 @@ func _run(main) -> void:
 		for j in mini(pk.size(), 12): print("PASS %-24s %-48s %6.2f ms" % [st.name, pk[j], r.gpu_passes[pk[j]]])
 		_save()
 		if not scales.is_empty(): await _scale_sweep(st, r)
-		if part_times > 0 or not details.is_empty(): await _part_times(st)
+		if not modes.is_empty(): await _mode_sweep(st)
+		if part_times > 0 or part_coarser > 0 or not details.is_empty(): await _part_times(st)
 	if do_toggles:
 		var skip: Array = cfg.get("skip_toggles", [])
 		for sn in cfg.get("toggle_stations", []):
@@ -183,7 +194,7 @@ func _run(main) -> void:
 				var b := _mean_rows(bases); var r := _mean_rows(flips)
 				var row := {"station": sn, "toggle": t, "default_on": was, "flipped_to": not was, "ab_rounds": ab_rounds,
 					"base_mean_ms": b.mean_ms, "flipped_mean_ms": r.mean_ms, "base_gpu_ms": b.gpu_ms, "flipped_gpu_ms": r.gpu_ms,
-					"base_spread_ms": b.spread_ms, "flipped_spread_ms": r.spread_ms,
+					"base_spread_ms": b.spread_ms, "flipped_spread_ms": r.spread_ms, "base_slow_fast": [b.slow_ms, b.fast_ms], "flipped_slow_fast": [r.slow_ms, r.fast_ms],
 					"cost_ms": (b.mean_ms - r.mean_ms) if was else (r.mean_ms - b.mean_ms),
 					"gpu_cost_ms": (b.gpu_ms - r.gpu_ms) if was else (r.gpu_ms - b.gpu_ms),
 					"base_p95_ms": b.p95_ms, "flipped_p95_ms": r.p95_ms, "flipped_worst_ms": r.worst_ms}
@@ -195,7 +206,7 @@ func _run(main) -> void:
 					if absf(dv) >= 0.05: pd[k] = snappedf(dv, 0.01)
 				row["pass_cost_ms"] = pd
 				results.toggles.append(row)
-				print("TOGGLE %-20s %-9s %s: %6.1f -> %6.1f ms (cost %+.1f ms, gpu %+.1f; base spread %.1f)" % [sn, t, "off" if was else "on", b.mean_ms, r.mean_ms, row.cost_ms, row.gpu_cost_ms, b.spread_ms])
+				print("TOGGLE %-20s %-9s %s: %6.1f -> %6.1f ms (cost %+.1f ms, gpu %+.1f; base spread %.1f) slow/fast frames %.0f/%.0f -> %.0f/%.0f" % [sn, t, "off" if was else "on", b.mean_ms, r.mean_ms, row.cost_ms, row.gpu_cost_ms, b.spread_ms, b.slow_ms, b.fast_ms, r.slow_ms, r.fast_ms])
 				_save()
 	lvl.apply_state(base_state)
 	results["finished_utc"] = Time.get_datetime_string_from_system(true)
@@ -217,19 +228,39 @@ func _scale_sweep(st: Dictionary, first: Dictionary) -> void:
 		print("SCALE %-20s %.2f: %6.1f ms, at %.2f: %6.1f ms (spread %.1f)" % [st.name, own, b.mean_ms, sc, r.mean_ms, b.spread_ms])
 		before = after; _save()
 
-## --part-times and --details: [name, set it, undo it] one after another, each timed between two runs of the untouched view
+## --modes: the station again with other enlargers and sizes
+func _mode_sweep(st: Dictionary) -> void:
+	var own := [root.scaling_3d_mode, root.scaling_3d_scale, root.use_taa, root.screen_space_aa]; lvl.set_toggle("game_steps", false)      # the game stands still, so every picture is of the same moment and lies dot for dot on the next (moving pictures: tools/clean_film.sh)
+	var before := await _station(st, false, toggle_measure_s, false); for k in mode_frames: _aim(lvl.game.cam, st); await process_frame
+	root.get_texture().get_image().save_png(out.path_join("%s_today.png" % st.name))
+	var put := func(m: int, sc: float, taa: bool, edges: int) -> void: root.scaling_3d_mode = m; root.scaling_3d_scale = sc; root.use_taa = taa; root.screen_space_aa = edges as Viewport.ScreenSpaceAA; lvl.mesh_detail()
+	for md: String in modes:
+		var smaa := md.get_slice(":", 2) == "smaa"; var sc := float(md.get_slice(":", 1)); var m := TestLevel.upscaler_of(md.get_slice(":", 0)); var what := md.get_slice(":", 0) + ("_smaa" if smaa else "")
+		if m < 0: print("MODE %-20s %s: not on this machine" % [st.name, what]); results.modes.append({"station": st.name, "mode": what, "scale": sc, "missing": true}); continue
+		put.call(m, sc, TestLevel.needs_taa(m), Viewport.SCREEN_SPACE_AA_SMAA if smaa else own[3]); var r := await _station(st, false, toggle_measure_s, false)
+		for k in mode_frames: _aim(lvl.game.cam, st); await process_frame      # FSR 2 builds its edges over about 45 frames: the picture is taken when they are whole
+		root.get_texture().get_image().save_png(out.path_join("%s_%s_%.2f.png" % [st.name, what, sc]))
+		put.callv(own); var after := await _station(st, false, toggle_measure_s, false); var b := _mean_rows([before, after])
+		results.modes.append({"station": st.name, "mode": what, "scale": sc, "own_ms": b.mean_ms, "ms": r.mean_ms, "own_spread_ms": b.spread_ms, "p95_ms": r.p95_ms, "gpu_ms": r.gpu_ms, "eye": var_to_str(root.get_camera_3d().global_position), "passes": r.get("gpu_passes", {}), "main_tris": r.geometry.main_tris})
+		print("MODE %-20s %s %.2f: %6.1f ms, today's %6.1f ms (spread %.1f)" % [st.name, what, sc, r.mean_ms, b.mean_ms, b.spread_ms])
+		before = after; _save()
+	lvl.set_toggle("game_steps", true)
+
+## --part-times, --part-coarser and --details: [name, set it, undo it] one after another, each timed between two runs of the untouched view
 func _part_times(st: Dictionary) -> void:
 	var tests := []; var own: float = root.mesh_lod_threshold
 	for d: float in details: tests.append(["mesh levels %.0f times coarser" % d, func(): root.mesh_lod_threshold = own * d, func(): root.mesh_lod_threshold = own])
-	if part_times > 0:
+	if part_times > 0 or part_coarser > 0:
 		var gs := PartGroups.collect(root); var heavy := gs.keys()
 		heavy.sort_custom(func(a, b): return PartGroups.weight[a] > PartGroups.weight[b])
 		var whole := {"all reef colonies": [], "all of the dress": []}
 		for g: String in heavy:
 			if g.begins_with("reef "): whole["all reef colonies"].append_array(gs[g])
 			elif g.begins_with("dress ") or g.begins_with("rock heads"): whole["all of the dress"].append_array(gs[g])
-		for w in whole: gs[w] = whole[w]
-		for g in whole.keys() + heavy.slice(0, part_times): tests.append([g, PartGroups.show.bind(gs[g], false), PartGroups.show.bind(gs[g], true)])
+		for g in heavy.slice(0, part_coarser): tests.append([g + ", levels 4 times coarser", PartGroups.coarser.bind(gs[g], 4.0), PartGroups.coarser.bind(gs[g], 1.0)])
+		if part_times > 0:
+			for w in whole: gs[w] = whole[w]
+			for g in whole.keys() + heavy.slice(0, part_times): tests.append([g, PartGroups.show.bind(gs[g], false), PartGroups.show.bind(gs[g], true)])
 	var before := await _station(st, false, toggle_measure_s, false)
 	for t in tests:
 		var bases := [before]; var offs := []
@@ -255,13 +286,22 @@ func _save() -> void:
 
 ## The mean of several timed runs of one view, and how far apart their means are (max - min: the noise floor of a cost).
 static func _mean_rows(rows: Array) -> Dictionary:
-	var m := {"mean_ms": 0.0, "gpu_ms": 0.0, "p95_ms": 0.0, "worst_ms": 0.0}
+	var m := {"mean_ms": 0.0, "gpu_ms": 0.0, "p95_ms": 0.0, "worst_ms": 0.0, "slow_ms": 0.0, "fast_ms": 0.0}
 	var lo := INF; var hi := -INF
 	for r in rows:
 		for k in m: m[k] += float(r[k]) / rows.size()
 		lo = minf(lo, r.mean_ms); hi = maxf(hi, r.mean_ms)
 	m["spread_ms"] = hi - lo
 	return m
+
+## What is drawn every second frame (the water's mirror, SeaMirror.EVERY 2) makes slow and fast frames take turns, which the eye sees as stutter and
+## a mean hides: the medians of the odd and of the even frames, the larger as slow_ms, the other as fast_ms (equal when nothing takes turns).
+static func _two_beat(ms: Array) -> Dictionary:
+	var ab := [[], []]
+	for i in ms.size(): ab[i % 2].append(ms[i])
+	var med := func(a: Array) -> float: a.sort(); return a[a.size() / 2] if not a.is_empty() else 0.0
+	var x: float = med.call(ab[0]); var y: float = med.call(ab[1])
+	return {"slow_ms": maxf(x, y), "fast_ms": minf(x, y)}
 
 ## the mean per-pass GPU ms over several timed runs (empty without GPU timestamps)
 static func _mean_passes(rows: Array) -> Dictionary:
@@ -327,6 +367,7 @@ func _station(st: Dictionary, shot: bool, secs := -1.0, retp := true) -> Diction
 		"image": {"white_frac": 0.0, "mean_luma": 0.0}, "shot": "", "viewport": [root.size.x, root.size.y],
 		"resized": root.size != _size0,
 	}
+	r.merge(_two_beat(ms))
 	for k in phase: r.phase_ms[k] = phase[k] / N
 	# per-pass GPU ms (Godot's own render timestamps; needs --gpu-profile, and a driver with GPU timestamps: Vulkan, which on a
 	# Mac is MoltenVK; Godot's native Metal driver returns zeros, so there this stays empty and gpu_ms reads 0)

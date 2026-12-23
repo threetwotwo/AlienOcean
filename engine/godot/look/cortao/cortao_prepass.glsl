@@ -11,7 +11,8 @@ layout(push_constant, std430) uniform CORTAOPrepassPushUniforms { CORTAOPrepassP
 layout(set = 0, binding = 0) uniform sampler2D depthBuffer;
 layout(set = 0, binding = 1) uniform sampler2D normalBuffer;
 layout(r32ui, set = 0, binding = 2) uniform restrict writeonly uimage2D packedDataBufferMipmaps[8];
-// shape normals (Godot wrapper addition): unproj = CORTAO's unprojectParams, inv_res = 1 / resolution, flags.x 1 = normals from depth
+// shape normals (Godot wrapper addition): unproj = CORTAO's unprojectParams, inv_res = 1 / resolution, flags.x 1 = normals from depth, flags.y 1 = no
+// normal_roughness buffer to orient them by (23 Dec 2026): what the eye sees faces the eye, so the eye's side is the outer side
 layout(set = 0, binding = 3, std140) uniform ShapeParams { vec4 unproj; vec4 inv_res; vec4 flags; } G;
 layout(rgba16f, set = 0, binding = 4) uniform restrict writeonly image2D shapeNormal;   // the normal the main pass uses
 
@@ -27,7 +28,7 @@ vec3 view_pos(ivec2 p) {
 // the materials' fine detail (sand ripples, grain): fed to CORTAO it turns every pixel's ray hemisphere a different way and the
 // shadow comes out speckled (key frame 28 Nov: grain 3.47 vs SSAO 3.05 on the table coral's shadow).
 vec3 cortao_loadNormal(ivec2 p) {
-	vec3 nb = normalize(texelFetch(normalBuffer, p, 0).xyz * 2.0 - 1.0);
+	vec3 nb = G.flags.y > 0.5 ? normalize(-view_pos(p)) : normalize(texelFetch(normalBuffer, p, 0).xyz * 2.0 - 1.0);
 	vec3 n = nb;
 	if (G.flags.x > 0.5) {
 		vec3 c = view_pos(p);

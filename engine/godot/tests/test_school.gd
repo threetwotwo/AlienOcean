@@ -414,7 +414,7 @@ func _run() -> void:
 		for ln in FileAccess.get_file_as_string("res://fish/creature_school.gdshader").split("\n"): slots += int(ln.begins_with("varying "))
 		var A: Color = got.ahead; var R: Color = got.right; var N: Color = got.none
 		_add("S35", "eyes follow a target: both when it is ahead, only the near side's eye when it is beside, small glances when there is none", A.r > 0.95 and A.b > 0.95 and R.r > 0.5 and R.g > 0.25 and
-			absf(R.b) < 0.01 and Vector2(N.r, N.g).length() < 0.7 and h.tex.get_height() == Hm.SETS * Hm.ROWS and eyes >= 1 and others == 0 and slots <= 11,
+			absf(R.b) < 0.01 and Vector2(N.r, N.g).length() < 0.7 and h.tex.get_height() == Hm.ALL_ROWS and eyes >= 1 and others == 0 and slots <= 11,
 			{"ahead": str(A), "right": str(R), "none": str(N), "eye_surfaces": eyes, "varyings": slots})
 	# S38 (23 Dec, muscle layer step 3): the side fins of a fish without a skeleton. At a cruise they lie along the body and flick no further than the maker's own
 	# clip; a hanging fish rows, left and right in turn; a startled one claps them shut within half a second and opens them again; no jump from one picture to the
@@ -428,7 +428,7 @@ func _run() -> void:
 		var al38 := PackedFloat64Array(); al38.resize(8); al38[2] = 1.0
 		for f in 30: h38.advance(1.0 / 60.0, al38)
 		var shut38 := h38.fins(2, 0.2, 0.0).r; var other38 := h38.fins(3, 0.2, 0.0).r + h38.fins(3, 0.2, 0.0).g
-		for f in 150: h38.advance(1.0 / 60.0)
+		for f in 600: h38.advance(1.0 / 60.0)      # (since 23 Dec a startled fish stays on guard some seconds, fins half tucked, before it is calm again)
 		var open38 := h38.fins(2, 0.2, 0.0).r + h38.fins(2, 0.2, 0.0).g
 		_add("S38", "side fins: a cruise flicks within the clip, a hanging fish rows left and right in turn, a fright claps them shut and calm opens them, no jumps", most38 <= 1.0 and lift38 > 2.2 and lift38 < 3.2 and apart > 0.6 and jump38 < 0.15 and shut38 < 0.05 and other38 > 1.5 and open38 > 1.5,
 			{"cruise": snappedf(most38, 0.01), "row": snappedf(lift38, 0.01), "left_right": snappedf(apart, 0.01), "jump": snappedf(jump38, 0.001), "shut": snappedf(shut38, 0.001), "open": snappedf(open38, 0.01)})
@@ -478,6 +478,61 @@ func _run() -> void:
 			var t0: Texture2D = fins_of.call(ms[0]).get_shader_parameter("albedo_tex"); var t3: Texture2D = fins_of.call(ms[3]).get_shader_parameter("albedo_tex")
 			seen40[sp] = "%d px near, %d px in the school" % [t3.get_width(), t0.get_width()]; ok40 = ok40 and own.call(ms[3]) and not own.call(ms[0]) and fins_of.call(ms[1]) == fins_of.call(ms[2])
 		_add("S40", "the near level's fins are drawn with their own map, the school's three levels share theirs; planted: level 0's material on the near fins", ok40, seen40)
+	# S43 (23 Dec): the foot of muscle a fin stands on is lit as the skin beside it, its rays and web as a thin sheet. The near fish's fins say which is which (vertex colour R, maker
+	# fin_foot.flesh), and their material wears the skin's film, relief and folds' shade there. Lit as web all over, a side fin's muscle was a pale pad with a drawn edge.
+	# Planted: the same fins saying web all over; a fish whose fins were left with the old light
+	if _want("S43"):
+		var M43 := preload("res://fish/creature_school_mesh.gd"); var ok43 := true; var seen43 := {}
+		var flesh43 := func(col: PackedColorArray) -> Array:      # (share of the points that are flesh, share that is web)
+			var a := 0; var b := 0
+			for c in col: a += int(c.r > 0.97); b += int(c.r < 0.905)
+			return [snappedf(float(a) / maxi(col.size(), 1), 0.001), snappedf(float(b) / maxi(col.size(), 1), 0.001)]
+		var good43 := func(q: Array) -> bool: return q[0] > 0.12 and q[1] > 0.4
+		var lit43 := func(m, near: bool) -> bool:
+			return m.get_shader_parameter("fin_flesh") == 1.0 and (not near or (m.get_shader_parameter("mucus") == M43._NEAR.mucus and m.get_shader_parameter("relief_fill") == M43._NEAR.relief_fill and m.get_shader_parameter("ao_tex") is Texture2D))
+		for sp in ["lutjanus_kasmira_nemo", "caranx_melampygus_nemo", "amphiprion_ocellaris_nemo"]:
+			var ms: Array = M43.load_species(sp).get("meshes", []); if ms.size() < 4: ok43 = false; continue
+			for li in [0, 3]:
+				for k in ms[li].get_surface_count():
+					var m = ms[li].surface_get_material(k); if m.get_shader_parameter("fan_on") == null: continue
+					var q: Array = flesh43.call(ms[li].surface_get_arrays(k)[Mesh.ARRAY_COLOR]); ok43 = ok43 and lit43.call(m, li == 3) and (li == 0 or good43.call(q)); seen43["%s %d" % [sp, li]] = q
+		var web43 := PackedColorArray(); web43.resize(100); web43.fill(Color(0.9, 1, 1, 1)); var old43 := ShaderMaterial.new(); old43.shader = M43.SHADER
+		_add("S43", "a fin's foot of muscle is lit as skin, its rays as a thin sheet, near and in the school; planted: web all over, and a fin with the old light, are caught", ok43 and not good43.call(flesh43.call(web43)) and not lit43.call(old43, false), seen43)
+	# S45 (24 Dec): a fin is thin skin between solid rays. The map of a near fish's fins says where it is thin (alpha), and the sun behind comes through the skin at least three times
+	# as strongly as through a ray, a root or a black edge. Planted: the card it was (91 % solid all over, the root as bright as the skin), and an export that does not say.
+	if _want("S45"):
+		var M45 := preload("res://fish/creature_school_mesh.gd"); var ok45 := true; var seen45 := {}
+		var through45 := func(m: ShaderMaterial, a: float) -> float: return m.get_shader_parameter("fin_solid") + m.get_shader_parameter("membrane") * (1.0 - maxf(a, m.get_shader_parameter("fin_see_alpha_min")))
+		var fair45 := func(m: ShaderMaterial, solid: float, thin: float) -> bool: return m.get_shader_parameter("fin_solid") != null and through45.call(m, thin) > 3.0 * through45.call(m, solid)
+		for sp in ["lutjanus_kasmira_nemo", "caranx_melampygus_nemo", "amphiprion_ocellaris_nemo"]:
+			var ms: Array = M45.load_species(sp).get("meshes", []); if ms.size() < 4: ok45 = false; continue
+			for k in ms[3].get_surface_count():
+				var m: ShaderMaterial = ms[3].surface_get_material(k); if m.get_shader_parameter("fan_on") == null: continue
+				var im: Image = m.get_shader_parameter("albedo_tex").get_image(); if im.is_compressed(): im.decompress()
+				var al := []; for y in range(0, im.get_height(), 4): for x in range(0, im.get_width(), 4): var a := im.get_pixel(x, y).a; if a > 0.5: al.append(a)
+				al.sort(); var solid: float = al[int(0.95 * al.size())]; var thin: float = al[int(0.2 * al.size())]
+				ok45 = ok45 and fair45.call(m, solid, thin); seen45[sp] = [snappedf(solid, 0.01), snappedf(thin, 0.01), m.get_shader_parameter("fin_solid")]
+		var card45 := ShaderMaterial.new(); card45.shader = M45.SHADER; for k in {"fin_solid": 1.0, "membrane": 2.0, "fin_see_alpha_min": 0.62}: card45.set_shader_parameter(k, {"fin_solid": 1.0, "membrane": 2.0, "fin_see_alpha_min": 0.62}[k])
+		var thin45: ShaderMaterial = card45.duplicate(); for k in M45._THIN_FINS: thin45.set_shader_parameter(k, M45._THIN_FINS[k])
+		_add("S45", "light comes through a fin's thin skin at least three times as strongly as through its rays, root and black edges; planted: the card it was, in its map and in its light, is caught", ok45 and seen45.size() == 3 and not fair45.call(card45, 1.0, 0.7) and not fair45.call(thin45, 0.99, 0.91) and fair45.call(thin45, 1.0, 0.7), seen45)
+	# S41 (23 Dec, Gary "Fins need their bases too"): the back, belly and tail fins rise and fold. A fish at a cruise carries its spines low, a hanging or turning one has them up,
+	# a startled one lays them flat within a fifth of a second; what a mood asks for wins while it is asked for and lapses by itself; a fright beats a mood; nothing jumps.
+	# Planted: the same course with no spring in it (each picture takes the wanted pose at once) is caught as a jump
+	if _want("S41"):
+		var H41 := preload("res://fish/head_motion.gd"); var h41 := H41.new({"head_motion": {"drives": ["jaw", "throat", "cover", "skull"], "clips": {"startle": {"tempo": 1.0}}}}, 4); h41.hold_acts()
+		var none41 := PackedFloat64Array(); none41.resize(4); var fear41 := none41.duplicate(); fear41[1] = 1.0; var jump41 := 0.0; var want41 := 0.0; var got41 := {}; var was41 := h41.unpaired_now(1, 2.0); var w41 := was41
+		for part in [["cruise", 2.0, 0.0, 90, none41], ["turn", 2.0, 0.8, 90, none41], ["hang", 0.1, 0.0, 90, none41], ["mood", 0.1, 0.0, 60, none41], ["lapsed", 0.1, 0.0, 120, none41], ["fright", 0.1, 0.0, 12, fear41]]:
+			if part[0] == "mood": h41.unpaired(1, H41.RAISED, 0.5, 1.0, 0.9, 1.1)
+			for f in part[3]:
+				if part[0] == "fright": h41.unpaired(1, H41.RAISED, 0.0, 0.0, 0.0)
+				h41.advance(1.0 / 60.0, part[4]); var c41 := h41.unpaired_now(1, part[1], part[2])
+				if part[0] != "fright": jump41 = maxf(jump41, maxf(absf(c41.r - was41.r), absf(c41.b - was41.b)))
+				was41 = c41
+			got41[part[0]] = was41; var to41: Color = h41._ask[1] if part[0] == "mood" else h41._rest[1]; want41 = maxf(want41, absf(to41.b - w41.b)); w41 = to41
+		var still41 := h41.unpaired_now(2, 2.0); var ok41: bool = absf(got41.cruise.r - H41.FOLD_CRUISE.r) < 0.02 and absf(got41.turn.r) < 0.02 and absf(got41.hang.r - H41.FOLD_HANG.r) < 0.02 and got41.mood.r < H41.RAISED + 0.02 \
+			and absf(got41.mood.b - 1.0) < 0.02 and absf(got41.lapsed.b) < 0.02 and got41.fright.r > 0.95 and got41.fright.a > 0.75 and absf(still41.r) < 0.7
+		_add("S41", "fins rise and fold: low at a cruise, up in a turn and at rest, flat in a fright, a mood holds them and lapses, no jumps; planted: no spring", ok41 and jump41 < 0.08 and want41 > 0.08,
+			{"cruise": str(got41.cruise), "mood": str(got41.mood), "fright": str(got41.fright), "jump": snappedf(jump41, 0.001), "planted_jump": snappedf(want41, 0.01)})
 	# S36 (22 Dec, the dark cave): a school of light organs. Calm: most lamps on at any time, each fish in its own rhythm; hushed (she shines a lamp,
 	# or rushes): all dark within 2 s, not all in the same frame; calm again: back within 3 s. No lamp jumps: it turns out over some frames
 	if _want("S36"):
@@ -564,6 +619,34 @@ func _run() -> void:
 		_add("S42", "a bite sucks: food at 0.7 gapes is swallowed once with the mouth open, food at 2.2 gapes moves < 0.2 gapes and is left; jaw muscle > 0.5 as it shuts, < -0.3 wide open; planted flat sink and an export without a mouth caught",
 			near_.got.size() == 1 and near_.got[0][1] == 7 and near_.got[0][3] > 0.2 and off.got.is_empty() and off.moved < 0.2 and near_.pulls[1] > 0.5 and near_.pulls[0] < -0.3 and fell.call(3.0) > 3.0 and fell.call(1.0) < 1.1 and not h5.has_water(),
 			{"near": near_.got, "off_moved_gapes": off.moved, "pulls": near_.pulls})
+	# S44 (23 Dec, Gary "one of the few ways fish can emote"): a face has a reason (fish/acting.gd). Each reason brings its own mood and lets go of it; a second one is refused while the
+	# first is still felt, a fright never is; nothing jumps; a calm school feels nothing by itself; a fish too far off is left alone. Planted: a mood set without its spring jumps.
+	if _want("S44"):
+		var HM3 := load("res://fish/head_motion.gd"); var AC := load("res://fish/acting.gd"); var ck := {"tempo": 0.2, "jaw": [[0.0, 1.0, 2.0, 3.0, 0.4]], "cover": [[0.0, 1.0, 2.0, 3.0, 0.8]]}
+		var ex3 := {"body_length_m": 0.25, "head_motion": {"drives": ["jaw", "throat", "cover", "skull"], "clips": {"feed": ck, "yawn": ck, "startle": ck, "threat": ck}, "reach_deg": {"skull": 10.0}}}
+		var felt := {}; var worst := 0.0; var back := true; var refused := true; var ends := {}; var stand := {}; var coil := Vector2.ZERO; var lids := 0.0
+		for why in AC.REASONS:
+			var h = HM3.new(ex3, 1); h.hold_acts(); var ok: bool = h.show(0, why, 1.0, Vector3(0.5, 0, 1)); var was: Color = h.now(0); var wb: Vector3 = h.mood.body(0); var peak := Vector3.ZERO; var top := Color(0, 0, 0, 0)
+			if ok and why != "fright": h.show(0, "rival" if why != "rival" else "ask"); refused = refused and h.mood.feels(0) == AC.REASONS[why].mood
+			felt[why] = h.mood.feels(0)
+			for f in 60 * 20:
+				h.advance(1.0 / 60.0); var c: Color = h.now(0); var b: Vector3 = h.mood.body(0)
+				if h.doing(0) == "" and h.bite_in(0) == INF: worst = maxf(worst, maxf(absf(c.r - was.r), absf(c.b - was.b))); 
+				if why == "fright": coil = Vector2(minf(coil.x, h.mood.bend(0)), maxf(coil.y, h.mood.bend(0)))
+				if f == 60 and why == "rest": lids = h._gaze[0].y
+				if f == 30 or f == 120: stand[why + str(f)] = h.unpaired_now(0, 0.1)
+				worst = maxf(worst, (b - wb).length() / 60.0); was = c; wb = b; peak = peak.max(b.abs()); top = Color(maxf(top.r, c.r), maxf(top.g, c.g), maxf(top.b, c.b))
+			ends[why] = [snappedf(peak.x, 0.1), snappedf(peak.y, 0.1), snappedf(peak.z, 0.1), snappedf(top.r, 0.01), snappedf(top.b, 0.01)]; back = back and h.mood.feels(0) == "" and h.mood.body(0) == Vector3.ZERO
+		var h6 = HM3.new(ex3, 40, 3); var alone := true
+		for f in 60 * 30: h6.advance(1.0 / 60.0); alone = alone and h6.mood.feeling().is_empty()
+		h6.close.resize(40); var far_off: bool = not h6.show(5, "her"); h6.close[5] = 1; far_off = far_off and h6.show(5, "her")
+		h6.show(5, "fright"); var scared: bool = h6.mood.feels(5) == "wary"; h6.calm(5); for f in 180: h6.advance(1.0 / 60.0)
+		var let_go: bool = h6.mood.feels(5) == ""; h6.close.fill(1); for i in 40: h6.show(i, "rest")
+		var t0 := Time.get_ticks_usec(); for f in 60: h6.mood.step(h6, 1.0 / 60.0)
+		var ms := (Time.get_ticks_usec() - t0) / 60000.0; var jump := absf(float(AC.MOODS.threat[AC.COVER]) - float(AC.CALM[AC.COVER]))
+		_add("S44", "a face has a reason: each brings its own mood and lets go of it within 20 s, a second is refused while the first is felt, a fright is not; the back fin stands in a threat, lies flat at rest and in a fright's first moment, and is up again on guard; the eyes sink within a second at rest; a fright coils the body away and kicks it back; no step of face or body over 0.35 a frame (a cough is that quick); a calm school feels nothing by itself, a far fish is left alone; <= 12 fish feel at once",
+			felt.values().all(func(m): return m != "") and felt.rival == "threat" and felt.fright == "wary" and felt.rest == "sleepy" and back and refused and worst < 0.35 and stand.rival120.r < -0.1 and stand.rest120.r > 0.9 and stand.fright30.r > 0.8 and stand.fright120.r < 0.3 and lids < -0.3 and coil.x < -1.5 and coil.y > 1.0 and alone and far_off and scared and let_go and h6.mood.feeling().size() == AC.MOST and jump > 0.35,
+			{"worst_step": worst, "peaks_yaw_pitch_roll_jaw_cover": ends, "ms_12_fish": ms, "eyes_at_rest": lids, "spines": [stand.rival120.r, stand.rest120.r, stand.fright30.r, stand.fright120.r], "refused": refused, "back": back, "alone": alone, "far": far_off, "let_go": let_go})
 	# S32 (22 Dec): Godot 4 hands shaders a projection whose y scale is NEGATIVE (the picture is stored upside down). A size on screen read from it
 	# without abs() is negative: from 14 to 22 Dec the fish shader took every fish, at 25 cm too, for a speck (blurred coat, flat mirror, white side
 	# fins, brown back). No shader may read it bare. Planted: a bare read is caught, a guarded one and a comment are not.

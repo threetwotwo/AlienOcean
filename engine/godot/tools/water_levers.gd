@@ -5,7 +5,7 @@
 extends RefCounted
 class_name WaterLevers
 
-const SHORT := {"ufar": "water_under_far", "unear": "water_under_near", "uedge": "water_under_edge", "ufold": "water_under_fold", "ulp": "water_under_lp", "exact": "water_glow_exact", "aos": "reef_ao_share", "mirror": "water_mirror_fe", "mk": "water_mirror_k", "ucalm": "water_under_calm", "ufac": "water_under_facets", "unet": "water_under_net", "usand": "water_under_sand", "uhue": "water_under_hue"}
+const SHORT := {"ufar": "water_under_far", "unear": "water_under_near", "uedge": "water_under_edge", "ufold": "water_under_fold", "ulp": "water_under_lp", "exact": "water_glow_exact", "aos": "reef_ao_share", "aown": "reef_ao_own", "mirror": "water_mirror_fe", "mk": "water_mirror_k", "ucalm": "water_under_calm", "ufac": "water_under_facets", "unet": "water_under_net", "usand": "water_under_sand", "uhue": "water_under_hue"}
 ## the look of main 97b6c1f, before the lagoon's water and light were redone (the same as AO_LAGOON_LIGHT=0)
 const BEFORE := {"planar": 0.0, "reef": 0.0, "rwat": 0.0, "silt": 0.0, "far": 1.0, "tint": 1.0, "scat": 0.8, "red": 0.0, "exact": 0.0, "ufar": 0.35, "unear": 0.45, "uedge": 1.0, "ufold": 0.0, "ulp": 0.0, "mirror": 1.0, "wide": 0.0, "shade": 0.0, "sunlin": 0.0,
 	"mk": 1.0, "ucalm": 0.0, "ufac": 0.0, "unet": 0.0, "usand": 1.0, "uhue": 0.0, "lens": 0.0, "con": 1.25, "sat": 1.02, "warm": 1.0, "sglow": 1.0, "sunev": 0.55, "net": -0.25, "netd": 24.0, "sbase": 1.0, "swave": 0.0, "sgain": 0.0,
@@ -43,6 +43,8 @@ func use(variants: Array, i: int) -> void:
 
 func read(k: String) -> float:
 	match k:
+		"hour": return wr.hours
+		"yaw": return float(SunMap.level.get("turn", wr.noon_yaw))
 		"scat": return wr.scat_k
 		"cdom": return wr.cdom
 		"red": return WorldRoot.of_level("red", WorldRoot.VIEW_RED)
@@ -56,6 +58,7 @@ func read(k: String) -> float:
 		"wind": return wr.sea_params().U10
 		"fetch": return wr.sea_params().fetch_km
 		"planar": return 1.0 if SeaMirror.SHOW else 0.0
+		"deband": return 1.0 if wr.get_viewport().use_debanding else 0.0
 		"gi": return 1.0 if wr.env.sdfgi_enabled else 0.0
 		"rwat": return WorldRoot.REEF_WATER
 		"sbase": return float(SunMap.level.get("base", 1.0))
@@ -104,12 +107,19 @@ func read(k: String) -> float:
 		"ssil": return 1.0 if wr.env.ssil_enabled else 0.0
 		"aor": return wr.cortao_fx.radius
 		"pan": return wr.light.directional_shadow_pancake_size
+	if k.begins_with("level."): return WorldRoot.of_level(k.substr(6), NAN)   # NAN = the level says nothing on it
 	k = SHORT.get(k, k)
 	if WorldRoot.UNDER.has(k): return WorldRoot.UNDER[k][0]
 	return _now.get(k, WorldRoot.global_start.get(k, 0.0))
 
 func put(k: String, v: float) -> void:
+	if k.begins_with("level."):   # level.neutral=18: a level's own setting by its own name (WorldRoot.LEVEL_WATER)
+		if is_nan(v): WorldRoot.level_water.erase(k.substr(6))
+		else: WorldRoot.level_water[k.substr(6)] = v
+		WorldRoot.level_water["id"] = hash(WorldRoot.level_water.duplicate()); return
 	match k:
+		"hour": wr.hours = v
+		"yaw": wr.noon_yaw = v; SunMap.level.erase("turn")   # which way the place lies: degrees it is turned under the sun
 		"scat": wr.scat_k = v
 		"cdom": wr.cdom = v
 		"red": WorldRoot.VIEW_RED = v; WorldRoot.level_water.erase("red")
@@ -123,6 +133,7 @@ func put(k: String, v: float) -> void:
 		"wind": WorldRoot.level_water["wind"] = v; _sea()
 		"fetch": WorldRoot.level_water["fetch"] = v; _sea()
 		"planar": SeaMirror.SHOW = v > 0.5
+		"deband": wr.get_viewport().use_debanding = v > 0.5
 		"gi": wr.env.sdfgi_enabled = v > 0.5
 		"rred": WorldRoot.REEF_RED = v; if wr.reef_light: wr.reef_light.again()
 		"sbase": SunMap.level["base"] = v
