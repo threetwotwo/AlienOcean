@@ -9,7 +9,7 @@ from PIL import Image, ImageDraw, ImageFont
 D, OUT = Path(sys.argv[1]), Path(sys.argv[2])
 SPOTS = sys.argv[3:] or ["keyframe_view:0.3,0.6", "keyframe_view:0.65,0.45", "garden_close:0.5,0.6"]
 W, H, BAR = 480, 360, 34
-NAMES = {"fsr": "FSR 1 + TAA", "fsr2": "FSR 2", "metalfx_temporal": "MetalFX (Apple)", "metalfx": "MetalFX flat + TAA"}
+NAMES = {"fsr": "FSR 1 + TAA", "fsr2": "FSR 2", "fsr2_smaa": "FSR 2 + SMAA", "metalfx_temporal": "MetalFX (Apple)", "metalfx": "MetalFX flat + TAA"}
 res = json.loads((D / "results.json").read_text())
 OUT.mkdir(parents=True, exist_ok=True)
 font = ImageFont.load_default(20)
@@ -19,7 +19,7 @@ for spot in SPOTS:
     rows = [r for r in res["modes"] if r["station"] == st and not r.get("missing")]
     if not rows: print("no pictures of", st); continue
     own = res["render_scale"] if "render_scale" in res else 0.42
-    cell = {("fsr", round(own, 2)): ("today", sum(r["own_ms"] for r in rows) / len(rows), D / f"{st}.png")}
+    cell = {("fsr", round(own, 2)): ("today", sum(r["own_ms"] for r in rows) / len(rows), next(f for f in (D / f"{st}_today.png", D / f"{st}.png") if f.exists()))}
     for r in rows: cell[(r["mode"], round(r["scale"], 2))] = ("", r["ms"], D / f"{st}_{r['mode']}_{r['scale']:.2f}.png")
     kinds = [k for k in NAMES if any(c[0] == k for c in cell)]; sizes = sorted({c[1] for c in cell})
     sheet = Image.new("RGB", (W * len(sizes), (H + BAR) * len(kinds)), "black"); dr = ImageDraw.Draw(sheet)
