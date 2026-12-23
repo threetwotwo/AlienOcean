@@ -4,6 +4,13 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## The anemone's foot is a body: folds, plum, and the shade of its own crown (23 Dec, key frame thread)
+- The garden lead: every judge named the big anemone's foot, "a flat crimson blob, like cut plastic". Three causes, all in the builder: the wall was a plain smooth drum; its shade was a painted ramp that knew nothing of the arms; and the shader lit every part of it to at least a third.
+- creatures/soft/soft_life.py 0.4.0: the wall lies in soft folds (13 round the disc, no two alike), the light on each place of it is worked out by 40 rays through the crown of arms above, the arms at the margin hang out over the edge, and the paint is plum, not crimson. Same for the long-armed anemone.
+- The darkest quarter of the foot in the game's water, Lab: 25, 45, 1 before, 11, 17, -11 now. In the Blender garden 15, 11, -10. The arms, and the other soft bodies, are as they were (SoftLife KINDS `wall`, only on the two anemones).
+- Triangles: 39,964 / 5,664 / 906, right before the lens 87,360. test_soft_life 0.3.0 now also measures the foot's shade, the folds and the margin's arms: 108 pass. tools/soft_shot.gd has a camera `foot`.
+- Supersedes the anemone files soft_v2_dec22 (kept; new ones in soft_v4_dec23).
+
 ## The garden stage draws her single hairs, and what swims stays out of the reef light's map (23 Dec, key frame lead)
 - tools/keyframe_stage.gd: pieces named strands* wear girl_hair.gdshader and throw their own shadow; the clear dome over her iris (cornea).
 - The picture's fish are marked as movers (SeaFloorMap.mark_mover), as in the game. Frozen into the sea floor map each was a roof over the reef's light and left a stale print on the floor.
