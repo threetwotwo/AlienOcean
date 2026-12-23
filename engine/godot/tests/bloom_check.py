@@ -33,5 +33,6 @@ say("B14", sum(0 <= x <= 1 for x in q) >= 0.8 * len(q), f"the brightest closed t
 if G:
     acts = {w: sorted({str(x[2]) for x in G[w]["events"] if x[1] == "clip"}) for w in G}; say("B10", len(acts["calm"]) >= 3 and len(acts["rushed"]) <= 1, f"filmed calm {acts['calm']}; rushed {acts['rushed']}")
     say("B11", all(g["plug_ms"] < 1.0 for g in G.values()), f"the level's animals take {max(g['plug_ms'] for g in G.values()):.2f} ms a tick (the bloom alone {max(r['ms'] for r in C):.2f})")
+    say("Y1b", G["calm"]["saw"] and not G["rushed"]["saw"], f"she saw them let go: resting {G['calm']['saw']}, tearing through {G['rushed']['saw']} (so a young tree will stand there only after the first)")
     o = max(g["off"] for g in G.values()); say("B12", o <= 0.1, f"the drawn giant is where its brain is, to {o:.2f} m")
 print("ALL PASS" if not bad else f"{bad} FAILED"); sys.exit(bad > 0)

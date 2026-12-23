@@ -49,7 +49,7 @@ rows=[]; r2=lambda v:round(float(v),2)
 for x,y,n,a,r in G: rows.append([n,[x,y,r2(sand(x,y)[0]-.05)],1,a,0,n]); raw(SRC+'/gi/n_%s.npz'%n,[n]); raw(SRC+'/gi/c_%s.npz'%n,[n+'_shade',n+'_col'])
 for k,(x,y,n,s_,a) in enumerate(trees): rows.append([n,[r2(x),r2(y),r2(sand(x,y)[0]-.1*s_-.1)],round(s_,3),round(a,1),int(rng.integers(0,6)),''])
 for n in sorted({t[2] for t in trees}): raw(SRC+'/wood/%s.npz'%n,[n]); raw(SRC+'/wood/c%s.npz'%n[1:],[n+'_shade',n+'_col'])
-raw(SRC+'/gi/n_sapling.npz',['sapling']); SAP=(-7.1,5.9)      # in the lit sand, a stride from the stump
+raw(SRC+'/gi/n_sapling.npz',['sapling']); SAP=(-5.8,6.9)      # in the lit sand, a stride from the stump's foot (nearer, its flare covers a small one)
 # ---- what lives on the feet: small corals of the reef library in families of one kind and colour, on old wood and between the roots, thick at the giants, thin elsewhere; never in a door, a den or on her way
 LIB=json.load(open(os.path.join(HERE,'assets','world','reef','lib_kit','library.json')))['meshes']; HAVE={f.rsplit('_l',1)[0] for f in os.listdir(os.path.join(HERE,'assets','world','reef','lib_kit','meshes'))}; BY={}
 for k_,e in LIB.items():

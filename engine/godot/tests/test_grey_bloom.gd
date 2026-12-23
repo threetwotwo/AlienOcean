@@ -57,7 +57,7 @@ func _row() -> Array:
 
 func _finish() -> void:
 	if _over: return
-	super._finish(); var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(out_path)); d.off = off; d.acts = _bloom().bloom.events; var f := FileAccess.open(out_path, FileAccess.WRITE); f.store_string(JSON.stringify(d)); f.close()
+	super._finish(); var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(out_path)); d.off = off; d.acts = _bloom().bloom.events; d.saw = g.level.plugs.filter(func(n): return is_instance_valid(n) and n.get("young") != null)[0].young.seen; var f := FileAccess.open(out_path, FileAccess.WRITE); f.store_string(JSON.stringify(d)); f.close()
 
 ## ---- the second camera, for films ----
 var lens: Camera3D; var _la := Vector3.ZERO; var _lp := Vector3.ZERO; var _lt = null
