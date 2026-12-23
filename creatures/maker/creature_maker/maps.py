@@ -210,6 +210,15 @@ def raster(faces, fuv, V, VN, res):
     return Pm, Nm, Tm, Fm
 
 
+def sunk_shade(faces, uvs, n, sink, res, least):
+    """occlusion in the faces round the cage's sunk vertices (a nostril's floor, the pit of the mouth's corner), as a share of the baked one, per texel:
+    `least` at the floor, 1 where the skin comes up again. (One share over whole faces ringed the mouth's corner with a dark hard-edged triangle:
+    seen in the game's light, 23 Dec.) n: how many vertices the cage has."""
+    deep = np.zeros((n, 3)); deep[sorted(sink)] = 1.0; up = np.tile([0.0, 0.0, 1.0], (n, 1))
+    w = np.clip(np.nan_to_num(raster(faces, uvs, deep, up, res)[0][..., 0]), 0, 1)
+    return 1 - (1 - least) * w * w * (3 - 2 * w)
+
+
 def dilate(A, M, n=12):
     A = A.copy(); M = M.copy()
     for _ in range(n):
@@ -513,8 +522,11 @@ def bake_body(B, uvr, res, out, fins=None):
         if LK: ao_style.soften(PA['grown'], G, nb, P)      # style marks: a soft edge (ao_style.py nemo marks)
         SK = LK and LK.get('skin')
         if SK:      # the pigment sits in the scales: a mark's border steps from scale to scale (coat/skin.py)
-            at_ = skin.seat(P, SID, amp0, SK['seat'])
-            for g in G:
+            seats = {}
+            for L, g in zip(PA['grown'], G):
+                w_ = float((L.get('prepattern') or {}).get('lines_edge') or 0)
+                if w_ not in seats: seats[w_] = skin.seat(P, SID, amp0, SK['seat'], w_)
+                at_ = seats[w_]
                 for k_ in ('core', 'ring'):
                     if g[k_] is not None: g[k_] = np.r_[skin.crisp(g[k_][:nb][at_], SK['crisp']), g[k_][nb:]]
         col_g = col.copy()
@@ -573,7 +585,7 @@ def bake_body(B, uvr, res, out, fins=None):
         z_ = lambda q: np.concatenate([np.c_[q, np.full(len(q), s_ * form.sec(np.clip(eye_[0], 0, XEND))[2] * 0.8)] for s_ in (1, -1)]); g_x = np.full(5, rec['gill_u'] + 0.01); c_g, a_g, _ = form.sec(g_x)
         roots = np.concatenate([z_(e_), z_(np.c_[g_x, c_g + a_g * np.linspace(-0.8, 0.7, 5)]), feet[::max(len(feet) // 60, 1)]])
         VE = skin.vessels(P, np.c_[xx_, yy_], roots, res)[M]; scaled = np.clip(amp0, 0, 1)
-        col = skin.layers(col, P, hs, SK, T_, blood, VE, SID, scaled, h0, skin.flesh(P, hs, eye_, rec['gill_u'], XEND, float(P[:, 0].min()))); np.save(os.path.join(out, 'skin_vein.npy'), VE.astype(np.float32))
+        col = skin.layers(col, P, hs, SK, T_, blood, VE, SID, scaled, h0, skin.flesh(P, hs, eye_, rec['gill_u'], XEND, float(P[:, 0].min())), cover=mark_cover); col = skin.margins(col, P, form.PLATES, eye_, SK); np.save(os.path.join(out, 'skin_vein.npy'), VE.astype(np.float32))
         if fins:      # the fins are the same skin: the back fin takes the back's deep end of the pigment, the anal fin the belly's
             Q_, (r_, c_i) = fin_points(fins, out)[2:]; at_ = os.path.join(out, 'fin_base.png'); fb = np.asarray(Image.open(at_).convert('RGBA'), float)[::-1] / 255.0
             q_ = fb[r_, c_i, :3]; q_ = np.where(q_ <= 0.04045, q_ / 12.92, ((q_ + 0.055) / 1.055) ** 2.4); q_ = skin.living(q_, Q_, np.clip(Q_[:, 1] / (1.6 * float(np.max(form.sec(np.linspace(0.1, XEND, 60))[1]))), -1, 1), dict(LK['skin'], drift=0.0))

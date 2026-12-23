@@ -176,7 +176,7 @@ for k in _inner: body.data.polygons[k].material_index = INT_IDX
 # the cage's sunk rows (C['sink']: the gap under a plate's edge, a nostril's floor) are forms of the cage's own that the dense
 # form does not have: a bake of the form over them would shade them shut. Their faces keep a flat tangent normal (the cage's
 # own shading) and stand in the shade of their depth (SINK_AO)
-SINK_AO = 0.55    # DEFAULT: occlusion in a sunk row's faces, as a share of the baked one (a gap 0.25 % SL deep under an edge: the thin dark line)
+SINK_AO = 0.55    # DEFAULT: occlusion on a sunk row's floor, as a share of the baked one (a gap 0.25 % SL deep under an edge: the thin dark line); it runs out up the walls (maps.sunk_shade)
 _snk = set(C.get('sink', [])); SUNK = [k for k, (f, t) in enumerate(zip(C['faces'], C['ftag'])) if t in ('body', 'eye', 'mouth') and _snk & set(f)]
 # ... and so are the walls under the plates' edges (C['walls'], cage/plates.edge): the cage stands the edge up EDGE_W 0.3 % SL wide,
 # the dense form cannot (its bevel is 0.4 to 1.1 % SL wide, checks FM2). Baked over the wall and the plate's flat top beside it the
@@ -194,7 +194,7 @@ _cav = set(v for f, t in zip(C['faces'], C['ftag']) if t == 'cavity' for v in f)
 ROLL = [k for k, (f, t) in enumerate(zip(C['faces'], C['ftag'])) if t in ('body', 'eye', 'mouth') and _cav & set(f)]
 if LINING or SUNK or WALL or ROLL:
     from scipy.ndimage import distance_transform_edt
-    from creature_maker.maps import raster
+    from creature_maker.maps import raster, sunk_shade
     _sk = [k for k, t in enumerate(C['ftag']) if t in ('body', 'eye', 'mouth', 'cap')]; _ln = set(LINING); _sn = set(SUNK) - _ln
     _F = raster([C['faces'][k] for k in _sk], [np.array(C['uv'][k]) for k in _sk], V, Z['VN'], RES)[3]     # face per texel, Blender's row order
     _lin = np.isin(_F, [i for i, k in enumerate(_sk) if k in _ln]); _src = (_F >= 0) & ~_lin
@@ -202,7 +202,8 @@ if LINING or SUNK or WALL or ROLL:
         _iy, _ix = distance_transform_edt(~_src, return_distances=False, return_indices=True)
         NB_[_lin] = (0.0, 0.0, 1.0); AO[_lin] = AO[_iy[_lin], _ix[_lin]]
     _sun = np.isin(_F, [i for i, k in enumerate(_sk) if k in _sn])
-    NB_[_sun] = (0.0, 0.0, 1.0); AO[_sun] = AO[_sun] * SINK_AO
+    NB_[_sun] = (0.0, 0.0, 1.0)
+    if _sn: AO = AO * sunk_shade([C['faces'][k] for k in SUNK if k in _sn], [np.array(C['uv'][k]) for k in SUNK if k in _sn], len(V), _snk, RES, SINK_AO)
     _wl = set(WALL) - _ln - _sn
     if _wl: NB_[np.isin(_F, [i for i, k in enumerate(_sk) if k in _wl])] = (0.0, 0.0, 1.0)
     _ro = [k for k in ROLL if k not in _ln and k not in _sn and k not in _wl]
@@ -286,25 +287,26 @@ fin_obs = {}
 FOOT_TURN = 0.4      # DEFAULT, ESTIMATE: a side fin's facing leaves the body's own over this share of its rays
 
 
-RAY_BARE = 0.7         # DEFAULT: how much of a rod's own roundness the skin over a side fin's ray leaves in its shading (1 to 1 with the web's facing at 1)
+RAY_BARE = 0.7         # DEFAULT: how much of a rod's own roundness the skin over a fin's ray leaves in its shading (1 to 1 with the web's facing at 1)
 
 
 def foot_normals(k, fv, f):
     """a side fin grows out of the flank: at its root it faces the way the skin there does and turns to its own facing over FOOT_TURN of its
     rays. Shaded as a flat card from its first row, the light changed in one line along the root: a leaf glued on (23 Dec). A fin on the midline
-    keeps its own (both its faces are seen, and the body's thins to a blade there). None: Blender's own."""
-    if not k.endswith(('_L', '_R')): return None
+    keeps its own (both its faces are seen, and the body's thins to a blade there). None: Blender's own (a far fish's fin on the midline)."""
+    n1 = f.get('cols', 0) * f.get('rows', 0); side = k.endswith(('_L', '_R')); near = 0 < n1 < len(fv)
+    if not side and not near: return None
     from scipy.spatial import cKDTree
     fv = np.asarray(fv, float); n = np.zeros_like(fv)
     for q in f['F']:
         for a, b, c in ((q[0], q[i], q[i + 1]) for i in range(1, len(q) - 1)):
             m = np.cross(fv[b] - fv[a], fv[c] - fv[a]); n[[a, b, c]] += m
     unit = lambda v: v / np.maximum(np.linalg.norm(v, axis=-1, keepdims=True), 1e-12); n = unit(n); n[~np.any(n, axis=1)] = (0, 0, 1.0 if k.endswith('_L') else -1.0)
-    n1 = f.get('cols', 0) * f.get('rows', 0)
-    if 0 < n1 < len(fv):      # a ray lies IN the fin's skin (near_fins.py): what shows of it is the skin drawn over it, so its light turns less than a bare rod's
-        w_ = n[:n1][cKDTree(fv[:n1]).query(fv[n1:])[1]]; n[n1:] = unit(RAY_BARE * n[n1:] + np.where((n[n1:] * w_).sum(-1, keepdims=True) > -0.15, 1.0, -1.0) * w_)
+    if near:      # a ray lies IN the fin's skin (near_fins.py): what shows of it is the skin drawn over it, so its light turns less than a bare rod's
+        w_ = n[:n1][cKDTree(fv[:n1]).query(fv[n1:])[1]]; n[n1:] = unit(RAY_BARE * n[n1:] + np.where((n[n1:] * w_).sum(-1, keepdims=True) < 0, -1, 1) * w_)
+    if not side: return n
     skin = np.array(sorted({v for q, t in zip(C['faces'], C['ftag']) if t == 'body' for v in q})); _, i = cKDTree(V[skin]).query(fv, k=6)
-    t = np.zeros(len(fv)); t[:len(f['T'])] = f['T']; t[len(f['T']):] = 1.0; w = np.clip(1 - t / FOOT_TURN, 0, 1); w = (w * w * (3 - 2 * w))[:, None]
+    t = np.zeros(len(fv)); T_ = f['T'] if f.get('free') is None else f['free']; t[:len(T_)] = T_; t[len(T_):] = 1.0; w = np.clip(1 - t / FOOT_TURN, 0, 1); w = (w * w * (3 - 2 * w))[:, None]
     return unit(n * (1 - w) + unit(Z['VN'][skin][i].mean(1)) * w)
 
 
@@ -680,7 +682,8 @@ for _t0 in tooth_obs:
 # ... and fins of its own (cage/near_fins.py): rods for rays, a slack web, spines that stand clear; bound and coloured as the card they are laid out on
 from creature_maker.cage import near_fins as NEARF
 _nfo = []
-for k, f in NEARF.build(C).items():
+_skin = np.array(sorted({v for q, t in zip(C['faces'], C['ftag']) if t == 'body' for v in q}))
+for k, f in NEARF.build(C, body=(V[_skin], Z['VN'][_skin])).items():
     _card = C['fins'][k]; _o = mesh_obj('finnear_' + k, f['V'], f['F'], [[f['UV'][i] for i in q] for q in f['F']], fin_m, normals=foot_normals(k, f['V'], f)); _nfo.append(_o)
     colour0(_o, f['S'] @ (1 - 0.85 * np.array(_card['T'])), *([f['S'] @ np.asarray(a_, float) for a_ in sway_of(C, k)] if _card.get('median') else ()))
     rigging.bind_groups(_o, rig, {n_: f['S'] @ np.asarray(w_, float) for n_, w_ in RIG.fin_groups(C, k).items()})

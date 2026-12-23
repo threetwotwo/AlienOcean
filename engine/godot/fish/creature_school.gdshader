@@ -390,6 +390,10 @@ uniform float who_blush = 1.0;
 const vec3 WHO_WARM = vec3(1.05, 0.92, 0.83);      // DEFAULT (art direction): one step warmer (green gives way most: a yellow coat has no blue to lose, it goes from lemon to orange)
 const vec3 WHO_ROSE = vec3(1.02, 0.80, 0.80), WHO_BRUISE = vec3(0.80, 0.80, 0.93);      // DEFAULT: a full blush and a full bruise, x the skin
 
+// skin paler than both the ground and the mark lies half way between them by its colour alone: a white chin between yellow and blue was read as half a stripe,
+// and a blue smear grew on it (23 Dec). How far a colour lies on the bright side of the line from ground to mark, squared
+const float WHO_PALE = 14.0;
+float who_pale(vec3 off) { float l = max(dot(off, vec3(0.57735)), 0.0); return l * l; }
 vec3 who_wave(vec3 p) {      // a slow endless field, -1 .. 1 an axis, no two places alike
 	return vec3(sin(p.x * 2.1 + 1.7 * sin(p.y * 1.3 + p.z)), sin(p.y * 2.3 + 1.6 * sin(p.z * 1.1 + p.x * 1.4)), sin(p.z * 1.9 + 1.8 * sin(p.x * 1.2 + p.y * 0.9)));
 }
@@ -486,7 +490,7 @@ void fragment() {
 	if (own) {
 		// its marks stronger or weaker: a pixel is as much of a mark as its colour lies on the way from the ground's to the mark's (what lies off that way, a pale belly, is neither)
 		vec3 way = who_mark - who_ground; float ww = dot(way, way);
-		if (ww > 1e-5) { vec3 d = col.rgb - who_ground; float k = clamp(dot(d, way) / ww, 0.0, 1.2); vec3 offw = d - k * way; float is_it = exp(-5.0 * dot(offw, offw) / ww), to = k;
+		if (ww > 1e-5) { vec3 d = col.rgb - who_ground; float k = clamp(dot(d, way) / ww, 0.0, 1.2); vec3 offw = d - k * way; float is_it = exp(-5.0 * dot(offw, offw) / ww - WHO_PALE * who_pale(offw) / ww), to = k;
 			// ... and wider here, thinner there, broken where it was thin already: the same map read about half a mark wide says how far a pixel is from the mark's edge,
 			// and the edge is moved. Only the strip between the old edge and the new one changes, so the skin's fine work stays as the map has it
 			if (who_half > 0.0 && who_uv.x != 0.0 && cl_small < 1.0) {
@@ -496,7 +500,10 @@ void fragment() {
 				w *= w > 0.0 ? smoothstep(0.10, 0.34, kb) : 1.0;      // (a mark grows from its own edge: a trace of blue on a cheek is no mark, it grew into a blotch)
 				float t = smoothstep(0.40, 0.60, kb + w);
 				to = w > 0.0 ? max(k, t * (1.0 - smoothstep(0.55, 0.75, kb))) : min(k, mix(k, t, smoothstep(0.15, 0.35, kb)));
-				is_it = max(is_it, exp(-5.0 * dot(b - kb * way, b - kb * way) / ww) * step(k, to));
+				vec3 offb = b - kb * way; float sure = exp(-5.0 * dot(offb, offb) / ww - WHO_PALE * who_pale(offb) / ww);
+				// (a pixel is of a mark where a mark lies round it: the shade along the gill cover's edge has a mark's colour half way and turned orange; the edge's
+				// own share is eased in, or where an edge stays put the two readings met in a hard line: the snapper's cheek, 23 Dec)
+				is_it = max(is_it * mix(sure * smoothstep(0.04, 0.18, kb), 1.0, cl_small), sure * smoothstep(0.0, 0.06, to - k));
 			}
 			col.rgb = max(col.rgb + way * is_it * (to - k + to * cl_gaze.y), 0.0); }
 		col.rgb *= mix(vec3(1.0), WHO_WARM, cl_gaze.x) * (1.0 + 0.12 * (2.0 * fract(cl_gaze.w * 7.31) - 1.0));
