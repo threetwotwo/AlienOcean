@@ -14,6 +14,10 @@ day the milestone was reached.
 - Nothing changes in a level that doesn't ask: all of these are off or at today's value, except the specks' light where a level has a sun map (the lagoon).
 - Tools: the stage's lever clock=<s> draws every version at the same moment of the sea; HDR=1 writes the light before the film, half floats, so films and mixes are tried in seconds. The stage draws at the size it is asked for (W, HH); it had always fallen back to 960 x 540. Tests: tests/test_level_light.gd, and tests/test_look_film.gd (the film on the screen against its own formula: 0.11 of 255 off at worst, no step where it fades in, the veil keeps all light), both in the nightly set.
 
+## Ripples and shell sand on the lagoon's floor (23 Dec, lagoon floor thread)
+- The lagoon's open sand gets low wave ripples across its swell, with fine pale shell in the hollows (tools/floor/lagoon_ripples.py, game_floor.py --ripples). None near rock, coral or grass. Pack lagoon_floor/v096_l051_ripples, supersedes v095_l051_p84.
+- A floor pack can bring its own sun slope gain (floor.json sand_slope, ground_surface slope_k) and the width of its shell tile; floor_lab.gd now draws each pack in its own sand.
+
 ## Reef: tube sponges with lips, soft corals of florets (23 Dec, reef thread)
 - tools/reef/kit/coral_kit.py: a tube's wall swells, narrows and carries soft ribs, its mouth has a rolled lip a little askew; a soft coral is solid clouds of small round florets on slimmer stems (after the locked garden picture); every small coral's tone wanders in soft patches along its paint ramp (`MOTTLE`).
 - Polyp relief on branches, fingers and plates is full to 1.4 m, was 0.9 (kit_export.py CUPS). Far levels of soft trees may lie further off their fine skin, because the florets live in the normals (kit_library.py ROUGH).
@@ -41,6 +45,15 @@ day the milestone was reached.
 - tools/floor/ripples.py grows low, rounded wave ripples as height: crests that fork, bend and wash out. A normal map can't do it here: the sun stands high under water, so painted relief changes the light by 2 to 3 % and fades out within 3 m.
 - tools/floor/garden_sand.py lays them on the garden key frame's ground, whose own relief was lost when the pack was thinned to 60,000 triangles. The file is in project files plans/look/keyframe_in_game/sand_dec23/. Tools only: no level changes.
 - Coarse shell sand gathers in the ripple hollows (garden_sand.py --lag, stage SAND=lag): the ground shader draws single pieces from one small tile (look/lag_grain.png, tools/floor/lag_grain.py) up close and the same share as an even tone past about 5 m. Off unless a mesh carries it: the game's own floor doesn't yet.
+
+## Rocks hold up close: skin 3 (23 Dec, rock thread; Gary 02:57Z: "rocks look unfinished, textures does not seem polished")
+- Cause in the garden picture: its seven Blender stones carried one colour every 3 to 13 cm and no maps, on the plain seabed shader. Cause in the lagoon: the coat was painted by one pattern and the relief came from another, and half of a rock's skin had no relief at all (tilt of the relief map, median: 0.0 degrees on the key rock, now 7.2).
+- tools/reef_rock/skin.py 0.1.0: what settles on a rock gives it both its colour and its relief. Rose and violet crusts are plates a few millimetres thick with a lobed, pale, raised edge that grow until they meet; turf is a felt of puffs; rust sponge sits under ledges, ribbed young corals on bare lit stone; the bare stone has cups and pores in runs, most where it is shaded. More of each rock is bare, calm stone than before.
+- tools/reef_rock/stone_in.py 0.1.0: a closed stone from Blender becomes a field and gets the same finish (stones_garden.json): same shape, same place (95 % of the old skin within 2 to 14 mm, finest where the camera is near), collision, half the triangles.
+- Maps T_<rock>_{BC,N,ORM}3.png (dress_cell.gd SKIN). The big lagoon heads go from 1024 to 2048, the arch to 4096, so a texel is 5 mm or finer. Shapes, charts, collision and the corals on them are unchanged, but for the arch.
+- tools/keyframe_stage.gd: a swap whose piece is a grown rock comes with its maps and the rock shader. Swap list: plans/rock/skin3_dec23/garden_stones_swap.json.
+- The arch is v8_head_arch_g9 (same place in the layout, so the built floor stays valid): from the open sand its left foot read as a man's face, a level crease under two hollows (found by the floor thread). They have grown shut, by at most 13 cm; nothing else moved, seven of its 970 corals now sit up to 2 cm deeper. New record key `mend`, grow_head.py 0.3.0.
+- Supersedes: v8_head_arch_g8; T_<rock>_{BC2,N,ORM}.png of the 23 lagoon rocks; finish_head.py closeup() and coat().
 
 ## Deep water stays steady as waves pass, and tanks have clear water again (23 Dec, "Perfect the lagoon water and light")
 - The lead, on the garden: the open water behind the fish went from 46 to 58 L* within seconds. The broad sunbeams (look/god_rays.gdshaderinc 0.7.0) counted only the light a wave gathers, never the light then missing beside it, so every passing wave lit the whole water. Now beams and gaps both count: waves move the light about and add none.

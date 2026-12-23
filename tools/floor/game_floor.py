@@ -40,6 +40,7 @@ TOL_OPEN, OPEN_R = 0.025, (3.0, 8.0)     # open sand away from any rock: its swe
 HARD_CELL_M = 6.0          # hard pieces are drawn in squares this wide (write_groups)
 SCOUR_M, SCOUR_L = 0.04, 0.18   # m: --lip, the step a down-current rim gets, over this length
 DRIFT_M, LAP_M, BANK_L, SEAT_M = 0.012, 0.15, 0.4, 0.25
+TOL_RIPPLE, RIPPLE_R = (0.007, 0.016), (3.0, 7.0)      # m: height error on rippled sand near a camera or a rock / on wide open sand
 LAG_TOL = 0.08, 0.3     # share of plain sand, near and far from the cameras
 TOL_R = (6.0, 16.0)   # m
 LOOSE = ('kf_coral_rubble',)   # dress items made of loose pieces that were laid on the old sand banks: each piece is laid again on this floor
@@ -240,6 +241,7 @@ def main():
     ap.add_argument('--shed', default='', help="coral rubble kit folder: rubble grown from the corals above it (shed_rubble.py) in place of the LOOSE items; none = no loose pieces at all (the lagoon since 22 Dec: STYLE.md, the sand's edge is a clean, quiet line)")
     ap.add_argument('--heads', default='', help='low_heads.py output: the grown stones under the corals on open sand (goes with --shed)')
     ap.add_argument('--lag', action='store_true', help='the sand carries the coarse lag: COLOR_0 = the lag\'s dry paint, alpha = share of plain sand (ground_surface lag_vertex)')
+    ap.add_argument('--ripples', action='store_true', help='wave ripples and the coarse shell sand in their hollows on open sand (lagoon_ripples.py); COLOR_0 = the shell sand\'s paint, alpha = share of plain sand')
     ap.add_argument('--generator', default=os.path.join(os.path.dirname(os.path.abspath(__file__)), 'v08'))
     a = ap.parse_args(); t0 = time.time(); sys.path[:0] = [a.generator, os.path.dirname(os.path.abspath(__file__))]
     import trimesh, layered_floor as LF
@@ -273,6 +275,9 @@ def main():
     edge = sstep(0, EDGE_M, np.minimum(np.minimum(G.X - G.x0, G.x1 - G.X), np.minimum(G.Y - G.y0, G.y1 - G.Y)))
     gX, gZ = W.to_world(G.X, G.Y); lx1, lz1 = lev.x0 + CELL * (lev.H.shape[1] - 1), lev.z0 + CELL * (lev.H.shape[0] - 1)   # built past the level's own rim: ease out there too, or its last sand stands as a step
     edge = edge * sstep(0, EDGE_M, np.minimum(np.minimum(gX - lev.x0, lx1 - gX), np.minimum(gZ - lev.z0, lz1 - gZ)))
+    if a.ripples:
+        import lagoon_ripples as LR
+        rip, shell, waves = LR.lay(G, W, man, sand, (rock > -5) | (plate > sand - 0.02), edge, os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../engine/godot')); sand = sand + rip; bed = np.maximum(sand, plate)
     D = edge * (sand + fit)                                 # what the floor adds to the level ground, layout grid
     def ground(X, Z):
         x, y = W.to_layout(np.asarray(X, float), np.asarray(Z, float)); i, j = G.ij(x, y)
@@ -289,11 +294,16 @@ def main():
     foot = ndimage.distance_transform_edt(~((plate > sand - 0.02) | (rock > -5))) * G.r       # wherever a swimmer can stop: the sand meets hard ground as finely as in front of a camera
     far = ndimage.map_coordinates(foot, G.ij(lx, ly), order=1, mode='constant', cval=99.0); tol = np.maximum(tol, np.where(de > TOL_R[1], TOL_OPEN * sstep(*OPEN_R, far), 0))
     tf = TOL_FOOT + (TOL_FAR - TOL_FOOT) * sstep(*FAR_R, de)
-    keep = sand_points(H, X0, Z0, np.minimum(tol, tf + (TOL[1] - tf) * sstep(*FOOT_R, far) + TOL_OPEN * sstep(*OPEN_R, far)))
+    err = np.minimum(tol, tf + (TOL[1] - tf) * sstep(*FOOT_R, far) + TOL_OPEN * sstep(*OPEN_R, far))
+    if a.ripples:                                           # fine enough to hold a ripple's round back where a swimmer comes near one; its own bar where the camera stands close
+        wv = ndimage.map_coordinates(waves, G.ij(lx, ly), order=1, mode='constant', cval=0.0); bar = TOL_RIPPLE[0] + (TOL_RIPPLE[1] - TOL_RIPPLE[0]) * sstep(*RIPPLE_R, np.minimum(de, far + 2)); err = np.where(wv > 0.05, bar, err)
+    keep = sand_points(H, X0, Z0, err)
     if a.lag:
         paint, k = lag_paint(fz); k = 1 - edge * (1 - k); gi = G.ij(lx, ly); at = lambda A: ndimage.map_coordinates(A, gi, order=1, mode='nearest')
         inside = (lx > G.x0) & (lx < G.x1) & (ly > G.y0) & (ly < G.y1); K = np.where(inside, at(k), 1.0); PC = np.stack([at(paint[..., q] * (1 - k)) for q in range(3)], -1) / np.maximum(1 - K, 1e-3)[..., None]
         keep |= sand_points(K, X0, Z0, LAG_TOL[0] + (LAG_TOL[1] - LAG_TOL[0]) * sstep(*TOL_R, de))    # points where the paint bends, too
+    if a.ripples:
+        K = 1 - ndimage.map_coordinates(shell, G.ij(lx, ly), order=1, mode='constant', cval=0.0); PC = np.broadcast_to(LR.PAINT, K.shape + (3,))
     J, I = np.nonzero(keep); P2 = np.c_[xs[I], zs[J]]; T = Delaunay(np.c_[I, J].astype(float)).simplices
     q = np.c_[I, J][T].astype(float); ar = (q[:, 1, 0] - q[:, 0, 0]) * (q[:, 2, 1] - q[:, 0, 1]) - (q[:, 1, 1] - q[:, 0, 1]) * (q[:, 2, 0] - q[:, 0, 0])
     T = T[np.abs(ar) > 1e-6]; ar = ar[np.abs(ar) > 1e-6]; T[ar > 0] = T[ar > 0][:, ::-1]        # glTF: counter-clockwise seen from above (y up, x right, z toward us)
@@ -307,7 +317,7 @@ def main():
     n_sand = 0; files = []
     for k, t in enumerate(rep_t):
         f = T[owner == k]; u, inv = np.unique(f, return_inverse=True); nm = 'sand_' + t.replace('LG_floor_', '')
-        write(os.path.join(a.out, nm + '.glb'), V[u], inv.reshape(-1, 3), np.c_[PC[J[u], I[u]], K[J[u], I[u]]] if a.lag else np.full((len(u), 4), (0.61, 0.59, 0.55, 1.0)), N[u], 'LG_floor_' + nm)
+        write(os.path.join(a.out, nm + '.glb'), V[u], inv.reshape(-1, 3), np.c_[PC[J[u], I[u]], K[J[u], I[u]]] if a.lag or a.ripples else np.full((len(u), 4), (0.61, 0.59, 0.55, 1.0)), N[u], 'LG_floor_' + nm)
         split_sand.split(os.path.join(a.out, nm + '.glb'), os.path.join(a.out, nm + '.glb'))      # smaller pieces, each at its own level of detail in the game
         files.append(nm + '.glb'); n_sand += len(f)
     # sand as drawn, for the checks: the mesh surface at any point
@@ -316,7 +326,7 @@ def main():
     tri = Delaunay(P2); lin = LinearNDInterpolator(tri, V[:, 1])
     # hard pieces: the same lift as the sand they were built in
     out = dict(version=VERSION, builder=rep['version'], layout=man['name'], manifest=man['version'], anchor=[*W.o.tolist()], yaw_deg=round(a.yaw, 4), replaces=rep_t, sand=files,
-               drop_kinds=['skirt'], drop_role=KNOLL, drop_pieces=list(LOOSE), hard=[nm + '.glb' for nm in hard], **extra, lag=bool(a.lag), sand_tris=int(n_sand), replaced_tris=7938 * len(rep_t), checks={})
+               drop_kinds=['skirt'], drop_role=KNOLL, drop_pieces=list(LOOSE), hard=[nm + '.glb' for nm in hard], **extra, lag=bool(a.lag or a.ripples), ripples=bool(a.ripples), **(dict(lag_grain_m=LR.GRAIN_M, sand_slope=LR.SLOPE) if a.ripples else {}), sand_tris=int(n_sand), replaced_tris=7938 * len(rep_t), checks={})
     for nm, (Vl, F, C) in hard.items():
         # which stone (or plate) each vertex belongs to
         _, one = np.unique(Vl.round(5), axis=0, return_inverse=True); one = one.ravel(); lab = trimesh.graph.connected_component_labels(one[F][:, [0, 1, 1, 2]].reshape(-1, 2), node_count=one.max() + 1)[one]
