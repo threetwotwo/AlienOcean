@@ -72,7 +72,8 @@ PAIR_LAST = 0.5     # DEFAULT: a paired fin's last ray takes at most this share 
 LEAD_MARGIN = 0.25  # DEFAULT: the margin between the two end rays keeps at least this share of the outline
 RAY_GIVE = (0.25, 0.5, 0.75)        # DEFAULT: shares of the fold-free grid tried, least first, where straight rays would cross
 RAY_FOLD_TOL = 0.02 # DEFAULT: a cell corner turned against the grid by more than this share of the mean cell is a fold
-ATLAS_PAD = 8       # DEFAULT (texels): a fin's first and last ray run on this far into the atlas gutter (20 texels wide at 1024)
+ATLAS = 2048        # DEFAULT: the fin atlas (px). At 1024 a spine at arm's length was a brown smear and the fine rays ran together (23 Dec)
+ATLAS_PAD = 16      # DEFAULT (texels): a fin's first and last ray run on this far into the atlas gutter (40 texels wide)
 ROOT_UNDER = 0.006  # DEFAULT (SL): a median fin's root row sits this far under the skin (its own root ring)
 PAIR_BASE_ROWS, PAIR_ROWS = 3, 5    # DEFAULTS: rows across a paired fin's base (the bend off the skin needs three) and beyond it
 PAIR_FAN_ROWS = 8   # DEFAULT: rows past the base of a ray fan (fan_grid): its rays bend off the body smoothly (5 rows put 20 deg in one segment: PR4)
@@ -1060,7 +1061,7 @@ def build_fins(form, rec, out, tris_left=None):
         cu, rv = i % 3, i // 3; nrows = (len(keys) + 2) // 3
         RECTS[k] = (0.02 + cu / 3, 0.02 + rv / nrows, (cu + 1) / 3 - 0.02, (rv + 1) / nrows - 0.02)
     FIN_STATS = {}
-    FR = 1024; fb = np.zeros((FR, FR, 4)); fn = np.zeros((FR, FR, 3)); fn[..., 2] = 1
+    FR = ATLAS; fb = np.zeros((FR, FR, 4)); fn = np.zeros((FR, FR, 3)); fn[..., 2] = 1; shade_ = np.stack([np.zeros((FR, FR)), np.ones((FR, FR))], -1)
     LK = rec.get('_look'); LF = LK['fin'] if LK else None      # AO_STYLE candidate fin recipe (ao_style.py); None = today's fins
     yy, xx = np.mgrid[0:FR, 0:FR] + 0.5; U, Vv = xx / FR, yy / FR
     for key, (u0, v0, u1, v1) in RECTS.items():
@@ -1106,7 +1107,11 @@ def build_fins(form, rec, out, tris_left=None):
         if LF: fin_c = ao_style.fin_colour(fin_c, LK); body_c = fin_c if not LF['sheath'] else body_c
         tip_c = (rec['paint'].get('fins_tip') or {}).get(key); e_ = np.clip((tv - 0.15) / 0.85, 0, 1)[..., None]; e_ = e_ * e_ * (3 - 2 * e_)
         if tip_c is not None: fin_c = fin_c * (1 - e_) + (ao_style.fin_colour(np.array(tip_c), LK) if LF else np.array(tip_c)) * e_
-        col = fin_c * (1 - (LF['ray_dark'] if LF else RAY_DARK) * ray[..., None]) * (1 - (LF['grad'] if LF else 0.2) * tv[..., None])
+        rd_, gd_ = (LF['ray_dark'], LF['grad']) if LF else (RAY_DARK, 0.2)
+        if LF:      # half of a ray's darkness is more of the fin's own pigment (light crosses more of it: a gold goes orange, a blue deep), half is shade
+            thick = rd_ * ray + gd_ * tv; shade_[m] = np.stack([thick, (1 - 0.5 * rd_ * ray) * (1 - 0.5 * gd_ * tv)], -1)[m]      # (the marks painted over the fin later take it too: maps.py)
+            col = np.maximum(fin_c, 1e-4) ** (1 + thick[..., None]) * ((1 - 0.5 * rd_ * ray) * (1 - 0.5 * gd_ * tv))[..., None]
+        else: col = fin_c * (1 - rd_ * ray[..., None]) * (1 - gd_ * tv[..., None])
         rims = (rec['paint'].get('fins_rims') or {}).get(key) or []; bands = _run_on(rec) if key not in ('pectoral', 'pelvic') else []
         if rims or bands:
             UV_, PV_ = np.asarray(fins[fname]['UV'], float), np.asarray(fins[fname]['V'], float); at = LinearNDInterpolator(UV_, PV_[:, :2]); at_ = NearestNDInterpolator(UV_, PV_[:, :2]); q = np.zeros(tv.shape + (2,))
@@ -1157,6 +1162,7 @@ def build_fins(form, rec, out, tris_left=None):
     Image.fromarray((np.clip(fb_s[::-1], 0, 1) * 255).astype(np.uint8), 'RGBA').save(os.path.join(out, 'fin_base.png'))
     Image.fromarray(((fn[::-1] * 0.5 + 0.5) * 255).astype(np.uint8)).save(os.path.join(out, 'fin_normal.png'))
     json.dump(FIN_STATS, open(os.path.join(out, 'fin_coat.json'), 'w'), indent=1)     # fin colour seen (checks.coat_skin_checks CC1)
+    form.FIN_SHADE = shade_         # per atlas texel: how much more pigment the light crosses (rays, the web's thickness), and the shade left
     form.FIN_GIVE = GIVE            # share of the fold-free grid each traced median card needed (0 = straight rays)
     form.PAIRED = PAIRED            # how each traced paired fin was placed (cage.json form_rules.paired_fins)
     return fins

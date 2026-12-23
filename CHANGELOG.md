@@ -4,6 +4,15 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Living skin and clear eyes for the bony fish (23 Dec, fish thread)
+- Every coat now ends with one step, `coat/skin.py`: a pigment is deeper on the back and lighter below and its hue drifts slowly along the body, stripes are purest along their middle with deeper skin beside them, borders are crisp and lean round the scales. Flat patches of one paint are gone. The numbers are style A's (`ao_style.py` PROFILES skin). Test tests/test_living_skin.py.
+- Up close, cheek, gill cover and nape carry small scales that end round the eye and on the bare snout; scales have darker pockets and each its own tone (`near_skin` cheek, pocket, tone).
+- Fins: a ray is more of the fin's own pigment, not grey; marks on a fin lie in its rays; atlas 2048 px (was 1024); a yellow fish's fins stay yellow where the photo had green water behind them; a silver fish's blue fins take the hue of its spangles.
+- Eyes: a clear dome with a moving highlight and a soft socket at arm's length, size and expression kept (check EY9, engine test S37).
+- creatures/tracer/species_tracer/coats.py reads a species' marks off its own photo into grown layers; 21 specs in creatures/tracer/coats/.
+- Warm cream belly, stripes with a fine edge, no grey plate on the cheek, no pale patch above the side fin, no violet thread under the gill cover. A small fish in the distance keeps its spots, stripes and eyes (`mark_bias`; the nightly made-vs-drawn check failed on it).
+- The coat solver grows layers side by side and keeps its answers, so a repaint takes seconds.
+
 ## Living colour on the reef rock (23 Dec, rock thread)
 - All 22 grown rocks and the arch wear a new coat: rose-cream stone in the sun, plum in the shade, with rose crust, violet crust and olive turf growing against each other in broad patches. At arm's length the stone between the corals was one flat grey-violet. Shape, collision, names and every coral on them are unchanged.
 - The coat map is now `T_<rock>_BC2.png` (supersedes `T_<rock>_BC.png`; dress_cell.gd `COAT`) and holds the final colour, so the level's own tint on grown rock (GROWN_WARM, `coat_gain`) is gone. The arm's-length skin reads a third stronger.

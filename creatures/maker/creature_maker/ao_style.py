@@ -25,7 +25,12 @@ PROFILES = {
     'nemo': dict(
         name='nemo',
         relief=0.0,            # share of the scale relief, lateral line and scale-pocket pigment kept (micro detail: sub-2 px at game cameras)
-        near_skin=dict(relief=1.1, pocket=0.4, tone=0.07, line=0.14),   # ... and at arm's length, where a scale is 10-20 px: its relief (share), pigment in its pocket, own tone, the lateral line (shares of the colour)
+        near_skin=dict(relief=1.1, pocket=0.75, tone=0.12, line=0.14, cheek=0.7, cheek_size=0.6),   # ... and at arm's length, where a scale is 10-20 px: its relief (share), pigment in its pocket, own tone, the lateral line (shares of the colour)
+        # the living skin over every coat (coat/skin.py, 23 Dec, Gary "coat work is still very weak"): how far a mark's border turns round the
+        # scales (share) and how much of its photo's blur it keeps (share); lightness back to belly and slow drift (CIE L*), chroma (share) and hue (degrees; x irid on a silver fish: its colour is
+        # structural and turns with the plates) that go with them; how much purer a
+        # mark is along its middle and the skin beside it deeper (L*)
+        skin=dict(seat=0.15, crisp=0.5, back=7.0, drift=3.5, chroma=0.16, hue=14.0, irid=2.4, core=7.0, halo=5.0),
         irid_scale_var=0.0,    # per-scale variance of the iridophore wash (a scale is ~1 px at the girl camera): an even wash
         back_tint=0.1,         # (no palette back) back colour leans this share to the record's iridophore blue at the back's own luminance
         line_shift=0.0,        # countershade line at the record's own height. Round 2d moved it DOWN (-0.12: from the school camera's side-and-
@@ -49,7 +54,7 @@ PROFILES = {
         # specks, electric-blue fins, a yellow side fin). `silver`: the record's own back, fins and marks, developed: hue kept, chroma x sat
         # (at most c), lightness kept inside L; the sheen where back turns to mirror is the record's iridophore hue, the same way.
         palette=dict(mirror=(196, 212, 226), mark_dark=(14, 20, 38)),      # (mark_dark: only for specks whose record gives no colour)
-        silver=dict(one_hue=30.0, one_c=8.0, back=dict(sat=2.4, c=30.0, L=(36.0, 46.0)), fin=dict(sat=2.6, c=54.0, L=(42.0, 74.0)), sheen=dict(sat=1.8, c=32.0, L=(56.0, 62.0)), mark=dict(sat=3.4, c=46.0, L=(0.0, 72.0))),
+        silver=dict(one_hue=30.0, one_c=8.0, back=dict(sat=4.2, c=42.0, L=(44.0, 54.0)), fin=dict(sat=2.6, c=54.0, L=(42.0, 74.0)), sheen=dict(sat=2.2, c=38.0, L=(56.0, 62.0)), mark=dict(sat=3.4, c=46.0, L=(0.0, 72.0))),
         # the eye, drawn as Pixar draws a fish's (22 Dec: "a big clear eye and one catchlight"; the record's own read as a grey washer on the
         # snapper and as a small stare on the trevally at 0.5 m). The record keeps its hues; the style sets their values:
         #   iris: the pigment's luminance on the ring's middle; sat: x its saturation (floor for a grey one: sat_min); inner: a bright ring
@@ -68,7 +73,7 @@ PROFILES = {
         # and stripes and bars get a clean, soft edge (line_soft: soften);
         # spots too small to draw are grown larger and further apart until one is spot_px texels. Its fins are its own pigment: dense unless its
         # record says see-through, and the skin runs out on to them over skin_out of their rays (maps.join_coat).
-        own=dict(white=0.82, card=0.8, gain_max=2.3, dark=1.3, belly_c=12.0, belly_L=40.0, sat=1.3, L_max=93.0, vivid=0.75, vivid_c=(12.0, 38.0), one_hue=25.0, cast=0.4, line_soft=(0.002, 1.2), mark_sat=2.4, mark_c=50.0, cream=(7.0, 82.0, 0.95), see_mix=0.1, spot_px=3.5, fin=dict(see_dense=0.1), metal=dict(back=0.04, flank=0.04, belly=0.12)),
+        own=dict(white=0.82, card=0.8, gain_max=2.3, dark=1.3, belly_c=12.0, belly_L=40.0, sat=1.3, L_max=93.0, vivid=0.75, vivid_c=(12.0, 38.0), one_hue=25.0, film_green=38.0, cast=0.4, line_soft=(0.002, 1.2), mark_sat=2.4, mark_c=50.0, cream=(7.0, 82.0, 0.95), see_mix=0.1, spot_px=3.5, fin=dict(see_dense=0.1), metal=dict(back=0.04, flank=0.04, belly=0.12)),
         teeth=dict(count=0.4, wid=1.8),   # a tooth of its record is 1-2 pixels wide at arm's length: a dark comb. Half as many, each stout enough to be drawn as a tooth
         eye_scale=1.12,        # the record eye's diameter x this (Pixar's slightly enlarged eye): the builder's own eye knob (record_style)
         # 22 Dec: the dark specks x 2.6 (6 mm on a 52 cm fish, 3 texels) and no longer x 11 (5 cm apart, 1 cm wide: polka dots at arm's length, on a
@@ -94,7 +99,7 @@ PROFILES = {
         rough=dict(back=0.3, flank=0.17, belly=0.24),     # glossy: a crisp sun highlight on the back and flank
         mirror_rgb_min=0.86,   # base colour (F0) of the mirror zone at least this (linear): measured fish silver reflects 70-95 %
         mirror_tint=0.5,       # (no palette mirror) the mirror leans this share to the record's iridophore hue at its own luminance
-        fin=dict(Y_min=0.16, rays=True, ray_dark=0.32, grad=0.15, joint=0.0, relief=0.08, see=0.4, notch=None, sheath=False, skin_out=0.16, rough=0.3, backlight=0.8),
+        fin=dict(Y_min=0.16, rays=True, ray_dark=0.36, grad=0.2, joint=0.0, relief=0.08, see=0.4, notch=None, sheath=False, skin_out=0.16, rough=0.3, backlight=0.8),
         # texel density: one texel a screen pixel with the fish 1.5 m from the game's camera (386 px/m at 540 lines), and a third over it so
         # a texel lost to the atlas's stretch still covers a pixel. At 256 the body map was 160 px, 0.65 texels a pixel: a soft face (22 Dec)
         px_per_m=512.0, fin_px_per_m=512.0,
@@ -197,13 +202,15 @@ def own_colours(rec, P):
     def own_film(c):
         L = lab(np.asarray(c, float)); C = np.hypot(L[1], L[2]); w = float(np.clip((26 - C) / 8, 0, 1)) if hue else 0.0; t = np.radians(hue[0]) if hue else 0.0
         return lab_rgb(np.array([L[0], (1 - w) * L[1] + w * C * np.cos(t), (1 - w) * L[2] + w * C * np.sin(t)])) if w else c
-    dev = lambda c, h=hue: card(cream((warm if h is hue else list)(develop(c, g, O['sat'], O['L_max'], None, O['vivid'], O['vivid_c'], h, O['cast']))))
+    dev = lambda c, h=hue: card(cream((warm if h else list)(develop(c, g, O['sat'], O['L_max'], None, O['vivid'], O['vivid_c'], h, O['cast']))))
     for k in ('back', 'flank', 'belly', 'fin'):
         if PA.get(k) is not None: PA[k] = dev(PA[k])
     # a see-through fin was photographed with the dim water behind it: its film itself is paler, a quarter of the way to the belly's white (half made the snapper's yellow side fin a cream card, and a quarter still read "pale, washed into the body": see_mix)
     see = PA.get('fins_see') or {}; PA['fins'] = {k: dev(c) if not see.get(k) else np.round((1 - O['see_mix']) * np.array(dev(c)) + O['see_mix'] * np.array(PA["belly"]), 5).tolist() for k, c in (PA.get('fins') or {}).items()}
     # (a weak hue at a fin's edge is the water seen through its thin film, not a pigment: it is the fish's own)
-    PA['fins_tip'] = {k: dev(own_film(c), None) for k, c in (PA.get('fins_tip') or {}).items()}
+    # ... and so is a green edge on a yellow fish: the film is the same yellow with the green water behind it (the snapper's fins came out lime, 23 Dec)
+    film = (hue[0], O['film_green']) if hue and 55 < hue[0] < 105 else None
+    PA['fins_tip'] = {k: dev(own_film(c), film) for k, c in (PA.get('fins_tip') or {}).items()}
     PA['regions'] = {k: dict(R, rgb=dev(R['rgb'])) for k, R in (PA.get('regions') or {}).items()}
     keep = []
     for L in PA.get('grown') or []:
@@ -246,6 +253,13 @@ def apply_record(rec, P):
         for k, v in F.items():
             if C[k] < O['one_c'] or clear.get(k): continue
             top = max((q for q in F if C[q] >= O['one_c'] and abs((hue(v) - hue(F[q]) + 180) % 360 - 180) < O['one_hue']), key=lambda q: C[q] * F[q][0]); PA['fins'][k] = lab_rgb([v[0], F[top][1], F[top][2]]).tolist()
+        # ... and the flank's light spangles of nearly that hue are the same cells, read off lit skin and not off a thin dark fin: the fins take their hue
+        # (the bluefin's read violet beside its electric-blue spangles, 23 Dec)
+        SP = [np.asarray(L['lab'], float) for L in PA.get('grown') or [] if L.get('lab') and not mark_dark(L) and np.hypot(*L['lab'][1:]) >= O['one_c']]
+        for k, v in F.items():
+            v = lab(PA['fins'][k]); near = [q for q in SP if abs((hue(v) - hue(q) + 180) % 360 - 180) < 1.5 * O['one_hue']]
+            if C[k] < O['one_c'] or not near: continue
+            t = np.radians(hue(near[0])); c = np.hypot(v[1], v[2]); PA['fins'][k] = lab_rgb([v[0], c * np.cos(t), c * np.sin(t)]).tolist()
         if 2 * sum(C[k] >= O['one_c'] and not clear.get(k) for k in F) >= len(F): rec['ao_fins'] = 'pigment'      # (the engine draws coloured fins as pigment, not as a silver fish's clear film: export material extras)
     M = P['marks']; keep = []
     sl_m = rec['SL_mm'] / 1000.0

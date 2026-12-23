@@ -669,7 +669,20 @@ for _t0 in tooth_obs:
     _t1 = _t0.copy(); _t1.data = _t0.data.copy(); scn.collection.objects.link(_t1); _t1.name = 'teeth_near'; _teeth.append(_t1)
     for _v, _p in zip(_t1.data.vertices, NR['teeth']): _v.co = B(_p)
 NEAR_OBS = [near_ob, rig] + list(fin_obs.values()) + (dome_obs or eye_obs) + organ_obs + _teeth; _np = os.path.join(OUT, 'fish_near.glb')
-_exp(_np, NEAR_OBS); finish(_np, -1); NEAR = dict(NR['stats'], tris_all=tris_of(NEAR_OBS), map_px=_ns, kb=round(os.path.getsize(_np) / 1024), build_s=round(_t_mod.time() - _t, 1)); near_ob.hide_render = True
+
+# ... its fins read the same atlas at the close level's own density (the school's copy is 200-400 px for all the fins together: at half a metre every ray was a smear, 23 Dec)
+_swap = []
+if LK:
+    _fn = ao_style.fin_size(C, _FRn, dict(LK, fin_px_per_m=NEAR_PX_M))
+    for _f, _g in zip(FIN_FILES, ('fin_near_base.png', 'fin_near_normal.png', 'fin_near_orm.png')):
+        ao_style.resample(os.path.join(OUT, _f.replace('_ao', '')), (_fn, _fn), _fv, os.path.join(OUT, _g))
+        _im = image(_g[:-4], _g, _g != 'fin_near_base.png')
+        for _nd in fin_m.node_tree.nodes:
+            if _nd.type == 'TEX_IMAGE' and _nd.image and os.path.basename(_nd.image.filepath) == _f: _swap.append((_nd, _nd.image)); _nd.image = _im
+    if len(_swap) != len(FIN_FILES): raise SystemExit(f'near fins: {len(_swap)} of {len(FIN_FILES)} maps found in the fin material')
+_exp(_np, NEAR_OBS); finish(_np, -1)
+for _nd, _im in _swap: _nd.image = _im
+NEAR = dict(NR['stats'], tris_all=tris_of(NEAR_OBS), map_px=_ns, fin_px=_fn if LK else 0, kb=round(os.path.getsize(_np) / 1024), build_s=round(_t_mod.time() - _t, 1)); near_ob.hide_render = True
 for _o in _teeth: _o.hide_render = True
 SW['extras']['lod_chain'] = dict(levels=CHAIN, reach0_m=round(REACH0, 3), area_m2=round(A0, 5),
     rule='Unreal-era intake rule (tools/optimise/creature_meter.py K2): level 0 is needed inside reach0 (2 px edges at 1920 px, 90 deg); each level 4 x fewer triangles from twice the distance; from_m = first distance to draw that level')
