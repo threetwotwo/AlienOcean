@@ -580,6 +580,7 @@ def bake_body(B, uvr, res, out, fins=None):
             Tq, bq = skin.thin(Q_, np.zeros(len(Q_)), feet, eye_, -1.0, -9.0); q_ = skin.layers(q_, Q_, np.zeros(len(Q_)), LK['skin'], Tq, bq, None if getattr(form, 'FIN_SHADE', None) is None else 0.8 * form.FIN_SHADE[r_, c_i, 2])
             fb[r_, c_i, :3] = np.where(q_ <= 0.0031308, 12.92 * q_, 1.055 * np.clip(q_, 0, 1) ** (1 / 2.4) - 0.055); Image.fromarray((np.clip(fb[::-1], 0, 1) * 255 + 0.5).astype(np.uint8), 'RGBA').save(at_)
     if fins: col, metal, rough, JW, COAT_STATS['join'] = join_coat(col, metal, rough, P, fins, out, form, LK['fin']['rough'] if LK else 0.5, marks=mark_cover, ground=None if mark_cover is None else col_g0 * ((0.86 + 0.14 * hh) / (0.86 + 0.14 * HBAR))[:, None], skin_out=LK['fin'].get('skin_out', 0.0) if LK else 0.0)
+    if LK: ys_, xs_ = np.nonzero(M); COAT_STATS['own'] = skin.own_range(col, P, np.c_[xs_ + 0.5, res - ys_ - 0.5] / res, G if PA.get('grown') else None, len(P), XEND)
     # skin coat stats (round 6 gates, checks.coat_skin_checks): back colour (CC4), the colour/material profile across the gill opening (CC5),
     # relief steps and sampling (CC6)
     COAT_STATS.update(skin_stats(col, metal, rough, P, hs, wb, h, amp, per, M, rec, h_c=scale_lattice(la_, lb_)[0] * amp, col_ground=col_g0 * ((0.86 + 0.14 * hh) / (0.86 + 0.14 * HBAR))[:, None], off_bone=((PID == 0) | (PW < 0.02)) & (JW < 0.02)))     # (the gill opening's profile reads the coat, not a fin's join beside it)

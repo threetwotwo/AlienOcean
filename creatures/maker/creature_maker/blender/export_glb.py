@@ -93,10 +93,12 @@ MAT_X = {'fins': {'alien_ocean': dict(backlight=dict(share=FIN_BACKLIGHT, rgb=[r
          # per face, shaded 4-128 on a texture that is one colour there (export r14 front). The lining is lit by ambient light only.
          'interior': {'alien_ocean': dict(lighting=dict(direct=False, specular=0.0,
                                                         rule='inside the head: ambient light only (no lamps, no reflections), occlusion map kept'))}}
+_OWN = json.load(open(os.path.join(OUT, 'coat_stats.json'))).get('own')
 if LK:    # the style rides in the materials' extras, so an engine draws the candidate's own light model (school shader) from the asset itself
     for _mn in ('body', 'fins', 'interior'):    # (the far LODs' materials take it where they are made, below; the eyes after their own extras)
         MAT_X.setdefault(_mn, {}).setdefault('alien_ocean', {})['style'] = LK['name']
         if C.get('ao_coat') and _mn != 'interior': MAT_X[_mn]['alien_ocean']['coat'] = C['ao_coat']      # 'pigment': no mirror (ao_style.own_colours)
+        if _OWN and _mn != 'interior': MAT_X[_mn]['alien_ocean']['own'] = _OWN      # what gives every fish its own coat (coat/skin.py own_range, engine fish/individual.gd)
         if C.get('ao_fins') and _mn.startswith('fins'): MAT_X[_mn]['alien_ocean']['coat'] = C['ao_fins']      # a silver fish's coloured fins are pigment too
 
 def mesh_obj(name, verts, faces, uvs, mat, smooth=True, normals=None):
@@ -284,6 +286,9 @@ fin_obs = {}
 FOOT_TURN = 0.4      # DEFAULT, ESTIMATE: a side fin's facing leaves the body's own over this share of its rays
 
 
+RAY_BARE = 0.7         # DEFAULT: how much of a rod's own roundness the skin over a side fin's ray leaves in its shading (1 to 1 with the web's facing at 1)
+
+
 def foot_normals(k, fv, f):
     """a side fin grows out of the flank: at its root it faces the way the skin there does and turns to its own facing over FOOT_TURN of its
     rays. Shaded as a flat card from its first row, the light changed in one line along the root: a leaf glued on (23 Dec). A fin on the midline
@@ -295,6 +300,9 @@ def foot_normals(k, fv, f):
         for a, b, c in ((q[0], q[i], q[i + 1]) for i in range(1, len(q) - 1)):
             m = np.cross(fv[b] - fv[a], fv[c] - fv[a]); n[[a, b, c]] += m
     unit = lambda v: v / np.maximum(np.linalg.norm(v, axis=-1, keepdims=True), 1e-12); n = unit(n); n[~np.any(n, axis=1)] = (0, 0, 1.0 if k.endswith('_L') else -1.0)
+    n1 = f.get('cols', 0) * f.get('rows', 0)
+    if 0 < n1 < len(fv):      # a ray lies IN the fin's skin (near_fins.py): what shows of it is the skin drawn over it, so its light turns less than a bare rod's
+        w_ = n[:n1][cKDTree(fv[:n1]).query(fv[n1:])[1]]; n[n1:] = unit(RAY_BARE * n[n1:] + np.where((n[n1:] * w_).sum(-1, keepdims=True) > -0.15, 1.0, -1.0) * w_)
     skin = np.array(sorted({v for q, t in zip(C['faces'], C['ftag']) if t == 'body' for v in q})); _, i = cKDTree(V[skin]).query(fv, k=6)
     t = np.zeros(len(fv)); t[:len(f['T'])] = f['T']; t[len(f['T']):] = 1.0; w = np.clip(1 - t / FOOT_TURN, 0, 1); w = (w * w * (3 - 2 * w))[:, None]
     return unit(n * (1 - w) + unit(Z['VN'][skin][i].mean(1)) * w)
@@ -579,6 +587,7 @@ for m_ in (far_b, far_f):
 # each GLB's own texture (fish_LOD1_fish_far_base.png, fish_LOD2_...), so an engine loader that wants one texture set loads these files
 _tx = dict(textures=dict(base=FL.FILES[0], normal=FL.FILES[1], orm=FL.FILES[2], rule='far LODs share these files beside the GLB'))
 MAT_X['fins_far'] = {'alien_ocean': dict(MAT_X['fins']['alien_ocean'], **_tx)}; MAT_X['body_far'] = {'alien_ocean': dict(_tx)}
+if LK and _OWN: MAT_X['body_far']['alien_ocean']['own'] = {k: v for k, v in _OWN.items() if k != 'uv_BL'}      # (its map is laid out another way: it is not bent)
 if LK and C.get('ao_coat'): MAT_X['body_far']['alien_ocean']['coat'] = C['ao_coat']
 if LK: MAT_X['body_far']['alien_ocean']['style'] = LK['name']     # the far body is drawn in the candidate's style too (engine: no shader paint over its coat)
 _bn = lambda n: (n[0], -n[2], n[1])   # a direction, record -> Blender axes (B without the scale)

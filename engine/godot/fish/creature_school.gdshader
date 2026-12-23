@@ -114,7 +114,7 @@ uniform float mark_bias = -1.0;      // the colour map's own bias on a small fis
 uniform float px_small_rough = 0.6;
 uniform float px_small_see = 0.0;   // (fins) the see-through's gain at small size: fin_see x (1 + this x small)
 varying float cl_small;
-varying vec3 cl_pn;
+varying vec4 cl_pn;                      // (w of this, of cl_wn and of cl_side: the point on the fish at rest, body lengths)
 // Round A4 (blind A19: A3 won but reads "flatter, darker, monochrome, weak silver and belly lift, the right group merges with the
 // rock"). Where the lift went: A2's mirror reflected along the platelet normal's kept vertical part (the belly keel's 45 deg-down bias):
 // the sunlit sand seen through a little water, a bright but hard keel line and belly patch; A3 lays that normal flat (mirror_aa,
@@ -140,7 +140,7 @@ uniform float belly_fin = 0.0;
 uniform vec2 belly_y = vec2(0.08, -0.03);
 uniform vec3 belly_tint : source_color = vec3(0.77, 0.83, 0.89);
 varying float cl_belly;
-varying vec3 cl_wn;
+varying vec4 cl_wn;
 // Round A5 (blind A22: "still a near-monochrome teal silhouette"; ask: a real countershade, darker back, a few fish catching the light).
 // Measured on screen (school view; per fish: each screen column's run of one fish, back = its upper 30 %, belly = its lower 30 %):
 // belly - back 4.1 L* (A2 8.0; key frame v7c's small school ~0: one pale value, ~18 L* over the rock behind it). Why so flat: the
@@ -167,7 +167,7 @@ uniform float cs_back_dark = 0.0;
 uniform float far_only = 0.0;
 uniform float cs_flash = 0.0;
 uniform vec2 cs_flash_cos = vec2(0.38, 0.56);
-varying vec3 cl_side;
+varying vec4 cl_side;
 // Round A6 (blind A29, A5 won the school view; critics: "a broad soft pale flank on every fish: dark back, light silver side, pale
 // belly; the coat a step lighter toward silver-mint; glints a small extra: soft-edged, capped below white, fading with distance").
 // Measured (school view, TAA, per fish: back / flank / belly = upper 30 % / middle / lower 30 % of each screen column's run): A26
@@ -302,7 +302,7 @@ uniform float eye_catch_light = 1.0;    // x a white sheet's brightness in the w
 const float EYE_CATCH_REACH = 0.58;     // DEFAULT: that light never leaves the dome (eye radii): a flat lamp would slide off a flank eye seen from in front and leave it dead (art direction)
 const float EYE_INDEX = 0.75;           // DEFAULT: 1 / the dome's index as seen (in water a real cornea hardly bends light: this is the look of an eye in air)
 const float EYE_CHAMBER = 0.10;         // DEFAULT: the iris lies this far under the rim's plane in its middle (eye radii)
-varying flat vec2 cl_gaze;               // (the light organ's surface has no gaze: x carries how far its light is on)
+varying flat vec4 cl_gaze;               // (on the skin and the fins: this fish's own coat, individual.gd coat; the light organ's surface has no gaze: x carries how far its light is on)
 // A light organ (maker light_organ.py, surface 'glow'): it shines by itself, each fish blinking its own (head_motion.gd, third set of rows).
 // Far off the lamp is far under a pixel: it is drawn at least organ_px wide with its light thinned by as much, so a school in the dark stays
 // a cloud of steady points and does not twinkle by the pixel grid.
@@ -354,9 +354,53 @@ void head_pose(inout vec3 V, inout vec3 N, inout vec3 T, vec4 w0, vec4 w1, vec4 
 	}
 }
 
+// The side fins without a skeleton: CUSTOM2 = how far a point goes with the first and the last ray of its pectoral (r g) or pelvic (b a), each turned about its
+// own head on the bone (maker rig.ray_hold, swim_clip.fan_strokes); how far, fish/head_motion.gd says (a fourth set of rows).
+uniform float fan_on = 0.0;
+uniform vec3 fan_pv[4];        // the heads of the first and the last ray: pectoral, pelvic; the left fin's (z < 0 here), the right is its mirror
+uniform vec3 fan_axes[4];      // the row of heads (positive lifts the fin off the body) and the fin's own normal: pectoral, pelvic
+uniform vec3 fan_far[2];       // a whole stroke: lift, how far the first and the last ray turn apart (rad)
+
+void fan_pose(inout vec3 V, inout vec3 N, inout vec3 T, vec4 w, vec4 d, float larger) {
+	int f = w.x + w.y > w.z + w.w ? 0 : 1; vec2 a = f == 0 ? w.xy : w.zw;
+	if (a.x + a.y < 0.002) return;
+	vec3 m = vec3(1.0, 1.0, V.z * fan_pv[2 * f].z < 0.0 ? -1.0 : 1.0);
+	float up = (f == 0 ? (V.z > 0.0 ? d.x : d.y) : d.z) * fan_far[f].x * m.z, wide = d.w * m.z;
+	V += (a.x + a.y) * larger * (V - (a.x * fan_pv[2 * f] + a.y * fan_pv[2 * f + 1]) / (a.x + a.y) * m);      // (this fish's own fins: longer or shorter from the bone out)
+	vec3 u = fan_axes[2 * f] * m, o = fan_axes[2 * f + 1] * m, v = V, n = N, t = T; float r = max(1.0 - a.x - a.y, 0.0); V *= r; N *= r; T *= r;
+	for (int k = 0; k < 2; k++) {
+		vec3 p = fan_pv[2 * f + k] * m; float e = wide * (k == 0 ? fan_far[f].y : fan_far[f].z), q = k == 0 ? a.x : a.y;
+		V += q * (p + turn3(turn3(v - p, o, e), u, up)); N += q * turn3(turn3(n, o, e), u, up); T += q * turn3(turn3(t, o, e), u, up);
+	}
+	N = normalize(N); T = normalize(T);
+}
+
+// Every fish its own (core/m36_individual, creature_school_mesh.gd who_table): one number a fish, two rows of four. Its build is laid on last, over whatever the head
+// and the fins are doing; its coat in fragment(), all of it worked out from the species' one map.
+uniform float who_on = 0.0;
+uniform float who_coat = 0.0;            // this surface wears the coat (skin and fins)
+uniform sampler2D who_tex : filter_nearest, repeat_disable, hint_default_black;      // x = the fish, y 0 = depth, belly, fins, tail; 1 = warm, marks, blush, place
+uniform vec3 who_ground = vec3(0.0);     // the coat's ground and its main mark (linear; maker skin.own_range): how much of a mark a pixel is, its own colour says
+uniform vec3 who_mark = vec3(0.0);
+uniform vec2 who_uv = vec2(0.0);         // the map's run over a body length, along the fish and up (0 = laid out another way: the coat is not bent)
+uniform vec2 who_bend = vec2(0.022, 0.009);      // DEFAULT: the coat's marks lie up to about this far from the species' own place (body lengths: along, up)
+uniform float who_blush = 1.0;
+const vec3 WHO_WARM = vec3(1.075, 0.995, 0.83);      // DEFAULT (art direction): one step warmer
+const vec3 WHO_ROSE = vec3(1.02, 0.80, 0.80), WHO_BRUISE = vec3(0.80, 0.80, 0.93);      // DEFAULT: a full blush and a full bruise, x the skin
+
+vec3 who_wave(vec3 p) {      // a slow endless field, -1 .. 1 an axis, no two places alike
+	return vec3(sin(p.x * 2.1 + 1.7 * sin(p.y * 1.3 + p.z)), sin(p.y * 2.3 + 1.6 * sin(p.z * 1.1 + p.x * 1.4)), sin(p.z * 1.9 + 1.8 * sin(p.x * 1.2 + p.y * 0.9)));
+}
+
+void who_build(inout vec3 v, vec3 rest, vec4 b) {
+	float s = 0.5 - rest.x; float trunk = smoothstep(0.12, 0.38, s) * (1.0 - 0.75 * smoothstep(0.55, 0.9, s));      // (the face keeps its shape: an eye must stay round)
+	float g = b.x + b.y * smoothstep(0.03, -0.10, rest.y);
+	v.y *= 1.0 + trunk * g + b.w * smoothstep(0.86, 0.98, s); v.z *= 1.0 + 0.7 * trunk * g;
+}
+
 void vertex() {
 	float s = 0.5 - VERTEX.x;      // (the place along the body at rest: a moving jaw keeps its place in the swim wave)
-	cl_gaze = vec2(0.0);
+	cl_gaze = vec4(0.0); vec3 rest = VERTEX;
 	if (organ_glow.b > 0.0) {
 		cl_gaze.x = head_on > 0.5 ? texelFetch(head_tex, ivec2(INSTANCE_ID, head_row + 10), 0).x : 1.0;
 		vec3 c = organ_at * vec3(1.0, 1.0, VERTEX.z < 0.0 ? -1.0 : 1.0);
@@ -364,9 +408,19 @@ void vertex() {
 		float k = max(1.0, organ_px / px); VERTEX = c + (VERTEX - c) * k; cl_gaze.x /= k;
 	}
 	if (head_on > 0.5) {
-		if (eye_gaze > 0.0) { vec4 gz = texelFetch(head_tex, ivec2(INSTANCE_ID, head_row + 5), 0); cl_gaze = eye_gaze * (VERTEX.z > 0.0 ? gz.xy : gz.zw); }
+		if (eye_gaze > 0.0) { vec4 gz = texelFetch(head_tex, ivec2(INSTANCE_ID, head_row + 5), 0); cl_gaze.xy = eye_gaze * (VERTEX.z > 0.0 ? gz.xy : gz.zw); }
 		vec4 hd = texelFetch(head_tex, ivec2(INSTANCE_ID, head_row), 0);
 		if (hd.x + hd.y + hd.z + hd.w > 0.0) { vec3 hv = VERTEX, hn = NORMAL, ht = TANGENT; head_pose(hv, hn, ht, CUSTOM0, CUSTOM1, hd); VERTEX = hv; NORMAL = hn; TANGENT = ht; }
+		vec4 build = vec4(0.0);
+		if (who_on > 0.5) {
+			int who = int(texelFetch(head_tex, ivec2(INSTANCE_ID, head_row + 10), 0).y + 0.5); build = texelFetch(who_tex, ivec2(who, 0), 0);
+			if (who_coat > 0.5) cl_gaze = texelFetch(who_tex, ivec2(who, 1), 0);
+		}
+		if (fan_on > 0.5) {
+			vec4 fd = texelFetch(head_tex, ivec2(INSTANCE_ID, head_row + 15), 0);
+			if (fd.x + fd.y + fd.z > 0.0 || build.z != 0.0) { vec3 fv = VERTEX, fn = NORMAL, ft = TANGENT; fan_pose(fv, fn, ft, CUSTOM2, fd, build.z); VERTEX = fv; NORMAL = fn; TANGENT = ft; }
+		}
+		if (who_on > 0.5) { vec3 wv = VERTEX; who_build(wv, rest, build); VERTEX = wv; }
 	}
 	cs_back = smoothstep(back_lo, back_hi, normalize(NORMAL).y) * countershade;
 	cl_up = smoothstep(-0.1, 0.6, normalize(NORMAL).y);
@@ -397,9 +451,9 @@ void vertex() {
 	// the platelets' mirror normal: the vertical part laid flat by `platelet`; on the belly's keel and the back's ridge (no side
 	// left in the normal) the mirror faces the fish's own side (object z), as the platelets there do
 	vec3 pn_o = vec3(NORMAL.x, NORMAL.y * (1.0 - platelet), NORMAL.z + (NORMAL.z >= 0.0 ? 0.08 : -0.08));
-	cl_pn = (MODEL_MATRIX * vec4(normalize(pn_o), 0.0)).xyz;
-	cl_wn = (MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz;   // the swum normal before any normal map (belly_lift's smooth facing)
-	cl_side = (MODEL_MATRIX * vec4(-sn, 0.0, c, 0.0)).xyz;   // round A5: the fish's own side (object z turned by the midline slope)
+	cl_pn = vec4((MODEL_MATRIX * vec4(normalize(pn_o), 0.0)).xyz, rest.x);
+	cl_wn = vec4((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz, rest.y);   // the swum normal before any normal map (belly_lift's smooth facing)
+	cl_side = vec4((MODEL_MATRIX * vec4(-sn, 0.0, c, 0.0)).xyz, rest.z);   // round A5: the fish's own side (object z turned by the midline slope)
 	PORT_VIEW(cl_wpos);   // seen through a window from air: drawn where the bent light shows it (look/port_view.gdshaderinc)
 }
 
@@ -408,22 +462,34 @@ void vertex() {
 // that fills the pockets: its own smooth face mirrors the bright water overhead in broad, soft streaks and turns milky where it is seen edge on.
 uniform float relief_fill = 0.0;
 uniform float mucus = 0.0;
-const float MUCUS_FACE = 0.55;      // how much of the scales' relief is left on the film's own face
+const float MUCUS_FACE = 0.8;      // how much of the scales' relief is left on the film's own face
 
 void fragment() {
 	vec4 col = albedo;
 	// a turned eyeball: the pupil slides on its disc, the iris narrows on the side it looks to, the rim stays in its socket
-	vec2 uv = UV; if (eye_gaze > 0.0) uv -= cl_gaze * vec2(1.0, -1.0) * (1.0 - smoothstep(0.34, 0.46, length(UV - 0.5)));
+	bool own = who_on > 0.5 && who_coat > 0.5; vec3 rest = vec3(cl_pn.w, cl_wn.w, cl_side.w);
+	vec2 uv = UV; if (own && who_uv.x != 0.0 && cl_small < 1.0) uv += (1.0 - cl_small) * who_uv * who_bend * who_wave(vec3(rest.xy * 3.1, sign(rest.z) * 2.0) + cl_gaze.w).xy * smoothstep(0.30, 0.44, 0.5 - rest.x) * smoothstep(0.93, 0.84, 0.5 - rest.x);
+	vec2 skin_uv = uv; if (eye_gaze > 0.0) uv -= cl_gaze.xy * vec2(1.0, -1.0) * (1.0 - smoothstep(0.34, 0.46, length(UV - 0.5)));
 	vec2 ep = vec2(0.0); vec3 en, et, eb; vec3 dome_n = vec3(0.0, 0.0, 1.0); bool dome = eye_dome.y > 0.0;
 	if (dome) {
 		en = normalize(NORMAL); et = normalize(TANGENT); eb = normalize(BINORMAL);
 		ep = vec2(UV.x - 0.5, 0.5 - UV.y) / eye_dome.z; float e2 = min(dot(ep, ep), 1.0);
 		dome_n = normalize(vec3(ep * eye_dome.y, 1.0)); vec3 ev = vec3(dot(VIEW, et), dot(VIEW, eb), dot(VIEW, en));
 		vec3 ed = refract(-ev, dome_n, EYE_INDEX); vec2 ip = ep + ed.xy / max(-ed.z, 0.45) * (eye_dome.x + EYE_CHAMBER) * (1.0 - e2);
-		ip -= cl_gaze / eye_dome.z * (1.0 - smoothstep(0.70, 0.95, length(ip)));
+		ip -= cl_gaze.xy / eye_dome.z * (1.0 - smoothstep(0.70, 0.95, length(ip)));
 		uv = vec2(0.5 + ip.x * eye_dome.z, 0.5 - ip.y * eye_dome.z);
 	}
 	if (use_albedo_tex > 0.5) col *= texture(albedo_tex, uv, mark_bias < 0.0 ? tex_bias + px_small_bias * cl_small : mark_bias * cl_small);
+	if (own) {
+		// its marks stronger or weaker: a pixel is as much of a mark as its colour lies on the way from the ground's to the mark's (what lies off that way, a pale belly, is neither)
+		vec3 way = who_mark - who_ground; float ww = dot(way, way);
+		if (ww > 1e-5) { vec3 d = col.rgb - who_ground; float k = clamp(dot(d, way) / ww, 0.0, 1.2); vec3 offw = d - k * way; col.rgb = max(col.rgb + way * k * exp(-5.0 * dot(offw, offw) / ww) * cl_gaze.y, 0.0); }
+		col.rgb *= mix(vec3(1.0), WHO_WARM, cl_gaze.x) * (1.0 + 0.09 * (2.0 * fract(cl_gaze.w * 7.31) - 1.0));
+		if (cl_small < 0.99 && who_blush > 0.0) {
+			vec3 q = who_wave(rest * vec3(6.0, 7.0, 5.0) + cl_gaze.w * 1.7); float near_ = cl_gaze.z * who_blush * (1.0 - cl_small);
+			col.rgb *= mix(vec3(1.0), WHO_ROSE, near_ * smoothstep(0.25, 0.95, q.x * 0.6 + q.y * 0.6)) * mix(vec3(1.0), WHO_BRUISE, near_ * smoothstep(0.55, 0.95, 0.5 * q.z - 0.6 * q.x));
+		}
+	}
 	ALPHA = alpha_mode == 0 ? 1.0 : (alpha_mode == 1 ? step(alpha_cut, col.a) : col.a);
 	ALPHA_HASH_SCALE = 1.0;
 	BACKLIGHT = backlight_rgb;
@@ -447,7 +513,7 @@ void fragment() {
 	}
 	vec3 film_n = NORMAL;
 	if (relief_fill > 0.0 && use_normal_tex > 0.5 && !dome) {
-		vec3 nt = texture(normal_tex, UV).rgb * 2.0 - 1.0; nt.z = sqrt(max(1.0 - dot(nt.xy, nt.xy), 0.0));
+		vec3 nt = texture(normal_tex, skin_uv).rgb * 2.0 - 1.0; nt.z = sqrt(max(1.0 - dot(nt.xy, nt.xy), 0.0));
 		NORMAL = normalize(mix(NORMAL, normalize(TANGENT * nt.x + BINORMAL * nt.y + NORMAL * nt.z), relief_fill * normal_scale)); film_n = normalize(mix(film_n, NORMAL, MUCUS_FACE));
 	}
 	float m = metallic; float r = roughness;
@@ -476,7 +542,7 @@ void fragment() {
 	ALBEDO *= 1.0 - cs_back_dark * mix(1.0 - far_only, 1.0, cl_small) * cl_up;   // round A5: the dark blue-grey back
 	SPECULAR = specular_amt;
 	if (use_ao_tex > 0.5) AO = texture(ao_tex, UV).r;
-	if (use_normal_tex > 0.5 && !dome && relief_fill <= 0.0) { NORMAL_MAP = texture(normal_tex, UV).rgb; NORMAL_MAP_DEPTH = normal_scale; }
+	if (use_normal_tex > 0.5 && !dome && relief_fill <= 0.0) { NORMAL_MAP = texture(normal_tex, skin_uv).rgb; NORMAL_MAP_DEPTH = normal_scale; }
 	if (irid > 0.0) {
 		float nv = clamp(dot(NORMAL, VIEW), 0.0, 1.0);
 		// facing: blue silver, half-turned: violet-rose, grazing: teal (the film's hue at the coat's own luminance)
@@ -494,7 +560,7 @@ void fragment() {
 	cl_mir = vec4(mir, sv * silver_sun);
 	if (sv > 0.0) {
 		vec3 vw = normalize((INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz);
-		vec3 pn = normalize(cl_pn);
+		vec3 pn = normalize(cl_pn.xyz);
 		if (mirror_aa > 0.0) {
 			// a mirror normal turning faster than the pixel can hold: its vertical part goes, the level water is what it reflects
 			float k = max(mirror_aa * smoothstep(mirror_aa_px.x, mirror_aa_px.y, length(fwidth(pn))), cl_small);
@@ -508,7 +574,7 @@ void fragment() {
 		vec3 env;
 		if (mirror_lobe + mirror_lobe_small * cl_small > 0.0) {      // (either share: with the near one at 0 the far one was never read, and a school lost its pale flanks, 22 Dec)
 			// round A12b: the rough mirror's vertical fan (see mirror_lobe)
-			float w = min(mirror_lobe + mirror_lobe_px * length(fwidth(normalize(cl_pn))) + mirror_lobe_small * cl_small, 1.2);
+			float w = min(mirror_lobe + mirror_lobe_px * length(fwidth(normalize(cl_pn.xyz))) + mirror_lobe_small * cl_small, 1.2);
 			vec2 hz = normalize(rr.xz + vec2(1e-5, 0.0)); float el = asin(clamp(rr.y, -1.0, 1.0));
 			env = vec3(0.0);
 			for (int i = -2; i <= 2; i++) {
@@ -520,7 +586,7 @@ void fragment() {
 		float zw = max(water_y - cl_wpos.y, 0.0);
 		if (cs_flash > 0.0 && cl_wpos.y < water_y) {
 			// round A5: the fish's own side mirroring the sun's beam toward the eye (cs_flash)
-			vec3 sd = normalize(cl_side); sd = dot(sd, vw) < 0.0 ? -sd : sd;
+			vec3 sd = normalize(cl_side.xyz); sd = dot(sd, vw) < 0.0 ? -sd : sd;
 			float fc = smoothstep(cs_flash_cos.x, cs_flash_cos.y, dot(reflect(-vw, sd), normalize(water_sun_w)));
 			vec3 fl = cs_flash * fc * water_es0 * w_Td(zw) / PI;
 			if (glint_cap > 0.0) {
@@ -557,7 +623,7 @@ void fragment() {
 		cb = mix(cb, vec3(dot(cb, vec3(0.2126, 0.7152, 0.0722))), mirror_neutral);   // round A12
 		if (cl_wpos.y < water_y) {
 			float z = max(water_y - cl_wpos.y, 0.0);
-			vec3 wn = normalize(cl_wn);
+			vec3 wn = normalize(cl_wn.xyz);
 			vec3 eb = creature_fill_veiled(z, 0.5 + 0.5 * wn.y);
 			// off the outline: the lift fades where the smooth body turns away from the eye, so the belly's edge against the fish
 			// below keeps A3's value step (t2: 36 % of the lift's pixel energy was a new bright belly edge over the next fish)
@@ -568,7 +634,7 @@ void fragment() {
 	}
 	if (cl_finfl > 0.0 && cl_wpos.y < water_y) {
 		// round A7: a fin over the flank takes the flank's light (fin_flank), in the flank tint, faded off the outline
-		float face = smoothstep(belly_face.x, belly_face.y, abs(dot(normalize(cl_wn), normalize(INV_VIEW_MATRIX[3].xyz - cl_wpos))));
+		float face = smoothstep(belly_face.x, belly_face.y, abs(dot(normalize(cl_wn.xyz), normalize(INV_VIEW_MATRIX[3].xyz - cl_wpos))));
 		vec3 ft = mix(belly_tint, flank_tint, flank_mint);
 		EMISSION += cl_finfl * (1.0 - sv) * mix(1.0 - far_only, 1.0, cl_small) * face * mix(ft, vec3(dot(ft, vec3(0.2126, 0.7152, 0.0722))), mirror_neutral) * cl_tone * creature_fill_veiled(max(water_y - cl_wpos.y, 0.0), 0.5);
 	}
@@ -581,7 +647,7 @@ void fragment() {
 		float svb = clamp(silver * metallic * (use_mr_tex > 0.5 ? texture(metallic_tex, UV, belly_bias).b : 1.0), 0.0, 1.0);
 		cb = mix(cb, flank_tint, flank_mint);
 		cb = mix(cb, vec3(dot(cb, vec3(0.2126, 0.7152, 0.0722))), mirror_neutral);   // round A12
-		float face = smoothstep(belly_face.x, belly_face.y, abs(dot(normalize(cl_wn), normalize(INV_VIEW_MATRIX[3].xyz - cl_wpos))));
+		float face = smoothstep(belly_face.x, belly_face.y, abs(dot(normalize(cl_wn.xyz), normalize(INV_VIEW_MATRIX[3].xyz - cl_wpos))));
 		vec3 es = creature_fill_veiled(max(water_y - cl_wpos.y, 0.0), 0.5);
 		vec3 bxs = w_box_radiance(cl_wpos, normalize(vec3(cl_wn.x, 0.0, cl_wn.z) + vec3(1e-4, 0.0, 0.0)));   // a tank: its light, level
 		if (bxs.x >= 0.0) es = bxs;
@@ -628,9 +694,9 @@ void fragment() {
 		lit = mix(lit, vec3(dot(lit, vec3(0.2126, 0.7152, 0.0722))), 0.5);
 		// the light overhead (the eye's own: up, a little to the viewer's and the sun's side) in the film: a soft streak with a bright core, faintly rose and green at its rim
 		vec3 up = vec3(0.0, 1.0, 0.0); vec3 from = normalize(up + 0.9 * (vw - up * vw.y) + 0.5 * vec3(water_sun_w.x, 0.0, water_sun_w.z));
-		float a = acos(clamp(dot(fn, normalize(vw + from)), 0.0, 1.0)); float wide = exp(-pow(a / 0.3, 2.0)), core = exp(-pow(a / 0.1, 2.0));
+		float a = acos(clamp(dot(fn, normalize(vw + from)), 0.0, 1.0)); float wide = exp(-pow(a / 0.3, 2.0)), core = exp(-pow(a / 0.055, 2.0));
 		vec3 tint = mix(vec3(1.0), 0.5 + 0.5 * cos(vec3(0.0, 2.1, 4.2) + 16.0 * a), 0.25 * (1.0 - core));
-		EMISSION += mu * AO * lit * (0.012 * wide * tint + 0.8 * core);
+		EMISSION += mu * AO * lit * (0.012 * wide * tint + 1.1 * core);
 		// the water all round, and the milk of the film seen edge on
 		EMISSION += mu * AO * (0.01 + 0.2 * pow(1.0 - nv, 5.0)) * creature_water_env(cl_wpos, reflect(-vw, fn));
 		EMISSION += mu * AO * 0.03 * pow(1.0 - nv, 3.0) * lit * vec3(0.85, 0.97, 1.0);

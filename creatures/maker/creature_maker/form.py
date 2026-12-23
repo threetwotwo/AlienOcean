@@ -223,6 +223,9 @@ JP_H = 1.0              # DEFAULT: above and below the mouth line the widening r
 JP_SOFT = 0.28          # DEFAULT: the widening starts from the loft's width with a C1 cubic over this share (cap_smooth): no crease where it begins
                         # (0.08: FM1 ripple 1.6 deg on the flank line of the tests' stress trevally; 0.35: one crossing face at the damsel's corner)
 JP_RUN = 0.012          # DEFAULT (SL): the widening is looked for this far past the arc's end (it is nothing there: the arc meets the loft level)
+JP_OVER = 1.06          # DEFAULT: ... and no lip stands further out than this x the head's traced half-width there: the trace from above IS the widest outline. Without it
+                        # the arc, drawn to the loft's width at the mouth's corner, made the snapper's snout 0.061 SL wide 2 % behind the tip where its photo from
+                        # above has 0.034: a duck's bill (23 Dec)
 JP_MAX = 2.5            # DEFAULT: the most the jaw's arc widens a section (the loft_point root's bracket). The damsel's steep mouth line runs low on
                         # a narrow snout and asks 1.8-2 there: held at 1.5 its lips swelled at the tip and pinched behind it, a 104-107 deg corner
                         # from the front and in plan (FJ1, FJ5), in the form itself. (2.5 gave the damsel 13 crossing faces with round 3's mouth
@@ -1252,6 +1255,7 @@ class Form:
         if xm - x0 < 4 * HW_MIN: return None
         for key, p_ in (('A_up', p_up), ('A_lo', p_lo)):
             s_ = np.clip((X - x0) / (xm - x0), 0, 1); W = np.where(X <= xm, Wm * np.clip(1 - (1 - s_) ** p_, 0, 1) ** (1 / p_), 0.0)
+            hw_ = JP_OVER * np.asarray(self.HW(X), float); W = cap_smooth(W, hw_, JP_SOFT * hw_)      # (never past the head's own outline from above)
             r = -cap_smooth(-(W / np.maximum(zl, 1e-9)), -1.0, JP_SOFT); r = np.minimum(r, JP_MAX)
             out[key] = PchipInterpolator(X, r - 1, extrapolate=False)
         out['xe'] = xm + JP_RUN

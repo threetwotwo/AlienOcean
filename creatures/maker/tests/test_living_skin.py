@@ -70,3 +70,15 @@ def test_the_muscle_map_has_one_block_a_vertebra_and_its_cone_points_forward():
     a, b, c = sheets(0.0), sheets(0.5), sheets(0.95); assert 19 <= len(a) <= 25
     step = np.median(np.diff(a)); lag = lambda q: np.median([(q[q > v + 0.55 * step][0] - v) / step for v in a[2:14]]); assert 1.0 < lag(b) < 1.9 and lag(b) - lag(c) > 0.3, (lag(b), lag(c))      # back at the arms, forward again at the edge
     red, sep = skin.flesh(np.c_[0 * x + 0.05, x * 0.1, 0 * x], 0 * x, eye, gill, 0.95); assert red.max() < 0.3      # none on the snout, which is bone and lip
+
+
+def test_a_map_says_what_makes_each_fish_its_own():
+    """own_range: the pair (ground, main mark) and the map's run over a body length, from which the engine gives every fish its own coat. A belly under the marks is
+    not their ground; a coat without marks has no pair. Planted: the belly taken in would pull the ground pale."""
+    r = np.random.default_rng(3); n = 6000; P = np.c_[r.uniform(0, 1.2, n), r.uniform(-0.2, 0.2, n), r.choice([-1, 1], n) * r.uniform(0.02, 0.1, n)]
+    uv = np.c_[0.03 + 0.6 * P[:, 0], 0.2 - 0.7 * P[:, 1] + 0.1 * (P[:, 2] < 0)]
+    core = (np.abs(P[:, 1] - 0.08) < 0.02).astype(float); gold, blue, white = np.array([0.6, 0.35, 0.02]), np.array([0.05, 0.25, 0.7]), np.array([0.8, 0.8, 0.75])
+    col = np.where((P[:, 1] < -0.05)[:, None], white, gold); col = np.where(core[:, None] > 0, blue, col)
+    o = skin.own_range(col, P, uv, [dict(core=core, ring=None)], n, 1.2)
+    assert np.allclose(o['uv_BL'], [0.72, -0.84], atol=0.01) and np.allclose(o['ground'], gold, atol=0.01) and np.allclose(o['mark'], blue, atol=0.01), o
+    assert np.linalg.norm(col[core < 0.5].mean(0) - gold) > 0.2 and 'mark' not in skin.own_range(col, P, uv, None, n, 1.2)

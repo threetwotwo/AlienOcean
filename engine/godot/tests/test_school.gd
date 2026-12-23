@@ -416,6 +416,34 @@ func _run() -> void:
 		_add("S35", "eyes follow a target: both when it is ahead, only the near side's eye when it is beside, small glances when there is none", A.r > 0.95 and A.b > 0.95 and R.r > 0.5 and R.g > 0.25 and
 			absf(R.b) < 0.01 and Vector2(N.r, N.g).length() < 0.7 and h.tex.get_height() == 3 * Hm.ROWS and eyes >= 1 and others == 0 and slots <= 11,
 			{"ahead": str(A), "right": str(R), "none": str(N), "eye_surfaces": eyes, "varyings": slots})
+	# S38 (23 Dec, muscle layer step 3): the side fins of a fish without a skeleton. At a cruise they lie along the body and flick no further than the maker's own
+	# clip; a hanging fish rows, left and right in turn; a startled one claps them shut within half a second and opens them again; no jump from one picture to the
+	# next while calm. Planted: both sides in step reads as one stroke, not as rowing
+	if _want("S38"):
+		var h38 := preload("res://fish/head_motion.gd").new({"head_motion": {"drives": ["jaw", "throat", "cover", "skull"], "clips": {"startle": {"tempo": 1.0}}}}, 8); h38.hold_acts()
+		var most38 := 0.0; var jump38 := 0.0; var apart := 0.0; var was38 := h38.fins(2, 0.2, 0.0); var lift38 := 0.0; var beat38 := 0.0
+		for f in 240: beat38 += TAU * 2.2 / 60.0; most38 = maxf(most38, h38.fins(2, 1.8, beat38).r)
+		for f in 240:
+			h38.advance(1.0 / 60.0); var c38 := h38.fins(2, 0.2, 0.0); jump38 = maxf(jump38, absf(c38.r - was38.r)); apart += absf(c38.r - c38.g) / 240.0; lift38 = maxf(lift38, c38.r); was38 = c38
+		var al38 := PackedFloat64Array(); al38.resize(8); al38[2] = 1.0
+		for f in 30: h38.advance(1.0 / 60.0, al38)
+		var shut38 := h38.fins(2, 0.2, 0.0).r; var other38 := h38.fins(3, 0.2, 0.0).r + h38.fins(3, 0.2, 0.0).g
+		for f in 150: h38.advance(1.0 / 60.0)
+		var open38 := h38.fins(2, 0.2, 0.0).r + h38.fins(2, 0.2, 0.0).g
+		_add("S38", "side fins: a cruise flicks within the clip, a hanging fish rows left and right in turn, a fright claps them shut and calm opens them, no jumps", most38 <= 1.0 and lift38 > 2.2 and lift38 < 3.2 and apart > 0.6 and jump38 < 0.15 and shut38 < 0.05 and other38 > 1.5 and open38 > 1.5,
+			{"cruise": snappedf(most38, 0.01), "row": snappedf(lift38, 0.01), "left_right": snappedf(apart, 0.01), "jump": snappedf(jump38, 0.001), "shut": snappedf(shut38, 0.001), "open": snappedf(open38, 0.01)})
+	# S39 (23 Dec, Gary "gives each fish a unique slightly different look/personality"): in a school every fish carries its own number to the picture whatever order
+	# it is drawn in, its nerve and curiosity follow its temperament, a record's word wins, and vary_look = false is the species itself (the old look)
+	if _want("S39"):
+		var M39 := preload("res://fish/creature_school_mesh.gd"); var I39 := M39.Individual; var w39 := PackedInt64Array()
+		for i in 6: w39.append(I39.of(5, i))
+		var t39: Image = M39.who_table(w39, {2: {"build": {"depth": 0.1}}}).get_image(); var z39: Image = M39.who_table(w39, {}, 0.0).get_image(); var ok39 := true
+		for i in 6:
+			var b39: Dictionary = I39.build(w39[i]); var p39 := t39.get_pixel(i, 0); var q39 := z39.get_pixel(i, 0)
+			ok39 = ok39 and absf(p39.r - (0.1 if i == 2 else b39.depth)) < 1e-5 and absf(p39.a - b39.tail) < 1e-5 and q39.r == 0.0 and z39.get_pixel(i, 1).g == 0.0
+		var h39 := preload("res://fish/head_motion.gd").new({"head_motion": {"drives": ["jaw", "throat", "cover", "skull"], "clips": {}}}, 6); h39.put_light(3, 1, 0.5, 4); h39.flush()
+		var c39 := h39._img.get_pixel(1, 13); ok39 = ok39 and absf(c39.r - 0.5) < 1e-5 and c39.g == 4.0
+		_add("S39", "every fish its own: build and coat by its number, a record's word wins, the number rides with the fish in any drawn order; planted far 0 = the species itself", ok39, {"texel": str(c39)})
 	# S37 (23 Dec, "eyes might have regressed too"): the clear dome over the iris. Its surface carries the eye's own frame (axis out of the head on both
 	# sides, tangent to the snout, up as the third), the shipped fish's eye material gets the dome, and an export without one is left alone
 	if _want("S37"):

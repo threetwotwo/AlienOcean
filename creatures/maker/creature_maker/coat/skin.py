@@ -165,3 +165,18 @@ def layers(col, P, hs, K, T, blood, vein=None, SID=None, w=None, h=None, meat=No
     q = q * (1 - 0.4 * smooth(80, 93, L[:, 0]) * (1 - smooth(8, 22, C)))        # (white skin tints readily: at full strength a belly was a rainbow)
     q = q * (0.55 + 0.45 * smooth(6, 30, C))        # (a silver or olive coat has no pigment to hide a tint in: the same flush made its snout crimson)
     L = L + add * q[:, None]; L[:, 0] = np.clip(L[:, 0], 0, 99); return to_rgb(L)
+
+
+def own_range(col, P, uv, G, nb, xend):
+    """what an engine needs to give every fish of a species its own coat from this one map (engine fish/individual.gd): the ground's and the main mark's colour
+    (linear; the mark that covers most skin, the ground right round it), so a pixel says by its own colour how much of a mark it is, and how far the map runs a
+    body length along and up the flank, so a coat can be bent by a share of the body. No marks: no pair, the fish vary in their ground alone."""
+    side = np.abs(P[:, 2]) > np.percentile(np.abs(P[:, 2]), 60); A = np.c_[P[side, 0], P[side, 1], np.sign(P[side, 2]), np.ones(side.sum())]
+    X = np.linalg.lstsq(A, uv[side], rcond=None)[0]; out = dict(uv_BL=[round(float(X[0, 0] * xend), 4), round(float(X[1, 1] * xend), 4)])
+    g = max(G, key=lambda q: float((q['core'][:nb] > 0.9).mean()), default=None) if G else None
+    if g is None: return out
+    on = g['core'][:nb] > 0.9; off = np.max([np.maximum(q['core'][:nb], 0 if q['ring'] is None else q['ring'][:nb]) for q in G], axis=0) < 0.03
+    if on.sum() < 50: return out
+    lo, hi = np.percentile(P[on, 1], [5, 95]); lo, hi = lo - 0.02 * xend, hi + 0.02 * xend; off &= (P[:, 1] > lo) & (P[:, 1] < hi)       # (the belly under the marks is not their ground)
+    if off.sum() < 50: return out
+    return dict(out, ground=[round(float(v), 5) for v in np.median(col[off], 0)], mark=[round(float(v), 5) for v in np.median(col[on], 0)], mark_share=round(float(on.mean()), 4))

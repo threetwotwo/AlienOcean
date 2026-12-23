@@ -153,7 +153,7 @@ static func load_species(species: String, look := {}) -> Dictionary:
 				var key: String = String(mat.resource_name) if mat and mat.resource_name != "" else "surf"
 				if not groups.has(key):
 					groups[key] = {"v": PackedVector3Array(), "n": PackedVector3Array(), "t": PackedFloat32Array(),
-						"uv": PackedVector2Array(), "idx": PackedInt32Array(), "col": PackedColorArray(), "c0": PackedByteArray(), "c1": PackedByteArray(), "src": mat}
+						"uv": PackedVector2Array(), "idx": PackedInt32Array(), "col": PackedColorArray(), "c0": PackedByteArray(), "c1": PackedByteArray(), "c2": PackedByteArray(), "src": mat}
 				var g: Dictionary = groups[key]
 				var arr := m.surface_get_arrays(si)
 				var base: int = g.v.size()
@@ -162,7 +162,7 @@ static func load_species(species: String, look := {}) -> Dictionary:
 				var ts = arr[Mesh.ARRAY_TANGENT]
 				var uvs = arr[Mesh.ARRAY_TEX_UV]
 				var cs = arr[Mesh.ARRAY_COLOR]   # G = 1 - a back or belly fin's share of the body's sway (maker rig.median_sway)
-				_head_weights(nd, arr, g.c0, g.c1)
+				_head_weights(nd, arr, g.c0, g.c1); if key.begins_with("fins"): _fan_weights(nd, arr, g.c2)
 				var xf: Transform3D = nd.transform
 				for k in vs.size():
 					var p: Vector3 = xf * vs[k]
@@ -182,7 +182,7 @@ static func load_species(species: String, look := {}) -> Dictionary:
 		sc.free()
 		if bl <= 0.0: return {}
 		out.bl_m = bl
-		var am := ArrayMesh.new()
+		var am := ArrayMesh.new(); var strokes = out.swim.get("rig", {}).get("fan_strokes")
 		for key in groups:
 			var g: Dictionary = groups[key]
 			var v2 := PackedVector3Array(); v2.resize(g.v.size())
@@ -205,8 +205,11 @@ static func load_species(species: String, look := {}) -> Dictionary:
 			if out.swim.has("head_motion"):
 				arr2[Mesh.ARRAY_CUSTOM0] = g.c0; arr2[Mesh.ARRAY_CUSTOM1] = g.c1
 				fmt = (Mesh.ARRAY_CUSTOM_RGBA8_UNORM << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT) | (Mesh.ARRAY_CUSTOM_RGBA8_UNORM << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT)
+				if g.c2.size() == g.c0.size() and strokes is Dictionary and not strokes.is_empty(): arr2[Mesh.ARRAY_CUSTOM2] = g.c2; fmt |= Mesh.ARRAY_CUSTOM_RGBA8_UNORM << Mesh.ARRAY_FORMAT_CUSTOM2_SHIFT
 			am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr2, [], {}, fmt)
 			if not mats.has(key): mats[key] = _material(g.src, out.swim, look, dir_of(species)); head_uniforms(mats[key], out.swim, bl)
+			if out.swim.has("head_motion") and mats[key].get_shader_parameter("who_on") == null: who_uniforms(mats[key], g.src)
+			if strokes is Dictionary and key.begins_with("fins") and out.swim.has("head_motion"): fan_uniforms(mats[key], strokes)
 			if key == "eye" and out.swim.has("head_motion"): mats[key].set_shader_parameter("eye_gaze", EYE_GAZE)
 			am.surface_set_material(am.get_surface_count() - 1, mats[key])
 		out.meshes.append(am)
@@ -235,11 +238,7 @@ static func _head_weights(nd: MeshInstance3D, arr: Array, c0: PackedByteArray, c
 	var n: int = arr[Mesh.ARRAY_VERTEX].size(); var a := c0.size(); c0.resize(a + 4 * n); c1.resize(a + 4 * n)
 	var bones = arr[Mesh.ARRAY_BONES]; var ws = arr[Mesh.ARRAY_WEIGHTS]
 	if bones == null or ws == null or nd.skin == null: return
-	var sk := nd.get_node_or_null(nd.skeleton) as Skeleton3D; var slot := PackedInt32Array()
-	for b in nd.skin.get_bind_count():
-		var nm := String(nd.skin.get_bind_name(b))
-		if nm == "" and sk != null and nd.skin.get_bind_bone(b) >= 0: nm = sk.get_bone_name(nd.skin.get_bind_bone(b))
-		slot.append(HEAD_SLOTS.get(nm, -1))
+	var slot := _slots(nd, HEAD_SLOTS)
 	var per: int = bones.size() / n
 	for k in n:
 		var w := PackedFloat32Array([0, 0, 0, 0, 0, 0, 0])
@@ -249,6 +248,58 @@ static func _head_weights(nd: MeshInstance3D, arr: Array, c0: PackedByteArray, c
 		for q in 7:
 			if q < 4: c0[a + 4 * k + q] = roundi(255.0 * w[q])
 			else: c1[a + 4 * k + q - 4] = roundi(255.0 * w[q])
+
+## The side fins' rays on the vertices: the skin's weights on the first and the last ray of the pectoral | of the pelvic, a byte each (left and right alike:
+## the shader tells them by side).
+const FAN_SLOTS := {"fin_pectoral_L_root": 0, "fin_pectoral_R_root": 0, "fin_pectoral_L_tip": 1, "fin_pectoral_R_tip": 1, "fin_pelvic_L_root": 2, "fin_pelvic_R_root": 2, "fin_pelvic_L_tip": 3, "fin_pelvic_R_tip": 3}
+static func _fan_weights(nd: MeshInstance3D, arr: Array, c2: PackedByteArray) -> void:
+	var n: int = arr[Mesh.ARRAY_VERTEX].size(); var a := c2.size(); c2.resize(a + 4 * n); var bones = arr[Mesh.ARRAY_BONES]; var ws = arr[Mesh.ARRAY_WEIGHTS]
+	if bones == null or ws == null or nd.skin == null: return
+	var slot := _slots(nd, FAN_SLOTS); var per: int = bones.size() / n
+	for k in n:
+		var w := PackedFloat32Array([0, 0, 0, 0])
+		for j in per:
+			var q: int = slot[bones[per * k + j]]
+			if q >= 0: w[q] += ws[per * k + j]
+		for q in 4: c2[a + 4 * k + q] = roundi(255.0 * w[q])
+
+## Which of `names` each bone the skin binds is (-1 = none of them).
+static func _slots(nd: MeshInstance3D, names: Dictionary) -> PackedInt32Array:
+	var sk := nd.get_node_or_null(nd.skeleton) as Skeleton3D; var slot := PackedInt32Array()
+	for b in nd.skin.get_bind_count():
+		var nm := String(nd.skin.get_bind_name(b))
+		if nm == "" and sk != null and nd.skin.get_bind_bone(b) >= 0: nm = sk.get_bone_name(nd.skin.get_bind_bone(b))
+		slot.append(names.get(nm, -1))
+	return slot
+
+## Every fish its own (core/m36_individual): the school's numbers as a texture for the shader, x = the fish, y 0 = build, 1 = coat, and which surfaces wear the coat.
+## far 0: every fish the species itself (the old look, a check's twin). by_hand: {i: what a record says of fish i}.
+const Individual := preload("res://core/m36_individual/individual.gd")
+static func who_table(whos: PackedInt64Array, by_hand := {}, far := 1.0) -> ImageTexture:
+	var n := maxi(whos.size(), 1); var b := PackedFloat32Array(); b.resize(n * 8)
+	for i in whos.size():
+		var h: Dictionary = by_hand.get(i, {}); var u := Individual.build(whos[i], h); var c := Individual.coat(whos[i], h)
+		for j in 4: b[4 * i + j] = far * float([u.depth, u.belly, u.fins, u.tail][j]); b[4 * (n + i) + j] = float([far * c.warm, far * c.marks, far * c.blush, c.place][j])
+	return ImageTexture.create_from_image(Image.create_from_data(n, 2, false, Image.FORMAT_RGBAF, b.to_byte_array()))
+
+static func who_uniforms(sm: ShaderMaterial, src: Material) -> void:
+	sm.set_shader_parameter("who_on", 1.0); var nm := String(src.resource_name if src else "")
+	if not (nm.begins_with("body") or nm.begins_with("fins")): return
+	sm.set_shader_parameter("who_coat", 1.0); var x = src.get_meta("extras") if src.has_meta("extras") else {}
+	var o = x.get("alien_ocean", {}).get("own", {}) if x is Dictionary else {}
+	if not o is Dictionary: return
+	if o.has("mark"): sm.set_shader_parameter("who_ground", Vector3(o.ground[0], o.ground[1], o.ground[2])); sm.set_shader_parameter("who_mark", Vector3(o.mark[0], o.mark[1], o.mark[2]))
+	if o.has("uv_BL") and nm.begins_with("body"): sm.set_shader_parameter("who_uv", Vector2(-o.uv_BL[0], o.uv_BL[1]))      # (the school's fish swims toward +x)
+
+## The side fins' hinges for the shader (maker swim_clip.fan_strokes: the left fin's, body lengths; the right one is its mirror).
+static func fan_uniforms(sm: ShaderMaterial, st: Dictionary) -> void:
+	var p := PackedVector3Array(); var x := PackedVector3Array(); var r := PackedVector3Array()
+	for nm in ["pectoral", "pelvic"]:
+		var f: Dictionary = st.get(nm, {})
+		for k in ["first_BL", "last_BL"]: var a: Array = f.get(k, [0, 0, 0]); p.append(Vector3(0.5 - a[0], a[1], -a[2]))
+		for k in ["lift_axis", "open_axis"]: var a: Array = f.get(k, [0, 0, 1]); x.append(Vector3(-a[0], a[1], -a[2]).normalized())
+		var o: Array = f.get("open_deg", [0, 0]); r.append(Vector3(deg_to_rad(f.get("lift_deg", 0.0)), deg_to_rad(o[0]), deg_to_rad(o[1])))
+	sm.set_shader_parameter("fan_pv", p); sm.set_shader_parameter("fan_axes", x); sm.set_shader_parameter("fan_far", r); sm.set_shader_parameter("fan_on", 1.0)
 
 ## The head's joints for the shader, from the export's extras (glTF metres -> the school's frame: one body length, head toward +x, centred).
 static func head_uniforms(sm: ShaderMaterial, swim: Dictionary, bl: float) -> void:

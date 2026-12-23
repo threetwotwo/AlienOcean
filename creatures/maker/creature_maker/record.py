@@ -260,7 +260,8 @@ def adapt(path, style=None):
     E = R['skeleton']['eye']
     out['eye'] = dict(x=E['u'] * f, y=E['y'] * f, d=2 * E['R'] * f, orbit=dget(E, 'orbitR', E['R'] / 0.8, 'skeleton.eye') * f,
                       iris=eye_iris(R, E), pupil=eye_pupil(E))     # a pupil stated as a share of the visible eye wins over pupil_ED (cage.eye.optics)
-    if any('outline.hw' in str(e) for e in (D.get('_trace') or {}).get('estimate') or []): out['outline']['hw'] = full_snout(out['outline']['hw'], out['eye']['x'])
+    seen = str((O.get('_origin_hw') or {}).get('label', '') if isinstance(O.get('_origin_hw'), dict) else O.get('_origin_hw') or '').startswith('MEASURED')      # (a later top view outranks the tracer's own note)
+    if not seen and any('outline.hw' in str(e) for e in (D.get('_trace') or {}).get('estimate') or []): out['outline']['hw'] = full_snout(out['outline']['hw'], out['eye']['x'])
     P('eye opening', "record.skeleton.eye.u/y/R (R = visible eye, 0.8 orbitR); the soft tissue roll on the orbit's margin from orbitR")
     if out['eye']['pupil'] is not None: P('pupil size', 'record.skeleton.eye.pupil (pupil radius / visible eye radius, read on photos)')
     # the swelling round the eye (form.Form._orbit): record.eye.bulge = how far it stands the eye's edge proud of the skin,
