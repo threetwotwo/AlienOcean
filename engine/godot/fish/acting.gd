@@ -65,10 +65,19 @@ func show(head, i: int, reason: String, strength := 1.0, toward := Vector3.ZERO)
 	if r.has("bite"): head.bite(i, r.bite * lerpf(0.6, 1.0, s))
 	if o.is_empty(): var z := PackedFloat32Array(); z.resize(N); _x[i] = _rest(); _v[i] = z
 	_on[i] = {"mood": r.mood, "w": s * float(r.get("weight", 1.0)), "left": float(r.hold), "act": r.get("act", ""), "row": o.get("row", 0.0), "t": 0.0, "far": s, "side": signf(toward.z) if toward.z != 0.0 else 1.0, "toward": toward, "open": r.get("open", Vector2.ZERO) * s, "after": r.get("after", "")}
-	return true
+	var to := _rest(); var m: Dictionary = MOODS[r.mood]
+	for c in m: to[c] = lerpf(to[c], to[c] + (float(m[c]) - to[c]) * (1.0 + 0.15 * STYLE if c in PUSHED else 1.0), _on[i].w)
+	_on[i].to = to; return true
 
 func calm(i: int) -> void:
 	if _on.has(i): _on[i].left = 0.0; _on[i].after = ""
+
+static var _calm := _rest()
+static var _fine := _fineness()      # how near counts as calm again: angles are ten times coarser
+static func _fineness() -> PackedFloat32Array:
+	var a := PackedFloat32Array(); a.resize(N); a.fill(1.0)
+	for c in [YAW, PITCH, ROLL]: a[c] = 0.1
+	return a
 
 static func _rest() -> PackedFloat32Array:
 	var a := PackedFloat32Array(); a.resize(N)
@@ -89,12 +98,11 @@ static func seconds(act: String) -> float:
 ## Time runs for the fish that feel something.
 func step(head, dt: float) -> void:
 	for i in _on.keys():
-		var o: Dictionary = _on[i]; o.left -= dt; o.row = fposmod(o.row + TAU * SWAY_HZ * ch(i, SCULL) * dt, 2.0 * TAU); var x: PackedFloat32Array = _x[i]; var v: PackedFloat32Array = _v[i]; var m: Dictionary = MOODS[o.mood] if o.left > 0.0 else {}; var off := 0.0
+		var o: Dictionary = _on[i]; o.left -= dt; o.row = fposmod(o.row + TAU * SWAY_HZ * ch(i, SCULL) * dt, 2.0 * TAU); var x: PackedFloat32Array = _x[i]; var v: PackedFloat32Array = _v[i]; var off := 0.0
 		if o.toward != Vector3.ZERO and o.left > 0.0: head.look(i, o.toward)
+		var to: PackedFloat32Array = o.to if o.left > 0.0 else _calm; var pull := EASE * EASE * dt; var drag := 2.0 * EASE * dt
 		for c in N:
-			var to: float = CALM[c]
-			if m.has(c): to = lerpf(to, float(CALM[c]) + (float(m[c]) - float(CALM[c])) * (1.0 + 0.15 * STYLE if c in PUSHED else 1.0), o.w)
-			var a := EASE * EASE * (to - x[c]) - 2.0 * EASE * v[c]; v[c] += a * dt; x[c] += v[c] * dt; off = maxf(off, absf(x[c] - float(CALM[c])) / (10.0 if c in [YAW, PITCH, ROLL] else 1.0))
+			var u := v[c] + pull * (to[c] - x[c]) - drag * v[c]; v[c] = u; x[c] += u * dt; off = maxf(off, absf(x[c] - _calm[c]) * _fine[c])
 		_x[i] = x; _v[i] = v
 		if o.act != "":
 			o.t += dt
