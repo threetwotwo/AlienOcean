@@ -27,6 +27,7 @@ var focus := Vector3.ZERO      # what the 1, 4, 15 m cameras look at
 var size := 1.0                # m: how tall it is
 var sets: Array[Node3D] = []   # the versions to compare: one is shown at a time
 var names: Array[String] = []
+var moment := -1.0             # s of the sea's clock at which every picture is taken (a key frame's own; the lever clock wins), -1 = as it comes
 var dress: DressCell
 var shots := []                # [file name, set, lever variant, from, to, field of view]
 var variants: Array
@@ -205,7 +206,7 @@ func _shoot(s: Array) -> void:
 		if wr.reef_light: wr.reef_light.again()
 		print("STAGE the sand's light: map %d, seen %s, open sand %s nits" % [fm.version, fm.mean_nits, wr._rl_s.get("sand_nits")])
 	var key := "%d %s" % [s[1], s[3]]; var wait := 48 if key != _at or relit else 24
-	if variants[s[2]][1].has("clock"): wr._surface.fft.time_s = float(variants[s[2]][1].clock) - wait / 15.0   # so every picture is of that moment, however long it settles
+	if variants[s[2]][1].has("clock") or moment >= 0.0: wr._surface.fft.time_s = float(variants[s[2]][1].get("clock", moment)) - wait / 15.0   # so every picture is of that moment, however long it settles
 	for k in wait: await process_frame   # the light and the anti-aliasing settle
 	_at = key; var out := _env("OUT", "user://"); await RenderingServer.frame_post_draw
 	if is_instance_valid(wr._surface) and wr._surface.fft: print("STAGE %s: the sea's clock %.2f s" % [s[0], wr._surface.fft.time_s])
