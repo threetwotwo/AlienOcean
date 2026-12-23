@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Low heads 0.2.1 (lagoon floor thread, 22 Dec 2026): the hard ground under the corals that stand out on open sand, grown by the reef rock's own grower
+"""Low heads 0.3.0 (lagoon floor thread, 22 Dec 2026): the hard ground under the corals that stand out on open sand, grown by the reef rock's own grower
 (engine/godot/tools/reef_rock), so every stone in the lagoon is one hand. A low head is two or three old massive corals that grew into one another and died:
 each a broad low dome, widest under the sand, worn smooth on top, its own knobs still on the flanks, borers' pits in one patch. 0.1.0 used the maker's
 low beds: critics read their undercut rims as slabs laid on the sand. Nothing is authored here but the sites: where the corals stand, how much room they
@@ -17,10 +17,16 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [HERE, os.path.join(HERE, 'v08')]
 import coral_base as CB, game_floor as GF, layered_floor as LF
 
-VERSION = '0.2.1'
+VERSION = '0.3.0'
 RISE = (0.09, 0.15)          # m: the highest stone over the sand at a small / a wide site
+RISE_OWN, AGE = (0.035, 0.09), (0.90, 1.35)   # m: the same under a coral with a stone of its own (coral_base OWN): by the coral's height, since an old tall one has built more under itself
+ROOM_OWN = (0.02, 0.07)      # m: ROOM there, so that neighbours keep sand between their stones
+PLATE, PLATE_RIM = 2.4, 0.12   # under such a coral the dome is this steep (1.25 elsewhere) below the same level cap, and rounds off over this share of its reach: the coral built this
+                             # stone, so it is level to the edge of its foot and rolls off after (a round dome lay up to 10 cm lower there and the foot hung in the water)
 SUNK = 0.45                  # share of the head under the sand: its widest part is down there, so what shows only narrows upward
 ROOM = (0.05, 0.12)          # m: stone past the corals' own feet, least and most, uneven round the rim
+LIP = 0.025                  # m: such a stone past its coral's foot
+SPREAD_OWN = 1.15            # SPREAD under a coral with a stone of its own: neighbours stay apart under the sand too
 SPREAD = 1.6                 # x the stone's reach at the sand: room for its widest part under the sand (the maker cuts a rock off at its outline)
 CELL = 0.02                # m at the size it is grown at (the maker grows a small head at bommie size)
 TRIS_M2, TRIS = 9000, (2500, 9000)
@@ -28,35 +34,44 @@ KNOB, KNOB_H = 0.060, 0.015   # m: the old colony's own knobs, how far apart and
 GROOVE = 0.45                # how much darker the grooves and pits are: turf and shade sit there
 BURIED = 0.10                # m under the sand: deeper triangles are never seen and are not drawn
 PITS, PIT_R = 9, (0.012, 0.034)   # borers' pits a head and their size, all in one patch
-PICK = {0: 2, 1: 3, 2: 3, 3: 1, 4: 3, 5: 2}   # site -> seed: chosen by eye from --try
+PICK = {0: 2, 1: 3, 2: 4, 3: 1, 4: 3, 5: 1, 6: 3, 7: 2}   # site -> seed: chosen by eye from --try
 
 
 def site(k, fs, rng):
     """What a group of corals asks of its stone, in the rock maker's own words (site.py)."""
     P = np.vstack([f['b'] for f in fs]); P = P[ConvexHull(P).vertices]; P = np.vstack([P + t * (np.roll(P, -1, 0) - P) for t in np.linspace(0, 1, 40)[:-1]]); c = (P.min(0) + P.max(0)) / 2; Q = P - c; r, a = np.hypot(*Q.T), np.arctan2(Q[:, 1], Q[:, 0]); o = []
-    ph = rng.uniform(0, 6.28, 3)
+    reach = []; ph = rng.uniform(0, 6.28, 3); room = ROOM_OWN if fs[0]['own'] else ROOM
     for t in np.radians(np.arange(0, 360, 10)):       # the reach of the feet as seen from the middle: a foot covers what lies between it and the middle
-        w = np.cos(a - t); s = np.abs(np.sin(a - t)) * r; m = (w > 0) & (s < 0.07); far = float((r[m] * w[m]).max()) if m.any() else 0.06
-        o.append(far + ROOM[0] + (ROOM[1] - ROOM[0]) * (0.5 + 0.25 * (math.sin(2 * t + ph[0]) + 0.6 * math.sin(3 * t + ph[1]) + 0.4 * math.sin(5 * t + ph[2]))))
+        w = np.cos(a - t); s = np.abs(np.sin(a - t)) * r; m = (w > 0) & (s < 0.07); far = float((r[m] * w[m]).max()) if m.any() else 0.06; reach.append(far)
+        o.append(far + room[0] + (room[1] - room[0]) * (0.5 + 0.25 * (math.sin(2 * t + ph[0]) + 0.6 * math.sin(3 * t + ph[1]) + 0.4 * math.sin(5 * t + ph[2]))))
     o = np.array(o); o = ndimage.gaussian_filter1d(o, 0.8, mode='wrap')
-    H = RISE[0] + (RISE[1] - RISE[0]) * min(1.0, max(0.0, (o.mean() - 0.2) / 0.35)); sand = H * SUNK / (1 - SUNK); H += sand; seats = []
+    H = RISE_OWN[0] + (RISE_OWN[1] - RISE_OWN[0]) * CB.sstep(*AGE, fs[0]['tall']) if fs[0]['own'] else RISE[0] + (RISE[1] - RISE[0]) * min(1.0, max(0.0, (o.mean() - 0.2) / 0.35)); sand = H * SUNK / (1 - SUNK); H += sand; seats = []
     for n, f in enumerate(sorted(fs, key=lambda f: -len(f['b']))):
         b = f['b']; m = (b.min(0) + b.max(0)) / 2; seats.append(dict(p=f['item'], at=[float(v) for v in m - c], z=float(H * (0.88, 0.70, 0.78)[n % 3]), r=float(min(0.22, 0.42 * np.ptp(b, 0).mean()))))
-    return dict(name=f'floor_head_{k}', item=k, seed=1, top=float(H), outline=[float(v) for v in o], seats=seats, masses=[]), c, sand
+    return dict(name=f'floor_head_{k}', item=k, seed=1, top=float(H), outline=[float(v) for v in o], reach=reach, seats=seats, masses=[]), c, sand
 
 
 def dome(rec, s, fs, c, sand, rng):
     """The maker's low head with its beds taken away: two or three old colonies that grew into one another, each a broad low dome that is widest under the
     sand. No bed, so no ledge and no rim to stand up like a plinth; the maker's wear, pits and coat stay."""
-    H = s['top']; R = float(np.mean(s['outline'])); base = -0.6 * R; lobes = []      # deep-seated: at the sand a flank already leans in
+    own = fs[0]['own']; H = s['top']; R = float(np.mean(s['outline'])); base = -0.6 * R; lobes = []      # deep-seated: at the sand a flank already leans in
     at = [(np.array(f['b'].min(0) + f['b'].max(0)) / 2 - c, float(np.ptp(f['b'], 0).max() / 2)) for f in sorted(fs, key=lambda f: -len(f['b']))][:3]
-    for k, (p, r) in enumerate(at): lobes.append((p, 1.05 * max(0.55 * R, r + 0.10), H * (1.0, 0.80, 0.90)[k]))
+    for k, (p, r) in enumerate(at): lobes.append((p, 1.05 * max(0.55 * R, r + (0.0 if own else 0.10)), H * (1.0, 0.80, 0.90)[k]))
     a = rng.uniform(0, 2 * math.pi)
     while len(lobes) < 3:              # shoulders where no coral stands: lower, off to a side
         k = len(lobes); a += rng.uniform(1.7, 2.6); lobes.append((np.array([math.cos(a), math.sin(a)]) * R * rng.uniform(0.50, 0.66), 1.05 * R * rng.uniform(0.50, 0.66), sand + (H - sand) * (0.62, 0.40)[k - 1] ))
-    rec = dict(rec, masses=[dict(id=f'lobe {k}', at=[float(v) for v in p], r=float(r), stand=float(1.06 * h), n=3, z=float(base), ku=float(1.25 * (h - base) / r), kd=1.2, rim=0.3 * R, dish=0.0, clone=900 + k) for k, (p, r, h) in enumerate(lobes)])
-    rec['undercut'] = dict(rec['undercut'], depth=0.0, z=-9.0); rec['notches'] = []; rec['hollow'] = 0.0; rec['foot_n'] = 0; rec['outline'] = [SPREAD * q for q in s['outline']]
+    rec = dict(rec, masses=[dict(id=f'lobe {k}', at=[float(v) for v in p], r=float(r), stand=float(1.06 * h), n=3, tilt=0.0 if own else 0.05, z=float(base), ku=float((PLATE if own and k == 0 else 1.25) * (h - base) / r), kd=1.2, rim=(PLATE_RIM if own and k == 0 else 0.3) * R, dish=0.0, clone=900 + k) for k, (p, r, h) in enumerate(lobes)])
+    rec['undercut'] = dict(rec['undercut'], depth=0.0, z=-9.0); rec['notches'] = []; rec['hollow'] = 0.0; rec['foot_n'] = 0; rec['outline'] = [(SPREAD_OWN if own else SPREAD) * q for q in s['outline']]
     return rec
+
+
+def fitted(g, s):
+    """Under a coral with a stone of its own the stone's top follows the foot, LIP wider all round: the coral built it, so no part of the foot stands past its edge."""
+    d, h, lo = g['d'], float(g['h']), np.asarray(g['lo'], float); x, y, z = (lo[i] + h * np.arange(d.shape[i]) for i in range(3)); X, Y = np.meshgrid(x, y, indexing='ij')
+    t = np.arctan2(Y, X) % (2 * math.pi); e = np.interp(t, np.radians(np.arange(0, 361, 10)), np.r_[s['reach'], s['reach'][0]]) + LIP
+    side = (e - np.hypot(X, Y))[:, :, None] + 0.25 * np.maximum(s['top'] - z, 0)[None, None, :]; cap = (1.03 * s['top'] - z)[None, None, :]      # leans out a little on the way down
+    def soft(a, b, k): m = np.maximum(k - np.abs(a - b), 0) / k; return np.minimum(a, b) - m * m * k / 4
+    return dict(g, d=(-soft(-d, -soft(side, np.broadcast_to(cap, d.shape), 0.04), 0.05)).astype(np.float32))
 
 
 def weathered(g, sand, rng):
@@ -86,9 +101,9 @@ def main():
     laid = GF.rock_fit(G, GF.World(man, a.yaw), GF.Level(a.level), LF, man, a.pieces)[1]; groups = CB.colonies(G, LF, man, a.pieces, LF.raster_rock(G, [q[:2] for q in laid])[0], GF.KNOLL)
     quiet = lambda *q: None; rows = []; out = []; old = {h['k']: h for h in json.load(open(os.path.join(a.out, 'heads.json')))['heads']} if a.only else {}
     for k, fs in enumerate(groups):
-        if a.only and k not in a.only: out.append(old[k]); continue
+        if a.only and k not in a.only: out.append(dict(old[k], items=[f['item'] for f in fs])); continue      # the stone stays, its coral may have a new name
         s, c, sand = site(k, fs, np.random.default_rng(100 + k)); small = min(1.0, float(np.mean(s['outline'])) / 1.35)
-        def grown(seed, cell): rec = dome(compose.compose(s, seed, 0.0, form='lowdome'), s, fs, c, sand, np.random.default_rng(900 + 10 * k + seed)); rec['sand'] = sand * (rec.get('grown_at') or 1); return rec, weathered(grow_head.grow(rec, seed, cell * small, quiet), sand, np.random.default_rng(700 + 10 * k + seed))
+        def grown(seed, cell): rec = dome(compose.compose(s, seed, 0.0, form='lowdome'), s, fs, c, sand, np.random.default_rng(900 + 10 * k + seed)); rec['sand'] = sand * (rec.get('grown_at') or 1); return rec, weathered((lambda g: fitted(g, s) if fs[0]['own'] else g)(grow_head.grow(rec, seed, cell * small, quiet)), sand, np.random.default_rng(700 + 10 * k + seed))
         if a.tries:
             from clay import shot; from PIL import Image
             R = max(s['outline']); row = Image.new('RGB', (420 * len(a.tries.split(',')), 260)); x = 0

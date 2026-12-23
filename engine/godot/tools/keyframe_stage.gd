@@ -120,6 +120,25 @@ func _start(starts: Array, far: float) -> int:   # the last level whose distance
 	for l in range(starts.size() - 1, 0, -1): if far >= float(starts[l]): return l
 	return 0
 
+## The sun's shadow of a thing comes from a lighter form of it: CAST levels coarser (1), one more where it stands under 160 pixels wide. CAST=0 = each thing throws its own.
+## (found by "Research how engines render huge forests"; the garden 11.9 -> 8.9 M triangles in all passes, and 1.5 ms less on Gary's M1 Pro, almost the same picture: plans/look/keyframe_in_game/lighter_dec23)
+const CAST_SMALL := 160.0
+const CAST_BIAS := 0.3      # and the engine's own levels are taken sooner there
+func _casts() -> int: return int(_env("CAST", "1"))
+func _cast_light(h: Node3D, mi: MeshInstance3D, l: int, forms: Dictionary, steps: Array, file: String, t: Transform3D, rock: bool) -> void:
+	if rock: ShadowCopy.give(mi, ShadowCopy.make(mi.mesh, t.basis.x.length())); return   # the game's own way for its rocks (world_dress/shadow_copy.gd)
+	var to := l if steps.size() < 2 else mini(l + _casts() + (1 if _wide(t, mi.mesh) < CAST_SMALL else 0), steps.size() - 1)
+	if not forms.has(to): forms[to] = _parts(file.trim_suffix(".glb") + "_l%d.glb" % to)
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_caster_of(h, mi.mesh if to == l else forms[to][0][0], mi.transform if to == l else t * forms[to][0][1], mi.material_override)
+
+func _caster_of(h: Node3D, mesh: Mesh, at: Transform3D, m: Material) -> MeshInstance3D:
+	var c := MeshInstance3D.new(); c.mesh = mesh; c.transform = at; c.material_override = m; c.lod_bias = CAST_BIAS; c.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY; h.add_child(c); return c
+
+func _wide(t: Transform3D, m: Mesh) -> float:   # pixels, in a picture 810 high
+	var r := 0.5 * (t.basis * m.get_aabb().size).length()
+	return 2.0 * r / maxf(t.origin.distance_to(view[0]) - r, 0.3) * 810.0 / (2.0 * tan(deg_to_rad(view[2]) * 0.5))
+
 func _level(steps: Array, tall: float, far: float) -> int:
 	## the coarsest level that still has a triangle for every 11 pixels or so of the square the thing covers (FINE=2: twice as many)
 	var px := tall / maxf(far - 0.5 * tall, 0.3) * float(_env("HH", "540")) / (2.0 * tan(deg_to_rad(view[2]) * 0.5)); var want := 0.0875 * px * px * float(_env("FINE", "1"))
@@ -215,6 +234,9 @@ func _soft(h: Node3D, places: Array, swap: Dictionary) -> int:
 		if SoftLife._meshes[swap.kind].size() > SoftLife.FILES.size() and d < SoftLife.KINDS[swap.kind].close: l = SoftLife.FILES.size()   # its roundest arms
 		var mi := MeshInstance3D.new(); mi.mesh = SoftLife._meshes[swap.kind][l]; mi.material_override = mats[l]; mi.transform = t; mi.extra_cull_margin = 0.2
 		mi.set_instance_shader_parameter("tone", fposmod(i * 0.618, 1.0) - 0.5); mi.set_instance_shader_parameter("shut", 0.0); h.add_child(mi)
+		if _casts() > 0 and l != 3 and _wide(t, mi.mesh) < 400.0:   # as in the game its far level throws no shadow; a near one throws that of the next
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			if l < 2: var c := _caster_of(h, SoftLife._meshes[swap.kind][1], t, mats[1]); c.extra_cull_margin = 0.2; c.set_instance_shader_parameter("tone", 0.0); c.set_instance_shader_parameter("shut", 0.0)
 	return places.size()
 
 func _plants(h: Node3D) -> void:
@@ -259,6 +281,7 @@ func _build(h: Node3D) -> void:
 				var mi := MeshInstance3D.new(); mi.mesh = q[0]; mi.transform = t * q[1]; mi.material_override = film if see_through else rock if rock else coat if coat else girl if String(p.group).begins_with("girl") else grown if swap != null else sand_mat if own_sand and p.group == "sand" else paint
 				if see_through or p.group in ["sand", "school"]: mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 				h.add_child(mi); n += 1
+				if _casts() > 0 and swap != null and mi.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_ON: _cast_light(h, mi, l, forms, steps, file, t, rock != null)
 				if COATS.has(p.group) or String(p.group).begins_with("girl"): SeaFloorMap.mark_mover(mi)   # as in the game: what swims is no roof over the reef's light, no stale print on the floor
 				if own_plants and (p.group == "sand" or String(p.group).begins_with("stone")): mi.set_meta("substrate", "soft"); mi.create_trimesh_collision()   # the picture grows some of its plants in the stone's sand pockets
 			tris += int(steps[l]) if not steps.is_empty() else int(p.triangles_file)

@@ -12,7 +12,7 @@ echo "== M36 individuals"
 "$G" --headless --path . --script res://tests/test_individual.gd 2>&1 | grep -E "PASS|FAIL"; [ "${PIPESTATUS[0]}" = 0 ] || rc=1
 echo "== who sees the fish (eye, mirror, soft shadows' map)"
 "$G" --headless --path . --script res://tests/test_school_maps.gd 2>&1 | grep -E "PASS|FAIL"; [ "${PIPESTATUS[0]}" = 0 ] || rc=1
-"$G" --headless --path . --script res://tests/test_school_maps.gd -- --fault >/dev/null 2>&1 && { echo "FAIL planted fault passed"; rc=1; }
+for f in --fault --pack; do "$G" --headless --path . --script res://tests/test_school_maps.gd -- $f >/dev/null 2>&1 && { echo "FAIL planted fault $f passed"; rc=1; }; done
 echo "== M31 stress harness"
 "$G" --headless --fixed-fps 60 --path . --script res://tests/test_school.gd -- --monkey "${1:-4}" --monkey-secs "${2:-40}" --out "$OUT/m31.json" 2>&1 | grep -E "PASS|FAIL|M31" || true
 python3 -c "import json,sys; d=json.load(open('$OUT/m31.json')); sys.exit(0 if all(x['ok'] for x in d['results']) else 1)" || rc=1
