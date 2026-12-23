@@ -65,6 +65,10 @@ def simplify(ob, ratio, name, error=0.02, lock=(), closed=False):
     for p, tri in zip(lm.polygons, T):
         p.use_smooth = bool(split_sm[tri[0]]); p.material_index = int(mats[tri[0]])
         for li, j in zip(p.loop_indices, tri): lu.data[li].uv = uvs[j]
+    for l_ in [l.name for l in me.uv_layers if l.name != 'UV0']:      # what a vertex carries in a further UV layer (a folding fin's hinge, cage/fin_fold.py) goes along
+        at = np.zeros(len(me.loops) * 2, np.float32); me.uv_layers[l_].data.foreach_get('uv', at); vi = np.zeros(len(me.loops), int); me.loops.foreach_get('vertex_index', vi)
+        own = np.zeros((len(me.vertices), 2), np.float32); own[vi] = at.reshape(-1, 2); to = np.zeros(len(lm.loops), int); lm.loops.foreach_get('vertex_index', to); lm.uv_layers.new(name=l_).data.foreach_set('uv', own[to].ravel())
+    lm.uv_layers.active_index = 0
     for m in me.materials: lm.materials.append(m)
     if 'Col' in me.color_attributes:
         src_c = np.zeros(len(me.vertices) * 4, np.float32); me.color_attributes['Col'].data.foreach_get('color', src_c)

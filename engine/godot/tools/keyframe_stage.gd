@@ -35,11 +35,14 @@ func _place(what: String) -> void:
 	lift = wr.water.level - float(scene.water.depth_m)
 	wr.floor_y = lift   # or the surface overhead takes this floor for the open sea's and fades to one flat blue
 	# LIGHT=garden_keyframe: the light a level's manifest gives (world_dress/<name>.json: "light", "sun", "water"), as the game sets it; else the levers' own
-	if _env("LIGHT") != "": WorldRoot.set_light(JSON.parse_string(FileAccess.get_file_as_string("res://world_dress/%s.json" % _env("LIGHT"))), Transform3D(Basis.IDENTITY, Vector3(0.0, lift, 0.0)), self)
+	var says := {}
+	if _env("LIGHT") != "": says = JSON.parse_string(FileAccess.get_file_as_string("res://world_dress/%s.json" % _env("LIGHT"))); WorldRoot.set_light(says, Transform3D(Basis.IDENTITY, Vector3(0.0, lift, 0.0)), self)
 	else: SunMap.set_level({"base": 1.0, "waves": 0.0}, Transform3D.IDENTITY, self)   # no gathered patches: under a clear sky they read as clouds (Gary 22 Dec 22:08Z)
 	var c: Dictionary = scene.camera; var ax: Array = c.axes_columns_right_up_back; var from := g(c.position)
 	view = [from, from - Vector3(ax[0][2], ax[2][2], -ax[1][2]), rad_to_deg(2.0 * atan(float(c.tan_half_height)))]
 	var t: Array = scene.sun.to_sun_in_water; _sun(Vector3(t[0], t[2], -t[1]).normalized())
+	# the level's own word on it wins over the picture's: "sun": {"turn"} = how the place lies, "moment": {"hour", "clock"} = when the picture is taken (clock: the sea's, s; found with tools/light_truth/coral_light.py moment)
+	wr.hours = float(says.get("moment", {}).get("hour", wr.hours)); moment = float(says.get("moment", {}).get("clock", -1.0))
 	var h := Node3D.new(); root.add_child(h); _build(h); _tick("built")
 	if _env("PLANTS") == "game": await _plants(h)
 	sets = [h]; names = ["garden"]; focus = view[1]; size = 1.0
