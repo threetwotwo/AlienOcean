@@ -23,6 +23,15 @@ day the milestone was reached.
 - The look check's own waterline view (lens 28 cm over the lagoon) showed them: the lowest 30 rows were the picture's last row, drawn out. Root: near the edge a ripple bends the ray to a spot outside the picture, which no picture holds, and the look-up was cut off there. Now the bend eases off toward the edge (at most .6 of the room left up to it), so the strip shows its own water's floor (look/sea_top.gdshader 0.12.1). Away from the edges nothing changes.
 - Test tests/test_sea_view.gd V7: columns of 240 that end in a stripe, mean of 14 moments: 47 before, 5 now, limit 15.
 
+## Reef v120: settled on the new sand and the lowered rocks, newer hero corals (23 Dec, reef thread)
+- One change with the floor thread's sand (pack v098_l051_lowered) and the rock thread's lowered rocks (outer H2, S24d). New tool engine/godot/tools/reef/settle_rows.gd: a grown reef follows sand or rocks that moved up or down without being grown again. 518 corals rode a rock, 146 rose with the sand, 65 of 10,705 went. 10,410 corals in the game (10,528 before).
+- world_dress/lagoon_v8.json: kf_fan_c_coral_v211 for the two orange fans (the red fan of PR 496 in a new coral-red way: its deep red is made for the garden's 6 m of water and went flat and neon in the lagoon's 1 to 2 m), kf_staghorn_b_iris_v209 and kf_table_b_lilac_v209 for their older versions (hero corals thread, PR 496). Same places and sizes.
+- coral_kit.py soft(): the holdfast wears the tone's deepest shade and pales over one foot radius. It was pale right down to the rock, so under a ledge its rim read as a sawn-off stump. Library lib_garden8 supersedes lib_garden7, cells store cells_lagoon_v8_v120 supersedes _v119.
+
+## Lagoon floor: sand settles over the rocks' flat toes (23 Dec, floor thread)
+- Glassy slivers and pale flat patches in the sand at rock feet (reported by the girl's thread) were the rocks' own toes, nearly level and just under the sand. tools/floor/game_floor.py 0.6.3 lays sand over such rock, for every rock, and measures what is left (1.06 to 0.27 m2 in the whole lagoon). Test LF9. Built for the two rocks lowered in this change (outer H2, S24d).
+- Supersedes: store lagoon_floor/v096_l051_ripples.
+
 ## A mouth that opens like a real one, and a bite that sucks (23 Dec, faces thread)
 - A bite draws water in (`engine/godot/fish/suction.gd`, `suction.gdshader`): what floats before the mouth runs into it, fastest close by, and leaves under the gill covers a moment later. The flow is a sink at the mouth (r3 = r0^3 - V), fastest at 95 % of the widest gape (Day et al. 2005); the covers open after it. For the animals' stories: `offer(id, where, size)`, `take(head, i, id)`, signal `swallowed(fish, id, time)`. One small draw a feeding fish, four at most. AO_SUCTION=0 turns it off.
 - The jaw muscle in the cheek swells as the mouth shuts and is drawn thin while it hangs open (`head_clip.cheek_move`, `head_motion.pull`, `creature_school.gdshader cheek_pose`). A breath can be seen at arm's length.
