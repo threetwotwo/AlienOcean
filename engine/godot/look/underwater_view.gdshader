@@ -13,8 +13,8 @@ render_mode unshaded, cull_disabled, depth_draw_never, depth_test_disabled, fog_
 #include "res://look/sea_waves.gdshaderinc"
 global uniform vec4 sea_god;   // (.., .., .., the sea is drawn 1/0) WorldRoot
 
-uniform sampler2D screen_tex : hint_screen_texture, filter_linear_mipmap;
-uniform sampler2D depth_tex : hint_depth_texture, filter_nearest;
+uniform sampler2D screen_tex : hint_screen_texture, repeat_disable, filter_linear_mipmap;
+uniform sampler2D depth_tex : hint_depth_texture, repeat_disable, filter_nearest;
 global uniform sampler2D water_floor_height : filter_linear;   // adapters/godot/sea_floor_map.gd: alpha 0 = nothing there
 global uniform vec4 water_floor_org;                           // centre x, centre z, size m, 1 = valid
 #include "res://look/water_shade.gdshaderinc"
@@ -38,6 +38,7 @@ vec3 lens_light(vec2 uv, vec2 px, mat4 inv_p, float p11, float high, float turn,
 	for (int i = 0; i < 25; i++) {
 		float d = i == 0 ? 0.0 : sqrt((float(i) - 0.5) / 24.0) * r; if (i > 0 && r < 0.4) break;
 		float a = turn + float(i) * 2.39996; vec2 at = uv + vec2(cos(a), sin(a)) * d * px;
+		if (at != clamp(at, vec2(0.0), vec2(1.0))) continue;   // past the picture's edge there is nothing to look at (23 Dec: it came round from the other side, a strip of her orange suit down the left edge)
 		float raw = textureLod(depth_tex, at, 0.0).r; float zt = lens_z(at, inv_p); float rt = lens_r(zt, p11, high);
 		float w = i == 0 ? 1.0 : smoothstep(d - 1.0, d, zt > z ? min(rt, r) : rt);
 		vec4 v = inv_p * vec4(at * 2.0 - 1.0, max(raw, 1e-7), 1.0); vec3 T = raw <= 1e-7 ? vec3(0.0) : exp(-c * min(length(v.xyz / v.w), longest));
@@ -65,11 +66,7 @@ void fragment() {
 	bool near_line = sea_on > 0.5 && abs(cam0.y - water_y) < 2.0 * sea_mom_r.w + 1.0;
 	float dl = cam.y - water_y;                                  // m above the water at the lens (far from it: the eye's)
 	if (near_line) {
-		vec2 xi = sea_isl(pn).xy;
-		vec2 X = xi;
-		vec3 D = vec3(0.0);
-		for (int it = 0; it < 3; it++) { D = sea_disp_at(X, 0.05); X = xi - D.xy; }
-		dl = pn.y - (water_y + D.z);
+		dl = sea_lens_over(sea_isl(pn), water_y) - SEA_LENS_HAIR;
 	}
 	bool under_px = near_line ? dl < 0.0 : cam.y < water_y;
 	if (!under_px) { ALBEDO = scene; }
@@ -89,8 +86,7 @@ void fragment() {
 		// over this pixel (the white was the empty screen). From 18 m down that is every ray under 2.6 deg: those get the water.
 		vec4 fv = INV_PROJECTION_MATRIX * vec4(ndc, 0.0, 1.0);     // reversed z: 0 = the far plane
 		float far_d = length(fv.xyz / fv.w);
-		float kc = (1.0 - d.y * d.y) / SEA_CURVE_M;                // the still level along the ray, on the curved sea (sea_waves)
-		float t_surf = 2.0 * max(water_y - cam0.y, 0.0) / (d.y + sqrt(d.y * d.y + 2.0 * max(water_y - cam0.y, 0.0) * kc));
+		float t_surf = d.y > 0.0 ? max(water_y - cam0.y, 0.0) / d.y : 1e5;     // the still level along the ray: level all the way for an eye under it (sea_waves)
 		bool covered = sea_god.w > 0.5 && eye_in && d.y > 0.02 && t_surf < 0.97 * far_d && (depth <= 1e-7 || cam0.y + d.y * L > water_y + 2.0 * sea_mom_r.w + 0.2);
 		if (covered) { ALBEDO = scene; } else {
 		vec3 c = w_c_eye();

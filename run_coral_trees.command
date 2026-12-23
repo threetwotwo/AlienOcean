@@ -1,5 +1,5 @@
 #!/bin/bash
-# Alien Ocean: open the Coral trees (the wood, the stump beside the light, the Long Wall and the low cave, in plain grey). Double-click in Finder.
+# Alien Ocean: open the Coral trees (the forest of giant coral trees, by day). Double-click in Finder.
 cd "$(dirname "$0")"
 GODOT="../Godot_4.7/Godot.app/Contents/MacOS/Godot"
 [ -x "$GODOT" ] || GODOT="/Applications/Godot.app/Contents/MacOS/Godot"

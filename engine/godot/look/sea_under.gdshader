@@ -44,7 +44,9 @@ uniform float mirror_k = 1.0;
 #include "res://look/god_rays.gdshaderinc"
 #include "res://look/reef_light.gdshaderinc"
 // the planar mirror (adapters/godot/sea_mirror.gd, lever AO_MIRROR_PLANAR): radiance and water path seen from the eye mirrored in the level
-global uniform sampler2D water_mirror_tex : filter_linear;
+global uniform sampler2D water_mirror_tex : filter_linear_mipmap;
+global uniform sampler2D water_mirror_way : filter_linear_mipmap;   // the water path of its blurred copies: r = the code weighed by g, how much was seen; b = the code weighed by a, the light itself
+global uniform float water_ripple;       // the slope (rms, one way) of ripples too fine to be drawn, which make the mirror soft: a slick keeps about .05 to .08 of them, a breeze .1 and more. 0 = a mirror of glass
 global uniform vec3 water_mirror_eye;
 global uniform mat4 water_mirror_vp;
 global uniform float water_mirror_fe;   // the floor mirror at its true energy (look thread 21 Dec, blind gfe399): style A default (WorldRoot.MIRROR_FLOOR_E); AO_MIRROR_FLOOR_E=0 = the old dimmed, hue-pulled mirror
@@ -68,6 +70,7 @@ global uniform float water_under_hue;     // how far the mirror overhead takes t
 global uniform float water_under_net;      // the light net in the mirrored sand (AO_UNDER_NET): 1 = as strong as on the sand itself, 0 = its mean
 global uniform float water_under_facets;
 global uniform float water_mirror_k;    // the contrast of the reef's image in the surface (AO_MIRROR_K): 1 = its true light; under 1 it is laid over the open mirror and never goes darker than the water
+float mirror_way(float q) { return -8.0 * log(max((q - 0.1) / 0.9, 1e-3)); }   // m of water, from the picture's code (look/sea_mirror_post.glsl)
 vec2 mirror_uv(vec3 g) { vec4 c = water_mirror_vp * vec4(g, 1.0); vec2 n = c.xy / max(c.w, 1e-5); return vec2(n.x * 0.5 + 0.5, 0.5 - n.y * 0.5); }
 #include "res://look/hot_probe.gdshaderinc"
 varying vec2 still;
@@ -178,7 +181,7 @@ void fragment() {
 	vec3 f_lit0 = f_lit;
 	float R = 1.0 - tr;
 	float f_on = 0.0;                                     // 0.4.2: the share of the mirror that met the floor map's floor
-	if (water_mirror_on > 0.5 && R > 0.06) {
+	if (water_mirror_on > 0.5 && R > 0.06 && (sea_prof & 4096) == 0) {   // profiling 4096: no reef image in the mirror
 		// THE TRUE MIRROR (look thread 14 Dec; water and light thread 22 Dec, Gary: "do they reflect what's underneath"): a camera at the eye mirrored in the
 		// level looks down into the water, with the fish and the girl (adapters/godot/sea_mirror.gd). A facet's ray from here, pg + Rr t, is found in that
 		// picture by projecting it: the picture's own path says where the thing seen there stands, and the point of the ray nearest to it is the next guess
@@ -189,7 +192,7 @@ void fragment() {
 			vec3 x = pg + rd * t; uvm = mirror_uv(x);
 			float q = textureLod(water_mirror_tex, clamp(uvm, vec2(0.002), vec2(0.998)), 0.0).a;      // .1 + .9 exp(-path / 8 m), 0 = nothing there
 			if (q < 0.09) break;
-			vec3 dm = normalize(x - cm); vec3 h = cm + dm * ((water_y - cm.y) / min(dm.y, -1e-3) - 8.0 * log(max((q - 0.1) / 0.9, 1e-3)));
+			vec3 dm = normalize(x - cm); vec3 h = cm + dm * ((water_y - cm.y) / min(dm.y, -1e-3) + mirror_way(q));
 			t = clamp(dot(h - pg, rd), 0.0, 60.0);
 		}
 		uvm = mirror_uv(pg + rd * t);
@@ -197,7 +200,29 @@ void fragment() {
 		vec2 msz = vec2(textureSize(water_mirror_tex, 0));
 		float rad = clamp(sqrt(0.5 * max(S.z, 0.0)) * 2.0 * t / max(length(pg + rd * t - cm), 0.1) * abs(PROJECTION_MATRIX[1][1]) * 0.5 * msz.y, 0.5, 3.0);
 		vec3 m_sum = vec3(0.0); float m_cov = 0.0;
-		for (int k = 0; k < 5; k++) {
+		if (water_ripple > 0.0) {
+			// Each fine ripple sends the ray its own way. A tilt along the view turns it up or down by twice that; a tilt across the view turns it aside by only
+			// sin(grazing) of it: the image of a thing is drawn out up and down, as every reflection on a lake. Seven tilts along the view, each read from the
+			// blurred copy (look/sea_mirror_mip.glsl) that holds the spread across it; the place of the thing comes from the copy too, or its outline stays sharp
+			float sl = sqrt(0.5 * max(S.z, 0.0) + water_ripple * water_ripple), lod = 1.0;
+			vec3 al = vec3(normalize(I.xy + vec2(1e-5, 0.0)), 0.0), R0 = reflect(I, Nm);
+			for (int k = 0; k < 4; k++) {
+				vec3 x = pg + rd * t; vec3 dm = normalize(x - cm);
+				float px = 2.0 * sl * t / max(length(x - cm), 0.1) * abs(PROJECTION_MATRIX[1][1]) * 0.5 * msz.y;   // the spread along the view, texels
+				lod = max(log2(max(px * max(1.5 * abs(I.z), 0.7), 1.0)), 1.0);
+				vec2 w = textureLod(water_mirror_way, clamp(mirror_uv(x), vec2(0.004), vec2(0.996)), lod - 1.0).rg; if (w.g < 0.05) break;
+				t = clamp(dot(cm + dm * ((water_y - cm.y) / min(dm.y, -1e-3) + mirror_way(w.r / w.g)) - pg, rd), 0.0, 60.0);
+			}
+			uvm = mirror_uv(pg + rd * t);
+			float ws = 0.0; vec4 wy = vec4(0.0);
+			for (int k = -3; k <= 3; k++) {
+				float a = 0.65 * float(k), g = exp(-0.5 * a * a); vec3 rk = Rr + reflect(I, normalize(Nm + al * (a * sl))) - R0;
+				vec2 uk = clamp(mirror_uv(pg + sea_gdt(normalize(vec3(rk.xy, -max(abs(rk.z), 0.02)))) * t), vec2(0.004), vec2(0.996));
+				vec4 q = textureLod(water_mirror_tex, uk, lod); m_sum += g * q.rgb; m_cov += g * q.a; ws += g;
+				wy += g * textureLod(water_mirror_way, uk, lod - 1.0);
+			}
+			m_cov *= 5.0 / ws; m_sum *= 5.0 / ws; if (wy.g > 1e-3) { t = mirror_way(wy.r / wy.g); m_sum *= exp(-w_c_obj() * (mirror_way(wy.b / wy.a) - t)); }   // each light dimmed by its own way
+		} else for (int k = 0; k < 5; k++) {
 			vec2 o = k == 0 ? vec2(0.0) : vec2(cos(float(k) * 1.5708 + 0.785), sin(float(k) * 1.5708 + 0.785)) * rad;
 			vec2 uk = clamp(uvm + o / msz, vec2(0.001), vec2(0.999));
 			vec4 q = textureLod(water_mirror_tex, uk, 0.0); float ok = step(0.09, q.a);
@@ -291,7 +316,7 @@ void fragment() {
 		// front of it: a dark slab where the reef met the mirror. Now the open mirror (glow over the open path + the far floor at its
 		// true radiance) and, where the floor map's floor met the ray, that object's true reflection (glow to it + its light).
 		vec3 u_bare = w_glow(rg, 0.0, uL0) + f_lit0 * exp(-c * uL0);
-		if (water_under_facets > 0.0) {
+		if (water_under_facets > 0.0 && (sea_prof & 8192) == 0) {   // profiling 8192: the open mirror at one facet, not four
 			float sd = sqrt(0.5 * max(S.z, 0.0)); vec2 ih = normalize(I.xy + vec2(1e-5, 0.0));
 			vec2 s0 = (water_style > 0.5 && water_style < 1.5) ? S.xy * water_under_near : S.xy;
 			vec3 fs = vec3(0.0); float fw = 0.0;
@@ -357,7 +382,7 @@ void fragment() {
 		vec3 glow = w_glow(d, z0, L);
 		if (kd > 0.0) glow = mix(glow, w_deep_o(d, z0, L, ocean), kd);
 		glow *= w_silt_glow(L);   // the silt is the lagoon's: far from it its share is 0
-		vec3 god = sea_god.x > 0.5 ? god_rays(eye, d, L, FRAGCOORD.xy, sea_god.y) : vec3(0.0);
+		vec3 god = sea_god.x > 0.5 && (sea_prof & 2048) == 0 ? ((sea_prof & 16384) == 0 ? god_rays_auto(eye, d, L, FRAGCOORD.xy, sea_god.y) : god_rays(eye, d, L, FRAGCOORD.xy, sea_god.y)) : vec3(0.0);   // from the half size picture, as the water beside it (23 Dec; until then its 20 steps were walked again for every pixel here, and without the reef's shade in them). Profiling 2048: no shafts, 16384: per pixel as before
 		god = max(god, -GOD_GAP_GLOW * glow);   // god_rays 0.4.0: a gap only dims the water's own light that is there
 		// (look thread, Gary 5 Dec "the hard halo when looking up at 250 m"): the window's sharp image (the sun, the window's rim)
 		// is the unscattered share of the light; through tens of metres of water many small forward scatterings smear it into

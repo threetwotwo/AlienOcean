@@ -1,0 +1,37 @@
+## Grey days play test 0.1.0 (23 Dec 2026): a scripted visitor in sandboxes/grey_days through the game's own input: she comes in along the lane, keeps still for what comes to her,
+## stays near the grouper, films it, looks into the coral it points at. The day she comes on can be chosen. Run:
+## godot --headless --fixed-fps 10 --path . --script res://tests/test_grey_days.gd -- --who calm --secs 240 [--day n] [--hour h] [--her 0..1] [--house 0..1] [--from seed] [--speed hours a second] --out x.json
+extends "res://tests/test_grey_lives.gd"
+
+func _arg(k: String, d: float) -> float: var a := OS.get_cmdline_user_args(); var j := a.find(k); return float(a[j + 1]) if j >= 0 else d
+func _record() -> String:                   # the level itself, on the day asked for, and nothing kept from it
+	var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://sandboxes/grey_days/profile.json")).days
+	d.keep = ""; d.day = int(_arg("--day", d.day)); d.seed = int(_arg("--from", d.seed)); d.her = _arg("--her", 0.85)
+	if _arg("--house", -1.0) >= 0.0: d.house = _arg("--house", 1.0)
+	var r := {"schema": "sandbox-profile/1", "level": "kit-level/1", "id": "grey_days", "base": "res://sandboxes/grey_days/profile.json", "hour": _arg("--hour", 7.5), "hours_per_second": _arg("--speed", 0.01), "days": d}
+	var p := "user://test_grey_days_%d.json" % OS.get_process_id(); var f := FileAccess.open(p, FileAccess.WRITE); f.store_string(JSON.stringify(r)); f.close(); return p
+
+## She comes back to the hole she knows, looks in, and goes to find who lived there. (--at x y z of the old hole)
+func _calm() -> Array:
+	if not "--at" in OS.get_cmdline_user_args(): return super._calm()
+	var a := OS.get_cmdline_user_args(); var j := a.find("--at"); var p := w(float(a[j + 1]), float(a[j + 2]), float(a[j + 3])); var o := w(float(a[j + 1]) - 3.2, float(a[j + 2]) + 1.2, float(a[j + 3]) + 0.7)
+	return [["mark", "start"], ["go", o, 0.5, 0.8], ["look", p, 5.0], ["mark", "empty"], ["follow", secs - 5.0], ["end"]]
+
+func _days(): return g.level.plugs.filter(func(n): return is_instance_valid(n) and n.get("species") == "days")[0]
+func _pad(t: float):
+	if m.kit != null and g.ready_done and not done and i < plan.size() and plan[i][0] == "follow":
+		var gr = _lives().lives.get_animal("grouper")
+		if gr.state == "meet" and not gr.there and gr.doing != "coming to meet you" and g.girl.centre().distance_to(w(-6, -1.2, -7.0)) > 2.0:      # she swims in, slowly
+			var inp = Packet.new(); step_t += 1.0 / 60.0; _aim(inp, w(-3, -1, -7.0)); inp.move = Vector2(0, 0.4); return inp
+		if gr.state == "meet": var inp2 = Packet.new(); step_t += 1.0 / 60.0; _aim(inp2, gr.body.pos); _button("observe", not m.kit.want_up and fmod(step_t, 0.4) < 0.2); return inp2
+	return super._pad(t)
+
+func _row() -> Array: var r := super._row(); r.append(_days().days.who.grouper.act); return r
+
+## For films: while she looks into the old hole, the second camera shows her and the hole, not the grouper that has left it.
+func _near(d: float) -> void:
+	var a := OS.get_cmdline_user_args(); var j := a.find("--at"); super._near(d)
+	if j < 0 or lens == null or i >= plan.size() or plan[i][0] == "follow": return
+	var p := w(float(a[j + 1]), float(a[j + 2]), float(a[j + 3])); var her: Vector3 = g.girl.centre(); var o := (her - p); o.y = 0.0; o = o.normalized()
+	var want := p + o * 5.2 + o.cross(Vector3.UP) * 2.6; want.y = maxf(p.y + 1.5, Level.Kit.field_height(g.level.ground, want.x, want.z) + 0.6)
+	lens.global_position = want; lens.look_at(p + o * 1.6 + Vector3.UP * 0.5)

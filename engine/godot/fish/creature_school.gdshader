@@ -318,6 +318,16 @@ uniform vec2 rc_table[17];              // the lip membrane at the corner: it tu
 uniform vec3 cov_pv; uniform vec3 cov_ax; uniform vec3 fan_ax;   // the left cover (z < 0 here); the right one is its mirror
 uniform vec2 neck_p0; uniform vec2 neck_p1; uniform vec2 neck_share = vec2(1.0, 0.5); uniform vec3 neck_x;
 
+// The jaw muscle under the cheek (maker head_clip CHEEK_SWELL, extras.head_motion.cheek): it swells as the mouth shuts and is drawn thin while it stands open;
+// how hard it works is the lamp row's third number (head_motion.gd pull). On the skin alone.
+uniform vec4 cheek_at = vec4(0.0);      // its middle (x, y, the mesh's frame) and its two radii; radii 0 = none
+uniform float cheek_swell = 0.0;        // how far it stands out at a hard bite (body lengths)
+
+void cheek_pose(inout vec3 v, inout vec3 n, float pull) {
+	vec2 d = v.xy - cheek_at.xy; vec2 q = d / cheek_at.zw; float h = cheek_swell * pull * exp(-1.3 * dot(q, q)) * smoothstep(0.1, 0.6, abs(n.z));
+	vec3 g = vec3(-2.6 * h * d / (cheek_at.zw * cheek_at.zw), 0.0); v += n * h; n = normalize(n - (g - n * dot(g, n)));
+}
+
 void turn2(inout vec3 v, inout vec3 n, inout vec3 t, vec2 p, float a) {
 	float c = cos(a), s = sin(a); mat2 m = mat2(vec2(c, s), vec2(-s, c));
 	v.xy = p + m * (v.xy - p); n.xy = m * n.xy; t.xy = m * t.xy;
@@ -393,6 +403,7 @@ const vec3 WHO_ROSE = vec3(1.02, 0.80, 0.80), WHO_BRUISE = vec3(0.80, 0.80, 0.93
 // skin paler than both the ground and the mark lies half way between them by its colour alone: a white chin between yellow and blue was read as half a stripe,
 // and a blue smear grew on it (23 Dec). How far a colour lies on the bright side of the line from ground to mark, squared
 const float WHO_PALE = 14.0;
+const float WHO_DRAW = 2.5;      // DEFAULT: how far a whole step of w draws the map along, where the mark's edge is sharpest (x half the mark's half width). Nothing is drawn out more than about 1.7 x; at 6 the map folds over itself
 float who_pale(vec3 off) { float l = max(dot(off, vec3(0.57735)), 0.0); return l * l; }
 vec3 who_wave(vec3 p) {      // a slow endless field, -1 .. 1 an axis, no two places alike
 	return vec3(sin(p.x * 2.1 + 1.7 * sin(p.y * 1.3 + p.z)), sin(p.y * 2.3 + 1.6 * sin(p.z * 1.1 + p.x * 1.4)), sin(p.z * 1.9 + 1.8 * sin(p.x * 1.2 + p.y * 0.9)));
@@ -415,6 +426,7 @@ void vertex() {
 	}
 	if (head_on > 0.5) {
 		if (eye_gaze > 0.0) { vec4 gz = texelFetch(head_tex, ivec2(INSTANCE_ID, head_row + 5), 0); cl_gaze.xy = eye_gaze * (VERTEX.z > 0.0 ? gz.xy : gz.zw); }
+		if (cheek_at.z > 0.0) { float pull = texelFetch(head_tex, ivec2(INSTANCE_ID, head_row + 10), 0).z; if (abs(pull) > 0.01) { vec3 kv = VERTEX, kn = normalize(NORMAL); cheek_pose(kv, kn, pull); VERTEX = kv; NORMAL = kn; } }
 		vec4 hd = texelFetch(head_tex, ivec2(INSTANCE_ID, head_row), 0);
 		if (hd.x + hd.y + hd.z + hd.w > 0.0) { vec3 hv = VERTEX, hn = NORMAL, ht = TANGENT; head_pose(hv, hn, ht, CUSTOM0, CUSTOM1, hd); VERTEX = hv; NORMAL = hn; TANGENT = ht; }
 		vec4 build = vec4(0.0);
@@ -476,6 +488,18 @@ void fragment() {
 	// a turned eyeball: the pupil slides on its disc, the iris narrows on the side it looks to, the rim stays in its socket
 	bool own = who_on > 0.5 && who_coat > 0.5; vec3 rest = vec3(cl_pn.w, cl_wn.w, cl_side.w);
 	vec2 uv = UV; if (own && who_uv.x != 0.0 && cl_small < 1.0) uv += (1.0 - cl_small) * who_uv * who_bend * who_wave(vec3(rest.xy * 3.1, sign(rest.z) * 2.0) + cl_gaze.w).xy * smoothstep(0.30, 0.44, 0.5 - rest.x) * smoothstep(0.93, 0.84, 0.5 - rest.x);
+	// ... and its marks wider here, thinner there. The map read about a mark wide says how far a pixel is from the mark's edge and which way the mark lies; the map is
+	// drawn out or in along that way, so the edge moves with all that belongs to it: its dark outline, its scales, its gloss. (Before, the pixels in the strip between the old
+	// edge and the new one were recoloured: a dark outline there turned teal beside a clownfish's white band, blue beside a snapper's stripe, 23 Dec)
+	vec3 own_way = who_mark - who_ground; float own_ww = own ? dot(own_way, own_way) : 0.0, own_kb = 0.0, own_sure = 1.0;
+	if (own_ww > 1e-5 && who_half > 0.0 && who_uv.x != 0.0 && cl_small < 1.0) {
+		vec2 sz = vec2(textureSize(albedo_tex, 0)); float lod = log2(max(2.0 * who_half * abs(who_uv.x) * sz.x, 1.0)); vec2 h = 0.5 * exp2(lod) / sz;
+		vec3 a = textureLod(albedo_tex, uv + h, lod).rgb, b = textureLod(albedo_tex, uv - h, lod).rgb, c = textureLod(albedo_tex, uv + h * vec2(1.0, -1.0), lod).rgb, e = textureLod(albedo_tex, uv + h * vec2(-1.0, 1.0), lod).rgb;
+		vec3 m = 0.25 * (a + b + c + e) - who_ground; own_kb = dot(m, own_way) / own_ww; vec3 offm = m - own_kb * own_way; own_sure = exp(-5.0 * dot(offm, offm) / own_ww - WHO_PALE * who_pale(offm) / own_ww);
+		vec2 to_mark = 0.5 * vec2(dot(a + c - b - e, own_way), dot(a + e - b - c, own_way)) / own_ww;      // how much more of a mark one step h further along the map
+		float w = clamp(cl_gaze.y * 0.4 + who_thin * who_wave(vec3(rest.x * 11.0, rest.y * 17.0, sign(rest.z) * 3.0) + cl_gaze.w * 2.3).x, -0.30, 0.22) * (1.0 - cl_small);
+		uv += to_mark * w * WHO_DRAW * who_half * abs(who_uv.x);      // (the slope itself, not its direction alone: it dies away at the mark's middle and outside, so nothing folds)
+	}
 	vec2 skin_uv = uv; if (eye_gaze > 0.0) uv -= cl_gaze.xy * vec2(1.0, -1.0) * (1.0 - smoothstep(0.34, 0.46, length(UV - 0.5)));
 	vec2 ep = vec2(0.0); vec3 en, et, eb; vec3 dome_n = vec3(0.0, 0.0, 1.0); bool dome = eye_dome.y > 0.0;
 	if (dome) {
@@ -489,23 +513,9 @@ void fragment() {
 	if (use_albedo_tex > 0.5) col *= texture(albedo_tex, uv, mark_bias < 0.0 ? tex_bias + px_small_bias * cl_small : mark_bias * cl_small);
 	if (own) {
 		// its marks stronger or weaker: a pixel is as much of a mark as its colour lies on the way from the ground's to the mark's (what lies off that way, a pale belly, is neither)
-		vec3 way = who_mark - who_ground; float ww = dot(way, way);
-		if (ww > 1e-5) { vec3 d = col.rgb - who_ground; float k = clamp(dot(d, way) / ww, 0.0, 1.2); vec3 offw = d - k * way; float is_it = exp(-5.0 * dot(offw, offw) / ww - WHO_PALE * who_pale(offw) / ww), to = k;
-			// ... and wider here, thinner there, broken where it was thin already: the same map read about half a mark wide says how far a pixel is from the mark's edge,
-			// and the edge is moved. Only the strip between the old edge and the new one changes, so the skin's fine work stays as the map has it
-			if (who_half > 0.0 && who_uv.x != 0.0 && cl_small < 1.0) {
-				vec2 sz = vec2(textureSize(albedo_tex, 0)); float lod = log2(max(who_half * abs(who_uv.x) * sz.x, 1.0)); vec2 h = 0.5 * exp2(lod) / sz;
-				vec3 b = 0.25 * (textureLod(albedo_tex, uv + h, lod).rgb + textureLod(albedo_tex, uv - h, lod).rgb + textureLod(albedo_tex, uv + h * vec2(1.0, -1.0), lod).rgb + textureLod(albedo_tex, uv + h * vec2(-1.0, 1.0), lod).rgb) - who_ground;
-				float kb = dot(b, way) / ww; float w = clamp(cl_gaze.y * 0.4 + who_thin * who_wave(vec3(rest.x * 11.0, rest.y * 17.0, sign(rest.z) * 3.0) + cl_gaze.w * 2.3).x, -0.30, 0.22) * (1.0 - cl_small);
-				w *= w > 0.0 ? smoothstep(0.10, 0.34, kb) : 1.0;      // (a mark grows from its own edge: a trace of blue on a cheek is no mark, it grew into a blotch)
-				float t = smoothstep(0.40, 0.60, kb + w);
-				to = w > 0.0 ? max(k, t * (1.0 - smoothstep(0.55, 0.75, kb))) : min(k, mix(k, t, smoothstep(0.15, 0.35, kb)));
-				vec3 offb = b - kb * way; float sure = exp(-5.0 * dot(offb, offb) / ww - WHO_PALE * who_pale(offb) / ww);
-				// (a pixel is of a mark where a mark lies round it: the shade along the gill cover's edge has a mark's colour half way and turned orange; the edge's
-				// own share is eased in, or where an edge stays put the two readings met in a hard line: the snapper's cheek, 23 Dec)
-				is_it = max(is_it * mix(sure * smoothstep(0.04, 0.18, kb), 1.0, cl_small), sure * smoothstep(0.0, 0.06, to - k));
-			}
-			col.rgb = max(col.rgb + way * is_it * (to - k + to * cl_gaze.y), 0.0); }
+		if (own_ww > 1e-5) { vec3 d = col.rgb - who_ground; float k = clamp(dot(d, own_way) / own_ww, 0.0, 1.2); vec3 offw = d - k * own_way; float is_it = exp(-5.0 * dot(offw, offw) / own_ww - WHO_PALE * who_pale(offw) / own_ww);
+			// (a pixel is of a mark where a mark lies round it: the shade along the gill cover's edge has a mark's colour half way and turned orange, the snapper's cheek, 23 Dec)
+			col.rgb = max(col.rgb + own_way * is_it * mix(own_sure * smoothstep(0.04, 0.18, own_kb), 1.0, cl_small) * k * cl_gaze.y, 0.0); }
 		col.rgb *= mix(vec3(1.0), WHO_WARM, cl_gaze.x) * (1.0 + 0.12 * (2.0 * fract(cl_gaze.w * 7.31) - 1.0));
 		if (cl_small < 0.99 && who_blush > 0.0) {
 			vec3 q = who_wave(rest * vec3(6.0, 7.0, 5.0) + cl_gaze.w * 1.7); float near_ = cl_gaze.z * who_blush * (1.0 - cl_small);

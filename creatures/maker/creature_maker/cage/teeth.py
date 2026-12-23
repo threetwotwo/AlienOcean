@@ -10,7 +10,7 @@ A record with no rows (a beak, a toothless jaw) gets none. Rigid: every vertex o
 import numpy as np
 
 SINK = 0.35        # DEFAULT: a tooth's root goes this share of its length into the gum (no gap under it at any gape)
-FINE = 0.010       # DEFAULT (SL): a tooth shorter than this is a three-sided point (3 triangles: 5 mm on a 52 cm fish); a longer one is five-sided with a bend
+FINE = 0.010       # DEFAULT (SL): a tooth shorter than this is four-sided with one ring (12 triangles: 5 mm on a 52 cm fish); a longer one is five-sided with two
 SKIN_MG = 0.0012   # DEFAULT (SL): with the mouth shut a tooth's tip stays this far under the skin
 LEN_MIN = 0.4      # DEFAULT: a tooth that would have to be shorter than this share of its record length is left out (and counted)
 DOWN = 0.6         # DEFAULT: how far a tooth stands across the mouth (up or down) rather than square to the gum, which faces inward along the jaw's sides
@@ -19,11 +19,18 @@ DOWN = 0.6         # DEFAULT: how far a tooth stands across the mouth (up or dow
 DEPTH = 0.12       # DEFAULT: a jaw's depth as a share of the mouth's length, where the record has no lips.upEdge / jaw.dentary to read it from
 
 GOLD = 0.6180339887      # (the golden ratio's fraction: a run of values that never repeats and never bunches)
-YOUNG = 0.38       # DEFAULT, ESTIMATE: the youngest tooth in a row stands this share of a grown one
+YOUNG = 0.6        # DEFAULT, ESTIMATE: the youngest tooth in a row stands this share of a grown one (0.38 gave a broken row of specks and spikes, 23 Dec)
 STAGGER = 0.42     # DEFAULT, ESTIMATE: a tooth stands up to this share of the row's spacing off its even place
 TILT = 10.0        # DEFAULT, ESTIMATE (deg): and leans up to this much its own way
 ROW_FRONT, ROW_BACK = 1.35, 0.75    # DEFAULT, ESTIMATE: a row's teeth at its front and at its back, times the record's length
+SEEN = 0.0022      # DEFAULT (SL): a shorter tooth (a villiform band's: half a millimetre on a hand-long fish) is a rough patch, not a tooth one can tell from
+                   # the next. As solids they stood about the lining as grey specks; they are left to the lining's own map
+ROOM = 1.15        # DEFAULT: neighbours in a row stand this many of their mean widths apart: each tooth has its own socket in the bone. The fangs of
+                   # a snapper's upper jaw had grown through each other into one bundle (23 Dec)
+BLUNT = ((0.45, 0.90), (0.80, 0.58))    # DEFAULT, ESTIMATE: a conical tooth's outline (height share, width share): stout to half its height and then drawn to a
+                   # rounded end, as a biting fish's teeth are. A straight cone on three sides is a thorn
 UNIFORM = False    # planted fault: the comb
+CROWDED = False    # planted fault: teeth where the record's shares put them, through each other or not
 
 
 def _at(T, u): T = np.asarray(T, float); return float(np.interp(u, T[:, 0], T[:, 1]))
@@ -87,32 +94,58 @@ def place(V, O, up, sg, t, inset):
 
 
 def cone(p, n, back, length, rad, curve, sides):
-    """a tooth's solid: root ring under the gum, (a ring half-way, bent,) and the point. v = height share (0 gum, 1 point) for its colour"""
+    """a tooth's solid: root ring under the gum, rings up a blunt outline (BLUNT; a small tooth has the one that carries it), bent, and the end.
+    v = height share (0 gum, 1 end) for its colour"""
     n = n / np.linalg.norm(n); b = back - n * (back @ n); b /= np.linalg.norm(b) + 1e-12; c = np.cross(n, b); k = np.radians(curve)
     def ax(s): return p + n * length * s * np.cos(0.5 * k * s) + b * length * s * np.sin(0.5 * k * s)
     ring = lambda s, r: [ax(s) + r * (b * np.cos(q) + c * np.sin(q)) for q in 2 * np.pi * np.arange(sides) / sides]
-    lv = [(-SINK, 1.0)] + ([(0.55, 0.62)] if sides > 3 else []); V = [q for s, r in lv for q in ring(s, r * rad)] + [ax(1.0)]
+    lv = [(-SINK, 1.0)] + (list(BLUNT) if sides > 4 else [tuple(np.mean(BLUNT, 0))]); V = [q for s, r in lv for q in ring(s, r * rad)] + [ax(1.0)]
     h = [max(s, 0.0) for s, _ in lv for _ in range(sides)] + [1.0]; F = []
     for m in range(len(lv) - 1): F += [[m * sides + i, m * sides + (i + 1) % sides, (m + 1) * sides + (i + 1) % sides, (m + 1) * sides + i] for i in range(sides)]
     m = (len(lv) - 1) * sides; F += [[m + i, m + (i + 1) % sides, len(V) - 1] for i in range(sides)]
     return np.array(V), F, h
 
 
+def edge_length(V, O, up, sg):
+    """length of the gum's edge from the tip to the corner (what a place's share t is a share of)"""
+    row = O['cavity_rows'][1]; n = len(row); jr = O['jr']; cols = list(range(0, jr + 1)) if up else list(range(n // 2, jr - 1, -1))
+    A = np.array([V[row[c if sg > 0 else (n - c) % n]] for c in cols]); return float(np.linalg.norm(np.diff(A, axis=0), axis=1).sum())
+
+
+def socketed(S, edge, f, st):
+    """the teeth of one side of one jaw, each with room for its root: the fangs first, from the tip out, moved along the gum until they clear
+    their neighbour (and their twin over the midline); then the rows, where there is room. A tooth with none is left out, as in a real jaw,
+    where the place beside a fang is empty."""
+    seen = [q for q in S if q[2] * f >= SEEN]; st['too_small'] += len(S) - len(seen)
+    if CROWDED: return seen
+    out = []; stood = []       # stood: (inset, place, width) in SL
+    fangs = lambda q: q[1] == 0 and q[4] == 0 and q[5] != 0
+    for q in sorted(seen, key=lambda q: (not fangs(q), q[1], q[0])):
+        w = q[3] * q[2] * f; s = q[0] * edge; row = [(a, b) for i, a, b in stood if abs(i - q[1] * f) < 0.5 * (b + w)]
+        s1 = max(s, 0.5 * ROOM * w)
+        for a, b in sorted(row):
+            if abs(s1 - a) < 0.5 * ROOM * (w + b) * 0.999: s1 = a + 0.5 * ROOM * (w + b)
+        if s1 > edge or (not fangs(q) and s1 - s > w): st['no_room'] += 1; continue
+        stood.append((q[1] * f, s1, w)); out.append((s1 / edge,) + tuple(q[1:]))
+    return out
+
+
 def grow(V, O, R, form, f):
     """every tooth of the fish. V, O = the cage's vertices and openings, R = the raw record, f = record units to SL.
     Returns dict(V, F, H (height share a vertex), root = [[(vertex, share)] a tooth], of = tooth of each vertex, stats)"""
-    out = dict(V=[], F=[], H=[], root=[], of=[]); st = dict(record=0, built=0, shortened=0, left_out=0)
+    out = dict(V=[], F=[], H=[], root=[], of=[]); st = dict(record=0, built=0, shortened=0, left_out=0, too_small=0, no_room=0)
     for up in (True, False):
         S = slots(R, up); y = 1.0 if up else -1.0
         for sg in (1, -1):
-            for t, inset, ln, wid, lean, curve in S:
-                st['record'] += 1; L = ln * f; r = 0.5 * wid * L; p, n, back, w = place(V, O, up, sg, t, inset * f + r)
+            st['record'] += len(S)
+            for t, inset, ln, wid, lean, curve in socketed(S, edge_length(V, O, up, sg), f, st):
+                L = ln * f; r = 0.5 * wid * L; p, n, back, w = place(V, O, up, sg, t, inset * f + r)
                 a = np.radians(lean); n = n * np.cos(a) - back * np.sin(a)
                 q = np.linspace(0.05, 1, 20)[:, None]; sd = form.sd_body(p + n * L * q); bad = np.where(sd > -SKIN_MG)[0]
                 k = 1.0 if not len(bad) else float(q[bad[0] - 1, 0]) if bad[0] else 0.0
                 if k < LEN_MIN: st['left_out'] += 1; continue
                 if k < 1: st['shortened'] += 1
-                cv, cf, h = cone(p, n, back, L * k, r, curve, 3 if L < FINE else 5); n0 = len(out['V'])
+                cv, cf, h = cone(p, n, back, L * k, r, curve, 4 if L < FINE else 5); n0 = len(out['V'])
                 # wound outward whichever side it stands on
                 c0 = cv.mean(0); a_, b_, c_ = (cv[i] for i in cf[-1]); flip = np.cross(b_ - a_, c_ - a_) @ (a_ + b_ + c_ - 3 * c0) < 0
                 out['V'] += cv.tolist(); out['F'] += [[i + n0 for i in (q_[::-1] if flip else q_)] for q_ in cf]; out['H'] += h

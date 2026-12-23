@@ -12,6 +12,7 @@ extends SceneTree
 var args: PackedStringArray
 var out := ""
 var scene := "lagoon"
+var mask_mat: ShaderMaterial      # SCHOOL_MASK_FISH
 var world: Node3D
 var wr: WorldRoot
 var cam: Camera3D
@@ -180,9 +181,12 @@ func _process(delta: float):
 				else: gi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 	# SCHOOL_MASK_FISH=1: the fish drawn flat magenta, unlit (the fish mask for the camouflage check; swim bend not applied)
 	if OS.get_environment("SCHOOL_MASK_FISH") == "1":
-		var mm := StandardMaterial3D.new(); mm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; mm.albedo_color = Color(1, 0, 1)
+		# 23 Dec: drawn where the bent light shows them (look/port_view), as the fish themselves are; before, the mask lay below the fish it stands for
+		if mask_mat == null:
+			mask_mat = ShaderMaterial.new(); mask_mat.shader = Shader.new()
+			mask_mat.shader.code = "shader_type spatial;\nrender_mode unshaded;\n#include \"res://look/water_physics.gdshaderinc\"\n#include \"res://look/port_view.gdshaderinc\"\nvoid vertex() { PORT_VIEW((MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz); }\nvoid fragment() { ALBEDO = vec3(1.0, 0.0, 1.0); }\n"
 		for s in schools:
-			for gi in s.find_children("*", "GeometryInstance3D", true, false): gi.material_override = mm
+			for gi in s.find_children("*", "GeometryInstance3D", true, false): gi.material_override = mask_mat
 	if frame >= warm:
 		var p := out.path_join("f_%04d.png" % (frame - warm))
 		root.get_texture().get_image().save_png(p)

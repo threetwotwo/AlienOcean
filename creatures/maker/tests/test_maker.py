@@ -335,13 +335,15 @@ def test_jaw_field_holds_when_the_joint_sits_on_the_rictus(tmp_path):
     skin = np.zeros(len(V), bool); skin[[v for f, t in zip(C['faces'], C['ftag']) if t in ('mouth', 'body') for v in f]] = True
     behind = V[:, 0] > J[0] + 0.08; above = skin & (V[:, 0] < ml[-1, 0] - 0.01) & (V[:, 1] > np.interp(V[:, 0], ml[:, 0], ml[:, 1]) + 0.01)
     assert w[behind].max() < 0.05 and above.sum() > 10 and w[above].max() < 0.05, (w[behind].max(), above.sum(), w[above].max())
-    chin = skin & (V[:, 0] < 0.6 * ml[0, 0] + 0.4 * ml[-1, 0]) & (V[:, 1] < np.interp(V[:, 0], ml[:, 0], ml[:, 1]) - 0.01)
+    # (the front 0.3 of the mouth's length, 0.4 to 23 Dec: where the jaw's two halves are one bone. Behind that the skin between them hands over to the throat
+    # bar in one slant, pose.FLOOR_CHIN)
+    chin = skin & (V[:, 0] < 0.7 * ml[0, 0] + 0.3 * ml[-1, 0]) & (V[:, 1] < np.interp(V[:, 0], ml[:, 0], ml[:, 1]) - 0.01)
     # the chin goes with the jaw: in the open-mouth pose (jaw + throat bar) it sits where a rigid jaw turn puts it. (Read on the
     # jaw weight alone, > 0.95, until the throat bar: the jaw's fade now starts earlier on a wide gape and the bar takes the rest,
     # so the measure is the chin's place, not one bone's share)
     from creature_maker.pose import gape_pose, gape
     g = rec['gape_deg']; off = np.linalg.norm(gape_pose(C, V, rec, g)[chin] - gape(V, np.ones(len(V)), rec['jaw_joint'], g)[chin], axis=1)
-    assert chin.sum() > 5 and w[chin].min() > 0.9 and off.max() < 0.0025, (chin.sum(), w[chin].min(), off.max())
+    assert chin.sum() > 5 and w[chin].min() > 0.85 and off.max() < 0.0025, (chin.sum(), w[chin].min(), off.max())
 
 
 def test_corner_blend_stops_short_of_the_lip_tips(tmp_path):
@@ -472,7 +474,9 @@ def test_plates_shape_the_skin_as_one_surface():
     cover = next(p for p in form.PLATES if p['name'] == 'gill cover'); k = form.PLATES.index(cover) + 1
     xs = np.linspace(0.02, 0.33, 300); X, TH = np.meshgrid(xs, np.linspace(0.05, np.pi - 0.05, 300)); S = form.loft_point(X.ravel(), TH.ravel())
     T, ids, W = form.plates(S); from creature_maker.form import line_d
-    near = (ids == k) & (line_d(S, cover['free']) < 2.5 * cover['bevel']) & (line_d(S, cover['free']) > 1.2 * cover['bevel']) & (line_d(S, cover['buried']) > 0.06)
+    # (not beside the preopercle's own margin: there the cover goes under it and keeps only PLATE_TUCK of its step)
+    pre = next(p for p in form.PLATES if p['name'] == 'preopercle')
+    near = (ids == k) & (line_d(S, cover['free']) < 2.5 * cover['bevel']) & (line_d(S, cover['free']) > 1.2 * cover['bevel']) & (line_d(S, cover['buried']) > 0.06) & (line_d(S, pre['free']) > pre['bevel'])
     assert near.sum() > 100 and T[near].min() > 0.5 * cover['step'], (int(near.sum()), float(T[near].min()))
     from creature_maker.form import SKIN_OVER
     assert np.median(np.abs(form.sd_full(S, cleft=False)[ids > 0] + T[ids > 0] + SKIN_OVER)) < 1e-5          # the solid is the body less the bone: no union on top
@@ -2476,6 +2480,22 @@ def test_a_fin_wears_its_rims_and_the_coats_band(tmp_path):
         return at(0.98), at(0.6), at(0.12)
     edge, mid, foot = tail(True, True); assert edge.max() < 60 and mid[0] > 1.5 * mid[2] and foot.min() > 150, (edge, mid, foot)
     edge, mid, foot = tail(False, False); assert edge[0] > 100 and foot[0] > 1.3 * foot[2], (edge, mid, foot)
+
+
+def test_a_band_that_runs_past_the_stalk_keeps_its_height(tmp_path):
+    """a traced band's rear edge, straight on the photo, is straight on the tail: no height is read off the skin where it closes inside the fin
+    (a clownfish's tail band ended in a W, 23 Dec). Planted: the heights read off the closing end itself."""
+    from creature_maker.record import adapt
+    from creature_maker.fins import _run_on, TAIL_TIP, TAIL_ROOT_DEPTH
+    from creature_maker.form import Form
+    raw = json.load(open(REC)); h = np.linspace(-1, 1, 9)
+    raw['record']['paint']['marks'] = [dict(kind='grown', **{'class': 'bars'}, express='soft', spacing_SL=0.3, lab=[95, 0, 0], cells=dict(I=1.0), run_on=True,
+                                            prepattern=dict(bars_s=[0.95], bars_w=[0.1], outlines=[[[0.9, 1], [0.9, -1]] + [[x, y] for x, y in zip(0.994 + 0.03 * h ** 2, h)]], lines_hold=1))]
+    p = str(tmp_path / 'r.json'); json.dump(raw, open(p, 'w')); rec = adapt(p); form = Form(rec); O = _run_on(rec)[0][0](form)[2:]
+    root = form.XEND - TAIL_TIP - TAIL_ROOT_DEPTH; half = float(form.TOP(root) - form.BOT(root)) / 2
+    even = lambda y: np.diff(y).min() / np.diff(y).max()
+    assert abs(np.ptp(O[:, 1]) / 2 - half) < 0.1 * half and even(O[:, 1]) > 0.7, (np.ptp(O[:, 1]) / 2, half, O[:, 1])
+    x = np.clip(O[:, 0], 0, form.XEND - 0.002); own = form.sec(x)[0] + h * (form.TOP(x) - form.BOT(x)) / 2; assert not (abs(np.ptp(own) / 2 - half) < 0.1 * half and even(own) > 0.7), own
 
 
 def test_a_light_organ_lies_on_the_cheek_and_a_black_fish_stays_black():

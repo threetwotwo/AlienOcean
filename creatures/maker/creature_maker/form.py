@@ -191,7 +191,7 @@ PREOP_LIMB = 0.05       # DEFAULT (SL): the preopercle rises over this width fro
                         # behind it to its margin: a raised bar. As a wedge over the whole strip (thick at the margin, nothing at the front) it
                         # read as a step cut into the cheek, "a crease" (ceiling round 4, 5 Dec, H-b). The rise is as gentle as the wedge's
                         # front was: a 2.5 % SL rise lifted the skin under a large eye's patch off its loops (beryx EY7 0.024 % SL)
-PREOP_STEP = 0.55       # DEFAULT: the preopercle's step, a share of the gill cover's (record cover.step). It stands on the cover that runs on
+PREOP_STEP = 0.75       # DEFAULT: the preopercle's step, a share of the gill cover's (record cover.step). It stands on the cover that runs on
                         # under its margin (plates: stand): the cover is a wedge that thickens toward its own rear edge, and where it was
                         # as thick as the preopercle (the lower half of the trevally's limb: 0.42 % SL of cover under a 0.33 % SL plate)
                         # the two were flush and the margin had no step, only the cage's gap: "a knife-cut slit with no plate relief
@@ -341,6 +341,18 @@ def smooth_curve(pts, n=24):
     t = np.r_[0, np.cumsum(np.linalg.norm(np.diff(a, axis=0), axis=1))]
     tt = np.linspace(0, t[-1], n)
     return [[float(PchipInterpolator(t, a[:, 0])(v)), float(PchipInterpolator(t, a[:, 1])(v))] for v in tt]
+
+
+def notched(curve, notch, toward):
+    """a bone's edge with the notch the record gives it (at: where, depth, width; SL): cut in square from above, run out in a round from below.
+    toward: a point on the side the edge is cut into."""
+    if not notch: return curve
+    a = np.array(curve, float); s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(a, axis=0), axis=1))]; t = np.linspace(0, s[-1], max(len(a), int(s[-1] / 0.0012)))
+    a = np.stack([np.interp(t, s, a[:, k]) for k in (0, 1)], -1); i = int(np.argmin(((a - np.array(notch['at'])) ** 2).sum(1)))
+    g = np.gradient(a, axis=0); n = np.c_[-g[:, 1], g[:, 0]]; n /= np.linalg.norm(n, axis=1, keepdims=True) + 1e-12
+    n *= np.where(((np.array(toward) - a) * n).sum(1) < 0, -1.0, 1.0)[:, None]; down = -1.0 if a[-1, 1] > a[0, 1] else 1.0
+    u = down * (t - t[i]) / notch['width']; k = sstep((u + 0.5) / 0.3) * sstep((0.8 - u) / 0.8)
+    return (a + n * (notch['depth'] * k)[:, None]).tolist()
 
 
 def edge_x(curve, y):
@@ -552,15 +564,15 @@ class Form:
         # gill cover: opercle, subopercle and (with a V) the branchiostegal membrane are one cover with one free margin, from
         # the top of the rear edge round the lower corner to the isthmus; it is buried along the preopercle margin, at its
         # top, and under the head along the line from the preopercle's front to the apex
-        rear, pre = side(self.rear), side(self.preop)
+        pre_line = notched(self.preop, CV.get('preop_notch'), (self.ex, self.eyy)); rear, pre = side(self.rear), side(pre_line)
         # the cover runs on under the preopercle: its outline there is the preopercle's margin moved one bevel in under it (in the
         # side view, towards the eye), and it keeps PLATE_TUCK of the preopercle's step at the margin itself
-        bev = max(PLATE_CHAMFER, 1.5 * step / PLATE_SLOPE); pp = np.array(self.preop, float); tg = np.gradient(pp, axis=0)
+        bev = max(PLATE_CHAMFER, 1.5 * step / PLATE_SLOPE); pp = np.array(pre_line, float); tg = np.gradient(pp, axis=0)
         nn = np.c_[-tg[:, 1], tg[:, 0]] / (np.linalg.norm(tg, axis=1, keepdims=True) + 1e-12)
         nn *= np.sign(((np.array([self.ex, self.eyy]) - pp) * nn).sum(1, keepdims=True) + 1e-12)
         pre_u = side(pp + bev * nn); tuck = min(1.0, PLATE_TUCK * PREOP_STEP)          # the preopercle's step is PREOP_STEP of the cover's
         if self.vedge is not None:
-            xv = np.linspace(xc, xa, 16)[1:]; V = np.c_[xv, self.vedge_th(xv)]; k0 = int(np.argmin([p[0] for p in self.preop]))
+            xv = np.linspace(xc, xa, 16)[1:]; V = np.c_[xv, self.vedge_th(xv)]; k0 = int(np.argmin([p[0] for p in pre_line]))
             under = lambda x: np.minimum(np.interp(x, *zip(*self.vunder)), self.sec(np.clip(x, 0, self.XEND))[0])
             xu = np.linspace(xa, self.vunder[0][0], 8); U = np.c_[xu, np.minimum(self.th_side(xu, under(xu)), V[-1, 1])]
             plate('gill cover', step, [(0, rear), (1, V)], [(2, U), (4, rear[:1])],

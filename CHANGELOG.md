@@ -4,6 +4,65 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## The garden's water is a purer, deeper blue under a warmer sun (23 Dec, "Perfect the lagoon water and light")
+- Blind round 12 (both judges for Godot) asked for "clear blue" in place of green teal and "a warmer key". Measured beside the locked picture: our open water had the right hue but was 4 to 8 L* too light. Root: "glow" 2.0 let the water glow twice as strongly as it does.
+- world_dress/light/sunny_garden.json: "glow" 2.0 -> 1.4 (open water L* 56 -> 53, the fish stand out more), "cdom" .0265 -> .018 (clearer water, so purer blue), and because of that "film_blue" 1.09 -> 1.03: sand and sun turn warmer in the same move. "fill" .6 -> .7: a little more sky in the shade of the left reef.
+- Found as before by mixing the light of four drawn pictures offline; the finished picture came out at the numbers of the mix.
+
+## The sea's underside reads the light shafts the water already has (23 Dec, "Perfect the lagoon water and light")
+- On the Mac the shafts cost 7.0 ms of the garden's key view, their half size picture only 1 of them. Root: look/sea_under.gdshader still walked its own twenty steps for every pixel of the surface, though the water beside it has read them from the half size picture since 28 Nov. Now both read the same one (`god_rays_auto`). AO_SEA_PROF 16384 = as before, for timing.
+- Seen with it: the reef's shade now lies in the shafts before the surface too, and a darker seam between surface and water on the horizon is gone (the two had worked out different shafts).
+- The half size picture's rays end at the still level, so none of its steps is spent in the air. Its readers weigh their neighbours by how alike the paths are (a few per cent count fully, as the note always said; until now only the nearest row did), so far water no longer shows the march's own pattern as fine level lines (tools/look_box.gd, under the arch: .72 of 255 without this, .45 per pixel, .04 now).
+- Test tests/test_sea_shafts.gd (S1 the same shafts as per pixel, S2 no level lines).
+
+## The look check's pictures follow the true view from the air (23 Dec, "Perfect the lagoon water and light")
+- Seven new reference pictures (LC1) after PR 518: turquoise sand instead of grey green, each rock and tuft of grass drawn once, the fish school whole instead of in pieces, the girl's body seen through the water. Before and after: project files plans/look_refs/view_from_air/.
+- LC2 (fish stand out from the water): its marker fish were still drawn at their straight place, beside the fish they stand for. tools/school_film.gd now bends them as the fish are. Seen truly the school is flatter and stands over turquoise: 21.8, 60 % dissolved 9.0, so the limit goes from 22.5 to 15.4, midway as each time before.
+
+## No upright stripes along the picture's bottom with the lens just over the water (23 Dec, "Perfect the lagoon water and light")
+- The look check's own waterline view (lens 28 cm over the lagoon) showed them: the lowest 30 rows were the picture's last row, drawn out. Root: near the edge a ripple bends the ray to a spot outside the picture, which no picture holds, and the look-up was cut off there. Now the bend eases off toward the edge (at most .6 of the room left up to it), so the strip shows its own water's floor (look/sea_top.gdshader 0.12.1). Away from the edges nothing changes.
+- Test tests/test_sea_view.gd V7: columns of 240 that end in a stripe, mean of 14 moments: 47 before, 5 now, limit 15.
+
+## Reef v120: settled on the new sand and the lowered rocks, newer hero corals (23 Dec, reef thread)
+- One change with the floor thread's sand (pack v098_l051_lowered) and the rock thread's lowered rocks (outer H2, S24d). New tool engine/godot/tools/reef/settle_rows.gd: a grown reef follows sand or rocks that moved up or down without being grown again. 518 corals rode a rock, 146 rose with the sand, 65 of 10,705 went. 10,410 corals in the game (10,528 before).
+- world_dress/lagoon_v8.json: kf_fan_c_coral_v211 for the two orange fans (the red fan of PR 496 in a new coral-red way: its deep red is made for the garden's 6 m of water and went flat and neon in the lagoon's 1 to 2 m), kf_staghorn_b_iris_v209 and kf_table_b_lilac_v209 for their older versions (hero corals thread, PR 496). Same places and sizes.
+- coral_kit.py soft(): the holdfast wears the tone's deepest shade and pales over one foot radius. It was pale right down to the rock, so under a ledge its rim read as a sawn-off stump. Library lib_garden8 supersedes lib_garden7, cells store cells_lagoon_v8_v120 supersedes _v119.
+
+## Lagoon floor: sand settles over the rocks' flat toes (23 Dec, floor thread)
+- Glassy slivers and pale flat patches in the sand at rock feet (reported by the girl's thread) were the rocks' own toes, nearly level and just under the sand. tools/floor/game_floor.py 0.6.3 lays sand over such rock, for every rock, and measures what is left (1.06 to 0.27 m2 in the whole lagoon). Test LF9. Built for the two rocks lowered in this change (outer H2, S24d).
+- Supersedes: store lagoon_floor/v096_l051_ripples.
+
+## A mouth that opens like a real one, and a bite that sucks (23 Dec, faces thread)
+- A bite draws water in (`engine/godot/fish/suction.gd`, `suction.gdshader`): what floats before the mouth runs into it, fastest close by, and leaves under the gill covers a moment later. The flow is a sink at the mouth (r3 = r0^3 - V), fastest at 95 % of the widest gape (Day et al. 2005); the covers open after it. For the animals' stories: `offer(id, where, size)`, `take(head, i, id)`, signal `swallowed(fish, id, time)`. One small draw a feeding fish, four at most. AO_SUCTION=0 turns it off.
+- The jaw muscle in the cheek swells as the mouth shuts and is drawn thin while it hangs open (`head_clip.cheek_move`, `head_motion.pull`, `creature_school.gdshader cheek_pose`). A breath can be seen at arm's length.
+- The stripe under the eye no longer kinks in a bite (`pose_head.sheath_line, elastic`): that skin lies on the preorbital, which is skull; it had been dragged along by the maxilla. The strip below unfolds as an elastic sheet. Only the eye's own roll is held still (`pose.eye_held`); the skin round it had been pinned and tore open to 5.6 times its length beside it.
+- The upper lip slides as far as measured where the record says so (`mouth.open.protrude`), and the lips ease into the corner they share (`FOLD_RUN`): 12 crossings at a snapper's widest gape, now none.
+- The throat drops in one line from chin to belly (`pose.FLOOR_*`). GP3 is read along the skin's edges and in a strike too: read at the corners alone it had missed a wall behind the snapper's chin.
+- Teeth (`cage/teeth.py`): rounded ends, each with its own socket (a snapper's fangs had grown through each other), none too small to be told from its neighbour.
+- Tests: `tests/test_face_motion.py` (5, each with its fault planted), engine S42. Film tool: `engine/godot/tools/fish_bite.gd`. The packed fish carry this once they are built again (fish thread, with its fin bases); until then a fish without the new extras moves as before.
+
+## A cheek with bones, fins grown out of the scales, a friendlier clownfish (23 Dec, fish thread)
+- The cheek (`coat/skin.py _edges, bare_rim, margins`; `form.PREOP_STEP` 0.55 to 0.75): the preopercle's edge is a thin pale line with its shade behind it, as on a bluestripe snapper in the hand; the skin along both free edges has no scales (the gill cover's soft membrane, the preopercle's flange). Before, scales ran straight over the preopercle and it could not be seen in the game.
+- A species' own notch in the preopercle: `record.skeleton.gills.preopercle_notch` (at, depth, width; `form.notched`). The bluestripe snapper has one (Iwatsuki, Fishes of Andaman Sea).
+- Fin roots (`cage/near_fins.root_skin`): the skin's own scales, stripes, gloss and relief run out onto the roots of the side fins, the belly fins and the tail over a fifth of their length, read off the skin's near maps point for point. Where the sheet leaves the skin both pictures are the same, so there is no line. Both blind judges disliked this most. The scales reach the end of the tail's stalk now.
+- The smile (`record.stylize`): the maxilla turns about its knob as one bone and keeps its shape. Lifted point by point it stayed bent down behind the corner: a frown over a clownfish's smile. Clownfish smile 0.95.
+- An orange keeps at least half its way to the line toward red (`skin.RED_KEEP`): the clownfish's nose and back fin were still red in the game. The shade behind a gill cover on a dense pigment is the same colour darker, no red line.
+- A band that runs on over a fin (`fins._run_on`): past the tail's root row its height is read in the stalk's own half height, not in the closing sections behind it; a clownfish's tail band had been drawn a fifth as high as it is and ended in a W. The skin is worn on a fin's root only up to a band's border (`near_fins._place_in`), so its dark line stays whole across the tail.
+- The game draws the near level's fins with their own map at last (`creature_school_mesh.gd`, material `fins@near`; check S40). Both files call the material "fins", so the near fish wore level 0's 200 to 400 px atlas since the near map was made: smeared rays, and nothing of the skin on the fins' roots. Costs their maps' memory: 2 MB clownfish, 17 MB snapper, 67 MB trevally, uncompressed.
+- Shipped: snapper r6_dec23, trevally r7_dec23, clownfish r4_dec23 (same triangle counts).
+- Known, older than this: the trevally's skin crosses itself in a sliver in front of the eye (3 pairs at rest, since 22 Dec at least); next pull request.
+- Tests: `test_cheek_bones.py`, `test_root_skin.py`, and in `test_head_form.py` and `test_living_skin.py`.
+
+## Every fish's own marks move whole (23 Dec, fish thread)
+- `creature_school.gdshader`: a mark is made wider or thinner by drawing the map along, toward the mark or away from it (`WHO_DRAW`), so its dark outline, its scales and its gloss go with the edge. Before, the pixels between the old edge and the new one were recoloured, and a dark outline there turned teal inside the clownfish's black lines, blue along the snapper's stripes, orange inside a white band.
+- `creatures/maker/tests/test_own_marks.py`: the step on a small coat with the shader's own number: only the species' own colours, no fold, the outline still there; planted: the recolouring, and three times the draw.
+
+## The lens stops at the picture's edge; clownfish in the key frame's poses (23 Dec, key frame lead)
+- look/underwater_view.gdshader `lens_light`: a look past the edge of the picture came round from the other side (a screen texture repeats by default), which drew a strip of her orange suit down the left edge of the garden. Such looks no longer count. Only key frames and photos use the lens; it stays off in play.
+- tests/test_lens.gd L1, with the old fault planted; in the nightly.
+- tools/keyframe_fish.py takes the clownfish too (`snapper|clownfish`) and reads the eye's direction from the fish's own file; tools/keyframe_stage.gd gives the clownfish the clear eye dome.
+- Garden, blind round 12: both judges prefer the game's picture to the Blender one, 7.5 to 6 and 7.2 to 6.5.
+
 ## Head, eye and fin roots after two blind judges (23 Dec, fish thread)
 Scores against Nestaeric (flow/ceiling_scores/2026-12-23.md, one judge on both sets): snapper 44 (11 Dec) to 55, trevally 45 to 59. This entry is what they disliked most.
 - The neck: the round head was held whole to the gill cover and gone 0.1 of the body behind it, a helmet from above. `form.CROWN_EYE`: it hands back from the eye's rear edge, where the skull's crest rises.
@@ -17,6 +76,36 @@ Scores against Nestaeric (flow/ceiling_scores/2026-12-23.md, one judge on both s
 - Open mouths: `pose_head.CORNER_HOLD` 0.6 and `LINING_OWN`: sweetlips 86 places where skin cut skin, grouper 44, now none at their widest.
 - In the game: snapper r5_dec23, trevally r6_dec23, clownfish r3_dec23. tools/fish_close.gd: the lens's near limit follows the fish's size (at 2 cm it cut an 8 cm fish's cheek open).
 - Tests: `test_head_form.py` (neck, brow, eye outline, smile, iris), new ones in `test_near_fins.py` and `test_living_skin.py`, each with its old fault planted.
+
+## A moon no longer shows through the water or a wall as a grey disc (23 Dec, "Perfect the lagoon water and light")
+- Found by the ecosystem thread: under water at night a faint brown-grey disc hung where the second moon stood, even below the horizon. Root: the picture's finish (look/agx_post.glsl) graded every pixel in a moon's direction as the moon's own face, whatever stood there. It now asks first whether that pixel is sky. Test tests/test_look_film.gd F4: 51 of 255 off before, 0 now.
+
+## The surface overhead is a soft mirror, over a calmer sea (23 Dec, "Perfect the lagoon water and light")
+- Blind round 11 (both judges for Godot) named one thing first: the garden's surface overhead, "smeared, marbled, oily green swirls". It is the reef's own true image, but as sharp as in glass. Root: a level's "slick" calms every wave under about 2 m, and the finest ripples went with them, though those are what makes a real sea's mirror soft (a slick keeps a slope of about .05 to .08: Cox and Munk).
+- New level setting "ripple" (AO_RIPPLE, lever ripple; 0 = as before, so the lagoon does not change): the slope of ripples too fine to be drawn. An image is drawn out up and down by twice that, and to the sides by that times the sine of the view, as on every lake. The mirror's picture gets blurred copies for it (look/sea_mirror_mip.glsl), made only when a level asks; each thing's light keeps its own way through the water, so nothing goes dark and no outline is left.
+- Test tests/test_true_mirror.gd R3: a ball's image is drawn out by 5.5 degrees (should be 5.3), 2.2 to the sides (2.3), its light kept.
+- The garden: "wind" 5 -> 2.5 with "slick" 3 -> 8, so waves of about 80 cm stand again while the swell under them is calm, and "ripple" .02 over them (.05 took the surface's own detail away: too much). Those waves are also what gathers the sun into soft bands on the sand; at "slick" 3 there were none left to do it, whatever "net" said ("net" .35 -> .9).
+- "silt" .8 -> 1.3 with "clear" 2 -> 4: far things paler, near things untouched. The sand was burnt out (L* 95): "ev" .52 -> .32 with a sun a tenth stronger ("base" 1.1), so the shade goes deeper and the sand keeps its bands.
+
+## The garden's shade is open and its sand cream, under broad calm ripples (23 Dec, "Perfect the lagoon water and light")
+- Blind round 10 put the garden in Godot over Blender's, but both judges still named dark olive pockets in the left reef, grey-green sand and fine, busy ripples overhead. All cured with the level's own settings (world_dress/light/sunny_garden.json), no new code.
+- "fill" .2 -> .6: the sky's light in the shade had been held at a fifth to fight the grey veil. The veil is gone (PR 510), so the shade gets its blue sky back: the left reef's darkest go from L* 30-33 to 33-36, Blender's 41-43. "ev" .62 -> .52 keeps the bright things where they were.
+- "red" .5 -> .6, "cdom" .03 -> .0265: far sand no longer turns green before Blender's does. "film_blue" 1.16 -> 1.09: with more blue sky in the light the film needs less.
+- "wind" 5, "fetch" 150, "slick" 3: a breeze from 150 km of open sea, its finest ripples calmed: broad, simple shapes overhead. "net" .1 -> .35 gives the sand back some of the sun's pattern.
+- Found by drawing the light before the film three times (one setting changed each time) and mixing them offline; the game's own picture came out within 1 L* of the mix in 19 of 20 boxes.
+
+## The reef seen from above the water stands once, in true turquoise (23 Dec, "Perfect the lagoon water and light")
+- Corals near the lens showed twice, with a line between, and lit sand read grey-green. Two causes. The sea's top looked for the bed with a bent ray in a picture drawn with straight ones. And light under water was drawn as a diver's eye sees it, neutral, also for an eye in the air.
+- Now each thing under water is drawn where its light really reaches an eye in the air (look/port_view.gdshaderinc 0.2.0, as in the aquarium), so the sea's top looks it up directly. Worst error of place 0.026 degrees, of a limit of 0.12. Reef cells and schools use it too.
+- Seen from the air, the colour the water takes on the way down is counted again (WorldRoot.AIR_TRUE, AO_AIR_TRUE=0 = as before), with a photographer's part white balance (AIR_WHITE .8). 2.4 m of clear water over white sand turns turquoise by itself, no paint. By day only: dusk is a little bluer, night unchanged. It comes in over the eye's first half metre above the water: at the waterline she still sees as a diver, on both sides of the line.
+- The far sand rode over the sea's horizon as a thin orange line, because the drawn sea is flat and the bed's lifted picture is not: it now sinks behind it (sea_seen_sink), 2 px at worst.
+- With the lens at the water the bend grows from none to water's own over the first hand's breadth (12 cm), as one number for the surface and for all that lies under it (port_view sea_n). The first real picture at the waterline had shown why: the two disagreed there, and the sand was drawn as streaks up to the horizon.
+- One lens, one white, whole: at the water the view from above also takes the diver's eye for red, the thin silt near the eye and the style's own cool tint, and leaves out the light the water sends up, which the haze already holds there. All of it goes over into the view from the air within half a metre. Before, the sand jumped from cream to turquoise across the line.
+- The line where the water meets the lens: the drawn sea, the water under the lens and the film along the line each worked out the wave's height there for themselves, up to 3 mm apart. At 5 cm from the eye that is 75 pixels: the film ran beside its edge, and a thin orange line of dry sand showed between. One height for all three now (sea_waves sea_lens_over, waterline_post 0.3.0).
+- With the eye a finger over the water a whole reef top some metres off is bent into one line right under the horizon, and in a wave's trough that line stood over the drawn sea in bright coral colours. It now goes down by as much as the lagoon's troughs do (6 cm, less near by, none from 25 cm up; sea_seen_sink).
+- Test: tests/test_sea_view.gd V1 to V6, in the nightly set. Under water nothing changes: an eye under water never takes this path.
+- Supersedes the bent march in look/sea_top.gdshader 0.11 (AO_SEA_VIEW=0 brings it back).
+- A straight blue bar on the swimmer's horizon (thread "Make the reef look good from anywhere"): the sea bends down with distance as on a round planet, and did so for an eye under water too, so its far side, past 550 m, came down below the horizon. Now it runs level for an eye under it (look/sea_waves.gdshaderinc sea_bends). Largest step at the horizon 42 to 2 of 255. Test: tests/test_far_sea.gd.
 
 ## Reef test: no coral reaches the water surface (23 Dec, reef thread)
 - tests/test_lagoon_reef.gd R1i: the highest drawn point of every reef colony and hand-placed coral stays 10 cm under the still water. Cause it guards against: in reef v113 (main until 22 Dec) 8 corals, one a sea fan, stood through the 2.4 m surface, which sliced their tops flat in the girl's pictures. Today's reef: highest 12 cm under, hand-placed fans 79 cm under. v113 fails the check, v119 passes.

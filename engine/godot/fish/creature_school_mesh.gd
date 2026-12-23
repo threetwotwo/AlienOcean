@@ -132,7 +132,7 @@ static func _all(n: Node) -> Array:
 static func load_species(species: String, look := {}) -> Dictionary:
 	if not available(species): return {}
 	var out := {"meshes": [], "swim": {}, "bl_m": 0.0}
-	var mats := {}          # material name -> ShaderMaterial (shared by the three LODs)
+	var mats := {}          # material name -> ShaderMaterial (shared by the three LODs; the near level's fins have their own)
 	for li in (4 if ResourceLoader.exists(dir_of(species) + NEAR_FILE) else 3):
 		var path: String = dir_of(species) + (NEAR_FILE if li == 3 else LOD_FILES[li])
 		if not ResourceLoader.exists(path): path = dir_of(species) + LOD_FILES[0]
@@ -207,11 +207,16 @@ static func load_species(species: String, look := {}) -> Dictionary:
 				fmt = (Mesh.ARRAY_CUSTOM_RGBA8_UNORM << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT) | (Mesh.ARRAY_CUSTOM_RGBA8_UNORM << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT)
 				if g.c2.size() == g.c0.size() and strokes is Dictionary and not strokes.is_empty(): arr2[Mesh.ARRAY_CUSTOM2] = g.c2; fmt |= Mesh.ARRAY_CUSTOM_RGBA8_UNORM << Mesh.ARRAY_FORMAT_CUSTOM2_SHIFT
 			am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr2, [], {}, fmt)
-			if not mats.has(key): mats[key] = _material(g.src, out.swim, look, dir_of(species)); head_uniforms(mats[key], out.swim, bl)
-			if out.swim.has("head_motion") and mats[key].get_shader_parameter("who_on") == null: who_uniforms(mats[key], g.src)
-			if strokes is Dictionary and key.begins_with("fins") and out.swim.has("head_motion"): fan_uniforms(mats[key], strokes)
-			if key == "eye" and out.swim.has("head_motion"): mats[key].set_shader_parameter("eye_gaze", EYE_GAZE)
-			am.surface_set_material(am.get_surface_count() - 1, mats[key])
+			# the near level's fins bring their own map, as fine as its skin (maker export_glb, fin_near_*). Under the shared name they were drawn with the school's
+			# 200-400 px atlas from the day that map was made (23 Dec): smeared rays, and the skin's scales on the fins' roots never seen in the game
+			var mk: String = key + "@near" if li == 3 and key.begins_with("fins") else key
+			if not mats.has(mk): mats[mk] = _material(g.src, out.swim, look, dir_of(species)); head_uniforms(mats[mk], out.swim, bl)
+			if key.begins_with("body") and out.swim.get("head_motion", {}).has("cheek"):
+				var ck: Dictionary = out.swim.head_motion.cheek; mats[mk].set_shader_parameter("cheek_at", Vector4(0.5 - ck.at_m[0] / bl, ck.at_m[1] / bl, ck.radii_m[0] / bl, ck.radii_m[1] / bl)); mats[mk].set_shader_parameter("cheek_swell", ck.swell_m / bl)
+			if out.swim.has("head_motion") and mats[mk].get_shader_parameter("who_on") == null: who_uniforms(mats[mk], g.src)
+			if strokes is Dictionary and key.begins_with("fins") and out.swim.has("head_motion"): fan_uniforms(mats[mk], strokes)
+			if key == "eye" and out.swim.has("head_motion"): mats[mk].set_shader_parameter("eye_gaze", EYE_GAZE)
+			am.surface_set_material(am.get_surface_count() - 1, mats[mk])
 		out.meshes.append(am)
 	return out
 

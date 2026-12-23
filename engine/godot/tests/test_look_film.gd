@@ -3,6 +3,7 @@
 ##   F1 share 1: every card within 1.5 of 255 of the locked picture's film (plans/look/dream_dec22/src/post.py film(), written again here)
 ##   F2 no step on the way in: at a share of nearly 0 the cards look as Godot's own film draws them, within 2 of 255
 ##   F3 the veil ("veil" .3, film off): one bright card on black keeps all its light (within 2 %), its middle loses some, the black round it gains some, softly
+##   F4 the moons' discs are graded as sky only where the sky is seen: one behind a wall leaves no trace on it
 extends SceneTree
 
 const HUES := [Vector3(1, 1, 1), Vector3(1.0, 0.45, 0.3), Vector3(1.0, 0.8, 0.2), Vector3(0.2, 0.7, 0.8), Vector3(0.45, 0.35, 0.8), Vector3(0.05, 0.3, 0.5)]
@@ -42,6 +43,15 @@ func _init() -> void:
 	var d0 := await _sum(); fx.veil = 0.3; var d1 := await _sum()
 	_say("F3 the veil: all light %.4f before, %.4f with it; middle %.3f -> %.3f; one card away %.4f -> %.4f" % [d0[0], d1[0], d0[1], d1[1], d0[2], d1[2]],
 		absf(d1[0] / d0[0] - 1.0) < 0.02 and d1[1] < 0.95 * d0[1] and d1[1] > 0.7 * d0[1] and d1[2] > 0.002 and d1[2] < 0.1 * d0[1])
+	# F4: a coloured wall in front of a moon, in the game's own curve
+	var fy := AgxEffect.new(); fy.exposure = 1.0; fy.buf_scale = 1.0; fy.moon_a = Vector4(0, 0, -1, 0.1); comp.compositor_effects = [fy]
+	cam.projection = Camera3D.PROJECTION_PERSPECTIVE; cam.fov = 40.0
+	for m in root.get_children(): if m is MeshInstance3D and m.visible: m.scale = Vector3.ONE * 20.0; (m.material_override as ShaderMaterial).set_shader_parameter("c", Vector3(0.01, 0.1, 0.3))
+	for k in 12: await process_frame
+	await RenderingServer.frame_post_draw
+	var im := root.get_texture().get_image(); var mid := im.get_pixel(im.get_width() / 2, im.get_height() / 2); var side := im.get_pixel(im.get_width() / 2 + im.get_height() / 3, im.get_height() / 2)
+	var off := _off(_srgb(Vector3(mid.r, mid.g, mid.b)), _srgb(Vector3(side.r, side.g, side.b)))
+	_say("F4 a moon behind a wall (or behind the water) leaves no disc on it: off by %.2f of 255 (limit 0.5)  %s, beside it %s" % [off, mid, side], off < 0.5 and mid.b > 0.01)
 	quit(1 if bad else 0)
 
 func _sum() -> Array:   # all the picture's light, its middle's, and that one card's width beside the card
