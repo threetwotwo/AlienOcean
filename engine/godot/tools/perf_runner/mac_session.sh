@@ -31,7 +31,7 @@ OUT=${1:?where the results go}; shift; mkdir -p "$OUT"; OUT="$(cd "$OUT" && pwd)
 : "${GODOT:?set GODOT to the Godot binary}"; export GODOT
 P="$PWD"; bad=""; W=${WINDOWED:-0}; GARDEN=${GARDEN:-}
 [ -n "$GARDEN" ] && GARDEN="$(cd "$GARDEN" && pwd)"
-MODES=${MODES:-fsr2:0.42,metalfx_temporal:0.42,fsr:0.5,fsr2:0.5,metalfx_temporal:0.5,fsr:0.59,fsr2:0.59,metalfx_temporal:0.59}
+MODES=${MODES:-fsr2:0.42,fsr2:0.42:smaa,metalfx_temporal:0.42,fsr2:0.5,fsr2:0.5:smaa,metalfx_temporal:0.5,fsr:0.59,fsr2:0.59,metalfx_temporal:0.59}
 ST=res://tools/perf_runner/stations_mac_session.json
 if [ "$W" = 1 ]; then export PROFILES=960x540; T=(--settle 0.2 --measure 0.2 --toggle-measure 0.2); SWIM=0.1; SHORT=0.05; O1=(--only start,garden_close); O2=garden_close; O3=garden_close; NP=2; R5=1; R3=1; TG=shadow_copy_light,schools; else T=(--settle 8 --measure 4 --toggle-measure 2); SWIM=3; SHORT=2; O1=(); O3=keyframe_view,garden_close; NP=18; R5=2; R3=3
   TG=shadows,reef_light,god_rays,cortao,bloom,taa,sea,grass,schools,lagoon_reef,lagoon_dress,reef_fine_pick,sand_levels,shadow_copy_light,sun_2split; fi
