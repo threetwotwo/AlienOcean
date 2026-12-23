@@ -25,6 +25,7 @@ import argparse, glob, json, math, os, re, sys, time
 import numpy as np
 from scipy import ndimage
 from scipy.spatial import Delaunay
+import split_sand
 
 VERSION = '0.6.2'
 CELL = 0.4            # m: the level tiles' own vertex spacing
@@ -307,6 +308,7 @@ def main():
     for k, t in enumerate(rep_t):
         f = T[owner == k]; u, inv = np.unique(f, return_inverse=True); nm = 'sand_' + t.replace('LG_floor_', '')
         write(os.path.join(a.out, nm + '.glb'), V[u], inv.reshape(-1, 3), np.c_[PC[J[u], I[u]], K[J[u], I[u]]] if a.lag else np.full((len(u), 4), (0.61, 0.59, 0.55, 1.0)), N[u], 'LG_floor_' + nm)
+        split_sand.split(os.path.join(a.out, nm + '.glb'), os.path.join(a.out, nm + '.glb'))      # smaller pieces, each at its own level of detail in the game
         files.append(nm + '.glb'); n_sand += len(f)
     # sand as drawn, for the checks: the mesh surface at any point
     from scipy.interpolate import LinearNDInterpolator

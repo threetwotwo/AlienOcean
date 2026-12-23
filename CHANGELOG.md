@@ -13,6 +13,38 @@ Gary 22:34Z: "What about the reflections are they physically correct too do they
 - tests/test_true_mirror.gd: a moving ball's image stands within 1 degree of its true place, and goes with it; planted fault: the mirror camera off.
 - tools/stage.gd: FISH=1 the layout's schools, GIRL=x,y,z,yaw her too.
 
+## Living colour on the reef rock (23 Dec, rock thread)
+- All 22 grown rocks and the arch wear a new coat: rose-cream stone in the sun, plum in the shade, with rose crust, violet crust and olive turf growing against each other in broad patches. At arm's length the stone between the corals was one flat grey-violet. Shape, collision, names and every coral on them are unchanged.
+- The coat map is now `T_<rock>_BC2.png` (supersedes `T_<rock>_BC.png`; dress_cell.gd `COAT`) and holds the final colour, so the level's own tint on grown rock (GROWN_WARM, `coat_gain`) is gone. The arm's-length skin reads a third stronger.
+- tools/reef_rock: a finished rock can be painted again without growing it (`batch.py --stage coat`, `install.py --coat`). The made-against-drawn check judges a grown rock by its coat map.
+
+## The whole locked cave in grey, and a hall inside the Cathedral (23 Dec, open world caves thread)
+- New test level sandboxes/grey_east_caves: the seven rooms of the 12 November cave that no grey level had (East Hall, Lobster Gallery, Heads Skylight, Sleeping Chamber, Curtain Hall, Lower Loop, Drowned Pillars). Test tests/run_grey_east_caves.sh.
+- New sandboxes/grey_whole_cave: all thirteen rooms joined, no copy of the rock; tools/blockout/level_flyby.gd flies a camera through any grey level.
+- New sandboxes/grey_hollow_cathedral: Gary's sculpt with a hall inside; the outside keeps its own triangles, cut only at two doors and five small light holes nobody beside it can see. Test tests/run_grey_hollow_cathedral.sh.
+- Sunbeams through a cave's openings (adapters/godot/opening_shafts.gd `setup_holes`, "shafts" in a cave record); the lagoon's own shafts are unchanged.
+- Both tests also measure transitions (light at most halves or doubles within 3 s) and rests (tests/rest_rule.py). A visitor's `scale` in a record is now used.
+
+## Lantern sponge, and soft corals lit from the sand (23 Dec, key frame thread)
+- Lantern sponge, the gold lamp of the dark hallway key frame (our own species): three grown shapes of woven glass, 9,956 / 1,456 / 264 triangles, solid. adapters/godot/lantern_sponges.gd: add(), grove() = one lamp a group, daylight. It fills by day, glows on after dusk and keeps a fifth through the night. In no level yet.
+- soft_life 0.3.0, from two blind judges of the garden: the near-black foot of the anemone and under side of the leather coral came from one even light the shader gave them whichever way they faced; they now take the reef's own bounce, as sand, stone and fish do. The leather coral's glitter came from one polyp in three drawn three times as fat from 2 m on; its cap now carries all its polyps on the skin.
+- Files: leather_toadstool v3 supersedes v2 (dec22).
+
+## The coelacanth, a living fossil for the cave (23 Dec, key frame thread)
+- creatures/cave/cave_life.py writes the star of the sunlit cave hall at three detail levels (13,672 / 3,064 / 682 triangles, 1.9 m), one material, 12 moving hulls. It is the animal of the cave key frame, built again for the game the way the giants are.
+- fish/coelacanth.gd and fish/parted.gdshader: seven fins on their own joints, stroked as filmed on living ones (1.9 to 5.8 s a stroke, left and right opposite, chest fin with the belly fin across). It holds its place, looks at `watch`, turns its side to it, and stands on its head when asked.
+- In no level yet: the caves are built when Gary says so. The picture version (project files plans/look/dream_dec22/src/exotic.py) stays for the key frame only.
+
+## Anemones for a close eye (22 Dec, key frame thread)
+- Two blind judges of the garden in Godot saw flat, five-sided tips and a hard purple shade on the big anemone. soft_life.py 0.2.0: an arm's end now closes over its own thickness, a round bead at every level, and the two anemones have a level for close by (10 and 9 sides at the end, 6 at the foot; 83,520 and 24,025 triangles) that SoftLife draws within 2.2 and 1 m. Further off the counts are as before.
+- Arms let light through to each other: in the shadow map an arm is 55 % of its thickness (look/soft_life.gdshader shade_k). Rock still shades them fully.
+- Files v2 of all five kinds in the lock file; they supersede soft_v1_dec22.
+
+## Finer sea fans, a clear orchid one (23 Dec, hero corals thread)
+- hero_fan.py: the net between the ribs is finer and thins toward the rim; two blind judges had called v206 "coarse wire netting" beside the key frame's. The rose fan is orchid: its red died in 5 m of water and left it grey-brown.
+- hero_far.py: from 7 m a fan's twigs are flat bands in the sheet, not tubes: the same net for half the triangles (1,790 on the rose fan).
+- Ten fans v208 with their far levels in the lock file, made to replace v206. The lagoon still names v206, so its picture does not change yet.
+
 ## Fins and tail that grow out of the body (23 Dec, fish thread)
 - Fin bases had slipped back since 12 Dec: the style dropped the skin sheath, and a join fix of 22 Dec cancelled the soft foot of 5 Dec. A fin's foot now wears the skin's colour, stripes, silver and gloss, its rays rise out of it (maps.py RAY_RISE), and a side fin's facing starts as the skin's own (export_glb.py foot_normals).
 - The tail stalk keeps its height and closes by thinning (form.py TAIL_END_H, TAIL_W_SOFT); it was pinched to a pointed stump lying on the fin.
@@ -26,7 +58,6 @@ Gary 22:34Z: "What about the reflections are they physically correct too do they
 - Flashlight fish (anomalops_katoptron_nemo r1_dec22) and glassy sweeper (parapriacanthus_ransonneti_nemo r1_dec22): traced from their own photos.
 - Snapper warmed from lemon to gold, lighter fin tips (lutjanus_kasmira_nemo r2_dec22, supersedes r1_dec22): record.style `hue_deg` turns a species' own pigment, pale skin stays. A black fish is no longer developed to a white belly.
 - tools/fish_close.gd: AO_CLOSE_DEPTH (the dark), AO_CLOSE_CROWD (the school behind it).
-
 
 ## White space in the grey levels (23 Dec, open world map thread)
 - tests/rest_rule.py measures where a visit is busy and where it rests; every grey level's calm run now writes the data for it ("rest", once a second). It replaces the edge level's rule that something alive must be on screen every 14 s.

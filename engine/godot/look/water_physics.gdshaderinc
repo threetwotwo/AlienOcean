@@ -49,6 +49,7 @@ global uniform vec4 water_caus_pool1;  // a second pool (z = 0: none); w = the n
 global uniform float water_fog_spectral;   // v8 lever (AO_FOG_SPECTRAL): extra per-channel loss on the eye's path toward the far water, 0 = off, 1 = brief
 global uniform vec2 water_snell;   // v8 lever (AO_SNELL_K, AO_SUN_DISC_K): x = Snell's window sky gain, y = the sun's disc through it; (1, 1) = physical
 global uniform vec3 water_shade_tint;   // v8 lever (AO_SHADE_TINT): surfaces in shade (darker than lit sand) x this before the water path (underwater_view): lilac / blue-violet shade; (1,1,1) = today
+global uniform vec3 water_bounce_tint;  // the sun the sand sends back up x this: its share of water_lit_tint (AO_BOUNCE_WARM); (1,1,1) = the sand throws white light
 global uniform vec3 water_lit_tint;     // v8 lever (AO_SHADE_TINT): the sun under water x this: cream light; (1,1,1) = today
 global uniform float water_sand_warm;   // warm sand (Gary 14 Dec; won blind as A27, default k = 1, AO_SAND_WARM=0 = before): sun under water cream-gold (WorldRoot.shade_tint), style A near cool tint eased off by k
 global uniform float water_mirror_on;   // 1 = the planar mirror is drawn this frame (adapters/godot/sea_mirror.gd, AO_MIRROR_PLANAR)
@@ -250,10 +251,11 @@ float w_floor_dist(vec3 d, float z0) {
 	float H = max(water_y - water_floor_y, z0 + 0.05);
 	return d.y < -1e-3 ? (H - z0) / (-d.y) : -1.0;
 }
-vec3 w_floor_nits() {
+vec3 w_floor_nits_by(vec3 sun_tint) {
 	float H = max(water_y - water_floor_y, 0.05);
-	return (water_es0 * w_Td(H) + water_ek0 * water_sky_hue * w_Tu(H)) * water_sand.rgb * water_sand_k / PI;   // x water_sand_k: the far stand-in floor matches the drawn one (v8 lever)
+	return (water_es0 * sun_tint * w_Td(H) + water_ek0 * water_sky_hue * w_Tu(H)) * water_sand.rgb * water_sand_k / PI;   // x water_sand_k: the far stand-in floor matches the drawn one (v8 lever)
 }
+vec3 w_floor_nits() { return w_floor_nits_by(vec3(1.0)); }
 // irradiance on the flat sand (lux per band)
 vec3 w_EH() {
 	float H = max(water_y - water_floor_y, 0.05);
@@ -264,7 +266,7 @@ vec3 w_EH() {
 // unit albedo: sky from above exp(-Ku z), the sand's bounce from below (as under_model.py); seabed_surface and ground_surface
 vec3 w_fill_h(float z, float up, float H) {   // over a floor H m down
 	vec3 ek = water_ek0 * water_sky_hue * w_Tu(z);
-	vec3 eh = water_es0 * w_Td(H) + water_ek0 * water_sky_hue * w_Tu(H);
+	vec3 eh = water_es0 * water_bounce_tint * w_Td(H) + water_ek0 * water_sky_hue * w_Tu(H);
 	vec3 eu = eh * water_sand.rgb * w_Tu_ratio(max(H, z), z);
 	// below the lagoon's floor (down a reef wall, open water) there is no sand under the point: what comes up is the deep
 	// water's own upwelling, pi x 1.8 Rrs x Ed (as w_deep_o draws the abyss), over the first 10 m past the floor. Before, the
@@ -297,7 +299,7 @@ vec3 w_nemo_bounce(float z, float ny) {
 	if (water_style < 0.5 || water_style > 1.5) return vec3(0.0);
 	float H = max(water_eye_floor > 0.0 ? max(water_eye_floor, water_y - water_floor_y) : water_y - water_floor_y, 0.05);
 	if (z > H + 10.0) return vec3(0.0);
-	vec3 eh = water_es0 * w_Td(H) + water_ek0 * water_sky_hue * w_Tu(H);
+	vec3 eh = water_es0 * water_bounce_tint * w_Td(H) + water_ek0 * water_sky_hue * w_Tu(H);
 	vec3 eu = eh * water_sand.rgb * w_Tu_ratio(max(H, z), z);
 	// (A10 critic: a pale band across undercuts just above the sand) none in the last metre above the floor: bases and
 	// contact shadows stay dark, as in v7c; the callers also scale it by their own AO

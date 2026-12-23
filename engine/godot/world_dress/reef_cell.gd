@@ -41,6 +41,14 @@ const DRAW_BUDGET_MS := 0.25
 const END := 80.0
 const PICK_MARGIN := 0.5                          # the worker picks with this slack, so it reruns only every MOVE_M of eye travel (round 3: 1.5/1.0 gave the 20k close level 3x its drawn share)
 const MOVE_M := 0.35
+## Two passes (60 fps thread, 23 Dec 2026). The shader folds away every colony outside its level's window, but the GPU still works through all
+## its corners, in the picture and again in each shadow split: with the 17,000 coral reef and PICK_MARGIN alone that was half of the reef's triangles.
+## So the wide pass (view, hidden sides, PICK_MARGIN) runs as before every MOVE_M or turn, and a fine pass goes over its few survivors every
+## FINE_M with only the slack the eye needs until the next one lands. Same picture: the shader's window still decides. AO_REEF_FINE=0 = the wide pass only.
+const FINE_M := 0.06
+const FINE_SLACK := 0.09                           # m past FINE_M; a faster eye gets the way it swims in FINE_LAG s instead, at most what PICK_MARGIN leaves
+const FINE_LAG := 0.08
+static var fine_pick := OS.get_environment("AO_REEF_FINE") != "0"
 const TURN_DEG := 12.0                             # ... or every TURN_DEG/2 of view turn: the pick keeps a frustum this much wider than the camera's on every side
 const NEAR_KEEP := 2.0
 const HID_FROM := 4.0
@@ -72,9 +80,14 @@ var _sh_mm := {}                                   # entry -> that copy's MultiM
 var _made := 0                                     # entries with an instance so far
 var _last_eye := Vector3(1e9, 1e9, 1e9)
 var _last_fwd := Vector3.ZERO
+var _fine_eye := Vector3(1e9, 1e9, 1e9)            # the eye of the last fine pass (_last_eye = of the last wide one)
+var _seen_eye := Vector3.ZERO                      # the eye last frame: its speed sets the fine pass's slack
+var _wide: Array[PackedInt32Array] = []            # worker only: per entry the rows the wide pass kept
+var _rows: Array[PackedInt32Array] = []            # worker only: per entry the rows last given to the GPU (an entry whose rows did not change is not sent again)
 var _task := -1                                    # the picking job (WorkerThreadPool)
 var _fresh := []                                   # the picking job's own result; _apply takes it over on the main thread once the job is done (make_draws reads _picked while a job runs: a rare crash of one draw, 22 Dec)
-var _picked := []                                  # its result: per MultiMesh [buffer, count, aabb]
+var _fresh_new := PackedInt32Array()               # ... and which entries it changed
+var _picked := []                                  # its result: per MultiMesh [buffer, count, aabb, rows]
 var picks := 0                                     # pick jobs applied (checks)
 var pick_all := false                              # planted fault (tests/test_reef_cell.gd --fault no_pick): give the GPU every instance
 
@@ -101,7 +114,7 @@ func _ready() -> void:
 	_shade_init()
 	var v0 := _view()
 	_set_fpx(v0)
-	_last_eye = _eye(); _last_fwd = v0[2] if v0.size() >= 5 else Vector3.ZERO
+	_last_eye = _eye(); _fine_eye = _last_eye; _seen_eye = _last_eye; _last_fwd = v0[2] if v0.size() >= 5 else Vector3.ZERO
 	_task = WorkerThreadPool.add_task(_pick.bind(_last_eye, v0), false, "reef pick")   # drawn when it is done (no main-thread spike)
 
 func _exit_tree() -> void:
@@ -205,7 +218,7 @@ static func side_of(g: Vector3) -> int:
 	var w := Vector3(g.x, -g.z, g.y); var a := w.abs().max_axis_index()
 	return (a * 2 + int(w[a] < 0.0)) * 4 + int(w[(a + 1) % 3] < 0.0) + 2 * int(w[(a + 2) % 3] < 0.0)
 
-func _pick(eye: Vector3, view := []) -> void:      # worker thread: reads only this cell's own arrays, writes _fresh
+func _pick(eye: Vector3, view := [], slack := FINE_M + FINE_SLACK) -> void:      # worker thread: reads only this cell's own arrays, writes _fresh
 	var n := seat.size()
 	var d := PackedFloat32Array(); d.resize(n)
 	var cull := view.size() >= 5; var hid := seen_from.size() == n and not pick_all
@@ -218,30 +231,56 @@ func _pick(eye: Vector3, view := []) -> void:      # worker thread: reads only t
 		var z := v.dot(fz); var g := 2.4 * radius[i]
 		if z <= -g or absf(v.dot(rx)) > th * maxf(z, 0.0) + g * sqrt(1.0 + th * th) or absf(v.dot(uy)) > tv * maxf(z, 0.0) + g * sqrt(1.0 + tv * tv): d[i] = 1e9
 		elif hid and l > HID_FROM and not (seen_from[i] >> side_of(-v)) & 1: d[i] = 1e9      # the bits were made for an eye 3 m off or more (garden_reef.py SEE): a nearer one may stand between the coral and the rock that hides it
-	var out := []
+	_wide.resize(draw_mm.size())
 	for m in draw_mm.size():
-		var ids: PackedInt32Array = draw_ids[m]; var src: PackedFloat32Array = draw_src[m]; var win: Vector3 = _win[m] if m < _win.size() else draw_win[m]
-		var buf := PackedFloat32Array(); buf.resize(src.size())
-		var k := 0; var st := 20 if (draw_mm[m] as MultiMesh).use_colors else 16   # row floats: transform 12 (+ colour 4) + custom 4
-		var lo := Vector3(1e9, 1e9, 1e9); var hi := -lo
+		var ids: PackedInt32Array = draw_ids[m]; var win: Vector3 = _win[m] if m < _win.size() else draw_win[m]
+		var keep := PackedInt32Array()
 		for j in ids.size():
-			var i := ids[j]; var r := radius[i]
-			var wd := window(win, r)
-			if not pick_all and (d[i] < wd.x - PICK_MARGIN or d[i] >= wd.y + PICK_MARGIN): continue
-			for q in st: buf[k * st + q] = src[j * st + q]
+			var i := ids[j]
+			if not pick_all:
+				if d[i] >= 1e9: continue
+				var r := radius[i]
+				if d[i] < minf(win.x * r, END) - PICK_MARGIN or d[i] >= minf(win.y * r, END) + PICK_MARGIN: continue
+			keep.append(j)
+		_wide[m] = keep
+	_pick_fine(eye, slack)
+
+## The wide pass's survivors against each one's exact window, slack metres wider at both ends. Worker thread, as _pick.
+func _pick_fine(eye: Vector3, slack: float) -> void:
+	var nm := draw_mm.size()
+	var first := _rows.size() != nm
+	if first: _rows.resize(nm)
+	var out := _fresh.duplicate() if _fresh.size() == nm else []; out.resize(nm)
+	var changed := PackedInt32Array()
+	for m in nm:
+		var keep := _wide[m]; var ids: PackedInt32Array = draw_ids[m]
+		if fine_pick and not pick_all and not keep.is_empty():
+			var win: Vector3 = _win[m] if m < _win.size() else draw_win[m]
+			var near := PackedInt32Array()
+			for j in keep:
+				var i := ids[j]; var r := radius[i]; var l := seat[i].distance_to(eye)
+				if l >= minf(win.x * r, END) - slack and l < minf(win.y * r, END) + slack: near.append(j)
+			keep = near
+		if not first and keep == _rows[m]: continue
+		_rows[m] = keep; changed.append(m)
+		var src: PackedFloat32Array = draw_src[m]; var st := 20 if (draw_mm[m] as MultiMesh).use_colors else 16   # row floats: transform 12 (+ colour 4) + custom 4
+		var buf := PackedFloat32Array()
+		var lo := Vector3(1e9, 1e9, 1e9); var hi := -lo
+		for j in keep:
+			buf.append_array(src.slice(j * st, j * st + st))
 			var o := Vector3(src[j * st + 3], src[j * st + 7], src[j * st + 11])
 			lo = lo.min(o); hi = hi.max(o)
-			k += 1
-		out.append([buf, k, AABB(lo - Vector3.ONE * 2.0, hi - lo + Vector3.ONE * 4.0) if k > 0 else AABB()])
-	_fresh = out
+		buf.resize(src.size())
+		out[m] = [buf, keep.size(), AABB(lo - Vector3.ONE * 2.0, hi - lo + Vector3.ONE * 4.0) if keep.size() > 0 else AABB(), keep]
+	_fresh = out; _fresh_new = changed
 
 ## Picks for this eye now (blocking; tests and the first draw use it).
 func pick_now(eye: Vector3, view := []) -> void:
-	if _task >= 0: WorkerThreadPool.wait_for_task_completion(_task); _task = -1
+	if _task >= 0: WorkerThreadPool.wait_for_task_completion(_task); _task = -1; _apply()   # a job sends only what it changed: none may be skipped
 	if _tsq.size() != draw_mm.size(): _shade_init()
 	make_draws(-1.0)
 	_set_fpx(view)
-	_pick(eye, view); _apply(); _last_eye = eye; _last_fwd = view[2] if view.size() >= 5 else Vector3.ZERO
+	_pick(eye, view); _apply(); _last_eye = eye; _fine_eye = eye; _last_fwd = view[2] if view.size() >= 5 else Vector3.ZERO
 
 ## Makes rendering-server instances for up to budget_ms (budget < 0: all now); each takes the latest pick at once.
 func make_draws(budget_ms: float) -> bool:
@@ -309,7 +348,7 @@ func _apply_one(i: int) -> void:
 
 func _apply() -> void:
 	_picked = _fresh
-	for i in _rids.size(): _apply_one(i)
+	for i in _fresh_new: _apply_one(i)
 	picks += 1
 
 ## Pass materials (tools/coherence_shots mask/depth, 20 Dec): pick(kind: String) -> Material swaps every drawn MultiMesh to the material
@@ -341,11 +380,13 @@ func draws() -> Array:
 		out.append({"mm": mm, "tier": draw_tier[i], "win": _win[i] if i < _win.size() else draw_win[i], "ids": draw_ids[i], "src": draw_src[i], "visible": _rids[i].is_valid() and mm.visible_instance_count > 0, "xf": xf})
 	return out
 
-func _process(_dt: float) -> void:
+func _process(dt: float) -> void:
 	if _eye_owner == get_instance_id():
 		var cam := get_viewport().get_camera_3d()
 		if cam: for m in _mats: (m as ShaderMaterial).set_shader_parameter("morph_eye", cam.global_position)
 	var eye := _eye()
+	var slack := clampf(eye.distance_to(_seen_eye) / maxf(dt, 1e-3) * FINE_LAG, FINE_SLACK, PICK_MARGIN - FINE_M) + FINE_M
+	_seen_eye = eye
 	if _task >= 0 and WorkerThreadPool.is_task_completed(_task):
 		WorkerThreadPool.wait_for_task_completion(_task); _task = -1; _apply()
 	elif _task < 0:
@@ -353,8 +394,11 @@ func _process(_dt: float) -> void:
 		var f: Vector3 = v[2] if v.size() >= 5 else Vector3.ZERO
 		var ch := _set_fpx(v)
 		if ch or eye.distance_to(_last_eye) > MOVE_M or f.dot(_last_fwd) < cos(deg_to_rad(TURN_DEG * 0.5)):
-			_last_eye = eye; _last_fwd = f
-			_task = WorkerThreadPool.add_task(_pick.bind(eye, v), false, "reef pick")
+			_last_eye = eye; _fine_eye = eye; _last_fwd = f
+			_task = WorkerThreadPool.add_task(_pick.bind(eye, v, slack), false, "reef pick")
+		elif fine_pick and eye.distance_to(_fine_eye) > FINE_M:
+			_fine_eye = eye
+			_task = WorkerThreadPool.add_task(_pick_fine.bind(eye, slack), false, "reef fine pick")
 	if _made < _rids.size(): make_draws(DRAW_BUDGET_MS)
 	if _next < _chunk_order.size(): fill(BUDGET_MS)
 
@@ -366,7 +410,7 @@ func idle() -> bool:
 	var v := _view()
 	var f: Vector3 = v[2] if v.size() >= 5 else Vector3.ZERO
 	if v.size() >= 6 and _fpx > 0.0 and absf(float(v[5]) / _fpx - 1.0) >= 0.05: return false
-	return _eye().distance_to(_last_eye) <= MOVE_M and f.dot(_last_fwd) >= cos(deg_to_rad(TURN_DEG * 0.5))
+	return _eye().distance_to(_fine_eye if fine_pick else _last_eye) <= (FINE_M if fine_pick else MOVE_M) and f.dot(_last_fwd) >= cos(deg_to_rad(TURN_DEG * 0.5))
 
 ## Adds collision shapes for up to budget_ms (nearest the eye first); returns true when all are in. budget_ms < 0: all now.
 ## One static body and one area per 16 m chunk, its shapes added while it is out of the space and put in the space once (adding

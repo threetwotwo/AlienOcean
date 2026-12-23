@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""hero_far.py 0.2.0 (hero corals thread, 22 Dec 2026): the far levels of a hero coral, for scenes that stand hundreds of them (the garden: 870 fans).
+"""hero_far.py 0.3.0 (hero corals thread, 22 Dec 2026): the far levels of a hero coral, for scenes that stand hundreds of them (the garden: 870 fans).
 Cutting a lace or a thicket down by triangle count closes its gaps or tears it. A far level is built again from the coral's own lines instead: each arm or twig is one thin tube with 4 or 3 sides, bent
 only where it must be, as wide on average as the round one; the shortest twigs go last, and what is left carries their width. A table is a plate, so it is cut down as it is.
 Writes <name>_l1 .. _l4.glb (drawn only, no hulls) and prints how well each outline matches the full skin at the distance it starts from.
@@ -11,8 +11,8 @@ from scipy.spatial import cKDTree
 import coral_kit as K, kit_export as X, hero_staghorn as H, hero_table as HT, hero_fan as HF
 
 # starts at (m, for a colony drawn at scale 1), sides, bend it may lose (m), share of the total length kept; tables: triangles
-TUBES = {"fan": ((3.0, 5, .004, 1.0), (7.0, 3, .010, 1.0), (14.0, 3, .022, 1.0), (24.0, 3, .040, 1.0)), "stag": ((3.5, 5, .003, 1.0), (8.0, 4, .008, 1.0), (16.0, 3, .022, .80), (18.0, 1, 1, 26))}
-COARSE = (1, 1, 1.5, 2.0)      # a far fan is the same crown grown again as a coarser net of thicker twigs: single thin lines at that distance flicker and read as wire, a skin closed by swelling reads as a paddle
+TUBES = {"fan": ((3.0, 4, .005, 1.0), (7.0, 3, .010, 1.0), (14.0, 3, .022, 1.0), (24.0, 3, .040, 1.0)), "stag": ((3.5, 5, .003, 1.0), (8.0, 4, .008, 1.0), (16.0, 3, .022, .80), (18.0, 1, 1, 26))}
+COARSE = (1, 1, 2.0, 2.8)      # a far fan is the same crown grown again as a coarser net of thicker twigs: single thin lines at that distance flicker and read as wire, a skin closed by swelling reads as a paddle
 TABLE = ((4.0, 6000), (9.0, 1600), (16.0, 450), (22.0, 90))
 
 def bends(P, tol):      # Douglas-Peucker: the points a line can't do without
@@ -37,6 +37,16 @@ def plate(V, n=14):      # a table's last level: its own rim in n steps, a shall
     P = np.concatenate([rim, [[c[0], top * .93, c[1]]], rim - [0, .012, 0], [[m[0], top * .70, m[2]]], [f0[0], -.02, f0[2]] + o * rf * 1.2, [m[0], top * .74, m[2]] + o * rs * 1.3]); j = np.arange(n); j2 = (j + 1) % n; b = 2 * n + 2; h = np.arange(5); h2 = (h + 1) % 5; d = np.c_[np.cos(w), np.full(n, 1.2), np.sin(w)]
     F = np.concatenate([np.c_[j2, j, np.full(n, n)], np.c_[n + 1 + j, n + 1 + j2, np.full(n, 2 * n + 1)], np.c_[j, j2, n + 1 + j2], np.c_[j, n + 1 + j2, n + 1 + j], np.c_[b + h2, b + h, b + 5 + h], np.c_[b + h2, b + 5 + h, b + 5 + h2]]); N = np.concatenate([d, [[0, 1, 0]], d * [1, -.6, 1], [[0, -1, 0]], o, o]); return P, F, N / np.linalg.norm(N, axis=1)[:, None]
 
+def bands(lines, tol):      # twigs of a sheet from 7 m on: a flat band front and back in the sheet, its edges' normals turned outward so it still shades round. Four triangles a step, a tube has six and a cap
+    A = np.concatenate([P for P, _ in lines]); T = cKDTree(A); V, F, N, m = [], [], [], 0
+    for P, r in lines:
+        k = bends(P, tol); P, r = P[k], r[k] * 1.08; d = np.gradient(P, axis=0); d /= np.linalg.norm(d, axis=1)[:, None] + 1e-12; near = A[T.query(P[len(P) // 2], k=min(60, len(A)))[1]]; z = np.linalg.svd(near - near.mean(0), full_matrices=False)[2][2]; s = np.cross(d, z); s /= np.linalg.norm(s, axis=1)[:, None] + 1e-12; j = np.arange(len(P) - 1)
+        for q in (1, -1):
+            o = q * z; V.append(np.c_[P - s * r[:, None] + o * r[:, None] * .3, P + s * r[:, None] + o * r[:, None] * .3].reshape(-1, 3)); N.append(np.c_[o - .8 * s, o + .8 * s].reshape(-1, 3)); a = m + 2 * j; f = np.r_[np.c_[a, a + 1, a + 3], np.c_[a, a + 3, a + 2]]; w = V[-1][f - m]
+            if (np.cross(w[:, 1] - w[:, 0], w[:, 2] - w[:, 0]) @ o).sum() < 0: f = f[:, ::-1]
+            F.append(f); m += 2 * len(P)
+    N = np.concatenate(N); return np.concatenate(V), np.concatenate(F), N / np.linalg.norm(N, axis=1)[:, None]
+
 def tubes(lines, sides, tol, share):
     L = np.array([np.linalg.norm(np.diff(P, axis=0), axis=1).sum() for P, _ in lines]); o = np.argsort(-L); n = int(np.searchsorted(np.cumsum(L[o]), share * L.sum() - 1e-6)) + 1; wide = np.pi / (sides * np.sin(np.pi / sides)) * (1 / share) ** .5; V, F, N, m = [], [], [], 0
     for P, r in (lines[i] for i in o[:n]):
@@ -56,8 +66,12 @@ if __name__ == "__main__":
             at, sides, tol, share = TUBES[kind][lv]; up = B.build.seat; hs = V @ up; foot = V[(hs > -.02) & (hs < .012)]; R = np.percentile(np.linalg.norm(foot - np.outer(foot @ up, up), axis=1), 60); lines = B.build.skel + [(np.array([-.03, .004, .05])[:, None] * up, np.array([R * 1.05, R * .85, R * .38]))]; 
             if kind == "fan":      # the skin's soft joins make its twigs thicker than their lines: same coral on the screen
                 if COARSE[lv] > 1: lines = B.build(*sw.split("_")[1:3], *(sw.split("_")[3:] or ["t0"]), coarse=COARSE[lv]) + lines[-1:]
-                full = sum(m.sum() for m in X.shape(V, G, at)); g = 1.2
-                for _ in range(4): v, f, n = tubes([(P, r * g) for P, r in lines[:-1]] + lines[-1:], sides, tol, share); g *= full / sum(m.sum() for m in X.shape(v, f, at))
+                full = sum(m.sum() for m in X.shape(V, G, at)); g = 1.2; r0 = HF.SHAPES[sw.split("_")[1]]["tw"]
+                thin = [lv == 1 and r.max() < 1.7 * r0 for _, r in lines[:-1]] + [False]
+                for _ in range(4):
+                    L = [(P, r * g) for P, r in lines[:-1]] + lines[-1:]; v, f, n = tubes([q for q, t in zip(L, thin) if not t], sides, tol, share)
+                    if any(thin): v2, f2, n2 = bands([q for q, t in zip(L, thin) if t], tol); v, f, n = np.r_[v, v2], np.r_[f, f2 + len(v)], np.r_[n, n2]
+                    g *= full / sum(m.sum() for m in X.shape(v, f, at))
             elif sides > 1: v, f, n = tubes(lines, sides, tol, share)
             else:
                 wide = 1.5; full = sum(m.sum() for m in X.shape(V, G, at))      # as much coral on the screen as the full skin: widen until the outlines hold the same area

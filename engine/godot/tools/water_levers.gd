@@ -67,6 +67,7 @@ func read(k: String) -> float:
 		"sat": return WorldRoot.of_level("strength", WorldRoot.FILM_SAT)
 		"sglow": return WorldRoot.of_level("glow", WorldRoot.SUNNY_GLOW)
 		"warm": return WorldRoot.of_level("warmth", WorldRoot.SUNNY_WARM)
+		"bwarm": return WorldRoot.of_level("bounce", WorldRoot.BOUNCE_WARM)
 		"con": return WorldRoot.of_level("contrast", WorldRoot.FILM_CON)
 		"sunev": return WorldRoot.SUN_EV
 		"slen": return float(SunMap.level.get("wave_m", 1.5))
@@ -115,6 +116,7 @@ func put(k: String, v: float) -> void:
 		"sat": WorldRoot.FILM_SAT = v; WorldRoot.level_water.erase("strength")   # the lever over the level's own
 		"sglow": WorldRoot.SUNNY_GLOW = v; WorldRoot.level_water.erase("glow")
 		"warm": WorldRoot.SUNNY_WARM = v; WorldRoot.level_water.erase("warmth")
+		"bwarm": WorldRoot.BOUNCE_WARM = v; WorldRoot.level_water.erase("bounce")
 		"con": WorldRoot.FILM_CON = v; WorldRoot.level_water.erase("contrast")
 		"sunev": WorldRoot.SUN_EV = v
 		"slen": SunMap.level["wave_m"] = v

@@ -1,4 +1,4 @@
-## M35 Lives 0.3.0 (ecosystem thread, 22 Dec 2026): animals that live with each other, not only with her. A few free animals with wants
+## M35 Lives 0.4.0 (ecosystem thread, 22 Dec 2026): animals that live with each other, not only with her. A few free animals with wants
 ## that rise (hunger, itch, tiredness), a memory of where something happened, and partners they need to get what they want. Nothing here is
 ## a scene: the hunt, the plea for help, the queue at the cleaner's come out of the wants, so they run when nobody looks, go well or badly,
 ## and are never twice the same. First cast: a grouper and a moray (Bshary et al. 2006), the coral fish they hunt (m08_wary colonies), the
@@ -9,6 +9,7 @@
 ## had fish out), the water carries scent (scent.gd) and the eel follows it as eels do: up the current while it smells it, across it when it has
 ## lost it, slower within a metre (Carton & Montgomery 2003). Near the camera a stage manager leans on the timing (stage.gd), never the outcome.
 ## 0.3: a ray, its small followers and a trevally (table.gd), when the place has sand for them.
+## 0.4: the night (night.gd): the eel goes out and smells for sleepers, where the place has beds for them.
 ## Use: setup(rec, place, seed); step(dt, her, her_v, guests); read animals[], events.
 extends RefCounted
 
@@ -18,6 +19,7 @@ const Mind := preload("res://core/m35_lives/mind.gd")
 const Scent := preload("res://core/m35_lives/scent.gd")
 const Stage := preload("res://core/m35_lives/stage.gd")
 const Table := preload("res://core/m35_lives/table.gd")
+const Night := preload("res://core/m35_lives/night.gd")
 
 class Animal:
 	extends RefCounted
@@ -75,6 +77,7 @@ var her_v := 0.0
 var scent = Scent.new()
 var stage = Stage.new()
 var table = null                     # table.gd, or null where there is no sand
+var night = null                     # night.gd, or null by day
 var station_taken := false           # by an animal of somebody else's (the turtle)
 var _alarm_t := {}
 var _waves: Array = []               # [{c, t, from}]
@@ -87,6 +90,7 @@ func setup(record: Dictionary, place: Dictionary, seed_: int) -> void:
 		for b in animals:
 			if a != b: a.mind.known[b] = {"aw": 0.0, "pos": b.home, "vel": Vector3.ZERO, "t": 0.0}
 	if place.has("table"): table = Table.new(); table.setup(self, place.table, seed_)
+	if place.has("night"): night = Night.new(); night.setup(self, place.night, seed_)
 
 func add_animal(q: Dictionary, r: RandomNumberGenerator):
 	var a := Animal.new(); a.sp = q.sp; a.id = q.get("id", q.sp); a.p = Wariness.DEFAULTS.duplicate(); a.p.merge(rec[q.sp], true)
@@ -122,8 +126,9 @@ func step(dt: float, her_: Vector3, her_v_: float) -> void:
 			"grouper": _grouper(a, dt)
 			"moray": _moray(a, dt)
 	if table != null: table.step(dt, told)
+	if night != null: night.step(dt, told)
 	_bolting(dt)
-	_fright(dt)
+	if night == null: _fright(dt)
 
 ## ---- the senses: all an animal is told ----
 var her_vel := Vector3.ZERO
@@ -329,6 +334,7 @@ func _beside(a, h: Dictionary, off: float) -> Vector3:
 func _moray(a, dt: float) -> void:
 	var b = a.body; var goal: Vector3 = b.pos; var v := 0.0; var gape := 0.25 + 0.25 * sin(t * 1.5); a.danger = 0.0
 	b.through = null; _wants(a, dt)
+	if night != null and night.moray(a, dt): return
 	match a.state:
 		"rest":      # head out of its hole, breathing
 			var tuck := 0.45 if a.spooked or a.mind.aware("her") and her.distance_to(b.pos) < 1.6 else 0.0
@@ -363,7 +369,7 @@ func _moray(a, dt: float) -> void:
 				var by := _coral_at(b.pos, 3.5)
 				if a.smelt_t > 2.5 and a.t > 6.0 and not by.is_empty(): near = by; goal = by.c; goal.y = b.pos.y      # it was strong here: it tries the nearest hole
 			if a.smell > float(a.p.source) * 0.5: v = a.p.slow * 1.4
-			goal.y = float(floor_y.call(goal.x, goal.z)) + 0.55
+			goal.y = float(floor_y.call(goal.x, goal.z)) + (0.55 if night == null else 0.22)      # a sleeper's smell lies on the ground
 			if not near.is_empty() and (a.smell > float(a.p.source) or a.smelt_t > 2.5) and _flat(b.pos - near.c).length() < float(near.r) + 0.9 and a.t > 2.0: a.at = near; _go(a, "search"); a.wait = _between(a.p.search_s); _say(a, "searches", near.colony_name, near.name)
 			elif a.smelt_t > float(a.p.lost_s) or a.t > float(a.p.stay_out_s): _say(a, "loses", "the scent"); a.partner = null; a.want.hunger = minf(a.want.hunger, 0.2); _go(a, "home")
 		"follow":
@@ -405,6 +411,7 @@ func _moray(a, dt: float) -> void:
 
 func _coral_at(p: Vector3, off: float) -> Dictionary:
 	var best := {}; var bd := off
+	if night != null: return best      # the small fish are deep in their corals: by night it is after sleepers
 	for h in heads:
 		var d: float = _flat(p - h.c).length() - float(h.r)
 		if d < bd: bd = d; best = h
