@@ -16,6 +16,7 @@ const WorldQuery := preload("res://adapters/godot/world_query.gd")
 const StandIn := preload("res://fish/standin_fish_mesh.gd")
 const CreatureMesh := preload("res://fish/creature_school_mesh.gd")
 const HeadMotion := preload("res://fish/head_motion.gd")
+const NOTICE_M := 1.2                   # DEFAULT (m): a fish this close to her turns an eye on her
 const Suction := preload("res://fish/suction.gd")
 const SHADER := preload("res://fish/school_fish.gdshader")
 
@@ -103,6 +104,7 @@ var _p_w := PackedFloat64Array()         # pose wander rates (curl, lean), rad/s
 var _p_ph := PackedFloat64Array()        # pose wander phases
 var _look_t := 0.0
 var look_pitch_off := PackedFloat64Array()  # drawn pitch offset (rad), each fish's own
+var _noticed := {}                      # fish -> when it may turn an eye on her again
 var suction = null                      # the water their bites draw in (fish/suction.gd; null = the export does not say where the mouth is)
 var look_yaw_off := PackedFloat64Array()  # drawn heading offset about up (rad), each fish's own
 var _k_bank_fast := 0.0; var _k_head := 0.0; var _k_yaw := 0.0; var _k_v := 0.0; var _k_bank := 0.0; var _k_bc_up := 0.0; var _k_bc_down := 0.0
@@ -382,7 +384,10 @@ func _watch(alpha: float) -> void:
 		if watch != null and is_instance_valid(watch): to = watch.global_position - pos
 		elif sin(TAU * (0.11 * _look_t + 0.37 * i)) > -0.2:      # (a fish that never looks away is a camera)
 			for a in _actors_next: if (a.pos - pos).length() < minf(WATCH_M, to.length()): to = a.pos - pos
-		if to != Vector3.INF: head.look(i, fish_basis(drawn_heading(i), _bank[i]).inverse() * to)
+		if to != Vector3.INF:
+			var way := fish_basis(drawn_heading(i), _bank[i]).inverse() * to; head.look(i, way)
+			# close by it turns an eye on her, once in a while and not all together (its own clock); the curious ones do it more
+			if _lod[i] == 3 and to.length() < NOTICE_M and _look_t > _noticed.get(i, 0.0): _noticed[i] = _look_t + 9.0 + 14.0 * fposmod(0.618 * i + 0.37 * _look_t, 1.0); head.show(i, "her", 0.7, way)
 
 func _draw(alpha: float) -> void:
 	var t0 := Time.get_ticks_usec()
@@ -396,7 +401,9 @@ func _draw(alpha: float) -> void:
 	_frame_consts(dt)
 	var has_asset := not asset.is_empty()
 	if head != null:
-		_watch(alpha); head.advance(0.0 if paused else dt, _d_s)
+		_watch(alpha); head.close.resize(n)
+		for i in n: head.close[i] = int(_lod.size() == n and _lod[i] == 3)
+		head.advance(0.0 if paused else dt, _d_s)
 	var lx: float = lod_dist.x * lod_dist.x; var ly: float = lod_dist.y * lod_dist.y
 	# rendered pixels per metre at 1 m: the viewport's height at the 3D scale over the view's height at 1 m
 	var vp := get_viewport() if is_inside_tree() else null
@@ -426,6 +433,9 @@ func _draw(alpha: float) -> void:
 		var k: int = counts[lod]
 		var xf := Transform3D(fish_basis(drawn_heading(i), _bank[i]).scaled(Vector3(r, r, r)), pos)
 		var cd := Color(_swim_ph[i], look_u[i], look_bend[i], look_amp[i]) if has_asset else Color(_swim_ph[i], look_amp[i], look_bend[i], _d_s[i])
+		if head != null and head.mood.feels(i) != "":      # what it feels turns the body too, and it swims with less or more
+			var tn: Vector3 = head.mood.body(i) * (PI / 180.0); xf.basis = xf.basis * Basis(Vector3.UP, -tn.x) * Basis(Vector3.BACK, tn.y) * Basis(Vector3.RIGHT, tn.z)
+			if has_asset: cd.a *= head.mood.swims(i).z
 		mm.set_instance_transform(k, xf)
 		mm.set_instance_custom_data(k, cd)
 		var acts: bool = head != null and (lod == 0 or lod == 3)      # further off a mouth is under a few pixels

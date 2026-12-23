@@ -1,7 +1,7 @@
 ## Fish faces in motion 0.1.0 (faces thread, 23 Dec 2026): one fish at arm's length in the game's own water, breathing, biting, yawning, as the school draws it
 ## (creature_school_mesh.gd, head_motion.gd, suction.gd), filmed frame by frame.
 ## Run (GALLIVM_PERF=no_aos_sampling VK_ICD_FILENAMES=...): xvfb-run -a godot --path . --fixed-fps 48 --rendering-driver vulkan --script res://tools/fish_bite.gd -- ORDER.json [W H]
-##   ORDER.json {"out", "id" (a folder of assets/creatures), "view" (a name of VIEWS), "s" (seconds), "acts": "bite=1.0,yawn=3" (bite = a morsel is there and it takes it; any clip of the export),
+##   ORDER.json {"out", "id" (a folder of assets/creatures), "view" (a name of VIEWS), "s" (seconds), "acts": "bite=1.0,yawn=3" (bite = a morsel is there and it takes it; any clip of the export; feel.her=1, feel.rival, feel.fright ... = a reason of fish/acting.gd, toward the lens),
 ##   "speed" (body lengths a second, 0.25), "slow" (1; 0.5 = half speed), "from" (first second kept), "every" (keep each nth frame), "sand": true (it feeds off the floor)}
 ##   The world takes minutes to stand, so it stays open and takes the next ORDER.json when that file appears; "quit": true ends it. OUT/done is written when an order is finished.
 ## Out: OUT/f0000.jpg ...
@@ -67,9 +67,12 @@ func _process(_d: float) -> bool:
 				var where := aimed + Vector3(v * (HeadMotion.SEE_IT + 0.11), 0, 0) + Vector3(0.75, float(o.get("food_y", -0.15)), 0.1) * float(m[1])
 				crumb.scale = Vector3(1.5, 0.8, 0.8) * bl * 0.012; crumb.visible = true; eaten = -1.0; crumb.set_meta("at", where)
 				su.offer(1, func(): return where, bl * 0.012); su.take(hm, 0, 1, float(a[2]) if a[2] != "" else 1.0)
+			elif String(a[1]).begins_with("feel."): hm.show(0, String(a[1]).substr(5), float(a[2]) if a[2] != "" else 1.0, (VIEWS[o.get("view", "side")][0] as Vector3).normalized())      # (toward the lens)
 			else: hm.play(0, a[1], float(a[2]) if a[2] != "" else 1.0)
 	hm.advance(dt); var xf := _place(); var mm := shown.multimesh; mm.set_instance_transform(0, xf); mm.set_instance_custom_data(0, Color(TAU * 1.3 * t, 0.6, 0.0, 0.35))
 	var v := Vector3.RIGHT * float(o.get("speed", 0.25)) * bl
+	if hm.mood.feels(0) != "":
+		var tn: Vector3 = hm.mood.body(0) * (PI / 180.0); xf.basis = xf.basis * Basis(Vector3.UP, -tn.x) * Basis(Vector3.BACK, tn.y) * Basis(Vector3.RIGHT, tn.z); mm.set_instance_transform(0, xf)
 	su.follow(hm, 0, xf, v); su.step(hm, dt); hm.put(0, 0, hm.now(0)); hm.put_gaze(0, 0, hm.gaze(0)); hm.put_light(0, 0, 1.0, 0, hm.pull(0)); hm.put_fins(0, 0, hm.fins(0, float(o.get("speed", 0.25)), TAU * 1.3 * t)); hm.flush()
 	if crumb.visible: var p: Vector3 = su.drawn(1); crumb.global_position = p if p != Vector3.INF else crumb.get_meta("at"); crumb.visible = eaten < 0.0
 	var e: Array = VIEWS[o.get("view", "side")]; var aim := xf.origin + Vector3((0.5 - e[2]) * bl, -0.02 * bl, 0)
