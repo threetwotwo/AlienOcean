@@ -127,12 +127,13 @@ def _place_in(bands, P, S):
     return keep
 
 
-def root_skin(fin, skin, fin_maps, skin_maps, reach=0.03, bands=()):
+def root_skin(fin, skin, fin_maps, skin_maps, reach=0.03, bands=(), under=None):
     """the skin runs out onto a fin's root as it is, scale for scale, and thins away over ROOT_SKIN: the line where the fin's sheet cuts the skin is no line in the picture.
     (With the skin's tone alone carried over, a smooth fin began at a clean edge on a scaled flank: a leaf glued on; both blind judges, 23 Dec.)
     fin: dict(V, F, UV, free, cols, rows) of near_fins; skin: dict(V, faces, uv) of the near level's outer skin; maps: [colour, normal, orm] as float arrays in the
     pictures' own rows, the fin's colour with its alpha. reach: how far the skin is looked for (body lengths x the mesh's scale). bands: the coat's bands that run on over this
-    fin (fins._run_on): the fin draws them where they are, so the skin is worn only up to a band's border (a clownfish's white stalk wiped out the middle of the dark line behind it). -> the fin's maps, how much of the skin each texel took."""
+    fin (fins._run_on): the fin draws them where they are, so the skin is worn only up to a band's border (a clownfish's white stalk wiped out the middle of the dark line behind it).
+    under: the fin's maps before anything was laid on them, for a second sheet laid out over the same place (a foot over its fin's root): what the first one took would shine through as a ghost. -> the fin's maps, how much of the skin each texel took."""
     n1 = fin['cols'] * fin['rows']; Fs = [q for q in fin['F'] if max(q) < n1]; nf, ns = len(fin_maps[0]), len(skin_maps[0]); V = np.asarray(fin['V'], float); uv = np.asarray(fin['UV'], float)
     Pf, fr = _on_map(Fs, [uv[q] for q in Fs], V, fin['free'], nf); want = np.isfinite(fr) & (fr < ROOT_SKIN[1])
     if not want.any(): return fin_maps, np.zeros((nf, nf))
@@ -142,6 +143,7 @@ def root_skin(fin, skin, fin_maps, skin_maps, reach=0.03, bands=()):
     read = lambda A: (A[at[i][..., 0], at[i][..., 1]] * q[..., None]).sum(1); f_ = fr[want]; x = np.clip((ROOT_SKIN[1] - f_) / (ROOT_SKIN[1] - ROOT_SKIN[0]), 0, 1); x = x * x * (3 - 2 * x); y = np.clip((reach - d) / (0.7 * reach), 0, 1); x = x * y * y * (3 - 2 * y)
     if len(bands): x = x * _place_in(bands, Pf[want], pts[i[:, 0]])
     W = np.zeros((nf, nf)); W[want] = x; out = [np.array(m, float)[::-1].copy() for m in fin_maps]; S = [np.asarray(m, float)[::-1] for m in skin_maps]; w = x[:, None]
+    for m, u in zip(out, under or ()): m[want] = np.asarray(u, float)[::-1][want]
     out[0][want] = np.concatenate([out[0][want][:, :3] * (1 - w) + read(S[0])[:, :3] * w, np.maximum(out[0][want][:, 3:], 255 * w)], -1) if out[0].shape[-1] == 4 else out[0][want] * (1 - w) + read(S[0])[:, :3] * w
     if fin.get('flesh'): out[0][want, 3] = np.maximum(out[0][want, 3], 255 * np.clip((1 - (f_ / ROOT_SKIN[1]) ** (1 / 1.3)) / (1 - fin['flesh']), 0, 1))      # (a foot of flesh is solid, whatever it wears)
     out[2][want] = out[2][want] * (1 - w) + read(S[2])[:, :out[2].shape[-1]] * w

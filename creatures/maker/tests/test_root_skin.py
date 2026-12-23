@@ -30,3 +30,9 @@ def test_a_bands_dark_line_stays_whole_on_the_fins_root():
     n = len(fm[0]); row = lambda x: n - 1 - int((x - 0.15) / 0.2 * n); col = slice(int(0.05 * n), int(0.45 * n))
     W = NF.root_skin(fin, skin, fm, sm, bands=band)[1]; assert W[row(0.152), col].min() > 0.8 and W[row(0.168), col].max() < 0.05 and W[row(0.175), col].max() < 0.01
     assert NF.root_skin(fin, skin, fm, sm)[1][row(0.168), col].min() > 0.2      # planted: the skin carried on past the border
+
+
+def test_a_second_sheet_shows_no_ghost_of_the_first():
+    """a foot of flesh is painted over the place its fin's root was painted on first, from skin a little further on: half worn, it lets the bare fin through, not the first one's scales."""
+    fin, skin, fm, sm = scene(); foot = dict(fin, V=fin['V'] + [0.02, 0.01, 0]); first = NF.root_skin(fin, skin, fm, sm)[0]; alone, W = NF.root_skin(foot, skin, fm, sm); half = (W > 0.2) & (W < 0.8)
+    off = lambda m: np.abs(m[0][half][:, :3] - alone[0][half][:, :3]).max(); assert half.sum() > 200 and off(NF.root_skin(foot, skin, first, sm, under=fm)[0]) < 1e-6 and off(NF.root_skin(foot, skin, first, sm)[0]) > 20      # planted: laid over the first as it is

@@ -147,7 +147,7 @@ def _foot(card, fine, b, joined, pts, form):
 
 # ---- a side fin's foot. A pectoral or a pelvic is a paddle of rays on a short stalk of muscle (a tenth of the fin), over which the flank's own skin runs up onto the rays. The
 # sheet used to come out of the flank along one straight line: a leaf stuck on (23 Dec, the snapper's stripe broke off in a step there).
-PAIR_HIGH = dict(pectoral=0.13, pelvic=0.08)      # ESTIMATE from the photos (the snapper's record reads 0.12 and 0.10): share of a ray's length the flesh climbs ...
+PAIR_HIGH = dict(pectoral=0.13, pelvic=0.10)      # ESTIMATE from the photos (the snapper's record reads 0.12 and 0.10): share of a ray's length the flesh climbs ...
 PAIR_LOW = 0.6              # DEFAULT: ... and no higher than this x the row of its rays' roots is long: a stalk, not a sleeve
 PAIR_PLUMP = 0.16           # ESTIMATE: half the thickness of the muscle where the fin leaves the skin, x how high it climbs; it thins to the rays' own at its upper edge
 PAIR_ENDS = 0.35            # DEFAULT: at the first and the last ray it is this much of that thick: a muscle's belly is in its middle
@@ -207,14 +207,15 @@ def _pair(name, card, fine, form):
         S0 = onto(P0[c] + go * W[:, None]); m = field(S0, True) < 0; W = W + np.where(m, 0.06 * H, 0)
         if not m.any(): break
     W = gaussian_filter1d(maximum_filter1d(W[:-1], 3, mode='wrap'), 1.2, mode='wrap')[np.r_[:len(W) - 1, 0]]; S0 = onto(P0[c] + go * W[:, None]); n0 = grad(sd, S0)
-    end = E[c] + face * (LIFT + BARE * thick[c])[:, None]; run = flat(P0[c] - S0, n0); L = np.linalg.norm(end - S0, axis=1)[:, None, None]; y = Q2[None, :, None]
+    end = E[c] + face * 0.3 * LIFT; run = flat(P0[c] - S0, n0); L = np.linalg.norm(end - S0, axis=1)[:, None, None]; y = Q2[None, :, None]
     V = S0[:, None] * (2 * y ** 3 - 3 * y ** 2 + 1) + 0.9 * L * run[:, None] * (y ** 3 - 2 * y ** 2 + y) + end[:, None] * (3 * y ** 2 - 2 * y ** 3) + 0.9 * L * up[c][:, None] * (y ** 3 - y ** 2)
-    out = unit(n0[:, None] * (1 - y) + face[:, None] * y); V = V + out * (4 * y * (1 - y)) * 0.12 * L; w = np.r_[0, np.ones(k - 2), 0][None, :, None]
+    out = unit(n0[:, None] * (1 - y) + face[:, None] * y); V = V + out * (4 * y * (1 - y)) * 0.12 * L; w = np.r_[0, np.ones(k - 2), 0][None, :, None]      # (its last row lies down on the web: standing off it by the rays' thickness its edge was an open lip, a dark line under the foot)
     for _ in range(8):      # every point onto the muscle's own surface
         q = V.reshape(-1, 3); G = grad(field, q); V = V - w * (np.clip(field(q), -0.15 * H, 0.15 * H)[:, None] * G).reshape(V.shape)
     N = grad(field, V.reshape(-1, 3)).reshape(V.shape); N[:, 0] = n0; N[:, -1] = unit(N[:, -2] + face); V[:, 0] -= n0 * LIFT
-    # the skin it was lifted from: the flank from where it starts to under its upper edge, worn as far as the fin's own root wears it there (near_fins.root_skin: free)
-    look = onto((S0[:, None] * (1 - y) + onto(E[c])[:, None] * y).reshape(-1, 3)); T = Q2[None] * edge[c][:, None]; v0, v1 = uv[..., 1].min(), uv[..., 1].max(); u = uv[0, c, 0][:, None]
+    # the skin it was lifted from: under a fin that lies along the flank the skin right below each point (its stripes run on over the foot as they are); under one that stands off it
+    # the flank from where the foot starts to under its upper edge. Worn as far as the fin's own root wears it there (near_fins.root_skin: free)
+    lies = 1 - ease((np.abs((unit(E - P0) * N0).sum(1)) - 0.45) / 0.35)[c][:, None, None]; look = onto((V * lies + (S0[:, None] * (1 - y) + onto(E[c])[:, None] * y) * (1 - lies)).reshape(-1, 3)); T = Q2[None] * edge[c][:, None]; v0, v1 = uv[..., 1].min(), uv[..., 1].max(); u = uv[0, c, 0][:, None]
     # its place on the fin's map: at its upper edge every column at its own ray, at its lower edge spread over the map's whole width, so the stations round the first and the last ray have
     # paint of their own (all on one line of texels, a stripe that runs over the first ray broke off there); the inner side reads what the outer does
     m = nc + 2 * len(TURN); far = np.r_[0, np.cumsum(np.linalg.norm(np.diff(S0[:m], axis=0), axis=1))]; far = uv[0, 0, 0] + far / far[-1] * (uv[0, -1, 0] - uv[0, 0, 0]); far = far[np.r_[:m, m - len(TURN) - 1:len(TURN) - 1:-1, 0]][:, None]
