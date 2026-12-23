@@ -6,6 +6,8 @@ shader_type spatial;
 render_mode unshaded, blend_add, cull_disabled, depth_draw_never, fog_disabled, shadows_disabled;
 
 #include "res://look/water_physics.gdshaderinc"
+#include "res://look/caustics.gdshaderinc"
+#include "res://look/sun_speck.gdshaderinc"
 
 uniform sampler2D depth_tex : hint_depth_texture, filter_nearest;
 uniform float box = 12.0;
@@ -16,6 +18,7 @@ varying vec3 v_w;
 varying vec2 v_uv;
 varying float v_b;
 varying float v_px;
+varying float v_sun;   // how the beam it drifts through lights it
 
 void vertex() {
 	vec3 cam = INV_VIEW_MATRIX[3].xyz;
@@ -28,6 +31,7 @@ void vertex() {
 	v_px = INSTANCE_CUSTOM.x * 0.001 / s;                // the size lost to the pixel floor dims it (sqrt: art, the field stays readable)
 	vec3 rt = INV_VIEW_MATRIX[0].xyz, up = INV_VIEW_MATRIX[1].xyz;
 	vec3 w = p + (rt * VERTEX.x + up * VERTEX.y) * s * 2.0;
+	v_sun = sun_speck(p, water_y - p.y, water_sun_w);
 	v_w = w; v_uv = VERTEX.xy * 2.0; v_b = INSTANCE_CUSTOM.y;
 	POSITION = PROJECTION_MATRIX * VIEW_MATRIX * vec4(w, 1.0);
 }
@@ -49,5 +53,5 @@ void fragment() {
 	float fade = smoothstep(2.0, 3.0, dist) * (1.0 - smoothstep(0.4, 0.5, max(ad.x, max(ad.y, ad.z)) / box));   // out at the wrap cube's faces (r3: a distance fade at box/2 hid most of the far field)
 	float z0 = water_y - cam.y;
 	vec3 bg = w_glow(V, z0, w_glow_reach());             // the water behind the speck: a speck reads as a share of it (3 at the core: 0.6 and 1.5 read as nothing at 1-2 px)
-	ALBEDO = bg * 3.0 * snow_k * v_b * sqrt(v_px) * dot_a * fade * water_exposure;
+	ALBEDO = bg * 3.0 * snow_k * v_sun * v_b * sqrt(v_px) * dot_a * fade * water_exposure;
 }
