@@ -84,6 +84,8 @@ var cdir := PackedVector3Array()  # escape direction of the last startle
 const AGITATED := 0.45          # D9: the startle level of a fish the wave only agitates (bursting is > 0.5)
 var burst_hops := 2             # D9: hops of the wave that still burst (< 0: all, as school.py)
 var hop := PackedInt32Array()    # D9: wave hops from a direct startle (0 = startled by the actor itself)
+var nerve := PackedFloat64Array()     # x how near she may come before this fish minds (temperament, core/m36_individual: the bold under 1); 1 = the species
+var keen := PackedFloat64Array()      # x how strongly a calm diver draws it over; 1 = the species
 var calm := PackedFloat64Array()  # 1 calm .. 0 scared, eases back after a threat (personal space follows it)
 var turn_rate := PackedFloat64Array()
 var yaw_rate := PackedFloat64Array()   # signed rad/s about world up
@@ -122,7 +124,7 @@ func setup(params: Dictionary, n: int, seed_: int, body_m: float, origin_m: Vect
 	rng = Rng.new(seed_)
 	for a in [x, x_prev, e, cdir, _wall_pt, _wall_n]: a.resize(N)
 	for a in [v, L, v0i, phase, s, t_on, t_alert, calm, turn_rate, yaw_rate, _floor_y]: a.resize(N)
-	_swept.resize(N)
+	_swept.resize(N); nerve.resize(N); nerve.fill(1.0); keen.resize(N); keen.fill(1.0)
 	hop.resize(N); hop.fill(1000000)
 	burst_hops = int(params.get("burst_hops", 1))
 	nb.resize(N * int(p.k))
@@ -609,7 +611,7 @@ func step(env: Dictionary = {}) -> void:
 			var dp := pv.length()
 			var kind: String = a.get("kind", "player")
 			var is_pred: bool = kind == "predator"
-			var R: float = p.pred_R if is_pred else p.fid + a.get("radius", 0.0) / bl
+			var R: float = p.pred_R * nerve[i] if is_pred else p.fid * nerve[i] + a.get("radius", 0.0) / bl
 			# Thalassa v20.19 social behaviours (wildlife-ecosystem.js section 1 B and D), its accelerations in m/s2
 			# applied through the Katz split: sideways part / (v x k_turn) turns, along-heading part / bl changes speed
 			var acc_m := Vector3.ZERO
@@ -635,12 +637,12 @@ func step(env: Dictionary = {}) -> void:
 					acc_m.y = (a.pos.y + 0.35 - (origin.y + xi.y * bl)) * 0.28
 			elif not is_pred and p.curious > 0.0 and sp_m < p.calm_diver_v_m and t - maxf(t_on[i], t_alert[i]) > p.alert_T * 0.7:   # not while alarmed
 				# a calm diver: curious fish circle her at a respectful distance (ring 5 m, between 2.6 and 12.5 m)
-				if d_m > p.curious_r0_m and d_m < p.curious_r1_m:
+				if d_m > p.curious_r0_m * nerve[i] and d_m < p.curious_r1_m:
 					var hz2 := Vector3(off_m.x, 0.0, off_m.z)
 					var hl2 := maxf(hz2.length(), 1e-6)
 					var tang2 := Vector3(-hz2.z, 0.0, hz2.x) / hl2
-					acc_m = (tang2 * 1.05 + hz2 / hl2 * ((p.curious_ring_m - hl2) * 0.28)) * p.curious
-					acc_m.y = (a.pos.y + 0.25 - (origin.y + xi.y * bl)) * 0.25 * p.curious
+					acc_m = (tang2 * 1.05 + hz2 / hl2 * ((p.curious_ring_m * nerve[i] - hl2) * 0.28)) * p.curious * keen[i]
+					acc_m.y = (a.pos.y + 0.25 - (origin.y + xi.y * bl)) * 0.25 * p.curious * keen[i]
 			if acc_m != Vector3.ZERO:
 				var a_bl := acc_m * rf / bl
 				var apar := a_bl.dot(ei)

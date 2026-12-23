@@ -51,6 +51,9 @@ TAIL_STEP = 0.15     # DEFAULT: ... and its area falls by no more than this shar
 TAIL_SLICE = 0.005   # DEFAULT (SL): ... (0.5 % SL slices)
 TAIL_SLOPE = 1.2     # DEFAULT: ... and the half-width and the outline fall no steeper than this along the body over that window (50 deg,
                      # 0.7.0's wedge limit; the critique's "no body face within 30 deg of facing straight back" is 60)
+TAIL_W_SLOPE = 0.6   # DEFAULT: ... seen from above it thins no steeper than this (31 deg a side). At the outline's 1.2 the snapper's thick stalk (its last tenth is
+                     # not in the photo from above: carried on in a straight line) held its width to 5 % SL from the end and closed at 45 deg: a round knob
+                     # with a pale ring round the foot of the tail (23 Dec)
 TAIL_STEP_FIT = 0.8  # DEFAULT: the run is sized for this share of TAIL_STEP on the form: the cage carries the curve on rings
                      # template.TAIL_RING apart, and a chord between two rings steps a little more than the curve under it
 TAIL_RUN_MAX = 0.15  # DEFAULT (SL): ... over no more than this
@@ -168,6 +171,8 @@ LOBE_OVER = 0.15        # DEFAULT: the pectoral's fleshy base reaches this much 
 LOBE_FULL = 1.2         # DEFAULT: the lobe stands this much fuller than the fin's rise over its base, so the base lies in it (no daylight)
 LOBE_FALL = 0.7         # DEFAULT: it rises from every edge as a round over this share of the base band's depth (all its edges buried:
                         # a free rear margin, a bevelled wall under the fin, showed through the membrane as a pad with a shiny rim, trevally r2 first build)
+LOBE_SLOPE = 0.25       # DEFAULT: ... and never steeper than this (14 deg): a muscle swells out of the flank. On a long fin (trevally) the step is at its
+                        # cap and the rise was a ramp of 27 deg, whose upper face stood in the sun as a pale patch above the fin's root (23 Dec)
 LOBE_CLEAR = 0.003      # DEFAULT (SL): ... but starts no further forward than this behind the gill cover's free margin (the flap's own wall)
 LOBE_FRONT = 0.1        # DEFAULT: ... and runs out in front of the root line over this share of its half-length (0.8 parked: the mound
                         # read as a lump in front of the fin; the wedge needs only to start under the fin's root)
@@ -217,10 +222,14 @@ FOOT_IT = 2             # DEFAULT: rounds of the foot's correction on the tangen
 JP_P = 2.0              # DEFAULT: the arc's superellipse exponent in plan, z = W (1 - (1 - s)^p)^(1/p), s from tip to corner, where the record
                         # draws no jaw with width (2: a quarter ellipse; the four test records' premaxillae fit 1.8-2.4)
 JP_P_FIT = (1.4, 3.0)   # DEFAULT: the exponent fitted to the record's lines is held in this range (1: the wedge; past 3 a box front)
+JP_P_SLIM = 0.75        # DEFAULT: ... unless the head from above is slimmer than such an arc: down to this one (under 1 the arc is hollow, a beak: butterflyfishes, idols)
 JP_H = 1.0              # DEFAULT: above and below the mouth line the widening runs out over this share of the way to the section's edge
 JP_SOFT = 0.28          # DEFAULT: the widening starts from the loft's width with a C1 cubic over this share (cap_smooth): no crease where it begins
                         # (0.08: FM1 ripple 1.6 deg on the flank line of the tests' stress trevally; 0.35: one crossing face at the damsel's corner)
 JP_RUN = 0.012          # DEFAULT (SL): the widening is looked for this far past the arc's end (it is nothing there: the arc meets the loft level)
+JP_OVER = 1.06          # DEFAULT: ... and no lip stands further out than this x the head's traced half-width there: the trace from above IS the widest outline. A round arc
+                        # drawn to the loft's width at the mouth's corner made the snapper's snout 0.061 SL wide 2 % behind the tip where its photo from
+                        # above has 0.032: a duck's bill (23 Dec). The arc's exponent gives way until the arc lies inside (snapper 1.7, trevally 1.5, idol 1.1)
 JP_MAX = 2.5            # DEFAULT: the most the jaw's arc widens a section (the loft_point root's bracket). The damsel's steep mouth line runs low on
                         # a narrow snout and asks 1.8-2 there: held at 1.5 its lips swelled at the tip and pinched behind it, a 104-107 deg corner
                         # from the front and in plan (FJ1, FJ5), in the form itself. (2.5 gave the damsel 13 crossing faces with round 3's mouth
@@ -235,10 +244,9 @@ CROWN_R = 0.5           # DEFAULT: least radius of the head's crown from the fro
 CROWN_A = 0.4           # DEFAULT: ... and of CROWN_A x its half-height (never past the half-width): the cage's columns stand 10 deg apart round
                         # the head's section centre (plain angle, template 36 columns), so the first column off the midline lies 0.17 x the
                         # half-height across, and a crown carries a turn under 30 deg at that vertex only with a radius of 1.9 such spacings
-CROWN_RUN = 0.06        # DEFAULT (SL): behind the gill cover's rear line the crown hands back to the traced section over this length. At
-                        # 0.2 the crown still stood at 0.4 SL, past the gill cover (traced cross-section test); shorter than FM1_WINDOW it
-                        # rippled the back's line 2.0 deg (FM1, proof record) only while each station's radius jumped on its own: with
-                        # CROWN_SMOOTH the 0.06 hand-back reads 0.27 deg there (trevally, grouper, damsel pass; snapper 1.57 as in round 2)
+CROWN_RUN = 0.10        # DEFAULT (SL): behind the gill cover's rear line the crown hands back to the traced section over this length: the nape's
+                        # muscle (epaxial) runs on from the back of the skull, no edge between them. At 0.06 the round head stood on the sharper back as
+                        # a cap, a V-shaped step across the nape (seen from above, 23 Dec); past 0.4 SL the traced section stands alone (0.18 still changed it there)
 CROWN_SMOOTH = 0.03     # DEFAULT (SL): the crown's radius, as a share of its default, is carried along the body as its mean over this length
 CROWN_T = 160           # DEFAULT: samples of the crown's width factor down the upper half of a section, even in the root of the depth under the edge
 CROWN_CROSS = 55.0      # DEFAULT (deg): the most the crown's circle may cross the bare edge at: a circle that crosses steeper is wider than the
@@ -420,8 +428,8 @@ class Form:
             A = np.maximum(_hwt(xs) * fw(xs), HW_MIN) * np.maximum(_t1(xs) - _b1(xs), 1e-6) * fh(xs)
             xf = np.linspace(_xt - max(TAIL_RUN_MIN, L), _xt, 600); hw = _hwt(xf) * fw(xf); c = 0.5 * (_t1(xf) + _b1(xf)); hh = 0.5 * (_t1(xf) - _b1(xf)) * fh(xf)
             # (the slope over the whole run and blade, the steps over the critique's window)
-            sl = max(np.max(np.abs(np.diff(hw))), np.max(np.abs(np.diff(c + hh))), np.max(np.abs(np.diff(c - hh)))) / (xf[1] - xf[0])
-            return max(float(np.max(np.abs(np.diff(A)))) / float(A[0]) / (TAIL_STEP_FIT * TAIL_STEP), sl / TAIL_SLOPE)
+            dx = xf[1] - xf[0]; sl = max(np.max(np.abs(np.diff(c + hh))), np.max(np.abs(np.diff(c - hh)))) / dx
+            return max(float(np.max(np.abs(np.diff(A)))) / float(A[0]) / (TAIL_STEP_FIT * TAIL_STEP), sl / TAIL_SLOPE, float(np.max(np.abs(np.diff(hw)))) / dx / TAIL_W_SLOPE)
         _Ls = np.arange(TAIL_RUN_MIN, TAIL_RUN_MAX + 1e-9, TAIL_SLICE); _ws = [_worst(L_) for L_ in _Ls]
         _ok = [L_ for L_, w_ in zip(_Ls, _ws) if w_ <= 1.0]
         _Lr = float(_ok[0]) if _ok else float(_Ls[int(np.argmin(_ws))])     # the shortest run that meets both, else the best one
@@ -657,7 +665,7 @@ class Form:
         out_ = float(np.clip(float(f.get('out', 30.0)), *PAIR_REST_OUT))
         while out_ > PAIR_REST_OUT[0] and rest_offset(np.zeros(1), reach, band, np.radians(out_), bw)[1] > PAIR_HUG: out_ -= 1.0
         rise = 0.5 * np.sin(np.radians(out_))                         # the fin's rise over its base at its rest angle
-        step = float(np.clip(LOBE_FULL * rise * band, LOBE_MIN, LOBE_MAX)); ridge = LOBE_FALL * band; over = band + ridge
+        step = float(np.clip(LOBE_FULL * rise * band, LOBE_MIN, LOBE_MAX)); ridge = max(LOBE_FALL * band, 1.5 * step / LOBE_SLOPE); over = band + LOBE_FALL * band
         # rear: along each ray (grid column) `over` from its root; the ends turn round past the root's two ends
         rear = []
         for j in range(G.shape[1]):
@@ -1250,7 +1258,12 @@ class Form:
         out = dict(xc=xc, x0=x0, xm=xm, p_up=p_up, p_lo=p_lo, fitted=(f_up, f_lo), Wm=Wm)
         if xm - x0 < 4 * HW_MIN: return None
         for key, p_ in (('A_up', p_up), ('A_lo', p_lo)):
-            s_ = np.clip((X - x0) / (xm - x0), 0, 1); W = np.where(X <= xm, Wm * np.clip(1 - (1 - s_) ** p_, 0, 1) ** (1 / p_), 0.0)
+            # (never past the head's own outline from above: the arc is drawn out to a slimmer one until it lies inside; a cap laid over a round arc rippled the flank
+            # where it began to bite, FM1 2.1 deg. What still sticks out of a snout more hollow than the slimmest arc is capped)
+            s_ = np.clip((X - x0) / (xm - x0), 0, 1); hw_ = JP_OVER * np.asarray(self.HW(X), float); jt = (s_ > 0.04) & (X <= xm)
+            arc = lambda p: np.where(X <= xm, Wm * np.clip(1 - (1 - s_) ** p, 0, 1) ** (1 / p), 0.0)
+            ps = np.linspace(JP_P_SLIM, p_, 60); ok = [bool((arc(p)[jt] <= hw_[jt]).all()) for p in ps]; p_ = float(ps[max(np.flatnonzero(ok), default=0)])
+            W = arc(p_); W = cap_smooth(W, hw_, JP_SOFT * hw_) if not any(ok) else W; out[key + '_p'] = p_
             r = -cap_smooth(-(W / np.maximum(zl, 1e-9)), -1.0, JP_SOFT); r = np.minimum(r, JP_MAX)
             out[key] = PchipInterpolator(X, r - 1, extrapolate=False)
         out['xe'] = xm + JP_RUN

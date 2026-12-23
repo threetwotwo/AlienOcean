@@ -1,0 +1,85 @@
+"""the living skin (creature_maker/coat/skin.py): no patch of a coat is one flat colour, and none of what makes it alive is noise."""
+import numpy as np
+from creature_maker import ao_style
+from creature_maker.coat import skin
+
+K = ao_style.PROFILES['nemo']['skin']
+
+
+def flank(rgb, n=120):
+    """a flat patch of one colour on a barrel one body length long -> (points, section height, colours, grid shape)"""
+    x, t = np.meshgrid(np.linspace(0.2, 0.9, 3 * n), np.linspace(-1.4, 1.4, n)); P = np.stack([x.ravel(), 0.15 * np.sin(t).ravel(), 0.08 * np.cos(t).ravel()], -1)
+    return P, np.sin(t).ravel(), np.tile(np.asarray(rgb, float), (len(P), 1)), x.shape
+
+
+def alive(rgb, K=K):
+    """(back-to-belly step in L*, spread of hue in degrees, steepest step between neighbours in dE) of a flat patch after the skin step"""
+    P, hs, col, shp = flank(rgb); L = skin.to_lab(skin.living(col, P, hs, K)); G = L.reshape(shp + (3,))
+    h = np.degrees(np.unwrap(np.arctan2(L[:, 2], L[:, 1]))); step = max(np.linalg.norm(np.diff(G, axis=a), axis=-1).max() for a in (0, 1))
+    return L[hs < -0.6, 0].mean() - L[hs > 0.6, 0].mean(), np.percentile(h, 95) - np.percentile(h, 5), step
+
+
+GOLD, BLUE = (0.72, 0.38, 0.03), (0.03, 0.22, 0.6)
+
+
+def test_one_pigment_is_deeper_on_the_back_and_drifts_in_hue():
+    for c in (GOLD, BLUE):
+        dl, dh, step = alive(c); assert dl > 5 and dh > 5 and step < 1.5, (c, dl, dh, step)      # (smooth: under what the eye tells apart from texel to texel)
+    flat = dict(K, back=0.0, drift=0.0, chroma=0.0, hue=0.0)      # planted: the coat as it was, one paint per patch
+    dl, dh, _ = alive(GOLD, flat); assert abs(dl) < 0.5 and dh < 0.5
+
+
+def test_black_stays_black_and_white_stays_clean():
+    for c, L_, tol in (((0.003, 0.003, 0.004), 2.7, 1.5), ((0.9, 0.88, 0.84), 95.0, 3.5)):
+        P, hs, col, _ = flank(c); L = skin.to_lab(skin.living(col, P, hs, K)); assert np.abs(L[:, 0] - L_).max() < tol + 1 and np.hypot(L[:, 1], L[:, 2]).max() < 8
+
+
+def test_a_stripe_is_purest_along_its_middle_and_the_skin_beside_it_deeper():
+    P, hs, col, _ = flank(GOLD); d = np.abs(P[:, 1]); cover = np.clip((0.02 - d) / 0.002 + 0.5, 0, 1); g = col.copy(); col = col * (1 - cover[:, None]) + np.array((0.25, 0.6, 0.95)) * cover[:, None]
+    k = dict(K, back=0.0, drift=0.0, chroma=0.0, hue=0.0)
+    def read(k): L = skin.to_lab(skin.living(col, P, hs, k, cover, g))[:, 0]; return L[d < 0.004].mean() - L[(d > 0.015) & (d < 0.018)].mean(), L[d > 0.06].mean() - L[(d > 0.022) & (d < 0.026)].mean()
+    a, b = read(k); assert a > 2 and b > 1.5, (a, b)
+    a, b = read(dict(k, core=0.0, halo=0.0)); assert abs(a) < 0.5 and abs(b) < 0.5      # planted: a strip of tape
+
+
+def test_a_blurred_border_is_drawn_in():
+    c = np.linspace(0, 1, 101); q = skin.crisp(c, 0.5); w = lambda v: ((v > 0.1) & (v < 0.9)).sum()
+    assert w(q) < 0.55 * w(c) and q[50] == 0.5 and q[0] == 0 and q[-1] == 1
+
+
+def test_the_skin_shows_more_than_one_pigment_up_close_and_keeps_its_mean():
+    """layers under and in the pigment: patches of other hues and scales that differ, while the patch as a whole keeps the coat's colour."""
+    P, hs, col, _ = flank((0.75, 0.55, 0.3)); T = np.full(len(P), 0.6); SID = np.floor(P[:, 0] * 60) + 97 * np.floor(P[:, 1] * 60); on = np.ones(len(P)); a0 = skin.to_lab(col)
+    read = lambda k: skin.to_lab(skin.layers(col, P, hs, k, T, np.zeros(len(P)), None, SID, on)); L = read(K)
+    ab = np.linalg.norm(L[:, 1:] - L[:, 1:].mean(0), axis=1); assert np.median(ab) > 3 and np.abs(L.mean(0) - a0.mean(0)).max() < 4, (np.median(ab), L.mean(0) - a0.mean(0))
+    L = read(dict(K, blood=0.0, bruise=0.0, vein=0.0, plate=0.0)); assert np.linalg.norm(L - a0, axis=1).max() < 0.5      # planted: one flat paint
+
+
+def test_vessels_branch_and_thicken_toward_their_root():
+    n = 260; y, x = np.mgrid[0:n, 0:n]; P = np.stack([x.ravel() / n, y.ravel() / n, np.zeros(n * n)], -1) * 0.6; PX = np.c_[x.ravel(), y.ravel()] * 4
+    V = skin.vessels(P, PX, np.array([[0.0, 0.3, 0.0]]), 4 * n, n=2500); near, far = V[:, 60:200], V[:, 700:900]
+    assert 0.01 < (V > 0.3).mean() < 0.25 and near.max() >= far.max() and (near > 0.3).any(0).mean() > 0.9, (V > 0.3).mean()
+    from scipy.ndimage import label
+    lb, k = label(V > 0.12, np.ones((3, 3))); assert np.bincount(lb.ravel())[1:].max() > 0.5 * (V > 0.12).sum()      # one tree, not scattered hairs
+
+
+def test_the_muscle_map_has_one_block_a_vertebra_and_its_cone_points_forward():
+    x = np.linspace(0.0, 1.0, 4001); eye, gill = (0.12, 0.05, 0.03), 0.28
+    def sheets(h):
+        s = skin.flesh(np.c_[x, 0 * x + 0.2 * h, 0 * x], 0 * x + h, eye, gill, 0.95)[1] > 0.5; s &= x > gill + 0.03; return x[1:][s[1:] & ~s[:-1]]
+    a, b, c = sheets(0.0), sheets(0.5), sheets(0.95); assert 19 <= len(a) <= 25
+    step = np.median(np.diff(a)); lag = lambda q: np.median([(q[q > v + 0.55 * step][0] - v) / step for v in a[2:14]]); assert 1.0 < lag(b) < 1.9 and lag(b) - lag(c) > 0.3, (lag(b), lag(c))      # back at the arms, forward again at the edge
+    red, sep = skin.flesh(np.c_[0 * x + 0.05, x * 0.1, 0 * x], 0 * x, eye, gill, 0.95); assert red.max() < 0.3      # none on the snout, which is bone and lip
+
+
+def test_a_map_says_what_makes_each_fish_its_own():
+    """own_range: the pair (ground, main mark) and the map's run over a body length, from which the engine gives every fish its own coat. A belly under the marks is
+    not their ground; a coat without marks has no pair. Planted: the belly taken in would pull the ground pale."""
+    r = np.random.default_rng(3); n = 20000; P = np.c_[r.uniform(0, 1.2, n), r.uniform(-0.2, 0.2, n), r.choice([-1, 1], n) * 0.08]; P[:, 2] *= 1 - (P[:, 1] / 0.25) ** 2
+    uv = np.c_[0.03 + 0.6 * P[:, 0], 0.2 - 0.7 * P[:, 1] + 0.1 * (P[:, 2] < 0)]
+    core = (np.abs(P[:, 1] - 0.08) < 0.02).astype(float); gold, blue, white = np.array([0.6, 0.35, 0.02]), np.array([0.05, 0.25, 0.7]), np.array([0.8, 0.8, 0.75])
+    col = np.where((P[:, 1] < -0.05)[:, None], white, gold); col = np.where(core[:, None] > 0, blue, col)
+    o = skin.own_range(col, P, uv, [dict(core=core, ring=None)], n, 1.2)
+    assert np.allclose(o['uv_BL'], [0.72, -0.84], atol=0.01) and np.allclose(o['ground'], gold, atol=0.01) and np.allclose(o['mark'], blue, atol=0.01), o
+    assert 0.6 * 0.02 / 1.2 < o['mark_half_BL'] < 1.1 * 0.02 / 1.2, o      # half the stripe's width: how far the engine may move its edges
+    assert np.linalg.norm(col[core < 0.5].mean(0) - gold) > 0.2 and 'mark' not in skin.own_range(col, P, uv, None, n, 1.2)
