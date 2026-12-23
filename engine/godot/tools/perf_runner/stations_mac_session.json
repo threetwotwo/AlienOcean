@@ -1,0 +1,78 @@
+{
+ "_about": "Stations of the Mac session (tools/perf_runner/mac_session.sh, 23 Dec 2026). start warms the shaders up and is not a result; garden_close is the roaming view 137/003 of plans/look/corner/COST.md; the rest are stations_test_level.json's own, so they compare with 6 Dec.",
+ "stations": [
+  {
+   "name": "start",
+   "tp": 0,
+   "yaw": 0.0,
+   "pitch": -0.1,
+   "hour": 12.0,
+   "sea": "lagoon"
+  },
+  {
+   "name": "keyframe_view",
+   "tp": 1,
+   "yaw": 0.08,
+   "pitch": -0.1,
+   "hour": 12.0,
+   "sea": "lagoon"
+  },
+  {
+   "name": "floor_look_down",
+   "tp": 1,
+   "yaw": 0.08,
+   "pitch": -1.4,
+   "hour": 12.0,
+   "sea": "lagoon"
+  },
+  {
+   "name": "garden_close",
+   "pos": [
+    4.12,
+    1.3,
+    17.3
+   ],
+   "yaw": 1.149,
+   "pitch": -0.338,
+   "hour": 12.0,
+   "sea": "lagoon",
+   "shot": "first_person"
+  },
+  {
+   "name": "arch_gate",
+   "tp": 2,
+   "yaw": 0.6,
+   "pitch": -0.1,
+   "hour": 12.0,
+   "sea": "lagoon",
+   "back": 4.0
+  },
+  {
+   "name": "openwater_look_down",
+   "tp": 4,
+   "yaw": 0.0,
+   "pitch": -1.4,
+   "hour": 12.0,
+   "sea": "lagoon"
+  },
+  {
+   "name": "open_ocean_level",
+   "pos": [
+    1150.0,
+    3.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "pitch": -0.1,
+   "hour": 12.0,
+   "sea": "lagoon"
+  }
+ ],
+ "toggle_stations": [
+  "keyframe_view",
+  "garden_close"
+ ],
+ "skip_toggles": [
+  "collider"
+ ]
+}

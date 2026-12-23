@@ -4,6 +4,13 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Every open speed question in one Mac session (23 Dec, 60 fps thread)
+- run_mac_session.command (double-click) and tools/perf_runner/mac_session.sh: speed, swim, parts, passes, garden key frame, picture, Performance swim, causes; the most important first, each kept as it ends, a stopped session goes on where it was. About 40 minutes. Supersedes mac_look_and_speed.sh, which was never run on a Mac.
+- perf_runner `--scales`: each view again at other render sizes with mesh detail held, so Metal, which gives no GPU times, still shows whether a frame's time is in the pixels or in the processor and triangles.
+- tools/perf_runner/garden_time.gd times the locked garden key frame at Quality's render size.
+- perf_runner `--part-times N` hides the N heaviest drawn parts in turn, and all corals and all of the dress as a whole, each between two untouched runs; `--details 2,4` draws coarser mesh levels. Lever `game_steps` off = the game's own steps pause. Session step `cause` uses all three. Needed because the switch `lagoon_reef` never hid the corals (ReefCells), so no earlier Mac run had timed them.
+- First session on the M1 Pro at this build (Quality, full screen): swim mean 42.4 ms, p99 94; Performance swim 31.5 ms; garden key frame about 61 ms.
+
 ## Ripples and shell sand on the lagoon's floor (23 Dec, lagoon floor thread)
 - The lagoon's open sand gets low wave ripples across its swell, with fine pale shell in the hollows (tools/floor/lagoon_ripples.py, game_floor.py --ripples). None near rock, coral or grass. Pack lagoon_floor/v096_l051_ripples, supersedes v095_l051_p84.
 - A floor pack can bring its own sun slope gain (floor.json sand_slope, ground_surface slope_k) and the width of its shell tile; floor_lab.gd now draws each pack in its own sand.
