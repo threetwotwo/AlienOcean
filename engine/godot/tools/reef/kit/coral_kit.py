@@ -310,6 +310,7 @@ def soft(rng, tone, tilt=0, stems=7, H=.42, r0=.0205, forks=3, foot=.10):
     seg, tips = antler(rng, stems, H * .84, .85, r0, forks, .7, gap=2.9, open_=.95, taper=.80, L0=H * .34); S, _ = skin_branches(seg, tips, .0040, .014, foot, TONES[tone], .05, tilt, .7); M = tip(tilt * .7); C = np.array([M @ p for p, r in tips]); B = []
     NB, big = (24, 1.0) if stems > 5 else (16, .84)      # a young tree has fewer, not finer, florets: what its far versions can still carry
     for c in C:
+        S.cone(c, c, .033 * big, .031 * big, .004)      # the cloud is solid: florets round nothing left holes into a dark hollow, and half the triangles went to its inside (garden stage, 23 Dec)
         for i in range(NB):      # florets the size of a pea all round a ball, grown into each other like a cauliflower (the locked garden picture; a dozen cherries read as lumps: judges, 23 Dec)
             h = 1 - 2 * (i + .5) / NB; t = i * np.pi * (3 - 5 ** .5) + rng.uniform(-.3, .3); o = np.array([np.sqrt(1 - h * h) * np.cos(t), h * .8, np.sqrt(1 - h * h) * np.sin(t)]) * rng.uniform(.036, .044) * big; r = rng.uniform(.0135, .0170) * big; S.cone(c + o, c + o, r, r, .004); B.append(np.r_[c + o, r])
     B = np.array(B); T = cKDTree(B[:, :3]); G = cKDTree(C)
