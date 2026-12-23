@@ -1,5 +1,9 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (23 Dec 2026, open world thread): the coral trees stand in plain grey
+- grey_trees (new, 13 of 13): a hall under the crowns of Gary's own pink coral trees, one hole of light, an old stump to rest on beside it, the Long Wall and a low cave with two doors at its foot. Seven of the eleven places now have a grey level; Home Water, Long Meadow, Boneyard and Kelp do not.
+- Built by tools/blockout/trees_level.py; the record's "perch" is kept free for the ecosystem thread's night cast.
+
 ## 0.6.0-dev (23 Dec 2026, open world thread): the way to the edge of the world draws together before it opens
 - grey_edge: on the last 25 m before the Arch two banks of sand, 7 m high, close the slide to a gap of about 16 m, so the open blue is hidden on both sides until the gate (critic round 6: "flat and evenly wide").
 
