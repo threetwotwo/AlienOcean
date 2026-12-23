@@ -5,7 +5,7 @@
 ##     STAGE=key            everything within R (8) m of what a layout camera looks at: key, gate, wide (or STAGE=24.5,17 = a place in the world)
 ##     STAGE=pieces         PIECES="kf_table_5+kf_cup_2;kf_table_5_new" pieces of the store side by side on bare sand; ";" parts the versions to compare
 ##     STAGE=glb            GLB="/tmp/new.glb;/tmp/old.glb" any GLB files, KIND=coral|rock|body: vertex paint in that shader, no bake
-##   CAMS="1m,4m,15m,key"   how it reads from 1, 4 and 15 m (T3), 8 round views with CAMS=turn, and any camera of the layout
+##   CAMS="1m,4m,15m,key"   how it reads from 1, 4 and 15 m (T3), 8 round views with CAMS=turn, any camera of the layout, or a place: name/x/y/z/to x/to y/to z/angle
 ##   BOX="new;before:BEFORE;clear:scat=1"   levers of the water and light (tools/water_levers.gd): each is drawn from every camera
 ##   HOURS=12  W=960 HH=540  OUT=dir  REEF=1 the grown reef too (STAGE=key...)  GRASS=1 the meadow too  FISH=1 its schools too  GIRL=x,y,z,yaw her too, at that place of the layout   CLIP=3 also this many seconds of film (frames; 15 a second)
 ##   LIVE=/tmp/order      stays up after the pictures and waits for orders written to that file: "key,gate|warm:warm=2;pale:sat=1" (cameras|levers), or quit.
@@ -172,6 +172,9 @@ func _plan() -> void:
 	for cn in _env("CAMS", "key" if _env("STAGE", "key") == "key" else "1m,4m,15m").split(","):
 		var from := []
 		if dress != null and dress.manifest.cams.has(cn): from.append([cn] + dress.cam(cn))
+		elif cn.count("/") >= 7:   # name/x/y/z/to x/to y/to z/view angle, in the layout's own metres (z up): any place, over the water too
+			var c := cn.split("/"); var q := []; for k in range(1, 8): q.append(float(c[k]))
+			from.append([c[0], dress.to_world(q.slice(0, 3)) if dress else Vector3(q[0], q[2], -q[1]), dress.to_world(q.slice(3, 6)) if dress else Vector3(q[3], q[5], -q[4]), q[6]])
 		elif cn == "turn":
 			var d := 1.6 * size + 0.6
 			for k in 6: from.append(["turn%d" % k, focus + Vector3(sin(k * PI / 3), 0.15, cos(k * PI / 3)) * d, focus, 50.0])

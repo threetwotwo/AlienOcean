@@ -76,7 +76,7 @@ func _process(_dt: float) -> void:
 	# the per-pixel waterline at the lens (WaterlineEffect) reads this sea's waves
 	WaterlineEffect.sea_on = visible and is_visible_in_tree()
 	if fft.disp_tex: WaterlineEffect.disp_rid = fft.disp_tex.texture_rd_rid
-	WaterlineEffect.patch = fft.patch
+	WaterlineEffect.patch = fft.patch; WaterlineEffect.ring = fft.ring_hi
 	WaterlineEffect.hs = float(fft.moments.get("mom_r", Vector4.ZERO).w) if fft.moments is Dictionary else 0.0
 	var cam := get_viewport().get_camera_3d()
 	if cam: floor_map.follow(cam.global_position)

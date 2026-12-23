@@ -49,6 +49,7 @@ const FINE_M := 0.06
 const FINE_SLACK := 0.09                           # m past FINE_M; a faster eye gets the way it swims in FINE_LAG s instead, at most what PICK_MARGIN leaves
 const FINE_LAG := 0.08
 static var fine_pick := OS.get_environment("AO_REEF_FINE") != "0"
+const SEA_LIFT_DEG := 30.0
 const TURN_DEG := 12.0                             # ... or every TURN_DEG/2 of view turn: the pick keeps a frustum this much wider than the camera's on every side
 const NEAR_KEEP := 2.0
 const HID_FROM := 4.0
@@ -92,6 +93,7 @@ var picks := 0                                     # pick jobs applied (checks)
 var pick_all := false                              # planted fault (tests/test_reef_cell.gd --fault no_pick): give the GPU every instance
 
 func _ready() -> void:
+	add_to_group(&"sea_view")
 	if _mats.is_empty():
 		if OS.get_environment("AO_REEF_LIB") != "": MATS = [OS.get_environment("AO_REEF_LIB").path_join("reef.tres")]
 		for p in MATS: _mats.append(load(p))
@@ -146,6 +148,7 @@ static func view_of(cam: Camera3D, margin_deg: float, shrink := 1.0) -> Array:
 	var hv := deg_to_rad(cam.fov * 0.5) * shrink
 	var hh := atan(tan(hv) * vp.x / maxf(1.0, vp.y))
 	var m := deg_to_rad(margin_deg)
+	if WorldRoot.sea_air > 0.0: hv += deg_to_rad(SEA_LIFT_DEG)      # from the air: the sea's bend lifts what stands under it into the picture
 	var b := cam.global_transform.basis
 	return [b.x, b.y, -b.z, tan(minf(hh + m, 1.5)), tan(minf(hv + m, 1.5)), SHADE_REF_H * 0.5 / tan(deg_to_rad(cam.fov * 0.5))]
 
@@ -192,6 +195,9 @@ func _set_fpx(view: Array) -> bool:
 			for q in [_rids[m], _sh_rids[m]]: if q.is_valid(): RenderingServer.instance_geometry_set_shader_parameter(q, "reef_win", _win[m])
 	return true
 
+func sea_view_reach(m: float) -> void:   # WorldRoot.sea_air
+	for r in _rids: if r.is_valid(): RenderingServer.instance_set_extra_visibility_margin(r, m)
+
 func _view() -> Array:
 	var v := view_of(get_viewport().get_camera_3d() if is_inside_tree() else null, TURN_DEG)
 	if v.size() >= 5 and is_inside_tree():     # the view's axes in this cell's frame too (see _eye)
@@ -221,7 +227,7 @@ static func side_of(g: Vector3) -> int:
 func _pick(eye: Vector3, view := [], slack := FINE_M + FINE_SLACK) -> void:      # worker thread: reads only this cell's own arrays, writes _fresh
 	var n := seat.size()
 	var d := PackedFloat32Array(); d.resize(n)
-	var cull := view.size() >= 5; var hid := seen_from.size() == n and not pick_all
+	var cull := view.size() >= 5; var hid := seen_from.size() == n and not pick_all and WorldRoot.sea_air <= 0.0   # (from the air light bends down to a coral: the straight line's rock does not hide it)
 	var rx: Vector3 = view[0] if cull else Vector3.ZERO; var uy: Vector3 = view[1] if cull else Vector3.ZERO; var fz: Vector3 = view[2] if cull else Vector3.ZERO
 	var th: float = view[3] if cull else 0.0; var tv: float = view[4] if cull else 0.0
 	for i in n:
@@ -305,7 +311,7 @@ func make_draws(budget_ms: float) -> bool:
 			rs.instance_geometry_set_cast_shadows_setting(q, rs.SHADOW_CASTING_SETTING_SHADOWS_ONLY); rs.instance_set_visible(q, false)
 			_sh_rids[_made] = q; _sh_mm[_made] = light
 		rs.instance_set_visible(rid, false)
-		_rids[_made] = rid
+		_rids[_made] = rid; rs.instance_set_extra_visibility_margin(rid, WorldRoot.sea_air)
 		if _picked.size() == _rids.size(): _apply_one(_made)
 		_made += 1
 		if budget_ms >= 0.0 and (Time.get_ticks_usec() - t0) / 1000.0 >= budget_ms: break
