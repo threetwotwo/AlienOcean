@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""cave_life.py 0.1.0: the cave's own animals for the game. First: the coelacanth, the star of the sunlit hall.
+"""cave_life.py 0.2.0: the cave's own animals for the game: the coelacanth, the star of the sunlit hall, and the lantern sponge, the lamp of the dark hallway.
 Built the way creatures/giants/giants.py builds the whale: one closed surface per part over a (u, v) chart, so every detail level is the same shape read at a
 coarser step, and the scales, skull plates and fin rays are read from the same formulas into one colour and one relief texture.
-usage: cave_life.py OUT [species ...]   -> OUT/<species>/{body,body_LOD1,body_LOD2}.glb (textures and collision hulls inside the finest)
+usage: cave_life.py OUT [species ...]   -> OUT/coelacanth/{body,body_LOD1,body_LOD2}.glb (textures and collision hulls inside the finest)
+                                        -> OUT/lantern_sponge/{a,b,c}{,_LOD1,_LOD2}.glb (three grown shapes, no textures: look/lantern_sponge.gdshader draws them)
 Frame: metres, head toward -z, y up. COLOR_0 = what the swim shader moves (fish/parted.gdshader): r = how far out along a fin (0 joint, 1 tip),
 g = part number / 16 (PARTS), b = 1 on an eye. The joints are written into the file (extras alien_ocean.joints), so skin, hulls and test read the same ones.
 Shape source: plans/look/dream_dec22/src/exotic.py (the cave key frame), after Latimeria chalumnae: fishbase.se/summary/2063, to 2 m, blue with pale blots.
@@ -15,7 +16,9 @@ from giants import Mesh, glb, grid, hull, lin, png, ss, tangent_normal
 
 A = np.array
 SPECIES = {"coelacanth": {"length": 1.6,      # snout to the root of the tail fin; 1.9 m with it. Rows and columns: body, lobed fin, ray fin, eye
-                          "lod": [dict(body=(97, 36), lobe=(29, 8), ray=(23, 5), eye=(9, 24)), dict(body=(44, 18), lobe=(13, 5), ray=(11, 3), eye=(4, 8)), dict(body=(18, 10), lobe=(7, 3), ray=(5, 2), eye=(2, 5))]}}
+                          "lod": [dict(body=(97, 36), lobe=(29, 8), ray=(23, 5), eye=(9, 24)), dict(body=(44, 18), lobe=(13, 5), ray=(11, 3), eye=(4, 8)), dict(body=(18, 10), lobe=(7, 3), ray=(5, 2), eye=(2, 5))]},
+           # our own species (papers/sessile/lantern_sponge, after the glass sponge Euplectella): height of a grown one; strands of its glass lattice, rings, steps along a strand, steps round a ring; the far levels' skin
+           "lantern_sponge": {"height": .60, "strands": 22, "rings": 15, "near": (18, 30), "skin": [(22, 26), (8, 12)]}}
 PARTS = {"body": 0, "pec_l": 1, "pec_r": 2, "pelvic_l": 3, "pelvic_r": 4, "dorsal2": 5, "anal": 6, "eye_l": 7, "eye_r": 8}
 DEEP, MID, SHEEN, PALE, BELLY = lin('#1e4390'), lin('#3d80d8'), lin('#8cc6f6'), lin('#dfeefa'), lin('#86b8ea')
 unit = lambda v: v / (np.linalg.norm(v, axis=-1, keepdims=True) + 1e-12)
@@ -146,7 +149,41 @@ def coelacanth(out, sp):
     for p in pics: os.replace(os.path.join(out, p), os.path.join('/tmp', 'coelacanth_' + p)) if '--keep' in sys.argv else os.remove(os.path.join(out, p))
     print('coelacanth triangles', [len(m[1]) for m in lods], 'hulls', len(hs))
 
+# ---- lantern sponge: a vase of glass threads wound both ways round, with a soft body of golden light inside. Height 1, z up, foot at 0
+def lantern_shape(seed):
+    r = np.random.default_rng(seed); k = r.uniform(.88, 1.12); prof = Pc([-.06, 0, .07, .18, .36, .58, .80, .93, 1.], A([.125, .100, .088, .112, .172, .218, .214, .192, .178]) * A([1, 1, 1, k, k, 1, 1, 1, 1])); lean = r.normal(size=2) * .15; ph = r.uniform(0, 6.28, 3)
+    def at(z, an, k=1.):
+        z, an = np.broadcast_arrays(z, an); q = prof(z) * (1 + .05 * np.sin(2 * an + ph[0] + 2 * z) + .03 * np.sin(3 * an + ph[1] - 5 * z) + .035 * np.sin(9 * z + ph[2])) * k; return np.stack([q * np.cos(an) + lean[0] * z * np.abs(z), q * np.sin(an) + lean[1] * z * np.abs(z), z], -1)
+    return at, r
+GLOW = lambda z: np.exp(-((z - .34) / .30) ** 2) + .16      # how bright the light inside is at height z: strongest low down, where its algae live
+WIND = 3.2                                                # rad a thread turns from foot to lip
+def tube(P, R, k):
+    T = np.gradient(P, axis=0); T = unit(T); u = np.cross(T, [0, 0, 1.]); bad = np.linalg.norm(u, axis=1) < 1e-3; u[bad] = [1, 0, 0]; u = unit(u); v = np.cross(u, T); an = np.linspace(0, 2 * np.pi, k + 1); V = P[:, None] + u[:, None] * (np.cos(an)[None] * R[:, None])[..., None] + v[:, None] * (np.sin(an)[None] * R[:, None])[..., None]; return V.reshape(-1, 3), grid(len(P), k + 1, False)
+def lantern_sponge(out, sp):
+    """COLOR_0: r = 1 for the light inside, .5 for the far levels' skin (the shader draws the lattice on it), 0 for glass; g = how much light reaches it / 1.3; UV = round, height"""
+    os.makedirs(out, exist_ok=True); H = sp['height']
+    for name, seed in (('a', 1), ('b', 2), ('c', 6)):
+        at, r = lantern_shape(seed); n, m = sp['near']; M = Mesh(); two = 2 * np.pi; lods = []
+        def put(M, V, F, kind, z, an): z = np.clip(np.asarray(z, float), 0, 1).ravel(); g = GLOW(z) / 1.3; M.add(V.reshape(-1, 3), F, np.stack([np.broadcast_to(np.asarray(an, float) / two, V.shape[:-1]).ravel(), z], -1), np.stack([np.full(len(z), kind), g, 0 * z, 0 * z + 1], -1))
+        z = np.linspace(-.05, 1, n)
+        for i in range(sp['strands']):
+            for sg in (1, -1): an = sg * z * WIND + i * two / sp['strands']; V, F = tube(at(z, an), .0042 + .004 * np.exp(-((z + .06) / .09) ** 2), 4); put(M, V, F, 0., np.repeat(z, 5), np.repeat(an, 5))
+        a = np.linspace(0, two, m + 1)
+        for q in np.linspace(.05, .95, sp['rings']): V, F = tube(at(np.full(m + 1, q), a), np.full(m + 1, .0036), 3); put(M, V, F, 0., np.full(len(V), q), np.repeat(a, 4))
+        def lip(M, m, k): a = np.linspace(0, two, m + 1); V, F = tube(at(np.full(m + 1, 1.), a), np.full(m + 1, .013), k); put(M, V, F, 0., np.full(len(V), 1.), np.repeat(a, k + 1))
+        lip(M, m, 6)
+        for i in range(11):      # threads of spun glass that grip the rock
+            a0 = i * two / 11 + r.normal() * .15; t = np.linspace(0, 1, 7); q = .090 + (.10 + .10 * r.random()) * t ** 1.4; V, F = tube(np.stack([q * np.cos(a0 + .3 * t), q * np.sin(a0 + .3 * t), .05 - .13 * t ** 1.2], -1), .0065 * (1 - .7 * t), 4); put(M, V, F, 0., np.zeros(len(V)), np.full(len(V), a0))
+        def light(M, n, m): z, an = np.meshgrid(np.linspace(.03, .97, n), np.linspace(0, two, m + 1), indexing='ij'); u = (z - .03) / .94; k = .80 * np.sqrt(np.clip(1 - np.abs(2 * u - 1) ** 3.2, 0, 1)) * (1 + .10 * np.sin(3 * an + 4 * z)); put(M, at(z, an, k), grid(n, m + 1, False)[:, ::-1], 1., z, an)
+        light(M, 14, 16); lods.append(M.done(H))
+        for l, (n, m) in enumerate(sp['skin']):
+            M = Mesh(); z, an = np.meshgrid(np.linspace(-.05, 1., n), np.linspace(0, two, m + 1), indexing='ij'); put(M, at(z, an), grid(n, m + 1, False)[:, ::-1], .5, z, an); lip(M, m, 4 if l == 0 else 3)
+            z, an = np.meshgrid(np.linspace(1., .55, 4 if l == 0 else 2), np.linspace(0, two, m + 1), indexing='ij'); put(M, at(z, an, .93), grid(len(z), m + 1, False)[:, ::-1], 1., z, an); lods.append(M.done(H))      # the inner wall seen through the mouth
+        V = lods[0][0]; q = V[(V[:, 1] > .0)]; hs = [dict(part=0, points=hull(q[(q[:, 1] >= lo * H) & (q[:, 1] <= hi * H)], 24)) for lo, hi in ((0., .32), (.28, 1.05))]
+        for l, (V, F, U, c, N) in enumerate(lods): glb('%s/%s%s.glb' % (out, name, '_LOD%d' % l if l else ''), 'lantern_%s_LOD%d' % (name, l), V, F, U, c, N, {"alien_ocean": dict(species='lantern_sponge', height_m=H, **({} if l else dict(hulls=hs)))})
+        print('lantern sponge', name, 'triangles', [len(m[1]) for m in lods])
+
 if __name__ == '__main__':
-    for n, fn in (('coelacanth', coelacanth),):
+    for n, fn in (('coelacanth', coelacanth), ('lantern_sponge', lantern_sponge)):
         want = [a for a in sys.argv[2:] if not a.startswith('--')]
         if not want or n in want: fn(os.path.join(sys.argv[1], n), SPECIES[n])
