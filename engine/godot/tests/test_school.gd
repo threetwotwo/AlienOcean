@@ -416,6 +416,26 @@ func _run() -> void:
 		_add("S35", "eyes follow a target: both when it is ahead, only the near side's eye when it is beside, small glances when there is none", A.r > 0.95 and A.b > 0.95 and R.r > 0.5 and R.g > 0.25 and
 			absf(R.b) < 0.01 and Vector2(N.r, N.g).length() < 0.7 and h.tex.get_height() == 3 * Hm.ROWS and eyes >= 1 and others == 0 and slots <= 11,
 			{"ahead": str(A), "right": str(R), "none": str(N), "eye_surfaces": eyes, "varyings": slots})
+	# S37 (23 Dec, "eyes might have regressed too"): the clear dome over the iris. Its surface carries the eye's own frame (axis out of the head on both
+	# sides, tangent to the snout, up as the third), the shipped fish's eye material gets the dome, and an export without one is left alone
+	if _want("S37"):
+		var M37 := preload("res://fish/creature_school_mesh.gd"); var src37 := StandardMaterial3D.new()
+		src37.set_meta("extras", {"alien_ocean": {"eye": {"dome": {"axis_gltf": [-0.3, 0.1, -0.95], "rise": 0.24, "curve_deg": 38.0, "catch": [0.3, 0.4], "rim_uv": 0.9}}}})
+		var v37 := PackedVector3Array([Vector3(0.4, 0, 0.1), Vector3(0.4, 0, -0.1)]); var n37 := PackedVector3Array([Vector3.UP, Vector3.UP]); var t37 := PackedFloat32Array([0, 0, 0, 0, 0, 0, 0, 0])
+		M37._dome_frame(StandardMaterial3D.new(), v37, n37, t37); var kept: bool = n37[0] == Vector3.UP and t37[0] == 0.0
+		M37._dome_frame(src37, v37, n37, t37); var ok37 := kept
+		for k in 2:
+			var tg := Vector3(t37[4 * k], t37[4 * k + 1], t37[4 * k + 2]); var up37 := n37[k].cross(tg) * t37[4 * k + 3]
+			ok37 = ok37 and n37[k].z * v37[k].z > 0.0 and n37[k].x > 0.2 and tg.x > 0.5 and absf(tg.dot(n37[k])) < 1e-3 and up37.y > 0.9
+		var domes := {}
+		for sp in ["lutjanus_kasmira_nemo", "caranx_melampygus_nemo"]:
+			domes[sp] = 0
+			for m in M37.load_species(sp).get("meshes", []):
+				for k in m.get_surface_count():
+					var e37 = m.surface_get_material(k).get_shader_parameter("eye_dome")
+					if e37 is Vector3 and e37.x > 0.0: domes[sp] += 1
+			ok37 = ok37 and domes[sp] >= 1
+		_add("S37", "clear eye dome: its frame points out of the head on both sides, to the snout and up; the shipped snapper and trevally carry it; planted export without a dome is left as it is", ok37, {"frames": str(n37), "domes": domes})
 	# S36 (22 Dec, the dark cave): a school of light organs. Calm: most lamps on at any time, each fish in its own rhythm; hushed (she shines a lamp,
 	# or rushes): all dark within 2 s, not all in the same frame; calm again: back within 3 s. No lamp jumps: it turns out over some frames
 	if _want("S36"):

@@ -94,9 +94,9 @@ MAT_X = {'fins': {'alien_ocean': dict(backlight=dict(share=FIN_BACKLIGHT, rgb=[r
          'interior': {'alien_ocean': dict(lighting=dict(direct=False, specular=0.0,
                                                         rule='inside the head: ambient light only (no lamps, no reflections), occlusion map kept'))}}
 if LK:    # the style rides in the materials' extras, so an engine draws the candidate's own light model (school shader) from the asset itself
-    for _mn in ('body', 'fins'):    # (the far LODs' materials take it where they are made, below; the eyes after their own extras)
+    for _mn in ('body', 'fins', 'interior'):    # (the far LODs' materials take it where they are made, below; the eyes after their own extras)
         MAT_X.setdefault(_mn, {}).setdefault('alien_ocean', {})['style'] = LK['name']
-        if C.get('ao_coat'): MAT_X[_mn]['alien_ocean']['coat'] = C['ao_coat']      # 'pigment': no mirror (ao_style.own_colours)
+        if C.get('ao_coat') and _mn != 'interior': MAT_X[_mn]['alien_ocean']['coat'] = C['ao_coat']      # 'pigment': no mirror (ao_style.own_colours)
         if C.get('ao_fins') and _mn.startswith('fins'): MAT_X[_mn]['alien_ocean']['coat'] = C['ao_fins']      # a silver fish's coloured fins are pigment too
 
 def mesh_obj(name, verts, faces, uvs, mat, smooth=True, normals=None):
@@ -322,15 +322,17 @@ for k, f in FINS_M.items():
 EYE_INFO = json.load(open(os.path.join(OUT, 'eye_look.json')))
 eye_m = pbr('eye', image('eye_base', 'eye_base.png'), image('eye_normal', 'eye_normal.png', True), image('eye_orm', 'eye_orm.png', True))
 cor_m = pbr('cornea', image('cornea_base', 'cornea_base.png'), image('cornea_normal', 'cornea_normal.png', True), image('cornea_orm', 'cornea_orm.png', True), blend=True)
-def eye_shells(key, tag=''):
+def eye_shells(key, tag='', parts=('iris', 'cornea')):
     obs = []
     for e in C['eyes']:
-        for part, mat in (('iris', eye_m), ('cornea', cor_m)):
+        for part, mat in zip(parts, (eye_m, cor_m)):
             m = e[key][part]
             obs.append(mesh_obj(f"eye_{part}_{'L' if e['side'] > 0 else 'R'}{tag}", m['V'], m['F'], [[m['UV'][i] for i in f] for f in m['F']], mat, normals=m['N']))
     for ob in obs: colour0(ob, np.ones(len(ob.data.vertices)))
     return obs
 eye_obs = eye_shells('shells')
+DOME = (LK or {}).get('eye', {}).get('dome') if 'dome' in C['eyes'][0]['shells'] else None; dome_obs = eye_shells('shells', '_near', ('dome',)) if DOME else []     # the near level's eye: the cornea's own form, opaque
+for ob in dome_obs: ob.hide_render = True
 IRIS_OVER = 1.04                                 # DEFAULT: the far LODs' flat eye disc reaches this far under the rim (x eye radius), no gap at a glancing view
 def lathe(c, n, prof, seg, name, mat, uv_r):
     """a shell of revolution round the eye's axis: prof = [(radius, height over the rim plane)] from the outer edge in; a
@@ -353,6 +355,9 @@ MAT_X['eye'] = {'alien_ocean': dict(eye=dict(layer='iris', shine=EYE_INFO.get('s
                                                     'the highlight is the lamps\' own); the pupil a dielectric with the lens\'s glow; hue drift and glints are not in the maps'))}
 MAT_X['cornea'] = {'alien_ocean': dict(eye=dict(layer='cornea', glow=EYE_INFO.get('glow'), limbus=EYE_INFO.get('limbus'), ior=1.376, ior_medium=1.333,
                                                   rule='clear (alpha 0) but for one soft faint glow (the fallback where no lamp stands at its mirror point) and the shade at the rim; it mirrors no lamp'))}
+if DOME:     # what the engine's eye needs (fish/creature_school.gdshader eye_dome): the axis of the +z (glTF -z) side's eye, how far the dome stands, how it curves
+    _el = next(e for e in C['eyes'] if e['side'] > 0); MAT_X['eye']['alien_ocean']['eye']['dome'] = dict(axis_gltf=[float(v) for v in np.asarray(_el['n']) * [1, 1, -1]], rise=DOME[0], curve_deg=DOME[1],
+        catch=list(LK['eye']['catch'][1:]), rim_uv=1.0 / 1.03, rule='the iris is seen through this dome; the highlight is drawn where light and viewer put it, never in the map')
 if LK:    # the eyes too (round 2): an engine draws the style's eye (nemo: a wet cornea's catch light)
     for _mn in ('eye', 'cornea'): MAT_X[_mn]['alien_ocean']['style'] = LK['name']
 
@@ -391,8 +396,8 @@ for e in C['eyes']:
     d_ = lathe(e['c'], e['n'], [(IRIS_OVER * e['r'], 0.0), (0, 0.0)], 16, 'eye_disc_' + sd, body_m, IRIS_OVER * e['r'])
     for p in d_.data.polygons: p.flip()
     colour0(d_, np.ones(len(d_.data.vertices))); d_.hide_render = True; eye_discs.append(d_)
-for ob in eye_obs + eye_discs:   # a rigid shell: the skin weights at the eye centre, for every shell vertex (eyes ride with the skin round them)
-    e = C['eyes'][0 if ob.name.endswith('L') == (C['eyes'][0]['side'] > 0) else 1]
+for ob in eye_obs + dome_obs + eye_discs:   # a rigid shell: the skin weights at the eye centre, for every shell vertex (eyes ride with the skin round them)
+    e = C['eyes'][0 if ob.name.removesuffix('_near').endswith('L') == (C['eyes'][0]['side'] > 0) else 1]
     g = {n: np.full(len(ob.data.vertices), float(w[0])) for n, w in spine_groups(np.array([e['c'][0]])).items()}
     rigging.bind_groups(ob, rig, g)
 
@@ -663,7 +668,7 @@ _teeth = []
 for _t0 in tooth_obs:
     _t1 = _t0.copy(); _t1.data = _t0.data.copy(); scn.collection.objects.link(_t1); _t1.name = 'teeth_near'; _teeth.append(_t1)
     for _v, _p in zip(_t1.data.vertices, NR['teeth']): _v.co = B(_p)
-NEAR_OBS = [near_ob, rig] + list(fin_obs.values()) + [o for o in eye_obs if not (LK and LK.get('eye') and 'cornea' in o.name)] + organ_obs + _teeth; _np = os.path.join(OUT, 'fish_near.glb')
+NEAR_OBS = [near_ob, rig] + list(fin_obs.values()) + (dome_obs or eye_obs) + organ_obs + _teeth; _np = os.path.join(OUT, 'fish_near.glb')
 _exp(_np, NEAR_OBS); finish(_np, -1); NEAR = dict(NR['stats'], tris_all=tris_of(NEAR_OBS), map_px=_ns, kb=round(os.path.getsize(_np) / 1024), build_s=round(_t_mod.time() - _t, 1)); near_ob.hide_render = True
 for _o in _teeth: _o.hide_render = True
 SW['extras']['lod_chain'] = dict(levels=CHAIN, reach0_m=round(REACH0, 3), area_m2=round(A0, 5),

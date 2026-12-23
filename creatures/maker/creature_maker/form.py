@@ -168,6 +168,8 @@ LOBE_OVER = 0.15        # DEFAULT: the pectoral's fleshy base reaches this much 
 LOBE_FULL = 1.2         # DEFAULT: the lobe stands this much fuller than the fin's rise over its base, so the base lies in it (no daylight)
 LOBE_FALL = 0.7         # DEFAULT: it rises from every edge as a round over this share of the base band's depth (all its edges buried:
                         # a free rear margin, a bevelled wall under the fin, showed through the membrane as a pad with a shiny rim, trevally r2 first build)
+LOBE_SLOPE = 0.25       # DEFAULT: ... and never steeper than this (14 deg): a muscle swells out of the flank. On a long fin (trevally) the step is at its
+                        # cap and the rise was a ramp of 27 deg, whose upper face stood in the sun as a pale patch above the fin's root (23 Dec)
 LOBE_CLEAR = 0.003      # DEFAULT (SL): ... but starts no further forward than this behind the gill cover's free margin (the flap's own wall)
 LOBE_FRONT = 0.1        # DEFAULT: ... and runs out in front of the root line over this share of its half-length (0.8 parked: the mound
                         # read as a lump in front of the fin; the wedge needs only to start under the fin's root)
@@ -657,7 +659,7 @@ class Form:
         out_ = float(np.clip(float(f.get('out', 30.0)), *PAIR_REST_OUT))
         while out_ > PAIR_REST_OUT[0] and rest_offset(np.zeros(1), reach, band, np.radians(out_), bw)[1] > PAIR_HUG: out_ -= 1.0
         rise = 0.5 * np.sin(np.radians(out_))                         # the fin's rise over its base at its rest angle
-        step = float(np.clip(LOBE_FULL * rise * band, LOBE_MIN, LOBE_MAX)); ridge = LOBE_FALL * band; over = band + ridge
+        step = float(np.clip(LOBE_FULL * rise * band, LOBE_MIN, LOBE_MAX)); ridge = max(LOBE_FALL * band, 1.5 * step / LOBE_SLOPE); over = band + LOBE_FALL * band
         # rear: along each ray (grid column) `over` from its root; the ends turn round past the root's two ends
         rear = []
         for j in range(G.shape[1]):

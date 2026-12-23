@@ -100,12 +100,16 @@ const _FOOT := ["silver", "silver_diffuse", "mirror_aa", "mirror_lobe", "mirror_
 const _NEAR := {"use_ao_tex": 1.0, "tex_bias": 0.0, "belly_lift": 0.0, "cl_spec_rough_min": 0.3}
 ##   A pigment coat (22 Dec, maker ao_style.own_colours): the dark back that sets a silver fish off from its own mirror, and the sun flashing on
 ##     that mirror, belong to the mirror. On the yellow snapper the first drew its back brown.
-const _PIGMENT := {"cs_back_dark": 0.15, "cs_flash": 0.0, "mirror_lobe": 0.0, "mirror_lobe_small": 0.0}
+const _PIGMENT := {"cs_back_dark": 0.15, "cs_flash": 0.0, "mirror_lobe": 0.0, "mirror_lobe_small": 0.0, "cl_veil_bounce": 0.35}
+##     The sand's warm bounce reaches its pale belly mostly as it is (cl_veil_bounce 0.35): the full veil was made against a mirror belly reading cream, and
+##     on a white-bellied yellow fish it was the garden judges' "grey-blue and lifeless" (23 Dec).
 ##     Its fins are pigment too: no share of a silver flank's light on the fins over it, less of the water behind through the web.
-const _PIGMENT_FINS := {"fin_flank": 0.0, "belly_fin": 0.0, "belly_lift": 0.0, "fin_see": 0.8, "px_small_see": 0.3}
+const _PIGMENT_FINS := {"fin_flank": 0.0, "belly_fin": 0.0, "belly_lift": 0.0, "fin_see": 0.4, "px_small_see": 0.3, "cl_veil_bounce": 0.35}
 const STYLE_LOOK := {
 	"abzu": {"body": _ABZU_BODY, "body_near": _ABZU_BODY, "body_far": _ABZU_BODY, "fins": _ABZU_BODY, "fins_far": _ABZU_BODY},
 	"nemo": {"body": _NEMO_BODY, "body_near": _NEMO_BODY, "body_far": _NEMO_BODY, "fins": _NEMO_FINS, "fins_far": _NEMO_FINS,
+		# the lining starts as skin at every rim (maker blender/interior.py): lit by another fill than the skin beside it, the shut gill cover's hairline came out as a row of navy dots
+		"interior": {"cl_own_fill": 1.0, "cl_veil_bounce": 0.35, "cl_f0": 0.012, "cl_sao": 0.4, "cl_spec_own": 0.0},
 		"eye": {"roughness": 0.06, "specular_amt": 1.0, "cl_veil_bounce": 1.0}, "cornea": {"roughness": 0.03, "specular_amt": 1.0, "cl_veil_bounce": 1.0}},
 }
 
@@ -193,6 +197,7 @@ static func load_species(species: String, look := {}) -> Dictionary:
 			# the sway channel is read on the fins alone, and only from an export that says it carries it (far models before it
 			# left COLOR_0 at 0 on their eye discs and caps, which would read as a full share)
 			if key.begins_with("fins") and out.swim.get("rig", {}).get("median_sway") is Dictionary: arr2[Mesh.ARRAY_COLOR] = g.col
+			if key == "eye": _dome_frame(g.src, v2, n2, t2); arr2[Mesh.ARRAY_NORMAL] = n2; arr2[Mesh.ARRAY_TANGENT] = t2
 			var fmt := 0
 			if out.swim.has("head_motion"):
 				arr2[Mesh.ARRAY_CUSTOM0] = g.c0; arr2[Mesh.ARRAY_CUSTOM1] = g.c1
@@ -203,6 +208,22 @@ static func load_species(species: String, look := {}) -> Dictionary:
 			am.surface_set_material(am.get_surface_count() - 1, mats[key])
 		out.meshes.append(am)
 	return out
+
+## The clear dome over the iris (maker cage/eye.py dome_mesh, extras eye.dome): {} for an export whose eye map carries its own painted highlight.
+static func _dome(src: Material) -> Dictionary:
+	if src == null or not src.has_meta("extras"): return {}
+	var x = src.get_meta("extras").get("alien_ocean", {}); var e = x.get("eye", {}) if x is Dictionary else {}
+	return e.get("dome", {}) if e is Dictionary else {}
+
+## Its surface carries the eye's own frame in place of facings: NORMAL = the axis, TANGENT = toward the snout, BINORMAL = up. The shader draws the curve.
+static func _dome_frame(src: Material, v: PackedVector3Array, n: PackedVector3Array, t: PackedFloat32Array) -> void:
+	var d := _dome(src)
+	if d.is_empty(): return
+	var a := Vector3(-float(d.axis_gltf[0]), float(d.axis_gltf[1]), -float(d.axis_gltf[2])).normalized()
+	for k in v.size():
+		var ax := Vector3(a.x, a.y, absf(a.z) * (1.0 if v[k].z > 0.0 else -1.0)); var up := (Vector3.UP - ax * ax.y).normalized(); var fw := up.cross(ax)
+		if fw.x < 0.0: fw = -fw
+		n[k] = ax; t[4 * k] = fw.x; t[4 * k + 1] = fw.y; t[4 * k + 2] = fw.z; t[4 * k + 3] = signf(ax.cross(fw).dot(up))
 
 ## The head's bones on the vertices (fish/head_motion.gd): the skin's weights on jaw, throat bar, maxilla, premaxilla | lip membrane, gill cover,
 ## its lower fan, a byte each.
@@ -404,6 +425,9 @@ static func _material(src: Material, swim: Dictionary, look: Dictionary, dir := 
 	if sty == "nemo" and _style_extras(src, "coat") == "pigment" and mname.begins_with("body"): for k in _PIGMENT: sm.set_shader_parameter(k, _PIGMENT[k])
 	if sty == "nemo" and _style_extras(src, "coat") == "pigment" and mname.begins_with("fins"): for k in _PIGMENT_FINS: sm.set_shader_parameter(k, _PIGMENT_FINS[k])
 	if sty == "nemo" and mname == "body_near": for k in _NEAR: sm.set_shader_parameter(k, _NEAR[k])
+	var dm := _dome(src) if mname == "eye" else {}
+	if not dm.is_empty() and not swim.is_empty():      # (not on a fish drawn as its own skinned mesh: its eye keeps its facings, and the lamps' highlight)
+		sm.set_shader_parameter("eye_dome", Vector3(float(dm.rise), tan(deg_to_rad(float(dm.curve_deg))), 0.5 * float(dm.rim_uv))); sm.set_shader_parameter("eye_catch", Vector2(dm.catch[0], dm.catch[1]))
 	# three envelope tables at env_u (wave.envelopes_by_speed, r2); an older export has one table, used at every speed
 	var w: Dictionary = swim.get("wave", {})
 	var sets: Array = []

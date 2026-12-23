@@ -1,0 +1,4 @@
+{"ground": [[[45, 45], [60, 50], [35, 60], [50, 30], [30, 30]], [[78, 35], [78, 57]]],
+ "layers": [{"name": "yellow crescent", "seeds": [[82, 45], [84, 38], [84, 53], [80, 50]], "within": [[76, 28], [90, 28], [90, 64], [76, 62]], "min_SL": 0.03, "smooth_SL": 0.004, "lab": [88, -6, 76], "origin": "the photo's yellow at living strength"},
+  {"name": "face bands", "seeds": [[13, 47], [17, 40], [15, 58]], "local": {"axis": [0, 1, 0.3], "SL": 0.02, "over": 1.6}, "within": [[6, 36], [14, 26], [21, 34], [22, 50], [18, 62], [10, 60], [5, 50]], "min_SL": 0.025, "smooth_SL": 0.002, "lab": [60, 38, 6], "origin": "ESTIMATE: rose bands of a living moon wrasse (the photo gives their courses)"}],
+ "set": {"ground": {"back": {"lab": [54, -30, -8]}, "belly": {"lab": [66, -28, -14]}}}}

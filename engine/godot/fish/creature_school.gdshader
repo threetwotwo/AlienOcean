@@ -291,6 +291,16 @@ uniform float head_on = 0.0;
 uniform sampler2D head_tex : filter_nearest, repeat_disable, hint_default_black;   // x = INSTANCE_ID, y = head_row: jaw, throat, cover, skull, 0 .. 1
 instance uniform int head_row = 0;
 uniform float eye_gaze = 0.0;           // the eye's own material: its pupil slides at most this far on the iris disc (share of the disc; 0 = no eye)
+// The eye as a clear dome (23 Dec, Gary: "Eyes might have regressed too"; maker cage/eye.py dome_mesh, extras eye.dome). The map is the iris alone. On this
+// material NORMAL is the eye's own axis and TANGENT the way to the snout (creature_school_mesh.gd), the same over the whole eye; the dome's curve is drawn
+// here, a pixel at a time, so its highlight has no facets. What the dome does: the iris lies under it and shifts as the view turns; the bright water
+// overhead is mirrored in it as ONE soft-edged light that keeps to its place in the world, not on the eye; its foot sits in the socket's own shade.
+uniform vec3 eye_dome = vec3(0.0);      // x how far it stands over the rim (eye radii), y the slope of its curve at the rim (tangent), z the eye's radius on the map (UV); y 0 = no dome
+uniform vec2 eye_catch = vec2(0.15, 0.05);   // the mirrored light's radius and the width of its edge (eye radii)
+uniform float eye_catch_light = 1.0;    // x a white sheet's brightness in the water's full light at this depth
+const float EYE_CATCH_REACH = 0.58;     // DEFAULT: that light never leaves the dome (eye radii): a flat lamp would slide off a flank eye seen from in front and leave it dead (art direction)
+const float EYE_INDEX = 0.75;           // DEFAULT: 1 / the dome's index as seen (in water a real cornea hardly bends light: this is the look of an eye in air)
+const float EYE_CHAMBER = 0.10;         // DEFAULT: the iris lies this far under the rim's plane in its middle (eye radii)
 varying flat vec2 cl_gaze;               // (the light organ's surface has no gaze: x carries how far its light is on)
 // A light organ (maker light_organ.py, surface 'glow'): it shines by itself, each fish blinking its own (head_motion.gd, third set of rows).
 // Far off the lamp is far under a pixel: it is drawn at least organ_px wide with its light thinned by as much, so a school in the dark stays
@@ -396,6 +406,15 @@ void fragment() {
 	vec4 col = albedo;
 	// a turned eyeball: the pupil slides on its disc, the iris narrows on the side it looks to, the rim stays in its socket
 	vec2 uv = UV; if (eye_gaze > 0.0) uv -= cl_gaze * vec2(1.0, -1.0) * (1.0 - smoothstep(0.34, 0.46, length(UV - 0.5)));
+	vec2 ep = vec2(0.0); vec3 en, et, eb; vec3 dome_n = vec3(0.0, 0.0, 1.0); bool dome = eye_dome.y > 0.0;
+	if (dome) {
+		en = normalize(NORMAL); et = normalize(TANGENT); eb = normalize(BINORMAL);
+		ep = vec2(UV.x - 0.5, 0.5 - UV.y) / eye_dome.z; float e2 = min(dot(ep, ep), 1.0);
+		dome_n = normalize(vec3(ep * eye_dome.y, 1.0)); vec3 ev = vec3(dot(VIEW, et), dot(VIEW, eb), dot(VIEW, en));
+		vec3 ed = refract(-ev, dome_n, EYE_INDEX); vec2 ip = ep + ed.xy / max(-ed.z, 0.45) * (eye_dome.x + EYE_CHAMBER) * (1.0 - e2);
+		ip -= cl_gaze / eye_dome.z * (1.0 - smoothstep(0.70, 0.95, length(ip)));
+		uv = vec2(0.5 + ip.x * eye_dome.z, 0.5 - ip.y * eye_dome.z);
+	}
 	if (use_albedo_tex > 0.5) col *= texture(albedo_tex, uv, tex_bias + px_small_bias * cl_small);
 	ALPHA = alpha_mode == 0 ? 1.0 : (alpha_mode == 1 ? step(alpha_cut, col.a) : col.a);
 	ALPHA_HASH_SCALE = 1.0;
@@ -405,6 +424,19 @@ void fragment() {
 	cl_bl = cl_backlight * (1.0 + membrane * (1.0 - max(col.a, fin_see_alpha_min)));
 	ALBEDO = mix(mix(col.rgb, flank_colour * dot(col.rgb, vec3(0.333)) / 0.743, flank_silver), back_colour, cs_back);
 	ALBEDO *= cl_tone;   // round A7: each fish its own value (tone_spread)
+	float eye_mirror = 0.0; vec2 eye_at = vec2(0.0);
+	if (dome) {
+		// where the dome mirrors the light overhead: halfway between the viewer and a light above, on the viewer's and the sun's side
+		vec3 up = (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz; vec3 sn = (VIEW_MATRIX * vec4(normalize(water_sun_w), 0.0)).xyz;
+		vec3 from = normalize(up + 0.8 * (VIEW - up * dot(VIEW, up)) + 0.5 * (sn - up * dot(sn, up)));
+		vec3 hv = normalize(VIEW + from); eye_at = vec2(dot(hv, et), dot(hv, eb)) / max(dot(hv, en), 0.15) / eye_dome.y;
+		eye_at /= sqrt(1.0 + dot(eye_at, eye_at) / (EYE_CATCH_REACH * EYE_CATCH_REACH));
+		float ed = length(ep - eye_at), aw = fwidth(ed); eye_mirror = 0.97 * (1.0 - smoothstep(eye_catch.x - eye_catch.y - aw, eye_catch.x + eye_catch.y + aw, ed));
+		// the same light, gathered by the dome, lies on the iris's far side; the lid's and the socket's shade lies round the foot, deeper above
+		float far = dot(ep, -normalize(eye_at + vec2(0.0, 1e-4)));
+		ALBEDO *= (1.0 + 0.5 * smoothstep(0.1, 0.8, far)) * (1.0 - 0.5 * smoothstep(0.74, 1.06, length(ep + vec2(0.0, 0.07)))) * (1.0 - eye_mirror);
+		NORMAL = normalize(en + 0.5 * eye_dome.y * (ep.x * et + ep.y * eb));
+	}
 	float m = metallic; float r = roughness;
 	if (use_mr_tex > 0.5) { m *= texture(metallic_tex, uv, tex_bias + px_small_bias * cl_small).b; r *= texture(roughness_tex, uv, tex_bias + px_small_bias * cl_small).g; }
 	METALLIC = m;
@@ -430,7 +462,7 @@ void fragment() {
 	ALBEDO *= 1.0 - cs_back_dark * mix(1.0 - far_only, 1.0, cl_small) * cl_up;   // round A5: the dark blue-grey back
 	SPECULAR = specular_amt;
 	if (use_ao_tex > 0.5) AO = texture(ao_tex, UV).r;
-	if (use_normal_tex > 0.5) { NORMAL_MAP = texture(normal_tex, UV).rgb; NORMAL_MAP_DEPTH = normal_scale; }
+	if (use_normal_tex > 0.5 && !dome) { NORMAL_MAP = texture(normal_tex, UV).rgb; NORMAL_MAP_DEPTH = normal_scale; }
 	if (irid > 0.0) {
 		float nv = clamp(dot(NORMAL, VIEW), 0.0, 1.0);
 		// facing: blue silver, half-turned: violet-rose, grazing: teal (the film's hue at the coat's own luminance)
@@ -562,6 +594,16 @@ void fragment() {
 		float fd = (0.02 + (fg - 0.02) * pow(1.0 - nv, 5.0)) * 0.35 * cl_spec_own * 2.0;
 		EMISSION += (1.0 - sv) * fd * creature_water_env(cl_wpos, reflect(-vw, dot(wn, vw) < 0.0 ? -wn : wn)) * AO;
 		SPECULAR = 0.0;
+	}
+	if (dome) {
+		float z = max(water_y - cl_wpos.y, 0.0); vec3 vw = normalize((INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz);
+		vec3 dn = normalize((INV_VIEW_MATRIX * vec4(dome_n.x * et + dome_n.y * eb + dome_n.z * en, 0.0)).xyz);
+		vec3 lit = cl_wpos.y < water_y ? water_es0 * w_Td(z) * water_roof / PI + creature_fill_veiled(z, 1.0) : water_amb_ref; vec3 bxl = w_box_radiance(cl_wpos, vec3(0.0, 1.0, 0.0));
+		if (bxl.x >= 0.0) lit = bxl;
+		lit = mix(lit, vec3(dot(lit, vec3(0.2126, 0.7152, 0.0722))), 0.6);
+		float d = length(ep - eye_at) / (2.2 * eye_catch.x);
+		EMISSION += lit * eye_catch_light * (eye_mirror + 0.04 * exp(-d * d));                // the light, and its bloom in the wet film
+		EMISSION += (0.012 + 0.3 * pow(1.0 - clamp(dot(dn, vw), 0.0, 1.0), 5.0)) * creature_water_env(cl_wpos, reflect(-vw, dn)) * (1.0 - eye_mirror);     // the water all round, at the dome's edge
 	}
 	ALBEDO = creature_debug_albedo(ALBEDO, TIME, INV_VIEW_MATRIX, PROJECTION_MATRIX, VIEWPORT_SIZE);
 	if (organ_glow.b > 0.0) EMISSION += organ_glow / max(water_exposure, 1e-12) * cl_gaze.x * mix(0.55, 1.0, smoothstep(0.5, 0.2, length(UV - 0.5)));      // (brightest in its middle)

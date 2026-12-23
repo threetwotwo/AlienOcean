@@ -9,10 +9,13 @@
 ##   AO_CLOSE_HEAD="feed@0.12,feed@0.21,0.5/0/1/0": the head in motion (fish/head_motion.gd), each part its own picture _h0, _h1...: a clip at a time (s), or
 ##   the four drives (jaw/throat/cover/skull, 0 .. 1), with the eyes' gaze after them if wanted (/toward the nose/up, -1 .. 1); "act:6.5:feed=1.7,yawn=3" = the frames of a clip (24 a second)
 ##   AO_CLOSE_DARK=0.1: under a roof of rock, no sun and this share of the water's light (WorldRoot.roof_light). AO_CLOSE_DEPTH=2: how deep it hangs (m; 1.1). AO_CLOSE_CROWD=80: so many of its school behind it (needs AO_CLOSE_HEAD for their lamps)
+##   AO_CLOSE_SERVE=FILE: stay open when done (the world takes minutes to stand, a picture seconds) and take the next order when FILE appears: a JSON
+##   {"out", "ids", "views", "set", "head"}, all but out as last time when left out. Fish and their shaders are read again from the disk
+##   (run --import first for a new export). "quit": true ends it. FILE is removed when taken; OUT_DIR/done is written when an order is finished.
 ## Out: OUT_DIR/<id>_<view>.png
 extends SceneTree
 
-const CreatureMesh := preload("res://fish/creature_school_mesh.gd")
+var CreatureMesh = load("res://fish/creature_school_mesh.gd")
 const HeadMotion := preload("res://fish/head_motion.gd")
 const VIEWS := {        # direction from the fish to the eye (x = ahead of it), distance in body lengths, aim along the body (0 = snout)
 	"pect": [Vector3(0.35, 0.12, 1), 0.3, 0.36], 	"tail": [Vector3(-0.35, 0.12, 1), 0.36, 0.9],
@@ -27,6 +30,8 @@ var ids: PackedStringArray
 var g: GameRoot
 var cam: Camera3D
 var jobs := []
+var views: PackedStringArray
+var idle := false
 var ji := -1
 var hold := 0
 var shown: MultiMeshInstance3D
@@ -39,12 +44,35 @@ func _initialize() -> void:
 	g = GameRoot.new(); g.blockout = true; g.use_sea = true; g.blockout_station = "lagoon pool 2.4 m"
 	root.add_child.call_deferred(g)
 	g.ready.connect(func():      # (the fish's materials read the world's shader globals: not before it stands)
-		for id in ids:
-			for v in (a[4].split(",") if a.size() > 4 else PackedStringArray(["side", "q", "front", "half", "far"])):
-				for t in OS.get_environment("AO_CLOSE_SET").split("|"):
-					var hs := _heads()
-					for h in hs.size(): jobs.append([id, v, t, hs[h], h])
+		views = a[4].split(",") if a.size() > 4 else PackedStringArray(["side", "q", "front", "half", "far"]); _order()
 		cam = Camera3D.new(); cam.far = 400.0; cam.near = 0.02; g.add_child(cam); g.world_root.attach_camera(cam); cam.current = true; g.cam.current = false)
+
+func _order() -> void:
+	jobs = []; ji = -1
+	for id in ids:
+		for v in views:
+			for t in OS.get_environment("AO_CLOSE_SET").split("|"):
+				var hs := _heads()
+				for h in hs.size(): jobs.append([id, v, t, hs[h], h])
+
+## AO_CLOSE_SERVE: the next order, if one lies there.
+func _serve(file: String) -> void:
+	if not FileAccess.file_exists(file): return
+	var o = JSON.parse_string(FileAccess.get_file_as_string(file)); DirAccess.remove_absolute(file)
+	if not o is Dictionary: return
+	if o.get("quit", false): quit(0); return
+	out = o.get("out", out); DirAccess.make_dir_recursive_absolute(out)
+	if o.has("ids"): ids = String(o.ids).split(",")
+	if o.has("views"): views = String(o.views).split(",")
+	if o.has("set"): OS.set_environment("AO_CLOSE_SET", o.set)
+	if o.has("head"): OS.set_environment("AO_CLOSE_HEAD", o.head)
+	assets = {}
+	var sh: Shader = load("res://fish/creature_school.gdshader"); var inc := FileAccess.get_file_as_string("res://fish/creature_school.gdshader")
+	if sh.code != inc: sh.code = inc
+	for id in ids:
+		var d: String = CreatureMesh.dir_of(id.get_slice("@", 0))
+		for f in DirAccess.get_files_at(d): if f.ends_with(".glb"): ResourceLoader.load(d + f, "", ResourceLoader.CACHE_MODE_REPLACE_DEEP)
+	_order(); hold = 0; idle = false; print("CLOSE ORDER ", o)
 
 func _next() -> bool:
 	ji += 1
@@ -85,6 +113,11 @@ func _next() -> bool:
 	hold = SETTLE if ji < 2 or jobs[ji][0] != jobs[ji - 1][0] or jobs[ji][1] != jobs[ji - 1][1] else SETTLE_STEP
 	return true
 
+func _done() -> void:
+	print("CLOSE DONE"); FileAccess.open(out.path_join("done"), FileAccess.WRITE).store_string("ok")
+	if OS.get_environment("AO_CLOSE_SERVE") == "": quit(0)
+	else: idle = true
+
 ## One variant's shader values on a copy of the fish's materials: "name=value,fins:name=value" (body and fins, or the material named).
 func _set_terms(mm: MultiMesh, terms: String) -> void:
 	if terms == "": return
@@ -115,9 +148,10 @@ func _name(j: Array) -> String:
 
 func _process(_d: float) -> bool:
 	if g == null or not g.ready_done or cam == null: return false
+	if idle: _serve(OS.get_environment("AO_CLOSE_SERVE")); return false
 	if hold == 0:
 		if ji >= 0: root.get_texture().get_image().save_png(out.path_join(_name(jobs[ji]) + ".png")); print("CLOSE ", jobs[ji])
-		if not _next(): print("CLOSE DONE"); quit(0)
+		if not _next(): _done()
 		return false
 	hold -= 1
 	return false

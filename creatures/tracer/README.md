@@ -24,6 +24,13 @@ python -m pytest -q tests
 MANIFEST (JSON): `{"records_root": DIR, "fin_bases": DIR, "rows": [{"species", "record", "trace", "photo", "box"?}]}`.
 The live one is plans/species_trace/manifest.json in project files.
 
+## Coats (coats.py)
+
+`python -m species_tracer.coats coats/<species>.json RECORD PHOTO TRACE OUT.json --sheet sheet.jpg` reads a species' bars, lines, masks and spots off the same photo
+into `paint.marks` (kind "grown"), for the maker's coat. `coats/<species>.json` says only which colours are on the skin and where on the photo to see each; the reader
+finds how they run. Shapes with a course of their own become settled outlines, many alike (`"as": "spots"`) only their size, spacing and zone, which the maker grows.
+Look at the sheet (photo left, what was read right) before a record is written.
+
 ## What it writes (write.py)
 
 | Field | From | Label |

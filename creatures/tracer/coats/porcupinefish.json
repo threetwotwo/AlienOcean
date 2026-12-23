@@ -1,0 +1,4 @@
+{"ground": [[[60, 47], [70, 52], [40, 50], [30, 50], [80, 50], [55, 42], [76, 55], [65, 58], [45, 45]]],
+ "layers": [{"name": "dark dots", "as": "spots", "seeds": [[45, 43]], "local": {"axis": [-1, 0, 0], "SL": 0.009, "over": 4}, "within": [[17, 48], [40, 41], [55, 37], [75, 37], [84, 44], [86, 49], [70, 50], [48, 52], [25, 55], [18, 54]], "min_SL": 0.003, "smooth_SL": 0.0008, "lab": [16, 0, -2], "origin": "the photo's, its blue water light taken out", "fins": true}],
+ "smooth_SL": 0.0012,
+ "set": {"ground": {"back": {"lab": [66, 4, 20]}, "belly": {"lab": [91, 0, 4]}, "line": -0.35, "soft": 0.6}}}

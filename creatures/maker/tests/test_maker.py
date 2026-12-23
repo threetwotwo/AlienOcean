@@ -1310,6 +1310,33 @@ def _socket(step0=None, n=14, r=0.02, steep=1.2):
     return V, [ids(0), ids(1), ids(2)], ax
 
 
+def test_a_styles_eye_has_a_clear_dome_and_no_drawn_highlight():
+    """EY9: a style's eye.dome lays a clear dome on any rim (cage/eye.py dome_mesh): it stands over the rim, its foot lies under the skin's edge all
+    round, its facings are one even cap; without a style there is none and no row. Planted: a highlight drawn in the pupil (22 Dec's eye), a dome sunk
+    to a flat shell, one lifted off its rim, facings bent on one side."""
+    import copy
+    from creature_maker.record import adapt
+    from creature_maker.cage.eye import eye_row
+    from creature_maker import checks, ao_style
+    EY = adapt(REC)['eye']; r = EY['d'] / 2; dome = ao_style.PROFILES['nemo']['eye']['dome']
+    for step in (None, 60.0):
+        V, rings, ax = _socket(step0=step, r=r)
+        def cage(d):
+            e = eye_row(V, rings[1], rings[0], ax, 1, EY, dome=d)
+            return dict(eyes=[dict(c=e['c'].tolist(), n=e['n'].tolist(), r=e['r'], shells=e['shells'], uv=e['uv'])], openings=dict(eye_rings=[rings]))
+        assert checks.eye_dome_checks(cage(None), V) == {}
+        C = cage(dome); m = C['eyes'][0]['shells']['dome']; clean = np.full((256, 256, 3), 0.05)
+        R = checks.eye_dome_checks(C, V, clean); assert R['EY9_pass'], R
+        P = np.array(m['V']); assert len(m['F']) <= 480 and all(np.cross(P[f[1]] - P[f[0]], P[f[2]] - P[f[0]]) @ ax > 0 for f in m['F'])
+        def planted(k, move):
+            D = copy.deepcopy(C); D['eyes'][0]['shells']['dome'][k] = move(np.array(m[k])).tolist(); return checks.eye_dome_checks(D, V, clean)
+        drawn = clean.copy(); drawn[110:122, 118:130] = 1.0
+        assert not checks.eye_dome_checks(C, V, drawn)['EY9_pass']
+        assert not planted('V', lambda v: v - 0.2 * r * ax)['EY9_pass'] and not planted('V', lambda v: v + 0.05 * r * ax)['EY9_pass']
+        def bend(n): n = n.copy(); n[: len(n) // 5] += 0.3 * np.array([1.0, 0, 0]); return n / np.linalg.norm(n, axis=1, keepdims=True)
+        assert not planted('N', bend)['EY9_pass']
+
+
 def test_eye_shells_close_any_socket_and_stay_light():
     """the eye's two shells are laid on the rim as built: on an oval rim (the record's circle on a head that turns away) with
     unevenly spaced vertices they leave no opening beside them, the iris passes under the skin's edge and the cornea over it
@@ -2364,15 +2391,16 @@ def test_the_flank_fins_root_is_as_deep_at_arms_length_as_in_the_form():
 
 
 def test_a_gill_slit_lies_shut_under_its_cover():
-    """near._gill_shut: the slit's rear (body) rim goes to the cover's edge and just under it; the cover's edge and the slit's ends stay; a wide opening stays open."""
-    from creature_maker.cage.near import TUCK, _gill_shut
+    """near._gill_shut: the slit's rear (body) rim goes to the cover's edge, just under it, and on in under the cover (UNDER_COVER: edge on edge, a hair of the lining showed past it); the cover's edge and the slit's ends stay; a wide opening stays open."""
+    from creature_maker.cage.near import TUCK, UNDER_COVER, _gill_shut
     from creature_maker.mesh import SKIN_TAGS
     n = 24; a = 2 * np.pi * np.arange(n) / n
     def slit(w):
         r = lambda k, z: np.c_[0.3 + w * k * np.sin(a), 0.1 * k * np.cos(a), np.full(n, 0.05 + z)]; V = np.r_[r(1.0, 0), r(1.8, 0), r(0.8, -0.02)]; q = lambda o: [[i, (i + 1) % n, o + (i + 1) % n, o + i] for i in range(n)]
         VN = np.tile([0.0, 0.0, 1.0], (len(V), 1)); return V, _gill_shut(V, VN, q(n) + q(2 * n), [next(iter(SKIN_TAGS))] * n + ['gill'] * n)
     V, D = slit(0.004); body = V[:n, 0] > 0.3 + 1e-6; X = V + D
-    assert np.allclose(D[:n][~body], 0) and np.allclose(D[n:], 0) and np.allclose(X[:n][body][:, 2], 0.05 - TUCK) and (X[:n][body][:, 0] <= 0.3 + 1e-6).all()
+    assert np.allclose(D[:n][~body], 0) and np.allclose(D[n:], 0) and (X[:n][body][:, 2] <= 0.05 - TUCK + 1e-9).all() and (X[:n][body][:, 2] > 0.05 - 0.003).all() and (X[:n][body][:, 0] <= 0.3 + 1e-6).all()
+    m = n // 4; edge_x = V[:n, 0].min(); assert edge_x + 0.5 * UNDER_COVER < 0.3 and X[m, 0] < edge_x - 0.8 * UNDER_COVER, (X[m], edge_x)
     assert np.allclose(slit(0.05)[1][n // 4], 0)
 
 

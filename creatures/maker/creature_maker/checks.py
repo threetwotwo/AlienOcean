@@ -467,6 +467,33 @@ EY5_LIMBUS_REACH = (0.08, 1.5)   # DEFAULT: how far inside the skin's edge the s
                             # lies on the eyeball's dark edge, not on the iris), and at the top at least this many times that: the brow's shadow
 
 
+EY9_RISE = (0.10, 0.30)     # DEFAULT (x eye radius): the near level's dome stands this far over the rim: under it the eye is a disc in a hole, over it a goggle
+EY9_LIP = 0.012             # DEFAULT (x eye radius): at the skin's edge the dome lies at or under it, to this much: it comes out of the socket, no step and no gap
+EY9_DRAWN_MAX = 0.10        # DEFAULT (linear): the brightest texel of the pupil in the near eye's map: the highlight is the light's, not a sticker
+
+
+def eye_dome_checks(C, V, base=None):
+    """EY9: the clear dome over the iris (near level, a style's eye.dome; none asked for: no rows). It stands over the rim by EY9_RISE, its foot lies under the
+    skin's edge all round (EY9_lip_R = its height over the edge there, the worst), its facings are one even cap (EY9_curve_off), and nothing is painted in the
+    pupil (base = the near eye's map, sRGB 0..1). 22 Dec 2026 a highlight painted on the iris and a flat shell passed every eye row: "Eyes might have regressed too"."""
+    from .cage.eye import frame, rim_loop
+    if 'dome' not in (C['eyes'][0].get('shells') or {}): return {}
+    rise, lip, off = [], [], []
+    for e, rings in zip(C['eyes'], C['openings']['eye_rings']):
+        m = e['shells']['dome']; e1, e2, n = frame(e['n']); c, r = np.array(e['c']), e['r']; X = np.array(m['V']) - c; N = np.array(m['N']); k = m['rings'][0]
+        dph, drho, dh, _ = rim_loop(V, rings[-2], rings[-3], c, n)['dense']; a = np.linspace(-np.pi, np.pi, 180, endpoint=False); R, h = (np.interp(a, dph, v, period=2 * np.pi) for v in (drho, dh))
+        ang = np.arctan2(X @ e2, X @ e1); rad = np.hypot(X @ e1, X @ e2); hz = X @ n; ring = lambda j: [np.interp(a, ang[j * k:(j + 1) * k], v[j * k:(j + 1) * k], period=2 * np.pi) for v in (rad, hz)]
+        (r0, h0), (r1, h1) = ring(0), ring(1); at = h1 + (h0 - h1) * (R - r1) / np.maximum(r0 - r1, 1e-12)
+        rise.append(float((hz[-1] - h.mean()) / r)); lip.append([float(((at - h) / r).max()), float((r0 / R).min())])
+        s = np.stack([N @ e1, N @ e2], -1) / (N @ n)[:, None]; P = np.stack([X @ e1, X @ e2], -1) / r; K_ = (s * P).sum() / (P * P).sum(); off.append(float(np.abs(s - K_ * P).max()))
+    R_ = dict(EY9_rise_R=[round(v, 3) for v in rise], EY9_lip_R=[round(v[0], 4) for v in lip], EY9_foot=[round(v[1], 3) for v in lip], EY9_curve_off=[round(v, 4) for v in off])
+    ok = all(EY9_RISE[0] <= v <= EY9_RISE[1] for v in rise) and all(v[0] <= EY9_LIP and v[1] >= EY3_COVER for v in lip) and max(off) <= EY6_OFF_MAX
+    if base is not None:
+        q = (np.arange(base.shape[0]) + 0.5) / base.shape[0] * 2 - 1; s = np.hypot(q[None], q[:, None]); p = base[s < 0.9 * C['eyes'][0]['uv']['pupil']] ** 2.2
+        R_['EY9_drawn_in_pupil'] = round(float((p @ np.array([0.2126, 0.7152, 0.0722])).max()), 4); ok = ok and R_['EY9_drawn_in_pupil'] <= EY9_DRAWN_MAX
+    return dict(R_, EY9_pass=bool(ok))
+
+
 def eye_maps(out):
     """the eye's maps in a build folder, as float arrays 0..1 (base linear rgb), with eye_look.json; None when they are not there."""
     names = ('eye_base.png', 'eye_normal.png', 'eye_orm.png', 'cornea_base.png', 'cornea_orm.png', 'eye_look.json')
@@ -3653,6 +3680,7 @@ def check(out, record_path, with_planted=False, sweep=True):
     R = cage_checks(C, Z['V'], form, rec)
     R.update(pose_checks(C, Z['V'], rec, sweep=sweep))
     R.update(eye_look_checks(eye_maps(out), C['eyes'][0].get('uv', {}), C.get('eye'), cornea_edges(C)) if C.get('eyes') else {})
+    eb = os.path.join(out, 'eye_base.png'); R.update(eye_dome_checks(C, Z['V'], np.asarray(Image.open(eb).convert('RGB')) / 255.0 if os.path.exists(eb) else None) if C.get('eyes') else {})
     stp = os.path.join(out, 'glb_stats.json')
     if os.path.exists(stp): R.update(export_checks(out, json.load(open(stp))))
     rg = rig_check(C, Z['V'], rec, record_path, with_planted); rg_pl = rg.pop('RG_planted', {}); R.update(rg)

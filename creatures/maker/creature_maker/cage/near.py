@@ -21,6 +21,8 @@ LINING = 0.05             # DEFAULT: a lining goes with its rim, dying out over 
 UNDER = 0.002             # DEFAULT: how deep under the skin a lining lies at least (half its way to the rim, up to this)
 TOOTH_IN = 0.0015         # DEFAULT: how far behind the closed lips' seam a tooth stands
 TUCK, SHUT_MAX = 0.0006, 0.012     # DEFAULTS: how far under its cover's edge the gill slit's body rim lies; a rim further off than this is no closed slit
+ROUND = 0.015                      # DEFAULT (SL): the reach of `round about` there
+UNDER_COVER = 0.004                # DEFAULT (SL): ... and how far in under the cover the body's skin runs on: edge on edge, a hair of the lining showed past them from behind and below as a row of dots (23 Dec)
 EVEN = 6                  # DEFAULT: rounds of evening out folded spots at most
 FOLD_EPS = 0.0004         # NUM: step the field's slope at the skin is read over
 FOLD_AT = ((0.004, 0.6), (0.01, 0.35), (0.022, 0.05))     # DEFAULT: distances over the skin at which a fold's shade is felt, and their shares
@@ -125,7 +127,13 @@ def _ride(V, faces, uv, tags, held, lines):
 def _gill_shut(V, VN, faces, tags):
     """how the gill slits' body rims move so each lies shut under its cover: a fish at rest holds the cover down on the body (CC0 scans: a crease and a low
     step, no gap; the cage leaves its slit a lens, and at half a metre that lens is a black cut). -> D (n, 3)"""
-    D = np.zeros_like(V)
+    D = np.zeros_like(V); within = np.zeros_like(V); on = {v for l in _rims(faces, tags, 'gill') for v in l}
+    for f, t in zip(faces, tags):      # from a rim into its own skin
+        if t not in SKIN_TAGS: continue
+        for v in on.intersection(f): within[v] += V[f].mean(0) - V[v]
+    if on:      # which way the flank looks there: the skin round about, both sides of the slit (a rim vertex's own normal is half the lining's, and the cover's roll turns it to and fro)
+        o = V[list(on)]; lo, hi = o.min(0) - ROUND, o.max(0) + ROUND; Q = np.array([f[:4] if len(f) > 3 else list(f) + [f[2]] for f, t in zip(faces, tags) if t in SKIN_TAGS]); q = V[Q].mean(1)
+        Q = Q[((q > lo) & (q < hi)).all(1)]; q = V[Q].mean(1); m = np.cross(V[Q[:, 2]] - V[Q[:, 0]], V[Q[:, 3]] - V[Q[:, 1]]); tree = cKDTree(q)
     for loop in _rims(faces, tags, 'gill'):
         P = V[loop]; i = int(np.argmax(P[:, 1])); j = int(np.argmax(np.linalg.norm(P - P[i], axis=1))); i, j = sorted((i, j)); arc = np.zeros(len(loop), bool); arc[i:j + 1] = True
         if P[arc, 0].mean() > P[~arc, 0].mean(): arc = ~arc          # the cover's edge is the forward one
@@ -137,8 +145,11 @@ def _gill_shut(V, VN, faces, tags):
                 b = (a + 1) % len(loop)
                 if not (arc[b]): continue
                 e = P[b] - P[a]; t = np.clip((V[v] - P[a]) @ e / (e @ e + 1e-15), 0, 1); X = P[a] + t * e; d = np.linalg.norm(V[v] - X)
-                if best is None or d < best[0]: best = (d, X - TUCK * VN[loop[a]])
-            if best is not None and best[0] < SHUT_MAX: D[v] = best[1] - V[v]
+                if best is None or d < best[0]: best = (d, X, e, loop[a], min(np.linalg.norm(X - P[i]), np.linalg.norm(X - P[j])))
+            if best is None or best[0] >= SHUT_MAX: continue
+            _, X, e, at, far = best; n = m[tree.query_ball_point(X, ROUND)].sum(0) if len(q) else VN[at]; n = VN[at] if not n.any() else n; n = n / (np.linalg.norm(n) + 1e-12)
+            g = np.cross(e, n); g *= np.sign(g @ within[at]) / (np.linalg.norm(g) + 1e-12)
+            D[v] = X - TUCK * n + min(UNDER_COVER, 0.3 * far) * (g - 0.25 * n) - V[v]
     return D
 
 

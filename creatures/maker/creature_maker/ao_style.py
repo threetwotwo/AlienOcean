@@ -25,7 +25,7 @@ PROFILES = {
     'nemo': dict(
         name='nemo',
         relief=0.0,            # share of the scale relief, lateral line and scale-pocket pigment kept (micro detail: sub-2 px at game cameras)
-        near_skin=dict(relief=0.5, pocket=0.2, tone=0.045, line=0.1),   # ... and at arm's length, where a scale is 10-20 px: its relief (share), pigment in its pocket, own tone, the lateral line (shares of the colour)
+        near_skin=dict(relief=1.1, pocket=0.4, tone=0.07, line=0.14),   # ... and at arm's length, where a scale is 10-20 px: its relief (share), pigment in its pocket, own tone, the lateral line (shares of the colour)
         irid_scale_var=0.0,    # per-scale variance of the iridophore wash (a scale is ~1 px at the girl camera): an even wash
         back_tint=0.1,         # (no palette back) back colour leans this share to the record's iridophore blue at the back's own luminance
         line_shift=0.0,        # countershade line at the record's own height. Round 2d moved it DOWN (-0.12: from the school camera's side-and-
@@ -57,7 +57,8 @@ PROFILES = {
         #   a live fish; outer: the outermost third falls to this share (the limbus's own dark band); lit: the half away from the light is
         #   brighter by this (light through the lens falls there), the brow's half darker; pupil: x the record's, inside pupil_max of the eye;
         #   catch: one crisp highlight (cover, radius, softness of its edge; eye radii) at the pupil's upper edge
-        eye=dict(iris=0.20, sat=1.0, sat_min=0.35, inner=(0.5, 0.16), outer=0.32, lit=0.45, pupil=1.12, pupil_max=0.64, catch=(0.96, 0.15, 0.05), catch_at=(0.4, 118.0)),
+        eye=dict(iris=0.28, sat=1.15, sat_min=0.35, inner=(0.62, 0.16), outer=0.42, lit=0.45, pupil=1.12, pupil_max=0.64, catch=(0.96, 0.15, 0.05), catch_at=(0.4, 118.0),
+                 rim=(0.86, 1.0, 0.5), dome=(0.24, 38.0)),
         # a fish that is not a mirror keeps its OWN colours (22 Dec: the palette and the speck rules above are the silver fish's; laid on the
         # yellow, blue-striped snapper they drew a blue tuna with one blot for its four stripes). Its record's photo colours are developed as a
         # print is: exposed until its own pale belly is white (luminance `white`, at most x gain_max; a fish with no pale belly x `dark`), then
@@ -67,7 +68,7 @@ PROFILES = {
         # and stripes and bars get a clean, soft edge (line_soft: soften);
         # spots too small to draw are grown larger and further apart until one is spot_px texels. Its fins are its own pigment: dense unless its
         # record says see-through, and the skin runs out on to them over skin_out of their rays (maps.join_coat).
-        own=dict(white=0.82, card=0.8, gain_max=2.3, dark=1.3, belly_c=12.0, belly_L=40.0, sat=1.3, L_max=93.0, vivid=0.75, vivid_c=(12.0, 38.0), one_hue=25.0, cast=0.4, line_soft=(0.004, 2.2), mark_sat=1.7, mark_c=50.0, spot_px=3.5, fin=dict(see_dense=0.1), metal=dict(back=0.04, flank=0.04, belly=0.12)),
+        own=dict(white=0.82, card=0.8, gain_max=2.3, dark=1.3, belly_c=12.0, belly_L=40.0, sat=1.3, L_max=93.0, vivid=0.75, vivid_c=(12.0, 38.0), one_hue=25.0, cast=0.4, line_soft=(0.002, 1.2), mark_sat=2.4, mark_c=50.0, cream=(7.0, 82.0, 0.95), see_mix=0.1, spot_px=3.5, fin=dict(see_dense=0.1), metal=dict(back=0.04, flank=0.04, belly=0.12)),
         teeth=dict(count=0.4, wid=1.8),   # a tooth of its record is 1-2 pixels wide at arm's length: a dark comb. Half as many, each stout enough to be drawn as a tooth
         eye_scale=1.12,        # the record eye's diameter x this (Pixar's slightly enlarged eye): the builder's own eye knob (record_style)
         # 22 Dec: the dark specks x 2.6 (6 mm on a 52 cm fish, 3 texels) and no longer x 11 (5 cm apart, 1 cm wide: polka dots at arm's length, on a
@@ -189,12 +190,20 @@ def own_colours(rec, P):
     turn = np.radians(float((rec.get('style') or {}).get('hue_deg') or 0.0)); w_turn = lambda L: np.clip((np.hypot(L[1], L[2]) - 10) / 20, 0, 1)      # record.style hue_deg: a star's pigment turned a few degrees (the snapper's lemon to gold); pale skin stays
     def warm(c):
         L = lab(np.asarray(c, float)); t = turn * w_turn(L); return np.clip(lab_rgb(np.array([L[0], L[1] * np.cos(t) - L[2] * np.sin(t), L[1] * np.sin(t) + L[2] * np.cos(t)])), 0, None).round(5).tolist() if t else c
-    dev = lambda c, h=hue: card((warm if h is hue else list)(develop(c, g, O['sat'], O['L_max'], None, O['vivid'], O['vivid_c'], h, O['cast'])))
+    def cream(c):      # pale skin of no hue of its own is a warm white (chroma, hue): a photo taken under water has the water's grey-blue in it, and laid in blue water again it read as "grey-blue and lifeless" (garden judges, 23 Dec)
+        L = lab(np.asarray(c, float)); w = float(np.clip((L[0] - 62) / 14, 0, 1) * np.clip((16 - np.hypot(L[1], L[2])) / 8, 0, 1)); t = np.radians(O['cream'][1])
+        # (the card is for a back the noon sun falls on; white skin is a belly, lit from below by the sand: it stays nearly as white as developed)
+        return lab_rgb(np.array([L[0], (1 - w) * L[1] + w * O['cream'][0] * np.cos(t), (1 - w) * L[2] + w * O['cream'][0] * np.sin(t)])) * (1 + w * (O['cream'][2] / O['card'] - 1)) if w else c
+    def own_film(c):
+        L = lab(np.asarray(c, float)); C = np.hypot(L[1], L[2]); w = float(np.clip((26 - C) / 8, 0, 1)) if hue else 0.0; t = np.radians(hue[0]) if hue else 0.0
+        return lab_rgb(np.array([L[0], (1 - w) * L[1] + w * C * np.cos(t), (1 - w) * L[2] + w * C * np.sin(t)])) if w else c
+    dev = lambda c, h=hue: card(cream((warm if h is hue else list)(develop(c, g, O['sat'], O['L_max'], None, O['vivid'], O['vivid_c'], h, O['cast']))))
     for k in ('back', 'flank', 'belly', 'fin'):
         if PA.get(k) is not None: PA[k] = dev(PA[k])
-    # a see-through fin was photographed with the dim water behind it: its film itself is paler, a quarter of the way to the belly's white (half made the snapper's yellow side fin a cream card)
-    see = PA.get('fins_see') or {}; PA['fins'] = {k: dev(c) if not see.get(k) else np.round(0.75 * np.array(dev(c)) + 0.25 * np.array(PA["belly"]), 5).tolist() for k, c in (PA.get('fins') or {}).items()}
-    PA['fins_tip'] = {k: dev(c, None) for k, c in (PA.get('fins_tip') or {}).items()}
+    # a see-through fin was photographed with the dim water behind it: its film itself is paler, a quarter of the way to the belly's white (half made the snapper's yellow side fin a cream card, and a quarter still read "pale, washed into the body": see_mix)
+    see = PA.get('fins_see') or {}; PA['fins'] = {k: dev(c) if not see.get(k) else np.round((1 - O['see_mix']) * np.array(dev(c)) + O['see_mix'] * np.array(PA["belly"]), 5).tolist() for k, c in (PA.get('fins') or {}).items()}
+    # (a weak hue at a fin's edge is the water seen through its thin film, not a pigment: it is the fish's own)
+    PA['fins_tip'] = {k: dev(own_film(c), None) for k, c in (PA.get('fins_tip') or {}).items()}
     PA['regions'] = {k: dict(R, rgb=dev(R['rgb'])) for k, R in (PA.get('regions') or {}).items()}
     keep = []
     for L in PA.get('grown') or []:

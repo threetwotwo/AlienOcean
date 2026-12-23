@@ -60,7 +60,7 @@ def atlas(out):
     # would show the lining lit where the full mesh shows it in its own shade (EXP-LOD-1 r2: lit brown caps in an open mouth)
     # (squared: colour x map is the light the passage has under ambient alone, and the cap stands in the lamps as well)
     cap = srgb(lin(ib[deep].mean(0)) * (io[deep].mean() / 255) ** 2) if deep is not None else np.array([30, 22, 21.0])
-    eye = np.asarray(L('eye_base.png').convert('RGB').resize((PATCH, PATCH), Image.LANCZOS))
+    eye = np.asarray(L('eye_far.png' if os.path.exists(os.path.join(out, 'eye_far.png')) else 'eye_base.png').convert('RGB').resize((PATCH, PATCH), Image.LANCZOS))
     body_ok = np.load(os.path.join(out, 'body_mask.npy'))[::-1]      # image rows: the texels the skin covers
     # every map goes in with its empty texels filled from the skin or fin beside them (AS.scaled), as the near maps do: the far fish is
     # read from mips, and unfilled they mixed black into the back and belly lines (8 % of the light at mip 3) and the fins' edges
