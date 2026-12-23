@@ -4,6 +4,11 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Lighter sun shadows far away, and from the big corals (23 Dec, 60 fps thread)
+- ShadowCopy 0.2.0: a rock's shadow copy gets coarser with distance (it stayed at its near level however far off). Off by at most 3 pixels on a 1440 pixel wide screen, never by more than 25 cm.
+- The big corals of the dress (staghorn, tables, pillars) cast from such a copy too, at most 12 mm off. Fans still cast themselves: they sway.
+- Lever `shadow_copy_light`; checks SC5 and SC6 in test_shadow_copy.gd. Not timed on the Mac yet.
+
 ## Fins and tail that grow out of the body (23 Dec, fish thread)
 - Fin bases had slipped back since 12 Dec: the style dropped the skin sheath, and a join fix of 22 Dec cancelled the soft foot of 5 Dec. A fin's foot now wears the skin's colour, stripes, silver and gloss, its rays rise out of it (maps.py RAY_RISE), and a side fin's facing starts as the skin's own (export_glb.py foot_normals).
 - The tail stalk keeps its height and closes by thinning (form.py TAIL_END_H, TAIL_W_SOFT); it was pinched to a pointed stump lying on the fin.
