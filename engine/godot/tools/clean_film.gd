@@ -1,19 +1,20 @@
 extends "res://tools/coherence_shots.gd"
-## Clean film 0.1.0 (23 Dec 2026, thread "Make the moving picture clean"): what the smoothing and the enlarging do to a MOVING picture, at the
+## Clean film 0.2.0 (0.2.0: 60 steps, FSR 2 at 0.42 needs some 45 frames before its edges are whole; 23 Dec 2026, thread "Make the moving picture clean"): what the smoothing and the enlarging do to a MOVING picture, at the
 ## real window size. One load, many settings, the same metres swum with each. For every setting in AO_CLEAN:
 ##   swim   the world is held and the lens swims AO_CLEAN_STEPS steps (30 a second, 0.8 m/s, turning 8 degrees a second); the last AO_CLEAN_KEEP (4) are saved.
 ##          The last pose is the same for all, so the last <name>_swim_*.png can be laid over the true picture.
 ##   still  the lens stands: 6 frames in a row. What changes between them is shimmer.
 ##   run    the lens stands and the world runs (fish, sea, grass): the last AO_CLEAN_KEEP of AO_CLEAN_STEPS frames.
 ## and once truth.png: the last pose at full size, no enlarging, TAA settled for AO_CLEAN_TRUTH frames (0 = none).
-## AO_CLEAN="name=mode:scale[:still0],..."  mode fsr1 | fsr2 | metalfx | none; still0 = the reef sends its picks as before 23 Dec
+## AO_CLEAN="name=mode:scale[:still0][:react1][:soft],..."  mode fsr1 | fsr2 | metalfx | none; still0 = the reef sends its picks as before 23 Dec; react1 = FSR 2 with the full reactive mask, as before 24 Dec; soft = the water overhead as a soft mirror (ripple 0.06)
 ## Run as coherence_shots.gd (same arguments and settings), with --script res://tools/clean_film.gd --fixed-fps 30, AO_CLEAN_VIEW=key; on a Mac tools/clean_film.sh does it all
 ## (full screen: the game's own size; Metal has the metalfx mode, the cloud does not).
 ## Measured by tools/clean_measure.py.
 
 const MODES := {"fsr1": Viewport.SCALING_3D_MODE_FSR, "fsr2": Viewport.SCALING_3D_MODE_FSR2, "metalfx": Viewport.SCALING_3D_MODE_METALFX_TEMPORAL, "none": Viewport.SCALING_3D_MODE_BILINEAR}
-var steps := int(OS.get_environment("AO_CLEAN_STEPS")) if OS.get_environment("AO_CLEAN_STEPS") != "" else 16
+var steps := int(OS.get_environment("AO_CLEAN_STEPS")) if OS.get_environment("AO_CLEAN_STEPS") != "" else 60
 var keep := int(OS.get_environment("AO_CLEAN_KEEP")) if OS.get_environment("AO_CLEAN_KEEP") != "" else 4
+var ripple0 := WorldRoot.RIPPLE
 var log_ := {}
 var from := Transform3D.IDENTITY
 
@@ -33,6 +34,11 @@ func _set_mode(mode: String, scale: float) -> void:
 	root.scaling_3d_mode = MODES[mode]; root.scaling_3d_scale = scale
 	root.use_taa = TestLevel.needs_taa(MODES[mode])
 	lvl.mesh_detail()
+
+func _levers(f: PackedStringArray) -> void:
+	ReefCell.still = not "still0" in f; AgxEffect.react = 1.0 if "react1" in f else 0.0
+	var r := 0.06 if "soft" in f else ripple0
+	WorldRoot.RIPPLE = r; SeaMirrorEffect.soft = r > 0.0; RenderingServer.global_shader_parameter_set("water_ripple", r)
 
 func _world(on: bool) -> void:
 	g.clock.paused = not on; Engine.time_scale = 1.0 if on else 0.0
@@ -60,7 +66,7 @@ func _all() -> void:
 	var parts := OS.get_environment("AO_CLEAN").split(",", false)
 	for part in parts:      # first everything in the held world, so that all settings and the true picture show the same moment
 		var name_ := part.get_slice("=", 0); var f := part.get_slice("=", 1).split(":")
-		_set_mode(f[0], float(f[1])); ReefCell.still = not "still0" in f
+		_set_mode(f[0], float(f[1])); _levers(f)
 		for i in steps:
 			_pose(i); await process_frame
 			if i >= steps - keep: await _shot("%s_swim_%02d" % [name_, i - steps + keep])
@@ -77,7 +83,7 @@ func _all() -> void:
 		await _shot("truth")
 	for part in parts:
 		var name_ := part.get_slice("=", 0); var f := part.get_slice("=", 1).split(":")
-		_set_mode(f[0], float(f[1])); ReefCell.still = not "still0" in f
+		_set_mode(f[0], float(f[1])); _levers(f)
 		_world(true)
 		for i in steps:
 			await process_frame

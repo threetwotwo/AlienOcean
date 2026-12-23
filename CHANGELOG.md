@@ -21,6 +21,13 @@ day the milestone was reached.
 - Untimed: the gain in milliseconds waits for the next Mac session.
 
 
+
+## FSR 2 may trust the frames before (24 Dec, "Make the moving picture clean")
+- Gary: "Idk if it could be the settings related to anti aliasing that we decided early on". The comparison behind that choice was made with a broken FSR 2: Godot hands it the picture's alpha as its reactive mask, and our colour pass (look/agx_post.glsl) wrote 1 there, "every pixel is new", so FSR 2 smoothed nothing and edges had steps as soon as the lens moved.
+- AgxEffect.react: alpha 0 when the upscaler is FSR 2, 1 otherwise. No colour changes; the game's setting (FSR 1 + TAA) is untouched. AO_FSR2_REACT=1 = as before.
+- tests/test_fsr2_history.gd (nightly): thin bars, moving lens: error 2.1 of 255 with our pass, 2.3 without it; 3.0 as before (planted fault).
+- tools/clean_film.gd 0.2.0: 60 steps before each picture. FSR 2 at 0.42 needs some 45 frames before its edges are whole; 16 made it look stepped. New setting `soft` (the water overhead as a soft mirror).
+
 ## Faces with a reason (23 Dec, faces thread)
 - `engine/godot/fish/acting.gd` 0.1.0: what a fish feels and why, on the whole animal. Six moods (calm, curious, wary, threat, content, sleepy) and short acts (one eye brought to bear, look back, notice, cough, flick, bolt, shake), ported from the acting layer of 9 Nov 2026 (`plans/handover/fish_acting_v10.tar.gz`, v10); its flick and notice wait for a caller, its style dial is set at 0.6.
 - `head.show(i, reason, strength, toward)` with nine reasons: food, strike, her, rival, fright, rest, effort, ask, clean; `head.calm(i)` lets go. A second reason is refused while the first is felt, a fright never is. Moods come over a fish by a spring, nothing jumps.
