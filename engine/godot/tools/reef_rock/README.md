@@ -35,8 +35,12 @@ the truth of a piece, not the seed: compose.py may change, so the record a piece
   right through: place, bearing, width, sill and roof, `lop` = how lopsided, `fused` boulders in its foot; see `records/arch_a19.json`, the lagoon's; `arch_a16.json` stays all under water, `arch_a11.json` is cut through its gate by the surface), `cracks` (joints open under
   ledges only, along the beds and in runs; upright joints stay shut, on every joint they frame panels and read as masonry), `bay` (a narrow bay of the
   outline stays at the foot and the wall closes over it above, or it runs up the rock as a slot), `pits` (scoops along bare edges and walls, `sizes` in metres; tops and deep hollows stay quiet). `--cell 0.02` is the quick try (40 s).
-- **finish_head.py**: 30,000 triangles, watertight (where two skins touch, the rock is healed a hand of cells wide and drawn again), normals from the field, colour by zones of light (sun, wall, deep), and on that bare stone rose crust,
-  violet crust and olive turf in broad patches that hold ground against each other (`ground`, `SHARE`, `SPREAD`), few crust families, pits, bites (PALETTE: the stone is the calm middle tone, the corals are the bright ones, plans/look/STYLE.md); `_TRI` collision skin of about 3,000 triangles inside the piece.
+- **finish_head.py**: 30,000 triangles, watertight (where two skins touch, the rock is healed a hand of cells wide and drawn again), normals from the field, then three maps with skin.py on them (PALETTE: the stone is the calm middle tone, the
+  corals are the bright ones, plans/look/STYLE.md); `_TRI` collision skin of about 3,000 triangles inside the piece.
+- **skin.py**: the surface from 5 mm to half a metre. Settlers (`settle`) take the rock in territories: rose and violet crusts that grow until they meet, turf, a little rust sponge under ledges, young corals on bare lit stone. `relief` gives
+  each of them its thickness, raised pale edge and thin shadow, and the bare stone its cups and pores; `coat` paints from the same settlers. So colour and relief always stop at the same line: paint without relief is a stained ball up close
+  (Gary, 23 Dec: "rocks look unfinished"). `SHARE` = how much of a rock each growth may hold, `SIZES` = the plates. A texel under 5 mm shows all of it; from 6 mm on the pores and the fine grain are left out.
+- **stone_in.py**: a stone made elsewhere (a closed `.glb` from Blender) -> a field, so it gets the same finish: same shape, same place, new mesh, maps, collision. The locked garden's seven stones came in this way.
 - **check_head.py**: high points (three for a lead, one for a quiet form), longest straight top edge, undercut, seats, footprint, mesh, collision.
 - **install.py**: puts a list's finished pieces into the store, the checkout and the lock file, and with `--layout` and `--version` into a layout (0.2.0; without them the game's picture does not change). It stops before writing anything when a name is taken by other bytes.
 - **skin_tile.py**: the two arm's-length tiles (calm for sunlit tops, soft hollows for walls, creases and under lips); the game's rock shader picks
@@ -44,11 +48,10 @@ the truth of a piece, not the seed: compose.py may change, so the record a piece
 - **clay.py**: a clay picture straight from the grown field, two seconds, for judging form before any mesh or map. `clay.py <grown.npz> <out.jpg> [sea height]` walks round the piece at eye height, and again above the water: do it before every final growth (an island was judged from four cameras and had a sleeping face on its back).
 - **grid.py**: the numba kernels.
 - Records: project files `plans/rock/records/`. The numbers they must meet and why: `plans/rock/PLAN.md`.
-- The game reads the coat from `T_<name>_BC2.png` beside the piece's own maps (world_dress/dress_cell.gd `COAT`); a piece without one
-  keeps its vertex colour. The map holds the final colour: nothing is laid on it in the game.
-- **A new coat for finished rocks** (shape, charts, collision and the corals on them stay as they are): count `COAT` up in finish_head.py and in dress_cell.gd,
-  put the finished `.glb` and the grown `.npz` of each piece in one folder, `batch.py heads_lagoon.json <layout> - <folder> --stage coat` (15 s a head, 80 s for the big maps),
-  then `install.py heads_lagoon.json <folder> --coat`. No store file is overwritten and no layout changes. finish_head.py needs the same field the piece was finished from.
+- The game reads the maps `T_<name>_{BC,N,ORM}3.png` beside the piece (world_dress/dress_cell.gd `SKIN` = the 3); a piece without them keeps its vertex colour. BC holds the final colour: nothing is laid on it in the game.
+- **A new skin for finished rocks** (shape, charts, collision and the corals on them stay as they are): count `SKIN` up in finish_head.py and in dress_cell.gd,
+  put the finished `.glb` and the grown `.npz` of each piece in one folder, `batch.py heads_lagoon.json <layout> - <folder> --stage skin` (40 s a head, 3 min for a 4096 map),
+  then `install.py heads_lagoon.json <folder> --skin`. No store file is overwritten and no layout changes. finish_head.py needs the same field the piece was finished from; `res` in the list may grow, the charts stay.
 - Names start with `v8_head_`, `v8_bommie_` or `v8_pinnacle_`, the arch too (`v8_head_arch_g8`): the level tells rock from coral by the name
   (dress_cell.gd `_kind`), and a piece called anything else is painted as a coral, without its coat.
 - Tall pieces: keep every top 15 to 25 cm under the lagoon's 2.4 m, at uneven heights. What stands above the surface is cut into a straight dark line and the piece reads as a wall.
