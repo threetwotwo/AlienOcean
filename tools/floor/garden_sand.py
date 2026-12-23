@@ -10,12 +10,14 @@ outside it, with tools/floor/ripples.py on top, washed out against the stones.
 import argparse, json, os
 import numpy as np, trimesh
 from scipy.interpolate import LinearNDInterpolator, NearestNDInterpolator
+from scipy.ndimage import gaussian_filter
 from scipy.spatial import cKDTree
 from ripples import Ripples
 
 ap = argparse.ArgumentParser(); ap.add_argument('pack'); ap.add_argument('out')
 ap.add_argument('--height', type=float, default=.075); ap.add_argument('--wave', type=float, default=.42); ap.add_argument('--seed', type=int, default=1)
 ap.add_argument('--swell', default='.82,.57'); ap.add_argument('--cell', type=float, default=.03)
+ap.add_argument('--lag', type=float, default=0., help='most of the ground that coarse shell sand covers in a hollow (0 = none; the stage then needs SAND=lag)')
 a = ap.parse_args()
 sc = json.load(open(os.path.join(a.pack, 'scene.json')))
 old = trimesh.load(os.path.join(a.pack, 'mesh/sand.glb'), force='mesh', process=False)
@@ -56,7 +58,15 @@ Z = z.reshape(X.shape); dy, dx = np.gradient(Z, gy, gx); n = np.stack([-dx, -dy,
 r, c = X.shape; i = np.arange(r * c).reshape(r, c); q = [i[:-1, :-1].ravel(), i[:-1, 1:].ravel(), i[1:, 1:].ravel(), i[1:, :-1].ravel()]
 F = np.concatenate([np.c_[q[0], q[1], q[2]], np.c_[q[0], q[2], q[3]]])
 m = trimesh.Trimesh(np.c_[P[:, 0], z, -P[:, 1]], F, vertex_normals=np.c_[n[:, 0], n[:, 2], -n[:, 1]], process=False)
-m.visual = trimesh.visual.ColorVisuals(m, vertex_colors=np.c_[(col * 255).round(), np.full(len(col), 255)].astype('uint8'))
+alpha = np.full(len(col), 255.)
+if a.lag > 0:      # the swell rolls the coarse grains off the crests and they stay in the hollows, a little more on the side it comes from; nothing where the water is still
+    t = np.clip(h / (.5 * a.height), -1, 1); rough = np.clip(np.sqrt(gaussian_filter((h.reshape(X.shape) / a.height) ** 2, 6)).ravel() / .3, 0, 1)
+    down = -(n[:, 0] * R.d[0] + n[:, 1] * R.d[1]); low = np.clip((.35 - t) / .9 + 1.2 * down, 0, 1); low = low * low * (3 - 2 * low)
+    patch = .5 + .5 * np.tanh(1.1 * (R._n(R.na, P[:, 0] + 3, P[:, 1], .9) + .5 * R._n(R.nx, P[:, 0], P[:, 1], .28)))
+    share = a.lag * low * rough * (.55 + .45 * patch); share = np.maximum(share, .16 + .06 * patch); alpha = 255 * (1 - share)
+    col = np.tile((np.array([.85, .75, .59]) ** 2.2), (len(col), 1))      # broken shell, stained: linear, dry
+    print('coarse shell sand on %.0f %% of the lane' % (100 * share[(np.abs(P[:, 0]) < 1.5) & (P[:, 1] > 0) & (P[:, 1] < 6)].mean()))
+m.visual = trimesh.visual.ColorVisuals(m, vertex_colors=np.c_[(col * 255).round(), alpha.round()].astype('uint8'))
 m.export(a.out)
 s = (np.abs(P[:, 0]) < 1.5) & (P[:, 1] > 0) & (P[:, 1] < 6); sl = np.degrees(np.arccos(np.clip(n[s, 2], -1, 1)))
 print('%s: %d triangles, ripples %.0f mm high, slope p50 %.0f p95 %.0f deg, stones %d feet' % (a.out, len(F), 1000 * np.subtract(*np.percentile(h[s], [99, 1])), *np.percentile(sl, [50, 95]), len(feet)))

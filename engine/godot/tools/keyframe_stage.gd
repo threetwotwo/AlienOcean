@@ -8,7 +8,7 @@
 ##   GIRL=file.bin       the girl in her own skin, hair and suit shader instead of the pack's plain paint: her pieces as girl_design_server.gd reads them
 ##                       (y up, one pose), with girl_design.gdshader and film.gd (her visor) beside the file; she stands where the pack has her
 ##                       Several lists: SWAP=a.json,b.json. An entry with a "kind" is soft life (adapters/godot/soft_life.gd), drawn at rest.
-##   SAND=game           the picture's ground wears the game's own sand (0 = its own vertex colours)
+##   SAND=game           the picture's ground wears the game's own sand (0 = its own vertex colours; lag = the same, with the coarse shell sand its mesh carries, garden_sand.py --lag)
 ##   PLANTS=game         the picture's ribbon plants as the game's own grass (world_dress/garden_plants.bin, GrassField.open_beds)
 ##   CAMS=key            the picture's camera; key+walk = two steps to the side as well (a frame that only works from one spot is not finished)
 ## The surface of the picture is laid on the game's still water, so depth, light loss and the surface overhead are the game's own.
@@ -177,7 +177,7 @@ func _build(h: Node3D) -> void:
 	var table: Variant = JSON.parse_string(FileAccess.get_file_as_string(pack.path_join("levels.json"))) if FileAccess.file_exists(pack.path_join("levels.json")) else null
 	if table != null and _env("LEVELS") != "0": levels = table; GlbLoader.lods = false   # the pack brings its own far levels (tools/keyframe_levels.py)
 	var skip := _env("SKIP").split(",", false); var tris := 0; var n := 0; var whole := 1.0; var reach := float(_env("REACH", "40"))
-	var own_girl := _env("GIRL"); var own_sand := _env("SAND") == "game"; var own_plants := _env("PLANTS") == "game"
+	var own_girl := _env("GIRL"); var own_sand := _env("SAND") in ["game", "lag"]; var sand_mat: Material = LayeredFloor.with_lag(ground) if _env("SAND") == "lag" else ground; var own_plants := _env("PLANTS") == "game"
 	for p in scene.pieces:
 		if own_plants and p.group == "grass": continue
 		if own_girl != "" and String(p.group).begins_with("girl"):
@@ -199,7 +199,7 @@ func _build(h: Node3D) -> void:
 			var l := _start(starts, t.origin.distance_to(view[0]) / t.basis.x.length()) if not starts.is_empty() else _level(steps, whole * t.basis.x.length(), t.origin.distance_to(view[0]))
 			if not forms.has(l): forms[l] = _parts(file.trim_suffix(".glb") + "_l%d.glb" % l)
 			for q in forms[l]:
-				var mi := MeshInstance3D.new(); mi.mesh = q[0]; mi.transform = t * q[1]; mi.material_override = film if see_through else coat if coat else girl if String(p.group).begins_with("girl") else grown if swap != null else ground if own_sand and p.group == "sand" else paint
+				var mi := MeshInstance3D.new(); mi.mesh = q[0]; mi.transform = t * q[1]; mi.material_override = film if see_through else coat if coat else girl if String(p.group).begins_with("girl") else grown if swap != null else sand_mat if own_sand and p.group == "sand" else paint
 				if see_through or p.group in ["sand", "school"]: mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 				h.add_child(mi); n += 1
 				if own_plants and (p.group == "sand" or String(p.group).begins_with("stone")): mi.set_meta("substrate", "soft"); mi.create_trimesh_collision()   # the picture grows some of its plants in the stone's sand pockets
