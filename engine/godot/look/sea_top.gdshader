@@ -52,8 +52,8 @@ global uniform float sea_air_true;     // 1 = seen from the air, the light that 
 // The eye gets used to the air as it rises: at the water it still sees as the diver (one lens, one white: the sand jumped from cream to turquoise across the water's
 // edge on the lens), half a metre up it sees the water's own colour whole
 const float SEA_AIR_USED = 0.5;
-vec3 sea_true_down(float z, float over) {   // z m deep, the eye over m above the level. Below the neutral depth the light has its true colour already (w_Td)
-	return exp(-sea_air_true * smoothstep(0.0, SEA_AIR_USED, over) * (water_kd_true - water_kd) * clamp(z, 0.0, water_neutral_z));
+vec3 sea_true_down(float z, float air) {   // z m deep, air as below. Below the neutral depth the light has its true colour already (w_Td)
+	return exp(-sea_air_true * air * (water_kd_true - water_kd) * clamp(z, 0.0, water_neutral_z));
 }
 uniform float nq = 32.0;
 uniform float sun_size = 1.0;
@@ -114,7 +114,8 @@ void fragment() {
 	// depth holds that light's own way through the water. This pixel holds what its ray meets. What the drawn waves add is their ripples' share: where this
 	// facet's ray ends, looked up where that very spot is drawn. No march (12 steps), no floor map standing in, nothing off the screen but the last ripple
 	// at its edge. (0.7.0 to 0.11.9: the march through a screen drawn straight; it showed things near the lens twice, bent and straight.)
-	vec3 c = w_c_obj();
+	float air = smoothstep(0.0, SEA_AIR_USED, eye_over);      // 0 = the lens at the water, one white with the picture under the line; 1 = up in the air
+	vec3 c = mix(w_c_eye(), w_c_obj(), air);
 	mat4 pv = PROJECTION_MATRIX * VIEW_MATRIX;
 	vec2 uvh = SCREEN_UV;
 	float th = 0.0;                                         // m along the bent ray to what it meets, 0 = nothing drawn there
@@ -148,10 +149,10 @@ void fragment() {
 	if (wsc < 1.0) {
 		// past everything drawn: the floor beyond's sand at that depth (sea_bathy)
 		float Lg = min(min(Hg, 60.0) / cz, 400.0);
-		under = (sea_bathy_sand(Hg) * exp(-c * Lg) * sea_true_down(Hg, eye_over) + w_glow(sea_gdt(T), 0.0, Lg) * sea_true_down(0.5 * Hg, eye_over)) * water_exposure;
+		under = (sea_bathy_sand(Hg) * mix(w_silt_gain(Lg), vec3(1.0), air) * exp(-c * Lg) * sea_true_down(Hg, air) + w_glow(sea_gdt(T), 0.0, Lg) * mix(w_silt_glow(Lg), vec3(1.0), air) * sea_true_down(0.5 * Hg, air)) * water_exposure;
 	} else {
-		float Lp = min(th, 400.0) * mix(1.0, sea_body_veil, body);
-		under = textureLod(screen_tex, uvh, 0.0).rgb * exp(-c * Lp) * sea_true_down(hsc, eye_over) + w_glow(sea_gdt(T), 0.0, Lp) * sea_true_down(0.5 * hsc, eye_over) * water_exposure;
+		float Lp = min(th, 400.0) * mix(1.0, sea_body_veil, body); vec3 own = mix(w_silt_gain(Lp), vec3(1.0), air), veil = mix(w_silt_glow(Lp), vec3(1.0), air);
+		under = textureLod(screen_tex, uvh, 0.0).rgb * own * exp(-c * Lp) * sea_true_down(hsc, air) + w_glow(sea_gdt(T), 0.0, Lp) * veil * sea_true_down(0.5 * hsc, air) * water_exposure;
 	}
 	float H = mix(Hg, hsc, wsc);
 	// 0.11.0 lit faces (Gary's style pick 28 Nov 13:08Z, "Subtle": storm waves read as lit masses with a shaded side): the
@@ -172,9 +173,10 @@ void fragment() {
 	// the drop-off the deep's royal blue takes over as the floor falls away: the deep read near-black navy from the air)
 	vec3 rrs0 = mix(water_rrs, max(water_rrs, water_rrs_deep), sea_bathy_ss(20.0, 120.0, H));
 	vec3 rrs = mix(rrs0, rrs0.z * vec3(0.03, 0.55, 1.0), sea_open_teal) * sea_open_gain;
-	under += rrs * Ed / 0.98 * (vec3(1.0) - exp(-(water_kd + water_ku) * H)) * water_exposure;
+	under += air * rrs * Ed / 0.98 * (vec3(1.0) - exp(-(water_kd + water_ku) * H)) * water_exposure;
 	}
-	under *= sea_air_white;                                  // the water's light in the balance the diver sees it in (WorldRoot.AIR_WHITE)
+	if (water_style > 0.5 && water_style < 1.5) under = mix(w_nemo(under, th), under, air);
+	under *= mix(vec3(1.0), sea_air_white, air);                                  // the water's light in the balance the diver sees it in (WorldRoot.AIR_WHITE)
 	// 0.4.0: light through the crests (tank v374 SEA_SHADE, Gary's "subsurface scattering to catch the light from the
 	// other side"): the sun shines into the back of a wave and comes out through its thin top toward you. hn: height
 	// on the wind waves (cascades 1-2; 0 in the troughs, 1 on the highest crests); th: the light's path through the

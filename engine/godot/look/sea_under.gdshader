@@ -44,7 +44,9 @@ uniform float mirror_k = 1.0;
 #include "res://look/god_rays.gdshaderinc"
 #include "res://look/reef_light.gdshaderinc"
 // the planar mirror (adapters/godot/sea_mirror.gd, lever AO_MIRROR_PLANAR): radiance and water path seen from the eye mirrored in the level
-global uniform sampler2D water_mirror_tex : filter_linear;
+global uniform sampler2D water_mirror_tex : filter_linear_mipmap;
+global uniform sampler2D water_mirror_way : filter_linear_mipmap;   // the water path of its blurred copies: r = the code weighed by g, how much was seen; b = the code weighed by a, the light itself
+global uniform float water_ripple;       // the slope (rms, one way) of ripples too fine to be drawn, which make the mirror soft: a slick keeps about .05 to .08 of them, a breeze .1 and more. 0 = a mirror of glass
 global uniform vec3 water_mirror_eye;
 global uniform mat4 water_mirror_vp;
 global uniform float water_mirror_fe;   // the floor mirror at its true energy (look thread 21 Dec, blind gfe399): style A default (WorldRoot.MIRROR_FLOOR_E); AO_MIRROR_FLOOR_E=0 = the old dimmed, hue-pulled mirror
@@ -68,6 +70,7 @@ global uniform float water_under_hue;     // how far the mirror overhead takes t
 global uniform float water_under_net;      // the light net in the mirrored sand (AO_UNDER_NET): 1 = as strong as on the sand itself, 0 = its mean
 global uniform float water_under_facets;
 global uniform float water_mirror_k;    // the contrast of the reef's image in the surface (AO_MIRROR_K): 1 = its true light; under 1 it is laid over the open mirror and never goes darker than the water
+float mirror_way(float q) { return -8.0 * log(max((q - 0.1) / 0.9, 1e-3)); }   // m of water, from the picture's code (look/sea_mirror_post.glsl)
 vec2 mirror_uv(vec3 g) { vec4 c = water_mirror_vp * vec4(g, 1.0); vec2 n = c.xy / max(c.w, 1e-5); return vec2(n.x * 0.5 + 0.5, 0.5 - n.y * 0.5); }
 #include "res://look/hot_probe.gdshaderinc"
 varying vec2 still;
@@ -189,7 +192,7 @@ void fragment() {
 			vec3 x = pg + rd * t; uvm = mirror_uv(x);
 			float q = textureLod(water_mirror_tex, clamp(uvm, vec2(0.002), vec2(0.998)), 0.0).a;      // .1 + .9 exp(-path / 8 m), 0 = nothing there
 			if (q < 0.09) break;
-			vec3 dm = normalize(x - cm); vec3 h = cm + dm * ((water_y - cm.y) / min(dm.y, -1e-3) - 8.0 * log(max((q - 0.1) / 0.9, 1e-3)));
+			vec3 dm = normalize(x - cm); vec3 h = cm + dm * ((water_y - cm.y) / min(dm.y, -1e-3) + mirror_way(q));
 			t = clamp(dot(h - pg, rd), 0.0, 60.0);
 		}
 		uvm = mirror_uv(pg + rd * t);
@@ -197,7 +200,29 @@ void fragment() {
 		vec2 msz = vec2(textureSize(water_mirror_tex, 0));
 		float rad = clamp(sqrt(0.5 * max(S.z, 0.0)) * 2.0 * t / max(length(pg + rd * t - cm), 0.1) * abs(PROJECTION_MATRIX[1][1]) * 0.5 * msz.y, 0.5, 3.0);
 		vec3 m_sum = vec3(0.0); float m_cov = 0.0;
-		for (int k = 0; k < 5; k++) {
+		if (water_ripple > 0.0) {
+			// Each fine ripple sends the ray its own way. A tilt along the view turns it up or down by twice that; a tilt across the view turns it aside by only
+			// sin(grazing) of it: the image of a thing is drawn out up and down, as every reflection on a lake. Seven tilts along the view, each read from the
+			// blurred copy (look/sea_mirror_mip.glsl) that holds the spread across it; the place of the thing comes from the copy too, or its outline stays sharp
+			float sl = sqrt(0.5 * max(S.z, 0.0) + water_ripple * water_ripple), lod = 1.0;
+			vec3 al = vec3(normalize(I.xy + vec2(1e-5, 0.0)), 0.0), R0 = reflect(I, Nm);
+			for (int k = 0; k < 4; k++) {
+				vec3 x = pg + rd * t; vec3 dm = normalize(x - cm);
+				float px = 2.0 * sl * t / max(length(x - cm), 0.1) * abs(PROJECTION_MATRIX[1][1]) * 0.5 * msz.y;   // the spread along the view, texels
+				lod = max(log2(max(px * max(1.5 * abs(I.z), 0.7), 1.0)), 1.0);
+				vec2 w = textureLod(water_mirror_way, clamp(mirror_uv(x), vec2(0.004), vec2(0.996)), lod - 1.0).rg; if (w.g < 0.05) break;
+				t = clamp(dot(cm + dm * ((water_y - cm.y) / min(dm.y, -1e-3) + mirror_way(w.r / w.g)) - pg, rd), 0.0, 60.0);
+			}
+			uvm = mirror_uv(pg + rd * t);
+			float ws = 0.0; vec4 wy = vec4(0.0);
+			for (int k = -3; k <= 3; k++) {
+				float a = 0.65 * float(k), g = exp(-0.5 * a * a); vec3 rk = Rr + reflect(I, normalize(Nm + al * (a * sl))) - R0;
+				vec2 uk = clamp(mirror_uv(pg + sea_gdt(normalize(vec3(rk.xy, -max(abs(rk.z), 0.02)))) * t), vec2(0.004), vec2(0.996));
+				vec4 q = textureLod(water_mirror_tex, uk, lod); m_sum += g * q.rgb; m_cov += g * q.a; ws += g;
+				wy += g * textureLod(water_mirror_way, uk, lod - 1.0);
+			}
+			m_cov *= 5.0 / ws; m_sum *= 5.0 / ws; if (wy.g > 1e-3) { t = mirror_way(wy.r / wy.g); m_sum *= exp(-w_c_obj() * (mirror_way(wy.b / wy.a) - t)); }   // each light dimmed by its own way
+		} else for (int k = 0; k < 5; k++) {
 			vec2 o = k == 0 ? vec2(0.0) : vec2(cos(float(k) * 1.5708 + 0.785), sin(float(k) * 1.5708 + 0.785)) * rad;
 			vec2 uk = clamp(uvm + o / msz, vec2(0.001), vec2(0.999));
 			vec4 q = textureLod(water_mirror_tex, uk, 0.0); float ok = step(0.09, q.a);
