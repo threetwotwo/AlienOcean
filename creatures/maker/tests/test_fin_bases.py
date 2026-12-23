@@ -189,3 +189,15 @@ def test_the_muscle_rises_with_the_rays_it_covers():
     try: plate = steep()      # planted: the plate about the roots, at its full height at once
     finally: fin_foot.CLIMB = was
     assert now < 16 and plate > now + 5, (now, plate)
+
+
+def test_the_inner_side_wears_what_is_painted_as_high_up_the_flank():
+    """23 Dec: over a side fin one looks down behind it, on the inner side of its muscle. That read the outer side's paint ray by ray, and there the same ray starts lower: the trevally's pale belly stood
+    as a shiny knob on its blue flank. Both sides of the muscle's lower edge read the map at the same height now."""
+    k = len(fin_foot.Q2); c = side_fin(0.35); fine = NF.refine(c, 'pectoral_L', body=flank(Trunk)); m = fine['cols'] + 2 * len(fin_foot.TURN)
+    def off():      # body lengths between a point of the inner side's lower edge and the height its paint was made for
+        f = fin_foot.build_pairs(dict(pectoral_L=c), dict(pectoral_L=fine), Trunk)['pectoral_L']; y = f['V'].reshape(-1, k, 3)[:, 0, 1]; u = f['UV'].reshape(-1, k, 2)[:, 0, 0]; return float(np.percentile(np.abs(np.interp(u[m:], u[:m], y[:m]) - np.clip(y[m:], y[:m].min(), y[:m].max())), 90))
+    now, was = off(), fin_foot.INNER; fin_foot.INNER = np.array([1.0, 0.0, 0.0])
+    try: blind = off()      # planted: the paint of whatever lies nearest along the fish
+    finally: fin_foot.INNER = was
+    assert now < 0.006 and blind > 2 * now + 0.004, (now, blind)
