@@ -7,7 +7,7 @@ import base64, json, os, sys
 import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from east_caves_level import LANE, ground
-S = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "sandboxes"); MID = (-10.0, 10.0); X, Y = (-262, 262), (-142, 147)
+S = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "sandboxes"); MID = (-10.0, 10.0); X, Y = (-262, 287), (-142, 147)
 
 def main():
     out = os.path.join(S, "grey_whole_cave"); os.makedirs(out, exist_ok=True); W = np.load(sys.argv[1]); R = [np.load(a) for a in sys.argv[2:6]]; P = [q["p"].astype(float) for q in R]; off = np.cumsum([0] + [len(q) for q in P])
@@ -18,13 +18,13 @@ def main():
         d = [r["map_middle"][0] - MID[0], r["map_middle"][1] - MID[1], 0]; mv = lambda q: [round(q[0] + d[0], 2), round(q[1] + d[1], 2), *q[2:]]
         cave = r["cave"]; hall = k == "grey_cathedral"
         for s in r["shapes"]:
-            if not hall and not (k == "grey_home_caves" and s[1]["file"] == "hall.b64"): shapes.append([s[0], {**s[1], "file": f"../{k}/{s[1]['file']}"}, [d[0], d[1], 0], 0])
+            if not hall and not (k == "grey_home_caves" and s[1].get("file") == "hall.b64"): shapes.append([s[0], {**s[1], **({"file": f"../{k}/{s[1]['file']}"} if "file" in s[1] else {})}, mv(s[2]), s[3]])
         for c in r["colonies"]:
             if c["species"] == "glassy_sweeper" and not hall: continue                             # the hall's own cloud is enough
             C.append({**c, "at": [mv(q) for q in c["at"]]})
         V += [{**v, "route": [mv(q) for q in v["route"]]} for v in r["visitors"]]; I += [{**i, "at": mv(i["at"])} for i in r["items"]]
         if not hall: rooms.update({a: mv(q) for a, q in r["rooms"].items()}); pools += [{**q, "at": mv(q["at"])} for q in cave["pools"] if not (k == "grey_home_caves" and q["reach"] == 85)]; shafts += [{**q, "at": mv(q["at"])} for q in cave.get("shafts", []) if not (k == "grey_home_caves" and q["r"] == 14)]      # the Blue Hole's own comes with the east caves
     json.dump({"schema": "sandbox-profile/1", "level": "kit-level/1", "id": "grey_whole_cave", "hour": 11.0, "roofed": True, "note": "All thirteen rooms of Gary's locked cave in plain grey. Built by tools/blockout/whole_cave_level.py from the levels of its parts; edit those, not this.",
-               "map_middle": list(MID), "ground": {"file": "ground.b64", "nx": nx, "ny": ny, "x0": X[0], "y0": Y[0], "cell": 1.0}, "spawn": {"at": [251 - 0, 94, -12], "yaw": 355}, "shapes": shapes, "colonies": C, "visitors": V, "items": I, "schools": [], "rooms": rooms, "cave": {"dark": .08, "clear": .3, "pools": pools, "shafts": shafts}},
+               "map_middle": list(MID), "ground": {"file": "ground.b64", "nx": nx, "ny": ny, "x0": X[0], "y0": Y[0], "cell": 1.0}, "spawn": {"at": [256, 111, -18], "yaw": 279}, "shapes": shapes, "colonies": C, "visitors": V, "items": I, "schools": [], "rooms": rooms, "cave": {"dark": .08, "clear": .3, "pools": pools, "shafts": shafts}},
               open(os.path.join(out, "profile.json"), "w"), separators=(",", ":")); print("shapes", len(shapes), "colonies", len(C), "rooms", rooms, "holes", int(H.sum()))
 main()

@@ -9,11 +9,12 @@ import base64, json, math, os, sys
 import numpy as np
 from scipy.ndimage import binary_opening, gaussian_filter, maximum_filter, distance_transform_edt, label, minimum_filter
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from grey_rock import CELL, Column, mesh, noise, normals, write_rock
+from grey_rock import CELL, Column, mesh, noise, normals, points_on, write_rock
 MID = (90.0, 10.0)
-X, Y = (-150, 160), (-140, 145)                   # ground cut out, from the middle
+X, Y = (-150, 185), (-140, 145)                   # ground cut out, from the middle
 SUN = (.155, .189)                                # m the sun's light moves east and north for each metre down, at 11 (as edge_level.py)
 HEADS, CURTAIN, HOLE = (120.0, 80.0, -12.0), (98.5, 72.0, -13.0), (20.0, 35.0, -6.0)      # the openings: middle, and the depth it was measured at
+SLEEPER = (88.8, 112.4, -26.9)                     # Sleeping Chamber: the middle of the free flat bed, map metres
 PILLARS = [(-17, -98, 1.5, -5.0), (-12.5, -91, 1.1, -7.6), (-13.5, -103.5, 1.3, -3.6), (-6, -101, 1.8, -2.6), (-3.2, -93.5, 1.2, -4.4), (1.2, -98.5, 1.0, -6.8), (-19.5, -93, .9, -8.4)]      # x, y, waist, top: columns of a hall whose roof is gone
 
 def surface(p, t, x0, y0, nx, ny):                # every wall each cell's vertical line crosses, low to high (one pass over the triangles)
@@ -36,12 +37,15 @@ def ground(Z, p, t, x0, y0, nx, ny, lane=None):
         else: K[q] = 3 if h[-1] > -8 else 2; T[q] = h[-1] - .5
     # the mound: from the nearest rock that has a top, 35 degrees down
     top = (K == 1) | (K == 3); d, ix = distance_transform_edt(~top, return_indices=True); out = K == 0; G = np.where(out, np.maximum(G, T[ix[0], ix[1]] - .7 * d), G)
+    way = np.full(G.shape, 99.0)
     for a, b in zip(lane or [], (lane or [])[1:]):                                                 # the way in, cut down to the mouth's own floor
         ax, ay = np.meshgrid(np.arange(nx) + x0, np.arange(ny) + y0); vx, vy = b[0] - a[0], b[1] - a[1]; u = np.clip(((ax - a[0]) * vx + (ay - a[1]) * vy) / (vx * vx + vy * vy), 0, 1); r = np.hypot(ax - a[0] - u * vx, ay - a[1] - u * vy); w, z = a[3] + u * (b[3] - a[3]), a[2] + u * (b[2] - a[2])
-        G = np.where(K != 1, np.minimum(G, z + np.maximum(r - w, 0) ** 1.3 * .75), G)
+        way = np.minimum(way, z + np.maximum(r - w, 0) ** 1.3 * .75)
     near = lambda m, r: distance_transform_edt(~m) < r
     G = np.where(K == 1, np.maximum(G, T), np.where(K > 1, T, G))
     rim = maximum_filter(np.where(K > 1, T, -99.0), 5); d, ix = distance_transform_edt(K == 0, return_indices=True); m = (K == 0) & (d < 18); G = np.where(m, np.maximum(G, rim[ix[0], ix[1]] - .3 - .9 * np.maximum(d - 2, 0)), G)      # the reef leans against the rock's outer face up to its rim: no free-standing wall
+    G = np.where(K == 0, np.minimum(G, way), G)                                                # and nothing leans into the way in (it had filled the trench 4 m high before the door)
+    if lane: G = np.where((K == 0) & (way < G + 12) & ~near(K > 0, 4), gaussian_filter(G, 1.8), G)       # its banks are worn by the water, not cut
     H = (K > 1) & ~near(K == 0, 1.8)      # where the rock itself is the floor, the ground ends just inside its rim
     G = np.where((K == 1) & near(H & (K == 2), 2.5) & ~near(H & (K == 3), 2.5), T - 1.2, G)                                              # over an opening it rests on the rock: no sheet of ground hangs in the water
     porch = binary_opening(H, iterations=3); thin = (K == 1) & ~binary_opening(K == 1, iterations=2) & near(porch, 7); H |= thin; lab, n = label(~H)      # at a mouth open to the sky, narrow strips of leaning rock carry no ground
@@ -96,10 +100,13 @@ def main():
     # Heads Skylight: the roof came down in one piece and lies as a table in its own light, propped at one end: over it, or under it
     hf = -28.0; hx, hy = lit(HEADS, hf + 3.6); block((hx, hy, hf + 3.4), (13, 9, 1.9), 35, 9, 41, .2); block((hx + 4.6, hy + 2.8, hf + 1.2), (4.2, 5.0, 3.0), 120, 3, 42); block((hx - 7.6, hy + 4.4, hf + .7), (3, 2.4, 2.0), 15, -8, 43)
     # Sleeping Chamber: nothing but the floor, worn into beds by those who sleep here at night
-    BEDS = [(90, 113.5, 1.5), (94.2, 116, 1.2), (97.6, 112.4, 1.4), (92.4, 107.4, 1.3), (88.2, 108.8, 1.0)]
+    BEDS = [(91.2, 116.6, 1.2), (94.6, 115.6, 1.2), (97.6, 112.4, 1.4), (92.4, 107.4, 1.3)]
     (PX, PY, PZ), o = grid((94, 111), 8.5, -31, -25); n1 = noise(PX.shape, 9, 51); d = np.hypot((PX - 93.5) / 1.25, PY - 111.5); bench = -26.7 - np.maximum(d - 5.6, 0) * .55 + n1 * .10
     for x, y, r in BEDS: bench = bench - .75 * np.exp(-(np.hypot(PX - x, PY - y) / r) ** 4)
+    # a flat bed 3 x 4 m along the west wall, 3 m from where she rests, kept free for the one that sleeps here (ecosystem thread); ledges on the wall behind it for small lights that draw its back
+    f = np.clip(1.6 - np.maximum(np.abs(PX - SLEEPER[0]) - 1.5, np.abs(PY - SLEEPER[1]) - 2.0) * 1.6, 0, 1); bench = bench * (1 - f) + SLEEPER[2] * f
     parts.append(mesh(np.minimum((bench - PZ) * .9, PZ + 30.2), o))
+    for k, (x, y, z, yaw) in enumerate([(84.5, 109.6, -24.7, 92), (84.5, 112.6, -23.9, 84), (86.4, 115.2, -24.6, 52)]): block((x, y, z), (2.6, 1.9, .55), yaw, 0, 46 + k, .1)
     # Drowned Pillars: the columns of a hall that lost its roof, all broken at another height, two of them lying where they fell
     for k, (x, y, r, top) in enumerate(PILLARS):
         fz = fr(x, y, -7.5)[0]; (PX, PY, PZ), o = grid((x, y), r * 2.4 + 2, fz - 1.5, top + 1.5); n1 = noise(PX.shape, 4, 60 + k); s = np.clip((PZ - fz) / 14.0, 0, 1); q = np.abs(2 * s - 1); dd = np.hypot(PX - x - .5 * math.cos(k * 2.4) * s, PY - y - .5 * math.sin(k * 2.4) * s)
@@ -112,37 +119,35 @@ def main():
     def cloud(c, sd, n, sp, lab_, doing, seed): C.append({"kind": "roof", "species": sp, "label": lab_, "doing": doing, "size": .5, "flow_deg": 0, "seed": seed, "params": soft, "at": [l(c[0] + r.normal(0, sd[0]), c[1] + r.normal(0, sd[1]), c[2] + r.normal(0, sd[2])) for _ in range(n)]})
     C.append({"kind": "eel", "species": "lobster", "label": "Painted lobsters", "doing": "feeling the water from their holes", "second": "walking out to look at her", "size": .42, "seed": 3, "flow_deg": 60, "params": {"fid_m": 1.8, "wait_lo": 1, "wait_hi": 4, "notice_m": 8}, "at": [l(*q) for q in holes]})
     C.append({"kind": "rest", "species": "peacock_grouper", "label": "Peacock groupers", "doing": "waiting in the light for the cleaners", "second": "opening its mouth wide", "size": .8, "flow_deg": 200, "seed": 5, "away": [-9, 5, -2], "params": {"fid_m": 2.4, "still_k": .35, "hide_hl": 1.0, "rise_hl": 2.2, "wait_lo": 6, "wait_hi": 11, "notice_m": 9, "trust_s": 16}, "at": [l(hx - 1.5, hy + .6, hf + 5.3), l(hx + 1.2, hy - 1.2, hf + 5.9), l(hx + 2.2, hy + 1.6, hf + 5.7)]})
-    cloud((94.5, 73.5, -25), (3.0, 1.2, 2.6), 60, "cardinalfish", "Cardinalfish", "standing along the great curtain", 16); cloud((86, 66.5, -30), (1.8, 1.6, 1.6), 34, "cardinalfish", "Cardinalfish", "standing in the curtain's shade", 17)
+    cloud((230, 126, -16), (4, 5, 1.2), 40, "chromis", "Chromis", "drifting in toward the dark door", 15); cloud((94.5, 73.5, -25), (3.0, 1.2, 2.6), 60, "cardinalfish", "Cardinalfish", "standing along the great curtain", 16); cloud((86, 66.5, -30), (1.8, 1.6, 1.6), 34, "cardinalfish", "Cardinalfish", "standing in the curtain's shade", 17)
     cloud((24.9, 28.4, -39.3), (2.3, 2.3, 1.1), 90, "glassy_sweeper", "Glassy sweepers", "hanging in the light", 18)
     cloud((-5, -99, -6.2), (4.5, 4.0, 1.2), 60, "bluestripe_snapper", "Bluestripe snappers", "drifting among the pillars", 19)
-    cen, nn = p[t].mean(1), np.cross(p[t[:, 1]] - p[t[:, 0]], p[t[:, 2]] - p[t[:, 0]]); area = np.linalg.norm(nn, axis=1) * .5; nn = nn / (area[:, None] * 2 + 1e-9)
-    def lights(c, rad, n, seed, up=None, inner=0.0):                                                # points of living light on the rock itself round `c`: walls and roof, never the floor
-        g = np.random.default_rng(seed); d_ = np.linalg.norm((cen - np.array(c)) / np.array(rad), axis=1); m = (d_ < 1) & (d_ > inner) & (cen[:, 2] > (c[2] - rad[2] * .75 if up is None else up)); f_ = np.nonzero(m & (np.abs(nn[:, 2]) < .97))[0]
-        if len(f_) == 0: return []
-        w = area[f_] * (1.05 - d_[f_]) ** 2; q = g.choice(f_, n, p=w / w.sum()); a, b = g.random(n), g.random(n); s = a + b > 1; a, b = np.where(s, 1 - a, a), np.where(s, 1 - b, b); return [l(*v) for v in p[t[q, 0]] + a[:, None] * (p[t[q, 1]] - p[t[q, 0]]) + b[:, None] * (p[t[q, 2]] - p[t[q, 0]])]
+    lights = lambda c, rad, n, seed, up=None, inner=0.0: [l(*v) for v in points_on(p, t, c, rad, n, seed, up, inner)]
     # every arch she should find is set with living lights, thickest at its rim (as in the picture of 12 November)
     DOORS = {"curtain": ((106, 76, -20), (7, 9, 9)), "gate": ((70, 63, -25), (8, 11, 12)), "ramp": ((99, 65, -36), (5, 5, 6))}
     for k, (c_, rad) in enumerate(DOORS.values()): C.append({"kind": "glow", "species": "ostracod", "label": "Living lights", "doing": "glowing round the arch", "size": .13, "seed": 21 + k, "params": {**calm, "fid_m": 2.0, "trust_s": 5}, "at": lights(c_, rad, (420, 560, 160)[k], 80 + k)})
+    # Sleeping Chamber: still nobody there, but a few lights on the arch she came by, so that the way out is seen from the beds
+    C.append({"kind": "glow", "species": "ostracod", "label": "Living lights", "doing": "glowing round the arch", "size": .10, "seed": 25, "params": {**calm, "fid_m": 2.0, "trust_s": 5}, "at": lights((104.5, 99, -21), (5, 4.5, 6), 36, 85)})
     way = []                                                                                       # the loop is left empty: a thin trail of lights and nothing else
     for k, (x, y) in enumerate(((104, 61), (106.5, 57), (107, 52.5), (106, 48), (103, 44), (99, 40.5), (94, 38), (89, 38), (84.5, 38.3), (80, 38))):
         for _ in range(3 if k % 3 else 6):
             a, b = x + r.normal(0, .9), y + r.normal(0, .9); f_, rf = col.span(a, b, -44.6 if k else -42)
             if rf is not None: way.append(l(a, b, rf - .05))
     C.append({"kind": "glow", "species": "flashlight_fish", "label": "Living lights", "doing": "glowing along the way", "size": .10, "seed": 31, "params": {**calm, "fid_m": 2.0, "trust_s": 5}, "at": way})
-    ro = [l(*q) for q in ((222, 132.5, -19), (213, 129, -19.5), (204, 124.5, -18.5), (195, 121, -19), (184, 123, -20), (176, 119, -19), (178, 111.5, -18.5), (188, 112.5, -18.5), (193, 119, -19.5), (185, 123.5, -20.5), (176.5, 119.5, -20), (178, 112.5, -18), (189, 113.5, -18.5), (199, 121, -19), (212, 128, -19), (226, 132, -16), (240, 116, -13))]      # in over her head, twice round the hall, out
+    ro = [l(*q) for q in ((228, 126.5, -19), (214, 127, -20.5), (204, 124.5, -18.5), (195, 121, -19), (184, 123, -20), (176, 119, -19), (178, 111.5, -18.5), (188, 112.5, -18.5), (193, 119, -19.5), (185, 123.5, -20.5), (176.5, 119.5, -20), (178, 112.5, -18), (189, 113.5, -18.5), (199, 121, -19), (212, 126.5, -19), (228, 126.5, -17), (237, 106, -13))]      # in over her head, twice round the hall, out
     V = [{"species": "manta", "label": "Eagle ray", "on_way": "coming in out of the blue", "doing": "turning in the hall", "second": "rolling to show its belly", "rolls": True, "scale": .36, "route": ro, "station": 11, "start_m": 0.0, "params": {"call_m": 34, "notice_m": 16, "trust_s": 20, "stay_s": .2, "away_s": 6, "cruise": 1.7}}]
     foot = lambda h, x=None: round(float(x if x is not None else fr(*lit(h, -28), -20)[0]), 1)
     prof = {"schema": "sandbox-profile/1", "level": "kit-level/1", "id": "grey_east_caves", "hour": 11.0, "roofed": True,
             "cave": {"dark": .08, "clear": .3, "pools": [
                 {"at": l(209, 126, -22), "r": 5, "k": 1.6, "reach": 50, "fill": .50, "fill_m": 40}, {"at": l(*lit(HEADS, -23), -22.5), "r": 4.2, "k": 1.0, "reach": 36, "fill": .55, "fill_m": 36},
-                {"at": l(*lit(CURTAIN, -34), -33), "r": 3.0, "k": 1.0, "reach": 30, "fill": .30, "fill_m": 20}, {"at": l(22, 35, -34), "r": 16, "k": 1.0, "reach": 85, "fill": .10, "fill_m": 60}, {"at": l(151, 108, -22), "r": 1.0, "k": .2, "reach": 20, "fill": .11, "fill_m": 24}, {"at": l(-9, -94, -9), "r": 8, "k": .6, "reach": 34, "fill": .55, "fill_m": 26}],
+                {"at": l(*lit(CURTAIN, -34), -33), "r": 3.0, "k": 1.0, "reach": 30, "fill": .30, "fill_m": 20}, {"at": l(22, 35, -34), "r": 16, "k": 1.0, "reach": 85, "fill": .10, "fill_m": 60}, {"at": l(95, 107, -25), "r": .1, "k": 0.0, "reach": 1, "fill": -.20, "fill_m": 20}, {"at": l(151, 108, -22), "r": 1.0, "k": .2, "reach": 20, "fill": .11, "fill_m": 24}, {"at": l(-9, -94, -9), "r": 8, "k": .6, "reach": 34, "fill": .55, "fill_m": 26}],
                 "shafts": [{"at": l(*HEADS), "r": 4.0, "foot": -24.4, "n": 9, "w": [.6, 1.7]}, {"at": l(*CURTAIN), "r": 2.3, "foot": -35, "n": 8, "w": [.5, 1.5]}, {"at": l(*HOLE), "r": 14, "foot": -46, "n": 20, "w": [1.2, 3.4]}]},
             "note": "The seven rooms of Gary's locked cave that no grey level had. Built by tools/blockout/east_caves_level.py; edit that, not this.", "map_middle": list(MID),
-            "ground": {"file": "ground.b64", "nx": nx, "ny": ny, "x0": X[0], "y0": Y[0], "cell": 1.0}, "spawn": {"at": l(241, 104, -12), "yaw": 355},
+            "ground": {"file": "ground.b64", "nx": nx, "ny": ny, "x0": X[0], "y0": Y[0], "cell": 1.0}, "spawn": {"at": l(246, 121, -18), "yaw": 279},
             "shapes": [["rock", {"file": f_}, [0, 0, 0], 0] for f_ in ("hall.b64", "east.b64", "south.b64", "stands.b64")], "colonies": C, "items": [{"species": "lobster", "label": "Painted lobster", "what": "shed shell", "at": l(150, 104.5, fr(150, 104.5, -24)[0] + .15)}], "visitors": V, "schools": [],
-            "rooms": {"east": l(183, 120, -22), "lobster": l(150, 108, -24), "heads": l(120, 82, -21), "sleeping": l(94, 111, -23), "curtain": l(90, 70, -26), "loop": l(105, 50, -45), "hall": l(40, 36, -36), "pillars": l(-9, -95, -7)}, "table": l(hx, hy, hf + 4.6), "beds": [l(x, y, -27) for x, y, _ in BEDS]}
+            "sleeper": l(*SLEEPER), "rooms": {"east": l(183, 120, -22), "lobster": l(150, 108, -24), "heads": l(120, 82, -21), "sleeping": l(94, 111, -23), "curtain": l(90, 70, -26), "loop": l(105, 50, -45), "hall": l(40, 36, -36), "pillars": l(-9, -95, -7)}, "table": l(hx, hy, hf + 4.6), "beds": [l(x, y, -27) for x, y, _ in BEDS]}
     json.dump(prof, open(os.path.join(out, "profile.json"), "w"), separators=(",", ":"))
     print("table", (round(hx, 1), round(hy, 1)), "lights", [len(c_["at"]) for c_ in C if c_["kind"] == "glow"], "lobsters", len(holes), "file kB", {q: os.path.getsize(os.path.join(out, q)) // 1000 for q in sorted(os.listdir(out))})
 
-LANE = [(240, 100, -15, 4.0), (241, 114, -18, 4.5), (235, 127, -21, 4.5), (225, 133, -23.5, 4.0), (216, 131, -25.5, 3.5)]      # x, y, floor, half width of its flat bed
+LANE = [(240, 94, -19.5, 3.4), (245, 109, -20.5, 3.8), (246, 121, -21.5, 4.5), (232, 126, -24, 4.5), (219.5, 127.5, -26, 3.8)]      # x, y, floor, half width of its flat bed: up the canyon, round one bend, and from the bend the dark door is straight ahead (critic round 5: "hides its goal for too long")
 if __name__ == "__main__": main()

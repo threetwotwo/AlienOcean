@@ -1,5 +1,23 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (23 Dec 2026, open world thread): the hollow Cathedral has a ledge to rest on (critic round 6: 6 of 10, was 3.7)
+- grey_hollow_cathedral: a broad ledge along the east wall, 4 m over the floor, faces the pale place, the light and the turtle's round. The side door glows from inside and the way out is the brightest hole up in the pillar.
+- grey_home_caves: the great hall's west door keeps its green lights on the arch only, not on the block of rock before it.
+
+## 0.6.0-dev (23 Dec 2026, open world thread): the light under a roof follows as an eye does; the Sleeping Chamber is near black
+- sky_share.gd: the light left under a roof at most doubles or halves in 3 s. The whole picture carries that one light, so a turn from a black corner to a bright door had lit the corner too, at once (3 times in 3 s). A "fill" below 0 marks a room
+  round a corner that its neighbours' bounced light does not reach.
+- grey_east_caves: the Sleeping Chamber's bed and back wall go from about 0.2 to 0.04 of open water's light, for the ecosystem thread's turtle; the faint pool on its floor is gone.
+- grey_hollow_cathedral: five 1 m gaps in the sand beside the doorway let the sun through into the hall; closed (the fine sheet missed the diagonal neighbours of the cells it replaces).
+
+## 0.6.0-dev (23 Dec 2026, open world thread): the grey caves after the critic's round 5 (6.5, 5.8, 6.5; the hollow Cathedral 3.7)
+- grey_hollow_cathedral rebuilt inside: one wide dark room under the sand, the western pillar hollow over it, one hole of light instead of five, falling on one pale place to rest. 0.7 % of Gary's sculpt is cut, nothing moved.
+  Its doorway follows the rock's own lip (sill.b64); the metre grid of the ground had left saw teeth there.
+- grey_east_caves: the way in comes up the canyon, round one bend, and the gap in the cliff is straight ahead. Cause of the hidden door: the rule that leans reef against the rock ran after the trench was cut and filled it 4 m high.
+  Sleeping Chamber: a free flat bed (record key "sleeper") for the ecosystem thread's turtle, three ledges behind it, a faint pool of light, a few lights on the way out.
+- grey_home_caves: in the Sand Fall a thin stream falls free from the joint in the roof; the great hall's west door has a ring of green lights, the east gate blue ones.
+- blockout_colony.gd: a "glow" colony takes an optional "tint" [r, g, b]. grey_rock.py: points_on() (living lights on the rock itself). grey_whole_cave rebuilt from these.
+
 ## 0.6.0-dev (23 Dec 2026, seagrass): the shade check knows a material that works out its own shade
 - The nightly shade check (test_screen_ao_gate.gd G1) was red on the grass, which does not take the screen's shade: a leaf counts the leaves over each point, and with the screen's shade on top the inside of a bed was shaded twice and
   went black. Such a material now says so in its code, AO = own_shade(<what it worked out>) (look/screen_ao.gdshaderinc), and the check takes that for an answer. Nothing changes in the picture.
