@@ -86,6 +86,11 @@ uniform float platelet = 0.92;
 // muscle with the body's own skin over it (maker cage/fin_foot.py), and that takes the light the way the skin beside it does: no sun comes through it, it wears the wet film and
 // its scales turn the water's light. Lit as web it was a pale pad with a drawn edge (23 Dec). 0 = an export that does not say: web all over, as before.
 uniform float fin_flesh = 0.0;
+// flesh_body, flesh_spec: how this fish's body takes the light where its fins take it another way (cl_veil_bounce, cs_back_dark, far_only, cl_env_tir | cl_spec_own): the skin on
+// a foot takes it as the body does. A trevally's fins are pigment and its side is silver: on the foot the sand's bounce came up warm, as on the fins, and turned it mauve
+// beside a blue flank painted the very same (24 Dec).
+uniform vec4 flesh_body = vec4(0.0);
+uniform float flesh_spec = 0.5;
 const float FLESH_ROUGH = 0.3;      // (the near skin's own cl_spec_rough_min)
 uniform float fin_see = 0.0;
 // fin_see_alpha_min (round A2; 0 = today's): the see-through reads the membrane's alpha no lower than this. The fin atlas alpha is
@@ -255,6 +260,7 @@ uniform float env_lag2[16];
 uniform vec3 env_u = vec3(1.0, 2.0, 3.0);   // the speeds (BL/s) of the three tables
 uniform int env_n = 0;
 // lit by the water physics like the seabed: the sun's beam at the fish's depth with the light net, the fill's depth change, GGX specular
+#define CL_FLESH
 #include "res://look/creature_light.gdshaderinc"
 #include "res://look/port_view.gdshaderinc"   // aquarium/port windows: the per-vertex apparent position (sandbox thread 18 Dec)
 
@@ -508,7 +514,8 @@ void fragment() {
 	vec4 col = albedo;
 	// a turned eyeball: the pupil slides on its disc, the iris narrows on the side it looks to, the rim stays in its socket
 	bool own = who_on > 0.5 && who_coat > 0.5; vec3 rest = vec3(cl_pn.w, cl_wn.w, cl_side.w);
-	float skin = fin_flesh > 0.0 ? smoothstep(0.90, 1.0, COLOR.r) : 1.0, web = fin_flesh > 0.0 ? 1.0 - skin : 1.0;
+	float skin = fin_flesh > 0.0 ? smoothstep(0.90, 1.0, COLOR.r) : 1.0, web = fin_flesh > 0.0 ? 1.0 - skin : 1.0, foot = fin_flesh > 0.0 ? skin : 0.0;
+	cl_spec_here = mix(cl_spec_own, flesh_spec, foot);
 	vec2 uv = UV; if (own && who_uv.x != 0.0 && cl_small < 1.0) uv += (1.0 - cl_small) * who_uv * who_bend * who_wave(vec3(rest.xy * 3.1, sign(rest.z) * 2.0) + cl_gaze.w).xy * smoothstep(0.30, 0.44, 0.5 - rest.x) * smoothstep(0.93, 0.84, 0.5 - rest.x);
 	// a fin's map has no one run along the fish and up it: which way it runs under this pixel, the surface says (its steps from pixel to pixel, on the fish at rest and on the map)
 	vec3 lx = vec3(0.0), ly = vec3(0.0); vec2 ux = vec2(0.0), uy = vec2(0.0); mat2 lay = mat2(0.0);
@@ -606,6 +613,7 @@ void fragment() {
 		ALBEDO *= 1.0 - sv * (1.0 - silver_diffuse);
 	}
 	ALBEDO *= 1.0 - cs_back_dark * mix(1.0 - far_only, 1.0, cl_small) * cl_up;   // round A5: the dark blue-grey back
+	if (foot > 0.0) ALBEDO *= 1.0 - foot * flesh_body.y * mix(1.0 - flesh_body.z, 1.0, cl_small) * cl_up;
 	SPECULAR = specular_amt;
 	if (use_ao_tex > 0.5) AO = mix(1.0, texture(ao_tex, UV).r, skin);
 	if (use_normal_tex > 0.5 && !dome && (relief_fill <= 0.0 || fin_flesh > 0.0)) { NORMAL_MAP = texture(normal_tex, skin_uv).rgb; NORMAL_MAP_DEPTH = normal_scale * (relief_fill > 0.0 ? web : 1.0); }
@@ -637,7 +645,7 @@ void fragment() {
 		vec3 f = mir * silver_gain;
 		f += (1.0 - f) * pow(1.0 - nv, 5.0) * (1.0 - cl_small);
 		vec3 rr = reflect(-vw, pn);
-		vec3 env;
+		vec3 env; float tir = mix(cl_env_tir, flesh_body.w, foot);
 		if (mirror_lobe + mirror_lobe_small * cl_small > 0.0) {      // (either share: with the near one at 0 the far one was never read, and a school lost its pale flanks, 22 Dec)
 			// round A12b: the rough mirror's vertical fan (see mirror_lobe)
 			float w = min(mirror_lobe + mirror_lobe_px * length(fwidth(normalize(cl_pn.xyz))) + mirror_lobe_small * cl_small, 1.2);
@@ -645,10 +653,10 @@ void fragment() {
 			env = vec3(0.0);
 			for (int i = -2; i <= 2; i++) {
 				float e = clamp(el + float(i) * 0.5 * w, -1.55, 1.55);
-				env += (3.0 - abs(float(i))) * creature_water_env(cl_wpos, vec3(hz.x * cos(e), sin(e), hz.y * cos(e)));
+				env += (3.0 - abs(float(i))) * creature_water_env_by(cl_wpos, vec3(hz.x * cos(e), sin(e), hz.y * cos(e)), tir);
 			}
 			env /= 9.0;
-		} else env = creature_water_env(cl_wpos, rr);
+		} else env = creature_water_env_by(cl_wpos, rr, tir);
 		float zw = max(water_y - cl_wpos.y, 0.0);
 		if (cs_flash > 0.0 && cl_wpos.y < water_y) {
 			// round A5: the fish's own side mirroring the sun's beam toward the eye (cs_flash)
@@ -723,7 +731,7 @@ void fragment() {
 		// the fill from this model alone (look/creature_light cl_own_fill): nits, the sand's bounce veiled (cl_veil_bounce)
 		vec3 wn = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
 		float z = max(water_y - cl_wpos.y, 0.0);
-		vec3 fl = cl_wpos.y < water_y ? creature_fill_veiled(z, 0.5 + 0.5 * wn.y) * cl_amb : water_amb_ref;
+		vec3 fl = cl_wpos.y < water_y ? creature_fill_veiled_by(z, 0.5 + 0.5 * wn.y, mix(cl_veil_bounce, flesh_body.x, foot)) * cl_amb : water_amb_ref;
 		// inside an enclosed water (an aquarium tank, above the world's water) the fill is that tank's light along the normal, not
 		// the lagoon's reference: Godot's ambient (the tank's probe) sees ALBEDO 0 here, so fish in a dark tank read black (19 Dec)
 		vec3 bxf = w_box_radiance(cl_wpos, wn);
@@ -741,7 +749,7 @@ void fragment() {
 		float nv = clamp(dot(wn, vw), 0.0, 1.0);
 		// px_aa: the grazing rise capped by the pixel's roughness (rough Schlick: f0 + (max(1 - a, f0) - f0) (1 - n.v)^5)
 		float fg = mix(px_aa > 0.0 ? max(1.0 - sqrt(aa_a2 + 1e-6) * 2.0, 0.02) : 1.0, 0.02, cl_small);
-		float fd = (0.02 + (fg - 0.02) * pow(1.0 - nv, 5.0)) * 0.35 * cl_spec_own * 2.0;
+		float fd = (0.02 + (fg - 0.02) * pow(1.0 - nv, 5.0)) * 0.35 * cl_spec_here * 2.0;
 		EMISSION += (1.0 - sv) * fd * creature_water_env(cl_wpos, reflect(-vw, dot(wn, vw) < 0.0 ? -wn : wn)) * AO;
 		SPECULAR = 0.0;
 	}

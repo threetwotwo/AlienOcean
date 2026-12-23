@@ -84,6 +84,15 @@ def test_a_foot_comes_out_of_the_skin_and_never_lies_in_it():
     assert now < 0.2 and old > 0.5, (now, old)
 
 
+def test_no_ray_comes_out_through_the_foot_of_its_fin():
+    """inside the flesh a ray thins toward its root: at full thickness each one's foot came out on the line where the flesh leaves the back, a dark speck at every ray."""
+    b, C, fines, _ = fish(); was = {k: np.array(f['V']) for k, f in fines.items()}; fin_foot.sheathe(fines)
+    for k, f in fines.items():
+        n = f['cols'] * f['rows']; T = np.asarray(f['T'])[n:]; c = np.clip(np.round(np.asarray(f['UV'])[n:, 0] * (f['cols'] - 1)).astype(int), 0, f['cols'] - 1); e = f['stand']['edge'][c]; z, o = np.abs(f['V'][n:, 2]), np.abs(was[k][n:, 2]); low, high = T < 0.35 * e, T > 1.3 * e
+        assert np.allclose(f['V'][:n], was[k][:n]) and np.allclose(f['V'][n:][high], was[k][n:][high]) and np.allclose(f['V'][n:, :2], was[k][n:, :2])      # the web and the open rays are left alone
+        assert z[low].max() < 0.35 * o[low].max() and o[low].max() > 2 * fin_foot.LIFT, (k, z[low].max(), o[low].max())      # planted: the rays as they were
+
+
 def test_the_tails_foot_covers_the_end_of_the_stalk():
     """it runs a hair over the stalk to its very end: tucked under the skin there, as the other feet are, it left the stalk's blunt end bare, a dark step in the middle of the tail."""
     b, c, fine, _ = stalk(); x = np.linspace(0.85, 0.9795, 40); a = np.sin(np.linspace(-1, 1, 21) * np.pi / 2); y = b.half(x)[:, None] * a; X = np.repeat(x[:, None], len(a), 1); P = np.stack([X, y, b.skin_z(X, y)], -1).reshape(-1, 3); n = len(a)

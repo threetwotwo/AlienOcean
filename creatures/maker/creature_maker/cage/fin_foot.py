@@ -25,6 +25,7 @@ COVER = 1.2                 # DEFAULT: flesh over a ray's head, x the ray's half
 BARE = 0.2                  # DEFAULT: ... which thins to this share of it at the upper edge: a ray comes out of the flesh little by little, not through a hole in a kerb
 ROOMY = 1.8                 # DEFAULT: the band is at least this many times as wide as what stands in it is thick
 TUCK = 1.0, 6.0             # DEFAULT: a foot's points that stand less than the first x LIFT over the drawn skin lie under it, over the second x LIFT they stay where they are
+SHEATH = 0.65               # DEFAULT: a ray thickens over this share of the flesh round it below the flesh's edge, and comes to its full thickness a quarter of its height past it
 TUCK_LIT = 14.0             # DEFAULT: over this many x LIFT its shading turns from the skin's to its own
 TUCK_DEEP = 0.02            # NUM (SL): how far the skin under a foot's point is looked for
 LIFT = 0.0003               # DEFAULT (SL): the foot's lower edge lies this far under the skin it comes out of, its upper edge this far off the web
@@ -126,6 +127,18 @@ def tuck(foot, skin, sd):
     from ..form import grad
     V = foot['V']; n = unit(grad(sd, V)); d = seat(skin, V, n, TUCK_DEEP); h = -d; up = np.resize(foot['rise'], len(V)); free = (d != 0) * (1 - ease((up - 0.55) / 0.25)); x = ease((h / LIFT - TUCK[0]) / (TUCK[1] - TUCK[0]))
     foot['V'] = V + n * (free * (h * x + (np.minimum(h, 0) - 2 * LIFT) * (1 - x) - h))[:, None]; w = ((d != 0) * (1 - ease((h / LIFT - TUCK[0]) / TUCK_LIT)))[:, None]; foot['N'] = unit(foot['N'] * (1 - w) + n * w); return foot      # (and where it comes out it faces as the skin does: no line of light along it)
+
+
+def sheathe(fines):
+    """the rays of the back and belly fins inside their feet: each thins on its way down into the flesh, to a tenth of its thickness well before the back's skin, so none comes out
+    through the flesh or the skin below it: at every ray a dark speck stood on the line where the foot comes out of the back (24 Dec). Done to the sheets themselves, once the feet are built."""
+    for f in fines.values():
+        b = f.get('stand')
+        if not b: continue
+        V = f['V'] = np.array(f['V'], float); nc, rows = f['cols'], f['rows']; n = nc * rows; T, uv = np.asarray(f['T'], float), np.asarray(f['UV'], float)[:, 0]; g, t = V[:n].reshape(rows, nc, 3), T[:n].reshape(rows, nc); rod = np.arange(n, len(V))
+        c = np.clip((uv[rod] - uv[0]) / (uv[nc - 1] - uv[0]) * (nc - 1), 0, nc - 1); i = np.round(c).astype(int); mid = np.array([np.interp(a, t[:, j], g[:, j, 2]) for a, j in zip(T[rod], i)]); s = 0.1 + 0.9 * ease((T[rod] / np.maximum(b['edge'][i], 1e-9) - 1 + SHEATH) / (SHEATH + 0.25))
+        V[rod, 2] = mid + (V[rod, 2] - mid) * s
+    return fines
 
 
 def build(cards, fines, form, skin=None):

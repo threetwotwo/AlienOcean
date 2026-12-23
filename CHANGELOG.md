@@ -7,7 +7,9 @@ day the milestone was reached.
 ## A fin's foot comes out of the skin once (24 Dec, fish thread)
 - Over a fifth to a quarter of every fin's foot the flesh and the drawn body lay in one another, a tenth of a millimetre apart, and showed in patches: a light line along the back fin, a crumpled bright bit at the front of the trevally's side fin.
 - Maker (`fin_foot.tuck`): what stands less than a hair over the drawn skin goes under it, so the foot comes out of the skin at an angle, along one line, and faces as the skin does there. Every foot, every species. Now about a hundredth of a foot lies in the skin.
-- Test: `tests/test_tail_foot.py`, planted with the old foot.
+- Maker (`fin_foot.sheathe`): the rays of the back and belly fins thin toward their root inside the flesh, like the bone in its sheath. At full thickness each one poked out as a dark speck on the line where the foot leaves the back.
+- Game (`creature_school.gdshader` `flesh_body`, `creature_school_mesh.flesh_like`): the skin on a fin's foot takes the light as the body's skin does, whatever the fins are. A trevally's fins are pigment and its side is silver, and the foot was lit as the fins: the sand's bounce came up warm on it, and it stood mauve beside a blue flank painted the very same.
+- Tests: `tests/test_tail_foot.py`, planted with the old foot and the old rays; `test_school.gd` S46, planted with the fins' own light and with a light value nobody has named.
 - In the game: snapper r12_dec24, trevally r13_dec24, clownfish r10_dec24.
 
 ## The tail grows out of its stalk (24 Dec, fish thread)
