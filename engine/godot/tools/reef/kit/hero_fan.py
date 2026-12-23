@@ -12,9 +12,9 @@ from scipy.spatial import Voronoi, cKDTree
 import coral_kit as K, hero_staghorn as H
 
 STEP = .010      # growth step (m)
-# W half width, T height, mesh = free water between twigs, tw = half width of a twig, cup = how far the sides bend to the current (share of W), h = skin grid, closed = share of the net's cross ties that grow shut (1), ease = how far a branch straightens (8), seed
+# W half width, T height, mesh = free water between twigs, tw = half width of a twig, cup = how far the sides bend to the current (share of W), h = skin grid, closed = share of the net's cross ties that grow shut (1), fine = how much thinner the rim's twigs are (.34), ease = how far a branch straightens (8), seed
 SHAPES = {"a": dict(W=.46, T=.92, mesh=.047, tw=.0054, cup=.22, h=.0030, seed=3), "b": dict(W=.40, T=.74, mesh=.047, tw=.0054, cup=.28, h=.0030, seed=12), "big": dict(W=.95, T=1.95, mesh=.072, tw=.0068, cup=.20, h=.0038, seed=7),
-          "c": dict(W=.48, T=.90, mesh=.036, tw=.0041, cup=.24, h=.0028, seed=21, closed=.22, ease=22)}      # c: a whip-like fan, many thin branches and few closed openings
+          "c": dict(W=.48, T=.90, mesh=.036, tw=.0050, cup=.24, h=.0028, seed=21, closed=.22, ease=22, fine=.12)}      # c: a whip-like fan, many thin branches and few closed openings
 WAYS = {"rose": ("#ae34a4", "#ee64d2", "#ffb8ee"), "orange": ("#c24a2c", "#fb8a3c", "#ffd08c"), "red": ("#8a1622", "#c8222f", "#ee6a58"), "violet": ("#8f66d6", "#c4a2ff", "#f0e4ff")}
 
 def grow(W, T, mesh, seed, out=0.):      # out = how much further a coarse net reaches, so its outer twigs stand on the same rim
@@ -64,7 +64,7 @@ def build(shape, way="rose", seat="t0", coarse=1):      # seat t90: on a wall fa
     k = np.flatnonzero((main >= 0) & (par >= 0) & ~drop); P = P.copy()
     for _ in range(o.get("ease", 8)): P[k] = .5 * P[k] + .25 * (P[par[k]] + P[main[k]])
     tilt = int(seat[1:]); up = K.tip(tilt)[:, 1]; lines = []    # the twigs' own lines, for the far levels (hero_far.py)
-    r = np.clip(TWIG * (load / .14) ** .42, TWIG, .024 * (T / .9) ** .5) * (1 - .34 * np.exp(-top / (.10 * T)));      # finest at the rim
+    r = np.clip(TWIG * (load / .14) ** .42, TWIG, .024 * (T / .9) ** .5) * (1 - o.get("fine", .34) * np.exp(-top / (.10 * T)));      # finest at the rim
     Q = bend(P); TR = K.tip(tilt * .68)
     if tilt:      # what would touch the wall never grew
         Q = Q @ TR.T; drop = drop.copy()
