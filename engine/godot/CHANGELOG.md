@@ -8,6 +8,8 @@
   changes on screen when a patch takes over. By a count over 3,000 random views: 47 draws and up to 139. A patch falls apart again while something swims in it. From 16 m on a leaf is two straight pieces (4 triangles for 6), within 3 pixels of its curve.
 - After each load the game asked for every outer leaf whether a rock or a coral is in its reach: 17 s of work in slices of 1.5 ms, minutes on end, and the answer was no each time. The bed file now says so ("clear", grow_meadow.py --clear)
   and test_grass_in_level.gd L3 holds it to that: every outer leaf, every way the swell turns it, against every solid in the lagoon (planted fault: a post in the thick of a meadow). 0.4 s of work is left.
+- Grass and grown reef together want 4,415 places in the engine's buffer for values that belong to one drawn piece (a square's place in the leaves' memory, a colony's detail window); it holds 4,096 unless told otherwise, so since layout 0.5.1
+  the last ones made read theirs from nowhere. project.godot now sets aside 16,384 (4 MB), and test_grass_in_level.gd L4 counts them (planted fault: small).
 - On a slow machine a bed that does ask could go on without an end: when a tick's time was up before the first question, nothing was asked. Each tick now gets at least one step further (test_meadow_beds.gd B6 with no time at all).
 
 ## 0.6.0-dev (22 Dec 2026, seagrass): the bed keeps its full body right up to the front
