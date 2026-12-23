@@ -12213,63 +12213,105 @@
    "path": "engine/godot/assets/creatures/lantern_sponge/a.glb",
    "md5": "265a625e80e204519a05fce4a19fab3c",
    "bytes": 389296,
-   "store": "project files assets/creatures/lantern_sponge/v1_dec23/",
+   "store": "project files assets/creatures/lantern_sponge/v2_dec23/",
    "built_by": "creatures/cave/cave_life.py"
   },
   {
    "path": "engine/godot/assets/creatures/lantern_sponge/a_LOD1.glb",
    "md5": "4335cd270bd7184ac6ac9864836d56b8",
    "bytes": 52348,
-   "store": "project files assets/creatures/lantern_sponge/v1_dec23/",
+   "store": "project files assets/creatures/lantern_sponge/v2_dec23/",
    "built_by": "creatures/cave/cave_life.py"
   },
   {
    "path": "engine/godot/assets/creatures/lantern_sponge/a_LOD2.glb",
    "md5": "fb12e3b3b47704156a5ea42dbd271354",
    "bytes": 11836,
-   "store": "project files assets/creatures/lantern_sponge/v1_dec23/",
+   "store": "project files assets/creatures/lantern_sponge/v2_dec23/",
    "built_by": "creatures/cave/cave_life.py"
   },
   {
    "path": "engine/godot/assets/creatures/lantern_sponge/b.glb",
    "md5": "2a2a878868f5f4223e0b896acc06a89c",
    "bytes": 389340,
-   "store": "project files assets/creatures/lantern_sponge/v1_dec23/",
+   "store": "project files assets/creatures/lantern_sponge/v2_dec23/",
    "built_by": "creatures/cave/cave_life.py"
   },
   {
    "path": "engine/godot/assets/creatures/lantern_sponge/b_LOD1.glb",
    "md5": "c3c3b044d934db0fe754880a1a1f172a",
    "bytes": 52344,
-   "store": "project files assets/creatures/lantern_sponge/v1_dec23/",
+   "store": "project files assets/creatures/lantern_sponge/v2_dec23/",
    "built_by": "creatures/cave/cave_life.py"
   },
   {
    "path": "engine/godot/assets/creatures/lantern_sponge/b_LOD2.glb",
    "md5": "849dedf9c64531dde2344b5b17a4023c",
    "bytes": 11836,
-   "store": "project files assets/creatures/lantern_sponge/v1_dec23/",
+   "store": "project files assets/creatures/lantern_sponge/v2_dec23/",
    "built_by": "creatures/cave/cave_life.py"
   },
   {
    "path": "engine/godot/assets/creatures/lantern_sponge/c.glb",
    "md5": "9860fcada7aac5fd0bddf1033c0b13d0",
    "bytes": 389368,
-   "store": "project files assets/creatures/lantern_sponge/v1_dec23/",
+   "store": "project files assets/creatures/lantern_sponge/v2_dec23/",
    "built_by": "creatures/cave/cave_life.py"
   },
   {
    "path": "engine/godot/assets/creatures/lantern_sponge/c_LOD1.glb",
    "md5": "6f142bf8385feb90ab6a4671da16d702",
    "bytes": 52348,
-   "store": "project files assets/creatures/lantern_sponge/v1_dec23/",
+   "store": "project files assets/creatures/lantern_sponge/v2_dec23/",
    "built_by": "creatures/cave/cave_life.py"
   },
   {
    "path": "engine/godot/assets/creatures/lantern_sponge/c_LOD2.glb",
    "md5": "9bc544f2e344945bdc90ae184e71900f",
    "bytes": 11836,
-   "store": "project files assets/creatures/lantern_sponge/v1_dec23/",
+   "store": "project files assets/creatures/lantern_sponge/v2_dec23/",
+   "built_by": "creatures/cave/cave_life.py"
+  },
+  {
+   "path": "engine/godot/assets/creatures/comb_jelly/body.glb",
+   "md5": "3fed5c74058f464eb5ae07ace7b4959f",
+   "bytes": 174800,
+   "store": "project files assets/creatures/comb_jelly/v1_dec23/",
+   "built_by": "creatures/cave/cave_life.py"
+  },
+  {
+   "path": "engine/godot/assets/creatures/comb_jelly/body_LOD1.glb",
+   "md5": "2777482e978bcc75c62e95f6bec218a7",
+   "bytes": 47208,
+   "store": "project files assets/creatures/comb_jelly/v1_dec23/",
+   "built_by": "creatures/cave/cave_life.py"
+  },
+  {
+   "path": "engine/godot/assets/creatures/comb_jelly/body_LOD2.glb",
+   "md5": "6d1afe4d0a7a05b3835d75988f960287",
+   "bytes": 14296,
+   "store": "project files assets/creatures/comb_jelly/v1_dec23/",
+   "built_by": "creatures/cave/cave_life.py"
+  },
+  {
+   "path": "engine/godot/assets/creatures/nautilus/body.glb",
+   "md5": "9dcd4e3436c1bd3d6559cbb6c9fcc708",
+   "bytes": 3629136,
+   "store": "project files assets/creatures/nautilus/v1_dec23/",
+   "built_by": "creatures/cave/cave_life.py"
+  },
+  {
+   "path": "engine/godot/assets/creatures/nautilus/body_LOD1.glb",
+   "md5": "c7dea93341017d6c4f2b3b43ff069caf",
+   "bytes": 110200,
+   "store": "project files assets/creatures/nautilus/v1_dec23/",
+   "built_by": "creatures/cave/cave_life.py"
+  },
+  {
+   "path": "engine/godot/assets/creatures/nautilus/body_LOD2.glb",
+   "md5": "013d7a17fe0da15502511aa79c8c5eeb",
+   "bytes": 33996,
+   "store": "project files assets/creatures/nautilus/v1_dec23/",
    "built_by": "creatures/cave/cave_life.py"
   }
  ]
