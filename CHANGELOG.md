@@ -4,6 +4,9 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## A swim camera for clips (23 Dec, "Make the reef look good from anywhere")
+- engine/godot/tools/swim_film.gd (new, tool only): the lens swims a line through the running lagoon and saves the frames, so moving things are judged moving. First clip: 12 m from the garden's far side to an outer island, no jump in the picture where detail changes (project files plans/look/roam/joined_051/swim_outward.mp4).
+
 ## The sea's surface mirrors what is really under it (22 Dec, "Perfect the lagoon water and light")
 Gary 22:34Z: "What about the reflections are they physically correct too do they reflect what's underneath". They were not: fish and the girl were missing, and the reef was read from a height map seen from above.
 - A camera at the eye mirrored in the sea's level draws the water world, what swims in it too, and each ripple's own ray is followed into that picture (adapters/godot/sea_mirror.gd 0.2.0, sea_mirror_effect.gd, look/sea_mirror_post.glsl, look/sea_under.gdshader). On by default; AO_MIRROR_PLANAR=0 = the height map's mirror.
