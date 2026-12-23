@@ -4,6 +4,13 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## The garden's shade is open and its sand cream, under broad calm ripples (23 Dec, "Perfect the lagoon water and light")
+- Blind round 10 put the garden in Godot over Blender's, but both judges still named dark olive pockets in the left reef, grey-green sand and fine, busy ripples overhead. All cured with the level's own settings (world_dress/light/sunny_garden.json), no new code.
+- "fill" .2 -> .6: the sky's light in the shade had been held at a fifth to fight the grey veil. The veil is gone (PR 510), so the shade gets its blue sky back: the left reef's darkest go from L* 30-33 to 33-36, Blender's 41-43. "ev" .62 -> .52 keeps the bright things where they were.
+- "red" .5 -> .6, "cdom" .03 -> .0265: far sand no longer turns green before Blender's does. "film_blue" 1.16 -> 1.09: with more blue sky in the light the film needs less.
+- "wind" 5, "fetch" 150, "slick" 3: a breeze from 150 km of open sea, its finest ripples calmed: broad, simple shapes overhead. "net" .1 -> .35 gives the sand back some of the sun's pattern.
+- Found by drawing the light before the film three times (one setting changed each time) and mixing them offline; the game's own picture came out within 1 L* of the mix in 19 of 20 boxes.
+
 ## The reef seen from above the water stands once, in true turquoise (23 Dec, "Perfect the lagoon water and light")
 - Corals near the lens showed twice, with a line between, and lit sand read grey-green. Two causes. The sea's top looked for the bed with a bent ray in a picture drawn with straight ones. And light under water was drawn as a diver's eye sees it, neutral, also for an eye in the air.
 - Now each thing under water is drawn where its light really reaches an eye in the air (look/port_view.gdshaderinc 0.2.0, as in the aquarium), so the sea's top looks it up directly. Worst error of place 0.026 degrees, of a limit of 0.12. Reef cells and schools use it too.
