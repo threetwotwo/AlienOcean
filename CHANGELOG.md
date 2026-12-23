@@ -4,6 +4,10 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Louder faces, close up (24 Dec, faces thread)
+- An eye turns about 18 degrees instead of 11 (`EYE_GAZE` 0.15) and its iris narrows on that side, as a ball in a socket; the warp never folds. A mood takes the eyes along within a third of a second, and a fish at rest no longer stares at what is near.
+- Breath: throat 0.35 and gill covers 0.7 of their reach (were 0.25 and 0.55); slow breaths are deep, quick ones shallow. A hanging fish rocks more.
+- A warned-off rival sees a steadier body: the jerks go one way instead of whipping the tail from side to side.
 ## A reflection no longer wears the shade of what stands before the eye (23 Dec, "Perfect the lagoon water and light")
 - Found in the code by the thread "Make the moving picture clean". The contact shade (CORTAO) is worked out from the eye's picture, but every lit material asked for it at its own place on the screen, also when the water's mirror
   or the floor map drew it. There it got the shade of whatever stood at that place in the eye's view: dark patches in the reflection that slide as she turns, and sand that throws back too little light where a rock stood in view.

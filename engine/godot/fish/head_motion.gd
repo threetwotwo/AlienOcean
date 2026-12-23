@@ -19,8 +19,8 @@ const Acting := preload("res://fish/acting.gd")
 
 const ROWS := 5                       # the four levels + the shadow copy
 const BREATH_JAW := 0.2               # DEFAULT: share of the full gape the mouth opens at each breath of a calm fish (0.13 to 23 Dec: too small to see at arm's length)
-const BREATH_THROAT := 0.25           # DEFAULT: ... the throat's floor sinks by this share of its turn, a little after the mouth ...
-const BREATH_COVER := 0.55            # DEFAULT: ... and the covers swing out by this share of the full flare (0.3 to 23 Dec)
+const BREATH_THROAT := 0.35           # DEFAULT: ... the throat's floor sinks by this share of its turn, a little after the mouth ...
+const BREATH_COVER := 0.7            # DEFAULT: ... and the covers swing out by this share of the full flare (0.3, then 0.55 to 23 Dec: a slit a pixel wide at arm's length)
 const BREATH_LAG := 0.35              # DEFAULT (breaths): the covers follow the mouth: water in at the front, then out at the back
 
 const PULL_AT := 3.0                  # DEFAULT (1/s): the jaw muscle swells by 1 - exp(-rate / this) as the mouth shuts at `rate` gapes a second: whole at a bite, a hint at a breath
@@ -176,6 +176,8 @@ func look(i: int, to: Vector3) -> void:
 	if data.is_empty() or to.length_squared() < 1e-8: return
 	var d := to.normalized(); _held[i] = 1; _aim[i] = (Vector2(d.x, d.y) / GAZE_FAR).limit_length(1.0); _side[i] = clampf(d.z * 3.0, -1.0, 1.0)
 
+func glance_soon(i: int, s: float) -> void: _glance[i] = s
+
 func gaze_step(i: int, dt: float) -> void:
 	if _held[i] == 0:
 		_glance[i] -= dt; _side[i] = 0.0
@@ -275,7 +277,7 @@ func hold_acts() -> void: _next.fill(INF)
 ## Where fish i's drives stand: its breath, and the clip over it.
 func now(i: int) -> Color:
 	var a := maxf(sin(TAU * _br[i]), 0.0); var b := maxf(sin(TAU * (_br[i] - BREATH_LAG)), 0.0)      # one opening, then a rest
-	var m := maxf(sin(TAU * (_br[i] - 0.5 * BREATH_LAG)), 0.0); var c := Color(BREATH_JAW * a * a, BREATH_THROAT * m * m, BREATH_COVER * b * b, 0.0)
+	var m := maxf(sin(TAU * (_br[i] - 0.5 * BREATH_LAG)), 0.0); var c := Color(BREATH_JAW * a * a, BREATH_THROAT * m * m, BREATH_COVER * b * b, 0.0) * (clampf(pow(mood.ch(i, Acting.BREATH), -0.6), 0.7, 1.3) if mood.feels(i) != "" else 1.0)      # (slow breaths are deep, quick ones shallow)
 	if _clip[i] != "":
 		var d := drives(_clip[i], _t[i])
 		for j in 4: c[j] = c[j] * (1.0 - ease_(d[j] * 3.0)) + d[j] * _far[i]       # the act takes the breath's place
