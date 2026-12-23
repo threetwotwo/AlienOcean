@@ -4,6 +4,10 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## The garden key frame: 6 m of water, the snapper's own eye (23 Dec, key frame thread)
+- Blind judges missed the water's surface overhead: at 9 m it is seen through 20 m of water. At 6 m the game's own rippled surface shows; the reef's crest stays half a metre under it. world_dress/garden_keyframe.json depth 9 -> 6.
+- tools/keyframe_fish.py: the maker's newest snapper in the picture's poses (36 pieces), each eye with the frame its dome is drawn from; tools/keyframe_stage.gd gives those eyes the dome and its mirrored light, as in a school.
+
 ## Reef: shade givers, no corals under the sand, rounder tube sponges (23 Dec, reef thread)
 - tools/reef/garden_reef.py `shade` (0 = none and the reef exactly as before, 1 = every good place at the spacing tables keep in nature): table corals along the edges of paths and clearings, where their noon shade falls on the reef's front and not on open sand. `sun` = the level's own sun; crowns level, clear of hand-placed corals, 2.2 m of open water kept. `onto=<rows>` adds them to a grown reef and moves nothing else.
 - `want` = places the level's author marks to lie in shade (point and radius): the grower looks up-sun from each for a natural seat, on a small stone head where the ground is too low (`stands` in the rows file), and says so when there is none. `view` = framed views that no crown or stem may enter. Sea fans, anemones and every other single coral over 0.6 m are never taken out to make room.
