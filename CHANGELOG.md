@@ -5,12 +5,13 @@ Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory inde
 day the milestone was reached.
 
 ## Reef: larger families from afar, rounder soft corals, lighter near shadows (23 Dec, reef thread)
-- Rock seen from more than 5 m (the arch, the far wall): gaps are closed from the edge of the family beside them and a colony there has a least width, so no lone specks that read as dirt (tools/reef/garden_reef.py 0.2.0: `speck`, `speck_from`, `touch`, `near_g`). 12,788 corals, was 17,191.
+- Rock seen from more than 5 m (the arch, the far wall): gaps are closed from the edge of the family beside them and a colony there has a least width, so no lone specks that read as dirt (tools/reef/garden_reef.py 0.2.0: `speck`, `speck_from`, `touch`, `near_g`). 12,789 corals, was 17,191.
 - Kit lib_garden4: soft corals have round heads, pale tips and deep stems; ochre tiers have a warmer foot; four new colours (petal, mauve, salmon, grape) and tools/reef/kit/drift.py, which sorts a soft coral bed into drifts of neighbouring tones. A far level never has more than 3/4 of the triangles of the level before it.
 - A small colony at levels 0 to 2 throws the shadow of level 3 (reef_cell.gd _light_copy).
 - tools/reef/build_cells.py: build_cells.gd with one process a cell.
 - Fixed: kf_brain_2_v113 (the near left coral head) was in the layout and not in assets.lock.json, so a clean checkout drew nothing there. test_lagoon_reef R0b now checks every placed piece.
 - Fixed: the bare slice's five test corals (brain, table, staghorn, finger, boulder) stood loose on open sand inside the garden. A layout's new "clears" names the pieces of the bare slice it replaces (game_root.gd _load_pieces; test_v8_default D5).
+- A coral library is one file in the store: tools/fetch_assets.py unpacks a .tar named by "store" (one lock line and md5 a file, as before). lib_garden4 = 1 file instead of 603.
 - Supersedes: store reef/cells_lagoon_v8_v114, reef/lib_garden3.
 
 ## Lantern sponge, and soft corals lit from the sand (23 Dec, key frame thread)
