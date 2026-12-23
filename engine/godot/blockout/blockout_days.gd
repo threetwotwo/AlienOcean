@@ -82,7 +82,10 @@ func _bring_big(id: String, r: Dictionary, surface_y: float, height: Callable, l
 	var n; var b = Comer.new(); var q: Dictionary = r.get("params", {}).duplicate(true)
 	if r.has("temper"): q.temper = r.temper
 	b.born(q, height, L.solids, surface_y, int(r.get("who", 1))); b.name = r.label; b.trust = clampf((float(days.who[id].her) - 0.2) / 0.65, 0.0, 1.0)
-	if id == "turtle": n = preload("res://blockout/blockout_visitor.gd").new(); n.species = "turtle"; n.label = r.label; n.scale_k = float(r.get("scale", 1.0)); n.brain = b
+	if id == "turtle":
+		n = preload("res://blockout/blockout_visitor.gd").new(); n.species = "turtle"; n.label = r.label; n.scale_k = float(r.get("scale", 1.0)); n.brain = b
+		n.ready.connect(func():
+			for m in n.find_children("*", "MeshInstance3D", true, false): if m.material_override is ShaderMaterial: m.material_override.set_shader_parameter("base", Color(0.42, 0.52, 0.32)))
 	else: n = preload("res://blockout/blockout_comer.gd").new(); n.brain = b; n.look = r; n.height = height; n.label = r.label; n.name = "Comer_" + id
 	days.take_over(id, true); big[id] = {"node": n, "brain": b, "at": "", "act": "", "seen": -1, "calm": 0.0}; nodes.append(n); lives_node.comers.append(n)
 
@@ -102,7 +105,7 @@ func _big(dt: float) -> void:
 		var g: Dictionary = big[id]; var b = g.brain; var d: Dictionary = days.who[id]; var to: String = d.to if d.to != "" else d.at; var in_: bool = _is_here(to) and not (d.act == "breathes" and b.state == 0)      # away, it breathes where it is
 		if to != g.at or d.act != g.act:
 			var from: String = g.at if g.at != "" else d.home; g.at = to; g.act = d.act;
-			var p: Vector3 = days.places[to].pos if in_ else Vector3.INF
+			var p: Vector3 = days.places[to].pos + (Vector3.UP * 0.35 if to == "station" else Vector3.ZERO) if in_ else Vector3.INF      # its belly clear of the coral
 			if d.act == "breathes" and b.state != 0: p = b.pos      # it goes up where it is
 			b.go(d.act, p, face.get(to, Vector3(1, 0, 0)), _edge(id, from if in_ else to), L.her, to == "station"); d.coming = in_
 			if g.seen < 0:                      # the visit begins: it is where its day has got to, not on its way in

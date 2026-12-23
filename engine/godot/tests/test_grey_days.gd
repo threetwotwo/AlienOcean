@@ -29,7 +29,7 @@ func _pad(t: float):
 func _row() -> Array: var r := super._row(); r.append(_days().days.who.grouper.act); return r
 
 ## For films: while she looks into the old hole, the second camera shows her and the hole, not the grouper that has left it.
-var _eye_at := Vector3.ZERO
+var _eye_at := Vector3.ZERO; var _shown := ""
 func _near(d: float) -> void:
 	if "--view" in OS.get_cmdline_user_args(): 
 		super._near(d)
@@ -42,11 +42,16 @@ func _near(d: float) -> void:
 	lens.global_position = want; lens.look_at(p + o * 1.6 + Vector3.UP * 0.5)
 
 ## For films (--view station | hole | shark | turtle): the second camera stands by the cleaners, before the grouper's hole, or swims beside a big one.
-func _view(what: String, d: float) -> void:
+func _view(list: String, d: float) -> void:      # "turtle:168,station": from one to the next at that second
+	var what := ""
+	for q in list.split(","):
+		what = q.get_slice(":", 0)
+		if not ":" in q or g.clock.t < float(q.get_slice(":", 1)): break
+	if what != _shown: _shown = what; _eye_at = Vector3.ZERO
 	var L = _lives().lives; var gr = L.get_animal("grouper"); var at: Vector3; var want: Vector3
-	if what == "station": at = L.station + Vector3.DOWN * 0.1; want = at + Vector3(-3.0, 0.9, 5.2)
-	elif what == "hole": var f: Vector3 = gr.home_face; at = gr.home + f * 1.1 + Vector3.UP * 0.1; want = gr.home + f * 2.6 + f.cross(Vector3.UP) * 3.6 + Vector3.UP * 0.9
-	else: var b = _days().big[what].brain; at = b.body.back(b.length * 0.35); var f2: Vector3 = b.fwd; f2.y = 0.0; f2 = f2.normalized(); want = at + f2 * 1.2 + f2.cross(Vector3.UP) * 4.2 + Vector3.UP * 0.9
+	if what == "station": at = L.station + Vector3.DOWN * 0.1; want = at + Vector3(-2.0, 1.15, 3.9)
+	elif what == "hole": var f: Vector3 = gr.home_face; at = gr.home + f * 1.1 + Vector3.UP * 0.1; want = gr.home + f * 2.2 + f.cross(Vector3.UP) * 2.7 + Vector3.UP * 0.6
+	else: var b = _days().big[what].brain; at = b.body.back(b.length * 0.35) if b.state != 0 else L.station; var f2: Vector3 = b.fwd; f2.y = 0.0; f2 = f2.normalized(); want = at + f2 * 1.2 + f2.cross(Vector3.UP) * 4.2 + Vector3.UP * 0.9
 	want.y = maxf(want.y, Level.Kit.field_height(g.level.ground, want.x, want.z) + 0.6)
 	if _eye_at == Vector3.ZERO or _eye_at.distance_to(want) > 12.0: _eye_at = want; _la = at
 	_eye_at = _eye_at.lerp(want, 1.0 - exp(-1.2 * d)); _la = _la.lerp(at, 1.0 - exp(-3.0 * d)); lens.global_position = _eye_at; lens.look_at(_la)
