@@ -4,6 +4,9 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## The Mac speed session runs on battery too (24 Dec, 60 fps thread)
+- `run_mac_session.command` no longer waits for the charger (Gary's ask); it says how full the battery is. Low Power Mode must still be off, because it slows the graphics. machine.txt keeps saying which it was.
+
 ## Two reef tests no longer hang the nightly (24 Dec, 60 fps thread)
 - `test_reef_fine_pick.gd` and `test_reef_mirror_copy.gd` asked for the coral library of 23 Dec morning, which is no longer kept: every cell failed on every frame and the test never ended. Both now take the reef the game itself uses (`TestLevel.DEFAULT_REEF_DIR`, `DEFAULT_REEF_LIB`), so they follow the next library by themselves; without one they say FAIL and stop.
 
