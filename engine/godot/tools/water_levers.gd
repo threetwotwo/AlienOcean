@@ -1,6 +1,6 @@
 ## The water's and light's levers by short name, for the lab tools (tools/water_lab.gd = the game's own cameras, tools/look_box.gd = a stand-in
 ## reef that loads in a minute). A lever is one of the names below or any global shader uniform (float).
-##   distance: far tint scat silt glow cdom red exact      surface from below: ufar unear uedge ufold ulp ucalm ufac mirror mk calm wind      shafts: wide shade
+##   distance: far tint scat silt clear glow cdom red exact      surface from below: ufar unear uedge ufold ulp ucalm ufac mirror mk calm wind      shafts: wide shade
 ##   light on things: reef (own bounce, 0 = SDFGI + SSIL) rwat rred (the water's part in it, red given back) gi ssil aor aos sunlin evart
 extends RefCounted
 class_name WaterLevers
@@ -71,7 +71,8 @@ func read(k: String) -> float:
 		"gfilm": return WorldRoot.of_level("film", WorldRoot.LOOK_FILM)
 		"gev": return WorldRoot.of_level("film_ev", WorldRoot.LOOK_FILM_EV)
 		"veil": return WorldRoot.of_level("veil", WorldRoot.VEIL)
-		"gcon": return wr.agx_fx.film_con
+		"gcon": return WorldRoot.of_level("film_contrast", WorldRoot.LOOK_FILM_CON)
+		"clear": return WorldRoot.of_level("clear", WorldRoot.CLEAR_M)
 		"gsat": return WorldRoot.of_level("film_strength", WorldRoot.LOOK_FILM_SAT)
 		"warm": return WorldRoot.of_level("warmth", WorldRoot.SUNNY_WARM)
 		"bwarm": return WorldRoot.of_level("bounce", WorldRoot.BOUNCE_WARM)
@@ -131,7 +132,8 @@ func put(k: String, v: float) -> void:
 		"gfilm": WorldRoot.LOOK_FILM = v; WorldRoot.level_water.erase("film")
 		"gev": WorldRoot.LOOK_FILM_EV = v; WorldRoot.level_water.erase("film_ev")
 		"veil": WorldRoot.VEIL = v; WorldRoot.level_water.erase("veil")
-		"gcon": wr.agx_fx.film_con = v
+		"gcon": WorldRoot.LOOK_FILM_CON = v; WorldRoot.level_water.erase("film_contrast")
+		"clear": WorldRoot.CLEAR_M = v; WorldRoot.level_water.erase("clear")
 		"gsat": WorldRoot.LOOK_FILM_SAT = v; WorldRoot.level_water.erase("film_strength")
 		"warm": WorldRoot.SUNNY_WARM = v; WorldRoot.level_water.erase("warmth")
 		"bwarm": WorldRoot.BOUNCE_WARM = v; WorldRoot.level_water.erase("bounce")
