@@ -156,7 +156,7 @@ CLIMB = 0.85                # DEFAULT: over a fin that lies along the flank the 
 PAIR_FILLET = 0.55          # DEFAULT: the round the skin makes from the flank onto the muscle, x how high it climbs
 Q2 = np.r_[0, 0.08, 0.18, 0.3, 0.43, 0.56, 0.69, 0.81, 0.91, 1.0]      # rows, share of the way
 TURN = np.radians([45, 68, 90, 112, 135])      # DEFAULT: past the first and the last ray it runs round the fin's edge onto the inner side: one closed collar
-INNER = 0.3                 # DEFAULT: the inner side has paint of its own as far as this share of the rays from the first and the last
+INNER = np.array([0.2, 1.0, 0.2])      # DEFAULT: how much a step along, up and out of the flank counts when the inner side looks for its paint on the outer one
 RELAX = 30                  # DEFAULT: rounds of that
 EVEN = 0.06                 # DEFAULT: ... its lower edge is run even over this share of the rays
 TURN_IN = np.radians(28), 0.3                  # DEFAULT: ... and begins to turn this far over this share of the rays before it, so no ridge stands at the last ray
@@ -242,10 +242,12 @@ def _pair(name, card, fine, form):
     look = onto((V * lies + (S0[:, None] * (1 - y) + onto(E[c])[:, None] * y) * (1 - lies)).reshape(-1, 3)); T = Q2[None] * edge[c][:, None]; v0, v1 = uv[..., 1].min(), uv[..., 1].max(); u = uv[0, c, 0][:, None]
     # its place on the fin's map: at its upper edge every column at its own ray, at its lower edge spread over the map's whole width, so the stations round the first and the last ray have
     # paint of their own (all on one line of texels, a stripe that runs over the first ray broke off there); the inner side reads what the outer does
-    m = nc + 2 * len(TURN); far = np.r_[0, np.cumsum(np.linalg.norm(np.diff(S0[:m], axis=0), axis=1))]; far = uv[0, 0, 0] + far / far[-1] * (uv[0, -1, 0] - uv[0, 0, 0]); back = np.r_[m - len(TURN) - 1:len(TURN) - 1:-1, 0]
+    m = nc + 2 * len(TURN); far = np.r_[0, np.cumsum(np.linalg.norm(np.diff(S0[:m], axis=0), axis=1))]; far = uv[0, 0, 0] + far / far[-1] * (uv[0, -1, 0] - uv[0, 0, 0])
     from scipy.spatial import cKDTree
-    e = np.clip(np.minimum(c[m:], nc - 1 - c[m:]) / (INNER * (nc - 1)), 0, 1); far = np.r_[far, ease(e) * far[back] + (1 - ease(e)) * far[cKDTree(S0[:m]).query(S0[m:])[1]]][:, None]      # (but past the first and the last ray the inner side shows over the
-    # fin's edge, and there it reads what is painted next to it: a splinter of the snapper's blue stripe stood on its yellow back)
+    # and at its lower edge the inner side reads what is painted on the outer one next to it, above all as far up the flank as it stands itself: a coat changes up a flank far more than along
+    # it. It read the outer side's paint ray by ray, and there the same ray starts lower: over the trevally's side fin, where one looks down behind it, the belly's pale silver stood as a
+    # knob on the blue flank (23 Dec)
+    q = S0 * INNER; far = np.r_[far, far[cKDTree(q[:m]).query(q[m:])[1]]]; far[m:] = gaussian_filter1d(far, 2, mode='nearest')[m:]; far[-1] = far[0]; far = far[:, None]
     UV = np.stack([far * (1 - Q2) + u * Q2, v0 + T * (v1 - v0)], -1)
     co = c * (M - 1) / (nc - 1); ru = np.linspace(0, R - 1, rows); hold = np.repeat(ease(Q2)[None], len(c), 0); cc = np.repeat(co[:, None], k, 1).ravel(); rr = np.repeat(np.array([np.interp(edge[i], t[:, i], ru) for i in c])[:, None], k, 1).ravel()
     S = diags((1 - hold).ravel()) @ _shares(cc, np.zeros(len(cc)), R, M) + diags(hold.ravel()) @ _shares(cc, rr, R, M)
