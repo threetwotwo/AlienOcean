@@ -19,7 +19,7 @@ def get(d, path, default=None, need=True, where=''):
     return cur
 MOUTH_LINING = '#cdb4ae'  # DEFAULT: the mouth's lining where a record has no paint.mouth: pale, faintly pink mucosa. The one reading we have (Lutjanus analis,
                      # snapper record paint.mouth #a99fa5) is a near-neutral pale pinkish grey at 0.8 of the chin's lightness; the default is a little lighter and warmer
-GILL_FILAMENT = '#ad3f3f'  # DEFAULT: gill filaments (blood in the lamellae), where a record has no paint.gill
+GILL_FILAMENT = '#c4352f'  # DEFAULT: gill filaments (blood in the lamellae), where a record has no paint.gill
 TOOTH = '#c9bfa3'          # DEFAULT: tooth ivory where a record has teeth and no paint.teeth (the records' own family estimate)
 LIP_H = 0.12         # DEFAULT: lip height off the mouth line as a share of the mouth's length, when the record has neither lips.thick nor lips.lipR
 LIP_TAPER = 0.7      # DEFAULT: a lip's height at the mouth corner as a share of its height at the tip (old cage LIPS_TAPER), when the record gives one height
@@ -549,6 +549,9 @@ def adapt(path, style=None):
     if out['paint']['grown']: P('coat marks (grown)', 'record.paint.marks kind grown: Paint r11 grow_rd.js (Gray-Scott on the skin), coat/grown.py')
     P('coat ground', 'record.paint.ground back/belly cells (paint.js v26 cell optics) + shade L*, countershade line + soft; skin.type silvery = '
       'mirror flank; back.lab / belly.lab (measured) win over the cells; irid = blue iridophore layer')
+    if isinstance(R.get('light_organ'), dict):       # (light_organ.py) a flashlight fish's lamp under the eye
+        LO = R['light_organ']; out['light_organ'] = dict(outline=(np.asarray(LO['outline'], float) * f).tolist(), proud=float(LO.get('proud', 0.4)) * f, lab=list(LO.get('lab') or [90, 0, 10]), glow=str(LO.get('glow', '#5fe0ff')))
+        P('light organ', 'record.light_organ: ' + str(LO.get('_origin', ''))[:120])
     out['bones'] = int(min(get(D, 'body.motion.bones', 8, need=False), 10)) if get(D, 'body.motion.bones', None, need=False) else 8
     style = {**{k_: v for k_, v in (R.get('style') or {}).items() if k_[0] != '_'}, **(style or {})}      # record.style: the art direction a species always carries (the snapper's friendlier mouth, smile); the call's own knobs win
     if style: stylize(out, style, P)
@@ -564,7 +567,7 @@ def adapt(path, style=None):
     return out
 
 
-STYLE_KNOBS = ('eye', 'mouth', 'girth', 'smile')
+STYLE_KNOBS = ('eye', 'mouth', 'girth', 'smile', 'hue_deg')
 
 
 SMILE_CURL = 0.08     # DEFAULT: at a whole smile the corner stands this share of the mouth's length above the straightened line

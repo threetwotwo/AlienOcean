@@ -75,20 +75,24 @@ varying float cl_bl;
 varying vec3 cl_n;
 varying vec4 cl_mir;
 // the sand's radiance as seen from depth z looking along d (d.y < 0) and the water between: the view quad's own model
+// under a roof of rock (WorldRoot.roof_light, 1 = open water) no noon sun lies on the sand below: its bounce goes down with the sky's light.
+// Without this a fish in a dark cave was lit from below as over the lagoon's sand, a pale belly at white (23 Dec, flashlight fish)
+global uniform float water_roof;
 vec3 creature_seen_floor(vec3 d, float z) {
 	float L = w_floor_dist(d, z);
 	if (L < 0.0) return w_glow(d, z, 1e4);
-	return w_floor_nits() * exp(-w_c_obj() * L) + w_glow(d, z, L);
+	return w_floor_nits_by(water_bounce_tint) * exp(-w_c_obj() * L) + w_glow(d, z, L);
 }
 // the water's light on a surface at depth z with up = 0.5 + 0.5 n.y as w_fill, the bounce from below veiled (cl_veil_bounce)
 vec3 creature_fill_veiled(float z, float up) {
 	vec3 f = w_fill(z, up);
 	float H = max(water_eye_floor > 0.0 ? max(water_eye_floor, water_y - water_floor_y) : water_y - water_floor_y, 0.05);   // as w_fill
-	vec3 eu_raw = (water_es0 * w_Td(H) + water_ek0 * water_sky_hue * w_Tu(H)) * water_sand.rgb * w_Tu_ratio(max(H, z), z);
+	vec3 eu_raw = (water_es0 * water_bounce_tint * w_Td(H) + water_ek0 * water_sky_hue * w_Tu(H)) * water_sand.rgb * w_Tu_ratio(max(H, z), z);
 	vec3 eu_v = PI * creature_seen_floor(normalize(vec3(0.35, -1.0, 0.0)), z);   // the lower hemisphere's mean ray (~70 deg down)
 	// only the sand's part of the fill changes; the deep water's upwelling past the floor (w_fill's eu_deep) stays
 	float k = cl_veil_bounce * (1.0 - smoothstep(H, H + 10.0, z));
-	return max(f + (eu_v - eu_raw) * k * (1.0 - up) / PI, vec3(1e-9));
+	vec3 sky = water_ek0 * water_sky_hue * w_Tu(z) * up / PI;      // (dimmed by the roof already)
+	return max(sky + (f + (eu_v - eu_raw) * k * (1.0 - up) / PI - sky) * water_roof, vec3(1e-9));
 }
 vec3 creature_fill(vec3 wpos, vec3 wnormal) {
 	if (water_fill_ao < 0.5 || wpos.y >= water_y) return vec3(1.0);
@@ -111,7 +115,7 @@ vec3 creature_water_env(vec3 wpos, vec3 r) {
 	if (wpos.y >= water_y) return vec3(0.0);
 	float z = max(water_y - wpos.y, 0.0);
 	r = normalize(r);
-	if (r.y < -0.02) return creature_seen_floor(r, z);
+	if (r.y < -0.02) return creature_seen_floor(r, z) * water_roof;
 	vec3 lvl = w_glow(normalize(vec3(r.x, max(r.y, 0.0), r.z) + vec3(0.0, 1e-3, 0.0)), z, 1e4);
 	vec3 sky = water_ek0 * water_sky_hue * w_Tu(z) / (PI * 0.5625);
 	float win = smoothstep(0.62, 0.70, r.y);

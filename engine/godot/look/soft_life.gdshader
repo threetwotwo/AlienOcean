@@ -109,7 +109,7 @@ void fragment() {
 
 void light() {
 	float z = max(water_y - wpos.y, 0.0);
-	vec3 corr = w_Td(z) / w_Td(water_zref);
+	vec3 corr = w_Td(z) / w_Td(water_zref) * (LIGHT_IS_DIRECTIONAL ? water_lit_tint : vec3(1.0));   // the same warm sun as on sand and stone (sun_under)
 	float px = (PROJECTION_MATRIX[3][3] > 0.5 ? 1.0 : length(wpos - INV_VIEW_MATRIX[3].xyz)) * 2.0 / (abs(PROJECTION_MATRIX[1][1]) * VIEWPORT_SIZE.y);
 	float caus = caustic_sun(wpos, water_y - wpos.y, water_sun_w, px, TIME, caustic_strength);
 	if (!LIGHT_IS_DIRECTIONAL) { corr = w_lamp_k(wpos); caus = 1.0; }

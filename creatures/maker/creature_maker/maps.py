@@ -267,8 +267,10 @@ def fin_points(fins, out, FR=1024):
 JOIN_TAIL = 1.6      # DEFAULT, ESTIMATE: the tail fin's colour runs forward into the stalk's skin over this many stalk depths at the edge (photos: the
                      # scaled skin thins out over the ray bases and takes the fin's colour, no line)
 JOIN_PAIR = 0.3      # DEFAULT, ESTIMATE: a flank fin's colour runs into the skin round its root over this share of the root's length
+RAY_RISE = 0.28      # DEFAULT, ESTIMATE from photos: a ray's dark line and ridge come up to full over this share of the rays past the skin's line
 JOIN_FOOT = 0.2      # DEFAULT, ESTIMATE: and past the join the fin's own membrane is thick, not a film, thinning over this share of its rays (the ray
                      # bases and their muscle lie in it): a film there showed the water behind it beside the solid skin, a line of its own
+SKIN_OUT_PAIR = (1.6, 2.2)      # DEFAULT: ... x these on a side fin or pelvic, whose base is flesh (share of the rays, most)
 SKIN_OUT_MAX = 0.018     # DEFAULT (SL): the skin's colour runs out on to a fin no further than this
 JOIN_MIN = 0.010     # DEFAULT, ESTIMATE (SL): and a back or belly fin's along its base; no fin's join is shorter (a small pelvic fin's was three texels, a line again)
 
@@ -281,6 +283,17 @@ def fin_exit(fins, nm, out, form, FR):
     Q, (r, c) = fp[2], fp[3]; v = np.asarray(fd['UV'], float)[:, 1]; t = ((r + 0.5) / FR - v.min()) / max(np.ptp(v), 1e-9)
     k = np.nonzero(t < 0.9)[0]; k = k[np.asarray(form.sd_full(Q[k], cleft=False)) > 0]; k = k[np.lexsort((t[k], c[k]))]; k = k[np.unique(c[k], return_index=True)[1]]
     return Q[k], r[k], c[k], t[k]
+
+
+def foot_read(lin, nrm, r, c, t, rr, gaps):
+    """how much of a fin's rays shows where it leaves the skin, as a share of what shows at mid length (JN1): dark lines in the colour, ridges
+    in the relief. Read off the finished atlas over the first texels past the line, against the same columns half way up."""
+    from scipy.ndimage import gaussian_filter1d
+    H = len(rr); lo = np.clip(r + 2, rr[0], rr[-1]); mid = np.full(len(c), rr[0] + H // 2)
+    def lines(at):
+        L = np.mean([lin[np.clip(at + k, 0, len(lin) - 1), c].mean(-1) for k in range(3)], 0); return float(np.std(L / np.maximum(gaussian_filter1d(L, len(c) / gaps, mode='nearest'), 1e-4)))
+    def ridges(at): return float(np.mean([np.abs(nrm[np.clip(at + k, 0, len(nrm) - 1), c, 0]).mean() for k in range(3)]))
+    return dict(lines=round(lines(lo), 4), lines_mid=round(lines(mid), 4), **({} if nrm is None else dict(ridges=round(ridges(lo), 4), ridges_mid=round(ridges(mid), 4))))
 
 
 def join_coat(col, metal, rough, P, fins, out, form, fin_rough, marks=None, ground=None, skin_out=0.0):
@@ -298,6 +311,7 @@ def join_coat(col, metal, rough, P, fins, out, form, fin_rough, marks=None, grou
     lin = np.where(fb <= 0.04045, fb / 12.92, ((fb + 0.055) / 1.055) ** 2.4)
     col, metal, rough = np.array(col, float), np.array(metal, float), np.array(rough, float); J = np.zeros(len(P)); st = {}; gr = np.array(col if ground is None else ground, float); free = 1 - np.clip(np.zeros(len(P)) if marks is None else marks, 0, 1)
     orm = np.stack([np.ones((FR, FR)), np.full((FR, FR), float(fin_rough)), np.zeros((FR, FR))], -1)
+    fn = os.path.join(out, 'fin_normal.png'); nrm = np.asarray(Image.open(fn).convert('RGB'), float)[::-1] / 127.5 - 1 if skin_out and os.path.exists(fn) else None
     for nm in fins:
         ex = fin_exit(fins, nm, out, form, FR)
         if ex is None or not len(ex[0]): continue
@@ -306,11 +320,19 @@ def join_coat(col, metal, rough, P, fins, out, form, fin_rough, marks=None, grou
             uv = np.asarray(fins[nm]['UV'], float); (u0, v0), (u1, v1) = uv.min(0), uv.max(0); cc = np.arange(int(np.ceil(u0 * FR - 0.5)), int(np.ceil(u1 * FR - 0.5))); rr = np.arange(int(np.ceil(v0 * FR - 0.5)), int(np.ceil(v1 * FR - 0.5)))
             q = np.clip(1 - (((rr + 0.5) / FR - v0)[:, None] / (v1 - v0) - np.interp(cc, c, t)[None]) / JOIN_FOOT, 0, 1); q = q * q * (3 - 2 * q)
             A = rgba[np.ix_(rr, cc, [3])][..., 0]; rgba[np.ix_(rr, cc, [3])] = np.where(A > 0.25, A + (1 - A) * q, A)[..., None]
+            # ... and its rays rise out of that foot: thick flesh lies over their heads. Drawn at full strength from the first texel, dark lines and
+            # ridges began at one straight cut on the skin (Gary, 23 Dec: "the root bases of the fins"; the skin sheath that hid it went on 12 Dec)
+            if skin_out and not banded:
+                q = np.clip(1 - (((rr + 0.5) / FR - v0)[:, None] / (v1 - v0) - np.interp(cc, c, t)[None]) / RAY_RISE, 0, 1); q = (q * q * (3 - 2 * q))[..., None]; ix = np.ix_(rr, cc)
+                nr_ = max(int(fins[nm]['rays']) - 1, 1); film = gaussian_filter1d(lin[ix], len(cc) / nr_, axis=1, mode='nearest'); lin[ix] = lin[ix] * (1 - q) + film * q
+                rgba[np.ix_(rr, cc, [0, 1, 2])] = np.where(lin[ix] <= 0.0031308, 12.92 * lin[ix], 1.055 * np.clip(lin[ix], 0, 1) ** (1 / 2.4) - 0.055)
+                if nrm is not None: n_ = nrm[ix] * (1 - q) + np.array([0.0, 0.0, 1.0]) * q; nrm[ix] = n_ / np.maximum(np.linalg.norm(n_, axis=-1, keepdims=True), 1e-9)
         # the fin's ground along its foot, not the mark that happens to sit on the line (a spot there ran up the stalk as a white wedge)
         if skin_out and nm != 'caudal' and nm[-2:] != '_R':
-            _, ks = cKDTree(P).query(Q, k=12); cs = np.stack([np.interp(cc, c, gaussian_filter1d(gr[ks].mean(1)[:, m_], max(0.03 * len(c), 1.0), mode='nearest')) for m_ in range(3)], -1)
+            pair_ = nm[-2:] == '_L'      # (a side fin's fleshy base is skin, stripes and all: in the ground's yellow it lay on the snapper's blue stripe as a cut edge, 23 Dec)
+            _, ks = cKDTree(P).query(Q, k=12); cs = np.stack([np.interp(cc, c, gaussian_filter1d((col if pair_ else gr)[ks].mean(1)[:, m_], max(0.03 * len(c), 1.0), mode='nearest')) for m_ in range(3)], -1)
             # (a share of the rays, but no wider than SKIN_OUT_MAX: on a sickle fin a quarter of the body long the share alone was a pale stump, trevally 22 Dec)
-            F_ = np.asarray(fins[nm]['V'], float); o_ = np.argsort(uv[:, 1]); m_ = max(3, len(o_) // 20); ray = float(np.linalg.norm(F_[o_[-m_:]][:, None] - F_[o_[:m_]][None], axis=-1).min(1).max()); so = min(skin_out, SKIN_OUT_MAX / max(ray, 1e-6))
+            F_ = np.asarray(fins[nm]['V'], float); o_ = np.argsort(uv[:, 1]); m_ = max(3, len(o_) // 20); ray = float(np.linalg.norm(F_[o_[-m_:]][:, None] - F_[o_[:m_]][None], axis=-1).min(1).max()); so = min(skin_out * (SKIN_OUT_PAIR[0] if pair_ else 1.0), SKIN_OUT_MAX * (SKIN_OUT_PAIR[1] if pair_ else 1.0) / max(ray, 1e-6))
             q = 1 - np.clip((((rr + 0.5) / FR - v0)[:, None] / (v1 - v0) - np.interp(cc, c, t)[None]) / so, 0, 1); q = (q * q * (3 - 2 * q))[..., None]
             # ... and its silver and gloss: matte paint of the flank's own colour beside a mirror of blue water was a white block (trevally, 22 Dec)
             for m_, v_ in ((1, rough), (2, metal)): a_ = orm[np.ix_(rr, cc, [m_])]; orm[np.ix_(rr, cc, [m_])] = a_ * (1 - q) + np.interp(cc, c, gaussian_filter1d(v_[ks].mean(1), max(0.03 * len(c), 1.0), mode='nearest'))[None, :, None] * q
@@ -326,7 +348,9 @@ def join_coat(col, metal, rough, P, fins, out, form, fin_rough, marks=None, grou
         at = (d <= max(min(0.003, 0.2 * W), np.sort(d)[min(15, len(d) - 1)])); at = at & (free[near] > 0.8) if (at & (free[near] > 0.8)).sum() >= 8 else at; step = lambda: round(float(np.median(np.linalg.norm(lab_rows(col[near][at]) - lab_rows(cm[i][at]), axis=1))), 2)     # (against the ground the fin is drawn in at that place, its marks left out; the texels on the line itself: 0.003 SL out, a short join is already half back to the coat)
         was = step(); J[near] = np.maximum(J[near], w); turn = w[:, None] * (cf - gr[near]); gr[near] += turn; col[near] = np.clip(col[near] + free[near][:, None] * turn, 0, None);     # (the ground itself turns: the next fin's join, a pelvic's beside its twin, starts from it)
         metal[near] *= 1 - w ** 3; rough[near] = rough[near] * (1 - w) + fin_rough * w; st[nm] = dict(before=was, after=step(), read=bool(np.sort(d)[min(15, len(d) - 1)] <= 0.15 * W) and not banded)     # (read: the map has texels on the line, where the turn is whole; a 64 px proof map has none inside a short join)
+        if skin_out and nm[-2:] != '_R' and not banded: st[nm]['foot'] = foot_read(lin, nrm, r, c, t, rr, max(int(fins[nm]['rays']) - 1, 1))
     Image.fromarray((np.clip(rgba[::-1], 0, 1) * 255 + 0.5).astype(np.uint8), 'RGBA').save(os.path.join(out, 'fin_base.png'))
+    if nrm is not None: Image.fromarray((np.clip(nrm[::-1] * 0.5 + 0.5, 0, 1) * 255).astype(np.uint8)).save(fn)
     fo = os.path.join(out, 'fin_orm.png')
     if skin_out: Image.fromarray((np.clip(orm[::-1], 0, 1) * 255 + 0.5).astype(np.uint8)).save(fo)
     elif os.path.exists(fo): os.remove(fo)
