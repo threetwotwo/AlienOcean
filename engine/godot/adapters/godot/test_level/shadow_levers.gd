@@ -10,7 +10,8 @@
 ##   fish_once         (default on) each fish is drawn once; off = as from 14 to 23 Dec, its coarsest level drawn over it as well (MoverShade._no_cast)
 ##   motes_quads       (default on) each drifting speck near the eye is a small quad of its own (adapters/godot/motes.gd); off = every pixel of the screen searches for them
 ##   sea_...           (default off; the water thread's questions for the bench) one part of the sea seen from below left out: sea_flat all of its shading, sea_no_slope the
-##                     waves' slopes, sea_no_above the look for things over the water, sea_no_foam, sea_no_shafts the light shafts before it, sea_no_image the reef's
+##                     waves' slopes, sea_no_above the look for things over the water, sea_no_foam, sea_no_shafts the light shafts before it, sea_own_shafts
+##                     its own twenty steps along each ray for them, as before 23 Dec, not the half size picture's, sea_no_image the reef's
 ##                     image in the mirror, sea_one_facet the open mirror at one facet, not four (AO_SEA_PROF's bits, look/sea_under.gdshader)
 ##   motes, snow_far   (default on; questions for the bench) the drifting specks round the eye, and the finer ones further off: what each costs
 ##   eye_reef_coarse   (default off; a question for the bench) the eye too sees every coral two levels coarser: are the many small triangles what costs?
@@ -30,7 +31,7 @@
 extends RefCounted
 
 const NAMES := ["reef_shadow_copy", "rock_shadow_copy", "shadow_copy_light", "game_steps", "mirror", "mirror_light", "fish_once", "eye_reef_coarse", "eye_fish_coarse", "motes", "motes_quads", "snow_far", "sea_cull", "lod_by_render", "reef_fine_pick", "sand_levels", "grass_tiers", "nocast_reef", "nocast_floor", "nocast_dress", "proxy_cast", "sun_2split", "sun_40m", "sdfgi_3casc", "terrain_floor"]
-const SEA := {"sea_flat": 1, "sea_no_slope": 4, "sea_no_above": 8, "sea_no_foam": 16, "sea_no_shafts": 2048, "sea_no_image": 4096, "sea_one_facet": 8192}
+const SEA := {"sea_flat": 1, "sea_no_slope": 4, "sea_no_above": 8, "sea_no_foam": 16, "sea_no_shafts": 2048, "sea_own_shafts": 16384, "sea_no_image": 4096, "sea_one_facet": 8192}
 static var _on := {}
 static var _terrain: Node3D = null
 const TerrainFloorS := preload("res://adapters/godot/terrain_floor.gd")
