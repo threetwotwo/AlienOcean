@@ -3,7 +3,7 @@
 # foreground), then the log check a script can't do from inside: a Metal "timeout waiting for fence" marks the run INVALID.
 # Exit: 0 pass, 1 no result, 2 INVALID (GPU hang), 3 a gate bar missed.
 # Usage: GODOT=... tools/perf_runner/run_free_swim.sh [performance|quality] [minutes] [extra free_swim args]
-#   OUT (default /tmp/free_swim), AO_TIMEOUT (default minutes*60 + 900 s)
+#   OUT (default /tmp/free_swim), AO_TIMEOUT (default minutes*60 + 900 s), SWIM_ENV="NAME=VALUE ..." for the game (macOS hands on only what is named)
 set -u
 cd "$(dirname "$0")/../.."
 G=${GODOT:?set GODOT to the Godot binary}
@@ -12,7 +12,7 @@ OUT=${OUT:-/tmp/free_swim}/$PRESET
 mkdir -p "$OUT"
 export AO_TIMEOUT=${AO_TIMEOUT:-$(( ${MIN%.*} * 60 + 900 ))}
 . tools/perf_runner/godot_open.sh
-GODOT="$G" ao_godot_open "$OUT/godot.log" AO_UNCAPPED=1 -- --path "$PWD" --script res://tools/perf_runner/free_swim.gd -- --out "$OUT" --preset "$PRESET" --minutes "$MIN" "$@"
+GODOT="$G" ao_godot_open "$OUT/godot.log" AO_UNCAPPED=1 ${SWIM_ENV:-} -- --path "$PWD" --script res://tools/perf_runner/free_swim.gd -- --out "$OUT" --preset "$PRESET" --minutes "$MIN" "$@"
 rc=$?
 grep -h "^FREE_SWIM" "$OUT/godot.log"
 if grep -q "timeout waiting for fence" "$OUT/godot.log" "$OUT/godot.log.err" 2>/dev/null; then
