@@ -24,6 +24,8 @@
 ##   ao_own_normal     the ambient occlusion's normals from the depth alone, so Godot's depth pre-pass draws depth and nothing else (off = every material's fragment() runs there too)
 ##   water_small       (default off; a question for the bench) the water's veil and the sea from below in smaller programs: without what play never uses (the film lens,
 ##                     the full size shafts, the sea's profiling switches). The same picture; does a program with less in it run faster on the Mac?
+##   tex_packed        (default off; a question for the bench) every plain picture of 1024 dots a side and more that the ground, reef and grass read (four bytes a dot) in
+##                     block compression, with smaller copies: does reading less memory make the frame faster? Compresses fast, not finely: not a look to keep
 ##   overdraw          (default off; a question for the bench) the picture as Godot's overdraw view: every thing's triangles, none of its shading
 ##   light_only        (default off; the same question) Godot's lighting view: every thing in one plain white material under the same sun and shadows
 ##   eye_reef_coarse   (default off; a question for the bench) the eye too sees every coral two levels coarser: are the many small triangles what costs?
@@ -45,7 +47,7 @@
 ##                  own default material, so compare against plain_ground for the geometry cost)
 extends RefCounted
 
-const NAMES := ["water_small", "sand_bake", "ground_split", "sand_coarse", "reef_shadow_copy", "rock_shadow_copy", "shadow_copy_light", "game_steps", "mirror", "mirror_light", "mirror_sand", "fish_once", "eye_reef_coarse", "eye_fish_coarse", "motes", "motes_quads", "snow_far", "world_seen", "eye_veil", "eye_effects", "shade_map", "sea_steps", "fish_far", "sun_once", "ao_own_normal", "overdraw", "light_only", "sea_cull", "lod_by_render", "reef_fine_pick", "sand_levels", "grass_tiers", "nocast_reef", "nocast_floor", "nocast_dress", "proxy_cast", "sun_2split", "sun_40m", "sdfgi_3casc", "terrain_floor"]
+const NAMES := ["water_small", "tex_packed", "sand_bake", "ground_split", "sand_coarse", "reef_shadow_copy", "rock_shadow_copy", "shadow_copy_light", "game_steps", "mirror", "mirror_light", "mirror_sand", "fish_once", "eye_reef_coarse", "eye_fish_coarse", "motes", "motes_quads", "snow_far", "world_seen", "eye_veil", "eye_effects", "shade_map", "sea_steps", "fish_far", "sun_once", "ao_own_normal", "overdraw", "light_only", "sea_cull", "lod_by_render", "reef_fine_pick", "sand_levels", "grass_tiers", "nocast_reef", "nocast_floor", "nocast_dress", "proxy_cast", "sun_2split", "sun_40m", "sdfgi_3casc", "terrain_floor"]
 const SEA := {"sea_flat": 1, "sea_no_slope": 4, "sea_no_above": 8, "sea_no_foam": 16, "sea_no_shafts": 2048, "sea_own_shafts": 16384, "sea_no_image": 4096, "sea_one_facet": 8192}
 static var _on := {}
 static var _terrain: Node3D = null
@@ -81,6 +83,30 @@ static func small_water(s: Shader) -> Shader:
 		var inc := '#include "res://look/%s.gdshaderinc"' % q[0]; var t := FileAccess.get_file_as_string("res://look/%s.gdshaderinc" % q[0])
 		assert(code.contains(inc) and t.contains(q[1]), "water_small: %s has changed" % q[0]); code = code.replace(inc, t.replace(q[1], q[2]))
 	var o := Shader.new(); o.code = code.replace("if (lens_open > 0.0 &&", "if (false &&").replace("god_k > 1.5", "false").replace("god_k < 1.5", "true"); return o
+
+static var _plain := []      # tex_packed: [material, its uniform, the texture it came with]
+
+static func _pack_textures(root: Node, on: bool) -> void:
+	if not on:
+		for r in _plain: r[0].set_shader_parameter(r[1], r[2])
+		_plain = []; return
+	var small := {}; var seen := {}
+	for g: GeometryInstance3D in _geoms(root):
+		var ms := [g.material_override, g.material_overlay]; var mesh: Mesh = null
+		if g is MeshInstance3D:
+			mesh = g.mesh; for i in g.get_surface_override_material_count(): ms.append(g.get_surface_override_material(i))
+		elif g is MultiMeshInstance3D and g.multimesh: mesh = g.multimesh.mesh
+		if mesh: for i in mesh.get_surface_count(): ms.append(mesh.surface_get_material(i))
+		for m in ms:
+			if not m is ShaderMaterial or m.shader == null or seen.has(m): continue
+			seen[m] = true
+			for u in m.shader.get_shader_uniform_list():
+				var t = m.get_shader_parameter(u.name) if u.type == TYPE_OBJECT else null
+				if not t is ImageTexture or t.get_width() * t.get_height() < 1 << 20 or not t.get_format() in [Image.FORMAT_RGB8, Image.FORMAT_RGBA8]: continue
+				if not small.has(t):
+					var img: Image = t.get_image(); img.clear_mipmaps(); img.generate_mipmaps(); img.compress(Image.COMPRESS_S3TC); small[t] = ImageTexture.create_from_image(img)
+				_plain.append([m, u.name, t]); m.set_shader_parameter(u.name, small[t])
+	print("tex_packed: %d pictures in %d places" % [small.size(), _plain.size()])
 
 static func _part_nodes(lvl, part: String) -> Array:
 	var out := []
@@ -153,6 +179,9 @@ static func set_lever(lvl, n: String, on: bool) -> void:
 		"sand_levels":
 			for g: GeometryInstance3D in _part_nodes(lvl, "lagoon_floor"): g.lod_bias = 1.0 if on else 1000.0
 		"water_small": _small_water(lvl.game.world_root, on)
+		"tex_packed":
+			_pack_textures(lvl.game, on)
+			if lvl.game.sand_split: lvl.game.sand_split.same()
 		"sand_bake":
 			lvl.game.set_sand_bake(on)
 			if lvl.game.sand_split: GroundSplit.ON = on and is_on("ground_split"); lvl.game.sand_split.same(); lvl.game.sand_split.pick()      # (the split sand lives on the bake)

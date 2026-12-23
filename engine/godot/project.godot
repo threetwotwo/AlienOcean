@@ -3,6 +3,10 @@ config_version=5
 config/name="Alien Ocean"
 config/version="0.6.0-dev"
 run/main_scene="res://scenes/test_level.tscn"
+[debug]
+
+settings/profiler/max_timestamp_query_elements=1024
+
 [display]
 window/size/viewport_width=960
 window/size/viewport_height=540
