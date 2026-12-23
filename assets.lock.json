@@ -8143,153 +8143,6 @@
    "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
   },
   {
-   "path": "engine/godot/assets/creatures/lutjanus_kasmira_nemo/fish_near.glb",
-   "md5": "f7887fabe475dc16d933fcbc8a950150",
-   "bytes": 8311204,
-   "store": "project files assets/creatures/lutjanus_kasmira_nemo/r6_dec23/",
-   "built_by": "creatures/maker: python -m creature_maker glb"
-  },
-  {
-   "path": "engine/godot/assets/creatures/lutjanus_kasmira_nemo/fish.glb",
-   "md5": "3c2b759b70000fab917a9587a51144de",
-   "bytes": 1972168,
-   "store": "project files assets/creatures/lutjanus_kasmira_nemo/r6_dec23/",
-   "built_by": "creatures/maker: python -m creature_maker glb"
-  },
-  {
-   "path": "engine/godot/assets/creatures/lutjanus_kasmira_nemo/fish_LOD1.glb",
-   "md5": "5d5547d63d0bf4214ec3b6bbb3874649",
-   "bytes": 442172,
-   "store": "project files assets/creatures/lutjanus_kasmira_nemo/r6_dec23/",
-   "built_by": "creatures/maker: python -m creature_maker glb"
-  },
-  {
-   "path": "engine/godot/assets/creatures/lutjanus_kasmira_nemo/fish_LOD2.glb",
-   "md5": "d1fff99c1b636f893c557c5553240e8e",
-   "bytes": 362140,
-   "store": "project files assets/creatures/lutjanus_kasmira_nemo/r6_dec23/",
-   "built_by": "creatures/maker: python -m creature_maker glb"
-  },
-  {
-   "path": "engine/godot/assets/creatures/lutjanus_kasmira_nemo/fish_far_base.png",
-   "md5": "55284529b7d87e12e96018ede4cbfbc2",
-   "bytes": 51183,
-   "store": "project files assets/creatures/lutjanus_kasmira_nemo/r6_dec23/",
-   "built_by": "creatures/maker: python -m creature_maker glb"
-  },
-  {
-   "path": "engine/godot/assets/creatures/lutjanus_kasmira_nemo/fish_far_normal.png",
-   "md5": "24cf4d91c148839e8cb9d234216e4a24",
-   "bytes": 27812,
-   "store": "project files assets/creatures/lutjanus_kasmira_nemo/r6_dec23/",
-   "built_by": "creatures/maker: python -m creature_maker glb"
-  },
-  {
-   "path": "engine/godot/assets/creatures/lutjanus_kasmira_nemo/fish_far_orm.png",
-   "md5": "9c8394bb4f12de92263086491b421eea",
-   "bytes": 8943,
-   "store": "project files assets/creatures/lutjanus_kasmira_nemo/r6_dec23/",
-   "built_by": "creatures/maker: python -m creature_maker glb"
-  },
-  {
-   "path": "engine/godot/assets/creatures/caranx_melampygus_nemo/fish_near.glb",
-   "md5": "6d8c055c7255b3b53bad3be19e6f2593",
-   "bytes": 16137968,
-   "store": "project files assets/creatures/caranx_melampygus_nemo/r7_dec23/",
-   "built_by": "creatures/maker: python -m creature_maker glb"
-  },
-  {
-   "path": "engine/godot/assets/creatures/caranx_melampygus_nemo/fish.glb",
-   "md5": "d5660aad03101687f5d940d363966059",
-   "bytes": 2491616,
-   "store": "project files assets/creatures/caranx_melampygus_nemo/r7_dec23/",
-   "built_by": "creatures/maker: python -m creature_maker glb"
-  },
-  {
-   "path": "engine/godot/assets/creatures/caranx_melampygus_nemo/fish_LOD1.glb",
-   "md5": "cc5ff5464da37f7e882202d414d0ec95",
-   "bytes": 472288,
-   "store": "project files assets/creatures/caranx_melampygus_nemo/r7_dec23/",
-   "built_by": "creatures/maker: python -m creature_maker glb"
-  },
-  {
-   "path": "engine/godot/assets/creatures/caranx_melampygus_nemo/fish_LOD2.glb",
-   "md5": "089bb6511fbb7bc72e18014479800132",
-   "bytes": 378840,
-   "store": "project files assets/creatures/caranx_melampygus_nemo/r7_dec23/",
-   "built_by": "creatures/maker: python -m creature_maker glb"
-  },
-  {
-   "path": "engine/godot/assets/creatures/caranx_melampygus_nemo/fish_far_base.png",
-   "md5": "a091e4f7952f8a7062886b1b2f7ed0f4",
-   "bytes": 267701,
-   "store": "project files assets/creatures/caranx_melampygus_nemo/r7_dec23/",
-   "built_by": "creatures/maker: python -m creature_maker glb"
-  },
-  {
-   "path": "engine/godot/assets/creatures/caranx_melampygus_nemo/fish_far_normal.png",
-   "md5": "81c5fa33b0217912d0ba8da3275f6a07",
-   "bytes": 117748,
-   "store": "project files assets/creatures/caranx_melampygus_nemo/r7_dec23/",
-   "built_by": "creatures/maker: python -m creature_maker glb"
-  },
-  {
-   "path": "engine/godot/assets/creatures/caranx_melampygus_nemo/fish_far_orm.png",
-   "md5": "33ae1d64010582dd0253aaf42a55d71b",
-   "bytes": 54478,
-   "store": "project files assets/creatures/caranx_melampygus_nemo/r7_dec23/",
-   "built_by": "creatures/maker: python -m creature_maker glb"
-  },
-  {
-   "path": "engine/godot/assets/creatures/amphiprion_ocellaris_nemo/fish_near.glb",
-   "md5": "173c43729091503d28fffe2ae5f6be11",
-   "bytes": 6746740,
-   "store": "project files assets/creatures/amphiprion_ocellaris_nemo/r4_dec23/",
-   "built_by": "creatures/maker: python -m creature_maker glb"
-  },
-  {
-   "path": "engine/godot/assets/creatures/amphiprion_ocellaris_nemo/fish.glb",
-   "md5": "43317a02dfaf4e6f142e87d8b389a456",
-   "bytes": 2118584,
-   "store": "project files assets/creatures/amphiprion_ocellaris_nemo/r4_dec23/",
-   "built_by": "creatures/maker: python -m creature_maker glb"
-  },
-  {
-   "path": "engine/godot/assets/creatures/amphiprion_ocellaris_nemo/fish_LOD1.glb",
-   "md5": "ada6fa01a0fe407495a23d769c1722b2",
-   "bytes": 453552,
-   "store": "project files assets/creatures/amphiprion_ocellaris_nemo/r4_dec23/",
-   "built_by": "creatures/maker: python -m creature_maker glb"
-  },
-  {
-   "path": "engine/godot/assets/creatures/amphiprion_ocellaris_nemo/fish_LOD2.glb",
-   "md5": "a6600ef343d17942840e1e8d17272aac",
-   "bytes": 365628,
-   "store": "project files assets/creatures/amphiprion_ocellaris_nemo/r4_dec23/",
-   "built_by": "creatures/maker: python -m creature_maker glb"
-  },
-  {
-   "path": "engine/godot/assets/creatures/amphiprion_ocellaris_nemo/fish_far_base.png",
-   "md5": "505eb02d9ac4736c3099592c1fe133d8",
-   "bytes": 10654,
-   "store": "project files assets/creatures/amphiprion_ocellaris_nemo/r4_dec23/",
-   "built_by": "creatures/maker: python -m creature_maker glb"
-  },
-  {
-   "path": "engine/godot/assets/creatures/amphiprion_ocellaris_nemo/fish_far_normal.png",
-   "md5": "39864ead53e70f1c0a4b6afaf4ddbd16",
-   "bytes": 4335,
-   "store": "project files assets/creatures/amphiprion_ocellaris_nemo/r4_dec23/",
-   "built_by": "creatures/maker: python -m creature_maker glb"
-  },
-  {
-   "path": "engine/godot/assets/creatures/amphiprion_ocellaris_nemo/fish_far_orm.png",
-   "md5": "a87b7b40a46f08d9ea2db4911b9e8072",
-   "bytes": 2143,
-   "store": "project files assets/creatures/amphiprion_ocellaris_nemo/r4_dec23/",
-   "built_by": "creatures/maker: python -m creature_maker glb"
-  },
-  {
    "path": "engine/godot/assets/world/reef/cells_lagoon_v8/-1_-1.scn",
    "md5": "0ee96b83c57d66b8e1353c9433557af4",
    "bytes": 492062,
@@ -12687,297 +12540,458 @@
   },
   {
    "path": "engine/godot/assets/world/coral_trees/fallen.res",
-   "md5": "4596e8e42e1d6eb641d8edae9121bbb0",
-   "bytes": 2401674,
-   "store": "project files assets/world/coral_trees/",
+   "md5": "c5c82d1b6c2f76baa4a659c313c3b342",
+   "bytes": 2426203,
+   "store": "project files assets/world/coral_trees_r2/",
    "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
   },
   {
    "path": "engine/godot/assets/world/coral_trees/fallen_col.res",
-   "md5": "45da8bd564a9919fed88f8dbd2a96143",
-   "bytes": 489371,
-   "store": "project files assets/world/coral_trees/",
+   "md5": "1a34590bdc31f628b4f81659f9004fa9",
+   "bytes": 498591,
+   "store": "project files assets/world/coral_trees_r2/",
    "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
   },
   {
    "path": "engine/godot/assets/world/coral_trees/fallen_shade.res",
-   "md5": "41ca770fc704c882563b44966641449c",
-   "bytes": 432284,
-   "store": "project files assets/world/coral_trees/",
+   "md5": "1855ecf160969847f8f72be4060f3705",
+   "bytes": 432460,
+   "store": "project files assets/world/coral_trees_r2/",
    "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
   },
   {
    "path": "engine/godot/assets/world/coral_trees/grandmother.res",
-   "md5": "1f75605df00ffefca55bed40a03681df",
-   "bytes": 4280822,
-   "store": "project files assets/world/coral_trees/",
+   "md5": "00dbe8cb968b89f4e4f12c232f69ab59",
+   "bytes": 4358078,
+   "store": "project files assets/world/coral_trees_r2/",
    "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
   },
   {
    "path": "engine/godot/assets/world/coral_trees/grandmother_col.res",
-   "md5": "7f8dfd906d9223b11ffa44999056afcb",
-   "bytes": 510101,
-   "store": "project files assets/world/coral_trees/",
+   "md5": "54b9aa9d024677cf6a10054db755f604",
+   "bytes": 519308,
+   "store": "project files assets/world/coral_trees_r2/",
    "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
   },
   {
    "path": "engine/godot/assets/world/coral_trees/grandmother_shade.res",
-   "md5": "b4d6efdde263fd58175bec4112c969b7",
-   "bytes": 432071,
-   "store": "project files assets/world/coral_trees/",
+   "md5": "d3dcb8cc81b587939a9fae144c988c29",
+   "bytes": 431402,
+   "store": "project files assets/world/coral_trees_r2/",
+   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees/life.res",
+   "md5": "e6a88fab7e56f79619cc07242f656198",
+   "bytes": 5937082,
+   "store": "project files assets/world/coral_trees_r2/",
+   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees/sapling.res",
+   "md5": "f390bb926948a7e74174450e17eb5bcd",
+   "bytes": 193520,
+   "store": "project files assets/world/coral_trees_r2/",
    "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
   },
   {
    "path": "engine/godot/assets/world/coral_trees/sisters.res",
-   "md5": "c9fc0fa052a296f751f0ff3032b8453b",
-   "bytes": 2974393,
-   "store": "project files assets/world/coral_trees/",
+   "md5": "59e7677012f4d53e28691d26be5e0bde",
+   "bytes": 3016573,
+   "store": "project files assets/world/coral_trees_r2/",
    "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
   },
   {
    "path": "engine/godot/assets/world/coral_trees/sisters_col.res",
-   "md5": "ec1eeaa32addc9f99c2c652410f2b1c7",
-   "bytes": 511911,
-   "store": "project files assets/world/coral_trees/",
+   "md5": "7129d6672f5310c42b2a300572f8b3f2",
+   "bytes": 515616,
+   "store": "project files assets/world/coral_trees_r2/",
    "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
   },
   {
    "path": "engine/godot/assets/world/coral_trees/sisters_shade.res",
-   "md5": "a2ae84e5026816c65b3bd2b05d0c92da",
-   "bytes": 431969,
-   "store": "project files assets/world/coral_trees/",
+   "md5": "f08f169ddacc8f35d0a1973c246e6830",
+   "bytes": 432260,
+   "store": "project files assets/world/coral_trees_r2/",
    "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
   },
   {
    "path": "engine/godot/assets/world/coral_trees/tiptoe.res",
-   "md5": "e1adeb231d49e15d7a122a509a2b465c",
-   "bytes": 2635981,
-   "store": "project files assets/world/coral_trees/",
+   "md5": "692f31f3509d136e9574cfeadc6c0cba",
+   "bytes": 2678024,
+   "store": "project files assets/world/coral_trees_r2/",
    "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
   },
   {
    "path": "engine/godot/assets/world/coral_trees/tiptoe_col.res",
-   "md5": "45282154456e50bf413164d77ec27fa1",
-   "bytes": 541415,
-   "store": "project files assets/world/coral_trees/",
+   "md5": "97d66376377270f8ace931723411880e",
+   "bytes": 555087,
+   "store": "project files assets/world/coral_trees_r2/",
    "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
   },
   {
    "path": "engine/godot/assets/world/coral_trees/tiptoe_shade.res",
-   "md5": "55963d1125bcd4a7ee36b84d3dc91774",
-   "bytes": 436340,
-   "store": "project files assets/world/coral_trees/",
+   "md5": "43910666e114b31b3959bc59b8ae17db",
+   "bytes": 435765,
+   "store": "project files assets/world/coral_trees_r2/",
    "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
   },
   {
    "path": "engine/godot/assets/world/coral_trees/w1.res",
-   "md5": "08b9e04e51444f6321f7dfe855ed8591",
-   "bytes": 2462184,
-   "store": "project files assets/world/coral_trees/",
+   "md5": "dc9a8544b94e93aee128c647ee1d7d5f",
+   "bytes": 2480602,
+   "store": "project files assets/world/coral_trees_r2/",
    "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
   },
   {
    "path": "engine/godot/assets/world/coral_trees/w10.res",
-   "md5": "df8867f20ffd387b5a7bcb0954cb7d1c",
-   "bytes": 2372852,
-   "store": "project files assets/world/coral_trees/",
+   "md5": "ff682ff857d43c34c06a62aef983ef02",
+   "bytes": 2398537,
+   "store": "project files assets/world/coral_trees_r2/",
    "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
   },
   {
    "path": "engine/godot/assets/world/coral_trees/w10_col.res",
-   "md5": "d0691ee56e5b6116ef221a17262b06e5",
-   "bytes": 152188,
-   "store": "project files assets/world/coral_trees/",
+   "md5": "5d06444dbb429c0e32ea7e9220d1d3f4",
+   "bytes": 209184,
+   "store": "project files assets/world/coral_trees_r2/",
    "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
   },
   {
    "path": "engine/godot/assets/world/coral_trees/w10_shade.res",
-   "md5": "bd8865788f36c0a656538cde9787c0d8",
-   "bytes": 148920,
-   "store": "project files assets/world/coral_trees/",
+   "md5": "cf6d3b4ab5b640b6f7a7faefd2c03d89",
+   "bytes": 198456,
+   "store": "project files assets/world/coral_trees_r2/",
    "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
   },
   {
    "path": "engine/godot/assets/world/coral_trees/w14.res",
-   "md5": "674b28605850c12bfba4493f2be553f3",
-   "bytes": 2401796,
-   "store": "project files assets/world/coral_trees/",
+   "md5": "a5de85841ebbeba3aee04c80e0c8abb5",
+   "bytes": 2411029,
+   "store": "project files assets/world/coral_trees_r2/",
    "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
   },
   {
    "path": "engine/godot/assets/world/coral_trees/w14_col.res",
-   "md5": "ad14dfaa6527b0a031e7734c65448ea9",
-   "bytes": 151175,
-   "store": "project files assets/world/coral_trees/",
+   "md5": "72db2e4b9b9ab804e025b4ec4bc4c5f0",
+   "bytes": 207391,
+   "store": "project files assets/world/coral_trees_r2/",
    "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
   },
   {
    "path": "engine/godot/assets/world/coral_trees/w14_shade.res",
-   "md5": "47844d38794c40c3c71b37168c6b0b57",
-   "bytes": 147342,
-   "store": "project files assets/world/coral_trees/",
+   "md5": "b6ce498ef45fe19582f03eb1273887ed",
+   "bytes": 198172,
+   "store": "project files assets/world/coral_trees_r2/",
    "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
   },
   {
    "path": "engine/godot/assets/world/coral_trees/w17.res",
-   "md5": "10cb583eb0a7f77d0cd877ee14028379",
-   "bytes": 2374744,
-   "store": "project files assets/world/coral_trees/",
+   "md5": "cf6b58a168ad4487a8c9b7c236d4b94c",
+   "bytes": 2400409,
+   "store": "project files assets/world/coral_trees_r2/",
    "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
   },
   {
    "path": "engine/godot/assets/world/coral_trees/w17_col.res",
-   "md5": "7f39df651f287a79acd310be9e997b97",
-   "bytes": 152337,
-   "store": "project files assets/world/coral_trees/",
+   "md5": "6f7a0c885d5ff07490a03cab3881d989",
+   "bytes": 211481,
+   "store": "project files assets/world/coral_trees_r2/",
    "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
   },
   {
    "path": "engine/godot/assets/world/coral_trees/w17_shade.res",
-   "md5": "58cd0b7ba03445e76597d682578ec533",
-   "bytes": 148636,
-   "store": "project files assets/world/coral_trees/",
+   "md5": "38de3fcdc64c87fa717fa285f3e7e5c0",
+   "bytes": 198868,
+   "store": "project files assets/world/coral_trees_r2/",
    "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
   },
   {
    "path": "engine/godot/assets/world/coral_trees/w19.res",
-   "md5": "62fde26ca01a40b4ed1678db6071734c",
-   "bytes": 1855901,
-   "store": "project files assets/world/coral_trees/",
+   "md5": "e206c3a34fc8fc96e6d4fdf0edc71b65",
+   "bytes": 2359040,
+   "store": "project files assets/world/coral_trees_r2/",
    "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
   },
   {
    "path": "engine/godot/assets/world/coral_trees/w19_col.res",
-   "md5": "a8243ae1747e2086adc6bcb05bf7fd7b",
-   "bytes": 150365,
-   "store": "project files assets/world/coral_trees/",
+   "md5": "e6195842da3add62bdf617becceb6c93",
+   "bytes": 216447,
+   "store": "project files assets/world/coral_trees_r2/",
    "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
   },
   {
    "path": "engine/godot/assets/world/coral_trees/w19_shade.res",
-   "md5": "8d300f535bdb89cd95f93c2b0655f6a5",
-   "bytes": 149109,
-   "store": "project files assets/world/coral_trees/",
+   "md5": "15678ac667c93c69bc78d55c890ed229",
+   "bytes": 199175,
+   "store": "project files assets/world/coral_trees_r2/",
    "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
   },
   {
    "path": "engine/godot/assets/world/coral_trees/w1_col.res",
-   "md5": "9fead7d8f76b0468972e1207b816cf9a",
-   "bytes": 147701,
-   "store": "project files assets/world/coral_trees/",
+   "md5": "bb10f37673ac6e3925836b1fa4f446a2",
+   "bytes": 219117,
+   "store": "project files assets/world/coral_trees_r2/",
    "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
   },
   {
    "path": "engine/godot/assets/world/coral_trees/w1_shade.res",
-   "md5": "01878492b3d7ca837dc86790bb8e5c5b",
-   "bytes": 145954,
-   "store": "project files assets/world/coral_trees/",
+   "md5": "8a9394c2d9a7510cc597cb894e8c1b4a",
+   "bytes": 195713,
+   "store": "project files assets/world/coral_trees_r2/",
    "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
   },
   {
    "path": "engine/godot/assets/world/coral_trees/w2.res",
-   "md5": "2b52579fe36751f1d2f6858c4c9571aa",
-   "bytes": 2392602,
-   "store": "project files assets/world/coral_trees/",
+   "md5": "8006f904849b0e9b0ea265d4a0d2d709",
+   "bytes": 2407633,
+   "store": "project files assets/world/coral_trees_r2/",
    "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
   },
   {
    "path": "engine/godot/assets/world/coral_trees/w2_col.res",
-   "md5": "6ff035d278b65e4233aef0c7141f26b0",
-   "bytes": 149752,
-   "store": "project files assets/world/coral_trees/",
+   "md5": "336c3d659f2e30c9f6949f2d6f242503",
+   "bytes": 209526,
+   "store": "project files assets/world/coral_trees_r2/",
    "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
   },
   {
    "path": "engine/godot/assets/world/coral_trees/w2_shade.res",
-   "md5": "fc492e77f1222deb872835d34dd38e3e",
-   "bytes": 147641,
-   "store": "project files assets/world/coral_trees/",
+   "md5": "1938b76bff593abc9901f78a51596932",
+   "bytes": 197851,
+   "store": "project files assets/world/coral_trees_r2/",
    "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
   },
   {
    "path": "engine/godot/assets/world/coral_trees/w3.res",
-   "md5": "47afdc6d2fd55ae401c6349bdc952bdf",
-   "bytes": 2428218,
-   "store": "project files assets/world/coral_trees/",
+   "md5": "2ef996d02dde3b664f7f5a4745dac782",
+   "bytes": 2448346,
+   "store": "project files assets/world/coral_trees_r2/",
    "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
   },
   {
    "path": "engine/godot/assets/world/coral_trees/w3_col.res",
-   "md5": "5c08d17c4cbf37392a9b6afca2f0490a",
-   "bytes": 156483,
-   "store": "project files assets/world/coral_trees/",
+   "md5": "85d086ab6f9e29a9486c166a9d3f98a2",
+   "bytes": 225218,
+   "store": "project files assets/world/coral_trees_r2/",
    "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
   },
   {
    "path": "engine/godot/assets/world/coral_trees/w3_shade.res",
-   "md5": "85acd484ddfbbe7da70f97408cd25c06",
-   "bytes": 146978,
-   "store": "project files assets/world/coral_trees/",
+   "md5": "2855985861e317f0b68496d1469cf424",
+   "bytes": 197747,
+   "store": "project files assets/world/coral_trees_r2/",
    "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
   },
   {
    "path": "engine/godot/assets/world/coral_trees/w4.res",
-   "md5": "d1870dfe99073a2ed19decf993f699cd",
-   "bytes": 2459804,
-   "store": "project files assets/world/coral_trees/",
+   "md5": "3f028154cb0786565556c9e3a3e5ea54",
+   "bytes": 2478961,
+   "store": "project files assets/world/coral_trees_r2/",
    "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
   },
   {
    "path": "engine/godot/assets/world/coral_trees/w4_col.res",
-   "md5": "b65e4f0a6bf0452eeb8b7950608875d0",
-   "bytes": 150159,
-   "store": "project files assets/world/coral_trees/",
+   "md5": "e55929eaf80ac8d2d53b49ca8b5373ee",
+   "bytes": 223098,
+   "store": "project files assets/world/coral_trees_r2/",
    "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
   },
   {
    "path": "engine/godot/assets/world/coral_trees/w4_shade.res",
-   "md5": "269a0a816770f7188b894198a36d35e3",
-   "bytes": 146123,
-   "store": "project files assets/world/coral_trees/",
+   "md5": "cccce79af1d5f41525b684ccdc690902",
+   "bytes": 195962,
+   "store": "project files assets/world/coral_trees_r2/",
    "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
   },
   {
    "path": "engine/godot/assets/world/coral_trees/w7.res",
-   "md5": "6d5ddc557e80c8455c5ab9cce789fdc0",
-   "bytes": 2426167,
-   "store": "project files assets/world/coral_trees/",
+   "md5": "3e5741b42816e3d939413e84b52ce50b",
+   "bytes": 2453711,
+   "store": "project files assets/world/coral_trees_r2/",
    "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
   },
   {
    "path": "engine/godot/assets/world/coral_trees/w7_col.res",
-   "md5": "75328b7062f54b099dc0f56434a55044",
-   "bytes": 158713,
-   "store": "project files assets/world/coral_trees/",
+   "md5": "645a0507ac02ea09bb39af3dba611d5d",
+   "bytes": 227880,
+   "store": "project files assets/world/coral_trees_r2/",
    "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
   },
   {
    "path": "engine/godot/assets/world/coral_trees/w7_shade.res",
-   "md5": "0f83fef3a3b8852c81b9eee8468305e1",
-   "bytes": 146476,
-   "store": "project files assets/world/coral_trees/",
+   "md5": "1c9bd5fe4cd125673b4412361115831a",
+   "bytes": 197726,
+   "store": "project files assets/world/coral_trees_r2/",
    "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
   },
   {
    "path": "engine/godot/assets/world/coral_trees/w8.res",
-   "md5": "4bfb3095a8e8362d8afd4bf8bfacbcbc",
-   "bytes": 2438625,
-   "store": "project files assets/world/coral_trees/",
+   "md5": "e1abcd9c374dd9ad35c524d949cdf954",
+   "bytes": 2459859,
+   "store": "project files assets/world/coral_trees_r2/",
    "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
   },
   {
    "path": "engine/godot/assets/world/coral_trees/w8_col.res",
-   "md5": "07f2142b2531fd129d4d4601061fba62",
-   "bytes": 150452,
-   "store": "project files assets/world/coral_trees/",
+   "md5": "73db40c2315e7d886462fe3877ea3042",
+   "bytes": 220700,
+   "store": "project files assets/world/coral_trees_r2/",
    "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
   },
   {
    "path": "engine/godot/assets/world/coral_trees/w8_shade.res",
-   "md5": "e8101234325b731a5b7a816e97bfc1f9",
-   "bytes": 146396,
-   "store": "project files assets/world/coral_trees/",
+   "md5": "505b23c9cfadde379c3e91411e1e01d0",
+   "bytes": 196862,
+   "store": "project files assets/world/coral_trees_r2/",
    "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
+  },
+  {
+   "path": "engine/godot/assets/creatures/lutjanus_kasmira_nemo/fish_near.glb",
+   "md5": "618b2bf1d6cd4eef6cb3f06fa5dc4b1c",
+   "bytes": 9065716,
+   "store": "project files assets/creatures/lutjanus_kasmira_nemo/r7_dec23/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/lutjanus_kasmira_nemo/fish.glb",
+   "md5": "7433447e015b0988b5695c630c1c4e81",
+   "bytes": 1971164,
+   "store": "project files assets/creatures/lutjanus_kasmira_nemo/r7_dec23/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/lutjanus_kasmira_nemo/fish_LOD1.glb",
+   "md5": "cbb78898f35bd98be2ff915b4cf5497b",
+   "bytes": 460060,
+   "store": "project files assets/creatures/lutjanus_kasmira_nemo/r7_dec23/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/lutjanus_kasmira_nemo/fish_LOD2.glb",
+   "md5": "590115f60fbc1b46f8c4c3528ad74190",
+   "bytes": 371696,
+   "store": "project files assets/creatures/lutjanus_kasmira_nemo/r7_dec23/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/lutjanus_kasmira_nemo/fish_far_base.png",
+   "md5": "cd78093ade01dbb7fba05ae936b817c7",
+   "bytes": 51163,
+   "store": "project files assets/creatures/lutjanus_kasmira_nemo/r7_dec23/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/lutjanus_kasmira_nemo/fish_far_normal.png",
+   "md5": "d11e608367137f7ecb1ffbf0012f6c77",
+   "bytes": 27873,
+   "store": "project files assets/creatures/lutjanus_kasmira_nemo/r7_dec23/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/lutjanus_kasmira_nemo/fish_far_orm.png",
+   "md5": "708d7b750c9554da6003adf90058ad61",
+   "bytes": 8997,
+   "store": "project files assets/creatures/lutjanus_kasmira_nemo/r7_dec23/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/amphiprion_ocellaris_nemo/fish_near.glb",
+   "md5": "6d112358ae32353a99613e78c260cbd1",
+   "bytes": 7543172,
+   "store": "project files assets/creatures/amphiprion_ocellaris_nemo/r5_dec23/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/amphiprion_ocellaris_nemo/fish.glb",
+   "md5": "2614627c9fbbf5ebffb72f444931c044",
+   "bytes": 2138432,
+   "store": "project files assets/creatures/amphiprion_ocellaris_nemo/r5_dec23/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/amphiprion_ocellaris_nemo/fish_LOD1.glb",
+   "md5": "10eadabfae906f0f24d49a4a72f070c6",
+   "bytes": 473780,
+   "store": "project files assets/creatures/amphiprion_ocellaris_nemo/r5_dec23/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/amphiprion_ocellaris_nemo/fish_LOD2.glb",
+   "md5": "4e253175cd705329cf7f323e2b83cd69",
+   "bytes": 377236,
+   "store": "project files assets/creatures/amphiprion_ocellaris_nemo/r5_dec23/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/amphiprion_ocellaris_nemo/fish_far_base.png",
+   "md5": "6ac9e7210cb74c9c4074290b9feeb744",
+   "bytes": 10587,
+   "store": "project files assets/creatures/amphiprion_ocellaris_nemo/r5_dec23/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/amphiprion_ocellaris_nemo/fish_far_normal.png",
+   "md5": "d0421035384ce196f0c2f96b1c651d3c",
+   "bytes": 4272,
+   "store": "project files assets/creatures/amphiprion_ocellaris_nemo/r5_dec23/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/amphiprion_ocellaris_nemo/fish_far_orm.png",
+   "md5": "4349225776cfab250a094ba12e27e23f",
+   "bytes": 2157,
+   "store": "project files assets/creatures/amphiprion_ocellaris_nemo/r5_dec23/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/caranx_melampygus_nemo/fish_near.glb",
+   "md5": "0afe89bb03711f0c600459e6b4d27b1e",
+   "bytes": 17388004,
+   "store": "project files assets/creatures/caranx_melampygus_nemo/r8_dec23/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/caranx_melampygus_nemo/fish.glb",
+   "md5": "011cd5177d1e904c93e2189fef0d8445",
+   "bytes": 2515428,
+   "store": "project files assets/creatures/caranx_melampygus_nemo/r8_dec23/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/caranx_melampygus_nemo/fish_LOD1.glb",
+   "md5": "40369f58554b4f7f67e7f94bb6730a4f",
+   "bytes": 494468,
+   "store": "project files assets/creatures/caranx_melampygus_nemo/r8_dec23/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/caranx_melampygus_nemo/fish_LOD2.glb",
+   "md5": "a4a1dd341eee3109d4693a4f9fb819c5",
+   "bytes": 388628,
+   "store": "project files assets/creatures/caranx_melampygus_nemo/r8_dec23/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/caranx_melampygus_nemo/fish_far_base.png",
+   "md5": "88450d246e1db092db3ee27a6c20fbce",
+   "bytes": 267924,
+   "store": "project files assets/creatures/caranx_melampygus_nemo/r8_dec23/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/caranx_melampygus_nemo/fish_far_normal.png",
+   "md5": "d3e654b40fce18c35b531dee26f19717",
+   "bytes": 117712,
+   "store": "project files assets/creatures/caranx_melampygus_nemo/r8_dec23/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/caranx_melampygus_nemo/fish_far_orm.png",
+   "md5": "b7bdb1d9548f74fdf959c30ac8967c1e",
+   "bytes": 54973,
+   "store": "project files assets/creatures/caranx_melampygus_nemo/r8_dec23/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
   }
  ]
 }

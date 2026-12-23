@@ -52,7 +52,7 @@ def grandmother(o, rng):
     p = V(12.5, 1.3, 2.3); B.append((curve([p, p + V(-.15, .9, .1), p + V(.05, 1.6, 0)], 8), np.linspace(.6, .40, 8), -1)); branch(p + V(.05, 1.6, 0), V(0, 1, 0), np.arange(n2, len(E)), 0)      # new growth where it touches the light on the sand
     for a in (1.2, 2.0, 4.4, 5.2): toe(B, rng, a, V(13.8, 1.0, 3.0), rng.uniform(2.2, 3.2), .5)      # it took root where it lies
     way = lambda a, d, y: V(math.cos(a) * d, y, math.sin(a) * d)
-    holes = [(V(0, .9, 0), V(-.2, 5.0, .1), 2.45, 1.7), (V(-.2, 5.0, .1), V(-.5, 10.0, .3), 1.35, 1.9), (V(0, 1.1, 0), way(da, 10, .9), 1.45, 1.75), (V(0, 1.1, 0), way(db, 10, .9), 1.25, 1.5), (V(3.0, 6.4, 1.5), V(3.9, 5.6, 2.9), .22, .32)]      # room, chimney, two round doors, each an arch through one great root; a crack where the heavy limb leaves
+    holes = [(V(0, .9, 0), V(-.2, 5.0, .1), 2.45, 1.7), (V(-.2, 5.0, .1), V(-.5, 10.0, .3), 1.35, 1.9), (V(0, 1.1, 0), way(da, 10, .9), 1.45, 1.75), (V(0, 1.1, 0), way(db, 10, .9), 1.25, 1.5), (V(1.6, 6.7, .3), V(3.7, 5.9, 2.9), .38, .50)]      # room, chimney, two round doors, each an arch through one great root; a knothole, deep and dark, where the heavy limb leaves (a shallow one read as a navel)
     return E, B, fingers, pad, fork, lean, holes, {"heart": [0, 1.4, 0], "bed": [1.2, .1, 1.3], "door_a": way(da, 4.2, 1.4).round(2).tolist(), "door_b": way(db, 4.2, 1.3).round(2).tolist(), "chimney": [-.4, 7.5, .2], "under_the_elbow": [8.0, 1.4, 1.8], "elbow": [13.6, 2.0, 2.8], "crack": [3.4, 6.0, 2.2], "crown": [0, 15.5, 0]}
 
 def fallen(o, rng):

@@ -11,7 +11,7 @@
 ##   AO_CLOSE_DARK=0.1: under a roof of rock, no sun and this share of the water's light (WorldRoot.roof_light). AO_CLOSE_DEPTH=2: how deep it hangs (m; 1.1). AO_CLOSE_CROWD=80: so many of its school behind it (needs AO_CLOSE_HEAD for their lamps)
 ##   AO_CLOSE_SERVE=FILE: stay open when done (the world takes minutes to stand, a picture seconds) and take the next order when FILE appears: a JSON
 ##   {"out", "ids", "views", "set", "head"}, all but out as last time when left out. Fish and their shaders are read again from the disk
-##   (run --import first for a new export). "quit": true ends it. FILE is removed when taken; OUT_DIR/done is written when an order is finished.
+##   (run --import first for a new export). "quit": true ends it. FILE is removed when taken (between two pictures: it cuts the order before it short); OUT_DIR/done is written when an order is finished.
 ## Out: OUT_DIR/<id>_<view>.png
 extends SceneTree
 
@@ -68,7 +68,7 @@ func _serve(file: String) -> void:
 	if o.has("views"): views = String(o.views).split(",")
 	if o.has("set"): OS.set_environment("AO_CLOSE_SET", o.set)
 	if o.has("head"): OS.set_environment("AO_CLOSE_HEAD", o.head)
-	OS.set_environment("AO_CLOSE_ROW", String(o.get("row", ""))); OS.set_environment("AO_CLOSE_WHO", String(o.get("who", ""))); OS.set_environment("AO_CLOSE_FINS", String(o.get("fins", ""))); if o.has("crowd"): OS.set_environment("AO_CLOSE_CROWD", str(int(o.crowd)))
+	OS.set_environment("AO_CLOSE_ROW", String(o.get("row", ""))); OS.set_environment("AO_CLOSE_WHO", String(o.get("who", ""))); OS.set_environment("AO_CLOSE_FINS", String(o.get("fins", ""))); OS.set_environment("AO_CLOSE_FOLD", String(o.get("fold", ""))); if o.has("crowd"): OS.set_environment("AO_CLOSE_CROWD", str(int(o.crowd)))
 	var sh: Shader = load("res://fish/creature_school.gdshader"); var inc := FileAccess.get_file_as_string("res://fish/creature_school.gdshader")
 	if sh.code != inc: sh.code = inc
 	if not o.get("reload", true): _order(); hold = 0; idle = false; print("CLOSE ORDER ", o); return      # (the same files: nothing is read again, each reading keeps its memory)
@@ -112,6 +112,7 @@ func _next() -> bool:
 		# AO_CLOSE_WHO=7: fish number 7 (and 8, 9 ... behind it) instead of the species itself; AO_CLOSE_FINS="1.8/0.4/1/1": how far its side fins stand off
 		var who := OS.get_environment("AO_CLOSE_WHO"); var whos := PackedInt64Array(); for i in 1 + crowd: whos.append(int(row[i]) if row.size() > 0 else int(who) + i)
 		var fo := OS.get_environment("AO_CLOSE_FINS"); if fo != "": for i in (1 + crowd if row.size() > 0 else 1): hm.put_fins(0, i, Color(float(fo.get_slice("/", 0)), float(fo.get_slice("/", 1)), float(fo.get_slice("/", 2)), float(fo.get_slice("/", 3))))
+		var fu := OS.get_environment("AO_CLOSE_FOLD"); if fu != "": for i in (1 + crowd if row.size() > 0 else 1): hm.put_unpaired(0, i, Color(float(fu.get_slice("/", 0)), float(fu.get_slice("/", 1)), float(fu.get_slice("/", 2)), float(fu.get_slice("/", 3))))      # "1/0.8/0.8/0.5": back fin's spines, its soft rays, belly fin, tail folded
 		var wt: ImageTexture = CreatureMesh.who_table(whos, {}, 0.0 if who == "" and row.size() == 0 else 1.0)
 		hm.put(0, 0, d); hm.put_light(0, 0, 1.0); hm.flush(); for k in mm.mesh.get_surface_count(): mm.mesh.surface_get_material(k).set_shader_parameter("head_tex", hm.tex); mm.mesh.surface_get_material(k).set_shader_parameter("who_tex", wt)
 	shown.multimesh = mm; shown.custom_aabb = AABB(at - Vector3.ONE * 5.0, Vector3.ONE * 10.0); g.add_child(shown)
@@ -163,6 +164,7 @@ func _process(_d: float) -> bool:
 	if idle: _serve(OS.get_environment("AO_CLOSE_SERVE")); return false
 	if hold == 0:
 		if ji >= 0: root.get_texture().get_image().save_png(out.path_join(_name(jobs[ji]) + ".png")); print("CLOSE ", jobs[ji])
+		var next := OS.get_environment("AO_CLOSE_SERVE"); if next != "" and FileAccess.file_exists(next): _serve(next); return false      # (a new order need not wait for the rest of this one)
 		if not _next(): _done()
 		return false
 	hold -= 1
