@@ -68,6 +68,7 @@ func _init() -> void:
 		vp.size = Vector2i(res, res); vp.use_hdr_2d = true; vp.transparent_bg = true
 		vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
 		vp.msaa_3d = Viewport.MSAA_DISABLED; vp.positional_shadow_atlas_size = 0
+		vp.mesh_lod_threshold = 0.25   # a coarser level here is wrong in height, not only in outline: a quarter of a texel at most
 		var cam := Camera3D.new()
 		cam.projection = Camera3D.PROJECTION_ORTHOGONAL; cam.size = size_m
 		cam.near = 0.05; cam.far = ALTITUDE + 100.0

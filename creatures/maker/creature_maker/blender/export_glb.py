@@ -263,10 +263,11 @@ body_m = pbr('body', image('body_base', BODY_FILES[0]), image('body_normal', BOD
 body.data.materials[0] = body_m
 # interior slot: cavity + gill passage faces on their own material 'interior' (engine contract), maps baked from the cage itself
 # the linings are lit as they are seen: with the mouth open to the record's gape (interior.setup)
-from creature_maker import pose as _pose
+from creature_maker import pose as _pose, rig as _rigm
 _rec0 = adapt(sys.argv[sys.argv.index('--record') + 1], C.get('style'))
 _Vg = _pose.gape_pose(C, np.asarray(V, float), _rec0, _rec0.get('gape_deg', 30.0))     # jaw + throat bar
-INT_IDX, INT_STATS = interior.setup(body, body_m, C, OUT, INT_IDX, INT_SKIP, V=V, open_co=[tuple(B(v)) for v in _Vg])
+_Vf = _rigm.stress_pose(C, _Vg, _rec0, 'flare', _pose.FLARE_REAL) if C['openings'].get('gill_rows') else None      # the covers lifted as a yawn lifts them
+INT_IDX, INT_STATS = interior.setup(body, body_m, C, OUT, INT_IDX, INT_SKIP, V=V, open_co=[tuple(B(v)) for v in _Vg], flare_co=None if _Vf is None else [tuple(B(v)) for v in _Vf])
 int_m = pbr('interior', image('interior_base', 'interior_base.png'), None, image('interior_orm', 'interior_orm.png', True), two_sided=False)
 body.data.materials[INT_IDX] = int_m
 # underwater skin: reflectance 0.01-0.06 % (lessons, fins handover s5) -> IOR of water-skin, not 1.5
@@ -280,6 +281,25 @@ def colour0(ob, vals, sway=None, back=None):      # R fin thickness, G 1 - a bac
 sway_of = lambda c, k: (RIG.median_sway(c, k, swim_clip.MED_GAIN), np.clip((np.asarray(c['fins'][k]['V'], float)[:, 0] - RIG.median_root(c, k)) / C['xend'], 0, 1))
 colour0(body, np.ones(len(body.data.vertices)))
 fin_obs = {}
+FOOT_TURN = 0.4      # DEFAULT, ESTIMATE: a side fin's facing leaves the body's own over this share of its rays
+
+
+def foot_normals(k, fv, f):
+    """a side fin grows out of the flank: at its root it faces the way the skin there does and turns to its own facing over FOOT_TURN of its
+    rays. Shaded as a flat card from its first row, the light changed in one line along the root: a leaf glued on (23 Dec). A fin on the midline
+    keeps its own (both its faces are seen, and the body's thins to a blade there). None: Blender's own."""
+    if not k.endswith(('_L', '_R')): return None
+    from scipy.spatial import cKDTree
+    fv = np.asarray(fv, float); n = np.zeros_like(fv)
+    for q in f['F']:
+        for a, b, c in ((q[0], q[i], q[i + 1]) for i in range(1, len(q) - 1)):
+            m = np.cross(fv[b] - fv[a], fv[c] - fv[a]); n[[a, b, c]] += m
+    unit = lambda v: v / np.maximum(np.linalg.norm(v, axis=-1, keepdims=True), 1e-12); n = unit(n); n[~np.any(n, axis=1)] = (0, 0, 1.0 if k.endswith('_L') else -1.0)
+    skin = np.array(sorted({v for q, t in zip(C['faces'], C['ftag']) if t == 'body' for v in q})); _, i = cKDTree(V[skin]).query(fv, k=6)
+    t = np.zeros(len(fv)); t[:len(f['T'])] = f['T']; t[len(f['T']):] = 1.0; w = np.clip(1 - t / FOOT_TURN, 0, 1); w = (w * w * (3 - 2 * w))[:, None]
+    return unit(n * (1 - w) + unit(Z['VN'][skin][i].mean(1)) * w)
+
+
 # each fin's rays are their own tubes (cage.json fins.<k>.R), one mesh with the card: same material, bound by T like the card
 FINS_M = {}
 for k, f in C['fins'].items():
@@ -289,7 +309,7 @@ for k, f in C['fins'].items():
 CM = dict(C, fins=FINS_M)
 for k, f in FINS_M.items():
     fv = np.array(f['V']); fuv = np.array(f['UV'])
-    fin_obs[k] = mesh_obj('fin_' + k, fv, f['F'], [[fuv[i] for i in q] for q in f['F']], fin_m)
+    fin_obs[k] = mesh_obj('fin_' + k, fv, f['F'], [[fuv[i] for i in q] for q in f['F']], fin_m, normals=foot_normals(k, fv, f))
     colour0(fin_obs[k], 1 - 0.85 * np.array(f['T']), *(sway_of(CM, k) if f.get('median') else ()))   # COLOR_0 R = fin thickness (FUNDAMENTALS: fish exports), root 1 -> edge 0.15
 
 # eyes: two small shells an eye, made with the cage (cage/eye.py shell_meshes: the iris with its pupil and the lens's dome, the
@@ -362,7 +382,7 @@ for k, ob in fin_obs.items():
 fin_cards = {}
 for k, f in C['fins'].items():
     fv = np.array(f['V']); fuv = np.array(f['UV'])
-    fin_cards[k] = mesh_obj('fincard_' + k, fv, f['F'], [[fuv[i] for i in q] for q in f['F']], fin_m); fin_cards[k].hide_render = True
+    fin_cards[k] = mesh_obj('fincard_' + k, fv, f['F'], [[fuv[i] for i in q] for q in f['F']], fin_m, normals=foot_normals(k, fv, f)); fin_cards[k].hide_render = True
     colour0(fin_cards[k], 1 - 0.85 * np.array(f['T']), *(sway_of(C, k) if f.get('median') else ())); rigging.bind_groups(fin_cards[k], rig, RIG.fin_groups(C, k))
 # far LODs' eyes: one flat disc an eye on the rim plane (16 triangles), coloured from the atlas' eye patch, in place of the three shells
 eye_discs = []
@@ -375,6 +395,20 @@ for ob in eye_obs + eye_discs:   # a rigid shell: the skin weights at the eye ce
     e = C['eyes'][0 if ob.name.endswith('L') == (C['eyes'][0]['side'] > 0) else 1]
     g = {n: np.full(len(ob.data.vertices), float(w[0])) for n, w in spine_groups(np.array([e['c'][0]])).items()}
     rigging.bind_groups(ob, rig, g)
+
+# a light organ (light_organ.py): its own surface, material 'glow', on every level: far off it is all there is to see of the fish
+organ_obs, organ_far = [], []
+if REC.get('light_organ'):
+    from creature_maker import light_organ as LORG, ao_style as _aos
+    _lo = REC['light_organ']; glow_m = bpy.data.materials.new('glow'); glow_m.use_nodes = True; _bs = glow_m.node_tree.nodes['Principled BSDF']
+    _gl = [float(v) for v in _aos.srgb_lin([int(_lo['glow'][i:i + 2], 16) for i in (1, 3, 5)])]
+    _bs.inputs['Base Color'].default_value = (*[float(v) for v in _aos.lab_rgb(_lo['lab'])], 1.0); _bs.inputs['Roughness'].default_value = 0.35
+    for _lv, _to in (('near', organ_obs), ('far', organ_far)):
+        for o_ in LORG.build(REC, V, [f_ for f_, t_ in zip(C['faces'], C['ftag']) if t_ not in interior.INNER], _lv):
+            ob = mesh_obj(f"organ_{_lv}_{'L' if o_['side'] > 0 else 'R'}", o_['V'], o_['F'], [[o_['UV'][i] for i in f_] for f_ in o_['F']], glow_m)
+            colour0(ob, np.ones(len(ob.data.vertices))); rigging.bind_groups(ob, rig, {n: np.full(len(ob.data.vertices), float(w[0])) for n, w in spine_groups(np.array([o_['c'][0]])).items()}); ob.hide_render = True; _to.append(ob)
+    MAT_X['glow'] = {'alien_ocean': dict(light_organ=dict(glow=_gl, at_m=[float(v) * S for v in o_['c'] * [1, 1, -1]], r_m=float(o_['r']) * S, rule='shines by itself, blinks: the engine drives it'))}
+    if LK: MAT_X['glow']['alien_ocean']['style'] = LK['name']
 
 # ---------------------------------------------------------------- clips: swim engine (swim_loop, breathe_loop) + head hinges (gape, flare)
 CHK = {}
@@ -500,7 +534,7 @@ def tris_of(objs):
 def finish(path, lod):
     glbpatch.patch(path, node_extras={'rig': {'alien_ocean': dict(swim=SW['extras'], lod=lod, species=C['species'])}}, anim_extras=anim_x,
                    material_extras=MAT_X)
-glb = os.path.join(OUT, 'fish.glb'); LOD0 = [body, rig] + list(fin_obs.values()) + eye_obs + tooth_obs + col_obs
+glb = os.path.join(OUT, 'fish.glb'); LOD0 = [body, rig] + list(fin_obs.values()) + eye_obs + organ_obs + tooth_obs + col_obs
 _exp(glb, LOD0); finish(glb, 0)
 # LOD chain: meshoptimizer on seam-split copies (blender/lods.py); eyes dropped at LOD2, collision only on LOD0
 lods = {}; lod_obs = {}; CREASES = set(v for r in C['rolls'] for v in r)
@@ -577,7 +611,7 @@ for lod, ratio, budget in [(c['lod'], 0.4 if c['lod'] == 1 else 0.14, c['tris'])
     open_e = FL.close_holes(obs[0]); open_after = _open_edges(obs[0]); sock = _socket_depth(obs[0])
     discs = FL.eye_discs(eye_discs, lod)
     far = FL.merged(f'fish_LOD{lod}', obs[0], obs[1:], far_b, far_f, extra_body=discs); far.hide_render = True
-    keep = [far, rig]
+    keep = [far, rig] + organ_far
     pth = os.path.join(OUT, f'fish_LOD{lod}.glb'); _exp(pth, keep); finish(pth, lod)
     lods[f'LOD{lod}'] = dict(tris=tris_of(keep), kb=round(os.path.getsize(pth) / 1024), interior_tris=0, meshes=1, surfaces=len(far.data.materials), open_edges_simplified=open_e, open_edges=open_after, socket_depth=sock)
     lod_obs[lod] = [far]
@@ -629,7 +663,7 @@ _teeth = []
 for _t0 in tooth_obs:
     _t1 = _t0.copy(); _t1.data = _t0.data.copy(); scn.collection.objects.link(_t1); _t1.name = 'teeth_near'; _teeth.append(_t1)
     for _v, _p in zip(_t1.data.vertices, NR['teeth']): _v.co = B(_p)
-NEAR_OBS = [near_ob, rig] + list(fin_obs.values()) + [o for o in eye_obs if not (LK and LK.get('eye') and 'cornea' in o.name)] + _teeth; _np = os.path.join(OUT, 'fish_near.glb')
+NEAR_OBS = [near_ob, rig] + list(fin_obs.values()) + [o for o in eye_obs if not (LK and LK.get('eye') and 'cornea' in o.name)] + organ_obs + _teeth; _np = os.path.join(OUT, 'fish_near.glb')
 _exp(_np, NEAR_OBS); finish(_np, -1); NEAR = dict(NR['stats'], tris_all=tris_of(NEAR_OBS), map_px=_ns, kb=round(os.path.getsize(_np) / 1024), build_s=round(_t_mod.time() - _t, 1)); near_ob.hide_render = True
 for _o in _teeth: _o.hide_render = True
 SW['extras']['lod_chain'] = dict(levels=CHAIN, reach0_m=round(REACH0, 3), area_m2=round(A0, 5),

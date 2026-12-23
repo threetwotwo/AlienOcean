@@ -8,7 +8,7 @@ says whether it costs more than the row above. Counts depend on the picture's si
   cost_row.py <run folder or cost.json> <COST.md> --step "what changed" --sha <commit> [--views key,r137_garden_003] [--dry]
 Exit: 0 = no view dearer than the last row (2 % slack), 1 = a view is dearer, 2 = a view is missing.
 """
-import argparse, json, os, re, sys
+import argparse, json, os, sys
 
 COLS = [("main_tris", "camera"), ("shadow_tris", "shadow"), ("main_draws", "draws"), ("shadow_draws", "shadow draws")]
 SLACK = 1.02
@@ -28,7 +28,11 @@ def main():
     text = open(a.table).read() if os.path.exists(a.table) else ""
     if "| step |" not in text:
         text += "| step | commit | " + " | ".join(f"{v}: {n}" for v in views for _, n in COLS) + " |\n|" + "---|" * (2 + len(new)) + "\n"
-    rows = [r for r in text.splitlines() if re.match(r"\| (?!step)[^-]", r)]
+    lines = text.rstrip("\n").splitlines()      # only the step table: others may stand below it
+    at = next(i for i, l in enumerate(lines) if l.startswith("| step |")) + 2
+    first = at
+    while at < len(lines) and lines[at].startswith("|"): at += 1
+    rows = lines[first:at]
     row = f"| {a.step} | {a.sha} | " + " | ".join(f"{x:,}" for x in new) + " |"
     dearer = []
     if rows:
@@ -37,8 +41,6 @@ def main():
             if n > o * SLACK:
                 dearer.append(f"{views[i // len(COLS)]} {COLS[i % len(COLS)][1]} {o:,} -> {n:,}")
     if not a.dry:
-        lines = text.rstrip("\n").splitlines()
-        at = max(i for i, l in enumerate(lines) if l.startswith("|")) + 1
         lines.insert(at, row)
         open(a.table, "w").write("\n".join(lines) + "\n")
     print(row)
