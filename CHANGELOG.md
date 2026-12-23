@@ -5,7 +5,7 @@ Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory inde
 day the milestone was reached.
 
 ## Lagoon floor: a stone of its own under each pillar coral (23 Dec, floor thread)
-- The three new pillar corals left of the arch stand on three grown stones instead of the spires' single knoll. Wide corals share no stone, and a stone's top follows its coral's foot (tools/floor/coral_base.py 0.4.0, low_heads.py 0.3.0).
+- The three new pillar corals left of the arch stand on three grown stones instead of the spires' single knoll. Wide corals share no stone, and a stone's top follows its coral's foot, and sand banks up against it (tools/floor/coral_base.py 0.4.0, low_heads.py 0.3.0).
 - Supersedes: store lagoon_floor/v098_l051_lowered.
 
 ## Pillar corals that read as a coral castle (23 Dec, hero corals thread)
