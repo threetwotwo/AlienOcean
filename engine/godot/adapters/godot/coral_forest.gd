@@ -2,7 +2,7 @@
 ##   {"dir": folder of baked trees (tools/blockout/coral_trees_bake.gd), "trees": [[shape, [x, y, z], size, turn in degrees, hue, name or ""], ...], "crowns": [[x, y, z], ...]}
 ## Every tree is drawn in look/coral_tree.gdshader with its own levels of detail, casts its shadow from a lighter copy and is solid. By night the growing tips and a few
 ## single polyps on the wood glow blue-green (Gary, 23 Dec), and the crowns near her throw a faint light on what stands under them. `mood(name, k)`: how much a named
-## tree glows, 0 to 1, 0.3 at rest (core/m37_days feeds it).
+## tree glows, 0 to 1, 0.3 at rest (blockout/blockout_bloom.gd feeds it). A tree without a name goes by its number in "trees".
 class_name CoralForest
 extends Node3D
 
@@ -14,6 +14,7 @@ const LAMPS := 6               # crowns that light the ground at once: the neare
 var game: Node = null
 var mat: ShaderMaterial
 var named := {}
+var each: Array[MeshInstance3D] = []      # every tree, in the record's order
 var crowns := PackedVector3Array()
 var _lamps: Array[OmniLight3D] = []
 var _t := 0.0
@@ -28,6 +29,7 @@ func setup(rec: Dictionary, surface_y: float) -> void:
 		mi.set_instance_shader_parameter("tree_hue", HUES[int(t[4]) % HUES.size()]); add_child(mi)
 		var sh := MeshInstance3D.new(); sh.mesh = load(dir.path_join(t[0] + "_shade.res")); sh.transform = xf; sh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY; add_child(sh)
 		var sb := StaticBody3D.new(); sb.name = "Rock"; sb.collision_layer = 1; sb.transform = xf.orthonormalized(); var cs := CollisionShape3D.new(); cs.shape = _solid(dir.path_join(t[0] + "_col.res"), float(t[2])); sb.add_child(cs); add_child(sb)
+		each.append(mi)
 		if t.size() > 5 and String(t[5]) != "": named[t[5]] = mi
 	for c: Array in rec.get("crowns", []): crowns.append(Vector3(float(c[0]), float(c[2]) + surface_y, -float(c[1])))
 	for k in mini(LAMPS, crowns.size()):
@@ -42,8 +44,9 @@ func _solid(path: String, k: float) -> ConcavePolygonShape3D:      # the physics
 		_shapes[key] = s
 	return _shapes[key]
 
-func mood(who: String, k: float) -> void:
-	if named.has(who): named[who].set_instance_shader_parameter("glow_mood", clampf(k, 0.0, 1.0))
+func mood(who: Variant, k: float) -> void:
+	var mi: MeshInstance3D = each[int(who)] if not who is String else named.get(who)
+	if mi != null: mi.set_instance_shader_parameter("glow_mood", clampf(k, 0.0, 1.0))
 
 func _process(d: float) -> void:      # four times a second: night comes slowly, and so does she
 	_t -= d

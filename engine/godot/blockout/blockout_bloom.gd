@@ -1,6 +1,6 @@
-## Blockout bloom 0.1.0 (blockout kit, ecosystem thread, 23 Dec 2026): draws core/m35_lives/bloom.gd in plain shapes: the eggs and the milk of the coral trees, soldierfish that eat them, and a whale shark.
-## A GameRoot plug, and things she can film. The trees themselves are the level's rock: the branches are felt with rays, once.
-## Record "bloom": {seed, trees: [[x, y, z of the foot], ...], milk: [which of them are male], reach: m round a foot, current: [x, y], crown_z, way: [[x, y, z], ...] the giant's round, homes: {at: [x, y, z], n}, params}. Which night it is comes from the level's clock.
+## Blockout bloom 0.2.0 (blockout kit, ecosystem thread, 23 Dec 2026): draws core/m35_lives/bloom.gd in plain shapes: the eggs and the milk of the coral trees, soldierfish that eat them, and a whale shark.
+## A GameRoot plug, and things she can film. The trees are the level's forest (adapters/godot/coral_forest.gd); how ready each one is it shows by its glow.
+## Record "bloom": {seed, trees: [a name or the number of a tree in "forest", ...], milk: [those of them that are male], current: [x, y], crown_z, way: [[x, y, z], ...] the giant's round, homes: {at: [x, y, z], n}, params}. Which night it is comes from the level's clock.
 extends Node3D
 
 const Bloom := preload("res://core/m35_lives/bloom.gd")
@@ -9,14 +9,15 @@ const Heap := preload("res://blockout/blockout_heap.gd")
 const DARK := 60.0
 const MOON_LUX := 0.03                    # moonlight on the sea that is enough to hold the corals back: a full big moon low in the east gives this, the small moon at half does not. GUESS
 const MOST := 28000
+const NAMES := {"grandmother": "The Grandmother", "sisters": "The Sisters", "fallen": "The Fallen One", "tiptoe": "The One on Tiptoe"}
 var label := "coral trees"
-var bloom = Bloom.new(); var rec := {}; var _y0 := 0.0
+var bloom = Bloom.new(); var rec := {}; var _y0 := 0.0; var forest: CoralForest = null; var _who := []
 var stir = preload("res://blockout/blockout_stir.gd").new()
 var milk = Silt.new()
-var eggs: MultiMesh; var _mat: ShaderMaterial; var _next := 0; var _fog: MultiMesh; var _fish: MultiMesh; var skin; var _eye := Vector3.ZERO; var _tops := {}; var _wide := {}; var _set := false; var _k := 0; var _mark := 0.0
+var eggs: MultiMesh; var _mat: ShaderMaterial; var _next := 0; var _fog: MultiMesh; var _fish: MultiMesh; var skin; var _eye := Vector3.ZERO; var _tops := {}; var _wide := {}; var _set := false; var _k := 0; var _mark := 0.0; var _shine := 0.0
 var _passed := PackedVector4Array(); var _pushed := PackedVector4Array()
 
-func setup(rec_: Dictionary, surface_y: float, _ground: Callable) -> void: rec = rec_; _y0 = surface_y
+func setup(rec_: Dictionary, surface_y: float, forest_: CoralForest) -> void: rec = rec_; _y0 = surface_y; forest = forest_
 func _w(p: Array) -> Vector3: return Vector3(float(p[0]), float(p[2]) + _y0, -float(p[1]))
 
 ## Hours of real dark tonight: from the end of dusk until a moon is up that is bright enough.
@@ -47,18 +48,18 @@ func floor_at(x: float, z: float) -> float:
 		_wide[k] = top
 	return _wide[k]
 
-## Branches with free water over them, all round each tree: where its eggs sit.
+## Where a tree's eggs sit: some of its own growing tips (the ones that glow), below the crowns' top and with free water over them.
 func feel_trees(hours: float) -> void:
 	_set = true; var sp := get_world_3d().direct_space_state; var rng := RandomNumberGenerator.new(); rng.seed = 77; var list := []; var crown: float = float(rec.crown_z) + _y0
-	for i_ in rec.trees.size():
-		var foot := _w(rec.trees[i_]); var tips := PackedVector3Array(); var free := 0
-		for i in 900:
+	for who in rec.trees:
+		var mi: MeshInstance3D = forest.named[who] if who is String else forest.each[int(who)]; var arr := mi.mesh.surface_get_arrays(0); var at: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]; var paint: PackedColorArray = arr[Mesh.ARRAY_COLOR]; var tips := PackedVector3Array()
+		for i in 6000:
 			if tips.size() >= 70: break
-			var g := rng.randf() * TAU; var out := Vector3(cos(g), 0, sin(g)); var y := foot.y + rng.randf_range(3.0, 14.0); var a := Vector3(foot.x, y, foot.z) + out * float(rec.get("reach", 10.0)); var hit := sp.intersect_ray(PhysicsRayQueryParameters3D.create(a, Vector3(foot.x, y, foot.z), 1))
-			if not hit or hit.position.y > crown: continue
-			var p: Vector3 = hit.position + hit.normal * 0.14
-			if sp.intersect_ray(PhysicsRayQueryParameters3D.create(p, Vector3(p.x, _y0 - 0.3, p.z), 1)).is_empty(): tips.append(p)
-		if tips.size() > 5: list.append({"foot": foot, "tips": tips, "milk": float(i_) in rec.get("milk", [])})
+			var k := rng.randi() % at.size()
+			if paint[k].a < 0.9: continue
+			var p: Vector3 = mi.global_transform * at[k]
+			if p.y < crown and sp.intersect_ray(PhysicsRayQueryParameters3D.create(p + Vector3.UP * 0.3, Vector3(p.x, _y0 - 0.3, p.z), 1)).is_empty(): tips.append(p)
+		if tips.size() > 5: _who.append(who); list.append({"foot": mi.global_position, "tips": tips, "milk": who in rec.get("milk", [])})
 	var homes := []; var c := _w(rec.homes.at)
 	for i in int(rec.homes.n): homes.append(c + Vector3(rng.randfn() * 1.5, rng.randfn() * 0.5, rng.randfn() * 1.3))
 	bloom.setup({"trees": list, "current": Vector3(float(rec.current[0]), 0, -float(rec.current[1])), "crown_y": crown, "top_y": _y0 - 0.12, "way": rec.way.map(_w), "homes": homes, "dark_h": dark_hours(hours), "floor": floor_at}, int(rec.get("seed", 1)), rec.get("params", {}))
@@ -94,6 +95,10 @@ func plug_tick(dt: float, services) -> void:
 	var a = services.actors.player(); var sky := float(services.world_root.state.get("total", 1e4)); stir.tick(dt); _eye = a.pos if a != null else _eye
 	bloom.step(dt, a.pos if a != null else Vector3(0, 1e6, 0), (a.vel as Vector3).length() if a != null else 0.0)
 	draw_new(dt)
+	_shine -= dt
+	if _shine <= 0.0:
+		_shine = 0.2
+		for i in _who.size(): forest.mood(_who[i], bloom.glow(i))
 	_mark += dt
 	if _mark > 0.4:                          # what swims through pushes the eggs aside: the last places of her, and of the giant's mouth and flank
 		_mark = 0.0
@@ -155,7 +160,7 @@ func observe_subject(eye: Vector3, fwd: Vector3) -> Dictionary:
 		if a.state != Bloom.SWELL and a.state != Bloom.GIVE: continue
 		var m := near_beads(a, eye)
 		var d := m - eye; var w := d.normalized().dot(fwd)
-		if d.length() < 24.0 and w > bw: bw = w; best = {"id": "tree_%d" % i, "species": "coral_tree", "name": "Pink coral tree", "pos": m, "radius": 1.6, "calm": 1.0, "doing": Bloom.TREE_DOING[a.state]}
+		if d.length() < 24.0 and w > bw: bw = w; best = {"id": "tree_%d" % i, "species": "coral_tree", "name": NAMES.get(_who[i], "Pink coral tree"), "pos": m, "radius": 1.6, "calm": 1.0, "doing": Bloom.TREE_DOING[a.state]}
 	var c := Vector3.ZERO; var n := 0
 	for f in bloom.fish: if f.out: c += f.pos; n += 1
 	if n >= 4 and (c / n - eye).length() < 14.0 and (c / n - eye).normalized().dot(fwd) > maxf(bw, 0.9): best = {"id": "soldierfish", "species": "soldierfish", "name": "Soldierfish", "pos": c / n, "radius": 1.2, "calm": 1.0, "doing": "picking eggs out of the water"}

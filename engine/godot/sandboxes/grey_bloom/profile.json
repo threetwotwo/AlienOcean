@@ -1,8 +1,8 @@
 {"schema": "sandbox-profile/1",
  "level": "kit-level/1",
  "id": "grey_bloom",
- "base": "res://sandboxes/grey_trees/profile.json",
- "note": "The coral trees of grey_trees three nights after full moon, late: the trees let go of their eggs and a whale shark follows the smell (core/m35_lives/bloom.gd). The wood is the map thread's tools/blockout/trees_level.py.",
+ "base": "res://sandboxes/coral_trees/profile.json",
+ "note": "The forest of giant coral trees three nights after full moon, late: the trees let go of their eggs and a whale shark follows the smell (core/m35_lives/bloom.gd). The wood is sandboxes/coral_trees; how ready each tree is shows in its glow.",
  "hour": 432.1,
  "hours_per_second": 0.0014,
  "spawn": {"at": [22.0, 12.0, -18.5], "yaw": 262},
@@ -10,7 +10,7 @@
   "shafts": [{"at": [0.5, 7.5, -9.0], "r": 6.0, "foot": -22.0, "n": 14, "w": [0.6, 1.8], "k": 1.4}]},
  "bed_lux": {"fish": 4000, "roof": 4000},
  "less": {"colonies": ["soldierfish", "chromis", "fusilier", "peacock_grouper"]},
- "bloom": {"seed": 10, "reach": 11, "milk": [2, 4, 8, 9], "current": [-0.25, -0.02], "crown_z": -9.0,
+ "bloom": {"seed": 10, "milk": ["tiptoe", "fallen", 6, 29], "current": [-0.25, -0.02], "crown_z": -5.5, "params": {"egg_s": 160},
   "homes": {"at": [-6.0, 16.0, -16.0], "n": 26},
-  "way": [[-34, 4, -4.6], [-48, 14, -4.8], [-66, 12, -5.0], [-76, 0, -5.0], [-64, -12, -5.0], [-46, -10, -4.8]],
-  "trees": [[-23.0, 8.0, -20.18], [1.0, 24.0, -19.3], [-49.0, 22.0, -19.06], [-18.0, -17.0, -15.65], [-46.0, -9.0, -19.05], [9.0, -4.0, -19.22], [30.0, 15.0, -18.23], [40.0, -10.5, -16.14], [-75.0, 5.0, -20.04], [-101.0, 21.0, -18.66], [59.0, 8.0, -16.44]]}}
+  "way": [[-36, 3, -3.0], [-50, 14, -3.0], [-68, 12, -3.0], [-76, 0, -3.0], [-64, -12, -3.0], [-46, -11, -3.0]],
+  "trees": ["grandmother", "sisters", "fallen", "tiptoe", 36, 34, 22, 6, 16, 12, 29]}}

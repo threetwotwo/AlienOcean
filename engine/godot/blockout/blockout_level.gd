@@ -114,7 +114,7 @@ static func build(parent: Node3D, rec: Dictionary, surface_y: float) -> Dictiona
 	if rec.has("heap"):
 		var n = load("res://blockout/blockout_heap.gd").new(); n.setup(rec.heap, surface_y, height); parent.add_child(n); out.plugs.append(n)
 	if rec.has("bloom"):
-		var n = load("res://blockout/blockout_bloom.gd").new(); n.setup(rec.bloom, surface_y, height); parent.add_child(n); out.plugs.append(n)
+		var n = load("res://blockout/blockout_bloom.gd").new(); n.setup(rec.bloom, surface_y, out.forest); parent.add_child(n); out.plugs.append(n)
 	if rec.has("lamps"):
 		var n = load("res://blockout/blockout_lamps.gd").new(); n.setup(rec.lamps, surface_y); parent.add_child(n); out.plugs.append(n)
 	for q in rec.get("schools", []):

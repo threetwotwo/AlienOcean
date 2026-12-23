@@ -1,8 +1,9 @@
-## M35 Lives, the bloom 0.1.0 (ecosystem thread, 23 Dec 2026): the night the coral trees let go of their eggs, and who comes for them. Nobody plans the night. Each one knows:
+## M35 Lives, the bloom 0.2.0 (ecosystem thread, 23 Dec 2026): the night the coral trees let go of their eggs, and who comes for them. Nobody plans the night. Each one knows:
 ##   a tree        how long it has been dark tonight before the moon came up (moonlight right after dusk holds it back), how ripe it is, and what it tastes in the water: eggs or milk of a tree up the current, and it hurries
 ##   a soldierfish that it is hungry, the eggs it can see near it, her
 ##   the giant     (a whale shark) the smell of eggs on the current, which it follows up the stream; the eggs before its mouth; her
 ## The eggs rise, slowly at first between the trees, where the water hardly moves, then away on the current over the crowns (egg_at: one rule for the core and for the shader that draws them).
+## How ready a tree is can be seen from outside: glow(i), which the forest shows as its night light. It climbs as the eggs ripen, is brightest while they swell, and goes out with them.
 ## Real and ours: sandboxes/grey_bloom/PASS.md. Engine-free, seeded, fixed step.
 extends RefCounted
 
@@ -57,6 +58,15 @@ func setup(place: Dictionary, seed_: int, params := {}) -> void:
 ## Where an egg is at a time after it let go (before that it sits on its branch).
 func egg_at(p0: Vector3, rise: float, age: float) -> Vector3:
 	var a := maxf(age, 0.0); var below := minf(a, maxf(crown_y - p0.y, 0.0) / rise); return Vector3(p0.x, minf(p0.y + rise * a, top_y), p0.z) + current * (0.12 * below + (a - below))
+## How brightly a tree shines, 0 to 1 (0.3: any night that is not its own).
+func glow(i: int) -> float:
+	var a: Coral = trees[i]
+	if not ready_tonight: return 0.3
+	match a.state:
+		SHUT: return lerpf(0.3, 0.8, smoothstep(0.3, 1.0, a.ripe))
+		SWELL: return lerpf(0.8, 1.0, smoothstep(0.0, float(p.swell_s), a.t))
+		GIVE: return lerpf(1.0, 0.1, smoothstep(0.0, float(p.give_s), a.t))
+	return 0.1
 func _say(who: String, what: String) -> void: events.append([snappedf(t, 0.01), who, what])
 
 func step(dt: float, her_: Vector3, her_v_: float) -> void:

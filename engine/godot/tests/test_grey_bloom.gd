@@ -41,7 +41,7 @@ func _calm() -> Array:
 	return [["mark", "in"], ["go", w(8, 8.5, -18.4), 0.6, 1.5], ["go", w(-6, 6.4, -18.4), 0.5, 1.2], ["go", w(-9.6, 4.9, -18.8), 0.3, 0.8], ["mark", "stump"],
 		["wait", func(): return _busy_tree([1]) != null, 90.0, func(): return w(LIT.x, LIT.y, LIT.z)], ["mark", "beads"], film_.call("coral_tree", 14.0), ["wait", func(): return _busy_tree([2]) != null, 60.0, _tree_pos], ["mark", "eggs"],
 		["wait", func(): return step_t > 9.0, 12.0, _tree_pos], film_.call("coral_tree", 20.0), ["wait", func(): return _fish_out() > 6, 40.0, _tree_pos], film_.call("soldierfish", 25.0), ["mark", "fish"],
-		["go", w(-2, 8, -16.5), 0.4, 1.5], ["go", w(0.5, 7.8, -11), 0.35, 1.2], ["go", w(-2.0, -6.0, -4.2), 0.35, 1.2], ["mark", "over"],
+		["go", w(-2, 8, -16.5), 0.4, 1.5], ["go", w(0.5, 7.8, -11), 0.35, 1.2], ["go", w(-5.5, 7.9, -3.1), 0.35, 1.2], ["mark", "over"],
 		["wait", _giant_near, 200.0, _giant_pos], ["mark", "giant"], ["film", "whale_shark", 30.0] if film == "" else ["wait", func(): return step_t > 40.0, 45.0, _giant_pos], ["end"]]
 func _rushed() -> Array:
 	see_m = 24.0
