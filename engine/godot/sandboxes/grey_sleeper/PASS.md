@@ -15,7 +15,12 @@ the lights that wake for someone still, and that it does not mind her.
 | Q4 | it sleeps on for 25 s or more after the lights are up and leaves within 100 s, in 6 of 6 seeds; with nobody there it sleeps longer than that in every one | there is time to look; it leaves for air, sooner in front of her |
 | Q5 | it lifts its head 3 s or more before it goes; for the first 10 m it swims 0.7 m/s at the most and never comes nearer to her than 1.2 m | slow, and never a fright |
 | Q6 | she follows at a slow kick: she is within 6 m of it when it reaches the skylight, and it never hurries | it leads her from the dark into the light |
-| Q7 | she rushes in: it wakes and goes, and she films nothing | |
+| Q7 | she rushes in: it wakes and goes, and she does not film it | written as "films nothing"; since then the map thread put living lights round the arch, and those she can film |
 | Q8 | its way is free water: a ball of 0.6 m fits along all of it | |
 | Q9 | 30, 60 and 120 steps a second leave within 1 s of each other for one seed; no jump in speed over 10 m/s2 | |
 | Q10 | new parts of the level under 1.0 ms a tick | |
+
+## Results
+23 Dec, round 1 (`GAME=1 tests/run_grey_sleeper.sh`): 11 of 11. First light after 9.4 s of stillness, all lit after 16 s. The turtle leaves 31 to 52 s after that (in its own time it would sleep one to two
+minutes longer), with its head up for 5 s first, at half a metre a second. She is 3.3 m behind it at the skylight. The level's animals take 0.48 ms a tick.
+Changed on the way: the lights came to trust her and stayed on when she swam off; now they do not. The turtle vanished at the top of the skylight; now it goes to the surface and away over the reef.
