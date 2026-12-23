@@ -318,9 +318,9 @@ func _add(it: Dictionary, p: String) -> void:
 			if mat == _sheet_mat and mat != null:
 				var vb := xf * vis.mesh.get_aabb(); vis.set_instance_shader_parameter("sway_h", maxf(vb.end.y * s, 0.05))   # its height over its foot (m)
 			holder.add_child(vis); stats.tris += vis.mesh.get_faces().size() / 3
-			if kind == "rock" and ShadowCopy.on:   # every rock head's sun shadow comes from a light copy (world_dress/shadow_copy.gd)
+			if ShadowCopy.on and (kind == "rock" or kind == "coral" and mat != _sheet_mat):   # every rock head's and big coral's sun shadow comes from a light copy (world_dress/shadow_copy.gd); a fan sways, which a copy would not
 				var ck := "%s/%s/%.2f" % [p, n, s]
-				if not _shadow_copies.has(ck): _shadow_copies[ck] = ShadowCopy.make(vis.mesh, s, shadow_max_err)
+				if not _shadow_copies.has(ck): _shadow_copies[ck] = ShadowCopy.make(vis.mesh, s, shadow_max_err if kind == "rock" else minf(shadow_max_err, ShadowCopy.CORAL_ERR))
 				if ShadowCopy.give(vis, _shadow_copies[ck]):
 					stats["shadow_copies"] = int(stats.get("shadow_copies", 0)) + 1
 					stats["shadow_tris_saved"] = int(stats.get("shadow_tris_saved", 0)) + int(_shadow_copies[ck].src_tris) - int(_shadow_copies[ck].tris)

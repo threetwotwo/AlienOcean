@@ -4,6 +4,11 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Lighter sun shadows far away, and from the big corals (23 Dec, 60 fps thread)
+- ShadowCopy 0.2.0: a rock's shadow copy gets coarser with distance (it stayed at its near level however far off). Off by at most 3 pixels on a 1440 pixel wide screen, never by more than 25 cm.
+- The big corals of the dress (staghorn, tables, pillars) cast from such a copy too, at most 12 mm off. Fans still cast themselves: they sway.
+- Lever `shadow_copy_light`; checks SC5 and SC6 in test_shadow_copy.gd. Not timed on the Mac yet.
+
 ## No false shadow round the lagoon's edge, no ledge where its floor ends (23 Dec, lagoon floor thread)
 - The seabed past the level (adapters/godot/reef_terrain.gd 0.2.0) cast its sun shadow from a coarser copy of itself. The copy hung over every dip and laid a flat grey shadow there: 5.7 % of the ground within 80 m of the centre, about 1,470 m2, on the lagoon's sand too. Every vertex of the copy now takes the lowest height round it, so it stands nowhere above the ground.
 - That seabed met the level at a ledge of up to 43 cm. It now starts at the floor tiles' own rim (ReefTerrain.join), at their height (1 cm at most), and eases into the reef's shape over 8 m. Nothing of it lies under the lagoon's sand any more.
