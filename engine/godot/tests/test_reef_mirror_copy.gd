@@ -7,7 +7,8 @@
 ## Needs a renderer (lavapipe will do), a minute. Run: xvfb-run -a godot --path . --rendering-driver vulkan --script res://tests/test_reef_mirror_copy.gd
 extends SceneTree
 
-const CELLS := "res://assets/world/reef/cells_lagoon_v8"
+const CELLS := TestLevel.DEFAULT_REEF_DIR      # the game's own reef, whichever it is
+const MAT := TestLevel.DEFAULT_REEF_LIB + "/reef.tres"
 const TILE := 32
 var fails := 0
 var cells: Array[ReefCell] = []
@@ -35,8 +36,9 @@ func _compare() -> Array:
 
 func _run() -> void:
 	if not DirAccess.dir_exists_absolute(CELLS): print("SKIP no reef cells (tools/fetch_assets.py)"); quit(0); return
+	if not ResourceLoader.exists(MAT): print("FAIL  the cells are here but their library is not: %s" % MAT); quit(1); return      # (a library the game had left behind hung the whole nightly, 24 Dec)
 	var flat := ShaderMaterial.new(); flat.shader = load("res://look/reef_mask.gdshader"); flat.set_shader_parameter("c", Vector3.ONE); flat.set_shader_parameter("reef_tier", 0)
-	ReefCell.MATS = ["res://assets/world/reef/lib_garden3/reef.tres"]; ReefCell.set_mirror(root, true)
+	ReefCell.MATS = [MAT]; ReefCell.set_mirror(root, true)
 	vp.size = Vector2i(1280, 736); vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS; root.add_child(vp); vp.add_child(cam); cam.fov = 60.0; cam.near = 0.05; cam.make_current()
 	var env := Environment.new(); env.background_mode = Environment.BG_COLOR; env.background_color = Color.BLACK; cam.environment = env
 	for f in DirAccess.get_files_at(CELLS):
