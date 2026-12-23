@@ -24,6 +24,9 @@ RIB = 0.09                  # ESTIMATE from the photos: how far a ray's head and
 COVER = 1.2                 # DEFAULT: flesh over a ray's head, x the ray's half width ...
 BARE = 0.2                  # DEFAULT: ... which thins to this share of it at the upper edge: a ray comes out of the flesh little by little, not through a hole in a kerb
 ROOMY = 1.8                 # DEFAULT: the band is at least this many times as wide as what stands in it is thick
+TUCK = 1.0, 6.0             # DEFAULT: a foot's points that stand less than the first x LIFT over the drawn skin lie under it, over the second x LIFT they stay where they are
+TUCK_LIT = 14.0             # DEFAULT: over this many x LIFT its shading turns from the skin's to its own
+TUCK_DEEP = 0.02            # NUM (SL): how far the skin under a foot's point is looked for
 LIFT = 0.0003               # DEFAULT (SL): the foot's lower edge lies this far under the skin it comes out of, its upper edge this far off the web
 THIN = 0.15                 # DEFAULT: between two rays the flesh's edge lies this x LIFT over the web: on it, not through it
 JOIN = 0.006                # DEFAULT (SL): two fins whose ends are closer than this stand on one foot
@@ -116,6 +119,15 @@ def seat(skin, P, n, reach=0.004):
     return t
 
 
+def tuck(foot, skin, sd):
+    """a foot lies over the drawn skin or under it, never in it. Its lower part runs out along the flank a hair above it, and the flank is drawn in straight pieces: over a quarter of every foot the
+    two sheets lay in one another and showed in patches, a crumpled light bit at the front of the trevally's side fin and a hairline under the back fins (24 Dec). What stands less than TUCK
+    of LIFTs over the drawn skin goes under it, so the foot comes out of the skin at an angle, along one line. sd: the body's distance field, for which way is out."""
+    from ..form import grad
+    V = foot['V']; n = unit(grad(sd, V)); d = seat(skin, V, n, TUCK_DEEP); h = -d; up = np.resize(foot['rise'], len(V)); free = (d != 0) * (1 - ease((up - 0.55) / 0.25)); x = ease((h / LIFT - TUCK[0]) / (TUCK[1] - TUCK[0]))
+    foot['V'] = V + n * (free * (h * x + (np.minimum(h, 0) - 2 * LIFT) * (1 - x) - h))[:, None]; w = ((d != 0) * (1 - ease((h / LIFT - TUCK[0]) / TUCK_LIT)))[:, None]; foot['N'] = unit(foot['N'] * (1 - w) + n * w); return foot      # (and where it comes out it faces as the skin does: no line of light along it)
+
+
 def build(cards, fines, form, skin=None):
     """cards: the fins' cards (cage.json fins), fines: near_fins.build's sheets of the same names (with `stand`). -> {fin: dict(V, N, F, F1, UV, T, S (as the sheet's), look
     (the place on the skin each point was lifted from), rise (0 on the flank .. 1 at the upper edge), bare (how far the
@@ -126,6 +138,7 @@ def build(cards, fines, form, skin=None):
         V = np.asarray(fines[k]['V'], float); F = np.array([q for q in fines[k]['F'] if len(q) == 4]); s = np.linspace(0, 1, 6)[None, :, None]
         for i, j in ((0, 1), (1, 2)): pts.append((V[F[:, i]][:, None] * (1 - s) + V[F[:, j]][:, None] * s).reshape(-1, 3))
     feet = {k: _foot(cards[k], fines[k], b, on[k], np.concatenate(pts), form, skin) for k, b in B.items()}
+    if skin is not None: feet = {k: tuck(f, skin, form.sd_body) for k, f in feet.items()}
     for a in B:      # (one skin over the join: the same points, facing the same way)
         for b in B:
             if a != b and on[a][1] and on[b][0] and abs(B[a]['x'][-1] - B[b]['x'][0]) < 1e-9 and B[a]['top'] == B[b]['top']:
@@ -190,7 +203,7 @@ TURN_IN = np.radians(28), 0.3                  # DEFAULT: ... and begins to turn
 
 def build_pairs(cards, fines, form, skin=None):
     """the feet of the side fins: {fin: dict as `build` gives, plus top (the fine sheet's point each column ends at)}."""
-    return {k: _pair(k, cards[k], f, form, skin) for k, f in fines.items() if k[-2:] in ('_L', '_R') and f.get('leave') is not None}
+    feet = {k: _pair(k, cards[k], f, form, skin) for k, f in fines.items() if k[-2:] in ('_L', '_R') and f.get('leave') is not None}; return feet if skin is None else {k: tuck(f, skin, form.sd_flank) for k, f in feet.items()}
 
 
 RAY_SHOWS = 0.3             # DEFAULT: over this share of its length past the flesh a side fin's ray comes up out of it: at the flesh's edge the fin is one smooth sheet
@@ -329,7 +342,7 @@ OUT_FROM = 0.55             # DEFAULT: the skin the foot wears is the stalk's ow
 
 def build_tail(cards, fines, form, skin=None):
     """the tail's foot: {'caudal': dict as `build` gives, plus place (where each point is, for a coat's bands) and tone (the place on the stalk whose tone the skin has there: near_fins.root_skin)}; {} without a tail."""
-    return {k: _tail(cards[k], f, form, skin) for k, f in fines.items() if k == 'caudal' and f.get('leave') is not None}
+    return {k: _tail(cards[k], f, form, skin) for k, f in fines.items() if k == 'caudal' and f.get('leave') is not None}      # (not tucked: it covers the stalk's end, a hair over it, and dips under the skin only where it starts)
 
 
 def _tail(card, fine, form, skin=None):

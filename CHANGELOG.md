@@ -4,6 +4,12 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## A fin's foot comes out of the skin once (24 Dec, fish thread)
+- Over a fifth to a quarter of every fin's foot the flesh and the drawn body lay in one another, a tenth of a millimetre apart, and showed in patches: a light line along the back fin, a crumpled bright bit at the front of the trevally's side fin.
+- Maker (`fin_foot.tuck`): what stands less than a hair over the drawn skin goes under it, so the foot comes out of the skin at an angle, along one line, and faces as the skin does there. Every foot, every species. Now about a hundredth of a foot lies in the skin.
+- Test: `tests/test_tail_foot.py`, planted with the old foot.
+- In the game: snapper r12_dec24, trevally r13_dec24, clownfish r10_dec24.
+
 ## The tail grows out of its stalk (24 Dec, fish thread)
 - Seen in the last pictures: the snapper's stalk rounded off like a chin and stopped with an edge over the tail; under the back fin the flesh ended in a row of small straight shelves over dark slits.
 - Maker (`cage/fin_foot.py`): the tail has a foot of flesh too (`build_tail`). The stalk's skin runs on over the first part of the rays, over the small muscles that spread the fan, and thins away along each ray. It wears the stalk's own scales, read back from its end, in the tone the skin has there (`near_fins.root_skin`: `tone`).
@@ -13,7 +19,7 @@ day the milestone was reached.
 - A long low back fin no longer sinks into the back (`fins.fringe`): the trevally's was traced a hair under its own back for a tenth of the fish.
 - Up close the stalk wears its own coat (`maps.OWN_COAT`). The tail's colour used to run forward into it to hide the old join; with a foot of real skin there, it stood as a blue corner on the trevally.
 - Tests: `tests/test_tail_foot.py` (8, each with its fault planted), two more in `test_root_skin.py`.
-- In the game: snapper r11_dec24, trevally r12_dec24, clownfish r9_dec24. Other species get it when they are packed again.
+- In the game from snapper r11_dec24, trevally r12_dec24, clownfish r9_dec24. Other species get it when they are packed again.
 
 ## Light through the fins (24 Dec, fish thread)
 - Found by the garden's judges: the snapper's fins read as solid orange card. The skin between the rays was painted as deep as the rays and stored 91 % solid, and the light behind came through the thick root as strongly as through the skin, so the root of a belly fin burnt out white.

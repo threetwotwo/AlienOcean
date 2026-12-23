@@ -2,6 +2,7 @@
 each with a planted fault."""
 import numpy as np
 from creature_maker.cage import fin_foot, near_fins as NF
+from creature_maker.form import grad
 from test_fin_bases import Body, fish
 
 
@@ -65,6 +66,31 @@ def test_a_foot_is_let_into_the_skin_as_it_is_drawn():
             i = np.arange(0, f['one'], len(fin_foot.Q))[8:-8]; out = max(out, float((-fin_foot.seat((V, F), f['V'][i], f['N'][i], reach=0.02)).max()))
         return out
     assert air((V, F)) < 0 and air(None) > 0.0005, (air((V, F)), air(None))      # planted: laid on the form, it begins in the air
+
+
+def test_a_foot_comes_out_of_the_skin_and_never_lies_in_it():
+    """its lower part runs out along the flank: it goes under the drawn skin there, and comes out once, at an angle. Two sheets in one another showed in patches (24 Dec: a light line under the
+    back fins, a crumpled bit at the trevally's side fin)."""
+    b, C, fines, _ = fish(); x = np.linspace(0.2, 0.99, 14); a = np.linspace(-1, 1, 15); h = b.half(x)[:, None]; y = h * np.sin(a * np.pi / 2); X = np.repeat(x[:, None], len(a), 1)
+    P = np.stack([X, y, b.skin_z(X, y)], -1); n = len(a); V = np.vstack([P.reshape(-1, 3), P.reshape(-1, 3) * [1, 1, -1]]); F = [[r * n + i + o, (r + 1) * n + i + o, (r + 1) * n + i + 1 + o, r * n + i + 1 + o] for o in (0, len(x) * n) for r in range(len(x) - 1) for i in range(n - 1)]
+    def lies():      # share of the feet's lower half that lies in the skin, a hair over or under it
+        out = 0
+        for f in fin_foot.build(C['fins'], fines, b, (V, F)).values():
+            up = f['rise'] < 0.5; P = f['V'][:f['one']][up]; h = -fin_foot.seat((V, F), P, fin_foot.unit(grad(b.sd_body, P)), fin_foot.TUCK_DEEP); out = max(out, float((np.abs(h) < 1.5 * fin_foot.LIFT).mean()))
+        return out
+    now, was = lies(), fin_foot.tuck; fin_foot.tuck = lambda foot, skin, sd: foot
+    try: old = lies()      # planted: laid out along the flank
+    finally: fin_foot.tuck = was
+    assert now < 0.2 and old > 0.5, (now, old)
+
+
+def test_the_tails_foot_covers_the_end_of_the_stalk():
+    """it runs a hair over the stalk to its very end: tucked under the skin there, as the other feet are, it left the stalk's blunt end bare, a dark step in the middle of the tail."""
+    b, c, fine, _ = stalk(); x = np.linspace(0.85, 0.9795, 40); a = np.sin(np.linspace(-1, 1, 21) * np.pi / 2); y = b.half(x)[:, None] * a; X = np.repeat(x[:, None], len(a), 1); P = np.stack([X, y, b.skin_z(X, y)], -1).reshape(-1, 3); n = len(a)
+    skin = (np.vstack([P, P * [1, 1, -1]]), [[r * n + i + o, (r + 1) * n + i + o, (r + 1) * n + i + 1 + o, r * n + i + 1 + o] for o in (0, len(P)) for r in range(len(x) - 1) for i in range(n - 1)])
+    def bare(f):      # how far the drawn stalk comes out of the foot, at the worst, past the foot's first rows
+        V = f['V'][:f['one']]; far = (f['rise'][:f['one']] > 0.2) & (f['rise'][:f['one']] < 0.7); h = -fin_foot.seat(skin, V[far], np.tile([0.0, 0, 1], (far.sum(), 1)), 0.03); return float(-h[h != 0].min())
+    now = fin_foot.build_tail(dict(caudal=c), dict(caudal=fine), b, skin)['caudal']; assert bare(now) < 0 < bare(fin_foot.tuck(dict(now), skin, b.sd_flank)), bare(now)      # planted: tucked
 
 
 def test_between_two_rays_the_flesh_ends_on_the_web():
