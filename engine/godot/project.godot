@@ -22,6 +22,9 @@ lights_and_shadows/use_physical_light_units=true
 lights_and_shadows/directional_shadow/size=4096
 lights_and_shadows/directional_shadow/soft_shadow_filter_quality=3
 lights_and_shadows/positional_shadow/soft_shadow_filter_quality=4
+; the last step to 8 bits spreads the rounding over neighbouring pixels: without it a third of a night picture under water lies in flat
+; plates of one level with hard edges between them (Unreal does this by default, Godot does not); tests/test_smooth_steps.gd
+anti_aliasing/quality/use_debanding=true
 [physics]
 3d/physics_engine="Jolt Physics"
 common/physics_ticks_per_second=60

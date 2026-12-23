@@ -51,14 +51,15 @@ def png_without_provenance(p):
 def from_pack(packs, pack, f):
     """The bytes of a locked file that the store holds inside one .tar (23 Dec 2026, reef thread: a coral library is 600 small files, and the
     project files may hold 50,000). The lock still has one line and one md5 a file; "store" names the pack, and the member is the end of "path"
-    from the folder named like the pack: reef/lib_x.tar holds lib_x/meshes/a.res."""
+    from the folder named like the pack: reef/lib_x.tar holds lib_x/meshes/a.res.
+    A set of pieces that the game reads from a shared folder has no such folder in its path: pillars_v212.tar holds pillars_v212/<file name>."""
     if pack not in packs:
         if not os.path.exists(pack): return None
         packs[pack] = tarfile.open(pack)
     top = "/" + os.path.basename(pack)[:-len(".tar")] + "/"
-    if top not in f["path"]: return None
+    member = f["path"].split(top, 1)[1] if top in f["path"] else os.path.basename(f["path"])
     try:
-        return packs[pack].extractfile(top[1:] + f["path"].split(top, 1)[1]).read()
+        return packs[pack].extractfile(top[1:] + member).read()
     except KeyError:
         return None
 
