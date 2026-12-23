@@ -33,7 +33,7 @@ P="$PWD"; bad=""; W=${WINDOWED:-0}; GARDEN=${GARDEN:-}
 [ -n "$GARDEN" ] && GARDEN="$(cd "$GARDEN" && pwd)"
 MODES=${MODES:-fsr2:0.42,metalfx_temporal:0.42,fsr:0.5,fsr2:0.5,metalfx_temporal:0.5,fsr:0.59,fsr2:0.59,metalfx_temporal:0.59}
 ST=res://tools/perf_runner/stations_mac_session.json
-if [ "$W" = 1 ]; then export PROFILES=960x540; T=(--settle 0.2 --measure 0.2 --toggle-measure 0.2); SWIM=0.1; SHORT=0.05; O1=(--only start,garden_close); O2=garden_close; O3=garden_close; NP=2; R5=1; TG=shadow_copy_light,schools; else T=(--settle 8 --measure 4 --toggle-measure 2); SWIM=3; SHORT=2; O1=(); O3=keyframe_view,garden_close; NP=18; R5=2
+if [ "$W" = 1 ]; then export PROFILES=960x540; T=(--settle 0.2 --measure 0.2 --toggle-measure 0.2); SWIM=0.1; SHORT=0.05; O1=(--only start,garden_close); O2=garden_close; O3=garden_close; NP=2; R5=1; R3=1; TG=shadow_copy_light,schools; else T=(--settle 8 --measure 4 --toggle-measure 2); SWIM=3; SHORT=2; O1=(); O3=keyframe_view,garden_close; NP=18; R5=2; R3=3
   TG=shadows,reef_light,god_rays,cortao,bloom,taa,sea,grass,schools,lagoon_reef,lagoon_dress,reef_fine_pick,sand_levels,shadow_copy_light,sun_2split; fi
 note() { [ "$(uname)" = Darwin ] || return 0; { date -u +%H:%M:%SZ; pmset -g therm; pmset -g batt; uptime; ps -Aceo pcpu,comm -r | head -6; } >> "$OUT/machine.txt" 2>&1; }
 
@@ -42,12 +42,12 @@ swim() { OUT="$D" bash tools/perf_runner/run_free_swim.sh quality $SWIM $([ "$W"
 parts() { AO_PRESET=quality OUT="$D" bash tools/perf_runner/run_perf.sh --stations $ST --only $O3 --ab-rounds 2 "${T[@]}" --toggles $TG; }
 # cause (after the first session, 23 Dec): every heavy part hidden in turn, coarser mesh levels, and the game's own steps paused
 cause() { AO_PRESET=quality OUT="$D" bash tools/perf_runner/run_perf.sh --stations $ST --only $O3 --ab-rounds $R5 "${T[@]}" --details 2,4 --part-times $NP --toggles game_steps; }
-mirror() { AO_PRESET=quality OUT="$D" bash tools/perf_runner/run_perf.sh --stations $ST --only $O3 --ab-rounds 3 "${T[@]}" --toggles world_seen,mirror,mirror_light,mirror_sand,fish_once,eye_reef_coarse,eye_fish_coarse; }
-shade() { AO_PRESET=quality OUT="$D" bash tools/perf_runner/run_perf.sh --stations $ST --only $O3 --ab-rounds 3 "${T[@]}" --toggles plain_ground,ground_noblend,ground_nonet,ground_noripple,plain_seabed,motes,motes_quads,snow_far; }
-sea() { AO_PRESET=quality OUT="$D" bash tools/perf_runner/run_perf.sh --stations $ST --only ${O2:-keyframe_view,open_ocean_level} --ab-rounds 3 "${T[@]}" --toggles sea_flat,sea_no_slope,sea_no_above,sea_no_foam,sea_no_shafts,sea_own_shafts,sea_no_image,sea_one_facet; }
-empty() { AO_PRESET=quality OUT="$D" bash tools/perf_runner/run_perf.sh --stations $ST --only key_empty --ab-rounds 3 "${T[@]}" --scales 0.21 --toggles mirror,god_rays,bloom,taa,cortao,caustics,shadows,game_steps,eye_veil,eye_effects,shade_map,sea_steps,schools,grass; }
+mirror() { AO_PRESET=quality OUT="$D" bash tools/perf_runner/run_perf.sh --stations $ST --only $O3 --ab-rounds $R3 "${T[@]}" --toggles world_seen,mirror,mirror_light,mirror_sand,fish_once,eye_reef_coarse,eye_fish_coarse; }
+shade() { AO_PRESET=quality OUT="$D" bash tools/perf_runner/run_perf.sh --stations $ST --only $O3 --ab-rounds $R3 "${T[@]}" --toggles plain_ground,ground_noblend,ground_nonet,ground_noripple,plain_seabed,motes,motes_quads,snow_far; }
+sea() { AO_PRESET=quality OUT="$D" bash tools/perf_runner/run_perf.sh --stations $ST --only ${O2:-keyframe_view,open_ocean_level} --ab-rounds $R3 "${T[@]}" --toggles sea_flat,sea_no_slope,sea_no_above,sea_no_foam,sea_no_shafts,sea_own_shafts,sea_no_image,sea_one_facet; }
+empty() { AO_PRESET=quality OUT="$D" bash tools/perf_runner/run_perf.sh --stations $ST --only key_empty --ab-rounds $R3 "${T[@]}" --scales 0.21 --toggles mirror,god_rays,bloom,taa,cortao,caustics,shadows,game_steps,eye_veil,eye_effects,shade_map,sea_steps,schools,grass; }
 grain() { AO_PRESET=quality OUT="$D" bash tools/perf_runner/run_perf.sh --stations $ST --only $O3 --ab-rounds $R5 "${T[@]}" --part-coarser $((NP > 10 ? 10 : NP)) --toggles overdraw,light_only,eye_reef_coarse,caustics,plain_ground,plain_rock,plain_seabed,plain_fish,plain_grass; }
-cuts() { AO_PRESET=quality OUT="$D" DRIVER=${DRIVER-vulkan} bash tools/perf_runner/run_perf.sh --stations $ST --only $O3 --ab-rounds 3 "${T[@]}" --toggles sand_bake,ground_split,sun_once,ao_own_normal,fish_far,sand_coarse,water_small,tex_packed,eye_veil; }
+cuts() { AO_PRESET=quality OUT="$D" DRIVER=${DRIVER-vulkan} bash tools/perf_runner/run_perf.sh --stations $ST --only $O3 --ab-rounds $R3 "${T[@]}" --toggles sand_bake,ground_split,sun_once,ao_own_normal,fish_far,sand_coarse,water_small,tex_packed,eye_veil; }
 modes() { AO_PRESET=quality OUT="$D" bash tools/perf_runner/run_perf.sh --stations $ST --only $O3 --no-toggles "${T[@]}" --modes $MODES; }
 film() { WINDOWED=$W AO_TIMEOUT=2400 bash tools/clean_film.sh "$D"; }
 swim_slots() { SWIM_ENV="AO_REEF_STILL=0 AO_VIEW_SMOOTH=0" OUT="$D" bash tools/perf_runner/run_free_swim.sh quality $SHORT $([ "$W" = 1 ] && echo --windowed --warmup-s 1); [ -f "$D/quality/free_swim.json" ]; }
