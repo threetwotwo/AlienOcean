@@ -7,6 +7,7 @@
 ##                       <piece>_l1.glb … in SWAP_DIR (res://assets/world/lagoon_keyframe)
 ##   GIRL=file.bin       the girl in her own skin, hair and suit shader instead of the pack's plain paint: her pieces as girl_design_server.gd reads them
 ##                       (y up, one pose), with girl_design.gdshader and film.gd (her visor) beside the file; she stands where the pack has her
+##                       A grown rock ("piece": "v8_head_…") comes from the game's own rocks with its maps and the rock shader, whatever SWAP_DIR is.
 ##                       Several lists: SWAP=a.json,b.json. An entry with a "kind" is soft life (adapters/godot/soft_life.gd), drawn at rest.
 ##   SAND=game           the picture's ground wears the game's own sand (0 = its own vertex colours; lag = the same, with the coarse shell sand its mesh carries, garden_sand.py --lag)
 ##   PLANTS=game         the picture's ribbon plants as the game's own grass (world_dress/garden_plants.bin, GrassField.open_beds)
@@ -96,7 +97,7 @@ func _parts(file: String, tangents := false) -> Array:
 	var out := []; var sc := GlbLoader.load_scene(file, tangents)
 	if sc == null: push_error("STAGE: no file " + file); return out
 	for mi in sc.find_children("*", "MeshInstance3D", true, false):
-		if "_COL" in String(mi.name): continue   # a game piece carries its collision shapes
+		if "_COL" in String(mi.name) or String(mi.name).ends_with("_TRI"): continue   # a game piece carries its collision shapes
 		var x: Transform3D = mi.transform; var q: Node = mi.get_parent()
 		while q != null and q is Node3D and q != sc: x = q.transform * x; q = q.get_parent()
 		out.append([mi.mesh, x])
@@ -182,6 +183,7 @@ func _build(h: Node3D) -> void:
 	var table: Variant = JSON.parse_string(FileAccess.get_file_as_string(pack.path_join("levels.json"))) if FileAccess.file_exists(pack.path_join("levels.json")) else null
 	if table != null and _env("LEVELS") != "0": levels = table; GlbLoader.lods = false   # the pack brings its own far levels (tools/keyframe_levels.py)
 	var skip := _env("SKIP").split(",", false); var tris := 0; var n := 0; var whole := 1.0; var reach := float(_env("REACH", "40"))
+	var rocks := DressCell.new(); rocks.setup(LAYOUT, _env("AO_DRESS_PIECES", PIECES))   # asked only for a rock's material
 	var own_girl := _env("GIRL"); var own_sand := _env("SAND") in ["game", "lag"]; var sand_mat: Material = LayeredFloor.with_lag(ground) if _env("SAND") == "lag" else ground; var own_plants := _env("PLANTS") == "game"
 	for p in scene.pieces:
 		if own_plants and p.group == "grass": continue
@@ -193,6 +195,8 @@ func _build(h: Node3D) -> void:
 		var file: String = pack.path_join(p.file); var steps: Array = levels.get(p.piece, []); var starts := []; var fit := 1.0; var swap: Variant = swaps.get(p.piece)
 		if swap is String: file = swap; steps = []
 		elif swap is Dictionary: file = _env("SWAP_DIR", "res://assets/world/lagoon_keyframe").path_join(swap.piece + ".glb"); steps = swap.triangles; starts = swap.start_m_at_scale_1; fit = swap.fit
+		var rock: Material = rocks._baked_material(swap.piece) if swap is Dictionary and rocks._kind(swap.piece) == "rock" else null
+		if rock: file = rocks._bake_dir(swap.piece).path_join(swap.piece + ".glb")
 		if swap is Dictionary and swap.has("kind"): n += _soft(h, p.places, swap); continue
 		var forms := {}      # level -> its parts, read when the first place asks for it
 		var coat := _coat(p.group, p.piece)
@@ -200,12 +204,12 @@ func _build(h: Node3D) -> void:
 		for m in p.places:
 			var t := _at_place(m)
 			if t.origin.distance_to(view[0]) > reach and p.group == "life": continue
-			if not forms.has(0): forms[0] = _parts(file, coat != null); whole = forms[0][0][0].get_aabb().get_longest_axis_size() if not forms[0].is_empty() else 1.0
+			if not forms.has(0): forms[0] = _parts(file, coat != null or rock != null); whole = forms[0][0][0].get_aabb().get_longest_axis_size() if not forms[0].is_empty() else 1.0
 			if fit != 1.0: t.basis = t.basis.scaled_local(Vector3.ONE * fit)
 			var l := _start(starts, t.origin.distance_to(view[0]) / t.basis.x.length()) if not starts.is_empty() else _level(steps, whole * t.basis.x.length(), t.origin.distance_to(view[0]))
 			if not forms.has(l): forms[l] = _parts(file.trim_suffix(".glb") + "_l%d.glb" % l)
 			for q in forms[l]:
-				var mi := MeshInstance3D.new(); mi.mesh = q[0]; mi.transform = t * q[1]; mi.material_override = film if see_through else coat if coat else girl if String(p.group).begins_with("girl") else grown if swap != null else sand_mat if own_sand and p.group == "sand" else paint
+				var mi := MeshInstance3D.new(); mi.mesh = q[0]; mi.transform = t * q[1]; mi.material_override = film if see_through else rock if rock else coat if coat else girl if String(p.group).begins_with("girl") else grown if swap != null else sand_mat if own_sand and p.group == "sand" else paint
 				if see_through or p.group in ["sand", "school"]: mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 				h.add_child(mi); n += 1
 				if COATS.has(p.group) or String(p.group).begins_with("girl"): SeaFloorMap.mark_mover(mi)   # as in the game: what swims is no roof over the reef's light, no stale print on the floor
