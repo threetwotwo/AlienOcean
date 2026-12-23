@@ -1,5 +1,13 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (24 Dec 2026, water and light thread): the water overhead stays crisp when the picture is drawn small and enlarged
+- Seen from below at the Mac's setting (drawn at 0.42 of the screen, FSR 1 + TAA) the surface was pale, grainy and melted. Three roots:
+  Godot's mip bias mixed the wrong blurred levels of the mirror (they are textures of their own now, look/mip_bias.gdshaderinc); TAA and FSR 2 average about ten frames, and ripples move
+  on their own, so they melted (SeaFreshEffect: the water under the surface takes the newest frame and stands still against the lens jitter, look/still_lens.gdshaderinc); waves finer than a
+  drawn pixel broke into dashes (they are averaged now, `sea_px`).
+- The soft mirror is the default everywhere; "ripple" 0 = only the waves a pixel can't show, below 0 = the old mirror, point by point.
+- tests/test_water_fresh.gd (nightly suite water_fresh): big shapes, ripples and stillness against a picture drawn in full; faults "smooth" and "jitter".
+
 ## 0.6.0-dev (23 Dec 2026, open world thread): the Canyons and the First Cave, the second open world place that is no longer grey
 - sandboxes/canyons (new, 8 of 8): the grey low way with real layered rock, sand, light and about 13,700 corals, after the locked giant ray picture. The grey level stays as it was.
 - tools/blockout/ledge_rock.py: beds of stone over any wall whose distance field is known (ledges, overhangs, joints, fallen slabs), and how much of the sky reaches each stone. canyons_level.py builds the place, plants it and keeps her way free.
