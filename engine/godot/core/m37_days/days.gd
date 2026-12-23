@@ -1,4 +1,4 @@
-## M37 Days 0.1.0 (ecosystem thread, 23 Dec 2026): a few animals that are somebody live all the time, also while she is away. Each has wants that rise by the
+## M37 Days 0.2.0 (ecosystem thread, 23 Dec 2026): a few animals that are somebody live all the time, also while she is away. Each has wants that rise by the
 ## hour, a home, a memory of every hole, of its partners and of her, and so a day of its own and another one tomorrow. Nobody writes the story: the shark's
 ## round makes a hole feel unsafe, the owner moves, and two partners become neighbours or fall out.
 ## Atlas's ideas (atlas/core/atlas_core.h), new and small: fixed steps, so a week in one jump is the same week as minute by minute; one chronicle line for each
@@ -59,9 +59,10 @@ func _step() -> void:
 		if a.to != "":
 			if t < float(a.arrive): continue
 			a.at = a.to; a.to = ""
-		if a.near and a.act == "is cleaned" and float(a.itch) > 0.1 and t < float(a.until) + 1.0: continue      # near her it takes as long as it takes: the way there, the queue
+		if a.near and not a.get("shown", false) and a.act == "is cleaned" and float(a.itch) > 0.1 and t < float(a.until) + 1.0: continue      # near her it takes as long as it takes: the way there, the queue
 		if t >= float(a.until):
-			if not a.near: _end(a, p)      # near her its near brain says what came of it (report)
+			if a.get("coming", false) and t < float(a.until) + 1.5: continue      # near her it is still on its way there
+			if not a.near or a.get("shown", false): _end(a, p)      # near her its near brain says what came of it (report)
 			a.acts += 1; call("_" + a.sp, a, p)
 
 func _forget(a: Dictionary) -> void:
@@ -133,7 +134,7 @@ func _grouper(a: Dictionary, p: Dictionary) -> void:
 	var want_food: bool = float(a.hunger) > float(p.full)
 	var pal := _one("moray"); var could_ask: bool = a.fails > 0 and t > float(a.sulk) and a.act != "asks" and pal.at == pal.home and pal.to == "" and not pal.near and (not pal.fallen or float(pal.bond) > float(rec.bond.tries_again))
 	if want_food and l == "half" and not could_ask and a.act != "asks": _do(a, "hunts", _pick(a, "food", "where", float(p.range_m)), _mid(a, p.hunt_h, "long") * 0.7); return
-	if a.itch > 0.45 and float(a.itch) > float(a.hunger) * 0.75:
+	if l == "day" and a.itch > 0.45 and float(a.itch) > float(a.hunger) * 0.75:
 		var s: String = _of("cleaner")[0]; var b := _taken(s, a.id)
 		if b == "": _do(a, "is cleaned", s, _mid(a, p.clean_h, "long")); return
 		if a.act != "waits its turn": _do(a, "waits its turn", _of("queue")[0], 0.25 + 0.4 * _r(a, "patience"), b); return
@@ -174,10 +175,11 @@ func _turtle(a: Dictionary, p: Dictionary) -> void:
 	if egg_night() and a.act != "watches the eggs": _do(a, "watches the eggs", "trees", 1.5); return
 	if t - float(a.breath) > (_mid(a, p.breath_night_h, "air") if dark else _mid(a, p.breath_day_h, "air")) and a.act != "breathes": _do(a, "breathes", "air", STEP); return
 	if dark: _do(a, "sleeps", a.home, _mid(a, p.breath_night_h, "long")); return
-	if h > 7.5 and h < 11.5 and float(a.itch) > 0.3 and _taken(_of("cleaner")[0], a.id) in ["", "grouper"]:
+	if h > float(p.clean_from) and h < 11.5 and float(a.itch) > 0.3 and _taken(_of("cleaner")[0], a.id) in ["", "grouper"]:
 		var g := _taken(_of("cleaner")[0], a.id)
 		if g != "" and not who[g].near and who[g].to == "": _give_way(who[g], a)
 		_do(a, "is cleaned", _of("cleaner")[0], _mid(a, p.clean_h, "long")); return
+	if h < float(p.clean_from) and float(a.itch) > 0.3: _do(a, "sleeps", a.home, float(p.clean_from) - h); return      # the cleaners first, then breakfast
 	if h > 11.0 and h < 14.5 and float(a.hunger) < 0.7: _do(a, "dozes", "trees", minf(0.5, _mid(a, p.doze_h, "long"))); return
 	_do(a, "feeds", _pick(a, "sponge", "where"), minf(0.6, _mid(a, p.feed_h, "long")))
 
@@ -185,7 +187,7 @@ func _turtle(a: Dictionary, p: Dictionary) -> void:
 func _shark(a: Dictionary, p: Dictionary) -> void:
 	if light() == "dark" or light() == "half" and clock(t) > 12.0:
 		if egg_night() and _r(a, "eggs") < 0.6: _do(a, "goes to look at the eggs", "trees", 1.0); return
-		if a.act == "searches" and a.at in _of("hole"): _nose_in(a)
+		if a.act == "searches" and a.at in _of("hole") and not a.near: _nose_in(a)
 		var night := floori((t - 12.0) / 24.0)      # one night it takes this reef, another night another one
 		if fposmod(float(hash([seed_, "round", night]) & 0xffff) / 65536.0, 1.0) > float(p.here_p) * (float(p.moon_far) if moon() > 0.6 else 1.0): _do(a, "searches elsewhere", "far", 1.5); return
 		if float(a.hunger) > float(p.full) or _r(a, "out") < 0.5:
@@ -204,9 +206,9 @@ func _shark(a: Dictionary, p: Dictionary) -> void:
 func _give_way(g: Dictionary, to: Dictionary) -> void:
 	_say(g, "makes room for", to.id); g.itch = float(g.itch) * 0.6; g.act = "makes room"; g.until = t; g.at = _of("queue")[0]
 
-func _nose_in(s: Dictionary) -> void:
+func _nose_in(s: Dictionary, seen := false) -> void:
 	var o := _owner(s.at)
-	if o == "" or who[o].near or float(who[o].get("nosed", -99.0)) > t - 8.0: return      # a second look the same night tells nobody anything new
+	if o == "" or who[o].near and not seen or float(who[o].get("nosed", -99.0)) > t - 8.0: return      # a second look the same night tells nobody anything new
 	var a: Dictionary = who[o]
 	a["nosed"] = t
 	a.holes[s.at] = clampf(float(a.holes.get(s.at, 1.0)) - float(rec.hole.visit) * (1.0 if a.at == s.at else 0.6), 0.0, 1.0)
@@ -240,15 +242,22 @@ func _move_house(a: Dictionary, p: Dictionary) -> void:
 
 ## ---- the near brain and she ----
 ## Near her the day still says what it does next; how it goes, and what comes of it, is the near brain's (report). Two that are both near hunt together there.
-func take_over(id: String) -> Dictionary: who[id].near = true; _say(who[id], "is seen"); return who[id]
+## shown: only its body is here (comer.gd): it goes where its day says, and what comes of it is still drawn by the day's own odds.
+func take_over(id: String, shown := false) -> Dictionary: who[id].near = true; who[id].shown = shown; _say(who[id], "is seen"); return who[id]
 func hand_back(id: String, place: String) -> void:
-	var a: Dictionary = who[id]; a.near = false; a.at = place; a.to = ""; a.act = ""; a.until = t; _say(a, "goes on with its day")
+	var a: Dictionary = who[id]; a.near = false; a.shown = false; a.coming = false; a.at = place; a.to = ""; a.act = ""; a.until = t; _say(a, "goes on with its day")
 ## What happened near her: "helped", "watched", "rushed", "looked_in" (her), "eats", "cleaned", "met", "good_hunt", "bad_hunt" (its own near brain).
 func report(kind: String, id: String) -> void:
 	var a: Dictionary = who[id]
 	match kind:
 		"eats": _ate(a)
 		"cleaned": a.itch = 0.0
+		"there": a.until = t + maxf(STEP, float(a.until) - float(a.arrive)); a.arrive = t; a.coming = false      # it has got there: now its time begins
+		"nosed": _nose_in(a, true)
+		"made_room": a.itch = float(a.itch) * 0.6; _say(a, "makes room for", "turtle")
+		"gave_up":
+			_say(a, "gives up its turn", "turtle"); a.itch = minf(float(a.itch), 0.44)
+			if a.act in ["is cleaned", "waits its turn"]: a.until = t
 		"met": a.act = "hunts"; a.whom = "her"; a.until = t + 0.8; a.fails = 1; a.met_her = t; _say(a, "meets", "her")
 		"refused": a.sulk = t + 2.5; a.bond = maxf(0.0, float(a.bond) - float(rec.bond.refused)); var m := _one("moray"); m.bond = maxf(0.0, float(m.bond) - float(rec.bond.refused))
 		"good_hunt", "bad_hunt":
@@ -268,3 +277,4 @@ func tale(since: float) -> Array: return events.filter(func(e): return e[0] >= s
 func save() -> Dictionary: return {"m37": 1, "seed": seed_, "ticks": ticks, "who": who.duplicate(true), "events": events.duplicate(true)}
 func load_from(d: Dictionary, record: Dictionary, place: Dictionary) -> void:
 	rec = record; places = place.places; seed_ = int(d.seed); ticks = int(d.ticks); t = ticks * STEP; who = d.who.duplicate(true); events = d.events.duplicate(true)
+	for id in who: who[id].near = false; who[id].shown = false; who[id].coming = false      # she has gone: they live on by themselves
