@@ -8,6 +8,11 @@ day the milestone was reached.
 - `perf_runner.gd --modes` stops the game's steps while it goes through the enlargers, so every picture has the same eye, fish and light and lies dot for dot on the next (before, she drifted 2 to 14 cm between two pictures). `<station>_today.png` is today's setting at that same moment. How they look in motion stays with `tools/clean_film.sh`.
 - Bench switch `tex_packed` also asks about the fish's and the reef's imported pictures, and says how many MB they were.
 
+## The key frame stage throws its shadows from lighter forms (24 Dec, key frame lead)
+- A coral in the stage threw its sun shadow from its full mesh. Now a level coarser does it, two under 160 pixels wide; the stones by the game's own `ShadowCopy`; anemones by their next level, none from their far one. Worked out by "Research how engines render huge forests" (plans/look/keyframe_in_game/lighter_dec23).
+- The garden: 11.9 -> 8.9 M triangles in all passes, 1,623 -> 1,467 draws; 1.5 ms a frame less on Gary's M1 Pro. Picture beside the one before: seven areas within 1 of 255, the lower right reef 2 to 6 of 255 darker. Switch `CAST=0` = as before.
+
+
 ## The ground's textures lie packed on the graphics card (24 Dec, 60 fps thread)
 - `WorldTextures` handed its 20 pictures to the card as they are, four bytes a dot: 486 MB of the game's 2 GB, and the sand reads up to 22 of them a pixel. Now block compressed as the rock's and the corals' maps always were (S3TC, normals in two channels): about 120 MB, for half a second of loading. The sand's fine marks (`gM`) and the field the ripples turn by (`fC`) stay plain. Found by the Unreal to Godot audit.
 - `AO_TEX_RAW=1` = all plain, as before (the same switch as for the rock and coral maps). `tests/test_ground_split.gd` GS5 holds it.
