@@ -60,6 +60,7 @@ func read(k: String) -> float:
 		"rwat": return WorldRoot.REEF_WATER
 		"sbase": return float(SunMap.level.get("base", 1.0))
 		"swave": return float(SunMap.level.get("waves", 0.0))
+		"shaze": return float(SunMap.level.get("haze", 0.0))
 		"sgain": return SunMap.gain
 		"soft": return WorldRoot.WATER_SOFT
 		"softf": return WorldRoot.SOFT_FROM_M
@@ -109,6 +110,7 @@ func put(k: String, v: float) -> void:
 		"rred": WorldRoot.REEF_RED = v; if wr.reef_light: wr.reef_light.again()
 		"sbase": SunMap.level["base"] = v
 		"swave": SunMap.level["waves"] = v
+		"shaze": SunMap.level["haze"] = v
 		"sgain": SunMap.gain = v
 		"soft": WorldRoot.WATER_SOFT = v
 		"softf": WorldRoot.SOFT_FROM_M = v

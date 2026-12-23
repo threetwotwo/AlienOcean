@@ -17,6 +17,7 @@ const LAYOUT := "res://world_dress/lagoon_v8.json"
 const PIECES := "res://assets/world/lagoon_keyframe"
 const LEVEL := "res://assets/world/lagoon_base"
 const REEF_DIR := "res://assets/world/reef/cells_lagoon_v8"
+const REEF_LIB := "res://assets/world/reef/lib_garden3/reef.tres"   # the kit those cells were grown from
 
 var wr: WorldRoot
 var cam := Camera3D.new()
@@ -88,6 +89,7 @@ func _place(what: String) -> void:
 	if fl: fl.release()
 	_sand(-0.6)   # past the level's tiles: sand to the horizon (the game has its reef terrain there)
 	if _env("REEF") == "1":
+		ReefCell.MATS = [REEF_LIB]
 		for f in DirAccess.get_files_at(REEF_DIR): if f.ends_with(".scn"): root.add_child((load(REEF_DIR.path_join(f)) as PackedScene).instantiate())
 	if _env("GRASS") == "1": var g := GrassField.new(); root.add_child(g); g.adopt(lagoon)
 	if _env("FISH") == "1":   # the layout's own schools, swimming (they are what a true mirror shows and a floor map can't)

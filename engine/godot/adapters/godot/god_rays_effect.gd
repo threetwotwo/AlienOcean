@@ -16,6 +16,7 @@ var frame8 := 0.0
 var vis_m := 15.0              # the haze visibility weighting the sum (WorldRoot: 15 m lagoon .. 45 m over deep water)
 var caus_on := true            # the light net's map is on (CausticsMap: water_caus_k.x)
 var wide := 0.0                # the gain of the broad beams (look/god_rays god_wide)
+var haze := 0.0                # the sunlit haze beside them (look/god_rays god_haze, SunMap.haze)
 var sun_tex := RID()           # the sun map (SunMap.vp, RD texture) and its place (SunMap.org)
 var sun_org := Vector4.ZERO
 var shade_tex := RID()         # the movers' shade map (MoverShade, RD texture), its camera's clip matrix, place and beam
@@ -86,7 +87,7 @@ func _init_compute() -> void:
 	sc.min_filter = RenderingDevice.SAMPLER_FILTER_LINEAR; sc.mag_filter = RenderingDevice.SAMPLER_FILTER_LINEAR
 	sc.repeat_u = RenderingDevice.SAMPLER_REPEAT_MODE_REPEAT; sc.repeat_v = RenderingDevice.SAMPLER_REPEAT_MODE_REPEAT
 	caus_sampler = rd.sampler_create(sc)
-	ubo = rd.uniform_buffer_create(20 * 16)
+	ubo = rd.uniform_buffer_create(21 * 16)
 	var bf := RDTextureFormat.new(); bf.width = 1; bf.height = 1; bf.format = RenderingDevice.DATA_FORMAT_R8G8B8A8_UNORM; bf.usage_bits = RenderingDevice.TEXTURE_USAGE_SAMPLING_BIT
 	_blank = rd.texture_create(bf, RDTextureView.new(), [PackedByteArray([0, 0, 0, 0])])
 
@@ -125,7 +126,7 @@ func _render_callback(_type: int, render_data: RenderData) -> void:
 	f.append_array([cam.x, cam.y, cam.z, frame8, water_y, sun_w.x, sun_w.y, sun_w.z, max_path, float(full.x), float(full.y), 1.0 if caus_on else 0.0, vis_m, wide, 1.0 if rock_shade and _ok(floor_tex) else 0.0, 1.0 if rock_shade and _ok(shade_tex) and shade_o.w > 0.5 else 0.0,
 		floor_org.x, floor_org.y, floor_org.z, floor_org.w, sun_org.x, sun_org.y, sun_org.z, sun_org.w if _ok(sun_tex) else 0.0])
 	_pack_mat(shade_vp, f)
-	f.append_array([shade_o.x, shade_o.y, shade_o.z, shade_o.w, shade_t.x, shade_t.y, shade_t.z, MoverShade.BACK_M])
+	f.append_array([shade_o.x, shade_o.y, shade_o.z, shade_o.w, shade_t.x, shade_t.y, shade_t.z, MoverShade.BACK_M, haze, 0.0, 0.0, 0.0])
 	rd.buffer_update(ubo, 0, f.size() * 4, f.to_byte_array())
 	var u0 := RDUniform.new(); u0.uniform_type = RenderingDevice.UNIFORM_TYPE_SAMPLER_WITH_TEXTURE; u0.binding = 0; u0.add_id(depth_sampler); u0.add_id(rsb.get_depth_layer(0))
 	var u1 := RDUniform.new(); u1.uniform_type = RenderingDevice.UNIFORM_TYPE_SAMPLER_WITH_TEXTURE; u1.binding = 1; u1.add_id(caus_sampler); u1.add_id(caus_tex)

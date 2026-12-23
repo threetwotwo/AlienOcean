@@ -5,6 +5,8 @@
 ##  E4 the twilight zone: 250 m down over the abyss the sun's blue (w_Td's loss, (a + bb) / 0.9 below the knee) is
 ##     brighter than 2^-10 of the surface's (the lagoon's water gave 2^-19: the black screen). Planted fault (--fault):
 ##     the floor depth ignored (always the lagoon's water) must fail E4.
+##  E5 a tank's water has none of the lagoon's silt (WorldRoot.interior_lux; 22 Dec the lagoon's redone light had turned the
+##     aquarium grey). Planted fault (--fault): the room takes the lagoon's water, must fail E5.
 ## Run: godot --headless --path . --script res://tests/test_eye_water.gd [-- --fault]
 extends SceneTree
 
@@ -38,5 +40,9 @@ func _init():
 	var kb: float = (od.a.z + od.bb.z) / 0.9
 	var stops := -kb * 247.0 / log(2.0)
 	_ok("E4", stops > -10.0, "blue at 250 m over the abyss 2^%.1f of the surface's" % stops)
+	var wr := WorldRoot.new(); var out := WaterOptics.silt(wr.scat_k) * wr.lagoon_share(0.0)
+	if not fault: wr.interior_lux = 200.0
+	var in_ := WaterOptics.silt(wr.scat_k); var share := wr.lagoon_share(0.0)
+	_ok("E5", in_ == 0.0 and share == 0.0 and out > 0.0, "silt per m: lagoon %.4f, tank %.4f (its share of lagoon light %.1f)" % [out, in_, share]); wr.free()
 	print("EYE WATER %s" % ("OK" if bad == 0 else "FAILED %d" % bad))
 	quit(1 if bad else 0)
