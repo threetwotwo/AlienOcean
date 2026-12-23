@@ -15,6 +15,17 @@ day the milestone was reached.
 - Fixed: test_lagoon_reef could wait for ever at quit. A DressCell never freed the loaded pieces it copies its items from (234 meshes outlived the level), and the test quit with the reef alive. Nothing is left at exit now.
 - Supersedes: store reef/cells_lagoon_v8_v114, reef/lib_garden3.
 
+## Comb jelly and nautilus for the caves (23 Dec, key frame thread)
+- Comb jelly, the glass animal at her hand in the dark hallway key frame: 4,794 / 1,206 / 304 triangles, see-through. Its rainbow is worked out from the angle of the light on combs that beat 5 times a second, so without light there is none. A hand makes it glow blue-green for a moment and it moves off. fish/comb_jelly.gd, fish/comb_jelly.gdshader.
+- Nautilus, the second living fossil: 16,192 / 2,980 / 752 triangles, 18 moving hulls. Swims by jets, shell first, bumps into walls, shuts its arms, floats off. creatures/cave/nautilus.py, fish/nautilus.gd.
+- fish/parted_animal.gd: what coelacanth and nautilus share (detail levels, joints, hulls on the skin). fish/coelacanth.gd now builds on it, unchanged in look and motion.
+- Lantern sponge: clear glass that throws less light back, and a deeper amber, so it is gold on the screen and not wheat. Its lamp gives 2.8 (was 0.7), so it lights the sand a step away as in the key frame. Files v2 supersede v1_dec23.
+- tools/cave_shot.gd ROOF=0.05: a picture under a roof of rock by day, the light SkyShare gives in a cave.
+- In no level yet: the caves are built when Gary says so.
+
+## A swim camera for clips (23 Dec, "Make the reef look good from anywhere")
+- engine/godot/tools/swim_film.gd (new, tool only): the lens swims a line through the running lagoon and saves the frames, so moving things are judged moving. First clip: 12 m from the garden's far side to an outer island, no jump in the picture where detail changes (project files plans/look/roam/joined_051/swim_outward.mp4).
+
 ## The sea's surface mirrors what is really under it (22 Dec, "Perfect the lagoon water and light")
 Gary 22:34Z: "What about the reflections are they physically correct too do they reflect what's underneath". They were not: fish and the girl were missing, and the reef was read from a height map seen from above.
 - A camera at the eye mirrored in the sea's level draws the water world, what swims in it too, and each ripple's own ray is followed into that picture (adapters/godot/sea_mirror.gd 0.2.0, sea_mirror_effect.gd, look/sea_mirror_post.glsl, look/sea_under.gdshader). On by default; AO_MIRROR_PLANAR=0 = the height map's mirror.
