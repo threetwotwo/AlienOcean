@@ -4,6 +4,11 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Corals no longer pop in while shaders are built (24 Dec, "Make the moving picture clean")
+- Found in the film for the smoothing test: a table coral a metre wide stood missing for two seconds of swimming, then popped in. The choice of which corals to draw (ReefCell) waited behind Godot's own shader jobs in the low-priority queue, which only gets part of the helper threads.
+- The coral pick and the fish school's step now have priority. tests/test_reef_fine_pick.gd FP3: helper threads busy, she turns 60 degrees: 0 corals missing, 535 before.
+- tools/clean_film.gd: any ripple value (`soft0.02`), 24 frames of running world.
+
 ## Enlargers photographed at the same moment (24 Dec, 60 fps thread)
 - `perf_runner.gd --modes` stops the game's steps while it goes through the enlargers, so every picture has the same eye, fish and light and lies dot for dot on the next (before, she drifted 2 to 14 cm between two pictures). `<station>_today.png` is today's setting at that same moment. How they look in motion stays with `tools/clean_film.sh`.
 - Bench switch `tex_packed` also asks about the fish's and the reef's imported pictures, and says how many MB they were.
