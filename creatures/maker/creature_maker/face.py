@@ -64,6 +64,19 @@ def edge_side(p, C, past=0.3):
     return best * s, np.mean(w, 1) ** -0.25, w @ np.linspace(0, 1, len(C)) / w.sum(1)
 
 
+def _top_first(C): return C if C[0, 1] >= C[-1, 1] else C[::-1]
+
+
+def cheek(pre, ex, ey, er):
+    """(middle, radii) of the jaw muscle's mound on the head's side: between the eye and the preopercle's margin `pre` (faired, its top first). The engine swells the same place as the
+    jaw shuts (head_clip.extras)."""
+    low = pre[np.argmin(pre[:, 1])]; pf = float(pre[np.argmin(np.abs(pre[:, 1] - (ey - 1.6 * er))), 0])
+    return np.array([0.45 * ex + 0.55 * pf, 0.5 * (ey - 1.25 * er) + 0.5 * low[1]]), np.array([max(0.62 * (pf - 0.75 * ex), 0.02), max(0.62 * (ey - 1.1 * er - low[1]), 0.02)])
+
+
+def cheek_of(rec): e = rec['eye']; return cheek(_faired(_top_first(np.array(rec['cover']['preop'], float))), e['x'], e['y'], e['d'] / 2)
+
+
 class Face:
     def __init__(self, form):
         self.form = F = form; r = F.rec; M, length = _resample(np.asarray(F._lips(r)['L3'], float), 25)
@@ -80,11 +93,8 @@ class Face:
         out = LIP_PROUD * sstep(0.25 + s / 0.25)
         self.Cu = M + U * (0.93 * up)[:, None] - N * (up * (1 - out))[:, None]; self.Cl = M - U * (0.93 * lo)[:, None] - N * (lo * (1.05 - out))[:, None]
         self.Cu[0, 2] = self.Cl[0, 2] = 0; self.M, self.N = M, N; self.rm = float(max(up.max(), lo.max()))
-        top_first = lambda C: C if C[0, 1] >= C[-1, 1] else C[::-1]
-        self.pre = _faired(top_first(np.array(r['cover']['preop'], float))); self.rear = _faired(top_first(np.array(r['cover']['rear'], float)), it=40)
-        ex, ey, er = F.ex, F.eyy, F.er; low = self.pre[np.argmin(self.pre[:, 1])]; pf = float(self.pre[np.argmin(np.abs(self.pre[:, 1] - (ey - 1.6 * er))), 0])
-        self.cheek_c = np.array([0.45 * ex + 0.55 * pf, 0.5 * (ey - 1.25 * er) + 0.5 * low[1]])
-        self.cheek_r = np.array([max(0.62 * (pf - 0.75 * ex), 0.02), max(0.62 * (ey - 1.1 * er - low[1]), 0.02)])
+        self.pre = _faired(_top_first(np.array(r['cover']['preop'], float))); self.rear = _faired(_top_first(np.array(r['cover']['rear'], float)), it=40)
+        self.cheek_c, self.cheek_r = cheek(self.pre, F.ex, F.eyy, F.er)
         # a record with no maxilla of its own (an older trace) gets the bone where it lies on every one that has: along the back two thirds of the jaw
         mx = np.array(r['maxilla']['line'], float) if (r.get('maxilla') or {}).get('line') else (M + 0.6 * up[:, None] * U)[8:, :2]; self.mx = np.c_[mx, np.zeros(len(mx))]
         self.mxr = 0.8 * (r['mouth'].get('maxilla_h') or 0.14 * length) * np.interp(np.linspace(0, 1, len(mx)), [0, 1], [0.3, 0.5]); self.end = r['gill_u'] + 0.05
