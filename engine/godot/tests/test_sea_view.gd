@@ -7,6 +7,8 @@
 ##      under it hardly: the picture's last row was drawn as streaks up to the horizon, the first real picture at the waterline, 23 Dec)
 ##   V6 the lens half in the lagoon's own waves, 6 heights: no bare line where the water meets the lens (between the drawn sea and the water under the lens a
 ##      few rows showed the scene without any water: an orange line across the sand, from two different wave heights)
+##   V7 the lens 28 cm over the lagoon's waves, over a rippled floor: the picture's last rows hold the floor too, not its last row drawn out upright
+##      (a ripple there bends the ray to a spot below the picture, which nothing holds: first seen in the look check's own waterline view, 23 Dec)
 ##   GALLIVM_PERF=no_aos_sampling xvfb-run -a godot --path . --rendering-driver vulkan --fixed-fps 15 -s res://tests/test_sea_view.gd [-- --fault]
 ##   --fault draws it straight (AO_SEA_VIEW=0): V1 must fail
 extends SceneTree
@@ -133,5 +135,20 @@ func _process(_d: float) -> bool:
 					var c := im.get_pixel(x, y); if c.r > 1.35 * maxf(c.g, c.b): bare += 1
 				worst = maxf(worst, bare); note.append(bare); i += 1
 				if i == 6: _end("V6", "the lens half in a wave: pixels of bare floor along the water's edge, worst %d of 6" % worst, worst <= 6.0)
-		6: print("sea view: ", "PASS" if bad == 0 else "FAIL (%d)" % bad); quit(1 if bad else 0); return true
+		6:
+			if first:
+				for c in root.get_children(): if c is MeshInstance3D: c.visible = false
+				var m := _paint(Vector3(0.02, 0.06, 0.06)); m.shader = m.shader.duplicate(); m.shader.code = CODE.replace("void vertex() {", "varying vec3 at;\nvoid vertex() { at = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;").replace("ALBEDO = paint", "ALBEDO = paint * (1.0 + 0.8 * sin(at.x * 31.0) * sin(at.z * 47.0))")
+				var f := MeshInstance3D.new(); var pm := PlaneMesh.new(); pm.size = Vector2(60, 60); pm.subdivide_width = 200; pm.subdivide_depth = 200; f.mesh = pm; f.material_override = m; f.position.y = wr.water.level - 1.6; root.add_child(f)
+				cam.position = Vector3(0, wr.water.level + 0.28, 0); cam.rotation_degrees = Vector3(-14, 6, 0)
+			if n % 8 == 7:
+				var im := root.get_texture().get_image(); if OS.get_environment("OUT") != "": im.save_png(OS.get_environment("OUT") + "/v7_%d.png" % i)
+				var h := im.get_height(); var same := 0      # columns whose last 8 rows are one colour
+				for x in range(2, im.get_width(), 4):
+					var lo := 9.0; var hi := 0.0
+					for y in range(h - 8, h): var g := im.get_pixel(x, y).g; lo = minf(lo, g); hi = maxf(hi, g)
+					if hi - lo < 0.006: same += 1
+				worst += same / 14.0; note.append(same); i += 1      # the mean: at any one moment some columns are plain by chance
+				if i == 14: _end("V7", "columns of 240 that end in a drawn-out stripe, mean of 14 moments %.0f of 15" % worst, worst <= 15.0)
+		7: print("sea view: ", "PASS" if bad == 0 else "FAIL (%d)" % bad); quit(1 if bad else 0); return true
 	return false
