@@ -13,8 +13,8 @@ render_mode unshaded, cull_disabled, depth_draw_never, depth_test_disabled, fog_
 #include "res://look/sea_waves.gdshaderinc"
 global uniform vec4 sea_god;   // (.., .., .., the sea is drawn 1/0) WorldRoot
 
-uniform sampler2D screen_tex : hint_screen_texture, filter_linear_mipmap;
-uniform sampler2D depth_tex : hint_depth_texture, filter_nearest;
+uniform sampler2D screen_tex : hint_screen_texture, repeat_disable, filter_linear_mipmap;
+uniform sampler2D depth_tex : hint_depth_texture, repeat_disable, filter_nearest;
 global uniform sampler2D water_floor_height : filter_linear;   // adapters/godot/sea_floor_map.gd: alpha 0 = nothing there
 global uniform vec4 water_floor_org;                           // centre x, centre z, size m, 1 = valid
 #include "res://look/water_shade.gdshaderinc"
@@ -38,6 +38,7 @@ vec3 lens_light(vec2 uv, vec2 px, mat4 inv_p, float p11, float high, float turn,
 	for (int i = 0; i < 25; i++) {
 		float d = i == 0 ? 0.0 : sqrt((float(i) - 0.5) / 24.0) * r; if (i > 0 && r < 0.4) break;
 		float a = turn + float(i) * 2.39996; vec2 at = uv + vec2(cos(a), sin(a)) * d * px;
+		if (at != clamp(at, vec2(0.0), vec2(1.0))) continue;   // past the picture's edge there is nothing to look at (23 Dec: it came round from the other side, a strip of her orange suit down the left edge)
 		float raw = textureLod(depth_tex, at, 0.0).r; float zt = lens_z(at, inv_p); float rt = lens_r(zt, p11, high);
 		float w = i == 0 ? 1.0 : smoothstep(d - 1.0, d, zt > z ? min(rt, r) : rt);
 		vec4 v = inv_p * vec4(at * 2.0 - 1.0, max(raw, 1e-7), 1.0); vec3 T = raw <= 1e-7 ? vec3(0.0) : exp(-c * min(length(v.xyz / v.w), longest));
