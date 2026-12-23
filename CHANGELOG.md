@@ -4,6 +4,13 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Reef: soft corals with pale stems and round florets (23 Dec, reef thread)
+- tools/reef/kit/coral_kit.py: a soft coral's trunk is pale and glassy and the colour sits in its florets, as in the locked garden picture (vertex colours read from it: stems .82 bright, clouds .49; they were painted the other way round). 34 small round florets a cloud, was 24 lumps, at the same 12,000 triangles up close. Their second level keeps up to 7,800 (was 4,000), a young one starts with 64 % of a grown one's triangles, was half (kit_library.py SPARE).
+- Tones: petal, mauve, salmon (now terracotta) and grape retuned, oldrose and orchid new (look/coral_tones.gdshaderinc). In the lagoon only soft corals and tubes wear these.
+- Tube sponges have paler, wider rims.
+- The same places in the level (rows soft_v119/grow_r2.json); library lib_garden7, cells v119.
+- Supersedes: store reef/cells_lagoon_v8_v117, reef/lib_garden6.tar.
+
 ## The leather coral keeps its fur and its folds from afar (23 Dec, key frame thread)
 - Both judges of the Godot garden: the leather toadstools read as "smooth, blank plastic dishes". Causes: past 2 m the middle level had no polyps at all; the fur on its skin faded to one flat cream; the skin kept the wet sheen of an anemone; and the edge was as thin as a plate's.
 - creatures/soft/soft_life.py 0.5.0: a fleshy edge 10 mm thick that closes round, folds along it, 1,976 fine polyps near (936 before) and 481 in the middle level (none before). A polyp ends in one point now, which pays for them. Triangles 27,856 / 5,841 / 480.
