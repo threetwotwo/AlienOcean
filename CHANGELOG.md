@@ -9,6 +9,34 @@ day the milestone was reached.
 - AgxEffect.react: alpha 0 when the upscaler is FSR 2, 1 otherwise. No colour changes; the game's setting (FSR 1 + TAA) is untouched. AO_FSR2_REACT=1 = as before.
 - tests/test_fsr2_history.gd (nightly): thin bars, moving lens: error 2.1 of 255 with our pass, 2.3 without it; 3.0 as before (planted fault).
 - tools/clean_film.gd 0.2.0: 60 steps before each picture. FSR 2 at 0.42 needs some 45 frames before its edges are whole; 16 made it look stepped. New setting `soft` (the water overhead as a soft mirror).
+## Faces with a reason (23 Dec, faces thread)
+- `engine/godot/fish/acting.gd` 0.1.0: what a fish feels and why, on the whole animal. Six moods (calm, curious, wary, threat, content, sleepy) and short acts (one eye brought to bear, look back, notice, cough, flick, bolt, shake), ported from the acting layer of 9 Nov 2026 (`plans/handover/fish_acting_v10.tar.gz`, v10); its flick and notice wait for a caller, its style dial is set at 0.6.
+- `head.show(i, reason, strength, toward)` with nine reasons: food, strike, her, rival, fright, rest, effort, ask, clean; `head.calm(i)` lets go. A second reason is refused while the first is felt, a fright never is. Moods come over a fish by a spring, nothing jumps.
+- A mood moves mouth, gill covers, breath, eyes (where they tend, how far they roam, how often they jump), side fins, the back, belly and tail fins (`unpaired`) and turns the body (`mood.body`). At most 12 fish of a school feel something at a time, only those at the near level.
+- The body acts too: it curves into a turn and out of it, coils away and kicks in a fright, jerks as the jaws clack at a rival, breathes out long as it settles; a fish hanging still rocks to and fro as its side fins row. The eye goes first. A pupil slides a third further (`EYE_GAZE` 0.095).
+- In a school: a fish within 1.2 m turns an eye on her now and then, each on its own clock; a startled one stays on guard for some seconds. A calm fish no longer pulls curious faces at nothing.
+- Test S44. Film tool: `fish_bite.gd` takes `feel.her=1` and the other reasons.
+## Slow gradients no longer come out in steps (23 Dec, "Perfect the lagoon water and light")
+- Found by the audit of the Unreal to Godot move: Unreal spreads the rounding to 8 bits over neighbouring pixels by default, Godot does not, and it had never been switched on. Measured on the game's own water (tools/look_box.gd): at
+  night 23 to 33 % of the picture lay in flat plates of one single level (13 pixels and more) with hard edges between them, now none, at full size and enlarged from .67 (FSR 1). By day the steps are 2 to 3 pixels and one level high:
+  no difference to see. project.godot `rendering/anti_aliasing/quality/use_debanding`. Test tests/test_smooth_steps.gd (--fault = without).
+- tools/look_box.gd: SCALE=.67 draws smaller and enlarges, CAMS=lens puts the eye 1 cm over the still level, in and out of the waves. Lever `deband` (tools/water_levers.gd).
+  CAMS=row measures what the water leaves of a thing's contrast from 2 to 32 m away (KEPT): 53 % at 9 m, 39 at 13, 25 at 18 in the garden's light; so far forms sink into the blue by standing at 13 m and more, not by a setting.
+
+## Lagoon: grown pillar corals left of the arch (23 Dec, reef thread, v121)
+- kf_cathedral_spire_1, 2, 3_v73 (bare domed columns that read as toes) make room for kf_pillar_a_gold, b_ochre and c_gold_v212 (hero corals thread): the tall one on the old knoll, the two smaller ones in front of it, each on the flattest ground for its foot. New floor pack with stone under the two (floor thread), layout version unchanged.
+- Reef cells v121: the v120 rows settled onto the new sand (tools/reef/settle_rows.gd): three small corals rose with it, one went. Supersedes store reef/cells_lagoon_v8_v120.
+- coral_kit.py: tone "iris", the paler violet of the garden's tube sponges (kf_kit_tubes_1, 2_v121; .225 bright over the surface instead of .155).
+
+## Lagoon floor: a stone of its own under each pillar coral (23 Dec, floor thread)
+- The three new pillar corals left of the arch stand on three grown stones instead of the spires' single knoll. Wide corals share no stone, and a stone's top follows its coral's foot, and sand banks up against it (tools/floor/coral_base.py 0.4.0, low_heads.py 0.3.0).
+- Supersedes: store lagoon_floor/v098_l051_lowered.
+
+## Pillar corals that read as a coral castle (23 Dec, hero corals thread)
+- hero_pillar.py 0.2.0: three pillars grown from one crust each (1.3, 0.95 and 0.6 m above the sand): columns joined low down, each ending at its own height, each a bundle of short round lobes with staggered ends. Bare columns read as fingers or toes, whether capped, fluted or lobed at the end.
+- hero_export.py 0.2.0 and hero_far.py 0.4.0 take `pillar_`: checks for lobes, stance and stepped tops, and four far levels cut from the solid.
+- tools/fetch_assets.py: a .tar may hold pieces of a shared folder (named like the .tar inside it).
+- 15 files in the lock (kf_pillar_a_gold, b_ochre, c_gold, v212, with _l1 to _l4), stored as pillars_v212.tar. No level names them yet; meant to replace kf_cathedral_spire_1, 2, 3_v73 in the lagoon (reef thread places them).
 
 ## Corals keep their smoothing while she swims (23 Dec, "Make the moving picture clean")
 - Gary: "I still see lots of artifacts in game". One root: the smoothing (TAA) asks where each thing was a frame ago, and Godot keeps that by an instance's place in its MultiMesh. A reef pick packs the corals in view to the front, so places change hands though no coral moves, and every packed coral seemed to jump: while swimming, at every fine pick (each 6 cm), the reef lost its smoothing and smeared.

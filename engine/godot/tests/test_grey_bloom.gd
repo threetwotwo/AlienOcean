@@ -1,6 +1,6 @@
 ## Grey bloom play test 0.1.0 (23 Dec 2026): a scripted visitor among the coral trees on the night they let go of their eggs, through the game's own input.
 ## calm: swims to the stump, rests, films the first trees and the soldierfish, rises through the hole with the eggs and waits in the stream for the whale shark. rushed: tears through and lifts the camera.
-## Measured by tests/bloom_check.py. For a film: --lens stump (she on the stump and the lit sand) --lens tree (close to the tree that is at it) --lens rise (behind her, up through the hole) --lens meet (behind and below her, the whale shark coming) or --lens giant (beside the whale shark, she in the picture when near).
+## Measured by tests/bloom_check.py. For a film: --lens stump (she on the stump and the lit sand) --lens tree (close to the tree that is at it) --lens rise (behind her, up through the hole) --lens over (behind her over the crowns, the Grandmother beyond) --lens meet (behind and below her, the whale shark coming) or --lens giant (beside the whale shark, she in the picture when near).
 ## Run: godot --headless --fixed-fps 10 --path . --script res://tests/test_grey_bloom.gd -- --who calm --secs 400 --out x.json
 extends "res://tests/test_grey_east_caves.gd"
 
@@ -41,7 +41,7 @@ func _calm() -> Array:
 	return [["mark", "in"], ["go", w(8, 8.5, -18.4), 0.6, 1.5], ["go", w(-6, 6.4, -18.4), 0.5, 1.2], ["go", w(-9.6, 4.9, -18.8), 0.3, 0.8], ["mark", "stump"],
 		["wait", func(): return _busy_tree([1]) != null, 90.0, func(): return w(LIT.x, LIT.y, LIT.z)], ["mark", "beads"], film_.call("coral_tree", 14.0), ["wait", func(): return _busy_tree([2]) != null, 60.0, _tree_pos], ["mark", "eggs"],
 		["wait", func(): return step_t > 9.0, 12.0, _tree_pos], film_.call("coral_tree", 20.0), ["wait", func(): return _fish_out() > 6, 40.0, _tree_pos], film_.call("soldierfish", 25.0), ["mark", "fish"],
-		["go", w(-2, 8, -16.5), 0.4, 1.5], ["go", w(0.5, 7.8, -11), 0.35, 1.2], ["go", w(-2.0, -6.0, -4.2), 0.35, 1.2], ["mark", "over"],
+		["go", w(-2, 8, -16.5), 0.4, 1.5], ["go", w(0.5, 7.8, -11), 0.35, 1.2], ["go", w(-5.5, 7.9, -3.1), 0.35, 1.2], ["mark", "over"],
 		["wait", _giant_near, 200.0, _giant_pos], ["mark", "giant"], ["film", "whale_shark", 30.0] if film == "" else ["wait", func(): return step_t > 40.0, 45.0, _giant_pos], ["end"]]
 func _rushed() -> Array:
 	see_m = 24.0
@@ -86,6 +86,7 @@ func _shot(d: float) -> void:
 		if _lt == null: _lt = _busy_tree([1, 2]); if _lt != null: _spot = _best_spot(_lt)
 		if _lt != null: at = _spot[0]; want = _spot[1]
 	elif "rise" in args: want = her + Vector3(1.6, -2.6, 1.2); at = her + Vector3(-0.4, 1.6, -0.3)
+	elif "over" in args: var gm := w(12.8, -9.0, -8.6); var o_ := (gm - her) * Vector3(1, 0, 1); o_ = o_.normalized(); want = her - o_ * 3.6 + o_.cross(Vector3.UP) * 1.2 + Vector3.UP * 0.9; at = her.lerp(gm, 0.3)
 	elif "meet" in args: var gp := _giant_pos(); var o_ := Vector3(her.x - gp.x, 0, her.z - gp.z).normalized(); want = her + o_ * 3.4 + o_.cross(Vector3.UP) * 1.4 - Vector3.UP * 1.9; at = her.lerp(gp, 0.55); k = 0.7
 	elif "giant" in args: var p: Vector3 = b.giant.pos; var f: Vector3 = b.giant.fwd(); var s := f.cross(Vector3.UP).normalized(); s *= 1.0 if (her - p).dot(s) < 0.0 else -1.0; want = p + f * 3.5 + s * 5.0 - Vector3.UP * 2.0; at = p - f * 2.6; k = 0.6; free = true
 	var hit: Dictionary = g.services.world.ray(at if free else her, want)
