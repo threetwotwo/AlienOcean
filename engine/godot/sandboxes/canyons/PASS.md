@@ -19,3 +19,6 @@ ledges full of life, open blue at the end? Only Gary can judge that. These numbe
 open sky in the cave; 55 pieces of rock; 13,756 corals, 920 of them in the cave, none there that needs the sun; new parts 0.56 ms a tick. Speed on the Mac: not measured.
 Outside critic before the last changes (1 to 10, round 1 then round 2): canyon composition 5, 6; rock shape 4, 6; rock surface 3, 5; corals 3, 5; colour 6, 6; canyon light 5, 6; cave mood 5, 7;
 cave rock 2, 5; cave light 6, 7. Changed after it: fewer carved lines, a clean top edge, denser corals, greyer stone. Not finished: the locked picture is still richer.
+
+23 Dec 2026, round 3: 8 of 8, same swim times; 13,746 corals, 847 in the cave; new parts 0.56 ms a tick on a quiet machine (1.18 while pictures were being drawn beside it). New: corals at the feet of
+the walls, a garden of shade kinds under the cave's opening, sand dust on the foot of the rock. The cave's garden stays dim until its light is baked (water and light thread).
