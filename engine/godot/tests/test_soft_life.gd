@@ -1,12 +1,13 @@
-## Soft life test 0.1.0 (adapters/godot/soft_life.gd, look/soft_life.gdshader, creatures/soft/soft_life.py).
-## Pass checks (written first): near <= 40,000 triangles, middle <= 6,000, far <= 1,000, one material a level; the arm numbers beside each vertex put it
+## Soft life test 0.2.0 (adapters/godot/soft_life.gd, look/soft_life.gdshader, creatures/soft/soft_life.py).
+## Pass checks (written first): close <= 90,000 and near <= 40,000 triangles, middle <= 6,000, far <= 1,000, one material a level; the arm numbers beside each vertex put it
 ## where the file's own still mesh has it (<= 1 mm), so shader and picture are one shape; an arm keeps its length however it is bent (<= 2 %); the arms a
 ## finer level keeps are the coarser level's arms (roots <= 1 mm); folding in is quick, opening slow, never past the end, the same at 30 and 120 ticks
-## a second (<= 0.01); a touch folds only the one that was touched; each animal with a stalk has a firm shape.
+## a second (<= 0.01); a touch folds only the one that was touched; each animal with a stalk has a firm shape;
+## a cap too finely furred to model is furred on its upper skin at every level (>= 98 % of it) and bare below (none), so it does not change its coat as you come near.
 ## Run: godot --headless --path . --script res://tests/test_soft_life.gd     (-- --fault rest: roots moved 5 mm, must FAIL)
 extends SceneTree
 
-const LIMIT := [40000, 6000, 1000]
+const LIMIT := [40000, 6000, 1000, 90000]      # the last: the one animal right before the lens (close)
 const GP := [[0.069432, 0.173927], [0.330009, 0.326073], [0.669991, 0.326073], [0.930568, 0.173927]]
 var bad := 0
 
@@ -29,7 +30,7 @@ func _run() -> void:
 	for kind in SoftLife.KINDS:
 		if not SoftLife.available(kind): _res(kind, false, "not in the files: run tools/fetch_assets.py"); continue
 		SoftLife._load(kind); var roots := []
-		for i in 3:
+		for i in SoftLife._meshes[kind].size():
 			var me: ArrayMesh = SoftLife._meshes[kind][i]; var ar := me.surface_get_arrays(0); var v: PackedVector3Array = ar[Mesh.ARRAY_VERTEX]; var tris: int = ar[Mesh.ARRAY_INDEX].size() / 3
 			_res("%s level %d triangles" % [kind, i], tris <= LIMIT[i] and me.get_surface_count() == 1, "%d of %d" % [tris, LIMIT[i]])
 			var nr: PackedVector3Array = ar[Mesh.ARRAY_NORMAL]; var ix: PackedInt32Array = ar[Mesh.ARRAY_INDEX]; var good := 0.0; var all := 0.0      # Godot draws a triangle only from the side it turns clockwise
@@ -37,6 +38,13 @@ func _run() -> void:
 				var f := (v[ix[t + 2]] - v[ix[t]]).cross(v[ix[t + 1]] - v[ix[t]]) * (-1.0 if inside else 1.0); all += f.length(); good += f.length() if f.dot(nr[ix[t]] + nr[ix[t + 1]] + nr[ix[t + 2]]) > 0.0 else 0.0
 			_res("%s level %d skin faces outward" % [kind, i], good > 0.97 * all, "%.3f of its area" % (good / all))
 			var c0: PackedFloat32Array = ar[Mesh.ARRAY_CUSTOM0]; var c1: PackedFloat32Array = ar[Mesh.ARRAY_CUSTOM1]; var c2: PackedFloat32Array = ar[Mesh.ARRAY_CUSTOM2]; var uv: PackedVector2Array = ar[Mesh.ARRAY_TEX_UV]
+			if kind == "leather_toadstool":
+				var top := [0, 0]; var low := [0, 0]
+				for q in v.size():
+					if c2[4 * q] > 0.0: continue
+					if nr[q].y > 0.5: top[0] += 1; top[1] += int(c1[4 * q + 3] > 0.9)
+					elif nr[q].y < -0.2: low[0] += 1; low[1] += int(c1[4 * q + 3] > 0.5)
+				_res("%s level %d furred above, bare below" % [kind, i], top[1] >= 0.98 * top[0] and low[1] == 0, "%d of %d above, %d of %d below" % [top[1], top[0], low[1], low[0]])
 			var far := 0.0; var set_ := {}
 			for q in v.size():
 				var L := c2[4 * q]; if L <= 0.0: continue
@@ -47,6 +55,10 @@ func _run() -> void:
 			var side := PackedInt32Array(); side.resize(8)
 			for r in set_: side[int(fposmod(atan2(set_[r].z, set_[r].x), TAU) / TAU * 7.999)] += 1
 			var few: int = Array(side).min(); _res("%s level %d arms all round" % [kind, i], set_.size() < 60 or few > set_.size() / 16.0, "%d arms, %d in the emptiest eighth" % [set_.size(), few])
+		if roots.size() > 3:
+			var off := 0.0
+			for r in roots[3]: off = maxf(off, (roots[3][r] as Vector3).distance_to(roots[0].get(r, Vector3(9, 9, 9))))
+			_res("%s close level is the near one, rounder" % kind, off < 0.001 and roots[3].size() == roots[0].size(), "%d arms each, %.2f mm apart" % [roots[3].size(), off * 1000.0])
 		for i in 2:
 			var worst := 0.0; var share: float = SoftLife.KINDS[kind].share[i]; var n := 0
 			for r in roots[i]: if r < share - 1e-4:

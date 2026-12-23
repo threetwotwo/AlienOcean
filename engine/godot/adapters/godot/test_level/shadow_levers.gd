@@ -5,6 +5,8 @@
 ##   rock_shadow_copy  (default on) every rock head's sun shadow from its light copy (world_dress/shadow_copy.gd); off = the drawn rock casts
 ##   sea_cull          (default on) the sea is not drawn when the picture cannot hold it (SeaSurface.out_of_view); off = always drawn
 ##   lod_by_render     (default on) a mesh's level of detail is picked for the pixels drawn, not the window's (TestLevel.mesh_detail); off = the window's
+##   reef_fine_pick    (default on) the GPU is given only the reef corals its detail windows draw (ReefCell.fine_pick); off = half a metre more of each level
+##   sand_levels       (default on) the built floor's sand pieces are drawn at Godot's levels of detail; off = every piece in full
 ##   grass_tiers       (default on) the seagrass's distance sets; off = every blade to thin_end, then one in 8
 ##   nocast_reef / nocast_floor / nocast_dress  that lagoon part casts no sun shadow (it still receives them)
 ##   proxy_cast     every lagoon caster draws its shadow from a coarser LOD of its own mesh (a shadows-only twin, lod_bias 0.25)
@@ -15,7 +17,7 @@
 ##                  own default material, so compare against plain_ground for the geometry cost)
 extends RefCounted
 
-const NAMES := ["reef_shadow_copy", "rock_shadow_copy", "sea_cull", "lod_by_render", "grass_tiers", "nocast_reef", "nocast_floor", "nocast_dress", "proxy_cast", "sun_2split", "sun_40m", "sdfgi_3casc", "terrain_floor"]
+const NAMES := ["reef_shadow_copy", "rock_shadow_copy", "sea_cull", "lod_by_render", "reef_fine_pick", "sand_levels", "grass_tiers", "nocast_reef", "nocast_floor", "nocast_dress", "proxy_cast", "sun_2split", "sun_40m", "sdfgi_3casc", "terrain_floor"]
 static var _on := {}
 static var _terrain: Node3D = null
 const TerrainFloorS := preload("res://adapters/godot/terrain_floor.gd")
@@ -25,7 +27,7 @@ const TerrainFloorS := preload("res://adapters/godot/terrain_floor.gd")
 static func names() -> Array:
 	return NAMES.filter(func(n): return n != "terrain_floor" or ClassDB.class_exists("Terrain3D"))
 
-static func is_on(n: String) -> bool: return _on.get(n, n in ["reef_shadow_copy", "grass_tiers"] or (n == "rock_shadow_copy" and ShadowCopy.on) or (n == "sea_cull" and SeaSurface.cull_out) or (n == "lod_by_render" and TestLevel.lod_by_render))   # today's defaults
+static func is_on(n: String) -> bool: return _on.get(n, n in ["reef_shadow_copy", "sand_levels", "grass_tiers"] or (n == "rock_shadow_copy" and ShadowCopy.on) or (n == "sea_cull" and SeaSurface.cull_out) or (n == "lod_by_render" and TestLevel.lod_by_render) or (n == "reef_fine_pick" and ReefCell.fine_pick))   # today's defaults
 
 static func _part_nodes(lvl, part: String) -> Array:
 	var out := []
@@ -50,6 +52,11 @@ static func set_lever(lvl, n: String, on: bool) -> void:
 			for c in lvl._lagoon_parts("lagoon_dress"): ShadowCopy.set_all(c, on)
 		"sea_cull": SeaSurface.cull_out = on
 		"lod_by_render": TestLevel.lod_by_render = on; lvl.mesh_detail()
+		"reef_fine_pick":
+			ReefCell.fine_pick = on
+			for c: ReefCell in lvl.reef_cells: c.pick_now(c._last_eye, c._view())
+		"sand_levels":
+			for g: GeometryInstance3D in _part_nodes(lvl, "lagoon_floor"): g.lod_bias = 1.0 if on else 1000.0
 		"grass_tiers":
 			if lvl.grass: lvl.grass.set_tiers(on)
 		"nocast_reef", "nocast_floor", "nocast_dress":
