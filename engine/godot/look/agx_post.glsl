@@ -26,7 +26,7 @@ layout(set = 0, binding = 3, std140) uniform Params {
 	vec4 p6;          // Bloom (0 off, 1 key frame), BloomThr (exposed units), Vignette (corner light lost), BloomMax (excess cap)
 	vec4 p7;          // PSF weights 0-3; mode 3 (no bloom): x = the share of what distance alone brings in (far tint, deep darks lift), 0 in the lagoon
 	vec4 p8;          // PSF weight 4, Keep (1 energy kept, 0 added glow), IsoFloor, IsoK (look/bloom.glsl lone-texel rule)
-	vec4 f0;          // the garden film (mode 3): its share of the picture (0 = off, Godot's own film makes it), stops, contrast, colour strength
+	vec4 f0;          // the look's film (mode 3): its share of the picture (0 = off, Godot's own film makes it), stops, contrast, colour strength
 	vec4 f1;          // its white balance rgb, how much of a colour's own hue it keeps
 	vec4 a0;          // Godot's film for the rest of the share: exposure, AgX contrast, picture contrast, colour strength
 } P;
@@ -55,10 +55,10 @@ mat3 hm(float a, float b, float c, float d, float e, float f, float g, float h, 
 	return transpose(mat3(a, b, c, d, e, f, g, h, i));
 }
 
-// THE GARDEN FILM (23 Dec, water and light thread): the film of the picture Gary locked as the style (plans/look/dream_dec22/src/post.py film(), q3.py's
+// THE LOOK'S FILM (23 Dec, water and light thread): the film of the picture Gary locked as the style (plans/look/dream_dec22/src/post.py film(), q3.py's
 // numbers), so the game's light goes through the same curve. Against Godot's AgX with the strength turned up after it (1.45): lit colours stay soft and pale
 // instead of loud, shade keeps its colour. x = scene light, exposed (0.18 = middle grey)
-vec3 garden_film(vec3 x) {
+vec3 look_film(vec3 x) {
 	x *= P.f1.rgb * exp2(P.f0.y);
 	float l = dot(x, LUMA);
 	x = max(l + (x - l) * P.f0.w, vec3(0.0)) + vec3(0.0035, 0.0042, 0.0077);            // a breath of blue in the deepest shade
@@ -260,7 +260,7 @@ void main() {
 			g *= exp2(P.p6.y * w) * st;
 			g.g *= 1.0 - P.p8.z * w;
 		}
-		if (P.f0.x > 0.0) g = mix(godot_film(g), garden_film(g), P.f0.x);
+		if (P.f0.x > 0.0) g = mix(godot_film(g), look_film(g), P.f0.x);
 		imageStore(color_out, px, vec4(g, 1.0)); return;
 	}
 

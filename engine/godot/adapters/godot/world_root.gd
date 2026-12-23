@@ -162,7 +162,11 @@ const AGX_CON := 1.25
 ## A level's own water, from its manifest's "water" (world_dress/dress_cell.gd hands it over and takes it back). Every key may be left out; the
 ## lagoon's value stands then, as it does where the switch on the right is set:
 ##   "water": {"depth": 9.0, "cdom": 0.05, "contrast": 1.3, "strength": 1.45, "warmth": 3.0, "eye": 1.0, "glow": 0.85}
-const LEVEL_WATER := {"depth": "", "cdom": "AO_CDOM", "contrast": "AO_FILM_CON", "strength": "AO_FILM_SAT", "warmth": "AO_SUNNY_WARM", "bounce": "AO_BOUNCE_WARM", "eye": "AO_FLOOR_EYE", "glow": "AO_SUNNY_GLOW", "shade_blue": "AO_SHADE_BLUE", "film": "AO_GARDEN_FILM", "film_ev": "AO_GARDEN_FILM_EV"}
+## "silt" scattering past clear water, "red" the share of red a diver's eye gives back, "ev" stops of exposure under water, "sand" x the ground's paint, "sand_slope" how much its ripples turn
+## toward and from the sun (1 = as they lie), "net" and "net_to" the ripples' light net on
+## the ground: its strength (0 = as it falls) and how many metres from the eye it is seen, "film" and "film_ev" see LOOK_FILM, "shade_blue" see SHADE_BLUE
+const LEVEL_WATER := {"depth": "", "cdom": "AO_CDOM", "contrast": "AO_FILM_CON", "strength": "AO_FILM_SAT", "warmth": "AO_SUNNY_WARM", "bounce": "AO_BOUNCE_WARM", "eye": "AO_FLOOR_EYE", "glow": "AO_SUNNY_GLOW", "shade_blue": "AO_SHADE_BLUE", "film": "AO_LOOK_FILM", "film_ev": "AO_LOOK_FILM_EV",
+	"silt": "AO_SCAT", "red": "AO_VIEW_RED", "ev": "", "net": "AO_CAUS_GAIN", "net_to": "", "sand": "AO_SAND_K", "sand_slope": "AO_SAND_SLOPE"}
 static var level_water := {}
 var _lw := 0                # which level's water this world runs on now, 0 = its own
 var _lw_own := []           # ... and what it had before: [floor_y, cdom]
@@ -171,21 +175,37 @@ static func set_level_water(w: Dictionary, by: Object) -> void:
 	for k in w:
 		if not LEVEL_WATER.has(k): push_error("level water: no such setting: %s" % k)
 		elif LEVEL_WATER[k] == "" or OS.get_environment(LEVEL_WATER[k]) == "": level_water[k] = float(w[k])
+## A level's light, from its manifest: "sun" (adapters/godot/sun_map.gd) and "water" (LEVEL_WATER). "light": "sunny_garden" wears a ready set, world_dress/light/sunny_garden.json,
+## which holds the same two; what the manifest says itself wins over the set. So one light can stand over many places
+static func set_light(manifest: Dictionary, frame: Transform3D, by: Object) -> void:
+	var got := {}
+	if manifest.has("light"):
+		var f := "res://world_dress/light/%s.json" % manifest.light; var j: Variant = JSON.parse_string(FileAccess.get_file_as_string(f))
+		if j is Dictionary: got = j
+		else: push_error("level light: can't read " + f)
+	var both := {}
+	for k: String in ["sun", "water"]:
+		both[k] = (got.get(k, {}) as Dictionary).duplicate(); both[k].merge(manifest.get(k, {}), true)
+	if not both.sun.is_empty(): SunMap.set_level(both.sun, frame, by)
+	if not both.water.is_empty(): set_level_water(both.water, by)
 static func drop_level_water(by: Object) -> void:
 	if level_water.get("by", 0) == by.get_instance_id(): level_water = {}
 static func of_level(k: String, own: float) -> float: return level_water.get(k, own)
 func _take_level_water() -> void:
 	if _lw == level_water.get("id", 0): return
-	if _lw == 0: _lw_own = [floor_y, cdom]
+	if _lw == 0: _lw_own = [floor_y, cdom, scat_k]
 	_lw = level_water.get("id", 0)
 	floor_y = LagoonWaterField.SURFACE_Y - level_water.depth if level_water.has("depth") else _lw_own[0]
-	cdom = of_level("cdom", _lw_own[1])
+	cdom = of_level("cdom", _lw_own[1]); scat_k = of_level("silt", _lw_own[2])
+	if caustics: caustics._push()
+	for k: String in ["sand", "sand_slope"]:
+		RenderingServer.global_shader_parameter_set({"sand": "water_sand_k"}.get(k, "water_" + k), of_level(k, _envf(LEVEL_WATER[k], 1.0)))
 static var FILM_CON := _envf("AO_FILM_CON", 1.4)
 static var FILM_SAT := _envf("AO_FILM_SAT", 1.45)
-## THE GARDEN FILM (look/agx_post.glsl garden_film): the locked garden picture's own film in place of Godot's AgX, by day under water. A level's "water": {"film": 1,
+## THE LOOK'S FILM (look/agx_post.glsl look_film): the locked garden picture's own film in place of Godot's AgX, by day under water. A level's "water": {"film": 1,
 ## "film_ev": stops}. With it "contrast" and "strength" (Godot's film) no longer count: the film has its own
-static var GARDEN_FILM := _envf("AO_GARDEN_FILM", 0.0)
-static var GARDEN_FILM_EV := _envf("AO_GARDEN_FILM_EV", 0.0)
+static var LOOK_FILM := _envf("AO_LOOK_FILM", 0.0)
+static var LOOK_FILM_EV := _envf("AO_LOOK_FILM_EV", 0.0)
 ## The same finish above the water in full sun (22 Dec): the lagoon from above was grey and most of a stop too dark, its sky grey to the horizon (Gary 28 Nov:
 ## "horizon seems off, very grey"). FILM_AIR = its share there, AIR_EV = stops more light on the picture. SKY_BLUE = an art gain: each colour's share of the
 ## clear sky's light to this power, because the curve greys what it brightens (1 = the air model's own). All go by the direct sun and its height, so the
@@ -471,10 +491,10 @@ func set_ao(mode: String) -> void:
 	if screen: cortao_fx.algo = mode
 	RenderingServer.global_shader_parameter_set("cortao_on", 1.0 if screen else 0.0)
 
-func _garden_film(share: float) -> void:
+func _look_film(share: float) -> void:
 	if share <= 0.0 and agx_fx.film <= 0.0: return
 	if share > 0.0:   # both films run in the effect, so the way between them has no step
-		agx_fx.enabled = true; agx_fx.film_ev = of_level("film_ev", GARDEN_FILM_EV)
+		agx_fx.enabled = true; agx_fx.film_ev = of_level("film_ev", LOOK_FILM_EV)
 		agx_fx.godot_film = Vector4(SOFT_GLOW.tonemap_exposure, env.tonemap_agx_contrast, SOFT_GLOW.adjustment_contrast, env.adjustment_saturation)
 	if (share > 0.0) != (agx_fx.film > 0.0):
 		env.tonemap_mode = Environment.TONE_MAPPER_LINEAR if share > 0.0 else Environment.TONE_MAPPER_AGX
@@ -815,7 +835,7 @@ func apply(cam_y: float) -> Dictionary:
 	_sunny = sunny * _sun_linear() * lagoon_share(water_y) if under and interior_lux <= 0.0 else 0.0
 	var moon_lux: float = float(st.A.horiz) + float(st.B.horiz)
 	var nul := night_under_lift if night_under_moon < -50.0 else lerpf(night_under_lift, night_under_moon, smoothstep(0.02, 0.1, moon_lux))
-	if under: bias += under_exposure_art - NIGHT_EYE_UNDER * nw + nul * nw - lerpf(SUN_EV_DIM, SUN_EV, sunny) * _sun_linear() * lagoon_share(water_y)
+	if under: bias += of_level("ev", under_exposure_art) - NIGHT_EYE_UNDER * nw + nul * nw - lerpf(SUN_EV_DIM, SUN_EV, sunny) * _sun_linear() * lagoon_share(water_y)
 	if under: bias += deep_eye_stops(water_y - cam_y) + floor_eye_stops() * (1.0 - nw)
 	# the water's haze dial (Gary 5 Dec picked 0.5 on the DEEP views) belongs to the deep: it was global, so the lagoon's haze was
 	# halved too and its shaded faces stayed near black past 20 m (coherence round 1, 12 Dec: key camera darks L* 22 vs v7c 32;
@@ -839,7 +859,7 @@ func apply(cam_y: float) -> Dictionary:
 	env.tonemap_agx_contrast = lerpf(AGX_CON, of_level("contrast", FILM_CON), film)
 	if env.adjustment_enabled or agx_fx.film > 0.0:
 		env.adjustment_saturation = lerpf(SOFT_GLOW.adjustment_saturation, of_level("strength", FILM_SAT), film) * (1.0 - storm_desat * float(st.overcast) * float(st.overcast)) * (1.0 - night_desat * nw)
-	_garden_film(of_level("film", GARDEN_FILM) * _sunny if under and interior_lux <= 0.0 and tonemap == "godot" else 0.0)
+	_look_film(of_level("film", LOOK_FILM) * _sunny if under and interior_lux <= 0.0 and tonemap == "godot" else 0.0)
 	if interior_lux > 0.0:
 		# indoors (a gallery, a room in Haven): the eye meters the room's own light, not the sky outside (sandbox thread,
 		# 11 Dec: the aquarium at night opened to the moonlit sky's EV and its 2,000 lux tank went white)
@@ -1145,7 +1165,7 @@ func _sea_deep_rrs() -> Vector3:
 ## light's knee, so deep water keeps its own loss. The water's own light keeps its true red loss everywhere.
 static var VIEW_RED := _pick("AO_VIEW_RED", 0.5, 0.0)
 const VIEW_RED_EASE_M := 12.0
-func view_red(water_y: float) -> float: return VIEW_RED * lagoon_share(water_y)
+func view_red(water_y: float) -> float: return of_level("red", VIEW_RED) * lagoon_share(water_y)
 ## how much the eye is in lagoon water: 1 in the shallows, 0 VIEW_RED_EASE_M below the neutral light's knee or over the open ocean's floor, and 0 indoors (a tank)
 func lagoon_share(water_y: float) -> float:
 	if interior_lux > 0.0: return 0.0

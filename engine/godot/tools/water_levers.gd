@@ -46,7 +46,7 @@ func read(k: String) -> float:
 	match k:
 		"scat": return wr.scat_k
 		"cdom": return wr.cdom
-		"red": return WorldRoot.VIEW_RED
+		"red": return WorldRoot.of_level("red", WorldRoot.VIEW_RED)
 		"shade": return WorldRoot.ROCK_SHADE
 		"wide": return WorldRoot.GOD_WIDE
 		"far": return WorldRoot.FAR_PAINT
@@ -69,8 +69,8 @@ func read(k: String) -> float:
 		"sglow": return WorldRoot.of_level("glow", WorldRoot.SUNNY_GLOW)
 		"sblue": return WorldRoot.of_level("shade_blue", WorldRoot.SHADE_BLUE)
 		"skyf": return wr.sky_fill_k
-		"gfilm": return WorldRoot.of_level("film", WorldRoot.GARDEN_FILM)
-		"gev": return WorldRoot.of_level("film_ev", WorldRoot.GARDEN_FILM_EV)
+		"gfilm": return WorldRoot.of_level("film", WorldRoot.LOOK_FILM)
+		"gev": return WorldRoot.of_level("film_ev", WorldRoot.LOOK_FILM_EV)
 		"gcon": return wr.agx_fx.film_con
 		"gsat": return wr.agx_fx.film_sat
 		"warm": return WorldRoot.of_level("warmth", WorldRoot.SUNNY_WARM)
@@ -83,7 +83,8 @@ func read(k: String) -> float:
 		"rred": return WorldRoot.REEF_RED
 		"reef": return 1.0 if wr.reef_light and wr.reef_light.on else 0.0
 		"sunlin": return WorldRoot.SUN_LINEAR
-		"evart": return wr.under_exposure_art
+		"evart": return WorldRoot.of_level("ev", wr.under_exposure_art)
+		"clock": return wr._surface.fft.time_s
 		"feye": return WorldRoot.of_level("eye", WorldRoot.FLOOR_EYE)
 		"filmair": return WorldRoot.FILM_AIR
 		"airev": return WorldRoot.AIR_EV
@@ -102,7 +103,7 @@ func put(k: String, v: float) -> void:
 	match k:
 		"scat": wr.scat_k = v
 		"cdom": wr.cdom = v
-		"red": WorldRoot.VIEW_RED = v
+		"red": WorldRoot.VIEW_RED = v; WorldRoot.level_water.erase("red")
 		"shade": WorldRoot.ROCK_SHADE = v; _glob("water_rock_shade", v)
 		"wide": WorldRoot.GOD_WIDE = v; _glob("god_wide", v)
 		"far": WorldRoot.FAR_PAINT = v
@@ -125,8 +126,8 @@ func put(k: String, v: float) -> void:
 		"sglow": WorldRoot.SUNNY_GLOW = v; WorldRoot.level_water.erase("glow")
 		"sblue": WorldRoot.SHADE_BLUE = v; WorldRoot.level_water.erase("shade_blue")
 		"skyf": wr.sky_fill_k = v
-		"gfilm": WorldRoot.GARDEN_FILM = v; WorldRoot.level_water.erase("film")
-		"gev": WorldRoot.GARDEN_FILM_EV = v; WorldRoot.level_water.erase("film_ev")
+		"gfilm": WorldRoot.LOOK_FILM = v; WorldRoot.level_water.erase("film")
+		"gev": WorldRoot.LOOK_FILM_EV = v; WorldRoot.level_water.erase("film_ev")
 		"gcon": wr.agx_fx.film_con = v
 		"gsat": wr.agx_fx.film_sat = v
 		"warm": WorldRoot.SUNNY_WARM = v; WorldRoot.level_water.erase("warmth")
@@ -139,7 +140,8 @@ func put(k: String, v: float) -> void:
 		"rwat": WorldRoot.REEF_WATER = v; if wr.reef_light: wr.reef_light.again()
 		"reef": wr.set_reef_light(v > 0.5)      # needs the floor map's undersides: a game started with AO_REEF_LIGHT=0 can't switch it on
 		"sunlin": WorldRoot.SUN_LINEAR = v
-		"evart": wr.under_exposure_art = v
+		"evart": wr.under_exposure_art = v; WorldRoot.level_water.erase("ev")
+		"clock": wr._surface.fft.time_s = v     # the drawn sea's clock, s: every version shows the same moment
 		"feye": WorldRoot.FLOOR_EYE = v; WorldRoot.level_water.erase("eye")
 		"filmair": WorldRoot.FILM_AIR = v
 		"airev": WorldRoot.AIR_EV = v

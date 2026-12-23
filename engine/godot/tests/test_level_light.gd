@@ -1,0 +1,28 @@
+## Level light sets (WorldRoot.set_light): a level names a ready light and may say parts of it itself. Run: godot --headless --path . -s res://tests/test_level_light.gd
+##   T1 every set in world_dress/light reads, and holds only settings the world knows
+##   T2 the named set reaches the world, and what the level says itself wins over it
+##   T3 when the level goes, its light goes with it
+extends SceneTree
+
+var bad := 0
+
+func _init() -> void:
+	var sets := Array(DirAccess.get_files_at("res://world_dress/light")).filter(func(f: String) -> bool: return f.ends_with(".json"))
+	var wrong := []
+	for f: String in sets:
+		var j: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://world_dress/light/" + f))
+		if not j is Dictionary: wrong.append(f); continue
+		for k in j.get("water", {}): if not WorldRoot.LEVEL_WATER.has(k): wrong.append("%s: %s" % [f, k])
+		for k in j.get("sun", {}): if not k in ["base", "waves", "wave_m", "haze", "places", "what"]: wrong.append("%s: %s" % [f, k])
+	_say("T1 %d light sets read, wrong: %s" % [sets.size(), wrong], sets.size() > 0 and wrong.is_empty())
+	var level := Node.new(); var own := {"light": "sunny_garden", "water": {"depth": 4.5, "ev": -0.25}, "sun": {"waves": 0.1}}
+	WorldRoot.set_light(own, Transform3D.IDENTITY, level)
+	var ready: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://world_dress/light/sunny_garden.json"))
+	var w := [WorldRoot.of_level("depth", 0.0), WorldRoot.of_level("ev", 0.0), WorldRoot.of_level("film", 0.0), SunMap.level.get("waves"), SunMap.level.get("base")]
+	_say("T2 depth, stops, film, waves, sun: %s" % [w], w == [4.5, -0.25, float(ready.water.film), 0.1, float(ready.sun.base)])
+	WorldRoot.drop_level_water(level); SunMap.drop_level(level)
+	_say("T3 after the level: %s, %s" % [WorldRoot.level_water, SunMap.level], WorldRoot.level_water.is_empty() and SunMap.level.is_empty())
+	level.free(); quit(1 if bad else 0)
+
+func _say(what: String, ok: bool) -> void:
+	print("PASS " if ok else "FAIL ", what); if not ok: bad += 1

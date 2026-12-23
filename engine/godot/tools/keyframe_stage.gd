@@ -31,7 +31,8 @@ func _place(what: String) -> void:
 	for f in _env("SWAP").split(",", false): swaps.merge(JSON.parse_string(FileAccess.get_file_as_string(f)))
 	lift = wr.water.level - float(scene.water.depth_m)
 	wr.floor_y = lift   # or the surface overhead takes this floor for the open sea's and fades to one flat blue
-	SunMap.set_level({"base": 1.0, "waves": 0.0}, Transform3D.IDENTITY, self)   # no gathered patches: under a clear sky they read as clouds (Gary 22 Dec 22:08Z)
+	if _env("LIGHT") != "": WorldRoot.set_light({"light": _env("LIGHT")}, Transform3D.IDENTITY, self)   # LIGHT=sunny_garden: a level's light set, world_dress/light/<name>.json
+	else: SunMap.set_level({"base": 1.0, "waves": 0.0}, Transform3D.IDENTITY, self)   # no gathered patches: under a clear sky they read as clouds (Gary 22 Dec 22:08Z)
 	var c: Dictionary = scene.camera; var ax: Array = c.axes_columns_right_up_back; var from := g(c.position)
 	view = [from, from - Vector3(ax[0][2], ax[2][2], -ax[1][2]), rad_to_deg(2.0 * atan(float(c.tan_half_height)))]
 	var t: Array = scene.sun.to_sun_in_water; _sun(Vector3(t[0], t[2], -t[1]).normalized())

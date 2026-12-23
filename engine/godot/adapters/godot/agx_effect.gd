@@ -28,12 +28,13 @@ var deep_lift := 0.0           # mode 3: stops of lift for far under-water darks
 var teal_trim := 0.0           # mode 3: share of a blue-green pixel's green moved toward blue (look/agx_post.glsl)
 var grade_floor := 0.0         # mode 3: the grade's least weight anywhere (the eye's depth)
 var far_share := 1.0           # mode 3: the share of what distance alone brings in (the far tint and the deep darks lift); 0 = none, as in the lagoon
-var film := 0.0                # mode 3: the garden film's share (0 = Godot's film makes the whole picture; WorldRoot sets the environment's tonemapper to linear above 0)
-var film_ev := -0.842          # its stops, contrast, colour strength, hue kept, white balance: the locked garden picture's own (dream_dec22/src/q3.py)
+var film := 0.0                # mode 3: the look's film's share (0 = Godot's film makes the whole picture; WorldRoot sets the environment's tonemapper to linear above 0)
+var film_ev := 0.0             # its stops (WorldRoot), contrast, colour strength, hue kept, white balance: the locked garden picture's own (dream_dec22/src/q3.py; its blue was 1.134,
+                               # for a light with less blue in it than our sky's)
 var film_con := 1.30
 var film_sat := 1.13
 var film_hue := 0.35
-var film_white := Vector3(1.122, 1.0, 1.134)
+var film_white := Vector3(1.12, 1.0, 1.03)
 var godot_film := Vector4(0.76, 1.25, 1.07, 1.02)   # Godot's: exposure, AgX contrast, picture contrast, strength (WorldRoot)
 var mode := 0                  # 0 AgX, 1 identity (calibration), 2 constant 0.5 (calibration),
                                # 3 grade only: everything before the tone curve (depth gain, night look, white balance, night sky, sky
