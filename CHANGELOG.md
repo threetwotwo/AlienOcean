@@ -10,6 +10,16 @@ day the milestone was reached.
 - Off in play (LENS_MM = 0): the same picture as before, no cost. For key frames and photos: 3 mm, focus .6 m = the locked garden picture's lens.
 - tools/keyframe_stage.gd PASSES=1: depth in metres and the surface's direction, from the game itself (EXR).
 - Supersedes AO_WATER_SOFT, AO_SOFT_FROM, AO_SOFT_OVER and the levers soft, softf, softo: Godot's own blur ran after the anti-aliasing and dotted thin outlines.
+## Every open speed question in one Mac session (23 Dec, 60 fps thread)
+- run_mac_session.command (double-click) and tools/perf_runner/mac_session.sh: speed, swim, parts, passes, garden key frame, picture, Performance swim, causes; the most important first, each kept as it ends, a stopped session goes on where it was. About 40 minutes. Supersedes mac_look_and_speed.sh, which was never run on a Mac.
+- perf_runner `--scales`: each view again at other render sizes with mesh detail held, so Metal, which gives no GPU times, still shows whether a frame's time is in the pixels or in the processor and triangles.
+- tools/perf_runner/garden_time.gd times the locked garden key frame at Quality's render size.
+- perf_runner `--part-times N` hides the N heaviest drawn parts in turn, and all corals and all of the dress as a whole, each between two untouched runs; `--details 2,4` draws coarser mesh levels. Lever `game_steps` off = the game's own steps pause. Session step `cause` uses all three. Needed because the switch `lagoon_reef` never hid the corals (ReefCells), so no earlier Mac run had timed them.
+- First session on the M1 Pro at this build (Quality, full screen): swim mean 42.4 ms, p99 94; Performance swim 31.5 ms; garden key frame about 61 ms.
+
+## Ripples and shell sand on the lagoon's floor (23 Dec, lagoon floor thread)
+- The lagoon's open sand gets low wave ripples across its swell, with fine pale shell in the hollows (tools/floor/lagoon_ripples.py, game_floor.py --ripples). None near rock, coral or grass. Pack lagoon_floor/v096_l051_ripples, supersedes v095_l051_p84.
+- A floor pack can bring its own sun slope gain (floor.json sand_slope, ground_surface slope_k) and the width of its shell tile; floor_lab.gd now draws each pack in its own sand.
 
 ## Reef: tube sponges with lips, soft corals of florets (23 Dec, reef thread)
 - tools/reef/kit/coral_kit.py: a tube's wall swells, narrows and carries soft ribs, its mouth has a rolled lip a little askew; a soft coral is solid clouds of small round florets on slimmer stems (after the locked garden picture); every small coral's tone wanders in soft patches along its paint ramp (`MOTTLE`).

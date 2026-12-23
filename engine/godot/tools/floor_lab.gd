@@ -35,6 +35,7 @@ func _lay(dir: String) -> void:
 	for h in [f, f._hard]:
 		for c in h.get_children(): c.free()
 	var st: Dictionary = DressCell.load_manifest(dir.path_join("floor.json"))
+	ground = ground.duplicate(); (ground as ShaderMaterial).set_shader_parameter("lag_vertex", 0.0); (ground as ShaderMaterial).set_shader_parameter("slope_k", 1.0); ground = LayeredFloor.ground_of(st, ground)   # each pack in its own sand
 	for nm in st.sand: f._piece(dir.path_join(nm), f, ground, false)
 	for nm in st.hard: f._piece(dir.path_join(nm), f._hard, g._dress.rock_material(), true)
 	laid = dir; print("FLOOR LAB laid ", dir)
