@@ -26,6 +26,7 @@
 ##                     the full size shafts, the sea's profiling switches). The same picture; does a program with less in it run faster on the Mac?
 ##   tex_packed        (default off; a question for the bench) every plain picture of 1024 dots a side and more that the ground, reef and grass read (four bytes a dot) in
 ##                     block compression, with smaller copies: does reading less memory make the frame faster? Compresses fast, not finely: not a look to keep
+##   aniso_off         (default off; the same question) every picture read once where the ground is seen slantwise, not up to four times (blurs it far off: not a look to keep)
 ##   overdraw          (default off; a question for the bench) the picture as Godot's overdraw view: every thing's triangles, none of its shading
 ##   light_only        (default off; the same question) Godot's lighting view: every thing in one plain white material under the same sun and shadows
 ##   eye_reef_coarse   (default off; a question for the bench) the eye too sees every coral two levels coarser: are the many small triangles what costs?
@@ -47,7 +48,7 @@
 ##                  own default material, so compare against plain_ground for the geometry cost)
 extends RefCounted
 
-const NAMES := ["water_small", "tex_packed", "sand_bake", "ground_split", "sand_coarse", "reef_shadow_copy", "rock_shadow_copy", "shadow_copy_light", "game_steps", "mirror", "mirror_light", "mirror_sand", "fish_once", "eye_reef_coarse", "eye_fish_coarse", "motes", "motes_quads", "snow_far", "world_seen", "eye_veil", "eye_effects", "shade_map", "sea_steps", "fish_far", "sun_once", "ao_own_normal", "overdraw", "light_only", "sea_cull", "lod_by_render", "reef_fine_pick", "sand_levels", "grass_tiers", "nocast_reef", "nocast_floor", "nocast_dress", "proxy_cast", "sun_2split", "sun_40m", "sdfgi_3casc", "terrain_floor"]
+const NAMES := ["water_small", "tex_packed", "aniso_off", "sand_bake", "ground_split", "sand_coarse", "reef_shadow_copy", "rock_shadow_copy", "shadow_copy_light", "game_steps", "mirror", "mirror_light", "mirror_sand", "fish_once", "eye_reef_coarse", "eye_fish_coarse", "motes", "motes_quads", "snow_far", "world_seen", "eye_veil", "eye_effects", "shade_map", "sea_steps", "fish_far", "sun_once", "ao_own_normal", "overdraw", "light_only", "sea_cull", "lod_by_render", "reef_fine_pick", "sand_levels", "grass_tiers", "nocast_reef", "nocast_floor", "nocast_dress", "proxy_cast", "sun_2split", "sun_40m", "sdfgi_3casc", "terrain_floor"]
 const SEA := {"sea_flat": 1, "sea_no_slope": 4, "sea_no_above": 8, "sea_no_foam": 16, "sea_no_shafts": 2048, "sea_own_shafts": 16384, "sea_no_image": 4096, "sea_one_facet": 8192}
 static var _on := {}
 static var _terrain: Node3D = null
@@ -179,6 +180,7 @@ static func set_lever(lvl, n: String, on: bool) -> void:
 		"sand_levels":
 			for g: GeometryInstance3D in _part_nodes(lvl, "lagoon_floor"): g.lod_bias = 1.0 if on else 1000.0
 		"water_small": _small_water(lvl.game.world_root, on)
+		"aniso_off": lvl.get_viewport().anisotropic_filtering_level = Viewport.ANISOTROPY_DISABLED if on else ProjectSettings.get_setting("rendering/textures/default_filters/anisotropic_filtering_level")
 		"tex_packed":
 			_pack_textures(lvl.game, on)
 			if lvl.game.sand_split: lvl.game.sand_split.same()
