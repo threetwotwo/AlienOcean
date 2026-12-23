@@ -960,6 +960,7 @@ def join_median(ms, form):
     return ms
 
 
+BARE_STALK = 0.015  # ESTIMATE from photos (SL): the shortest bare stalk between the last ray of a back or belly fin and the tail's root (angelfish, moorish idol: 0.015-0.03)
 POLY_STEP = 0.0005  # DEFAULT (SL): well under the soft edge a band is drawn with
 RIM_SWAY = 0.18     # ESTIMATE from photos: a rim's inner edge lies this share of its width further in or out from ray to ray
 
@@ -1035,7 +1036,7 @@ def build_fins(form, rec, out, tris_left=None):
         fins[name] = dict(V=vs, F=fs, UV=np.array(uv), rays=nrays, lens=lens, T=[q for _, q in uv])
 
     def median(m):
-        x0, x1 = m['base']; Mb = int(np.clip(len(m['h']) + 2, 9, EDGE_RAYS if m.get('edge') else 17))
+        x0, x1 = m['base']; x1 = min(x1, stalk) if F.get('fault') != 'no stalk' else x1; Mb = int(np.clip(len(m['h']) + 2, 9, EDGE_RAYS if m.get('edge') else 17))
         top = m['top']; sgn = 1 if top else -1; E = None
         if m.get('edge') and F.get('fault') not in ('relaxed', 'dip'):
             # the free edge is what stands off the body. A traced outline can dip under the skin (the trace of the fin and the
@@ -1062,6 +1063,9 @@ def build_fins(form, rec, out, tris_left=None):
         dirs = np.stack([np.sin(lean), sgn * np.cos(lean), 0 * xs], -1)
         hs = np.maximum(hs, 0.004)
         card(base, dirs, hs + ROOT_UNDER, 5, m['name'], m['rays'])
+    # every bony fish has a bare stalk between its back and belly fins and its tail: the last ray stands in front of it and sweeps back over it. A trace that follows the
+    # membrane down to the tail read the stalk as base (angelfish, 23 Dec: five rays rooted in the tail, their web hanging loose behind the fish)
+    stalk = min(F['caudal']['x'] - 0.012, form.XEND - TAIL_TIP - TAIL_ROOT_DEPTH) - BARE_STALK
     for m in join_median(F['median'], form):
         median(m); fins[m['name']].update(spines=m.get('spines', 0), notch=m.get('notch', 0.0))
     c = F['caudal']; Mb = EDGE_RAYS if c.get('edge') else 17; cx = c['x']

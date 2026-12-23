@@ -2626,7 +2626,7 @@ NL_TRIS = (3.0, 7.0)     # DEFAULT: its triangles, x the plain level's: enough t
 def near_checks(st):
     """NL1 (export stage): the near level (cage/near.py) from what it measured on itself (near.audit)."""
     n = st.get('near') or {}; k = (n.get('tris_all') or 0) / max(st.get('tris_total') or 1, 1); R = {'NL1_near': dict(n, x_plain=round(k, 2))}
-    R['NL1_pass'] = bool(n) and n['off_p95_pctSL'] <= NL_OFF_MAX and n['turned_share'] <= NL_TURNED_MAX and n['torn_edges'] == 0 and n['lips_apart_pctSL'] <= NL_LIPS_MAX and not n.get('teeth_out') and NL_TRIS[0] <= k <= NL_TRIS[1]
+    R['NL1_pass'] = bool(n) and n['off_p95_pctSL'] <= NL_OFF_MAX and not n.get('off_points') and n['turned_share'] <= NL_TURNED_MAX and n['torn_edges'] == 0 and n['lips_apart_pctSL'] <= NL_LIPS_MAX and not n.get('teeth_out') and NL_TRIS[0] <= k <= NL_TRIS[1]
     return R
 
 
