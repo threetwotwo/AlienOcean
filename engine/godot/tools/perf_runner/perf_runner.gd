@@ -119,7 +119,7 @@ func _run(main) -> void:
 	# to leave full screen, so a real small window can't be forced from inside)
 	var need_w: int = DisplayServer.screen_get_usable_rect().size.x * (2 if fault == "windowed" else 1)
 	if not want_window:
-		var tfs := Time.get_ticks_msec() + 10000
+		var tfs := Time.get_ticks_msec() + 40000
 		while Time.get_ticks_msec() < tfs and not (DisplayServer.window_get_mode() >= DisplayServer.WINDOW_MODE_FULLSCREEN and DisplayServer.window_get_size().x >= need_w):
 			DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
 			for k in 15: await process_frame

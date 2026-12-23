@@ -21,5 +21,5 @@ done
 echo "Starting. Please leave the Mac alone for about 30 minutes. The screen goes full screen several times."
 mkdir -p "$OUT"
 caffeinate -dims "$GODOT" --headless --path "$R/engine/godot" --import > "$OUT/import.log" 2>&1
-bash "$R/engine/godot/tools/perf_runner/mac_session.sh" "$OUT" speed swim parts passes garden picture fast
-echo; echo "Finished. You can close this window and tell Claude \"done\"."
+bash "$R/engine/godot/tools/perf_runner/mac_session.sh" "$OUT" speed swim parts passes garden picture fast; rc=$?
+[ $rc = 3 ] || { echo; echo "Finished. You can close this window and tell Claude \"done\"."; }

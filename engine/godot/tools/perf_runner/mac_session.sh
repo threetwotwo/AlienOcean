@@ -43,6 +43,17 @@ picture() {
 fast() { OUT="$D" bash tools/perf_runner/run_free_swim.sh performance $SHORT $([ "$W" = 1 ] && echo --windowed --warmup-s 1); [ -f "$D/performance/free_swim.json" ]; }
 
 [ "${DRY:-0}" = 1 ] || { command -v caffeinate > /dev/null && { caffeinate -dims -w $$ & }; { git rev-parse HEAD 2> /dev/null || cat ../../BUILD.txt; date -u; uname -a; } > "$OUT/build.txt"; }
+# Godot is opened once for a few seconds before anything is timed: through macOS's own launcher, or else directly. Neither works: stop here.
+if [ "${DRY:-0}" != 1 ]; then
+  echo "Checking that Godot opens (a few seconds) ..."; rm -f "$OUT/launch.txt"
+  for way in "" 1; do
+    export AO_NO_OPEN=$way; L=(); [ "$W" = 1 ] && L=(--windowed)
+    AO_TIMEOUT=60 ao_godot_open "$OUT/launch.log" -- --path "$P" --script res://tools/perf_runner/launch_check.gd -- --out "$OUT/launch.txt" ${L[@]+"${L[@]}"}
+    [ -s "$OUT/launch.txt" ] && break
+  done
+  if [ -s "$OUT/launch.txt" ]; then echo "Godot opens: $(cat "$OUT/launch.txt")"
+  else echo; echo "STOPPED: Godot did not open or did not fill the screen, so nothing was measured. Nothing more to do; tell Claude \"it stopped\"."; tail -3 "$OUT/launch.log"; exit 3; fi
+fi
 steps=("$@"); [ ${#steps[@]} -gt 0 ] || steps=(speed swim parts passes garden picture fast)
 n=0; for s in "${steps[@]}"; do
   n=$((n+1)); D="$OUT/$s"; echo; echo "== $n of ${#steps[@]}: $s  $(date +%H:%M)"
