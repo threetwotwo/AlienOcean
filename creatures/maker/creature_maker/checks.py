@@ -476,12 +476,12 @@ def eye_dome_checks(C, V, base=None):
     """EY9: the clear dome over the iris (near level, a style's eye.dome; none asked for: no rows). It stands over the rim by EY9_RISE, its foot lies under the
     skin's edge all round (EY9_lip_R = its height over the edge there, the worst), its facings are one even cap (EY9_curve_off), and nothing is painted in the
     pupil (base = the near eye's map, sRGB 0..1). 22 Dec 2026 a highlight painted on the iris and a flat shell passed every eye row: "Eyes might have regressed too"."""
-    from .cage.eye import frame, rim_loop
+    from .cage.eye import even_rim, frame, rim_loop
     if 'dome' not in (C['eyes'][0].get('shells') or {}): return {}
     rise, lip, off = [], [], []
     for e, rings in zip(C['eyes'], C['openings']['eye_rings']):
         m = e['shells']['dome']; e1, e2, n = frame(e['n']); c, r = np.array(e['c']), e['r']; X = np.array(m['V']) - c; N = np.array(m['N']); k = m['rings'][0]
-        dph, drho, dh, _ = rim_loop(V, rings[-2], rings[-3], c, n)['dense']; a = np.linspace(-np.pi, np.pi, 180, endpoint=False); R, h = (np.interp(a, dph, v, period=2 * np.pi) for v in (drho, dh))
+        lp = rim_loop(V, rings[-2], rings[-3], c, n); a = np.linspace(-np.pi, np.pi, 180, endpoint=False); R, h = even_rim(lp, a), np.interp(a, lp['dense'][0], lp['dense'][2], period=2 * np.pi)      # (the edge as the near level draws it)
         ang = np.arctan2(X @ e2, X @ e1); rad = np.hypot(X @ e1, X @ e2); hz = X @ n; ring = lambda j: [np.interp(a, ang[j * k:(j + 1) * k], v[j * k:(j + 1) * k], period=2 * np.pi) for v in (rad, hz)]
         (r0, h0), (r1, h1) = ring(0), ring(1); at = h1 + (h0 - h1) * (R - r1) / np.maximum(r0 - r1, 1e-12)
         rise.append(float((hz[-1] - h.mean()) / r)); lip.append([float(((at - h) / r).max()), float((r0 / R).min())])
@@ -3086,8 +3086,9 @@ def planted(C0, V0, VN0, form, rec):
     from . import form as _fm
     PL['FM4 planted baseline passes'] = crown_groove(form)['FM4_pass']
     if form._crown is not None and (form._crown['K'] > 1.02).any():
-        try: _fm.CROWN_DRAPE = False; PL['FM4 (the crown a bead on the skull: a groove along the head)'] = crown_groove(Form(rec))['FM4_groove_deg'] > 1.5 * crown_groove(form)['FM4_groove_deg']
-        finally: _fm.CROWN_DRAPE = True
+        ce_ = _fm.CROWN_EYE      # (held to the gill cover, as it was when the bead was found: with the crown gone at the eye a round-headed fish has no stretch left for a groove)
+        try: _fm.CROWN_DRAPE, _fm.CROWN_EYE = False, 9.0; g_ = crown_groove(Form(rec)); PL['FM4 (the crown a bead on the skull: a groove along the head)'] = not g_['FM4_pass'] and g_['FM4_groove_deg'] > 1.5 * crown_groove(form)['FM4_groove_deg']
+        finally: _fm.CROWN_DRAPE, _fm.CROWN_EYE = True, ce_
     # FM3: the same record with a blunt traced front (2 % SL over and under the mouth tip at x = 0, the top view starting at a point), with and without the rules
     from . import form as _fm
     rb = copy.deepcopy(rec); tip_ = min(rb['mouth']['line'], key=lambda q: q[0])[1]

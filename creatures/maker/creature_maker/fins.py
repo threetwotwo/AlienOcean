@@ -786,6 +786,8 @@ RAY_BRANCH_THIN = 0.7   # DEFAULT: a branch is this thick against the stem
 SPINE_THICK = 1.6   # DEFAULT: a spine is this much thicker than a soft ray (solid bone, unsegmented)
 RAY_BRANCH2 = 0.78  # ESTIMATE from photos (a bluestripe snapper's tail, a coral grouper's side fin): and each branch again, nearer the margin
 RAY_HEAD = 0.8      # ESTIMATE (muscle layer notes, 21 Nov: a ray's head is 1.5-2 x its shaft): the two halves flare to straddle the knob of the bone
+RAY_FOOT = 0.2       # ESTIMATE from photos of side fins: the rays rise out of the fin's fleshy base over this share of their length; their heads lie in the
+                    # muscle there. (Bare from the first row, flared heads and all, they ran over the scales as a comb of spikes: both judges, 23 Dec)
 RAY_JOINTS = 20     # DEFAULT: joints along a soft ray (real: some 15-40), staggered from ray to ray
 SPINE_NEAR = 0.6    # DEFAULT: up close a spine is slimmer than the far fish's (whose SPINE_THICK keeps it from flickering): a needle, not a cone
 SPINE_POINT = 0.55  # ESTIMATE: a spine runs to its point over this share of its length
@@ -803,15 +805,18 @@ def ray_json(fd):
     return None if r is None else dict(V=np.asarray(r['V']).tolist(), F=r['F'], UV=np.asarray(r['UV']).tolist(), T=list(r['T']))
 
 
-def ray_strands(fd, nr, spines=0, forks=True, near=False):
+def ray_strands(fd, nr, spines=0, forks=True, near=False, foot=False):
     tubes = fd.get('tubes')        # a ray fan keeps tubes on its leading rays only (PAIR_TUBES); the rest are its card's ridges
     """a fin's rays as strands along the card at each ray's own column (atlas column k / (nr - 1), where the fin atlas draws
     it), RAY_W x RAY_H of the local spacing, thinning by RAY_TAPER to the tip, one station a card row. With forks, a soft ray
     between the fin's two edge rays forks in two from RAY_BRANCH of its length, the branches parting to RAY_FORK of the
     spacing at the margin; a soft ray (each branch) runs on RAY_TIP past the margin. Spines are thicker, do not fork and end in a point.
-    near: a rod's head flares on the bone under it (RAY_HEAD), and each branch forks again from RAY_BRANCH2."""
+    near: a rod's head flares on the bone under it (RAY_HEAD), and each branch forks again from RAY_BRANCH2.
+    foot: a side fin's, whose rays come up out of its fleshy base over RAY_FOOT of their length (no flare: the head is under the skin),
+    counted from fd['leave'], where each column of the card comes out of the body (0 without one)."""
     L = np.asarray(fd['lens'], float); Mb = len(L); G = np.asarray(fd['V'], float).reshape(-1, Mb, 3); nrow = len(G)
     Tg = np.asarray(fd['T'], float).reshape(nrow, Mb); nr = max(int(nr), 2); out = []
+    lv = np.asarray(fd['leave'], float) if fd.get('leave') is not None else np.zeros(Mb)
 
     def at(uu):                                   # card point, its T and its span per unit u, at column uu (one per row)
         x = np.clip(uu, 0, 1) * (Mb - 1); i0 = np.minimum(np.floor(x).astype(int), Mb - 2); fr = (x - i0)[:, None]; r = np.arange(nrow)
@@ -823,9 +828,13 @@ def ray_strands(fd, nr, spines=0, forks=True, near=False):
         n = np.cross(dU, dT); n /= np.linalg.norm(n, axis=1, keepdims=True) + 1e-15
         w = np.cross(dT, n); w /= np.linalg.norm(w, axis=1, keepdims=True) + 1e-15
         th = scale * np.linalg.norm(dU, axis=1) / (nr - 1) * (1 - RAY_TAPER * np.clip(tv, 0, 1))
-        if near: th = th * (SPINE_NEAR * (1 + 0.35 * np.exp(-np.clip(tv, 0, 1) / 0.12)) if pointed else 1 + RAY_HEAD * np.exp(-np.clip(tv, 0, 1) / 0.07))
+        if near and foot: q = np.clip((tv - np.interp(uu, np.linspace(0, 1, Mb), lv)) / RAY_FOOT, 0, 1); th = th * np.maximum(q * q * (3 - 2 * q), 0.02)
+        elif near: th = th * (SPINE_NEAR * (1 + 0.35 * np.exp(-np.clip(tv, 0, 1) / 0.12)) if pointed else 1 + RAY_HEAD * np.exp(-np.clip(tv, 0, 1) / 0.07))
         if pointed: th = th * np.clip((1 - np.clip(tv, 0, 1)) / SPINE_POINT, 0.04, 1) ** 0.6
         a, h = RAY_W * th, RAY_H * th; sl = slice(j0, j1); P, tv, n, w, a, h = P[sl], tv[sl], n[sl], w[sl], a[sl], h[sl]
+        if near:      # a fork is closed: the stem runs to a point between its two branches and they swell from one beside it (a tube's open end showed its black inside)
+            if j1 is not None: a, h = np.r_[a[:-1], 0.0], np.r_[h[:-1], 0.0]
+            if j0 > 0: a, h = np.r_[0.0, a[1:]], np.r_[0.0, h[1:]]
         hm = max(float(h.mean()), 1e-9)
         if tip:                                   # the ray leads the margin: a short tip past the membrane
             d = P[-1] - P[-2]; d /= np.linalg.norm(d) + 1e-15
@@ -857,20 +866,22 @@ def _stray(st, i, j):
     return float(e[m]) / st['hm'], i + 1 + m
 
 
-def tube_mesh(strands, sides=4):
+def tube_mesh(strands, sides=4, skin=False):
     """four-sided tubes through each strand's kept stations ('keep'). Returns dict(V, F, UV (0-1 in the fin's rectangle), T)
-    to go with the card (same material, the same bones by T)."""
-    V, F, UV, T = [], [], [], []
+    to go with the card (same material, the same bones by T). skin: the ray as a ridge in the fin's skin, one on each face of the web: the
+    same tube, but its two edges, which lie in the web, are cut, so each ridge's foot can face the way the web there does. (One corner for
+    both faces has a facing between them, along the web: a thin black slit beside every ray, both judges 23 Dec.)"""
+    V, F, UV, T = [], [], [], []; m = 6 if skin else sides
     for st in strands:
         ks = st['keep']; o = len(V)
         for j in ks:
             P, n, w, a, h, tv = st['P'][j], st['n'][j], st['w'][j], st['a'][j], st['h'][j], float(st['tv'][j])
-            for c in ((h * n, a * w, -h * n, -a * w) if sides == 4 else [h * np.cos(q) * n + a * np.sin(q) * w for q in 2 * np.pi * np.arange(sides) / sides]):
+            for c in ((-a * w, h * n, a * w, a * w, -h * n, -a * w) if skin else (h * n, a * w, -h * n, -a * w) if sides == 4 else [h * np.cos(q) * n + a * np.sin(q) * w for q in 2 * np.pi * np.arange(sides) / sides]):
                 V.append(P + c); UV.append((st['su'], min(tv, 1.0))); T.append(tv)
         for j in range(len(ks) - 1):
-            for c in range(sides):
-                q0, q1 = o + sides * j + c, o + sides * j + (c + 1) % sides
-                F.append([q0, q1, q1 + sides, q0 + sides])
+            for c in ((0, 1, 3, 4) if skin else range(sides)):
+                q0, q1 = o + m * j + c, o + m * j + (c + 1) % m
+                F.append([q0, q1, q1 + m, q0 + m])
     return dict(V=np.array(V).reshape(-1, 3), F=F, UV=np.array(UV).reshape(-1, 2), T=T)
 
 

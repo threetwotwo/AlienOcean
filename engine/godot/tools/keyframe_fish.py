@@ -1,12 +1,12 @@
-"""Puts the maker's newest snapper into the poses of a Blender picture's pack (tools/keyframe_stage.gd).
+"""Puts the maker's newest snapper or clownfish into the poses of a Blender picture's pack (tools/keyframe_stage.gd).
 
-    python3 keyframe_fish.py PACK_DIR FISH_NEAR_GLB OUT_DIR
+    python3 keyframe_fish.py PACK_DIR FISH_NEAR_GLB OUT_DIR [snapper|clownfish]
 
 The pack holds every fish already bent into its pose. The pose is read back as a smooth map of the fish's own coordinates
-(the pack's snapper at rest against the bent mesh, matched by UV) and laid on the new near level, so shape, joins and paint are
+(the pack's fish at rest against the bent mesh, matched by UV) and laid on the new near level, so shape, joins and paint are
 the game's and only the pose is the picture's. Each eye gets the frame the game's eye dome is drawn from.
 Writes one GLB per piece, named as in the pack's mesh folder: they take the old ones' place, and FISH_NEAR_GLB that of
-snapper_near_with_textures.glb (its textures).
+snapper_near_with_textures.glb or clownfish_near_with_textures.glb (its textures). PACK_DIR stays the pack as it was: the pose is read from its own fish.
 """
 import os
 import sys
@@ -49,7 +49,10 @@ def full(f):
         o[nd['name']]=[(d['materials'][p['material']]['name'],)+tuple(acc(d,b,p['attributes'][k]).astype(float) if k in p['attributes'] else None for k in('POSITION','NORMAL','TEXCOORD_0','NO_COLOR'))+(acc(d,b,p['indices']).ravel(),) for p in d['meshes'][nd['mesh']]['primitives']]
         for p in d['meshes'][nd['mesh']]['primitives']: attrs.add(tuple(p['attributes']))
     return o
-attrs=set(); AX=[-0.2993071133627148,0.20791169081775934,-0.9312292847155202]
+KIND=sys.argv[4] if len(sys.argv)>4 else 'snapper'; GROUPS={'snapper':('hero','snaps'),'clownfish':('clown',)}[KIND]
+def eye_axis(f):     # the way the left eye looks, as the maker wrote it into the eye's material
+    return next(m for m in glb(f)[0]['materials'] if m['name']=='eye')['extras']['alien_ocean']['eye']['dome']['axis_gltf']
+attrs=set(); AX=eye_axis(sys.argv[2])
 def feats(x,k,x0,sx):
     t=(x[:,0]-x0)/sx; T=np.stack([t**i for i in range(k+1)],1); return np.concatenate([T,T*x[:,1:2],T*x[:,2:3]],1)
 def bend(old,new,k):     # the pose as a smooth map of the fish's own coordinates: f(x) + y g(x) + z h(x)
@@ -61,9 +64,9 @@ def turn(f,p,n,flat=False):
     m=np.linalg.solve(np.transpose(J,(0,2,1)),n[...,None])[...,0]; return f(p),m/np.linalg.norm(m,axis=1,keepdims=True)
 sc=json.load(open(PK+'scene.json')); groups={}
 for p in sc['pieces']:
-    if p['group'] in('hero','snaps'): groups.setdefault((p['group'],json.dumps(p['places'])),[]).append(p)
+    if p['group'] in GROUPS: groups.setdefault((p['group'],json.dumps(p['places'])),[]).append(p)
 swap={}; skip=[]
-old=parts(PK+'snapper_near_with_textures.glb'); snap=full(sys.argv[2]); print(attrs)
+old=parts(PK+KIND+'_near_with_textures.glb'); snap=full(sys.argv[2]); print(attrs)
 for (g,_),ps in groups.items():
     src=snap; base={p['piece'].rsplit('.',1)[0]:p for p in ps}; assert len(base)==len(ps),[p['piece'] for p in ps]
     pair={}

@@ -82,9 +82,9 @@ const COATS := {"hero": "snapper_near_with_textures.glb", "snaps": "snapper_near
 const COAT_OF := {"body": ["body_near", "body"], "fish": ["body_far"], "eye_iris": ["eye"], "eye_cornea": ["cornea"], "fin": ["fins"], "teeth": ["interior"]}
 var coats := {}            # file -> {material name: the game's material}
 
-## The snappers' eyes carry the game's eye frame (tools/keyframe_fish.py), so they get its clear dome and the light mirrored in it, as in a swimming school.
+## The snappers' and clownfish's eyes carry the game's eye frame (tools/keyframe_fish.py), so they get its clear dome and the light mirrored in it, as in a swimming school.
 func _eye_dome(src: Material, sm: ShaderMaterial, group: String) -> void:
-	var d: Dictionary = load("res://fish/creature_school_mesh.gd")._dome(src) if src.resource_name == "eye" and group in ["hero", "snaps"] else {}
+	var d: Dictionary = load("res://fish/creature_school_mesh.gd")._dome(src) if src.resource_name == "eye" and group in ["hero", "snaps", "clown"] else {}
 	if d.is_empty(): return
 	sm.set_shader_parameter("eye_dome", Vector3(float(d.rise), tan(deg_to_rad(float(d.curve_deg))), 0.5 * float(d.rim_uv))); sm.set_shader_parameter("eye_catch", Vector2(d.catch[0], d.catch[1]))
 

@@ -238,15 +238,22 @@ JP_MAX = 2.5            # DEFAULT: the most the jaw's arc widens a section (the 
 # trevally and snapper: one traced trunk section, its ridge carried to the snout, and a superellipse under 2 on the damsel, n 1.6, whose
 # crown has no radius at all). In the head the section's crown is at least a circle of CROWN_R x its half-width: the section is widened
 # under its dorsal edge to that circle where it is narrower, the skin drawn over both as one convex sheet,
-# whole to the gill cover's rear line, run out over CROWN_RUN.
+# whole to the eye's rear edge; from there the skull carries its crest between the nape's muscles and the crown runs out, to CROWN_RUN past the gill cover.
 CROWN_R = 0.5           # DEFAULT: least radius of the head's crown from the front, x the section's half-width (critic: no corner sharper than
                         # 30 deg over a 1 % SL window: a radius of 1.9 % SL; half-widths at the eye 4-8 % SL on the four test fish)
 CROWN_A = 0.4           # DEFAULT: ... and of CROWN_A x its half-height (never past the half-width): the cage's columns stand 10 deg apart round
                         # the head's section centre (plain angle, template 36 columns), so the first column off the midline lies 0.17 x the
                         # half-height across, and a crown carries a turn under 30 deg at that vertex only with a radius of 1.9 such spacings
-CROWN_RUN = 0.10        # DEFAULT (SL): behind the gill cover's rear line the crown hands back to the traced section over this length: the nape's
+CROWN_RUN = 0.10        # DEFAULT (SL): the crown has handed back to the traced section this far behind the gill cover's rear line: the nape's
                         # muscle (epaxial) runs on from the back of the skull, no edge between them. At 0.06 the round head stood on the sharper back as
                         # a cap, a V-shaped step across the nape (seen from above, 23 Dec); past 0.4 SL the traced section stands alone (0.18 still changed it there)
+CROWN_EYE = 0.0         # DEFAULT (SL): and begins to this far behind the eye's rear edge: in a perch-like fish the skull's crest (supraoccipital) rises
+                        # there. Held whole to the gill cover the back narrowed to a third within 0.1 SL, 0.39 SL a SL: still a helmet from above and
+                        # a dent the stripes kinked across (both judges, 23 Dec)
+BROW_FROM = 1.3         # DEFAULT (x eye radius): from here up to the roof the skin over the eye is one convex sheet as well: it lies over the swelling round the eye and
+                        # the crown, with fat and muscle under it, and dips into no trough between the two. (Without: the trevally's swelling fell at 45 deg onto the
+                        # foot of the crown, a crease of 68 deg over the brow: 'a crumpled patch, ragged highlights', judge 23 Dec)
+BROW_REACH = (1.7, 2.6) # DEFAULT (x eye radius): whole as far ahead of the eye and behind it as the first, run out at the second
 CROWN_SMOOTH = 0.03     # DEFAULT (SL): the crown's radius, as a share of its default, is carried along the body as its mean over this length
 CROWN_T = 160           # DEFAULT: samples of the crown's width factor down the upper half of a section, even in the root of the depth under the edge
 CROWN_CROSS = 55.0      # DEFAULT (deg): the most the crown's circle may cross the bare edge at: a circle that crosses steeper is wider than the
@@ -462,7 +469,7 @@ class Form:
         self.JAW_LIFT = float(max(np.max(self.TOP(_xm) - np.maximum(self._top_orbit(_xm), _top(_xm))), np.max(np.minimum(self._BOT0(_xm), _bot(_xm)) - self.BOT(_xm)), 0.0))    # past the record's own outline (the round front lies inside it)
         self._jaw = self._jaw_profile(rec)
         self._crown = self._jp = None; self._crown = self._crown_table(rec); self._jp = self._jaw_plan(rec)
-        self._orb = None; self.ORBIT = self._orbit()
+        self._orb = self._brow = None; self.ORBIT = self._orbit(); self._brow = self._brow_table()
         self.rear, self.preop = smooth_curve(CV['rear']), smooth_curve(CV['preop'])
         self.ring_x = float(np.mean([p[0] for p in smooth_curve(CV['edge_all'])]))      # where the slit's ring goes (see record.py)
         self.ml = np.array(MO['line'])
@@ -1120,10 +1127,11 @@ class Form:
         from a section's centre. In a section the skin's half-width z(y) is met once by the rays from the centre (c, 0) as long as
         z - (y - c) z' > 0 all along it. The roll adds its height A times its own shape s(y) to z (the shape with the upper jaw's
         and the roof's run-outs in it), so A may be as large as the least of (z - (y - c) z') / -(s - (y - c) s') where the
-        shape's term is negative: measured on ROLL_SECTIONS sections through the whole roll, on the swelling without the roll."""
+        shape's term is negative: measured on ROLL_SECTIONS sections through the whole roll, on the swelling without the roll and
+        without the brow's sheet, which is laid over the finished orbit (_brow_table)."""
         O = self._orb
         if O is None or O.get('D') is None: return 0.0
-        er = self.er; reach = 2 * self.orbit_margin() - 1; keep = O.get('roll', 0.0); best = np.inf; A0 = 1e-3 * er
+        er = self.er; reach = 2 * self.orbit_margin() - 1; keep = O.get('roll', 0.0); brow, self._brow = self._brow, None; best = np.inf; A0 = 1e-3 * er
         try:
             for off in np.linspace(-0.97, 0.97, ROLL_SECTIONS) * reach:
                 x = self.ex + off * er
@@ -1135,7 +1143,7 @@ class Form:
                 G, Gs = z - (y - c) * np.gradient(z, y), s - (y - c) * np.gradient(s, y); k = Gs < -1e-9
                 if k.any(): best = min(best, float((np.maximum(G[k], 0.0) / -Gs[k]).min()))
         finally:
-            O['roll'] = keep
+            O['roll'] = keep; self._brow = brow
         return ROLL_RAY * best
 
     def eye_axis(self, sg=1):
@@ -1148,7 +1156,36 @@ class Form:
         if cab is None:     # the sections once for all four factors (each looked them up again: P9)
             x, u = np.broadcast_arrays(np.asarray(x, float), np.asarray(u, float)); cab = self.sec(x)
         ke = self._tissue_eye(x, u, cab)
-        return ke * self._jaw_k(x, u, cab) * self._crown_k(x, u, cab, ke) * self._plan_k(x, u, cab)
+        return ke * self._jaw_k(x, u, cab) * self._crown_k(x, u, cab, ke) * self._plan_k(x, u, cab) * self._brow_k(x, u, cab)
+
+    def _brow_table(self):
+        """the skin from the swelling round the eye to the roof as one convex sheet (BROW_FROM): per x the upper hull of the section's width over its depth, as a factor."""
+        if self._orb is None or BROW_FROM <= 0: return None
+        er = self.er; xs = np.linspace(self.ex - BROW_REACH[1] * er, self.ex + BROW_REACH[1] * er, 121); xs = xs[(xs > 0) & (xs < self.XEND)]; c, a, b = self.sec(xs)
+        t = np.linspace(0, 1, CROWN_T); D = a[:, None] * t ** 2; X = np.broadcast_to(xs[:, None], D.shape); U = 1 - t ** 2; U = np.broadcast_to(U, D.shape)
+        Z = b[:, None] * self._wnorm0_c1(X, U) * self._tissue(X, U); Z[:, 0] = 0.0; K = np.ones(D.shape)
+        yr = self.eyy + np.sqrt(np.clip((BROW_FROM * er) ** 2 - (xs - self.ex) ** 2, 0, None)); dr = c + a - yr       # how deep under the roof the sheet may begin
+        for i in np.where((dr > 0) & (a > 1e-9))[0]:
+            n = int(np.searchsorted(D[i], dr[i])); h = []
+            if n < 6: continue
+            d, z = D[i, :n], Z[i, :n]
+            for j in range(n):
+                while len(h) > 1 and (z[h[-1]] - z[h[-2]]) * (d[j] - d[h[-2]]) <= (z[j] - z[h[-2]]) * (d[h[-1]] - d[h[-2]]): h.pop()
+                h.append(j)
+            w = np.interp(d, d[h], z[h]) - z; K[i, 1:n] = 1 + (w * sstep((dr[i] - d) / (0.5 * er)))[1:] / np.maximum(z[1:], 1e-9); K[i, 0] = K[i, 1]
+        n_ = max(1, int(round(0.4 * er / max(xs[1] - xs[0], 1e-9)))) | 1; pad = np.pad(K, ((n_ // 2, n_ // 2), (0, 0)), mode='edge')
+        for _ in range(2): cs = np.cumsum(np.r_[np.zeros((1, CROWN_T)), pad], 0); pad = np.pad((cs[n_:] - cs[:-n_]) / n_, ((n_ // 2, n_ // 2), (0, 0)), mode='edge')
+        K = pad[n_ // 2:len(pad) - n_ // 2]; K = 1 + (K - 1) * sstep((BROW_REACH[1] - np.abs(xs - self.ex) / er) / (BROW_REACH[1] - BROW_REACH[0]))[:, None]
+        return dict(x0=float(xs[0]), x1=float(xs[-1]), K=K, t=float(np.sqrt(np.clip(np.max(dr / np.maximum(a, 1e-9)), 0, 1))) + 2.0 / CROWN_T) if (K > 1 + 1e-6).any() else None
+
+    def _brow_k(self, x, u, cab=None):
+        B = self._brow
+        if B is None: return 1.0
+        x, u = np.broadcast_arrays(np.asarray(x, float), np.clip(np.asarray(u, float), -U_EDGE, U_EDGE)); k = np.ones(x.shape); m = (x > B['x0']) & (x < B['x1']) & (u > 1 - B['t'] ** 2)
+        if not m.any(): return k
+        K = B['K']; q = np.sqrt(np.clip(1 - u[m], 0, None)) * (CROWN_T - 1); i = np.clip(q.astype(int), 0, CROWN_T - 2); f = q - i
+        w = (x[m] - B['x0']) / (B['x1'] - B['x0']) * (len(K) - 1); j = np.clip(w.astype(int), 0, len(K) - 2); g = w - j; k[m] = (1 - g) * ((1 - f) * K[j, i] + f * K[j, i + 1]) + g * ((1 - f) * K[j + 1, i] + f * K[j + 1, i + 1])
+        return k
 
     def _zone_cab(self, x, u, cab, xmax):
         x, u = np.broadcast_arrays(np.asarray(x, float), np.clip(np.asarray(u, float), -U_EDGE, U_EDGE)); m = x < xmax
@@ -1157,9 +1194,10 @@ class Form:
         return x, u, m, (c, a, b)
 
     def _crown_table(self, rec):
-        """where the head's crown is held round: whole to the gill cover's rear line, run out over CROWN_RUN."""
+        """where the head's crown is held round: whole to the eye's rear edge (CROWN_EYE), run out to CROWN_RUN past the gill cover's rear line."""
         if CROWN_R <= 0: return None
         xr = float(np.mean([p[0] for p in rec['cover']['rear']])); x2 = min(xr + CROWN_RUN, self.XEND)
+        x1 = min(xr, self.ex + self.er + CROWN_EYE)
         xs = np.linspace(0.0, x2, 241); c, a, b = self.sec(xs); R0 = np.minimum(b, np.maximum(CROWN_R * b, CROWN_A * a))
         # per x the radius is the largest under the default one whose circle crosses the bare edge above its own equator (below it
         # the circle is inside the section and hands back) at no more than CROWN_CROSS, the angle the C1 cap can round. A fixed radius
@@ -1204,7 +1242,7 @@ class Form:
             z[:e + 1] = np.interp(d[:e + 1], d[h], z[h]); K[i, 1:] = z[1:] / np.maximum(z0[1:], 1e-9); K[i, 0] = K[i, 1]; foot[i] = t[e]
         pad = np.pad(K, ((n_ // 2, n_ // 2), (0, 0)), mode='edge'); cs = np.cumsum(np.r_[np.zeros((1, CROWN_T)), pad], 0); K = (cs[n_:] - cs[:-n_]) / n_
         foot = np.pad(foot, n_ // 2, mode='edge'); foot = np.max([foot[q:q + len(xs)] for q in range(n_)], 0)
-        return dict(x1=xr, x2=x2, xs=xs, R=R_, K=K, foot=foot + 2.0 / (CROWN_T - 1))
+        return dict(x1=x1, x2=x2, xs=xs, R=R_, K=K, foot=foot + 2.0 / (CROWN_T - 1))
 
     def _crown_k(self, x, u, cab=None, ke=1.0):
         """the crown's width factor at (x, u): under the dorsal edge the bare section is at least as wide as a circle of CROWN_R x the

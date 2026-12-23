@@ -614,11 +614,12 @@ def stylize(out, style, P):
     if k:
         ml = np.array(out['mouth']['line']); tip, R = ml[0], ml[-1]; J = np.array(out['jaw_joint'])
         ease = lambda t: (lambda u: u * u * (3 - 2 * u))(np.clip(t, 0, 1))
-        def up(p):      # how much higher a point of the jaws sits: the line's own lift at its x; run out behind the corner by the joint
+        def up(p, bone=False):      # how much higher a point of the jaws sits: the line's own lift at its x; behind the corner run out by the joint, but not along the maxilla: it is one
+            # bone, free of the joint, and hangs over the corner whole (its rear end left where it was, it broke downward at the corner like a knee: snapper 23 Dec)
             x = float(p[0]); d = k * (tip[1] - np.interp(x, ml[:, 0], ml[:, 1])) + SMILE_CURL * k * (R[0] - tip[0]) * ease((x - tip[0]) / (R[0] - tip[0]) * 2 - 1)
-            return [x, float(p[1] + d * (1 - ease((x - R[0]) / max(J[0] - R[0], 0.02))))] + list(p[2:])
+            return [x, float(p[1] + d * (1 if bone else 1 - ease((x - R[0]) / max(J[0] - R[0], 0.02))))] + list(p[2:])
         out['mouth']['line'] = [up(p) for p in ml.tolist()]
-        if out.get('maxilla'): out['maxilla'] = dict(knob=up(out['maxilla']['knob']), line=[up(p) for p in np.asarray(out['maxilla']['line']).tolist()])
+        if out.get('maxilla'): out['maxilla'] = dict(knob=up(out['maxilla']['knob'], True), line=[up(p, True) for p in np.asarray(out['maxilla']['line']).tolist()])
         for key in ('dentary', 'low'):
             if out['jaw'][key]: out['jaw'][key] = [up(p) for p in out['jaw'][key]]
     k = float(style.get('girth', 1.0)); out['outline']['hw'] = [[a, b * k] for a, b in out['outline']['hw']]

@@ -8,7 +8,7 @@
 ## the surface looks it up by places in the world, so it stays right while the eye turns.
 ## Geometry above the still level is clipped in the world shaders by MIRROR_LAYER (MIRROR_CLIP in look/water_physics.gdshaderinc).
 ## On by default since 22 Dec 2026 (Gary: "do they reflect what's underneath"); AO_MIRROR_PLANAR=0 = the floor map's mirror as before. Its cost: CHANGELOG.
-## Shader globals: water_mirror_tex (sampler2D), water_mirror_vp (mat4: world -> mirror clip), water_mirror_eye (vec3: the mirrored eye), water_mirror_on.
+## Shader globals: water_mirror_tex (sampler2D), water_mirror_way (sampler2D: the water path of its blurred copies), water_mirror_vp (mat4: world -> mirror clip), water_mirror_eye (vec3: the mirrored eye), water_mirror_on.
 class_name SeaMirror
 extends Node3D
 
@@ -34,6 +34,7 @@ static func declare_globals() -> void:
 	if Engine.has_meta("sea_mirror_globals"): return
 	var rs := RenderingServer
 	rs.global_shader_parameter_add("water_mirror_tex", rs.GLOBAL_VAR_TYPE_SAMPLER2D, null)
+	rs.global_shader_parameter_add("water_mirror_way", rs.GLOBAL_VAR_TYPE_SAMPLER2D, null)
 	rs.global_shader_parameter_add("water_mirror_vp", rs.GLOBAL_VAR_TYPE_MAT4, Projection.IDENTITY)
 	rs.global_shader_parameter_add("water_mirror_eye", rs.GLOBAL_VAR_TYPE_VEC3, Vector3.ZERO)
 	rs.global_shader_parameter_add("water_mirror_on", rs.GLOBAL_VAR_TYPE_FLOAT, 0.0)
@@ -55,6 +56,7 @@ func _init(fm: SeaFloorMap = null) -> void:
 
 func _ready() -> void:
 	RenderingServer.global_shader_parameter_set("water_mirror_tex", _fx.tex)
+	RenderingServer.global_shader_parameter_set("water_mirror_way", _fx.way)
 
 ## The mirror's own sun: the world's, with a plain shadow. Drawn at a quarter of the screen and broken up by ripples, the image needs no more
 func set_sun(l: DirectionalLight3D) -> void:
