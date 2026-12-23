@@ -32,3 +32,40 @@ def test_margin_rests_on_the_spines_tips():
     x = np.linspace(0, 0.5, 201); tip = 0.1 + 0.05 * np.sin(np.pi * x / 0.5); saw = tip - 0.03 * np.abs(np.sin(np.pi * x / 0.05)) * (x > 0.02) * (x < 0.48)
     m = fins.margin(np.c_[x, saw], lambda q: 0 * q, 1, (0, 0.5), 11, 11); d = np.abs(np.interp(x, m[:, 0], m[:, 1]) - np.maximum(tip - 0.0, saw))[30:-30]; assert d.max() < 0.012
     soft = fins.margin(np.c_[x, saw], lambda q: 0 * q, 1, (0, 0.5), 11, 0); assert np.abs(np.interp(x, soft[:, 0], soft[:, 1]) - tip)[30:-30].max() > 0.012      # planted: read as a soft fin it sags into the webs
+
+
+def side_card(nr=9, R=9):
+    """a side fin's card: a fan of rays whose web lies drawn in toward the body from its base on (fins.PLEAT), its root on z = 0."""
+    M = 2 * nr - 1; f = card(nr, M, R); V = f['V'].copy(); col = np.tile(np.arange(M), R); V[:, 2] = 0.3 * V[:, 1] - 0.003 * (col % 2) * np.clip(f['T'] / 0.1, 0, 1); f = dict(f, V=V, fan=dict(cols=M, rows=R)); f.pop('median'); return f
+
+
+def comb(fine, h):
+    """how ragged the line is where a skin at height h over the root cuts the web: the farthest the cut strays from a straight line, share of the gap between rays."""
+    nc, nr = fine['cols'], fine['rows']; P = np.asarray(fine['V'])[:nc * nr].reshape(nr, nc, 3); cut = np.array([np.interp(h, P[:, i, 2], P[:, i, 1]) for i in range(nc)])[8:-8]
+    x = np.arange(len(cut)); return np.abs(cut - np.polyval(np.polyfit(x, cut, 2), x)).max() / 0.05
+
+
+def test_a_side_fin_comes_out_of_the_flesh_in_one_line():
+    f = side_card(); fine = N.refine(f, 'pectoral_L'); assert comb(fine, 0.004) < 0.06, comb(fine, 0.004)
+    assert comb(N.refine(f, 'caudal'), 0.004) < 0.06      # the tail's too, out of its stalk
+    old = N.refine(f, 'anal'); assert comb(old, 0.004) > 3 * comb(fine, 0.004), comb(old, 0.004)      # planted: the web pleated at its very root, the teeth of a comb
+    st = fins.ray_strands(dict(f, lens=np.ones(17)), 9, near=True, foot=True); bare = fins.ray_strands(dict(f, lens=np.ones(17)), 9, near=True)
+    assert all(s['h'][0] < 0.05 * s['h'].max() for s in st if s['tv'][0] == 0) and all(s['h'][0] > 0.9 * s['h'].max() for s in bare if s['tv'][0] == 0)      # the heads lie under the skin; planted: they stand on it
+
+
+def test_no_rod_is_seen_from_inside_or_edge_on_to_the_web():
+    fine = N.refine(card(), 'anal'); nc = fine['cols']; G = fine['V'][:nc * fine['rows']]; st = fins.ray_strands(dict(V=G, T=fine['T'][:len(G)], lens=np.ones(nc)), 9, near=True)
+    stem = [s for s in st if s['tv'][0] == 0 and s['tv'][-1] < 0.99]; twig = [s for s in st if s['tv'][0] > 0]; assert len(stem) == 7 and all(s['a'][-1] == 0 for s in stem) and all(s['a'][0] == 0 for s in twig)
+    for s in st: s['keep'] = list(range(len(s['P'])))
+    def foot(**kw):      # how far apart the facings of the two faces that meet at a corner in the web's plane lie: over 90 deg they have none to share
+        t = fins.tube_mesh(st[:1], **kw); V, F = np.asarray(t['V']), np.asarray(t['F']); m = np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 3]] - V[F[:, 0]]); ok = np.linalg.norm(m, axis=1) > 1e-15; m = m / np.maximum(np.linalg.norm(m, axis=1, keepdims=True), 1e-15)
+        n = st[0]['n'][1]; return min((m[a] @ n) * (m[b] @ n) for i in range(len(V)) for a in np.flatnonzero((F == i).any(1) & ok) for b in np.flatnonzero((F == i).any(1) & ok) if abs((V[i] - st[0]['P'][min(i // (len(V) // len(st[0]['P'])), len(st[0]['P']) - 1)]) @ n) < 0.1 * st[0]['h'][1])
+    assert foot(skin=True) > 0 > foot(sides=4)      # planted: one corner for both faces of the web
+
+
+def test_a_side_fins_foot_is_where_it_leaves_the_body():
+    f = side_card(); h = 0.012; x, z = np.meshgrid(np.linspace(-0.1, 0.5, 61), np.linspace(-0.05, 0.3, 36)); ang = 0.09      # a flank that slopes: the fin's last rays come out of it later than its first
+    SV = np.stack([x, z, h * 0.3 + ang * (x - 0.2) * 0.1], -1).reshape(-1, 3); SN = np.tile([-ang * 0.1, 0, 1.0], (len(SV), 1)); SN /= np.linalg.norm(SN, axis=1, keepdims=True)
+    fine = N.refine(f, 'pectoral_L', body=(SV, SN)); nc = fine['cols']; t = np.asarray(fine['T'])[:nc * fine['rows']].reshape(-1, nc); lv = (t - np.asarray(fine['free'])[:t.size].reshape(t.shape)).max(0)
+    P = np.asarray(fine['V'])[:t.size].reshape(*t.shape, 3); z_ = np.array([np.interp(lv[c], t[:, c], P[:, c, 2]) - (h * 0.3 + ang * (np.interp(lv[c], t[:, c], P[:, c, 0]) - 0.2) * 0.1) for c in range(6, nc - 6)])
+    assert np.abs(z_).max() < 0.001 and lv[-8] > 1.5 * lv[8]; assert np.asarray(N.refine(f, 'pectoral_L')['free'])[:nc].max() == 0      # planted: no body, every ray's foot at the card's own root

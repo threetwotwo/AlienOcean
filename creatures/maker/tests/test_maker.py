@@ -500,8 +500,9 @@ def test_the_crown_is_one_sheet_with_the_skull():
     from creature_maker import form as fm, checks
     rec = adapt(REC); F = fm.Form(rec); R = checks.crown_groove(F); assert R['FM4_pass'], R
     assert (F._crown['K'] > 1.02).any() and F._crown['K'].min() > 0.999          # it only ever widens the section
-    try: fm.CROWN_DRAPE = False; bad = checks.crown_groove(fm.Form(rec))
-    finally: fm.CROWN_DRAPE = True
+    ce = fm.CROWN_EYE      # (planted on the crown as it was, held to the gill cover: this fish has no groove to make in front of its eye)
+    try: fm.CROWN_DRAPE, fm.CROWN_EYE = False, 9.0; bad = checks.crown_groove(fm.Form(rec))
+    finally: fm.CROWN_DRAPE, fm.CROWN_EYE = True, ce
     assert not bad['FM4_pass'] and bad['FM4_groove_deg'] > 20, bad
 
 
@@ -1327,7 +1328,7 @@ def test_a_styles_eye_has_a_clear_dome_and_no_drawn_highlight():
         assert checks.eye_dome_checks(cage(None), V) == {}
         C = cage(dome); m = C['eyes'][0]['shells']['dome']; clean = np.full((256, 256, 3), 0.05)
         R = checks.eye_dome_checks(C, V, clean); assert R['EY9_pass'], R
-        P = np.array(m['V']); assert len(m['F']) <= 480 and all(np.cross(P[f[1]] - P[f[0]], P[f[2]] - P[f[0]]) @ ax > 0 for f in m['F'])
+        P = np.array(m['V']); assert len(m['F']) <= 720 and all(np.cross(P[f[1]] - P[f[0]], P[f[2]] - P[f[0]]) @ ax > 0 for f in m['F'])      # (720: a rim of 64 corners reads round at arm's length, 40 did not; two eyes are 2 % of the near fish's triangles)
         def planted(k, move):
             D = copy.deepcopy(C); D['eyes'][0]['shells']['dome'][k] = move(np.array(m[k])).tolist(); return checks.eye_dome_checks(D, V, clean)
         drawn = clean.copy(); drawn[110:122, 118:130] = 1.0

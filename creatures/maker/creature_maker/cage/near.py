@@ -28,6 +28,7 @@ FOLD_EPS = 0.0004         # NUM: step the field's slope at the skin is read over
 FOLD_AT = ((0.004, 0.6), (0.01, 0.35), (0.022, 0.05))     # DEFAULT: distances over the skin at which a fold's shade is felt, and their shares
 FOLD_GAIN = 1.5           # DEFAULT: the folds drawn this much deeper than the open light alone would: a pale face in even water light has no other shade
 LIP_LINE = (0.8, 0.45)    # DEFAULT: the shut mouth's own line: its depth, its half width x the lips' radius
+RIM_WAVES = (2, 4)        # DEFAULT: the orbit's rim is an ellipse (a line of this many waves at most round the eye), the rings outside it of the second
 EYE_KEEP = 1.12           # DEFAULT: nothing inside this many eye radii of the eye's axis moves: the orbit's rim and its patch fit the eyeball
 
 
@@ -176,12 +177,35 @@ def _jaws(V, faces, tags, lip, guess):
     of = dict(zip(loop, np.where(arc, 1.0, -1.0))); return np.array([of[v] for v in lip.tolist()])
 
 
+def round_rims(C, V0, V):
+    """the orbit's rim is round. Its ring in the cage has some 20 vertices where the head's columns happen to meet it, two close together, then a gap of 40 deg:
+    cut finer by the rule that runs rows smooth, the line keeps their unevenness, flats and corners round the eye ('the eyeball's outline is cut in facets',
+    judge 23 Dec). Each ring round the eye moves from that line onto the smooth one through its own vertices; what lies between two rings goes with both."""
+    V = V.copy(); rings = C['openings']['eye_rings']
+    for e in C['eyes']:
+        c, n = np.asarray(e['c'], float), np.asarray(e['n'], float); own = min(rings, key=lambda r: np.linalg.norm(np.asarray(V0)[r[-2]].mean(0) - c))
+        a = np.cross(n, [0, 1.0, 0]); a /= np.linalg.norm(a); b = np.cross(n, a)
+        def polar(P): d = P - c; return np.arctan2(d @ b, d @ a), np.hypot(d @ a, d @ b), d @ n
+        q, R, h = polar(V); near = np.where((R < 2.2 * e['r']) & (np.abs(h) < 1.2 * e['r']))[0]; rad, off = [], []
+        for k, waves in ((-2, RIM_WAVES[0]), (-3, RIM_WAVES[1]), (-4, RIM_WAVES[1])):
+            P = np.asarray(V0, float)[own[k]]; t, r, _ = polar(P); basis = lambda t: np.stack([np.ones_like(t)] + [f(j * t) for j in range(1, waves + 1) for f in (np.cos, np.sin)], -1)
+            co = np.linalg.lstsq(basis(t), r, rcond=None)[0]; B = P
+            for _ in range(3): B = np.stack([0.75 * B + 0.125 * (np.roll(B, 1, 0) + np.roll(B, -1, 0)), 0.5 * (B + np.roll(B, -1, 0))], 1).reshape(-1, 3)      # the line the cuts draw
+            tb, rb, _ = polar(B); o = np.argsort(tb); fit = lambda x: basis(x) @ co; at = lambda x: np.interp(x, tb[o], rb[o], period=2 * np.pi)
+            rad.append(at(q[near])); off.append(fit(q[near]) - at(q[near]))
+        r_ = R[near]; r0, r1, r2 = rad; d0, d1, d2 = off; w = lambda lo, hi: np.clip((r_ - lo) / np.maximum(hi - lo, 1e-9), 0, 1)
+        d = np.where(r_ < r1, d0 + (d1 - d0) * w(r0, r1), np.where(r_ < r2, d1 + (d2 - d1) * w(r1, r2), d2 * (1 - w(r2, 1.35 * r2)))) * np.clip(r_ / (0.7 * r0), 0, 1)
+        V[near] += d[:, None] * (np.cos(q[near])[:, None] * a + np.sin(q[near])[:, None] * b)
+    return V
+
+
 def build(C, V0, form, face):
     """-> dict(V, VN, faces, uv, tags, up = the cage face each comes from, S = weights near vertex x cage vertex, stats)."""
     V0 = np.asarray(V0, float); V, faces, uv, tags = V0, [list(f) for f in C['faces']], C['uv'], list(C['ftag'])
     S = identity(len(V), format='csr'); up = np.arange(len(faces)); end = face.end + 0.03
     for cut in (lambda k: True, lambda k: tags[k] in SKIN_TAGS and V[faces[k]][:, 0].min() < end):
         W, faces, uv, tags, p = _split(V, faces, uv, tags, {k for k in range(len(faces)) if cut(k)}); V = W @ V; S = W @ S; up = up[p]
+    V = round_rims(C, V0, V)
     still = {v for f, t in zip(faces, tags) if t in INNER_TAGS for v in f}       # linings, and the rims they share with the skin
     # what the cage seats by hand is not laid on the form: a nostril's pit goes with the skin round it, the trailing edge and the
     # orbit's lining stay where they are
