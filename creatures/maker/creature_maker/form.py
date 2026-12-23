@@ -465,7 +465,7 @@ class Form:
         _ok = [L_ for L_, w_ in zip(_Ls, _ws) if w_ <= 1.0]
         _Lr = float(_ok[0]) if _ok else float(_Ls[int(np.argmin(_ws))])     # the shortest run that meets both, else the best one
         self.tail_close = _Lr + TAIL_TIP; self.tail_run = _Lr; self.tail_step = round(_worst(_Lr), 3)     # (_Lr: _L is the nose cap's, read late by _cap)
-        _fw, _fh = _closing(_Lr, True)
+        _fw, _fh = _closing(_Lr, True); self.lobe = lambda x: np.where(np.asarray(x, float) > _xt - TAIL_LOBE[0], np.sqrt(1 - (TAIL_LOBE[1] * np.clip((np.asarray(x, float) - _xt) / TAIL_LOBE[0] + 1, 0, 1)) ** 2), 1.0)      # (what the rounded edge leaves of the stalk's height: where the skin runs on onto the tail, cage/fin_foot.py, there is no such edge)
         self.HW = lambda x: np.maximum(_hwt(x) * _fw(x), HW_MIN)
         self.tail_round = 0.0
         def _closed(own, sgn, x0=_xt - _Lr):

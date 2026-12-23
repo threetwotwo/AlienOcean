@@ -25,12 +25,14 @@ COVER = 1.2                 # DEFAULT: flesh over a ray's head, x the ray's half
 BARE = 0.2                  # DEFAULT: ... which thins to this share of it at the upper edge: a ray comes out of the flesh little by little, not through a hole in a kerb
 ROOMY = 1.8                 # DEFAULT: the band is at least this many times as wide as what stands in it is thick
 LIFT = 0.0003               # DEFAULT (SL): the foot's lower edge lies this far under the skin it comes out of, its upper edge this far off the web
+THIN = 0.15                 # DEFAULT: between two rays the flesh's edge lies this x LIFT over the web: on it, not through it
 JOIN = 0.006                # DEFAULT (SL): two fins whose ends are closer than this stand on one foot
 Q = np.r_[0, 0.07, 0.16, 0.28, 0.42, 0.57, 0.72, 0.86, 1.0, 1.12]      # rows, share of the way up; the last one turns in to the web behind the edge
 ENDS = np.r_[0.14, 0.3, 0.48, 0.66, 0.83, 1.0]      # DEFAULT: columns past the fin's first and last ray, where the flesh runs down to nothing ...
 END_LONG = 2.0              # DEFAULT: ... this many times its width there
-FLESH = 0.75                # DEFAULT: the foot is solid this far up; over the rest the web's own thinness comes in
+FLESH = 0.45                # DEFAULT: the foot is solid this far up; over the rest the web's own thinness comes in
 SEE_FROM = 0.15             # DEFAULT: no sun comes through the foot this far up; from here to its upper edge it lets more and more through, as the web does
+WEB_LESS = 0.85             # NUM: a fin's sheet at its tips is this much less than as thick as the body, evenly from its root (blender/export_glb.py colours it so)
 unit = lambda v: v / (np.linalg.norm(v, axis=-1, keepdims=True) + 1e-15)
 ease = lambda x: np.clip(x, 0, 1) ** 2 * (3 - 2 * np.clip(x, 0, 1))
 
@@ -49,7 +51,13 @@ def stand(g, t, rays, spines, form):
 
 
 def line(form, top):
-    edge = form.TOP if top else form.BOT; return lambda x: np.asarray(edge(np.clip(x, 0, form.XEND)), float)
+    """the outline the fins of the back or the belly stand on. The stalk's own rounds off at its end; the flesh of the tail's foot carries it straight on from there."""
+    edge = form.TOP if top else form.BOT
+    def at(x):
+        x = np.clip(x, 0, form.XEND); y = np.asarray(edge(x), float)
+        if not hasattr(form, 'lobe'): return y
+        c = np.asarray(form.sec(x)[0], float).reshape(np.shape(y)); return c + (y - c) / form.lobe(x)
+    return at
 
 
 def _section(form, x, y, sg, wide, n=28):
@@ -95,15 +103,29 @@ def _stout(b, x, up, H, pts, form):
     return np.maximum(out, gaussian_filter1d(maximum_filter1d(out, 3), 1.0, mode='nearest'))
 
 
-def build(cards, fines, form):
+def seat(skin, P, n, reach=0.004):
+    """how far along n each point P has to go to lie on the drawn skin (points, faces): the body's mesh runs in straight pieces from point to point, up to a thousandth of the fish under the form's
+    own round back, and a foot laid on the form began in the air beside it: a dark slit and a light hairline along its lower edge (24 Dec). 0 where the skin is not met within `reach`."""
+    from scipy.spatial import cKDTree
+    V, T = np.asarray(skin[0], float), np.asarray([[q[0], q[i], q[i + 1]] for q in skin[1] for i in range(1, len(q) - 1)]); lo, hi = P.min(0) - 5 * reach, P.max(0) + 5 * reach; T = T[(V[T].max(1) >= lo).all(1) & (V[T].min(1) <= hi).all(1)]
+    if not len(T): return np.zeros(len(P))
+    A, e1, e2 = V[T[:, 0]], V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]]; c, t = np.zeros(len(P)), np.zeros(len(P)); k = min(48, len(T)); near = cKDTree(A + (e1 + e2) / 3).query(P, k=k)[1].reshape(len(P), -1); best = np.full(len(P), np.inf)
+    for j in range(near.shape[1]):      # (a line through a triangle, Moeller and Trumbore 1997)
+        a, u, v = A[near[:, j]], e1[near[:, j]], e2[near[:, j]]; h = np.cross(n, v); d = (u * h).sum(1); d = np.where(np.abs(d) < 1e-15, 1e-15, d); s = P - a; b = (s * h).sum(1) / d; q = np.cross(s, u); g = (n * q).sum(1) / d; w = (v * q).sum(1) / d
+        ok = (b > -1e-3) & (g > -1e-3) & (b + g < 1.001) & (np.abs(w) < reach) & (np.abs(w) < best); best[ok] = np.abs(w[ok]); t[ok] = w[ok]
+    return t
+
+
+def build(cards, fines, form, skin=None):
     """cards: the fins' cards (cage.json fins), fines: near_fins.build's sheets of the same names (with `stand`). -> {fin: dict(V, N, F, F1, UV, T, S (as the sheet's), look
     (the place on the skin each point was lifted from), rise (0 on the flank .. 1 at the upper edge), bare (how far the
-    fin's own coat takes over from the skin's: it only begins where the fin leaves the back, below that its map holds the ground colour), one (points of one face), high, wide)}."""
+    fin's own coat takes over from the skin's: it only begins where the fin leaves the back, below that its map holds the ground colour), one (points of one face), high, wide)}.
+    skin: the drawn body, (points, faces): the feet are let into that (seat)."""
     B = {k: dict(f['stand']) for k, f in fines.items() if f.get('stand')}; on = _joined(B); pts = []
     for k in B:      # every point on a ray's or the web's edges, not only its corners
         V = np.asarray(fines[k]['V'], float); F = np.array([q for q in fines[k]['F'] if len(q) == 4]); s = np.linspace(0, 1, 6)[None, :, None]
         for i, j in ((0, 1), (1, 2)): pts.append((V[F[:, i]][:, None] * (1 - s) + V[F[:, j]][:, None] * s).reshape(-1, 3))
-    feet = {k: _foot(cards[k], fines[k], b, on[k], np.concatenate(pts), form) for k, b in B.items()}
+    feet = {k: _foot(cards[k], fines[k], b, on[k], np.concatenate(pts), form, skin) for k, b in B.items()}
     for a in B:      # (one skin over the join: the same points, facing the same way)
         for b in B:
             if a != b and on[a][1] and on[b][0] and abs(B[a]['x'][-1] - B[b]['x'][0]) < 1e-9 and B[a]['top'] == B[b]['top']:
@@ -113,7 +135,7 @@ def build(cards, fines, form):
     return feet
 
 
-def _foot(card, fine, b, joined, pts, form):
+def _foot(card, fine, b, joined, pts, form, skin=None):
     from .near_fins import _shares
     M = int(card['median']['cols']); R = len(card['V']) // M; nc, rows = fine['cols'], fine['rows']; t = np.asarray(fine['T'])[:nc * rows].reshape(rows, nc); uv = np.asarray(fine['UV'])[:nc * rows].reshape(rows, nc, 2)
     col = np.linspace(0, M - 1, nc); du = (uv[0, -1, 0] - uv[0, 0, 0]) / (nc - 1); keys = ('x', 'y', 'H', 'W', 'up', 'rib', 't0', 'edge'); A = {n: np.asarray(b[n], float) for n in keys}; A.update(co=col, u=uv[0, :, 0])
@@ -129,11 +151,13 @@ def _foot(card, fine, b, joined, pts, form):
     P, s, m = _section(form, x, A['y'], b['sg'], float(W.max())); foot, run = _at(P, s, W[:, None]); foot, run = foot[:, 0], run[:, 0]; nrm = unit(np.cross(np.gradient(foot, axis=0), run)); nrm *= np.where(nrm[:, 2:] - (nrm * m).sum(1, keepdims=True) < 0, -1, 1)
     crest = np.stack([x, A['y'], 0 * x], -1) + m * (LIFT * (1 - live))[:, None]
     # each column a curve from the flank, leaving along the skin, to the edge, arriving along the ray; a ray's head and its slips stand out of it
-    E = crest + up * H[:, None]; E[:, 2] = LIFT * live + BARE * stout; S0 = foot - nrm * LIFT; g = 0.8 * np.linalg.norm(E - S0, axis=1)[:, None, None]
+    # (between two rays it runs out onto the web and ends in it, with no thickness left; it stood off the web by the rays' own thickness there, a row of small straight shelves. 24 Dec)
+    ray = np.clip(1 - np.abs(np.interp(A['co'], col, np.arange(nc)) / b['q'] - np.round(np.interp(A['co'], col, np.arange(nc)) / b['q'])) * b['q'], 0, 1); own = (BARE * stout) * ray
+    E = crest + up * H[:, None]; E[:, 2] = np.maximum(own, THIN * LIFT * live); S0 = foot + nrm * ((np.minimum(seat(skin, foot, nrm), 0) if skin is not None else 0 * live) - LIFT)[:, None]; g = 0.8 * np.linalg.norm(E - S0, axis=1)[:, None, None]
     V = S0[:, None] * (2 * y ** 3 - 3 * y ** 2 + 1) + g * run[:, None] * (y ** 3 - 2 * y ** 2 + y) + E[:, None] * (3 * y ** 2 - 2 * y ** 3) + g * up[:, None] * (y ** 3 - y ** 2)
     face = lambda V, d: (lambda N: N * np.where((N * nrm[:, None]).sum(-1).mean(1)[:, None, None] < 0, -1, 1))(unit(np.cross(np.gradient(V, axis=0), np.gradient(V, d, axis=1))))
     V += face(V, q1 + np.r_[np.zeros(k - 1), 1e-3]) * ((A['rib'] * live)[:, None, None] * ease((y - 0.1) / 0.4) * (1 - ease((y - 0.6) / 0.4)))
-    V[..., 2] = np.maximum(V[..., 2], stout[:, None] * (ease(q1 / 0.2) * (1 - (1 - BARE) * ease((q1 - 0.3) / 0.7)))[None]); V[:, -1] = E + up * (H * (Q[-1] - 1))[:, None]; V[:, -1, 2] = 0.0      # the lip: the edge turns in to the web
+    V[..., 2] = np.maximum(V[..., 2], ease(q1 / 0.2)[None] * (stout[:, None] * (1 - ease((q1 - 0.3) / 0.7))[None] + E[:, 2:] * ease((q1 - 0.3) / 0.7)[None])); V[:, -1] = E + up * (H * (Q[-1] - 1))[:, None]; V[:, -1, 2] = 0.0      # the lip: the edge turns in to the web
     way = np.cumsum(np.linalg.norm(np.diff(V[:, :-1], axis=1), axis=-1), 1); way = np.c_[np.zeros(n), way / (way[:, -1:] + 1e-15), np.ones(n)]; look = _at(P, s, W[:, None] * (1 - way))[0]
     N = face(V, np.arange(k)); N[:, -1] = N[:, -2]; w0 = 1 - ease(q1 / 0.35)[None, :, None]; N = unit(N * (1 - w0) + nrm[:, None] * w0)
     # its place in the fin's map: the strip the web has inside the foot; its hold: none on the flank, the ray's own at the edge
@@ -164,17 +188,18 @@ EVEN = 0.06                 # DEFAULT: ... its lower edge is run even over this 
 TURN_IN = np.radians(28), 0.3                  # DEFAULT: ... and begins to turn this far over this share of the rays before it, so no ridge stands at the last ray
 
 
-def build_pairs(cards, fines, form):
+def build_pairs(cards, fines, form, skin=None):
     """the feet of the side fins: {fin: dict as `build` gives, plus top (the fine sheet's point each column ends at)}."""
-    return {k: _pair(k, cards[k], f, form) for k, f in fines.items() if k[-2:] in ('_L', '_R') and f.get('leave') is not None}
+    return {k: _pair(k, cards[k], f, form, skin) for k, f in fines.items() if k[-2:] in ('_L', '_R') and f.get('leave') is not None}
 
 
 RAY_SHOWS = 0.3             # DEFAULT: over this share of its length past the flesh a side fin's ray comes up out of it: at the flesh's edge the fin is one smooth sheet
 
 
 def flesh(foot):
-    """what a foot says of its thickness in the export (COLOR_0 R): 1 = as thick as the body, 0.9 = rays and web. The engine lights the first as skin and the second as a thin sheet (creature_school.gdshader fin_flesh)."""
-    return 1 - 0.1 * np.clip((np.resize(foot['rise'], len(foot['V'])) - SEE_FROM) / (1 - SEE_FROM), 0, 1)
+    """what a foot says of its thickness in the export (COLOR_0 R): 1 = as thick as the body, 0.9 and under = rays and web. The engine lights the first as skin and the second as a thin sheet
+    (creature_school.gdshader fin_flesh). At its upper edge it is as thick as the web it ends on (WEB_LESS of the way out along a ray): the tail's ends far out, and was a tone darker there in a line."""
+    return 1 - np.maximum(0.1, WEB_LESS * np.asarray(foot['T'], float)) * np.clip((np.resize(foot['rise'], len(foot['V'])) - SEE_FROM) / (1 - SEE_FROM), 0, 1)
 
 
 def root_facing(foot, sheet):
@@ -190,7 +215,7 @@ def facing(foot, sheet):
     b = ease((foot['rise'] - 0.5) / 0.5)[:, None]; n = np.asarray(sheet, float)[foot['top']]; n = n * np.where((n * foot['N']).sum(1, keepdims=True) < 0, -1, 1); return unit(foot['N'] * (1 - b) + n * b)
 
 
-def _pair(name, card, fine, form):
+def _pair(name, card, fine, form, skin=None):
     from ..form import grad
     from .near_fins import _grid, _shares
     nc, rows = fine['cols'], fine['rows']; g = np.asarray(fine['V'], float)[:nc * rows].reshape(rows, nc, 3); t = np.asarray(fine['T'], float)[:nc * rows].reshape(rows, nc); uv = np.asarray(fine['UV'], float)[:nc * rows].reshape(rows, nc, 2)
@@ -245,7 +270,7 @@ def _pair(name, card, fine, form):
     # (and on its inner side, in the narrow gap between the flank and the fin, no column comes down again: the field has two skins there, a hair apart, and a point fell back onto the lower one)
     q = V.reshape(-1, 3); h = sd(q).reshape(V.shape[:2]); fell = np.clip(-np.cos(a), 0, 1)[:, None] * lies[..., 0] * (np.maximum.accumulate(h, 1) - h); fell[-1] = fell[0]; V = V + fell[..., None] * grad(sd, q).reshape(V.shape); low = np.maximum(low, ease(fell / (0.02 * H)))
     turn = np.cross(np.gradient(V, axis=0), np.gradient(V, axis=1)); turn[[0, -1]] = np.cross(V[1] - V[-2], np.gradient(V[0], axis=0)); turn = unit(turn * np.where((turn * N).sum(-1, keepdims=True) < 0, -1, 1)); N = unit(N * (1 - low[..., None]) + turn * low[..., None])
-    N[:, 0] = n0; N[:, -1] = unit(N[:, -2] + face); V[:, 0] = S0 - n0 * LIFT
+    N[:, 0] = n0; N[:, -1] = unit(N[:, -2] + face); V[:, 0] = S0 + n0 * ((np.minimum(seat(skin, S0, n0), 0) if skin is not None else np.zeros(len(S0))) - LIFT)[:, None]
     # the skin it was lifted from: under a fin that lies along the flank the skin right below each point (its stripes run on over the foot as they are); under one that stands off it
     # the flank from where the foot starts to under its upper edge. Worn as far as the fin's own root wears it there (near_fins.root_skin: free)
     look = onto((V * lies + (S0[:, None] * (1 - y) + onto(E[c])[:, None] * y) * (1 - lies)).reshape(-1, 3)); T = Q2[None] * edge[c][:, None]; v0, v1 = uv[..., 1].min(), uv[..., 1].max(); u = uv[0, c, 0][:, None]
@@ -286,3 +311,63 @@ def _over(P, g, n):
     """how far points stand off the sheet g (rows, columns, 3) on the side its columns' facings n look to."""
     from scipy.spatial import cKDTree
     G = g.reshape(-1, 3); i = cKDTree(G).query(P)[1]; return np.maximum(((P - G[i]) * n[i % g.shape[1]]).sum(1), 0)
+
+
+# ---- the tail's foot. A tail's rays sit on the last bones of the stalk, and the skin with its small scales runs on from the stalk over their first part, over the small muscles
+# that spread and close the fan, and thins away between and along the rays: there is no edge where the stalk ends. The stalk used to round off and stop over the fan like a chin (24 Dec).
+TAIL_HIGH = 0.17            # ESTIMATE from the photos (bluestripe snapper, bluefin trevally in the hand): share of a middle ray's length the flesh climbs from where the ray leaves the stalk ...
+TAIL_LOBE = 0.70            # ESTIMATE: ... and this much more of it on the outermost rays, whose muscles are the big ones: the flesh ends in a shallow hollow arc, not in a chin
+TAIL_LIM = 0.5              # DEFAULT: and never further out than this share of a ray
+TAIL_RIB = 0.4              # ESTIMATE: a ray's head under this thicker skin stands out this much of what it does in a back fin's foot (RIB), and runs on into the ray itself
+RAY_OUT = 0.7               # DEFAULT: from this far up the flesh the rays break through it
+TAIL_PLUMP = 0.16           # ESTIMATE: the small muscles over the rays' heads: their belly, x the stalk's half thickness at the rays' roots
+Q3 = np.linspace(0, 1, 15) ** 0.9      # rows, share of the way from the stalk to the flesh's edge
+SHUT = np.radians([14, 28, 42, 56, 70, 81, 90])      # DEFAULT: past the first and the last ray the two sides round off and meet in the outline
+OUT_FROM = 0.55             # DEFAULT: the skin the foot wears is the stalk's own next to it, this far to the stalk's end; from there on it is the same skin read back again (a stretched one drew
+                            # its scales as long smears), in the tone it has there, and thins away into the fin's own coat
+
+
+def build_tail(cards, fines, form, skin=None):
+    """the tail's foot: {'caudal': dict as `build` gives, plus place (where each point is, for a coat's bands) and tone (the place on the stalk whose tone the skin has there: near_fins.root_skin)}; {} without a tail."""
+    return {k: _tail(cards[k], f, form, skin) for k, f in fines.items() if k == 'caudal' and f.get('leave') is not None}
+
+
+def _tail(card, fine, form, skin=None):
+    from .near_fins import _grid, _shares
+    from ..form import grad
+    nc, rows = fine['cols'], fine['rows']; g = np.asarray(fine['V'], float)[:nc * rows].reshape(rows, nc, 3); t = np.asarray(fine['T'], float)[:nc * rows].reshape(rows, nc); uv = np.asarray(fine['UV'], float)[:nc * rows].reshape(rows, nc, 2)
+    R, M = _grid(card)[2].shape; q = max((nc - 1) / (max(int(card['rays']), 2) - 1), 1.0); x = np.linspace(-1, 1, nc); lv = gaussian_filter1d(np.asarray(fine['leave'], float), 0.5 * q, mode='nearest'); long_ = np.linalg.norm(g[-1] - g[0], axis=1); mid = long_[nc // 4:-(nc // 4)].mean()
+    edge = np.minimum(gaussian_filter1d(lv + TAIL_HIGH * (1 + TAIL_LOBE * x * x) * mid / long_, 1.5 * q, mode='nearest'), TAIL_LIM); at = lambda c, s: np.stack([np.interp(s, t[:, c], g[:, c, i]) for i in range(3)], -1)
+    # in the fin's own plane: each ray's way from its root in the stalk to the flesh's edge, and past the first and the last ray the outline: from the stalk's own, along it, onto the fin's leading edge
+    n = 40; way = np.linspace(0, 1, n); P = np.stack([at(c, way * edge[c]) for c in range(nc)]); lo = 0 if g[0, 0, 1] < g[0, -1, 1] else -1; sheets, fine_c, turn = [P], [np.arange(nc)], [np.zeros(nc)]
+    for e, first in ((0, True), (-1, False)):
+        top = e != lo; sg = 1.0 if top else -1.0; L = (lambda own: lambda x: np.asarray(own(np.clip(x, 0, form.XEND)), float))(form.TOP if top else form.BOT); p = P[e]; x0 = p[0, 0]; S = np.array([x0, L(x0) - sg * LIFT]); d0 = unit(np.array([1.0, (L(x0 + 2e-3) - L(x0 - 2e-3)) / 4e-3])); E = p[-1, :2]; d1 = unit(p[-1, :2] - p[-6, :2]); a = np.linalg.norm(E - S); w = way[:, None]
+        B = S * (2 * w ** 3 - 3 * w ** 2 + 1) + a * d0 * (w ** 3 - 2 * w ** 2 + w) + E * (3 * w ** 2 - 2 * w ** 3) + a * d1 * (w ** 3 - w ** 2); over = np.maximum(sg * (L(B[:, 0]) - B[:, 1]) + LIFT * (2 * ease(way / 0.15) - 1), 0) * (B[:, 0] < form.XEND); over = np.maximum(over, gaussian_filter1d(over, 1.5)) * (1 - ease((way - 0.8) / 0.2)); B[:, 1] += sg * over
+        B = np.c_[B, p[:, 2]]; b = np.sin(SHUT)[:, None, None]; new = p[None] * (1 - b) + B[None] * b; sheets, fine_c, turn = ([new[::-1]] + sheets, [np.full(len(SHUT), 0)] + fine_c, [SHUT[::-1]] + turn) if first else (sheets + [new], fine_c + [np.full(len(SHUT), nc - 1)], turn + [SHUT])
+    P, c, turn = np.concatenate(sheets), np.concatenate(fine_c), np.concatenate(turn); m = len(P); s = np.concatenate([np.zeros((m, 1)), np.cumsum(np.linalg.norm(np.diff(P[..., :2], axis=1), axis=-1), 1)], 1); long_f = s[:, -1:]
+    # its height over that plane: it leaves the stalk along the skin and runs out to nothing along the rays, over the bellies of the small muscles, and never under what is left of the stalk. At its
+    # edge it comes down onto the web at a flat angle: a ray comes out of the flesh little by little, and between two rays there is no kerb
+    body = np.where(P[..., 0] < form.XEND, np.asarray(form.skin_z(np.minimum(P[..., 0], form.XEND), P[..., 1]), float), 0.0); h0 = body[:, :1]; m0 = np.clip(np.gradient(body, axis=1)[:, :1] / np.maximum(np.gradient(s, axis=1)[:, :1], 1e-9), -3 * h0 / long_f, 0); u = s / long_f
+    h = h0 * (2 * u ** 3 - 3 * u ** 2 + 1) + m0 * long_f * (u ** 3 - 2 * u ** 2 + u) + TAIL_PLUMP * np.interp(c, np.arange(nc), gaussian_filter1d(h0[len(SHUT):-len(SHUT), 0], 2 * q, mode='nearest'))[:, None] * np.cos(turn)[:, None] * 16 * u ** 2 * (1 - u) ** 2
+    gap = np.abs(np.gradient(g[rows // 2, :, 1])).mean() * q; ph = c / q; h = h + (TAIL_RIB * RIB * gap * (0.5 + np.cos(2 * np.pi * (ph - np.round(ph)))) * np.cos(turn))[:, None] * ease((u - 0.3) / 0.55) * (1 - ease((u - 0.8) / 0.25))
+    # ... it rides over each ray's crest as far as RAY_OUT, and from there to its edge comes down onto the web beside it: the ray breaks through little by little, a point that widens (it lay on
+    # the crest to the end, and all the rays came out thick at once in one straight line, 24 Dec)
+    W_, T_ = np.asarray(fine['V'], float), np.asarray(fine['T'], float); rod = np.arange(len(W_)) >= nc * rows; c_ = np.clip((np.asarray(fine['UV'])[:, 0] - uv[0, 0, 0]) / (uv[0, -1, 0] - uv[0, 0, 0]) * (nc - 1), 0, nc - 1); near = rod & (np.abs(T_ - np.interp(c_, np.arange(nc), edge)) < 0.05) & (np.abs(c_ / q - np.round(c_ / q)) < 0.05)
+    crest = np.zeros(max(int(card['rays']), 2)); np.maximum.at(crest, np.clip(np.round(c_[near] / q).astype(int), 0, len(crest) - 1), np.abs(W_[near, 2])); lies = np.where(np.abs(ph - np.round(ph)) < 0.5 / q, crest[np.clip(np.round(ph).astype(int), 0, len(crest) - 1)], 0) * np.cos(turn); h = h + lies[:, None] * ease((u - 0.4) / 0.3) * (1 - ease((u - RAY_OUT) / (1 - RAY_OUT)))
+    rest = (body + LIFT * np.cos(turn)[:, None]) * (body > 0) * ease(u / 0.12); over = np.maximum(rest - h, 0); h = h + np.maximum(over, gaussian_filter1d(over, 1.5, axis=1)) - LIFT * (1 - ease(u / 0.12)) - LIFT * ease((u - 0.9) / 0.1) * np.cos(turn)[:, None]; h = np.maximum(h, np.where(u > 0.12, THIN * LIFT, -LIFT) * np.cos(turn)[:, None])
+    if skin is not None:      # (let into the drawn stalk, as `seat` says)
+        S0 = np.c_[P[:, 0, :2], h0]; n0 = unit(grad(form.sd_flank, S0)); d = np.minimum(seat(skin, S0, n0), 0)[:, None] * n0; back = (1 - ease(u / 0.3)); P = P + np.concatenate([d[:, :2], 0 * d[:, :1]], 1)[:, None] * back[..., None]; h = h + d[:, 2:] * back
+    row = lambda A: np.stack([[np.interp(Q3, way, A[i, :, j]) for j in range(A.shape[2])] for i in range(m)]).transpose(0, 2, 1); Pq, hq, uq = row(P), row(h[..., None])[..., 0], row(u[..., None])[..., 0]; k = len(Q3)
+    # the skin it wears (OUT_FROM), and how far the fin's own coat takes over
+    full = np.interp(c, np.arange(nc), lv / edge) * OUT_FROM; full = np.clip(full, 0.25, 0.8)[:, None]; soft = 0.06; back = full - np.sqrt((uq - full) ** 2 + soft ** 2) + (np.sqrt(full ** 2 + soft ** 2) - full); back = np.clip(back, 0, 1); held = np.where(uq < full, back, np.maximum(back, (np.sqrt(full ** 2 + soft ** 2) - soft)))
+    def on(b): q = np.stack([[np.interp(b[i], u[i], P[i, :, j]) for j in range(2)] for i in range(m)]).transpose(0, 2, 1); return np.concatenate([q, np.asarray(form.skin_z(q[..., 0], q[..., 1]), float)[..., None]], -1)
+    look, tone = on(back), on(held); bare = np.clip((uq - full) / (1 - full), 0, 1)      # (evenly: eased once more, olive turned to blue within a scale's width, a dark line across the trevally's tail)
+    T = Q3[None] * edge[c][:, None]; v0, v1 = uv[..., 1].min(), uv[..., 1].max(); du = (uv[0, -1, 0] - uv[0, 0, 0]) / (nc - 1); side = np.where(np.arange(m) < len(SHUT), -1, 1); U = uv[0, c, 0] + side * np.sin(turn) * np.minimum(1.5 * abs(du), 0.012) * np.sign(du); UV = np.stack([np.repeat(U[:, None], k, 1), v0 + T * (v1 - v0)], -1)
+    ru = np.linspace(0, R - 1, rows); cc = np.repeat((c * (M - 1) / (nc - 1))[:, None], k, 1).ravel(); rr = np.stack([np.interp(T[i], t[:, c[i]], ru) for i in range(m)]).ravel(); hold = np.repeat(ease(Q3)[None], m, 0).ravel(); S = diags(1 - hold) @ _shares(cc, 0 * rr, R, M) + diags(hold) @ _shares(cc, rr, R, M)
+    i = np.arange(m * k).reshape(m, k); F = np.stack([i[:-1, :-1], i[1:, :-1], i[1:, 1:], i[:-1, 1:]], -1).reshape(-1, 4); out = []
+    for z in (1.0, -1.0):
+        V = Pq + np.stack([0 * hq, 0 * hq, z * hq], -1); N = unit(np.cross(np.gradient(V, axis=0), np.gradient(V, axis=1))); N *= np.where((N[..., 2] * z).mean() < 0, -1, 1); rim = np.cos(turn)[:, None, None]
+        N[:, 0] = unit(grad(form.sd_flank, V[:, 0])); w = 1 - ease(uq / 0.2)[..., None]; N = unit(N * (1 - w) + N[:, :1] * w); f = F if (np.cross(V.reshape(-1, 3)[F[:, 1]] - V.reshape(-1, 3)[F[:, 0]], V.reshape(-1, 3)[F[:, 3]] - V.reshape(-1, 3)[F[:, 0]])[:, 2] * z).sum() > 0 else F[:, ::-1]
+        out.append((V.reshape(-1, 3), N.reshape(-1, 3), [list(map(int, a)) for a in f]))
+    (V, N, F1), (V2, N2, F2) = out; one = len(V)
+    return dict(V=np.vstack([V, V2]), N=np.vstack([N, N2]), F=F1 + [[j + one for j in a] for a in F2], F1=F1, UV=np.tile(UV.reshape(-1, 2), (2, 1)), T=np.tile(T.ravel(), 2), S=vstack([S, S]).tocsr(), look=look.reshape(-1, 3), tone=tone.reshape(-1, 3), place=V, rise=np.repeat(Q3[None], m, 0).ravel(), bare=bare.ravel(), one=one, high=float(((edge - lv) * long_).max()), wide=float(long_f.max()), edge=edge, cols=m, rows=k)

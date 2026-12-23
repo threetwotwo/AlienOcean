@@ -113,6 +113,17 @@ def margin(E, skin, sgn, base, rays, spines=0, hold=()):
     return np.stack([fair(sa, E[:, k], MARGIN_TOL, MARGIN_LEN, tuple(sorted(keep))) for k in (0, 1)], -1)
 
 
+FRINGE = 0.014       # ESTIMATE from photos (bluefin trevally, bluestripe snapper; SL): between its two ends a back or belly fin's free edge stands at least this far off the skin
+
+
+def fringe(E, skin, sgn):
+    """a traced free edge that never sinks into the fish. The trace of a fin and the trace of the body are two reads, and where a long fin is low the one lies in the other: the trevally's
+    soft back fin went under its own back for a tenth of the fish and came up again behind (24 Dec). Its rays are short there, but they stand. E: the edge from where it leaves the skin
+    to where it comes back; skin: x -> the body's own edge."""
+    E = np.asarray(E, float).copy(); s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(E, axis=0), axis=1))]; y = np.asarray(skin(E[:, 0]), float); w = np.clip(np.minimum(s, s[-1] - s) / (3 * FRINGE), 0, 1); w = w * w * (3 - 2 * w)
+    E[:, 1] = np.where(w > 0, y + sgn * np.maximum(sgn * (E[:, 1] - y), FRINGE * w), E[:, 1]); return E
+
+
 WEB_THIN = (0.15, 0.65)      # ESTIMATE from photos (bluestripe snapper): the skin between the rays starts this thin at the root (0 as thick as a ray, 1 as thin as it gets), and is at its thinnest from this share of the ray on
 
 
@@ -1059,6 +1070,7 @@ def build_fins(form, rec, out, tris_left=None):
                 if i0 > 0: x0 = float(np.clip(E[i0, 0], x0, x1))
                 if i1 < len(E) - 1: x1 = float(np.clip(E[i1, 0], x0, x1))
                 E = E[i0:i1 + 1]
+            if F.get('fault') != 'sunk': E = fringe(E, lambda x: (TOP if top else BOT)(np.clip(x, 0, form.XEND)), sgn)
         elif m.get('edge'): E = np.asarray(m['edge'], float)
         if E is not None and F.get('fault') != 'relaxed':
             E = fair_edge(E)
