@@ -4,6 +4,12 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## A school's step takes 40 % less time, and every fish swims as before (23 Dec, 60 fps thread)
+- core/m31_school/school_sim.gd: fish of one grid cell share their list of fish round them, fish that can change nothing are turned away on one comparison, the startle test runs only in steps where somebody startles, and a step's random numbers are drawn as whole arrays (school_rng.gd). 300 fish: 14.4 to 8.5 ms on the cloud processor; 120 fish: 5.1 to 3.5.
+- Same numbers to the last bit: positions, headings, speeds, startles and neighbours of three schools over 300 steps, with a girl, a predator, an observer and a rider passing, hash to the same value before and after.
+- Why: below 30 frames a second the frame waits for the school's step. On the Mac the picture itself is still the slower part, so frames do not get faster from this alone.
+
+
 ## A level names its light: the sunny garden, its film and its true shade (23 Dec, "Perfect the lagoon water and light")
 - Gary on the garden key frame in Godot: "Now godot looks reddish", "Color grading. Ensure the best version, balanced, and visible." Three causes. The sun's warm tint was laid on a sun already yellower than the locked picture's. Godot's AgX curve with colour strength 1.45 after it makes lit colours loud. And the light in shade took its colour from the sky straight up, deep blue, for the whole sky.
 - A level's manifest may now say "light": "sunny_garden". That wears a ready set, world_dress/light/sunny_garden.json: where and how strongly the sun lands ("sun") and the water's depth, colour and finish ("water"). What the level says itself wins (WorldRoot.set_light, read by DressCell). The garden key frame draws its light only from world_dress/garden_keyframe.json (stage LIGHT=garden_keyframe).
