@@ -23,7 +23,7 @@ global uniform float sea_view;       // 1 = as above, 0 = drawn straight (the ey
 const float SEA_VIEW_EASE = 0.12;    // m: the bend comes in over the eye's first hand's breadth above the water, where the lens is half in a wave
 // how far the far floor goes down with the curved sea (sea_waves SEA_CURVE_M), and a hair more past 30 m (0.09 degrees at most): drawn right at the level sea's
 // edge, sand showed as a thin line on the horizon wherever a trough lay there (tests/test_sea_view.gd V4)
-float sea_seen_sink(float R) { return R * R / 4.0e5 + 0.0015 * max(R - 30.0, 0.0); }
+float sea_seen_sink(float R, float over) { return R * R / 4.0e5 * smoothstep(0.0, 1.0, over) + 0.0015 * max(R - 30.0, 0.0); }   // over = the eye over the level, m (sea_waves sea_bends)
 vec3 sea_seen(vec3 p, vec3 e) {
 	float a = e.y - water_y; float z = water_y - p.y;
 	if (sea_view < 0.5 || a <= 0.0 || z <= 0.0) return p;
@@ -37,7 +37,7 @@ vec3 sea_seen(vec3 p, vec3 e) {
 	float h = sqrt(x * x + a * a); float cw = sqrt(1.0 - x * x / (h * h * 1.776889));
 	vec2 u = R > 1e-5 ? lat / R : vec2(0.0);
 	vec3 ap = e + vec3(u.x * x, -a, u.y * x) / h * (h + z / cw);   // on the air ray, at the water path's true length: the depth holds the way through the water
-	ap.y -= sea_seen_sink(R);
+	ap.y -= sea_seen_sink(R, a);
 	return mix(p, ap, smoothstep(0.0, SEA_VIEW_EASE, a));
 }
 #ifdef AO_WATER_BOX   // look/water_box.gdshaderinc, by water_physics

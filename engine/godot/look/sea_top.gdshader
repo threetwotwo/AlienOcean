@@ -124,7 +124,7 @@ void fragment() {
 		if (d < 1e-7) break;                                // the sky or the far sea: nothing drawn under the water here
 		vec4 v = INV_PROJECTION_MATRIX * vec4(uv * 2.0 - 1.0, d, 1.0);
 		vec3 ps = sea_isl((INV_VIEW_MATRIX * vec4(v.xyz / v.w, 1.0)).xyz) - cam;   // where it is drawn, from the eye
-		ps.z += sea_seen_sink(length(ps.xy));               // (sea_seen draws the far floor that much lower)
+		ps.z += sea_seen_sink(length(ps.xy), cam.z - water_y);               // (sea_seen draws the far floor that much lower)
 		float D = length(ps); float down = -ps.z / D;
 		if (cam.z + ps.z > wet || down < 1e-4) break;       // her head, a rock over the water in front of that spot: the last one stays
 		float way = max(D - (cam.z - water_y) / down, 0.0); // through the water

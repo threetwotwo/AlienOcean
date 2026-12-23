@@ -89,8 +89,7 @@ void fragment() {
 		// over this pixel (the white was the empty screen). From 18 m down that is every ray under 2.6 deg: those get the water.
 		vec4 fv = INV_PROJECTION_MATRIX * vec4(ndc, 0.0, 1.0);     // reversed z: 0 = the far plane
 		float far_d = length(fv.xyz / fv.w);
-		float kc = (1.0 - d.y * d.y) / SEA_CURVE_M;                // the still level along the ray, on the curved sea (sea_waves)
-		float t_surf = 2.0 * max(water_y - cam0.y, 0.0) / (d.y + sqrt(d.y * d.y + 2.0 * max(water_y - cam0.y, 0.0) * kc));
+		float t_surf = d.y > 0.0 ? max(water_y - cam0.y, 0.0) / d.y : 1e5;     // the still level along the ray: level all the way for an eye under it (sea_waves)
 		bool covered = sea_god.w > 0.5 && eye_in && d.y > 0.02 && t_surf < 0.97 * far_d && (depth <= 1e-7 || cam0.y + d.y * L > water_y + 2.0 * sea_mom_r.w + 0.2);
 		if (covered) { ALBEDO = scene; } else {
 		vec3 c = w_c_eye();
