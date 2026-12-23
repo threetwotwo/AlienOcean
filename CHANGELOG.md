@@ -4,6 +4,12 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Pillar corals that read as a coral castle (23 Dec, hero corals thread)
+- hero_pillar.py 0.2.0: three pillars grown from one crust each (1.3, 0.95 and 0.6 m above the sand): columns joined low down, each ending at its own height, each a bundle of short round lobes with staggered ends. Bare columns read as fingers or toes, whether capped, fluted or lobed at the end.
+- hero_export.py 0.2.0 and hero_far.py 0.4.0 take `pillar_`: checks for lobes, stance and stepped tops, and four far levels cut from the solid.
+- tools/fetch_assets.py: a .tar may hold pieces of a shared folder (named like the .tar inside it).
+- 15 files in the lock (kf_pillar_a_gold, b_ochre, c_gold, v212, with _l1 to _l4), stored as pillars_v212.tar. No level names them yet; meant to replace kf_cathedral_spire_1, 2, 3_v73 in the lagoon (reef thread places them).
+
 ## The garden's water is a purer, deeper blue under a warmer sun (23 Dec, "Perfect the lagoon water and light")
 - Blind round 12 (both judges for Godot) asked for "clear blue" in place of green teal and "a warmer key". Measured beside the locked picture: our open water had the right hue but was 4 to 8 L* too light. Root: "glow" 2.0 let the water glow twice as strongly as it does.
 - world_dress/light/sunny_garden.json: "glow" 2.0 -> 1.4 (open water L* 56 -> 53, the fish stand out more), "cdom" .0265 -> .018 (clearer water, so purer blue), and because of that "film_blue" 1.09 -> 1.03: sand and sun turn warmer in the same move. "fill" .6 -> .7: a little more sky in the shade of the left reef.
