@@ -4,6 +4,10 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Every fish's own marks move whole (23 Dec, fish thread)
+- `creature_school.gdshader`: a mark is made wider or thinner by drawing the map along, toward the mark or away from it (`WHO_DRAW`), so its dark outline, its scales and its gloss go with the edge. Before, the pixels between the old edge and the new one were recoloured, and a dark outline there turned teal inside the clownfish's black lines, blue along the snapper's stripes, orange inside a white band.
+- `creatures/maker/tests/test_own_marks.py`: the step on a small coat with the shader's own number: only the species' own colours, no fold, the outline still there; planted: the recolouring, and three times the draw.
+
 ## Head, eye and fin roots after two blind judges (23 Dec, fish thread)
 Scores against Nestaeric (flow/ceiling_scores/2026-12-23.md, one judge on both sets): snapper 44 (11 Dec) to 55, trevally 45 to 59. This entry is what they disliked most.
 - The neck: the round head was held whole to the gill cover and gone 0.1 of the body behind it, a helmet from above. `form.CROWN_EYE`: it hands back from the eye's rear edge, where the skull's crest rises.
