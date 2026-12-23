@@ -12,6 +12,62 @@ day the milestone was reached.
 - Tube sponges: a slim foot, a full shoulder, fine ribs, mouths that lean outward (six to eight strong ribs had made square posts). Soft corals and tubes keep their second level 1.5 times further out or more (kit_library.py HOLD).
 - Supersedes: store reef/cells_lagoon_v8_v116, reef/lib_garden5.tar.
 
+## Every fish its own (23 Dec, fish thread)
+Gary: "the universal maker should also have a pass that gives each fish a unique slightly different look/personality. to avoid copy paste, and also to enhance emotion connection and storytelling", "coat work should also be included", "is there a way to compute this on the fly? like procedural".
+- `core/m36_individual/individual.gd`: one whole number a fish gives its build (depth, belly, fins, tail), its coat (warmth, how strong its marks are, blush and bruise, where they lie) and its temperament (bold, lively, curious, each 0 to 1). No state, the same after a reload; a record can say any of it by hand (`school_node.by_hand`). Shared with the animals of the ecosystem levels.
+- Drawn live from the species' one map, no texture memory: `creature_school.gdshader` `who_*` bends the marks, moves their edges (stripes thin, widen and break), and shifts warmth. The maker says what a mark is (`coat/skin.py own_range`: ground, mark, half its width, the map's run over a body length).
+- Temperament drives the school: how near she may come and how curious it is (`school_sim` `nerve`, `keen`), pace, blinks, glances, how often it rows (`head_motion`).
+- Side fins of a fish without a skeleton move from their hinge: a flick at a cruise, rowing in turn when it hangs, clapped shut in a fright (`head_motion.fins`, shader `fan_pose`, maker `swim_clip.fan_strokes`). `rig.ray_hold`: a ray turns as one rod from its own bone, so the root no longer creases.
+- Snout: `form._jaw_plan` drew the lips out to a round arc wider than the photo from above (snapper: twice as wide 2 % behind the tip, a duck's bill). The arc's exponent now gives way until it lies inside (`JP_OVER`, `JP_P_SLIM`).
+- `tools/fish_close.gd`: drawn with the game's own smoothing (TAA); `AO_CLOSE_WHO`, `AO_CLOSE_ROW`, `AO_CLOSE_FINS`.
+- Tests: `tests/test_individual.gd` ID1 to ID4, school S38 and S39, `test_living_skin.py` (own_range), planted faults each.
+
+## Skin in layers, fins built from rays (23 Dec, fish thread)
+Gary: "Real fish skin has layers ... multitude of colors, reeling vein work and something like bruising", "Mucus", "Are you happy with the fish anatomy including fins" (no), "Check out older muscle layer work that was parked".
+- `coat/skin.py`: what lies under the coat shows where the skin is thin (`thin`): blood at lips, eye rim and fin feet; `vessels`, one tree grown from the gill, the eye and the fins' feet, each as wide as what it feeds; `flesh`, the muscle map (from the parked muscle layer of 21 Nov: the jaw muscle's fan on the cheek, one W-folded block a vertebra); bruise tones and scale-to-scale hues that keep the coat's mean. Knobs: `ao_style` PROFILES `skin` blood, bruise, vein, flesh, plate.
+- `cage/near_fins.py`: the near level has fins of its own. Rays are rods with a flared head that fork twice, the web hangs slack between them, spines are needles that stand clear of a saw-edged web. Weights and colours follow the card (`S`). The far fish's rays fork in the atlas too, with joints and a vessel beside each.
+- `fins.margin`: rays end on one fair curve (over spines: the curve resting on their tips). Traced point by point, the outline dropped into some webs and climbed some spines: the snapper's jag, the angelfish's fin off its back.
+- `form.CROWN_RUN` 0.06 -> 0.10 (the step across the nape), `record.full_snout` (an unread plan drew the snout in to a bill), `record.COVER_SHORT` (a drafted gill cover that stops short of the head's measured end is carried back: angelfish 3 % SL).
+- Engine: `creature_school.gdshader` `relief_fill` (the scales' relief turns the water's light, not the lamps' alone) and `mucus` (a clear wet film: deeper colour, wet glints, a milky rim), near level only.
+- Tests: `test_living_skin.py`, `test_near_fins.py`, planted faults each.
+
+## Living skin and clear eyes for the bony fish (23 Dec, fish thread)
+- Every coat now ends with one step, `coat/skin.py`: a pigment is deeper on the back and lighter below and its hue drifts slowly along the body, stripes are purest along their middle with deeper skin beside them, borders are crisp and lean round the scales. Flat patches of one paint are gone. The numbers are style A's (`ao_style.py` PROFILES skin). Test tests/test_living_skin.py.
+- Up close, cheek, gill cover and nape carry small scales that end round the eye and on the bare snout; scales have darker pockets and each its own tone (`near_skin` cheek, pocket, tone).
+- Fins: a ray is more of the fin's own pigment, not grey; marks on a fin lie in its rays; atlas 2048 px (was 1024); a yellow fish's fins stay yellow where the photo had green water behind them; a silver fish's blue fins take the hue of its spangles.
+- Eyes: a clear dome with a moving highlight and a soft socket at arm's length, size and expression kept (check EY9, engine test S37).
+- creatures/tracer/species_tracer/coats.py reads a species' marks off its own photo into grown layers; 21 specs in creatures/tracer/coats/.
+- Warm cream belly, stripes with a fine edge, no grey plate on the cheek, no pale patch above the side fin, no violet thread under the gill cover. A small fish in the distance keeps its spots, stripes and eyes (`mark_bias`; the nightly made-vs-drawn check failed on it).
+- The coat solver grows layers side by side and keeps its answers, so a repaint takes seconds.
+## A school's step takes 40 % less time, and every fish swims as before (23 Dec, 60 fps thread)
+- core/m31_school/school_sim.gd: fish of one grid cell share their list of fish round them, fish that can change nothing are turned away on one comparison, the startle test runs only in steps where somebody startles, and a step's random numbers are drawn as whole arrays (school_rng.gd). 300 fish: 14.4 to 8.5 ms on the cloud processor; 120 fish: 5.1 to 3.5.
+- Same numbers to the last bit: positions, headings, speeds, startles and neighbours of three schools over 300 steps, with a girl, a predator, an observer and a rider passing, hash to the same value before and after.
+- Why: below 30 frames a second the frame waits for the school's step. On the Mac the picture itself is still the slower part, so frames do not get faster from this alone.
+
+
+## A level names its light: the sunny garden, its film and its true shade (23 Dec, "Perfect the lagoon water and light")
+- Gary on the garden key frame in Godot: "Now godot looks reddish", "Color grading. Ensure the best version, balanced, and visible." Three causes. The sun's warm tint was laid on a sun already yellower than the locked picture's. Godot's AgX curve with colour strength 1.45 after it makes lit colours loud. And the light in shade took its colour from the sky straight up, deep blue, for the whole sky.
+- A level's manifest may now say "light": "sunny_garden". That wears a ready set, world_dress/light/sunny_garden.json: where and how strongly the sun lands ("sun") and the water's depth, colour and finish ("water"). What the level says itself wins (WorldRoot.set_light, read by DressCell). The garden key frame draws its light only from world_dress/garden_keyframe.json (stage LIGHT=garden_keyframe).
+- New water settings, each also a switch: "film" (AO_LOOK_FILM), the locked picture's own film in place of Godot's, by day under water: lit colours stay soft, shade keeps its colour (look/agx_post.glsl look_film, plans/look/dream_dec22/src/post.py); "film_ev"; "whole_sky" (AO_SKY_HUE_IRR), shade lit by the whole sky's colour, the true one; "fill" (AO_SKY_FILL), "silt", "red", "ev", "net", "net_to", "sand", "sand_slope".
+- Drifting specks take their light from the sun map, so a sunbeam shows by the specks in it (look/sun_speck.gdshaderinc); "motes" and "motes_far" in a level's water set the near and the far layer.
+- The garden names no bright "places" in its sun: they stand still and nothing in the sea makes them. Only the long waves gather the light there, up to 1.45 x, and the picture waits for the moment one passes over her and the snapper.
+- "veil" (AO_VEIL), a gentle glow: water and lens spread a share of every point's light softly round it. No threshold, so it makes no light and nothing pops in or out (look/agx_post.glsl, on the bloom passes that were there). Off unless a level asks.
+- Nothing changes in a level that doesn't ask: all of these are off or at today's value, except the specks' light where a level has a sun map (the lagoon).
+- Tools: the stage's lever clock=<s> draws every version at the same moment of the sea; HDR=1 writes the light before the film, half floats, so films and mixes are tried in seconds. The stage draws at the size it is asked for (W, HH); it had always fallen back to 960 x 540. Tests: tests/test_level_light.gd, and tests/test_look_film.gd (the film on the screen against its own formula: 0.11 of 255 off at worst, no step where it fades in, the veil keeps all light), both in the nightly set.
+
+## The film camera has a real lens; the key frame stage draws its depth (23 Dec, key frame lead)
+- Gary, on the garden in Godot: "something feels off still". The depth pass showed it: detail behind the snapper was sharper (2.0 to 3.0, L* at one pixel) than on it, Blender's falls to 0.6 to 1.4 at every distance. With the lens ours is 0.5 to 1.3.
+- look/underwater_view.gdshader: a lens by its opening and its focus (WorldRoot.LENS_MM, LENS_FOCUS_M; levers `lens`, `lensf`), before the anti-aliasing. Each look into its disc carries the water it has crossed, so far outlines get no bright rim; a sharp thing in front does not bleed. The sea's underside is drawn after it and keeps every ripple.
+- Off in play (LENS_MM = 0): the same picture as before, no cost. For key frames and photos: 3 mm, focus .6 m = the locked garden picture's lens.
+- tools/keyframe_stage.gd PASSES=1: depth in metres and the surface's direction, from the game itself (EXR).
+- Supersedes AO_WATER_SOFT, AO_SOFT_FROM, AO_SOFT_OVER and the levers soft, softf, softo: Godot's own blur ran after the anti-aliasing and dotted thin outlines.
+## Every open speed question in one Mac session (23 Dec, 60 fps thread)
+- run_mac_session.command (double-click) and tools/perf_runner/mac_session.sh: speed, swim, parts, passes, garden key frame, picture, Performance swim, causes; the most important first, each kept as it ends, a stopped session goes on where it was. About 40 minutes. Supersedes mac_look_and_speed.sh, which was never run on a Mac.
+- perf_runner `--scales`: each view again at other render sizes with mesh detail held, so Metal, which gives no GPU times, still shows whether a frame's time is in the pixels or in the processor and triangles.
+- tools/perf_runner/garden_time.gd times the locked garden key frame at Quality's render size.
+- perf_runner `--part-times N` hides the N heaviest drawn parts in turn, and all corals and all of the dress as a whole, each between two untouched runs; `--details 2,4` draws coarser mesh levels. Lever `game_steps` off = the game's own steps pause. Session step `cause` uses all three. Needed because the switch `lagoon_reef` never hid the corals (ReefCells), so no earlier Mac run had timed them.
+- First session on the M1 Pro at this build (Quality, full screen): swim mean 42.4 ms, p99 94; Performance swim 31.5 ms; garden key frame about 61 ms.
+
 ## Ripples and shell sand on the lagoon's floor (23 Dec, lagoon floor thread)
 - The lagoon's open sand gets low wave ripples across its swell, with fine pale shell in the hollows (tools/floor/lagoon_ripples.py, game_floor.py --ripples). None near rock, coral or grass. Pack lagoon_floor/v096_l051_ripples, supersedes v095_l051_p84.
 - A floor pack can bring its own sun slope gain (floor.json sand_slope, ground_surface slope_k) and the width of its shell tile; floor_lab.gd now draws each pack in its own sand.

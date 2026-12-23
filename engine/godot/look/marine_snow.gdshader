@@ -20,6 +20,7 @@ render_mode unshaded, blend_add, depth_draw_never, depth_test_disabled, cull_dis
 
 #include "res://look/water_physics.gdshaderinc"
 #include "res://look/caustics.gdshaderinc"
+#include "res://look/sun_speck.gdshaderinc"
 
 uniform sampler2D depth_tex : hint_depth_texture, filter_nearest;
 uniform float density = 20.0;      // MoteDensity: motes per m3 (v21: a third of v16's 60, look contract rule 9)
@@ -220,7 +221,7 @@ void fragment() {
 						float hc = h2.w;
 						vec3 tint = typ > 7.5 ? vec3(0.8, 0.62, 0.45) : hc < 0.6 ? vec3(1.0) : hc < 0.82 ? vec3(0.86, 1.0, 0.78) : hc < 0.93 ? vec3(1.0, 0.88, 0.7) : vec3(0.92, 0.95, 1.0);
 						// Unreal: twinkling as it crosses the light net; sunlight down to it, then on to the lens
-						float caus = caustic_net(wp, zd, water_sun_w, px, t);
+						float caus = caustic_net(wp, zd, water_sun_w, px, t) * sun_speck(wp, zd, water_sun_w);   // and lit by the beam it drifts through (the sun map, 23 Dec)
 						vec3 lit = exp(-water_a * (zd + tc) - cwat * tc);
 						acc += 2.0 * sum * fade * life * caus * lit * tint;
 					}

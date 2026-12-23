@@ -20,6 +20,7 @@ import bpy
 TOOTH_PX = 5                    # the ivory strip's width, texels (the island's border is 2 % of the map: 10 texels at 512)
 GUM_IN = 0.45                   # DEFAULT: at the gum a tooth's colour is this much of the lining's, all ivory from a third of its height up
 ROUGH_WET = 0.35                # DEFAULT: wet mucosa, rougher than the eye, smoother than skin
+GILL_FOOT = (0.065, 0.11)      # DEFAULT (SL from the gill slit's low end): the fold is skin up to here, gill from there
 INNER = ('cavity', 'gill')
 # Structure rule: skin turns in round a rim. The underside of a gill cover's margin, the body lip tucked under it and the
 # roll of a lip are skin (pigmented epidermis); the lining's own tissue starts further in. A lining coloured mucosa pink
@@ -168,7 +169,11 @@ def setup(body, body_m, C, out, idx, skip, res=512, V=None, open_co=None, flare_
         for r in C['openings']['cavity_rows']: rw[r] = rw[r].mean()
         # ... and behind a gill cover the body's lip is one skin fold thick: its first passage row is gill already, where the cover's own lining
         # stays skin. (Skin to RIM_FADE on both, a lifted cover showed a brown groove in the coat's colours and no gills, 23 Dec)
-        for rows_ in C['openings'].get('gill_rows', []): h_ = len(rows_[0]) // 2; rw[rows_[1][h_ + 1:]] = 1.0
+        # ... but not at the slit's low, forward foot: the cover is hinged above and hardly lifts there, and the fold shut under it showed a violet
+        # thread along the trevally's throat (23 Dec)
+        for rows_ in C['openings'].get('gill_rows', []):
+            h_ = len(rows_[0]) // 2; b_ = np.array(rows_[1][h_ + 1:]); P_ = np.asarray(V, float); foot = P_[rows_[0]][P_[rows_[0], 0].argmin()]
+            q_ = np.clip((np.linalg.norm(P_[b_] - foot, axis=1) - GILL_FOOT[0]) / (GILL_FOOT[1] - GILL_FOOT[0]), 0, 1); rw[b_] = np.maximum(rw[b_], q_ * q_ * (3 - 2 * q_))
     col = rw[:, None] * col + (1 - rw)[:, None] * rcol
     # Structure rule: the mouth's wall is mucosa all over; gill red belongs to the passage behind the hole in that wall. The
     # tissue is therefore set per face corner: a cavity face is mucosa at every corner, a passage face grades to red. Set per

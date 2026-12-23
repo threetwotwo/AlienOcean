@@ -26,3 +26,29 @@ func normal() -> float:
 	var u1 := uniform()
 	var u2 := uniform()
 	return sqrt(-2.0 * log(1.0 - u1)) * cos(TAU * u2)
+
+# Whole arrays at once: the same numbers in the same order as calls to integer(), uniform() and normal(), without a call a number
+# (a step of 300 fish draws 5,100; the calls were a tenth of the step).
+func fill_integers(out: PackedInt32Array, n: int) -> void:
+	var g := h
+	for q in out.size():
+		g = (g * 747796405 + 2891336453) & 0xFFFFFFFF
+		var w := (((g >> ((g >> 28) + 4)) ^ g) * 277803737) & 0xFFFFFFFF
+		out[q] = mini(int(float(((w >> 22) ^ w) >> 8) * 5.9604644775390625e-8 * n), n - 1)
+	h = g
+
+func fill_uniforms(out: PackedFloat64Array) -> void:
+	var g := h
+	for q in out.size():
+		g = (g * 747796405 + 2891336453) & 0xFFFFFFFF
+		var w := (((g >> ((g >> 28) + 4)) ^ g) * 277803737) & 0xFFFFFFFF
+		out[q] = float(((w >> 22) ^ w) >> 8) * 5.9604644775390625e-8
+	h = g
+
+func fill_normals3(out: PackedVector3Array) -> void:
+	var u := PackedFloat64Array(); u.resize(out.size() * 6)
+	fill_uniforms(u)
+	for q in out.size():
+		var b := q * 6
+		out[q] = Vector3(sqrt(-2.0 * log(1.0 - u[b])) * cos(TAU * u[b + 1]), sqrt(-2.0 * log(1.0 - u[b + 2])) * cos(TAU * u[b + 3]),
+			sqrt(-2.0 * log(1.0 - u[b + 4])) * cos(TAU * u[b + 5]))

@@ -163,8 +163,10 @@ def iris_maps(EY, uv, n, ST=None):
     sh = info['shine'] or dict(rough=0.5, reflect=0.85)
     if ST:      # a style's catch lies on the opaque iris, not on the clear cornea: an engine without sorting draws a blended film as a dither, and a crisp
                 # highlight in it came out as a handful of white dots (22 Dec, snapper at 0.4 m in the game). So does its limbus: the iris runs dark at its edge
-        rim = _sst(0.86, 0.965, s) * 0.92; col = col * (1 - rim[..., None]) + shade_colour(ball)[None, None] * rim[..., None]
-        c = glow(x * 1.03, y * 1.03, ST)[..., None]; col = col * (1 - c) + c
+        a, b, k = ST['rim']; rim = _sst(a, b, s)[..., None] * k; own = 0.10 * col + shade_colour(ball); col = col * (1 - rim) + own * rim
+        # the catch light itself is NOT drawn here (22 Dec to 23 Dec it was: a sticker that stood still): the engine draws it on the dome, where the light and
+        # the viewer put it. The far levels' atlas keeps a drawn one (eye_far.png: 1-6 px on the screen)
+        c = glow(x * 1.03, y * 1.03, ST)[..., None]; info['far'] = col * (1 - c) + c
     metal = np.clip(mirror * sh['reflect'], 0, 1) * (1 - pupil) * (1 - out)   # the argentea's mirror share; the pupil a dielectric (4 %: the wet surface's own)
     rough = np.full_like(s, WET_ROUGH)                                        # one wet surface over pupil and iris
     ao = 1 - RIM_SHADE * _sst(uv['iris_edge'], 1.0, s)
@@ -264,6 +266,9 @@ def bake(out, res, C=None, log=None):
     crgba, corm, cnrm = cornea_maps(uv, nc, _lin(C['eye'].get('ball', [0.17, 0.16, 0.15])), ST)
     u8 = lambda a: (np.clip(a, 0, 1) * 255 + 0.5).astype(np.uint8)
     Image.fromarray(_srgb8(base)).save(os.path.join(out, 'eye_base.png'))
+    fp, far = os.path.join(out, 'eye_far.png'), info.pop('far', None)
+    if far is not None: Image.fromarray(_srgb8(far)).save(fp)
+    elif os.path.exists(fp): os.remove(fp)
     Image.fromarray(u8(nrm)).save(os.path.join(out, 'eye_normal.png'))
     Image.fromarray(u8(orm)).save(os.path.join(out, 'eye_orm.png'))
     Image.fromarray(np.dstack([_srgb8(crgba[..., :3]), u8(crgba[..., 3])])).save(os.path.join(out, 'cornea_base.png'))

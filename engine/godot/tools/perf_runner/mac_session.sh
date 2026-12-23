@@ -1,0 +1,71 @@
+#!/bin/bash
+# Mac session 0.1.0 (60 fps thread, 23 Dec 2026): every open speed question in one go, the most important first. About 40 minutes, full screen.
+# Each step is a run of its own and its files are kept as soon as it ends, so a session stopped half way still answers the first questions.
+#   1 speed    Quality: six still views, each also at a quarter of the pixels and at the 6 Dec render size. How fast is it now, and is
+#              the time in the pixels or in the processor and triangles? (IF ONLY ONE RUN IS DONE, THIS ONE)
+#   2 swim     Quality, 3 minutes of free swimming: the 0.10.0 gate's own numbers (6 Dec: mean 35.7 ms, p99 52), GPU hangs, memory
+#   3 parts    the key view and a close coral view: what each system and each of the December cuts costs, switched on and off
+#   4 passes   three views on Vulkan: GPU time of each drawing pass (Metal gives none)
+#   5 garden   the locked garden key frame, never timed before
+#   6 picture  the key view as the cloud draws it, to lay beside the cloud's picture
+#   7 fast     Performance, 2 minutes of free swimming
+# Usage: GODOT=.../Godot.app/Contents/MacOS/Godot tools/perf_runner/mac_session.sh OUT [step ...]     GARDEN=dir with the garden's files
+#   DRY=1 only says what would run; WINDOWED=1 (rehearsal in the cloud) small windows, two views, short timings
+# A step that fails is named at the end; the others still run. A step already done in OUT (OUT/<step>/DONE) is skipped: run it again to go on.
+set -u
+cd "$(dirname "$0")/../.."
+. tools/perf_runner/godot_open.sh
+OUT=${1:?where the results go}; shift; mkdir -p "$OUT"; OUT="$(cd "$OUT" && pwd)"
+: "${GODOT:?set GODOT to the Godot binary}"; export GODOT
+P="$PWD"; bad=""; W=${WINDOWED:-0}; GARDEN=${GARDEN:-}
+[ -n "$GARDEN" ] && GARDEN="$(cd "$GARDEN" && pwd)"
+ST=res://tools/perf_runner/stations_mac_session.json
+if [ "$W" = 1 ]; then export PROFILES=960x540; T=(--settle 0.2 --measure 0.2 --toggle-measure 0.2); SWIM=0.1; SHORT=0.05; O1=(--only start,garden_close); O3=garden_close; NP=2; R5=1; TG=shadow_copy_light,schools; else T=(--settle 8 --measure 4 --toggle-measure 2); SWIM=3; SHORT=2; O1=(); O3=keyframe_view,garden_close; NP=18; R5=2
+  TG=shadows,reef_light,god_rays,cortao,bloom,taa,sea,grass,schools,lagoon_reef,lagoon_dress,reef_fine_pick,sand_levels,shadow_copy_light,sun_2split; fi
+note() { [ "$(uname)" = Darwin ] || return 0; { date -u +%H:%M:%SZ; pmset -g therm; pmset -g batt; uptime; ps -Aceo pcpu,comm -r | head -6; } >> "$OUT/machine.txt" 2>&1; }
+
+speed() { AO_PRESET=quality OUT="$D" bash tools/perf_runner/run_perf.sh --stations $ST --no-toggles --scales 0.21,0.5 ${O1[@]+"${O1[@]}"} "${T[@]}"; }
+swim() { OUT="$D" bash tools/perf_runner/run_free_swim.sh quality $SWIM $([ "$W" = 1 ] && echo --windowed --warmup-s 1); [ -f "$D/quality/free_swim.json" ]; }
+parts() { AO_PRESET=quality OUT="$D" bash tools/perf_runner/run_perf.sh --stations $ST --only $O3 --ab-rounds 2 "${T[@]}" --toggles $TG; }
+# cause (after the first session, 23 Dec): every heavy part hidden in turn, coarser mesh levels, and the game's own steps paused
+cause() { AO_PRESET=quality OUT="$D" bash tools/perf_runner/run_perf.sh --stations $ST --only $O3 --ab-rounds $R5 "${T[@]}" --details 2,4 --part-times $NP --toggles game_steps; }
+passes() { AO_PRESET=quality OUT="$D" DRIVER=vulkan bash tools/perf_runner/run_perf.sh --stations $ST --no-toggles --only start,keyframe_view,garden_close,open_ocean_level "${T[@]}"; }
+garden() {
+  [ -n "$GARDEN" ] && [ -f "$GARDEN/pack/scene.json" ] || { echo "no garden files"; return 1; }
+  local g=$GARDEN w=(--fullscreen) e=(); [ "$W" = 1 ] && { w=(--windowed --resolution 960x540); e=(AO_WINDOWED=1 SECS=0.2); }
+  ao_godot_open "$D/godot.log" ${e[@]+"${e[@]}"} AO_STYLE=nemo AO_TAA=1 STAGE=pack BOX=game LEVELS=0 AO_WATER_SOFT=0 AO_SOFT_FROM=0.9 AO_SOFT_OVER=5 W=1440 HH=810 OUT="$D" PACK="$g/pack" \
+    GIRL="$g/girl/girl.bin" SAND=lag PLANTS=game SWAP="$g/big.json,$g/small.json,$g/soft.json" SWAP_DIR="$g/swap" -- --path "$P" "${w[@]}" --script res://tools/perf_runner/garden_time.gd
+  grep "^GARDEN\|^STAGE frame" "$D/godot.log"; [ -f "$D/garden_time.json" ]
+}
+picture() {
+  ao_godot_open "$D/godot.log" AO_FULL_RES=1 AO_STYLE=nemo AO_TAA=1 AO_HOUR=12 AO_COH_SWIM=6 AO_COH_SETTLE=48 AO_COH_SS=1 AO_COH_VIEWS=key -- \
+    --path "$P" --fixed-fps 5 --script res://tools/coherence_shots.gd -- assets/world/lagoon_base assets/world/worldtex assets/world/lagoon_keyframe "$D" 1440 810
+  [ -f "$D/key.png" ]
+}
+fast() { OUT="$D" bash tools/perf_runner/run_free_swim.sh performance $SHORT $([ "$W" = 1 ] && echo --windowed --warmup-s 1); [ -f "$D/performance/free_swim.json" ]; }
+
+[ "${DRY:-0}" = 1 ] || { command -v caffeinate > /dev/null && { caffeinate -dims -w $$ & }; { git rev-parse HEAD 2> /dev/null || cat ../../BUILD.txt; date -u; uname -a; } > "$OUT/build.txt"; }
+# Godot is opened once for a few seconds before anything is timed: through macOS's own launcher, or else directly. Neither works: stop here.
+if [ "${DRY:-0}" != 1 ]; then
+  echo "Checking that Godot opens (a few seconds) ..."; rm -f "$OUT/launch.txt"
+  for way in "" 1; do
+    export AO_NO_OPEN=$way; L=(); [ "$W" = 1 ] && L=(--windowed)
+    AO_TIMEOUT=60 ao_godot_open "$OUT/launch.log" -- --path "$P" --script res://tools/perf_runner/launch_check.gd -- --out "$OUT/launch.txt" ${L[@]+"${L[@]}"}
+    [ -s "$OUT/launch.txt" ] && break
+  done
+  if [ -s "$OUT/launch.txt" ]; then echo "Godot opens: $(cat "$OUT/launch.txt")"
+  else echo; echo "STOPPED: Godot did not open or did not fill the screen, so nothing was measured. Nothing more to do; tell Claude \"it stopped\"."; tail -3 "$OUT/launch.log"; exit 3; fi
+fi
+todo=("$@"); [ ${#todo[@]} -gt 0 ] || todo=(speed swim parts passes garden picture fast cause)
+n=0; for s in "${todo[@]}"; do
+  n=$((n+1)); D="$OUT/$s"; echo; echo "== $n of ${#todo[@]}: $s  $(date +%H:%M)"
+  [ "${DRY:-0}" = 1 ] && { declare -f "$s"; continue; }
+  [ -f "$D/DONE" ] && { echo "   already done"; continue; }
+  mkdir -p "$D"; note
+  if "$s" > "$D/step.log" 2>&1; then touch "$D/DONE"; grep -h "^PERF \|^SCALE\|^TOGGLE\|^PART\|^FREE_SWIM\|^GARDEN" "$D/step.log" "$D"/*/godot.log 2>/dev/null | sort -u | cut -c1-150
+  else echo "   $s did not finish: $(tail -1 "$D/step.log" | cut -c1-160)"; bad="$bad $s"; fi
+  [ "$W" = 1 ] || sleep 15      # the chip cools a little, so one step does not slow the next
+done
+[ "${DRY:-0}" = 1 ] || note
+echo; echo "MAC SESSION $([ -z "$bad" ] && echo complete || echo "done, except:$bad") -> $OUT"
+[ -z "$bad" ]

@@ -55,7 +55,7 @@ Cage checks (no Blender):
       (LP1_lip_rows False: lip loop off the mouth line or columns crowded at the corner; the lips are then the bake's only)
   PL2 a plate that lies on another stands over it: one bevel inside the preopercle's margin the bone is thicker than one bevel outside (on the cover)
   LP2 the fold behind a lip is cut behind its crest, never out of the lip's own face (the lower lip's front cut back: a beak)
-  MX1 at the real gape the maxilla turned 25 deg about its record knob adds no skin crossing and flips no skin face (pose.maxilla_swing)
+  MX1 at the real gape the maxilla of the exported rig (pose_head linkage) adds no skin crossing and flips no skin face (pose.maxilla_swing)
   MO2 every loop round the mouth keeps to its own lip's side of the mouth line (a first loop across the slit: the torn mouth corner)
   TL1 the tail root closes onto the caudal fin's plane: the body ends on a trailing edge on the fin's plane, no wider than 0.3 % SL each side (an open cup round the fin's root)
   TJ1 the peduncle narrows into the caudal fin: over the last 6 % SL the section's area changes by at most 15 % of the window's first section per 0.5 % SL
@@ -465,6 +465,33 @@ EY5_LIMBUS_WIDTH_MAX = 0.06 # DEFAULT (x rim radius): how much wider than the sk
                             # the eye; four texels more on a small map). Round 2's band: 0.24 radii wide, "an eyeliner ring"
 EY5_LIMBUS_REACH = (0.08, 1.5)   # DEFAULT: how far inside the skin's edge the shade reaches (cover 0.1) at the bottom, at most (x rim radius: it
                             # lies on the eyeball's dark edge, not on the iris), and at the top at least this many times that: the brow's shadow
+
+
+EY9_RISE = (0.10, 0.30)     # DEFAULT (x eye radius): the near level's dome stands this far over the rim: under it the eye is a disc in a hole, over it a goggle
+EY9_LIP = 0.012             # DEFAULT (x eye radius): at the skin's edge the dome lies at or under it, to this much: it comes out of the socket, no step and no gap
+EY9_DRAWN_MAX = 0.10        # DEFAULT (linear): the brightest texel of the pupil in the near eye's map: the highlight is the light's, not a sticker
+
+
+def eye_dome_checks(C, V, base=None):
+    """EY9: the clear dome over the iris (near level, a style's eye.dome; none asked for: no rows). It stands over the rim by EY9_RISE, its foot lies under the
+    skin's edge all round (EY9_lip_R = its height over the edge there, the worst), its facings are one even cap (EY9_curve_off), and nothing is painted in the
+    pupil (base = the near eye's map, sRGB 0..1). 22 Dec 2026 a highlight painted on the iris and a flat shell passed every eye row: "Eyes might have regressed too"."""
+    from .cage.eye import frame, rim_loop
+    if 'dome' not in (C['eyes'][0].get('shells') or {}): return {}
+    rise, lip, off = [], [], []
+    for e, rings in zip(C['eyes'], C['openings']['eye_rings']):
+        m = e['shells']['dome']; e1, e2, n = frame(e['n']); c, r = np.array(e['c']), e['r']; X = np.array(m['V']) - c; N = np.array(m['N']); k = m['rings'][0]
+        dph, drho, dh, _ = rim_loop(V, rings[-2], rings[-3], c, n)['dense']; a = np.linspace(-np.pi, np.pi, 180, endpoint=False); R, h = (np.interp(a, dph, v, period=2 * np.pi) for v in (drho, dh))
+        ang = np.arctan2(X @ e2, X @ e1); rad = np.hypot(X @ e1, X @ e2); hz = X @ n; ring = lambda j: [np.interp(a, ang[j * k:(j + 1) * k], v[j * k:(j + 1) * k], period=2 * np.pi) for v in (rad, hz)]
+        (r0, h0), (r1, h1) = ring(0), ring(1); at = h1 + (h0 - h1) * (R - r1) / np.maximum(r0 - r1, 1e-12)
+        rise.append(float((hz[-1] - h.mean()) / r)); lip.append([float(((at - h) / r).max()), float((r0 / R).min())])
+        s = np.stack([N @ e1, N @ e2], -1) / (N @ n)[:, None]; P = np.stack([X @ e1, X @ e2], -1) / r; K_ = (s * P).sum() / (P * P).sum(); off.append(float(np.abs(s - K_ * P).max()))
+    R_ = dict(EY9_rise_R=[round(v, 3) for v in rise], EY9_lip_R=[round(v[0], 4) for v in lip], EY9_foot=[round(v[1], 3) for v in lip], EY9_curve_off=[round(v, 4) for v in off])
+    ok = all(EY9_RISE[0] <= v <= EY9_RISE[1] for v in rise) and all(v[0] <= EY9_LIP and v[1] >= EY3_COVER for v in lip) and max(off) <= EY6_OFF_MAX
+    if base is not None:
+        q = (np.arange(base.shape[0]) + 0.5) / base.shape[0] * 2 - 1; s = np.hypot(q[None], q[:, None]); p = base[s < 0.9 * C['eyes'][0]['uv']['pupil']] ** 2.2
+        R_['EY9_drawn_in_pupil'] = round(float((p @ np.array([0.2126, 0.7152, 0.0722])).max()), 4); ok = ok and R_['EY9_drawn_in_pupil'] <= EY9_DRAWN_MAX
+    return dict(R_, EY9_pass=bool(ok))
 
 
 def eye_maps(out):
@@ -2215,7 +2242,7 @@ def pose_checks(C, V, rec, jaw_w=None, sweep=True):
     the rest outline lacks (pose.NOTCH_MAX); SR1 stylized range: gape, flare, C-bend, S-wave, arch and all at once each stay
     clean up to the species' own target x 1.3 (record gape, muscle strain limit for the body), poses it cannot make skipped (pose.py);
     UJ1 the upper jaw's linkage (pose_head.py) brings the upper lip forward and down with the premaxilla at the real gape;
-    MX1 at the real gape, the maxilla turned pose.MX_TURN deg about its record knob (jaw.maxKnob) adds no skin crossing and flips no skin
+    MX1 at the real gape, the maxilla of the exported rig (its own linkage about jaw.maxKnob) adds no skin crossing and flips no skin
     face over the open mouth alone: its rear end swings down over the lower jaw with the corner's skin, not through it (pose.maxilla_weights)."""
     from .pose import stress, range_sweep, maxilla_swing
     S = stress(C, V, rec, jaw_w=jaw_w)
@@ -3653,6 +3680,7 @@ def check(out, record_path, with_planted=False, sweep=True):
     R = cage_checks(C, Z['V'], form, rec)
     R.update(pose_checks(C, Z['V'], rec, sweep=sweep))
     R.update(eye_look_checks(eye_maps(out), C['eyes'][0].get('uv', {}), C.get('eye'), cornea_edges(C)) if C.get('eyes') else {})
+    eb = os.path.join(out, 'eye_base.png'); R.update(eye_dome_checks(C, Z['V'], np.asarray(Image.open(eb).convert('RGB')) / 255.0 if os.path.exists(eb) else None) if C.get('eyes') else {})
     stp = os.path.join(out, 'glb_stats.json')
     if os.path.exists(stp): R.update(export_checks(out, json.load(open(stp))))
     rg = rig_check(C, Z['V'], rec, record_path, with_planted); rg_pl = rg.pop('RG_planted', {}); R.update(rg)

@@ -4,6 +4,7 @@
 ## Parts are hidden on the rendering server, not in the scene, so no game code reacts to it.
 extends RefCounted
 
+static var weight := {}   # part -> its triangles standing, from the last collect()
 const SMALL := 3000   # parts with fewer source triangles than this are counted together as "small"
 
 ## {part: [[instance RID, visible when shown], ...]}
@@ -33,11 +34,11 @@ static func collect(root: Node) -> Dictionary:
 			if n.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY: nm += " (shadow copy)"
 			_put(found, tris, nm, n.get_instance(), true, t)
 		for c in n.get_children(): stack.append([c, part])
-	var out := {}
+	var out := {}; weight = {}
 	for k in found:
 		var to: String = k if tris[k] >= SMALL else "small"
 		if not out.has(to): out[to] = []
-		out[to].append_array(found[k])
+		out[to].append_array(found[k]); weight[to] = weight.get(to, 0) + tris[k]
 	return out
 
 static func show(group: Array, on: bool) -> void:
