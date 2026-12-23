@@ -4,6 +4,10 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## No upright stripes along the picture's bottom with the lens just over the water (23 Dec, "Perfect the lagoon water and light")
+- The look check's own waterline view (lens 28 cm over the lagoon) showed them: the lowest 30 rows were the picture's last row, drawn out. Root: near the edge a ripple bends the ray to a spot outside the picture, which no picture holds, and the look-up was cut off there. Now the bend eases off toward the edge (at most .6 of the room left up to it), so the strip shows its own water's floor (look/sea_top.gdshader 0.12.1). Away from the edges nothing changes.
+- Test tests/test_sea_view.gd V7: columns of 240 that end in a stripe, mean of 14 moments: 47 before, 5 now, limit 15.
+
 ## Head, eye and fin roots after two blind judges (23 Dec, fish thread)
 Scores against Nestaeric (flow/ceiling_scores/2026-12-23.md, one judge on both sets): snapper 44 (11 Dec) to 55, trevally 45 to 59. This entry is what they disliked most.
 - The neck: the round head was held whole to the gill cover and gone 0.1 of the body behind it, a helmet from above. `form.CROWN_EYE`: it hands back from the eye's rear edge, where the skull's crest rises.
