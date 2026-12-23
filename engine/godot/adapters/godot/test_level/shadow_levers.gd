@@ -14,6 +14,8 @@
 ##                     its own twenty steps along each ray for them, as before 23 Dec, not the half size picture's, sea_no_image the reef's
 ##                     image in the mirror, sea_one_facet the open mirror at one facet, not four (AO_SEA_PROF's bits, look/sea_under.gdshader)
 ##   motes, snow_far   (default on; questions for the bench) the drifting specks round the eye, and the finer ones further off: what each costs
+##   world_seen        (default on; a question for the bench) everything that stands or swims in the picture, sand and sea too; off = the eye sees none of it, so what
+##                     is left is the fixed price of a frame: light, shadow maps, the mirror, the water's veil and what is done to the finished picture
 ##   eye_reef_coarse   (default off; a question for the bench) the eye too sees every coral two levels coarser: are the many small triangles what costs?
 ##   eye_fish_coarse   (default off; the same question) the eye too sees the simple fish of about 100 triangles
 ##   sea_cull          (default on) the sea is not drawn when the picture cannot hold it (SeaSurface.out_of_view); off = always drawn
@@ -30,7 +32,7 @@
 ##                  own default material, so compare against plain_ground for the geometry cost)
 extends RefCounted
 
-const NAMES := ["reef_shadow_copy", "rock_shadow_copy", "shadow_copy_light", "game_steps", "mirror", "mirror_light", "fish_once", "eye_reef_coarse", "eye_fish_coarse", "motes", "motes_quads", "snow_far", "sea_cull", "lod_by_render", "reef_fine_pick", "sand_levels", "grass_tiers", "nocast_reef", "nocast_floor", "nocast_dress", "proxy_cast", "sun_2split", "sun_40m", "sdfgi_3casc", "terrain_floor"]
+const NAMES := ["reef_shadow_copy", "rock_shadow_copy", "shadow_copy_light", "game_steps", "mirror", "mirror_light", "fish_once", "eye_reef_coarse", "eye_fish_coarse", "motes", "motes_quads", "snow_far", "world_seen", "sea_cull", "lod_by_render", "reef_fine_pick", "sand_levels", "grass_tiers", "nocast_reef", "nocast_floor", "nocast_dress", "proxy_cast", "sun_2split", "sun_40m", "sdfgi_3casc", "terrain_floor"]
 const SEA := {"sea_flat": 1, "sea_no_slope": 4, "sea_no_above": 8, "sea_no_foam": 16, "sea_no_shafts": 2048, "sea_own_shafts": 16384, "sea_no_image": 4096, "sea_one_facet": 8192}
 static var _on := {}
 static var _terrain: Node3D = null
@@ -45,7 +47,7 @@ static func is_on(n: String) -> bool:
 	if n == "mirror": return SeaMirror.ON and SeaMirror.SHOW
 	if n == "mirror_light": return SeaMirror.LIGHT
 	if n == "motes_quads": return Motes.QUADS
-	return _on.get(n, n in ["reef_shadow_copy", "sand_levels", "grass_tiers", "game_steps", "fish_once", "motes", "snow_far"] or (n in ["rock_shadow_copy", "shadow_copy_light"] and ShadowCopy.on) or (n == "sea_cull" and SeaSurface.cull_out) or (n == "lod_by_render" and TestLevel.lod_by_render) or (n == "reef_fine_pick" and ReefCell.fine_pick))   # today's defaults
+	return _on.get(n, n in ["reef_shadow_copy", "sand_levels", "grass_tiers", "game_steps", "fish_once", "motes", "snow_far", "world_seen"] or (n in ["rock_shadow_copy", "shadow_copy_light"] and ShadowCopy.on) or (n == "sea_cull" and SeaSurface.cull_out) or (n == "lod_by_render" and TestLevel.lod_by_render) or (n == "reef_fine_pick" and ReefCell.fine_pick))   # today's defaults
 
 static func _part_nodes(lvl, part: String) -> Array:
 	var out := []
@@ -78,6 +80,10 @@ static func set_lever(lvl, n: String, on: bool) -> void:
 		"shadow_copy_light":
 			for c in lvl._lagoon_parts("lagoon_dress"): ShadowCopy.set_light(c, on)
 		"game_steps": lvl.game.clock.paused = not on
+		"world_seen":      # (the sun's own layer stays, or its shadow maps would go too)
+			var eye: Camera3D = lvl.get_viewport().get_camera_3d()
+			if not on: eye.set_meta("lever_mask", eye.cull_mask); eye.cull_mask = (1 << (SeaFloorMap.EYE_LAYER - 1)) | (1 << (SeaMirror.SUN_LAYER - 1))
+			elif eye.has_meta("lever_mask"): eye.cull_mask = eye.get_meta("lever_mask"); eye.remove_meta("lever_mask")
 		"mirror": SeaMirror.SHOW = on
 		"mirror_light": 
 			SeaMirror.LIGHT = on; ReefCell.set_mirror(lvl, on)
