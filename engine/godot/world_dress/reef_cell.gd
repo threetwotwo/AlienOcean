@@ -281,14 +281,16 @@ func _casts(i: int) -> bool:
 	return draw_tier[i] < SMALL_SHADOW or me == null or not ("_c0_v" in me.resource_path.get_file())
 
 ## Close up, the finest levels were drawn again in every shadow split: 5.5 M triangles with the eye half a metre from the reef (22 Dec), more than the picture itself.
-## A shadow does not show polyps or rims, so levels 0 and 1 throw the shadow of level SHADOW_FROM (same places, same window). Same idea as ShadowCopy for the rocks.
+## A shadow does not show polyps or rims, so levels 0 and 1 throw the shadow of level SHADOW_FROM, a small colony (class 0) at levels 0 to 2 that of level SMALL_SHADOW (same places, same window). Same idea as ShadowCopy for the rocks.
 ## AO_REEF_SHADOW_COPY=0 = the drawn level throws its own, as before.
 const SHADOW_FROM := 2
 static var shadow_copy := OS.get_environment("AO_REEF_SHADOW_COPY") != "0"
 func _light_copy(i: int) -> MultiMesh:
 	var mm: MultiMesh = draw_mm[i]
-	if not shadow_copy or draw_tier[i] >= SHADOW_FROM or mm.mesh == null or not _casts(i): return null
-	var pth := mm.mesh.resource_path.replace("_l%d." % draw_tier[i], "_l%d." % SHADOW_FROM)
+	if not shadow_copy or mm.mesh == null or not _casts(i): return null
+	var from := SMALL_SHADOW if "_c0_v" in mm.mesh.resource_path.get_file() else SHADOW_FROM
+	if draw_tier[i] >= from: return null
+	var pth := mm.mesh.resource_path.replace("_l%d." % draw_tier[i], "_l%d." % from)
 	if pth == mm.mesh.resource_path or not ResourceLoader.exists(pth): return null
 	var c := MultiMesh.new(); c.transform_format = mm.transform_format; c.use_colors = mm.use_colors; c.use_custom_data = mm.use_custom_data; c.mesh = load(pth)
 	return c
