@@ -14,6 +14,13 @@ day the milestone was reached.
 - Nothing changes in a level that doesn't ask: all of these are off or at today's value, except the specks' light where a level has a sun map (the lagoon).
 - Tools: the stage's lever clock=<s> draws every version at the same moment of the sea; HDR=1 writes the light before the film, half floats, so films and mixes are tried in seconds. The stage draws at the size it is asked for (W, HH); it had always fallen back to 960 x 540. Tests: tests/test_level_light.gd, and tests/test_look_film.gd (the film on the screen against its own formula: 0.11 of 255 off at worst, no step where it fades in, the veil keeps all light), both in the nightly set.
 
+## Reef: tube sponges with lips, soft corals of florets (23 Dec, reef thread)
+- tools/reef/kit/coral_kit.py: a tube's wall swells, narrows and carries soft ribs, its mouth has a rolled lip a little askew; a soft coral is solid clouds of small round florets on slimmer stems (after the locked garden picture); every small coral's tone wanders in soft patches along its paint ramp (`MOTTLE`).
+- Polyp relief on branches, fingers and plates is full to 1.4 m, was 0.9 (kit_export.py CUPS). Far levels of soft trees may lie further off their fine skin, because the florets live in the normals (kit_library.py ROUGH).
+- A soft coral's far levels come from simpler skins of its own (coral_kit.py soft_far, kit_library.py finish.far): clouds of eight big heads from 2 m, round balls from 5 m. Thinned from the florets they became sharp shards at 5 m.
+- The same 12,787 places in the level (rows garden_v115/grow_n5.json); library lib_garden5, cells v116.
+- Supersedes: store reef/cells_lagoon_v8_v115, reef/lib_garden4.tar.
+
 ## A red sea fan of thin branches, a deep blue-violet staghorn (23 Dec, hero corals thread)
 - hero_fan.py 0.5.0: shape c, a whip-like fan whose thin branches end free; about a fifth of the cross ties close (`closed`, `ease`), and a side twig under 3 cm is left out. Its twigs hardly thin toward the rim (`fine`): thinner ones broke up in motion at 2 m. Deep red. For the fan close to the eye in the garden, where the net read as thick wire.
 - hero_staghorn.py: way "iris", deep blue-violet, for the big violet staghorn. hero_table.py: lilac is bluer. Both now within 3 (Lab) of the key frame's mean paint.
