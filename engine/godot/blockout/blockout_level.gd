@@ -10,6 +10,7 @@
 ##   lives    {seed, station, hunts, animals}: animals with wants of their own that live with the rest (blockout_lives.gd, core/m35_lives)
 ##   base     another record this one adds to; more {shapes: [...], colonies: [...]}: added to the base's own lists
 ##   shift    fish that sleep in a cave by day and stream out at dusk (blockout_shift.gd, core/m35_lives/shift.gd)
+##   lamps    flashlight fish in a black cave (blockout_lamps.gd, core/m35_lives/lamps.gd)
 ##   bed_lux  {fish: lux, eel: lux}: the light at which the colonies of that kind go in for the night (a colony's own params win)
 ##   hours_per_second   how fast the day runs here (0 = it stands still)
 ##   items    [{species, label, what, at: [x, y, z]}]          things to take without harm that lie there from the start
@@ -94,6 +95,8 @@ static func build(parent: Node3D, rec: Dictionary, surface_y: float) -> Dictiona
 		var n = load("res://blockout/blockout_lives.gd").new(); n.setup(rec.lives, rec, out, surface_y); parent.add_child(n); out.plugs.append(n)
 	if rec.has("shift"):
 		var n = load("res://blockout/blockout_shift.gd").new(); n.setup(rec.shift, surface_y); parent.add_child(n); out.plugs.append(n)
+	if rec.has("lamps"):
+		var n = load("res://blockout/blockout_lamps.gd").new(); n.setup(rec.lamps, surface_y); parent.add_child(n); out.plugs.append(n)
 	for q in rec.get("schools", []):
 		var c: Dictionary = q.duplicate(); c.erase("at"); c.home = world(q.at, surface_y); out.schools.append(c)
 	out.spawn = world(rec.spawn.at, surface_y); out.yaw = yaw_of(float(rec.spawn.yaw))

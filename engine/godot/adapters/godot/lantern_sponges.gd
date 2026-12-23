@@ -10,9 +10,11 @@ const DIR := "res://assets/creatures/lantern_sponge/"
 const SHAPES := ["a", "b", "c"]
 const LOD_M := [2.6, 9.0]            # m at size 1 where each finer level hands over
 const FAR := 45.0
-const LAMP := Color(1.0, 0.62, 0.26)
-const LUMENS := 0.7                  # what one grown sponge gives, in exposed units as its glow is: pi x its brightness (0.85) x its lit side (0.27 m2).
-                                     # Divided by the exposure of the moment, so the body you see and the light it throws are one, by day and in the dark
+const LAMP := Color(1.0, 0.68, 0.30)
+const LUMENS := 2.8                  # what one grown sponge gives, in exposed units as its glow is: pi x its brightness x its lit side (0.27 m2). Its brightness is
+                                     # 3.3: a lamp that lights the sand a step away as the dark hallway key frame shows. Its body is drawn at half of that
+                                     # (glow 1.7 in the shader), since the picture's curve would turn it from gold to white
+                                     # Divided by the exposure of the moment, so the body and the light it throws keep together, by day and in the dark
 const STORE_S := 900.0               # s its stored light lasts: it glows on long after dusk
 const LEAST := 0.22                  # and this much is left at the end of the night
 

@@ -8,14 +8,14 @@
 ## R1 is the build's own seat check on the ground it was GIVEN (build_cells drops floaters); R1g is the ground the game draws.
 ## No game, no renderer frames: it runs without the 9-11 GB game render (cloud lavapipe OOMs with game + reef).
 ## Run: xvfb-run -a godot --path . --rendering-driver vulkan --script res://tests/test_lagoon_reef.gd -- \
-##        --cells res://assets/world/reef/cells_lagoon_v8 --lib res://assets/world/reef/lib_garden3 --manifest res://world_dress/lagoon_v8.json
+##        --cells res://assets/world/reef/cells_lagoon_v8 --lib res://assets/world/reef/lib_garden4 --manifest res://world_dress/lagoon_v8.json
 extends SceneTree
 
 const FLOAT_M := 0.03      # a foot this far over the ground reads as floating
 const FLOAT_MAX := 0.01    # share of colonies allowed to
 const YAW := 0.92806851863861
 const ANCHOR := Vector2(24.0, 20.0)
-var args := {"cells": "res://assets/world/reef/cells_lagoon_v8", "lib": "res://assets/world/reef/lib_garden3", "manifest": "res://world_dress/lagoon_v8.json"}
+var args := {"cells": "res://assets/world/reef/cells_lagoon_v8", "lib": "res://assets/world/reef/lib_garden4", "manifest": "res://world_dress/lagoon_v8.json"}
 var fails := 0
 
 func check(name: String, ok: bool, detail: String) -> void:
@@ -95,6 +95,12 @@ func _run() -> void:
 	await _grounded(cells)
 	await physics_frame
 	var man: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(args.manifest))
+	# and every hand-placed piece the layout names (kf_brain_2_v113 was named and not locked in PR 463: a clean checkout drew nothing there)
+	var no_lock := []
+	for it in man.items:
+		var pc := String(it.get("p", ""))
+		if pc != "" and not lock_txt.contains("/" + pc + ".glb\""): no_lock.append(pc)
+	check("R0b every piece the layout places is in assets.lock.json", no_lock.is_empty(), str(no_lock.slice(0, 6)))
 	var cams: Dictionary = man.get("cams", {}).duplicate()
 	for k in man.get("cams_v8", {}): cams[k] = man.cams_v8[k]
 	var cam := Camera3D.new(); cam.far = 200.0; root.add_child(cam)
@@ -126,4 +132,9 @@ func _run() -> void:
 	check("R6 reef triangles drawn <= 700k", worst.drawn <= 700000, str(worst))
 	check("R6 reef draw calls <= 450", worst.calls <= 450, str(worst))
 	print("LAGOON REEF %s (%d failed)" % ["PASS" if fails == 0 else "FAIL", fails])
+	# everything goes while the renderer still runs: quitting with the reef and its worker jobs alive left the renderer waiting for them at shutdown (80 minutes in the nightly run of 23 Dec)
+	cam.free()
+	for c in cells: c.free()
+	cells.clear()
+	for i in 4: await process_frame
 	quit(1 if fails > 0 else 0)

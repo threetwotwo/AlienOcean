@@ -8,7 +8,7 @@ import json, os, shutil, struct, sys
 import numpy as np
 import kit_export as X
 HERO = {("staghorn", 0): ["hero_staghorn_%s_v202" % s for s in "abc"], ("staghorn", 45): ["hero_staghorn_%s_t45_v203" % s for s in "abc"], ("table", 0): ["hero_table_%s_v203" % s for s in "ab"],
-        ("table", 45): ["hero_table_%s_t45_v203" % s for s in "ab"], ("fan", 90): ["hero_fan_%s_t90_v206" % s for s in "ab"]}; HALF = .5; CULL = 40.0; REF = .65
+        ("table", 45): ["hero_table_%s_t45_v203" % s for s in "ab"], ("fan", 90): ["hero_fan_%s_t90_v208" % s for s in "ab"]}; HALF = .5; CULL = 40.0; REF = .65
 TYPES = {5126: "<f4", 5125: "<u4", 5123: "<u2"}; WIDTH = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4}
 
 def read(path):      # the drawn mesh of a hero piece (its first one; the others are its collision hulls)

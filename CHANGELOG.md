@@ -14,6 +14,28 @@ day the milestone was reached.
 - tests/test_reef_light_world.gd: its sand now lies in the warm sun when the floor map looks at it, as the game's sand does, and it knows AO_BOUNCE_WARM. With the garden's warm bounce three of 15 spots read too blue only because the test's own sand was white; all 15 pass now, with and without.
 - tools/stage.gd REEF=1 loads the kit its cells were grown from.
 
+## Reef: larger families from afar, rounder soft corals, lighter near shadows (23 Dec, reef thread)
+- Rock seen from more than 5 m (the arch, the far wall): gaps are closed from the edge of the family beside them and a colony there has a least width, so no lone specks that read as dirt (tools/reef/garden_reef.py 0.2.0: `speck`, `speck_from`, `touch`, `near_g`). 12,789 corals, was 17,191.
+- Kit lib_garden4: soft corals have round heads, pale tips and deep stems; ochre tiers have a warmer foot; four new colours (petal, mauve, salmon, grape) and tools/reef/kit/drift.py, which sorts a soft coral bed into drifts of neighbouring tones. A far level never has more than 3/4 of the triangles of the level before it.
+- A small colony at levels 0 to 2 throws the shadow of level 3 (reef_cell.gd _light_copy).
+- tools/reef/build_cells.py: build_cells.gd with one process a cell.
+- Fixed: kf_brain_2_v113 (the near left coral head) was in the layout and not in assets.lock.json, so a clean checkout drew nothing there. test_lagoon_reef R0b now checks every placed piece.
+- Fixed: the bare slice's five test corals (brain, table, staghorn, finger, boulder) stood loose on open sand inside the garden. A layout's new "clears" names the pieces of the bare slice it replaces (game_root.gd _load_pieces; test_v8_default D5).
+- A coral library is one file in the store: tools/fetch_assets.py unpacks a .tar named by "store" (one lock line and md5 a file, as before). lib_garden4 = 1 file instead of 603.
+- Fixed: test_lagoon_reef could wait for ever at quit. A DressCell never freed the loaded pieces it copies its items from (234 meshes outlived the level), and the test quit with the reef alive. Nothing is left at exit now.
+- Supersedes: store reef/cells_lagoon_v8_v114, reef/lib_garden3.
+
+## Comb jelly and nautilus for the caves (23 Dec, key frame thread)
+- Comb jelly, the glass animal at her hand in the dark hallway key frame: 4,794 / 1,206 / 304 triangles, see-through. Its rainbow is worked out from the angle of the light on combs that beat 5 times a second, so without light there is none. A hand makes it glow blue-green for a moment and it moves off. fish/comb_jelly.gd, fish/comb_jelly.gdshader.
+- Nautilus, the second living fossil: 16,192 / 2,980 / 752 triangles, 18 moving hulls. Swims by jets, shell first, bumps into walls, shuts its arms, floats off. creatures/cave/nautilus.py, fish/nautilus.gd.
+- fish/parted_animal.gd: what coelacanth and nautilus share (detail levels, joints, hulls on the skin). fish/coelacanth.gd now builds on it, unchanged in look and motion.
+- Lantern sponge: clear glass that throws less light back, and a deeper amber, so it is gold on the screen and not wheat. Its lamp gives 2.8 (was 0.7), so it lights the sand a step away as in the key frame. Files v2 supersede v1_dec23.
+- tools/cave_shot.gd ROOF=0.05: a picture under a roof of rock by day, the light SkyShare gives in a cave.
+- In no level yet: the caves are built when Gary says so.
+
+## A swim camera for clips (23 Dec, "Make the reef look good from anywhere")
+- engine/godot/tools/swim_film.gd (new, tool only): the lens swims a line through the running lagoon and saves the frames, so moving things are judged moving. First clip: 12 m from the garden's far side to an outer island, no jump in the picture where detail changes (project files plans/look/roam/joined_051/swim_outward.mp4).
+
 ## The sea's surface mirrors what is really under it (22 Dec, "Perfect the lagoon water and light")
 Gary 22:34Z: "What about the reflections are they physically correct too do they reflect what's underneath". They were not: fish and the girl were missing, and the reef was read from a height map seen from above.
 - A camera at the eye mirrored in the sea's level draws the water world, what swims in it too, and each ripple's own ray is followed into that picture (adapters/godot/sea_mirror.gd 0.2.0, sea_mirror_effect.gd, look/sea_mirror_post.glsl, look/sea_under.gdshader). On by default; AO_MIRROR_PLANAR=0 = the height map's mirror.
