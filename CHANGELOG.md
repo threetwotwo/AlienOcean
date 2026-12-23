@@ -19,6 +19,25 @@ day the milestone was reached.
 - tools/fish_close.gd: `fold` in an order (spiny/soft/belly/tail); a new order cuts the one before it short.
 - Tests: `test_fin_bases.py`, `test_head_form.py`, `test_root_skin.py`; engine checks S41, S43.
 
+## The garden lies towards the sun, and corals light themselves (23 Dec, "Perfect the lagoon water and light")
+- Blind round 13 (both judges for Godot) asked for the left reef's shade to come up to clean pastels, with the sun still felt. Two roots:
+  the picture it is measured against has a painted map of soft sun patches laid over it (dream_dec22/src/k3.py `big`), 1.35 to 1.6 on just that reef, which no real sun gives, so it is not copied; and two
+  thirds of what the camera sees of that reef lay in its own shade, because the sun stood too far to the side (single corals followed ray by ray: .16 to .23 of the sun straight on; Blender's hidden patches made up for it).
+- A level can say how it lies: "sun": {"turn": degrees under the sun's path} (sun_map.gd, WorldRoot). The garden key frame turned by 30 degrees, at 15:48 instead of 15:06, at second 213.82 of the sea's clock: its left corals catch 1.4 to 1.8 x
+  the sun, L* 39 -> 55 (dome), 49 -> 56 (green), 52 -> 60 (tubes), 47 -> 55 (teal), Blender 56, 65, 63, 59. Nothing was painted and no light added.
+- "own" (LEVEL_WATER, look/reef_light.gdshaderinc `ao_own`): light that has gone in between a coral's branches falls from one to the next before it comes out, so its hollows are lighter than their openness says and deeper in
+  its own colour. Left out until now: hollows read too dark and too grey. The formula is within .011 of light followed ray by ray on six corals. In all six surfaces that take the reef's shade. Off unless a level asks
+  (sunny_garden does; the lagoon looks as before).
+- "moment": {"hour", "clock"} in a key frame's manifest: when its picture is taken (tools/keyframe_stage.gd). Turning the sun had left both faces between two waves' light.
+- tools/light_truth/coral_light.py (+ trace.c): `turn` = how much sun the seen side of single corals catches for any way a place may lie, `hollow` = the truth beside the formula, `moment` = the seconds at which the
+  long waves' light stands on chosen spots. Seconds each, no renderer. Levers yaw, hour, aown, level.<any setting of a level> (tools/water_levers.gd); LIGHT=<light set> in tools/look_box.gd. Tests T7, T8 in
+  tests/test_level_light.gd.
+- A stage picture is of its moment to the frame now: it could be a fifteenth of a second off, which moves the light net on the sand by a hand's breadth and took the sun off the snapper.
+
+## The garden stage dresses the girl as her own maker does (23 Dec, "Build garden key frame in Godot")
+- tools/keyframe_stage.gd: a girl who comes with girl_eye.gdshader (her version of 23 Dec and later) is dressed by film.gd, the same script her maker's server runs: eyes as one clear ball, single hairs, light through skin, the lamp in her visor. A new version drops in with its own numbers; the stage keeps none of its own. Older versions are drawn as before.
+- lamp.txt beside her file is read again for every picture, so her visor's lamp can be tried in a stage that is up.
+
 ## The water's mirror costs a fraction, and each fish is drawn once (23 Dec, 60 fps thread)
 - Found on the Mac (second session, key view 94 and 60 ms in turn): since 22 Dec the mirror under the surface (adapters/godot/sea_mirror.gd) drew the reef a second time every second frame, 1.1 to 1.5 M triangles into 0.3 M pixels, nearly as many as the eye's own view. The turns are stutter that a mean hides.
 - Lever `mirror_light` (AO_MIRROR_LIGHT=0 = as on 22 Dec): the mirror sees each coral two levels coarser, at the same place and in the same colours (`ReefCell.MIRROR_DOWN`); a mesh may be off by 3 of its pixels; nothing beyond 40 m, where the water hides it; not the leaves that only the soft shadows' map needs; the seagrass thinned as if twice as far off (`GrassField.MIRROR_FAR`); no small shells. Key view: 1.06 to 0.35 M triangles; a metre from a school: 1.19 to 0.29 M. The corals' shadows, the sand's brightness and what swims stay in it. `tools/perf_runner/mirror_census.gd` counts it part by part.

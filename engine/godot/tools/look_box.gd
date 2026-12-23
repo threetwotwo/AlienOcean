@@ -2,6 +2,7 @@
 ## many settings in one run. Loads in about a minute and takes ~20 s a picture in the cloud, where the lagoon takes ~30 min and ~4 min, so a
 ## lever is tried here first and then judged in the lagoon (tools/water_lab.gd).
 ## BOX="new;before:BEFORE;pale:scat=3"   levers: tools/water_levers.gd        OUT=dir   W=640 HH=360 (picture size)   HOURS=12   DEEP=9 (m of water over the sand; 2.4)
+## LIGHT=sunny_garden   a ready light of world_dress/light, over these DEEP metres; single settings of it as levers: BOX="now;teal:level.cdom=.04"
 ## CAMS=side,over,arch,sun,air   side = along the reef, over = the ceiling, arch = undersides and shade, sun = into the light, air = from above, top = straight down, window = from below up into the sky
 ## Run: GALLIVM_PERF=no_aos_sampling xvfb-run -a godot --path . --rendering-driver vulkan --fixed-fps 15 -s res://tools/look_box.gd
 extends SceneTree
@@ -41,6 +42,7 @@ func _initialize() -> void:
 	for b in ARCH: _add(box, Vector3(b[0], b[1], b[2]), rock, Vector3(b[3], b[4], b[5]))
 	for b in CORAL: _add(ball, Vector3(b[0], b[1], b[2]), red, Vector3(b[3], b[4], b[5]))
 	SunMap.set_level({"base": 1.0, "waves": 0.4, "wave_m": 2.7, "places": [{"at": [-2.6, 0.6, 1.7], "r": 0.9, "k": 1.6}, {"at": [6.7, 0.2, 0.0], "r": 1.1, "k": 1.6}, {"at": [0.7, 3.7, 1.3], "r": 0.8, "k": 1.6}]}, Transform3D(Basis.IDENTITY, Vector3(0, -drop, 0)), self)
+	if _env("LIGHT", "") != "": WorldRoot.set_light({"light": _env("LIGHT", ""), "water": {"depth": 2.4 + drop}}, Transform3D(Basis.IDENTITY, Vector3(0, -drop, 0)), self)
 	if _env("RAY", "") != "": var big := _add(ball, Vector3(-2.9, 2.0, 1.6), rock, Vector3(2.6, 0.2, 1.5)); SeaFloorMap.mark_mover(big)      # a wide flat animal overhead: it must cut the shafts and the light on the sand alike
 	for i in 7: _add(box, Vector3(-1.2 + 0.17 * i, 0.35 + 0.05 * (i % 3), 3.2 + 0.2 * (i % 2)), pale, Vector3(0.07, 0.7 + 0.1 * (i % 3), 0.07), i * 0.7)
 
