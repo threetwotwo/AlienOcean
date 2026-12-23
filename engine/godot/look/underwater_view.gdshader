@@ -127,7 +127,7 @@ void fragment() {
 				L = min(fd, L); scene = w_floor_nits() * water_exposure; glow = w_glow(d, z0, L) * w_silt_glow(L);
 			} else if (!has_floor) {
 				// the abyss: endless water, its own light field (Unreal M_OO_Abyss DEEP), nothing behind it
-				scene = vec3(0.0); glow = w_deep_o(d, z0, 1e4, ocean);
+				scene = vec3(0.0); glow = w_deep_o(d, z0, 1e4, ocean) * w_silt_glow(1e3);
 			} else glow = w_glow(d, z0, L) * w_silt_glow(L);
 		} else {
 			// a ray that ends below the lagoon floor (down a reef wall, a fore-reef slope 50-150 m down) sees mostly water column, not
@@ -135,8 +135,9 @@ void fragment() {
 			// ray beside it (water surface thread's drop-off views, 28 Nov: these read near black on w_glow alone)
 			float zend = z0 + max(-d.y, 0.0) * L;
 			float kd = has_floor ? clamp((zend - (water_y - water_floor_y)) / 10.0, 0.0, 1.0) : 1.0;
-			glow = w_glow(d, z0, L) * w_silt_glow(L);
+			glow = w_glow(d, z0, L);
 			if (kd > 0.0) glow = mix(glow, w_deep_o(d, z0, L, ocean), kd);
+			glow *= w_silt_glow(L);
 		}
 		vec3 shade = vec3(1.0);
 		if (depth > 1e-7 && dot(abs(water_shade_tint - vec3(1.0)), vec3(1.0)) > 1e-4) {
