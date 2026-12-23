@@ -4,6 +4,11 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## A school's step takes 40 % less time, and every fish swims as before (23 Dec, 60 fps thread)
+- core/m31_school/school_sim.gd: fish of one grid cell share their list of fish round them, fish that can change nothing are turned away on one comparison, the startle test runs only in steps where somebody startles, and a step's random numbers are drawn as whole arrays (school_rng.gd). 300 fish: 14.4 to 8.5 ms on the cloud processor; 120 fish: 5.1 to 3.5.
+- Same numbers to the last bit: positions, headings, speeds, startles and neighbours of three schools over 300 steps, with a girl, a predator, an observer and a rider passing, hash to the same value before and after.
+- Why: below 30 frames a second the frame waits for the school's step. On the Mac the picture itself is still the slower part, so frames do not get faster from this alone.
+
 ## Every open speed question in one Mac session (23 Dec, 60 fps thread)
 - run_mac_session.command (double-click) and tools/perf_runner/mac_session.sh: speed, swim, parts, passes, garden key frame, picture, Performance swim, causes; the most important first, each kept as it ends, a stopped session goes on where it was. About 40 minutes. Supersedes mac_look_and_speed.sh, which was never run on a Mac.
 - perf_runner `--scales`: each view again at other render sizes with mesh detail held, so Metal, which gives no GPU times, still shows whether a frame's time is in the pixels or in the processor and triangles.
