@@ -2,19 +2,20 @@
 ## draws it (fish/creature_school_mesh.gd meshes and materials), so eye, mouth and head are judged where a swimmer sees them.
 ## Run: AO_STYLE=nemo xvfb-run -a godot --path . --rendering-driver vulkan --script res://tools/fish_close.gd -- OUT_DIR ID[,ID...] [W H] [VIEWS]
 ##   ID = a folder of assets/creatures, with "@0", "@1" or "@2" to draw that level (default: the nearest there is)
-##   VIEWS (default side,q,front,half,far): side / q / front / tail fill the frame with the head (0.42 body lengths off: 0.25 m for a 60 cm fish, 0.11 m for a 25 cm one);
+##   VIEWS (default side,q,front,half,far): side / q / front / tail / pect (the side fin's root) fill the frame with the head (0.42 body lengths off: 0.25 m for a 60 cm fish, 0.11 m for a 25 cm one);
 ##   half = the whole fish, 1.55 lengths off (0.9 m / 0.4 m); far = 6 lengths (3.6 m / 1.5 m); school = 10 lengths, the nearest fish of the school view.
 ##   AO_CLOSE_SET="name=value,fins:name=value|name=value": shader values laid over the fish (body and fins, or the one named), each "|" part its own
 ##   picture _v0, _v1...: one light term off at a time in one run, for finding what draws a fault
 ##   AO_CLOSE_HEAD="feed@0.12,feed@0.21,0.5/0/1/0": the head in motion (fish/head_motion.gd), each part its own picture _h0, _h1...: a clip at a time (s), or
 ##   the four drives (jaw/throat/cover/skull, 0 .. 1), with the eyes' gaze after them if wanted (/toward the nose/up, -1 .. 1); "act:6.5:feed=1.7,yawn=3" = the frames of a clip (24 a second)
+##   AO_CLOSE_DARK=0.1: under a roof of rock, no sun and this share of the water's light (WorldRoot.roof_light). AO_CLOSE_DEPTH=2: how deep it hangs (m; 1.1). AO_CLOSE_CROWD=80: so many of its school behind it (needs AO_CLOSE_HEAD for their lamps)
 ## Out: OUT_DIR/<id>_<view>.png
 extends SceneTree
 
 const CreatureMesh := preload("res://fish/creature_school_mesh.gd")
 const HeadMotion := preload("res://fish/head_motion.gd")
 const VIEWS := {        # direction from the fish to the eye (x = ahead of it), distance in body lengths, aim along the body (0 = snout)
-	"tail": [Vector3(-0.35, 0.12, 1), 0.36, 0.9],
+	"pect": [Vector3(0.35, 0.12, 1), 0.3, 0.36], 	"tail": [Vector3(-0.35, 0.12, 1), 0.36, 0.9],
 	"side": [Vector3(0.05, 0.02, 1), 0.42, 0.15], "q": [Vector3(0.75, 0.1, 0.72), 0.42, 0.12], "front": [Vector3(1, 0.04, 0.16), 0.42, 0.1],
 	"half": [Vector3(0.45, 0.12, 0.9), 1.55, 0.48], "far": [Vector3(0.3, 0.1, 1), 6.0, 0.48], "school": [Vector3(0.1, 0.05, 1), 10.0, 0.48], "below": [Vector3(0.5, -0.5, 0.7), 0.7, 0.15],
 	"face": [Vector3(0.62, 0.06, -0.8), 0.36, 0.13]}
@@ -53,21 +54,34 @@ func _next() -> bool:
 	var s: Dictionary = assets[key]
 	if s.is_empty(): push_error("no such fish: " + key); quit(2); return false
 	if shown != null: shown.queue_free()
-	var at: Vector3 = g.girl.body.global_position; at = Vector3(at.x + 3.0, g.world_root.water.level - 1.1, at.z + 3.0); var bl: float = s.bl_m
+	var at: Vector3 = g.girl.body.global_position; at = Vector3(at.x + 3.0, g.world_root.water.level - (float(OS.get_environment("AO_CLOSE_DEPTH")) if OS.get_environment("AO_CLOSE_DEPTH") != "" else 1.1), at.z + 3.0); var bl: float = s.bl_m
 	shown = MultiMeshInstance3D.new(); var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_custom_data = true
 	mm.mesh = s.meshes[at_lod if at_lod >= 0 else (0 if s.meshes.size() < 4 else 3)]; mm.instance_count = 1; mm.set_instance_transform(0, Transform3D(Basis().scaled(Vector3.ONE * bl), at)); mm.set_instance_custom_data(0, Color(0, 0, 0, 0))
 	_set_terms(mm, String(jobs[ji][2]))
+	# company: the rest of a school behind it, each its own way and blink (a light organ is judged by its school, not by one lamp)
+	var crowd := int(OS.get_environment("AO_CLOSE_CROWD")); var rng := RandomNumberGenerator.new(); rng.seed = 7
+	if crowd > 0:
+		mm.instance_count = 1 + crowd; mm.set_instance_transform(0, Transform3D(Basis().scaled(Vector3.ONE * bl), at)); mm.set_instance_custom_data(0, Color(0, 0, 0, 0))
+		for i in crowd:
+			var out := Vector3(rng.randf_range(-1.0, 1.0), rng.randf_range(-0.55, 0.6), rng.randf()); var far := lerpf(4.0, 34.0, out.z * out.z)      # body lengths off, away from the eye
+			var dir := -(VIEWS[jobs[ji][1]][0] as Vector3).normalized(); var side := dir.cross(Vector3.UP).normalized()
+			mm.set_instance_transform(i + 1, Transform3D(Basis(Vector3.UP, rng.randf_range(-0.7, 0.7)) .scaled(Vector3.ONE * bl * rng.randf_range(0.8, 1.1)), at + (dir * far + side * out.x * far * 0.75 + Vector3.UP * out.y * far * 0.75) * bl)); mm.set_instance_custom_data(i + 1, Color(rng.randf() * TAU, 1.0, 0.0, 0.5))
 	var hs := String(jobs[ji][3])
 	if hs != "" and s.swim.has("head_motion"):
-		var hm := HeadMotion.new(s.swim, 1); var d := Color(0, 0, 0, 0)
+		var hm := HeadMotion.new(s.swim, 1 + crowd); var d := Color(0, 0, 0, 0)
+		for i in crowd: hm.put_light(0, i + 1, float(rng.randf() < 0.75))
 		if "@" in hs: d = hm.drives(hs.get_slice("@", 0), float(hs.get_slice("@", 1)))
 		else:
 			for j in 4: d[j] = float(hs.get_slice("/", j))
 			if hs.get_slice_count("/") > 5: var gz := Vector2(float(hs.get_slice("/", 4)), float(hs.get_slice("/", 5))); hm.put_gaze(0, 0, Color(gz.x, gz.y, gz.x, gz.y))
-		hm.put(0, 0, d); hm.flush(); for k in mm.mesh.get_surface_count(): mm.mesh.surface_get_material(k).set_shader_parameter("head_tex", hm.tex)
-	shown.multimesh = mm; shown.custom_aabb = AABB(at - Vector3.ONE, Vector3.ONE * 2.0); g.add_child(shown)
+		hm.put(0, 0, d); hm.put_light(0, 0, 1.0); hm.flush(); for k in mm.mesh.get_surface_count(): mm.mesh.surface_get_material(k).set_shader_parameter("head_tex", hm.tex)
+	shown.multimesh = mm; shown.custom_aabb = AABB(at - Vector3.ONE * 5.0, Vector3.ONE * 10.0); g.add_child(shown)
 	var v: Array = VIEWS[jobs[ji][1]]; var aim := at + Vector3((0.5 - v[2]) * bl, 0, 0)
-	g.world_root.set_fov(50.0); cam.look_at_from_position(aim + (v[0] as Vector3).normalized() * float(v[1]) * bl, aim, Vector3.UP); g.world_root.apply(cam.global_position.y)
+	g.world_root.set_fov(50.0); cam.look_at_from_position(aim + (v[0] as Vector3).normalized() * float(v[1]) * bl, aim, Vector3.UP); 
+	var dark := OS.get_environment("AO_CLOSE_DARK")
+	if dark != "": g.world_root.roof_light = float(dark)
+	g.world_root.apply(cam.global_position.y)
+	if dark != "": g.world_root.light.visible = false
 	hold = SETTLE if ji < 2 or jobs[ji][0] != jobs[ji - 1][0] or jobs[ji][1] != jobs[ji - 1][1] else SETTLE_STEP
 	return true
 

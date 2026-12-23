@@ -414,8 +414,27 @@ func _run() -> void:
 		for ln in FileAccess.get_file_as_string("res://fish/creature_school.gdshader").split("\n"): slots += int(ln.begins_with("varying "))
 		var A: Color = got.ahead; var R: Color = got.right; var N: Color = got.none
 		_add("S35", "eyes follow a target: both when it is ahead, only the near side's eye when it is beside, small glances when there is none", A.r > 0.95 and A.b > 0.95 and R.r > 0.5 and R.g > 0.25 and
-			absf(R.b) < 0.01 and Vector2(N.r, N.g).length() < 0.7 and h.tex.get_height() == 2 * Hm.ROWS and eyes >= 1 and others == 0 and slots <= 11,
+			absf(R.b) < 0.01 and Vector2(N.r, N.g).length() < 0.7 and h.tex.get_height() == 3 * Hm.ROWS and eyes >= 1 and others == 0 and slots <= 11,
 			{"ahead": str(A), "right": str(R), "none": str(N), "eye_surfaces": eyes, "varyings": slots})
+	# S36 (22 Dec, the dark cave): a school of light organs. Calm: most lamps on at any time, each fish in its own rhythm; hushed (she shines a lamp,
+	# or rushes): all dark within 2 s, not all in the same frame; calm again: back within 3 s. No lamp jumps: it turns out over some frames
+	if _want("S36"):
+		var hl := preload("res://fish/head_motion.gd").new({"head_motion": {"drives": ["jaw", "throat", "cover", "skull"], "clips": {}}}, 100); hl.hold_acts()
+		var lit := func() -> float:
+			var a := 0.0
+			for i in 100: a += hl.light(i)
+			return a / 100.0
+		var jump := 0.0; var calm := 0.0; var lo := 1.0; var hi := 0.0
+		for f in 600:
+			var was := hl.light(3); hl.advance(1.0 / 60.0); jump = maxf(jump, absf(hl.light(3) - was))
+			if f >= 120: var v: float = lit.call(); calm += v / 480.0; lo = minf(lo, v); hi = maxf(hi, v)
+		hl.hush = 1.0; hl.advance(1.0 / 60.0); hl.advance(1.0 / 60.0); var at_once: float = lit.call()
+		for f in 120: hl.advance(1.0 / 60.0)
+		var dark: float = lit.call(); hl.hush = 0.0
+		for f in 180: hl.advance(1.0 / 60.0)
+		var back: float = lit.call()
+		_add("S36", "light organs: 60-90 % on when calm and never all together, dark within 2 s of a fright, back within 3 s, no lamp jumps", calm > 0.6 and calm < 0.9 and hi < 0.98 and lo > 0.45 and dark < 0.01 and back > 0.55 and jump < 0.35,
+			{"calm": snappedf(calm, 0.01), "lo": snappedf(lo, 0.01), "hi": snappedf(hi, 0.01), "at_once": snappedf(at_once, 0.01), "dark": dark, "back": snappedf(back, 0.01), "jump": snappedf(jump, 0.01)})
 	# S34 (22 Dec, fish in the arch like a drill): a school's mood. The same species, size and lead path: travelling it moves as one, idling
 	# ("lagoon") it is looser and slower, still one school, still nobody inside a neighbour. Planted: no mood reads as a drill
 	if _want("S34"):

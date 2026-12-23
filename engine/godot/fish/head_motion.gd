@@ -5,6 +5,7 @@
 ## Drives, each 0 .. 1 of the species' own reach: jaw (the upper jaw follows by its linkage), throat, cover (gill covers), skull (head lift).
 ## Every fish breathes: the mouth opens a little, and the covers swing out as it shuts. play(i, "feed") lays a clip over that.
 ## The eyes look about, and at whatever look(i, ...) gives them; a second set of rows carries each fish's gaze, one pair of numbers an eye.
+## A fish with a light organ blinks it (a third set of rows): `hush` 0 .. 1 puts the school's lights out one by one, a startled fish shuts its own.
 ## The numbers travel in one small texture, a row a drawn level, read by INSTANCE_ID (a school's four custom numbers are taken).
 extends RefCounted
 
@@ -16,6 +17,12 @@ const BREATH_LAG := 0.35              # DEFAULT (breaths): the covers follow the
 const GAZE_QUICK := 18.0              # DEFAULT (1/s): an eye jumps to what it looks at and then rests on it
 const GAZE_FAR := 0.8                 # DEFAULT: an eye turned as far as it goes at this sideways share of the direction (sine)
 
+const LIT_S := Vector2(0.35, 1.8)     # DEFAULT (s): a flashlight fish turns its organ out for about this long at a time
+const DARK_S := Vector2(0.15, 0.5)    # DEFAULT (s): and in between hides it in its pocket. Anomalops at night: about 90 blinks a minute, as long on as off; alone in
+                                      # the dark 3 to 37 a minute (PMC6693688). Calmer here, so a school reads as steady stars with a shimmer
+const TURN_S := 0.07                  # DEFAULT (s): the organ rolls over this fast
+
+var hush := 0.0                       # 0 = calm: every fish shines and blinks; 1 = all dark
 var data := {}                        # the export's head_motion; {} = none: the head stays still
 var tex: ImageTexture
 var breath_hz := 1.2
@@ -31,6 +38,10 @@ var _gaze := PackedVector2Array()     # where the eyes stand (toward the nose, u
 var _aim := PackedVector2Array()
 var _held := PackedByteArray()        # 1 = look() holds the aim this frame
 var _side := PackedFloat32Array()     # which side the target is on (+1 the fish's z side), 0 = both eyes alike
+var _lit := PackedFloat32Array()      # how far each lamp is turned out
+var _on := PackedByteArray()
+var _turn := PackedFloat32Array()     # seconds to the next turn
+var _shy := PackedFloat32Array()      # at what hush this fish shuts its lamp
 var _glance := PackedFloat32Array()   # seconds to the next idle glance
 var _next := PackedFloat32Array()     # seconds to its next act of its own accord
 var _rng := RandomNumberGenerator.new()
@@ -40,10 +51,10 @@ func _init(swim: Dictionary, n: int, seed_ := 1) -> void:
 	if data.is_empty(): return
 	breath_hz = float(swim.get("clips", {}).get("breathe_loop", {}).get("breath_Hz", 1.2)); _rng.seed = seed_ * 9173 + 11
 	_clip.resize(n); _t.resize(n); _far.resize(n); _br.resize(n); _rate.resize(n); _next.resize(n)
-	_gaze.resize(n); _aim.resize(n); _held.resize(n); _side.resize(n); _glance.resize(n)
-	for i in n: _glance[i] = _rng.randf() * 3.0
+	_gaze.resize(n); _aim.resize(n); _held.resize(n); _side.resize(n); _glance.resize(n); _lit.resize(n); _on.resize(n); _turn.resize(n); _shy.resize(n)
+	for i in n: _glance[i] = _rng.randf() * 3.0; _on[i] = int(_rng.randf() < 0.8); _lit[i] = _on[i]; _turn[i] = _rng.randf() * 2.0; _shy[i] = _rng.randf_range(0.05, 0.95)
 	for i in n: _br[i] = _rng.randf(); _rate[i] = _rng.randf_range(0.85, 1.15); _next[i] = _rng.randf() * 12.0
-	_buf.resize(n * ROWS * 8); _img = Image.create_empty(maxi(n, 1), ROWS * 2, false, Image.FORMAT_RGBAF); tex = ImageTexture.create_from_image(_img)
+	_buf.resize(n * ROWS * 12); _img = Image.create_empty(maxi(n, 1), ROWS * 3, false, Image.FORMAT_RGBAF); tex = ImageTexture.create_from_image(_img)
 
 ## 0 -> 1 with no jump in speed or force at either end (maker head_clip.ease).
 static func ease_(t: float) -> float:
@@ -84,13 +95,23 @@ func gaze_step(i: int, dt: float) -> void:
 func gaze(i: int) -> Color:
 	var g := _gaze[i]; var a := g * clampf(1.0 + _side[i], 0.0, 1.0); var b := g * clampf(1.0 - _side[i], 0.0, 1.0); return Color(a.x, a.y, b.x, b.y)
 
+func light_step(i: int, dt: float, startled: bool) -> void:
+	_turn[i] -= dt
+	if startled: _on[i] = 0; _turn[i] = maxf(_turn[i], _rng.randf_range(1.5, 5.0))
+	elif hush >= _shy[i]: _on[i] = 0; _turn[i] = maxf(_turn[i], _rng.randf_range(0.2, 1.5))      # (they come back one by one too)
+	elif _turn[i] <= 0.0: _on[i] = 1 - _on[i]; _turn[i] = _rng.randf_range(LIT_S.x, LIT_S.y) if _on[i] else _rng.randf_range(DARK_S.x, DARK_S.y)
+	_lit[i] = move_toward(_lit[i], float(_on[i]), dt / TURN_S)
+
+func light(i: int) -> float: return _lit[i] if not data.is_empty() else 1.0
+func put_light(row: int, k: int, v: float) -> void: put(2 * ROWS + row, k, Color(v, 0, 0, 0))
+
 func doing(i: int) -> String: return _clip[i] if not data.is_empty() else ""
 
 ## Time runs for every fish, drawn or not. alarm: per fish, > 0 while it is startled (it holds its breath and gapes).
 func advance(dt: float, alarm := PackedFloat64Array()) -> void:
 	if data.is_empty(): return
 	for i in _n:
-		gaze_step(i, dt)
+		gaze_step(i, dt); light_step(i, dt, alarm.size() == _n and alarm[i] > 0.5)
 		_br[i] = fposmod(_br[i] + dt * breath_hz * _rate[i], 1.0)
 		if _clip[i] != "":
 			_t[i] += dt
@@ -124,4 +145,4 @@ func put(row: int, k: int, c: Color) -> void:
 ## The frame's numbers to the graphics card.
 func flush() -> void:
 	if data.is_empty(): return
-	_img.set_data(_n, ROWS * 2, false, Image.FORMAT_RGBAF, _buf.to_byte_array()); tex.update(_img)
+	_img.set_data(_n, ROWS * 3, false, Image.FORMAT_RGBAF, _buf.to_byte_array()); tex.update(_img)
