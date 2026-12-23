@@ -68,7 +68,7 @@ static func build(parent: Node3D, rec: Dictionary, surface_y: float) -> Dictiona
 		if sp.has("file"): sp = sp.duplicate(); sp.skin = skins.get(sp.file, ""); sp.file = String(rec.get("_dir", "res://")).path_join(sp.file)
 		Kit.build(n, s[0], sp)
 	var out := {"plugs": [], "schools": [], "ground": fp, "height": height}
-	if rec.has("forest"): var w := CoralForest.new(); w.setup(rec.forest, surface_y); parent.add_child(w); out.forest = w
+	if rec.has("forest"): var w := CoralForest.new(); w.glow_k = float(rec.get("forest_glow", 1.0)); w.setup(rec.forest, surface_y); parent.add_child(w); out.forest = w
 	if rec.has("light") or rec.has("water") or rec.has("sun"):
 		WorldRoot.set_light(rec, Transform3D(), parent); parent.tree_exiting.connect(func() -> void: WorldRoot.drop_level_water(parent))
 	var bl: Dictionary = rec.get("bed_lux", {})

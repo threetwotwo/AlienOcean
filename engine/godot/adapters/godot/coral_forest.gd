@@ -1,5 +1,5 @@
 ## Coral forest 0.1.0 (23 Dec 2026): the giant coral trees of a level, from its record's "forest" (blockout/blockout_level.gd):
-##   {"dir": folder of baked trees (tools/blockout/coral_trees_bake.gd), "trees": [[shape, [x, y, z], size, turn in degrees, hue, name or ""], ...], "crowns": [[x, y, z], ...]}
+##   {"dir": folder of baked trees (tools/blockout/coral_trees_bake.gd), "trees": [[shape, [x, y, z], size, turn in degrees, hue, name or ""], ...], "crowns": [[x, y, z], ...]}; a level's "forest_glow" (1): how strong this night's glow is, for a night darker than the forest's own
 ## Every tree is drawn in look/coral_tree.gdshader with its own levels of detail, casts its shadow from a lighter copy and is solid. By night the growing tips and a few
 ## single polyps on the wood glow blue-green (Gary, 23 Dec), and the crowns near her throw a faint light on what stands under them. `mood(name, k)`: how much a named
 ## tree glows, 0 to 1, 0.3 at rest (blockout/blockout_bloom.gd feeds it). A tree without a name goes by its number in "trees".
@@ -19,6 +19,7 @@ var crowns := PackedVector3Array()
 var _lamps: Array[OmniLight3D] = []
 var _t := 0.0
 var _night := -1.0
+var glow_k := 1.0
 
 func setup(rec: Dictionary, surface_y: float) -> void:
 	name = "CoralForest"; mat = ShaderMaterial.new(); mat.shader = load("res://look/coral_tree.gdshader")
@@ -58,7 +59,7 @@ func _process(d: float) -> void:      # four times a second: night comes slowly,
 		if game == null: set_process(false); return
 	if game.world_root == null or game.world_root.state.is_empty(): return
 	var n := smoothstep(0.35, 0.95, WorldRoot.night_weight(float(game.world_root.state.total)))
-	if n != _night: _night = n; mat.set_shader_parameter("glow_nits", GLOW_NITS * n)
+	if n != _night: _night = n; mat.set_shader_parameter("glow_nits", GLOW_NITS * glow_k * n)
 	var eye := get_viewport().get_camera_3d(); var near := []
 	if n > 0.0 and eye != null:
 		for k in crowns.size(): near.append([crowns[k].distance_squared_to(eye.global_position), k])
@@ -68,4 +69,4 @@ func _process(d: float) -> void:      # four times a second: night comes slowly,
 		if not l.visible: continue
 		var at := crowns[near[k][1]];
 		var edge := sqrt(near[mini(LAMPS, near.size() - 1)][0]) if near.size() > LAMPS else 1e9      # the next one out: a lamp fades before it changes place
-		l.global_position = at; l.light_energy = LAMP_LM * n * clampf((edge - sqrt(near[k][0])) / 6.0, 0.0, 1.0)
+		l.global_position = at; l.light_energy = LAMP_LM * glow_k * n * clampf((edge - sqrt(near[k][0])) / 6.0, 0.0, 1.0)

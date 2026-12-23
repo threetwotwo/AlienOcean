@@ -1,6 +1,6 @@
 ## Blockout bloom 0.2.0 (blockout kit, ecosystem thread, 23 Dec 2026): draws core/m35_lives/bloom.gd in plain shapes: the eggs and the milk of the coral trees, soldierfish that eat them, and a whale shark.
 ## A GameRoot plug, and things she can film. The trees are the level's forest (adapters/godot/coral_forest.gd); how ready each one is it shows by its glow.
-## Record "bloom": {seed, trees: [a name or the number of a tree in "forest", ...], milk: [those of them that are male], current: [x, y], crown_z, way: [[x, y, z], ...] the giant's round, homes: {at: [x, y, z], n}, params}. Which night it is comes from the level's clock.
+## Record "bloom": {seed, trees: [a name or the number of a tree in "forest", ...], milk: [those of them that are male], current: [x, y], crown_z, wake: nits of the pink the trees' light wakes in an egg (a third of it falls on the giant's belly), way: [[x, y, z], ...] the giant's round, homes: {at: [x, y, z], n}, params}. Which night it is comes from the level's clock.
 extends Node3D
 
 const Bloom := preload("res://core/m35_lives/bloom.gd")
@@ -90,8 +90,8 @@ static func _fish_mesh() -> Mesh:
 
 func plug_tick(dt: float, services) -> void:
 	if not _set:
-		feel_trees(float(services.clock.hours)); skin = Giant.new().make({"name": "the giant", "length": 8.5, "body": bloom.giant}, {}, self); add_child(skin); var body_: MeshInstance3D = skin.bones.get_child(0); var wm := ShaderMaterial.new(); wm.shader = preload("res://blockout/blockout_whale.gdshader"); body_.material_override = wm; body_.custom_aabb = AABB(Vector3.ONE * -11.0, Vector3.ONE * 22.0)
-		_mat.set_shader_parameter("current", bloom.current); _mat.set_shader_parameter("crown_y", bloom.crown_y); _mat.set_shader_parameter("top_y", bloom.top_y)
+		feel_trees(float(services.clock.hours)); skin = Giant.new().make({"name": "the giant", "length": 8.5, "body": bloom.giant}, {}, self); add_child(skin); var body_: MeshInstance3D = skin.bones.get_child(0); var wm := ShaderMaterial.new(); wm.shader = preload("res://blockout/blockout_whale.gdshader"); body_.material_override = wm; wm.set_shader_parameter("crowns", 0.35 * float(rec.get("wake", 0.0))); body_.custom_aabb = AABB(Vector3.ONE * -11.0, Vector3.ONE * 22.0)
+		_mat.set_shader_parameter("current", bloom.current); _mat.set_shader_parameter("crown_y", bloom.crown_y); _mat.set_shader_parameter("top_y", bloom.top_y); _mat.set_shader_parameter("egg_s", float(bloom.p.egg_s)); _mat.set_shader_parameter("wake", float(rec.get("wake", 0.0)))
 	var a = services.actors.player(); var sky := float(services.world_root.state.get("total", 1e4)); stir.tick(dt); _eye = a.pos if a != null else _eye
 	bloom.step(dt, a.pos if a != null else Vector3(0, 1e6, 0), (a.vel as Vector3).length() if a != null else 0.0)
 	draw_new(dt)
