@@ -4,6 +4,9 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Reef test: no coral reaches the water surface (23 Dec, reef thread)
+- tests/test_lagoon_reef.gd R1i: the highest drawn point of every reef colony and hand-placed coral stays 10 cm under the still water. Cause it guards against: in reef v113 (main until 22 Dec) 8 corals, one a sea fan, stood through the 2.4 m surface, which sliced their tops flat in the girl's pictures. Today's reef: highest 12 cm under, hand-placed fans 79 cm under. v113 fails the check, v119 passes.
+
 ## Reef: soft corals with pale stems and round florets (23 Dec, reef thread)
 - tools/reef/kit/coral_kit.py: a soft coral's trunk is pale and glassy and the colour sits in its florets, as in the locked garden picture (vertex colours read from it: stems .82 bright, clouds .49; they were painted the other way round). 34 small round florets a cloud, was 24 lumps, at the same 12,000 triangles up close. Their second level keeps up to 7,800 (was 4,000), a young one starts with 64 % of a grown one's triangles, was half (kit_library.py SPARE).
 - Tones: petal, mauve, salmon (now terracotta) and grape retuned, oldrose and orchid new (look/coral_tones.gdshaderinc). In the lagoon only soft corals and tubes wear these.
