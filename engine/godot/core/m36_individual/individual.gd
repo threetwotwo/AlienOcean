@@ -10,8 +10,8 @@
 ## By hand: a record may hold {"who": 7, "temper": {"bold": 0.9}, "coat": {"warm": -0.8}, "build": {"depth": 0.08}}; what it names wins, the number gives the rest.
 extends RefCounted
 
-const BUILD := {"depth": 0.055, "belly": 0.05, "fins": 0.10, "tail": 0.07}      # DEFAULTS, ESTIMATE: one standard deviation (condition alone moves a wild fish's girth by about that)
-const COAT := {"warm": 0.45, "marks": 0.16}      # DEFAULTS (art direction): one standard deviation
+const BUILD := {"depth": 0.065, "belly": 0.06, "fins": 0.12, "tail": 0.08}      # DEFAULTS, ESTIMATE: one standard deviation (condition alone moves a wild fish's girth by about that)
+const COAT := {"warm": 0.60, "marks": 0.20}      # DEFAULTS (art direction): one standard deviation
 const TEMPER := ["bold", "lively", "curious"]
 const MOST := 2.0                    # DEFAULT: nobody stands further out than this many of them: the species stays itself
 

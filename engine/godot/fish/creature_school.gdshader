@@ -387,7 +387,7 @@ uniform vec2 who_bend = vec2(0.022, 0.009);      // DEFAULT: the coat's marks li
 uniform float who_half = 0.0;            // half the main mark's own width (body lengths; own_range mark_half_BL; 0 = its edges stay where they are)
 uniform float who_thin = 0.24;           // DEFAULT: how much a mark thins and widens along its run (x that half width, about; over ~0.5 a thin line breaks)
 uniform float who_blush = 1.0;
-const vec3 WHO_WARM = vec3(1.075, 0.995, 0.83);      // DEFAULT (art direction): one step warmer
+const vec3 WHO_WARM = vec3(1.05, 0.92, 0.83);      // DEFAULT (art direction): one step warmer (green gives way most: a yellow coat has no blue to lose, it goes from lemon to orange)
 const vec3 WHO_ROSE = vec3(1.02, 0.80, 0.80), WHO_BRUISE = vec3(0.80, 0.80, 0.93);      // DEFAULT: a full blush and a full bruise, x the skin
 
 vec3 who_wave(vec3 p) {      // a slow endless field, -1 .. 1 an axis, no two places alike
@@ -499,7 +499,7 @@ void fragment() {
 				is_it = max(is_it, exp(-5.0 * dot(b - kb * way, b - kb * way) / ww) * step(k, to));
 			}
 			col.rgb = max(col.rgb + way * is_it * (to - k + to * cl_gaze.y), 0.0); }
-		col.rgb *= mix(vec3(1.0), WHO_WARM, cl_gaze.x) * (1.0 + 0.09 * (2.0 * fract(cl_gaze.w * 7.31) - 1.0));
+		col.rgb *= mix(vec3(1.0), WHO_WARM, cl_gaze.x) * (1.0 + 0.12 * (2.0 * fract(cl_gaze.w * 7.31) - 1.0));
 		if (cl_small < 0.99 && who_blush > 0.0) {
 			vec3 q = who_wave(rest * vec3(6.0, 7.0, 5.0) + cl_gaze.w * 1.7); float near_ = cl_gaze.z * who_blush * (1.0 - cl_small);
 			col.rgb *= mix(vec3(1.0), WHO_ROSE, near_ * smoothstep(0.25, 0.95, q.x * 0.6 + q.y * 0.6)) * mix(vec3(1.0), WHO_BRUISE, near_ * smoothstep(0.55, 0.95, 0.5 * q.z - 0.6 * q.x));

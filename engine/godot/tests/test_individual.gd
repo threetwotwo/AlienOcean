@@ -25,7 +25,7 @@ func _init() -> void:
 	say.call("ID2", spread_ok and worst < 0.06, "largest correlation %.3f" % worst)
 	var far := 0.0; var sd := 0.0
 	for i in N: var b := I.build(I.of(5, i)); far = maxf(far, absf(b.depth)); sd += b.depth ** 2 / N
-	say.call("ID3", far <= 0.111 and sqrt(sd) > 0.035, "depth: sd %.3f, furthest %.3f" % [sqrt(sd), far])
+	say.call("ID3", far <= 0.131 and sqrt(sd) > 0.035, "depth: sd %.3f, furthest %.3f" % [sqrt(sd), far])
 	var h := {"temper": {"bold": 0.95}, "coat": {"warm": -0.8}}; var th := I.temper(w, h)
 	say.call("ID4", th.bold == 0.95 and th.lively == t.lively and I.coat(w, h).warm == -0.8 and I.coat(w, h).marks == I.coat(w).marks, "by hand")
 	var same := PackedFloat64Array(); for i in 50: same.append(I.temper(I.of(9, 0)).bold)

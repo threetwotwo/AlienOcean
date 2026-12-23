@@ -23,7 +23,7 @@ const VIEWS := {        # direction from the fish to the eye (x = ahead of it), 
 	"half": [Vector3(0.45, 0.12, 0.9), 1.55, 0.48], "far": [Vector3(0.3, 0.1, 1), 6.0, 0.48], "school": [Vector3(0.1, 0.05, 1), 10.0, 0.48], "below": [Vector3(0.5, -0.5, 0.7), 0.7, 0.15],
 	"row": [Vector3(0.0, 0.0, 1), 1.5, 0.0],
 	"face": [Vector3(0.62, 0.06, -0.8), 0.36, 0.13]}
-const SETTLE := 48
+const SETTLE := 40
 const SETTLE_STEP := 14      # the same fish in the same view, its head moved on
 
 var out := ""
