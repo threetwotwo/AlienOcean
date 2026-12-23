@@ -4,6 +4,20 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Two reef tests no longer hang the nightly (24 Dec, 60 fps thread)
+- `test_reef_fine_pick.gd` and `test_reef_mirror_copy.gd` asked for the coral library of 23 Dec morning, which is no longer kept: every cell failed on every frame and the test never ended. Both now take the reef the game itself uses (`TestLevel.DEFAULT_REEF_DIR`, `DEFAULT_REEF_LIB`), so they follow the next library by themselves; without one they say FAIL and stop.
+
+## The tail grows out of its stalk (24 Dec, fish thread)
+- Seen in the last pictures: the snapper's stalk rounded off like a chin and stopped with an edge over the tail; under the back fin the flesh ended in a row of small straight shelves over dark slits.
+- Maker (`cage/fin_foot.py`): the tail has a foot of flesh too (`build_tail`). The stalk's skin runs on over the first part of the rays, over the small muscles that spread the fan, and thins away along each ray. It wears the stalk's own scales, read back from its end, in the tone the skin has there (`near_fins.root_skin`: `tone`).
+- Causes fixed under the back and belly fins: the flesh was laid on the fish's ideal round back while the drawn back runs in straight pieces up to a thousandth of the fish lower (`seat` lets it into the drawn skin), and between two rays it stood off the web by a ray's thickness (it now runs out onto the web).
+- The flesh thins out into the web it ends on, and each ray breaks through it as a point that widens (`fin_foot.FLESH`, `RAY_OUT`, `near_fins.root_skin`: `rise`). It stopped being solid all at once at its edge, and the rays came out thick in one row: a faint straight line across every tail. Side fins too.
+- The line a back or belly fin stands on no longer rounds off with the stalk's end (`form.lobe`): on the emperor angelfish the foot ran down round that end.
+- A long low back fin no longer sinks into the back (`fins.fringe`): the trevally's was traced a hair under its own back for a tenth of the fish.
+- Up close the stalk wears its own coat (`maps.OWN_COAT`). The tail's colour used to run forward into it to hide the old join; with a foot of real skin there, it stood as a blue corner on the trevally.
+- Tests: `tests/test_tail_foot.py` (8, each with its fault planted), two more in `test_root_skin.py`.
+- In the game: snapper r11_dec24, trevally r12_dec24, clownfish r9_dec24. Other species get it when they are packed again.
+
 ## Light through the fins (24 Dec, fish thread)
 - Found by the garden's judges: the snapper's fins read as solid orange card. The skin between the rays was painted as deep as the rays and stored 91 % solid, and the light behind came through the thick root as strongly as through the skin, so the root of a belly fin burnt out white.
 - Maker (`fins.py`): the skin between the rays holds less pigment than a ray (record `paint.fins.<fin>.web`, read ray against web in the species' photo: snapper 0.55, clownfish 0.88, 0.75 where nobody read it) and thins toward the free edge (`web_thins`). It lets up to 30 % of the light through. A black edge or mark stays solid. Fins the record calls see-through keep their measured film.

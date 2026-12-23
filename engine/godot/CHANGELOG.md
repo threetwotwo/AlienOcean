@@ -5,8 +5,12 @@
   Godot's mip bias mixed the wrong blurred levels of the mirror (they are textures of their own now, look/mip_bias.gdshaderinc); TAA and FSR 2 average about ten frames, and ripples move
   on their own, so they melted (SeaFreshEffect: the water under the surface takes the newest frame and stands still against the lens jitter, look/still_lens.gdshaderinc); waves finer than a
   drawn pixel broke into dashes (they are averaged now, `sea_px`).
-- The soft mirror is the default everywhere; "ripple" 0 = only the waves a pixel can't show, below 0 = the old mirror, point by point.
+- The soft mirror is the default everywhere, with "ripple" 0.02 (Gary's pick for the lagoon, 24 Dec; the garden had it already). 0 = only the waves a pixel can't show, below 0 = the old mirror, point by point.
 - tests/test_water_fresh.gd (nightly suite water_fresh): big shapes, ripples and stillness against a picture drawn in full; faults "smooth" and "jitter".
+
+## 0.6.0-dev (24 Dec 2026, tests audit thread): one stuck test costs minutes, and a test may not name an asset the cloud lacks
+- tests/run_all.sh: every Godot run gets AO_TEST_TIMEOUT s (default 1500, 0 = off), then "FAIL <script> TIMED OUT" and a list of hung tests at the end. On the 23 Dec night test_reef_fine_pick (no reef library) held run_all for 3 h.
+- tests/nightly.sh: new line test_assets. Red when a test that some tests/*.sh runs names a res://assets path that is not on disk after fetch_assets (caught lib_garden3 on 0a66b91; green after PR 567).
 
 ## 0.6.0-dev (23 Dec 2026, open world thread): the Canyons and the First Cave, the second open world place that is no longer grey
 - sandboxes/canyons (new, 8 of 8): the grey low way with real layered rock, sand, light and about 13,700 corals, after the locked giant ray picture. The grey level stays as it was.

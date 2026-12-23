@@ -671,7 +671,12 @@ if _nsk is not None:
     _Nn = np.stack([-np.gradient(_nsk[..., 0], axis=1) * k_H, -np.gradient(_nsk[..., 0], axis=0) * k_H, np.ones(_nsk.shape[:2])], -1); _Nn /= np.linalg.norm(_Nn, axis=-1, keepdims=True)
 _I.fromarray(((_Nn[::-1] * 0.5 + 0.5) * 255 + 0.5).clip(0, 255).astype(np.uint8)).save(os.path.join(OUT, NEAR_FILES[1]))
 _ns = ao_style.size_for(RES, ao_style.body_px_per_m(OUT, S, RES), NEAR_PX_M, mult=32, lo=640)
-for _a, _b in zip(('body_base.png', NEAR_FILES[1], 'body_orm.png'), NEAR_FILES): ao_style.resample(os.path.join(OUT, _a), (_ns, _ns), _nv, os.path.join(OUT, _b))
+# (its own coat: no tail's colour run forward into the stalk, the tail stands in the stalk's skin here)
+from creature_maker.maps import OWN_COAT as _OWN
+_na = ['body_base.png', NEAR_FILES[1], 'body_orm.png']
+if all(os.path.exists(os.path.join(OUT, f_)) for f_ in _OWN):
+    _oo = np.asarray(_I.open(os.path.join(OUT, _OWN[1])).convert('RGB').resize((orm.shape[1], orm.shape[0]))).copy(); _oo[..., 0] = (orm[..., 0] * 255 + 0.5).astype(np.uint8); _I.fromarray(_oo).save(os.path.join(OUT, 'body_orm_near.png')); _na[0], _na[2] = _OWN[0], 'body_orm_near.png'
+for _a, _b in zip(_na, NEAR_FILES): ao_style.resample(os.path.join(OUT, _a), (_ns, _ns), _nv, os.path.join(OUT, _b))
 # ... and what the form's folds shade (lip line, gum fold, behind the cheek and the covers) is laid into occlusion and colour: water light comes
 # from all round, so on a pale throat no lamp draws these forms (22 Dec, first look in the game: the lower face one flat white)
 from creature_maker.maps import raster as _raster, dilate as _dilate
@@ -707,15 +712,16 @@ from creature_maker.cage import near_fins as NEARF
 _nfo = []
 _skin = np.array(sorted({v for q, t in zip(C['faces'], C['ftag']) if t == 'body' for v in q}))
 _NF = NEARF.build(C, body=(V[_skin], Z['VN'][_skin]), form=_FO)
-# ... every fin but the tail stands in a foot of flesh (cage/fin_foot.py): the skin climbs its rays
+# ... every fin stands in a foot of flesh (cage/fin_foot.py): the skin climbs its rays, let into the body as it is drawn
 from creature_maker.cage import fin_foot as FOOTF
-_FEET = {**FOOTF.build(C['fins'], _NF, _FO), **FOOTF.build_pairs(C['fins'], _NF, _FO)}
+_SKIN = (NR['V'], [f_ for f_, t_ in zip(NR['faces'], NR['tags']) if t_ not in interior.INNER])
+_FEET = {**FOOTF.build(C['fins'], _NF, _FO, _SKIN), **FOOTF.build_pairs(C['fins'], _NF, _FO, _SKIN), **FOOTF.build_tail(C['fins'], _NF, _FO, _SKIN)}
 _thick = lambda r_, ft_: r_ if not ft_ else np.r_[r_[:len(r_) - len(ft_['V'])], FOOTF.flesh(ft_)]      # (a foot is as thick as the body: no sun comes through it)
 for k, f in _NF.items():
     _card = C['fins'][k]; _ft = _FEET.get(k); _nn = foot_normals(k, f['V'], f, _ft); _hg = fold_of(k, None, f['S'], f['T'])
     if _ft: f.update(F=f['F'] + [[i + len(f['V']) for i in q] for q in _ft['F']], V=np.vstack([f['V'], _ft['V']]), UV=np.vstack([f['UV'], _ft['UV']]), S=FOOTF.vstack([f['S'], _ft['S']]).tocsr()); _nn = np.vstack([_nn, FOOTF.facing(_ft, _nn)])
     _o = mesh_obj('finnear_' + k, f['V'], f['F'], [[f['UV'][i] for i in q] for q in f['F']], fin_m, normals=_nn); _nfo.append(_o)
-    colour0(_o, _thick(f['S'] @ (1 - 0.85 * np.array(_card['T'])), _ft), *([f['S'] @ np.asarray(a_, float) for a_ in sway_of(C, k)] if _card.get('median') else (None, None)), _hg if _hg is None or not _ft else [np.concatenate(q_) for q_ in zip(_hg, fold_of(k, None, _ft['S']))])
+    colour0(_o, _thick(f['S'] @ (1 - FOOTF.WEB_LESS * np.array(_card['T'])), _ft), *([f['S'] @ np.asarray(a_, float) for a_ in sway_of(C, k)] if _card.get('median') else (None, None)), _hg if _hg is None or not _ft else [np.concatenate(q_) for q_ in zip(_hg, fold_of(k, None, _ft['S']))])
     rigging.bind_groups(_o, rig, {n_: f['S'] @ np.asarray(w_, float) for n_, w_ in RIG.fin_groups(C, k).items()})
 NEAR_OBS = [near_ob, rig] + _nfo + (dome_obs or eye_obs) + organ_obs + _teeth; _np = os.path.join(OUT, 'fish_near.glb')
 
@@ -729,9 +735,9 @@ if LK:
     _out = [k_ for k_, t_ in enumerate(NR['tags']) if t_ not in interior.INNER]; _sk = dict(V=NR['V'], faces=[NR['faces'][k_] for k_ in _out], uv=[np.asarray(NR['uv'][k_]) for k_ in _out])
     _rd = lambda n_: np.asarray(_I.open(os.path.join(OUT, n_))).astype(float); _sm = [_rd(n_)[..., :3] for n_ in NEAR_FILES]; _fg = ('fin_near_base.png', 'fin_near_normal.png', 'fin_near_orm.png'); _fm = [_rd(n_) for n_ in _fg]; _bare = [m_.copy() for m_ in _fm]
     for k in ('pectoral_L', 'pelvic_L', 'caudal'):
-        if k in _NF: _fm, _ = NEARF.root_skin(_NF[k], _sk, _fm, _sm, bands=[(b_[0](_FO), b_[3]) for b_ in NEARF.FINS._run_on(REC)] if k == 'caudal' else ())
+        if k in _NF and not (k == 'caudal' and k in _FEET): _fm, _ = NEARF.root_skin(_NF[k], _sk, _fm, _sm, bands=[(b_[0](_FO), b_[3]) for b_ in NEARF.FINS._run_on(REC)] if k == 'caudal' else ())
     for k, _ft in ((k_, f_) for k_, f_ in _FEET.items() if k_[-2:] != '_R'):
-        _fm, _ = NEARF.root_skin(dict(V=_ft['look'], F=_ft['F1'], UV=_ft['UV'][:_ft['one']], free=_ft['free'] if 'free' in _ft else NEARF.ROOT_SKIN[1] * _ft['bare'] ** 1.3, cols=_ft['one'], rows=1, flesh=FOOTF.FLESH), _sk, _fm, _sm, bands=[(b_[0](_FO), b_[3]) for b_ in NEARF.FINS._run_on(REC)], under=_bare)
+        _fm, _ = NEARF.root_skin(dict(V=_ft['look'], F=_ft['F1'], UV=_ft['UV'][:_ft['one']], free=_ft['free'] if 'free' in _ft else NEARF.ROOT_SKIN[1] * _ft['bare'] ** 1.3, cols=_ft['one'], rows=1, flesh=FOOTF.FLESH, rise=_ft['rise'], place=_ft.get('place'), tone=_ft.get('tone')), _sk, _fm, _sm, bands=[(b_[0](_FO), b_[3]) for b_ in NEARF.FINS._run_on(REC)], under=_bare)
     for _g, _m in zip(_fg, _fm): _I.fromarray(np.clip(_m + 0.5, 0, 255).astype(np.uint8)).save(os.path.join(OUT, _g))
     for _f, _g in zip(FIN_FILES, _fg):
         _im = image(_g[:-4], _g, _g != 'fin_near_base.png')
