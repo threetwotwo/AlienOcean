@@ -37,6 +37,7 @@ def main():
         site = os.path.join(a.work, 'site_%d.json' % w['item'])
         if w.get('stone'):
             t = os.path.join(a.work, '%s_%d' % (w['piece'], w['seed'])); log = t + '.log'; glb = os.path.join(a.work, w['piece'] + '.glb'); a.stage or open(log, 'w').close(); a.stage or run(P('stone_in.py'), os.path.join(a.pieces, w['stone']), t + '.npz', t + '.json', '--cell', w['cell'], '--seed', w['seed'], log=log)
+            if w.get('rec_keys') and not a.stage: r = json.load(open(t + '.json')); r.update(w['rec_keys']); json.dump(r, open(t + '.json', 'w'))   # what the finisher should know of this stone (`broad`, `cover`)
             run(P('finish_head.py'), t + '.npz', t + '.json', w['piece'], a.work, '--res', w['res'], *(['--on', glb] if a.stage == 'skin' else ['--tris', w['tris']]), log=log); print(w['item'], w['piece'], open(log).read().splitlines()[-1], flush=True); continue
         if not w.get('rec') and not os.path.exists(site): run(P('site.py'), a.layout, a.pieces, w['item'], '--name', w['piece'], '--out', site, log=os.path.join(a.work, 'site.log'))
         seed = w.get('seed', 1)

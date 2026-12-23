@@ -65,20 +65,23 @@ def _darts(P, N, score, kind, order, R0, least, close, chance, rnd, have, n0, he
     return n
 
 
-def grounds(P, seed, up, sky, bar=None):
-    """Firmness of rose, violet and turf at points, against each other: above 0 it holds the spot. The light rules: rose keeps out of the dark, violet out of the sun, turf needs both light and a slope it can lie on."""
+def grounds(P, seed, up, sky, bar=None, big=1.0, cover=1.0):
+    """Firmness of rose, violet and turf at points, against each other: above 0 it holds the spot. The light rules: rose keeps out of the dark, violet out of the sun, turf needs both light and a slope it can lie on.
+    big: a hill twenty metres high is seen from far, so its territories are `big` times as wide; cover: how much of the usual share they hold."""
+    P = P / big
     q = np.random.default_rng(seed + 61).uniform(0.7, 1.3, 3); deep = 1 - ss(sky, 0.08, 0.34); sun = ss(sky, 0.34, 0.70); bars = []
-    def share(x, n): bars.append(np.quantile(x[::max(1, len(x) // 40000)], 1 - SHARE[n] * q[n]) if bar is None else bar[n]); return x - bars[-1]
+    def share(x, n): bars.append(np.quantile(x[::max(1, len(x) // 40000)], 1 - SHARE[n] * cover * q[n]) if bar is None else bar[n]); return x - bars[-1]
     r = share(ground(P, seed + 277, 0.40) - 0.15 * deep, 0); v = share(ground(P, seed + 297, 0.36) - 0.40 * sun, 1); t = share(ground(P, seed + 317, 0.45) - 0.5 * (1 - ss(sky, 0.35, 0.6)) - 0.35 * (1 - ss(up, -0.1, 0.4)), 2)
     return np.stack([r - np.maximum(np.maximum(v, t), 0), v - np.maximum(np.maximum(r, t), 0), t - np.maximum(np.maximum(r, v), 0)], 1), bars
 
 
-def settle(P, N, sky, young, cell, seed, px, keep=None):
+def settle(P, N, sky, young, cell, seed, px, keep=None, big=1.0, cover=1.0):
     """P N: points of the grown surface (one per cell of size `cell`), sky their light, young broken faces (0..1). px: a texel (m); nothing smaller than 3 of them settles."""
-    rng = np.random.default_rng(seed + 700); X, bar = grounds(P, seed, N[:, 2], sky); turf = X[:, 2]; X = X[:, :2] - 0.3 * young[:, None] - 1.2 * np.clip(turf + 0.02, 0, None)[:, None]; kind = X.argmax(1) + 1; s = X.max(1); ok = np.ones(len(P), bool) if keep is None else keep
+    rng = np.random.default_rng(seed + 700); X, bar = grounds(P, seed, N[:, 2], sky, None, big, cover); turf = X[:, 2]; X = X[:, :2] - 0.3 * young[:, None] - 1.2 * np.clip(turf + 0.02, 0, None)[:, None]; kind = X.argmax(1) + 1; s = X.max(1); ok = np.ones(len(P), bool) if keep is None else keep
     dark = ss(sky, 0.30, 0.12) * 1.0; m = margins(P * 0.5, seed + 801) + 0.4 * margins(P * 2, seed + 802); g = m - np.quantile(m, 0.80); sp = np.where(dark > 0.5, 0.6 * g, -1); kind = np.where(sp > np.maximum(s, 0.02), SPONGE, kind); s = np.maximum(s, sp)
     gs = 0.25; lo = P.min(0) - 0.01; gn = np.ceil((P.max(0) - lo) / gs).astype(np.int64) + 1; head = np.full(tuple(gn), -1, np.int64); have = np.zeros((400000, 9)); nxt = np.full(400000, -1, np.int64); n = 0; I = np.flatnonzero(ok)
     for R0, least, close in SIZES:
+        R0 *= big
         if R0 < 3 * px: continue
         k = int(min(len(I), 60000 + 3 * len(P) * cell * cell / (R0 * R0))); o = I[rng.integers(0, len(I), k)]; n = _darts(P, N, s, kind.astype(np.float64), o, R0, least, close, 0.9 if R0 > 0.05 else 0.55, rng.uniform(size=(k, 3)), have, n, head, nxt, lo, gs, gn)
     # young corals: a few discs the size of a coin to a palm, in families on lit bare stone
