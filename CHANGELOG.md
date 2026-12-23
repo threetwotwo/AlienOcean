@@ -4,6 +4,10 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## The ground's textures lie packed on the graphics card (24 Dec, 60 fps thread)
+- `WorldTextures` handed its 20 pictures to the card as they are, four bytes a dot: 486 MB of the game's 2 GB, and the sand reads up to 22 of them a pixel. Now block compressed as the rock's and the corals' maps always were (S3TC, normals in two channels): about 120 MB, for half a second of loading. The sand's fine marks (`gM`) and the field the ripples turn by (`fC`) stay plain. Found by the Unreal to Godot audit.
+- `AO_TEX_RAW=1` = all plain, as before (the same switch as for the rock and coral maps). `tests/test_ground_split.gd` GS5 holds it.
+
 ## No bench switch disturbs another (24 Dec, 60 fps thread)
 - Flipping `sand_bake` off and on left `ground_split` off, so every timing after it was of another game (found in the rehearsal of the third Mac session). Fixed; L4 of `tests/test_test_level.gd` now fails when a switch flipped and flipped back changes any other.
 - `perf_runner.gd --mode-frames` (60): the picture of an enlarger is taken when FSR 2's edges are whole.
