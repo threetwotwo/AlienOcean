@@ -16,7 +16,7 @@ const DEFAULT_WORLDTEX := "res://assets/world/worldtex"
 ## Old look: AO_DRESS=res://world_dress/lagoon_keyframe.json AO_REEF_DIR=off (fallback main 0995612).
 const DEFAULT_DRESS := "res://world_dress/lagoon_v8.json"
 const DEFAULT_REEF_DIR := "res://assets/world/reef/cells_lagoon_v8"   # ReefCell .scn grown for lagoon_v8 (reef life, cells_v080)
-const DEFAULT_REEF_LIB := "res://assets/world/reef/lib_garden7"         # the lib those cells reference (meshes/*.res + reef.tres)
+const DEFAULT_REEF_LIB := "res://assets/world/reef/lib_garden8"         # the lib those cells reference (meshes/*.res + reef.tres)
 const DEFAULT_DRESS_PIECES := "res://assets/world/lagoon_keyframe"
 const FIXED_HOMES := [Vector3(21.5, 1.8, 12.5), Vector3(28, 2.2, 15)]   # the two trevally schools when the dress manifest has no `schools`
 const SEA_STATES := ["lagoon", "B0", "B1", "B2", "B3", "B4", "B5", "B6", "B7", "B8", "B9", "B10", "B11", "B12"]
@@ -395,7 +395,7 @@ func get_toggle(n: String) -> bool:
 		"lagoon_floor", "lagoon_dress", "lagoon_reef": return _lagoon_part_visible(n)
 		"grass": return grass != null and grass.visible
 		_ when n in CostProbes.NAMES: return CostProbes.is_on(n)
-		_ when n in ShadowLevers.NAMES: return ShadowLevers.is_on(n)
+		_ when n in ShadowLevers.names(): return ShadowLevers.is_on(n)
 		"shadow_8k": return _shadow_8k
 		"shadow_soft_high": return _shadow_soft_high
 	push_error("TestLevel: unknown toggle " + n); return false
@@ -434,7 +434,7 @@ func set_toggle(n: String, on: bool) -> void:
 		"lagoon_floor", "lagoon_dress", "lagoon_reef":
 			for c in _lagoon_parts(n): (c as Node3D).visible = on
 		"grass": if grass: grass.visible = on        # the seagrass field drawn at all (grass_v2 swaps old tiles for it)
-		_ when n in ShadowLevers.NAMES: ShadowLevers.set_lever(self, n, on)
+		_ when n in ShadowLevers.names(): ShadowLevers.set_lever(self, n, on)
 		_ when n in CostProbes.NAMES: CostProbes.set_probe(self, n, on)   # measurement only (adapters/godot/test_level/cost_probes.gd)
 		"collider": _set_collider(on)
 		"bubbles": if game.bubbles: game.bubbles.visible = on     # the draw (its births cost 0.03 ms CPU and keep running)

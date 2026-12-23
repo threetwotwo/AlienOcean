@@ -102,5 +102,9 @@ func _process(_dt: float) -> void:
 	RenderingServer.global_shader_parameter_set("water_shade_a", Vector4(tan_d, tan_s, 1.0 / SIZE_M, tm))
 
 static func _no_cast(n: Node) -> void:
-	if n is GeometryInstance3D: (n as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if n is GeometryInstance3D:
+		# a copy that is there for its shadow alone has nothing left to do. Only turned to "casts none" it would be drawn, in every camera: until 23 Dec 2026
+		# each fish within 25 m swam with its coarsest level drawn over it
+		if n.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY: (n as GeometryInstance3D).visible = false
+		(n as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	for ch in n.get_children(): _no_cast(ch)

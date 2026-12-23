@@ -35,6 +35,7 @@ func _ready() -> void:
 				if e.is_empty(): continue
 				var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.mesh = e.mesh
 				var mi := MultiMeshInstance3D.new(); mi.multimesh = mm; mi.material_override = material; mi.name = key.replace("|", "_")
+				mi.layers = 1 << (SeaMirror.SUN_LAYER - 1)      # every camera but the water's mirror, whose pixels are larger than a shell from 4 m on
 				mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF   # 2-6 cm pieces: the sun cascades are coarser than they are and darkened them all past ~4 m (self-shadow); screen AO grounds them
 				add_child(mi); _mm[key] = mi
 

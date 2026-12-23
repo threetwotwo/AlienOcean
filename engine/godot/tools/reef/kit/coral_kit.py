@@ -31,6 +31,10 @@ class Skin:
         return i0, i1, tuple(slice(a, b) for a, b in zip(i0, i1))
     def join(self, sl, d, k):      # soft union: a fillet of size k where two parts meet
         o = self.D[sl]; q = np.clip(.5 + .5 * (o - d) / k, 0, 1); self.D[sl] = o * (1 - q) + d * q - k * q * (1 - q)
+    def cut(self, a, b, ra, rb, k):      # a hollow, its rim rounded over k
+        a, b = np.array(a, float), np.array(b, float); i0, i1, sl = self.box(np.minimum(a, b), np.maximum(a, b), max(ra, rb) + k * 1.5 + self.h); X = self.axes(i0, i1)
+        v = b - a; t = np.clip(sum((X[i] - a[i]) * v[i] for i in range(3)) / max(v @ v, 1e-9), 0, 1); d = (ra + (rb - ra) * t) - np.sqrt(sum((X[i] - a[i] - t * v[i]) ** 2 for i in range(3)))
+        o = self.D[sl]; q = np.clip(.5 + .5 * (d - o) / k, 0, 1); self.D[sl] = o * (1 - q) + d * q + k * q * (1 - q)
     def cone(self, a, b, ra, rb, k):
         a, b = np.array(a, float), np.array(b, float); i0, i1, sl = self.box(np.minimum(a, b), np.maximum(a, b), max(ra, rb) + k * 1.5 + self.h); X = self.axes(i0, i1)
         v = b - a; t = np.clip(sum((X[i] - a[i]) * v[i] for i in range(3)) / max(v @ v, 1e-9), 0, 1)
@@ -326,7 +330,7 @@ def soft(rng, tone, tilt=0, stems=7, H=.42, r0=.0205, forks=3, foot=.10):
     B = np.array(B); T = cKDTree(B[:, :3]); G = cKDTree(C)
     far = {l: soft_far(seg, tips, C, big, foot, tilt, lumps, rng.uniform(0, 6.28)) for l, lumps in ((2, 8), (3, 0))}
     def at(V):
-        d, i = T.query(V); g = G.query(V)[0]; q = np.clip((.046 * big - g) / (.012 * big), 0, 1); h = np.clip((V[:, 1] - V[:, 1].min()) / np.ptp(V[:, 1]), 0, 1); out = np.clip((g - .052 * big) / .014, 0, 1) * np.clip((d - B[i, 3]) / .004, 0, 1); lo = np.clip((V[:, 1] - C[G.query(V)[1], 1]) / .05 * .5 + .5, 0, 1); up = np.clip((V[:, 1] - B[i, 1]) / B[i, 3] * .5 + .5, 0, 1); skin = (.24 + .05 * lo + .19 * up ** 1.4 + .04 * h) * (1 - q); return skin * (1 - out) + (.88 + .12 * h) * out      # florets deep in the clefts and light on their crowns, stems pale and glassy: a real one's trunk is clear water in a thin skin, and the locked garden's are its lightest colour (vertex colours read 23 Dec; they were painted deepest until then)
+        d, i = T.query(V); g = G.query(V)[0]; q = np.clip((.046 * big - g) / (.012 * big), 0, 1); h = np.clip((V[:, 1] - V[:, 1].min()) / np.ptp(V[:, 1]), 0, 1); out = np.clip((g - .052 * big) / .014, 0, 1) * np.clip((d - B[i, 3]) / .004, 0, 1); lo = np.clip((V[:, 1] - C[G.query(V)[1], 1]) / .05 * .5 + .5, 0, 1); up = np.clip((V[:, 1] - B[i, 1]) / B[i, 3] * .5 + .5, 0, 1); skin = (.24 + .05 * lo + .19 * up ** 1.4 + .04 * h) * (1 - q); b = np.clip((V @ tip(tilt)[:, 1]) / foot, 0, 1); b = b * b * (3 - 2 * b); return .08 + (skin * (1 - out) + (.88 + .12 * h) * out - .08) * b      # b: the holdfast wears the tone's deepest shade and pales over one foot radius: pale right down to the rock its rim read as a sawn-off stump under a ledge (floor thread, 23 Dec). Florets deep in the clefts and light on their crowns, stems pale and glassy: a real one's trunk is clear water in a thin skin, and the locked garden's are its lightest colour (vertex colours read 23 Dec; they were painted deepest until then)
     R = finish(S, lambda V: np.zeros(len(V)), TONES[tone], .04, 3, at); finish.far = far; return R
 
 # kind -> grower, tone, seed, what a small one is grown with. A small colony is a YOUNG one: fewer stems at nearly full thickness, never the big one shrunk to wires.
