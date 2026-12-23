@@ -91,7 +91,7 @@ def main():
     gz = lambda q: map_coordinates(g, (q[:, 1] - y0, q[:, 0] - x0), order=1) - FOOT - .01; void = lambda q: np.minimum(at(hall, np.c_[q[:, :2], gz(q)]), at(S, np.c_[q[:, :2], np.full(len(q), 1.0)]) - .3)
     fx, fy = np.meshgrid(np.arange(x0 * 4, (x0 + nx - 1) * 4 + 1) * .25, np.arange(y0 * 4, (y0 + ny - 1) * 4 + 1) * .25); q = np.c_[fx.ravel(), fy.ravel()]; open_ = void(q).reshape(fx.shape) > 0
     ring = binary_dilation(maximum_filter(open_, 5)[::4, ::4], iterations=2); gone |= ring; G16[gone] = -32768
-    sheet = np.kron(binary_dilation(ring, iterations=1), np.ones((4, 4), bool))[:fx.shape[0] - 1, :fx.shape[1] - 1]; k = np.arange(fx.size).reshape(fx.shape); a, b, c_, d = (m[sheet] for m in (k[:-1, :-1], k[:-1, 1:], k[1:, 1:], k[1:, :-1])); T = np.vstack([np.c_[a, b, c_], np.c_[a, c_, d]])
+    sheet = np.kron(binary_dilation(ring, np.ones((3, 3), bool)), np.ones((4, 4), bool))[:fx.shape[0] - 1, :fx.shape[1] - 1]; k = np.arange(fx.size).reshape(fx.shape); a, b, c_, d = (m[sheet] for m in (k[:-1, :-1], k[:-1, 1:], k[1:, 1:], k[1:, :-1])); T = np.vstack([np.c_[a, b, c_], np.c_[a, c_, d]])
     used, T = np.unique(T, return_inverse=True); T = T.reshape(-1, 3); V = np.c_[q[used], gz(q[used])]; E = clip(V, normals(V, T), T, void(V))
     print("sill", write_rock([(E[0] + up, E[1], E[2])], os.path.join(out, "sill.b64"), MID))
     open(os.path.join(out, "ground.b64"), "w").write(base64.b64encode(G16.tobytes()).decode())

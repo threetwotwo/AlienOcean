@@ -1,5 +1,11 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (23 Dec 2026, open world thread): the light under a roof follows as an eye does; the Sleeping Chamber is near black
+- sky_share.gd: the light left under a roof at most doubles or halves in 3 s. The whole picture carries that one light, so a turn from a black corner to a bright door had lit the corner too, at once (3 times in 3 s). A "fill" below 0 marks a room
+  round a corner that its neighbours' bounced light does not reach.
+- grey_east_caves: the Sleeping Chamber's bed and back wall go from about 0.2 to 0.04 of open water's light, for the ecosystem thread's turtle; the faint pool on its floor is gone.
+- grey_hollow_cathedral: five 1 m gaps in the sand beside the doorway let the sun through into the hall; closed (the fine sheet missed the diagonal neighbours of the cells it replaces).
+
 ## 0.6.0-dev (23 Dec 2026, open world thread): the grey caves after the critic's round 5 (6.5, 5.8, 6.5; the hollow Cathedral 3.7)
 - grey_hollow_cathedral rebuilt inside: one wide dark room under the sand, the western pillar hollow over it, one hole of light instead of five, falling on one pale place to rest. 0.7 % of Gary's sculpt is cut, nothing moved.
   Its doorway follows the rock's own lip (sill.b64); the metre grid of the ground had left saw teeth there.
