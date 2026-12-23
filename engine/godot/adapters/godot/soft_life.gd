@@ -1,4 +1,4 @@
-## Soft life 0.1.0 (key frame thread, 22 Dec 2026): anemones, leather coral and pulsing coral in a level. One node holds them all.
+## Soft life 0.3.0 (key frame thread, 22 Dec 2026): anemones, leather coral and pulsing coral in a level. One node holds them all.
 ## Each animal is three detail levels of creatures/soft/soft_life.py that turn into one another (look/soft_life.gdshader), so nothing pops.
 ## They sway with the water (WaterSway), give way to what swims by (LeafMovers: set `movers`, the meadow's own) and fold in when something in
 ## `touch_fn` touches them, then open again slowly. A soft body is no wall: only the firm part (foot and stalk) has a collision shape.
@@ -8,12 +8,13 @@ extends Node3D
 
 const DIR := "res://assets/life/soft/%s/"
 const FILES := ["soft.glb", "soft_LOD1.glb", "soft_LOD2.glb"]
-## lod: metres at which a finer level has become the next one (at size 1); share: the arms the next level has (soft_life.py lod rows); size: how much thicker they are there;
+const CLOSE := "soft_close.glb"      # the same arms, rounder, for an eye that comes near (kinds with `close`); it is the last of an animal's levels, so the others keep their numbers
+## close: metres within which the rounder arms are drawn (at size 1); lod: metres at which a finer level has become the next one (at size 1); share: the arms the next level has (soft_life.py lod rows); size: how much thicker they are there;
 ## tau: s, how slowly its arms come back; reach: how near (m) a touch counts; core: the firm part as a capsule [radius, height] (m)
 const KINDS := {
-	"anemone_magnifica": {"lod": [3.2, 9.0], "share": [0.42, 0.13], "size": [1.44, 1.64], "tau": 0.55, "reach": 0.26, "core": [0.14, 0.30], "far": 60.0},
-	"anemone_long": {"lod": [3.0, 8.0], "share": [0.35, 0.22], "size": [1.34, 1.22], "tau": 0.9, "reach": 0.22, "core": [0.10, 0.21], "far": 45.0},
-	"leather_toadstool": {"lod": [2.0, 7.0], "share": [0.12, 0.0], "size": [1.59, 1.0], "tau": 0.35, "reach": 0.20, "core": [0.085, 0.22], "far": 60.0},
+	"anemone_magnifica": {"close": 2.2, "lod": [3.2, 9.0], "share": [0.42, 0.13], "size": [1.44, 1.64], "tau": 0.55, "reach": 0.26, "core": [0.14, 0.30], "far": 60.0},
+	"anemone_long": {"close": 1.0, "lod": [3.0, 8.0], "share": [0.35, 0.22], "size": [1.34, 1.22], "tau": 0.9, "reach": 0.22, "core": [0.10, 0.21], "far": 45.0},
+	"leather_toadstool": {"lod": [2.0, 7.0], "share": [0.0, 0.0], "size": [1.0, 1.0], "tau": 0.35, "reach": 0.20, "core": [0.085, 0.22], "far": 60.0},
 	"pulse_xenia": {"lod": [2.5, 7.0], "share": [0.6, 0.25], "size": [1.17, 1.30], "tau": 0.5, "reach": 0.14, "core": [0.0, 0.0], "far": 35.0, "pulse": 2.4},
 	"sun_coral": {"lod": [2.5, 7.0], "share": [0.6, 0.25], "size": [1.17, 1.30], "tau": 0.3, "reach": 0.15, "core": [0.065, 0.13], "far": 40.0},      # needs no sun: for caves and under ledges
 }
@@ -31,16 +32,20 @@ static var _meshes := {}
 static func available(kind: String) -> bool:
 	return KINDS.has(kind) and ResourceLoader.exists(DIR % kind + FILES[0])
 
+static func files_of(kind: String) -> Array: return FILES + ([CLOSE] if KINDS[kind].has("close") and ResourceLoader.exists(DIR % kind + CLOSE) else [])
+
 static func _load(kind: String) -> void:
 	if _mats.has(kind): return
 	var K: Dictionary = KINDS[kind]; var ms := []; var gs := []
-	for i in FILES.size():
-		var scene: Node = (load(DIR % kind + FILES[i]) as PackedScene).instantiate()
+	var files := files_of(kind)
+	for i in files.size():
+		var scene: Node = (load(DIR % kind + files[i]) as PackedScene).instantiate()
 		gs.append((scene.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D).mesh); scene.free()
 		var m := ShaderMaterial.new(); m.shader = preload("res://look/soft_life.gdshader")
-		if i < 2:
-			m.set_shader_parameter("lod_a", K.lod[i] * 0.6); m.set_shader_parameter("lod_b", K.lod[i] * 0.97)
-			m.set_shader_parameter("lod_share", K.share[i]); m.set_shader_parameter("lod_size", K.size[i])
+		if i != 2:
+			var j := 0 if i == 3 else i      # the close level thins out exactly as the near one does, so the two are alike where one takes over from the other
+			m.set_shader_parameter("lod_a", K.lod[j] * 0.6); m.set_shader_parameter("lod_b", K.lod[j] * 0.97)
+			m.set_shader_parameter("lod_share", K.share[j]); m.set_shader_parameter("lod_size", K.size[j])
 		m.set_shader_parameter("pulse_s", float(K.get("pulse", 0.0)))
 		WaterSway.join(m, K.tau); ms.append(m)
 	_mats[kind] = ms; _meshes[kind] = gs
@@ -49,10 +54,12 @@ static func _load(kind: String) -> void:
 func add(kind: String, at: Transform3D, tone := 0.0) -> int:
 	_load(kind)
 	var K: Dictionary = KINDS[kind]; var k := at.basis.get_scale().y; var parts := []
-	for i in FILES.size():
+	var near: float = K.close if _meshes[kind].size() > FILES.size() else 0.0
+	for i in _meshes[kind].size():
 		var mi := MeshInstance3D.new(); mi.mesh = _meshes[kind][i]; mi.material_override = _mats[kind][i]; mi.transform = at; mi.extra_cull_margin = 0.2
-		if i > 0: mi.visibility_range_begin = K.lod[i - 1] * k      # as big in view at every hand-over, whatever its size: the shader's fade uses the same metres
-		mi.visibility_range_end = (K.lod[i] if i < 2 else float(K.far)) * k
+		if i == 0 and near > 0.0: mi.visibility_range_begin = near * k
+		elif i in [1, 2]: mi.visibility_range_begin = K.lod[i - 1] * k      # as big in view at every hand-over, whatever its size: the shader's fade uses the same metres
+		mi.visibility_range_end = (near if i == 3 else K.lod[i] if i < 2 else float(K.far)) * k
 		mi.set_instance_shader_parameter("tone", clampf(tone, -1.0, 1.0)); mi.set_instance_shader_parameter("shut", 0.0)
 		if i == 2: mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(mi); parts.append(mi)
