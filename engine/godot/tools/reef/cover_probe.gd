@@ -47,7 +47,7 @@ func _run() -> void:
 	cam.current = true
 	var white := _white()
 	# game cells, picked by the worker's own rule
-	ReefCell.MATS = ["res://assets/world/reef/lib_garden6/reef.tres"]
+	ReefCell.MATS = ["res://assets/world/reef/lib_garden7/reef.tres"]
 	var cells := Node3D.new(); vp.add_child(cells)
 	for f in DirAccess.get_files_at(args.cells):
 		if not f.ends_with(".scn"): continue

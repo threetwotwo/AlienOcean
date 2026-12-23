@@ -1,4 +1,4 @@
-## Soft life 0.3.0 (key frame thread, 22 Dec 2026): anemones, leather coral and pulsing coral in a level. One node holds them all.
+## Soft life 0.5.0 (key frame thread, 22 Dec 2026): anemones, leather coral and pulsing coral in a level. One node holds them all.
 ## Each animal is three detail levels of creatures/soft/soft_life.py that turn into one another (look/soft_life.gdshader), so nothing pops.
 ## They sway with the water (WaterSway), give way to what swims by (LeafMovers: set `movers`, the meadow's own) and fold in when something in
 ## `touch_fn` touches them, then open again slowly. A soft body is no wall: only the firm part (foot and stalk) has a collision shape.
@@ -10,11 +10,11 @@ const DIR := "res://assets/life/soft/%s/"
 const FILES := ["soft.glb", "soft_LOD1.glb", "soft_LOD2.glb"]
 const CLOSE := "soft_close.glb"      # the same arms, rounder, for an eye that comes near (kinds with `close`); it is the last of an animal's levels, so the others keep their numbers
 ## close: metres within which the rounder arms are drawn (at size 1); lod: metres at which a finer level has become the next one (at size 1); share: the arms the next level has (soft_life.py lod rows); size: how much thicker they are there;
-## tau: s, how slowly its arms come back; reach: how near (m) a touch counts; core: the firm part as a capsule [radius, height] (m); wall: the light left on its body where the mesh says none comes (0.35 = not worked out)
+## tau: s, how slowly its arms come back; reach: how near (m) a touch counts; core: the firm part as a capsule [radius, height] (m); wall: the light left on its body where the mesh says none comes (0.35 = not worked out); wet: the sheen of its skin (leather coral: nearly none)
 const KINDS := {
 	"anemone_magnifica": {"close": 2.2, "lod": [3.2, 9.0], "share": [0.42, 0.13], "size": [1.44, 1.64], "tau": 0.55, "reach": 0.26, "core": [0.14, 0.30], "far": 60.0, "wall": 0.12},
 	"anemone_long": {"close": 1.0, "lod": [3.0, 8.0], "share": [0.35, 0.22], "size": [1.34, 1.22], "tau": 0.9, "reach": 0.22, "core": [0.10, 0.21], "far": 45.0, "wall": 0.12},
-	"leather_toadstool": {"lod": [2.0, 7.0], "share": [0.0, 0.0], "size": [1.0, 1.0], "tau": 0.35, "reach": 0.20, "core": [0.085, 0.22], "far": 60.0},
+	"leather_toadstool": {"lod": [3.6, 8.0], "share": [0.185, 0.0], "size": [1.81, 1.0], "wet": 0.03, "tau": 0.35, "reach": 0.20, "core": [0.085, 0.22], "far": 60.0},
 	"pulse_xenia": {"lod": [2.5, 7.0], "share": [0.6, 0.25], "size": [1.17, 1.30], "tau": 0.5, "reach": 0.14, "core": [0.0, 0.0], "far": 35.0, "pulse": 2.4},
 	"sun_coral": {"lod": [2.5, 7.0], "share": [0.6, 0.25], "size": [1.17, 1.30], "tau": 0.3, "reach": 0.15, "core": [0.065, 0.13], "far": 40.0},      # needs no sun: for caves and under ledges
 }
@@ -46,7 +46,7 @@ static func _load(kind: String) -> void:
 			var j := 0 if i == 3 else i      # the close level thins out exactly as the near one does, so the two are alike where one takes over from the other
 			m.set_shader_parameter("lod_a", K.lod[j] * 0.6); m.set_shader_parameter("lod_b", K.lod[j] * 0.97)
 			m.set_shader_parameter("lod_share", K.share[j]); m.set_shader_parameter("lod_size", K.size[j])
-		m.set_shader_parameter("pulse_s", float(K.get("pulse", 0.0))); m.set_shader_parameter("wall_min", float(K.get("wall", 0.35)))
+		m.set_shader_parameter("pulse_s", float(K.get("pulse", 0.0))); m.set_shader_parameter("wall_min", float(K.get("wall", 0.35))); m.set_shader_parameter("wet", float(K.get("wet", 0.35)))
 		WaterSway.join(m, K.tau); ms.append(m)
 	_mats[kind] = ms; _meshes[kind] = gs
 

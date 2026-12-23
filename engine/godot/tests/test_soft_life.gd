@@ -1,10 +1,11 @@
-## Soft life test 0.3.0 (adapters/godot/soft_life.gd, look/soft_life.gdshader, creatures/soft/soft_life.py).
+## Soft life test 0.4.0 (adapters/godot/soft_life.gd, look/soft_life.gdshader, creatures/soft/soft_life.py).
 ## Pass checks (written first): close <= 90,000 and near <= 40,000 triangles, middle <= 6,000, far <= 1,000, one material a level; the arm numbers beside each vertex put it
 ## where the file's own still mesh has it (<= 1 mm), so shader and picture are one shape; an arm keeps its length however it is bent (<= 2 %); the arms a
 ## finer level keeps are the coarser level's arms (roots <= 1 mm); folding in is quick, opening slow, never past the end, the same at 30 and 120 ticks
 ## a second (<= 0.01); a touch folds only the one that was touched; each animal with a stalk has a firm shape;
 ## a cap too finely furred to model is furred on its upper skin at every level (>= 98 % of it) and bare below (none), so it does not change its coat as you come near;
-## an anemone's wall is less open to the light at the foot than at the lip (by 0.08 and more; from afar within 0.10 of close by), lies in folds near by, and no arm at the margin leans in over the disc.
+## an anemone's wall is less open to the light at the foot than at the lip (by 0.08 and more; from afar within 0.10 of close by), lies in folds near by, and no arm at the margin leans in over the disc;
+## a leather coral's cap closes round at its edge, stands in folds (over 0.38 of its radius from the lowest to the highest) and carries 300 polyps and more out to 7 m.
 ## Run: godot --headless --path . --script res://tests/test_soft_life.gd     (-- --fault rest: roots moved 5 mm, must FAIL)
 extends SceneTree
 
@@ -46,6 +47,18 @@ func _run() -> void:
 					if nr[q].y > 0.5: top[0] += 1; top[1] += int(c1[4 * q + 3] > 0.9)
 					elif nr[q].y < -0.2: low[0] += 1; low[1] += int(c1[4 * q + 3] > 0.5)
 				_res("%s level %d furred above, bare below" % [kind, i], top[1] >= 0.98 * top[0] and low[1] == 0, "%d of %d above, %d of %d below" % [top[1], top[0], low[1], low[0]])
+			if kind == "leather_toadstool":      # its cap has a thick edge that closes round and stands in folds, at every distance; polyps stand on it as far as an eye can part them
+				var wide := 0.0; var top_ := -9.0; var low_ := 9.0; var side := 0.0; var edge := 0.0; var arms := {}
+				for q in v.size():
+					if c2[4 * q] > 0.0: arms[snappedf(uv[q].x, 1e-5)] = true
+					else: wide = maxf(wide, Vector2(v[q].x, v[q].z).length())
+				for q in v.size():
+					if c2[4 * q] > 0.0 or Vector2(v[q].x, v[q].z).length() < 0.80 * wide: continue
+					edge += 1.0; side += float(absf(nr[q].y) < 0.6)
+					if nr[q].y > 0.0: top_ = maxf(top_, v[q].y); low_ = minf(low_, v[q].y)
+				_res("%s level %d edge closes round" % [kind, i], side > 0.12 * edge, "%.0f %% of the rim's points face outward" % (100.0 * side / edge))
+				_res("%s level %d edge stands in folds" % [kind, i], top_ - low_ > (0.0 if fault else 0.38) * wide + (9.0 if fault else 0.0), "%.0f mm from its lowest to its highest, cap %.0f mm wide" % [(top_ - low_) * 1000.0, wide * 2000.0])
+				if i < 2: _res("%s level %d polyps" % [kind, i], arms.size() >= 300, "%d" % arms.size())
 			if SoftLife.KINDS[kind].has("wall"):      # an anemone's wall stands in the shade of its crown, lies in folds, and is hung over by the arms at its margin
 				var cl: PackedColorArray = ar[Mesh.ARRAY_COLOR]; var foot_ := 0.0; var fn := 0; var lip := 0.0; var ln := 0; var wide := 0.0; var rr := []; var hang := 9.0
 				for q in v.size(): if c2[4 * q] <= 0.0: wide = maxf(wide, Vector2(v[q].x, v[q].z).length())
