@@ -37,6 +37,7 @@ func _init(dens := 20.0) -> void:
 	gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 	extra_cull_margin = 16384.0     # the quad is placed in the shader, over the whole screen
 	layers = 1 << 3                 # the eye's own layer (the sea floor map's captures skip it)
+	if QUADS: _make_quads()
 	# the swell's wavenumber from the dispersion relation w^2 = g k tanh(k h) (a few Newton steps)
 	var w := TAU / SWELL_TP
 	_k = w / sqrt(9.81 * DEPTH)
@@ -45,6 +46,40 @@ func _init(dens := 20.0) -> void:
 		var f := 9.81 * _k * th - w * w
 		var df := 9.81 * (th + _k * DEPTH * (1.0 - th * th))
 		_k -= f / df
+
+## 0.4.0 (23 Dec, 60 fps thread): each mote is a small quad of its own (look/marine_snow_quads.gdshader) instead of a search along every pixel's ray; the
+## same motes in the same places. AO_MOTES_QUADS=0, or lever "motes_quads": the full-screen walk. This node keeps the walk's material: what is set on it
+## (WorldRoot, SnowFar read and write it) is handed on.
+static var QUADS := OS.get_environment("AO_MOTES_QUADS") != "0"
+const REACH := 2.5                        # m, the shader's reach_m
+const CELL := 0.25                        # m, MOTE_C
+const HAND_ON := ["density", "size_mm", "focus_m", "snow_k", "fwd_g", "drift", "reach_m"]
+var _quads: MultiMeshInstance3D = null
+
+func _make_quads() -> void:
+	var at := PackedVector3Array(); var n := int(ceil(REACH / CELL))
+	for x in range(-n, n + 1): for y in range(-n, n + 1): for z in range(-n, n + 1):
+		var c := Vector3i(x, y, z); var near := (Vector3(c.abs()) - Vector3.ONE).max(Vector3.ZERO)      # the cell's nearest point, wherever in its own cell the eye is
+		if near.length() * CELL <= REACH: at.append(Vector3(c))
+	var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D
+	var q := QuadMesh.new(); q.size = Vector2(1, 1); mm.mesh = q; mm.instance_count = at.size()
+	for i in at.size(): mm.set_instance_transform(i, Transform3D(Basis.IDENTITY, at[i]))
+	_quads = MultiMeshInstance3D.new(); _quads.name = "Quads"; _quads.multimesh = mm; _quads.top_level = true
+	var m := ShaderMaterial.new(); m.shader = load("res://look/marine_snow_quads.gdshader"); m.render_priority = 1
+	_quads.material_override = m; _quads.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; _quads.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+	_quads.extra_cull_margin = 16384.0; _quads.layers = layers
+	add_child(_quads); set_quads(true)
+
+func set_quads(on: bool) -> void:
+	if on and _quads == null: _make_quads(); return
+	if _quads: _quads.visible = on
+	layers = 0 if on else 1 << 3        # (hidden itself, its quads would be too)
+
+func _hand_on() -> void:
+	if _quads == null or not _quads.visible: return
+	for k in HAND_ON:
+		var v = (material_override as ShaderMaterial).get_shader_parameter(k)
+		if v != null: (_quads.material_override as ShaderMaterial).set_shader_parameter(k, v)
 
 func drift_at(t: float, z: float) -> Vector3:
 	## the water's displacement at time t for an eye z m under the surface (Godot axes, y up)
@@ -70,5 +105,7 @@ func _process(dt: float) -> void:
 	if water and cam:   # the water's own velocity at the eye (mean drift + the waves' orbits + eddies), integrated
 		_drift += water.current(cam.global_position, _t) * dt
 		(material_override as ShaderMaterial).set_shader_parameter("drift", _drift)
+		_hand_on()
 		return
 	(material_override as ShaderMaterial).set_shader_parameter("drift", drift_at(_t, z))
+	_hand_on()

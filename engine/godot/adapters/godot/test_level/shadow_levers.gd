@@ -8,6 +8,11 @@
 ##   mirror            (default on) the second camera whose picture the water's surface mirrors (adapters/godot/sea_mirror.gd); off = the floor map's mirror
 ##   mirror_light      (default on) that picture in coarser levels than the eye's and only as far as the water shows it (fish: in the soft shadows' map too); off = as on 22 Dec
 ##   fish_once         (default on) each fish is drawn once; off = as from 14 to 23 Dec, its coarsest level drawn over it as well (MoverShade._no_cast)
+##   motes_quads       (default on) each drifting speck near the eye is a small quad of its own (adapters/godot/motes.gd); off = every pixel of the screen searches for them
+##   sea_...           (default off; the water thread's questions for the bench) one part of the sea seen from below left out: sea_flat all of its shading, sea_no_slope the
+##                     waves' slopes, sea_no_above the look for things over the water, sea_no_foam, sea_no_shafts the light shafts before it, sea_no_image the reef's
+##                     image in the mirror, sea_one_facet the open mirror at one facet, not four (AO_SEA_PROF's bits, look/sea_under.gdshader)
+##   motes, snow_far   (default on; questions for the bench) the drifting specks round the eye, and the finer ones further off: what each costs
 ##   eye_reef_coarse   (default off; a question for the bench) the eye too sees every coral two levels coarser: are the many small triangles what costs?
 ##   eye_fish_coarse   (default off; the same question) the eye too sees the simple fish of about 100 triangles
 ##   sea_cull          (default on) the sea is not drawn when the picture cannot hold it (SeaSurface.out_of_view); off = always drawn
@@ -24,7 +29,8 @@
 ##                  own default material, so compare against plain_ground for the geometry cost)
 extends RefCounted
 
-const NAMES := ["reef_shadow_copy", "rock_shadow_copy", "shadow_copy_light", "game_steps", "mirror", "mirror_light", "fish_once", "eye_reef_coarse", "eye_fish_coarse", "sea_cull", "lod_by_render", "reef_fine_pick", "sand_levels", "grass_tiers", "nocast_reef", "nocast_floor", "nocast_dress", "proxy_cast", "sun_2split", "sun_40m", "sdfgi_3casc", "terrain_floor"]
+const NAMES := ["reef_shadow_copy", "rock_shadow_copy", "shadow_copy_light", "game_steps", "mirror", "mirror_light", "fish_once", "eye_reef_coarse", "eye_fish_coarse", "motes", "motes_quads", "snow_far", "sea_cull", "lod_by_render", "reef_fine_pick", "sand_levels", "grass_tiers", "nocast_reef", "nocast_floor", "nocast_dress", "proxy_cast", "sun_2split", "sun_40m", "sdfgi_3casc", "terrain_floor"]
+const SEA := {"sea_flat": 1, "sea_no_slope": 4, "sea_no_above": 8, "sea_no_foam": 16, "sea_no_shafts": 2048, "sea_no_image": 4096, "sea_one_facet": 8192}
 static var _on := {}
 static var _terrain: Node3D = null
 const TerrainFloorS := preload("res://adapters/godot/terrain_floor.gd")
@@ -32,12 +38,13 @@ const TerrainFloorS := preload("res://adapters/godot/terrain_floor.gd")
 ## The switches this build can flip: terrain_floor only when the Terrain3D addon is installed (it is not in the repo), so a
 ## switch that cannot change anything is never listed (tests/test_test_level.gd L4).
 static func names() -> Array:
-	return NAMES.filter(func(n): return n != "terrain_floor" or ClassDB.class_exists("Terrain3D"))
+	return NAMES.filter(func(n): return n != "terrain_floor" or ClassDB.class_exists("Terrain3D")) + SEA.keys()
 
 static func is_on(n: String) -> bool:
 	if n == "mirror": return SeaMirror.ON and SeaMirror.SHOW
 	if n == "mirror_light": return SeaMirror.LIGHT
-	return _on.get(n, n in ["reef_shadow_copy", "sand_levels", "grass_tiers", "game_steps", "fish_once"] or (n in ["rock_shadow_copy", "shadow_copy_light"] and ShadowCopy.on) or (n == "sea_cull" and SeaSurface.cull_out) or (n == "lod_by_render" and TestLevel.lod_by_render) or (n == "reef_fine_pick" and ReefCell.fine_pick))   # today's defaults
+	if n == "motes_quads": return Motes.QUADS
+	return _on.get(n, n in ["reef_shadow_copy", "sand_levels", "grass_tiers", "game_steps", "fish_once", "motes", "snow_far"] or (n in ["rock_shadow_copy", "shadow_copy_light"] and ShadowCopy.on) or (n == "sea_cull" and SeaSurface.cull_out) or (n == "lod_by_render" and TestLevel.lod_by_render) or (n == "reef_fine_pick" and ReefCell.fine_pick))   # today's defaults
 
 static func _part_nodes(lvl, part: String) -> Array:
 	var out := []
@@ -54,7 +61,14 @@ static func set_lever(lvl, n: String, on: bool) -> void:
 	if on == is_on(n): return
 	_on[n] = on
 	var wr = lvl.game.world_root
+	if SEA.has(n):
+		var bits := int(OS.get_environment("AO_SEA_PROF"))
+		for k: String in SEA: if _on.get(k, false): bits |= SEA[k]
+		RenderingServer.global_shader_parameter_set("sea_prof", bits); return
 	match n:
+		"motes_quads":
+			Motes.QUADS = on
+			for m: Motes in lvl.find_children("*", "Motes", true, false): m.set_quads(on)
 		"reef_shadow_copy":
 			var reef = lvl.game.lagoon.get_node_or_null("Reef")
 			if reef: reef.set_shadow_copy(on)

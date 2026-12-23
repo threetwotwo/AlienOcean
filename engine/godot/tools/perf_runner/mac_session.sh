@@ -11,6 +11,9 @@
 #   7 fast     Performance, 2 minutes of free swimming
 #   mirror     (only when named; second session) the water's mirror off, and as heavy as on 22 Dec, and the fish drawn twice as until 23 Dec: what each costs,
 #              with the slow and the fast frames apart (the mirror is drawn every second frame)
+#   shade      (only when named; second session) what the sand's and the corals' own shading costs: drawn plain grey, the sand without its texture blend,
+#              without the light net, without ripples (adapters/godot/test_level/cost_probes.gd); and the drifting specks. Says what to rewrite first
+#   sea        (only when named; second session, asked by the water thread) the sea seen from below without one of its parts at a time (AO_SEA_PROF's bits)
 # Usage: GODOT=.../Godot.app/Contents/MacOS/Godot tools/perf_runner/mac_session.sh OUT [step ...]     GARDEN=dir with the garden's files
 #   DRY=1 only says what would run; WINDOWED=1 (rehearsal in the cloud) small windows, two views, short timings
 # A step that fails is named at the end; the others still run. A step already done in OUT (OUT/<step>/DONE) is skipped: run it again to go on.
@@ -32,6 +35,8 @@ parts() { AO_PRESET=quality OUT="$D" bash tools/perf_runner/run_perf.sh --statio
 # cause (after the first session, 23 Dec): every heavy part hidden in turn, coarser mesh levels, and the game's own steps paused
 cause() { AO_PRESET=quality OUT="$D" bash tools/perf_runner/run_perf.sh --stations $ST --only $O3 --ab-rounds $R5 "${T[@]}" --details 2,4 --part-times $NP --toggles game_steps; }
 mirror() { AO_PRESET=quality OUT="$D" bash tools/perf_runner/run_perf.sh --stations $ST --only ${O2:-start,keyframe_view,garden_close} --ab-rounds 3 "${T[@]}" --toggles mirror,mirror_light,fish_once,eye_reef_coarse,eye_fish_coarse; }
+shade() { AO_PRESET=quality OUT="$D" bash tools/perf_runner/run_perf.sh --stations $ST --only ${O2:-start,keyframe_view,garden_close} --ab-rounds 3 "${T[@]}" --toggles plain_ground,ground_noblend,ground_nonet,ground_noripple,plain_seabed,motes,motes_quads,snow_far; }
+sea() { AO_PRESET=quality OUT="$D" bash tools/perf_runner/run_perf.sh --stations $ST --only ${O2:-start,keyframe_view,garden_close,open_ocean_level} --ab-rounds 3 "${T[@]}" --toggles sea_flat,sea_no_slope,sea_no_above,sea_no_foam,sea_no_shafts,sea_no_image,sea_one_facet; }
 passes() { AO_PRESET=quality OUT="$D" DRIVER=vulkan bash tools/perf_runner/run_perf.sh --stations $ST --no-toggles --only start,keyframe_view,garden_close,open_ocean_level "${T[@]}"; }
 garden() {
   [ -n "$GARDEN" ] && [ -f "$GARDEN/pack/scene.json" ] || { echo "no garden files"; return 1; }
