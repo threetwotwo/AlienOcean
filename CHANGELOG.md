@@ -20,6 +20,15 @@ day the milestone was reached.
 - garden_time.gd counts a part's triangles over two frames: the mirror is drawn in every second one, and a single frame gave parts up to .8 M triangles too many or too few.
 - Untimed: the gain in milliseconds waits for the next Mac session.
 
+
+## Faces with a reason (23 Dec, faces thread)
+- `engine/godot/fish/acting.gd` 0.1.0: what a fish feels and why, on the whole animal. Six moods (calm, curious, wary, threat, content, sleepy) and short acts (one eye brought to bear, look back, notice, cough, flick, bolt, shake), ported from the acting layer of 9 Nov 2026 (`plans/handover/fish_acting_v10.tar.gz`, v10); its flick and notice wait for a caller, its style dial is set at 0.6.
+- `head.show(i, reason, strength, toward)` with nine reasons: food, strike, her, rival, fright, rest, effort, ask, clean; `head.calm(i)` lets go. A second reason is refused while the first is felt, a fright never is. Moods come over a fish by a spring, nothing jumps.
+- A mood moves mouth, gill covers, breath, eyes (where they tend, how far they roam, how often they jump), side fins, the back, belly and tail fins (`unpaired`) and turns the body (`mood.body`). At most 12 fish of a school feel something at a time, only those at the near level.
+- The body acts too: it curves into a turn and out of it, coils away and kicks in a fright, jerks as the jaws clack at a rival, breathes out long as it settles; a fish hanging still rocks to and fro as its side fins row. The eye goes first. A pupil slides a third further (`EYE_GAZE` 0.095).
+- In a school: a fish within 1.2 m turns an eye on her now and then, each on its own clock; a startled one stays on guard for some seconds. A calm fish no longer pulls curious faces at nothing.
+- Test S44. Film tool: `fish_bite.gd` takes `feel.her=1` and the other reasons.
+
 ## Slow gradients no longer come out in steps (23 Dec, "Perfect the lagoon water and light")
 - Found by the audit of the Unreal to Godot move: Unreal spreads the rounding to 8 bits over neighbouring pixels by default, Godot does not, and it had never been switched on. Measured on the game's own water (tools/look_box.gd): at
   night 23 to 33 % of the picture lay in flat plates of one single level (13 pixels and more) with hard edges between them, now none, at full size and enlarged from .67 (FSR 1). By day the steps are 2 to 3 pixels and one level high:
