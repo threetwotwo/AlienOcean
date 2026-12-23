@@ -4,6 +4,10 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## The garden key frame: 6 m of water, the snapper's own eye (23 Dec, key frame thread)
+- Blind judges missed the water's surface overhead: at 9 m it is seen through 20 m of water. At 6 m the game's own rippled surface shows; the reef's crest stays half a metre under it. world_dress/garden_keyframe.json depth 9 -> 6.
+- tools/keyframe_fish.py: the maker's newest snapper in the picture's poses (36 pieces), each eye with the frame its dome is drawn from; tools/keyframe_stage.gd gives those eyes the dome and its mirrored light, as in a school.
+
 ## The grey veil is off the garden, and large calm ripples stand over it (23 Dec, "Perfect the lagoon water and light")
 - Blind round 9 was a draw. Both judges named the same two faults on ours: "a grey-teal veil over the whole picture" and no visible surface overhead.
 - The veil: a table of brightness by distance beside Blender's picture showed our darkest shade 6 to 7 L* too light within 3 m of the eye, just what the haze of those first metres adds. "clear" (AO_CLEAR_M), metres: a level may ask that all its haze comes in with distance from the eye, as the lagoon's silt already did. An art choice, labelled so: water does not know where the eye is. Test: tests/test_clear_near.gd (a black board 2 m away goes from L* 29 to 11, the open water stays within 5).
@@ -61,7 +65,6 @@ Gary: "Real fish skin has layers ... multitude of colors, reeling vein work and 
 - core/m31_school/school_sim.gd: fish of one grid cell share their list of fish round them, fish that can change nothing are turned away on one comparison, the startle test runs only in steps where somebody startles, and a step's random numbers are drawn as whole arrays (school_rng.gd). 300 fish: 14.4 to 8.5 ms on the cloud processor; 120 fish: 5.1 to 3.5.
 - Same numbers to the last bit: positions, headings, speeds, startles and neighbours of three schools over 300 steps, with a girl, a predator, an observer and a rider passing, hash to the same value before and after.
 - Why: below 30 frames a second the frame waits for the school's step. On the Mac the picture itself is still the slower part, so frames do not get faster from this alone.
-
 
 ## A level names its light: the sunny garden, its film and its true shade (23 Dec, "Perfect the lagoon water and light")
 - Gary on the garden key frame in Godot: "Now godot looks reddish", "Color grading. Ensure the best version, balanced, and visible." Three causes. The sun's warm tint was laid on a sun already yellower than the locked picture's. Godot's AgX curve with colour strength 1.45 after it makes lit colours loud. And the light in shade took its colour from the sky straight up, deep blue, for the whole sky.
