@@ -87,13 +87,13 @@ static func build(parent: Node3D, rec: Dictionary, surface_y: float) -> Dictiona
 				covers.append(Vector3(lerpf(float(k[0]), x, 0.55), foot + float(k[3]) * 0.55, lerpf(-float(k[1]), z, 0.55)))
 			elif c.kind in ["glow", "rest"]:      # at: [x, y, z]; a glow hides where it is, a sleeper swims off along `away`
 				var q := world(a, surface_y); homes.append(q); var aw: Array = c.get("away", [0, 0, 0]); covers.append(q + Vector3(float(aw[0]), float(aw[2]), -float(aw[1])))
-			elif c.kind == "roof":                # at: [x, y, z], hiding = pressed up into the dark, off to one side
-				var q := world(a, surface_y); homes.append(q); covers.append(q + Vector3(0.9 * sin(x * 7.0), 0.45, 0.9 * cos(y_ * 7.0)))
+			elif c.kind == "roof":                # at: [x, y, z], hiding = pressed up into the dark, off to one side, or gone along `away`
+				var q := world(a, surface_y); homes.append(q); var hd: Array = c.get("away", []); covers.append(q + (Vector3(float(hd[0]), float(hd[2]), -float(hd[1])) if hd.size() == 3 else Vector3(0.9 * sin(x * 7.0), 0.45, 0.9 * cos(y_ * 7.0))))
 			else:
 				var p := Vector3(x, float(a[2]) + surface_y if a.size() > 2 else height.call(x, z), z); homes.append(p); covers.append(p)
 		var n = Colony.new()
 		var fd := deg_to_rad(float(c.get("flow_deg", 90.0)))      # compass: where the water comes from
-		n.setup(c.kind, homes, covers, int(c.get("seed", 1)), {"species": c.species, "label": c.label, "size": float(c.get("size", 0.7)), "flow": Vector3(sin(fd), 0, -cos(fd)), "tint": c.get("tint", []), "dim": c.get("dim", 0.06), "late": c.get("late", 0.0), "throw": c.get("throw", 0.0), "doing": c.get("doing", "feeding"), "second": c.get("second", ""), "params": c.get("params", {}).merged({"bed_lux": float(bl[c.kind])}) if bl.has(c.kind) else c.get("params", {})})
+		n.setup(c.kind, homes, covers, int(c.get("seed", 1)), {"species": c.species, "label": c.label, "fish": c.get("fish", {}), "size": float(c.get("size", 0.7)), "flow": Vector3(sin(fd), 0, -cos(fd)), "tint": c.get("tint", []), "dim": c.get("dim", 0.06), "late": c.get("late", 0.0), "throw": c.get("throw", 0.0), "doing": c.get("doing", "feeding"), "second": c.get("second", ""), "params": c.get("params", {}).merged({"bed_lux": float(bl[c.kind])}) if bl.has(c.kind) else c.get("params", {})})
 		parent.add_child(n); out.plugs.append(n)
 	var nth := 0
 	for v in rec.get("visitors", []):
@@ -120,6 +120,8 @@ static func build(parent: Node3D, rec: Dictionary, surface_y: float) -> Dictiona
 	if rec.has("bloom"):
 		var n = load("res://blockout/blockout_bloom.gd").new(); n.setup(rec.bloom, surface_y, out.forest); parent.add_child(n); out.plugs.append(n)
 		if young != null: young.eggs = n.bloom
+	if rec.has("round"):                         # a small group on a round of its own (blockout_round.gd)
+		var n = load("res://blockout/blockout_round.gd").new(); n.setup(rec.round, surface_y); parent.add_child(n); out.plugs.append(n)
 	if rec.has("lamps"):
 		var n = load("res://blockout/blockout_lamps.gd").new(); n.setup(rec.lamps, surface_y); parent.add_child(n); out.plugs.append(n)
 	for q in rec.get("schools", []):
