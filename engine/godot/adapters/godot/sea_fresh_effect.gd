@@ -5,9 +5,9 @@ extends CompositorEffect
 static var ON := OS.get_environment("AO_SEA_FRESH") != "0"
 ## FSR 2 takes the water's drawn points a little beside each other every frame, so a surface that is all newest frame trembles: how much of the newest frame it keeps there (its reactive value)
 static var FSR2_SHARE := float(OS.get_environment("AO_SEA_FRESH_SHARE")) if OS.get_environment("AO_SEA_FRESH_SHARE") != "" else 0.6
-## One look a drawn pixel shows waves down to about this part of its size without breaking them into dashes; finer ones are averaged in the shader (look/sea_waves.gdshaderinc sea_px). Tried
-## against a picture drawn in full: at 0.42 crisper, and half of what was drawn was wrong; at 1 the ripples went soft. AO_SEA_PX = another
-static var FINEST := float(OS.get_environment("AO_SEA_PX")) if OS.get_environment("AO_SEA_PX") != "" else 0.7
+## How much of a drawn pixel one read of the waves covers (look/sea_waves.gdshaderinc sea_px); finer waves are averaged in the shader, not broken into dashes. Drawn at 0.42 of 2704 x 1696 and
+## enlarged (24 Dec): 0.42 = hard little steps, 0.7 = busy thin lines, 1.5 = the broad calm ripples of the picture Gary picked, clean and without TAA's smear; 2.2 loses the far ones. AO_SEA_PX = another
+static var FINEST := float(OS.get_environment("AO_SEA_PX")) if OS.get_environment("AO_SEA_PX") != "" else 1.5
 static var _said := Vector2(-1.0, -1.0)
 var rd: RenderingDevice
 var shader: RID

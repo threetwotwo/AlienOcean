@@ -1,0 +1,4 @@
+{"what": "The calm garden 9 m down: Gary's approved picture of big calm shapes (24 Dec 2026, plans/look/dream_dec22/keyframes/garden_big_shapes.jpg). Warm sun on the near sand, clear deep blue between fish and hand, the far hill one paler blue form, the surface calm and crisp, shafts nearly off. Any level 9 m deep wears it with \"light\": \"calm_garden\".",
+ "sun": {"base": 1.1, "waves": 0.2, "wave_m": 3.5, "haze": 0.15},
+ "water": {"cdom": 0.018, "silt": 1.3, "clear": 4.0, "eye": 0.95, "glow": 1.4, "red": 0.6, "ev": 0.32, "warmth": 0.0, "bounce": 0.0, "whole_sky": 1.0, "fill": 0.7, "film": 1.0, "film_ev": 0.0, "film_strength": 1.0, "film_blue": 1.03,
+  "sand": 1.3, "sand_slope": 1.0, "net": 0.9, "net_to": 24.0, "motes_far": 3.0, "veil": 0.0, "wind": 2.5, "fetch": 150.0, "slick": 8.0, "ripple": 0.02, "own": 1.0}}
