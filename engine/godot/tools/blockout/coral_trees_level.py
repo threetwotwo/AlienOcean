@@ -49,9 +49,34 @@ rows=[]; r2=lambda v:round(float(v),2)
 for x,y,n,a,r in G: rows.append([n,[x,y,r2(sand(x,y)[0]-.05)],1,a,0,n]); raw(SRC+'/gi/n_%s.npz'%n,[n]); raw(SRC+'/gi/c_%s.npz'%n,[n+'_shade',n+'_col'])
 for k,(x,y,n,s_,a) in enumerate(trees): rows.append([n,[r2(x),r2(y),r2(sand(x,y)[0]-.1*s_-.1)],round(s_,3),round(a,1),int(rng.integers(0,6)),''])
 for n in sorted({t[2] for t in trees}): raw(SRC+'/wood/%s.npz'%n,[n]); raw(SRC+'/wood/c%s.npz'%n[1:],[n+'_shade',n+'_col'])
+raw(SRC+'/gi/n_sapling.npz',['sapling']); SAP=(-7.1,5.9)      # in the lit sand, a stride from the stump
+# ---- what lives on the feet: small corals of the reef library in families of one kind and colour, on old wood and between the roots, thick at the giants, thin elsewhere; never in a door, a den or on her way
+LIB=json.load(open(os.path.join(HERE,'assets','world','reef','lib_kit','library.json')))['meshes']; HAVE={f.rsplit('_l',1)[0] for f in os.listdir(os.path.join(HERE,'assets','world','reef','lib_kit','meshes'))}; BY={}
+for k_,e in LIB.items():
+    if k_ in HAVE and k_.endswith(('_v0','_v1')) and len([q for q in BY.get((e['kind'],e['tilt']),[]) if q[0].split('_v')[0]==k_.split('_v')[0]])<1: BY.setdefault((e['kind'],e['tilt']),[]).append((k_,e['D'],e['H']))
+KINDS=[('leather',(6,14,3)),('fan',(11,10,3)),('finger',(3,6,14)),('staghorn',(4,2,11)),('wall_plates',(3,14,11)),('brain',(8,6,7)),('boulder',(6,7,4)),('table',(4,2,3))]; life=[]; lr=np.random.default_rng(77)
+def feet(npz,x,y,z,s_,a,n_fam,homes=()):
+    d=np.load(npz); V,F=d['V'],d['F']; T=V[F]; c=T.mean(1); keep=(c[:,1]*s_<3.4)&(c[:,1]*s_>.12)&(d['live'][F].max(1)<.05); T=T[keep]; c=c[keep]; nn=np.cross(T[:,1]-T[:,0],T[:,2]-T[:,0]); ar=np.linalg.norm(nn,axis=1)+1e-12; nn/=ar[:,None]
+    for h_ in homes: far=np.linalg.norm(c-np.array(h_,float),axis=1)>1.9; c,nn,ar=c[far],nn[far],ar[far]
+    cc,q=math.cos(math.radians(a)),math.sin(math.radians(a)); W=np.c_[x+s_*(cc*c[:,0]+q*c[:,2]),y+s_*(q*c[:,0]-cc*c[:,2]),z+s_*c[:,1]]; N_=np.c_[cc*nn[:,0]+q*nn[:,2],q*nn[:,0]-cc*nn[:,2],nn[:,1]]; up=W[:,2]-sand(W[:,0],W[:,1]); ok=(up>.05)&(N_[:,2]>-.15); W,N_,up,ar=W[ok],N_[ok],up[ok],ar[ok]
+    if len(W)<50: return
+    low=np.flatnonzero(up<.7); g_=W[lr.choice(low,1500)].copy() if len(low) else W[:0].copy(); th=lr.uniform(0,6.283,len(g_)); g_[:,:2]+=np.c_[np.cos(th),np.sin(th)]*lr.uniform(.25,1.7,len(g_))[:,None]; g_[:,2]=sand(g_[:,0],g_[:,1])      # and the sand between the roots
+    W=np.r_[W,g_]; N_=np.r_[N_,np.tile([0.,0.,1.],(len(g_),1))]; up=np.r_[up,np.zeros(len(g_))]; ar=np.r_[ar,np.full(len(g_),.6*ar.sum()/max(len(g_),1))]
+    p_=ar*np.exp(-up/1.3)*(.35+N_[:,2].clip(0)); p_/=p_.sum(); t_=cKDTree(W); mine=[]
+    for _ in range(n_fam):
+        i=lr.choice(len(W),p=p_); kd,tones=KINDS[lr.integers(len(KINDS))] if N_[i,2]>.6 else (KINDS[1],KINDS[4])[lr.integers(2)]; tone=int(tones[lr.integers(3)]); near_=t_.query_ball_point(W[i],lr.uniform(1.2,2.6)); big=lr.integers(5,16)
+        for j in lr.permutation(near_)[:140]:
+            if sum(m[3]==i for m in mine)>=big: break
+            if kd not in ('fan','wall_plates') and N_[j,2]<.45: continue      # heads and bushes sit on ledges; only fans and plates hold on a wall
+            t=0 if N_[j,2]>.86 else 45 if N_[j,2]>.38 else 90; L_=BY.get((kd,t)) or BY.get((kd,45)); size=min(max(float(np.exp(lr.normal(-.45,.5))),.22),1.7); L_=sorted(L_,key=lambda q:abs(math.log(size/q[1])))[:2]; k_,D,H_=L_[lr.integers(len(L_))]; size=min(size,1.6*D)      # drawn width, m
+            if any(np.hypot(*(W[j]-m[0])[:2])+abs(W[j][2]-m[0][2])*.5<.40*(size+m[1]) for m in mine) or trail.query(W[j][:2])[0]<1.2+.5*size: continue
+            mine.append((W[j],size,k_,i)); life.append([k_,[round(float(v),2) for v in W[j]-.02*N_[j]],[round(float(v),2) for v in N_[j]],round(size/D,3),tone,round(float(lr.uniform(.85,1.12)),2)])
+for x,y,n,a,r in G: feet(SRC+'/gi/n_%s.npz'%n,x,y,float(sand(x,y)[0])-.05,1,a,{'grandmother':46,'sisters':28,'fallen':30,'tiptoe':18}[n],[v for v in json.load(open(SRC+'/grown/coral_tree_%s.json'%n))['homes'].values()])
+for x,y,n,s_,a in trees: feet(SRC+'/wood/%s.npz'%n,x,y,float(sand(x,y)[0])-.1*s_-.1,s_,a,int(lr.integers(1,4)) if s_*SHAPE[n][0]<7 else int(lr.integers(4,11)))
+print('small corals at the feet:',len(life))
 crowns=[[x,y,r2(sand(x,y)[0]+(9 if r>9 else 7))] for x,y,r in C if r>6.5]
 OUT=os.path.join(HERE,'sandboxes','coral_trees'); os.makedirs(OUT,exist_ok=True); cave=dict(p['cave'])
 json.dump({"schema":"sandbox-profile/1","level":"kit-level/1","id":"coral_trees","base":"res://sandboxes/grey_trees/profile.json","light":"coral_trees","note":"The coral trees as a real place: four giants and a forest round them, real sand. Written by tools/blockout/coral_trees_level.py; edit that, not this.",
   "skins":{"ground":"sand","wall.b64":"rock","stump.b64":"tree"},"shapes":[s_ for s_ in p['shapes'] if not s_[1]['file'].startswith('trees_')],
-  "trunks":[[r_[1][0],r_[1][1],round(r_[1][2]+3,2)] for r_ in rows],"forest":{"dir":"res://assets/world/coral_trees","trees":rows,"crowns":crowns}},open(OUT+'/profile.json','w'),separators=(',',':'))
+  "trunks":[[r_[1][0],r_[1][1],round(r_[1][2]+3,2)] for r_ in rows],"forest":{"dir":"res://assets/world/coral_trees","trees":rows,"crowns":crowns,"life":life,"sapling":["sapling",[*SAP,r2(sand(*SAP)[0])]]}},open(OUT+'/profile.json','w'),separators=(',',':'))
 print('level written:',len(rows),'trees,',len(crowns),'crowns that light the sand')

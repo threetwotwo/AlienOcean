@@ -5,6 +5,8 @@
 ##   T4 a level's stronger sun ("base") is a stronger light back up from the sand, by just as much (23 Dec: only the sunlit side grew, shade stayed grey)
 ##   T5 a level's own sea ("wind", "fetch", "slick") reaches the waves and the currents under them, and leaves with the level
 ##   T6 a deep level's own "neutral" depth holds while it stands, and leaves with it (23 Dec, the coral trees at 20 m)
+##   T7 every surface that takes the reef's shade (ao_reef) also takes the light its own branches and folds throw at it (ao_own, a level's "own"), or one thing in the garden is greyer than the next
+##   T8 a level's "turn" (how the place lies under the sun's path) turns the sun in its water by just that much, and leaves with it (23 Dec: the garden lay with its left reef in its own shade)
 extends SceneTree
 
 var bad := 0
@@ -46,6 +48,20 @@ func _bounce(level: Node) -> void:
 	WorldRoot.set_light({"water": {"neutral": 20.0}}, Transform3D.IDENTITY, level); wr.apply(-1.0); nz.append(WorldRoot.light_neutral_z)
 	WorldRoot.drop_level_water(level); wr.apply(-1.0); nz.append(WorldRoot.light_neutral_z)
 	_say("T6 the light stays neutral down to %s m before, with and after the level" % [nz], nz[1] == 20.0 and nz[0] == nz[2] and nz[0] != 20.0)
+	var without := []; var n := 0
+	for f in DirAccess.get_files_at("res://look"):
+		if f.get_extension() != "gdshader": continue
+		var code := FileAccess.get_file_as_string("res://look/" + f)
+		if not code.contains("ao_reef("): continue
+		n += 1
+		if not code.contains("ao_own("): without.append(f)
+	_say("T7 %d surfaces take the reef's shade, without their own light: %s" % [n, without], n > 3 and without.is_empty())
+	var az := []; wr.hours = 15.0
+	for turn in [-1.0, 40.0, 70.0, -1.0]:
+		if turn >= 0.0: SunMap.set_level({"turn": turn, "waves": 0.1}, Transform3D.IDENTITY, level)
+		wr.apply(-1.0); az.append(rad_to_deg(atan2(wr._sun_w.z, wr._sun_w.x))); SunMap.drop_level(level)
+	var moved := absf(wrapf(az[2] - az[1], -180.0, 180.0))
+	_say("T8 the sun in the water stands at %.1f degrees, turned by 40 and 70: %.1f and %.1f (%.1f apart), after it %.1f" % [az[0], az[1], az[2], moved, az[3]], absf(moved - 30.0) < 0.5 and absf(az[3] - az[0]) < 0.01)
 	level.free(); quit(1 if bad else 0)
 
 func _say(what: String, ok: bool) -> void:
