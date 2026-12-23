@@ -16,6 +16,7 @@ WALL = 1.9                                        # m of rock left between the h
 SUN = (.155, .189)                                # how far the light moves east and north on each metre down (11:00)
 O = np.array([-32., -25., -20.]); N = (124, 106, 100)
 ROOM = (-12.0, 11.0, 16.0, 13.5, -13.0, -2.2)     # the room under the sand: middle x, y, half widths, floor, crown of its vault
+REST = (15.0, 38.0, .56, -9.0)                    # the broad ledge along the east wall: middle and half width in degrees from the room's middle, where it begins (share of the way to the wall), its top
 LAMP = (-18.0, 11.0, 8.5)                         # the hollow pillar
 STAR = (-17.5, 9.5, 1.6)                          # the one hole in its top: x, y, radius
 DOOR = [((6.2, -4.5, 3.0), 2.5), ((.5, -1.8, 2.6), 2.3), ((-3.0, 1.2, -1.6), 2.2), ((-6.5, 4.5, -6.0), 3.0)]      # in the tall gate, in the face of its west pillar: level, then down through the edge of the vault
@@ -57,6 +58,9 @@ def main():
     # ---- the hall ------------------------------------------------------------------------------------------------------------------------------
     cx, cy, rx, ry, zf, zc = ROOM; e = np.hypot((X - cx) / rx, (Y - cy) / ry) + noise(N, 9, 3) * .035; wave = noise(N, 6, 5)
     room = np.minimum(np.minimum(zc - 4.6 * e ** 2 + wave * .25 - Z, Z - (zf + 2.6 * np.clip(e - .45, 0, 1) ** 2 * 3)), (1 - e) * ry)
+    # a ledge to stay on, 4 m over the floor: the light, its pale place, the turtle's round and the pillar are all before her, a wall behind her (critic round 6: "the longest rest offers only a slope")
+    step = lambda v, a, b: np.clip((v - a) / (b - a), 0, 1) ** 2 * (3 - 2 * np.clip((v - a) / (b - a), 0, 1)); q = np.abs(np.degrees(np.arctan2((Y - cy) / ry, (X - cx) / rx)) - REST[0]) + noise(N, 7, 22) * 5
+    shelf = REST[3] - (REST[3] - zf + .4) * np.maximum(1 - step(e + noise(N, 6, 23) * .04, REST[2] - .08, REST[2] + .08), step(q, REST[1] - 14, REST[1] + 26)) + noise(N, 5, 21) * .15 - Z; room = -smax(-room, shelf * .8, .8)
     lamp = np.minimum(np.minimum(SX - WALL, LAMP[2] - np.hypot(X - LAMP[0], Y - LAMP[1])), Z + 9); hall = smax(room, lamp, 1.4)
     rough = noise(N, 5, 8) * .22 - noise(N, 11, 9) * .22                                             # doors worn by water, not drilled
     for D in (DOOR, BACK):
@@ -106,12 +110,12 @@ def main():
     V = np.vstack([ring(6.0, zf - .6), ring(4.6, zf + .55), ring(2.0, zf + .62), [[SEAT[0] - .4, SEAT[1] - .6, zf + .63]]]); F = [(b * 40 + k, b * 40 + (k + 1) % 40, b * 40 + 40 + k) for b in (0, 1) for k in range(40)] + [(b * 40 + (k + 1) % 40, b * 40 + 40 + (k + 1) % 40, b * 40 + 40 + k) for b in (0, 1) for k in range(40)] + [(80 + k, 80 + (k + 1) % 40, 120) for k in range(40)]
     F = np.array(F); nv = normals(V, F); print("seat", write_rock([(V + up, nv if nv[-1, 2] > 0 else -nv, F)], os.path.join(out, "seat.b64"), MID))
     prof = {"schema": "sandbox-profile/1", "level": "kit-level/1", "id": "grey_hollow_cathedral", "hour": 11.0, "roofed": True,
-            "cave": {"dark": .05, "clear": .3, "pools": [{"at": l(SEAT[0], SEAT[1], zf + 1.4), "r": 3.4, "k": 1.5, "reach": 30, "fill": .10, "fill_m": 20}, {"at": l(*ray(6.0)), "r": 1.8, "k": .6, "reach": 13, "fill": .16, "fill_m": 9}, {"at": l(3.5, -3.2, 2), "r": 2.6, "k": .5, "reach": 14, "fill": .30, "fill_m": 12}, {"at": l(*BACK[0][0]), "r": 1.6, "k": .5, "reach": 9, "fill": .52, "fill_m": 11}], "shafts": shafts},
+            "cave": {"dark": .05, "clear": .3, "pools": [{"at": l(SEAT[0], SEAT[1], zf + 1.4), "r": 3.4, "k": 1.5, "reach": 30, "fill": .10, "fill_m": 20}, {"at": l(*ray(6.0)), "r": 1.8, "k": .6, "reach": 13, "fill": .16, "fill_m": 9}, {"at": l(-.6, -1.0, 1.6), "r": 2.0, "k": .5, "reach": 12, "fill": .38, "fill_m": 14}, {"at": l(*BACK[0][0]), "r": 1.6, "k": .9, "reach": 9, "fill": .52, "fill_m": 11}], "shafts": shafts},
             "note": "Gary's own sculpt with a hall inside. Built by tools/blockout/hollow_cathedral_level.py; edit that, not this.", "map_middle": list(MID),
             "ground": {"file": "ground.b64", "nx": nx, "ny": ny, "x0": x0, "y0": y0, "cell": 1.0}, "spawn": {"at": l(-24, -34, 9), "yaw": 38},
             "shapes": [["rock", {"file": "sculpt.b64"}, [0, 0, 0], 0], ["rock", {"file": "hall.b64"}, [0, 0, 0], 0], ["rock", {"file": "sill.b64"}, [0, 0, 0], 0], ["rock", {"file": "seat.b64", "pale": True}, [0, 0, 0], 0]], "colonies": C, "items": [],
             "visitors": [{"species": "turtle", "label": "Green turtle", "on_way": "coming down through the light", "doing": "circling through the light", "second": "resting at the edge of the light", "scale": 1.2, "route": circ, "station": 4, "start_m": 0.0, "params": {"notice_m": 12, "trust_s": 16, "stay_s": .2, "away_s": 6, "cruise": .8}}], "schools": [],
-            "rooms": {"door": l(*DOOR[1][0]), "room": l(cx, cy, -8), "seat": l(*SEAT), "back door": l(*BACK[1][0])}, "stars": [l(*q[:3]) + [round(q[3], 2)] for q in ST]}
+            "rooms": {"door": l(*DOOR[1][0]), "room": l(cx, cy, -8), "seat": l(*SEAT), "ledge": l(1.5, 14.0, REST[3]), "back door": l(*BACK[1][0])}, "stars": [l(*q[:3]) + [round(q[3], 2)] for q in ST]}
     json.dump(prof, open(os.path.join(out, "profile.json"), "w"), separators=(",", ":"))
     fig = os.environ.get("AO_SECTION")
     if fig:                                        # a section and three plans, to look at
