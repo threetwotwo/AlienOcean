@@ -7366,6 +7366,41 @@
    "built_by": "tools/reef/kit/hero_fan.py + hero_export.py (hero corals, 22 Dec 2026)"
   },
   {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_c_coral_v211.glb",
+   "md5": "59f2d4ad127804bcfa0ab64de2aa772a",
+   "bytes": 698800,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "kf_fan_c_red_v210 (tools/reef/kit/hero_fan.py + hero_export.py) in the way \"coral\" of hero_fan.WAYS: same shape, paint only (reef thread, 23 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_c_coral_v211_l1.glb",
+   "md5": "c08160c4375e8b423208ebbe7a1ceb83",
+   "bytes": 192876,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "kf_fan_c_red_v210 (tools/reef/kit/hero_fan.py + hero_export.py) in the way \"coral\" of hero_fan.WAYS: same shape, paint only (reef thread, 23 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_c_coral_v211_l2.glb",
+   "md5": "e6ac689c8e60fba52173ceb11c50fe65",
+   "bytes": 132720,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "kf_fan_c_red_v210 (tools/reef/kit/hero_fan.py + hero_export.py) in the way \"coral\" of hero_fan.WAYS: same shape, paint only (reef thread, 23 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_c_coral_v211_l3.glb",
+   "md5": "d31a06aff249e1448a6344413a2b55a9",
+   "bytes": 32580,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "kf_fan_c_red_v210 (tools/reef/kit/hero_fan.py + hero_export.py) in the way \"coral\" of hero_fan.WAYS: same shape, paint only (reef thread, 23 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_c_coral_v211_l4.glb",
+   "md5": "7c88dc2398fbb91ae5cd4b925383210f",
+   "bytes": 16412,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "kf_fan_c_red_v210 (tools/reef/kit/hero_fan.py + hero_export.py) in the way \"coral\" of hero_fan.WAYS: same shape, paint only (reef thread, 23 Dec 2026)"
+  },
+  {
    "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_garden_m1.glb",
    "md5": "8b129a1110eac9b47e67636721f19e9e",
    "bytes": 1230920,

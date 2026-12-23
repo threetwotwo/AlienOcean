@@ -6,7 +6,7 @@ day the milestone was reached.
 
 ## Reef v120: settled on the new sand and the lowered rocks, newer hero corals (23 Dec, reef thread)
 - One change with the floor thread's sand (pack v098_l051_lowered) and the rock thread's lowered rocks (outer H2, S24d). New tool engine/godot/tools/reef/settle_rows.gd: a grown reef follows sand or rocks that moved up or down without being grown again. 518 corals rode a rock, 146 rose with the sand, 65 of 10,705 went. 10,410 corals in the game (10,528 before).
-- world_dress/lagoon_v8.json: kf_fan_c_red_v210 for the two orange fans, kf_staghorn_b_iris_v209 and kf_table_b_lilac_v209 for their older versions (hero corals thread, PR 496). Same places and sizes.
+- world_dress/lagoon_v8.json: kf_fan_c_coral_v211 for the two orange fans (the red fan of PR 496 in a new coral-red way: its deep red is made for the garden's 6 m of water and went flat and neon in the lagoon's 1 to 2 m), kf_staghorn_b_iris_v209 and kf_table_b_lilac_v209 for their older versions (hero corals thread, PR 496). Same places and sizes.
 - coral_kit.py soft(): the holdfast wears the tone's deepest shade and pales over one foot radius. It was pale right down to the rock, so under a ledge its rim read as a sawn-off stump. Library lib_garden8 supersedes lib_garden7, cells store cells_lagoon_v8_v120 supersedes _v119.
 
 ## Lagoon floor: sand settles over the rocks' flat toes (23 Dec, floor thread)
