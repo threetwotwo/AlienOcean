@@ -4,6 +4,12 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Reef: tube sponges with lips, soft corals of florets (23 Dec, reef thread)
+- tools/reef/kit/coral_kit.py: a tube's wall swells, narrows and carries soft ribs, its mouth has a rolled lip a little askew; a soft coral is clouds of small round florets on slimmer stems (after the locked garden picture); every small coral's tone wanders in soft patches along its paint ramp (`MOTTLE`).
+- Polyp relief on branches, fingers and plates is full to 1.4 m, was 0.9 (kit_export.py CUPS). Far levels of soft trees may lie further off their fine skin, because the florets live in the normals (kit_library.py ROUGH).
+- The same 12,787 places in the level (rows garden_v115/grow_n5.json); library lib_garden5, cells v116.
+- Supersedes: store reef/cells_lagoon_v8_v115, reef/lib_garden4.tar.
+
 ## Reef: larger families from afar, rounder soft corals, lighter near shadows (23 Dec, reef thread)
 - Rock seen from more than 5 m (the arch, the far wall): gaps are closed from the edge of the family beside them and a colony there has a least width, so no lone specks that read as dirt (tools/reef/garden_reef.py 0.2.0: `speck`, `speck_from`, `touch`, `near_g`). 12,789 corals, was 17,191.
 - Kit lib_garden4: soft corals have round heads, pale tips and deep stems; ochre tiers have a warmer foot; four new colours (petal, mauve, salmon, grape) and tools/reef/kit/drift.py, which sorts a soft coral bed into drifts of neighbouring tones. A far level never has more than 3/4 of the triangles of the level before it.
