@@ -1127,10 +1127,11 @@ class Form:
         from a section's centre. In a section the skin's half-width z(y) is met once by the rays from the centre (c, 0) as long as
         z - (y - c) z' > 0 all along it. The roll adds its height A times its own shape s(y) to z (the shape with the upper jaw's
         and the roof's run-outs in it), so A may be as large as the least of (z - (y - c) z') / -(s - (y - c) s') where the
-        shape's term is negative: measured on ROLL_SECTIONS sections through the whole roll, on the swelling without the roll."""
+        shape's term is negative: measured on ROLL_SECTIONS sections through the whole roll, on the swelling without the roll and
+        without the brow's sheet, which is laid over the finished orbit (_brow_table)."""
         O = self._orb
         if O is None or O.get('D') is None: return 0.0
-        er = self.er; reach = 2 * self.orbit_margin() - 1; keep = O.get('roll', 0.0); best = np.inf; A0 = 1e-3 * er
+        er = self.er; reach = 2 * self.orbit_margin() - 1; keep = O.get('roll', 0.0); brow, self._brow = self._brow, None; best = np.inf; A0 = 1e-3 * er
         try:
             for off in np.linspace(-0.97, 0.97, ROLL_SECTIONS) * reach:
                 x = self.ex + off * er
@@ -1142,7 +1143,7 @@ class Form:
                 G, Gs = z - (y - c) * np.gradient(z, y), s - (y - c) * np.gradient(s, y); k = Gs < -1e-9
                 if k.any(): best = min(best, float((np.maximum(G[k], 0.0) / -Gs[k]).min()))
         finally:
-            O['roll'] = keep
+            O['roll'] = keep; self._brow = brow
         return ROLL_RAY * best
 
     def eye_axis(self, sg=1):
