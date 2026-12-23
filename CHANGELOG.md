@@ -8,6 +8,13 @@ day the milestone was reached.
 - The lagoon's open sand gets low wave ripples across its swell, with fine pale shell in the hollows (tools/floor/lagoon_ripples.py, game_floor.py --ripples). None near rock, coral or grass. Pack lagoon_floor/v096_l051_ripples, supersedes v095_l051_p84.
 - A floor pack can bring its own sun slope gain (floor.json sand_slope, ground_surface slope_k) and the width of its shell tile; floor_lab.gd now draws each pack in its own sand.
 
+## Reef: tube sponges with lips, soft corals of florets (23 Dec, reef thread)
+- tools/reef/kit/coral_kit.py: a tube's wall swells, narrows and carries soft ribs, its mouth has a rolled lip a little askew; a soft coral is solid clouds of small round florets on slimmer stems (after the locked garden picture); every small coral's tone wanders in soft patches along its paint ramp (`MOTTLE`).
+- Polyp relief on branches, fingers and plates is full to 1.4 m, was 0.9 (kit_export.py CUPS). Far levels of soft trees may lie further off their fine skin, because the florets live in the normals (kit_library.py ROUGH).
+- A soft coral's far levels come from simpler skins of its own (coral_kit.py soft_far, kit_library.py finish.far): clouds of eight big heads from 2 m, round balls from 5 m. Thinned from the florets they became sharp shards at 5 m.
+- The same 12,787 places in the level (rows garden_v115/grow_n5.json); library lib_garden5, cells v116.
+- Supersedes: store reef/cells_lagoon_v8_v115, reef/lib_garden4.tar.
+
 ## A red sea fan of thin branches, a deep blue-violet staghorn (23 Dec, hero corals thread)
 - hero_fan.py 0.5.0: shape c, a whip-like fan whose thin branches end free; about a fifth of the cross ties close (`closed`, `ease`), and a side twig under 3 cm is left out. Its twigs hardly thin toward the rim (`fine`): thinner ones broke up in motion at 2 m. Deep red. For the fan close to the eye in the garden, where the net read as thick wire.
 - hero_staghorn.py: way "iris", deep blue-violet, for the big violet staghorn. hero_table.py: lilac is bluer. Both now within 3 (Lab) of the key frame's mean paint.

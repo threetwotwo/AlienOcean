@@ -50,7 +50,7 @@ static func lay(dir: String, lagoon: Node3D, dress: DressCell, ground: Material)
 
 ## The ground's material for a pack's sand: with the coarse shell sand its mesh carries, and the sun's slope gain its ripples need (under water the sun stands high: at 1 they hardly show).
 static func ground_of(st: Dictionary, ground: Material) -> Material:
-	if not st.get("lag", false): return ground
+	if ground == null or not st.get("lag", false): return ground      # laid bare (a test asks only where the floor lies)
 	var m := with_lag(ground, float(st.get("lag_grain_m", 0.8))); m.set_shader_parameter("slope_k", float(st.get("sand_slope", 1.0))); return m
 
 ## The ground's material for a mesh that carries the coarse shell sand (COLOR_0 = its paint, alpha = the share of plain sand), drawn as single pieces up close.
