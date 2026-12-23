@@ -108,6 +108,9 @@ const _PIGMENT := {"cs_back_dark": 0.15, "cs_flash": 0.0, "mirror_lobe": 0.0, "m
 ##     on a white-bellied yellow fish it was the garden judges' "grey-blue and lifeless" (23 Dec).
 ##     Its fins are pigment too: no share of a silver flank's light on the fins over it, less of the water behind through the web.
 const _PIGMENT_FINS := {"fin_flank": 0.0, "belly_fin": 0.0, "belly_lift": 0.0, "fin_see": 0.4, "px_small_see": 0.3, "cl_veil_bounce": 0.35}
+##   Fins that are thin skin between solid rays (24 Dec): only for exports whose map says how thin (alien_ocean.backlight.web). An older map is 91 % solid all over and keeps the look it had.
+const _THIN_FINS := {"fin_solid": 0.25, "membrane": 4.0, "fin_fill": 2.0}
+const _THIN_PIGMENT_FINS := {"fin_see": 0.3, "fin_hue": 1.0}
 const STYLE_LOOK := {
 	"abzu": {"body": _ABZU_BODY, "body_near": _ABZU_BODY, "body_far": _ABZU_BODY, "fins": _ABZU_BODY, "fins_far": _ABZU_BODY},
 	"nemo": {"body": _NEMO_BODY, "body_near": _NEMO_BODY, "body_far": _NEMO_BODY, "fins": _NEMO_FINS, "fins_far": _NEMO_FINS,
@@ -514,6 +517,9 @@ static func _material(src: Material, swim: Dictionary, look: Dictionary, dir := 
 	if sty == "nemo" and mname in ["fins", "fins_far"] and src is StandardMaterial3D and src.metallic_texture: for k in _FOOT: sm.set_shader_parameter(k, _NEMO_BODY[k])
 	if sty == "nemo" and _style_extras(src, "coat") == "pigment" and mname.begins_with("body"): for k in _PIGMENT: sm.set_shader_parameter(k, _PIGMENT[k])
 	if sty == "nemo" and _style_extras(src, "coat") == "pigment" and mname.begins_with("fins"): for k in _PIGMENT_FINS: sm.set_shader_parameter(k, _PIGMENT_FINS[k])
+	if sty == "nemo" and mname.begins_with("fins") and src.get_meta("extras").alien_ocean.get("backlight", {}).has("web"):
+		for k in _THIN_FINS: sm.set_shader_parameter(k, _THIN_FINS[k])
+		if _style_extras(src, "coat") == "pigment": for k in _THIN_PIGMENT_FINS: sm.set_shader_parameter(k, _THIN_PIGMENT_FINS[k])
 	if sty == "nemo" and mname == "body_near": for k in _NEAR: sm.set_shader_parameter(k, _NEAR[k])
 	var dm := _dome(src) if mname == "eye" else {}
 	if not dm.is_empty() and not swim.is_empty():      # (not on a fish drawn as its own skinned mesh: its eye keeps its facings, and the lamps' highlight)

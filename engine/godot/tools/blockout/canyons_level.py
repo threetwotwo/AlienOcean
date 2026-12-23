@@ -30,22 +30,22 @@ def skin_down(v, t, keep):   # fewer triangles where the stone is flat
 def raw(path, V, N, K, T):   # x east, y north, z up -> Godot's; colour as it is
     g = lambda a: np.c_[a[:, 0], a[:, 2], -a[:, 1]].astype("<f4"); F = T[:, ::-1].astype("<i4"); open(path, "wb").write(struct.pack("<ii", len(V), F.size) + g(V).tobytes() + g(N).tobytes() + (K if K.shape[1] == 4 else np.c_[K, np.ones(len(K))]).astype("<f4").tobytes() + F.tobytes())
 
-KINDS = {"wall": [("fan", (10, 3, 14)), ("wall_plates", (4, 6)), ("fan", (3, 10))], "sun": [("staghorn", (6, 1, 4)), ("table", (4, 7, 6)), ("finger", (7, 5, 4)), ("staghorn", (4, 6)), ("brain", (6, 3)), ("soft_tree", (7, 10)), ("leather", (7, 2, 3))], "lip": [("wall_plates", (4, 6)), ("table", (2, 4)), ("leather", (2, 7))], "shade": [("fan", (10, 3)), ("fan", (14, 10)), ("soft_tree", (10, 14, 3)), ("tubes", (4, 6))]}      # kind, tones it may wear (look/coral_tones.gdshaderinc, from 1)
+KINDS = {"wall": [("fan", (10, 3, 14)), ("wall_plates", (4, 6)), ("fan", (3, 10))], "sun": [("staghorn", (6, 1, 4)), ("table", (4, 7, 6)), ("finger", (7, 5, 4)), ("staghorn", (4, 6)), ("brain", (6, 3)), ("soft_tree", (7, 10)), ("leather", (7, 6, 3)), ("staghorn", (5, 9))], "lip": [("wall_plates", (4, 6)), ("table", (2, 4)), ("leather", (14, 7))], "shade": [("fan", (10, 6)), ("fan", (14, 10)), ("soft_tree", (10, 14, 3)), ("tubes", (4, 6))], "pool": [("soft_tree", (11, 3)), ("leather", (2, 6, 11)), ("soft_tree", (7, 14)), ("wall_plates", (4, 6)), ("leather", (3, 5))]}      # kind, tones it may wear (look/coral_tones.gdshaderinc, from 1)
 def plant(v, t, N, op, sky, way, floor, dim, seed=5):      # one kind and colour to a stretch of ledge, thick in its middle and thin at its edge; bushes and tables in the sun, plates on the lips, fans where the wall leans over; the faces between stay bare
     LIB = json.load(open(os.path.join(HERE, "assets", "world", "reef", "lib_garden8", "library.json")))["meshes"]; have = {f.rsplit("_l", 1)[0] for f in os.listdir(os.path.join(HERE, "assets", "world", "reef", "lib_garden8", "meshes"))}; by = {}
     for k, e in LIB.items():
         if k in have and k.endswith("_v0"): by.setdefault((e["kind"], e["tilt"]), []).append((k, e["D"]))
     r = np.random.default_rng(seed); m = v[t].mean(1); ar = np.linalg.norm(np.cross(v[t[:, 1]] - v[t[:, 0]], v[t[:, 2]] - v[t[:, 0]]), axis=1); n = N[t].mean(1); n /= np.linalg.norm(n, axis=1, keepdims=True) + 1e-9; o = op[t].mean(1); near = way.query(m)[0]
-    ok = np.flatnonzero((near < 17) & (m[:, 2] < -3.2) & (m[:, 2] > floor(m[:, 0], m[:, 1]) + .15)); i = r.choice(ok, 90000, p=ar[ok] / ar[ok].sum()); P, Q, O, lit = m[i], n[i], o[i], .45 + .55 * sky[t[i]].mean(1); tree = cKDTree(P); done = np.empty((0, 4)); life = []
+    ok = np.flatnonzero((near < 17) & (m[:, 2] < -3.2) & (m[:, 2] > floor(m[:, 0], m[:, 1]) + .15)); i = r.choice(ok, 90000, p=ar[ok] / ar[ok].sum()); P, Q, O, lit = m[i], n[i], o[i], .45 + .55 * sky[t[i]].mean(1); pool = (np.hypot(P[:, 0] - 18.1, P[:, 1] + 18.5) < 5.5) & (P[:, 2] < -14); lit[pool] = 1; tree = cKDTree(P); done = np.empty((0, 4)); life = []
     use = np.where((Q[:, 2] > .7) & (O > .40), 0, np.where((Q[:, 2] > .2) & (O > .55), 1, np.where((Q[:, 2] > -.55) & (O > .2), 2, 3)))
-    dark = dim(P); use[(dark > 0) & (use < 3)] = 2      # under a roof only what lives in shade
-    flat = Q[:, 2] > .55; edge = tree.query_ball_point(P, .9); rim = np.array([flat[e].any() and (~flat[e]).any() for e in edge])      # where a ledge turns down: that is where most of them stand
+    dark = dim(P); dark[pool] = 1e-6; use[(dark > 0) & (use < 3)] = 2; use[pool & (use < 3)] = 4      # under a cave's opening stands its brightest garden, of kinds that can do without sun; under a roof only what lives in shade
+    flat = Q[:, 2] > .55; edge = tree.query_ball_point(P, .9); rim = np.array([flat[e].any() and (~flat[e]).any() for e in edge]) | (P[:, 2] < floor(P[:, 0], P[:, 1]) + 1.1)      # where a ledge turns down: that is where most of them stand, and at the wall's foot
     order = r.permutation(len(P)); order = order[np.argsort(~(rim | flat)[order] * r.uniform(0, 1, len(P)) + np.clip(near[i][order] - 9, 0, 20) / 9, kind="stable")]; n_wall = 0
     for c in order:
         if use[c] == 3 or r.random() < dark[c]: continue
         wall = not (rim[c] or flat[c])
-        if wall and (n_wall > 1500 or r.random() < .3): continue
-        n_wall += wall; kd, tones = (lambda L: L[r.integers(len(L))])(KINDS["wall" if wall and use[c] != 2 else ("sun", "lip", "shade")[use[c]]]); tone = int(tones[r.integers(len(tones))]); R = r.uniform(.9, 1.8) if wall else r.uniform(1.5, 3.6); q = [j for j in tree.query_ball_point(P[c], R) if use[j] == use[c] and (wall or rim[j] or flat[j])]; big = r.uniform(1.2, 2.2) * (1.5 if kd == "fan" else 1)
+        if wall and (n_wall > 900 or r.random() < .65): continue
+        n_wall += wall; kd, tones = (lambda L: L[r.integers(len(L))])(KINDS["wall" if wall and use[c] < 2 else ("sun", "lip", "shade", "", "pool")[use[c]]]); tone = int(tones[r.integers(len(tones))]); R = r.uniform(1.5, 2.8) if wall else r.uniform(1.5, 3.6); q = [j for j in tree.query_ball_point(P[c], R) if use[j] == use[c] and (wall or rim[j] or flat[j])]; big = r.uniform(1.2, 2.2) * (1.5 if kd == "fan" else 1)
         if len(done) and (np.hypot(*(done[:, :3] - P[c]).T[:2]) + 2 * abs(done[:, 2] - P[c][2]) < done[:, 3] + R * (1.1 if wall else .5)).any(): continue
         done = np.r_[done, [[*P[c], R]]]
         if r.random() < .16: continue      # bare
@@ -54,12 +54,12 @@ def plant(v, t, N, op, sky, way, floor, dim, seed=5):      # one kind and colour
             if kd == "tubes": kd, size = ("tubes", min(size, .8)) if Q[j, 2] > .5 else ("fan", size)      # tubes stand up; big ones lying out of a wall look wrong
             z = 0 if Q[j, 2] > .86 else 45 if Q[j, 2] > .38 else 90; L = by.get((kd, z)) or by.get((kd, 45)); L = sorted(L, key=lambda a: abs(math.log(size / a[1])))[:2]; k, D = L[r.integers(len(L))]; size = min(size, (2.3 if kd == "fan" else 1.8) * D)
             if any(np.linalg.norm(P[j] - a) < gap * (size + b) for a, b in mine) or way.query(P[j])[0] < 1.6 + .5 * size: return False
-            mine.append((P[j], size)); new.append([k, [round(float(a), 2) for a in P[j] - .03 * Q[j]], [round(float(a), 2) for a in Q[j]], round(size / D, 3), tone, round(float(r.uniform(.8, 1.0) * lit[j]), 2)]); return True
+            mine.append((P[j], size)); new.append([k, [round(float(a), 2) for a in P[j] - .03 * Q[j]], [round(float(a), 2) for a in Q[j]], round(size / D, 3), tone, round(float(r.uniform(.8, 1.0) * lit[j] * (.7 if kd == "leather" else 1)), 2)]); return True
         if len(q) and dark[c] == 0 and r.random() < (.5 if rim[c] else .2): put(c, *[("fan", 10), ("fan", 3), ("fan", 14), ("table", 4), ("table", 2)][r.integers(5)], r.uniform(2.0, 2.9), .3)      # one that breaks the outline
-        for j in r.permutation(q)[:260]: f = np.linalg.norm(P[j] - P[c]) / R; put(j, kd, tone, float(np.clip(big * (1 - .65 * f) * np.exp(r.normal(0, .42)), .3, 3.0)), .25)      # crowded, large in the middle, small at the edge
-        kd2, tones2 = (lambda L: L[r.integers(len(L))])(KINDS[("sun", "lip", "shade")[use[c]]]); tone2 = int(tones2[r.integers(len(tones2))])
+        for j in r.permutation(q)[:260]: f = np.linalg.norm(P[j] - P[c]) / R; put(j, kd, tone, float(np.clip(big * (1 - .65 * f) * np.exp(r.normal(0, .42)), .3, 3.0)), .17 if wall else .25)      # crowded, large in the middle, small at the edge
+        kd2, tones2 = (lambda L: L[r.integers(len(L))])(KINDS[("sun", "lip", "shade", "", "pool")[use[c]]]); tone2 = int(tones2[r.integers(len(tones2))])
         for j in r.permutation(q)[:40]: put(j, kd2, tone2, float(np.clip(r.uniform(.25, .6), .22, 1)), .22)      # and small ones of another kind in the gaps
-        if len(new) >= 5: life += new
+        if len(new) >= (9 if wall else 5): life += new
         if len(life) > 13700: break
     return life
 
@@ -133,7 +133,8 @@ def main():
         v, t, _, _ = marching_cubes(F, 0.0, spacing=tuple(cell)); v = v + o; t = t[:, ::-1]; m = v[t].mean(1); t = t[m[:, 2] > ground(m[:, 0], m[:, 1]) - .5]; use = np.unique(t); inv = np.zeros(len(v), int); inv[use] = np.arange(len(use)); v, t = v[use], inv[t]; n0 = len(t)
         v, t = skin_down(v, t, .5); I = ((v - o) / cell).T; smooth = gaussian_filter(F, .7); N = -np.c_[[map_coordinates(np.gradient(smooth, cell[k], axis=k), I, order=1, mode="nearest") for k in range(3)]].T; N /= np.linalg.norm(N, axis=1, keepdims=True) + 1e-9
         f_ = np.cross(v[t[:, 1]] - v[t[:, 0]], v[t[:, 2]] - v[t[:, 0]]); t = t if (f_ * N[t].mean(1)).sum() > 0 else t[:, ::-1]
-        op = map_coordinates(LR.shade_of(F, C), I, order=1, mode="nearest"); some = np.random.default_rng(1).choice(len(v), min(len(v), 45000), replace=False); sky = LR.sky_seen(v[some], N[some], box, go, gc); dd, ii = cKDTree(v[some]).query(v, k=4); wd = 1 / (dd + .1) ** 2; sky = (sky[ii] * wd).sum(1) / wd.sum(1); K = np.c_[paint(v, N, op), sky]; m = v[t].mean(1); key = np.floor(m[:, 0] / BLOCK).astype(int) * 100 + np.floor(m[:, 1] / BLOCK).astype(int)
+        op = map_coordinates(LR.shade_of(F, C), I, order=1, mode="nearest"); some = np.random.default_rng(1).choice(len(v), min(len(v), 45000), replace=False); sky = LR.sky_seen(v[some], N[some], box, go, gc); dd, ii = cKDTree(v[some]).query(v, k=4); wd = 1 / (dd + .1) ** 2; sky = (sky[ii] * wd).sum(1) / wd.sum(1); sandy = (lambda q: q * q * (3 - 2 * q))(np.clip(1 - (v[:, 2] - ground(v[:, 0], v[:, 1]) + .22 * LR.noise3(*v.T, 1.4, 21)) / .7, 0, 1))[:, None] * .8; K = np.c_[paint(v, N, op) * (1 - sandy) + np.array([.55, .49, .41]) * sandy, sky]      # sand dust lies on the foot of the rock
+        m = v[t].mean(1); key = np.floor(m[:, 0] / BLOCK).astype(int) * 100 + np.floor(m[:, 1] / BLOCK).astype(int)
         for i, k in enumerate(np.unique(key)):
             q_ = t[key == k]; use, r = np.unique(q_, return_inverse=True); nm = "%s_%02d" % (name, i); raw(os.path.join(RAW, nm + ".raw"), v[use], N[use], K[use], r.reshape(-1, 3)); names.append(nm)
             vc, tc = skin_down(v[use], r.reshape(-1, 3), .25); raw(os.path.join(RAW, nm + "_col.raw"), vc, np.zeros_like(vc), np.zeros_like(vc), tc)
