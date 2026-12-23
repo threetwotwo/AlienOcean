@@ -165,10 +165,10 @@ const AGX_CON := 1.25
 ## "silt" scattering past clear water, "red" the share of red a diver's eye gives back, "ev" stops of exposure under water, "sand" x the ground's paint, "sand_slope" how much its ripples turn
 ## toward and from the sun (1 = as they lie), "motes" and "motes_far" how bright the drifting specks are, within 2.5 m of the eye
 ## and beyond (1 = as they were set; far: 0 = none), "net" and "net_to" the ripples' light net on
-## the ground: its strength (0 = as it falls) and how many metres from the eye it is seen, "film" and "film_ev" see LOOK_FILM,
+## the ground: its strength (0 = as it falls) and how many metres from the eye it is seen, "film", "film_ev" and "film_strength" see LOOK_FILM,
 ## "veil" the share of every point's light that spreads softly round it (0 = none, 0.1 = a gentle glow; look/agx_post.glsl),
 ## "whole_sky" the colour of the light in shade: 1 = the whole sky's over the sea (true), 0 = the deep blue straight up, "fill" the share of the sky's light that enters the water (1 = true)
-const LEVEL_WATER := {"depth": "", "cdom": "AO_CDOM", "contrast": "AO_FILM_CON", "strength": "AO_FILM_SAT", "warmth": "AO_SUNNY_WARM", "bounce": "AO_BOUNCE_WARM", "eye": "AO_FLOOR_EYE", "glow": "AO_SUNNY_GLOW", "whole_sky": "AO_SKY_HUE_IRR", "fill": "AO_SKY_FILL", "film": "AO_LOOK_FILM", "film_ev": "AO_LOOK_FILM_EV",
+const LEVEL_WATER := {"depth": "", "cdom": "AO_CDOM", "contrast": "AO_FILM_CON", "strength": "AO_FILM_SAT", "warmth": "AO_SUNNY_WARM", "bounce": "AO_BOUNCE_WARM", "eye": "AO_FLOOR_EYE", "glow": "AO_SUNNY_GLOW", "whole_sky": "AO_SKY_HUE_IRR", "fill": "AO_SKY_FILL", "film": "AO_LOOK_FILM", "film_ev": "AO_LOOK_FILM_EV", "film_strength": "AO_LOOK_FILM_SAT",
 	"silt": "AO_SCAT", "red": "AO_VIEW_RED", "ev": "", "net": "AO_CAUS_GAIN", "net_to": "", "sand": "AO_SAND_K", "sand_slope": "AO_SAND_SLOPE",
 	"motes": "", "motes_far": "AO_SNOW_FAR", "veil": "AO_VEIL"}
 static var level_water := {}
@@ -217,6 +217,7 @@ static var FILM_SAT := _envf("AO_FILM_SAT", 1.45)
 ## "film_ev": stops}. With it "contrast" and "strength" (Godot's film) no longer count: the film has its own
 static var LOOK_FILM := _envf("AO_LOOK_FILM", 0.0)
 static var LOOK_FILM_EV := _envf("AO_LOOK_FILM_EV", 0.0)
+static var LOOK_FILM_SAT := _envf("AO_LOOK_FILM_SAT", 1.13)   # "film_strength": its colour strength; 1.13 = the locked picture's own, made for a paler light than the game's
 static var VEIL := _envf("AO_VEIL", 0.0)
 ## The same finish above the water in full sun (22 Dec): the lagoon from above was grey and most of a stop too dark, its sky grey to the horizon (Gary 28 Nov:
 ## "horizon seems off, very grey"). FILM_AIR = its share there, AIR_EV = stops more light on the picture. SKY_BLUE = an art gain: each colour's share of the
@@ -506,7 +507,7 @@ func set_ao(mode: String) -> void:
 func _look_film(share: float) -> void:
 	if share <= 0.0 and agx_fx.film <= 0.0: return
 	if share > 0.0:   # both films run in the effect, so the way between them has no step
-		agx_fx.enabled = true; agx_fx.film_ev = of_level("film_ev", LOOK_FILM_EV)
+		agx_fx.enabled = true; agx_fx.film_ev = of_level("film_ev", LOOK_FILM_EV); agx_fx.film_sat = of_level("film_strength", LOOK_FILM_SAT)
 		agx_fx.godot_film = Vector4(SOFT_GLOW.tonemap_exposure, env.tonemap_agx_contrast, SOFT_GLOW.adjustment_contrast, env.adjustment_saturation)
 	if (share > 0.0) != (agx_fx.film > 0.0):
 		env.tonemap_mode = Environment.TONE_MAPPER_LINEAR if share > 0.0 else Environment.TONE_MAPPER_AGX
@@ -945,7 +946,7 @@ func apply(cam_y: float) -> Dictionary:
 	var ek: Vector3 = Vector3(exp(-ku.x * z_ref), exp(-ku.y * z_ref), exp(-ku.z * z_ref)) * sky_in * WaterOptics.FRESNEL_SKY * sky_fill_k * hue
 	# + the sand's bounce from below (Lighting's sand bounce: the lower hemisphere lit by the sand), half the sphere each
 	var H := water_y - floor_y
-	var bt := bounce_tint()
+	var bt := bounce_tint() * SunMap.base()   # (a stronger sun on the sand is a stronger light back up: before, a level's "base" lit the sand and left its shade as it was)
 	var eh: Vector3 = (Vector3(exp(-kd.x * H), exp(-kd.y * H), exp(-kd.z * H)) * beam_h * WaterOptics.FRESNEL_SUN * bt
 		+ Vector3(exp(-ku.x * H), exp(-ku.y * H), exp(-ku.z * H)) * sky_in * WaterOptics.FRESNEL_SKY * sky_fill_k * hue)
 	var sand := Vector3(bounce_sand().r, bounce_sand().g, bounce_sand().b)
@@ -954,7 +955,7 @@ func apply(cam_y: float) -> Dictionary:
 	if reef_light: _rl_s = {"water_y": water_y, "floor_y": floor_y, "sun": tr, "sun_loss": kd,
 		"sun_e": Vector3(lc.r * exp(kd.x * z_ref), lc.g * exp(kd.y * z_ref), lc.b * exp(kd.z * z_ref)) * beam_h * WaterOptics.FRESNEL_SUN * bt,
 		"sky_e": hue * sky_in * WaterOptics.FRESNEL_SKY * sky_fill_k, "loss": _reef_loss(a, b, water_y), "glow": b * (1.0 - DE_F) * REEF_WATER, "glow_g": DE_G,
-		"untint": Vector3.ONE / Vector3.ONE.lerp(lit_tint() / bt, clampf(1.0 - (exp(-ku.y * H) * sky_in * WaterOptics.FRESNEL_SKY * sky_fill_k * hue.y) / maxf(eh.y, 1e-9), 0.0, 1.0)),
+		"untint": Vector3.ONE / Vector3.ONE.lerp(lit_tint() * SunMap.base() / bt, clampf(1.0 - (exp(-ku.y * H) * sky_in * WaterOptics.FRESNEL_SKY * sky_fill_k * hue.y) / maxf(eh.y, 1e-9), 0.0, 1.0)),
 		"sand_nits": eh * sand / PI}
 	sky_mat.set_shader_parameter("under_k", 1.0)
 	ek *= roof_light; eu *= roof_light
@@ -1206,7 +1207,7 @@ func _push_water(water_y: float, sun_up_air: Vector3, beam_h_lux: float, sky_lux
 	rs.global_shader_parameter_set("water_a", a)
 	rs.global_shader_parameter_set("water_view_red", view_red(water_y))
 	rs.global_shader_parameter_set("water_lit_tint", lit_tint())
-	rs.global_shader_parameter_set("water_bounce_tint", bounce_tint())
+	rs.global_shader_parameter_set("water_bounce_tint", bounce_tint() * SunMap.base())
 	for u in UNDER: rs.global_shader_parameter_set(u, lerpf(UNDER[u][1], UNDER[u][0], _sunny))
 	rs.global_shader_parameter_set("water_far_paint", lerpf(1.0, FAR_PAINT, lagoon_share(water_y)))
 	rs.global_shader_parameter_set("water_b", b)

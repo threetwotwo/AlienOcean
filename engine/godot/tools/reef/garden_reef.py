@@ -9,7 +9,7 @@ usage: garden_reef.py <skin.json> <library.json> <out.json> [key=value ...]     
 import json, os, sys
 import numpy as np, trimesh
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "kit"))
-OPT = dict(seed=7, per_m2=32., gap=1.0, bare=.05, thin_from=9., thin_to=30., thin_lo=.35, grain=1.5, cx=21., cy=-19., top=.20, big=1.0, skip="", keep="", keep_m=12., gate="arch", rim=.10, under=.28, warm_from=6.5, near_g=1., near_to=9., speck=.0, speck_from=5., touch=0.)
+OPT = dict(seed=7, per_m2=32., gap=1.0, bare=.05, thin_from=9., thin_to=30., thin_lo=.35, grain=1.5, cx=21., cy=-19., top=.20, big=1.0, skip="", keep="", keep_m=12., gate="arch", rim=.10, under=.28, warm_from=6.5, near_g=1., near_to=9., speck=.0, speck_from=5., touch=0., shade=0., sun="0,0,1", onto="", deep=.01, want="", view="")
 # kind: slope it takes (nz from, to), sky it needs (from, to), leader width (m), followers (n), their size against the leader (near it, at the edge), weight, tones and how often
 K = {"table": dict(nz=(.6, 1), sky=(.45, 1), D=(.75, 1.35), n=(5, 10), kid=(.68, .38), w=1.2, tone=dict(lilac=1, rose=1, ochre=.9, sea=.15)),
      "staghorn": dict(nz=(.45, 1), sky=(.4, 1), D=(.65, 1.25), n=(12, 22), kid=(.68, .34), w=1.3, tone=dict(cream=1, lilac=1.2, ochre=.6, rose=.4)),
@@ -32,6 +32,56 @@ def field(P, scale, rng):      # smooth random field, about -1..1
     for _ in range(9): k = rng.normal(size=3); k *= 2 * np.pi / scale / np.linalg.norm(k) * rng.uniform(.6, 1.3); f += np.cos(P @ k + rng.uniform(0, 6.28))
     return f / 2.6
 
+SINGLE = ("fan", "anemone"); CROWN = (.72, .85); SWIM = 2.2      # a shade giver's table: crown height and shaded radius as shares of its width and half width; open water a path or clearing has (m)
+def clear(C, D, held):      # a crown and its stem stay out of every coral that is held: beside it, or well above or below
+    ok = np.ones(len(C), bool)
+    for q in held[held[:, 3] < 3]: h = np.linalg.norm(C[:, :2] - q[:2], axis=1); mid = q[2] + .7 * q[3]; ok &= ~((h < D / 2 + q[3]) & (abs(C[:, 2] - mid) < .8 * q[3] + .08)) & ~((h < .12 * D + .8 * q[3]) & (C[:, 2] > mid) & (C[:, 2] - .72 * D < q[2] + 1.4 * q[3]))
+    return ok
+def framed(C, D, views):      # any of the crown or its stem inside a framed view, nearer than its distance
+    bad = np.zeros(len(C), bool)
+    for w in filter(None, views.split(";")):
+        w = [float(q) for q in w.split(",")]; f = np.array(w[3:6]) / np.linalg.norm(w[3:6]); r = np.cross(f, [0, 0, 1]); r /= np.linalg.norm(r); u = np.cross(r, f)
+        for t in list(np.arange(12) * np.pi / 6) + [-.2, -.45, -.7]: Q = (C + (np.c_[0 * D, 0 * D, t * D] if t < 0 else np.c_[np.cos(t) * D / 2, np.sin(t) * D / 2, 0 * D])) - w[:3]; z = Q @ f; bad |= (z > .1) & (z < w[8]) & (abs(Q @ r) < z * w[6]) & (abs(Q @ u) < z * w[7])
+    return bad
+def shade_givers(o, P, nn, sky, ext, held, a, b, tri_piece, ray, hit, put, taken, stands, rows, rng):
+    """Table corals along the edges of paths and clearings, each where its noon shade falls on the reef's front and not on open sand (option shade: 0 = none, 1 = every good place at the spacing tables keep in nature).
+    Real tables reach for the light at a reef's edge and shade what stands under them. The level's own sun (option sun: direction towards it, rows frame) says where the shade lands. They stand first; everything else grows round them.
+    want = places the level's author marks to lie in shade, "x,y,z,radius;...": from each the pass looks up-sun for a natural seat and takes the one whose crown shades most of it. view = "x,y,z,dx,dy,dz,tan_w,tan_h,m;...": framed views no crown may stand in, nearer than m."""
+    s = np.array([float(q) for q in o["sun"].split(",")]); s /= np.linalg.norm(s); slope = np.degrees(np.arccos(np.clip(nn[:, 2], -1, 1))); X = np.zeros((0, 3)); u = (np.arange(24) + .5) / 24; t = np.arange(24) * 2.39996; disc = np.c_[np.sqrt(u) * np.cos(t), np.sqrt(u) * np.sin(t), 0 * u]
+    for w in filter(None, o["want"].split(";")):
+        w = np.array([float(q) for q in w.split(",")]); j = np.nonzero((ext < 0) & (np.minimum(slope, abs(slope - 45)) < 14) & (slope < 58) & (np.linalg.norm(P - w[:3], axis=1) < 3) & (P[:, 2] > w[2] - 1.2))[0]; best = []
+        for H in (0, .25, .4, .55, .7):      # H > 0: the seat is the flat top of a small stone head that stands there (the rows file's "stands"; a level gets it as a rock, a picture as one of its stones)
+            for D in (1.3, 1.1, .95, .8, .65, .5):
+                foot = P[j] + [0, 0, H]; C = foot + [0, 0, D * CROWN[0]]; Dd = np.full(len(j), D); ok = clear(C, Dd, held) & ~framed(C, Dd, o["view"]) & (C[:, 2] > w[2] + .15) & (C[:, 2] < -o["top"] - .1)
+                if H: ok &= (slope[j] < 30) & clear(P[j] + [0, 0, H * .5], np.full(len(j), .5), held) & ~framed(P[j] + [0, 0, H], np.full(len(j), .5), o["view"])
+                L = w[:3] + disc * w[3]; k = (C[:, None, 2] - L[None, :, 2]) / s[2]; h = L[None] + s * k[..., None]; part = (np.linalg.norm(h[..., :2] - C[:, None, :2], axis=2) < D * .5 * CROWN[1]).mean(1) * ok; m = part > .35
+                best += [(q - .15 * D - .35 * H, q, int(i), D, H) for i, q in zip(j[m], part[m])]      # the smallest crown on the lowest stand that does it
+        best.sort(reverse=True); got = None; tone = ("lilac", "rose", "ochre")[len(X) % 3]
+        for _, q, i, D, H in best[:4000]:
+            if H: n = len(rows); rows.append(["table", *np.round(P[i] + [0, 0, H], 4).tolist(), 0.0, 0.0, 1.0, round(D / DRAW, 4), 1, 0, 1, 1, 1, TONES.index(tone) + 1, 1.0]); taken(P[i] + [0, 0, H], D / 2); stands.append([*np.round(P[i], 4).tolist(), H, round(max(.45, .55 * D), 2)])
+            elif not put(i, "table", D, tone, 1.0, .5): continue
+            got = (q, i, D, H); break
+        print("shade wanted at %s: %s" % (w.round(2).tolist(), "table %.2f m wide at %s%s covers %.0f %%" % (got[2], P[got[1]].round(2).tolist(), " on a stone head %.2f m high" % got[3] if got[3] else "", 100 * got[0]) if got else "no seat up-sun of it that keeps the framed views and the big corals clear (%d places, %d shade it)" % (len(j), len(best))), flush=True)
+        if got: X = np.r_[X, [P[got[1]]]]
+    if not o["shade"]: return
+    level = np.minimum(slope, abs(slope - 45)) < 10      # a table holds its crown level to the light: the library has its foot for flat rock and for a 45 degree slope, in between the whole crown would lean
+    J = np.nonzero((ext < 0) & level & (nn[:, 2] > .5) & (sky > .45) & (np.hypot(P[:, 0] - o["cx"], P[:, 1] - o["cy"]) < o["thin_from"] + 6))[0]; J = rng.permutation(J)[:9000]
+    D = rng.uniform(*K["table"]["D"], len(J)); C = P[J] + np.c_[np.zeros((len(J), 2)), D * CROWN[0]]; ph = np.arange(16) * np.pi / 8; ring = np.c_[np.cos(ph), np.sin(ph), 0 * ph]
+    free = np.stack([hit(C, np.tile(q, (len(C), 1))) for q in ring], 1); open_ = free > SWIM; run = np.zeros(len(J), bool)      # an edge: open water over at least a quarter of the horizon, reef or its own shoulder on another part
+    for k in range(16): run |= np.all([open_[:, (k + i) % 16] for i in range(5)], 0)
+    ok = run & ~open_.all(1) & (hit(C, np.tile([0, 0, 1.], (len(C), 1))) > 1); J, D, C, open_ = J[ok], D[ok], C[ok], open_[ok]; out = (open_[..., None] * ring).sum(1); out /= np.linalg.norm(out, axis=1)[:, None] + 1e-9
+    ok = clear(C, D, held) & ~framed(C, D, o["view"]); J, D, C, out = J[ok], D[ok], C[ok], out[ok]
+    front = np.zeros(len(J)); sand = np.zeros(len(J))
+    for q in disc:
+        O = C + q * (D * .5 * CROWN[1])[:, None]; loc, ir, it = ray.intersects_location(O, np.tile(-s, (len(O), 1)), multiple_hits=False); rock = (it >= a) & (it < b); far = np.linalg.norm(loc - P[J[ir]], axis=1) > .16
+        sand[ir[~rock]] += 1 / 24; i, l = ir[rock & far], loc[rock & far]; seen = hit(l + out[i] * .03 + [0, 0, .03], out[i]) > SWIM; front[i[seen]] += 1 / 24
+    good = (front > .45) & (sand < .25); J, D, C, front = J[good], D[good], C[good], front[good]; space = 1.9 / min(o["shade"], 1) ** .5; n = 0; got = []
+    for i in np.argsort(-front * rng.uniform(.8, 1.2, len(J))):
+        if len(X) and np.linalg.norm(X - P[J[i]], axis=1).min() < space: continue
+        tone = ("rose", "lilac", "ochre")[n % 3]
+        if any(put(J[i], "table", D[i] * f, tone, 1.0, .5) for f in (1, .85)): X = np.r_[X, [P[J[i]]]]; n += 1; got.append(front[i])
+    print("shade givers: %d tables on %d good edge places, %.0f %% of their shade on the reef's front" % (n, len(J), 100 * np.mean(got) if got else 0), flush=True)
+
 def main(skin, libp, out, **kw):
     o = {**OPT, **kw}; rng = np.random.default_rng(int(o["seed"])); d = json.load(open(skin)); lib = json.load(open(libp)); V = np.array(d["pos"], float).reshape(-1, 3); I = np.array(d["idx"], int).reshape(-1, 3); a, b = d["rock_from"], d.get("floor_from", len(I))
     mesh = trimesh.Trimesh(V, I, process=False); ray = trimesh.ray.ray_pyembree.RayMeshIntersector(mesh, scale_to_box=False) if hasattr(trimesh.ray, "ray_pyembree") else mesh.ray
@@ -49,6 +99,11 @@ def main(skin, libp, out, **kw):
     # living rock: not under the sand, not inside or pressed against another piece, under low water, not a hand-placed coral's seat
     loc, ir, it = ray.intersects_location(P + nn * .004, up, multiple_hits=False); fn = mesh.face_normals[it]; hid = np.zeros(len(P), bool); hid[ir] = (fn[:, 2] > 0)      # the first thing above shows its TOP from below: we are inside or buried
     keep = ~hid & ~np.isin(pc, [m for m, q in enumerate(d["pieces"]) if o["skip"] and o["skip"] in str(q)]) & (free > .16) & (P[:, 2] < -o["top"] - .05)
+    # looking straight up is not enough under an overhang: there the first thing above is the rock itself, and 2,217 corals of the lagoon grew where the sand has buried the rock's underside (a fan's tip stuck out of open sand, 23 Dec)
+    sand = trimesh.Trimesh(V, I[:a], process=False)
+    def buried(Q):      # metres of sand over a point (below 0 = it stands clear)
+        h = np.full(len(Q), -np.inf); loc, ir, _ = sand.ray.intersects_location(np.c_[Q[:, :2], np.full(len(Q), 20.)], np.tile([0., 0, -1], (len(Q), 1)), multiple_hits=False); h[ir] = loc[:, 2]; return h - Q[:, 2]
+    keep &= buried(P) < 0
     # a hand-placed coral keeps its foot to itself; under the outer half of its crown small ones may stand, as they do under any big colony (a keep-free ball over 1 m is a swimmer's place: nothing in it)
     under = np.zeros(len(P), bool)
     for k in d.get("keep_free", []): q = np.linalg.norm(P - k[:3], axis=1); keep &= q > (k[3] if k[3] > 1.0 else .5 * k[3]) + .02; under |= q < k[3] + .08
@@ -96,6 +151,19 @@ def main(skin, libp, out, **kw):
         J = np.nonzero((ip == m) & (dist > o["thin_from"] + 3) & (nn[:, 2] > .6) & (sky > .55) & (P[:, 2] < -o["top"] - .5))[0]
         if len(J) > 40: J = J[np.argsort(-(P[J, 2] + .3 * sky[J] + .15 * rng.random(len(J))))][:400]; lead.update({int(j): i_ for i_, j in enumerate(J)}); order = np.r_[J, order[~np.isin(order, J)]]
     led = set()
+    stands = []
+    if o["shade"] or o["want"]:
+        held = np.array(d.get("keep_free", []), float).reshape(-1, 4)
+        if o["onto"]: held = np.r_[held, np.array([[*r[1:4], r[7] * DRAW / 2] for c in json.load(open(o["onto"]))["cells"].values() for r in c if r[7] * DRAW > (.3 if any(q in r[0] for q in SINGLE) else .6)]).reshape(-1, 4)]      # sea fans, anemones and every other big single coral stay: only small ones make room
+        shade_givers(o, P, nn, sky, ext, held, a, b, np.array(d["tri_piece"]), ray, hit, put, lambda p, r: (X.append(p), R.append(r)), stands, rows, np.random.default_rng([int(o["seed"]), 5]))
+    if o["onto"]:      # the shade givers alone, added to a reef that is already grown: what they push aside becomes an r = 0 row (the row's place in the list picks its mesh), nothing else moves
+        g = json.load(open(o["onto"])); gone = 0; c_, r_ = np.array(X), np.array(R)
+        old = [r for c in g["cells"].values() for r in c if r[7] > 0]; deep = buried(np.array([r[1:4] for r in old])) > o["deep"]
+        for q, u in zip(old, deep): q[7] = 0 if u else q[7]
+        for q in (r for r in old if r[7] > 0):
+            if len(c_) and (np.linalg.norm(c_ - q[1:4], axis=1) < .5 * (r_ + q[7] * DRAW / 2)).any(): q[7] = 0; gone += 1
+        for r in rows: g["cells"].setdefault("%d,%d" % (np.floor(r[1] / d["cell"]), np.floor(-r[2] / d["cell"])), []).append(r + [2 ** 24 - 1])
+        g["options"] = {**g.get("options", {}), **{k: o[k] for k in ("shade", "sun", "onto")}}; g["stands"] = stands; json.dump(g, open(out, "w")); print("onto %s: %d tables in, %d corals make room, %d that the sand had buried go" % (os.path.basename(o["onto"]), len(rows), gone, deep.sum())); return
     if prior:
         n0 = 0; at = np.nonzero(ext >= 0)[0]
         for j in at[np.argsort(ext[at])]:
@@ -165,4 +233,4 @@ def main(skin, libp, out, **kw):
     for r in rows: cells.setdefault("%d,%d" % (np.floor(r[1] / d["cell"]), np.floor(-r[2] / d["cell"])), []).append(r)
     json.dump({"format": "reef-cells/1", "preset": "garden", "frame": "x = godot x, y = -godot z, z = godot y - surface_y", "surface_y": d["surface_y"], "cell": d["cell"], "grower": "tools/reef/garden_reef.py 0.1.0", "options": o, "report": rep, "fields": ["k", "x", "y", "z", "nx", "ny", "nz", "r", "val", "desat", "R", "G", "B", "tone", "light", "seen from"], "cells": cells}, open(out, "w"))
 
-if __name__ == "__main__": main(*sys.argv[1:4], **{k: v if k in ("skip", "gate", "keep") else float(v) for k, v in (a.split("=") for a in sys.argv[4:])})
+if __name__ == "__main__": main(*sys.argv[1:4], **{k: v if k in ("skip", "gate", "keep", "sun", "onto", "want", "view") else float(v) for k, v in (a.split("=") for a in sys.argv[4:])})
