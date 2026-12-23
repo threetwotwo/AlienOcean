@@ -112,6 +112,12 @@ def test_the_gill_cover_ends_in_a_dark_gap_and_a_pale_rim():
     assert at(0.5, 0.503).max() < -8 and at(0.4935, 0.4975).min() > 2 and np.abs(at(0.53, 0.9)).max() < 0.1 and np.abs(at(0.2, 0.47)).max() < 0.1      # (only where a bone ends in the open: the jaw's edge draws nothing)
 
 
+def test_the_shade_behind_a_gill_cover_is_no_red_line_on_an_orange():
+    P, hs, _, _ = flank(GOLD); col = np.tile(skin.to_rgb(np.array([[61.0, 50.0, 62.0]])), (len(P), 1)); y = np.linspace(0.08, -0.08, 40); M = np.c_[0.5 + 0 * y, y, 0.08 * np.cos(np.arcsin(y / 0.15))]
+    L = skin.to_lab(skin.margins(col, P, [dict(name='gill cover', free=[M])], (0.3, 0.03, 0.02), K)); near = (np.abs(P[:, 1]) < 0.03) & (P[:, 2] > 0) & (np.abs(P[:, 0] - 0.5015) < 0.0015)
+    hue = np.degrees(np.arctan2(L[near, 2], L[near, 1])); assert L[near, 0].max() < 52 and np.abs(hue - np.degrees(np.arctan2(62, 50))).max() < 2.5      # darker, the same orange
+
+
 def test_a_line_round_a_mark_stays_one_line_over_long_scales():
     """the clownfish's black line is thinner than a long scale's half: its border may turn round the scales by a share of the line's width
     only. Planted: the seat without the line's width (the line broke into splinters along the back fin's base)."""
@@ -130,6 +136,7 @@ def test_an_orange_never_turns_red():
     red, a gold is not touched. Planted: no line (the nose and back at hue 42)."""
     o = lambda h, own, C=80.0: float(np.degrees(skin.orange(np.radians([float(h)]), np.radians([float(own)]), np.array([C])))[0])
     assert o(42, 58) >= skin.RED_LINE and abs(o(58, 58) - 58) < 0.5 and abs(o(36, 38) - 36) < 0.01 and abs(o(80, 82) - 80) < 0.1 and abs(o(42, 58, 10.0) - 42) < 0.01
+    assert o(40, 58) > 51 and o(40, 82) > 62      # (and never more than half the way from its own hue to the line: at the line alone the nose was still drawn red in the game)
     P = np.random.default_rng(3).uniform(0, 1, (4000, 3)) * (1, 0.3, 0.1); hs = np.linspace(-1, 1, len(P))
     L = np.tile([55.0, 80 * np.cos(np.radians(56)), 80 * np.sin(np.radians(56))], (len(P), 1)); hue = lambda c: np.degrees(np.arctan2(*skin.to_lab(c)[:, :0:-1].T))
     keep = skin.orange; assert hue(skin.living(skin.to_rgb(L), P, hs, K)).min() > skin.RED_LINE - 0.5

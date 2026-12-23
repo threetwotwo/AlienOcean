@@ -9,7 +9,7 @@
 ## R1i (23 Dec): no coral reaches the water surface, which would slice its top flat (the blue fan of the girl's pictures, reef v113: 8 did).
 ## No game, no renderer frames: it runs without the 9-11 GB game render (cloud lavapipe OOMs with game + reef).
 ## Run: xvfb-run -a godot --path . --rendering-driver vulkan --script res://tests/test_lagoon_reef.gd -- \
-##        --cells res://assets/world/reef/cells_lagoon_v8 --lib res://assets/world/reef/lib_garden7 --manifest res://world_dress/lagoon_v8.json
+##        --cells res://assets/world/reef/cells_lagoon_v8 --lib res://assets/world/reef/lib_garden8 --manifest res://world_dress/lagoon_v8.json
 extends SceneTree
 
 const FLOAT_M := 0.03      # a foot this far over the ground reads as floating
@@ -17,7 +17,7 @@ const FLOAT_MAX := 0.01    # share of colonies allowed to
 const UNDER := 0.10        # a coral's top stays this far under the still water: half the 9 cm swell and a hand's width, or the surface slices it flat (R1i)
 const YAW := 0.92806851863861
 const ANCHOR := Vector2(24.0, 20.0)
-var args := {"cells": "res://assets/world/reef/cells_lagoon_v8", "lib": "res://assets/world/reef/lib_garden7", "manifest": "res://world_dress/lagoon_v8.json"}
+var args := {"cells": "res://assets/world/reef/cells_lagoon_v8", "lib": "res://assets/world/reef/lib_garden8", "manifest": "res://world_dress/lagoon_v8.json"}
 var fails := 0
 
 func check(name: String, ok: bool, detail: String) -> void:

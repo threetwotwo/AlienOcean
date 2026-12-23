@@ -1,4 +1,4 @@
-## M35 Lives 0.4.0 (ecosystem thread, 22 Dec 2026): animals that live with each other, not only with her. A few free animals with wants
+## M35 Lives 0.5.0 (ecosystem thread, 22 Dec 2026): animals that live with each other, not only with her. A few free animals with wants
 ## that rise (hunger, itch, tiredness), a memory of where something happened, and partners they need to get what they want. Nothing here is
 ## a scene: the hunt, the plea for help, the queue at the cleaner's come out of the wants, so they run when nobody looks, go well or badly,
 ## and are never twice the same. First cast: a grouper and a moray (Bshary et al. 2006), the coral fish they hunt (m08_wary colonies), the
@@ -10,6 +10,7 @@
 ## lost it, slower within a metre (Carton & Montgomery 2003). Near the camera a stage manager leans on the timing (stage.gd), never the outcome.
 ## 0.3: a ray, its small followers and a trevally (table.gd), when the place has sand for them.
 ## 0.4: the night (night.gd): the eel goes out and smells for sleepers, where the place has beds for them.
+## 0.5: a day (day.gd): the wants come from an animal's life (core/m37_days) and not from a stopwatch, where the level keeps one.
 ## Use: setup(rec, place, seed); step(dt, her, her_v, guests); read animals[], events.
 extends RefCounted
 
@@ -21,6 +22,7 @@ const Scent := preload("res://core/m35_lives/scent.gd")
 const Stage := preload("res://core/m35_lives/stage.gd")
 const Table := preload("res://core/m35_lives/table.gd")
 const Night := preload("res://core/m35_lives/night.gd")
+const Day := preload("res://core/m35_lives/day.gd")
 
 class Animal:
 	extends RefCounted
@@ -80,6 +82,7 @@ var scent = Scent.new()
 var stage = Stage.new()
 var table = null                     # table.gd, or null where there is no sand
 var night = null                     # night.gd, or null by day
+var day = null                       # day.gd, or null where nobody keeps their days
 var station_taken := false           # by an animal of somebody else's (the turtle)
 var _alarm_t := {}
 var _waves: Array = []               # [{c, t, from}]
@@ -169,13 +172,15 @@ func _company(a, dt: float) -> void:
 	a.fright_t = 0.0 if near else a.fright_t + dt
 	if a.spooked and a.fright_t > float(a.p.calm_s): a.spooked = false; _go(a, "roam" if a.sp == "grouper" else a.state) if a.sp in ["grouper", "moray"] else null
 	var scared := 0.0
-	if near and not a.spooked and not (a.sp == "moray" and a.state == "rest" and her_v <= float(a.p.calm_v)):
+	var hunting: bool = a.partner is RefCounted and a.partner == self and a.state in ["point", "strike"] and her_v <= float(a.p.calm_v)      # it asked her to be there
+	if near and not a.spooked and not hunting and not (a.sp == "moray" and a.state == "rest" and her_v <= float(a.p.calm_v)):
 		a.spooked = true; scared = 1.0; _say(a, "flees", "her")
 		if a.partner is Animal: a.partner.partner = null
 		a.partner = null; _go(a, {"moray": "home", "grouper": "hide"}.get(a.sp, "off"))
 	if knows: a.trust = Wariness.company(a.trust, d, her_v, scared, dt, a.p)      # it can only get used to what it has noticed
 
 func _wants(a, dt: float) -> void:
+	if day != null: return              # its day says what it wants (day.gd)
 	var top := ""
 	for k in a.want:
 		if top == "" or a.want[k] > a.want[top]: top = k
@@ -185,6 +190,7 @@ func _wants(a, dt: float) -> void:
 ## ---- the grouper: hunts in the open, cannot reach into the reef ----
 func _grouper(a, dt: float) -> void:
 	_wants(a, dt)
+	if day != null and day.grouper(a, dt): return
 	var m0 = get_animal("moray")
 	var b = a.body
 	var goal: Vector3 = b.pos; var v := 0.0; var face := Vector3.ZERO; var nose := 0.0; var hurry := false
@@ -338,7 +344,7 @@ func _beside(a, h: Dictionary, off: float) -> Vector3:
 func _moray(a, dt: float) -> void:
 	var b = a.body; var goal: Vector3 = b.pos; var v := 0.0; var gape := 0.25 + 0.25 * sin(t * 1.5); a.danger = 0.0
 	b.through = null; _wants(a, dt)
-	if night != null and night.moray(a, dt): return
+	if night != null and night.moray(a, dt) or day != null and day.moray(a, dt): return
 	match a.state:
 		"rest":      # head out of its hole, breathing
 			var tuck := 0.45 if a.spooked or a.mind.aware("her") and her.distance_to(b.pos) < 1.6 else 0.0
@@ -353,7 +359,7 @@ func _moray(a, dt: float) -> void:
 			_in_hole(a, dt, a.home + a.home_face * 0.12); a.gape = gape; a.doing = "being asked to hunt"
 			if a.partner == null: _go(a, "rest")
 			elif a.t > a.wait:
-				if rng.randf() < float(a.p.answers_p): _go(a, "follow"); _say(a, "comes out for", "grouper")
+				if rng.randf() < (float(a.p.answers_p) if day == null else float(day.yes_p)): _go(a, "follow"); _say(a, "comes out for", "grouper")
 				else: _go(a, "refused"); _say(a, "stays in")
 			return
 		"refused":
