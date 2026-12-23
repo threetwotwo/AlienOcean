@@ -4,6 +4,7 @@
 ##   T3 when the level goes, its light goes with it
 ##   T4 a level's stronger sun ("base") is a stronger light back up from the sand, by just as much (23 Dec: only the sunlit side grew, shade stayed grey)
 ##   T5 a level's own sea ("wind", "fetch", "slick") reaches the waves and the currents under them, and leaves with the level
+##   T6 a deep level's own "neutral" depth holds while it stands, and leaves with it (23 Dec, the coral trees at 20 m)
 extends SceneTree
 
 var bad := 0
@@ -41,6 +42,10 @@ func _bounce(level: Node) -> void:
 	WorldRoot.drop_level_water(level); wr.apply(-1.0); seas.append(wr.water.flow.params.duplicate())
 	var l: Dictionary = seas[1]
 	_say("T5 the level's sea: wind %s, fetch %s, slick %s; before and after it %s" % [l.U10, l.fetch_km, l.calm_k, "the same" if seas[0] == seas[2] else "not the same"], [l.U10, l.fetch_km, l.calm_k, l.swell_hs] == [4.0, 20.0, 8.0, seas[0].swell_hs] and seas[0] == seas[2] and seas[0].U10 == SeaSpectrum.LAGOON.U10)
+	var nz := [WorldRoot.light_neutral_z]
+	WorldRoot.set_light({"water": {"neutral": 20.0}}, Transform3D.IDENTITY, level); wr.apply(-1.0); nz.append(WorldRoot.light_neutral_z)
+	WorldRoot.drop_level_water(level); wr.apply(-1.0); nz.append(WorldRoot.light_neutral_z)
+	_say("T6 the light stays neutral down to %s m before, with and after the level" % [nz], nz[1] == 20.0 and nz[0] == nz[2] and nz[0] != 20.0)
 	level.free(); quit(1 if bad else 0)
 
 func _say(what: String, ok: bool) -> void:

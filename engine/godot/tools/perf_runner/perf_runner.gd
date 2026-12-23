@@ -183,7 +183,7 @@ func _run(main) -> void:
 				var b := _mean_rows(bases); var r := _mean_rows(flips)
 				var row := {"station": sn, "toggle": t, "default_on": was, "flipped_to": not was, "ab_rounds": ab_rounds,
 					"base_mean_ms": b.mean_ms, "flipped_mean_ms": r.mean_ms, "base_gpu_ms": b.gpu_ms, "flipped_gpu_ms": r.gpu_ms,
-					"base_spread_ms": b.spread_ms, "flipped_spread_ms": r.spread_ms,
+					"base_spread_ms": b.spread_ms, "flipped_spread_ms": r.spread_ms, "base_slow_fast": [b.slow_ms, b.fast_ms], "flipped_slow_fast": [r.slow_ms, r.fast_ms],
 					"cost_ms": (b.mean_ms - r.mean_ms) if was else (r.mean_ms - b.mean_ms),
 					"gpu_cost_ms": (b.gpu_ms - r.gpu_ms) if was else (r.gpu_ms - b.gpu_ms),
 					"base_p95_ms": b.p95_ms, "flipped_p95_ms": r.p95_ms, "flipped_worst_ms": r.worst_ms}
@@ -195,7 +195,7 @@ func _run(main) -> void:
 					if absf(dv) >= 0.05: pd[k] = snappedf(dv, 0.01)
 				row["pass_cost_ms"] = pd
 				results.toggles.append(row)
-				print("TOGGLE %-20s %-9s %s: %6.1f -> %6.1f ms (cost %+.1f ms, gpu %+.1f; base spread %.1f)" % [sn, t, "off" if was else "on", b.mean_ms, r.mean_ms, row.cost_ms, row.gpu_cost_ms, b.spread_ms])
+				print("TOGGLE %-20s %-9s %s: %6.1f -> %6.1f ms (cost %+.1f ms, gpu %+.1f; base spread %.1f) slow/fast frames %.0f/%.0f -> %.0f/%.0f" % [sn, t, "off" if was else "on", b.mean_ms, r.mean_ms, row.cost_ms, row.gpu_cost_ms, b.spread_ms, b.slow_ms, b.fast_ms, r.slow_ms, r.fast_ms])
 				_save()
 	lvl.apply_state(base_state)
 	results["finished_utc"] = Time.get_datetime_string_from_system(true)
@@ -255,13 +255,22 @@ func _save() -> void:
 
 ## The mean of several timed runs of one view, and how far apart their means are (max - min: the noise floor of a cost).
 static func _mean_rows(rows: Array) -> Dictionary:
-	var m := {"mean_ms": 0.0, "gpu_ms": 0.0, "p95_ms": 0.0, "worst_ms": 0.0}
+	var m := {"mean_ms": 0.0, "gpu_ms": 0.0, "p95_ms": 0.0, "worst_ms": 0.0, "slow_ms": 0.0, "fast_ms": 0.0}
 	var lo := INF; var hi := -INF
 	for r in rows:
 		for k in m: m[k] += float(r[k]) / rows.size()
 		lo = minf(lo, r.mean_ms); hi = maxf(hi, r.mean_ms)
 	m["spread_ms"] = hi - lo
 	return m
+
+## What is drawn every second frame (the water's mirror, SeaMirror.EVERY 2) makes slow and fast frames take turns, which the eye sees as stutter and
+## a mean hides: the medians of the odd and of the even frames, the larger as slow_ms, the other as fast_ms (equal when nothing takes turns).
+static func _two_beat(ms: Array) -> Dictionary:
+	var ab := [[], []]
+	for i in ms.size(): ab[i % 2].append(ms[i])
+	var med := func(a: Array) -> float: a.sort(); return a[a.size() / 2] if not a.is_empty() else 0.0
+	var x: float = med.call(ab[0]); var y: float = med.call(ab[1])
+	return {"slow_ms": maxf(x, y), "fast_ms": minf(x, y)}
 
 ## the mean per-pass GPU ms over several timed runs (empty without GPU timestamps)
 static func _mean_passes(rows: Array) -> Dictionary:
@@ -327,6 +336,7 @@ func _station(st: Dictionary, shot: bool, secs := -1.0, retp := true) -> Diction
 		"image": {"white_frac": 0.0, "mean_luma": 0.0}, "shot": "", "viewport": [root.size.x, root.size.y],
 		"resized": root.size != _size0,
 	}
+	r.merge(_two_beat(ms))
 	for k in phase: r.phase_ms[k] = phase[k] / N
 	# per-pass GPU ms (Godot's own render timestamps; needs --gpu-profile, and a driver with GPU timestamps: Vulkan, which on a
 	# Mac is MoltenVK; Godot's native Metal driver returns zeros, so there this stays empty and gpu_ms reads 0)

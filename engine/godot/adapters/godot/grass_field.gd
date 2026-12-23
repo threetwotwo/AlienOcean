@@ -292,11 +292,20 @@ func adopt(root: Node) -> void:
 		var mmi: MultiMeshInstance3D = sets[0].mmi
 		mi.visible = false
 		var src_tris: int = mi.mesh.get_faces().size() / 3
-		tiles.append({"src": mi, "mmi": mmi, "sets": sets, "aabb": mmi.custom_aabb, "blades": leaves.size(), "leaves": leaves, "seated": false, "shade": shade})
+		var twins := []       # the coarse sets once more, for the mirror alone, each from nearer on (set_mirror)
+		if ribbon and SeaMirror.ON:
+			for ti in range(2, shares.size()):
+				var m := MultiMeshInstance3D.new(); m.name = String(mi.name) + "_blades_m%d" % ti; m.multimesh = sets[ti].mmi.multimesh; m.material_override = material; m.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+				m.layers = 1 << (SeaMirror.MIRROR_LAYER - 1); m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; m.custom_aabb = box; m.visible = false
+				if ti > 2: m.visibility_range_begin = _set_end(ti - 1) / MIRROR_FAR + r_box
+				if ti + 1 < shares.size(): m.visibility_range_end = _set_end(ti) / MIRROR_FAR + r_box
+				add_child(m); twins.append(m)
+		tiles.append({"src": mi, "twins": twins, "mmi": mmi, "sets": sets, "aabb": mmi.custom_aabb, "blades": leaves.size(), "leaves": leaves, "seated": false, "shade": shade})
 		stats.tiles += 1; stats.blades += leaves.size(); stats.src_tris += src_tris; stats.tris += leaves.size() * segs * 2; _blade_tris = segs * 2
 		var gb := mmi.custom_aabb.grow(1.2)   # wide enough that a fish arriving cannot reach a blade yet (no pop)
 		_union = gb if _boxes.is_empty() else _union.merge(gb)
 		_boxes.append(gb)
+	set_mirror(SeaMirror.LIGHT)
 	stats.build_ms = (Time.get_ticks_usec() - t0) / 1000.0
 	stats["seated"] = 0; stats["seat_moved_cm"] = 0.0; stats["seat_miss"] = 0
 	print("GRASS ", stats)
@@ -450,7 +459,7 @@ func _rebuild(t: Dictionary) -> void:
 		_fill(st.mmi.multimesh, leaves, st.idx, chain != null)
 	if chain != null:
 		if t.has("at"): chain.give_back(t.at)
-		t.at = chain.take(t.sets[0].mmi.multimesh.buffer); for m in t.sets.map(func(x): return x.mmi) + ([t.shade] if t.get("shade") != null else []): m.set_instance_shader_parameter("chain_at", t.at)
+		t.at = chain.take(t.sets[0].mmi.multimesh.buffer); for m in t.sets.map(func(x): return x.mmi) + t.twins + ([t.shade] if t.get("shade") != null else []): m.set_instance_shader_parameter("chain_at", t.at)
 	if t.get("shade") != null: _fill(t.shade.multimesh, leaves, _tier_idx(leaves, float(style.shade_share)), chain != null)
 
 static func _tier_idx(leaves: Array, share: float) -> PackedInt32Array:
@@ -585,6 +594,18 @@ func set_tiers(on: bool) -> void:
 				m.visibility_range_begin = 0.0 if ti == 0 else thin_dist(shares[-1]) + r_box
 				m.visibility_range_end = thin_dist(shares[-1]) + r_box if ti == 0 else 0.0
 
+## The water's mirror sees the bed at a quarter of the screen each way, where a leaf is far under a pixel and the shader widens it to one and a half:
+## all of them at once cost it more triangles than any coral (23 Dec 2026, 155,000 in the key view). It draws the bed as if it lay MIRROR_FAR times
+## as far off: fewer leaves, each wider (look/ribbon_leaf.gdshaderinc), from the coarse sets. Lever "mirror_light"; off = as the eye sees it.
+const MIRROR_FAR := 2.0
+var in_mirror := false
+func set_mirror(on: bool) -> void:
+	in_mirror = on; _push("mirror_far", MIRROR_FAR if on else 1.0)
+	for t in tiles:
+		if t.twins.is_empty(): continue
+		for st in t.sets: st.mmi.layers = 1 << ((SeaFloorMap.FINE_PLANT_LAYER if on else SeaFloorMap.PLANT_LAYER) - 1)
+		for m in t.twins: m.visible = on and enabled
+
 func set_enabled(on: bool) -> void:
 	enabled = on
 	if beds != null: beds.visible = on
@@ -593,6 +614,7 @@ func set_enabled(on: bool) -> void:
 		if t.get("shade") != null: t.shade.visible = on
 		t.src.visible = not on
 	if on: set_tiers(tiers_on)
+	set_mirror(in_mirror)
 
 func _push(what: String, v: Variant) -> void:
 	for m: ShaderMaterial in [material, shade_mat] + ([beds.material, beds.shade_mat] if beds != null else []): if m != null: m.set_shader_parameter(what, v)
