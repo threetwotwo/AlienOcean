@@ -210,6 +210,15 @@ def raster(faces, fuv, V, VN, res):
     return Pm, Nm, Tm, Fm
 
 
+def sunk_shade(faces, uvs, n, sink, res, least):
+    """occlusion in the faces round the cage's sunk vertices (a nostril's floor, the pit of the mouth's corner), as a share of the baked one, per texel:
+    `least` at the floor, 1 where the skin comes up again. (One share over whole faces ringed the mouth's corner with a dark hard-edged triangle:
+    seen in the game's light, 23 Dec.) n: how many vertices the cage has."""
+    deep = np.zeros((n, 3)); deep[sorted(sink)] = 1.0; up = np.tile([0.0, 0.0, 1.0], (n, 1))
+    w = np.clip(np.nan_to_num(raster(faces, uvs, deep, up, res)[0][..., 0]), 0, 1)
+    return 1 - (1 - least) * w * w * (3 - 2 * w)
+
+
 def dilate(A, M, n=12):
     A = A.copy(); M = M.copy()
     for _ in range(n):

@@ -78,3 +78,15 @@ def test_the_iris_is_made_of_strands_that_run_outward():
     out, side = along(fine); rng = np.random.default_rng(0); from scipy.ndimage import gaussian_filter
     chance, _ = along(gaussian_filter(rng.standard_normal((512, 512)), 1.2)); assert out > chance + 0.2 and side < 0.2, (out, chance, side)      # planted: platelets alone, the same every way
     st = np.exp(0.22 * fine); assert 0.12 < np.std(np.log(st[(k > 0.2) & (k < 0.8)])) < 0.35
+
+
+def test_a_pits_shade_runs_out_with_its_depth():
+    """the pit at the mouth's corner is one sunk vertex among its faces: its shade is deepest there and gone at the faces' far edges, so the map shows
+    no step along them. Planted: one share over the whole faces (a dark triangle at the corner of the snapper's mouth)."""
+    from creature_maker import maps
+    ring = np.linspace(0, 2 * np.pi, 9)[:-1]; UV = np.r_[[[0.5, 0.5]], 0.5 + 0.3 * np.c_[np.cos(ring), np.sin(ring)]]
+    F = [[0, 1 + k, 1 + (k + 1) % 8] for k in range(8)]; k = maps.sunk_shade(F, [UV[f] for f in F], 9, {0}, 256, 0.55)
+    step = lambda m: max(np.abs(np.diff(m, axis=0)).max(), np.abs(np.diff(m, axis=1)).max())
+    assert abs(k[128, 128] - 0.55) < 0.02 and k[2, 2] == 1 and step(k) < 0.03, (k[128, 128], step(k))
+    flat = np.where(k < 1, 0.55, 1.0); assert step(flat) > 0.4
+    floor = maps.sunk_shade(F, [UV[f] for f in F], 9, set(range(9)), 256, 0.55); assert abs(floor[128, 100] - 0.55) < 1e-6      # a floor of its own (a nostril): dark all over
