@@ -4,6 +4,33 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Every fish its own (23 Dec, fish thread)
+Gary: "the universal maker should also have a pass that gives each fish a unique slightly different look/personality. to avoid copy paste, and also to enhance emotion connection and storytelling", "coat work should also be included", "is there a way to compute this on the fly? like procedural".
+- `core/m36_individual/individual.gd`: one whole number a fish gives its build (depth, belly, fins, tail), its coat (warmth, how strong its marks are, blush and bruise, where they lie) and its temperament (bold, lively, curious, each 0 to 1). No state, the same after a reload; a record can say any of it by hand (`school_node.by_hand`). Shared with the animals of the ecosystem levels.
+- Drawn live from the species' one map, no texture memory: `creature_school.gdshader` `who_*` bends the marks, moves their edges (stripes thin, widen and break), and shifts warmth. The maker says what a mark is (`coat/skin.py own_range`: ground, mark, half its width, the map's run over a body length).
+- Temperament drives the school: how near she may come and how curious it is (`school_sim` `nerve`, `keen`), pace, blinks, glances, how often it rows (`head_motion`).
+- Side fins of a fish without a skeleton move from their hinge: a flick at a cruise, rowing in turn when it hangs, clapped shut in a fright (`head_motion.fins`, shader `fan_pose`, maker `swim_clip.fan_strokes`). `rig.ray_hold`: a ray turns as one rod from its own bone, so the root no longer creases.
+- Snout: `form._jaw_plan` drew the lips out to a round arc wider than the photo from above (snapper: twice as wide 2 % behind the tip, a duck's bill). The arc's exponent now gives way until it lies inside (`JP_OVER`, `JP_P_SLIM`).
+- `tools/fish_close.gd`: drawn with the game's own smoothing (TAA); `AO_CLOSE_WHO`, `AO_CLOSE_ROW`, `AO_CLOSE_FINS`.
+- Tests: `tests/test_individual.gd` ID1 to ID4, school S38 and S39, `test_living_skin.py` (own_range), planted faults each.
+
+## Skin in layers, fins built from rays (23 Dec, fish thread)
+Gary: "Real fish skin has layers ... multitude of colors, reeling vein work and something like bruising", "Mucus", "Are you happy with the fish anatomy including fins" (no), "Check out older muscle layer work that was parked".
+- `coat/skin.py`: what lies under the coat shows where the skin is thin (`thin`): blood at lips, eye rim and fin feet; `vessels`, one tree grown from the gill, the eye and the fins' feet, each as wide as what it feeds; `flesh`, the muscle map (from the parked muscle layer of 21 Nov: the jaw muscle's fan on the cheek, one W-folded block a vertebra); bruise tones and scale-to-scale hues that keep the coat's mean. Knobs: `ao_style` PROFILES `skin` blood, bruise, vein, flesh, plate.
+- `cage/near_fins.py`: the near level has fins of its own. Rays are rods with a flared head that fork twice, the web hangs slack between them, spines are needles that stand clear of a saw-edged web. Weights and colours follow the card (`S`). The far fish's rays fork in the atlas too, with joints and a vessel beside each.
+- `fins.margin`: rays end on one fair curve (over spines: the curve resting on their tips). Traced point by point, the outline dropped into some webs and climbed some spines: the snapper's jag, the angelfish's fin off its back.
+- `form.CROWN_RUN` 0.06 -> 0.10 (the step across the nape), `record.full_snout` (an unread plan drew the snout in to a bill), `record.COVER_SHORT` (a drafted gill cover that stops short of the head's measured end is carried back: angelfish 3 % SL).
+- Engine: `creature_school.gdshader` `relief_fill` (the scales' relief turns the water's light, not the lamps' alone) and `mucus` (a clear wet film: deeper colour, wet glints, a milky rim), near level only.
+- Tests: `test_living_skin.py`, `test_near_fins.py`, planted faults each.
+
+## Living skin and clear eyes for the bony fish (23 Dec, fish thread)
+- Every coat now ends with one step, `coat/skin.py`: a pigment is deeper on the back and lighter below and its hue drifts slowly along the body, stripes are purest along their middle with deeper skin beside them, borders are crisp and lean round the scales. Flat patches of one paint are gone. The numbers are style A's (`ao_style.py` PROFILES skin). Test tests/test_living_skin.py.
+- Up close, cheek, gill cover and nape carry small scales that end round the eye and on the bare snout; scales have darker pockets and each its own tone (`near_skin` cheek, pocket, tone).
+- Fins: a ray is more of the fin's own pigment, not grey; marks on a fin lie in its rays; atlas 2048 px (was 1024); a yellow fish's fins stay yellow where the photo had green water behind them; a silver fish's blue fins take the hue of its spangles.
+- Eyes: a clear dome with a moving highlight and a soft socket at arm's length, size and expression kept (check EY9, engine test S37).
+- creatures/tracer/species_tracer/coats.py reads a species' marks off its own photo into grown layers; 21 specs in creatures/tracer/coats/.
+- Warm cream belly, stripes with a fine edge, no grey plate on the cheek, no pale patch above the side fin, no violet thread under the gill cover. A small fish in the distance keeps its spots, stripes and eyes (`mark_bias`; the nightly made-vs-drawn check failed on it).
+- The coat solver grows layers side by side and keeps its answers, so a repaint takes seconds.
 ## A school's step takes 40 % less time, and every fish swims as before (23 Dec, 60 fps thread)
 - core/m31_school/school_sim.gd: fish of one grid cell share their list of fish round them, fish that can change nothing are turned away on one comparison, the startle test runs only in steps where somebody startles, and a step's random numbers are drawn as whole arrays (school_rng.gd). 300 fish: 14.4 to 8.5 ms on the cloud processor; 120 fish: 5.1 to 3.5.
 - Same numbers to the last bit: positions, headings, speeds, startles and neighbours of three schools over 300 steps, with a girl, a predator, an observer and a rider passing, hash to the same value before and after.

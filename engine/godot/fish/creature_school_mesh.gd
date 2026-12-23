@@ -87,8 +87,11 @@ const _ABZU_BODY := {"cl_bands": 1.0, "cl_flat": 0.9, "cl_shade": 0.3, "specular
 ##   Round A6b (A26 critics: "a broad soft pale flank on every fish: dark back, light silver side, pale belly; the coat a step lighter
 ##     toward silver-mint"): mir_spread 0.5 (the flank's platelet scatter: the side's own share of the water's light, at body scale),
 ##     flank_mint 0.5 (that share leans to silver-mint).
+##   mark_bias (23 Dec): the coat's COLOUR takes one mip when the fish is small and none before; the three mips of A3 stay on the mirror's maps, whose
+##     glitter they were made against. On the colour too they washed the trevally's spots, the snapper's stripes and every eye into one grey at
+##     school distance (made vs drawn A6 0.55, A7 0.32, nightly 22 Dec).
 const _NEMO_BODY := {"cl_f0": 0.012, "roughness": 0.6, "silver": 1.0, "silver_diffuse": 0.15, "cl_veil_bounce": 1.0, "cl_own_fill": 1.0, "irid": 0.12, "irid_flank": 1.0, "cl_rim": 0.0, "specular_amt": 0.5, "cl_sao": 0.4, "cl_shadow": 0.25, "cl_spec_rough_min": 0.38,
-	"px_aa": 1.0, "mirror_aa": 1.0, "tex_bias": 1.0, "px_small": 1.0, "px_small_bias": 2.0, "belly_lift": 0.4, "cs_back_dark": 0.75, "cs_flash": 1.0,
+	"px_aa": 1.0, "mirror_aa": 1.0, "tex_bias": 1.0, "px_small": 1.0, "px_small_bias": 2.0, "mark_bias": 1.0, "belly_lift": 0.4, "cs_back_dark": 0.75, "cs_flash": 1.0,
 	"glint_cap": 2.0, "cs_flash_cos": Vector2(0.3, 0.62), "mir_spread": 0.0, "flank_mint": 0.0, "mirror_neutral": 1.0, "mirror_lobe": 0.0, "mirror_lobe_small": 0.65, "far_only": 0.65, "cl_env_tir": 1.0}
 const _NEMO_FINS := {"cl_f0": 0.012, "cl_veil_bounce": 1.0, "cl_own_fill": 1.0, "cl_spec_own": 0.3, "fin_see": 1.2, "fin_see_alpha_min": 0.62, "cl_rim": 0.0, "specular_amt": 0.3, "cl_sao": 0.4, "cl_shadow": 0.25,
 	"px_aa": 1.0, "px_small": 1.0, "px_small_bias": 0.0, "px_small_see": 1.0, "belly_lift": 0.4, "belly_fin": 0.35, "fin_flank": 0.5, "fin_over": 0.85, "far_only": 1.0, "mirror_neutral": 1.0}
@@ -97,15 +100,19 @@ const _FOOT := ["silver", "silver_diffuse", "mirror_aa", "mirror_lobe", "mirror_
 ##   At arm's length (22 Dec): the lift, the dark back and the mirror's broad lobe were tuned on a fish of 30-60 px; they go as the fish fills the
 ##     view (far_only; the lobe's whole share is in mirror_lobe_small). The near level (maker cage/near.py) adds its folds' occlusion (near_orm's red), its maps
 ##     at full sharpness and a tighter sun highlight: wet skin.
-const _NEAR := {"use_ao_tex": 1.0, "tex_bias": 0.0, "belly_lift": 0.0, "cl_spec_rough_min": 0.3}
+const _NEAR := {"use_ao_tex": 1.0, "tex_bias": 0.0, "belly_lift": 0.0, "cl_spec_rough_min": 0.3, "relief_fill": 1.0, "mucus": 1.0}
 ##   A pigment coat (22 Dec, maker ao_style.own_colours): the dark back that sets a silver fish off from its own mirror, and the sun flashing on
 ##     that mirror, belong to the mirror. On the yellow snapper the first drew its back brown.
-const _PIGMENT := {"cs_back_dark": 0.15, "cs_flash": 0.0, "mirror_lobe": 0.0, "mirror_lobe_small": 0.0}
+const _PIGMENT := {"cs_back_dark": 0.15, "cs_flash": 0.0, "mirror_lobe": 0.0, "mirror_lobe_small": 0.0, "cl_veil_bounce": 0.35}
+##     The sand's warm bounce reaches its pale belly mostly as it is (cl_veil_bounce 0.35): the full veil was made against a mirror belly reading cream, and
+##     on a white-bellied yellow fish it was the garden judges' "grey-blue and lifeless" (23 Dec).
 ##     Its fins are pigment too: no share of a silver flank's light on the fins over it, less of the water behind through the web.
-const _PIGMENT_FINS := {"fin_flank": 0.0, "belly_fin": 0.0, "belly_lift": 0.0, "fin_see": 0.8, "px_small_see": 0.3}
+const _PIGMENT_FINS := {"fin_flank": 0.0, "belly_fin": 0.0, "belly_lift": 0.0, "fin_see": 0.4, "px_small_see": 0.3, "cl_veil_bounce": 0.35}
 const STYLE_LOOK := {
 	"abzu": {"body": _ABZU_BODY, "body_near": _ABZU_BODY, "body_far": _ABZU_BODY, "fins": _ABZU_BODY, "fins_far": _ABZU_BODY},
 	"nemo": {"body": _NEMO_BODY, "body_near": _NEMO_BODY, "body_far": _NEMO_BODY, "fins": _NEMO_FINS, "fins_far": _NEMO_FINS,
+		# the lining starts as skin at every rim (maker blender/interior.py): lit by another fill than the skin beside it, the shut gill cover's hairline came out as a row of navy dots
+		"interior": {"cl_own_fill": 1.0, "cl_veil_bounce": 0.35, "cl_f0": 0.012, "cl_sao": 0.4, "cl_spec_own": 0.0},
 		"eye": {"roughness": 0.06, "specular_amt": 1.0, "cl_veil_bounce": 1.0}, "cornea": {"roughness": 0.03, "specular_amt": 1.0, "cl_veil_bounce": 1.0}},
 }
 
@@ -146,7 +153,7 @@ static func load_species(species: String, look := {}) -> Dictionary:
 				var key: String = String(mat.resource_name) if mat and mat.resource_name != "" else "surf"
 				if not groups.has(key):
 					groups[key] = {"v": PackedVector3Array(), "n": PackedVector3Array(), "t": PackedFloat32Array(),
-						"uv": PackedVector2Array(), "idx": PackedInt32Array(), "col": PackedColorArray(), "c0": PackedByteArray(), "c1": PackedByteArray(), "src": mat}
+						"uv": PackedVector2Array(), "idx": PackedInt32Array(), "col": PackedColorArray(), "c0": PackedByteArray(), "c1": PackedByteArray(), "c2": PackedByteArray(), "src": mat}
 				var g: Dictionary = groups[key]
 				var arr := m.surface_get_arrays(si)
 				var base: int = g.v.size()
@@ -155,7 +162,7 @@ static func load_species(species: String, look := {}) -> Dictionary:
 				var ts = arr[Mesh.ARRAY_TANGENT]
 				var uvs = arr[Mesh.ARRAY_TEX_UV]
 				var cs = arr[Mesh.ARRAY_COLOR]   # G = 1 - a back or belly fin's share of the body's sway (maker rig.median_sway)
-				_head_weights(nd, arr, g.c0, g.c1)
+				_head_weights(nd, arr, g.c0, g.c1); if key.begins_with("fins"): _fan_weights(nd, arr, g.c2)
 				var xf: Transform3D = nd.transform
 				for k in vs.size():
 					var p: Vector3 = xf * vs[k]
@@ -175,7 +182,7 @@ static func load_species(species: String, look := {}) -> Dictionary:
 		sc.free()
 		if bl <= 0.0: return {}
 		out.bl_m = bl
-		var am := ArrayMesh.new()
+		var am := ArrayMesh.new(); var strokes = out.swim.get("rig", {}).get("fan_strokes")
 		for key in groups:
 			var g: Dictionary = groups[key]
 			var v2 := PackedVector3Array(); v2.resize(g.v.size())
@@ -193,16 +200,36 @@ static func load_species(species: String, look := {}) -> Dictionary:
 			# the sway channel is read on the fins alone, and only from an export that says it carries it (far models before it
 			# left COLOR_0 at 0 on their eye discs and caps, which would read as a full share)
 			if key.begins_with("fins") and out.swim.get("rig", {}).get("median_sway") is Dictionary: arr2[Mesh.ARRAY_COLOR] = g.col
+			if key == "eye": _dome_frame(g.src, v2, n2, t2); arr2[Mesh.ARRAY_NORMAL] = n2; arr2[Mesh.ARRAY_TANGENT] = t2
 			var fmt := 0
 			if out.swim.has("head_motion"):
 				arr2[Mesh.ARRAY_CUSTOM0] = g.c0; arr2[Mesh.ARRAY_CUSTOM1] = g.c1
 				fmt = (Mesh.ARRAY_CUSTOM_RGBA8_UNORM << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT) | (Mesh.ARRAY_CUSTOM_RGBA8_UNORM << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT)
+				if g.c2.size() == g.c0.size() and strokes is Dictionary and not strokes.is_empty(): arr2[Mesh.ARRAY_CUSTOM2] = g.c2; fmt |= Mesh.ARRAY_CUSTOM_RGBA8_UNORM << Mesh.ARRAY_FORMAT_CUSTOM2_SHIFT
 			am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr2, [], {}, fmt)
 			if not mats.has(key): mats[key] = _material(g.src, out.swim, look, dir_of(species)); head_uniforms(mats[key], out.swim, bl)
+			if out.swim.has("head_motion") and mats[key].get_shader_parameter("who_on") == null: who_uniforms(mats[key], g.src)
+			if strokes is Dictionary and key.begins_with("fins") and out.swim.has("head_motion"): fan_uniforms(mats[key], strokes)
 			if key == "eye" and out.swim.has("head_motion"): mats[key].set_shader_parameter("eye_gaze", EYE_GAZE)
 			am.surface_set_material(am.get_surface_count() - 1, mats[key])
 		out.meshes.append(am)
 	return out
+
+## The clear dome over the iris (maker cage/eye.py dome_mesh, extras eye.dome): {} for an export whose eye map carries its own painted highlight.
+static func _dome(src: Material) -> Dictionary:
+	if src == null or not src.has_meta("extras"): return {}
+	var x = src.get_meta("extras").get("alien_ocean", {}); var e = x.get("eye", {}) if x is Dictionary else {}
+	return e.get("dome", {}) if e is Dictionary else {}
+
+## Its surface carries the eye's own frame in place of facings: NORMAL = the axis, TANGENT = toward the snout, BINORMAL = up. The shader draws the curve.
+static func _dome_frame(src: Material, v: PackedVector3Array, n: PackedVector3Array, t: PackedFloat32Array) -> void:
+	var d := _dome(src)
+	if d.is_empty(): return
+	var a := Vector3(-float(d.axis_gltf[0]), float(d.axis_gltf[1]), -float(d.axis_gltf[2])).normalized()
+	for k in v.size():
+		var ax := Vector3(a.x, a.y, absf(a.z) * (1.0 if v[k].z > 0.0 else -1.0)); var up := (Vector3.UP - ax * ax.y).normalized(); var fw := up.cross(ax)
+		if fw.x < 0.0: fw = -fw
+		n[k] = ax; t[4 * k] = fw.x; t[4 * k + 1] = fw.y; t[4 * k + 2] = fw.z; t[4 * k + 3] = signf(ax.cross(fw).dot(up))
 
 ## The head's bones on the vertices (fish/head_motion.gd): the skin's weights on jaw, throat bar, maxilla, premaxilla | lip membrane, gill cover,
 ## its lower fan, a byte each.
@@ -211,11 +238,7 @@ static func _head_weights(nd: MeshInstance3D, arr: Array, c0: PackedByteArray, c
 	var n: int = arr[Mesh.ARRAY_VERTEX].size(); var a := c0.size(); c0.resize(a + 4 * n); c1.resize(a + 4 * n)
 	var bones = arr[Mesh.ARRAY_BONES]; var ws = arr[Mesh.ARRAY_WEIGHTS]
 	if bones == null or ws == null or nd.skin == null: return
-	var sk := nd.get_node_or_null(nd.skeleton) as Skeleton3D; var slot := PackedInt32Array()
-	for b in nd.skin.get_bind_count():
-		var nm := String(nd.skin.get_bind_name(b))
-		if nm == "" and sk != null and nd.skin.get_bind_bone(b) >= 0: nm = sk.get_bone_name(nd.skin.get_bind_bone(b))
-		slot.append(HEAD_SLOTS.get(nm, -1))
+	var slot := _slots(nd, HEAD_SLOTS)
 	var per: int = bones.size() / n
 	for k in n:
 		var w := PackedFloat32Array([0, 0, 0, 0, 0, 0, 0])
@@ -225,6 +248,59 @@ static func _head_weights(nd: MeshInstance3D, arr: Array, c0: PackedByteArray, c
 		for q in 7:
 			if q < 4: c0[a + 4 * k + q] = roundi(255.0 * w[q])
 			else: c1[a + 4 * k + q - 4] = roundi(255.0 * w[q])
+
+## The side fins' rays on the vertices: the skin's weights on the first and the last ray of the pectoral | of the pelvic, a byte each (left and right alike:
+## the shader tells them by side).
+const FAN_SLOTS := {"fin_pectoral_L_root": 0, "fin_pectoral_R_root": 0, "fin_pectoral_L_tip": 1, "fin_pectoral_R_tip": 1, "fin_pelvic_L_root": 2, "fin_pelvic_R_root": 2, "fin_pelvic_L_tip": 3, "fin_pelvic_R_tip": 3}
+static func _fan_weights(nd: MeshInstance3D, arr: Array, c2: PackedByteArray) -> void:
+	var n: int = arr[Mesh.ARRAY_VERTEX].size(); var a := c2.size(); c2.resize(a + 4 * n); var bones = arr[Mesh.ARRAY_BONES]; var ws = arr[Mesh.ARRAY_WEIGHTS]
+	if bones == null or ws == null or nd.skin == null: return
+	var slot := _slots(nd, FAN_SLOTS); var per: int = bones.size() / n
+	for k in n:
+		var w := PackedFloat32Array([0, 0, 0, 0])
+		for j in per:
+			var q: int = slot[bones[per * k + j]]
+			if q >= 0: w[q] += ws[per * k + j]
+		for q in 4: c2[a + 4 * k + q] = roundi(255.0 * w[q])
+
+## Which of `names` each bone the skin binds is (-1 = none of them).
+static func _slots(nd: MeshInstance3D, names: Dictionary) -> PackedInt32Array:
+	var sk := nd.get_node_or_null(nd.skeleton) as Skeleton3D; var slot := PackedInt32Array()
+	for b in nd.skin.get_bind_count():
+		var nm := String(nd.skin.get_bind_name(b))
+		if nm == "" and sk != null and nd.skin.get_bind_bone(b) >= 0: nm = sk.get_bone_name(nd.skin.get_bind_bone(b))
+		slot.append(names.get(nm, -1))
+	return slot
+
+## Every fish its own (core/m36_individual): the school's numbers as a texture for the shader, x = the fish, y 0 = build, 1 = coat, and which surfaces wear the coat.
+## far 0: every fish the species itself (the old look, a check's twin). by_hand: {i: what a record says of fish i}.
+const Individual := preload("res://core/m36_individual/individual.gd")
+static func who_table(whos: PackedInt64Array, by_hand := {}, far := 1.0) -> ImageTexture:
+	var n := maxi(whos.size(), 1); var b := PackedFloat32Array(); b.resize(n * 8)
+	for i in whos.size():
+		var h: Dictionary = by_hand.get(i, {}); var u := Individual.build(whos[i], h); var c := Individual.coat(whos[i], h)
+		for j in 4: b[4 * i + j] = far * float([u.depth, u.belly, u.fins, u.tail][j]); b[4 * (n + i) + j] = float([far * c.warm, far * c.marks, far * c.blush, c.place][j])
+	return ImageTexture.create_from_image(Image.create_from_data(n, 2, false, Image.FORMAT_RGBAF, b.to_byte_array()))
+
+static func who_uniforms(sm: ShaderMaterial, src: Material) -> void:
+	sm.set_shader_parameter("who_on", 1.0); var nm := String(src.resource_name if src else "")
+	if not (nm.begins_with("body") or nm.begins_with("fins")): return
+	sm.set_shader_parameter("who_coat", 1.0); var x = src.get_meta("extras") if src.has_meta("extras") else {}
+	var o = x.get("alien_ocean", {}).get("own", {}) if x is Dictionary else {}
+	if not o is Dictionary: return
+	if o.has("mark"): sm.set_shader_parameter("who_ground", Vector3(o.ground[0], o.ground[1], o.ground[2])); sm.set_shader_parameter("who_mark", Vector3(o.mark[0], o.mark[1], o.mark[2]))
+	if o.has("mark_half_BL"): sm.set_shader_parameter("who_half", float(o.mark_half_BL))
+	if o.has("uv_BL") and nm.begins_with("body"): sm.set_shader_parameter("who_uv", Vector2(-o.uv_BL[0], o.uv_BL[1]))      # (the school's fish swims toward +x)
+
+## The side fins' hinges for the shader (maker swim_clip.fan_strokes: the left fin's, body lengths; the right one is its mirror).
+static func fan_uniforms(sm: ShaderMaterial, st: Dictionary) -> void:
+	var p := PackedVector3Array(); var x := PackedVector3Array(); var r := PackedVector3Array()
+	for nm in ["pectoral", "pelvic"]:
+		var f: Dictionary = st.get(nm, {})
+		for k in ["first_BL", "last_BL"]: var a: Array = f.get(k, [0, 0, 0]); p.append(Vector3(0.5 - a[0], a[1], -a[2]))
+		for k in ["lift_axis", "open_axis"]: var a: Array = f.get(k, [0, 0, 1]); x.append(Vector3(-a[0], a[1], -a[2]).normalized())
+		var o: Array = f.get("open_deg", [0, 0]); r.append(Vector3(deg_to_rad(f.get("lift_deg", 0.0)), deg_to_rad(o[0]), deg_to_rad(o[1])))
+	sm.set_shader_parameter("fan_pv", p); sm.set_shader_parameter("fan_axes", x); sm.set_shader_parameter("fan_far", r); sm.set_shader_parameter("fan_on", 1.0)
 
 ## The head's joints for the shader, from the export's extras (glTF metres -> the school's frame: one body length, head toward +x, centred).
 static func head_uniforms(sm: ShaderMaterial, swim: Dictionary, bl: float) -> void:
@@ -404,6 +480,9 @@ static func _material(src: Material, swim: Dictionary, look: Dictionary, dir := 
 	if sty == "nemo" and _style_extras(src, "coat") == "pigment" and mname.begins_with("body"): for k in _PIGMENT: sm.set_shader_parameter(k, _PIGMENT[k])
 	if sty == "nemo" and _style_extras(src, "coat") == "pigment" and mname.begins_with("fins"): for k in _PIGMENT_FINS: sm.set_shader_parameter(k, _PIGMENT_FINS[k])
 	if sty == "nemo" and mname == "body_near": for k in _NEAR: sm.set_shader_parameter(k, _NEAR[k])
+	var dm := _dome(src) if mname == "eye" else {}
+	if not dm.is_empty() and not swim.is_empty():      # (not on a fish drawn as its own skinned mesh: its eye keeps its facings, and the lamps' highlight)
+		sm.set_shader_parameter("eye_dome", Vector3(float(dm.rise), tan(deg_to_rad(float(dm.curve_deg))), 0.5 * float(dm.rim_uv))); sm.set_shader_parameter("eye_catch", Vector2(dm.catch[0], dm.catch[1]))
 	# three envelope tables at env_u (wave.envelopes_by_speed, r2); an older export has one table, used at every speed
 	var w: Dictionary = swim.get("wave", {})
 	var sets: Array = []

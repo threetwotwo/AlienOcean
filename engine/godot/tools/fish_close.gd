@@ -9,24 +9,30 @@
 ##   AO_CLOSE_HEAD="feed@0.12,feed@0.21,0.5/0/1/0": the head in motion (fish/head_motion.gd), each part its own picture _h0, _h1...: a clip at a time (s), or
 ##   the four drives (jaw/throat/cover/skull, 0 .. 1), with the eyes' gaze after them if wanted (/toward the nose/up, -1 .. 1); "act:6.5:feed=1.7,yawn=3" = the frames of a clip (24 a second)
 ##   AO_CLOSE_DARK=0.1: under a roof of rock, no sun and this share of the water's light (WorldRoot.roof_light). AO_CLOSE_DEPTH=2: how deep it hangs (m; 1.1). AO_CLOSE_CROWD=80: so many of its school behind it (needs AO_CLOSE_HEAD for their lamps)
+##   AO_CLOSE_SERVE=FILE: stay open when done (the world takes minutes to stand, a picture seconds) and take the next order when FILE appears: a JSON
+##   {"out", "ids", "views", "set", "head"}, all but out as last time when left out. Fish and their shaders are read again from the disk
+##   (run --import first for a new export). "quit": true ends it. FILE is removed when taken; OUT_DIR/done is written when an order is finished.
 ## Out: OUT_DIR/<id>_<view>.png
 extends SceneTree
 
-const CreatureMesh := preload("res://fish/creature_school_mesh.gd")
+var CreatureMesh = load("res://fish/creature_school_mesh.gd")
 const HeadMotion := preload("res://fish/head_motion.gd")
 const VIEWS := {        # direction from the fish to the eye (x = ahead of it), distance in body lengths, aim along the body (0 = snout)
 	"pect": [Vector3(0.35, 0.12, 1), 0.3, 0.36], 	"tail": [Vector3(-0.35, 0.12, 1), 0.36, 0.9],
 	"side": [Vector3(0.05, 0.02, 1), 0.42, 0.15], "q": [Vector3(0.75, 0.1, 0.72), 0.42, 0.12], "front": [Vector3(1, 0.04, 0.16), 0.42, 0.1],
 	"half": [Vector3(0.45, 0.12, 0.9), 1.55, 0.48], "far": [Vector3(0.3, 0.1, 1), 6.0, 0.48], "school": [Vector3(0.1, 0.05, 1), 10.0, 0.48], "below": [Vector3(0.5, -0.5, 0.7), 0.7, 0.15],
+	"row": [Vector3(0.0, 0.0, 1), 1.5, 0.0],
 	"face": [Vector3(0.62, 0.06, -0.8), 0.36, 0.13]}
-const SETTLE := 48
-const SETTLE_STEP := 8      # the same fish in the same view, its head moved on
+const SETTLE := 40
+const SETTLE_STEP := 14      # the same fish in the same view, its head moved on
 
 var out := ""
 var ids: PackedStringArray
 var g: GameRoot
 var cam: Camera3D
 var jobs := []
+var views: PackedStringArray
+var idle := false
 var ji := -1
 var hold := 0
 var shown: MultiMeshInstance3D
@@ -36,15 +42,41 @@ func _initialize() -> void:
 	var a := OS.get_cmdline_user_args()
 	out = a[0]; ids = a[1].split(","); DirAccess.make_dir_recursive_absolute(out)
 	root.size = Vector2i(int(a[2]) if a.size() > 2 else 1280, int(a[3]) if a.size() > 3 else 720)
+	root.use_taa = OS.get_environment("AO_CLOSE_TAA") != "0"      # as the game draws (FSR1 + TAA): without it every edge and every ray thinner than a pixel stands as a row of beads the game never shows (23 Dec)
 	g = GameRoot.new(); g.blockout = true; g.use_sea = true; g.blockout_station = "lagoon pool 2.4 m"
 	root.add_child.call_deferred(g)
 	g.ready.connect(func():      # (the fish's materials read the world's shader globals: not before it stands)
-		for id in ids:
-			for v in (a[4].split(",") if a.size() > 4 else PackedStringArray(["side", "q", "front", "half", "far"])):
-				for t in OS.get_environment("AO_CLOSE_SET").split("|"):
-					var hs := _heads()
-					for h in hs.size(): jobs.append([id, v, t, hs[h], h])
+		views = a[4].split(",") if a.size() > 4 else PackedStringArray(["side", "q", "front", "half", "far"]); _order()
 		cam = Camera3D.new(); cam.far = 400.0; cam.near = 0.02; g.add_child(cam); g.world_root.attach_camera(cam); cam.current = true; g.cam.current = false)
+
+func _order() -> void:
+	jobs = []; ji = -1
+	for id in ids:
+		for v in views:
+			for t in OS.get_environment("AO_CLOSE_SET").split("|"):
+				var hs := _heads()
+				for h in hs.size(): jobs.append([id, v, t, hs[h], h])
+
+## AO_CLOSE_SERVE: the next order, if one lies there.
+func _serve(file: String) -> void:
+	if not FileAccess.file_exists(file): return
+	var o = JSON.parse_string(FileAccess.get_file_as_string(file)); DirAccess.remove_absolute(file)
+	if not o is Dictionary: return
+	if o.get("quit", false): quit(0); return
+	out = o.get("out", out); DirAccess.make_dir_recursive_absolute(out)
+	if o.has("ids"): ids = String(o.ids).split(",")
+	if o.has("views"): views = String(o.views).split(",")
+	if o.has("set"): OS.set_environment("AO_CLOSE_SET", o.set)
+	if o.has("head"): OS.set_environment("AO_CLOSE_HEAD", o.head)
+	OS.set_environment("AO_CLOSE_ROW", String(o.get("row", ""))); OS.set_environment("AO_CLOSE_WHO", String(o.get("who", ""))); OS.set_environment("AO_CLOSE_FINS", String(o.get("fins", ""))); if o.has("crowd"): OS.set_environment("AO_CLOSE_CROWD", str(int(o.crowd)))
+	var sh: Shader = load("res://fish/creature_school.gdshader"); var inc := FileAccess.get_file_as_string("res://fish/creature_school.gdshader")
+	if sh.code != inc: sh.code = inc
+	if not o.get("reload", true): _order(); hold = 0; idle = false; print("CLOSE ORDER ", o); return      # (the same files: nothing is read again, each reading keeps its memory)
+	assets = {}
+	for id in ids:
+		var d: String = CreatureMesh.dir_of(id.get_slice("@", 0))
+		for f in DirAccess.get_files_at(d): if f.ends_with(".glb"): ResourceLoader.load(d + f, "", ResourceLoader.CACHE_MODE_REPLACE_DEEP)
+	_order(); hold = 0; idle = false; print("CLOSE ORDER ", o)
 
 func _next() -> bool:
 	ji += 1
@@ -59,31 +91,43 @@ func _next() -> bool:
 	mm.mesh = s.meshes[at_lod if at_lod >= 0 else (0 if s.meshes.size() < 4 else 3)]; mm.instance_count = 1; mm.set_instance_transform(0, Transform3D(Basis().scaled(Vector3.ONE * bl), at)); mm.set_instance_custom_data(0, Color(0, 0, 0, 0))
 	_set_terms(mm, String(jobs[ji][2]))
 	# company: the rest of a school behind it, each its own way and blink (a light organ is judged by its school, not by one lamp)
-	var crowd := int(OS.get_environment("AO_CLOSE_CROWD")); var rng := RandomNumberGenerator.new(); rng.seed = 7
+	# AO_CLOSE_ROW="114,116,103,112" with the view "row": these fish by number side by side, in twos up to four and in fours past that, nobody else
+	var row := OS.get_environment("AO_CLOSE_ROW").split(",", false); var cols := 2 if row.size() < 5 else 4
+	var crowd := row.size() - 1 if row.size() > 0 else int(OS.get_environment("AO_CLOSE_CROWD")); var rng := RandomNumberGenerator.new(); rng.seed = 7
 	if crowd > 0:
 		mm.instance_count = 1 + crowd; mm.set_instance_transform(0, Transform3D(Basis().scaled(Vector3.ONE * bl), at)); mm.set_instance_custom_data(0, Color(0, 0, 0, 0))
 		for i in crowd:
 			var out := Vector3(rng.randf_range(-1.0, 1.0), rng.randf_range(-0.55, 0.6), rng.randf()); var far := lerpf(4.0, 34.0, out.z * out.z)      # body lengths off, away from the eye
+			if row.size() > 0: mm.set_instance_transform(i + 1, Transform3D(Basis().scaled(Vector3.ONE * bl), at + Vector3(-1.32 * ((i + 1) % cols), -0.56 * ((i + 1) / cols), 0) * bl)); mm.set_instance_custom_data(i + 1, Color(0, 0, 0, 0)); continue
 			var dir := -(VIEWS[jobs[ji][1]][0] as Vector3).normalized(); var side := dir.cross(Vector3.UP).normalized()
 			mm.set_instance_transform(i + 1, Transform3D(Basis(Vector3.UP, rng.randf_range(-0.7, 0.7)) .scaled(Vector3.ONE * bl * rng.randf_range(0.8, 1.1)), at + (dir * far + side * out.x * far * 0.75 + Vector3.UP * out.y * far * 0.75) * bl)); mm.set_instance_custom_data(i + 1, Color(rng.randf() * TAU, 1.0, 0.0, 0.5))
 	var hs := String(jobs[ji][3])
 	if hs != "" and s.swim.has("head_motion"):
 		var hm := HeadMotion.new(s.swim, 1 + crowd); var d := Color(0, 0, 0, 0)
-		for i in crowd: hm.put_light(0, i + 1, float(rng.randf() < 0.75))
+		for i in crowd: hm.put_light(0, i + 1, float(rng.randf() < 0.75), i + 1)
 		if "@" in hs: d = hm.drives(hs.get_slice("@", 0), float(hs.get_slice("@", 1)))
 		else:
 			for j in 4: d[j] = float(hs.get_slice("/", j))
 			if hs.get_slice_count("/") > 5: var gz := Vector2(float(hs.get_slice("/", 4)), float(hs.get_slice("/", 5))); hm.put_gaze(0, 0, Color(gz.x, gz.y, gz.x, gz.y))
-		hm.put(0, 0, d); hm.put_light(0, 0, 1.0); hm.flush(); for k in mm.mesh.get_surface_count(): mm.mesh.surface_get_material(k).set_shader_parameter("head_tex", hm.tex)
+		# AO_CLOSE_WHO=7: fish number 7 (and 8, 9 ... behind it) instead of the species itself; AO_CLOSE_FINS="1.8/0.4/1/1": how far its side fins stand off
+		var who := OS.get_environment("AO_CLOSE_WHO"); var whos := PackedInt64Array(); for i in 1 + crowd: whos.append(int(row[i]) if row.size() > 0 else int(who) + i)
+		var fo := OS.get_environment("AO_CLOSE_FINS"); if fo != "": for i in (1 + crowd if row.size() > 0 else 1): hm.put_fins(0, i, Color(float(fo.get_slice("/", 0)), float(fo.get_slice("/", 1)), float(fo.get_slice("/", 2)), float(fo.get_slice("/", 3))))
+		var wt: ImageTexture = CreatureMesh.who_table(whos, {}, 0.0 if who == "" and row.size() == 0 else 1.0)
+		hm.put(0, 0, d); hm.put_light(0, 0, 1.0); hm.flush(); for k in mm.mesh.get_surface_count(): mm.mesh.surface_get_material(k).set_shader_parameter("head_tex", hm.tex); mm.mesh.surface_get_material(k).set_shader_parameter("who_tex", wt)
 	shown.multimesh = mm; shown.custom_aabb = AABB(at - Vector3.ONE * 5.0, Vector3.ONE * 10.0); g.add_child(shown)
-	var v: Array = VIEWS[jobs[ji][1]]; var aim := at + Vector3((0.5 - v[2]) * bl, 0, 0)
-	g.world_root.set_fov(50.0); cam.look_at_from_position(aim + (v[0] as Vector3).normalized() * float(v[1]) * bl, aim, Vector3.UP); 
+	var v: Array = VIEWS[jobs[ji][1]]; var aim := at + Vector3((0.5 - v[2]) * bl, 0, 0) if jobs[ji][1] != "row" else at + Vector3(-0.66 * (cols - 1), -0.28 * (ceili(row.size() / float(cols)) - 1), 0) * bl
+	g.world_root.set_fov(50.0); cam.look_at_from_position(aim + (v[0] as Vector3).normalized() * (float(v[1]) if jobs[ji][1] != "row" else 0.62 * cols) * bl, aim, Vector3.UP); 
 	var dark := OS.get_environment("AO_CLOSE_DARK")
 	if dark != "": g.world_root.roof_light = float(dark)
 	g.world_root.apply(cam.global_position.y)
 	if dark != "": g.world_root.light.visible = false
 	hold = SETTLE if ji < 2 or jobs[ji][0] != jobs[ji - 1][0] or jobs[ji][1] != jobs[ji - 1][1] else SETTLE_STEP
 	return true
+
+func _done() -> void:
+	print("CLOSE DONE"); FileAccess.open(out.path_join("done"), FileAccess.WRITE).store_string("ok")
+	if OS.get_environment("AO_CLOSE_SERVE") == "": quit(0)
+	else: idle = true
 
 ## One variant's shader values on a copy of the fish's materials: "name=value,fins:name=value" (body and fins, or the material named).
 func _set_terms(mm: MultiMesh, terms: String) -> void:
@@ -115,9 +159,10 @@ func _name(j: Array) -> String:
 
 func _process(_d: float) -> bool:
 	if g == null or not g.ready_done or cam == null: return false
+	if idle: _serve(OS.get_environment("AO_CLOSE_SERVE")); return false
 	if hold == 0:
 		if ji >= 0: root.get_texture().get_image().save_png(out.path_join(_name(jobs[ji]) + ".png")); print("CLOSE ", jobs[ji])
-		if not _next(): print("CLOSE DONE"); quit(0)
+		if not _next(): _done()
 		return false
 	hold -= 1
 	return false

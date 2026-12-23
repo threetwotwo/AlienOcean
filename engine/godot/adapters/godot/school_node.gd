@@ -92,6 +92,7 @@ var watch: Node3D = null                # what every near fish looks at (a cutsc
 var head = null                         # what each fish does with its mouth (fish/head_motion.gd; null = the export carries no head motion)
 var asset := {}                          # {meshes, swim, bl_m} of that export ({} = the stand-in)
 var _swim_ph := PackedFloat64Array()     # drawing-side swim phase (the export's beat law), rad
+var by_hand := {}                       # {i: {temper, build, coat}} what a level's record says of a fish by name (core/m36_individual); its number gives the rest
 var vary_look := true                   # each fish its own size, beat rate, amplitude and slowly wandering pose
 var _p_size := PackedFloat64Array()      # drawn size factor (on top of the sim's L), ~N(1, 0.10): ~11 % with L
 var _p_rate := PackedFloat64Array()      # beat-rate factor, ~N(1, 0.06)
@@ -182,7 +183,9 @@ func _ready() -> void:
 	add_child(_shadow)
 	if asset.get("swim", {}).has("head_motion"):
 		head = HeadMotion.new(asset.swim, n, seed_)
-		for m in asset.meshes: for k in m.get_surface_count(): m.surface_get_material(k).set_shader_parameter("head_tex", head.tex)
+		var whos := PackedInt64Array(); for i in n: whos.append(CreatureMesh.Individual.of(seed_, i))
+		var who_tex := CreatureMesh.who_table(whos, by_hand, 1.0 if vary_look else 0.0)
+		for m in asset.meshes: for k in m.get_surface_count(): m.surface_get_material(k).set_shader_parameter("head_tex", head.tex); m.surface_get_material(k).set_shader_parameter("who_tex", who_tex)
 		for lod in _mm.size(): _mm[lod].set_instance_shader_parameter("head_row", lod)
 		_shadow.set_instance_shader_parameter("head_row", 4)
 	_spawn_outside_rock()
@@ -423,12 +426,12 @@ func _draw(alpha: float) -> void:
 		mm.set_instance_transform(k, xf)
 		mm.set_instance_custom_data(k, cd)
 		var acts: bool = head != null and (lod == 0 or lod == 3)      # further off a mouth is under a few pixels
-		if head != null: head.put(lod, k, head.now(i) if acts else Color(0, 0, 0, 0)); head.put_gaze(lod, k, head.gaze(i) if acts else Color(0, 0, 0, 0)); head.put_light(lod, k, head.light(i))
+		if head != null: head.put(lod, k, head.now(i) if acts else Color(0, 0, 0, 0)); head.put_gaze(lod, k, head.gaze(i) if acts else Color(0, 0, 0, 0)); head.put_light(lod, k, head.light(i), i); head.put_fins(lod, k, head.fins(i, look_u[i], _swim_ph[i], look_bend[i]) if acts else Color(0, 0, 0, 0))
 		counts[lod] = k + 1
 		blo[lod] = (blo[lod] as Vector3).min(pos); bhi[lod] = (bhi[lod] as Vector3).max(pos); rmax = maxf(rmax, r)
 		if lod_d < 2 and sm != null and px >= shadow_px:
 			sm.set_instance_transform(ns, xf); sm.set_instance_custom_data(ns, cd)
-			if head != null: head.put(4, ns, head.now(i) if acts else Color(0, 0, 0, 0))
+			if head != null: head.put(4, ns, head.now(i) if acts else Color(0, 0, 0, 0)); head.put_light(4, ns, 1.0, i); head.put_fins(4, ns, head.fins(i, look_u[i], _swim_ph[i], look_bend[i]) if acts else Color(0, 0, 0, 0))
 			ns += 1; slo = slo.min(pos); shi = shi.max(pos)
 	if head != null: head.flush()
 	for lod in mms.size():
@@ -466,9 +469,14 @@ func _vary_setup(n: int) -> void:
 	_p_size.resize(n); _p_rate.resize(n); _p_amp.resize(n); _p_bc.resize(n); _p_w.resize(4 * n); _p_ph.resize(4 * n)
 	var r := RandomNumberGenerator.new(); r.seed = seed_ * 7741 + 3
 	for i in n:
-		var on := vary_look
+		var on := vary_look; var pace := 1.0
+		if on:      # its temperament (core/m36_individual), the same numbers its build and coat come from: the bold let her nearer, the curious come over, the lively beat and row faster
+			var tp := CreatureMesh.Individual.temper(CreatureMesh.Individual.of(seed_, i), by_hand.get(i, {}))
+			sim.nerve[i] = lerpf(1.35, 0.65, tp.bold); sim.keen[i] = 0.5 + tp.curious
+			if head != null: head.temper(i, tp)
+			pace = lerpf(0.93, 1.07, tp.lively)
 		_p_size[i] = clampf(1.0 + 0.10 * r.randfn(), 0.8, 1.2) if on else 1.0
-		_p_rate[i] = clampf(1.0 + 0.06 * r.randfn(), 0.88, 1.12) if on else 1.0
+		_p_rate[i] = clampf(pace + 0.03 * r.randfn(), 0.88, 1.12) if on else 1.0
 		_p_amp[i] = clampf(1.0 + 0.10 * r.randfn(), 0.8, 1.2) if on else 1.0
 		_p_bc[i] = r.randf() * 0.9 if on else 0.0
 		for j in 4:

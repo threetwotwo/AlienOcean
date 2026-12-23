@@ -17,6 +17,8 @@ mean value is its own, not its marks'). Not ported: plan masses (r11b turned the
 import json
 import os
 import shutil
+import hashlib
+from concurrent.futures import ThreadPoolExecutor
 import subprocess
 import tempfile
 import numpy as np
@@ -28,6 +30,9 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 
 def grown_layers(paint_marks):
     return [m for m in (paint_marks or []) if isinstance(m, dict) and m.get('kind') == 'grown']
+
+
+LAYERS_AT_ONCE = 3      # DEFAULT: solver processes side by side (half a gigabyte each)
 
 
 def grow(layers, V, F, P, form, chart, rec, cache=None, log=None, fin=None):
@@ -68,19 +73,34 @@ def grow(layers, V, F, P, form, chart, rec, cache=None, log=None, fin=None):
                lm=dict(snout=0.0, eye=float(E['x']), gill=float(rec['gill_u'])), ll=None,
                layers=[{k: v for k, v in L.items() if not k.startswith('_')} for L in layers], cache=cache)
     if cache: os.makedirs(cache, exist_ok=True)
-    td = tempfile.mkdtemp(prefix='grown_')
-    jf, of = os.path.join(td, 'job.json'), os.path.join(td, 'out.bin')
-    with open(jf, 'w') as f: json.dump(job, f)
-    r = subprocess.run([node, '--max-old-space-size=8192', os.path.join(HERE, 'grow_bridge.js'), jf, of], capture_output=True, text=True)
-    if r.returncode != 0: raise RuntimeError('grown coat solver failed: ' + r.stderr[-2000:])
-    meta = json.load(open(of + '.json')); raw = np.fromfile(of, np.float32); ns = len(P)
+    # the same skin with the same marks grows the same coat: the whole answer is kept by what went in (a settled layer took a minute a time, also when
+    # only the paint over it had changed)
+    txt = json.dumps({k: v for k, v in job.items() if k != 'cache'}); code = b''.join(open(os.path.join(HERE, f), 'rb').read() for f in ('grow_bridge.js', 'grow_rd.js'))
+    kept = os.path.join(cache, 'answer_' + hashlib.sha1(txt.encode() + code).hexdigest()[:16]) if cache else None
+    if not (kept and os.path.exists(kept + '.json')):
+        td = tempfile.mkdtemp(prefix='grown_')
+        jf, of = os.path.join(td, 'job.json'), os.path.join(td, 'out.bin')
+        with open(jf, 'w') as f: json.dump(job, f)
+        n_ = len(job['layers']); at = lambda i: os.path.join(td, f'out{i}.bin')
+        def one(i): return subprocess.run([node, '--max-old-space-size=8192', os.path.join(HERE, 'grow_bridge.js'), jf, at(i), str(i)], capture_output=True, text=True)
+        with ThreadPoolExecutor(min(LAYERS_AT_ONCE, max(n_, 1))) as ex: R = list(ex.map(one, range(n_)))
+        for r in R:
+            if r.returncode != 0: raise RuntimeError('grown coat solver failed: ' + r.stderr[-2000:])
+        M_ = [json.load(open(at(i) + '.json')) for i in range(n_)]
+        with open(of, 'wb') as f:
+            for i in range(n_): f.write(open(at(i), 'rb').read())
+        json.dump(dict(layers=[m for q in M_ for m in q['layers']], notes=[m for q in M_ for m in q['notes']]), open(of + '.json', 'w'))
+        if kept: shutil.move(of, kept + '.bin'); shutil.move(of + '.json', kept + '.json'); of = kept + '.bin'; mf = kept + '.json'
+        else: mf = of + '.json'
+    else: td = None; of, mf = kept + '.bin', kept + '.json'
+    meta = json.load(open(mf)); raw = np.fromfile(of, np.float32); ns = len(P)
     out = []
     for i, m in enumerate(meta['layers']):
         out.append(dict(core=raw[(2 * i) * ns:(2 * i + 1) * ns].astype(float), ring=raw[(2 * i + 1) * ns:(2 * i + 2) * ns].astype(float) if m['ring'] else None,
                         cells=m['cells'], ringCells=m['ringCells'], cls=m['cls'], ms=m['ms']))
     if log is not None:
         for n_ in meta['notes']: log.append(dict(input='paint.marks (grown)', source='NOTE', value=n_))
-    shutil.rmtree(td, ignore_errors=True)
+    if td: shutil.rmtree(td, ignore_errors=True)
     return out
 
 

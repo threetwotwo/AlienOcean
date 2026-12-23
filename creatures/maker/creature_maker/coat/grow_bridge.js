@@ -21,7 +21,8 @@ const arcTab = new Map(), arcAt = J.arc ? x => { const X = J.arc.x, n = X.length
 const llF = J.ll ? x => interp(J.ll.x, J.ll.f, x) : null;
 const notes = [], meta = [];
 const bufs = [];
-for (const L of J.layers) {
+// argv[4]: this layer alone (a layer is grown from its own record, so layers may grow side by side)
+for (const L of process.argv[4] === undefined ? J.layers : [J.layers[+process.argv[4]]]) {
   const t0 = Date.now();
   const r = GR.layer(L, { m: { V, F }, faceLab: f => J.lab[f], solveLab: lb => lb, PV, sampleLab: i => J.plab[i], extAt, arcAt, SL: J.SL, llF, notes,
     lm: nm => J.lm[nm], eye: J.eye, plan: null, planRegions: L.regions !== undefined ? L.regions : (J.regions !== undefined ? J.regions : undefined) });
