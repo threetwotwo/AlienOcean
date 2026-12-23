@@ -4,6 +4,12 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## One coral, any colour (24 Dec, reef thread)
+- For the garden's big fields of one colour (Gary's yes of 23 Dec to `garden_big_shapes.jpg`): a finished coral can be had in another colour without growing it again. Its light and dark stay as painted.
+- Files: `tools/reef/kit/dye.py` repaints a kit piece and its far levels. Soft animals: `SoftLife.add(kind, at, tone, colour)`, shader setting `dye`; so far the leather toadstool (dish). The key frame stage reads `"dye"` from a swap list.
+- Pieces: domes and plates in pink, green, violet, gold, fat tubes in pink (`big_shapes_v122.json`). Nothing in the game wears a new colour yet.
+- Tests: two in `test_soft_life.gd` (the colour is made linear once, not twice; no colour = own paint).
+
 ## Two reef tests no longer hang the nightly (24 Dec, 60 fps thread)
 - `test_reef_fine_pick.gd` and `test_reef_mirror_copy.gd` asked for the coral library of 23 Dec morning, which is no longer kept: every cell failed on every frame and the test never ended. Both now take the reef the game itself uses (`TestLevel.DEFAULT_REEF_DIR`, `DEFAULT_REEF_LIB`), so they follow the next library by themselves; without one they say FAIL and stop.
 
