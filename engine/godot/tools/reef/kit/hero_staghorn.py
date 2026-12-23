@@ -17,12 +17,13 @@ R_TIP, R_OLD, AGE = .0092, .0225, .50      # arm radius at a growing end, at the
 CUP_R, CUP_L, CUP_GAP, CUP_BACK = .0045, .0072, .0152, .19      # tube radius, length, spacing on the skin, how far behind the ends they stand (m)
 # shape: half width, half depth, height, main stems, how flat the outer ones start (0 up .. 1 level), distance between buds, seed
 SHAPES = {"a": dict(W=.50, D=.44, H=.56, stems=10, flat=.98, bud=.086, room=.047, seed=11), "b": dict(W=.60, D=.46, H=.48, stems=9, flat=1.08, bud=.085, room=.046, seed=15, clear=.45), "c": dict(W=.47, D=.45, H=.58, stems=9, flat=.88, bud=.082, room=.047, seed=50),
+          "d": dict(W=.44, D=.42, H=.64, stems=7, flat=1.10, bud=.078, room=.058, seed=75, clear=.12, tip=.0215, old=.040, keep=.065, free=.18, first=.20, lift=.4), "e": dict(W=.52, D=.50, H=.62, stems=8, flat=1.18, bud=.078, room=.058, seed=65, clear=.12, tip=.0215, old=.040, keep=.065, free=.18, first=.20, lift=.4),      # stout ones: few thick arms with round pale ends. Far off they read as a calm field of soft knobs, thin arms read as needles (24 Dec, calm garden)
           "young": dict(W=.25, D=.23, H=.29, stems=7, flat=.95, bud=.070, room=.041, seed=7)}      # a young one: fewer arms at the same thickness
 CRUST = .235      # how far the crust creeps out from the middle of a colony 1 m in half width (m); it goes with the root of its size
 # old skin and heart, live skin, growing end (albedo before light). Light, clean, happy: the locked look (Gary 22 Dec 16:45Z, plans/look/dream_dec22/LOCKED_LOOK.md), no dark heart.
-WAYS = {"cream": ("#a08068", "#dcc296", "#fff3dc"), "gold": ("#a9703c", "#efb65c", "#fff0bd"), "violet": ("#7d5fa0", "#c0a0d4", "#f0dbf4"), "iris": ("#5c48ac", "#a387e1", "#ddc9fe"), "rose": ("#a83a70", "#f47da2", "#ffd6d6"), "green": ("#4d8064", "#93cf86", "#ecf8c6")}
+WAYS = {"cream": ("#a08068", "#dcc296", "#fff3dc"), "gold": ("#a9703c", "#efb65c", "#fff0bd"), "violet": ("#7d5fa0", "#c0a0d4", "#f0dbf4"), "iris": ("#5c48ac", "#a387e1", "#ddc9fe"), "rose": ("#a83a70", "#f47da2", "#ffd6d6"), "green": ("#4d8064", "#93cf86", "#ecf8c6"), "lilac": ("#8463ab", "#c9a4e0", "#f8e4fc")}
 
-def grow(W, D, H, stems, flat, bud, room, seed, st=.012, clear=0):
+def grow(W, D, H, stems, flat, bud, room, seed, st=.012, clear=0, keep=.055, free=.05, first=.10, lift=1., **_):
     """-> list of shoots: (points, parent shoot, index on it). One step of all shoots at a time, so neighbours compete for the same water.
     clear: an arm lower than this slope turns up, so the colony stands free of a round stone (22 Dec: low arms sank into a knoll and poke out of it)."""
     g = np.random.default_rng(seed); S = []; up = np.array([0, 1.0, 0])
@@ -38,15 +39,15 @@ def grow(W, D, H, stems, flat, bud, room, seed, st=.012, clear=0):
             if not s["live"]: continue
             p = s["P"][-1]; L = len(s["P"]) * st; near = [q for q in T.query_ball_point(p + s["d"] * .02, room * 1.7) if own[q] != j and own[q] != s["par"] and S[own[q]]["par"] != j]
             away = K.unit(sum((p - P[q]) / (np.linalg.norm(p - P[q]) + .01) ** 2 for q in near)) if near else 0
-            if near and min(np.linalg.norm(p + s["d"] * st - P[q]) for q in near) < room and L > .05: s["live"] = False; continue      # no room: it stops
-            lift = .045 if s["order"] == 0 else .075; s["d"] = K.unit(s["d"] + up * lift * (1 - s["d"][1]) + away * .10 + up * .30 * (clear > 0 and p[1] < clear * (np.hypot(p[0], p[2]) - .05) + .03) + .05 * np.sin(L * 22 + s["roll"]) * K.unit(s["w"])); q = p + s["d"] * st
+            if near and min(np.linalg.norm(p + s["d"] * st - P[q]) for q in near) < room and L > (free if s["order"] == 0 else .05): s["live"] = False; continue      # no room: it stops
+            turn = lift * (.045 if s["order"] == 0 else .075); s["d"] = K.unit(s["d"] + up * turn * (1 - s["d"][1]) + away * .10 + up * .30 * (clear > 0 and p[1] < clear * (np.hypot(p[0], p[2]) - .05) + .03) + .05 * np.sin(L * 22 + s["roll"]) * K.unit(s["w"])); q = p + s["d"] * st
             if not inside(q, s["m"]) or q[1] < .0 and L > .06: s["live"] = False; continue
             s["P"].append(q)
-            if L - s["last"] > s["gap"] and L > (.10 if s["order"] == 0 else .045) and s["order"] < 3:      # a bud, one bud length behind the end
+            if L - s["last"] > s["gap"] and L > (first if s["order"] == 0 else .045) and s["order"] < 3:      # a bud, one bud length behind the end
                 i = max(len(s["P"]) - 3, 1); s["last"] = L; s["gap"] = bud * g.uniform(.7, 1.25); s["roll"] += 2.4; u = K.unit(np.cross(s["d"], [.31, .2, .93])); v = np.cross(s["d"], u); o = u * np.cos(s["roll"]) + v * np.sin(s["roll"])
                 o = K.unit(o + K.unit(s["P"][i] * [1, 0, 1]) * .45 + up * .15); a = np.radians(g.uniform(42, 60)); add(s["P"][i], s["d"] * np.cos(a) + o * np.sin(a), j, i, s["order"] + 1, s["m"] * g.uniform(.88, 1.06))
         if not any(s["live"] for s in S): break
-    keep = [j for j, s in enumerate(S) if len(s["P"]) * st > .055 or s["par"] < 0]; keep = set(keep)      # a bud that never got room is no stub
+    keep = [j for j, s in enumerate(S) if len(s["P"]) * st > keep or s["par"] < 0]; keep = set(keep)      # a bud that never got room is no stub
     ok = {}
     for j, s in enumerate(S):
         if j in keep and (s["par"] < 0 or s["P"][-1][1] > .15) and (s["par"] < 0 or s["par"] in ok): ok[j] = len(ok)
@@ -66,7 +67,7 @@ def age(S, st):      # metres to the farthest end each point carries
         p = S[j]["par"]
         if p >= 0: i = S[j]["i"]; A[p][:i + 1] = np.maximum(A[p][:i + 1], A[j][0] * .9 + (i - np.arange(i + 1)) * st)
     return A
-radius = lambda a: R_TIP + (R_OLD - R_TIP) * np.clip(a / AGE, 0, 1) ** .8
+radius = lambda a, o={}: o.get("tip", R_TIP) + (o.get("old", R_OLD) - o.get("tip", R_TIP)) * np.clip(a / AGE, 0, 1) ** .8
 
 def open_water(S, V, N, reach=.26, n=40):
     """0..1: share of the upper sky a point sees through the colony (rays through the distance grid): the dark heart, from the shape itself."""
@@ -76,14 +77,14 @@ def open_water(S, V, N, reach=.26, n=40):
         for j in range(n): hit[:, j] |= ndimage.map_coordinates(solid, ((V + N * .004 + Q[j] * t - S.lo) / S.h).T, order=0, mode="constant") > 0
     return ((~hit) * w).sum(1) / w.sum(1)
 
-def tubes(S, shoots, ages, V, N, sky, rng):
+def tubes(S, shoots, ages, V, N, sky, rng, o_):
     """The side polyps' tubes: base ring in the skin, a lip that flares and is cut on the slant (its lower side is the longer one), a pit. 5 sides."""
     T = cKDTree(V); base, ax, tan, size, back = [], [], [], [], []
     for s, a in zip(shoots, ages):
         P = s["P"]; m = len(P); x = 0.0; ring = 0; L = (m - 1) * .012; f = lambda q: np.array([np.interp(q, np.arange(m) * .012, P[:, c]) for c in range(3)])
         q = L - .006
         while q > .012 and L - q < CUP_BACK:
-            c = f(q); d = K.unit(f(min(q + .006, L)) - f(q - .006)); r = radius(np.interp(q, np.arange(m) * .012, a)) * .98; u = K.unit(np.cross(d, [.31, .2, .93])); v = np.cross(d, u); n = max(5, int(round(2 * np.pi * r / CUP_GAP))); b = L - q
+            c = f(q); d = K.unit(f(min(q + .006, L)) - f(q - .006)); r = radius(np.interp(q, np.arange(m) * .012, a), o_) * .98; u = K.unit(np.cross(d, [.31, .2, .93])); v = np.cross(d, u); n = max(5, int(round(2 * np.pi * r / CUP_GAP))); b = L - q
             for k in range(n):
                 if b > .10 and rng.random() < (b - .10) / (CUP_BACK - .10): continue
                 w = 2 * np.pi * (k + .5 * (ring % 2)) / n + rng.uniform(-.12, .12); o = u * np.cos(w) + v * np.sin(w); base.append(c + o * r + d * rng.uniform(-.002, .002)); ax.append(o); tan.append(d); size.append(rng.uniform(.82, 1.15) * (.60 + .40 * min(b / .03, 1)) * (1 - .35 * b / CUP_BACK)); back.append(b)
@@ -105,19 +106,21 @@ def build(shape, way="gold", seat="t0"):      # seat t45: on a slope whose norma
     A = age(shoots, st); allP = np.concatenate([s["P"] for s in shoots])
     S = K.Skin(np.minimum(allP.min(0) - .03, [-.2, -.10, -.2]), np.maximum(allP.max(0) + .03, [.2, .05, .2]), .0046) if not tilt else K.Skin(np.minimum(allP.min(0) - .03, [-.28, -.28, -.28]), np.maximum(allP.max(0) + .03, [.28, .28, .28]), .0046)
     for s, a in zip(shoots, A):
-        P = s["P"]; r = radius(a)
+        P = s["P"]; r = radius(a, o)
         for i in range(0, len(P) - 1): S.cone(P[i], P[i + 1], r[i], r[i + 1], .009)
     M = K.tip(tilt); K.root(S, n, .5 * CRUST * o["W"] ** .5, .022, .04, .5)      # the crust: a low skirt, and tongues of it creeping out over the stone, no two alike
     for j in range(7):
         w = 2 * np.pi * (j + rng.uniform(-.3, .3)) / 7; L = rng.uniform(.62, 1.0) * CRUST * o["W"] ** .5; q = np.array([np.cos(w), 0, np.sin(w)]); S.cone(M @ [0, -.012, 0], M @ (q * L + [0, -.030, 0]), .040, .019, .045)
     V, F = S.mesh(); V, F = K.biggest(V, F); V, Wm = K.relax(V, F, 5); N = K.normals(V, F)
     if ((V[F[:, 0]] * np.cross(V[F[:, 1]], V[F[:, 2]])).sum() < 0): F = F[:, ::-1]; N = K.normals(V, F)
-    ends = np.array([s["P"][-1] for s in shoots]); de, back = cKDTree(allP).query(V); back = np.concatenate(A)[back]; new = np.exp(-(back / .030) ** 1.5) * (de < .035) * np.clip((V @ n) / .05 - 1, 0, 1); sky = open_water(S, V, N)
+    ends = np.array([s["P"][-1] for s in shoots]); de, back = cKDTree(allP).query(V); back = np.concatenate(A)[back]; new = np.exp(-(back / o.get("pale", .030 + 1.5 * (o.get("tip", R_TIP) - R_TIP))) ** 1.5) * (de < .026 + o.get("tip", R_TIP)) * np.clip((V @ n) / .05 - 1, 0, 1); sky = open_water(S, V, N)
     for _ in range(6): sky = .5 * sky + .5 * (Wm @ sky); new = .5 * new + .5 * (Wm @ new)
     heart, live, tip = map(K.srgb, WAYS[way]); a = np.clip((sky - .16) / .52, 0, 1) ** 1.1 * np.clip(.30 + (V @ n) / (.5 * o["H"]), 0, 1); C = heart * (1 - a[:, None]) * (.80 + .20 * a[:, None]) + live * a[:, None]; t = (new * np.clip(.45 + sky, 0, 1))[:, None]; C = C * (1 - t) + tip * t; ramp = .5 * np.reshape(a, (-1, 1)) * (1 - t) + t
-    X, G, Xn, part, i, b = tubes(S, shoots, A, V, N, sky, rng); c = C[i]; lip = live * .62 + tip * .38; k = np.clip(a[i], .12, 1)[:, None]; cC = np.where((part == 0)[:, None], c * .85, np.where((part == 1)[:, None], c * (1 - .75 * k) + lip * .75 * k, c * .55))
-    build.seat = n; build.skel = [(s["P"], radius(q)) for s, q in zip(shoots, A)]      # the arms' own lines, for the far levels (hero_far.py)
-    build.info = dict(tips=len(ends), shoots=len(shoots), tubes=len(X) // 11, cup_tris=len(G), size=np.ptp(V, axis=0).round(2).tolist(), arms=float(sum(len(s["P"]) for s in shoots) * st)); return dict(V=V, F=F, C=C, N=N, new=new, sky=sky, ramp=ramp, cR=ramp[i], cV=X, cF=G, cC=cC, cN=Xn, cS=b)
+    build.seat = n; build.skel = [(s["P"], radius(q, o)) for s, q in zip(shoots, A)]      # the arms' own lines, for the far levels (hero_far.py)
+    build.info = dict(tips=len(ends), shoots=len(shoots), size=np.ptp(V, axis=0).round(2).tolist(), arms=float(sum(len(s["P"]) for s in shoots) * st))
+    if "tip" in o: return dict(V=V, F=F, C=C, N=N, new=new, sky=sky, ramp=ramp)      # a stout one stays plain: small tubes on thick arms read as barnacles
+    X, G, Xn, part, i, b = tubes(S, shoots, A, V, N, sky, rng, o); c = C[i]; lip = live * .62 + tip * .38; k = np.clip(a[i], .12, 1)[:, None]; cC = np.where((part == 0)[:, None], c * .85, np.where((part == 1)[:, None], c * (1 - .75 * k) + lip * .75 * k, c * .55))
+    build.info.update(tubes=len(X) // 11, cup_tris=len(G)); return dict(V=V, F=F, C=C, N=N, new=new, sky=sky, ramp=ramp, cR=ramp[i], cV=X, cF=G, cC=cC, cN=Xn, cS=b)
 
 if __name__ == "__main__":
     out = sys.argv[1]; os.makedirs(out, exist_ok=True)
