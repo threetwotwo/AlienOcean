@@ -39,3 +39,4 @@ core/, adapters/godot/ and look/, and the main game turns their mounts on.
 | S4 grey_dusk | the rim of the Blue Hole at dusk: day fish go in, a quiet, night fish stream out of the cave | run_grey_dusk.command | 0.12 (does the day changing make a story) | round 1 (22 Dec) |
 | S4 grey_night | the garden at midnight: the eel hunts by smell, parrotfish sleep in bubbles that hide theirs | run_grey_night.command | 0.12 (is a second visit another place) | round 1 (23 Dec) |
 | S4 grey_grotto | the black grotto on the way home: flashlight fish that see only each other's lights; they go dark when she rushes and come back when she waits | run_grey_grotto.command | 0.12 (is the dark a place to stay in) | round 1 (23 Dec) |
+| S4 grey_sleeper | the quiet chamber: she rests in the dark, small lights wake, an old turtle sleeps beside her and leads her up to the light when it needs air | run_grey_sleeper.command | 0.12 (is a rest worth it) | round 1 (23 Dec) |

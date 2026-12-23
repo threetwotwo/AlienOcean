@@ -11,6 +11,10 @@ day the milestone was reached.
 - Drifting specks take their light from the sun map, so a sunbeam shows by the specks in it (look/sun_speck.gdshaderinc); "motes" and "motes_far" in a level's water set the near and the far layer.
 - Nothing changes in a level that doesn't ask: all of these are off or at today's value, except the specks' light where a level has a sun map (the lagoon).
 - Tools: the stage's lever clock=<s> draws every version at the same moment of the sea; HDR=1 writes the light before the film, half floats, so films and mixes are tried in seconds. Test: tests/test_level_light.gd, in the nightly set.
+## A red sea fan of thin branches, a deep blue-violet staghorn (23 Dec, hero corals thread)
+- hero_fan.py 0.5.0: shape c, a whip-like fan whose thin branches end free; about a fifth of the cross ties close (`closed`, `ease`), and a side twig under 3 cm is left out. Its twigs hardly thin toward the rim (`fine`): thinner ones broke up in motion at 2 m. Deep red. For the fan close to the eye in the garden, where the net read as thick wire.
+- hero_staghorn.py: way "iris", deep blue-violet, for the big violet staghorn. hero_table.py: lilac is bluer. Both now within 3 (Lab) of the key frame's mean paint.
+- kf_fan_c_red_v210, kf_staghorn_b_iris_v209, kf_table_b_lilac_v209 with their near and far levels in the lock file. No level names them yet.
 
 ## The anemone's foot is a body: folds, plum, and the shade of its own crown (23 Dec, key frame thread)
 - The garden lead: every judge named the big anemone's foot, "a flat crimson blob, like cut plastic". Three causes, all in the builder: the wall was a plain smooth drum; its shade was a painted ramp that knew nothing of the arms; and the shader lit every part of it to at least a third.

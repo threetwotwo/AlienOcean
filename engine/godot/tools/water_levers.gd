@@ -85,6 +85,8 @@ func read(k: String) -> float:
 		"sunlin": return WorldRoot.SUN_LINEAR
 		"evart": return WorldRoot.of_level("ev", wr.under_exposure_art)
 		"clock": return wr._surface.fft.time_s
+		"motes": return WorldRoot.of_level("motes", 1.0)
+		"motes_far": return WorldRoot.of_level("motes_far", 0.0)
 		"feye": return WorldRoot.of_level("eye", WorldRoot.FLOOR_EYE)
 		"filmair": return WorldRoot.FILM_AIR
 		"airev": return WorldRoot.AIR_EV
@@ -141,6 +143,7 @@ func put(k: String, v: float) -> void:
 		"reef": wr.set_reef_light(v > 0.5)      # needs the floor map's undersides: a game started with AO_REEF_LIGHT=0 can't switch it on
 		"sunlin": WorldRoot.SUN_LINEAR = v
 		"evart": wr.under_exposure_art = v; WorldRoot.level_water.erase("ev")
+		"motes", "motes_far": WorldRoot.level_water[k] = v; wr._set_motes()   # the drifting specks' light, near and far
 		"clock": wr._surface.fft.time_s = v     # the drawn sea's clock, s: every version shows the same moment
 		"feye": WorldRoot.FLOOR_EYE = v; WorldRoot.level_water.erase("eye")
 		"filmair": WorldRoot.FILM_AIR = v

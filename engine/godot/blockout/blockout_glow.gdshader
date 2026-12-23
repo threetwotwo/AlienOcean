@@ -7,7 +7,7 @@ uniform vec3 base : source_color = vec3(1.0);
 uniform vec3 cool : source_color = vec3(0.25, 0.85, 1.0);
 uniform vec3 warm : source_color = vec3(0.45, 1.0, 0.70);
 varying flat vec2 k;
-void vertex() { k = INSTANCE_CUSTOM.rg; }
+void vertex() { k = INSTANCE_CUSTOM.rg; VERTEX *= step(0.004, k.x); }      // one that is out is not there: no black speck on the rock
 void fragment() {
 	ALBEDO = mix(cool, warm, step(0.8, k.y)) * base * k.x * 3.0 / max(water_exposure, 1e-9);
 }
