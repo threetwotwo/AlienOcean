@@ -4,6 +4,9 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Lagoon floor: sand settles over the rocks' flat toes (23 Dec, floor thread)
+- Glassy slivers and pale flat patches in the sand at rock feet (reported by the girl's thread) were the rocks' own toes, nearly level and just under the sand. tools/floor/game_floor.py 0.6.3 lays sand over such rock, for every rock, and measures what is left (1.06 to 0.27 m2 in the whole lagoon). Test LF9. Built for the two rocks lowered in this change (outer H2, S24d).
+- Supersedes: store lagoon_floor/v096_l051_ripples.
 ## Head, eye and fin roots after two blind judges (23 Dec, fish thread)
 Scores against Nestaeric (flow/ceiling_scores/2026-12-23.md, one judge on both sets): snapper 44 (11 Dec) to 55, trevally 45 to 59. This entry is what they disliked most.
 - The neck: the round head was held whole to the gill cover and gone 0.1 of the body behind it, a helmet from above. `form.CROWN_EYE`: it hands back from the eye's rear edge, where the skull's crest rises.

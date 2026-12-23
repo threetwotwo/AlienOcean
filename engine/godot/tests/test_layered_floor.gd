@@ -5,6 +5,7 @@
 ## they stand without the pack; LF4 no sand skirt or stand-in knoll is built; LF5 every hard-seated colony rests on rock, plate or rubble,
 ## never on sand (WORLD_RULES R16); LF6 no stone or plate rim hangs more than 1 cm over the sand; LF7 the drawn triangles are the stamp's;
 ## LF8 a rock, seated, ends 10 cm or more under the water or stands 1.5 m clear of it: a top at the surface breaks it in every trough.
+## LF9 no rock lies in the surface of the sand, nearly level with it (it would show as slivers and pale flat patches): at most 0.3 m2 in the whole lagoon.
 ## Planted fault: a pack stamped for another layout must be refused with the level's tiles left alone.
 extends SceneTree
 
@@ -114,4 +115,6 @@ func _run() -> void:
 	var wet := func(up: float) -> Array: return tops.filter(func(r): return r[0] + up > -0.10 and r[0] + up < 1.5)
 	check("LF8 no rock at the water surface", tops.size() > 0 and wet.call(0.0).is_empty(), "%d rocks, over the water [m, rock, place] %s" % [tops.size(), str(wet.call(0.0))])
 	check("LF8 planted fault: the rocks raised 10 cm are caught", not wet.call(0.10).is_empty(), "%d" % wet.call(0.10).size())
+	var lying: Array = st.checks.get("rock_in_surface_m2", [INF, INF])
+	check("LF9 sand has settled over the rocks' flat toes", float(lying[1]) <= 0.3, "%s m2 of rock in the sand's surface, %s before it settled (measured by the builder)" % [lying[1], lying[0]])
 	print("RESULT %s" % ("PASS" if fails == 0 else "FAIL %d" % fails)); quit(1 if fails else 0)

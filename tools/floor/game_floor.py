@@ -27,7 +27,7 @@ from scipy import ndimage
 from scipy.spatial import Delaunay
 import split_sand
 
-VERSION = '0.6.2'
+VERSION = '0.6.3'
 CELL = 0.4            # m: the level tiles' own vertex spacing
 LEVELS = 4            # 0.4, 0.2, 0.1, 0.05 m
 EDGE_M = 3.0          # m: the built relief eases out over this inside the built bounds and inside the level's own rim
@@ -41,6 +41,9 @@ HARD_CELL_M = 6.0          # hard pieces are drawn in squares this wide (write_g
 SCOUR_M, SCOUR_L = 0.04, 0.18   # m: --lip, the step a down-current rim gets, over this length
 DRIFT_M, LAP_M, BANK_L, SEAT_M = 0.012, 0.15, 0.4, 0.25
 TOL_RIPPLE, RIPPLE_R = (0.007, 0.016), (3.0, 7.0)      # m: height error on rippled sand near a camera or a rock / on wide open sand
+FLAT = 0.87             # a rock face whose normal stands steeper than this (about 30 degrees off level) is flat enough for sand to lie on
+DRAPE_M, SHOW_M, DRAPE_FALL = 0.035, 0.08, 0.3      # m of sand over flat rock near the surface / flat rock this far out of the sand is a ledge and shows / slope at which the drape runs out
+GRAZE_M = 0.02          # m: flat rock this close to the sand's surface breaks through it in slivers
 LAG_TOL = 0.08, 0.3     # share of plain sand, near and far from the cameras
 TOL_R = (6.0, 16.0)   # m
 LOOSE = ('kf_coral_rubble',)   # dress items made of loose pieces that were laid on the old sand banks: each piece is laid again on this floor
@@ -87,18 +90,18 @@ def rock_fit(G, W, lev, LF, man, pieces):
         p = it['p']
         if not p.startswith(kinds) or 'skirt' in p.lower() or KNOLL in it.get('role', ''): continue
         if p not in cache: cache[p] = LF.load_glb(os.path.join(pieces, p + '.glb')) + (LF.load_glb.colours,)
-        V, F, C = cache[p]; laid.append((LF.place(V, it), F, C)); top, base = LF.raster_rock(G, [laid[-1][:2]])
+        V, F, C = cache[p]; ox, oz = W.to_world(*it['at'][:2]); up = float(lev.at([ox], [oz])[0]); laid.append((LF.place(V, it), F, C, up)); top, base = LF.raster_rock(G, [laid[-1][:2]])
         foot = (top > 0.02) & (base < 0.25)
         if not foot.any(): continue
         w = sstep(FIT_M, 0.0, ndimage.distance_transform_edt(~foot) * G.r)
-        ox, oz = W.to_world(*it['at'][:2]); num += w * (lev.at([ox], [oz])[0] - lg); den += w
+        num += w * (up - lg); den += w
     return num / np.maximum(den, 1.0), laid
 
 
 def rock_colour(laid, lo=-9.0, hi=0.8):
     """(x, y) -> the paint of the rock nearest to it, between two heights (m): the foot, or the clean stone over its sand film."""
     from scipy.spatial import cKDTree
-    P = np.vstack([v for v, _, _ in laid]); C = np.vstack([c for _, _, c in laid]); m = (P[:, 2] > lo) & (P[:, 2] < hi); T = cKDTree(P[m][:, :2]); C = C[m]
+    P = np.vstack([v for v, *_ in laid]); C = np.vstack([q[2] for q in laid]); m = (P[:, 2] > lo) & (P[:, 2] < hi); T = cKDTree(P[m][:, :2]); C = C[m]
     return lambda x, y: np.median(C[T.query([x, y], k=12)[1]], 0)
 
 
@@ -192,6 +195,50 @@ def slump(sand, plate, r):
     return np.minimum(sand, np.where(plate >= sand, sand, s))
 
 
+def flat_rock(G, W, lev, LF, laid, sand):
+    """Height over the level ground of rock near the surface of the sand that is flat enough to hold sand, -9 elsewhere. Each rock stands as the game seats
+    it, one rigid piece on the ground at its own origin (the rock fit holds where a rock stands out of the sand, not over its buried foot), and its faces
+    are picked by their own height: the toe of a foot runs out right under the wall, where the rock's top says nothing about it."""
+    fl = []; ceil = getattr(G, 'ceil', None)
+    for V, F, _, up in laid:
+        V = V.copy(); X, Z = W.to_world(V[:, 0], V[:, 1]); V[:, 2] += up - lev.at(X, Z); h = V[:, 2] - G.sample(sand, V[:, 0], V[:, 1])
+        n = np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]])
+        f = F[(n[:, 2] > FLAT * np.linalg.norm(n, axis=1)) & (h[F].max(1) > -DRAPE_M) & (h[F].min(1) < 2 * SHOW_M)]
+        if len(f): fl.append((V[f].reshape(-1, 3), np.arange(3 * len(f)).reshape(-1, 3)))
+    flat = LF.raster_rock(G, fl)[0] if fl else np.full(sand.shape, -9.0); G.ceil = ceil
+    return flat
+
+
+def in_surface(G, W, lev, laid, sand, per_m2=4000, off=0.025, turn=15.0):
+    """m2 of rock lying in the surface of the sand: within `off` of it and turned less than `turn` degrees from it, on the rocks as the game seats them."""
+    rng = np.random.default_rng(1); gy, gx = np.gradient(sand, G.r); m2 = 0.0
+    for V, F, _, up in laid:
+        T = V[F]; n = np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]); a = np.linalg.norm(n, axis=1) / 2; k = (T[..., 2].min(1) < 0.6) & (n[:, 2] > 0)
+        if not k.any(): continue
+        T, n, a = T[k], n[k] / (2 * a[k][:, None]), a[k]; i = rng.choice(len(T), int(a.sum() * per_m2), p=a / a.sum()); u = rng.random((len(i), 2)); u = np.where(u.sum(1)[:, None] > 1, 1 - u, u)
+        p = T[i, 0] + u[:, :1] * (T[i, 1] - T[i, 0]) + u[:, 1:] * (T[i, 2] - T[i, 0]); h = p[:, 2] + up - lev.at(*W.to_world(p[:, 0], p[:, 1])) - G.sample(sand, p[:, 0], p[:, 1])
+        s = np.c_[-G.sample(gx, p[:, 0], p[:, 1]), -G.sample(gy, p[:, 0], p[:, 1]), np.ones(len(p))]
+        m2 += ((np.abs(h) < off) & ((s * n[i]).sum(1) > np.cos(np.radians(turn)) * np.linalg.norm(s, axis=1))).sum() / per_m2
+    return round(float(m2), 3)
+
+
+def drape(sand, flat, r):
+    """Sand settles on flat rock that lies just under or just over its surface; only what stands clear of it stays bare. Without this a foot that runs
+    out nearly level crosses the sand in slivers and pale see-through patches. Raises only, and runs out round the place at DRAPE_FALL."""
+    top = sand + SHOW_M + DRAPE_M; s = sand; d = DRAPE_FALL * r
+    for lift in (SHOW_M, GRAZE_M + 0.01, GRAZE_M + 0.01):          # the raised sand can come level with the next flat step of the rock: that one is covered too, up to `top`
+        c = np.where((flat > s - DRAPE_M) & (flat < s + lift), np.minimum(flat + DRAPE_M, top), -99.0)      # from these places only: the sand's own hollows stay
+        for _ in range(60):
+            q = np.pad(c, 1, mode='edge'); n = c.copy()
+            for i, j, k in ((0, 1, 1), (2, 1, 1), (1, 0, 1), (1, 2, 1), (0, 0, 2 ** .5), (0, 2, 2 ** .5), (2, 0, 2 ** .5), (2, 2, 2 ** .5)):
+                n = np.maximum(n, q[i:i + s.shape[0], j:j + s.shape[1]] - d * k)
+            n = np.minimum(n, top); n = np.where(n > s, n, np.where(c > -99, c, -99.0))         # stops where it has run out
+            if np.abs(n - c).max() < 1e-4: break
+            c = n
+        s = np.maximum(s, c)
+    return s
+
+
 def boundary_loops(F):
     """Edges used by one face only, chained into loops of vertex indices (direction arbitrary: plates.py turns side faces one by one)."""
     e, n = np.unique(np.sort(F[:, [0, 1, 1, 2, 2, 0]].reshape(-1, 2), 1), axis=0, return_counts=True); nb = {}; loops = []
@@ -279,6 +326,10 @@ def main():
         import lagoon_ripples as LR
         rip, shell, waves = LR.lay(G, W, man, sand, (rock > -5) | (plate > sand - 0.02), edge, os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../engine/godot')); sand = sand + rip; bed = np.maximum(sand, plate)
     D = edge * (sand + fit)                                 # what the floor adds to the level ground, layout grid
+    up = drape(D, flat_rock(G, W, lev, LF, laid, D), G.r) - D
+    rested = dict(rock_in_surface_m2=[in_surface(G, W, lev, laid, D), in_surface(G, W, lev, laid, D + up)], drape_max_m=round(float(up.max()), 3), drape_m2=round(float((up > 0.005).sum()) * G.r ** 2, 1))
+    print('rock lying in the surface of the sand, before and after the sand settled on it: %s' % rested)
+    D = D + up; sand = sand + up; bed = np.maximum(sand, plate)
     def ground(X, Z):
         x, y = W.to_layout(np.asarray(X, float), np.asarray(Z, float)); i, j = G.ij(x, y)
         return lev.at(X, Z) + ndimage.map_coordinates(D, [i, j], order=1, mode='constant', cval=0.0)
@@ -326,7 +377,7 @@ def main():
     tri = Delaunay(P2); lin = LinearNDInterpolator(tri, V[:, 1])
     # hard pieces: the same lift as the sand they were built in
     out = dict(version=VERSION, builder=rep['version'], layout=man['name'], manifest=man['version'], anchor=[*W.o.tolist()], yaw_deg=round(a.yaw, 4), replaces=rep_t, sand=files,
-               drop_kinds=['skirt'], drop_role=KNOLL, drop_pieces=list(LOOSE), hard=[nm + '.glb' for nm in hard], **extra, lag=bool(a.lag or a.ripples), ripples=bool(a.ripples), **(dict(lag_grain_m=LR.GRAIN_M, sand_slope=LR.SLOPE) if a.ripples else {}), sand_tris=int(n_sand), replaced_tris=7938 * len(rep_t), checks={})
+               drop_kinds=['skirt'], drop_role=KNOLL, drop_pieces=list(LOOSE), hard=[nm + '.glb' for nm in hard], **extra, lag=bool(a.lag or a.ripples), ripples=bool(a.ripples), **(dict(lag_grain_m=LR.GRAIN_M, sand_slope=LR.SLOPE) if a.ripples else {}), sand_tris=int(n_sand), replaced_tris=7938 * len(rep_t), checks=rested)
     for nm, (Vl, F, C) in hard.items():
         # which stone (or plate) each vertex belongs to
         _, one = np.unique(Vl.round(5), axis=0, return_inverse=True); one = one.ravel(); lab = trimesh.graph.connected_component_labels(one[F][:, [0, 1, 1, 2]].reshape(-1, 2), node_count=one.max() + 1)[one]
