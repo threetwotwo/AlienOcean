@@ -5,7 +5,7 @@
 ##   ground   {file, nx, ny, x0, y0, cell, trail = [[x, y, half width], ...] pale moving sand}: heights in cm, int16 little endian, base64 in a text file beside the record, south row first
 ##   shapes   [[kind, {params}, [x, y, z or null = on the ground], yaw degrees], ...]     kinds: blockout_kit.gd
 ##   colonies [{doing, second (what it does once it knows her), kind, species, label, at: [[x, y], ...], size, coral: [x, y, radius, height] (fish), flow_deg, params, seed}]
-##   visitors [{doing, second, rolls, scale, species, label, route: [[x, y, z], ...], station: index, start_m, params}]
+##   visitors [{doing, second, rolls, scale, species, label, route: [[x, y, z], ...], station: index, start_m, params, sleeps: {seed, lit_by: species of the glow colonies that show it}}]   (sleeps: it lies asleep at the station, blockout_sleeper.gd)
 ##   schools  [{species, at: [x, y, z], count, seed}]     the fish school sim (GameRoot.schools), a stand-in body where there is no asset
 ##   lives    {seed, station, hunts, animals}: animals with wants of their own that live with the rest (blockout_lives.gd, core/m35_lives)
 ##   base     another record this one adds to; more {shapes: [...], colonies: [...]}: added to the base's own lists
@@ -79,14 +79,15 @@ static func build(parent: Node3D, rec: Dictionary, surface_y: float) -> Dictiona
 				var p := Vector3(x, float(a[2]) + surface_y if a.size() > 2 else height.call(x, z), z); homes.append(p); covers.append(p)
 		var n = Colony.new()
 		var fd := deg_to_rad(float(c.get("flow_deg", 90.0)))      # compass: where the water comes from
-		n.setup(c.kind, homes, covers, int(c.get("seed", 1)), {"species": c.species, "label": c.label, "size": float(c.get("size", 0.7)), "tint": c.get("tint", []), "flow": Vector3(sin(fd), 0, -cos(fd)), "doing": c.get("doing", "feeding"), "second": c.get("second", ""), "params": c.get("params", {}).merged({"bed_lux": float(bl[c.kind])}) if bl.has(c.kind) else c.get("params", {})})
+		n.setup(c.kind, homes, covers, int(c.get("seed", 1)), {"species": c.species, "label": c.label, "size": float(c.get("size", 0.7)), "flow": Vector3(sin(fd), 0, -cos(fd)), "tint": c.get("tint", []), "dim": c.get("dim", 0.06), "late": c.get("late", 0.0), "throw": c.get("throw", 0.0), "doing": c.get("doing", "feeding"), "second": c.get("second", ""), "params": c.get("params", {}).merged({"bed_lux": float(bl[c.kind])}) if bl.has(c.kind) else c.get("params", {})})
 		parent.add_child(n); out.plugs.append(n)
 	for v in rec.get("visitors", []):
 		var route := PackedVector3Array()
 		for p in v.route: route.append(world(p, surface_y))
-		var n = Visitor.new(); n.species = v.species; n.label = v.label; n.scale_k = float(v.get("scale", 1.0))
+		var n = load("res://blockout/blockout_sleeper.gd").new() if v.has("sleeps") else Visitor.new(); n.species = v.species; n.label = v.label; n.scale_k = float(v.get("scale", 1.0))
 		n.doing = v.get("doing", n.doing); n.second = v.get("second", ""); n.rolls = v.get("rolls", false); n.on_way = v.get("on_way", n.on_way)
-		n.brain.setup(route, int(v.station), v.get("params", {}), float(v.get("start_m", 0.0)))
+		if v.has("sleeps"): n.lie(route, int(v.station), v, out.plugs)
+		else: n.brain.setup(route, int(v.station), v.get("params", {}), float(v.get("start_m", 0.0)))
 		parent.add_child(n); out.plugs.append(n)
 	for q in rec.get("items", []):               # things to take that lie there from the start
 		var n = Flake.new(); n.species = q.species; n.label = q.label; n.what = q.what; n.position = world(q.at, surface_y)
