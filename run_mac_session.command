@@ -1,6 +1,7 @@
 #!/bin/bash
 # Alien Ocean: the Mac speed session (tools/perf_runner/mac_session.sh). Double-click, then leave the Mac alone for about 40 minutes.
 # It waits until the charger is in, Low Power Mode is off and no other Godot or Unreal is open, then runs by itself, full screen.
+# STEPS="mirror swim" MINUTES=15 OUT=dir in front of it: only those steps, results there.
 # Stop it any time: close this window. Double-click again and it goes on with the steps that are not done yet.
 cd "$(dirname "$0")" || exit 1
 R="$PWD"; UP="$(cd .. && pwd)"
@@ -18,8 +19,8 @@ while :; do
   [ "$w" = "$said" ] || { echo "$w It starts by itself after that."; said="$w"; }
   sleep 3
 done
-echo "Starting. Please leave the Mac alone for about 40 minutes. The screen goes full screen several times."
+echo "Starting. Please leave the Mac alone for about ${MINUTES:-40} minutes. The screen goes full screen several times."
 mkdir -p "$OUT"
 caffeinate -dims "$GODOT" --headless --path "$R/engine/godot" --import > "$OUT/import.log" 2>&1
-bash "$R/engine/godot/tools/perf_runner/mac_session.sh" "$OUT" speed swim parts passes garden picture fast cause; rc=$?
+bash "$R/engine/godot/tools/perf_runner/mac_session.sh" "$OUT" ${STEPS:-speed swim parts passes garden picture fast cause}; rc=$?
 [ $rc = 3 ] || { echo; echo "Finished. You can close this window and tell Claude \"done\"."; }
