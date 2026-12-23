@@ -500,8 +500,9 @@ def test_the_crown_is_one_sheet_with_the_skull():
     from creature_maker import form as fm, checks
     rec = adapt(REC); F = fm.Form(rec); R = checks.crown_groove(F); assert R['FM4_pass'], R
     assert (F._crown['K'] > 1.02).any() and F._crown['K'].min() > 0.999          # it only ever widens the section
-    try: fm.CROWN_DRAPE = False; bad = checks.crown_groove(fm.Form(rec))
-    finally: fm.CROWN_DRAPE = True
+    ce = fm.CROWN_EYE      # (planted on the crown as it was, held to the gill cover: this fish has no groove to make in front of its eye)
+    try: fm.CROWN_DRAPE, fm.CROWN_EYE = False, 9.0; bad = checks.crown_groove(fm.Form(rec))
+    finally: fm.CROWN_DRAPE, fm.CROWN_EYE = True, ce
     assert not bad['FM4_pass'] and bad['FM4_groove_deg'] > 20, bad
 
 

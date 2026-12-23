@@ -3086,8 +3086,9 @@ def planted(C0, V0, VN0, form, rec):
     from . import form as _fm
     PL['FM4 planted baseline passes'] = crown_groove(form)['FM4_pass']
     if form._crown is not None and (form._crown['K'] > 1.02).any():
-        try: _fm.CROWN_DRAPE = False; PL['FM4 (the crown a bead on the skull: a groove along the head)'] = crown_groove(Form(rec))['FM4_groove_deg'] > 1.5 * crown_groove(form)['FM4_groove_deg']
-        finally: _fm.CROWN_DRAPE = True
+        ce_ = _fm.CROWN_EYE      # (held to the gill cover, as it was when the bead was found: with the crown gone at the eye a round-headed fish has no stretch left for a groove)
+        try: _fm.CROWN_DRAPE, _fm.CROWN_EYE = False, 9.0; g_ = crown_groove(Form(rec)); PL['FM4 (the crown a bead on the skull: a groove along the head)'] = not g_['FM4_pass'] and g_['FM4_groove_deg'] > 1.5 * crown_groove(form)['FM4_groove_deg']
+        finally: _fm.CROWN_DRAPE, _fm.CROWN_EYE = True, ce_
     # FM3: the same record with a blunt traced front (2 % SL over and under the mouth tip at x = 0, the top view starting at a point), with and without the rules
     from . import form as _fm
     rb = copy.deepcopy(rec); tip_ = min(rb['mouth']['line'], key=lambda q: q[0])[1]
