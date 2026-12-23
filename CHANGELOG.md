@@ -4,6 +4,13 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## A reflection no longer wears the shade of what stands before the eye (23 Dec, "Perfect the lagoon water and light")
+- Found in the code by the thread "Make the moving picture clean". The contact shade (CORTAO) is worked out from the eye's picture, but every lit material asked for it at its own place on the screen, also when the water's mirror
+  or the floor map drew it. There it got the shade of whatever stood at that place in the eye's view: dark patches in the reflection that slide as she turns, and sand that throws back too little light where a rock stood in view.
+  Full shade over the whole picture took 21 % off the mirror's light and 14 % off the floor map's; now nothing. In a plain view the difference is small (.2 % of the pixels by more than 3 of 255).
+- look/screen_ao.gdshaderinc 0.2.0: `eye_picture`, one place for every material: a camera whose picture has another size than the shade gets none. Test tests/test_eye_shade.gd (nightly; --fault = the mirror taken for the eye).
+- tests/test_sun_map.gd U2 was red on main at the edge of its limit: it read the one brightest column of a shaft with a flat top. It takes the middle of the shaft's brighter half now, against where the sun's ray passes: 5 cm apart.
+
 ## Corals no longer pop in while shaders are built (24 Dec, "Make the moving picture clean")
 - Found in the film for the smoothing test: a table coral a metre wide stood missing for two seconds of swimming, then popped in. The choice of which corals to draw (ReefCell) waited behind Godot's own shader jobs in the low-priority queue, which only gets part of the helper threads.
 - The coral pick and the fish school's step now have priority. tests/test_reef_fine_pick.gd FP3: helper threads busy, she turns 60 degrees: 0 corals missing, 535 before.

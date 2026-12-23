@@ -1,7 +1,8 @@
 ## Sun map (adapters/godot/sun_map.gd): one picture lights what lies under water and the shafts in it. Flat sand 2.4 m down at noon, one bright
 ## place on it (twice the sun, half elsewhere) and later a wide flat mover over it. Read back from drawn frames:
 ##   U1 the sand at the place takes 4 times the sun of the sand round it, and the bright patch lies on the thing named, not beside it
-##   U2 the shafts' sum looking across at mid depth is highest at that patch's own column (within 0.35 m), and next to nothing 4 m beside it
+##   U2 the shafts' sum looking across at mid depth is highest where the sun's ray to that patch passes at that depth (within 0.35 m: the noon sun does
+##      not stand straight overhead, so the shaft leans), and next to nothing 4 m beside it
 ##   U3 a mover overhead takes the light from the patch and from the shaft alike
 ##   U5 the long waves' beams move light, they add none: over the whole open water their sum is next to nothing (beams alone lit it up and down
 ##      as waves passed, 22 Dec). --fault lights all the water 1.3 x: must fail
@@ -59,10 +60,11 @@ func _process(_d: float) -> bool:
 		4:
 			wr.under_mat.set_shader_parameter("god_k", 2.0); _across()
 			if n > 40:
-				var im := root.get_texture().get_image(); var w := im.get_width(); var best := -1.0
-				for x in range(4, w - 4):
-					var v := _lum(float(x - 3) / w, float(x + 4) / w)
-					if v > best: best = v; got.beam_x = 6.0 * tan(deg_to_rad(30.0)) * im.get_width() / im.get_height() * (2.0 * (x + 0.5) / w - 1.0)
+				var im := root.get_texture().get_image(); var w := im.get_width(); var best := -1.0; var row := []
+				for x in range(4, w - 4): row.append(_lum(float(x - 3) / w, float(x + 4) / w)); best = maxf(best, row[-1])
+				var half := (best + _lum(.02, .10)) * 0.5; var sum := 0.0; var k := 0      # the middle of its brighter half: its flat top has no one highest column
+				for i in row.size(): if row[i] > half: sum += i + 4.5; k += 1
+				got.beam_x = 6.0 * tan(deg_to_rad(30.0)) * im.get_width() / im.get_height() * (2.0 * sum / k / w - 1.0)
 				got.beam = (best - 0.5) * 4.0; got.beside = (_lum(.02, .10) - 0.5) * 4.0; step = 5; n = 3
 		5: mover.visible = true; if n > 40: got.beam_cut = (_lum(.45, .55) - 0.5) * 4.0; got.beam_mid = got.beam; mover.visible = false; step = 6; n = 3
 		6:
@@ -76,7 +78,8 @@ func _process(_d: float) -> bool:
 			if n >= 120: step += 1; n = 3
 		9:
 			_ok("U1", "the named spot takes 4 x the sun of the sand round it, falling off at its rim", absf(got.on / got.off - 4.0) < 0.3 and got.rim < 0.6 * got.on, {"on": got.on, "off": got.off, "rim": got.rim})
-			_ok("U2", "the shaft stands over its patch and nowhere else (against the water 4 m beside it)", absf(got.beam_x) < 0.5 and got.beam - got.beside > 0.6, {"x_m": got.beam_x, "sum_m": got.beam, "beside_m": got.beside})
+			var lean := wr._sun_w.x / wr._sun_w.y * (2.4 - 1.3)      # from the patch up toward the sun, to the eye's depth
+			_ok("U2", "the shaft stands over its patch and nowhere else (against the water 4 m beside it)", absf(got.beam_x - lean) < 0.35 and got.beam - got.beside > 0.6, {"x_m": got.beam_x, "the ray's": lean, "sum_m": got.beam, "beside_m": got.beside})
 			_ok("U3", "a mover overhead takes both", got.under < 0.45 * got.on and got.beam_cut - got.beside < 0.5 * (got.beam - got.beside), {"sand": got.under / got.on, "shaft_m": got.beam_cut - got.beside, "of_m": got.beam - got.beside})
 			_ok("U4", "no places: plain sun, no map drawn", absf(got.plain - 0.2) < 0.01 and got.none, {"sand": got.plain})
 			_ok("U5", "the waves' beams add no light on the whole", absf(got.sum - got.calm) < 0.1, {"added_m": got.sum - got.calm, "calm_m": got.calm})
