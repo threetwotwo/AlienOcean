@@ -116,9 +116,9 @@ void main() {
 	float dx = abs(lum_at(px + ivec2(1, 0), sz) - yb), dy = abs(lum_at(px + ivec2(0, 1), sz) - yb);
 	float lc = max(dx, dy) / max(yb, 1e-12);              // relative slope (scale free, so buffer units are fine)
 	float ye = yl * Exposure * exp2(Bias);
-	float inm = 0.0;
-	if (P.MA.w > 0.0) inm = max(inm, step(acos(clamp(dot(vd, normalize(P.MA.xyz)), -1.0, 1.0)), P.MA.w * 1.1));
-	if (P.MB.w > 0.0) inm = max(inm, step(acos(clamp(dot(vd, normalize(P.MB.xyz)), -1.0, 1.0)), P.MB.w * 1.1));
+	float inm = 0.0;                                      // in a moon's disc: only where the sky itself is seen (23 Dec: under water, or behind a crown, the circle was graded as sky: a grey-brown disc)
+	if (skym > 0.5 && P.MA.w > 0.0) inm = max(inm, step(acos(clamp(dot(vd, normalize(P.MA.xyz)), -1.0, 1.0)), P.MA.w * 1.1));
+	if (skym > 0.5 && P.MB.w > 0.0) inm = max(inm, step(acos(clamp(dot(vd, normalize(P.MB.xyz)), -1.0, 1.0)), P.MB.w * 1.1));
 	float pt = StarKeep * smoothstep(0.1, 0.6, ye) * smoothstep(0.15, 0.4, lc) * (1.0 - inm) * skym;
 	// v88/v89 EmitKeep: strongly coloured lights keep their colour
 	float cmx = max(max(c.r, c.g), c.b);

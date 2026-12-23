@@ -18,11 +18,15 @@ Scores against Nestaeric (flow/ceiling_scores/2026-12-23.md, one judge on both s
 - In the game: snapper r5_dec23, trevally r6_dec23, clownfish r3_dec23. tools/fish_close.gd: the lens's near limit follows the fish's size (at 2 cm it cut an 8 cm fish's cheek open).
 - Tests: `test_head_form.py` (neck, brow, eye outline, smile, iris), new ones in `test_near_fins.py` and `test_living_skin.py`, each with its old fault planted.
 
+## A moon no longer shows through the water or a wall as a grey disc (23 Dec, "Perfect the lagoon water and light")
+- Found by the ecosystem thread: under water at night a faint brown-grey disc hung where the second moon stood, even below the horizon. Root: the picture's finish (look/agx_post.glsl) graded every pixel in a moon's direction as the moon's own face, whatever stood there. It now asks first whether that pixel is sky. Test tests/test_look_film.gd F4: 51 of 255 off before, 0 now.
+
 ## The surface overhead is a soft mirror, over a calmer sea (23 Dec, "Perfect the lagoon water and light")
 - Blind round 11 (both judges for Godot) named one thing first: the garden's surface overhead, "smeared, marbled, oily green swirls". It is the reef's own true image, but as sharp as in glass. Root: a level's "slick" calms every wave under about 2 m, and the finest ripples went with them, though those are what makes a real sea's mirror soft (a slick keeps a slope of about .05 to .08: Cox and Munk).
 - New level setting "ripple" (AO_RIPPLE, lever ripple; 0 = as before, so the lagoon does not change): the slope of ripples too fine to be drawn. An image is drawn out up and down by twice that, and to the sides by that times the sine of the view, as on every lake. The mirror's picture gets blurred copies for it (look/sea_mirror_mip.glsl), made only when a level asks; each thing's light keeps its own way through the water, so nothing goes dark and no outline is left.
 - Test tests/test_true_mirror.gd R3: a ball's image is drawn out by 5.5 degrees (should be 5.3), 2.2 to the sides (2.3), its light kept.
-- The garden: "ripple" .05, "wind" 5 -> 2.5, "silt" .8 -> 1.3 with "clear" 2 -> 4 (far things paler, near things untouched), "net" .35 -> .9. Its sand was burnt out (L* 95), which hid the sun's bands: "ev" .52 -> .32 with a sun a tenth stronger ("base" 1.1), so the shade goes deeper and the sand keeps its ripples.
+- The garden: "wind" 5 -> 2.5 with "slick" 3 -> 8, so waves of about 80 cm stand again while the swell under them is calm, and "ripple" .02 over them (.05 took the surface's own detail away: too much). Those waves are also what gathers the sun into soft bands on the sand; at "slick" 3 there were none left to do it, whatever "net" said ("net" .35 -> .9).
+- "silt" .8 -> 1.3 with "clear" 2 -> 4: far things paler, near things untouched. The sand was burnt out (L* 95): "ev" .52 -> .32 with a sun a tenth stronger ("base" 1.1), so the shade goes deeper and the sand keeps its bands.
 
 ## The garden's shade is open and its sand cream, under broad calm ripples (23 Dec, "Perfect the lagoon water and light")
 - Blind round 10 put the garden in Godot over Blender's, but both judges still named dark olive pockets in the left reef, grey-green sand and fine, busy ripples overhead. All cured with the level's own settings (world_dress/light/sunny_garden.json), no new code.
