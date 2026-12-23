@@ -9,7 +9,8 @@
 ##   schools  [{species, at: [x, y, z], count, seed}]     the fish school sim (GameRoot.schools), a stand-in body where there is no asset
 ##   lives    {seed, station, hunts, animals}: animals with wants of their own that live with the rest (blockout_lives.gd, core/m35_lives)
 ##   days     whole days for the animals of `lives`, that go on while she is away (blockout_days.gd, core/m37_days)
-##   base     another record this one adds to; more {shapes: [...], colonies: [...]}: added to the base's own lists; less {colonies: [species, ...]}: taken out of them
+##   base     another record this one adds to; more {shapes: [...], colonies: [...]}: added to the base's own lists; less {colonies: [species, ...], shapes: [[x, y], ...]}: taken out of them
+##   family   four clownfish with ranks, and their anemone (blockout_family.gd, core/m35_lives/family.gd)
 ##   shift    fish that sleep in a cave by day and stream out at dusk (blockout_shift.gd, core/m35_lives/shift.gd)
 ##   lamps    flashlight fish in a black cave (blockout_lamps.gd, core/m35_lives/lamps.gd)
 ##   bed_lux  {fish: lux, eel: lux}: the light at which the colonies of that kind go in for the night (a colony's own params win)
@@ -34,8 +35,8 @@ static func load_record(path: String) -> Dictionary:
 	var rec: Dictionary = JSON.parse_string(f.get_as_text())
 	if rec.has("base"):                          # a level that is another one with something added (its own keys win)
 		var b := load_record(rec.base); var more: Dictionary = rec.get("more", {}); rec.erase("more"); b.merge(rec, true)
+		for k in rec.get("less", {}): b[k] = Array(b.get(k, [])).filter(func(q): return not (q.get("species") if q is Dictionary else [q[2][0], q[2][1]]) in rec.less[k])
 		for k in more: b[k] = Array(b.get(k, [])) + Array(more[k])
-		for k in rec.get("less", {}): b[k] = Array(b.get(k, [])).filter(func(q): return not q.get("species") in rec.less[k])
 		return b
 	rec["_dir"] = path.get_base_dir()
 	return rec
@@ -122,6 +123,8 @@ static func build(parent: Node3D, rec: Dictionary, surface_y: float) -> Dictiona
 		if young != null: young.eggs = n.bloom
 	if rec.has("round"):                         # a small group on a round of its own (blockout_round.gd)
 		var n = load("res://blockout/blockout_round.gd").new(); n.setup(rec.round, surface_y); parent.add_child(n); out.plugs.append(n)
+	if rec.has("family"):                        # a clownfish family in its anemone, with the game's own fish and faces (blockout_family.gd)
+		var n = load("res://blockout/blockout_family.gd").new(); n.setup(rec.family, surface_y, height); parent.add_child(n); out.plugs.append(n)
 	if rec.has("lamps"):
 		var n = load("res://blockout/blockout_lamps.gd").new(); n.setup(rec.lamps, surface_y); parent.add_child(n); out.plugs.append(n)
 	for q in rec.get("schools", []):
