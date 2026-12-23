@@ -4,6 +4,14 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Reef: shade givers, no corals under the sand, rounder tube sponges (23 Dec, reef thread)
+- tools/reef/garden_reef.py `shade` (0 = none and the reef exactly as before, 1 = every good place at the spacing tables keep in nature): table corals along the edges of paths and clearings, where their noon shade falls on the reef's front and not on open sand. `sun` = the level's own sun; crowns level, clear of hand-placed corals, 2.2 m of open water kept. `onto=<rows>` adds them to a grown reef and moves nothing else.
+- `want` = places the level's author marks to lie in shade (point and radius): the grower looks up-sun from each for a natural seat, on a small stone head where the ground is too low (`stands` in the rows file), and says so when there is none. `view` = framed views that no crown or stem may enter. Sea fans, anemones and every other single coral over 0.6 m are never taken out to make room.
+- The same grower reads a picture's ground: kit/garden_skin.py (scene pack to ground), kit/garden_rows.py (its corals as rows; what was added, as places for the stage).
+- 2,217 of the lagoon's corals sat under the sand, on undersides of rocks it has buried: the check looked straight up and met only the rock. The grower asks the sand's own surface now; test_lagoon_reef R1h finds buried corals on the game's ground (game_ground.gd buried).
+- Tube sponges: a slim foot, a full shoulder, fine ribs, mouths that lean outward (six to eight strong ribs had made square posts). Soft corals and tubes keep their second level 1.5 times further out or more (kit_library.py HOLD).
+- Supersedes: store reef/cells_lagoon_v8_v116, reef/lib_garden5.tar.
+
 ## Shade gets the sand's light in full, and the garden's water is clearer (23 Dec, "Perfect the lagoon water and light")
 - Two blind judges on the garden key frame: shade "reads grey-green", the water overhead is plain blue, yellows are acid. Three causes, found by drawing sun, sky, bounced light and the water's own light one at a time.
 - Grey shade: a level's stronger sun ("sun": {"base"}) lit the sand but not the light the sand throws back up. Now all bounced light knows that sun (SunMap.base(), read by WorldRoot: sand, reef light, floor map, the water's lit floor). Test: tests/test_level_light.gd T4. A level at 1 (the lagoon) draws as before.
