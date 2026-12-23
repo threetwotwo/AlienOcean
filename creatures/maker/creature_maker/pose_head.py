@@ -55,6 +55,7 @@ SHEATH = 0.7          # DEFAULT, ESTIMATE: the skin of the upper jaw unfolds fro
 SNOUT_RUN = 0.75        # DEFAULT: ... and at the snout it gives over at least this share of the mouth's length (short, it stood up in a step behind the lip)
 SHEATH_EYE = 0.9       # DEFAULT: in front of the eye's lower front (this share of its radius forward) the edge runs on level to the snout
 SHEATH_MIN = 0.2       # DEFAULT: the free strip is never narrower than this share of the mouth's length
+BALANCE = 0.3        # DEFAULT: ... from here on behind the corner (share of the mouth's length)
 TENSION = 0.15         # DEFAULT: how much the sheet is a drum skin (even stretch, a crease at its edges) beside a bent plate (no crease, half again the stretch in its middle)
 UJ1_MIN = 0.5          # DEFAULT (UJ1): at the real gape the upper lip's front moves along the premaxilla's slide by at least this share of
                        # the slide (trevally: 0.90; the old scissor mouth: 0, the lip stays on the skull)
@@ -282,6 +283,9 @@ def upper_jaw_rig(C, V, rec, jaw_w=None):
         for w in (wr, wm, wp): w[bone] = 0.0
         pins = np.where(bone | ~skin)[0].tolist() + list(lipset | firm); inner = [np.where(skin, 0, w) for w in (wr, wm, wp)]
         wr, wm, wp = (np.where(skin, elastic(C, V, w, pins, ('body', 'cap', 'mouth', 'eye')), i) for w, i in zip((wr, wm, wp), inner))
+        # behind the corner the sheet says how much goes with the mouth, the split says with which bone (F, above: straight behind the corner each by the other's
+        # turn, a plain pull forward). Solved apart the two lost that balance on the way out, and a trevally's cheek rode up 0.11 % SL as its mouth opened (GP2)
+        b_ = np.where(skin, cs(0, BALANCE * ml, x - c[0]), 0.0); t_ = wr + wm; wr, wm = (1 - b_) * wr + b_ * t_ * F, (1 - b_) * wm + b_ * t_ * (1 - F)
     # the mouth's wall behind the lips' lining is braincase and pharynx, not lip: it lets go of these bones ring by ring
     used = np.zeros(len(V), bool); used[[v for f in C['faces'] for v in f]] = True
     for i, row in enumerate(O['cavity_rows'][nl:], 1):

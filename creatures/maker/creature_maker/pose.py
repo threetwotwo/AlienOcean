@@ -48,9 +48,9 @@ FADE_PAST = 35.0            # DEFAULT: and ends this far past the ray its turn c
                             # gape fell short of SR1 (batfish, glassy sweeper, porcupinefish)
 FLOOR_FROM = 1.5           # DEFAULT: ... starting this share of that length in front of the hypohyal
 FLOOR_RUN = 0.4            # DEFAULT: the jaw lets go of that floor over this share of the way from hypohyal to joint
-FLOOR_CHIN = (-0.6, 1.4)    # DEFAULT: the bar takes the floor over from the jaw between these shares of the mouth's length, evenly: skin spans from chin to throat in one straight
+FLOOR_CHIN = (-0.4, 1.4)    # DEFAULT: the bar takes the floor over from the jaw between these shares of the mouth's length, evenly: skin spans from chin to throat in one straight
                             # line. Eased in over 0.3-1.2 (to 23 Dec) the change was steepest where jaw and bar drop most apart: the snapper's throat hung as a wall
-                            # behind its chin, a dent of 0.59 % SL, 0.80 in a strike (GP3)
+                            # behind its chin, a dent of 0.59 % SL, 0.80 in a strike (GP3). Not from further ahead: at -0.6 the chin itself was no longer the jaw's
 FLOOR_SOFTEN = 3           # DEFAULT: neighbour-averaging passes over it
 FLOOR_WIDE = 0.8           # DEFAULT: ... within this share of the head's half width
 FADE_ROOM = 2.0           # DEFAULT: the fade is at least this many times wider than the narrowest that keeps a ring of throat skin in

@@ -543,10 +543,10 @@ func _run() -> void:
 		var ms := (Time.get_ticks_usec() - t0) / 20000.0
 		_add("S33", "heads in motion: jaw, throat, gill covers peak in that order; largest step of a drive between two frames < 0.35; fish act of their own accord; a startled one gapes; planted all-at-once strike and cut-short clip caught",
 			order and flat and cut and gasp and worst < 0.35 and acted.has("feed"), {"worst_step": worst, "acted": acted.keys(), "ms_160_fish": ms})
-	# S40 (23 Dec, Gary "Fish also suck in water to feed"): a bite draws the water in front of the mouth in, and what floats there with it (fish/suction.gd). The nearest goes in first, what lies
+	# S42 (23 Dec, Gary "Fish also suck in water to feed"): a bite draws the water in front of the mouth in, and what floats there with it (fish/suction.gd). The nearest goes in first, what lies
 	# off further hardly stirs, food in reach is swallowed (once, while the mouth is open), food too far off is not; the jaw muscle is hard as the mouth shuts, thin while it is
 	# open. Planted: a sink that pulls everything alike (no third power), a fish whose export does not say where its mouth is.
-	if _want("S40"):
+	if _want("S42"):
 		var HM2 := load("res://fish/head_motion.gd"); var SU := load("res://fish/suction.gd")
 		var fd := {"tempo": 0.11, "jaw": [[0.0, 1.0, 1.15, 2.2, 1.0]], "skull": [[0.0, 1.2, 1.4, 3.6, 1.0]], "throat": [[0.3, 1.4, 1.55, 3.2, 1.0]], "cover": [[0.8, 2.2, 2.4, 5.0, 1.0]]}
 		var ways := []; for q in 5: ways.append([-0.003 * q, -0.008 - 0.006 * q, 0.0025 + 0.01 * q])
@@ -561,7 +561,7 @@ func _run() -> void:
 		var near_: Dictionary = trial.call(0.7); var off: Dictionary = trial.call(2.2)
 		var fell := func(p: float) -> float: var v := 0.5; return (1.0 - pow(maxf(1.0 - v, 0.0), 1.0 / p)) / maxf(2.0 - pow(maxf(pow(2.0, p) - v, 0.0), 1.0 / p), 1e-6)      # how much further a thing one gape off is drawn than one at two
 		var dumb: Dictionary = ex.duplicate(true); dumb.head_motion.erase("water"); var h5 = HM2.new(dumb, 1)
-		_add("S40", "a bite sucks: food at 0.7 gapes is swallowed once with the mouth open, food at 2.2 gapes moves < 0.2 gapes and is left; jaw muscle > 0.5 as it shuts, < -0.3 wide open; planted flat sink and an export without a mouth caught",
+		_add("S42", "a bite sucks: food at 0.7 gapes is swallowed once with the mouth open, food at 2.2 gapes moves < 0.2 gapes and is left; jaw muscle > 0.5 as it shuts, < -0.3 wide open; planted flat sink and an export without a mouth caught",
 			near_.got.size() == 1 and near_.got[0][1] == 7 and near_.got[0][3] > 0.2 and off.got.is_empty() and off.moved < 0.2 and near_.pulls[1] > 0.5 and near_.pulls[0] < -0.3 and fell.call(3.0) > 3.0 and fell.call(1.0) < 1.1 and not h5.has_water(),
 			{"near": near_.got, "off_moved_gapes": off.moved, "pulls": near_.pulls})
 	# S32 (22 Dec): Godot 4 hands shaders a projection whose y scale is NEGATIVE (the picture is stored upside down). A size on screen read from it

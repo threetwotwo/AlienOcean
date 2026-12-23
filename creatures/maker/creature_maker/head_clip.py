@@ -25,8 +25,8 @@ THROAT = 30.0        # DEFAULT (deg): the throat bar's whole turn, of a record w
 THROAT_LOOSE = (3.0, 7.0)   # ESTIMATE (deg): least and most the bar turns past the jaw's lead; between them the record's suction turn less the jaw's share at full gape
 NECK = (1.0, 0.5)    # DEFAULT: the lift is shared: the head bone turns by the whole, the first trunk bone by half (one joint creased the nape)
 
-CHEEK_SWELL = 0.007  # DEFAULT, ESTIMATE (SL): how far the jaw muscle stands out at a hard bite. It keeps its volume: a fifth shorter is a quarter thicker, and it lies about 0.03 SL deep under
-                     # a perch-like fish's cheek; no paper read gives the bulge at the skin
+CHEEK_SWELL = 0.012  # DEFAULT, ESTIMATE (SL): how far the jaw muscle stands out at a hard bite. It keeps its volume: a fifth shorter is a quarter thicker, and it lies about 0.03 SL deep under
+                     # a perch-like fish's cheek: 0.0075. Drawn half as much again (style A): at 0.007 nothing of it was seen in the game, filmed at arm's length
 
 # tracks: drive -> [(start, whole from, whole to, back at rest, how far)], times in units of the time the mouth takes to open;
 # tempo: that time in seconds, for a fish of REF_SL; loop: seconds, or None for a clip played once

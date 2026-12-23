@@ -39,3 +39,15 @@ def test_the_water_goes_in_at_the_mouth(fish):
     C, V, rec, _ = fish; X = HC.extras(rec, rig.bones(C, V, rec), HC.reach(C, rec), 1.0, C, V); m = np.array(X['water']['mouth_m']); g = X['water']['gill_m']
     assert (np.diff(m[:, 2]) > 0).all() and m[-1, 2] > 0.4 * np.radians(rec['gape_deg']) * (rec['mouth']['line'][-1][0] - rec['mouth']['line'][0][0]) and m[-1, 1] < m[0, 1] and m[-1, 0] <= m[0, 0] + 0.01
     assert g[0] > m[0, 0] + 0.1 and g[2] > 0.02 and 'water' not in HC.extras(rec, rig.bones(C, V, rec), HC.reach(C, rec), 1.0)
+
+
+def test_each_tooth_has_its_own_socket():
+    """fangs do not grow through each other, and nothing too small to be told from its neighbour is built (cage/teeth.py). Planted: CROWDED"""
+    from creature_maker.cage import teeth as T
+    S = [(0.04, 0.0, 0.016, 0.72, 0.0, 12.0), (0.09, 0.0, 0.0136, 0.72, 0.0, 8.0), (0.14, 0.0, 0.007, 0.8, -5.0, 0.0), (0.5, 0.0, 0.005, 0.8, 0.0, 0.0), (0.3, 0.004, 0.001, 0.9, 0.0, 0.0)]
+    def gap(R): return min((b[0] - a[0]) * 0.1 / (0.5 * (a[2] * a[3] + b[2] * b[3])) for a, b in zip(sorted(R), sorted(R)[1:]))
+    st = dict(too_small=0, no_room=0); R = T.socketed(S, 0.1, 1.0, st)
+    assert gap(R) > 1.1 and st['too_small'] == 1 and max(r[0] for r in R) == 0.5, (R, st)
+    T.CROWDED = True
+    try: assert gap(T.socketed(S, 0.1, 1.0, dict(too_small=0, no_room=0))) < 0.7
+    finally: T.CROWDED = False
