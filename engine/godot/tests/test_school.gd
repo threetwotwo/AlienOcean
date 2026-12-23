@@ -428,7 +428,7 @@ func _run() -> void:
 		var al38 := PackedFloat64Array(); al38.resize(8); al38[2] = 1.0
 		for f in 30: h38.advance(1.0 / 60.0, al38)
 		var shut38 := h38.fins(2, 0.2, 0.0).r; var other38 := h38.fins(3, 0.2, 0.0).r + h38.fins(3, 0.2, 0.0).g
-		for f in 150: h38.advance(1.0 / 60.0)
+		for f in 600: h38.advance(1.0 / 60.0)      # (since 23 Dec a startled fish stays on guard some seconds, fins half tucked, before it is calm again)
 		var open38 := h38.fins(2, 0.2, 0.0).r + h38.fins(2, 0.2, 0.0).g
 		_add("S38", "side fins: a cruise flicks within the clip, a hanging fish rows left and right in turn, a fright claps them shut and calm opens them, no jumps", most38 <= 1.0 and lift38 > 2.2 and lift38 < 3.2 and apart > 0.6 and jump38 < 0.15 and shut38 < 0.05 and other38 > 1.5 and open38 > 1.5,
 			{"cruise": snappedf(most38, 0.01), "row": snappedf(lift38, 0.01), "left_right": snappedf(apart, 0.01), "jump": snappedf(jump38, 0.001), "shut": snappedf(shut38, 0.001), "open": snappedf(open38, 0.01)})
