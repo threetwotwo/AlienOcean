@@ -607,7 +607,7 @@ func _run() -> void:
 	if _want("S44"):
 		var HM3 := load("res://fish/head_motion.gd"); var AC := load("res://fish/acting.gd"); var ck := {"tempo": 0.2, "jaw": [[0.0, 1.0, 2.0, 3.0, 0.4]], "cover": [[0.0, 1.0, 2.0, 3.0, 0.8]]}
 		var ex3 := {"body_length_m": 0.25, "head_motion": {"drives": ["jaw", "throat", "cover", "skull"], "clips": {"feed": ck, "yawn": ck, "startle": ck, "threat": ck}, "reach_deg": {"skull": 10.0}}}
-		var felt := {}; var worst := 0.0; var back := true; var refused := true; var ends := {}; var stand := {}
+		var felt := {}; var worst := 0.0; var back := true; var refused := true; var ends := {}; var stand := {}; var coil := Vector2.ZERO
 		for why in AC.REASONS:
 			var h = HM3.new(ex3, 1); h.hold_acts(); var ok: bool = h.show(0, why, 1.0, Vector3(0.5, 0, 1)); var was: Color = h.now(0); var wb: Vector3 = h.mood.body(0); var peak := Vector3.ZERO; var top := Color(0, 0, 0, 0)
 			if ok and why != "fright": h.show(0, "rival" if why != "rival" else "ask"); refused = refused and h.mood.feels(0) == AC.REASONS[why].mood
@@ -615,6 +615,7 @@ func _run() -> void:
 			for f in 60 * 20:
 				h.advance(1.0 / 60.0); var c: Color = h.now(0); var b: Vector3 = h.mood.body(0)
 				if h.doing(0) == "" and h.bite_in(0) == INF: worst = maxf(worst, maxf(absf(c.r - was.r), absf(c.b - was.b))); 
+				if why == "fright": coil = Vector2(minf(coil.x, h.mood.bend(0)), maxf(coil.y, h.mood.bend(0)))
 				if f == 30 or f == 120: stand[why + str(f)] = h.unpaired_now(0, 0.1)
 				worst = maxf(worst, (b - wb).length() / 60.0); was = c; wb = b; peak = peak.max(b.abs()); top = Color(maxf(top.r, c.r), maxf(top.g, c.g), maxf(top.b, c.b))
 			ends[why] = [snappedf(peak.x, 0.1), snappedf(peak.y, 0.1), snappedf(peak.z, 0.1), snappedf(top.r, 0.01), snappedf(top.b, 0.01)]; back = back and h.mood.feels(0) == "" and h.mood.body(0) == Vector3.ZERO
@@ -625,8 +626,8 @@ func _run() -> void:
 		var let_go: bool = h6.mood.feels(5) == ""; h6.close.fill(1); for i in 40: h6.show(i, "rest")
 		var t0 := Time.get_ticks_usec(); for f in 60: h6.mood.step(h6, 1.0 / 60.0)
 		var ms := (Time.get_ticks_usec() - t0) / 60000.0; var jump := absf(float(AC.MOODS.threat[AC.COVER]) - float(AC.CALM[AC.COVER]))
-		_add("S44", "a face has a reason: each brings its own mood and lets go of it within 20 s, a second is refused while the first is felt, a fright is not; the back fin stands in a threat, lies flat at rest and in a fright's first moment, and is up again on guard; no step of face or body over 0.35 a frame (a cough is that quick); a calm school feels nothing by itself, a far fish is left alone; <= 12 fish feel at once",
-			felt.values().all(func(m): return m != "") and felt.rival == "threat" and felt.fright == "wary" and felt.rest == "sleepy" and back and refused and worst < 0.35 and stand.rival120.r < -0.1 and stand.rest120.r > 0.9 and stand.fright30.r > 0.8 and stand.fright120.r < 0.3 and alone and far_off and scared and let_go and h6.mood.feeling().size() == AC.MOST and jump > 0.35,
+		_add("S44", "a face has a reason: each brings its own mood and lets go of it within 20 s, a second is refused while the first is felt, a fright is not; the back fin stands in a threat, lies flat at rest and in a fright's first moment, and is up again on guard; a fright coils the body away and kicks it back; no step of face or body over 0.35 a frame (a cough is that quick); a calm school feels nothing by itself, a far fish is left alone; <= 12 fish feel at once",
+			felt.values().all(func(m): return m != "") and felt.rival == "threat" and felt.fright == "wary" and felt.rest == "sleepy" and back and refused and worst < 0.35 and stand.rival120.r < -0.1 and stand.rest120.r > 0.9 and stand.fright30.r > 0.8 and stand.fright120.r < 0.3 and coil.x < -1.5 and coil.y > 1.0 and alone and far_off and scared and let_go and h6.mood.feeling().size() == AC.MOST and jump > 0.35,
 			{"worst_step": worst, "peaks_yaw_pitch_roll_jaw_cover": ends, "ms_12_fish": ms, "spines": [stand.rival120.r, stand.rest120.r, stand.fright30.r, stand.fright120.r], "refused": refused, "back": back, "alone": alone, "far": far_off, "let_go": let_go})
 	# S32 (22 Dec): Godot 4 hands shaders a projection whose y scale is NEGATIVE (the picture is stored upside down). A size on screen read from it
 	# without abs() is negative: from 14 to 22 Dec the fish shader took every fish, at 25 cm too, for a speck (blurred coat, flat mirror, white side

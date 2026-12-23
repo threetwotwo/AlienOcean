@@ -453,7 +453,7 @@ func _draw(alpha: float) -> void:
 		var cd := Color(_swim_ph[i], look_u[i], look_bend[i], look_amp[i]) if has_asset else Color(_swim_ph[i], look_amp[i], look_bend[i], _d_s[i])
 		if head != null and head.mood.feels(i) != "":      # what it feels turns the body too, and it swims with less or more
 			var tn: Vector3 = head.mood.body(i) * (PI / 180.0); xf.basis = xf.basis * Basis(Vector3.UP, -tn.x) * Basis(Vector3.BACK, tn.y) * Basis(Vector3.RIGHT, tn.z)
-			if has_asset: cd.a *= head.mood.swims(i).z
+			if has_asset: cd.a *= head.mood.swims(i).z; cd.b = clampf(cd.b + head.mood.bend(i), -_cap, _cap)
 		mm.set_instance_transform(k, xf)
 		mm.set_instance_custom_data(k, cd)
 		var acts: bool = head != null and (lod == 0 or lod == 3)      # further off a mouth is under a few pixels

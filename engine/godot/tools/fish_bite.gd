@@ -40,10 +40,12 @@ func _begin() -> void:
 	for a in String(o.get("acts", "")).split(",", false): acts.append([float(a.get_slice("=", 1)), a.get_slice("=", 0), a.get_slice("=", 2)])
 	t = 0.0; f = 0; eaten = -1.0; settle = 30; went = 0.0; ph = 0.0; dash = 0.0; lag = 0.0; stroke = 1.0; fast = float(o.get("speed", 0.25)); idle = false; print("BITE ORDER ", o)
 
-var went := 0.0; var ph := 0.0; var fast := 0.0; var dash := 0.0; var lag := 0.0; var stroke := 1.0      # how far it swam (lengths), its tail's phase, its speed, what a fright adds, how far the lens trails behind
+var went := 0.0; var ph := 0.0; var fast := 0.0; var dash := 0.0; var lag := 0.0; var coil := 0.0; var stroke := 1.0      # how far it swam (lengths), its tail's phase, its speed, what a fright adds, how far the lens trails behind
 
 func _swim(dt: float) -> void:      # (as the school does it: a mood slows or drives it, a fright bolts)
-	var sw: Vector3 = hm.mood.swims(0) if hm.mood.feels(0) != "" else Vector3.ONE; dash *= exp(-2.2 * dt); stroke += (sw.z + 0.5 * dash - stroke) * (1.0 - exp(-9.0 * dt))
+	var sw: Vector3 = hm.mood.swims(0) if hm.mood.feels(0) != "" else Vector3.ONE; dash *= exp(-2.2 * dt)
+	if coil > 0.0: coil -= dt; dash = 3.0 if coil <= 0.0 else dash
+	stroke += (sw.z + 0.5 * dash - stroke) * (1.0 - exp(-9.0 * dt))
 	fast += (float(o.get("speed", 0.25)) * sw.x - fast) * (1.0 - exp(-3.0 * dt)); went += (fast + dash) * dt; ph += TAU * 1.3 * (sw.y + 1.4 * dash) * dt; lag = (lag + dash * dt) * exp(-1.8 * dt)
 
 func _place() -> Transform3D:
@@ -74,15 +76,15 @@ func _process(_d: float) -> bool:
 				crumb.scale = Vector3(1.5, 0.8, 0.8) * bl * 0.012; crumb.visible = true; eaten = -1.0; crumb.set_meta("at", where)
 				su.offer(1, func(): return where, bl * 0.012); su.take(hm, 0, 1, float(a[2]) if a[2] != "" else 1.0)
 			elif String(a[1]).begins_with("feel."):
-				if a[1] == "feel.fright": dash = 3.0
+				if a[1] == "feel.fright": coil = 0.14      # (the dash comes with the kick, not with the coil)
 				hm.show(0, String(a[1]).substr(5), float(a[2]) if a[2] != "" else 1.0, (VIEWS[o.get("view", "side")][0] as Vector3).normalized())      # (toward the lens)
 			else: hm.play(0, a[1], float(a[2]) if a[2] != "" else 1.0)
-	hm.advance(dt, PackedFloat64Array([1.0 if dash > 1.2 else 0.0])); _swim(dt); var xf := _place(); var mm := shown.multimesh; mm.set_instance_transform(0, xf); mm.set_instance_custom_data(0, Color(ph, 0.6 * stroke, 0.0, 0.35))
+	hm.advance(dt, PackedFloat64Array([1.0 if dash > 1.2 else 0.0])); _swim(dt); var xf := _place(); var mm := shown.multimesh; mm.set_instance_transform(0, xf); mm.set_instance_custom_data(0, Color(ph, 0.6 * stroke, hm.mood.bend(0), 0.35))
 	var v := Vector3.RIGHT * float(o.get("speed", 0.25)) * bl
 	if hm.mood.feels(0) != "":
 		var tn: Vector3 = hm.mood.body(0) * (PI / 180.0); xf.basis = xf.basis * Basis(Vector3.UP, -tn.x) * Basis(Vector3.BACK, tn.y) * Basis(Vector3.RIGHT, tn.z); mm.set_instance_transform(0, xf)
 	su.follow(hm, 0, xf, v); su.step(hm, dt); hm.put(0, 0, hm.now(0)); hm.put_gaze(0, 0, hm.gaze(0)); hm.put_light(0, 0, 1.0, 0, hm.pull(0)); hm.put_fins(0, 0, hm.fins(0, fast + dash, ph)); hm.put_unpaired(0, 0, hm.unpaired_now(0, fast)); hm.flush()
 	if crumb.visible: var p: Vector3 = su.drawn(1); crumb.global_position = p if p != Vector3.INF else crumb.get_meta("at"); crumb.visible = eaten < 0.0
-	var e: Array = VIEWS[o.get("view", "side")]; var aim := xf.origin + Vector3((0.5 - e[2] - minf(lag, 0.6)) * bl, -0.02 * bl, 0)
-	g.world_root.cam_attr.frustum_near = minf(0.02, 0.1 * float(e[1]) * bl); g.world_root.set_fov(50.0); cam.look_at_from_position(aim + (e[0] as Vector3).normalized() * float(e[1]) * bl, aim, Vector3.UP); g.world_root.apply(cam.global_position.y)
+	var e: Array = VIEWS[o.get("view", "side")]; var aim := xf.origin + Vector3((0.5 - e[2] - minf(lag, 0.45)) * bl, -0.02 * bl, 0)
+	g.world_root.cam_attr.frustum_near = minf(0.02, 0.1 * float(e[1]) * bl); g.world_root.set_fov(50.0); cam.look_at_from_position(aim + (e[0] as Vector3).normalized() * float(e[1]) * float(o.get("wide", 1.0)) * bl, aim, Vector3.UP); g.world_root.apply(cam.global_position.y)
 	return false
