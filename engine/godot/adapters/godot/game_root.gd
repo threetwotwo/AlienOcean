@@ -493,8 +493,10 @@ func _load_pieces() -> void:
 	var seabed := ShaderMaterial.new(); seabed.shader = load("res://look/seabed_surface.gdshader")
 	if worldtex_dir != "": _ground = WorldTextures.make_material(worldtex_dir)
 	var floors := []
+	# pieces of the bare slice that the dressed place replaces (its "clears"): the slice's five test corals stood loose on the garden's sand
+	var clears: Array = DressCell.load_manifest(dress_manifest).get("clears", []) if dress_manifest != "" else []
 	for f in DirAccess.get_files_at(pieces_dir):
-		if not f.ends_with(".glb"): continue
+		if not f.ends_with(".glb") or clears.any(func(q): return f.begins_with(q)): continue
 		var sc := GlbLoader.load_scene(pieces_dir.path_join(f))   # imported GLBs bring their LODs and shadow meshes
 		if sc == null: continue
 		lagoon.add_child(sc)

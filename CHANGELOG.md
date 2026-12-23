@@ -10,6 +10,7 @@ day the milestone was reached.
 - A small colony at levels 0 to 2 throws the shadow of level 3 (reef_cell.gd _light_copy).
 - tools/reef/build_cells.py: build_cells.gd with one process a cell.
 - Fixed: kf_brain_2_v113 (the near left coral head) was in the layout and not in assets.lock.json, so a clean checkout drew nothing there. test_lagoon_reef R0b now checks every placed piece.
+- Fixed: the bare slice's five test corals (brain, table, staghorn, finger, boulder) stood loose on open sand inside the garden. A layout's new "clears" names the pieces of the bare slice it replaces (game_root.gd _load_pieces; test_v8_default D5).
 - Supersedes: store reef/cells_lagoon_v8_v114, reef/lib_garden3.
 
 ## Fins and tail that grow out of the body (23 Dec, fish thread)
