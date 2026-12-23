@@ -133,7 +133,7 @@ static func _ledges(parent: Node3D, q: Dictionary, surface_y: float) -> void:
 	mat.set_shader_parameter("wide_top", c._image_tex("res://assets/world/worldtex/T_Rock_Grown_BC.png")); mat.set_shader_parameter("wide_k", 1.0); c.free()
 	for f: String in q.parts:
 		var path := String(q.dir).path_join(f)
-		if not ResourceLoader.exists(path + ".res"): push_warning("no wall " + path + ": run tools/fetch_assets.sh"); continue
+		if not ResourceLoader.exists(path + ".res"): push_warning("no wall " + path + ": run tools/fetch_assets.py"); continue
 		var mi := MeshInstance3D.new(); mi.mesh = load(path + ".res"); mi.material_override = mat; mi.position.y = surface_y; mi.lod_bias = 3.0; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; parent.add_child(mi)
 		var sh := MeshInstance3D.new(); sh.mesh = load(path + "_shade.res"); sh.position.y = surface_y; sh.lod_bias = 3.0; sh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY; parent.add_child(sh)
 		var sb := StaticBody3D.new(); sb.name = "Rock"; sb.collision_layer = 1; sb.position.y = surface_y; var cs := CollisionShape3D.new(); cs.shape = load(path + "_col.res"); sb.add_child(cs); parent.add_child(sb)
