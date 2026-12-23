@@ -64,18 +64,28 @@ func _run() -> void:
 		for w in GrassField.LeafRoom.ways(Vector2(o[j + 14], o[j + 15]) + g.comb.normalized() * g.drift * GrassField.leaf_give(L)):
 			if not room._hit(p, Vector2(o[j + 12], o[j + 13]), w, wall, Vector2(o[j + 4], o[j + 8]), L).is_empty(): bad += 1; break
 	_say(bad == 0 and near > 200 and walled > 50 or (b.blind and bad == 0), "B2 through a rock or a coral: %d of %d near one, %d lean on their wall" % [bad, near, walled], b.blind)
-	# B3: what the shader keeps is always among the first n
-	var short := 0; var drawn := 0; var kept := 0
+	# B3: what the shader keeps is always among the first n of its square, or of the patch that is drawn in its squares' place, and never in both
+	while not b._joined and n < 4600: await physics_frame; n += 1
+	var short := 0; var twice := 0; var drawn := 0; var kept := 0; var calls := []
 	for d: float in [0.0, 3.0, 5.5, 8.0, 14.0, 23.0, 41.0, 90.0, -14.0]:      # the last through a lens that looks four times closer
 		var lens := 4.0 if d < 0.0 else 1.0; var eye := xf * Vector3(7.0 + absf(d), 0.8, 1.3); for k in 4: b.frame(eye, lens)
-		if "late" in args: for s in b.squares: if s.has("mm"): s.mm.visible_instance_count = s.cut[mini(s.level + 1, Beds.CUTS)]
+		if "late" in args:
+			for s in b.squares: if s.has("mm"): s.mm.visible_instance_count = s.cut[mini(s.level + 1, Beds.CUTS)]
+			for p in b.patches: p.mm.visible_instance_count = p.cut[mini(Beds._level(b._away(xf.affine_inverse() * eye, p.at, p.size, p.hi, lens)) + 1, Beds.CUTS)]
+		var there := {}; var many := 0
+		for x: Array in b.squares.map(func(s): return [s, s.get("mmi"), s.get("mm")]) + b.patches.map(func(p): return [p, p.get("mmi"), p.get("mm")]):
+			if x[1] == null or not x[1].visible: continue
+			many += 1; drawn += x[2].visible_instance_count
+			for i in x[2].visible_instance_count: var k := Vector2(x[0].leaves[i * 20 + 3], x[0].leaves[i * 20 + 11]); there[k] = there.get(k, 0) + 1
+		calls.append(many)
 		for s in b.squares:
 			if not s.has("mm"): continue
-			drawn += s.mm.visible_instance_count
 			for i in s.leaves.size() / 20:
-				var o: PackedFloat32Array = s.leaves; var j: int = i * 20; var far := eye.distance_to(Vector3(o[j + 3], o[j + 7], o[j + 11])); var keep := GrassField.rank(o[j + 16]) < Beds.SLIM * clampf(pow(Beds.NEAR * lens / maxf(far, 0.01), 2.0), Beds.LEAST, 1.0)
-				if keep: kept += 1; if i >= s.mm.visible_instance_count: short += 1
-	_say(short == 0 and drawn < 2.2 * kept, "B3 left out although the shader keeps it: %d of %d; drawn %.2f of what is seen" % [short, kept, float(drawn) / kept], "late" in args)
+				var o: PackedFloat32Array = s.leaves; var j: int = i * 20; var far := eye.distance_to(Vector3(o[j + 3], o[j + 7], o[j + 11]))
+				var times: int = there.get(Vector2(o[j + 3], o[j + 11]), 0); if times > 1: twice += 1
+				if GrassField.rank(o[j + 16]) < Beds.SLIM * clampf(pow(Beds.NEAR * lens / maxf(far, 0.01), 2.0), Beds.LEAST, 1.0): kept += 1; if times == 0: short += 1
+	_say(short == 0 and twice == 0 and drawn < 2.2 * kept, "B3 left out although the shader keeps it: %d of %d, drawn twice: %d; drawn %.2f of what is seen" % [short, kept, twice, float(drawn) / kept], "late" in args)
+	_say(calls[6] == b.patches.size() and calls[7] == b.patches.size() and calls[0] > 30, "B8 pieces drawn from 0, 3, 5.5, 8, 14, 23, 41, 90 m: %s; %d squares, %d patches" % [calls.slice(0, 8), b.squares.size(), b.patches.size()])
 	_say(b.over(xf * Vector3(2, 1, 2)) and not b.over(xf * Vector3(30, 1, 2)) and b.reach.has_point(xf * Vector3(2, 1, 2)), "B5 a swimmer over the bed is felt, one elsewhere is not")
 	# B7: a square something swims through has a place in the leaves' memory while it does, holding its own leaves, and gives it back
 	var ch := GrassField.LeafChain.new(); g.chain = ch; var mv := GrassField.LeafMovers.new(); var way := AABB(Vector3(-50, -9, -50), Vector3(100, 18, 100)); var sp := {"p": xf * Vector3(3.0, 0.4, 3.0)}; mv.parts_fn["girl"] = func(): return [[sp.p, sp.p, 0.1]]
@@ -84,6 +94,7 @@ func _run() -> void:
 	sp.p += Vector3(40, 0, 0); mv.tick(); mv.frame(0.02, 1.0, sp.p, [way], way); b.touch(mv, 1.0); var still: int = b._held.size(); b.touch(mv, Beds.STAY + 0.1); g.chain = null
 	_say(held >= 1 and held <= 9 and own and still == held and b._held.is_empty() and ch.used == 0, "B7 squares in the leaves' memory while something swims there: %d, a second later %d, then %d" % [held, still, b._held.size()])
 	var gp := GrassField.new(); gp.style = GrassField.STYLES["ribbon"]; gp.set_process(false); root.add_child(gp); gp.lie_with(LagoonCurrent.new()); gp.adopt(none); var there: bool = gp.open_beds(Transform3D.IDENTITY, "Garden, locked look", "res://world_dress/garden_plants.bin"); n = 0
-	while there and not gp.beds.done() and n < 600: await physics_frame; n += 1
+	if there: gp.beds.tick_us = 0      # as on a machine so slow that a tick's time is always up: it takes more ticks, but it ends
+	while there and not gp.beds.done() and n < 6000: await physics_frame; n += 1
 	_say(there and gp.beds.done() and gp.beds.stats.grown > 1000 and absf(gp.comb.length() - 1.0) < 1e-3, "B6 the garden's plants, in a level without meadow tiles: %s" % [gp.beds.stats if there else "did not open"])
 	quit(0 if ok else 1)
