@@ -148,8 +148,9 @@ def _foot(card, fine, b, joined, pts, form):
 # ---- a side fin's foot. A pectoral or a pelvic is a paddle of rays on a short stalk of muscle (a tenth of the fin), over which the flank's own skin runs up onto the rays. The
 # sheet used to come out of the flank along one straight line: a leaf stuck on (23 Dec, the snapper's stripe broke off in a step there).
 PAIR_HIGH = dict(pectoral=0.13, pelvic=0.08)      # ESTIMATE from the photos (the snapper's record reads 0.12 and 0.10): share of a ray's length the flesh climbs ...
-PAIR_LOW = 0.45             # DEFAULT: ... and no higher than this x the row of its rays' roots is long: a stalk, not a sleeve
+PAIR_LOW = 0.6              # DEFAULT: ... and no higher than this x the row of its rays' roots is long: a stalk, not a sleeve
 PAIR_PLUMP = 0.16           # ESTIMATE: half the thickness of the muscle where the fin leaves the skin, x how high it climbs; it thins to the rays' own at its upper edge
+PAIR_ENDS = 0.35            # DEFAULT: at the first and the last ray it is this much of that thick: a muscle's belly is in its middle
 PAIR_FILLET = 0.55          # DEFAULT: the round the skin makes from the flank onto the muscle, x how high it climbs
 Q2 = np.r_[0, 0.08, 0.18, 0.3, 0.43, 0.56, 0.69, 0.81, 0.91, 1.0]      # rows, share of the way
 TURN = np.radians([45, 68, 90, 112, 135])      # DEFAULT: past the first and the last ray it runs round the fin's edge onto the inner side: one closed collar
@@ -167,7 +168,8 @@ RAY_SHOWS = 0.3             # DEFAULT: over this share of its length past the fl
 def root_facing(foot, sheet):
     """a side fin's normals where it leaves its foot: the smooth sheet's own at the flesh's edge, each ray's further out. (Without a foot a side fin's root is lit as the skin it cuts
     through; a pelvic stands across the belly's skin, and lit so it began as a dark patch under a pale foot.)"""
-    w = (1 - ease(foot['past'] / RAY_SHOWS))[:, None]; return unit(np.asarray(sheet, float) * (1 - w) + foot['root'] * w)
+    n = np.asarray(sheet, float); w = (1 - ease(foot['past'] / RAY_SHOWS))[:, None]; same = 1.0 if np.median((n * foot['root']).sum(1)) >= 0 else -1.0      # (a pelvic's faces are told apart by its winding, not by which side the belly calls out)
+    return unit(n * (1 - w) + same * foot['root'] * w)
 
 
 def facing(foot, sheet):
@@ -230,7 +232,7 @@ def _flesh(at, lv, edge, thick, H, sd):
     (round at the first and the last ray), joined to the body with a round that runs out up the rays. field(P, True) = how far P lies outside the round."""
     from scipy.spatial import cKDTree
     fine = lambda v, h: int(np.clip(np.ceil(v / h), 8, 400)); n = fine(np.linalg.norm(np.diff(at(edge), axis=0), axis=1).sum(), 0.02 * H); j = np.linspace(0, len(lv) - 1, n); i = np.arange(len(lv)); s = np.linspace(-0.6, 1.0, fine(1.6 * H, 0.02 * H)); col = lambda v: np.stack([np.interp(j, i, v[:, q]) for q in range(v.shape[1])], -1)
-    C = np.concatenate([col(at(np.clip(lv + u * (edge - lv), 0, 1))) for u in s]); s_ = np.repeat(s, n); up = np.clip(s_, 0, 1); r = LIFT + BARE * np.tile(np.interp(j, i, thick), len(s)) + PAIR_PLUMP * H * (1 - up) * (1 + 0.6 * up); tree = cKDTree(C)
+    C = np.concatenate([col(at(np.clip(lv + u * (edge - lv), 0, 1))) for u in s]); s_ = np.repeat(s, n); up = np.clip(s_, 0, 1); x = np.tile(np.linspace(-1, 1, n), len(s)); belly = PAIR_ENDS + (1 - PAIR_ENDS) * np.sqrt(1 - x * x); r = LIFT + BARE * np.tile(np.interp(j, i, thick), len(s)) + PAIR_PLUMP * H * belly * (1 - up) * (1 + 0.6 * up); tree = cKDTree(C)
     def field(P, reach=False):
         P = np.asarray(P, float); d, q = tree.query(P.reshape(-1, 3), k=40); e = d - r[q]; m = e.min(1, keepdims=True); w = np.exp(-(e - m) / (0.012 * H)); w /= w.sum(1, keepdims=True); f = (e * w).sum(1); u = (w * up[q]).sum(1); k = PAIR_FILLET * H * (1 - u * u) + 1e-9
         if reach: return (f - k).reshape(P.shape[:-1])
