@@ -21,7 +21,7 @@ void fragment() { ALBEDO = paint * water_exposure * 40000.0; }
 ## eye over the water, ball under it, how far away (m)
 const LOW := [[0.02, 1.0, 3.2], [0.04, 1.5, 2.6], [0.06, 1.5, 1.8], [0.09, 1.0, 1.0]]   # steep enough that the mirrored sky does not hide it
 const AT := [[1.3, 2.3, 2.6], [1.3, 2.3, 4.0], [1.3, 1.2, 1.4], [0.3, 1.0, 3.0], [2.5, 2.3, 9.0], [8.0, 2.3, 6.0], [0.4, 2.3, 0.6], [0.2, 2.3, 12.0]]
-var wr: WorldRoot; var cam: Camera3D; var ball: MeshInstance3D; var sea: Node3D; var n := 0; var i := 0; var part := 0; var bad := 0; var worst := 0.0; var note := []; var floor_far: MeshInstance3D
+var wr: WorldRoot; var cam: Camera3D; var ball: MeshInstance3D; var sea: Node3D; var n := 0; var i := 0; var part := 0; var bad := 0; var worst := 0.0; var note := []; var floor_far: MeshInstance3D; var fresh := true   # fresh = a part's first frame
 
 func _paint(c: Vector3) -> ShaderMaterial:
 	var sh := Shader.new(); sh.code = CODE; var m := ShaderMaterial.new(); m.shader = sh; m.set_shader_parameter("paint", c); return m
@@ -75,13 +75,14 @@ func _far() -> void:   # a red floor, 2.5 km of it
 
 func _end(id: String, what: String, yes: bool) -> void:
 	print("PASS " if yes else "FAIL ", id, " ", what, " ", note); if not yes: bad += 1
-	note = []; worst = 0.0; i = 0; part += 1
+	note = []; worst = 0.0; i = 0; part += 1; fresh = true
 
 func _process(_d: float) -> bool:
 	n += 1
 	if n == 1 and OS.get_environment("PART") != "": part = int(OS.get_environment("PART"))   # start at this part (V1 = 0), while working on it
 	if n == 2: wr.apply(1.0); wr.agx_fx.enabled = false; wr.env.glow_enabled = false; wr.env.adjustment_enabled = false; wr.env.tonemap_mode = Environment.TONE_MAPPER_LINEAR; wr.env.tonemap_exposure = 1.0
 	if n < 4: return false
+	var first := fresh; fresh = false
 	match part:
 		0:
 			sea.visible = false; var a: Array = AT[i]; var want := _put(a[0], a[1], a[2], 0.03 * a[2] + 0.02)
@@ -99,7 +100,7 @@ func _process(_d: float) -> bool:
 			var want := _put(-1.0, 2.0, 3.0, 0.1)
 			if n % 8 == 7: var g := _see(); note.append("%.2f of %.2f" % [g[0], want]); _end("V3", "under water: straight", absf(g[0] - want) < 0.12)
 		3:
-			if i == 0 and note.is_empty(): _far()
+			if first: _far()
 			var a: float = [0.2, 0.4, 1.3, 4.0][i]; cam.position = Vector3(0, wr.water.level + a, 0); cam.rotation_degrees = Vector3(0, 6, 0)
 			if n % 16 == 15:
 				var im := root.get_texture().get_image(); var got := 0
@@ -111,14 +112,14 @@ func _process(_d: float) -> bool:
 				if i == 4: _end("V4", "pixels of the far floor along the horizon, worst %d of 8 (sand drawn at the level sea's own edge: 337)" % worst, worst <= 8.0)
 		4:
 			if floor_far: floor_far.visible = false
-			if i == 0 and note.is_empty(): ball.visible = true; var calm := SeaSpectrum.LAGOON.duplicate(); calm.merge({"U10": 0.5, "swell_hs": 0.004}, true); sea.fft.set_params(calm)
+			if first: ball.visible = true; var calm := SeaSpectrum.LAGOON.duplicate(); calm.merge({"U10": 0.5, "swell_hs": 0.004}, true); sea.fft.set_params(calm)
 			var a: Array = LOW[i]; var want := _put(a[0], a[1], a[2], 0.25)
 			if n % 16 == 15:
 				if OS.get_environment("OUT") != "": root.get_texture().get_image().save_png(OS.get_environment("OUT") + "/v5_%d.png" % i)
 				var g := _see(); worst = maxf(worst, absf(g[0] - want) if g[1] == 1 else 99.0); note.append("%d at %.2f of %.2f" % [g[1], g[0], want]); i += 1
 				if i == LOW.size(): _end("V5", "the lens at the water: one ball, near its place, worst %.2f of 1.5" % worst, worst < 1.5)
 		5:
-			if i == 0 and note.is_empty():
+			if first:
 				ball.visible = false; sea.fft.set_params(SeaSpectrum.LAGOON.duplicate()); cam.rotation_degrees = Vector3(-6, 6, 0)
 				var f := MeshInstance3D.new(); var pm := PlaneMesh.new(); pm.size = Vector2(60, 60); pm.subdivide_width = 200; pm.subdivide_depth = 200; f.mesh = pm; f.material_override = _paint(Vector3(0.012, 0.006, 0.006)); f.position.y = wr.water.level - 2.3; root.add_child(f)
 			cam.position = Vector3(0, wr.water.level + 0.012 * i - 0.012, 0)
