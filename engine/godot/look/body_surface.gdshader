@@ -26,6 +26,7 @@ void vertex() {
 	PORT_VIEW(wpos);   // seen through a window from air: drawn where the bent light shows it (look/port_view.gdshaderinc)
 }
 void fragment() {
+	MIRROR_CLIP(wpos)   // the mirror's camera: nothing above the still level
 	ALBEDO = (masks_in_color ? body_masks_standin_albedo(COLOR.rgb) : COLOR.rgb) * tint;
 	ROUGHNESS = roughness_base;
 	float z = max(water_y - wpos.y, 0.0);

@@ -7,6 +7,30 @@ day the milestone was reached.
 ## A swim camera for clips (23 Dec, "Make the reef look good from anywhere")
 - engine/godot/tools/swim_film.gd (new, tool only): the lens swims a line through the running lagoon and saves the frames, so moving things are judged moving. First clip: 12 m from the garden's far side to an outer island, no jump in the picture where detail changes (project files plans/look/roam/joined_051/swim_outward.mp4).
 
+## The sea's surface mirrors what is really under it (22 Dec, "Perfect the lagoon water and light")
+Gary 22:34Z: "What about the reflections are they physically correct too do they reflect what's underneath". They were not: fish and the girl were missing, and the reef was read from a height map seen from above.
+- A camera at the eye mirrored in the sea's level draws the water world, what swims in it too, and each ripple's own ray is followed into that picture (adapters/godot/sea_mirror.gd 0.2.0, sea_mirror_effect.gd, look/sea_mirror_post.glsl, look/sea_under.gdshader). On by default; AO_MIRROR_PLANAR=0 = the height map's mirror.
+- It is the parked mirror of 14 Dec, which lost for streaks and dark steps: it shifted the picture by the ripple's tilt instead of following the ray, and left out what moves.
+- Cost: one picture at a quarter of the screen's width and height (it was two), every second frame (AO_MIRROR_EVERY), with a sun of its own whose shadow is one picture instead of four (AO_MIRROR_SUN=0 = the world's). None from the air, none when the picture meets no surface (looking down), none below 20 m.
+- Supersedes look/sea_mirror_path.gdshader (deleted). Cameras other than the mirror's leave out render layer 20; the world's sun stands on layer 18.
+- tests/test_true_mirror.gd: a moving ball's image stands within 1 degree of its true place, and goes with it; planted fault: the mirror camera off.
+- tools/stage.gd: FISH=1 the layout's schools, GIRL=x,y,z,yaw her too.
+
+## Lighter sun shadows far away, and from the big corals (23 Dec, 60 fps thread)
+- ShadowCopy 0.2.0: a rock's shadow copy gets coarser with distance (it stayed at its near level however far off). Off by at most 3 pixels on a 1440 pixel wide screen, never by more than 25 cm.
+- The big corals of the dress (staghorn, tables, pillars) cast from such a copy too, at most 12 mm off. Fans still cast themselves: they sway.
+- Lever `shadow_copy_light`; checks SC5 and SC6 in test_shadow_copy.gd. Not timed on the Mac yet.
+
+## No false shadow round the lagoon's edge, no ledge where its floor ends (23 Dec, lagoon floor thread)
+- The seabed past the level (adapters/godot/reef_terrain.gd 0.2.0) cast its sun shadow from a coarser copy of itself. The copy hung over every dip and laid a flat grey shadow there: 5.7 % of the ground within 80 m of the centre, about 1,470 m2, on the lagoon's sand too. Every vertex of the copy now takes the lowest height round it, so it stands nowhere above the ground.
+- That seabed met the level at a ledge of up to 43 cm. It now starts at the floor tiles' own rim (ReefTerrain.join), at their height (1 cm at most), and eases into the reef's shape over 8 m. Nothing of it lies under the lagoon's sand any more.
+- tests/test_reef_rim.gd (RR1 to RR3), in run_all. The old code fails all three. Found by the swimmer-view thread, view 139.
+
+## Living colour on the reef rock (23 Dec, rock thread)
+- All 22 grown rocks and the arch wear a new coat: rose-cream stone in the sun, plum in the shade, with rose crust, violet crust and olive turf growing against each other in broad patches. At arm's length the stone between the corals was one flat grey-violet. Shape, collision, names and every coral on them are unchanged.
+- The coat map is now `T_<rock>_BC2.png` (supersedes `T_<rock>_BC.png`; dress_cell.gd `COAT`) and holds the final colour, so the level's own tint on grown rock (GROWN_WARM, `coat_gain`) is gone. The arm's-length skin reads a third stronger.
+- tools/reef_rock: a finished rock can be painted again without growing it (`batch.py --stage coat`, `install.py --coat`). The made-against-drawn check judges a grown rock by its coat map.
+
 ## The whole locked cave in grey, and a hall inside the Cathedral (23 Dec, open world caves thread)
 - New test level sandboxes/grey_east_caves: the seven rooms of the 12 November cave that no grey level had (East Hall, Lobster Gallery, Heads Skylight, Sleeping Chamber, Curtain Hall, Lower Loop, Drowned Pillars). Test tests/run_grey_east_caves.sh.
 - New sandboxes/grey_whole_cave: all thirteen rooms joined, no copy of the rock; tools/blockout/level_flyby.gd flies a camera through any grey level.
