@@ -59,13 +59,15 @@ def test_the_eye_is_round_however_its_ring_is_cut():
     assert corner(D) < 1.25 and (np.interp(dph, q[o], np.hypot(D[o, 0], D[o, 1]), period=2 * np.pi) >= drho).all()      # and it reaches under the skin's edge all round
 
 
-def test_a_smile_lifts_the_upper_jaw_bone_whole():
+def test_a_smile_turns_the_upper_jaw_bone_whole():
     from creature_maker.record import stylize
     ln = [[0.0, 0.0], [0.03, -0.012], [0.06, -0.024], [0.09, -0.036]]; mx = [[0.02, 0.004], [0.06, -0.01], [0.09, -0.025], [0.13, -0.06]]
     o = dict(eye=dict(d=0.06, orbit=0.07), mouth=dict(line=[list(p) for p in ln], maxilla_h=0.02), lips=dict(up=[0.01], lo=[0.01], out_up=0.003, out_lo=0.003), jaw_joint=[0.145, -0.06], maxilla=dict(knob=[0.02, 0.0], line=[list(p) for p in mx]),
              jaw=dict(dentary=[[0.0, -0.01, 0.0], [0.09, -0.045, 0.02], [0.14, -0.07, 0.03]], low=None), cover=dict(apex_x=None), outline=dict(hw=[[0, 0.01], [1, 0.01]]))
-    stylize(o, dict(smile=0.65), lambda *a: None); lift = np.array(o['maxilla']['line'])[:, 1] - np.array(mx)[:, 1]; jaw = np.array(o['jaw']['dentary'])[:, 1] - np.array([-0.01, -0.045, -0.07])
-    assert lift[2] > 0.02 and abs(lift[3] - lift[2]) < 1e-6 and jaw[2] < 0.1 * jaw[1]      # (the lower jaw stays on its joint; so did the bone's end, and it broke at the corner like a knee)
+    stylize(o, dict(smile=0.65), lambda *a: None); new, mx = np.array(o['maxilla']['line']), np.array(mx); lift = new[:, 1] - mx[:, 1]; jaw = np.array(o['jaw']['dentary'])[:, 1] - np.array([-0.01, -0.045, -0.07])
+    corner = o['mouth']['line'][-1][1] - ln[-1][1]; assert corner > 0.02 and abs(lift[2] - corner) < 0.15 * corner and lift[3] > lift[2] and jaw[2] < 0.1 * jaw[1]      # (the lower jaw stays on its joint)
+    gaps = lambda v: np.linalg.norm(v[:, None] - v[None], axis=-1); assert np.abs(gaps(new) - gaps(mx)).max() < 1e-9      # one bone: it turned, it did not bend
+    bent = mx + np.c_[0 * mx[:, 0], np.interp(mx[:, 0], [0.02, 0.09], [0.0, corner])]; assert np.abs(gaps(bent) - gaps(mx)).max() > 2e-3      # planted: each point lifted by itself, a frown over a clownfish's smile
 
 
 def test_the_iris_is_made_of_strands_that_run_outward():

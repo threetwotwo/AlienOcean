@@ -412,7 +412,7 @@ def bake_body(B, uvr, res, out, fins=None):
     g_ = rec['gill_u']; sw = np.clip((x - (g_ - SCALE_FADE_SL / 2)) / SCALE_FADE_SL, 0, 1); sw = sw * sw * (3 - 2 * sw)
     sw = sw * (1 - np.clip(PW, 0, 1))
     if SC['lateral_line'] <= 0: sw = np.zeros_like(sw)
-    sw = sw * np.clip((0.985 - x / XEND) / 0.03, 0, 1)
+    sw = sw * np.clip((1.004 - x / XEND) / 0.012, 0, 1)      # (to the stalk's very end: from there they run out onto the tail's root, near_fins.root_skin. Stopped 4 % before it they left a bald cuff)
     # slick (cycloid) skin (record scales.grow.touch, SCALES.md 4E): thin, smooth free edges sunk in the skin: half the edge relief and pocket
     # (round 6: the trevally's 'small, embedded' scales read as deep-cut tiles)
     tch = str(SC.get('touch') or '').lower(); rk = SLICK_RELIEF if 'slick' in tch else 1.0
@@ -437,6 +437,7 @@ def bake_body(B, uvr, res, out, fins=None):
             rc = np.mod(np.sin(scale_lattice(la_ / k_, lb_ / k_)[1] * 61.7 + 11.3) * 9731.17, 1.0) - 0.5
             nc = np.clip((per * k_ - NYQ_LO) / (NYQ_HI - NYQ_LO), 0, 1); wc = nk['cheek'] * (1 - sw) * (x < g_ + 0.12) * nc * nc * (3 - 2 * nc) * rk
             wc = wc * skin.smooth(1.3, 1.9, de_) * skin.smooth(E_['x'] - 0.2 * E_['d'], E_['x'] + 0.9 * E_['d'], x)
+            wc = wc * skin.bare_rim(P, form.PLATES, (E_['x'], E_['y']))
             relief = relief + k_ * hc * wc * 0.55; tone = tone + (nk['pocket'] * (hc - HBAR) + nk['tone'] * 2 * rc) * wc
         NS[M] = np.stack([nk['relief'] * relief, tone - nk['line'] * ll], -1); np.save(os.path.join(out, 'near_skin.npy'), NS.astype(np.float32))
     if LK: ll = ll * LK['relief']
