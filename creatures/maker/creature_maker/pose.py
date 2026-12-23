@@ -46,11 +46,12 @@ FADE_PAST = 35.0            # DEFAULT: and ends this far past the ray its turn c
                             # out-lifted the bar (grouper and lionfish throats rose 0.56 % SL: GP2); 70 past the ray still lifted 0.1-0.4
                             # on seven fish; ended right on the ray (no bar) the mandible ridge folded (r8mouth/parked) and the stylized
                             # gape fell short of SR1 (batfish, glassy sweeper, porcupinefish)
-FLOOR_FROM = 0.8           # DEFAULT: ... starting this share of that length in front of the hypohyal
+FLOOR_FROM = 1.5           # DEFAULT: ... starting this share of that length in front of the hypohyal
 FLOOR_RUN = 0.4            # DEFAULT: the jaw lets go of that floor over this share of the way from hypohyal to joint
-FLOOR_CHIN = (0.3, 1.2)     # DEFAULT: the chin is the jaw's own (its two halves are one bone there): the bar's floor grows in between these shares of the mouth's length,
-                            # one long slant from chin to throat (grown in over 0.38-0.6 it hung as a wall under the chin)
-FLOOR_SOFTEN = 2           # DEFAULT: neighbour-averaging passes over it
+FLOOR_CHIN = (-0.6, 1.4)    # DEFAULT: the bar takes the floor over from the jaw between these shares of the mouth's length, evenly: skin spans from chin to throat in one straight
+                            # line. Eased in over 0.3-1.2 (to 23 Dec) the change was steepest where jaw and bar drop most apart: the snapper's throat hung as a wall
+                            # behind its chin, a dent of 0.59 % SL, 0.80 in a strike (GP3)
+FLOOR_SOFTEN = 3           # DEFAULT: neighbour-averaging passes over it
 FLOOR_WIDE = 0.8           # DEFAULT: ... within this share of the head's half width
 FADE_ROOM = 2.0           # DEFAULT: the fade is at least this many times wider than the narrowest that keeps a ring of throat skin in
                             # order at the stylized gape: skin at angle psi turns by g w(psi), and a smoothstep over a width D has slope 1.5 / D
@@ -120,13 +121,19 @@ def jaw_weights(C, V, rec, fade_end=None):
         w_ = np.array(rec['outline']['hw']); hw = np.interp(P[:, 0], w_[:, 0], w_[:, 1]); run = FLOOR_RUN * max(J[0] - fr[0], 0.02)
         fl = (smooth((P[:, 0] - fr[0]) / run + FLOOR_FROM) * smooth(1.2 - np.abs(V[:, 2]) / np.maximum(FLOOR_WIDE * hw, 1e-4)) * smooth((mid_ - P[:, 1]) / np.maximum(0.8 * (mid_ - lo), 1e-4)))
         lip = [v for row in O['mouth_rows'][:4 if O.get('lip_rows') else 2] + O['cavity_rows'][:O.get('mouth_lining_rows', 2)] for v in row]; fl[lip] = 0.0      # (the lips are the jaw's)
-        t_, r_ = float(ml[0][0]), float(R[0]); chin = smooth(((P[:, 0] - t_) / max(r_ - t_, 1e-6) - FLOOR_CHIN[0]) / (FLOOR_CHIN[1] - FLOOR_CHIN[0]))      # (a joint right on the mouth's corner brings the bar forward under the chin)
+        t_, r_ = float(ml[0][0]), float(R[0]); q_ = np.clip(((P[:, 0] - t_) / max(r_ - t_, 1e-6) - FLOOR_CHIN[0]) / (FLOOR_CHIN[1] - FLOOR_CHIN[0]), 0, 1); chin = q_      # (a joint right on the mouth's corner brings the bar forward under the chin)
         w = w * (1 - chin * soften(C, fl, lip, it=FLOOR_SOFTEN, tags=('body', 'mouth', 'cavity')))
     for row in O['cavity_rows'][1:O.get('mouth_lining_rows', 2)]: w[row] = w[O['cavity_rows'][0]]    # a lip's lining goes with its lip
-    still = set(v for f, t in zip(C['faces'], C['ftag']) if t in ('eye', 'gill') for v in f)
+    still = set(v for f, t in zip(C['faces'], C['ftag']) if t == 'gill' for v in f) | eye_held(C)      # (the whole patch round the eye held, the skin tore open along its lower edge: 5.6 times its length on a snapper whose patch reaches the mouth's corner)
     w[list(still)] = 0.0
     used = np.zeros(len(V), bool); used[[v for f in C['faces'] for v in f]] = True
     return np.where(used, w, 0.0)
+
+
+def eye_held(C):
+    """the vertices that stay with the eye: its roll's foot and all within it. The patch round it (rings 0 and 1, tagged 'eye' too) is skin and moves with its neighbours."""
+    if C['openings'].get('eye_rings'): return set(v for rg in C['openings']['eye_rings'] for r in rg[2:] for v in r)
+    return set(v for f, t in zip(C['faces'], C['ftag']) if t == 'eye' for v in f)
 
 
 def cover_weights(C, V, rec):
@@ -161,11 +168,10 @@ def cover_weights(C, V, rec):
     rows_ = O.get('gill_rows', []); ends = set(r[0][e] for r in rows_ for e in (0, len(r[0]) // 2))
     lip = set(v for rows in rows_ for v in rows[0] + rows[-1]) - flaps - ends
     for v in lip: w[v] = 0.0
-    eye = set(v for f, t in zip(C['faces'], C['ftag']) if t == 'eye' for v in f)
     # ... held from the roll's outer foot inward (cage/eye.py rings: 0 the patch border, 1 the flat skin, 2 the roll's foot, 3 its crest, 4
     # the rim): the patch's two outer loops are skin and soften with the cover. (Held whole, the patch border stood at 0 beside cover skin
     # at 0.26-0.38: the snapper's patch reaches 0.22 SL over the preopercle since the crown, and those faces flipped at 20 deg, GF1)
-    if C['openings'].get('eye_rings'): eye = set(v for rg in C['openings']['eye_rings'] for r in rg[2:] for v in r)
+    eye = eye_held(C)
     inner = set(v for f, t in zip(C['faces'], C['ftag']) if t in ('cavity', 'mouth') for v in f)
     lining = set(v for rows in rows_ for r in rows[1:-1] for v in r)
     for v in eye | inner: w[v] = 0.0
@@ -282,7 +288,7 @@ def hyoid_weights(C, V, rec, jaw_w=None):
     # turn on snapper and grouper: a throat that did not answer the mouth, Gary 22 Dec)
     b_ = np.array(rec['outline']['bot']); room = np.interp(P[:, 0], kx[o], ky[o]) - np.interp(P[:, 0], b_[:, 0], b_[:, 1]); up = np.clip(HYOID_SKIN * room, 0.004, up)
     w = smooth(below / up) * smooth(along / (HYOID_BACK * bl)) * smooth((bl * (1 + HYOID_FRONT) - along) / (HYOID_FRONT * bl))
-    still = set(v for f, t in zip(C['faces'], C['ftag']) if t == 'eye' for v in f)       # the lips: the jaw holds the lower lip whole, the bar takes only what it leaves
+    still = eye_held(C)       # the lips: the jaw holds the lower lip whole, the bar takes only what it leaves
     w[list(still)] = 0.0
     used = np.zeros(len(V), bool); used[[v for f in C['faces'] for v in f]] = True
     return np.where(used, np.clip(np.minimum(w, 1.0 - wj), 0.0, 1.0), 0.0)
@@ -545,9 +551,18 @@ def stress(C, V, rec, gape_steps=None, flare_steps=(0, 10, 20), jaw_w=None, hyoi
     out['throat_rise_pctSL'] = round(rise * 100, 3); out['GP2_pass'] = rise <= RISE_MAX
     # ... and the open throat's outline, seen from the side, has no hump or notch the rest outline lacks there (GP3)
     xr = (hyoid_frame(rec)[0] if rec.get('hyoid') else C['openings']['jaw_joint'])[0]
-    sk2 = np.array(sorted(set(v for f, t in zip(C['faces'], C['ftag']) if t in ('body', 'mouth') for v in f)))
-    xb, bo = outline_bump(Pg[sk2], 0.0, xr); _, br = outline_bump(V[sk2], 0.0, xr); ex = bo - np.maximum(np.nan_to_num(br, nan=0.0), 0.0)
-    j = int(np.nanargmax(ex)) if np.isfinite(ex).any() else 0; nb = float(ex[j]) if np.isfinite(ex).any() else 0.0
+    ed = np.array(sorted(set((min(a, b), max(a, b)) for f, t in zip(C['faces'], C['ftag']) if t in ('body', 'mouth') for a, b in zip(f, f[1:] + f[:1]))))      # (read along the skin's edges, not at its corners alone: those lie further
+    along = lambda Q: np.vstack([Q[ed[:, 0]] * (1 - u) + Q[ed[:, 1]] * u for u in np.linspace(0, 1, 7)])                                                          # apart than a bin on a clownfish's throat, and the sloping outline read as steps of 0.5 %)
+    xb, br = outline_bump(along(V), 0.0, xr); nb, j = 0.0, 0
+    from .head_clip import reach
+    more = reach(C, rec)['throat'] / max(rec.get('gape_deg', 30.0), 1.0) if hyo else 0.0      # (as the mouth opens by itself, and in a strike: the bar's own drop on top)
+    bx = np.linspace(0.0, xr, 400); low_ = np.c_[bx, np.interp(bx, *np.array(rec['outline']['bot'], float).T[:2]), 0 * bx]
+    for up_ in ((0.0, more) if more else (0.0,)):
+        Q_ = gape(V, wj, C['openings']['jaw_joint'], rec.get('gape_deg', 30.0), (hyo[0], hyo[1], hyo[2] + up_) if up_ else hyo, uj)
+        # (what the two bars themselves do is no fault: the chin swings down steeper than the bar behind it, and where they meet the outline has an angle)
+        ib = np.nan_to_num(outline_bump(np.vstack([_turn(low_, C['openings']['jaw_joint'], rec.get('gape_deg', 30.0))] + ([_turn(low_, hyo[1], (hyo[2] + up_) * rec.get('gape_deg', 30.0))] if hyo else [low_])), 0.0, xr)[1], nan=0.0); ib = np.maximum(np.maximum(ib, np.r_[ib[1:], 0]), np.r_[0, ib[:-1]])
+        ex = np.nan_to_num(outline_bump(along(Q_), 0.0, xr)[1] - np.maximum(np.nan_to_num(br, nan=0.0), 0.0) - np.maximum(ib, 0.0), nan=0.0)
+        if ex.max() > nb: nb, j = float(ex.max()), int(ex.argmax())
     out['GP3_notch_pctSL'] = round(nb * 100, 3); out['GP3_at_x'] = round(float(xb[j]), 3); out['GP3_pass'] = nb <= NOTCH_MAX
     out['GP1_pass'] = out['opening_share'] >= OPEN_MIN and all(s['new_crossings'] <= 0 and s['flipped'] == 0 and s['eye_rim_drift_pctSL'] < 0.05 for s in out['gape'].values())
     out['GF1_pass'] = all(s['new_crossings'] <= 0 and s['flipped'] == 0 for s in out['flare'].values())

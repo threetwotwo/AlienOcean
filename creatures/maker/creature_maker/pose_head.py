@@ -20,16 +20,17 @@ import math
 import numpy as np
 
 LINK_PROT = 0.06       # DEFAULT: protrusion as a share of the mouth's length at 25 deg, when the record has a premaxilla but no linkage
-LINK_PROT_DIR = 30.0   # DEFAULT (deg): the premaxilla slides this far below the body's axis (rig.js)
+LINK_PROT_DIR = 35.0   # (deg): the premaxilla slides this far below the body's axis (MEASURED on an open-mouthed Lutjanus analis, record mouth._origin_open: about 35; rig.js had 30)
 LINK_OVER = 1.25       # DEFAULT: past the record's stroke the premaxilla goes on to this share of its travel at most (rig.js)
 UJ_END = (0.85, 1.2)   # DEFAULT: the premaxilla hands its lip over to the maxilla from 0.85 to 1.2 of its own length (rig.js)
 UJ_ASC = 2.0           # DEFAULT: the snout skin over the premaxilla stretches over this share of the ascending process' height (rig.js 0.6:
                        # the protruded snout's outline kinked where the stretch began, Fable read of the Godot gape 4 Dec; 2.0 moves the
                        # snout's front with the lip, both trevally cages still clean to 1.3 x the gape)
-CORNER_HOLD = 0.6      # DEFAULT: the premaxilla lets go of the lip over this share of the mouth's length before the corner (the corner's
+CORNER_HOLD = 0.9      # DEFAULT: the premaxilla lets go of the lip over this share of the mouth's length before the corner (the corner's
                        # fold: rig.js UJ_SEAL put it at the bone's end, here a fixed share since the stress trevally's bone runs past the
                        # seam's end; it needs at least 0.2, the tracer trevally's bone ends 0.37 before the corner). At 0.35 the sweetlips' upper lip slid
-                       # forward whole just in front of the corner, over a lower lip that draws together slowly: 86 crossing pairs, at 0.6 none (23 Dec)
+                       # forward whole just in front of the corner, over a lower lip that draws together slowly: 86 crossing pairs, at 0.6 none (23 Dec);
+                       # 0.9 since the slide is as long as measured (mouth.open.protrude)
 LINING_OWN = 1.0       # DEFAULT: the lining inside the lower lip draws together by its own place along the mouth at its inmost row (1), by the lip's column in
                        # front of it at the margin. It lies further back than its lip, so by the lip's share alone its columns overtook each other as
                        # the mouth opened (grouper at 40 deg: 44 crossing pairs, 58 faces turned over; by its own place 0 and 14)
@@ -40,11 +41,21 @@ SLIDE_MOST = 0.42       # DEFAULT: the corner slides forward over no more than t
 TURN_TABLE = 90        # deg of gape tabled
 RUN = 0.93             # DEFAULT: the lower lip in front of this share of its length, from the corner, is wholly the jaw's (_lower_run)
 UP_RUN = 0.2           # DEFAULT: the upper lip hands to the corner over this share of the mouth's length
+FOLD_RUN = 0.35        # DEFAULT: beside the corner each lip eases into the fold the two share over this share of the mouth's length (all at once, the lips' outer rows, which
+                       # lie behind the corner, swung on past it with the maxilla and cut through the lower lip at the full gape)
 REAR_RUN = 1.0         # DEFAULT: behind the corner the skin's pull runs out over this many mouth lengths
 WALL_ROWS = 3          # DEFAULT: over this many rings
 SPLIT = 70.0           # DEFAULT (deg): behind the corner the jaw's side of the membrane hands to the maxilla's over this angle either side of the mouth line
 LOW_RUN = 1.0          # DEFAULT: under the lower lip it runs out over this share of the way to the head's underside
 UP_ROOM = 1.0          # DEFAULT: above the corner it runs out over this share of the way to the eye
+SHEATH = 0.7          # DEFAULT, ESTIMATE: the skin of the upper jaw unfolds from the lip's top up to this share of the way from the mouth line to the eye's opening (or to the
+                       # snout's profile, whichever is lower); what lies above is stretched over the preorbital bone and stays with the skull. In snappers and
+                       # most perch-like fish the maxilla slips under that bone as the mouth shuts (record jaw.maxBlade, class 'sheathed'). Until 23 Dec the band ran on to the maxilla's own upper line and
+                       # faded above it: a snapper's stripe under its eye was dragged down with the bone and kinked
+SNOUT_RUN = 0.75        # DEFAULT: ... and at the snout it gives over at least this share of the mouth's length (short, it stood up in a step behind the lip)
+SHEATH_EYE = 0.9       # DEFAULT: in front of the eye's lower front (this share of its radius forward) the edge runs on level to the snout
+SHEATH_MIN = 0.2       # DEFAULT: the free strip is never narrower than this share of the mouth's length
+TENSION = 0.15         # DEFAULT: how much the sheet is a drum skin (even stretch, a crease at its edges) beside a bent plate (no crease, half again the stretch in its middle)
 UJ1_MIN = 0.5          # DEFAULT (UJ1): at the real gape the upper lip's front moves along the premaxilla's slide by at least this share of
                        # the slide (trevally: 0.90; the old scissor mouth: 0, the lip stays on the skull)
 
@@ -67,7 +78,9 @@ def linkage(rec_raw, C):
     PL = np.array(sorted([[p[0] * f, p[1] * f] for p in J['premax']])) if J.get('premax') and len(J['premax']) >= 2 else None
     LK = J.get('linkage') or {}
     sp = bool(LK.get('gape')) and float(LK['gape']) > 0; stroke = float(LK['gape']) if sp else 25.0
-    if LK.get('protrusion') is not None: prot = float(LK['protrusion']) * (f if sp else xr)
+    op = (R.get('mouth') or {}).get('open') or {}
+    if op.get('protrude') and PL is not None: prot = float(op['protrude']) * float(np.linalg.norm(seam[-1] - seam[0]))      # MEASURED on a photo of the open mouth, a share of the mouth's length
+    elif LK.get('protrusion') is not None: prot = float(LK['protrusion']) * (f if sp else xr)
     else: prot = LINK_PROT * xr if PL is not None else 0.0
     xmE = float(ML[-1, 0]); seam_at = lambda x: float(np.interp(x, seam[:, 0], seam[:, 1]))
     asc = J.get('premaxAsc') or {}
@@ -194,6 +207,28 @@ def _lower_run(u, d):
     y = np.where(t < e, t * t / (2 * e), np.where(t > r - e, (r - e) - (r - t) ** 2 / (2 * e), t - e / 2)); return 1 - y / (r - e)
 
 
+def elastic(C, V, w, pins, tags):
+    """w held at `pins`, and over the faces of `tags` between them as a thin elastic sheet lies: the smoothest field there is (little bending, even stretch; solved on
+    the mesh, edges by length). A rule by region with a few passes of averaging left a crease wherever two rules met; a sheet has none."""
+    import scipy.sparse as sp
+    from scipy.sparse.linalg import splu
+    E = np.array(sorted(set((min(a, b), max(a, b)) for f, t in zip(C['faces'], C['ftag']) if t in tags for a, b in zip(f, f[1:] + f[:1]))))
+    on = np.unique(E); at = -np.ones(len(V), int); at[on] = np.arange(len(on)); i, j = at[E[:, 0]], at[E[:, 1]]; n = len(on)
+    k = 1 / np.maximum(np.linalg.norm(V[E[:, 0]] - V[E[:, 1]], axis=1), 1e-4); A = sp.coo_matrix((np.r_[k, k], (np.r_[i, j], np.r_[j, i])), (n, n)).tocsr()
+    d = np.asarray(A.sum(1)).ravel(); L = (sp.diags(d) - A).tocsr(); Q = (L @ sp.diags(1 / d) @ L + TENSION * L).tocsr()      # bending, and the pull of a stretched sheet
+    held = np.zeros(n, bool); held[[at[v] for v in pins if at[v] >= 0]] = True; fr = np.where(~held)[0]; hd = np.where(held)[0]; out = w.copy(); lu = splu(Q[fr][:, fr].tocsc())
+    out[on[fr]] = np.clip(lu.solve(-(Q[fr][:, hd] @ w[on[hd]])), 0, 1); return out
+
+
+def sheath_line(L, rec, x, lip=None):
+    """y of the preorbital's lower edge at x: above it the skin is the skull's (SHEATH). lip: (x, y) of the lip's top, from the snout back."""
+    sm = L['seam']; c = sm[-1]; ml = float(c[0] - sm[0, 0]); y0 = np.interp(x, *np.asarray(sm if lip is None else lip).T); lim = _tab(L['top'], x); eye = rec.get('eye') if isinstance(rec, dict) else None
+    if eye:      # the eye's opening from below, and in front of it the line on from its lower front
+        r = float(eye.get('orbit', 0.0)); q = np.clip((x - eye['x']) / max(r, 1e-6), -SHEATH_EYE, 1); lim = np.minimum(lim, eye['y'] - r * np.sqrt(1 - q * q))
+    up_ = max(UJ_ASC * L['asc_h'], SNOUT_RUN * L['xr']); front = 1 - _sstep(0.0, 1.0, (x - sm[0, 0]) / up_)      # over the premaxilla's rising arm the snout's skin goes with it, up to the arm's top
+    return y0 + np.maximum(np.maximum(SHEATH * (lim - y0), SHEATH_MIN * ml), front * up_)
+
+
 def upper_jaw_rig(C, V, rec, jaw_w=None):
     """(maxilla share, premaxilla share, linkage) for pose.gape(..., uj=), or None (no maxilla in the record); L['corner'] is the lip
     membrane's share, L['keep'] what jaw, throat bar and body keep of theirs. rec: record.adapt's
@@ -201,7 +236,7 @@ def upper_jaw_rig(C, V, rec, jaw_w=None):
     toward the corner (_lower_run); behind and round the corner the cheek's skin follows it and runs out to rest."""
     L = link_of(C, rec, V)
     if L is None: return None
-    from .pose import soften, cover_weights
+    from .pose import soften, cover_weights, eye_held
     O = C['openings']; NT = len(O['mouth_rows'][0]); jr = O['jr']; nl = O.get('mouth_lining_rows', 2); x, y = V[:, 0], V[:, 1]; sm = L['seam']
     c = sm[-1]; tip = sm[0]; ml = float(c[0] - tip[0]); cs = _sstep; rows = O['mouth_rows'][:-1] + O['cavity_rows'][:nl]
     col = lambda j: j if j <= NT // 2 else NT - j; lips = O['mouth_rows'][:min(4 if O.get('lip_rows') else 2, len(O['mouth_rows']) - 1)] + O['cavity_rows'][:nl]      # the lips' own rows and their lining
@@ -229,8 +264,8 @@ def upper_jaw_rig(C, V, rec, jaw_w=None):
     deep = {id(r): LINING_OWN * i / max(nl - 1, 1) for i, r in enumerate(O['cavity_rows'][:nl])}      # the lining's rows, by how far in they lie
     for row in lips:
         for j, v in enumerate(row):
-            F[v] = 0.5 if col(j) == jr else float(col(j) > jr)
-            q = m0[j]; T[v] = 1.0 if col(j) == jr else _lower_run(u[q] + deep.get(id(row), 0.0) * (u[v] - u[q]), d) if col(j) > jr else 1 - cs(0, UP_RUN, u[q])      # (upper: the maxilla's, by F)
+            q = m0[j]; h = 0.5 * float(1 - cs(0, FOLD_RUN, u[q])); F[v] = 0.5 if col(j) == jr else 1.0 if col(j) > jr else h      # (either lip eases into the fold it shares with the other)
+            T[v] = 1.0 if col(j) == jr else _lower_run(u[q] + deep.get(id(row), 0.0) * (u[v] - u[q]), d) if col(j) > jr else 1 - cs(0, UP_RUN, u[q])      # (upper: the maxilla's, by F)
             if col(j) == jr: wm[v] = wp[v] = 0.0
             elif col(j) > jr: wm[v] = wp[v] = 0.0
             else: wp[v] = float(_pm_reach(L, x[q])); wm[v] = 1 - wp[v]
@@ -238,6 +273,15 @@ def upper_jaw_rig(C, V, rec, jaw_w=None):
     for w in (T, wm, wp): w[list(still)] = 0.0; w *= 1 - wc
     held = lipset | still; tags = ('body', 'cap', 'mouth', 'cavity')
     wr = T * F; wm = wm * (1 - T) + T * (1 - F); wp = wp * (1 - T); wr, wm, wp = (soften(C, w, held, it=UJ_SOFTEN, tags=tags) for w in (wr, wm, wp))
+    if C.get('rig_fault') != 'dragged_cheek':
+        # the skin between lip and bone is a sheet: it is held along the lips, on the preorbital, at the eye, at the preopercle and along the head's underside, and hangs free between
+        skin = np.zeros(len(V), bool); skin[[v for f, t in zip(C['faces'], C['ftag']) if t in ('body', 'cap', 'mouth', 'eye') for v in f]] = True; skin[[v for r in O['cavity_rows'] for v in r]] = False      # ('mouth' faces: the lips and the snout round them, out to the head's rings)
+        firm = set(v for f, t in zip(C['faces'], C['ftag']) if t == 'gill' for v in f) | eye_held(C)      # (the eye's roll and all within it; the patch round it is skin: held whole, it stood still a hand's breadth from the maxilla's end)
+        rear_x = c[0] + REAR_RUN * ml; crest = np.array(sorted([V[v, 0], V[v, 1]] for j, v in enumerate(lips[2 if O.get('lip_rows') else 0]) if col(j) < jr - 2)); lipset = set(v for row in lips[:3 if O.get('lip_rows') else 2] + O['cavity_rows'][:nl] for v in row)      # (the bevel behind the fold is skin: the fold is what unrolls first)
+        bone = skin & ((y > sheath_line(L, rec, x, crest)) | (x > rear_x) | (y < seam - ht)); bone[list(lipset)] = False
+        for w in (wr, wm, wp): w[bone] = 0.0
+        pins = np.where(bone | ~skin)[0].tolist() + list(lipset | firm); inner = [np.where(skin, 0, w) for w in (wr, wm, wp)]
+        wr, wm, wp = (np.where(skin, elastic(C, V, w, pins, ('body', 'cap', 'mouth', 'eye')), i) for w, i in zip((wr, wm, wp), inner))
     # the mouth's wall behind the lips' lining is braincase and pharynx, not lip: it lets go of these bones ring by ring
     used = np.zeros(len(V), bool); used[[v for f in C['faces'] for v in f]] = True
     for i, row in enumerate(O['cavity_rows'][nl:], 1):
@@ -272,8 +316,10 @@ def protrusion_check(C, V, rec, deg=None):
                 UJ1_maxilla_turn_deg=round(maxilla_turn(link_of(C, rec, V) or L, g), 2), UJ1_pass=bool(want > 1e-12 and share >= UJ1_MIN), **R2)
 
 
-UJ2_MAX = 2.4          # DEFAULT: most an edge of the skin over the upper lip may lengthen at the real gape. With the lip's rows held the snapper's
-                       # took 3.6, the grouper's 2.6, and what is drawn there tore into a zigzag; with the slide shared 1.9 and 2.2
+UJ2_MAX = 3.3          # DEFAULT: most an edge of the skin over the upper lip may lengthen at the real gape. With the lip's rows held the snapper's
+                       # took 3.6, the grouper's 2.6, and what is drawn there tore into a zigzag; with the slide shared 1.9 and 2.2 (limit 2.4 to 23 Dec). Since then the skin above the preorbital's
+                       # edge stays with the skull (SHEATH), as it does on a fish, so the strip under it unfolds alone, over a slide as long as measured: 2.7 all along it on
+                       # the snapper, 3.1 at most, no tear seen; the old dragged cheek takes 9.7 with that slide
 UJ2_MIN_LEN = 0.002    # DEFAULT (SL): edges shorter than a cell of the dense form are not read
 
 
