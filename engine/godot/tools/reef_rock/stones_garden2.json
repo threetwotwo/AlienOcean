@@ -1,0 +1,9 @@
+[
+ {"item": 0, "stone": "mesh/stone_TA.glb", "piece": "v8_head_garden2_ta", "seed": 74, "cell": 0.024, "tris": 50000, "res": 4096},
+ {"item": 1, "stone": "mesh/stone_TB.glb", "piece": "v8_head_garden2_tb", "seed": 75, "cell": 0.024, "tris": 50000, "res": 4096},
+ {"item": 2, "stone": "mesh/stone_TC.glb", "piece": "v8_head_garden2_tc", "seed": 76, "cell": 0.05, "tris": 36000, "res": 4096, "rec_keys": {"broad": 2.0, "cover": 0.85}},
+ {"item": 3, "stone": "mesh/stone_TD.glb", "piece": "v8_head_garden2_td", "seed": 77, "cell": 0.05, "tris": 30000, "res": 2048, "rec_keys": {"broad": 2.0, "cover": 0.85}},
+ {"item": 4, "stone": "mesh/stone_TE.glb", "piece": "v8_head_garden2_te", "seed": 79, "cell": 0.08, "tris": 20000, "res": 2048, "rec_keys": {"broad": 4.0, "cover": 0.7}},
+ {"item": 5, "stone": "mesh/stone_TF.glb", "piece": "v8_head_garden2_tf", "seed": 80, "cell": 0.12, "tris": 10000, "res": 1024, "rec_keys": {"broad": 5.0, "cover": 0.7}},
+ {"item": 6, "stone": "mesh/stone_LP.glb", "piece": "v8_head_garden2_lp", "seed": 78, "cell": 0.012, "tris": 14000, "res": 2048}
+]
