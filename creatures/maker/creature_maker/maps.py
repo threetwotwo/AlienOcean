@@ -306,6 +306,27 @@ def foot_read(lin, nrm, r, c, t, rr, gaps):
     return dict(lines=round(lines(lo), 4), lines_mid=round(lines(mid), 4), **({} if nrm is None else dict(ridges=round(ridges(lo), 4), ridges_mid=round(ridges(mid), 4))))
 
 
+PAIR_ALIKE = (0.03, 0.06)      # DEFAULT (SL): within the first of a side fin's root the fish's two sides wear one coat, from the second on each its own
+
+
+def both_alike(P, fins, reach=PAIR_ALIKE):
+    """the two fins of a pair read one map, painted from the left side's skin; the right side's own freckles, veins and shades met it at the right fin's root as another skin (23 Dec: a line there on every
+    fish, 9 to 23 levels of colour, and no light in the game could take it away). Round the roots of a pair the right flank wears the left one's coat, texel for texel, and goes back to its own farther off.
+    P: the map's texels on the fish; fins: the cards. -> a function that lays it on any array over the texels (None: no pair)."""
+    from scipy.spatial import cKDTree
+    q = []
+    for k, f in fins.items():
+        if k[-2:] == '_L': v, t = np.asarray(f['V'], float), np.asarray(f['UV'], float)[:, 1]; q.append(v[(t - t.min()) <= 0.35 * np.ptp(t)])
+    if not q: return None
+    q = np.concatenate(q); s = 1.0 if np.median(q[:, 2]) >= 0 else -1.0; far = lambda A: cKDTree(q).query(A, distance_upper_bound=1.6 * reach[1])[0]; mir = P * [1.0, 1.0, -1.0]
+    right = np.nonzero(P[:, 2] * s < 0)[0]; d = far(mir[right]); right, d = right[d < reach[1]], d[d < reach[1]]; left = np.nonzero(P[:, 2] * s >= 0)[0]; left = left[np.isfinite(far(P[left]))]
+    if not len(right) or len(left) < 6: return None
+    e, i = cKDTree(P[left]).query(mir[right], k=6); g = np.exp(-((e - e[:, :1]) / (0.5 * np.median(e[:, 3] - e[:, 0]) + 1e-12)) ** 2); g /= g.sum(1, keepdims=True); w = np.clip((reach[1] - d) / (reach[1] - reach[0]), 0, 1); w = w * w * (3 - 2 * w)
+    def lay(A):
+        A = np.array(A, float); one = A.ndim == 1; B = A[:, None] if one else A; B[right] = B[right] * (1 - w[:, None]) + (B[left[i]] * g[..., None]).sum(1) * w[:, None]; return B[:, 0] if one else B
+    return lay
+
+
 def join_coat(col, metal, rough, P, fins, out, form, fin_rough, marks=None, ground=None, skin_out=0.0):
     """where a fin leaves the body the skin wears the fin's own colour, dull as a fin (no mirror), and runs back to the body's coat over
     a short way: one skin over both. Without it the coat met the fin at a line: the stalk ended in a square cut and the flank fin
@@ -592,6 +613,10 @@ def bake_body(B, uvr, res, out, fins=None):
             q_ = fb[r_, c_i, :3]; q_ = np.where(q_ <= 0.04045, q_ / 12.92, ((q_ + 0.055) / 1.055) ** 2.4); q_ = skin.living(q_, Q_, np.clip(Q_[:, 1] / (1.6 * float(np.max(form.sec(np.linspace(0.1, XEND, 60))[1]))), -1, 1), dict(LK['skin'], drift=0.0))
             Tq, bq = skin.thin(Q_, np.zeros(len(Q_)), feet, eye_, -1.0, -9.0); q_ = skin.layers(q_, Q_, np.zeros(len(Q_)), LK['skin'], Tq, bq, None if getattr(form, 'FIN_SHADE', None) is None else 0.8 * form.FIN_SHADE[r_, c_i, 2])
             fb[r_, c_i, :3] = np.where(q_ <= 0.0031308, 12.92 * q_, 1.055 * np.clip(q_, 0, 1) ** (1 / 2.4) - 0.055); Image.fromarray((np.clip(fb[::-1], 0, 1) * 255 + 0.5).astype(np.uint8), 'RGBA').save(at_)
+    lay = both_alike(P, fins) if fins else None
+    if lay:
+        col, metal, rough = lay(col), lay(metal), lay(rough); at_ = os.path.join(out, 'near_skin.npy')
+        if LK and LK.get('near_skin'): NS = np.load(at_); NS[M] = lay(NS[M]); np.save(at_, NS.astype(np.float32))
     if fins: col, metal, rough, JW, COAT_STATS['join'] = join_coat(col, metal, rough, P, fins, out, form, LK['fin']['rough'] if LK else 0.5, marks=mark_cover, ground=None if mark_cover is None else col_g0 * ((0.86 + 0.14 * hh) / (0.86 + 0.14 * HBAR))[:, None], skin_out=LK['fin'].get('skin_out', 0.0) if LK else 0.0)
     if LK: ys_, xs_ = np.nonzero(M); COAT_STATS['own'] = skin.own_range(col, P, np.c_[xs_ + 0.5, res - ys_ - 0.5] / res, G if PA.get('grown') else None, len(P), XEND)
     # skin coat stats (round 6 gates, checks.coat_skin_checks): back colour (CC4), the colour/material profile across the gill opening (CC5),

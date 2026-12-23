@@ -9,6 +9,7 @@ from scipy.ndimage import gaussian_filter1d
 from scipy.sparse import coo_matrix, vstack
 from scipy.spatial import cKDTree
 from .. import fins as FINS
+from . import fin_foot
 
 GAP_COLS = 4         # DEFAULT: columns from a ray to the next (a slack web needs its middle and its quarters)
 COLS_MAX = 220       # DEFAULT: a fin of very many rays takes fewer
@@ -51,8 +52,9 @@ def leave(g, t, body, q=4):
     return np.clip(gaussian_filter1d(out, 0.75 * q, mode='nearest'), 0, LEAVE_MAX)
 
 
-def refine(f, name, flat=False, body=None):
-    """one fin. body: the skin it stands on (points, normals), for where a side fin or the tail comes out of it. flat: the planted fault, no slack in the web."""
+def refine(f, name, flat=False, body=None, form=None):
+    """one fin. body: the skin it stands on (points, normals), for where a side fin or the tail comes out of it. form: with it a back or belly fin stands in a foot of
+    flesh (fin_foot.py) and its web hangs from the flesh's edge. flat: the planted fault, no slack in the web."""
     G, UV, T = _grid(f); R, M = G.shape[:2]; nr = max(int(f['rays']), 2); sp = int((f.get('median') or {}).get('spines', 0)); q = int(np.clip((COLS_MAX - 1) // (nr - 1), 2, GAP_COLS)); nc = (nr - 1) * q + 1
     cu = np.linspace(0, M - 1, nc); ru = np.linspace(0, R - 1, ROWS); g = _fine(_fine(G, cu, 1), ru, 0); t = np.clip(_fine(_fine(T, cu, 1), ru, 0), 0, 1); uv = np.stack([np.interp(cu, np.arange(M), UV[0, :, 0]) * np.ones((ROWS, 1)), 0 * t], -1)
     v0, v1 = UV[..., 1].min(), UV[..., 1].max(); uv[..., 1] = v0 + t * (v1 - v0)
@@ -61,13 +63,14 @@ def refine(f, name, flat=False, body=None):
     if f.get('fan') and M == 2 * nr - 1:      # (a side fin's card has its web drawn in toward the body already, fins.PLEAT: the rest of the way)
         r = int(0.7 * ROWS); mid = g[r, q // 2::q]; a, b = g[r, :-1:q], g[r, q::q]; side = float(np.sign(np.median(np.sum((mid - 0.5 * (a + b)) * n[r, q // 2::q], -1))) or 1.0); sag = SAG - FINS.PLEAT
     fleshy = name[-2:] in ('_L', '_R') or name == 'caudal'; lv = leave(g, t, body, q) if fleshy and body is not None else np.zeros(nc); free = np.clip(t - lv, 0, 1)[..., None]      # (free: T counted from where the fin leaves the body)
+    base = fin_foot.stand(g, t, nr, sp, form) if form is not None and f.get('median') else None
     if not flat:
         # the web: tight at the root (it is skin there) and slack from a quarter of the way out; the margin's soft end lies easy
         H = np.linalg.norm(g[-1] - g[0], axis=-1).max(); soft = np.clip((ph - sp) / 2, 0, 1)[None, :, None]; put = lambda x: x * x * (3 - 2 * x)
         if fleshy:      # a side fin's web, and the tail's out of its stalk, comes out of the flesh whole: no pleat in it where the skin closes round it (it was cut along a zigzag there, a comb)
             k_ = np.r_[0.5, np.ones(q - 1), 0.5] / q; h_ = q // 2 + 1; e0, e1 = 2 * g[:, :1] - g[:, h_:0:-1], 2 * g[:, -1:] - g[:, -2:-h_ - 2:-1]; w_ = np.concatenate([e0, g, e1], 1)
             m_ = sum(k_[i] * w_[:, h_ - q // 2 + i:h_ - q // 2 + i + nc] for i in range(q + 1)); foot = FINS.RAY_FOOT; g = m_ + (g - m_) * put(np.clip((free - 0.5 * foot) / foot, 0, 1))
-        else: foot = 0.0
+        else: foot = base['edge'][None, :, None] if base else 0.0
         g = g + n * side * gap * sag * hang[None, :, None] * put(np.clip((free - foot) / 0.3, 0, 1)) + n * EASE * H * soft * out ** 2.5 * np.sin(2 * np.pi * 1.5 * ph / (nr - 1) + 0.7)[None, :, None]
         g[-1] += (g[-2] - g[-1]) / (np.linalg.norm(g[-2] - g[-1], axis=-1, keepdims=True) + 1e-15) * np.minimum(SCALLOP * gap[-1], 0.5 * np.linalg.norm(g[-2] - g[-1], axis=-1, keepdims=True)) * hang[:, None] * soft[0]
     V = g.reshape(-1, 3); F = [[r * nc + i, r * nc + i + 1, (r + 1) * nc + i + 1, (r + 1) * nc + i] for r in range(ROWS - 1) for i in range(nc - 1)]
@@ -77,12 +80,13 @@ def refine(f, name, flat=False, body=None):
     fd = dict(V=V, T=t.ravel(), lens=np.linalg.norm(g[-1] - g[0], axis=1), leave=lv); st = FINS.ray_strands(fd, nr, sp, near=True, foot=fleshy); FINS.fit_strands(st, None, tol=0.5); _wide(st); tb = FINS.tube_mesh(st, skin=True); free = free.ravel()
     if len(tb['V']):
         tu, tt = tb['UV'][:, 0], np.asarray(tb['T'], float); c = np.clip(tu, 0, 1) * (M - 1); tcol = t[:, np.clip(np.round(tu * (nc - 1)).astype(int), 0, nc - 1)]
-        rr = np.array([np.interp(min(v, 1.0), tcol[:, i], ru) for i, v in enumerate(tt)]); S = vstack([S, _shares(c, rr, R, M)]).tocsr()
+        rr = np.array([np.interp(min(v, 1.0), tcol[:, i], ru) for i, v in enumerate(tt)]); k_ = 4; G_ = _fine(_fine(g, np.linspace(0, nc - 1, (nc - 1) * k_ + 1), 1), np.linspace(0, ROWS - 1, (ROWS - 1) * k_ + 1), 0)
+        lie = cKDTree(G_.reshape(-1, 3)).query(np.asarray(tb['V'], float))[1] % G_.shape[1] / k_; S = vstack([S, _shares(np.interp(lie, np.arange(nc), cu), rr, R, M)]).tocsr()      # (a fork lies on its neighbours' web: it goes with the web it lies on, or its tips stood out of a folded fin as spikes)
         F = F + [[i + len(V) for i in x] for x in tb['F']]; uvt = np.stack([np.interp(c, np.arange(M), UV[0, :, 0]), v0 + np.minimum(tt, 1) * (v1 - v0)], -1); V = np.vstack([V, tb['V']]); uv = np.vstack([uv.reshape(-1, 2), uvt]); t = np.r_[t.ravel(), np.minimum(tt, 1)]; free = np.r_[free, np.clip(tt - np.interp(tu, np.linspace(0, 1, nc), lv), 0, 1)]
-    return dict(V=V, F=F, UV=uv.reshape(-1, 2), T=t.ravel(), S=S, cols=nc, rows=ROWS, free=free)
+    return dict(V=V, F=F, UV=uv.reshape(-1, 2), T=t.ravel(), S=S, cols=nc, rows=ROWS, free=free, stand=base, leave=lv)
 
 
-def build(C, flat=False, body=None): return {k: refine(f, k, flat, body) for k, f in C['fins'].items()}
+def build(C, flat=False, body=None, form=None): return {k: refine(f, k, flat, body, form) for k, f in C['fins'].items()}
 
 
 def slack(fine, k_rays):
@@ -123,12 +127,13 @@ def _place_in(bands, P, S):
     return keep
 
 
-def root_skin(fin, skin, fin_maps, skin_maps, reach=0.03, bands=()):
+def root_skin(fin, skin, fin_maps, skin_maps, reach=0.03, bands=(), under=None):
     """the skin runs out onto a fin's root as it is, scale for scale, and thins away over ROOT_SKIN: the line where the fin's sheet cuts the skin is no line in the picture.
     (With the skin's tone alone carried over, a smooth fin began at a clean edge on a scaled flank: a leaf glued on; both blind judges, 23 Dec.)
     fin: dict(V, F, UV, free, cols, rows) of near_fins; skin: dict(V, faces, uv) of the near level's outer skin; maps: [colour, normal, orm] as float arrays in the
     pictures' own rows, the fin's colour with its alpha. reach: how far the skin is looked for (body lengths x the mesh's scale). bands: the coat's bands that run on over this
-    fin (fins._run_on): the fin draws them where they are, so the skin is worn only up to a band's border (a clownfish's white stalk wiped out the middle of the dark line behind it). -> the fin's maps, how much of the skin each texel took."""
+    fin (fins._run_on): the fin draws them where they are, so the skin is worn only up to a band's border (a clownfish's white stalk wiped out the middle of the dark line behind it).
+    under: the fin's maps before anything was laid on them, for a second sheet laid out over the same place (a foot over its fin's root): what the first one took would shine through as a ghost. -> the fin's maps, how much of the skin each texel took."""
     n1 = fin['cols'] * fin['rows']; Fs = [q for q in fin['F'] if max(q) < n1]; nf, ns = len(fin_maps[0]), len(skin_maps[0]); V = np.asarray(fin['V'], float); uv = np.asarray(fin['UV'], float)
     Pf, fr = _on_map(Fs, [uv[q] for q in Fs], V, fin['free'], nf); want = np.isfinite(fr) & (fr < ROOT_SKIN[1])
     if not want.any(): return fin_maps, np.zeros((nf, nf))
@@ -138,7 +143,9 @@ def root_skin(fin, skin, fin_maps, skin_maps, reach=0.03, bands=()):
     read = lambda A: (A[at[i][..., 0], at[i][..., 1]] * q[..., None]).sum(1); f_ = fr[want]; x = np.clip((ROOT_SKIN[1] - f_) / (ROOT_SKIN[1] - ROOT_SKIN[0]), 0, 1); x = x * x * (3 - 2 * x); y = np.clip((reach - d) / (0.7 * reach), 0, 1); x = x * y * y * (3 - 2 * y)
     if len(bands): x = x * _place_in(bands, Pf[want], pts[i[:, 0]])
     W = np.zeros((nf, nf)); W[want] = x; out = [np.array(m, float)[::-1].copy() for m in fin_maps]; S = [np.asarray(m, float)[::-1] for m in skin_maps]; w = x[:, None]
+    for m, u in zip(out, under or ()): m[want] = np.asarray(u, float)[::-1][want]
     out[0][want] = np.concatenate([out[0][want][:, :3] * (1 - w) + read(S[0])[:, :3] * w, np.maximum(out[0][want][:, 3:], 255 * w)], -1) if out[0].shape[-1] == 4 else out[0][want] * (1 - w) + read(S[0])[:, :3] * w
+    if fin.get('flesh'): out[0][want, 3] = np.maximum(out[0][want, 3], 255 * np.clip((1 - (f_ / ROOT_SKIN[1]) ** (1 / 1.3)) / (1 - fin['flesh']), 0, 1))      # (a foot of flesh is solid, whatever it wears)
     out[2][want] = out[2][want] * (1 - w) + read(S[2])[:, :out[2].shape[-1]] * w
     # the scales' relief, turned from the skin's map into the fin's: the same slope in space, read along the fin map's own two ways
     (sx, sy), (fx, fy) = _frame(Ps), _frame(Pf); m = read(S[1])[:, :3] / 127.5 - 1; near = tuple(at[i[:, 0]].T); g = m[:, :1] * sx[near] + m[:, 1:2] * sy[near]
