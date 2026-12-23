@@ -353,16 +353,17 @@ func _light_copy(i: int) -> MultiMesh:
 
 ## The water's mirror (adapters/godot/sea_mirror.gd) draws the reef again at a quarter of the screen's width and height, and ripples break its picture up.
 ## The levels are picked for the eye, so it drew about 8 triangles for every pixel of its own (Mac, 23 Dec: some 15 ms of the key view's 72). A quarter
-## of the size is a colony four times as far away, which is about two levels: so the mirror sees each colony MIRROR_DOWN levels coarser than the eye does,
+## of the size is a colony four times as far away, which is about two levels: so the mirror sees a colony MIRROR_DOWN levels coarser than the eye does
+## (by the eye's level: one for the two finest, two for the rest: a coral right under the surface, two levels coarser, showed the rock between its fingers),
 ## at the same place and in the same colours. The eye never sees these copies; they throw a shadow, in the mirror's own shadow map alone, where the colony it stands for throws its own. AO_MIRROR_LIGHT=0 = the eye's own levels, as before.
-const MIRROR_DOWN := 2
+const MIRROR_DOWN := [1, 1, 2, 2, 2]
 const LAST_TIER := 4
 static var mirror_copy := SeaMirror.LIGHT
 func _mirror_copy(i: int) -> MultiMesh:
 	var mm: MultiMesh = draw_mm[i]
 	if not SeaMirror.ON or mm.mesh == null: return null
 	var pth := ""
-	for to in range(mini(draw_tier[i] + MIRROR_DOWN, LAST_TIER), draw_tier[i], -1):      # (a kit with fewer levels: its coarsest)
+	for to in range(mini(draw_tier[i] + MIRROR_DOWN[clampi(draw_tier[i], 0, LAST_TIER)], LAST_TIER), draw_tier[i], -1):      # (a kit with fewer levels: its coarsest)
 		var at := mm.mesh.resource_path.replace("_l%d." % draw_tier[i], "_l%d." % to)
 		if at != mm.mesh.resource_path and ResourceLoader.exists(at): pth = at; break
 	if pth == "": return null

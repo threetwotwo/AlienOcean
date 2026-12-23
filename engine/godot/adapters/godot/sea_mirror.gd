@@ -22,7 +22,7 @@ static var ON := OS.get_environment("AO_MIRROR_PLANAR") != "0"
 static var EVERY := maxi(int(OS.get_environment("AO_MIRROR_EVERY")), 1) if OS.get_environment("AO_MIRROR_EVERY") != "" else 2
 ## The image is a quarter of the screen each way and the ripples break it up, so it needs far less than the eye's view (Mac, 23 Dec 2026: it drew 2.4 M
 ## triangles into 0.3 M pixels, some 15 ms of the key view's 72). LIGHT: meshes may be off by LOD_PX of the image's own pixels, the reef's corals come
-## two levels coarser (ReefCell.MIRROR_DOWN), the fish simpler still (SchoolNode._maps), the seagrass thinned as if twice as far off (GrassField.set_mirror), and nothing is drawn beyond FAR_M, where the water hides it. AO_MIRROR_LIGHT=0 = as on 22 Dec.
+## one or two levels coarser (ReefCell.MIRROR_DOWN), the fish simpler still (SchoolNode._maps), the seagrass thinned as if twice as far off (GrassField.set_mirror), and nothing is drawn beyond FAR_M, where the water hides it. AO_MIRROR_LIGHT=0 = as on 22 Dec.
 static var LIGHT := OS.get_environment("AO_MIRROR_LIGHT") != "0"
 static var LOD_PX := 3.0
 static var FAR_M := 40.0
