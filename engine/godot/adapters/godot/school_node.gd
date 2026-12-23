@@ -15,6 +15,7 @@ const Species := preload("res://core/m31_school/school_species.gd")
 const WorldQuery := preload("res://adapters/godot/world_query.gd")
 const StandIn := preload("res://fish/standin_fish_mesh.gd")
 const CreatureMesh := preload("res://fish/creature_school_mesh.gd")
+const FarFish := preload("res://fish/far_mesh.gd")
 const HeadMotion := preload("res://fish/head_motion.gd")
 const SHADER := preload("res://fish/school_fish.gdshader")
 
@@ -65,11 +66,13 @@ var wq
 var seg_fn: Callable = segment_hit     # the swept guard's ray (tests may swap it)
 var _acc := 0.0
 var _shadow: MultiMeshInstance3D      # shadow-only LOD2 copy of the near fish
-## The same copy again, drawn: what the water's mirror (SeaMirror, a quarter of the screen each way) and the map of the soft shadows (MoverShade, 3 cm
-## a pixel) see in place of the three finer levels. Both drew the fish as fine as the eye's camera does (Mac, 23 Dec 2026). Every fish on a finer
-## level is in the shadow's list (lod_px.y > shadow_px), the ones on the last level are drawn for all cameras alike.
-var _maps: MultiMeshInstance3D
-var _apart := false                    # the finer levels are for the eye's camera alone now
+## What the water's mirror (SeaMirror, a quarter of the screen each way) and the map of the soft shadows (MoverShade, 3 cm a pixel) see in place of the
+## four levels, which both of them drew as fine as the eye's camera does (Mac, 23 Dec 2026): every fish as FarFish, about 100 triangles, and one longer
+## than MAPS_PX on screen (its mirror image a quarter of that) as the last level.
+const MAPS_PX := 160.0
+const MAPS_LAYERS := 1 << (SeaMirror.MIRROR_LAYER - 1) | 1 << (MoverShade.SHADE_LAYER - 1)
+var _maps: Array[MultiMeshInstance3D] = []     # [the last level, FarFish]
+var _apart := false                    # the four levels are for the eye's camera alone now
 var _lod := PackedByteArray()          # each fish's LOD last frame (hysteresis)
 var _task := -1
 var _prev := PackedVector3Array()
@@ -186,18 +189,20 @@ func _ready() -> void:
 	_shadow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 	_shadow.custom_aabb = AABB(Vector3(-1e4, -1e4, -1e4), Vector3(2e4, 2e4, 2e4))
 	add_child(_shadow)
-	_maps = MultiMeshInstance3D.new(); _maps.multimesh = smm; _maps.top_level = true; _maps.visible = false
-	if asset.is_empty(): _maps.material_override = _mat
-	_maps.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; _maps.custom_aabb = _shadow.custom_aabb
-	_maps.layers = 1 << (SeaMirror.MIRROR_LAYER - 1) | 1 << (MoverShade.SHADE_LAYER - 1)
-	add_child(_maps)
+	var fmm := MultiMesh.new()
+	fmm.transform_format = MultiMesh.TRANSFORM_3D; fmm.use_custom_data = true; fmm.mesh = _far_mesh(smm.mesh); fmm.instance_count = n; fmm.visible_instance_count = 0
+	for mm in [smm, fmm]:      # (while the levels are apart the shadow copy throws none: its list is the mirror's then)
+		var c := MultiMeshInstance3D.new(); c.multimesh = mm; c.top_level = true; c.visible = false
+		if asset.is_empty(): c.material_override = _mat
+		c.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; c.custom_aabb = _shadow.custom_aabb; c.layers = MAPS_LAYERS
+		add_child(c); _maps.append(c)
 	if asset.get("swim", {}).has("head_motion"):
 		head = HeadMotion.new(asset.swim, n, seed_)
 		var whos := PackedInt64Array(); for i in n: whos.append(CreatureMesh.Individual.of(seed_, i))
 		var who_tex := CreatureMesh.who_table(whos, by_hand, 1.0 if vary_look else 0.0)
 		for m in asset.meshes: for k in m.get_surface_count(): m.surface_get_material(k).set_shader_parameter("head_tex", head.tex); m.surface_get_material(k).set_shader_parameter("who_tex", who_tex)
 		for lod in _mm.size(): _mm[lod].set_instance_shader_parameter("head_row", lod)
-		_shadow.set_instance_shader_parameter("head_row", 4); _maps.set_instance_shader_parameter("head_row", 4)
+		_shadow.set_instance_shader_parameter("head_row", 4); _maps[0].set_instance_shader_parameter("head_row", 4)
 	_spawn_outside_rock()
 	_take_snapshot(); _take_snapshot()
 	_bank.resize(n)
@@ -413,6 +418,8 @@ func _draw(alpha: float) -> void:
 	if _lod.size() != n: _lod.resize(n); _lod.fill(0)
 	var mms: Array = _mm.map(func(m): return m.multimesh)
 	var blo := [Vector3.INF, Vector3.INF, Vector3.INF, Vector3.INF]; var bhi := [-Vector3.INF, -Vector3.INF, -Vector3.INF, -Vector3.INF]; var rmax := 0.0
+	_set_apart(SeaMirror.LIGHT and cam != null and cam.cull_mask & MAPS_LAYERS == 0)      # (both maps are there: each keeps its layer from the eye's camera)
+	var nf := 0; var fm: MultiMesh = _maps[1].multimesh; var flo := Vector3.INF; var fhi := -Vector3.INF
 	var ns := 0; var slo := Vector3.INF; var shi := -Vector3.INF
 	var sm: MultiMesh = _shadow.multimesh if _shadow != null else null
 	for i in n:
@@ -439,11 +446,15 @@ func _draw(alpha: float) -> void:
 		if head != null: head.put(lod, k, head.now(i) if acts else Color(0, 0, 0, 0)); head.put_gaze(lod, k, head.gaze(i) if acts else Color(0, 0, 0, 0)); head.put_light(lod, k, head.light(i), i); head.put_fins(lod, k, head.fins(i, look_u[i], _swim_ph[i], look_bend[i]) if acts else Color(0, 0, 0, 0))
 		counts[lod] = k + 1
 		blo[lod] = (blo[lod] as Vector3).min(pos); bhi[lod] = (bhi[lod] as Vector3).max(pos); rmax = maxf(rmax, r)
-		if lod_d < 2 and sm != null and px >= shadow_px:
+		if _apart and px <= MAPS_PX:
+			fm.set_instance_transform(nf, xf); fm.set_instance_custom_data(nf, cd); nf += 1; flo = flo.min(pos); fhi = fhi.max(pos)
+		elif _apart or (lod_d < 2 and sm != null and px >= shadow_px):
 			sm.set_instance_transform(ns, xf); sm.set_instance_custom_data(ns, cd)
 			if head != null: head.put(4, ns, head.now(i) if acts else Color(0, 0, 0, 0)); head.put_light(4, ns, 1.0, i); head.put_fins(4, ns, head.fins(i, look_u[i], _swim_ph[i], look_bend[i]) if acts else Color(0, 0, 0, 0))
 			ns += 1; slo = slo.min(pos); shi = shi.max(pos)
 	if head != null: head.flush()
+	fm.visible_instance_count = nf
+	if nf > 0: _maps[1].custom_aabb = AABB(flo, fhi - flo).grow(rmax * 1.5 + 0.1)
 	for lod in mms.size():
 		(mms[lod] as MultiMesh).visible_instance_count = counts[lod]
 		# tight bounds of the fish drawn this frame: with the old +-10 km box every shadow cascade (and every other view) drew
@@ -455,14 +466,23 @@ func _draw(alpha: float) -> void:
 		_shadow.multimesh.visible_instance_count = ns
 		if ns > 0:
 			var ms := Vector3.ONE * (rmax * 1.5 + 0.1)
-			_shadow.custom_aabb = AABB(slo - ms, shi - slo + ms * 2.0); _maps.custom_aabb = _shadow.custom_aabb
-	_set_apart(SeaMirror.LIGHT and cam != null and cam.cull_mask & _maps.layers == 0)      # (both maps are there: each keeps its layer from the eye's camera)
+			_shadow.custom_aabb = AABB(slo - ms, shi - slo + ms * 2.0); _maps[0].custom_aabb = _shadow.custom_aabb
 	main_ms += (Time.get_ticks_usec() - t0) / 1000.0
+
+## FarFish of this export; a stand-in's last level is as plain already. Its coat is the level's own without the per-fish table and the moving mouth
+## (fish/head_motion.gd is told of the eye's levels and the shadow's only).
+func _far_mesh(m: Mesh) -> Mesh:
+	if asset.is_empty(): return m
+	var f := FarFish.of(m)
+	for k in f.get_surface_count():
+		var mat: ShaderMaterial = f.surface_get_material(k).duplicate(); mat.set_shader_parameter("head_on", 0.0); f.surface_set_material(k, mat)
+	return f
 
 func _set_apart(on: bool) -> void:
 	if on == _apart: return
-	_apart = on; _maps.visible = on
-	for lod in _mm.size(): if lod != 2: _mm[lod].layers = 1 << ((SeaFloorMap.FINE_MOVER_LAYER if on else SeaFloorMap.MOVER_LAYER) - 1)
+	_apart = on
+	for c in _maps: c.visible = on
+	for m in _mm: m.layers = 1 << ((SeaFloorMap.FINE_MOVER_LAYER if on else SeaFloorMap.MOVER_LAYER) - 1)
 
 ## Caches the export's swim numbers (U_min, beat table) for the per-frame drawing.
 func _swim_setup() -> void:
@@ -640,7 +660,7 @@ func restart(t_s := 0.0, dt := 1.0 / 60.0) -> void:
 	_join(); _task = -1; _joined = false
 	for c in get_children():
 		remove_child(c); c.free()      # the MultiMeshes and the shadow proxy: _ready builds them again
-	_mm.clear(); _apart = false
+	_mm.clear(); _maps.clear(); _apart = false
 	_acc = 0.0; _look_t = 0.0; _lod = PackedByteArray(); _perceive_last = {}; _actors_next = []
 	_bank = PackedFloat64Array(); _swim_ph = PackedFloat64Array(); _bc_t = PackedFloat64Array(); _bc_k = PackedFloat64Array()
 	look_fwd = PackedVector3Array(); look_yaw = PackedFloat64Array(); look_v = PackedFloat64Array(); look_bend = PackedFloat64Array()

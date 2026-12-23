@@ -1,6 +1,6 @@
 ## Garden key frame, timed 0.1.0 (60 fps thread, 23 Dec 2026): the locked garden built in Godot (tools/keyframe_stage.gd), full screen at the
 ## Quality preset's render size, vsync off. It is a still scene, one node a thing, so read it as "what this picture costs today", not as a level.
-## Env as keyframe_stage.gd (PACK, SWAP, SWAP_DIR, GIRL, SAND, PLANTS, OUT) + SECS=4 of timing at each render scale. Writes OUT/garden_time.json and key.png.
+## Env as keyframe_stage.gd (PACK, SWAP, SWAP_DIR, GIRL, SAND, PLANTS, OUT) + SECS=4 of timing at each render scale. Writes OUT/garden_time.json (a set of rows for each entry of BOX) and the pictures.
 extends "res://tools/keyframe_stage.gd"
 
 const SCALES := [0.42, 0.21, 0.42, 0.5, 0.42]   # Quality's own between the others: the drift shows
@@ -13,6 +13,8 @@ func _initialize() -> void:
 
 func _scale(s: float) -> void:
 	root.scaling_3d_scale = s; root.mesh_lod_threshold = 1.0 / SCALES[0]
+
+var _all := []
 
 func _shoot(s: Array) -> void:
 	await super(s)
@@ -29,10 +31,11 @@ func _shoot(s: Array) -> void:
 		for x in ms: sum += x
 		var so := ms.duplicate(); so.sort()
 		rows.append({"scale": sc, "mean_ms": sum / ms.size(), "p95_ms": so[int(ms.size() * 0.95)], "cpu_render_ms": cpu / ms.size(), "frames": ms.size()})
-		print("GARDEN scale %.2f: mean %.1f ms, p95 %.1f, processor's drawing work %.1f ms" % [sc, rows[-1].mean_ms, rows[-1].p95_ms, rows[-1].cpu_render_ms])
+		print("GARDEN %s scale %.2f: mean %.1f ms, p95 %.1f, processor's drawing work %.1f ms" % [s[0], sc, rows[-1].mean_ms, rows[-1].p95_ms, rows[-1].cpu_render_ms])
 	var R := RenderingServer; var info := {}
 	for k in [["main", R.VIEWPORT_RENDER_INFO_TYPE_VISIBLE], ["shadow", R.VIEWPORT_RENDER_INFO_TYPE_SHADOW]]:
 		info[k[0] + "_tris"] = R.viewport_get_render_info(vp, k[1], R.VIEWPORT_RENDER_INFO_PRIMITIVES_IN_FRAME)
 		info[k[0] + "_draws"] = R.viewport_get_render_info(vp, k[1], R.VIEWPORT_RENDER_INFO_DRAW_CALLS_IN_FRAME)
+	_all.append({"name": s[0], "rows": rows, "geometry": info})
 	var f := FileAccess.open(_env("OUT").path_join("garden_time.json"), FileAccess.WRITE)
-	f.store_string(JSON.stringify({"window": [root.size.x, root.size.y], "rows": rows, "geometry": info}, " ")); f.close()
+	f.store_string(JSON.stringify({"window": [root.size.x, root.size.y], "shots": _all}, " ")); f.close()

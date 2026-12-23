@@ -15,6 +15,7 @@ func _part_times(st: Dictionary) -> void:
 		return _geometry(vp)
 	for k in 40:
 		_aim(cam, st); await process_frame
+	lvl.game.clock.paused = true      # the same fish in the same places for every count
 	var lever := func(what: String) -> void:
 		var o: Dictionary = await count.call()
 		print("  MLEVER %-34s camera %5d k in %3d draws, shadow %4d k in %3d; main view %d k, shadow %d k; shade map %s" % [what, o.main_tris / 1000, o.main_draws, o.shadow_tris / 1000, o.shadow_draws, _geometry(root.get_viewport_rid()).main_tris / 1000, _geometry(root.get_viewport_rid()).shadow_tris / 1000, _shade_tris()])
@@ -32,7 +33,7 @@ func _part_times(st: Dictionary) -> void:
 		PartGroups.show(gs[g], false); var o: Dictionary = await count.call(); PartGroups.show(gs[g], true)
 		rows.append([g, all.main_tris - o.main_tris, all.shadow_tris - o.shadow_tris, all.main_draws - o.main_draws])
 	rows.sort_custom(func(a, b): return a[1] + a[2] > b[1] + b[2])
-	for r in rows.slice(0, 24): print("  MPART %-46s camera %5d k, shadow %5d k, %d draws" % [r[0], r[1] / 1000, r[2] / 1000, r[3]])
+	for r in rows.slice(0, 40): print("  MPART %-46s camera %5d k, shadow %5d k, %d draws" % [r[0], r[1] / 1000, r[2] / 1000, r[3]])
 
 func _shade_tris() -> String:
 	var ms := root.find_children("*", "MoverShade", true, false)

@@ -6,7 +6,7 @@
 #   2 swim     Quality, 3 minutes of free swimming: the 0.10.0 gate's own numbers (6 Dec: mean 35.7 ms, p99 52), GPU hangs, memory
 #   3 parts    the key view and a close coral view: what each system and each of the December cuts costs, switched on and off
 #   4 passes   three views on Vulkan: GPU time of each drawing pass (Metal gives none)
-#   5 garden   the locked garden key frame, never timed before
+#   5 garden   the locked garden key frame as in play (lens off) and with its photo lens
 #   6 picture  the key view as the cloud draws it, to lay beside the cloud's picture
 #   7 fast     Performance, 2 minutes of free swimming
 #   mirror     (only when named; second session) the water's mirror off, and as heavy as on 22 Dec, and the fish drawn twice as until 23 Dec: what each costs,
@@ -36,8 +36,9 @@ passes() { AO_PRESET=quality OUT="$D" DRIVER=vulkan bash tools/perf_runner/run_p
 garden() {
   [ -n "$GARDEN" ] && [ -f "$GARDEN/pack/scene.json" ] || { echo "no garden files"; return 1; }
   local g=$GARDEN w=(--fullscreen) e=(); [ "$W" = 1 ] && { w=(--windowed --resolution 960x540); e=(AO_WINDOWED=1 SECS=0.2); }
-  ao_godot_open "$D/godot.log" ${e[@]+"${e[@]}"} AO_STYLE=nemo AO_TAA=1 STAGE=pack BOX=game LEVELS=0 AO_WATER_SOFT=0 AO_SOFT_FROM=0.9 AO_SOFT_OVER=5 W=1440 HH=810 OUT="$D" PACK="$g/pack" \
-    GIRL="$g/girl/girl.bin" SAND=lag PLANTS=game SWAP="$g/big.json,$g/small.json,$g/soft.json" SWAP_DIR="$g/swap" -- --path "$P" "${w[@]}" --script res://tools/perf_runner/garden_time.gd
+  local l; l=$(ls "$g"/lists/*.json | tr '\n' ','); l=${l%,}      # every swap list that came with the garden; its light is the level's own (LIGHT), as run.txt beside them says
+  ao_godot_open "$D/godot.log" ${e[@]+"${e[@]}"} AO_STYLE=nemo AO_TAA=1 STAGE=pack LEVELS=0 LIGHT=garden_keyframe CAMS=key BOX="play:lens=0,clock=600.4;photo:lens=3,clock=600.4" W=1440 HH=810 OUT="$D" PACK="$g/pack" \
+    GIRL="$g/girl/girl.bin" SAND=lag PLANTS=game SWAP="$l" SWAP_DIR="$g/swap" -- --path "$P" "${w[@]}" --script res://tools/perf_runner/garden_time.gd
   grep "^GARDEN\|^STAGE frame" "$D/godot.log"; [ -f "$D/garden_time.json" ]
 }
 picture() {
