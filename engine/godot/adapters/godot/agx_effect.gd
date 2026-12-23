@@ -34,7 +34,8 @@ var film_ev := 0.0             # its stops (WorldRoot), contrast, colour strengt
 var film_con := 1.30
 var film_sat := 1.13
 var film_hue := 0.35
-var film_white := Vector3(1.12, 1.0, 1.03)
+const FILM_WHITE := Vector3(1.12, 1.0, 1.03)   # the locked picture's own white balance
+var film_white := FILM_WHITE
 var godot_film := Vector4(0.76, 1.25, 1.07, 1.02)   # Godot's: exposure, AgX contrast, picture contrast, strength (WorldRoot)
 ## mode 3, the veil: the share of every point's light that water and lens spread round it, all of it, with no threshold, so no light is made and
 ## nothing pops in or out as it passes one (WorldRoot, a level's "veil"; 0 = off). Wider than the glare below: air in the picture, not a halo

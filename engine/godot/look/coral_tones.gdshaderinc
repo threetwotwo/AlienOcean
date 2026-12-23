@@ -1,7 +1,7 @@
 // Coral tones 0.1.0 (reef thread, 22 Dec 2026). WRITTEN by tools/reef/kit/coral_kit.py tones_inc(); change the colours there, never here.
 // A kit coral's vertex alpha is its place on a paint ramp (0 foot and heart, .5 living skin, 1 growing rim); INSTANCE_CUSTOM.z of a grown colony is 10 + the tone it wears (less than 10 = the paint in its file: cells from before 0.6 carry their seat normal there),
-// INSTANCE_CUSTOM.w how light it is (1 = as painted). 1 cream, 2 teal, 3 orange, 4 lilac, 5 sage, 6 ochre, 7 rose, 8 moss, 9 sea, 10 wine, 11 petal, 12 mauve, 13 salmon, 14 grape
-const vec3 CORAL_TONES[42] = {
+// INSTANCE_CUSTOM.w how light it is (1 = as painted). 1 cream, 2 teal, 3 orange, 4 lilac, 5 sage, 6 ochre, 7 rose, 8 moss, 9 sea, 10 wine, 11 petal, 12 mauve, 13 salmon, 14 grape, 15 oldrose, 16 orchid
+const vec3 CORAL_TONES[48] = {
 	vec3(0.3712, 0.2542, 0.2384),
 	vec3(0.7913, 0.6105, 0.3467),
 	vec3(0.9647, 0.8714, 0.6724),
@@ -32,20 +32,26 @@ const vec3 CORAL_TONES[42] = {
 	vec3(0.3325, 0.0296, 0.1384),
 	vec3(0.7157, 0.1144, 0.2623),
 	vec3(0.9301, 0.4678, 0.5520),
-	vec3(0.7305, 0.0931, 0.2423),
-	vec3(0.9216, 0.2747, 0.4125),
-	vec3(0.9647, 0.4969, 0.5841),
-	vec3(0.2747, 0.1144, 0.3325),
-	vec3(0.6240, 0.2747, 0.5520),
-	vec3(0.8963, 0.6445, 0.8228),
-	vec3(0.9216, 0.1301, 0.0578),
-	vec3(1.0000, 0.3419, 0.2232),
-	vec3(1.0000, 0.5520, 0.3968),
-	vec3(0.0356, 0.0212, 0.0953),
-	vec3(0.3613, 0.2270, 0.6172),
-	vec3(0.5457, 0.3864, 0.7913)};
+	vec3(0.6867, 0.1274, 0.2623),
+	vec3(0.9647, 0.4851, 0.5776),
+	vec3(0.9473, 0.7231, 0.7454),
+	vec3(0.3231, 0.1384, 0.4072),
+	vec3(0.7454, 0.4564, 0.7605),
+	vec3(0.9131, 0.7913, 0.8963),
+	vec3(0.3325, 0.0685, 0.0395),
+	vec3(0.8550, 0.3968, 0.2542),
+	vec3(0.9216, 0.7454, 0.6308),
+	vec3(0.0497, 0.0194, 0.1195),
+	vec3(0.3005, 0.1500, 0.5841),
+	vec3(0.6240, 0.4621, 0.8550),
+	vec3(0.2623, 0.0529, 0.0802),
+	vec3(0.8148, 0.3813, 0.4233),
+	vec3(0.8963, 0.7157, 0.6939),
+	vec3(0.2747, 0.1812, 0.5776),
+	vec3(0.6105, 0.4452, 0.8714),
+	vec3(0.8632, 0.7913, 0.9647)};
 vec3 coral_tone(vec3 own, float v, float tone, float light) {
 	if (tone < 10.5) return own;
-	int i = clamp(int(tone + 0.5) - 11, 0, 13) * 3; v = clamp(v, 0.0, 1.0) * 2.0;
+	int i = clamp(int(tone + 0.5) - 11, 0, 15) * 3; v = clamp(v, 0.0, 1.0) * 2.0;
 	return light * (v < 1.0 ? mix(CORAL_TONES[i], CORAL_TONES[i + 1], v) : mix(CORAL_TONES[i + 1], CORAL_TONES[i + 2], v - 1.0));
 }
