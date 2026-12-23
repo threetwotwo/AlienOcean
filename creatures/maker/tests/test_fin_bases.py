@@ -76,3 +76,18 @@ def test_the_loop_round_the_eye_never_crosses_the_patch_border():
     turn = -1 if crossed(outer * [1, -1], ring * [1, -1], inner * [1, -1]) < crossed(outer, ring, inner) else 1; flip = np.array([1, turn]); assert crossed(outer * flip, ring * flip, inner * flip) > 0      # planted: the loop as it was laid
     new = eye.untangled(outer * flip, ring * flip, inner * flip, turn); assert crossed(outer * flip, new, inner * flip) == 0
     assert (np.linalg.norm(new - ring * flip, axis=1) > 1e-9).sum() < 8      # only the loop's vertices at the fault move
+
+
+def test_a_closing_tail_does_not_stir_inside_the_stalk():
+    b = Body(); M, R = 17, 7; u, t = np.meshgrid(np.linspace(-1, 1, M), np.linspace(0, 1, R)); V = np.stack([0.96 + 0.3 * t, 0.036 * u + 0.12 * u * t, 0 * u], -1).reshape(-1, 3)
+    f = dict(V=V, F=[], UV=np.stack([(u + 1) / 2, t], -1).reshape(-1, 2), T=t.ravel(), rays=17); C = dict(fins=dict(caudal=f)); d = fin_fold.folds(C, b)['caudal']
+    S = NF._shares(np.repeat(np.arange(M), 60), np.tile(np.linspace(0, R - 1, 60), M), R, M); P, T = S @ V, S @ f['T']; h, a = fin_fold.at_points(d, S, T); L = fin_fold.laid(P, h, a, d['way'], 1.0); move = np.linalg.norm(L - P, axis=1); inside = P[:, 0] < 0.995
+    assert move[inside].max() < 0.0015 and np.abs(L[T == 1, 1]).max() < 0.8 * np.abs(P[T == 1, 1]).max()      # it closes, and the stalk's end stays shut
+    root = np.repeat(V[:M, :2], 60, 0); assert np.linalg.norm(fin_fold.laid(P, root, S @ np.tile(d['full'], R), 1.0, 1.0) - P, axis=1)[inside].max() > 0.003      # planted: each ray turned about its buried end
+
+
+def test_folded_rays_lie_one_on_the_other_in_their_order():
+    """front rays with room to lie down before rear ones that have none, as in a clownfish's belly fin: laid down each on its own they crossed, and the web lay over itself."""
+    M, R = 11, 9; x = np.linspace(0, 0.2, M); t = np.linspace(0, 1, R); G = np.stack(np.broadcast_arrays(x[None], 0.1 * t[:, None]), -1); T = np.repeat(t[:, None], M, 1); at = G[0]; asked = np.radians(np.linspace(75, 5, M))
+    lie = lambda turn: [fin_fold._turned(G[:, c], at[c], -turn[c]) for c in range(M)]; least = lambda P: min(fin_fold.behind(P[c][1:], P[c + 1], 1) for c in range(M - 1)); new = fin_fold._stacked(G, T, at, np.full(M, 0.01), asked, 1)
+    assert least(lie(asked)) < -0.001 and least(lie(new)) > 0 and (new <= asked + 1e-9).all() and new[-1] == asked[-1] and new[0] > np.radians(15)      # planted: as far as each one's own room goes

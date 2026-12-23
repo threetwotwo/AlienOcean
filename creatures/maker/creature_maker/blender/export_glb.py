@@ -290,12 +290,13 @@ colour0(body, np.ones(len(body.data.vertices)))
 from creature_maker.cage import fin_fold as FOLD      # noqa: E402
 from creature_maker.form import Form as _Form         # noqa: E402
 _FO = _Form(_rec0); FOLDS = FOLD.folds(C, _FO)
-def fold_of(k, V, S_=None):
+def fold_of(k, V, S_=None, T_=None):
     """the fold's hinge and turn at a fin's points: through their shares S_ of the card's, or the nearest of the card's (the first ones are the card's own)."""
     d = FOLDS.get(k)
     if d is None: return None
     if S_ is None: i = np.argmin(((np.asarray(V, float)[:, None] - np.asarray(C['fins'][k]['V'], float)[None]) ** 2).sum(-1), 1); return d['hinge'][i], d['turn'][i]
-    return S_ @ d['hinge'], S_ @ d['turn']
+    if T_ is None: return S_ @ d['hinge'], S_ @ d['turn']
+    return FOLD.at_points(d, S_, T_)
 FAR_STEP = 10.0      # DEFAULT (m): a far level is one mesh, its fins have no names: a hinge's x there carries its drive too, FAR_STEP x (channel + 1) further on
 def mark_fold(lo, of):
     k = next((k for k, o in fin_cards.items() if o is of), None); l = lo.data.uv_layers.get('FinHinge')
@@ -708,10 +709,10 @@ _NF = NEARF.build(C, body=(V[_skin], Z['VN'][_skin]), form=_FO)
 from creature_maker.cage import fin_foot as FOOTF
 _FEET = FOOTF.build(C['fins'], _NF, _FO)
 for k, f in _NF.items():
-    _card = C['fins'][k]; _nn = foot_normals(k, f['V'], f); _ft = _FEET.get(k)
+    _card = C['fins'][k]; _nn = foot_normals(k, f['V'], f); _ft = _FEET.get(k); _hg = fold_of(k, None, f['S'], f['T'])
     if _ft: f.update(F=f['F'] + [[i + len(f['V']) for i in q] for q in _ft['F']], V=np.vstack([f['V'], _ft['V']]), UV=np.vstack([f['UV'], _ft['UV']]), S=FOOTF.vstack([f['S'], _ft['S']]).tocsr()); _nn = np.vstack([_nn, _ft['N']])
     _o = mesh_obj('finnear_' + k, f['V'], f['F'], [[f['UV'][i] for i in q] for q in f['F']], fin_m, normals=_nn); _nfo.append(_o)
-    colour0(_o, f['S'] @ (1 - 0.85 * np.array(_card['T'])), *([f['S'] @ np.asarray(a_, float) for a_ in sway_of(C, k)] if _card.get('median') else (None, None)), fold_of(k, None, f['S']))
+    colour0(_o, f['S'] @ (1 - 0.85 * np.array(_card['T'])), *([f['S'] @ np.asarray(a_, float) for a_ in sway_of(C, k)] if _card.get('median') else (None, None)), _hg if _hg is None or not _ft else [np.concatenate(q_) for q_ in zip(_hg, fold_of(k, None, _ft['S']))])
     rigging.bind_groups(_o, rig, {n_: f['S'] @ np.asarray(w_, float) for n_, w_ in RIG.fin_groups(C, k).items()})
 NEAR_OBS = [near_ob, rig] + _nfo + (dome_obs or eye_obs) + organ_obs + _teeth; _np = os.path.join(OUT, 'fish_near.glb')
 
