@@ -18,7 +18,7 @@ SHAPES = {"old": dict(H=15.0, R=12.5, limbs=5, pads=11, lean=(1.6, .5), gap=1.12
 def person(H, R, seed):      # any other tree of the wood, by its height, its reach and its own seed: limbs, pads and lean follow from its size
     r = np.random.default_rng(seed + 500); a = r.uniform(0, 6.28); k = .11 * H * r.uniform(.5, 1.1); return dict(H=H, R=R, limbs=int(np.clip(round(1.6 + R * .27 + r.uniform(-.5, .5)), 3, 6)), pads=int(np.clip(round(.55 * R + 3 + r.uniform(-1, 1)), 4, 13)), lean=(k * math.cos(a), k * math.sin(a)), gap=float(np.clip(.90 + .018 * R, .95, 1.14)), seed=seed)
 R_END, PIPE = .145, 2.45      # radius of a living end's branch (m); r^PIPE adds up where branches meet
-DEEP, LIVE, TIP = "#b8406f", "#ee7299", "#ffd2d0"      # old foot, living pink (Gary's #ea6a91, clean), growing ends
+DEEP, LIVE, TIP = "#b8406f", "#ee7299", "#ffb39c"      # old foot, living pink (Gary's #ea6a91, clean), growing ends
 
 def spread(rng, n, test, box, tries=40):      # n points with even room between them, inside `test`
     P = []
@@ -86,20 +86,21 @@ def bodies(V, F, least=.004):      # the tree and the mounds beside it; crumbs g
 def swell(P, wave, seed):      # calm, broad unevenness, -1..1, about `wave` metres from one swelling to the next
     lo = P.min(0) - wave; n = np.ceil((P.max(0) + wave - lo) / (wave / 2)).astype(int) + 2; g = gaussian_filter(np.random.default_rng(seed).normal(0, 1, n), 1.0); return np.clip(map_coordinates(g / (2 * g.std()), ((P - lo) / (wave / 2)).T, order=3, mode="nearest"), -1, 1)
 
-def build(shape, h=.075):
+def build(shape, h=.066):
     o = SHAPES[shape] if shape in SHAPES else GIANTS[shape][0] if shape in GIANTS else person(*map(float, shape.split(":")[1:3]), int(shape.split(":")[3])); rng = np.random.default_rng(o["seed"]); got = (GIANTS[shape][1] if shape in GIANTS else grow)(o, rng); E, B, fingers, pad, fork, lean = got[:6]; holes, homes = got[6:] if len(got) > 6 else ([], {}); F_ = []; tips = []
-    for q, t in fingers:      # each living end: a few upright fingers, the middle one longest; at the rim they lean out
+    for q, t in fingers:      # each living end: the branch runs on into one leading finger, the others leave it one after another, turning round it (never all from one point: that is a hand); at the rim they lean out
         out = np.array([q[0], 0, q[2]]) / o["R"]; up = K.unit(np.array([0, 1, 0]) + .42 * out * np.linalg.norm(out)); n = rng.choice([2, 3, 4, 5], p=[.2, .35, .3, .15]); a0 = rng.uniform(0, 6.28); T0 = K.unit(np.cross(up, [.3, .1, .9])); T1 = np.cross(up, T0); big = rng.uniform(.75, 1.25)      # no two hands: some ends are old and long, some have only just begun
+        L0 = big * rng.uniform(1.05, 1.55); lead = K.unit(up + .7 * t)
         for k in range(n + 1):
-            tilt = 0 if k == 0 else rng.uniform(.34, .82); a = a0 + 6.283 * (k + rng.uniform(-.3, .3)) / n; d = K.unit(up * math.cos(tilt) + (T0 * math.cos(a) + T1 * math.sin(a)) * math.sin(tilt)); L = big * (rng.uniform(1.0, 1.5) if k == 0 else rng.uniform(.45, 1.1)); p = q - t * .05; e = p + d * L * .55; w = rng.uniform(.82, 1.08); d2 = K.unit(d + up * .8); e2 = e + d2 * L * .45
-            F_.append((np.array([p, e, e2]), np.array([R_END * .98, .138 * w, .098 * w]))); tips.append(e2)
+            u = 0. if k == 0 else -.60 + 1.15 * (k - .5 + rng.uniform(-.35, .35)) / n; tilt = 0 if k == 0 else rng.uniform(.45, .98); a = a0 + 2.4 * k + rng.uniform(-.35, .35); d = lead if k == 0 else K.unit(up * math.cos(tilt) + (T0 * math.cos(a) + T1 * math.sin(a)) * math.sin(tilt)); L = L0 if k == 0 else big * rng.uniform(.5, 1.05) * (1 - .4 * max(u, 0)); p = q - t * .05 if k == 0 else q + (t * u if u < 0 else lead * u * L0); e = p + d * L * .55; w = rng.uniform(.82, 1.08); d2 = K.unit(d + up * .8); e2 = e + d2 * L * .45
+            F_.append((np.array([p, e, e2]), np.array([R_END * .92, .118 * w, .080 * w]))); tips.append(e2)
             if L > .8 and rng.random() < .4:      # a finger that has begun to part again
-                side = K.unit(np.cross(d2, rng.normal(0, 1, 3))); e3 = e + K.unit(d2 + .75 * side) * L * rng.uniform(.28, .45); F_.append((np.array([e - d * .06, (e + e3) / 2 + up * .02, e3]), np.array([.125 * w, .112 * w, .094 * w]))); tips.append(e3)
+                side = K.unit(np.cross(d2, rng.normal(0, 1, 3))); e3 = e + K.unit(d2 + .75 * side) * L * rng.uniform(.28, .45); F_.append((np.array([e - d * .06, (e + e3) / 2 + up * .02, e3]), np.array([.108 * w, .096 * w, .078 * w]))); tips.append(e3)
     allP = np.concatenate([b[0] for b in B] + [f[0] for f in F_]); S = K.Skin(allP.min(0) - .6, allP.max(0) + .4, h)
     S.lo[1] = max(S.lo[1], -1.0)
     for P, r, depth in B:
         line(S, P, r, {-1: .55, -2: .45}.get(depth, max(.06, .30 * r[0])))
-    fat = max(1., 1.2 * h / .096)      # a finger thinner than the grid would end in a spike
+    fat = max(1., 1.2 * h / .080)      # a finger thinner than the grid would end in a spike
     for P, r in F_: line(S, P, r * fat, .06)
     for _ in range(o.get("mounds", 3 if o["R"] > 6 else 2)):      # low mounds beside the foot, in families
         a = rng.uniform(0, 6.28); d = rng.uniform(3.6, 5.6) * o["H"] / 15; w = rng.uniform(.35, .8) * o["H"] / 15
@@ -121,4 +122,4 @@ from coral_giants import GIANTS
 
 if __name__ == "__main__":
     out = sys.argv[1]; os.makedirs(out, exist_ok=True)
-    for q in sys.argv[2:] or list(SHAPES): n, _, h = q.partition("@"); z = build(n, float(h or .075)); q = n.split(":")[0] + ("_" + h if h else ""); n = n.split(":")[0]; json.dump(build.record, open(os.path.join(out, "coral_tree_%s.json" % n), "w"), separators=(",", ":")); np.savez(os.path.join(out, "coral_tree_%s.npz" % q), **{k: v.astype("i4" if k == "F" else "f4") for k, v in z.items()}); print("TREE", q, build.info)
+    for q in sys.argv[2:] or list(SHAPES): n, _, h = q.partition("@"); z = build(n, float(h or .066)); q = n.split(":")[0] + ("_" + h if h else ""); n = n.split(":")[0]; json.dump(build.record, open(os.path.join(out, "coral_tree_%s.json" % n), "w"), separators=(",", ":")); np.savez(os.path.join(out, "coral_tree_%s.npz" % q), **{k: v.astype("i4" if k == "F" else "f4") for k, v in z.items()}); print("TREE", q, build.info)

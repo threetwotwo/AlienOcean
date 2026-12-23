@@ -54,6 +54,8 @@ uniform vec3 tier_tint = vec3(1.0);   // debug view of the streamed tiers (tools
 // so a hero coral keeps its colour where the water has taken the red out of the light reaching it (pink read blue by 10 m).
 // It follows the daylight (dim at night: night fluorescence is its own later lever). 0 = off (floor, rocks, ordinary corals).
 uniform float glow_k : hint_range(0.0, 1.0) = 0.0;
+// Corals of deep blue water drink the blue light and give it back in their own paint: the same law and the same caveat as look/coral_tree.gdshader fluor_k (0 = none: the shallow lagoon and garden)
+uniform float fluor_k : hint_range(0.0, 16.0) = 0.0;
 
 // Reef colonies (world_dress/reef_cell.gd, reef life thread 5 Dec): MultiMesh instances with INSTANCE_CUSTOM = (r = colony radius m,
 // dy = the coarse (morph target) ground's y minus the drawn live ground's y under the colony). reef_tier >= 0 turns it on:
@@ -134,6 +136,7 @@ void fragment() {
 		AO = 0.0;                  // no Godot ambient on top
 	}
 	if (glow_k > 0.0) EMISSION += glow_k * COLOR.rgb * (water_es0 + water_ek0) / PI;   // nits (the surface's white daylight, sun + sky)
+	if (fluor_k > 0.0) EMISSION += fluor_k * smoothstep(5.0, 20.0, z) * dot(w_fill(z, up), vec3(0.0, 0.3, 0.7)) * ALBEDO / (water_fill_ao > 0.5 ? v_fr : vec3(1.0)) * vec3(1.0, 0.7, 0.75) * mix(0.55, 1.0, screen_ao(SCREEN_UV));
 	EMISSION += nemo_b * screen_ao(SCREEN_UV);
 }
 void light() {

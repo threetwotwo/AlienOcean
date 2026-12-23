@@ -7,13 +7,14 @@
   "haze": 0.15
  },
  "water": {
-  "cdom": 0.028,
+  "cdom": 0.038,
   "silt": 0.45,
   "clear": 9,
   "eye": 0.95,
-  "glow": 2.0,
+  "glow": 4.5,
   "red": 0.7,
   "ev": 0.62,
+  "ev_top": -1.8,
   "warmth": 0.0,
   "bounce": 0.0,
   "whole_sky": 1.0,
@@ -32,6 +33,6 @@
   "fetch": 20.0,
   "slick": 8.0,
   "neutral": 20,
-  "night_desat": 0.1
+  "night_desat": 0.0
  }
 }

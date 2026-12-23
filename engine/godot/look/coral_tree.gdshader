@@ -19,11 +19,11 @@ uniform float swell_k : hint_range(0.0, 1.0) = 0.15;      // how far the low swe
 uniform float tone_k : hint_range(0.0, 0.5) = 0.16;       // the broad light and dark of old wood
 // Corals of deep, blue water carry red pigments that drink the blue light and give it back as pink and orange (fluorescence: why they
 // stay warm at 20 m, where the sun's own red is long gone). fluor_k = how much of the blue light a face gets comes back in the tree's own paint. Above 1 it is art
-// direction, not physics: Gary's pink must hold in the shade 20 m down (stand-in for a brighter shade in the whole level).
-uniform float fluor_k : hint_range(0.0, 16.0) = 4.5;
+// direction, not physics (and a little less right beside her, where no water dims it): Gary's pink must hold in the shade 20 m down (stand-in for a brighter shade in the whole level).
+uniform float fluor_k : hint_range(0.0, 16.0) = 6.5;
 uniform float shade_k : hint_range(0.0, 1.0) = 0.2;      // how much of the crown's shade the pigments feel
-uniform vec3 glow_c : source_color = vec3(0.0, 0.92, 0.74);
-uniform float glow_nits = 0.0;                            // the tips' own light by night (0 = none; the level fades it in with the dark)
+uniform vec3 glow_c : source_color = vec3(0.0, 0.95, 0.60);
+uniform float glow_nits = 0.0;                            // the tips' own light by night (0 = none; the level fades it in with the dark). Near the eye it is held to .4: a tip is a colour there, and only far off a spark
 uniform float speck_k : hint_range(0.0, 2.0) = 0.8;       // single polyps alight on trunks and branches (Gary, 23 Dec: "scattered sparsely"), as bright as this share of a tip
 uniform float age_k : hint_range(0.0, 1.5) = 1.0;         // how far the years show: broad drifts of plum and ochre, tops worn pale, crusts of other life low on the wood
 instance uniform vec4 tree_hue : source_color = vec4(1.0);        // each tree's own lean of colour (x its paint): rose, apricot, violet
@@ -65,15 +65,16 @@ void fragment() {
 	vec3 alb = COLOR.rgb * COLOR.rgb, n = NORMAL;
 	float broad = ct_noise(cm_p * 0.55).x + 0.5 * ct_noise(cm_p * 1.7 + 9.0).x - 0.75;
 	alb *= 1.0 + tone_k * 2.0 * broad * old;
-	alb *= tree_hue.rgb; float lum = dot(alb, vec3(0.3, 0.5, 0.2)); float a_ = age_k * old;
+	alb *= tree_hue.rgb; alb = mix(alb, dot(alb, vec3(0.3, 0.5, 0.2)) * vec3(1.9, 0.86, 1.02), 0.30 * old);      // old wood is dusky rose, not flesh red
+	float lum = dot(alb, vec3(0.3, 0.5, 0.2)); float a_ = age_k * old;
 	float d1 = ct_noise(cm_p * 0.42 + 40.0).x, d2 = ct_noise(cm_p * vec3(0.9, 0.55, 0.9) + 70.0).x, fine = ct_noise(cm_p * 5.0).x;
-	alb = mix(alb, lum * vec3(1.35, 0.52, 1.75), 0.55 * a_ * smoothstep(0.45, 0.80, d1)); alb = mix(alb, lum * vec3(2.6, 0.72, 0.38), 0.50 * a_ * smoothstep(0.50, 0.78, d2) * (1.0 - smoothstep(0.45, 0.80, d1)));      // plum here, ochre there, never both
+	alb = mix(alb, lum * vec3(1.85, 0.55, 1.10), 0.45 * a_ * smoothstep(0.45, 0.80, d1)); alb = mix(alb, lum * vec3(2.6, 0.72, 0.38), 0.50 * a_ * smoothstep(0.50, 0.78, d2) * (1.0 - smoothstep(0.45, 0.80, d1)));      // plum here, ochre there, never both
 	float worn = smoothstep(0.35, 0.9, wnorm.y) * smoothstep(0.30, 0.62, 0.7 * ct_noise(cm_p * 1.3 + 5.0).x + 0.3 * fine); alb = mix(alb, alb * 1.45 + vec3(0.05, 0.035, 0.035), 0.55 * a_ * worn);
 	float low = exp(-max(cm_p.y, 0.0) / 2.6), edge = 0.75 * ct_noise(cm_p * 2.6 + 90.0).x + 0.25 * ct_noise(cm_p * 11.0).x, crust = smoothstep(0.76 - 0.24 * low, 0.86 - 0.24 * low, edge) * a_;      // crusts: thick at the foot, few and small higher up, with clean lobed edges
 	vec3 kind = ct_noise(cm_p * 0.7 + 15.0).x > 0.5 ? vec3(0.42, 0.17, 0.30) : vec3(0.55, 0.20, 0.09); alb = mix(alb, kind * (0.75 + 0.5 * fine), 0.5 * crust);
 	vec4 sw = ct_noise(cm_p * vec3(3.4, 2.0, 3.4)); vec3 g = sw.yzw * vec3(1.0, 0.6, 1.0); g -= normalize(cm_n) * dot(g, normalize(cm_n));      // a little longer up the tree than round it
 	float k = swell_k * old * (1.0 - smoothstep(12.0, 25.0, d)); n = normalize(n - (VIEW_MATRIX * vec4(cm_m * g, 0.0)).xyz * k); alb *= 1.0 + 0.10 * (sw.x - 0.5) * k / max(swell_k, 1e-3);
-	coral_macro(vec2(cup_m, 0.55 + 0.45 * (1.0 - old)), vec2(cup_near_m, 0.0), 0.0, d, px, VIEW_MATRIX, n, alb);
+	coral_macro(vec2(cup_m, 0.32 + 0.38 * (1.0 - old)), vec2(cup_near_m, 0.0), 0.0, d, px, VIEW_MATRIX, n, alb);
 	NORMAL = n; ALBEDO = alb; ROUGHNESS = 0.92;
 	float z = max(water_y - wpos.y, 0.0), up = 0.5 + 0.5 * wnorm.y;
 	vec3 bounce = ALBEDO * w_nemo_bounce(z, 2.0 * up - 1.0);
@@ -81,13 +82,14 @@ void fragment() {
 	else { EMISSION = ALBEDO * w_fill(z, up); AO = 0.0; }
 	EMISSION += bounce * screen_ao(SCREEN_UV);
 	vec3 blue = w_fill(z, up); if (water_fill_ao > 0.5) blue *= mix(vec3(1.0), v_fr / w_fill_ratio(z, up), shade_k);      // the water's light here, under this crown
-	EMISSION += fluor_k * smoothstep(2.0, 14.0, z) * dot(blue, vec3(0.0, 0.3, 0.7)) * alb * vec3(1.0, 0.7, 0.75) * mix(0.55, 1.0, screen_ao(SCREEN_UV));
-	if (glow_nits > 0.0) EMISSION += glow_nits * 0.12 * (alb + 0.02) * vec3(0.55, 0.9, 1.0) * (0.35 + 0.65 * max(wnorm.y, 0.0)) * screen_ao(SCREEN_UV);      // the whole canopy's faint light on the wood under it: trunks keep their shape in the dark
-	if (glow_nits > 0.0) EMISSION += glow_c * glow_nits * (0.35 + 2.2 * glow_mood) * (smoothstep(0.55 - 0.45 * glow_mood, 1.1, COLOR.a) * mix(0.25, 1.15, smoothstep(0.3, 0.7, ct_noise(cm_p * 1.6 + 3.0).x)) + speck_k * old * ct_specks(cm_p, px));
+	EMISSION += fluor_k * mix(0.8, 1.0, smoothstep(2.0, 12.0, d)) * smoothstep(5.0, 20.0, z) * dot(blue, vec3(0.0, 0.3, 0.7)) * alb * vec3(1.06, 0.72, 0.52) * mix(0.55, 1.0, screen_ao(SCREEN_UV));
+	if (glow_nits > 0.0) EMISSION += glow_nits * 0.45 * (alb + 0.02) * vec3(0.95, 0.75, 1.0) * (0.35 + 0.65 * max(wnorm.y, 0.0)) * screen_ao(SCREEN_UV);      // the whole canopy's faint light on the wood under it: trunks keep their shape in the dark
+	if (glow_nits > 0.0) EMISSION += glow_c * glow_nits * mix(0.4, 1.0, smoothstep(3.0, 22.0, d)) * (0.35 + 2.2 * glow_mood) * (smoothstep(0.55 - 0.45 * glow_mood, 1.1, COLOR.a) * mix(0.25, 1.15, smoothstep(0.3, 0.7, ct_noise(cm_p * 1.6 + 3.0).x)) + speck_k * old * ct_specks(cm_p, px));
 }
 
 void light() {
 	vec3 sun_k = LIGHT_UNDER(wpos, sun_under_pixel_m(wpos, INV_VIEW_MATRIX, PROJECTION_MATRIX, VIEWPORT_SIZE), TIME, 1.0), fr = water_fill_ao > 0.5 ? v_fr : vec3(1.0);
-	DIFFUSE_LIGHT += style_nl(dot(NORMAL, LIGHT)) * ATTENUATION * LIGHT_COLOR / PI * sun_k / fr;
-	if (!LIGHT_IS_DIRECTIONAL) DIFFUSE_LIGHT += 0.5 * style_nl(dot(NORMAL, LIGHT)) * ATTENUATION * dot(LIGHT_COLOR, vec3(0.0, 0.4, 0.6)) / PI * vec3(1.0, 0.7, 0.75) / fr;      // the tips' blue-green wakes the same pink at night
+	float att = LIGHT_IS_DIRECTIONAL ? ATTENUATION : min(ATTENUATION, 0.35);      // a lamp stands for a whole crown: no single branch beside it burns
+	DIFFUSE_LIGHT += style_nl(dot(NORMAL, LIGHT)) * att * LIGHT_COLOR / PI * sun_k / fr;
+	if (!LIGHT_IS_DIRECTIONAL && glow_nits > 0.0) DIFFUSE_LIGHT += 1.6 * style_nl(dot(NORMAL, LIGHT)) * att * dot(LIGHT_COLOR, vec3(0.0, 0.4, 0.6)) / PI * vec3(1.0, 0.7, 0.75) / fr;      // the tips' blue-green wakes the same pink at night
 }

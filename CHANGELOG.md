@@ -4,6 +4,13 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## The coral forest gets life at its feet and calmer skin (23 Dec, "Finish the open world caves and map")
+- sandboxes/coral_trees: about 4,800 small corals on the trees' feet (assets/world/coral_trees/life.res, 27 corals out of the reef library; far ones rest); a young tree by the stump, `CoralForest.sapling(m)`.
+- All trees grown again: slimmer branch ends, fingers one after another along the branch (from one point they read as hands). Old wood dusky rose instead of flesh red. Night tips greener, held back close to the eye.
+- Fault found: the hall's bounce lamp (sky_share) lit the trees 2.6 times by day through the night's own light term in look/coral_tree.gdshader; now that term counts only at night.
+- New level water key "ev_top" (world_root.gd view_adapt): stops the eye gives up as it rises into bright water. look/seabed_surface.gdshader: `fluor_k`, 0 everywhere but here.
+- tools/blockout/level_stills.gd: "settle" frames and "tree" skin values per look.
+
 ## The garden's water is a purer, deeper blue under a warmer sun (23 Dec, "Perfect the lagoon water and light")
 - Blind round 12 (both judges for Godot) asked for "clear blue" in place of green teal and "a warmer key". Measured beside the locked picture: our open water had the right hue but was 4 to 8 L* too light. Root: "glow" 2.0 let the water glow twice as strongly as it does.
 - world_dress/light/sunny_garden.json: "glow" 2.0 -> 1.4 (open water L* 56 -> 53, the fish stand out more), "cdom" .0265 -> .018 (clearer water, so purer blue), and because of that "film_blue" 1.09 -> 1.03: sand and sun turn warmer in the same move. "fill" .6 -> .7: a little more sky in the shade of the left reef.
