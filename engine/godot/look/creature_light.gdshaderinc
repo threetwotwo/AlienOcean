@@ -81,13 +81,13 @@ global uniform float water_roof;
 vec3 creature_seen_floor(vec3 d, float z) {
 	float L = w_floor_dist(d, z);
 	if (L < 0.0) return w_glow(d, z, 1e4);
-	return w_floor_nits() * exp(-w_c_obj() * L) + w_glow(d, z, L);
+	return w_floor_nits_by(water_bounce_tint) * exp(-w_c_obj() * L) + w_glow(d, z, L);
 }
 // the water's light on a surface at depth z with up = 0.5 + 0.5 n.y as w_fill, the bounce from below veiled (cl_veil_bounce)
 vec3 creature_fill_veiled(float z, float up) {
 	vec3 f = w_fill(z, up);
 	float H = max(water_eye_floor > 0.0 ? max(water_eye_floor, water_y - water_floor_y) : water_y - water_floor_y, 0.05);   // as w_fill
-	vec3 eu_raw = (water_es0 * w_Td(H) + water_ek0 * water_sky_hue * w_Tu(H)) * water_sand.rgb * w_Tu_ratio(max(H, z), z);
+	vec3 eu_raw = (water_es0 * water_bounce_tint * w_Td(H) + water_ek0 * water_sky_hue * w_Tu(H)) * water_sand.rgb * w_Tu_ratio(max(H, z), z);
 	vec3 eu_v = PI * creature_seen_floor(normalize(vec3(0.35, -1.0, 0.0)), z);   // the lower hemisphere's mean ray (~70 deg down)
 	// only the sand's part of the fill changes; the deep water's upwelling past the floor (w_fill's eu_deep) stays
 	float k = cl_veil_bounce * (1.0 - smoothstep(H, H + 10.0, z));

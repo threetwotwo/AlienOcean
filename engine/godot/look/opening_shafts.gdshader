@@ -10,6 +10,7 @@ render_mode unshaded, blend_add, cull_disabled, depth_draw_never, fog_disabled, 
 
 uniform sampler2D depth_tex : hint_depth_texture, filter_nearest;
 uniform float shaft_k = 0.12;
+uniform float through_roof = 0.0;   // 1 = the beam comes through a hole in a roof: lit as the open water is, not as the dim room (WorldRoot.roof_light is in water_fog_k)
 
 varying vec3 v_w;
 varying vec2 v_uv;
@@ -40,6 +41,7 @@ void fragment() {
 	float u = 2.0 * v_uv.x - 1.0;
 	float across = exp(-3.5 * u * u) * (1.0 - u * u);
 	float along = smoothstep(0.0, 0.12, v_uv.y) * (1.0 - smoothstep(0.7, 1.0, v_uv.y));
+	along *= mix(1.0, 1.0 - smoothstep(-2.0, 0.3, v_w.y - (water_y - v_cust.y)), through_roof);      // a cave's beam starts at its hole (y depth = the hole's); in the open water over the roof it is lost in the light
 	float d = texture(depth_tex, SCREEN_UV).r;
 	vec4 vp = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, d, 1.0);
 	float scene_d = d <= 1e-7 ? 1e9 : length(vp.xyz / vp.w);
@@ -48,5 +50,6 @@ void fragment() {
 	float breathe = 0.8 + 0.2 * sin(TIME * 0.35 + v_cust.z) * sin(TIME * 0.23 + 1.7 * v_cust.z);
 	float z0 = water_y - cam.y;
 	vec3 bg = w_glow(V, z0, w_glow_reach());             // the water behind, as the eye's own ray sees it
+	bg /= mix(1.0, max(water_fog_k, 0.02), through_roof);
 	ALBEDO = bg * shaft_k * v_cust.w * across * along * soft * nearf * breathe * water_exposure;
 }

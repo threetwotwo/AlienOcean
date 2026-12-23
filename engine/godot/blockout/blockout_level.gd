@@ -10,6 +10,7 @@
 ##   lives    {seed, station, hunts, animals}: animals with wants of their own that live with the rest (blockout_lives.gd, core/m35_lives)
 ##   base     another record this one adds to; more {shapes: [...], colonies: [...]}: added to the base's own lists
 ##   shift    fish that sleep in a cave by day and stream out at dusk (blockout_shift.gd, core/m35_lives/shift.gd)
+##   bed_lux  {fish: lux, eel: lux}: the light at which the colonies of that kind go in for the night (a colony's own params win)
 ##   hours_per_second   how fast the day runs here (0 = it stands still)
 ##   items    [{species, label, what, at: [x, y, z]}]          things to take without harm that lie there from the start
 ##   spawn    {at: [x, y, z], yaw: compass degrees she faces}
@@ -59,6 +60,7 @@ static func build(parent: Node3D, rec: Dictionary, surface_y: float) -> Dictiona
 		if sp.has("file"): sp = sp.duplicate(); sp.file = String(rec.get("_dir", "res://")).path_join(sp.file)
 		Kit.build(n, s[0], sp)
 	var out := {"plugs": [], "schools": [], "ground": fp, "height": height}
+	var bl: Dictionary = rec.get("bed_lux", {})
 	for c in rec.get("colonies", []):
 		var homes := PackedVector3Array(); var covers := PackedVector3Array()
 		for a in c.at:
@@ -76,12 +78,12 @@ static func build(parent: Node3D, rec: Dictionary, surface_y: float) -> Dictiona
 				var p := Vector3(x, float(a[2]) + surface_y if a.size() > 2 else height.call(x, z), z); homes.append(p); covers.append(p)
 		var n = Colony.new()
 		var fd := deg_to_rad(float(c.get("flow_deg", 90.0)))      # compass: where the water comes from
-		n.setup(c.kind, homes, covers, int(c.get("seed", 1)), {"species": c.species, "label": c.label, "size": float(c.get("size", 0.7)), "flow": Vector3(sin(fd), 0, -cos(fd)), "doing": c.get("doing", "feeding"), "second": c.get("second", ""), "params": c.get("params", {})})
+		n.setup(c.kind, homes, covers, int(c.get("seed", 1)), {"species": c.species, "label": c.label, "size": float(c.get("size", 0.7)), "flow": Vector3(sin(fd), 0, -cos(fd)), "doing": c.get("doing", "feeding"), "second": c.get("second", ""), "params": c.get("params", {}).merged({"bed_lux": float(bl[c.kind])}) if bl.has(c.kind) else c.get("params", {})})
 		parent.add_child(n); out.plugs.append(n)
 	for v in rec.get("visitors", []):
 		var route := PackedVector3Array()
 		for p in v.route: route.append(world(p, surface_y))
-		var n = Visitor.new(); n.species = v.species; n.label = v.label
+		var n = Visitor.new(); n.species = v.species; n.label = v.label; n.scale_k = float(v.get("scale", 1.0))
 		n.doing = v.get("doing", n.doing); n.second = v.get("second", ""); n.rolls = v.get("rolls", false); n.on_way = v.get("on_way", n.on_way)
 		n.brain.setup(route, int(v.station), v.get("params", {}), float(v.get("start_m", 0.0)))
 		parent.add_child(n); out.plugs.append(n)
