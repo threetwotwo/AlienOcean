@@ -41,14 +41,21 @@ def field(P, seed=0, sl=FIELD_SL):
     return np.clip(s / 3.2, -1, 1)
 
 
-def seat(P, SID, w, share):
+SEAT_LINE = 0.25       # DEFAULT: the border of a mark with a line drawn round it (paint lines_edge) moves by no more than this share of the line's width
+
+
+def seat(P, SID, w, share, line=0.0):
     """where each point of the skin reads the marks: `share` of the way toward the middle of the scale it lies on, so a mark's border turns
     round the scales' free edges in small scallops, with its rims, and stays one clean line. (A mean per scale, laid over the drawn mark,
-    showed both: a ghost chain of scales, 23 Dec.) w: how much of the skin here is scaled. -> index of the point to read, per point"""
+    showed both: a ghost chain of scales, 23 Dec.) w: how much of the skin here is scaled. line: the width (SL) of the line round the mark:
+    where the scales are long (along the back fin's base) their middles lie further off than the clownfish's black line is wide, and it broke
+    into a row of splinters. -> index of the point to read, per point"""
     from scipy.spatial import cKDTree
     ids, inv = np.unique(SID + 0.1 * (P[:, 2] < 0), return_inverse=True); n = np.maximum(np.bincount(inv), 1)
     mid = np.stack([np.bincount(inv, P[:, k]) / n for k in range(3)], -1)[inv]
-    k = np.where(w > 0.02)[0]; at = np.arange(len(P)); at[k] = cKDTree(P).query(P[k] + (mid[k] - P[k]) * (share * w[k])[:, None], workers=-1)[1]
+    k = np.where(w > 0.02)[0]; at = np.arange(len(P)); d = (mid[k] - P[k]) * (share * w[k])[:, None]
+    if line: d *= np.minimum(1, SEAT_LINE * line / np.maximum(np.linalg.norm(d, axis=1), 1e-9))[:, None]
+    at[k] = cKDTree(P).query(P[k] + d, workers=-1)[1]
     return at
 
 

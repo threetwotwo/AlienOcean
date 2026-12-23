@@ -110,3 +110,16 @@ def test_the_gill_cover_ends_in_a_dark_gap_and_a_pale_rim():
     P, hs, col, _ = flank(GOLD); y = np.linspace(0.08, -0.08, 40); M = np.c_[0.5 + 0 * y, y, 0.08 * np.cos(np.arcsin(y / 0.15))]; plates = [dict(name='gill cover', free=[M]), dict(name='mandible', free=[M - [0.2, 0, 0]])]
     d = (skin.to_lab(skin.margins(col, P, plates, (0.3, 0.03, 0.02), K)) - skin.to_lab(col))[:, 0]; on = (np.abs(P[:, 1]) < 0.03) & (P[:, 2] > 0); at = lambda a, b: d[on & (P[:, 0] > a) & (P[:, 0] < b)]
     assert at(0.5, 0.503).max() < -8 and at(0.4935, 0.4975).min() > 2 and np.abs(at(0.53, 0.9)).max() < 0.1 and np.abs(at(0.2, 0.47)).max() < 0.1      # (only where a bone ends in the open: the jaw's edge draws nothing)
+
+
+def test_a_line_round_a_mark_stays_one_line_over_long_scales():
+    """the clownfish's black line is thinner than a long scale's half: its border may turn round the scales by a share of the line's width
+    only. Planted: the seat without the line's width (the line broke into splinters along the back fin's base)."""
+    x, y = np.meshgrid(np.linspace(0, 0.3, 301), np.linspace(0, 0.1, 101)); P = np.c_[x.ravel(), y.ravel(), np.full(x.size, 0.01)]
+    row = (P[:, 1] / 0.008).astype(int); SID = row * 100 + ((P[:, 0] + 0.05 * (row % 2)) / 0.1).astype(int)          # scales a tenth of the body long, staggered
+    line = 0.009; ink = (np.abs(P[:, 0] - 0.135) < line / 2).astype(float)
+    def shift(width):
+        at = skin.seat(P, SID, np.ones(len(P)), 0.15, width); rows = ink[at].reshape(x.shape)
+        c = np.array([x[0][r > 0.5].mean() if (r > 0.5).any() else np.nan for r in rows]); return np.nanmax(np.abs(c - 0.135)), (rows > 0.5).any(1).all()
+    off, whole = shift(line); assert whole and off <= 0.3 * line, off
+    off, _ = shift(0.0); assert off > 0.5 * line, off

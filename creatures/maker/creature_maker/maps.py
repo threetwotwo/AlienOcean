@@ -513,8 +513,11 @@ def bake_body(B, uvr, res, out, fins=None):
         if LK: ao_style.soften(PA['grown'], G, nb, P)      # style marks: a soft edge (ao_style.py nemo marks)
         SK = LK and LK.get('skin')
         if SK:      # the pigment sits in the scales: a mark's border steps from scale to scale (coat/skin.py)
-            at_ = skin.seat(P, SID, amp0, SK['seat'])
-            for g in G:
+            seats = {}
+            for L, g in zip(PA['grown'], G):
+                w_ = float((L.get('prepattern') or {}).get('lines_edge') or 0)
+                if w_ not in seats: seats[w_] = skin.seat(P, SID, amp0, SK['seat'], w_)
+                at_ = seats[w_]
                 for k_ in ('core', 'ring'):
                     if g[k_] is not None: g[k_] = np.r_[skin.crisp(g[k_][:nb][at_], SK['crisp']), g[k_][nb:]]
         col_g = col.copy()
