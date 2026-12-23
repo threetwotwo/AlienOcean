@@ -3,6 +3,7 @@
 ## shaft ends in a bright patch on something. WorldRoot owns it (.sun_map) and steps it with the eye, the level, the sun and the sea's clock.
 ## A level says where the sun lands in its manifest (world_dress/<name>.json, read by DressCell):
 ##   "sun": {"base": 1.0, "waves": 0.4, "wave_m": 2.7, "haze": 0.13, "places": [{"what": "...", "at": [x, y, z], "r": 0.8, "k": 1.35}]}
+## ART: "places" stand still and nothing in the sea makes them. A level that can leave them out should: the long waves alone reach 1.45 x at waves 0.2 (the garden, 23 Dec).
 ## at = the thing that is lit (key frame frame, z up), r m, k = x plain sun there, base = x plain sun elsewhere, waves = what the long waves gather, wave_m = their length in m,
 ## haze = an even haze in all water the sun reaches, as a share of a full beam (look/god_rays.gdshaderinc god_haze; 0 = none, left out = 0.32 x waves).
 ## HOW MUCH WAVES GATHER ("waves"), by physics: water d m deep under waves L m long whose height varies by h m (root mean square) gathers and thins the sun by
