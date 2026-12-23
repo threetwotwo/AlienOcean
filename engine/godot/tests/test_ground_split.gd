@@ -30,7 +30,7 @@ func _shot() -> Image:
 
 func _go() -> void:
 	for i in 3: await process_frame
-	wr.apply(1.0); wr.env.glow_enabled = false; wr.env.ssil_enabled = false; wr.env.sdfgi_enabled = false; root.use_taa = false
+	wr.apply(1.0); wr.env.glow_enabled = false; wr.env.ssil_enabled = false; wr.env.sdfgi_enabled = false; root.use_taa = false; root.use_debanding = false
 	var ground := WorldTextures.make_material("res://assets/world/worldtex"); mat = LayeredFloor.with_lag(ground); var rock := ground.duplicate() as ShaderMaterial; rock.set_shader_parameter("share", 0.5)
 	var lagoon := Node3D.new(); root.add_child(lagoon)
 	for j in 6: for i in 3: _piece(lagoon, Vector3(4.0 * i - 4.0, y, 2.0 - 4.0 * j), mat, 0.0 if (i + j) % 2 else 0.012)

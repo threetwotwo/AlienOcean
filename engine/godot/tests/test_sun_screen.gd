@@ -34,7 +34,7 @@ func _thing(mesh: Mesh, at: Vector3, m: Material) -> MeshInstance3D:
 
 func _initialize() -> void:
 	var a := OS.get_cmdline_user_args(); if "--fault" in a: fault = a[a.find("--fault") + 1]
-	root.size = Vector2i(480, 270)
+	root.size = Vector2i(480, 270); root.use_debanding = false      # (the last step's spread of the rounding is no light)
 	wr = WorldRoot.new(); root.add_child(wr); wr.hours = 12.0; wr.tide_on = false
 	cam = Camera3D.new(); root.add_child(cam); cam.fov = 70.0; wr.attach_camera(cam)
 	SunMap.set_level({"base": 0.5, "waves": 0.6, "places": [{"at": [1.5, 6.0, wr.water.level - 2.4], "r": 0.9, "k": 2.0}]}, Transform3D.IDENTITY, self)
