@@ -19,9 +19,9 @@ render_mode blend_mix, cull_disabled, diffuse_lambert, specular_schlick_ggx, wor
 #include "res://look/ribbon_leaf.gdshaderinc"
 
 uniform float fold = 0.30;            // the leaf is folded a little along its middle: how far each half is turned (rad)
-uniform vec3 col_root : source_color = vec3(0.25, 0.38, 0.265);     // deep in the bed: a deep, greyer green
-uniform vec3 col_mid : source_color = vec3(0.285, 0.42, 0.255);     // the leaf's own green, most of its length
-uniform vec3 col_tip : source_color = vec3(0.44, 0.58, 0.37);     // the palest, on the top third of what the sun reaches
+uniform vec3 col_root : source_color = vec3(0.21, 0.34, 0.24);     // deep in the bed: a deep, greyer green
+uniform vec3 col_mid : source_color = vec3(0.25, 0.39, 0.235);     // the leaf's own green, most of its length
+uniform vec3 col_tip : source_color = vec3(0.32, 0.49, 0.29);     // the palest, on the top third of what the sun reaches
 uniform vec3 col_old : source_color = vec3(0.40, 0.44, 0.25);
 uniform vec3 col_through : source_color = vec3(0.40, 0.60, 0.33);   // light that has passed through a leaf
 uniform float through_k = 1.0;
