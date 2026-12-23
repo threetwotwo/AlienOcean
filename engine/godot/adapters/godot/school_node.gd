@@ -391,7 +391,7 @@ func advance(delta: float, draw := true) -> void:
 			var t0 := Time.get_ticks_usec()
 			sim.world_queries(env())
 			main_ms += (Time.get_ticks_usec() - t0) / 1000.0
-			_task = WorkerThreadPool.add_task(_threaded_step, false, "fish school step")
+			_task = WorkerThreadPool.add_task(_threaded_step, true, "fish school step")
 		# drawn one step behind the sim (the step in flight), interpolated over its interval
 		if draw: _draw(clampf(_acc / sim.dt, 0.0, 1.0))
 	else:
