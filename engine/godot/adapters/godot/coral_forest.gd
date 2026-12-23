@@ -8,8 +8,8 @@ class_name CoralForest
 extends Node3D
 
 const HUES := [Color(1, 1, 1), Color(1.0, 0.98, 1.0), Color(1.0, 1.0, 0.86), Color(0.90, 0.92, 1.0), Color(1.0, 1.0, 0.76), Color(0.97, 0.88, 0.98)]      # rose, rose, apricot, violet, amber, orchid
-const GLOW_NITS := 0.24        # a tip at rest, in the full dark
-const LAMP_LM := 0.022          # and the light of a whole crown
+const GLOW_NITS := 0.17        # a tip at rest, in the full dark
+const LAMP_LM := 0.014          # and the light of a whole crown
 const LAMPS := 6               # crowns that light the ground at once: the nearest
 
 var game: Node = null
@@ -41,7 +41,7 @@ func setup(rec: Dictionary, surface_y: float) -> void:
 
 const LIFE_END := 45.0         # m: no small coral is drawn past this
 const LIFE_FINE := 1.6         # x the library's own switch distances: near corals here are looked at closely
-const LIFE_FLUOR := 3.5        # their pigments' share, as the trees' own (look/coral_tree.gdshader fluor_k)
+const LIFE_FLUOR := 6.0        # their pigments' share, as the trees' own (look/coral_tree.gdshader fluor_k)
 const CHUNK := 20.0
 ## The small corals (life.res, out of the reef library): one batch for each mesh, level and 20 m of ground, in the reef's own material; every coral picks its level by its size and distance (look/reef_window.gdshaderinc).
 func _plant(rows: Array, file: String, surface_y: float) -> void:
@@ -97,6 +97,7 @@ func _process(d: float) -> void:      # four times a second: night comes slowly,
 	if game.world_root == null or game.world_root.state.is_empty(): return
 	var n := smoothstep(0.35, 0.95, WorldRoot.night_weight(float(game.world_root.state.total)))
 	if n != _night: _night = n; mat.set_shader_parameter("glow_nits", GLOW_NITS * n)
+	if _life != null and n != _life.get_shader_parameter("fluor_night"): _life.set_shader_parameter("fluor_night", n)
 	var eye := get_viewport().get_camera_3d(); var near := []
 	if n > 0.0 and eye != null:
 		for k in crowns.size(): near.append([crowns[k].distance_squared_to(eye.global_position), k])

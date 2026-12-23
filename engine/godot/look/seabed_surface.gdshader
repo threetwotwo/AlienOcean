@@ -56,6 +56,7 @@ uniform vec3 tier_tint = vec3(1.0);   // debug view of the streamed tiers (tools
 uniform float glow_k : hint_range(0.0, 1.0) = 0.0;
 // Corals of deep blue water drink the blue light and give it back in their own paint: the same law and the same caveat as look/coral_tree.gdshader fluor_k (0 = none: the shallow lagoon and garden)
 uniform float fluor_k : hint_range(0.0, 16.0) = 0.0;
+uniform float fluor_night = 0.0;      // the same pigments under the glow of the crowns by night: 1 in the full dark (adapters/godot/coral_forest.gd)
 
 // Reef colonies (world_dress/reef_cell.gd, reef life thread 5 Dec): MultiMesh instances with INSTANCE_CUSTOM = (r = colony radius m,
 // dy = the coarse (morph target) ground's y minus the drawn live ground's y under the colony). reef_tier >= 0 turns it on:
@@ -152,6 +153,7 @@ void light() {
 	vec3 fr = vec3(1.0);
 	if (water_fill_ao > 0.5) fr = v_fr;   // ALBEDO carries the fill ratio: take it back out
 	DIFFUSE_LIGHT += style_nl(dot(NORMAL, LIGHT)) * ATTENUATION * LIGHT_COLOR / PI * sun_k / fr;
+	if (fluor_night > 0.0 && !LIGHT_IS_DIRECTIONAL) DIFFUSE_LIGHT += fluor_night * 1.6 * (0.35 + 0.65 * max(dot(NORMAL, LIGHT), 0.0)) * min(ATTENUATION, 0.35) * dot(LIGHT_COLOR, vec3(0.0, 0.4, 0.6)) / PI * vec3(1.0, 0.7, 0.75) / fr;
 	if (v_sheet > 0.0)   // thin membrane: the sun on the far side shows through (wrapped back-light), so a fan against the light glows
 		DIFFUSE_LIGHT += v_sheet * sheet_trans * clamp(0.25 - dot(NORMAL, LIGHT), 0.0, 1.0) / 1.25 * ATTENUATION * LIGHT_COLOR / PI * sun_k / fr;
 }

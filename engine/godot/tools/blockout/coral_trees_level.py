@@ -54,7 +54,7 @@ raw(SRC+'/gi/n_sapling.npz',['sapling']); SAP=(-7.1,5.9)      # in the lit sand,
 LIB=json.load(open(os.path.join(HERE,'assets','world','reef','lib_kit','library.json')))['meshes']; HAVE={f.rsplit('_l',1)[0] for f in os.listdir(os.path.join(HERE,'assets','world','reef','lib_kit','meshes'))}; BY={}
 for k_,e in LIB.items():
     if k_ in HAVE and k_.endswith(('_v0','_v1')) and len([q for q in BY.get((e['kind'],e['tilt']),[]) if q[0].split('_v')[0]==k_.split('_v')[0]])<1: BY.setdefault((e['kind'],e['tilt']),[]).append((k_,e['D'],e['H']))
-KINDS=[('leather',(6,14,3)),('fan',(11,10,3)),('finger',(3,6,14)),('staghorn',(4,2,11)),('wall_plates',(3,14,8)),('brain',(8,6,7)),('boulder',(6,7,4)),('table',(4,2,3))]; life=[]; lr=np.random.default_rng(77)
+KINDS=[('leather',(6,14,3)),('fan',(11,10,3)),('finger',(3,6,14)),('staghorn',(4,2,11)),('wall_plates',(3,14,11)),('brain',(8,6,7)),('boulder',(6,7,4)),('table',(4,2,3))]; life=[]; lr=np.random.default_rng(77)
 def feet(npz,x,y,z,s_,a,n_fam,homes=()):
     d=np.load(npz); V,F=d['V'],d['F']; T=V[F]; c=T.mean(1); keep=(c[:,1]*s_<3.4)&(c[:,1]*s_>.12)&(d['live'][F].max(1)<.05); T=T[keep]; c=c[keep]; nn=np.cross(T[:,1]-T[:,0],T[:,2]-T[:,0]); ar=np.linalg.norm(nn,axis=1)+1e-12; nn/=ar[:,None]
     for h_ in homes: far=np.linalg.norm(c-np.array(h_,float),axis=1)>1.9; c,nn,ar=c[far],nn[far],ar[far]
