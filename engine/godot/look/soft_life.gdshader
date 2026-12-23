@@ -1,4 +1,4 @@
-// Soft life 0.3.0 (key frame thread, 22 Dec 2026; Gary: "Let's add soft bodies like anemone too"): the skin of anemones, leather coral and
+// Soft life 0.4.0 (key frame thread, 22 Dec 2026; Gary: "Let's add soft bodies like anemone too"): the skin of anemones, leather coral and
 // pulsing coral built by creatures/soft/soft_life.py, drawn by adapters/godot/soft_life.gd.
 // - shape: every arm is a round tube along a curve that keeps its length, given by two leans (at its foot and at its tip). The vertex carries
 //   the arm, not its place: the place is worked out here, so an arm bends and never stretches, and the light sees the bent skin.
@@ -46,6 +46,7 @@ uniform float lod_size = 1.0;         // how much thicker the next level's arms 
 uniform float through_k = 1.0;        // light let through
 uniform float shade_k = 0.55;         // how thick an arm's shadow is against the arm: the rest of the light goes through
 uniform float fur_m = 0.0062;         // m from one polyp of a furred cap to the next (Sarcophyton)
+uniform float wall_min = 0.35;        // what is left of the light on the body where nothing is open: the kinds whose own shade is worked out in the mesh (soft_life.py openness) take less
 uniform float wet = 0.35;             // the soft sheen of slime
 uniform float caustic_strength : hint_range(0.0, 3.0) = 1.0;
 
@@ -127,7 +128,7 @@ void fragment() {
 	}
 	c *= 1.0 + tone * vec3(0.14, 0.06, -0.04);
 	ALBEDO = c; ROUGHNESS = 0.42; SPECULAR = wet * open_;
-	AO = own_shade(mix(0.35, 1.0, open_)); AO_LIGHT_AFFECT = 0.0;
+	AO = own_shade(mix(along < 0.0 ? wall_min : 0.35, 1.0, open_)); AO_LIGHT_AFFECT = 0.0;
 	float z = max(water_y - wpos.y, 0.0);
 	vec3 nw = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz); float up = 0.5 + 0.5 * nw.y;
 	vec3 bounce = ALBEDO * AO * w_nemo_bounce(z, nw.y); v_fr = vec3(1.0);      // style A's shared sand bounce, as on sand, stone and bodies
@@ -146,7 +147,7 @@ void light() {
 	float caus = caustic_sun(wpos, water_y - wpos.y, water_sun_w, px, TIME, caustic_strength);
 	if (!LIGHT_IS_DIRECTIONAL) { corr = w_lamp_k(wpos); caus = 1.0; }
 	float nl = dot(NORMAL, LIGHT);
-	vec3 lit_ = ATTENUATION * LIGHT_COLOR / PI * corr * caus / v_fr * mix(open_, 1.0, 0.25);
+	vec3 lit_ = ATTENUATION * LIGHT_COLOR / PI * corr * caus / v_fr * mix(open_, 1.0, along < 0.0 ? 0.7 * wall_min : 0.25);
 	DIFFUSE_LIGHT += lit_ * clamp((nl + 0.35) / 1.35, 0.0, 1.0);                                        // soft flesh: the light creeps round
 	DIFFUSE_LIGHT += lit_ * clamp((0.35 - nl) / 1.35, 0.0, 1.0) * BACKLIGHT / max(ALBEDO, vec3(1e-3)) * 0.75;
 	vec3 H = normalize(LIGHT + VIEW); float a = 0.16, d = max(dot(NORMAL, H), 0.0), q = d * d * (a * a - 1.0) + 1.0;

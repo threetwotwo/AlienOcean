@@ -11,6 +11,18 @@ day the milestone was reached.
 - The same 12,787 places in the level (rows garden_v115/grow_n5.json); library lib_garden5, cells v116.
 - Supersedes: store reef/cells_lagoon_v8_v115, reef/lib_garden4.tar.
 
+## A red sea fan of thin branches, a deep blue-violet staghorn (23 Dec, hero corals thread)
+- hero_fan.py 0.5.0: shape c, a whip-like fan whose thin branches end free; about a fifth of the cross ties close (`closed`, `ease`), and a side twig under 3 cm is left out. Its twigs hardly thin toward the rim (`fine`): thinner ones broke up in motion at 2 m. Deep red. For the fan close to the eye in the garden, where the net read as thick wire.
+- hero_staghorn.py: way "iris", deep blue-violet, for the big violet staghorn. hero_table.py: lilac is bluer. Both now within 3 (Lab) of the key frame's mean paint.
+- kf_fan_c_red_v210, kf_staghorn_b_iris_v209, kf_table_b_lilac_v209 with their near and far levels in the lock file. No level names them yet.
+
+## The anemone's foot is a body: folds, plum, and the shade of its own crown (23 Dec, key frame thread)
+- The garden lead: every judge named the big anemone's foot, "a flat crimson blob, like cut plastic". Three causes, all in the builder: the wall was a plain smooth drum; its shade was a painted ramp that knew nothing of the arms; and the shader lit every part of it to at least a third.
+- creatures/soft/soft_life.py 0.4.0: the wall lies in soft folds (13 round the disc, no two alike), the light on each place of it is worked out by 40 rays through the crown of arms above, the arms at the margin hang out over the edge, and the paint is plum, not crimson. Same for the long-armed anemone.
+- The darkest quarter of the foot in the game's water, Lab: 25, 45, 1 before, 11, 17, -11 now. In the Blender garden 15, 11, -10. The arms, and the other soft bodies, are as they were (SoftLife KINDS `wall`, only on the two anemones).
+- Triangles: 39,964 / 5,664 / 906, right before the lens 87,360. test_soft_life 0.3.0 now also measures the foot's shade, the folds and the margin's arms: 108 pass. tools/soft_shot.gd has a camera `foot`.
+- Supersedes the anemone files soft_v2_dec22 (kept; new ones in soft_v4_dec23).
+
 ## The garden stage draws her single hairs, and what swims stays out of the reef light's map (23 Dec, key frame lead)
 - tools/keyframe_stage.gd: pieces named strands* wear girl_hair.gdshader and throw their own shadow; the clear dome over her iris (cornea).
 - The picture's fish are marked as movers (SeaFloorMap.mark_mover), as in the game. Frozen into the sea floor map each was a roof over the reef's light and left a stale print on the floor.

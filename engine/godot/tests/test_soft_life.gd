@@ -1,9 +1,10 @@
-## Soft life test 0.2.0 (adapters/godot/soft_life.gd, look/soft_life.gdshader, creatures/soft/soft_life.py).
+## Soft life test 0.3.0 (adapters/godot/soft_life.gd, look/soft_life.gdshader, creatures/soft/soft_life.py).
 ## Pass checks (written first): close <= 90,000 and near <= 40,000 triangles, middle <= 6,000, far <= 1,000, one material a level; the arm numbers beside each vertex put it
 ## where the file's own still mesh has it (<= 1 mm), so shader and picture are one shape; an arm keeps its length however it is bent (<= 2 %); the arms a
 ## finer level keeps are the coarser level's arms (roots <= 1 mm); folding in is quick, opening slow, never past the end, the same at 30 and 120 ticks
 ## a second (<= 0.01); a touch folds only the one that was touched; each animal with a stalk has a firm shape;
-## a cap too finely furred to model is furred on its upper skin at every level (>= 98 % of it) and bare below (none), so it does not change its coat as you come near.
+## a cap too finely furred to model is furred on its upper skin at every level (>= 98 % of it) and bare below (none), so it does not change its coat as you come near;
+## an anemone's wall is less open to the light at the foot than at the lip (by 0.08 and more; from afar within 0.10 of close by), lies in folds near by, and no arm at the margin leans in over the disc.
 ## Run: godot --headless --path . --script res://tests/test_soft_life.gd     (-- --fault rest: roots moved 5 mm, must FAIL)
 extends SceneTree
 
@@ -29,7 +30,7 @@ func _run() -> void:
 	var inside := "inside" in OS.get_cmdline_user_args()
 	for kind in SoftLife.KINDS:
 		if not SoftLife.available(kind): _res(kind, false, "not in the files: run tools/fetch_assets.py"); continue
-		SoftLife._load(kind); var roots := []
+		SoftLife._load(kind); var roots := []; var near_foot := 0.0
 		for i in SoftLife._meshes[kind].size():
 			var me: ArrayMesh = SoftLife._meshes[kind][i]; var ar := me.surface_get_arrays(0); var v: PackedVector3Array = ar[Mesh.ARRAY_VERTEX]; var tris: int = ar[Mesh.ARRAY_INDEX].size() / 3
 			_res("%s level %d triangles" % [kind, i], tris <= LIMIT[i] and me.get_surface_count() == 1, "%d of %d" % [tris, LIMIT[i]])
@@ -45,6 +46,24 @@ func _run() -> void:
 					if nr[q].y > 0.5: top[0] += 1; top[1] += int(c1[4 * q + 3] > 0.9)
 					elif nr[q].y < -0.2: low[0] += 1; low[1] += int(c1[4 * q + 3] > 0.5)
 				_res("%s level %d furred above, bare below" % [kind, i], top[1] >= 0.98 * top[0] and low[1] == 0, "%d of %d above, %d of %d below" % [top[1], top[0], low[1], low[0]])
+			if SoftLife.KINDS[kind].has("wall"):      # an anemone's wall stands in the shade of its crown, lies in folds, and is hung over by the arms at its margin
+				var cl: PackedColorArray = ar[Mesh.ARRAY_COLOR]; var foot_ := 0.0; var fn := 0; var lip := 0.0; var ln := 0; var wide := 0.0; var rr := []; var hang := 9.0
+				for q in v.size(): if c2[4 * q] <= 0.0: wide = maxf(wide, Vector2(v[q].x, v[q].z).length())
+				for q in v.size():
+					var flat := Vector2(v[q].x, v[q].z)
+					if c2[4 * q] <= 0.0:
+						if v[q].y < 0.022 and nr[q].y < 0.6: foot_ += cl[q].a; fn += 1; rr.append(flat.length())
+						elif flat.length() > 0.93 * wide: lip += cl[q].a; ln += 1
+					elif Vector2(c0[4 * q], c0[4 * q + 2]).length() > 0.93 * wide: hang = minf(hang, Vector2(c1[4 * q + 2], c1[4 * q + 3]).dot(Vector2(c0[4 * q], c0[4 * q + 2]).normalized()))
+				foot_ /= maxi(fn, 1); lip /= maxi(ln, 1); var dev := 0.0; var mean := 0.0
+				for x in rr: mean += x / rr.size()
+				for x in rr: dev = maxf(dev, absf(x / mean - 1.0))
+				if fault: foot_ = lip
+				if i == 0: near_foot = foot_
+				if i == 2: _res("%s level 2 foot as dark as close by" % kind, absf(foot_ - near_foot) <= 0.10, "%.2f open, %.2f close by" % [foot_, near_foot])      # three or four rings of points in all: no lip of its own to compare with
+				else: _res("%s level %d foot in the shade of its crown" % [kind, i], fn > 0 and ln > 0 and foot_ < 0.70 and foot_ < lip - 0.08, "%.2f open at the foot, %.2f at the lip" % [foot_, lip])
+				if i == 0 or i == 3: _res("%s level %d wall lies in folds" % [kind, i], dev > 0.03, "%.0f %% off a plain drum" % (dev * 100.0))
+				if hang < 9.0: _res("%s level %d arms hang out over the margin" % [kind, i], hang > 0.6, "%.2f rad at the least" % hang)
 			var far := 0.0; var set_ := {}
 			for q in v.size():
 				var L := c2[4 * q]; if L <= 0.0: continue
