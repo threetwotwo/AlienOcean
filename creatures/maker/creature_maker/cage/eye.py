@@ -391,6 +391,11 @@ def shell_meshes(e, loop):
 DOME_SEG, DOME_T = 64, (0.965, 0.86, 0.68, 0.46, 0.22)     # DEFAULT: the near level's cornea dome: vertices a ring, the rings' radii (x its foot) inside the foot
 
 
+def even_rim(loop, q):
+    """the rim's radius at the angles q on the even oval the near level draws the skin's edge on (near.round_rims: the same fit through the ring's own vertices)."""
+    B = lambda t: np.stack([np.ones_like(t), np.cos(t), np.sin(t), np.cos(2 * t), np.sin(2 * t)], -1); return B(q) @ np.linalg.lstsq(B(loop['ph']), loop['rho'], rcond=None)[0]
+
+
 def dome_mesh(e, loop, rise, curve):
     """the eye of the near level (22 Dec 2026, "eyes might have regressed too"): one OPAQUE shell with the cornea's own form: it leaves the
     socket under the skin's edge all round and stands `rise` eye radii over it, so a head seen from the front has a round eye and not a
@@ -400,10 +405,7 @@ def dome_mesh(e, loop, rise, curve):
       out to the pupil's ring, turning into the rim's oval at the foot."""
     e1, e2, n = frame(e['n']); c = np.asarray(e['c'], float); r = e['r']; o = e['optics']; dph, drho, dh, _ = loop['dense']
     q = -np.pi + 2 * np.pi * np.arange(DOME_SEG) / DOME_SEG; rho, h = (np.interp(q, dph, v, period=2 * np.pi) for v in (drho, dh))
-    # its foot is an even oval, as the near level's rim is (near.round_rims), as wide as covers the cage's rim all round. (Laid on that rim's own corners, some 20
-    # uneven ones, the eye's outline was a polygon: 'cut in facets', judge 23 Dec)
-    B = lambda t: np.stack([np.ones_like(t), np.cos(t), np.sin(t), np.cos(2 * t), np.sin(2 * t)], -1); even = lambda v: B(q) @ np.linalg.lstsq(B(dph), v, rcond=None)[0]
-    fit = even(drho); rho = fit * max(1.0, float(np.max(np.interp(dph, q, 1 / fit, period=2 * np.pi) * drho))); h = even(dh)
+    rho = even_rim(loop, q)      # (laid on the cage rim's own corners, some 20 uneven ones, the eye's outline was a polygon: 'cut in facets', judge 23 Dec)
     rad = e1 * np.cos(q)[:, None] + e2 * np.sin(q)[:, None]; k = 1.0 / (IRIS_OVER * r); tK = np.tan(np.radians(curve)); V, UV, N, F = [], [], [], []
     for t in (1.0,) + DOME_T:
         R = t * IRIS_OVER * rho; z = o['iris_seat'] + h * t ** 2 + rise * r * (1 - t * t); w = np.clip((t - 0.6) / 0.4, 0, 1) ** 2

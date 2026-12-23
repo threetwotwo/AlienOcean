@@ -1328,7 +1328,7 @@ def test_a_styles_eye_has_a_clear_dome_and_no_drawn_highlight():
         assert checks.eye_dome_checks(cage(None), V) == {}
         C = cage(dome); m = C['eyes'][0]['shells']['dome']; clean = np.full((256, 256, 3), 0.05)
         R = checks.eye_dome_checks(C, V, clean); assert R['EY9_pass'], R
-        P = np.array(m['V']); assert len(m['F']) <= 480 and all(np.cross(P[f[1]] - P[f[0]], P[f[2]] - P[f[0]]) @ ax > 0 for f in m['F'])
+        P = np.array(m['V']); assert len(m['F']) <= 720 and all(np.cross(P[f[1]] - P[f[0]], P[f[2]] - P[f[0]]) @ ax > 0 for f in m['F'])      # (720: a rim of 64 corners reads round at arm's length, 40 did not; two eyes are 2 % of the near fish's triangles)
         def planted(k, move):
             D = copy.deepcopy(C); D['eyes'][0]['shells']['dome'][k] = move(np.array(m[k])).tolist(); return checks.eye_dome_checks(D, V, clean)
         drawn = clean.copy(); drawn[110:122, 118:130] = 1.0
