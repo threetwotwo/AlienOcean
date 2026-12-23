@@ -14,6 +14,15 @@ const SLOTS := {"rBC": "T_Rock_Reef_Base_BC.png", "rN": "T_Rock_Reef_Base_N.png"
 	"fA": "T_SandField_A.png", "fB": "T_SandField_B.png", "fC": "T_SandField_C.png", "fD": "T_SandField_D.png",
 	"sandFlow": "T_SandFlow.png"}   # Terrain's flow map (M_Seabed's input, maps_v19): near-bed flow, dune trough, crest; was never ported (29 Nov)
 
+## On a graphics card these lie block compressed, as the rock's and the corals' maps do (DressCell._image_tex; 24 Dec 2026, found by the Unreal to Godot audit): plain
+## they took 486 MB, four bytes a dot, and the sand reads up to 22 of them a pixel. Now about 120 MB, for half a second of loading. Normals keep two channels (the
+## shader rebuilds the third, WS_UNPACKN). KEEP lose too much and stay plain: the sand's fine marks and the field the ripples turn by. AO_TEX_RAW=1 = all plain, as before.
+const KEEP := ["gM", "fC"]
+static func _texture(slot: String, img: Image) -> ImageTexture:
+	if not slot in KEEP and OS.get_environment("AO_TEX_RAW") != "1" and RenderingServer.get_rendering_device() != null:
+		img = img.duplicate(); img.compress(Image.COMPRESS_S3TC, Image.COMPRESS_SOURCE_NORMAL if slot.ends_with("N") else Image.COMPRESS_SOURCE_GENERIC)
+	return ImageTexture.create_from_image(img)
+
 static func lin(hex: String) -> Vector3:
 	var c := Color("#" + hex)
 	return Vector3(pow(c.r, 2.2), pow(c.g, 2.2), pow(c.b, 2.2))   # the Textures rule: pow 2.2 on the bible's sRGB
@@ -56,7 +65,7 @@ static func make_material(dir: String) -> ShaderMaterial:
 		if img == null: push_warning("missing " + SLOTS[slot]); continue
 		if not slot.begins_with("f"): img.generate_mipmaps()
 		imgs[slot] = img
-		m.set_shader_parameter(slot, ImageTexture.create_from_image(img))
+		m.set_shader_parameter(slot, _texture(slot, img))
 	if imgs.has("sandFlow"): m.set_shader_parameter("flow_on", 1.0)
 	for k in [["cSand", "sand"], ["cSandD", "sand_d"], ["cRock", "rock"], ["cCrev", "rock_crev"], ["cTurf", "turf"], ["cCrust", "crust"],
 			["cRubA", "rub_a"], ["cRubB", "rub_b"]]:

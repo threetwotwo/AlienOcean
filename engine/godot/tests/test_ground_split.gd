@@ -3,6 +3,7 @@
 ##   GS2 near pieces lose the rock, far ones the bits and grains too, and the pick follows the eye
 ##   GS3 from three places the picture with the split is the picture without it, dot for dot (1 of 255 where the rounding differs)
 ##   GS4 what is set on the material later reaches its smaller programs
+##   GS5 the ground's pictures lie block compressed on the graphics card, but for the two that would lose too much (WorldTextures.KEEP)
 ##   godot --path . --rendering-driver vulkan --fixed-fps 15 --script res://tests/test_ground_split.gd [-- --fault]     --fault takes every piece for a far one: GS3 must fail
 extends SceneTree
 
@@ -32,6 +33,8 @@ func _go() -> void:
 	for i in 3: await process_frame
 	wr.apply(1.0); wr.env.glow_enabled = false; wr.env.ssil_enabled = false; wr.env.sdfgi_enabled = false; root.use_taa = false; root.use_debanding = false
 	var ground := WorldTextures.make_material("res://assets/world/worldtex"); mat = LayeredFloor.with_lag(ground); var rock := ground.duplicate() as ShaderMaterial; rock.set_shader_parameter("share", 0.5)
+	var plain := WorldTextures.SLOTS.keys().filter(func(k): var t = ground.get_shader_parameter(k); return t != null and t.get_format() in [Image.FORMAT_RGB8, Image.FORMAT_RGBA8])
+	_ok("GS5", plain == WorldTextures.KEEP or OS.get_environment("AO_TEX_RAW") == "1", "the ground's pictures lie packed on the card, but for %s" % [plain])
 	var lagoon := Node3D.new(); root.add_child(lagoon)
 	for j in 6: for i in 3: _piece(lagoon, Vector3(4.0 * i - 4.0, y, 2.0 - 4.0 * j), mat, 0.0 if (i + j) % 2 else 0.012)
 	_piece(lagoon, Vector3(-8, y, -6), mat, 0.0, true); _piece(lagoon, Vector3(8, y, -6), rock)
