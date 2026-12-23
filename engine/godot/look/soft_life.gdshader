@@ -22,6 +22,7 @@ render_mode cull_back, diffuse_lambert, specular_schlick_ggx;
 #include "res://look/port_view.gdshaderinc"
 #include "res://look/caustics.gdshaderinc"
 #include "res://look/water_sway.gdshaderinc"
+#include "res://look/screen_ao.gdshaderinc"
 
 #define MOVERS 64
 uniform vec4 mover_a[MOVERS];         // as in look/ribbon_leaf.gdshaderinc: what swims by, as round cones: front end, radius
@@ -126,7 +127,7 @@ void fragment() {
 	}
 	c *= 1.0 + tone * vec3(0.14, 0.06, -0.04);
 	ALBEDO = c; ROUGHNESS = 0.42; SPECULAR = wet * open_;
-	AO = mix(0.35, 1.0, open_); AO_LIGHT_AFFECT = 0.0;
+	AO = own_shade(mix(0.35, 1.0, open_)); AO_LIGHT_AFFECT = 0.0;
 	float z = max(water_y - wpos.y, 0.0);
 	vec3 nw = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz); float up = 0.5 + 0.5 * nw.y;
 	vec3 bounce = ALBEDO * AO * w_nemo_bounce(z, nw.y); v_fr = vec3(1.0);      // style A's shared sand bounce, as on sand, stone and bodies

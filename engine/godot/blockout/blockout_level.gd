@@ -84,7 +84,7 @@ static func build(parent: Node3D, rec: Dictionary, surface_y: float) -> Dictiona
 	for v in rec.get("visitors", []):
 		var route := PackedVector3Array()
 		for p in v.route: route.append(world(p, surface_y))
-		var n = Visitor.new(); n.species = v.species; n.label = v.label
+		var n = Visitor.new(); n.species = v.species; n.label = v.label; n.scale_k = float(v.get("scale", 1.0))
 		n.doing = v.get("doing", n.doing); n.second = v.get("second", ""); n.rolls = v.get("rolls", false); n.on_way = v.get("on_way", n.on_way)
 		n.brain.setup(route, int(v.station), v.get("params", {}), float(v.get("start_m", 0.0)))
 		parent.add_child(n); out.plugs.append(n)
