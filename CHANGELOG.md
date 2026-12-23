@@ -4,6 +4,11 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Living colour on the reef rock (23 Dec, rock thread)
+- All 22 grown rocks and the arch wear a new coat: rose-cream stone in the sun, plum in the shade, with rose crust, violet crust and olive turf growing against each other in broad patches. At arm's length the stone between the corals was one flat grey-violet. Shape, collision, names and every coral on them are unchanged.
+- The coat map is now `T_<rock>_BC2.png` (supersedes `T_<rock>_BC.png`; dress_cell.gd `COAT`) and holds the final colour, so the level's own tint on grown rock (GROWN_WARM, `coat_gain`) is gone. The arm's-length skin reads a third stronger.
+- tools/reef_rock: a finished rock can be painted again without growing it (`batch.py --stage coat`, `install.py --coat`). The made-against-drawn check judges a grown rock by its coat map.
+
 ## Fins and tail that grow out of the body (23 Dec, fish thread)
 - Fin bases had slipped back since 12 Dec: the style dropped the skin sheath, and a join fix of 22 Dec cancelled the soft foot of 5 Dec. A fin's foot now wears the skin's colour, stripes, silver and gloss, its rays rise out of it (maps.py RAY_RISE), and a side fin's facing starts as the skin's own (export_glb.py foot_normals).
 - The tail stalk keeps its height and closes by thinning (form.py TAIL_END_H, TAIL_W_SOFT); it was pinched to a pointed stump lying on the fin.
