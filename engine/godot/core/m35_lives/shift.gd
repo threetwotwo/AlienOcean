@@ -10,6 +10,7 @@
 extends RefCounted
 
 const Wariness := preload("res://core/m08_wary/wariness.gd")
+const Nature := preload("res://core/m08_wary/nature.gd")
 enum {HANG, DOOR, GO, FEED, BACK}
 const DOING := ["hanging in the dark", "waiting at the door for the dark", "streaming out into the night", "picking food from the night water", "coming home at first light"]
 const DEF := {"n": 120, "gather_lux": 1.2, "go_lux": 0.09, "home_lux": 0.35, "spread": 0.35, "follow": 3.0, "sees_m": 2.6, "slow": 0.25, "cruise": 0.95, "burst": 1.7,
@@ -32,6 +33,7 @@ var last_scared := 0
 var her := Vector3(0, 1e6, 0)
 var her_v := 0.0
 var _hang := PackedVector3Array(); var _door := PackedVector3Array(); var _feed := PackedVector3Array(); var _lane := PackedVector3Array()
+var nature := {}                       # {bold, lively, curious}: one of each per fish (nature.gd)
 var _dare := PackedFloat32Array()      # x its lights: the bold go in more light
 var _i := PackedInt32Array()           # next point of the way
 var _hold := PackedFloat32Array()      # s until it dares again
@@ -51,9 +53,9 @@ func setup(place: Dictionary, seed_: int, params := {}) -> void:
 	for w in place.way: way.append(w[0]); wide.append(float(w[1]))
 	for a in [pos, vel, _hang, _door, _feed, _lane, _push]: a.resize(n)
 	for a in [_dare, _hold, _fast, _ph, lag, _stir, _wary]: a.resize(n)
-	state.resize(n); _i.resize(n)
+	state.resize(n); _i.resize(n); nature = Nature.group(seed_, n, p.get("named", {}))
 	for i in n:
-		_dare[i] = exp(_rng.randfn(0.0, float(p.spread))); _ph[i] = _rng.randf() * TAU
+		_dare[i] = exp(Nature.far_out(nature.bold[i]) * float(p.spread)); _ph[i] = _rng.randf() * TAU
 		_lane[i] = _ball(1.0); _hang[i] = place.hang[0] + _ball(1.0) * (place.hang[1] as Vector3); _door[i] = way[0] + _ball(1.0) * wide[0] * Vector3(1.0, 0.75, 1.0)
 		_feed[i] = place.feed[_rng.randi() % place.feed.size()] + _ball(1.0) * Vector3(1.6, 0.5, 1.6)
 		pos[i] = _hang[i]; state[i] = HANG; lag[i] = BEAT * (i % 4) / 4.0
@@ -107,7 +109,7 @@ func _think(dt: float, sky: float) -> void:
 		var h := me.distance_to(her); near = minf(near, h)
 		if h < room:
 			push += (me - her) / maxf(h, 0.05) * 3.0 * (1.0 - h / room) + Vector3.UP * 0.2      # it bends round her
-			if h < reach and fast and s != HANG:
+			if fast and s != HANG and h < reach * Nature.mine(trust, p.trust_k, nature.bold[i], nature.curious[i]):
 				if _hold[i] <= 0.0: scared.append(i)
 				else: _hold[i] = maxf(_hold[i], float(p.hold_s[0]) * (1.0 + float(p.again) * _wary[i]))      # she is still at it: the wait begins again
 		_push[i] = push
@@ -130,7 +132,7 @@ func _think(dt: float, sky: float) -> void:
 	trust = Wariness.company(trust, near, her_v, float(last_scared) / n, dt, p)
 
 func _frighten(i: int, k: float) -> void:
-	_hold[i] = _rng.randf_range(p.hold_s[0], p.hold_s[1]) * k * lerpf(1.0, 0.5, trust) * (1.0 + float(p.again) * _wary[i]); _wary[i] = minf(2.0, _wary[i] + k); _fast[i] = 1.2; last_scared += 1
+	_hold[i] = _rng.randf_range(p.hold_s[0], p.hold_s[1]) * Nature.rest_k(nature.lively[i]) * k * lerpf(1.0, 0.5, trust) * (1.0 + float(p.again) * _wary[i]); _wary[i] = minf(2.0, _wary[i] + k); _fast[i] = 1.2; last_scared += 1
 	if state[i] == GO and _i[i] < way.size() - 1 or state[i] == DOOR: state[i] = DOOR      # back into the shade
 
 func _swim(i: int, dt: float) -> void:
@@ -143,7 +145,7 @@ func _swim(i: int, dt: float) -> void:
 		DOOR:
 			goal = _door[i] + sway * 1.6; v = 0.45      # restless
 		GO, BACK:
-			var k := _i[i]; goal = way[k] + _lane[i] * wide[k] * FLAT; v = float(p.cruise)
+			var k := _i[i]; goal = way[k] + _lane[i] * wide[k] * FLAT; v = float(p.cruise) * Nature.pace_k(nature.lively[i])
 			if me.distance_to(goal) < 0.7:
 				if s == GO:
 					if k + 1 < way.size(): _i[i] = k + 1

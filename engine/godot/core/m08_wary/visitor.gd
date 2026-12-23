@@ -6,6 +6,7 @@
 extends RefCounted
 
 const Wariness := preload("res://core/m08_wary/wariness.gd")
+const Nature := preload("res://core/m08_wary/nature.gd")
 enum { AWAY, ARRIVE, STAY, LEAVE }
 const NAMES := ["away", "arriving", "cleaned", "leaving"]
 const VISITOR := {"fid_m": 5.0, "trust_k": 0.25, "trust_s": 22.0, "notice_m": 16.0,
@@ -38,6 +39,7 @@ var t := 0.0
 
 func setup(route: PackedVector3Array, station_i: int, params := {}, start_s := 0.0) -> void:
 	p = Wariness.DEFAULTS.duplicate(); p.merge(VISITOR, true); p.merge(params, true)
+	if p.has("who"): Nature.shape(p, Nature.Individual.temper(int(p.who), p))      # which turtle it is; without a number, the ordinary one
 	pts = PackedVector3Array()
 	var acc := 0.0
 	var last := route[0]; pts.append(last)
