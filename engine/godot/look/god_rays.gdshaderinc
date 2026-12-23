@@ -32,6 +32,9 @@
 #endif
 #define GOD_SUN(e) (water_sun_org.w > 0.0 ? sun_places(e) / water_sun_org.w : 1.0)
 global uniform float god_wide;
+// god_haze: an even haze in all water the sun reaches, as a share of a full beam (a level's "sun": {"haze"}, adapters/godot/sun_map.gd): it stands still while the
+// beams pass, and behind rock there is none. An art gain, 0 = none
+global uniform float god_haze;
 const float OPEN_VIS_M = 45.0;     // clear tropical ocean: ~3 / (beam attenuation 0.07 /m)
 float god_vis_m() { return mix(15.0, OPEN_VIS_M, smoothstep(8.0, 20.0, water_eye_floor)); }   // 15 = GOD_VIS below
 
@@ -163,9 +166,12 @@ float god_acc(vec3 cam, vec3 dir, float len_m, float j) {
 		float near_k = clamp(d / CAUS_D0, 0.0, 1.0) * clamp(1.5 - s * 0.02, 0.0, 1.0), lit = GOD_LIT(q);
 		c = mix(1.0, c, near_k);
 		float sm = GOD_SUN(eg), add = lit * c * sm - 1.0;
-		// 0.6.0 the bright places' own beams (GOD_SUN over 1), from the surface down to what they light. The gain lifts the beams alone: the shade
-		// behind rock keeps its own weight. Not the beam the eye itself swims in: that is a veil, not a shaft
-		if (wide_k > 0.0 && wdp < 1.0) add += wide_k * (1.0 - wdp) * smoothstep(0.3, 2.5, s) * lit * max(sm - 1.0, 0.0);
+		// 0.6.0 the bright places' own beams (GOD_SUN), from the surface down to what they light. The gain lifts the beams alone: the shade
+		// behind rock keeps its own weight. Not the beam the eye itself swims in: that is a veil, not a shaft.
+		// 0.7.0 (22 Dec, the lead: "open water behind the fish goes from 46 to 58 L* within seconds"): the light a wave gathers into a beam is
+		// missing beside it, so beams and gaps both count and the water as a whole gets no lighter (tests/test_sun_map.gd U5). Until now only what
+		// lay above plain sun counted: every passing wave lit the whole water. What a level needs of that light it asks for as god_haze
+		if (wide_k > 0.0 && wdp < 1.0) add += wide_k * (1.0 - wdp) * smoothstep(0.3, 2.5, s) * lit * (sm - 1.0 + god_haze);
 		add *= mix(smoothstep(1.5, 6.0, s), 1.0, wopen);      // in the lagoon no shaft stands between the eye and what is near (22 Dec, critics: a pale column in front of a ledge)
 		acc += exp(-a * s) * w_s * add;                       // v3: the map's average is 1; form = 1 (NEW_FORM)
 	}
