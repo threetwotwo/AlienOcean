@@ -296,6 +296,11 @@ def fold_of(k, V, S_=None):
     if d is None: return None
     if S_ is None: i = np.argmin(((np.asarray(V, float)[:, None] - np.asarray(C['fins'][k]['V'], float)[None]) ** 2).sum(-1), 1); return d['hinge'][i], d['turn'][i]
     return S_ @ d['hinge'], S_ @ d['turn']
+FAR_STEP = 10.0      # DEFAULT (m): a far level is one mesh, its fins have no names: a hinge's x there carries its drive too, FAR_STEP x (channel + 1) further on
+def mark_fold(lo, of):
+    k = next((k for k, o in fin_cards.items() if o is of), None); l = lo.data.uv_layers.get('FinHinge')
+    if k in FOLDS and l:
+        uv = np.zeros(len(lo.data.loops) * 2, np.float32); l.data.foreach_get('uv', uv); uv[::2] += FAR_STEP * (FOLDS[k]['channel'] + 1); l.data.foreach_set('uv', uv)
 fin_obs = {}
 FOOT_TURN = 0.4      # DEFAULT, ESTIMATE: a side fin's facing leaves the body's own over this share of its rays
 
@@ -496,6 +501,7 @@ def head_frames(name):
 for _n in HC.CLIPS:
     rigging.key_clip(rig, _n, head_frames(_n), FPS); SW['extras']['clips'][_n] = dict(seconds=round(HC.length(_n), 5), loop=False)
 SW['extras']['fin_fold'] = {k_: dict(channel=d_['channel'], way=d_['way'], room_deg=[round(v_, 1) for v_ in d_['room']], **({'seam_m': [round(v_ * S, 6) for v_ in d_['seam']]} if 'seam' in d_ else {}), **({'middle_m': round(d_['middle'] * S, 6)} if 'middle' in d_ else {})) for k_, d_ in FOLDS.items()}      # what the game's fold_pose needs beside each point's own hinge and turn
+if SW['extras']['fin_fold']: SW['extras']['fin_fold']['far_step_m'] = FAR_STEP
 SW['extras']['head_motion'] = HC.extras(REC, BL, HEAD_FAR, S)
 SW['extras']['clips']['gape']['peak_deg'] = GAPE_CLIP; SW['extras']['clips']['flare']['peak_deg'] = FLARE_CLIP
 SW['extras']['clips']['gape']['peak_rule'] = SW['extras']['clips']['flare']['peak_rule'] = 'min(real angle, SR1_safe): the clip never opens past the clean stress-test range'
@@ -628,7 +634,7 @@ for lod, ratio, budget in [(c['lod'], 0.4 if c['lod'] == 1 else 0.14, c['tris'])
     for attempt in range(LOD_TRIES):
         obs = []
         for o in [CLOSED] + list(fin_cards.values()):
-            lo, nt = LODS.simplify(o, ratio if o is CLOSED else max(ratio * 1.6, 0.3 * min(1.0, ratio / 0.14)), f'{o.name}_LOD{lod}', error=0.02 * 2 ** (lod - 1), lock=CREASES_C if (o is CLOSED and lod == 1) else (), closed=o is CLOSED); lo.hide_render = True; obs.append(lo)
+            lo, nt = LODS.simplify(o, ratio if o is CLOSED else max(ratio * 1.6, 0.3 * min(1.0, ratio / 0.14)), f'{o.name}_LOD{lod}', error=0.02 * 2 ** (lod - 1), lock=CREASES_C if (o is CLOSED and lod == 1) else (), closed=o is CLOSED); lo.hide_render = True; mark_fold(lo, o); obs.append(lo)
         got = tris_of(obs)
         # inside its count, and not so far under it that the step from the level before passes EX7's 6 x
         if (got <= budget and (got >= LOD_FLOOR * budget or ratio >= 1.0)) or attempt == LOD_TRIES - 1: break

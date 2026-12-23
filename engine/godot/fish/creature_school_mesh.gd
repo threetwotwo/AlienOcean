@@ -273,13 +273,19 @@ static func _fan_weights(nd: MeshInstance3D, arr: Array, c2: PackedByteArray) ->
 ## Where a spiny and a soft back fin meet at one ray (seam_m), the last web of the spiny part goes over from the one drive to the other.
 static func _fold_weights(nd: MeshInstance3D, arr: Array, c3: PackedByteArray, folds: Dictionary, bl: float) -> void:
 	var n: int = arr[Mesh.ARRAY_VERTEX].size(); var a := c3.size(); c3.resize(a + 8 * n); var uv2 = arr[Mesh.ARRAY_TEX_UV2]; var cs = arr[Mesh.ARRAY_COLOR]
-	var nm := String(nd.name); var f: Dictionary = folds.get(nm.substr(nm.find("_") + 1), {})
-	if f.is_empty() or uv2 == null or cs == null or bl <= 0.0: return
-	var ch := float(f.channel); var seam: Array = f.get("seam_m", []); var mid := float(f.get("middle_m", 0.0))
+	var nm := String(nd.name); var f: Dictionary = folds.get(nm.substr(nm.find("_") + 1), {}); var step := float(folds.get("far_step_m", 0.0))
+	if uv2 == null or cs == null or bl <= 0.0 or (f.is_empty() and step <= 0.0): return
+	var by := []; by.resize(4)      # (a far level is one mesh, its fins have no names: each hinge says itself whose it is, far_step_m x (channel + 1) further on)
+	for key in folds: if folds[key] is Dictionary: by[int(folds[key].channel)] = folds[key]
 	for k in n:
-		var h: Vector2 = uv2[k]; var turn: float = (1.0 - cs[k].a) * PI * float(f.way) * (-signf(h.y - mid) if ch > 2.5 else 1.0); var c := ch
-		if seam.size() == 2: c = smoothstep(0.0, 1.0, 1.0 - (float(seam[0]) - h.x) / float(seam[1]))
-		c3.encode_half(a + 8 * k, 0.5 - h.x / bl); c3.encode_half(a + 8 * k + 2, h.y / bl); c3.encode_half(a + 8 * k + 4, -turn); c3.encode_half(a + 8 * k + 6, c)      # (the fish is turned about: its snout points to +x here)
+		var h: Vector2 = uv2[k]; var g := f
+		if f.is_empty():
+			var at := int(h.x / step) - 1
+			if at < 0 or at > 3 or by[at] == null: continue
+			g = by[at]; h.x -= step * (at + 1)
+		var ch := float(g.channel); var seam: Array = g.get("seam_m", []); var turn: float = (1.0 - cs[k].a) * PI * float(g.way) * (-signf(h.y - float(g.get("middle_m", 0.0))) if ch > 2.5 else 1.0)
+		if seam.size() == 2: ch = smoothstep(0.0, 1.0, 1.0 - (float(seam[0]) - h.x) / float(seam[1]))
+		c3.encode_half(a + 8 * k, 0.5 - h.x / bl); c3.encode_half(a + 8 * k + 2, h.y / bl); c3.encode_half(a + 8 * k + 4, -turn); c3.encode_half(a + 8 * k + 6, ch)      # (the fish is turned about: its snout points to +x here)
 
 ## Which of `names` each bone the skin binds is (-1 = none of them).
 static func _slots(nd: MeshInstance3D, names: Dictionary) -> PackedInt32Array:

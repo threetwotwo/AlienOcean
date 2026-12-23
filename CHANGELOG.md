@@ -4,6 +4,14 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Fins stand in flesh, and rise and fold (23 Dec, fish thread; Gary: "Fins need their bases too. Has the muscle layer been implanted", "Proper deformation")
+- The foot of a back or belly fin (`cage/fin_foot.py`): the skin climbs on both sides of the rays, a sixth of the soft rays high and lower on the spines, a low rib to each ray, each ray coming up out of it little by little. It wears the scales and stripes of the back it was lifted from (`near_fins.root_skin`) and rolls along when a ray leans. Two back fins on one line share one foot. Advisor's fin base answer of 21 Nov, never built until now.
+- Every ray folds on its own hinge, a little under the skin (`cage/fin_fold.py`): spines all the way down, soft rays three quarters, the tail closing. How far each ray may go is measured on the fish. In the game (`head_motion.gd` a fifth set of rows, `creature_school.gdshader fold_pose`, all levels): half down at a cruise, up when the fish hangs or turns, flat in a fright. `head.unpaired(i, spiny, soft, belly, tail, for_s)` lets a mood hold them. Extras `swim.fin_fold`, hinge in TEXCOORD_1, turn in COLOR_0's alpha.
+- A back or belly fin no longer roots on the tail's stalk (`fins.BARE_STALK`): the angelfish's last five rays stood in its tail and hung loose behind it.
+- The near level's skin lies on the form everywhere (`cage/near.py`): a thin fish's sharp nape was rounded off by the splitting more than one step could bring back, and then left there (angelfish, 2 % of its length under the back fin). NL1 counts single points now, not only the 95th percentile.
+- The loop round the eye keeps clear of the patch border (`cage/eye.untangled`): the trevally's skin crossed itself in front of the eye in 3 places, now none.
+- Tests: `test_fin_bases.py`; engine check S41.
+
 ## A cheek with bones, fins grown out of the scales, a friendlier clownfish (23 Dec, fish thread)
 - The cheek (`coat/skin.py _edges, bare_rim, margins`; `form.PREOP_STEP` 0.55 to 0.75): the preopercle's edge is a thin pale line with its shade behind it, as on a bluestripe snapper in the hand; the skin along both free edges has no scales (the gill cover's soft membrane, the preopercle's flange). Before, scales ran straight over the preopercle and it could not be seen in the game.
 - A species' own notch in the preopercle: `record.skeleton.gills.preopercle_notch` (at, depth, width; `form.notched`). The bluestripe snapper has one (Iwatsuki, Fishes of Andaman Sea).
