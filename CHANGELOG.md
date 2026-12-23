@@ -4,6 +4,10 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Lagoon floor: a stone of its own under each pillar coral (23 Dec, floor thread)
+- The three new pillar corals left of the arch stand on three grown stones instead of the spires' single knoll. Wide corals share no stone, and a stone's top follows its coral's foot (tools/floor/coral_base.py 0.4.0, low_heads.py 0.3.0).
+- Supersedes: store lagoon_floor/v098_l051_lowered.
+
 ## Pillar corals that read as a coral castle (23 Dec, hero corals thread)
 - hero_pillar.py 0.2.0: three pillars grown from one crust each (1.3, 0.95 and 0.6 m above the sand): columns joined low down, each ending at its own height, each a bundle of short round lobes with staggered ends. Bare columns read as fingers or toes, whether capped, fluted or lobed at the end.
 - hero_export.py 0.2.0 and hero_far.py 0.4.0 take `pillar_`: checks for lobes, stance and stepped tops, and four far levels cut from the solid.
