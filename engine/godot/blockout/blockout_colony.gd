@@ -20,6 +20,7 @@ var label := "Garden eels"
 var size := 0.7                          # m: how far an eel stands out of the sand / how high the fish hang over their coral
 var cover := PackedVector3Array()        # where each one hides (fish: a point inside the coral)
 var doing := "feeding"
+var tint := []                           # glow: [r, g, b] of all its points, so that one door is told from another (0.05 at most: brighter reads white); [] = blue with some green
 var second := ""                         # what it does once it knows her; "" = nothing more to see
 const BOND := 0.6
 const DRAW_FULL := 22.0                  # m from its edge: beyond this it is drawn 15 times a second
@@ -45,7 +46,7 @@ var _ph := PackedFloat32Array()
 func setup(k: String, homes: PackedVector3Array, covers: PackedVector3Array, seed_: int, opts := {}) -> void:
 	kind = k; cover = covers
 	species = opts.get("species", species); label = opts.get("label", label); size = float(opts.get("size", size))
-	flow = opts.get("flow", flow); doing = opts.get("doing", doing); second = opts.get("second", second)
+	tint = opts.get("tint", tint); flow = opts.get("flow", flow); doing = opts.get("doing", doing); second = opts.get("second", second)
 	dim = float(opts.get("dim", dim)); late = float(opts.get("late", late)); throw = float(opts.get("throw", throw))
 	sim.setup(homes, seed_, opts.get("params", {}))
 	var r := RandomNumberGenerator.new(); r.seed = seed_ + 7
@@ -60,6 +61,7 @@ func _ready() -> void:
 	_mm = MultiMesh.new(); _mm.transform_format = MultiMesh.TRANSFORM_3D
 	_mm.mesh = _eel_mesh() if kind == "eel" else _shark_mesh() if kind == "rest" else _dot_mesh() if kind == "glow" else _fish_mesh()
 	if kind == "glow": mat.shader = preload("res://blockout/blockout_glow.gdshader"); _mm.use_custom_data = true
+	if tint.size() == 3: mat.set_shader_parameter("cool", Color(tint[0], tint[1], tint[2])); mat.set_shader_parameter("warm", Color(tint[0], tint[1], tint[2]))
 	_mm.instance_count = sim.n
 	var mi := MultiMeshInstance3D.new(); mi.multimesh = _mm; mi.material_override = mat; mi.top_level = true
 	var box := AABB(sim.home[0], Vector3.ZERO)
