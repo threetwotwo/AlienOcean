@@ -1,0 +1,5 @@
+# Grey hatch (24 Dec 2026): the clownfish family's evening, and the night their eggs hatch
+The four fish of `sandboxes/grey_family` on the eighth evening of their eggs. An hour is a minute: sunset about half a minute in, dark after a good minute, the hatching at about 2:20. The smallest goes to bed first, mother last; father spends most of the night at the eggs, mother takes a turn; then both fan and 420 young go up toward the moon.
+Play: scene `grey_hatch.tscn`. Come slowly, hang still a metre off, raise the camera. If you rush them it stops, and goes on about a quarter of a minute later.
+Code: night, care and hatching in `core/m35_lives/family.gd`; eggs and young in `blockout/blockout_hatch.gd` with `young_rise.gdshader`; record key `family.eggs_days`. Test: `tests/run_grey_hatch.sh` (PASS.md, E1 to E5), `GAME=1` adds the visits (E6, E7); E8 = `tests/run_grey_family.sh`.
+**Open (24 Dec):** not yet looked at in a rendered picture at night: the young, the eggs and the moonlight on them. Not in the registry, no `run_grey_hatch.command` yet.
