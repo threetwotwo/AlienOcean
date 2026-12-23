@@ -20,7 +20,7 @@
 #              depth pre-pass without materials, simple far fish, coarser sand, the water in smaller programs, block compressed textures; and what the water's veil costs. On Vulkan, so each drawing pass has its own GPU time
 #   modes      (only when named; third session) other enlargers and picture sizes beside today's FSR 1 + TAA at 0.42: time and a picture of each
 #   film       (only when named; third session) the same enlargers and sizes filmed in motion (tools/clean_film.sh), about 1 GB of pictures
-#   swim_slots (only when named; third session) the swim again with the corals' buffers as before 23 Dec (AO_REEF_STILL=0): what does their smoothing cost?
+#   swim_slots (only when named; third session) the swim again as before 23 Dec: the corals' buffers not made anew (AO_REEF_STILL=0: does their smoothing cost time?), the camera on the game's 60 steps (AO_VIEW_SMOOTH=0: how uneven was the motion?)
 # Usage: GODOT=.../Godot.app/Contents/MacOS/Godot tools/perf_runner/mac_session.sh OUT [step ...]     GARDEN=dir with the garden's files
 #   DRY=1 only says what would run; WINDOWED=1 (rehearsal in the cloud) small windows, two views, short timings
 # A step that fails is named at the end; the others still run. A step already done in OUT (OUT/<step>/DONE) is skipped: run it again to go on.
@@ -50,7 +50,7 @@ grain() { AO_PRESET=quality OUT="$D" bash tools/perf_runner/run_perf.sh --statio
 cuts() { AO_PRESET=quality OUT="$D" DRIVER=${DRIVER-vulkan} bash tools/perf_runner/run_perf.sh --stations $ST --only $O3 --ab-rounds 3 "${T[@]}" --toggles sand_bake,ground_split,sun_once,ao_own_normal,fish_far,sand_coarse,water_small,tex_packed,eye_veil; }
 modes() { AO_PRESET=quality OUT="$D" bash tools/perf_runner/run_perf.sh --stations $ST --only $O3 --no-toggles "${T[@]}" --modes $MODES; }
 film() { WINDOWED=$W AO_TIMEOUT=2400 bash tools/clean_film.sh "$D"; }
-swim_slots() { SWIM_ENV=AO_REEF_STILL=0 OUT="$D" bash tools/perf_runner/run_free_swim.sh quality $SHORT $([ "$W" = 1 ] && echo --windowed --warmup-s 1); [ -f "$D/quality/free_swim.json" ]; }
+swim_slots() { SWIM_ENV="AO_REEF_STILL=0 AO_VIEW_SMOOTH=0" OUT="$D" bash tools/perf_runner/run_free_swim.sh quality $SHORT $([ "$W" = 1 ] && echo --windowed --warmup-s 1); [ -f "$D/quality/free_swim.json" ]; }
 passes() { AO_PRESET=quality OUT="$D" DRIVER=vulkan bash tools/perf_runner/run_perf.sh --stations $ST --no-toggles --only start,keyframe_view,garden_close,open_ocean_level "${T[@]}"; }
 garden() {
   [ -n "$GARDEN" ] && [ -f "$GARDEN/pack/scene.json" ] || { echo "no garden files"; return 1; }
