@@ -4,6 +4,12 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Corals keep their smoothing while she swims (23 Dec, "Make the moving picture clean")
+- Gary: "I still see lots of artifacts in game". One root: the smoothing (TAA) asks where each thing was a frame ago, and Godot keeps that by an instance's place in its MultiMesh. A reef pick packs the corals in view to the front, so places change hands though no coral moves, and every packed coral seemed to jump: while swimming, at every fine pick (each 6 cm), the reef lost its smoothing and smeared.
+- world_dress/reef_cell.gd `_send`: a pick is sent as a fresh buffer, which has no past, so still corals stand still. Same picks, same picture. AO_REEF_STILL=0 = as before. The fish had the same fault (60 fps thread, school_node.gd).
+- tests/test_still_corals.gd (nightly): 600 bars packed anew every frame differ from the still picture by 0.6 of 255, by 4.6 when sent as before (planted fault).
+- tools/clean_film.gd, clean_film.sh, clean_measure.py: one swim filmed with many smoothing and enlarging settings at the real window size, beside the true picture; runs in the cloud and on the Mac.
+
 ## The water's mirror costs a fraction, and each fish is drawn once (23 Dec, 60 fps thread)
 - Found on the Mac (second session, key view 94 and 60 ms in turn): since 22 Dec the mirror under the surface (adapters/godot/sea_mirror.gd) drew the reef a second time every second frame, 1.1 to 1.5 M triangles into 0.3 M pixels, nearly as many as the eye's own view. The turns are stutter that a mean hides.
 - Lever `mirror_light` (AO_MIRROR_LIGHT=0 = as on 22 Dec): the mirror sees each coral two levels coarser, at the same place and in the same colours (`ReefCell.MIRROR_DOWN`); a mesh may be off by 3 of its pixels; nothing beyond 40 m, where the water hides it; not the leaves that only the soft shadows' map needs; the seagrass thinned as if twice as far off (`GrassField.MIRROR_FAR`); no small shells. Key view: 1.06 to 0.35 M triangles; a metre from a school: 1.19 to 0.29 M. The corals' shadows, the sand's brightness and what swims stay in it. `tools/perf_runner/mirror_census.gd` counts it part by part.

@@ -1,19 +1,25 @@
 extends "res://tools/coherence_shots.gd"
 ## Clean film 0.1.0 (23 Dec 2026, thread "Make the moving picture clean"): what the smoothing and the enlarging do to a MOVING picture, at the
 ## real window size. One load, many settings, the same metres swum with each. For every setting in AO_CLEAN:
-##   swim   the world is held and the lens swims AO_CLEAN_STEPS steps (30 a second, 0.8 m/s, turning 8 degrees a second); the last 4 are saved.
-##          The last pose is the same for all, so <name>_swim_3.png can be laid over the true picture.
+##   swim   the world is held and the lens swims AO_CLEAN_STEPS steps (30 a second, 0.8 m/s, turning 8 degrees a second); the last AO_CLEAN_KEEP (4) are saved.
+##          The last pose is the same for all, so the last <name>_swim_*.png can be laid over the true picture.
 ##   still  the lens stands: 6 frames in a row. What changes between them is shimmer.
-##   run    the lens stands and the world runs (fish, sea, grass): the last 4 of AO_CLEAN_STEPS frames.
+##   run    the lens stands and the world runs (fish, sea, grass): the last AO_CLEAN_KEEP of AO_CLEAN_STEPS frames.
 ## and once truth.png: the last pose at full size, no enlarging, TAA settled for AO_CLEAN_TRUTH frames (0 = none).
 ## AO_CLEAN="name=mode:scale[:still0],..."  mode fsr1 | fsr2 | metalfx | none; still0 = the reef sends its picks as before 23 Dec
-## Run as coherence_shots.gd (same arguments and settings), with --script res://tools/clean_film.gd --fixed-fps 30, AO_COH_ROAM_KEEP=key.
+## Run as coherence_shots.gd (same arguments and settings), with --script res://tools/clean_film.gd --fixed-fps 30, AO_CLEAN_VIEW=key; on a Mac tools/clean_film.sh does it all
+## (full screen: the game's own size; Metal has the metalfx mode, the cloud does not).
 ## Measured by tools/clean_measure.py.
 
 const MODES := {"fsr1": Viewport.SCALING_3D_MODE_FSR, "fsr2": Viewport.SCALING_3D_MODE_FSR2, "metalfx": Viewport.SCALING_3D_MODE_METALFX_TEMPORAL, "none": Viewport.SCALING_3D_MODE_BILINEAR}
 var steps := int(OS.get_environment("AO_CLEAN_STEPS")) if OS.get_environment("AO_CLEAN_STEPS") != "" else 16
+var keep := int(OS.get_environment("AO_CLEAN_KEEP")) if OS.get_environment("AO_CLEAN_KEEP") != "" else 4
 var log_ := {}
 var from := Transform3D.IDENTITY
+
+func _wait_ready() -> void:      # the run-up at the size the game draws too (at full size it took the cloud 20 minutes)
+	await super._wait_ready()
+	_set_mode("fsr1", 0.42)
 
 func _next_view() -> void:
 	stage = ""; _all()
@@ -37,26 +43,34 @@ func _shot(name_: String) -> void:
 	root.get_texture().get_image().save_png(out.path_join(name_ + ".png"))
 
 func _all() -> void:
-	var v: Array = views[0]
+	if OS.get_environment("AO_CLEAN_FULL") == "1":
+		root.mode = Window.MODE_FULLSCREEN
+		for i in 60: await process_frame
+	out_size = root.size
+	var name0 := OS.get_environment("AO_CLEAN_VIEW") if OS.get_environment("AO_CLEAN_VIEW") != "" else "key"
+	var found := views.filter(func(w): return w[0] == name0 and w[1] == "fixed")
+	if found.is_empty(): push_error("clean_film: no fixed view called " + name0); quit(1); return
+	var v: Array = found[0]
 	g.mounts.set_mount("camera", false); g.girl.visible = false
 	g.cam.fov = v[4]; g.world_root.set_fov(v[4]); g.cam.global_position = v[2]; g.cam.look_at(v[3], Vector3.UP)
 	from = g.cam.global_transform
 	_world(false)
+	_set_mode("fsr1", 0.42)      # settle at the size the game draws, not at full size
 	for i in settle: await process_frame
 	for part in OS.get_environment("AO_CLEAN").split(",", false):
 		var name_ := part.get_slice("=", 0); var f := part.get_slice("=", 1).split(":"); var t := Time.get_ticks_msec()
 		_set_mode(f[0], float(f[1])); ReefCell.still = not "still0" in f
 		for i in steps:
 			_pose(i); await process_frame
-			if i >= steps - 4: await _shot("%s_swim_%d" % [name_, i - steps + 4])
+			if i >= steps - keep: await _shot("%s_swim_%02d" % [name_, i - steps + keep])
 		for i in 8: await process_frame
-		for i in 6: await process_frame; await _shot("%s_still_%d" % [name_, i])
+		for i in 6: await process_frame; await _shot("%s_still_%02d" % [name_, i])
 		_world(true)
 		for i in steps:
 			await process_frame
-			if i >= steps - 4: await _shot("%s_run_%d" % [name_, i - steps + 4])
+			if i >= steps - keep: await _shot("%s_run_%02d" % [name_, i - steps + keep])
 		_world(false)
-		log_[name_] = {"mode": f[0], "scale": float(f[1]), "size": [root.size.x, root.size.y], "still": ReefCell.still}
+		log_[name_] = {"mode": f[0], "scale": float(f[1]), "size": [root.size.x, root.size.y], "mode_used": root.scaling_3d_mode, "still": ReefCell.still}
 		print("CLEAN %s done in %.0f s" % [name_, (Time.get_ticks_msec() - t) / 1000.0])
 		var jf := FileAccess.open(out.path_join("clean.json"), FileAccess.WRITE); jf.store_string(JSON.stringify(log_, " ")); jf.close()
 	var n := int(OS.get_environment("AO_CLEAN_TRUTH")) if OS.get_environment("AO_CLEAN_TRUTH") != "" else 16
