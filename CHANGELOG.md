@@ -9,6 +9,7 @@ day the milestone was reached.
   night 23 to 33 % of the picture lay in flat plates of one single level (13 pixels and more) with hard edges between them, now none, at full size and enlarged from .67 (FSR 1). By day the steps are 2 to 3 pixels and one level high:
   no difference to see. project.godot `rendering/anti_aliasing/quality/use_debanding`. Test tests/test_smooth_steps.gd (--fault = without).
 - tools/look_box.gd: SCALE=.67 draws smaller and enlarges, CAMS=lens puts the eye 1 cm over the still level, in and out of the waves. Lever `deband` (tools/water_levers.gd).
+  CAMS=row measures what the water leaves of a thing's contrast from 2 to 32 m away (KEPT): 53 % at 9 m, 39 at 13, 25 at 18 in the garden's light; so far forms sink into the blue by standing at 13 m and more, not by a setting.
 
 ## The garden lies towards the sun, and corals light themselves (23 Dec, "Perfect the lagoon water and light")
 - Blind round 13 (both judges for Godot) asked for the left reef's shade to come up to clean pastels, with the sun still felt. Two roots:
