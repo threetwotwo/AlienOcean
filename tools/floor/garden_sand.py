@@ -6,6 +6,7 @@ read as "smooth and nearly white" (blind judges, 23 Dec). This lays a graded gri
 outside it, with tools/floor/ripples.py on top, washed out against the stones.
 
   python3 tools/floor/garden_sand.py <pack dir> <out.glb> [--height .075] [--wave .42] [--swell .82,.57]
+--ledge: the ground of the calm garden instead (garden_ledge.py): the lane tips over a ledge into the blue; needs no sand in the pack.
 """
 import argparse, json, os
 import numpy as np, trimesh
@@ -17,12 +18,19 @@ ap = argparse.ArgumentParser(); ap.add_argument('pack'); ap.add_argument('out')
 ap.add_argument('--height', type=float, default=.075); ap.add_argument('--wave', type=float, default=.42); ap.add_argument('--seed', type=int, default=1)
 ap.add_argument('--swell', default='.82,.57'); ap.add_argument('--cell', type=float, default=.03)
 ap.add_argument('--lag', type=float, default=0., help='most of the ground that coarse shell sand covers in a hollow (0 = none; the stage then needs SAND=lag)')
-a = ap.parse_args()
+ap.add_argument('--ledge', action='store_true', help='the ground of the calm garden, from its formula'); a = ap.parse_args()
 sc = json.load(open(os.path.join(a.pack, 'scene.json')))
-old = trimesh.load(os.path.join(a.pack, 'mesh/sand.glb'), force='mesh', process=False)
-V = np.c_[old.vertices[:, 0], -old.vertices[:, 2], old.vertices[:, 1]]                 # picture frame: x right, y away, z up
-C = np.asarray(old.visual.vertex_colors)[:, :3] / 255.0
-lo, hi = V.min(0), V.max(0)
+if a.ledge:
+    import garden_ledge as GL
+    from scipy.interpolate import RegularGridInterpolator
+    lo, hi = np.array([-30., -28.5]), np.array([30., 31.5]); gxs, gys, gz = GL.ground(lo, hi); laid = RegularGridInterpolator((gys, gxs), gz, bounds_error=False, fill_value=None)
+    base = foot = lambda Q: laid(Q[:, ::-1]); paint = lambda Q: np.tile(np.array([.835, .651, .361]), (len(Q), 1)); LANE = 8.0      # #ecd3a2, linear
+else:
+    old = trimesh.load(os.path.join(a.pack, 'mesh/sand.glb'), force='mesh', process=False)
+    V = np.c_[old.vertices[:, 0], -old.vertices[:, 2], old.vertices[:, 1]]                 # picture frame: x right, y away, z up
+    C = np.asarray(old.visual.vertex_colors)[:, :3] / 255.0
+    lo, hi = V.min(0), V.max(0); lin, nst, dye = LinearNDInterpolator(V[:, :2], V[:, 2]), NearestNDInterpolator(V[:, :2], V[:, 2]), NearestNDInterpolator(V[:, :2], C)
+    base = lambda Q: np.where(np.isnan(lin(Q)), nst(Q), lin(Q)); foot = nst; paint = dye; LANE = 6.5
 
 
 def axis(lo, hi, a0, a1, cell, grow=1.12):
@@ -36,10 +44,9 @@ def axis(lo, hi, a0, a1, cell, grow=1.12):
     return np.unique(np.concatenate(out))
 
 
-gx, gy = axis(lo[0], hi[0], -2.6, 2.6, a.cell), axis(lo[1], hi[1], -0.4, 6.5, a.cell, 1.08)
+gx, gy = axis(lo[0], hi[0], -2.6, 2.6, a.cell), axis(lo[1], hi[1], -0.4, LANE, a.cell, 1.08)
 X, Y = np.meshgrid(gx, gy); P = np.c_[X.ravel(), Y.ravel()]
-z = LinearNDInterpolator(V[:, :2], V[:, 2])(P); bad = np.isnan(z); z[bad] = NearestNDInterpolator(V[:, :2], V[:, 2])(P[bad])
-col = NearestNDInterpolator(V[:, :2], C)(P)
+z = base(P); col = paint(P)
 # the stones wash the ripples out about their feet
 feet = []
 for p in sc['pieces']:
@@ -47,12 +54,15 @@ for p in sc['pieces']:
     m = trimesh.load(os.path.join(a.pack, p['file']), force='mesh', process=False); q = np.c_[m.vertices[:, 0], -m.vertices[:, 2], m.vertices[:, 1]]
     for t in p['places']:
         T = np.array(t).reshape(3, 4); w = q @ T[:, :3].T + T[:, 3]; feet.append(w[(w[:, 2] < .35) & (np.abs(w[:, 0]) < 8) & (w[:, 1] < 16)])
-feet = np.concatenate(feet); g = NearestNDInterpolator(V[:, :2], V[:, 2])(feet[:, :2]); feet = feet[np.abs(feet[:, 2] - g) < .1]
+feet = np.concatenate(feet); g = foot(feet[:, :2]); feet = feet[np.abs(feet[:, 2] - g) < .1]
 d = cKDTree(feet[:, :2]).query(P)[0]; near = np.clip((d - .06) / .4, 0, 1); near = near * near * (3 - 2 * near)
 R = Ripples(a.seed, a.wave, a.height, [float(s) for s in a.swell.split(',')])
 # a cell wider than a sixth of a ripple can't hold it: it goes flat there instead of jagged
 cx, cy = np.gradient(gx), np.gradient(gy); W = np.maximum(*np.meshgrid(cx, cy)).ravel(); hold = np.clip((a.wave / 4 - W) / (a.wave / 12), 0, 1)
-h = R(P[:, 0], P[:, 1]) * near * hold; z = z + h
+h = R(P[:, 0], P[:, 1]) * near * hold
+if a.ledge:      # past the lip sand slides, it does not ripple
+    zz = z.reshape(X.shape); steep = np.hypot(np.gradient(zz, gx, axis=1), np.gradient(zz, gy, axis=0)); q_ = np.clip((.50 - steep) / .30, 0, 1); h = h * (q_ * q_ * (3 - 2 * q_)).ravel()
+z = z + h
 Z = z.reshape(X.shape); dy, dx = np.gradient(Z, gy, gx); n = np.stack([-dx, -dy, np.ones_like(Z)], -1); n /= np.linalg.norm(n, axis=-1, keepdims=True); n = n.reshape(-1, 3)
 r, c = X.shape; i = np.arange(r * c).reshape(r, c); q = [i[:-1, :-1].ravel(), i[:-1, 1:].ravel(), i[1:, 1:].ravel(), i[1:, :-1].ravel()]
 F = np.concatenate([np.c_[q[0], q[1], q[2]], np.c_[q[0], q[2], q[3]]])
