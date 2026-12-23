@@ -2,6 +2,7 @@
 // volume the mouth has taken so far; no state, no transparency. The first six tenths float in front of the mouth, the rest comes out under the gill covers.
 shader_type spatial;
 render_mode cull_disabled, shadows_disabled, specular_disabled;
+#include "res://look/screen_ao.gdshaderinc"
 
 uniform vec3 home; uniform vec3 sink; uniform vec3 ahead;      // where they float (their middle), where the mouth is, which way it faces
 uniform float field = 0.05; uniform float gape = 0.02; uniform float took = 0.0; uniform float took_was = 0.0;
@@ -42,4 +43,4 @@ void vertex() {
 	NORMAL = normalize(vec3(0.0, 1.0, 0.0) + 0.6 * (INV_VIEW_MATRIX[2].xyz)); cl_col = mix(snow_colour, sand_colour, grain) * mix(0.45, 0.85, g.y);
 }
 
-void fragment() { if (dot(UV, UV) > 1.0) discard; ALBEDO = cl_col; ROUGHNESS = 1.0; SPECULAR = 0.0; }
+void fragment() { if (dot(UV, UV) > 1.0) discard; ALBEDO = cl_col; ROUGHNESS = 1.0; SPECULAR = 0.0; AO = min(AO, screen_ao(SCREEN_UV)); }      // (specks near a mouth or the floor take the same contact shade as they do)
