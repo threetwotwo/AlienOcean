@@ -100,3 +100,16 @@ def test_a_snout_is_no_sharper_than_a_parabola(trev, monkeypatch):
     x = np.linspace(0.003, 0.05, 48); dent = lambda f: float(np.diff(f.HW(x) ** 2, 2).max()) / float(np.diff(f.HW(x) ** 2).mean())      # half-width squared bends the wrong way: a waist
     a = F.Form(r); assert dent(a) < 1e-6 and a.HW(0.01) > 0.018 and abs(float(a.HW(0.06)) - 0.0545) < 0.003, (dent(a), a.HW(0.01), a.HW(0.06))
     monkeypatch.setattr(F, 'SNOUT_FROM', 0.0); b = F.Form(r); assert dent(b) > 0.05 and b.HW(0.01) < 0.012, (dent(b), b.HW(0.01))      # planted: the trace as it stands
+
+
+def test_a_shade_lies_in_the_folds_and_nowhere_else():
+    """23 Dec: the near level's shade was read off how slowly the form's field rose over the skin, and that field is no true distance: a clownfish's bare throat wore dark drips, its lips' grooves none. It is
+    read off the skin itself now: a round snout has none, a groove has, and a lip is not shaded by the one it meets."""
+    from creature_maker.cage import near
+    u, v = np.meshgrid(np.linspace(-1.2, 1.2, 121), np.linspace(-1.2, 1.2, 121), indexing='ij'); d = np.stack([np.sin(v) * np.cos(u), np.sin(u), np.cos(v) * np.cos(u)], -1); r = 0.08
+    def lay(groove): R = r - groove * np.exp(-(v / 0.05) ** 2); return (d * [0.7, 1.2, 1.0] * R[..., None]).reshape(-1, 3)
+    i = np.arange(121 * 121).reshape(121, 121); F = np.stack([i[:-1, :-1], i[1:, :-1], i[1:, 1:], i[:-1, 1:]], -1).reshape(-1, 4); m = i[20:-20, 20:-20].ravel(); flat = np.zeros(len(i.ravel()))
+    def shade(V, side=flat): N = near.vnormals(V, [list(q) for q in F]); N = N * np.sign((N * V).sum(1))[:, None]; return near.shade(V, N, m, [list(q) for q in F], side)
+    smooth, cut = shade(lay(0.0)), shade(lay(0.006)); mid = i[20:-20, 60]
+    assert smooth.max() < 0.02 and cut[mid].min() > 0.2 and np.median(cut[i[20:-20, 30]]) < 0.02, (smooth.max(), cut[mid].min())
+    jaws = np.sign(v).ravel() + 0.0; jaws[i[:, 60]] = 1.0; assert shade(lay(0.006), jaws)[mid].mean() < 0.8 * cut[mid].mean()      # planted: the groove's far wall counted as the other jaw's

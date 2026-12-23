@@ -8,6 +8,7 @@ import base64, json, math, os, sys
 import numpy as np
 from scipy.ndimage import gaussian_filter, map_coordinates, median_filter, percentile_filter, minimum_filter, distance_transform_edt, label
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import grey_rock
 from grey_rock import CELL, SAND, bed, mesh, noise, smax, stone, write_rock
 MID = (240.0, -112.0)
 X, Y = (-140, 138), (-62, 66)                     # ground cut out, from the middle
@@ -68,7 +69,7 @@ def main():
     gx, gy = np.arange(int(cx - 26), int(cx + 26)), np.arange(int(cy - 22), int(cy + 22))
     for i in gx:
         for j in gy:
-            ii, jj = int((i - ax[0]) / CELL), int((j - ay[0]) / CELL); G[j + 460, i + 640] = min(col[ii, jj], G[j + 460, i + 640]) if dfoot[ii, jj] < 1.7 else top[ii, jj] - .05 if dfoot[ii, jj] < 5 or inroof[ii, jj] else G[j + 460, i + 640]
+            ii, jj = int((i - ax[0]) / CELL), int((j - ay[0]) / CELL); G[j + 460, i + 640] = min(col[ii, jj], G[j + 460, i + 640]) if dfoot[ii, jj] < grey_rock.WALL else top[ii, jj] - .05 if dfoot[ii, jj] < 5 or inroof[ii, jj] else G[j + 460, i + 640]
     # ---- 1b the way on: a sunny hollow on the crest, then a short dark door (22 Dec, 21:50Z: the 120 m from the cave to the Chimney were one plain ditch) ----
     more = []; bk = BOWL["at"]; d_b = L[bk + 8, :2] - L[bk - 8, :2]; d_b /= np.linalg.norm(d_b); nb = np.array([-d_b[1], d_b[0]]); bx, by_ = L[bk, :2]
     for i in range(int(bx) - 22, int(bx) + 23):
@@ -132,4 +133,4 @@ def main():
     json.dump(prof, open(os.path.join(out, "profile.json"), "w"), separators=(",", ":"))
     print("rock", nv, nt, os.path.getsize(os.path.join(out, "rock.b64")) // 1000, "kB; cave: way on", d_.round(2), "left", nrm.round(2), "floor under the seat", round(z(*(np.array(CAVE["at"]) + nrm * 7)), 1), {k_: prof[k_] for k_ in ("cave_at", "beam", "seat", "door_in", "door_out")}, "sharks", ns, "tooth", it)
 
-main()
+if __name__ == "__main__": main()

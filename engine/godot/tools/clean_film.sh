@@ -6,7 +6,7 @@ set -u
 cd "$(dirname "$0")/.."; . tools/perf_runner/godot_open.sh
 OUT=${1:?where the pictures go}; mkdir -p "$OUT"; OUT="$(cd "$OUT" && pwd)"; : "${GODOT:?set GODOT to the Godot binary}"; export GODOT
 NOW=fsr1:0.42
-CLEAN=${CLEAN:-now=$NOW,fsr2_42=fsr2:0.42,mfx_42=metalfx:0.42,fsr1_50=fsr1:0.5,fsr2_50=fsr2:0.5,mfx_50=metalfx:0.5,fsr1_59=fsr1:0.59,fsr2_59=fsr2:0.59,mfx_59=metalfx:0.59}
+CLEAN=${CLEAN:-now=$NOW,fsr2_42s=fsr2:0.42:smaa,mfx_42=metalfx:0.42,fsr1_50=fsr1:0.5,fsr2_50=fsr2:0.5,fsr2_50s=fsr2:0.5:smaa,mfx_50=metalfx:0.5,fsr2_59s=fsr2:0.59:smaa,mfx_59=metalfx:0.59}
 FULL=1; W=1440; H=900; [ "${WINDOWED:-0}" = 1 ] && { FULL=0; W=960; H=540; }
 ao_godot_open "$OUT/godot.log" AO_CLEAN="$CLEAN" AO_CLEAN_FULL=$FULL AO_CLEAN_STEPS=${STEPS:-60} AO_CLEAN_KEEP=${KEEP:-6} AO_CLEAN_TRUTH=24 AO_STYLE=nemo AO_TAA=1 AO_HOUR=12 AO_COH_SWIM=3 \
   AO_COH_SETTLE=48 AO_COH_SS=1 AO_CLEAN_VIEW=key -- --path "$PWD" --fixed-fps 30 --script res://tools/clean_film.gd -- \
