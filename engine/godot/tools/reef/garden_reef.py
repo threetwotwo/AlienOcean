@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""garden_reef.py 0.1.0 (reef thread, 22 Dec 2026): grows a dense reef garden on the ground the game draws. In: a reef-skin file (reef_skin_dress.gd --game 1) and the coral kit library;
+"""garden_reef.py 0.2.0 (reef thread, 22 Dec 2026): grows a dense reef garden on the ground the game draws. In: a reef-skin file (reef_skin_dress.gd --game 1) and the coral kit library;
 out: reef-cells/1 rows for build_cells.gd. It replaces the settlement run of surfgrow.js for the lagoon: that one thinned single corals by a cover cap, this one lays FAMILIES, as the garden key
 frame does (plans/look/dream_dec22/README.md): one big leader where the light is best, many followers of its own kind that touch it and shrink outward, a few unlike small ones at its foot,
 then small ones into the gaps that are left. Every kind picks its ground by slope and light; a family wears one tone; quiet faces stay bare on purpose.
@@ -9,7 +9,7 @@ usage: garden_reef.py <skin.json> <library.json> <out.json> [key=value ...]     
 import json, os, sys
 import numpy as np, trimesh
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "kit"))
-OPT = dict(seed=7, per_m2=32., gap=1.0, bare=.05, thin_from=9., thin_to=30., thin_lo=.35, grain=1.5, cx=21., cy=-19., top=.20, big=1.0, skip="", keep="", keep_m=12., gate="arch", rim=.10, under=.28, warm_from=6.5)
+OPT = dict(seed=7, per_m2=32., gap=1.0, bare=.05, thin_from=9., thin_to=30., thin_lo=.35, grain=1.5, cx=21., cy=-19., top=.20, big=1.0, skip="", keep="", keep_m=12., gate="arch", rim=.10, under=.28, warm_from=6.5, near_g=1., near_to=9., speck=.0, speck_from=5., touch=0.)
 # kind: slope it takes (nz from, to), sky it needs (from, to), leader width (m), followers (n), their size against the leader (near it, at the edge), weight, tones and how often
 K = {"table": dict(nz=(.6, 1), sky=(.45, 1), D=(.75, 1.35), n=(5, 10), kid=(.68, .38), w=1.2, tone=dict(lilac=1, rose=1, ochre=.9, sea=.15)),
      "staghorn": dict(nz=(.45, 1), sky=(.4, 1), D=(.65, 1.25), n=(12, 22), kid=(.68, .34), w=1.3, tone=dict(cream=1, lilac=1.2, ochre=.6, rose=.4)),
@@ -68,7 +68,9 @@ def main(skin, libp, out, **kw):
     edge = rim.query(P)[0] - o["rim"] if rim else np.full(len(P), np.inf); edge[under] = np.minimum(edge[under], o["under"] / 2)      # how wide half a coral may be here before it hangs into a gate
     area = len(P) / N * A.sum(); dist = np.hypot(P[:, 0] - o["cx"], P[:, 1] - o["cy"]); out_ = np.clip((dist - o["thin_from"]) / (o["thin_to"] - o["thin_from"]), 0, 1)
     # away from the garden the reef is made of larger, fewer colonies (same cover, fewer corals) and only the shaded sides thin out: an island's sunny shoulders stay full
-    grain = 1 + (o["grain"] - 1) * out_; th = (1 + (o["thin_lo"] - 1) * out_ * np.clip((.75 - sky) / .3, 0, 1)) / grain ** 2; quiet = field(P, 1.5, rng); qk = np.quantile(quiet, o["bare"]); living = nn[:, 2] > -.3; want = float((th * living).sum() / N * A.sum() * o["per_m2"])
+    # a wall seen from 5 m and more: single corals under a hand's width read as dirt on the stone (key frame lead, 22 Dec), so from speck_from on the smallest coral grows to `speck` (at near_to), and colonies are near_g times larger
+    mid_ = np.clip((dist - o["speck_from"]) / (o["near_to"] - o["speck_from"]), 0, 1); least = np.maximum(.09, o["speck"] * mid_)
+    grain = np.maximum(1 + (o["grain"] - 1) * out_, 1 + (o["near_g"] - 1) * mid_); th = (1 + (o["thin_lo"] - 1) * out_ * np.clip((.75 - sky) / .3, 0, 1)) / grain ** 2; quiet = field(P, 1.5, rng); qk = np.quantile(quiet, o["bare"]); living = nn[:, 2] > -.3; want = float((th * living).sum() / N * A.sum() * o["per_m2"])
     print("living rock %.0f m2 (%.0f of it not underside), want %d colonies" % (area, area * living.mean(), want), flush=True)
     cell = .35; grid = {}; rows = []; X = []; R = []; fam = []; key = lambda p: tuple(np.floor(p / cell).astype(int)); feet = lib["feet"]; names = list(K)
     def fits(p, r, k):
@@ -77,6 +79,7 @@ def main(skin, libp, out, **kw):
         q = np.array(X)[near] if False else np.array([X[j] for j in near]); s = np.array([R[j] for j in near]); return bool((np.linalg.norm(q - p, axis=1) > (s + r) * k).all())
     def put(j, kind, D, tone, light, k=.55):
         ft = feet[kind]; f = ft[0] * D; g = np.interp(f, F, gap[j]); cap = 1.6 * free[j]
+        if D < least[j] and ext[j] < 0: return False
         if g > ft[1] * D * .85 or D > cap or D / 2 > edge[j] or P[j, 2] + D * TALL.get(kind, .65) * max(nn[j, 2], .5) > -o["top"] or not fits(P[j], D / 2, k): return False
         X.append(P[j]); R.append(D / 2); grid.setdefault(key(P[j]), []).append(len(X) - 1); rows.append([kind, *np.round(P[j] , 4).tolist(), *np.round(nn[j], 4).tolist(), round(D / DRAW, 4), 1, 0, 1, 1, 1, TONES.index(tone) + 1, round(light * (FAR_LIGHT if dist[j] > o["warm_from"] else 1), 3)]); return True
     pick = lambda q: list(q)[rng.choice(len(q), p=np.array(list(q.values()), float) / sum(q.values()))]; tr = __import__("scipy.spatial", fromlist=["cKDTree"]).cKDTree(P)
@@ -117,26 +120,27 @@ def main(skin, libp, out, **kw):
         used[tone] = used.get(tone, 0) + D * D; led.add(ip[j]) if head else None; fam.append((P[j], kind, tone)); reach = D * .5 + .30 + .75 * D; J = np.array(tr.query_ball_point(P[j], reach)); J = J[(nn[J] @ nn[j] > .1) & (nn[J, 2] >= k["nz"][0] - .2) & (quiet[J] > qk - .15)]; rng.shuffle(J); J = J[:700]; e = np.linalg.norm(P[J] - P[j], axis=1); J = J[np.argsort(e * rng.uniform(.8, 1.25, len(J)))]; m = 0; n_ = int(rng.integers(*k["n"]) * min(1, .5 + .5 * th[j]))
         for q in J:
             if m >= n_: break
-            u = min(np.linalg.norm(P[q] - P[j]) / reach, 1); m += put(q, kind, max(.09, D * (k["kid"][0] + (k["kid"][1] - k["kid"][0]) * u) * rng.uniform(.75, 1.2)), tone, rng.uniform(.9, 1.12), .50)
+            u = min(np.linalg.norm(P[q] - P[j]) / reach, 1); m += put(q, kind, max(least[q], D * (k["kid"][0] + (k["kid"][1] - k["kid"][0]) * u) * rng.uniform(.75, 1.2)), tone, rng.uniform(.9, 1.12), .50)
         gk = pick({a_: v for a_, v in GUEST.items() if a_ != kind}); gt = pick(K[gk]["tone"]); m = 0
         for q in J[:260]:
             if m >= 4: break
-            if K[gk]["nz"][0] <= nn[q, 2] <= K[gk]["nz"][1]: m += put(q, gk, rng.uniform(.13, .32), gt, rng.uniform(.9, 1.1), .52)
+            if K[gk]["nz"][0] <= nn[q, 2] <= K[gk]["nz"][1]: m += put(q, gk, max(rng.uniform(.13, .32), least[q]), gt, rng.uniform(.9, 1.1), .52)
     n1 = len(rows)
     # gaps: the widest first, each by what fits it, of the nearest family's kind or a guest, until the number is there
     KD = __import__("scipy.spatial", fromlist=["cKDTree"]).cKDTree; ft = KD(np.array([f[0] for f in fam])); fi = ft.query(P)[1]; lone = (quiet >= qk) & (rng.random(len(P)) < th ** 1.5)
     for turn in range(6):
-        t = KD(np.array(X)); dd, ii = t.query(P, k=6); clear = (dd - np.array(R)[ii]).min(1); order = np.argsort(-clear * (.6 + .4 * th) * rng.uniform(.8, 1.2, len(P))); n0 = len(rows)
+        t = KD(np.array(X)); dd, ii = t.query(P, k=6); clear = (dd - np.array(R)[ii]).min(1); order = np.argsort(-clear * (.6 + .4 * th) * rng.uniform(.8, 1.2, len(P)) + (3 * (mid_ > .3) * (clear > o["touch"]) if o["touch"] else 0)); n0 = len(rows)
         for j in order[:int((clear > .03).sum())]:
             if len(rows) >= want: break
             if not lone[j]: continue
-            f = fam[fi[j]]; kind = f[1]; tone = f[2]
-            if rng.random() < .4 or not K[kind]["nz"][0] - .1 <= nn[j, 2] <= K[kind]["nz"][1]:
+            f = fam[fi[j]]; kind = f[1]; tone = f[2]; wall = o["touch"] and mid_[j] > .3
+            if wall and clear[j] > o["touch"]: continue      # out there a gap is closed from its edge, by the family beside it: a coral alone in the middle of a wall is a speck
+            if rng.random() < (.12 if wall else .4) or not K[kind]["nz"][0] - .1 <= nn[j, 2] <= K[kind]["nz"][1]:
                 c = {a_: v for a_, v in GUEST.items() if K[a_]["nz"][0] <= nn[j, 2] <= K[a_]["nz"][1]}
                 if not c: continue
                 kind = pick(c); tone = list(K[kind]["tone"])[(fi[j] + turn) % len(K[kind]["tone"])]
-            D = float(np.clip(clear[j] * 2.1, .10 * grain[j], .50 * grain[j])) * rng.uniform(.65, 1)
-            put(j, kind, D, tone, rng.uniform(.92, 1.1), .52) or put(j, kind, max(.09, D * .55), tone, rng.uniform(.92, 1.1), .52)
+            D = max(float(np.clip(clear[j] * 2.1, .10 * grain[j], .50 * grain[j])) * rng.uniform(.65, 1), least[j])
+            put(j, kind, D, tone, rng.uniform(.92, 1.1), .52) or put(j, kind, max(least[j], D * .55), tone, rng.uniform(.92, 1.1), .52)
         if len(rows) >= want or len(rows) - n0 < 20: break
     # what the rock hides: 24 directions (cube faces in quarters), a bit is set when the colony can be seen from there by an eye SEE m off or more (world_dress/reef_cell.gd skips the others)
     C_ = np.array(X); Rr = np.array(R); Nn = np.array([r[4:7] for r in rows]); hgt = Rr * 1.1; a1 = np.cross(Nn, np.where(abs(Nn[:, 2:3]) < .9, [[0, 0, 1.]], [[1., 0, 0]])); a1 /= np.linalg.norm(a1, axis=1)[:, None]; a2 = np.cross(Nn, a1); occ = np.zeros(len(rows), int)

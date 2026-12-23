@@ -56,6 +56,8 @@ uniform vec3 mRock = vec3(0.5); uniform vec3 mTurf = vec3(0.5); uniform vec3 mCr
 instance uniform float contact_k = 0.0;
 uniform float share = 1.0;           // sand share where the mesh carries none (lagoon floor: all sand)
 uniform float lag_vertex = 0.0;      // 1: the vertex colour is the coarse lag's own dry paint (broken shell the current leaves), its alpha the share of plain sand (LayeredFloor; tools/floor/game_floor.py --lag)
+uniform sampler2D lag_grain : repeat_enable, filter_linear_mipmap_anisotropic;   // the lag's single pieces (tools/floor/lag_grain.py): R rank, G tone
+uniform float lag_grain_m = 0.0;     // the tile's width in metres; 0 = the lag is an even wash
 uniform float share_vertex = 0.0;    // 1: the sand share is the vertex colour's alpha (the streamed ground: TerrainPaint's reef zones)
 // Sand glitter (sand audit, 28 Nov): the Better-sand Glitter (WorldSurface.ush, GLITTER_RECIPE.md) was built but never called (glit 0,
 // sun straight up) and this material has no specular, so a facet that mirrors the sun could not show. glit = grains per pixel-cell
@@ -64,6 +66,7 @@ uniform float share_vertex = 0.0;    // 1: the sand share is the vertex colour's
 uniform float glit = 45.0;
 uniform float glint_k = 2.5;
 uniform float glint_hot = 40.0;   // a hot grain (1 in 8, marked by roughness 0.14: a facet lined up squarely) mirrors this much more (sand audit 29 Nov, Gary 'max value increase'); 1 = off
+uniform float slope_k = 1.0;             // the same gain, for one ground: a floor built with ripples brings its own (LayeredFloor, floor.json sand_slope)
 global uniform float water_sand_slope;   // sand round 3a (Fable method, plans/sand/r2d/FABLE_METHOD.md): sun slope gain on the MESH normal (1 = physical, off), AO_SAND_SLOPE
 global uniform float water_sand_wet_fill;   // 1 = the fill light's sand paint is wet too (22 Dec), 0 = dry as before (AO_SAND_WET_FILL)
 global uniform vec3 water_sun_air;   // toward the sun in air (WorldRoot); refracted here for the facets under water
@@ -129,7 +132,13 @@ void fragment() {
 	G.cRubA = cRubA; G.cRubB = cRubB; G.cRubMid = cRubMid; G.mRock = mRock; G.mTurf = mTurf; G.mCrust = mCrust; G.mGrain = mGrain;
 	WsSurf S = GroundBlend(Wg, P, N, fp, G, rBC, rN, rORM, tBC, tN, tORM, cBC, cN, cORM, gBC, gN, gM, dBC, dN, dM, fA, fB, fC, fD);
 	ALBEDO = mix(S.alb, COLOR.rgb, mfade);   // streamed ground: fade to the FAR tier's paint over the morph band
-	if (lag_vertex > 0.5) ALBEDO = mix(COLOR.rgb, ALBEDO, COLOR.a);   // before the wet law: the lag is wet, too
+	vec3 lag_c = COLOR.rgb; float lag_a = COLOR.a;
+	if (lag_vertex > 0.5 && lag_grain_m > 0.0) {   // near: whole pieces, as many as the share says; once a pixel is wider than a piece: the same share as a wash
+		vec2 lg = textureGrad(lag_grain, P.xy / lag_grain_m, dFdx(P.xy) / lag_grain_m, dFdy(P.xy) / lag_grain_m).rg; float near_k = 1.0 - smoothstep(0.004, 0.009, fp);
+		lag_a = mix(lag_a, smoothstep(-0.07, 0.07, lg.x - (1.0 - lag_a) * 1.14 + 0.07), near_k);
+		lag_c *= mix(1.0, 0.45 + 1.1 * lg.y, near_k);
+	}
+	if (lag_vertex > 0.5) ALBEDO = mix(lag_c, ALBEDO, lag_a);   // before the wet law: the lag is wet, too
 	float wet_k = water_sand_wet * smoothstep(0.0, 0.05, water_y - wpos.y), contact = mix(1.0, clamp(UV2.x, 0.0, 1.0), contact_k);
 	ALBEDO = wet_albedo(ALBEDO, wet_k);   // under water = wet: deeper and warmer, from the paint itself
 	ALBEDO *= contact;
@@ -160,7 +169,7 @@ void fragment() {
 		NORMAL = normalize((VIEW_MATRIX * vec4(nf, 0.0)).xyz);
 		vec3 a_sun = ALBEDO;
 		ALBEDO = mix(Wg.rfAlb, COLOR.rgb, mfade);
-		if (lag_vertex > 0.5) ALBEDO = mix(COLOR.rgb, ALBEDO, COLOR.a);
+		if (lag_vertex > 0.5) ALBEDO = mix(lag_c, ALBEDO, lag_a);
 		// wet in the shade too (floor thread found it 22 Dec): the fill's paint (rfAlb) skipped the wet law and the skirt contact shade, so
 		// every light but the sun (sky, bounce, shade) landed on DRY sand (~25 % too bright, ~45 % too blue in shade). AO_SAND_WET_FILL=0 = as before
 		if (water_sand_wet_fill > 0.5) ALBEDO = wet_albedo(ALBEDO, wet_k) * contact;
@@ -196,8 +205,9 @@ void light() {
 	// x g (the ripple relief rides on top unchanged), floored at 0.45 of a flat floor so slip faces read as soft shade, never black.
 	// Gentle ground only (mesh up > 0.8): rock faces keep the physical law. The fill keeps the ungained normal (it is in fragment()).
 	float nl = dot(v_rn, LIGHT);
-	if (water_sand_slope != 1.0) {
-		vec3 mg = normalize(vec3(wnorm.x * water_sand_slope, wnorm.y, wnorm.z * water_sand_slope));
+	float slope_gain = water_sand_slope * slope_k;
+	if (slope_gain != 1.0) {
+		vec3 mg = normalize(vec3(wnorm.x * slope_gain, wnorm.y, wnorm.z * slope_gain));
 		float kg = smoothstep(0.80, 0.92, wnorm.y);
 		vec3 dv = (VIEW_MATRIX * vec4((mg - wnorm) * kg, 0.0)).xyz;
 		float nl_flat = dot((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz, LIGHT);

@@ -46,6 +46,7 @@ void vertex() {
 	PORT_VIEW(wpos);   // seen through a window from air: drawn where the bent light shows it (look/port_view.gdshaderinc)
 }
 void fragment() {
+	MIRROR_CLIP(wpos)   // the mirror's camera: nothing above the still level
 	SPECULAR = 0.1;
 	vec3 base = mix(suit_col, panel_col, v_mask.y);
 	base = mix(base, skin_col, v_mask.x);

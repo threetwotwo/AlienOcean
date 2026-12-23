@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""hero_fan.py 0.4.0 (hero corals thread, 22 Dec 2026): the big sea fan, redone from scratch: a lace, not a paddle and not a tree.
+"""hero_fan.py 0.5.0 (hero corals thread, 22 Dec 2026): the big sea fan, redone from scratch: a lace, not a paddle and not a tree.
 Grown as a net in one gently cupped sheet across the current: openings share the room (longer on the way out than across), what the net gathers runs home along few ways, and those become ribs as thick
 as the lace they carry (pipe model). Ribs come first: a net without them reads as trellis, and fine twigs alone read as wire (22 Dec). A bigger fan is grown larger, never blown up.
 Foot, water and tones are the kit's. usage: hero_fan.py <out dir> [shape_way ...]
@@ -12,9 +12,10 @@ from scipy.spatial import Voronoi, cKDTree
 import coral_kit as K, hero_staghorn as H
 
 STEP = .010      # growth step (m)
-# W half width, T height, mesh = free water between twigs, tw = half width of a twig, cup = how far the sides bend to the current (share of W), h = skin grid, seed
-SHAPES = {"a": dict(W=.46, T=.92, mesh=.047, tw=.0054, cup=.22, h=.0030, seed=3), "b": dict(W=.40, T=.74, mesh=.047, tw=.0054, cup=.28, h=.0030, seed=12), "big": dict(W=.95, T=1.95, mesh=.072, tw=.0068, cup=.20, h=.0038, seed=7)}
-WAYS = {"rose": ("#ae34a4", "#ee64d2", "#ffb8ee"), "orange": ("#c24a2c", "#fb8a3c", "#ffd08c"), "violet": ("#8f66d6", "#c4a2ff", "#f0e4ff")}
+# W half width, T height, mesh = free water between twigs, tw = half width of a twig, cup = how far the sides bend to the current (share of W), h = skin grid, closed = share of the net's cross ties that grow shut (1), fine = how much thinner the rim's twigs are (.34), ease = how far a branch straightens (8), seed
+SHAPES = {"a": dict(W=.46, T=.92, mesh=.047, tw=.0054, cup=.22, h=.0030, seed=3), "b": dict(W=.40, T=.74, mesh=.047, tw=.0054, cup=.28, h=.0030, seed=12), "big": dict(W=.95, T=1.95, mesh=.072, tw=.0068, cup=.20, h=.0038, seed=7),
+          "c": dict(W=.48, T=.90, mesh=.036, tw=.0050, cup=.24, h=.0028, seed=21, closed=.22, ease=22, fine=.12)}      # c: a whip-like fan, many thin branches and few closed openings
+WAYS = {"rose": ("#ae34a4", "#ee64d2", "#ffb8ee"), "orange": ("#c24a2c", "#fb8a3c", "#ffd08c"), "red": ("#8a1622", "#c8222f", "#ee6a58"), "violet": ("#8f66d6", "#c4a2ff", "#f0e4ff")}
 
 def grow(W, T, mesh, seed, out=0.):      # out = how much further a coarse net reaches, so its outer twigs stand on the same rim
     g = np.random.default_rng(seed); ph = g.uniform(0, 6.28, 3); y0 = .15 * T; c = np.array([.05 * W, .55 * T])      # the crown: rounder on one side, two or three soft lobes
@@ -53,13 +54,17 @@ def grow(W, T, mesh, seed, out=0.):      # out = how much further a coarse net r
 def build(shape, way="rose", seat="t0", coarse=1):      # seat t90: on a wall facing +x; the fan stands out from it and rises, edge to the wall. coarse = the same crown with openings and twigs this many times larger: only its lines (the far levels)
     o = SHAPES[shape]; W, T, TWIG = o["W"], o["T"], o["tw"] * coarse; P, par, load, top, drop, joins, kids = grow(W, T, o["mesh"] * coarse, o["seed"], .22 * (coarse - 1) * o["mesh"] / W); g = np.random.default_rng(o["seed"] + 1)
     bend = lambda p: np.c_[p[:, 0], p[:, 1], o["cup"] * W * ((p[:, 0] / W) ** 2 - .25 * (p[:, 1] / T)) * np.clip(p[:, 1] / (.3 * T), 0, 1) + .012 * np.sin(p[:, 0] * 9 + p[:, 1] * 5)]
+    if o.get("closed", 1) < 1: joins = [e for e in joins if g.random() < o["closed"]]; ends = {k for e in joins for k in e}; drop = drop.copy(); reach = np.zeros(len(P))
+    if o.get("closed", 1) < 1:      # a side twig shorter than 3 cm is a bump on its branch, not a twig
+        for i in range(len(P) - 1, 0, -1): reach[par[i]] = max(reach[par[i]], 9 if par[i] in ends else 0, (9 if i in ends else reach[i]) + STEP)
+        for i in range(1, len(P)): drop[i] = drop[par[i]] or (kids[par[i]] > 1 and i not in ends and reach[i] + STEP < .030)
     main = np.full(len(P), -1)      # a living twig bends, it has no corners: each point eases toward the middle of its own line (forks and ends stay)
     for i in range(1, len(P)):
         if not drop[i] and (main[par[i]] < 0 or load[i] > load[main[par[i]]]): main[par[i]] = i
     k = np.flatnonzero((main >= 0) & (par >= 0) & ~drop); P = P.copy()
-    for _ in range(8): P[k] = .5 * P[k] + .25 * (P[par[k]] + P[main[k]])
+    for _ in range(o.get("ease", 8)): P[k] = .5 * P[k] + .25 * (P[par[k]] + P[main[k]])
     tilt = int(seat[1:]); up = K.tip(tilt)[:, 1]; lines = []    # the twigs' own lines, for the far levels (hero_far.py)
-    r = np.clip(TWIG * (load / .14) ** .42, TWIG, .024 * (T / .9) ** .5) * (1 - .34 * np.exp(-top / (.10 * T)));      # finest at the rim
+    r = np.clip(TWIG * (load / .14) ** .42, TWIG, .024 * (T / .9) ** .5) * (1 - o.get("fine", .34) * np.exp(-top / (.10 * T)));      # finest at the rim
     Q = bend(P); TR = K.tip(tilt * .68)
     if tilt:      # what would touch the wall never grew
         Q = Q @ TR.T; drop = drop.copy()
@@ -81,7 +86,7 @@ def build(shape, way="rose", seat="t0", coarse=1):      # seat t90: on a wall fa
     for B in curves:
         for a, b in zip(B[:-1], B[1:]): S.cone(a, b, TWIG, TWIG, TWIG * 1.3)
     held = {k for e in joins for k in e}
-    for q in [q for q in np.flatnonzero((kids == 0) & ~drop) if q not in held]: S.cone(Q[q], Q[q], TWIG * 1.2, TWIG * 1.2, .009)
+    for q in [q for q in np.flatnonzero((kids == 0) & ~drop) if q not in held]: S.cone(Q[q], Q[q], *([TWIG * 1.2] * 2 if o.get("closed", 1) == 1 else [r[q] * 1.15] * 2), .009)
     MF = K.tip(tilt); S.cone(MF @ [0, -.03, 0], Q[8] + .02 * TR[:, 1], r[1] * 1.7, r[1] * 1.0, .03)
     for k in range(6): a = 2 * np.pi * (k + g.uniform(-.3, .3)) / 6; S.cone(MF @ [0, -.012, 0], MF @ [np.cos(a) * F * g.uniform(1.0, 1.6), -.034, np.sin(a) * F * g.uniform(1.0, 1.6)], F * .42, .016, .035)
     if tilt: X = S.axes([0, 0, 0], S.D.shape); S.D = np.maximum(S.D, -(sum(X[i] * up[i] for i in range(3)) + .062 * F / .080)).astype(np.float32)      # nothing goes deeper into the wall than a level foot goes into the ground

@@ -49,3 +49,10 @@ def bed(G, void, floor_top, dfoot, ax, ay, z0):          # the ground under a ro
 
 def stone(PX, PY, PZ, x, y, z0, z1, r0, r1, lean, n):      # a standing stone from z0 to z1, r0 thick at its foot, r1 at its top
     t_ = np.clip((PZ - z0) / (z1 - z0), 0, 1); return np.minimum(np.minimum((r0 + (r1 - r0) * t_) - np.hypot(PX - x - lean[0] * t_, (PY - y - lean[1] * t_) * 1.15), z1 - PZ) + n * .4, PZ - z0)
+
+def points_on(p, t, c, rad, n, seed, up=None, inner=0.0):      # n points on the rock itself round `c` (living lights): walls and roof, never the floor
+    cen, nn = p[t].mean(1), np.cross(p[t[:, 1]] - p[t[:, 0]], p[t[:, 2]] - p[t[:, 0]]); area = np.linalg.norm(nn, axis=1) * .5; nn = nn / (area[:, None] * 2 + 1e-9)
+    g = np.random.default_rng(seed); d_ = np.linalg.norm((cen - np.array(c)) / np.array(rad), axis=1); m = (d_ < 1) & (d_ > inner) & (cen[:, 2] > (c[2] - rad[2] * .75 if up is None else up)); f_ = np.nonzero(m & (np.abs(nn[:, 2]) < .97))[0]
+    if len(f_) == 0: return []
+    w = area[f_] * (1.05 - d_[f_]) ** 2; q = g.choice(f_, n, p=w / w.sum()); a, b = g.random(n), g.random(n); s = a + b > 1; a, b = np.where(s, 1 - a, a), np.where(s, 1 - b, b)
+    return list(p[t[q, 0]] + a[:, None] * (p[t[q, 1]] - p[t[q, 0]]) + b[:, None] * (p[t[q, 2]] - p[t[q, 0]]))

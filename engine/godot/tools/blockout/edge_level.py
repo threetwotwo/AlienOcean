@@ -23,8 +23,10 @@ def main():
     at = lambda A, x, y: map_coordinates(A, [np.asarray(y) + 460.0, np.asarray(x) + 640.0], order=1); G = Zin.copy(); parts, more = [], []
     # ---- 1 the slide: five stones that grow -------------------------------------------------------------------------------------------------
     yy, xx = np.mgrid[-460:Z.shape[0] - 460, -640:Z.shape[1] - 640].astype(float)
-    base = np.interp(xx, [-338, -320, -298, -260, -230, -205], [-22.6, -20.6, -18.0, -14.4, -11.4, -9.2]); off = np.abs(yy + 53 - 2.6 * np.sin(xx / 17)) - 11 - 2.2 * np.sin(xx / 11 + 1); off = np.maximum(off, np.maximum(xx + 211, -330 - xx) * 1.6)
+    base = np.interp(xx, [-338, -320, -298, -260, -230, -205], [-22.6, -20.6, -18.0, -14.4, -11.4, -9.2]); off = np.abs(yy + 53 - 2.6 * np.sin(xx / 17)) - 11 - 2.2 * np.sin(xx / 11 + 1); neck = np.exp(-((xx + 304) / 13) ** 2); off = off + 3.2 * neck      # its last stretch draws together between two banks
+    off = np.maximum(off, np.maximum(xx + 211, -330 - xx) * 1.6)
     G = np.minimum(G, np.where(off < 26, base + .25 + .045 * np.maximum(off, 0) ** 1.7, 99))                                      # the old small bumps go: one even slide of sand between soft banks. Bare on purpose: a rest before the edge
+    G = np.maximum(G, np.where(neck > .02, base + 9.0 * neck * np.exp(-((off - 12.5) / 5.5) ** 2), -99))      # high enough to hide the blue on both sides until she stands under the gate (critic round 6: "flat and evenly wide, so the void has less to contrast with")
     k_ = np.clip((xx + 216) / 8, 0, 1); G = (1 - k_) * G + k_ * gaussian_filter(G, 2.2)                                          # the crest she comes over: the map's one-metre steps smoothed
     for k, (x, y, h, r) in enumerate(STONES):
         z0 = float(at(G, [x], [y])[0]) - 1.2; ax, ay, az = np.arange(x - 9, x + 9, CELL), np.arange(y - 9, y + 9, CELL), np.arange(z0 - .5, z0 + h + 2.6, CELL); PX, PY, PZ = np.meshgrid(ax, ay, az, indexing="ij"); n1 = noise(PX.shape, 6, 50 + k)

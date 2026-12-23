@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
-"""cave_life.py 0.2.0: the cave's own animals for the game: the coelacanth, the star of the sunlit hall, and the lantern sponge, the lamp of the dark hallway.
+"""cave_life.py 0.3.0: the cave's own animals for the game: the coelacanth, the star of the sunlit hall; the lantern sponge, the lamp of the dark hallway; the comb jelly.
 Built the way creatures/giants/giants.py builds the whale: one closed surface per part over a (u, v) chart, so every detail level is the same shape read at a
 coarser step, and the scales, skull plates and fin rays are read from the same formulas into one colour and one relief texture.
 usage: cave_life.py OUT [species ...]   -> OUT/coelacanth/{body,body_LOD1,body_LOD2}.glb (textures and collision hulls inside the finest)
                                         -> OUT/lantern_sponge/{a,b,c}{,_LOD1,_LOD2}.glb (three grown shapes, no textures: look/lantern_sponge.gdshader draws them)
+                                        -> OUT/comb_jelly/body{,_LOD1,_LOD2}.glb (no textures: fish/comb_jelly.gdshader)
+                                        -> OUT/nautilus/body{,_LOD1,_LOD2}.glb (nautilus.py)
 Frame: metres, head toward -z, y up. COLOR_0 = what the swim shader moves (fish/parted.gdshader): r = how far out along a fin (0 joint, 1 tip),
 g = part number / 16 (PARTS), b = 1 on an eye. The joints are written into the file (extras alien_ocean.joints), so skin, hulls and test read the same ones.
 Shape source: plans/look/dream_dec22/src/exotic.py (the cave key frame), after Latimeria chalumnae: fishbase.se/summary/2063, to 2 m, blue with pale blots.
@@ -13,12 +15,16 @@ import numpy as np
 from scipy.interpolate import PchipInterpolator as Pc
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'giants'))
 from giants import Mesh, glb, grid, hull, lin, png, ss, tangent_normal
+import nautilus
 
 A = np.array
 SPECIES = {"coelacanth": {"length": 1.6,      # snout to the root of the tail fin; 1.9 m with it. Rows and columns: body, lobed fin, ray fin, eye
                           "lod": [dict(body=(97, 36), lobe=(29, 8), ray=(23, 5), eye=(9, 24)), dict(body=(44, 18), lobe=(13, 5), ray=(11, 3), eye=(4, 8)), dict(body=(18, 10), lobe=(7, 3), ray=(5, 2), eye=(2, 5))]},
            # our own species (papers/sessile/lantern_sponge, after the glass sponge Euplectella): height of a grown one; strands of its glass lattice, rings, steps along a strand, steps round a ring; the far levels' skin
-           "lantern_sponge": {"height": .60, "strands": 22, "rings": 15, "near": (18, 30), "skin": [(22, 26), (8, 12)]}}
+           "lantern_sponge": {"height": .60, "strands": 22, "rings": 15, "near": (18, 30), "skin": [(22, 26), (8, 12)]},
+           # after Beroe and Bolinopsis: length, half the width of a comb row (share of it); levels = rings and sides of the body, steps down a row, rings and sides of the gut
+           "comb_jelly": {"length": .18, "row": .017, "levels": [(34, 48, 40, 22, 9), (16, 24, 14, 8, 5), (8, 16, 6, 0, 0)]},
+           "nautilus": nautilus.SPEC}
 PARTS = {"body": 0, "pec_l": 1, "pec_r": 2, "pelvic_l": 3, "pelvic_r": 4, "dorsal2": 5, "anal": 6, "eye_l": 7, "eye_r": 8}
 DEEP, MID, SHEEN, PALE, BELLY = lin('#1e4390'), lin('#3d80d8'), lin('#8cc6f6'), lin('#dfeefa'), lin('#86b8ea')
 unit = lambda v: v / (np.linalg.norm(v, axis=-1, keepdims=True) + 1e-12)
@@ -183,7 +189,27 @@ def lantern_sponge(out, sp):
         for l, (V, F, U, c, N) in enumerate(lods): glb('%s/%s%s.glb' % (out, name, '_LOD%d' % l if l else ''), 'lantern_%s_LOD%d' % (name, l), V, F, U, c, N, {"alien_ocean": dict(species='lantern_sponge', height_m=H, **({} if l else dict(hulls=hs)))})
         print('lantern sponge', name, 'triangles', [len(m[1]) for m in lods])
 
+def jelly_shape(t, a):      # half width at (0 = the top, where its sense organ sits .. 1 = the mouth, bearing), length 1: eight soft ribs, and two lobes toward the mouth
+    R = .31 * np.sin(np.pi * np.clip(t, 1e-4, 1 - 1e-4) ** .86) ** .72 * (1 - .10 * t); return R * (1 + .10 * np.cos(8 * a) * np.sin(np.pi * t) + .10 * np.cos(2 * a) * ss(t, .4, 1.))
+def comb_jelly(out, sp):
+    """COLOR_0: r = 0 the clear body, .5 the gut, 1 a comb row; g = the row's number / 8; b = the row's strength (it fades in and out at its ends); UV = down from the top, round (body) or across (row, -1 .. 1)"""
+    os.makedirs(out, exist_ok=True); H = sp['length']; two = 2 * np.pi; lods = []
+    def at(t, a, k=1., o=0.): r = jelly_shape(t, a) * k + o; return np.stack(np.broadcast_arrays(r * np.cos(a), r * np.sin(a), .5 - t), -1)
+    for n, m, k, w_, g_ in sp['levels']:      # rings, sides, steps down a row, gut rings, gut sides
+        M = Mesh(); t, a = np.meshgrid(np.linspace(0, 1, n) - .06 * np.sin(two * np.linspace(0, 1, n)) / two, np.linspace(0, two, m + 1), indexing='ij'); one = np.ones(t.size)
+        M.add(at(t, a).reshape(-1, 3), grid(n, m + 1, False), np.stack([t.ravel(), a.ravel() / two], -1), np.stack([0 * one, 0 * one, one, one], -1))
+        if g_:
+            q = np.linspace(0, 1, w_); V, F = tube(np.stack([.012 * np.sin(q * 5), .010 * np.cos(q * 4), .47 - .80 * q], -1), .030 * (.55 + .45 * np.sin(q * np.pi) ** .7) * (1 - .35 * q) + .030 * ss(q, .70, 1.), g_); q = np.repeat(q, g_ + 1); one = np.ones(len(q)); M.add(V, F, np.stack([q, 0 * q], -1), np.stack([.5 * one, 0 * one, one, one], -1))
+        for j in range(8):
+            t = np.linspace(.09, .87, k); s = np.array([-1., 0., 1.]) if k > 12 else np.array([-1., 1.]); a = j * np.pi / 4; e = np.sin(np.pi * (t - .09) / .78) ** .5; wide = sp['row'] * (.25 + .75 * e)
+            r = jelly_shape(t, a)[:, None] + .004 * (1 - .5 * s[None] ** 2); V = np.stack([r * np.cos(a) - s[None] * wide[:, None] * np.sin(a), r * np.sin(a) + s[None] * wide[:, None] * np.cos(a), np.broadcast_to(.5 - t[:, None], r.shape)], -1)
+            T, S = np.meshgrid(t, s, indexing='ij'); one = np.ones(T.size); M.add(V.reshape(-1, 3), grid(k, len(s), False), np.stack([T.ravel(), S.ravel()], -1), np.stack([one, one * j / 8, np.repeat(e, len(s)), one], -1))
+        lods.append(M.done(H))
+    V = lods[0][0]; h = [dict(part=0, points=hull(V * 1.02, 48))]
+    for l, (V, F, U, c, N) in enumerate(lods): glb('%s/body%s.glb' % (out, '_LOD%d' % l if l else ''), 'comb_jelly_LOD%d' % l, V, F, U, c, N, {"alien_ocean": dict(species='comb_jelly', length_m=H, **({} if l else dict(hulls=h)))})
+    print('comb jelly triangles', [len(m[1]) for m in lods])
+
 if __name__ == '__main__':
-    for n, fn in (('coelacanth', coelacanth), ('lantern_sponge', lantern_sponge)):
+    for n, fn in (('coelacanth', coelacanth), ('lantern_sponge', lantern_sponge), ('comb_jelly', comb_jelly), ('nautilus', nautilus.nautilus)):
         want = [a for a in sys.argv[2:] if not a.startswith('--')]
         if not want or n in want: fn(os.path.join(sys.argv[1], n), SPECIES[n])

@@ -8,18 +8,21 @@ extends Node
 const RAYS := 32
 const AT := [0.0, 9.0, 22.0]       # m ahead of the eye where it measures, and what each counts
 const SEE := [0.30, 0.35, 0.35]
+const ADAPT_S := 3.0             # s for twice the light (tests/rest_rule.py: more than that within 3 s is a jolt)
 const NONE := 0.15                 # at this share and less, only the dark's own light is left
 const ROOF_PANCAKE_M := 30.0        # m
 const FULL := 0.95                 # at this share the water is as bright as in the open. (0.35 until 23 Dec: under the hole the hall was as bright as open sea)
 var dark := 0.10                   # what is left where no sky is seen: light that has bounced in. GUESS, tuned by eye in grey
 var clear := 0.30                  # the water's scattering under the roof (WorldRoot.scat_k): no plankton grows in the dark, so cave water is clear. GUESS
 var pools := []                    # the sun's pools on the floor light the rooms: [{"at": [x, y, z], "r": m, "k", "reach": m}, ...]. STAND-IN for the bounce
-                                   # "fill", "fill_m": what this opening adds to `dark` around it, and how far it carries (light bounced many times fades
+                                   # "fill" (below 0 = a room round a corner, that the light bounced in from its neighbours does not reach), "fill_m": what this opening adds to `dark` around it, and how far it carries (light bounced many times fades
                                    # with the way it has come). Without them every closed room of a long cave had the same dark. GUESS, until the cave has its bake
 var shafts: OpeningShafts = null    # the sun through the openings, seen as beams from the dark: "shafts" in the record (opening_shafts.gd setup_holes)
 var seen := 1.0                    # the share of the sky over what she looks at. (Measured at the eye alone until 23 Dec: from right under the hole every
                                    # far wall was lit as in the open, one flat blue)
 var _far := 0.0
+var _left := -1.0
+var _eye := Vector3.INF
 var _open_scat := -1.0
 var _lamps: Array[OmniLight3D] = []
 var _open := [PackedByteArray(), PackedByteArray(), PackedByteArray()]
@@ -63,7 +66,11 @@ func plug_tick(dt: float, services) -> void:
 		if q.has("fill"):
 			var c := Vector3(q.at[0], q.at[2] + LagoonWaterField.SURFACE_Y, -q.at[1])
 			for s in 3: left += float(q.fill) * SEE[s] * exp(-pow((eye + ahead * minf(AT[s], _far)).distance_to(c) / float(q.get("fill_m", 25.0)), 2.0))
-	wr.roof_light = lerpf(minf(left, 1.0), 1.0, smoothstep(NONE, FULL, seen))
+	# The whole picture carries this one light, so a turn of her head from a black corner to a bright door would light the corner too, at once. It follows
+	# as an eye does: at most twice or half as bright in ADAPT_S. A jump of the camera (a cut, a new place) starts afresh.
+	left = clampf(left, 0.02, 1.0); var step := pow(2.0, dt / ADAPT_S)
+	_left = left if _left < 0.0 or eye.distance_to(_eye) > 3.0 else clampf(left, _left / step, _left * step); _eye = eye
+	wr.roof_light = lerpf(_left, 1.0, smoothstep(NONE, FULL, seen))
 	# Under a roof the shadow's camera backs off as far as the roof can be. At the open reef's 1 m (WorldRoot, 22 Dec: dots under thin corals) the sun
 	# came through 20 m of rock as bright bands on the walls next to her. No thin corals grow in the dark, so nothing is lost here.
 	wr.light.directional_shadow_pancake_size = lerpf(ROOF_PANCAKE_M, wr.SUN_PANCAKE_M, smoothstep(NONE, FULL, seen))

@@ -13,7 +13,7 @@ A store is written like "project files assets/world/lagoon_keyframe/": the part 
 Files already present with the right md5 are left alone. A PNG whose store copy only gained the store's C2PA provenance chunk
 (caBX) is written without it, md5-checked against the lock. Exit 0 = every file present and matching.
 """
-import argparse, hashlib, json, os, shutil, struct, sys
+import argparse, hashlib, json, os, shutil, struct, tarfile, sys
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -48,6 +48,21 @@ def png_without_provenance(p):
     return b"".join(out) if cut else None
 
 
+def from_pack(packs, pack, f):
+    """The bytes of a locked file that the store holds inside one .tar (23 Dec 2026, reef thread: a coral library is 600 small files, and the
+    project files may hold 50,000). The lock still has one line and one md5 a file; "store" names the pack, and the member is the end of "path"
+    from the folder named like the pack: reef/lib_x.tar holds lib_x/meshes/a.res."""
+    if pack not in packs:
+        if not os.path.exists(pack): return None
+        packs[pack] = tarfile.open(pack)
+    top = "/" + os.path.basename(pack)[:-len(".tar")] + "/"
+    if top not in f["path"]: return None
+    try:
+        return packs[pack].extractfile(top[1:] + f["path"].split(top, 1)[1]).read()
+    except KeyError:
+        return None
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--root", default="/mnt/project-files")
@@ -68,6 +83,7 @@ def main():
         print("RELOCK %d entries under %s from the store" % (n, a.relock))
         sys.exit(0)
     copied = ok = bad = 0
+    packs = {}
     for f in lock["files"]:
         dst = os.path.join(REPO, f["path"])
         if os.path.exists(dst) and md5(dst) == f["md5"]:
@@ -76,6 +92,17 @@ def main():
         store = f["store"]
         if store.startswith("project files "):
             store = store[len("project files "):]
+        if store.endswith(".tar") and not a.check:
+            raw = from_pack(packs, os.path.join(a.root, store), f)
+            if raw is None or hashlib.md5(raw).hexdigest() != f["md5"]:
+                print("%s %s (pack %s)" % ("MISSING" if raw is None else "MD5 MISMATCH", f["path"], store))
+                bad += 1
+                continue
+            os.makedirs(os.path.dirname(dst), exist_ok=True)
+            with open(dst, "wb") as fh:
+                fh.write(raw)
+            copied += 1
+            continue
         src = os.path.join(a.root, store, os.path.basename(f["path"]))
         if a.check or not os.path.exists(src):
             print("MISSING %s%s" % (f["path"], "" if a.check else " (no source at %s)" % src))

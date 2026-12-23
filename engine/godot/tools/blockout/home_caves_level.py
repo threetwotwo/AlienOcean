@@ -7,7 +7,7 @@ Usage: home_caves_level.py <world.npz> <home_thin.npz> <hall_far.npz> [out dir] 
 import base64, json, math, os, sys
 import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from grey_rock import CELL, Column, mesh, noise, normals, smax, smin, write_rock
+from grey_rock import CELL, Column, mesh, noise, normals, points_on, smax, smin, write_rock
 MID = (-75.0, 50.0)
 X, Y = (-178, 178), (-86, 92)                     # ground cut out, from the middle
 YAW = math.radians(35)                            # the Column Gallery's long axis
@@ -62,7 +62,8 @@ def main():
     f1 = fr(SKY[0] + 9, SKY[1])[0]; (PX, PY, PZ), o = grid(SKY, 19, f1 - 2, -12); n1 = noise(PX.shape, 7, 71); n2 = noise(PX.shape, 3.4, 72); d = np.hypot(PX - SKY[0] - 2.2, PY - SKY[1] - 4.4)      # the sun comes in from the south-west: at 11 its spot (5 m) falls on the slope she sees as she comes in
     parts.append(mesh(np.minimum((-16.8 - PZ) * .82 - np.maximum(d - 1.6, 0) * .57 + n1 * .45 + n2 * .3, PZ - f1 + 1.6), o))      # the roof that fell in: a cone at its own slope, the light on its top
     f2 = fr(*SAND)[0]; ap = (-100.0, 80.5, -17.5); (PX, PY, PZ), o = grid(SAND, 19, f2 - 2, -14); n1 = noise(PX.shape, 14, 81); d = np.hypot(PX - ap[0], PY - ap[1])
-    sand.append(mesh(np.minimum((ap[2] - PZ) * .85 - d * .53 + n1 * .12, PZ - f2 + 1.4), o))        # lagoon sand that pours in by a joint: 32 degrees, as sand lies
+    jt = (-109.2, 74.5, -12.0); jz = -22.6      # the joint in the roof still runs: a thin stream falls free in the middle of the room and heaps up on the old slope (critic round 5: "called Sand Fall, nothing falls")
+    sand.append(mesh(np.minimum(np.maximum((ap[2] - PZ) * .85 - d * .53, (jz - PZ) * .85 - np.hypot(PX - jt[0], PY - jt[1]) * .53) + n1 * .12, PZ - f2 + 1.4), o))        # lagoon sand that pours in by a joint: 32 degrees, as sand lies
     print("stands", write_rock(parts, os.path.join(out, "stands.b64"), MID), "sand", write_rock(sand, os.path.join(out, "sand.b64"), MID))
     allv = np.vstack([p] + [q[0] for q in parts + sand]); k = 0; ts = [t]; k = len(p)
     for v_, _, t_ in parts + sand: ts.append(t_ + k); k += len(v_)
@@ -89,6 +90,8 @@ def main():
         x, y = GLOW[0] + 15 + 19 * q + r.normal(0, .5), GLOW[1] + 1 - 5.2 * q + r.normal(0, .3); f, rf = col.span(x, y, -22.8)
         if f is not None and rf is not None: gl.append(l(x, y, rf - .06))
     C.append({"kind": "glow", "species": "ostracod", "label": "Living lights", "doing": "glowing on the roof", "size": .10, "seed": 21, "params": {"fid_m": 6.0, "calm_v": .8, "still_k": .1, "hide_hl": .5, "rise_hl": 1.4, "wait_lo": 2, "wait_hi": 6, "notice_m": 14, "trust_s": 14, "trust_loss": .8}, "at": gl})
+    # the great hall's west door, on the hall's side: green lights round it, where the east gate has blue ones, so that each door is told from the middle (critic round 5)
+    C.append({"kind": "glow", "species": "ostracod", "label": "Living lights", "doing": "glowing round the arch", "tint": [.0005, .045, .004], "size": .24, "seed": 22, "params": {"fid_m": 2.0, "calm_v": .8, "still_k": .1, "hide_hl": .5, "rise_hl": 1.4, "wait_lo": 2, "wait_hi": 6, "notice_m": 14, "trust_s": 5, "trust_loss": .8}, "at": [l(*q) for q in points_on(pf, tf, (-23.5, 23, -21.5), (2.8, 9.5, 7), 260, 86, -23.6, .55)]})
     cloud((24.9, 28.4, -39.3), (2.3, 2.3, 1.1), 90, "Glassy sweepers", "hanging in the light", 16)
     ro = []                                                                                       # the turtle that sleeps down here comes in by the skylight: the way out is shown, never told
     for a_, d_, z_ in ((200, 1.0, -1.6), (215, 1.4, -6), (240, 4.5, -12), (285, 8, -17), (330, 10, -20), (15, 11, -20.5), (60, 10.5, -18), (75, 8, -15), (60, 4.5, -12), (50, 2, -7), (45, 1.2, -1.6), (45, 9, -1.4)): ro.append(l(SKY[0] + d_ * math.cos(math.radians(a_)), SKY[1] + d_ * math.sin(math.radians(a_)), z_))
@@ -97,11 +100,11 @@ def main():
     prof = {"schema": "sandbox-profile/1", "level": "kit-level/1", "id": "grey_home_caves", "hour": 11.0, "roofed": True,
             "cave": {"dark": .06, "clear": .3, "pools": [      # each opening lights its own room and fades with the way: dim, dim, bright, dim, black
                 {"at": l(-233, 53, -24), "r": 5, "k": 2.0, "reach": 62, "fill": .35, "fill_m": 38}, {"at": l(-170, 92, -26), "r": 2.4, "k": 1.5, "reach": 26, "fill": .40, "fill_m": 20},
-                {"at": l(SKY[0], SKY[1], -15.5), "r": 4.6, "k": 1.0, "reach": 34, "fill": .50, "fill_m": 26}, {"at": l(ap[0] - 1.5, ap[1] - 1.5, -16.6), "r": 1.0, "k": 1.0, "reach": 20, "fill": .22, "fill_m": 17},
+                {"at": l(SKY[0], SKY[1], -15.5), "r": 4.6, "k": 1.0, "reach": 34, "fill": .50, "fill_m": 26}, {"at": l(jt[0], jt[1], jz + .6), "r": 1.0, "k": 1.8, "reach": 20, "fill": .22, "fill_m": 17},
                 {"at": l(22, 35, -34), "r": 16, "k": 1.0, "reach": 85, "fill": .08, "fill_m": 60}],
-                "shafts": [{"at": l(*SKY, -9), "r": 3.6, "foot": -17.5, "n": 9, "w": [.6, 1.7]}, {"at": l(-170, 92, -9), "r": 1.8, "foot": -28, "n": 6, "w": [.5, 1.2]}, {"at": l(19, 34, -9), "r": 14, "foot": -46, "n": 20, "w": [1.2, 3.4]}]},
+                "shafts": [{"at": l(*jt), "r": .7, "foot": jz, "n": 6, "w": [.25, .7]}, {"at": l(*SKY, -9), "r": 3.6, "foot": -17.5, "n": 9, "w": [.6, 1.7]}, {"at": l(-170, 92, -9), "r": 1.8, "foot": -28, "n": 6, "w": [.5, 1.2]}, {"at": l(19, 34, -9), "r": 14, "foot": -46, "n": 20, "w": [1.2, 3.4]}]},
             "note": "The way home through Gary's locked caves in plain grey. Built by tools/blockout/home_caves_level.py; edit that, not this.", "map_middle": list(MID), "ground": {"file": "ground.b64", "nx": nx, "ny": ny, "x0": X[0], "y0": Y[0], "cell": 1.0},
-            "spawn": {"at": l(-250, 50, -25.5), "yaw": 80}, "shapes": [["rock", {"file": f_, **pale}, [0, 0, 0], 0] for f_, pale in (("rock.b64", {}), ("hall.b64", {}), ("stands.b64", {}), ("sand.b64", {"pale": True}))], "colonies": C, "items": I, "visitors": V, "schools": [],
+            "spawn": {"at": l(-250, 50, -25.5), "yaw": 80}, "shapes": [["rock", {"file": f_, **pale}, [0, 0, 0], 0] for f_, pale in (("rock.b64", {}), ("hall.b64", {}), ("stands.b64", {}), ("sand.b64", {"pale": True}))] + [["fall", {"wide": .9, "deep": .5, "drop": 10.8, "n": 170, "seed": 5}, l(jt[0], jt[1], jt[2] - .2), -45]], "colonies": C, "items": I, "visitors": V, "schools": [],
             "rooms": {"entrance": l(*ENT, -22), "gallery": l(*GAL, -20), "skylight": l(*SKY, -20), "sand": l(*SAND, -22), "glow": l(*GLOW, -22), "ledge": l(-31, 22, -24)}, "columns": [l(*q) for q in cols], "slab": l(*ns, f0 + 1.2), "cone_top": l(SKY[0], SKY[1], (fl(*SKY, -12.0) or -17) + 1.2), "beam": l(24.9, 28.4, -39)}
     json.dump(prof, open(os.path.join(out, "profile.json"), "w"), separators=(",", ":"))
     print("floors", round(f0, 1), round(f1, 1), round(f2, 1), "tooth", I[0]["at"], "cone top", prof["cone_top"], "file kB", [os.path.getsize(os.path.join(out, q)) // 1000 for q in ("rock.b64", "hall.b64", "stands.b64", "sand.b64", "ground.b64", "profile.json")])

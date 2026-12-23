@@ -31,6 +31,126 @@ Gary: "Real fish skin has layers ... multitude of colors, reeling vein work and 
 - creatures/tracer/species_tracer/coats.py reads a species' marks off its own photo into grown layers; 21 specs in creatures/tracer/coats/.
 - Warm cream belly, stripes with a fine edge, no grey plate on the cheek, no pale patch above the side fin, no violet thread under the gill cover. A small fish in the distance keeps its spots, stripes and eyes (`mark_bias`; the nightly made-vs-drawn check failed on it).
 - The coat solver grows layers side by side and keeps its answers, so a repaint takes seconds.
+## A school's step takes 40 % less time, and every fish swims as before (23 Dec, 60 fps thread)
+- core/m31_school/school_sim.gd: fish of one grid cell share their list of fish round them, fish that can change nothing are turned away on one comparison, the startle test runs only in steps where somebody startles, and a step's random numbers are drawn as whole arrays (school_rng.gd). 300 fish: 14.4 to 8.5 ms on the cloud processor; 120 fish: 5.1 to 3.5.
+- Same numbers to the last bit: positions, headings, speeds, startles and neighbours of three schools over 300 steps, with a girl, a predator, an observer and a rider passing, hash to the same value before and after.
+- Why: below 30 frames a second the frame waits for the school's step. On the Mac the picture itself is still the slower part, so frames do not get faster from this alone.
+
+
+## A level names its light: the sunny garden, its film and its true shade (23 Dec, "Perfect the lagoon water and light")
+- Gary on the garden key frame in Godot: "Now godot looks reddish", "Color grading. Ensure the best version, balanced, and visible." Three causes. The sun's warm tint was laid on a sun already yellower than the locked picture's. Godot's AgX curve with colour strength 1.45 after it makes lit colours loud. And the light in shade took its colour from the sky straight up, deep blue, for the whole sky.
+- A level's manifest may now say "light": "sunny_garden". That wears a ready set, world_dress/light/sunny_garden.json: where and how strongly the sun lands ("sun") and the water's depth, colour and finish ("water"). What the level says itself wins (WorldRoot.set_light, read by DressCell). The garden key frame draws its light only from world_dress/garden_keyframe.json (stage LIGHT=garden_keyframe).
+- New water settings, each also a switch: "film" (AO_LOOK_FILM), the locked picture's own film in place of Godot's, by day under water: lit colours stay soft, shade keeps its colour (look/agx_post.glsl look_film, plans/look/dream_dec22/src/post.py); "film_ev"; "whole_sky" (AO_SKY_HUE_IRR), shade lit by the whole sky's colour, the true one; "fill" (AO_SKY_FILL), "silt", "red", "ev", "net", "net_to", "sand", "sand_slope".
+- Drifting specks take their light from the sun map, so a sunbeam shows by the specks in it (look/sun_speck.gdshaderinc); "motes" and "motes_far" in a level's water set the near and the far layer.
+- The garden names no bright "places" in its sun: they stand still and nothing in the sea makes them. Only the long waves gather the light there, up to 1.45 x, and the picture waits for the moment one passes over her and the snapper.
+- "veil" (AO_VEIL), a gentle glow: water and lens spread a share of every point's light softly round it. No threshold, so it makes no light and nothing pops in or out (look/agx_post.glsl, on the bloom passes that were there). Off unless a level asks.
+- Nothing changes in a level that doesn't ask: all of these are off or at today's value, except the specks' light where a level has a sun map (the lagoon).
+- Tools: the stage's lever clock=<s> draws every version at the same moment of the sea; HDR=1 writes the light before the film, half floats, so films and mixes are tried in seconds. The stage draws at the size it is asked for (W, HH); it had always fallen back to 960 x 540. Tests: tests/test_level_light.gd, and tests/test_look_film.gd (the film on the screen against its own formula: 0.11 of 255 off at worst, no step where it fades in, the veil keeps all light), both in the nightly set.
+
+## The film camera has a real lens; the key frame stage draws its depth (23 Dec, key frame lead)
+- Gary, on the garden in Godot: "something feels off still". The depth pass showed it: detail behind the snapper was sharper (2.0 to 3.0, L* at one pixel) than on it, Blender's falls to 0.6 to 1.4 at every distance. With the lens ours is 0.5 to 1.3.
+- look/underwater_view.gdshader: a lens by its opening and its focus (WorldRoot.LENS_MM, LENS_FOCUS_M; levers `lens`, `lensf`), before the anti-aliasing. Each look into its disc carries the water it has crossed, so far outlines get no bright rim; a sharp thing in front does not bleed. The sea's underside is drawn after it and keeps every ripple.
+- Off in play (LENS_MM = 0): the same picture as before, no cost. For key frames and photos: 3 mm, focus .6 m = the locked garden picture's lens.
+- tools/keyframe_stage.gd PASSES=1: depth in metres and the surface's direction, from the game itself (EXR).
+- Supersedes AO_WATER_SOFT, AO_SOFT_FROM, AO_SOFT_OVER and the levers soft, softf, softo: Godot's own blur ran after the anti-aliasing and dotted thin outlines.
+## Every open speed question in one Mac session (23 Dec, 60 fps thread)
+- run_mac_session.command (double-click) and tools/perf_runner/mac_session.sh: speed, swim, parts, passes, garden key frame, picture, Performance swim, causes; the most important first, each kept as it ends, a stopped session goes on where it was. About 40 minutes. Supersedes mac_look_and_speed.sh, which was never run on a Mac.
+- perf_runner `--scales`: each view again at other render sizes with mesh detail held, so Metal, which gives no GPU times, still shows whether a frame's time is in the pixels or in the processor and triangles.
+- tools/perf_runner/garden_time.gd times the locked garden key frame at Quality's render size.
+- perf_runner `--part-times N` hides the N heaviest drawn parts in turn, and all corals and all of the dress as a whole, each between two untouched runs; `--details 2,4` draws coarser mesh levels. Lever `game_steps` off = the game's own steps pause. Session step `cause` uses all three. Needed because the switch `lagoon_reef` never hid the corals (ReefCells), so no earlier Mac run had timed them.
+- First session on the M1 Pro at this build (Quality, full screen): swim mean 42.4 ms, p99 94; Performance swim 31.5 ms; garden key frame about 61 ms.
+
+## Ripples and shell sand on the lagoon's floor (23 Dec, lagoon floor thread)
+- The lagoon's open sand gets low wave ripples across its swell, with fine pale shell in the hollows (tools/floor/lagoon_ripples.py, game_floor.py --ripples). None near rock, coral or grass. Pack lagoon_floor/v096_l051_ripples, supersedes v095_l051_p84.
+- A floor pack can bring its own sun slope gain (floor.json sand_slope, ground_surface slope_k) and the width of its shell tile; floor_lab.gd now draws each pack in its own sand.
+
+## Reef: tube sponges with lips, soft corals of florets (23 Dec, reef thread)
+- tools/reef/kit/coral_kit.py: a tube's wall swells, narrows and carries soft ribs, its mouth has a rolled lip a little askew; a soft coral is solid clouds of small round florets on slimmer stems (after the locked garden picture); every small coral's tone wanders in soft patches along its paint ramp (`MOTTLE`).
+- Polyp relief on branches, fingers and plates is full to 1.4 m, was 0.9 (kit_export.py CUPS). Far levels of soft trees may lie further off their fine skin, because the florets live in the normals (kit_library.py ROUGH).
+- A soft coral's far levels come from simpler skins of its own (coral_kit.py soft_far, kit_library.py finish.far): clouds of eight big heads from 2 m, round balls from 5 m. Thinned from the florets they became sharp shards at 5 m.
+- The same 12,787 places in the level (rows garden_v115/grow_n5.json); library lib_garden5, cells v116.
+- Supersedes: store reef/cells_lagoon_v8_v115, reef/lib_garden4.tar.
+
+## A red sea fan of thin branches, a deep blue-violet staghorn (23 Dec, hero corals thread)
+- hero_fan.py 0.5.0: shape c, a whip-like fan whose thin branches end free; about a fifth of the cross ties close (`closed`, `ease`), and a side twig under 3 cm is left out. Its twigs hardly thin toward the rim (`fine`): thinner ones broke up in motion at 2 m. Deep red. For the fan close to the eye in the garden, where the net read as thick wire.
+- hero_staghorn.py: way "iris", deep blue-violet, for the big violet staghorn. hero_table.py: lilac is bluer. Both now within 3 (Lab) of the key frame's mean paint.
+- kf_fan_c_red_v210, kf_staghorn_b_iris_v209, kf_table_b_lilac_v209 with their near and far levels in the lock file. No level names them yet.
+
+## The anemone's foot is a body: folds, plum, and the shade of its own crown (23 Dec, key frame thread)
+- The garden lead: every judge named the big anemone's foot, "a flat crimson blob, like cut plastic". Three causes, all in the builder: the wall was a plain smooth drum; its shade was a painted ramp that knew nothing of the arms; and the shader lit every part of it to at least a third.
+- creatures/soft/soft_life.py 0.4.0: the wall lies in soft folds (13 round the disc, no two alike), the light on each place of it is worked out by 40 rays through the crown of arms above, the arms at the margin hang out over the edge, and the paint is plum, not crimson. Same for the long-armed anemone.
+- The darkest quarter of the foot in the game's water, Lab: 25, 45, 1 before, 11, 17, -11 now. In the Blender garden 15, 11, -10. The arms, and the other soft bodies, are as they were (SoftLife KINDS `wall`, only on the two anemones).
+- Triangles: 39,964 / 5,664 / 906, right before the lens 87,360. test_soft_life 0.3.0 now also measures the foot's shade, the folds and the margin's arms: 108 pass. tools/soft_shot.gd has a camera `foot`.
+- Supersedes the anemone files soft_v2_dec22 (kept; new ones in soft_v4_dec23).
+
+## The garden stage draws her single hairs, and what swims stays out of the reef light's map (23 Dec, key frame lead)
+- tools/keyframe_stage.gd: pieces named strands* wear girl_hair.gdshader and throw their own shadow; the clear dome over her iris (cornea).
+- The picture's fish are marked as movers (SeaFloorMap.mark_mover), as in the game. Frozen into the sea floor map each was a roof over the reef's light and left a stale print on the floor.
+
+## Real ripples for the garden picture's sand (23 Dec, lagoon floor thread)
+- tools/floor/ripples.py grows low, rounded wave ripples as height: crests that fork, bend and wash out. A normal map can't do it here: the sun stands high under water, so painted relief changes the light by 2 to 3 % and fades out within 3 m.
+- tools/floor/garden_sand.py lays them on the garden key frame's ground, whose own relief was lost when the pack was thinned to 60,000 triangles. The file is in project files plans/look/keyframe_in_game/sand_dec23/. Tools only: no level changes.
+- Coarse shell sand gathers in the ripple hollows (garden_sand.py --lag, stage SAND=lag): the ground shader draws single pieces from one small tile (look/lag_grain.png, tools/floor/lag_grain.py) up close and the same share as an even tone past about 5 m. Off unless a mesh carries it: the game's own floor doesn't yet.
+
+## Rocks hold up close: skin 3 (23 Dec, rock thread; Gary 02:57Z: "rocks look unfinished, textures does not seem polished")
+- Cause in the garden picture: its seven Blender stones carried one colour every 3 to 13 cm and no maps, on the plain seabed shader. Cause in the lagoon: the coat was painted by one pattern and the relief came from another, and half of a rock's skin had no relief at all (tilt of the relief map, median: 0.0 degrees on the key rock, now 7.2).
+- tools/reef_rock/skin.py 0.1.0: what settles on a rock gives it both its colour and its relief. Rose and violet crusts are plates a few millimetres thick with a lobed, pale, raised edge that grow until they meet; turf is a felt of puffs; rust sponge sits under ledges, ribbed young corals on bare lit stone; the bare stone has cups and pores in runs, most where it is shaded. More of each rock is bare, calm stone than before.
+- tools/reef_rock/stone_in.py 0.1.0: a closed stone from Blender becomes a field and gets the same finish (stones_garden.json): same shape, same place (95 % of the old skin within 2 to 14 mm, finest where the camera is near), collision, half the triangles.
+- Maps T_<rock>_{BC,N,ORM}3.png (dress_cell.gd SKIN). The big lagoon heads go from 1024 to 2048, the arch to 4096, so a texel is 5 mm or finer. Shapes, charts, collision and the corals on them are unchanged, but for the arch.
+- tools/keyframe_stage.gd: a swap whose piece is a grown rock comes with its maps and the rock shader. Swap list: plans/rock/skin3_dec23/garden_stones_swap.json.
+- The arch is v8_head_arch_g9 (same place in the layout, so the built floor stays valid): from the open sand its left foot read as a man's face, a level crease under two hollows (found by the floor thread). They have grown shut, by at most 13 cm; nothing else moved, seven of its 970 corals now sit up to 2 cm deeper. New record key `mend`, grow_head.py 0.3.0.
+- Supersedes: v8_head_arch_g8; T_<rock>_{BC2,N,ORM}.png of the 23 lagoon rocks; finish_head.py closeup() and coat().
+
+## Deep water stays steady as waves pass, and tanks have clear water again (23 Dec, "Perfect the lagoon water and light")
+- The lead, on the garden: the open water behind the fish went from 46 to 58 L* within seconds. The broad sunbeams (look/god_rays.gdshaderinc 0.7.0) counted only the light a wave gathers, never the light then missing beside it, so every passing wave lit the whole water. Now beams and gaps both count: waves move the light about and add none.
+- What a level's water had of that light is now a setting of its own that stands still: "haze" in its "sun" (adapters/godot/sun_map.gd 0.1.1; left out = 0.32 x waves, the share the beams used to add). The lagoon's open water keeps its colour: L* 50.6, a* -11.0, b* -34.6 for 50.3, -10.7, -34.8 before. With no haze it would be 42 and navy. An art gain.
+- sun_map.gd also says how much waves of a given height, length and depth gather by physics: 0.2 for a 9 cm swell in 3.5 m waves over 9 m. The garden was tried with 0.4. The lagoon's 0.4 stays, an art gain (its true value is 0.1).
+- Garden in the test box, 9 m deep, ten places in the open water over 10 s, the worst swing of one: 16 L* before (waves 0.4), 9.6 at waves 0.2 without haze, 11.3 with it, 2.7 with no waves at all. What is left is the beams passing, drawn three times stronger than true (AO_GOD_WIDE), an art gain.
+- Aquarium: the lagoon's redone light (22 Dec) had put its silt into the tanks, a grey haze over everything, though its notes said tanks stay as they were. Indoors (WorldRoot.interior_lux) the water is clear again (scat_k 0.8, lagoon_share 0, the old light net). The display tank is the picture of before the redone light again (mean difference 0.1 of 255; it was 10). Check: tests/test_eye_water.gd E5, with its planted fault.
+- tests/test_sun_map.gd U5: over 6 s of water the waves' beams add 0.005 m of light path (limit 0.1); before 0.72. Planted fault, all water lit 1.3 times: caught.
+- tests/test_reef_light_world.gd: its sand now lies in the warm sun when the floor map looks at it, as the game's sand does, and it knows AO_BOUNCE_WARM. With the garden's warm bounce three of 15 spots read too blue only because the test's own sand was white; all 15 pass now, with and without.
+- tools/stage.gd REEF=1 loads the kit its cells were grown from.
+
+## Reef: larger families from afar, rounder soft corals, lighter near shadows (23 Dec, reef thread)
+- Rock seen from more than 5 m (the arch, the far wall): gaps are closed from the edge of the family beside them and a colony there has a least width, so no lone specks that read as dirt (tools/reef/garden_reef.py 0.2.0: `speck`, `speck_from`, `touch`, `near_g`). 12,789 corals, was 17,191.
+- Kit lib_garden4: soft corals have round heads, pale tips and deep stems; ochre tiers have a warmer foot; four new colours (petal, mauve, salmon, grape) and tools/reef/kit/drift.py, which sorts a soft coral bed into drifts of neighbouring tones. A far level never has more than 3/4 of the triangles of the level before it.
+- A small colony at levels 0 to 2 throws the shadow of level 3 (reef_cell.gd _light_copy).
+- tools/reef/build_cells.py: build_cells.gd with one process a cell.
+- Fixed: kf_brain_2_v113 (the near left coral head) was in the layout and not in assets.lock.json, so a clean checkout drew nothing there. test_lagoon_reef R0b now checks every placed piece.
+- Fixed: the bare slice's five test corals (brain, table, staghorn, finger, boulder) stood loose on open sand inside the garden. A layout's new "clears" names the pieces of the bare slice it replaces (game_root.gd _load_pieces; test_v8_default D5).
+- A coral library is one file in the store: tools/fetch_assets.py unpacks a .tar named by "store" (one lock line and md5 a file, as before). lib_garden4 = 1 file instead of 603.
+- Fixed: test_lagoon_reef could wait for ever at quit. A DressCell never freed the loaded pieces it copies its items from (234 meshes outlived the level), and the test quit with the reef alive. Nothing is left at exit now.
+- Supersedes: store reef/cells_lagoon_v8_v114, reef/lib_garden3.
+
+## Comb jelly and nautilus for the caves (23 Dec, key frame thread)
+- Comb jelly, the glass animal at her hand in the dark hallway key frame: 4,794 / 1,206 / 304 triangles, see-through. Its rainbow is worked out from the angle of the light on combs that beat 5 times a second, so without light there is none. A hand makes it glow blue-green for a moment and it moves off. fish/comb_jelly.gd, fish/comb_jelly.gdshader.
+- Nautilus, the second living fossil: 16,192 / 2,980 / 752 triangles, 18 moving hulls. Swims by jets, shell first, bumps into walls, shuts its arms, floats off. creatures/cave/nautilus.py, fish/nautilus.gd.
+- fish/parted_animal.gd: what coelacanth and nautilus share (detail levels, joints, hulls on the skin). fish/coelacanth.gd now builds on it, unchanged in look and motion.
+- Lantern sponge: clear glass that throws less light back, and a deeper amber, so it is gold on the screen and not wheat. Its lamp gives 2.8 (was 0.7), so it lights the sand a step away as in the key frame. Files v2 supersede v1_dec23.
+- tools/cave_shot.gd ROOF=0.05: a picture under a roof of rock by day, the light SkyShare gives in a cave.
+- In no level yet: the caves are built when Gary says so.
+
+## A swim camera for clips (23 Dec, "Make the reef look good from anywhere")
+- engine/godot/tools/swim_film.gd (new, tool only): the lens swims a line through the running lagoon and saves the frames, so moving things are judged moving. First clip: 12 m from the garden's far side to an outer island, no jump in the picture where detail changes (project files plans/look/roam/joined_051/swim_outward.mp4).
+
+## The sea's surface mirrors what is really under it (22 Dec, "Perfect the lagoon water and light")
+Gary 22:34Z: "What about the reflections are they physically correct too do they reflect what's underneath". They were not: fish and the girl were missing, and the reef was read from a height map seen from above.
+- A camera at the eye mirrored in the sea's level draws the water world, what swims in it too, and each ripple's own ray is followed into that picture (adapters/godot/sea_mirror.gd 0.2.0, sea_mirror_effect.gd, look/sea_mirror_post.glsl, look/sea_under.gdshader). On by default; AO_MIRROR_PLANAR=0 = the height map's mirror.
+- It is the parked mirror of 14 Dec, which lost for streaks and dark steps: it shifted the picture by the ripple's tilt instead of following the ray, and left out what moves.
+- Cost: one picture at a quarter of the screen's width and height (it was two), every second frame (AO_MIRROR_EVERY), with a sun of its own whose shadow is one picture instead of four (AO_MIRROR_SUN=0 = the world's). None from the air, none when the picture meets no surface (looking down), none below 20 m.
+- Supersedes look/sea_mirror_path.gdshader (deleted). Cameras other than the mirror's leave out render layer 20; the world's sun stands on layer 18.
+- tests/test_true_mirror.gd: a moving ball's image stands within 1 degree of its true place, and goes with it; planted fault: the mirror camera off.
+- tools/stage.gd: FISH=1 the layout's schools, GIRL=x,y,z,yaw her too.
+
+## Lighter sun shadows far away, and from the big corals (23 Dec, 60 fps thread)
+- ShadowCopy 0.2.0: a rock's shadow copy gets coarser with distance (it stayed at its near level however far off). Off by at most 3 pixels on a 1440 pixel wide screen, never by more than 25 cm.
+- The big corals of the dress (staghorn, tables, pillars) cast from such a copy too, at most 12 mm off. Fans still cast themselves: they sway.
+- Lever `shadow_copy_light`; checks SC5 and SC6 in test_shadow_copy.gd. Not timed on the Mac yet.
+
+## No false shadow round the lagoon's edge, no ledge where its floor ends (23 Dec, lagoon floor thread)
+- The seabed past the level (adapters/godot/reef_terrain.gd 0.2.0) cast its sun shadow from a coarser copy of itself. The copy hung over every dip and laid a flat grey shadow there: 5.7 % of the ground within 80 m of the centre, about 1,470 m2, on the lagoon's sand too. Every vertex of the copy now takes the lowest height round it, so it stands nowhere above the ground.
+- That seabed met the level at a ledge of up to 43 cm. It now starts at the floor tiles' own rim (ReefTerrain.join), at their height (1 cm at most), and eases into the reef's shape over 8 m. Nothing of it lies under the lagoon's sand any more.
+- tests/test_reef_rim.gd (RR1 to RR3), in run_all. The old code fails all three. Found by the swimmer-view thread, view 139.
 
 ## Living colour on the reef rock (23 Dec, rock thread)
 - All 22 grown rocks and the arch wear a new coat: rose-cream stone in the sun, plum in the shade, with rose crust, violet crust and olive turf growing against each other in broad patches. At arm's length the stone between the corals was one flat grey-violet. Shape, collision, names and every coral on them are unchanged.

@@ -1,5 +1,5 @@
 ## Small stage 1.0.0 (water and light thread, 22 Dec 2026; trial rule T7): real pieces in the game's own water, light, sand and shaders, drawn in
-## minutes, for daily work. The full lagoon stays the place to judge (tools/coherence_shots.gd): the stage has no fish and no girl.
+## minutes, for daily work. The full lagoon stays the place to judge (tools/coherence_shots.gd): fish and the girl come only when asked for.
 ## Built from the game's own parts: WorldRoot, DressCell (materials, bakes, style pieces, shadow copies), the built floor, GrassField, ReefCell.
 ##   What stands on it, one of
 ##     STAGE=key            everything within R (8) m of what a layout camera looks at: key, gate, wide (or STAGE=24.5,17 = a place in the world)
@@ -7,7 +7,7 @@
 ##     STAGE=glb            GLB="/tmp/new.glb;/tmp/old.glb" any GLB files, KIND=coral|rock|body: vertex paint in that shader, no bake
 ##   CAMS="1m,4m,15m,key"   how it reads from 1, 4 and 15 m (T3), 8 round views with CAMS=turn, and any camera of the layout
 ##   BOX="new;before:BEFORE;clear:scat=1"   levers of the water and light (tools/water_levers.gd): each is drawn from every camera
-##   HOURS=12  W=960 HH=540  OUT=dir  REEF=1 the grown reef too (STAGE=key...)  GRASS=1 the meadow too   CLIP=3 also this many seconds of film (frames; 15 a second)
+##   HOURS=12  W=960 HH=540  OUT=dir  REEF=1 the grown reef too (STAGE=key...)  GRASS=1 the meadow too  FISH=1 its schools too  GIRL=x,y,z,yaw her too, at that place of the layout   CLIP=3 also this many seconds of film (frames; 15 a second)
 ##   LIVE=/tmp/order      stays up after the pictures and waits for orders written to that file: "key,gate|warm:warm=2;pale:sat=1" (cameras|levers), or quit.
 ##                        The scene and its shaders are built once (5 min), a picture more is about a minute
 ## Run: GALLIVM_PERF=no_aos_sampling OUT=/tmp/stage STAGE=key xvfb-run -a godot --path . --rendering-driver vulkan --fixed-fps 15 -s res://tools/stage.gd
@@ -17,6 +17,7 @@ const LAYOUT := "res://world_dress/lagoon_v8.json"
 const PIECES := "res://assets/world/lagoon_keyframe"
 const LEVEL := "res://assets/world/lagoon_base"
 const REEF_DIR := "res://assets/world/reef/cells_lagoon_v8"
+static var REEF_LIB: String = load("res://adapters/godot/test_level/test_level.gd").DEFAULT_REEF_LIB + "/reef.tres"   # the kit those cells were grown from, as the game names it
 
 var wr: WorldRoot
 var cam := Camera3D.new()
@@ -29,11 +30,12 @@ var names: Array[String] = []
 var dress: DressCell
 var shots := []                # [file name, set, lever variant, from, to, field of view]
 var variants: Array
+var schools: Array[FishSchool] = []
 
 static func _env(k: String, d := "") -> String: return OS.get_environment(k) if OS.get_environment(k) != "" else d
 
 func _initialize() -> void:
-	root.size = Vector2i(int(_env("W", "960")), int(_env("HH", "540"))); root.use_taa = true
+	root.use_taa = true
 	variants = WaterLevers.parse(_env("BOX", "new"))
 	wr = WorldRoot.new(); root.add_child(wr); wr.hours = float(_env("HOURS", "12")); wr.tide_on = false
 	root.add_child(cam); wr.attach_camera(cam); root.add_child(wr.make_surface()); levers.wr = wr
@@ -41,12 +43,18 @@ func _initialize() -> void:
 	_run.call_deferred()
 
 func _run() -> void:
+	root.size = Vector2i(int(_env("W", "960")), int(_env("HH", "540")))   # here, not in _initialize: the window takes the project's own size after that
 	var what := _env("STAGE", "key"); var t0 := Time.get_ticks_msec()
 	match what:
 		"pieces": await _pieces()
 		"glb": await _glbs()
 		_: await _place(what)
 	print("STAGE built in %.0f s" % ((Time.get_ticks_msec() - t0) / 1000.0))
+	if not schools.is_empty() and float(_env("CLIP", "0")) == 0.0:   # the schools form for 2 s, then hold still: every version shows the same moment
+		RenderingServer.render_loop_enabled = false
+		for k in 30: await process_frame
+		RenderingServer.render_loop_enabled = true
+		for sc in schools: sc.paused = true
 	_plan()
 	if DisplayServer.get_name() == "headless": print("STAGE dry run, %d pictures: %s" % [shots.size(), ", ".join(shots.map(func(s): return s[0]))]); quit(); return
 	for s in shots: await _shoot(s)
@@ -82,8 +90,24 @@ func _place(what: String) -> void:
 	if fl: fl.release()
 	_sand(-0.6)   # past the level's tiles: sand to the horizon (the game has its reef terrain there)
 	if _env("REEF") == "1":
+		ReefCell.MATS = [REEF_LIB]
 		for f in DirAccess.get_files_at(REEF_DIR): if f.ends_with(".scn"): root.add_child((load(REEF_DIR.path_join(f)) as PackedScene).instantiate())
 	if _env("GRASS") == "1": var g := GrassField.new(); root.add_child(g); g.adopt(lagoon)
+	if _env("FISH") == "1":   # the layout's own schools, swimming (they are what a true mirror shows and a floor map can't)
+		for cf in dress.school_configs():
+			var s := FishSchool.new(); s.species_id = cf.species; s.count = int(cf.get("count", 0)); s.seed_ = cf.seed; s.home = cf.home
+			s.path = PackedVector3Array(cf.get("path", [])); s.path_phase_m = float(cf.get("path_phase", 0.0)); s.lead_frac = float(cf.get("lead_frac", 0.1))
+			s.home_radius_m = float(cf.get("home_r", -1.0)); s.curious = float(cf.get("curious", -1.0)); s.spawn_len_m = float(cf.get("spawn_len", -1.0))
+			s.body_m = float(cf.get("body_m", -1.0)); s.overrides = cf.get("params", {}); s.water_y = wr.water.water_y; s.current = wr.water.current
+			root.add_child(s); schools.append(s)
+		_tick("fish")
+	if _env("GIRL") != "":    # she swims 1.5 s on the spot's heading, then holds that pose so every version shows the same moment
+		var v := _env("GIRL").split_floats(","); var girl := ActorRig.new(); root.add_child(girl); await physics_frame
+		girl.spawn(dress.to_world([v[0], v[1], v[2]]), true)
+		var inp = preload("res://core/m01_input/input_packet.gd").new(); inp.move = Vector2(0, 1); inp.cam_yaw = deg_to_rad(v[3])
+		RenderingServer.render_loop_enabled = false      # nothing drawn while she swims there
+		for k in 45: await physics_frame; girl.tick(1.0 / 30.0, inp, wr.water, k / 30.0); girl.draw(1.0)
+		RenderingServer.render_loop_enabled = true; _tick("girl at %s" % girl.centre())
 	focus = c; size = 1.4; sets = [lagoon]; names = [what]
 
 func _tick(s: String) -> void: print("STAGE %5.0f s  %s" % [Time.get_ticks_msec() / 1000.0, s])
@@ -160,10 +184,19 @@ func _plan() -> void:
 var _at := ""
 func _shoot(s: Array) -> void:
 	for k in sets.size(): sets[k].visible = k == s[1]
+	var hdr := float(variants[s[2]][1].get("hdr", _env("HDR", "0"))) > 0.0
+	if root.use_hdr_2d and not hdr: root.use_hdr_2d = false; wr.set_agx(false)   # back to the game's own finish
 	levers.use(variants, s[2]); cam.look_at_from_position(s[3], s[4], Vector3.UP); wr.set_fov(s[5]); wr.apply(cam.global_position.y)
+	if hdr: root.use_hdr_2d = true; wr.env.tonemap_mode = Environment.TONE_MAPPER_LINEAR; wr.env.tonemap_exposure = 1.0; wr.env.adjustment_enabled = false; wr.env.glow_enabled = false
 	if sets.size() > 1 and wr._surface and wr._surface.floor_map: wr._surface.floor_map.touch(Rect2(-50, -50, 100, 100))   # another version: the light grid looks at it again
-	var key := "%d %s" % [s[1], s[3]]; for k in (48 if key != _at else 24): await process_frame   # the light and the anti-aliasing settle
+	var key := "%d %s" % [s[1], s[3]]; var wait := 48 if key != _at else 24
+	if variants[s[2]][1].has("clock"): wr._surface.fft.time_s = float(variants[s[2]][1].clock) - wait / 15.0   # so every picture is of that moment, however long it settles
+	for k in wait: await process_frame   # the light and the anti-aliasing settle
 	_at = key; var out := _env("OUT", "user://"); await RenderingServer.frame_post_draw
-	root.get_texture().get_image().save_png("%s/%s.png" % [out, s[0]]); print("STAGE ", s[0], " at %.0f s" % (Time.get_ticks_msec() / 1000.0))
+	if is_instance_valid(wr._surface) and wr._surface.fft: print("STAGE %s: the sea's clock %.2f s" % [s[0], wr._surface.fft.time_s])
+	if hdr:   # HDR=1, or the lever hdr=1 of one version: the light itself, before film and grade (tools/film_try.py tries grades on it in seconds): half floats, rgb, W x HH
+		var im := root.get_texture().get_image(); FileAccess.open("%s/%s_%dx%d.f16" % [out, s[0], im.get_width(), im.get_height()], FileAccess.WRITE).store_buffer(im.get_data())
+	else: root.get_texture().get_image().save_png("%s/%s.png" % [out, s[0]])
+	print("STAGE ", s[0], " at %.0f s" % (Time.get_ticks_msec() / 1000.0))
 	for k in int(float(_env("CLIP", "0")) * 15.0):
 		await RenderingServer.frame_post_draw; root.get_texture().get_image().save_jpg("%s/%s_f%03d.jpg" % [out, s[0], k], .93); await process_frame

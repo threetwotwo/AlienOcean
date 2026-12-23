@@ -42,11 +42,23 @@ static func lay(dir: String, lagoon: Node3D, dress: DressCell, ground: Material)
 	f._take_out_tiles(lagoon)
 	f._hard = Node3D.new(); f._hard.name = "RockPavement"; lagoon.add_child(f._hard)   # beside the sand, not under it: whatever asks a collider's path "is this floor sand?" (shell beds, shot masks) must see rock
 	dress.stand_on(st)
-	if st.get("lag", false): ground = ground.duplicate(); (ground as ShaderMaterial).set_shader_parameter("lag_vertex", 1.0)   # its sand carries the coarse lag's paint
+	ground = ground_of(st, ground)
 	for nm in st.sand: f._piece(dir.path_join(nm), f, ground, false)
 	for nm in st.hard: f._piece(dir.path_join(nm), f._hard, dress.rock_material(), true)
 	print("LAYERED FLOOR ", dir, " ", f.stats)
 	return f
+
+## The ground's material for a pack's sand: with the coarse shell sand its mesh carries, and the sun's slope gain its ripples need (under water the sun stands high: at 1 they hardly show).
+static func ground_of(st: Dictionary, ground: Material) -> Material:
+	if ground == null or not st.get("lag", false): return ground      # laid bare (a test asks only where the floor lies)
+	var m := with_lag(ground, float(st.get("lag_grain_m", 0.8))); m.set_shader_parameter("slope_k", float(st.get("sand_slope", 1.0))); return m
+
+## The ground's material for a mesh that carries the coarse shell sand (COLOR_0 = its paint, alpha = the share of plain sand), drawn as single pieces up close.
+static func with_lag(ground: Material, tile_m := 0.8) -> ShaderMaterial:
+	var m := ground.duplicate() as ShaderMaterial; m.set_shader_parameter("lag_vertex", 1.0)
+	var img := Image.load_from_file("res://look/lag_grain.png")
+	if img != null: img.generate_mipmaps(); m.set_shader_parameter("lag_grain", ImageTexture.create_from_image(img)); m.set_shader_parameter("lag_grain_m", tile_m)
+	return m
 
 func _take_out_tiles(lagoon: Node3D) -> void:
 	_level = Node3D.new(); _level.name = "LevelGround"; add_child(_level)

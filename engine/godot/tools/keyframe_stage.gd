@@ -7,10 +7,12 @@
 ##                       <piece>_l1.glb … in SWAP_DIR (res://assets/world/lagoon_keyframe)
 ##   GIRL=file.bin       the girl in her own skin, hair and suit shader instead of the pack's plain paint: her pieces as girl_design_server.gd reads them
 ##                       (y up, one pose), with girl_design.gdshader and film.gd (her visor) beside the file; she stands where the pack has her
+##                       A grown rock ("piece": "v8_head_…") comes from the game's own rocks with its maps and the rock shader, whatever SWAP_DIR is.
 ##                       Several lists: SWAP=a.json,b.json. An entry with a "kind" is soft life (adapters/godot/soft_life.gd), drawn at rest.
-##   SAND=game           the picture's ground wears the game's own sand (0 = its own vertex colours)
+##   SAND=game           the picture's ground wears the game's own sand (0 = its own vertex colours; lag = the same, with the coarse shell sand its mesh carries, garden_sand.py --lag)
 ##   PLANTS=game         the picture's ribbon plants as the game's own grass (world_dress/garden_plants.bin, GrassField.open_beds)
 ##   CAMS=key            the picture's camera; key+walk = two steps to the side as well (a frame that only works from one spot is not finished)
+##   PASSES=1            beside each picture its passes from the game itself: depth, normal (_passes)
 ## The surface of the picture is laid on the game's still water, so depth, light loss and the surface overhead are the game's own.
 ## The garden's light in levers (tools/water_levers.gd): BOX=garden:cdom=.05,warm=3,con=1.45,sat=1.42,feye=.95,sglow=.8,sbase=1.25
 ## Run: STAGE=pack PACK=… OUT=/tmp/kf W=1440 HH=810 LEVELS=0 xvfb-run -a godot --path . --rendering-driver vulkan --fixed-fps 15 -s res://tools/keyframe_stage.gd
@@ -31,7 +33,9 @@ func _place(what: String) -> void:
 	for f in _env("SWAP").split(",", false): swaps.merge(JSON.parse_string(FileAccess.get_file_as_string(f)))
 	lift = wr.water.level - float(scene.water.depth_m)
 	wr.floor_y = lift   # or the surface overhead takes this floor for the open sea's and fades to one flat blue
-	SunMap.set_level({"base": 1.0, "waves": 0.0}, Transform3D.IDENTITY, self)   # no gathered patches: under a clear sky they read as clouds (Gary 22 Dec 22:08Z)
+	# LIGHT=garden_keyframe: the light a level's manifest gives (world_dress/<name>.json: "light", "sun", "water"), as the game sets it; else the levers' own
+	if _env("LIGHT") != "": WorldRoot.set_light(JSON.parse_string(FileAccess.get_file_as_string("res://world_dress/%s.json" % _env("LIGHT"))), Transform3D(Basis.IDENTITY, Vector3(0.0, lift, 0.0)), self)
+	else: SunMap.set_level({"base": 1.0, "waves": 0.0}, Transform3D.IDENTITY, self)   # no gathered patches: under a clear sky they read as clouds (Gary 22 Dec 22:08Z)
 	var c: Dictionary = scene.camera; var ax: Array = c.axes_columns_right_up_back; var from := g(c.position)
 	view = [from, from - Vector3(ax[0][2], ax[2][2], -ax[1][2]), rad_to_deg(2.0 * atan(float(c.tan_half_height)))]
 	var t: Array = scene.sun.to_sun_in_water; _sun(Vector3(t[0], t[2], -t[1]).normalized())
@@ -96,7 +100,7 @@ func _parts(file: String, tangents := false) -> Array:
 	var out := []; var sc := GlbLoader.load_scene(file, tangents)
 	if sc == null: push_error("STAGE: no file " + file); return out
 	for mi in sc.find_children("*", "MeshInstance3D", true, false):
-		if "_COL" in String(mi.name): continue   # a game piece carries its collision shapes
+		if "_COL" in String(mi.name) or String(mi.name).ends_with("_TRI"): continue   # a game piece carries its collision shapes
 		var x: Transform3D = mi.transform; var q: Node = mi.get_parent()
 		while q != null and q is Node3D and q != sc: x = q.transform * x; q = q.get_parent()
 		out.append([mi.mesh, x])
@@ -120,10 +124,11 @@ func _girl(h: Node3D, file: String, at: Transform3D) -> void:
 	var skin := Shader.new(); skin.code = code; var cast := Shader.new(); cast.code = code.replace("cull_back", "cull_front").replace("NORMAL * 0.009", "NORMAL * 0.001")
 	var glass := GDScript.new(); glass.source_code = FileAccess.get_file_as_string(file.get_base_dir().path_join("film.gd")); glass.reload()
 	var air := Shader.new(); air.code = glass.get_script_constant_map().CODE; var films := {}   # the dome fades out before it meets the bands; the bubbles are clear with a bright rim
-	for k in ["film", "film_b", "film_rim", "bubbles"]:
+	for k in ["film", "film_b", "film_rim", "bubbles", "cornea"]:
 		var m := ShaderMaterial.new(); m.shader = air; m.render_priority = 3; films[k] = m   # over the underwater view
 	films.film.set_shader_parameter("faded", 1.0); films.bubbles.set_shader_parameter("base", 0.10); films.bubbles.set_shader_parameter("edge", 0.95); films.bubbles.set_shader_parameter("power", 1.8)
 	films.film_rim.set_shader_parameter("base", 0.16); films.film_rim.set_shader_parameter("edge", 0.85); films.film_rim.set_shader_parameter("power", 1.6)   # the rounded edge of the glass
+	for v in [["faded", 1.0], ["spot", 0.0], ["base", 0.0], ["edge", 0.16], ["power", 4.0]]: films.cornea.set_shader_parameter(v[0], v[1])   # the clear dome over her iris
 	var caster := ShaderMaterial.new(); caster.shader = cast; var kinds := {}
 	for k in GIRL_KIND:
 		var m := ShaderMaterial.new(); m.shader = skin; kinds[k] = m; var v: Array = GIRL_KIND[k]
@@ -139,8 +144,12 @@ func _girl(h: Node3D, file: String, at: Transform3D) -> void:
 			var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]; var t := FileAccess.get_file_as_string(file.get_base_dir().path_join("lamp.txt")).split_floats(" ", false)
 			var lamp := OmniLight3D.new(); lamp.light_color = Color(1.0, 0.97, 0.93); lamp.light_specular = 0.0; lamp.omni_attenuation = 0.7; lamp.light_energy = t[0]; lamp.omni_range = t[3]
 			lamp.position = at * (v[0] + (v[1] - v[0]).cross(v[2] - v[0]).normalized() * t[1] + (v[2] - v[0]).normalized() * t[2]); h.add_child(lamp); continue
+		if String(p.name).begins_with("strands"):   # single hairs: a shader of their own, and they throw their own fine shadow
+			var hs := Shader.new(); hs.code = FileAccess.get_file_as_string(file.get_base_dir().path_join("girl_hair.gdshader")); var hm := ShaderMaterial.new(); hm.shader = hs
+			hm.set_shader_parameter("rough_v", 0.55); hm.set_shader_parameter("sheen_k", 0.0)
+			var hi := MeshInstance3D.new(); hi.mesh = mesh; hi.transform = at; hi.material_override = hm; h.add_child(hi); continue
 		var see_through: bool = String(p.name).begins_with("film") or p.name == "bubbles"
-		var mi := MeshInstance3D.new(); mi.mesh = mesh; mi.transform = at; mi.material_override = films[String(p.name).rstrip("01") if "rim" in p.name else p.name if films.has(p.name) else "film_b"] if see_through else kinds[p.kind]
+		var mi := MeshInstance3D.new(); mi.mesh = mesh; mi.transform = at; mi.material_override = films["cornea" if "cornea" in p.name else String(p.name).rstrip("01") if "rim" in p.name else p.name if films.has(p.name) else "film_b"] if see_through else kinds[p.kind]
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; h.add_child(mi)
 		if see_through or p.name == "catch": continue   # glass and the glint in her eye throw no shadow
 		# the far side of each closed piece casts her shadow, or the soft sun filter finds the lit skin itself and draws dots on it
@@ -177,16 +186,20 @@ func _build(h: Node3D) -> void:
 	var table: Variant = JSON.parse_string(FileAccess.get_file_as_string(pack.path_join("levels.json"))) if FileAccess.file_exists(pack.path_join("levels.json")) else null
 	if table != null and _env("LEVELS") != "0": levels = table; GlbLoader.lods = false   # the pack brings its own far levels (tools/keyframe_levels.py)
 	var skip := _env("SKIP").split(",", false); var tris := 0; var n := 0; var whole := 1.0; var reach := float(_env("REACH", "40"))
-	var own_girl := _env("GIRL"); var own_sand := _env("SAND") == "game"; var own_plants := _env("PLANTS") == "game"
+	var rocks := DressCell.new(); rocks.setup(LAYOUT, _env("AO_DRESS_PIECES", PIECES))   # asked only for a rock's material
+	var own_girl := _env("GIRL"); var own_sand := _env("SAND") in ["game", "lag"]; var sand_mat: Material = LayeredFloor.with_lag(ground) if _env("SAND") == "lag" else ground; var own_plants := _env("PLANTS") == "game"
 	for p in scene.pieces:
 		if own_plants and p.group == "grass": continue
 		if own_girl != "" and String(p.group).begins_with("girl"):
-			if p.piece == "girl_suit": _girl(h, own_girl, _at_place(p.places[0]))
+			if p.piece == "girl_suit": var her := Node3D.new(); h.add_child(her); _girl(her, own_girl, _at_place(p.places[0]))
+			# (she stays in Godot's own shadow map: she has casters of her own, and the movers' map, 3 cm a texel, draws dark specks on her carved hair)
 			continue
 		if skip.has(p.group) or skip.has(p.piece): continue
 		var file: String = pack.path_join(p.file); var steps: Array = levels.get(p.piece, []); var starts := []; var fit := 1.0; var swap: Variant = swaps.get(p.piece)
 		if swap is String: file = swap; steps = []
 		elif swap is Dictionary: file = _env("SWAP_DIR", "res://assets/world/lagoon_keyframe").path_join(swap.piece + ".glb"); steps = swap.triangles; starts = swap.start_m_at_scale_1; fit = swap.fit
+		var rock: Material = rocks._baked_material(swap.piece) if swap is Dictionary and rocks._kind(swap.piece) == "rock" else null
+		if rock: file = rocks._bake_dir(swap.piece).path_join(swap.piece + ".glb")
 		if swap is Dictionary and swap.has("kind"): n += _soft(h, p.places, swap); continue
 		var forms := {}      # level -> its parts, read when the first place asks for it
 		var coat := _coat(p.group, p.piece)
@@ -194,14 +207,15 @@ func _build(h: Node3D) -> void:
 		for m in p.places:
 			var t := _at_place(m)
 			if t.origin.distance_to(view[0]) > reach and p.group == "life": continue
-			if not forms.has(0): forms[0] = _parts(file, coat != null); whole = forms[0][0][0].get_aabb().get_longest_axis_size() if not forms[0].is_empty() else 1.0
+			if not forms.has(0): forms[0] = _parts(file, coat != null or rock != null); whole = forms[0][0][0].get_aabb().get_longest_axis_size() if not forms[0].is_empty() else 1.0
 			if fit != 1.0: t.basis = t.basis.scaled_local(Vector3.ONE * fit)
 			var l := _start(starts, t.origin.distance_to(view[0]) / t.basis.x.length()) if not starts.is_empty() else _level(steps, whole * t.basis.x.length(), t.origin.distance_to(view[0]))
 			if not forms.has(l): forms[l] = _parts(file.trim_suffix(".glb") + "_l%d.glb" % l)
 			for q in forms[l]:
-				var mi := MeshInstance3D.new(); mi.mesh = q[0]; mi.transform = t * q[1]; mi.material_override = film if see_through else coat if coat else girl if String(p.group).begins_with("girl") else grown if swap != null else ground if own_sand and p.group == "sand" else paint
+				var mi := MeshInstance3D.new(); mi.mesh = q[0]; mi.transform = t * q[1]; mi.material_override = film if see_through else rock if rock else coat if coat else girl if String(p.group).begins_with("girl") else grown if swap != null else sand_mat if own_sand and p.group == "sand" else paint
 				if see_through or p.group in ["sand", "school"]: mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 				h.add_child(mi); n += 1
+				if COATS.has(p.group) or String(p.group).begins_with("girl"): SeaFloorMap.mark_mover(mi)   # as in the game: what swims is no roof over the reef's light, no stale print on the floor
 				if own_plants and (p.group == "sand" or String(p.group).begins_with("stone")): mi.set_meta("substrate", "soft"); mi.create_trimesh_collision()   # the picture grows some of its plants in the stone's sand pockets
 			tris += int(steps[l]) if not steps.is_empty() else int(p.triangles_file)
 	_sand(lift - 0.6)   # past the picture's own ground
@@ -209,10 +223,35 @@ func _build(h: Node3D) -> void:
 
 func _say() -> void:
 	## what the light and the water are at this depth, for the log
+	print("STAGE sky light %s, sun %s, sun's tint %s, bounce %s, balance %s" % [wr.sky_hue(0.0), wr.light.light_color, wr.lit_tint(), wr.bounce_tint(), WorldRoot.UNDER_WHITE.get(wr.place, Vector3.ONE)])
 	var o := wr._water_optics(); print("STAGE eye %.1f m down: sunny %.2f, lagoon %.2f, exposure %.4f (%.2f stops of art), a %s b %s" % [wr.water.level - cam.global_position.y, wr._sunny, wr.lagoon_share(wr.water.level), wr.exposure, wr.under_exposure_art, o.a, o.b])
 	print("STAGE frame: %.1f M triangles in all passes, %d draws" % [RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME) / 1e6, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)])
 
-func _shoot(s: Array) -> void: await super(s); _say()
+func _shoot(s: Array) -> void:
+	await super(s); _say()
+	if _env("PASSES") == "1": await _passes(s[0])
+
+## The passes of a painter or compositor, drawn by the game itself through a second eye at the same place, without water film, tone curve or grade
+## (EXR, linear): depth = metres from the eye in r, g the same as a share of 12 m; normal = the surface's direction in the world, 0 to 1
+const PASS_CODE := """shader_type spatial; render_mode unshaded, depth_test_disabled, depth_draw_never, cull_disabled, fog_disabled;
+uniform sampler2D depth_t : hint_depth_texture, filter_nearest; uniform sampler2D normal_t : hint_normal_roughness_texture, filter_nearest; uniform int what = 0;
+void vertex() { POSITION = vec4(VERTEX.xy * 2.0, 1.0, 1.0); }
+void fragment() {
+	vec4 v = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, textureLod(depth_t, SCREEN_UV, 0.0).r, 1.0); float m = length(v.xyz / v.w);
+	vec3 n = (INV_VIEW_MATRIX * vec4(textureLod(normal_t, SCREEN_UV, 0.0).xyz * 2.0 - 1.0, 0.0)).xyz;
+	ALBEDO = what == 0 ? vec3(min(m, 500.0), m / 12.0, 0.0) : n * 0.5 + 0.5;
+}"""
+func _passes(shot: String) -> void:
+	var vp := SubViewport.new(); vp.size = root.size; vp.world_3d = root.world_3d; vp.use_hdr_2d = true; vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS; root.add_child(vp)
+	var eye := Camera3D.new(); vp.add_child(eye); eye.global_transform = cam.global_transform; eye.fov = cam.fov; eye.near = cam.near; eye.far = cam.far; eye.cull_mask = cam.cull_mask & ~(1 << 3) | 1 << 19; eye.current = true   # all but what hangs before the eye: water film, motes
+	var air := Environment.new(); air.background_mode = Environment.BG_COLOR; air.background_color = Color.BLACK; eye.environment = air   # nothing between the thing and the eye
+	var quad := MeshInstance3D.new(); var q := QuadMesh.new(); quad.mesh = q; quad.extra_cull_margin = 16384.0; quad.layers = 1 << 19; var m := ShaderMaterial.new(); m.shader = Shader.new(); m.shader.code = PASS_CODE
+	m.render_priority = 127; quad.material_override = m; quad.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; eye.add_child(quad); quad.position.z = -1.0
+	for p in [["depth", 0], ["normal", 1]]:
+		m.set_shader_parameter("what", p[1])
+		for k in 4: await process_frame
+		await RenderingServer.frame_post_draw; vp.get_texture().get_image().save_exr("%s/%s_%s.exr" % [_env("OUT", "user://"), shot, p[0]]); print("STAGE pass ", p[0], " at %.0f s" % (Time.get_ticks_msec() / 1000.0))
+	vp.queue_free()
 
 func _plan() -> void:
 	if view.is_empty(): super(); return

@@ -55,3 +55,7 @@ start, half way, leaving, then looking back after `--after` s and 4 s later (gra
   A run whose godot.log has that line is invalid: since 28 Nov run_perf.sh drops that profile from the summary, leaves an
   INVALID_gpu_hang file beside it and exits 1; bisect_bench.sh marks the commit INVALID (also on the bench's own frozen-row flag).
   A second Godot open at the same time makes it likelier. run_perf.sh now works from the repo root too (summary path).
+
+## The Mac session (23 Dec 2026)
+`run_mac_session.command` in the repo root, or `mac_session.sh OUT [steps]`: what each step answers is in the script's head.
+Rehearse in the cloud with `WINDOWED=1 GODOT=... GARDEN=... xvfb-run -a mac_session.sh OUT garden speed parts` (small windows, two views).

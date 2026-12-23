@@ -10,7 +10,7 @@ enum { AWAY, ARRIVE, STAY, LEAVE }
 const NAMES := ["away", "arriving", "cleaned", "leaving"]
 const VISITOR := {"fid_m": 5.0, "trust_k": 0.25, "trust_s": 22.0, "notice_m": 16.0,
 	"cruise": 1.25, "hurry": 2.6, "slow": 0.45, "ride_v": 2.1,   # m/s: on its way, spooked, leaving someone it knows, carrying her
-	"stay_s": 30.0, "away_s": 14.0, "brake": 0.16, "hold_trust": 0.45, "linger_m": 9.0,
+	"stay_s": 30.0, "away_s": 14.0, "brake": 0.16, "hold_trust": 0.45, "linger_m": 9.0, "linger_s": 25.0,
 	"wait_m": 0.0,                       # m: on its way too, it slows for someone it knows who is this near (0 = it does not)
 	"call_m": 0.0,                       # m: it sets out only once she is this near its station (0 = it comes by its own time): nothing big passes unseen
 	"calm_s": 0.0}                       # s without a new fright after which it forgives (0 = not on this visit)
@@ -96,7 +96,7 @@ func step(dt: float, her: Vector3, her_v: float) -> void:
 		LEAVE:
 			goal = p.hurry if spooked else p.cruise
 			if ridden: goal = p.ride_v
-			elif holdable() and d < float(p.linger_m) and state_t < 25.0: goal = p.slow      # it knows her: it takes its time
+			elif holdable() and d < float(p.linger_m) and state_t < float(p.linger_s): goal = p.slow      # it knows her: it takes its time
 			goal = minf(goal, sqrt(2.0 * 0.35 * maxf(length - s, 0.0)) + 0.15)
 			if s >= length - 0.3 and not ridden: _go(AWAY)
 	if state != AWAY:
