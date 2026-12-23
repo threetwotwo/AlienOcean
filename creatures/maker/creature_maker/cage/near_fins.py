@@ -99,6 +99,9 @@ ROOT_SKIN = (0.03, 0.20)      # ESTIMATE from photos (bluestripe snapper and blu
                               # a side fin, or the tail, still wears the skin it grew out of
 
 
+TONE_BLUR = 0.012     # DEFAULT: how far round a place its tone is taken, x the map's side: a scale and a half
+
+
 def _on_map(faces, uvs, V, val, n):
     """a mesh laid out on its map: per texel its point and one number (NaN where nothing lies). Rows count up from the map's foot."""
     from ..maps import raster
@@ -132,7 +135,8 @@ def root_skin(fin, skin, fin_maps, skin_maps, reach=0.03, bands=(), under=None):
     (With the skin's tone alone carried over, a smooth fin began at a clean edge on a scaled flank: a leaf glued on; both blind judges, 23 Dec.)
     fin: dict(V, F, UV, free, cols, rows) of near_fins; skin: dict(V, faces, uv) of the near level's outer skin; maps: [colour, normal, orm] as float arrays in the
     pictures' own rows, the fin's colour with its alpha. reach: how far the skin is looked for (body lengths x the mesh's scale). bands: the coat's bands that run on over this
-    fin (fins._run_on): the fin draws them where they are, so the skin is worn only up to a band's border (a clownfish's white stalk wiped out the middle of the dark line behind it).
+    fin (fins._run_on): the fin draws them where they are, so the skin is worn only up to a band's border (a clownfish's white stalk wiped out the middle of the dark line behind it). fin['place']: where its points
+    are, for a foot whose V says where the skin it wears comes from; fin['tone']: the places whose tone it has instead of theirs. fin['flesh'], fin['rise']: a foot is solid this far up, and how far up each of its points is.
     under: the fin's maps before anything was laid on them, for a second sheet laid out over the same place (a foot over its fin's root): what the first one took would shine through as a ghost. -> the fin's maps, how much of the skin each texel took."""
     n1 = fin['cols'] * fin['rows']; Fs = [q for q in fin['F'] if max(q) < n1]; nf, ns = len(fin_maps[0]), len(skin_maps[0]); V = np.asarray(fin['V'], float); uv = np.asarray(fin['UV'], float)
     Pf, fr = _on_map(Fs, [uv[q] for q in Fs], V, fin['free'], nf); want = np.isfinite(fr) & (fr < ROOT_SKIN[1])
@@ -141,11 +145,18 @@ def root_skin(fin, skin, fin_maps, skin_maps, reach=0.03, bands=(), under=None):
     Ps, _ = _on_map([skin['faces'][i] for i in k], [skin['uv'][i] for i in k], SV, np.zeros(len(SV)), ns); at = np.argwhere(np.isfinite(Ps[..., 0]))
     pts = Ps[tuple(at.T)]; d, i = cKDTree(pts).query(Pf[want], k=6); q = np.exp(-((d - d[:, :1]) / (0.7 * np.median(d[:, 3] - d[:, 0]) + 1e-12)) ** 2); q /= q.sum(1, keepdims=True); d = d[:, 0]      # (six texels, weighed: the nearest alone drew every scale's edge as a row of stitches)
     read = lambda A: (A[at[i][..., 0], at[i][..., 1]] * q[..., None]).sum(1); f_ = fr[want]; x = np.clip((ROOT_SKIN[1] - f_) / (ROOT_SKIN[1] - ROOT_SKIN[0]), 0, 1); x = x * x * (3 - 2 * x); y = np.clip((reach - d) / (0.7 * reach), 0, 1); x = x * y * y * (3 - 2 * y)
-    if len(bands): x = x * _place_in(bands, Pf[want], pts[i[:, 0]])
+    if len(bands): x = x * _place_in(bands, (Pf if fin.get('place') is None else _on_map(Fs, [uv[q] for q in Fs], fin['place'], fin['free'], nf)[0])[want], pts[i[:, 0]])
+    sm = np.asarray(skin_maps[0], float)[::-1]; tint = read(sm)[:, :3]
+    if fin.get('tone') is not None:      # (its scales from one place, its tone from another: both without the scales' own light and dark, a blur over them)
+        from scipy.ndimage import gaussian_filter
+        on = np.isfinite(Ps[..., 0]).astype(float); wide = TONE_BLUR * ns; calm = np.stack([gaussian_filter(sm[..., c] * on, wide) for c in range(3)], -1) / np.maximum(gaussian_filter(on, wide), 1e-6)[..., None]
+        Pt = _on_map(Fs, [uv[q] for q in Fs], fin['tone'], fin['free'], nf)[0][want]; there = at[cKDTree(pts).query(Pt)[1]]; here = at[i[:, 0]]; tint = np.clip(tint + calm[tuple(there.T)] - calm[tuple(here.T)], 0, 255)
     W = np.zeros((nf, nf)); W[want] = x; out = [np.array(m, float)[::-1].copy() for m in fin_maps]; S = [np.asarray(m, float)[::-1] for m in skin_maps]; w = x[:, None]
     for m, u in zip(out, under or ()): m[want] = np.asarray(u, float)[::-1][want]
-    out[0][want] = np.concatenate([out[0][want][:, :3] * (1 - w) + read(S[0])[:, :3] * w, np.maximum(out[0][want][:, 3:], 255 * w)], -1) if out[0].shape[-1] == 4 else out[0][want] * (1 - w) + read(S[0])[:, :3] * w
-    if fin.get('flesh'): out[0][want, 3] = np.maximum(out[0][want, 3], 255 * np.clip((1 - (f_ / ROOT_SKIN[1]) ** (1 / 1.3)) / (1 - fin['flesh']), 0, 1))      # (a foot of flesh is solid, whatever it wears)
+    out[0][want, :3] = out[0][want][:, :3] * (1 - w) + tint * w; solid = W
+    if fin.get('flesh'):      # (a foot of flesh is solid, whatever it wears, and thins out into the web's own film: it stopped being solid at its upper edge, one straight line across the snapper's rays, 24 Dec)
+        up = _on_map(Fs, [uv[q] for q in Fs], V, np.asarray(fin['rise'], float)[:len(V)], nf)[1]; up = np.where(np.isfinite(up), np.clip((np.nan_to_num(up) - fin['flesh']) / (1 - fin['flesh']), 0, 1), 1); solid = np.maximum(W, 1 - up * up * (3 - 2 * up))
+    if out[0].shape[-1] == 4: out[0][..., 3] += (255 - out[0][..., 3]) * solid
     out[2][want] = out[2][want] * (1 - w) + read(S[2])[:, :out[2].shape[-1]] * w
     # the scales' relief, turned from the skin's map into the fin's: the same slope in space, read along the fin map's own two ways
     (sx, sy), (fx, fy) = _frame(Ps), _frame(Pf); m = read(S[1])[:, :3] / 127.5 - 1; near = tuple(at[i[:, 0]].T); g = m[:, :1] * sx[near] + m[:, 1:2] * sy[near]

@@ -174,7 +174,7 @@ def test_a_foot_says_it_is_flesh_and_the_web_that_it_is_not():
     b, C, fines, feet = fish()
     for k, f in feet.items():
         r = fin_foot.flesh(f); up = np.resize(f['rise'], len(r)); assert len(r) == len(f['V'])
-        assert (r[up < 0.15] == 1).all() and np.allclose(r[up == 1], 0.9) and (np.diff(r[np.argsort(up)]) < 1e-12).all(), k
+        assert (r[up < 0.15] == 1).all() and np.allclose(r[up == 1], np.minimum(0.9, 1 - fin_foot.WEB_LESS * f['T'][up == 1])) and (np.diff(r.reshape(-1, len(fin_foot.Q)), axis=1) < 1e-12).all(), k      # (as thick there as the web it ends on)
         assert np.allclose(r[:f['one']], r[f['one']:])      # both sides of the fish alike
         assert not ((1 - 0.85 * f['T'])[up < 0.15] > 0.98).all()      # planted: the thickness as it was, by the way along the ray alone, lets the sun through the muscle's belly
 
