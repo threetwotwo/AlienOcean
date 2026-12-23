@@ -5,6 +5,9 @@
 ##   rock_shadow_copy  (default on) every rock head's sun shadow from its light copy (world_dress/shadow_copy.gd); off = the drawn rock casts
 ##   shadow_copy_light (default on) those copies get coarser with distance, and the big corals cast from one too; off = as on 22 Dec
 ##   game_steps        (default on) the game's own 60 steps a second (her body, the fish, the camera); off = the clock is paused, all still drawn (23 Dec)
+##   mirror            (default on) the second camera whose picture the water's surface mirrors (adapters/godot/sea_mirror.gd); off = the floor map's mirror
+##   mirror_light      (default on) that picture in coarser levels than the eye's and only as far as the water shows it (fish: in the soft shadows' map too); off = as on 22 Dec
+##   fish_once         (default on) each fish is drawn once; off = as from 14 to 23 Dec, its coarsest level drawn over it as well (MoverShade._no_cast)
 ##   sea_cull          (default on) the sea is not drawn when the picture cannot hold it (SeaSurface.out_of_view); off = always drawn
 ##   lod_by_render     (default on) a mesh's level of detail is picked for the pixels drawn, not the window's (TestLevel.mesh_detail); off = the window's
 ##   reef_fine_pick    (default on) the GPU is given only the reef corals its detail windows draw (ReefCell.fine_pick); off = half a metre more of each level
@@ -19,7 +22,7 @@
 ##                  own default material, so compare against plain_ground for the geometry cost)
 extends RefCounted
 
-const NAMES := ["reef_shadow_copy", "rock_shadow_copy", "shadow_copy_light", "game_steps", "sea_cull", "lod_by_render", "reef_fine_pick", "sand_levels", "grass_tiers", "nocast_reef", "nocast_floor", "nocast_dress", "proxy_cast", "sun_2split", "sun_40m", "sdfgi_3casc", "terrain_floor"]
+const NAMES := ["reef_shadow_copy", "rock_shadow_copy", "shadow_copy_light", "game_steps", "mirror", "mirror_light", "fish_once", "sea_cull", "lod_by_render", "reef_fine_pick", "sand_levels", "grass_tiers", "nocast_reef", "nocast_floor", "nocast_dress", "proxy_cast", "sun_2split", "sun_40m", "sdfgi_3casc", "terrain_floor"]
 static var _on := {}
 static var _terrain: Node3D = null
 const TerrainFloorS := preload("res://adapters/godot/terrain_floor.gd")
@@ -29,7 +32,10 @@ const TerrainFloorS := preload("res://adapters/godot/terrain_floor.gd")
 static func names() -> Array:
 	return NAMES.filter(func(n): return n != "terrain_floor" or ClassDB.class_exists("Terrain3D"))
 
-static func is_on(n: String) -> bool: return _on.get(n, n in ["reef_shadow_copy", "sand_levels", "grass_tiers", "game_steps"] or (n in ["rock_shadow_copy", "shadow_copy_light"] and ShadowCopy.on) or (n == "sea_cull" and SeaSurface.cull_out) or (n == "lod_by_render" and TestLevel.lod_by_render) or (n == "reef_fine_pick" and ReefCell.fine_pick))   # today's defaults
+static func is_on(n: String) -> bool:
+	if n == "mirror": return SeaMirror.ON and SeaMirror.SHOW
+	if n == "mirror_light": return SeaMirror.LIGHT
+	return _on.get(n, n in ["reef_shadow_copy", "sand_levels", "grass_tiers", "game_steps", "fish_once"] or (n in ["rock_shadow_copy", "shadow_copy_light"] and ShadowCopy.on) or (n == "sea_cull" and SeaSurface.cull_out) or (n == "lod_by_render" and TestLevel.lod_by_render) or (n == "reef_fine_pick" and ReefCell.fine_pick))   # today's defaults
 
 static func _part_nodes(lvl, part: String) -> Array:
 	var out := []
@@ -55,6 +61,11 @@ static func set_lever(lvl, n: String, on: bool) -> void:
 		"shadow_copy_light":
 			for c in lvl._lagoon_parts("lagoon_dress"): ShadowCopy.set_light(c, on)
 		"game_steps": lvl.game.clock.paused = not on
+		"mirror": SeaMirror.SHOW = on
+		"mirror_light": SeaMirror.LIGHT = on; ReefCell.set_mirror(lvl, on)
+		"fish_once":
+			for f in lvl.find_children("*", "FishSchool", true, false):
+				if f._shadow != null and f._shadow.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF: f._shadow.visible = not on
 		"sea_cull": SeaSurface.cull_out = on
 		"lod_by_render": TestLevel.lod_by_render = on; lvl.mesh_detail()
 		"reef_fine_pick":

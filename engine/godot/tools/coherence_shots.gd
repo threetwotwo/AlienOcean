@@ -158,6 +158,7 @@ func _wait_ready() -> void:
 	var kc: Vector3 = g._dress.cam("key")[0]
 	var away := kc - home; away.y = 0.0; away = away.normalized()
 	all.append(["school", "fixed", home + away * 4.5 + Vector3(0, -0.3, 0), home, 50.0])
+	if "fish" in want: all.append(["fish", "fixed", home + away, home, 50.0])      # 0.9.0: one of the first school at arm's length and a half, from its side (AO_COH_FISH_M), only when asked for by name
 	var roam := OS.get_environment("AO_COH_ROAM")
 	if roam != "":
 		await physics_frame; await physics_frame      # the seated pieces' colliders are in the space
@@ -361,6 +362,13 @@ func _next_view() -> void:
 					for q in sx._cur: near = minf(near, eye2.distance_to(q))
 			v[2] = c + away * d + Vector3(0, -0.3, 0); v[3] = c
 			print("coherence_shots: school camera %.1f m from the school centre, turned %d deg (90 %% radius %.1f m, nearest fish %.1f m, %d fish)" % [d, int(best_ang), r, near, rs.size()])
+	if v[0] == "fish" and not g.school_nodes.is_empty():
+		var sn = g.school_nodes[0]; var c := Vector3.ZERO; var pick := 0
+		for q in sn._cur: c += q / sn._cur.size()
+		for i in sn._cur.size(): if sn._cur[i].distance_to(c) > sn._cur[pick].distance_to(c): pick = i      # the one furthest out has no other in the way
+		var side: Vector3 = sn.drawn_heading(pick).cross(Vector3.UP).normalized()
+		if side.dot(sn._cur[pick] - c) < 0.0: side = -side
+		v[3] = sn._cur[pick]; v[2] = v[3] + side * (float(OS.get_environment("AO_COH_FISH_M")) if OS.get_environment("AO_COH_FISH_M") != "" else 1.1)
 	if String(v[0]).ends_with("_nogi") and g.world_root.env.sdfgi_enabled: g.world_root.sdfgi_wanted = false; g.world_root.env.sdfgi_enabled = false   # WorldRoot.apply runs every frame and gives the ambient back
 	if v[1] == "fixed": _aim(v)
 	else: _repick()

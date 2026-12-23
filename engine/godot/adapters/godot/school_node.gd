@@ -65,6 +65,11 @@ var wq
 var seg_fn: Callable = segment_hit     # the swept guard's ray (tests may swap it)
 var _acc := 0.0
 var _shadow: MultiMeshInstance3D      # shadow-only LOD2 copy of the near fish
+## The same copy again, drawn: what the water's mirror (SeaMirror, a quarter of the screen each way) and the map of the soft shadows (MoverShade, 3 cm
+## a pixel) see in place of the three finer levels. Both drew the fish as fine as the eye's camera does (Mac, 23 Dec 2026). Every fish on a finer
+## level is in the shadow's list (lod_px.y > shadow_px), the ones on the last level are drawn for all cameras alike.
+var _maps: MultiMeshInstance3D
+var _apart := false                    # the finer levels are for the eye's camera alone now
 var _lod := PackedByteArray()          # each fish's LOD last frame (hysteresis)
 var _task := -1
 var _prev := PackedVector3Array()
@@ -181,13 +186,18 @@ func _ready() -> void:
 	_shadow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 	_shadow.custom_aabb = AABB(Vector3(-1e4, -1e4, -1e4), Vector3(2e4, 2e4, 2e4))
 	add_child(_shadow)
+	_maps = MultiMeshInstance3D.new(); _maps.multimesh = smm; _maps.top_level = true; _maps.visible = false
+	if asset.is_empty(): _maps.material_override = _mat
+	_maps.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; _maps.custom_aabb = _shadow.custom_aabb
+	_maps.layers = 1 << (SeaMirror.MIRROR_LAYER - 1) | 1 << (MoverShade.SHADE_LAYER - 1)
+	add_child(_maps)
 	if asset.get("swim", {}).has("head_motion"):
 		head = HeadMotion.new(asset.swim, n, seed_)
 		var whos := PackedInt64Array(); for i in n: whos.append(CreatureMesh.Individual.of(seed_, i))
 		var who_tex := CreatureMesh.who_table(whos, by_hand, 1.0 if vary_look else 0.0)
 		for m in asset.meshes: for k in m.get_surface_count(): m.surface_get_material(k).set_shader_parameter("head_tex", head.tex); m.surface_get_material(k).set_shader_parameter("who_tex", who_tex)
 		for lod in _mm.size(): _mm[lod].set_instance_shader_parameter("head_row", lod)
-		_shadow.set_instance_shader_parameter("head_row", 4)
+		_shadow.set_instance_shader_parameter("head_row", 4); _maps.set_instance_shader_parameter("head_row", 4)
 	_spawn_outside_rock()
 	_take_snapshot(); _take_snapshot()
 	_bank.resize(n)
@@ -445,8 +455,14 @@ func _draw(alpha: float) -> void:
 		_shadow.multimesh.visible_instance_count = ns
 		if ns > 0:
 			var ms := Vector3.ONE * (rmax * 1.5 + 0.1)
-			_shadow.custom_aabb = AABB(slo - ms, shi - slo + ms * 2.0)
+			_shadow.custom_aabb = AABB(slo - ms, shi - slo + ms * 2.0); _maps.custom_aabb = _shadow.custom_aabb
+	_set_apart(SeaMirror.LIGHT and cam != null and cam.cull_mask & _maps.layers == 0)      # (both maps are there: each keeps its layer from the eye's camera)
 	main_ms += (Time.get_ticks_usec() - t0) / 1000.0
+
+func _set_apart(on: bool) -> void:
+	if on == _apart: return
+	_apart = on; _maps.visible = on
+	for lod in _mm.size(): if lod != 2: _mm[lod].layers = 1 << ((SeaFloorMap.FINE_MOVER_LAYER if on else SeaFloorMap.MOVER_LAYER) - 1)
 
 ## Caches the export's swim numbers (U_min, beat table) for the per-frame drawing.
 func _swim_setup() -> void:
@@ -624,7 +640,7 @@ func restart(t_s := 0.0, dt := 1.0 / 60.0) -> void:
 	_join(); _task = -1; _joined = false
 	for c in get_children():
 		remove_child(c); c.free()      # the MultiMeshes and the shadow proxy: _ready builds them again
-	_mm.clear()
+	_mm.clear(); _apart = false
 	_acc = 0.0; _look_t = 0.0; _lod = PackedByteArray(); _perceive_last = {}; _actors_next = []
 	_bank = PackedFloat64Array(); _swim_ph = PackedFloat64Array(); _bc_t = PackedFloat64Array(); _bc_k = PackedFloat64Array()
 	look_fwd = PackedVector3Array(); look_yaw = PackedFloat64Array(); look_v = PackedFloat64Array(); look_bend = PackedFloat64Array()

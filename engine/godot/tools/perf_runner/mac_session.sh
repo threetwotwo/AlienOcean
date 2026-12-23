@@ -9,6 +9,8 @@
 #   5 garden   the locked garden key frame, never timed before
 #   6 picture  the key view as the cloud draws it, to lay beside the cloud's picture
 #   7 fast     Performance, 2 minutes of free swimming
+#   mirror     (only when named; second session) the water's mirror off, and as heavy as on 22 Dec, and the fish drawn twice as until 23 Dec: what each costs,
+#              with the slow and the fast frames apart (the mirror is drawn every second frame)
 # Usage: GODOT=.../Godot.app/Contents/MacOS/Godot tools/perf_runner/mac_session.sh OUT [step ...]     GARDEN=dir with the garden's files
 #   DRY=1 only says what would run; WINDOWED=1 (rehearsal in the cloud) small windows, two views, short timings
 # A step that fails is named at the end; the others still run. A step already done in OUT (OUT/<step>/DONE) is skipped: run it again to go on.
@@ -20,7 +22,7 @@ OUT=${1:?where the results go}; shift; mkdir -p "$OUT"; OUT="$(cd "$OUT" && pwd)
 P="$PWD"; bad=""; W=${WINDOWED:-0}; GARDEN=${GARDEN:-}
 [ -n "$GARDEN" ] && GARDEN="$(cd "$GARDEN" && pwd)"
 ST=res://tools/perf_runner/stations_mac_session.json
-if [ "$W" = 1 ]; then export PROFILES=960x540; T=(--settle 0.2 --measure 0.2 --toggle-measure 0.2); SWIM=0.1; SHORT=0.05; O1=(--only start,garden_close); O3=garden_close; NP=2; R5=1; TG=shadow_copy_light,schools; else T=(--settle 8 --measure 4 --toggle-measure 2); SWIM=3; SHORT=2; O1=(); O3=keyframe_view,garden_close; NP=18; R5=2
+if [ "$W" = 1 ]; then export PROFILES=960x540; T=(--settle 0.2 --measure 0.2 --toggle-measure 0.2); SWIM=0.1; SHORT=0.05; O1=(--only start,garden_close); O2=garden_close; O3=garden_close; NP=2; R5=1; TG=shadow_copy_light,schools; else T=(--settle 8 --measure 4 --toggle-measure 2); SWIM=3; SHORT=2; O1=(); O3=keyframe_view,garden_close; NP=18; R5=2
   TG=shadows,reef_light,god_rays,cortao,bloom,taa,sea,grass,schools,lagoon_reef,lagoon_dress,reef_fine_pick,sand_levels,shadow_copy_light,sun_2split; fi
 note() { [ "$(uname)" = Darwin ] || return 0; { date -u +%H:%M:%SZ; pmset -g therm; pmset -g batt; uptime; ps -Aceo pcpu,comm -r | head -6; } >> "$OUT/machine.txt" 2>&1; }
 
@@ -29,6 +31,7 @@ swim() { OUT="$D" bash tools/perf_runner/run_free_swim.sh quality $SWIM $([ "$W"
 parts() { AO_PRESET=quality OUT="$D" bash tools/perf_runner/run_perf.sh --stations $ST --only $O3 --ab-rounds 2 "${T[@]}" --toggles $TG; }
 # cause (after the first session, 23 Dec): every heavy part hidden in turn, coarser mesh levels, and the game's own steps paused
 cause() { AO_PRESET=quality OUT="$D" bash tools/perf_runner/run_perf.sh --stations $ST --only $O3 --ab-rounds $R5 "${T[@]}" --details 2,4 --part-times $NP --toggles game_steps; }
+mirror() { AO_PRESET=quality OUT="$D" bash tools/perf_runner/run_perf.sh --stations $ST --only ${O2:-start,keyframe_view,garden_close} --ab-rounds 3 "${T[@]}" --toggles mirror,mirror_light,fish_once; }
 passes() { AO_PRESET=quality OUT="$D" DRIVER=vulkan bash tools/perf_runner/run_perf.sh --stations $ST --no-toggles --only start,keyframe_view,garden_close,open_ocean_level "${T[@]}"; }
 garden() {
   [ -n "$GARDEN" ] && [ -f "$GARDEN/pack/scene.json" ] || { echo "no garden files"; return 1; }
