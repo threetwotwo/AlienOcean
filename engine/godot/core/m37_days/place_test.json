@@ -1,0 +1,12 @@
+{"_doc": "A plain place for the checks: a reef of holes with the cleaners in the middle, the coral trees, the turtle's bed and the sharks' heap further off. Metres.",
+ "who": [{"id": "grouper", "sp": "grouper", "home": "hole_1"}, {"id": "moray", "sp": "moray", "home": "hole_2"}, {"id": "turtle", "sp": "turtle", "home": "bed"}, {"id": "shark", "sp": "shark", "home": "heap"}],
+ "places": {
+  "reef": {"kind": "middle", "pos": [0, 0, 0]}, "door": {"kind": "door", "pos": [30, 0, 5]},
+  "hole_1": {"kind": "hole", "pos": [8, 0, -4], "safe": 0.9}, "hole_2": {"kind": "hole", "pos": [10, 0, -9], "safe": 0.8}, "hole_3": {"kind": "hole", "pos": [-12, 0, 6], "safe": 0.75}, "hole_4": {"kind": "hole", "pos": [-20, 0, -10], "safe": 0.7},
+  "hole_5": {"kind": "hole", "pos": [22, 0, 16], "safe": 0.65}, "hole_6": {"kind": "hole", "pos": [5, 0, 25], "safe": 0.7}, "hole_7": {"kind": "hole", "pos": [-34, 0, 20], "safe": 0.8}, "hole_8": {"kind": "hole", "pos": [14, 0, -12], "safe": 0.7},
+  "hole_1_door": {"kind": "door_of", "pos": [8.8, 0, -4]}, "hole_2_door": {"kind": "door_of", "pos": [10.8, 0, -9]}, "hole_3_door": {"kind": "door_of", "pos": [-11.2, 0, 6]}, "hole_4_door": {"kind": "door_of", "pos": [-19.2, 0, -10]},
+  "hole_5_door": {"kind": "door_of", "pos": [22.8, 0, 16]}, "hole_6_door": {"kind": "door_of", "pos": [5.8, 0, 25]}, "hole_7_door": {"kind": "door_of", "pos": [-33.2, 0, 20]}, "hole_8_door": {"kind": "door_of", "pos": [14.8, 0, -12]},
+  "food_1": {"kind": "food", "pos": [18, 0, 2]}, "food_2": {"kind": "food", "pos": [-8, 0, -14]}, "food_3": {"kind": "food", "pos": [2, 0, 14]}, "food_4": {"kind": "food", "pos": [-22, 0, 8]},
+  "station": {"kind": "cleaner", "pos": [0, 0, -6]}, "queue": {"kind": "queue", "pos": [3, 0, -6]}, "shade_1": {"kind": "shade", "pos": [6, 0, 6]}, "shade_2": {"kind": "shade", "pos": [-10, 0, 0]},
+  "sponge_1": {"kind": "sponge", "pos": [-40, 0, 30]}, "sponge_2": {"kind": "sponge", "pos": [30, 0, -40]}, "air": {"kind": "air", "pos": [-20, 12, 0]},
+  "far": {"kind": "far", "pos": [90, -10, 120]}, "trees": {"kind": "trees", "pos": [-160, -20, 60]}, "bed": {"kind": "bed", "pos": [-240, -30, -40]}, "heap": {"kind": "heap", "pos": [120, -15, -90]}}}

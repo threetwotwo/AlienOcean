@@ -318,6 +318,16 @@ uniform vec2 rc_table[17];              // the lip membrane at the corner: it tu
 uniform vec3 cov_pv; uniform vec3 cov_ax; uniform vec3 fan_ax;   // the left cover (z < 0 here); the right one is its mirror
 uniform vec2 neck_p0; uniform vec2 neck_p1; uniform vec2 neck_share = vec2(1.0, 0.5); uniform vec3 neck_x;
 
+// The jaw muscle under the cheek (maker head_clip CHEEK_SWELL, extras.head_motion.cheek): it swells as the mouth shuts and is drawn thin while it stands open;
+// how hard it works is the lamp row's third number (head_motion.gd pull). On the skin alone.
+uniform vec4 cheek_at = vec4(0.0);      // its middle (x, y, the mesh's frame) and its two radii; radii 0 = none
+uniform float cheek_swell = 0.0;        // how far it stands out at a hard bite (body lengths)
+
+void cheek_pose(inout vec3 v, inout vec3 n, float pull) {
+	vec2 d = v.xy - cheek_at.xy; vec2 q = d / cheek_at.zw; float h = cheek_swell * pull * exp(-1.3 * dot(q, q)) * smoothstep(0.1, 0.6, abs(n.z));
+	vec3 g = vec3(-2.6 * h * d / (cheek_at.zw * cheek_at.zw), 0.0); v += n * h; n = normalize(n - (g - n * dot(g, n)));
+}
+
 void turn2(inout vec3 v, inout vec3 n, inout vec3 t, vec2 p, float a) {
 	float c = cos(a), s = sin(a); mat2 m = mat2(vec2(c, s), vec2(-s, c));
 	v.xy = p + m * (v.xy - p); n.xy = m * n.xy; t.xy = m * t.xy;
@@ -416,6 +426,7 @@ void vertex() {
 	}
 	if (head_on > 0.5) {
 		if (eye_gaze > 0.0) { vec4 gz = texelFetch(head_tex, ivec2(INSTANCE_ID, head_row + 5), 0); cl_gaze.xy = eye_gaze * (VERTEX.z > 0.0 ? gz.xy : gz.zw); }
+		if (cheek_at.z > 0.0) { float pull = texelFetch(head_tex, ivec2(INSTANCE_ID, head_row + 10), 0).z; if (abs(pull) > 0.01) { vec3 kv = VERTEX, kn = normalize(NORMAL); cheek_pose(kv, kn, pull); VERTEX = kv; NORMAL = kn; } }
 		vec4 hd = texelFetch(head_tex, ivec2(INSTANCE_ID, head_row), 0);
 		if (hd.x + hd.y + hd.z + hd.w > 0.0) { vec3 hv = VERTEX, hn = NORMAL, ht = TANGENT; head_pose(hv, hn, ht, CUSTOM0, CUSTOM1, hd); VERTEX = hv; NORMAL = hn; TANGENT = ht; }
 		vec4 build = vec4(0.0);
