@@ -5,6 +5,7 @@ import numpy as np
 from scipy.ndimage import distance_transform_edt, map_coordinates, minimum_filter
 from skimage.measure import marching_cubes
 CELL = 0.5                                        # m: the rock's grid
+WALL = 1.7                                        # m: a room's sand runs on this far under its walls
 SAND = .05                                        # m: the sand lies this much over a rock's own floor
 
 def noise(shape, lam, seed):                      # smooth value noise, lam in cells, sd 1
@@ -45,7 +46,7 @@ def bed(G, void, floor_top, dfoot, ax, ay, z0):          # the ground under a ro
     foot = (void > 0).any(2); col = np.where(foot, np.where(void > 0, np.arange(void.shape[2]) * CELL + z0, 99).min(2) + SAND, 99.0); col = minimum_filter(col, 7); near = distance_transform_edt(~foot, return_indices=True)[1]; col = col[near[0], near[1]]
     for i in range(int(ax[0]) + 1, int(ax[-1])):
         for j in range(int(ay[0]) + 1, int(ay[-1])):
-            ii, jj = int((i - ax[0]) / CELL), int((j - ay[0]) / CELL); q_ = G[j + 460, i + 640]; G[j + 460, i + 640] = min(col[ii, jj], q_) if dfoot[ii, jj] < 1.7 else min(floor_top[ii, jj] - .3, q_) if dfoot[ii, jj] < 4 else q_
+            ii, jj = int((i - ax[0]) / CELL), int((j - ay[0]) / CELL); q_ = G[j + 460, i + 640]; G[j + 460, i + 640] = min(col[ii, jj], q_) if dfoot[ii, jj] < WALL else min(floor_top[ii, jj] - .3, q_) if dfoot[ii, jj] < WALL + 2.3 else q_
 
 def stone(PX, PY, PZ, x, y, z0, z1, r0, r1, lean, n):      # a standing stone from z0 to z1, r0 thick at its foot, r1 at its top
     t_ = np.clip((PZ - z0) / (z1 - z0), 0, 1); return np.minimum(np.minimum((r0 + (r1 - r0) * t_) - np.hypot(PX - x - lean[0] * t_, (PY - y - lean[1] * t_) * 1.15), z1 - PZ) + n * .4, PZ - z0)

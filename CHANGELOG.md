@@ -35,7 +35,7 @@ day the milestone was reached.
 ## Enlargers photographed at the same moment (24 Dec, 60 fps thread)
 - `perf_runner.gd --modes` stops the game's steps while it goes through the enlargers, so every picture has the same eye, fish and light and lies dot for dot on the next (before, she drifted 2 to 14 cm between two pictures). `<station>_today.png` is today's setting at that same moment. How they look in motion stays with `tools/clean_film.sh`.
 - Bench switch `tex_packed` also asks about the fish's and the reef's imported pictures, and says how many MB they were.
-- `--modes fsr2:0.42:smaa` times and photographs an enlarger with Godot's edge smoothing after it; the Mac session asks it at 42 and 50 % (the film's best picture so far, `tools/clean_film.gd`).
+- `--modes fsr2:0.42:smaa` times and photographs an enlarger with Godot's edge smoothing after it; the Mac session asks it at 42, 50 and 59 % (the film's best picture so far, `tools/clean_film.gd`).
 
 ## The key frame stage throws its shadows from lighter forms (24 Dec, key frame lead)
 - A coral in the stage threw its sun shadow from its full mesh. Now a level coarser does it, two under 160 pixels wide; the stones by the game's own `ShadowCopy`; anemones by their next level, none from their far one. Worked out by "Research how engines render huge forests" (plans/look/keyframe_in_game/lighter_dec23).

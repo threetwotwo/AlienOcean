@@ -41,4 +41,4 @@ func _process(_d: float) -> bool:
 		if j >= S.looks.size(): j = 0; i += 1
 	return false
 
-func _save(f: String) -> void: root.get_texture().get_image().save_jpg(f, 0.92); print("still ", f, "  sky seen %.2f, light left %.3f" % [g.sky_share.seen if g.sky_share else 1.0, g.world_root.roof_light])
+func _save(f: String) -> void: root.get_texture().get_image().save_jpg(f, 0.92); print("still ", f, "  sky seen %.2f, light left %.3f, %d draw calls, %d thousand triangles" % [g.sky_share.seen if g.sky_share else 1.0, g.world_root.roof_light, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME) / 1000])
