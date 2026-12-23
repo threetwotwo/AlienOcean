@@ -34,8 +34,8 @@ var wait := 3
 static func _env(k: String, d: String) -> String: return OS.get_environment(k) if OS.get_environment(k) != "" else d
 
 func _initialize() -> void:
-	root.size = Vector2i(int(_env("W", "640")), int(_env("HH", "360"))); root.use_taa = true
-	if _env("SCALE", "") != "": root.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR; root.scaling_3d_scale = float(_env("SCALE", "1"))
+	root.size = Vector2i(int(_env("W", "640")), int(_env("HH", "360"))); root.use_taa = _env("TAA", "1") == "1"
+	if _env("SCALE", "") != "": root.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR2 if _env("FSR", "1") == "2" else Viewport.SCALING_3D_MODE_FSR; root.scaling_3d_scale = float(_env("SCALE", "1")); if _env("FSR", "1") == "2": root.use_taa = false
 	variants = WaterLevers.parse(_env("BOX", "new;before:BEFORE"))
 	wr = WorldRoot.new(); wr.floor_y = -drop; root.add_child(wr); wr.hours = float(_env("HOURS", "12")); wr.tide_on = false
 	cam = Camera3D.new(); root.add_child(cam); wr.attach_camera(cam)

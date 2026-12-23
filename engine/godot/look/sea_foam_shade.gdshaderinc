@@ -127,7 +127,7 @@ SeaFoam sea_foam_read_j(vec2 Xl, vec3 P, vec3 cam, float nq, float clock, vec3 j
 	vec3 vr = P - cam;
 	float vl = max(length(vr), 1e-3);
 	vec3 vu = vr / vl;
-	float pa = max(max(length(dFdx(vu)), length(dFdy(vu))), 1e-7);
+	float pa = max(max(length(dFdx(vu)), length(dFdy(vu))) * sea_px, 1e-7);
 	float mu = max(abs(vu.z), 0.02);
 	float fpa = vl * pa;
 	vec2 along = vu.xy * (fpa / mu);
@@ -204,7 +204,7 @@ SeaFoam sea_foam_read_j(vec2 Xl, vec3 P, vec3 cam, float nq, float clock, vec3 j
 					// 0.4.0 (Gary 28 Nov: the dotted outlines): read at the pixel's own footprint mip, as sea_slope() does. The tank's
 					// lr is 1.8 mips finer than the footprint, so the squeeze was sampled at a third of a pixel and aliased into
 					// pixel dots at every foam edge (on main too). The fade by lr stays.
-					float lod = max(log2(fp * 256.0 / L), 0.0);
+					float lod = max(log2(fp * 256.0 / L), 0.0) - mip_bias();
 					vec4 g = textureLod(sea_deriv, uk, lod);
 					fxx += w * g.z; fyy += w * g.w; fxy += w * textureLod(sea_disp, uk, lod).w;
 				}
