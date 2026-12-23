@@ -30,7 +30,7 @@ layout(set = 0, binding = 3, std140) uniform Params {
 	vec4 f1;          // its white balance rgb, how much of a colour's own hue it keeps
 	vec4 a0;          // Godot's film for the rest of the share: exposure, AgX contrast, picture contrast, colour strength
 	vec4 h0;          // the veil (mode 3): the share of every point's light spread round it, and its PSF weights 0-2
-	vec4 h1;          // PSF weights 3-4, -, BloomMax
+	vec4 h1;          // PSF weights 3-4, the alpha written (1; FSR 2 reads it as its reactive mask: agx_effect.gd), BloomMax
 } P;
 layout(set = 0, binding = 4) uniform sampler2D glare0;
 layout(set = 0, binding = 5) uniform sampler2D glare1;
@@ -89,8 +89,8 @@ void main() {
 	if (px.x >= sz.x || px.y >= sz.y) return;
 	float mode = P.p4.w;
 	vec3 buf = texelFetch(color_src, px, 0).rgb;
-	if (mode > 1.5 && mode < 2.5) { imageStore(color_out, px, vec4(0.5, 0.5, 0.5, 1.0)); return; }
-	if (mode > 0.5 && mode < 1.5) { imageStore(color_out, px, vec4(buf, 1.0)); return; }
+	if (mode > 1.5 && mode < 2.5) { imageStore(color_out, px, vec4(0.5, 0.5, 0.5, P.h1.z)); return; }
+	if (mode > 0.5 && mode < 1.5) { imageStore(color_out, px, vec4(buf, P.h1.z)); return; }
 
 	float Exposure = P.p0.x, Bias = P.p0.y, BufScale = P.p0.z, WhiteNow = P.p0.w;
 	float StopsBelow = P.p1.x, StopsAbove = P.p1.y, Punch = P.p1.z, Saturation = P.p1.w;
@@ -269,7 +269,7 @@ void main() {
 			g = max(g + P.h0.x * (v - clamp(buf, vec3(0.0), vec3(P.h1.w))), vec3(0.0));
 		}
 		if (P.f0.x > 0.0) g = mix(godot_film(g), look_film(g), P.f0.x);
-		imageStore(color_out, px, vec4(g, 1.0)); return;
+		imageStore(color_out, px, vec4(g, P.h1.z)); return;
 	}
 
 	// AgX: inset, log2 encoding over StopsBelow..StopsAbove around middle grey, sigmoid
@@ -299,5 +299,5 @@ void main() {
 	                 -0.0980208811401368, 1.15190312990417, -0.0980434501171241,
 	                 -0.0990297440797205, -0.0989611768448433, 1.15107367264116);
 	c = pow(max(c * OUTSET, vec3(0.0)), vec3(2.2));      // display-linear; Godot encodes to sRGB
-	imageStore(color_out, px, vec4(clamp(c, 0.0, 1.0), 1.0));
+	imageStore(color_out, px, vec4(clamp(c, 0.0, 1.0), P.h1.z));
 }
