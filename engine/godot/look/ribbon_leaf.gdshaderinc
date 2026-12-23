@@ -70,16 +70,18 @@ vec3 curve(float h, Pose q, vec3 c, bool was) {   // the sum of its directions f
 	return h * q.L * (0.173927 * (way(h * 0.069432, q, c, was) + way(h * 0.930568, q, c, was)) + 0.326073 * (way(h * 0.330009, q, c, was) + way(h * 0.669991, q, c, was)));
 }
 
+uniform float mirror_far = 1.0;        // the water's mirror (adapters/godot/sea_mirror.gd) thins the bed as if it lay this many times as far off: its picture is a quarter of the screen each way (GrassField.set_mirror)
+
 struct Leaf { vec3 p; vec3 up; vec3 across; float y; float far; };   // place, upper face, across it, height over its foot (m), 0 near .. 1 far
 
-Leaf ribbon_leaf(mat4 mm, vec4 leans, float ph, float h, float u, float profile, vec3 eye, mat4 proj, float vh, float time) {
+Leaf ribbon_leaf(mat4 mm, vec4 leans, float ph, float h, float u, float profile, vec3 eye, mat4 proj, float vh, float time, bool in_mirror) {
 	Leaf o;
 	vec3 root = mm[3].xyz;
 	float W = mm[0].x, L = mm[1].y; vec2 rise = mm[0].yz;
 	bool ortho = proj[3][3] > 0.5;                                 // the sea floor map's and the shade map's cameras: no distance
-	float dist = length(root - eye);
-	o.far = ortho ? 0.0 : smoothstep(thin_start, thin_end, dist);
-	float k = thin_pow > 0.0 && !ortho ? clamp(pow(thin_start * max(0.7 * abs(proj[1][1]), 1.0) / max(dist, 0.01), thin_pow), thin_min, 1.0) : mix(1.0, thin_min, o.far);
+	float dist = length(root - eye), seen = dist * (in_mirror ? mirror_far : 1.0);
+	o.far = ortho ? 0.0 : smoothstep(thin_start, thin_end, seen);
+	float k = thin_pow > 0.0 && !ortho ? clamp(pow(thin_start * max(0.7 * abs(proj[1][1]), 1.0) / max(seen, 0.01), thin_pow), thin_min, 1.0) : mix(1.0, thin_min, o.far);
 	float rank = rank_of(ph), slim = thin_pow > 0.0 ? clamp(6.0 - 5.0 * rank / k, 0.0, 1.0) : 1.0;      // the next ones to go grow narrow first (over the last fifth), so none blinks out
 	float keep = thin_pow > 0.0 ? step(1e-3, slim) : step(rank, k);
 	float ago = sway_ago(time); bool was = ago < -1e-6;           // the look back (sway_ago says why)

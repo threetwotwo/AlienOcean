@@ -19,6 +19,8 @@ const SEA_LAYER := 2           # visual layer the sea mesh sits on (never captur
 const PASS_LAYER := 3          # the height pass quad (only the height capture sees it)
 const EYE_LAYER := 4           # the eye's own full-screen quads (WorldRoot.attach_camera: the underwater view)
 const MOVER_LAYER := 5         # things that move (mark_mover): never frozen into the map
+const FINE_MOVER_LAYER := 17   # the finer levels of what moves (adapters/godot/school_node.gd), when a coarse copy stands in for them in the mirror and the shade map: the eye's camera only
+const FINE_PLANT_LAYER := 16   # the same leaves where the mirror has sets of its own (GrassField.set_mirror): seen by every camera but the mirror's and the reef light's
 const PLANT_LAYER := 6         # seagrass (adapters/godot/grass_field.gd): seen by every camera, but no solid to the reef light, which works leaf by leaf (its shader's canopy)
 const MOVER_GROUP := &"sea_mover"
 const ALTITUDE := 60.0       # m: the captures look down from here (world y), to 100 m below sea level
@@ -73,9 +75,9 @@ func _init() -> void:
 		cam.projection = Camera3D.PROJECTION_ORTHOGONAL; cam.size = size_m
 		cam.near = 0.05; cam.far = ALTITUDE + 100.0
 		cam.environment = env; cam.attributes = attr; cam.compositor = Compositor.new()
-		cam.cull_mask = 0xFFFFF & ~(1 << (SEA_LAYER - 1)) & ~(1 << (PASS_LAYER - 1)) & ~(1 << (EYE_LAYER - 1)) & ~(1 << (MOVER_LAYER - 1)) & ~(1 << (SeaMirror.MIRROR_LAYER - 1))
+		cam.cull_mask = 0xFFFFF & ~(1 << (SEA_LAYER - 1)) & ~(1 << (PASS_LAYER - 1)) & ~(1 << (EYE_LAYER - 1)) & ~(1 << (MOVER_LAYER - 1)) & ~(1 << (FINE_MOVER_LAYER - 1)) & ~(1 << (SeaMirror.MIRROR_LAYER - 1))
 		if k >= 1: cam.cull_mask |= 1 << (PASS_LAYER - 1)
-		if k == 2: cam.near = 0.02; cam.far = 80.0; cam.cull_mask &= ~(1 << (PLANT_LAYER - 1))
+		if k == 2: cam.near = 0.02; cam.far = 80.0; cam.cull_mask &= ~(1 << (PLANT_LAYER - 1)) & ~(1 << (FINE_PLANT_LAYER - 1))
 		vp.add_child(cam); add_child(vp); _cams.append(cam)
 		if k == 0: _vp_alb = vp
 		elif k == 1: _vp_h = vp
@@ -128,6 +130,7 @@ static func mark_mover(n: Node) -> void:
 static func _to_mover_layer(n: Node) -> void:
 	if n is VisualInstance3D:
 		var v := n as VisualInstance3D
+		if v.layers & (1 << (FINE_MOVER_LAYER - 1) | 1 << (SeaMirror.MIRROR_LAYER - 1)): return      # it has said itself which cameras see it
 		var keep := v.layers & ((1 << (SEA_LAYER - 1)) | (1 << (EYE_LAYER - 1)))
 		v.layers = keep | (1 << (MOVER_LAYER - 1))
 	for c in n.get_children(): _to_mover_layer(c)

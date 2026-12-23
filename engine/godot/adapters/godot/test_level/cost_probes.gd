@@ -36,7 +36,7 @@ static func _variant_shader(n: String, src: Shader) -> Shader:
 		code = re.sub(code, "vec3 sun_k = vec3(1.0);")
 	elif n == "ground_noblend":
 		re.compile("WsSurf S = GroundBlend\\([^;]*;")
-		code = re.sub(code, "WsSurf S; S.alb = cSand; S.rough = 0.9; S.ao = 1.0; S.n = N;")
+		code = re.sub(code, "WsSurf S; S.alb = cSand; S.rough = 0.9; S.ao = 1.0; S.n = N; S.glint = 0.0; S.ghot = 0.0; S.pm = 0.0; S.fp = fp;")
 	elif n == "ground_noglit":
 		assert(code.contains("G.glit = glit;") and code.contains("jewel_k > 0.0 &&"), "ground_noglit: the glint hooks moved")
 		code = code.replace("G.glit = glit;", "G.glit = 0.0;").replace("jewel_k > 0.0 &&", "false &&")
