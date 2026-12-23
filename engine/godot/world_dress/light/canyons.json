@@ -1,0 +1,40 @@
+{
+ "what": "The Canyons, 20 m down between high walls: open bright blue at the end, sun on the ledges, soft violet shade under them.",
+ "sun": {
+  "base": 1.35,
+  "waves": 0.2,
+  "wave_m": 3.5,
+  "haze": 0.15,
+  "turn": 90
+ },
+ "water": {
+  "cdom": 0.04,
+  "silt": 0.45,
+  "clear": 9,
+  "eye": 0.95,
+  "glow": 12,
+  "red": 0.74,
+  "ev": 0.85,
+  "ev_top": -1.8,
+  "warmth": 0.0,
+  "bounce": 0.0,
+  "whole_sky": 1.0,
+  "fill": 2.6,
+  "film": 1.0,
+  "film_ev": 2.3,
+  "film_strength": 0.95,
+  "film_blue": 1.0,
+  "sand": 1.1,
+  "sand_slope": 1.0,
+  "net": 0.1,
+  "net_to": 24.0,
+  "motes_far": 0.3,
+  "veil": 0.0,
+  "wind": 4.0,
+  "fetch": 20.0,
+  "slick": 8.0,
+  "neutral": 20,
+  "night_desat": 0.0,
+  "night_glow": 80.0
+ }
+}

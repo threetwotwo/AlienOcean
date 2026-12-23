@@ -74,7 +74,7 @@ PROFILES = {
         # and stripes and bars get a clean, soft edge (line_soft: soften);
         # spots too small to draw are grown larger and further apart until one is spot_px texels. Its fins are its own pigment: dense unless its
         # record says see-through, and the skin runs out on to them over skin_out of their rays (maps.join_coat).
-        own=dict(white=0.82, card=0.8, gain_max=2.3, dark=1.3, belly_c=12.0, belly_L=40.0, sat=1.3, L_max=93.0, vivid=0.75, vivid_c=(12.0, 38.0), one_hue=25.0, film_green=38.0, cast=0.4, line_soft=(0.002, 1.2), mark_sat=2.4, mark_c=50.0, cream=(7.0, 82.0, 0.95), see_mix=0.1, spot_px=3.5, fin=dict(see_dense=0.1), metal=dict(back=0.04, flank=0.04, belly=0.12)),
+        own=dict(white=0.82, card=0.8, gain_max=2.3, dark=1.3, belly_c=12.0, belly_L=40.0, sat=1.3, L_max=93.0, vivid=0.75, vivid_c=(12.0, 38.0), one_hue=25.0, film_green=38.0, cast=0.4, line_soft=(0.002, 1.2), mark_sat=2.4, mark_c=50.0, cream=(7.0, 82.0, 0.95), see_mix=0.1, spot_px=3.5, fin=dict(see_dense=0.3, web=0.75), metal=dict(back=0.04, flank=0.04, belly=0.12)),
         teeth=dict(count=0.4, wid=1.8, len=0.8),   # a tooth of its record is 1-2 pixels wide at arm's length: a dark comb. Half as many, each stout enough to be drawn as a tooth
         eye_scale=1.12,        # the record eye's diameter x this (Pixar's slightly enlarged eye): the builder's own eye knob (record_style)
         # 22 Dec: the dark specks x 2.6 (6 mm on a 52 cm fish, 3 texels) and no longer x 11 (5 cm apart, 1 cm wide: polka dots at arm's length, on a
