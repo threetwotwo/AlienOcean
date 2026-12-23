@@ -119,7 +119,7 @@ func _ready() -> void:
 	var v0 := _view()
 	_set_fpx(v0)
 	_last_eye = _eye(); _fine_eye = _last_eye; _seen_eye = _last_eye; _last_fwd = v0[2] if v0.size() >= 5 else Vector3.ZERO
-	_task = WorkerThreadPool.add_task(_pick.bind(_last_eye, v0), false, "reef pick")   # drawn when it is done (no main-thread spike)
+	_task = WorkerThreadPool.add_task(_pick.bind(_last_eye, v0), true, "reef pick")   # drawn when it is done (no main-thread spike)
 
 func _exit_tree() -> void:
 	if _task >= 0: WorkerThreadPool.wait_for_task_completion(_task); _task = -1
@@ -460,10 +460,10 @@ func _process(dt: float) -> void:
 		var ch := _set_fpx(v)
 		if ch or eye.distance_to(_last_eye) > MOVE_M or f.dot(_last_fwd) < cos(deg_to_rad(TURN_DEG * 0.5)):
 			_last_eye = eye; _fine_eye = eye; _last_fwd = f
-			_task = WorkerThreadPool.add_task(_pick.bind(eye, v, slack), false, "reef pick")
+			_task = WorkerThreadPool.add_task(_pick.bind(eye, v, slack), true, "reef pick")
 		elif fine_pick and eye.distance_to(_fine_eye) > FINE_M:
 			_fine_eye = eye
-			_task = WorkerThreadPool.add_task(_pick_fine.bind(eye, slack), false, "reef fine pick")
+			_task = WorkerThreadPool.add_task(_pick_fine.bind(eye, slack), true, "reef fine pick")
 	if _made < _rids.size(): make_draws(DRAW_BUDGET_MS)
 	if _next < _chunk_order.size(): fill(BUDGET_MS)
 

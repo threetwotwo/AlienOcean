@@ -172,7 +172,7 @@ func _run(main) -> void:
 		for j in mini(pk.size(), 12): print("PASS %-24s %-48s %6.2f ms" % [st.name, pk[j], r.gpu_passes[pk[j]]])
 		_save()
 		if not scales.is_empty(): await _scale_sweep(st, r)
-		if not modes.is_empty(): await _mode_sweep(st, r)
+		if not modes.is_empty(): await _mode_sweep(st)
 		if part_times > 0 or part_coarser > 0 or not details.is_empty(): await _part_times(st)
 	if do_toggles:
 		var skip: Array = cfg.get("skip_toggles", [])
@@ -229,8 +229,10 @@ func _scale_sweep(st: Dictionary, first: Dictionary) -> void:
 		before = after; _save()
 
 ## --modes: the station again with other enlargers and sizes
-func _mode_sweep(st: Dictionary, first: Dictionary) -> void:
-	var own := [root.scaling_3d_mode, root.scaling_3d_scale, root.use_taa]; var before := first
+func _mode_sweep(st: Dictionary) -> void:
+	var own := [root.scaling_3d_mode, root.scaling_3d_scale, root.use_taa]; lvl.set_toggle("game_steps", false)      # the game stands still, so every picture is of the same moment and lies dot for dot on the next (moving pictures: tools/clean_film.sh)
+	var before := await _station(st, false, toggle_measure_s, false); for k in mode_frames: _aim(lvl.game.cam, st); await process_frame
+	root.get_texture().get_image().save_png(out.path_join("%s_today.png" % st.name))
 	var put := func(m: int, sc: float, taa: bool) -> void: root.scaling_3d_mode = m; root.scaling_3d_scale = sc; root.use_taa = taa; lvl.mesh_detail()
 	for md: String in modes:
 		var what := md.get_slice(":", 0); var sc := float(md.get_slice(":", 1)); var m := TestLevel.upscaler_of(what)
@@ -239,9 +241,10 @@ func _mode_sweep(st: Dictionary, first: Dictionary) -> void:
 		for k in mode_frames: _aim(lvl.game.cam, st); await process_frame      # FSR 2 builds its edges over about 45 frames: the picture is taken when they are whole
 		root.get_texture().get_image().save_png(out.path_join("%s_%s_%.2f.png" % [st.name, what, sc]))
 		put.callv(own); var after := await _station(st, false, toggle_measure_s, false); var b := _mean_rows([before, after])
-		results.modes.append({"station": st.name, "mode": what, "scale": sc, "own_ms": b.mean_ms, "ms": r.mean_ms, "own_spread_ms": b.spread_ms, "p95_ms": r.p95_ms, "gpu_ms": r.gpu_ms, "passes": r.get("gpu_passes", {}), "main_tris": r.geometry.main_tris})
+		results.modes.append({"station": st.name, "mode": what, "scale": sc, "own_ms": b.mean_ms, "ms": r.mean_ms, "own_spread_ms": b.spread_ms, "p95_ms": r.p95_ms, "gpu_ms": r.gpu_ms, "eye": var_to_str(root.get_camera_3d().global_position), "passes": r.get("gpu_passes", {}), "main_tris": r.geometry.main_tris})
 		print("MODE %-20s %s %.2f: %6.1f ms, today's %6.1f ms (spread %.1f)" % [st.name, what, sc, r.mean_ms, b.mean_ms, b.spread_ms])
 		before = after; _save()
+	lvl.set_toggle("game_steps", true)
 
 ## --part-times, --part-coarser and --details: [name, set it, undo it] one after another, each timed between two runs of the untouched view
 func _part_times(st: Dictionary) -> void:
