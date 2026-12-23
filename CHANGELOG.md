@@ -9,7 +9,7 @@ day the milestone was reached.
 - coral_kit.py: tone "iris", the paler violet of the garden's tube sponges (kf_kit_tubes_1, 2_v121; .225 bright over the surface instead of .155).
 
 ## Lagoon floor: a stone of its own under each pillar coral (23 Dec, floor thread)
-- The three new pillar corals left of the arch stand on three grown stones instead of the spires' single knoll. Wide corals share no stone, and a stone's top follows its coral's foot (tools/floor/coral_base.py 0.4.0, low_heads.py 0.3.0).
+- The three new pillar corals left of the arch stand on three grown stones instead of the spires' single knoll. Wide corals share no stone, and a stone's top follows its coral's foot, and sand banks up against it (tools/floor/coral_base.py 0.4.0, low_heads.py 0.3.0).
 - Supersedes: store lagoon_floor/v098_l051_lowered.
 
 ## Pillar corals that read as a coral castle (23 Dec, hero corals thread)
