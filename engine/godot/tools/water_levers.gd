@@ -67,7 +67,7 @@ func read(k: String) -> float:
 		"softo": return WorldRoot.SOFT_OVER_M
 		"sat": return WorldRoot.of_level("strength", WorldRoot.FILM_SAT)
 		"sglow": return WorldRoot.of_level("glow", WorldRoot.SUNNY_GLOW)
-		"sblue": return WorldRoot.of_level("shade_blue", WorldRoot.SHADE_BLUE)
+		"sky": return WorldRoot.of_level("whole_sky", WorldRoot.SKY_HUE_IRR)
 		"skyf": return wr.sky_fill_k
 		"gfilm": return WorldRoot.of_level("film", WorldRoot.LOOK_FILM)
 		"gev": return WorldRoot.of_level("film_ev", WorldRoot.LOOK_FILM_EV)
@@ -124,7 +124,7 @@ func put(k: String, v: float) -> void:
 		"softo": WorldRoot.SOFT_OVER_M = v
 		"sat": WorldRoot.FILM_SAT = v; WorldRoot.level_water.erase("strength")   # the lever over the level's own
 		"sglow": WorldRoot.SUNNY_GLOW = v; WorldRoot.level_water.erase("glow")
-		"sblue": WorldRoot.SHADE_BLUE = v; WorldRoot.level_water.erase("shade_blue")
+		"sky": WorldRoot.SKY_HUE_IRR = v; WorldRoot.level_water.erase("whole_sky")
 		"skyf": wr.sky_fill_k = v
 		"gfilm": WorldRoot.LOOK_FILM = v; WorldRoot.level_water.erase("film")
 		"gev": WorldRoot.LOOK_FILM_EV = v; WorldRoot.level_water.erase("film_ev")

@@ -50,7 +50,7 @@ const UNDER_WHITE_FADE_M := 0.20      # v183: faded in over the camera's first 0
                                            # so distance fades to blue (Gary card 28 Nov 03:03Z; was 0.05, the old key frame; Unreal 0.03)
 static func scat_clear() -> float: return (0.80 if GLOW_DE else 0.20) if STYLE == "nemo" else 0.40   # without the lagoon's silt
 @export var scat_k := float(OS.get_environment("AO_SCAT")) if OS.get_environment("AO_SCAT") != "" else (1.6 if REDONE else scat_clear())   # style A: b(550) 0.04 with the delta-Eddington haze (blind pair gde won 4/4 both runs, 21 Dec; the clearest Case-1 open ocean, 0.044); 0.20 with the old lobe (gscat 19 Dec); AO_SCAT=0.4 = Unreal LOOK_SET;   # art lever (a real condition): particles in the water; less = clearer
-@export var sky_fill_k := 0.8              # art lever: share of the sky's light that enters the water (1 = physical: 11 % of the light on the
+@export var sky_fill_k := _envf("AO_SKY_FILL", 0.8)              # art lever: share of the sky's light that enters the water (1 = physical: 11 % of the light on the
                                            # 4 m sand at noon). The key frame (Blender, 28 Nov passes) has 7 %: 0.6 here. Feeds the fill, the GI's
                                            # water light field and the haze alike. Gary picked 0.8, between the two (card, 28 Nov 02:02Z).
 ## the sea's RMS slope for the sun's spread under water: 0.09 = the approved key frame v7c's waves (lmin 0.15 m, wind 2.5 m/s; its 8
@@ -163,10 +163,13 @@ const AGX_CON := 1.25
 ## lagoon's value stands then, as it does where the switch on the right is set:
 ##   "water": {"depth": 9.0, "cdom": 0.05, "contrast": 1.3, "strength": 1.45, "warmth": 3.0, "eye": 1.0, "glow": 0.85}
 ## "silt" scattering past clear water, "red" the share of red a diver's eye gives back, "ev" stops of exposure under water, "sand" x the ground's paint, "sand_slope" how much its ripples turn
-## toward and from the sun (1 = as they lie), "net" and "net_to" the ripples' light net on
-## the ground: its strength (0 = as it falls) and how many metres from the eye it is seen, "film" and "film_ev" see LOOK_FILM, "shade_blue" see SHADE_BLUE
-const LEVEL_WATER := {"depth": "", "cdom": "AO_CDOM", "contrast": "AO_FILM_CON", "strength": "AO_FILM_SAT", "warmth": "AO_SUNNY_WARM", "bounce": "AO_BOUNCE_WARM", "eye": "AO_FLOOR_EYE", "glow": "AO_SUNNY_GLOW", "shade_blue": "AO_SHADE_BLUE", "film": "AO_LOOK_FILM", "film_ev": "AO_LOOK_FILM_EV",
-	"silt": "AO_SCAT", "red": "AO_VIEW_RED", "ev": "", "net": "AO_CAUS_GAIN", "net_to": "", "sand": "AO_SAND_K", "sand_slope": "AO_SAND_SLOPE"}
+## toward and from the sun (1 = as they lie), "motes" and "motes_far" how bright the drifting specks are, within 2.5 m of the eye
+## and beyond (1 = as they were set; far: 0 = none), "net" and "net_to" the ripples' light net on
+## the ground: its strength (0 = as it falls) and how many metres from the eye it is seen, "film" and "film_ev" see LOOK_FILM,
+## "whole_sky" the colour of the light in shade: 1 = the whole sky's over the sea (true), 0 = the deep blue straight up, "fill" the share of the sky's light that enters the water (1 = true)
+const LEVEL_WATER := {"depth": "", "cdom": "AO_CDOM", "contrast": "AO_FILM_CON", "strength": "AO_FILM_SAT", "warmth": "AO_SUNNY_WARM", "bounce": "AO_BOUNCE_WARM", "eye": "AO_FLOOR_EYE", "glow": "AO_SUNNY_GLOW", "whole_sky": "AO_SKY_HUE_IRR", "fill": "AO_SKY_FILL", "film": "AO_LOOK_FILM", "film_ev": "AO_LOOK_FILM_EV",
+	"silt": "AO_SCAT", "red": "AO_VIEW_RED", "ev": "", "net": "AO_CAUS_GAIN", "net_to": "", "sand": "AO_SAND_K", "sand_slope": "AO_SAND_SLOPE",
+	"motes": "", "motes_far": "AO_SNOW_FAR"}
 static var level_water := {}
 var _lw := 0                # which level's water this world runs on now, 0 = its own
 var _lw_own := []           # ... and what it had before: [floor_y, cdom]
@@ -191,13 +194,20 @@ static func set_light(manifest: Dictionary, frame: Transform3D, by: Object) -> v
 static func drop_level_water(by: Object) -> void:
 	if level_water.get("by", 0) == by.get_instance_id(): level_water = {}
 static func of_level(k: String, own: float) -> float: return level_water.get(k, own)
+func _set_motes() -> void:   # the level's own motes: the near ones' light, and the second, far layer (adapters/godot/snow_far.gd)
+	var near := get_node_or_null("Motes") as Motes; var far := get_node_or_null("SnowFar") as SnowFar; var k := of_level("motes_far", _envf("AO_SNOW_FAR", 0.0))
+	if near == null: return
+	(near.material_override as ShaderMaterial).set_shader_parameter("snow_k", of_level("motes", 1.0))
+	if k > 0.0 and far == null: far = SnowFar.new(); far.name = "SnowFar"; far.motes = near; add_child(far)
+	if far: far.visible = k > 0.0; far.shine(k)
 func _take_level_water() -> void:
 	if _lw == level_water.get("id", 0): return
-	if _lw == 0: _lw_own = [floor_y, cdom, scat_k]
+	if _lw == 0: _lw_own = [floor_y, cdom, scat_k, sky_fill_k]
 	_lw = level_water.get("id", 0)
 	floor_y = LagoonWaterField.SURFACE_Y - level_water.depth if level_water.has("depth") else _lw_own[0]
-	cdom = of_level("cdom", _lw_own[1]); scat_k = of_level("silt", _lw_own[2])
+	cdom = of_level("cdom", _lw_own[1]); scat_k = of_level("silt", _lw_own[2]); sky_fill_k = of_level("fill", _lw_own[3])
 	if caustics: caustics._push()
+	_set_motes()
 	for k: String in ["sand", "sand_slope"]:
 		RenderingServer.global_shader_parameter_set({"sand": "water_sand_k"}.get(k, "water_" + k), of_level(k, _envf(LEVEL_WATER[k], 1.0)))
 static var FILM_CON := _envf("AO_FILM_CON", 1.4)
@@ -651,8 +661,7 @@ func attach_camera(cam: Camera3D) -> void:
 		var os := OpeningShafts.new(); os.name = "OpeningShafts"; os.water_y = water.level; add_child(os); os.setup(OpeningShafts.records_path())
 	if motes and get_node_or_null("Motes") == null:
 		var mo := Motes.new(); mo.water = water; mo.clock = sim_clock; add_child(mo)   # marine snow around the eye (adapters/godot/motes.gd)
-		if OS.get_environment("AO_SNOW_FAR") == "1":   # v8 lever: the second, far snow layer (adapters/godot/snow_far.gd)
-			var sf := SnowFar.new(); sf.name = "SnowFar"; sf.motes = mo; add_child(sf)
+		_set_motes()
 
 var under_quad: MeshInstance3D      # the underwater view's full-screen quad (attach_camera)
 var _eye_wave := 0.0
@@ -1243,22 +1252,21 @@ static var rayleigh := Vector3(0.3, 0.405, 0.6) if OS.get_environment("AO_RAY") 
 ## grey-green, want darker and bluer). The colour is the dome's at the zenith with unit luminance, as the ambient above water
 ## already uses (apply: dz), greyed by the cloud deck. (1, 1, 1) when off.
 static var SKY_HUE := OS.get_environment("AO_SKY_HUE") == "1" or (AoStyle.current() == "nemo" and OS.get_environment("AO_SKY_HUE") != "0")   # style A default (blind pair gsky won 19 Dec); AO_SKY_HUE=0 = old
-static var SKY_HUE_IRR := OS.get_environment("AO_SKY_HUE_IRR") == "1"
+static var SKY_HUE_IRR := _envf("AO_SKY_HUE_IRR", 0.0)
 var _dome_rgb := Vector3.ONE
 var _dome_rgb_sun := Vector3.INF
 func sky_hue(overcast: float) -> Vector3:
 	if not SKY_HUE or _dome_sun == Vector3.INF: return Vector3.ONE
-	var dz := dome(Vector3.UP, _dome_sun)
+	var lum := Vector3(0.2126, 0.7152, 0.0722); var dz := dome(Vector3.UP, _dome_sun)
 	# lever AO_SKY_HUE_IRR=1 (look thread 20 Dec; critics gsky: shade too cyan-saturated): the light a surface gets is the whole
-	# dome's, cosine-weighted, not the zenith's radiance alone; the paler sky toward the horizon counts
-	if SKY_HUE_IRR:
+	# dome's, cosine-weighted, not the zenith's radiance alone; the paler sky toward the horizon counts. Whole sky at 15:00: 0.50, 1.05, 1.94; straight up: 0.33, 1.03, 2.67
+	var share := of_level("whole_sky", SKY_HUE_IRR)
+	if share > 0.0:
 		if _dome_rgb_sun != _dome_sun: _dome_rgb_sun = _dome_sun; _dome_rgb = ground_rgb_of_dome(_dome_sun)
-		dz = _dome_rgb
-	var l := dz.dot(Vector3(0.2126, 0.7152, 0.0722))
+		dz = (dz / maxf(dz.dot(lum), 1e-12)).lerp(_dome_rgb / maxf(_dome_rgb.dot(lum), 1e-12), share)
+	var l := dz.dot(lum)
 	if l <= 1e-12: return Vector3.ONE
-	return (Vector3.ONE.lerp(dz / l, of_level("shade_blue", SHADE_BLUE)).max(Vector3.ONE * 0.02)).lerp(Vector3.ONE, overcast)
-## how much of the sky's blue the light in shade has: 1 = the clear sky's own, 0 = white, more = an art gain (a level's "water": {"shade_blue"})
-static var SHADE_BLUE := _envf("AO_SHADE_BLUE", 1.0)
+	return (dz / l).lerp(Vector3.ONE, overcast)
 static func dome(v: Vector3, s: Vector3) -> Vector3:
 	## mirror of sky.gdshader dome(): Godot's PhysicalSkyMaterial shape at its defaults (turbidity: sky_turbidity)
 	var za := clampf(s.y, -1.0, 1.0)

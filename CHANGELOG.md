@@ -4,6 +4,14 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## A level names its light: the sunny garden, its film and its true shade (23 Dec, "Perfect the lagoon water and light")
+- Gary on the garden key frame in Godot: "Now godot looks reddish", "Color grading. Ensure the best version, balanced, and visible." Three causes. The sun's warm tint was laid on a sun already yellower than the locked picture's. Godot's AgX curve with colour strength 1.45 after it makes lit colours loud. And the light in shade took its colour from the sky straight up, deep blue, for the whole sky.
+- A level's manifest may now say "light": "sunny_garden". That wears a ready set, world_dress/light/sunny_garden.json: where and how strongly the sun lands ("sun") and the water's depth, colour and finish ("water"). What the level says itself wins (WorldRoot.set_light, read by DressCell). The garden key frame draws its light only from world_dress/garden_keyframe.json (stage LIGHT=garden_keyframe).
+- New water settings, each also a switch: "film" (AO_LOOK_FILM), the locked picture's own film in place of Godot's, by day under water: lit colours stay soft, shade keeps its colour (look/agx_post.glsl look_film, plans/look/dream_dec22/src/post.py); "film_ev"; "whole_sky" (AO_SKY_HUE_IRR), shade lit by the whole sky's colour, the true one; "fill" (AO_SKY_FILL), "silt", "red", "ev", "net", "net_to", "sand", "sand_slope".
+- Drifting specks take their light from the sun map, so a sunbeam shows by the specks in it (look/sun_speck.gdshaderinc); "motes" and "motes_far" in a level's water set the near and the far layer.
+- Nothing changes in a level that doesn't ask: all of these are off or at today's value, except the specks' light where a level has a sun map (the lagoon).
+- Tools: the stage's lever clock=<s> draws every version at the same moment of the sea; HDR=1 writes the light before the film, half floats, so films and mixes are tried in seconds. Test: tests/test_level_light.gd, in the nightly set.
+
 ## The anemone's foot is a body: folds, plum, and the shade of its own crown (23 Dec, key frame thread)
 - The garden lead: every judge named the big anemone's foot, "a flat crimson blob, like cut plastic". Three causes, all in the builder: the wall was a plain smooth drum; its shade was a painted ramp that knew nothing of the arms; and the shader lit every part of it to at least a third.
 - creatures/soft/soft_life.py 0.4.0: the wall lies in soft folds (13 round the disc, no two alike), the light on each place of it is worked out by 40 rays through the crown of arms above, the arms at the margin hang out over the edge, and the paint is plum, not crimson. Same for the long-armed anemone.

@@ -1,4 +1,4 @@
 {"what": "A sunny coral garden 9 m down: Gary's locked garden picture (22 Dec 2026), with the values set so that fish and girl are the brightest clean shapes, against water 20 L* darker, over sand that keeps its ripples. Any level wears it with \"light\": \"sunny_garden\" in its manifest (adapters/godot/world_root.gd set_light); depth and lit places are the level's own.",
- "sun": {"base": 3.0, "waves": 0.2, "wave_m": 3.5, "haze": 0.15},
- "water": {"cdom": 0.035, "silt": 1.8, "eye": 0.95, "glow": 2.1, "red": 0.5, "ev": -0.7, "warmth": 0.0, "bounce": 0.0, "film": 1.0, "film_ev": 0.02,
-  "sand": 1.0, "sand_slope": 1.1, "net": 0.9, "net_to": 24.0}}
+ "sun": {"base": 2.8, "waves": 0.2, "wave_m": 3.5, "haze": 0.15},
+ "water": {"cdom": 0.035, "silt": 1.8, "eye": 0.95, "glow": 2.0, "red": 0.5, "ev": -0.6, "warmth": 0.0, "bounce": 0.0, "whole_sky": 1.0, "fill": 1.0, "film": 1.0, "film_ev": 0.0,
+  "sand": 1.1, "sand_slope": 1.0, "net": 0.1, "net_to": 24.0}}
