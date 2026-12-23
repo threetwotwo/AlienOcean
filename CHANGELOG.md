@@ -6,6 +6,7 @@ day the milestone was reached.
 
 ## Lagoon: grown pillar corals left of the arch (23 Dec, reef thread, v121)
 - kf_cathedral_spire_1, 2, 3_v73 (bare domed columns that read as toes) make room for kf_pillar_a_gold, b_ochre and c_gold_v212 (hero corals thread): the tall one on the old knoll, the two smaller ones in front of it, each on the flattest ground for its foot. New floor pack with stone under the two (floor thread), layout version unchanged.
+- Reef cells v121: the v120 rows settled onto the new sand (tools/reef/settle_rows.gd): three small corals rose with it, one went. Supersedes store reef/cells_lagoon_v8_v120.
 - coral_kit.py: tone "iris", the paler violet of the garden's tube sponges (kf_kit_tubes_1, 2_v121; .225 bright over the surface instead of .155).
 
 ## Lagoon floor: a stone of its own under each pillar coral (23 Dec, floor thread)

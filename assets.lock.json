@@ -8290,41 +8290,6 @@
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
-   "path": "engine/godot/assets/world/reef/cells_lagoon_v8/-1_-1.scn",
-   "md5": "0ee96b83c57d66b8e1353c9433557af4",
-   "bytes": 492062,
-   "store": "project files assets/world/reef/cells_lagoon_v8_v120/",
-   "built_by": "engine/godot/tools/reef/build_cells.py (rows plans/reef_life/soft_v120/grow_s2.json: v119 rows moved by tools/reef/settle_rows.gd onto the lowered rocks H2 and S24d and the sand of floor pack v098_l051_lowered; --bare; layout 0.5.1; lib lib_garden8)"
-  },
-  {
-   "path": "engine/godot/assets/world/reef/cells_lagoon_v8/-1_0.scn",
-   "md5": "2b2af8f54c7da46fffcb86caa5a9e8d3",
-   "bytes": 811557,
-   "store": "project files assets/world/reef/cells_lagoon_v8_v120/",
-   "built_by": "engine/godot/tools/reef/build_cells.py (rows plans/reef_life/soft_v120/grow_s2.json: v119 rows moved by tools/reef/settle_rows.gd onto the lowered rocks H2 and S24d and the sand of floor pack v098_l051_lowered; --bare; layout 0.5.1; lib lib_garden8)"
-  },
-  {
-   "path": "engine/godot/assets/world/reef/cells_lagoon_v8/0_-1.scn",
-   "md5": "708475a9b8db5a86f4c8d6b65ced430c",
-   "bytes": 1167489,
-   "store": "project files assets/world/reef/cells_lagoon_v8_v120/",
-   "built_by": "engine/godot/tools/reef/build_cells.py (rows plans/reef_life/soft_v120/grow_s2.json: v119 rows moved by tools/reef/settle_rows.gd onto the lowered rocks H2 and S24d and the sand of floor pack v098_l051_lowered; --bare; layout 0.5.1; lib lib_garden8)"
-  },
-  {
-   "path": "engine/godot/assets/world/reef/cells_lagoon_v8/0_0.scn",
-   "md5": "8a2aabae33a01a8b11f17f79c89e73f8",
-   "bytes": 2581150,
-   "store": "project files assets/world/reef/cells_lagoon_v8_v120/",
-   "built_by": "engine/godot/tools/reef/build_cells.py (rows plans/reef_life/soft_v120/grow_s2.json: v119 rows moved by tools/reef/settle_rows.gd onto the lowered rocks H2 and S24d and the sand of floor pack v098_l051_lowered; --bare; layout 0.5.1; lib lib_garden8)"
-  },
-  {
-   "path": "engine/godot/assets/world/reef/cells_lagoon_v8/cells_report.json",
-   "md5": "023cb1fe7255577500d4cfb91bd74170",
-   "bytes": 2439,
-   "store": "project files assets/world/reef/cells_lagoon_v8_v120/",
-   "built_by": "engine/godot/tools/reef/build_cells.py (rows plans/reef_life/soft_v120/grow_s2.json: v119 rows moved by tools/reef/settle_rows.gd onto the lowered rocks H2 and S24d and the sand of floor pack v098_l051_lowered; --bare; layout 0.5.1; lib lib_garden8)"
-  },
-  {
    "path": "engine/godot/assets/world/reef/lib_garden8/library.json",
    "md5": "5a76494c869348de82b8e4cb71977b00",
    "bytes": 308687,
@@ -13083,6 +13048,41 @@
    "bytes": 55444,
    "store": "project files assets/world/lagoon_keyframe/style_nemo/pillars_v212.tar",
    "built_by": "tools/reef/kit/hero_pillar.py + hero_export.py + hero_far.py (hero corals, 23 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/reef/cells_lagoon_v8/-1_-1.scn",
+   "md5": "f4448746799b185a932908ca9566dd8d",
+   "bytes": 492062,
+   "store": "project files assets/world/reef/cells_lagoon_v8_v121/",
+   "built_by": "engine/godot/tools/reef/build_cells.py (rows plans/reef_life/pillars_v121/grow_t1.json: v120 rows settled by tools/reef/settle_rows.gd onto the sand of floor pack v100_l051_banked; --bare; layout 0.5.1; lib lib_garden8)"
+  },
+  {
+   "path": "engine/godot/assets/world/reef/cells_lagoon_v8/-1_0.scn",
+   "md5": "c49652d9394de529577b1646087aae74",
+   "bytes": 811557,
+   "store": "project files assets/world/reef/cells_lagoon_v8_v121/",
+   "built_by": "engine/godot/tools/reef/build_cells.py (rows plans/reef_life/pillars_v121/grow_t1.json: v120 rows settled by tools/reef/settle_rows.gd onto the sand of floor pack v100_l051_banked; --bare; layout 0.5.1; lib lib_garden8)"
+  },
+  {
+   "path": "engine/godot/assets/world/reef/cells_lagoon_v8/0_-1.scn",
+   "md5": "325769d910bf92a241f08ace598d15d0",
+   "bytes": 1167489,
+   "store": "project files assets/world/reef/cells_lagoon_v8_v121/",
+   "built_by": "engine/godot/tools/reef/build_cells.py (rows plans/reef_life/pillars_v121/grow_t1.json: v120 rows settled by tools/reef/settle_rows.gd onto the sand of floor pack v100_l051_banked; --bare; layout 0.5.1; lib lib_garden8)"
+  },
+  {
+   "path": "engine/godot/assets/world/reef/cells_lagoon_v8/0_0.scn",
+   "md5": "ae2d6a8f82c24f2f49185f87e1b38ba8",
+   "bytes": 2580286,
+   "store": "project files assets/world/reef/cells_lagoon_v8_v121/",
+   "built_by": "engine/godot/tools/reef/build_cells.py (rows plans/reef_life/pillars_v121/grow_t1.json: v120 rows settled by tools/reef/settle_rows.gd onto the sand of floor pack v100_l051_banked; --bare; layout 0.5.1; lib lib_garden8)"
+  },
+  {
+   "path": "engine/godot/assets/world/reef/cells_lagoon_v8/cells_report.json",
+   "md5": "4695419c81a58bd1878344d619bbd17d",
+   "bytes": 2441,
+   "store": "project files assets/world/reef/cells_lagoon_v8_v121/",
+   "built_by": "engine/godot/tools/reef/build_cells.py (rows plans/reef_life/pillars_v121/grow_t1.json: v120 rows settled by tools/reef/settle_rows.gd onto the sand of floor pack v100_l051_banked; --bare; layout 0.5.1; lib lib_garden8)"
   }
  ]
 }
