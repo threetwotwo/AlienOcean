@@ -25,6 +25,7 @@ def one(job):
             if l: o = X.overlap(X.shape(V, F, frm), X.shape(vv.astype(float), ff, frm))
             e = X.form(V, N, vv.astype(float), ff, frm) if l else 0
             if o >= want and (last or e <= FORM): break
+            if chain and tris * 1.4 > .75 * chain[-1]["tris"]: break      # never as heavy as the level before it: a level is there to be lighter (soft trees' second had grown past the first, 22 Dec)
             tris = int(tris * 1.4)
         i = T.query(vv, k=3)[1]; nn = N[i].mean(1); nn /= np.linalg.norm(nn, axis=1)[:, None] + 1e-9
         ok &= o >= want and (last or e <= FORM * 1.15); f = "%s_c%d.glb" % (name, l); uv, near = X.cups(KIND[kind], new[i[:, 0]]) if l < 2 else (None, None); X.glb(os.path.join(out, f), name, vv, ff, nn, C[i].mean(1), None, uv, K.moon.uv2[i[:, 0]] if l < 2 and KIND[kind] == "moon" else near); chain.append({"file": f, "tris": len(ff), "budget": tris, "from_m": round(frm, 3), "silhouette": round(o, 3), "form_px": round(e, 2)})

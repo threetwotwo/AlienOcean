@@ -4,6 +4,17 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Reef: larger families from afar, rounder soft corals, lighter near shadows (23 Dec, reef thread)
+- Rock seen from more than 5 m (the arch, the far wall): gaps are closed from the edge of the family beside them and a colony there has a least width, so no lone specks that read as dirt (tools/reef/garden_reef.py 0.2.0: `speck`, `speck_from`, `touch`, `near_g`). 12,789 corals, was 17,191.
+- Kit lib_garden4: soft corals have round heads, pale tips and deep stems; ochre tiers have a warmer foot; four new colours (petal, mauve, salmon, grape) and tools/reef/kit/drift.py, which sorts a soft coral bed into drifts of neighbouring tones. A far level never has more than 3/4 of the triangles of the level before it.
+- A small colony at levels 0 to 2 throws the shadow of level 3 (reef_cell.gd _light_copy).
+- tools/reef/build_cells.py: build_cells.gd with one process a cell.
+- Fixed: kf_brain_2_v113 (the near left coral head) was in the layout and not in assets.lock.json, so a clean checkout drew nothing there. test_lagoon_reef R0b now checks every placed piece.
+- Fixed: the bare slice's five test corals (brain, table, staghorn, finger, boulder) stood loose on open sand inside the garden. A layout's new "clears" names the pieces of the bare slice it replaces (game_root.gd _load_pieces; test_v8_default D5).
+- A coral library is one file in the store: tools/fetch_assets.py unpacks a .tar named by "store" (one lock line and md5 a file, as before). lib_garden4 = 1 file instead of 603.
+- Fixed: test_lagoon_reef could wait for ever at quit. A DressCell never freed the loaded pieces it copies its items from (234 meshes outlived the level), and the test quit with the reef alive. Nothing is left at exit now.
+- Supersedes: store reef/cells_lagoon_v8_v114, reef/lib_garden3.
+
 ## Comb jelly and nautilus for the caves (23 Dec, key frame thread)
 - Comb jelly, the glass animal at her hand in the dark hallway key frame: 4,794 / 1,206 / 304 triangles, see-through. Its rainbow is worked out from the angle of the light on combs that beat 5 times a second, so without light there is none. A hand makes it glow blue-green for a moment and it moves off. fish/comb_jelly.gd, fish/comb_jelly.gdshader.
 - Nautilus, the second living fossil: 16,192 / 2,980 / 752 triangles, 18 moving hulls. Swims by jets, shell first, bumps into walls, shuts its arms, floats off. creatures/cave/nautilus.py, fish/nautilus.gd.

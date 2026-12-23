@@ -33,5 +33,10 @@ func _init() -> void:
 			if not ResourceLoader.exists(p) and not FileAccess.file_exists(p): missing.append(p)
 	check("D3 cell references resolve", missing.is_empty(), "%d refs, missing %d %s" % [n, missing.size(), str(missing.slice(0, 3))])
 	check("D4 lib material", FileAccess.file_exists(TL.DEFAULT_REEF_LIB.path_join("reef.tres")), TL.DEFAULT_REEF_LIB.path_join("reef.tres"))
+	# D5: of the bare slice only the floor and the grass stay under the garden (its five test corals stood loose on open sand, 23 Dec)
+	var clears: Array = JSON.parse_string(FileAccess.get_file_as_string(TL.DEFAULT_DRESS)).get("clears", []); var loose := []
+	for f in DirAccess.get_files_at(TL.DEFAULT_PIECES):
+		if f.ends_with(".glb") and not f.begins_with("LG_floor") and not f.begins_with("LG_seagrass") and not clears.any(func(q): return f.begins_with(q)): loose.append(f)
+	check("D5 no loose corals of the bare slice", loose.is_empty(), str(loose))
 	print("V8 DEFAULT ", "PASS" if fails == 0 else "FAIL (%d)" % fails)
 	quit(1 if fails > 0 else 0)
