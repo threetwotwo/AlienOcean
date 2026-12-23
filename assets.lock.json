@@ -12684,6 +12684,111 @@
    "bytes": 2169,
    "store": "project files assets/world/reef/lib_garden8.tar",
    "built_by": "engine/godot/tools/reef/kit/kit_library.py + hero_library.py (meshes: build_cells.gd)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_pillar_a_gold_v212.glb",
+   "md5": "341317f935e757a437058cee9892fb76",
+   "bytes": 1214596,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/pillars_v212.tar",
+   "built_by": "tools/reef/kit/hero_pillar.py + hero_export.py + hero_far.py (hero corals, 23 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_pillar_a_gold_v212_l1.glb",
+   "md5": "6330574d9490992d85be274b4e5bb15e",
+   "bytes": 432740,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/pillars_v212.tar",
+   "built_by": "tools/reef/kit/hero_pillar.py + hero_export.py + hero_far.py (hero corals, 23 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_pillar_a_gold_v212_l2.glb",
+   "md5": "c544ba9c9d7b319e3d106becb14490c9",
+   "bytes": 130528,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/pillars_v212.tar",
+   "built_by": "tools/reef/kit/hero_pillar.py + hero_export.py + hero_far.py (hero corals, 23 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_pillar_a_gold_v212_l3.glb",
+   "md5": "2231870979086a59ff32fb1ff2fa6374",
+   "bytes": 39000,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/pillars_v212.tar",
+   "built_by": "tools/reef/kit/hero_pillar.py + hero_export.py + hero_far.py (hero corals, 23 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_pillar_a_gold_v212_l4.glb",
+   "md5": "6f2f07b39a836593b379a230afb5988d",
+   "bytes": 11204,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/pillars_v212.tar",
+   "built_by": "tools/reef/kit/hero_pillar.py + hero_export.py + hero_far.py (hero corals, 23 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_pillar_b_ochre_v212.glb",
+   "md5": "166a91e7c52509681283db391218f8a1",
+   "bytes": 831792,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/pillars_v212.tar",
+   "built_by": "tools/reef/kit/hero_pillar.py + hero_export.py + hero_far.py (hero corals, 23 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_pillar_b_ochre_v212_l1.glb",
+   "md5": "3bfe1b130f1351014ebe4f0f54c57ab5",
+   "bytes": 289508,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/pillars_v212.tar",
+   "built_by": "tools/reef/kit/hero_pillar.py + hero_export.py + hero_far.py (hero corals, 23 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_pillar_b_ochre_v212_l2.glb",
+   "md5": "fa1252ee8650de96148a2b2db2442193",
+   "bytes": 87948,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/pillars_v212.tar",
+   "built_by": "tools/reef/kit/hero_pillar.py + hero_export.py + hero_far.py (hero corals, 23 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_pillar_b_ochre_v212_l3.glb",
+   "md5": "0cc52c82b7f3ba07b6791303851a0df5",
+   "bytes": 26788,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/pillars_v212.tar",
+   "built_by": "tools/reef/kit/hero_pillar.py + hero_export.py + hero_far.py (hero corals, 23 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_pillar_b_ochre_v212_l4.glb",
+   "md5": "f058af07168d8b5b7201ff7b83c3527d",
+   "bytes": 8052,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/pillars_v212.tar",
+   "built_by": "tools/reef/kit/hero_pillar.py + hero_export.py + hero_far.py (hero corals, 23 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_pillar_c_gold_v212.glb",
+   "md5": "95f98940d598e2bc1badbc8ab44048d8",
+   "bytes": 555104,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/pillars_v212.tar",
+   "built_by": "tools/reef/kit/hero_pillar.py + hero_export.py + hero_far.py (hero corals, 23 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_pillar_c_gold_v212_l1.glb",
+   "md5": "4dfa59779c19fd3d422975ad1f83822c",
+   "bytes": 181408,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/pillars_v212.tar",
+   "built_by": "tools/reef/kit/hero_pillar.py + hero_export.py + hero_far.py (hero corals, 23 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_pillar_c_gold_v212_l2.glb",
+   "md5": "cd7fbfd3149471c978622f7812a19977",
+   "bytes": 55444,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/pillars_v212.tar",
+   "built_by": "tools/reef/kit/hero_pillar.py + hero_export.py + hero_far.py (hero corals, 23 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_pillar_c_gold_v212_l3.glb",
+   "md5": "7907bfa3f0c7ed20de2c2967b81ea5e5",
+   "bytes": 17184,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/pillars_v212.tar",
+   "built_by": "tools/reef/kit/hero_pillar.py + hero_export.py + hero_far.py (hero corals, 23 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_pillar_c_gold_v212_l4.glb",
+   "md5": "b286ba8258089b01d17ce0b637f17619",
+   "bytes": 5552,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/pillars_v212.tar",
+   "built_by": "tools/reef/kit/hero_pillar.py + hero_export.py + hero_far.py (hero corals, 23 Dec 2026)"
   }
  ]
 }
