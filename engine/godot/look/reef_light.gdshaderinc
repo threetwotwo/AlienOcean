@@ -35,3 +35,9 @@ float ao_reef(float ao, vec3 fr, float z, float up) {
 	float vis = clamp(dot(fr, Y) / max(dot(w_fill_ratio(z, up), Y), 1e-6), 0.02, 1.0);
 	return min(ao / mix(1.0, vis, reef_ao_share), 1.0);
 }
+// What ao_reef leaves is the shade between a thing's own fingers, folds and pores, and those are all of one paint: light that has gone in between them falls from one to
+// the next before it comes out, so such a hollow is lighter than its openness says, and deeper in its own colour. The screen AO counts none of that (it knows no paint), and
+// the grid can't (its points stand further apart than fingers do). a: what ao_reef gave, c: the paint -> how many times more light, per colour: exact for a round hollow
+// (every part of its wall sees every other alike: 1 + c (1 - a) + (c (1 - a))^2 + ...); Jimenez and others' fit to path traced hollows (2016) gives nearly the same.
+global uniform float reef_ao_own;    // the share of it: 0 = none, 1 = true
+vec3 ao_own(float a, vec3 c) { return mix(vec3(1.0), 1.0 / (1.0 - clamp(c, 0.0, 0.9) * clamp(1.0 - a, 0.0, 1.0)), reef_ao_own); }

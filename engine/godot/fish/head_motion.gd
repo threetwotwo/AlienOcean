@@ -8,6 +8,8 @@
 ## A fish with a light organ blinks it (a third set of rows): `hush` 0 .. 1 puts the school's lights out one by one, a startled fish shuts its own.
 ## The side fins move too (23 Dec, a fourth set of rows; until then a school's side and pelvic fins never stirred): at a cruise they lie along the body and
 ## flick once a beat, as the maker's clip has them; a slow or hanging fish opens them and rows, left and right in turn; a startled one claps them shut.
+## The back fins, the belly's and the tail rise and fold on their own rays (23 Dec, a fifth set of rows): folded half away at a cruise, up in a turn, standing when the fish
+## hangs, all flat at a burst. unpaired(i, ...) asks for more or less of each: that is how a mood shows on the whole fish.
 ## The jaw muscle in the cheek swells as the mouth shuts and is drawn thin while it stands open (its share rides in the lamp's row). A bite sucks: the mouth's
 ## opening makes water rush in and the covers let it out behind (`water`, `mouth`, `gill`: fish/suction.gd draws what it carries).
 ## The numbers travel in one small texture, a row a drawn level, read by INSTANCE_ID (a school's four custom numbers are taken).
@@ -41,9 +43,16 @@ const OAR_HZ := 1.2                   # DEFAULT, ESTIMATE (1/s): how fast a hang
 const OAR_U := Vector2(0.4, 1.4)      # DEFAULT (body lengths a second): slower than the first it only rows, faster than the second the tail does it all
 const OAR_REST := 0.9                 # DEFAULT: a rowing fin stands off by this much of the clip's flick (fan_strokes lift_deg) ...
 const OAR_PULL := 1.7                 # DEFAULT: ... and swings this much further at each stroke
-const SETS := 4                       # sets of rows: head, eyes, lamp, side fins
-const FAR_ROW := ROWS * SETS          # the school's two simple far fish: a second block, of which only the lamp's rows are ever written (their mouth, eyes and fins rest)
+const SETS := 5                       # sets of rows: head, eyes, lamp, side fins, the other fins
+const FAR_ROW := ROWS * SETS          # the school's two simple far fish: a second block, of which only the lamp's rows and the other fins' are ever written (their mouth, eyes and side fins rest)
 const ALL_ROWS := FAR_ROW + (SETS - 1) * ROWS + 2
+
+# Each: spiny back fin, soft back fin, belly fin, tail; 0 = as the maker built it (spread), 1 = folded flat, RAISED = as far up as its muscles take it
+const FOLD_CRUISE := Color(0.6, 0.22, 0.3, 0.12)      # DEFAULT, ESTIMATE from photos of schooling snappers: spines mostly down, soft rays laid back a little
+const FOLD_HANG := Color(0.12, 0.0, 0.0, 0.0)         # DEFAULT: a slow fish steadies itself with them
+const FOLD_BURST := Color(1.0, 1.0, 1.0, 0.8)         # DEFAULT: a start is quickest with nothing standing out (perch, trout: Eaton et al.'s C-start films)
+const RAISED := -0.15
+const FOLD_S := Vector2(0.28, 0.07)   # DEFAULT (s): how fast fins move when calm and when startled (erector and depressor muscles: a perch lays its back fin down within a tenth of a second)
 
 var hush := 0.0                       # 0 = calm: every fish shines and blinks; 1 = all dark
 var data := {}                        # the export's head_motion; {} = none: the head stays still
@@ -71,6 +80,12 @@ var _busy := PackedFloat32Array()     # x how often it does something of its own
 var _nosy := PackedFloat32Array()     # x how often it looks somewhere else
 var _oar := PackedFloat32Array()      # the side fins' own clock, strokes
 var _clap := PackedFloat32Array()     # 1 = shut tight against the body
+var _fold := PackedColorArray()       # where the back, belly and tail fins stand ...
+var _fold_v := PackedColorArray()     # ... and how fast they move
+var _rest := PackedColorArray()       # what the fish does with them of its own accord
+var _ask := PackedColorArray()        # what a mood asks for, and for how long still (s)
+var _ask_s := PackedFloat32Array()
+var _bold := PackedFloat32Array()
 var _pull := PackedFloat32Array()     # how hard the jaw muscle works, 0 .. 1 = a hard bite
 var _gape := PackedFloat32Array()     # the jaw a step ago
 var _due := PackedFloat32Array()      # seconds to a bite it has already seen (INF = none)
@@ -87,6 +102,7 @@ func _init(swim: Dictionary, n: int, seed_ := 1) -> void:
 	_clip.resize(n); _t.resize(n); _far.resize(n); _br.resize(n); _rate.resize(n); _next.resize(n)
 	_gaze.resize(n); _aim.resize(n); _held.resize(n); _side.resize(n); _glance.resize(n); _lit.resize(n); _on.resize(n); _turn.resize(n); _shy.resize(n); _oar.resize(n); _clap.resize(n); _busy.resize(n); _busy.fill(1.0); _nosy.resize(n); _nosy.fill(1.0)
 	for i in n: _glance[i] = _rng.randf() * 3.0; _on[i] = int(_rng.randf() < 0.8); _lit[i] = _on[i]; _turn[i] = _rng.randf() * 2.0; _shy[i] = _rng.randf_range(0.05, 0.95)
+	_fold.resize(n); _fold.fill(Color(0, 0, 0, 0)); _fold_v = _fold.duplicate(); _rest = _fold.duplicate(); _ask = _fold.duplicate(); _ask_s.resize(n); _bold.resize(n); _bold.fill(0.5)
 	for i in n: _oar[i] = fposmod(i * 0.618034 + seed_ * 0.37, 1.0)
 	for i in n: _br[i] = _rng.randf(); _rate[i] = _rng.randf_range(0.85, 1.15); _next[i] = _rng.randf() * 12.0
 	_pull.resize(n); _gape.resize(n); _due.resize(n); _due.fill(INF); _bite.resize(n)
@@ -183,11 +199,30 @@ func fins(i: int, u: float, beat: float, bend := 0.0) -> Color:
 
 func put_fins(row: int, k: int, c: Color) -> void: put(3 * ROWS + row, k, c)
 
+## A mood holds fish i's back (spiny, soft), belly and tail fins so for `for_s` seconds; ask again to keep them there. RAISED .. 1 each.
+func unpaired(i: int, spiny: float, soft: float, belly: float, tail: float, for_s := 0.5) -> void:
+	if data.is_empty(): return
+	_ask[i] = Color(clampf(spiny, RAISED, 1.0), clampf(soft, RAISED, 1.0), clampf(belly, RAISED, 1.0), clampf(tail, 0.0, 1.0)); _ask_s[i] = for_s
+
+## Where they stand now, at speed u (body lengths a second), turning by `bend`.
+func unpaired_now(i: int, u: float, bend := 0.0) -> Color:
+	if data.is_empty(): return Color(0, 0, 0, 0)
+	var w := FOLD_HANG.lerp(FOLD_CRUISE, smoothstep(OAR_U.x, OAR_U.y, u)); var turn := smoothstep(0.1, 0.6, absf(bend))      # (in a turn they stand up, a keel)
+	w.r += 0.3 * (0.5 - _bold[i]); w *= 1.0 - turn; _rest[i] = w; return _fold[i]
+
+func put_unpaired(row: int, k: int, c: Color) -> void: put(4 * ROWS + row, k, c)
+
+## The fins move on a damped spring: they start and stop softly, and nothing makes them jump.
+func fold_step(i: int, dt: float, startled: bool) -> void:
+	_ask_s[i] = maxf(_ask_s[i] - dt, 0.0); var to := FOLD_BURST if startled else (_ask[i] if _ask_s[i] > 0.0 else _rest[i]); var k := 2.0 / (FOLD_S.y if startled else FOLD_S.x)
+	var x := k * dt; var e := 1.0 / (1.0 + x + 0.48 * x * x + 0.235 * x * x * x); var d := _fold[i] - to; var q := (_fold_v[i] + d * k) * dt      # (critically damped, exact at any frame rate)
+	_fold_v[i] = (_fold_v[i] - q * k) * e; _fold[i] = to + (d + q) * e
+
 ## Fish i's temperament (core/m36_individual: bold, lively, curious, 0 .. 1): the lively breathe, row and act more often, the curious look about more, the bold put their
 ## lights out last.
 func temper(i: int, t: Dictionary) -> void:
 	if data.is_empty(): return
-	_rate[i] = lerpf(0.82, 1.18, t.lively); _busy[i] = lerpf(0.6, 1.6, t.lively); _nosy[i] = lerpf(0.5, 1.8, t.curious); _shy[i] = clampf(t.bold, 0.05, 0.95)
+	_rate[i] = lerpf(0.82, 1.18, t.lively); _busy[i] = lerpf(0.6, 1.6, t.lively); _nosy[i] = lerpf(0.5, 1.8, t.curious); _shy[i] = clampf(t.bold, 0.05, 0.95); _bold[i] = t.bold
 
 func doing(i: int) -> String: return _clip[i] if not data.is_empty() else ""
 
@@ -195,7 +230,7 @@ func doing(i: int) -> String: return _clip[i] if not data.is_empty() else ""
 func advance(dt: float, alarm := PackedFloat64Array()) -> void:
 	if data.is_empty(): return
 	for i in _n:
-		gaze_step(i, dt); light_step(i, dt, alarm.size() == _n and alarm[i] > 0.5)
+		gaze_step(i, dt); light_step(i, dt, alarm.size() == _n and alarm[i] > 0.5); fold_step(i, dt, alarm.size() == _n and alarm[i] > 0.5)
 		_oar[i] = fposmod(_oar[i] + dt * OAR_HZ * _rate[i], 1.0); var fear := alarm.size() == _n and alarm[i] > 0.5
 		_clap[i] += ((1.0 if fear else 0.0) - _clap[i]) * (1.0 - exp(-(14.0 if fear else 2.0) * dt))
 		_br[i] = fposmod(_br[i] + dt * breath_hz * _rate[i], 1.0)

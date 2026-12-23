@@ -38,7 +38,7 @@ void fragment() {
 	if (water_fill_ao > 0.5) {
 		vec3 fr = w_fill_here(wpos, normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz), z, up);
 		AO = ao_reef(min(AO, screen_ao(SCREEN_UV)), fr, z, up);   // CORTAO when on (look/screen_ao.gdshaderinc)
-		v_fr = fr;
+		fr *= ao_own(AO, ALBEDO); v_fr = fr;
 		ALBEDO *= fr;
 		// the sheen reflects Godot's sky, which under water is the field at z_ref: dim it with the fill at this depth, as the
 		// diffuse fill is (deep down she read pale from the 2 m reflection alone)

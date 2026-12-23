@@ -62,7 +62,7 @@ void fragment() {
 	if (water_fill_ao > 0.5) {
 		vec3 fr = w_fill_here(wpos, normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz), z, up);
 		AO = ao_reef(min(AO, screen_ao(SCREEN_UV)), fr, z, up);
-		v_fr = fr;
+		fr *= ao_own(AO, ALBEDO); v_fr = fr;
 		ALBEDO *= fr;
 		SPECULAR = 0.1 * clamp(dot(fr, vec3(0.2126, 0.7152, 0.0722)), 0.0, 1.0);
 		EMISSION = w_rim;     // (A5) the same absolute water fill the non-AO path emits
