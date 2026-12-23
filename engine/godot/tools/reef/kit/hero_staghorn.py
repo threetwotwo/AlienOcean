@@ -20,7 +20,7 @@ SHAPES = {"a": dict(W=.50, D=.44, H=.56, stems=10, flat=.98, bud=.086, room=.047
           "young": dict(W=.25, D=.23, H=.29, stems=7, flat=.95, bud=.070, room=.041, seed=7)}      # a young one: fewer arms at the same thickness
 CRUST = .235      # how far the crust creeps out from the middle of a colony 1 m in half width (m); it goes with the root of its size
 # old skin and heart, live skin, growing end (albedo before light). Light, clean, happy: the locked look (Gary 22 Dec 16:45Z, plans/look/dream_dec22/LOCKED_LOOK.md), no dark heart.
-WAYS = {"cream": ("#a08068", "#dcc296", "#fff3dc"), "gold": ("#a9703c", "#efb65c", "#fff0bd"), "violet": ("#7d5fa0", "#c0a0d4", "#f0dbf4"), "rose": ("#a83a70", "#f47da2", "#ffd6d6"), "green": ("#4d8064", "#93cf86", "#ecf8c6")}
+WAYS = {"cream": ("#a08068", "#dcc296", "#fff3dc"), "gold": ("#a9703c", "#efb65c", "#fff0bd"), "violet": ("#7d5fa0", "#c0a0d4", "#f0dbf4"), "iris": ("#5c48ac", "#a387e1", "#ddc9fe"), "rose": ("#a83a70", "#f47da2", "#ffd6d6"), "green": ("#4d8064", "#93cf86", "#ecf8c6")}
 
 def grow(W, D, H, stems, flat, bud, room, seed, st=.012, clear=0):
     """-> list of shoots: (points, parent shoot, index on it). One step of all shoots at a time, so neighbours compete for the same water.
