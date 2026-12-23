@@ -211,6 +211,8 @@ static func load_species(species: String, look := {}) -> Dictionary:
 			# 200-400 px atlas from the day that map was made (23 Dec): smeared rays, and the skin's scales on the fins' roots never seen in the game
 			var mk: String = key + "@near" if li == 3 and key.begins_with("fins") else key
 			if not mats.has(mk): mats[mk] = _material(g.src, out.swim, look, dir_of(species)); head_uniforms(mats[mk], out.swim, bl)
+			if key.begins_with("body") and out.swim.get("head_motion", {}).has("cheek"):
+				var ck: Dictionary = out.swim.head_motion.cheek; mats[mk].set_shader_parameter("cheek_at", Vector4(0.5 - ck.at_m[0] / bl, ck.at_m[1] / bl, ck.radii_m[0] / bl, ck.radii_m[1] / bl)); mats[mk].set_shader_parameter("cheek_swell", ck.swell_m / bl)
 			if out.swim.has("head_motion") and mats[mk].get_shader_parameter("who_on") == null: who_uniforms(mats[mk], g.src)
 			if strokes is Dictionary and key.begins_with("fins") and out.swim.has("head_motion"): fan_uniforms(mats[mk], strokes)
 			if key == "eye" and out.swim.has("head_motion"): mats[mk].set_shader_parameter("eye_gaze", EYE_GAZE)

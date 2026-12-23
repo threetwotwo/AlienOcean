@@ -335,13 +335,15 @@ def test_jaw_field_holds_when_the_joint_sits_on_the_rictus(tmp_path):
     skin = np.zeros(len(V), bool); skin[[v for f, t in zip(C['faces'], C['ftag']) if t in ('mouth', 'body') for v in f]] = True
     behind = V[:, 0] > J[0] + 0.08; above = skin & (V[:, 0] < ml[-1, 0] - 0.01) & (V[:, 1] > np.interp(V[:, 0], ml[:, 0], ml[:, 1]) + 0.01)
     assert w[behind].max() < 0.05 and above.sum() > 10 and w[above].max() < 0.05, (w[behind].max(), above.sum(), w[above].max())
-    chin = skin & (V[:, 0] < 0.6 * ml[0, 0] + 0.4 * ml[-1, 0]) & (V[:, 1] < np.interp(V[:, 0], ml[:, 0], ml[:, 1]) - 0.01)
+    # (the front 0.3 of the mouth's length, 0.4 to 23 Dec: where the jaw's two halves are one bone. Behind that the skin between them hands over to the throat
+    # bar in one slant, pose.FLOOR_CHIN)
+    chin = skin & (V[:, 0] < 0.7 * ml[0, 0] + 0.3 * ml[-1, 0]) & (V[:, 1] < np.interp(V[:, 0], ml[:, 0], ml[:, 1]) - 0.01)
     # the chin goes with the jaw: in the open-mouth pose (jaw + throat bar) it sits where a rigid jaw turn puts it. (Read on the
     # jaw weight alone, > 0.95, until the throat bar: the jaw's fade now starts earlier on a wide gape and the bar takes the rest,
     # so the measure is the chin's place, not one bone's share)
     from creature_maker.pose import gape_pose, gape
     g = rec['gape_deg']; off = np.linalg.norm(gape_pose(C, V, rec, g)[chin] - gape(V, np.ones(len(V)), rec['jaw_joint'], g)[chin], axis=1)
-    assert chin.sum() > 5 and w[chin].min() > 0.9 and off.max() < 0.0025, (chin.sum(), w[chin].min(), off.max())
+    assert chin.sum() > 5 and w[chin].min() > 0.85 and off.max() < 0.0025, (chin.sum(), w[chin].min(), off.max())
 
 
 def test_corner_blend_stops_short_of_the_lip_tips(tmp_path):

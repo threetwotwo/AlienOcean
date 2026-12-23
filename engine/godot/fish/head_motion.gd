@@ -1,4 +1,4 @@
-## Head motion 0.3.0 (fish thread, 22 Dec 2026): what a fish does with its mouth, throat and gill covers, for fish drawn without bones (a
+## Head motion 0.4.0 (faces thread, 23 Dec 2026: the jaw muscle works, a bite draws water in; 0.3.0 fish thread, 22 Dec): what a fish does with its mouth, throat and gill covers, for fish drawn without bones (a
 ## MultiMesh school). The maker's export carries the head's bones, how far each goes and the timed tracks (extras.alien_ocean.swim
 ## .head_motion, .head_bones: maker head_clip.py); creature_school_mesh.gd puts the bones' weights on the vertices, this file says how
 ## far each fish has each drive now, and fish/creature_school.gdshader turns the bones.
@@ -8,13 +8,26 @@
 ## A fish with a light organ blinks it (a third set of rows): `hush` 0 .. 1 puts the school's lights out one by one, a startled fish shuts its own.
 ## The side fins move too (23 Dec, a fourth set of rows; until then a school's side and pelvic fins never stirred): at a cruise they lie along the body and
 ## flick once a beat, as the maker's clip has them; a slow or hanging fish opens them and rows, left and right in turn; a startled one claps them shut.
+## The jaw muscle in the cheek swells as the mouth shuts and is drawn thin while it stands open (its share rides in the lamp's row). A bite sucks: the mouth's
+## opening makes water rush in and the covers let it out behind (`water`, `mouth`, `gill`: fish/suction.gd draws what it carries).
 ## The numbers travel in one small texture, a row a drawn level, read by INSTANCE_ID (a school's four custom numbers are taken).
 extends RefCounted
 
 const ROWS := 5                       # the four levels + the shadow copy
-const BREATH_JAW := 0.13              # DEFAULT: share of the full gape the mouth opens at each breath of a calm fish
-const BREATH_COVER := 0.3             # DEFAULT: share of the full flare the covers swing at each breath
+const BREATH_JAW := 0.2               # DEFAULT: share of the full gape the mouth opens at each breath of a calm fish (0.13 to 23 Dec: too small to see at arm's length)
+const BREATH_THROAT := 0.25           # DEFAULT: ... the throat's floor sinks by this share of its turn, a little after the mouth ...
+const BREATH_COVER := 0.55            # DEFAULT: ... and the covers swing out by this share of the full flare (0.3 to 23 Dec)
 const BREATH_LAG := 0.35              # DEFAULT (breaths): the covers follow the mouth: water in at the front, then out at the back
+
+const PULL_AT := 3.0                  # DEFAULT (1/s): the jaw muscle swells by 1 - exp(-rate / this) as the mouth shuts at `rate` gapes a second: whole at a bite, a hint at a breath
+const PULL_ON := 0.03                 # DEFAULT (s): it hardens this fast ...
+const PULL_OFF := 0.22                # DEFAULT (s): ... and lets go this slowly
+const PULL_THIN := 0.7                # DEFAULT: stretched over a wide open mouth it stands this much under its rest
+
+const SUCK := Vector2(0.35, 1.55)     # a bite's water, in the clip's own time (1 = the mouth widest): it rushes in between these, fastest at 0.95 of the way to the widest gape
+                                      # (Day et al. 2005: peak speed at about 95 % of peak gape) ...
+const SPIT := Vector2(1.7, 5.0)       # ... and leaves under the covers between these, while they stand open
+const SEE_IT := 0.45                  # DEFAULT (s): a fish sees its bite this long before it takes it (what floats there is drawn from then on)
 
 const GAZE_QUICK := 18.0              # DEFAULT (1/s): an eye jumps to what it looks at and then rests on it
 const GAZE_FAR := 0.8                 # DEFAULT: an eye turned as far as it goes at this sideways share of the direction (sine)
@@ -56,6 +69,13 @@ var _busy := PackedFloat32Array()     # x how often it does something of its own
 var _nosy := PackedFloat32Array()     # x how often it looks somewhere else
 var _oar := PackedFloat32Array()      # the side fins' own clock, strokes
 var _clap := PackedFloat32Array()     # 1 = shut tight against the body
+var _pull := PackedFloat32Array()     # how hard the jaw muscle works, 0 .. 1 = a hard bite
+var _gape := PackedFloat32Array()     # the jaw a step ago
+var _due := PackedFloat32Array()      # seconds to a bite it has already seen (INF = none)
+var _bite := PackedFloat32Array()     # ... and how far it will open for it
+var _ways := PackedVector3Array()     # the mouth's middle (x, y, mesh frame) and its height at five gapes; empty = the export does not say
+var _slit := Vector3.ZERO             # where the water leaves, under the +z cover (mesh frame)
+var _neck := []                       # the head lifts on the neck: two joints, two angles
 var _rng := RandomNumberGenerator.new()
 
 func _init(swim: Dictionary, n: int, seed_ := 1) -> void:
@@ -67,6 +87,13 @@ func _init(swim: Dictionary, n: int, seed_ := 1) -> void:
 	for i in n: _glance[i] = _rng.randf() * 3.0; _on[i] = int(_rng.randf() < 0.8); _lit[i] = _on[i]; _turn[i] = _rng.randf() * 2.0; _shy[i] = _rng.randf_range(0.05, 0.95)
 	for i in n: _oar[i] = fposmod(i * 0.618034 + seed_ * 0.37, 1.0)
 	for i in n: _br[i] = _rng.randf(); _rate[i] = _rng.randf_range(0.85, 1.15); _next[i] = _rng.randf() * 12.0
+	_pull.resize(n); _gape.resize(n); _due.resize(n); _due.fill(INF); _bite.resize(n)
+	var w: Dictionary = data.get("water", {}); var bl := float(swim.get("body_length_m", 0.0))
+	if not w.is_empty() and bl > 0.0:
+		for m in w.mouth_m: _ways.append(Vector3(0.5 - m[0] / bl, m[1] / bl, m[2] / bl))
+		_slit = Vector3(0.5 - w.gill_m[0] / bl, w.gill_m[1] / bl, absf(w.gill_m[2]) / bl)
+		var nk: Dictionary = data.neck; var up := deg_to_rad(float(data.reach_deg.skull))
+		for k in 2: _neck.append([Vector2(0.5 - nk.pivots_m[k][0] / bl, nk.pivots_m[k][1] / bl), up * (float(nk.share[0]) - float(nk.share[1]) if k == 0 else float(nk.share[1]))])
 	_buf.resize(n * ROWS * SETS * 4); _img = Image.create_empty(maxi(n, 1), ROWS * SETS, false, Image.FORMAT_RGBAF); tex = ImageTexture.create_from_image(_img)
 
 ## 0 -> 1 with no jump in speed or force at either end (maker head_clip.ease).
@@ -92,6 +119,29 @@ func play(i: int, clip: String, far := 1.0) -> bool:
 	_clip[i] = clip; _t[i] = 0.0; _far[i] = far
 	return true
 
+## Fish i has seen something to eat: it opens for it in SEE_IT seconds, `far` of its reach. suction.gd shows what floats there from now on.
+func bite(i: int, far := 1.0, in_s := SEE_IT) -> bool:
+	if data.is_empty() or _clip[i] != "" or _due[i] < INF: return false
+	_due[i] = in_s; _bite[i] = far; return true
+
+## Seconds to the bite fish i has seen; 0 once its mouth is at it; INF = none.
+func bite_in(i: int) -> float: return INF if data.is_empty() else (0.0 if _clip[i] == "feed" else _due[i])
+
+## How much of a bite's water has gone in, how much has left again (0 .. 1 each), and how large the bite is.
+func water(i: int) -> Vector3:
+	if data.is_empty() or _clip[i] != "feed": return Vector3.ZERO
+	var u := _t[i] / float(data.clips.feed.tempo); return Vector3(ease_((u - SUCK.x) / (SUCK.y - SUCK.x)), clampf((u - SPIT.x) / (SPIT.y - SPIT.x), 0.0, 1.0), _far[i])
+
+func has_water() -> bool: return _ways.size() == 5
+
+## Where fish i's mouth stands open now, and how high (z), in its own frame (one body length, head toward +x). `d`: its drives (now(i)).
+func mouth(d: Color) -> Vector3:
+	var q := clampf(d.r, 0.0, 1.0) * 4.0; var k := mini(int(q), 3); var m: Vector3 = _ways[k].lerp(_ways[k + 1], q - k); var p := Vector2(m.x, m.y)
+	for j in _neck: p = j[0] + (p - (j[0] as Vector2)).rotated(float(j[1]) * d.a)
+	return Vector3(p.x, p.y, m.z)
+
+func gill() -> Vector3: return _slit
+
 ## Fish i looks along `to` (a direction in its own frame: x ahead, y up, z its side), this frame. Only the eye on that side can see it; what
 ## lies ahead both see.
 func look(i: int, to: Vector3) -> void:
@@ -116,7 +166,9 @@ func light_step(i: int, dt: float, startled: bool) -> void:
 	_lit[i] = move_toward(_lit[i], float(_on[i]), dt / TURN_S)
 
 func light(i: int) -> float: return _lit[i] if not data.is_empty() else 1.0
-func put_light(row: int, k: int, v: float, i := 0) -> void: put(2 * ROWS + row, k, Color(v, i, 0, 0))      # (and which fish it is: the drawn order changes with the view)
+## How far the jaw muscle stands out: 1 = a hard bite, below 0 = drawn thin over an open mouth.
+func pull(i: int) -> float: return _pull[i] - PULL_THIN * _gape[i] if not data.is_empty() else 0.0
+func put_light(row: int, k: int, v: float, i := 0, hard := 0.0) -> void: put(2 * ROWS + row, k, Color(v, i, hard, 0))      # (and which fish it is: the drawn order changes with the view)
 
 ## Fish i's side fins at speed u (body lengths a second), at `beat` of its tail (rad), turning by `bend`: how far the +z one, the other, both
 ## pelvics stand off and how far each fan opens, in strokes of the maker's clip (0 = laid along the body).
@@ -145,6 +197,11 @@ func advance(dt: float, alarm := PackedFloat64Array()) -> void:
 		_oar[i] = fposmod(_oar[i] + dt * OAR_HZ * _rate[i], 1.0); var fear := alarm.size() == _n and alarm[i] > 0.5
 		_clap[i] += ((1.0 if fear else 0.0) - _clap[i]) * (1.0 - exp(-(14.0 if fear else 2.0) * dt))
 		_br[i] = fposmod(_br[i] + dt * breath_hz * _rate[i], 1.0)
+		var j := now(i).r; var shut := maxf((_gape[i] - j) / maxf(dt, 1e-4), 0.0); _gape[i] = j      # the muscle: hard while the jaw comes up, thin while it hangs
+		var want := 1.0 - exp(-shut / PULL_AT); _pull[i] += (want - _pull[i]) * (1.0 - exp(-dt / (PULL_ON if want > _pull[i] else PULL_OFF)))
+		if _due[i] < INF:
+			_due[i] -= dt
+			if _due[i] <= 0.0: _due[i] = INF; play(i, "feed", _bite[i])
 		if _clip[i] != "":
 			_t[i] += dt
 			if _t[i] >= seconds(_clip[i]): _clip[i] = ""
@@ -153,7 +210,7 @@ func advance(dt: float, alarm := PackedFloat64Array()) -> void:
 		_next[i] -= dt
 		if _next[i] <= 0.0:       # of its own accord: mostly a snap at something small in the water, sometimes a yawn
 			var r := _rng.randf(); _next[i] = _rng.randf_range(6.0, 22.0) / _busy[i]
-			if r < 0.7: play(i, "feed", _rng.randf_range(0.4, 0.75))
+			if r < 0.7: bite(i, _rng.randf_range(0.4, 0.75))
 			elif r < 0.9: play(i, "curious")
 			else: play(i, "yawn", _rng.randf_range(0.8, 1.0))
 
@@ -163,7 +220,7 @@ func hold_acts() -> void: _next.fill(INF)
 ## Where fish i's drives stand: its breath, and the clip over it.
 func now(i: int) -> Color:
 	var a := maxf(sin(TAU * _br[i]), 0.0); var b := maxf(sin(TAU * (_br[i] - BREATH_LAG)), 0.0)      # one opening, then a rest
-	var c := Color(BREATH_JAW * a * a, 0.0, BREATH_COVER * b * b, 0.0)
+	var m := maxf(sin(TAU * (_br[i] - 0.5 * BREATH_LAG)), 0.0); var c := Color(BREATH_JAW * a * a, BREATH_THROAT * m * m, BREATH_COVER * b * b, 0.0)
 	if _clip[i] != "":
 		var d := drives(_clip[i], _t[i])
 		for j in 4: c[j] = c[j] * (1.0 - ease_(d[j] * 3.0)) + d[j] * _far[i]       # the act takes the breath's place

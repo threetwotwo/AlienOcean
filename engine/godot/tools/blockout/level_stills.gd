@@ -1,7 +1,7 @@
 ## Stills of a grey level from fixed places, with the look's numbers changed between them (23 Dec 2026): to judge a level's light without playing it.
 ## Run: xvfb-run -a godot --path . --rendering-driver vulkan --script res://tools/blockout/level_stills.gd -- --record <a level record, profile.json>
 ##        --shots shots.json --out DIR [--size W H]
-## shots.json: {"places": [[name, [x, y, z], [look x, y, z]], ...], "looks": [[name, {"cave": {...}}], ...]}; record frame (x east, y north, z up from the water)
+## shots.json: {"places": [[name, [x, y, z], [look x, y, z]], ...], "looks": [[name, {"cave": {...}, "world": {...}, "water": {...}}], ...]}; record frame (x east, y north, z up from the water)
 extends SceneTree
 
 var a := {"--record": "", "--shots": "", "--out": "/tmp/stills"}; var size_ := Vector2i(960, 540)
@@ -30,6 +30,7 @@ func _process(_d: float) -> bool:
 	if n == 0 and g.sky_share != null: g.sky_share.set_look(S.looks[j][1].get("cave", {}))
 	if n == 0:                                             # any other knob of the world: "world": {"god_rays": false}
 		for k in S.looks[j][1].get("world", {}): g.world_root.set(k, S.looks[j][1].world[k])
+	if n == 0 and S.looks[j][1].has("water"): WorldRoot.set_level_water(S.looks[j][1].water, self)      # the level's water settings, whole (adapters/godot/world_root.gd LEVEL_WATER)
 	n += 1
 	if n == (50 if j == 0 else 24):
 		RenderingServer.frame_post_draw.connect(_save.bind("%s/%s_%s.jpg" % [a["--out"], P[0], S.looks[j][0]]), CONNECT_ONE_SHOT)
