@@ -48,7 +48,7 @@ sea() { AO_PRESET=quality OUT="$D" bash tools/perf_runner/run_perf.sh --stations
 empty() { AO_PRESET=quality OUT="$D" bash tools/perf_runner/run_perf.sh --stations $ST --only key_empty --ab-rounds $R3 "${T[@]}" --scales 0.21 --toggles mirror,god_rays,bloom,taa,cortao,caustics,shadows,game_steps,eye_veil,eye_effects,shade_map,sea_steps,schools,grass; }
 grain() { AO_PRESET=quality OUT="$D" bash tools/perf_runner/run_perf.sh --stations $ST --only $O3 --ab-rounds $R5 "${T[@]}" --part-coarser $((NP > 10 ? 10 : NP)) --toggles overdraw,light_only,eye_reef_coarse,caustics,plain_ground,plain_rock,plain_seabed,plain_fish,plain_grass; }
 cuts() { AO_PRESET=quality OUT="$D" DRIVER=${DRIVER-vulkan} bash tools/perf_runner/run_perf.sh --stations $ST --only $O3 --ab-rounds $R3 "${T[@]}" --toggles sand_bake,ground_split,sun_once,ao_own_normal,fish_far,sand_coarse,water_small,tex_packed,aniso_off,eye_veil; }
-modes() { AO_PRESET=quality OUT="$D" bash tools/perf_runner/run_perf.sh --stations $ST --only $O3 --no-toggles "${T[@]}" --modes $MODES; }
+modes() { AO_PRESET=quality OUT="$D" bash tools/perf_runner/run_perf.sh --stations $ST --only $O3 --no-toggles "${T[@]}" --modes $MODES --mode-frames $([ "$W" = 1 ] && echo 2 || echo 60); }
 film() { WINDOWED=$W AO_TIMEOUT=2400 bash tools/clean_film.sh "$D"; }
 swim_slots() { SWIM_ENV="AO_REEF_STILL=0 AO_VIEW_SMOOTH=0" OUT="$D" bash tools/perf_runner/run_free_swim.sh quality $SHORT $([ "$W" = 1 ] && echo --windowed --warmup-s 1); [ -f "$D/quality/free_swim.json" ]; }
 passes() { AO_PRESET=quality OUT="$D" DRIVER=vulkan bash tools/perf_runner/run_perf.sh --stations $ST --no-toggles --only start,keyframe_view,garden_close,open_ocean_level "${T[@]}"; }
