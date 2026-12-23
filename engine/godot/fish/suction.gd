@@ -1,0 +1,100 @@
+## Suction 0.1.0 (faces thread, 23 Dec 2026; Gary: "Fish also suck in water to feed"): the water a bite draws in, and what it carries.
+## A fish does not bite its food off: it opens fast, its throat drops, and the water in front of the mouth rushes in with whatever floats there; the
+## mouth shuts on it and the water leaves under the gill covers. Here that water is a sink at the mouth that has taken a volume V so far: what lay r0 from
+## the mouth now lies at r with r^3 = r0^3 - V. So speed falls off steeply with distance (a quarter of the mouth's at half a gape, a twentieth at one:
+## Day et al. 2005; Wainwright & Day 2007, PMC2373408), a speck two gapes off hardly stirs, and nothing is ever pushed through anything else.
+##
+## One node a school (adapters/godot/school_node.gd). It draws at most POOL bites at a time, each one draw of SPECKS small opaque discs, moved whole on the
+## graphics card from a handful of numbers a frame; nothing is drawn when nobody feeds. `on` = false (AO_SUCTION=0) draws none: the lever for the timing run.
+##
+## Food: offer(id, where, size_m) gives a school something to eat; `where` is asked every frame, so it may move. Once a bite takes hold of it, drawn(id) is where the
+## water has carried it (its owner draws it there), and `swallowed(fish, id, time)` is sent when it is in the mouth. Its owner removes it then, not before.
+extends Node3D
+
+signal swallowed(fish: int, id: int, time: float)
+
+const POOL := 4                       # DEFAULT: bites drawn at a time, the nearest first come
+const SPECKS := 260                   # DEFAULT: discs a bite (520 triangles); the last four tenths leave under the covers
+const REACH := 1.15                   # DEFAULT: a whole bite empties this many gapes round the mouth (engulfed water reaches about one gape: Day et al. 2005)
+const FIELD := 2.3                    # DEFAULT: specks are drawn out to this many gapes, so that one sees those further off stay
+const FADE := 1.6                     # DEFAULT (s): what the gills let out sinks and is gone after about this long
+const SHADER := preload("res://fish/suction.gdshader")
+
+var on := OS.get_environment("AO_SUCTION") != "0"
+var floor_y := -INF                   # the sand under the fish (m); a bite within a gape or two of it takes sand too
+var time := 0.0
+var _pool := []                       # {node, mat, fish, ...}
+var _food := {}                       # id -> {where, size, at, fish}
+
+func _bite_node(k: int) -> Dictionary:
+	var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_custom_data = true; var q := QuadMesh.new(); q.size = Vector2(2, 2); mm.mesh = q; mm.instance_count = SPECKS
+	var rng := RandomNumberGenerator.new(); rng.seed = 4021 + k
+	for i in SPECKS: mm.set_instance_transform(i, Transform3D()); mm.set_instance_custom_data(i, Color(rng.randf(), rng.randf(), rng.randf(), (i + 0.5) / SPECKS))
+	var n := MultiMeshInstance3D.new(); n.multimesh = mm; n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; n.gi_mode = GeometryInstance3D.GI_MODE_DISABLED; n.top_level = true
+	var m := ShaderMaterial.new(); m.shader = SHADER; n.material_override = m; n.visible = false; add_child(n)
+	return {"node": n, "mat": m, "fish": -1, "seen": 0.0, "since_out": -1.0, "v": Vector3.ZERO, "sink": Vector3.ZERO, "took": 0.0, "far": 1.0, "id": -1}
+
+func offer(id: int, where: Callable, size_m: float) -> void: _food[id] = {"where": where, "size": size_m, "at": Vector3.INF, "fish": -1}
+func withdraw(id: int) -> void: _food.erase(id)
+## Where the water has carried food `id`; Vector3.INF = nobody is at it, it is where its owner has it.
+func drawn(id: int) -> Vector3: return _food[id].at if _food.has(id) else Vector3.INF
+
+## Fish i is told to take food `id` now (it stands in front of it).
+func take(head, i: int, id: int, far := 1.0, in_s := 0.45) -> bool:
+	if not _food.has(id) or _food[id].fish >= 0 or not head.bite(i, far, in_s): return false
+	_food[id].fish = i; return true
+
+func _mouth(head, i: int, xf: Transform3D) -> Array:
+	var m: Vector3 = head.mouth(head.now(i)); var top: Vector3 = head.mouth(Color(1, 0, 0, 0)); var r := xf.basis.x.length()
+	return [xf * Vector3(m.x, m.y, 0.0), top.z * r]      # where it is, and its full height (m)
+
+## Where fish i's mouth will be when it stands widest in a bite, if the fish stays as it is (xf): the head lifts, so that is well above where the shut mouth is. What it means to eat should lie here.
+func aim(head, xf: Transform3D, far := 1.0) -> Vector3: var m: Vector3 = head.mouth(Color(far, far, 0.0, far)); return xf * Vector3(m.x, m.y, 0.0)
+
+## Fish i as it is drawn this frame (near levels only). v = how it moves (m/s).
+func follow(head, i: int, xf: Transform3D, v: Vector3) -> void:
+	if not on or not head.has_water(): return
+	var due: float = head.bite_in(i)
+	for b in _pool: if b.fish == i: b.xf = xf; b.v = v; b.now = true; return
+	if due == INF or due <= 0.0: return      # (a bite is drawn from the moment the fish sees it, never from the middle)
+	var free := {}
+	for b in _pool: if b.fish < 0: free = b; break
+	if free.is_empty():
+		if _pool.size() >= POOL: return
+		free = _bite_node(_pool.size()); _pool.append(free)
+	var m := _mouth(head, i, xf); free.fish = i; free.xf = xf; free.v = v; free.now = true; free.seen = 0.0; free.since_out = -1.0; free.took = 0.0; free.gape = m[1]; free.id = -1
+	for id in _food: if _food[id].fish == i: free.id = id
+	# where the mouth will be when it is widest: what floats there is what it has seen
+	free.home = aim(head, xf) + v * (due + 0.11) if free.id < 0 else _food[free.id].where.call(); free.sink = m[0]; free.food0 = free.home
+	free.mat.set_shader_parameter("home", free.home); free.mat.set_shader_parameter("ahead", xf.basis.x.normalized()); free.mat.set_shader_parameter("field", FIELD * m[1]); free.mat.set_shader_parameter("seed", fposmod(i * 0.618 + time, 1.0))
+	free.mat.set_shader_parameter("sand_y", floor_y); free.mat.set_shader_parameter("sand", clampf(1.0 - (free.home.y - floor_y - m[1]) / (1.5 * m[1]), 0.0, 1.0) if floor_y > -INF else 0.0)
+
+## Once a frame, after the fish have been followed.
+func step(head, dt: float) -> void:
+	time += dt
+	for b in _pool:
+		if b.fish < 0: continue
+		var i: int = b.fish; b.seen += dt; var w: Vector3 = head.water(i); var was: float = b.took
+		var m := _mouth(head, i, b.xf); var full: float = pow(REACH * float(b.gape) * w.z, 3.0)
+		if w.x > 0.0 and w.x < 1.0: b.sink = m[0]
+		if w.x > 0.0: b.took = maxf(b.took, full * w.x)
+		if w.y > 0.0 and b.since_out < 0.0:
+			b.since_out = 0.0; b.out_xf = b.xf; b.out_v = b.v
+			b.mat.set_shader_parameter("slit", b.xf * head.gill()); b.mat.set_shader_parameter("slit2", b.xf * (head.gill() * Vector3(1, 1, -1))); b.mat.set_shader_parameter("back", -b.xf.basis.x.normalized()); b.mat.set_shader_parameter("side", b.xf.basis.z.normalized()); b.mat.set_shader_parameter("upward", b.xf.basis.y.normalized()); b.mat.set_shader_parameter("swim", b.v)
+		elif b.since_out >= 0.0: b.since_out += dt
+		_carry(head, b, w, dt)
+		b.mat.set_shader_parameter("sink", b.sink); b.mat.set_shader_parameter("took", b.took); b.mat.set_shader_parameter("took_was", was); b.mat.set_shader_parameter("gape", b.gape); b.mat.set_shader_parameter("out_s", b.since_out)
+		var gone: bool = b.since_out > FADE + 0.8 or (not b.now and b.seen > 3.0) or b.seen > 12.0; b.now = false
+		b.mat.set_shader_parameter("shown", smoothstep(0.0, 0.3, b.seen) * (1.0 - smoothstep(FADE - 0.4, FADE + 0.8, b.since_out)))
+		b.node.position = b.home; b.node.custom_aabb = AABB(-Vector3.ONE * b.gape * 12.0, Vector3.ONE * b.gape * 24.0); b.node.visible = not gone
+		if gone: b.fish = -1
+
+## The morsel goes with the water it lies in.
+func _carry(head, b: Dictionary, w: Vector3, _dt: float) -> void:
+	if b.id < 0 or not _food.has(b.id): return
+	var f: Dictionary = _food[b.id]
+	if w.x <= 0.0: b.food0 = f.where.call(); return
+	var d: Vector3 = b.food0 - b.sink; var r3: float = pow(d.length(), 3.0) - float(b.took); var gulp: float = 0.35 * b.gape
+	f.at = b.sink + d.normalized() * pow(maxf(r3, 0.0), 1.0 / 3.0)
+	if r3 <= gulp * gulp * gulp: swallowed.emit(b.fish, b.id, time); f.fish = -1; b.id = -1; f.at = Vector3.INF
+	elif w.y > 0.0: f.fish = -1; b.id = -1      # it was too far off: missed, and it stays where the water left it

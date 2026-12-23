@@ -4,6 +4,24 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Reef v120: settled on the new sand and the lowered rocks, newer hero corals (23 Dec, reef thread)
+- One change with the floor thread's sand (pack v098_l051_lowered) and the rock thread's lowered rocks (outer H2, S24d). New tool engine/godot/tools/reef/settle_rows.gd: a grown reef follows sand or rocks that moved up or down without being grown again. 518 corals rode a rock, 146 rose with the sand, 65 of 10,705 went. 10,410 corals in the game (10,528 before).
+- world_dress/lagoon_v8.json: kf_fan_c_coral_v211 for the two orange fans (the red fan of PR 496 in a new coral-red way: its deep red is made for the garden's 6 m of water and went flat and neon in the lagoon's 1 to 2 m), kf_staghorn_b_iris_v209 and kf_table_b_lilac_v209 for their older versions (hero corals thread, PR 496). Same places and sizes.
+- coral_kit.py soft(): the holdfast wears the tone's deepest shade and pales over one foot radius. It was pale right down to the rock, so under a ledge its rim read as a sawn-off stump. Library lib_garden8 supersedes lib_garden7, cells store cells_lagoon_v8_v120 supersedes _v119.
+
+## Lagoon floor: sand settles over the rocks' flat toes (23 Dec, floor thread)
+- Glassy slivers and pale flat patches in the sand at rock feet (reported by the girl's thread) were the rocks' own toes, nearly level and just under the sand. tools/floor/game_floor.py 0.6.3 lays sand over such rock, for every rock, and measures what is left (1.06 to 0.27 m2 in the whole lagoon). Test LF9. Built for the two rocks lowered in this change (outer H2, S24d).
+- Supersedes: store lagoon_floor/v096_l051_ripples.
+
+## A mouth that opens like a real one, and a bite that sucks (23 Dec, faces thread)
+- A bite draws water in (`engine/godot/fish/suction.gd`, `suction.gdshader`): what floats before the mouth runs into it, fastest close by, and leaves under the gill covers a moment later. The flow is a sink at the mouth (r3 = r0^3 - V), fastest at 95 % of the widest gape (Day et al. 2005); the covers open after it. For the animals' stories: `offer(id, where, size)`, `take(head, i, id)`, signal `swallowed(fish, id, time)`. One small draw a feeding fish, four at most. AO_SUCTION=0 turns it off.
+- The jaw muscle in the cheek swells as the mouth shuts and is drawn thin while it hangs open (`head_clip.cheek_move`, `head_motion.pull`, `creature_school.gdshader cheek_pose`). A breath can be seen at arm's length.
+- The stripe under the eye no longer kinks in a bite (`pose_head.sheath_line, elastic`): that skin lies on the preorbital, which is skull; it had been dragged along by the maxilla. The strip below unfolds as an elastic sheet. Only the eye's own roll is held still (`pose.eye_held`); the skin round it had been pinned and tore open to 5.6 times its length beside it.
+- The upper lip slides as far as measured where the record says so (`mouth.open.protrude`), and the lips ease into the corner they share (`FOLD_RUN`): 12 crossings at a snapper's widest gape, now none.
+- The throat drops in one line from chin to belly (`pose.FLOOR_*`). GP3 is read along the skin's edges and in a strike too: read at the corners alone it had missed a wall behind the snapper's chin.
+- Teeth (`cage/teeth.py`): rounded ends, each with its own socket (a snapper's fangs had grown through each other), none too small to be told from its neighbour.
+- Tests: `tests/test_face_motion.py` (5, each with its fault planted), engine S42. Film tool: `engine/godot/tools/fish_bite.gd`. The packed fish carry this once they are built again (fish thread, with its fin bases); until then a fish without the new extras moves as before.
+
 ## A cheek with bones, fins grown out of the scales, a friendlier clownfish (23 Dec, fish thread)
 - The cheek (`coat/skin.py _edges, bare_rim, margins`; `form.PREOP_STEP` 0.55 to 0.75): the preopercle's edge is a thin pale line with its shade behind it, as on a bluestripe snapper in the hand; the skin along both free edges has no scales (the gill cover's soft membrane, the preopercle's flange). Before, scales ran straight over the preopercle and it could not be seen in the game.
 - A species' own notch in the preopercle: `record.skeleton.gills.preopercle_notch` (at, depth, width; `form.notched`). The bluestripe snapper has one (Iwatsuki, Fishes of Andaman Sea).
