@@ -4,6 +4,10 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Ripples and shell sand on the lagoon's floor (23 Dec, lagoon floor thread)
+- The lagoon's open sand gets low wave ripples across its swell, with fine pale shell in the hollows (tools/floor/lagoon_ripples.py, game_floor.py --ripples). None near rock, coral or grass. Pack lagoon_floor/v096_l051_ripples, supersedes v095_l051_p84.
+- A floor pack can bring its own sun slope gain (floor.json sand_slope, ground_surface slope_k) and the width of its shell tile; floor_lab.gd now draws each pack in its own sand.
+
 ## Reef: tube sponges with lips, soft corals of florets (23 Dec, reef thread)
 - tools/reef/kit/coral_kit.py: a tube's wall swells, narrows and carries soft ribs, its mouth has a rolled lip a little askew; a soft coral is solid clouds of small round florets on slimmer stems (after the locked garden picture); every small coral's tone wanders in soft patches along its paint ramp (`MOTTLE`).
 - Polyp relief on branches, fingers and plates is full to 1.4 m, was 0.9 (kit_export.py CUPS). Far levels of soft trees may lie further off their fine skin, because the florets live in the normals (kit_library.py ROUGH).

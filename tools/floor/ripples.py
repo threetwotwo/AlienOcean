@@ -55,6 +55,19 @@ class Ripples:
         return 0.5 * self.h * a * t
 
 
+def shell_share(rip, x, y, h, facing, most, loose=.16):
+    """Share of the ground that coarse broken shell covers: the swell rolls it off the crests and it stays in the hollows, a little more on the side the swell
+    comes from, and nothing where the water is too still to ripple. h: the ripples as laid, a grid (its cells matter only for the smoothing); facing: the
+    ground's normal along the swell; loose: the least share anywhere (single pieces on plain sand: up close they read as litter)."""
+    t = np.clip(h / (.5 * rip.h), -1, 1); s = np.sqrt(gaussian_filter((h / rip.h) ** 2, 6)); rough = np.clip(s / .3, 0, 1)
+    low = np.clip((.35 - t) / .9 - 1.2 * facing, 0, 1); low = low * low * (3 - 2 * low)
+    patch = .5 + .5 * np.tanh(1.1 * (rip._n(rip.na, x + 3, y, .9) + .5 * rip._n(rip.nx, x, y, .28)))
+    return np.maximum(most * low * rough * (.55 + .45 * patch), loose * (1 + .375 * patch))
+
+
+SHELL = np.array([.85, .75, .59]) ** 2.2      # broken shell, stained: linear, dry
+
+
 if __name__ == '__main__':
     import sys
     from PIL import Image

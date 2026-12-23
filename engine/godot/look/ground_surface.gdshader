@@ -66,6 +66,7 @@ uniform float share_vertex = 0.0;    // 1: the sand share is the vertex colour's
 uniform float glit = 45.0;
 uniform float glint_k = 2.5;
 uniform float glint_hot = 40.0;   // a hot grain (1 in 8, marked by roughness 0.14: a facet lined up squarely) mirrors this much more (sand audit 29 Nov, Gary 'max value increase'); 1 = off
+uniform float slope_k = 1.0;             // the same gain, for one ground: a floor built with ripples brings its own (LayeredFloor, floor.json sand_slope)
 global uniform float water_sand_slope;   // sand round 3a (Fable method, plans/sand/r2d/FABLE_METHOD.md): sun slope gain on the MESH normal (1 = physical, off), AO_SAND_SLOPE
 global uniform float water_sand_wet_fill;   // 1 = the fill light's sand paint is wet too (22 Dec), 0 = dry as before (AO_SAND_WET_FILL)
 global uniform vec3 water_sun_air;   // toward the sun in air (WorldRoot); refracted here for the facets under water
@@ -204,8 +205,9 @@ void light() {
 	// x g (the ripple relief rides on top unchanged), floored at 0.45 of a flat floor so slip faces read as soft shade, never black.
 	// Gentle ground only (mesh up > 0.8): rock faces keep the physical law. The fill keeps the ungained normal (it is in fragment()).
 	float nl = dot(v_rn, LIGHT);
-	if (water_sand_slope != 1.0) {
-		vec3 mg = normalize(vec3(wnorm.x * water_sand_slope, wnorm.y, wnorm.z * water_sand_slope));
+	float slope_gain = water_sand_slope * slope_k;
+	if (slope_gain != 1.0) {
+		vec3 mg = normalize(vec3(wnorm.x * slope_gain, wnorm.y, wnorm.z * slope_gain));
 		float kg = smoothstep(0.80, 0.92, wnorm.y);
 		vec3 dv = (VIEW_MATRIX * vec4((mg - wnorm) * kg, 0.0)).xyz;
 		float nl_flat = dot((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz, LIGHT);
