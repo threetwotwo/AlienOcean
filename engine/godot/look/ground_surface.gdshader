@@ -125,6 +125,9 @@ void fragment() {
 	WsG Wg = wsNewG();
 	WsGround G; G.kind = 0.; G.share = share_vertex > 0.5 ? COLOR.a : share; G.flow = vec2(0.); G.trough = 0.; G.crest = 0.; G.vc = COLOR.rgb; G.hard = substrate.x; G.frame = substrate.y;
 	G.rub = rub_on * (substrate_on > 0.5 ? smoothstep(0.35, 0.60, substrate.x) * (1.0 - smoothstep(0.70, 0.95, G.share)) : 0.0);   // coarse hard ground: the record's bare hard reef under a thin loose film (TerrainPaint: share rises with loose cover), never the lagoon floor (no substrate)
+#ifdef WS_SAND_ONLY
+	G.share = 1.0; G.rub = 0.0;   // a piece of plain sand (adapters/godot/ground_split.gd): said here, so that nothing of the rock is in the program
+#endif
 	if (flow_on > 0.5) { vec4 sf = texture(sandFlow, WS_MAPUV(P.xy)); G.flow = sf.rg * 2.0 - 1.0; G.trough = sf.b; G.crest = sf.a; }
 	G.open0 = vec3(1e5); G.open1 = vec3(1e5); G.floorZ = 0.; G.rockT = 0.30; G.noRipple = water_ripple_off; G.haze = 0.;   // noRipple: test lever AO_RIPPLE_OFF=1 (A22 table-shadow bands: ripple relief under fill light?)
 	G.glit = glit; G.cam = vec3(CAMERA_POSITION_WORLD.x, -CAMERA_POSITION_WORLD.z, CAMERA_POSITION_WORLD.y); vec2 sh = water_sun_air.xz / 1.333; vec3 sw = normalize(vec3(sh.x, sqrt(max(1.0 - dot(sh, sh), 0.0)), sh.y));   // Snell: the sun's direction under water
@@ -148,6 +151,7 @@ void fragment() {
 	AO = S.ao;
 	jewel_spec = vec3(0.0);
 	vec2 xc = P.xy * 100.0, xdx = dFdx(xc), xdy = dFdy(xc);   // derivatives outside the branch (undefined inside non-uniform flow)
+#ifndef WS_FAR
 	if (jewel_k > 0.0 && l < 1.5 && !far_look && S.rough > 0.8 && water_sun_air.y > 0.0) {   // bare sand only (debris 0.55, glitter 0.28), sun up
 		float caus = caustic_net(wpos, water_y - wpos.y, water_sun_w, max(fp, 1e-4), TIME);
 		float tj = water_caus_k.y >= 0.0 ? water_caus_k.y : TIME;   // held with the net for shots (AO_CAUS_T)
@@ -156,6 +160,7 @@ void fragment() {
 		jewel_spec = sand_jewel_spec(J) * jewel_k;
 		AO = mix(AO, 1.0, max(J.gm, J.jm));
 	}
+#endif
 	vec3 ng = normalize(vec3(S.n.x, S.n.z, -S.n.y));
 	NORMAL = normalize((VIEW_MATRIX * vec4(ng, 0.0)).xyz);
 	v_rn = NORMAL;

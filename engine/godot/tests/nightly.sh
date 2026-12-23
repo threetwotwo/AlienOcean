@@ -57,6 +57,7 @@ suite reef_light_world env GALLIVM_PERF=no_aos_sampling $XVFB "$G" --path . --re
 suite sun_map env GALLIVM_PERF=no_aos_sampling $XVFB "$G" --path . --rendering-driver vulkan --fixed-fps 15 --script res://tests/test_sun_map.gd
 suite sand_bake "$G" --headless --path . --script res://tests/test_sand_bake.gd
 suite sun_screen env GODOT="$G" bash tests/run_sun_screen.sh
+suite ground_split env GALLIVM_PERF=no_aos_sampling $XVFB "$G" --path . --rendering-driver vulkan --fixed-fps 15 --script res://tests/test_ground_split.gd
 suite clear_sky_surface env GALLIVM_PERF=no_aos_sampling $XVFB "$G" --path . --rendering-driver vulkan --fixed-fps 15 --script res://tests/test_clear_sky_surface.gd
 suite level_light "$G" --headless --path . --script res://tests/test_level_light.gd
 suite look_film env GALLIVM_PERF=no_aos_sampling $XVFB "$G" --path . --rendering-driver vulkan --fixed-fps 15 --script res://tests/test_look_film.gd
