@@ -12,6 +12,7 @@
 ##   SAND=game           the picture's ground wears the game's own sand (0 = its own vertex colours; lag = the same, with the coarse shell sand its mesh carries, garden_sand.py --lag)
 ##   PLANTS=game         the picture's ribbon plants as the game's own grass (world_dress/garden_plants.bin, GrassField.open_beds)
 ##   CAMS=key            the picture's camera; key+walk = two steps to the side as well (a frame that only works from one spot is not finished)
+##   PASSES=1            beside each picture its passes from the game itself: depth, normal (_passes)
 ## The surface of the picture is laid on the game's still water, so depth, light loss and the surface overhead are the game's own.
 ## The garden's light in levers (tools/water_levers.gd): BOX=garden:cdom=.05,warm=3,con=1.45,sat=1.42,feye=.95,sglow=.8,sbase=1.25
 ## Run: STAGE=pack PACK=… OUT=/tmp/kf W=1440 HH=810 LEVELS=0 xvfb-run -a godot --path . --rendering-driver vulkan --fixed-fps 15 -s res://tools/keyframe_stage.gd
@@ -226,7 +227,31 @@ func _say() -> void:
 	var o := wr._water_optics(); print("STAGE eye %.1f m down: sunny %.2f, lagoon %.2f, exposure %.4f (%.2f stops of art), a %s b %s" % [wr.water.level - cam.global_position.y, wr._sunny, wr.lagoon_share(wr.water.level), wr.exposure, wr.under_exposure_art, o.a, o.b])
 	print("STAGE frame: %.1f M triangles in all passes, %d draws" % [RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME) / 1e6, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)])
 
-func _shoot(s: Array) -> void: await super(s); _say()
+func _shoot(s: Array) -> void:
+	await super(s); _say()
+	if _env("PASSES") == "1": await _passes(s[0])
+
+## The passes of a painter or compositor, drawn by the game itself through a second eye at the same place, without water film, tone curve or grade
+## (EXR, linear): depth = metres from the eye in r, g the same as a share of 12 m; normal = the surface's direction in the world, 0 to 1
+const PASS_CODE := """shader_type spatial; render_mode unshaded, depth_test_disabled, depth_draw_never, cull_disabled, fog_disabled;
+uniform sampler2D depth_t : hint_depth_texture, filter_nearest; uniform sampler2D normal_t : hint_normal_roughness_texture, filter_nearest; uniform int what = 0;
+void vertex() { POSITION = vec4(VERTEX.xy * 2.0, 1.0, 1.0); }
+void fragment() {
+	vec4 v = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, textureLod(depth_t, SCREEN_UV, 0.0).r, 1.0); float m = length(v.xyz / v.w);
+	vec3 n = (INV_VIEW_MATRIX * vec4(textureLod(normal_t, SCREEN_UV, 0.0).xyz * 2.0 - 1.0, 0.0)).xyz;
+	ALBEDO = what == 0 ? vec3(min(m, 500.0), m / 12.0, 0.0) : n * 0.5 + 0.5;
+}"""
+func _passes(shot: String) -> void:
+	var vp := SubViewport.new(); vp.size = root.size; vp.world_3d = root.world_3d; vp.use_hdr_2d = true; vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS; root.add_child(vp)
+	var eye := Camera3D.new(); vp.add_child(eye); eye.global_transform = cam.global_transform; eye.fov = cam.fov; eye.near = cam.near; eye.far = cam.far; eye.cull_mask = cam.cull_mask & ~(1 << 3) | 1 << 19; eye.current = true   # all but what hangs before the eye: water film, motes
+	var air := Environment.new(); air.background_mode = Environment.BG_COLOR; air.background_color = Color.BLACK; eye.environment = air   # nothing between the thing and the eye
+	var quad := MeshInstance3D.new(); var q := QuadMesh.new(); quad.mesh = q; quad.extra_cull_margin = 16384.0; quad.layers = 1 << 19; var m := ShaderMaterial.new(); m.shader = Shader.new(); m.shader.code = PASS_CODE
+	m.render_priority = 127; quad.material_override = m; quad.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; eye.add_child(quad); quad.position.z = -1.0
+	for p in [["depth", 0], ["normal", 1]]:
+		m.set_shader_parameter("what", p[1])
+		for k in 4: await process_frame
+		await RenderingServer.frame_post_draw; vp.get_texture().get_image().save_exr("%s/%s_%s.exr" % [_env("OUT", "user://"), shot, p[0]]); print("STAGE pass ", p[0], " at %.0f s" % (Time.get_ticks_msec() / 1000.0))
+	vp.queue_free()
 
 func _plan() -> void:
 	if view.is_empty(): super(); return

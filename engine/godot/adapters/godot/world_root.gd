@@ -760,20 +760,21 @@ static func no_dof(attr: CameraAttributesPhysical) -> void:
 	## near/far), so the lens keeps its exposure and field of view and loses only the unwanted blur pass.
 	RenderingServer.camera_attributes_set_dof_blur(attr.get_rid(), false, 10.0, -1.0, false, 10.0, -1.0, 0.0)
 
-## A lens's soft background for photos and key frame pictures (.04 = as the locked garden picture), under water only. Off in play: it blurred the
-## ripples of the surface and whatever the player looks at (Gary, 22 Dec: "The water surface details went missing"). WATER_SOFT = its size, 0 = off
-static var WATER_SOFT := _envf("AO_WATER_SOFT", 0.0)
-static var SOFT_FROM_M := _envf("AO_SOFT_FROM", 5.0)
-static var SOFT_OVER_M := _envf("AO_SOFT_OVER", 8.0)
-func _soft_far(under: bool) -> void:
-	if not under or WATER_SOFT <= 0.0: no_dof(cam_attr); return
-	RenderingServer.camera_attributes_set_dof_blur(cam_attr.get_rid(), true, SOFT_FROM_M, SOFT_OVER_M, false, 10.0, -1.0, WATER_SOFT)
+## The film camera's lens, for photos and key frame pictures: LENS_MM = how wide its opening is (3 = a 30 mm lens at f/10, the locked garden
+## picture), LENS_FOCUS_M = how far away it is sharp. 0 = off, as in play: the eye that swims sees everything sharp (Gary, 22 Dec: "The water surface
+## details went missing"). Drawn in look/underwater_view before the anti-aliasing; the sea's underside is drawn after it and keeps every ripple.
+## (Until 23 Dec Godot's own blur did this: it works on the finished picture, after the anti-aliasing, and dotted every thin outline.)
+static var LENS_MM := _envf("AO_LENS_MM", 0.0)
+static var LENS_FOCUS_M := _envf("AO_LENS_FOCUS", 0.6)
+func _lens() -> void:
+	no_dof(cam_attr)
+	if under_mat: under_mat.set_shader_parameter("lens_open", LENS_MM * 0.001); under_mat.set_shader_parameter("lens_focus", LENS_FOCUS_M)
 
 func set_fov(fov_deg: float) -> void:
 	## CameraAttributesPhysical owns the field of view: Godot takes the vertical FOV from a 24 mm sensor height (12 mm
 	## half), so the focal length for a vertical fov is 12 / tan(fov / 2). (Was 18: every shot was ~1.5x zoomed in.)
 	cam_attr.frustum_focal_length = 12.0 / tan(deg_to_rad(fov_deg) * 0.5)
-	_soft_far(_under0 and interior_lux <= 0.0)
+	_lens()
 
 func ground_changed(rect: Rect2) -> void:
 	## the streamer drew or freed ground (StreamLoader.ground_changed): the water's floor map captures again if it holds that square
@@ -883,7 +884,7 @@ func apply(cam_y: float) -> Dictionary:
 		env.tonemap_agx_contrast = AGX_CON
 	# EV100 = log2(N^2 / t) at ISO 100. f/22 keeps Godot's physical depth of field out of the way (deep focus).
 	cam_attr.exposure_sensitivity = 100.0; cam_attr.exposure_aperture = 22.0
-	_soft_far(under and interior_lux <= 0.0)
+	_lens()
 	cam_attr.exposure_shutter_speed = pow(2.0, ev) / (22.0 * 22.0)
 	_bias0 = bias; _exp0 = pow(2.0, bias) / (1.2 * pow(2.0, ev)); _under0 = under
 	cam_attr.exposure_multiplier = pow(2.0, bias + _adapt)

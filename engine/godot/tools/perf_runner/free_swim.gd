@@ -82,7 +82,7 @@ func _run(main) -> void:
 	var want_window := "--windowed" in OS.get_cmdline_user_args() or OS.get_environment("AO_WINDOWED") == "1"
 	if not want_window:
 		var need_w: int = DisplayServer.screen_get_usable_rect().size.x
-		var tfs := Time.get_ticks_msec() + 10000
+		var tfs := Time.get_ticks_msec() + 40000
 		while Time.get_ticks_msec() < tfs and not (DisplayServer.window_get_mode() >= DisplayServer.WINDOW_MODE_FULLSCREEN and DisplayServer.window_get_size().x >= need_w):
 			DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
 			for k in 15: await process_frame

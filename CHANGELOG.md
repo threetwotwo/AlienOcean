@@ -14,6 +14,19 @@ day the milestone was reached.
 - Nothing changes in a level that doesn't ask: all of these are off or at today's value, except the specks' light where a level has a sun map (the lagoon).
 - Tools: the stage's lever clock=<s> draws every version at the same moment of the sea; HDR=1 writes the light before the film, half floats, so films and mixes are tried in seconds. The stage draws at the size it is asked for (W, HH); it had always fallen back to 960 x 540. Tests: tests/test_level_light.gd, and tests/test_look_film.gd (the film on the screen against its own formula: 0.11 of 255 off at worst, no step where it fades in, the veil keeps all light), both in the nightly set.
 
+## The film camera has a real lens; the key frame stage draws its depth (23 Dec, key frame lead)
+- Gary, on the garden in Godot: "something feels off still". The depth pass showed it: detail behind the snapper was sharper (2.0 to 3.0, L* at one pixel) than on it, Blender's falls to 0.6 to 1.4 at every distance. With the lens ours is 0.5 to 1.3.
+- look/underwater_view.gdshader: a lens by its opening and its focus (WorldRoot.LENS_MM, LENS_FOCUS_M; levers `lens`, `lensf`), before the anti-aliasing. Each look into its disc carries the water it has crossed, so far outlines get no bright rim; a sharp thing in front does not bleed. The sea's underside is drawn after it and keeps every ripple.
+- Off in play (LENS_MM = 0): the same picture as before, no cost. For key frames and photos: 3 mm, focus .6 m = the locked garden picture's lens.
+- tools/keyframe_stage.gd PASSES=1: depth in metres and the surface's direction, from the game itself (EXR).
+- Supersedes AO_WATER_SOFT, AO_SOFT_FROM, AO_SOFT_OVER and the levers soft, softf, softo: Godot's own blur ran after the anti-aliasing and dotted thin outlines.
+## Every open speed question in one Mac session (23 Dec, 60 fps thread)
+- run_mac_session.command (double-click) and tools/perf_runner/mac_session.sh: speed, swim, parts, passes, garden key frame, picture, Performance swim, causes; the most important first, each kept as it ends, a stopped session goes on where it was. About 40 minutes. Supersedes mac_look_and_speed.sh, which was never run on a Mac.
+- perf_runner `--scales`: each view again at other render sizes with mesh detail held, so Metal, which gives no GPU times, still shows whether a frame's time is in the pixels or in the processor and triangles.
+- tools/perf_runner/garden_time.gd times the locked garden key frame at Quality's render size.
+- perf_runner `--part-times N` hides the N heaviest drawn parts in turn, and all corals and all of the dress as a whole, each between two untouched runs; `--details 2,4` draws coarser mesh levels. Lever `game_steps` off = the game's own steps pause. Session step `cause` uses all three. Needed because the switch `lagoon_reef` never hid the corals (ReefCells), so no earlier Mac run had timed them.
+- First session on the M1 Pro at this build (Quality, full screen): swim mean 42.4 ms, p99 94; Performance swim 31.5 ms; garden key frame about 61 ms.
+
 ## Ripples and shell sand on the lagoon's floor (23 Dec, lagoon floor thread)
 - The lagoon's open sand gets low wave ripples across its swell, with fine pale shell in the hollows (tools/floor/lagoon_ripples.py, game_floor.py --ripples). None near rock, coral or grass. Pack lagoon_floor/v096_l051_ripples, supersedes v095_l051_p84.
 - A floor pack can bring its own sun slope gain (floor.json sand_slope, ground_surface slope_k) and the width of its shell tile; floor_lab.gd now draws each pack in its own sand.
