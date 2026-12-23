@@ -2,7 +2,7 @@
 ##   "eel"   garden eels: standing ribbons out of the sand that sink into it          (doing: feeding)
 ##   "fish"  damselfish over a coral: they hang above it and dive into its branches  (doing: feeding)
 ##   "roof"  sweepers hanging under a ledge: a cloud that parts as she comes through  (doing: hanging in the shade)
-##           opts for these: fish {long: m, tall: x, thin: x, colour: [r, g, b], turn: how far each looks about (rad), sway: [m, x speed], roll: rad it lies over to one side until it knows her}
+##           opts for these: fish {long: m, tall: x, thin: x, colour: [r, g, b], spots: m between them, turn: how far each looks about (rad), sway: [m, x speed], roll: rad it lies over to one side until it knows her}
 ##   "rest"  sharks asleep on the sand: they swim off along `away` when rushed        (doing: asleep on the sand)
 ##   "glow"  points of living light on a roof: a rush puts them out, hanging still near them lets them all come up
 ## Each colony shows her a second thing once it knows her (trust over BOND): what `second` names (eels: neighbours rise higher and
@@ -65,7 +65,7 @@ func _ready() -> void:
 	_mm = MultiMesh.new(); _mm.transform_format = MultiMesh.TRANSFORM_3D
 	_mm.mesh = _eel_mesh() if kind == "eel" else _shark_mesh() if kind == "rest" else _dot_mesh() if kind == "glow" else _fish_mesh()
 	if kind == "glow": mat.shader = preload("res://blockout/blockout_glow.gdshader"); _mm.use_custom_data = true
-	if fish.has("colour"): mat.shader = preload("res://blockout/blockout_animal.gdshader"); mat.set_shader_parameter("base", Color(fish.colour[0], fish.colour[1], fish.colour[2]))
+	if fish.has("colour"): mat.shader = preload("res://blockout/blockout_animal.gdshader"); mat.set_shader_parameter("base", Color(fish.colour[0], fish.colour[1], fish.colour[2])); mat.set_shader_parameter("spots", float(fish.get("spots", 0.0))); mat.set_shader_parameter("tail_z", 0.36 * float(fish.get("long", 0.19)))
 	if tint.size() == 3: mat.set_shader_parameter("cool", Color(tint[0], tint[1], tint[2])); mat.set_shader_parameter("warm", Color(tint[0], tint[1], tint[2]))
 	_mm.instance_count = sim.n
 	var mi := MultiMeshInstance3D.new(); mi.multimesh = _mm; mi.material_override = mat; mi.top_level = true
