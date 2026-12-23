@@ -4,6 +4,10 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## The key frame stage throws its shadows from lighter forms (24 Dec, key frame lead)
+- A coral in the stage threw its sun shadow from its full mesh. Now a level coarser does it, two under 160 pixels wide; the stones by the game's own `ShadowCopy`; anemones by their next level, none from their far one. Worked out by "Research how engines render huge forests" (plans/look/keyframe_in_game/lighter_dec23).
+- The garden: 11.9 -> 8.9 M triangles in all passes, 1,623 -> 1,467 draws; 1.5 ms a frame less on Gary's M1 Pro. Picture beside the one before: seven areas within 1 of 255, the lower right reef 2 to 6 of 255 darker. Switch `CAST=0` = as before.
+
 ## The ground's textures lie packed on the graphics card (24 Dec, 60 fps thread)
 - `WorldTextures` handed its 20 pictures to the card as they are, four bytes a dot: 486 MB of the game's 2 GB, and the sand reads up to 22 of them a pixel. Now block compressed as the rock's and the corals' maps always were (S3TC, normals in two channels): about 120 MB, for half a second of loading. The sand's fine marks (`gM`) and the field the ripples turn by (`fC`) stay plain. Found by the Unreal to Godot audit.
 - `AO_TEX_RAW=1` = all plain, as before (the same switch as for the rock and coral maps). `tests/test_ground_split.gd` GS5 holds it.
