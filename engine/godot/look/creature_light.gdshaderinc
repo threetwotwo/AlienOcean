@@ -132,7 +132,7 @@ vec3 creature_water_env(vec3 wpos, vec3 r) {
 }
 // checks (cl_debug 3 / 4, in fragment): the albedo shows (water_y / 8, the point's height / 8, 0) or the net factor / 2
 vec3 creature_debug_albedo(vec3 alb, float time_s, mat4 inv_view, mat4 proj, vec2 vp) {
-	if (cl_debug > 3.5) return vec3(sun_under(cl_wpos, sun_under_pixel_m(cl_wpos, inv_view, proj, vp), time_s, caustic_strength).g * 0.5);
+	if (cl_debug > 3.5) return vec3(sun_under(vec4(0.0), cl_wpos, sun_under_pixel_m(cl_wpos, inv_view, proj, vp), time_s, caustic_strength).g * 0.5);
 	if (cl_debug > 2.5) return vec3(water_y / 8.0, cl_wpos.y / 8.0, 0.0);
 	return alb;
 }
@@ -142,7 +142,7 @@ void light() {}   // a surface inside the body (mouth lining, export extras alie
 void light() {
 	vec3 k = vec3(1.0);
 	if (LIGHT_IS_DIRECTIONAL && cl_wpos.y < water_y)
-		k = sun_under(cl_wpos, sun_under_pixel_m(cl_wpos, INV_VIEW_MATRIX, PROJECTION_MATRIX, VIEWPORT_SIZE), TIME, caustic_strength);
+		k = sun_under(SUN_SCREEN(cl_wpos), cl_wpos, sun_under_pixel_m(cl_wpos, INV_VIEW_MATRIX, PROJECTION_MATRIX, VIEWPORT_SIZE), TIME, caustic_strength);
 	else if (!LIGHT_IS_DIRECTIONAL) k = lamp_under(cl_wpos, sun_under_pixel_m(cl_wpos, INV_VIEW_MATRIX, PROJECTION_MATRIX, VIEWPORT_SIZE), TIME, caustic_strength);
 	if (cl_debug > 0.5 && cl_debug < 2.5) { DIFFUSE_LIGHT += (cl_debug > 1.5 ? k * 0.04 : fract(cl_wpos * 2.0) * 0.08) * dot(LIGHT_COLOR, vec3(0.333)) / max(ALBEDO, vec3(0.05)); } else {
 	vec3 cl_alb = ALBEDO / max(cl_fill, vec3(1e-6));

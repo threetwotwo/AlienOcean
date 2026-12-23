@@ -1,5 +1,5 @@
 {
- "_about": "Stations of the Mac session (tools/perf_runner/mac_session.sh, 23 Dec 2026). start warms the shaders up and is not a result; garden_close is the roaming view 137/003 of plans/look/corner/COST.md; the rest are stations_test_level.json's own, so they compare with 6 Dec.",
+ "_about": "Stations of the Mac session (tools/perf_runner/mac_session.sh, 23 Dec 2026). start warms the shaders up and is not a result; key_empty is keyframe_view with nothing of the world drawn (the fixed price of a frame), garden_close is the roaming view 137/003 of plans/look/corner/COST.md; the rest are stations_test_level.json's own, so they compare with 6 Dec.",
  "stations": [
   {
    "name": "start",
@@ -16,6 +16,17 @@
    "pitch": -0.1,
    "hour": 12.0,
    "sea": "lagoon"
+  },
+  {
+   "name": "key_empty",
+   "tp": 1,
+   "yaw": 0.08,
+   "pitch": -0.1,
+   "hour": 12.0,
+   "sea": "lagoon",
+   "toggles": {
+    "world_seen": false
+   }
   },
   {
    "name": "floor_look_down",
@@ -70,6 +81,7 @@
  ],
  "toggle_stations": [
   "keyframe_view",
+  "key_empty",
   "garden_close"
  ],
  "skip_toggles": [

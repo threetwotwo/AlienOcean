@@ -44,3 +44,18 @@ She waits in the stream: it passes at 2.5 to 2.6 m. The glow never moves faster 
 Changed for the new place, and why: the egg trees lie up the current of the clearing and the Fallen One gives milk (with eggs in the far west the giant ate there and never came in); an egg lasts 160 s instead of 120, since the crowns are wider; she waits 2.6 m over the crowns' tops, 1 m over the old height.
 After the forest's second round (finer tips, corals at the feet, PR 539) B4 fell to 4 of 6: the giant ate its way down the stream and stayed west. It now feeds into the current: 6 of 6, and 8 of 8 on nights it was not tuned on (102 to 239 s). 14 of 14 again; 0.24 ms the bloom, 0.61 ms all animals.
 Not tested: on the Mac, by a person.
+
+## The young tree (23 Dec 2026, written before building)
+The story's end, found days later: one egg settled. In the lit sand beside the stump stands a pink shoot, a hand high, and it is taller at every visit; one day a small fish lives in it. Only if she has seen the eggs go. Prior work: `CoralForest.sapling` (map thread, PR 539), the save of `blockout_days.gd`, the damselfish of `blockout_colony.gd`. New: `core/m37_days/young.gd`, `blockout/blockout_young.gd`.
+Real: a coral larva settles near light and near its own kind, and humbug damselfish live their whole life at one small coral. Ours: how fast it grows (a real one takes years), and that there is one.
+
+| # | Number | Why |
+|---|---|---|
+| Y1 | nothing stands there before; nor after a full moon night, nor after a night on which she was near for under 10 s | it is hers |
+| Y2 | the next visit 0.15 m, then taller each time by 1.2 to 1.5 times, 1.2 m at the eighth, never more; a visit under a minute does not count | seen to grow, not to be hurried |
+| Y3 | its foot on the sand to 5 cm and nothing over it for 0.3 m round (added after a picture: it stood inside the stump's flare, a hand-high one could not be seen), 1.5 m or more from where she rests, 2 m of free water all round and over it | in the light, not in her way |
+| Y4 | through the game: with the camera up she films it, by its name | |
+| Y5 | from 0.45 m by day one small fish lives in it, two or three when it is grown; by night none | the wood renews its residents too |
+| Y6 | it is there again after a restart; a broken or missing file only means a fresh start | |
+
+Measured 23 Dec: Y1 to Y6 pass (tests/test_young_tree.gd, part of tests/run_grey_bloom.sh); 0.15, 0.20, 0.27, 0.37, 0.49, 0.66, 0.89, 1.20 m over eight visits. In the game a visitor who rests saw the eggs go, one who tore through did not.

@@ -420,7 +420,7 @@ class Form:
         # fold down the chin and the mouth opened as a triangle (23 Dec). In front of where it is bluntest (the widest parabola from the tip, half-width^2 / x) half-width^2
         # is concave: its own upper hull. A long beak keeps its beak: the snout is measured in mouths (SNOUT_FROM), and never past the head's widest parabola.
         _hwr = self.HW; _g2 = np.linspace(0, 1, 401)[1:] ** 2 * max(SNOUT_FROM * float(np.ptp(np.array(rec['mouth']['line'], float)[:, 0])), 1e-3); _h2 = _hwr(_g2) ** 2; _i = np.where(_g2 > _R, _h2 / _g2, 0); _i = int(np.argmax(_i)); self.SNOUT_X = float(_g2[_i])
-        _hu = [(0.0, 0.0)]
+        _hu = [(0.0, float(_hwr(0.0)) ** 2)]      # (the tip itself is as wide as it was traced: at nothing, the lips' middle columns met there and lost their rows, beryx)
         for _p in zip(_g2[:_i + 1], _h2[:_i + 1]):
             while len(_hu) > 1 and (_hu[-1][1] - _hu[-2][1]) * (_p[0] - _hu[-1][0]) <= (_p[1] - _hu[-1][1]) * (_hu[-1][0] - _hu[-2][0]): _hu.pop()
             _hu.append(_p)

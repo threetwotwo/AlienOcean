@@ -17,6 +17,7 @@ const NAMES := ["plain_ground", "plain_rock", "plain_seabed", "plain_standin", "
 	"ground_nonet", "ground_noblend", "ground_noglit", "ground_noripple"]
 
 static var _on := {}
+static var _split := true
 static var _plain: ShaderMaterial
 static var _variants := {}          # probe -> Shader
 
@@ -68,6 +69,10 @@ static func set_probe(root: Node, n: String, on: bool) -> void:
 	if on == is_on(n): return
 	_on[n] = on
 	var target := _target(n)
+	if target == "ground_surface":      # the sand lies in smaller programs of that shader (GroundSplit): the whole one back while a probe looks for it
+		if on: _split = GroundSplit.ON
+		GroundSplit.ON = false if on else _split
+		for g in root.find_children("*", "Node", true, false): if g is GroundSplit: g.pick()
 	var key := "cost_probe_" + n
 	var st: Array = [root]
 	while not st.is_empty():

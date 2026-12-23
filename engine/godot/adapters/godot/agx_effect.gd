@@ -157,6 +157,12 @@ func _tex(binding: int, rid: RID) -> RDUniform:
 	var u := RDUniform.new(); u.uniform_type = RenderingDevice.UNIFORM_TYPE_SAMPLER_WITH_TEXTURE; u.binding = binding
 	u.add_id(lin_sampler); u.add_id(rid); return u
 
+## FSR 2 takes the picture's alpha as its reactive mask: 1 = trust nothing of the frames before (Godot's solid things leave 0 there,
+## render_scene_buffers_rd.h get_internal_texture_reactive). This pass wrote 1 everywhere, so FSR 2 smoothed nothing and every edge
+## had steps as soon as the lens moved; the comparison of 14 Dec was made with that fault. The haze over the whole view writes alpha
+## too, so what is really see-through can't be told apart here: 0 everywhere. (AO_FSR2_REACT=1 = as before.)
+static var react := float(OS.get_environment("AO_FSR2_REACT")) if OS.get_environment("AO_FSR2_REACT") != "" else 0.0
+
 func _bloom_pass(cl: int, dst: RID, src: RID, dsz: Vector2i, ssz: Vector2i, a: Vector4, b: Vector4, dir: Vector2, cap: float) -> void:
 	rd.compute_list_bind_uniform_set(cl, UniformSetCacheRD.get_cache(bloom_shader, 0, [_img(0, dst), _tex(1, src)]), 0)
 	var pcf := PackedFloat32Array([a.x, a.y, a.z, a.w, b.x, b.y, b.z, b.w, dir.x, dir.y, float(dsz.x), float(dsz.y),
@@ -251,7 +257,7 @@ func _render_callback(_type: int, render_data: RenderData) -> void:
 			deep_stretch if mode == 3 else bloom_keep, deep_hue if mode == 3 else bloom_iso_floor, bloom_iso_k,
 			film if mode == 3 else 0.0, film_ev, film_con, film_sat, film_white.x, film_white.y, film_white.z, film_hue,
 			godot_film.x, godot_film.y, godot_film.z, godot_film.w,
-			veil if glare.size() == 5 else 0.0, veil_w[0], veil_w[1], veil_w[2], veil_w[3], veil_w[4], 0.0, bloom_max])
+			veil if glare.size() == 5 else 0.0, veil_w[0], veil_w[1], veil_w[2], veil_w[3], veil_w[4], react if rsb.get_scaling_3d_mode() == RenderingServer.VIEWPORT_SCALING_3D_MODE_FSR2 else 1.0, bloom_max])
 		rd.buffer_update(ubo, 0, f.size() * 4, f.to_byte_array())
 		var u0 := RDUniform.new(); u0.uniform_type = RenderingDevice.UNIFORM_TYPE_IMAGE; u0.binding = 0; u0.add_id(color)
 		var u1 := RDUniform.new(); u1.uniform_type = RenderingDevice.UNIFORM_TYPE_SAMPLER_WITH_TEXTURE; u1.binding = 1; u1.add_id(sampler); u1.add_id(copy)

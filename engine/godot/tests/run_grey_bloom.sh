@@ -12,5 +12,6 @@ timeout 30 "$G" --headless --path . --script "$T" -- --secs 5 > "$O/load.log" 2>
 if [ "${GAME:-0}" = 1 ]; then
   for w in calm rushed; do "$G" --headless --fixed-fps 10 --path . --script res://tests/test_grey_bloom.gd -- --who $w --secs 420 --out "$O/game_$w.json" > "$O/game_$w.log" 2>&1; done      # one after the other: the cost is measured too
 fi
+timeout 170 "$G" --headless --fixed-fps 30 --path . --script res://tests/test_young_tree.gd -- --family "$O/family.json" > "$O/young.log" 2>&1; grep -E "^(PASS|FAIL) Y" "$O/young.log"; grep -q "^ALL PASS" "$O/young.log" || { echo "the young tree FAILED"; exit 1; }
 if grep -h -A2 "SCRIPT ERROR" "$O"/*.txt "$O"/*.log 2>/dev/null | head -6 | grep .; then exit 1; fi
 "$PY" tests/bloom_check.py "$O"
