@@ -38,6 +38,21 @@ def test_a_second_sheet_shows_no_ghost_of_the_first():
     off = lambda m: np.abs(m[0][half][:, :3] - alone[0][half][:, :3]).max(); assert half.sum() > 200 and off(NF.root_skin(foot, skin, first, sm, under=fm)[0]) < 1e-6 and off(NF.root_skin(foot, skin, first, sm)[0]) > 20      # planted: laid over the first as it is
 
 
+def test_a_foot_takes_its_scales_from_one_place_and_its_tone_from_another():
+    """a flank that is pale in front and dark behind: a foot that reads its scales back from the pale part, with the tone of the dark one, wears chequers as dark as those there."""
+    fin, skin, fm, sm = scene(512); pale = np.linspace(110, -60, 512)[None, :, None]; coat = np.clip(sm[0] * 0.3 + 60 + pale, 0, 255); sm = [coat, sm[1], sm[2]]; foot = dict(fin, V=fin['V'] * [0, 1, 0] + [0.08, 0, 0], free=0 * fin['free'])
+    n = 512; at = (slice(int(0.3 * n), int(0.6 * n)), slice(int(0.05 * n), int(0.45 * n)), 0); was = NF.root_skin(foot, skin, fm, sm)[0][0][at]; now = NF.root_skin(dict(foot, tone=foot['V'] + [0.2, 0, 0]), skin, fm, sm)[0][0][at]; here, there = (float(coat[:, int(x / 0.4 * n), 0].mean()) for x in (0.08, 0.28))
+    assert abs(now.mean() - there) < 12 < 60 < was.mean() - now.mean() and abs(was.mean() - here) < 12 and now.std() > 0.7 * was.std() > 8, (now.mean(), was.mean(), here, there, now.std(), was.std())      # planted: without a place for its tone the pale skin comes back
+
+
+def test_flesh_thins_out_into_the_web():
+    """a foot of flesh is solid below, and at its upper edge as see-through as the web it ends on, even where it still wears a good deal of the skin: no line across the rays."""
+    fin, skin, fm, sm = scene(); r = np.linspace(0, 1, 13).repeat(9); foot = dict(fin, V=np.c_[0.15 + 0.1 * r, fin['V'][:, 1], 0 * r], UV=np.c_[fin['UV'][:, 0], 0.5 * r], free=0.17 * r, rise=r, flesh=0.45); n = 128; col = int(0.25 * n)
+    root = NF.root_skin(dict(fin, free=np.where(fin['UV'][:, 1] < 0.51, 0.34 * fin['UV'][:, 1], 0.17 + 0.5 * (fin['UV'][:, 1] - 0.5))), skin, fm, sm)[0]; a = NF.root_skin(foot, skin, root, sm, under=fm)[0][0][:, col, 3][::-1]
+    assert a[:int(0.2 * n)].min() > 250 and np.abs(np.diff(a[:int(0.9 * n)])).max() < 12 and abs(a[int(0.9 * n)] - 150) < 1      # (the web's own is 150)
+    old = np.maximum(a, 255.0 * (np.arange(n) < 0.5 * n)); assert np.abs(np.diff(old)).max() > 60      # planted: solid up to its edge
+
+
 def test_round_a_pair_of_fins_the_two_sides_wear_one_coat():
     """the two fins of a pair read one map, painted from the left side's skin: at the right fin's root the right side must wear that same coat, and farther off its own."""
     from creature_maker import maps

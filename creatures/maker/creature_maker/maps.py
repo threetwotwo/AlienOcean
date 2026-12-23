@@ -274,6 +274,7 @@ def fin_points(fins, out, FR=ATLAS):
     return np.concatenate(Vs), np.asarray(Fs, int), np.concatenate(P_), (np.concatenate(R_), np.concatenate(C_))
 
 
+OWN_COAT = ('body_base_own.png', 'body_orm_own.png')      # the body's coat without the tail's join, for the close level (export_glb)
 JOIN_TAIL = 1.6      # DEFAULT, ESTIMATE: the tail fin's colour runs forward into the stalk's skin over this many stalk depths at the edge (photos: the
                      # scaled skin thins out over the ray bases and takes the fin's colour, no line)
 JOIN_PAIR = 0.3      # DEFAULT, ESTIMATE: a flank fin's colour runs into the skin round its root over this share of the root's length
@@ -618,6 +619,7 @@ def bake_body(B, uvr, res, out, fins=None):
     if lay:
         col, metal, rough = lay(col), lay(metal), lay(rough); at_ = os.path.join(out, 'near_skin.npy')
         if LK and LK.get('near_skin'): NS = np.load(at_); NS[M] = lay(NS[M]); np.save(at_, NS.astype(np.float32))
+    own = (col, metal, rough)      # (the coat before the tail's colour runs forward into the stalk: up close the tail stands in a foot of the stalk's own skin, cage/fin_foot.py, and that tint stood on it as a blue corner, 24 Dec)
     if fins: col, metal, rough, JW, COAT_STATS['join'] = join_coat(col, metal, rough, P, fins, out, form, LK['fin']['rough'] if LK else 0.5, marks=mark_cover, ground=None if mark_cover is None else col_g0 * ((0.86 + 0.14 * hh) / (0.86 + 0.14 * HBAR))[:, None], skin_out=LK['fin'].get('skin_out', 0.0) if LK else 0.0)
     if LK: ys_, xs_ = np.nonzero(M); COAT_STATS['own'] = skin.own_range(col, P, np.c_[xs_ + 0.5, res - ys_ - 0.5] / res, G if PA.get('grown') else None, len(P), XEND)
     # skin coat stats (round 6 gates, checks.coat_skin_checks): back colour (CC4), the colour/material profile across the gill opening (CC5),
@@ -632,5 +634,6 @@ def bake_body(B, uvr, res, out, fins=None):
     np.save(os.path.join(out, 'body_mask.npy'), M)
     BASE = dilate(BASE, M); ORM = dilate(ORM, M)
     save_png(BASE, os.path.join(out, 'body_base.png')); save_png(ORM, os.path.join(out, 'body_orm_pre.png'), False)
+    if LK and fins: save_png(dilate(img(own[0], 0), M), os.path.join(out, OWN_COAT[0])); save_png(dilate(np.stack([img(np.ones(len(P)), 1), img(own[2], 0.5), img(own[1], 0)], -1), M), os.path.join(out, OWN_COAT[1]), False)
     return [dict(region='scales (height, UV)', source='row rule: record scales.lateral_line, body-area size pass'),
             dict(region='lateral line (height, UV)', source='record scales.ll_frac')]
