@@ -42,6 +42,8 @@ const OAR_U := Vector2(0.4, 1.4)      # DEFAULT (body lengths a second): slower 
 const OAR_REST := 0.9                 # DEFAULT: a rowing fin stands off by this much of the clip's flick (fan_strokes lift_deg) ...
 const OAR_PULL := 1.7                 # DEFAULT: ... and swings this much further at each stroke
 const SETS := 4                       # sets of rows: head, eyes, lamp, side fins
+const FAR_ROW := ROWS * SETS          # the school's two simple far fish: a second block, of which only the lamp's rows are ever written (their mouth, eyes and fins rest)
+const ALL_ROWS := FAR_ROW + (SETS - 1) * ROWS + 2
 
 var hush := 0.0                       # 0 = calm: every fish shines and blinks; 1 = all dark
 var data := {}                        # the export's head_motion; {} = none: the head stays still
@@ -94,7 +96,7 @@ func _init(swim: Dictionary, n: int, seed_ := 1) -> void:
 		_slit = Vector3(0.5 - w.gill_m[0] / bl, w.gill_m[1] / bl, absf(w.gill_m[2]) / bl)
 		var nk: Dictionary = data.neck; var up := deg_to_rad(float(data.reach_deg.skull))
 		for k in 2: _neck.append([Vector2(0.5 - nk.pivots_m[k][0] / bl, nk.pivots_m[k][1] / bl), up * (float(nk.share[0]) - float(nk.share[1]) if k == 0 else float(nk.share[1]))])
-	_buf.resize(n * ROWS * SETS * 4); _img = Image.create_empty(maxi(n, 1), ROWS * SETS, false, Image.FORMAT_RGBAF); tex = ImageTexture.create_from_image(_img)
+	_buf.resize(n * ALL_ROWS * 4); _img = Image.create_empty(maxi(n, 1), ALL_ROWS, false, Image.FORMAT_RGBAF); tex = ImageTexture.create_from_image(_img)
 
 ## 0 -> 1 with no jump in speed or force at either end (maker head_clip.ease).
 static func ease_(t: float) -> float:
@@ -234,4 +236,4 @@ func put(row: int, k: int, c: Color) -> void:
 ## The frame's numbers to the graphics card.
 func flush() -> void:
 	if data.is_empty(): return
-	_img.set_data(_n, ROWS * SETS, false, Image.FORMAT_RGBAF, _buf.to_byte_array()); tex.update(_img)
+	_img.set_data(_n, ALL_ROWS, false, Image.FORMAT_RGBAF, _buf.to_byte_array()); tex.update(_img)
