@@ -4,6 +4,14 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Shade gets the sand's light in full, and the garden's water is clearer (23 Dec, "Perfect the lagoon water and light")
+- Two blind judges on the garden key frame: shade "reads grey-green", the water overhead is plain blue, yellows are acid. Three causes, found by drawing sun, sky, bounced light and the water's own light one at a time.
+- Grey shade: a level's stronger sun ("sun": {"base"}) lit the sand but not the light the sand throws back up. Now all bounced light knows that sun (SunMap.base(), read by WorldRoot: sand, reef light, floor map, the water's lit floor). Test: tests/test_level_light.gd T4. A level at 1 (the lagoon) draws as before.
+- Plain blue overhead: haze stood between the eye and the ripples. The sunny garden's water has less silt and less glow in it, so the ripples the sea really has come through. Nothing is painted into the surface.
+- Acid yellow: "film_strength" (AO_LOOK_FILM_SAT), the film's colour strength, as a level's setting. 1.13 is the locked picture's own, made for a paler light than the game's; the garden takes 1.0.
+- The garden's gentle glow ("veil") is off again: beside the same picture without it, it only washed out the darks (garden thread).
+- tools/stage.gd: every version of the light now draws the sand's own light again before it is seen (all but the first kept the first one's); the first version's levers are no longer laid over by the level; HDR=1 leaves the level's film out.
+
 ## A school's step takes 40 % less time, and every fish swims as before (23 Dec, 60 fps thread)
 - core/m31_school/school_sim.gd: fish of one grid cell share their list of fish round them, fish that can change nothing are turned away on one comparison, the startle test runs only in steps where somebody startles, and a step's random numbers are drawn as whole arrays (school_rng.gd). 300 fish: 14.4 to 8.5 ms on the cloud processor; 120 fish: 5.1 to 3.5.
 - Same numbers to the last bit: positions, headings, speeds, startles and neighbours of three schools over 300 steps, with a girl, a predator, an observer and a rider passing, hash to the same value before and after.

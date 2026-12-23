@@ -35,6 +35,10 @@ static func set_level(sun: Dictionary, frame: Transform3D, by: Object) -> void:
 		l.at.append(Vector4(w.x, w.y, w.z, float(p.get("r", 1.0)))); l.k.append(float(p.get("k", 1.3)))
 	level = l
 
+## how much sun the level lets fall everywhere ("base"): the light the sand throws back up, and all that is lit by it, is of that same sun
+static func base() -> float:
+	return maxf(float(level.get("base", 1.0)), 0.05) if not off and WorldRoot.REDONE and (float(level.get("waves", 0.0)) > 0.0 or not level.get("at", []).is_empty()) else 1.0
+
 static func drop_level(by: Object) -> void:
 	if level.get("by", 0) == by.get_instance_id(): level = {}
 
