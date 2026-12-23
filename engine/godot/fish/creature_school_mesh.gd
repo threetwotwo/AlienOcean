@@ -185,7 +185,7 @@ static func load_species(species: String, look := {}) -> Dictionary:
 		sc.free()
 		if bl <= 0.0: return {}
 		out.bl_m = bl
-		var am := ArrayMesh.new(); var strokes = out.swim.get("rig", {}).get("fan_strokes")
+		var lid_eye := []; var am := ArrayMesh.new(); var strokes = out.swim.get("rig", {}).get("fan_strokes")
 		for key in groups:
 			var g: Dictionary = groups[key]
 			var v2 := PackedVector3Array(); v2.resize(g.v.size())
@@ -223,8 +223,22 @@ static func load_species(species: String, look := {}) -> Dictionary:
 			if key.begins_with("fins") and out.swim.has("head_motion") and out.swim.has("fin_fold"): mats[mk].set_shader_parameter("fold_on", 1.0)
 			if key == "eye" and out.swim.has("head_motion"): mats[mk].set_shader_parameter("eye_gaze", EYE_GAZE)
 			am.surface_set_material(am.get_surface_count() - 1, mats[mk])
+			if key == "eye" and li == 3: lid_eye = _lid_eye(g.src, v2, g.uv)
+		if lid_eye.size() == 3 and mats.has("body_near") and out.swim.has("head_motion"):
+			for q in 3: mats["body_near"].set_shader_parameter(["lid_eye", "lid_axis", "lid_rise"][q], lid_eye[q])
 		out.meshes.append(am)
 	return out
+
+## Where the lids sit (creature_school.gdshader lid_pose): the z-side eye's middle and rim radius, its axis, how far the dome stands out; [] = an eye without a dome.
+static func _lid_eye(src: Material, v: PackedVector3Array, uv: PackedVector2Array) -> Array:
+	var d := _dome(src); if d.is_empty(): return []
+	var far := 0.0; var mid := Vector3.ZERO; var r := 0.0
+	for k in v.size(): if v[k].z > 0.0: far = maxf(far, uv[k].distance_to(Vector2(0.5, 0.5)))
+	var rim := PackedVector3Array()
+	for k in v.size(): if v[k].z > 0.0 and uv[k].distance_to(Vector2(0.5, 0.5)) > 0.985 * far: rim.append(v[k])
+	for p in rim: mid += p / rim.size()
+	for p in rim: r += p.distance_to(mid) / rim.size()
+	return [Vector4(mid.x, mid.y, mid.z, r), Vector3(-float(d.axis_gltf[0]), float(d.axis_gltf[1]), absf(float(d.axis_gltf[2]))).normalized(), float(d.rise)]
 
 ## The clear dome over the iris (maker cage/eye.py dome_mesh, extras eye.dome): {} for an export whose eye map carries its own painted highlight.
 static func _dome(src: Material) -> Dictionary:
