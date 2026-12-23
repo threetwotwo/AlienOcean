@@ -388,13 +388,13 @@ func _advance() -> void:
 	elif stage == "mask": _restore(); _start("depth", 3)
 	else: _restore(); _next_view()
 
-## 0.8.0 (60 fps thread, 22 Dec): AO_COH_AB=<TestLevel toggle or lever>: each view is shot a second time with that switch flipped
+## 0.8.0 (60 fps thread, 22 Dec): AO_COH_AB=<TestLevel toggle or lever, or several with commas>: each view is shot a second time with that switch flipped
 ## (<view>_ab.png), then a third time as built (<view>_ba.png), in the same run and with shader TIME stopped. The first and third
 ## pictures differ only by what was still settling (SDFGI, exposure): judge the second against the third, with that as the noise.
 ## The triangles and draws of both are printed. With AO_COH_VIEWS only those views are run.
 var ab := OS.get_environment("AO_COH_AB")
 func _flip() -> void:
-	lvl.set_toggle(ab, not lvl.get_toggle(ab))
+	for n in ab.split(","): lvl.set_toggle(n, not lvl.get_toggle(n))
 	if views[vi][1] == "fixed":   # a level switch re-lights, which sets the lens back to the game's field of view: hold this view's
 		g.world_root.set_fov(views[vi][4]); _aim(views[vi])
 func _ab_count(what: String) -> void:

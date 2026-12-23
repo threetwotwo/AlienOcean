@@ -12,6 +12,13 @@
   Fish take the sand's light from a formula of their own (creature_light creature_seen_floor): the same tint there, or their bellies stay grey beside a warm girl.
   tests/test_reef_light_world.gd holds with it off; its own sand is untinted, so it can't judge it on.
 
+## 0.6.0-dev (23 Dec 2026, 60 fps): the graphics chip is given only the corals that show
+- A coral's detail levels were handed over half a metre early and late, so with 17,000 corals up to half of the reef's triangles were worked through and then folded away, in the picture and again in the sun's shadow. A second, fine pass now goes over the near corals every 6 cm of swimming (more slack for a faster eye) and only changed batches are sent. The shader's own windows still decide, so the picture is the same (world_dress/reef_cell.gd; AO_REEF_FINE=0 or lever reef_fine_pick = before).
+- New check tests/test_reef_fine_pick.gd: no coral missing at any manifest camera, nor in a swim at 1.2 and 3 m/s at the real clock; an eye 30 cm off is caught.
+- The lagoon's sand is cut into 8.4 m pieces (same triangles, none moved: tools/floor/split_sand.py) and far pieces are drawn coarser. It had been the largest single item of the key view, 558,000 of 2.7 million triangles, all in full however far off. Levels differ from the full sand by about a pixel at most where they switch, and every open edge is kept, so no cracks (tests/test_sand_pieces.gd). Lever sand_levels.
+- The sea's map of the floor takes finer levels than the picture does, so its heights stay right.
+- cost_row.py finds its own table when others stand below it; AO_COH_AB takes several levers.
+
 ## 0.6.0-dev (22 Dec 2026, seagrass): a fresher green, and outer meadows that are fuller and cost less
 - The leaves' green was mixed under the dimmer light the lagoon had before #467, so in today's sun a bed seen with the sun behind the eye was pale and flat. A deeper green in the same three steps (root, middle, tip):
   #b5d087 becomes #9ec773 inside a bed, #629b5b becomes #529252 at its front, between the locked key frame's two greens (#5d926f, #478268).

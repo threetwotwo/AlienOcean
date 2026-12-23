@@ -304,7 +304,7 @@ echo "== Giants: light whale and manta over the stand-ins (limits, touched where
 "$G" --headless --path . --script res://tests/test_soft_life.gd 2>&1 | grep -E "FAIL|SOFT LIFE"; "$G" --headless --path . --script res://tests/test_soft_life.gd >/dev/null 2>&1 || rc=1
 for f in rest inside; do "$G" --headless --path . --script res://tests/test_soft_life.gd -- --fault $f >/dev/null 2>&1 && { echo "SOFT LIFE PLANTED FAULT $f NOT CAUGHT"; rc=1; } || echo "Soft life planted fault $f caught"; done
 echo "== World clock, tide, surfacing, cell streaming, lagoon dressing (headless; were outside this script until 28 Nov)"
-for t in test_world_clock test_tide test_cell_streamer test_dress_cell test_sand_grain test_layered_floor test_shadow_copy test_sea_cull test_grass_blades test_grass_planting test_plant_sway; do
+for t in test_world_clock test_tide test_cell_streamer test_dress_cell test_sand_grain test_layered_floor test_sand_pieces test_reef_fine_pick test_shadow_copy test_sea_cull test_grass_blades test_grass_planting test_plant_sway; do
   "$G" --headless --path . --script res://tests/$t.gd > "$OUT/$t.txt" 2>&1 || { echo "FAIL $t (see $OUT/$t.txt)"; rc=1; }
   grep -E "^FAIL" "$OUT/$t.txt"; echo "$t: $(grep -cE "PASS" "$OUT/$t.txt") PASS lines"
 done
