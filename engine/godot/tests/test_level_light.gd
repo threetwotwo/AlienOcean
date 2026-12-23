@@ -3,6 +3,7 @@
 ##   T2 the named set reaches the world, and what the level says itself wins over it
 ##   T3 when the level goes, its light goes with it
 ##   T4 a level's stronger sun ("base") is a stronger light back up from the sand, by just as much (23 Dec: only the sunlit side grew, shade stayed grey)
+##   T5 a level's own sea ("wind", "fetch", "slick") reaches the waves and the currents under them, and leaves with the level
 extends SceneTree
 
 var bad := 0
@@ -34,7 +35,13 @@ func _bounce(level: Node) -> void:
 		SunMap.set_level({"base": b, "waves": 0.1}, Transform3D.IDENTITY, level); wr.apply(-1.0); up.append((wr._rl_s.sand_nits as Vector3).y)
 	var sky: float = 2.0 * up[0] - up[1]   # what is left with no sun
 	_say("T4 the sand's light at a sun of 1, 2, 3: %.0f, %.0f, %.0f nits (sky alone %.0f)" % (up + [sky]), up[0] > 0.0 and absf(up[2] - 3.0 * up[0] + 2.0 * sky) < 0.01 * up[0] and sky < 0.5 * up[0])
-	SunMap.drop_level(level); level.free(); quit(1 if bad else 0)
+	SunMap.drop_level(level)
+	var seas := [wr.water.flow.params.duplicate()]
+	WorldRoot.set_light({"water": {"wind": 4.0, "fetch": 20.0, "slick": 8.0}}, Transform3D.IDENTITY, level); wr.apply(-1.0); seas.append(wr.water.flow.params.duplicate())
+	WorldRoot.drop_level_water(level); wr.apply(-1.0); seas.append(wr.water.flow.params.duplicate())
+	var l: Dictionary = seas[1]
+	_say("T5 the level's sea: wind %s, fetch %s, slick %s; before and after it %s" % [l.U10, l.fetch_km, l.calm_k, "the same" if seas[0] == seas[2] else "not the same"], [l.U10, l.fetch_km, l.calm_k, l.swell_hs] == [4.0, 20.0, 8.0, seas[0].swell_hs] and seas[0] == seas[2] and seas[0].U10 == SeaSpectrum.LAGOON.U10)
+	level.free(); quit(1 if bad else 0)
 
 func _say(what: String, ok: bool) -> void:
 	print("PASS " if ok else "FAIL ", what); if not ok: bad += 1

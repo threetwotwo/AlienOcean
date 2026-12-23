@@ -16,6 +16,18 @@ Scores against Nestaeric (flow/ceiling_scores/2026-12-23.md, one judge on both s
 - Open mouths: `pose_head.CORNER_HOLD` 0.6 and `LINING_OWN`: sweetlips 86 places where skin cut skin, grouper 44, now none at their widest.
 - Tests: `test_head_form.py` (neck, brow, eye outline, smile, iris), new ones in `test_near_fins.py` and `test_living_skin.py`, each with its old fault planted.
 
+## The garden key frame: 6 m of water, the snapper's own eye (23 Dec, key frame thread)
+- Blind judges missed the water's surface overhead: at 9 m it is seen through 20 m of water. At 6 m the game's own rippled surface shows; the reef's crest stays half a metre under it. world_dress/garden_keyframe.json depth 9 -> 6.
+- tools/keyframe_fish.py: the maker's newest snapper in the picture's poses (36 pieces), each eye with the frame its dome is drawn from; tools/keyframe_stage.gd gives those eyes the dome and its mirrored light, as in a school.
+
+## The grey veil is off the garden, and large calm ripples stand over it (23 Dec, "Perfect the lagoon water and light")
+- Blind round 9 was a draw. Both judges named the same two faults on ours: "a grey-teal veil over the whole picture" and no visible surface overhead.
+- The veil: a table of brightness by distance beside Blender's picture showed our darkest shade 6 to 7 L* too light within 3 m of the eye, just what the haze of those first metres adds. "clear" (AO_CLEAR_M), metres: a level may ask that all its haze comes in with distance from the eye, as the lagoon's silt already did. An art choice, labelled so: water does not know where the eye is. Test: tests/test_clear_near.gd (a black board 2 m away goes from L* 29 to 11, the open water stays within 5).
+- The surface: at 9 m it lies behind 20 m of water, so the garden thread moved the garden up to 6 m. Its ripples were fine because the lagoon's breeze has crossed only 1 km of water. "wind", "fetch" and "slick" give a level its own sea; 4 m/s over 20 km with the finest ripples calmed makes large calm patches. The drawn waves, their light and the currents under them all take it (test_level_light.gd T5). Nothing is painted.
+- "film_blue" (AO_LOOK_FILM_BLUE) and "film_contrast" (AO_LOOK_FILM_CON): the film's white balance and contrast as a level's settings. 6 m of water leaves the sun yellower than 9 m; 1.16 makes white sand white again.
+- Rays past the reef's edge now thin their silt near the eye as rays over the sand do (they skipped it).
+- The lagoon asks for none of this.
+
 ## Reef: shade givers, no corals under the sand, rounder tube sponges (23 Dec, reef thread)
 - tools/reef/garden_reef.py `shade` (0 = none and the reef exactly as before, 1 = every good place at the spacing tables keep in nature): table corals along the edges of paths and clearings, where their noon shade falls on the reef's front and not on open sand. `sun` = the level's own sun; crowns level, clear of hand-placed corals, 2.2 m of open water kept. `onto=<rows>` adds them to a grown reef and moves nothing else.
 - `want` = places the level's author marks to lie in shade (point and radius): the grower looks up-sun from each for a natural seat, on a small stone head where the ground is too low (`stands` in the rows file), and says so when there is none. `view` = framed views that no crown or stem may enter. Sea fans, anemones and every other single coral over 0.6 m are never taken out to make room.
@@ -65,7 +77,6 @@ Gary: "Real fish skin has layers ... multitude of colors, reeling vein work and 
 - core/m31_school/school_sim.gd: fish of one grid cell share their list of fish round them, fish that can change nothing are turned away on one comparison, the startle test runs only in steps where somebody startles, and a step's random numbers are drawn as whole arrays (school_rng.gd). 300 fish: 14.4 to 8.5 ms on the cloud processor; 120 fish: 5.1 to 3.5.
 - Same numbers to the last bit: positions, headings, speeds, startles and neighbours of three schools over 300 steps, with a girl, a predator, an observer and a rider passing, hash to the same value before and after.
 - Why: below 30 frames a second the frame waits for the school's step. On the Mac the picture itself is still the slower part, so frames do not get faster from this alone.
-
 
 ## A level names its light: the sunny garden, its film and its true shade (23 Dec, "Perfect the lagoon water and light")
 - Gary on the garden key frame in Godot: "Now godot looks reddish", "Color grading. Ensure the best version, balanced, and visible." Three causes. The sun's warm tint was laid on a sun already yellower than the locked picture's. Godot's AgX curve with colour strength 1.45 after it makes lit colours loud. And the light in shade took its colour from the sky straight up, deep blue, for the whole sky.
