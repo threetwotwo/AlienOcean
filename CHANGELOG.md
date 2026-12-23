@@ -11,6 +11,7 @@ day the milestone was reached.
 - Drifting specks take their light from the sun map, so a sunbeam shows by the specks in it (look/sun_speck.gdshaderinc); "motes" and "motes_far" in a level's water set the near and the far layer.
 - Nothing changes in a level that doesn't ask: all of these are off or at today's value, except the specks' light where a level has a sun map (the lagoon).
 - Tools: the stage's lever clock=<s> draws every version at the same moment of the sea; HDR=1 writes the light before the film, half floats, so films and mixes are tried in seconds. Test: tests/test_level_light.gd, in the nightly set.
+
 ## A red sea fan of thin branches, a deep blue-violet staghorn (23 Dec, hero corals thread)
 - hero_fan.py 0.5.0: shape c, a whip-like fan whose thin branches end free; about a fifth of the cross ties close (`closed`, `ease`), and a side twig under 3 cm is left out. Its twigs hardly thin toward the rim (`fine`): thinner ones broke up in motion at 2 m. Deep red. For the fan close to the eye in the garden, where the net read as thick wire.
 - hero_staghorn.py: way "iris", deep blue-violet, for the big violet staghorn. hero_table.py: lilac is bluer. Both now within 3 (Lab) of the key frame's mean paint.
