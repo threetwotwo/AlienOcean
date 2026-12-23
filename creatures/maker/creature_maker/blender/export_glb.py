@@ -309,7 +309,7 @@ FOOT_TURN = 0.4      # DEFAULT, ESTIMATE: a side fin's facing leaves the body's 
 RAY_BARE = 0.7         # DEFAULT: how much of a rod's own roundness the skin over a fin's ray leaves in its shading (1 to 1 with the web's facing at 1)
 
 
-def foot_normals(k, fv, f):
+def foot_normals(k, fv, f, foot=None):
     """a side fin grows out of the flank: at its root it faces the way the skin there does and turns to its own facing over FOOT_TURN of its
     rays. Shaded as a flat card from its first row, the light changed in one line along the root: a leaf glued on (23 Dec). A fin on the midline
     keeps its own (both its faces are seen, and the body's thins to a blade there). None: Blender's own (a far fish's fin on the midline)."""
@@ -324,6 +324,7 @@ def foot_normals(k, fv, f):
     if near:      # a ray lies IN the fin's skin (near_fins.py): what shows of it is the skin drawn over it, so its light turns less than a bare rod's
         w_ = n[:n1][cKDTree(fv[:n1]).query(fv[n1:])[1]]; n[n1:] = unit(RAY_BARE * n[n1:] + np.where((n[n1:] * w_).sum(-1, keepdims=True) < 0, -1, 1) * w_)
     if not side: return n
+    if foot is not None: return FOOTF.root_facing(foot, n)
     skin = np.array(sorted({v for q, t in zip(C['faces'], C['ftag']) if t == 'body' for v in q})); _, i = cKDTree(V[skin]).query(fv, k=6)
     t = np.zeros(len(fv)); T_ = f['T'] if f.get('free') is None else f['free']; t[:len(T_)] = T_; t[len(T_):] = 1.0; w = np.clip(1 - t / FOOT_TURN, 0, 1); w = (w * w * (3 - 2 * w))[:, None]
     return unit(n * (1 - w) + unit(Z['VN'][skin][i].mean(1)) * w)
@@ -705,12 +706,12 @@ from creature_maker.cage import near_fins as NEARF
 _nfo = []
 _skin = np.array(sorted({v for q, t in zip(C['faces'], C['ftag']) if t == 'body' for v in q}))
 _NF = NEARF.build(C, body=(V[_skin], Z['VN'][_skin]), form=_FO)
-# ... the back and belly fins stand in a foot of flesh (cage/fin_foot.py): the skin climbs their rays
+# ... every fin but the tail stands in a foot of flesh (cage/fin_foot.py): the skin climbs its rays
 from creature_maker.cage import fin_foot as FOOTF
-_FEET = FOOTF.build(C['fins'], _NF, _FO)
+_FEET = {**FOOTF.build(C['fins'], _NF, _FO), **FOOTF.build_pairs(C['fins'], _NF, _FO)}
 for k, f in _NF.items():
-    _card = C['fins'][k]; _nn = foot_normals(k, f['V'], f); _ft = _FEET.get(k); _hg = fold_of(k, None, f['S'], f['T'])
-    if _ft: f.update(F=f['F'] + [[i + len(f['V']) for i in q] for q in _ft['F']], V=np.vstack([f['V'], _ft['V']]), UV=np.vstack([f['UV'], _ft['UV']]), S=FOOTF.vstack([f['S'], _ft['S']]).tocsr()); _nn = np.vstack([_nn, _ft['N']])
+    _card = C['fins'][k]; _ft = _FEET.get(k); _nn = foot_normals(k, f['V'], f, _ft); _hg = fold_of(k, None, f['S'], f['T'])
+    if _ft: f.update(F=f['F'] + [[i + len(f['V']) for i in q] for q in _ft['F']], V=np.vstack([f['V'], _ft['V']]), UV=np.vstack([f['UV'], _ft['UV']]), S=FOOTF.vstack([f['S'], _ft['S']]).tocsr()); _nn = np.vstack([_nn, FOOTF.facing(_ft, _nn)])
     _o = mesh_obj('finnear_' + k, f['V'], f['F'], [[f['UV'][i] for i in q] for q in f['F']], fin_m, normals=_nn); _nfo.append(_o)
     colour0(_o, f['S'] @ (1 - 0.85 * np.array(_card['T'])), *([f['S'] @ np.asarray(a_, float) for a_ in sway_of(C, k)] if _card.get('median') else (None, None)), _hg if _hg is None or not _ft else [np.concatenate(q_) for q_ in zip(_hg, fold_of(k, None, _ft['S']))])
     rigging.bind_groups(_o, rig, {n_: f['S'] @ np.asarray(w_, float) for n_, w_ in RIG.fin_groups(C, k).items()})
@@ -727,8 +728,8 @@ if LK:
     _rd = lambda n_: np.asarray(_I.open(os.path.join(OUT, n_))).astype(float); _sm = [_rd(n_)[..., :3] for n_ in NEAR_FILES]; _fg = ('fin_near_base.png', 'fin_near_normal.png', 'fin_near_orm.png'); _fm = [_rd(n_) for n_ in _fg]
     for k in ('pectoral_L', 'pelvic_L', 'caudal'):
         if k in _NF: _fm, _ = NEARF.root_skin(_NF[k], _sk, _fm, _sm, bands=[(b_[0](_FO), b_[3]) for b_ in NEARF.FINS._run_on(REC)] if k == 'caudal' else ())
-    for k, _ft in _FEET.items():
-        _fm, _ = NEARF.root_skin(dict(V=_ft['look'], F=_ft['F1'], UV=_ft['UV'][:_ft['one']], free=NEARF.ROOT_SKIN[1] * _ft['bare'] ** 1.3, cols=_ft['one'], rows=1, flesh=FOOTF.FLESH), _sk, _fm, _sm, bands=[(b_[0](_FO), b_[3]) for b_ in NEARF.FINS._run_on(REC)])
+    for k, _ft in ((k_, f_) for k_, f_ in _FEET.items() if k_[-2:] != '_R'):
+        _fm, _ = NEARF.root_skin(dict(V=_ft['look'], F=_ft['F1'], UV=_ft['UV'][:_ft['one']], free=_ft['free'] if 'free' in _ft else NEARF.ROOT_SKIN[1] * _ft['bare'] ** 1.3, cols=_ft['one'], rows=1, flesh=FOOTF.FLESH), _sk, _fm, _sm, bands=[(b_[0](_FO), b_[3]) for b_ in NEARF.FINS._run_on(REC)])
     for _g, _m in zip(_fg, _fm): _I.fromarray(np.clip(_m + 0.5, 0, 255).astype(np.uint8)).save(os.path.join(OUT, _g))
     for _f, _g in zip(FIN_FILES, _fg):
         _im = image(_g[:-4], _g, _g != 'fin_near_base.png')

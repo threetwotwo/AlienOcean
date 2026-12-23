@@ -69,6 +69,7 @@ TAIL_LOBE = (0.045, 0.985)      # DEFAULT, from the traced margins: over the las
 HW_MIN = 0.002    # DEFAULT: least half-width of a cross-section (SL). A traced top view can close to a point at the snout
                   # while the side view still has height there; a zero width is a section with no inside (the loft divided by it)
 NOSE_ROUND = 1.0   # DEFAULT: radius of the snout tip seen from above, x half the snout's height at x = 0 (as round from above as it is blunt from the side)
+SNOUT_FROM = 2.5   # DEFAULT: the snout, seen from above, is what lies in front of this many lengths of the mouth
 NOSE_CAP = 0.5     # DEFAULT: length of the snout's round front seen from the side, x half the height of the traced front at x = 0
 # ---- the eye's aim, the swelling round its rim and the head's facing round it. Source for the scan numbers: the Species thread's 79 CC0 photogrammetry scans
 # (plans/species_system/gapfill/README.md "Eye aim, round 1"; eye_aim_r1/gaze_report.json meta, skin_targets.json meta).
@@ -414,6 +415,17 @@ class Form:
         # it and crossings in the mouth, 3 of 14 records.)
         _nose2 = lambda x: 2 * _R * x * (1 - np.clip(x / max(_R, 1e-9), 0, 1)) ** 3
         self.HW = lambda x: np.maximum(np.sqrt(_hw(x) ** 2 + _nose2(np.clip(np.asarray(x, float), 0, None))) if _R > 2 * HW_MIN else _hw(x), HW_MIN)
+        # structure rule: a snout is nowhere sharper than a parabola, nor has it a waist. A trace gives the front of the top view one or two knots, and between
+        # the nose's round and the first good one the head came out a wedge with a waist (clownfish 0.8 % SL at 1 %, traced 5.5 at 6 %): the lips laid on it met in a
+        # fold down the chin and the mouth opened as a triangle (23 Dec). In front of where it is bluntest (the widest parabola from the tip, half-width^2 / x) half-width^2
+        # is concave: its own upper hull. A long beak keeps its beak: the snout is measured in mouths (SNOUT_FROM), and never past the head's widest parabola.
+        _hwr = self.HW; _g2 = np.linspace(0, 1, 401)[1:] ** 2 * max(SNOUT_FROM * float(np.ptp(np.array(rec['mouth']['line'], float)[:, 0])), 1e-3); _h2 = _hwr(_g2) ** 2; _i = np.where(_g2 > _R, _h2 / _g2, 0); _i = int(np.argmax(_i)); self.SNOUT_X = float(_g2[_i])
+        _hu = [(0.0, 0.0)]
+        for _p in zip(_g2[:_i + 1], _h2[:_i + 1]):
+            while len(_hu) > 1 and (_hu[-1][1] - _hu[-2][1]) * (_p[0] - _hu[-1][0]) <= (_p[1] - _hu[-1][1]) * (_hu[-1][0] - _hu[-2][0]): _hu.pop()
+            _hu.append(_p)
+        _hu = np.array(_hu); self.SNOUT_FILLED = float(np.max(np.sqrt(np.interp(_g2[:_i + 1], _hu[:, 0], _hu[:, 1])) - np.sqrt(_h2[:_i + 1])))      # how much half-width it gave (SL)
+        self.HW = lambda x: np.where(np.asarray(x, float) < self.SNOUT_X, np.maximum(np.sqrt(np.interp(x, _hu[:, 0], _hu[:, 1])), HW_MIN), _hwr(x))
         self.XEND = O['top'][-1][0]
         # the tail root closes onto the caudal fin's plane. Carried at the traced width to its end the stalk was a blunt disc
         # (trevally 1.2 % SL wide, damsel 8.8) round a fin with no thickness, an open cup at the fin's root (rubric round of 4 Dec);

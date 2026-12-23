@@ -91,3 +91,39 @@ def test_folded_rays_lie_one_on_the_other_in_their_order():
     M, R = 11, 9; x = np.linspace(0, 0.2, M); t = np.linspace(0, 1, R); G = np.stack(np.broadcast_arrays(x[None], 0.1 * t[:, None]), -1); T = np.repeat(t[:, None], M, 1); at = G[0]; asked = np.radians(np.linspace(75, 5, M))
     lie = lambda turn: [fin_fold._turned(G[:, c], at[c], -turn[c]) for c in range(M)]; least = lambda P: min(fin_fold.behind(P[c][1:], P[c + 1], 1) for c in range(M - 1)); new = fin_fold._stacked(G, T, at, np.full(M, 0.01), asked, 1)
     assert least(lie(asked)) < -0.001 and least(lie(new)) > 0 and (new <= asked + 1e-9).all() and new[-1] == asked[-1] and new[0] > np.radians(15)      # planted: as far as each one's own room goes
+
+
+class Trunk:
+    """a side fin's flank: a round trunk along x, 0.1 half high, 0.05 half wide (its distance to first order)."""
+    R = np.array([0.1, 0.05])
+    @classmethod
+    def sd_body(cls, P):
+        P = np.asarray(P, float); q = np.linalg.norm(P[..., 1:] / cls.R, axis=-1) + 1e-12; return (q - 1) * q / (np.linalg.norm(P[..., 1:] / cls.R ** 2, axis=-1) + 1e-12)
+
+
+def side_fin(lean, nr=9, M=17, R=9, long=0.16):
+    """a paddle of rays rooted in a line up the flank just under its skin, swept back and `lean` (sine) off it."""
+    u, t = np.meshgrid(np.linspace(0, 1, M), np.linspace(0, 1, R)); y = 0.02 - 0.05 * u; z = Trunk.R[1] * np.sqrt(1 - (y / Trunk.R[0]) ** 2) - 0.004; fan = 0.5 - 1.1 * u; c = np.sqrt(1 - lean ** 2); d = np.stack([c * np.cos(fan), c * np.sin(fan), lean + 0 * u], -1)
+    V = np.stack([0.4 + 0 * u, y, z], -1) + d * (long * t)[..., None]; F = [[r * M + i, r * M + i + 1, (r + 1) * M + i + 1, (r + 1) * M + i] for r in range(R - 1) for i in range(M - 1)]
+    return dict(V=V.reshape(-1, 3), F=F, UV=np.stack([u, t], -1).reshape(-1, 2), T=t.ravel(), rays=nr, fan=dict(cols=M, rows=R))
+
+
+def test_a_side_fin_grows_out_of_a_muscle_closed_all_round():
+    a = np.linspace(0, 2 * np.pi, 400, endpoint=False); x = np.linspace(0.2, 0.7, 120); g = np.array([[p, Trunk.R[0] * np.cos(q), Trunk.R[1] * np.sin(q)] for p in x for q in a]); n = g * [0, 1, 1] / [1, *Trunk.R ** 2]; skin = (g, n / np.linalg.norm(n, axis=1, keepdims=True))
+    for lean in (0.35, 0.8):      # a pectoral along the flank, a pelvic that stands off it
+        c = side_fin(lean); fine = NF.refine(c, 'pectoral_L', body=skin); f = fin_foot.build_pairs(dict(pectoral_L=c), dict(pectoral_L=fine), Trunk)['pectoral_L']; k = len(fin_foot.Q2); V = f['V'].reshape(-1, k, 3); N = f['N'].reshape(-1, k, 3)
+        assert np.isfinite(V).all() and np.isfinite(N).all() and np.abs(np.asarray(f['S'].sum(1)).ravel() - 1).max() < 1e-9 and np.abs(V[0] - V[-1]).max() < 1e-9      # one collar, closed
+        assert np.abs(Trunk.sd_body(V[:, 0])).max() < 0.001 and np.abs(np.linalg.norm(np.diff(V[:, -1], axis=0), axis=-1)).max() < 0.02      # its lower edge on the skin all the way round
+        e = len(fin_foot.TURN); own = np.arange(e, e + fine['cols']); lit = (N[own, 0] * N[own, 2]).sum(-1); assert lit.min() > 0.8, lit.min()      # it leaves the skin facing as the skin does: no line
+        up = fin_foot.facing(f, np.tile([0, 0, 1.0], (len(fine['V']), 1))).reshape(-1, k, 3); assert np.abs(up[own, -1] - [0, 0, 1]).max() < 1e-6 and np.abs(up[own, 1] - N[own, 1]).max() < 1e-6      # ... and meets the rays facing as they do
+        sheet = fin_foot.root_facing(f, np.tile([0.6, 0.8, 0.0], (len(fine['V']), 1))); far = f['past'] > fin_foot.RAY_SHOWS; assert np.abs(sheet[f['past'] <= 0] - f['root'][f['past'] <= 0]).max() < 1e-9 and np.abs(sheet[far] - [0.6, 0.8, 0]).max() < 1e-9      # a ray comes up out of the flesh little by little
+        area = lambda U: np.array([np.cross(np.r_[U[q[1]] - U[q[0]], 0], np.r_[U[q[2]] - U[q[0]], 0])[2] + np.cross(np.r_[U[q[2]] - U[q[0]], 0], np.r_[U[q[3]] - U[q[0]], 0])[2] for q in f['F1']])
+        got = area(f['UV']); line = area(np.c_[np.repeat(f['UV'].reshape(-1, k, 2)[:, -1, 0], k), f['UV'][:, 1]]); assert (got * np.sign(np.median(got)) > 0).all() and (np.abs(line) < 1e-12).sum() > 50      # the ends have paint of their own; planted: every column straight down its ray's line
+        w, t = np.asarray(fine['V']), np.asarray(fine['T']); body = w[(Trunk.sd_body(w) > 0.0005) & (t < 0.85 * f['T'].reshape(-1, k)[:, -1].min())]
+        def bare(foot):      # how far the web and its rays stand out through the muscle
+            from scipy.spatial import cKDTree
+            m = foot['rise'] > 0.05; i = cKDTree(foot['V'][m]).query(body)[1]; return float(((body - foot['V'][m][i]) * foot['N'][m][i]).sum(1).max())
+        was = fin_foot.PAIR_PLUMP, fin_foot.PAIR_FILLET, fin_foot.BARE; fin_foot.PAIR_PLUMP, fin_foot.PAIR_FILLET, fin_foot.BARE = 0.0, 0.05, 0.0
+        try: thin = fin_foot.build_pairs(dict(pectoral_L=c), dict(pectoral_L=fine), Trunk)['pectoral_L']
+        finally: fin_foot.PAIR_PLUMP, fin_foot.PAIR_FILLET, fin_foot.BARE = was
+        assert len(body) > 20 and bare(f) < 0.0004 and bare(thin) > bare(f) + 0.0004, (len(body), bare(f), bare(thin))      # planted: a skin with no muscle under it, the rays stand through it

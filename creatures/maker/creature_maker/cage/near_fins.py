@@ -83,7 +83,7 @@ def refine(f, name, flat=False, body=None, form=None):
         rr = np.array([np.interp(min(v, 1.0), tcol[:, i], ru) for i, v in enumerate(tt)]); k_ = 4; G_ = _fine(_fine(g, np.linspace(0, nc - 1, (nc - 1) * k_ + 1), 1), np.linspace(0, ROWS - 1, (ROWS - 1) * k_ + 1), 0)
         lie = cKDTree(G_.reshape(-1, 3)).query(np.asarray(tb['V'], float))[1] % G_.shape[1] / k_; S = vstack([S, _shares(np.interp(lie, np.arange(nc), cu), rr, R, M)]).tocsr()      # (a fork lies on its neighbours' web: it goes with the web it lies on, or its tips stood out of a folded fin as spikes)
         F = F + [[i + len(V) for i in x] for x in tb['F']]; uvt = np.stack([np.interp(c, np.arange(M), UV[0, :, 0]), v0 + np.minimum(tt, 1) * (v1 - v0)], -1); V = np.vstack([V, tb['V']]); uv = np.vstack([uv.reshape(-1, 2), uvt]); t = np.r_[t.ravel(), np.minimum(tt, 1)]; free = np.r_[free, np.clip(tt - np.interp(tu, np.linspace(0, 1, nc), lv), 0, 1)]
-    return dict(V=V, F=F, UV=uv.reshape(-1, 2), T=t.ravel(), S=S, cols=nc, rows=ROWS, free=free, stand=base)
+    return dict(V=V, F=F, UV=uv.reshape(-1, 2), T=t.ravel(), S=S, cols=nc, rows=ROWS, free=free, stand=base, leave=lv)
 
 
 def build(C, flat=False, body=None, form=None): return {k: refine(f, k, flat, body, form) for k, f in C['fins'].items()}
