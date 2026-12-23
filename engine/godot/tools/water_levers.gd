@@ -106,11 +106,16 @@ func read(k: String) -> float:
 		"ssil": return 1.0 if wr.env.ssil_enabled else 0.0
 		"aor": return wr.cortao_fx.radius
 		"pan": return wr.light.directional_shadow_pancake_size
+	if k.begins_with("level."): return WorldRoot.of_level(k.substr(6), NAN)   # NAN = the level says nothing on it
 	k = SHORT.get(k, k)
 	if WorldRoot.UNDER.has(k): return WorldRoot.UNDER[k][0]
 	return _now.get(k, WorldRoot.global_start.get(k, 0.0))
 
 func put(k: String, v: float) -> void:
+	if k.begins_with("level."):   # level.neutral=18: a level's own setting by its own name (WorldRoot.LEVEL_WATER)
+		if is_nan(v): WorldRoot.level_water.erase(k.substr(6))
+		else: WorldRoot.level_water[k.substr(6)] = v
+		WorldRoot.level_water["id"] = hash(WorldRoot.level_water.duplicate()); return
 	match k:
 		"hour": wr.hours = v
 		"yaw": wr.noon_yaw = v; SunMap.level.erase("turn")   # which way the place lies: degrees it is turned under the sun

@@ -206,8 +206,10 @@ func _shoot(s: Array) -> void:
 		if wr.reef_light: wr.reef_light.again()
 		print("STAGE the sand's light: map %d, seen %s, open sand %s nits" % [fm.version, fm.mean_nits, wr._rl_s.get("sand_nits")])
 	var key := "%d %s" % [s[1], s[3]]; var wait := 48 if key != _at or relit else 24
-	if variants[s[2]][1].has("clock") or moment >= 0.0: wr._surface.fft.time_s = float(variants[s[2]][1].get("clock", moment)) - wait / 15.0   # so every picture is of that moment, however long it settles
+	var at := float(variants[s[2]][1].get("clock", moment))   # so every picture is of that moment, however long it settles
+	if at >= 0.0: wr._surface.fft.time_s = at - wait / 15.0
 	for k in wait: await process_frame   # the light and the anti-aliasing settle
+	if at >= 0.0: wr._surface.fft.time_s = at - 1.0 / 15.0   # to the frame (this one still adds its own 15th): a 15th of a second moves the light net on the sand by a hand's breadth
 	_at = key; var out := _env("OUT", "user://"); await RenderingServer.frame_post_draw
 	if is_instance_valid(wr._surface) and wr._surface.fft: print("STAGE %s: the sea's clock %.2f s" % [s[0], wr._surface.fft.time_s])
 	if hdr:   # HDR=1, or the lever hdr=1 of one version: the light itself, before film and grade (tools/film_try.py tries grades on it in seconds): half floats, rgb, W x HH
