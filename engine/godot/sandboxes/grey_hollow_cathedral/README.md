@@ -1,8 +1,8 @@
-# Grey hollow Cathedral (22 Dec 2026)
-Gary's own sculpt at (-378,178) on the map with a hall inside (22:30Z card, "Yes, hollow it out"). In by a low door in his tall gate, down to a floor
-below the sea bed, 28 m under the roof; light falls through five small holes in the hollows between the towers, placed where nobody
-swimming up to 14 m above the sand sees them (at most 1 place in 20 around it). A high ledge over the low gate is a
-place to sit; behind it a small door leads out by that gate. One turtle, nothing to collect: this is a place of rest.
-The outside keeps the sculpt's own triangles: cut at doors and stars (3.5 % of its face), moved nowhere. The eastern pillars stay solid.
+# Grey hollow Cathedral (23 Dec 2026)
+Gary's own sculpt at (-378,178) on the map with a hall inside (22 Dec 22:30Z card, "Yes, hollow it out"). In by a low door in his tall gate, down through
+the edge of a vault into one wide dark room under the sand. Over it stands the western pillar, hollow, 28 m from the floor to its top, with a single hole
+where nobody swimming up to 14 m above the sand sees it (2 of 180 places round the rock). Its light falls on a pale level place to rest. One turtle,
+nothing to collect. She leaves upwards through the light, by a small door in the low gate.
+The outside keeps the sculpt's own triangles: cut at two doors and the hole (0.7 % of its face), moved nowhere. The eastern pillars stay solid.
 
 Play: `run_grey_hollow_cathedral.command`. Test: `tests/run_grey_hollow_cathedral.sh` (PASS.md). Built by `tools/blockout/hollow_cathedral_level.py`.

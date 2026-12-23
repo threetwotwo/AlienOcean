@@ -1,0 +1,121 @@
+{
+ "schema": "sandbox-profile/1",
+ "level": "kit-level/1",
+ "id": "grey_grotto",
+ "base": "res://sandboxes/grey_home_caves/profile.json",
+ "note": "The Glow Grotto of grey_home_caves with flashlight fish in it (core/m35_lives/lamps.gd). The cave itself is tools/blockout/home_caves_level.py's.",
+ "spawn": {
+  "at": [
+   -15,
+   -2,
+   -23.4
+  ],
+  "yaw": 135
+ },
+ "lamps": {
+  "seed": 4,
+  "species": "flashlight_fish",
+  "label": "Flashlight fish",
+  "rooms": [
+   [
+    -6,
+    -14,
+    -22,
+    3.2
+   ],
+   [
+    -4,
+    -19,
+    -21.2,
+    3.2
+   ],
+   [
+    2,
+    -20,
+    -21,
+    3.4
+   ],
+   [
+    8,
+    -20,
+    -21,
+    3.4
+   ],
+   [
+    13,
+    -19.5,
+    -21.5,
+    3.2
+   ],
+   [
+    4,
+    -25,
+    -21.5,
+    3.3
+   ],
+   [
+    9.5,
+    -25,
+    -21.5,
+    3.2
+   ],
+   [
+    8.5,
+    -15.5,
+    -21,
+    3.1
+   ],
+   [
+    -1,
+    -24,
+    -21.6,
+    3.2
+   ],
+   [
+    1,
+    -16,
+    -20.8,
+    3.2
+   ],
+   [
+    13,
+    -15.5,
+    -21.6,
+    3.1
+   ],
+   [
+    5,
+    -20,
+    -19.3,
+    2.5
+   ]
+  ],
+  "way": [
+   [
+    15,
+    -19,
+    -21.5
+   ],
+   [
+    8.5,
+    -20.5,
+    -21
+   ],
+   [
+    2,
+    -20.5,
+    -21
+   ],
+   [
+    -4,
+    -18.5,
+    -21.5
+   ],
+   [
+    -6.5,
+    -14,
+    -22
+   ]
+  ]
+ }
+}

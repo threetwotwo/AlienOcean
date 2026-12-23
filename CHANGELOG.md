@@ -7,6 +7,28 @@ day the milestone was reached.
 ## Real ripples for the garden picture's sand (23 Dec, lagoon floor thread)
 - tools/floor/ripples.py grows low, rounded wave ripples as height: crests that fork, bend and wash out. A normal map can't do it here: the sun stands high under water, so painted relief changes the light by 2 to 3 % and fades out within 3 m.
 - tools/floor/garden_sand.py lays them on the garden key frame's ground, whose own relief was lost when the pack was thinned to 60,000 triangles. The file is in project files plans/look/keyframe_in_game/sand_dec23/. Tools only: no level changes.
+- Coarse shell sand gathers in the ripple hollows (garden_sand.py --lag, stage SAND=lag): the ground shader draws single pieces from one small tile (look/lag_grain.png, tools/floor/lag_grain.py) up close and the same share as an even tone past about 5 m. Off unless a mesh carries it: the game's own floor doesn't yet.
+
+## Deep water stays steady as waves pass, and tanks have clear water again (23 Dec, "Perfect the lagoon water and light")
+- The lead, on the garden: the open water behind the fish went from 46 to 58 L* within seconds. The broad sunbeams (look/god_rays.gdshaderinc 0.7.0) counted only the light a wave gathers, never the light then missing beside it, so every passing wave lit the whole water. Now beams and gaps both count: waves move the light about and add none.
+- What a level's water had of that light is now a setting of its own that stands still: "haze" in its "sun" (adapters/godot/sun_map.gd 0.1.1; left out = 0.32 x waves, the share the beams used to add). The lagoon's open water keeps its colour: L* 50.6, a* -11.0, b* -34.6 for 50.3, -10.7, -34.8 before. With no haze it would be 42 and navy. An art gain.
+- sun_map.gd also says how much waves of a given height, length and depth gather by physics: 0.2 for a 9 cm swell in 3.5 m waves over 9 m. The garden was tried with 0.4. The lagoon's 0.4 stays, an art gain (its true value is 0.1).
+- Garden in the test box, 9 m deep, ten places in the open water over 10 s, the worst swing of one: 16 L* before (waves 0.4), 9.6 at waves 0.2 without haze, 11.3 with it, 2.7 with no waves at all. What is left is the beams passing, drawn three times stronger than true (AO_GOD_WIDE), an art gain.
+- Aquarium: the lagoon's redone light (22 Dec) had put its silt into the tanks, a grey haze over everything, though its notes said tanks stay as they were. Indoors (WorldRoot.interior_lux) the water is clear again (scat_k 0.8, lagoon_share 0, the old light net). The display tank is the picture of before the redone light again (mean difference 0.1 of 255; it was 10). Check: tests/test_eye_water.gd E5, with its planted fault.
+- tests/test_sun_map.gd U5: over 6 s of water the waves' beams add 0.005 m of light path (limit 0.1); before 0.72. Planted fault, all water lit 1.3 times: caught.
+- tests/test_reef_light_world.gd: its sand now lies in the warm sun when the floor map looks at it, as the game's sand does, and it knows AO_BOUNCE_WARM. With the garden's warm bounce three of 15 spots read too blue only because the test's own sand was white; all 15 pass now, with and without.
+- tools/stage.gd REEF=1 loads the kit its cells were grown from.
+
+## Reef: larger families from afar, rounder soft corals, lighter near shadows (23 Dec, reef thread)
+- Rock seen from more than 5 m (the arch, the far wall): gaps are closed from the edge of the family beside them and a colony there has a least width, so no lone specks that read as dirt (tools/reef/garden_reef.py 0.2.0: `speck`, `speck_from`, `touch`, `near_g`). 12,789 corals, was 17,191.
+- Kit lib_garden4: soft corals have round heads, pale tips and deep stems; ochre tiers have a warmer foot; four new colours (petal, mauve, salmon, grape) and tools/reef/kit/drift.py, which sorts a soft coral bed into drifts of neighbouring tones. A far level never has more than 3/4 of the triangles of the level before it.
+- A small colony at levels 0 to 2 throws the shadow of level 3 (reef_cell.gd _light_copy).
+- tools/reef/build_cells.py: build_cells.gd with one process a cell.
+- Fixed: kf_brain_2_v113 (the near left coral head) was in the layout and not in assets.lock.json, so a clean checkout drew nothing there. test_lagoon_reef R0b now checks every placed piece.
+- Fixed: the bare slice's five test corals (brain, table, staghorn, finger, boulder) stood loose on open sand inside the garden. A layout's new "clears" names the pieces of the bare slice it replaces (game_root.gd _load_pieces; test_v8_default D5).
+- A coral library is one file in the store: tools/fetch_assets.py unpacks a .tar named by "store" (one lock line and md5 a file, as before). lib_garden4 = 1 file instead of 603.
+- Fixed: test_lagoon_reef could wait for ever at quit. A DressCell never freed the loaded pieces it copies its items from (234 meshes outlived the level), and the test quit with the reef alive. Nothing is left at exit now.
+- Supersedes: store reef/cells_lagoon_v8_v114, reef/lib_garden3.
 
 ## Comb jelly and nautilus for the caves (23 Dec, key frame thread)
 - Comb jelly, the glass animal at her hand in the dark hallway key frame: 4,794 / 1,206 / 304 triangles, see-through. Its rainbow is worked out from the angle of the light on combs that beat 5 times a second, so without light there is none. A hand makes it glow blue-green for a moment and it moves off. fish/comb_jelly.gd, fish/comb_jelly.gdshader.

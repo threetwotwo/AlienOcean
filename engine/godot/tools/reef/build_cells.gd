@@ -51,8 +51,9 @@ func _init() -> void:
 	if String(args.get("bare", "")) != "": _bare = JSON.parse_string(FileAccess.get_file_as_string(String(args.bare)))
 	var report := {}
 	for key in g.cells:
+		if args.has("only") and String(key) != String(args.only): continue      # one process a cell (build_cells.py): four at once take a third of the time
 		report[key] = _build_cell(String(key), g.cells[key], w)
-	var f := FileAccess.open(String(args.out).path_join("cells_report.json"), FileAccess.WRITE)
+	var f := FileAccess.open(String(args.out).path_join("cells_report%s.json" % ("_" + String(args.only).replace(",", "_") if args.has("only") else "")), FileAccess.WRITE)
 	f.store_string(JSON.stringify({"grow": args.grow, "fault": args.fault, "cells": report}, " ")); f.close()
 	if String(args.get("glb", "")) != "": _glb_write(String(args.glb))
 	if String(args.get("dropped_out", "")) != "":
@@ -74,6 +75,10 @@ func _mesh(name: String, l: int) -> ArrayMesh:
 	if meshes.has(key): return meshes[key]
 	var res_path := String(args.lib).path_join("meshes/%s.res" % key)
 	var ent: Dictionary = lib.meshes[name]
+	if args.has("only") and FileAccess.file_exists(res_path):      # several processes share the library: none writes what another reads
+		var have: ArrayMesh = load(res_path); meshes[key] = have
+		if l == ent.chain.size() - 1: hulls[name] = (have.create_convex_shape(true, true) as ConvexPolygonShape3D).points
+		return have
 	var glb := ProjectSettings.globalize_path(String(args.lib).path_join(ent.chain[l].file))
 	var doc := GLTFDocument.new(); var st := GLTFState.new()
 	if doc.append_from_file(glb, st) != OK: push_error("glb " + glb); return null

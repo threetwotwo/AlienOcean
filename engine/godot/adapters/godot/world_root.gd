@@ -21,7 +21,11 @@ extends Node3D
 
 @export var hours := 12.0
 @export var tide_on := true          # the sea level follows the tide (false pins it at the mean, for reference shots)
-@export var interior_lux := 0.0        # > 0: the eye is indoors and meters this light level (lux), not the sky's
+@export var interior_lux := 0.0:        # > 0: the eye is indoors and meters this light level (lux), not the sky's
+	set(v):
+		interior_lux = v
+		if v > 0.0 and OS.get_environment("AO_SCAT") == "": scat_k = scat_clear()   # a tank's filtered water has no lagoon silt in it (23 Dec: the lagoon's redone light had made it grey); lagoon_share is 0 there too
+		if caustics: caustics.lagoon = v <= 0.0
 @export var place := "calm_lagoon"
 @export var noon_yaw := 0.0
 @export var floor_y := 0.0:            # the level's sand (floor tiles sit at y -0.3..0.1; the lagoon's is 2.4 m under the surface). A garden sets its own
@@ -44,7 +48,8 @@ const UNDER_WHITE_FADE_M := 0.20      # v183: faded in over the camera's first 0
 @export var fill_occluded := true          # the water's fill light goes through Godot's ambient, so SSAO / SSIL occlude it (false = as before, unoccluded)
 @export var cdom := 0.015                  # art lever (a real condition): yellow substance in the water. 0.015 = clear lagoon water: blue outlasts green,
                                            # so distance fades to blue (Gary card 28 Nov 03:03Z; was 0.05, the old key frame; Unreal 0.03)
-@export var scat_k := float(OS.get_environment("AO_SCAT")) if OS.get_environment("AO_SCAT") != "" else (1.6 if REDONE else (0.80 if GLOW_DE else 0.20) if STYLE == "nemo" else 0.40)   # style A: b(550) 0.04 with the delta-Eddington haze (blind pair gde won 4/4 both runs, 21 Dec; the clearest Case-1 open ocean, 0.044); 0.20 with the old lobe (gscat 19 Dec); AO_SCAT=0.4 = Unreal LOOK_SET;   # art lever (a real condition): particles in the water; less = clearer
+static func scat_clear() -> float: return (0.80 if GLOW_DE else 0.20) if STYLE == "nemo" else 0.40   # without the lagoon's silt
+@export var scat_k := float(OS.get_environment("AO_SCAT")) if OS.get_environment("AO_SCAT") != "" else (1.6 if REDONE else scat_clear())   # style A: b(550) 0.04 with the delta-Eddington haze (blind pair gde won 4/4 both runs, 21 Dec; the clearest Case-1 open ocean, 0.044); 0.20 with the old lobe (gscat 19 Dec); AO_SCAT=0.4 = Unreal LOOK_SET;   # art lever (a real condition): particles in the water; less = clearer
 @export var sky_fill_k := 0.8              # art lever: share of the sky's light that enters the water (1 = physical: 11 % of the light on the
                                            # 4 m sand at noon). The key frame (Blender, 28 Nov passes) has 7 %: 0.6 here. Feeds the fill, the GI's
                                            # water light field and the haze alike. Gary picked 0.8, between the two (card, 28 Nov 02:02Z).
@@ -674,7 +679,7 @@ func _process(_dt: float) -> void:
 		var ce := vc.global_position - Vector3(0.0, _eye_wave, 0.0)
 		ce.y = minf(ce.y, water.level - 0.01)
 		god_fx.cam = ce; god_fx.water_y = water.level; god_fx.sun_w = _sun_w; god_fx.frame8 = f8
-		god_fx.wide = GOD_WIDE; god_fx.rock_shade = ROCK_SHADE > 0.5
+		god_fx.wide = GOD_WIDE; god_fx.haze = sun_map.haze; god_fx.rock_shade = ROCK_SHADE > 0.5
 		if god_fx.rock_shade and is_instance_valid(_surface) and _surface.floor_map and _surface.floor_map.version > 0:
 			var fm: SeaFloorMap = _surface.floor_map; god_fx.floor_tex = fm.rd_height(); god_fx.floor_org = Vector4(fm.org_now.x, fm.org_now.y, fm.size_m, 1.0)
 		god_fx.sun_org = sun_map.org; god_fx.sun_tex = RenderingServer.texture_get_rd_texture(sun_map.vp.get_texture().get_rid()) if sun_map.org.w > 0.0 else RID()
@@ -1104,7 +1109,7 @@ static func declare_globals() -> void:
 		"reef_light_tex": [RenderingServer.GLOBAL_VAR_TYPE_SAMPLER3D, RID()], "reef_light_org": [RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO], "reef_light_lay": [RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4(0, 1, 1, 1)],   # adapters/godot/reef_light.gd
 		"cortao_ao": [RenderingServer.GLOBAL_VAR_TYPE_SAMPLER2D, RID()], "cortao_on": [F, 0.0],
 		# god rays at half size (adapters/godot/god_rays_effect.gd): its texture and 1 = read it (look/god_rays.gdshaderinc god_rays_auto)
-		"god_tex": [RenderingServer.GLOBAL_VAR_TYPE_SAMPLER2D, RID()], "god_half": [F, 0.0], "god_wide": [F, GOD_WIDE],
+		"god_tex": [RenderingServer.GLOBAL_VAR_TYPE_SAMPLER2D, RID()], "god_half": [F, 0.0], "god_wide": [F, GOD_WIDE], "god_haze": [F, 0.0],
 		# stress-shot switch (look/hot_probe.gdshaderinc): paint pixels over this many exposed units (or non-finite) in their shader's tag colour; 0 = off
 		"hot_probe": [F, float(OS.get_environment("AO_HOT_PROBE")) if OS.get_environment("AO_HOT_PROBE") != "" else 0.0]}   # set_ao turns it on once the effect runs
 	for k in defs:
@@ -1126,8 +1131,9 @@ func _sea_deep_rrs() -> Vector3:
 static var VIEW_RED := _pick("AO_VIEW_RED", 0.5, 0.0)
 const VIEW_RED_EASE_M := 12.0
 func view_red(water_y: float) -> float: return VIEW_RED * lagoon_share(water_y)
-## how much the eye is in lagoon water: 1 in the shallows, 0 VIEW_RED_EASE_M below the neutral light's knee or over the open ocean's floor
+## how much the eye is in lagoon water: 1 in the shallows, 0 VIEW_RED_EASE_M below the neutral light's knee or over the open ocean's floor, and 0 indoors (a tank)
 func lagoon_share(water_y: float) -> float:
+	if interior_lux > 0.0: return 0.0
 	var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
 	var z := water_y - cam.global_position.y if cam else 0.0
 	return (1.0 - smoothstep(light_neutral_z, light_neutral_z + VIEW_RED_EASE_M, z)) * (1.0 - WaterOptics.eye_ocean(_eye_floor_d))

@@ -46,6 +46,8 @@ func setup(homes: PackedVector3Array, seed_: int, params := {}) -> void:
 		shy[i] = _rng.randf_range(0.75, 1.25); out[i] = 1.0; _v[i] = 0.0; _wait[i] = 0.0; _in[i] = 0
 
 var _calm_dt := 0.0
+var _near := 0.0                         # m: to the nearest of them, when she was at _near_at
+var _near_at := Vector3.ZERO
 var _calm_n := 0
 ## One step. her: position of her body, her_v: speed through the water (m/s).
 func step(dt: float, her: Vector3, her_v: float) -> void:
@@ -54,11 +56,12 @@ func step(dt: float, her: Vector3, her_v: float) -> void:
 	if _rest and same and threats.is_empty() and _flinch <= 0.0 and middle.distance_to(her) > maxf(float(p.notice_m), r * 1.25) + spread:      # all out and she is far off: nothing can change
 		last_scared = 0
 		return
-	if _rest and same and threats.is_empty() and _flinch <= 0.0 and middle.distance_to(her) > r * 1.25 + spread:      # she is in sight but none can fear her yet: only their trust grows,
+	if _rest and same and threats.is_empty() and _flinch <= 0.0 and (middle.distance_to(her) > r * 1.25 + spread or _near - her.distance_to(_near_at) > r * 1.3):      # she is in sight but none can fear her yet: only their trust grows,
 		last_scared = 0; _calm_dt += dt; _calm_n += 1                                                        # by the same amount in four steps of one as in four of a quarter
 		if _calm_n < 4: return
 		var close := INF
 		for h in home: close = minf(close, h.distance_to(her))
+		_near = close; _near_at = her      # until she has moved that far none of them can be nearer than the rest of it
 		trust = Wariness.company(trust, close, her_v, 0.0, _calm_dt, p); _calm_dt = 0.0; _calm_n = 0
 		return
 	var scared := 0
@@ -83,6 +86,7 @@ func step(dt: float, her: Vector3, her_v: float) -> void:
 		var day := 1.0 if bed.is_empty() else _day(i)
 		_ease(i, 0.0 if _in[i] == 1 else day, float(p.hide_hl) if _in[i] == 1 else float(p.rise_hl) * (0.7 + 0.6 * fmod(shy[i] * 7.3, 1.0)) * (1.0 if bed.is_empty() else 1.8), dt)
 	last_scared = scared; _flinch = 0.0
+	_near = near; _near_at = her
 	_rest = true; _lux_rest = lux
 	for i in n:
 		if _in[i] == 1 or away[i] == 1 or (out[i] < 0.9995 if bed.is_empty() else absf(out[i] - _day(i)) > 0.0005): _rest = false; break
@@ -118,13 +122,15 @@ func out_share() -> float:
 ## {pos, radius, calm (their mean out)}; {} when none is in front of it.
 func focus(eye: Vector3, fwd: Vector3, k := 12) -> Dictionary:
 	var best: Array = []                 # [score, i], the lowest scores
-	for i in n:
+	for i in range(0, n, maxi(1, n / 150)):      # of hundreds of points every third tells as much
 		var d := home[i] - eye
 		var l := d.length()
 		if l < 0.3 or fwd.dot(d) / l < 0.5: continue
 		var s := l * (1.0 + 3.0 * acos(clampf(fwd.dot(d) / l, -1.0, 1.0)))
 		if best.size() < k or s < best[-1][0]:
-			best.insert(best.bsearch_custom([s, i], func(a, b): return a[0] < b[0]), [s, i])
+			var a := best.size()
+			while a > 0 and best[a - 1][0] > s: a -= 1
+			best.insert(a, [s, i])
 			if best.size() > k: best.pop_back()
 	if best.is_empty(): return {}
 	var c := Vector3.ZERO; var o := 0.0
