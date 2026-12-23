@@ -328,8 +328,16 @@ func _made_node(path: String) -> Node3D:
 	if n == null: return null
 	for mi in n.find_children("*", "MeshInstance3D", true, false):
 		if "_COL_" in String(mi.name) or "colonly" in String(mi.name) or String(mi.name).ends_with("_TRI"): mi.visible = false; continue
+		_wear_coat(mi, path)
 		mi.layers = L_MADE; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; mi.lod_bias = 1000.0
 	return n
+
+## A grown rock's paint is a map beside its file, not in it (DressCell.COAT; a new coat leaves the .glb as it is): the made side wears that map.
+static func _wear_coat(mi: MeshInstance3D, path: String) -> void:
+	var f := path.get_base_dir().trim_suffix("/baked").path_join("baked").path_join(DressCell.COAT % path.get_file().get_basename())
+	if not FileAccess.file_exists(f): return
+	var m := StandardMaterial3D.new(); var im := Image.load_from_file(f); im.generate_mipmaps(); m.albedo_texture = ImageTexture.create_from_image(im)
+	for si in mi.mesh.get_surface_count(): mi.mesh.surface_set_material(si, m)
 
 ## The made side's plain materials: its own colours (vertex paint or texture), or its distance.
 ## --fault: losses made on purpose, so the check itself is checked (tests/run_made_vs_drawn.sh). Taken by kind, not by name: layouts change.
