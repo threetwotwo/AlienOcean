@@ -121,13 +121,14 @@ void fragment() {
 	vec3 N = normalize(vec3(wnorm.x, -wnorm.z, wnorm.y));
 	vec3 rel = wpos - CAMERA_POSITION_WORLD; float l = length(rel); vec3 v = rel / max(l, 1e-3);
 	float fp = l * max(length(dFdx(v)), length(dFdy(v)));
+	bool far_look = water_mirror_fp > 0.0 && (CAMERA_VISIBLE_LAYERS & (1u << 19u)) != 0u; if (far_look) fp = max(fp, water_mirror_fp);   // the water's mirror: a small picture that the waves break up
 	WsG Wg = wsNewG();
 	WsGround G; G.kind = 0.; G.share = share_vertex > 0.5 ? COLOR.a : share; G.flow = vec2(0.); G.trough = 0.; G.crest = 0.; G.vc = COLOR.rgb; G.hard = substrate.x; G.frame = substrate.y;
 	G.rub = rub_on * (substrate_on > 0.5 ? smoothstep(0.35, 0.60, substrate.x) * (1.0 - smoothstep(0.70, 0.95, G.share)) : 0.0);   // coarse hard ground: the record's bare hard reef under a thin loose film (TerrainPaint: share rises with loose cover), never the lagoon floor (no substrate)
 	if (flow_on > 0.5) { vec4 sf = texture(sandFlow, WS_MAPUV(P.xy)); G.flow = sf.rg * 2.0 - 1.0; G.trough = sf.b; G.crest = sf.a; }
 	G.open0 = vec3(1e5); G.open1 = vec3(1e5); G.floorZ = 0.; G.rockT = 0.30; G.noRipple = water_ripple_off; G.haze = 0.;   // noRipple: test lever AO_RIPPLE_OFF=1 (A22 table-shadow bands: ripple relief under fill light?)
 	G.glit = glit; G.cam = vec3(CAMERA_POSITION_WORLD.x, -CAMERA_POSITION_WORLD.z, CAMERA_POSITION_WORLD.y); vec2 sh = water_sun_air.xz / 1.333; vec3 sw = normalize(vec3(sh.x, sqrt(max(1.0 - dot(sh, sh), 0.0)), sh.y));   // Snell: the sun's direction under water
-	G.sun = vec3(sw.x, -sw.z, sw.y); if (water_sun_air.y <= 0.0) G.glit = 0.;
+	G.sun = vec3(sw.x, -sw.z, sw.y); if (water_sun_air.y <= 0.0 || far_look) G.glit = 0.;
 	G.cSand = cSand; G.cSandD = cSandD; G.cRock = cRock; G.cCrev = cCrev; G.cTurf = cTurf; G.cCrust = cCrust;
 	G.cRubA = cRubA; G.cRubB = cRubB; G.cRubMid = cRubMid; G.mRock = mRock; G.mTurf = mTurf; G.mCrust = mCrust; G.mGrain = mGrain;
 	WsSurf S = GroundBlend(Wg, P, N, fp, G, rBC, rN, rORM, tBC, tN, tORM, cBC, cN, cORM, gBC, gN, gM, dBC, dN, dM, fA, fB, fC, fD);
@@ -147,7 +148,7 @@ void fragment() {
 	AO = S.ao;
 	jewel_spec = vec3(0.0);
 	vec2 xc = P.xy * 100.0, xdx = dFdx(xc), xdy = dFdy(xc);   // derivatives outside the branch (undefined inside non-uniform flow)
-	if (jewel_k > 0.0 && l < 1.5 && S.rough > 0.8 && water_sun_air.y > 0.0) {   // bare sand only (debris 0.55, glitter 0.28), sun up
+	if (jewel_k > 0.0 && l < 1.5 && !far_look && S.rough > 0.8 && water_sun_air.y > 0.0) {   // bare sand only (debris 0.55, glitter 0.28), sun up
 		float caus = caustic_net(wpos, water_y - wpos.y, water_sun_w, max(fp, 1e-4), TIME);
 		float tj = water_caus_k.y >= 0.0 ? water_caus_k.y : TIME;   // held with the net for shots (AO_CAUS_T)
 		vec3 Vi = -vec3(v.x, -v.z, v.y);

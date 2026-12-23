@@ -34,7 +34,7 @@ swim() { OUT="$D" bash tools/perf_runner/run_free_swim.sh quality $SWIM $([ "$W"
 parts() { AO_PRESET=quality OUT="$D" bash tools/perf_runner/run_perf.sh --stations $ST --only $O3 --ab-rounds 2 "${T[@]}" --toggles $TG; }
 # cause (after the first session, 23 Dec): every heavy part hidden in turn, coarser mesh levels, and the game's own steps paused
 cause() { AO_PRESET=quality OUT="$D" bash tools/perf_runner/run_perf.sh --stations $ST --only $O3 --ab-rounds $R5 "${T[@]}" --details 2,4 --part-times $NP --toggles game_steps; }
-mirror() { AO_PRESET=quality OUT="$D" bash tools/perf_runner/run_perf.sh --stations $ST --only $O3 --ab-rounds 3 "${T[@]}" --toggles world_seen,mirror,mirror_light,fish_once,eye_reef_coarse,eye_fish_coarse; }
+mirror() { AO_PRESET=quality OUT="$D" bash tools/perf_runner/run_perf.sh --stations $ST --only $O3 --ab-rounds 3 "${T[@]}" --toggles world_seen,mirror,mirror_light,mirror_sand,fish_once,eye_reef_coarse,eye_fish_coarse; }
 shade() { AO_PRESET=quality OUT="$D" bash tools/perf_runner/run_perf.sh --stations $ST --only $O3 --ab-rounds 3 "${T[@]}" --toggles plain_ground,ground_noblend,ground_nonet,ground_noripple,plain_seabed,motes,motes_quads,snow_far; }
 sea() { AO_PRESET=quality OUT="$D" bash tools/perf_runner/run_perf.sh --stations $ST --only ${O2:-keyframe_view,open_ocean_level} --ab-rounds 3 "${T[@]}" --toggles sea_flat,sea_no_slope,sea_no_above,sea_no_foam,sea_no_shafts,sea_own_shafts,sea_no_image,sea_one_facet; }
 passes() { AO_PRESET=quality OUT="$D" DRIVER=vulkan bash tools/perf_runner/run_perf.sh --stations $ST --no-toggles --only start,keyframe_view,garden_close,open_ocean_level "${T[@]}"; }

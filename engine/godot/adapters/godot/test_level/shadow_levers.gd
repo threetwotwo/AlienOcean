@@ -7,6 +7,7 @@
 ##   game_steps        (default on) the game's own 60 steps a second (her body, the fish, the camera); off = the clock is paused, all still drawn (23 Dec)
 ##   mirror            (default on) the second camera whose picture the water's surface mirrors (adapters/godot/sea_mirror.gd); off = the floor map's mirror
 ##   mirror_light      (default on) that picture in coarser levels than the eye's and only as far as the water shows it (fish: in the soft shadows' map too); off = as on 22 Dec
+##   mirror_sand       (default on) the ground in that picture in its far look, without ripples, bits and grains; off = in full
 ##   fish_once         (default on) each fish is drawn once; off = as from 14 to 23 Dec, its coarsest level drawn over it as well (MoverShade._no_cast)
 ##   motes_quads       (default on) each drifting speck near the eye is a small quad of its own (adapters/godot/motes.gd); off = every pixel of the screen searches for them
 ##   sea_...           (default off; the water thread's questions for the bench) one part of the sea seen from below left out: sea_flat all of its shading, sea_no_slope the
@@ -15,7 +16,7 @@
 ##                     image in the mirror, sea_one_facet the open mirror at one facet, not four (AO_SEA_PROF's bits, look/sea_under.gdshader)
 ##   motes, snow_far   (default on; questions for the bench) the drifting specks round the eye, and the finer ones further off: what each costs
 ##   world_seen        (default on; a question for the bench) everything that stands or swims in the picture, sand and sea too; off = the eye sees none of it, so what
-##                     is left is the fixed price of a frame: light, shadow maps, the mirror, the water's veil and what is done to the finished picture
+##                     is left is the fixed price of a frame: sky, the mirror, the movers' shade map, the water's veil and what is done to the finished picture
 ##   eye_reef_coarse   (default off; a question for the bench) the eye too sees every coral two levels coarser: are the many small triangles what costs?
 ##   eye_fish_coarse   (default off; the same question) the eye too sees the simple fish of about 100 triangles
 ##   sea_cull          (default on) the sea is not drawn when the picture cannot hold it (SeaSurface.out_of_view); off = always drawn
@@ -32,7 +33,7 @@
 ##                  own default material, so compare against plain_ground for the geometry cost)
 extends RefCounted
 
-const NAMES := ["reef_shadow_copy", "rock_shadow_copy", "shadow_copy_light", "game_steps", "mirror", "mirror_light", "fish_once", "eye_reef_coarse", "eye_fish_coarse", "motes", "motes_quads", "snow_far", "world_seen", "sea_cull", "lod_by_render", "reef_fine_pick", "sand_levels", "grass_tiers", "nocast_reef", "nocast_floor", "nocast_dress", "proxy_cast", "sun_2split", "sun_40m", "sdfgi_3casc", "terrain_floor"]
+const NAMES := ["reef_shadow_copy", "rock_shadow_copy", "shadow_copy_light", "game_steps", "mirror", "mirror_light", "mirror_sand", "fish_once", "eye_reef_coarse", "eye_fish_coarse", "motes", "motes_quads", "snow_far", "world_seen", "sea_cull", "lod_by_render", "reef_fine_pick", "sand_levels", "grass_tiers", "nocast_reef", "nocast_floor", "nocast_dress", "proxy_cast", "sun_2split", "sun_40m", "sdfgi_3casc", "terrain_floor"]
 const SEA := {"sea_flat": 1, "sea_no_slope": 4, "sea_no_above": 8, "sea_no_foam": 16, "sea_no_shafts": 2048, "sea_own_shafts": 16384, "sea_no_image": 4096, "sea_one_facet": 8192}
 static var _on := {}
 static var _terrain: Node3D = null
@@ -46,6 +47,7 @@ static func names() -> Array:
 static func is_on(n: String) -> bool:
 	if n == "mirror": return SeaMirror.ON and SeaMirror.SHOW
 	if n == "mirror_light": return SeaMirror.LIGHT
+	if n == "mirror_sand": return SeaMirror.SAND_FP > 0.0
 	if n == "motes_quads": return Motes.QUADS
 	return _on.get(n, n in ["reef_shadow_copy", "sand_levels", "grass_tiers", "game_steps", "fish_once", "motes", "snow_far", "world_seen"] or (n in ["rock_shadow_copy", "shadow_copy_light"] and ShadowCopy.on) or (n == "sea_cull" and SeaSurface.cull_out) or (n == "lod_by_render" and TestLevel.lod_by_render) or (n == "reef_fine_pick" and ReefCell.fine_pick))   # today's defaults
 
@@ -80,11 +82,12 @@ static func set_lever(lvl, n: String, on: bool) -> void:
 		"shadow_copy_light":
 			for c in lvl._lagoon_parts("lagoon_dress"): ShadowCopy.set_light(c, on)
 		"game_steps": lvl.game.clock.paused = not on
-		"world_seen":      # (the sun's own layer stays, or its shadow maps would go too)
+		"world_seen":      # (the sun stands on SUN_LAYER, and so do the reef's corals that the mirror shall not see: neither is left)
 			var eye: Camera3D = lvl.get_viewport().get_camera_3d()
-			if not on: eye.set_meta("lever_mask", eye.cull_mask); eye.cull_mask = (1 << (SeaFloorMap.EYE_LAYER - 1)) | (1 << (SeaMirror.SUN_LAYER - 1))
+			if not on: eye.set_meta("lever_mask", eye.cull_mask); eye.cull_mask = 1 << (SeaFloorMap.EYE_LAYER - 1)
 			elif eye.has_meta("lever_mask"): eye.cull_mask = eye.get_meta("lever_mask"); eye.remove_meta("lever_mask")
 		"mirror": SeaMirror.SHOW = on
+		"mirror_sand": SeaMirror.SAND_FP = 0.09 if on else 0.0
 		"mirror_light": 
 			SeaMirror.LIGHT = on; ReefCell.set_mirror(lvl, on)
 			for g in lvl.find_children("*", "GrassField", true, false): g.set_mirror(on)

@@ -4,6 +4,12 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## The sand in the water's mirror in its far look, and the fixed price of a frame (23 Dec, 60 fps thread)
+- The mirror under the surface painted the sand with every ripple, shell bit and grain, for a picture a quarter of the screen wide that the waves then break up. It takes the ground's own far look now (`SeaMirror.SAND_FP`, shader global `water_mirror_fp`: the ground is painted as if a pixel covered at least 9 cm of it). The light net on it stays. Lever `mirror_sand`; AO_MIRROR_LIGHT=0 turns it off too.
+- Bench: switch `world_seen` leaves the eye nothing of the world, so what is left is the fixed price of a frame (sky, mirror, shade map, the water's veil, what is done to the finished picture). It says how low a frame can get at all. In mac_session.sh step `mirror`.
+- garden_time.gd counts a part's triangles over two frames: the mirror is drawn in every second one, and a single frame gave parts up to .8 M triangles too many or too few.
+- Untimed: the gain in milliseconds waits for the next Mac session.
+
 ## The water's mirror costs a fraction, and each fish is drawn once (23 Dec, 60 fps thread)
 - Found on the Mac (second session, key view 94 and 60 ms in turn): since 22 Dec the mirror under the surface (adapters/godot/sea_mirror.gd) drew the reef a second time every second frame, 1.1 to 1.5 M triangles into 0.3 M pixels, nearly as many as the eye's own view. The turns are stutter that a mean hides.
 - Lever `mirror_light` (AO_MIRROR_LIGHT=0 = as on 22 Dec): the mirror sees each coral two levels coarser, at the same place and in the same colours (`ReefCell.MIRROR_DOWN`); a mesh may be off by 3 of its pixels; nothing beyond 40 m, where the water hides it; not the leaves that only the soft shadows' map needs; the seagrass thinned as if twice as far off (`GrassField.MIRROR_FAR`); no small shells. Key view: 1.06 to 0.35 M triangles; a metre from a school: 1.19 to 0.29 M. The corals' shadows, the sand's brightness and what swims stay in it. `tools/perf_runner/mirror_census.gd` counts it part by part.
