@@ -6,7 +6,8 @@ extends Node3D
 
 const Lives := preload("res://core/m35_lives/lives.gd")
 const LOOK := {"grouper": {"base": Color(0.86, 0.30, 0.18), "pale": Color(0.86, 0.66, 0.58)}, "moray": {"base": Color(0.78, 0.62, 0.22), "pale": Color(0.78, 0.62, 0.22)},
-	"ray": {"base": Color(0.36, 0.33, 0.30), "pale": Color(0.74, 0.70, 0.60)}, "trevally": {"base": Color(0.30, 0.52, 0.80), "pale": Color(0.30, 0.52, 0.80)}}
+	"ray": {"base": Color(0.36, 0.33, 0.30), "pale": Color(0.74, 0.70, 0.60)}, "trevally": {"base": Color(0.30, 0.52, 0.80), "pale": Color(0.30, 0.52, 0.80)},
+	"parrotfish": {"base": Color(0.25, 0.62, 0.58), "pale": Color(0.55, 0.72, 0.66)}}
 
 var species := "lives"
 var lives = Lives.new()
@@ -15,6 +16,7 @@ var turtle = null
 var skins := {}                         # Animal -> LifeSkin
 var runner: MeshInstance3D              # the small fish that breaks cover
 var eye_of: Camera3D = null            # the camera the stage manager minds; the one drawn, if not set
+var nights = null                       # blockout_night.gd: the sleepers, their bubbles and the stirred light
 var _k := 0
 
 func setup(rec: Dictionary, level: Dictionary, out: Dictionary, surface_y: float) -> void:
@@ -48,12 +50,27 @@ func setup(rec: Dictionary, level: Dictionary, out: Dictionary, surface_y: float
 	if rec.has("table"):                    # sand where a ray feeds: {ray: [x, y], sand: [[x, y, r]], homes: [[x, y, up]], round: [[x, y, up]]}
 		var k: Dictionary = rec.table
 		place.table = {"ray": {"home": ground.call(k.ray, 0.1), "face": Vector3(0, 0, -1)}, "sand": k.sand.map(func(q): return {"c": ground.call(q, 0.0), "r": float(q[2])}), "homes": k.homes.map(func(q): return ground.call(q, float(q[2]))), "round": k.round.map(func(q): return ground.call(q, float(q[2]))), "big": {"home": ground.call(k.round[0], float(k.round[0][2])), "face": Vector3(1, 0, 0)}}
+	if rec.has("night"):                    # beds where parrotfish sleep: {beds: [[x, y of a coral, compass side], ...], sleepers: [[bed, bubble 0..1] or [bed, 0, "bare"]], reach_m}
+		var beds: Array = []; var nodes: Array = []
+		for q in rec.night.beds:
+			var at := Vector2(float(q[0]), -float(q[1])); var so = null
+			for x in solids:
+				if Vector2(x.c.x, x.c.z).distance_to(at) < 0.3: so = x
+			if so == null: push_error("night: no coral at %s" % [q]); continue
+			var cd := deg_to_rad(float(q[2])); var o := Vector3(sin(cd), 0, -cos(cd)); var bp: Vector3 = so.c + o * (float(so.r) + 0.32); bp.y = out.height.call(bp.x, bp.z) + 0.16
+			beds.append({"p": bp, "out": o, "face": o.cross(Vector3.UP)}); nodes.append({"p": bp, "out": o})
+		var h0: Vector3 = who[0].home
+		for x in solids:                    # and the bigger corals round about have holes to look into
+			if float(x.r) < 0.8 or x.c.distance_to(h0) > float(rec.night.reach_m) or nodes.any(func(n): return n.p.distance_to(x.c) < float(x.r) + 0.6): continue
+			var o2: Vector3 = Vector3(h0.x - x.c.x, 0, h0.z - x.c.z).normalized(); nodes.append({"p": x.c + o2 * (float(x.r) + 0.3), "out": o2})
+		place.night = {"beds": beds, "nodes": nodes, "sleepers": rec.night.sleepers.map(func(q): return {"bed": int(q[0]), "cocoon": float(q[1]), "bare": q.size() > 2})}
 	lives.setup(JSON.parse_string(FileAccess.get_file_as_string("res://core/m35_lives/lives.json")), place, int(rec.get("seed", 1)))
 
 func _ready() -> void:
 	name = "Lives"; SeaFloorMap.mark_mover(self)
 	for a in lives.animals:
 		var s := RaySkin.new() if a.sp == "ray" else LifeSkin.new(); s.setup(a, LOOK[a.sp]); add_child(s); skins[a] = s
+	if lives.night != null: var ni = preload("res://blockout/blockout_night.gd").new(); ni.setup(lives, self); add_child(ni); nights = ni
 	if lives.table != null: var tb = preload("res://blockout/blockout_table.gd").new(); tb.setup(lives.table); add_child(tb)
 	runner = MeshInstance3D.new(); runner.mesh = preload("res://blockout/blockout_colony.gd").new()._fish_mesh(); runner.top_level = true; runner.visible = false
 	var m := ShaderMaterial.new(); m.shader = preload("res://blockout/blockout_grey.gdshader"); m.set_shader_parameter("base", Color(0.86, 0.86, 0.84)); runner.material_override = m; add_child(runner)
@@ -70,7 +87,8 @@ func plug_tick(dt: float, services) -> void:
 	if cam != null: lives.stage.eye = cam.global_position; lives.stage.look = -cam.global_basis.z
 	lives.step(dt, g.pos if g != null else Vector3(0, 1e6, 0), (g.vel as Vector3).length() if g != null else 0.0)
 	var th: Array = lives.threats()
-	for h in lives.heads: h.colony.threats = th.filter(func(q): return h.colony.middle.distance_to(q.pos) < float(q.reach) * 1.3 + h.colony.spread + 1.0)
+	if lives.night == null:                  # by night they are deep in their corals and fear nothing
+		for h in lives.heads: h.colony.threats = th.filter(func(q): return h.colony.middle.distance_to(q.pos) < float(q.reach) * 1.3 + h.colony.spread + 1.0)
 	if cleaners != null:
 		var gr = lives.get_animal("grouper")
 		cleaners.guest_here = gr != null and gr.state == "cleaned"
@@ -79,6 +97,7 @@ func plug_tick(dt: float, services) -> void:
 		if lives.jolted: cleaners.sim.flinch(1.0)
 	for a in lives.animals:       # the schools flee a hunter that strikes, and only then
 		services.actors.get_actor("life_" + a.sp).kind = "predator" if a.danger > 0.9 and a.sp == "grouper" else "creature"
+	if nights != null: nights.tick(dt, services)
 	runner.visible = not lives.bolt.is_empty()
 	if runner.visible:
 		var f: Vector3 = lives.bolt.vel.normalized(); runner.global_transform = Transform3D(Basis.looking_at(f, Vector3.UP), lives.bolt.pos)
@@ -113,7 +132,8 @@ class LifeSkin:
 	func _ready() -> void: add_to_group("observe_subjects")
 
 	func observe_subject(_eye: Vector3, _fwd: Vector3) -> Dictionary:
-		var c: Vector3 = a.body.back(float(a.p.len_m) * 0.3) if a.sp == "moray" and a.state != "rest" else a.body.pos; var r: float = float(a.p.len_m) * (0.55 if a.sp == "grouper" or a.state == "rest" else 0.4)
+		if a.sp == "parrotfish" and _eye.distance_to(a.body.pos) > 7.0: return {}      # by moonlight a sleeper beside a coral cannot be told from it farther off
+		var c: Vector3 = a.body.back(float(a.p.len_m) * 0.3) if a.sp == "moray" and a.state != "rest" else a.body.pos; var r: float = float(a.p.len_m) * (0.55 if a.sp == "grouper" or a.state == "rest" else 0.8 if a.sp == "parrotfish" else 0.4)
 		if a.partner != null and a.partner.get("body") != null and a.doing.begins_with("hunting together") or a.state in ["ask", "asked"] and a.partner != null and a.partner.get("body") != null:
 			var o: Vector3 = a.partner.body.pos
 			if o.distance_to(c) < 3.5: r = maxf(r, o.distance_to(c) * 0.5 + 0.3); c = (c + o) * 0.5

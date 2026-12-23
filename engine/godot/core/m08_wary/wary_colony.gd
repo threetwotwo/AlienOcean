@@ -94,6 +94,11 @@ func _day(i: int) -> float:
 	if lux >= bed[i] * 4.0: return 1.0
 	return 0.0 if lux < bed[i] else 0.35 + 0.65 * log(lux / bed[i]) / log(4.0)
 
+func _day_max() -> float:                # the most that any of them would come out in this light
+	var m := 0.0
+	for i in n: m = maxf(m, _day(i))
+	return m
+
 ## critically damped, exact for any dt (nocut_camera Spring1): smooth start and end, never past the goal's side for long
 func _ease(i: int, goal: float, hl: float, dt: float) -> void:
 	var y := 2.7725887 / hl

@@ -7,6 +7,7 @@
     {"id": "grey_garden", "slot": "S4", "scene": "res://sandboxes/grey_garden/grey_garden.tscn", "test": "tests/run_grey_garden.sh", "run": "run_grey_garden.command", "carries": ["0.12"]},
     {"id": "grey_cathedral", "slot": "S4", "scene": "res://sandboxes/grey_cathedral/grey_cathedral.tscn", "test": "tests/run_grey_cathedral.sh", "run": "run_grey_cathedral.command", "carries": ["0.12"]},
     {"id": "grey_lives", "slot": "S4", "scene": "res://sandboxes/grey_lives/grey_lives.tscn", "test": "tests/run_grey_lives.sh", "run": "run_grey_lives.command", "carries": ["0.12"]},
+    {"id": "grey_night", "slot": "S4", "scene": "res://sandboxes/grey_night/grey_night.tscn", "test": "tests/run_grey_night.sh", "run": "run_grey_night.command", "carries": ["0.12"]},
     {"id": "grey_dusk", "slot": "S4", "scene": "res://sandboxes/grey_dusk/grey_dusk.tscn", "test": "tests/run_grey_dusk.sh", "run": "run_grey_dusk.command", "carries": ["0.12"]},
     {"id": "grey_low_way", "slot": "S4", "scene": "res://sandboxes/grey_low_way/grey_low_way.tscn", "test": "tests/run_grey_low_way.sh", "run": "run_grey_low_way.command", "carries": ["0.12"]},
     {"id": "grey_home_caves", "slot": "S4", "scene": "res://sandboxes/grey_home_caves/grey_home_caves.tscn", "test": "tests/run_grey_home_caves.sh", "run": "run_grey_home_caves.command", "carries": ["0.12"]},
