@@ -185,6 +185,7 @@ static func set_lever(lvl, n: String, on: bool) -> void:
 			_pack_textures(lvl.game, on)
 			if lvl.game.sand_split: lvl.game.sand_split.same()
 		"sand_bake":
+			_on["ground_split"] = is_on("ground_split")      # what was asked of the split, before it is put aside with the bake: else it never came back
 			lvl.game.set_sand_bake(on)
 			if lvl.game.sand_split: GroundSplit.ON = on and is_on("ground_split"); lvl.game.sand_split.same(); lvl.game.sand_split.pick()      # (the split sand lives on the bake)
 		"ground_split":
