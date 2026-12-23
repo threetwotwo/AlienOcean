@@ -18,6 +18,8 @@ const CreatureMesh := preload("res://fish/creature_school_mesh.gd")
 const FarFish := preload("res://fish/far_mesh.gd")
 const HeadMotion := preload("res://fish/head_motion.gd")
 const NOTICE_M := 1.2                   # DEFAULT (m): a fish this close to her turns an eye on her
+var notices := true                     # ... of its own accord (false: whoever thinks for these fish says when)
+var thinks: Script = Sim                # who moves them: the school's own rules, or a script with the same state (blockout/family_sim.gd)
 const Suction := preload("res://fish/suction.gd")
 const SHADER := preload("res://fish/school_fish.gdshader")
 
@@ -191,7 +193,7 @@ func _ready() -> void:
 		params.path_v = (path_speed_m if path_speed_m > 0.0 else 0.9 * params.v0 * params.bl_m) / params.bl_m
 		params.path_phase = path_phase_m / params.bl_m
 		params.lead_n = maxi(1, roundi(lead_frac * n))
-	sim = Sim.new()
+	sim = thinks.new()
 	sim.setup(params, n, seed_, params.bl_m, home)
 	if sim.has_path():
 		# strung out behind the head: a school of n at its spacing (d0 BL) about sqrt(n) fish long; width a third of that
@@ -451,7 +453,7 @@ func _watch(alpha: float) -> void:
 		if to != Vector3.INF:
 			var way := fish_basis(drawn_heading(i), _bank[i]).inverse() * to; head.look(i, way)
 			# close by it turns an eye on her, once in a while and not all together (its own clock); the curious ones do it more
-			if _lod[i] == 3 and to.length() < NOTICE_M and _look_t > _noticed.get(i, 0.0): _noticed[i] = _look_t + 9.0 + 14.0 * fposmod(0.618 * i + 0.37 * _look_t, 1.0); head.show(i, "her", 0.7, way)
+			if notices and _lod[i] == 3 and to.length() < NOTICE_M and _look_t > _noticed.get(i, 0.0): _noticed[i] = _look_t + 9.0 + 14.0 * fposmod(0.618 * i + 0.37 * _look_t, 1.0); head.show(i, "her", 0.7, way)
 
 func _draw(alpha: float) -> void:
 	var t0 := Time.get_ticks_usec()
