@@ -5,6 +5,7 @@
 - tools/blockout/ledge_rock.py: beds of stone over any wall whose distance field is known (ledges, overhangs, joints, fallen slabs), and how much of the sky reaches each stone. canyons_level.py builds the place, plants it and keeps her way free.
 - A kit level may now have "ledges" (baked walls with levels of detail, a slimmer shadow copy and their solids). look/rock_surface.gdshader: "wide" skin of thin beds, joints and crusts (tools/blockout/ledge_stone.py) for walls too big for their own maps, off everywhere else.
 - CoralForest: small corals are batched by level and small blocks of water: the canyon's picture went from 67 to about 6 million triangles; the coral trees gain too. New: "fine", "shade_m".
+- Round 3 of the Canyons: corals at the feet of the walls and in groups on them, a garden of shade kinds under the cave's opening, sand dust on the foot of the rock.
 - level_stills.gd prints draw calls and triangles with every picture.
 
 ## 0.6.0-dev (23 Dec 2026, open world thread): the forest of giant coral trees, the first open world place that is no longer grey

@@ -30,7 +30,7 @@ def skin_down(v, t, keep):   # fewer triangles where the stone is flat
 def raw(path, V, N, K, T):   # x east, y north, z up -> Godot's; colour as it is
     g = lambda a: np.c_[a[:, 0], a[:, 2], -a[:, 1]].astype("<f4"); F = T[:, ::-1].astype("<i4"); open(path, "wb").write(struct.pack("<ii", len(V), F.size) + g(V).tobytes() + g(N).tobytes() + (K if K.shape[1] == 4 else np.c_[K, np.ones(len(K))]).astype("<f4").tobytes() + F.tobytes())
 
-KINDS = {"wall": [("fan", (10, 3, 14)), ("wall_plates", (4, 6)), ("fan", (3, 10))], "sun": [("staghorn", (6, 1, 4)), ("table", (4, 7, 6)), ("finger", (7, 5, 4)), ("staghorn", (4, 6)), ("brain", (6, 3)), ("soft_tree", (7, 10)), ("leather", (7, 2, 3))], "lip": [("wall_plates", (4, 6)), ("table", (2, 4)), ("leather", (2, 7))], "shade": [("fan", (10, 3)), ("fan", (14, 10)), ("soft_tree", (10, 14, 3)), ("tubes", (4, 6))], "pool": [("soft_tree", (11, 3)), ("leather", (2, 6, 11)), ("soft_tree", (7, 14)), ("wall_plates", (4, 6)), ("leather", (3, 5))]}      # kind, tones it may wear (look/coral_tones.gdshaderinc, from 1)
+KINDS = {"wall": [("fan", (10, 3, 14)), ("wall_plates", (4, 6)), ("fan", (3, 10))], "sun": [("staghorn", (6, 1, 4)), ("table", (4, 7, 6)), ("finger", (7, 5, 4)), ("staghorn", (4, 6)), ("brain", (6, 3)), ("soft_tree", (7, 10)), ("leather", (7, 6, 3)), ("staghorn", (5, 9))], "lip": [("wall_plates", (4, 6)), ("table", (2, 4)), ("leather", (14, 7))], "shade": [("fan", (10, 6)), ("fan", (14, 10)), ("soft_tree", (10, 14, 3)), ("tubes", (4, 6))], "pool": [("soft_tree", (11, 3)), ("leather", (2, 6, 11)), ("soft_tree", (7, 14)), ("wall_plates", (4, 6)), ("leather", (3, 5))]}      # kind, tones it may wear (look/coral_tones.gdshaderinc, from 1)
 def plant(v, t, N, op, sky, way, floor, dim, seed=5):      # one kind and colour to a stretch of ledge, thick in its middle and thin at its edge; bushes and tables in the sun, plates on the lips, fans where the wall leans over; the faces between stay bare
     LIB = json.load(open(os.path.join(HERE, "assets", "world", "reef", "lib_garden8", "library.json")))["meshes"]; have = {f.rsplit("_l", 1)[0] for f in os.listdir(os.path.join(HERE, "assets", "world", "reef", "lib_garden8", "meshes"))}; by = {}
     for k, e in LIB.items():
@@ -44,8 +44,8 @@ def plant(v, t, N, op, sky, way, floor, dim, seed=5):      # one kind and colour
     for c in order:
         if use[c] == 3 or r.random() < dark[c]: continue
         wall = not (rim[c] or flat[c])
-        if wall and (n_wall > 1500 or r.random() < .3): continue
-        n_wall += wall; kd, tones = (lambda L: L[r.integers(len(L))])(KINDS["wall" if wall and use[c] < 2 else ("sun", "lip", "shade", "", "pool")[use[c]]]); tone = int(tones[r.integers(len(tones))]); R = r.uniform(.9, 1.8) if wall else r.uniform(1.5, 3.6); q = [j for j in tree.query_ball_point(P[c], R) if use[j] == use[c] and (wall or rim[j] or flat[j])]; big = r.uniform(1.2, 2.2) * (1.5 if kd == "fan" else 1)
+        if wall and (n_wall > 900 or r.random() < .65): continue
+        n_wall += wall; kd, tones = (lambda L: L[r.integers(len(L))])(KINDS["wall" if wall and use[c] < 2 else ("sun", "lip", "shade", "", "pool")[use[c]]]); tone = int(tones[r.integers(len(tones))]); R = r.uniform(1.5, 2.8) if wall else r.uniform(1.5, 3.6); q = [j for j in tree.query_ball_point(P[c], R) if use[j] == use[c] and (wall or rim[j] or flat[j])]; big = r.uniform(1.2, 2.2) * (1.5 if kd == "fan" else 1)
         if len(done) and (np.hypot(*(done[:, :3] - P[c]).T[:2]) + 2 * abs(done[:, 2] - P[c][2]) < done[:, 3] + R * (1.1 if wall else .5)).any(): continue
         done = np.r_[done, [[*P[c], R]]]
         if r.random() < .16: continue      # bare
@@ -54,12 +54,12 @@ def plant(v, t, N, op, sky, way, floor, dim, seed=5):      # one kind and colour
             if kd == "tubes": kd, size = ("tubes", min(size, .8)) if Q[j, 2] > .5 else ("fan", size)      # tubes stand up; big ones lying out of a wall look wrong
             z = 0 if Q[j, 2] > .86 else 45 if Q[j, 2] > .38 else 90; L = by.get((kd, z)) or by.get((kd, 45)); L = sorted(L, key=lambda a: abs(math.log(size / a[1])))[:2]; k, D = L[r.integers(len(L))]; size = min(size, (2.3 if kd == "fan" else 1.8) * D)
             if any(np.linalg.norm(P[j] - a) < gap * (size + b) for a, b in mine) or way.query(P[j])[0] < 1.6 + .5 * size: return False
-            mine.append((P[j], size)); new.append([k, [round(float(a), 2) for a in P[j] - .03 * Q[j]], [round(float(a), 2) for a in Q[j]], round(size / D, 3), tone, round(float(r.uniform(.8, 1.0) * lit[j]), 2)]); return True
+            mine.append((P[j], size)); new.append([k, [round(float(a), 2) for a in P[j] - .03 * Q[j]], [round(float(a), 2) for a in Q[j]], round(size / D, 3), tone, round(float(r.uniform(.8, 1.0) * lit[j] * (.7 if kd == "leather" else 1)), 2)]); return True
         if len(q) and dark[c] == 0 and r.random() < (.5 if rim[c] else .2): put(c, *[("fan", 10), ("fan", 3), ("fan", 14), ("table", 4), ("table", 2)][r.integers(5)], r.uniform(2.0, 2.9), .3)      # one that breaks the outline
-        for j in r.permutation(q)[:260]: f = np.linalg.norm(P[j] - P[c]) / R; put(j, kd, tone, float(np.clip(big * (1 - .65 * f) * np.exp(r.normal(0, .42)), .3, 3.0)), .25)      # crowded, large in the middle, small at the edge
+        for j in r.permutation(q)[:260]: f = np.linalg.norm(P[j] - P[c]) / R; put(j, kd, tone, float(np.clip(big * (1 - .65 * f) * np.exp(r.normal(0, .42)), .3, 3.0)), .17 if wall else .25)      # crowded, large in the middle, small at the edge
         kd2, tones2 = (lambda L: L[r.integers(len(L))])(KINDS[("sun", "lip", "shade", "", "pool")[use[c]]]); tone2 = int(tones2[r.integers(len(tones2))])
         for j in r.permutation(q)[:40]: put(j, kd2, tone2, float(np.clip(r.uniform(.25, .6), .22, 1)), .22)      # and small ones of another kind in the gaps
-        if len(new) >= 5: life += new
+        if len(new) >= (9 if wall else 5): life += new
         if len(life) > 13700: break
     return life
 
