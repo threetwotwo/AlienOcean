@@ -7,9 +7,9 @@
   "haze": 0.15
  },
  "water": {
-  "cdom": 0.02,
-  "silt": 0.5,
-  "clear": 4,
+  "cdom": 0.028,
+  "silt": 0.45,
+  "clear": 9,
   "eye": 0.95,
   "glow": 2.0,
   "red": 0.7,
@@ -17,12 +17,12 @@
   "warmth": 0.0,
   "bounce": 0.0,
   "whole_sky": 1.0,
-  "fill": 1.0,
+  "fill": 3.0,
   "film": 1.0,
-  "film_ev": 0.6,
+  "film_ev": 1.5,
   "film_strength": 1.0,
   "film_blue": 1.0,
-  "sand": 1.3,
+  "sand": 1.8,
   "sand_slope": 1.0,
   "net": 0.1,
   "net_to": 24.0,
@@ -31,6 +31,7 @@
   "wind": 4.0,
   "fetch": 20.0,
   "slick": 8.0,
-  "neutral": 20
+  "neutral": 20,
+  "night_desat": 0.1
  }
 }

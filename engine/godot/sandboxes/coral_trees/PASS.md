@@ -1,0 +1,19 @@
+# Coral trees: pass numbers (23 Dec 2026)
+Question: do the giant coral trees inspire awe, and does walking in under them still feel like a wood that closes, one hole of light, a seat, then up and over? Only Gary can judge that
+(23 Dec 11:45Z: "megaflora that supposed to inspire and awe. Can we add a bit more character"; 11:46Z: "They can have story and habitats to several species too"; 12:06Z: "a forest canopy
+consisting of way more coral trees"). These numbers find what would be in her way. * = our own guess.
+
+| # | Number | Why |
+|---|---|---|
+| F1 | both visitors reach every place on their way without help | no tree stands in it |
+| F2 | never stuck over 2 s; nothing before the camera over 0.5 s in both runs | easy to swim |
+| F3 | without stops: start to stump 20 to 50 s, stump to cave 25 to 70 s, cave to the end 25 to 65 s* | no part drags |
+| F4 | calm: 4 kinds filmed or more, 1 thing taken | the life of the grey level still works |
+| F5 | 60 trees or more, all four giants standing | a forest |
+| F6 | the new parts cost under 1 ms a tick (cloud machine, quiet) | |
+| F7 | the underwater view is told this level's own depth, within 0.1 m | |
+
+## Results
+Round 1 (23 Dec 2026): low branches caught both visitors on the way out at (-11, -7), and each leg after it was late. The layout now keeps her way free of every branch from the sand to 5 m up
+(tools/blockout/coral_trees_level.py, clear_of_her): trees turn, move a step, or are not planted. Then 7 of 7.
+Not checked: frame rate on the Mac (no Mac runs for now); far versions of the trees are still thinned meshes, not volumes.

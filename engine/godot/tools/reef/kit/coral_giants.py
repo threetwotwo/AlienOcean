@@ -14,8 +14,9 @@ def curve(P, n=26):      # a smooth line through the points P
         t = np.linspace(0, 1, m, endpoint=i == len(Q) - 3)[:, None]; a, b, c, d = Q[i - 1:i + 3]; out.append(.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t ** 2 + (3 * b - a - 3 * c + d) * t ** 3))
     return np.vstack(out)
 
-def toe(B, rng, a, at, reach, r, high=1.1):      # a root running out over the sand from `at`
-    p1 = V(at[0] + math.cos(a) * reach, -.4, at[2] + math.sin(a) * reach); B.append((curve([at, (at + p1) / 2 + V(0, high * .35, 0) - V(0, at[1] * .12, 0), p1], 12), np.linspace(r, r * .45, 12), -2))
+def toe(B, rng, a, at, reach, r, high=1.1):      # a root running out over the sand from `at`, and into it
+    from coral_tree import root
+    B.append(root(np.array(at, float), a, reach * 1.25, r, rng))
 
 def dome(o, rng, at=(0, 0), H=None, R=None, pads=None, stretch=(1, 1)):      # a crown of its own: ends and which pad each belongs to
     from coral_tree import crown

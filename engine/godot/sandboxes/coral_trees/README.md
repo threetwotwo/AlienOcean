@@ -1,0 +1,11 @@
+# Coral trees (sandbox S4, 23 Dec 2026)
+The forest of giant coral trees as a finished place, first of the open world's places after the Coral Garden (Gary, 23 Dec: a few places first, polished). The ground, wall, low cave and stump are the grey
+level's (`sandboxes/grey_trees`, the record's base); new are 85 trees in the game's own coral skin, real sand and rock, and a light of its own.
+
+Four giants with a story each: the Grandmother (hollow, two doors and a chimney, one limb that lay down and rose again), the Sisters (two that lean on each other, a gate between them), the
+Fallen One (a bridge with new limbs growing straight up), the One on Tiptoe (the current took its sand; a tent of roots). Who lives in them: plans/ecosystem/CORAL_TREES_LIFE.md in the project files.
+By night the growing tips glow blue-green, with a few single specks on trunks and branches (Gary, 23 Dec). `CoralForest.mood(name, 0 to 1)` says how much a giant glows.
+
+Play: the scene `coral_trees.tscn`. Composition only: `profile.json` is written by `tools/blockout/coral_trees_level.py`; the trees are grown by `tools/reef/kit/coral_tree.py` and `coral_giants.py` (`tools/reef/kit/grow_forest.sh` does it all) and baked by
+`tools/blockout/coral_trees_bake.gd`. Drawn by `adapters/godot/coral_forest.gd` and `look/coral_tree.gdshader`, light `world_dress/light/coral_trees.json`.
+Test: `tests/run_coral_trees.sh` (slow and rushed visitor, PASS.md).

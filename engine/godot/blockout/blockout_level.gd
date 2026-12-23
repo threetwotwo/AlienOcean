@@ -14,6 +14,9 @@
 ##   bed_lux  {fish: lux, eel: lux}: the light at which the colonies of that kind go in for the night (a colony's own params win)
 ##   hours_per_second   how fast the day runs here (0 = it stands still)
 ##   items    [{species, label, what, at: [x, y, z]}]          things to take without harm that lie there from the start
+##   forest   the giant coral trees (adapters/godot/coral_forest.gd)
+##   light    a ready light the level wears (world_dress/light/<name>.json; its own "sun" and "water" win): WorldRoot.set_light
+##   skins    {"ground": "sand", <a shape's file>: "rock" | "tree"}: that piece in the game's own material instead of plain grey
 ##   spawn    {at: [x, y, z], yaw: compass degrees she faces}
 class_name BlockoutLevel
 extends RefCounted
@@ -51,6 +54,8 @@ static func build(parent: Node3D, rec: Dictionary, surface_y: float) -> Dictiona
 			h[(ny - 1 - j) * nx + i] = NAN if cm == -32768 else cm * 0.01 + surface_y        # -32768 = a hole: no ground there (a cave's mouth)
 	var fp := {"nx": nx, "nz": ny, "cell": float(g.cell), "x0": float(g.x0), "z0": -(float(g.y0) + (ny - 1) * float(g.cell)), "h": h}
 	if g.has("trail"): fp.trail = g.trail.map(func(q): return [q[0], -q[1], q[2]])
+	var skins: Dictionary = rec.get("skins", {})
+	if skins.has("ground"): fp.skin = skins.ground
 	Kit.build(parent, "heightfield", fp)
 	var height := func(x: float, z: float) -> float: return Kit.field_height(fp, x, z)
 	for s in rec.get("shapes", []):
@@ -59,9 +64,12 @@ static func build(parent: Node3D, rec: Dictionary, surface_y: float) -> Dictiona
 		n.position = Vector3(float(at[0]), (height.call(float(at[0]), -float(at[1])) if at[2] == null else float(at[2]) + surface_y), -float(at[1]))
 		n.rotation.y = deg_to_rad(float(s[3]))
 		var sp: Dictionary = s[1]
-		if sp.has("file"): sp = sp.duplicate(); sp.file = String(rec.get("_dir", "res://")).path_join(sp.file)
+		if sp.has("file"): sp = sp.duplicate(); sp.skin = skins.get(sp.file, ""); sp.file = String(rec.get("_dir", "res://")).path_join(sp.file)
 		Kit.build(n, s[0], sp)
 	var out := {"plugs": [], "schools": [], "ground": fp, "height": height}
+	if rec.has("forest"): var w := CoralForest.new(); w.setup(rec.forest, surface_y); parent.add_child(w); out.forest = w
+	if rec.has("light") or rec.has("water") or rec.has("sun"):
+		WorldRoot.set_light(rec, Transform3D(), parent); parent.tree_exiting.connect(func() -> void: WorldRoot.drop_level_water(parent))
 	var bl: Dictionary = rec.get("bed_lux", {})
 	for c in rec.get("colonies", []):
 		var homes := PackedVector3Array(); var covers := PackedVector3Array()
