@@ -17,7 +17,7 @@ const LAYOUT := "res://world_dress/lagoon_v8.json"
 const PIECES := "res://assets/world/lagoon_keyframe"
 const LEVEL := "res://assets/world/lagoon_base"
 const REEF_DIR := "res://assets/world/reef/cells_lagoon_v8"
-const REEF_LIB := "res://assets/world/reef/lib_garden3/reef.tres"   # the kit those cells were grown from
+static var REEF_LIB: String = load("res://adapters/godot/test_level/test_level.gd").DEFAULT_REEF_LIB + "/reef.tres"   # the kit those cells were grown from, as the game names it
 
 var wr: WorldRoot
 var cam := Camera3D.new()
@@ -184,15 +184,17 @@ func _plan() -> void:
 var _at := ""
 func _shoot(s: Array) -> void:
 	for k in sets.size(): sets[k].visible = k == s[1]
+	var hdr := float(variants[s[2]][1].get("hdr", _env("HDR", "0"))) > 0.0
+	if root.use_hdr_2d and not hdr: root.use_hdr_2d = false; wr.set_agx(false)   # back to the game's own finish
 	levers.use(variants, s[2]); cam.look_at_from_position(s[3], s[4], Vector3.UP); wr.set_fov(s[5]); wr.apply(cam.global_position.y)
-	if _env("HDR") == "1": root.use_hdr_2d = true; wr.env.tonemap_mode = Environment.TONE_MAPPER_LINEAR; wr.env.tonemap_exposure = 1.0; wr.env.adjustment_enabled = false; wr.env.glow_enabled = false
+	if hdr: root.use_hdr_2d = true; wr.env.tonemap_mode = Environment.TONE_MAPPER_LINEAR; wr.env.tonemap_exposure = 1.0; wr.env.adjustment_enabled = false; wr.env.glow_enabled = false
 	if sets.size() > 1 and wr._surface and wr._surface.floor_map: wr._surface.floor_map.touch(Rect2(-50, -50, 100, 100))   # another version: the light grid looks at it again
 	var key := "%d %s" % [s[1], s[3]]; var wait := 48 if key != _at else 24
 	if variants[s[2]][1].has("clock"): wr._surface.fft.time_s = float(variants[s[2]][1].clock) - wait / 15.0   # so every picture is of that moment, however long it settles
 	for k in wait: await process_frame   # the light and the anti-aliasing settle
 	_at = key; var out := _env("OUT", "user://"); await RenderingServer.frame_post_draw
 	if is_instance_valid(wr._surface) and wr._surface.fft: print("STAGE %s: the sea's clock %.2f s" % [s[0], wr._surface.fft.time_s])
-	if root.use_hdr_2d:   # HDR=1: the light itself, before film and grade (tools/film_try.py tries grades on it in seconds): half floats, rgb, W x HH
+	if hdr:   # HDR=1, or the lever hdr=1 of one version: the light itself, before film and grade (tools/film_try.py tries grades on it in seconds): half floats, rgb, W x HH
 		var im := root.get_texture().get_image(); FileAccess.open("%s/%s_%dx%d.f16" % [out, s[0], im.get_width(), im.get_height()], FileAccess.WRITE).store_buffer(im.get_data())
 	else: root.get_texture().get_image().save_png("%s/%s.png" % [out, s[0]])
 	print("STAGE ", s[0], " at %.0f s" % (Time.get_ticks_msec() / 1000.0))
