@@ -4,7 +4,7 @@ Grown the way a dragon's-blood tree stands: the crown is a few soft pads that le
 again and again and thin out by the same law (a branch is as thick as what it carries). The trunk IS those limbs: they come down beside each other, twist, and run out as toes on the sand.
 Each end carries a few upright rounded fingers, the living skin. Old wood below is smooth. No two trees share a seed, a number of limbs or an outline.
 Far versions come from the same volume on a coarser grid (shape@0.14), never by thinning single fingers.
-usage: coral_tree.py <out dir> [shape[@grid m] ...]      shape = old, mid, young or <name>:<height>:<reach>:<seed>   writes coral_tree_<shape>.npz (V y-up metres, foot at 0; F; N; C linear; live 0..1)"""
+usage: coral_tree.py <out dir> [shape[@grid m] ...]      shape = old, mid, young, a giant (coral_giants.py) or <name>:<height>:<reach>:<seed>   writes coral_tree_<shape>.npz (V y-up metres, foot at 0; F; N; C linear; live 0..1)"""
 import json, math, os, sys
 import numpy as np
 from scipy.sparse import coo_matrix
@@ -40,10 +40,10 @@ def crown(o, rng):
 def split(P, rng):      # the ends one branch feeds, in two groups side by side
     c = P - P.mean(0); u = np.linalg.svd(c[:, [0, 2]], full_matrices=False)[2][0]; s = c[:, [0, 2]] @ u; k = np.quantile(s, rng.uniform(.38, .62)); return s <= k
 
-def grow(o, rng):
-    E, pad_i, pad = crown(o, rng); lean = np.array([o["lean"][0], 0, o["lean"][1]]); fork = np.array([0, .33 * o["H"], 0]) + lean * .8; B = []      # B: branches (points, radius at both ends)
-    ang = np.arctan2(pad[:, 1] - fork[2], pad[:, 0] - fork[0]); order = np.argsort(ang); cut = np.linspace(0, len(pad), o["limbs"] + 1).round().astype(int); groups = [order[a:b] for a, b in zip(cut, cut[1:])]
-    size = lambda n: R_END * n ** (1 / PIPE); fingers = []
+SIZE = lambda n: R_END * n ** (1 / PIPE)
+
+def limbs(E, B, rng):      # -> branch(), which grows one limb from a point to all the ends it feeds, and the list of living ends it fills
+    fingers = []; size = SIZE
     def branch(p, t, idx, depth):
         """from p, going t: to the point where the ends `idx` part; -> nothing, fills B"""
         Q = E[idx]; n = len(idx); c = Q.mean(0); left = math.log2(n) if n > 1 else 0; f = 1 / (1 + .78 * left) if n > 1 else 1.0; q = p + (c - p) * f; run = np.hypot(c[0] - p[0], c[2] - p[2]); q[1] += (-.06 if depth == 0 else -.03) * run * (n > 2)      # limbs first go out, then up
@@ -54,6 +54,12 @@ def grow(o, rng):
         a = split(Q, rng)
         for g in (idx[a], idx[~a]):
             if len(g): branch(q, K.unit(t1 + .55 * K.unit(E[g].mean(0) - q)), g, depth + 1)
+    return branch, fingers
+
+def grow(o, rng):
+    E, pad_i, pad = crown(o, rng); lean = np.array([o["lean"][0], 0, o["lean"][1]]); fork = np.array([0, .33 * o["H"], 0]) + lean * .8; B = []      # B: branches (points, radius at both ends)
+    ang = np.arctan2(pad[:, 1] - fork[2], pad[:, 0] - fork[0]); order = np.argsort(ang); cut = np.linspace(0, len(pad), o["limbs"] + 1).round().astype(int); groups = [order[a:b] for a, b in zip(cut, cut[1:])]
+    branch, fingers = limbs(E, B, rng); size = SIZE
     n_all = len(E); feet = []; twist = rng.choice([-1, 1]) * rng.uniform(.7, 1.1)
     for j, g in enumerate(groups):
         idx = np.flatnonzero(np.isin(pad_i, g)); r = size(len(idx)); c = E[idx].mean(0); a1 = math.atan2(c[2] - fork[2], c[0] - fork[0]); ring = .55 * size(n_all); hj = fork[1] * rng.uniform(.88, 1.16); m = 26; s = np.linspace(0, 1, m); a = a1 - twist * (1 - s) ** 1.2
@@ -75,7 +81,7 @@ def bodies(V, F, least=.004):      # the tree and the mounds beside it; crumbs g
     n = len(V); lab = connected_components(coo_matrix((np.ones(len(F) * 2), (np.r_[F[:, 0], F[:, 1]], np.r_[F[:, 1], F[:, 2]])), shape=(n, n)), directed=False)[1]; c = np.bincount(lab); keep = (c >= least * c.max())[lab]; new = np.cumsum(keep) - 1; return V[keep], new[F[keep[F[:, 0]]]]
 
 def build(shape, h=.075):
-    o = SHAPES[shape] if shape in SHAPES else person(*map(float, shape.split(":")[1:3]), int(shape.split(":")[3])); rng = np.random.default_rng(o["seed"]); E, B, fingers, pad, fork, lean = grow(o, rng); F_ = []; tips = []
+    o = SHAPES[shape] if shape in SHAPES else GIANTS[shape][0] if shape in GIANTS else person(*map(float, shape.split(":")[1:3]), int(shape.split(":")[3])); rng = np.random.default_rng(o["seed"]); got = (GIANTS[shape][1] if shape in GIANTS else grow)(o, rng); E, B, fingers, pad, fork, lean = got[:6]; holes, homes = got[6:] if len(got) > 6 else ([], {}); F_ = []; tips = []
     for q, t in fingers:      # each living end: a few upright fingers, the middle one longest; at the rim they lean out
         out = np.array([q[0], 0, q[2]]) / o["R"]; up = K.unit(np.array([0, 1, 0]) + .42 * out * np.linalg.norm(out)); n = rng.integers(3, 5); a0 = rng.uniform(0, 6.28); T0 = K.unit(np.cross(up, [.3, .1, .9])); T1 = np.cross(up, T0)
         for k in range(n + 1):
@@ -87,18 +93,23 @@ def build(shape, h=.075):
         line(S, P, r, {-1: .55, -2: .45}.get(depth, max(.06, .30 * r[0])))
     fat = max(1., 1.25 * h / .118)      # a finger thinner than the grid would end in a spike
     for P, r in F_: line(S, P, r * fat, .06)
-    for _ in range(7 if o["R"] > 6 else 4):      # low mounds beside the foot, in families
+    for _ in range(o.get("mounds", 7 if o["R"] > 6 else 4)):      # low mounds beside the foot, in families
         a = rng.uniform(0, 6.28); d = rng.uniform(3.6, 5.6) * o["H"] / 15; w = rng.uniform(.6, 1.15) * o["H"] / 15
         for j in range(3): c = np.array([math.cos(a) * d, -.15 * w, math.sin(a) * d]) + rng.normal(0, .55 * w, 3) * [1, .1, 1]; S.cone(c, c + [0, .35 * w, 0], w * (1, .7, .5)[j], w * (.8, .6, .45)[j], .12)
+    for a, b, ra, rb in holes: S.cut(a, b, ra, rb, .5)
     V, F = S.mesh(); V, F = bodies(V, F); V, Wm = K.relax(V, F, 6); N = K.normals(V, F)
     if (V[F[:, 0]] * np.cross(V[F[:, 1]], V[F[:, 2]])).sum() < 0: F = F[:, ::-1]; N = K.normals(V, F)
     tips = np.array(tips); d = cKDTree(tips).query(V)[0]; new = np.exp(-(d / .30) ** 2); dE = cKDTree(E).query(V)[0]; live = np.clip(1.25 - dE / 3.2, 0, 1); high = np.clip(V[:, 1] / fork[1], 0, 1)
     deep, lv, tp = map(K.srgb, (DEEP, LIVE, TIP)); under = np.clip(.62 + .38 * N[:, 1], 0, 1); m = (np.clip(.30 * high + .70 * live, 0, 1) * under)[:, None]; C = deep * (1 - m) + lv * m; t = (new * .62)[:, None]; C = C * (1 - t) + tp * t
+    if homes.get("heart"):      # inside the hollow it is worn smooth and pale, so the light from above has something to fall on
+        c = np.array(homes["heart"]); w = np.clip(1.5 - np.hypot(V[:, 0] - c[0], V[:, 2] - c[2]) / 1.75, 0, 1) * np.clip(1.6 - V[:, 1] / 5.5, 0, 1); w = (np.clip(w * 1.6, 0, 1) * .75)[:, None]; C = C * (1 - w) + K.srgb("#f3b9c4") * w
     for _ in range(3): C = .5 * C + .5 * (Wm @ C)
     build.info = dict(ends=len(E), fingers=len(tips), branches=len(B), trunk=round(R_END * len(E) ** (1 / PIPE), 2), size=np.ptp(V, axis=0).round(1).tolist(), tris=len(F))
-    build.record = dict(shape=shape, **{k_: v for k_, v in o.items()}, branches=[[np.round(P[:: max(1, len(P) // 4)], 2).tolist(), round(float(r[0]), 3), round(float(r[-1]), 3), int(d_)] for P, r, d_ in B], fingers=[np.round(P, 2).tolist() + [round(float(r[0]), 3)] for P, r in F_])      # what it is grown from, as data
+    build.record = dict(shape=shape, **{k_: v for k_, v in o.items()}, homes=homes, branches=[[np.round(P[:: max(1, len(P) // 4)], 2).tolist(), round(float(r[0]), 3), round(float(r[-1]), 3), int(d_)] for P, r, d_ in B], fingers=[np.round(P, 2).tolist() + [round(float(r[0]), 3)] for P, r in F_])      # what it is grown from, as data
     return dict(V=V, F=F, N=N, C=C, live=live, new=new)
+
+from coral_giants import GIANTS
 
 if __name__ == "__main__":
     out = sys.argv[1]; os.makedirs(out, exist_ok=True)
-    for q in sys.argv[2:] or list(SHAPES): n, _, h = q.partition("@"); z = build(n, float(h or .075)); q = q.split(":")[0] + ("_" + h if h else ""); n = n.split(":")[0]; json.dump(build.record, open(os.path.join(out, "coral_tree_%s.json" % n), "w"), separators=(",", ":")); np.savez(os.path.join(out, "coral_tree_%s.npz" % q), **{k: v.astype("i4" if k == "F" else "f4") for k, v in z.items()}); print("TREE", q, build.info)
+    for q in sys.argv[2:] or list(SHAPES): n, _, h = q.partition("@"); z = build(n, float(h or .075)); q = n.split(":")[0] + ("_" + h if h else ""); n = n.split(":")[0]; json.dump(build.record, open(os.path.join(out, "coral_tree_%s.json" % n), "w"), separators=(",", ":")); np.savez(os.path.join(out, "coral_tree_%s.npz" % q), **{k: v.astype("i4" if k == "F" else "f4") for k, v in z.items()}); print("TREE", q, build.info)
