@@ -9,6 +9,7 @@ day the milestone was reached.
   or the floor map drew it. There it got the shade of whatever stood at that place in the eye's view: dark patches in the reflection that slide as she turns, and sand that throws back too little light where a rock stood in view.
   Full shade over the whole picture took 21 % off the mirror's light and 14 % off the floor map's; now nothing. In a plain view the difference is small (.2 % of the pixels by more than 3 of 255).
 - look/screen_ao.gdshaderinc 0.2.0: `eye_picture`, one place for every material: a camera whose picture has another size than the shade gets none. Test tests/test_eye_shade.gd (nightly; --fault = the mirror taken for the eye).
+- tests/test_sun_map.gd U2 was red on main at the edge of its limit: it read the one brightest column of a shaft with a flat top. It takes the middle of the shaft's brighter half now, against where the sun's ray passes: 5 cm apart.
 
 ## Slow gradients no longer come out in steps (23 Dec, "Perfect the lagoon water and light")
 - Found by the audit of the Unreal to Godot move: Unreal spreads the rounding to 8 bits over neighbouring pixels by default, Godot does not, and it had never been switched on. Measured on the game's own water (tools/look_box.gd): at
