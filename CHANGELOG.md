@@ -8,7 +8,8 @@ day the milestone was reached.
 - sandboxes/coral_trees: about 4,800 small corals on the trees' feet (assets/world/coral_trees/life.res, 27 corals out of the reef library; far ones rest); a young tree by the stump, `CoralForest.sapling(m)`.
 - All trees grown again: slimmer branch ends, fingers one after another along the branch (from one point they read as hands). Old wood dusky rose instead of flesh red. Night tips greener, held back close to the eye.
 - Fault found: the hall's bounce lamp (sky_share) lit the trees 2.6 times by day through the night's own light term in look/coral_tree.gdshader; now that term counts only at night.
-- New level water key "ev_top" (world_root.gd view_adapt): stops the eye gives up as it rises into bright water. look/seabed_surface.gdshader: `fluor_k`, 0 everywhere but here.
+- Finer branch ends, broad lilac and gold patches on old wood, truer shade ("fill" 1.2 with "film_ev" 2.3 instead of "fill" 3: advice of the water thread). Trees of this round: store folder coral_trees_r2.
+- New level water keys: "night_glow" (a deep blue night behind the trees instead of black) and "ev_top" (world_root.gd view_adapt): stops the eye gives up as it rises into bright water. look/seabed_surface.gdshader: `fluor_k`, 0 everywhere but here.
 - tools/blockout/level_stills.gd: "settle" frames and "tree" skin values per look.
 
 ## The garden lies towards the sun, and corals light themselves (23 Dec, "Perfect the lagoon water and light")
