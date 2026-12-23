@@ -410,6 +410,8 @@ func _ab_count(what: String) -> void:
 	for t in [["main", R.VIEWPORT_RENDER_INFO_TYPE_VISIBLE], ["shadow", R.VIEWPORT_RENDER_INFO_TYPE_SHADOW]]:
 		o[t[0] + "_tris"] = R.viewport_get_render_info(vp, t[1], R.VIEWPORT_RENDER_INFO_PRIMITIVES_IN_FRAME)
 		o[t[0] + "_draws"] = R.viewport_get_render_info(vp, t[1], R.VIEWPORT_RENDER_INFO_DRAW_CALLS_IN_FRAME)
+	for n in root.find_children("*", "SeaMirror", true, false) + root.find_children("*", "MoverShade", true, false):      # the second cameras: the mirror overhead, the soft shadows' map
+		o[String(n.name)] = R.viewport_get_render_info((n._vp if n is SeaMirror else n._vps[0]).get_viewport_rid(), R.VIEWPORT_RENDER_INFO_TYPE_VISIBLE, R.VIEWPORT_RENDER_INFO_PRIMITIVES_IN_FRAME)
 	print("AB ", views[vi][0], " ", what, " ", JSON.stringify(o))
 
 func _save(view: String, s: String) -> void:

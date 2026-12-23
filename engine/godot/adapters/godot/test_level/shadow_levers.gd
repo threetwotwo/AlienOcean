@@ -62,7 +62,9 @@ static func set_lever(lvl, n: String, on: bool) -> void:
 			for c in lvl._lagoon_parts("lagoon_dress"): ShadowCopy.set_light(c, on)
 		"game_steps": lvl.game.clock.paused = not on
 		"mirror": SeaMirror.SHOW = on
-		"mirror_light": SeaMirror.LIGHT = on; ReefCell.set_mirror(lvl, on)
+		"mirror_light": 
+			SeaMirror.LIGHT = on; ReefCell.set_mirror(lvl, on)
+			for g in lvl.find_children("*", "GrassField", true, false): g.set_mirror(on)
 		"fish_once":
 			for f in lvl.find_children("*", "FishSchool", true, false):
 				if f._shadow != null and f._shadow.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF: f._shadow.visible = not on

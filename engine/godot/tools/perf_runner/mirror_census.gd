@@ -22,8 +22,10 @@ func _part_times(st: Dictionary) -> void:
 	ShadowLevers.set_lever(lvl, "mirror_light", false); ShadowLevers.set_lever(lvl, "fish_once", false); await lever.call("as on 22 Dec")
 	ShadowLevers.set_lever(lvl, "fish_once", true); await lever.call("+ each fish once")
 	SeaMirror.LIGHT = true; await lever.call("+ fish, detail, 40 m")
-	ShadowLevers.set_lever(lvl, "mirror_light", true); await lever.call("+ corals (all of mirror_light)")
-	for px in [2.0, 3.0, 4.0]:
+	ReefCell.set_mirror(lvl, true); await lever.call("+ corals")
+	for g in lvl.find_children("*", "GrassField", true, false): g.set_mirror(true)
+	await lever.call("+ seagrass (all of mirror_light)")
+	for px in [2.0, 3.0]:
 		for far in [40.0, 25.0]: SeaMirror.LOD_PX = px; SeaMirror.FAR_M = far; await lever.call("detail %.0f px, %.0f m" % [px, far])
 	SeaMirror.LOD_PX = 3.0; SeaMirror.FAR_M = 40.0
 	var all: Dictionary = await count.call()
@@ -33,7 +35,7 @@ func _part_times(st: Dictionary) -> void:
 		PartGroups.show(gs[g], false); var o: Dictionary = await count.call(); PartGroups.show(gs[g], true)
 		rows.append([g, all.main_tris - o.main_tris, all.shadow_tris - o.shadow_tris, all.main_draws - o.main_draws])
 	rows.sort_custom(func(a, b): return a[1] + a[2] > b[1] + b[2])
-	for r in rows.slice(0, 40): print("  MPART %-46s camera %5d k, shadow %5d k, %d draws" % [r[0], r[1] / 1000, r[2] / 1000, r[3]])
+	for r in rows.slice(0, 22): print("  MPART %-46s camera %5d k, shadow %5d k, %d draws" % [r[0], r[1] / 1000, r[2] / 1000, r[3]])
 
 func _shade_tris() -> String:
 	var ms := root.find_children("*", "MoverShade", true, false)

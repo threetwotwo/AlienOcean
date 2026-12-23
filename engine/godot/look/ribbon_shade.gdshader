@@ -14,6 +14,6 @@ instance uniform float share = 1.0;   // of its leaves, how many this square sti
 void vertex() {
 	mat4 mm = MODEL_MATRIX; mm[0].x *= pow(share, -0.75);
 	if ((CAMERA_VISIBLE_LAYERS & 1u) != 0u) { VERTEX = MODEL_MATRIX[3].xyz; }   // a camera of the world (floor map, mirror): not for it, as the map's own pass
-	else VERTEX = ribbon_leaf(mm, COLOR, INSTANCE_CUSTOM.x, ribbon_h(MODEL_MATRIX, UV, UV2), UV.x * 2.0 - 1.0, UV2.x, CAMERA_POSITION_WORLD, PROJECTION_MATRIX, VIEWPORT_SIZE.y, TIME).p + INV_VIEW_MATRIX[2].xyz * scatter_up;
+	else VERTEX = ribbon_leaf(mm, COLOR, INSTANCE_CUSTOM.x, ribbon_h(MODEL_MATRIX, UV, UV2), UV.x * 2.0 - 1.0, UV2.x, CAMERA_POSITION_WORLD, PROJECTION_MATRIX, VIEWPORT_SIZE.y, TIME, false).p + INV_VIEW_MATRIX[2].xyz * scatter_up;
 }
 void fragment() { ALBEDO = vec3(0.0); }

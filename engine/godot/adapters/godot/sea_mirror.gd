@@ -22,7 +22,7 @@ static var ON := OS.get_environment("AO_MIRROR_PLANAR") != "0"
 static var EVERY := maxi(int(OS.get_environment("AO_MIRROR_EVERY")), 1) if OS.get_environment("AO_MIRROR_EVERY") != "" else 2
 ## The image is a quarter of the screen each way and the ripples break it up, so it needs far less than the eye's view (Mac, 23 Dec 2026: it drew 2.4 M
 ## triangles into 0.3 M pixels, some 15 ms of the key view's 72). LIGHT: meshes may be off by LOD_PX of the image's own pixels, the reef's corals come
-## two levels coarser (ReefCell.MIRROR_DOWN), the fish on their last level (SchoolNode._maps), and nothing is drawn beyond FAR_M, where the water hides it. AO_MIRROR_LIGHT=0 = as on 22 Dec.
+## two levels coarser (ReefCell.MIRROR_DOWN), the fish simpler still (SchoolNode._maps), the seagrass thinned as if twice as far off (GrassField.set_mirror), and nothing is drawn beyond FAR_M, where the water hides it. AO_MIRROR_LIGHT=0 = as on 22 Dec.
 static var LIGHT := OS.get_environment("AO_MIRROR_LIGHT") != "0"
 static var LOD_PX := 3.0
 static var FAR_M := 40.0
@@ -58,7 +58,7 @@ func _init(fm: SeaFloorMap = null) -> void:
 	_cam.compositor = Compositor.new(); _cam.compositor.compositor_effects = [_fx]
 	# what moves is in it: the girl, the fish. Not in it: the sea itself, the captures' own passes, her eye's things
 	_cam.cull_mask = 0xFFFFF & ~(1 << (SeaFloorMap.SEA_LAYER - 1)) & ~(1 << (SeaFloorMap.PASS_LAYER - 1)) & ~(1 << (SeaFloorMap.EYE_LAYER - 1)) & ~(1 << (SUN_LAYER - 1)) \
-		& ~(1 << (SeaFloorMap.FINE_MOVER_LAYER - 1)) & ~(1 << (MoverShade.SHADE_LAYER - 1)) | (1 << (MIRROR_LAYER - 1))      # nor the finer fish and the leaves that only the shade map needs
+		& ~(1 << (SeaFloorMap.FINE_MOVER_LAYER - 1)) & ~(1 << (SeaFloorMap.FINE_PLANT_LAYER - 1)) & ~(1 << (MoverShade.SHADE_LAYER - 1)) | (1 << (MIRROR_LAYER - 1))      # nor the finer fish and the leaves that only the shade map needs
 	_vp.add_child(_cam); add_child(_vp)
 
 func _ready() -> void:
