@@ -20,7 +20,7 @@ func _initialize() -> void:
 	print("RES ", JSON.stringify(r)); quit()
 
 func _run(rec: Dictionary) -> Dictionary:
-	var par := Node3D.new(); root.add_child(par); var out := Level.build(par, rec, 2.4); var P = out.plugs.filter(func(n): return n.get("species") == "days")[0]; var L = P.L; var S := Services.new()
+	var par := Node3D.new(); root.add_child(par); var out := Level.build(par, rec, 2.4); var P = out.plugs.filter(func(n): return n.get("species") == "days")[0]; var L = P.L; var LN = out.plugs.filter(func(n): return n.get("comers") != null)[0]; var S := Services.new()
 	var g = L.get_animal("grouper"); var m = L.get_animal("moray"); var dt: float = 1.0 / o.hz; var her := Vector3(0, 1e6, 0); var hv := 0.0; var rows: Array = []; var worst := {"ground": 0.0, "solid": 0.0, "acc": 0.0}; var v0 := Vector3.ZERO; var us := 0; var ul := 0
 	var start: Vector3 = Level.world([-14, -2.6, -7], 2.4) if o.who != "none" else her; her = start; var n := int(o.secs / dt); var who0 := {"home": P.days.who.grouper.home if o.unsafe < 1.0 else "hole_before", "her": P.days.who.grouper.her, "day": P.days.day(), "hour": P.days.t}
 	for i in n:
@@ -30,7 +30,9 @@ func _run(rec: Dictionary) -> Dictionary:
 			if g.state == "point" and g.partner == L: goal = g.at.c + Vector3.UP * (float(g.at.h) + 0.8) + (her - g.at.c).normalized() * 1.2
 			hv = minf(0.9, goal.distance_to(her) * 0.7); her += (goal - her).normalized() * hv * dt
 		elif o.who == "rush": hv = 3.4; her += (g.body.pos - her).normalized() * minf(hv * dt, maxf(0.0, g.body.pos.distance_to(her) - 0.8))
-		L.stage.eye = her; L.stage.look = (g.body.pos - her).normalized(); var u := Time.get_ticks_usec(); L.step(dt, her, hv); ul += Time.get_ticks_usec() - u; u = Time.get_ticks_usec(); P.plug_tick(dt, S); us += Time.get_ticks_usec() - u
+		L.stage.eye = her; L.stage.look = (g.body.pos - her).normalized(); L.station_taken = LN.big_guest() != null
+		for id in P.big: P.big[id].brain.step(dt, her, hv)
+		var u := Time.get_ticks_usec(); L.step(dt, her, hv); ul += Time.get_ticks_usec() - u; u = Time.get_ticks_usec(); P.plug_tick(dt, S); us += Time.get_ticks_usec() - u
 		var th: Array = L.threats()
 		if i % 2 == 0:
 			for h in L.heads: h.colony.threats = th.filter(func(q): return h.colony.middle.distance_to(q.pos) < float(q.reach) * 1.3 + h.colony.spread + 1.0); h.colony.step(dt * 2, her, hv)
