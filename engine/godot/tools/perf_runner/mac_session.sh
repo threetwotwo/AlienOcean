@@ -17,7 +17,7 @@
 #   empty      (only when named; third session) the key view with nothing of the world drawn: which part of the fixed price costs what
 #   grain      (only when named; third session) the heaviest parts at coarser mesh levels, the picture without any shading (is it the triangles smaller than a pixel?), and each material drawn plain grey
 #   cuts       (only when named; third session) what the cuts of 23 Dec bring: the sand's baked ripples, its small programs, the sun's light once a picture, the
-#              depth pre-pass without materials, simple far fish, coarser sand; and the water's veil. On Vulkan, so each drawing pass has its own GPU time
+#              depth pre-pass without materials, simple far fish, coarser sand, the water in smaller programs; and what the water's veil costs. On Vulkan, so each drawing pass has its own GPU time
 #   modes      (only when named; third session) other enlargers and picture sizes beside today's FSR 1 + TAA at 0.42: time and a picture of each
 # Usage: GODOT=.../Godot.app/Contents/MacOS/Godot tools/perf_runner/mac_session.sh OUT [step ...]     GARDEN=dir with the garden's files
 #   DRY=1 only says what would run; WINDOWED=1 (rehearsal in the cloud) small windows, two views, short timings
@@ -45,7 +45,7 @@ shade() { AO_PRESET=quality OUT="$D" bash tools/perf_runner/run_perf.sh --statio
 sea() { AO_PRESET=quality OUT="$D" bash tools/perf_runner/run_perf.sh --stations $ST --only ${O2:-keyframe_view,open_ocean_level} --ab-rounds 3 "${T[@]}" --toggles sea_flat,sea_no_slope,sea_no_above,sea_no_foam,sea_no_shafts,sea_own_shafts,sea_no_image,sea_one_facet; }
 empty() { AO_PRESET=quality OUT="$D" bash tools/perf_runner/run_perf.sh --stations $ST --only key_empty --ab-rounds 3 "${T[@]}" --scales 0.21 --toggles mirror,god_rays,bloom,taa,cortao,caustics,shadows,game_steps,eye_veil,eye_effects,shade_map,sea_steps,schools,grass; }
 grain() { AO_PRESET=quality OUT="$D" bash tools/perf_runner/run_perf.sh --stations $ST --only $O3 --ab-rounds $R5 "${T[@]}" --part-coarser $((NP > 10 ? 10 : NP)) --toggles overdraw,light_only,eye_reef_coarse,caustics,plain_ground,plain_rock,plain_seabed,plain_fish,plain_grass; }
-cuts() { AO_PRESET=quality OUT="$D" DRIVER=${DRIVER-vulkan} bash tools/perf_runner/run_perf.sh --stations $ST --only $O3 --ab-rounds 3 "${T[@]}" --toggles sand_bake,ground_split,sun_once,ao_own_normal,fish_far,sand_coarse,eye_veil; }
+cuts() { AO_PRESET=quality OUT="$D" DRIVER=${DRIVER-vulkan} bash tools/perf_runner/run_perf.sh --stations $ST --only $O3 --ab-rounds 3 "${T[@]}" --toggles sand_bake,ground_split,sun_once,ao_own_normal,fish_far,sand_coarse,water_small,eye_veil; }
 modes() { AO_PRESET=quality OUT="$D" bash tools/perf_runner/run_perf.sh --stations $ST --only $O3 --no-toggles "${T[@]}" --modes $MODES; }
 passes() { AO_PRESET=quality OUT="$D" DRIVER=vulkan bash tools/perf_runner/run_perf.sh --stations $ST --no-toggles --only start,keyframe_view,garden_close,open_ocean_level "${T[@]}"; }
 garden() {

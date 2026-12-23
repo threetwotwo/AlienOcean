@@ -22,6 +22,8 @@
 ##   fish_far          fish shorter than 45 and 24 pixels on screen drawn as simple ones of about 250 and 109 triangles (off = never fewer than 694)
 ##   sun_once          the light net, the bright places and the movers' shade worked out once a pixel before anything is lit (off = in every material, for every triangle)
 ##   ao_own_normal     the ambient occlusion's normals from the depth alone, so Godot's depth pre-pass draws depth and nothing else (off = every material's fragment() runs there too)
+##   water_small       (default off; a question for the bench) the water's veil and the sea from below in smaller programs: without what play never uses (the film lens,
+##                     the full size shafts, the sea's profiling switches). The same picture; does a program with less in it run faster on the Mac?
 ##   overdraw          (default off; a question for the bench) the picture as Godot's overdraw view: every thing's triangles, none of its shading
 ##   light_only        (default off; the same question) Godot's lighting view: every thing in one plain white material under the same sun and shadows
 ##   eye_reef_coarse   (default off; a question for the bench) the eye too sees every coral two levels coarser: are the many small triangles what costs?
@@ -43,7 +45,7 @@
 ##                  own default material, so compare against plain_ground for the geometry cost)
 extends RefCounted
 
-const NAMES := ["sand_bake", "ground_split", "sand_coarse", "reef_shadow_copy", "rock_shadow_copy", "shadow_copy_light", "game_steps", "mirror", "mirror_light", "mirror_sand", "fish_once", "eye_reef_coarse", "eye_fish_coarse", "motes", "motes_quads", "snow_far", "world_seen", "eye_veil", "eye_effects", "shade_map", "sea_steps", "fish_far", "sun_once", "ao_own_normal", "overdraw", "light_only", "sea_cull", "lod_by_render", "reef_fine_pick", "sand_levels", "grass_tiers", "nocast_reef", "nocast_floor", "nocast_dress", "proxy_cast", "sun_2split", "sun_40m", "sdfgi_3casc", "terrain_floor"]
+const NAMES := ["water_small", "sand_bake", "ground_split", "sand_coarse", "reef_shadow_copy", "rock_shadow_copy", "shadow_copy_light", "game_steps", "mirror", "mirror_light", "mirror_sand", "fish_once", "eye_reef_coarse", "eye_fish_coarse", "motes", "motes_quads", "snow_far", "world_seen", "eye_veil", "eye_effects", "shade_map", "sea_steps", "fish_far", "sun_once", "ao_own_normal", "overdraw", "light_only", "sea_cull", "lod_by_render", "reef_fine_pick", "sand_levels", "grass_tiers", "nocast_reef", "nocast_floor", "nocast_dress", "proxy_cast", "sun_2split", "sun_40m", "sdfgi_3casc", "terrain_floor"]
 const SEA := {"sea_flat": 1, "sea_no_slope": 4, "sea_no_above": 8, "sea_no_foam": 16, "sea_no_shafts": 2048, "sea_own_shafts": 16384, "sea_no_image": 4096, "sea_one_facet": 8192}
 static var _on := {}
 static var _terrain: Node3D = null
@@ -64,6 +66,21 @@ static func is_on(n: String) -> bool:
 	if n == "sun_once": return SunScreenEffect.ON
 	if n == "ao_own_normal": return _on.get(n, CortaoEffect.OWN_NORMAL)
 	return _on.get(n, n in ["reef_shadow_copy", "sand_bake", "sand_levels", "grass_tiers", "game_steps", "fish_once", "motes", "snow_far", "world_seen", "eye_veil", "eye_effects", "shade_map", "sea_steps"] or (n in ["rock_shadow_copy", "shadow_copy_light"] and ShadowCopy.on) or (n == "sea_cull" and SeaSurface.cull_out) or (n == "lod_by_render" and TestLevel.lod_by_render) or (n == "reef_fine_pick" and ReefCell.fine_pick))   # today's defaults
+
+static var _whole := {}      # water_small: material -> the program it came with
+static func _small_water(wr, on: bool) -> void:
+	if not on:
+		for m in _whole: m.shader = _whole[m]
+		_whole = {}; return
+	for m: ShaderMaterial in [wr.under_mat, wr._surface.under_mat if wr._surface else null]:
+		if m != null and m.shader.resource_path.get_file() in ["underwater_view.gdshader", "sea_under.gdshader"] and not _whole.has(m): _whole[m] = m.shader; m.shader = small_water(m.shader)
+
+static func small_water(s: Shader) -> Shader:
+	var code := s.code
+	for q in [["sea_waves", "global uniform int sea_prof;", "const int sea_prof = 0;"], ["god_rays", "	return god_rays(cam, dir, L, frag, frame8);", "	return vec3(0.0);"]]:
+		var inc := '#include "res://look/%s.gdshaderinc"' % q[0]; var t := FileAccess.get_file_as_string("res://look/%s.gdshaderinc" % q[0])
+		assert(code.contains(inc) and t.contains(q[1]), "water_small: %s has changed" % q[0]); code = code.replace(inc, t.replace(q[1], q[2]))
+	var o := Shader.new(); o.code = code.replace("if (lens_open > 0.0 &&", "if (false &&").replace("god_k > 1.5", "false").replace("god_k < 1.5", "true"); return o
 
 static func _part_nodes(lvl, part: String) -> Array:
 	var out := []
@@ -135,6 +152,7 @@ static func set_lever(lvl, n: String, on: bool) -> void:
 			for c: ReefCell in lvl.reef_cells: c.pick_now(c._last_eye, c._view())
 		"sand_levels":
 			for g: GeometryInstance3D in _part_nodes(lvl, "lagoon_floor"): g.lod_bias = 1.0 if on else 1000.0
+		"water_small": _small_water(lvl.game.world_root, on)
 		"sand_bake":
 			lvl.game.set_sand_bake(on)
 			if lvl.game.sand_split: GroundSplit.ON = on and is_on("ground_split"); lvl.game.sand_split.same(); lvl.game.sand_split.pick()      # (the split sand lives on the bake)
