@@ -53,7 +53,7 @@ func _init() -> void:
 	mesh_instance.layers = 1 << (SeaFloorMap.SEA_LAYER - 1)   # never in the floor map's captures
 	add_child(mesh_instance)
 	floor_map = SeaFloorMap.new(); add_child(floor_map)
-	if SeaMirror.ON: mirror = SeaMirror.new(floor_map); add_child(mirror)   # lever AO_MIRROR_PLANAR=1: the underside's mirror as a planar reflection
+	if SeaMirror.ON: mirror = SeaMirror.new(floor_map); add_child(mirror)   # AO_MIRROR_PLANAR: the underside mirrors what a camera at the eye mirrored in the level sees
 	# the tank's spray and spume off the breaking crests (SeaSpray: the sprite kit; drawn after the sea's top side)
 	add_child(SeaSpray.new())
 

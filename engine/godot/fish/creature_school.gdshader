@@ -393,6 +393,7 @@ void vertex() {
 }
 
 void fragment() {
+	MIRROR_CLIP(cl_wpos)   // the mirror's camera: nothing above the still level
 	vec4 col = albedo;
 	// a turned eyeball: the pupil slides on its disc, the iris narrows on the side it looks to, the rim stays in its socket
 	vec2 uv = UV; if (eye_gaze > 0.0) uv -= cl_gaze * vec2(1.0, -1.0) * (1.0 - smoothstep(0.34, 0.46, length(UV - 0.5)));

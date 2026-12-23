@@ -23,8 +23,9 @@ if CORTAO_FAULT_GHOST=1 $X "$G" --path . --rendering-driver vulkan --script res:
 if CORTAO_FAULT_EDGE=1 $X "$G" --path . --rendering-driver vulkan --script res://tools/cortao_check.gd -- "$OUT" --fault edge >/dev/null 2>&1; then echo "CORTAO PLANTED FAULT edge NOT CAUGHT"; rc=1; else echo "CORTAO planted fault edge caught"; fi
 "$G" --headless --path . --script res://tests/test_screen_ao_gate.gd 2>&1 | grep -E "^(PASS|FAIL)|GATE" || true
 "$G" --headless --path . --script res://tests/test_screen_ao_gate.gd >/dev/null 2>&1 || rc=1
-if "$G" --headless --path . --script res://tests/test_screen_ao_gate.gd -- --fault noinc >/dev/null 2>&1; then echo "SCREEN AO GATE PLANTED FAULT noinc NOT CAUGHT"; rc=1; else echo "screen AO gate planted fault noinc caught"; fi
-if "$G" --headless --path . --script res://tests/test_screen_ao_gate.gd -- --fault nodepth >/dev/null 2>&1; then echo "SCREEN AO GATE PLANTED FAULT nodepth NOT CAUGHT"; rc=1; else echo "screen AO gate planted fault nodepth caught"; fi
+for f in noinc nodepth fixed comment; do      # caught = the gate names the planted shader (a red gate alone would also exit 1)
+  if "$G" --headless --path . --script res://tests/test_screen_ao_gate.gd -- --fault $f 2>/dev/null | grep -q "FAIL G1.*<planted"; then echo "screen AO gate planted fault $f caught"; else echo "SCREEN AO GATE PLANTED FAULT $f NOT CAUGHT"; rc=1; fi
+done
 echo "-- cortao full res (CORTAO_HALF=0)"
 CORTAO_HALF=0 $X "$G" --path . --rendering-driver vulkan --script res://tools/cortao_check.gd -- "$OUT" 2>&1 | grep -E "^(PASS|FAIL)|CORTAO_CHECK" || true
 CORTAO_HALF=0 $X "$G" --path . --rendering-driver vulkan --script res://tools/cortao_check.gd -- "$OUT" >/dev/null 2>&1 || rc=1

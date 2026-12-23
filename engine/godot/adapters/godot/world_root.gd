@@ -734,6 +734,7 @@ func make_surface(_size_m := 160.0) -> Node3D:
 	## rings, seen from above and below. Its level is water_y (the tide); nothing to place or stream.
 	SeaFloorMap.UNDER_ON = REEF_LIGHT
 	var s := SeaSurface.new()
+	if s.mirror: s.mirror.set_sun(light)
 	if REEF_LIGHT: set_reef_light(true)   # only a world with a sea and its floor map: the aquarium, turnarounds and bare tests keep SDFGI
 	s.fft.set_params(sea_params())
 	water.waves = s.fft            # water.water_y(x, z) follows the drawn crests
