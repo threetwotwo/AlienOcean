@@ -393,7 +393,7 @@ const vec3 WHO_ROSE = vec3(1.02, 0.80, 0.80), WHO_BRUISE = vec3(0.80, 0.80, 0.93
 // skin paler than both the ground and the mark lies half way between them by its colour alone: a white chin between yellow and blue was read as half a stripe,
 // and a blue smear grew on it (23 Dec). How far a colour lies on the bright side of the line from ground to mark, squared
 const float WHO_PALE = 14.0;
-const float WHO_DRAW = 3.0;      // DEFAULT: how far a whole step of w draws the map along, where the mark's edge is sharpest (x half the mark's half width). At 4 the map folds over itself beside a narrow mark
+const float WHO_DRAW = 2.5;      // DEFAULT: how far a whole step of w draws the map along, where the mark's edge is sharpest (x half the mark's half width). Nothing is drawn out more than about 1.7 x; at 6 the map folds over itself
 float who_pale(vec3 off) { float l = max(dot(off, vec3(0.57735)), 0.0); return l * l; }
 vec3 who_wave(vec3 p) {      // a slow endless field, -1 .. 1 an axis, no two places alike
 	return vec3(sin(p.x * 2.1 + 1.7 * sin(p.y * 1.3 + p.z)), sin(p.y * 2.3 + 1.6 * sin(p.z * 1.1 + p.x * 1.4)), sin(p.z * 1.9 + 1.8 * sin(p.x * 1.2 + p.y * 0.9)));
@@ -477,12 +477,12 @@ void fragment() {
 	// a turned eyeball: the pupil slides on its disc, the iris narrows on the side it looks to, the rim stays in its socket
 	bool own = who_on > 0.5 && who_coat > 0.5; vec3 rest = vec3(cl_pn.w, cl_wn.w, cl_side.w);
 	vec2 uv = UV; if (own && who_uv.x != 0.0 && cl_small < 1.0) uv += (1.0 - cl_small) * who_uv * who_bend * who_wave(vec3(rest.xy * 3.1, sign(rest.z) * 2.0) + cl_gaze.w).xy * smoothstep(0.30, 0.44, 0.5 - rest.x) * smoothstep(0.93, 0.84, 0.5 - rest.x);
-	// ... and its marks wider here, thinner there. The map read about half a mark wide says how far a pixel is from the mark's edge and which way the mark lies; the map is
+	// ... and its marks wider here, thinner there. The map read about a mark wide says how far a pixel is from the mark's edge and which way the mark lies; the map is
 	// drawn out or in along that way, so the edge moves with all that belongs to it: its dark outline, its scales, its gloss. (Before, the pixels in the strip between the old
 	// edge and the new one were recoloured: a dark outline there turned teal beside a clownfish's white band, blue beside a snapper's stripe, 23 Dec)
 	vec3 own_way = who_mark - who_ground; float own_ww = own ? dot(own_way, own_way) : 0.0, own_kb = 0.0, own_sure = 1.0;
 	if (own_ww > 1e-5 && who_half > 0.0 && who_uv.x != 0.0 && cl_small < 1.0) {
-		vec2 sz = vec2(textureSize(albedo_tex, 0)); float lod = log2(max(who_half * abs(who_uv.x) * sz.x, 1.0)); vec2 h = 0.5 * exp2(lod) / sz;
+		vec2 sz = vec2(textureSize(albedo_tex, 0)); float lod = log2(max(2.0 * who_half * abs(who_uv.x) * sz.x, 1.0)); vec2 h = 0.5 * exp2(lod) / sz;
 		vec3 a = textureLod(albedo_tex, uv + h, lod).rgb, b = textureLod(albedo_tex, uv - h, lod).rgb, c = textureLod(albedo_tex, uv + h * vec2(1.0, -1.0), lod).rgb, e = textureLod(albedo_tex, uv + h * vec2(-1.0, 1.0), lod).rgb;
 		vec3 m = 0.25 * (a + b + c + e) - who_ground; own_kb = dot(m, own_way) / own_ww; vec3 offm = m - own_kb * own_way; own_sure = exp(-5.0 * dot(offm, offm) / own_ww - WHO_PALE * who_pale(offm) / own_ww);
 		vec2 to_mark = 0.5 * vec2(dot(a + c - b - e, own_way), dot(a + e - b - c, own_way)) / own_ww;      // how much more of a mark one step h further along the map
