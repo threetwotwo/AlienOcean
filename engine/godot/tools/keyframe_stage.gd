@@ -33,7 +33,9 @@ func _place(what: String) -> void:
 	for f in _env("SWAP").split(",", false): swaps.merge(JSON.parse_string(FileAccess.get_file_as_string(f)))
 	lift = wr.water.level - float(scene.water.depth_m)
 	wr.floor_y = lift   # or the surface overhead takes this floor for the open sea's and fades to one flat blue
-	SunMap.set_level({"base": 1.0, "waves": 0.0}, Transform3D.IDENTITY, self)   # no gathered patches: under a clear sky they read as clouds (Gary 22 Dec 22:08Z)
+	# LIGHT=garden_keyframe: the light a level's manifest gives (world_dress/<name>.json: "light", "sun", "water"), as the game sets it; else the levers' own
+	if _env("LIGHT") != "": WorldRoot.set_light(JSON.parse_string(FileAccess.get_file_as_string("res://world_dress/%s.json" % _env("LIGHT"))), Transform3D(Basis.IDENTITY, Vector3(0.0, lift, 0.0)), self)
+	else: SunMap.set_level({"base": 1.0, "waves": 0.0}, Transform3D.IDENTITY, self)   # no gathered patches: under a clear sky they read as clouds (Gary 22 Dec 22:08Z)
 	var c: Dictionary = scene.camera; var ax: Array = c.axes_columns_right_up_back; var from := g(c.position)
 	view = [from, from - Vector3(ax[0][2], ax[2][2], -ax[1][2]), rad_to_deg(2.0 * atan(float(c.tan_half_height)))]
 	var t: Array = scene.sun.to_sun_in_water; _sun(Vector3(t[0], t[2], -t[1]).normalized())
@@ -221,6 +223,7 @@ func _build(h: Node3D) -> void:
 
 func _say() -> void:
 	## what the light and the water are at this depth, for the log
+	print("STAGE sky light %s, sun %s, sun's tint %s, bounce %s, balance %s" % [wr.sky_hue(0.0), wr.light.light_color, wr.lit_tint(), wr.bounce_tint(), WorldRoot.UNDER_WHITE.get(wr.place, Vector3.ONE)])
 	var o := wr._water_optics(); print("STAGE eye %.1f m down: sunny %.2f, lagoon %.2f, exposure %.4f (%.2f stops of art), a %s b %s" % [wr.water.level - cam.global_position.y, wr._sunny, wr.lagoon_share(wr.water.level), wr.exposure, wr.under_exposure_art, o.a, o.b])
 	print("STAGE frame: %.1f M triangles in all passes, %d draws" % [RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME) / 1e6, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)])
 
