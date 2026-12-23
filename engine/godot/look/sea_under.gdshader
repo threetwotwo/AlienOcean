@@ -382,7 +382,7 @@ void fragment() {
 		vec3 glow = w_glow(d, z0, L);
 		if (kd > 0.0) glow = mix(glow, w_deep_o(d, z0, L, ocean), kd);
 		glow *= w_silt_glow(L);   // the silt is the lagoon's: far from it its share is 0
-		vec3 god = sea_god.x > 0.5 && (sea_prof & 2048) == 0 ? god_rays(eye, d, L, FRAGCOORD.xy, sea_god.y) : vec3(0.0);   // profiling 2048: no light shafts before the surface
+		vec3 god = sea_god.x > 0.5 && (sea_prof & 2048) == 0 ? ((sea_prof & 16384) == 0 ? god_rays_auto(eye, d, L, FRAGCOORD.xy, sea_god.y) : god_rays(eye, d, L, FRAGCOORD.xy, sea_god.y)) : vec3(0.0);   // from the half size picture, as the water beside it (23 Dec; until then its 20 steps were walked again for every pixel here, and without the reef's shade in them). Profiling 2048: no shafts, 16384: per pixel as before
 		god = max(god, -GOD_GAP_GLOW * glow);   // god_rays 0.4.0: a gap only dims the water's own light that is there
 		// (look thread, Gary 5 Dec "the hard halo when looking up at 250 m"): the window's sharp image (the sun, the window's rim)
 		// is the unscattered share of the light; through tens of metres of water many small forward scatterings smear it into

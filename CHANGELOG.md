@@ -4,6 +4,21 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## The garden's water is a purer, deeper blue under a warmer sun (23 Dec, "Perfect the lagoon water and light")
+- Blind round 12 (both judges for Godot) asked for "clear blue" in place of green teal and "a warmer key". Measured beside the locked picture: our open water had the right hue but was 4 to 8 L* too light. Root: "glow" 2.0 let the water glow twice as strongly as it does.
+- world_dress/light/sunny_garden.json: "glow" 2.0 -> 1.4 (open water L* 56 -> 53, the fish stand out more), "cdom" .0265 -> .018 (clearer water, so purer blue), and because of that "film_blue" 1.09 -> 1.03: sand and sun turn warmer in the same move. "fill" .6 -> .7: a little more sky in the shade of the left reef.
+- Found as before by mixing the light of four drawn pictures offline; the finished picture came out at the numbers of the mix.
+
+## The sea's underside reads the light shafts the water already has (23 Dec, "Perfect the lagoon water and light")
+- On the Mac the shafts cost 7.0 ms of the garden's key view, their half size picture only 1 of them. Root: look/sea_under.gdshader still walked its own twenty steps for every pixel of the surface, though the water beside it has read them from the half size picture since 28 Nov. Now both read the same one (`god_rays_auto`). AO_SEA_PROF 16384 = as before, for timing.
+- Seen with it: the reef's shade now lies in the shafts before the surface too, and a darker seam between surface and water on the horizon is gone (the two had worked out different shafts).
+- The half size picture's rays end at the still level, so none of its steps is spent in the air. Its readers weigh their neighbours by how alike the paths are (a few per cent count fully, as the note always said; until now only the nearest row did), so far water no longer shows the march's own pattern as fine level lines (tools/look_box.gd, under the arch: .72 of 255 without this, .45 per pixel, .04 now).
+- Test tests/test_sea_shafts.gd (S1 the same shafts as per pixel, S2 no level lines).
+
+## The look check's pictures follow the true view from the air (23 Dec, "Perfect the lagoon water and light")
+- Seven new reference pictures (LC1) after PR 518: turquoise sand instead of grey green, each rock and tuft of grass drawn once, the fish school whole instead of in pieces, the girl's body seen through the water. Before and after: project files plans/look_refs/view_from_air/.
+- LC2 (fish stand out from the water): its marker fish were still drawn at their straight place, beside the fish they stand for. tools/school_film.gd now bends them as the fish are. Seen truly the school is flatter and stands over turquoise: 21.8, 60 % dissolved 9.0, so the limit goes from 22.5 to 15.4, midway as each time before.
+
 ## No upright stripes along the picture's bottom with the lens just over the water (23 Dec, "Perfect the lagoon water and light")
 - The look check's own waterline view (lens 28 cm over the lagoon) showed them: the lowest 30 rows were the picture's last row, drawn out. Root: near the edge a ripple bends the ray to a spot outside the picture, which no picture holds, and the look-up was cut off there. Now the bend eases off toward the edge (at most .6 of the room left up to it), so the strip shows its own water's floor (look/sea_top.gdshader 0.12.1). Away from the edges nothing changes.
 - Test tests/test_sea_view.gd V7: columns of 240 that end in a stripe, mean of 14 moments: 47 before, 5 now, limit 15.
