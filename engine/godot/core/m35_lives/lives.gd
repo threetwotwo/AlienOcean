@@ -289,7 +289,9 @@ func _grouper(a, dt: float) -> void:
 			var busy: bool = station_taken
 			goal = station + _flat(b.pos - station).normalized() * 3.3 + Vector3.UP * 0.2 if busy else station; v = a.p.cruise; face = station - b.pos
 			if not busy and b.pos.distance_to(station) < 0.45: _go(a, "cleaned"); a.wait = float(a.p.clean_s) * rng.randf_range(0.8, 1.2); _say(a, "is cleaned by", "cleaner"); _jolt = rng.randf_range(0.35, 1.3) * a.wait
-			elif a.t > 70.0: a.want.itch = 0.3; _go(a, "roam")
+			elif a.t > (70.0 if busy else 110.0):      # so long it waits for a bigger guest
+				if busy: _say(a, "gives up its turn", "cleaner")
+				a.want.itch = 0.3; _go(a, "roam")
 		"cleaned":
 			goal = station; face = Vector3(1, 0, 0); gape = 0.75 + 0.15 * sin(t * 0.9); fin = 1.0; pale = 1.0; nose = 0.30; a.doing = "being cleaned"; v = 0.2
 			if a.t > _jolt and a.t < _jolt + 0.5:                                  # a cleaner that takes a bite of skin: the guest starts, and the cleaner is sent off

@@ -45,7 +45,7 @@ varying vec3 v_fr;      // the water's fill here (look/reef_light.gdshaderinc), 
 
 void vertex() {
 	h01 = ribbon_h(MODEL_MATRIX, UV, UV2); u11 = UV.x * 2.0 - 1.0; age = INSTANCE_CUSTOM.y; tone = INSTANCE_CUSTOM.w;
-	Leaf f = ribbon_leaf(MODEL_MATRIX, COLOR, INSTANCE_CUSTOM.x, h01, u11, UV2.x, CAMERA_POSITION_WORLD, PROJECTION_MATRIX, VIEWPORT_SIZE.y, TIME);
+	Leaf f = ribbon_leaf(MODEL_MATRIX, COLOR, INSTANCE_CUSTOM.x, h01, u11, UV2.x, CAMERA_POSITION_WORLD, PROJECTION_MATRIX, VIEWPORT_SIZE.y, TIME, (CAMERA_VISIBLE_LAYERS & (1u << 19u)) != 0u);
 	far_ = PROJECTION_MATRIX[3][3] > 0.5 ? 0.0 : smoothstep(3.5, 11.0, distance(MODEL_MATRIX[3].xyz, CAMERA_POSITION_WORLD));
 	float up = f.y / max(INSTANCE_CUSTOM.z, 0.1);
 	open_ = exp(-canopy_k * (1.0 - 0.35 * far_) * max(1.0 - up, 0.0));     // a far leaf stands for eight, of which the eye meets the sunlit ones first
