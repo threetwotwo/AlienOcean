@@ -1,8 +1,182 @@
-{"ground": [[34, 31], [37.5, 82.5], [48, 13.5], [13, 57], [59.3, 52]],
- "layers": [
-  {"name": "yellow", "seeds": [[42, 45], [39, 32], [60, 56]], "smooth_SL": 0.006, "min_SL": 0.05, "lab": [84, -2, 62], "origin": "ESTIMATE: the photo's own yellow (62, -2, 34) at a living fish's brightness"},
-  {"name": "black", "seeds": [[53, 60], [49, 25], [24, 38], [23, 68], [70, 57]], "smooth_SL": 0.003, "min_SL": 0.03},
-  {"name": "saddle", "seeds": [[10, 54]], "within": [[8, 48], [14, 48], [14, 60], [8, 60]], "min_SL": 0.02, "lab": [62, 38, 62], "origin": "ESTIMATE: as the yellow"}
+{
+ "ground": [
+  [
+   34,
+   31
+  ],
+  [
+   37.5,
+   82.5
+  ],
+  [
+   48,
+   13.5
+  ],
+  [
+   13,
+   57
+  ],
+  [
+   59.3,
+   52
+  ]
  ],
- "hide": [{"poly": [[30.5, 57], [29, 50], [33, 40.5], [43, 40], [42, 45], [38, 60], [33, 60]], "flow": 90}],
- "set": {"ground": {"back": {"lab": [90, -1, 2]}, "belly": {"lab": [91, -1, 1]}, "countershade": false}}}
+ "layers": [
+  {
+   "name": "yellow",
+   "seeds": [
+    [
+     42,
+     45
+    ],
+    [
+     39,
+     32
+    ],
+    [
+     60,
+     56
+    ]
+   ],
+   "smooth_SL": 0.006,
+   "min_SL": 0.05,
+   "lab": [
+    84,
+    -2,
+    62
+   ],
+   "origin": "ESTIMATE: the photo's own yellow (62, -2, 34) at a living fish's brightness"
+  },
+  {
+   "name": "black",
+   "seeds": [
+    [
+     53,
+     60
+    ],
+    [
+     49,
+     25
+    ],
+    [
+     24,
+     38
+    ],
+    [
+     23,
+     68
+    ],
+    [
+     70,
+     57
+    ]
+   ],
+   "smooth_SL": 0.003,
+   "min_SL": 0.03
+  },
+  {
+   "name": "saddle",
+   "seeds": [
+    [
+     10,
+     54
+    ]
+   ],
+   "within": [
+    [
+     8,
+     48
+    ],
+    [
+     14,
+     48
+    ],
+    [
+     14,
+     60
+    ],
+    [
+     8,
+     60
+    ]
+   ],
+   "min_SL": 0.02,
+   "lab": [
+    62,
+    38,
+    62
+   ],
+   "origin": "ESTIMATE: as the yellow"
+  }
+ ],
+ "hide": [
+  {
+   "poly": [
+    [
+     30.5,
+     57
+    ],
+    [
+     29,
+     50
+    ],
+    [
+     33,
+     40.5
+    ],
+    [
+     43,
+     40
+    ],
+    [
+     42,
+     45
+    ],
+    [
+     38,
+     60
+    ],
+    [
+     33,
+     60
+    ]
+   ],
+   "flow": 90
+  }
+ ],
+ "set": {
+  "ground": {
+   "back": {
+    "lab": [
+     90,
+     -1,
+     2
+    ]
+   },
+   "belly": {
+    "lab": [
+     91,
+     -1,
+     1
+    ]
+   },
+   "countershade": false
+  },
+  "fins": {
+   "caudal": {
+    "lab": [
+     12,
+     0,
+     1
+    ]
+   },
+   "pelvic": {
+    "lab": [
+     14,
+     1,
+     2
+    ]
+   }
+  }
+ }
+}

@@ -2530,3 +2530,21 @@ def test_a_black_fish_is_painted_black_all_over():
         for k in ('back', 'flank', 'belly'): P[k] = S.lab_rgb(np.array([L if k == 'belly' else 15.0, 1.0, -4.0])).tolist()
         S.own_colours(r, st); col, _, _ = S.ground(P, st, np.array([0.8, -0.9]), np.array([1.0, 0.0])); return S.lab(col[0])[0], S.lab(col[1])[0], S.lab(np.asarray(S.fin_colour(S.lab_rgb(np.array([17.0, 1.0, -8.0])), st)))[0]
     assert max(painted(20.0)) < 26 and painted(70.0)[1] > 70, (painted(20.0), painted(70.0))
+
+
+def test_the_side_fins_fleshy_base_swells_gently_out_of_the_flank(monkeypatch):
+    """form.LOBE_SLOPE: the trevally's base rose as a ramp of 27 deg, whose upper face stood in the sun as a pale patch over the fin's root (23 Dec)."""
+    from creature_maker import form as FM
+    from creature_maker.record import adapt
+    from creature_maker.form import Form
+    rec = adapt(REC); steep = lambda: (lambda L: 1.5 * L['step'] / L['ridge'])(Form(rec).fin_lobe(rec))
+    assert steep() <= FM.LOBE_SLOPE + 1e-6
+    monkeypatch.setattr(FM, 'LOBE_SLOPE', 9.0); assert steep() > 0.25        # planted: the ramp as it was
+
+
+def test_a_grey_bone_on_grey_skin_is_no_plate():
+    """ao_style.apply_record: a head region parts from the skin round it or it is not painted (the trevally's greenish gill cover, 23 Dec)."""
+    from creature_maker import ao_style as A
+    lin = lambda *L: A.lab_rgb(np.array(L, float)).tolist(); paint = dict(back=lin(45, 0, 8), flank=lin(60, 0, 2), belly=lin(72, 0, 0), fin=lin(50, 0, 5), fins={}, line=0.0, soft=0.5, silvery=True, grown=[],
+        regions={'gill cover': dict(rgb=lin(64, -5, 0), soft=0.03), 'head': dict(rgb=lin(50, 5, 30), soft=0.03), 'preopercle': dict(rgb=lin(20, 0, 0), soft=0.03)})
+    r = A.apply_record(dict(paint=paint, SL_mm=500.0), A.profile('nemo')); assert set(r['paint']['regions']) == {'head', 'preopercle'}
