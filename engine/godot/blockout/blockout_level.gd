@@ -81,8 +81,10 @@ static func build(parent: Node3D, rec: Dictionary, surface_y: float) -> Dictiona
 		var fd := deg_to_rad(float(c.get("flow_deg", 90.0)))      # compass: where the water comes from
 		n.setup(c.kind, homes, covers, int(c.get("seed", 1)), {"species": c.species, "label": c.label, "size": float(c.get("size", 0.7)), "flow": Vector3(sin(fd), 0, -cos(fd)), "tint": c.get("tint", []), "dim": c.get("dim", 0.06), "late": c.get("late", 0.0), "throw": c.get("throw", 0.0), "doing": c.get("doing", "feeding"), "second": c.get("second", ""), "params": c.get("params", {}).merged({"bed_lux": float(bl[c.kind])}) if bl.has(c.kind) else c.get("params", {})})
 		parent.add_child(n); out.plugs.append(n)
+	var nth := 0
 	for v in rec.get("visitors", []):
-		var route := PackedVector3Array()
+		var route := PackedVector3Array(); v.params = v.get("params", {}).duplicate(); nth += 1
+		if not v.params.has("who"): v.params.who = preload("res://core/m36_individual/individual.gd").of(String(rec.get("id", "")).hash(), nth)      # which one of its kind (core/m08_wary/nature.gd)
 		for p in v.route: route.append(world(p, surface_y))
 		var n = load("res://blockout/blockout_sleeper.gd").new() if v.has("sleeps") else Visitor.new(); n.species = v.species; n.label = v.label; n.scale_k = float(v.get("scale", 1.0))
 		n.doing = v.get("doing", n.doing); n.second = v.get("second", ""); n.rolls = v.get("rolls", false); n.on_way = v.get("on_way", n.on_way)
