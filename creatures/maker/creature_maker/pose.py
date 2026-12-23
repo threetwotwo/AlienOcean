@@ -402,8 +402,18 @@ def maxilla_weights(C, V, rec, hold=MX_HOLD, rear_len=MX_REAR, soft=SOFTEN_IT):
 def maxilla_swing(C, V, rec, deg=MX_TURN, gape_deg=None, weights=None, jaw_w=None):
     """the mouth opened to the record's gape and the maxilla turned deg about its record knob (linear blend, as the export rig).
     Counted over the open mouth alone (what the gape itself crosses or flips is GP1's): new crossing triangle pairs by kind
-    (skin with skin, lining with skin, lining with lining) and flipped skin faces. MX1 passes with no skin crossing and no flip."""
+    (skin with skin, lining with skin, lining with lining) and flipped skin faces. MX1 passes with no skin crossing and no flip.
+    The rig is the one the export wears (pose_head.upper_jaw_rig: the corner slides along the lower jaw as the bone swings), at its own turn; `weights` asks
+    for the plain blend of before 22 Dec (the planted fault, and records that rig cannot read). Until 23 Dec MX1 went on judging that blend, which no fish
+    in the game wore any more: it failed the trevally's and the angelfish's sound mouths and would have passed a broken one."""
     from .mesh import SKIN_TAGS
+    from .pose_head import upper_jaw_rig, maxilla_turn
+    if weights is None:
+        wj_ = jaw_weights(C, V, rec) if jaw_w is None else jaw_w; uj = upper_jaw_rig(C, V, rec, wj_)
+        if uj is not None:
+            g = rec.get('gape_deg', 30.0) if gape_deg is None else gape_deg; S = stress(C, V, rec, gape_steps=[g], flare_steps=(), jaw_w=wj_)['gape'][g]
+            return dict(applicable=True, deg=round(float(maxilla_turn(uj[2], g)), 1), gape_deg=g, new_crossings=dict(skin_skin=S['new_crossings'], lining_skin=0, lining_lining=0),
+                        flipped=S['flipped'], moved_verts=int((uj[0] + uj[1] > 0.01).sum()), MX1_pass=S['new_crossings'] == 0 and S['flipped'] == 0)
     wm = maxilla_weights(C, V, rec) if weights is None else weights
     if wm is None: return dict(applicable=False, MX1_pass=True)
     g = rec.get('gape_deg', 30.0) if gape_deg is None else gape_deg

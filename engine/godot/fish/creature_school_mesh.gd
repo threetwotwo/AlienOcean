@@ -289,6 +289,7 @@ static func who_uniforms(sm: ShaderMaterial, src: Material) -> void:
 	var o = x.get("alien_ocean", {}).get("own", {}) if x is Dictionary else {}
 	if not o is Dictionary: return
 	if o.has("mark"): sm.set_shader_parameter("who_ground", Vector3(o.ground[0], o.ground[1], o.ground[2])); sm.set_shader_parameter("who_mark", Vector3(o.mark[0], o.mark[1], o.mark[2]))
+	if o.has("mark_half_BL"): sm.set_shader_parameter("who_half", float(o.mark_half_BL))
 	if o.has("uv_BL") and nm.begins_with("body"): sm.set_shader_parameter("who_uv", Vector2(-o.uv_BL[0], o.uv_BL[1]))      # (the school's fish swims toward +x)
 
 ## The side fins' hinges for the shader (maker swim_clip.fan_strokes: the left fin's, body lengths; the right one is its mirror).

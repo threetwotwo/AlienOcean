@@ -384,6 +384,8 @@ uniform vec3 who_ground = vec3(0.0);     // the coat's ground and its main mark 
 uniform vec3 who_mark = vec3(0.0);
 uniform vec2 who_uv = vec2(0.0);         // the map's run over a body length, along the fish and up (0 = laid out another way: the coat is not bent)
 uniform vec2 who_bend = vec2(0.022, 0.009);      // DEFAULT: the coat's marks lie up to about this far from the species' own place (body lengths: along, up)
+uniform float who_half = 0.0;            // half the main mark's own width (body lengths; own_range mark_half_BL; 0 = its edges stay where they are)
+uniform float who_thin = 0.24;           // DEFAULT: how much a mark thins and widens along its run (x that half width, about; over ~0.5 a thin line breaks)
 uniform float who_blush = 1.0;
 const vec3 WHO_WARM = vec3(1.075, 0.995, 0.83);      // DEFAULT (art direction): one step warmer
 const vec3 WHO_ROSE = vec3(1.02, 0.80, 0.80), WHO_BRUISE = vec3(0.80, 0.80, 0.93);      // DEFAULT: a full blush and a full bruise, x the skin
@@ -483,7 +485,19 @@ void fragment() {
 	if (own) {
 		// its marks stronger or weaker: a pixel is as much of a mark as its colour lies on the way from the ground's to the mark's (what lies off that way, a pale belly, is neither)
 		vec3 way = who_mark - who_ground; float ww = dot(way, way);
-		if (ww > 1e-5) { vec3 d = col.rgb - who_ground; float k = clamp(dot(d, way) / ww, 0.0, 1.2); vec3 offw = d - k * way; col.rgb = max(col.rgb + way * k * exp(-5.0 * dot(offw, offw) / ww) * cl_gaze.y, 0.0); }
+		if (ww > 1e-5) { vec3 d = col.rgb - who_ground; float k = clamp(dot(d, way) / ww, 0.0, 1.2); vec3 offw = d - k * way; float is_it = exp(-5.0 * dot(offw, offw) / ww), to = k;
+			// ... and wider here, thinner there, broken where it was thin already: the same map read about half a mark wide says how far a pixel is from the mark's edge,
+			// and the edge is moved. Only the strip between the old edge and the new one changes, so the skin's fine work stays as the map has it
+			if (who_half > 0.0 && who_uv.x != 0.0 && cl_small < 1.0) {
+				vec2 sz = vec2(textureSize(albedo_tex, 0)); float lod = log2(max(who_half * abs(who_uv.x) * sz.x, 1.0)); vec2 h = 0.5 * exp2(lod) / sz;
+				vec3 b = 0.25 * (textureLod(albedo_tex, uv + h, lod).rgb + textureLod(albedo_tex, uv - h, lod).rgb + textureLod(albedo_tex, uv + h * vec2(1.0, -1.0), lod).rgb + textureLod(albedo_tex, uv + h * vec2(-1.0, 1.0), lod).rgb) - who_ground;
+				float kb = dot(b, way) / ww; float w = clamp(cl_gaze.y * 0.4 + who_thin * who_wave(vec3(rest.x * 11.0, rest.y * 17.0, sign(rest.z) * 3.0) + cl_gaze.w * 2.3).x, -0.30, 0.22) * (1.0 - cl_small);
+				w *= w > 0.0 ? smoothstep(0.10, 0.34, kb) : 1.0;      // (a mark grows from its own edge: a trace of blue on a cheek is no mark, it grew into a blotch)
+				float t = smoothstep(0.40, 0.60, kb + w);
+				to = w > 0.0 ? max(k, t * (1.0 - smoothstep(0.55, 0.75, kb))) : min(k, mix(k, t, smoothstep(0.15, 0.35, kb)));
+				is_it = max(is_it, exp(-5.0 * dot(b - kb * way, b - kb * way) / ww) * step(k, to));
+			}
+			col.rgb = max(col.rgb + way * is_it * (to - k + to * cl_gaze.y), 0.0); }
 		col.rgb *= mix(vec3(1.0), WHO_WARM, cl_gaze.x) * (1.0 + 0.09 * (2.0 * fract(cl_gaze.w * 7.31) - 1.0));
 		if (cl_small < 0.99 && who_blush > 0.0) {
 			vec3 q = who_wave(rest * vec3(6.0, 7.0, 5.0) + cl_gaze.w * 1.7); float near_ = cl_gaze.z * who_blush * (1.0 - cl_small);

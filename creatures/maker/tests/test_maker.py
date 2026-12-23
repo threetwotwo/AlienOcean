@@ -1977,8 +1977,8 @@ def test_the_lips_foot_is_the_nearest_skin_point(tmp_path):
 
 
 def test_the_maxilla_swings_down_over_the_lower_jaw_with_the_corner(tmp_path):
-    """MX1: at the record's gape, the maxilla turned pose.MX_TURN deg about its record knob adds no skin crossing and flips no
-    skin face. The cage has one skin from the upper lip over the corner to the lower jaw; the weights carry the lip membrane:
+    """MX1: at the record's gape, the maxilla of the exported rig (pose_head: it turns by its own linkage) adds no skin crossing and flips no
+    skin face. The plain blend's weights (pose.maxilla_weights) keep the corner one piece for records that rig cannot read. The cage has one skin from the upper lip over the corner to the lower jaw; the weights carry the lip membrane:
     the corner column is one piece, the lower lip's rear part follows it, the band's turn runs out behind the corner
     (pose.maxilla_weights). Planted: the band turned whole over a still lower lip (export thread: crossings from 10 deg)."""
     from creature_maker import pose
@@ -1993,7 +1993,7 @@ def test_the_maxilla_swings_down_over_the_lower_jaw_with_the_corner(tmp_path):
     assert 0.0 < w[m0[jr + 1]] <= w[m0[jr]]                                                       # the lower lip's rear part follows the corner
     S = pose.maxilla_swing(C, V, rec); assert S['applicable'] and S['MX1_pass'] and S['moved_verts'] > 50, {k: v for k, v in S.items() if k != 'P'}
     H = pose.maxilla_swing(C, V, rec, weights=pose.maxilla_weights(C, V, rec, hold=0.0, soft=0)); assert not H['MX1_pass'], {k: v for k, v in H.items() if k != 'P'}
-    R_ = pose_checks(C, V, rec, sweep=False); assert R_['MX1_applicable'] and R_['MX1_pass'] and R_['MX1_turn_deg'] == pose.MX_TURN
+    R_ = pose_checks(C, V, rec, sweep=False); assert R_['MX1_applicable'] and R_['MX1_pass'] and R_['MX1_turn_deg'] == S['deg'] > 10
     C0, V0, rec0, form0, B0 = _plain(tmp_path); assert pose.maxilla_swing(C0, V0, rec0) == dict(applicable=False, MX1_pass=True)      # no knob in the record: nothing to turn
 
 

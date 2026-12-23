@@ -4,6 +4,16 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Every fish its own (23 Dec, fish thread)
+Gary: "the universal maker should also have a pass that gives each fish a unique slightly different look/personality. to avoid copy paste, and also to enhance emotion connection and storytelling", "coat work should also be included", "is there a way to compute this on the fly? like procedural".
+- `core/m36_individual/individual.gd`: one whole number a fish gives its build (depth, belly, fins, tail), its coat (warmth, how strong its marks are, blush and bruise, where they lie) and its temperament (bold, lively, curious, each 0 to 1). No state, the same after a reload; a record can say any of it by hand (`school_node.by_hand`). Shared with the animals of the ecosystem levels.
+- Drawn live from the species' one map, no texture memory: `creature_school.gdshader` `who_*` bends the marks, moves their edges (stripes thin, widen and break), and shifts warmth. The maker says what a mark is (`coat/skin.py own_range`: ground, mark, half its width, the map's run over a body length).
+- Temperament drives the school: how near she may come and how curious it is (`school_sim` `nerve`, `keen`), pace, blinks, glances, how often it rows (`head_motion`).
+- Side fins of a fish without a skeleton move from their hinge: a flick at a cruise, rowing in turn when it hangs, clapped shut in a fright (`head_motion.fins`, shader `fan_pose`, maker `swim_clip.fan_strokes`). `rig.ray_hold`: a ray turns as one rod from its own bone, so the root no longer creases.
+- Snout: `form._jaw_plan` drew the lips out to a round arc wider than the photo from above (snapper: twice as wide 2 % behind the tip, a duck's bill). The arc's exponent now gives way until it lies inside (`JP_OVER`, `JP_P_SLIM`).
+- `tools/fish_close.gd`: drawn with the game's own smoothing (TAA); `AO_CLOSE_WHO`, `AO_CLOSE_ROW`, `AO_CLOSE_FINS`.
+- Tests: `tests/test_individual.gd` ID1 to ID4, school S38 and S39, `test_living_skin.py` (own_range), planted faults each.
+
 ## Skin in layers, fins built from rays (23 Dec, fish thread)
 Gary: "Real fish skin has layers ... multitude of colors, reeling vein work and something like bruising", "Mucus", "Are you happy with the fish anatomy including fins" (no), "Check out older muscle layer work that was parked".
 - `coat/skin.py`: what lies under the coat shows where the skin is thin (`thin`): blood at lips, eye rim and fin feet; `vessels`, one tree grown from the gill, the eye and the fins' feet, each as wide as what it feeds; `flesh`, the muscle map (from the parked muscle layer of 21 Nov: the jaw muscle's fan on the cheek, one W-folded block a vertebra); bruise tones and scale-to-scale hues that keep the coat's mean. Knobs: `ao_style` PROFILES `skin` blood, bruise, vein, flesh, plate.

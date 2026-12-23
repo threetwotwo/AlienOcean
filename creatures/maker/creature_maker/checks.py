@@ -55,7 +55,7 @@ Cage checks (no Blender):
       (LP1_lip_rows False: lip loop off the mouth line or columns crowded at the corner; the lips are then the bake's only)
   PL2 a plate that lies on another stands over it: one bevel inside the preopercle's margin the bone is thicker than one bevel outside (on the cover)
   LP2 the fold behind a lip is cut behind its crest, never out of the lip's own face (the lower lip's front cut back: a beak)
-  MX1 at the real gape the maxilla turned 25 deg about its record knob adds no skin crossing and flips no skin face (pose.maxilla_swing)
+  MX1 at the real gape the maxilla of the exported rig (pose_head linkage) adds no skin crossing and flips no skin face (pose.maxilla_swing)
   MO2 every loop round the mouth keeps to its own lip's side of the mouth line (a first loop across the slit: the torn mouth corner)
   TL1 the tail root closes onto the caudal fin's plane: the body ends on a trailing edge on the fin's plane, no wider than 0.3 % SL each side (an open cup round the fin's root)
   TJ1 the peduncle narrows into the caudal fin: over the last 6 % SL the section's area changes by at most 15 % of the window's first section per 0.5 % SL
@@ -2242,7 +2242,7 @@ def pose_checks(C, V, rec, jaw_w=None, sweep=True):
     the rest outline lacks (pose.NOTCH_MAX); SR1 stylized range: gape, flare, C-bend, S-wave, arch and all at once each stay
     clean up to the species' own target x 1.3 (record gape, muscle strain limit for the body), poses it cannot make skipped (pose.py);
     UJ1 the upper jaw's linkage (pose_head.py) brings the upper lip forward and down with the premaxilla at the real gape;
-    MX1 at the real gape, the maxilla turned pose.MX_TURN deg about its record knob (jaw.maxKnob) adds no skin crossing and flips no skin
+    MX1 at the real gape, the maxilla of the exported rig (its own linkage about jaw.maxKnob) adds no skin crossing and flips no skin
     face over the open mouth alone: its rear end swings down over the lower jaw with the corner's skin, not through it (pose.maxilla_weights)."""
     from .pose import stress, range_sweep, maxilla_swing
     S = stress(C, V, rec, jaw_w=jaw_w)

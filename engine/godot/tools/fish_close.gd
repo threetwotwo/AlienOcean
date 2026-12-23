@@ -21,7 +21,7 @@ const VIEWS := {        # direction from the fish to the eye (x = ahead of it), 
 	"pect": [Vector3(0.35, 0.12, 1), 0.3, 0.36], 	"tail": [Vector3(-0.35, 0.12, 1), 0.36, 0.9],
 	"side": [Vector3(0.05, 0.02, 1), 0.42, 0.15], "q": [Vector3(0.75, 0.1, 0.72), 0.42, 0.12], "front": [Vector3(1, 0.04, 0.16), 0.42, 0.1],
 	"half": [Vector3(0.45, 0.12, 0.9), 1.55, 0.48], "far": [Vector3(0.3, 0.1, 1), 6.0, 0.48], "school": [Vector3(0.1, 0.05, 1), 10.0, 0.48], "below": [Vector3(0.5, -0.5, 0.7), 0.7, 0.15],
-	"row": [Vector3(0.0, 0.0, 1), 2.05, 0.0],
+	"row": [Vector3(0.0, 0.0, 1), 1.5, 0.0],
 	"face": [Vector3(0.62, 0.06, -0.8), 0.36, 0.13]}
 const SETTLE := 48
 const SETTLE_STEP := 14      # the same fish in the same view, its head moved on
@@ -69,9 +69,10 @@ func _serve(file: String) -> void:
 	if o.has("set"): OS.set_environment("AO_CLOSE_SET", o.set)
 	if o.has("head"): OS.set_environment("AO_CLOSE_HEAD", o.head)
 	OS.set_environment("AO_CLOSE_ROW", String(o.get("row", ""))); OS.set_environment("AO_CLOSE_WHO", String(o.get("who", ""))); OS.set_environment("AO_CLOSE_FINS", String(o.get("fins", ""))); if o.has("crowd"): OS.set_environment("AO_CLOSE_CROWD", str(int(o.crowd)))
-	assets = {}
 	var sh: Shader = load("res://fish/creature_school.gdshader"); var inc := FileAccess.get_file_as_string("res://fish/creature_school.gdshader")
 	if sh.code != inc: sh.code = inc
+	if not o.get("reload", true): _order(); hold = 0; idle = false; print("CLOSE ORDER ", o); return      # (the same files: nothing is read again, each reading keeps its memory)
+	assets = {}
 	for id in ids:
 		var d: String = CreatureMesh.dir_of(id.get_slice("@", 0))
 		for f in DirAccess.get_files_at(d): if f.ends_with(".glb"): ResourceLoader.load(d + f, "", ResourceLoader.CACHE_MODE_REPLACE_DEEP)
@@ -90,14 +91,14 @@ func _next() -> bool:
 	mm.mesh = s.meshes[at_lod if at_lod >= 0 else (0 if s.meshes.size() < 4 else 3)]; mm.instance_count = 1; mm.set_instance_transform(0, Transform3D(Basis().scaled(Vector3.ONE * bl), at)); mm.set_instance_custom_data(0, Color(0, 0, 0, 0))
 	_set_terms(mm, String(jobs[ji][2]))
 	# company: the rest of a school behind it, each its own way and blink (a light organ is judged by its school, not by one lamp)
-	# AO_CLOSE_ROW="114,116,103,112": these fish by number, one over the other in twos, nobody else (a different fish at each place; "-" = the species itself)
-	var row := OS.get_environment("AO_CLOSE_ROW").split(",", false)
+	# AO_CLOSE_ROW="114,116,103,112" with the view "row": these fish by number side by side, in twos up to four and in fours past that, nobody else
+	var row := OS.get_environment("AO_CLOSE_ROW").split(",", false); var cols := 2 if row.size() < 5 else 4
 	var crowd := row.size() - 1 if row.size() > 0 else int(OS.get_environment("AO_CLOSE_CROWD")); var rng := RandomNumberGenerator.new(); rng.seed = 7
 	if crowd > 0:
 		mm.instance_count = 1 + crowd; mm.set_instance_transform(0, Transform3D(Basis().scaled(Vector3.ONE * bl), at)); mm.set_instance_custom_data(0, Color(0, 0, 0, 0))
 		for i in crowd:
 			var out := Vector3(rng.randf_range(-1.0, 1.0), rng.randf_range(-0.55, 0.6), rng.randf()); var far := lerpf(4.0, 34.0, out.z * out.z)      # body lengths off, away from the eye
-			if row.size() > 0: mm.set_instance_transform(i + 1, Transform3D(Basis().scaled(Vector3.ONE * bl), at + Vector3(-1.32 * ((i + 1) % 2), -0.56 * ((i + 1) / 2), 0) * bl)); mm.set_instance_custom_data(i + 1, Color(0, 0, 0, 0)); continue
+			if row.size() > 0: mm.set_instance_transform(i + 1, Transform3D(Basis().scaled(Vector3.ONE * bl), at + Vector3(-1.32 * ((i + 1) % cols), -0.56 * ((i + 1) / cols), 0) * bl)); mm.set_instance_custom_data(i + 1, Color(0, 0, 0, 0)); continue
 			var dir := -(VIEWS[jobs[ji][1]][0] as Vector3).normalized(); var side := dir.cross(Vector3.UP).normalized()
 			mm.set_instance_transform(i + 1, Transform3D(Basis(Vector3.UP, rng.randf_range(-0.7, 0.7)) .scaled(Vector3.ONE * bl * rng.randf_range(0.8, 1.1)), at + (dir * far + side * out.x * far * 0.75 + Vector3.UP * out.y * far * 0.75) * bl)); mm.set_instance_custom_data(i + 1, Color(rng.randf() * TAU, 1.0, 0.0, 0.5))
 	var hs := String(jobs[ji][3])
@@ -114,8 +115,8 @@ func _next() -> bool:
 		var wt: ImageTexture = CreatureMesh.who_table(whos, {}, 0.0 if who == "" and row.size() == 0 else 1.0)
 		hm.put(0, 0, d); hm.put_light(0, 0, 1.0); hm.flush(); for k in mm.mesh.get_surface_count(): mm.mesh.surface_get_material(k).set_shader_parameter("head_tex", hm.tex); mm.mesh.surface_get_material(k).set_shader_parameter("who_tex", wt)
 	shown.multimesh = mm; shown.custom_aabb = AABB(at - Vector3.ONE * 5.0, Vector3.ONE * 10.0); g.add_child(shown)
-	var v: Array = VIEWS[jobs[ji][1]]; var aim := at + Vector3((0.5 - v[2]) * bl, 0, 0) if jobs[ji][1] != "row" else at + Vector3(-0.66, -0.28, 0) * bl
-	g.world_root.set_fov(50.0); cam.look_at_from_position(aim + (v[0] as Vector3).normalized() * float(v[1]) * bl, aim, Vector3.UP); 
+	var v: Array = VIEWS[jobs[ji][1]]; var aim := at + Vector3((0.5 - v[2]) * bl, 0, 0) if jobs[ji][1] != "row" else at + Vector3(-0.66 * (cols - 1), -0.28 * (ceili(row.size() / float(cols)) - 1), 0) * bl
+	g.world_root.set_fov(50.0); cam.look_at_from_position(aim + (v[0] as Vector3).normalized() * (float(v[1]) if jobs[ji][1] != "row" else 0.82 * cols) * bl, aim, Vector3.UP); 
 	var dark := OS.get_environment("AO_CLOSE_DARK")
 	if dark != "": g.world_root.roof_light = float(dark)
 	g.world_root.apply(cam.global_position.y)

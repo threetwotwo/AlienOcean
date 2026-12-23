@@ -151,7 +151,7 @@ def layers(col, P, hs, K, T, blood, vein=None, SID=None, w=None, h=None, meat=No
     """the finished coat with what lies under it and in it. T: how thin the skin is, blood: how near the blood lies (thin); vein: vessels' cover; SID, w, h:
     the scale at each point, how much of the skin is scaled there, the scale's height (0 in its pocket .. 1 at its free edge); meat: the muscle map (flesh)."""
     L = to_lab(col); k = np.clip(L[:, 0] / 45, 0.12, 1); C = np.hypot(L[:, 1], L[:, 2]); q = k * (1 - 0.45 * smooth(25, 75, C))        # (a dense, pure pigment hides more of what is under it)
-    add = blood[:, None] * FLUSH * K['blood']
+    add = (blood * (0.45 + 0.55 * smooth(12, 40, C)))[:, None] * FLUSH * K['blood']      # (on silver or olive, with no pigment of its own to blend into, a full flush was a red nose: trevally)
     for i, b in enumerate(BRUISE): add = add + (rough_field(P, 31 + 7 * i, 0.021 + 0.006 * i) * (0.25 + 1.1 * T))[:, None] * b * K['bruise']
     add = add - np.average(BRUISE, axis=0) * 0.33 * K['bruise'] * (0.25 + 1.1 * T)[:, None]      # (the patches trade colour among themselves: the coat's own mean stays)
     if vein is not None: add = add + (vein * (0.15 + 0.85 * T))[:, None] * VEIN * K['vein']
@@ -167,6 +167,14 @@ def layers(col, P, hs, K, T, blood, vein=None, SID=None, w=None, h=None, meat=No
     L = L + add * q[:, None]; L[:, 0] = np.clip(L[:, 0], 0, 99); return to_rgb(L)
 
 
+OWN_HALF_MAX = 0.02      # DEFAULT (body lengths)
+
+def half_width(P, on):
+    """half the width of a mark (body lengths): how deep its middle lies inside it. The deep tenth of its points stands for the middle; a blotch is held to
+    OWN_HALF_MAX, its edge moves no further than a stripe's."""
+    from scipy.spatial import cKDTree
+    d, _ = cKDTree(P[~on]).query(P[on][::max(1, int(on.sum()) // 5000)]); return float(min(np.percentile(d, 90), OWN_HALF_MAX))
+
 def own_range(col, P, uv, G, nb, xend):
     """what an engine needs to give every fish of a species its own coat from this one map (engine fish/individual.gd): the ground's and the main mark's colour
     (linear; the mark that covers most skin, the ground right round it), so a pixel says by its own colour how much of a mark it is, and how far the map runs a
@@ -179,4 +187,4 @@ def own_range(col, P, uv, G, nb, xend):
     if on.sum() < 50: return out
     lo, hi = np.percentile(P[on, 1], [5, 95]); lo, hi = lo - 0.02 * xend, hi + 0.02 * xend; off &= (P[:, 1] > lo) & (P[:, 1] < hi)       # (the belly under the marks is not their ground)
     if off.sum() < 50: return out
-    return dict(out, ground=[round(float(v), 5) for v in np.median(col[off], 0)], mark=[round(float(v), 5) for v in np.median(col[on], 0)], mark_share=round(float(on.mean()), 4))
+    return dict(out, ground=[round(float(v), 5) for v in np.median(col[off], 0)], mark=[round(float(v), 5) for v in np.median(col[on], 0)], mark_share=round(float(on.mean()), 4), mark_half_BL=round(half_width(P / xend, on), 5))
