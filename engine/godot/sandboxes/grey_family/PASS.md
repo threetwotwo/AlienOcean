@@ -17,4 +17,4 @@ Real: a group is a breeding pair and up to four that do not breed, the largest i
 | F8 | the family takes under 0.4 ms a tick and under 0.6 ms a drawn frame (cloud machine) | |
 
 Changed while building (24 Dec): F7's fright is measured on the calm visitor, who makes one careless move at the end; seen from behind a rushing girl the fish are under 14 pixels long and their faces are not asked. They are watched with the camera up (through her eyes, up to 2.6 times nearer): from the view behind
-her a real clownfish is a dozen pixels long, and we did not make them larger than life. A bite draws no specks of water here: at this size they read as tufts of cotton.
+her a real clownfish is a dozen pixels long, and we did not make them larger than life.

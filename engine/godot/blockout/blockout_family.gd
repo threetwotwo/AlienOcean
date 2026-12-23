@@ -23,7 +23,6 @@ func _ready() -> void:
 	school = FishSchool.new(); school.species_id = "clownfish"; school.count = 4; school.seed_ = int(rec.get("seed", 1)); school.home = family.mid; school.threaded = false; school.thinks = FamilySim; school.notices = false; school.near_px = NEAR_PX; school.process_mode = Node.PROCESS_MODE_DISABLED
 	for i in 4: if family.p.get("named", {}).has(str(i)): school.by_hand[i] = family.p.named[str(i)]
 	add_child(school); var s = school.sim; s.brain = family
-	if school.suction != null: school.suction.on = false      # the water of a bite in the open: at this size its specks read as tufts of cotton (told the faces thread, 24 Dec)
 	for i in 4: s.L[i] = Family.SIZE[i] / (s.bl * school._p_size[i]); s.x[i] = (family.fish[i].pos - s.origin) / s.bl
 	movers.schools = [school]; add_child(_clutch())
 func _find() -> void:                   # the game, once she is in it (her eyes and limbs are asked of her)

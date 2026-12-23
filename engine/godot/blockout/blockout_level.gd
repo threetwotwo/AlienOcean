@@ -35,8 +35,8 @@ static func load_record(path: String) -> Dictionary:
 	var rec: Dictionary = JSON.parse_string(f.get_as_text())
 	if rec.has("base"):                          # a level that is another one with something added (its own keys win)
 		var b := load_record(rec.base); var more: Dictionary = rec.get("more", {}); rec.erase("more"); b.merge(rec, true)
-		for k in more: b[k] = Array(b.get(k, [])) + Array(more[k])
 		for k in rec.get("less", {}): b[k] = Array(b.get(k, [])).filter(func(q): return not (q.get("species") if q is Dictionary else [q[2][0], q[2][1]]) in rec.less[k])
+		for k in more: b[k] = Array(b.get(k, [])) + Array(more[k])
 		return b
 	rec["_dir"] = path.get_base_dir()
 	return rec
