@@ -87,6 +87,9 @@ func read(k: String) -> float:
 		"sunlin": return WorldRoot.SUN_LINEAR
 		"evart": return WorldRoot.of_level("ev", wr.under_exposure_art)
 		"hdr": return 0.0
+		"sview": return WorldRoot.SEA_VIEW
+		"awhite": return WorldRoot.AIR_WHITE
+		"atrue": return WorldRoot.AIR_TRUE
 		"clock": return wr._surface.fft.time_s
 		"motes": return WorldRoot.of_level("motes", 1.0)
 		"motes_far": return WorldRoot.of_level("motes_far", 0.0)
@@ -150,6 +153,9 @@ func put(k: String, v: float) -> void:
 		"sunlin": WorldRoot.SUN_LINEAR = v
 		"evart": wr.under_exposure_art = v; WorldRoot.level_water.erase("ev")
 		"motes", "motes_far": WorldRoot.level_water[k] = v; wr._set_motes()   # the drifting specks' light, near and far
+		"sview": WorldRoot.SEA_VIEW = v
+		"awhite": WorldRoot.AIR_WHITE = v
+		"atrue": WorldRoot.AIR_TRUE = v
 		"hdr": pass     # the stage's own: this version as light before film
 		"clock": wr._surface.fft.time_s = v     # the drawn sea's clock, s: every version shows the same moment
 		"feye": WorldRoot.FLOOR_EYE = v; WorldRoot.level_water.erase("eye")

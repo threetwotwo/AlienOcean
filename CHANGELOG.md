@@ -4,6 +4,15 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## The reef seen from above the water stands once, in true turquoise (23 Dec, "Perfect the lagoon water and light")
+- Corals near the lens showed twice, with a line between, and lit sand read grey-green. Two causes. The sea's top looked for the bed with a bent ray in a picture drawn with straight ones. And light under water was drawn as a diver's eye sees it, neutral, also for an eye in the air.
+- Now each thing under water is drawn where its light really reaches an eye in the air (look/port_view.gdshaderinc 0.2.0, as in the aquarium), so the sea's top looks it up directly. Worst error of place 0.026 degrees, of a limit of 0.12. Reef cells and schools use it too.
+- Seen from the air, the colour the water takes on the way down is counted again (WorldRoot.AIR_TRUE, AO_AIR_TRUE=0 = as before), with a photographer's part white balance (AIR_WHITE .8). 2.4 m of clear water over white sand turns turquoise by itself, no paint. By day only: dusk is a little bluer, night unchanged.
+- The far sand rode over the sea's horizon as a thin orange line, because the drawn sea is flat and the bed's lifted picture is not: it now sinks behind it (sea_seen_sink), 2 px at worst.
+- Test: tests/test_sea_view.gd V1 to V4, in the nightly set. Under water nothing changes: an eye under water never takes this path.
+- Supersedes the bent march in look/sea_top.gdshader 0.11 (AO_SEA_VIEW=0 brings it back).
+- A straight blue bar on the swimmer's horizon (thread "Make the reef look good from anywhere"): the sea bends down with distance as on a round planet, and did so for an eye under water too, so its far side, past 550 m, came down below the horizon. Now it runs level for an eye under it (look/sea_waves.gdshaderinc sea_bends). Largest step at the horizon 42 to 2 of 255. Test: tests/test_far_sea.gd.
+
 ## Reef test: no coral reaches the water surface (23 Dec, reef thread)
 - tests/test_lagoon_reef.gd R1i: the highest drawn point of every reef colony and hand-placed coral stays 10 cm under the still water. Cause it guards against: in reef v113 (main until 22 Dec) 8 corals, one a sea fan, stood through the 2.4 m surface, which sliced their tops flat in the girl's pictures. Today's reef: highest 12 cm under, hand-placed fans 79 cm under. v113 fails the check, v119 passes.
 

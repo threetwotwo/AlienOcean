@@ -412,7 +412,7 @@ func _draw(alpha: float) -> void:
 		# skip fish outside the view (plus a body length)
 		var inside := true
 		for pl in frustum:
-			if (pl as Plane).distance_to(pos) > r: inside = false; break
+			if (pl as Plane).distance_to(pos) > r + WorldRoot.sea_air: inside = false; break
 		if not inside: continue
 		var d2 := pos.distance_squared_to(cp)
 		var lod_d := 0 if d2 < lx else (1 if d2 < ly else 2)

@@ -235,6 +235,16 @@ static var VEIL := _envf("AO_VEIL", 0.0)
 ## gold of a low sun, sunset, grey days and night keep their looks. AO_FILM_AIR=0 AO_AIR_EV=0 AO_SKY_BLUE=1 AO_SUN_AIR=0 = before
 static var FILM_AIR := _pick("AO_FILM_AIR", 1.0, 0.0)
 static var AIR_EV := _pick("AO_AIR_EV", 0.7, 0.0)
+## 1 = from the air, what lies under the sea is drawn where the light bent at the surface shows it (look/port_view.gdshaderinc, sea_seen); 0 = drawn straight
+## (only to see what the bend does: the surface looks things up where they are drawn either way)
+static var SEA_VIEW := _envf("AO_SEA_VIEW", 1.0)
+## An art gain: from the air, what comes up out of the water by day is seen in the diver's own white balance (UNDER_WHITE), so the sand that is cream-white from
+## below does not turn yellow-green as her head comes out; the shallows read turquoise. 0 = the light as it is
+static var AIR_WHITE := _envf("AO_AIR_WHITE", 0.8)
+## Under water the sunlight is drawn neutral, white as the diver's eye takes it (light_neutral, Gary 27 Nov). An eye in the air is not used to the water's colour:
+## from there each thing is seen in the light that truly reached it, less red the deeper it stands, so white sand turns turquoise with depth. 0 = neutral as before
+static var AIR_TRUE := _envf("AO_AIR_TRUE", 1.0)
+static var sea_air := 0.0     # m further than its true place a thing under the sea may show (_sea_reach), 0 = the eye is under water
 static var SKY_BLUE := _pick("AO_SKY_BLUE", 2.2, 1.0)
 ## vignette: light lost at the frame corners (0.15 = corners keep 85 %), natural falloff in scene light; 0 = off
 @export var vignette := 0.0
@@ -440,6 +450,7 @@ static func air_tint(elev: float) -> Color:
 	return Color(exp(-SkyClock.AIR_EXT.x * m) / g, 1.0, exp(-SkyClock.AIR_EXT.z * m) / g)
 
 func _init() -> void:
+	sea_air = 0.0
 	name = "WorldRoot"
 	swell_hs = swell_hs            # gives the water its sea
 	declare_globals()
@@ -718,6 +729,10 @@ func _process(_dt: float) -> void:
 		if c:
 			var cy := c.global_position.y
 			under_quad.visible = not (cy - water.level >= 2.0 * WaterlineEffect.hs + 1.05 and cy - _eye_wave >= water.level + 0.05)
+			# from the air, things under the sea are drawn where its bent light shows them (look/port_view.gdshaderinc sea_seen)
+			var air := cy > water.level and is_instance_valid(_surface) and SEA_VIEW > 0.0
+			RenderingServer.global_shader_parameter_set("sea_view", 1.0 if air else 0.0)
+			_sea_reach(minf(0.8 * maxf(LagoonWaterField.SURFACE_Y - floor_y, 0.0), 12.0) if SEA_VIEW > 0.0 and is_instance_valid(_surface) and cy > water.level - (1.0 if sea_air > 0.0 else 0.3) else 0.0)
 	## the god rays' start point moves on each frame only where TAA averages it (Unreal: StateFrameIndexMod8 under TSR);
 	## without TAA it holds still, or the shafts would boil. A temporal upscaler (FSR 2, MetalFX temporal) averages frames as TAA does.
 	if under_mat == null: return
@@ -811,6 +826,23 @@ func effective_overcast() -> float:
 	if is_instance_valid(_surface) and _surface.visible and _surface.fft:
 		oc = maxf(oc, SeaSpectrum.storm_overcast(float(_surface.fft.params.get("U10", 0.0))))
 	return oc
+
+## Seen from the air, a thing under the sea may stand in the picture while its true place is below the picture's edge: the bend lifts it by up to 0.8 of its
+## depth. Godot leaves things out by their true place, so while the eye is in the air (and a little before, and until it is 1 m down again: no work at every
+## wave) all that is drawn reaches m metres further. What draws without nodes joins the group sea_view: func sea_view_reach(m).
+var _reached := []            # [thing, its own margin]
+func _sea_reach(m: float) -> void:
+	m = ceilf(m)
+	if m == sea_air: return
+	if sea_air <= 0.0:
+		for gi in get_tree().root.find_children("*", "GeometryInstance3D", true, false): _reached.append([gi, gi.extra_cull_margin])
+		get_tree().node_added.connect(_sea_reach_new)
+	sea_air = m
+	for r in _reached: if is_instance_valid(r[0]): r[0].extra_cull_margin = maxf(r[1], m)
+	if m <= 0.0: _reached = []; get_tree().node_added.disconnect(_sea_reach_new)
+	get_tree().call_group(&"sea_view", &"sea_view_reach", m)
+func _sea_reach_new(n: Node) -> void:
+	if n is GeometryInstance3D: _reached.append([n, n.extra_cull_margin]); n.extra_cull_margin = maxf(n.extra_cull_margin, sea_air)
 
 func apply(cam_y: float) -> Dictionary:
 	_take_level_water()
@@ -917,6 +949,8 @@ func apply(cam_y: float) -> Dictionary:
 	rsw.global_shader_parameter_set("sky_rayleigh", rayleigh)
 	rsw.global_shader_parameter_set("sky_horizon_k", horizon_k)
 	rsw.global_shader_parameter_set("sky_blue", lerpf(1.0, SKY_BLUE, high))
+	rsw.global_shader_parameter_set("sea_air_true", AIR_TRUE)
+	rsw.global_shader_parameter_set("sea_air_white", Vector3.ONE.lerp(under_white if under_white != Vector3.ZERO else UNDER_WHITE.get(place, Vector3.ONE), AIR_WHITE * high))
 	rsw.global_shader_parameter_set("water_sun_air", up_air)
 	rsw.global_shader_parameter_set("water_sun_lux", beam_h / maxf(up_air.y, 0.02) if up_air.y > 0.0 else 0.0)
 	if agx_fx.enabled:
@@ -1164,7 +1198,7 @@ static func declare_globals() -> void:
 		"water_caus_k": [RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4(0.0, -1.0, 0.0, 0.0)], "water_net_far": [V, Vector3(4.0, 24.0, 0.3)],
 		# the sea surface (water surface thread): the sky dome's shape sun and scale, the key body in air and its beam lux
 		"water_amb_ref": [V, Vector3.ONE], "water_fill_ao": [F, 1.0], "water_amb_sky": [F, 0.0],
-		"water_dome_sun": [V, Vector3.UP], "water_sky_norm": [F, 0.0], "sky_turbidity": [F, turbidity], "sky_overcast": [F, 0.0], "sky_oc_zenith": [F, 0.0], "sky_rayleigh": [V, rayleigh], "sky_horizon_k": [F, horizon_k], "sky_blue": [F, 1.0], "sky_time": [F, 0.0], "sky_eye": [V, Vector3.ZERO], "water_sun_air": [V, Vector3.UP], "water_sun_lux": [F, 0.0],
+		"water_dome_sun": [V, Vector3.UP], "water_sky_norm": [F, 0.0], "sky_turbidity": [F, turbidity], "sky_overcast": [F, 0.0], "sky_oc_zenith": [F, 0.0], "sky_rayleigh": [V, rayleigh], "sky_horizon_k": [F, horizon_k], "sea_view": [F, 0.0], "sea_air_true": [F, 0.0], "sea_air_white": [V, Vector3.ONE], "sky_blue": [F, 1.0], "sky_time": [F, 0.0], "sky_eye": [V, Vector3.ZERO], "water_sun_air": [V, Vector3.UP], "water_sun_lux": [F, 0.0],
 		# CORTAO screen AO (look/screen_ao.gdshaderinc): the result texture and 1 = on
 		"reef_light_tex": [RenderingServer.GLOBAL_VAR_TYPE_SAMPLER3D, RID()], "reef_light_org": [RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO], "reef_light_lay": [RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4(0, 1, 1, 1)],   # adapters/godot/reef_light.gd
 		"cortao_ao": [RenderingServer.GLOBAL_VAR_TYPE_SAMPLER2D, RID()], "cortao_on": [F, 0.0],

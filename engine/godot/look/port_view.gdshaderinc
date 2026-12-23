@@ -12,6 +12,34 @@
 // Needs water_physics.gdshaderinc first (water_box globals). Each enclosed water i: water_box{i}_port = (pane thickness m,
 // pane index, on, 0); the window is the box's +z face (adapters/godot/water_volume.gd windows "+z").
 // Use at the END of vertex(): PORT_VIEW(world position of VERTEX);
+// 0.2.0 (water and light thread, 22 Dec 2026): THE OPEN SEA SEEN FROM THE AIR, the same way. The surface (look/sea_top) marched the bent ray through a screen
+// drawn with straight rays. Looking down, that ray lands nearer than the straight one, often below the picture's edge, where the screen holds nothing; the
+// straight view stood in there, so a coral head near the lens showed twice, once bent and once straight, with a line across the water between. Now every
+// vertex under the sea is drawn on the air ray its light arrives on (a level sea at water_y; the ripples' share is look/sea_top's), nothing is missing.
+// Eye a m over the water, point z m under it, R m away: the ray crosses the surface at x, where x + z tan(water angle) = R. Newton from x = R a / (a + z / n):
+// 6 steps, under 0.001 degrees for eyes 3 cm to 30 m up, depths to 16 m, R to 3 km (tests/test_sea_view.gd).
+// Only for a perspective eye in the air (the sun map's, floor map's and shadow cameras look straight or orthographic: unbent), and WorldRoot's sea_view 1.
+global uniform float sea_view;       // 1 = as above, 0 = drawn straight (the eye under water, or no open sea; WorldRoot, AO_SEA_VIEW)
+const float SEA_VIEW_EASE = 0.12;    // m: the bend comes in over the eye's first hand's breadth above the water, where the lens is half in a wave
+// how far the far floor goes down with the curved sea (sea_waves SEA_CURVE_M), and a hair more past 30 m (0.09 degrees at most): drawn right at the level sea's
+// edge, sand showed as a thin line on the horizon wherever a trough lay there (tests/test_sea_view.gd V4)
+float sea_seen_sink(float R) { return R * R / 4.0e5 + 0.0015 * max(R - 30.0, 0.0); }
+vec3 sea_seen(vec3 p, vec3 e) {
+	float a = e.y - water_y; float z = water_y - p.y;
+	if (sea_view < 0.5 || a <= 0.0 || z <= 0.0) return p;
+	vec2 lat = p.xz - e.xz; float R = length(lat);
+	float x = R * a / (a + z / 1.333);
+	for (int i = 0; i < 6; i++) {
+		float h2 = x * x + a * a; float s2 = x * x / h2; float q = 1.776889 - s2;
+		float f = x + z * sqrt(s2 / q) - R;
+		x = clamp(x - f / (1.0 + z * 1.776889 * a * a / (q * sqrt(q) * h2 * sqrt(h2))), 0.0, R);
+	}
+	float h = sqrt(x * x + a * a); float cw = sqrt(1.0 - x * x / (h * h * 1.776889));
+	vec2 u = R > 1e-5 ? lat / R : vec2(0.0);
+	vec3 ap = e + vec3(u.x * x, -a, u.y * x) / h * (h + z / cw);   // on the air ray, at the water path's true length: the depth holds the way through the water
+	ap.y -= sea_seen_sink(R);
+	return mix(p, ap, smoothstep(0.0, SEA_VIEW_EASE, a));
+}
 #ifdef AO_WATER_BOX   // look/water_box.gdshaderinc, by water_physics
 global uniform vec4 water_box0_port;
 global uniform vec4 water_box1_port;
@@ -69,7 +97,8 @@ bool port_apparent(vec3 p, vec3 e, out vec3 ap) {
 // windowed tank, and all of them with AO_PORT_GEOM=0 or the eye in the tunnel, vanished). wp must be the FINAL world vertex.
 // In the shadow pass the plain transform is right for spot, directional and cube omni shadows (Godot 4 applies normal bias at
 // lookup); an omni light in DUAL PARABOLOID shadow mode would get wrong casters (none in the project: omni default is cube).
-#define PORT_VIEW(wp) { vec3 _pv_ap = (wp); if (!IN_SHADOW_PASS) port_apparent((wp), CAMERA_POSITION_WORLD, _pv_ap); POSITION = PROJECTION_MATRIX * (VIEW_MATRIX * vec4(_pv_ap, 1.0)); }
-#else   // no tanks: the plain transform, still written here so the vertices land exactly where they did
-#define PORT_VIEW(wp) { POSITION = PROJECTION_MATRIX * (VIEW_MATRIX * vec4((wp), 1.0)); }
+// Not for the sea mirror's camera (layer 20, adapters/godot/sea_mirror.gd): it stands over the level but looks along rays that never leave the water.
+#define PORT_VIEW(wp) { vec3 _pv_ap = (wp); if (!IN_SHADOW_PASS && PROJECTION_MATRIX[3][3] < 0.5 && (CAMERA_VISIBLE_LAYERS & (1u << 19u)) == 0u && !port_apparent((wp), CAMERA_POSITION_WORLD, _pv_ap)) _pv_ap = sea_seen((wp), CAMERA_POSITION_WORLD); POSITION = PROJECTION_MATRIX * (VIEW_MATRIX * vec4(_pv_ap, 1.0)); }
+#else   // no tanks: the open sea alone
+#define PORT_VIEW(wp) { vec3 _pv_ap = (wp); if (!IN_SHADOW_PASS && PROJECTION_MATRIX[3][3] < 0.5 && (CAMERA_VISIBLE_LAYERS & (1u << 19u)) == 0u) _pv_ap = sea_seen((wp), CAMERA_POSITION_WORLD); POSITION = PROJECTION_MATRIX * (VIEW_MATRIX * vec4(_pv_ap, 1.0)); }
 #endif
