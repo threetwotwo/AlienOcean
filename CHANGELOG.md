@@ -4,6 +4,18 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## A cheek with bones, fins grown out of the scales, a friendlier clownfish (23 Dec, fish thread)
+- The cheek (`coat/skin.py _edges, bare_rim, margins`; `form.PREOP_STEP` 0.55 to 0.75): the preopercle's edge is a thin pale line with its shade behind it, as on a bluestripe snapper in the hand; the skin along both free edges has no scales (the gill cover's soft membrane, the preopercle's flange). Before, scales ran straight over the preopercle and it could not be seen in the game.
+- A species' own notch in the preopercle: `record.skeleton.gills.preopercle_notch` (at, depth, width; `form.notched`). The bluestripe snapper has one (Iwatsuki, Fishes of Andaman Sea).
+- Fin roots (`cage/near_fins.root_skin`): the skin's own scales, stripes, gloss and relief run out onto the roots of the side fins, the belly fins and the tail over a fifth of their length, read off the skin's near maps point for point. Where the sheet leaves the skin both pictures are the same, so there is no line. Both blind judges disliked this most. The scales reach the end of the tail's stalk now.
+- The smile (`record.stylize`): the maxilla turns about its knob as one bone and keeps its shape. Lifted point by point it stayed bent down behind the corner: a frown over a clownfish's smile. Clownfish smile 0.95.
+- An orange keeps at least half its way to the line toward red (`skin.RED_KEEP`): the clownfish's nose and back fin were still red in the game. The shade behind a gill cover on a dense pigment is the same colour darker, no red line.
+- A band that runs on over a fin (`fins._run_on`): past the tail's root row its height is read in the stalk's own half height, not in the closing sections behind it; a clownfish's tail band had been drawn a fifth as high as it is and ended in a W. The skin is worn on a fin's root only up to a band's border (`near_fins._place_in`), so its dark line stays whole across the tail.
+- The game draws the near level's fins with their own map at last (`creature_school_mesh.gd`, material `fins@near`; check S40). Both files call the material "fins", so the near fish wore level 0's 200 to 400 px atlas since the near map was made: smeared rays, and nothing of the skin on the fins' roots. Costs their maps' memory: 2 MB clownfish, 17 MB snapper, 67 MB trevally, uncompressed.
+- Shipped: snapper r6_dec23, trevally r7_dec23, clownfish r4_dec23 (same triangle counts).
+- Known, older than this: the trevally's skin crosses itself in a sliver in front of the eye (3 pairs at rest, since 22 Dec at least); next pull request.
+- Tests: `test_cheek_bones.py`, `test_root_skin.py`, and in `test_head_form.py` and `test_living_skin.py`.
+
 ## Every fish's own marks move whole (23 Dec, fish thread)
 - `creature_school.gdshader`: a mark is made wider or thinner by drawing the map along, toward the mark or away from it (`WHO_DRAW`), so its dark outline, its scales and its gloss go with the edge. Before, the pixels between the old edge and the new one were recoloured, and a dark outline there turned teal inside the clownfish's black lines, blue along the snapper's stripes, orange inside a white band.
 - `creatures/maker/tests/test_own_marks.py`: the step on a small coat with the shader's own number: only the species' own colours, no fold, the outline still there; planted: the recolouring, and three times the draw.

@@ -464,6 +464,20 @@ func _run() -> void:
 					if e37 is Vector3 and e37.x > 0.0: domes[sp] += 1
 			ok37 = ok37 and domes[sp] >= 1
 		_add("S37", "clear eye dome: its frame points out of the head on both sides, to the snout and up; the shipped snapper and trevally carry it; planted export without a dome is left as it is", ok37, {"frames": str(n37), "domes": domes})
+	# S40 (23 Dec): a fish close to her wears its own close maps, fins too. The near file's fins were drawn with level 0's atlas for as long as both materials were
+	# called "fins": the map made for them never reached the screen, and nothing failed. Planted: the shared material
+	if _want("S40"):
+		var M40 := preload("res://fish/creature_school_mesh.gd"); var ok40 := true; var seen40 := {}
+		var fins_of := func(m: Mesh) -> Material:
+			for k in m.get_surface_count(): if String(m.get("surface_%d/name" % k)).begins_with("fins") or m.surface_get_material(k).get_shader_parameter("fan_on") != null: return m.surface_get_material(k)
+			return null
+		var own := func(m: Mesh) -> bool:
+			var t = fins_of.call(m).get_shader_parameter("albedo_tex"); return t is Texture2D and "fish_near_fin_near" in t.resource_path
+		for sp in ["lutjanus_kasmira_nemo", "caranx_melampygus_nemo", "amphiprion_ocellaris_nemo"]:
+			var ms: Array = M40.load_species(sp).get("meshes", []); if ms.size() < 4: ok40 = false; continue
+			var t0: Texture2D = fins_of.call(ms[0]).get_shader_parameter("albedo_tex"); var t3: Texture2D = fins_of.call(ms[3]).get_shader_parameter("albedo_tex")
+			seen40[sp] = "%d px near, %d px in the school" % [t3.get_width(), t0.get_width()]; ok40 = ok40 and own.call(ms[3]) and not own.call(ms[0]) and fins_of.call(ms[1]) == fins_of.call(ms[2])
+		_add("S40", "the near level's fins are drawn with their own map, the school's three levels share theirs; planted: level 0's material on the near fins", ok40, seen40)
 	# S36 (22 Dec, the dark cave): a school of light organs. Calm: most lamps on at any time, each fish in its own rhythm; hushed (she shines a lamp,
 	# or rushes): all dark within 2 s, not all in the same frame; calm again: back within 3 s. No lamp jumps: it turns out over some frames
 	if _want("S36"):
