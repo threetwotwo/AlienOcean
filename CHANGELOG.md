@@ -4,6 +4,13 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## The film camera has a real lens; the key frame stage draws its depth (23 Dec, key frame lead)
+- Gary, on the garden in Godot: "something feels off still". The depth pass showed it: detail behind the snapper was sharper (2.0 to 3.0, L* at one pixel) than on it, Blender's falls to 0.6 to 1.4 at every distance. With the lens ours is 0.5 to 1.3.
+- look/underwater_view.gdshader: a lens by its opening and its focus (WorldRoot.LENS_MM, LENS_FOCUS_M; levers `lens`, `lensf`), before the anti-aliasing. Each look into its disc carries the water it has crossed, so far outlines get no bright rim; a sharp thing in front does not bleed. The sea's underside is drawn after it and keeps every ripple.
+- Off in play (LENS_MM = 0): the same picture as before, no cost. For key frames and photos: 3 mm, focus .6 m = the locked garden picture's lens.
+- tools/keyframe_stage.gd PASSES=1: depth in metres and the surface's direction, from the game itself (EXR).
+- Supersedes AO_WATER_SOFT, AO_SOFT_FROM, AO_SOFT_OVER and the levers soft, softf, softo: Godot's own blur ran after the anti-aliasing and dotted thin outlines.
+
 ## Reef: tube sponges with lips, soft corals of florets (23 Dec, reef thread)
 - tools/reef/kit/coral_kit.py: a tube's wall swells, narrows and carries soft ribs, its mouth has a rolled lip a little askew; a soft coral is solid clouds of small round florets on slimmer stems (after the locked garden picture); every small coral's tone wanders in soft patches along its paint ramp (`MOTTLE`).
 - Polyp relief on branches, fingers and plates is full to 1.4 m, was 0.9 (kit_export.py CUPS). Far levels of soft trees may lie further off their fine skin, because the florets live in the normals (kit_library.py ROUGH).
