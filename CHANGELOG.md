@@ -4,6 +4,14 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## The grey veil is off the garden, and large calm ripples stand over it (23 Dec, "Perfect the lagoon water and light")
+- Blind round 9 was a draw. Both judges named the same two faults on ours: "a grey-teal veil over the whole picture" and no visible surface overhead.
+- The veil: a table of brightness by distance beside Blender's picture showed our darkest shade 6 to 7 L* too light within 3 m of the eye, just what the haze of those first metres adds. "clear" (AO_CLEAR_M), metres: a level may ask that all its haze comes in with distance from the eye, as the lagoon's silt already did. An art choice, labelled so: water does not know where the eye is. Test: tests/test_clear_near.gd (a black board 2 m away goes from L* 29 to 11, the open water stays within 5).
+- The surface: at 9 m it lies behind 20 m of water, so the garden thread moved the garden up to 6 m. Its ripples were fine because the lagoon's breeze has crossed only 1 km of water. "wind", "fetch" and "slick" give a level its own sea; 4 m/s over 20 km with the finest ripples calmed makes large calm patches. The drawn waves, their light and the currents under them all take it (test_level_light.gd T5). Nothing is painted.
+- "film_blue" (AO_LOOK_FILM_BLUE) and "film_contrast" (AO_LOOK_FILM_CON): the film's white balance and contrast as a level's settings. 6 m of water leaves the sun yellower than 9 m; 1.16 makes white sand white again.
+- Rays past the reef's edge now thin their silt near the eye as rays over the sand do (they skipped it).
+- The lagoon asks for none of this.
+
 ## Reef: shade givers, no corals under the sand, rounder tube sponges (23 Dec, reef thread)
 - tools/reef/garden_reef.py `shade` (0 = none and the reef exactly as before, 1 = every good place at the spacing tables keep in nature): table corals along the edges of paths and clearings, where their noon shade falls on the reef's front and not on open sand. `sun` = the level's own sun; crowns level, clear of hand-placed corals, 2.2 m of open water kept. `onto=<rows>` adds them to a grown reef and moves nothing else.
 - `want` = places the level's author marks to lie in shade (point and radius): the grower looks up-sun from each for a natural seat, on a small stone head where the ground is too low (`stands` in the rows file), and says so when there is none. `view` = framed views that no crown or stem may enter. Sea fans, anemones and every other single coral over 0.6 m are never taken out to make room.

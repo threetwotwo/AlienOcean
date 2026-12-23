@@ -354,8 +354,9 @@ void fragment() {
 		if (has_floor && sea_bathy_depth(probe) > water_y - water_floor_y + 1.0) has_floor = false;
 		float zend = z0 + max(-d.y, 0.0) * L;
 		float kd = has_floor ? clamp((zend - (water_y - water_floor_y)) / 10.0, 0.0, 1.0) : 1.0;
-		vec3 glow = w_glow(d, z0, L) * w_silt_glow(L);
+		vec3 glow = w_glow(d, z0, L);
 		if (kd > 0.0) glow = mix(glow, w_deep_o(d, z0, L, ocean), kd);
+		glow *= w_silt_glow(L);   // the silt is the lagoon's: far from it its share is 0
 		vec3 god = sea_god.x > 0.5 ? god_rays(eye, d, L, FRAGCOORD.xy, sea_god.y) : vec3(0.0);
 		god = max(god, -GOD_GAP_GLOW * glow);   // god_rays 0.4.0: a gap only dims the water's own light that is there
 		// (look thread, Gary 5 Dec "the hard halo when looking up at 250 m"): the window's sharp image (the sun, the window's rim)

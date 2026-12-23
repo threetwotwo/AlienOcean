@@ -1,6 +1,6 @@
 ## The water's and light's levers by short name, for the lab tools (tools/water_lab.gd = the game's own cameras, tools/look_box.gd = a stand-in
 ## reef that loads in a minute). A lever is one of the names below or any global shader uniform (float).
-##   distance: far tint scat silt glow cdom red exact      surface from below: ufar unear uedge ufold ulp ucalm ufac mirror mk calm wind      shafts: wide shade
+##   distance: far tint scat silt clear glow cdom red exact      surface from below: ufar unear uedge ufold ulp ucalm ufac mirror mk calm wind fetch      shafts: wide shade
 ##   light on things: reef (own bounce, 0 = SDFGI + SSIL) rwat rred (the water's part in it, red given back) gi ssil aor aos sunlin evart
 extends RefCounted
 class_name WaterLevers
@@ -20,7 +20,6 @@ const FINISH := {"sunev": 0.0, "con": 1.4, "sat": 1.45}
 var wr: WorldRoot
 var _now := {}          # global uniform -> its value (the server can't be asked in a running game)
 var _own := {}          # lever -> the game's own value, read before the first change
-var _wind := 2.5
 
 static func parse(text: String) -> Array:
 	## "today;clear:scat=2,far=0;before:BEFORE,wide=1" -> [[name, {lever: value}], ...]
@@ -53,8 +52,9 @@ func read(k: String) -> float:
 		"tint": return WorldRoot.FAR_TINT
 		"silt": return WorldRoot.SILT_M
 		"glow": return wr.glow_k
-		"calm": return SeaSpectrum.LAGOON.calm_k
-		"wind": return SeaSpectrum.LAGOON.U10
+		"calm": return wr.sea_params().calm_k
+		"wind": return wr.sea_params().U10
+		"fetch": return wr.sea_params().fetch_km
 		"planar": return 1.0 if SeaMirror.SHOW else 0.0
 		"gi": return 1.0 if wr.env.sdfgi_enabled else 0.0
 		"rwat": return WorldRoot.REEF_WATER
@@ -71,7 +71,9 @@ func read(k: String) -> float:
 		"gfilm": return WorldRoot.of_level("film", WorldRoot.LOOK_FILM)
 		"gev": return WorldRoot.of_level("film_ev", WorldRoot.LOOK_FILM_EV)
 		"veil": return WorldRoot.of_level("veil", WorldRoot.VEIL)
-		"gcon": return wr.agx_fx.film_con
+		"gcon": return WorldRoot.of_level("film_contrast", WorldRoot.LOOK_FILM_CON)
+		"gblue": return WorldRoot.of_level("film_blue", WorldRoot.LOOK_FILM_BLUE)
+		"clear": return WorldRoot.of_level("clear", WorldRoot.CLEAR_M)
 		"gsat": return WorldRoot.of_level("film_strength", WorldRoot.LOOK_FILM_SAT)
 		"warm": return WorldRoot.of_level("warmth", WorldRoot.SUNNY_WARM)
 		"bwarm": return WorldRoot.of_level("bounce", WorldRoot.BOUNCE_WARM)
@@ -113,8 +115,9 @@ func put(k: String, v: float) -> void:
 		"tint": WorldRoot.FAR_TINT = v
 		"silt": WorldRoot.SILT_M = v
 		"glow": wr.glow_k = v
-		"calm": OS.set_environment("AO_CALM_K", str(v)); _sea()
-		"wind": _wind = v; _sea()
+		"calm": WorldRoot.level_water["slick"] = v; _sea()
+		"wind": WorldRoot.level_water["wind"] = v; _sea()
+		"fetch": WorldRoot.level_water["fetch"] = v; _sea()
 		"planar": SeaMirror.SHOW = v > 0.5
 		"gi": wr.env.sdfgi_enabled = v > 0.5
 		"rred": WorldRoot.REEF_RED = v; if wr.reef_light: wr.reef_light.again()
@@ -131,7 +134,9 @@ func put(k: String, v: float) -> void:
 		"gfilm": WorldRoot.LOOK_FILM = v; WorldRoot.level_water.erase("film")
 		"gev": WorldRoot.LOOK_FILM_EV = v; WorldRoot.level_water.erase("film_ev")
 		"veil": WorldRoot.VEIL = v; WorldRoot.level_water.erase("veil")
-		"gcon": wr.agx_fx.film_con = v
+		"gcon": WorldRoot.LOOK_FILM_CON = v; WorldRoot.level_water.erase("film_contrast")
+		"gblue": WorldRoot.LOOK_FILM_BLUE = v; WorldRoot.level_water.erase("film_blue")
+		"clear": WorldRoot.CLEAR_M = v; WorldRoot.level_water.erase("clear")
 		"gsat": WorldRoot.LOOK_FILM_SAT = v; WorldRoot.level_water.erase("film_strength")
 		"warm": WorldRoot.SUNNY_WARM = v; WorldRoot.level_water.erase("warmth")
 		"bwarm": WorldRoot.BOUNCE_WARM = v; WorldRoot.level_water.erase("bounce")
@@ -164,5 +169,4 @@ func _glob(k: String, v: float) -> void:
 	RenderingServer.global_shader_parameter_set(k, v); _now[k] = v
 
 func _sea() -> void:   # the drawn sea again, from the changed spectrum
-	var p: Dictionary = wr.sea_params(); p.U10 = _wind
-	if is_instance_valid(wr._surface): wr._surface.fft.set_params(p)
+	if is_instance_valid(wr._surface): wr._surface.fft.set_params(wr.sea_params())
