@@ -4,6 +4,10 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Lagoon floor: sand settles over the rocks' flat toes (23 Dec, floor thread)
+- Glassy slivers and pale flat patches in the sand at rock feet (reported by the girl's thread) were the rocks' own toes, nearly level and just under the sand. tools/floor/game_floor.py 0.6.3 lays sand over such rock, for every rock, and measures what is left (1.06 to 0.23 m2 in the whole lagoon). Test LF8.
+- Supersedes: store lagoon_floor/v096_l051_ripples.
+
 ## Reef: soft corals with pale stems and round florets (23 Dec, reef thread)
 - tools/reef/kit/coral_kit.py: a soft coral's trunk is pale and glassy and the colour sits in its florets, as in the locked garden picture (vertex colours read from it: stems .82 bright, clouds .49; they were painted the other way round). 34 small round florets a cloud, was 24 lumps, at the same 12,000 triangles up close. Their second level keeps up to 7,800 (was 4,000), a young one starts with 64 % of a grown one's triangles, was half (kit_library.py SPARE).
 - Tones: petal, mauve, salmon (now terracotta) and grape retuned, oldrose and orchid new (look/coral_tones.gdshaderinc). In the lagoon only soft corals and tubes wear these.
