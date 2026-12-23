@@ -247,6 +247,9 @@ func _material_for(kind: String, p := "") -> Material:
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_PREDELETE: SunMap.drop_level(self); WorldRoot.drop_level_water(self)
+	if what == NOTIFICATION_PREDELETE:      # the loaded pieces every item is copied from stand outside the tree: nobody else frees them (234 meshes outlived the level, 23 Dec)
+		for k in cache:
+			if is_instance_valid(cache[k]) and not (cache[k] as Node).is_inside_tree(): (cache[k] as Node).free()
 
 ## Builds every item (unseated: y from the manifest). Call seat() once the floor collision is in the physics space.
 func build() -> void:

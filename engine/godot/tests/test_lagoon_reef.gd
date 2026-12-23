@@ -132,4 +132,9 @@ func _run() -> void:
 	check("R6 reef triangles drawn <= 700k", worst.drawn <= 700000, str(worst))
 	check("R6 reef draw calls <= 450", worst.calls <= 450, str(worst))
 	print("LAGOON REEF %s (%d failed)" % ["PASS" if fails == 0 else "FAIL", fails])
+	# everything goes while the renderer still runs: quitting with the reef and its worker jobs alive left the renderer waiting for them at shutdown (80 minutes in the nightly run of 23 Dec)
+	cam.free()
+	for c in cells: c.free()
+	cells.clear()
+	for i in 4: await process_frame
 	quit(1 if fails > 0 else 0)
