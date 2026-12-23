@@ -101,13 +101,13 @@ func _tangent_checks() -> void:
 	check("D9 planted fault: without the flag the frame is wrong", off > 10.0, "%.1f deg" % off)
 	_coat_map_checks()
 
-## D10: a grown rock (tools/reef_rock) with a coat map draws that map; the same rock without one (or with only an older coat) keeps its vertex colour.
+## D10: a grown rock (tools/reef_rock) with the maps of today's skin (DressCell.SKIN) draws them; the same rock with only older ones keeps its vertex colour.
 func _coat_map_checks() -> void:
 	var d := ProjectSettings.globalize_path(DIR + "/coat"); DirAccess.make_dir_recursive_absolute(d)
 	var im := Image.create(4, 4, false, Image.FORMAT_RGB8); im.fill(Color(0.2, 0.6, 0.9))
 	for p in ["v8_head_map", "v8_head_plain"]:
 		var f := FileAccess.open(d.path_join(p + ".glb"), FileAccess.WRITE); f.store_string("x"); f.close()
-		for k in ["N", "ORM"] + (["BC2"] if p == "v8_head_map" else ["BC"]): im.save_png(d.path_join("T_%s_%s.png" % [p, k]))
+		for k in ["BC", "N", "ORM"]: im.save_png(d.path_join("T_%s_%s%s.png" % [p, k, DressCell.SKIN if p == "v8_head_map" else ""]))
 	var c := DressCell.new(); c.tex_dir = "res://assets/world/worldtex"; c.baked_dir = d
 	var a := c._baked_material("v8_head_map"); var b := c._baked_material("v8_head_plain")
 	check("D10 a rock with a coat map draws the map", a != null and a.get_shader_parameter("use_bake_bc") == 1.0 and a.get_shader_parameter("bake_bc") is Texture2D)

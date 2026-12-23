@@ -10,9 +10,8 @@ outside it, with tools/floor/ripples.py on top, washed out against the stones.
 import argparse, json, os
 import numpy as np, trimesh
 from scipy.interpolate import LinearNDInterpolator, NearestNDInterpolator
-from scipy.ndimage import gaussian_filter
 from scipy.spatial import cKDTree
-from ripples import Ripples
+from ripples import SHELL, Ripples, shell_share
 
 ap = argparse.ArgumentParser(); ap.add_argument('pack'); ap.add_argument('out')
 ap.add_argument('--height', type=float, default=.075); ap.add_argument('--wave', type=float, default=.42); ap.add_argument('--seed', type=int, default=1)
@@ -60,11 +59,7 @@ F = np.concatenate([np.c_[q[0], q[1], q[2]], np.c_[q[0], q[2], q[3]]])
 m = trimesh.Trimesh(np.c_[P[:, 0], z, -P[:, 1]], F, vertex_normals=np.c_[n[:, 0], n[:, 2], -n[:, 1]], process=False)
 alpha = np.full(len(col), 255.)
 if a.lag > 0:      # the swell rolls the coarse grains off the crests and they stay in the hollows, a little more on the side it comes from; nothing where the water is still
-    t = np.clip(h / (.5 * a.height), -1, 1); rough = np.clip(np.sqrt(gaussian_filter((h.reshape(X.shape) / a.height) ** 2, 6)).ravel() / .3, 0, 1)
-    down = -(n[:, 0] * R.d[0] + n[:, 1] * R.d[1]); low = np.clip((.35 - t) / .9 + 1.2 * down, 0, 1); low = low * low * (3 - 2 * low)
-    patch = .5 + .5 * np.tanh(1.1 * (R._n(R.na, P[:, 0] + 3, P[:, 1], .9) + .5 * R._n(R.nx, P[:, 0], P[:, 1], .28)))
-    share = a.lag * low * rough * (.55 + .45 * patch); share = np.maximum(share, .16 + .06 * patch); alpha = 255 * (1 - share)
-    col = np.tile((np.array([.85, .75, .59]) ** 2.2), (len(col), 1))      # broken shell, stained: linear, dry
+    share = shell_share(R, X, Y, h.reshape(X.shape), (n[:, 0] * R.d[0] + n[:, 1] * R.d[1]).reshape(X.shape), a.lag).ravel(); alpha = 255 * (1 - share); col = np.tile(SHELL, (len(col), 1))
     print('coarse shell sand on %.0f %% of the lane' % (100 * share[(np.abs(P[:, 0]) < 1.5) & (P[:, 1] > 0) & (P[:, 1] < 6)].mean()))
 m.visual = trimesh.visual.ColorVisuals(m, vertex_colors=np.c_[(col * 255).round(), alpha.round()].astype('uint8'))
 m.export(a.out)

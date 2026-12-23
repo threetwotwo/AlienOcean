@@ -1,5 +1,5 @@
 #!/bin/bash
-# Mac session 0.1.0 (60 fps thread, 23 Dec 2026): every open speed question in one go, the most important first. About 30 minutes, full screen.
+# Mac session 0.1.0 (60 fps thread, 23 Dec 2026): every open speed question in one go, the most important first. About 40 minutes, full screen.
 # Each step is a run of its own and its files are kept as soon as it ends, so a session stopped half way still answers the first questions.
 #   1 speed    Quality: six still views, each also at a quarter of the pixels and at the 6 Dec render size. How fast is it now, and is
 #              the time in the pixels or in the processor and triangles? (IF ONLY ONE RUN IS DONE, THIS ONE)
@@ -56,7 +56,7 @@ if [ "${DRY:-0}" != 1 ]; then
   if [ -s "$OUT/launch.txt" ]; then echo "Godot opens: $(cat "$OUT/launch.txt")"
   else echo; echo "STOPPED: Godot did not open or did not fill the screen, so nothing was measured. Nothing more to do; tell Claude \"it stopped\"."; tail -3 "$OUT/launch.log"; exit 3; fi
 fi
-todo=("$@"); [ ${#todo[@]} -gt 0 ] || todo=(speed swim parts passes garden picture fast)
+todo=("$@"); [ ${#todo[@]} -gt 0 ] || todo=(speed swim parts passes garden picture fast cause)
 n=0; for s in "${todo[@]}"; do
   n=$((n+1)); D="$OUT/$s"; echo; echo "== $n of ${#todo[@]}: $s  $(date +%H:%M)"
   [ "${DRY:-0}" = 1 ] && { declare -f "$s"; continue; }
