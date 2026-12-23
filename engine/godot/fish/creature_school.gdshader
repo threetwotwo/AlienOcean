@@ -527,14 +527,14 @@ void fragment() {
 		if (lay[0].x > 0.0) { vec2 g = to_mark / h, at = lay * vec2(dot(ux, g), dot(uy, g)); uv += (at.x * ux + at.y * uy) * w * skin * WHO_DRAW * who_half * who_half; }
 		else uv += to_mark * w * WHO_DRAW * who_half * abs(who_uv.x);      // (the slope itself, not its direction alone: it dies away at the mark's middle and outside, so nothing folds)
 	}
-	vec2 skin_uv = uv; if (eye_gaze > 0.0) uv -= cl_gaze.xy * vec2(1.0, -1.0) * (1.0 - smoothstep(0.34, 0.46, length(UV - 0.5)));
+	vec2 skin_uv = uv; if (eye_gaze > 0.0) uv -= cl_gaze.xy * vec2(1.0, -1.0) * (1.0 - smoothstep(0.21, 0.49, length(UV - 0.5)));
 	vec2 ep = vec2(0.0); vec3 en, et, eb; vec3 dome_n = vec3(0.0, 0.0, 1.0); bool dome = eye_dome.y > 0.0;
 	if (dome) {
 		en = normalize(NORMAL); et = normalize(TANGENT); eb = normalize(BINORMAL);
 		ep = vec2(UV.x - 0.5, 0.5 - UV.y) / eye_dome.z; float e2 = min(dot(ep, ep), 1.0);
 		dome_n = normalize(vec3(ep * eye_dome.y, 1.0)); vec3 ev = vec3(dot(VIEW, et), dot(VIEW, eb), dot(VIEW, en));
 		vec3 ed = refract(-ev, dome_n, EYE_INDEX); vec2 ip = ep + ed.xy / max(-ed.z, 0.45) * (eye_dome.x + EYE_CHAMBER) * (1.0 - e2);
-		ip -= cl_gaze.xy / eye_dome.z * (1.0 - smoothstep(0.70, 0.95, length(ip)));
+		ip -= cl_gaze.xy / eye_dome.z * (1.0 - smoothstep(0.42, 0.98, length(ip))      /* the iris narrows on the side it turns to, as a ball turning in its socket: x gaze it must never fold, so its slope stays under 1 */);
 		uv = vec2(0.5 + ip.x * eye_dome.z, 0.5 - ip.y * eye_dome.z);
 	}
 	if (use_albedo_tex > 0.5) col *= texture(albedo_tex, uv, mark_bias < 0.0 ? tex_bias + px_small_bias * cl_small : mark_bias * cl_small);
