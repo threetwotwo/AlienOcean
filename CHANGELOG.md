@@ -4,6 +4,12 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## A reflection no longer wears the shade of what stands before the eye (23 Dec, "Perfect the lagoon water and light")
+- Found in the code by the thread "Make the moving picture clean". The contact shade (CORTAO) is worked out from the eye's picture, but every lit material asked for it at its own place on the screen, also when the water's mirror
+  or the floor map drew it. There it got the shade of whatever stood at that place in the eye's view: dark patches in the reflection that slide as she turns, and sand that throws back too little light where a rock stood in view.
+  Full shade over the whole picture took 21 % off the mirror's light and 14 % off the floor map's; now nothing. In a plain view the difference is small (.2 % of the pixels by more than 3 of 255).
+- look/screen_ao.gdshaderinc 0.2.0: `eye_picture`, one place for every material: a camera whose picture has another size than the shade gets none. Test tests/test_eye_shade.gd (nightly; --fault = the mirror taken for the eye).
+
 ## Slow gradients no longer come out in steps (23 Dec, "Perfect the lagoon water and light")
 - Found by the audit of the Unreal to Godot move: Unreal spreads the rounding to 8 bits over neighbouring pixels by default, Godot does not, and it had never been switched on. Measured on the game's own water (tools/look_box.gd): at
   night 23 to 33 % of the picture lay in flat plates of one single level (13 pixels and more) with hard edges between them, now none, at full size and enlarged from .67 (FSR 1). By day the steps are 2 to 3 pixels and one level high:
