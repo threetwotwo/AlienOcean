@@ -68,7 +68,7 @@ static func build(parent: Node3D, rec: Dictionary, surface_y: float) -> Dictiona
 		if sp.has("file"): sp = sp.duplicate(); sp.skin = skins.get(sp.file, ""); sp.file = String(rec.get("_dir", "res://")).path_join(sp.file)
 		Kit.build(n, s[0], sp)
 	var out := {"plugs": [], "schools": [], "ground": fp, "height": height}
-	if rec.has("forest"): var w := CoralForest.new(); w.setup(rec.forest, surface_y); parent.add_child(w); out.forest = w
+	if rec.has("forest"): var w := CoralForest.new(); w.glow_k = float(rec.get("forest_glow", 1.0)); w.setup(rec.forest, surface_y); parent.add_child(w); out.forest = w
 	if rec.has("light") or rec.has("water") or rec.has("sun"):
 		WorldRoot.set_light(rec, Transform3D(), parent); parent.tree_exiting.connect(func() -> void: WorldRoot.drop_level_water(parent))
 	var bl: Dictionary = rec.get("bed_lux", {})
@@ -114,7 +114,7 @@ static func build(parent: Node3D, rec: Dictionary, surface_y: float) -> Dictiona
 	if rec.has("heap"):
 		var n = load("res://blockout/blockout_heap.gd").new(); n.setup(rec.heap, surface_y, height); parent.add_child(n); out.plugs.append(n)
 	if rec.has("bloom"):
-		var n = load("res://blockout/blockout_bloom.gd").new(); n.setup(rec.bloom, surface_y, height); parent.add_child(n); out.plugs.append(n)
+		var n = load("res://blockout/blockout_bloom.gd").new(); n.setup(rec.bloom, surface_y, out.forest); parent.add_child(n); out.plugs.append(n)
 	if rec.has("lamps"):
 		var n = load("res://blockout/blockout_lamps.gd").new(); n.setup(rec.lamps, surface_y); parent.add_child(n); out.plugs.append(n)
 	for q in rec.get("schools", []):
