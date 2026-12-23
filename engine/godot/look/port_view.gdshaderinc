@@ -21,6 +21,10 @@
 // Only for a perspective eye in the air (the sun map's, floor map's and shadow cameras look straight or orthographic: unbent), and WorldRoot's sea_view 1.
 global uniform float sea_view;       // 1 = as above, 0 = drawn straight (the eye under water, or no open sea; WorldRoot, AO_SEA_VIEW)
 const float SEA_VIEW_EASE = 0.12;    // m: the bend comes in over the eye's first hand's breadth above the water, where the lens is half in a wave
+// The water's index of refraction for an eye a m over the level: 1 (no bend) at the water, 1.333 from a hand's breadth up. One number for everything that bends
+// here, so the things under water and the surface over them always agree (the bend used to be mixed in for the things alone: 2 cm over the water the surface
+// looked up the fully bent place, far below the picture, and drew the picture's last row as streaks).
+float sea_n(float a) { return mix(1.0, 1.333, smoothstep(0.0, SEA_VIEW_EASE, a)); }
 // how far the far floor goes down with the curved sea (sea_waves SEA_CURVE_M), and a hair more past 30 m (0.09 degrees at most): drawn right at the level sea's
 // edge, sand showed as a thin line on the horizon wherever a trough lay there (tests/test_sea_view.gd V4)
 float sea_seen_sink(float R, float over) { return R * R / 4.0e5 * smoothstep(0.0, 1.0, over) + 0.0015 * max(R - 30.0, 0.0); }   // over = the eye over the level, m (sea_waves sea_bends)
@@ -28,17 +32,18 @@ vec3 sea_seen(vec3 p, vec3 e) {
 	float a = e.y - water_y; float z = water_y - p.y;
 	if (sea_view < 0.5 || a <= 0.0 || z <= 0.0) return p;
 	vec2 lat = p.xz - e.xz; float R = length(lat);
-	float x = R * a / (a + z / 1.333);
+	float n = sea_n(a); float nn = n * n;
+	float x = R * a / (a + z / n);
 	for (int i = 0; i < 6; i++) {
-		float h2 = x * x + a * a; float s2 = x * x / h2; float q = 1.776889 - s2;
+		float h2 = x * x + a * a; float s2 = x * x / h2; float q = max(nn - s2, 1e-9);
 		float f = x + z * sqrt(s2 / q) - R;
-		x = clamp(x - f / (1.0 + z * 1.776889 * a * a / (q * sqrt(q) * h2 * sqrt(h2))), 0.0, R);
+		x = clamp(x - f / (1.0 + z * nn * a * a / (q * sqrt(q) * h2 * sqrt(h2))), 0.0, R);
 	}
-	float h = sqrt(x * x + a * a); float cw = sqrt(1.0 - x * x / (h * h * 1.776889));
+	float h = sqrt(x * x + a * a); float cw = sqrt(max(1.0 - x * x / (h * h * nn), 1e-9));
 	vec2 u = R > 1e-5 ? lat / R : vec2(0.0);
 	vec3 ap = e + vec3(u.x * x, -a, u.y * x) / h * (h + z / cw);   // on the air ray, at the water path's true length: the depth holds the way through the water
 	ap.y -= sea_seen_sink(R, a);
-	return mix(p, ap, smoothstep(0.0, SEA_VIEW_EASE, a));
+	return ap;
 }
 #ifdef AO_WATER_BOX   // look/water_box.gdshaderinc, by water_physics
 global uniform vec4 water_box0_port;

@@ -102,7 +102,8 @@ void fragment() {
 	// 0.11.2 art lever (Gary 28 Nov 23:39: "too noisy", fish shattered from above): the view down through the surface bends
 	// by sea_refract_k of the drawn ripples' tilt (1 = the true bend). At the lagoon's 2.5 m/s the true bend breaks a
 	// trevally into fragments; the waves, glints, caustics and the reflection keep the full slope
-	vec3 T = refract(-V, normalize(mix(vec3(0.0, 0.0, 1.0), N, sea_refract_k)), 1.0 / 1.333);   // down into the water
+	float nw = sea_view > 0.5 ? sea_n(cam.z - water_y) : 1.333;     // as look/port_view bends the things under it (less with the lens at the water)
+	vec3 T = refract(-V, normalize(mix(vec3(0.0, 0.0, 1.0), N, sea_refract_k)), 1.0 / nw);   // down into the water
 	// 0.12.0 (22 Dec): what lies under the water is already drawn where a level sea's bent light shows it (look/port_view.gdshaderinc, sea_seen), and the
 	// depth holds that light's own way through the water. This pixel holds what its ray meets. What the drawn waves add is their ripples' share: where this
 	// facet's ray ends, looked up where that very spot is drawn. No march (12 steps), no floor map standing in, nothing off the screen but the last ripple
@@ -128,7 +129,7 @@ void fragment() {
 		float D = length(ps); float down = -ps.z / D;
 		if (cam.z + ps.z > wet || down < 1e-4) break;       // her head, a rock over the water in front of that spot: the last one stays
 		float way = max(D - (cam.z - water_y) / down, 0.0); // through the water
-		float dz = way * sqrt(1.0 - (1.0 - down * down) / 1.776889);   // how deep it lies
+		float dz = way * sqrt(1.0 - (1.0 - down * down) / (nw * nw));   // how deep it lies
 		th = max(wi.z - water_y + dz, 0.0) / cz; uvh = uv;
 	}
 	float hsc = th * cz;                                    // the depth of what the ray meets

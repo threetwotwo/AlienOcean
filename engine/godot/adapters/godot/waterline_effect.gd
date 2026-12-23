@@ -7,6 +7,7 @@ extends CompositorEffect
 
 static var disp_rid := RID()            # FftSea.disp_tex.texture_rd_rid (SeaSurface)
 static var patch := Vector4(250.0, 21.4, 2.56, 0.32)
+static var ring := Vector4(32.0, 32.0, 32.0, 64.0)     # FftSea.ring_hi: which waves the mesh can carry
 static var hs := 0.0                    # significant wave height, m (SeaSpectrum moments mom_r.w)
 static var sea_on := false
 var water_y := 0.0                      # the still level (WorldRoot)
@@ -66,7 +67,7 @@ func _init_compute() -> void:
 	sd.min_filter = RenderingDevice.SAMPLER_FILTER_LINEAR; sd.mag_filter = RenderingDevice.SAMPLER_FILTER_LINEAR
 	sd.repeat_u = RenderingDevice.SAMPLER_REPEAT_MODE_REPEAT; sd.repeat_v = RenderingDevice.SAMPLER_REPEAT_MODE_REPEAT
 	disp_sampler = rd.sampler_create(sd)
-	ubo = rd.uniform_buffer_create(10 * 16)
+	ubo = rd.uniform_buffer_create(11 * 16)
 
 static func _pack_mat(m: Projection, out: PackedFloat32Array) -> void:
 	for c in 4:
@@ -101,7 +102,7 @@ func _render_callback(_type: int, render_data: RenderData) -> void:
 		var f := PackedFloat32Array()
 		_pack_mat(rsd.get_view_projection(view).inverse(), f)
 		_pack_mat(Projection(ct), f)
-		f.append_array([patch.x, patch.y, patch.z, patch.w, water_y, float(Time.get_ticks_msec()) * 0.001, float(size.x), float(size.y)])
+		f.append_array([patch.x, patch.y, patch.z, patch.w, water_y, float(Time.get_ticks_msec()) * 0.001, float(size.x), float(size.y), ring.x, ring.y, ring.z, ring.w])
 		rd.buffer_update(ubo, 0, f.size() * 4, f.to_byte_array())
 		var u0 := RDUniform.new(); u0.uniform_type = RenderingDevice.UNIFORM_TYPE_IMAGE; u0.binding = 0; u0.add_id(color)
 		var u1 := RDUniform.new(); u1.uniform_type = RenderingDevice.UNIFORM_TYPE_SAMPLER_WITH_TEXTURE; u1.binding = 1; u1.add_id(sampler); u1.add_id(copy)

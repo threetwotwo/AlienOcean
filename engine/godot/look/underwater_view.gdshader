@@ -65,11 +65,7 @@ void fragment() {
 	bool near_line = sea_on > 0.5 && abs(cam0.y - water_y) < 2.0 * sea_mom_r.w + 1.0;
 	float dl = cam.y - water_y;                                  // m above the water at the lens (far from it: the eye's)
 	if (near_line) {
-		vec2 xi = sea_isl(pn).xy;
-		vec2 X = xi;
-		vec3 D = vec3(0.0);
-		for (int it = 0; it < 3; it++) { D = sea_disp_at(X, 0.05); X = xi - D.xy; }
-		dl = pn.y - (water_y + D.z);
+		dl = sea_lens_over(sea_isl(pn), water_y) - SEA_LENS_HAIR;
 	}
 	bool under_px = near_line ? dl < 0.0 : cam.y < water_y;
 	if (!under_px) { ALBEDO = scene; }
