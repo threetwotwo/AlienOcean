@@ -165,12 +165,16 @@ const AGX_CON := 1.25
 ## "silt" scattering past clear water, "clear" how many metres in front of the eye the haze takes to come in (0 = only the silt does, over SILT_M), "red" the share of red a diver's eye gives back, "ev" stops of exposure under water, "sand" x the ground's paint, "sand_slope" how much its ripples turn
 ## toward and from the sun (1 = as they lie), "motes" and "motes_far" how bright the drifting specks are, within 2.5 m of the eye
 ## and beyond (1 = as they were set; far: 0 = none), "net" and "net_to" the ripples' light net on
-## the ground: its strength (0 = as it falls) and how many metres from the eye it is seen, "film", "film_ev", "film_strength" and "film_contrast" see LOOK_FILM,
+## the ground: its strength (0 = as it falls) and how many metres from the eye it is seen, "film", "film_ev", "film_strength", "film_contrast" and "film_blue" see LOOK_FILM,
 ## "veil" the share of every point's light that spreads softly round it (0 = none, 0.1 = a gentle glow; look/agx_post.glsl),
 ## "whole_sky" the colour of the light in shade: 1 = the whole sky's over the sea (true), 0 = the deep blue straight up, "fill" the share of the sky's light that enters the water (1 = true)
-const LEVEL_WATER := {"depth": "", "cdom": "AO_CDOM", "contrast": "AO_FILM_CON", "strength": "AO_FILM_SAT", "warmth": "AO_SUNNY_WARM", "bounce": "AO_BOUNCE_WARM", "eye": "AO_FLOOR_EYE", "glow": "AO_SUNNY_GLOW", "whole_sky": "AO_SKY_HUE_IRR", "fill": "AO_SKY_FILL", "film": "AO_LOOK_FILM", "film_ev": "AO_LOOK_FILM_EV", "film_strength": "AO_LOOK_FILM_SAT", "film_contrast": "AO_LOOK_FILM_CON", "clear": "AO_CLEAR_M",
+const LEVEL_WATER := {"depth": "", "cdom": "AO_CDOM", "contrast": "AO_FILM_CON", "strength": "AO_FILM_SAT", "warmth": "AO_SUNNY_WARM", "bounce": "AO_BOUNCE_WARM", "eye": "AO_FLOOR_EYE", "glow": "AO_SUNNY_GLOW", "whole_sky": "AO_SKY_HUE_IRR", "fill": "AO_SKY_FILL", "film": "AO_LOOK_FILM", "film_ev": "AO_LOOK_FILM_EV", "film_strength": "AO_LOOK_FILM_SAT", "film_contrast": "AO_LOOK_FILM_CON", "film_blue": "AO_LOOK_FILM_BLUE", "clear": "AO_CLEAR_M",
 	"silt": "AO_SCAT", "red": "AO_VIEW_RED", "ev": "", "net": "AO_CAUS_GAIN", "net_to": "", "sand": "AO_SAND_K", "sand_slope": "AO_SAND_SLOPE",
-	"motes": "", "motes_far": "AO_SNOW_FAR", "veil": "AO_VEIL"}
+	"motes": "", "motes_far": "AO_SNOW_FAR", "veil": "AO_VEIL", "wind": "", "fetch": "", "slick": ""}
+## A level's own sea, among the same settings: "wind" m/s, "fetch" km of open water it has blown over (more = longer, larger waves), "slick" the finest ripples a
+## calm surface still carries, rad/m (less = smoother). The drawn surface, the light through it and the currents under it all take it. Left out = the lagoon's
+const LEVEL_SEA := {"wind": "U10", "fetch": "fetch_km", "slick": "calm_k"}
+var _lw_sea := 0            # the sea this world runs on now
 static var level_water := {}
 var _lw := 0                # which level's water this world runs on now, 0 = its own
 var _lw_own := []           # ... and what it had before: [floor_y, cdom]
@@ -209,6 +213,10 @@ func _take_level_water() -> void:
 	cdom = of_level("cdom", _lw_own[1]); scat_k = of_level("silt", _lw_own[2]); sky_fill_k = of_level("fill", _lw_own[3])
 	if caustics: caustics._push()
 	_set_motes()
+	var sea := sea_params(); if _lw_sea == 0: _lw_sea = SeaSpectrum.LAGOON.hash()
+	if sea.hash() != _lw_sea:
+		_lw_sea = sea.hash(); water.flow.configure(sea)
+		if is_instance_valid(_surface): _surface.fft.set_params(sea)
 	for k: String in ["sand", "sand_slope"]:
 		RenderingServer.global_shader_parameter_set({"sand": "water_sand_k"}.get(k, "water_" + k), of_level(k, _envf(LEVEL_WATER[k], 1.0)))
 static var FILM_CON := _envf("AO_FILM_CON", 1.4)
@@ -219,6 +227,7 @@ static var LOOK_FILM := _envf("AO_LOOK_FILM", 0.0)
 static var LOOK_FILM_EV := _envf("AO_LOOK_FILM_EV", 0.0)
 static var LOOK_FILM_SAT := _envf("AO_LOOK_FILM_SAT", 1.13)   # "film_strength": its colour strength; 1.13 = the locked picture's own, made for a paler light than the game's
 static var LOOK_FILM_CON := _envf("AO_LOOK_FILM_CON", 1.3)     # "film_contrast": 1.3 = the locked picture's own
+static var LOOK_FILM_BLUE := _envf("AO_LOOK_FILM_BLUE", 1.0)   # "film_blue": x its white balance's blue. 1 = the locked picture's own, set for 9 m of water; nearer the surface the sun is yellower and white sand asks for more
 static var VEIL := _envf("AO_VEIL", 0.0)
 ## The same finish above the water in full sun (22 Dec): the lagoon from above was grey and most of a stop too dark, its sky grey to the horizon (Gary 28 Nov:
 ## "horizon seems off, very grey"). FILM_AIR = its share there, AIR_EV = stops more light on the picture. SKY_BLUE = an art gain: each colour's share of the
@@ -361,6 +370,7 @@ var swell_hs := float(OS.get_environment("AO_SWELL_HS")) if OS.get_environment("
 		if is_instance_valid(_surface): _surface.fft.set_params(sea_params())
 func sea_params() -> Dictionary:
 	var p := SeaSpectrum.LAGOON.duplicate(); p.swell_hs = swell_hs
+	for k in LEVEL_SEA: if level_water.has(k): p[LEVEL_SEA[k]] = float(level_water[k])
 	return p
 var streamer = null                   # M12 open-world streamer, later
 var state := {}
@@ -508,7 +518,7 @@ func set_ao(mode: String) -> void:
 func _look_film(share: float) -> void:
 	if share <= 0.0 and agx_fx.film <= 0.0: return
 	if share > 0.0:   # both films run in the effect, so the way between them has no step
-		agx_fx.enabled = true; agx_fx.film_ev = of_level("film_ev", LOOK_FILM_EV); agx_fx.film_sat = of_level("film_strength", LOOK_FILM_SAT); agx_fx.film_con = of_level("film_contrast", LOOK_FILM_CON)
+		agx_fx.enabled = true; agx_fx.film_ev = of_level("film_ev", LOOK_FILM_EV); agx_fx.film_sat = of_level("film_strength", LOOK_FILM_SAT); agx_fx.film_con = of_level("film_contrast", LOOK_FILM_CON); agx_fx.film_white.z = AgxEffect.FILM_WHITE.z * of_level("film_blue", LOOK_FILM_BLUE)
 		agx_fx.godot_film = Vector4(SOFT_GLOW.tonemap_exposure, env.tonemap_agx_contrast, SOFT_GLOW.adjustment_contrast, env.adjustment_saturation)
 	if (share > 0.0) != (agx_fx.film > 0.0):
 		env.tonemap_mode = Environment.TONE_MAPPER_LINEAR if share > 0.0 else Environment.TONE_MAPPER_AGX
