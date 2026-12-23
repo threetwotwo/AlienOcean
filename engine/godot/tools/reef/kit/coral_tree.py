@@ -9,6 +9,7 @@ import json, math, os, sys
 import numpy as np
 from scipy.sparse import coo_matrix
 from scipy.sparse.csgraph import connected_components
+from scipy.ndimage import gaussian_filter, map_coordinates
 from scipy.spatial import cKDTree
 import coral_kit as K
 
@@ -80,6 +81,9 @@ def line(S, P, r, k):      # one branch as ONE body (its own pieces meet without
 def bodies(V, F, least=.004):      # the tree and the mounds beside it; crumbs go
     n = len(V); lab = connected_components(coo_matrix((np.ones(len(F) * 2), (np.r_[F[:, 0], F[:, 1]], np.r_[F[:, 1], F[:, 2]])), shape=(n, n)), directed=False)[1]; c = np.bincount(lab); keep = (c >= least * c.max())[lab]; new = np.cumsum(keep) - 1; return V[keep], new[F[keep[F[:, 0]]]]
 
+def swell(P, wave, seed):      # calm, broad unevenness, -1..1, about `wave` metres from one swelling to the next
+    lo = P.min(0) - wave; n = np.ceil((P.max(0) + wave - lo) / (wave / 2)).astype(int) + 2; g = gaussian_filter(np.random.default_rng(seed).normal(0, 1, n), 1.0); return np.clip(map_coordinates(g / (2 * g.std()), ((P - lo) / (wave / 2)).T, order=3, mode="nearest"), -1, 1)
+
 def build(shape, h=.075):
     o = SHAPES[shape] if shape in SHAPES else GIANTS[shape][0] if shape in GIANTS else person(*map(float, shape.split(":")[1:3]), int(shape.split(":")[3])); rng = np.random.default_rng(o["seed"]); got = (GIANTS[shape][1] if shape in GIANTS else grow)(o, rng); E, B, fingers, pad, fork, lean = got[:6]; holes, homes = got[6:] if len(got) > 6 else ([], {}); F_ = []; tips = []
     for q, t in fingers:      # each living end: a few upright fingers, the middle one longest; at the rim they lean out
@@ -98,11 +102,12 @@ def build(shape, h=.075):
         for j in range(3): c = np.array([math.cos(a) * d, -.15 * w, math.sin(a) * d]) + rng.normal(0, .55 * w, 3) * [1, .1, 1]; S.cone(c, c + [0, .35 * w, 0], w * (1, .7, .5)[j], w * (.8, .6, .45)[j], .12)
     for a, b, ra, rb in holes: S.cut(a, b, ra, rb, .5)
     V, F = S.mesh(); V, F = bodies(V, F); V, Wm = K.relax(V, F, 6); N = K.normals(V, F)
+    dE = cKDTree(E).query(V)[0]; old = np.clip((dE - 1.6) / 4, 0, 1) if shape in GIANTS else 0 * dE; sw = swell(V, 2.0, o["seed"]); V = V + N * (old * (.13 * sw + .05 * swell(V, .75, o["seed"] + 1)))[:, None]; N = K.normals(V, F)      # old wood is not a pipe: it has thickened unevenly
     if (V[F[:, 0]] * np.cross(V[F[:, 1]], V[F[:, 2]])).sum() < 0: F = F[:, ::-1]; N = K.normals(V, F)
     tips = np.array(tips); d = cKDTree(tips).query(V)[0]; new = np.exp(-(d / .30) ** 2); dE = cKDTree(E).query(V)[0]; live = np.clip(1.25 - dE / 3.2, 0, 1); high = np.clip(V[:, 1] / fork[1], 0, 1)
-    deep, lv, tp = map(K.srgb, (DEEP, LIVE, TIP)); under = np.clip(.62 + .38 * N[:, 1], 0, 1); m = (np.clip(.30 * high + .70 * live, 0, 1) * under)[:, None]; C = deep * (1 - m) + lv * m; t = (new * .62)[:, None]; C = C * (1 - t) + tp * t
+    deep, lv, tp = map(K.srgb, (DEEP, LIVE, TIP)); under = np.clip(.62 + .38 * N[:, 1], 0, 1); m = (np.clip(.30 * high + .70 * live, 0, 1) * under)[:, None]; C = deep * (1 - m) + lv * m; t = (new * .62)[:, None]; C = C * (1 - t) + tp * t; C = C * (1 + .10 * old * sw)[:, None]
     if homes.get("heart"):      # inside the hollow it is worn smooth and pale, so the light from above has something to fall on
-        c = np.array(homes["heart"]); w = np.clip(1.5 - np.hypot(V[:, 0] - c[0], V[:, 2] - c[2]) / 1.75, 0, 1) * np.clip(1.6 - V[:, 1] / 5.5, 0, 1); w = (np.clip(w * 1.6, 0, 1) * .75)[:, None]; C = C * (1 - w) + K.srgb("#f3b9c4") * w
+        c = np.array(homes["heart"]); w = np.clip((o.get("room", 1.75) + .25 - np.hypot(V[:, 0] - c[0], V[:, 2] - c[2])) / .5, 0, 1) * np.clip(1.6 - V[:, 1] / 5.5, 0, 1); w = (np.clip(w * 1.6, 0, 1) * .55)[:, None]; C = C * (1 - w) + K.srgb("#f3b9c4") * w
     for _ in range(3): C = .5 * C + .5 * (Wm @ C)
     build.info = dict(ends=len(E), fingers=len(tips), branches=len(B), trunk=round(R_END * len(E) ** (1 / PIPE), 2), size=np.ptp(V, axis=0).round(1).tolist(), tris=len(F))
     build.record = dict(shape=shape, **{k_: v for k_, v in o.items()}, homes=homes, branches=[[np.round(P[:: max(1, len(P) // 4)], 2).tolist(), round(float(r[0]), 3), round(float(r[-1]), 3), int(d_)] for P, r, d_ in B], fingers=[np.round(P, 2).tolist() + [round(float(r[0]), 3)] for P, r in F_])      # what it is grown from, as data
