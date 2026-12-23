@@ -14,7 +14,7 @@ const CALM := {JAW: 0.0, THROAT: 0.0, COVER: 0.0, BREATH: 1.0, SCULL: 1.0, SIDE:
 const MOODS := {
 	"curious": {BREATH: 1.15, SCULL: 2.0, SIDE: 0.35, SPINY: 0.1, SOFT: 0.1, BELLY: 0.3, TAIL: 0.0, YAW: 10.0, PITCH: 3.0, BEAT: 0.5, STROKE: 0.55, SPEED: 0.25, EYE_X: 0.45, EYE_Y: -0.1, ROAM: 0.6, LOOKS: 1.9},
 	"wary": {BREATH: 1.8, SCULL: 0.5, SIDE: -0.7, SPINY: 0.05, SOFT: 0.05, BELLY: 0.2, TAIL: 0.4, BEAT: 1.15, STROKE: 0.8, SPEED: 1.1, EYE_X: -0.1, ROAM: 1.25, LOOKS: 3.5},
-	"threat": {JAW: 0.28, COVER: 0.85, BREATH: 1.5, SCULL: 0.7, SIDE: 0.9, SPINY: -0.15, SOFT: -0.15, BELLY: -0.15, TAIL: 0.0, PITCH: -5.0, BEAT: 0.45, STROKE: 0.9, SPEED: 0.08, EYE_X: 0.7, EYE_Y: -0.05, ROAM: 0.2, LOOKS: 0.6},
+	"threat": {JAW: 0.28, COVER: 0.85, BREATH: 1.5, SCULL: 0.7, SIDE: 0.9, SPINY: -0.15, SOFT: -0.15, BELLY: -0.15, TAIL: 0.0, PITCH: -8.0, BEAT: 0.45, STROKE: 0.9, SPEED: 0.08, EYE_X: 0.7, EYE_Y: -0.05, ROAM: 0.2, LOOKS: 0.6},
 	"content": {BREATH: 0.85, SIDE: 0.3, SPINY: 0.2, SOFT: 0.2, BELLY: 0.2, TAIL: 0.0, BEAT: 0.75, STROKE: 0.85, SPEED: 0.65, EYE_X: 0.15, ROAM: 0.8, LOOKS: 0.7},
 	"sleepy": {JAW: 0.1, BREATH: 0.65, SCULL: 0.7, SIDE: -0.3, SPINY: 1.0, SOFT: 1.0, BELLY: 1.0, TAIL: 0.5, PITCH: -6.0, BEAT: 0.2, STROKE: 0.3, SPEED: 0.04, EYE_X: 0.0, EYE_Y: -0.55, ROAM: 0.35, LOOKS: 0.35},
 }
@@ -27,12 +27,14 @@ const ACTS := {
 	"flick": {ROLL: [[0, 0], [0.13, -2], [0.46, 12], [1.03, -2.5], [1.43, 0]], BEAT: [[0, 0], [0.13, 0], [0.17, 1], [0.63, 1], [0.73, -0.85], [1.53, -0.85], [1.73, 0]], SIDE: [[0, 0], [0.13, 0], [0.23, -0.8], [0.63, -0.6], [1.23, 0.7], [1.73, 0]], SPINY: [[0, 0], [0.23, 0.6], [0.63, 0.6], [1.13, -0.4], [1.73, 0]]},
 	"bolt": {SPINY: [[0, 0], [0.07, 1.0], [0.8, 1.0], [1.3, 0]], SOFT: [[0, 0], [0.07, 1.0], [0.8, 1.0], [1.3, 0]], BELLY: [[0, 0], [0.07, 1.0], [0.8, 1.0], [1.3, 0]], TAIL: [[0, 0], [0.07, 0.4], [0.3, -0.4], [0.9, 0]], SIDE: [[0, 0], [0.07, -1], [1.0, -1], [1.3, 0]],
 		YAW: [[0, 0], [0.08, -22], [0.2, 6], [0.5, 0]], BEAT: [[0, 0], [0.1, 0], [0.14, 1.4], [0.7, 0.6], [1.3, 0]], STROKE: [[0, 0], [0.1, 0], [0.14, 0.6], [1.3, 0]]},      # everything clapped shut, the head thrown away from it (the start itself is the school's)
+	"snap": {JAW: [[0, 0], [0.9, 0], [1.02, 0.5], [1.1, 0], [1.25, 0.5], [1.33, 0], [1.48, 0.55], [1.56, 0], [2.4, 0], [2.52, 0.5], [2.6, 0], [2.75, 0.5], [2.83, 0], [3.0, 0]],
+		YAW: [[0, 0], [0.9, 0], [1.02, 7], [1.15, -7], [1.3, 7], [1.45, -7], [1.65, 0], [2.4, 0], [2.52, 6], [2.67, -6], [2.85, 0]], PITCH: [[0, 0], [0.9, 0], [1.1, -4], [1.6, -4], [1.9, 0]]},      # clownfish and other damsels warn by clacking the jaws shut, in short bursts, the head jerking with it
 	"shake": {YAW: [[0, 0], [0.12, 9], [0.3, -9], [0.48, 8], [0.66, -7], [0.84, 4], [1.05, 0]], ROLL: [[0, 0], [0.12, 4], [0.3, -4], [0.48, 4], [0.66, -3], [1.05, 0]], SPINY: [[0, 0], [0.2, -0.5], [0.8, -0.5], [1.05, 0]]},      # a grouper asking an eel along shakes itself
 }
 # why -> the mood it brings (and for how long: the last thing seen fades), the act, the clip of the export (mouth, throat, covers) and how far that goes
 const REASONS := {
 	"food": {"mood": "curious", "hold": 1.6, "bite": 0.55}, "strike": {"mood": "curious", "hold": 0.8, "bite": 1.0}, "her": {"mood": "curious", "hold": 4.0, "act": "inspect"},
-	"rival": {"mood": "threat", "hold": 3.0, "clip": "threat"}, "fright": {"mood": "wary", "hold": 5.0, "clip": "startle", "act": "bolt", "after": "look_back"}, "rest": {"mood": "sleepy", "hold": 12.0},
+	"rival": {"mood": "threat", "hold": 4.0, "clip": "threat", "act": "snap"}, "fright": {"mood": "wary", "hold": 5.0, "clip": "startle", "act": "bolt", "after": "look_back"}, "rest": {"mood": "sleepy", "hold": 12.0},
 	"effort": {"mood": "wary", "hold": 4.0, "weight": 0.5, "act": "cough"}, "ask": {"mood": "curious", "hold": 2.5, "act": "shake"}, "clean": {"mood": "content", "hold": 3.0, "open": Vector2(0.55, 0.7)},
 }
 const STYLE := 0.6        # DEFAULT: between a real fish (0) and a drawn one (1)
