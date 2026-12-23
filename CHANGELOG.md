@@ -9,7 +9,7 @@ day the milestone was reached.
   the picture it is measured against has a painted map of soft sun patches laid over it (dream_dec22/src/k3.py `big`), 1.35 to 1.6 on just that reef, which no real sun gives, so it is not copied; and two
   thirds of what the camera sees of that reef lay in its own shade, because the sun stood too far to the side (single corals followed ray by ray: .16 to .23 of the sun straight on; Blender's hidden patches made up for it).
 - A level can say how it lies: "sun": {"turn": degrees under the sun's path} (sun_map.gd, WorldRoot). The garden key frame turned by 30 degrees, at 15:48 instead of 15:06: its left corals catch 1.4 to 1.8 x
-  the sun, L* 39 -> 54 (dome), 49 -> 58 (green), 52 -> 58 (tubes), 53 -> 69 (brain coral), Blender 56, 65, 63, 57.
+  the sun, L* 39 -> 55 (dome), 49 -> 56 (green), 52 -> 60 (tubes), 47 -> 55 (teal), Blender 56, 65, 63, 59. Nothing was painted and no light added.
 - "own" (LEVEL_WATER, look/reef_light.gdshaderinc `ao_own`): light that has gone in between a coral's branches falls from one to the next before it comes out, so its hollows are lighter than their openness says and deeper in
   its own colour. Left out until now: hollows read too dark and too grey. The formula is within .011 of light followed ray by ray on six corals. In all six surfaces that take the reef's shade. Off unless a level asks
   (sunny_garden does; the lagoon looks as before).
