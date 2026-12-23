@@ -10,4 +10,6 @@ a, b, c = MR["stump"] - MR["in"], MR["cave"] - MR["stump"], MR["out"] - MR["cave
 kinds = {q[2].split("/")[0] for q in ev(C, "clip")}; say("F4", len(kinds) >= 4 and len(ev(C, "sample")) >= 1, f"calm: films of {sorted(kinds)}, {len(ev(C, 'sample'))} taken")
 F = P["forest"]["trees"]; names = {t[5] for t in F if t[5]}; say("F5", len(F) >= 60 and names == {"grandmother", "sisters", "fallen", "tiptoe"}, f"{len(F)} trees, the giants {sorted(names)}")
 say("F6", C["plug_ms"] < 1, f"new parts {C['plug_ms']:.2f} ms a tick"); say("F7", 0 <= C["depth_off"] < .1, f"the water knows how deep the floor is: off by {C['depth_off']:.2f} m at most")
+L = P["forest"]["life"]; here = os.path.exists(os.path.join(D, "..", "assets", "world", "coral_trees", "life.res")); bare = [t[5] or t[0] for t in F if min((q[1][0] - t[1][0]) ** 2 + (q[1][1] - t[1][1]) ** 2 for q in L) > 16 * max(t[2], .5) ** 2 and t[5] not in ("fallen",)]
+say("F8", 2000 <= len(L) <= 6000 and here and len(bare) <= 4, f"{len(L)} small corals on the feet; their file is here: {here}; trees with bare feet: {len(bare)}")
 print(f"visit {C['secs'] / 60:.1f} min; fails:", fails); sys.exit(bool(fails))
