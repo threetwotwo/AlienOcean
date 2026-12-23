@@ -439,7 +439,7 @@ static func _trail(vs: PackedVector3Array, line: Array) -> PackedColorArray:
 ## A kit piece in the game's own material (a level that is finished, no longer grey): sand (WorldTextures), rock (the dress rocks'), tree (dead coral wood).
 static func _skin(kind: String) -> ShaderMaterial:
 	if kind == "sand": return WorldTextures.make_material("res://assets/world/worldtex")
-	if kind == "tree": var t := ShaderMaterial.new(); t.shader = load("res://look/coral_tree.gdshader"); t.set_shader_parameter("age_k", 0.7); return t
+	if kind == "tree": var t := ShaderMaterial.new(); t.shader = load("res://look/coral_tree.gdshader"); t.set_shader_parameter("age_k", 0.3); t.set_shader_parameter("fluor_k", 2.5); return t
 	var c := DressCell.new(); c.tex_dir = "res://assets/world/worldtex"; var m := c.rock_material(); c.free(); return m
 
 ## ... and its paint: reef rock, warm grey-brown under, paler and greener where light lies on it, in broad patches; dead coral wood in deep rose.

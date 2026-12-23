@@ -15,6 +15,11 @@
 #define TEXUSE(t) t
 #define TEXW(t, uv, dx, dy) textureGrad(t, uv, dx, dy)
 #define TEXC(t, uv) texture(t, uv)
+#ifdef WS_FAR
+#define WS_NEAR_K 0.
+#else
+#define WS_NEAR_K 1.
+#endif
 #define WS_COUNT_HASH
 #define WS_COUNT_READ
 #define WS_COUNT_READ4
@@ -309,7 +314,11 @@ float4 Glitter(inout WsG Wg_, float3 P, float3 N, float3 V, float3 L, float4 dP,
 // 4 texels) come from a third, one-channel texture sandC; the third octave (2 texels, too fine to bake) stays per pixel (8 hashes).
 float wsWarpC(inout WsG Wg_, float2 p){ return 1.2*(fbm2n(Wg_, float3(p/0.8, 3.)) - 0.5)*2. + 10.*fo3(Wg_, float3(p/2.0, 0.)); }
 #ifdef WS_BAKED
+#ifdef WS_IN_BAKE
+float wsBkK(float2 p){ return 1.; }
+#else
 float wsBkK(float2 p){ float2 e = min(p - sand_box.xy, sand_box.xy + sand_box.zw - p); return sand_on * clamp(min(e.x, e.y), 0., 1.); }
+#endif
 void wsBkFetch(inout WsG Wg_, float2 p){
   if (Wg_.bkOk > 0.5 && p == Wg_.bkP) return;
   float2 s = (sand_px - 1.)/sand_box.zw; float2 dx = Wg_.gDP.xy*s, dy = Wg_.gDP.zw*s;
@@ -436,7 +445,11 @@ WsSurf GroundBlend(inout WsG Wg_, float3 P, float3 N, float fp0, WsGround G,
   float wb = 0.02 + 0.10*sat(Wg_, fp/0.10), kro = 1. - sat(Wg_, fp/0.02);   // kro: the tile's cm relief is a shoreline cue only within arm's reach; past ~1 cm pixels it frays the edge per pixel
   // ONLY WHAT COUNTS (Optimise, 12 Nov): on pure sand (share 1, facing up) nothing of the rock is read or computed; where sand is only a dusting on a rock top, no ripples, debris or grains are computed.
   // exact bounds, not guesses: s = share + e*(noise +- 0.225 from the rock height); if even the lowest possible s is over the threshold the pixel is sand whatever the rock tile says
+#ifdef WS_SAND_ONLY
+  bool pureSand = true;   // (GroundSplit: every normal of this piece stands over 0.80 and its share is 1, so the line below says the same)
+#else
   bool pureSand = up > 0.80 && shr + e*((F6 - 0.5)*0.45 - 0.535) > 0.531 + wb;
+#endif
   float F1 = 0.5, F1b = 0.5, F03 = 0.5, sandM = 1., ledge = 0.;
   if (!pureSand) {
     float2 f12 = fbm3v(Wg_, P/1.2 + 31.7); F1 = fbS(Wg_, f12.x); F1b = fbS(Wg_, f12.y);
@@ -496,7 +509,7 @@ WsSurf GroundBlend(inout WsG Wg_, float3 P, float3 N, float fp0, WsGround G,
     float dens = 0.;
     if (!dust) { float dl = mD.r - 0.1 + 0.91*(WS_F_DL(p) - 0.0714);
       dens = 0.3 * sat(Wg_, (dl + 0.2*fbS(Wg_, WS_F_DB2(p) + fo3(Wg_, float3(p/0.48, 31.))) - 0.42)*5.) * (0.1 + 1.9*pow(trough, 1.5)); }
-    float dk = sat(Wg_, (0.004 - fp)/0.002) * step(0.01, sandM);     // debris pieces (3-8 mm) show only where they span 2 px or more (pixel under 2 mm, gone by 4 mm): drawn smaller they alias into uniform dark pepper at play distance (sand audit 28 Nov; was fade at 6-12 mm); dusting on rock tops is a film: no debris pieces or grains there
+    float dk = WS_NEAR_K*sat(Wg_, (0.004 - fp)/0.002) * step(0.01, sandM);     // debris pieces (3-8 mm) show only where they span 2 px or more (pixel under 2 mm, gone by 4 mm): drawn smaller they alias into uniform dark pepper at play distance (sand audit 28 Nov; was fade at 6-12 mm); dusting on rock tops is a film: no debris pieces or grains there
     if (dk > 0. && dens > 0.005) { St ds = stGrid(Wg_, p/0.20 + 1.7); float3 w3 = ds.w*ds.w*ds.w; w3 /= (w3.x + w3.y + w3.z); float best = 0.; float4 D = f4(Wg_, 0.); float3 Dn = float3(0., 0., 1.);
       for (int i = 0; i < 3; i++) { float2 u = i == 0 ? ds.u0 : i == 1 ? ds.u1 : ds.u2; float q = i == 0 ? ds.q0 : i == 1 ? ds.q1 : ds.q2; float wi = i == 0 ? w3.x : i == 1 ? w3.y : w3.z;
         float4 d4 = sg(Wg_, TEXUSE(dBC), u, q, ds), m4 = sg(Wg_, TEXUSE(dM), u, q, ds); float vis = sat(Wg_, (dens*wi*3. - m4.g)*12.) * d4.a;
@@ -514,7 +527,7 @@ WsSurf GroundBlend(inout WsG Wg_, float3 P, float3 N, float fp0, WsGround G,
       rs = lerp(rs, 0.95, rk);
     }
     // grains (17 mm tile, stochastic), only where a pixel is finer than 2 to 3 mm
-    float gk = sat(Wg_, (0.003 - fp)/0.001) * step(0.01, sandM);
+    float gk = WS_NEAR_K*sat(Wg_, (0.003 - fp)/0.001) * step(0.01, sandM);
     if (gk > 0.) { St gs = stGrid(Wg_, p/0.017 + 0.9); float3 w3 = gs.w*gs.w*gs.w; w3 /= (w3.x + w3.y + w3.z); float3 gm = stC(Wg_, TEXUSE(gM), gs, w3), gc = toLin(Wg_, stC(Wg_, TEXUSE(gBC), gs, w3))/G.mGrain, gn = stN(Wg_, TEXUSE(gN), gs, w3);
       float hg = sat(Wg_, (gm.r - 0.25)*2.), cv = (0.5 + 0.5*hg)*lerp(1., gm.b, 0.5); sand *= lerp(f3(Wg_, 1.), gc*lerp(1., cv, 0.6)/0.86, gk); ns = normalize(float3(ns.xy + gn.xy*1.8*gk, ns.z)); }
     float sm = max(sandM, ledge*0.85);

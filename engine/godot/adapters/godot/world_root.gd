@@ -162,7 +162,7 @@ const AGX_CON := 1.25
 ## A level's own water, from its manifest's "water" (world_dress/dress_cell.gd hands it over and takes it back). Every key may be left out; the
 ## lagoon's value stands then, as it does where the switch on the right is set:
 ##   "water": {"depth": 9.0, "cdom": 0.05, "contrast": 1.3, "strength": 1.45, "warmth": 3.0, "eye": 1.0, "glow": 0.85}
-## "silt" scattering past clear water, "clear" how many metres in front of the eye the haze takes to come in (0 = only the silt does, over SILT_M), "red" the share of red a diver's eye gives back, "ev" stops of exposure under water, "sand" x the ground's paint, "sand_slope" how much its ripples turn
+## "silt" scattering past clear water, "clear" how many metres in front of the eye the haze takes to come in (0 = only the silt does, over SILT_M), "red" the share of red a diver's eye gives back, "ev" stops of exposure under water, "ev_top" the stops an eye gives up as it rises to the bright water by day: whole at the surface, none from .6 of "neutral" down, "sand" x the ground's paint, "sand_slope" how much its ripples turn
 ## toward and from the sun (1 = as they lie), "motes" and "motes_far" how bright the drifting specks are, within 2.5 m of the eye
 ## and beyond (1 = as they were set; far: 0 = none), "net" and "net_to" the ripples' light net on
 ## the ground: its strength (0 = as it falls) and how many metres from the eye it is seen, "film", "film_ev", "film_strength", "film_contrast" and "film_blue" see LOOK_FILM,
@@ -171,11 +171,12 @@ const AGX_CON := 1.25
 ## "own" the light that falls from one branch, fold or finger of a thing to the next before it comes out, in the thing's own colour (1 = true, 0 = left out: hollows read too dark and too
 ## grey; look/reef_light.gdshaderinc ao_own)
 ## "night_desat" the share of colour the eye loses in the full dark (0.5 = half; a place that glows by night keeps more)
+## "night_glow" x the light the open water itself sends the eye in the full dark (1 = true; more = a deep blue night behind things, not black)
 ## "neutral" how many metres down the eye still gives the light its red back (left out = neutral_for: the level's own sand down to 12 m, 3 m in the open sea). A deep place whose
 ## own colour must hold, the coral trees at 20 m, says its depth here; the water between things and the far blue stay as they are
 const LEVEL_WATER := {"depth": "", "neutral": "AO_NEUTRAL_Z", "cdom": "AO_CDOM", "contrast": "AO_FILM_CON", "strength": "AO_FILM_SAT", "warmth": "AO_SUNNY_WARM", "bounce": "AO_BOUNCE_WARM", "eye": "AO_FLOOR_EYE", "glow": "AO_SUNNY_GLOW", "whole_sky": "AO_SKY_HUE_IRR", "fill": "AO_SKY_FILL", "film": "AO_LOOK_FILM", "film_ev": "AO_LOOK_FILM_EV", "film_strength": "AO_LOOK_FILM_SAT", "film_contrast": "AO_LOOK_FILM_CON", "film_blue": "AO_LOOK_FILM_BLUE", "clear": "AO_CLEAR_M",
-	"silt": "AO_SCAT", "red": "AO_VIEW_RED", "ev": "", "net": "AO_CAUS_GAIN", "net_to": "", "sand": "AO_SAND_K", "sand_slope": "AO_SAND_SLOPE",
-	"motes": "", "motes_far": "AO_SNOW_FAR", "veil": "AO_VEIL", "wind": "", "fetch": "", "slick": "", "ripple": "AO_RIPPLE", "night_desat": "AO_NIGHT_DESAT", "own": "AO_REEF_AO_OWN"}
+	"silt": "AO_SCAT", "red": "AO_VIEW_RED", "ev": "", "ev_top": "", "net": "AO_CAUS_GAIN", "net_to": "", "sand": "AO_SAND_K", "sand_slope": "AO_SAND_SLOPE",
+	"motes": "", "motes_far": "AO_SNOW_FAR", "veil": "AO_VEIL", "wind": "", "fetch": "", "slick": "", "ripple": "AO_RIPPLE", "night_desat": "AO_NIGHT_DESAT", "night_glow": "", "own": "AO_REEF_AO_OWN"}
 ## "ripple" the slope of the ripples too fine to be drawn (rms; a slick .05 to .08, a breeze .1 and more; 0 = none): they make the mirror overhead soft
 static var RIPPLE := _envf("AO_RIPPLE", 0.0)
 ## A level's own sea, among the same settings: "wind" m/s, "fetch" km of open water it has blown over (more = longer, larger waves), "slick" the finest ripples a
@@ -499,7 +500,8 @@ func _init() -> void:
 	var comp := Compositor.new(); waterline_fx = WaterlineEffect.new()
 	god_fx = GodRaysEffect.new()
 	RenderingServer.global_shader_parameter_set("god_tex", god_fx.tex)
-	comp.compositor_effects = [cortao_fx, god_fx, waterline_fx, agx_fx]; we.compositor = comp
+	sun_fx = SunScreenEffect.new(); RenderingServer.global_shader_parameter_set("sun_screen_tex", sun_fx.tex)
+	comp.compositor_effects = [cortao_fx, sun_fx, god_fx, waterline_fx, agx_fx]; we.compositor = comp
 	set_ao(ao_mode)
 	set_agx(tonemap == "unreal")
 	# bloom / vignette levers for benches and shots (any runner): AO_BLOOM (1 key frame, 0 off), AO_BLOOM_THR, AO_VIG
@@ -631,8 +633,10 @@ var _bias0 := 0.0
 var _exp0 := 1.0
 var _under0 := false
 var _adapt := 0.0
-func view_adapt(view_up: float, dt: float) -> void:
+var _day_eye := 1.0           # 1 by day, 0 in the full dark
+func view_adapt(view_up: float, dt: float, deep := -1.0) -> void:      # deep = m of water over the eye (for a level's "ev_top")
 	var target := -UP_ADAPT * smoothstep(0.3, 0.95, view_up) if _under0 else 0.0
+	if deep >= 0.0: target += of_level("ev_top", 0.0) * _day_eye * (1.0 - smoothstep(0.0, 0.6 * light_neutral_z, deep))
 	var a := _adapt + (target - _adapt) * clampf(dt / 0.7, 0.0, 1.0)
 	if absf(a - _adapt) < 1e-4 and absf(target - _adapt) < 1e-4: return
 	_adapt = a
@@ -711,6 +715,24 @@ var _sun_w := Vector3.UP
 ## god rays at half size (adapters/godot/god_rays_effect.gd, perf thread 28 Nov); AO_GOD_HALF=0 = the old per-pixel march (A/B)
 static var god_half := OS.get_environment("AO_GOD_HALF") != "0"
 var god_fx: GodRaysEffect
+## the light net, the bright places and the movers' shade once a pixel (adapters/godot/sun_screen_effect.gd); lever "sun_once", AO_SUN_ONCE=0
+var sun_fx: SunScreenEffect
+var _water_b := Vector3.ZERO
+func _enter_tree() -> void: RenderingServer.frame_pre_draw.connect(_sun_screen_step)      # after every _process: this frame's maps and the places they are read at belong together
+func _exit_tree() -> void: RenderingServer.frame_pre_draw.disconnect(_sun_screen_step)
+func _sun_screen_step() -> void:
+	if sun_fx == null: return
+	var vp := get_viewport(); var c := vp.get_camera_3d() if vp else null
+	var on := SunScreenEffect.ON and c != null and c.projection == Camera3D.PROJECTION_PERSPECTIVE and water != null and caustics != null and not caustics.per_pixel
+	sun_fx.active = on
+	if on:
+		var rs := RenderingServer
+		sun_fx.water_y = water.level; sun_fx.sun_w = _sun_w; sun_fx.scatter = Vector4(_water_b.x, _water_b.y, _water_b.z, light_neutral_z); sun_fx.style = global_start.get("water_style", 0.0)
+		sun_fx.caus_k = caustics.k_now; sun_fx.caus_tex = rs.texture_get_rd_texture(caustics.map_vp.get_texture().get_rid()); sun_fx.time_s = fmod(Time.get_ticks_msec() / 1000.0, 3600.0)
+		sun_fx.sun_org = sun_map.org; sun_fx.sun_tex = rs.texture_get_rd_texture(sun_map.vp.get_texture().get_rid()) if sun_map.org.w > 0.0 else RID()
+		if mover_shade: sun_fx.shade_tex = mover_shade.rd_tex(); sun_fx.shade_vp = mover_shade.vp_now; sun_fx.shade_o = mover_shade.o_now; sun_fx.shade_t = mover_shade.t_now; sun_fx.shade_a = mover_shade.a_now
+	var s := sun_fx.size_now      # (read only while the pass draws: with a camera that has a compositor of its own it does not)
+	RenderingServer.global_shader_parameter_set(&"sun_screen_k", Vector4(s.x, s.y, 1.0 if on and s.x > 0 and Engine.get_frames_drawn() - sun_fx.drawn_at <= 1 else 0.0, 0.0))
 
 func _process(_dt: float) -> void:
 	if waterline_fx: waterline_fx.water_y = water.level
@@ -887,7 +909,7 @@ func apply(cam_y: float) -> Dictionary:
 	var meter: float = st.total
 	if not under: meter += maxf(beam_h / maxf(sin(deg_to_rad(float(body.elev))), 0.05) - beam_h, 0.0)
 	var dark := ev100(meter) - (ev100(noon_total) - SkyClock.EV_MAX)
-	var nw := night_weight(st.total)
+	var nw := night_weight(st.total); _day_eye = 1.0 - nw
 	var hi := maxf(dark, NIGHT_FLOOR_EV + NIGHT_SHUT)
 	var lo := minf(maxf(dark - BRIGHTEN_STOPS, NIGHT_FLOOR_EV + NIGHT_SHUT - BRIGHTEN_STOPS), hi)
 	lo = minf(lo, lo + (NIGHT_FLOOR_EV + NIGHT_OPEN - lo) * nw)
@@ -1212,6 +1234,7 @@ static func declare_globals() -> void:
 		# CORTAO screen AO (look/screen_ao.gdshaderinc): the result texture and 1 = on
 		"reef_light_tex": [RenderingServer.GLOBAL_VAR_TYPE_SAMPLER3D, RID()], "reef_light_org": [RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO], "reef_light_lay": [RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4(0, 1, 1, 1)],   # adapters/godot/reef_light.gd
 		"cortao_ao": [RenderingServer.GLOBAL_VAR_TYPE_SAMPLER2D, RID()], "cortao_on": [F, 0.0],
+		"sun_screen_tex": [RenderingServer.GLOBAL_VAR_TYPE_SAMPLER2D, RID()], "sun_screen_k": [RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO],   # the sun under water once a pixel (look/sun_screen.gdshaderinc)
 		# god rays at half size (adapters/godot/god_rays_effect.gd): its texture and 1 = read it (look/god_rays.gdshaderinc god_rays_auto)
 		"god_tex": [RenderingServer.GLOBAL_VAR_TYPE_SAMPLER2D, RID()], "god_half": [F, 0.0], "god_wide": [F, GOD_WIDE], "god_haze": [F, 0.0],
 		# stress-shot switch (look/hot_probe.gdshaderinc): paint pixels over this many exposed units (or non-finite) in their shader's tag colour; 0 = off
@@ -1267,7 +1290,7 @@ func _push_water(water_y: float, sun_up_air: Vector3, beam_h_lux: float, sky_lux
 	rs.global_shader_parameter_set("water_bounce_tint", bounce_tint() * SunMap.base())
 	for u in UNDER: rs.global_shader_parameter_set(u, lerpf(UNDER[u][1], UNDER[u][0], _sunny))
 	rs.global_shader_parameter_set("water_far_paint", lerpf(1.0, FAR_PAINT, lagoon_share(water_y)))
-	rs.global_shader_parameter_set("water_b", b)
+	rs.global_shader_parameter_set("water_b", b); _water_b = b
 	var clear := of_level("clear", CLEAR_M)
 	rs.global_shader_parameter_set("water_silt", Vector2(WaterOptics.silt(scat_k) * lagoon_share(water_y), clear if clear > 0.0 else SILT_M))
 	rs.global_shader_parameter_set("water_clear", 1.0 if clear > 0.0 else 0.0)
@@ -1285,7 +1308,7 @@ func _push_water(water_y: float, sun_up_air: Vector3, beam_h_lux: float, sky_lux
 	rs.global_shader_parameter_set("water_roof", roof_light)      # what is left of the sand's sunlit bounce (look/creature_light)
 	rs.global_shader_parameter_set("water_exposure", exposure)
 	live_exposure = exposure
-	rs.global_shader_parameter_set("water_glow_k", glow_k * lerpf(1.0, of_level("glow", SUNNY_GLOW), _sunny))
+	rs.global_shader_parameter_set("water_glow_k", glow_k * lerpf(1.0, of_level("glow", SUNNY_GLOW), _sunny) * lerpf(of_level("night_glow", 1.0), 1.0, _day_eye))
 	rs.global_shader_parameter_set("water_glow_ms", glow_ms)
 	rs.global_shader_parameter_set("water_bathy", Vector4(lagoon_centre.x, lagoon_centre.y, lagoon_radius, deg_to_rad(reef_sector_deg)))
 	rs.global_shader_parameter_set("water_rrs_deep", WaterOptics.OCEAN.rrs)   # the open ocean's own colour past the reef (look/sea_top)

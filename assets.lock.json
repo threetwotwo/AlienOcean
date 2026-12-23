@@ -6177,128 +6177,128 @@
   },
   {
    "path": "engine/godot/assets/world/lagoon_floor/coral_base.glb",
-   "md5": "8602bcc71594b0ee331d25dfb00dbb8c",
-   "bytes": 756796,
-   "store": "project files assets/world/lagoon_floor/v098_l051_lowered/",
+   "md5": "23a0cddb854c1d0ab694e654305ca665",
+   "bytes": 1053916,
+   "store": "project files assets/world/lagoon_floor/v100_l051_banked/",
    "built_by": "tools/floor/game_floor.py --ripples (layout 0.5.1)"
   },
   {
    "path": "engine/godot/assets/world/lagoon_floor/floor.json",
-   "md5": "8716c79be2b370c65b63daeaee1ceb01",
-   "bytes": 3281,
-   "store": "project files assets/world/lagoon_floor/v098_l051_lowered/",
+   "md5": "13cc31c9dd1c08017245738f18c0b983",
+   "bytes": 3567,
+   "store": "project files assets/world/lagoon_floor/v100_l051_banked/",
    "built_by": "tools/floor/game_floor.py --ripples (layout 0.5.1)"
   },
   {
    "path": "engine/godot/assets/world/lagoon_floor/sand_0_0.glb",
    "md5": "20a23490d1285b7acd5073927ab63587",
    "bytes": 224344,
-   "store": "project files assets/world/lagoon_floor/v098_l051_lowered/",
+   "store": "project files assets/world/lagoon_floor/v100_l051_banked/",
    "built_by": "tools/floor/game_floor.py --ripples (layout 0.5.1)"
   },
   {
    "path": "engine/godot/assets/world/lagoon_floor/sand_0_1.glb",
    "md5": "fc5ed077afeb3d2e79e1735386fd8146",
    "bytes": 501020,
-   "store": "project files assets/world/lagoon_floor/v098_l051_lowered/",
+   "store": "project files assets/world/lagoon_floor/v100_l051_banked/",
    "built_by": "tools/floor/game_floor.py --ripples (layout 0.5.1)"
   },
   {
    "path": "engine/godot/assets/world/lagoon_floor/sand_0_2.glb",
    "md5": "4535b0bd784cc1d4ce95664432a18c64",
    "bytes": 2041672,
-   "store": "project files assets/world/lagoon_floor/v098_l051_lowered/",
+   "store": "project files assets/world/lagoon_floor/v100_l051_banked/",
    "built_by": "tools/floor/game_floor.py --ripples (layout 0.5.1)"
   },
   {
    "path": "engine/godot/assets/world/lagoon_floor/sand_0_3.glb",
    "md5": "d27d539e758428c1070270741db66813",
    "bytes": 557612,
-   "store": "project files assets/world/lagoon_floor/v098_l051_lowered/",
+   "store": "project files assets/world/lagoon_floor/v100_l051_banked/",
    "built_by": "tools/floor/game_floor.py --ripples (layout 0.5.1)"
   },
   {
    "path": "engine/godot/assets/world/lagoon_floor/sand_1_0.glb",
    "md5": "caa789a7bf1fb1a66783c5c7c43f86de",
    "bytes": 1645392,
-   "store": "project files assets/world/lagoon_floor/v098_l051_lowered/",
+   "store": "project files assets/world/lagoon_floor/v100_l051_banked/",
    "built_by": "tools/floor/game_floor.py --ripples (layout 0.5.1)"
   },
   {
    "path": "engine/godot/assets/world/lagoon_floor/sand_1_1.glb",
    "md5": "9661839596b95d1ebc9241dd47d8d777",
    "bytes": 3246284,
-   "store": "project files assets/world/lagoon_floor/v098_l051_lowered/",
+   "store": "project files assets/world/lagoon_floor/v100_l051_banked/",
    "built_by": "tools/floor/game_floor.py --ripples (layout 0.5.1)"
   },
   {
    "path": "engine/godot/assets/world/lagoon_floor/sand_1_2.glb",
    "md5": "c38c1e8049f2ec2831f2fba38e223bc8",
    "bytes": 3670872,
-   "store": "project files assets/world/lagoon_floor/v098_l051_lowered/",
+   "store": "project files assets/world/lagoon_floor/v100_l051_banked/",
    "built_by": "tools/floor/game_floor.py --ripples (layout 0.5.1)"
   },
   {
    "path": "engine/godot/assets/world/lagoon_floor/sand_1_3.glb",
    "md5": "167fac46fe175ed1412c37569f855736",
    "bytes": 2279172,
-   "store": "project files assets/world/lagoon_floor/v098_l051_lowered/",
+   "store": "project files assets/world/lagoon_floor/v100_l051_banked/",
    "built_by": "tools/floor/game_floor.py --ripples (layout 0.5.1)"
   },
   {
    "path": "engine/godot/assets/world/lagoon_floor/sand_2_0.glb",
    "md5": "4979aa31db30ed4dfa5957254d705a15",
    "bytes": 2431312,
-   "store": "project files assets/world/lagoon_floor/v098_l051_lowered/",
+   "store": "project files assets/world/lagoon_floor/v100_l051_banked/",
    "built_by": "tools/floor/game_floor.py --ripples (layout 0.5.1)"
   },
   {
    "path": "engine/godot/assets/world/lagoon_floor/sand_2_1.glb",
    "md5": "eda92d10bc7f7a0c9ecab8f43730f92c",
    "bytes": 4029616,
-   "store": "project files assets/world/lagoon_floor/v098_l051_lowered/",
+   "store": "project files assets/world/lagoon_floor/v100_l051_banked/",
    "built_by": "tools/floor/game_floor.py --ripples (layout 0.5.1)"
   },
   {
    "path": "engine/godot/assets/world/lagoon_floor/sand_2_2.glb",
-   "md5": "194ffe18f719b903af09f61ed02e13c5",
-   "bytes": 5392248,
-   "store": "project files assets/world/lagoon_floor/v098_l051_lowered/",
+   "md5": "940d89ce4700ee9b935696740f20a532",
+   "bytes": 5409000,
+   "store": "project files assets/world/lagoon_floor/v100_l051_banked/",
    "built_by": "tools/floor/game_floor.py --ripples (layout 0.5.1)"
   },
   {
    "path": "engine/godot/assets/world/lagoon_floor/sand_2_3.glb",
-   "md5": "5f33155764854ac25931362571e44b32",
+   "md5": "5d39255bbf7889aaea645308ca18df29",
    "bytes": 3211484,
-   "store": "project files assets/world/lagoon_floor/v098_l051_lowered/",
+   "store": "project files assets/world/lagoon_floor/v100_l051_banked/",
    "built_by": "tools/floor/game_floor.py --ripples (layout 0.5.1)"
   },
   {
    "path": "engine/godot/assets/world/lagoon_floor/sand_3_0.glb",
    "md5": "50bf6a878524e1c970eba5b17284569a",
    "bytes": 1217104,
-   "store": "project files assets/world/lagoon_floor/v098_l051_lowered/",
+   "store": "project files assets/world/lagoon_floor/v100_l051_banked/",
    "built_by": "tools/floor/game_floor.py --ripples (layout 0.5.1)"
   },
   {
    "path": "engine/godot/assets/world/lagoon_floor/sand_3_1.glb",
    "md5": "8cfa8c405e4fb361a9eae7abd8252fbe",
    "bytes": 2381560,
-   "store": "project files assets/world/lagoon_floor/v098_l051_lowered/",
+   "store": "project files assets/world/lagoon_floor/v100_l051_banked/",
    "built_by": "tools/floor/game_floor.py --ripples (layout 0.5.1)"
   },
   {
    "path": "engine/godot/assets/world/lagoon_floor/sand_3_2.glb",
    "md5": "9dfe2ff70a9d472bb468d1e088f48df4",
    "bytes": 3917040,
-   "store": "project files assets/world/lagoon_floor/v098_l051_lowered/",
+   "store": "project files assets/world/lagoon_floor/v100_l051_banked/",
    "built_by": "tools/floor/game_floor.py --ripples (layout 0.5.1)"
   },
   {
    "path": "engine/godot/assets/world/lagoon_floor/sand_3_3.glb",
    "md5": "21d83701ac4ee7d720ccc7fc78213649",
    "bytes": 2031944,
-   "store": "project files assets/world/lagoon_floor/v098_l051_lowered/",
+   "store": "project files assets/world/lagoon_floor/v100_l051_banked/",
    "built_by": "tools/floor/game_floor.py --ripples (layout 0.5.1)"
   },
   {
@@ -8144,38 +8144,38 @@
   },
   {
    "path": "engine/godot/assets/world/reef/cells_lagoon_v8/-1_-1.scn",
-   "md5": "0ee96b83c57d66b8e1353c9433557af4",
+   "md5": "f4448746799b185a932908ca9566dd8d",
    "bytes": 492062,
-   "store": "project files assets/world/reef/cells_lagoon_v8_v120/",
-   "built_by": "engine/godot/tools/reef/build_cells.py (rows plans/reef_life/soft_v120/grow_s2.json: v119 rows moved by tools/reef/settle_rows.gd onto the lowered rocks H2 and S24d and the sand of floor pack v098_l051_lowered; --bare; layout 0.5.1; lib lib_garden8)"
+   "store": "project files assets/world/reef/cells_lagoon_v8_v121/",
+   "built_by": "engine/godot/tools/reef/build_cells.py (rows plans/reef_life/pillars_v121/grow_t1.json: v120 rows settled by tools/reef/settle_rows.gd onto the sand of floor pack v100_l051_banked; --bare; layout 0.5.1; lib lib_garden8)"
   },
   {
    "path": "engine/godot/assets/world/reef/cells_lagoon_v8/-1_0.scn",
-   "md5": "2b2af8f54c7da46fffcb86caa5a9e8d3",
+   "md5": "c49652d9394de529577b1646087aae74",
    "bytes": 811557,
-   "store": "project files assets/world/reef/cells_lagoon_v8_v120/",
-   "built_by": "engine/godot/tools/reef/build_cells.py (rows plans/reef_life/soft_v120/grow_s2.json: v119 rows moved by tools/reef/settle_rows.gd onto the lowered rocks H2 and S24d and the sand of floor pack v098_l051_lowered; --bare; layout 0.5.1; lib lib_garden8)"
+   "store": "project files assets/world/reef/cells_lagoon_v8_v121/",
+   "built_by": "engine/godot/tools/reef/build_cells.py (rows plans/reef_life/pillars_v121/grow_t1.json: v120 rows settled by tools/reef/settle_rows.gd onto the sand of floor pack v100_l051_banked; --bare; layout 0.5.1; lib lib_garden8)"
   },
   {
    "path": "engine/godot/assets/world/reef/cells_lagoon_v8/0_-1.scn",
-   "md5": "708475a9b8db5a86f4c8d6b65ced430c",
+   "md5": "325769d910bf92a241f08ace598d15d0",
    "bytes": 1167489,
-   "store": "project files assets/world/reef/cells_lagoon_v8_v120/",
-   "built_by": "engine/godot/tools/reef/build_cells.py (rows plans/reef_life/soft_v120/grow_s2.json: v119 rows moved by tools/reef/settle_rows.gd onto the lowered rocks H2 and S24d and the sand of floor pack v098_l051_lowered; --bare; layout 0.5.1; lib lib_garden8)"
+   "store": "project files assets/world/reef/cells_lagoon_v8_v121/",
+   "built_by": "engine/godot/tools/reef/build_cells.py (rows plans/reef_life/pillars_v121/grow_t1.json: v120 rows settled by tools/reef/settle_rows.gd onto the sand of floor pack v100_l051_banked; --bare; layout 0.5.1; lib lib_garden8)"
   },
   {
    "path": "engine/godot/assets/world/reef/cells_lagoon_v8/0_0.scn",
-   "md5": "8a2aabae33a01a8b11f17f79c89e73f8",
-   "bytes": 2581150,
-   "store": "project files assets/world/reef/cells_lagoon_v8_v120/",
-   "built_by": "engine/godot/tools/reef/build_cells.py (rows plans/reef_life/soft_v120/grow_s2.json: v119 rows moved by tools/reef/settle_rows.gd onto the lowered rocks H2 and S24d and the sand of floor pack v098_l051_lowered; --bare; layout 0.5.1; lib lib_garden8)"
+   "md5": "ae2d6a8f82c24f2f49185f87e1b38ba8",
+   "bytes": 2580286,
+   "store": "project files assets/world/reef/cells_lagoon_v8_v121/",
+   "built_by": "engine/godot/tools/reef/build_cells.py (rows plans/reef_life/pillars_v121/grow_t1.json: v120 rows settled by tools/reef/settle_rows.gd onto the sand of floor pack v100_l051_banked; --bare; layout 0.5.1; lib lib_garden8)"
   },
   {
    "path": "engine/godot/assets/world/reef/cells_lagoon_v8/cells_report.json",
-   "md5": "023cb1fe7255577500d4cfb91bd74170",
-   "bytes": 2439,
-   "store": "project files assets/world/reef/cells_lagoon_v8_v120/",
-   "built_by": "engine/godot/tools/reef/build_cells.py (rows plans/reef_life/soft_v120/grow_s2.json: v119 rows moved by tools/reef/settle_rows.gd onto the lowered rocks H2 and S24d and the sand of floor pack v098_l051_lowered; --bare; layout 0.5.1; lib lib_garden8)"
+   "md5": "4695419c81a58bd1878344d619bbd17d",
+   "bytes": 2441,
+   "store": "project files assets/world/reef/cells_lagoon_v8_v121/",
+   "built_by": "engine/godot/tools/reef/build_cells.py (rows plans/reef_life/pillars_v121/grow_t1.json: v120 rows settled by tools/reef/settle_rows.gd onto the sand of floor pack v100_l051_banked; --bare; layout 0.5.1; lib lib_garden8)"
   },
   {
    "path": "engine/godot/assets/world/reef/lib_garden8/library.json",
@@ -12540,296 +12540,310 @@
   },
   {
    "path": "engine/godot/assets/world/coral_trees/fallen.res",
-   "md5": "4596e8e42e1d6eb641d8edae9121bbb0",
-   "bytes": 2401674,
-   "store": "project files assets/world/coral_trees/",
+   "md5": "c5c82d1b6c2f76baa4a659c313c3b342",
+   "bytes": 2426203,
+   "store": "project files assets/world/coral_trees_r2/",
    "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
   },
   {
    "path": "engine/godot/assets/world/coral_trees/fallen_col.res",
-   "md5": "45da8bd564a9919fed88f8dbd2a96143",
-   "bytes": 489371,
-   "store": "project files assets/world/coral_trees/",
+   "md5": "1a34590bdc31f628b4f81659f9004fa9",
+   "bytes": 498591,
+   "store": "project files assets/world/coral_trees_r2/",
    "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
   },
   {
    "path": "engine/godot/assets/world/coral_trees/fallen_shade.res",
-   "md5": "41ca770fc704c882563b44966641449c",
-   "bytes": 432284,
-   "store": "project files assets/world/coral_trees/",
+   "md5": "1855ecf160969847f8f72be4060f3705",
+   "bytes": 432460,
+   "store": "project files assets/world/coral_trees_r2/",
    "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
   },
   {
    "path": "engine/godot/assets/world/coral_trees/grandmother.res",
-   "md5": "1f75605df00ffefca55bed40a03681df",
-   "bytes": 4280822,
-   "store": "project files assets/world/coral_trees/",
+   "md5": "00dbe8cb968b89f4e4f12c232f69ab59",
+   "bytes": 4358078,
+   "store": "project files assets/world/coral_trees_r2/",
    "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
   },
   {
    "path": "engine/godot/assets/world/coral_trees/grandmother_col.res",
-   "md5": "7f8dfd906d9223b11ffa44999056afcb",
-   "bytes": 510101,
-   "store": "project files assets/world/coral_trees/",
+   "md5": "54b9aa9d024677cf6a10054db755f604",
+   "bytes": 519308,
+   "store": "project files assets/world/coral_trees_r2/",
    "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
   },
   {
    "path": "engine/godot/assets/world/coral_trees/grandmother_shade.res",
-   "md5": "b4d6efdde263fd58175bec4112c969b7",
-   "bytes": 432071,
-   "store": "project files assets/world/coral_trees/",
+   "md5": "d3dcb8cc81b587939a9fae144c988c29",
+   "bytes": 431402,
+   "store": "project files assets/world/coral_trees_r2/",
+   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees/life.res",
+   "md5": "e6a88fab7e56f79619cc07242f656198",
+   "bytes": 5937082,
+   "store": "project files assets/world/coral_trees_r2/",
+   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees/sapling.res",
+   "md5": "f390bb926948a7e74174450e17eb5bcd",
+   "bytes": 193520,
+   "store": "project files assets/world/coral_trees_r2/",
    "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
   },
   {
    "path": "engine/godot/assets/world/coral_trees/sisters.res",
-   "md5": "c9fc0fa052a296f751f0ff3032b8453b",
-   "bytes": 2974393,
-   "store": "project files assets/world/coral_trees/",
+   "md5": "59e7677012f4d53e28691d26be5e0bde",
+   "bytes": 3016573,
+   "store": "project files assets/world/coral_trees_r2/",
    "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
   },
   {
    "path": "engine/godot/assets/world/coral_trees/sisters_col.res",
-   "md5": "ec1eeaa32addc9f99c2c652410f2b1c7",
-   "bytes": 511911,
-   "store": "project files assets/world/coral_trees/",
+   "md5": "7129d6672f5310c42b2a300572f8b3f2",
+   "bytes": 515616,
+   "store": "project files assets/world/coral_trees_r2/",
    "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
   },
   {
    "path": "engine/godot/assets/world/coral_trees/sisters_shade.res",
-   "md5": "a2ae84e5026816c65b3bd2b05d0c92da",
-   "bytes": 431969,
-   "store": "project files assets/world/coral_trees/",
+   "md5": "f08f169ddacc8f35d0a1973c246e6830",
+   "bytes": 432260,
+   "store": "project files assets/world/coral_trees_r2/",
    "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
   },
   {
    "path": "engine/godot/assets/world/coral_trees/tiptoe.res",
-   "md5": "e1adeb231d49e15d7a122a509a2b465c",
-   "bytes": 2635981,
-   "store": "project files assets/world/coral_trees/",
+   "md5": "692f31f3509d136e9574cfeadc6c0cba",
+   "bytes": 2678024,
+   "store": "project files assets/world/coral_trees_r2/",
    "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
   },
   {
    "path": "engine/godot/assets/world/coral_trees/tiptoe_col.res",
-   "md5": "45282154456e50bf413164d77ec27fa1",
-   "bytes": 541415,
-   "store": "project files assets/world/coral_trees/",
+   "md5": "97d66376377270f8ace931723411880e",
+   "bytes": 555087,
+   "store": "project files assets/world/coral_trees_r2/",
    "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
   },
   {
    "path": "engine/godot/assets/world/coral_trees/tiptoe_shade.res",
-   "md5": "55963d1125bcd4a7ee36b84d3dc91774",
-   "bytes": 436340,
-   "store": "project files assets/world/coral_trees/",
+   "md5": "43910666e114b31b3959bc59b8ae17db",
+   "bytes": 435765,
+   "store": "project files assets/world/coral_trees_r2/",
    "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
   },
   {
    "path": "engine/godot/assets/world/coral_trees/w1.res",
-   "md5": "08b9e04e51444f6321f7dfe855ed8591",
-   "bytes": 2462184,
-   "store": "project files assets/world/coral_trees/",
+   "md5": "dc9a8544b94e93aee128c647ee1d7d5f",
+   "bytes": 2480602,
+   "store": "project files assets/world/coral_trees_r2/",
    "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
   },
   {
    "path": "engine/godot/assets/world/coral_trees/w10.res",
-   "md5": "df8867f20ffd387b5a7bcb0954cb7d1c",
-   "bytes": 2372852,
-   "store": "project files assets/world/coral_trees/",
+   "md5": "ff682ff857d43c34c06a62aef983ef02",
+   "bytes": 2398537,
+   "store": "project files assets/world/coral_trees_r2/",
    "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
   },
   {
    "path": "engine/godot/assets/world/coral_trees/w10_col.res",
-   "md5": "d0691ee56e5b6116ef221a17262b06e5",
-   "bytes": 152188,
-   "store": "project files assets/world/coral_trees/",
+   "md5": "5d06444dbb429c0e32ea7e9220d1d3f4",
+   "bytes": 209184,
+   "store": "project files assets/world/coral_trees_r2/",
    "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
   },
   {
    "path": "engine/godot/assets/world/coral_trees/w10_shade.res",
-   "md5": "bd8865788f36c0a656538cde9787c0d8",
-   "bytes": 148920,
-   "store": "project files assets/world/coral_trees/",
+   "md5": "cf6d3b4ab5b640b6f7a7faefd2c03d89",
+   "bytes": 198456,
+   "store": "project files assets/world/coral_trees_r2/",
    "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
   },
   {
    "path": "engine/godot/assets/world/coral_trees/w14.res",
-   "md5": "674b28605850c12bfba4493f2be553f3",
-   "bytes": 2401796,
-   "store": "project files assets/world/coral_trees/",
+   "md5": "a5de85841ebbeba3aee04c80e0c8abb5",
+   "bytes": 2411029,
+   "store": "project files assets/world/coral_trees_r2/",
    "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
   },
   {
    "path": "engine/godot/assets/world/coral_trees/w14_col.res",
-   "md5": "ad14dfaa6527b0a031e7734c65448ea9",
-   "bytes": 151175,
-   "store": "project files assets/world/coral_trees/",
+   "md5": "72db2e4b9b9ab804e025b4ec4bc4c5f0",
+   "bytes": 207391,
+   "store": "project files assets/world/coral_trees_r2/",
    "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
   },
   {
    "path": "engine/godot/assets/world/coral_trees/w14_shade.res",
-   "md5": "47844d38794c40c3c71b37168c6b0b57",
-   "bytes": 147342,
-   "store": "project files assets/world/coral_trees/",
+   "md5": "b6ce498ef45fe19582f03eb1273887ed",
+   "bytes": 198172,
+   "store": "project files assets/world/coral_trees_r2/",
    "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
   },
   {
    "path": "engine/godot/assets/world/coral_trees/w17.res",
-   "md5": "10cb583eb0a7f77d0cd877ee14028379",
-   "bytes": 2374744,
-   "store": "project files assets/world/coral_trees/",
+   "md5": "cf6b58a168ad4487a8c9b7c236d4b94c",
+   "bytes": 2400409,
+   "store": "project files assets/world/coral_trees_r2/",
    "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
   },
   {
    "path": "engine/godot/assets/world/coral_trees/w17_col.res",
-   "md5": "7f39df651f287a79acd310be9e997b97",
-   "bytes": 152337,
-   "store": "project files assets/world/coral_trees/",
+   "md5": "6f7a0c885d5ff07490a03cab3881d989",
+   "bytes": 211481,
+   "store": "project files assets/world/coral_trees_r2/",
    "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
   },
   {
    "path": "engine/godot/assets/world/coral_trees/w17_shade.res",
-   "md5": "58cd0b7ba03445e76597d682578ec533",
-   "bytes": 148636,
-   "store": "project files assets/world/coral_trees/",
+   "md5": "38de3fcdc64c87fa717fa285f3e7e5c0",
+   "bytes": 198868,
+   "store": "project files assets/world/coral_trees_r2/",
    "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
   },
   {
    "path": "engine/godot/assets/world/coral_trees/w19.res",
-   "md5": "62fde26ca01a40b4ed1678db6071734c",
-   "bytes": 1855901,
-   "store": "project files assets/world/coral_trees/",
+   "md5": "e206c3a34fc8fc96e6d4fdf0edc71b65",
+   "bytes": 2359040,
+   "store": "project files assets/world/coral_trees_r2/",
    "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
   },
   {
    "path": "engine/godot/assets/world/coral_trees/w19_col.res",
-   "md5": "a8243ae1747e2086adc6bcb05bf7fd7b",
-   "bytes": 150365,
-   "store": "project files assets/world/coral_trees/",
+   "md5": "e6195842da3add62bdf617becceb6c93",
+   "bytes": 216447,
+   "store": "project files assets/world/coral_trees_r2/",
    "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
   },
   {
    "path": "engine/godot/assets/world/coral_trees/w19_shade.res",
-   "md5": "8d300f535bdb89cd95f93c2b0655f6a5",
-   "bytes": 149109,
-   "store": "project files assets/world/coral_trees/",
+   "md5": "15678ac667c93c69bc78d55c890ed229",
+   "bytes": 199175,
+   "store": "project files assets/world/coral_trees_r2/",
    "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
   },
   {
    "path": "engine/godot/assets/world/coral_trees/w1_col.res",
-   "md5": "9fead7d8f76b0468972e1207b816cf9a",
-   "bytes": 147701,
-   "store": "project files assets/world/coral_trees/",
+   "md5": "bb10f37673ac6e3925836b1fa4f446a2",
+   "bytes": 219117,
+   "store": "project files assets/world/coral_trees_r2/",
    "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
   },
   {
    "path": "engine/godot/assets/world/coral_trees/w1_shade.res",
-   "md5": "01878492b3d7ca837dc86790bb8e5c5b",
-   "bytes": 145954,
-   "store": "project files assets/world/coral_trees/",
+   "md5": "8a9394c2d9a7510cc597cb894e8c1b4a",
+   "bytes": 195713,
+   "store": "project files assets/world/coral_trees_r2/",
    "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
   },
   {
    "path": "engine/godot/assets/world/coral_trees/w2.res",
-   "md5": "2b52579fe36751f1d2f6858c4c9571aa",
-   "bytes": 2392602,
-   "store": "project files assets/world/coral_trees/",
+   "md5": "8006f904849b0e9b0ea265d4a0d2d709",
+   "bytes": 2407633,
+   "store": "project files assets/world/coral_trees_r2/",
    "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
   },
   {
    "path": "engine/godot/assets/world/coral_trees/w2_col.res",
-   "md5": "6ff035d278b65e4233aef0c7141f26b0",
-   "bytes": 149752,
-   "store": "project files assets/world/coral_trees/",
+   "md5": "336c3d659f2e30c9f6949f2d6f242503",
+   "bytes": 209526,
+   "store": "project files assets/world/coral_trees_r2/",
    "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
   },
   {
    "path": "engine/godot/assets/world/coral_trees/w2_shade.res",
-   "md5": "fc492e77f1222deb872835d34dd38e3e",
-   "bytes": 147641,
-   "store": "project files assets/world/coral_trees/",
+   "md5": "1938b76bff593abc9901f78a51596932",
+   "bytes": 197851,
+   "store": "project files assets/world/coral_trees_r2/",
    "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
   },
   {
    "path": "engine/godot/assets/world/coral_trees/w3.res",
-   "md5": "47afdc6d2fd55ae401c6349bdc952bdf",
-   "bytes": 2428218,
-   "store": "project files assets/world/coral_trees/",
+   "md5": "2ef996d02dde3b664f7f5a4745dac782",
+   "bytes": 2448346,
+   "store": "project files assets/world/coral_trees_r2/",
    "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
   },
   {
    "path": "engine/godot/assets/world/coral_trees/w3_col.res",
-   "md5": "5c08d17c4cbf37392a9b6afca2f0490a",
-   "bytes": 156483,
-   "store": "project files assets/world/coral_trees/",
+   "md5": "85d086ab6f9e29a9486c166a9d3f98a2",
+   "bytes": 225218,
+   "store": "project files assets/world/coral_trees_r2/",
    "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
   },
   {
    "path": "engine/godot/assets/world/coral_trees/w3_shade.res",
-   "md5": "85acd484ddfbbe7da70f97408cd25c06",
-   "bytes": 146978,
-   "store": "project files assets/world/coral_trees/",
+   "md5": "2855985861e317f0b68496d1469cf424",
+   "bytes": 197747,
+   "store": "project files assets/world/coral_trees_r2/",
    "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
   },
   {
    "path": "engine/godot/assets/world/coral_trees/w4.res",
-   "md5": "d1870dfe99073a2ed19decf993f699cd",
-   "bytes": 2459804,
-   "store": "project files assets/world/coral_trees/",
+   "md5": "3f028154cb0786565556c9e3a3e5ea54",
+   "bytes": 2478961,
+   "store": "project files assets/world/coral_trees_r2/",
    "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
   },
   {
    "path": "engine/godot/assets/world/coral_trees/w4_col.res",
-   "md5": "b65e4f0a6bf0452eeb8b7950608875d0",
-   "bytes": 150159,
-   "store": "project files assets/world/coral_trees/",
+   "md5": "e55929eaf80ac8d2d53b49ca8b5373ee",
+   "bytes": 223098,
+   "store": "project files assets/world/coral_trees_r2/",
    "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
   },
   {
    "path": "engine/godot/assets/world/coral_trees/w4_shade.res",
-   "md5": "269a0a816770f7188b894198a36d35e3",
-   "bytes": 146123,
-   "store": "project files assets/world/coral_trees/",
+   "md5": "cccce79af1d5f41525b684ccdc690902",
+   "bytes": 195962,
+   "store": "project files assets/world/coral_trees_r2/",
    "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
   },
   {
    "path": "engine/godot/assets/world/coral_trees/w7.res",
-   "md5": "6d5ddc557e80c8455c5ab9cce789fdc0",
-   "bytes": 2426167,
-   "store": "project files assets/world/coral_trees/",
+   "md5": "3e5741b42816e3d939413e84b52ce50b",
+   "bytes": 2453711,
+   "store": "project files assets/world/coral_trees_r2/",
    "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
   },
   {
    "path": "engine/godot/assets/world/coral_trees/w7_col.res",
-   "md5": "75328b7062f54b099dc0f56434a55044",
-   "bytes": 158713,
-   "store": "project files assets/world/coral_trees/",
+   "md5": "645a0507ac02ea09bb39af3dba611d5d",
+   "bytes": 227880,
+   "store": "project files assets/world/coral_trees_r2/",
    "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
   },
   {
    "path": "engine/godot/assets/world/coral_trees/w7_shade.res",
-   "md5": "0f83fef3a3b8852c81b9eee8468305e1",
-   "bytes": 146476,
-   "store": "project files assets/world/coral_trees/",
+   "md5": "1c9bd5fe4cd125673b4412361115831a",
+   "bytes": 197726,
+   "store": "project files assets/world/coral_trees_r2/",
    "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
   },
   {
    "path": "engine/godot/assets/world/coral_trees/w8.res",
-   "md5": "4bfb3095a8e8362d8afd4bf8bfacbcbc",
-   "bytes": 2438625,
-   "store": "project files assets/world/coral_trees/",
+   "md5": "e1abcd9c374dd9ad35c524d949cdf954",
+   "bytes": 2459859,
+   "store": "project files assets/world/coral_trees_r2/",
    "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
   },
   {
    "path": "engine/godot/assets/world/coral_trees/w8_col.res",
-   "md5": "07f2142b2531fd129d4d4601061fba62",
-   "bytes": 150452,
-   "store": "project files assets/world/coral_trees/",
+   "md5": "73db40c2315e7d886462fe3877ea3042",
+   "bytes": 220700,
+   "store": "project files assets/world/coral_trees_r2/",
    "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
   },
   {
    "path": "engine/godot/assets/world/coral_trees/w8_shade.res",
-   "md5": "e8101234325b731a5b7a816e97bfc1f9",
-   "bytes": 146396,
-   "store": "project files assets/world/coral_trees/",
+   "md5": "505b23c9cfadde379c3e91411e1e01d0",
+   "bytes": 196862,
+   "store": "project files assets/world/coral_trees_r2/",
    "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
   },
   {
@@ -12978,6 +12992,111 @@
    "bytes": 54973,
    "store": "project files assets/creatures/caranx_melampygus_nemo/r9_dec23/",
    "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_pillar_c_gold_v212.glb",
+   "md5": "95f98940d598e2bc1badbc8ab44048d8",
+   "bytes": 555104,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/pillars_v212.tar",
+   "built_by": "tools/reef/kit/hero_pillar.py + hero_export.py + hero_far.py (hero corals, 23 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_pillar_c_gold_v212_l1.glb",
+   "md5": "4dfa59779c19fd3d422975ad1f83822c",
+   "bytes": 181408,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/pillars_v212.tar",
+   "built_by": "tools/reef/kit/hero_pillar.py + hero_export.py + hero_far.py (hero corals, 23 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_pillar_a_gold_v212_l2.glb",
+   "md5": "c544ba9c9d7b319e3d106becb14490c9",
+   "bytes": 130528,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/pillars_v212.tar",
+   "built_by": "tools/reef/kit/hero_pillar.py + hero_export.py + hero_far.py (hero corals, 23 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_pillar_b_ochre_v212_l2.glb",
+   "md5": "fa1252ee8650de96148a2b2db2442193",
+   "bytes": 87948,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/pillars_v212.tar",
+   "built_by": "tools/reef/kit/hero_pillar.py + hero_export.py + hero_far.py (hero corals, 23 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_pillar_c_gold_v212_l4.glb",
+   "md5": "b286ba8258089b01d17ce0b637f17619",
+   "bytes": 5552,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/pillars_v212.tar",
+   "built_by": "tools/reef/kit/hero_pillar.py + hero_export.py + hero_far.py (hero corals, 23 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_pillar_a_gold_v212_l1.glb",
+   "md5": "6330574d9490992d85be274b4e5bb15e",
+   "bytes": 432740,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/pillars_v212.tar",
+   "built_by": "tools/reef/kit/hero_pillar.py + hero_export.py + hero_far.py (hero corals, 23 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_pillar_b_ochre_v212_l3.glb",
+   "md5": "0cc52c82b7f3ba07b6791303851a0df5",
+   "bytes": 26788,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/pillars_v212.tar",
+   "built_by": "tools/reef/kit/hero_pillar.py + hero_export.py + hero_far.py (hero corals, 23 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_pillar_a_gold_v212.glb",
+   "md5": "341317f935e757a437058cee9892fb76",
+   "bytes": 1214596,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/pillars_v212.tar",
+   "built_by": "tools/reef/kit/hero_pillar.py + hero_export.py + hero_far.py (hero corals, 23 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_pillar_a_gold_v212_l4.glb",
+   "md5": "6f2f07b39a836593b379a230afb5988d",
+   "bytes": 11204,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/pillars_v212.tar",
+   "built_by": "tools/reef/kit/hero_pillar.py + hero_export.py + hero_far.py (hero corals, 23 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_pillar_b_ochre_v212_l4.glb",
+   "md5": "f058af07168d8b5b7201ff7b83c3527d",
+   "bytes": 8052,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/pillars_v212.tar",
+   "built_by": "tools/reef/kit/hero_pillar.py + hero_export.py + hero_far.py (hero corals, 23 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_pillar_a_gold_v212_l3.glb",
+   "md5": "2231870979086a59ff32fb1ff2fa6374",
+   "bytes": 39000,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/pillars_v212.tar",
+   "built_by": "tools/reef/kit/hero_pillar.py + hero_export.py + hero_far.py (hero corals, 23 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_pillar_b_ochre_v212_l1.glb",
+   "md5": "3bfe1b130f1351014ebe4f0f54c57ab5",
+   "bytes": 289508,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/pillars_v212.tar",
+   "built_by": "tools/reef/kit/hero_pillar.py + hero_export.py + hero_far.py (hero corals, 23 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_pillar_c_gold_v212_l3.glb",
+   "md5": "7907bfa3f0c7ed20de2c2967b81ea5e5",
+   "bytes": 17184,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/pillars_v212.tar",
+   "built_by": "tools/reef/kit/hero_pillar.py + hero_export.py + hero_far.py (hero corals, 23 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_pillar_b_ochre_v212.glb",
+   "md5": "166a91e7c52509681283db391218f8a1",
+   "bytes": 831792,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/pillars_v212.tar",
+   "built_by": "tools/reef/kit/hero_pillar.py + hero_export.py + hero_far.py (hero corals, 23 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_pillar_c_gold_v212_l2.glb",
+   "md5": "cd7fbfd3149471c978622f7812a19977",
+   "bytes": 55444,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/pillars_v212.tar",
+   "built_by": "tools/reef/kit/hero_pillar.py + hero_export.py + hero_far.py (hero corals, 23 Dec 2026)"
   }
  ]
 }

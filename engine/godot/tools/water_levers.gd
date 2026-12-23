@@ -58,6 +58,7 @@ func read(k: String) -> float:
 		"wind": return wr.sea_params().U10
 		"fetch": return wr.sea_params().fetch_km
 		"planar": return 1.0 if SeaMirror.SHOW else 0.0
+		"deband": return 1.0 if wr.get_viewport().use_debanding else 0.0
 		"gi": return 1.0 if wr.env.sdfgi_enabled else 0.0
 		"rwat": return WorldRoot.REEF_WATER
 		"sbase": return float(SunMap.level.get("base", 1.0))
@@ -132,6 +133,7 @@ func put(k: String, v: float) -> void:
 		"wind": WorldRoot.level_water["wind"] = v; _sea()
 		"fetch": WorldRoot.level_water["fetch"] = v; _sea()
 		"planar": SeaMirror.SHOW = v > 0.5
+		"deband": wr.get_viewport().use_debanding = v > 0.5
 		"gi": wr.env.sdfgi_enabled = v > 0.5
 		"rred": WorldRoot.REEF_RED = v; if wr.reef_light: wr.reef_light.again()
 		"sbase": SunMap.level["base"] = v

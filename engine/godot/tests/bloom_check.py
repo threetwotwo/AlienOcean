@@ -1,4 +1,4 @@
-"""Bloom checks (sandboxes/grey_bloom/PASS.md, B1 to B12) over the runs of tests/run_grey_bloom.sh: python3 tests/bloom_check.py DIR"""
+"""Bloom checks (sandboxes/grey_bloom/PASS.md, B1 to B14) over the runs of tests/run_grey_bloom.sh: python3 tests/bloom_check.py DIR"""
 import glob, json, os, statistics as st, sys
 R = {}
 for f in glob.glob(sys.argv[1] + "/*.txt"):
@@ -27,8 +27,12 @@ say("B6", all(1.2 <= r["near"] <= 4 and "flees" not in [e[2] for e in r["events"
 H = runs("rushfish"); say("B7", all(r["out"] >= 0.6 * r["fish"] and r["out_early"] == 0 for r in C) and all(r["home10"] >= 0.8 * r["fish"] for r in H), f"soldierfish that came out {[r['out'] for r in C]} of {C[0]['fish']}, {max(r['out_early'] for r in C)} before the eggs; she rushes in: {[r['home10'] for r in H]} home after 10 s")
 h = [min(gave(R[n])) for n in ("rest_1", "hz60_1", "hz120_1")]; j = max(r["jump"] for r in R.values()); say("B8", max(h) - min(h) <= 0.3 and j <= 1.2, f"first beads {[round(v, 1) for v in h]} s at 30, 60, 120 steps a second; largest jump in the giant's speed {j:.2f} m/s")
 say("B9", max(r["rock"] for r in R.values()) == 0 and C[0]["free"] >= 0.95, f"the giant in rock {100 * max(r['rock'] for r in R.values()):.1f} % of the time; {100 * C[0]['free']:.0f} % of the branches have free water over them")
+q = [x for r in C + N for x in r["told"]]; say("B13", all(r["gmin"] == r["gmax"] == 0.3 for r in F) and all(r["gmax"] > 0.95 and r["gmin"] < 0.15 for r in N) and max(r["quick"] for r in R.values()) <= 0.12,
+    f"glow: {F[0]['gmin']:.1f} all through the full moon night; on theirs up to {max(r['gmax'] for r in N):.2f} and down to {min(r['gmin'] for r in N):.2f}, never faster than {max(r['quick'] for r in R.values()):.2f} a second")
+say("B14", sum(0 <= x <= 1 for x in q) >= 0.8 * len(q), f"the brightest closed tree is the next to open, or the one after, {100 * sum(0 <= x <= 1 for x in q) / max(1, len(q)):.0f} % of {len(q)} looks")
 if G:
     acts = {w: sorted({str(x[2]) for x in G[w]["events"] if x[1] == "clip"}) for w in G}; say("B10", len(acts["calm"]) >= 3 and len(acts["rushed"]) <= 1, f"filmed calm {acts['calm']}; rushed {acts['rushed']}")
     say("B11", all(g["plug_ms"] < 1.0 for g in G.values()), f"the level's animals take {max(g['plug_ms'] for g in G.values()):.2f} ms a tick (the bloom alone {max(r['ms'] for r in C):.2f})")
+    say("Y1b", G["calm"]["saw"] and not G["rushed"]["saw"], f"she saw them let go: resting {G['calm']['saw']}, tearing through {G['rushed']['saw']} (so a young tree will stand there only after the first)")
     o = max(g["off"] for g in G.values()); say("B12", o <= 0.1, f"the drawn giant is where its brain is, to {o:.2f} m")
 print("ALL PASS" if not bad else f"{bad} FAILED"); sys.exit(bad > 0)

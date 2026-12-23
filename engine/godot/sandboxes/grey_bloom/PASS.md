@@ -24,6 +24,8 @@ Ours: that one tree sets off the next by taste (a signal in the water has been p
 | B10 | through the game: calm films three kinds of act or more; rushed at most one | |
 | B11 | the level's animals take under 1.0 ms a tick (cloud machine, quiet) | |
 | B12 | in the game the drawn whale shark is where its brain is, to 0.1 m | |
+| B13 | (added 23 Dec, new forest) a tree's glow stays 0.3 all through the full moon night; on its own night it passes 0.95 before it lets go and falls under 0.15 after; never faster than 0.12 a second | the forest's light means something |
+| B14 | (added 23 Dec) of the trees still closed, the brightest is the next to open or the one after in 80 % of looks | she can read which one goes next, and be there |
 
 Measured 23 Dec 2026: all 12 pass (tests/run_grey_bloom.sh, GAME=1; numbers in the pull request).
 Changed on the way, and why: a taste spreads slowly every way between the trees, where the water hardly runs (with the current alone the next tree tasted nothing); the whale shark swims to where the eggs will be, not to where they were;
@@ -33,3 +35,27 @@ a big body takes 0.4 s to get up to speed when frightened (`dash` in swimmer_bod
 (198 s when they cannot taste each other). The giant is there 115 to 154 s after the first eggs, and never without its nose. She waits: it passes at 2.6 to 3.0 m.
 She rushes: 20 m off in 13 to 14 s, back after 90 to 94 s. 0.19 ms a tick for the bloom, 0.38 ms for all the level's animals (cloud machine).
 Not tested: on the Mac, by a person.
+
+## Moved to the new forest (23 Dec 2026, written before the runs)
+Prior work: the same core and drawing; the forest is `sandboxes/coral_trees` (map thread, PR 528), its glow `CoralForest.mood`. The place changes, the numbers above stay. The egg trees are the four giants and seven grown trees round the clearing;
+the eggs sit at the growing tips that glow. The crowns' tops are at 5.5 m under the surface (they were at 9), so the whale shark passes low over them.
+Measured 23 Dec in the new forest: 14 of 14 (GAME=1). First beads after 26 to 43 s, all trees done in 109 s (202 s when they cannot taste each other). The giant is over the clearing 112 to 231 s after the first eggs in 5 of 6 nights, in the sixth it stays west of it.
+She waits in the stream: it passes at 2.5 to 2.6 m. The glow never moves faster than 0.03 a second, and the brightest closed tree is one of the next two in 93 % of 314 looks. 0.17 ms a tick for the bloom, 0.45 ms for all the level's animals.
+Changed for the new place, and why: the egg trees lie up the current of the clearing and the Fallen One gives milk (with eggs in the far west the giant ate there and never came in); an egg lasts 160 s instead of 120, since the crowns are wider; she waits 2.6 m over the crowns' tops, 1 m over the old height.
+After the forest's second round (finer tips, corals at the feet, PR 539) B4 fell to 4 of 6: the giant ate its way down the stream and stayed west. It now feeds into the current: 6 of 6, and 8 of 8 on nights it was not tuned on (102 to 239 s). 14 of 14 again; 0.24 ms the bloom, 0.61 ms all animals.
+Not tested: on the Mac, by a person.
+
+## The young tree (23 Dec 2026, written before building)
+The story's end, found days later: one egg settled. In the lit sand beside the stump stands a pink shoot, a hand high, and it is taller at every visit; one day a small fish lives in it. Only if she has seen the eggs go. Prior work: `CoralForest.sapling` (map thread, PR 539), the save of `blockout_days.gd`, the damselfish of `blockout_colony.gd`. New: `core/m37_days/young.gd`, `blockout/blockout_young.gd`.
+Real: a coral larva settles near light and near its own kind, and humbug damselfish live their whole life at one small coral. Ours: how fast it grows (a real one takes years), and that there is one.
+
+| # | Number | Why |
+|---|---|---|
+| Y1 | nothing stands there before; nor after a full moon night, nor after a night on which she was near for under 10 s | it is hers |
+| Y2 | the next visit 0.15 m, then taller each time by 1.2 to 1.5 times, 1.2 m at the eighth, never more; a visit under a minute does not count | seen to grow, not to be hurried |
+| Y3 | its foot on the sand to 5 cm and nothing over it for 0.3 m round (added after a picture: it stood inside the stump's flare, a hand-high one could not be seen), 1.5 m or more from where she rests, 2 m of free water all round and over it | in the light, not in her way |
+| Y4 | through the game: with the camera up she films it, by its name | |
+| Y5 | from 0.45 m by day one small fish lives in it, two or three when it is grown; by night none | the wood renews its residents too |
+| Y6 | it is there again after a restart; a broken or missing file only means a fresh start | |
+
+Measured 23 Dec: Y1 to Y6 pass (tests/test_young_tree.gd, part of tests/run_grey_bloom.sh); 0.15, 0.20, 0.27, 0.37, 0.49, 0.66, 0.89, 1.20 m over eight visits. In the game a visitor who rests saw the eggs go, one who tore through did not.
