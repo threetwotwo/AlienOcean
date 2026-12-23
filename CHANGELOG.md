@@ -4,6 +4,11 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Finer sea fans, a clear orchid one (23 Dec, hero corals thread)
+- hero_fan.py: the net between the ribs is finer and thins toward the rim; two blind judges had called v206 "coarse wire netting" beside the key frame's. The rose fan is orchid: its red died in 5 m of water and left it grey-brown.
+- hero_far.py: from 7 m a fan's twigs are flat bands in the sheet, not tubes: the same net for half the triangles (1,790 on the rose fan).
+- Ten fans v208 with their far levels in the lock file, made to replace v206. The lagoon still names v206, so its picture does not change yet.
+
 ## Fins and tail that grow out of the body (23 Dec, fish thread)
 - Fin bases had slipped back since 12 Dec: the style dropped the skin sheath, and a join fix of 22 Dec cancelled the soft foot of 5 Dec. A fin's foot now wears the skin's colour, stripes, silver and gloss, its rays rise out of it (maps.py RAY_RISE), and a side fin's facing starts as the skin's own (export_glb.py foot_normals).
 - The tail stalk keeps its height and closes by thinning (form.py TAIL_END_H, TAIL_W_SOFT); it was pinched to a pointed stump lying on the fin.
