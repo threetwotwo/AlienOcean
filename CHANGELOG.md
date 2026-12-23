@@ -4,6 +4,10 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## A warning is no longer a smile (24 Dec, faces thread)
+- A fish that warns a rival makes short charges, opens its jaws, lifts its head and slams them shut, as clownfish do (Parmentier 2007). Before, its head hung down, so the open mouth was seen from above and looked like a grin, and it shook its head, which is how a real clownfish gives in (Colleye & Parmentier 2012).
+- New reason `yield`: the weaker fish gives in, a shiver from the head back, fins down, belly turned to the other.
+
 ## Louder faces, close up (24 Dec, faces thread)
 - An eye turns about 18 degrees instead of 11 (`EYE_GAZE` 0.15) and its iris narrows on that side, as a ball in a socket; the warp never folds. A mood takes the eyes along within a third of a second, and a fish at rest no longer stares at what is near.
 - Breath: throat 0.35 and gill covers 0.7 of their reach (were 0.25 and 0.55); slow breaths are deep, quick ones shallow. A hanging fish rocks more.
