@@ -4,7 +4,7 @@
 ## LF2 at the pack's outer edge its sand stands on the neighbouring level tile's height (<= 1 mm); LF3 rocks and cameras stand exactly where
 ## they stand without the pack; LF4 no sand skirt or stand-in knoll is built; LF5 every hard-seated colony rests on rock, plate or rubble,
 ## never on sand (WORLD_RULES R16); LF6 no stone or plate rim hangs more than 1 cm over the sand; LF7 the drawn triangles are the stamp's;
-## LF8 no rock lies in the surface of the sand, nearly level with it (it would show as slivers and pale flat patches): at most 0.3 m2 in the whole lagoon.
+## LF9 no rock lies in the surface of the sand, nearly level with it (it would show as slivers and pale flat patches): at most 0.3 m2 in the whole lagoon.
 ## Planted fault: a pack stamped for another layout must be refused with the level's tiles left alone.
 extends SceneTree
 
@@ -106,5 +106,5 @@ func _run() -> void:
 	check("LF6 nothing hangs over its bed", fl_m.values().max() <= 0.01, "%s m (measured by the builder)" % str(fl_m))
 	check("LF7 triangles as stamped", int(fl.stats.tris) == int(st.sand_tris) + st.hard.reduce(func(n, h): return n + int(st[String(h).get_basename() + "_tris"]), 0), "%d drawn, %d more than the tiles it replaces" % [fl.stats.tris, st.added_tris])
 	var lying: Array = st.checks.get("rock_in_surface_m2", [INF, INF])
-	check("LF8 sand has settled over the rocks' flat toes", float(lying[1]) <= 0.3, "%s m2 of rock in the sand's surface, %s before it settled (measured by the builder)" % [lying[1], lying[0]])
+	check("LF9 sand has settled over the rocks' flat toes", float(lying[1]) <= 0.3, "%s m2 of rock in the sand's surface, %s before it settled (measured by the builder)" % [lying[1], lying[0]])
 	print("RESULT %s" % ("PASS" if fails == 0 else "FAIL %d" % fails)); quit(1 if fails else 0)
