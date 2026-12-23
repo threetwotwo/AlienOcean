@@ -4,8 +4,13 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## The coelacanth, a living fossil for the cave (23 Dec, key frame thread)
+- creatures/cave/cave_life.py writes the star of the sunlit cave hall at three detail levels (13,672 / 3,064 / 682 triangles, 1.9 m), one material, 12 moving hulls. It is the animal of the cave key frame, built again for the game the way the giants are.
+- fish/coelacanth.gd and fish/parted.gdshader: seven fins on their own joints, stroked as filmed on living ones (1.9 to 5.8 s a stroke, left and right opposite, chest fin with the belly fin across). It holds its place, looks at `watch`, turns its side to it, and stands on its head when asked.
+- In no level yet: the caves are built when Gary says so. The picture version (project files plans/look/dream_dec22/src/exotic.py) stays for the key frame only.
+
 ## Anemones for a close eye (22 Dec, key frame thread)
-- Two blind judges of the garden in Godot saw flat, five-sided tips and a hard purple shade on the big anemone. soft_life.py 0.2.0: an arm's end now closes over its own thickness, a round bead at every level, and the two anemones have a level for close by (10 and 9 sides at the end, 6 at the foot; 83,520 and 24,025 triangles) that SoftLife draws within 1.3 and 1 m. Further off the counts are as before.
+- Two blind judges of the garden in Godot saw flat, five-sided tips and a hard purple shade on the big anemone. soft_life.py 0.2.0: an arm's end now closes over its own thickness, a round bead at every level, and the two anemones have a level for close by (10 and 9 sides at the end, 6 at the foot; 83,520 and 24,025 triangles) that SoftLife draws within 2.2 and 1 m. Further off the counts are as before.
 - Arms let light through to each other: in the shadow map an arm is 55 % of its thickness (look/soft_life.gdshader shade_k). Rock still shades them fully.
 - Files v2 of all five kinds in the lock file; they supersede soft_v1_dec22.
 

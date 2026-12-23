@@ -4174,6 +4174,27 @@
    "built_by": "kf_paint v112 hold3 (coral shapes, lead: hero plate albedo h13 s.8 v.92 for frame h30 s.40)"
   },
   {
+   "path": "engine/godot/assets/creatures/coelacanth/body.glb",
+   "md5": "8c3feb397b060efa87e759489f6dde78",
+   "bytes": 4500924,
+   "store": "project files assets/creatures/coelacanth/v1_dec23/",
+   "built_by": "creatures/cave/cave_life.py"
+  },
+  {
+   "path": "engine/godot/assets/creatures/coelacanth/body_LOD1.glb",
+   "md5": "db79ea19ec6074039b9e6cc3f656178a",
+   "bytes": 117964,
+   "store": "project files assets/creatures/coelacanth/v1_dec23/",
+   "built_by": "creatures/cave/cave_life.py"
+  },
+  {
+   "path": "engine/godot/assets/creatures/coelacanth/body_LOD2.glb",
+   "md5": "e7dadfdffda56285e8c45fc802c93207",
+   "bytes": 33456,
+   "store": "project files assets/creatures/coelacanth/v1_dec23/",
+   "built_by": "creatures/cave/cave_life.py"
+  },
+  {
    "path": "engine/godot/assets/creatures/humpback/giant.glb",
    "md5": "19ce8f9b5020d91739a78e872da27951",
    "bytes": 1873640,

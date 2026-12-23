@@ -9,7 +9,7 @@
 | Pulsing coral, 29 cm | 17,680 | 4,160 | 864 | 34 hands of 8 |
 | Sun coral, 24 cm: needs no sun, for caves and under ledges | 23,936 | 4,368 | 990 | 44 cups of 13 |
 
-- Near a lens (0.2.0): within 1.3 m of the magnificent anemone and 1 m of the long-armed one a fourth file, soft_close.glb, takes over: the same arms with 6 sides at the foot and
+- Near a lens (0.2.0): within 2.2 m of the magnificent anemone and 1 m of the long-armed one a fourth file, soft_close.glb, takes over: the same arms with 6 sides at the foot and
   10 (9) at a round end, 83,520 and 24,025 triangles. For the one animal in front of you.
 - An arm's end closes over a length equal to its own thickness, so it is a round bead at every level. Before, it was a flat cap.
 - An arm is thin living tissue: its shadow is drawn at 55 % of its thickness (`shade_k`), so arms shade each other softly and rock still shades them fully.

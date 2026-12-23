@@ -17,7 +17,7 @@ def ss(x, a, b): t = np.clip((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t
 def mix(a, b, t): return a * (1 - t) + b * t
 
 # Sizes are of grown animals. disc: radius (m); height: how high the disc stands; stalk: the body's width at its narrowest, as a share of the disc;
-# close: the level under about 1.3 m: (share of the arms, rings up to .6 of the arm, sides there, disc sides, disc rings, sides of the round end).
+# close: the level for an eye that is near (metres: SoftLife KINDS close): (share of the arms, rings up to .6 of the arm, sides there, disc sides, disc rings, sides of the round end).
 # fold: how much the margin waves, and in how many waves; drop: how far the margin hangs down (share of the radius); arms: length, thickness (radius), how
 # thick the end is against the middle; splay: lean of the outermost arms (rad); comb: how far the water's last push still leans neighbouring arms one way.
 SPECIES = {
