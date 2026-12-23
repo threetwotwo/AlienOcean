@@ -8,6 +8,6 @@ What there is: the giant ray that comes in from the deep; blue-green chromis at 
 the cave, with a lost tooth near them; glassy sweepers in the beam; damselfish on the sunny ledge. All of them are plain stand-ins; who really
 lives here is decided by the animal ecosystem work.
 
-Composition only: `profile.json`, `ground.b64` and `rock.b64` are written by `tools/blockout/low_way_level.py` from the map's ground
+Composition only: `profile.json`, `ground.b64`, `rock.b64` and `way_on.b64` (the way from the cave to the Chimney) are written by `tools/blockout/low_way_level.py` from the map's ground
 (plans/open_world_map, version 3.10); edit that script, not the files. Test: `tests/run_grey_low_way.sh` (slow and rushed visitor, PASS.md).
 Light: `adapters/godot/sky_share.gd`, the same stand-in as in the grey cathedral.

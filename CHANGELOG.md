@@ -7,6 +7,65 @@ day the milestone was reached.
 ## A swim camera for clips (23 Dec, "Make the reef look good from anywhere")
 - engine/godot/tools/swim_film.gd (new, tool only): the lens swims a line through the running lagoon and saves the frames, so moving things are judged moving. First clip: 12 m from the garden's far side to an outer island, no jump in the picture where detail changes (project files plans/look/roam/joined_051/swim_outward.mp4).
 
+## The whole locked cave in grey, and a hall inside the Cathedral (23 Dec, open world caves thread)
+- New test level sandboxes/grey_east_caves: the seven rooms of the 12 November cave that no grey level had (East Hall, Lobster Gallery, Heads Skylight, Sleeping Chamber, Curtain Hall, Lower Loop, Drowned Pillars). Test tests/run_grey_east_caves.sh.
+- New sandboxes/grey_whole_cave: all thirteen rooms joined, no copy of the rock; tools/blockout/level_flyby.gd flies a camera through any grey level.
+- New sandboxes/grey_hollow_cathedral: Gary's sculpt with a hall inside; the outside keeps its own triangles, cut only at two doors and five small light holes nobody beside it can see. Test tests/run_grey_hollow_cathedral.sh.
+- Sunbeams through a cave's openings (adapters/godot/opening_shafts.gd `setup_holes`, "shafts" in a cave record); the lagoon's own shafts are unchanged.
+- Both tests also measure transitions (light at most halves or doubles within 3 s) and rests (tests/rest_rule.py). A visitor's `scale` in a record is now used.
+
+## Lantern sponge, and soft corals lit from the sand (23 Dec, key frame thread)
+- Lantern sponge, the gold lamp of the dark hallway key frame (our own species): three grown shapes of woven glass, 9,956 / 1,456 / 264 triangles, solid. adapters/godot/lantern_sponges.gd: add(), grove() = one lamp a group, daylight. It fills by day, glows on after dusk and keeps a fifth through the night. In no level yet.
+- soft_life 0.3.0, from two blind judges of the garden: the near-black foot of the anemone and under side of the leather coral came from one even light the shader gave them whichever way they faced; they now take the reef's own bounce, as sand, stone and fish do. The leather coral's glitter came from one polyp in three drawn three times as fat from 2 m on; its cap now carries all its polyps on the skin.
+- Files: leather_toadstool v3 supersedes v2 (dec22).
+
+## The coelacanth, a living fossil for the cave (23 Dec, key frame thread)
+- creatures/cave/cave_life.py writes the star of the sunlit cave hall at three detail levels (13,672 / 3,064 / 682 triangles, 1.9 m), one material, 12 moving hulls. It is the animal of the cave key frame, built again for the game the way the giants are.
+- fish/coelacanth.gd and fish/parted.gdshader: seven fins on their own joints, stroked as filmed on living ones (1.9 to 5.8 s a stroke, left and right opposite, chest fin with the belly fin across). It holds its place, looks at `watch`, turns its side to it, and stands on its head when asked.
+- In no level yet: the caves are built when Gary says so. The picture version (project files plans/look/dream_dec22/src/exotic.py) stays for the key frame only.
+
+## Anemones for a close eye (22 Dec, key frame thread)
+- Two blind judges of the garden in Godot saw flat, five-sided tips and a hard purple shade on the big anemone. soft_life.py 0.2.0: an arm's end now closes over its own thickness, a round bead at every level, and the two anemones have a level for close by (10 and 9 sides at the end, 6 at the foot; 83,520 and 24,025 triangles) that SoftLife draws within 2.2 and 1 m. Further off the counts are as before.
+- Arms let light through to each other: in the shadow map an arm is 55 % of its thickness (look/soft_life.gdshader shade_k). Rock still shades them fully.
+- Files v2 of all five kinds in the lock file; they supersede soft_v1_dec22.
+
+## Finer sea fans, a clear orchid one (23 Dec, hero corals thread)
+- hero_fan.py: the net between the ribs is finer and thins toward the rim; two blind judges had called v206 "coarse wire netting" beside the key frame's. The rose fan is orchid: its red died in 5 m of water and left it grey-brown.
+- hero_far.py: from 7 m a fan's twigs are flat bands in the sheet, not tubes: the same net for half the triangles (1,790 on the rose fan).
+- Ten fans v208 with their far levels in the lock file, made to replace v206. The lagoon still names v206, so its picture does not change yet.
+
+## Fins and tail that grow out of the body (23 Dec, fish thread)
+- Fin bases had slipped back since 12 Dec: the style dropped the skin sheath, and a join fix of 22 Dec cancelled the soft foot of 5 Dec. A fin's foot now wears the skin's colour, stripes, silver and gloss, its rays rise out of it (maps.py RAY_RISE), and a side fin's facing starts as the skin's own (export_glb.py foot_normals).
+- The tail stalk keeps its height and closes by thinning (form.py TAIL_END_H, TAIL_W_SOFT); it was pinched to a pointed stump lying on the fin.
+- New checks JN1 (rays do not start at a cut line) and JN2 (stalk height), each with its planted fault, so neither can slip back unseen.
+- Gills: arches and filaments behind the cover, lit as they are with the cover lifted (interior.py gills); they were a brown hole.
+- Shipped again with all of this: snapper (lutjanus_kasmira_nemo r2_dec22), bluefin trevally (caranx_melampygus_nemo r4_dec22, supersedes r3_dec22), clownfish (amphiprion_ocellaris_nemo r2_dec22, supersedes r1_dec22).
+- Teeth: fewer, less even. A black fish stays black all over. Under a roof of rock no noon light bounces off the sand onto the fish (water_roof).
+
+## The first cave fish, and a golder snapper (22 Dec, fish thread)
+- Light organs: a record's `light_organ` puts a glowing pocket on the skin (maker light_organ.py, export material `glow`), at every distance level. The game lights it (creature_school.gdshader organ_*), blinks it and puts a hushed school out one by one (fish/head_motion.gd light(), hush). Test S36.
+- Flashlight fish (anomalops_katoptron_nemo r1_dec22) and glassy sweeper (parapriacanthus_ransonneti_nemo r1_dec22): traced from their own photos.
+- Snapper warmed from lemon to gold, lighter fin tips (lutjanus_kasmira_nemo r2_dec22, supersedes r1_dec22): record.style `hue_deg` turns a species' own pigment, pale skin stays. A black fish is no longer developed to a white belly.
+- tools/fish_close.gd: AO_CLOSE_DEPTH (the dark), AO_CLOSE_CROWD (the school behind it).
+
+## White space in the grey levels (23 Dec, open world map thread)
+- tests/rest_rule.py measures where a visit is busy and where it rests; every grey level's calm run now writes the data for it ("rest", once a second). It replaces the edge level's rule that something alive must be on screen every 14 s.
+- Grey edge, round 2: bare slide of sand, empty blue before the whale, nothing along the wall but the falling sand; soft banks and no crack where the rock begins.
+- A level with its own ground tells the water how deep it is round it (world_root.gd `set_level_depth`). Before, an eye above the lagoon's sand level (2.4 m down) saw an endless pale plain over deep water.
+- Kit kind `fall` 0.2.0: solid grains with gaps. The see-through film of 0.1.0 was never seen, because the underwater view is drawn over everything see-through.
+- tools/blockout/cave_thin.py cuts and thins a piece of the locked cave rock with every point on the cut pinned, so neighbouring pieces meet point for point. Grey home caves: the torn seam in the passage to the great hall is gone (0 of 145 edges met before, 145 now).
+
+## The edge of the world in grey, and a better way to the Chimney (22 Dec, open world map thread)
+- New test level sandboxes/grey_edge (tools/blockout/edge_level.py): a slide of sand past five stones to the Arch, over the drop, and into a hollow right under the spot where she stood; a leaning shaft brings her back up. Test tests/run_grey_edge.sh, 12 of 12.
+- Grey low way, round 3: the plain ditch between the First Cave and the Chimney is now a sunny hollow with one lone rock, then a short dark door under two reef heads that grew together. L13 and L14 are new, L9 is measured anew.
+- New kit kind `fall` (sand that pours over an edge; blockout/blockout_fall.gdshader). Visitors can wait until she is near (`call_m`, core/m08_wary/visitor.gd; off unless a level sets it).
+- `bed` and `stone` moved from low_way_level.py to grey_rock.py, so both levels use one copy.
+
+## Light in the grey caves (22 Dec, open world map thread)
+- Under a roof the sun no longer shines through the rock: the shadow camera backs off 30 m there instead of the open reef's 1 m (adapters/godot/sky_share.gd; roofed test levels only, the lagoon is unchanged).
+- Each opening of a cave lights its own room and fades with the way in (`fill`, `fill_m` of a pool in a level's cave record). Stand-in until each cave room has its light bake.
+- Grey home caves: the mound under the skylight moved so that the sun's spot falls on the slope she sees first.
+
 ## The lagoon's final set: rocks, arch, outer islands, sand, and a dense coloured reef (22 Dec, reef thread; layout 0.5.1)
 - The picture changes everywhere in the lagoon, toward the garden picture Gary locked as the style on 22 Dec. Layout 0.5.1 brings the grown rocks and arch (reef rock thread), 133 rocks in 30 outer islands (swimmer views thread), 16 hero corals (hero corals thread, fans v206) and the floor pack v095_l051 (floor thread). The four only work together.
 - Reef v114: 17,191 corals (was 497) of 10 kinds in 10 tones, grown by tools/reef/garden_reef.py: families that touch, unlike neighbours, then the widest gap filled first by what fits it. Every outer island has one big leader. The arch's opening and its rim stay free, and no tip is nearer than 20 cm to the surface.

@@ -88,12 +88,13 @@ static func ways(t0: Vector2) -> PackedVector2Array:
 
 func boxes(lo: Vector3, hi: Vector3, until := 1 << 62) -> Dictionary:
 	## which boxes of water here have something solid in them: asked once a block, and box by box only in a block that has. {} = not all asked when the
-	## clock (us) ran out: ask again in the next tick, what is known is kept
-	var a := Vector3i((lo / (4.0 * BOX)).floor()); var n := Vector3i((hi / (4.0 * BOX)).floor()) - a + Vector3i.ONE; var o := PackedByteArray(); o.resize(n.x * n.y * n.z * 64)
+	## clock (us) ran out: ask again in the next tick, what is known is kept, and each call comes to know one block more at least
+	var a := Vector3i((lo / (4.0 * BOX)).floor()); var n := Vector3i((hi / (4.0 * BOX)).floor()) - a + Vector3i.ONE; var o := PackedByteArray(); o.resize(n.x * n.y * n.z * 64); var new := 0
 	for x in n.x: for y in n.y: for z in n.z:
 		var k := a + Vector3i(x, y, z); var b = _blocks.get(k)
 		if b == null:
-			if Time.get_ticks_usec() > until: return {}
+			if new > 0 and Time.get_ticks_usec() > until: return {}
+			new += 1
 			b = PackedByteArray(); var c := Vector3(k) * 4.0 * BOX
 			if _touches(c + Vector3.ONE * 2.0 * BOX, 3.8 * BOX):
 				b.resize(64)

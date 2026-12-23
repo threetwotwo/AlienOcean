@@ -160,6 +160,7 @@ const RIBBON_CLOSE := [[0.0, 0.45], [0.10, 0.62], [0.20, 0.80], [0.30, 0.93], [0
 const RIBBON_NEAR := [[0.0, 0.45], [0.18, 0.77], [0.36, 0.98], [0.50, 1.0], [0.62, 0.95], [0.74, 0.86], [0.87, 0.73], [1.0, 0.58, 0.9], [1.0, 0.47, 0.42], [1.0, 0.30, 0.13], [1.0, 0.09]]
 const RIBBON_FAR := [[0.0, 0.45], [0.40, 0.98], [0.60, 0.96], [0.76, 0.85], [1.0, 0.34]]      # its rows lie where a leaf bends: the sharpest corner is 28 degrees, evenly spread rows made it 47
 const RIBBON_LAST := [[0.0, 0.45], [0.36, 0.96], [0.68, 0.92], [1.0, 0.36]]      # the same bends, no round end: from 7 m on it is under a pixel
+const RIBBON_DIM := [[0.0, 0.45], [0.57, 0.97], [1.0, 0.36]]      # from 16 m on: two straight pieces lie within 3 px of the true curve there (1080p), as RIBBON_LAST's three do at 7 m
 static func ribbon_mesh(rows: Array) -> ArrayMesh:
 	var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for i in rows.size() - 1:

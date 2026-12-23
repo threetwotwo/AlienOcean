@@ -12,6 +12,7 @@ window/size/viewport_height=540
 ; resized, so every --resolution shot came out at the Xvfb screen size.
 window/size/mode.macos=3
 [rendering]
+limits/global_shader_variables/buffer_size=262144
 renderer/rendering_method="forward_plus"
 lights_and_shadows/use_physical_light_units=true
 lights_and_shadows/directional_shadow/size=4096

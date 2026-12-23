@@ -9,10 +9,14 @@ const RAYS := 32
 const AT := [0.0, 9.0, 22.0]       # m ahead of the eye where it measures, and what each counts
 const SEE := [0.30, 0.35, 0.35]
 const NONE := 0.15                 # at this share and less, only the dark's own light is left
+const ROOF_PANCAKE_M := 30.0        # m
 const FULL := 0.95                 # at this share the water is as bright as in the open. (0.35 until 23 Dec: under the hole the hall was as bright as open sea)
 var dark := 0.10                   # what is left where no sky is seen: light that has bounced in. GUESS, tuned by eye in grey
 var clear := 0.30                  # the water's scattering under the roof (WorldRoot.scat_k): no plankton grows in the dark, so cave water is clear. GUESS
 var pools := []                    # the sun's pools on the floor light the rooms: [{"at": [x, y, z], "r": m, "k", "reach": m}, ...]. STAND-IN for the bounce
+                                   # "fill", "fill_m": what this opening adds to `dark` around it, and how far it carries (light bounced many times fades
+                                   # with the way it has come). Without them every closed room of a long cave had the same dark. GUESS, until the cave has its bake
+var shafts: OpeningShafts = null    # the sun through the openings, seen as beams from the dark: "shafts" in the record (opening_shafts.gd setup_holes)
 var seen := 1.0                    # the share of the sky over what she looks at. (Measured at the eye alone until 23 Dec: from right under the hole every
                                    # far wall was lit as in the open, one flat blue)
 var _far := 0.0
@@ -28,6 +32,9 @@ func _init() -> void:
 ## from the level's record: "cave": {"dark", "clear", "pool" or "pools"}
 func set_look(d: Dictionary) -> void:
 	dark = d.get("dark", dark); clear = d.get("clear", clear); pools = d.get("pools", [d.pool] if d.has("pool") else pools)
+	if d.has("shafts"):
+		if shafts == null: shafts = OpeningShafts.new(); shafts.name = "RoofShafts"; shafts.water_y = LagoonWaterField.SURFACE_Y; add_child(shafts)
+		shafts.setup_holes(d.shafts); shafts._sun = Vector3.ZERO
 
 static func dir(k: int) -> Vector3:              # sunflower points on the disc, lifted onto the half sphere: even in cosine
 	var r := sqrt((k + 0.5) / RAYS); var a := k * 2.3999632
@@ -51,7 +58,16 @@ func plug_tick(dt: float, services) -> void:
 	var soft := 1.0 - exp(-3.0 * dt)
 	seen = lerpf(seen, n[0] * SEE[0] + n[1] * SEE[1] + n[2] * SEE[2], soft)
 	var wr = g.world_root
-	wr.roof_light = lerpf(dark, 1.0, smoothstep(NONE, FULL, seen))
+	var left := dark
+	for q in pools:
+		if q.has("fill"):
+			var c := Vector3(q.at[0], q.at[2] + LagoonWaterField.SURFACE_Y, -q.at[1])
+			for s in 3: left += float(q.fill) * SEE[s] * exp(-pow((eye + ahead * minf(AT[s], _far)).distance_to(c) / float(q.get("fill_m", 25.0)), 2.0))
+	wr.roof_light = lerpf(minf(left, 1.0), 1.0, smoothstep(NONE, FULL, seen))
+	# Under a roof the shadow's camera backs off as far as the roof can be. At the open reef's 1 m (WorldRoot, 22 Dec: dots under thin corals) the sun
+	# came through 20 m of rock as bright bands on the walls next to her. No thin corals grow in the dark, so nothing is lost here.
+	wr.light.directional_shadow_pancake_size = lerpf(ROOF_PANCAKE_M, wr.SUN_PANCAKE_M, smoothstep(NONE, FULL, seen))
+	if shafts != null: shafts.aim(WaterOptics.refract_sun(wr.light.global_basis.z))
 	if _open_scat < 0.0: _open_scat = wr.scat_k
 	wr.scat_k = lerpf(clear, _open_scat, smoothstep(0.55, FULL, seen))      # the lagoon's silt stays outside the mouth: clear as soon as part of the sky is roof
 	for k in pools.size():

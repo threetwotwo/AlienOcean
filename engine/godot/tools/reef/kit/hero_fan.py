@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""hero_fan.py 0.3.0 (hero corals thread, 22 Dec 2026): the big sea fan, redone from scratch: a lace, not a paddle and not a tree.
+"""hero_fan.py 0.4.0 (hero corals thread, 22 Dec 2026): the big sea fan, redone from scratch: a lace, not a paddle and not a tree.
 Grown as a net in one gently cupped sheet across the current: openings share the room (longer on the way out than across), what the net gathers runs home along few ways, and those become ribs as thick
 as the lace they carry (pipe model). Ribs come first: a net without them reads as trellis, and fine twigs alone read as wire (22 Dec). A bigger fan is grown larger, never blown up.
 Foot, water and tones are the kit's. usage: hero_fan.py <out dir> [shape_way ...]
@@ -13,8 +13,8 @@ import coral_kit as K, hero_staghorn as H
 
 STEP = .010      # growth step (m)
 # W half width, T height, mesh = free water between twigs, tw = half width of a twig, cup = how far the sides bend to the current (share of W), h = skin grid, seed
-SHAPES = {"a": dict(W=.46, T=.92, mesh=.066, tw=.0062, cup=.22, h=.0030, seed=3), "b": dict(W=.40, T=.74, mesh=.066, tw=.0062, cup=.28, h=.0030, seed=12), "big": dict(W=.95, T=1.95, mesh=.098, tw=.0080, cup=.20, h=.0038, seed=7)}
-WAYS = {"rose": ("#b23a74", "#f2719b", "#ffc6cf"), "orange": ("#c24a2c", "#fb8a3c", "#ffd08c"), "violet": ("#8f66d6", "#c4a2ff", "#f0e4ff")}
+SHAPES = {"a": dict(W=.46, T=.92, mesh=.047, tw=.0054, cup=.22, h=.0030, seed=3), "b": dict(W=.40, T=.74, mesh=.047, tw=.0054, cup=.28, h=.0030, seed=12), "big": dict(W=.95, T=1.95, mesh=.072, tw=.0068, cup=.20, h=.0038, seed=7)}
+WAYS = {"rose": ("#ae34a4", "#ee64d2", "#ffb8ee"), "orange": ("#c24a2c", "#fb8a3c", "#ffd08c"), "violet": ("#8f66d6", "#c4a2ff", "#f0e4ff")}
 
 def grow(W, T, mesh, seed, out=0.):      # out = how much further a coarse net reaches, so its outer twigs stand on the same rim
     g = np.random.default_rng(seed); ph = g.uniform(0, 6.28, 3); y0 = .15 * T; c = np.array([.05 * W, .55 * T])      # the crown: rounder on one side, two or three soft lobes
@@ -59,7 +59,8 @@ def build(shape, way="rose", seat="t0", coarse=1):      # seat t90: on a wall fa
     k = np.flatnonzero((main >= 0) & (par >= 0) & ~drop); P = P.copy()
     for _ in range(8): P[k] = .5 * P[k] + .25 * (P[par[k]] + P[main[k]])
     tilt = int(seat[1:]); up = K.tip(tilt)[:, 1]; lines = []    # the twigs' own lines, for the far levels (hero_far.py)
-    r = np.clip(TWIG * (load / .14) ** .42, TWIG, .024 * (T / .9) ** .5); Q = bend(P); TR = K.tip(tilt * .68)
+    r = np.clip(TWIG * (load / .14) ** .42, TWIG, .024 * (T / .9) ** .5) * (1 - .34 * np.exp(-top / (.10 * T)));      # finest at the rim
+    Q = bend(P); TR = K.tip(tilt * .68)
     if tilt:      # what would touch the wall never grew
         Q = Q @ TR.T; drop = drop.copy()
         for i in range(1, len(P)): drop[i] |= drop[par[i]] or (Q[i] @ up < .03 and np.linalg.norm(Q[i]) > .12)

@@ -2447,3 +2447,58 @@ def test_a_fin_wears_its_rims_and_the_coats_band(tmp_path):
         return at(0.98), at(0.6), at(0.12)
     edge, mid, foot = tail(True, True); assert edge.max() < 60 and mid[0] > 1.5 * mid[2] and foot.min() > 150, (edge, mid, foot)
     edge, mid, foot = tail(False, False); assert edge[0] > 100 and foot[0] > 1.3 * foot[2], (edge, mid, foot)
+
+
+def test_a_light_organ_lies_on_the_cheek_and_a_black_fish_stays_black():
+    """record.light_organ (flashlight fish): a shut dome on each cheek, standing `proud` of the skin at its middle, its edge under the skin, both
+    sides mirror twins; a fish without one has none; an outline off the fish is refused. A black fish is not developed to a white belly."""
+    import copy
+    from creature_maker import light_organ as LO, ao_style as S
+    from creature_maker.record import adapt
+    from creature_maker.form import Form
+    from creature_maker.chart import Chart
+    from creature_maker.cage import build_cage
+    rec = adapt(REC); assert LO.build(rec, np.zeros((3, 3)), [(0, 1, 2)]) == []
+    f = Form(rec); B = build_cage(f, Chart(f), rec); V = np.asarray(B.V, float); F = np.array([(q[0], q[k], q[k + 1]) for q in B.mesh.faces for k in range(1, len(q) - 1)])
+    side = V[(V[:, 2] > 0)]; u = V[:, 0].min() + 0.22 * np.ptp(V[:, 0]); y = np.median(side[np.abs(side[:, 0] - u) < 0.03][:, 1])
+    a = np.linspace(0, 2 * np.pi, 12, endpoint=False); r2 = copy.deepcopy(rec); r2['light_organ'] = dict(outline=np.c_[u + 0.03 * np.cos(a), y + 0.012 * np.sin(a)].tolist(), proud=0.006, lab=[90, 0, 10], glow='#5fe0ff')
+    for n in ('near', 'far'):
+        L, R = LO.build(r2, V, B.mesh.faces, n); X = L['V']; stand = X[:, 2] - LO.skin_z(V, F, X[:, :2]); m = LO.EDGE_N[n]
+        assert np.allclose(L['V'] * [1, 1, -1], R['V']) and stand[-1] > 0.0055 and np.nanmedian(stand[:m]) < 0.0005 and L['c'][2] > 0, (n, stand)
+        g = np.array([(q[0], q[k], q[k + 1]) for q in L['F'] for k in range(1, len(q) - 1)]); N = np.cross(X[g[:, 1]] - X[g[:, 0]], X[g[:, 2]] - X[g[:, 0]]); assert (N[:, 2] > 0).all()      # it faces out
+    r2['light_organ']['outline'] = [[9, 9], [9.1, 9], [9.1, 9.1]]
+    try: LO.build(r2, V, B.mesh.faces); assert False, 'an organ off the fish was taken'
+    except ValueError: pass
+    O = S.PROFILES['nemo']['own']; grey = lambda v: dict(belly=[v, v, v]); assert S.exposure(grey(0.02), O) == O['dark'] and S.exposure(grey(0.3), O) > O['dark']
+
+
+def test_style_hue_turns_the_pigment_and_leaves_pale_skin():
+    """record.style hue_deg (the snapper's lemon to gold) turns a strong pigment's hue by that many degrees at the same lightness; a pale belly keeps its colour."""
+    from creature_maker import ao_style as S
+    from creature_maker.record import adapt
+    def coat(h):
+        r = adapt(REC, dict(hue_deg=h)); P = r['paint']; P['back'] = S.lab_rgb(np.array([55.0, -2.0, 50.0])).tolist(); P['belly'] = S.lab_rgb(np.array([75.0, 1.0, 3.0])).tolist(); S.own_colours(r, S.PROFILES['nemo']); return S.lab(P['back']), S.lab(P['belly'])
+    (b0, w0), (b1, w1) = coat(0.0), coat(-8.0); hue = lambda L: np.degrees(np.arctan2(L[2], L[1]))
+    assert abs(hue(b1) - hue(b0) + 8) < 1.5 and abs(b1[0] - b0[0]) < 1.5 and np.abs(w1 - w0).max() < 1.0, (b0, b1, w0, w1)
+
+
+def test_a_side_fins_last_ray_leaves_its_base_backwards():
+    """a paired fin's lowest ray stands LAST_STAND or more off the root row and leaves its head steeper still (fins.fan_grid): root and last ray are
+    a corner, not one straight cut. No column folds. Planted: the straight last ray before."""
+    from creature_maker import fins as N
+    base = np.c_[np.zeros(40), np.linspace(0, -0.08, 40)]; O = np.vstack([np.linspace([0, 0], [0.24, 0.09], 40), np.linspace([0.24, 0.09], [0.073, -0.102], 60)[1:], np.linspace([0.073, -0.102], [0, -0.08], 20)[1:]])
+    def angle(fault=None, r=1):
+        G = N.fan_grid(base, O, 16, np.linspace(0, 1, 13), fault)[0]; assert not N.folded(G).any(); d = G[r, -1] - G[0, -1]; return float(np.degrees(np.arccos(np.clip(d @ [0, -1] / np.linalg.norm(d), -1, 1))))
+    leave, end = angle(), angle(r=-1); assert end >= N.LAST_STAND - 1 and leave > end + 8 and angle('straightlast') < end + 1, (leave, end)
+
+
+def test_a_black_fish_is_painted_black_all_over():
+    """the coat as it is painted (ao_style.ground, fin_colour), not only the palette: a black fish's belly and fins stay black (the first flashlight
+    fish came out with a white belly: the mirror's least brightness). Planted: a pale-bellied fish keeps its white belly."""
+    from creature_maker import ao_style as S
+    from creature_maker.record import adapt
+    def painted(L):
+        r = adapt(REC); P = r['paint']; st = dict(S.PROFILES['nemo'])
+        for k in ('back', 'flank', 'belly'): P[k] = S.lab_rgb(np.array([L if k == 'belly' else 15.0, 1.0, -4.0])).tolist()
+        S.own_colours(r, st); col, _, _ = S.ground(P, st, np.array([0.8, -0.9]), np.array([1.0, 0.0])); return S.lab(col[0])[0], S.lab(col[1])[0], S.lab(np.asarray(S.fin_colour(S.lab_rgb(np.array([17.0, 1.0, -8.0])), st)))[0]
+    assert max(painted(20.0)) < 26 and painted(70.0)[1] > 70, (painted(20.0), painted(70.0))
