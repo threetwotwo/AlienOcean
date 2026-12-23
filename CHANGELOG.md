@@ -4,6 +4,10 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## The garden stage dresses the girl as her own maker does (23 Dec, "Build garden key frame in Godot")
+- tools/keyframe_stage.gd: a girl who comes with girl_eye.gdshader (her version of 23 Dec and later) is dressed by film.gd, the same script her maker's server runs: eyes as one clear ball, single hairs, light through skin, the lamp in her visor. A new version drops in with its own numbers; the stage keeps none of its own. Older versions are drawn as before.
+- lamp.txt beside her file is read again for every picture, so her visor's lamp can be tried in a stage that is up.
+
 ## The water's mirror costs a fraction, and each fish is drawn once (23 Dec, 60 fps thread)
 - Found on the Mac (second session, key view 94 and 60 ms in turn): since 22 Dec the mirror under the surface (adapters/godot/sea_mirror.gd) drew the reef a second time every second frame, 1.1 to 1.5 M triangles into 0.3 M pixels, nearly as many as the eye's own view. The turns are stutter that a mean hides.
 - Lever `mirror_light` (AO_MIRROR_LIGHT=0 = as on 22 Dec): the mirror sees each coral two levels coarser, at the same place and in the same colours (`ReefCell.MIRROR_DOWN`); a mesh may be off by 3 of its pixels; nothing beyond 40 m, where the water hides it; not the leaves that only the soft shadows' map needs; the seagrass thinned as if twice as far off (`GrassField.MIRROR_FAR`); no small shells. Key view: 1.06 to 0.35 M triangles; a metre from a school: 1.19 to 0.29 M. The corals' shadows, the sand's brightness and what swims stay in it. `tools/perf_runner/mirror_census.gd` counts it part by part.
