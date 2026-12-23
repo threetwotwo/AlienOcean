@@ -13,6 +13,7 @@ var species := "lives"
 var lives = Lives.new()
 var cleaners = null                     # the colony node at the station
 var turtle = null
+var comers: Array = []                  # big ones that swim free (blockout_days.gd): {brain}; one that wants the station has it
 var skins := {}                         # Animal -> LifeSkin
 var runner: MeshInstance3D              # the small fish that breaks cover
 var eye_of: Camera3D = null            # the camera the stage manager minds; the one drawn, if not set
@@ -83,6 +84,8 @@ func plug_ready(services) -> void:
 func plug_tick(dt: float, services) -> void:
 	var g = services.actors.player()
 	lives.station_taken = turtle != null and turtle.brain.state != 0 and turtle.brain.pos.distance_to(lives.station) < 6.5
+	var big = big_guest()
+	if big != null: lives.station_taken = true
 	lives.jolted = false
 	var cam: Camera3D = eye_of if eye_of != null else get_viewport().get_camera_3d() if is_inside_tree() else null
 	if cam != null: lives.stage.eye = cam.global_position; lives.stage.look = -cam.global_basis.z
@@ -93,7 +96,8 @@ func plug_tick(dt: float, services) -> void:
 	if cleaners != null:
 		var gr = lives.get_animal("grouper")
 		cleaners.guest_here = gr != null and gr.state == "cleaned"
-		if cleaners.guest_here: cleaners.guest = gr.body.pos
+		if big != null and big.brain.state == 2: cleaners.guest_here = true; cleaners.guest = big.brain.pos + Vector3.UP * 0.3
+		elif cleaners.guest_here: cleaners.guest = gr.body.pos
 		elif cleaners.guest == Vector3.INF: cleaners.guest = lives.station
 		if lives.jolted: cleaners.sim.flinch(1.0)
 	for a in lives.animals:       # the schools flee a hunter that strikes, and only then
@@ -103,6 +107,12 @@ func plug_tick(dt: float, services) -> void:
 	if runner.visible:
 		var f: Vector3 = lives.bolt.vel.normalized(); runner.global_transform = Transform3D(Basis.looking_at(f, Vector3.UP), lives.bolt.pos)
 	_k += 1
+
+## Which of the big ones has the station, or is about to take it.
+func big_guest():
+	for n in comers:
+		if n.brain.at_station and n.brain.state != 0 and n.brain.pos.distance_to(lives.station) < 4.5: return n
+	return null
 
 func _process(dt: float) -> void:
 	for a in skins: skins[a].draw(dt)

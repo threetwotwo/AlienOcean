@@ -98,7 +98,9 @@ static func build(parent: Node3D, rec: Dictionary, surface_y: float) -> Dictiona
 		parent.add_child(n); out.plugs.append(n)
 	if rec.has("lives"):                         # free animals that live with the ones above (blockout_lives.gd)
 		var n = load("res://blockout/blockout_lives.gd").new(); n.setup(rec.lives, rec, out, surface_y); parent.add_child(n); out.plugs.append(n)
-		if rec.has("days"): var dn = load("res://blockout/blockout_days.gd").new(); dn.setup(rec.days, rec, n, surface_y, height); parent.add_child(dn); out.plugs.append(dn)
+		if rec.has("days"):
+			var dn = load("res://blockout/blockout_days.gd").new(); dn.setup(rec.days, rec, n, surface_y, height); parent.add_child(dn); out.plugs.append(dn)
+			for x in dn.nodes: parent.add_child(x); out.plugs.append(x)
 	if rec.has("shift"):
 		var n = load("res://blockout/blockout_shift.gd").new(); n.setup(rec.shift, surface_y); parent.add_child(n); out.plugs.append(n)
 	if rec.has("heap"):
