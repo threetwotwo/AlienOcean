@@ -1,5 +1,8 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (23 Dec 2026, open world thread): the way to the edge of the world draws together before it opens
+- grey_edge: on the last 25 m before the Arch two banks of sand, 7 m high, close the slide to a gap of about 16 m, so the open blue is hidden on both sides until the gate (critic round 6: "flat and evenly wide").
+
 ## 0.6.0-dev (23 Dec 2026, open world thread): the hollow Cathedral has a ledge to rest on (critic round 6: 6 of 10, was 3.7)
 - grey_hollow_cathedral: a broad ledge along the east wall, 4 m over the floor, faces the pale place, the light and the turtle's round. The side door glows from inside and the way out is the brightest hole up in the pillar.
 - grey_home_caves: the great hall's west door keeps its green lights on the arch only, not on the block of rock before it.
