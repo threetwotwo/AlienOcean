@@ -4349,20 +4349,6 @@
    "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
   },
   {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_bommie_T3_g22_N.png",
-   "md5": "afb44f3f50c95b64e4c463c734abc622",
-   "bytes": 1986983,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
-   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
-  },
-  {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_bommie_T3_g22_ORM.png",
-   "md5": "9b7d58e07de20afced1b506bf5224973",
-   "bytes": 674769,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
-   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
-  },
-  {
    "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_N1_g6.glb",
    "md5": "53a0ab5c32c5f89628e819db5b0e45e3",
    "bytes": 693716,
@@ -4373,20 +4359,6 @@
    "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/v8_head_N1_g6.glb",
    "md5": "53a0ab5c32c5f89628e819db5b0e45e3",
    "bytes": 693716,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
-   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
-  },
-  {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_N1_g6_N.png",
-   "md5": "0245c60030a4c0151f9bfaff25ba900a",
-   "bytes": 533643,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
-   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
-  },
-  {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_N1_g6_ORM.png",
-   "md5": "667e240b0793e17687ab368054c16764",
-   "bytes": 195103,
    "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
    "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
   },
@@ -4405,20 +4377,6 @@
    "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
   },
   {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_H1_g6_N.png",
-   "md5": "fe54fb7f9687774650622d7c88a23ac3",
-   "bytes": 524638,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
-   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
-  },
-  {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_H1_g6_ORM.png",
-   "md5": "515a76f597bb3206cd3227eadfd472e9",
-   "bytes": 168421,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
-   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
-  },
-  {
    "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_H2_g6.glb",
    "md5": "91c90fde368f1fb75dae779deb861ed8",
    "bytes": 1353628,
@@ -4429,20 +4387,6 @@
    "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/v8_head_H2_g6.glb",
    "md5": "91c90fde368f1fb75dae779deb861ed8",
    "bytes": 1353628,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
-   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
-  },
-  {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_H2_g6_N.png",
-   "md5": "ab37a1d6b8610fe0a20c1ee72045b948",
-   "bytes": 556274,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
-   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
-  },
-  {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_H2_g6_ORM.png",
-   "md5": "058ddd2870f607f90e35a298cfb5f9fb",
-   "bytes": 190342,
    "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
    "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
   },
@@ -4461,20 +4405,6 @@
    "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
   },
   {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_pinnacle_P3_g6_N.png",
-   "md5": "f75a75eda320c2f9b6da10ce40f211c3",
-   "bytes": 531720,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
-   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
-  },
-  {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_pinnacle_P3_g6_ORM.png",
-   "md5": "7b49f75549eec799bdf94ba94ee29755",
-   "bytes": 156680,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
-   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
-  },
-  {
    "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_bommie_T3b_g6.glb",
    "md5": "3c77c1a59ed09dc4cdb8751c56f7806a",
    "bytes": 738556,
@@ -4485,20 +4415,6 @@
    "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/v8_bommie_T3b_g6.glb",
    "md5": "3c77c1a59ed09dc4cdb8751c56f7806a",
    "bytes": 738556,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
-   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
-  },
-  {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_bommie_T3b_g6_N.png",
-   "md5": "8897581e2b37185e2521fe75fd13cb5e",
-   "bytes": 495331,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
-   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
-  },
-  {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_bommie_T3b_g6_ORM.png",
-   "md5": "9b5495b57c723e2e553875cb47876b70",
-   "bytes": 163173,
    "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
    "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
   },
@@ -4517,20 +4433,6 @@
    "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
   },
   {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_S24a_g6_N.png",
-   "md5": "a7f7065b7fb3fbe75b3fcf1e5228667e",
-   "bytes": 576099,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
-   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
-  },
-  {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_S24a_g6_ORM.png",
-   "md5": "8d4a1494699073492b6fd7b06d9afbf7",
-   "bytes": 219729,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
-   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
-  },
-  {
    "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_S09_g6.glb",
    "md5": "f27b03b0b08b3268646cd99c520a7b5c",
    "bytes": 1104468,
@@ -4541,20 +4443,6 @@
    "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/v8_head_S09_g6.glb",
    "md5": "f27b03b0b08b3268646cd99c520a7b5c",
    "bytes": 1104468,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
-   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
-  },
-  {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_S09_g6_N.png",
-   "md5": "4894535b52b7700e8eea5df1482d53be",
-   "bytes": 458263,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
-   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
-  },
-  {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_S09_g6_ORM.png",
-   "md5": "9bb1217ab7178e6093b263754a893609",
-   "bytes": 165521,
    "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
    "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
   },
@@ -4573,20 +4461,6 @@
    "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
   },
   {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_S18_g6_N.png",
-   "md5": "835ca07f7b9ac27fa95ba4c63348f986",
-   "bytes": 495872,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
-   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
-  },
-  {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_S18_g6_ORM.png",
-   "md5": "88857b053682a610cfb070fb74bd2d56",
-   "bytes": 163975,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
-   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
-  },
-  {
    "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_S24b_g6.glb",
    "md5": "4c131c849b11896dd3001fdf4d254907",
    "bytes": 1005460,
@@ -4597,20 +4471,6 @@
    "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/v8_head_S24b_g6.glb",
    "md5": "4c131c849b11896dd3001fdf4d254907",
    "bytes": 1005460,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
-   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
-  },
-  {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_S24b_g6_N.png",
-   "md5": "5f008c0e74a58f08059517780bb57ad5",
-   "bytes": 549671,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
-   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
-  },
-  {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_S24b_g6_ORM.png",
-   "md5": "f2d1893665f871fe201c94eb9609664f",
-   "bytes": 175948,
    "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
    "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
   },
@@ -4629,20 +4489,6 @@
    "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
   },
   {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_pinnacle_P1_g6_N.png",
-   "md5": "937a09c2cb58f4c290d9844ba531a06f",
-   "bytes": 607079,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
-   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
-  },
-  {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_pinnacle_P1_g6_ORM.png",
-   "md5": "d05e57eee2fe590657f692d1e03c03f6",
-   "bytes": 187437,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
-   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
-  },
-  {
    "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_pinnacle_P2_g6.glb",
    "md5": "5d2c83be0b730b4adf0c014083dd7817",
    "bytes": 952840,
@@ -4653,20 +4499,6 @@
    "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/v8_pinnacle_P2_g6.glb",
    "md5": "5d2c83be0b730b4adf0c014083dd7817",
    "bytes": 952840,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
-   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
-  },
-  {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_pinnacle_P2_g6_N.png",
-   "md5": "452b70414ee603d8ccfb370ba3a1563f",
-   "bytes": 578426,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
-   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
-  },
-  {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_pinnacle_P2_g6_ORM.png",
-   "md5": "59e6f475cf6244c62bad2b81629d6b54",
-   "bytes": 182509,
    "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
    "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
   },
@@ -4685,20 +4517,6 @@
    "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
   },
   {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_S14_g6_N.png",
-   "md5": "98dfcb658893d20df6bdb0e124b218dd",
-   "bytes": 476207,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
-   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
-  },
-  {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_S14_g6_ORM.png",
-   "md5": "0fee6d2bddb1a6543d488daeced318d6",
-   "bytes": 183820,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
-   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
-  },
-  {
    "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_S18b_g6.glb",
    "md5": "5f96a44de16df27c1c445a18787f2451",
    "bytes": 1035892,
@@ -4709,20 +4527,6 @@
    "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/v8_head_S18b_g6.glb",
    "md5": "5f96a44de16df27c1c445a18787f2451",
    "bytes": 1035892,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
-   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
-  },
-  {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_S18b_g6_N.png",
-   "md5": "3da3c312700176a4f598149b70c479e1",
-   "bytes": 551130,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
-   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
-  },
-  {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_S18b_g6_ORM.png",
-   "md5": "4d195b09b6dd4ba263469c1932b2a0b6",
-   "bytes": 182715,
    "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
    "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
   },
@@ -4741,20 +4545,6 @@
    "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
   },
   {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_S24c_g6_N.png",
-   "md5": "46a1bd84d81492c9b02b3ee2bad4d07c",
-   "bytes": 594774,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
-   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
-  },
-  {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_S24c_g6_ORM.png",
-   "md5": "6bb9385a59cacb4ad0da39e8bc9951b9",
-   "bytes": 213469,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
-   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
-  },
-  {
    "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_H2b_g6.glb",
    "md5": "b74824bd0b76169ae233fbfc62de438f",
    "bytes": 1011632,
@@ -4765,20 +4555,6 @@
    "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/v8_head_H2b_g6.glb",
    "md5": "b74824bd0b76169ae233fbfc62de438f",
    "bytes": 1011632,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
-   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
-  },
-  {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_H2b_g6_N.png",
-   "md5": "acda3f984ea7a52b6918d8b35f4ec84d",
-   "bytes": 701634,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
-   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
-  },
-  {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_H2b_g6_ORM.png",
-   "md5": "e589ec2c8198939ec567010f1941763a",
-   "bytes": 260902,
    "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
    "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
   },
@@ -4797,20 +4573,6 @@
    "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
   },
   {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_S14b_g6_N.png",
-   "md5": "9705d30a03a62e307a664e6e4de5ffa8",
-   "bytes": 486993,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
-   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
-  },
-  {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_S14b_g6_ORM.png",
-   "md5": "41b35e783c159ea103855335ea8b999b",
-   "bytes": 185101,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
-   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
-  },
-  {
    "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_S09b_g6.glb",
    "md5": "9c1cf20c036985dd77ff93e101efbed7",
    "bytes": 1064600,
@@ -4821,20 +4583,6 @@
    "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/v8_head_S09b_g6.glb",
    "md5": "9c1cf20c036985dd77ff93e101efbed7",
    "bytes": 1064600,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
-   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
-  },
-  {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_S09b_g6_N.png",
-   "md5": "af4a619314d84a21a086e4ec5571858b",
-   "bytes": 476979,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
-   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
-  },
-  {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_S09b_g6_ORM.png",
-   "md5": "d8606604a70886f1aa55bde57c0b544b",
-   "bytes": 174133,
    "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
    "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
   },
@@ -4853,20 +4601,6 @@
    "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
   },
   {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_pinnacle_P1b_g6_N.png",
-   "md5": "3d9305d699a98136ddc11646d513fd0c",
-   "bytes": 576147,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
-   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
-  },
-  {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_pinnacle_P1b_g6_ORM.png",
-   "md5": "6f0e87858d90f8b02ae8269e2f37c263",
-   "bytes": 196197,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
-   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
-  },
-  {
    "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_S24d_g6.glb",
    "md5": "a134ceec4c120a9b7b86c104e16ee9fc",
    "bytes": 998260,
@@ -4877,20 +4611,6 @@
    "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/v8_head_S24d_g6.glb",
    "md5": "a134ceec4c120a9b7b86c104e16ee9fc",
    "bytes": 998260,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
-   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
-  },
-  {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_S24d_g6_N.png",
-   "md5": "854f36c9e5e6d7eac86fbaccd8930a50",
-   "bytes": 678550,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
-   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
-  },
-  {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_S24d_g6_ORM.png",
-   "md5": "7fe2fd38ebed5bdb89945d8e77580634",
-   "bytes": 237450,
    "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
    "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
   },
@@ -4909,20 +4629,6 @@
    "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
   },
   {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_N2_g6_N.png",
-   "md5": "4187324f0464bc398dfaa009bdd2ca0e",
-   "bytes": 472278,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
-   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
-  },
-  {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_N2_g6_ORM.png",
-   "md5": "b97bb4ff1c881a51aa1ae16923953c10",
-   "bytes": 162670,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
-   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
-  },
-  {
    "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_N3_g6.glb",
    "md5": "7743bc5cf0a0a7966c99b577edb8591f",
    "bytes": 488016,
@@ -4933,20 +4639,6 @@
    "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/v8_head_N3_g6.glb",
    "md5": "7743bc5cf0a0a7966c99b577edb8591f",
    "bytes": 488016,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
-   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
-  },
-  {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_N3_g6_N.png",
-   "md5": "65e2d5f2a92de9a27823dac406587507",
-   "bytes": 489900,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
-   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
-  },
-  {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_N3_g6_ORM.png",
-   "md5": "6d83478abbf8a9c26c6cf388da9c120c",
-   "bytes": 163152,
    "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
    "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
   },
@@ -4963,34 +4655,6 @@
    "bytes": 293951,
    "store": "project files plans/engine_godot/shot_assets/worldtex/",
    "built_by": "tools/reef_rock/skin_tile.py 0.1.0 (grown rock's arm's-length skin)"
-  },
-  {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_arch_g8.glb",
-   "md5": "2b56fe7c2acb99a460c2cb8e2e04adde",
-   "bytes": 4457496,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
-   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
-  },
-  {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/v8_head_arch_g8.glb",
-   "md5": "2b56fe7c2acb99a460c2cb8e2e04adde",
-   "bytes": 4457496,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
-   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
-  },
-  {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_arch_g8_N.png",
-   "md5": "3e720eb9788bbad607d2975362133893",
-   "bytes": 2560230,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
-   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
-  },
-  {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_arch_g8_ORM.png",
-   "md5": "d170fec39119259891bdb7255f1cda9e",
-   "bytes": 982659,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
-   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
   },
   {
    "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_a_orange_v202.glb",
@@ -7693,167 +7357,6 @@
    "bytes": 11836,
    "store": "project files assets/creatures/lantern_sponge/v2_dec23/",
    "built_by": "creatures/cave/cave_life.py"
-  },
-  {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_arch_g8_BC2.png",
-   "md5": "6ffa2a449f2d4fdc8d40a34bc62e7d8a",
-   "bytes": 2050341,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
-   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
-  },
-  {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_bommie_T3_g22_BC2.png",
-   "md5": "bd40dad894c0f9fab261737cd2b22048",
-   "bytes": 1379851,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
-   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
-  },
-  {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_N1_g6_BC2.png",
-   "md5": "2d3ca50a4ed47042b8152afad6b219a7",
-   "bytes": 389725,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
-   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
-  },
-  {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_H1_g6_BC2.png",
-   "md5": "1ad54ad0d3ae65b5c10f682a77c7b603",
-   "bytes": 488517,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
-   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
-  },
-  {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_H2_g6_BC2.png",
-   "md5": "89c1235429208773d9cac182552c118b",
-   "bytes": 514781,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
-   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
-  },
-  {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_pinnacle_P3_g6_BC2.png",
-   "md5": "06601304d4b25c4927bce9258a3082d8",
-   "bytes": 434018,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
-   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
-  },
-  {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_bommie_T3b_g6_BC2.png",
-   "md5": "1347cea41b6b5cc309936dc123b29ec4",
-   "bytes": 405841,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
-   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
-  },
-  {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_S24a_g6_BC2.png",
-   "md5": "c0c7bb188bcd10111761450447c50f2e",
-   "bytes": 494928,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
-   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
-  },
-  {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_S09_g6_BC2.png",
-   "md5": "28dcea14cc5b13c1c1b64771fd50d344",
-   "bytes": 379023,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
-   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
-  },
-  {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_S18_g6_BC2.png",
-   "md5": "d63df58556979d6fadb335d8befa802d",
-   "bytes": 449848,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
-   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
-  },
-  {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_S24b_g6_BC2.png",
-   "md5": "f8b1fc0fcc052af6c21b5730c497d13d",
-   "bytes": 507480,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
-   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
-  },
-  {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_pinnacle_P1_g6_BC2.png",
-   "md5": "d905451957956a691ef433f5ddea1155",
-   "bytes": 474991,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
-   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
-  },
-  {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_pinnacle_P2_g6_BC2.png",
-   "md5": "cf8cd61c129cd2a4616dbfe5f7624c3f",
-   "bytes": 482385,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
-   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
-  },
-  {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_S14_g6_BC2.png",
-   "md5": "96b810a05534a3a016f856e6f7f1d23f",
-   "bytes": 439969,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
-   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
-  },
-  {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_S18b_g6_BC2.png",
-   "md5": "bdddca5947e71dd4d07394e612d25a77",
-   "bytes": 507648,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
-   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
-  },
-  {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_S24c_g6_BC2.png",
-   "md5": "d82d2833a796128487d40576bd8e89f5",
-   "bytes": 509455,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
-   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
-  },
-  {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_H2b_g6_BC2.png",
-   "md5": "7ae54105914a46d103648bb754608aef",
-   "bytes": 528882,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
-   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
-  },
-  {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_S14b_g6_BC2.png",
-   "md5": "972198df42e7ba9087441301b321a673",
-   "bytes": 430800,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
-   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
-  },
-  {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_S09b_g6_BC2.png",
-   "md5": "28dba3100b538fd2580acb28247169b0",
-   "bytes": 385488,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
-   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
-  },
-  {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_pinnacle_P1b_g6_BC2.png",
-   "md5": "ae6082b9df4d73ce9ac825724bd51f61",
-   "bytes": 451301,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
-   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
-  },
-  {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_S24d_g6_BC2.png",
-   "md5": "08a64cb09e2795c67bdfa989d4a71ebc",
-   "bytes": 523922,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
-   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
-  },
-  {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_N2_g6_BC2.png",
-   "md5": "23c1d650dffa01d1fd706d6f874789ce",
-   "bytes": 331469,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
-   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
-  },
-  {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_N3_g6_BC2.png",
-   "md5": "6c271dbbc0317a50eacf9c783e7cfe65",
-   "bytes": 338464,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
-   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
   },
   {
    "path": "engine/godot/assets/creatures/comb_jelly/body.glb",
@@ -12369,6 +11872,748 @@
    "bytes": 16548,
    "store": "project files assets/world/lagoon_keyframe/style_nemo/",
    "built_by": "tools/reef/kit/hero_fan.py + hero_export.py (hero corals, 22 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_garden_m1.glb",
+   "md5": "8b129a1110eac9b47e67636721f19e9e",
+   "bytes": 1230920,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/v8_head_garden_m1.glb",
+   "md5": "8b129a1110eac9b47e67636721f19e9e",
+   "bytes": 1230920,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_garden_m1_BC3.png",
+   "md5": "754866c59360801337ff24d0679afe99",
+   "bytes": 2024618,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_garden_m1_N3.png",
+   "md5": "89c3e7172848d187c4bb9e35618f7f98",
+   "bytes": 3719750,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_garden_m1_ORM3.png",
+   "md5": "0bff026ac77f6f7a5c8f5f33733896e6",
+   "bytes": 1712041,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_garden_m2.glb",
+   "md5": "a516b5f4f9739007e0f515fba91a569d",
+   "bytes": 1450628,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/v8_head_garden_m2.glb",
+   "md5": "a516b5f4f9739007e0f515fba91a569d",
+   "bytes": 1450628,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_garden_m2_BC3.png",
+   "md5": "57b6b463388a093a8655c3017126b605",
+   "bytes": 2335472,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_garden_m2_N3.png",
+   "md5": "21f3a2b2a9e5f1e28265ad78125f6fd8",
+   "bytes": 4339395,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_garden_m2_ORM3.png",
+   "md5": "403586d87de8e875c09e103f284d2430",
+   "bytes": 2132894,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_garden_tp.glb",
+   "md5": "49c993784f6f84cc5a7de5a4a8cfa3a1",
+   "bytes": 901580,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/v8_head_garden_tp.glb",
+   "md5": "49c993784f6f84cc5a7de5a4a8cfa3a1",
+   "bytes": 901580,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_garden_tp_BC3.png",
+   "md5": "5e4b8939a69e4ecf8044b2af842f3cd6",
+   "bytes": 1999352,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_garden_tp_N3.png",
+   "md5": "673360ca294ad8a035b31e69198597b1",
+   "bytes": 3743055,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_garden_tp_ORM3.png",
+   "md5": "d90dc787ed8ac15c11316dbf93451a3a",
+   "bytes": 1688123,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_garden_ta.glb",
+   "md5": "600483b32bd67d4541ca2d46d90a20b2",
+   "bytes": 4081316,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/v8_head_garden_ta.glb",
+   "md5": "600483b32bd67d4541ca2d46d90a20b2",
+   "bytes": 4081316,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_garden_ta_BC3.png",
+   "md5": "036e2e580f8f83d877707ed6a57abdc9",
+   "bytes": 11878361,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_garden_ta_N3.png",
+   "md5": "126204125e9bf108a36acae28dcd7552",
+   "bytes": 21356812,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_garden_ta_ORM3.png",
+   "md5": "03ca05359d2f7a048fe187f4ce0c789d",
+   "bytes": 9757057,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_garden_tb.glb",
+   "md5": "fe5e344dc3f8ffb9b79f17e8e72dd21d",
+   "bytes": 4024232,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/v8_head_garden_tb.glb",
+   "md5": "fe5e344dc3f8ffb9b79f17e8e72dd21d",
+   "bytes": 4024232,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_garden_tb_BC3.png",
+   "md5": "24e7c7a4846265e880db13ad5198cf8b",
+   "bytes": 11595295,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_garden_tb_N3.png",
+   "md5": "f94c7e8341d0c0de7d57c4dbea65b667",
+   "bytes": 20896599,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_garden_tb_ORM3.png",
+   "md5": "0bcca0a512d482f0e85e5492a7fe6bb0",
+   "bytes": 9084087,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_garden_tc.glb",
+   "md5": "7a6311b402c2c62eb9e51eec83adf0e7",
+   "bytes": 4460116,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/v8_head_garden_tc.glb",
+   "md5": "7a6311b402c2c62eb9e51eec83adf0e7",
+   "bytes": 4460116,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_garden_tc_BC3.png",
+   "md5": "7e5a240470bed3662c22fcef531cd446",
+   "bytes": 13058806,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_garden_tc_N3.png",
+   "md5": "e847e5e57c042903a862bfdcc313fa65",
+   "bytes": 19932031,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_garden_tc_ORM3.png",
+   "md5": "659db4e908237181f27e6d5bad8d24d8",
+   "bytes": 9479744,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_garden_td.glb",
+   "md5": "5e66f5954611bc2b4ed96ad693ae224c",
+   "bytes": 4416920,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/v8_head_garden_td.glb",
+   "md5": "5e66f5954611bc2b4ed96ad693ae224c",
+   "bytes": 4416920,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_garden_td_BC3.png",
+   "md5": "e5cb34601f468d80e88d375bb0f9d392",
+   "bytes": 12659148,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_garden_td_N3.png",
+   "md5": "27a646e967e6a080a62eadc9fa4e3b76",
+   "bytes": 19680832,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_garden_td_ORM3.png",
+   "md5": "98200b345617d3be66a6da4731e619db",
+   "bytes": 9191779,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_arch_g9.glb",
+   "md5": "a16af7de7539316181f6ad6fcc9a342c",
+   "bytes": 4428792,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/v8_head_arch_g9.glb",
+   "md5": "a16af7de7539316181f6ad6fcc9a342c",
+   "bytes": 4428792,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_arch_g9_BC3.png",
+   "md5": "fdf4913ca72e4f7b6f319396bce99fca",
+   "bytes": 9781887,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_arch_g9_N3.png",
+   "md5": "870fcb1495700b7e5b7485da93b4b571",
+   "bytes": 18743145,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_arch_g9_ORM3.png",
+   "md5": "8a5f459beea9f0af4972d5980a3f79e5",
+   "bytes": 8263030,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_bommie_T3_g22_BC3.png",
+   "md5": "a805643c582fee286013e106b0631bcf",
+   "bytes": 2461947,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_bommie_T3_g22_N3.png",
+   "md5": "92e826666bee0f94503184c00978b883",
+   "bytes": 4230878,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_bommie_T3_g22_ORM3.png",
+   "md5": "b566da6cbf53c0d35159a9d25513f8d1",
+   "bytes": 1888631,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_N1_g6_BC3.png",
+   "md5": "fd59661ad2ed23f9078b84c8399d4cd9",
+   "bytes": 621464,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_N1_g6_N3.png",
+   "md5": "878c669c3ff6b5047130b4617964d7ad",
+   "bytes": 1058010,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_N1_g6_ORM3.png",
+   "md5": "38f26595c7d662723e5c2be1649da7d1",
+   "bytes": 492892,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_H1_g6_BC3.png",
+   "md5": "14dd3a058f4b9c50a900f2c1d94c150b",
+   "bytes": 2344994,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_H1_g6_N3.png",
+   "md5": "c17d6c3ff78d2025047dd58d8742c013",
+   "bytes": 4009303,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_H1_g6_ORM3.png",
+   "md5": "106a17f50baa953718418411ac7ddec1",
+   "bytes": 1549298,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_H2_g6_BC3.png",
+   "md5": "8800e808ca67d215a8524b6c82a02289",
+   "bytes": 2477688,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_H2_g6_N3.png",
+   "md5": "c0ee5d2f6d908a90a64a069de2c65414",
+   "bytes": 4147802,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_H2_g6_ORM3.png",
+   "md5": "afddc7924789e66b921969ef757591c3",
+   "bytes": 1687479,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_pinnacle_P3_g6_BC3.png",
+   "md5": "1c44e541bc49de6b8ca32898eec883bc",
+   "bytes": 723877,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_pinnacle_P3_g6_N3.png",
+   "md5": "1ec2bb73c5175ee96b73acec979e0f2c",
+   "bytes": 1199233,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_pinnacle_P3_g6_ORM3.png",
+   "md5": "fd58d3facf1058381369a8c82c55a8f0",
+   "bytes": 507805,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_bommie_T3b_g6_BC3.png",
+   "md5": "c4344c95905e83713cb2d93bc961e2ea",
+   "bytes": 673174,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_bommie_T3b_g6_N3.png",
+   "md5": "ab6918b5b307d23fa05c390f336b57ea",
+   "bytes": 1126494,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_bommie_T3b_g6_ORM3.png",
+   "md5": "980bf0654cd558636c31b3acff5ff547",
+   "bytes": 510234,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_S24a_g6_BC3.png",
+   "md5": "e9b651b0c403306c170b89f1d2ff522e",
+   "bytes": 2356328,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_S24a_g6_N3.png",
+   "md5": "7b4053d8e5d8387ae9839aff6c843c5e",
+   "bytes": 3976298,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_S24a_g6_ORM3.png",
+   "md5": "5d558d3163d92daff3e4391bfdd5a574",
+   "bytes": 1762745,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_S09_g6_BC3.png",
+   "md5": "cbc7dcb76f276f74f0e40ec1c8815995",
+   "bytes": 616650,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_S09_g6_N3.png",
+   "md5": "6fd8f768913513635c7696e17a432510",
+   "bytes": 1019204,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_S09_g6_ORM3.png",
+   "md5": "46f51af32ca44af609a40472774bf390",
+   "bytes": 467285,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_S18_g6_BC3.png",
+   "md5": "b81660a8aba5960d1db9502df3c3fb29",
+   "bytes": 2251645,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_S18_g6_N3.png",
+   "md5": "77aed06a342e9aa1f87c5e4d2edcd9a7",
+   "bytes": 3843255,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_S18_g6_ORM3.png",
+   "md5": "c09b6ab9a2f9d826f52295ef8b16dcd1",
+   "bytes": 1640135,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_S24b_g6_BC3.png",
+   "md5": "2a2a471b357d1d07686d103d545bd462",
+   "bytes": 2482036,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_S24b_g6_N3.png",
+   "md5": "2249d15184b74ba4464aaf61e89a2c7f",
+   "bytes": 4216782,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_S24b_g6_ORM3.png",
+   "md5": "947fa308e86fb378e09220bcbf889704",
+   "bytes": 1659901,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_pinnacle_P1_g6_BC3.png",
+   "md5": "7c0ef7b3deb5955a34fc05e2b8ac05c9",
+   "bytes": 2249908,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_pinnacle_P1_g6_N3.png",
+   "md5": "8812af2cf5c6aa23989c9821a789abb1",
+   "bytes": 3823732,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_pinnacle_P1_g6_ORM3.png",
+   "md5": "f582cdee04852b084ac8be1d245ae9b6",
+   "bytes": 1660188,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_pinnacle_P2_g6_BC3.png",
+   "md5": "d14195ff8a6f3e64ef5a5776a6eff0b1",
+   "bytes": 2301709,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_pinnacle_P2_g6_N3.png",
+   "md5": "db59b5b201c9bf1aab46ccbd0741482f",
+   "bytes": 3877986,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_pinnacle_P2_g6_ORM3.png",
+   "md5": "d3dc273442e17ab0c297c9c6795b0f12",
+   "bytes": 1600474,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_S14_g6_BC3.png",
+   "md5": "c0005a096dcde9f89173a85d717c42cd",
+   "bytes": 2102240,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_S14_g6_N3.png",
+   "md5": "d7b35f21e37cf4cb8d8744862cc1399c",
+   "bytes": 3507336,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_S14_g6_ORM3.png",
+   "md5": "04436a4aedbb99995e60b070b7eb6b9b",
+   "bytes": 1438309,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_S18b_g6_BC3.png",
+   "md5": "070b28083190d3f15067f1ab75678c1a",
+   "bytes": 2480136,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_S18b_g6_N3.png",
+   "md5": "119449ee4207aba72e2a97524365eb65",
+   "bytes": 4256422,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_S18b_g6_ORM3.png",
+   "md5": "28a3a60d78133a93f5fc1e4e1aa56296",
+   "bytes": 1759638,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_S24c_g6_BC3.png",
+   "md5": "fe54e22633263d3a0f8fe8ccba5631d6",
+   "bytes": 2496312,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_S24c_g6_N3.png",
+   "md5": "e4183daacd3c1ecfd8ead616a9622eb5",
+   "bytes": 4246496,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_S24c_g6_ORM3.png",
+   "md5": "de4e159d62872100c978332d96bed85b",
+   "bytes": 1868874,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_H2b_g6_BC3.png",
+   "md5": "6c4622a228b2f255ea0c7509b29851f4",
+   "bytes": 2462003,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_H2b_g6_N3.png",
+   "md5": "252ae197ee8f9adc3d1d05f07394efe8",
+   "bytes": 4202158,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_H2b_g6_ORM3.png",
+   "md5": "29e2cdd7cce99d9e2aa9b3232be56c3c",
+   "bytes": 1835488,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_S14b_g6_BC3.png",
+   "md5": "0679372dea00362903ddf6e3863af4bc",
+   "bytes": 719591,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_S14b_g6_N3.png",
+   "md5": "0b7c803b20fac82a390fbd92dc1d0a45",
+   "bytes": 1147459,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_S14b_g6_ORM3.png",
+   "md5": "a292477cd336c80e41238c4a4bd80b01",
+   "bytes": 551894,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_S09b_g6_BC3.png",
+   "md5": "67c7495afd7e66c42fa37971a4166721",
+   "bytes": 628407,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_S09b_g6_N3.png",
+   "md5": "cdf0ab152672a61c5c9a2fd05d4a53e7",
+   "bytes": 1036287,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_S09b_g6_ORM3.png",
+   "md5": "b5bb38468d661e09818263c5c5cbaa2e",
+   "bytes": 475312,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_pinnacle_P1b_g6_BC3.png",
+   "md5": "276b4529e6d21294726ae6c13dac4b73",
+   "bytes": 2148118,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_pinnacle_P1b_g6_N3.png",
+   "md5": "06f9c10ef96d6cb6d492e538a05ad920",
+   "bytes": 3685618,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_pinnacle_P1b_g6_ORM3.png",
+   "md5": "fa2634f914cf0b5f533d1a772dd1bc05",
+   "bytes": 1642956,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_S24d_g6_BC3.png",
+   "md5": "40ad42e4b5aab5787754c19e2285814e",
+   "bytes": 2481256,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_S24d_g6_N3.png",
+   "md5": "5c86e1cf6b5398770c43ddcee4e72cd7",
+   "bytes": 4101532,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_S24d_g6_ORM3.png",
+   "md5": "28ffa8aa0ba3625b0f7ec5a2cbbbbea0",
+   "bytes": 1808378,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_N2_g6_BC3.png",
+   "md5": "e2927c1575cf65562f4caa3ba47b6a77",
+   "bytes": 557164,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_N2_g6_N3.png",
+   "md5": "84dbdc59ed8237b5851f9221739cee65",
+   "bytes": 975205,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_N2_g6_ORM3.png",
+   "md5": "c2578f5ba7f143a42db157d67d21ef4b",
+   "bytes": 453319,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_N3_g6_BC3.png",
+   "md5": "666d718831c10c87291be116fb9a3f4a",
+   "bytes": 560789,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_N3_g6_N3.png",
+   "md5": "a49793d0830f2b0c17a53f729801c2f2",
+   "bytes": 959058,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_N3_g6_ORM3.png",
+   "md5": "23b637b3761c3958c6340a61a04edc68",
+   "bytes": 474889,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
   }
  ]
 }

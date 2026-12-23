@@ -1,4 +1,4 @@
-"""grow_head.py 0.2.0 (thread "Rebuild the reef rock and arch", 22 Dec 2026): grows a lagoon rock head the way a patch reef makes one.
+"""grow_head.py 0.3.0 (thread "Rebuild the reef rock and arch", 22 Dec 2026): grows a lagoon rock head the way a patch reef makes one.
 
 Rock here is dead coral. So nothing is cut from a block and nothing is a noise field; each step reads the rock the step before left.
   1. FOUND   colonies settle where the record says hard, open tops are wanted (the seats of today's corals) and where the footprint is bare.
@@ -16,6 +16,7 @@ Rock here is dead coral. So nothing is cut from a block and nothing is a noise f
   6. WEAR    rock in the open rounds with time, broken faces are young and stay crisp, sheltered rock keeps its edges.
   6b. CRACK the joints gape under ledges (record key `cracks`: deep, wide in m).
   6c. PITS  the sea dissolves scoops along bare edges and walls, in runs (record key `pits`: deep = depth as a share of the scoop's radius, sizes in m).
+  6d. MEND  a wall that looks back at you: named hollows grow shut (record key `mend`: x, y, z, r, reach in m). Walk round the piece on the sand first.
   7. SMALL   juveniles (6-14 cm) in a few families on shoulders, spalls along the worn rims, borer hollows under the ledges. Nowhere else.
 Same record + seed = same bytes. Lengths are metres in the piece's own frame: x right, y forward, z up, floor z 0, the foot goes to -0.45.
 
@@ -452,7 +453,18 @@ def grow(rec, seed, h=0.02, log=print):
         g = [np.arange(d.shape[k]) * h + lo[k] - c for k, c in enumerate((x, y, z))]; w = [slice(*np.flatnonzero(np.abs(q) < r + 0.4)[[0, -1]] + [0, 1]) for q in g]; g = [q[t] for q, t in zip(g, w)]
         b = (r - np.sqrt(g[0][:, None, None] ** 2 + g[1][None, :, None] ** 2 + g[2][None, None, :] ** 2)).astype(np.float32); w = tuple(w); m = np.maximum(0.1 - np.abs(b - d[w]), 0) / 0.1; d[w] = np.maximum(d[w], b) + m * m * 0.025
         e = G.redistance(d[w], h, 0.4); t = tuple(slice(4, -4) for _ in w); d[w][t] = e[t]
+    d, crack = mend(d, crack, lo, h, rec.get('mend', []))
     return dict(d=d, lo=lo, h=h, owner=O, young=young, crack=crack, cols=np.array(cols), clone=np.array(clone))
+
+
+def mend(d, crack, lo, h, rows):
+    """Where chance has put a face in a wall (a level crease under two hollows): in a ball (x, y, z, r) every hollow narrower than twice `reach` has
+    grown shut, fading out over the ball's outer third. The wall keeps its line; nothing outside the ball moves."""
+    for x, y, z, r, reach in rows:
+        g = [np.arange(d.shape[k]) * h + lo[k] - c for k, c in enumerate((x, y, z))]; w = tuple(slice(*(np.flatnonzero(np.abs(q) < r + reach + 0.3)[[0, -1]] + [0, 1])) for q in g); g = [q[t] for q, t in zip(g, w)]; o = d[w]; far = reach + 0.3
+        c = G.redistance(G.redistance(o, h, far) + reach, h, far) - reach; q = np.sqrt(g[0][:, None, None] ** 2 + g[1][None, :, None] ** 2 + g[2][None, None, :] ** 2) / r; f = np.clip((1 - q) / 0.35, 0, 1); f = (f * f * (3 - 2 * f)).astype(np.float32)
+        d[w] = np.where(q < 1, G.redistance((o + f * np.clip(c - o, 0, 0.4)).astype(np.float32), h, 0.4), o); crack[w] *= 1 - f
+    return d, crack
 
 
 def one_body(d, h):
@@ -556,6 +568,8 @@ def _rot(e):
 
 
 if __name__ == '__main__':
-    ap = argparse.ArgumentParser(); ap.add_argument('rec'); ap.add_argument('out'); ap.add_argument('--cell', type=float, default=0.02); ap.add_argument('--seed', type=int)
-    a = ap.parse_args(); rec = json.load(open(a.rec)); r = grow(rec, a.seed if a.seed is not None else rec['seed'], a.cell)
+    ap = argparse.ArgumentParser(); ap.add_argument('rec'); ap.add_argument('out'); ap.add_argument('--cell', type=float, default=0.02); ap.add_argument('--seed', type=int); ap.add_argument('--mend', help='a kept field of the same record: only the key `mend` is done, on it')
+    a = ap.parse_args(); rec = json.load(open(a.rec))
+    if a.mend: r = dict(np.load(a.mend)); r['d'], r['crack'] = mend(r['d'], r['crack'], r['lo'], float(r['h']), rec['mend'])
+    else: r = grow(rec, a.seed if a.seed is not None else rec['seed'], a.cell)
     np.savez_compressed(a.out, **r)
