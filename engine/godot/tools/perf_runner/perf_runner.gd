@@ -19,7 +19,7 @@
 ## --scales 0.21,0.5 (23 Dec): at every station the frame is timed again at these 3D render scales, each between two runs at the preset's
 ##   own (ABA). Mesh detail stays as it is, so only the pixels change: what a frame costs when hardly any pixel is drawn is the
 ##   processor's work and the triangles, the rest is shading. Works on Metal, which gives no GPU times. Rows go to results.scales.
-## --modes fsr2:0.42,fsr:0.5,metalfx_temporal:0.42 (23 Dec): the frame again with other enlargers and picture sizes (TestLevel.upscaler's names), each
+## --modes fsr2:0.42,fsr2:0.42:smaa,metalfx_temporal:0.42 (23 Dec; :smaa = Godot's edge smoothing after it): the frame again with other enlargers and picture sizes (TestLevel.upscaler's names), each
 ##   between two runs of the preset's own, with a picture of each (<station>_<name>_<size>.png). Mesh detail and TAA go with the mode, as in the
 ##   game. One this machine lacks is named and left out. Rows go to results.modes.
 ## --part-times 20 (23 Dec): at every station the 20 heaviest drawn parts (part_groups.gd) are hidden in turn and the frame timed, each between
@@ -230,14 +230,14 @@ func _scale_sweep(st: Dictionary, first: Dictionary) -> void:
 
 ## --modes: the station again with other enlargers and sizes
 func _mode_sweep(st: Dictionary) -> void:
-	var own := [root.scaling_3d_mode, root.scaling_3d_scale, root.use_taa]; lvl.set_toggle("game_steps", false)      # the game stands still, so every picture is of the same moment and lies dot for dot on the next (moving pictures: tools/clean_film.sh)
+	var own := [root.scaling_3d_mode, root.scaling_3d_scale, root.use_taa, root.screen_space_aa]; lvl.set_toggle("game_steps", false)      # the game stands still, so every picture is of the same moment and lies dot for dot on the next (moving pictures: tools/clean_film.sh)
 	var before := await _station(st, false, toggle_measure_s, false); for k in mode_frames: _aim(lvl.game.cam, st); await process_frame
 	root.get_texture().get_image().save_png(out.path_join("%s_today.png" % st.name))
-	var put := func(m: int, sc: float, taa: bool) -> void: root.scaling_3d_mode = m; root.scaling_3d_scale = sc; root.use_taa = taa; lvl.mesh_detail()
+	var put := func(m: int, sc: float, taa: bool, edges: int) -> void: root.scaling_3d_mode = m; root.scaling_3d_scale = sc; root.use_taa = taa; root.screen_space_aa = edges as Viewport.ScreenSpaceAA; lvl.mesh_detail()
 	for md: String in modes:
-		var what := md.get_slice(":", 0); var sc := float(md.get_slice(":", 1)); var m := TestLevel.upscaler_of(what)
+		var smaa := md.get_slice(":", 2) == "smaa"; var sc := float(md.get_slice(":", 1)); var m := TestLevel.upscaler_of(md.get_slice(":", 0)); var what := md.get_slice(":", 0) + ("_smaa" if smaa else "")
 		if m < 0: print("MODE %-20s %s: not on this machine" % [st.name, what]); results.modes.append({"station": st.name, "mode": what, "scale": sc, "missing": true}); continue
-		put.call(m, sc, TestLevel.needs_taa(m)); var r := await _station(st, false, toggle_measure_s, false)
+		put.call(m, sc, TestLevel.needs_taa(m), Viewport.SCREEN_SPACE_AA_SMAA if smaa else own[3]); var r := await _station(st, false, toggle_measure_s, false)
 		for k in mode_frames: _aim(lvl.game.cam, st); await process_frame      # FSR 2 builds its edges over about 45 frames: the picture is taken when they are whole
 		root.get_texture().get_image().save_png(out.path_join("%s_%s_%.2f.png" % [st.name, what, sc]))
 		put.callv(own); var after := await _station(st, false, toggle_measure_s, false); var b := _mean_rows([before, after])
