@@ -11,7 +11,7 @@
 ##   AO_CLOSE_DARK=0.1: under a roof of rock, no sun and this share of the water's light (WorldRoot.roof_light). AO_CLOSE_DEPTH=2: how deep it hangs (m; 1.1). AO_CLOSE_CROWD=80: so many of its school behind it (needs AO_CLOSE_HEAD for their lamps)
 ##   AO_CLOSE_SERVE=FILE: stay open when done (the world takes minutes to stand, a picture seconds) and take the next order when FILE appears: a JSON
 ##   {"out", "ids", "views", "set", "head"}, all but out as last time when left out. Fish and their shaders are read again from the disk
-##   (run --import first for a new export). "quit": true ends it. FILE is removed when taken; OUT_DIR/done is written when an order is finished.
+##   (run --import first for a new export). "quit": true ends it. FILE is removed when taken (between two pictures: it cuts the order before it short); OUT_DIR/done is written when an order is finished.
 ## Out: OUT_DIR/<id>_<view>.png
 extends SceneTree
 
@@ -164,6 +164,7 @@ func _process(_d: float) -> bool:
 	if idle: _serve(OS.get_environment("AO_CLOSE_SERVE")); return false
 	if hold == 0:
 		if ji >= 0: root.get_texture().get_image().save_png(out.path_join(_name(jobs[ji]) + ".png")); print("CLOSE ", jobs[ji])
+		var next := OS.get_environment("AO_CLOSE_SERVE"); if next != "" and FileAccess.file_exists(next): _serve(next); return false      # (a new order need not wait for the rest of this one)
 		if not _next(): _done()
 		return false
 	hold -= 1

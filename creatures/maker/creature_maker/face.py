@@ -123,9 +123,7 @@ class Face:
         p = Q[:, :2]; R = CHEEK * np.exp(-1.3 * (((p - self.cheek_c) / self.cheek_r) ** 2).sum(1))
         for C, h, k, w1 in ((self.pre, PREOP, 0.02, 0.3), (self.rear, COVER, 0.045, 0.35)):
             a, far, u = edge_side(p, C); R += h * sstep((a + EDGE) / EDGE) * np.exp(-np.maximum(far - 0.03, 0) / k) * sstep(u / 0.35) * sstep((1 - u) / w1)
-        if self.base:
-            F = self.form; x = np.clip(Q[:, 0], 1e-4, F.XEND); th = F.theta_of(x, Q[:, 1], np.abs(Q[:, 2])); S = F.loft_point(x, th); c, t = F._plate_share(self.base, x, th, S)
-            if len(c): R[c] = np.maximum(R[c], (self.base['step'] + F._stand(self.base, S[c])) * t)
+        if self.base: R = np.maximum(R, self.form.flesh_rise(Q))
         return R
 
     def sd(self, P, jaw=None):

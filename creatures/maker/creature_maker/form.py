@@ -1022,6 +1022,20 @@ class Form:
     # line by more than RING_HOLD the head is turned back to it (narrower above the eye and wider below, or the reverse).
     # All of it only changes a section's width, in z, and never past the record half-width + the bulge, so the side and
     # top outlines stay the record's.
+    def flesh_rise(self, Q):
+        """how far the fleshy base of the flank fin (PLATES' own `flesh`) stands over the loft at points beside it, 0 elsewhere."""
+        Q = np.asarray(Q, float); out = np.zeros(len(Q)); b = next((p for p in self.PLATES if p.get('flesh')), None)
+        if b is None: return out
+        x = np.clip(Q[:, 0], 1e-4, self.XEND); th = self.theta_of(x, Q[:, 1], np.abs(Q[:, 2])); S = self.loft_point(x, th); c, t = self._plate_share(b, x, th, S)
+        if len(c): out[c] = np.maximum((b['step'] + self._stand(b, S[c])) * t, 0)
+        return out
+
+    def sd_flank(self, P):
+        """distance to the skin of the flank a side fin stands on: the loft with the fin's fleshy base on it, without what lies over both (the covers' edges, face.relief)."""
+        P = np.asarray(P, float); Q = P.reshape(-1, 3); d = self.sd_body(Q); m = np.abs(d) < 0.05
+        if m.any(): q = Q[m]; t = np.clip(np.abs(q[:, 2]) / (0.35 * np.maximum(self.HW(np.clip(q[:, 0], 0, 1)), 1e-3)), 0, 1); d[m] -= self.flesh_rise(q) * t * t * (3 - 2 * t)
+        return d.reshape(P.shape[:-1])
+
     def skin_ring(self, r=RING_R):
         """best plane of the skin ring round the left eye, as the scans measure it: (degrees above horizontal, degrees
         toward the snout, unit normal, eye height in the local body depth)."""

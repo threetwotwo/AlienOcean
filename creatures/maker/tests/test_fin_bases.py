@@ -99,12 +99,19 @@ class Trunk:
     @classmethod
     def sd_body(cls, P):
         P = np.asarray(P, float); q = np.linalg.norm(P[..., 1:] / cls.R, axis=-1) + 1e-12; return (q - 1) * q / (np.linalg.norm(P[..., 1:] / cls.R ** 2, axis=-1) + 1e-12)
+    sd_flank = sd_body
 
 
-def side_fin(lean, nr=9, M=17, R=9, long=0.16):
-    """a paddle of rays rooted in a line up the flank just under its skin, swept back and `lean` (sine) off it."""
+class Fleshy(Trunk):
+    """... with the fleshy base of its fin on it, 0.006 high."""
+    @classmethod
+    def sd_flank(cls, P): P = np.asarray(P, float); return cls.sd_body(P) - 0.006 * np.exp(-((P[..., 0] - 0.42) / 0.06) ** 2 - (P[..., 1] / 0.05) ** 2)
+
+
+def side_fin(lean, nr=9, M=17, R=9, long=0.16, hollow=0.0):
+    """a paddle of rays rooted in a line up the flank just under its skin, swept back and `lean` (sine) off it. hollow: how far the middle of that line is set back."""
     u, t = np.meshgrid(np.linspace(0, 1, M), np.linspace(0, 1, R)); y = 0.02 - 0.05 * u; z = Trunk.R[1] * np.sqrt(1 - (y / Trunk.R[0]) ** 2) - 0.004; fan = 0.5 - 1.1 * u; c = np.sqrt(1 - lean ** 2); d = np.stack([c * np.cos(fan), c * np.sin(fan), lean + 0 * u], -1)
-    V = np.stack([0.4 + 0 * u, y, z], -1) + d * (long * t)[..., None]; F = [[r * M + i, r * M + i + 1, (r + 1) * M + i + 1, (r + 1) * M + i] for r in range(R - 1) for i in range(M - 1)]
+    V = np.stack([0.4 + hollow * np.sin(np.pi * u), y, z], -1) + d * (long * t)[..., None]; F = [[r * M + i, r * M + i + 1, (r + 1) * M + i + 1, (r + 1) * M + i] for r in range(R - 1) for i in range(M - 1)]
     return dict(V=V.reshape(-1, 3), F=F, UV=np.stack([u, t], -1).reshape(-1, 2), T=t.ravel(), rays=nr, fan=dict(cols=M, rows=R))
 
 
@@ -128,3 +135,35 @@ def test_a_side_fin_grows_out_of_a_muscle_closed_all_round():
         try: thin = fin_foot.build_pairs(dict(pectoral_L=c), dict(pectoral_L=fine), Trunk)['pectoral_L']
         finally: fin_foot.PAIR_PLUMP, fin_foot.PAIR_FILLET, fin_foot.BARE = was
         assert len(body) > 20 and bare(f) < 0.0004 and bare(thin) > bare(f) + 0.0004, (len(body), bare(f), bare(thin))      # planted: a skin with no muscle under it, the rays stand through it
+
+
+def flank(form):
+    """points of a form's skin (sd_flank) with their normals."""
+    from creature_maker.form import grad
+    a = np.linspace(0, 2 * np.pi, 400, endpoint=False); g = np.array([[p, Trunk.R[0] * np.cos(q), Trunk.R[1] * np.sin(q)] for p in np.linspace(0.2, 0.7, 120) for q in a])
+    for _ in range(4): g = g - form.sd_flank(g)[:, None] * grad(form.sd_flank, g)
+    return g, grad(form.sd_flank, g)
+
+
+def test_the_muscle_stands_on_the_skin_the_fish_wears_and_does_not_fold():
+    """23 Dec: laid on the loft, not on the fleshy base the loft carries there, the lower half of a snapper's and a trevally's muscle sank under the skin; and where the row of roots is hollow
+    its columns crossed at its front edge."""
+    from creature_maker.form import grad
+    c = side_fin(0.35, hollow=0.02); c['V'][:, 2] += 0.006; fine = NF.refine(c, 'pectoral_L', body=flank(Fleshy)); k = len(fin_foot.Q2); e = len(fin_foot.TURN); own = np.arange(e, e + fine['cols'] - 1)
+    class Loft(Fleshy): sd_flank = Trunk.sd_body      # planted: the loft alone
+    def deep(form): V = fin_foot.build_pairs(dict(pectoral_L=c), dict(pectoral_L=fine), form)['pectoral_L']['V'].reshape(-1, k, 3)[own]; return float((Fleshy.sd_flank(V[:, 1:]) < -0.0005).mean())
+    assert deep(Fleshy) == 0 and deep(Loft) > 0.1, (deep(Fleshy), deep(Loft))
+    def folded():
+        f = fin_foot.build_pairs(dict(pectoral_L=c), dict(pectoral_L=fine), Fleshy)['pectoral_L']; V, N = f['V'], f['N']; q = np.array([x for x in f['F'] if x[0] // k in own]); n = lambda i, j: np.cross(V[q[:, i]] - V[q[:, 0]], V[q[:, j]] - V[q[:, 0]]); m = N[q].mean(1)
+        return int((((n(1, 2) * m).sum(1) < 0) | ((n(2, 3) * m).sum(1) < 0)).sum())
+    assert folded() == 0, folded()
+
+
+def test_the_flank_a_fin_stands_on_is_the_near_level_s_own_skin():
+    """form.sd_flank is what cage/near.py lays the skin on behind the gill cover (face.sd)."""
+    from creature_maker.face import Face
+    import os; from creature_maker import record; from creature_maker.form import Form, grad
+    form = Form(record.adapt(os.path.join(os.path.dirname(__file__), '..', '..', 'tracer', 'tests', 'data', 'trevally_record.json'))); face = Face(form); x0 = face.rear[:, 0].max() + 0.012; x, y = (a.ravel() for a in np.meshgrid(np.linspace(x0, x0 + 0.08, 30), np.linspace(-0.06, 0.02, 12)))
+    P = np.stack([x, y, form.skin_z(x, y)], -1)
+    for _ in range(6): P = P - face.sd(P)[:, None] * grad(face.sd, P)
+    assert len(P) > 60 and np.abs(form.sd_flank(P)).max() < 2e-4 and np.abs(form.sd_body(P)).max() > 1e-3, (np.abs(form.sd_flank(P)).max(), np.abs(form.sd_body(P)).max())      # planted: the loft alone lies under it

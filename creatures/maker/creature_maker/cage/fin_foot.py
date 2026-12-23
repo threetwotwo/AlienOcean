@@ -154,6 +154,9 @@ PAIR_ENDS = 0.35            # DEFAULT: at the first and the last ray it is this 
 PAIR_FILLET = 0.55          # DEFAULT: the round the skin makes from the flank onto the muscle, x how high it climbs
 Q2 = np.r_[0, 0.08, 0.18, 0.3, 0.43, 0.56, 0.69, 0.81, 0.91, 1.0]      # rows, share of the way
 TURN = np.radians([45, 68, 90, 112, 135])      # DEFAULT: past the first and the last ray it runs round the fin's edge onto the inner side: one closed collar
+INNER = 0.3                 # DEFAULT: the inner side has paint of its own as far as this share of the rays from the first and the last
+RELAX = 30                  # DEFAULT: rounds of that
+EVEN = 0.06                 # DEFAULT: ... its lower edge is run even over this share of the rays
 TURN_IN = np.radians(28), 0.3                  # DEFAULT: ... and begins to turn this far over this share of the rays before it, so no ridge stands at the last ray
 
 
@@ -182,7 +185,7 @@ def _pair(name, card, fine, form):
     from ..form import grad
     from .near_fins import _grid, _shares
     nc, rows = fine['cols'], fine['rows']; g = np.asarray(fine['V'], float)[:nc * rows].reshape(rows, nc, 3); t = np.asarray(fine['T'], float)[:nc * rows].reshape(rows, nc); uv = np.asarray(fine['UV'], float)[:nc * rows].reshape(rows, nc, 2)
-    R, M = _grid(card)[2].shape; sd = form.sd_body; k = len(Q2)
+    R, M = _grid(card)[2].shape; sd = form.sd_flank; k = len(Q2)
     # where each ray comes out of the skin (its first crossing: a short low ray lies along the flank and near_fins.leave counts from where it lets go), and how high the flesh climbs it
     h = sd(g); r = np.array([(np.flatnonzero((h[:-1, j] < 0) & (h[1:, j] >= 0)).tolist() or [0])[0] for j in range(nc)]); j = np.arange(nc); lv = t[r, j] + (t[r + 1, j] - t[r, j]) * np.clip(-h[r, j] / (h[r + 1, j] - h[r, j] + 1e-15), 0, 1)
     lv = gaussian_filter1d(lv, 2, mode='nearest'); long_ = np.linalg.norm(g[-1] - g[0], axis=1); base = np.linalg.norm(np.diff(g[r, j], axis=0), axis=1).sum(); edge = lv + gaussian_filter1d(np.minimum(np.minimum(PAIR_HIGH[name[:-2]] * np.maximum(long_, 0.5 * long_.max()), PAIR_LOW * base) / long_, 0.35), 2, mode='nearest') * (1 - lv)
@@ -195,7 +198,9 @@ def _pair(name, card, fine, form):
     # what stands in it: the rods' and the web's half thickness over the foot's upper half, run smooth
     V_, T_ = np.asarray(fine['V'], float), np.asarray(fine['T'], float); rod = np.arange(len(V_)) >= nc * rows; c_ = np.clip(np.round((np.asarray(fine['UV'])[:, 0] - uv[0, 0, 0]) / (uv[0, -1, 0] - uv[0, 0, 0]) * (nc - 1)).astype(int), 0, nc - 1); near = rod & (T_ < edge[c_] * 1.1)
     thick = np.zeros(nc); np.maximum.at(thick, c_[near], _over(V_[near], g, n)); thick = gaussian_filter1d(maximum_filter1d(thick, 5), 1.5, mode='nearest')
-    d = flat(n - unit(E - P0), N0); side = flat(np.gradient(P0, axis=0), N0)
+    even = lambda A: gaussian_filter1d(A, EVEN * nc, axis=0, mode='nearest'); P1 = onto(even(P0)); N1 = grad(sd, P1); side = flat(np.gradient(P1, axis=0), N1); d = np.cross(N1, side); d = d * np.sign((d * flat(n - unit(E - P0), N0)).sum())      # (where it starts on the skin runs even and
+    # square to the row of roots: each ray's own way out of the skin is uneven by a little, and a fan's rays meet in front of it; drawn out along them to a wide foot's edge the columns crossed. In
+    # front of a hollow row even square ones meet: there they take their places in the rays' order)
     st = []      # columns: (fine column, direction it starts from on the skin, side of the fin it ends on, how far it has turned: < 0 round the first ray, > 0 round the last)
     x = np.arange(nc) / (nc - 1); soft = TURN_IN[0] * (np.clip((x - 1) / TURN_IN[1] + 1, 0, 1) ** 2 - np.clip(1 - x / TURN_IN[1], 0, 1) ** 2)
     for q, a in [(0, -a) for a in TURN[::-1]] + list(enumerate(soft)) + [(nc - 1, a) for a in TURN] + [(q, np.pi - soft[q]) for q in range(nc - 1, -1, -1)] + [(0, -TURN[-1])]:
@@ -204,21 +209,30 @@ def _pair(name, card, fine, form):
     c = np.array([s[0] for s in st]); go = unit(np.array([s[1] for s in st])); face = unit(np.array([s[2] for s in st])); a = np.array([s[3] for s in st]); H = float(high.mean())
     field = _flesh(at, lv, edge, thick, H, sd); W = np.full(len(c), 0.1 * H)      # it begins where the round leaves the flank
     for _ in range(20):
-        S0 = onto(P0[c] + go * W[:, None]); m = field(S0, True) < 0; W = W + np.where(m, 0.06 * H, 0)
+        S0 = onto(P1[c] + go * W[:, None]); m = field(S0, True) < 0; W = W + np.where(m, 0.06 * H, 0)
         if not m.any(): break
-    W = gaussian_filter1d(maximum_filter1d(W[:-1], 3, mode='wrap'), 1.2, mode='wrap')[np.r_[:len(W) - 1, 0]]; S0 = onto(P0[c] + go * W[:, None]); n0 = grad(sd, S0)
+    W = gaussian_filter1d(maximum_filter1d(W[:-1], 5, mode='wrap'), EVEN * nc, mode='wrap')[np.r_[:len(W) - 1, 0]]; S0 = P1[c] + go * W[:, None]
+    for q in (np.arange(len(TURN), len(TURN) + nc), np.arange(len(c) - 2, len(TURN) * 2 + nc - 1, -1)): S0[q] = S0[q[np.argsort(S0[q] @ unit(P1[-1] - P1[0]), kind='stable')]]
+    S0 = onto(gaussian_filter1d(S0[:-1], 1.5, axis=0, mode='wrap')[np.r_[:len(c) - 1, 0]]); n0 = grad(sd, S0)
     end = E[c] + face * 0.3 * LIFT; run = flat(P0[c] - S0, n0); L = np.linalg.norm(end - S0, axis=1)[:, None, None]; y = Q2[None, :, None]
     V = S0[:, None] * (2 * y ** 3 - 3 * y ** 2 + 1) + 0.9 * L * run[:, None] * (y ** 3 - 2 * y ** 2 + y) + end[:, None] * (3 * y ** 2 - 2 * y ** 3) + 0.9 * L * up[c][:, None] * (y ** 3 - y ** 2)
     out = unit(n0[:, None] * (1 - y) + face[:, None] * y); V = V + out * (4 * y * (1 - y)) * 0.12 * L; w = np.r_[0, np.ones(k - 2), 0][None, :, None]      # (its last row lies down on the web: standing off it by the rays' thickness its edge was an open lip, a dark line under the foot)
+    for _ in range(RELAX):      # ... and its net runs even, or columns that start from a hollow edge cross on their way in: each point slides toward the middle of its neighbours, along the muscle
+        U = V[:-1]; ring = 0.5 * (np.roll(U, 1, 0) + np.roll(U, -1, 0)) - U; ring[:, 1:-1] = 0.5 * ring[:, 1:-1] + 0.25 * (U[:, 2:] + U[:, :-2]) - 0.5 * U[:, 1:-1]; o = out[:-1]; ring -= (ring * o).sum(-1, keepdims=True) * o
+        al = unit(np.roll(U[:, 0], -1, 0) - np.roll(U[:, 0], 1, 0)); ring[:, 0] = (ring[:, 0] * al).sum(1, keepdims=True) * al; ring[:, -1] = 0; V[:-1] = U + 0.5 * ring; V[-1] = V[0]
+    S0 = V[:, 0] = onto(V[:, 0]); n0 = grad(sd, S0)
     for _ in range(8):      # every point onto the muscle's own surface
         q = V.reshape(-1, 3); G = grad(field, q); V = V - w * (np.clip(field(q), -0.15 * H, 0.15 * H)[:, None] * G).reshape(V.shape)
-    N = grad(field, V.reshape(-1, 3)).reshape(V.shape); N[:, 0] = n0; N[:, -1] = unit(N[:, -2] + face); V[:, 0] -= n0 * LIFT
+    N = grad(field, V.reshape(-1, 3)).reshape(V.shape); N[:, 0] = n0; N[:, -1] = unit(N[:, -2] + face); V[:, 0] = S0 - n0 * LIFT
     # the skin it was lifted from: under a fin that lies along the flank the skin right below each point (its stripes run on over the foot as they are); under one that stands off it
     # the flank from where the foot starts to under its upper edge. Worn as far as the fin's own root wears it there (near_fins.root_skin: free)
     lies = 1 - ease((np.abs((unit(E - P0) * N0).sum(1)) - 0.45) / 0.35)[c][:, None, None]; look = onto((V * lies + (S0[:, None] * (1 - y) + onto(E[c])[:, None] * y) * (1 - lies)).reshape(-1, 3)); T = Q2[None] * edge[c][:, None]; v0, v1 = uv[..., 1].min(), uv[..., 1].max(); u = uv[0, c, 0][:, None]
     # its place on the fin's map: at its upper edge every column at its own ray, at its lower edge spread over the map's whole width, so the stations round the first and the last ray have
     # paint of their own (all on one line of texels, a stripe that runs over the first ray broke off there); the inner side reads what the outer does
-    m = nc + 2 * len(TURN); far = np.r_[0, np.cumsum(np.linalg.norm(np.diff(S0[:m], axis=0), axis=1))]; far = uv[0, 0, 0] + far / far[-1] * (uv[0, -1, 0] - uv[0, 0, 0]); far = far[np.r_[:m, m - len(TURN) - 1:len(TURN) - 1:-1, 0]][:, None]
+    m = nc + 2 * len(TURN); far = np.r_[0, np.cumsum(np.linalg.norm(np.diff(S0[:m], axis=0), axis=1))]; far = uv[0, 0, 0] + far / far[-1] * (uv[0, -1, 0] - uv[0, 0, 0]); back = np.r_[m - len(TURN) - 1:len(TURN) - 1:-1, 0]
+    from scipy.spatial import cKDTree
+    e = np.clip(np.minimum(c[m:], nc - 1 - c[m:]) / (INNER * (nc - 1)), 0, 1); far = np.r_[far, ease(e) * far[back] + (1 - ease(e)) * far[cKDTree(S0[:m]).query(S0[m:])[1]]][:, None]      # (but past the first and the last ray the inner side shows over the
+    # fin's edge, and there it reads what is painted next to it: a splinter of the snapper's blue stripe stood on its yellow back)
     UV = np.stack([far * (1 - Q2) + u * Q2, v0 + T * (v1 - v0)], -1)
     co = c * (M - 1) / (nc - 1); ru = np.linspace(0, R - 1, rows); hold = np.repeat(ease(Q2)[None], len(c), 0); cc = np.repeat(co[:, None], k, 1).ravel(); rr = np.repeat(np.array([np.interp(edge[i], t[:, i], ru) for i in c])[:, None], k, 1).ravel()
     S = diags((1 - hold).ravel()) @ _shares(cc, np.zeros(len(cc)), R, M) + diags(hold.ravel()) @ _shares(cc, rr, R, M)
