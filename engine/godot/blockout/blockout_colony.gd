@@ -29,6 +29,7 @@ var _late := 0.0
 var guest := Vector3.INF                 # cleaners: where the animal is that they clean now, INF = nobody (core/m35_lives)
 var guest_here := false
 var _busy := 0.0
+var abed := false                        # all in for the night
 var bond := 0.0                          # 0..1, eased
 var flow := Vector3(-1, 0, 0)            # they face into the water
 var _mm: MultiMesh
@@ -67,10 +68,19 @@ func plug_tick(dt: float, services) -> void:
 		_late += dt
 		if _n % 4 != 0: return
 		dt = _late; _late = 0.0
+	if abed:                                             # all of them are in for the night: nothing to see or decide but the light, twice a second
+		_late += dt
+		if (_n + get_index()) % 30 != 0: return
+		dt = _late; _late = 0.0
 	var a = services.actors.player()
 	if not sim.bed.is_empty() and services.world_root != null:      # the light on their eyes: the sky's, through the water over them
 		sim.lux = float(services.world_root.state.get("total", 1e4)) * exp(-Kd.kd_look() * maxf(0.0, services.world_root.water.level - sim.middle.y))
+		if _n == 1:                                       # a level that starts at night: they are in already
+			for i in sim.n: sim.out[i] = sim._day(i)
 	if a != null: sim.step(dt, a.pos, (a.vel as Vector3).length())
+	if not sim.bed.is_empty() and (_n + get_index()) % 30 == 0:
+		abed = kind != "glow" and sim._day_max() <= 0.0
+		for i in sim.n: if sim.out[i] > 0.001: abed = false; break
 	bond = lerpf(bond, 1.0 if second != "" and sim.trust > BOND else 0.0, 1.0 - exp(-0.9 * dt))
 	_busy = lerpf(_busy, 1.0 if guest_here else 0.0, 1.0 - exp(-1.2 * dt))
 	var off: float = a.pos.distance_to(sim.middle) - sim.spread if a != null else 0.0

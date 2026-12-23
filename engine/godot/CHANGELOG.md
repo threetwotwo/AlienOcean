@@ -1,5 +1,11 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (23 Dec 2026, test thread): nightly suites time out as failures; judges' Python modules installed
+- tests/nightly.sh: every suite runs under AO_SUITE_TIMEOUT s (default 3 h); a hang is its own "FAIL <suite> TIMED OUT" line
+  and any Godot left behind is stopped, so one hung suite can't pass as green or eat the night (23 Dec: lagoon_reef printed all
+  PASS, then its Godot slept at quit for 80 min). Self-test: a 3 s limit on sleep 30 -> FAIL; true -> PASS.
+- Installs numpy / pillow / scipy when missing (made_vs_drawn.py imports scipy; a fresh cloud container lacks it).
+
 ## 0.6.0-dev (22 Dec 2026, key frame lead): the locked garden picture, built from the game's own corals, fish, grass, sand and girl
 - Gary 17:47Z "Ok" to the garden key frame in Godot, side by side with Blender. tools/keyframe_stage.gd (on tools/stage.gd): the picture's pack (camera, sun, 3,633 places)
   in the game's water and light, with game assets in the place of the picture's pieces (SWAP, GIRL, SAND, PLANTS). In no level; nothing in the lagoon changes by it.

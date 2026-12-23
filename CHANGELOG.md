@@ -11,6 +11,18 @@ day the milestone was reached.
 - Lantern sponge: clear glass that throws less light back, so its gold stays gold in the dark. Files v2 supersede v1_dec23.
 - In no level yet: the caves are built when Gary says so.
 
+## Living colour on the reef rock (23 Dec, rock thread)
+- All 22 grown rocks and the arch wear a new coat: rose-cream stone in the sun, plum in the shade, with rose crust, violet crust and olive turf growing against each other in broad patches. At arm's length the stone between the corals was one flat grey-violet. Shape, collision, names and every coral on them are unchanged.
+- The coat map is now `T_<rock>_BC2.png` (supersedes `T_<rock>_BC.png`; dress_cell.gd `COAT`) and holds the final colour, so the level's own tint on grown rock (GROWN_WARM, `coat_gain`) is gone. The arm's-length skin reads a third stronger.
+- tools/reef_rock: a finished rock can be painted again without growing it (`batch.py --stage coat`, `install.py --coat`). The made-against-drawn check judges a grown rock by its coat map.
+
+## The whole locked cave in grey, and a hall inside the Cathedral (23 Dec, open world caves thread)
+- New test level sandboxes/grey_east_caves: the seven rooms of the 12 November cave that no grey level had (East Hall, Lobster Gallery, Heads Skylight, Sleeping Chamber, Curtain Hall, Lower Loop, Drowned Pillars). Test tests/run_grey_east_caves.sh.
+- New sandboxes/grey_whole_cave: all thirteen rooms joined, no copy of the rock; tools/blockout/level_flyby.gd flies a camera through any grey level.
+- New sandboxes/grey_hollow_cathedral: Gary's sculpt with a hall inside; the outside keeps its own triangles, cut only at two doors and five small light holes nobody beside it can see. Test tests/run_grey_hollow_cathedral.sh.
+- Sunbeams through a cave's openings (adapters/godot/opening_shafts.gd `setup_holes`, "shafts" in a cave record); the lagoon's own shafts are unchanged.
+- Both tests also measure transitions (light at most halves or doubles within 3 s) and rests (tests/rest_rule.py). A visitor's `scale` in a record is now used.
+
 ## Lantern sponge, and soft corals lit from the sand (23 Dec, key frame thread)
 - Lantern sponge, the gold lamp of the dark hallway key frame (our own species): three grown shapes of woven glass, 9,956 / 1,456 / 264 triangles, solid. adapters/godot/lantern_sponges.gd: add(), grove() = one lamp a group, daylight. It fills by day, glows on after dusk and keeps a fifth through the night. In no level yet.
 - soft_life 0.3.0, from two blind judges of the garden: the near-black foot of the anemone and under side of the leather coral came from one even light the shader gave them whichever way they faced; they now take the reef's own bounce, as sand, stone and fish do. The leather coral's glitter came from one polyp in three drawn three times as fat from 2 m on; its cap now carries all its polyps on the skin.
