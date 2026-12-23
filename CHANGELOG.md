@@ -7,6 +7,7 @@ day the milestone was reached.
 ## Reef: tube sponges with lips, soft corals of florets (23 Dec, reef thread)
 - tools/reef/kit/coral_kit.py: a tube's wall swells, narrows and carries soft ribs, its mouth has a rolled lip a little askew; a soft coral is solid clouds of small round florets on slimmer stems (after the locked garden picture); every small coral's tone wanders in soft patches along its paint ramp (`MOTTLE`).
 - Polyp relief on branches, fingers and plates is full to 1.4 m, was 0.9 (kit_export.py CUPS). Far levels of soft trees may lie further off their fine skin, because the florets live in the normals (kit_library.py ROUGH).
+- A soft coral's far levels come from simpler skins of its own (coral_kit.py soft_far, kit_library.py finish.far): clouds of eight big heads from 2 m, round balls from 5 m. Thinned from the florets they became sharp shards at 5 m.
 - The same 12,787 places in the level (rows garden_v115/grow_n5.json); library lib_garden5, cells v116.
 - Supersedes: store reef/cells_lagoon_v8_v115, reef/lib_garden4.tar.
 

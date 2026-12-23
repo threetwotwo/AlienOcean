@@ -305,6 +305,15 @@ def tubes(rng, tone, tilt=0, n=7, H=.42, R=.040):
         return val
     return finish(S, lambda V: np.zeros(len(V)), TONES[tone], .05, 4, at)
 
+def soft_far(seg, tips, C, big, foot, tilt, lumps, a):
+    """What a few hundred triangles can still say of a soft coral: from 2 m a cloud of eight big soft heads, from 5 m one round ball. Thinned from its florets a cloud became a handful of shards (lagoon, 5 m, 23 Dec)."""
+    S, _ = skin_branches(seg, tips, .0040, .014, foot, None, .05, tilt, .7)
+    for c in C:
+        if not lumps: S.cone(c, c, .050 * big, .050 * big, .012); continue
+        S.cone(c, c, .040 * big, .038 * big, .012); a += 1.7
+        for i in range(lumps): h = 1 - 2 * (i + .5) / lumps; t = a + i * np.pi * (3 - 5 ** .5); o = np.array([np.sqrt(1 - h * h) * np.cos(t), h * .8, np.sqrt(1 - h * h) * np.sin(t)]) * .031 * big; S.cone(c + o, c + o, .0225 * big, .0225 * big, .006)
+    V, F = biggest(*S.mesh()); return relax(V, F, 3)[0].astype(float), F
+
 def soft(rng, tone, tilt=0, stems=7, H=.42, r0=.0205, forks=3, foot=.10):
     """Soft coral tree (Dendronephthya): water-filled stems that carry clouds of polyps. A cloud is a dozen round heads grown into one, pale on top; the stem is the deepest colour (the locked garden's: 18 Lab lighter from stem to tip)."""
     seg, tips = antler(rng, stems, H * .84, .85, r0, forks, .7, gap=2.9, open_=.95, taper=.80, L0=H * .34); S, _ = skin_branches(seg, tips, .0040, .014, foot, TONES[tone], .05, tilt, .7); M = tip(tilt * .7); C = np.array([M @ p for p, r in tips]); B = []
@@ -314,9 +323,10 @@ def soft(rng, tone, tilt=0, stems=7, H=.42, r0=.0205, forks=3, foot=.10):
         for i in range(NB):      # florets the size of a pea all round a ball, grown into each other like a cauliflower (the locked garden picture; a dozen cherries read as lumps: judges, 23 Dec)
             h = 1 - 2 * (i + .5) / NB; t = i * np.pi * (3 - 5 ** .5) + rng.uniform(-.3, .3); o = np.array([np.sqrt(1 - h * h) * np.cos(t), h * .8, np.sqrt(1 - h * h) * np.sin(t)]) * rng.uniform(.036, .044) * big; r = rng.uniform(.0135, .0170) * big; S.cone(c + o, c + o, r, r, .004); B.append(np.r_[c + o, r])
     B = np.array(B); T = cKDTree(B[:, :3]); G = cKDTree(C)
+    far = {l: soft_far(seg, tips, C, big, foot, tilt, lumps, rng.uniform(0, 6.28)) for l, lumps in ((2, 8), (3, 0))}
     def at(V):
         d, i = T.query(V); g = G.query(V)[0]; q = np.clip((d - B[i, 3]) / .02, 0, 1); h = np.clip((V[:, 1] - V[:, 1].min()) / np.ptp(V[:, 1]), 0, 1); out = np.clip((g - .036) / .026, 0, 1); lo = np.clip((V[:, 1] - C[G.query(V)[1], 1]) / .05 * .5 + .5, 0, 1); up = np.clip((V[:, 1] - B[i, 1]) / B[i, 3] * .5 + .5, 0, 1); return (.16 + .34 * lo + .34 * up + .20 * h) * (1 - q) + (.04 + .30 * h) * q
-    return finish(S, lambda V: np.zeros(len(V)), TONES[tone], .04, 3, at)
+    R = finish(S, lambda V: np.zeros(len(V)), TONES[tone], .04, 3, at); finish.far = far; return R
 
 # kind -> grower, tone, seed, what a small one is grown with. A small colony is a YOUNG one: fewer stems at nearly full thickness, never the big one shrunk to wires.
 bush = lambda g, t, tilt=0, **k: thicket(g, t, tilt, **{**dict(stems=10, height=.36, spread=1.7, r0=.029, forks=4, up=1.0, L0=.13, open_=.9, taper=.89, gap=1.9), **k})
@@ -325,7 +335,7 @@ KIT = {"table": (table, "orange", 3, dict(R=.24, H=.14)), "tiers": (tiers, "lila
        "valley": (valley, "moss", 11, dict(R=.2, H=.19, wave=.10)), "moon": (moon, "sage", 6, dict(R=.15, H=.18, cell=.08)), "fan": (fan, "rose", 9, dict(W=.24, H=.44, foot=.06)), "pillar": (pillar, "cream", 8, dict(n=3, H=.42, r0=.045, spread=.07, ribs=5)),
        "tubes": (tubes, "lilac", 10, dict(n=4, H=.24, R=.030)), "soft": (soft, "rose", 12, dict(stems=4, H=.25, r0=.017, forks=2, foot=.07))}
 VARIANTS = 3
-def build(name, tone=None, tilt=0, v=0, small=False): f, t, s, k = KIT[name]; return f(np.random.default_rng(s + 100 * v + 50 * small), tone or t, tilt, **(k if small else {}))
+def build(name, tone=None, tilt=0, v=0, small=False): f, t, s, k = KIT[name]; finish.far = None; return f(np.random.default_rng(s + 100 * v + 50 * small), tone or t, tilt, **(k if small else {}))
 
 if __name__ == "__main__":
     out = sys.argv[1]; os.makedirs(out, exist_ok=True)
