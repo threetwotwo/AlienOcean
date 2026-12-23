@@ -4,6 +4,12 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## One coral, any colour (24 Dec, reef thread)
+- For the garden's big fields of one colour (Gary's yes of 23 Dec to `garden_big_shapes.jpg`): a finished coral can be had in another colour without growing it again. Its light and dark stay as painted.
+- Files: `tools/reef/kit/dye.py` repaints a kit piece and its far levels. Soft animals: `SoftLife.add(kind, at, tone, colour)`, shader setting `dye`; so far the leather toadstool (dish). The key frame stage reads `"dye"` from a swap list.
+- Pieces: domes and plates in pink, green, violet, gold, fat tubes in pink (`big_shapes_v122.json`). Nothing in the game wears a new colour yet.
+- Tests: two in `test_soft_life.gd` (the colour is made linear once, not twice; no colour = own paint).
+
 ## A fin's foot comes out of the skin once (24 Dec, fish thread)
 - Over a fifth to a quarter of every fin's foot the flesh and the drawn body lay in one another, a tenth of a millimetre apart, and showed in patches: a light line along the back fin, a crumpled bright bit at the front of the trevally's side fin.
 - Maker (`fin_foot.tuck`): what stands less than a hair over the drawn skin goes under it, so the foot comes out of the skin at an angle, along one line, and faces as the skin does there. Every foot, every species. Now about a hundredth of a foot lies in the skin.
