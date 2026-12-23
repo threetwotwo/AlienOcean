@@ -10,6 +10,7 @@
 extends RefCounted
 
 const Wariness := preload("res://core/m08_wary/wariness.gd")
+const Nature := preload("res://core/m08_wary/nature.gd")
 enum {SEARCH, FEED, DARK}
 const DOING := ["looking for food by their own light", "feeding, their lights held open", "gone dark"]
 const DEF := {"n": 44, "sees_m": 4.0, "crumb_m": 0.55, "open_s": 0.35, "shut_s": 0.25, "fast_open": 0.234, "fast_shut": 0.069, "feed_open": 1.6, "feed_shut": 0.12, "long_s": 0.7, "calls": 5.0,
@@ -34,7 +35,7 @@ var see := true; var calls := true      # for tests: what if they could not
 var blinks := 0
 var last_scared := 0
 var _until := PackedFloat32Array(); var _hold := PackedFloat32Array(); var _fuse := PackedFloat32Array(); var _hurry := PackedFloat32Array(); var _warn := PackedFloat32Array()
-var _goal := PackedVector3Array(); var _push := PackedVector3Array(); var _want := PackedVector3Array(); var _nook := PackedVector3Array(); var _room := PackedInt32Array(); var _at := PackedInt32Array(); var _next := PackedFloat32Array(); var _bold := PackedFloat32Array()
+var _goal := PackedVector3Array(); var _push := PackedVector3Array(); var _want := PackedVector3Array(); var _nook := PackedVector3Array(); var _room := PackedInt32Array(); var _at := PackedInt32Array(); var _next := PackedFloat32Array(); var nature := {}      # {bold, lively, curious}: one of each per fish (nature.gd)
 var _rng := RandomNumberGenerator.new(); var _look := 0.0; var _half := 0; var _bolting := 0.0; var _blink := 0.0
 const BEAT := 1.0 / 30.0
 
@@ -42,11 +43,11 @@ const BEAT := 1.0 / 30.0
 func setup(place: Dictionary, seed_: int, params := {}) -> void:
 	p = Wariness.DEFAULTS.duplicate(); p.merge(DEF, true); p.merge(params, true); _rng.seed = seed_; n = int(p.n); rooms = place.rooms; way = PackedVector3Array(place.way)
 	for a in [pos, vel, _goal, _push, _want, _nook]: a.resize(n)
-	for a in [held, lag, _until, _hold, _fuse, _hurry, _warn, _next, _bold]: a.resize(n)
-	state.resize(n); lit.resize(n); _room.resize(n); _at.resize(n)
+	for a in [held, lag, _until, _hold, _fuse, _hurry, _warn, _next]: a.resize(n)
+	nature = Nature.group(seed_, n, p.get("named", {})); state.resize(n); lit.resize(n); _room.resize(n); _at.resize(n)
 	var first := _rng.randi() % rooms.size()
 	for i in n:
-		_room[i] = first; pos[i] = rooms[first][0] + _ball(rooms[first][1] * 0.6); lit[i] = i % 2; _until[i] = _rng.randf() * 0.4; lag[i] = BEAT * (i % 4) / 4.0; _bold[i] = _rng.randf(); _at[i] = -1
+		_room[i] = first; pos[i] = rooms[first][0] + _ball(rooms[first][1] * 0.6); lit[i] = i % 2; _until[i] = _rng.randf() * 0.4; lag[i] = BEAT * (i % 4) / 4.0; _at[i] = -1
 		var best := Vector3.ZERO; var off := -INF
 		for k in 12:                                   # a place at the wall: as far from the middles of the room as it finds
 			var r: Array = rooms[_rng.randi() % rooms.size()]; var q: Vector3 = r[0] + _ball(1.0).normalized() * (r[1] - 0.1); var d := INF
@@ -97,7 +98,7 @@ func _lights(dt: float) -> void:                      # open, shut, open
 		if state[i] == DARK: continue
 		if held[i] >= _until[i]:
 			lit[i] = 1 - lit[i]; held[i] = 0.0; blinks += lit[i]; var fast := _warn[i] > 0.5; var o: float = p.fast_open if fast else p.feed_open if state[i] == FEED else p.open_s; var s: float = p.fast_shut if fast else p.feed_shut if state[i] == FEED else p.shut_s
-			_until[i] = (o if lit[i] == 1 else s) * _rng.randf_range(0.75, 1.25)
+			_until[i] = (o if lit[i] == 1 else s) * _rng.randf_range(0.75, 1.25) / Nature.pace_k(nature.lively[i])
 
 func _drift(c: Dictionary, dt: float) -> void:
 	var to: Vector3 = inside(way[c.i] + c.off, 0.4) - c.pos; var l := to.length(); var v: float = p.flow
@@ -117,7 +118,7 @@ func _think(dt: float) -> void:
 	var gap2 := gap * gap; var sees2 := sees * sees
 	for i in range(_half, n, 2):
 		var me := pos[i]; var h := me.distance_to(her); near = minf(near, h); var push := Vector3.ZERO
-		if fast and h < reach and state[i] != DARK: scared.append(i)
+		if fast and h < reach * Nature.MOST and state[i] != DARK and h < reach * Nature.mine(trust, p.trust_k, nature.bold[i], nature.curious[i]): scared.append(i)
 		if fast and h < hear and state[i] == DARK and _hold[i] < float(p.hold_s[0]): _hold[i] = _hold_time()      # still at it: the wait begins again
 		var room := maxf(0.55, reach * 0.8)
 		if h < room: push += (me - her) / maxf(h, 0.05) * 1.6 * (1.0 - h / room)      # it bends round her
@@ -128,7 +129,7 @@ func _think(dt: float) -> void:
 				var other := false
 				if see:
 					for j in shine: if pos[j].distance_squared_to(me) < sees2: other = true; break
-				if _rng.randf() < dt2 * (float(p.answer) if other else 1.0) / float(p.alone_s) * (0.4 + 1.2 * _bold[i]) and not (fast and h < hear): state[i] = SEARCH; lit[i] = 1; held[i] = 0.0; _until[i] = 0.8; blinks += 1; _wander(i)
+				if _rng.randf() < dt2 * (float(p.answer) if other else 1.0) / float(p.alone_s) * (0.4 + 1.2 * nature.bold[i]) and not (fast and h < hear): state[i] = SEARCH; lit[i] = 1; held[i] = 0.0; _until[i] = 0.8; blinks += 1; _wander(i)
 			_push[i] = push; _want[i] = _nook[i]; continue
 		# the others: only what shines, and the one that brushes past
 		var sum := Vector3.ZERO; var w := 0.0; var go := Vector3.ZERO
@@ -176,7 +177,7 @@ func _bolt(i: int) -> void:
 
 func _swim(i: int, dt: float) -> void:
 	_hurry[i] = maxf(0.0, _hurry[i] - dt)
-	var me := pos[i]; var v: float = p.burst if _hurry[i] > 0.0 else 0.35 if state[i] == DARK else p.keen if _want[i].distance_to(me) > 1.3 or _warn[i] > 0.5 else p.cruise
+	var me := pos[i]; var v: float = p.burst if _hurry[i] > 0.0 else 0.35 if state[i] == DARK else float(p.keen if _want[i].distance_to(me) > 1.3 or _warn[i] > 0.5 else p.cruise) * Nature.pace_k(nature.lively[i])
 	var to := _want[i] - me; var d := to.length()
 	if state[i] == DARK and _hurry[i] > 0.0: to += (me - her).normalized() * 2.0; d = to.length()
 	var want := to / maxf(d, 1e-3) * minf(v, d * 1.4) + _push[i]

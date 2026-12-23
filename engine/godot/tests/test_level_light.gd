@@ -2,6 +2,7 @@
 ##   T1 every set in world_dress/light reads, and holds only settings the world knows
 ##   T2 the named set reaches the world, and what the level says itself wins over it
 ##   T3 when the level goes, its light goes with it
+##   T4 a level's stronger sun ("base") is a stronger light back up from the sand, by just as much (23 Dec: only the sunlit side grew, shade stayed grey)
 extends SceneTree
 
 var bad := 0
@@ -22,7 +23,18 @@ func _init() -> void:
 	_say("T2 depth, stops, film, waves, sun: %s" % [w], w == [4.5, -0.25, float(ready.water.film), 0.1, float(ready.sun.base)])
 	WorldRoot.drop_level_water(level); SunMap.drop_level(level)
 	_say("T3 after the level: %s, %s" % [WorldRoot.level_water, SunMap.level], WorldRoot.level_water.is_empty() and SunMap.level.is_empty())
-	level.free(); quit(1 if bad else 0)
+	_bounce(level)
+
+func _bounce(level: Node) -> void:
+	await process_frame
+	var wr := WorldRoot.new(); root.add_child(wr); wr.hours = 12.0; wr.tide_on = false; await process_frame
+	wr.reef_light = ReefLight.new()   # (never drawn here: only what it is told of the light)
+	var up := []
+	for b in [1.0, 2.0, 3.0]:
+		SunMap.set_level({"base": b, "waves": 0.1}, Transform3D.IDENTITY, level); wr.apply(-1.0); up.append((wr._rl_s.sand_nits as Vector3).y)
+	var sky: float = 2.0 * up[0] - up[1]   # what is left with no sun
+	_say("T4 the sand's light at a sun of 1, 2, 3: %.0f, %.0f, %.0f nits (sky alone %.0f)" % (up + [sky]), up[0] > 0.0 and absf(up[2] - 3.0 * up[0] + 2.0 * sky) < 0.01 * up[0] and sky < 0.5 * up[0])
+	SunMap.drop_level(level); level.free(); quit(1 if bad else 0)
 
 func _say(what: String, ok: bool) -> void:
 	print("PASS " if ok else "FAIL ", what); if not ok: bad += 1

@@ -280,7 +280,8 @@ def fan(rng, tone, tilt=0, W=.42, H=.78, foot=.095):
 
 def tubes(rng, tone, tilt=0, n=7, H=.42, R=.040):
     """Tube sponge: chimneys of uneven height from one foot, each wider toward an open mouth. The wall is alive: it swells and narrows along its length, soft ribs run up it, and the mouth has a rolled lip
-    that is never quite level (a plain cone with a flat cut read as a sawn pipe: garden judges, 23 Dec). The inside is dark."""
+    that is never quite level (a plain cone with a flat cut read as a sawn pipe: garden judges, 23 Dec). The inside is dark. A vase, not a post: slim foot, full shoulder, many fine ribs (six to eight
+    strong ones made it square), and every mouth leans outward, so a diver beside it looks into the hole (garden round 8, 23 Dec)."""
     N = tip(tilt)[:, 1]; M = tip(tilt * .8); F = R * 2.1 + .010 * n; seg = []; a0 = rng.uniform(0, 6.28); up = np.array([0, 1, 0])
     for i in range(n):
         a = a0 + i * 2.4 + rng.uniform(-.2, .2); q = R * .74 * i ** .5; h = H * (1 if i == 0 else rng.uniform(.38, .86)); r = R * rng.uniform(.82, 1.12); o = np.array([np.cos(a), 0, np.sin(a)])
@@ -288,10 +289,10 @@ def tubes(rng, tone, tilt=0, n=7, H=.42, R=.040):
     P = np.array([p for s in seg for p in s[:3]]); S = Skin(np.minimum(P.min(0), [-1.3 * F] * 3) - .02, np.maximum(P.max(0) + R * 1.8, [1.3 * F, .05, 1.3 * F]), .0044)
     X = S.axes([0, 0, 0], S.D.shape); bores = []; ways = []
     for b, m, e, r in seg:      # each chimney is finished at its mouth before it joins the others, so no mouth cuts a neighbour
-        T = Skin([0] * 3, [0] * 3, S.h); T.lo, T.D = S.lo, np.full(S.D.shape, BIG, np.float32); T.cone(b, m, r * .80, r * .93, .016); T.cone(m, e, r * .93, r * 1.06, .012)
+        T = Skin([0] * 3, [0] * 3, S.h); T.lo, T.D = S.lo, np.full(S.D.shape, BIG, np.float32); T.cone(b, m, r * .66, r * .94, .020); T.cone(m, e, r * .94, r * 1.08, .016)
         d = unit(e - m); L = np.linalg.norm(e - b); u = unit(np.cross(d, [.3, .2, 1.])); v = np.cross(d, u); Y = [X[i] - e[i] for i in range(3)]; t = sum(Y[i] * d[i] for i in range(3)); x, y = sum(Y[i] * u[i] for i in range(3)), sum(Y[i] * v[i] for i in range(3))
-        w = np.sqrt(x * x + y * y); th = np.arctan2(y, x); k, f0, f1, f2 = int(rng.integers(6, 9)), *rng.uniform(0, 6.28, 3); top = .10 * r * np.cos(th - f0) + .05 * r * np.cos(3 * th + f1)      # where the mouth ends: a little askew
-        swell = .055 * np.sin(t / r * 1.05 + f1) + .035 * np.sin(t / r * 2.3 + 2 * np.cos(th - f2)); rib = .050 * np.cos(k * th + f2 + .5 * np.sin(t / r * .8 + f0)) * np.clip(-t / r - .15, 0, 1)
+        w = np.sqrt(x * x + y * y); th = np.arctan2(y, x); k, f0, f1, f2 = int(rng.integers(12, 16)), *rng.uniform(0, 6.28, 3); og = unit(e - d * (e @ d) + 1e-6); f0 = float(np.arctan2(og @ v, og @ u)) + rng.uniform(-.5, .5); top = -.42 * w * np.cos(th - f0) + .04 * r * np.cos(3 * th + f1)      # where the mouth ends: a little askew
+        swell = .060 * np.sin(t / r * 1.05 + f1) + .035 * np.sin(t / r * 2.3 + 2 * np.cos(th - f2)); rib = .022 * np.cos(k * th + f2 + .5 * np.sin(t / r * .8 + f0)) * np.clip(-t / r - .15, 0, 1)
         wall = T.D - r * (swell * np.clip(-t / r, 0, 1) + rib) * np.clip(w / r, 0, 1)
         wall = np.maximum(wall, t - top); lip = np.sqrt((w - r * .93) ** 2 + (t - top) ** 2) - r * .165; q = np.clip(.5 + .5 * (wall - lip) / (.35 * r), 0, 1); wall = wall * (1 - q) + lip * q - .35 * r * q * (1 - q)
         S.join(np.s_[:, :, :], wall.astype(np.float32), .010); bores.append(np.maximum(w - r * (.72 + .10 * np.clip(1 + (t - top) / (.5 * r), 0, 1)), -(t + min(.55 * L, .20)))[...] + BIG * (t > r)); ways.append((u, v, k, f0, f1, f2))
@@ -301,7 +302,7 @@ def tubes(rng, tone, tilt=0, n=7, H=.42, R=.040):
         val = np.zeros(len(V)); best = np.full(len(V), 9.)
         for (b, m, e, r), (u, v, k, f0, f1, f2) in zip(seg, ways):
             d = unit(e - m); t = (V - e) @ d; w = np.linalg.norm(V - e - t[:, None] * d, axis=1); th = np.arctan2((V - e) @ v, (V - e) @ u); L = np.linalg.norm(e - b); g = np.clip(1 + t / L, 0, 1)
-            rib = .07 * np.cos(k * th + f2 + .5 * np.sin(t / r * .8 + f0)); q = np.where(w < r * .80, .55 * np.exp(-np.maximum(-t - .008, 0) / .016), np.clip(.12 + .46 * g + rib + .42 * np.exp(-(np.minimum(t, 0) / (.40 * r)) ** 2), 0, 1)); z = abs(w - r); hit = (z < best) & (t > -L * 1.1) & (t < r); val[hit] = q[hit]; best = np.minimum(best, np.where((t > -L * 1.1) & (t < r), z, 9.))
+            rib = .05 * np.cos(k * th + f2 + .5 * np.sin(t / r * .8 + f0)); q = np.where(w < r * .80, .55 * np.exp(-np.maximum(-t - .008, 0) / .016), np.clip(.12 + .46 * g + rib + .42 * np.exp(-(np.minimum(t, 0) / (.40 * r)) ** 2), 0, 1)); z = abs(w - r); hit = (z < best) & (t > -L * 1.1) & (t < r); val[hit] = q[hit]; best = np.minimum(best, np.where((t > -L * 1.1) & (t < r), z, 9.))
         return val
     return finish(S, lambda V: np.zeros(len(V)), TONES[tone], .05, 4, at)
 

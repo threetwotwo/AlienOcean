@@ -6,6 +6,7 @@ extends RefCounted
 
 const TILES := "res://assets/world/lagoon_base"
 const DRAWN := 1 << 21      # physics layer of solid(): the drawn triangles, clear of the game's own collision hulls
+const SAND := 1 << 18       # the sand and what lies on it, without the rocks (buried)
 var lagoon: Node3D
 var dress: DressCell
 var floor_: LayeredFloor
@@ -47,7 +48,18 @@ func solid(tree: SceneTree) -> void:
 		for mi in n.find_children("*", "MeshInstance3D", true, false): faces.append_array((mi as MeshInstance3D).global_transform * (mi as MeshInstance3D).mesh.get_faces())
 	var sh := ConcavePolygonShape3D.new(); sh.backface_collision = true; sh.set_faces(faces)
 	var b := StaticBody3D.new(); b.collision_layer = DRAWN; b.collision_mask = 0; var cs := CollisionShape3D.new(); cs.shape = sh; b.add_child(cs); lagoon.add_child(b)
+	var loose := PackedVector3Array()
+	for n in from:
+		if n.get_parent() == lagoon:
+			for mi in n.find_children("*", "MeshInstance3D", true, false): loose.append_array((mi as MeshInstance3D).global_transform * (mi as MeshInstance3D).mesh.get_faces())
+	var sh2 := ConcavePolygonShape3D.new(); sh2.backface_collision = true; sh2.set_faces(loose)
+	var b2 := StaticBody3D.new(); b2.collision_layer = SAND; b2.collision_mask = 0; var cs2 := CollisionShape3D.new(); cs2.shape = sh2; b2.add_child(cs2); lagoon.add_child(b2)
 	await tree.physics_frame; await tree.physics_frame
+
+## Metres of sand over a point (0 or less = it stands clear), also under an overhang, where the first thing above it is rock.
+func buried(space: PhysicsDirectSpaceState3D, p: Vector3) -> float:
+	var h := space.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(p.x, p.y + 30.0, p.z), p, SAND))
+	return 0.0 if h.is_empty() else h.position.y - p.y
 
 ## WHOLE FOOT (22 Dec): the worst of 25 points of a foot (middle, 12 at half its radius, 12 at its rim): how far the drawn ground lies under it along the seat normal; INF = nothing there.
 func foot_gap(space: PhysicsDirectSpaceState3D, p: Vector3, n: Vector3, foot: float) -> float:

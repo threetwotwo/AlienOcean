@@ -45,6 +45,7 @@ func setup(rec: Dictionary, level: Dictionary, out: Dictionary, surface_y: float
 	for a in rec.animals:
 		var yaw := -deg_to_rad(float(a.face_deg)); var x := float(a.home[0]); var z := -float(a.home[1])
 		who.append({"sp": a.sp, "home": Vector3(x, out.height.call(x, z) + float(a.home[2]), z), "face": Vector3(-sin(yaw), 0, -cos(yaw)), "half": float(a.get("half", 0.28))})
+		for k in ["who", "temper"]: if a.has(k): who[-1][k] = a[k]      # one written by hand (core/m08_wary/nature.gd)
 	var ground := func(q: Array, up: float) -> Vector3: return Vector3(float(q[0]), out.height.call(float(q[0]), -float(q[1])) + up, -float(q[1]))
 	var place := {"heads": heads, "solids": solids, "floor": out.height, "station": W.call(rec.station), "animals": who, "current": Vector3(float(rec.current[0]), 0, -float(rec.current[1])) if rec.has("current") else Vector3(0.12, 0, 0)}
 	if rec.has("table"):                    # sand where a ray feeds: {ray: [x, y], sand: [[x, y, r]], homes: [[x, y, up]], round: [[x, y, up]]}

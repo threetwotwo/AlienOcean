@@ -6,12 +6,17 @@
 extends RefCounted
 
 const Wariness := preload("res://core/m08_wary/wariness.gd")
+const Nature := preload("res://core/m08_wary/nature.gd")
 const COLONY := {"hide_hl": 0.07, "rise_hl": 0.9, "wait_lo": 1.2, "wait_hi": 4.5, "back_k": 1.15}   # s half-lives, s, x reach
 
 var p := {}
 var n := 0
 var home := PackedVector3Array()
-var shy := PackedFloat32Array()        # x reach, one per animal (some are braver)
+var nature := {}                       # {bold, lively, curious}: one of each per animal (nature.gd)
+var shy := PackedFloat32Array()        # x reach, from bold
+var _rk := PackedFloat32Array()        # x reach() before it knows her: shy, and how far each one trusts her by now
+var _rk_most := 1.25
+var _rk_at := -1.0                     # the trust they were taken at
 var out := PackedFloat32Array()
 var _v := PackedFloat32Array()
 var _wait := PackedFloat32Array()
@@ -34,7 +39,8 @@ func setup(homes: PackedVector3Array, seed_: int, params := {}) -> void:
 	p = Wariness.DEFAULTS.duplicate(); p.merge(COLONY, true); p.merge(params, true)
 	_rng.seed = seed_
 	home = homes; n = homes.size()
-	for a in [shy, out, _v, _wait]: a.resize(n)
+	nature = Nature.group(seed_, n, p.get("named", {}))
+	for a in [shy, _rk, out, _v, _wait]: a.resize(n)
 	_in.resize(n); away.resize(n); _back.resize(n)
 	if p.has("bed_lux"):
 		var r := RandomNumberGenerator.new(); r.seed = seed_ + 31
@@ -43,7 +49,7 @@ func setup(homes: PackedVector3Array, seed_: int, params := {}) -> void:
 	for h in homes: middle += h / n
 	for h in homes: spread = maxf(spread, middle.distance_to(h))
 	for i in n:
-		shy[i] = _rng.randf_range(0.75, 1.25); out[i] = 1.0; _v[i] = 0.0; _wait[i] = 0.0; _in[i] = 0
+		shy[i] = Nature.reach_k(nature.bold[i]); out[i] = 1.0; _v[i] = 0.0; _wait[i] = 0.0; _in[i] = 0
 
 var _calm_dt := 0.0
 var _near := 0.0                         # m: to the nearest of them, when she was at _near_at
@@ -51,12 +57,13 @@ var _near_at := Vector3.ZERO
 var _calm_n := 0
 ## One step. her: position of her body, her_v: speed through the water (m/s).
 func step(dt: float, her: Vector3, her_v: float) -> void:
-	var r: float = Wariness.reach(her_v, trust, p)
+	if absf(trust - _rk_at) > 0.01 or trust == 0.0 and _rk_at != 0.0: _know()
+	var r: float = Wariness.reach(her_v, 0.0, p)
 	var same := bed.is_empty() or absf(lux - _lux_rest) < 0.02 * _lux_rest      # the light has not changed for them
-	if _rest and same and threats.is_empty() and _flinch <= 0.0 and middle.distance_to(her) > maxf(float(p.notice_m), r * 1.25) + spread:      # all out and she is far off: nothing can change
+	if _rest and same and threats.is_empty() and _flinch <= 0.0 and middle.distance_to(her) > maxf(float(p.notice_m), r * _rk_most) + spread:      # all out and she is far off: nothing can change
 		last_scared = 0
 		return
-	if _rest and same and threats.is_empty() and _flinch <= 0.0 and (middle.distance_to(her) > r * 1.25 + spread or _near - her.distance_to(_near_at) > r * 1.3):      # she is in sight but none can fear her yet: only their trust grows,
+	if _rest and same and threats.is_empty() and _flinch <= 0.0 and (middle.distance_to(her) > r * _rk_most + spread or _near - her.distance_to(_near_at) > r * (_rk_most + 0.05)):      # she is in sight but none can fear her yet: only their trust grows,
 		last_scared = 0; _calm_dt += dt; _calm_n += 1                                                        # by the same amount in four steps of one as in four of a quarter
 		if _calm_n < 4: return
 		var close := INF
@@ -73,24 +80,29 @@ func step(dt: float, her: Vector3, her_v: float) -> void:
 			out[i] = 0.0; _v[i] = 0.0; _in[i] = 1; _back[i] -= dt
 			if _back[i] <= 0.0: away[i] = 0; _wait[i] = 0.5
 			continue
-		var fear := d < r * shy[i] or (_flinch > 0.0 and shy[i] - 0.75 < 0.5 * _flinch)
+		var fear := d < r * _rk[i] or (_flinch > 0.0 and 1.25 - shy[i] < 0.5 * _flinch)
 		for q in threats: fear = fear or home[i].distance_to(q.pos) < float(q.reach) * shy[i]
 		if fear:
 			if _in[i] == 0:
 				_in[i] = 1
 				if out[i] > 0.5: scared += 1
-			_wait[i] = _rng.randf_range(p.wait_lo, p.wait_hi) * lerpf(1.0, 0.5, trust)
-		elif _in[i] == 1 and d > r * shy[i] * float(p.back_k):
+			_wait[i] = _rng.randf_range(p.wait_lo, p.wait_hi) * lerpf(1.0, 0.5, trust) * Nature.rest_k(nature.lively[i])
+		elif _in[i] == 1 and d > r * _rk[i] * float(p.back_k):
 			_wait[i] -= dt
 			if _wait[i] <= 0.0: _in[i] = 0
 		var day := 1.0 if bed.is_empty() else _day(i)
-		_ease(i, 0.0 if _in[i] == 1 else day, float(p.hide_hl) if _in[i] == 1 else float(p.rise_hl) * (0.7 + 0.6 * fmod(shy[i] * 7.3, 1.0)) * (1.0 if bed.is_empty() else 1.8), dt)
+		_ease(i, 0.0 if _in[i] == 1 else day, float(p.hide_hl) if _in[i] == 1 else float(p.rise_hl) * (1.3 - 0.6 * nature.lively[i]) * (1.0 if bed.is_empty() else 1.8), dt)
 	last_scared = scared; _flinch = 0.0
 	_near = near; _near_at = her
 	_rest = true; _lux_rest = lux
 	for i in n:
 		if _in[i] == 1 or away[i] == 1 or (out[i] < 0.9995 if bed.is_empty() else absf(out[i] - _day(i)) > 0.0005): _rest = false; break
 	trust = Wariness.company(trust, near, her_v, float(scared) / maxf(n, 1.0) if threats.is_empty() else 0.0, dt, p)      # what a hunter did is not held against her
+
+## How near each one lets her by now: the curious trust her before the rest do.
+func _know() -> void:
+	_rk_at = trust; _rk_most = 0.0
+	for i in n: _rk[i] = shy[i] * lerpf(1.0, p.trust_k, Nature.knows(trust, nature.curious[i])); _rk_most = maxf(_rk_most, _rk[i])
 
 ## How far out the light lets it be: it hangs lower and lower as the light falls to four times its own (Hobson 1972: they come down to the coral
 ## bit by bit), and at its own light it goes in.

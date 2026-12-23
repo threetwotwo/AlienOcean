@@ -14,6 +14,7 @@
 extends RefCounted
 
 const Wariness := preload("res://core/m08_wary/wariness.gd")
+const Nature := preload("res://core/m08_wary/nature.gd")
 const Body := preload("res://core/m35_lives/swimmer_body.gd")
 const Mind := preload("res://core/m35_lives/mind.gd")
 const Scent := preload("res://core/m35_lives/scent.gd")
@@ -31,6 +32,7 @@ class Animal:
 	var t := 0.0                     # s in this state
 	var want := {"hunger": 0.0, "itch": 0.0, "tired": 0.0}
 	var trust := 0.0
+	var temper := {}                   # bold, lively, curious (nature.gd): this one, not its kind
 	var spooked := false
 	var fright_t := 99.0
 	var home := Vector3.ZERO
@@ -82,8 +84,9 @@ var station_taken := false           # by an animal of somebody else's (the turt
 var _alarm_t := {}
 var _waves: Array = []               # [{c, t, from}]
 
+var place_seed := 1
 func setup(record: Dictionary, place: Dictionary, seed_: int) -> void:
-	rec = record; rng.seed = seed_; heads = place.heads; solids = place.solids; _grid = Mind.grid_of(solids); floor_y = place.floor
+	rec = record; rng.seed = seed_; place_seed = seed_; heads = place.heads; solids = place.solids; _grid = Mind.grid_of(solids); floor_y = place.floor
 	station = place.get("station", Vector3.ZERO); scent.current = place.get("current", Vector3(0.12, 0, 0)); scent.floor_y = floor_y
 	for q in place.animals: _go(add_animal(q, rng), "rest"); animals[-1].wait = rng.randf_range(2.0, 6.0)
 	for a in animals:                # neighbours know each other's doors
@@ -94,6 +97,7 @@ func setup(record: Dictionary, place: Dictionary, seed_: int) -> void:
 
 func add_animal(q: Dictionary, r: RandomNumberGenerator):
 	var a := Animal.new(); a.sp = q.sp; a.id = q.get("id", q.sp); a.p = Wariness.DEFAULTS.duplicate(); a.p.merge(rec[q.sp], true)
+	a.temper = Nature.Individual.temper(int(q.get("who", Nature.Individual.of(int(place_seed), animals.size()))), q); Nature.shape(a.p, a.temper)
 	a.home = q.home; a.home_face = q.face; a.home_solid = q.get("solid")
 	a.body = Body.new(); a.body.turn = a.p.turn; a.body.half = float(q.get("half", 0.28)); a.body.over = a.sp != "moray"; a.body.trail_len = float(a.p.len_m) * 1.2 + 0.2
 	a.body.place(a.home, a.home_face)
