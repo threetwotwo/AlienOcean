@@ -14,7 +14,7 @@ if grep -h -A2 "SCRIPT ERROR" "$O"/*.txt | head -6 | grep .; then exit 1; fi
 "$PY" tests/days_check.py "$O" || rc=1
 if [ "${GAME:-0}" = 1 ]; then
   timeout 500 "$G" --headless --fixed-fps 10 --path . --script res://tests/test_grey_days.gd -- --who calm --secs 240 --out "$O/game.json" > "$O/game.log" 2>&1
-  if grep -h "SCRIPT ERROR" "$O/game.log"; then rc=1; fi
+  if grep -h -m 3 -A2 "SCRIPT ERROR" "$O/game.log"; then rc=1; fi
   grep -h "GREY GARDEN" "$O/game.log"
 fi
 exit $rc

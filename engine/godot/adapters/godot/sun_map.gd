@@ -4,6 +4,8 @@
 ## A level says where the sun lands in its manifest (world_dress/<name>.json, read by DressCell):
 ##   "sun": {"base": 1.0, "waves": 0.4, "wave_m": 2.7, "haze": 0.13, "places": [{"what": "...", "at": [x, y, z], "r": 0.8, "k": 1.35}]}
 ## ART: "places" stand still and nothing in the sea makes them. A level that can leave them out should: the long waves alone reach 1.45 x at waves 0.2 (the garden, 23 Dec).
+## "turn": 212 = which way the place lies: degrees it is turned under the sun's path (WorldRoot.noon_yaw). It decides which sides of a reef the sun reaches in the afternoon; find it
+## with tools/light_truth/coral_light.py turn. Left out = the world's own. Only for a place with its own sky; in the open world, turn the place on the map
 ## at = the thing that is lit (key frame frame, z up), r m, k = x plain sun there, base = x plain sun elsewhere, waves = what the long waves gather, wave_m = their length in m,
 ## haze = an even haze in all water the sun reaches, as a share of a full beam (look/god_rays.gdshaderinc god_haze; 0 = none, left out = 0.32 x waves).
 ## HOW MUCH WAVES GATHER ("waves"), by physics: water d m deep under waves L m long whose height varies by h m (root mean square) gathers and thins the sun by
@@ -30,6 +32,7 @@ var _mat: ShaderMaterial
 
 static func set_level(sun: Dictionary, frame: Transform3D, by: Object) -> void:
 	var l := {"by": by.get_instance_id(), "base": float(sun.get("base", 1.0)), "waves": float(sun.get("waves", 0.0)), "wave_m": float(sun.get("wave_m", 1.5)), "haze": float(sun.get("haze", HAZE_OF_WAVES * float(sun.get("waves", 0.0)))), "at": [], "k": []}
+	if sun.has("turn"): l.turn = float(sun.turn)
 	for p in sun.get("places", []):
 		var a: Array = p.at; var w := frame * Vector3(float(a[0]), float(a[2]) if a.size() > 2 else 0.0, -float(a[1]))
 		l.at.append(Vector4(w.x, w.y, w.z, float(p.get("r", 1.0)))); l.k.append(float(p.get("k", 1.3)))

@@ -1,5 +1,5 @@
 """the head's form behind and over the eye, and the eye's round outline (form._crown_table, form._brow_table, near.round_rims, eye.dome_mesh), with planted faults."""
-import os
+import copy, os
 import numpy as np
 import pytest
 from creature_maker import form as F, record
@@ -92,3 +92,11 @@ def test_a_pits_shade_runs_out_with_its_depth():
     assert abs(k[128, 128] - 0.55) < 0.02 and k[2, 2] == 1 and step(k) < 0.03, (k[128, 128], step(k))
     flat = np.where(k < 1, 0.55, 1.0); assert step(flat) > 0.4
     floor = maps.sunk_shade(F, [UV[f] for f in F], 9, set(range(9)), 256, 0.55); assert abs(floor[128, 100] - 0.55) < 1e-6      # a floor of its own (a nostril): dark all over
+
+
+def test_a_snout_is_no_sharper_than_a_parabola(trev, monkeypatch):
+    """a clownfish's top view as traced (one knot between the tip and 4 %): a wedge with a waist behind the nose's round."""
+    r = copy.deepcopy(trev); r['outline']['hw'] = [[0, 0], [0.02, 0.0137], [0.04, 0.0375], [0.06, 0.0545]] + [p for p in r['outline']['hw'] if p[0] > 0.1]; m = np.array(r['mouth']['line'], float); m[:, 0] = m[:, 0].min() + (m[:, 0] - m[:, 0].min()) * 0.032 / np.ptp(m[:, 0]); r['mouth']['line'] = m.tolist()
+    x = np.linspace(0.003, 0.05, 48); dent = lambda f: float(np.diff(f.HW(x) ** 2, 2).max()) / float(np.diff(f.HW(x) ** 2).mean())      # half-width squared bends the wrong way: a waist
+    a = F.Form(r); assert dent(a) < 1e-6 and a.HW(0.01) > 0.018 and abs(float(a.HW(0.06)) - 0.0545) < 0.003, (dent(a), a.HW(0.01), a.HW(0.06))
+    monkeypatch.setattr(F, 'SNOUT_FROM', 0.0); b = F.Form(r); assert dent(b) > 0.05 and b.HW(0.01) < 0.012, (dent(b), b.HW(0.01))      # planted: the trace as it stands

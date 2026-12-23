@@ -10,6 +10,7 @@ var L = null
 var yes_p := 0.58                    # will the moray come out today? (m37_days)
 var dark := false
 var met := false                     # it has met her, and goes hunting with her: its life should know
+var nosed := {}                      # animal: {t: s since a big snout came into its hole, from: where}
 var plans := {}                      # animal: {act, at, face, told, fed}
 
 func setup(lives) -> void: L = lives
@@ -22,6 +23,7 @@ func plan(a, act: String, at: Vector3, face := Vector3.ZERO) -> void:
 func _take(a) -> void:              # it turns to the next thing of its day, when it is free to
 	var p: Dictionary = plans.get(a, {})
 	if p.is_empty() or p.told or a.spooked or a.state in BUSY: return
+	if a.state == "queue" and L.station_taken and not p.act in ["is cleaned", "waits its turn"]: L._say(a, "gives up its turn", "cleaner")
 	p.told = true; a.at = null; a.partner = null; a.there = false
 	a.want = {"hunger": 0.3, "itch": 0.1, "tired": 0.0}
 	match p.act:
@@ -36,6 +38,7 @@ func grouper(a, dt: float) -> bool:
 	var p: Dictionary = plans.get(a, {})
 	if p.is_empty(): return false
 	if a.state == "roam" and p.act == "hunts" and a.fed == p.fed and a.t > 12.0 and a.want.hunger < 0.7: a.want.hunger = 0.8      # it takes heart again
+	a.want.tired = 0.0                    # when it rests is for its day to say
 	if a.state == "rest": L._go(a, "bed")
 	if not a.state in ["bed", "meet"]: return false
 	var b = a.body; var goal: Vector3 = p.at; var v: float = a.p.cruise; var face: Vector3 = p.face; var fin := 0.0; var pale := 0.0; var shake := 0.0; a.danger = 0.0; a.gape = lerpf(a.gape, 0.12 + 0.08 * sin(L.t * 1.3), 1.0 - exp(-3.0 * dt))
@@ -44,7 +47,10 @@ func grouper(a, dt: float) -> bool:
 	if a.state == "bed":
 		a.doing = ("asleep in its hole" if p.act == "sleeps" else "resting in the shade" if goal.distance_to(a.home) > 1.0 else "resting under its roof") if here else "going home" if p.act == "sleeps" or goal.distance_to(a.home) < 1.0 else "looking for shade"
 		pale = 0.7 if here and p.act == "sleeps" else 0.35 if here else 0.0
-		if here: v = 0.25; goal += Vector3(0, 0.02 * sin(L.t * 0.7), 0)
+		var by: Dictionary = nosed.get(a, {})
+		if here and not by.is_empty() and L.t - float(by.t) < 9.0:      # a snout as big as itself in the door: back against the rock, wide awake, fin up
+			v = 0.6; goal -= p.face * 0.32; face = by.from - b.pos; fin = 1.0; pale = 0.0; a.doing = "pressed against the back of its hole"; shake = 1.0 if L.t - float(by.t) < 0.8 else 0.0
+		elif here: v = 0.25; goal += Vector3(0, 0.02 * sin(L.t * 0.7), 0)
 		else: goal = _in(b.pos, goal, p.face); face = Vector3.ZERO      # it goes in nose first, and turns round inside
 	else:                               # it knows where she comes in, and hangs there, looking out for her
 		a.doing = "waiting for you"
