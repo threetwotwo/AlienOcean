@@ -47,10 +47,13 @@ func _carry() -> void:
 	var x := f.cross(Vector3.UP).normalized()
 	if x.length() < 0.5: x = Vector3.RIGHT
 	var lean := Basis(Vector3.BACK, pose * (0.55 + 0.45 * sin(t * 0.7))) if rolls else Basis(Vector3.RIGHT, 0.42 * pose) * Basis(Vector3.BACK, 0.16 * pose * sin(t * 0.5))
-	global_transform = Transform3D(Basis(x, x.cross(f), -f) * lean, brain.pos + (Vector3(0, -60, 0) if away else Vector3.ZERO))
+	# one write a tick: the body is synced to physics, so what is read back here is still last tick's place
+	global_transform = Transform3D(Basis(x, x.cross(f), -f) * lean * _lean_more(), brain.pos + (Vector3(0, -60, 0) if away else _rise()))
 	velocity = Vector3.ZERO if away else brain.vel
 	if species != "": _swim(_beat())
 
+func _lean_more() -> Basis: return Basis.IDENTITY
+func _rise() -> Vector3: return Vector3.ZERO
 func _beat() -> float: return t         # how far its stroke has gone
 func holdable() -> bool: return brain.holdable()
 

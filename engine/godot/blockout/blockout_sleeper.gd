@@ -21,11 +21,8 @@ func plug_tick(dt: float, services) -> void:
 	super.plug_tick(dt, services)
 
 func _beat() -> float: return _stroke
-func _carry() -> void:
-	super._carry()
-	if up > 0.001: global_transform.basis = global_transform.basis * Basis(Vector3.RIGHT, 0.32 * up)      # the head end comes up
-	var b := 0.012 * sin(t * 0.5) if brain.state == Visitor.STAY else 0.0
-	global_position.y += b
+func _lean_more() -> Basis: return Basis(Vector3.RIGHT, 0.32 * up)      # the head end comes up
+func _rise() -> Vector3: return Vector3.UP * (0.012 * sin(t * 0.5)) if brain.state == Visitor.STAY else Vector3.ZERO
 
 func observe_subject(eye: Vector3, fwd: Vector3) -> Dictionary:
 	if brain.state == Visitor.STAY and lit < 0.3: return {}

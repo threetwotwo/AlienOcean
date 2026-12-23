@@ -19,8 +19,11 @@ the lights that wake for someone still, and that it does not mind her.
 | Q8 | its way is free water: a ball of 0.6 m fits along all of it | |
 | Q9 | 30, 60 and 120 steps a second leave within 1 s of each other for one seed; no jump in speed over 10 m/s2 | |
 | Q10 | new parts of the level under 1.0 ms a tick | |
+| Q11 | the drawn turtle is within 0.15 m of where its brain says it is, all along | added 23 Dec: 11 of 11 passed while the drawn turtle sat at the level's zero point, because every other check asks the brain |
 
 ## Results
-23 Dec, round 1 (`GAME=1 tests/run_grey_sleeper.sh`): 11 of 11. First light after 9.4 s of stillness, all lit after 16 s. The turtle leaves 31 to 52 s after that (in its own time it would sleep one to two
+23 Dec, round 1 (`GAME=1 tests/run_grey_sleeper.sh`): 12 of 12. First light after 9.4 s of stillness, all lit after 16 s. The turtle leaves 31 to 52 s after that (in its own time it would sleep one to two
 minutes longer), with its head up for 5 s first, at half a metre a second. She is 3.3 m behind it at the skylight. The level's animals take 0.48 ms a tick.
 Changed on the way: the lights came to trust her and stayed on when she swam off; now they do not. The turtle vanished at the top of the skylight; now it goes to the surface and away over the reef.
+The turtle was missing from the first film: it is synced to physics, so moving it twice in one tick threw the first move away. Now it is moved once, and Q11 watches it.
+The turtle stand-in looked like a grub when lit from the side; it now has a shell, a head and tapered flippers (blockout/blockout_turtle.gd), in every level. What her hands feel is unchanged.

@@ -14,6 +14,7 @@
 extends AnimatableBody3D
 
 const Species := preload("res://blockout/blockout_species.gd")
+const Turtle := preload("res://blockout/blockout_turtle.gd")
 
 var L := 16.0
 var R := 5.0
@@ -158,10 +159,15 @@ func _build_species(mat: Material) -> void:
 		var u := (i + 0.5) / n
 		var r := Species.radius(prof, u) * len
 		var seg := Node3D.new(); add_child(seg)
+		_segs.append([seg, u])
+		if mode == "stroke": continue                 # a turtle is one shell (below), not a row of sections
 		var mi := MeshInstance3D.new(); var sm := SphereMesh.new(); sm.radius = 0.5; sm.height = 1.0; mi.mesh = sm
 		mi.scale = Vector3(2.0 * r * (1.3 if mode == "stroke" else 1.0), 2.0 * r * flat, len / n * 3.2)   # long overlapping ellipsoids: a smooth body, not a caterpillar
 		mi.material_override = mat; seg.add_child(mi)
-		_segs.append([seg, u])
+	if mode == "stroke":
+		var sh := MeshInstance3D.new(); sh.mesh = Turtle.shell(prof, len, 1.3, flat); sh.material_override = mat; add_child(sh)
+		var hd := MeshInstance3D.new(); var hm := SphereMesh.new(); hm.radius = 0.5; hm.height = 1.0; hd.mesh = hm; hd.material_override = mat
+		hd.scale = Vector3(0.11, 0.095, 0.2) * len; hd.position = Vector3(0, 0.015, -0.53) * len; add_child(hd)
 	var fins: Dictionary = prof.get("fins", {})
 	var box := func(parent: Node3D, size: Vector3, pos: Vector3, rot := Vector3.ZERO) -> MeshInstance3D:
 		var b := MeshInstance3D.new(); var bm := BoxMesh.new(); bm.size = size; b.mesh = bm
@@ -203,12 +209,16 @@ func _build_species(mat: Material) -> void:
 				var sp: float = (f[1] if fr else f[3]) * len
 				var pv := Node3D.new(); add_child(pv)
 				pv.position = Vector3(sd * Species.radius(prof, u) * len * 1.2, -0.02 * len, (u - 0.5) * len)
-				box.call(pv, Vector3(sp, 0.025 * len, sp * (0.35 if fr else 0.6)), Vector3(sd * sp * 0.5, 0, 0))
+				var plate: MeshInstance3D = box.call(pv, Vector3(sp, 0.025 * len, sp * (0.35 if fr else 0.6)), Vector3(sd * sp * 0.5, 0, 0))
+				plate.visible = false                 # what her hands feel; what is drawn is the tapered flipper inside it
+				var fm := MeshInstance3D.new(); fm.mesh = Turtle.flipper((plate.mesh as BoxMesh).size, sd); fm.material_override = mat; pv.add_child(fm)
 				_flippers.append([pv, sd, fr])
 	# head marker: two eyes so the head end reads
 	for sd in [-1.0, 1.0]:
 		var e := MeshInstance3D.new(); var es := SphereMesh.new(); es.radius = 0.02 * len; es.height = 0.04 * len; e.mesh = es
-		e.material_override = mat; _seg_at(0.08).add_child(e)
+		e.material_override = mat
+		if mode == "stroke": add_child(e); e.scale = Vector3.ONE * 0.6; e.position = Vector3(sd * 0.05, 0.035, -0.565) * len; continue
+		_seg_at(0.08).add_child(e)
 		e.position = Vector3(sd * Species.radius(prof, 0.08) * len * 0.9, Species.radius(prof, 0.08) * len * 0.3, 0)
 	# collision
 	var cs := CollisionShape3D.new()

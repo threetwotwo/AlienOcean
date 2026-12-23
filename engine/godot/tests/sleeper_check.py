@@ -18,6 +18,7 @@ Q = N + C + E + L + F + R + H
 say("Q9", all(abs(d["left"] - C[0]["left"]) <= 1 for d in H) and max(d["acc"] for d in Q) <= 10, f"at 30, 60, 120 steps a second it leaves at {r1([C[0]['left']] + [d['left'] for d in H])} s; largest jump in speed {max(d['acc'] for d in Q):.0f} m/s2")
 if len(g) == 2:
     say("Q8", not g["calm"]["rock"], f"rock on its way: {g['calm']['rock']}"); ms = g["calm"].get("plug_ms", 9)
+    say("Q11", g["calm"]["off"] < 0.15, f"the drawn turtle is at most {g['calm']['off']:.2f} m from where it should be")
     say("Q7b", any("asleep" in x for x in clips["calm"]), f"calm filmed {sorted(set(clips['calm']))}")
     say("Q10", ms < 1, f"the level's animals take {ms:.2f} ms a tick")
 print(f"{n - bad} of {n}"); sys.exit(bad > 0)

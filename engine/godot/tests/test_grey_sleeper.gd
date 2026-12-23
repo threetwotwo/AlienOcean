@@ -24,18 +24,20 @@ func _pad(t: float):
 	return inp
 
 var dark_ok := true
+var off := 0.0          # how far the drawn body has been from where the brain says it is, m
 func _row() -> Array:
-	var B = _old().brain; if _old().lit < 0.02 and B.state == 2 and not _old().observe_subject(g.girl.eye_point(), Vector3.FORWARD).is_empty(): dark_ok = false
+	var B = _old().brain; if B.state != 0 and B.state_t > 0.5: off = maxf(off, _old().global_position.distance_to(B.pos))
+	if _old().lit < 0.02 and B.state == 2 and not _old().observe_subject(g.girl.eye_point(), Vector3.FORWARD).is_empty(): dark_ok = false
 	return [snappedf(_old().lit, 0.01), B.state, snappedf(B.air, 0.01), snappedf(B.trust, 0.01), snappedf(B.pos.distance_to(g.girl.centre()), 0.1), snappedf(B.v, 0.01)]
 
 func _finish() -> void:
 	if _over: return
 	super._finish(); var B = _old().brain; var sp := root.world_3d.direct_space_state; var s := SphereShape3D.new(); s.radius = 0.6; var q := PhysicsShapeQueryParameters3D.new(); q.shape = s; q.collision_mask = 1; var bad := []
 	for k in B.pts.size():
-		if absf(k * 0.25 - B.station) < 5.0: s.radius = 0.32; q.transform = Transform3D(Basis(), B.pts[k] + Vector3.UP * 0.22)      # where it lies and lifts off it is flat on the sand
+		if absf(k * 0.25 - B.station) < 5.0: s.radius = 0.32; q.transform = Transform3D(Basis(), B.pts[k] + Vector3.UP * 0.32)      # where it lies and lifts off it is flat on the sand
 		else: s.radius = 0.6; q.transform = Transform3D(Basis(), B.pts[k])
 		for h in sp.intersect_shape(q, 3): if h.collider is StaticBody3D: bad.append("%.1f m: %s" % [k * 0.25 - B.station, w_back(B.pts[k])]); break
-	var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(out_path)); d.rock = bad.slice(0, 12); d.dark_ok = dark_ok; var f := FileAccess.open(out_path, FileAccess.WRITE); f.store_string(JSON.stringify(d)); f.close(); print("  rock on its way: ", bad)
+	var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(out_path)); d.rock = bad.slice(0, 12); d.dark_ok = dark_ok; d.off = off; var f := FileAccess.open(out_path, FileAccess.WRITE); f.store_string(JSON.stringify(d)); f.close(); print("  rock on its way: ", bad)
 func w_back(p: Vector3) -> Vector3: return Vector3(p.x, -p.z, p.y - Y0).snapped(Vector3.ONE * 0.1)
 
 ## ---- the second camera, for films ----
@@ -49,6 +51,6 @@ func _shot(d: float) -> void:
 		lens = Camera3D.new(); lens.fov = 52.0; lens.near = 0.05; lens.environment = g.cam.environment; lens.attributes = g.cam.attributes; root.add_child(lens); lens.current = true
 		RenderingServer.frame_pre_draw.connect(func(): g.girl.head_visible = true; g.girl.draw(1.0))
 		for n in root.find_children("*", "CanvasLayer", true, false): n.visible = false
-	var want := her + (her - p).normalized() * 2.6 + Vector3.UP * 0.7 if fol else w(3.2, 99.2, -24.9); var at := her.lerp(p, 0.6) if fol else w(-.2, 102.6, -26.2)
+	var want := her + (her - p).normalized() * 2.6 + Vector3.UP * 0.7 if fol else w(-1.0, 99.4, -25.0); var at := her.lerp(p, 0.6) if fol else w(-0.4, 102.3, -25.9)
 	var hit: Dictionary = g.services.world.ray(her, want); if fol and not hit.is_empty(): want = her.lerp(want, 0.75 * her.distance_to(hit.get("pos", hit.get("position", want))) / her.distance_to(want))
 	_lp = want if first else _lp.lerp(want, 1.0 - exp(-1.6 * d)); _la = at if first else _la.lerp(at, 1.0 - exp(-2.0 * d)); lens.global_position = _lp; lens.look_at(_la)
