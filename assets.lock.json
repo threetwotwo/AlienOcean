@@ -6179,126 +6179,126 @@
    "path": "engine/godot/assets/world/lagoon_floor/coral_base.glb",
    "md5": "8602bcc71594b0ee331d25dfb00dbb8c",
    "bytes": 756796,
-   "store": "project files assets/world/lagoon_floor/v097_l051_settled/",
+   "store": "project files assets/world/lagoon_floor/v098_l051_lowered/",
    "built_by": "tools/floor/game_floor.py --ripples (layout 0.5.1)"
   },
   {
    "path": "engine/godot/assets/world/lagoon_floor/floor.json",
-   "md5": "b2fd5568d62264feb9046c864357a4b2",
+   "md5": "8716c79be2b370c65b63daeaee1ceb01",
    "bytes": 3281,
-   "store": "project files assets/world/lagoon_floor/v097_l051_settled/",
+   "store": "project files assets/world/lagoon_floor/v098_l051_lowered/",
    "built_by": "tools/floor/game_floor.py --ripples (layout 0.5.1)"
   },
   {
    "path": "engine/godot/assets/world/lagoon_floor/sand_0_0.glb",
    "md5": "20a23490d1285b7acd5073927ab63587",
    "bytes": 224344,
-   "store": "project files assets/world/lagoon_floor/v097_l051_settled/",
+   "store": "project files assets/world/lagoon_floor/v098_l051_lowered/",
    "built_by": "tools/floor/game_floor.py --ripples (layout 0.5.1)"
   },
   {
    "path": "engine/godot/assets/world/lagoon_floor/sand_0_1.glb",
    "md5": "fc5ed077afeb3d2e79e1735386fd8146",
    "bytes": 501020,
-   "store": "project files assets/world/lagoon_floor/v097_l051_settled/",
+   "store": "project files assets/world/lagoon_floor/v098_l051_lowered/",
    "built_by": "tools/floor/game_floor.py --ripples (layout 0.5.1)"
   },
   {
    "path": "engine/godot/assets/world/lagoon_floor/sand_0_2.glb",
    "md5": "4535b0bd784cc1d4ce95664432a18c64",
    "bytes": 2041672,
-   "store": "project files assets/world/lagoon_floor/v097_l051_settled/",
+   "store": "project files assets/world/lagoon_floor/v098_l051_lowered/",
    "built_by": "tools/floor/game_floor.py --ripples (layout 0.5.1)"
   },
   {
    "path": "engine/godot/assets/world/lagoon_floor/sand_0_3.glb",
    "md5": "d27d539e758428c1070270741db66813",
    "bytes": 557612,
-   "store": "project files assets/world/lagoon_floor/v097_l051_settled/",
+   "store": "project files assets/world/lagoon_floor/v098_l051_lowered/",
    "built_by": "tools/floor/game_floor.py --ripples (layout 0.5.1)"
   },
   {
    "path": "engine/godot/assets/world/lagoon_floor/sand_1_0.glb",
    "md5": "caa789a7bf1fb1a66783c5c7c43f86de",
    "bytes": 1645392,
-   "store": "project files assets/world/lagoon_floor/v097_l051_settled/",
+   "store": "project files assets/world/lagoon_floor/v098_l051_lowered/",
    "built_by": "tools/floor/game_floor.py --ripples (layout 0.5.1)"
   },
   {
    "path": "engine/godot/assets/world/lagoon_floor/sand_1_1.glb",
    "md5": "9661839596b95d1ebc9241dd47d8d777",
    "bytes": 3246284,
-   "store": "project files assets/world/lagoon_floor/v097_l051_settled/",
+   "store": "project files assets/world/lagoon_floor/v098_l051_lowered/",
    "built_by": "tools/floor/game_floor.py --ripples (layout 0.5.1)"
   },
   {
    "path": "engine/godot/assets/world/lagoon_floor/sand_1_2.glb",
-   "md5": "48d7ff6fd8006eb8696e6aa4ba6fd539",
-   "bytes": 3668324,
-   "store": "project files assets/world/lagoon_floor/v097_l051_settled/",
+   "md5": "c38c1e8049f2ec2831f2fba38e223bc8",
+   "bytes": 3670872,
+   "store": "project files assets/world/lagoon_floor/v098_l051_lowered/",
    "built_by": "tools/floor/game_floor.py --ripples (layout 0.5.1)"
   },
   {
    "path": "engine/godot/assets/world/lagoon_floor/sand_1_3.glb",
    "md5": "167fac46fe175ed1412c37569f855736",
    "bytes": 2279172,
-   "store": "project files assets/world/lagoon_floor/v097_l051_settled/",
+   "store": "project files assets/world/lagoon_floor/v098_l051_lowered/",
    "built_by": "tools/floor/game_floor.py --ripples (layout 0.5.1)"
   },
   {
    "path": "engine/godot/assets/world/lagoon_floor/sand_2_0.glb",
    "md5": "4979aa31db30ed4dfa5957254d705a15",
    "bytes": 2431312,
-   "store": "project files assets/world/lagoon_floor/v097_l051_settled/",
+   "store": "project files assets/world/lagoon_floor/v098_l051_lowered/",
    "built_by": "tools/floor/game_floor.py --ripples (layout 0.5.1)"
   },
   {
    "path": "engine/godot/assets/world/lagoon_floor/sand_2_1.glb",
-   "md5": "b51b13a5e671172c6be48976b4f7513d",
-   "bytes": 4037156,
-   "store": "project files assets/world/lagoon_floor/v097_l051_settled/",
+   "md5": "eda92d10bc7f7a0c9ecab8f43730f92c",
+   "bytes": 4029616,
+   "store": "project files assets/world/lagoon_floor/v098_l051_lowered/",
    "built_by": "tools/floor/game_floor.py --ripples (layout 0.5.1)"
   },
   {
    "path": "engine/godot/assets/world/lagoon_floor/sand_2_2.glb",
-   "md5": "3cc371115edbdc9895494bd0486e0f08",
+   "md5": "194ffe18f719b903af09f61ed02e13c5",
    "bytes": 5392248,
-   "store": "project files assets/world/lagoon_floor/v097_l051_settled/",
+   "store": "project files assets/world/lagoon_floor/v098_l051_lowered/",
    "built_by": "tools/floor/game_floor.py --ripples (layout 0.5.1)"
   },
   {
    "path": "engine/godot/assets/world/lagoon_floor/sand_2_3.glb",
    "md5": "5f33155764854ac25931362571e44b32",
    "bytes": 3211484,
-   "store": "project files assets/world/lagoon_floor/v097_l051_settled/",
+   "store": "project files assets/world/lagoon_floor/v098_l051_lowered/",
    "built_by": "tools/floor/game_floor.py --ripples (layout 0.5.1)"
   },
   {
    "path": "engine/godot/assets/world/lagoon_floor/sand_3_0.glb",
    "md5": "50bf6a878524e1c970eba5b17284569a",
    "bytes": 1217104,
-   "store": "project files assets/world/lagoon_floor/v097_l051_settled/",
+   "store": "project files assets/world/lagoon_floor/v098_l051_lowered/",
    "built_by": "tools/floor/game_floor.py --ripples (layout 0.5.1)"
   },
   {
    "path": "engine/godot/assets/world/lagoon_floor/sand_3_1.glb",
-   "md5": "7e20027da345aaa718d0694799803bfe",
+   "md5": "8cfa8c405e4fb361a9eae7abd8252fbe",
    "bytes": 2381560,
-   "store": "project files assets/world/lagoon_floor/v097_l051_settled/",
+   "store": "project files assets/world/lagoon_floor/v098_l051_lowered/",
    "built_by": "tools/floor/game_floor.py --ripples (layout 0.5.1)"
   },
   {
    "path": "engine/godot/assets/world/lagoon_floor/sand_3_2.glb",
-   "md5": "7dc3af9d3f2902ebd0074e982a5cc40b",
+   "md5": "9dfe2ff70a9d472bb468d1e088f48df4",
    "bytes": 3917040,
-   "store": "project files assets/world/lagoon_floor/v097_l051_settled/",
+   "store": "project files assets/world/lagoon_floor/v098_l051_lowered/",
    "built_by": "tools/floor/game_floor.py --ripples (layout 0.5.1)"
   },
   {
    "path": "engine/godot/assets/world/lagoon_floor/sand_3_3.glb",
    "md5": "21d83701ac4ee7d720ccc7fc78213649",
    "bytes": 2031944,
-   "store": "project files assets/world/lagoon_floor/v097_l051_settled/",
+   "store": "project files assets/world/lagoon_floor/v098_l051_lowered/",
    "built_by": "tools/floor/game_floor.py --ripples (layout 0.5.1)"
   },
   {
