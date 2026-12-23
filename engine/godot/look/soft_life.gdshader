@@ -1,4 +1,4 @@
-// Soft life 0.1.0 (key frame thread, 22 Dec 2026; Gary: "Let's add soft bodies like anemone too"): the skin of anemones, leather coral and
+// Soft life 0.3.0 (key frame thread, 22 Dec 2026; Gary: "Let's add soft bodies like anemone too"): the skin of anemones, leather coral and
 // pulsing coral built by creatures/soft/soft_life.py, drawn by adapters/godot/soft_life.gd.
 // - shape: every arm is a round tube along a curve that keeps its length, given by two leans (at its foot and at its tip). The vertex carries
 //   the arm, not its place: the place is worked out here, so an arm bends and never stretches, and the light sees the bent skin.
@@ -6,13 +6,19 @@
 //   (adapters/godot/leaf_movers.gd, the same bodies the grass gives way to); folding in when touched (`shut`, per animal); a pulse for the kinds
 //   that have one. Nothing is stored or stepped here, so it is the same at any frame rate.
 // - light: thin living tissue. An arm takes light on the side it falls and glows through on the other; the deeper between the arms, the darker.
+//   An arm is no wall to the sun: it lets part of it on to its neighbours, so in the shadow map an arm is drawn thinner than it is (`shade_k`), and the
+//   light that has gone through one arm lights the next in its own warm colour. Rock still shades it fully.
+//   The shade side gets what the sand and the rock round it throw back (look/reef_light.gdshaderinc), as every other skin in the reef does. Until 0.3.0 it
+//   took one even light from above whichever way it faced, so a foot or the under side of a cap went near black.
+// - fur: a cap set with thousands of polyps a millimetre wide carries them on its skin: round heads near, their mean colour once they are too small to see.
 // Mesh: CUSTOM0 = the arm's root xyz and how far along it (0..1); CUSTOM1 = foot lean xz, tip lean xz (rad from upright); CUSTOM2 = the arm's
-// length (0 = the body, which does not bend), its phase, the skin's offset x z round the arm; UV = the arm's rank, the slope of its skin;
+// length (0 = the body, which does not bend), its phase, the skin's offset x z round the arm; on the body CUSTOM1 = the colour of its polyps' heads, how furred it is; UV = the arm's rank, the slope of its skin;
 // UV2 = the lean of the hand it belongs to; COLOR = paint (sRGB), a = how open it is to the light.
 shader_type spatial;
 render_mode cull_back, diffuse_lambert, specular_schlick_ggx;
 
 #include "res://look/water_physics.gdshaderinc"
+#include "res://look/reef_light.gdshaderinc"
 #include "res://look/port_view.gdshaderinc"
 #include "res://look/caustics.gdshaderinc"
 #include "res://look/water_sway.gdshaderinc"
@@ -37,12 +43,25 @@ uniform float lod_b = 0.0;            // 0 = no coarser level
 uniform float lod_share = 1.0;        // the share of its arms the next level has (rank below it)
 uniform float lod_size = 1.0;         // how much thicker the next level's arms are
 uniform float through_k = 1.0;        // light let through
+uniform float shade_k = 0.55;         // how thick an arm's shadow is against the arm: the rest of the light goes through
+uniform float fur_m = 0.0062;         // m from one polyp of a furred cap to the next (Sarcophyton)
 uniform float wet = 0.35;             // the soft sheen of slime
 uniform float caustic_strength : hint_range(0.0, 3.0) = 1.0;
 
 varying vec3 wpos;
 varying float open_;
 varying float along;                  // 0 at an arm's foot .. 1 at its end; the body -1
+varying vec4 fur;                     // the body: the colour of its polyps' heads (sRGB), how furred it is
+varying vec3 at_rest;                 // where on the body this is, before it folds
+varying vec3 v_fr;                    // the fill ALBEDO carries; light() divides it out again
+
+vec3 lin(vec3 c) { return mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(vec3(0.04045), c)); }
+vec2 hash2(vec2 p) { vec3 q = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973)); q += dot(q, q.yzx + 33.33); return fract((q.xx + q.yz) * q.zy); }
+vec3 nearest_polyp(vec2 x) {          // -> from its middle to here (cells), how far
+	vec2 i = floor(x), f = x - i; vec3 best = vec3(0.0, 0.0, 9.0);
+	for (int a = -1; a < 2; a++) for (int b = -1; b < 2; b++) { vec2 g = vec2(float(a), float(b)), o = f - g - 0.5 - 0.62 * (hash2(i + g) - 0.5); float d = dot(o, o); if (d < best.z) best = vec3(o, d); }
+	return vec3(best.xy, sqrt(best.z));
+}
 
 vec3 dir_of(vec2 b) { float m = length(b), k = m > 1e-4 ? sin(m) / m : 1.0; return vec3(b.x * k, cos(m), b.y * k); }
 vec2 soft_cap(vec2 b, float c) { float m = length(b); return m > 1e-5 ? b * (c * tanh(m / c) / m) : b; }
@@ -56,7 +75,7 @@ vec3 curve(vec2 a, vec2 b, float L, float h) {   // the sum of its directions fr
 void vertex() {
 	float L = CUSTOM2.x, h = CUSTOM0.w; along = L > 0.0 ? h : -1.0; open_ = COLOR.a;
 	float fold = shut * shut * (3.0 - 2.0 * shut);
-	vec3 p = VERTEX, n = NORMAL;
+	vec3 p = VERTEX, n = NORMAL; at_rest = p; fur = L > 0.0 ? vec4(0.0) : CUSTOM1;
 	if (L > 0.0) {
 		vec3 root = CUSTOM0.xyz; vec2 foot = CUSTOM1.xy, tip = CUSTOM1.zw, axis = UV2; float size = 1.0;
 		float s = length(MODEL_MATRIX[1].xyz); mat3 B = mat3(MODEL_MATRIX) / s;      // the animal's own frame in the world
@@ -84,6 +103,7 @@ void vertex() {
 		L *= 1.0 - 0.55 * fold; root.xz *= 1.0 - 0.30 * fold; root.y *= 1.0 - 0.12 * fold;
 		vec3 t = dir_of(mix(foot, tip, h));
 		float r = length(CUSTOM2.zw); vec2 c = r > 1e-6 ? CUSTOM2.zw / r : vec2(1.0, 0.0);
+		if (IN_SHADOW_PASS) size *= shade_k;
 		p = root + curve(foot, tip, L, h) + turn_to(t, CUSTOM2.z, CUSTOM2.w) * (size * (1.0 + 0.25 * fold));
 		n = normalize(turn_to(t, c.x, c.y) - t * UV.y);
 	} else { p.xz *= 1.0 - 0.30 * fold; p.y *= 1.0 - 0.12 * fold; }
@@ -95,13 +115,24 @@ void vertex() {
 
 void fragment() {
 	MIRROR_CLIP(wpos)
-	vec3 c = COLOR.rgb; c = mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(vec3(0.04045), c));
+	vec3 c = lin(COLOR.rgb);
+	if (fur.a > 0.003) {
+		float px = length(fwidth(at_rest.xz)) / fur_m, seen = 1.0 - smoothstep(0.30, 0.75, px), head = 0.42;      // 0.42: the share of the skin the heads cover
+		if (seen > 0.0) {
+			vec3 q = nearest_polyp(at_rest.xz / fur_m); float h = 1.0 - smoothstep(0.40 - 0.5 * px, 0.46 + 0.5 * px, q.z); head = mix(head, h, seen);
+			NORMAL = normalize(NORMAL + (VIEW_MATRIX * MODEL_MATRIX * vec4(q.x, 0.0, q.y, 0.0)).xyz / length(MODEL_MATRIX[1].xyz) * (1.5 * h * seen * fur.a));      // each head is round
+		}
+		c = mix(c, mix(c * 0.80, lin(fur.rgb), head), fur.a);
+	}
 	c *= 1.0 + tone * vec3(0.14, 0.06, -0.04);
 	ALBEDO = c; ROUGHNESS = 0.42; SPECULAR = wet * open_;
 	AO = mix(0.35, 1.0, open_); AO_LIGHT_AFFECT = 0.0;
 	float z = max(water_y - wpos.y, 0.0);
-	if (water_fill_ao > 0.5) { ALBEDO *= w_fill_ratio(z, 0.8); }
-	else { EMISSION = ALBEDO * AO * w_fill(z, 0.8); AO = 0.0; }
+	vec3 nw = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz); float up = 0.5 + 0.5 * nw.y;
+	vec3 bounce = ALBEDO * AO * w_nemo_bounce(z, nw.y); v_fr = vec3(1.0);      // style A's shared sand bounce, as on sand, stone and bodies
+	if (water_fill_ao > 0.5) { v_fr = w_fill_here(wpos, nw, z, up); ALBEDO *= v_fr; }
+	else { EMISSION = ALBEDO * AO * w_fill(z, up); AO = 0.0; }
+	EMISSION += bounce;
 	float thin = along < 0.0 ? 0.15 : mix(0.45, 1.0, smoothstep(0.3, 1.0, along));
 	EMISSION += c * c * through_k * 0.8 * w_fill(z, 0.5) * open_ * thin;      // the water's light comes through from behind as well
 	BACKLIGHT = c * mix(vec3(1.0, 0.72, 0.62), vec3(1.0), 0.5) * through_k * thin;
@@ -113,10 +144,8 @@ void light() {
 	float px = (PROJECTION_MATRIX[3][3] > 0.5 ? 1.0 : length(wpos - INV_VIEW_MATRIX[3].xyz)) * 2.0 / (abs(PROJECTION_MATRIX[1][1]) * VIEWPORT_SIZE.y);
 	float caus = caustic_sun(wpos, water_y - wpos.y, water_sun_w, px, TIME, caustic_strength);
 	if (!LIGHT_IS_DIRECTIONAL) { corr = w_lamp_k(wpos); caus = 1.0; }
-	vec3 fr = vec3(1.0);
-	if (water_fill_ao > 0.5) fr = w_fill_ratio(z, 0.8);
 	float nl = dot(NORMAL, LIGHT);
-	vec3 lit_ = ATTENUATION * LIGHT_COLOR / PI * corr * caus / fr * mix(open_, 1.0, 0.25);
+	vec3 lit_ = ATTENUATION * LIGHT_COLOR / PI * corr * caus / v_fr * mix(open_, 1.0, 0.25);
 	DIFFUSE_LIGHT += lit_ * clamp((nl + 0.35) / 1.35, 0.0, 1.0);                                        // soft flesh: the light creeps round
 	DIFFUSE_LIGHT += lit_ * clamp((0.35 - nl) / 1.35, 0.0, 1.0) * BACKLIGHT / max(ALBEDO, vec3(1e-3)) * 0.75;
 	vec3 H = normalize(LIGHT + VIEW); float a = 0.16, d = max(dot(NORMAL, H), 0.0), q = d * d * (a * a - 1.0) + 1.0;

@@ -1,11 +1,11 @@
 ## Soft shot 0.1.0: the soft life (adapters/godot/soft_life.gd) in the game's own water on plain sand, a picture per camera or a run of frames.
 ## Loads in about a minute in the cloud, so shape, light and motion are judged here before a level.
-## CAMS=all,near,arm,far   OUT=dir   W HH   FRAMES=n (a run of n frames of the first camera, 1/15 s apart)   TOUCH=1: a hand (grey ball) comes into the
+## CAMS=all,near,arm,cup,cup_off,under,far   OUT=dir   W HH   FRAMES=n (a run of n frames of the first camera, 1/15 s apart)   TOUCH=1: a hand (grey ball) comes into the
 ## great anemone; it gives way and folds in   DEPTH=metres of water   HOURS=clock
 ## Run: GALLIVM_PERF=no_aos_sampling VK_ICD_FILENAMES=/opt/lavapipe/lvp_icd.json xvfb-run -a godot --path . --rendering-driver vulkan --fixed-fps 15 -s res://tools/soft_shot.gd
 extends SceneTree
 
-const AT := {"all": [Vector3(0.05, 0.62, 1.75), Vector3(0.05, 0.10, 0.0), 52.0], "near": [Vector3(-0.45, 0.42, 0.85), Vector3(-0.50, 0.17, 0.0), 50.0], "arm": [Vector3(-0.30, 0.30, 0.42), Vector3(-0.46, 0.20, 0.05), 48.0], "far": [Vector3(0.6, 1.0, 6.5), Vector3(0.0, 0.1, 0.0), 40.0]}
+const AT := {"all": [Vector3(0.05, 0.62, 1.75), Vector3(0.05, 0.10, 0.0), 52.0], "near": [Vector3(-0.45, 0.42, 0.85), Vector3(-0.50, 0.17, 0.0), 50.0], "arm": [Vector3(-0.30, 0.30, 0.42), Vector3(-0.46, 0.20, 0.05), 48.0], "cup": [Vector3(0.25, 0.42, 0.95), Vector3(0.55, 0.16, -0.12), 34.0], "cup_off": [Vector3(0.75, 0.25, 3.3), Vector3(0.55, 0.15, -0.12), 18.0], "under": [Vector3(-0.62, 0.07, 0.75), Vector3(-0.50, 0.13, 0.0), 45.0], "far": [Vector3(0.6, 1.0, 6.5), Vector3(0.0, 0.1, 0.0), 40.0]}
 const SET := [["anemone_magnifica", Vector3(-0.50, 0, 0), 1.0, 0.0], ["anemone_long", Vector3(0.10, 0, 0.18), 1.0, 0.2], ["leather_toadstool", Vector3(0.55, 0, -0.12), 1.05, 0.0], ["pulse_xenia", Vector3(0.62, 0, 0.42), 1.1, 0.0], ["pulse_xenia", Vector3(0.86, 0, 0.30), 0.8, 0.3], ["sun_coral", Vector3(-0.12, 0, 0.62), 1.0, 0.0], ["sun_coral", Vector3(0.20, 0, 0.74), 0.7, 0.3], ["anemone_magnifica", Vector3(-1.05, 0, -0.75), 1.3, -0.5], ["leather_toadstool", Vector3(0.10, 0, -0.75), 1.5, 0.4]]
 
 class Ball extends RefCounted:      # one body with the fields SoftLife reads of LeafMovers

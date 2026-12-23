@@ -13,6 +13,21 @@ day the milestone was reached.
 - Fixed: the bare slice's five test corals (brain, table, staghorn, finger, boulder) stood loose on open sand inside the garden. A layout's new "clears" names the pieces of the bare slice it replaces (game_root.gd _load_pieces; test_v8_default D5).
 - Supersedes: store reef/cells_lagoon_v8_v114, reef/lib_garden3.
 
+## Lantern sponge, and soft corals lit from the sand (23 Dec, key frame thread)
+- Lantern sponge, the gold lamp of the dark hallway key frame (our own species): three grown shapes of woven glass, 9,956 / 1,456 / 264 triangles, solid. adapters/godot/lantern_sponges.gd: add(), grove() = one lamp a group, daylight. It fills by day, glows on after dusk and keeps a fifth through the night. In no level yet.
+- soft_life 0.3.0, from two blind judges of the garden: the near-black foot of the anemone and under side of the leather coral came from one even light the shader gave them whichever way they faced; they now take the reef's own bounce, as sand, stone and fish do. The leather coral's glitter came from one polyp in three drawn three times as fat from 2 m on; its cap now carries all its polyps on the skin.
+- Files: leather_toadstool v3 supersedes v2 (dec22).
+
+## The coelacanth, a living fossil for the cave (23 Dec, key frame thread)
+- creatures/cave/cave_life.py writes the star of the sunlit cave hall at three detail levels (13,672 / 3,064 / 682 triangles, 1.9 m), one material, 12 moving hulls. It is the animal of the cave key frame, built again for the game the way the giants are.
+- fish/coelacanth.gd and fish/parted.gdshader: seven fins on their own joints, stroked as filmed on living ones (1.9 to 5.8 s a stroke, left and right opposite, chest fin with the belly fin across). It holds its place, looks at `watch`, turns its side to it, and stands on its head when asked.
+- In no level yet: the caves are built when Gary says so. The picture version (project files plans/look/dream_dec22/src/exotic.py) stays for the key frame only.
+
+## Anemones for a close eye (22 Dec, key frame thread)
+- Two blind judges of the garden in Godot saw flat, five-sided tips and a hard purple shade on the big anemone. soft_life.py 0.2.0: an arm's end now closes over its own thickness, a round bead at every level, and the two anemones have a level for close by (10 and 9 sides at the end, 6 at the foot; 83,520 and 24,025 triangles) that SoftLife draws within 2.2 and 1 m. Further off the counts are as before.
+- Arms let light through to each other: in the shadow map an arm is 55 % of its thickness (look/soft_life.gdshader shade_k). Rock still shades them fully.
+- Files v2 of all five kinds in the lock file; they supersede soft_v1_dec22.
+
 ## Finer sea fans, a clear orchid one (23 Dec, hero corals thread)
 - hero_fan.py: the net between the ribs is finer and thins toward the rim; two blind judges had called v206 "coarse wire netting" beside the key frame's. The rose fan is orchid: its red died in 5 m of water and left it grey-brown.
 - hero_far.py: from 7 m a fan's twigs are flat bands in the sheet, not tubes: the same net for half the triangles (1,790 on the rose fan).
@@ -31,7 +46,6 @@ day the milestone was reached.
 - Flashlight fish (anomalops_katoptron_nemo r1_dec22) and glassy sweeper (parapriacanthus_ransonneti_nemo r1_dec22): traced from their own photos.
 - Snapper warmed from lemon to gold, lighter fin tips (lutjanus_kasmira_nemo r2_dec22, supersedes r1_dec22): record.style `hue_deg` turns a species' own pigment, pale skin stays. A black fish is no longer developed to a white belly.
 - tools/fish_close.gd: AO_CLOSE_DEPTH (the dark), AO_CLOSE_CROWD (the school behind it).
-
 
 ## White space in the grey levels (23 Dec, open world map thread)
 - tests/rest_rule.py measures where a visit is busy and where it rests; every grey level's calm run now writes the data for it ("rest", once a second). It replaces the edge level's rule that something alive must be on screen every 14 s.
@@ -59,6 +73,7 @@ day the milestone was reached.
 - Corals nearer than a few metres throw the sun shadow of their simpler level 2, not of the full shape (reef_cell.gd _light_copy; AO_REEF_SHADOW_COPY=0 = as before): close to the reef the shadows took more triangles than the picture.
 - Bars raised in test_lagoon_reef with the key frame lead's word quoted there: 700k triangles drawn (was 400k), 450 draw calls (was 350). Neither has been timed on the Mac.
 - Supersedes reef v113 (cells_lagoon_v8_v113, lib_kit), floor pack v093_l0427, the bommies of 0.4.27, and layouts 0.4.28 and 0.5.0.
+
 ## A clear sky no longer looks cloudy in the water's surface (22 Dec, "Perfect the lagoon water and light")
 Gary 22:08Z: "Water surface should be physically correct if there are no clouds then it should not look like there are clouds."
 - The bright patches in the surface seen from below were invented: PR 455 tilted it with long waves of slope 0.3 that are not in the sea (AO_UNDER_GLIM, _SKY, _ROUND), to echo the locked garden picture's bright spots. Deleted, not turned down. Sky shows only where a real ripple turns inside the critical angle: none of it looking up less than 25 degrees, all of it from about 45.
@@ -175,11 +190,14 @@ On by default with the lagoon's light and air (AO_LAGOON_LIGHT=0 = all before). 
 
 ## One Mac run, ready to start (22 Dec, 60 fps thread; rule trial T7)
 - tools/perf_runner/mac_look_and_speed.sh: about 15 minutes on the Mac: the key view at 1440 x 810 to lay beside the cloud's, Quality's frame time in four views, the GPU time of each pass, and a 3 minute swim. Not run on a Mac yet.
+
 ## Mesh detail for the pixels really drawn (22 Dec, 60 fps thread)
 - Godot picks a mesh's level of detail for the window's width, also when the 3D is drawn smaller: at Quality's 0.42 every rock, coral and shadow was 2.4 times finer than one drawn pixel. TestLevel.mesh_detail sets the threshold to one drawn pixel. At 2704 x 1696: key view camera 2.37 -> 2.18 M triangles, shadow 2.19 -> 2.02 M; garden view 1.53 -> 1.40 and 0.76 -> 0.71 M; no visible change. Full-size rendering (scale 1, most cloud pictures) is untouched. AO_LOD_RENDER=0 = as before; bench lever lod_by_render.
+
 ## What a new piece costs, from its own pictures (22 Dec, 60 fps thread)
 - tools/coherence_shots.gd 0.10.0: AO_COH_PARTS=1 ranks what every part of a view takes to draw, after its picture, into the cost.json the run already writes.
 - tools/perf_runner/cost_row.py adds a picture run's key view and garden view (seed 137, view 003) to plans/look/corner/COST.md and says whether it is dearer than the row above.
+
 ## The lagoon floor without stone sheets (22 Dec, lagoon floor thread)
 - The limestone sheets and convex stones are gone. The floor is bare sand, the reef's own broken coral in the lee of every rock (tools/floor/shed_rubble.py 0.3.0), and a low heap of fused old coral under the 10 corals that stand out on open sand (coral_base.py). No outline is drawn: stone ends where it goes under the sand. Why: tools/floor/FLOOR.md "No more stone sheets".
 - Rock feet belong to the rock pieces; the floor lays no stone against them.
@@ -200,6 +218,7 @@ On by default in style A as one set. AO_LAGOON_LIGHT=0 = the look before; each p
 
 ## The sea is not drawn when it is out of view (22 Dec, 60 fps thread)
 - The sea's mesh follows the camera and was drawn in every frame, up to twice, even when looking down at the sand (94 thousand camera triangles each time). SeaSurface now skips it when no ray of the picture can reach the waves (out_of_view: the frame's corners against a slab of 2 Hs + 25 cm round the still level). AO_SEA_CULL=0 = always drawn; bench lever sea_cull. tests/test_sea_cull.gd (SO1-SO3 + planted fault) in run_all.
+
 ## Test pictures in fewer drawn frames (22 Dec, key frame lead)
 - tools/coherence_shots.gd 0.9.0: run it with --fixed-fps 5. The swim before the shots then takes 30 drawn frames, not 90; the simulation still steps at 60 Hz, and the views settle at 1/15 s a frame as before. Views that AO_COH_VIEWS leaves out are waited out but not drawn. In the cloud that is 4 minutes less a run and about 3 less for each view left out. Fixed views come out the same (median change 0 to 2 of 255 on rock and coral that did not change). Supersedes 0.8.0's --fixed-fps 15, which still works. No game change.
 
@@ -274,6 +293,7 @@ On by default in style A as one set. AO_LAGOON_LIGHT=0 = the look before; each p
 - Style A's meadow now draws each blade the dressing tile was built with (root, comb, length, bend, width, colour), as the Blender key frame does. GrassField had kept only the roots and planted 30 mm straps. New: tools/lagoon_dress/grass_blades.py (writes world_dress/grass_blades.json), the bend in look/seagrass.gdshader, tests/test_grass_blades.gd.
 - Won blind against the straps in key, wide and gate, both runs (plans/look/v8/critic/critic_dec22_grass_floor_parity.md). 479,424 -> 205,552 triangles in the lagoon.
 - Known: near blades flicker slightly more than the straps did, so watch it on a clip. tests/test_grass_jitter.gd now covers the tile blades' bend (it had started its stand-in girl 40 cm too low, fixed). Old grass: AO_GRASS_STYLE=nemo. Supersedes the straps (nemo G2) as the default.
+
 ## Style colour table off (22 Dec, look thread)
 - Style A's screen colour table (style_a_v7c_warm.png, A29) is off by default. It was drawn to pull the picture toward v7c's palette when the light under it was wrong; on today's water it took the red out of the darks and turned shaded rock green. AO_STYLE_LUT=1 = the table back.
 - Key at noon + TAA, median Lab a*, Blender r7ap / with / without: boulder shade -8.2 / -12.7 / -6.4, riser shade -8.5 / -13.2 / -8.1, shelf lip shade -9.5 / -13.9 / -9.7. Lit sand stays warm (b* 7.7 -> 7.1). L* moves under 1. Far water between the reefs turns bluer (rows 120-180 b* -21.7 -> -25.4, Blender -15.5): the table was hiding it; its cause is the missing horizon reflection, next.
@@ -294,6 +314,7 @@ On by default in style A as one set. AO_LAGOON_LIGHT=0 = the look before; each p
 - Schools swim without bones: the share and each vertex's distance behind its ray's root ride in COLOR_0 G and B of the fins, and creature_school.gdshader adds the same lean. Exports without the channel (all shipped today) draw as before; the trevally re-ships with the next maker lever.
 - A pectoral whose insertion would not widen when asked was rebuilt for ever: the needlefish never finished building (fins.paired_sheet). Fixed; the board now also survives a stuck species.
 - Open: the moorish idol fails RG4 (lean 0.24 under 0.35): its record files the streamer, a spine in life, as a soft ray.
+
 ## Lagoon reef v100: middle-size corals (22 Dec, reef life)
 - cells_lagoon_v8 = v100: v098b + 16 colonies about 30 to 70 cm in mint, sage, teal, lilac and cream on the focal stack (5), the far-left rock (6) and the gate's left wall (5). Won the blind in-game pair on key, wide and gate in both runs. Six wall_whip meshes added to the lock. Supersedes v098b (store cells_lagoon_v8_v098b/).
 
