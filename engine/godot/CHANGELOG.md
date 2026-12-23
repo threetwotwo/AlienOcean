@@ -1,5 +1,9 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (23 Dec 2026, open world thread): the hollow Cathedral has a ledge to rest on (critic round 6: 6 of 10, was 3.7)
+- grey_hollow_cathedral: a broad ledge along the east wall, 4 m over the floor, faces the pale place, the light and the turtle's round. The side door glows from inside and the way out is the brightest hole up in the pillar.
+- grey_home_caves: the great hall's west door keeps its green lights on the arch only, not on the block of rock before it.
+
 ## 0.6.0-dev (23 Dec 2026, open world thread): the light under a roof follows as an eye does; the Sleeping Chamber is near black
 - sky_share.gd: the light left under a roof at most doubles or halves in 3 s. The whole picture carries that one light, so a turn from a black corner to a bright door had lit the corner too, at once (3 times in 3 s). A "fill" below 0 marks a room
   round a corner that its neighbours' bounced light does not reach.
