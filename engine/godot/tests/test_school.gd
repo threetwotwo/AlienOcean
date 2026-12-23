@@ -498,6 +498,41 @@ func _run() -> void:
 					var q: Array = flesh43.call(ms[li].surface_get_arrays(k)[Mesh.ARRAY_COLOR]); ok43 = ok43 and lit43.call(m, li == 3) and (li == 0 or good43.call(q)); seen43["%s %d" % [sp, li]] = q
 		var web43 := PackedColorArray(); web43.resize(100); web43.fill(Color(0.9, 1, 1, 1)); var old43 := ShaderMaterial.new(); old43.shader = M43.SHADER
 		_add("S43", "a fin's foot of muscle is lit as skin, its rays as a thin sheet, near and in the school; planted: web all over, and a fin with the old light, are caught", ok43 and not good43.call(flesh43.call(web43)) and not lit43.call(old43, false), seen43)
+	# S46 (24 Dec): the skin on a fin's foot takes the light as the body's skin does, whatever the fins are. Every light value the near body and its fins disagree on is either one
+	# the foot takes from the body (flesh_body, flesh_spec), or one that acts on web, on small fish or on the map alone. A trevally's silver side went on as a mauve foot: its
+	# fins are pigment, and the sand's bounce came up warm on the foot and veiled on the flank.
+	# Planted: a foot that keeps the fins' values, and a light value nobody has thought of
+	if _want("S46"):
+		var M46 := preload("res://fish/creature_school_mesh.gd"); var ok46 := true; var seen46 := {}; var pair46 := []
+		var from_body := ["cl_veil_bounce", "cs_back_dark", "far_only", "cl_env_tir", "cl_spec_own"]
+		var apart := ["roughness", "cl_spec_rough_min", "specular_amt", "membrane", "backlight_rgb", "cl_backlight", "alpha_mode", "alpha_cut", "tex_bias", "mark_bias", "px_small_bias", "px_small_see", "belly_fin", "who_uv", "who_laid", "flesh_body", "flesh_spec"]      # (both roughnesses end at FLESH_ROUGH on a foot)
+		var unset := {}; var rx := RegEx.create_from_string("(?m)^uniform (?:float|int|vec\\d) (\\w+)[^=;\\n]*= ([^;]+);")      # (read from the source: headless Godot keeps no defaults)
+		for path in ["res://fish/creature_school.gdshader", "res://look/creature_light.gdshaderinc"]:
+			for r in rx.search_all(FileAccess.get_file_as_string(path)): unset[r.get_string(1)] = str_to_var(r.get_string(2).replace("vec", "Vector"))
+		var says := func(m: ShaderMaterial, k: String): var v = m.get_shader_parameter(k); return unset.get(k) if v == null else v
+		var open46 := func(b: ShaderMaterial, f: ShaderMaterial) -> Array:      # the light values that part body and foot
+			var out46 := []
+			for p in b.shader.get_shader_uniform_list():
+				var k := String(p.name); var x = says.call(b, k); var y = says.call(f, k)
+				if x is Texture2D or y is Texture2D or typeof(x) == TYPE_NIL or str(x) == str(y) or k in apart or k in from_body: continue
+				if ["fin_", "fan_", "fold_", "cheek_", "head_"].any(func(q): return k.begins_with(q)): continue
+				out46.append(k)
+			var fb = f.get_shader_parameter("flesh_body")
+			for i in 4: if fb == null or not is_equal_approx(fb[i], float(says.call(b, from_body[i]))): out46.append(from_body[i])
+			if not is_equal_approx(float(says.call(f, "flesh_spec")), float(says.call(b, "cl_spec_own"))): out46.append("cl_spec_own")
+			return out46
+		for sp in ["lutjanus_kasmira_nemo", "caranx_melampygus_nemo", "amphiprion_ocellaris_nemo"]:
+			var ms: Array = M46.load_species(sp).get("meshes", []); if ms.size() < 4: ok46 = false; continue
+			var b: ShaderMaterial = null; var f: ShaderMaterial = null
+			for k in ms[3].get_surface_count():
+				var m: ShaderMaterial = ms[3].surface_get_material(k)
+				if m.get_shader_parameter("fan_on") != null: f = m
+				elif m.get_shader_parameter("who_coat") != null: b = m
+			if b == null or f == null: ok46 = false; continue
+			seen46[sp] = open46.call(b, f); ok46 = ok46 and seen46[sp].is_empty(); pair46 = [b, f] if sp.begins_with("caranx") else pair46
+		var kept46: ShaderMaterial = pair46[1].duplicate() if pair46.size() == 2 else ShaderMaterial.new(); kept46.set_shader_parameter("flesh_body", Vector4(says.call(kept46, "cl_veil_bounce"), 0.0, 1.0, 0.0))
+		var new46: ShaderMaterial = pair46[1].duplicate() if pair46.size() == 2 else ShaderMaterial.new(); new46.set_shader_parameter("silver_diffuse", 0.6)
+		_add("S46", "the skin on a fin's foot takes the light as the body's does; planted: a foot with the fins' own light, and a light value nobody named, are caught", ok46 and pair46.size() == 2 and "cl_veil_bounce" in open46.call(pair46[0], kept46) and open46.call(pair46[0], new46) == ["silver_diffuse"], seen46)
 	# S45 (24 Dec): a fin is thin skin between solid rays. The map of a near fish's fins says where it is thin (alpha), and the sun behind comes through the skin at least three times
 	# as strongly as through a ray, a root or a black edge. Planted: the card it was (91 % solid all over, the root as bright as the skin), and an export that does not say.
 	if _want("S45"):

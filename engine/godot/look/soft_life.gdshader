@@ -35,6 +35,7 @@ uniform int movers = 0;
 
 instance uniform float shut = 0.0;    // 0 = open .. 1 = folded in
 instance uniform float tone = 0.0;    // -1 .. 1: each animal its own shade
+instance uniform vec4 dye = vec4(0.0);    // its colour (linear), a = the mean lightness of its own paint; a = 0: as painted. Light and dark stay, only the colour is new (tools/reef/kit/dye.py, the same rule)
 
 uniform float water_turn = 5.5;       // rad an arm's tip turns for each metre the water moved it
 uniform float turn_max = 1.05;        // rad: never more than this
@@ -121,6 +122,7 @@ void vertex() {
 void fragment() {
 	MIRROR_CLIP(wpos)
 	vec3 c = lin(COLOR.rgb);
+	if (dye.a > 0.0) c = min(dye.rgb * pow(dot(c, vec3(1.0 / 3.0)) / dye.a, 0.8), vec3(1.0));
 	if (fur.a > 0.003) {
 		float px = length(fwidth(at_rest.xz)) / fur_m, seen = 1.0 - smoothstep(0.40, 0.95, px), head = 0.42;      // 0.42: the share of the skin the heads cover
 		vec3 deep = c * vec3(0.60, 0.52, 0.38);
