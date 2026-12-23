@@ -1,5 +1,11 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (23 Dec 2026, seagrass): the shade check knows a material that works out its own shade
+- The nightly shade check (test_screen_ao_gate.gd G1) was red on the grass, which does not take the screen's shade: a leaf counts the leaves over each point, and with the screen's shade on top the inside of a bed was shaded twice and
+  went black. Such a material now says so in its code, AO = own_shade(<what it worked out>) (look/screen_ao.gdshaderinc), and the check takes that for an answer. Nothing changes in the picture.
+- The check no longer counts what stands in a comment, and a fixed number in own_shade is no answer (new planted faults: comment, fixed). run_cortao.sh asks whether the planted shader is named; before, a check that was red anyway passed as "caught".
+- Made against drawn, all 19 seagrass pieces with light on this main: green. The three losses of the night (forms and lean of LG_seagrass_m2_1_0_L0 and m2_2_2_L0, nothing drawn for kf_LG_seagrass_m2_0_1) went with #465 and #468.
+
 ## 0.6.0-dev (22 Dec 2026, key frame lead): the locked garden picture, built from the game's own corals, fish, grass, sand and girl
 - Gary 17:47Z "Ok" to the garden key frame in Godot, side by side with Blender. tools/keyframe_stage.gd (on tools/stage.gd): the picture's pack (camera, sun, 3,633 places)
   in the game's water and light, with game assets in the place of the picture's pieces (SWAP, GIRL, SAND, PLANTS). In no level; nothing in the lagoon changes by it.
