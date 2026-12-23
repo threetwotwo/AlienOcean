@@ -120,10 +120,11 @@ func _girl(h: Node3D, file: String, at: Transform3D) -> void:
 	var skin := Shader.new(); skin.code = code; var cast := Shader.new(); cast.code = code.replace("cull_back", "cull_front").replace("NORMAL * 0.009", "NORMAL * 0.001")
 	var glass := GDScript.new(); glass.source_code = FileAccess.get_file_as_string(file.get_base_dir().path_join("film.gd")); glass.reload()
 	var air := Shader.new(); air.code = glass.get_script_constant_map().CODE; var films := {}   # the dome fades out before it meets the bands; the bubbles are clear with a bright rim
-	for k in ["film", "film_b", "film_rim", "bubbles"]:
+	for k in ["film", "film_b", "film_rim", "bubbles", "cornea"]:
 		var m := ShaderMaterial.new(); m.shader = air; m.render_priority = 3; films[k] = m   # over the underwater view
 	films.film.set_shader_parameter("faded", 1.0); films.bubbles.set_shader_parameter("base", 0.10); films.bubbles.set_shader_parameter("edge", 0.95); films.bubbles.set_shader_parameter("power", 1.8)
 	films.film_rim.set_shader_parameter("base", 0.16); films.film_rim.set_shader_parameter("edge", 0.85); films.film_rim.set_shader_parameter("power", 1.6)   # the rounded edge of the glass
+	for v in [["faded", 1.0], ["spot", 0.0], ["base", 0.0], ["edge", 0.16], ["power", 4.0]]: films.cornea.set_shader_parameter(v[0], v[1])   # the clear dome over her iris
 	var caster := ShaderMaterial.new(); caster.shader = cast; var kinds := {}
 	for k in GIRL_KIND:
 		var m := ShaderMaterial.new(); m.shader = skin; kinds[k] = m; var v: Array = GIRL_KIND[k]
@@ -139,8 +140,12 @@ func _girl(h: Node3D, file: String, at: Transform3D) -> void:
 			var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]; var t := FileAccess.get_file_as_string(file.get_base_dir().path_join("lamp.txt")).split_floats(" ", false)
 			var lamp := OmniLight3D.new(); lamp.light_color = Color(1.0, 0.97, 0.93); lamp.light_specular = 0.0; lamp.omni_attenuation = 0.7; lamp.light_energy = t[0]; lamp.omni_range = t[3]
 			lamp.position = at * (v[0] + (v[1] - v[0]).cross(v[2] - v[0]).normalized() * t[1] + (v[2] - v[0]).normalized() * t[2]); h.add_child(lamp); continue
+		if String(p.name).begins_with("strands"):   # single hairs: a shader of their own, and they throw their own fine shadow
+			var hs := Shader.new(); hs.code = FileAccess.get_file_as_string(file.get_base_dir().path_join("girl_hair.gdshader")); var hm := ShaderMaterial.new(); hm.shader = hs
+			hm.set_shader_parameter("rough_v", 0.55); hm.set_shader_parameter("sheen_k", 0.0)
+			var hi := MeshInstance3D.new(); hi.mesh = mesh; hi.transform = at; hi.material_override = hm; h.add_child(hi); continue
 		var see_through: bool = String(p.name).begins_with("film") or p.name == "bubbles"
-		var mi := MeshInstance3D.new(); mi.mesh = mesh; mi.transform = at; mi.material_override = films[String(p.name).rstrip("01") if "rim" in p.name else p.name if films.has(p.name) else "film_b"] if see_through else kinds[p.kind]
+		var mi := MeshInstance3D.new(); mi.mesh = mesh; mi.transform = at; mi.material_override = films["cornea" if "cornea" in p.name else String(p.name).rstrip("01") if "rim" in p.name else p.name if films.has(p.name) else "film_b"] if see_through else kinds[p.kind]
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; h.add_child(mi)
 		if see_through or p.name == "catch": continue   # glass and the glint in her eye throw no shadow
 		# the far side of each closed piece casts her shadow, or the soft sun filter finds the lit skin itself and draws dots on it
@@ -181,7 +186,8 @@ func _build(h: Node3D) -> void:
 	for p in scene.pieces:
 		if own_plants and p.group == "grass": continue
 		if own_girl != "" and String(p.group).begins_with("girl"):
-			if p.piece == "girl_suit": _girl(h, own_girl, _at_place(p.places[0]))
+			if p.piece == "girl_suit": var her := Node3D.new(); h.add_child(her); _girl(her, own_girl, _at_place(p.places[0]))
+			# (she stays in Godot's own shadow map: she has casters of her own, and the movers' map, 3 cm a texel, draws dark specks on her carved hair)
 			continue
 		if skip.has(p.group) or skip.has(p.piece): continue
 		var file: String = pack.path_join(p.file); var steps: Array = levels.get(p.piece, []); var starts := []; var fit := 1.0; var swap: Variant = swaps.get(p.piece)
@@ -202,6 +208,7 @@ func _build(h: Node3D) -> void:
 				var mi := MeshInstance3D.new(); mi.mesh = q[0]; mi.transform = t * q[1]; mi.material_override = film if see_through else coat if coat else girl if String(p.group).begins_with("girl") else grown if swap != null else sand_mat if own_sand and p.group == "sand" else paint
 				if see_through or p.group in ["sand", "school"]: mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 				h.add_child(mi); n += 1
+				if COATS.has(p.group) or String(p.group).begins_with("girl"): SeaFloorMap.mark_mover(mi)   # as in the game: what swims is no roof over the reef's light, no stale print on the floor
 				if own_plants and (p.group == "sand" or String(p.group).begins_with("stone")): mi.set_meta("substrate", "soft"); mi.create_trimesh_collision()   # the picture grows some of its plants in the stone's sand pockets
 			tris += int(steps[l]) if not steps.is_empty() else int(p.triangles_file)
 	_sand(lift - 0.6)   # past the picture's own ground
