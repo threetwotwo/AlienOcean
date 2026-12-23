@@ -1,4 +1,4 @@
-// Soft life 0.4.0 (key frame thread, 22 Dec 2026; Gary: "Let's add soft bodies like anemone too"): the skin of anemones, leather coral and
+// Soft life 0.5.0 (key frame thread, 22 Dec 2026; Gary: "Let's add soft bodies like anemone too"): the skin of anemones, leather coral and
 // pulsing coral built by creatures/soft/soft_life.py, drawn by adapters/godot/soft_life.gd.
 // - shape: every arm is a round tube along a curve that keeps its length, given by two leans (at its foot and at its tip). The vertex carries
 //   the arm, not its place: the place is worked out here, so an arm bends and never stretches, and the light sees the bent skin.
@@ -10,7 +10,8 @@
 //   light that has gone through one arm lights the next in its own warm colour. Rock still shades it fully.
 //   The shade side gets what the sand and the rock round it throw back (look/reef_light.gdshaderinc), as every other skin in the reef does. Until 0.3.0 it
 //   took one even light from above whichever way it faced, so a foot or the under side of a cap went near black.
-// - fur: a cap set with thousands of polyps a millimetre wide carries them on its skin: round heads near, their mean colour once they are too small to see.
+// - fur: a cap set with thousands of polyps a millimetre wide carries them on its skin: round heads near, then the tufts they stand in, then their mean colour.
+//   The light hardly reaches down between them, so the skin there is darker and warmer; and a fur of small round heads has no gloss of its own, near or far.
 // Mesh: CUSTOM0 = the arm's root xyz and how far along it (0..1); CUSTOM1 = foot lean xz, tip lean xz (rad from upright); CUSTOM2 = the arm's
 // length (0 = the body, which does not bend), its phase, the skin's offset x z round the arm; on the body CUSTOM1 = the colour of its polyps' heads, how furred it is; UV = the arm's rank, the slope of its skin;
 // UV2 = the lean of the hand it belongs to; COLOR = paint (sRGB), a = how open it is to the light.
@@ -46,6 +47,7 @@ uniform float lod_size = 1.0;         // how much thicker the next level's arms 
 uniform float through_k = 1.0;        // light let through
 uniform float shade_k = 0.55;         // how thick an arm's shadow is against the arm: the rest of the light goes through
 uniform float fur_m = 0.0062;         // m from one polyp of a furred cap to the next (Sarcophyton)
+uniform float tuft = 3.4;             // how many polyps wide one of its tufts is
 uniform float wall_min = 0.35;        // what is left of the light on the body where nothing is open: the kinds whose own shade is worked out in the mesh (soft_life.py openness) take less
 uniform float wet = 0.35;             // the soft sheen of slime
 uniform float caustic_strength : hint_range(0.0, 3.0) = 1.0;
@@ -119,15 +121,26 @@ void fragment() {
 	MIRROR_CLIP(wpos)
 	vec3 c = lin(COLOR.rgb);
 	if (fur.a > 0.003) {
-		float px = length(fwidth(at_rest.xz)) / fur_m, seen = 1.0 - smoothstep(0.30, 0.75, px), head = 0.42;      // 0.42: the share of the skin the heads cover
+		float px = length(fwidth(at_rest.xz)) / fur_m, seen = 1.0 - smoothstep(0.40, 0.95, px), head = 0.42;      // 0.42: the share of the skin the heads cover
+		vec3 deep = c * vec3(0.60, 0.52, 0.38);
 		if (seen > 0.0) {
 			vec3 q = nearest_polyp(at_rest.xz / fur_m); float h = 1.0 - smoothstep(0.40 - 0.5 * px, 0.46 + 0.5 * px, q.z); head = mix(head, h, seen);
 			NORMAL = normalize(NORMAL + (VIEW_MATRIX * MODEL_MATRIX * vec4(q.x, 0.0, q.y, 0.0)).xyz / length(MODEL_MATRIX[1].xyz) * (1.5 * h * seen * fur.a));      // each head is round
 		}
-		c = mix(c, mix(c * 0.80, lin(fur.rgb), head), fur.a);
+		c = mix(c, mix(deep, lin(fur.rgb), head), fur.a);
+		// polyps lean together in tufts a finger wide: seen long after the single heads are gone. A cap is mostly looked at along its skin, where one point of the
+		// picture reaches far across it but not wide, so three places along that reach are averaged instead of giving up
+		vec2 dx = dFdx(at_rest.xz) / (fur_m * tuft), dy = dFdy(at_rest.xz) / (fur_m * tuft); vec2 lng = dot(dx, dx) > dot(dy, dy) ? dx : dy; float lm = length(lng), wide = abs(dx.x * dy.y - dx.y * dy.x) / max(lm, 1e-5);
+		float far = 1.0 - smoothstep(0.35, 0.90, max(wide, lm / 3.0));
+		if (far > 0.0) {
+			vec3 q = vec3(0.0);
+			for (int i = -1; i < 2; i++) { vec3 o = nearest_polyp(at_rest.xz / (fur_m * tuft) + 7.3 + lng * float(i) / 3.0); q += vec3(o.xy, smoothstep(0.18, 0.66, o.z)) / 3.0; }
+			c *= 1.0 - 0.40 * (q.z - 0.45) * far * fur.a;
+			NORMAL = normalize(NORMAL + (VIEW_MATRIX * MODEL_MATRIX * vec4(q.x, 0.0, q.y, 0.0)).xyz / length(MODEL_MATRIX[1].xyz) * (0.38 * far * fur.a));
+		}
 	}
 	c *= 1.0 + tone * vec3(0.14, 0.06, -0.04);
-	ALBEDO = c; ROUGHNESS = 0.42; SPECULAR = wet * open_;
+	ALBEDO = c; ROUGHNESS = mix(0.42, 0.9, fur.a); SPECULAR = wet * open_ * (1.0 - 0.95 * fur.a);
 	AO = own_shade(mix(along < 0.0 ? wall_min : 0.35, 1.0, open_)); AO_LIGHT_AFFECT = 0.0;
 	float z = max(water_y - wpos.y, 0.0);
 	vec3 nw = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz); float up = 0.5 + 0.5 * nw.y;

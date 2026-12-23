@@ -4217,23 +4217,23 @@
   },
   {
    "path": "engine/godot/assets/life/soft/leather_toadstool/soft.glb",
-   "md5": "1c02c654b5d10fd7bcdacf66ede226c9",
-   "bytes": 1854472,
-   "store": "project files assets/life/soft/leather_toadstool/soft_v3_dec23/",
+   "md5": "4a9a58d95684b05a8d8740b1d4d1e706",
+   "bytes": 2168424,
+   "store": "project files assets/life/soft/leather_toadstool/soft_v5_dec23/",
    "built_by": "creatures/soft/soft_life.py"
   },
   {
    "path": "engine/godot/assets/life/soft/leather_toadstool/soft_LOD1.glb",
-   "md5": "e6eb1563ef7a2d133663132dcb6a8744",
-   "bytes": 101644,
-   "store": "project files assets/life/soft/leather_toadstool/soft_v3_dec23/",
+   "md5": "9ec4bfb58cd968eb120459754f26ba05",
+   "bytes": 454936,
+   "store": "project files assets/life/soft/leather_toadstool/soft_v5_dec23/",
    "built_by": "creatures/soft/soft_life.py"
   },
   {
    "path": "engine/godot/assets/life/soft/leather_toadstool/soft_LOD2.glb",
-   "md5": "f192a28d3483e3cbc6cfa1d223b40d2a",
-   "bytes": 19700,
-   "store": "project files assets/life/soft/leather_toadstool/soft_v3_dec23/",
+   "md5": "b6009a97dae06c5bf0e3f0d4a4be28f1",
+   "bytes": 31860,
+   "store": "project files assets/life/soft/leather_toadstool/soft_v5_dec23/",
    "built_by": "creatures/soft/soft_life.py"
   },
   {

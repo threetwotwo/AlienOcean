@@ -11,6 +11,13 @@ day the milestone was reached.
 - The same places in the level (rows soft_v119/grow_r2.json); library lib_garden7, cells v119.
 - Supersedes: store reef/cells_lagoon_v8_v117, reef/lib_garden6.tar.
 
+## The leather coral keeps its fur and its folds from afar (23 Dec, key frame thread)
+- Both judges of the Godot garden: the leather toadstools read as "smooth, blank plastic dishes". Causes: past 2 m the middle level had no polyps at all; the fur on its skin faded to one flat cream; the skin kept the wet sheen of an anemone; and the edge was as thin as a plate's.
+- creatures/soft/soft_life.py 0.5.0: a fleshy edge 10 mm thick that closes round, folds along it, 1,976 fine polyps near (936 before) and 481 in the middle level (none before). A polyp ends in one point now, which pays for them. Triangles 27,856 / 5,841 / 480.
+- look/soft_life.gdshader 0.5.0: the skin between the polyps is darker and warmer, the fur's tufts stay visible out to about 8 m also along the skin, and fur has no gloss. adapters/godot/soft_life.gd: near level to 3.6 m, middle to 8 m (2 and 7 before). The other soft bodies are unchanged.
+- The cap's colour in the test water moved by -1, +3, +10 (Lab), which puts it on the Blender garden's in the garden light by reckoning; the garden thread draws the proof.
+- test_soft_life 0.4.0 measures the round edge, the folds and the number of polyps: 116 pass. Supersedes the leather files soft_v3_dec23 (kept; new ones in soft_v5_dec23).
+
 ## The garden key frame: 6 m of water, the snapper's own eye (23 Dec, key frame thread)
 - Blind judges missed the water's surface overhead: at 9 m it is seen through 20 m of water. At 6 m the game's own rippled surface shows; the reef's crest stays half a metre under it. world_dress/garden_keyframe.json depth 9 -> 6.
 - tools/keyframe_fish.py: the maker's newest snapper in the picture's poses (36 pieces), each eye with the frame its dome is drawn from; tools/keyframe_stage.gd gives those eyes the dome and its mirrored light, as in a school.
