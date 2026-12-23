@@ -33,8 +33,19 @@ func _clock(pause: float, secs: float) -> Array:
 	var so := ms.duplicate(); so.sort()
 	return [sum / ms.size(), so[int(ms.size() * 0.95)], cpu / ms.size(), ms.size()]
 
+## The garden's sand reads its noise from a bake, as the game's sand does (GameRoot._bake_sand); the stage alone hashes it for every fragment, and the garden
+## would be charged for what no level pays (AO_SAND_BAKE=0 = the stage's way).
+func _sand_from_bake() -> void:
+	if _env("AO_SAND_BAKE") == "0" or not ground is ShaderMaterial: return
+	var gs := SandBake.grounds(root, ground.shader); var lies := func(m) -> bool: return m.material_override in gs or range(m.get_surface_override_material_count()).any(func(q): return m.get_surface_override_material(q) in gs)
+	var floors := root.find_children("*", "MeshInstance3D", true, false).filter(func(m): return m.mesh != null and lies.call(m) and maxf(m.get_aabb().size.x, m.get_aabb().size.z) < 80.0)
+	if floors.is_empty(): print("GARDEN no sand to bake"); return
+	var b := SandBake.new(); await b.bake(root, SandBake.island_rect(floors))
+	for m in gs: b.apply(m)
+	print("GARDEN sand baked: %d materials, %.0f x %.0f m" % [gs.size(), b.box.z, b.box.w])
+
 func _shoot(s: Array) -> void:
-	if _all.is_empty(): _light = _light_shadows()
+	if _all.is_empty(): _light = _light_shadows(); await _sand_from_bake()
 	_lighter(false)      # built with both, timed as it is
 	await super(s)
 	var rows := []; var vp := root.get_viewport_rid(); RenderingServer.viewport_set_measure_render_time(vp, true); var secs := float(_env("SECS", "4"))
