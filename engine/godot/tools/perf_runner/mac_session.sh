@@ -20,13 +20,15 @@ OUT=${1:?where the results go}; shift; mkdir -p "$OUT"; OUT="$(cd "$OUT" && pwd)
 P="$PWD"; bad=""; W=${WINDOWED:-0}; GARDEN=${GARDEN:-}
 [ -n "$GARDEN" ] && GARDEN="$(cd "$GARDEN" && pwd)"
 ST=res://tools/perf_runner/stations_mac_session.json
-if [ "$W" = 1 ]; then export PROFILES=960x540; T=(--settle 0.2 --measure 0.2 --toggle-measure 0.2); SWIM=0.1; SHORT=0.05; O1=(--only start,garden_close); O3=garden_close; TG=shadow_copy_light,schools; else T=(--settle 8 --measure 4 --toggle-measure 2); SWIM=3; SHORT=2; O1=(); O3=start,keyframe_view,garden_close
+if [ "$W" = 1 ]; then export PROFILES=960x540; T=(--settle 0.2 --measure 0.2 --toggle-measure 0.2); SWIM=0.1; SHORT=0.05; O1=(--only start,garden_close); O3=garden_close; NP=2; R5=1; TG=shadow_copy_light,schools; else T=(--settle 8 --measure 4 --toggle-measure 2); SWIM=3; SHORT=2; O1=(); O3=keyframe_view,garden_close; NP=18; R5=2
   TG=shadows,reef_light,god_rays,cortao,bloom,taa,sea,grass,schools,lagoon_reef,lagoon_dress,reef_fine_pick,sand_levels,shadow_copy_light,sun_2split; fi
 note() { [ "$(uname)" = Darwin ] || return 0; { date -u +%H:%M:%SZ; pmset -g therm; pmset -g batt; uptime; ps -Aceo pcpu,comm -r | head -6; } >> "$OUT/machine.txt" 2>&1; }
 
 speed() { AO_PRESET=quality OUT="$D" bash tools/perf_runner/run_perf.sh --stations $ST --no-toggles --scales 0.21,0.5 ${O1[@]+"${O1[@]}"} "${T[@]}"; }
 swim() { OUT="$D" bash tools/perf_runner/run_free_swim.sh quality $SWIM $([ "$W" = 1 ] && echo --windowed --warmup-s 1); [ -f "$D/quality/free_swim.json" ]; }
 parts() { AO_PRESET=quality OUT="$D" bash tools/perf_runner/run_perf.sh --stations $ST --only $O3 --ab-rounds 2 "${T[@]}" --toggles $TG; }
+# cause (after the first session, 23 Dec): every heavy part hidden in turn, coarser mesh levels, and the game's own steps paused
+cause() { AO_PRESET=quality OUT="$D" bash tools/perf_runner/run_perf.sh --stations $ST --only $O3 --ab-rounds $R5 "${T[@]}" --details 2,4 --part-times $NP --toggles game_steps; }
 passes() { AO_PRESET=quality OUT="$D" DRIVER=vulkan bash tools/perf_runner/run_perf.sh --stations $ST --no-toggles --only start,keyframe_view,garden_close,open_ocean_level "${T[@]}"; }
 garden() {
   [ -n "$GARDEN" ] && [ -f "$GARDEN/pack/scene.json" ] || { echo "no garden files"; return 1; }
@@ -54,13 +56,13 @@ if [ "${DRY:-0}" != 1 ]; then
   if [ -s "$OUT/launch.txt" ]; then echo "Godot opens: $(cat "$OUT/launch.txt")"
   else echo; echo "STOPPED: Godot did not open or did not fill the screen, so nothing was measured. Nothing more to do; tell Claude \"it stopped\"."; tail -3 "$OUT/launch.log"; exit 3; fi
 fi
-steps=("$@"); [ ${#steps[@]} -gt 0 ] || steps=(speed swim parts passes garden picture fast)
-n=0; for s in "${steps[@]}"; do
-  n=$((n+1)); D="$OUT/$s"; echo; echo "== $n of ${#steps[@]}: $s  $(date +%H:%M)"
+todo=("$@"); [ ${#todo[@]} -gt 0 ] || todo=(speed swim parts passes garden picture fast)
+n=0; for s in "${todo[@]}"; do
+  n=$((n+1)); D="$OUT/$s"; echo; echo "== $n of ${#todo[@]}: $s  $(date +%H:%M)"
   [ "${DRY:-0}" = 1 ] && { declare -f "$s"; continue; }
   [ -f "$D/DONE" ] && { echo "   already done"; continue; }
   mkdir -p "$D"; note
-  if "$s" > "$D/step.log" 2>&1; then touch "$D/DONE"; grep -h "^PERF \|^SCALE\|^TOGGLE\|^FREE_SWIM\|^GARDEN" "$D/step.log" "$D"/*/godot.log 2>/dev/null | sort -u | cut -c1-150
+  if "$s" > "$D/step.log" 2>&1; then touch "$D/DONE"; grep -h "^PERF \|^SCALE\|^TOGGLE\|^PART\|^FREE_SWIM\|^GARDEN" "$D/step.log" "$D"/*/godot.log 2>/dev/null | sort -u | cut -c1-150
   else echo "   $s did not finish: $(tail -1 "$D/step.log" | cut -c1-160)"; bad="$bad $s"; fi
   [ "$W" = 1 ] || sleep 15      # the chip cools a little, so one step does not slow the next
 done
