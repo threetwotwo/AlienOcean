@@ -93,10 +93,12 @@ MAT_X = {'fins': {'alien_ocean': dict(backlight=dict(share=FIN_BACKLIGHT, rgb=[r
          # per face, shaded 4-128 on a texture that is one colour there (export r14 front). The lining is lit by ambient light only.
          'interior': {'alien_ocean': dict(lighting=dict(direct=False, specular=0.0,
                                                         rule='inside the head: ambient light only (no lamps, no reflections), occlusion map kept'))}}
+_OWN = json.load(open(os.path.join(OUT, 'coat_stats.json'))).get('own')
 if LK:    # the style rides in the materials' extras, so an engine draws the candidate's own light model (school shader) from the asset itself
-    for _mn in ('body', 'fins'):    # (the far LODs' materials take it where they are made, below; the eyes after their own extras)
+    for _mn in ('body', 'fins', 'interior'):    # (the far LODs' materials take it where they are made, below; the eyes after their own extras)
         MAT_X.setdefault(_mn, {}).setdefault('alien_ocean', {})['style'] = LK['name']
-        if C.get('ao_coat'): MAT_X[_mn]['alien_ocean']['coat'] = C['ao_coat']      # 'pigment': no mirror (ao_style.own_colours)
+        if C.get('ao_coat') and _mn != 'interior': MAT_X[_mn]['alien_ocean']['coat'] = C['ao_coat']      # 'pigment': no mirror (ao_style.own_colours)
+        if _OWN and _mn != 'interior': MAT_X[_mn]['alien_ocean']['own'] = _OWN      # what gives every fish its own coat (coat/skin.py own_range, engine fish/individual.gd)
         if C.get('ao_fins') and _mn.startswith('fins'): MAT_X[_mn]['alien_ocean']['coat'] = C['ao_fins']      # a silver fish's coloured fins are pigment too
 
 def mesh_obj(name, verts, faces, uvs, mat, smooth=True, normals=None):
@@ -284,6 +286,9 @@ fin_obs = {}
 FOOT_TURN = 0.4      # DEFAULT, ESTIMATE: a side fin's facing leaves the body's own over this share of its rays
 
 
+RAY_BARE = 0.7         # DEFAULT: how much of a rod's own roundness the skin over a side fin's ray leaves in its shading (1 to 1 with the web's facing at 1)
+
+
 def foot_normals(k, fv, f):
     """a side fin grows out of the flank: at its root it faces the way the skin there does and turns to its own facing over FOOT_TURN of its
     rays. Shaded as a flat card from its first row, the light changed in one line along the root: a leaf glued on (23 Dec). A fin on the midline
@@ -295,6 +300,9 @@ def foot_normals(k, fv, f):
         for a, b, c in ((q[0], q[i], q[i + 1]) for i in range(1, len(q) - 1)):
             m = np.cross(fv[b] - fv[a], fv[c] - fv[a]); n[[a, b, c]] += m
     unit = lambda v: v / np.maximum(np.linalg.norm(v, axis=-1, keepdims=True), 1e-12); n = unit(n); n[~np.any(n, axis=1)] = (0, 0, 1.0 if k.endswith('_L') else -1.0)
+    n1 = f.get('cols', 0) * f.get('rows', 0)
+    if 0 < n1 < len(fv):      # a ray lies IN the fin's skin (near_fins.py): what shows of it is the skin drawn over it, so its light turns less than a bare rod's
+        w_ = n[:n1][cKDTree(fv[:n1]).query(fv[n1:])[1]]; n[n1:] = unit(RAY_BARE * n[n1:] + np.where((n[n1:] * w_).sum(-1, keepdims=True) > -0.15, 1.0, -1.0) * w_)
     skin = np.array(sorted({v for q, t in zip(C['faces'], C['ftag']) if t == 'body' for v in q})); _, i = cKDTree(V[skin]).query(fv, k=6)
     t = np.zeros(len(fv)); t[:len(f['T'])] = f['T']; t[len(f['T']):] = 1.0; w = np.clip(1 - t / FOOT_TURN, 0, 1); w = (w * w * (3 - 2 * w))[:, None]
     return unit(n * (1 - w) + unit(Z['VN'][skin][i].mean(1)) * w)
@@ -322,15 +330,17 @@ for k, f in FINS_M.items():
 EYE_INFO = json.load(open(os.path.join(OUT, 'eye_look.json')))
 eye_m = pbr('eye', image('eye_base', 'eye_base.png'), image('eye_normal', 'eye_normal.png', True), image('eye_orm', 'eye_orm.png', True))
 cor_m = pbr('cornea', image('cornea_base', 'cornea_base.png'), image('cornea_normal', 'cornea_normal.png', True), image('cornea_orm', 'cornea_orm.png', True), blend=True)
-def eye_shells(key, tag=''):
+def eye_shells(key, tag='', parts=('iris', 'cornea')):
     obs = []
     for e in C['eyes']:
-        for part, mat in (('iris', eye_m), ('cornea', cor_m)):
+        for part, mat in zip(parts, (eye_m, cor_m)):
             m = e[key][part]
             obs.append(mesh_obj(f"eye_{part}_{'L' if e['side'] > 0 else 'R'}{tag}", m['V'], m['F'], [[m['UV'][i] for i in f] for f in m['F']], mat, normals=m['N']))
     for ob in obs: colour0(ob, np.ones(len(ob.data.vertices)))
     return obs
 eye_obs = eye_shells('shells')
+DOME = (LK or {}).get('eye', {}).get('dome') if 'dome' in C['eyes'][0]['shells'] else None; dome_obs = eye_shells('shells', '_near', ('dome',)) if DOME else []     # the near level's eye: the cornea's own form, opaque
+for ob in dome_obs: ob.hide_render = True
 IRIS_OVER = 1.04                                 # DEFAULT: the far LODs' flat eye disc reaches this far under the rim (x eye radius), no gap at a glancing view
 def lathe(c, n, prof, seg, name, mat, uv_r):
     """a shell of revolution round the eye's axis: prof = [(radius, height over the rim plane)] from the outer edge in; a
@@ -353,6 +363,9 @@ MAT_X['eye'] = {'alien_ocean': dict(eye=dict(layer='iris', shine=EYE_INFO.get('s
                                                     'the highlight is the lamps\' own); the pupil a dielectric with the lens\'s glow; hue drift and glints are not in the maps'))}
 MAT_X['cornea'] = {'alien_ocean': dict(eye=dict(layer='cornea', glow=EYE_INFO.get('glow'), limbus=EYE_INFO.get('limbus'), ior=1.376, ior_medium=1.333,
                                                   rule='clear (alpha 0) but for one soft faint glow (the fallback where no lamp stands at its mirror point) and the shade at the rim; it mirrors no lamp'))}
+if DOME:     # what the engine's eye needs (fish/creature_school.gdshader eye_dome): the axis of the +z (glTF -z) side's eye, how far the dome stands, how it curves
+    _el = next(e for e in C['eyes'] if e['side'] > 0); MAT_X['eye']['alien_ocean']['eye']['dome'] = dict(axis_gltf=[float(v) for v in np.asarray(_el['n']) * [1, 1, -1]], rise=DOME[0], curve_deg=DOME[1],
+        catch=list(LK['eye']['catch'][1:]), rim_uv=1.0 / 1.03, rule='the iris is seen through this dome; the highlight is drawn where light and viewer put it, never in the map')
 if LK:    # the eyes too (round 2): an engine draws the style's eye (nemo: a wet cornea's catch light)
     for _mn in ('eye', 'cornea'): MAT_X[_mn]['alien_ocean']['style'] = LK['name']
 
@@ -391,8 +404,8 @@ for e in C['eyes']:
     d_ = lathe(e['c'], e['n'], [(IRIS_OVER * e['r'], 0.0), (0, 0.0)], 16, 'eye_disc_' + sd, body_m, IRIS_OVER * e['r'])
     for p in d_.data.polygons: p.flip()
     colour0(d_, np.ones(len(d_.data.vertices))); d_.hide_render = True; eye_discs.append(d_)
-for ob in eye_obs + eye_discs:   # a rigid shell: the skin weights at the eye centre, for every shell vertex (eyes ride with the skin round them)
-    e = C['eyes'][0 if ob.name.endswith('L') == (C['eyes'][0]['side'] > 0) else 1]
+for ob in eye_obs + dome_obs + eye_discs:   # a rigid shell: the skin weights at the eye centre, for every shell vertex (eyes ride with the skin round them)
+    e = C['eyes'][0 if ob.name.removesuffix('_near').endswith('L') == (C['eyes'][0]['side'] > 0) else 1]
     g = {n: np.full(len(ob.data.vertices), float(w[0])) for n, w in spine_groups(np.array([e['c'][0]])).items()}
     rigging.bind_groups(ob, rig, g)
 
@@ -574,6 +587,7 @@ for m_ in (far_b, far_f):
 # each GLB's own texture (fish_LOD1_fish_far_base.png, fish_LOD2_...), so an engine loader that wants one texture set loads these files
 _tx = dict(textures=dict(base=FL.FILES[0], normal=FL.FILES[1], orm=FL.FILES[2], rule='far LODs share these files beside the GLB'))
 MAT_X['fins_far'] = {'alien_ocean': dict(MAT_X['fins']['alien_ocean'], **_tx)}; MAT_X['body_far'] = {'alien_ocean': dict(_tx)}
+if LK and _OWN: MAT_X['body_far']['alien_ocean']['own'] = {k: v for k, v in _OWN.items() if k != 'uv_BL'}      # (its map is laid out another way: it is not bent)
 if LK and C.get('ao_coat'): MAT_X['body_far']['alien_ocean']['coat'] = C['ao_coat']
 if LK: MAT_X['body_far']['alien_ocean']['style'] = LK['name']     # the far body is drawn in the candidate's style too (engine: no shader paint over its coat)
 _bn = lambda n: (n[0], -n[2], n[1])   # a direction, record -> Blender axes (B without the scale)
@@ -663,8 +677,29 @@ _teeth = []
 for _t0 in tooth_obs:
     _t1 = _t0.copy(); _t1.data = _t0.data.copy(); scn.collection.objects.link(_t1); _t1.name = 'teeth_near'; _teeth.append(_t1)
     for _v, _p in zip(_t1.data.vertices, NR['teeth']): _v.co = B(_p)
-NEAR_OBS = [near_ob, rig] + list(fin_obs.values()) + [o for o in eye_obs if not (LK and LK.get('eye') and 'cornea' in o.name)] + organ_obs + _teeth; _np = os.path.join(OUT, 'fish_near.glb')
-_exp(_np, NEAR_OBS); finish(_np, -1); NEAR = dict(NR['stats'], tris_all=tris_of(NEAR_OBS), map_px=_ns, kb=round(os.path.getsize(_np) / 1024), build_s=round(_t_mod.time() - _t, 1)); near_ob.hide_render = True
+# ... and fins of its own (cage/near_fins.py): rods for rays, a slack web, spines that stand clear; bound and coloured as the card they are laid out on
+from creature_maker.cage import near_fins as NEARF
+_nfo = []
+for k, f in NEARF.build(C).items():
+    _card = C['fins'][k]; _o = mesh_obj('finnear_' + k, f['V'], f['F'], [[f['UV'][i] for i in q] for q in f['F']], fin_m, normals=foot_normals(k, f['V'], f)); _nfo.append(_o)
+    colour0(_o, f['S'] @ (1 - 0.85 * np.array(_card['T'])), *([f['S'] @ np.asarray(a_, float) for a_ in sway_of(C, k)] if _card.get('median') else ()))
+    rigging.bind_groups(_o, rig, {n_: f['S'] @ np.asarray(w_, float) for n_, w_ in RIG.fin_groups(C, k).items()})
+NEAR_OBS = [near_ob, rig] + _nfo + (dome_obs or eye_obs) + organ_obs + _teeth; _np = os.path.join(OUT, 'fish_near.glb')
+
+# ... its fins read the same atlas at the close level's own density (the school's copy is 200-400 px for all the fins together: at half a metre every ray was a smear, 23 Dec)
+_swap = []
+if LK:
+    _fn = ao_style.fin_size(C, _FRn, dict(LK, fin_px_per_m=NEAR_PX_M))
+    for _f, _g in zip(FIN_FILES, ('fin_near_base.png', 'fin_near_normal.png', 'fin_near_orm.png')):
+        ao_style.resample(os.path.join(OUT, _f.replace('_ao', '')), (_fn, _fn), _fv, os.path.join(OUT, _g))
+        _im = image(_g[:-4], _g, _g != 'fin_near_base.png')
+        for _nd in fin_m.node_tree.nodes:
+            if _nd.type == 'TEX_IMAGE' and _nd.image and os.path.basename(_nd.image.filepath) == _f: _swap.append((_nd, _nd.image)); _nd.image = _im
+    if len(_swap) != len(FIN_FILES): raise SystemExit(f'near fins: {len(_swap)} of {len(FIN_FILES)} maps found in the fin material')
+_exp(_np, NEAR_OBS); finish(_np, -1)
+for _nd, _im in _swap: _nd.image = _im
+NEAR = dict(NR['stats'], tris_all=tris_of(NEAR_OBS), map_px=_ns, fin_px=_fn if LK else 0, kb=round(os.path.getsize(_np) / 1024), build_s=round(_t_mod.time() - _t, 1)); near_ob.hide_render = True
+for _o in _nfo: _o.hide_render = True
 for _o in _teeth: _o.hide_render = True
 SW['extras']['lod_chain'] = dict(levels=CHAIN, reach0_m=round(REACH0, 3), area_m2=round(A0, 5),
     rule='Unreal-era intake rule (tools/optimise/creature_meter.py K2): level 0 is needed inside reach0 (2 px edges at 1920 px, 90 deg); each level 4 x fewer triangles from twice the distance; from_m = first distance to draw that level')

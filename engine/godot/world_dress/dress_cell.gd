@@ -29,7 +29,7 @@ var _cam_ground := {}        # cam name -> [sand y under at, sand y under look] 
 ## the bake's UVs) and draws in look/rock_surface.gdshader (its vertex paint + baked form normal and AO + near grain); every other
 ## piece keeps the seabed material.
 const ROCK := "res://look/rock_surface.gdshader"
-const COAT := "T_%s_BC2.png"   # a grown rock's coat map (tools/reef_rock finish_head.py): final colour, nothing is laid on it here. The number is the coat's own: a new coat is a new file beside the last, the rock keeps its name, shape and corals
+const SKIN := "3"   # a grown rock's skin (tools/reef_rock): its maps T_<piece>_{BC,N,ORM}3.png; BC is the final colour, nothing is laid on it here. The number is the skin's own: a new skin is a new set of files beside the old, the piece and what grows on it stay
 const DETAIL := {   # kf_family_v7: per kind the near detail tiles (a = tops / the coral's own, b = walls), tile m, tile mean, amount
 	"rock": ["Rock_Reef_Turf", 0.30, 0.432, "Rock_Reef_Crust", 0.30, 0.462, 0.9],
 	"rock_grown": ["Rock_Grown", 0.60, 0.500, "Rock_Grown_Wall", 0.60, 0.500, 1.2],   # tools/reef_rock/skin_tile.py, for rocks that bring their own coat: calm where the sun grazes, soft hollows in the shade
@@ -196,22 +196,21 @@ func _baked_material(p: String) -> ShaderMaterial:
 	_baked[p] = null
 	var bd := _bake_dir(p)
 	# a style bake folder may hold only the re-painted GLB (same UVs as the default bake): its maps then come from the default bake
-	var md := bd if bd != "" and FileAccess.file_exists(bd.path_join("T_%s_N.png" % p)) else baked_dir
-	if bd == "" or not FileAccess.file_exists(md.path_join("T_%s_N.png" % p)) \
-			or not FileAccess.file_exists(md.path_join("T_%s_ORM.png" % p)) \
+	var grown := bd != "" and FileAccess.file_exists(bd.path_join("T_%s_BC%s.png" % [p, SKIN])); var no := SKIN if grown else ""
+	var md := bd if bd != "" and FileAccess.file_exists(bd.path_join("T_%s_N%s.png" % [p, no])) else baked_dir
+	if bd == "" or not FileAccess.file_exists(md.path_join("T_%s_N%s.png" % [p, no])) \
+			or not FileAccess.file_exists(md.path_join("T_%s_ORM%s.png" % [p, no])) \
 			or not FileAccess.file_exists(bd.path_join(p + ".glb")): return null
 	var key := "rock" if _kind(p) == "rock" else ""   # the one kind rule (kit SB_ heads and grown v8 heads; was SB_Bommie only: v8 bakes never drew, 19 Dec)
 	for k in DETAIL:
 		if not k.begins_with("rock") and k in p: key = k
 	if key == "": return null
-	var coat := md.path_join(COAT % p)   # a grown rock (tools/reef_rock) brings its coat as a map: a zone's edge is then as sharp as the map, not as the mesh's corners are far apart
-	var grown := FileAccess.file_exists(coat)
 	var m := _detail_material("rock_grown" if grown and key == "rock" else key)
 	# albedo = the piece's COLOR_0 (kf_paint, one colour source); the bake adds the form normal and the packed AO/roughness (11 Dec)
-	m.set_shader_parameter("bake_n", _image_tex(md.path_join("T_%s_N.png" % p), true))
-	m.set_shader_parameter("bake_orm", _image_tex(md.path_join("T_%s_ORM.png" % p)))
+	m.set_shader_parameter("bake_n", _image_tex(md.path_join("T_%s_N%s.png" % [p, no]), true))
+	m.set_shader_parameter("bake_orm", _image_tex(md.path_join("T_%s_ORM%s.png" % [p, no])))
 	if grown:
-		m.set_shader_parameter("bake_bc", _image_tex(coat)); m.set_shader_parameter("use_bake_bc", 1.0)
+		m.set_shader_parameter("bake_bc", _image_tex(md.path_join("T_%s_BC%s.png" % [p, SKIN]))); m.set_shader_parameter("use_bake_bc", 1.0)
 		if key == "rock": m.set_shader_parameter("bump_k", 1.4); m.set_shader_parameter("grain_shade_k", 1.0); m.set_shader_parameter("grain_px", Vector2(90, 200))   # its features are twice the old tiles' size: they read from about 1.5 m
 	_baked[p] = m
 	return m
@@ -253,8 +252,7 @@ func _notification(what: int) -> void:
 
 ## Builds every item (unseated: y from the manifest). Call seat() once the floor collision is in the physics space.
 func build() -> void:
-	if manifest.has("sun"): SunMap.set_level(manifest.sun, anchor_xform, self)   # where the sun lands here (adapters/godot/sun_map.gd)
-	if manifest.has("water"): WorldRoot.set_level_water(manifest.water, self)   # its depth, colour and finish (adapters/godot/world_root.gd LEVEL_WATER)
+	WorldRoot.set_light(manifest, anchor_xform, self)   # where the sun lands here, the water's depth, colour and finish (its "sun", "water" and "light")
 	var opts := OS.get_environment("AO_DRESS_OPT").split(",", false)   # optional item groups ("opt" in the manifest), off unless named: trial levers wait for a blind pairwise win before they draw by default
 	for it in manifest.get("items", []):
 		if it.has("opt") and not (String(it.opt) in opts): continue

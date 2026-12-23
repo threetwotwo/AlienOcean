@@ -1,0 +1,190 @@
+"""living skin: the last step of a coat, the same for every species. A grown coat says WHICH colour lies where; a flat patch of it still reads
+as paint (Gary 23 Dec: "coat work is still very weak"). On a real fish, and on Nestaeric's, one patch of one pigment is never one colour:
+  seat   the pigment sits in the scales, so a mark's border steps from scale to scale instead of cutting across them
+  tone   colour cells lie densest on the back and thinnest low on the flank: every patch is deeper above, lighter and warmer below, and its
+         hue drifts slowly along the body (structure, not speckle: nothing here is finer than FIELD_SL)
+  scale  each scale has a dark pocket and a pale free edge, and is not quite its neighbour's colour
+  mark   a mark is purest along its middle, and the skin just beside it deeper (each colour cell clears its neighbours: what grew the marks),
+         so stripes glow instead of lying on the fish like tape
+(Pigment in the face's folds is the near level's own: cage/near.py fold.)
+Everything is a shift in CIE Lab, scaled by the colour it lies on (black stays black, white stays clean), with zero mean over a patch.
+Numbers are the style's (ao_style.py PROFILES skin); a style without them leaves the coat as it is."""
+import numpy as np
+
+FIELD_SL = 0.16      # DEFAULT: the drift's wavelength / 2 pi, share of the body length: two or three slow turns along a flank
+MARK_SL = 0.011      # DEFAULT: how far a mark and the skin beside it feel each other
+_M = np.array([[0.4124564, 0.3575761, 0.1804375], [0.2126729, 0.7151522, 0.0721750], [0.0193339, 0.1191920, 0.9503041]])
+_WP = np.array([0.95047, 1.0, 1.08883])
+
+
+def to_lab(c):
+    X = np.asarray(c, float) @ _M.T / _WP; f = np.where(X > 0.008856, np.cbrt(np.maximum(X, 0)), 7.787 * X + 16 / 116)
+    return np.stack([116 * f[:, 1] - 16, 500 * (f[:, 0] - f[:, 1]), 200 * (f[:, 1] - f[:, 2])], -1)
+
+
+def to_rgb(L):
+    fy = (L[:, 0] + 16) / 116; f = np.stack([fy + L[:, 1] / 500, fy, fy - L[:, 2] / 200], -1)
+    X = np.where(f ** 3 > 0.008856, f ** 3, (f - 16 / 116) / 7.787) * _WP
+    return np.clip(X @ np.linalg.inv(_M).T, 0, 1)
+
+
+def smooth(a, b, v):
+    t = np.clip((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t)
+
+
+def field(P, seed=0, sl=FIELD_SL):
+    """a slow, smooth drift over the skin (-1..1): a few plane waves of nearby wavelengths, read at the skin's own points, both flanks alike in
+    kind but not mirrored."""
+    r = np.random.default_rng(1009 + seed); s = np.zeros(len(P))
+    for _ in range(7):
+        d = r.normal(size=3) * (1.0, 1.3, 0.6); d /= np.linalg.norm(d); s += np.sin(P @ d / (sl * r.uniform(0.7, 1.4)) + r.uniform(0, 6.283))
+    return np.clip(s / 3.2, -1, 1)
+
+
+def seat(P, SID, w, share):
+    """where each point of the skin reads the marks: `share` of the way toward the middle of the scale it lies on, so a mark's border turns
+    round the scales' free edges in small scallops, with its rims, and stays one clean line. (A mean per scale, laid over the drawn mark,
+    showed both: a ghost chain of scales, 23 Dec.) w: how much of the skin here is scaled. -> index of the point to read, per point"""
+    from scipy.spatial import cKDTree
+    ids, inv = np.unique(SID + 0.1 * (P[:, 2] < 0), return_inverse=True); n = np.maximum(np.bincount(inv), 1)
+    mid = np.stack([np.bincount(inv, P[:, k]) / n for k in range(3)], -1)[inv]
+    k = np.where(w > 0.02)[0]; at = np.arange(len(P)); at[k] = cKDTree(P).query(P[k] + (mid[k] - P[k]) * (share * w[k])[:, None], workers=-1)[1]
+    return at
+
+
+def crisp(core, width):
+    """a mark's border drawn in to `width` of its own soft edge (a photo's blur is the lens's, not the fish's)."""
+    c = np.clip(core, 0, 1); return np.maximum(smooth(0.5 - width / 2, 0.5 + width / 2, c), 0) if width < 1 else c
+
+
+def living(col, P, hs, K, cover=None, ground=None):
+    """tone + mark on a finished coat (linear RGB at the skin's points). hs: section height (-1 belly .. 1 back); cover: how much of a mark lies at
+    each point, over the coat `ground`."""
+    L = to_lab(col); C = np.hypot(L[:, 1], L[:, 2]); h = np.arctan2(L[:, 2], L[:, 1])
+    k = np.clip(L[:, 0] / 50, 0, 1) * np.clip((104 - L[:, 0]) / 30, 0, 1); kc = smooth(6, 22, C)    # (black stays black, white clean; a grey has no hue to turn)
+    up = smooth(-0.55, 0.95, hs) - 0.5; f0, f1 = field(P, 0), field(P, 1)
+    L[:, 0] += k * (-2 * K['back'] * up + K['drift'] * f0)
+    turn = np.clip(1.5 * np.cos(h - np.radians(30)), -1, 1)      # toward the light: a gold turns lemon, a blue turns cyan; on the back a gold goes orange
+    turn = np.where((h > np.radians(40)) & (h < np.radians(115)), 0.25 * turn, turn)      # (a gold takes little before it reads green or red)
+    cold = np.cos(h - np.radians(30)) < 0; turn = np.where(cold & (up > 0), 0.0, turn)      # (a blue on the back is a deep blue, no violet: the trevally's spangles and tail turned purple)
+    C = C * (1 + K['chroma'] * (0.5 * f1 + up) * kc); h = h + np.radians(K['hue']) * (0.6 * np.where(cold, np.minimum(f1, 0.2), f1) - 1.2 * up * turn) * kc
+    if cover is not None and cover.any():
+        from .grown import lowpass
+        a = np.clip(cover, 0, 1); q = np.clip(lowpass(P, a, MARK_SL), 0, 1); own = np.sign(L[:, 0] - to_lab(ground)[:, 0]) * np.minimum(1, np.abs(L[:, 0] - to_lab(ground)[:, 0]) / 8)
+        L[:, 0] += np.clip(L[:, 0] / 50, 0, 1) * a * own * K['core'] * (2 * smooth(0.35, 0.95, q) - 1); L[:, 0] -= k * (1 - a) * K['halo'] * smooth(0.02, 0.45, q); C = C * (1 + 0.2 * (1 - a) * smooth(0.02, 0.45, q) * kc)
+    L[:, 1], L[:, 2] = C * np.cos(h), C * np.sin(h)
+    return to_rgb(L)
+
+
+# ---------------------------------------------------------------- the layers under and in the pigment
+# Gary 23 Dec, on the first round: "still a bit one dimensional. Real fish skin has layers, and also upon closer inspection has multitude of colors,
+# revealing vein work and something like bruising ... Mucus". From below: flesh and its blood, vessels, the pigment cells over them (denser here, thinner
+# there), the reflecting plates in the scales, and a wet film on top (the film is the engine's: creature_school.gdshader mucus).
+# Read off close photos of living fish (iNaturalist: snapper, bluefin trevally, silver seabream, coral grouper): the snout and lips are rosy and see-through,
+# the cheek and cover are a patchwork of cream, rose, rust and slate, a scale is seldom its neighbour's hue.
+FLUSH = np.array([0.0, 13.0, 3.0])          # ESTIMATE, CIE Lab shift: blood near the surface
+BRUISE = np.array([[-7.0, 11.0, -10.0], [-3.0, -8.0, 9.0], [-5.0, -4.0, -11.0], [2.0, 10.0, 6.0]])      # ESTIMATE: plum, olive, slate, rust: what shows where pigment lies thin
+VEIN = np.array([-9.0, 3.0, -9.0])          # ESTIMATE: a vessel under skin reads blue-violet (red is scattered back less from depth)
+PLATE = np.array([[1.0, 8.0, -4.0], [1.0, -8.0, 3.0], [0.0, -3.0, -8.0], [1.0, 3.0, 8.0]])        # ESTIMATE: a scale's plates reflect rose, green, blue or gold
+
+
+def rough_field(P, seed, sl):
+    """a field of soft-edged patches (0..1) with wandering outlines: the slow drift read at points pushed about by two finer drifts."""
+    w = np.stack([field(P, seed + 11 + k, 0.45 * sl) for k in range(3)], -1); return smooth(-0.1, 0.75, field(P + 0.9 * sl * w, seed, sl))
+
+
+def thin(P, hs, feet, eye, gill, nose=0.0):
+    """how thin the skin lies over the flesh (0..1): lips and snout, round the eye, the cheek and cover, the throat and belly, the feet of the fins."""
+    x = P[:, 0]; head = 1 - smooth(gill - 0.02, gill + 0.1, x); lips = 1 - smooth(0.02, 0.45 * eye[0] + 0.03, x - nose)
+    de = np.hypot(x - eye[0], P[:, 1] - eye[1]) / eye[2]; ring = np.exp(-((de - 1.25) / 0.45) ** 2)
+    from scipy.spatial import cKDTree
+    foot = np.exp(-(cKDTree(feet).query(P, workers=-1)[0] / 0.028) ** 2) if len(feet) else 0.0
+    return np.clip(0.18 + 0.42 * head + 0.25 * (1 - smooth(-0.75, -0.1, hs)) + 0.4 * lips + 0.3 * ring + 0.5 * foot, 0, 1), np.clip(0.8 * lips + 0.5 * ring + 0.7 * foot, 0, 1)
+
+
+MUSCLE = np.array([-4.5, 9.0, 3.0]); SEPTUM = np.array([5.0, -3.5, 1.5])      # Lab, the red of the flesh and the pale sheet between two blocks of it
+
+
+def flesh(P, hs, eye, gill, end, nose=0.0, blocks=24):
+    """the muscle map: what lies right under the skin (ported from the muscle layer, 21 Nov 2026: jaw adductor on the cheek, muscle blocks on the trunk).
+    -> (red, septum), 0..1. Trunk: one block of muscle per vertebra (blocks: 24 behind the head in a perch-like fish), folded to a W on its side: the great cone
+    points forward along the middle, the upper and lower arms turn forward again at the back and the belly; a strip of red muscle runs along the middle."""
+    x = P[:, 0]; a = np.abs(np.clip(hs, -1, 1)); trunk = smooth(gill, gill + 0.05, x) * (1 - smooth(end - 0.06, end, x))
+    lean = np.where(a < 0.55, a, 1.1 - a)      # how far back the sheet lies at this height, in arms' lengths
+    step = (end - gill) / blocks; ph = (x - gill - 1.6 * step * lean / 0.55 + 0.12 * step * field(P, 71, 0.05)) / step; d = np.abs(np.mod(ph, 1) - 0.5) * 2      # 1 on the sheet
+    sept = trunk * smooth(0.72, 0.98, d) * (1 - 0.5 * smooth(0.8, 1.0, a)); red = trunk * (0.35 + 0.65 * np.exp(-((hs - 0.02) / 0.16) ** 2)) * (1 - smooth(0.6, 1.0, d))
+    # the cheek: the jaw muscle fans from the edge of the cheek plate behind and under the eye down to the corner of the mouth
+    foot = np.array([nose + 0.55 * (eye[0] - nose), eye[1] - 1.5 * eye[2]]); q = P[:, :2] - foot; r = np.hypot(q[:, 0], q[:, 1]); R = np.hypot(0.62 * (gill - foot[0]), eye[2]); t = np.arctan2(q[:, 1], q[:, 0])
+    fan = smooth(0.0, 0.35, r / R) * (1 - smooth(0.8, 1.1, r / R)) * smooth(-0.75, -0.35, t) * (1 - smooth(0.35, 0.75, t)) * smooth(1.2, 1.7, np.hypot(P[:, 0] - eye[0], P[:, 1] - eye[1]) / eye[2])
+    fibre = 0.5 + 0.5 * np.sin(t * 46 + 1.5 * field(P, 73, 0.03)); return np.clip(red + fan * (0.6 + 0.4 * fibre), 0, 1), np.clip(sept + 0.45 * fan * smooth(0.75, 1.0, 1 - fibre), 0, 1)
+
+
+def vessels(P, PX, roots, res, seed=5, n=9000, cap=0.05):
+    """the vessels under the skin, grown: every patch of skin is fed from the nearest great vessel (roots: the gill opening, the eye, the feet of the fins)
+    along the cheapest way through uneven tissue, and a vessel is as wide as what it feeds. P: the skin's points, PX: their (column, row) on the map.
+    -> cover (0..1) per map texel (res, res)"""
+    from scipy.sparse import coo_matrix
+    from scipy.sparse.csgraph import dijkstra
+    from scipy.spatial import cKDTree
+    from PIL import Image, ImageDraw
+    r = np.random.default_rng(seed); k = r.choice(len(P), min(4 * n, len(P)), replace=False); Q = P[k]
+    # points no closer than an even spread's spacing (dart throwing on a grid of that size), so no two vessels run side by side
+    cell = np.sqrt(0.55 / n); _, one = np.unique(np.floor(Q / cell).astype(int), axis=0, return_index=True); k = k[one]; Q = P[k]; U = PX[k].astype(float)
+    d, j = cKDTree(Q).query(Q, k=9); i = np.repeat(np.arange(len(Q)), 8); j = j[:, 1:].ravel(); d = d[:, 1:].ravel()
+    ok = np.linalg.norm(U[i] - U[j], axis=1) < 12 * np.median(np.linalg.norm(U[i] - U[j], axis=1)); i, j, d = i[ok], j[ok], d[ok]      # (no vessel jumps from one chart to another)
+    w = (d ** 1.7) * np.exp(1.1 * r.normal(size=len(Q))[i] * 0.6 + 0.5 * field(Q, 77, 0.03)[i]); G = coo_matrix((w, (i, j)), (len(Q),) * 2).tocsr()
+    s = np.unique(cKDTree(Q).query(np.asarray(roots))[1]); D, pre, src = dijkstra(G, directed=False, indices=s, return_predecessors=True, min_only=True)
+    load = np.isfinite(D).astype(float)
+    for v in np.argsort(-np.where(np.isfinite(D), D, -1)):
+        if pre[v] >= 0: load[pre[v]] += load[v]
+    im = Image.new('L', (res, res)); dr = ImageDraw.Draw(im); mm = np.median(np.linalg.norm(U[i] - U[j], axis=1) / np.maximum(np.linalg.norm(Q[i] - Q[j], axis=1), 1e-9))     # texels a body length
+    for v in np.argsort(load):
+        p = pre[v]
+        if p < 0 or load[v] < 7: continue
+        g = pre[p] if pre[p] >= 0 else p; a, b, c = (U[v] + U[p]) / 2, U[p], (U[p] + U[g]) / 2; t = np.linspace(0, 1, 7)[:, None]; B = (1 - t) ** 2 * a + 2 * t * (1 - t) * b + t * t * c      # (a smooth bend at every joint)
+        wd = mm * 0.0011 * (load[v] / 40) ** 0.38; dr.line([tuple(q) for q in B], fill=int(np.clip(90 + 60 * np.log10(load[v] / 7), 60, 255)), width=max(int(round(wd)), 1), joint='curve')
+    from scipy.ndimage import gaussian_filter
+    return np.clip(gaussian_filter(np.asarray(im, np.float32) / 255, 0.0006 * mm + 0.5) * 1.25, 0, 1)
+
+
+def layers(col, P, hs, K, T, blood, vein=None, SID=None, w=None, h=None, meat=None):
+    """the finished coat with what lies under it and in it. T: how thin the skin is, blood: how near the blood lies (thin); vein: vessels' cover; SID, w, h:
+    the scale at each point, how much of the skin is scaled there, the scale's height (0 in its pocket .. 1 at its free edge); meat: the muscle map (flesh)."""
+    L = to_lab(col); k = np.clip(L[:, 0] / 45, 0.12, 1); C = np.hypot(L[:, 1], L[:, 2]); q = k * (1 - 0.45 * smooth(25, 75, C))        # (a dense, pure pigment hides more of what is under it)
+    add = (blood * (0.45 + 0.55 * smooth(12, 40, C)))[:, None] * FLUSH * K['blood']      # (on silver or olive, with no pigment of its own to blend into, a full flush was a red nose: trevally)
+    for i, b in enumerate(BRUISE): add = add + (rough_field(P, 31 + 7 * i, 0.021 + 0.006 * i) * (0.25 + 1.1 * T))[:, None] * b * K['bruise']
+    add = add - np.average(BRUISE, axis=0) * 0.33 * K['bruise'] * (0.25 + 1.1 * T)[:, None]      # (the patches trade colour among themselves: the coat's own mean stays)
+    if vein is not None: add = add + (vein * (0.15 + 0.85 * T))[:, None] * VEIN * K['vein']
+    if meat is not None: add = add + ((meat[0] * (0.3 + 0.7 * T))[:, None] * MUSCLE + (meat[1] * (0.3 + 0.7 * T))[:, None] * SEPTUM) * K['flesh']
+    if SID is not None:
+        r = np.mod(np.sin(SID * 37.719 + 4.37) * 24634.63, 1.0); g = 0.5 * r + 0.5 * (0.5 + 0.5 * field(P, 91, 0.018)); n = np.minimum((np.clip(g, 0, 0.9999) * 1.6 - 0.3).clip(0, 0.9999) * 4, 3.9999).astype(int)     # neighbours lean the same way
+        a = np.mod(np.sin(SID * 12.9898 + 1.7) * 43758.5453, 1.0) * 0.8 + 0.2; edge = 1.0 if h is None else 0.45 + 0.9 * np.clip(h, 0, 1)
+        add = add + (PLATE[n] - PLATE.mean(0)) * (a * edge * w)[:, None] * K['plate']
+        if h is not None: add = add + ((0.55 - np.clip(h, 0, 1)) * w)[:, None] * np.array([-5.0, 5.0, -5.0]) * K['plate']      # the pocket is deep and plum, the free edge warm
+    add = add + (field(P, 123, 0.0045) * (0.3 + 0.7 * T))[:, None] * np.array([1.6, 1.2, -1.2]) * K['bruise']      # clusters of pigment cells, a few to a scale
+    q = q * (1 - 0.4 * smooth(80, 93, L[:, 0]) * (1 - smooth(8, 22, C)))        # (white skin tints readily: at full strength a belly was a rainbow)
+    q = q * (0.55 + 0.45 * smooth(6, 30, C))        # (a silver or olive coat has no pigment to hide a tint in: the same flush made its snout crimson)
+    L = L + add * q[:, None]; L[:, 0] = np.clip(L[:, 0], 0, 99); return to_rgb(L)
+
+
+OWN_HALF_MAX = 0.02      # DEFAULT (body lengths)
+
+def half_width(P, on):
+    """half the width of a mark (body lengths): how deep its middle lies inside it. The deep tenth of its points stands for the middle; a blotch is held to
+    OWN_HALF_MAX, its edge moves no further than a stripe's."""
+    from scipy.spatial import cKDTree
+    d, _ = cKDTree(P[~on]).query(P[on][::max(1, int(on.sum()) // 5000)]); return float(min(np.percentile(d, 90), OWN_HALF_MAX))
+
+def own_range(col, P, uv, G, nb, xend):
+    """what an engine needs to give every fish of a species its own coat from this one map (engine fish/individual.gd): the ground's and the main mark's colour
+    (linear; the mark that covers most skin, the ground right round it), so a pixel says by its own colour how much of a mark it is, and how far the map runs a
+    body length along and up the flank, so a coat can be bent by a share of the body. No marks: no pair, the fish vary in their ground alone."""
+    side = np.abs(P[:, 2]) > np.percentile(np.abs(P[:, 2]), 60); A = np.c_[P[side, 0], P[side, 1], np.sign(P[side, 2]), np.ones(side.sum())]
+    X = np.linalg.lstsq(A, uv[side], rcond=None)[0]; out = dict(uv_BL=[round(float(X[0, 0] * xend), 4), round(float(X[1, 1] * xend), 4)])
+    g = max(G, key=lambda q: float((q['core'][:nb] > 0.9).mean()), default=None) if G else None
+    if g is None: return out
+    on = g['core'][:nb] > 0.9; off = np.max([np.maximum(q['core'][:nb], 0 if q['ring'] is None else q['ring'][:nb]) for q in G], axis=0) < 0.03
+    if on.sum() < 50: return out
+    lo, hi = np.percentile(P[on, 1], [5, 95]); lo, hi = lo - 0.02 * xend, hi + 0.02 * xend; off &= (P[:, 1] > lo) & (P[:, 1] < hi)       # (the belly under the marks is not their ground)
+    if off.sum() < 50: return out
+    return dict(out, ground=[round(float(v), 5) for v in np.median(col[off], 0)], mark=[round(float(v), 5) for v in np.median(col[on], 0)], mark_share=round(float(on.mean()), 4), mark_half_BL=round(half_width(P / xend, on), 5))

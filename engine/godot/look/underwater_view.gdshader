@@ -24,6 +24,28 @@ uniform float god_k = 1.0;      // Unreal GodK: 1 = the god rays, 0 = off (World
 uniform float eye_wave = 0.0;  // the wave's height over the still level at the eye (m, WorldRoot.set_eye_wave): under or not by the wave, not the still level
 uniform float god_frame = 0.0;  // the frame count mod 8 when TAA averages the jitter, else 0 (WorldRoot)
 
+// THE FILM CAMERA'S LENS (WorldRoot.LENS_MM, 0 in play): a point at z metres is a disc |1/focus - 1/z| x opening wide, as an angle.
+// 24 looks into that disc, turned from pixel to pixel; a look counts only if what it finds is itself spread that far, so a sharp thing in front
+// never bleeds into the soft reef behind it, and what is in focus keeps its outline.
+uniform float lens_open = 0.0;     // m, how wide the opening is
+uniform float lens_focus = 0.6;    // m
+float lens_z(vec2 uv, mat4 inv_p) { vec4 v = inv_p * vec4(uv * 2.0 - 1.0, max(textureLod(depth_tex, uv, 0.0).r, 1e-7), 1.0); return -v.z / v.w; }
+float lens_r(float z, float p11, float high) { return 0.25 * lens_open * abs(1.0 / lens_focus - 1.0 / z) * p11 * high; }   // pixels, half the disc
+// Every look carries the light that has crossed its own stretch of water (T = exp(-c x its way)), so an outline against far water holds no
+// bright rim: rgb of what comes back = that light, gone = the mean T, which says how much of the water's own glow the disc looks through.
+vec3 lens_light(vec2 uv, vec2 px, mat4 inv_p, float p11, float high, float turn, vec3 c, float longest, out vec3 gone) {
+	vec3 sum = vec3(0.0); gone = vec3(0.0); float n = 0.0; float z = lens_z(uv, inv_p); float r = lens_r(z, p11, high);
+	for (int i = 0; i < 25; i++) {
+		float d = i == 0 ? 0.0 : sqrt((float(i) - 0.5) / 24.0) * r; if (i > 0 && r < 0.4) break;
+		float a = turn + float(i) * 2.39996; vec2 at = uv + vec2(cos(a), sin(a)) * d * px;
+		float raw = textureLod(depth_tex, at, 0.0).r; float zt = lens_z(at, inv_p); float rt = lens_r(zt, p11, high);
+		float w = i == 0 ? 1.0 : smoothstep(d - 1.0, d, zt > z ? min(rt, r) : rt);
+		vec4 v = inv_p * vec4(at * 2.0 - 1.0, max(raw, 1e-7), 1.0); vec3 T = raw <= 1e-7 ? vec3(0.0) : exp(-c * min(length(v.xyz / v.w), longest));
+		sum += textureLod(screen_tex, at, 0.0).rgb * T * w; gone += T * w; n += w;
+	}
+	gone /= n; return sum / n;
+}
+
 void vertex() { POSITION = vec4(VERTEX.xy * 2.0, 1.0, 1.0); }
 
 void fragment() {
@@ -116,17 +138,26 @@ void fragment() {
 			glow = w_glow(d, z0, L) * w_silt_glow(L);
 			if (kd > 0.0) glow = mix(glow, w_deep_o(d, z0, L, ocean), kd);
 		}
+		vec3 shade = vec3(1.0);
 		if (depth > 1e-7 && dot(abs(water_shade_tint - vec3(1.0)), vec3(1.0)) > 1e-4) {
 			// v8 lever (brief: "coloured blue-violet shadows, sand lilac in shade"): what the eye sees in shade, darker than the lit sand
 			// at the floor, takes the shade tint before the water path is laid over it (r1 tinted the water's fill: under the water
 			// path and the grade it did not move the shade's hue, a* -17.7 -> -17.6 at 3x)
 			float ls = dot(scene, vec3(0.2126, 0.7152, 0.0722)) / max(dot(w_floor_nits() * water_exposure, vec3(0.2126, 0.7152, 0.0722)), 1e-6);
-			scene *= mix(vec3(1.0), water_shade_tint, 1.0 - smoothstep(0.25, 0.75, ls));
+			shade = mix(vec3(1.0), water_shade_tint, 1.0 - smoothstep(0.25, 0.75, ls)); scene *= shade;
+		}
+		vec3 crossed = scene * exp(-c * L);      // what is left of the scene's light at the eye
+		if (lens_open > 0.0 && (depth > 1e-7 || !(has_floor && fd > 0.0))) {   // (a ray that ends on the assumed sand past the drawn floor stays as it is)
+			vec3 own = depth > 1e-7 ? exp(-c * L) : vec3(0.0); vec3 gone;
+			vec3 seen = lens_light(SCREEN_UV, 1.0 / VIEWPORT_SIZE, INV_PROJECTION_MATRIX, abs(PROJECTION_MATRIX[1][1]), VIEWPORT_SIZE.y,
+					6.2832 * fract(52.9829 * fract(dot(FRAGCOORD.xy + 5.588 * god_frame, vec2(0.06711, 0.00584)))), c, max_path, gone);
+			glow *= (1.0 - gone) / max(1.0 - own, vec3(1e-3));       // the water's own light grows as 1 - T along a way
+			crossed = seen * shade;
 		}
 		vec3 god = god_k > 0.5 ? god_rays_auto(cam, d, L, FRAGCOORD.xy, god_frame) : vec3(0.0);   // half size when GodRaysEffect runs
 		god = max(god, -GOD_GAP_GLOW * glow);   // god_rays 0.4.0: a gap only dims the water's own light that is there
 		if (god_k > 1.5) ALBEDO = vec3(0.5 + 0.25 * (god_half > 0.5 ? god_acc_half(FRAGCOORD.xy, L) : god_acc(cam, d, L, god_jitter(FRAGCOORD.xy, god_frame))));
-		else ALBEDO = max(scene * exp(-c * L) * w_silt_gain(L) + (glow + god) * water_exposure, vec3(0.0));
+		else ALBEDO = max(crossed * w_silt_gain(L) + (glow + god) * water_exposure, vec3(0.0));
 		float uw = w_unified_w(z0);
 		if (uw > 0.0 && god_k < 1.5) {
 			// the unified water test: the scene behind (black where no geometry: the water covers it all) + one water function

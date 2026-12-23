@@ -84,6 +84,8 @@ var cdir := PackedVector3Array()  # escape direction of the last startle
 const AGITATED := 0.45          # D9: the startle level of a fish the wave only agitates (bursting is > 0.5)
 var burst_hops := 2             # D9: hops of the wave that still burst (< 0: all, as school.py)
 var hop := PackedInt32Array()    # D9: wave hops from a direct startle (0 = startled by the actor itself)
+var nerve := PackedFloat64Array()     # x how near she may come before this fish minds (temperament, core/m36_individual: the bold under 1); 1 = the species
+var keen := PackedFloat64Array()      # x how strongly a calm diver draws it over; 1 = the species
 var calm := PackedFloat64Array()  # 1 calm .. 0 scared, eases back after a threat (personal space follows it)
 var turn_rate := PackedFloat64Array()
 var yaw_rate := PackedFloat64Array()   # signed rad/s about world up
@@ -122,7 +124,7 @@ func setup(params: Dictionary, n: int, seed_: int, body_m: float, origin_m: Vect
 	rng = Rng.new(seed_)
 	for a in [x, x_prev, e, cdir, _wall_pt, _wall_n]: a.resize(N)
 	for a in [v, L, v0i, phase, s, t_on, t_alert, calm, turn_rate, yaw_rate, _floor_y]: a.resize(N)
-	_swept.resize(N)
+	_swept.resize(N); nerve.resize(N); nerve.fill(1.0); keen.resize(N); keen.fill(1.0)
 	hop.resize(N); hop.fill(1000000)
 	burst_hops = int(params.get("burst_hops", 1))
 	nb.resize(N * int(p.k))
@@ -246,6 +248,15 @@ func _build_grid(cs: float) -> void:
 		var k := _key(x[i], inv)
 		if _grid.has(k): _grid[k].append(i)
 		else: _grid[k] = PackedInt32Array([i])
+	_shells.clear()
+
+var _shells := {}                 # this step: cell -> [the fish of ring 0, of ring 1, ..], filled as fish ask
+func _shell(kc: Vector3i, r: int) -> PackedInt32Array:
+	var out := PackedInt32Array()
+	for off: Vector3i in _ring(r):
+		var cell = _grid.get(kc + off)
+		if cell != null: out.append_array(cell)
+	return out
 
 # ---------------------------------------------------------------- one step
 ## env (all optional, metres): floor_height(x, z) -> float (-INF none), floor_below(x, y, z) -> float (the floor under that point;
@@ -263,11 +274,11 @@ func step(env: Dictionary = {}) -> void:
 		pre_breathe = rng.normal()
 	# all of this step's random numbers, in the reference's order
 	var far_j := PackedInt32Array(); far_j.resize(N * nf)
-	for q in N * nf: far_j[q] = rng.integer(N)
+	rng.fill_integers(far_j, N)
 	var cas_u := PackedFloat64Array(); cas_u.resize(N * kk)
-	for q in N * kk: cas_u[q] = rng.uniform()
+	rng.fill_uniforms(cas_u)
 	var noise := PackedVector3Array(); noise.resize(N)
-	for q in N: noise[q] = Vector3(rng.normal(), rng.normal(), rng.normal())
+	rng.fill_normals3(noise)
 	if br > 0.0:
 		var w0: float = TAU / p.breathe_T
 		var Q := 2.0
@@ -304,50 +315,63 @@ func step(env: Dictionary = {}) -> void:
 	var eps: float = p.eps
 	var wk := PackedFloat64Array(); wk.resize(kk)
 	var dk := PackedFloat64Array(); dk.resize(kk)
+	# is any fish's startle seen this step? (almost never: then no fish needs the cascade test)
+	var onset := false
+	for i in N:
+		var age0 := t - t_on[i]
+		if age0 >= LAT_S - dt * 0.5 and age0 < LAT_S + dt * 0.5: onset = true; break
+	var g_ali: float = p.g_ali
+	var al_ali: float = p.alert_ali
+	var al_far: float = p.alert_far
+	var g_far: float = p.g_far
+	var k_speed: float = p.k_speed
+	var d0_scared: float = p.d0_scared_k
+	var need_nearest: bool = p.no_overlap and not pairs_on
+	var far2 := INF if need_nearest else searchR * searchR * 1.0001      # (a hair wide: the exact test follows)
 	for i in N:
 		var xi := x[i]
 		var ei := e[i]
 		var al := clampf(1.0 - (t - maxf(t_on[i], t_alert[i])) / aT, 0.0, 1.0) if aT > 0.0 else 0.0
-		# k nearest visible (exact inside search_R), and the nearest of all directions (overlap guard)
+		# k nearest visible (exact inside search_R), and the close pairs of all directions (overlap guard)
 		var cnt := 0
 		var nd := INF
 		var nj := -1
 		var kc := _key(xi, inv)
+		var shells: Array = _shells.get_or_add(kc, [])      # fish of one cell share the lists of fish round it
+		var b := i * CLOSE_MAX
+		var c := 0
+		var lim2 := far2        # a fish farther than this (squared) can change nothing: search_R, then the k-th found
 		var r := 0
 		while r <= rmax:
-			for off in _ring(r):
-				var cell = _grid.get(kc + off)
-				if cell == null: continue
-				for j in cell:
-					if j == i: continue
-					var rv := x[j] - xi
-					var d := rv.length()
-					if d < nd:
-						nd = d; nj = j
-					if pairs_on and d < ovl2:   # wide: pairs that close up during the move; keep the nearest
-						var b := i * CLOSE_MAX
-						var c := close_n[i]
-						if c < CLOSE_MAX or d < close_d[b + CLOSE_MAX - 1]:
-							var q3 := c if c < CLOSE_MAX else CLOSE_MAX - 1
-							while q3 > 0 and close_d[b + q3 - 1] > d:
-								close_d[b + q3] = close_d[b + q3 - 1]; close_j[b + q3] = close_j[b + q3 - 1]; q3 -= 1
-							close_d[b + q3] = d; close_j[b + q3] = j
-							if c < CLOSE_MAX: close_n[i] = c + 1
-					if d > searchR: continue
-					if ei.dot(rv) < cosfov * d: continue      # blind cone behind
-					if cnt < kk:
-						var q := cnt
-						while q > 0 and dk[q - 1] > d:
-							dk[q] = dk[q - 1]; idx[q] = idx[q - 1]; q -= 1
-						dk[q] = d; idx[q] = j; cnt += 1
-					elif d < dk[kk - 1]:
-						var q2 := kk - 1
-						while q2 > 0 and dk[q2 - 1] > d:
-							dk[q2] = dk[q2 - 1]; idx[q2] = idx[q2 - 1]; q2 -= 1
-						dk[q2] = d; idx[q2] = j
+			if shells.size() <= r: shells.append(_shell(kc, r))
+			var near: PackedInt32Array = shells[r]
+			for j: int in near:
+				if xi.distance_squared_to(x[j]) > lim2 or j == i: continue
+				var rv := x[j] - xi
+				var d := rv.length()
+				if need_nearest and d < nd:
+					nd = d; nj = j
+				if pairs_on and d < ovl2:   # wide: pairs that close up during the move; keep the nearest
+					if c < CLOSE_MAX or d < close_d[b + CLOSE_MAX - 1]:
+						var q3 := c if c < CLOSE_MAX else CLOSE_MAX - 1
+						while q3 > 0 and close_d[b + q3 - 1] > d:
+							close_d[b + q3] = close_d[b + q3 - 1]; close_j[b + q3] = close_j[b + q3 - 1]; q3 -= 1
+						close_d[b + q3] = d; close_j[b + q3] = j
+						if c < CLOSE_MAX: c += 1
+				if d > searchR or (cnt == kk and d >= dk[kk - 1]): continue
+				if ei.dot(rv) < cosfov * d: continue      # blind cone behind
+				var q := cnt if cnt < kk else kk - 1
+				while q > 0 and dk[q - 1] > d:
+					dk[q] = dk[q - 1]; idx[q] = idx[q - 1]; q -= 1
+				dk[q] = d; idx[q] = j
+				if cnt < kk: cnt += 1
+				if cnt == kk and not need_nearest:
+					var lim := maxf(dk[kk - 1], ovl2)
+					lim2 = lim * lim * 1.0001
 			# ring r covers every fish nearer than r * cs: stop once the k-th found is inside that
 			if cnt == kk and dk[kk - 1] <= r * cs: break
 			r += 1
+		close_n[i] = c
 		nearest_j[i] = nj
 		nearest_d[i] = nd
 		# weights ~ size on the eye, (L/d)^2, normalised over the k
@@ -358,9 +382,9 @@ func step(env: Dictionary = {}) -> void:
 			wsum += wk[q]
 		wsum = maxf(wsum, 1e-9)
 		var Sv := Vector3.ZERO
-		var ali_gain: float = p.g_ali * (1.0 + p.alert_ali * al)
+		var ali_gain := g_ali * (1.0 + al_ali * al)
 		# personal space: scared fish pack closer (behaviour v3, D5); calm = 1 keeps the species' d0
-		var d0i := d0 * lerpf(p.d0_scared_k, 1.0, calm[i])
+		var d0i := d0 * lerpf(d0_scared, 1.0, calm[i])
 		for q in cnt:
 			var j := idx[q]
 			var d := dk[q]
@@ -387,34 +411,35 @@ func step(env: Dictionary = {}) -> void:
 				if j == i or fd <= 3.0 or ei.dot(fu) < cosfov: continue
 				var fw := 1.0 - exp(-(fd - 3.0) / 5.0)
 				acc += fu * fw
-			var gf: float = p.g_far * (1.0 + p.alert_far * al)
+			var gf := g_far * (1.0 + al_far * al)
 			Sv += acc * (gf * light / nf)
 		# Katz: along-heading part -> speed, sideways part -> turn
 		var par := Sv.dot(ei)
-		dvv[i] = p.k_speed * par
+		dvv[i] = k_speed * par
 		S[i] = Sv - ei * par
 		# startle cascade: a neighbour's startle ONSET seen after the latency (window centred on it, D1)
-		var hit_any := false
-		var hmin := 1000000
-		var away := Vector3.ZERO
-		var refr := (t - t_on[i]) > REFRACTORY
-		for q in cnt:
-			var j := idx[q]
-			var age := t - t_on[j]
-			if age < LAT_S - dt * 0.5 or age >= LAT_S + dt * 0.5: continue
-			var rank := 1
-			for q2 in cnt:
-				if wk[q2] > wk[q]: rank += 1
-			var pr: float = 1.0 / (1.0 + exp(-0.302 + 1.421 * log(maxf(dk[q], 0.3)) + 0.126 * rank)) * light * p.startle_k
-			if cas_u[i * kk + q] < pr:
-				hit_any = true
-				hmin = mini(hmin, hop[j])
-				away -= (x[j] - xi) / maxf(dk[q], 1e-9)
-		if hit_any and refr:
-			trig[i] = 1
-			hop_new[i] = mini(hmin + 1, 1000000)
-			by_cascade += 1
-			cdir[i] = away.normalized() if away.length() > 1e-9 else ei
+		if onset:
+			var hit_any := false
+			var hmin := 1000000
+			var away := Vector3.ZERO
+			var refr := (t - t_on[i]) > REFRACTORY
+			for q in cnt:
+				var j := idx[q]
+				var age := t - t_on[j]
+				if age < LAT_S - dt * 0.5 or age >= LAT_S + dt * 0.5: continue
+				var rank := 1
+				for q2 in cnt:
+					if wk[q2] > wk[q]: rank += 1
+				var pr: float = 1.0 / (1.0 + exp(-0.302 + 1.421 * log(maxf(dk[q], 0.3)) + 0.126 * rank)) * light * p.startle_k
+				if cas_u[i * kk + q] < pr:
+					hit_any = true
+					hmin = mini(hmin, hop[j])
+					away -= (x[j] - xi) / maxf(dk[q], 1e-9)
+			if hit_any and refr:
+				trig[i] = 1
+				hop_new[i] = mini(hmin + 1, 1000000)
+				by_cascade += 1
+				cdir[i] = away.normalized() if away.length() > 1e-9 else ei
 		for q in kk:
 			nb[i * kk + q] = idx[q] if q < cnt else -1
 
@@ -453,6 +478,34 @@ func step(env: Dictionary = {}) -> void:
 		lead_pt = path_at(s_now)
 		lead_tgt = path_at(s_now + lead_ahead)
 		p.home = lead_pt
+	# (read once: a Dictionary lookup a fish costs as much as the maths)
+	var depth_lo: float = p.depth_lo
+	var depth_hi: float = p.depth_hi
+	var surf_clear: float = p.surface_clear
+	var R_home: float = p.R_home
+	var k_turn: float = p.k_turn
+	var rock_clear: float = p.rock_clear
+	var rock_fade: float = p.rock_fade
+	var rock_push: float = p.rock_push
+	var rock_steer: float = p.rock_steer
+	var look_R: float = p.look_R
+	var calm_T: float = p.calm_T
+	var burst_v: float = p.burst_v
+	var vmin: float = p.vmin
+	var v0: float = p.v0
+	var tau_v: float = p.tau_v
+	var flee_tau: float = p.flee_tau
+	var wmax: float = p.wmax
+	var home: Vector3 = p.home
+	var band_fit: bool = p.get("band_fit", true)
+	var abs_depth: Array = p.get("abs_depth", [])
+	var burst_turn: float = deg_to_rad(p.burst_turn_deg)
+	var pmax: float = deg_to_rad(p.pitch_max_deg)
+	var sin_pmax := sin(pmax)
+	var watched := false      # is anyone silently observing? (else no fish needs the test)
+	for a in actors: watched = watched or a.get("kind", "") == "observer"
+	var s_fade := exp(-dt / 0.25)
+	var turn_noise: float = p.noise * (1.0 + 1.5 * (1.0 - light)) * sqrt(dt)
 	for i in N:
 		var xi := x[i]
 		var lk := 1.0      # D10: a leader's speed factor (1 for every other fish)
@@ -466,41 +519,41 @@ func step(env: Dictionary = {}) -> void:
 		var mg := 2.0      # BL: soft edge of the band
 		var fitted := false
 		if fy > -INF:
-			zlo = fy + p.depth_lo; zhi = fy + p.depth_hi
+			zlo = fy + depth_lo; zhi = fy + depth_hi
 			# A8 depth stacking: in water shallower than the band needs (the 2.4 m lagoon is ~4.7 trevally BL against
 			# 3 + 3 BL of clearance + 2 BL edges), the floor and surface clearances shrink in proportion so the band keeps
 			# 55 % of the column free, with edges a quarter of the band. Before, zlo > zhi turned both edges into one stiff
 			# spring that pressed every fish to a single height: one flat sheet (lead's G3 critics, 14 Dec).
 			var col := _surf_y - fy
-			var lo_c: float = p.depth_lo
-			var hi_c: float = p.surface_clear
-			if p.get("band_fit", true) and _surf_y < 1.0e8 and lo_c + hi_c > 0.45 * col and col > 0.0:
+			var lo_c: float = depth_lo
+			var hi_c: float = surf_clear
+			if band_fit and _surf_y < 1.0e8 and lo_c + hi_c > 0.45 * col and col > 0.0:
 				var k := 0.45 * col / (lo_c + hi_c)
 				zlo = fy + lo_c * k
 				zhi = minf(zhi, _surf_y - hi_c * k)
 				mg = clampf(0.25 * (zhi - zlo), 0.25, 2.0)
 				fitted = true
 		if not fitted:
-			zhi = minf(zhi, _surf_y - p.surface_clear)
-		if p.has("abs_depth"):     # golden traces: school.py's absolute band
-			zlo = p.abs_depth[0]; zhi = p.abs_depth[1]; mg = 2.0
+			zhi = minf(zhi, _surf_y - surf_clear)
+		if not abs_depth.is_empty():     # golden traces: school.py's absolute band
+			zlo = abs_depth[0]; zhi = abs_depth[1]; mg = 2.0
 		var up := maxf((zlo + mg - y) / mg, 0.0) - maxf((y - (zhi - mg)) / mg, 0.0)
 		Si.y += 1.5 * up - 0.8 * ei.y
 		# silent observation (Thalassa wildlife-ecosystem.js B): an observing girl draws the school onto a viewing ring and
 		# the home pull gives way (no tug-of-war)
 		var obs_attr := 0.0
-		for ai in actors.size():
+		for ai in (actors.size() if watched else 0):
 			var a: Dictionary = actors[ai]
 			if a.get("kind", "") == "observer":
 				var d_m: float = (origin + xi * bl).distance_to(a.pos)
 				var seen := Senses.react(_aw[ai * N + i]) if senses else 1.0
 				obs_attr = maxf(obs_attr, smoothstep(66.0, 26.0, d_m) * clampf(a.get("strength", 1.0), 0.0, 1.0) * seen)
 		# home tether
-		if p.R_home > 0.0 and obs_attr < 0.99:
-			var hv: Vector3 = p.home - xi
+		if R_home > 0.0 and obs_attr < 0.99:
+			var hv := home - xi
 			hv.y *= 0.3
 			var dh := Vector2(hv.x, hv.z).length()
-			var pull := hv.normalized() * clampf((dh - p.R_home) / p.R_home, 0.0, 3.0) * (1.0 - 0.92 * obs_attr)
+			var pull := hv.normalized() * clampf((dh - R_home) / R_home, 0.0, 3.0) * (1.0 - 0.92 * obs_attr)
 			Si += (pull - ei * pull.dot(ei)) * 0.9
 		# D10: an informed fish pursues the point ahead on the path, and eases its speed to keep lead_ahead from it
 		if i < lead_n:
@@ -523,13 +576,13 @@ func step(env: Dictionary = {}) -> void:
 			var nrm := _wall_n[i] if ov2.dot(_wall_n[i]) >= 0.0 or dist2 < 1e-6 else ov2 / dist2
 			if nrm == _wall_n[i]:
 				dist2 = maxf(ov2.dot(nrm), 0.0)    # the fish's own distance from the face (the cached point is ahead)
-			var push2: Vector3 = nrm * (exp(-maxf(dist2 - p.rock_clear, 0.0) / p.rock_fade) * p.rock_push)
+			var push2: Vector3 = nrm * (exp(-maxf(dist2 - rock_clear, 0.0) / rock_fade) * rock_push)
 			Si += push2 - ei * push2.dot(ei)
-			dvv[i] += p.k_speed * push2.dot(ei)      # D4: heading into rock slows the fish (Katz split, as for actors)
+			dvv[i] += k_speed * push2.dot(ei)      # D4: heading into rock slows the fish (Katz split, as for actors)
 			# and a fish heading into the face turns to swim along it (slides round the rock instead of piling on it)
 			var into := ei.dot(nrm)
 			if into < 0.0:
-				var steer: Vector3 = nrm * (-into * p.rock_steer * exp(-maxf(dist2 - p.rock_clear, 0.0) / p.look_R))
+				var steer: Vector3 = nrm * (-into * rock_steer * exp(-maxf(dist2 - rock_clear, 0.0) / look_R))
 				Si += steer - ei * steer.dot(ei)
 		# perceived actors (M08): the girl calmly (make way), a predator as school.py's (fountain + startle)
 		var direct := false
@@ -558,7 +611,7 @@ func step(env: Dictionary = {}) -> void:
 			var dp := pv.length()
 			var kind: String = a.get("kind", "player")
 			var is_pred: bool = kind == "predator"
-			var R: float = p.pred_R if is_pred else p.fid + a.get("radius", 0.0) / bl
+			var R: float = p.pred_R * nerve[i] if is_pred else p.fid * nerve[i] + a.get("radius", 0.0) / bl
 			# Thalassa v20.19 social behaviours (wildlife-ecosystem.js section 1 B and D), its accelerations in m/s2
 			# applied through the Katz split: sideways part / (v x k_turn) turns, along-heading part / bl changes speed
 			var acc_m := Vector3.ZERO
@@ -584,16 +637,16 @@ func step(env: Dictionary = {}) -> void:
 					acc_m.y = (a.pos.y + 0.35 - (origin.y + xi.y * bl)) * 0.28
 			elif not is_pred and p.curious > 0.0 and sp_m < p.calm_diver_v_m and t - maxf(t_on[i], t_alert[i]) > p.alert_T * 0.7:   # not while alarmed
 				# a calm diver: curious fish circle her at a respectful distance (ring 5 m, between 2.6 and 12.5 m)
-				if d_m > p.curious_r0_m and d_m < p.curious_r1_m:
+				if d_m > p.curious_r0_m * nerve[i] and d_m < p.curious_r1_m:
 					var hz2 := Vector3(off_m.x, 0.0, off_m.z)
 					var hl2 := maxf(hz2.length(), 1e-6)
 					var tang2 := Vector3(-hz2.z, 0.0, hz2.x) / hl2
-					acc_m = (tang2 * 1.05 + hz2 / hl2 * ((p.curious_ring_m - hl2) * 0.28)) * p.curious
-					acc_m.y = (a.pos.y + 0.25 - (origin.y + xi.y * bl)) * 0.25 * p.curious
+					acc_m = (tang2 * 1.05 + hz2 / hl2 * ((p.curious_ring_m * nerve[i] - hl2) * 0.28)) * p.curious * keen[i]
+					acc_m.y = (a.pos.y + 0.25 - (origin.y + xi.y * bl)) * 0.25 * p.curious * keen[i]
 			if acc_m != Vector3.ZERO:
 				var a_bl := acc_m * rf / bl
 				var apar := a_bl.dot(ei)
-				Si += (a_bl - ei * apar) / maxf(v[i] * p.k_turn, 0.3)
+				Si += (a_bl - ei * apar) / maxf(v[i] * k_turn, 0.3)
 				dvv[i] += apar
 			if kind == "observer": continue          # silent observation: no flight from her (Thalassa: no scatter)
 			if dp >= R: continue
@@ -614,7 +667,7 @@ func step(env: Dictionary = {}) -> void:
 			else:
 				# calm: part smoothly round her, more as she comes faster (time to contact); a startle only if she
 				# rushes in close, or touches
-				var urg := gain * (1.0 + closing / maxf(p.v0, 0.1))
+				var urg := gain * (1.0 + closing / maxf(v0, 0.1))
 				F = fv * (p.calm_push * urg * rf)
 				# startle by time to contact (behaviour v1/v4: look ahead by the closing speed, not a fixed radius)
 				var ttc := (dp - ra) / maxf(closing, 1e-6)
@@ -632,8 +685,8 @@ func step(env: Dictionary = {}) -> void:
 			# Katz split for the actor's push too: the sideways part turns, the along-heading part changes speed;
 			# and a fish swims away faster (an escape swim, not a C-start) the more urgent the threat (D6)
 			Si += F - ei * F.dot(ei)
-			dvv[i] += p.k_speed * F.dot(ei)
-			var fu: float = gain * (1.0 + closing / maxf(p.v0, 0.1)) * rf
+			dvv[i] += k_speed * F.dot(ei)
+			var fu: float = gain * (1.0 + closing / maxf(v0, 0.1)) * rf
 			flee_v = maxf(flee_v, minf(p.flee_v * fu, p.flee_v))
 			if fu > 0.5: t_alert[i] = t      # a fish that had to flee keeps the alarm too: it seeks the school after
 		var refr := (t - t_on[i]) > REFRACTORY
@@ -652,8 +705,8 @@ func step(env: Dictionary = {}) -> void:
 			calm[i] = 0.0
 			hop[i] = hop_new[i]
 			lvl = 1.0 if (burst_hops < 0 or hop[i] <= burst_hops) else AGITATED
-		s[i] = maxf(s[i] * exp(-dt / 0.25), lvl)
-		calm[i] = minf(calm[i] + dt / p.calm_T, 1.0)
+		s[i] = maxf(s[i] * s_fade, lvl)
+		calm[i] = minf(calm[i] + dt / calm_T, 1.0)
 		var burst := s[i] > 0.5
 		var agit := not burst and s[i] > 0.2 and burst_hops >= 0 and hop[i] > burst_hops   # agitated by the wave (not a burst fading)
 		if burst:
@@ -664,19 +717,18 @@ func step(env: Dictionary = {}) -> void:
 			Si += ca - ei * ca.dot(ei)
 		# turn, rate limited
 		Si -= ei * Si.dot(ei)
-		var w: float = Si.length() * p.k_turn
-		w = minf(w, deg_to_rad(p.burst_turn_deg) if burst else p.wmax)
+		var w: float = Si.length() * k_turn
+		w = minf(w, burst_turn if burst else wmax)
 		var ang: float = w * dt
 		var en := ei
 		if Si.length() > 1e-12:
 			en = (ei * cos(ang) + Si.normalized() * sin(ang)).normalized()
 		# rotational diffusion, flatter in pitch; more in the dark (nothing to follow)
-		var nz: Vector3 = noise[i] * Vector3(1.0, 0.35, 1.0) * (p.noise * (1.0 + 1.5 * (1.0 - light)) * sqrt(dt))
+		var nz: Vector3 = noise[i] * Vector3(1.0, 0.35, 1.0) * turn_noise
 		nz -= en * nz.dot(en)
 		en = (en + nz).normalized()
 		# pitch cap (schoollab v46: a frame from world up flips near vertical)
-		var pmax: float = deg_to_rad(p.pitch_max_deg)
-		if absf(en.y) > sin(pmax):
+		if absf(en.y) > sin_pmax:
 			var hz := Vector2(en.x, en.z)
 			if hz.length() < 1e-6: hz = Vector2(ei.x, ei.z)
 			hz = hz.normalized() * cos(pmax)
@@ -685,9 +737,9 @@ func step(env: Dictionary = {}) -> void:
 		e[i] = en
 		turn_rate[i] = w
 		# speed
-		var vt: float = p.burst_v if burst else maxf(v0i[i] * (1.35 if agit else 1.0) * lk, flee_v)
-		dvv[i] += (vt - v[i]) / (0.12 if burst else (p.tau_v if flee_v <= v0i[i] else p.flee_tau))
-		v[i] = clampf(v[i] + dvv[i] * dt, p.vmin * p.v0, p.burst_v + 2.0)
+		var vt: float = burst_v if burst else maxf(v0i[i] * (1.35 if agit else 1.0) * lk, flee_v)
+		dvv[i] += (vt - v[i]) / (0.12 if burst else (tau_v if flee_v <= v0i[i] else flee_tau))
+		v[i] = clampf(v[i] + dvv[i] * dt, vmin * v0, burst_v + 2.0)
 	if senses:
 		for ai in actors.size():
 			var aid := String(actors[ai].get("id", "a%d" % ai))

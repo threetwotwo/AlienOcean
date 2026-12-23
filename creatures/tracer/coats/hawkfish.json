@@ -1,0 +1,3 @@
+{"ground": [[[60, 55], [55, 60], [30, 65], [23, 52], [17, 50]], [[40, 35], [60, 38], [30, 32]]],
+ "layers": [{"name": "dark back", "seeds": [[40, 33], [55, 33], [65, 43], [30, 28]], "within": [[14, 36], [28, 22], [55, 24], [70, 42], [80, 45], [80, 50], [60, 46], [40, 42], [28, 40]], "smooth_SL": 0.012, "min_SL": 0.1, "lab": [30, 6, 14], "origin": "the photo's, lightened: its lamp left the back in shade"},
+  {"name": "orange freckles", "as": "outlines", "seeds": [[19, 57], [16, 67], [14.5, 65.5], [23, 60]], "local": {"axis": [0, 1, 0.8], "SL": 0.016, "over": 5}, "within": [[3, 50], [12, 48], [20, 38], [28, 42], [30, 60], [26, 69], [15, 69], [3, 58]], "min_SL": 0.007, "smooth_SL": 0.0012, "lab": [58, 48, 50], "origin": "the photo's orange at living strength"}]}

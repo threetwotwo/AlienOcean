@@ -42,7 +42,7 @@ def build(record_path, out, res=2048, dense_form=True, debug=False, log=print, s
     t_b = time.time()
     map_prov = bake_body(B, uvr, res, out, fins=fins)
     t_bake = time.time() - t_b
-    eyes = shells(B, B.V)
+    eyes = shells(B, B.V, ((LK or {}).get('eye') or {}).get('dome'))
     write(B, uvr, fins, eyes, rec, form, map_prov, out, dict(build_s=round(time.time() - T0, 1), bake_s=round(t_bake, 1), res=res))
     eye_maps.bake(out, res)       # stage 7b: the eye's maps (iris designer, pupil, the cornea's highlight and limbus), from what write() just wrote
     faces = B.mesh.faces; nq = sum(len(f) == 4 for f in faces); nt = sum(len(f) == 3 for f in faces)

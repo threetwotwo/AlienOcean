@@ -34,6 +34,9 @@ func _ready() -> void:
 	layers = 1 << 3
 	top_level = true
 
+func shine(k: float) -> void:   # how bright, 1 = as first set
+	if material_override and OS.get_environment("AO_SNOW_FAR_K") == "": (material_override as ShaderMaterial).set_shader_parameter("snow_k", k)
+
 func _process(_dt: float) -> void:
 	global_transform = Transform3D.IDENTITY
 	if motes and motes.material_override:

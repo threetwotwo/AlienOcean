@@ -1,0 +1,9 @@
+[
+ {"item": 0, "stone": "mesh/stone_M1.glb", "piece": "v8_head_garden_m1", "seed": 71, "cell": 0.012, "tris": 26000, "res": 2048},
+ {"item": 1, "stone": "mesh/stone_M2.glb", "piece": "v8_head_garden_m2", "seed": 72, "cell": 0.012, "tris": 30000, "res": 2048},
+ {"item": 2, "stone": "mesh/stone_TP.glb", "piece": "v8_head_garden_tp", "seed": 73, "cell": 0.012, "tris": 20000, "res": 2048},
+ {"item": 3, "stone": "mesh/stone_TA.glb", "piece": "v8_head_garden_ta", "seed": 74, "cell": 0.024, "tris": 80000, "res": 4096},
+ {"item": 4, "stone": "mesh/stone_TB.glb", "piece": "v8_head_garden_tb", "seed": 75, "cell": 0.024, "tris": 80000, "res": 4096},
+ {"item": 5, "stone": "mesh/stone_TC.glb", "piece": "v8_head_garden_tc", "seed": 76, "cell": 0.05, "tris": 90000, "res": 4096},
+ {"item": 6, "stone": "mesh/stone_TD.glb", "piece": "v8_head_garden_td", "seed": 77, "cell": 0.05, "tris": 90000, "res": 4096}
+]
