@@ -472,7 +472,7 @@ func _vary_setup(n: int) -> void:
 		var on := vary_look; var pace := 1.0
 		if on:      # its temperament (core/m36_individual), the same numbers its build and coat come from: the bold let her nearer, the curious come over, the lively beat and row faster
 			var tp := CreatureMesh.Individual.temper(CreatureMesh.Individual.of(seed_, i), by_hand.get(i, {}))
-			sim.nerve[i] = lerpf(1.35, 0.65, tp.bold); sim.keen[i] = 2.0 * tp.curious
+			sim.nerve[i] = lerpf(1.35, 0.65, tp.bold); sim.keen[i] = 0.5 + tp.curious
 			if head != null: head.temper(i, tp)
 			pace = lerpf(0.93, 1.07, tp.lively)
 		_p_size[i] = clampf(1.0 + 0.10 * r.randfn(), 0.8, 1.2) if on else 1.0
