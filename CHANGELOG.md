@@ -4,6 +4,12 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Corals keep their smoothing while she swims (23 Dec, "Make the moving picture clean")
+- Gary: "I still see lots of artifacts in game". One root: the smoothing (TAA) asks where each thing was a frame ago, and Godot keeps that by an instance's place in its MultiMesh. A reef pick packs the corals in view to the front, so places change hands though no coral moves, and every packed coral seemed to jump: while swimming, at every fine pick (each 6 cm), the reef lost its smoothing and smeared.
+- world_dress/reef_cell.gd `_send`: a pick is sent as a fresh buffer, which has no past, so still corals stand still. Same picks, same picture. AO_REEF_STILL=0 = as before. The fish had the same fault (60 fps thread, school_node.gd).
+- tests/test_still_corals.gd (nightly): 600 bars packed anew every frame differ from the still picture by 0.6 of 255, by 4.6 when sent as before (planted fault).
+- tools/clean_film.gd, clean_film.sh, clean_measure.py: one swim filmed with many smoothing and enlarging settings at the real window size, beside the true picture; runs in the cloud and on the Mac.
+
 ## The coral forest gets life at its feet and calmer skin (23 Dec, "Finish the open world caves and map")
 - sandboxes/coral_trees: about 4,800 small corals on the trees' feet (assets/world/coral_trees/life.res, 27 corals out of the reef library; far ones rest); a young tree by the stump, `CoralForest.sapling(m)`.
 - All trees grown again: slimmer branch ends, fingers one after another along the branch (from one point they read as hands). Old wood dusky rose instead of flesh red. Night tips greener, held back close to the eye.
