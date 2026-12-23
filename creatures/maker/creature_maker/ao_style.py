@@ -57,12 +57,13 @@ PROFILES = {
         silver=dict(one_hue=30.0, one_c=8.0, back=dict(sat=4.2, c=42.0, L=(44.0, 54.0)), fin=dict(sat=2.6, c=54.0, L=(42.0, 74.0)), sheen=dict(sat=2.2, c=38.0, L=(56.0, 62.0)), mark=dict(sat=3.4, c=46.0, L=(0.0, 72.0))),
         # the eye, drawn as Pixar draws a fish's (22 Dec: "a big clear eye and one catchlight"; the record's own read as a grey washer on the
         # snapper and as a small stare on the trevally at 0.5 m). The record keeps its hues; the style sets their values:
-        #   iris: the pigment's luminance on the ring's middle; sat: x its saturation (floor for a grey one: sat_min); inner: a bright ring
+        #   iris: the pigment's luminance on the ring's middle; sat: x its saturation (floor for a grey one: sat_min, below it it leans `lean` of the way to the silver's own tint); strand: the depth of the strands that run
+        #   from the pupil outward (ln, one spread), grain: the platelets' over them (power); inner: a bright ring
         #   (L, share of the iris's width) at the pupil's edge, in the record's silver / second iris colour: the reflecting tissue shows there on
         #   a live fish; outer: the outermost third falls to this share (the limbus's own dark band); lit: the half away from the light is
         #   brighter by this (light through the lens falls there), the brow's half darker; pupil: x the record's, inside pupil_max of the eye;
         #   catch: one crisp highlight (cover, radius, softness of its edge; eye radii) at the pupil's upper edge
-        eye=dict(iris=0.28, sat=1.15, sat_min=0.35, inner=(0.62, 0.16), outer=0.42, lit=0.45, pupil=1.12, pupil_max=0.64, catch=(0.96, 0.15, 0.05), catch_at=(0.4, 118.0),
+        eye=dict(iris=0.28, sat=1.15, sat_min=0.35, lean=0.7, strand=0.22, grain=0.35, inner=(0.62, 0.16), outer=0.42, lit=0.45, pupil=1.12, pupil_max=0.64, catch=(0.96, 0.15, 0.05), catch_at=(0.4, 118.0),
                  rim=(0.86, 1.0, 0.5), dome=(0.24, 38.0)),
         # a fish that is not a mirror keeps its OWN colours (22 Dec: the palette and the speck rules above are the silver fish's; laid on the
         # yellow, blue-striped snapper they drew a blue tuna with one blot for its four stripes). Its record's photo colours are developed as a

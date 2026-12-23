@@ -41,20 +41,37 @@ def field(P, seed=0, sl=FIELD_SL):
     return np.clip(s / 3.2, -1, 1)
 
 
-def seat(P, SID, w, share):
+SEAT_LINE = 0.25       # DEFAULT: the border of a mark with a line drawn round it (paint lines_edge) moves by no more than this share of the line's width
+
+
+def seat(P, SID, w, share, line=0.0):
     """where each point of the skin reads the marks: `share` of the way toward the middle of the scale it lies on, so a mark's border turns
     round the scales' free edges in small scallops, with its rims, and stays one clean line. (A mean per scale, laid over the drawn mark,
-    showed both: a ghost chain of scales, 23 Dec.) w: how much of the skin here is scaled. -> index of the point to read, per point"""
+    showed both: a ghost chain of scales, 23 Dec.) w: how much of the skin here is scaled. line: the width (SL) of the line round the mark:
+    where the scales are long (along the back fin's base) their middles lie further off than the clownfish's black line is wide, and it broke
+    into a row of splinters. -> index of the point to read, per point"""
     from scipy.spatial import cKDTree
     ids, inv = np.unique(SID + 0.1 * (P[:, 2] < 0), return_inverse=True); n = np.maximum(np.bincount(inv), 1)
     mid = np.stack([np.bincount(inv, P[:, k]) / n for k in range(3)], -1)[inv]
-    k = np.where(w > 0.02)[0]; at = np.arange(len(P)); at[k] = cKDTree(P).query(P[k] + (mid[k] - P[k]) * (share * w[k])[:, None], workers=-1)[1]
+    k = np.where(w > 0.02)[0]; at = np.arange(len(P)); d = (mid[k] - P[k]) * (share * w[k])[:, None]
+    if line: d *= np.minimum(1, SEAT_LINE * line / np.maximum(np.linalg.norm(d, axis=1), 1e-9))[:, None]
+    at[k] = cKDTree(P).query(P[k] + d, workers=-1)[1]
     return at
 
 
 def crisp(core, width):
     """a mark's border drawn in to `width` of its own soft edge (a photo's blur is the lens's, not the fish's)."""
     c = np.clip(core, 0, 1); return np.maximum(smooth(0.5 - width / 2, 0.5 + width / 2, c), 0) if width < 1 else c
+
+
+RED_LINE, RED_EASE = 47.0, 3.0      # DEFAULT (deg, CIE Lab hue): an orange turns toward red as far as here, easing in over this much. sRGB red lies at 40
+
+
+def orange(h, own, C):
+    """a dense orange stays an orange: drift, countershade and blood may deepen it, not carry it over the line to red (a clownfish's nose and back did, by 14 deg
+    together, and it melted into the red fan behind it: garden judges, 23 Dec). own: the hue the pigment had; one that is red by itself stays red. Radians."""
+    r, e = np.radians(RED_LINE), np.radians(RED_EASE); w = smooth(30, 50, C) * smooth(0, 1, (own - r) / (0.5 * e))
+    return h + (r + e * np.logaddexp(0, (h - r) / e) - h) * w * (h < np.radians(90))
 
 
 def living(col, P, hs, K, cover=None, ground=None):
@@ -67,12 +84,12 @@ def living(col, P, hs, K, cover=None, ground=None):
     turn = np.clip(1.5 * np.cos(h - np.radians(30)), -1, 1)      # toward the light: a gold turns lemon, a blue turns cyan; on the back a gold goes orange
     turn = np.where((h > np.radians(40)) & (h < np.radians(115)), 0.25 * turn, turn)      # (a gold takes little before it reads green or red)
     cold = np.cos(h - np.radians(30)) < 0; turn = np.where(cold & (up > 0), 0.0, turn)      # (a blue on the back is a deep blue, no violet: the trevally's spangles and tail turned purple)
-    C = C * (1 + K['chroma'] * (0.5 * f1 + up) * kc); h = h + np.radians(K['hue']) * (0.6 * np.where(cold, np.minimum(f1, 0.2), f1) - 1.2 * up * turn) * kc
+    own_h = h.copy(); C = C * (1 + K['chroma'] * (0.5 * f1 + up) * kc); h = h + np.radians(K['hue']) * (0.6 * np.where(cold, np.minimum(f1, 0.2), f1) - 1.2 * up * turn) * kc
     if cover is not None and cover.any():
         from .grown import lowpass
         a = np.clip(cover, 0, 1); q = np.clip(lowpass(P, a, MARK_SL), 0, 1); own = np.sign(L[:, 0] - to_lab(ground)[:, 0]) * np.minimum(1, np.abs(L[:, 0] - to_lab(ground)[:, 0]) / 8)
         L[:, 0] += np.clip(L[:, 0] / 50, 0, 1) * a * own * K['core'] * (2 * smooth(0.35, 0.95, q) - 1); L[:, 0] -= k * (1 - a) * K['halo'] * smooth(0.02, 0.45, q); C = C * (1 + 0.2 * (1 - a) * smooth(0.02, 0.45, q) * kc)
-    L[:, 1], L[:, 2] = C * np.cos(h), C * np.sin(h)
+    h = orange(h, own_h, C); L[:, 1], L[:, 2] = C * np.cos(h), C * np.sin(h)
     return to_rgb(L)
 
 
@@ -147,13 +164,39 @@ def vessels(P, PX, roots, res, seed=5, n=9000, cap=0.05):
     return np.clip(gaussian_filter(np.asarray(im, np.float32) / 255, 0.0006 * mm + 0.5) * 1.25, 0, 1)
 
 
-def layers(col, P, hs, K, T, blood, vein=None, SID=None, w=None, h=None, meat=None):
+GAP_SL, RIM_SL = 0.0045, 0.004      # ESTIMATE from photos (bluestripe snapper, bluefin trevally, red seabream): how far the shade reaches out from under the gill cover, and
+                                    # how wide the thin skin along the cover's own edge is (body lengths)
+GAP = np.array([-22.0, 9.0, 1.0]); RIM = np.array([7.0, -1.0, -5.0])      # Lab: deep in the opening it is dark and a little red; the rim is thin and pale
+GAP_OF = {'gill cover': 1.0, 'preopercle': 0.25}     # a real opening, and a bone's edge under one skin (no thin edge there: with one it read as a crack)
+
+def margins(col, P, plates, eye, K):
+    """the free edges of the cheek's bones as the coat shows them. The gill cover ends in the open: behind it lies its own shade and the red of the gills, its edge is a
+    thin pale skin. (Drawn by the form alone, a bevel of 0.6 % of the body, the cover's edge went out wherever the light came from behind: 'only a line', 23 Dec.)"""
+    from scipy.spatial import cKDTree
+    L = to_lab(col); Q = np.c_[P[:, :2], np.abs(P[:, 2])]
+    for p in plates:
+        k = GAP_OF.get(p['name'], 0.0) * K.get('gap', 1.0)
+        if not k or not len(p['free']): continue
+        M = np.concatenate([np.asarray(a, float) for a in p['free']]); M[:, 2] = np.abs(M[:, 2]); s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(M, axis=0), axis=1))]
+        keep = np.r_[True, np.diff(s) > 1e-9]; M, s = M[keep], s[keep]; t = np.linspace(0, s[-1], max(int(s[-1] / 0.001), 8)); M = np.stack([np.interp(t, s, M[:, i]) for i in range(3)], -1)
+        d, i = cKDTree(M).query(Q, distance_upper_bound=4 * GAP_SL); on = np.isfinite(d)
+        g = np.gradient(M, axis=0); n = np.c_[-g[:, 1], g[:, 0]]; n /= np.linalg.norm(n, axis=1, keepdims=True) + 1e-12
+        n *= np.where(((M[:, :2] - np.array(eye[:2])) * n).sum(1) < 0, -1.0, 1.0)[:, None]      # out of the cover: away from the eye
+        o = ((Q[on, :2] - M[i[on], :2]) * n[i[on]]).sum(1); a = np.minimum(t, t[-1] - t) / 0.03; a = np.clip(a, 0, 1)[i[on]]; a = a * a * (3 - 2 * a) * k; r = np.clip(d[on], 0, None)
+        L[on] += (np.where(o > 0, np.exp(-(r / GAP_SL) ** 2), np.exp(-(r / (0.35 * GAP_SL)) ** 2)) * a)[:, None] * GAP * np.clip(L[on, :1] / 60, 0.3, 1.1)
+        L[on] += (np.where(o > 0, 0.0, np.exp(-((r - 1.1 * RIM_SL) / (0.6 * RIM_SL)) ** 2)) * a)[:, None] * RIM * (p['name'] == 'gill cover')
+    L[:, 0] = np.clip(L[:, 0], 0, 99); return to_rgb(L)
+
+
+def layers(col, P, hs, K, T, blood, vein=None, SID=None, w=None, h=None, meat=None, cover=None):
     """the finished coat with what lies under it and in it. T: how thin the skin is, blood: how near the blood lies (thin); vein: vessels' cover; SID, w, h:
-    the scale at each point, how much of the skin is scaled there, the scale's height (0 in its pocket .. 1 at its free edge); meat: the muscle map (flesh)."""
+    the scale at each point, how much of the skin is scaled there, the scale's height (0 in its pocket .. 1 at its free edge); meat: the muscle map (flesh);
+    cover: how much of a mark lies at each point: its pigment stands over what is under it (a blush through a blue stripe was a purple smear, 23 Dec)."""
     L = to_lab(col); k = np.clip(L[:, 0] / 45, 0.12, 1); C = np.hypot(L[:, 1], L[:, 2]); q = k * (1 - 0.45 * smooth(25, 75, C))        # (a dense, pure pigment hides more of what is under it)
     add = (blood * (0.45 + 0.55 * smooth(12, 40, C)))[:, None] * FLUSH * K['blood']      # (on silver or olive, with no pigment of its own to blend into, a full flush was a red nose: trevally)
     for i, b in enumerate(BRUISE): add = add + (rough_field(P, 31 + 7 * i, 0.021 + 0.006 * i) * (0.25 + 1.1 * T))[:, None] * b * K['bruise']
     add = add - np.average(BRUISE, axis=0) * 0.33 * K['bruise'] * (0.25 + 1.1 * T)[:, None]      # (the patches trade colour among themselves: the coat's own mean stays)
+    q = q if cover is None else q * (1 - 0.65 * np.clip(cover, 0, 1))
     if vein is not None: add = add + (vein * (0.15 + 0.85 * T))[:, None] * VEIN * K['vein']
     if meat is not None: add = add + ((meat[0] * (0.3 + 0.7 * T))[:, None] * MUSCLE + (meat[1] * (0.3 + 0.7 * T))[:, None] * SEPTUM) * K['flesh']
     if SID is not None:
@@ -164,9 +207,19 @@ def layers(col, P, hs, K, T, blood, vein=None, SID=None, w=None, h=None, meat=No
     add = add + (field(P, 123, 0.0045) * (0.3 + 0.7 * T))[:, None] * np.array([1.6, 1.2, -1.2]) * K['bruise']      # clusters of pigment cells, a few to a scale
     q = q * (1 - 0.4 * smooth(80, 93, L[:, 0]) * (1 - smooth(8, 22, C)))        # (white skin tints readily: at full strength a belly was a rainbow)
     q = q * (0.55 + 0.45 * smooth(6, 30, C))        # (a silver or olive coat has no pigment to hide a tint in: the same flush made its snout crimson)
-    L = L + add * q[:, None]; L[:, 0] = np.clip(L[:, 0], 0, 99); return to_rgb(L)
+    add = add * q[:, None]
+    from .grown import lowpass
+    # what lies under the skin mottles a coat, it does not dye it: on a coat with little pigment of its own the reds taken together stay near the species' own tone
+    # (a bluefin trevally's brassy green back and head went to rust in the game's light, 23 Dec). A warm, saturated coat keeps its blush
+    add[:, 1] -= UNDYED * (1 - smooth(18, 48, C)) * np.maximum(lowpass(P, add[:, 1], DYE_SL), 0)
+    # ... and a dense pigment keeps its hue: blood shines through it as a deeper or duller tone of its own, not as another colour (a clownfish's orange nose and back went
+    # to crimson and it melted into the red fan behind it; the snapper's gold read as 'heavily orange': garden judges, 23 Dec)
+    M = L + add; h0, h1 = np.arctan2(L[:, 2], L[:, 1]), np.arctan2(M[:, 2], M[:, 1]); d = np.angle(np.exp(1j * (h1 - h0))); r = np.radians(HUE_HOLD); w_ = smooth(30, 50, C)
+    hue = orange(h0 + d * (1 - w_) + r * np.tanh(d / r) * w_, h0, C); c1 = np.hypot(M[:, 1], M[:, 2]); return to_rgb(np.stack([np.clip(M[:, 0], 0, 99), c1 * np.cos(hue), c1 * np.sin(hue)], -1))
 
 
+HUE_HOLD = 4.0       # DEFAULT (deg): the most what lies under the skin turns the hue of a dense pigment (chroma past 30 to 50)
+UNDYED, DYE_SL = 0.75, 0.05      # DEFAULT: how much of the reds' own mean is taken back there, the mean read over this many body lengths
 OWN_HALF_MAX = 0.02      # DEFAULT (body lengths)
 
 def half_width(P, on):

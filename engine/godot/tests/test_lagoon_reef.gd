@@ -6,6 +6,7 @@
 ## own budget rows of tests/test_reef_cell.gd, at every camera of the dress manifest (all cells at once: the lagoon is one place):
 ##   R6 triangles given <= 1.5M, drawn <= 700k, draw calls <= 450 (worst camera); R7 main-thread add <= 1 ms a cell, file <= 6 MB.
 ## R1 is the build's own seat check on the ground it was GIVEN (build_cells drops floaters); R1g is the ground the game draws.
+## R1i (23 Dec): no coral reaches the water surface, which would slice its top flat (the blue fan of the girl's pictures, reef v113: 8 did).
 ## No game, no renderer frames: it runs without the 9-11 GB game render (cloud lavapipe OOMs with game + reef).
 ## Run: xvfb-run -a godot --path . --rendering-driver vulkan --script res://tests/test_lagoon_reef.gd -- \
 ##        --cells res://assets/world/reef/cells_lagoon_v8 --lib res://assets/world/reef/lib_garden7 --manifest res://world_dress/lagoon_v8.json
@@ -13,6 +14,7 @@ extends SceneTree
 
 const FLOAT_M := 0.03      # a foot this far over the ground reads as floating
 const FLOAT_MAX := 0.01    # share of colonies allowed to
+const UNDER := 0.10        # a coral's top stays this far under the still water: half the 9 cm swell and a hand's width, or the surface slices it flat (R1i)
 const YAW := 0.92806851863861
 const ANCHOR := Vector2(24.0, 20.0)
 var args := {"cells": "res://assets/world/reef/cells_lagoon_v8", "lib": "res://assets/world/reef/lib_garden7", "manifest": "res://world_dress/lagoon_v8.json"}
@@ -63,7 +65,36 @@ func _grounded(cells: Array[ReefCell]) -> void:
 	if feet > 0:
 		check("R1f colonies with a part of the foot over open water: none", bare.is_empty(), "%d of %d, worst [m, cell, row] %s" % [bare.size(), feet, str(bare.slice(0, 5))])
 		check("R1f planted fault: the reef raised 10 cm off its seats is caught", bare10 > feet / 4, "%d of %d" % [bare10, feet])
+	var tops := _tops(cells, g.dress, float(g.dress.manifest.get("water_z", 2.4)))
+	var high := tops.filter(func(x): return x[0] > -UNDER)
+	check("R1i corals reaching within %d cm of the water surface: none" % int(UNDER * 100), not tops.is_empty() and high.is_empty(), "%d of %d, highest [m over the water, mesh, place] %s" % [high.size(), tops.size(), str(tops.slice(0, 3))])
+	check("R1i planted fault: the reef raised 10 cm is caught", tops.any(func(x): return x[0] + 0.10 > -UNDER), "%d" % tops.filter(func(x): return x[0] + 0.10 > -UNDER).size())
 	g.lagoon.queue_free()
+
+## R1i: the highest drawn point of every colony (its close mesh) and of every hand-placed coral, as [m over the still water, name, world position]
+func _tops(cells: Array[ReefCell], dress: DressCell, surf: float) -> Array:
+	var out := []
+	for c in cells:
+		for e in c.draw_mm.size():
+			if c.draw_tier[e] != 0: continue
+			var pts := PackedVector3Array(); var mesh := c.draw_mm[e].mesh
+			for si in mesh.get_surface_count(): pts.append_array(mesh.surface_get_arrays(si)[Mesh.ARRAY_VERTEX])
+			var src := c.draw_src[e]; var ids := c.draw_ids[e]
+			if ids.is_empty(): continue
+			var w := src.size() / ids.size()                 # floats a colony; the first 12 are its 3 x 4 transform
+			for k in ids.size():
+				var o := k * w; var t := -INF
+				for v in pts: t = maxf(t, src[o + 4] * v.x + src[o + 5] * v.y + src[o + 6] * v.z)
+				out.append([snappedf(t + src[o + 7] + c.centre.y - surf, 0.01), mesh.resource_path.get_file(), (c.global_transform * c.seat[ids[k]]).snappedf(0.1)])
+	for it in dress.items:
+		if it.kind != "coral": continue
+		var t := -INF
+		for mi in (it.node as Node3D).find_children("*", "MeshInstance3D", true, false):
+			var xf: Transform3D = mi.global_transform
+			for v in mi.mesh.get_faces(): t = maxf(t, (xf * v).y)
+		if t > -INF: out.append([snappedf(t - surf, 0.01), String(it.p), (it.node as Node3D).global_position.snappedf(0.1)])
+	out.sort_custom(func(a, b): return a[0] > b[0])
+	return out
 
 func _run() -> void:
 	var cells: Array[ReefCell] = []
