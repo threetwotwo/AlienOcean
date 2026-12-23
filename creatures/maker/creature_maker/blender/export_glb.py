@@ -82,10 +82,11 @@ fin_m.node_tree.nodes['Principled BSDF'].inputs['Roughness'].default_value = LK[
 # translucency as data instead (material extras alien_ocean.backlight), and every engine-side consumer applies it as backlight.
 FIN_BACKLIGHT = 0.45      # DEFAULT: light through the membrane, share of the fin's own base colour (0.4-0.5 reads as a lit membrane)
 if LK: FIN_BACKLIGHT = LK['fin']['backlight']
+FIN_WEB = max(LK['fin'].get('see_dense', 0), LK['fin']['see']) if LK else 0.4      # the light the thinnest of the skin between the rays lets through (fins.py film): the map's alpha says where
 _fb = np.asarray(_PI.open(os.path.join(OUT, 'fin_base.png')).convert('RGBA'), float) / 255.0
 _fa = _fb[..., 3] > 0.25
 FIN_RGB = [round(float(c), 4) for c in (_fb[..., :3][_fa].mean(0) if _fa.any() else _fb[..., :3].reshape(-1, 3).mean(0))]
-MAT_X = {'fins': {'alien_ocean': dict(backlight=dict(share=FIN_BACKLIGHT, rgb=[round(FIN_BACKLIGHT * c, 4) for c in FIN_RGB], cull='disabled',
+MAT_X = {'fins': {'alien_ocean': dict(backlight=dict(share=FIN_BACKLIGHT, web=FIN_WEB, rgb=[round(FIN_BACKLIGHT * c, 4) for c in FIN_RGB], cull='disabled',
                                                rule='thin membrane: backlight = share x mean fin base colour (sRGB), both faces drawn'))},
          # Structure rule: inside the head the only light is what comes in by the mouth, and the lining's colour and occlusion map
          # already carry it (blender/interior.py). An engine lights the lining with its lamps as if the head were glass (its shadow

@@ -4,6 +4,13 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Light through the fins (24 Dec, fish thread)
+- Found by the garden's judges: the snapper's fins read as solid orange card. The skin between the rays was painted as deep as the rays and stored 91 % solid, and the light behind came through the thick root as strongly as through the skin, so the root of a belly fin burnt out white.
+- Maker (`fins.py`): the skin between the rays holds less pigment than a ray (record `paint.fins.<fin>.web`, read ray against web in the species' photo: snapper 0.55, clownfish 0.88, 0.75 where nobody read it) and thins toward the free edge (`web_thins`). It lets up to 30 % of the light through. A black edge or mark stays solid. Fins the record calls see-through keep their measured film.
+- Game (`creature_school.gdshader`): the sun behind a fin comes through by how thin it is (`fin_solid`, `membrane`), the water's soft light on the far side too, up close (`fin_fill`), and the water seen through takes the pigment's colour (`fin_hue`). Only for exports whose map says how thin (`alien_ocean.backlight.web`); an older export looks as before.
+- Tests: `tests/test_fin_light.py`, engine S45; both catch the old card.
+- In the game: snapper r10_dec24, trevally r11_dec24, clownfish r8_dec24.
+
 ## A warning is no longer a smile (24 Dec, faces thread)
 - A fish that warns a rival makes short charges, opens its jaws, lifts its head and slams them shut, as clownfish do (Parmentier 2007). Before, its head hung down, so the open mouth was seen from above and looked like a grin, and it shook its head, which is how a real clownfish gives in (Colleye & Parmentier 2012).
 - New reason `yield`: the weaker fish gives in, a shiver from the head back, fins down, belly turned to the other.
