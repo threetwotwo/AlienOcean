@@ -1,10 +1,6 @@
 ## Coral forest 0.1.0 (23 Dec 2026): the giant coral trees of a level, from its record's "forest" (blockout/blockout_level.gd):
-<<<<<<< HEAD
-##   {"dir": folder of baked trees (tools/blockout/coral_trees_bake.gd), "trees": [[shape, [x, y, z], size, turn in degrees, hue, name or ""], ...], "crowns": [[x, y, z], ...]}; a level's "forest_glow" (1): how strong this night's glow is, for a night darker than the forest's own
-=======
 ##   "life": [[mesh, [x, y, z], normal, size, tone, light], ...]: small corals of the reef library on the feet of the trees
-##   {"dir": folder of baked trees (tools/blockout/coral_trees_bake.gd), "trees": [[shape, [x, y, z], size, turn in degrees, hue, name or ""], ...], "crowns": [[x, y, z], ...]}
->>>>>>> origin/main
+##   {"dir": folder of baked trees (tools/blockout/coral_trees_bake.gd), "trees": [[shape, [x, y, z], size, turn in degrees, hue, name or ""], ...], "crowns": [[x, y, z], ...]}; a level's "forest_glow" (1): how strong this night's glow is, for a night darker than the forest's own
 ## Every tree is drawn in look/coral_tree.gdshader with its own levels of detail, casts its shadow from a lighter copy and is solid. By night the growing tips and a few
 ## single polyps on the wood glow blue-green (Gary, 23 Dec), and the crowns near her throw a faint light on what stands under them. `mood(name, k)`: how much a named
 ## tree glows, 0 to 1, 0.3 at rest (blockout/blockout_bloom.gd feeds it). A tree without a name goes by its number in "trees".
@@ -84,19 +80,14 @@ func _solid(path: String, k: float) -> ConcavePolygonShape3D:      # the physics
 		_shapes[key] = s
 	return _shapes[key]
 
-<<<<<<< HEAD
 func mood(who: Variant, k: float) -> void:
 	var mi: MeshInstance3D = each[int(who)] if not who is String else named.get(who)
 	if mi != null: mi.set_instance_shader_parameter("glow_mood", clampf(k, 0.0, 1.0))
-=======
+
 ## The young tree in the lit sand by the stump: how tall it stands, m (0.15 after the night of the eggs, then 0.5, 1.2); 0 = not there yet.
 func sapling(tall: float) -> void:
 	if _young == null: return
 	_young.visible = tall > 0.0; _young.scale = Vector3.ONE * maxf(tall, 0.01) / _young.mesh.get_aabb().end.y
-
-func mood(who: String, k: float) -> void:
-	if named.has(who): named[who].set_instance_shader_parameter("glow_mood", clampf(k, 0.0, 1.0))
->>>>>>> origin/main
 
 func _process(d: float) -> void:      # four times a second: night comes slowly, and so does she
 	if _life != null and get_viewport().get_camera_3d() != null: _life.set_shader_parameter("morph_eye", get_viewport().get_camera_3d().global_position)
@@ -109,12 +100,8 @@ func _process(d: float) -> void:      # four times a second: night comes slowly,
 		if game == null: set_process(false); return
 	if game.world_root == null or game.world_root.state.is_empty(): return
 	var n := smoothstep(0.35, 0.95, WorldRoot.night_weight(float(game.world_root.state.total)))
-<<<<<<< HEAD
 	if n != _night: _night = n; mat.set_shader_parameter("glow_nits", GLOW_NITS * glow_k * n)
-=======
-	if n != _night: _night = n; mat.set_shader_parameter("glow_nits", GLOW_NITS * n)
 	if _life != null and n != _life.get_shader_parameter("fluor_night"): _life.set_shader_parameter("fluor_night", n)
->>>>>>> origin/main
 	var eye := get_viewport().get_camera_3d(); var near := []
 	if n > 0.0 and eye != null:
 		for k in crowns.size(): near.append([crowns[k].distance_squared_to(eye.global_position), k])

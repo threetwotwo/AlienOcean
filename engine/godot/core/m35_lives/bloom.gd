@@ -121,6 +121,7 @@ func _food(from: Vector3, ahead: Vector3, far: float):          # the thickest e
 		if l > far or l < 5.0: continue
 		var old := maxf(0.0, t - c.birth - (crown_y - c.p0.y) / c.rise)                    # on the current for so long: the older the thinner, so the way leads up the stream to where they rise
 		var w := float(c.left) * (0.35 + maxf(0.0, d.dot(ahead) / l)) / (10.0 + l) / (1.0 + old * old / 200.0)
+		w *= 1.0 + 0.8 * d.dot(-current.normalized()) / l                                         # and it feeds into the current, as they do: the next mouthful rather up the stream than down
 		if g_calm <= 0.0 and her_v < 1.2: w *= 1.0 + 7.0 * exp(-q.distance_to(her) / 11.0)      # the stage manager's rule: of the eggs it wants anyway, rather those before her
 		if w > bw: bw = w; best = c
 	return best

@@ -5,7 +5,7 @@
  "note": "The forest of giant coral trees three nights after full moon, late: the trees let go of their eggs and a whale shark follows the smell (core/m35_lives/bloom.gd). The wood is sandboxes/coral_trees; how ready each tree is shows in its glow.",
  "hour": 432.1,
  "hours_per_second": 0.0014,
- "forest_glow": 0.24,
+ "forest_glow": 0.5,
  "spawn": {"at": [22.0, 12.0, -18.5], "yaw": 262},
  "cave": {"dark": 0.8, "clear": 0.3, "pools": [{"at": [2.42, 9.84, -20.6], "r": 7.5, "k": 1.6, "reach": 32}, {"at": [53.0, -26.5, -18.4], "r": 4.0, "k": 0.35, "reach": 20, "fill": -0.07, "fill_m": 13}],
   "shafts": [{"at": [0.5, 7.5, -9.0], "r": 6.0, "foot": -22.0, "n": 14, "w": [0.6, 1.8], "k": 1.4}]},
