@@ -1,12 +1,17 @@
-## Sun map 0.1.0 (water and light thread, 22 Dec 2026): one picture, drawn once a frame from above round the eye, of how much of the sun comes
+## Sun map 0.1.1 (water and light thread, 22 Dec 2026): one picture, drawn once a frame from above round the eye, of how much of the sun comes
 ## through the surface at each spot (look/sun_map.gdshader). Everything the sun lights under water reads it, and so do the light shafts, so a
 ## shaft ends in a bright patch on something. WorldRoot owns it (.sun_map) and steps it with the eye, the level, the sun and the sea's clock.
 ## A level says where the sun lands in its manifest (world_dress/<name>.json, read by DressCell):
-##   "sun": {"base": 1.0, "waves": 0.4, "wave_m": 2.7, "places": [{"what": "...", "at": [x, y, z], "r": 0.8, "k": 1.35}]}
-## at = the thing that is lit (key frame frame, z up), r m, k = x plain sun there, base = x plain sun elsewhere, waves = what the long waves gather, wave_m = their length in m.
+##   "sun": {"base": 1.0, "waves": 0.4, "wave_m": 2.7, "haze": 0.13, "places": [{"what": "...", "at": [x, y, z], "r": 0.8, "k": 1.35}]}
+## at = the thing that is lit (key frame frame, z up), r m, k = x plain sun there, base = x plain sun elsewhere, waves = what the long waves gather, wave_m = their length in m,
+## haze = an even haze in all water the sun reaches, as a share of a full beam (look/god_rays.gdshaderinc god_haze; 0 = none, left out = 0.32 x waves).
+## HOW MUCH WAVES GATHER ("waves"), by physics: water d m deep under waves L m long whose height varies by h m (root mean square) gathers and thins the sun by
+##   0.25 d (6.28 / L)^2 h (root mean square, while small), and waves = 1 draws 0.80. The game's 9 cm swell (h 0.023) as waves 3.5 m long over 9 m: 0.2; as 2.7 m
+##   waves over the lagoon's 2.4 m: 0.1. Deep water keeps to it: more makes the open water behind everything swing from light to dark as they pass.
 ## ART GAIN, not physics: "waves" (default 0 = none; the lagoon 0.4). Water 2.4 m deep gathers light into patches 2.7 m wide only under waves 25 cm high; the
 ## lagoon's swell is 9 cm (Gary's pick). The patches are his locked garden picture's (22 Dec 2026, over 9 m of water). Off: "waves": 0 in the level, AO_SUN_WAVES=0,
 ## or AO_SUN_MAP=0 for the whole map (places too).
+## ART GAIN: "haze". It is the light the beams used to add, now standing still. It gives the lagoon's open water the locked picture's turquoise (L* 50, a* -11); with "haze": 0 it is 42 and navy.
 ## The spot at the surface follows the sun, so the light stays on the thing all day. No "sun" in the manifest and AO_SUN_WAVES 0 = plain sun (the map is not drawn).
 class_name SunMap
 extends Node
@@ -14,6 +19,7 @@ extends Node
 const PX := 256
 const SIZE_M := 64.0
 const MAX := 16
+const HAZE_OF_WAVES := 0.32   # what the beams of waves 1 added on the whole while only they counted (look/god_rays 0.6): levels tuned then keep their water
 static var off := OS.get_environment("AO_SUN_MAP") == "0"
 static var level := {}                      # {owner, base, waves, places: [Vector4(x, y, z, r)], k: [..]} in world metres
 static var gain := 1.0                      # x what the places add over the base (trials; tools/water_levers.gd)
@@ -22,7 +28,7 @@ var vp: SubViewport
 var _mat: ShaderMaterial
 
 static func set_level(sun: Dictionary, frame: Transform3D, by: Object) -> void:
-	var l := {"by": by.get_instance_id(), "base": float(sun.get("base", 1.0)), "waves": float(sun.get("waves", 0.0)), "wave_m": float(sun.get("wave_m", 1.5)), "at": [], "k": []}
+	var l := {"by": by.get_instance_id(), "base": float(sun.get("base", 1.0)), "waves": float(sun.get("waves", 0.0)), "wave_m": float(sun.get("wave_m", 1.5)), "haze": float(sun.get("haze", HAZE_OF_WAVES * float(sun.get("waves", 0.0)))), "at": [], "k": []}
 	for p in sun.get("places", []):
 		var a: Array = p.at; var w := frame * Vector3(float(a[0]), float(a[2]) if a.size() > 2 else 0.0, -float(a[1]))
 		l.at.append(Vector4(w.x, w.y, w.z, float(p.get("r", 1.0)))); l.k.append(float(p.get("k", 1.3)))
@@ -45,6 +51,7 @@ func _exit_tree() -> void:
 	RenderingServer.global_shader_parameter_set("water_sun_org", Vector4.ZERO)
 
 var org := Vector4.ZERO      # centre x, z, size m, base; w 0 = off
+var haze := 0.0              # god_haze now
 
 ## where the light that falls on p came through the surface (as look/caustics.gdshaderinc)
 static func entry(p: Vector3, water_y: float, sun_w: Vector3) -> Vector2:
@@ -67,6 +74,7 @@ func step(eye: Vector3, water_y: float, sun_w: Vector3, time_s: float) -> void:
 		_mat.set_shader_parameter("at", at); _mat.set_shader_parameter("n", mini(pts.size(), MAX))
 		_mat.set_shader_parameter("org", org); _mat.set_shader_parameter("waves", wv); _mat.set_shader_parameter("wave_m", float(level.get("wave_m", 1.5))); _mat.set_shader_parameter("t", time_s)
 	vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS if use else SubViewport.UPDATE_DISABLED
-	RenderingServer.global_shader_parameter_set("water_sun_org", org)
+	haze = float(level.get("haze", 0.0)) if use else 0.0
+	RenderingServer.global_shader_parameter_set("water_sun_org", org); RenderingServer.global_shader_parameter_set("god_haze", haze)
 
 static func _d2(q: Vector4, eye: Vector3) -> float: return Vector2(q.x - eye.x, q.z - eye.z).length_squared()

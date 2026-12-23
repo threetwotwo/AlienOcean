@@ -23,11 +23,13 @@ layout(set = 0, binding = 3, std140) uniform P_ {
 	mat4 shade_vp;     // the movers' shade map (adapters/godot/mover_shade.gd): clip from world,
 	vec4 shade_o;      // its camera,
 	vec4 shade_t;      // and the beam's direction of travel; w = how far the camera sits back, m
+	vec4 more;         // x = god_haze
 } P;
 layout(set = 0, binding = 4) uniform sampler2D floor_top_tex;    // SeaFloorMap's heights: y = r / g, a 0 = nothing
 layout(set = 0, binding = 5) uniform sampler2D sun_tex;          // SunMap's picture
 layout(set = 0, binding = 6) uniform sampler2D shade_tex;        // MoverShade's: r = the caster's depth along the beam, g = cover
 #define god_wide (P.extra.y)
+#define god_haze (P.more.x)
 #define PI 3.14159265
 #define water_y (P.water.x)
 #define water_sun_w (P.water.yzw)

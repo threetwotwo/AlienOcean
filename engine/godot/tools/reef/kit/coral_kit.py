@@ -140,8 +140,10 @@ def meander(V, F, W, wave, seed, steps=70):      # labyrinth of ridge and valley
 # (sRGB). The locked look (Gary, 22 Dec, plans/look/dream_dec22/LOCKED_LOOK.md): light, clean colours side by side; foot and heart only as dark as it takes to look round and rooted. v travels as the vertex alpha, so in the game any
 # colony can wear any tone (look/coral_tones.gdshaderinc, written from this table by tones_inc()): more colours without one more mesh. Order = the tone's number in the game, from 1; append only.
 TONES = {"cream": ("#a48a86", "#e6cd9f", "#fbf0d6"), "teal": ("#548b96", "#83c5b5", "#cdf0e0"), "orange": ("#b34a3c", "#ee8a45", "#ffcf8f"), "lilac": ("#8a68ba", "#bb92e2", "#f0dcfb"),
-         "sage": ("#5f8c5c", "#a2c866", "#e2f0a4"), "ochre": ("#ad6a48", "#eab14e", "#ffe59c"), "rose": ("#b04478", "#f0789c", "#ffc6cf"),
-         "moss": ("#6c8276", "#aebf90", "#e4ebc6"), "sea": ("#3a7080", "#6cada6", "#b4ddd2"), "wine": ("#9c3068", "#dc5f8c", "#f7b6c4")}      # moss = sage, quieter: for a big old dome that must not lead
+         "sage": ("#5f8c5c", "#a2c866", "#e2f0a4"), "ochre": ("#c98558", "#eab14e", "#ffe59c"), "rose": ("#b04478", "#f0789c", "#ffc6cf"),
+         "moss": ("#6c8276", "#aebf90", "#e4ebc6"), "sea": ("#3a7080", "#6cada6", "#b4ddd2"), "wine": ("#9c3068", "#dc5f8c", "#f7b6c4"),
+         "petal": ("#de5687", "#f68fac", "#fbbbc9"), "mauve": ("#8f5f9c", "#cf8fc4", "#f3d2ea"),
+         "salmon": ("#f66544", "#ff9e82", "#ffc4a9"), "grape": ("#352857", "#a283ce", "#c3a7e6")}      # moss = sage, quieter: for a big old dome that must not lead
 def ramp(v, t):
     a, b, c = (srgb(q) for q in t); v = np.clip(v, 0, 1)[:, None]; return np.c_[np.where(v < .5, a + (b - a) * v * 2, b + (c - b) * (v * 2 - 1)), v]
 def tones_inc(path):
@@ -175,7 +177,7 @@ def tiers(rng, tone, tilt=0, R=.25, n=4):
         r = R * size[i]; t = a0 + turn[i] * (1 - .45 * w); o = np.array([np.cos(t), 0, np.sin(t)]); h = y - .62 * R * w; on = -h * np.cos(np.radians(tilt)) / w if w > .1 else 0; c = o * r * rng.uniform(.52, .66) + [.02 * k * w + on, h, 0] + np.array([0, 0, side * (i % 2 - .5) * .22 * R]) * w; rise = rng.uniform(.16, .34)
         b = np.array([on, h - .03 * k, c[2] * .55]) if w > .1 else o * .02 * k + [0, y * .75, 0]; S.cone(b, b + (c - b) * [.62, 1, .62] - [0, .012 * k, 0], .062 * k * size[i] ** .5, .03 * k, .045 * k)      # the thick start of the scoop
         B.append(b + N * .012 * k)
-        U.append((plate(S, c, r, rng, t=.0135, lobes=5 + i % 3, ruffle=.05, dish=.13, tilt=(o[0] * rise, o[2] * rise), k=.03), c[1])); y += (.085 + .035 * rng.uniform(-1, 1)) * k * (1 + .55 * w); top = np.array([0, c[1] - .045 * k, 0]) * (1 - w)
+        U.append((plate(S, c, r, rng, t=.0128, lobes=4 + i % 3, ruffle=.058, dish=.13, tilt=(o[0] * rise, o[2] * rise), k=.03), c[1])); y += (.085 + .035 * rng.uniform(-1, 1)) * k * (1 + .55 * w); top = np.array([0, c[1] - .045 * k, 0]) * (1 - w)
     S.cone(-.02 * N, top + N * .02 * k, .085 * k, .035 * k, .05 * k)      # the base they share, hidden between them
     for p, q in zip(B, B[1:]): S.cone(p, q, .058 * k, .05 * k, .05 * k)      # and climbs from shelf to shelf: one growth, never brackets of their own
     S.D = np.maximum(S.D, -(sum(X * q for X, q in zip(S.axes([0, 0, 0], S.D.shape), N)) + finish.foot[1])).astype(np.float32)      # what grew into the wall ends with the foot
@@ -291,13 +293,14 @@ def tubes(rng, tone, tilt=0, n=7, H=.42, R=.040):
     return finish(S, lambda V: np.zeros(len(V)), TONES[tone], .05, 4, at)
 
 def soft(rng, tone, tilt=0, stems=7, H=.42, r0=.027, forks=3, foot=.10):
-    """Soft coral tree (Dendronephthya): pale water-filled stems that carry clouds of polyps. A cloud is many small heads grown into one, coloured; the stem stays pale."""
+    """Soft coral tree (Dendronephthya): water-filled stems that carry clouds of polyps. A cloud is a dozen round heads grown into one, pale on top; the stem is the deepest colour (the locked garden's: 18 Lab lighter from stem to tip)."""
     seg, tips = antler(rng, stems, H * .84, .85, r0, forks, .7, gap=2.9, open_=.95, taper=.80, L0=H * .34); S, _ = skin_branches(seg, tips, .0050, .014, foot, TONES[tone], .05, tilt, .7); M = tip(tilt * .7); C = np.array([M @ p for p, r in tips]); B = []
     for c in C:
-        for i in range(20): o = rng.normal(size=3) * [1, .8, 1]; o = unit(o) * rng.uniform(.5, 1.1) * .042; r = rng.uniform(.0095, .0135); S.cone(c + o, c + o, r, r, .004); B.append(np.r_[c + o, r])
+        for i in range(12):      # round heads the size of a cherry, evenly spread and grown into each other: twenty small ones read as spikes from a metre (judges, 22 Dec)
+            h = 1 - 2 * (i + .5) / 12; t = i * np.pi * (3 - 5 ** .5) + rng.uniform(-.3, .3); o = np.array([np.sqrt(1 - h * h) * np.cos(t), h * .8, np.sqrt(1 - h * h) * np.sin(t)]) * rng.uniform(.028, .038); r = rng.uniform(.0165, .0205); S.cone(c + o, c + o, r, r, .009); B.append(np.r_[c + o, r])
     B = np.array(B); T = cKDTree(B[:, :3]); G = cKDTree(C)
     def at(V):
-        d, i = T.query(V); g = G.query(V)[0]; q = np.clip((d - B[i, 3]) / .02, 0, 1); h = np.clip((V[:, 1] - V[:, 1].min()) / np.ptp(V[:, 1]), 0, 1); out = np.clip((g - .030) / .026, 0, 1); lo = np.clip((V[:, 1] - C[G.query(V)[1], 1]) / .05 * .5 + .5, 0, 1); return (.10 + .22 * out + .26 * lo) * (1 - q) + (.50 + .45 * h) * q
+        d, i = T.query(V); g = G.query(V)[0]; q = np.clip((d - B[i, 3]) / .02, 0, 1); h = np.clip((V[:, 1] - V[:, 1].min()) / np.ptp(V[:, 1]), 0, 1); out = np.clip((g - .030) / .026, 0, 1); lo = np.clip((V[:, 1] - C[G.query(V)[1], 1]) / .05 * .5 + .5, 0, 1); up = np.clip((V[:, 1] - B[i, 1]) / B[i, 3] * .5 + .5, 0, 1); return (.16 + .34 * lo + .34 * up + .20 * h) * (1 - q) + (.04 + .30 * h) * q
     return finish(S, lambda V: np.zeros(len(V)), TONES[tone], .04, 3, at)
 
 # kind -> grower, tone, seed, what a small one is grown with. A small colony is a YOUNG one: fewer stems at nearly full thickness, never the big one shrunk to wires.
