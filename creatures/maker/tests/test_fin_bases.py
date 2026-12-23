@@ -108,10 +108,10 @@ class Fleshy(Trunk):
     def sd_flank(cls, P): P = np.asarray(P, float); return cls.sd_body(P) - 0.006 * np.exp(-((P[..., 0] - 0.42) / 0.06) ** 2 - (P[..., 1] / 0.05) ** 2)
 
 
-def side_fin(lean, nr=9, M=17, R=9, long=0.16, hollow=0.0):
-    """a paddle of rays rooted in a line up the flank just under its skin, swept back and `lean` (sine) off it. hollow: how far the middle of that line is set back."""
+def side_fin(lean, nr=9, M=17, R=9, long=0.16, hollow=0.0, swept=0.0):
+    """a paddle of rays rooted in a line up the flank just under its skin, swept back and `lean` (sine) off it. hollow: how far the middle of that line is set back, swept: how far its lower end is."""
     u, t = np.meshgrid(np.linspace(0, 1, M), np.linspace(0, 1, R)); y = 0.02 - 0.05 * u; z = Trunk.R[1] * np.sqrt(1 - (y / Trunk.R[0]) ** 2) - 0.004; fan = 0.5 - 1.1 * u; c = np.sqrt(1 - lean ** 2); d = np.stack([c * np.cos(fan), c * np.sin(fan), lean + 0 * u], -1)
-    V = np.stack([0.4 + hollow * np.sin(np.pi * u), y, z], -1) + d * (long * t)[..., None]; F = [[r * M + i, r * M + i + 1, (r + 1) * M + i + 1, (r + 1) * M + i] for r in range(R - 1) for i in range(M - 1)]
+    V = np.stack([0.4 + hollow * np.sin(np.pi * u) + swept * u, y, z], -1) + d * (long * t)[..., None]; F = [[r * M + i, r * M + i + 1, (r + 1) * M + i + 1, (r + 1) * M + i] for r in range(R - 1) for i in range(M - 1)]
     return dict(V=V.reshape(-1, 3), F=F, UV=np.stack([u, t], -1).reshape(-1, 2), T=t.ravel(), rays=nr, fan=dict(cols=M, rows=R))
 
 
@@ -127,7 +127,7 @@ def test_a_side_fin_grows_out_of_a_muscle_closed_all_round():
         turned = fin_foot.root_facing(f, -f['root']); assert (turned * -f['root']).sum(1).min() > 0.999      # a sheet wound the other way keeps its own face all the way to the flesh
         area = lambda U: np.array([np.cross(np.r_[U[q[1]] - U[q[0]], 0], np.r_[U[q[2]] - U[q[0]], 0])[2] + np.cross(np.r_[U[q[2]] - U[q[0]], 0], np.r_[U[q[3]] - U[q[0]], 0])[2] for q in f['F1']])
         got = area(f['UV']); line = area(np.c_[np.repeat(f['UV'].reshape(-1, k, 2)[:, -1, 0], k), f['UV'][:, 1]]); assert (got * np.sign(np.median(got)) > 0).all() and (np.abs(line) < 1e-12).sum() > 50      # the ends have paint of their own; planted: every column straight down its ray's line
-        w, t = np.asarray(fine['V']), np.asarray(fine['T']); body = w[(Trunk.sd_body(w) > 0.0005) & (t < 0.85 * f['T'].reshape(-1, k)[:, -1].min())]
+        w, t = np.asarray(fine['V']), np.asarray(fine['T']); body = w[(Trunk.sd_body(w) > 0.0005) & (t < 0.85 * (t - f['past']))]
         def bare(foot):      # how far the web and its rays stand out through the muscle
             from scipy.spatial import cKDTree
             m = foot['rise'] > 0.05; i = cKDTree(foot['V'][m]).query(body)[1]; return float(((body - foot['V'][m][i]) * foot['N'][m][i]).sum(1).max())
@@ -189,6 +189,20 @@ def test_the_muscle_rises_with_the_rays_it_covers():
     try: plate = steep()      # planted: the plate about the roots, at its full height at once
     finally: fin_foot.CLIMB = was
     assert now < 16 and plate > now + 5, (now, plate)
+
+
+
+def test_no_shelf_stands_over_a_swept_fin():
+    """24 Dec: over the trevally's side fin stood a small shiny knob. The muscle climbed the first ray as high as the middle ones, and where the rays run off the square of their row the first ones' inner
+    columns began above the fin, climbed over its rim and came down again behind it. It is a lens now, whose ends lie down on the flank, its inner side starts under the fin and only climbs."""
+    k = len(fin_foot.Q2); e = len(fin_foot.TURN); c = side_fin(0.2, swept=0.05, long=0.3); fine = NF.refine(c, 'pectoral_L', body=flank(Trunk)); nc = fine['cols']; m = nc + 2 * e; inner = np.arange(m, m + nc); W = np.asarray(fine['V'])[:nc * fine['rows']].reshape(fine['rows'], nc, 3); a = (W[-1, 0] - W[0, 0])[:2]; a /= np.linalg.norm(a)
+    def shelf():      # how high the muscle stands at the first ray, x its height in the middle; share of the inner side that starts above the fin, seen from the side; how far one of its columns comes down again
+        V = fin_foot.build_pairs(dict(pectoral_L=c), dict(pectoral_L=fine), Trunk)['pectoral_L']['V'].reshape(-1, k, 3); h = Trunk.sd_flank(V); d = V[inner, 0, :2] - W[0, 0, :2]
+        return float(h[e, -1] / h[e:e + nc, -1].max()), float((a[0] * d[:, 1] - a[1] * d[:, 0] > 0.002).mean()), float((np.maximum.accumulate(h[inner], 1) - h[inner]).max())
+    now, was = shelf(), (fin_foot.PAIR_LENS, fin_foot.SWEPT)
+    try: fin_foot.PAIR_LENS, fin_foot.SWEPT = 1.0, 1e-6; old = shelf()      # planted: as high at its ends as in its middle, its columns square to the row of roots
+    finally: fin_foot.PAIR_LENS, fin_foot.SWEPT = was
+    assert now[0] < 0.65 and old[0] > 0.8 and now[1] < 0.05 and old[1] > 0.1 and now[2] < 1e-4, (now, old)
 
 
 def test_the_inner_side_wears_what_is_painted_as_high_up_the_flank():
