@@ -64,6 +64,16 @@ def crisp(core, width):
     c = np.clip(core, 0, 1); return np.maximum(smooth(0.5 - width / 2, 0.5 + width / 2, c), 0) if width < 1 else c
 
 
+RED_LINE, RED_EASE = 47.0, 3.0      # DEFAULT (deg, CIE Lab hue): an orange turns toward red as far as here, easing in over this much. sRGB red lies at 40
+
+
+def orange(h, own, C):
+    """a dense orange stays an orange: drift, countershade and blood may deepen it, not carry it over the line to red (a clownfish's nose and back did, by 14 deg
+    together, and it melted into the red fan behind it: garden judges, 23 Dec). own: the hue the pigment had; one that is red by itself stays red. Radians."""
+    r, e = np.radians(RED_LINE), np.radians(RED_EASE); w = smooth(30, 50, C) * smooth(0, 1, (own - r) / (0.5 * e))
+    return h + (r + e * np.logaddexp(0, (h - r) / e) - h) * w * (h < np.radians(90))
+
+
 def living(col, P, hs, K, cover=None, ground=None):
     """tone + mark on a finished coat (linear RGB at the skin's points). hs: section height (-1 belly .. 1 back); cover: how much of a mark lies at
     each point, over the coat `ground`."""
@@ -74,12 +84,12 @@ def living(col, P, hs, K, cover=None, ground=None):
     turn = np.clip(1.5 * np.cos(h - np.radians(30)), -1, 1)      # toward the light: a gold turns lemon, a blue turns cyan; on the back a gold goes orange
     turn = np.where((h > np.radians(40)) & (h < np.radians(115)), 0.25 * turn, turn)      # (a gold takes little before it reads green or red)
     cold = np.cos(h - np.radians(30)) < 0; turn = np.where(cold & (up > 0), 0.0, turn)      # (a blue on the back is a deep blue, no violet: the trevally's spangles and tail turned purple)
-    C = C * (1 + K['chroma'] * (0.5 * f1 + up) * kc); h = h + np.radians(K['hue']) * (0.6 * np.where(cold, np.minimum(f1, 0.2), f1) - 1.2 * up * turn) * kc
+    own_h = h.copy(); C = C * (1 + K['chroma'] * (0.5 * f1 + up) * kc); h = h + np.radians(K['hue']) * (0.6 * np.where(cold, np.minimum(f1, 0.2), f1) - 1.2 * up * turn) * kc
     if cover is not None and cover.any():
         from .grown import lowpass
         a = np.clip(cover, 0, 1); q = np.clip(lowpass(P, a, MARK_SL), 0, 1); own = np.sign(L[:, 0] - to_lab(ground)[:, 0]) * np.minimum(1, np.abs(L[:, 0] - to_lab(ground)[:, 0]) / 8)
         L[:, 0] += np.clip(L[:, 0] / 50, 0, 1) * a * own * K['core'] * (2 * smooth(0.35, 0.95, q) - 1); L[:, 0] -= k * (1 - a) * K['halo'] * smooth(0.02, 0.45, q); C = C * (1 + 0.2 * (1 - a) * smooth(0.02, 0.45, q) * kc)
-    L[:, 1], L[:, 2] = C * np.cos(h), C * np.sin(h)
+    h = orange(h, own_h, C); L[:, 1], L[:, 2] = C * np.cos(h), C * np.sin(h)
     return to_rgb(L)
 
 
@@ -205,7 +215,7 @@ def layers(col, P, hs, K, T, blood, vein=None, SID=None, w=None, h=None, meat=No
     # ... and a dense pigment keeps its hue: blood shines through it as a deeper or duller tone of its own, not as another colour (a clownfish's orange nose and back went
     # to crimson and it melted into the red fan behind it; the snapper's gold read as 'heavily orange': garden judges, 23 Dec)
     M = L + add; h0, h1 = np.arctan2(L[:, 2], L[:, 1]), np.arctan2(M[:, 2], M[:, 1]); d = np.angle(np.exp(1j * (h1 - h0))); r = np.radians(HUE_HOLD); w_ = smooth(30, 50, C)
-    hue = h0 + d * (1 - w_) + r * np.tanh(d / r) * w_; c1 = np.hypot(M[:, 1], M[:, 2]); return to_rgb(np.stack([np.clip(M[:, 0], 0, 99), c1 * np.cos(hue), c1 * np.sin(hue)], -1))
+    hue = orange(h0 + d * (1 - w_) + r * np.tanh(d / r) * w_, h0, C); c1 = np.hypot(M[:, 1], M[:, 2]); return to_rgb(np.stack([np.clip(M[:, 0], 0, 99), c1 * np.cos(hue), c1 * np.sin(hue)], -1))
 
 
 HUE_HOLD = 4.0       # DEFAULT (deg): the most what lies under the skin turns the hue of a dense pigment (chroma past 30 to 50)

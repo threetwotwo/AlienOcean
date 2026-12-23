@@ -101,9 +101,9 @@ def test_a_dense_pigment_keeps_its_hue_over_blood():
     def turn(c):      # the most its hue is turned by what lies under it (deg)
         P, hs, col, _ = flank(c); n = len(P); a, b = skin.to_lab(col), skin.to_lab(skin.layers(col, P, hs, K, np.full(n, 0.8), np.full(n, 1.0))); q = lambda L: np.degrees(np.arctan2(L[:, 2], L[:, 1])); return float(np.percentile(np.abs(q(b) - q(a)), 98))
     orange = tuple(skin.to_rgb(np.array([[57.0, 50.0, 66.0]]))[0]); held = turn(orange), turn(GOLD); assert max(held) < 7.5, held
-    keep = skin.HUE_HOLD
-    try: skin.HUE_HOLD = 90.0; bare = turn(orange), turn(GOLD); assert bare[0] > 9 and bare[1] > 14, bare      # planted: the clownfish's crimson nose, the snapper's orange back
-    finally: skin.HUE_HOLD = keep
+    keep = skin.HUE_HOLD, skin.orange      # (the line an orange does not cross is a hold of its own: off too)
+    try: skin.HUE_HOLD = 90.0; skin.orange = lambda h, own, C: h; bare = turn(orange), turn(GOLD); assert bare[0] > 9 and bare[1] > 14, bare      # planted: the clownfish's crimson nose, the snapper's orange back
+    finally: skin.HUE_HOLD, skin.orange = keep
 
 
 def test_the_gill_cover_ends_in_a_dark_gap_and_a_pale_rim():
@@ -123,3 +123,15 @@ def test_a_line_round_a_mark_stays_one_line_over_long_scales():
         c = np.array([x[0][r > 0.5].mean() if (r > 0.5).any() else np.nan for r in rows]); return np.nanmax(np.abs(c - 0.135)), (rows > 0.5).any(1).all()
     off, whole = shift(line); assert whole and off <= 0.3 * line, off
     off, _ = shift(0.0); assert off > 0.5 * line, off
+
+
+def test_an_orange_never_turns_red():
+    """a clownfish's orange (hue 58) under the most the skin does to it: no point of it goes past the line to red; a coat that is red by itself keeps its
+    red, a gold is not touched. Planted: no line (the nose and back at hue 42)."""
+    o = lambda h, own, C=80.0: float(np.degrees(skin.orange(np.radians([float(h)]), np.radians([float(own)]), np.array([C])))[0])
+    assert o(42, 58) >= skin.RED_LINE and abs(o(58, 58) - 58) < 0.5 and abs(o(36, 38) - 36) < 0.01 and abs(o(80, 82) - 80) < 0.1 and abs(o(42, 58, 10.0) - 42) < 0.01
+    P = np.random.default_rng(3).uniform(0, 1, (4000, 3)) * (1, 0.3, 0.1); hs = np.linspace(-1, 1, len(P))
+    L = np.tile([55.0, 80 * np.cos(np.radians(56)), 80 * np.sin(np.radians(56))], (len(P), 1)); hue = lambda c: np.degrees(np.arctan2(*skin.to_lab(c)[:, :0:-1].T))
+    keep = skin.orange; assert hue(skin.living(skin.to_rgb(L), P, hs, K)).min() > skin.RED_LINE - 0.5
+    try: skin.orange = lambda h, own, C: h; assert hue(skin.living(skin.to_rgb(L), P, hs, K)).min() < skin.RED_LINE - 1
+    finally: skin.orange = keep
