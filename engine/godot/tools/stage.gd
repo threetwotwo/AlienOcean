@@ -1,5 +1,5 @@
 ## Small stage 1.0.0 (water and light thread, 22 Dec 2026; trial rule T7): real pieces in the game's own water, light, sand and shaders, drawn in
-## minutes, for daily work. The full lagoon stays the place to judge (tools/coherence_shots.gd): the stage has no fish and no girl.
+## minutes, for daily work. The full lagoon stays the place to judge (tools/coherence_shots.gd): fish and the girl come only when asked for.
 ## Built from the game's own parts: WorldRoot, DressCell (materials, bakes, style pieces, shadow copies), the built floor, GrassField, ReefCell.
 ##   What stands on it, one of
 ##     STAGE=key            everything within R (8) m of what a layout camera looks at: key, gate, wide (or STAGE=24.5,17 = a place in the world)
@@ -7,7 +7,7 @@
 ##     STAGE=glb            GLB="/tmp/new.glb;/tmp/old.glb" any GLB files, KIND=coral|rock|body: vertex paint in that shader, no bake
 ##   CAMS="1m,4m,15m,key"   how it reads from 1, 4 and 15 m (T3), 8 round views with CAMS=turn, and any camera of the layout
 ##   BOX="new;before:BEFORE;clear:scat=1"   levers of the water and light (tools/water_levers.gd): each is drawn from every camera
-##   HOURS=12  W=960 HH=540  OUT=dir  REEF=1 the grown reef too (STAGE=key...)  GRASS=1 the meadow too   CLIP=3 also this many seconds of film (frames; 15 a second)
+##   HOURS=12  W=960 HH=540  OUT=dir  REEF=1 the grown reef too (STAGE=key...)  GRASS=1 the meadow too  FISH=1 its schools too  GIRL=x,y,z,yaw her too, at that place of the layout   CLIP=3 also this many seconds of film (frames; 15 a second)
 ##   LIVE=/tmp/order      stays up after the pictures and waits for orders written to that file: "key,gate|warm:warm=2;pale:sat=1" (cameras|levers), or quit.
 ##                        The scene and its shaders are built once (5 min), a picture more is about a minute
 ## Run: GALLIVM_PERF=no_aos_sampling OUT=/tmp/stage STAGE=key xvfb-run -a godot --path . --rendering-driver vulkan --fixed-fps 15 -s res://tools/stage.gd
@@ -29,6 +29,7 @@ var names: Array[String] = []
 var dress: DressCell
 var shots := []                # [file name, set, lever variant, from, to, field of view]
 var variants: Array
+var schools: Array[FishSchool] = []
 
 static func _env(k: String, d := "") -> String: return OS.get_environment(k) if OS.get_environment(k) != "" else d
 
@@ -47,6 +48,11 @@ func _run() -> void:
 		"glb": await _glbs()
 		_: await _place(what)
 	print("STAGE built in %.0f s" % ((Time.get_ticks_msec() - t0) / 1000.0))
+	if not schools.is_empty() and float(_env("CLIP", "0")) == 0.0:   # the schools form for 2 s, then hold still: every version shows the same moment
+		RenderingServer.render_loop_enabled = false
+		for k in 30: await process_frame
+		RenderingServer.render_loop_enabled = true
+		for sc in schools: sc.paused = true
 	_plan()
 	if DisplayServer.get_name() == "headless": print("STAGE dry run, %d pictures: %s" % [shots.size(), ", ".join(shots.map(func(s): return s[0]))]); quit(); return
 	for s in shots: await _shoot(s)
@@ -84,6 +90,21 @@ func _place(what: String) -> void:
 	if _env("REEF") == "1":
 		for f in DirAccess.get_files_at(REEF_DIR): if f.ends_with(".scn"): root.add_child((load(REEF_DIR.path_join(f)) as PackedScene).instantiate())
 	if _env("GRASS") == "1": var g := GrassField.new(); root.add_child(g); g.adopt(lagoon)
+	if _env("FISH") == "1":   # the layout's own schools, swimming (they are what a true mirror shows and a floor map can't)
+		for cf in dress.school_configs():
+			var s := FishSchool.new(); s.species_id = cf.species; s.count = int(cf.get("count", 0)); s.seed_ = cf.seed; s.home = cf.home
+			s.path = PackedVector3Array(cf.get("path", [])); s.path_phase_m = float(cf.get("path_phase", 0.0)); s.lead_frac = float(cf.get("lead_frac", 0.1))
+			s.home_radius_m = float(cf.get("home_r", -1.0)); s.curious = float(cf.get("curious", -1.0)); s.spawn_len_m = float(cf.get("spawn_len", -1.0))
+			s.body_m = float(cf.get("body_m", -1.0)); s.overrides = cf.get("params", {}); s.water_y = wr.water.water_y; s.current = wr.water.current
+			root.add_child(s); schools.append(s)
+		_tick("fish")
+	if _env("GIRL") != "":    # she swims 1.5 s on the spot's heading, then holds that pose so every version shows the same moment
+		var v := _env("GIRL").split_floats(","); var girl := ActorRig.new(); root.add_child(girl); await physics_frame
+		girl.spawn(dress.to_world([v[0], v[1], v[2]]), true)
+		var inp = preload("res://core/m01_input/input_packet.gd").new(); inp.move = Vector2(0, 1); inp.cam_yaw = deg_to_rad(v[3])
+		RenderingServer.render_loop_enabled = false      # nothing drawn while she swims there
+		for k in 45: await physics_frame; girl.tick(1.0 / 30.0, inp, wr.water, k / 30.0); girl.draw(1.0)
+		RenderingServer.render_loop_enabled = true; _tick("girl at %s" % girl.centre())
 	focus = c; size = 1.4; sets = [lagoon]; names = [what]
 
 func _tick(s: String) -> void: print("STAGE %5.0f s  %s" % [Time.get_ticks_msec() / 1000.0, s])
