@@ -6,6 +6,7 @@
 - The lagoon's sand is cut into 8.4 m pieces (same triangles, none moved: tools/floor/split_sand.py) and far pieces are drawn coarser. It had been the largest single item of the key view, 558,000 of 2.7 million triangles, all in full however far off. Levels differ from the full sand by about a pixel at most where they switch, and every open edge is kept, so no cracks (tests/test_sand_pieces.gd). Lever sand_levels.
 - The sea's map of the floor takes finer levels than the picture does, so its heights stay right.
 - cost_row.py finds its own table when others stand below it; AO_COH_AB takes several levers.
+
 ## 0.6.0-dev (22 Dec 2026, seagrass): a fresher green, and outer meadows that are fuller and cost less
 - The leaves' green was mixed under the dimmer light the lagoon had before #467, so in today's sun a bed seen with the sun behind the eye was pale and flat. A deeper green in the same three steps (root, middle, tip):
   #b5d087 becomes #9ec773 inside a bed, #629b5b becomes #529252 at its front, between the locked key frame's two greens (#5d926f, #478268).
