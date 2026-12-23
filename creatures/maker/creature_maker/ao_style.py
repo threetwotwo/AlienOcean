@@ -222,12 +222,20 @@ def own_colours(rec, P):
     return rec
 
 
+REGION_C, REGION_L = 10.0, 16.0      # DEFAULTS (Lab chroma, lightness steps)
+
+
 def apply_record(rec, P):
     """the style's record-level changes (rec['paint'] in place): grown mark size and seating, countershade line. -> rec"""
     if P is None: return rec
     PA = rec['paint']
     if P.get('teeth') and (rec.get('dentition') or {}).get('teeth'):
         T = dict(rec['dentition']['teeth']); T['countK'] = float(T.get('countK', 1) or 1) * P['teeth']['count']; T['widK'] = float(T.get('widK', 1) or 1) * P['teeth']['wid']; rec['dentition'] = dict(rec['dentition'], teeth=T)
+    # a bone's colour is a mark only where it parts from the skin round it. Grey on grey (a tint under REGION_C, no lighter or darker than the belly) is the photo's
+    # light, not pigment: developed with the coat it became a green plate with a corner of its own on the trevally's cheek (23 Dec)
+    if PA.get('regions') and PA.get('belly') is not None:
+        bl_ = lab(np.asarray(PA['belly'], float)); weak = lambda L: np.hypot(L[1], L[2]) < REGION_C and abs(L[0] - bl_[0]) < REGION_L and np.hypot(bl_[1], bl_[2]) < REGION_C
+        PA['regions'] = {k: R for k, R in PA['regions'].items() if not weak(lab(np.clip(np.asarray(R['rgb'], float) * float(PA.get('mirror_gain', 1.0)), 0, 1)))}
     PA['line'] = float(PA['line']) + P['line_shift']
     if P.get('soft_max'): PA['soft'] = min(float(PA['soft']), P['soft_max'])
     if P.get('own') and not PA.get('silvery'): return own_colours(rec, P)

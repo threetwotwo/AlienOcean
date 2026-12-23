@@ -110,6 +110,7 @@ uniform float tex_bias = 0.0;
 uniform float px_small = 0.0;
 uniform vec2 px_small_len = vec2(240.0, 80.0);
 uniform float px_small_bias = 1.0;
+uniform float mark_bias = -1.0;      // the colour map's own bias on a small fish (its marks), in place of tex_bias and px_small_bias; -1 = theirs
 uniform float px_small_rough = 0.6;
 uniform float px_small_see = 0.0;   // (fins) the see-through's gain at small size: fin_see x (1 + this x small)
 varying float cl_small;
@@ -415,7 +416,7 @@ void fragment() {
 		ip -= cl_gaze / eye_dome.z * (1.0 - smoothstep(0.70, 0.95, length(ip)));
 		uv = vec2(0.5 + ip.x * eye_dome.z, 0.5 - ip.y * eye_dome.z);
 	}
-	if (use_albedo_tex > 0.5) col *= texture(albedo_tex, uv, tex_bias + px_small_bias * cl_small);
+	if (use_albedo_tex > 0.5) col *= texture(albedo_tex, uv, mark_bias < 0.0 ? tex_bias + px_small_bias * cl_small : mark_bias * cl_small);
 	ALPHA = alpha_mode == 0 ? 1.0 : (alpha_mode == 1 ? step(alpha_cut, col.a) : col.a);
 	ALPHA_HASH_SCALE = 1.0;
 	BACKLIGHT = backlight_rgb;

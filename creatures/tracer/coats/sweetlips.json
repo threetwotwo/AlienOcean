@@ -40,7 +40,7 @@
      48
     ]
    ],
-   "min_SL": 0.02,
+   "min_SL": 0.013,
    "lab": [
     12,
     0,
@@ -101,15 +101,28 @@
      66
     ],
     [
+     25,
+     68
+    ],
+    [
      17.5,
      56
     ],
     [
-     12,
+     7,
      60
     ]
    ],
-   "smooth_SL": 0.004
+   "smooth_SL": 0.003,
+   "local": {
+    "axis": [
+     -1,
+     0,
+     0
+    ],
+    "SL": 0.022,
+    "over": 4.0
+   }
   },
   {
    "name": "soft dorsal blotches",
@@ -153,14 +166,23 @@
      38
     ]
    ],
-   "min_SL": 0.018,
+   "min_SL": 0.013,
    "lab": [
     12,
     0,
     3
    ],
    "origin": "ESTIMATE: as the stripes",
-   "smooth_SL": 0.006
+   "smooth_SL": 0.003,
+   "local": {
+    "axis": [
+     -1,
+     0,
+     0
+    ],
+    "SL": 0.022,
+    "over": 4.0
+   }
   },
   {
    "name": "tail blotches",
@@ -208,14 +230,23 @@
      60
     ]
    ],
-   "min_SL": 0.018,
+   "min_SL": 0.013,
    "lab": [
     12,
     0,
     3
    ],
    "origin": "ESTIMATE: as the stripes",
-   "smooth_SL": 0.004
+   "smooth_SL": 0.003,
+   "local": {
+    "axis": [
+     -1,
+     0,
+     0
+    ],
+    "SL": 0.022,
+    "over": 4.0
+   }
   }
  ],
  "hide": [

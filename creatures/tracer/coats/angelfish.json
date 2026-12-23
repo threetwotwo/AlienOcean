@@ -106,7 +106,7 @@
      60
     ]
    ],
-   "smooth_SL": 0.004,
+   "smooth_SL": 0.007,
    "min_SL": 0.05,
    "lab": [
     16,
@@ -164,12 +164,12 @@
      72
     ],
     [
-     75,
-     55
+     78,
+     61
     ],
     [
      95,
-     55
+     63
     ],
     [
      95,
@@ -255,14 +255,14 @@
      31
     ]
    ],
-   "smooth_SL": 0.004,
+   "smooth_SL": 0.009,
    "min_SL": 0.05,
    "lab": [
-    66,
-    2,
-    44
+    72,
+    6,
+    56
    ],
-   "origin": "ESTIMATE: yellow-olive of a living adult"
+   "origin": "ESTIMATE: yellow-olive of a living adult, at the warm end"
   },
   {
    "name": "muzzle",
@@ -306,8 +306,8 @@
    ],
    "within": [
     [
-     4,
-     38
+     0,
+     36
     ],
     [
      12,
@@ -326,20 +326,20 @@
      60
     ],
     [
-     9,
-     60.5
+     8,
+     62
     ],
     [
-     4,
-     52
+     0,
+     62
     ]
    ],
-   "smooth_SL": 0.004,
+   "smooth_SL": 0.012,
    "min_SL": 0.05,
    "lab": [
-    80,
-    2,
-    -8
+    88,
+    1,
+    -6
    ],
    "origin": "ESTIMATE: pale grey-blue of a living adult"
   },
@@ -409,12 +409,20 @@
      81
     ],
     [
-     33,
-     76
+     38.6,
+     79
     ],
     [
-     30.6,
-     50
+     34.2,
+     68
+    ],
+    [
+     32.2,
+     58
+    ],
+    [
+     31,
+     40
     ]
    ],
    "min_SL": 0.022,
@@ -571,5 +579,40 @@
    ],
    "flow": 4
   }
- ]
+ ],
+ "set": {
+  "fins": {
+   "dorsal1": {
+    "lab": [
+     56,
+     -2,
+     -50
+    ]
+   },
+   "dorsal2": {
+    "lab": [
+     80,
+     10,
+     74
+    ]
+   },
+   "pectoral": {
+    "lab": [
+     40,
+     4,
+     -30
+    ]
+   }
+  },
+  "ground": {
+   "belly": {
+    "lab": [
+     16,
+     8,
+     -18
+    ]
+   },
+   "regions": null
+  }
+ }
 }
