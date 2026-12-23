@@ -8,6 +8,7 @@ day the milestone was reached.
 - Gary: "Idk if it could be the settings related to anti aliasing that we decided early on". The comparison behind that choice was made with a broken FSR 2: Godot hands it the picture's alpha as its reactive mask, and our colour pass (look/agx_post.glsl) wrote 1 there, "every pixel is new", so FSR 2 smoothed nothing and edges had steps as soon as the lens moved.
 - AgxEffect.react: alpha 0 when the upscaler is FSR 2, 1 otherwise. No colour changes; the game's setting (FSR 1 + TAA) is untouched. AO_FSR2_REACT=1 = as before.
 - tests/test_fsr2_history.gd (nightly): thin bars, moving lens: error 2.1 of 255 with our pass, 2.3 without it; 3.0 as before (planted fault).
+- tools/clean_film.gd 0.2.0: 60 steps before each picture. FSR 2 at 0.42 needs some 45 frames before its edges are whole; 16 made it look stepped. New setting `soft` (the water overhead as a soft mirror).
 
 ## Corals keep their smoothing while she swims (23 Dec, "Make the moving picture clean")
 - Gary: "I still see lots of artifacts in game". One root: the smoothing (TAA) asks where each thing was a frame ago, and Godot keeps that by an instance's place in its MultiMesh. A reef pick packs the corals in view to the front, so places change hands though no coral moves, and every packed coral seemed to jump: while swimming, at every fine pick (each 6 cm), the reef lost its smoothing and smeared.

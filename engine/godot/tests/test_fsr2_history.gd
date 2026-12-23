@@ -23,6 +23,7 @@ static func _off(a: PackedByteArray, b: PackedByteArray) -> float:
 	return float(s) / a.size()
 
 func _go() -> void:
+	if RenderingServer.get_rendering_device() == null: print("FSR 2 history: no Vulkan or Metal here, FSR 2 can't be tested: FAIL"); quit(1); return
 	cam = Camera3D.new(); root.add_child(cam); cam.position = Vector3(0, 0, 4); cam.make_current()
 	var env := Environment.new(); env.background_mode = Environment.BG_COLOR; env.background_color = Color(0.1, 0.4, 0.6)
 	var we := WorldEnvironment.new(); we.environment = env; root.add_child(we)
