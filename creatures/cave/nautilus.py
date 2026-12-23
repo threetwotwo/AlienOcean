@@ -56,6 +56,12 @@ def paint():
     return np.clip(C, 0, 1), N
 def out_of(P, F, c): m = P[F].mean(1); n = np.cross(P[F[:, 1]] - P[F[:, 0]], P[F[:, 2]] - P[F[:, 0]]); return F if (n * (m - c)).sum() > 0 else F[:, ::-1]
 
+HUB = .088
+S_ = np.linspace(1, .4, 200)
+def whorl_y(rho, te): R = R0 * WHORL ** (-te / (2 * np.pi)); return R * G_(np.interp(rho / R, F_(S_), S_))      # how high the whorl that was laid down te ago stands, rho off the axis
+def plug(u, a, sd):      # the callus on the hub: the newest whorl stands a finger's breadth over the one before it, so its shell runs on past the lip and down onto the old one as a smooth ramp
+    rho = u * HUB; te = (FRONT - a) % (2 * np.pi); old = whorl_y(rho, te); over = whorl_y(rho, te * (1 - ss(te, 2 * np.pi - 2.7, 2 * np.pi)))
+    y = old + (over - old) * (1 - ss(rho, .45 * HUB, HUB)) + .005 * (1 - (rho / (.80 * HUB)) ** 2); return np.stack(np.broadcast_arrays(rho * np.cos(a), sd * y, rho * np.sin(a)), -1) - MID_
 def inner_(n): return max(3, n // 7)      # rings of the living chamber's own wall, a third of a turn deep: seen from in front past the head, never the water behind it
 def nautilus(out, sp):
     import os; os.makedirs(out, exist_ok=True); C, N_ = paint(); png(out + '/albedo.png', C, True); png(out + '/normal.png', N_ * .5 + .5, False); L = sp['length']; two = 2 * np.pi; lods = []; col = lambda r, part, wet=0.: np.stack(np.broadcast_arrays(r, part / 16, wet, 1.), -1).reshape(-1, 4)
@@ -66,7 +72,7 @@ def nautilus(out, sp):
         def lump_(fn, name, n, m, c, uvf): u, a = np.meshgrid(np.linspace(.001, 1, n), np.linspace(0, two, m + 1), indexing='ij'); P = fn(u, a).reshape(-1, 3); M.add(P, out_of(P, grid(n, m + 1, False), c), uvf(u, a / two).reshape(-1, 2), col(0. * u, 0))
         n, m = q['hood']; lump_(lambda u, a: hood(u, a, False), 'hood', n, m, head(-.035, 0., .08), lambda u, v: into('hood', u, v)); lump_(lambda u, a: lump(u * 2.5, a, (-.045, 0, -.070), (.150, .205, .150)), 'head', n, m, head(-.045, 0., -.070), lambda u, v: into('flesh', v, .02 + .2 * u))
         lump_(lambda u, a: lump(u * 1.75, a, (-.130, 0, .015), (.150, .212, .205)), 'mantle', max(3, n // 2), m, head(-.15, 0., .01), lambda u, v: into('flesh', v, .02 + .1 * u))      # the mantle that fills the opening behind the head
-        for sd in (1, -1): lump_(lambda u, a: A([0, sd * .116, 0]) - MID_ + np.stack(np.broadcast_arrays(np.sin(u * 2.2) * np.cos(a), sd * np.cos(u * 2.2), np.sin(u * 2.2) * np.sin(a)), -1) * A([.100, .024, .100]), 'callus', max(3, n // 3), max(5, m // 2), A([0, sd * .116, 0]) - MID_, lambda u, v: into('shell', .05 + 0 * u, .96 + 0 * u))      # the plug that closes the hub: a low dome level with the whorls, not a ball in a pit
+        for sd in (1, -1): lump_(lambda u, a: plug(u, a, sd), 'plug', max(4, n // 2), m, A([0, 0, 0]) - MID_, lambda u, v: into('shell', .05 + 0 * u, .96 + 0 * u))
         cnt, n, m, thick = q['arms']
         for e in arms(cnt): u, a = np.meshgrid(np.linspace(0, 1, n) ** .85, np.linspace(0, two, m + 1), indexing='ij'); P = arm(e, u, a, thick).reshape(-1, 3); f = grid(n, m + 1, False); c = arm(e, u, a, 0.).reshape(-1, 3)[f].mean(1); g = np.cross(P[f[:, 1]] - P[f[:, 0]], P[f[:, 2]] - P[f[:, 0]]); f = f if (g * (P[f].mean(1) - c)).sum() > 0 else f[:, ::-1]; M.add(P, f, into('flesh', a / two, u).reshape(-1, 2), col(u, e[4]))
         n, m = q['funnel']; u, a = np.meshgrid(np.linspace(0, 1, n), np.linspace(0, two, m + 1), indexing='ij')

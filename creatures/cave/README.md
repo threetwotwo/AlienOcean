@@ -6,7 +6,7 @@
 | Coelacanth, 1.9 m | 13,672 triangles | 7 m | 3,064 | 18 m | 682 | 12 |
 | Lantern sponge, 60 cm, three shapes | 9,956 | 2.6 m | 1,456 | 9 m | 264 | 2 (still) |
 | Comb jelly, 18 cm | 4,794 | 1.3 m | 1,206 | 4 m | 304 | 1 |
-| Nautilus, 20 cm across the shell | 15,392 | 1.6 m | 2,832 | 5 m | 680 | 18 |
+| Nautilus, 20 cm across the shell | 15,952 | 1.6 m | 2,944 | 5 m | 736 | 18 |
 
 ## Coelacanth
 - Built as the giants are (creatures/giants): one formula per part gives every level, the colour and the fine relief. Scales overlap like roof tiles and are laid out by true
