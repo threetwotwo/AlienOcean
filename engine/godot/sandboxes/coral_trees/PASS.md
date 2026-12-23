@@ -18,4 +18,5 @@ consisting of way more coral trees"). These numbers find what would be in her wa
 Round 1 (23 Dec 2026): low branches caught both visitors on the way out at (-11, -7), and each leg after it was late. The layout now keeps her way free of every branch from the sand to 5 m up
 (tools/blockout/coral_trees_level.py, clear_of_her): trees turn, move a step, or are not planted. Then 7 of 7.
 Round 2 (23 Dec 2026): all trees grown again (slimmer branch ends that leave the branch one after another, not all from one point), small corals at the feet, F8. 8 of 8.
+Round 3 (23 Dec 2026, after an outside critic): finer tips, colour patches, truer shade, blue night. 8 of 8; the grey level still 13 of 13.
 Not checked: frame rate on the Mac (no Mac runs for now); far versions of the trees are still thinned meshes, not volumes.
