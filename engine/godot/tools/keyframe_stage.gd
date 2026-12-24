@@ -302,6 +302,16 @@ func _look_from(from: Vector3) -> void:
 		s[2] = l; s[3] = s[1].call(l); n += 1
 	print("STAGE %d of %d things at another level, seen from here" % [n, standing.size()])
 
+## Where a posed fish looks: "gaze": [to the snout, up], -1 to 1, beside its eyes in the scene's list. The game's own turned eye (creature_school.gdshader eye_gaze), told through a small table of its
+## own: 16 rows a way of looking, the first 16 look straight out
+var gazes := [Vector2.ZERO]
+func _gaze(eye: ShaderMaterial, to: Vector2, drawn: Array) -> void:
+	if not gazes.has(to): gazes.append(to)
+	var im := Image.create(1, 16 * gazes.size(), false, Image.FORMAT_RGBAF)
+	for k in gazes.size(): im.set_pixel(0, 16 * k + 5, Color(gazes[k].x, gazes[k].y, gazes[k].x, gazes[k].y))
+	eye.set_shader_parameter("head_tex", ImageTexture.create_from_image(im)); eye.set_shader_parameter("head_on", 1.0); eye.set_shader_parameter("eye_gaze", load("res://fish/creature_school_mesh.gd").EYE_GAZE)
+	for mi in drawn: mi.set_instance_shader_parameter("head_row", 16 * gazes.find(to))
+
 func _plants(h: Node3D) -> void:
 	var gf := GrassField.new(); gf.style = GrassField.STYLES["ribbon"]; h.add_child(gf); gf.lie_with(LagoonCurrent.new()); var none := Node3D.new(); h.add_child(none); gf.adopt(none)
 	if not gf.open_beds(Transform3D(Basis.IDENTITY, Vector3(0, lift, 0)), scene.name, "res://world_dress/garden_plants.bin"): push_error("STAGE: the garden's plants did not open"); return
@@ -346,6 +356,7 @@ func _build(h: Node3D) -> void:
 			var tall := whole * t.basis.x.length()
 			var l := _stand(func() -> int: return _start(starts, t.origin.distance_to(seen_from) / t.basis.x.length()) if not starts.is_empty() else _level(steps, tall, t.origin.distance_to(seen_from)),
 				_put.bind(h, what, t))
+			if p.has("gaze"): _gaze(coat, Vector2(p.gaze[0], p.gaze[1]), standing.back()[3])
 			n += forms[l].size()
 			if p.group == "sand": for q in forms[l]: var box: AABB = t * q[1] * q[0].get_aabb(); low = minf(low, box.position.y); wide = maxf(wide, minf(box.size.x, box.size.z))
 			tris += int(steps[l]) if not steps.is_empty() else int(p.triangles_file)
