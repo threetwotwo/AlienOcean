@@ -233,6 +233,8 @@ static func room_step(eye: Vector3) -> bool:
 	for k: String in _rooms[room][3]: level_water[k] = lerpf(_rooms[room][3][k][0], _rooms[room][3][k][1], best)
 	level_water.id = hash([level_water.by, level_water.id, room, best]); return true
 static var _room := 0
+## how far a room's own word on a setting counts where she is now: 0 outside, or in a room that says nothing about it
+static func room_says(k: String) -> float: return room_k if _room < _rooms.size() and (_rooms[_room][3] as Dictionary).has(k) else 0.0
 static func of_level(k: String, own: float) -> float: return level_water.get(k, own)
 func _set_motes() -> void:   # the level's own motes: the near ones' light, and the second, far layer (adapters/godot/snow_far.gd)
 	var near := get_node_or_null("Motes") as Motes; var far := get_node_or_null("SnowFar") as SnowFar; var k := of_level("motes_far", _envf("AO_SNOW_FAR", 0.0))
