@@ -66,7 +66,15 @@ vec3 look_film(vec3 x) {
 	x = max(l + (x - l) * P.f0.w, vec3(0.0)) + vec3(0.0035, 0.0042, 0.0077);            // a breath of blue in the deepest shade
 	float lo = max(dot(x, vec3(0.25, 0.6, 0.15)), 1e-6);
 	vec3 y = P.f1.w * x / lo * (lo * (1.0 + lo / 25.0) / (1.0 + lo)) + (1.0 - P.f1.w) * (x * (1.0 + x / 25.0) / (1.0 + x));
-	return clamp(0.18 * pow(clamp(y, vec3(1e-6), vec3(1.0)) / 0.18, vec3(P.f0.z)), vec3(0.0), vec3(1.0));   // display light
+	// THE FILM'S SHOULDER: the contrast sends all light over y = .67 past 1. Cut off there, a bright patch of sky was one flat neon turquoise: green and blue full, red never
+	// coming up. Now each layer fills softly, and what TWO full layers can't hold goes into the third, so the brightest light pales toward white and keeps
+	// its form. Counted by the second layer, not the brightest: a sunlit yellow (red full, blue empty) keeps its colour. Under SOFT_FROM nothing changes
+	y = 0.18 * pow(max(y, vec3(1e-6)) / 0.18, vec3(P.f0.z));
+	const float SOFT_FROM = 0.9, ROOM = 1.0 - SOFT_FROM;
+	float over = max(max(min(y.r, y.g), min(max(y.r, y.g), y.b)) - 1.0, 0.0);
+	y = min(y, SOFT_FROM + ROOM * (1.0 - exp(-max(y - SOFT_FROM, 0.0) / ROOM)));
+	y += (max(y.r, max(y.g, y.b)) - y) * over / (1.0 + over);
+	return clamp(y, vec3(0.0), vec3(1.0));   // display light
 }
 vec3 to_srgb(vec3 c) { return mix(1.055 * pow(max(c, vec3(1e-9)), vec3(1.0 / 2.4)) - 0.055, 12.92 * c, lessThan(c, vec3(0.0031308))); }
 vec3 to_linear(vec3 c) { return mix(pow((max(c, vec3(0.0)) + 0.055) / 1.055, vec3(2.4)), c / 12.92, lessThan(c, vec3(0.04045))); }
