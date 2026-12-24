@@ -18,6 +18,17 @@ layout(push_constant) uniform Now { int leaves; int bodies; int subs; int rows; 
 #define sway_mean sway_m.xy
 #define sway_tau sway_m.z
 
+// the water's push on this leaf: how far a quick and a slow part of it have been carried (m)
+void sway2(vec2 at, float ago, float t0, float t1, out vec2 d0, out vec2 d1) {   // the waves added up; what is drawn reads the same sum from a table (look/water_sway.gdshaderinc), under 1 mm off
+	d0 = sway_mean * t0; d1 = sway_mean * t1;
+	float a0 = 1.0 / (t0 * t0), a1 = 1.0 / (t1 * t1);
+	for (int i = 0; i < SWAY_WAVES; i++) {
+		float w = sway_k[i].z, th = dot(sway_k[i].xy, at) + sway_k[i].w - w * ago, c = cos(th), s = sin(th), w2 = w * w;
+		d0 += sway_u[i].xy * ((c / t0 - w * s) / (a0 + w2));
+		d1 += sway_u[i].xy * ((c / t1 - w * s) / (a1 + w2));
+	}
+}
+
 CHAIN_CURVE
 
 const float ELL = 0.25;       // m: how far along a leaf a push is felt before its own float takes it back

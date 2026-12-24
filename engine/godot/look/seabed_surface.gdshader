@@ -4,6 +4,9 @@
 // sky's diffuse light exp(-Ku z) from above, and the sand's upwelling from below, as in under_model.py.
 // The light net (look/caustics.gdshaderinc, ported from Unreal lagoonwater v98) modulates the sun's beam only, as the
 // Unreal light function did: mean ~1, strength by depth, slid by the refracted sun.
+// What a coral's program leaves out when its material has not got it (look/program_fit.gd, 60 fps thread 24 Dec): bare sand's colour, tiles that sink, the glow, a sea fan's skin (its
+// "discard" made the GPU ask every coral's pixels twice), the skirts. Change one of these later with ProgramFit.set_value.
+//! fit: sand_lock fade_r glow_k sheet_k tier_tint skirt_k join_k
 shader_type spatial;
 render_mode blend_mix, cull_back, diffuse_lambert, specular_disabled;
 
@@ -104,8 +107,7 @@ void vertex() {
 	PORT_VIEW(wpos);   // seen through a window from air: drawn where the bent light shows it (look/port_view.gdshaderinc)
 }
 void fragment() {
-	MIRROR_CLIP(wpos)   // the planar mirror's cameras: nothing above the still level
-	if (v_sheet > 0.5) {   // membrane: screen-space dither (interleaved gradient noise) keeps sheet_cov of its pixels; stays in the opaque pass
+	if (sheet_k > 0.0 && v_sheet > 0.5) {   // membrane: screen-space dither (interleaved gradient noise) keeps sheet_cov of its pixels; stays in the opaque pass
 		// 22 Dec: the noise steps on each frame wherever frames are averaged (sea_god.y, 0 without TAA), so the veil comes out as a
 		// veil. It stood still on the screen before, and every fan's skin was drawn as a sieve of dots.
 		float ign = fract(52.9829189 * fract(dot(FRAGCOORD.xy, vec2(0.06711056, 0.00583715))) + sea_god.y * 0.618034);
@@ -161,6 +163,6 @@ void light() {
 	DIFFUSE_LIGHT += (skin_nl(ndl_r, style_nl(ndl_r)) + skin_through(ndl_r, ALBEDO / fr)) * ATTENUATION * LIGHT_COLOR / PI * sun_k / fr;
 	SPECULAR_LIGHT += skin_wet(NORMAL, LIGHT, VIEW, v_turn) * ATTENUATION * LIGHT_COLOR / PI * sun_k;
 	if (fluor_night > 0.0 && !LIGHT_IS_DIRECTIONAL) DIFFUSE_LIGHT += fluor_night * 1.6 * (0.35 + 0.65 * max(dot(NORMAL, LIGHT), 0.0)) * min(ATTENUATION, 0.35) * dot(LIGHT_COLOR, vec3(0.0, 0.4, 0.6)) / PI * vec3(1.0, 0.7, 0.75) / fr;
-	if (v_sheet > 0.0)   // thin membrane: the sun on the far side shows through (wrapped back-light), so a fan against the light glows
+	if (sheet_k > 0.0 && v_sheet > 0.0)   // thin membrane: the sun on the far side shows through (wrapped back-light), so a fan against the light glows
 		DIFFUSE_LIGHT += v_sheet * sheet_trans * clamp(0.25 - dot(NORMAL, LIGHT), 0.0, 1.0) / 1.25 * ATTENUATION * LIGHT_COLOR / PI * sun_k / fr;
 }

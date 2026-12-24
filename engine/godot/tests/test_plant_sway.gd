@@ -56,7 +56,8 @@ func _init() -> void:
 	WaterSway.join(ma, 3.0); WaterSway.join(mb, 0.7)
 	var ws := WaterSway.new(); ws.flow = f; ws.time_fn = func(): return 5.0
 	ws._process(0.0)
-	var same: bool = ma.get_shader_parameter("sway_k") == mb.get_shader_parameter("sway_k") and ma.get_shader_parameter("sway_k") == s.uniforms(5.0)[0]
+	var same: bool = WaterSway.now == s.uniforms(5.0) and ma.get_shader_parameter("sway_mean") == s.uniforms(5.0)[2] and mb.get_shader_parameter("sway_mean") == s.uniforms(5.0)[2] and ma.get_shader_parameter("sway_k") == null
+	WaterSway.sum = true; ws._process(0.0); same = same and ma.get_shader_parameter("sway_k") == mb.get_shader_parameter("sway_k") and ma.get_shader_parameter("sway_k") == s.uniforms(5.0)[0]; WaterSway.sum = false
 	var taus := [ma.get_shader_parameter("sway_tau"), mb.get_shader_parameter("sway_tau")]
 	ws._exit_tree(); ws.free()
 	print("W6 one current for both: ", same, ", taus ", taus, ", after it left ", mb.get_shader_parameter("sway_tau"))
@@ -76,5 +77,5 @@ func _init() -> void:
 	var wrong := 0.0; var want := [[10.02, 0.0], [10.03, 1.0], [10.06, 1.0], [10.05, 0.0], [10.07, 0.0], [10.09, 1.0]]
 	for i in want.size(): wrong = maxf(wrong, maxf(absf(got[i][0] - want[i][0]), absf(got[i][1] - want[i][1])))
 	if wrong > 1e-6 or back > 1e-4: ok = false; print("FAIL W7")
-	if not "+ sway_k[i].w - w * ago" in FileAccess.get_file_as_string("res://look/ribbon_leaf.gdshaderinc"): ok = false; print("FAIL W7 the ribbons do not look back")
+	if not "d0 = water_sway_ago(at, t0, ago); d1 = water_sway_ago(at, t1, ago);" in FileAccess.get_file_as_string("res://look/ribbon_leaf.gdshaderinc") or not "+ sway_k[i].w - w * ago" in inc or not "was = th - w * ago" in FileAccess.get_file_as_string("res://look/water_sway_table.gdshader"): ok = false; print("FAIL W7 the ribbons do not look back")
 	print(("PASS" if ok else "FAIL") + " plant sway"); quit(0 if ok else 1)

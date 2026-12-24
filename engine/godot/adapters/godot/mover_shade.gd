@@ -56,7 +56,8 @@ func _init(l: DirectionalLight3D = null) -> void:
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_DISABLED; env.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
 	env.tonemap_mode = Environment.TONE_MAPPER_LINEAR
 	_cam.environment = env
-	_cam.compositor = Compositor.new()   # no compositor effects here (the world's AgX / underwater / AO passes keep per-view state)
+	_cam.compositor = Compositor.new()   # none of the world's compositor effects here (its AgX / underwater / AO passes keep per-view state)
+	DepthOnlyEffect.on(_cam)             # only how far each thing stands is read: nothing is painted
 	_cam.cull_mask = (1 << (SeaFloorMap.MOVER_LAYER - 1)) | (1 << (SHADE_LAYER - 1))
 	vp.add_child(_cam); add_child(vp)
 	var q := MeshInstance3D.new(); q.name = "ShadePass"

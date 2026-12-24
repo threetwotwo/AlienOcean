@@ -25,7 +25,6 @@ float line(float x, float half_w, float px) { float d = abs(fract(x + 0.5) - 0.5
 void vertex() { wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; PORT_VIEW(wpos); }
 
 void fragment() {
-	MIRROR_CLIP(wpos)
 	float n = COLOR.g * 1.3; float light_ = lit * n; float face = clamp(dot(NORMAL, VIEW), 0.0, 1.0);
 	vec3 gold = glow_colour * glow * light_;
 	vec3 inside = mix(gold, gold * vec3(1.0, 1.18, 1.3), smoothstep(0.7, 1.3, light_)) * mix(0.25, 1.0, face);      // hottest in the middle, where it is deepest
