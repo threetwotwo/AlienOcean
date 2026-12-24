@@ -4,6 +4,11 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## The sea floor's map: its heaviest frame parted in two (24 Dec, 60 fps thread)
+- What you see: nothing. When the swimmer has gone 12 m the map of the floor's light is drawn anew over some twenty frames. One of them drew two full pictures of the reef at once, one of its light and one of its heights: 2.8 million triangles, more than the whole view the swimmer sees. They are now drawn in two frames, one after the other, so the map shows one frame later (`adapters/godot/sea_floor_map.gd`, step `tops`).
+- Not measured on the Mac: in the third run's swim these frames did not stand out of the noise.
+- Tests: `test_reef_light_world`, `test_true_mirror`, `test_place_light`.
+
 ## Lighter painting: the sand round the reef, the sun, the mirror's cut, the seagrass, the corals, the water (24 Dec, 60 fps thread)
 - What you see: nothing; the pictures are the same. It is for speed. What it saves on the Mac is not measured yet.
 - Sand. Found in the fourth Mac run: 51 of the lagoon's 144 pieces of sand, all of them round the reef where the swimmer is, were drawn with the whole ground program (rock, turf, crust, rubble) because of a few steep spots, one corner in 500. Such a piece is now parted: the steep triangles are a surface of their own and keep the whole program, the rest is drawn as plain sand (`adapters/godot/ground_split.gd`). The corners are the very same at every level of detail, so nothing opens between the two. All 144 pieces are plain sand now; 576 triangles of 1.47 million need the whole program.
