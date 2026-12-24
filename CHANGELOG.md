@@ -4,6 +4,10 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Sun ripples in the calm garden (24 Dec, floor thread)
+- After the first blind round ("nearly featureless"): a finer train of built ripples over the long waves (`garden_sand.py --fine`), slanted so that the sun lights one side.
+- The garden's ground runs on for 120 m each way and ends at the lane's level, so a swimmer past the ledge sees no straight edge; the key frame stage leaves its flat sheet out under a ground that wide.
+
 ## The First Cave has its own light (24 Dec, water and light thread)
 - What you see: its walls have a light side and a dark side, the water between the beams is clear and dark instead of grey, no black holes in the rock, and corals, fish and specks no longer glow in the dark.
 - Root: the game had one light grid, the lagoon's live one. It knows columns of reef, not roofs and halls. A place now has its light worked out once with rays through its own rock (`engine/godot/tools/blockout/place_light.py`); a level names the result as `light_grid` and every material reads it (`adapters/godot/place_light.gd`, `AO_PLACE_LIGHT=0` = off).
