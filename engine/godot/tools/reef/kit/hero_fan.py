@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""hero_fan.py 0.5.0 (hero corals thread, 22 Dec 2026): the big sea fan, redone from scratch: a lace, not a paddle and not a tree.
+"""hero_fan.py 0.6.0 (hero corals thread, 22 Dec 2026): the big sea fan, redone from scratch: a lace, not a paddle and not a tree.
 Grown as a net in one gently cupped sheet across the current: openings share the room (longer on the way out than across), what the net gathers runs home along few ways, and those become ribs as thick
 as the lace they carry (pipe model). Ribs come first: a net without them reads as trellis, and fine twigs alone read as wire (22 Dec). A bigger fan is grown larger, never blown up.
 Foot, water and tones are the kit's. usage: hero_fan.py <out dir> [shape_way ...]
@@ -14,17 +14,18 @@ import coral_kit as K, hero_staghorn as H
 STEP = .010      # growth step (m)
 # W half width, T height, mesh = free water between twigs, tw = half width of a twig, cup = how far the sides bend to the current (share of W), h = skin grid, closed = share of the net's cross ties that grow shut (1), fine = how much thinner the rim's twigs are (.34), ease = how far a branch straightens (8), seed
 SHAPES = {"a": dict(W=.46, T=.92, mesh=.047, tw=.0054, cup=.22, h=.0030, seed=3), "b": dict(W=.40, T=.74, mesh=.047, tw=.0054, cup=.28, h=.0030, seed=12), "big": dict(W=.95, T=1.95, mesh=.072, tw=.0068, cup=.20, h=.0038, seed=7),
-          "c": dict(W=.48, T=.90, mesh=.036, tw=.0050, cup=.24, h=.0028, seed=21, closed=.22, ease=22, fine=.12)}      # c: a whip-like fan, many thin branches and few closed openings
+          "c": dict(W=.48, T=.90, mesh=.036, tw=.0050, cup=.24, h=.0028, seed=21, closed=.22, ease=22, fine=.12),
+          "tall": dict(W=1.18, T=2.50, mesh=.054, tw=.0060, cup=.17, h=.0036, seed=5, even=3, closed=.72, ease=10, fine=.34, rib=.025)}      # tall: for places over 1.5 times the small ones. Blown up, a small net has openings as wide as a hand and reads as chain-link fence; here the crown is bigger and the openings are not (calm garden, 24 Dec). even = rounds in which the openings share the room: few leave the cross ties at uneven angles      # c: a whip-like fan, many thin branches and few closed openings
 WAYS = {"rose": ("#ae34a4", "#ee64d2", "#ffb8ee"), "orange": ("#c24a2c", "#fb8a3c", "#ffd08c"), "red": ("#8a1622", "#c8222f", "#ee6a58"), "coral": ("#9a2c3c", "#e05258", "#ffab98"), "pink": ("#b2446f", "#ec7da0", "#ffb9ca"), "lavender": ("#7450b4", "#ad8cea", "#dcc8fb"), "violet": ("#8f66d6", "#c4a2ff", "#f0e4ff")}      # red is for 6 m of water; in 1 to 2 m the sun is still red and it goes flat and neon, so the lagoon wears coral (23 Dec)
 
-def grow(W, T, mesh, seed, out=0.):      # out = how much further a coarse net reaches, so its outer twigs stand on the same rim
+def grow(W, T, mesh, seed, out=0., even=9):      # out = how much further a coarse net reaches, so its outer twigs stand on the same rim
     g = np.random.default_rng(seed); ph = g.uniform(0, 6.28, 3); y0 = .15 * T; c = np.array([.05 * W, .55 * T])      # the crown: rounder on one side, two or three soft lobes
     def edge(p):      # 0 in the middle, 1 on the rim
         x, y = (p[:, 0] - c[0]) / W, (p[:, 1] - c[1]) / (.47 * T); a = np.arctan2(y, x); return np.hypot(x, y) / (.93 + .055 * np.cos(3 * a + ph[0]) + .035 * np.cos(5 * a + ph[1]))
     O, R0, LONG = np.array([0, -.12 * T]), .67 * T, 2.1      # openings are longer along the way out than across it
     to = lambda p: np.c_[np.arctan2(p[:, 0], p[:, 1] - O[1]) * R0, np.hypot(p[:, 0], p[:, 1] - O[1]) / LONG]; back = lambda q: np.c_[q[:, 1] * LONG * np.sin(q[:, 0] / R0), O[1] + q[:, 1] * LONG * np.cos(q[:, 0] / R0)]
     D = np.c_[g.uniform(-1.3 * W, 1.3 * W, 60000), g.uniform(0, 1.15 * T, 60000)]; e = edge(D); D = D[e < 1.12 + 2 * out]; n = int(np.pi * W * .47 * T / mesh ** 2 * (1.12 + 2 * out) ** 2); D = to(D); A = D[g.choice(len(D), n, False)]
-    for _ in range(9): k = cKDTree(A).query(D)[1]; m = np.bincount(k, minlength=n); A = np.c_[np.bincount(k, D[:, 0], n), np.bincount(k, D[:, 1], n)] / np.maximum(m, 1)[:, None]      # openings share the room, as a net under one current does
+    for _ in range(even): k = cKDTree(A).query(D)[1]; m = np.bincount(k, minlength=n); A = np.c_[np.bincount(k, D[:, 0], n), np.bincount(k, D[:, 1], n)] / np.maximum(m, 1)[:, None]      # openings share the room, as a net under one current does
     vo = Voronoi(A); Q = back(vo.vertices); ok = np.isfinite(Q).all(1) & (np.abs(vo.vertices).max(1) < 9 * T); ok[ok] = edge(Q[ok]) < 1 + out; E = np.array([e for e in vo.ridge_vertices if min(e) >= 0 and ok[e[0]] and ok[e[1]]])
     deg = np.bincount(E.ravel(), minlength=len(Q)); low = (deg == 1) & (Q[:, 1] < .42 * T); E = E[~low[E].any(1)]      # no loose ends hang under the crown
     E = E[np.linalg.norm(Q[E[:, 0]] - Q[E[:, 1]], axis=1) > 1e-6]; u, inv = np.unique(E, return_inverse=True); E = inv.reshape(-1, 2); Q = Q[u]; Q = np.r_[Q, [[0, y0]]]; f = len(Q) - 1; low = np.argsort(np.linalg.norm(Q[:-1] - Q[f], axis=1))
@@ -52,7 +53,7 @@ def grow(W, T, mesh, seed, out=0.):      # out = how much further a coarse net r
     return P, par, load, np.maximum(1 - edge(P), 0) * .5 * T, np.zeros(len(P), bool), joins, np.bincount(par[1:], minlength=len(P))
 
 def build(shape, way="rose", seat="t0", coarse=1):      # seat t90: on a wall facing +x; the fan stands out from it and rises, edge to the wall. coarse = the same crown with openings and twigs this many times larger: only its lines (the far levels)
-    o = SHAPES[shape]; W, T, TWIG = o["W"], o["T"], o["tw"] * coarse; P, par, load, top, drop, joins, kids = grow(W, T, o["mesh"] * coarse, o["seed"], .22 * (coarse - 1) * o["mesh"] / W); g = np.random.default_rng(o["seed"] + 1)
+    o = SHAPES[shape]; W, T, TWIG = o["W"], o["T"], o["tw"] * coarse; P, par, load, top, drop, joins, kids = grow(W, T, o["mesh"] * coarse, o["seed"], .22 * (coarse - 1) * o["mesh"] / W, o.get("even", 9)); g = np.random.default_rng(o["seed"] + 1)
     bend = lambda p: np.c_[p[:, 0], p[:, 1], o["cup"] * W * ((p[:, 0] / W) ** 2 - .25 * (p[:, 1] / T)) * np.clip(p[:, 1] / (.3 * T), 0, 1) + .012 * np.sin(p[:, 0] * 9 + p[:, 1] * 5)]
     if o.get("closed", 1) < 1: joins = [e for e in joins if g.random() < o["closed"]]; ends = {k for e in joins for k in e}; drop = drop.copy(); reach = np.zeros(len(P))
     if o.get("closed", 1) < 1:      # a side twig shorter than 3 cm is a bump on its branch, not a twig
@@ -64,7 +65,7 @@ def build(shape, way="rose", seat="t0", coarse=1):      # seat t90: on a wall fa
     k = np.flatnonzero((main >= 0) & (par >= 0) & ~drop); P = P.copy()
     for _ in range(o.get("ease", 8)): P[k] = .5 * P[k] + .25 * (P[par[k]] + P[main[k]])
     tilt = int(seat[1:]); up = K.tip(tilt)[:, 1]; lines = []    # the twigs' own lines, for the far levels (hero_far.py)
-    r = np.clip(TWIG * (load / .14) ** .42, TWIG, .024 * (T / .9) ** .5) * (1 - o.get("fine", .34) * np.exp(-top / (.10 * T)));      # finest at the rim
+    r = np.clip(TWIG * (load / .14) ** .42, TWIG, o.get("rib", .024 * (T / .9) ** .5)) * (1 - o.get("fine", .34) * np.exp(-top / (.10 * T)));      # finest at the rim
     Q = bend(P); TR = K.tip(tilt * .68)
     if tilt:      # what would touch the wall never grew
         Q = Q @ TR.T; drop = drop.copy()

@@ -27,6 +27,8 @@ var lift := 0.0            # picture z -> world y: the picture's surface on the 
 var view := []             # [from, to, vertical field of view]
 var swaps := {}
 var levels := {}           # piece -> triangles of the piece and of its far levels
+var seen_from := Vector3.ZERO   # from where the far levels are chosen: the picture's own place while the scene is built, then each camera's
+var standing := []         # what has far levels: [its level from the eye, stands it at a level and gives its nodes, that level, those nodes]
 
 func g(v: Array) -> Vector3: return Vector3(v[0], v[2] + lift, -v[1])   # picture frame (x right, y away, z up) -> world
 
@@ -41,7 +43,7 @@ func _place(what: String) -> void:
 	if _env("LIGHT") != "": says = JSON.parse_string(FileAccess.get_file_as_string("res://world_dress/%s.json" % _env("LIGHT"))); WorldRoot.set_light(says, Transform3D(Basis.IDENTITY, Vector3(0.0, lift, 0.0)), self)
 	else: SunMap.set_level({"base": 1.0, "waves": 0.0}, Transform3D.IDENTITY, self)   # no gathered patches: under a clear sky they read as clouds (Gary 22 Dec 22:08Z)
 	var c: Dictionary = scene.camera; var ax: Array = c.axes_columns_right_up_back; var from := g(c.position)
-	view = [from, from - Vector3(ax[0][2], ax[2][2], -ax[1][2]), rad_to_deg(2.0 * atan(float(c.tan_half_height)))]
+	view = [from, from - Vector3(ax[0][2], ax[2][2], -ax[1][2]), rad_to_deg(2.0 * atan(float(c.tan_half_height)))]; seen_from = from
 	var t: Array = scene.sun.to_sun_in_water; _sun(Vector3(t[0], t[2], -t[1]).normalized())
 	# the level's own word on it wins over the picture's: "sun": {"turn"} = how the place lies, "moment": {"hour", "clock"} = when the picture is taken (clock: the sea's, s; found with tools/light_truth/coral_light.py moment)
 	wr.hours = float(says.get("moment", {}).get("hour", wr.hours)); moment = float(says.get("moment", {}).get("clock", -1.0))
@@ -127,19 +129,19 @@ func _start(starts: Array, far: float) -> int:   # the last level whose distance
 const CAST_SMALL := 160.0
 const CAST_BIAS := 0.3      # and the engine's own levels are taken sooner there
 func _casts() -> int: return int(_env("CAST", "1"))
-func _cast_light(h: Node3D, mi: MeshInstance3D, l: int, forms: Dictionary, steps: Array, file: String, t: Transform3D, rock: bool) -> void:
-	if rock: ShadowCopy.give(mi, ShadowCopy.make(mi.mesh, t.basis.x.length())); return   # the game's own way for its rocks (world_dress/shadow_copy.gd)
+func _cast_light(h: Node3D, mi: MeshInstance3D, l: int, forms: Dictionary, steps: Array, file: String, t: Transform3D, rock: bool) -> MeshInstance3D:
+	if rock: ShadowCopy.give(mi, ShadowCopy.make(mi.mesh, t.basis.x.length())); return null   # the game's own way for its rocks (world_dress/shadow_copy.gd)
 	var to := l if steps.size() < 2 else mini(l + _casts() + (1 if _wide(t, mi.mesh) < CAST_SMALL else 0), steps.size() - 1)
 	if not forms.has(to): forms[to] = _parts(file.trim_suffix(".glb") + "_l%d.glb" % to)
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_caster_of(h, mi.mesh if to == l else forms[to][0][0], mi.transform if to == l else t * forms[to][0][1], mi.material_override)
+	return _caster_of(h, mi.mesh if to == l else forms[to][0][0], mi.transform if to == l else t * forms[to][0][1], mi.material_override)
 
 func _caster_of(h: Node3D, mesh: Mesh, at: Transform3D, m: Material) -> MeshInstance3D:
 	var c := MeshInstance3D.new(); c.mesh = mesh; c.transform = at; c.material_override = m; c.lod_bias = CAST_BIAS; c.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY; h.add_child(c); return c
 
 func _wide(t: Transform3D, m: Mesh) -> float:   # pixels, in a picture 810 high
 	var r := 0.5 * (t.basis * m.get_aabb().size).length()
-	return 2.0 * r / maxf(t.origin.distance_to(view[0]) - r, 0.3) * 810.0 / (2.0 * tan(deg_to_rad(view[2]) * 0.5))
+	return 2.0 * r / maxf(t.origin.distance_to(seen_from) - r, 0.3) * 810.0 / (2.0 * tan(deg_to_rad(view[2]) * 0.5))
 
 func _level(steps: Array, tall: float, far: float) -> int:
 	## the coarsest level that still has a triangle for every 11 pixels or so of the square the thing covers (FINE=2: twice as many)
@@ -192,6 +194,7 @@ func _girl(h: Node3D, file: String, at: Transform3D) -> void:
 	for k in ["film", "film_b", "film_rim", "bubbles", "cornea"]:
 		var m := ShaderMaterial.new(); m.shader = air; m.render_priority = 3; films[k] = m   # over the underwater view
 	films.film.set_shader_parameter("faded", 1.0); films.bubbles.set_shader_parameter("base", 0.10); films.bubbles.set_shader_parameter("edge", 0.95); films.bubbles.set_shader_parameter("power", 1.8)
+	films.film_b.set_shader_parameter("base", 0.05); films.film_b.set_shader_parameter("edge", 0.7); films.film_b.set_shader_parameter("power", 1.8)   # her breath, a few pixels wide: with the big glass's thin rim it broke into dashes (blind judges, 24 Dec)
 	films.film_rim.set_shader_parameter("base", 0.16); films.film_rim.set_shader_parameter("edge", 0.85); films.film_rim.set_shader_parameter("power", 1.6)   # the rounded edge of the glass
 	for v in [["faded", 1.0], ["spot", 0.0], ["base", 0.0], ["edge", 0.16], ["power", 4.0]]: films.cornea.set_shader_parameter(v[0], v[1])   # the clear dome over her iris
 	var caster := ShaderMaterial.new(); caster.shader = cast; var kinds := {}
@@ -229,17 +232,55 @@ func _girl(h: Node3D, file: String, at: Transform3D) -> void:
 
 func _soft(h: Node3D, places: Array, swap: Dictionary) -> int:
 	## anemones, leathers and pulsing coral in their own shader; the level by metres over size, as the list says
-	SoftLife._load(swap.kind); var mats: Array = SoftLife._mats[swap.kind]
-	for m in mats: for k in ["lod_a", "lod_b", "pulse_s"]: m.set_shader_parameter(k, 0.0)
+	SoftLife._load(swap.kind)
+	for m in SoftLife._mats[swap.kind]: for k in ["lod_a", "lod_b", "pulse_s"]: m.set_shader_parameter(k, 0.0)
 	for i in places.size():
-		var t := _at_place(places[i]); var d := t.origin.distance_to(view[0]) / t.basis.x.length(); var l := _start(swap.start_m_at_scale_1, d)
-		if SoftLife._meshes[swap.kind].size() > SoftLife.FILES.size() and d < SoftLife.KINDS[swap.kind].close: l = SoftLife.FILES.size()   # its roundest arms
-		var mi := MeshInstance3D.new(); mi.mesh = SoftLife._meshes[swap.kind][l]; mi.material_override = mats[l]; mi.transform = t; mi.extra_cull_margin = 0.2
-		mi.set_instance_shader_parameter("tone", fposmod(i * 0.618, 1.0) - 0.5); mi.set_instance_shader_parameter("shut", 0.0); mi.set_instance_shader_parameter("dye", SoftLife.dye_of(swap.kind, Color(swap.get("dye", "#00000000")))); h.add_child(mi)
-		if _casts() > 0 and l != 3 and _wide(t, mi.mesh) < 400.0:   # as in the game its far level throws no shadow; a near one throws that of the next
-			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			if l < 2: var c := _caster_of(h, SoftLife._meshes[swap.kind][1], t, mats[1]); c.extra_cull_margin = 0.2; c.set_instance_shader_parameter("tone", 0.0); c.set_instance_shader_parameter("shut", 0.0)
+		var t := _at_place(places[i])
+		_stand(func() -> int:
+			var d := t.origin.distance_to(seen_from) / t.basis.x.length()
+			if SoftLife._meshes[swap.kind].size() > SoftLife.FILES.size() and d < SoftLife.KINDS[swap.kind].close: return SoftLife.FILES.size()   # its roundest arms
+			return _start(swap.start_m_at_scale_1, d),
+			_put_soft.bind(h, swap, t, i))
 	return places.size()
+
+func _put_soft(l: int, h: Node3D, swap: Dictionary, t: Transform3D, i: int) -> Array:
+	var mats: Array = SoftLife._mats[swap.kind]; var out := []
+	var mi := MeshInstance3D.new(); mi.mesh = SoftLife._meshes[swap.kind][l]; mi.material_override = mats[l]; mi.transform = t; mi.extra_cull_margin = 0.2; out.append(mi)
+	mi.set_instance_shader_parameter("tone", fposmod(i * 0.618, 1.0) - 0.5); mi.set_instance_shader_parameter("shut", 0.0); mi.set_instance_shader_parameter("dye", SoftLife.dye_of(swap.kind, Color(swap.get("dye", "#00000000")))); h.add_child(mi)
+	if _casts() > 0 and l != 3 and _wide(t, mi.mesh) < 400.0:   # as in the game its far level throws no shadow; a near one throws that of the next
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if l < 2: var c := _caster_of(h, SoftLife._meshes[swap.kind][1], t, mats[1]); c.extra_cull_margin = 0.2; c.set_instance_shader_parameter("tone", 0.0); c.set_instance_shader_parameter("shut", 0.0); out.append(c)
+	return out
+
+## Far levels go by the eye that looks, as in the game: a thing stands at its level for the picture's camera first, and again at another when a camera stands elsewhere
+## (without this a swimmer's picture 14 m from the picture's own place showed the corals before it in the forms meant for 14 m)
+func _stand(which: Callable, put: Callable) -> int:
+	var l: int = which.call(); standing.append([which, put, l, put.call(l)]); return l
+
+func _put(l: int, h: Node3D, what: Dictionary, t: Transform3D) -> Array:
+	## one place of a piece at one of its levels: what is drawn, and what throws its shadow
+	var forms: Dictionary = what.forms; var out := []
+	if not forms.has(l): forms[l] = _parts(String(what.file).trim_suffix(".glb") + "_l%d.glb" % l)
+	for q in forms[l]:
+		var mi := MeshInstance3D.new(); mi.mesh = q[0]; mi.transform = t * q[1]; mi.material_override = what.coat; out.append(mi)
+		if what.no_shadow: mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		h.add_child(mi)
+		if _casts() > 0 and what.swapped and not what.no_shadow:
+			var c := _cast_light(h, mi, l, forms, what.steps, what.file, t, what.rock)
+			if c: out.append(c)
+		if what.moves: SeaFloorMap.mark_mover(mi)   # as in the game: what swims is no roof over the reef's light, no stale print on the floor
+		if what.ground: mi.set_meta("substrate", "soft"); mi.create_trimesh_collision()   # the picture grows some of its plants in the stone's sand pockets
+	return out
+
+func _look_from(from: Vector3) -> void:
+	if from.distance_to(seen_from) < 0.05: return
+	seen_from = from; var n := 0
+	for s in standing:
+		var l: int = s[0].call()
+		if l == s[2]: continue
+		for k in s[3]: k.free()
+		s[2] = l; s[3] = s[1].call(l); n += 1
+	print("STAGE %d of %d things at another level, seen from here" % [n, standing.size()])
 
 func _plants(h: Node3D) -> void:
 	var gf := GrassField.new(); gf.style = GrassField.STYLES["ribbon"]; h.add_child(gf); gf.lie_with(LagoonCurrent.new()); var none := Node3D.new(); h.add_child(none); gf.adopt(none)
@@ -273,22 +314,20 @@ func _build(h: Node3D) -> void:
 		if swap is Dictionary and swap.has("kind"): n += _soft(h, p.places, swap); continue
 		var forms := {}      # level -> its parts, read when the first place asks for it
 		var coat := _coat(p.group, p.piece)
-		var see_through := String(p.group).begins_with("girl_film")
+		var see_through := String(p.group).begins_with("girl_film"); var hers := String(p.group).begins_with("girl")
+		var what := {"file": file, "forms": forms, "steps": steps, "swapped": swap != null, "rock": rock != null, "moves": COATS.has(p.group) or hers,
+			"coat": film if see_through else rock if rock else coat if coat else girl if hers else grown if swap != null else sand_mat if own_sand and p.group == "sand" else paint,
+			"no_shadow": see_through or p.group in ["sand", "school"], "ground": own_plants and (p.group == "sand" or String(p.group).begins_with("stone"))}
 		for m in p.places:
 			var t := _at_place(m)
 			if t.origin.distance_to(view[0]) > reach and p.group == "life": continue
 			if not forms.has(0): forms[0] = _parts(file, coat != null or rock != null); whole = forms[0][0][0].get_aabb().get_longest_axis_size() if not forms[0].is_empty() else 1.0
 			if fit != 1.0: t.basis = t.basis.scaled_local(Vector3.ONE * fit)
-			var l := _start(starts, t.origin.distance_to(view[0]) / t.basis.x.length()) if not starts.is_empty() else _level(steps, whole * t.basis.x.length(), t.origin.distance_to(view[0]))
-			if not forms.has(l): forms[l] = _parts(file.trim_suffix(".glb") + "_l%d.glb" % l)
-			for q in forms[l]:
-				var mi := MeshInstance3D.new(); mi.mesh = q[0]; mi.transform = t * q[1]; mi.material_override = film if see_through else rock if rock else coat if coat else girl if String(p.group).begins_with("girl") else grown if swap != null else sand_mat if own_sand and p.group == "sand" else paint
-				if see_through or p.group in ["sand", "school"]: mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-				h.add_child(mi); n += 1
-				if p.group == "sand": low = minf(low, (mi.transform * mi.mesh.get_aabb()).position.y)
-				if _casts() > 0 and swap != null and mi.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_ON: _cast_light(h, mi, l, forms, steps, file, t, rock != null)
-				if COATS.has(p.group) or String(p.group).begins_with("girl"): SeaFloorMap.mark_mover(mi)   # as in the game: what swims is no roof over the reef's light, no stale print on the floor
-				if own_plants and (p.group == "sand" or String(p.group).begins_with("stone")): mi.set_meta("substrate", "soft"); mi.create_trimesh_collision()   # the picture grows some of its plants in the stone's sand pockets
+			var tall := whole * t.basis.x.length()
+			var l := _stand(func() -> int: return _start(starts, t.origin.distance_to(seen_from) / t.basis.x.length()) if not starts.is_empty() else _level(steps, tall, t.origin.distance_to(seen_from)),
+				_put.bind(h, what, t))
+			n += forms[l].size()
+			if p.group == "sand": for q in forms[l]: low = minf(low, (t * q[1] * q[0].get_aabb()).position.y)
 			tris += int(steps[l]) if not steps.is_empty() else int(p.triangles_file)
 	_sand(minf(lift - 0.6, low - 0.1))   # past the picture's own ground, and under all of it: a ground that falls into the blue must not end on this sheet
 	print("STAGE %d things, %.1f M triangles standing, %d swapped" % [n, tris / 1e6, swaps.size()])
@@ -300,7 +339,7 @@ func _say() -> void:
 	print("STAGE frame: %.1f M triangles in all passes, %d draws" % [RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME) / 1e6, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)])
 
 func _shoot(s: Array) -> void:
-	_her_lamp(); await super(s); _say()
+	_look_from(s[3]); _her_lamp(); await super(s); _say()
 	if _env("PASSES") == "1": await _passes(s[0])
 
 ## The passes of a painter or compositor, drawn by the game itself through a second eye at the same place, without water film, tone curve or grade

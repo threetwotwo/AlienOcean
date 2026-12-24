@@ -49,6 +49,19 @@ vec3 sea_seen(vec3 p, vec3 e) {
 	ap.y -= sea_seen_sink(R, a);
 	return ap;
 }
+// ... and back: the true place of what is drawn at ap (60 fps thread, 24 Dec 2026, for a pass that knows a thing only by its depth: look/sun_screen.glsl).
+// Along the air ray down to the level, then along the bent ray for the rest of the way. The sink asks for the true R: 4 rounds, under 0.1 mm to 30 m, 5 cm to 100 m
+vec3 sea_true(vec3 ap, vec3 e) {
+	float a = e.y - water_y;
+	if (sea_view < 0.5 || a <= 0.0 || ap.y >= water_y) return ap;
+	vec2 lat = ap.xz - e.xz; float X = length(lat), n = sea_n(a), R = X, z = 0.0;
+	for (int i = 0; i < 4; i++) {
+		float y = e.y - ap.y - sea_seen_sink(R, a), l = sqrt(X * X + y * y), s = X / l, h = a * l / max(y, 1e-5), w = max(l - h, 0.0);
+		R = s * h + s / n * w; z = w * sqrt(1.0 - s * s / (n * n));
+	}
+	vec2 p = e.xz + (X > 1e-5 ? lat / X * R : vec2(0.0));
+	return vec3(p.x, water_y - z, p.y);
+}
 #ifdef AO_WATER_BOX   // look/water_box.gdshaderinc, by water_physics
 global uniform vec4 water_box0_port;
 global uniform vec4 water_box1_port;
