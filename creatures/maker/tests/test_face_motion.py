@@ -51,3 +51,14 @@ def test_each_tooth_has_its_own_socket():
     T.CROWDED = True
     try: assert gap(T.socketed(S, 0.1, 1.0, dict(too_small=0, no_room=0))) < 0.7
     finally: T.CROWDED = False
+
+
+def test_a_fang_tapers_from_the_gum(monkeypatch):
+    """a canine narrows evenly to its end, a biting tooth stays stout (cage/teeth.py). Planted: the canine with the biting teeth's outline, the snapper's four pegs of 24 Dec."""
+    from creature_maker.cage import teeth as T
+    assert T.is_fang(0.0, 0.0, 12.0) and not T.is_fang(0.0, -5.0, 0.0) and not T.is_fang(0.3, 0.0, 8.0)
+    def width(fang, at):
+        P = np.array(T.cone(np.zeros(3), np.array([0, 1.0, 0]), np.array([1.0, 0, 0]), 1.0, 0.2, 0.0, 6, fang)[0]); h = np.unique(P[:, 1].round(6)); return np.interp(at, h, [np.ptp(P[np.isclose(P[:, 1], y, atol=1e-5), 2]) for y in h]) / np.ptp(P[P[:, 1] < 0, 2])
+    ok = lambda: width(True, 0.5) < 0.7 and width(True, 0.8) < 0.4 and width(True, 0.2) > 0.8
+    assert ok() and width(False, 0.45) > 0.85
+    monkeypatch.setattr(T, 'FANG', T.BLUNT); assert not ok()
