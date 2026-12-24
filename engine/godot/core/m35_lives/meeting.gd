@@ -1,8 +1,9 @@
-## M35 Lives, the meeting 0.1.0 (ecosystem thread, 24 Dec 2026): a loose group of fish that hang over one place, and the one among them that comes to look at her. Nobody tells it to. It knows:
+## M35 Lives, the meeting 0.2.0 (ecosystem thread, 24 Dec 2026): a loose group of fish that hang over one place, and the one among them that comes to look at her. Nobody tells it to. It knows:
 ##   its eyes      it sees her from sees_m; then it stops, turns to her and looks before it does anything
 ##   its distance  reach() of core/m08_wary: how near she may come, by how fast she moves and how well it knows her; it hangs a little outside that, side-on, and comes round her in a bend
 ##   her calm      with calm company its distance shrinks; when she hangs still and it knows her it comes round to her face and stays a while
 ##   the others    a fright sends it back among them, and so does having seen enough
+##   its neighbours  it stays out of keep_off (a clownfish family drives others from its anemone): while she is in there it waits outside, and comes to her face when she is out again
 ## Which one comes is the group's boldest and most curious (core/m36_individual), or the first of a record's "named". `feels` as in family.gd. Real and ours: sandboxes/grey_meeting/PASS.md. Metres, engine-free, seeded, fixed step.
 extends RefCounted
 
@@ -22,6 +23,7 @@ var p := {}; var fish: Array = []; var home := Vector3.ZERO; var who := 0; var t
 var look := Vector3.ZERO                         # set from outside: which way her face points (ZERO: not known, it takes the side it is on)
 var floor_y := func(_x: float, _z: float) -> float: return -1e6
 var clear := func(_a: Vector3, _b: Vector3) -> bool: return true      # is the water between two points free of stone
+var keep_off: Array = []                         # [[middle, m], ...]
 var heading := Vector3.RIGHT                     # the group's nose: into the current
 var _side := 1.0; var _shy := 0.0; var _still := 0.0; var _stare := 0.0; var _ring := 2.0; var _az := 0.0; var _her := Vector3.INF; var _rng := RandomNumberGenerator.new(); var _was := Vector3.INF; var _way := Vector3.ZERO
 
@@ -39,6 +41,7 @@ func setup(home_: Vector3, n: int, heading_: Vector3, seed_: int, params := {}) 
 func _say(i: int, what: String) -> void: events.append([snappedf(t, 0.01), i, what])
 func _to(f: One, s: int) -> void: f.state = s; f.t = 0.0; _say(f.i, State.find_key(s).to_lower())
 func _feel(f: One, why: String, k: float) -> void: feels.append([f.i, why, k, _her if why == "her" else Vector3.ZERO])
+func _kept(q: Vector3, more := 0.0) -> bool: return keep_off.any(func(k): return q.distance_to(k[0]) < float(k[1]) + more)
 func reach(v: float) -> float: return Wariness.reach(v, trust, p) * Nature.reach_k(fish[who].bold)
 
 func step(dt: float, her: Vector3, her_v: float) -> void:
@@ -60,11 +63,11 @@ func step(dt: float, her: Vector3, her_v: float) -> void:
 		State.COME, State.BESIDE:
 			if f.state == State.COME and d < _ring + 0.25: _to(f, State.BESIDE); _feel(f, "her", 0.8)
 			if f.pos.distance_to(home) > float(p.leash_m) or d > float(p.sees_m) * 1.5: _to(f, State.LEAVE)
-			elif trust > 0.62 and _still > 1.2 and f.state == State.BESIDE and f.t > 2.5: _to(f, State.GREET); _feel(f, "her", 1.0)
+			elif trust > 0.62 and _still > 1.2 and not _kept(her, 0.35) and f.state == State.BESIDE and f.t > 2.5: _to(f, State.GREET); _feel(f, "her", 1.0)
 			elif f.state == State.BESIDE and fmod(f.t, 7.0) < dt and d < 2.0: _feel(f, "her", 0.6 + 0.4 * trust)
 			elif f.state == State.BESIDE and f.t > 75.0: _to(f, State.LEAVE)      # it has seen enough
 		State.GREET:
-			if her_v > 0.45: _begin(f); _to(f, State.BESIDE)                       # she moves: it gives her room again
+			if her_v > 0.45 or _kept(her): _begin(f); _to(f, State.BESIDE)                       # she moves: it gives her room again
 			elif f.t > float(p.stay_s) * (0.8 + 0.4 * f.curious) + 3.0: met += 1; _say(who, "met"); _to(f, State.LEAVE); _shy = float(p.again_s) * Nature.rest_k(f.lively)
 			elif fmod(f.t, 5.0) < dt: _feel(f, "her", 1.0)
 		State.LEAVE:
@@ -90,7 +93,7 @@ func _swim(f: One, dt: float, her: Vector3, her_v: float) -> void:
 				var ahead := look if look != Vector3.ZERO else -flat; var want := atan2(ahead.z, ahead.x) - _side * (0.75 + 0.22 * sin(0.21 * t + f.ph)); var o := f.pos - her; var now := atan2(o.z, o.x); var turn := wrapf(want - now, -PI, PI)
 				_az = now + clampf(turn, -0.7, 0.7); var out := maxf(_ring, o.length() * (0.88 if absf(turn) > 0.35 else 0.6)) if f.state == State.COME else _ring; goal = her + Vector3(cos(_az), 0, sin(_az)) * out + Vector3.UP * (0.02 + 0.10 * sin(0.33 * t + f.ph)) + _way * 0.5
 				if not clear.call(f.pos, goal): goal = her + o.normalized() * _ring
-				face = flat * 0.35 + side * 0.94; v = 0.42 * Nature.pace_k(f.lively) if f.state == State.COME else 0.30 + minf(_way.length(), 1.0) * 1.1
+				face = flat * 0.35 + side * 0.94; v = (0.42 + 0.40 * smoothstep(3.0, 5.0, to.length())) * Nature.pace_k(f.lively) if f.state == State.COME else 0.30 + minf(_way.length(), 1.0) * 1.1
 			State.GREET:
 				var ahead := look if look != Vector3.ZERO else -flat; var q := her + ahead * float(p.face_m) + ahead.cross(Vector3.UP) * 0.10 * _side + Vector3.UP * (-0.03 + 0.02 * sin(0.9 * t)); goal = q if clear.call(f.pos, q) else f.pos
 				face = to; v = 0.24
@@ -106,6 +109,10 @@ func _swim(f: One, dt: float, her: Vector3, her_v: float) -> void:
 	if f.i != who or f.state != State.GREET:
 		var o := f.pos - her; var most := 0.55 if f.i == who else 0.9
 		if o.length() < most: goal += o.normalized() * (most - o.length()) * 2.0; v = maxf(v, 0.6)
+	for k in keep_off:
+		var o: Vector3 = goal - k[0]; if o.length() < float(k[1]): goal = k[0] + (o.normalized() if o.length() > 0.05 else Vector3.UP) * float(k[1])
+		var on := Geometry3D.get_closest_point_to_segment(k[0], f.pos, goal); o = on - k[0]      # and its way does not lead through
+		if o.length() < float(k[1]) * 0.85 and on.distance_to(f.pos) > 0.05 and on.distance_to(goal) > 0.05: goal = k[0] + (o.normalized() if o.length() > 0.05 else Vector3.UP) * float(k[1]) * 1.15
 	for g in fish:
 		if g == f: continue
 		var o: Vector3 = f.pos - g.pos; var room: float = 1.5 * float(p.len)
