@@ -552,7 +552,7 @@ func _draw(alpha: float) -> void:
 		mm.set_instance_custom_data(k, cd)
 		var acts: bool = head != null and _sharp[i] == 2
 		if suction != null and acts: suction.follow(head, i, xf, (_cur[i] - _prev[i]) / sim.dt)
-		if acts: head.put(lod, k, head.now(i)); head.put_gaze(lod, k, head.gaze(i)); head.put_light(lod, k, head.light(i), i, head.pull(i), HeadMotion.lids_packed(head.lids(i))); head.put_fins(lod, k, head.fins(i, look_u[i], _swim_ph[i], look_bend[i])); head.put_unpaired(lod, k, head.unpaired_now(i, look_u[i], look_bend[i]))
+		if acts: head.put(lod, k, head.now(i)); head.put_gaze(lod, k, head.gaze(i)); head.put_light(lod, k, head.light(i), i, head.pull(i), HeadMotion.lids_packed(head.lids(i)), head.corner(i)); head.put_fins(lod, k, head.fins(i, look_u[i], _swim_ph[i], look_bend[i])); head.put_unpaired(lod, k, head.unpaired_now(i, look_u[i], look_bend[i]))
 		elif head != null: head.put_small(lod if lod < 4 else HeadMotion.FAR_ROW + lod - 4, k, i, look_u[i], look_bend[i])      # (nothing else is ever written to those levels' rows)
 		blo[lod] = blo[lod].min(pos); bhi[lod] = bhi[lod].max(pos); rmax = maxf(rmax, _size[i])
 		if _apart and px <= MAPS_PX:
