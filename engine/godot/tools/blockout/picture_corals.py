@@ -34,12 +34,18 @@ def rows(pack, to_level, light, eye=EYE):      # one line of the level's "life" 
             big = p["piece"] in BIG and s[i] > 1.6; n = "pic_staghorn_rose_0" if near else "pic_staghorn_gold_0" if i % 2 and p["piece"].startswith("thicket_cream") else "pic_" + p["piece"] + ("_big" if big else ""); r = lambda a, k=2: [round(float(q), k) for q in a]; out.append([n, r(at[i]), r(up[i]), round(float(min(s[i], 1.3) if near else s[i] / (BIG[p["piece"]][1] if big else 1)), 3), 0, round(float(li[i]), 2), r(x[i])])
     return spaced(out)
 
-ROOM = .55      # of a sea fan's own size: nothing but the larger of two fans stands closer than this. Hundreds one over the other read as wire, a few with water between them as fans
-def spaced(out):      # fewer sea fans, the largest first; no ember plate over 2 m (it stood through the ledge above it)
-    fan = [i for i, q in enumerate(out) if "hfan" in q[0]]; size = lambda q: q[3] * (2.55 if q[0].endswith("_big") else 1); kept = []
-    for i in sorted(fan, key=lambda i: -size(out[i])):
-        if all(np.linalg.norm(np.subtract(out[i][1], out[j][1])) > ROOM * size(out[j]) for j in kept): kept.append(i)
-    gone = set(fan) - set(kept); return [q for i, q in enumerate(out) if i not in gone and not (q[0] == "pic_htable_ember_0" and q[3] > 2)]
+ROOM, NEAR = .75, .3      # of a sea fan's own size: no other large fan stands closer than ROOM; its own young ones (at most YOUNG, none over .6 of its size) crowd round its foot, NEAR apart
+YOUNG = 3
+def spaced(out):      # sea fans in families: one large, a few young ones at its foot, open rock to the next. Hundreds one over the other read as wire, single ones of one size as stickers. No ember plate over 2 m (it stood through the ledge above it)
+    fan = [i for i, q in enumerate(out) if "hfan" in q[0]]; size = {i: out[i][3] * (2.55 if out[i][0].endswith("_big") else 1) for i in fan}; at = {i: np.array(out[i][1]) for i in fan}; old, all_, young = [], [], {}
+    for i in sorted(fan, key=lambda i: -size[i]):
+        if any(np.linalg.norm(at[i] - at[j]) < NEAR * size[j] for j in all_): continue
+        by = [j for j in old if np.linalg.norm(at[i] - at[j]) < ROOM * size[j]]
+        if by and (size[i] > .6 * size[by[0]] or young[by[0]] >= YOUNG): continue
+        all_.append(i)
+        if by: young[by[0]] += 1
+        else: old.append(i); young[i] = 0
+    gone = set(fan) - set(all_); return [q for i, q in enumerate(out) if i not in gone and not (q[0] == "pic_htable_ember_0" and q[3] > 2)]
 
 def kit(pack, raw, skin_down, at_once):
     names = [p["piece"] for p in json.load(open(os.path.join(pack, "scene.json")))["pieces"] if p["group"] == "life"]; o = {}

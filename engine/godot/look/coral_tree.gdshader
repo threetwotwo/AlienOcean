@@ -26,6 +26,7 @@ uniform vec3 glow_c : source_color = vec3(0.0, 0.95, 0.60);
 uniform float glow_nits = 0.0;                            // the tips' own light by night (0 = none; the level fades it in with the dark). Near the eye it is held to .22: a tip is a colour there, and only far off a spark
 uniform float speck_k : hint_range(0.0, 2.0) = 0.8;       // single polyps alight on trunks and branches (Gary, 23 Dec: "scattered sparsely"), as bright as this share of a tip
 uniform float open_k : hint_range(0.0, 1.0) = 0.6;        // how pale the open polyps are by day (the ones that glow at night)
+uniform float skin_k : hint_range(0.0, 1.0) = 1.0;        // how clearly the closed polyps show on the wood
 uniform float age_k : hint_range(0.0, 1.5) = 1.0;         // how far the years show: broad drifts of plum and ochre, tops worn pale, crusts of other life low on the wood
 instance uniform vec4 tree_hue : source_color = vec4(1.0);        // each tree's own lean of colour (x its paint): rose, apricot, violet
 instance uniform float glow_mood : hint_range(0.0, 1.0) = 0.3;      // what the tree feels (core/m35_lives): low, only the tips; high, the light comes down into the limbs
@@ -56,6 +57,18 @@ float ct_specks(vec3 p, float px) {
 	return min(sum, 1.0);
 }
 
+// The closed polyps: a small dome in every cell, each its own size, the lowest wood between them. x = height 0..1, yzw = its slope.
+vec4 ct_carpet(vec3 p) {
+	const float CELL = 0.042;
+	vec3 q = TURN * p / CELL, i0 = floor(q - 0.5); vec4 best = vec4(0.0);
+	for (int k = 0; k < 8; k++) {
+		vec3 i = i0 + vec3(float(k & 1), float((k >> 1) & 1), float(k >> 2)); float h = ct_h(i + 3.1);
+		vec3 c = q - (i + 0.08 + 0.84 * vec3(h, fract(h * 17.3), fract(h * 91.7))); float r = 0.40 + 0.45 * fract(h * 37.0), e = max(1.0 - dot(c, c) / (r * r), 0.0);
+		if (e > best.x) best = vec4(e, -2.0 * c / r);
+	}
+	return vec4(best.x, best.yzw * TURN);
+}
+
 void vertex() {
 	float s = length(MODEL_MATRIX[0].xyz); cm_p = VERTEX * s; cm_n = NORMAL; cm_m = mat3(MODEL_MATRIX) / s;
 	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; wnorm = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
@@ -76,6 +89,8 @@ void fragment() {
 	vec4 sw = ct_noise(cm_p * vec3(3.4, 2.0, 3.4)); vec3 g = sw.yzw * vec3(1.0, 0.6, 1.0); g -= normalize(cm_n) * dot(g, normalize(cm_n));      // a little longer up the tree than round it
 	float k = swell_k * old * (1.0 - smoothstep(12.0, 25.0, d)); n = normalize(n - (VIEW_MATRIX * vec4(cm_m * g, 0.0)).xyz * k); alb *= 1.0 + 0.10 * (sw.x - 0.5) * k / max(swell_k, 1e-3);
 	coral_macro(vec2(cup_m, (0.30 + 0.35 * (1.0 - old)) * smoothstep(0.42, 0.62, ct_noise(cm_p * 1.1 + 61.0).x)), vec2(cup_near_m, 0.0), 0.0, d, px, VIEW_MATRIX, n, alb);
+	float seen = skin_k * old * (1.0 - smoothstep(0.35, 0.90, 24.0 * px));      // the living skin: a carpet of closed polyps some 4 cm across, the tallest of them pale; gone before a pixel holds two
+	if (seen > 0.0) { vec4 c = ct_carpet(cm_p); vec3 s = c.yzw - normalize(cm_n) * dot(c.yzw, normalize(cm_n)); n = normalize(n - (VIEW_MATRIX * vec4(cm_m * s, 0.0)).xyz * 0.45 * seen); alb = mix(alb, mix(alb * 0.74, alb * 1.16 + vec3(0.05, 0.02, 0.02), c.x), seen); }
 	if (open_k > 0.0 && d < 24.0) alb = mix(alb, vec3(0.95, 0.52, 0.44), open_k * old * ct_specks(cm_p, px) * (1.0 - smoothstep(14.0, 24.0, d)));      // by day the same single polyps stand open, pale
 	NORMAL = n; ALBEDO = alb; ROUGHNESS = 0.92;
 	float z = max(water_y - wpos.y, 0.0), up = 0.5 + 0.5 * wnorm.y;

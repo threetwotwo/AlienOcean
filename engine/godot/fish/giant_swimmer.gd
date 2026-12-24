@@ -12,8 +12,8 @@ const FILES := ["giant.glb", "giant_LOD1.glb", "giant_LOD2.glb"]
 const FIN_U := 0.30          # a flipper rides the body where it is rooted
 const FIN_AMP := 0.055       # and its tip strokes slowly, in body lengths, at half the tail's beat
 const FIN_SPAN := 0.30       # root to tip, body lengths
-const PAINT := Vector3(0.62, 0.72, 0.80)      # the locked giant ray picture paints its manta so
-const THROUGH := 0.1      # what thin wings let through of the sun over them: seen from below against it they are pale, not black (0.34, tuned while a mirrored floor that was not there lit the belly too, burnt white under the canyon's sun)
+const PAINT := Vector3(0.76, 0.81, 0.85)      # its white belly a little cooler than bare chalk, as the locked giant ray picture has it
+const THROUGH := 0.2      # what thin wings let through of the sun over them: seen from below against it they are pale, not black (0.34, tuned while a mirrored floor that was not there lit the belly too, burnt white under the canyon's sun)
 const LOD_M := {"humpback": [30.0, 75.0], "manta": [18.0, 45.0]}      # where each finer level hands over: metres at scale 1
 
 var skin: ShaderMaterial

@@ -105,3 +105,4 @@ func _plain(c: Color) -> ImageTexture: var i := Image.create(4, 4, false, Image.
 func _save() -> void:
 	var f := "%s/%s%s.png" % [a["--out"], String(a["--shot"]).get_file().get_basename(), "" if tries.size() == 1 else "_" + String(tries[shot].name)]; root.get_texture().get_image().save_png(f)
 	var r := RenderingServer; print("key frame ", f, "  %d draw calls, %d thousand triangles" % [r.get_rendering_info(r.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), r.get_rendering_info(r.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME) / 1000])
+	if shot == tries.size() - 1: OS.kill(OS.get_process_id())      # (leaving in good order can hang for minutes on a machine without a graphics card)

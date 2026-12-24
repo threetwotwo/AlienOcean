@@ -17,7 +17,7 @@ tri = np.fromfile(os.path.join(work, "rock.f32"), "<f4").reshape(-1, 3, 3); lo, 
 own = rec
 while "ground" not in own: prof = os.path.join(HERE, "..", "..", own["base"].removeprefix("res://")); own = json.load(open(prof))      # a level that stands on another one's ground
 g = own["ground"]; gz = np.frombuffer(base64.b64decode(open(os.path.join(os.path.dirname(prof), os.path.basename(g["file"]))).read()), "<i2").reshape(g["ny"], g["nx"]) / 100.0
-col = lambda x: np.clip(np.round((x - g["x0"]) / g["cell"]).astype(int), 0, g["nx"] - 1); row = lambda y: np.clip(np.round((y - g["y0"]) / g["cell"]).astype(int), 0, g["ny"] - 1); low = float(gz[row(-hi[2]):row(-lo[2]) + 1, col(lo[0]):col(hi[0]) + 1].min())      # the deepest sand under it
+col = lambda x: np.clip(np.round((x - g["x0"]) / g["cell"]).astype(int), 0, g["nx"] - 1); row = lambda y: np.clip(np.round((y - g["y0"]) / g["cell"]).astype(int), 0, g["ny"] - 1); low = max(lo[1] - Y0 - 1, float(gz[row(-hi[2]):row(-lo[2]) + 1, col(lo[0]):col(hi[0]) + 1].min()))      # the deepest sand under it, but not the open sea's floor beside it: 1 m under the lowest rock at most
 o = np.array([lo[0] - 2, min(-23.0, low - 1.5) + Y0, lo[2] - 2]); n = np.array([int((hi[0] + 2 - o[0]) / C) + 1, int((WY + 1 - o[1]) / C) + 1, int((hi[2] + 2 - o[2]) / C) + 1])      # x, y, z cells
 kind = np.zeros((n[1], n[2], n[0]), np.uint8)
 xs, zs = o[0] + np.arange(n[0]) * C, o[2] + np.arange(n[2]) * C; X, Z = np.meshgrid(xs, zs)
