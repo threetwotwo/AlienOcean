@@ -4,6 +4,13 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## First Cave round 4, bark of the Coral Trees, a way back to the garden (24 Dec, open world thread)
+- What you see in the First Cave: stone with fine pits as real relief and broad slate, violet and sage patches; a back wall with layers instead of blue haze; tan sharks in the sunbeam.
+- What you see in the Coral Trees: an even cobble of small polyps and many small dots, without dark smears and orange patches; whiter sun on the bark.
+- The Canyons have a door back: she comes out at the calm garden's eastern door ("doors" with "arrive").
+- Causes: the cave's water had four times less contrast on the back wall than the picture (too much silt) and no red left; the bark's paint had a broad dark tone, gold drifts and strong own light over its relief.
+- `ledge_pores.py` makes a second skin, "fine", for rooms she swims close to. Bark 15,366 instructions on the M1 (was 15,417). Not timed on the Mac.
+
 ## The First Cave from its key frame, Coral Trees round 8 (24 Dec, open world thread)
 - What you see in the First Cave: the key frame's own room, with its stone beds, golden soft trees and plum fans. Around noon a real beam of sun falls through a chimney in the roof onto three sleeping nurse sharks, which have real bodies now. She can swim up the chimney.
 - What you see in the Coral Trees: clean bark (the closed polyps left gaps that drew brown scribbles), crisp branch shade, deeper contrast, rays in the open water. Blind judge, Blender / game: 7.8 / 7.4 (was 7.7 / 6.9 at best).
