@@ -15337,6 +15337,41 @@
    "bytes": 13484,
    "store": "project files assets/world/lagoon_keyframe/style_nemo/big_corals_v214.tar",
    "built_by": "tools/reef/kit/hero_staghorn.py + hero_export.py + hero_far.py (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_table_b_softrose_v215.glb",
+   "md5": "486538e6e4a2f6d83ffc2bbde97754f2",
+   "bytes": 956876,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/table_softrose_v215.tar",
+   "built_by": "tools/reef/kit/hero_table.py + hero_export.py + hero_far.py (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_table_b_softrose_v215_l1.glb",
+   "md5": "fa26879d6d2dd0f751a956c78e3dfc1f",
+   "bytes": 216984,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/table_softrose_v215.tar",
+   "built_by": "tools/reef/kit/hero_table.py + hero_export.py + hero_far.py (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_table_b_softrose_v215_l2.glb",
+   "md5": "bef96e626ccffd3166f166c5b3788bee",
+   "bytes": 58856,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/table_softrose_v215.tar",
+   "built_by": "tools/reef/kit/hero_table.py + hero_export.py + hero_far.py (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_table_b_softrose_v215_l3.glb",
+   "md5": "68f623806962f600c0f34ec60c4af61f",
+   "bytes": 17452,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/table_softrose_v215.tar",
+   "built_by": "tools/reef/kit/hero_table.py + hero_export.py + hero_far.py (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_table_b_softrose_v215_l4.glb",
+   "md5": "80a1c020cb2e925322f7ac25f5195d29",
+   "bytes": 4188,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/table_softrose_v215.tar",
+   "built_by": "tools/reef/kit/hero_table.py + hero_export.py + hero_far.py (hero corals, 24 Dec 2026)"
   }
  ]
 }
