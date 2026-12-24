@@ -4,6 +4,15 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## The world's materials carry only what they use (24 Dec, 60 fps thread)
+- What you see: nothing; the pictures are the same (key view: 0.2 of 255 apart on average). It is for speed. What it saves on the Mac is not measured yet.
+- New tool `engine/godot/tools/m1_weight` (README there): what a material weighs on Gary's M1 Pro, asked in the cloud in about 15 seconds. It is Mesa's free driver for Apple's chip without the chip.
+- It showed three wastes. (1) Every coral, rock, sheet of sand and fish carried the light net's checking tool, about 35,000 instructions the game never runs: out of the programs, back only when a check asks (`CausticsMap.per_pixel`, `AO_CAUS=pixel`). Coral 48,500 to 12,400 instructions, sand 117,000 to 40,500.
+- (2) A near fish worked out the water's light seven times a pixel, 40,000 instructions: now once a frame into a small table all creatures read (`adapters/godot/water_light_table.gd`, `look/water_light_*`). Same maths, checked against each other by day, at a low sun and by night.
+- (3) Every fish carried the parts of all fish (silver, slime, glow, eye, membranes): each material now gets a program with its own parts (`look/program_fit.gd`; the shader names its switches in lines that begin with `//! fit:`). A near fish went from 54,800 to about 10,000 instructions. A new switch in `creature_school.gdshader` must be named there. A named switch is changed later with `ProgramFit.set_value`, not with `set_shader_parameter`. `AO_FIT=0` = whole programs.
+- `tools/perf_runner/program_bench.gd` and the Mac session's step `programs`: with the game standing still, where each material's time goes. `tools/clean_film.sh` films its swim again (it read the Mac session's list of steps as its number of steps).
+- Tests: `test_water_light_table.gd` (rendered) and `test_program_fit.gd`, both in the nightly run, each with a planted fault.
+
 ## Life everywhere, in groups (24 Dec, animals' stories thread)
 - What you see: in the Coral Garden's grey test level, groups of damselfish, snappers and trevally are always somewhere in the distance. Swim at one and it leaves along its round. By night the day's fish are in the reef.
 - `engine/godot/adapters/godot/far_life.gd` (record key `far_life`), `engine/godot/sandboxes/grey_far` (PASS.md), `run_grey_far.command`. `engine/godot/fish/far_fish.gdshader` moves the fish on the graphics chip; their bodies of about 31 triangles are made from the game's own fish. No shadow, not in the water's mirror.
