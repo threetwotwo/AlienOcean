@@ -81,7 +81,7 @@ func _raw(f: String) -> ArrayMesh:
 func _paint() -> ShaderMaterial:
 	var code := FileAccess.get_file_as_string("res://look/seabed_surface.gdshader").replace("cull_back", "cull_disabled"); var sh := Shader.new(); sh.code = code
 	var o := ShaderMaterial.new(); o.shader = sh; o.set_shader_parameter("roughness_base", 0.7)
-	for q: Array in [["sheet_k", 1.0], ["sheet_trans", 0.45], ["sheet_cov", 1.0], ["sheet_cov_far", 1.0]]: o.set_shader_parameter(q[0], q[1])      # her padded suit lets some of the light behind it through, as in the picture
+	for q: Array in [["sheet_k", 1.0], ["sheet_trans", 0.12], ["sheet_cov", 1.0], ["sheet_cov_far", 1.0]]: o.set_shader_parameter(q[0], q[1])      # her padded suit lets some of the light behind it through, as in the picture
 	return o
 
 func _fish(q: Dictionary) -> void:
