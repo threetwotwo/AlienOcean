@@ -4,6 +4,11 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## The deep web of sunlight: thin single lines that soften with depth (24 Dec, water and light thread)
+- What you see: on open sand 9 to 16 m down the web of light is fine and single, and fades down the slope. It was thick, doubled and as sharp at 14 m as at 6 m. The garden key view, the Coral Trees and the Canyons keep their look; the lagoon does not use this net.
+- Causes: the blur looked at nine spots on one ring, so thin lines came out two or three times side by side (now a bell curve in two passes); and light that the water scatters on the way down still drew lines (now .6 is left at 8 m, .4 at 14 m). "net" in the four deep light files goes from -.25 to the traced strength, .11.
+- Film lens, only in key pictures: what stands in focus is sharp again. The pixel itself had been counted once beside 64 looks at its neighbours (found by the girl thread). New check L4 in test_lens.
+
 ## Pale coral tips no longer burn out to white (24 Dec, hero corals thread)
 - What you see: in the garden the pale tips of the lilac and violet thickets and of the teal bushes keep their colour in the sun. The blind judges had named white, burnt-out tips three rounds running.
 - Cause: their brightest paint gave back .96 to 1.0 of the light in one channel; a living pale tip gives back about .6. `calm_tips.py` (new, first tried by the garden's lead) is their last paint step: over .5 only .45 of the rest stays, now .72 at most, with the same hue at every distance.
