@@ -20965,6 +20965,55 @@
    "bytes": 2114,
    "store": "project files assets/world/reef/lib_garden8_more.tar",
    "built_by": "engine/godot/tools/reef/kit/kit_library.py + hero_library.py (meshes: build_cells.gd)"
+  },
+  {
+   "path": "engine/godot/assets/creatures/abudefduf_vaigiensis_nemo/fish_near.glb",
+   "md5": "98b44d98c3df2f558caff80997c1ae13",
+   "bytes": 8154904,
+   "store": "project files assets/creatures/abudefduf_vaigiensis_nemo/r1_dec24/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/abudefduf_vaigiensis_nemo/fish.glb",
+   "md5": "b3a937a27320f285e1317735ec146a00",
+   "bytes": 2135236,
+   "store": "project files assets/creatures/abudefduf_vaigiensis_nemo/r1_dec24/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/abudefduf_vaigiensis_nemo/fish_LOD1.glb",
+   "md5": "2ec6c2c4f378acfab4f3140d406544e9",
+   "bytes": 419304,
+   "store": "project files assets/creatures/abudefduf_vaigiensis_nemo/r1_dec24/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/abudefduf_vaigiensis_nemo/fish_LOD2.glb",
+   "md5": "973937150dc1d30166ebbde9173b2e67",
+   "bytes": 327416,
+   "store": "project files assets/creatures/abudefduf_vaigiensis_nemo/r1_dec24/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/abudefduf_vaigiensis_nemo/fish_far_base.png",
+   "md5": "376347d6ca55d2051d7b0305e2e97b68",
+   "bytes": 24326,
+   "store": "project files assets/creatures/abudefduf_vaigiensis_nemo/r1_dec24/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/abudefduf_vaigiensis_nemo/fish_far_normal.png",
+   "md5": "12f5dd245049702c54cc40d338b86036",
+   "bytes": 10924,
+   "store": "project files assets/creatures/abudefduf_vaigiensis_nemo/r1_dec24/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/abudefduf_vaigiensis_nemo/fish_far_orm.png",
+   "md5": "90e72f7babcd631262a78fc5e0b879d1",
+   "bytes": 4762,
+   "store": "project files assets/creatures/abudefduf_vaigiensis_nemo/r1_dec24/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
   }
  ]
 }

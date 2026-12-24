@@ -4,6 +4,13 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## The sergeant major in its living shape and coat (24 Dec, fish shape thread)
+- What you see: the striped school in the garden and the lagoon has five whole blue-black stripes that run up its back fin, a lemon yellow back, silver white between the stripes, a clear forked tail and fins with real rays. Before, its stripes broke into dots at the belly, its back was a dull brown and its fins were stiff cards.
+- `abudefduf_vaigiensis_nemo` r1_dec24, found by the style's own rule (`CreatureMesh.styled_id`): schools, far groups and grey levels draw it by themselves. `abudefduf_vaigiensis` stays as the plain species.
+- Shape: body, snout, mouth, fins and width measured on 7 living fish (`creatures/tracer/living/damsel.json`), then pushed a little inside the maker's limit.
+- Coat: stripes, yellow and side fin spot read off a living fish (`creatures/tracer/coats/damsel.json`, photo 203408212, Don Loarie, CC BY, measured only). Bars that a reaction grew inside a window each broke up where the window ended.
+- It has a near level (blinks, feeds, fins that rise and fold), as the snapper, trevally and clownfish do. Tests S37, S40 and S43 to S46 and `tools/fish_lids.gd` hold it too.
+
 ## Close fish: shine, lids and belly mended (24 Dec, fish shape thread)
 - What you see: the wet shine on a close fish's back fades out before the tail (it ended there in an upright line), its lower belly takes a little more of the water's blue, and a sergeant major closes its eye fully.
 - The shine: `cl_sheen` lies on the body and not on the fins, and the body's skin ends on the tail fin's foot. It now runs out over the tail's stem (`cl_sheen_end`, read off the near body by `fish/creature_school_mesh.gd`). 16 more instructions of 10,430 on the near body, none on the fins. Test S46.
