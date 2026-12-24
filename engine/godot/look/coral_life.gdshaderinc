@@ -10,13 +10,13 @@ uniform float life_k : hint_range(0.0, 1.0) = 0.0;
 uniform float life_tone : hint_range(0.0, 0.6) = 0.18;      // how much lighter or darker a colony may be
 uniform float life_hue : hint_range(0.0, 0.3) = 0.10;       // how far it may lean warm or cool
 uniform float life_patch : hint_range(0.0, 0.6) = 0.16;     // the soft patches on one colony
-uniform float life_heart : hint_range(0.0, 1.0) = 0.45;     // how much light its heart loses
+uniform float life_heart : hint_range(0.0, 1.0) = 0.60;     // how much light its heart loses
 uniform float life_edge : hint_range(0.0, 1.0) = 0.60;      // how pale the growing edge of the palest colony is
-uniform vec2 life_calm = vec2(0.85, 0.40);                  // the share of the paint's own contrast that is left: near, and from life_far_m on
+uniform vec2 life_calm = vec2(0.95, 0.60);                  // the share of the paint's own contrast that is left: near, and from life_far_m on
 uniform vec2 life_far_m = vec2(1.2, 4.0);
-uniform vec2 life_round = vec2(0.35, 0.60);                 // how far a bush turns its light as the one round mass it is: near, and from 6 m on (more reads as cut paper: no shade is left between its arms)
-uniform float life_relief : hint_range(0.0, 1.5) = 0.45;    // how steep the relief is
-uniform float life_uneven : hint_range(0.0, 1.0) = 0.30;    // and how uneven the colour on it
+uniform vec2 life_round = vec2(0.15, 0.42);                 // how far a bush turns its light as the one round mass it is: near, and from 6 m on (more reads as cut paper: no shade is left between its arms)
+uniform float life_relief : hint_range(0.0, 1.5) = 0.80;    // how steep the relief is
+uniform float life_uneven : hint_range(0.0, 1.0) = 0.50;    // and how uneven the colour on it
 instance uniform vec4 life_mean = vec4(0.0);                // the mesh's own mean paint, and its reach from the foot (m, at scale 1)
 instance uniform vec2 life_form = vec2(0.0);                // how much of it is a round mass of arms (1) or one surface (0), and how much of the coat it takes from here (0 = its file is painted so)
 varying vec4 life_v;      // what the paint is multiplied by, and the share of its contrast that is left
@@ -45,7 +45,7 @@ void coral_life_v(vec3 v, inout vec3 n, mat4 M, vec3 eye, out vec4 paint, out ve
 	float heart = 1.0 - life_heart * life_form.y * (1.0 - smoothstep(0.15, 0.62, out_ + 0.10 * patch_));
 	edge = life_edge * life_form.y * c * smoothstep(mix(0.80, 0.55, c), 0.95, out_ + 0.06 * patch_);
 	paint.rgb = (1.0 + life_tone * a + life_patch * patch_) * heart * (1.0 + life_hue * b * vec3(1.0, 0.0, -1.0) + 0.5 * life_hue * patch_ * vec3(-0.6, 1.0, -0.4));
-	paint.a = mix(life_calm.x, life_calm.y, far);
+	paint.a = mix(1.0, mix(life_calm.x, life_calm.y, far), life_form.x);      // (a brain coral's ridges and a plate's rim are its form: they keep their contrast)
 	n = normalize(mix(n, normalize(vec3(0.0, 0.5, 0.0) + 0.7 * normalize(v + vec3(0.0, 1e-3, 0.0))), mix(life_round.x, life_round.y, smoothstep(1.5, 6.0, d)) * life_form.x));
 }
 
@@ -53,7 +53,7 @@ void coral_life_v(vec3 v, inout vec3 n, mat4 M, vec3 eye, out vec4 paint, out ve
 vec3 coral_life_paint(vec3 own, float light) {
 	if (life_mean.a <= 0.0) return own;
 	vec3 c = mix(life_mean.rgb * light, own, life_v.a) * life_v.rgb;
-	return mix(c, max(c, min(1.25 * life_mean.rgb * light + 0.16, vec3(0.70))), life_e);      // (above .7 a tip burns out to white in the sun)
+	return mix(c, max(c, min(1.40 * life_mean.rgb * light + 0.08, vec3(0.70))), life_e);      // (above .7 a tip burns out to white in the sun)
 }
 
 // the relief: px = metres in a pixel, m = colony to view (turn only)
