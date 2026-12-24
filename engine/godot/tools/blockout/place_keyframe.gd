@@ -7,7 +7,7 @@
 ##   giants    [{"species", "at", "face", "up", "span": tip to tip, "beat": where in its stroke, 0 to 1}]
 ##   girl      {"file": her posed form (.raw: tools/blockout/coral_trees_bake.gd's kind), "at", "up", "face"}: a stand-in for pictures, not the player's body
 ##   fish      [{"file": a fish, "tint": [r, g, b] or none, "at": [[x, y, z, the way its nose points x, y, z, length], ...]}]
-## --tries FILE: [{"name", "hour", "sun": {}, "water": {}, "ray": {shader value: number}}, ...]: the same picture again under other light, laid over the level's own, one file each after --again N frames (the bounced light needs about 50 to come to rest); no loading twice
+## --tries FILE: [{"name", "hour", "sun": {}, "water": {}, "ray": {shader value: number}, "global": {shader global: number or four}}, ...]: the same picture again under other light, laid over the level's own, one file each after --again N frames (the bounced light needs about 50 to come to rest); no loading twice
 extends SceneTree
 
 var a := {"--shot": "", "--out": "/tmp/keyframe", "--settle": "40", "--tries": "", "--again": "50"}; var size_ := Vector2i(960, 540)
@@ -49,6 +49,7 @@ func _light(t: Dictionary) -> void:
 	for k: String in ["sun", "water"]: both[k] = own.get(k, {}).duplicate(); both[k].merge(t.get(k, {}), true)
 	WorldRoot.set_light(both, Transform3D(), m)
 	if t.has("hour"): g.clock.hours = float(t.hour) + (g.clock.hours - fposmod(g.clock.hours, 24.0)); g.world_root.hours = g.clock.hours; g.world_root.apply(-1.0)
+	for k: String in t.get("global", {}): RenderingServer.global_shader_parameter_set(k, Vector4(t.global[k][0], t.global[k][1], t.global[k][2], t.global[k][3]) if t.global[k] is Array else t.global[k])
 	for r in rays:
 		for k: String in t.get("ray", {}): r.skin.set_shader_parameter(k, t.ray[k])
 	if not g.world_root.state.is_empty(): var s := F.basis.inverse() * WorldRoot.to_godot(g.world_root.state.sun.dir); print("sun in the picture's frame, in the air: right %.2f, away %.2f, up %.2f" % [s.x, -s.z, s.y])
