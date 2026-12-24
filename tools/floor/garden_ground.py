@@ -12,7 +12,9 @@ from ripples import SHELL, Ripples
 
 MIDDLE, OUT_TO = np.array([0., -1.]), 32.0     # m: this sand is drawn as far as this from the middle of reef and way in; past it the map's ground goes on
 BOTTOM = .011                                 # m: the closest cells; each next size is twice as wide
-COARSE = .62                                  # the most of a ripple's hollow that broken shell covers
+REST = np.array([-1.5, -.7])                  # the sand beside the pink ledge, before the open view: the eye's rest, so its ripples lie low and round there
+DUNE, WIDE = .42, 16.0                        # m: the broad forms of the sand farther out: half their height, and from crest to crest
+GRIT = 1.35                                   # the seam's grain against the plain broken shell's colour: sun-bleached, so that it reads as shell and not as dirt
 SWELL, LONG = .075, 4.1                       # m: the low swells of sand on the open mound: half their height, and from crest to crest
 # the seam: kind | wear | variant of the Debris Maker, how often, largest side (m, from .. to)
 PIECES = [('thicket|broken|0', 5, .04, .14), ('thicket|rubble|0', 5, .02, .055), ('thicket|rubble|1', 4, .02, .045), ('crest_coral|broken|0', 4, .03, .08), ('crest_coral|rubble|0', 3, .04, .09),
@@ -23,6 +25,14 @@ A_METRE, SEEN = 24.0, 14.0                    # pieces for each metre of a stone
 def swells(x, y):
     f = FROM / np.linalg.norm(FROM); u, v = x * f[0] + y * f[1], -x * f[1] + y * f[0]; p = u / LONG + .16 * np.sin(v / 2.6 + .5) + .22 * np.sin(v / 5.9 + u / 11 + 1.7)
     s = np.sin(2 * np.pi * p); return SWELL * (s + .28 * np.cos(4 * np.pi * p)) * (.72 + .28 * np.sin(v / 4.3 - u / 7.1))
+
+
+def dunes(ground, things):
+    """broad low forms on the level's ground past the garden: nothing of the kind near a stone, a coral or a way she swims"""
+    X, Y = np.meshgrid(ground.x, ground.y); r = np.hypot(X - MIDDLE[0], Y - MIDDLE[1]); f = FROM / np.linalg.norm(FROM); u, v = X * f[0] + Y * f[1], -X * f[1] + Y * f[0]
+    p = u / WIDE + .30 * np.sin(v / 13 + .8) + .18 * np.sin(v / 6.1 + u / 19); h = DUNE * (np.sin(2 * np.pi * p) + .3 * np.cos(4 * np.pi * p)) * (.7 + .3 * np.sin(v / 17 + u / 23))
+    at = np.concatenate([np.array(t['places'], float).reshape(-1, 3, 4)[:, :2, 3] for t in things if t['kind'] != 'sand' and t['places']]); Q = np.c_[X.ravel(), Y.ravel()]; free = smooth(3, 9, cKDTree(at).query(Q)[0]) * smooth(2, 7, cKDTree(np.concatenate(ground.ways)[:, :2]).query(Q)[0])
+    ground.Z = ground.Z + h * free.reshape(X.shape) * smooth(16, 26, r)
 
 
 def grid(want):
@@ -56,7 +66,7 @@ def seam(bake, feet, drawn, near, seed):
 def lay(ground, things, bake, depth, seed=17):
     """ground: the level's joined ground (calm_garden_ground.Ground, z from the sea's surface), which takes on this sand. things: the scene's (z from the picture's sand, `depth` lower);
     what stands on open sand rises with it. -> the seam's (things, meshes)"""
-    way = cKDTree(ground.ways[0][:, :2]); near = lambda Q: way.query(Q, workers=-1)[0]
+    dunes(ground, things); way = cKDTree(ground.ways[0][:, :2]); near = lambda Q: way.query(Q, workers=-1)[0]
     X, Y = np.meshgrid(ground.x, ground.y); k = smooth(10, 14, np.hypot(X, Y - 3)); wide = gaussian_filter(ground.Z, 1.4 / ground.cell)      # past the picture its corners stand 1 to 3 m apart and would show as facets
     soft = RectBivariateSpline(ground.y, ground.x, gaussian_filter(ground.Z, .4 / ground.cell) * (1 - k) + wide * k + depth); base = lambda Q: soft.ev(Q[:, 1], Q[:, 0]); feet = Feet(things, base)
 
@@ -67,15 +77,14 @@ def lay(ground, things, bake, depth, seed=17):
     rim = 1 - smooth(OUT_TO - 6, OUT_TO - 1, np.hypot(*(P - MIDDLE).T)); lie = (1 - smooth(.38, .60, steep)) * rim; lane = np.clip(smooth(2.2, 3.4, np.abs(x)) + smooth(7, 8.5, y) + smooth(.6, 1.8, -y), 0, 1)      # the picture's lane keeps its own low ripples; beside it they stand higher
     hold = lambda wave: np.clip((wave / 2.8 - W) / (wave / 2.8 * .35), 0, 1); eye = np.hypot(x, y + 1.5); far = smooth(3.4, 4.8, near(P)) * smooth(4.5, 6, np.hypot(x + .3, y + 1)); s = seed
     one, long = Ripples(s, .48, .055, [.55, .83], .5, .85, aniso=.09, crisp=1.2)(x, y) * hold(.48) * lane * (1 - far), Ripples(s + 3, .74, .085, [.55, .83], .5, .85, aniso=.09, crisp=1.2)(x, y) * hold(.74) * far
+    rest = 1 - smooth(2.0, 3.8, np.hypot(x - REST[0], y - REST[1])); soft_one = Ripples(s, .48, .022, [.55, .83], .5, .85, aniso=.09, crisp=.6)(x, y) * hold(.48) * lane * (1 - far); one = one * (1 + .45 * smooth(4, 7, np.hypot(x, y))) * np.clip(.78 + .34 * np.sin(x / 1.1 + 1.7 * np.sin(y / 2.3)) + .3 * np.sin(y / 1.5 - x / 3.1 + 1), .25, 1.25); one = one + (soft_one - one) * rest      # with no shell in their hollows the ones on her way have to show by their form alone; here high, there nearly gone, never stripes
     h = Ripples(s, .48, .02, [.1, 1], .7, .6, aniso=.05)(x, y) * hold(.48) * (1 - lane) + one + long      # the coarser sand nobody comes close to lies in longer ripples
-    h = h + Ripples(s + 6, .19, .032, [.55, .83], .35, .9, aniso=.10)(x, y) * hold(.19) * (1 - smooth(4, 6.5, eye)) + Ripples(s + 9, .16, .04, [.72, .69], .22, .8, aniso=.12, crisp=1.6)(x, y) * hold(.16) * (1 - smooth(2.5, 4, eye))
+    h = h + Ripples(s + 6, .19, .032, [.55, .83], .35, .9, aniso=.10)(x, y) * hold(.19) * (1 - smooth(4, 6.5, eye)) * (1 - .8 * rest) + Ripples(s + 9, .16, .04, [.72, .69], .22, .8, aniso=.12, crisp=1.6)(x, y) * hold(.16) * (1 - smooth(2.5, 4, eye)) * (1 - .8 * rest)
     low = lambda Q: swells(*Q.T) * smooth(2.4, 4.2, np.hypot(*Q.T)) * smooth(.15, 1.5, feet.gap(Q)) * (1 - smooth(9, 13, np.hypot(Q[:, 0], Q[:, 1] - 3)))      # farther out the lead's terrace has its own
     rise = lambda Q: feet.bank(Q) + low(Q)
-    # the swell rolls the broken shell off the crests and it stays in the hollows between: that is what draws ripples from afar, under any light
-    hollow = COARSE * (smooth(0, .8, -one / .0275) + smooth(0, .8, -long / .0425)) * (.7 + .3 * np.sin(x / 1.9 + 2 * np.sin(y / 3.1)) * np.cos(y / 2.3)) * lie * smooth(.3, .8, gap)
     z = z + low(P) + h * lie * smooth(.02, .22, gap) + feet.bank(P) * rim
     F = Delaunay(P).simplices; q1, q2 = P[F[:, 1]] - P[F[:, 0]], P[F[:, 2]] - P[F[:, 0]]; area = q1[:, 0] * q2[:, 1] - q1[:, 1] * q2[:, 0]; k = np.abs(area) > 1e-9; F, area = F[k], area[k]; F[area < 0] = F[area < 0][:, ::-1]
-    n = trimesh.Trimesh(np.c_[P, z], F, process=False).vertex_normals; drawn = LinearNDInterpolator(P, z); c = np.c_[np.tile((SHELL * 255).round(), (len(P), 1)), (255 * (1 - np.maximum(.85 * feet.share(P) * rim, hollow))).round()].astype('uint8')
+    n = trimesh.Trimesh(np.c_[P, z], F, process=False).vertex_normals; drawn = LinearNDInterpolator(P, z); c = np.c_[np.tile((np.minimum(SHELL * GRIT, 1) * 255).round(), (len(P), 1)), (255 * (1 - .85 * feet.share(P) * rim)).round()].astype('uint8')
     if feet.on_sand:
         at = np.array([[t['places'][l][3], t['places'][l][7]] for t, l in feet.on_sand]); up = rise(at) * (np.hypot(*(at - MIDDLE).T) < OUT_TO - 6)
         for (t, l), u in zip(feet.on_sand, up): t['places'][l][11] += float(u)
