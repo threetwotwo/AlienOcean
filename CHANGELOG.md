@@ -42,6 +42,15 @@ day the milestone was reached.
 - Fish maker: `record.style.cream`, how much of the warm white a species' pale skin takes (default 1). A silver-white species keeps its cool white.
 - Tool `tools/fish_close.gd`: view `all`, the whole fish with the tips of its tail.
 
+## Canyons round 5, Coral Trees round 6: key frames, the light and the rock (24 Dec, open world thread)
+- What you see in the Coral Trees: no more smooth sand cliffs (one stood behind the gate as a "blue glass spire"). All 36 steep steps of the ground are layered rock now, with the sand lying at its foot as loose sand can. The wood is a deeper crimson, its small polyps closed in some families and open and pale in others. The sun stands to the gate's right, where rays through all 85 trees say that it reaches her and still draws shadows on the sand.
+- What you see in the Canyons: the sun stands where it reaches the girl and the left wall, the water overhead is softer, the giant ray's belly darkens to its wing tips.
+- `tools/blockout/forest_cliffs.py` (new): finds the cliffs of a level's ground, lays `ledge_rock` pieces on them, cuts the sand back to its rest slope, and moves the corals that stood there to the rock. `blockout_level.gd`: ledges may take their stone from another level ("stone").
+- `sky_share.gd`: under a big coral tree or between canyon walls the open water lost its haze and went dark after a second, as in a cave. In a place with its own light grid only a real roof counts now.
+- `place_light.py`: very bright cells ran over what the light file's half numbers hold and turned the whole picture black; held at 65,000.
+- `place_keyframe.gd`: the stand-in girl and fish no longer lie in their own shade. They had never stood in the sun.
+- `giants.py`: ray belly without streaks, gills with a lit edge.
+- Supersedes: canyons_r4, coral_trees_r3 of the store (kept).
 ## The garden's brain coral in lilac (24 Dec, hero corals thread)
 - What you see: the brain coral beside the girl is lilac. In salmon it melted into her orange suit; lilac sets the yellow off.
 - `hero_brain.py`: the colour "lilac", with ridges deeper than the lead's trial, because the garden's sun pales them. Three colonies `kf_brain_a*_lilac_v223` with four far shapes each (`lilac_brains_v223.tar`). The garden's list takes one up; nothing in the lagoon names them.
