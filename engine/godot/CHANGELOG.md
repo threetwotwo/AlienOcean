@@ -1,5 +1,10 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (25 Dec 2026, water and light thread): sand stays sand along the calm garden's ways
+- Swimming in, all sand but the corals' own mound was pond green (in front of the reef a* -35, now -5; the approved picture's sand has -4). Two causes, both in the garden's light: the light kept its colour only down to
+  9.6 m, the key picture's sand, but her ways lead over ground 10 to 19 m down; and between sand and eye too much red was lost. Cream without red is green. Now "neutral" 17 (was 9.6, by itself) and "red" .8 (was .62). The
+  water's own blue is unchanged; corals more than some 5 m away keep more of their pink and still sink into the blue.
+
 ## 0.6.0-dev (25 Dec 2026, water and light thread): level stills take a look's light
 - tools/blockout/level_stills.gd: a look's "water" never reached the picture (the world takes a new light only when the hour or her depth changes), so all looks came out the same. Now it is taken at once.
 
