@@ -4,6 +4,14 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## The First Cave from its key frame, Coral Trees round 8 (24 Dec, open world thread)
+- What you see in the First Cave: the key frame's own room, with its stone beds, golden soft trees and plum fans. Around noon a real beam of sun falls through a chimney in the roof onto three sleeping nurse sharks, which have real bodies now. She can swim up the chimney.
+- What you see in the Coral Trees: clean bark (the closed polyps left gaps that drew brown scribbles), crisp branch shade, deeper contrast, rays in the open water. Blind judge, Blender / game: 7.8 / 7.4 (was 7.7 / 6.9 at best).
+- New for every level's light: "rooms" (`WorldRoot.set_rooms`): a cave or hall with its own "water" settings, taken in 32 steps as she swims through its door. Left out, nothing changes. Test T9 in `test_level_light.gd`.
+- `blockout_colony.gd` "rest": "body" (a mesh with its own paint) and "beds" (heading and length of each sleeper). Without the file the plain shape stands.
+- Tools: `first_cave.py`, `first_cave_light.py` (chimney, shark). Supersedes the grey cave room (room2_*) in the Canyons level.
+- Bark 15,417 instructions on the M1 (was 15,527). Not timed on the Mac.
+
 ## The sun's net of light in deep water (24 Dec, water and light thread; Gary's yes 15:07Z)
 - What you see: in the calm garden, the Canyons and the Coral Trees the sunlight on sand, rock and corals is a web of fine bright lines round cells of half a metre to a metre, and it travels as the waves overhead do. Before it was soft wide smudges.
 - Root: the net was made for the lagoon, 2.4 m deep. It read only waves under 2.56 m, in 8 cm steps, and followed one ray back, so lines could not cross. Eight metres down nine tenths of the gathering is done by longer waves: a third of the true swing was left.
