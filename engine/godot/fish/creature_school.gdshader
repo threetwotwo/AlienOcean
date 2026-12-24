@@ -584,8 +584,9 @@ const float SKIN_DEEP_HUE = 0.25;      // how much of that is the pigment's own 
 //   out, because it is lit evenly", garden judges, three rounds). So a share of the sand's light stays, and the sea's own blue from the side fills in. Pale skin shows that whole;
 //   a pigment swallows the blue and would only turn muddy (an orange clownfish's chin went brown), so it takes UNDER_PIGMENT of it.
 uniform float under_shade = 0.0;
-const vec2 UNDER_LIGHT = vec2(0.6, 0.4);      // of the light from below | of the level water's
-const float UNDER_PIGMENT = 0.3;
+uniform float cl_sheen_end = -1.0;      // where the near body ends at the tail's root, along the fish at rest (0.5 = snout; creature_school_mesh.gd)
+const vec2 UNDER_LIGHT = vec2(0.36, 0.64);      // of the light from below | of the level water's (0.6 | 0.4 until the garden's trial of 24 Dec: the belly's lower edge still read as warm as the back)
+const float UNDER_PIGMENT = 0.19;      // (a pigment's own share stays 0.12 of the water's)
 const vec2 UNDER_FACING = vec2(0.3, -0.6);    // from where to where the skin turns under (its normal's height)
 const float MUCUS_FACE = 0.8;      // how much of the scales' relief is left on the film's own face
 
@@ -780,7 +781,8 @@ void fragment() {
 		ALBEDO *= 1.0 - see;
 		EMISSION += see * mix(vec3(1.0), sqrt(col.rgb / max(max(col.r, max(col.g, col.b)), 1e-3)), fin_hue) * creature_water_env(cl_wpos, -normalize((INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz));
 	}
-	cl_n = cl_sheen > 0.0 ? skin_n : NORMAL;      // (the wet film's broad light lies on the smooth form)
+	// (the wet film's broad light lies on the smooth form, and runs out over the tail's stem: the tail fin's foot has none, and the shine ended on it in an upright line)
+	cl_n = cl_sheen > 0.0 ? skin_n * max(smoothstep(cl_sheen_end + 0.02, cl_sheen_end + 0.16, cl_pn.w), 1e-3) : NORMAL;
 	if (cl_flat > 0.0) NORMAL = normalize(mix(NORMAL, normalize((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz), cl_flat));
 	cl_fill = creature_fill(cl_wpos, (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz) * cl_amb;
 	cl_dalb = ALBEDO;

@@ -233,6 +233,10 @@ static func load_species(species: String, look := {}) -> Dictionary:
 			if key == "eye" and out.swim.has("head_motion"): mats[mk].set_shader_parameter("eye_gaze", EYE_GAZE)
 			am.surface_set_material(am.get_surface_count() - 1, mats[mk])
 			if key == "eye" and li == 3: lid_eye = _lid_eye(g.src, v2, g.uv)
+			if key == "body_near":
+				var end := 0.5
+				for p in v2: end = minf(end, p.x)
+				mats[mk].set_shader_parameter("cl_sheen_end", end)
 		if lid_eye.size() == 4 and mats.has("body_near") and out.swim.has("head_motion"):
 			for q in 4: mats["body_near"].set_shader_parameter(["lid_eye", "lid_axis", "lid_rise", "lid_oval"][q], lid_eye[q])
 		out.meshes.append(am)
@@ -251,10 +255,21 @@ static func _lid_eye(src: Material, v: PackedVector3Array, uv: PackedVector2Arra
 	for p in rim: r += p.distance_to(mid) / rim.size()
 	# (that ring is the dome's foot, tucked under the skin at 1 / rim_uv of the rim: back to the rim itself, in and up along the ball)
 	var ax := Vector3(-float(d.axis_gltf[0]), float(d.axis_gltf[1]), absf(float(d.axis_gltf[2]))).normalized(); var h := float(d.rise); var rs := (1.0 + h * h) / (2.0 * h); var ft := 1.0 / float(d.rim_uv)
-	r /= ft; mid += ax * r * ((rs - h) - sqrt(maxf(rs * rs - ft * ft, 0.0)))
+	ax = _across(rim, mid, ax)
+	r /= ft; var top := 0.0
+	for p in rim: top = maxf(top, (p - mid).dot(ax))      # (... and on its highest point, as a lid does)
+	mid += ax * top + ax * r * ((rs - h) - sqrt(maxf(rs * rs - ft * ft, 0.0)))
 	var up := (Vector3.UP - ax * ax.y).normalized(); var fw := up.cross(ax); fw *= -1.0 if fw.x < 0.0 else 1.0; var oval := Vector2.ZERO
 	for p in rim: var q := Vector2((p - mid).dot(fw), (p - mid).dot(up)); oval += 2.0 * (q.length() / (r * ft) - 1.0) * Vector2(cos(2.0 * q.angle()), sin(2.0 * q.angle())) / rim.size()
 	return [Vector4(mid.x, mid.y, mid.z, r), ax, h, oval]
+
+## The way out of the plane that lies best through a ring of points round `mid`, near `ax`: the lids lie on the eye's rim as built. The eye's own aim is not that way on a head
+## that swells fast behind the eye (a sergeant major's rim stands 5 % of the eye's radius over the aim's plane there, and the eye came through the shut lid).
+static func _across(ring: PackedVector3Array, mid: Vector3, ax: Vector3) -> Vector3:
+	var up := (Vector3.UP - ax * ax.y).normalized(); var fw := up.cross(ax); var s := Vector3.ZERO; var z := Vector2.ZERO
+	for p in ring: var d := p - mid; var x := d.dot(fw); var y := d.dot(up); s += Vector3(x * x, x * y, y * y); z += Vector2(x, y) * d.dot(ax)
+	var det := s.x * s.z - s.y * s.y
+	return ax if absf(det) < 1e-18 else (ax - fw * ((z.x * s.z - z.y * s.y) / det) - up * ((z.y * s.x - z.x * s.y) / det)).normalized()
 
 ## The clear dome's values on an eye's material (the key frame stage draws its fish with them too: tools/keyframe_stage.gd).
 static func dome_uniforms(sm: ShaderMaterial, dm: Dictionary) -> void:

@@ -514,6 +514,9 @@ func _run() -> void:
 			var out46 := []
 			for p in b.shader.get_shader_uniform_list():
 				var k := String(p.name); var x = says.call(b, k); var y = says.call(f, k)
+				if k == "cl_sheen_end":      # ... and it runs out before the tail fin's foot, or it ends there in an upright line (24 Dec, the garden)
+					if x == null or float(x) < -0.55 or float(x) > -0.3: out46.append(k)
+					continue
 				if k == "cl_sheen":      # the wet film's broad shine lies on the smooth body alone: on a foot each ray's own muscle took it as a bright bead
 					if float(y) != 0.0: out46.append(k)
 					continue

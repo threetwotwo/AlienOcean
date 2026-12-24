@@ -160,8 +160,8 @@ void light() {
 		SPECULAR_LIGHT += cl_rim * rv * rv * rv * (0.35 + 0.65 * clamp(0.5 + 0.5 * dot(NORMAL, LIGHT), 0.0, 1.0)) * li * cl_rim_col;
 	}
 	if (cl_sheen > 0.0 && LIGHT_IS_DIRECTIONAL) {
-		vec3 sn = normalize(cl_n); float sh = max(dot(sn, normalize(LIGHT + VIEW)), 0.05), sw = CL_SHEEN_WIDTH * CL_SHEEN_WIDTH;
-		SPECULAR_LIGHT += cl_sheen * cl_spec_here * exp((1.0 - 1.0 / (sh * sh)) / sw) * smoothstep(0.0, 0.3, dot(sn, LIGHT)) * li / PI;
+		float sk = length(cl_n); vec3 sn = cl_n / sk; float sh = max(dot(sn, normalize(LIGHT + VIEW)), 0.05), sw = CL_SHEEN_WIDTH * CL_SHEEN_WIDTH;      // (cl_n's length: how much of the shine lies here)
+		SPECULAR_LIGHT += cl_sheen * sk * cl_spec_here * exp((1.0 - 1.0 / (sh * sh)) / sw) * smoothstep(0.0, 0.3, dot(sn, LIGHT)) * li / PI;
 	}
 	if (nl > 0.0 && cl_bands < 0.5) {
 		vec3 h = normalize(LIGHT + VIEW);
