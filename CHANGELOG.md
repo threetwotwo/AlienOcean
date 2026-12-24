@@ -7,7 +7,7 @@ day the milestone was reached.
 ## Life everywhere, in groups (24 Dec, animals' stories thread)
 - What you see: in the Coral Garden's grey test level, groups of damselfish, snappers and trevally are always somewhere in the distance. Swim at one and it leaves along its round. By night the day's fish are in the reef.
 - `engine/godot/adapters/godot/far_life.gd` (record key `far_life`), `engine/godot/sandboxes/grey_far` (PASS.md), `run_grey_far.command`. `engine/godot/fish/far_fish.gdshader` moves the fish on the graphics chip; their bodies of about 31 triangles are made from the game's own fish. No shadow, not in the water's mirror.
-- Measured on the cloud machine: under 0.05 ms of script a frame, at most 1,920 fish and 59,520 triangles in view on the lane. Switch `far_life` in `shadow_levers.gd`. Not measured on the Mac. Only in this grey level so far.
+- Measured on the cloud machine: under 0.05 ms of script a frame, at most 1,784 fish and 55,304 triangles in view on the lane; 534 instructions a pixel on the M1 (a plain grey thing in Godot's own light: 5,458; weighed by the 60 fps thread). Switch `far_life` in `shadow_levers.gd`. Not measured on the Mac. Only in this grey level so far.
 - Test: `engine/godot/tests/run_grey_far.sh`.
 
 ## Soft corals show their own colour in the sun (24 Dec, key frame lead)

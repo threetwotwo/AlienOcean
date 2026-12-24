@@ -101,4 +101,9 @@ func _run() -> void:
 	Levers.set_lever({"game": {"world_root": null}}, "far_life", true); step(); ok("L7", dark and free and far.get_child_count() == nodes and far.groups.any(func(g): return g.node.visible) and "far_life" in Levers.names(), "off: none drawn, no time; on again: the same %d nodes" % nodes)
 	sv.world_root.state.total = 0.2; for i in 5: step()
 	ok("night", far.groups.all(func(g): return not g.node.visible), "by night the day's fish are in the reef")
+	var out := []; var odd := false
+	for g in far.groups:
+		var b: AABB = g.node.multimesh.mesh.get_aabb(); var a: AABB = g.src; if out.any(func(q): return q[0] == g.rec.species): continue
+		out.append([g.rec.species, snappedf(b.size.x / a.size.x, 0.01), snappedf(b.size.y / a.size.y, 0.01), snappedf(b.size.z / a.size.z, 0.01)]); odd = odd or b.size.x < 0.85 * a.size.x or b.size.y < 0.6 * a.size.y or b.size.y > a.size.y * 1.001 or b.size.x > a.size.x * 1.001 or b.size.z < 0.5 * a.size.z or b.size.z > a.size.z * 1.001
+	ok("L8", not odd, "the simple body against the game's own: length, height, width %s" % [out])
 	print("ALL PASS" if bad == 0 else "%d FAILED" % bad); quit(bad)

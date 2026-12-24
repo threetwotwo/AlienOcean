@@ -22,7 +22,7 @@ class Group:
 	var rec: Dictionary; var pts := PackedVector3Array(); var step := 0.1; var length := 0.0; var n := 0; var bl := 0.1; var shy := 10.0; var row := 0
 	var lag := PackedFloat32Array(); var side := PackedFloat32Array(); var up := PackedFloat32Array(); var ph := PackedFloat32Array()
 	var s := 0.0; var v := 0.0; var way := 1.0; var cruise := 0.5; var beat := 0.0; var since := 9.0; var node: MultiMeshInstance3D; var tris := 0
-	var swim := {}; var mid := Vector3.ZERO; var radius := 1.0; var near := 1e6; var out := true
+	var swim := {}; var src := AABB(); var mid := Vector3.ZERO; var radius := 1.0; var near := 1e6; var out := true
 
 var groups: Array = []
 var ms := 0.0; var drawn := 0; var drawn_tris := 0
@@ -44,8 +44,8 @@ func _dress(g: Group, bodies: Dictionary) -> void:
 	if not bodies.has(id):
 		var a := CreatureMesh.load_species(id)
 		if a.is_empty(): push_warning("FarLife: no body for " + String(g.rec.species)); return
-		var m := ShaderMaterial.new(); m.shader = SHADER; bodies[id] = {"mesh": body(a.meshes[2]), "swim": a.swim, "bl_m": a.bl_m}; bodies[id].mesh.surface_set_material(0, m); _mats.append(m)
-	var b: Dictionary = bodies[id]; g.n = int(g.rec.n); g.swim = b.swim; g.bl = float(g.rec.get("body_m", b.bl_m)); g.cruise = float(g.rec.get("speed", 0.5)); g.shy = SHY.x + SHY.y * g.bl
+		var m := ShaderMaterial.new(); m.shader = SHADER; bodies[id] = {"mesh": body(a.meshes[2]), "swim": a.swim, "bl_m": a.bl_m, "box": a.meshes[2].get_aabb()}; bodies[id].mesh.surface_set_material(0, m); _mats.append(m)
+	var b: Dictionary = bodies[id]; g.n = int(g.rec.n); g.swim = b.swim; g.src = b.box; g.bl = float(g.rec.get("body_m", b.bl_m)); g.cruise = float(g.rec.get("speed", 0.5)); g.shy = SHY.x + SHY.y * g.bl
 	g.tris = b.mesh.surface_get_array_index_len(0) / 3; var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_custom_data = true; mm.mesh = b.mesh; mm.instance_count = g.n
 	g.node = MultiMeshInstance3D.new(); g.node.multimesh = mm; g.node.top_level = true; g.node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; g.node.visible = false
 	g.node.layers = 1 << (SeaFloorMap.FINE_MOVER_LAYER - 1); add_child(g.node)      # her eye alone sees it: not the mirror, not the shade map
@@ -57,9 +57,9 @@ func _dress(g: Group, bodies: Dictionary) -> void:
 	g.radius = long * 0.5 + wide + g.bl
 
 ## A fish of four rings, a nose and a tail fin, out of an export's mesh (nose to +x, one body length): as high and as wide as it is there, half of its fins' height with it, in the colours it wears there.
-const RINGS := [0.37, 0.14, -0.10, -0.31]
+const RINGS := [0.36, 0.12, -0.16, -0.42]
 static func body(m: Mesh) -> ArrayMesh:
-	var big := 0; var all := []; var v := PackedVector3Array(); var col := PackedColorArray()
+	var big := 0; var all := []; var cuts := []; var v := PackedVector3Array(); var col := PackedColorArray()
 	for k in m.get_surface_count(): if m.surface_get_array_index_len(k) > m.surface_get_array_index_len(big): big = k
 	for k in m.get_surface_count():
 		var q: ShaderMaterial = m.surface_get_material(k); var a := m.surface_get_arrays(k); var tx = q.get_shader_parameter("albedo_tex"); var im: Image = null
@@ -71,6 +71,8 @@ static func body(m: Mesh) -> ArrayMesh:
 			var c := base
 			if im != null: var uv: Vector2 = a[Mesh.ARRAY_TEX_UV][i]; c = im.get_pixel(int(fposmod(uv.x, 1.0) * 63.99), int(fposmod(uv.y, 1.0) * 63.99)) * base
 			all.append([a[Mesh.ARRAY_VERTEX][i], c, k == big])
+		var t: PackedInt32Array = a[Mesh.ARRAY_INDEX]
+		for i in range(0, t.size(), 3): for j in 3: cuts.append([a[Mesh.ARRAY_VERTEX][t[i + j]], a[Mesh.ARRAY_VERTEX][t[i + (j + 1) % 3]], k == big])
 	var hue := func(at: Vector3, near: float) -> Color:
 		var sum := Vector3.ZERO; var w := 0.0
 		for e in all: var d: Vector3 = (e[0] - at) * Vector3(1.0, 1.0, 1.5); var k := exp(-d.length_squared() / (near * near)) * (1.0 if e[2] else 0.4) * clampf(e[1].a, 0.0, 1.0); var c: Color = e[1].srgb_to_linear(); sum += Vector3(c.r, c.g, c.b) * k; w += k
@@ -82,17 +84,18 @@ static func body(m: Mesh) -> ArrayMesh:
 	put.call(nose, Vector3(1, 0, 0), nose)
 	for x: float in RINGS:
 		var top := -9.0; var low := 9.0; var ft := -9.0; var fl := 9.0; var wide := 0.0
-		for e in all:
-			if absf(e[0].x - x) > 0.06: continue
-			ft = maxf(ft, e[0].y); fl = minf(fl, e[0].y)
-			if e[2]: top = maxf(top, e[0].y); low = minf(low, e[0].y); wide = maxf(wide, absf(e[0].z))
+		for t3 in cuts:                           # where a plane across the fish cuts its edges: a far mesh has too few corners to measure by them alone
+			var p0: Vector3 = t3[0]; var p1: Vector3 = t3[1]
+			if (p0.x - x) * (p1.x - x) > 0.0 or absf(p0.x - p1.x) < 1e-5: continue
+			var q := p0.lerp(p1, (x - p0.x) / (p1.x - p0.x)); ft = maxf(ft, q.y); fl = minf(fl, q.y)
+			if t3[2]: top = maxf(top, q.y); low = minf(low, q.y); wide = maxf(wide, absf(q.z))
 		var mid := (top + low) * 0.5; var t := top + 0.5 * maxf(ft - top, 0.0); var l := low - 0.5 * maxf(low - fl, 0.0)
 		put.call(Vector3(x, t, 0), Vector3(0, 1, 0), Vector3(x, top, 0)); put.call(Vector3(x, mid, -wide), Vector3(0, 0, -1), Vector3(x, mid, -wide)); put.call(Vector3(x, l, 0), Vector3(0, -1, 0), Vector3(x, low, 0)); put.call(Vector3(x, mid, wide), Vector3(0, 0, 1), Vector3(x, mid, wide))
 	for j in 4: ix.append_array(PackedInt32Array([0, 1 + j, 1 + (j + 1) % 4]))
 	for r in RINGS.size() - 1: for j in 4: var a := 1 + 4 * r + j; var b := 1 + 4 * r + (j + 1) % 4; ix.append_array(PackedInt32Array([a, a + 4, b, b, a + 4, b + 4]))
-	var up := Vector3(-0.4, 0.0, 0); var dn := up; var mid_y: float = v[v.size() - 1].y; var notch := -0.36
+	var up := Vector3(-0.52, 0.0, 0); var dn := up; var mid_y: float = v[v.size() - 1].y; var notch := -0.5
 	for e in all:
-		if e[0].x < -0.36:
+		if e[0].x < -0.5:
 			if e[0].y > up.y: up = Vector3(e[0].x, e[0].y, 0)
 			if e[0].y < dn.y: dn = Vector3(e[0].x, e[0].y, 0)
 			if absf(e[0].y - mid_y) < 0.02: notch = minf(notch, e[0].x)

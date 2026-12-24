@@ -30,7 +30,7 @@ void vertex() {
 	float t = clamp((now.z - 0.5 * fract(ph * 3.7)) / TURN_S, 0.0, 1.0), r = 3.14159265 * (now.y > 0.0 ? 1.0 - t : t);      // each turns about in its own moment
 	vec3 h = f * cos(r) + side * sin(r) + side * (0.30 * w * cos(w * of.w + ph) / max(abs(now.w), 0.2));
 	vec3 x = normalize(h), z = normalize(cross(x, vec3(0.0, 1.0, 0.0))), y = cross(z, x);
-	vec3 v = VERTEX; float b = clamp(0.5 - v.x, 0.0, 1.0), beat = of.z + ph;
+	vec3 v = VERTEX; float b = clamp(0.5 - v.x, 0.0, 1.3), beat = of.z + ph;
 	v.z += reach * (0.12 + 0.88 * b * b) * sin(beat - 5.5 * b);
 	vec3 wp = p + (x * v.x + y * v.y + z * v.z) * size, wn = x * NORMAL.x + y * NORMAL.y + z * NORMAL.z;
 	VERTEX = (VIEW_MATRIX * vec4(wp, 1.0)).xyz; NORMAL = normalize((VIEW_MATRIX * vec4(wn, 0.0)).xyz);

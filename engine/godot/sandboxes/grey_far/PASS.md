@@ -12,6 +12,7 @@ seconds of swimming. What the far groups may cost is agreed with the speed threa
 | L5 | She never gets a far fish close: a visitor who swims straight at a group at 2 m/s, 60 s, nearest fish | 5 m or more, and she sees them turn and leave |
 | L6 | They swim, they do not slide: a fish's nose against the way it moves | within 25 degrees 99 % of the time, turning apart |
 | L7 | One switch (`far_life`, adapters/godot/test_level/shadow_levers.gd) takes them away and brings them back without a trace | same node count, same buffer sizes, no time while off |
+| L8 | The simple body is the game's own fish in outline: length, height and width of the whole against the export's last level | length 85 to 100 %, height 60 to 100 %, width 50 to 100 % (added after a picture: a ring without corners had made fish nine body lengths tall, and every other number passed) |
 
 What is real and what is ours. Real: damselfish hang over the coral in crowds and feed on what drifts by; bluestripe snappers rest by day in packed groups at the reef's edge; bluefin trevallies
 patrol the edge in small bands, faster than the others. Ours: each group keeps to one round, and it always gives way before she is near enough to see a face (the near fish are the schools and the
