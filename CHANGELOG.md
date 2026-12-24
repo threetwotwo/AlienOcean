@@ -7,9 +7,10 @@ day the milestone was reached.
 ## A side fin whose root stays in its flesh, and lines that run over the back in one piece (25 Dec, fish shapes thread)
 - What you will see: a fish that hangs still and rows with its side fins keeps a smooth fin root. Before, a pale piece with a cut edge stood out in front of the root whenever a fin opened wide (snapper and trevally most). A clownfish's black lines cross its back without a step; so do the bars of every banded fish.
 - Fin root (`cage/fin_foot.py` `begin`, `blender/export_glb.py`): a side fin's rays have their heads deep in the body and turn whole about them, and the flesh over them follows only by and by. So the hidden start of the web swung out through the skin. The near fin now begins just under the flesh's upper edge (`BEGINS`). All species, fewer triangles.
-- Lines over the back (`fish/creature_school.gdshader`): each fish's marks lie a little differently on its two sides, and took a new side at once at the middle line. They now part gradually from the middle of the back and the belly (`WHO_MID`).
+- Lines over the back (`fish/creature_school.gdshader`): each fish's marks lie a little differently on its two sides, and took a new side at once at the middle line. The field that bends them now runs through the fish as it runs along it (`WHO_RUN`): one piece over the back, the flanks still apart.
 - `tools/fish_close.gd`: views `top` and `nape`, from above.
-- Checks: `test_fin_bases` (a side fin held 26 degrees off; planted: the rays whole), `test_individual` ID5 (planted: a side of its own from the middle on).
+- Checks: `test_fin_bases` (a side fin held 26 degrees off; planted: the rays whole), `test_individual` ID5 (planted: a side of its own from the middle on, and sides that part too fast).
+- Packs: clownfish r13, snapper r15, trevally r16, sergeant major r4, moon wrasse r4 (all _dec25), 150 to 190 KB lighter each.
 
 ## Fins like a living fish's, and a clownfish that stays orange from the front (25 Dec, fish shapes thread)
 - What you will see: thin, soft fins with fine rays that fork and a rim of their own on snapper, trevally, clownfish, sergeant major and moon wrasse, where they looked like cut card. The clownfish (Gary 24 Dec: "Clown fish still looks off.") has a broad blunt face with its white ring all round, a round tail, full black fin edges, and no grey veil or white blobs on its face.

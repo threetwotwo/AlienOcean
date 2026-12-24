@@ -32,10 +32,17 @@ func _init() -> void:
 	var lo := 1.0; var hi := 0.0
 	for v in same: lo = minf(lo, v); hi = maxf(hi, v)
 	say.call("ID planted", hi - lo < 1e-9 and I.of(9, 0) != I.of(9, 1) and I.of(9, 1) != I.of(10, 0), "one number for all = one animal; a school's do differ")
-	# a fish's marks lie a little apart on its two sides, and still meet in one piece over its back: the side the shader reads the coat's bend by does not jump at the middle line (25 Dec)
-	var code := FileAccess.get_file_as_string("res://fish/creature_school.gdshader"); var mid := float(code.get_slice("const float WHO_MID = ", 1).get_slice(";", 0)); var line := code.get_slice("float side_ = ", 1).get_slice(";", 0)
-	var step := func(of: String) -> float:
-		var e := Expression.new(); if e.parse(of, ["rest", "WHO_MID"]) != OK: return INF
-		return absf(float(e.execute([Vector3(0, 0, 1e-4), mid])) - float(e.execute([Vector3(0, 0, -1e-4), mid])))
-	say.call("ID5", step.call(line) < 0.01 and step.call("sign(rest.z)") > 1.0 and not "sign(rest.z)" in code, "over the back the two sides' marks part by %.4f of the whole within 0.0002 of a body (planted, a side of its own from the middle on: %.1f)" % [step.call(line), step.call("sign(rest.z)")])
+	# a fish's marks lie apart on its two sides, and still cross its back in one piece, nearly straight (25 Dec): the shader's own field (who_wave.x), walked over 300 backs. Planted: a side of its
+	# own from the middle line on (a step), and the two parted within a twentieth of a body (waves)
+	var code := FileAccess.get_file_as_string("res://fish/creature_school.gdshader"); var e := Expression.new(); e.parse("Vector3" + code.get_slice("const vec3 WHO_RUN = vec3", 1).get_slice(", WHO_RUN_W", 0)); var run: Vector3 = e.execute()
+	var over := func(through: Callable) -> Array:
+		var spans := []; var steps := 0.0; var apart := 0.0; var r := RandomNumberGenerator.new(); r.seed = 5
+		for i in 300:
+			var x := r.randf_range(-0.3, 0.3) * run.x; var y := r.randf_range(0.05, 0.2) * run.y; var g := r.randf() * 50.0; var wv := func(z: float) -> float: return sin((x + g) * 2.1 + 1.7 * sin((y + g) * 1.3 + through.call(z) + g))
+			var was: float = wv.call(-0.05); var lo_ := was; var hi_ := was
+			for k in 101: var v: float = wv.call(-0.05 + 0.001 * k); steps = maxf(steps, absf(v - was)); was = v; lo_ = minf(lo_, v); hi_ = maxf(hi_, v)
+			spans.append(hi_ - lo_); apart += (wv.call(-0.1) - wv.call(0.1)) ** 2 / 300.0
+		spans.sort(); return [snappedf(spans[150], 0.01), snappedf(steps, 0.001), snappedf(sqrt(apart), 0.01)]
+	var new_: Array = over.call(func(z): return z * run.z); var old_: Array = over.call(func(z): return signf(z) * 2.0); var quick: Array = over.call(func(z): return clampf(z / 0.05, -1.0, 1.0) * 2.0)
+	say.call("ID5", not "sign(rest.z)" in code and new_[0] < 0.6 and new_[1] < 0.05 and new_[2] > 0.7 and old_[1] > 0.5 and quick[0] > 1.0, "marks over the back [how far they swing, largest step, how far the flanks lie apart], x the bend: %s (planted: a side of its own %s, parted too fast %s)" % [new_, old_, quick])
 	quit(int(bad[0] > 0))
