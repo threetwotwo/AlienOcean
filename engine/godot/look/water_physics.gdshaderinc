@@ -155,6 +155,9 @@ float w_direct_share(float z) { return exp(-dot(water_b, vec3(1.0 / 3.0)) * max(
 // the distance over which a ray's water glow forms (95%: 3 / the haze's own loss, as w_glow): which water lights a ray is the
 // water within this reach of the eye (look thread, 6 Dec: the floor / open-water probe of underwater_view and sea_under)
 float w_glow_reach() { vec3 c = water_glow_de > 0.5 ? w_c_obj() : water_a + water_b * mix(1.0, 1.0 - W_G, water_glow_ms); return 3.0 / max((c.r + c.g + c.b) / 3.0, 1e-3); }
+// how far the ground in direction d has fallen away under the level's floor, 0 to 1 (SeaFloorMap._open_water; smooth over directions)
+global uniform vec3 water_open;
+float w_open(vec3 d) { return clamp(water_open.x + dot(water_open.yz, d.xz), 0.0, 1.0); }
 #ifndef WATER_FLOOR_MEAN_DECL
 #define WATER_FLOOR_MEAN_DECL
 global uniform vec4 water_floor_mean;   // the drawn floor's mean radiance in the floor map (nits; w 1 = valid; SeaFloorMap)
