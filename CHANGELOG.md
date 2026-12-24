@@ -6,11 +6,11 @@ day the milestone was reached.
 
 
 
-## Small living bodies on the corals, and a soft rim of light (25 Dec, hero corals thread)
-- What you will see in the calm garden (Gary 24 Dec: "the scene/assets look unfinished. Compared to a movie still"): swim close to a branching coral and its arms are covered in small polyps, pale at the tip and deep at the foot, where there was one smooth skin with pits. Every coral but the sea fans has a soft pale outline. Up close tubes and domes are clean again, big brain corals keep their ridges, and a pink in the shade goes deeper instead of brown.
-- `world_dress/polyp_field.gd`: one field round the eye, every polyp 1 to 1.5 cm on any size of coral, sown on the arms of bushes, thickets and staghorns within 2.8 m (at most 30,000 of 12 triangles), found on a worker. `AO_POLYPS=0` = off.
-- `look/coral_life.gdshaderinc`: its strengths have a near and a far value (blind judges found the near skin bruised); a colony's own tone sits with its group's light in `INSTANCE_CUSTOM.zw` (`ReefCell.own_light`), so all darkening has one floor. `velvet_rim` in `look/coral_skin.gdshaderinc`, on with `velvet_k`.
-- Weight on the M1: 9,988 instructions, was 9,182 (speed thread); a polyp 7,459, on the eye's own layer (no map, no mirror draws it). Not timed on the Mac.
+## Each ledge of the garden in the colour of its own corals (25 Dec, rock thread)
+- What you will see: the low ledges on the way in no longer wear ochre, pink and brown at once. A ledge under violet corals is violet, one under teal corals teal and lighter, and so on.
+- Cause: two stones stand in fifteen places and wore one skin, a mix of what grows on all of them. Now `v8_head_garden5_te` and `_tf` carry one skin of shape and four coats (rose, violet, green, gold; `finish_head.py` record key `coats`). `tools/blockout/garden_coats.py` gives every place the coat of the corals that stand on it; it runs with the level's own tool, so a moved ledge gets the right one.
+- The left stone (`v8_head_garden5_ta`): teal ends near the teal corals, its free face is olive. The right pink ledge (`_m2`) ends in a thick rolled edge, no thin sheet on the sand.
+- Lighter: their maps are 2048, was 4096 (speed thread).
 
 ## Garden stones closed over by life (25 Dec, rock thread)
 - What you will see once the garden's scene takes the new stones: no bare pale rock. Every stone is covered by soft living cushions, packed small round bodies and turf, in the colour of the corals that stand there, one colour running into the next, and low mounds break its outline. Gary: "the scene/assets look unfinished. Compared to a movie still"; in the film stills no rock is bare.

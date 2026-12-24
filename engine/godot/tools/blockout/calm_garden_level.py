@@ -14,6 +14,7 @@ import argparse, base64, json, os, sys, tarfile
 import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from calm_garden_ground import DEPTH, WAY_IN, WAY_OUT, Ground, from_map, write
+import garden_coats
 import garden_light
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../../tools/floor'))
 import garden_ground
@@ -59,6 +60,7 @@ def main():
         e = by.setdefault(r['file'], dict(r, **{k: [] for k in ('at', 'clump', 'role') if k in r}))
         for k in ('at', 'clump', 'role'):
             if k in r: e[k].extend(r[k])
+    print('coats: ' + '; '.join(garden_coats.lay(stones, list(by.values()))))
     groups, light = garden_light.lay(list(by.values())); print('light and dark: %d groups, %.2f to %.2f of their paint' % (groups, light.min(), light.max()))
     json.dump({'schema': 'scene-place/1', 'what': 'written by tools/blockout/calm_garden_level.py from the garden lead\'s scene: never by hand', 'stones': stones, 'reef': list(by.values()), 'soft': soft, 'sand': stamp}, open(os.path.join(BOX, 'scene.json'), 'w'), separators=(',', ':'))
     near, far = G.meshes(); write(os.path.join(own, 'ground_near.glb'), near); write(os.path.join(own, 'ground_far.glb'), far)
