@@ -10,7 +10,8 @@
 class_name ReefCell
 extends Node3D
 
-static var MATS := ["res://assets/world/reef/lib/reef.tres"]   # one material (a loader may point it at its own lib before the first cell: test_level AO_REEF_LIB): each MultiMesh carries its own detail window (instance uniform reef_win)
+const LIB := "res://assets/world/reef/lib/reef.tres"
+static var MATS := [LIB]   # one material (a loader may point it at its own lib before the first cell: test_level AO_REEF_LIB): each MultiMesh carries its own detail window (instance uniform reef_win)
 const BUDGET_MS := 0.3
 const FILLING := &"solid_filling"   # the group of what is still putting its colliders in: whoever fits itself to the still world waits for it (GrassField, MeadowBeds)
 @export var shapes: Array[Shape3D] = []            # shared hull shapes (mesh frame) + one unit sphere
@@ -37,6 +38,7 @@ const FILLING := &"solid_filling"   # the group of what is still putting its col
 @export var draw_tier: PackedInt32Array
 @export var draw_tsq: PackedVector2Array            # per entry: sqrt(triangles) of its level and of the next (0 = last); the shading floor (build_cells 19 Dec)
 @export var centre := Vector3.ZERO                   # every entry's rows are relative to this (cell centre at sea level)
+var ladder: Array[Dictionary] = []                   # per entry: detail level -> mesh of its kind, for meshes with no file of their own (else found by name: _other)
 const DRAW_BUDGET_MS := 0.25
 const END := 80.0
 const PICK_MARGIN := 0.5                          # the worker picks with this slack, so it reruns only every MOVE_M of eye travel (round 3: 1.5/1.0 gave the 20k close level 3x its drawn share)
@@ -93,6 +95,11 @@ var _fresh_new := PackedInt32Array()               # ... and which entries it ch
 var _picked := []                                  # its result: per MultiMesh [buffer, count, aabb, rows]
 var picks := 0                                     # pick jobs applied (checks)
 var pick_all := false                              # planted fault (tests/test_reef_cell.gd --fault no_pick): give the GPU every instance
+
+## Another material for the cells to come (a place whose corals wear their own: adapters/godot/scene_place.gd); before the first of them.
+static func wear(path: String) -> void:
+	if MATS == [path]: return
+	MATS = [path]; _mats.clear(); _registered = false; _eye_owner = 0
 
 func _ready() -> void:
 	add_to_group(&"sea_view")
@@ -307,7 +314,7 @@ func make_draws(budget_ms: float) -> bool:
 		rs.instance_set_transform(rid, xf)
 		rs.instance_geometry_set_material_override(rid, mat.get_rid())
 		rs.instance_geometry_set_shader_parameter(rid, "reef_win", win)
-		var skin := CoralSkin.of(mm.mesh.resource_path.get_file()) if mm.mesh != null else 0.0
+		var skin := CoralSkin.of(mm.mesh.resource_path.get_file() if mm.mesh.resource_path != "" else mm.mesh.resource_name) if mm.mesh != null else 0.0
 		if skin > 0.0: rs.instance_geometry_set_shader_parameter(rid, "skin_kind", skin)
 		var light := _light_copy(_made)
 		rs.instance_geometry_set_cast_shadows_setting(rid, rs.SHADOW_CASTING_SETTING_ON if light == null and _casts(_made) else rs.SHADOW_CASTING_SETTING_OFF)
@@ -350,9 +357,16 @@ func _light_copy(i: int) -> MultiMesh:
 	if not shadow_copy or mm.mesh == null or not _casts(i): return null
 	var from := SMALL_SHADOW if "_c0_v" in mm.mesh.resource_path.get_file() else SHADOW_FROM
 	if draw_tier[i] >= from: return null
-	var pth := mm.mesh.resource_path.replace("_l%d." % draw_tier[i], "_l%d." % from)
-	if pth == mm.mesh.resource_path or not ResourceLoader.exists(pth): return null
-	var c := MultiMesh.new(); c.transform_format = mm.transform_format; c.use_colors = mm.use_colors; c.use_custom_data = mm.use_custom_data; c.mesh = load(pth)
+	return _as(mm, _other(i, from))
+
+## The same colony's mesh at another level (null = its kind has none), and a batch like mm that draws it.
+func _other(i: int, to: int) -> Mesh:
+	if i < ladder.size(): return ladder[i].get(to)
+	var own: String = (draw_mm[i] as MultiMesh).mesh.resource_path; var pth := own.replace("_l%d." % draw_tier[i], "_l%d." % to)
+	return load(pth) if pth != own and ResourceLoader.exists(pth) else null
+static func _as(mm: MultiMesh, mesh: Mesh) -> MultiMesh:
+	if mesh == null: return null
+	var c := MultiMesh.new(); c.transform_format = mm.transform_format; c.use_colors = mm.use_colors; c.use_custom_data = mm.use_custom_data; c.mesh = mesh
 	return c
 
 ## The water's mirror (adapters/godot/sea_mirror.gd) draws the reef again at a quarter of the screen's width and height, and ripples break its picture up.
@@ -365,13 +379,10 @@ static var mirror_copy := SeaMirror.LIGHT
 func _mirror_copy(i: int) -> MultiMesh:
 	var mm: MultiMesh = draw_mm[i]
 	if not SeaMirror.ON or mm.mesh == null: return null
-	var pth := ""
 	for to in range(mini(draw_tier[i] + MIRROR_DOWN, LAST_TIER), draw_tier[i], -1):      # (a kit with fewer levels: its coarsest)
-		var at := mm.mesh.resource_path.replace("_l%d." % draw_tier[i], "_l%d." % to)
-		if at != mm.mesh.resource_path and ResourceLoader.exists(at): pth = at; break
-	if pth == "": return null
-	var c := MultiMesh.new(); c.transform_format = mm.transform_format; c.use_colors = mm.use_colors; c.use_custom_data = mm.use_custom_data; c.mesh = load(pth)
-	return c
+		var at := _other(i, to)
+		if at != null: return _as(mm, at)
+	return null
 
 static var eye_copy := false        # a question for the bench, never the game: what would the eye's view cost with the mirror's copies? (lever "eye_reef_coarse")
 func _mirror_layers(i: int, rid: RID) -> void:      # who sees the entry, who its copy

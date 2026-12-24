@@ -1,0 +1,18 @@
+"""Measures two runs of the calm garden against sandboxes/calm_garden/PASS.md. Usage: calm_garden_check.py calm.json rushed.json"""
+import json, os, sys
+C, R = (json.load(open(a)) for a in sys.argv[1:3]); D = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "sandboxes", "calm_garden"); P = json.load(open(os.path.join(D, "profile.json"))); S = json.load(open(os.path.join(D, "scene.json"))); fails = []
+def say(k, ok, text): fails.append(k) if not ok else None; print(k, "PASS" if ok else "FAIL", text)
+MC, MR = ({k: t for t, k in q["marks"]} for q in (C, R)); clips = lambda q: {e[2].split("/")[0] for e in q["events"] if e[1] == "clip"}; late = [k for q in (C, R) for _, k in q["marks"] if k.startswith("late")]; gone = [any(k.startswith("through the door") for k in m) for m in (MC, MR)]
+say("G1", not late and all(gone), f"both visitors swim in, through and out by the door {gone}; late: {late}")
+say("G2", max(C["stuck_s"], R["stuck_s"]) <= 2 and max(C["cam_in_rock_s"], R["cam_in_rock_s"]) <= .5, f"stuck {max(C['stuck_s'], R['stuck_s']):.1f} s, something before the camera {C['cam_in_rock_s']:.1f} and {R['cam_in_rock_s']:.1f} s")
+reach = next(r[0] for r in C["rows"] if r[6] < 3); out = MC["door"] - MC["leave"]; run = best = 0
+for r in C["rows"]:
+    run = run + .1 if min(r[6], r[7]) > 8 and MC["leave"] < r[0] < MC["door"] else 0; best = max(best, run)
+say("G3", 30 <= reach <= 90 and 40 <= out <= 120 and best >= 10, f"first coral after {reach:.0f} s, garden to the door {out:.0f} s, {best:.0f} s of it empty water")
+if "meeting" in P:
+    say("G4", {"clownfish", "snapper"} <= clips(C), f"slow visitor filmed {sorted(clips(C))}")
+else: say("G4", False, f"the snapper's meeting is not in the record yet; slow visitor filmed {sorted(clips(C))}")
+say("G6", 180 <= C["secs"] <= 360, f"the slow visit takes {C['secs'] / 60:.1f} minutes")
+ok, n = next(k for k in MC if k.startswith("solid")).split()[1::2]; say("G7", int(ok) >= .97 * int(n), f"{ok} of {n} corals stop a hand coming from above")
+st = json.loads(next(k for k in MC if k.startswith("place"))[6:]); want = [len(S["stones"]), sum(len(q["at"]) for q in S["reef"]), sum(len(q["at"]) for q in S["soft"])]; say("G8", [st["stones"], st["corals"], st["soft"]] == want, f"stones, corals and shells, soft corals standing: {st['stones']}, {st['corals']}, {st['soft']} of {want}")
+say("G10", C["place_ms"] < .6, f"the place's own work {C['place_ms']:.2f} ms a tick"); print("fails:", fails); sys.exit(bool(fails))

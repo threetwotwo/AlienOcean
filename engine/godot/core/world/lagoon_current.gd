@@ -43,6 +43,7 @@ var offshore_hs := 1.0             # m, the open sea's swell before the reef (Se
 var offshore_tp := 12.0
 var depth := 2.4                   # m, still water over the bed at the site (LagoonWaterField.level - bed)
 var tide_rate := 0.0               # m per game second (LagoonWaterField.set_clock sets it)
+var lee := 1.0                     # share of the water's motion that reaches a sheltered place (a level's "lee"; 1 = open to the sea)
 var eddy_k := 1.0                  # art lever on layer 6 (1 = Kolmogorov)
 var solid_distance: Callable       # optional (p: Vector3) -> m to the nearest solid (not used yet)
 var comps: Array = []              # [dir_x, dir_z, k, w, a, phase]
@@ -221,4 +222,4 @@ func eddies(p: Vector3, z_below: float, t: float, h := -1.0) -> Vector3:
 
 func velocity(p: Vector3, z_below: float, t: float, h := -1.0) -> Vector3:
 	## the whole water velocity (Godot axes) at p, z_below m under the still surface, game time t s
-	return mean(z_below, h) + orbit(p, z_below, t, h) + eddies(p, z_below, t, h)
+	return (mean(z_below, h) + orbit(p, z_below, t, h) + eddies(p, z_below, t, h)) * lee

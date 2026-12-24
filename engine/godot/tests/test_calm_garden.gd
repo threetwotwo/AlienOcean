@@ -1,0 +1,57 @@
+## Calm garden play test 0.1.0 (24 Dec 2026): a slow and a rushed visitor swim in, meet the snapper and the clownfish family, and leave for the Canyons, through the
+## game's own input (tests/test_grey_family.gd: the same visitor, a longer plan). Measured against sandboxes/calm_garden/PASS.md by tests/calm_garden_check.py.
+## Run: godot --headless --fixed-fps 10 --path . --script res://tests/test_calm_garden.gd -- --who calm|rushed --out x.json
+extends "res://tests/test_grey_family.gd"
+
+const STAND := [0.18, -0.95, -8.15]      # where she hangs before the clownfish (their thread's place)
+
+func _record() -> String: return "res://sandboxes/calm_garden/profile.json"
+
+func _way(name_: String, push: float, from := 0, to := 99) -> Array:
+	var out := []; var l: Array = rec.ways[name_]
+	for k in range(from, mini(to, l.size())): out.append(["go", w(l[k][0], l[k][1], l[k][2]), push, clampf(float(l[k][3]) * 0.6, 0.9, 2.0)])
+	return out
+
+func _calm() -> Array:
+	return [["mark", "start"]] + _way("in", 0.6, 1, 4) + [["mark", "reef in sight"], ["go", w(0.1, -4.0, -8.0), 0.7, 0.9], ["mark", "garden"], ["mark", "clownfish"], ["go2", 1.1, 0.25, 0.4], ["watch", func(): return _said(_p().family.last, "greet"), 60.0], ["mark", "the smallest"], ["watch", func(): return step_t > 20.0, 25.0], ["up", 1.0], ["mark", "clownfish done"], ["go", w(0.4, 3.1, -7.5), 0.5, 0.8], ["go", w(1.6, 9.0, -7.2), 0.6, 1.2], ["go", w(5, 17, -6.0), 0.7, 1.5], ["mark", "leave"], ["go", w(12, 23.5, -5.4), 0.8, 1.5]] + _way("out", 0.6) + [["mark", "door"], ["end"]]
+
+func _rushed() -> Array:
+	return [["mark", "start"]] + _way("in", 2.0, 1, 4) + [["mark", "reef in sight"], ["go", w(0.1, -4.0, -8.0), 2.0, 0.9], ["mark", "garden"], ["mark", "clownfish"], ["go2", 0.9, 2.0, 0.9], ["film", "clownfish", 5.0], ["mark", "clownfish done"],
+		["go", w(0.4, 3.1, -7.5), 1.0, 0.8], ["go", w(1.6, 9.0, -7.2), 2.0, 1.2], ["go", w(5, 17, -6.0), 2.0, 1.5], ["mark", "leave"], ["go", w(12, 23.5, -5.4), 2.0, 1.5]] + _way("out", 2.0) + [["mark", "door"], ["end"]]
+
+func _live() -> Array:
+	var l := []
+	for f in _p().family.fish: l.append([f.pos, "clownfish"])
+	for n in g.level.plugs: if n.get("groups") is Array: for q in n.groups: l.append([q.mid, "far fish"])
+	for s in g.school_nodes: l.append([s.sim.centroid() if s.sim != null and s.sim.has_method("centroid") else s.home, "school"])
+	return l
+func _before(m_: float) -> Vector3: return _mid() + (w(STAND[0], STAND[1], STAND[2]) - _mid()).normalized() * m_
+
+## Every coral and stone that should be solid: a line from above to its middle meets something before it gets there. -> [solid, asked]
+func _solid() -> Array:
+	var c = g.level.place.cell; var ok := 0; var n := 0; var seen := {}; var space := g.get_world_3d().direct_space_state
+	for k in range(0, c.hard_xf.size(), 13):
+		var at := Vector3(c.hard_xf[k + 9], c.hard_xf[k + 10], c.hard_xf[k + 11]); if seen.has(at): continue
+		seen[at] = true; var up := Basis(Vector3(c.hard_xf[k], c.hard_xf[k + 1], c.hard_xf[k + 2]), Vector3(c.hard_xf[k + 3], c.hard_xf[k + 4], c.hard_xf[k + 5]), Vector3(c.hard_xf[k + 6], c.hard_xf[k + 7], c.hard_xf[k + 8])).y; var q := PhysicsRayQueryParameters3D.create(at + up.normalized() * 1.5, at - up.normalized() * 0.1, 1)
+		n += 1; ok += int(not space.intersect_ray(q).is_empty())
+	return [ok, n]
+var solid := []
+
+## [m to the nearest coral, m to the nearest animal]
+func _row() -> Array:
+	if solid.is_empty():
+		solid = _solid(); marks.append([0.0, "solid %d of %d" % solid]); marks.append([0.0, "place %s" % JSON.stringify(g.level.place.stats)])
+		for q in g.level.plugs: if q.has_signal("passed"): q.passed.connect(func(to: String) -> void: marks.append([snappedf(g.clock.t, 0.1), "through the door to " + to]))
+	var p: Vector3 = g.girl.centre(); var c := 1e9; var a := 1e9
+	for s: Vector3 in g.level.place.cell.seat: c = minf(c, s.distance_squared_to(p))
+	for q in _live(): a = minf(a, p.distance_to(q[0]))
+	return [snappedf(sqrt(c), 0.1), snappedf(a, 0.1)]
+
+func _cam_bad(c: Vector3) -> String:
+	var hit: Dictionary = g.services.world.ray(g.girl.centre(), c)
+	return "" if hit.is_empty() or c.distance_to(g.girl.centre()) < 0.3 else "something between her and the camera at %.1f %.1f %.1f" % [c.x, -c.z, c.y - Y0]
+
+func _finish() -> void:
+	if _over: return
+	var ms := tick_ms / maxf(tick_n, 1); super._finish()
+	var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(out_path)); d.place_ms = ms; var f := FileAccess.open(out_path, FileAccess.WRITE); f.store_string(JSON.stringify(d)); f.close()
