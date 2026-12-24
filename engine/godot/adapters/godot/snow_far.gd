@@ -24,7 +24,7 @@ func _ready() -> void:
 		# x size mm, y brightness, z phase, w sink speed m/s
 		mm.set_instance_custom_data(i, Color(rng.randf_range(3.0, 7.0), rng.randf_range(0.4, 1.0), rng.randf() * TAU, rng.randf_range(0.002, 0.008)))
 	multimesh = mm
-	var m := ShaderMaterial.new(); m.shader = load("res://look/snow_far.gdshader")
+	SeaFreshEffect.declare_globals(); var m := ShaderMaterial.new(); m.shader = load("res://look/snow_far.gdshader")
 	m.set_shader_parameter("box", BOX); m.set_shader_parameter("snow_k", k)
 	m.render_priority = 2
 	material_override = m

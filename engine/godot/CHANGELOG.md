@@ -1,5 +1,13 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (24 Dec 2026, water and light thread): the water overhead stays crisp when the picture is drawn small and enlarged
+- Seen from below at the Mac's setting (drawn at 0.42 of the screen, FSR 1 + TAA) the surface was pale, grainy and melted. Three roots:
+  Godot's mip bias mixed the wrong blurred levels of the mirror (they are textures of their own now, look/mip_bias.gdshaderinc); TAA and FSR 2 average about ten frames, and ripples move
+  on their own, so they melted (SeaFreshEffect: the water under the surface takes the newest frame and stands still against the lens jitter, look/still_lens.gdshaderinc); waves finer than a
+  drawn pixel broke into dashes (they are averaged in the shader now, over `sea_px` = 1.5 drawn pixels: broad calm ripples; 0.7 gave busy thin lines, 0.42 hard little steps; seen from the air one pixel, as before). From the air the surface looks as it did: all of this works with the eye under water only.
+- The soft mirror is the default everywhere, with "ripple" 0.02 (Gary's pick for the lagoon, 24 Dec; the garden had it already). 0 = only the waves a pixel can't show, below 0 = the old mirror, point by point.
+- The mirror's pictures leave the materials before they are freed: with three of them the game's end gave two errors (seen by the garden thread).
+- tests/test_water_fresh.gd (nightly suite water_fresh): big shapes, ripples and stillness against a picture drawn in full; faults "smooth" and "jitter".
 ## 0.6.0-dev (24 Dec 2026, ecosystem thread): the clownfish family's night, and the morning its mother is gone
 - sandboxes/grey_hatch (new, E1 to E8): sunset, bed time in the order of their size, both parents at the eggs, and the eighth night when 420 young go up. blockout/blockout_hatch.gd, young_rise.gdshader, young_spark.gdshader.
 - sandboxes/grey_heir (new, M1 to M7): days 1, 4, 12, 30 and 75 after the mother is gone; another grows into her place (core/m35_lives/family.gd 0.3.0). core/m37_days/heir.gd counts her visits, kept in user://clown_family.json; it begins once she has seen the eggs hatch.

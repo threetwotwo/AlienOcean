@@ -37,8 +37,8 @@ def _noise(seed, n=128, blur=4.0):
 
 
 class Ripples:
-    def __init__(self, seed=1, wave=0.46, height=0.036, swell=(0.5, 0.86), bend=0.35, calm=0.65, waves=24):
-        self.t = grow(seed, waves); self.pw = self.t.shape[0] / waves; self.w = wave; self.h = height
+    def __init__(self, seed=1, wave=0.46, height=0.036, swell=(0.5, 0.86), bend=0.35, calm=0.65, waves=24, aniso=0.18):
+        self.t = grow(seed, waves, aniso=aniso); self.pw = self.t.shape[0] / waves; self.w = wave; self.h = height
         d = np.asarray(swell, float); self.d = d / np.linalg.norm(d); self.bend = bend; self.calm = calm
         self.nx, self.ny, self.na = _noise(seed + 11), _noise(seed + 12), _noise(seed + 13)
         self.mean = float(self.t.mean())
