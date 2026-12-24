@@ -23,6 +23,9 @@ Godot builds each pixel program twice, once for every case (with loops) and once
 | sand (ground_surface) | 40,475 (117,000 before) |
 | near fish (creature_school) | 10,500 with its own parts only (54,772 before the water light table and look/program_fit.gd) |
 
+Since 24 Dec the settings that stand still in play are weighed as the game builds them, as numbers (`look/shader_numbers.gdshaderinc`); `AO_SHADER_NUMBERS=0` weighs them as uniforms.
+The haze: 6,895 (9,716 as uniforms). The sea from below: 13,512 (20,309). Rock: 7,810 (8,536).
+
 What to aim for: a thing that fills much of the picture under 12,000; small or many things under 6,000 or unshaded; no spills; fewer than 100 texture reads.
 1,024 threads means that the chip can work on many pixels at once, 384 that the program holds too much at the same time (255 registers).
 

@@ -157,7 +157,7 @@ func _flat(c: String, had: Dictionary) -> String:
 		var m := re.search(l)
 		if m == null: out.append(l); continue
 		var p := m.get_string(1); if had.has(p): continue
-		had[p] = 1; if not _texts.has(p): _texts[p] = FileAccess.get_file_as_string(p)
+		had[p] = 1; if not _texts.has(p): _texts[p] = (load(p) as ShaderInclude).code      # as it is built now: with its numbers (ShaderNumbers) and switches (WaterChecks)
 		out.append(_flat(_texts[p], had))
 	return "\n".join(out)
 

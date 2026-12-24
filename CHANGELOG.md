@@ -4,6 +4,13 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Settings that stand still are numbers in the programs (24 Dec, 60 fps thread)
+- What you see: nothing new, the pictures are the same dot for dot. The haze's program is 29 % lighter, that of the water overhead 33 %, rock 9 %, corals 6 % (`tools/m1_weight`). These fill most of the picture under water; on the Mac we expect about 2 ms of the key view's 37, still to be timed.
+- Cause: 37 settings of the look that are set once, at the start or by a level (the style, the depth of the lagoon, how soft the ripples are), were read as uniforms by every program. The graphics chip's compiler could not know that a setting is off, so all that it switches off was in the program too.
+- Now they stand together in `look/shader_numbers.gdshaderinc`, and `adapters/godot/shader_numbers.gd` writes them in as numbers before the programs are built. WorldRoot sets them with `ShaderNumbers.put`; a level with other settings builds its programs with those. A setting that moves in frame after frame goes back to being a uniform by itself. Tools and tests keep uniforms, so that they can turn them; `tools/perf_runner` times the game as it is played. `AO_SHADER_NUMBERS=0` = as before.
+- New setting? If a level sets it once, declare it in that file and set it with `ShaderNumbers.put`. If it follows the eye, the hour or the weather, it stays a uniform.
+- Tests: `test_shader_numbers.gd` (new, in the nightly run, planted fault), `test_true_mirror.gd`, `test_sea_shafts.gd`, `test_god_rays.gd`, `test_reef_light_world.gd`, `test_ground_split.gd`, `test_program_fit.gd`, the approved waterline pictures. `tools/m1_weight/weigh.sh` weighs with the numbers in.
+
 ## Snapper, trevally and clownfish in their living shapes (24 Dec, fish shape thread)
 - What you see: the three fish have the body, head, eyes and fins of living adults instead of one museum fish each. The snapper is deeper with a proper belly fin, the trevally has its steep forehead and high shoulder, the clownfish its round face and a straight, slightly frowning mouth. All three were held beside living fish from the side and head-on. Gary, 24 Dec: "Yes, all three".
 - Measured on 18 living fish (`creatures/tracer/living/*.json`), then each fish's own character pushed a little, never past the maker's limit (body 6 %, width 8 %, eye 10 %, fins 15 %; `creature_maker/shape.py`).
