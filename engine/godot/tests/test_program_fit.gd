@@ -1,0 +1,37 @@
+## Program fit (look/program_fit.gd): a fish's material gets a program without what this fish has not got, and nothing else about it changes.
+##   PF1 every switch the shader names is a uniform of it       PF2 switches at 0 or 1 are written in, one at 0.4 stays, all other values are as they were
+##   PF3 two materials with the same answers share one program  PF4 a switch turned on afterwards with set_value comes back into the program
+##   PF5 in a school every surface drawn has its fitted program, and none has lost its colour map
+## --fault switch: PF2's 0.4 is written in too (must fail)
+##   godot --headless --path . -s res://tests/test_program_fit.gd
+extends SceneTree
+var bad := 0
+func _ok(id: String, yes: bool, what: String) -> void:
+	print("PASS " if yes else "FAIL ", id, " ", what); if not yes: bad += 1
+
+func _init() -> void: _go.call_deferred()
+func _go() -> void:
+	WorldRoot.declare_globals()
+	var sh: Shader = load("res://fish/creature_school.gdshader"); var said := PackedStringArray()
+	for m in RegEx.create_from_string("(?m)^//! fit:(.*)$").search_all(sh.code): said.append_array(m.get_string(1).split(" ", false))
+	var names: Dictionary = ProgramFit._text(sh).names; var missing := Array(said).filter(func(n): return not names.has(n))
+	_ok("PF1", said.size() > 40 and missing.is_empty(), "%d switches, not uniforms of the shader: %s" % [said.size(), missing])
+	var make := func() -> ShaderMaterial:
+		var m := ShaderMaterial.new(); m.shader = sh
+		for kv in [["albedo", Color(.2, .3, .4)], ["silver", 1.0], ["mucus", 1.0 if "--fault" in OS.get_cmdline_user_args() else 0.4], ["tex_bias", 0.7], ["eye_dome", Vector3(0.0, 0.3, 0.1)]]: m.set_shader_parameter(kv[0], kv[1])
+		ProgramFit.fit(m); return m
+	var a: ShaderMaterial = make.call(); var c := a.shader.code
+	_ok("PF2", a.shader != sh and "const float silver = float(1.0)" in c and "const float fin_see = float(0.0)" in c and "const vec3 organ_glow" in c and "\nuniform float mucus" in c and "\nuniform vec3 eye_dome" in c
+		and a.get_shader_parameter("tex_bias") == 0.7 and a.get_shader_parameter("albedo") == Color(.2, .3, .4) and a.get_shader_parameter("mucus") == 0.4, "%d of %d switches written in" % [RegEx.create_from_string("(?m)^const \\w+ \\w+ = \\w+\\([01](\\.0)?\\);").search_all(c).size(), names.size()])
+	var b: ShaderMaterial = make.call(); _ok("PF3", b.shader == a.shader and b != a, "the same program for the same answers")
+	ProgramFit.set_value(b, "fin_see", 0.5); ProgramFit.set_value(b, "mucus", 0.0)
+	_ok("PF4", b.shader != a.shader and "\nuniform float fin_see" in b.shader.code and "const float mucus" in b.shader.code and b.get_shader_parameter("fin_see") == 0.5 and b.get_shader_parameter("tex_bias") == 0.7, "a switch turned on later is back in the program")
+	var school = load("res://adapters/godot/school_node.gd").new(); var plain := 0; var all := 0; var bare := 0; var kinds := {}
+	school.set("asset", load("res://fish/creature_school_mesh.gd").load_species("caranx_melampygus_nemo")); root.add_child(school); await process_frame
+	for g in school.get_children():
+		if not g is MultiMeshInstance3D or g.multimesh.mesh == null: continue
+		for k in g.multimesh.mesh.get_surface_count():
+			var m := g.multimesh.mesh.surface_get_material(k) as ShaderMaterial; if m == null: continue
+			all += 1; plain += int(not m.has_meta("fit_from")); bare += int(m.get_shader_parameter("albedo_tex") == null); kinds[m.shader] = 1
+	_ok("PF5", all > 8 and plain == 0 and bare == 0, "%d surfaces of a school, %d programs, %d not fitted, %d without a colour map" % [all, kinds.size(), plain, bare])
+	print("PROGRAM_FIT %s" % ("OK" if bad == 0 else "FAIL")); quit(mini(bad, 1))

@@ -1,0 +1,212 @@
+Binary files orig/src/asahi/compiler/__pycache__/agx_opcodes.cpython-313.pyc and mesa-25.2.8/src/asahi/compiler/__pycache__/agx_opcodes.cpython-313.pyc differ
+diff -ruN orig/src/asahi/compiler/agx_compile.c mesa-25.2.8/src/asahi/compiler/agx_compile.c
+--- orig/src/asahi/compiler/agx_compile.c	2025-12-04 07:30:32.000000000 +0000
++++ mesa-25.2.8/src/asahi/compiler/agx_compile.c	2026-12-24 01:04:57.190642708 +0000
+@@ -3933,6 +3933,15 @@
+    }
+ 
+    if (agx_should_dump(nir, AGX_DBG_SHADERDB)) {
++      unsigned tex = 0, disc = 0;
++      nir_foreach_function_impl(impl2, nir) if (!impl2->function->is_preamble) nir_foreach_block(bl, impl2) nir_foreach_instr(in, bl) {
++         tex += in->type == nir_instr_type_tex;
++         if (in->type == nir_instr_type_intrinsic) {
++            nir_intrinsic_op o = nir_instr_as_intrinsic(in)->intrinsic;
++            disc += o == nir_intrinsic_sample_mask_agx || o == nir_intrinsic_demote_samples || o == nir_intrinsic_terminate || o == nir_intrinsic_demote_if;
++         }
++      }
++      fprintf(stderr, "AGX %s | %u tex %u disc | ", nir->info.name ? nir->info.name : "?", tex, disc);
+       agx2_stats_fprintf(stderr, _mesa_shader_stage_to_abbrev(nir->info.stage),
+                          &out->info.stats);
+    }
+diff -ruN orig/src/asahi/drm-shim/asahi_noop.c mesa-25.2.8/src/asahi/drm-shim/asahi_noop.c
+--- orig/src/asahi/drm-shim/asahi_noop.c	2025-12-04 07:30:32.000000000 +0000
++++ mesa-25.2.8/src/asahi/drm-shim/asahi_noop.c	2026-12-24 01:04:17.991421131 +0000
+@@ -13,10 +13,12 @@
+ 
+ static const struct drm_asahi_params_global params = {
+    .gpu_generation = 13,
+-   .gpu_variant = 'G',
+-   .gpu_revision = 0,
++   .gpu_variant = 'S',
++   .gpu_revision = 0x10,
++   .num_clusters_total = 2,
++   .num_cores_per_cluster = 8,
+    .vm_start = 0x1000000,
+-   .vm_end = 0x5000000,
++   .vm_end = 0x4000000000ull,
+ };
+ 
+ struct asahi_bo {
+@@ -96,7 +98,18 @@
+    }
+ }
+ 
++static int
++asahi_ioctl_gem_bind_object(int fd, unsigned long request, void *arg)
++{
++   static uint32_t next = 1;
++   struct drm_asahi_gem_bind_object *b = arg;
++   if (b->op == DRM_ASAHI_BIND_OBJECT_OP_BIND) b->object_handle = next++;
++   return 0;
++}
++
+ static ioctl_fn_t driver_ioctls[] = {
++   [DRM_ASAHI_GEM_BIND_OBJECT] = asahi_ioctl_gem_bind_object,
++   [DRM_ASAHI_GET_TIME] = asahi_ioctl_noop,
+    [DRM_ASAHI_GET_PARAMS] = asahi_ioctl_get_param,
+    [DRM_ASAHI_VM_CREATE] = asahi_ioctl_noop,
+    [DRM_ASAHI_VM_DESTROY] = asahi_ioctl_noop,
+Binary files orig/src/asahi/isa/__pycache__/isa.cpython-313.pyc and mesa-25.2.8/src/asahi/isa/__pycache__/isa.cpython-313.pyc differ
+diff -ruN orig/src/asahi/vulkan/hk_buffer.c mesa-25.2.8/src/asahi/vulkan/hk_buffer.c
+--- orig/src/asahi/vulkan/hk_buffer.c	2025-12-04 07:30:32.000000000 +0000
++++ mesa-25.2.8/src/asahi/vulkan/hk_buffer.c	2026-12-24 01:07:20.439246579 +0000
+@@ -282,6 +282,10 @@
+             mem->bo->va->addr + pBindInfos[i].memoryOffset;
+       }
+ 
++      if (getenv("AGX_CPU_COPY")) {
++         buffer->cpu = (uint8_t *)agx_bo_map(mem->bo) + pBindInfos[i].memoryOffset;
++      }
++
+       const VkBindMemoryStatusKHR *status =
+          vk_find_struct_const(pBindInfos[i].pNext, BIND_MEMORY_STATUS_KHR);
+       if (status != NULL && status->pResult != NULL)
+diff -ruN orig/src/asahi/vulkan/hk_buffer.h mesa-25.2.8/src/asahi/vulkan/hk_buffer.h
+--- orig/src/asahi/vulkan/hk_buffer.h	2025-12-04 07:30:32.000000000 +0000
++++ mesa-25.2.8/src/asahi/vulkan/hk_buffer.h	2026-12-24 01:07:10.641512055 +0000
+@@ -20,6 +20,7 @@
+ 
+    /** Reserved VA for sparse buffers, NULL otherwise. */
+    struct agx_va *va;
++   uint8_t *cpu;      /* 60 fps thread: the noop device copies on the processor */
+ };
+ 
+ VK_DEFINE_NONDISP_HANDLE_CASTS(hk_buffer, vk.base, VkBuffer,
+diff -ruN orig/src/asahi/vulkan/hk_cmd_meta.c mesa-25.2.8/src/asahi/vulkan/hk_cmd_meta.c
+--- orig/src/asahi/vulkan/hk_cmd_meta.c	2025-12-04 07:30:32.000000000 +0000
++++ mesa-25.2.8/src/asahi/vulkan/hk_cmd_meta.c	2026-12-24 01:20:21.069010802 +0000
+@@ -1401,6 +1401,9 @@
+       uint64_t dst = vk_meta_buffer_address(&dev->vk, info->dstBuffer,
+                                             region->dstOffset, region->size);
+       hk_cmd_copy(cmd, dst, src, region->size);
++      VK_FROM_HANDLE(hk_buffer, dst_buffer, info->dstBuffer);
++      if (getenv("AGX_COPY_DEBUG")) fprintf(stderr, "COPY %p+%llx/%llx -> %p+%llx/%llx n %llx\n", src_buffer->cpu, (long long)region->srcOffset, (long long)src_buffer->vk.size, dst_buffer->cpu, (long long)region->dstOffset, (long long)dst_buffer->vk.size, (long long)region->size);
++      if (src_buffer->cpu && dst_buffer->cpu) memcpy(dst_buffer->cpu + region->dstOffset, src_buffer->cpu + region->srcOffset, region->size);
+    }
+ }
+ 
+@@ -1449,6 +1452,10 @@
+ hk_CmdCopyImageToBuffer2(VkCommandBuffer commandBuffer,
+                          const VkCopyImageToBufferInfo2 *pCopyImageToBufferInfo)
+ {
++   {  /* 60 fps thread: nothing was drawn, so what is read back is zero */
++      VK_FROM_HANDLE(hk_buffer, zb, pCopyImageToBufferInfo->dstBuffer);
++      if (zb->cpu) memset(zb->cpu, 0, zb->vk.size);
++   }
+    VK_FROM_HANDLE(hk_cmd_buffer, cmd, commandBuffer);
+    struct hk_device *dev = hk_cmd_buffer_device(cmd);
+ 
+@@ -1500,6 +1507,7 @@
+       vk_meta_buffer_address(&dev->vk, dstBuffer, dstOffset, dstRange);
+ 
+    libagx_fill(cmd, agx_1d(range / 4), AGX_BARRIER_ALL, addr, data);
++   if (buffer->cpu) for (size_t i = 0; i < range / 4; i++) ((uint32_t *)(buffer->cpu + dstOffset))[i] = data;
+ }
+ 
+ VKAPI_ATTR void VKAPI_CALL
+@@ -1515,6 +1523,7 @@
+    hk_cmd_copy(cmd,
+                vk_meta_buffer_address(&dev->vk, dstBuffer, dstOffset, dstRange),
+                hk_pool_upload(cmd, pData, range, 4), range);
++   if (buffer->cpu) memcpy(buffer->cpu + dstOffset, pData, range);
+ }
+ 
+ VKAPI_ATTR void VKAPI_CALL
+diff -ruN orig/src/asahi/vulkan/hk_device_memory.c mesa-25.2.8/src/asahi/vulkan/hk_device_memory.c
+--- orig/src/asahi/vulkan/hk_device_memory.c	2025-12-04 07:30:32.000000000 +0000
++++ mesa-25.2.8/src/asahi/vulkan/hk_device_memory.c	2026-12-24 01:09:30.550234784 +0000
+@@ -358,7 +358,7 @@
+       }
+       mem->bo->_map = NULL;
+    } else {
+-      if (mem->bo->_map) {
++      if (mem->bo->_map && !getenv("AGX_CPU_COPY")) {
+          munmap(mem->bo->_map, mem->bo->size);
+          mem->bo->_map = NULL;
+       }
+diff -ruN orig/src/asahi/vulkan/hk_physical_device.c mesa-25.2.8/src/asahi/vulkan/hk_physical_device.c
+--- orig/src/asahi/vulkan/hk_physical_device.c	2025-12-04 07:30:32.000000000 +0000
++++ mesa-25.2.8/src/asahi/vulkan/hk_physical_device.c	2026-12-24 01:07:20.436842761 +0000
+@@ -626,7 +626,7 @@
+     * giving a theoretical limit of 119. We round down to 116 to give a sensible
+     * limit in vec4s.
+     */
+-   unsigned max_vgt_output_components = 116;
++   unsigned max_vgt_output_components = 136;
+ 
+    *properties = (struct vk_properties){
+       .apiVersion = hk_get_vk_version(),
+Binary files orig/src/compiler/__pycache__/builtin_types.cpython-313.pyc and mesa-25.2.8/src/compiler/__pycache__/builtin_types.cpython-313.pyc differ
+Binary files orig/src/compiler/nir/__pycache__/nir_algebraic.cpython-313.pyc and mesa-25.2.8/src/compiler/nir/__pycache__/nir_algebraic.cpython-313.pyc differ
+Binary files orig/src/compiler/nir/__pycache__/nir_intrinsics.cpython-313.pyc and mesa-25.2.8/src/compiler/nir/__pycache__/nir_intrinsics.cpython-313.pyc differ
+Binary files orig/src/compiler/nir/__pycache__/nir_opcodes.cpython-313.pyc and mesa-25.2.8/src/compiler/nir/__pycache__/nir_opcodes.cpython-313.pyc differ
+diff -ruN orig/src/drm-shim/device.c mesa-25.2.8/src/drm-shim/device.c
+--- orig/src/drm-shim/device.c	2025-12-04 07:30:32.000000000 +0000
++++ mesa-25.2.8/src/drm-shim/device.c	2026-12-24 01:08:43.738026093 +0000
+@@ -42,7 +42,7 @@
+ #include "util/hash_table.h"
+ #include "util/u_atomic.h"
+ 
+-#define SHIM_MEM_SIZE (4ull * 1024 * 1024 * 1024)
++#define SHIM_MEM_SIZE (64ull * 1024 * 1024 * 1024)
+ 
+ #ifndef HAVE_MEMFD_CREATE
+ #include <sys/syscall.h>
+Binary files orig/src/util/format/__pycache__/u_format_pack.cpython-313.pyc and mesa-25.2.8/src/util/format/__pycache__/u_format_pack.cpython-313.pyc differ
+Binary files orig/src/util/format/__pycache__/u_format_parse.cpython-313.pyc and mesa-25.2.8/src/util/format/__pycache__/u_format_parse.cpython-313.pyc differ
+diff -ruN orig/src/vulkan/runtime/vk_nir.c mesa-25.2.8/src/vulkan/runtime/vk_nir.c
+--- orig/src/vulkan/runtime/vk_nir.c	2025-12-04 07:30:32.000000000 +0000
++++ mesa-25.2.8/src/vulkan/runtime/vk_nir.c	2026-12-24 01:18:33.827237927 +0000
+@@ -23,6 +23,11 @@
+  */
+ 
+ #include "vk_nir.h"
++#include "nir_builder.h"
++#include <unistd.h>
++#include <stdio.h>
++#include <stdlib.h>
++#include "util/hash_table.h"
+ 
+ #include "compiler/nir/nir_xfb_info.h"
+ #include "compiler/nir/nir.h"
+@@ -142,6 +147,12 @@
+    struct nir_spirv_specialization *spec_entries =
+       vk_spec_info_to_nir_spirv(spec_info, &num_spec_entries);
+ 
++   if (!internal && stage == MESA_SHADER_FRAGMENT && getenv("AGX_STUB_FS")) {      /* 60 fps thread: only the processor's side is wanted */
++      free(spec_entries);
++      nir_builder b = nir_builder_init_simple_shader(MESA_SHADER_FRAGMENT, nir_options, "stub");
++      if (mem_ctx != NULL) ralloc_steal(mem_ctx, b.shader);
++      return b.shader;
++   }
+    nir_shader *nir = spirv_to_nir(spirv_data, spirv_size_B / 4,
+                                   spec_entries, num_spec_entries,
+                                   stage, entrypoint_name,
+@@ -157,6 +168,14 @@
+       ralloc_steal(mem_ctx, nir);
+ 
+    nir->info.internal = internal;
++   if (!internal && getenv("AGX_SPV_DIR")) {      /* 60 fps thread: which program is it? */
++      uint32_t h = _mesa_hash_data(spirv_data, spirv_size_B), sh = 0;
++      for (unsigned i = 0; spec_info && i < spec_info->mapEntryCount; i++)
++         sh = sh * 31 + _mesa_hash_data((const char *)spec_info->pData + spec_info->pMapEntries[i].offset, spec_info->pMapEntries[i].size) + spec_info->pMapEntries[i].constantID;
++      char path[512]; snprintf(path, sizeof path, "%s/%08x.spv", getenv("AGX_SPV_DIR"), h);
++      if (access(path, F_OK) != 0) { FILE *f = fopen(path, "wb"); if (f) { fwrite(spirv_data, 1, spirv_size_B, f); fclose(f); } }
++      nir->info.name = ralloc_asprintf(nir, "%08x spec %08x", h, sh);
++   }
+ 
+    /* We have to lower away local constant initializers right before we
+     * inline functions.  That way they get properly initialized at the top
+Binary files orig/src/vulkan/util/__pycache__/vk_entrypoints.cpython-313.pyc and mesa-25.2.8/src/vulkan/util/__pycache__/vk_entrypoints.cpython-313.pyc differ
+Binary files orig/src/vulkan/util/__pycache__/vk_extensions.cpython-313.pyc and mesa-25.2.8/src/vulkan/util/__pycache__/vk_extensions.cpython-313.pyc differ
+Binary files orig/src/vulkan/util/__pycache__/vk_physical_device_features_gen.cpython-313.pyc and mesa-25.2.8/src/vulkan/util/__pycache__/vk_physical_device_features_gen.cpython-313.pyc differ
