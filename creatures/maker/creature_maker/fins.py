@@ -1020,7 +1020,7 @@ def _run_on(rec):
             def poly(form, o=np.asarray(o, float)):
                 x = np.clip(o[:, 0], 0.002, form.XEND - TAIL_TIP - TAIL_ROOT_DEPTH); c, a = form.sec(x)[:2]; up, lo = form.TOP(x) - c, c - form.BOT(x)
                 return np.c_[o[:, 0], c + o[:, 1] * np.where(o[:, 1] >= 0, up, lo)]
-            out.append((poly, np.asarray(rgb, float), np.asarray(dark, float), float(PB.get('lines_edge', 0) or 0)))
+            out.append((poly, np.asarray(rgb, float), np.asarray(dark, float), float(PB.get('lines_edge', 0) or 0), max(0.003, 2.5 * float(L.get('fade_SL') or 0))))
     return out
 
 
@@ -1219,6 +1219,18 @@ def build_fins(form, rec, out, tris_left=None):
             UV_, PV_ = np.asarray(fins[fname]['UV'], float), np.asarray(fins[fname]['V'], float); at = LinearNDInterpolator(UV_, PV_[:, :2]); at_ = NearestNDInterpolator(UV_, PV_[:, :2]); q = np.zeros(tv.shape + (2,))
             q[m] = at(su[m], tv[m]); bad = m & ~np.isfinite(q[..., 0]); q[bad] = at_(su[bad], tv[bad])
         shut = 0.0
+        lead = (rec['paint'].get('fins_lead') or {}).get(key) or []
+        if lead:                                    # bands along the outermost ray (the tail has two: each lobe's own), side by side from the fin's front edge inward, as wide at its tip as at its root
+            UV3, V3 = np.asarray(fins[fname]['UV'], float), np.asarray(fins[fname]['V'], float); at3 = NearestNDInterpolator(UV3, V3[:, :3]); lin3 = LinearNDInterpolator(UV3, V3[:, :3])
+            w3 = lin3(su[m], tv[m]); bad = ~np.isfinite(w3[:, 0]); w3[bad] = at3(su[m][bad], tv[m][bad]); col_n = np.unique(np.round(UV3[:, 0], 6)); dl = np.full(len(w3), 9.0)
+            for u_ in ((col_n[0], col_n[-1]) if key == 'caudal' else (col_n[0],)):
+                ray_ = V3[np.abs(UV3[:, 0] - u_) < 1e-5][:, :3]; ray_ = ray_[np.argsort(UV3[np.abs(UV3[:, 0] - u_) < 1e-5][:, 1])]
+                for a__, b__ in zip(ray_[:-1], ray_[1:]):
+                    e__ = b__ - a__; k__ = np.clip((w3 - a__) @ e__ / max(float(e__ @ e__), 1e-12), 0, 1); dl = np.minimum(dl, np.linalg.norm(w3 - a__ - k__[:, None] * e__, axis=1))
+            sway_ = 1 + RIM_SWAY * np.sin(tv[m] * 11 + 1) * np.sin(tv[m] * 4.3); a_ = 0.0
+            for r_ in lead:
+                b_ = a_ + r_['w'] * sway_; k_ = (np.clip((dl - a_) / 0.002 + 0.5, 0, 1) if np.any(a_) else 1.0) * np.clip((b_ - dl) / 0.002 + 0.5, 0, 1); a_ = b_
+                col[m] = col[m] * (1 - k_[:, None]) + np.array(r_['rgb']) * k_[:, None]
         if rims:                                    # rims along the free edge, measured along the rays, a little further in at some rays than at others
             e_ = q.copy(); tip_ = np.minimum(edge, 0.999); e_[m] = at_(su[m], tip_[m]); far = at(su[m], tip_[m]); ok = np.isfinite(far[:, 0]); e_[np.flatnonzero(m.ravel())[ok] // FR, np.flatnonzero(m.ravel())[ok] % FR] = far[ok]
             de = np.linalg.norm(q - e_, axis=-1); sway = 1 + RIM_SWAY * np.sin(ph * 2.4) * np.sin(ph * 0.7 + 1); a_ = np.zeros_like(tv); see_rim = np.ones_like(tv); shut = np.zeros_like(tv)
@@ -1234,11 +1246,11 @@ def build_fins(form, rec, out, tris_left=None):
         # F3: scaled skin sheath over the base of median fins and caudal; a paired fin's fleshy base carries the body's skin too
         sheath = F[key].get('base_w', PAIR_BASE) if key in ('pectoral', 'pelvic') else SHEATH
         sh = np.clip(1 - tv / sheath, 0, 1)[..., None] ** 1.5; col = col * (1 - sh) + body_c * sh
-        for poly, rgb, rgb_edge, w_ in bands:       # a band of the body's coat runs on over the fin that stands in it (a clownfish's white bands)
-            d_ = np.full(tv.shape, 1.0); O_ = np.asarray(poly(form), float); g_ = m & (q > O_.min(0) - w_ - 0.005).all(-1) & (q < O_.max(0) + w_ + 0.005).all(-1)
+        for poly, rgb, rgb_edge, w_, soft_ in bands:       # a band of the body's coat runs on over the fin that stands in it (a clownfish's white bands)
+            d_ = np.full(tv.shape, 1.0); O_ = np.asarray(poly(form), float); g_ = m & (q > O_.min(0) - w_ - 2 * soft_).all(-1) & (q < O_.max(0) + w_ + 2 * soft_).all(-1)
             if not g_.any(): continue
-            d_[g_] = _poly_sd(O_, q[g_]); k_ = np.clip(0.5 - (d_ - w_) / 0.003, 0, 1)[..., None]; col = col * (1 - k_) + rgb_edge * k_
-            k_ = np.clip(0.5 - d_ / 0.003, 0, 1)[..., None]; col = col * (1 - k_) + rgb * k_
+            d_[g_] = _poly_sd(O_, q[g_]); k_ = np.clip(0.5 - (d_ - w_) / soft_, 0, 1)[..., None]; col = col * (1 - k_) + rgb_edge * k_
+            k_ = np.clip(0.5 - d_ / soft_, 0, 1)[..., None]; col = col * (1 - k_) + rgb * k_
             if key == 'caudal' and np.mean(k_[m & (tv < 0.12)]) > 0.5: fins[fname]['banded'] = True
         # the membrane between the rays is thin: it lets FIN_SEE of the light through, more toward the margin; rays and the scaled
         # sheath over the base are opaque

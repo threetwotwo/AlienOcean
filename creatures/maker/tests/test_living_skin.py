@@ -150,3 +150,28 @@ def test_a_face_may_leave_the_backs_tone_at_the_nape():
     assert np.allclose(face_height(hs, x, g, 1.0), hs)      # a record that says nothing: the back's tone runs on to the snout
     assert np.allclose(face_height(hs, x, g, 0.2), [0.2, 0.12, 1.0, -0.7])      # the brow near the flank's tone; the body and the throat as they were
     r = np.linspace(g - 0.06, g + 0.06, 200); assert np.abs(np.diff(face_height(np.ones(200), r, g, 0.0))).max() < 1.6 * 0.12 / 199 / SCALE_FADE_SL      # it comes in over the whole band, no line
+    lipx = np.array([0.0, 0.005, 0.03, 0.2]); up = np.ones(4)
+    assert np.allclose(face_height(up, lipx, g, 1.0, 0.0), [0, 0, 1, 1])      # a pale upper lip under a dark brow
+    assert np.allclose(face_height(up, lipx, g, 1.0, 0.0, (0.03, 0.1)), [0, 0, 0, 1])      # or a whole pale snout
+
+
+def test_a_fine_settled_mark_stays_whole(tmp_path):
+    """prepattern outlines as slim as a wrasse's scale lines (0.0045 SL): the grown field sways a band's edge by a share of its own breadth, so each blade is one
+    whole mark along its course. Swayed by the broad bands' 0.0015 SL its middle broke into dots."""
+    import json, os, shutil, subprocess, pytest
+    if shutil.which('node') is None: pytest.skip('node not installed (grown coat solver)')
+    from creature_maker.coat import grown as GC
+    t = np.linspace(0, 1, 7); blade = lambda s, w: np.r_[np.c_[s - w / 2 * np.sin(np.pi * np.clip(t, .04, .96)) ** .6, t - .5], np.c_[s + w / 2 * np.sin(np.pi * np.clip(t, .04, .96)) ** .6, t - .5][::-1]].tolist()
+    S = [0.4 + 0.0155 * i for i in range(8)]; W = [0.0046 if i % 2 == 0 else 0.0032 for i in range(8)]
+    x, y = np.meshgrid(np.linspace(30, 60, 61), np.linspace(-12, 12, 49)); V = np.c_[x.ravel(), y.ravel(), np.zeros(x.size)]; q = lambda i, j: i * 61 + j
+    F = [[q(i, j), q(i, j + 1), q(i + 1, j + 1), q(i + 1, j)] for i in range(48) for j in range(60)]; h = np.linspace(-.35, .35, 141)
+    P = np.array([[100 * s, 12 * v, 0] for s in S for v in h])
+    js = tmp_path / 'b.js'; js.write_text('''const GR = require(process.argv[2]), J = JSON.parse(require("fs").readFileSync(process.argv[3], "utf8"));
+const L = { kind: "grown", express: "soft", class: "bars", spacing_SL: 0.06, soft: 0.25, areas: false, growth: { span: 1 }, zone: { s: [-0.05, 1.2], region: "body", h_bottom: -1.3, h_top: 1.3, soft_h: 0.05 },
+  prepattern: { bars_s: J.S, bars_w: J.S.map(() => 0.01), strength: J.S.map(() => 1), outlines: J.O, lines_hold: 1, field_iters: 200, lines_edge: 0 } };
+const r = GR.layer(L, { m: { V: J.V, F: J.F }, faceLab: () => 1, solveLab: lb => lb, PV: J.PV, sampleLab: () => 1, extAt: () => ({ yc: 0, up: 12, lo: 12 }),
+  arcAt: null, SL: 100, llF: null, notes: [], lm: () => 0.2, eye: null, plan: null, planRegions: false });
+require("fs").writeFileSync(process.argv[4], JSON.stringify(Array.from(r.core)));''')
+    jf, of = tmp_path / 'j.json', tmp_path / 'o.json'; json.dump(dict(V=V.tolist(), F=F, PV=P.tolist(), S=S, O=[blade(s, w) for s, w in zip(S, W)]), open(jf, 'w'))
+    subprocess.run(['node', str(js), os.path.join(os.path.dirname(GC.__file__), 'grow_rd.js'), str(jf), str(of)], check=True)
+    c = np.array(json.load(open(of))).reshape(8, 141); assert c.min() > 0.9, c.min(1).round(2)

@@ -116,11 +116,16 @@ def scale_partial(core, SID, w):
     return float(((g < 0.5 * top) & mk).sum() / max(mk.sum(), 1))
 
 
-def face_height(hs, x, gill, face):
+SNOUT_X = (0.008, 0.022)      # DEFAULT (SL from the front): the bare upper lip ends and the scaled brow begins between these
+
+
+def face_height(hs, x, gill, face, snout=1.0, snout_x=SNOUT_X):
     """the section height (-1 belly .. 1 back) as the countershading reads it. The dark of the back stops at the nape on many fish: a living clownfish's brow and nose
     are its flank's orange, whatever its back is, and with the back's tone run on to the snout it met you with a dark red nose (24 Dec). face (record
-    paint.ground.face): the share of the way up from mid flank to the back that the top of the head still wears; 1 = all of it. It comes in over the band where the scales start."""
-    w = np.clip((gill - x) / SCALE_FADE_SL + 0.5, 0, 1); return np.where(hs > 0, hs * (1 - (1 - face) * w * w * (3 - 2 * w)), hs)
+    paint.ground.face): the share of the way up from mid flank to the back that the top of the head still wears; 1 = all of it. It comes in over the band where the scales start. snout (paint.ground.snout, over snout_x): the same share for its front end alone: a sergeant
+    major's dusky brow ends at its eyes, over a white snout and lips; run on to the front, where the head's top comes to a point, it left a black wedge in the middle of the lip."""
+    w = np.clip((gill - x) / SCALE_FADE_SL + 0.5, 0, 1); u = 1 - np.clip((x - snout_x[0]) / (snout_x[1] - snout_x[0]), 0, 1)
+    return np.where(hs > 0, hs * (1 - (1 - face) * w * w * (3 - 2 * w)) * (1 - (1 - snout) * u * u * (3 - 2 * u)), hs)
 
 
 def skin_stats(col, metal, rough, P, hs, wb, h, amp, per, M, rec, h_c=None, col_ground=None, off_bone=None):
@@ -482,7 +487,7 @@ def bake_body(B, uvr, res, out, fins=None):
     if LK: ll = ll * LK['relief']
     PA = rec['paint']; c_, a_, _ = form.sec(np.clip(x, 0, XEND)); hs = np.clip((P[:, 1] - c_) / a_, -1, 1)   # section height: -1 belly .. 1 back
     # countershade line (record paint.ground.line, soft; Paint's rule: back weight = smoothstep over line -+ soft / 2 in section height)
-    hd = face_height(hs, x, rec['gill_u'], PA.get('face', 1.0))      # the height the shading reads: a face need not wear the back's tone
+    hd = face_height(hs, x, rec['gill_u'], PA.get('face', 1.0), PA.get('snout', 1.0), PA.get('snout_x') or SNOUT_X)      # the height the shading reads: a face need not wear the back's tone
     wb = np.clip((hd - (PA['line'] - PA['soft'] / 2)) / max(PA['soft'], 1e-6), 0, 1); wb = wb * wb * (3 - 2 * wb)
     # (the reflector's per-scale tilt, Gur et al. 2014, is parked: written as height it stepped at every scale edge and failed P6,
     # 125 specks and 44 deg at the 1st percentile on the trevally; it needs its own normal term, not the height map)
