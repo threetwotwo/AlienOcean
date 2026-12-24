@@ -11,7 +11,7 @@ from scipy.spatial import cKDTree
 import coral_kit as K, kit_export as X, hero_staghorn as H, hero_table as HT, hero_fan as HF, hero_pillar as HP, hero_plate as HL
 
 # starts at (m, for a colony drawn at scale 1), sides, bend it may lose (m), share of the total length kept; tables: triangles
-TUBES = {"fan": ((3.0, 4, .005, 1.0), (7.0, 3, .010, 1.0), (14.0, 3, .022, 1.0), (24.0, 3, .040, 1.0)), "stag": ((3.5, 5, .003, 1.0), (8.0, 4, .008, 1.0), (14.0, 4, "clubs", 44), (26.0, 3, "clubs", 26))}
+TUBES = {"fan": ((3.0, 4, .005, 1.0), (7.0, 3, .010, 1.0), (14.0, 3, .022, 1.0), (24.0, 3, .040, 1.0)), "stag": ((3.5, 6, .003, 1.0), (8.0, 4, .008, 1.0), (14.0, 4, "clubs", 44), (26.0, 3, "clubs", 26))}
 COARSE = (1, 1, 2.0, 2.8)      # a far fan is the same crown grown again as a coarser net of thicker twigs: single thin lines at that distance flicker and read as wire, a skin closed by swelling reads as a paddle
 TABLE = ((4.0, 6000), (9.0, 1600), (16.0, 450), (22.0, 90))
 PILLAR = ((4.0, 8000), (9.0, 2400), (16.0, 700), (24.0, 180))      # for the middle size; the others in proportion to their game piece
@@ -58,11 +58,13 @@ def tubes(lines, sides, tol, share, knob=0):      # knob: the last ring stands t
     for P, r in (lines[i] for i in o[:n]):
         k = bends(P, tol); P, r = P[k], r[k] * wide
         if knob: r[-1] *= knob; P = P.copy(); P[-1] -= K.unit(P[-1] - P[-2]) * min(r[-1] * .4, .3 * np.linalg.norm(P[-1] - P[-2]))
+        dome = bool(knob) and sides > 4      # near the eye the end gets one ring more, or it looks cut like a crystal
+        if dome: P = np.r_[P, [P[-1] + K.unit(P[-1] - P[-2]) * r[-1] * .55]]; r = np.r_[r, r[-1] * .72]
         d = np.gradient(P, axis=0); d /= np.linalg.norm(d, axis=1)[:, None] + 1e-12; u = K.unit(np.cross(d[0], [.31, .2, .93]))
         for i in range(len(P)):      # one ring per kept point, turned with the line so it never twists; the end closes to a blunt point
-            u = K.unit(u - d[i] * (u @ d[i])); v = np.cross(d[i], u); w = 2 * np.pi * np.arange(sides) / sides; q = np.cos(w)[:, None] * u + np.sin(w)[:, None] * v; V.append(P[i] + q * r[i]); N.append(q)
+            u = K.unit(u - d[i] * (u @ d[i])); v = np.cross(d[i], u); w = 2 * np.pi * np.arange(sides) / sides; q = np.cos(w)[:, None] * u + np.sin(w)[:, None] * v; V.append(P[i] + q * r[i]); N.append((q + 1.1 * d[i]) / 2.21 ** .5 if dome and i == len(P) - 1 else q)
             if i: a = m + (i - 1) * sides; b = a + sides; j = np.arange(sides); j2 = (j + 1) % sides; F += [np.c_[a + j, a + j2, b + j2], np.c_[a + j, b + j2, b + j]]
-        m += len(P) * sides; V.append((P[-1] + d[-1] * r[-1] * .8)[None]); N.append(d[-1][None]); j = np.arange(sides); F.append(np.c_[m - sides + j, m - sides + (j + 1) % sides, np.full(sides, m)]); m += 1
+        m += len(P) * sides; V.append((P[-1] + d[-1] * r[-1] * (.42 if dome else .8))[None]); N.append(d[-1][None]); j = np.arange(sides); F.append(np.c_[m - sides + j, m - sides + (j + 1) % sides, np.full(sides, m)]); m += 1
     return np.concatenate(V), np.concatenate(F), np.concatenate(N)
 
 if __name__ == "__main__":
