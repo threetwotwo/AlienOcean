@@ -29,7 +29,7 @@ FAR_LIGHT = 1.12; TALL = dict(finger=.9, fan=.95, tubes=1.2)      # height as a 
 
 # area > 0: the reef decides its big shapes first. The rock is parted into areas about that many metres wide; each is owned by one colour family, one carpet kind for its tops and one for its walls, and one
 # lightness; the odd accent stands in it as a small family of another colour. The shares below are met over the whole reef, never inside a view (met everywhere they made a bouquet: Gary, 23 Dec, garden_big_shapes.jpg).
-WEAR = dict(pink=dict(rose=.75, wine=.25), violet=dict(lilac=1), gold=dict(ochre=.65, cream=.35), orange=dict(orange=1), green=dict(sage=.75, moss=.25), teal=dict(teal=.7, sea=.3))
+WEAR = dict(pink=dict(rose=.75, wine=.25), violet=dict(lilac=1), gold=dict(ochre=.8, cream=.2), orange=dict(orange=1), green=dict(sage=.75, moss=.25), teal=dict(teal=.7, sea=.3))
 OWN = {"soft_tree": dict(pink=dict(petal=.6, oldrose=.4), violet=dict(orchid=.6, mauve=.4), orange=dict(salmon=1)), "tubes": dict(violet=dict(iris=.6, grape=.4))}      # these two wear tones of their own
 SHARE = dict(pink=.24, violet=.22, gold=.21, orange=.12, green=.11, teal=.10); HOT = dict(pink=1.2, violet=.8, gold=1.6, orange=1.6, green=.45, teal=.2)      # HOT: far from the middle, as WARM
 CARPET = dict(top=dict(leather=1.0, staghorn=1.3, finger=1.2, soft_tree=.8), wall=dict(leather=.7, wall_plates=1.3, soft_tree=1.3, tubes=.5, fan=.35)); SUIT = dict(gold=("staghorn", "leather", "wall_plates", "tubes"), violet=("staghorn", "finger", "leather", "tubes", "soft_tree", "wall_plates"), pink=("leather", "soft_tree", "fan", "staghorn"), orange=("leather", "wall_plates", "fan", "soft_tree"), green=("finger", "leather", "staghorn", "wall_plates"), teal=("leather", "finger", "staghorn", "wall_plates"))
@@ -41,7 +41,7 @@ def areas(P, nn, sky, dist, o, rng):
     S = o["area"]; Q = P * [1, 1, 1.25] + .28 * S * np.stack([field(P, 1.1 * S, rng) for _ in range(3)], 1); marks = json.load(open(o["marks"])) if o["marks"] else []; seeds, fixed, tr = [], [], cKDTree(P)
     for m in marks:
         e, j = tr.query(m[:3])
-        if e < 1.2 and all(np.linalg.norm(Q[j] - q) > .55 * S for q in seeds): seeds.append(Q[j]); fixed.append(m[3])
+        if e < 1.2 and all(np.linalg.norm(Q[j] - q) > .55 * S for q in seeds): seeds.append(Q[j]); fixed.append(m[3])      # "gold" or, with its tone, "gold:ochre"
     for j in rng.permutation(len(P)):
         if all(np.linalg.norm(Q[j] - q) > S * (.95 if len(seeds) % 3 else .7) for q in seeds): seeds.append(Q[j]); fixed.append(None)
     C = np.array(seeds); reg = cKDTree(C).query(Q)[1]; n = len(C); size = np.bincount(reg, minlength=n).astype(float); near = [[] for _ in range(n)]
@@ -50,12 +50,12 @@ def areas(P, nn, sky, dist, o, rng):
     own = [None] * n; used = dict.fromkeys(SHARE, 0.); fams = list(SHARE)
     for i in sorted(range(n), key=lambda i: (fixed[i] is None, -size[i])):
         J = reg == i; far = J.any() and dist[J].mean() > o["warm_from"]; wall = J.any() and (nn[J, 2] < .5).mean(); w = np.array([max(.0, SHARE[f] - used[f] / size.sum()) ** 1.5 * (HOT[f] if far else 1) * (.04 if any(own[k] == f for k in near[i]) else 1) * (1 + .8 * wall * (f in ("pink", "orange"))) + 1e-9 for f in fams])
-        own[i] = fixed[i] or fams[rng.choice(len(fams), p=w / w.sum())]; used[own[i]] += size[i]
+        own[i] = (fixed[i] or "").split(":")[0] or fams[rng.choice(len(fams), p=w / w.sum())]; used[own[i]] += size[i]
     out = []
     for i in range(n):
         c = {}
         for part, q in CARPET.items(): q = {k: v for k, v in q.items() if k in SUIT[own[i]]} or q; v = np.array([v * (.25 if any(k < i and out[k][part] == n_ for k in near[i]) else 1) for n_, v in q.items()]); c[part] = list(q)[rng.choice(len(q), p=v / v.sum())]
-        out.append(dict(family=own[i], light=float((.88, 1.0, 1.1)[rng.integers(3)]), accent=AGAINST[own[i]][rng.integers(2)], **c))
+        w = WEAR[own[i]]; out.append(dict(family=own[i], tone=(fixed[i] or "").partition(":")[2] or list(w)[rng.choice(len(w), p=np.array(list(w.values())) / sum(w.values()))], light=float((.88, 1.0, 1.1)[rng.integers(3)]), accent=AGAINST[own[i]][rng.integers(2)], **c))
     print("areas: %d, middle one %.1f m2, families %s" % (n, np.median(size[size > 0]) / 170, {f: round(v / size.sum(), 2) for f, v in used.items()}), flush=True); return reg, out
 
 def field(P, scale, rng):      # smooth random field, about -1..1
@@ -171,7 +171,7 @@ def main(skin, libp, out, **kw):
         X.append(P[j]); R.append(D / 2); grid.setdefault(key(P[j]), []).append(len(X) - 1); rows.append([kind, *np.round(P[j] , 4).tolist(), *np.round(nn[j], 4).tolist(), round(D / DRAW, 4), 1, 0, 1, 1, 1, TONES.index(tone) + 1, round(light * (FAR_LIGHT if dist[j] > o["warm_from"] else 1), 3)]); return True
     pick = lambda q: list(q)[rng.choice(len(q), p=np.array(list(q.values()), float) / sum(q.values()))]; tr = __import__("scipy.spatial", fromlist=["cKDTree"]).cKDTree(P)
     # families: the best-lit open places first
-    reg, own = areas(P, nn, sky, dist, o, np.random.default_rng([int(o["seed"]), 9])) if o["area"] else (None, None); wear = lambda kind, family: pick(OWN.get(kind, {}).get(family) or WEAR[family])
+    reg, own = areas(P, nn, sky, dist, o, np.random.default_rng([int(o["seed"]), 9])) if o["area"] else (None, None); wear = lambda kind, a_, own_=.85: pick(OWN[kind][a_["family"]]) if a_["family"] in OWN.get(kind, {}) else a_["tone"] if rng.random() < own_ else pick(WEAR[a_["family"]])      # inside an area the colour stays one
     used = {}      # how much of the reef each tone has: no colour owns the view
     order = np.argsort(-(sky * .6 + .5 * rng.random(len(P)) + .15 * (nn[:, 2] > .5)))
     # every island away from the garden has ONE leader, read from 10 to 15 m off: the first family on its highest open shoulder, at twice the size (islands = rocks whose middles stand within ISLE of each other)
@@ -188,7 +188,7 @@ def main(skin, libp, out, **kw):
     if o["shade"] or o["want"]:
         held = np.array(d.get("keep_free", []), float).reshape(-1, 4)
         if o["onto"]: held = np.r_[held, np.array([[*r[1:4], r[7] * DRAW / 2] for c in json.load(open(o["onto"]))["cells"].values() for r in c if r[7] * DRAW > (.3 if any(q in r[0] for q in SINGLE) else .6)]).reshape(-1, 4)]      # sea fans, anemones and every other big single coral stay: only small ones make room
-        shade_givers(o, P, nn, sky, ext, held, a, b, np.array(d["tri_piece"]), ray, hit, put, lambda p, r: (X.append(p), R.append(r)), stands, rows, np.random.default_rng([int(o["seed"]), 5]), (lambda j: wear("table", own[reg[j]]["family"])) if own else None)
+        shade_givers(o, P, nn, sky, ext, held, a, b, np.array(d["tri_piece"]), ray, hit, put, lambda p, r: (X.append(p), R.append(r)), stands, rows, np.random.default_rng([int(o["seed"]), 5]), (lambda j: wear("table", own[reg[j]])) if own else None)
     if o["onto"]:      # the shade givers alone, added to a reef that is already grown: what they push aside becomes an r = 0 row (the row's place in the list picks its mesh), nothing else moves
         g = json.load(open(o["onto"])); gone = 0; c_, r_ = np.array(X), np.array(R)
         old = [r for c in g["cells"].values() for r in c if r[7] > 0]; deep = buried(np.array([r[1:4] for r in old])) > o["deep"]
@@ -216,7 +216,7 @@ def main(skin, libp, out, **kw):
             a_ = own[reg[j]]; accent = rng.random() < o["accent"] and not head; base = np.array([K[k]["w"] * (K[k]["nz"][0] <= nn[j, 2] <= K[k]["nz"][1]) * (K[k]["sky"][0] <= sky[j] <= K[k]["sky"][1]) for k in names]); mark = np.array([(.5 if k in ("table", "brain") else .3 if k in ("fan", "boulder") else .12) for k in names]); w = base * mark * (.4 if any(f[1] in ("table", "brain", "boulder") for f in c) else 1) + base.astype(bool) * [6. * (k == a_["top" if nn[j, 2] > .5 else "wall"]) for k in names]
             if head: w = w * [k in LEADERS for k in names]
         if w.sum() <= 0: continue
-        kind = names[rng.choice(len(names), p=w / w.sum())]; k = K[kind]; far = dist[j] > o["warm_from"]; tn = {t: v * (.08 if any(f[2] == t for f in c) else 1) * max(.03, 1.25 - used.get(t, 0) / (.02 + sum(used.values())) / TARGET[t]) * (WARM[t] if far else 1) for t, v in k["tone"].items()}; tone = pick(tn) if not own else wear(kind, a_["accent"] if accent else a_["family"]); D = 0; lt = (lambda lo, hi: a_["light"] * rng.uniform(.97, 1.03)) if own else rng.uniform
+        kind = names[rng.choice(len(names), p=w / w.sum())]; k = K[kind]; far = dist[j] > o["warm_from"]; tn = {t: v * (.08 if any(f[2] == t for f in c) else 1) * max(.03, 1.25 - used.get(t, 0) / (.02 + sum(used.values())) / TARGET[t]) * (WARM[t] if far else 1) for t, v in k["tone"].items()}; tone = pick(tn) if not own else (pick(WEAR[a_["accent"]]) if accent else wear(kind, a_)); D = 0; lt = (lambda lo, hi: a_["light"] * rng.uniform(.97, 1.03)) if own else rng.uniform
         for s in (1, .8, .62, .5):
             if own and accent: s *= .7
             D = (k["D"][1] * 1.35 if head else rng.uniform(*k["D"])) * s * o["big"] * grain[j]
@@ -226,7 +226,7 @@ def main(skin, libp, out, **kw):
         for q in J:
             if m >= n_: break
             u = min(np.linalg.norm(P[q] - P[j]) / reach, 1); m += put(q, kind, max(least[q], D * (k["kid"][0] + (k["kid"][1] - k["kid"][0]) * u) * rng.uniform(.75, 1.2)), tone, lt(.9, 1.12), .50)
-        gk = pick({a_: v for a_, v in GUEST.items() if a_ != kind}); gt = pick(K[gk]["tone"]) if not own else wear(gk, a_["family"]); m = 0
+        gk = pick({a_: v for a_, v in GUEST.items() if a_ != kind}); gt = pick(K[gk]["tone"]) if not own else wear(gk, a_); m = 0
         for q in J[:260]:
             if m >= (4 if not own else 2): break
             if K[gk]["nz"][0] <= nn[q, 2] <= K[gk]["nz"][1]: m += put(q, gk, max(rng.uniform(.13, .32), least[q]), gt, lt(.9, 1.1), .52)
@@ -240,11 +240,11 @@ def main(skin, libp, out, **kw):
             if not lone[j]: continue
             f = fam[fi[j]]; kind = f[1]; tone = f[2]; wall = o["touch"] and mid_[j] > .3
             if wall and clear[j] > o["touch"]: continue      # out there a gap is closed from its edge, by the family beside it: a coral alone in the middle of a wall is a speck
-            if own: a_ = own[reg[j]]; kind = a_["top" if nn[j, 2] > .5 else "wall"]; tone = f[2] if f[1] == kind and f[2] in {**WEAR[a_["family"]], **OWN.get(kind, {}).get(a_["family"], {})} else wear(kind, a_["family"])
+            if own: a_ = own[reg[j]]; kind = a_["top" if nn[j, 2] > .5 else "wall"]; tone = f[2] if f[1] == kind and f[2] in {**WEAR[a_["family"]], **OWN.get(kind, {}).get(a_["family"], {})} else wear(kind, a_)
             if rng.random() < (.12 if wall or own else .4) or not K[kind]["nz"][0] - .1 <= nn[j, 2] <= K[kind]["nz"][1]:
                 c = {a_: v for a_, v in GUEST.items() if K[a_]["nz"][0] <= nn[j, 2] <= K[a_]["nz"][1]}
                 if not c: continue
-                kind = pick(c); tone = list(K[kind]["tone"])[(fi[j] + turn) % len(K[kind]["tone"])] if not own else wear(kind, a_["family"])
+                kind = pick(c); tone = list(K[kind]["tone"])[(fi[j] + turn) % len(K[kind]["tone"])] if not own else wear(kind, a_)
             D = max(float(np.clip(clear[j] * 2.1, .10 * grain[j], .50 * grain[j])) * rng.uniform(.65, 1), least[j])
             lt = (lambda lo, hi: a_["light"] * rng.uniform(.97, 1.03)) if own else rng.uniform; put(j, kind, D, tone, lt(.92, 1.1), .52) or put(j, kind, max(least[j], D * .55), tone, lt(.92, 1.1), .52)
         if len(rows) >= want or len(rows) - n0 < 20: break
