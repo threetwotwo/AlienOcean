@@ -45,6 +45,7 @@
 //   the water's colour for the old foam's tint is b / (a + b) instead of the tank's Rrs.
 global uniform sampler2D sea_foam : filter_linear, repeat_disable;
 global uniform vec4 sea_foam_org;    // centre island x, y, size m, 1 = valid
+#include "res://look/shader_numbers_sea.gdshaderinc"
 global uniform vec4 sea_foam_k;      // FoamK: the Jacobian threshold (cascades 0-1), soft width, the deep-fold step, 1
 global uniform vec4 sea_wind;        // wind dir island x, y, U10 m/s, storm ramp (not used: the tank's own ramp below)
 
@@ -132,7 +133,7 @@ SeaFoam sea_foam_read_j(vec2 Xl, vec3 P, vec3 cam, float nq, float clock, vec3 j
 	float fpa = vl * pa;
 	vec2 along = vu.xy * (fpa / mu);
 	float fp = max(max(fpa, 0.25 * fpa / mu), 1e-5);
-	if (sea_on < 0.5 || sea_foam_k.x < -5.0 || (sea_prof & 16) != 0) return o;          // no whitecaps (the calm lagoon)
+	if (sea_foam_on < 0.5 || sea_on < 0.5 || sea_foam_k.x < -5.0 || (sea_prof & 16) != 0) return o;          // no whitecaps (the calm lagoon)
 	float U = sea_wind.z;
 	vec2 wd = normalize(sea_wind.xy + vec2(1e-6, 0.0));
 	vec2 wp = vec2(-wd.y, wd.x);
