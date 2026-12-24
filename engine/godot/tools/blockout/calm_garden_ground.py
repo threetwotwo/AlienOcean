@@ -50,7 +50,12 @@ class Ground:
         W = self._slide(W); W = gaussian_filter(W, 1.2 / cell)
         w = gaussian_filter(np.random.default_rng(5).normal(size=r.shape), 9 / cell); w = r + 5 * w / w.std()      # no ring drawn with a compass round the mound
         W = W - 9 * (1 - smooth(OLD, CLEAR, w)); k = 1.6; h = np.clip(.5 + .5 * (M - W) / k, 0, 1); Z = np.where(r < NEAR, M, W * (1 - h) + M * h + k * h * (1 - h)); self.Z = np.where(r < NEAR, M, self._slide(Z))
-        self.world = W; self.r = r; self.d = d
+        self.world = W; self.r = r; self.d = d; self.middle, self.near = MIDDLE, NEAR
+        n = np.asarray(m.vertex_normals); self.N = np.c_[n[:, 0], -n[:, 2], n[:, 1]]; self.C = np.asarray(m.visual.vertex_colors)
+
+    def take(self, V, F, N, C, middle, near):
+        """other sand in the picture's place, drawn as far as `near` m from `middle` (tools/floor/garden_ground.py)"""
+        self.V, self.F, self.N, self.C, self.middle, self.near = V, F, N, C, np.asarray(middle, float), near; X, Y = np.meshgrid(self.x, self.y); self.r = np.hypot(X - middle[0], Y - middle[1])
 
     def _slide(self, Z):
         """sand steeper than it can lie slides down: no place stands higher over its neighbours than REPOSE allows (lowers only)"""
@@ -67,19 +72,19 @@ class Ground:
 
     def meshes(self):
         """-> near (the picture's own sand, its colours) and far, each (points, triangles, normals, colours): they share the corners of the seam"""
-        rv = np.hypot(*(self.V[:, :2] - MIDDLE).T); keep = (rv[self.F] < NEAR).all(1); F = self.F[keep]; used = np.unique(F); back = np.full(len(rv), -1); back[used] = np.arange(len(used)); nV, nF = self.V[used], back[F]
+        rv = np.hypot(*(self.V[:, :2] - self.middle).T); keep = (rv[self.F] < self.near).all(1); F = self.F[keep]; used = np.unique(F); back = np.full(len(rv), -1); back[used] = np.arange(len(used)); nV, nF = self.V[used], back[F]
         E = np.sort(np.concatenate([nF[:, [0, 1]], nF[:, [1, 2]], nF[:, [2, 0]]]), 1); u, c = np.unique(E, axis=0, return_counts=True); rim = nV[np.unique(u[c == 1])]
         # the far ground: close cells by the seam and along the ways, wide ones where nobody goes
-        X, Y = np.meshgrid(self.x, self.y); r, d = self.r, self.d; want = np.clip(np.minimum(.45 + .05 * np.maximum(r - NEAR, 0), .9 + .08 * np.maximum(d - 5, 0)), .5, 4.0)
+        X, Y = np.meshgrid(self.x, self.y); r, d = self.r, self.d; want = np.clip(np.minimum(.45 + .05 * np.maximum(r - self.near, 0), .9 + .08 * np.maximum(d - 5, 0)), .5, 4.0)
         edge = lambda I, J: (np.isin(I, (0, X.shape[0] - 1)) & (J % 8 == 0)) | (np.isin(J, (0, X.shape[1] - 1)) & (I % 8 == 0))
         lvl = np.clip(np.floor(np.log2(want / self.cell + 1e-6)), 0, 3).astype(int); step = 2 ** lvl; I, J = np.indices(X.shape); pick = (I % step == 0) & (J % step == 0) | edge(I, J)
-        near = cKDTree(rim[:, :2]).query(np.c_[X[pick], Y[pick]])[0]; inside = np.hypot(X[pick] - MIDDLE[0], Y[pick] - MIDDLE[1]) < NEAR - .3
+        near = cKDTree(rim[:, :2]).query(np.c_[X[pick], Y[pick]])[0]; inside = np.hypot(X[pick] - self.middle[0], Y[pick] - self.middle[1]) < self.near - .3
         q = np.c_[X[pick], Y[pick], self.Z[pick]][~inside & (near > .3)]; P = np.concatenate([rim, q]); T = Delaunay(P[:, :2]).simplices
-        rc = np.hypot(*(P[T].mean(1)[:, :2] - MIDDLE).T); T = T[~((T < len(rim)).all(1) & (rc < NEAR))]      # what spans the hole lies under the near ground
+        rc = np.hypot(*(P[T].mean(1)[:, :2] - self.middle).T); T = T[~((T < len(rim)).all(1) & (rc < self.near))]      # what spans the hole lies under the near ground
         e1, e2 = P[T[:, 1], :2] - P[T[:, 0], :2], P[T[:, 2], :2] - P[T[:, 0], :2]; A = e1[:, 0] * e2[:, 1] - e1[:, 1] * e2[:, 0]; T = T[np.abs(A) > 1e-9]; A = A[np.abs(A) > 1e-9]; T[A < 0] = T[A < 0][:, ::-1]
         g = np.gradient(self.Z, self.cell); s = [map_coordinates(k, [(P[:, 1] - self.y[0]) / self.cell, (P[:, 0] - self.x[0]) / self.cell], order=1) for k in g]; n = np.c_[-s[1], -s[0], np.ones(len(P))]; n /= np.linalg.norm(n, axis=1)[:, None]
-        N = np.asarray(self.mesh.vertex_normals); N = np.c_[N[:, 0], -N[:, 2], N[:, 1]][used]; t = cKDTree(nV[:, :2]).query(rim[:, :2])[1]; n[:len(rim)] = N[t]
-        C = np.asarray(self.mesh.visual.vertex_colors)[used]
+        N = self.N[used]; t = cKDTree(nV[:, :2]).query(rim[:, :2])[1]; n[:len(rim)] = N[t]
+        C = self.C[used]
         return (nV, nF, N, C), (P, T, n, np.tile(C.mean(0).round().astype('uint8'), (len(P), 1)))
 
 
