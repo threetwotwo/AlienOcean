@@ -10,6 +10,11 @@ day the milestone was reached.
 - Now they stand together in `look/shader_numbers.gdshaderinc`, and `adapters/godot/shader_numbers.gd` writes them in as numbers before the programs are built. WorldRoot sets them with `ShaderNumbers.put`; a level with other settings builds its programs with those. A setting that moves in frame after frame goes back to being a uniform by itself. Tools and tests keep uniforms, so that they can turn them; `tools/perf_runner` times the game as it is played. `AO_SHADER_NUMBERS=0` = as before.
 - New setting? If a level sets it once, declare it in that file and set it with `ShaderNumbers.put`. If it follows the eye, the hour or the weather, it stays a uniform.
 - Tests: `test_shader_numbers.gd` (new, in the nightly run, planted fault), `test_true_mirror.gd`, `test_sea_shafts.gd`, `test_god_rays.gd`, `test_reef_light_world.gd`, `test_ground_split.gd`, `test_program_fit.gd`, the approved waterline pictures. `tools/m1_weight/weigh.sh` weighs with the numbers in.
+## Bright sky through the waves pales toward white (24 Dec, water and light thread)
+- What you see: looking up in the garden, the patches of sky between the waves were one flat neon turquoise with a hard edge. Now they pale from turquoise at the edge to a light aqua in the middle, and the place under the sun is the brightest. Yellow fish and suits keep their colour.
+- Root: the garden's film (`look/agx_post.glsl` `look_film`) puts its contrast after its shoulder, so light over about .67 went past full and was cut off layer by layer. Now each layer fills softly from .9 on, and what two full layers can't hold goes into the third.
+- Holds for every level with the garden's film (garden, canyons, coral trees). The lagoon uses Godot's film and does not change.
+- Test `test_look_film.gd` F5; `--fault-cut` (the old cut) must fail it, both nightly.
 
 ## Snapper, trevally and clownfish in their living shapes (24 Dec, fish shape thread)
 - What you see: the three fish have the body, head, eyes and fins of living adults instead of one museum fish each. The snapper is deeper with a proper belly fin, the trevally has its steep forehead and high shoulder, the clownfish its round face and a straight, slightly frowning mouth. All three were held beside living fish from the side and head-on. Gary, 24 Dec: "Yes, all three".

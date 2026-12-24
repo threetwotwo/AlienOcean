@@ -23,14 +23,15 @@ func _init(w: World3D = null, collision_mask := 1) -> void:
 var _down: PhysicsRayQueryParameters3D
 var _ray: PhysicsRayQueryParameters3D
 var _ball: PhysicsShapeQueryParameters3D
+var _point: PhysicsPointQueryParameters3D
 var _balls := {}            # radius -> its sphere
 var _mask := -1; var _left_out := -1      # what the kept questions were last told
 
 func _told() -> void:
 	if _down == null:
-		_down = PhysicsRayQueryParameters3D.new(); _ray = PhysicsRayQueryParameters3D.new(); _ball = PhysicsShapeQueryParameters3D.new()
+		_down = PhysicsRayQueryParameters3D.new(); _ray = PhysicsRayQueryParameters3D.new(); _ball = PhysicsShapeQueryParameters3D.new(); _point = PhysicsPointQueryParameters3D.new()
 		_ray.hit_back_faces = false     # a ray starting inside trimesh or heightmap rock must not hit the far side and push the wrong way
-	for q in [_down, _ray, _ball]: q.collision_mask = mask; q.exclude = exclude
+	for q in [_down, _ray, _ball, _point]: q.collision_mask = mask; q.exclude = exclude
 	_mask = mask; _left_out = exclude.size()
 
 func ray_down(x: float, z: float, from_y: float, dist := 80.0) -> Dictionary:
@@ -76,11 +77,9 @@ func nearest_surface(p: Vector3, r: float, filter = null) -> Dictionary:
 
 ## point_solid(p) -> bool: p is inside world geometry (lets a caller tell "touching" from "buried").
 func point_solid(p: Vector3) -> bool:
-	var pq := PhysicsPointQueryParameters3D.new()
-	pq.position = p
-	pq.collision_mask = mask
-	pq.exclude = exclude
-	return world.direct_space_state.intersect_point(pq, 1).size() > 0
+	if _mask != mask or _left_out != exclude.size(): _told()
+	_point.position = p
+	return world.direct_space_state.intersect_point(_point, 1).size() > 0
 
 ## ray(from, to) -> {position, normal} or {}
 func ray(from: Vector3, to: Vector3) -> Dictionary:
