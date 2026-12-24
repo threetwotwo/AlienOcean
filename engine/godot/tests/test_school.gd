@@ -473,7 +473,7 @@ func _run() -> void:
 			return null
 		var own := func(m: Mesh) -> bool:
 			var t = fins_of.call(m).get_shader_parameter("albedo_tex"); return t is Texture2D and "fish_near_fin_near" in t.resource_path
-		for sp in ["lutjanus_kasmira_nemo", "caranx_melampygus_nemo", "amphiprion_ocellaris_nemo"]:
+		for sp in ["lutjanus_kasmira_nemo", "caranx_melampygus_nemo", "amphiprion_ocellaris_nemo", "abudefduf_vaigiensis_nemo", "thalassoma_lunare_nemo"]:
 			var ms: Array = M40.load_species(sp).get("meshes", []); if ms.size() < 4: ok40 = false; continue
 			var t0: Texture2D = fins_of.call(ms[0]).get_shader_parameter("albedo_tex"); var t3: Texture2D = fins_of.call(ms[3]).get_shader_parameter("albedo_tex")
 			seen40[sp] = "%d px near, %d px in the school" % [t3.get_width(), t0.get_width()]; ok40 = ok40 and own.call(ms[3]) and not own.call(ms[0]) and fins_of.call(ms[1]) == fins_of.call(ms[2])
@@ -490,7 +490,7 @@ func _run() -> void:
 		var good43 := func(q: Array) -> bool: return q[0] > 0.12 and q[1] > 0.4
 		var lit43 := func(m, near: bool) -> bool:
 			return m.get_shader_parameter("fin_flesh") == 1.0 and (not near or (m.get_shader_parameter("mucus") == M43._NEAR.mucus and m.get_shader_parameter("relief_fill") == M43._NEAR.relief_fill and m.get_shader_parameter("ao_tex") is Texture2D))
-		for sp in ["lutjanus_kasmira_nemo", "caranx_melampygus_nemo", "amphiprion_ocellaris_nemo"]:
+		for sp in ["lutjanus_kasmira_nemo", "caranx_melampygus_nemo", "amphiprion_ocellaris_nemo", "abudefduf_vaigiensis_nemo", "thalassoma_lunare_nemo"]:
 			var ms: Array = M43.load_species(sp).get("meshes", []); if ms.size() < 4: ok43 = false; continue
 			for li in [0, 3]:
 				for k in ms[li].get_surface_count():
@@ -514,6 +514,12 @@ func _run() -> void:
 			var out46 := []
 			for p in b.shader.get_shader_uniform_list():
 				var k := String(p.name); var x = says.call(b, k); var y = says.call(f, k)
+				if k == "cl_sheen_end":      # ... and it runs out before the tail fin's foot, or it ends there in an upright line (24 Dec, the garden)
+					if x == null or float(x) < -0.55 or float(x) > -0.3: out46.append(k)
+					continue
+				if k == "cl_sheen":      # the wet film's broad shine lies on the smooth body alone: on a foot each ray's own muscle took it as a bright bead
+					if float(y) != 0.0: out46.append(k)
+					continue
 				if x is Texture2D or y is Texture2D or typeof(x) == TYPE_NIL or str(x) == str(y) or k in apart or k in from_body: continue
 				if ["fin_", "fan_", "fold_", "cheek_", "head_", "lid_"].any(func(q): return k.begins_with(q)): continue
 				out46.append(k)
@@ -521,7 +527,7 @@ func _run() -> void:
 			for i in 4: if fb == null or not is_equal_approx(fb[i], float(says.call(b, from_body[i]))): out46.append(from_body[i])
 			if not is_equal_approx(float(says.call(f, "flesh_spec")), float(says.call(b, "cl_spec_own"))): out46.append("cl_spec_own")
 			return out46
-		for sp in ["lutjanus_kasmira_nemo", "caranx_melampygus_nemo", "amphiprion_ocellaris_nemo"]:
+		for sp in ["lutjanus_kasmira_nemo", "caranx_melampygus_nemo", "amphiprion_ocellaris_nemo", "abudefduf_vaigiensis_nemo", "thalassoma_lunare_nemo"]:
 			var ms: Array = M46.load_species(sp).get("meshes", []); if ms.size() < 4: ok46 = false; continue
 			var b: ShaderMaterial = null; var f: ShaderMaterial = null
 			for k in ms[3].get_surface_count():
@@ -532,14 +538,57 @@ func _run() -> void:
 			seen46[sp] = open46.call(b, f); ok46 = ok46 and seen46[sp].is_empty(); pair46 = [b, f] if sp.begins_with("caranx") else pair46
 		var kept46: ShaderMaterial = pair46[1].duplicate() if pair46.size() == 2 else ShaderMaterial.new(); kept46.set_shader_parameter("flesh_body", Vector4(says.call(kept46, "cl_veil_bounce"), 0.0, 1.0, 0.0))
 		var new46: ShaderMaterial = pair46[1].duplicate() if pair46.size() == 2 else ShaderMaterial.new(); new46.set_shader_parameter("silver_diffuse", 0.6)
-		_add("S46", "the skin on a fin's foot takes the light as the body's does; planted: a foot with the fins' own light, and a light value nobody named, are caught", ok46 and pair46.size() == 2 and "cl_veil_bounce" in open46.call(pair46[0], kept46) and open46.call(pair46[0], new46) == ["silver_diffuse"], seen46)
+		var bead46: ShaderMaterial = pair46[1].duplicate() if pair46.size() == 2 else ShaderMaterial.new(); bead46.set_shader_parameter("cl_sheen", 0.75)
+		_add("S46", "the skin on a fin's foot takes the light as the body's does, but not its broad shine; planted: a foot with the fins' own light, a light value nobody named, and a shine on the feet are caught", ok46 and pair46.size() == 2 and open46.call(pair46[0], bead46) == ["cl_sheen"] and pair46.size() == 2 and "cl_veil_bounce" in open46.call(pair46[0], kept46) and open46.call(pair46[0], new46) == ["silver_diffuse"], seen46)
+	# S49 (24 Dec, garden judges: the snapper's side fin "a pale, opaque card"): the flank shows through the web of a side fin that lies over it. What is read there is the coat of that very
+	# place: carried from the skin's points to the body's map by the fins' own numbers, they land where the body itself reads them, on both sides. And no creature's map is repeated: a fin's
+	# foot lies at the edge of its map and took in the tips of other fins beyond it (blue slivers on a moon wrasse's green back). Planted: the two sides' halves of the map changed over.
+	if _want("S49"):
+		var M49 := preload("res://fish/creature_school_mesh.gd"); var ok49 := true; var seen49 := {}; var turned49 := true
+		var off49 := func(v: PackedVector3Array, uv: PackedVector2Array, m: ShaderMaterial, other := 0.0) -> float:      # the 95th of a hundred: how far beside its own place on the map (a share of the map)
+			var map: Vector4 = m.get_shader_parameter("under_map"); var at: Vector3 = m.get_shader_parameter("under_at"); var pv: PackedVector3Array = m.get_shader_parameter("fan_pv"); var d := []
+			for k in v.size():
+				if v[k].x < at.y or v[k].x > at.z or absf(v[k].y - 0.5 * (pv[0].y + pv[1].y)) > 0.08 or absf(v[k].z) < 0.02: continue
+				d.append(uv[k].distance_to(Vector2(v[k].x * map.x + map.y, v[k].y * map.z + map.w + (0.5 if v[k].z > 0.0 else 0.0) + (other if v[k].z < 0.0 else -other))))
+			d.sort(); return d[int(0.95 * d.size())] if d.size() > 50 else 9.0
+		for sp in ["lutjanus_kasmira_nemo", "caranx_melampygus_nemo", "amphiprion_ocellaris_nemo", "abudefduf_vaigiensis_nemo", "thalassoma_lunare_nemo"]:
+			var ms: Array = M49.load_species(sp).get("meshes", []); if ms.size() < 4: ok49 = false; continue
+			var skin49 := []; var web49 := []; var fins49: ShaderMaterial = null
+			for k in ms[3].get_surface_count():
+				var m: ShaderMaterial = ms[3].surface_get_material(k)
+				if m.get_shader_parameter("fan_on") != null: fins49 = m; web49 = ms[3].surface_get_arrays(k)
+				elif m.get_shader_parameter("cl_sheen_end") != null: skin49 = ms[3].surface_get_arrays(k)
+			if fins49 == null or skin49.is_empty() or fins49.get_shader_parameter("under_map") == null: ok49 = false; continue
+			var e: float = off49.call(skin49[Mesh.ARRAY_VERTEX], skin49[Mesh.ARRAY_TEX_UV], fins49); seen49[sp] = snappedf(e, 0.001); ok49 = ok49 and e < 0.03 and float(fins49.get_shader_parameter("fin_shows")) > 0.0
+			# (and a side fin stands foot down in its row of the map: the shader reads off that how far out along the fin a point lies, fleshy at the root and clear beyond)
+			var fan49: PackedByteArray = web49[Mesh.ARRAY_CUSTOM2]; var fv49: PackedVector3Array = web49[Mesh.ARRAY_VERTEX]; var pv49: PackedVector3Array = fins49.get_shader_parameter("fan_pv"); var far_out := 0.0; var row49 := [1.0, 0.0]
+			for pass49 in 2:
+				for k in fv49.size():
+					if maxi(fan49[4 * k], fan49[4 * k + 1]) < 128: continue
+					var out49 := minf(fv49[k].distance_to(pv49[0]), fv49[k].distance_to(pv49[1])); var up49 := 1.0 - fposmod(web49[Mesh.ARRAY_TEX_UV][k].y * 2.0, 1.0)
+					if pass49 == 0: far_out = maxf(far_out, out49)
+					elif out49 > 0.9 * far_out: row49[0] = minf(row49[0], up49)
+					elif up49 < 0.3: row49[1] = maxf(row49[1], out49 / far_out)      # (its foot lies by the hinge; the short last rays end near it too)
+			ok49 = ok49 and far_out > 0.05 and row49[0] > 0.7 and row49[1] > 0.0 and row49[1] < 0.75; seen49[sp + " row"] = [snappedf(row49[1], 0.01), snappedf(row49[0], 0.01)]
+			# (the way for a still says the same: where the eye from the side sees a point of the skin itself, it reads that point's own place)
+			var eye49 := Vector3(0.1, 0.0, 8.0); var pts49 := PackedVector3Array(); var own49 := []; var v49: PackedVector3Array = skin49[Mesh.ARRAY_VERTEX]
+			var uv49: PackedVector2Array = skin49[Mesh.ARRAY_TEX_UV]; var ix49: PackedInt32Array = skin49[Mesh.ARRAY_INDEX]
+			for k in range(0, ix49.size(), 120):      # (a face's middle: a line through a corner falls between the faces)
+				var mid49 := (v49[ix49[k]] + v49[ix49[k + 1]] + v49[ix49[k + 2]]) / 3.0; if mid49.z < 0.05 or absf(mid49.y) > 0.06: continue
+				pts49.append(mid49 + (eye49 - mid49).normalized() * 0.03); own49.append((uv49[ix49[k]] + uv49[ix49[k + 1]] + uv49[ix49[k + 2]]) / 3.0)
+			var got49 := M49.flank_seen(v49, uv49, ix49, pts49, eye49, 0.3); var each49 := []; for k in pts49.size(): each49.append(got49[k].distance_to(own49[k]))
+			each49.sort(); var far49: float = each49[int(0.95 * each49.size())]      # (the rest lie under the gill cover's edge)
+			var past49 := M49.flank_seen(v49, uv49, ix49, PackedVector3Array([Vector3(0.1, 0.6, 0.1)]), eye49, 0.3); ok49 = ok49 and pts49.size() > 20 and far49 < 0.01 and past49[0].x < 0.0; seen49[sp + " still"] = snappedf(far49, 0.0001)
+			turned49 = turned49 and off49.call(skin49[Mesh.ARRAY_VERTEX], skin49[Mesh.ARRAY_TEX_UV], fins49, 0.5) > 0.03
+		var twice49 := FileAccess.get_file_as_string("res://fish/creature_school.gdshader").count("repeat_enable")
+		_add("S49", "the flank shows through a side fin's web, read at its own place on the body's map (95 of 100 points within 3 % of it), and no map is repeated; planted: the two sides changed over are caught", ok49 and turned49 and twice49 == 0, seen49)
 	# S45 (24 Dec): a fin is thin skin between solid rays. The map of a near fish's fins says where it is thin (alpha), and the sun behind comes through the skin at least three times
 	# as strongly as through a ray, a root or a black edge. Planted: the card it was (91 % solid all over, the root as bright as the skin), and an export that does not say.
 	if _want("S45"):
 		var M45 := preload("res://fish/creature_school_mesh.gd"); var ok45 := true; var seen45 := {}
 		var through45 := func(m: ShaderMaterial, a: float) -> float: return m.get_shader_parameter("fin_solid") + m.get_shader_parameter("membrane") * (1.0 - maxf(a, m.get_shader_parameter("fin_see_alpha_min")))
 		var fair45 := func(m: ShaderMaterial, solid: float, thin: float) -> bool: return m.get_shader_parameter("fin_solid") != null and through45.call(m, thin) > 3.0 * through45.call(m, solid)
-		for sp in ["lutjanus_kasmira_nemo", "caranx_melampygus_nemo", "amphiprion_ocellaris_nemo"]:
+		for sp in ["lutjanus_kasmira_nemo", "caranx_melampygus_nemo", "amphiprion_ocellaris_nemo", "abudefduf_vaigiensis_nemo", "thalassoma_lunare_nemo"]:
 			var ms: Array = M45.load_species(sp).get("meshes", []); if ms.size() < 4: ok45 = false; continue
 			for k in ms[3].get_surface_count():
 				var m: ShaderMaterial = ms[3].surface_get_material(k); if m.get_shader_parameter("fan_on") == null: continue
@@ -549,7 +598,7 @@ func _run() -> void:
 				ok45 = ok45 and fair45.call(m, solid, thin); seen45[sp] = [snappedf(solid, 0.01), snappedf(thin, 0.01), m.get_shader_parameter("fin_solid")]
 		var card45 := ShaderMaterial.new(); card45.shader = M45.SHADER; for k in {"fin_solid": 1.0, "membrane": 2.0, "fin_see_alpha_min": 0.62}: card45.set_shader_parameter(k, {"fin_solid": 1.0, "membrane": 2.0, "fin_see_alpha_min": 0.62}[k])
 		var thin45: ShaderMaterial = card45.duplicate(); for k in M45._THIN_FINS: thin45.set_shader_parameter(k, M45._THIN_FINS[k])
-		_add("S45", "light comes through a fin's thin skin at least three times as strongly as through its rays, root and black edges; planted: the card it was, in its map and in its light, is caught", ok45 and seen45.size() == 3 and not fair45.call(card45, 1.0, 0.7) and not fair45.call(thin45, 0.99, 0.91) and fair45.call(thin45, 1.0, 0.7), seen45)
+		_add("S45", "light comes through a fin's thin skin at least three times as strongly as through its rays, root and black edges; planted: the card it was, in its map and in its light, is caught", ok45 and seen45.size() == 5 and not fair45.call(card45, 1.0, 0.7) and not fair45.call(thin45, 0.99, 0.91) and fair45.call(thin45, 1.0, 0.7), seen45)
 	# S41 (23 Dec, Gary "Fins need their bases too"): the back, belly and tail fins rise and fold. A fish at a cruise carries its spines low, a hanging or turning one has them up,
 	# a startled one lays them flat within a fifth of a second; what a mood asks for wins while it is asked for and lapses by itself; a fright beats a mood; nothing jumps.
 	# Planted: the same course with no spring in it (each picture takes the wanted pose at once) is caught as a jump
@@ -717,7 +766,7 @@ func _run() -> void:
 		var off46 := 0.0; for l in [-0.6, -0.2, 0.0, 0.1, 0.55, 1.0]: for b in [-1.0, -0.3, 0.0, 0.7, 1.0]: off46 = maxf(off46, (unpack.call(HM4.lids_packed(Vector2(l, b))) - Vector2(l, b)).length())
 		var lost: float = (unpack.call(floorf(HM4.lids_packed(Vector2(0.1, 1.0)))) - Vector2(0.1, 1.0)).length()
 		var set46 := {}
-		for id in ["amphiprion_ocellaris_nemo", "lutjanus_kasmira_nemo", "caranx_melampygus_nemo"]:
+		for id in ["amphiprion_ocellaris_nemo", "lutjanus_kasmira_nemo", "caranx_melampygus_nemo", "abudefduf_vaigiensis_nemo", "thalassoma_lunare_nemo"]:
 			var sp: Dictionary = load("res://fish/creature_school_mesh.gd").load_species(id); var mesh46: ArrayMesh = sp.meshes[-1]; var e46 = null; var r46 := INF
 			for k in mesh46.get_surface_count(): var q46 = mesh46.surface_get_material(k).get_shader_parameter("lid_eye"); e46 = q46 if q46 != null else e46
 			if e46 != null: for v in mesh46.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]: r46 = minf(r46, absf(v.distance_to(Vector3(e46.x, e46.y, e46.z)) - e46.w)) if v.z > 0.0 else r46
@@ -725,6 +774,42 @@ func _run() -> void:
 		_add("S47", "lids and brows: a calm fish blinks 6 .. 17 times a minute, whole and under 0.4 s; a frightened one stares; a warning tilts the brow down at the nose, giving in the other way, rest half shuts the eye, fright lifts the brow; no jumps; both numbers survive the packing; the eye leads, then lid, brow, jaw, gill cover, all half way within 0.8 s; every domed eye has its lids; planted lost tilt, moodless brow and a face that moves all at once caught",
 			blinks > 6 * 20 and blinks < 17 * 20 and longest < 0.4 and whole and stare and faces.rival.y > 0.4 and faces.rival.y < 0.7 and faces["yield"].y < -0.3 and faces["yield"].y > -0.7 and faces.rest.x > 0.25 and faces.rest.x < 0.6 and faces.fright.x < -0.1 and absf(faces[""].y) < 0.01 and in_turn46 and at_once46 and step46 < 0.12 and off46 < 0.004 and lost > 0.5 and set46.values().all(func(x): return x < 0.03),
 			{"blinks_a_minute": blinks / 20.0, "longest_s": longest, "whole": whole, "stare": stare, "faces": faces, "worst_step": step46, "packing_off": off46, "half_way_s": turn46, "planted_half_way_s": flat46, "eyes": set46})
+	# S48 (24 Dec, Gary "one of the few ways fish can emote"): a mood shows at the mouth's corners (acting.gd CORNER, creature_school_mesh.mouth_weights). Content lifts them, a warning draws them down, a
+	# calm fish keeps its own mouth, a wide open one hardly shows it; the number rides on the fish's own number and never turns it into another fish; and the two lips go together: points of the skin
+	# that lie against each other go the same way. Planted: the corner bone's own weights, on which the lower lip left the upper behind (a clownfish drawn down gaped at both ends).
+	if _want("S48"):
+		var HM5 := load("res://fish/head_motion.gd"); var ck5 := {"tempo": 0.2, "jaw": [[0.0, 1.0, 2.0, 3.0, 0.4]]}; var ex5 := {"body_length_m": 0.25, "head_motion": {"drives": ["jaw", "throat", "cover", "skull"], "clips": {"feed": ck5, "threat": ck5, "yawn": ck5, "startle": ck5}, "reach_deg": {"skull": 10.0}}}
+		var bend48 := {}; var step48 := 0.0; var home48 := true
+		for why in ["her", "rival", "yield", "clean", "rest", ""]:
+			var h = HM5.new(ex5, 1); h.hold_acts(); if why != "": h.show(0, why, 1.0, Vector3(0.5, 0, 1))
+			var was48: float = h.corner(0); var far48 := 0.0
+			for f in 60 * 20: h.advance(1.0 / 60.0); var c48: float = h.corner(0); step48 = maxf(step48, absf(c48 - was48)); was48 = c48; far48 = c48 if absf(c48) > absf(far48) else far48
+			bend48[why] = snappedf(far48, 0.01); home48 = home48 and absf(was48) < 0.01
+		var pack48 := 0.0; var same48 := true
+		for i in [0, 1, 7, 511]: for c in [-1.0, -0.4, 0.0, 0.6, 1.0]: var y48: float = i + 0.45 * c; same48 = same48 and int(y48 + 0.5) == i; pack48 = maxf(pack48, absf((y48 - floorf(y48 + 0.5)) / 0.45 - c))
+		var rim48 := {}; var apart48 := {}; var bones48 := {}; var top48 := {}
+		for id in ["amphiprion_ocellaris_nemo", "lutjanus_kasmira_nemo", "caranx_melampygus_nemo", "abudefduf_vaigiensis_nemo", "thalassoma_lunare_nemo"]:
+			var m48: ArrayMesh = load("res://fish/creature_school_mesh.gd").load_species(id).meshes[-1]; var body48 := 0
+			for k in m48.get_surface_count(): if m48.surface_get_arrays(k)[Mesh.ARRAY_VERTEX].size() > m48.surface_get_arrays(body48)[Mesh.ARRAY_VERTEX].size() and m48.surface_get_material(k).get_shader_parameter("lid_eye") != null: body48 = k
+			var a48 := m48.surface_get_arrays(body48); var v48: PackedVector3Array = a48[Mesh.ARRAY_VERTEX]; var w48: PackedByteArray = a48[Mesh.ARRAY_CUSTOM1]
+			var near48 := []; apart48[id] = 0.0; bones48[id] = 0.0; top48[id] = 0
+			for k in v48.size(): top48[id] = maxi(top48[id], w48[4 * k + 3]); if w48[4 * k + 3] > 100 and v48[k].z > 0.0: near48.append(k)
+			var e48: Vector4 = m48.surface_get_material(body48).get_shader_parameter("lid_eye"); rim48[id] = 0.0
+			for k in v48.size(): if Vector2(v48[k].x - e48.x, v48[k].y - e48.y).length() < 1.05 * e48.w: rim48[id] = maxf(rim48[id], w48[4 * k + 3] / 255.0)
+			for p in near48: for q in near48: if q > p and v48[p].distance_to(v48[q]) < 0.0015: apart48[id] = maxf(apart48[id], absf(w48[4 * p + 3] - w48[4 * q + 3]) / 255.0); bones48[id] = maxf(bones48[id], absf(w48[4 * p] - w48[4 * q]) / 255.0)
+		_add("S48", "a mood at the mouth's corners: content lifts them, a warning and giving in draw them down, calm leaves them; no step over 0.2 a frame (a snap of the jaw is that quick), home again within 20 s; the fish's own number survives the packing; touching points of the two lips go within 0.15 of each other on every species; the skin at the eye's rim keeps still; planted: the corner bone's own weights part them",
+			bend48.clean > 0.4 and bend48.rival < -0.4 and bend48["yield"] < -0.2 and bend48[""] == 0.0 and step48 < 0.2 and home48 and same48 and pack48 < 0.001 and top48.values().all(func(x): return x > 220) and apart48.values().all(func(x): return x < 0.15) and bones48.values().max() > 0.3 and rim48.values().all(func(x): return x < 0.02),
+			{"corners": bend48, "worst_step": step48, "home": home48, "number_kept": same48, "packing_off": pack48, "lips_apart": apart48, "lips_apart_on_the_bone": bones48, "top": top48, "eye_rim": rim48})
+	# S50 (24 Dec): the mouth's lining is lit as the inside of a mouth (creature_school.gdshader enclosed), the skin round it as skin. Lit as open skin an open mouth's floor stood in clear blue.
+	if _want("S50"):
+		var CS := load("res://fish/creature_school_mesh.gd"); var in49 := {}; var ok49 := true
+		for id in ["amphiprion_ocellaris_nemo", "lutjanus_kasmira_nemo", "caranx_melampygus_nemo"]:
+			var m49: ArrayMesh = CS.load_species(id).meshes[-1]; var on49 := []; var skin49 := -1.0
+			for k in m49.get_surface_count():
+				var q49 = m49.surface_get_material(k).get_shader_parameter("enclosed"); on49.append(float(q49) if q49 != null else 0.0)
+				if m49.surface_get_material(k).get_shader_parameter("lid_eye") != null: skin49 = on49[-1]
+			in49[id] = on49; ok49 = ok49 and on49.count(1.0) == 1 and skin49 == 0.0
+		_add("S50", "the mouth's lining, and it alone, takes the light of the wall across from it as well", ok49, in49)
 	# S32 (22 Dec): Godot 4 hands shaders a projection whose y scale is NEGATIVE (the picture is stored upside down). A size on screen read from it
 	# without abs() is negative: from 14 to 22 Dec the fish shader took every fish, at 25 cm too, for a speck (blurred coat, flat mirror, white side
 	# fins, brown back). No shader may read it bare. Planted: a bare read is caught, a guarded one and a comment are not.

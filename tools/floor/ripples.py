@@ -8,7 +8,7 @@ Grown, not drawn: sand under a swell gathers into crests across the swell, every
 length apart, and where two trains meet a crest forks or ends. That is an anisotropic Swift-Hohenberg field: noise, one preferred length, one weakly
 preferred direction, and saturation. Forks and ends come out of the growth; rows of sines have none and read as stripes.
 
-  grow(seed, wave, cells, per_wave, turn)  -> periodic tile, -1..1, crests rounded and narrower than the troughs (as wave ripples are)
+  grow(seed, wave, cells, per_wave, turn)  -> periodic tile, -1..1, crests rounded and narrower than the troughs (as wave ripples are; crisp: how much narrower)
   Ripples(seed, wave, height, swell)(x, y) -> metres, with the swell's slow turns, calm patches where the ripples are washed out, and the mean kept at 0
 """
 import numpy as np
@@ -17,7 +17,7 @@ from scipy.ndimage import gaussian_filter, map_coordinates
 VERSION = '0.1.0'
 
 
-def grow(seed=1, waves=24, per_wave=12, aniso=0.18, steps=350, dt=0.25, r=0.35):
+def grow(seed=1, waves=24, per_wave=12, aniso=0.18, steps=350, dt=0.25, r=0.35, crisp=0.75):
     """tile of waves x waves wave lengths; the crests stand across +x"""
     n = waves * per_wave; rng = np.random.default_rng(seed)
     k = np.fft.fftfreq(n, 1.0 / per_wave); kx, ky = np.meshgrid(k, k)      # in units of the preferred wave number
@@ -28,7 +28,7 @@ def grow(seed=1, waves=24, per_wave=12, aniso=0.18, steps=350, dt=0.25, r=0.35):
     for _ in range(steps):
         u = np.real(np.fft.ifft2((np.fft.fft2(u - dt * (u ** 3)) * keep) * den))
     u /= np.percentile(np.abs(u), 98); u = np.clip(u, -1.15, 1.15)
-    v = np.exp(0.75 * u); v = gaussian_filter(v, 0.05 * per_wave, mode='wrap')   # narrower crests, wide troughs, no edge on top
+    v = np.exp(crisp * u); v = gaussian_filter(v, 0.05 * per_wave * min(1., .75 / crisp), mode='wrap')   # narrower crests, wide troughs, no edge on top
     lo, hi = np.percentile(v, [1, 99]); return 2.0 * (v - lo) / (hi - lo) - 1.0
 
 
@@ -37,8 +37,8 @@ def _noise(seed, n=128, blur=4.0):
 
 
 class Ripples:
-    def __init__(self, seed=1, wave=0.46, height=0.036, swell=(0.5, 0.86), bend=0.35, calm=0.65, waves=24, aniso=0.18):
-        self.t = grow(seed, waves, aniso=aniso); self.pw = self.t.shape[0] / waves; self.w = wave; self.h = height
+    def __init__(self, seed=1, wave=0.46, height=0.036, swell=(0.5, 0.86), bend=0.35, calm=0.65, waves=24, aniso=0.18, crisp=0.75):
+        self.t = grow(seed, waves, aniso=aniso, crisp=crisp); self.pw = self.t.shape[0] / waves; self.w = wave; self.h = height
         d = np.asarray(swell, float); self.d = d / np.linalg.norm(d); self.bend = bend; self.calm = calm
         self.nx, self.ny, self.na = _noise(seed + 11), _noise(seed + 12), _noise(seed + 13)
         self.mean = float(self.t.mean())

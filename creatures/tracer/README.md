@@ -44,9 +44,18 @@ Look at the sheet (photo left, what was read right) before a record is written.
 | pectoral / pelvic base | landmarks | MEASURED |
 | skeleton.pectoral.edge / base_line | trace fins.pect.edge, upper root round the tip to lower root; **flagged, not written** when it is coarse (< 20 points), has a short root (< 4 % SL or < 1/4 of the fin's widest width) or is an even-width strap (pectoral.shape_flags); the record then keeps its own pectoral and the report carries a `FLAG` note | MEASURED |
 | skeleton.pelvic.edge / base_line | trace fins.pelvic.silhouette (the segmentation mask's edge, cut out by autotrace) | MEASURED |
-| everything else with an absolute position | keeps its section fraction on the new outline (reseat.py) | ESTIMATE |
+| everything else with an absolute position | keeps its section fraction on the new outline (creature_maker/reseat.py) | ESTIMATE |
 
 Every record gets a `_trace` block listing MEASURED and ESTIMATE fields, the photo, the trace and the tool version.
+
+## The living fish's shape (living.py)
+
+`python -m species_tracer.living living/<species>.json RECORD.json OUT.json` puts the shape of the living animal over what write.py read off one dead museum fish: outline
+(top, bottom), eye size, place and aim (`eye.fwd`: how far it looks toward the nose, read off its ring head-on), pupil (`eye.pupil`, share of the visible eye), nostrils, and any fin whose living shape was measured. `living/<species>.json` holds a few points per edge in one frame (x from the mouth's front to
+the tail's root, y off that line, shares of the standard length) and names every photo they were read from. How one is made: 5 to 10 side views of living adults, each cut out
+of its photo, turned into that frame by two landmarks (mouth front, tail root), laid over each other; the points follow the middle of the bunch, a folded back fin taken off.
+`mouth` = where the closed lips' line ends (`corner`; the jaws' bones go along up to the joint) and how tall the upper lip stands (`lip_up`, tip and corner).
+`bands` = the two edges of each white band of a coat, in the same frame, for a mark drawn by outlines. Photos under a non-commercial licence are for measuring only. The head's inner parts, nostrils, cheek bones and unmeasured fins ride along (`creature_maker/reseat.py`).
 
 ## Pectoral re-trace (pectoral.py)
 

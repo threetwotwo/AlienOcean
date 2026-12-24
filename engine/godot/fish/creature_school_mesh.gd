@@ -90,17 +90,25 @@ const _ABZU_BODY := {"cl_bands": 1.0, "cl_flat": 0.9, "cl_shade": 0.3, "specular
 ##   mark_bias (23 Dec): the coat's COLOUR takes one mip when the fish is small and none before; the three mips of A3 stay on the mirror's maps, whose
 ##     glitter they were made against. On the colour too they washed the trevally's spots, the snapper's stripes and every eye into one grey at
 ##     school distance (made vs drawn A6 0.55, A7 0.32, nightly 22 Dec).
+##   skin_deep (24 Dec, garden judges three rounds running: "snapper's edge cut out"): a fish's colour deepens where its skin turns away from the eye, because the
+##     pigment lies over pale flesh and is looked through at a slant there. On 11 photos of living snappers the skin just inside the outline is 8 to 21 L* darker than
+##     8 % of the length further in along the back, and 7 (median) darker than 3 % further in along the belly; ours was 5 darker and 3 LIGHTER: as bright at its edge as
+##     anywhere, a paper cut-out. Off on a small fish (cl_small): there the whole flank is one or two pixels' worth of edge.
+const SKIN_DEEP := 0.2
 const _NEMO_BODY := {"cl_f0": 0.012, "roughness": 0.6, "silver": 1.0, "silver_diffuse": 0.15, "cl_veil_bounce": 1.0, "cl_own_fill": 1.0, "irid": 0.12, "irid_flank": 1.0, "cl_rim": 0.0, "specular_amt": 0.5, "cl_sao": 0.4, "cl_shadow": 0.25, "cl_spec_rough_min": 0.38,
 	"px_aa": 1.0, "mirror_aa": 1.0, "tex_bias": 1.0, "px_small": 1.0, "px_small_bias": 2.0, "mark_bias": 1.0, "belly_lift": 0.4, "cs_back_dark": 0.75, "cs_flash": 1.0,
-	"glint_cap": 2.0, "cs_flash_cos": Vector2(0.3, 0.62), "mir_spread": 0.0, "flank_mint": 0.0, "mirror_neutral": 1.0, "mirror_lobe": 0.0, "mirror_lobe_small": 0.65, "far_only": 0.65, "cl_env_tir": 1.0}
+	"glint_cap": 2.0, "cs_flash_cos": Vector2(0.3, 0.62), "mir_spread": 0.0, "flank_mint": 0.0, "mirror_neutral": 1.0, "mirror_lobe": 0.0, "mirror_lobe_small": 0.65, "far_only": 0.65, "cl_env_tir": 1.0, "skin_deep": SKIN_DEEP, "under_shade": 1.0}
 const _NEMO_FINS := {"cl_f0": 0.012, "cl_veil_bounce": 1.0, "cl_own_fill": 1.0, "cl_spec_own": 0.3, "fin_see": 1.2, "fin_see_alpha_min": 0.62, "cl_rim": 0.0, "specular_amt": 0.3, "cl_sao": 0.4, "cl_shadow": 0.25,
 	"px_aa": 1.0, "px_small": 1.0, "px_small_bias": 0.0, "px_small_see": 1.0, "belly_lift": 0.4, "belly_fin": 0.35, "fin_flank": 0.5, "fin_over": 0.85, "far_only": 1.0, "mirror_neutral": 1.0}
 ##   The skin runs out on to a fin's foot (maker maps.join_coat, fin_orm.png: metal and gloss there, none on the web), so the foot has the body's mirror.
-const _FOOT := ["silver", "silver_diffuse", "mirror_aa", "mirror_lobe", "mirror_lobe_small", "irid", "irid_flank"]     # (not cl_env_tir: the web's see-through reads the same water)
+const _FOOT := ["skin_deep", "under_shade", "silver", "silver_diffuse", "mirror_aa", "mirror_lobe", "mirror_lobe_small", "irid", "irid_flank"]     # (not cl_env_tir: the web's see-through reads the same water)
 ##   At arm's length (22 Dec): the lift, the dark back and the mirror's broad lobe were tuned on a fish of 30-60 px; they go as the fish fills the
 ##     view (far_only; the lobe's whole share is in mirror_lobe_small). The near level (maker cage/near.py) adds its folds' occlusion (near_orm's red), its maps
 ##     at full sharpness and a tighter sun highlight: wet skin.
-const _NEAR := {"use_ao_tex": 1.0, "tex_bias": 0.0, "belly_lift": 0.0, "cl_spec_rough_min": 0.3, "relief_fill": 1.0, "mucus": 1.0}
+const _NEAR := {"use_ao_tex": 1.0, "tex_bias": 0.0, "belly_lift": 0.0, "cl_spec_rough_min": 0.3, "relief_fill": 1.0, "mucus": 1.0,
+	# (24 Dec) the wet film's broad light on the shoulder (look/creature_light cl_sheen: a third as bright as white paper in the sun; none on the fins: each ray's own muscle in a fin's foot took it as a bead), and the whole of the sun's shadow: the breast fin
+	#   lifts off the flank by the shade it throws there. cl_shadow 0.25 is for a dense school, where the soft edge of fish over fish is noise.
+	"cl_sheen": 0.3, "cl_shadow": 1.0}
 ##   A pigment coat (22 Dec, maker ao_style.own_colours): the dark back that sets a silver fish off from its own mirror, and the sun flashing on
 ##     that mirror, belong to the mirror. On the yellow snapper the first drew its back brown.
 const _PIGMENT := {"cs_back_dark": 0.15, "cs_flash": 0.0, "mirror_lobe": 0.0, "mirror_lobe_small": 0.0, "cl_veil_bounce": 0.35}
@@ -115,7 +123,7 @@ const STYLE_LOOK := {
 	"abzu": {"body": _ABZU_BODY, "body_near": _ABZU_BODY, "body_far": _ABZU_BODY, "fins": _ABZU_BODY, "fins_far": _ABZU_BODY},
 	"nemo": {"body": _NEMO_BODY, "body_near": _NEMO_BODY, "body_far": _NEMO_BODY, "fins": _NEMO_FINS, "fins_far": _NEMO_FINS,
 		# the lining starts as skin at every rim (maker blender/interior.py): lit by another fill than the skin beside it, the shut gill cover's hairline came out as a row of navy dots
-		"interior": {"cl_own_fill": 1.0, "cl_veil_bounce": 0.35, "cl_f0": 0.012, "cl_sao": 0.4, "cl_spec_own": 0.0},
+		"interior": {"cl_own_fill": 1.0, "cl_veil_bounce": 0.35, "cl_f0": 0.012, "cl_sao": 0.4, "cl_spec_own": 0.0, "enclosed": 1.0},
 		"eye": {"roughness": 0.06, "specular_amt": 1.0, "cl_veil_bounce": 1.0}, "cornea": {"roughness": 0.03, "specular_amt": 1.0, "cl_veil_bounce": 1.0}},
 }
 
@@ -134,7 +142,7 @@ static func _all(n: Node) -> Array:
 ## {meshes: [ArrayMesh x3, and the near level when the export has one], swim: Dictionary, bl_m: float} or {} when the species has no export.
 static func load_species(species: String, look := {}) -> Dictionary:
 	if not available(species): return {}
-	var out := {"meshes": [], "swim": {}, "bl_m": 0.0}
+	var out := {"meshes": [], "swim": {}, "bl_m": 0.0}; var flank := []
 	var mats := {}          # material name -> ShaderMaterial (shared by the three LODs; the near level's fins have their own)
 	for li in (4 if ResourceLoader.exists(dir_of(species) + NEAR_FILE) else 3):
 		var path: String = dir_of(species) + (NEAR_FILE if li == 3 else LOD_FILES[li])
@@ -185,7 +193,7 @@ static func load_species(species: String, look := {}) -> Dictionary:
 		sc.free()
 		if bl <= 0.0: return {}
 		out.bl_m = bl
-		var lid_eye := []; var am := ArrayMesh.new(); var strokes = out.swim.get("rig", {}).get("fan_strokes")
+		var corner := mouth_corner(groups.values(), bl); var eye := eye_disc(groups.eye, bl) if groups.has("eye") else Vector3.ZERO; var lid_eye := []; var am := ArrayMesh.new(); var strokes = out.swim.get("rig", {}).get("fan_strokes")
 		for key in groups:
 			var g: Dictionary = groups[key]
 			var v2 := PackedVector3Array(); v2.resize(g.v.size())
@@ -206,6 +214,7 @@ static func load_species(species: String, look := {}) -> Dictionary:
 			if key == "eye": _dome_frame(g.src, v2, n2, t2); arr2[Mesh.ARRAY_NORMAL] = n2; arr2[Mesh.ARRAY_TANGENT] = t2
 			var fmt := 0
 			if out.swim.has("head_motion"):
+				if corner != Vector2.ZERO and key != "eye": mouth_weights(v2, g.c1, corner, eye)
 				arr2[Mesh.ARRAY_CUSTOM0] = g.c0; arr2[Mesh.ARRAY_CUSTOM1] = g.c1
 				fmt = (Mesh.ARRAY_CUSTOM_RGBA8_UNORM << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT) | (Mesh.ARRAY_CUSTOM_RGBA8_UNORM << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT)
 				if g.c2.size() == g.c0.size() and strokes is Dictionary and not strokes.is_empty(): arr2[Mesh.ARRAY_CUSTOM2] = g.c2; fmt |= Mesh.ARRAY_CUSTOM_RGBA8_UNORM << Mesh.ARRAY_FORMAT_CUSTOM2_SHIFT
@@ -214,7 +223,7 @@ static func load_species(species: String, look := {}) -> Dictionary:
 			# the near level's fins bring their own map, as fine as its skin (maker export_glb, fin_near_*). Under the shared name they were drawn with the school's
 			# 200-400 px atlas from the day that map was made (23 Dec): smeared rays, and the skin's scales on the fins' roots never seen in the game
 			var mk: String = key + "@near" if li == 3 and key.begins_with("fins") else key
-			if not mats.has(mk): mats[mk] = _material(g.src, out.swim, look, dir_of(species)); head_uniforms(mats[mk], out.swim, bl)
+			if not mats.has(mk): mats[mk] = _material(g.src, out.swim, look, dir_of(species)); head_uniforms(mats[mk], out.swim, bl); if corner != Vector2.ZERO: mats[mk].set_shader_parameter("mouth_mood", MOUTH_MOOD * (0.5 - corner.x))
 			if key == "fins" and arr2[Mesh.ARRAY_COLOR] != null and _style_extras(g.src) == "nemo": flesh_uniforms(mats[mk], g.src, li == 3)
 			if key.begins_with("body") and out.swim.get("head_motion", {}).has("cheek"):
 				var ck: Dictionary = out.swim.head_motion.cheek; mats[mk].set_shader_parameter("cheek_at", Vector4(0.5 - ck.at_m[0] / bl, ck.at_m[1] / bl, ck.radii_m[0] / bl, ck.radii_m[1] / bl)); mats[mk].set_shader_parameter("cheek_swell", ck.swell_m / bl)
@@ -224,11 +233,16 @@ static func load_species(species: String, look := {}) -> Dictionary:
 			if key == "eye" and out.swim.has("head_motion"): mats[mk].set_shader_parameter("eye_gaze", EYE_GAZE)
 			am.surface_set_material(am.get_surface_count() - 1, mats[mk])
 			if key == "eye" and li == 3: lid_eye = _lid_eye(g.src, v2, g.uv)
+			if key == "body_near":
+				flank = [v2, g.uv]; var end := 0.5
+				for p in v2: end = minf(end, p.x)
+				mats[mk].set_shader_parameter("cl_sheen_end", end)
 		if lid_eye.size() == 4 and mats.has("body_near") and out.swim.has("head_motion"):
 			for q in 4: mats["body_near"].set_shader_parameter(["lid_eye", "lid_axis", "lid_rise", "lid_oval"][q], lid_eye[q])
 		out.meshes.append(am)
 	for p in [["fins", "body"], ["fins@near", "body_near"]]:
 		if mats.has(p[0]) and mats.has(p[1]) and mats[p[0]].get_shader_parameter("fin_flesh") != null: flesh_like(mats[p[0]], mats[p[1]])
+	if flank.size() == 2 and mats.has("fins@near") and float(mats["fins@near"].get_shader_parameter("fin_solid") if mats["fins@near"].get_shader_parameter("fin_solid") != null else 1.0) < 1.0: flank_uniforms(mats["fins@near"], mats["body_near"], flank[0], flank[1])
 	return out
 
 ## Where the lids sit (creature_school.gdshader lid_pose): the z-side eye's middle and rim radius, its axis, how far the dome stands out; [] = an eye without a dome.
@@ -242,10 +256,26 @@ static func _lid_eye(src: Material, v: PackedVector3Array, uv: PackedVector2Arra
 	for p in rim: r += p.distance_to(mid) / rim.size()
 	# (that ring is the dome's foot, tucked under the skin at 1 / rim_uv of the rim: back to the rim itself, in and up along the ball)
 	var ax := Vector3(-float(d.axis_gltf[0]), float(d.axis_gltf[1]), absf(float(d.axis_gltf[2]))).normalized(); var h := float(d.rise); var rs := (1.0 + h * h) / (2.0 * h); var ft := 1.0 / float(d.rim_uv)
-	r /= ft; mid += ax * r * ((rs - h) - sqrt(maxf(rs * rs - ft * ft, 0.0)))
+	ax = _across(rim, mid, ax)
+	r /= ft; var top := 0.0
+	for p in rim: top = maxf(top, (p - mid).dot(ax))      # (... and on its highest point, as a lid does)
+	mid += ax * top + ax * r * ((rs - h) - sqrt(maxf(rs * rs - ft * ft, 0.0)))
 	var up := (Vector3.UP - ax * ax.y).normalized(); var fw := up.cross(ax); fw *= -1.0 if fw.x < 0.0 else 1.0; var oval := Vector2.ZERO
 	for p in rim: var q := Vector2((p - mid).dot(fw), (p - mid).dot(up)); oval += 2.0 * (q.length() / (r * ft) - 1.0) * Vector2(cos(2.0 * q.angle()), sin(2.0 * q.angle())) / rim.size()
 	return [Vector4(mid.x, mid.y, mid.z, r), ax, h, oval]
+
+## The way out of the plane that lies best through a ring of points round `mid`, near `ax`: the lids lie on the eye's rim as built. The eye's own aim is not that way on a head
+## that swells fast behind the eye (a sergeant major's rim stands 5 % of the eye's radius over the aim's plane there, and the eye came through the shut lid).
+static func _across(ring: PackedVector3Array, mid: Vector3, ax: Vector3) -> Vector3:
+	var up := (Vector3.UP - ax * ax.y).normalized(); var fw := up.cross(ax); var s := Vector3.ZERO; var z := Vector2.ZERO
+	for p in ring: var d := p - mid; var x := d.dot(fw); var y := d.dot(up); s += Vector3(x * x, x * y, y * y); z += Vector2(x, y) * d.dot(ax)
+	var det := s.x * s.z - s.y * s.y
+	return ax if absf(det) < 1e-18 else (ax - fw * ((z.x * s.z - z.y * s.y) / det) - up * ((z.y * s.x - z.x * s.y) / det)).normalized()
+
+## The clear dome's values on an eye's material (the key frame stage draws its fish with them too: tools/keyframe_stage.gd).
+static func dome_uniforms(sm: ShaderMaterial, dm: Dictionary) -> void:
+	var h := float(dm.rise); sm.set_shader_parameter("eye_dome", Vector3(h, 2.0 * h / (1.0 + h * h), 0.5 * float(dm.rim_uv))); sm.set_shader_parameter("eye_catch", Vector2(dm.catch[0], dm.catch[1]))
+	if dm.has("socket_rgb"): sm.set_shader_parameter("eye_socket", Vector4(dm.socket_rgb[0], dm.socket_rgb[1], dm.socket_rgb[2], dm.iris_share))
 
 ## The clear dome over the iris (maker cage/eye.py dome_mesh, extras eye.dome): {} for an export whose eye map carries its own painted highlight.
 static func _dome(src: Material) -> Dictionary:
@@ -262,6 +292,32 @@ static func _dome_frame(src: Material, v: PackedVector3Array, n: PackedVector3Ar
 		var ax := Vector3(a.x, a.y, absf(a.z) * (1.0 if v[k].z > 0.0 else -1.0)); var up := (Vector3.UP - ax * ax.y).normalized(); var fw := up.cross(ax)
 		if fw.x < 0.0: fw = -fw
 		n[k] = ax; t[4 * k] = fw.x; t[4 * k + 1] = fw.y; t[4 * k + 2] = fw.z; t[4 * k + 3] = signf(ax.cross(fw).dot(up))
+
+## A mood at the mouth (acting.gd CORNER): its corners rise or sink and the rest of its line bends with them. Every point goes by WHERE it lies, never by its bone, so the two lips,
+## the gum and the teeth between them move as one and a shut mouth stays shut. (On the corner bone's own weights the lower lip went further than the upper: a mouth drawn down gaped at its ends, 24 Dec.)
+const MOUTH_MOOD := 0.18      # DEFAULT: how far the corners go at the strongest, a share of the mouth's length (a clownfish's: 0.9 % of its body)
+const MOUTH_BEHIND := 0.8     # DEFAULT: behind the corner it runs out over this share of the mouth's length ...
+const MOUTH_BESIDE := 0.6     # DEFAULT: ... and above and below it over this one
+const EYE_KEEPS := Vector2(1.15, 1.9)     # DEFAULT: the skin out to x radii of the eye keeps still, from y on it follows the mouth
+## Where the mouth's corner lies (x, y, the school's frame): the middle of the skin that the corner's bone holds alone. ZERO = no such bone.
+static func mouth_corner(gs: Array, bl: float) -> Vector2:
+	var s := Vector2.ZERO; var n := 0
+	for g in gs:
+		if g.c1.size() < 4 * g.v.size(): continue
+		for k in g.v.size(): if g.c1[4 * k] >= 230: s += Vector2(0.5 - g.v[k].x / bl, g.v[k].y / bl); n += 1
+	return s / n if n > 0 else Vector2.ZERO
+## The eye seen from the side: its middle (x, y, the school's frame) and its radius.
+static func eye_disc(g: Dictionary, bl: float) -> Vector3:
+	var a := Vector2(INF, INF); var b := -a
+	for p in g.v: var q := Vector2(0.5 - p.x / bl, p.y / bl); a = a.min(q); b = b.max(q)
+	return Vector3(0.5 * (a.x + b.x), 0.5 * (a.y + b.y), 0.25 * (b.x - a.x + b.y - a.y)) if a.x < b.x else Vector3.ZERO
+## A point's share of the corners' way, in the last byte beside the head's bones. The skin round the eye stays with the eye: a snapper's warning had drawn it off the rim (24 Dec).
+static func mouth_weights(v: PackedVector3Array, c1: PackedByteArray, at: Vector2, eye := Vector3.ZERO) -> void:
+	var l := 0.5 - at.x
+	for k in v.size():
+		var u := (0.5 - v[k].x) / l; var h := minf(absf(v[k].y - at.y) / (MOUTH_BESIDE * l), 1.0); var w := clampf(u, 0.0, 1.0); w = w * w if u < 1.0 else 1.0 - smoothstep(1.0, 1.0 + MOUTH_BEHIND, u)
+		if eye.z > 0.0: w *= smoothstep(EYE_KEEPS.x, EYE_KEEPS.y, Vector2(v[k].x - eye.x, v[k].y - eye.y).length() / eye.z)
+		c1[4 * k + 3] = roundi(255.0 * w * (1.0 - h * h) * (1.0 - h * h))
 
 ## The head's bones on the vertices (fish/head_motion.gd): the skin's weights on jaw, throat bar, maxilla, premaxilla | lip membrane, gill cover,
 ## its lower fan, a byte each.
@@ -348,7 +404,7 @@ static func who_uniforms(sm: ShaderMaterial, src: Material) -> void:
 static func flesh_uniforms(sm: ShaderMaterial, src: Material, near: bool) -> void:
 	sm.set_shader_parameter("fin_flesh", 1.0)
 	if not near: return
-	for k in ["relief_fill", "mucus"]: sm.set_shader_parameter(k, _NEAR[k])
+	for k in ["relief_fill", "mucus", "cl_shadow"]: sm.set_shader_parameter(k, _NEAR[k])
 	if src is StandardMaterial3D and src.roughness_texture: sm.set_shader_parameter("ao_tex", mipped(src.roughness_texture)); sm.set_shader_parameter("use_ao_tex", _NEAR.use_ao_tex)
 
 ## ... and what the body's own material says of the light (its coat may be another kind than the fins': a silver side, yellow fins). What belongs to the mirror only
@@ -358,6 +414,38 @@ static func flesh_like(fins: ShaderMaterial, body: ShaderMaterial) -> void:
 	fins.set_shader_parameter("flesh_body", Vector4(of.call("cl_veil_bounce", 0.0), of.call("cs_back_dark", 0.0), of.call("far_only", 0.0), of.call("cl_env_tir", 0.0)))
 	fins.set_shader_parameter("flesh_spec", of.call("cl_spec_own", 0.5))
 	for k in ["cs_flash", "cs_flash_cos", "glint_cap", "mirror_lobe", "mirror_lobe_small"]: fins.set_shader_parameter(k, body.get_shader_parameter(k))
+
+## What lies behind a side fin (creature_school.gdshader fin_shows): the near body's coat, how it lies on its map as seen from the side round the fin, its own plane and its outline there.
+## `v`, `uv` = the body's surface; the fin's hinge comes from the fins' own fan_uniforms. (Read-back of the fit, 24 Dec: 95 % of the skin there within 1 % of the map's width, 2 % of its height.)
+const FIN_SHOWS := 1.6
+const _FLANK := Vector2(-0.42, 0.06)      # from how far behind the hinge to how far ahead of it (body lengths)
+static func flank_uniforms(fins: ShaderMaterial, body: ShaderMaterial, v: PackedVector3Array, uv: PackedVector2Array) -> void:
+	var pv = fins.get_shader_parameter("fan_pv"); var tex = body.get_shader_parameter("albedo_tex"); if pv == null or tex == null: return
+	var hinge: Vector3 = 0.5 * (pv[0] + pv[1]); var x0 := hinge.x + _FLANK.x; var x1 := hinge.x + _FLANK.y; var rim := PackedVector2Array(); rim.resize(9); rim.fill(Vector2(INF, -INF))
+	var fit := [Vector4.ZERO, Vector4.ZERO]; var n := 0.0; var deep := PackedFloat32Array()
+	for k in v.size():
+		var p := v[k]; if p.x < x0 or p.x > x1: continue
+		var i := roundi((p.x - x0) / (x1 - x0) * 8.0); rim[i] = Vector2(minf(rim[i].x, p.y), maxf(rim[i].y, p.y))
+		if absf(p.y - hinge.y) > 0.08 or absf(p.z) < 0.02: continue
+		n += 1.0; deep.append(absf(p.z)); var at := Vector2(uv[k].x, uv[k].y - (0.5 if p.z > 0.0 else 0.0))
+		for a in 2: fit[a] += Vector4(p[a], at[a], p[a] * p[a], p[a] * at[a])
+	if n < 50.0: return
+	var map := Vector4.ZERO
+	for a in 2: var s: Vector4 = fit[a]; map[2 * a] = (s.w - s.x * s.y / n) / (s.z - s.x * s.x / n); map[2 * a + 1] = (s.y - map[2 * a] * s.x) / n
+	deep.sort(); fins.set_shader_parameter("under_tex", tex); fins.set_shader_parameter("under_map", map); fins.set_shader_parameter("under_at", Vector3(deep[deep.size() / 2], x0, x1)); fins.set_shader_parameter("under_rim", rim); fins.set_shader_parameter("fin_shows", FIN_SHOWS)
+
+## The same for a posed fish in a still (tools/keyframe_stage.gd: its body is bent and turned, and its camera stands still): the place on the body's map that the eye sees behind each point
+## of its fins, for ARRAY_TEX_UV2; (-1, -1) where nothing of the body lies within `reach` behind it. `eye` in the meshes' own frame. The fins' material takes under_seen 1, under_tex = the body's
+## albedo_tex, fin_shows = FIN_SHOWS.
+static func flank_seen(v: PackedVector3Array, uv: PackedVector2Array, idx: PackedInt32Array, fin_v: PackedVector3Array, eye: Vector3, reach: float) -> PackedVector2Array:
+	var faces := PackedVector3Array(); faces.resize(idx.size())
+	var big := 100.0 / reach; for k in idx.size(): faces[k] = v[idx[k]] * big      # (the engine takes a face this small for none at all: its test has a fixed 1e-5)
+	var skin := TriangleMesh.new(); var out := PackedVector2Array(); out.resize(fin_v.size()); out.fill(Vector2(-1, -1)); if not skin.create_from_faces(faces): return out
+	for k in fin_v.size():
+		var d := (fin_v[k] - eye).normalized(); var hit := skin.intersect_segment(fin_v[k] * big - d * 2.0, fin_v[k] * big + d * 100.0); if hit.is_empty(): continue
+		var f: int = 3 * int(hit.face_index); var w := Geometry3D.get_triangle_barycentric_coords(hit.position, faces[f], faces[f + 1], faces[f + 2])
+		out[k] = w.x * uv[idx[f]] + w.y * uv[idx[f + 1]] + w.z * uv[idx[f + 2]]
+	return out
 
 ## The side fins' hinges for the shader (maker swim_clip.fan_strokes: the left fin's, body lengths; the right one is its mirror).
 static func fan_uniforms(sm: ShaderMaterial, st: Dictionary) -> void:
@@ -552,8 +640,7 @@ static func _material(src: Material, swim: Dictionary, look: Dictionary, dir := 
 	if sty == "nemo" and mname == "body_near": for k in _NEAR: sm.set_shader_parameter(k, _NEAR[k])
 	var dm := _dome(src) if mname == "eye" else {}
 	if not dm.is_empty() and not swim.is_empty():      # (not on a fish drawn as its own skinned mesh: its eye keeps its facings, and the lamps' highlight)
-		var h := float(dm.rise); sm.set_shader_parameter("eye_dome", Vector3(h, 2.0 * h / (1.0 + h * h), 0.5 * float(dm.rim_uv))); sm.set_shader_parameter("eye_catch", Vector2(dm.catch[0], dm.catch[1]))
-		if dm.has("socket_rgb"): sm.set_shader_parameter("eye_socket", Vector4(dm.socket_rgb[0], dm.socket_rgb[1], dm.socket_rgb[2], dm.iris_share))
+		dome_uniforms(sm, dm)
 	# three envelope tables at env_u (wave.envelopes_by_speed, r2); an older export has one table, used at every speed
 	var w: Dictionary = swim.get("wave", {})
 	var sets: Array = []

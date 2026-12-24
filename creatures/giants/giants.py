@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""giants.py 0.1.3: the sea's big swimmers for the game: a humpback whale and a giant manta ray, light versions for 8 m and further.
+"""giants.py 0.1.5: the sea's big swimmers for the game: a humpback whale and a giant manta ray, light versions for 8 m and further.
 Each animal is one set of closed surfaces over (u, v) charts, so every detail level is the same shape read at a coarser step (no decimation, no pops), and the
 colour and fine relief (throat pleats, knobs, gills, spots) are read from the same formulas into two textures.
 usage: giants.py OUT [species ...]   -> OUT/<species>/{giant,giant_LOD1,giant_LOD2}.glb (colour, relief and collision hulls inside the finest)
@@ -13,7 +13,7 @@ from scipy.interpolate import PchipInterpolator as Pc
 from scipy.spatial import ConvexHull
 A = np.array
 SPECIES = {"humpback": {"length": 14.0, "lod": [(132, 56, 26, 10), (62, 26, 12, 6), (26, 12, 6, 4)]},
-           "manta": {"length": 3.0, "span": 6.6, "lod": [(97, 33, 14, 8), (49, 17, 8, 6), (25, 9, 5, 4)]}}
+           "manta": {"length": 3.0, "span": 6.6, "lod": [(113, 39, 22, 14), (49, 17, 8, 6), (25, 9, 5, 4)]}}
 
 def lin(h):
     c = A([int(h[i:i + 2], 16) / 255 for i in (1, 3, 5)]); return np.where(c <= .04045, c / 12.92, ((c + .055) / 1.055) ** 2.4)
@@ -22,6 +22,9 @@ def gsm(h, w, f, seed):      # smooth noise in 0..1 by summed sines (seamless in
     r = np.random.default_rng(seed); u, v = np.meshgrid(np.linspace(0, 1, w), np.linspace(0, 1, h, endpoint=False)); o = 0
     for _ in range(24): o = o + np.sin(2 * np.pi * (u * r.normal() * f + v * r.integers(-int(f), int(f) + 1)) + r.uniform(0, 6.3))
     return .5 + .5 * o / 5.0
+
+def even(X, Y, f, seed):      # soft round patches, f in a body length, as large across the wing as along it (gsm is stretched with the chart: on the ray's wide belly it drew streaks)
+    r = np.random.default_rng(seed); an = r.uniform(0, 6.283, 28); k = f * r.uniform(.6, 1.3, 28); ph = r.uniform(0, 6.283, 28); return sum(np.sin(6.283 * k[i] * (X * np.cos(an[i]) + Y * np.sin(an[i])) + ph[i]) for i in range(28)) / 3.75
 
 # ---- humpback: body chart (t along, a round), four blades
 XS = [0, .012, .05, .12, .20, .30, .42, .55, .68, .80, .90, .95, .98, 1.]      # the tail stock ends flat and thin inside the flukes, never as a stub on top of them
@@ -57,9 +60,9 @@ def mt_colour(h, w):
     """left half of the texture = upper side, right half = belly; returns colour and the two position maps"""
     C = np.zeros((h, w, 3)); w2 = w // 2; s, c = np.meshgrid((np.arange(w2) + .5) / w2 * 2 - 1, (np.arange(h) + .5) / h); dark, pale, grey = lin('#1d2740'), lin('#e9eef0'), lin('#6e7f92'); Pm = []; n = lambda f, sd: gsm(h, w2, f, sd) * 2 - 1
     P, a, q, _, _ = mt_sheet(s, c, False); X, Y = P[..., 0], P[..., 1]; rib = .5 + .5 * np.cos(180 * np.arctan2(Y, X + .9)); cu = dark * (1 + .35 * (rib * ss(a, .2, .6))[..., None]) * (1 + .30 * n(9, 11)[..., None] + .15 * n(26, 12)[..., None]); sh = np.exp(-(((X - .20) / .10) ** 2 + ((np.abs(Y) - .24 - .4 * (X - .2)) / .09) ** 2) ** 1.5); sh = (ss(sh + (.20 * n(9, 13) + .05 * n(30, 14)) * ss(sh, .05, .4), .30, .72) * .62)[..., None]; C[:, :w2] = cu * (1 - sh) + pale * sh; Pm.append(P)
-    P, a, q, cav, fr = mt_sheet(s, c, True); X, Y = P[..., 0], P[..., 1]; e = np.maximum(ss(a, .50, 1.02), .95 * ss(q, .80, .98) * ss(a, .12, .3))[..., None]; cd = pale * (1 - .80 * e) + grey * .55 * .80 * e
-    for i in range(5): gx = .205 - .058 * i; yy = np.abs(Y); k = (np.exp(-((X - gx - .9 * (yy - .13) ** 2 * 4 + .012) / .0085) ** 2) * ss(yy, .050, .075) * (1 - ss(yy, .185 - .012 * i, .210 - .012 * i)))[..., None]; cd = cd * (1 - .92 * k) + lin('#28344e') * .92 * k      # the gills begin right behind the mouth
-    sm = np.clip(.42 * ss(n(7, 15) + .4 * n(18, 16), -.5, 1.5) * ss(a, .10, .5) + .12 * ss(n(22, 17), -.4, 1.4) + .35 * np.exp(-(fr / .05) ** 2) * ss(a, .13, .2), 0, .75)[..., None]; cd = cd * (1 - sm) + grey * .8 * sm; fk = (.16 * ss(n(30, 18) + .4 * n(8, 19), .1, 1.3) * (1 - ss(a, .55, .8)))[..., None]; cd = cd * (1 - fk) + lin('#5a6b80') * fk; k = .97 * ss(cav, .25, .8)[..., None]; cd = cd * (1 - k) + lin('#161a28') * k      # smoky edges, freckles, the dark of the open mouth
+    P, a, q, cav, fr = mt_sheet(s, c, True); X, Y = P[..., 0], P[..., 1]; e = np.maximum(ss(a, .16, .86) ** .9, .95 * ss(q, .66, .98) * ss(a, .10, .3))[..., None]; pale = lin('#b8c0be'); cd = pale * (1 - .88 * e) + lin('#46597a') * .88 * e      # a cool pale belly that darkens softly to its edges: near white it was a flat paper shape against bright water
+    for i in range(5): gx = .205 - .058 * i; yy = np.abs(Y); k = (np.exp(-((X - gx - .9 * (yy - .13) ** 2 * 4 + .012) / .0095) ** 2) * ss(yy, .050, .075) * (1 - ss(yy, .185 - .012 * i, .210 - .012 * i)))[..., None]; lip = (np.exp(-((X - gx - .9 * (yy - .13) ** 2 * 4 - .010) / .012) ** 2) * ss(yy, .050, .085) * (1 - ss(yy, .180 - .012 * i, .205 - .012 * i)))[..., None]; cd = cd * (1 + .22 * lip); cd = cd * (1 - .8 * k) + lin('#39445a') * .8 * k      # the gills begin right behind the mouth; the flap before each slit stands up and catches light
+    sm = np.clip(.05 * ss(even(X, Y, 3., 15) + .4 * even(X, Y, 9., 16), -.8, 1.6) * ss(a, .10, .5) + .35 * np.exp(-(fr / .05) ** 2) * ss(a, .13, .2), 0, .75)[..., None]; cd = cd * (1 - sm) + grey * .45 * sm; fk = (.20 * ss(even(X, Y, 24., 18) + .45 * even(X, Y, 5., 19), .75, 1.6) * (1 - ss(a, .60, .9)))[..., None]; cd = cd * (1 - fk) + lin('#5a6b80') * fk; k = (.95 * ss(cav, .05, 1.) ** 1.9)[..., None]; cd = cd * (1 - k) + (lin('#5b5f72') * (1 - k) + lin('#1d2333') * k) * k; b_ = (.30 * np.exp(-((fr - .068) / .012) ** 2) * (1 - ss(a, .10, .15)))[..., None]; cd = cd * (1 - b_) + pale * b_      # smoky edges, freckles, the dark of the open mouth
     r = np.random.default_rng(5)
     for _ in range(26): x, y = r.normal(-.12, .11), r.normal(0, .13); rr = r.uniform(.006, .020); k = ss(-(np.hypot((X - x) * 1.2, Y - y) / rr), -1.15, -.8)[..., None]; cd = cd * (1 - .8 * k) + lin('#46546c') * .8 * k
     C[:, w2:] = cd; Pm.append(P); return np.clip(C, 0, 1), Pm
@@ -86,7 +89,7 @@ def glb(path, name, V, F, U, C, N, extras, pics=()):
     if len(pics) > 1: mat['normalTexture'] = dict(index=1)
     off = np.cumsum([0] + [len(b) for b in B]); n = len(V)
     acc = [dict(bufferView=0, componentType=5126, count=n, type='VEC3'), dict(bufferView=1, componentType=5126, count=n, type='VEC3', min=V.min(0).astype(float).tolist(), max=V.max(0).astype(float).tolist()), dict(bufferView=2, componentType=5126, count=n, type='VEC2'), dict(bufferView=3, componentType=5123, normalized=True, count=n, type='VEC4'), dict(bufferView=4, componentType=5125, count=int(F.size), type='SCALAR')]
-    J = dict(asset=dict(version='2.0', generator='giants.py 0.1.3'), scene=0, scenes=[dict(nodes=[0], extras=extras)], nodes=[dict(mesh=0, name=name, extras=extras)], meshes=[dict(name=name, primitives=[dict(attributes=dict(NORMAL=0, POSITION=1, TEXCOORD_0=2, COLOR_0=3), indices=4, material=0)])], materials=[mat],
+    J = dict(asset=dict(version='2.0', generator='giants.py 0.1.5'), scene=0, scenes=[dict(nodes=[0], extras=extras)], nodes=[dict(mesh=0, name=name, extras=extras)], meshes=[dict(name=name, primitives=[dict(attributes=dict(NORMAL=0, POSITION=1, TEXCOORD_0=2, COLOR_0=3), indices=4, material=0)])], materials=[mat],
              accessors=acc, bufferViews=[dict(buffer=0, byteOffset=int(off[i]), byteLength=len(b), **(dict(target=34963 if i == 4 else 34962) if i < nb else {})) for i, b in enumerate(B)], buffers=[dict(byteLength=int(off[-1]))])
     if pics: J['images'] = [dict(name=os.path.basename(p)[:-4], mimeType='image/png', bufferView=nb + i) for i, p in enumerate(pics)]; J['textures'] = [dict(source=i) for i in range(len(pics))]
     j = json.dumps(J, separators=(',', ':')).encode(); j += b' ' * (-len(j) % 4); b = b''.join(B); b += b'\0' * (-len(b) % 4)
@@ -122,16 +125,16 @@ def humpback(out, sp):
     return save(out, 'humpback', sp, lods, hs, ['albedo.png', 'normal.png'])
 
 def manta(out, sp):
-    H, W = 1024, 2048; C, (Pu, Pd) = mt_colour(H, W); os.makedirs(out, exist_ok=True); L = sp['length']; hw = sp['span'] / 2 / L; C[-24:, :] = lin('#1d2740') * .9 + (lin('#e9eef0') * .62 - lin('#1d2740') * .9) * np.linspace(0, 1, W)[None, :, None]; png(out + '/albedo.png', C, True); lods = []; ylast = (H - 12) / H; cm = 1 - 30 / H
+    H, W = 1024, 2048; C, (Pu, Pd) = mt_colour(H, W); os.makedirs(out, exist_ok=True); L = sp['length']; hw = sp['span'] / 2 / L; C[-24:, :] = lin('#1d2740') * .9 + (lin('#aeaea2') * .85 - lin('#1d2740') * .9) * np.linspace(0, 1, W)[None, :, None]; png(out + '/albedo.png', C, True); lods = []; ylast = (H - 12) / H; cm = 1 - 30 / H
     for l, (n, m, bn, bm) in enumerate(sp['lod']):
         M = Mesh(); s = np.linspace(-1, 1, n); s = np.sign(s) * np.abs(s) ** .9; c = np.linspace(0, 1, m); S_, K_ = np.meshgrid(s, c, indexing='ij')
         for low in (False, True): P, aa = mt_sheet(S_, K_, low)[:2]; P = P * A([1, hw, 1]); f = grid(n, m, False); cc = np.stack([aa, 0 * aa, 0 * aa + 1, 0 * aa + 1], -1).reshape(-1, 4); M.add(P.reshape(-1, 3), f if not low else f[:, ::-1], np.stack([(S_ * .496 + .5) * .5 + (.5 if low else 0), np.clip(K_, .002, 1) * cm], -1).reshape(-1, 2), cc)
         def tube(P, R, k, flat=1.):
             T_ = np.gradient(P, axis=0); T_ /= np.linalg.norm(T_, axis=1)[:, None]; u = np.cross(T_, [0, 0, 1.]); u /= np.linalg.norm(u, axis=1)[:, None]; v = np.cross(u, T_); an = np.linspace(0, 2 * np.pi, k + 1); V = P[:, None] + u[:, None] * (np.cos(an)[None] * R[:, None])[..., None] + v[:, None] * (np.sin(an)[None] * R[:, None] * flat)[..., None]; return V.reshape(-1, 3), grid(len(P), k + 1, False)
         for sg in (-1, 1):      # horns: rolled paddles that grow out of the head, dark outside, pale inside at the root (colour strip at the foot of the texture)
-            k = max(bm, 6); t = np.linspace(0, 1, bn) ** .9; P = np.stack([.275 + .260 * t - .03 * t ** 2, sg * (.158 + .024 * np.sin(t * 2.6) - .045 * t ** 2), .012 - .062 * np.sin(t * 1.9)], -1); V, f = tube(P, (.040 * (1 - .30 * t) + .012 * np.exp(-(t / .2) ** 2)) * np.sqrt(np.clip(1.004 - t ** 7, 0, 1)), k, .42)
-            an = np.tile(np.linspace(0, 2 * np.pi, k + 1), bn); pl = ss(-np.sin(an) - .45 * np.cos(an) * sg, -.1, .7) * (1 - ss(np.repeat(t, k + 1), .30, .85)); M.add(V, f, np.stack([.03 + .94 * pl, np.full(len(V), ylast)], -1), A([0, 0, 0, 1.]))
-        t = np.linspace(0, 1, bn * 2) ** 1.3; V, f = tube(np.stack([-.20 - 1.10 * t, 0 * t, .016 + 0 * t], -1), .0165 * np.sqrt(np.clip(t / .13, 0, 1)) * (1 - .55 * ss(t, .12, .30)) * (1 - .86 * ss(t, .3, 1.)) + .0008, max(bm // 2, 3));      # the tail rises out of the back as a ridge
+            k = max(bm, 6); t = np.linspace(0, 1, bn) ** .9; P = np.stack([.275 + .260 * t - .03 * t ** 2, sg * (.158 + .024 * np.sin(t * 2.6) - .045 * t ** 2), .012 - .062 * np.sin(t * 1.9)], -1); V, f = tube(P, (.040 * (1 - .30 * t) + .012 * np.exp(-(t / .2) ** 2)) * np.sqrt(np.clip(1.004 - t ** 7, 0, 1)) * np.sqrt(np.clip(.02 + t / .16, 0, 1)), k, .42)      # (its root closes inside the head: an open end showed as a cut)
+            an = np.tile(np.linspace(0, 2 * np.pi, k + 1), bn); pl = ss(-np.sin(an) - .45 * np.cos(an) * sg, -.75, .55) * (1 - .6 * ss(np.repeat(t, k + 1), .45, 1.)); M.add(V, f, np.stack([.03 + .94 * pl, np.full(len(V), ylast)], -1), A([0, 0, 0, 1.]))
+        t = np.linspace(0, 1, bn * 2) ** 1.3; V, f = tube(np.stack([-.20 - 1.08 * t, .06 * np.sin(3 * t) * t, .016 + .05 * np.sin(2.4 * t) * t], -1), .0165 * np.sqrt(np.clip(t / .13, 0, 1)) * (1 - .55 * ss(t, .12, .30)) * (1 - .86 * ss(t, .3, 1.)) + .0008, max(bm // 2, 3));      # the tail rises out of the back as a ridge
         M.add(V, f, np.tile([.03, ylast], (len(V), 1)), A([0, 0, 0, 1.]))
         for sg in (-1, 1):      # the small fins at the root of the tail
             n1, n2 = max(bn // 2, 3), max(bm, 4) | 1; p, w = np.linspace(0, 1, n1), np.linspace(-1, 1, n2); o_, a_ = A([-.85, sg * .52, 0]), A([.52, sg * .85, 0]); Q = A([-.440, sg * .036, .004]) + o_ * (.088 * p)[:, None, None] + a_ * ((.030 * np.sqrt(np.clip(1 - p ** 4, 0, 1)) * (1 - .3 * p))[:, None] * w)[..., None]

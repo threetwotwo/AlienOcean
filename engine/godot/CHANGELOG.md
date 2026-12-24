@@ -1,5 +1,80 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (24 Dec 2026, 60 fps thread): the water's haze and the sea from below carry less
+- The haze fills the whole picture and the chip could only work on 384 of its pixels at a time. Half of what the water's light needs hangs on the eye alone (the light left at its depth, the width of the sun's lobe, the open sea's
+  own light), and each pixel worked it out anew. look/water_physics.gdshaderinc parts the two now (WEye, w_glow_from, w_deep_from, w_unified_from): underwater_view and sea_under do the eye's half once, in vertex(). w_glow, w_deep_o and
+  w_unified do both halves as before, for everybody else.
+- underwater_view asked for the same light in four branches; the branches now say how far and how deep, and the light is worked out once below them.
+- The sea from below has two programs: one mirrors the mirror camera's picture, one the floor map alone (from 20 m down, at the waterline, AO_MIRROR_PLANAR=0). SeaSurface picks by SeaMirror.shown; both are built while the level loads.
+- Same picture. Instructions a pixel, registers, pixels at once (tools/m1_weight): haze 6,870 / 239 / 384, now 4,280 / 191 / 512. Sea from below 9,399 / 255 / 384 with 35 trips to memory, now 7,216 / 215 / 448 with none (its
+  mirror camera's program) and 8,130 / 247 / 384 (the map's). Not timed on the Mac yet. tests/test_sea_programs.gd; 17 eyes from 3 m over to 200 m under, old against new: at most 1 of 255 apart
+- tools/m1_weight: REPL works on the haze (a macro that stands under its use), and a missing system library is named instead of a silent fall to OpenGL.
+
+## 0.6.0-dev (24 Dec 2026, god rays thread): the light shafts' reads are plain ones (god_rays 1.1.1)
+- 1.1.0 read the light at the surface with 16 x anisotropic filtering ("a mean along the ray only"). Found while asking whether 4 or 8 x would do: the cloud's renderer (lavapipe) leaves anisotropy out in this pass, so
+  1, 4, 8 and 16 x gave the same picture to the last bit. The approved pictures were plain reads; a Mac would have drawn something nobody had seen, at up to six times the samples.
+- Now the plain read is written out: the approved picture on every machine, 1 to 3 samples a step. What made 1.1.0 stronger is the sun traced through the waves and beams that keep true water near the eye.
+
+## 0.6.0-dev (24 Dec 2026, god rays thread): stronger light shafts, by truer light (god_rays 1.1.0)
+- Gary, on the new shafts: "Yes, but stronger rays". No gain was added; three things kept real light out of them:
+  the waves' beams were estimated from the surface's curvature, which cannot cross (half the contrast of traced sunlight at 9 m): now one ray a texel goes through the drawn waves to the floor (look/god_beams.glsl step 3);
+  each look along the eye's ray took a round mean, so beams side by side melted: now a mean along the ray only (textureGrad, 16 x anisotropic, god_gather);
+  a level's "clear" near water thinned the beams too: they add no veil, so they keep true water.
+- In a place with its own light grid a gap between beams no longer goes under the grid's light (black bands beside the First Cave's beams).
+- Beside the shafts of this morning, in open water at 9 m: 2.5 x the swing toward the sun, 1.5 x from the side. tests/test_god_rays.gd G6: the traced light has mean 1 and the contrast of sunlight traced outside the game.
+- G4 finds the beam by its two edges now: it took a window round the single brightest column, which a change of the third decimal elsewhere had moved .8 m (red on main since 29ddadb9, the beam itself stood right).
+- Not measured: the time on the Mac. Added: 512 x 512 rays a frame, and each look may take up to 16 samples along its way.
+## 0.6.0-dev (24 Dec 2026, clean picture thread): the picture is enlarged by FSR 2 with SMAA (Gary's pick, 24 Dec)
+- On Retina screens the game still draws 0.42 of each side; AMD FSR 2 now enlarges it and smooths over time, SMAA takes the small steps left on fast near edges. Before: FSR 1 + Godot's TAA.
+  Corals, rock and fish clearer, about half the flicker, no woven pattern on slanted edges; ripples overhead a little softer. About +4 ms a frame on his Mac. AO_UPSCALER=fsr is the old picture.
+- adapters/godot/test_level/test_level.gd upscaler(), needs_smaa(). Films and numbers: plans/look/clean_picture_dec24/RANKED.md.
+## 0.6.0-dev (24 Dec 2026, open world thread): the Canyons and the Coral Trees, key frame round
+- Both places have their own light grid (tools/blockout/place_light*.gd/.py; now also for a level on another one's ground, and never deeper than 1 m under the lowest rock). A level's record: "deep" = how far the eye opens
+  in its shade, "own_glow" = the pigments' share on corals that wear a picture's paint, "fine" = how much earlier corals step down.
+- Animals in such a place mirrored the open sea's flat floor and counted the sand's light twice: a ray over a canyon burnt white. They take the place's own light and mirror it now (look/creature_light.gdshaderinc).
+- "shade_white", "shade_lift" in a level's light: how far the eye takes the blue out of shade and reads into it (look/reef_light.gdshaderinc, 0 = as before).
+- Canyons: the locked giant ray picture's walls (picture_walls.py) and corals (picture_corals.py); sea fans in families, one large with its young. Manta giant_v4: mouth with a lip and depth, paler belly, softer gills.
+- Coral trees: ridges in the old wood of the four giants (tree_grain.py), closed polyps on it (skin_k; the pixel program 11,733 instructions on an M1 Pro, 10,920 before). tools/blockout/place_keyframe.gd shoots a place's key frame, many lights in one run (--tries).
+
+## 0.6.0-dev (24 Dec 2026, water and light thread): no blue holes in the light net, more sun on the calm garden
+- Open sand and rock in the calm garden showed dark round blue spots. Root: a level's "net" over full strength stretched the light net's dark cells as much as its bright lines, down to a tenth of the sun. Over full
+  strength only the lines grow now (caustic_at in look/caustics.gdshaderinc); the cells keep what the waves leave there. At full strength or less (the lagoon) nothing changes. tests/test_net_cells.gd (nightly net_cells, --fault).
+- calm_garden: sun base 1.4 (was 1.32), glow 1.75 (was 2.0), sand 1.1 (was 1.35), net .15 (was .4), ev .3 (was .38): what stands near her gets more sun and the open water is calmer, both as in the approved picture.
+
+## 0.6.0-dev (24 Dec 2026, water and light thread): a fresher breeze over the calm garden
+- calm_garden: wind 12 m/s (was 8). The mirror overhead opens only where a wave tilts more than 20 degrees toward the eye; at 8 m/s that was a few thin streaks, at 12 broad pale flashes, as in the approved picture.
+  Glow 2.0 (was 2.52): the new god rays bring their own light (measured by the garden's lead). The mean colours of the picture stay (19 spots). Looked at three moments of the waves.
+
+## 0.6.0-dev (24 Dec 2026, water and light thread): no band in the water at eye height
+- In open water beside a reef whose ground falls away, the water overhead ended greener and darker than the water just under eye level began. Root: the light of the water along a line of sight was worked out
+  from how deep the line ENDS (kd in look/underwater_view.gdshader and sea_under, H in w_glow_by), so a line just under level, landing far down the slope, took the deep's blue. Now from how deep the water lies
+  within the stretch that lights it (w_glow_reach). Lines that land on the reef's own floor do not change.
+- Second half of the root: where no ground was drawn, sand was assumed at the level's own depth, though the garden's ground falls from 9 to about 21 m: a pale green strip under eye level. SeaFloorMap now reads its
+  heights back once a capture and says by direction how far the ground round the eye has fallen (`water_open`); past a drop the water goes over into the deep's. One texture read a pixel less. tests/test_eye_level.gd (nightly). tools/look_box.gd: FALLS, CAMS=rim.
+
+## 0.6.0-dev (24 Dec 2026, clean picture thread): moving sunlight stays whole under FSR 2 (a cure for the enlarger Gary may pick; nothing changes with today's FSR 1)
+- Seen on his Mac's film: with FSR 2 the sun's net on the sand broke into hard, ragged patches. Root: the sand stands still, so the motion vectors say nothing moved, and FSR 2 lays this frame's
+  ribbons over where they had been. adapters/godot/light_fresh_effect.gd + look/light_fresh.glsl compare the light each drawn pixel gets (the sun once a pixel) with the light the same place got a
+  frame ago; where it changed by more than the lens's own small shifts explain, FSR 2 is told to take the newest frame (its reactive mask). Where the light stands still it smooths as before. AO_LIGHT_FRESH=0 = off.
+- FSR 2 also darkens the outermost two drawn pixels when things move (Godot 4.7 mixes in black from outside the picture): there too it takes the newest frame.
+- tests/test_light_fresh.gd (nightly suite light_fresh): 2.5 to 1.2 of 255 off the full picture while the waves run, the rim 6 to 0.5; planted fault --fault.
+- tools/clean_film.gd 0.3.0: the world runs through the same moments with every setting and once in full, so moving light is compared too.
+
+## 0.6.0-dev (24 Dec 2026, god rays thread): light shafts that are only real sun (god_rays 1.0.0)
+- Gary: "they look like artificially put spotlights with a lot of artifacts. Ensure physically correct and performant god rays that don't try too hard to match key frames". Three roots, all gone:
+  three gains on the beams (god_wide 3, god_back 1.5 = about 35 x what water sends sideways, god_deep), cones placed by hand in caves (opening_shafts, "shafts" in a level's record: no longer read) and a march
+  that asked a net finer than its steps at random places (grain, combs).
+- Now a shaft is the difference between the even sun the water's glow assumes and the real one: gathered by the drawn sea's own waves (look/god_beams.glsl, one picture a frame, its mips are the true averages),
+  cut by rock and by what moves, each seen along the beam (adapters/godot/rock_shade.gd, mover_shade.gd). It has no brightness of its own: strong toward the sun, faint from the side. A hole in a roof makes its beam by itself.
+- "haze" of a level stays an ART GAIN of its own (GOD_HAZE_SR), the same light as before. "places" and "waves" of a level's sun still move the beams too.
+- tests/test_god_rays.gd G1 to G5 (nightly suite god_rays; the old shafts fail four of them); test_sun_map U2 is green again. Lever "god" 0/1 in water_levers, camera "rays" in look_box. tools/god_rays_check is gone with the march it checked.
+- Not measured: the time on the Mac. Counted, a ray takes 24 x (4 gathers + 1 to 3 looks) where it took 20 to 24 x (8 to 12 looks). RockShade draws the still world once more, 1024 px, when the eye has gone 10 m.
+
+## 0.6.0-dev (24 Dec 2026, water and light thread): the film camera's lens comes last, the sea overhead with it
+- Two judges found the key picture's background cut out with a knife. Root: the lens sat in look/underwater_view.gdshader, before the sea overhead is drawn, so every outline against the far sea stayed hard
+  and the ripples stayed sharp. Now one pass over the finished light (adapters/godot/film_lens_effect.gd, look/film_lens_post.glsl), before the film and the anti-aliasing. The underwater view is lighter by the old lens.
+- Off in play (LENS_MM 0): the pass does not run and swimming stays sharp. tests/test_lens.gd: picture's edge, outline against the sea, closed lens. The girl thread found the fault.
+
 ## 0.6.0-dev (24 Dec 2026, animals' stories thread): far groups of fish in two real places
 - sandboxes/coral_trees: 160 snappers round the gate of the Sisters, seen from where she comes in, and 270 more in two bands that cross before her on the way to the Long Wall (written by tools/blockout/coral_trees_level.py). The hole of light with the stump and the glide out stay empty, for rest.
 - world_dress/calm_garden_far_life.json: three groups for the calm garden, drawn by tools/keyframe_stage.gd with FAR_LIFE=file (CAMS=...+nofar = without them). The key picture stays as it was.

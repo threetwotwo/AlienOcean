@@ -1415,8 +1415,9 @@ def test_eye_shells_close_any_socket_and_stay_light():
 def test_no_rim_step_is_wide_enough_to_flatten_the_eye(tmp_path):
     """no step between two rim vertices round the record's eye circle is wider than cage.eye.RIM_STEP_MAX, so no straight skin
     edge cuts into the eye's round outline (EY3_rim_flat_R); with the steps free again (held in the loft's plane only, as up to
-    0.6.x) an eye far forward on a head that turns away gets its long edge back."""
-    from creature_maker.cage import eye as CE
+    0.6.x) an eye far forward on a head that turns away gets its long edge back. Shown with the mouth's loops straight past the eye
+    (cage.mouth.RING_TURN 99 = no bound): since they go round it, this eye's rim is even with free steps too."""
+    from creature_maker.cage import eye as CE, mouth as CM
     from creature_maker.cage.eye import shells
     from creature_maker import checks
     D = json.load(open(REC)); E = D['record']['skeleton']['eye']; E['u'] *= 0.72; E['R'] *= 0.6; E['orbitR'] *= 0.6       # a smaller eye, moved toward the snout
@@ -1424,10 +1425,11 @@ def test_no_rim_step_is_wide_enough_to_flatten_the_eye(tmp_path):
         C, V, rec, form, B = _cage(D, tmp_path, tag)
         Ce = dict(eyes=[dict(e, c=e['c'].tolist(), n=e['n'].tolist()) for e in shells(B, V)], openings=dict(eye_rings=B.eye['rings']))
         return checks.eye_seat_checks(Ce, V)
-    R = flat('even'); assert R['EY3_pass'] and max(R['EY3_rim_flat_R']) <= checks.EY3_FLAT_MAX, R
-    keep = CE.RIM_STEP_MAX; CE.RIM_STEP_MAX = 360.0
-    try: R0 = flat('free')
-    finally: CE.RIM_STEP_MAX = keep
+    R = flat('round'); assert R['EY3_pass'] and max(R['EY3_rim_flat_R']) <= checks.EY3_FLAT_MAX, R
+    keep = CE.RIM_STEP_MAX, CM.RING_TURN; CM.RING_TURN = 99.0
+    try: R = flat('even'); CE.RIM_STEP_MAX = 360.0; R0 = flat('free')
+    finally: CE.RIM_STEP_MAX, CM.RING_TURN = keep
+    assert R['EY3_pass'] and max(R['EY3_rim_flat_R']) <= checks.EY3_FLAT_MAX, R
     assert not R0['EY3_pass'] and max(R0['EY3_rim_flat_R']) > checks.EY3_FLAT_MAX > max(R['EY3_rim_flat_R']) + 0.01, (R, R0)
 
 
@@ -2482,6 +2484,35 @@ def test_a_fin_wears_its_rims_and_the_coats_band(tmp_path):
     edge, mid, foot = tail(False, False); assert edge[0] > 100 and foot[0] > 1.3 * foot[2], (edge, mid, foot)
 
 
+def test_a_green_skin_is_no_green_lamp():
+    """a strong pigment goes toward the purest colour a skin of its hue can have (Pointer 1980), not toward the screen's: a wrasse's green flank came out as a neon lime (L* 88 is the
+    screen's green, 65 to 70 the greenest leaf). The warm hues, where the two agree, stay as they were."""
+    from creature_maker.ao_style import cusp, develop, lab, lab_rgb, PROFILES
+    O = PROFILES['nemo']['own']; dev = lambda L: lab(develop(lab_rgb(L), O['dark'], O['sat'], O['L_max'], None, O['vivid'], O['vivid_c'], None, O['cast']))
+    assert all(60 < cusp(h)[0] < 72 and cusp(h)[1] > 60 for h in (135, 145)) and cusp(200)[0] < 60 and cusp(245)[0] < 60
+    assert abs(cusp(80)[0] - 79) < 1.5 and abs(cusp(55)[0] - 63) < 3 and abs(cusp(100)[0] - 94) < 1.5
+    green = dev([54, -30, 30]); assert 55 < green[0] < 70 and 45 < np.hypot(*green[1:]) < 85, green      # rich, and still a skin
+    h = np.arange(0, 360, 1.0); assert np.abs(np.diff([cusp(v)[0] for v in h])).max() < 6                # (no step from hue to hue)
+
+
+def test_a_tails_lobes_wear_their_own_bands(tmp_path):
+    """bands along the outermost ray (paint.fins.<fin>.lead) run down both lobes of a tail, side by side from its front edge inward, and leave the middle alone (moon wrasse:
+    a blue edge, then red, round the yellow moon). Planted: the same tail without them is one colour across."""
+    from creature_maker.record import adapt
+    from creature_maker.fins import build_fins
+    from creature_maker.form import Form
+    from PIL import Image
+
+    def tail(lead):
+        raw = json.load(open(REC)); raw['record']['paint'].setdefault('fins', {})['caudal'] = dict(lab=[85, -10, 75], translucent=False, **(dict(lead=[dict(w=0.012, lab=[45, 0, -50]), dict(w=0.03, lab=[45, 55, 30])]) if lead else {})); raw['record']['paint']['marks'] = []
+        p = str(tmp_path / 'r.json'); json.dump(raw, open(p, 'w')); rec = adapt(p); form = Form(rec); f = build_fins(form, rec, str(tmp_path), tris_left=0)['caudal']
+        A = np.asarray(Image.open(tmp_path / 'fin_base.png').convert('RGB'), float)[::-1]; uv = np.asarray(f['UV'], float); (u0, v0), (u1, v1) = uv.min(0), uv.max(0); n = len(A); row = A[int((v0 + 0.6 * (v1 - v0)) * n), int(u0 * n) + 2:int(u1 * n) - 2]
+        return row, lambda c: c[:, 2] > c[:, 0] + 40, lambda c: (c[:, 0] > c[:, 1] + 60) & (c[:, 0] > c[:, 2] + 30), lambda c: (c[:, 1] > c[:, 2] + 50) & (c[:, 0] < c[:, 1] + 60)
+    row, blue, red, yellow = tail(True); n = len(row); edge = max(2, n // 100); mid = row[2 * n // 5:3 * n // 5]
+    assert blue(row[:edge]).all() and blue(row[-edge:]).all() and yellow(mid).mean() > 0.95 and red(row[:n // 3]).mean() > 0.1 and red(row[-n // 3:]).mean() > 0.1
+    row, blue, red, yellow = tail(False); assert not blue(row).any() and not red(row).any() and yellow(row).mean() > 0.95
+
+
 def test_a_band_that_runs_past_the_stalk_keeps_its_height(tmp_path):
     """a traced band's rear edge, straight on the photo, is straight on the tail: no height is read off the skin where it closes inside the fin
     (a clownfish's tail band ended in a W, 23 Dec). Planted: the heights read off the closing end itself."""
@@ -2531,6 +2562,16 @@ def test_style_hue_turns_the_pigment_and_leaves_pale_skin():
     assert abs(hue(b1) - hue(b0) + 8) < 1.5 and abs(b1[0] - b0[0]) < 1.5 and np.abs(w1 - w0).max() < 1.0, (b0, b1, w0, w1)
 
 
+def test_a_silver_white_species_keeps_its_cool_white():
+    """record.style cream: the share of the style's warm white a species' pale skin takes (default 1, a snapper's belly); a sergeant major's silver flank takes less. Its strong pigments stay as they are."""
+    from creature_maker import ao_style as S
+    from creature_maker.record import adapt
+    def coat(k):
+        r = adapt(REC, dict(cream=k) if k is not None else {}); P = r['paint']; P['back'] = S.lab_rgb(np.array([80.0, -8.0, 70.0])).tolist(); P['belly'] = S.lab_rgb(np.array([82.0, -2.0, -4.0])).tolist(); S.own_colours(r, S.PROFILES['nemo']); return S.lab(P['back']), S.lab(P['belly'])
+    (b, w), (b1, w1), (b2, w2) = coat(None), coat(1.0), coat(0.2)
+    assert np.abs(w - w1).max() < 0.1 and 5.5 < w[2] < 8.0 and 0.5 < w2[2] < 2.5 and abs(w2[0] - w[0]) < 1.5 and np.abs(b2 - b).max() < 0.1, (w, w1, w2, b, b2)
+
+
 def test_a_side_fins_last_ray_leaves_its_base_backwards():
     """a paired fin's lowest ray stands LAST_STAND or more off the root row and leaves its head steeper still (fins.fan_grid): root and last ray are
     a corner, not one straight cut. No column folds. Planted: the straight last ray before."""
@@ -2569,3 +2610,14 @@ def test_a_grey_bone_on_grey_skin_is_no_plate():
     lin = lambda *L: A.lab_rgb(np.array(L, float)).tolist(); paint = dict(back=lin(45, 0, 8), flank=lin(60, 0, 2), belly=lin(72, 0, 0), fin=lin(50, 0, 5), fins={}, line=0.0, soft=0.5, silvery=True, grown=[],
         regions={'gill cover': dict(rgb=lin(64, -5, 0), soft=0.03), 'head': dict(rgb=lin(50, 5, 30), soft=0.03), 'preopercle': dict(rgb=lin(20, 0, 0), soft=0.03)})
     r = A.apply_record(dict(paint=paint, SL_mm=500.0), A.profile('nemo')); assert set(r['paint']['regions']) == {'head', 'preopercle'}
+
+
+def test_the_throat_passes_between_big_low_eyes(tmp_path, monkeypatch):
+    """a fish with a big low eye right behind its mouth: its throat runs between the eyes, clear of their sockets, tall enough for the palate to come down into it (cage/mouth.py oval). Planted: always
+    under the eyes, as it was: a sergeant major's throat was 0.6 % SL tall, the palate came through its floor at 15 degrees of gape and its mouth was held to a crack (24 Dec)."""
+    from creature_maker.cage import mouth as M
+    class F:      # a plain head: half height 0.09, half width 0.05
+        XEND = 1.0; TOP = staticmethod(lambda x: 0.09); BOT = staticmethod(lambda x: -0.09); sec = staticmethod(lambda x: (0.0, 0.09, 0.05)); z_on = staticmethod(lambda x, y: np.full(len(x), 0.055))
+    tall = lambda x: M.throat_room(F, x, -0.02, 0.12, 0.014, 0.042, 0.055 - M.SOCKET * 0.042)
+    h, w = tall(0.12); assert h > 0.02 and w <= 0.055 - M.SOCKET * 0.042 and tall(0.3)[1] == 0.48 * 0.05
+    monkeypatch.setattr(M, 'BELOW_EYES', True); assert tall(0.12)[0] < 0.003

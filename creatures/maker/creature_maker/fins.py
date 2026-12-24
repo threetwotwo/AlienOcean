@@ -89,6 +89,13 @@ def fair_edge(E, hold=()):
     return np.stack([fair(sa, E[:, k], EDGE_FAIR_TOL, EDGE_FAIR_LEN, (0, len(E) - 1) + tuple(hold)) for k in (0, 1)], -1)
 
 
+def spiny(spines, rays):
+    """is this fin held by spines, each standing to the margin with a web between (a perch's first back fin)? The two or three spines of an anal or a soft back fin lie bound
+    in its front edge: the skin there runs whole. (Given the spiny fin's saw, a web a fifth of the ray deep was cut out beside the front edge: a slit at the lobe's tip on the clownfish, 24 Dec.)"""
+    return spines >= SPINES_MANY and spines > 0.5 * rays
+
+
+LOBE_BACK, LOBE_HIGH = 0.02, 0.3      # DEFAULTS: a free edge that comes back by this share of the base from a point this share of the fin's height off the skin is a round lobe leaning over its last ray, not a hook in the trace
 SPINY_SPAN = 2.4     # DEFAULT: the margin over a spiny fin closes hollows narrower than this many gaps between spines
 MARGIN_TOL, MARGIN_LEN = 0.012, 0.1    # DEFAULTS (SL): the rear margin of a swept lobe, the tail's: held within the first, waves shorter than the second go
 
@@ -98,13 +105,15 @@ def margin(E, skin, sgn, base, rays, spines=0, hold=()):
     between, so the card stood in a few crooked peaks, off the body at the front (angelfish, 23 Dec); where a second fin begins it hooks. The rays' tips lie on
     one fair curve: over spines, the curve that rests on their tips (the web between them is spiny_edge's); over a soft fin the trace without waves shorter
     than a gap between rays; round a swept lobe or a tail the same along the outline, its tips (hold, and the point furthest from the base) kept.
-    skin: x -> the body's own edge there."""
+    skin: x -> the body's own edge there (None: a tail)."""
     from scipy.ndimage import gaussian_filter1d, grey_closing
     E = np.asarray(E, float); x0, x1 = base; run = np.maximum.accumulate(E[:, 0]); gap = (x1 - x0) / max(rays - 1, 1)
-    if E[-1, 0] > E[0, 0] and np.max(run - E[:, 0]) < 0.08 * (x1 - x0) and E[-1, 0] < x1 + 0.15 * (x1 - x0):
+    up = sgn * (E[:, 1] - skin(E[:, 0])) if skin else np.zeros(len(E)); far = int(np.argmax(E[:, 0]))      # (no skin: a tail, whose edge is followed along itself anyway)
+    lobe = not spiny(spines, rays) and E[far, 0] - E[-1, 0] > LOBE_BACK * (x1 - x0) and up[far] > LOBE_HIGH * up.max()      # (read as a height over the base it lost all that stands behind its last point: the clownfish's anal fin ended in a straight cut, 24 Dec)
+    if not lobe and E[-1, 0] > E[0, 0] and np.max(run - E[:, 0]) < 0.08 * (x1 - x0) and E[-1, 0] < x1 + 0.15 * (x1 - x0):
         k = np.r_[True, E[1:, 0] > run[:-1] + 1e-6]; k[-1] = True; P = E[k & (E[:, 0] <= E[-1, 0])]; x = np.linspace(P[0, 0], P[-1, 0], 600); h = sgn * (np.interp(x, P[:, 0], P[:, 1]) - skin(x)); d = x[1] - x[0]
         m = h
-        if spines >= SPINES_MANY and spines > 0.5 * rays: n = int(SPINY_SPAN * gap / d); m = grey_closing(np.pad(h, n), n)[n:-n]; m = np.maximum(m, h)
+        if spiny(spines, rays): n = int(SPINY_SPAN * gap / d); m = grey_closing(np.pad(h, n), n)[n:-n]; m = np.maximum(m, h)
         g = gaussian_filter1d(m, 0.5 * gap / d, mode='nearest'); u = np.minimum(x - x[0], x[-1] - x) / gap; w = np.clip(u / 0.6, 0, 1); m = m * (1 - w) + g * w; i = np.linspace(0, 599, 80).round().astype(int)
         return np.c_[x[i], skin(x[i]) + sgn * m[i]]
     sa = np.r_[0, np.cumsum(np.linalg.norm(np.diff(E, axis=0), axis=1))]
@@ -1011,7 +1020,7 @@ def _run_on(rec):
             def poly(form, o=np.asarray(o, float)):
                 x = np.clip(o[:, 0], 0.002, form.XEND - TAIL_TIP - TAIL_ROOT_DEPTH); c, a = form.sec(x)[:2]; up, lo = form.TOP(x) - c, c - form.BOT(x)
                 return np.c_[o[:, 0], c + o[:, 1] * np.where(o[:, 1] >= 0, up, lo)]
-            out.append((poly, np.asarray(rgb, float), np.asarray(dark, float), float(PB.get('lines_edge', 0) or 0)))
+            out.append((poly, np.asarray(rgb, float), np.asarray(dark, float), float(PB.get('lines_edge', 0) or 0), max(0.003, 2.5 * float(L.get('fade_SL') or 0))))
     return out
 
 
@@ -1178,7 +1187,7 @@ def build_fins(form, rec, out, tris_left=None):
         # the dip runs between two spine tips: a fin with one spine (a soft dorsal's or anal's lead spine) has none. Taken as
         # 'under every spine' it cut the record notch (22 % of the ray) into the first ray, which on a falcate soft fin is
         # the lobe's leading edge up to its tip: two prongs at the trevally's dorsal tip (export r7 fins, independent read)
-        spine = (np.floor(ph) < sp - 1) & (notch > 0)
+        spine = (np.floor(ph) < sp - 1) & (notch > 0) & spiny(sp, nr)
         edge = np.where(spine, spiny_edge(ph, notch), 1 - fray_depth(fins[fname], nr, su) * d ** 2)
         alpha = (tv < edge).astype(float)
         if key in ('pectoral', 'pelvic') and F[key].get('edge') is not None:
@@ -1210,12 +1219,24 @@ def build_fins(form, rec, out, tris_left=None):
             UV_, PV_ = np.asarray(fins[fname]['UV'], float), np.asarray(fins[fname]['V'], float); at = LinearNDInterpolator(UV_, PV_[:, :2]); at_ = NearestNDInterpolator(UV_, PV_[:, :2]); q = np.zeros(tv.shape + (2,))
             q[m] = at(su[m], tv[m]); bad = m & ~np.isfinite(q[..., 0]); q[bad] = at_(su[bad], tv[bad])
         shut = 0.0
+        lead = (rec['paint'].get('fins_lead') or {}).get(key) or []
+        if lead:                                    # bands along the outermost ray (the tail has two: each lobe's own), side by side from the fin's front edge inward, as wide at its tip as at its root
+            UV3, V3 = np.asarray(fins[fname]['UV'], float), np.asarray(fins[fname]['V'], float); at3 = NearestNDInterpolator(UV3, V3[:, :3]); lin3 = LinearNDInterpolator(UV3, V3[:, :3])
+            w3 = lin3(su[m], tv[m]); bad = ~np.isfinite(w3[:, 0]); w3[bad] = at3(su[m][bad], tv[m][bad]); col_n = np.unique(np.round(UV3[:, 0], 6)); dl = np.full(len(w3), 9.0)
+            for u_ in ((col_n[0], col_n[-1]) if key == 'caudal' else (col_n[0],)):
+                ray_ = V3[np.abs(UV3[:, 0] - u_) < 1e-5][:, :3]; ray_ = ray_[np.argsort(UV3[np.abs(UV3[:, 0] - u_) < 1e-5][:, 1])]
+                for a__, b__ in zip(ray_[:-1], ray_[1:]):
+                    e__ = b__ - a__; k__ = np.clip((w3 - a__) @ e__ / max(float(e__ @ e__), 1e-12), 0, 1); dl = np.minimum(dl, np.linalg.norm(w3 - a__ - k__[:, None] * e__, axis=1))
+            sway_ = 1 + RIM_SWAY * np.sin(tv[m] * 11 + 1) * np.sin(tv[m] * 4.3); a_ = 0.0
+            for r_ in lead:
+                b_ = a_ + r_['w'] * sway_; k_ = (np.clip((dl - a_) / 0.002 + 0.5, 0, 1) if np.any(a_) else 1.0) * np.clip((b_ - dl) / 0.002 + 0.5, 0, 1); a_ = b_
+                col[m] = col[m] * (1 - k_[:, None]) + np.array(r_['rgb']) * k_[:, None]
         if rims:                                    # rims along the free edge, measured along the rays, a little further in at some rays than at others
             e_ = q.copy(); tip_ = np.minimum(edge, 0.999); e_[m] = at_(su[m], tip_[m]); far = at(su[m], tip_[m]); ok = np.isfinite(far[:, 0]); e_[np.flatnonzero(m.ravel())[ok] // FR, np.flatnonzero(m.ravel())[ok] % FR] = far[ok]
             de = np.linalg.norm(q - e_, axis=-1); sway = 1 + RIM_SWAY * np.sin(ph * 2.4) * np.sin(ph * 0.7 + 1); a_ = np.zeros_like(tv); see_rim = np.ones_like(tv); shut = np.zeros_like(tv)
             for r_ in rims:
                 a0, a_ = a_, a_ + r_['w'] * sway; k_ = (np.clip((de - a0) / 0.002 + 0.5, 0, 1) if np.any(a0) else 1.0) * np.clip((a_ - de) / 0.002 + 0.5, 0, 1)
-                col = col * (1 - k_[..., None]) + np.array(r_['rgb']) * k_[..., None]; see_rim = see_rim * (1 - k_) + r_['alpha'] * k_; shut = shut * (1 - k_) + (r_['alpha'] >= 1) * k_
+                col = col * (1 - k_[..., None]) + np.array(r_['rgb']) * k_[..., None]; see_rim = see_rim * (1 - k_) + r_['alpha'] * k_; shut = shut * (1 - k_) + k_
             alpha = alpha * see_rim
         # soft rays are segmented: a dark joint across the ray every 1/9 of its length past its base (the tubes carry the same
         # columns, so the joints ring the ray geometry); spines are whole bone
@@ -1225,17 +1246,17 @@ def build_fins(form, rec, out, tris_left=None):
         # F3: scaled skin sheath over the base of median fins and caudal; a paired fin's fleshy base carries the body's skin too
         sheath = F[key].get('base_w', PAIR_BASE) if key in ('pectoral', 'pelvic') else SHEATH
         sh = np.clip(1 - tv / sheath, 0, 1)[..., None] ** 1.5; col = col * (1 - sh) + body_c * sh
-        for poly, rgb, rgb_edge, w_ in bands:       # a band of the body's coat runs on over the fin that stands in it (a clownfish's white bands)
-            d_ = np.full(tv.shape, 1.0); O_ = np.asarray(poly(form), float); g_ = m & (q > O_.min(0) - w_ - 0.005).all(-1) & (q < O_.max(0) + w_ + 0.005).all(-1)
+        for poly, rgb, rgb_edge, w_, soft_ in bands:       # a band of the body's coat runs on over the fin that stands in it (a clownfish's white bands)
+            d_ = np.full(tv.shape, 1.0); O_ = np.asarray(poly(form), float); g_ = m & (q > O_.min(0) - w_ - 2 * soft_).all(-1) & (q < O_.max(0) + w_ + 2 * soft_).all(-1)
             if not g_.any(): continue
-            d_[g_] = _poly_sd(O_, q[g_]); k_ = np.clip(0.5 - (d_ - w_) / 0.003, 0, 1)[..., None]; col = col * (1 - k_) + rgb_edge * k_
-            k_ = np.clip(0.5 - d_ / 0.003, 0, 1)[..., None]; col = col * (1 - k_) + rgb * k_
+            d_[g_] = _poly_sd(O_, q[g_]); k_ = np.clip(0.5 - (d_ - w_) / soft_, 0, 1)[..., None]; col = col * (1 - k_) + rgb_edge * k_
+            k_ = np.clip(0.5 - d_ / soft_, 0, 1)[..., None]; col = col * (1 - k_) + rgb * k_
             if key == 'caudal' and np.mean(k_[m & (tv < 0.12)]) > 0.5: fins[fname]['banded'] = True
         # the membrane between the rays is thin: it lets FIN_SEE of the light through, more toward the margin; rays and the scaled
         # sheath over the base are opaque
         # (round 6) only where the record says the fin is see-through, or where its colour was never measured: a measured colour is
         # the colour seen (record.py fins_see)
-        film = 1 - (LF['see_dense'] * thin if dense else (LF['see'] if LF else FIN_SEE * see_) * (0.75 + 0.25 * tv)) * (1 - shut)   # nemo: every membrane a thin film (a solid rim painted on it, black say, lets nothing through)
+        film = 1 - (LF['see_dense'] * thin if dense else (LF['see'] if LF else FIN_SEE * see_) * (0.75 + 0.25 * tv)) * (1 - shut)   # nemo: every membrane a thin film. A rim's own alpha is all of it: black lets nothing through; a clear one thinned by the film a second time fell under the game's cut (0.25): holes between its rays
         alpha = alpha * np.maximum(np.maximum(film, ray), sh[..., 0])
         fb[m, :3] = col[m]; fb[m, 3] = alpha[m]
         mem_ = m & (ray < 0.3) & (sh[..., 0] < 0.05) & (alpha > 0.02) & (tv > 0.3) & (tv < 0.9)    # the membrane between rays (CC1)

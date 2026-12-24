@@ -4,10 +4,13 @@
 ##   ID = a folder of assets/creatures, with "@0", "@1" or "@2" to draw that level (default: the nearest there is)
 ##   VIEWS (default side,q,front,half,far): side / q / front / tail / pect (the side fin's root) fill the frame with the head (0.42 body lengths off: 0.25 m for a 60 cm fish, 0.11 m for a 25 cm one);
 ##   half = the whole fish, 1.55 lengths off (0.9 m / 0.4 m); far = 6 lengths (3.6 m / 1.5 m); school = 10 lengths, the nearest fish of the school view.
+##   meet / turn / whole: the whole fish head-on, three-quarters and from the side as a swimmer meets it, 2.4 lengths off through a longer lens. greet: head-on from a little
+##   above, where most photographs of a living fish's face are taken from. all = whole with the tail's tips in the frame. From 0.42 lengths a
+##   head-on face is a wide-angle face: brow and nose swell, eyes and bands go out of sight. Judge a front view here, beside photos of living fish.
 ##   AO_CLOSE_SET="name=value,fins:name=value|name=value": shader values laid over the fish (body and fins, or the one named), each "|" part its own
 ##   picture _v0, _v1...: one light term off at a time in one run, for finding what draws a fault
 ##   AO_CLOSE_HEAD="feed@0.12,feed@0.21,0.5/0/1/0": the head in motion (fish/head_motion.gd), each part its own picture _h0, _h1...: a clip at a time (s), or
-##   the four drives (jaw/throat/cover/skull, 0 .. 1), with the eyes' gaze after them if wanted (/toward the nose/up, -1 .. 1); "act:6.5:feed=1.7,yawn=3" = the frames of a clip (24 a second)
+##   the four drives (jaw/throat/cover/skull, 0 .. 1), with the eyes' gaze after them if wanted (/toward the nose/up, -1 .. 1) and the mouth's corners (/1 up .. -1 down); "act:6.5:feed=1.7,yawn=3" = the frames of a clip (24 a second)
 ##   AO_CLOSE_FIT=1: each material with the smaller program it has in the game (look/program_fit.gd); without it the whole one, so that values can be laid over it.
 ##   AO_CLOSE_DARK=0.1: under a roof of rock, no sun and this share of the water's light (WorldRoot.roof_light). AO_CLOSE_DEPTH=2: how deep it hangs (m; 1.1). AO_CLOSE_CROWD=80: so many of its school behind it (needs AO_CLOSE_HEAD for their lamps)
 ##   AO_CLOSE_SERVE=FILE: stay open when done (the world takes minutes to stand, a picture seconds) and take the next order when FILE appears: a JSON
@@ -23,7 +26,9 @@ const VIEWS := {        # direction from the fish to the eye (x = ahead of it), 
 	"side": [Vector3(0.05, 0.02, 1), 0.42, 0.15], "q": [Vector3(0.75, 0.1, 0.72), 0.42, 0.12], "front": [Vector3(1, 0.04, 0.16), 0.42, 0.1],
 	"half": [Vector3(0.45, 0.12, 0.9), 1.55, 0.48], "far": [Vector3(0.3, 0.1, 1), 6.0, 0.48], "school": [Vector3(0.1, 0.05, 1), 10.0, 0.48], "below": [Vector3(0.5, -0.5, 0.7), 0.7, 0.15],
 	"row": [Vector3(0.0, 0.0, 1), 1.5, 0.0],
-	"face": [Vector3(0.62, 0.06, -0.8), 0.36, 0.13]}
+	"back": [Vector3(0.45, 0.42, 1), 1.0, 0.42, 26.0],      # (where the back fin stands on the back)
+	"face": [Vector3(0.62, 0.06, -0.8), 0.36, 0.13],
+	"meet": [Vector3(1, 0.06, 0.12), 2.4, 0.1, 17.0], "greet": [Vector3(1, 0.36, 0.25), 2.4, 0.12, 17.0], "turn": [Vector3(0.75, 0.08, 0.72), 2.4, 0.38, 21.0], "whole": [Vector3(0.12, 0.04, 1), 2.4, 0.56, 24.0], "all": [Vector3(0.12, 0.04, 1), 2.8, 0.66, 28.0]}      # (their own lens, degrees)
 const SETTLE := 40
 const SETTLE_STEP := 14      # the same fish in the same view, its head moved on
 
@@ -48,7 +53,8 @@ func _initialize() -> void:
 	root.add_child.call_deferred(g)
 	g.ready.connect(func():      # (the fish's materials read the world's shader globals: not before it stands)
 		views = a[4].split(",") if a.size() > 4 else PackedStringArray(["side", "q", "front", "half", "far"]); _order()
-		cam = Camera3D.new(); cam.far = 400.0; cam.near = 0.02; g.add_child(cam); g.world_root.attach_camera(cam); cam.current = true; g.cam.current = false)
+		cam = Camera3D.new(); cam.far = 400.0; cam.near = 0.02; g.add_child(cam); g.world_root.attach_camera(cam); cam.current = true; g.cam.current = false
+		g.mounts.set_mount("camera", false); g.girl.visible = false)      # (the game's camera rig set its own lens, 74 degrees, every tick: until 24 Dec every close-up was a wide-angle one)
 
 func _order() -> void:
 	jobs = []; ji = -1
@@ -116,11 +122,11 @@ func _next() -> bool:
 		var fo := OS.get_environment("AO_CLOSE_FINS"); if fo != "": for i in (1 + crowd if row.size() > 0 else 1): hm.put_fins(0, i, Color(float(fo.get_slice("/", 0)), float(fo.get_slice("/", 1)), float(fo.get_slice("/", 2)), float(fo.get_slice("/", 3))))
 		var fu := OS.get_environment("AO_CLOSE_FOLD"); if fu != "": for i in (1 + crowd if row.size() > 0 else 1): hm.put_unpaired(0, i, Color(float(fu.get_slice("/", 0)), float(fu.get_slice("/", 1)), float(fu.get_slice("/", 2)), float(fu.get_slice("/", 3))))      # "1/0.8/0.8/0.5": back fin's spines, its soft rays, belly fin, tail folded
 		var wt: ImageTexture = CreatureMesh.who_table(whos, {}, 0.0 if who == "" and row.size() == 0 else 1.0)
-		hm.put(0, 0, d); hm.put_light(0, 0, 1.0); hm.flush(); for k in mm.mesh.get_surface_count(): mm.mesh.surface_get_material(k).set_shader_parameter("head_tex", hm.tex); mm.mesh.surface_get_material(k).set_shader_parameter("who_tex", wt)
+		hm.put(0, 0, d); hm.put_light(0, 0, 1.0, 0, 0.0, 0.0, float(hs.get_slice("/", 6)) if hs.get_slice_count("/") > 6 else 0.0); hm.flush(); for k in mm.mesh.get_surface_count(): mm.mesh.surface_get_material(k).set_shader_parameter("head_tex", hm.tex); mm.mesh.surface_get_material(k).set_shader_parameter("who_tex", wt)
 	shown.multimesh = mm; shown.custom_aabb = AABB(at - Vector3.ONE * 5.0, Vector3.ONE * 10.0); g.add_child(shown)
 	var v: Array = VIEWS[jobs[ji][1]]; var aim := at + Vector3((0.5 - v[2]) * bl, 0, 0) if jobs[ji][1] != "row" else at + Vector3(-0.66 * (cols - 1), -0.28 * (ceili(row.size() / float(cols)) - 1), 0) * bl
 	g.world_root.cam_attr.frustum_near = minf(0.02, 0.1 * float(v[1]) * bl)      # (the lens's own near limit, 2 cm, wins over cam.near: it cut an 8 cm fish's cheek open)
-	g.world_root.set_fov(50.0); cam.look_at_from_position(aim + (v[0] as Vector3).normalized() * (float(v[1]) if jobs[ji][1] != "row" else 0.62 * cols) * bl, aim, Vector3.UP); 
+	cam.fov = float(v[3]) if v.size() > 3 else 50.0; g.world_root.set_fov(cam.fov); cam.look_at_from_position(aim + (v[0] as Vector3).normalized() * (float(v[1]) if jobs[ji][1] != "row" else 0.62 * cols) * bl, aim, Vector3.UP); 
 	var dark := OS.get_environment("AO_CLOSE_DARK")
 	if dark != "": g.world_root.roof_light = float(dark)
 	g.world_root.apply(cam.global_position.y)

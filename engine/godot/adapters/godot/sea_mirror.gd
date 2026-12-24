@@ -6,7 +6,7 @@
 ## One capture at a fraction of the screen (RES_K), drawn every EVERY frames: the light (exposure x 1, the world's shaders, as SeaFloorMap), with
 ## the water path from the level to what the mirror sees in alpha (sea_mirror_effect.gd). Between captures the picture stays, with its own matrix:
 ## the surface looks it up by places in the world, so it stays right while the eye turns.
-## Geometry above the still level is clipped in the world shaders by MIRROR_LAYER (MIRROR_CLIP in look/water_physics.gdshaderinc).
+## What rises above the still level is laid flat on it in the world shaders, known by MIRROR_LAYER (PORT_VIEW in look/port_view.gdshaderinc).
 ## On by default since 22 Dec 2026 (Gary: "do they reflect what's underneath"); AO_MIRROR_PLANAR=0 = the floor map's mirror as before. Its cost: CHANGELOG.
 ## Shader globals: water_mirror_tex (sampler2D), water_mirror_way (sampler2D: the water path of its blurred copies), water_mirror_vp (mat4: world -> mirror clip), water_mirror_eye (vec3: the mirrored eye), water_mirror_on, water_mirror_fp (m).
 class_name SeaMirror
@@ -27,6 +27,7 @@ static var LIGHT := OS.get_environment("AO_MIRROR_LIGHT") != "0"
 static var SAND_FP := 0.09      # m: with LIGHT the ground is painted in its far look, without ripples, bits and grains (look/ground_surface.gdshader); 0 = in full
 static var LOD_PX := 3.0
 static var FAR_M := 40.0
+static var shown := false        # the picture is there this frame (water_mirror_on over .5): SeaSurface picks the underside's program by it
 static var SHOW := true          # false: built but not drawn (pairs in one run, tools/water_levers.gd "planar")
 var _vp: SubViewport
 var _cam: Camera3D
@@ -92,7 +93,7 @@ func _process(_dt: float) -> void:
 	var deep := lvl - cam.global_position.y if cam else 0.0
 	# not from the air, not where no ray of the picture meets the surface (looking down at the sand), and not from so deep that the water hides the image
 	if cam == null or not SHOW or not is_finite(lvl) or deep < 0.0 or deep > DEEP_M or (deep > 1.0 and SeaSurface.out_of_view(cam, lvl, 0.8)):
-		RenderingServer.global_shader_parameter_set("water_mirror_on", 0.0)
+		RenderingServer.global_shader_parameter_set("water_mirror_on", 0.0); shown = false
 		_vp.render_target_update_mode = SubViewport.UPDATE_DISABLED; _n = 0
 		if _own: _own.visible = false
 		return
@@ -114,5 +115,5 @@ func _process(_dt: float) -> void:
 	RenderingServer.global_shader_parameter_set("water_mirror_vp", _cam.get_camera_projection() * Projection(_cam.global_transform.affine_inverse()))
 	RenderingServer.global_shader_parameter_set("water_mirror_eye", p)
 	RenderingServer.global_shader_parameter_set("water_mirror_fp", SAND_FP if LIGHT else 0.0)
-	RenderingServer.global_shader_parameter_set("water_mirror_on", clampf((DEEP_M - deep) / 5.0, 0.51, 1.0))      # over .5 = on; how much of the image shows
+	RenderingServer.global_shader_parameter_set("water_mirror_on", clampf((DEEP_M - deep) / 5.0, 0.51, 1.0)); shown = true      # over .5 = on; how much of the image shows
 	if DUMP != "" and _n % 60 == 1: _vp.get_texture().get_image().save_exr(DUMP.path_join("mirror_%d.exr" % _n))   # debug: AO_MIRROR_DUMP=<dir>

@@ -1,0 +1,148 @@
+## The light shafts (look/god_rays.gdshaderinc, god_beams.glsl, god_rays_effect.gd, rock_shade.gd). Flat sand under 9 m of water, the sun at 3 in the afternoon:
+##   G1 they are strong toward the sun and faint from the side, as water throws light forward: their own light (the picture with them less without) swings at least 4 x as much, 40 to 60 degrees off the sun
+##   G2 nothing stands in the open from the side: what the shafts change swings under 1.2 % of the water's own light (three gains made it 1.3 % toward the sun and from the side alike until 24 Dec: "artificially put spotlights")
+##   G3 no grain and no crawl: with the sea's clock stopped two frames differ by less than .15 of 255, per pixel, anti-aliasing off
+##   G4 a roof with a hole makes its beam by itself, where the sun's ray through the hole passes (within .5 m), and shade beside it
+##   G5 a level's even haze gives the open water the light it had before (sunny_garden's .15: measured on main 0923d36f), and there is none in the shade
+##   G6 the sun traced through the waves to the sand (look/god_beams.glsl) makes and loses no light (mean 1) and gathers as sunlight does in this sea: .40 of itself over looks .4 m wide (root mean square,
+##      this sea's own slopes traced outside the game with 1,300 rays a patch of that size; the estimate from the surface's curvature of 24 Dec gave about .18)
+##   G7 a rock's shade gets softer the farther it falls: the edge is as wide as this sea's slopes make it (2 x the spread one way, .032 m a metre), and a rougher sea (.3) melts the steep edge of the hole's beam
+##   G8 gliding past that beam, its soft edges change evenly from frame to frame (at most .05 of 255 more than the same glide without rays, 1 more at 999 points of 1000)
+##   GALLIVM_PERF=no_aos_sampling xvfb-run -a godot --path . --rendering-driver vulkan --fixed-fps 15 -s res://tests/test_god_rays.gd
+extends SceneTree
+var wr: WorldRoot; var cam: Camera3D; var n := 0; var step := 0; var bad := 0; var roof: Array[MeshInstance3D] = []; var got := {}; var keep: Image
+const DEEP := 9.0
+const HOLE := 2.0
+const HAZE := 0.423      # the haze of .15 x the water's own light, green, looked across at 9 m, on main 0923d36f, G5
+
+func _initialize() -> void:
+	root.size = Vector2i(960, 540); root.use_taa = false; root.use_debanding = false
+	wr = WorldRoot.new(); wr.floor_y = 2.4 - DEEP; root.add_child(wr); wr.hours = 15.0; wr.tide_on = false
+	cam = Camera3D.new(); root.add_child(cam); cam.fov = 60.0; wr.attach_camera(cam); root.add_child(wr.make_surface())
+	var m := StandardMaterial3D.new(); m.albedo_color = Color(0.5, 0.44, 0.33)
+	var sand := MeshInstance3D.new(); var pm := PlaneMesh.new(); pm.size = Vector2(300, 300); sand.mesh = pm; sand.material_override = m; sand.position.y = wr.floor_y; root.add_child(sand)
+	for k in 4:      # a roof 20 m wide with a hole of 2 m in its middle, 3 m under the surface
+		var b := BoxMesh.new(); b.size = Vector3(9, 0.5, 20) if k < 2 else Vector3(HOLE, 0.5, 9); var i := MeshInstance3D.new(); i.mesh = b; i.material_override = m
+		i.position = Vector3([-5.5, 5.5, 0, 0][k], -100, [0, 0, -5.5, 5.5][k]); i.visible = false; root.add_child(i); roof.append(i)
+
+func _plain() -> void:   # the picture as it is written: no film curve
+	wr.agx_fx.enabled = false; wr.env.glow_enabled = false; wr.env.adjustment_enabled = false; wr.env.tonemap_mode = Environment.TONE_MAPPER_LINEAR
+
+func _eye(to_sun: bool) -> void:
+	var s := Vector3(wr._sun_w.x, 0, wr._sun_w.z).normalized(); var d := s if to_sun else s.cross(Vector3.UP); var at := Vector3(0, wr.water.level - 7.0, 0)
+	cam.look_at_from_position(at, at + d + Vector3.UP * (0.55 if to_sun else 0.25), Vector3.UP); wr.apply(at.y)
+
+func _grab() -> Image: var im := root.get_texture().get_image(); im.convert(Image.FORMAT_RGBF); return im
+func _lin(im: Image, x: int, y: int) -> float: return im.get_pixel(x, y).srgb_to_linear().g
+
+## the shafts' own light, column by column over the rows of open water: its swing (root mean square) x the water's own light
+func _swing(a: Image, b: Image) -> Vector2:      # x the water's own light, and plain
+	var q := 0.0; var k := 0; var mean := 0.0; var ground := 0.0; var v := []
+	for y in range(240, 380, 12):
+		for x in range(8, 940, 16):
+			var d := 0.0; var g := 0.0
+			for i in 4: d += _lin(a, x + 2 * (i % 2), y + 2 * (i / 2)) - _lin(b, x + 2 * (i % 2), y + 2 * (i / 2)); g += _lin(b, x + 2 * (i % 2), y + 2 * (i / 2))
+			v.append(d / 4.0); mean += d / 4.0; ground += g / 4.0; k += 1
+	for d in v: q += (d - mean / k) ** 2
+	return Vector2(sqrt(q / k) / (ground / k), sqrt(q / k))
+
+## how much brighter or darker the shafts make a column of rows y0 to y1, x the water's own light
+func _column(a: Image, b: Image, x: int, y0: int, y1: int) -> float:
+	var d := 0.0; var g := 0.0
+	for y in range(y0, y1, 2):
+		for i in range(-3, 4): d += _lin(a, x + i, y) - _lin(b, x + i, y); g += _lin(b, x + i, y)
+	return d / g
+
+func _ok(id: String, what: String, yes: bool, m: Dictionary) -> void:
+	print("PASS " if yes else "FAIL ", id, " ", what, " ", m); if not yes: bad += 1
+
+func _sun_side() -> Vector3: return Vector3(wr._sun_w.x, 0, wr._sun_w.z).normalized()
+## under the roof, 7 m from the beam, looking level across the sun's way
+func _under_roof() -> void:
+	var at := Vector3(0, wr.water.level - 7.0, 0) + _sun_side().cross(Vector3.UP) * -7.0
+	cam.look_at_from_position(at, at + _sun_side().cross(Vector3.UP), Vector3.UP); wr.apply(at.y)
+
+## the beam's rise and fall, x the water's own light over 24 pixels: [up, down, its middle's column]
+func _edges(row: Array) -> Array:
+	var up := 0.0; var down := 0.0; var at := 3; var end := 3
+	for i in range(3, row.size()): if row[i] - row[i - 3] > up: up = row[i] - row[i - 3]; at = i
+	for i in range(at + 3, row.size()): if row[i - 3] - row[i] > down: down = row[i - 3] - row[i]; end = i
+	return [up, down, 120.0 + 8.0 * (0.5 * (at + end) - 1.5)]
+
+func _next() -> void: step += 1; n = 10
+
+func _process(_d: float) -> bool:
+	n += 1
+	if step == 0:
+		if n == 2: wr.apply(wr.water.level - 7.0); _plain(); wr.set_fov(60.0)
+		if n < 24: return false
+		_eye(true); Engine.time_scale = 0.0; _next(); return false      # every pair below is of one moment
+	if n < 22: return false
+	match step:
+		1: keep = _grab(); _next()
+		2:
+			var im := _grab(); var worst := 0.0
+			for y in range(0, 540, 6):
+				for x in range(0, 960, 6): worst = maxf(worst, 255.0 * absf(im.get_pixel(x, y).g - keep.get_pixel(x, y).g))
+			got.crawl = worst; wr.god_rays = false; _next()
+		3: RenderingServer.call_on_render_thread(_read_beams); got.ahead = _swing(keep, _grab()); _save("ahead", keep); _eye(false); _next()
+		4: keep = _grab(); wr.god_rays = true; _next()
+		5:
+			var im := _grab(); got.side = _swing(im, keep); _save("side", im)
+			SunMap.set_level({"base": 1.0, "waves": 0.0001, "haze": 0.15}, Transform3D.IDENTITY, self); _next()
+		6: keep = _grab(); SunMap.level.haze = 0.0; _next()
+		7:
+			var im := _grab(); got.haze = _column(keep, im, 480, 280, 380); SunMap.level = {}
+			for r in roof: r.position.y = wr.water.level - 3.0; r.visible = true
+			_under_roof(); _next()
+		8:
+			if n < 60: return false      # (the shade's picture is drawn again when the eye has moved or the floor's map has)
+			keep = _grab(); wr.god_rays = false; _next()
+		9:
+			var none := _grab(); _save("roof", keep); var best := -9.0; var at := 0.0; var row := []
+			for x in range(120, 840, 8): row.append(_column(keep, none, x, 262, 278))
+			for i in row.size(): best = maxf(best, row[i])
+			var low: float = row.min(); var e := _edges(row); at = e[2]; got.edges = e; got.none = none; got.soft = wr.god_fx.soft      # its middle: halfway between its two edges
+			var m := (at - 480.0) / 270.0 * 7.0 * tan(deg_to_rad(30.0))      # m to the right of the hole
+			var lean := Vector2(wr._sun_w.x, wr._sun_w.z).length() / wr._sun_w.y * 4.0 * signf(cam.global_basis.x.dot(-_sun_side()))      # away from the sun
+			_ok("G1", "strong toward the sun, faint from the side", got.ahead.y > 4.0 * got.side.y and got.ahead.x > 0.012, {"ahead": got.ahead, "side": got.side})
+			_ok("G2", "no columns in the open from the side", got.side.x < 0.012, {"side": got.side.x})
+			_ok("G3", "no grain, no crawl", got.crawl < 0.15, {"of_255": got.crawl})
+			_ok("G4", "a hole in a roof makes its beam where the sun's ray passes, shade beside it", absf(m - lean) < 0.5 and best - low > 0.1 and minf(e[0], e[1]) > 0.02, {"x_m": m, "edges": [e[0], e[1]], "the ray's": lean, "beam": best, "shade": low})
+			_ok("G5", "a level's haze as before", absf(got.haze - HAZE) < 0.25 * HAZE, {"haze": got.haze, "before": HAZE})
+			_ok("G6", "waves gather the sun as traced light", absf(got.beams.x - 1.0) < 0.05 and got.beams.y > 0.33 and got.beams.y < 0.47, {"mean": got.beams.x, "swing": got.beams.y})
+			wr.god_rays = true; wr._soft.w = 0.3; _next()
+		10:
+			var im := _grab(); var row := []
+			for x in range(120, 840, 8): row.append(_column(im, got.none, x, 262, 278))
+			var e := _edges(row)
+			_ok("G7", "a shade softens with the way it falls, as the sea's slopes spread the sun", absf(got.soft.x - 0.032) < 0.004 and got.soft.y > 0.0 and e[0] < 0.6 * got.edges[0], {"a metre": got.soft, "edge": got.edges[0], "in a rougher sea": e[0]})
+			wr._soft.w = got.soft.x; got.film = []; _next()
+		11, 12:
+			cam.global_position += _sun_side() * 0.02 * (1.0 if step == 11 else -1.0)      # the eye glides past the beam, a metre in 50 frames, and the sea stands: whatever then jumps is the shade's own looks
+			if n < 30: return false
+			var im := _grab(); im.convert(Image.FORMAT_RF); got.film.append(im.get_data().to_float32_array())
+			if got.film.size() < 9: return false
+			var all := []; var sum := 0.0
+			for f in range(1, 8):
+				for y in range(200, 380, 6):
+					for x in range(120, 840, 3): var o := y * 960 + x; var d := 255.0 * absf(got.film[f][o] - 0.5 * (got.film[f - 1][o] + got.film[f + 1][o])); all.append(d); sum += d
+			all.sort(); got["glide%d" % step] = Vector3(sum / all.size(), all[int(0.99 * all.size())], all[int(0.999 * all.size())]); got.film = []
+			if step == 11: wr.god_rays = false; _next(); return false
+			var w: Vector3 = got.glide11; var o: Vector3 = got.glide12      # without the rays: the roof's rim and the motes jump by themselves
+			_ok("G8", "a soft shade's edge glides with the eye, without jumps or grain", w.x < o.x + 0.05 and w.y < o.y + 1.01 and w.z < o.z + 1.01, {"mean, 99 %, 99.9 % of 255": w, "without the rays": o})
+			print("== GOD RAYS: ", "ALL GREEN" if bad == 0 else "%d FAILURES" % bad); quit(bad); return true
+	return false
+
+## the traced sun in the middle of the picture of the light at the surface: its mean, and its swing over looks four texels wide
+func _read_beams() -> void:
+	var rd := RenderingServer.get_rendering_device(); var px := GodRaysEffect.PX; var raw := rd.texture_get_data(wr.god_fx._beam, 0); var sum := 0.0; var sq := 0.0; var k := 0
+	for y in range(px / 5, px - px / 5, 4):
+		for x in range(px / 5, px - px / 5, 4):
+			var v := 0.0
+			for i in 16: v += raw.decode_half(((y + i / 4) * px + x + i % 4) * 8 + 6) / 16.0
+			sum += v; sq += v * v; k += 1
+	got.beams = Vector2(sum / k, sqrt(maxf(sq / k - (sum / k) ** 2, 0.0)))
+
+func _save(nm: String, im: Image) -> void:
+	if OS.get_environment("OUT") != "": var c := im.duplicate(); c.convert(Image.FORMAT_RGB8); c.save_png(OS.get_environment("OUT").path_join("god_%s.png" % nm))

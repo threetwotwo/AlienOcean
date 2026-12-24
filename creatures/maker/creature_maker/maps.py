@@ -116,6 +116,18 @@ def scale_partial(core, SID, w):
     return float(((g < 0.5 * top) & mk).sum() / max(mk.sum(), 1))
 
 
+SNOUT_X = (0.008, 0.022)      # DEFAULT (SL from the front): the bare upper lip ends and the scaled brow begins between these
+
+
+def face_height(hs, x, gill, face, snout=1.0, snout_x=SNOUT_X):
+    """the section height (-1 belly .. 1 back) as the countershading reads it. The dark of the back stops at the nape on many fish: a living clownfish's brow and nose
+    are its flank's orange, whatever its back is, and with the back's tone run on to the snout it met you with a dark red nose (24 Dec). face (record
+    paint.ground.face): the share of the way up from mid flank to the back that the top of the head still wears; 1 = all of it. It comes in over the band where the scales start. snout (paint.ground.snout, over snout_x): the same share for its front end alone: a sergeant
+    major's dusky brow ends at its eyes, over a white snout and lips; run on to the front, where the head's top comes to a point, it left a black wedge in the middle of the lip."""
+    w = np.clip((gill - x) / SCALE_FADE_SL + 0.5, 0, 1); u = 1 - np.clip((x - snout_x[0]) / (snout_x[1] - snout_x[0]), 0, 1)
+    return np.where(hs > 0, hs * (1 - (1 - face) * w * w * (3 - 2 * w)) * (1 - (1 - snout) * u * u * (3 - 2 * u)), hs)
+
+
 def skin_stats(col, metal, rough, P, hs, wb, h, amp, per, M, rec, h_c=None, col_ground=None, off_bone=None):
     """round 6 skin coat stats: the back band's mean Lab, with and without the marks (CC4: hs 0.5..0.8, x 0.3..0.75), the ground's colour and
     material profile across the gill opening (CC5, gill_profile; skin off the bones: a bone's measured colour ends at its own outline, an
@@ -283,7 +295,16 @@ JOIN_FOOT = 0.2      # DEFAULT, ESTIMATE: and past the join the fin's own membra
                      # bases and their muscle lie in it): a film there showed the water behind it beside the solid skin, a line of its own
 SKIN_OUT_PAIR = (1.6, 2.2)      # DEFAULT: ... x these on a side fin or pelvic, whose base is flesh (share of the rays, most)
 SKIN_OUT_MAX = 0.018     # DEFAULT (SL): the skin's colour runs out on to a fin no further than this
+SKIN_CLIMB = (0.8, 1.5)  # DEFAULT, ESTIMATE from photos (living bluefin trevally, side fin's root): ... x these midway between two rays and on a ray's back. The skin over the
+                     # ray bases climbs them in streaks and the fin's pigment comes down the web between; turned at one height all along, a yellow fin began in one drawn arc
 JOIN_MIN = 0.010     # DEFAULT, ESTIMATE (SL): and a back or belly fin's along its base; no fin's join is shorter (a small pelvic fin's was three texels, a line again)
+
+
+def skin_climb(ph):
+    """how far the skin runs out on to a fin at each place across its rays (ph: 0 on the first ray, 1 on the next), x its mean way out: in a streak up each ray's back, no two the same length, and least
+    midway between them (SKIN_CLIMB)."""
+    k = np.round(ph); ray = SKIN_CLIMB[1] * (0.65 + 0.7 * ((k * 0.618) % 1.0)); web = SKIN_CLIMB[0] * (0.85 + 0.3 * ((np.floor(ph) * 0.382 + 0.3) % 1.0))
+    return web + (ray - web) * np.exp(-((ph - k) / 0.32) ** 2)      # (steeper, 0.6 to 1.9 and narrow, it read as a comb)
 
 
 def fin_exit(fins, nm, out, form, FR):
@@ -366,6 +387,7 @@ def join_coat(col, metal, rough, P, fins, out, form, fin_rough, marks=None, grou
             _, ks = skin_at.query(Q, k=12); cs = np.stack([np.interp(cc, c, gaussian_filter1d((col if pair_ else gr)[ks].mean(1)[:, m_], max(0.03 * len(c), 1.0), mode='nearest')) for m_ in range(3)], -1)
             # (a share of the rays, but no wider than SKIN_OUT_MAX: on a sickle fin a quarter of the body long the share alone was a pale stump, trevally 22 Dec)
             F_ = np.asarray(fins[nm]['V'], float); o_ = np.argsort(uv[:, 1]); m_ = max(3, len(o_) // 20); ray = float(np.linalg.norm(F_[o_[-m_:]][:, None] - F_[o_[:m_]][None], axis=-1).min(1).max()); so = min(skin_out * (SKIN_OUT_PAIR[0] if pair_ else 1.0), SKIN_OUT_MAX * (SKIN_OUT_PAIR[1] if pair_ else 1.0) / max(ray, 1e-6))
+            so = so * skin_climb(((cc + 0.5) / FR - u0) / (u1 - u0) * max(int(fins[nm]['rays']) - 1, 1))[None]
             q = 1 - np.clip((((rr + 0.5) / FR - v0)[:, None] / (v1 - v0) - np.interp(cc, c, t)[None]) / so, 0, 1); q = (q * q * (3 - 2 * q))[..., None]
             # ... and its silver and gloss: matte paint of the flank's own colour beside a mirror of blue water was a white block (trevally, 22 Dec)
             for m_, v_ in ((1, rough), (2, metal)): a_ = orm[np.ix_(rr, cc, [m_])]; orm[np.ix_(rr, cc, [m_])] = a_ * (1 - q) + np.interp(cc, c, gaussian_filter1d(v_[ks].mean(1), max(0.03 * len(c), 1.0), mode='nearest'))[None, :, None] * q
@@ -437,7 +459,7 @@ def bake_body(B, uvr, res, out, fins=None):
     sw = sw * np.clip((1.004 - x / XEND) / 0.012, 0, 1)      # (to the stalk's very end: from there they run out onto the tail's root, near_fins.root_skin. Stopped 4 % before it they left a bald cuff)
     # slick (cycloid) skin (record scales.grow.touch, SCALES.md 4E): thin, smooth free edges sunk in the skin: half the edge relief and pocket
     # (round 6: the trevally's 'small, embedded' scales read as deep-cut tiles)
-    tch = str(SC.get('touch') or '').lower(); rk = SLICK_RELIEF if 'slick' in tch else 1.0
+    tch = str(SC.get('touch') or '').lower(); rk = (SLICK_RELIEF if 'slick' in tch else 1.0) * SC.get('show', 1.0)
     amp = sw * nyq * rk
     LK = rec.get('_look')                                 # AO_STYLE candidate (ao_style.py); None = today's coat
     amp0 = amp; h0 = h
@@ -465,7 +487,8 @@ def bake_body(B, uvr, res, out, fins=None):
     if LK: ll = ll * LK['relief']
     PA = rec['paint']; c_, a_, _ = form.sec(np.clip(x, 0, XEND)); hs = np.clip((P[:, 1] - c_) / a_, -1, 1)   # section height: -1 belly .. 1 back
     # countershade line (record paint.ground.line, soft; Paint's rule: back weight = smoothstep over line -+ soft / 2 in section height)
-    wb = np.clip((hs - (PA['line'] - PA['soft'] / 2)) / max(PA['soft'], 1e-6), 0, 1); wb = wb * wb * (3 - 2 * wb)
+    hd = face_height(hs, x, rec['gill_u'], PA.get('face', 1.0), PA.get('snout', 1.0), PA.get('snout_x') or SNOUT_X)      # the height the shading reads: a face need not wear the back's tone
+    wb = np.clip((hd - (PA['line'] - PA['soft'] / 2)) / max(PA['soft'], 1e-6), 0, 1); wb = wb * wb * (3 - 2 * wb)
     # (the reflector's per-scale tilt, Gur et al. 2014, is parked: written as height it stepped at every scale edge and failed P6,
     # 125 specks and 44 deg at the 1st percentile on the trevally; it needs its own normal term, not the height map)
     H = np.zeros((res, res)); H[M] = h * 0.55 + ll * 0.5
@@ -476,7 +499,7 @@ def bake_body(B, uvr, res, out, fins=None):
     # coat ground: the record's back over its belly through the countershade line (grown marks are laid over it below)
     c_back, c_bel = np.array(PA['back']), np.array(PA['belly'])
     col = c_back * wb[:, None] + c_bel * (1 - wb)[:, None]
-    if LK: col, w_back, w_bel = ao_style.ground(PA, LK, hs, wb)      # nemo: blue-green back over a mirror; abzu: three flat zones
+    if LK: col, w_back, w_bel = ao_style.ground(PA, LK, hd, wb)      # nemo: blue-green back over a mirror; abzu: three flat zones
     if LK: col = ao_style.band(LK, col, fh, x, SC['ll_frac'])        # abzu: one bold band on the lateral line's course
     # head regions (record paint.ground.regions): 'head' fades in ahead of the gill opening below the countershade line, a plate's name over that bone (by its share
     # of the bone's step: 0 at the outline, 1 on the plate)
@@ -603,7 +626,7 @@ def bake_body(B, uvr, res, out, fins=None):
     mark_cover = np.max([np.maximum(g['core'][:nb], 0 if g['ring'] is None else g['ring'][:nb]) for g in G], axis=0) if PA.get('grown') and G else None
     if LK and LK.get('skin'):
         SK = dict(LK['skin'], hue=LK['skin']['hue'] * (LK['skin']['irid'] if PA.get('silvery') else 1.0))
-        col = skin.living(col, P, hs, SK, mark_cover, col_g0)
+        col = skin.living(col, P, hd, SK, mark_cover, col_g0)
         E_ = rec['eye']; eye_ = (E_['x'], E_['y'], E_['d'] / 2); feet = np.concatenate([np.asarray(f_['V'], float)[np.asarray(f_['UV'], float)[:, 1] < np.asarray(f_['UV'], float)[:, 1].min() + 0.02] for f_ in fins.values()]) if fins else np.zeros((0, 3))
         T_, blood = skin.thin(P, hs, feet, eye_, rec['gill_u'], float(P[:, 0].min())); yy_, xx_ = np.nonzero(M); e_ = np.array([np.cos(np.linspace(0, 6.283, 9)), np.sin(np.linspace(0, 6.283, 9))]).T * eye_[2] * 1.15 + eye_[:2]
         z_ = lambda q: np.concatenate([np.c_[q, np.full(len(q), s_ * form.sec(np.clip(eye_[0], 0, XEND))[2] * 0.8)] for s_ in (1, -1)]); g_x = np.full(5, rec['gill_u'] + 0.01); c_g, a_g, _ = form.sec(g_x)

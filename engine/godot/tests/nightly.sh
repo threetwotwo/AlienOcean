@@ -55,27 +55,38 @@ suite bloom env OUT="$OUT" bash tests/run_bloom.sh
 suite reef_light env GALLIVM_PERF=no_aos_sampling $XVFB "$G" --path . --rendering-driver vulkan --script res://tests/test_reef_light.gd
 suite reef_light_world env GALLIVM_PERF=no_aos_sampling $XVFB "$G" --path . --rendering-driver vulkan --fixed-fps 15 --script res://tests/test_reef_light_world.gd
 suite sun_map env GALLIVM_PERF=no_aos_sampling $XVFB "$G" --path . --rendering-driver vulkan --fixed-fps 15 --script res://tests/test_sun_map.gd
+suite sun_width env GALLIVM_PERF=no_aos_sampling $XVFB "$G" --path . --rendering-driver vulkan --fixed-fps 15 --script res://tests/test_sun_width.gd
+suite sun_width_fault bash -c 'GALLIVM_PERF=no_aos_sampling "$@" 2>&1 | tee /dev/stderr | grep -q "^FAIL W1"' _ $XVFB "$G" --path . --rendering-driver vulkan --fixed-fps 15 --script res://tests/test_sun_width.gd -- --fault
 suite sand_bake "$G" --headless --path . --script res://tests/test_sand_bake.gd
 suite sun_screen env GODOT="$G" bash tests/run_sun_screen.sh
 suite ground_split env GALLIVM_PERF=no_aos_sampling $XVFB "$G" --path . --rendering-driver vulkan --fixed-fps 15 --script res://tests/test_ground_split.gd
 suite clear_sky_surface env GALLIVM_PERF=no_aos_sampling $XVFB "$G" --path . --rendering-driver vulkan --fixed-fps 15 --script res://tests/test_clear_sky_surface.gd
 suite level_light "$G" --headless --path . --script res://tests/test_level_light.gd
 suite look_film env GALLIVM_PERF=no_aos_sampling $XVFB "$G" --path . --rendering-driver vulkan --fixed-fps 15 --script res://tests/test_look_film.gd
+suite look_film_cut bash -c 'GALLIVM_PERF=no_aos_sampling "$@" 2>&1 | tee /dev/stderr | grep -q "^FAIL F5"' _ $XVFB "$G" --path . --rendering-driver vulkan --fixed-fps 15 --script res://tests/test_look_film.gd -- --fault-cut
 suite true_mirror env GALLIVM_PERF=no_aos_sampling $XVFB "$G" --path . --rendering-driver vulkan --fixed-fps 15 --script res://tests/test_true_mirror.gd
+suite sea_programs env GALLIVM_PERF=no_aos_sampling $XVFB "$G" --path . --rendering-driver vulkan --fixed-fps 15 --script res://tests/test_sea_programs.gd
 suite still_corals env GALLIVM_PERF=no_aos_sampling $XVFB "$G" --path . --rendering-driver vulkan --script res://tests/test_still_corals.gd
 suite fsr2_history env GALLIVM_PERF=no_aos_sampling $XVFB "$G" --path . --rendering-driver vulkan --script res://tests/test_fsr2_history.gd
 suite water_light_table env GALLIVM_PERF=no_aos_sampling $XVFB "$G" --path . --rendering-driver vulkan --script res://tests/test_water_light_table.gd
+suite shader_numbers env GALLIVM_PERF=no_aos_sampling $XVFB "$G" --path . --rendering-driver vulkan --fixed-fps 15 --script res://tests/test_shader_numbers.gd
 suite program_fit "$G" --headless --path . --script res://tests/test_program_fit.gd
 suite reef_fine_pick "$G" --headless --path . --script res://tests/test_reef_fine_pick.gd
 suite reef_mirror_copy $XVFB "$G" --path . --rendering-driver vulkan --windowed --resolution 64x64 --script res://tests/test_reef_mirror_copy.gd
 suite sea_view env GALLIVM_PERF=no_aos_sampling $XVFB "$G" --path . --rendering-driver vulkan --fixed-fps 15 --script res://tests/test_sea_view.gd
 suite sea_shafts env GALLIVM_PERF=no_aos_sampling $XVFB "$G" --path . --rendering-driver vulkan --fixed-fps 15 --script res://tests/test_sea_shafts.gd
+suite god_rays env GALLIVM_PERF=no_aos_sampling $XVFB "$G" --path . --rendering-driver vulkan --fixed-fps 15 --script res://tests/test_god_rays.gd
 suite far_sea env GALLIVM_PERF=no_aos_sampling $XVFB "$G" --path . --rendering-driver vulkan --fixed-fps 15 --script res://tests/test_far_sea.gd
 suite smooth_steps env GALLIVM_PERF=no_aos_sampling $XVFB "$G" --path . --rendering-driver vulkan --script res://tests/test_smooth_steps.gd
 suite eye_shade env GALLIVM_PERF=no_aos_sampling $XVFB "$G" --path . --rendering-driver vulkan --fixed-fps 15 --script res://tests/test_eye_shade.gd
 suite place_light env GALLIVM_PERF=no_aos_sampling $XVFB "$G" --path . --rendering-driver vulkan --fixed-fps 15 --script res://tests/test_place_light.gd
 suite water_fresh env GALLIVM_PERF=no_aos_sampling $XVFB "$G" --path . --rendering-driver vulkan --fixed-fps 30 --script res://tests/test_water_fresh.gd
+suite light_fresh env GALLIVM_PERF=no_aos_sampling $XVFB "$G" --path . --rendering-driver vulkan --fixed-fps 30 --script res://tests/test_light_fresh.gd
 suite lens env GALLIVM_PERF=no_aos_sampling $XVFB "$G" --path . --rendering-driver vulkan --fixed-fps 15 --script res://tests/test_lens.gd
+suite eye_level env GALLIVM_PERF=no_aos_sampling $XVFB "$G" --path . --rendering-driver vulkan --fixed-fps 15 --script res://tests/test_eye_level.gd
+suite deep_net $XVFB "$G" --path . --rendering-driver vulkan --script res://tests/test_deep_net.gd
+suite deep_net_fault bash -c '"$@" 2>&1 | tee /dev/stderr | grep -q "^FAIL D2"' _ $XVFB "$G" --path . --rendering-driver vulkan --script res://tests/test_deep_net.gd -- --fault
+suite net_cells $XVFB "$G" --path . --rendering-driver vulkan --script res://tests/test_net_cells.gd
 suite soft_dye env GALLIVM_PERF=no_aos_sampling $XVFB "$G" --path . --rendering-driver vulkan --fixed-fps 15 --script res://tests/test_soft_dye.gd
 suite lagoon_light python3 tools/lagoon_light_check.py
 suite cortao env OUT="$OUT" bash tests/run_cortao.sh

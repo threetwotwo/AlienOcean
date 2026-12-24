@@ -31,6 +31,12 @@ uniform float cl_backlight = 0.0;
 uniform float cl_bands = 0.0;
 uniform float cl_flat = 0.0;
 uniform float cl_rim = 0.0;
+// cl_sheen: (nemo, 24 Dec) the wet film's own broad light of the sun on a fish seen close: one soft patch on the shoulder, on the body's smooth form (the includer gives that in cl_n), over
+//   the small sharp glints of the scales. The approved garden picture has it and ours did not: the top of the fish was one flat orange. A bell, not the glints' law: that one's long
+//   tail lay over the whole flank and turned the yellow milky. x the surface's own share of the highlight (cl_spec_own: 0.5 on skin), as bright as white paper in the sun at 1.
+uniform float cl_sheen = 0.0;
+const float CL_SHEEN_WIDTH = 0.18;      // the bell's slope (0.26 washed the whole back of an orange fish pale under a high sun)
+const float CL_SHEEN_COAT = 0.6;          // DEFAULT: how much of the coat's own hue the wet shine carries
 uniform vec3 cl_rim_col : source_color = vec3(0.75, 0.92, 1.0);
 // cl_shadow: (bands) the share of the received sun shadow in the lit band. abzu 0: in a dense school the soft filter's penumbra
 //   (fish under fish) is per-pixel noise in a still, a speckle over flat paint whatever the threshold; the fish's shade is its band.
@@ -87,14 +93,13 @@ varying vec3 cl_n;
 #define cl_spec_here cl_spec_own
 #endif
 #include "res://look/water_light_read.gdshaderinc"
-// In a place with its own light grid: the light from side n where this creature swims, over open water's at this depth ; 1 anywhere else
-vec3 creature_share(vec3 n, float z) {
-	if (reef_light_k.w < 0.0) return vec3(1.0);
-	return place_light_of(n, cl_pl0.xyz, cl_pl3.xyz, cl_pl1.xyz, cl_pl2.xyz, cl_pl4.xyz, vec3(cl_pl0.w, cl_pl1.w, cl_pl2.w)) / creature_fill_open(z, 0.5 + 0.5 * n.y, 0.0);
-}
-// the water's light on a creature from the side up = 0.5 + 0.5 n.y
+// In a place with its own light grid: the light from side n where this creature swims (the sand's from below is in it), and that over open water's at this depth, sand and all; 1 anywhere else
+vec3 creature_place(vec3 n) { return place_light_of(n, cl_pl0.xyz, cl_pl3.xyz, cl_pl1.xyz, cl_pl2.xyz, cl_pl4.xyz, vec3(cl_pl0.w, cl_pl1.w, cl_pl2.w)); }
+vec3 creature_share(vec3 n, float z) { return reef_light_k.w < 0.0 ? vec3(1.0) : creature_place(n) / creature_fill_open(z, 0.5 + 0.5 * n.y, 1.0); }
+// the water's light on a creature from the side up = 0.5 + 0.5 n.y; veil: how much of the open sand's light from below comes with it (never on top of a place's own grid: counted twice, a pale
+// belly over sunny sand burnt white, 24 Dec)
 vec3 creature_fill_veiled_by(float z, float up, float veil) {
-	float y = 2.0 * up - 1.0, h = sqrt(max(1.0 - y * y, 0.0) * 0.5); return creature_fill_open(z, up, veil) * creature_share(vec3(h, y, h), z);
+	float y = 2.0 * up - 1.0, h = sqrt(max(1.0 - y * y, 0.0) * 0.5); return reef_light_k.w < 0.0 ? creature_fill_open(z, up, veil) : max(creature_place(vec3(h, y, h)), vec3(1e-9));
 }
 vec3 creature_fill_veiled(float z, float up) { return creature_fill_veiled_by(z, up, cl_veil_bounce); }
 vec3 creature_fill(vec3 wpos, vec3 wnormal) {
@@ -102,11 +107,15 @@ vec3 creature_fill(vec3 wpos, vec3 wnormal) {
 	float up = 0.5 + 0.5 * normalize(wnormal).y;
 	float z = max(water_y - wpos.y, 0.0);
 	vec3 here = w_fill_here(wpos, normalize(wnormal), z, up);   // the shade of what stands round it (reef light); open water without it
-	if (cl_veil_bounce <= 0.0) return here;
+	if (cl_veil_bounce <= 0.0 || reef_light_k.w >= 0.0) return here;
 	return max(creature_fill_open(z, up, cl_veil_bounce) / max(w_fill_at(z, up), vec3(1e-9)) * here, vec3(2e-4));
 }
-// what a mirror at wpos reflects along r: open water's light there, less in a dark hall
-vec3 creature_water_env_by(vec3 wpos, vec3 r, float env_tir) { return creature_water_env_open(wpos, r, env_tir) * creature_share(normalize(r), max(water_y - wpos.y, 0.0)); }
+// what a mirror at wpos reflects along r: open water's light there; in a place with its own grid less by what stands round it, and from below the place's own sand and rock (the open sea's
+// table knows one flat floor, not a canyon's 20 m deeper: a belly over it mirrored a floor that is not there and burnt white, 24 Dec)
+vec3 creature_water_env_by(vec3 wpos, vec3 r, float env_tir) {
+	if (reef_light_k.w < 0.0) return creature_water_env_open(wpos, r, env_tir);
+	r = normalize(r); return mix(creature_place(r), creature_water_env_open(wpos, vec3(r.x, max(r.y, 0.0), r.z), 0.0) * creature_share(vec3(r.x, max(r.y, 0.0), r.z), max(water_y - wpos.y, 0.0)), smoothstep(-0.1, 0.15, r.y));
+}
 vec3 creature_water_env(vec3 wpos, vec3 r) { return creature_water_env_by(wpos, r, cl_env_tir); }
 // checks (cl_debug 3 / 4, in fragment): the albedo shows (water_y / 8, the point's height / 8, 0) or the net factor / 2
 vec3 creature_debug_albedo(vec3 alb, float time_s, mat4 inv_view, mat4 proj, vec2 vp) {
@@ -119,8 +128,13 @@ void light() {}   // a surface inside the body (mouth lining, export extras alie
 #else
 void light() {
 	vec3 k = vec3(1.0);
-	if (LIGHT_IS_DIRECTIONAL && cl_wpos.y < water_y)
-		k = sun_under(SUN_SCREEN(cl_wpos), cl_wpos, sun_under_pixel_m(cl_wpos, INV_VIEW_MATRIX, PROJECTION_MATRIX, VIEWPORT_SIZE), TIME, caustic_strength);
+	if (LIGHT_IS_DIRECTIONAL && cl_wpos.y < water_y) {
+		vec4 seen = SUN_SCREEN(cl_wpos);
+#ifdef CL_THICK      // a body a hand thick or more (a giant's wing): what comes out of its far side (cl_backlight) has lost the net's lines on the way
+		if (dot(NORMAL, LIGHT) < 0.0) seen.r = 1.0;
+#endif
+		k = sun_under(seen, cl_wpos, sun_under_pixel_m(cl_wpos, INV_VIEW_MATRIX, PROJECTION_MATRIX, VIEWPORT_SIZE), TIME, caustic_strength);
+	}
 	else if (!LIGHT_IS_DIRECTIONAL) k = lamp_under(cl_wpos, sun_under_pixel_m(cl_wpos, INV_VIEW_MATRIX, PROJECTION_MATRIX, VIEWPORT_SIZE), TIME, caustic_strength);
 	if (cl_debug > 0.5 && cl_debug < 2.5) { DIFFUSE_LIGHT += (cl_debug > 1.5 ? k * 0.04 : fract(cl_wpos * 2.0) * 0.08) * dot(LIGHT_COLOR, vec3(0.333)) / max(ALBEDO, vec3(0.05)); } else {
 	vec3 cl_alb = ALBEDO / max(cl_fill, vec3(1e-6));
@@ -150,6 +164,13 @@ void light() {
 	if (cl_rim > 0.0 && LIGHT_IS_DIRECTIONAL) {
 		float rv = 1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0);
 		SPECULAR_LIGHT += cl_rim * rv * rv * rv * (0.35 + 0.65 * clamp(0.5 + 0.5 * dot(NORMAL, LIGHT), 0.0, 1.0)) * li * cl_rim_col;
+	}
+	if (cl_sheen > 0.0 && LIGHT_IS_DIRECTIONAL) {
+		float sk = length(cl_n); vec3 sn = cl_n / sk; float sh = max(dot(sn, normalize(LIGHT + VIEW)), 0.05), sw = CL_SHEEN_WIDTH * CL_SHEEN_WIDTH;      // (cl_n's length: how much of the shine lies here)
+		vec3 coat = cl_own_fill > 0.5 ? cl_dalb : cl_alb;      // (part of what the slime throws back has been through the pigment under it: white alone laid a grey band along a moon wrasse's green back)
+		// (what the film throws back never reaches the skin: the shine takes the coat's light away by its own share, instead of lying on top of it. Added to it, a yellow shoulder in full
+		// sun came to one and a half times white paper: a burnt patch, "glazed plastic", with the fish's stripes gone in it: garden judges, 24 Dec)
+		SPECULAR_LIGHT += cl_sheen * sk * cl_spec_here * exp((1.0 - 1.0 / (sh * sh)) / sw) * smoothstep(0.0, 0.3, dot(sn, LIGHT)) * (1.0 - coat * nd) * mix(vec3(1.0), coat / max(max(coat.r, max(coat.g, coat.b)), 1e-3), CL_SHEEN_COAT) * li / PI;
 	}
 	if (nl > 0.0 && cl_bands < 0.5) {
 		vec3 h = normalize(LIGHT + VIEW);

@@ -1,17 +1,17 @@
 ## The water's and light's levers by short name, for the lab tools (tools/water_lab.gd = the game's own cameras, tools/look_box.gd = a stand-in
 ## reef that loads in a minute). A lever is one of the names below or any global shader uniform (float).
-##   distance: far tint scat silt clear glow cdom red exact      surface from below: ufar unear uedge ufold ulp ucalm ufac mirror mk calm wind fetch      shafts: wide shade
+##   distance: far tint scat silt clear glow cdom red exact      surface from below: ufar unear uedge ufold ulp ucalm ufac mirror mk calm wind fetch      shafts: god (0 = none) shade (0 = waves alone)
 ##   light on things: reef (own bounce, 0 = SDFGI + SSIL) rwat rred (the water's part in it, red given back) gi ssil aor aos sunlin evart
 extends RefCounted
 class_name WaterLevers
 
 const SHORT := {"px": "sea_px", "ufar": "water_under_far", "unear": "water_under_near", "uedge": "water_under_edge", "ufold": "water_under_fold", "ulp": "water_under_lp", "exact": "water_glow_exact", "aos": "reef_ao_share", "aown": "reef_ao_own", "mirror": "water_mirror_fe", "mk": "water_mirror_k", "ucalm": "water_under_calm", "ufac": "water_under_facets", "unet": "water_under_net", "usand": "water_under_sand", "uhue": "water_under_hue"}
 ## the look of main 97b6c1f, before the lagoon's water and light were redone (the same as AO_LAGOON_LIGHT=0)
-const BEFORE := {"planar": 0.0, "reef": 0.0, "rwat": 0.0, "silt": 0.0, "far": 1.0, "tint": 1.0, "scat": 0.8, "red": 0.0, "exact": 0.0, "ufar": 0.35, "unear": 0.45, "uedge": 1.0, "ufold": 0.0, "ulp": 0.0, "mirror": 1.0, "wide": 0.0, "shade": 0.0, "sunlin": 0.0,
+const BEFORE := {"planar": 0.0, "reef": 0.0, "rwat": 0.0, "silt": 0.0, "far": 1.0, "tint": 1.0, "scat": 0.8, "red": 0.0, "exact": 0.0, "ufar": 0.35, "unear": 0.45, "uedge": 1.0, "ufold": 0.0, "ulp": 0.0, "mirror": 1.0, "shade": 0.0, "sunlin": 0.0,
 	"mk": 1.0, "ucalm": 0.0, "ufac": 0.0, "unet": 0.0, "usand": 1.0, "uhue": 0.0, "lens": 0.0, "con": 1.25, "sat": 1.02, "warm": 1.0, "sglow": 1.0, "sunev": 0.55, "net": -0.25, "netd": 24.0, "sbase": 1.0, "swave": 0.0, "sgain": 0.0,
 	"sunair": 0.0, "filmair": 0.0, "airev": 0.0, "skyb": 1.0}
 ## main d260d71: the first half (PR 436) alone, without the shade colour, the calm surface and the sun map
-const FIRST := {"planar": 0.0, "rwat": 0.0, "mirror": 1.0, "mk": 1.0, "ucalm": 0.0, "ufac": 0.0, "unet": 0.0, "unear": 0.45, "uedge": 1.0, "usand": 1.0, "uhue": 0.0, "lens": 0.0, "con": 1.25, "sat": 1.02, "warm": 1.0, "sglow": 1.0, "sunev": 0.55, "net": -0.25, "netd": 24.0, "wide": 0.0, "shade": 0.0, "sbase": 1.0, "swave": 0.0, "sgain": 0.0,
+const FIRST := {"planar": 0.0, "rwat": 0.0, "mirror": 1.0, "mk": 1.0, "ucalm": 0.0, "ufac": 0.0, "unet": 0.0, "unear": 0.45, "uedge": 1.0, "usand": 1.0, "uhue": 0.0, "lens": 0.0, "con": 1.25, "sat": 1.02, "warm": 1.0, "sglow": 1.0, "sunev": 0.55, "net": -0.25, "netd": 24.0, "shade": 0.0, "sbase": 1.0, "swave": 0.0, "sgain": 0.0,
 	"sunair": 0.0, "filmair": 0.0, "airev": 0.0, "skyb": 1.0}
 
 ## + the lead's finish (PR 447) = main 95636fe
@@ -22,7 +22,7 @@ var _now := {}          # global uniform -> its value (the server can't be asked
 var _own := {}          # lever -> the game's own value, read before the first change
 
 static func parse(text: String) -> Array:
-	## "today;clear:scat=2,far=0;before:BEFORE,wide=1" -> [[name, {lever: value}], ...]
+	## "today;clear:scat=2,far=0;before:BEFORE,god=0" -> [[name, {lever: value}], ...]
 	var out := []
 	for part in text.split(";", false):
 		var f := part.split(":", true, 1); var d := {}
@@ -49,7 +49,7 @@ func read(k: String) -> float:
 		"cdom": return wr.cdom
 		"red": return WorldRoot.of_level("red", WorldRoot.VIEW_RED)
 		"shade": return WorldRoot.ROCK_SHADE
-		"wide": return WorldRoot.GOD_WIDE
+		"god": return 1.0 if wr.god_rays else 0.0
 		"far": return WorldRoot.FAR_PAINT
 		"tint": return WorldRoot.FAR_TINT
 		"silt": return WorldRoot.SILT_M
@@ -85,6 +85,7 @@ func read(k: String) -> float:
 		"sunev": return WorldRoot.SUN_EV
 		"slen": return float(SunMap.level.get("wave_m", 1.5))
 		"net": return wr.caustics._soft()
+		"deep": return 1.0 if CausticsMap.DEEP else 0.0
 		"netd": return CausticsMap.FAR.y
 		"rred": return WorldRoot.REEF_RED
 		"reef": return 1.0 if wr.reef_light and wr.reef_light.on else 0.0
@@ -123,8 +124,8 @@ func put(k: String, v: float) -> void:
 		"scat": wr.scat_k = v
 		"cdom": wr.cdom = v
 		"red": WorldRoot.VIEW_RED = v; WorldRoot.level_water.erase("red")
-		"shade": WorldRoot.ROCK_SHADE = v; _glob("water_rock_shade", v)
-		"wide": WorldRoot.GOD_WIDE = v; _glob("god_wide", v)
+		"shade": WorldRoot.ROCK_SHADE = v
+		"god": wr.god_rays = v > 0.5
 		"far": WorldRoot.FAR_PAINT = v
 		"tint": WorldRoot.FAR_TINT = v
 		"silt": WorldRoot.SILT_M = v
@@ -159,6 +160,7 @@ func put(k: String, v: float) -> void:
 		"con": WorldRoot.FILM_CON = v; WorldRoot.level_water.erase("contrast")
 		"sunev": WorldRoot.SUN_EV = v
 		"slen": SunMap.level["wave_m"] = v
+		"deep": CausticsMap.DEEP = v > 0.5; wr.caustics._push()
 		"netd": CausticsMap.FAR = CausticsMap.FAR_OLD if v > 20.0 else Vector3(CausticsMap.FAR.x, v, 0.1); wr.caustics._push()
 		"net": OS.set_environment("AO_CAUS_GAIN", str(v)); wr.caustics._push()
 		"rwat": WorldRoot.REEF_WATER = v; if wr.reef_light: wr.reef_light.again()

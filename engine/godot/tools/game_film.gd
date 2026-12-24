@@ -5,7 +5,7 @@
 ## Run: xvfb-run -a godot --path . --rendering-driver vulkan --fixed-fps 15 --script res://tools/game_film.gd -- \
 ##        <pieces_dir> <worldtex_dir> <dress_pieces_dir> <out_dir> [seconds] [w h]
 ## Env: AO_HOUR (default 10.5), AO_FILM_EVERY (save every n-th frame, default 1), AO_AO=cortao|ssao|gtao|vbao|off (screen AO),
-##      AO_UPSCALE=fsr1|fsr2|metalfx (half resolution each way; fsr1 brings Godot's TAA, as the game's half_res default), AO_TAA=1.
+##      AO_UPSCALE=fsr1|fsr2|metalfx (half resolution each way; fsr1 brings Godot's TAA; the game takes fsr2 with SMAA since 24 Dec), AO_TAA=1.
 extends SceneTree
 
 const Packet := preload("res://core/m01_input/input_packet.gd")

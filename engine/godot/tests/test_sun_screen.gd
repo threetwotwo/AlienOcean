@@ -3,7 +3,8 @@
 ##   N1 nearly every solid pixel finds its own point in the pass's picture (the eye moves between frames: a pass one frame late would miss)
 ##   N2 the light net with the bright places is the same number as the material's own
 ##   N3 the movers' shade is the same shade (its search turns at random, so region by region)
-##   N4 a see-through thing in front of the sand is not given the sand's light, and a small picture of another camera none of the eye's
+##   N4 a see-through thing in front of the sand is not given the sand's light, and a small picture of another camera none of the eye's: they read
+##      the net plainly (caustic_net_plain), as bright on the whole
 ##   N5 lever off: no pixel asks the pass, the light stays
 ##   N6 from the air, where things under the sea are drawn bent (look/port_view sea_seen): still each thing's own light, from 5 cm to 3 m over the water
 ##   N7 the water's mirror finds its own points in the pass too, and the eye's picture beside it still has all of its own (AO_MIRROR_SUN_ONCE=0: must fail)
@@ -91,11 +92,11 @@ func _process(_d: float) -> bool:
 				var r := _read(root.get_texture().get_image())
 				_ok("N1", "a solid pixel finds its own point while the eye moves", r.own > 0.985 and r.solid > 0.5 * root.get_texture().get_size().x * root.get_texture().get_size().y, r)
 				_ok("N2", "the light net and the bright places are the material's own", r.off_p50 < 0.02 and r.off_p99 < 0.12 and absf(r.seen - r["self"]) < 0.01 * r["self"], r)
-				var s := _read(small.get_texture().get_image()); _ok("N4a", "another camera's picture takes nothing from the eye's", s.own < 0.02 and s.solid > 2000, s)
+				var s := _read(small.get_texture().get_image()); _ok("N4a", "another camera's picture takes nothing from the eye's", s.own < 0.02 and s.solid > 2000 and absf(s.seen - s["self"]) < 0.05 * s["self"], s)
 				glass.visible = true; step = 1; n = 41
 		1:
 			if n > 46:
-				var r := _read(root.get_texture().get_image(), Rect2(0.72, 0.42, 0.2, 0.3)); _ok("N4b", "a see-through thing works its own light out", r.own < 0.05, r)
+				var r := _read(root.get_texture().get_image(), Rect2(0.72, 0.42, 0.2, 0.3)); _ok("N4b", "a see-through thing has its own light", r.own < 0.05 and absf(r.seen - r["self"]) < 0.25 * r["self"], r)
 				glass.visible = false; step = 2; n = 47
 				for m in get_nodes_in_group("probe"): m.material_override = mats[1]
 		2:

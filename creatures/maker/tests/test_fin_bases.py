@@ -216,3 +216,14 @@ def test_the_inner_side_wears_what_is_painted_as_high_up_the_flank():
     try: blind = off()      # planted: the paint of whatever lies nearest along the fish
     finally: fin_foot.INNER = was
     assert now < 0.006 and blind > 2 * now + 0.004, (now, blind)
+
+
+def test_the_skin_climbs_the_rays_in_streaks_and_the_pigment_comes_down_between():
+    """a living bluefin trevally's side fin: pale skin runs up its rays into the yellow. Turned at one height all along the root (SKIN_CLIMB 1, 1), the yellow began in one drawn arc"""
+    from creature_maker import maps
+    ph = np.linspace(0, 12, 12 * 40 + 1); k = np.arange(1, 12) * 40
+    def streaks(): h = maps.skin_climb(ph); return h, h[k].mean() / h[k - 20].mean(), np.ptp(h[k]) / h[k].mean()      # (how much further on a ray than between two; how unlike the rays are)
+    h, up, own = streaks(); assert up > 1.5 and own > 0.2 and 0.8 < h.mean() < 1.25, (up, own, h.mean())      # (the same way out on the whole: wider, it was a pale stump)
+    was, maps.SKIN_CLIMB = maps.SKIN_CLIMB, (1.2, 1.0)
+    try: _, up, own = streaks(); assert up < 1.2, (up, own)      # planted: no higher on a ray than beside it
+    finally: maps.SKIN_CLIMB = was

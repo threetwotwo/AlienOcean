@@ -151,24 +151,26 @@ def meander(V, F, W, wave, seed, steps=70):      # labyrinth of ridge and valley
 # (sRGB). The locked look (Gary, 22 Dec, plans/look/dream_dec22/LOCKED_LOOK.md): light, clean colours side by side; foot and heart only as dark as it takes to look round and rooted. v travels as the vertex alpha, so in the game any
 # colony can wear any tone (look/coral_tones.gdshaderinc, written from this table by tones_inc()): more colours without one more mesh. Order = the tone's number in the game, from 1; append only.
 TONES = {"cream": ("#a48a86", "#e6cd9f", "#fbf0d6"), "teal": ("#548b96", "#83c5b5", "#cdf0e0"), "orange": ("#b34a3c", "#ee8a45", "#ffcf8f"), "lilac": ("#8a68ba", "#bb92e2", "#f0dcfb"),
-         "sage": ("#5f8c5c", "#a2c866", "#e2f0a4"), "ochre": ("#c98558", "#eab14e", "#ffe59c"), "rose": ("#b04478", "#f0789c", "#ffc6cf"),
-         "moss": ("#6c8276", "#aebf90", "#e4ebc6"), "sea": ("#3a7080", "#6cada6", "#b4ddd2"), "wine": ("#9c3068", "#dc5f8c", "#f7b6c4"),
+         "sage": ("#5f8c5c", "#a2c866", "#e2f0a4"), "ochre": ("#e2aa62", "#ffd766", "#fff4c0"), "rose": ("#c27a88", "#ee84a0", "#ffc6cf"),
+         "moss": ("#6c8276", "#aebf90", "#e4ebc6"), "sea": ("#3a7080", "#6cada6", "#b4ddd2"), "wine": ("#b2687c", "#da6c8e", "#f7b6c4"),
          "petal": ("#d8648c", "#fbb9c8", "#f9dde0"), "mauve": ("#9a68ab", "#e0b4e2", "#f5e6f3"),
          "salmon": ("#9c4a38", "#eea98a", "#f6e0d0"), "grape": ("#3f2661", "#956cc9", "#cfb5ee"), "oldrose": ("#8c4150", "#e9a6ae", "#f3dcd9"), "orchid": ("#8f76c8", "#cdb2f0", "#efe6fb"),
          "iris": ("#59427e", "#ad93d4", "#cbb6e7")}      # moss = sage, quieter: for a big old dome that must not lead
 def ramp(v, t):
     a, b, c = (srgb(q) for q in t); v = np.clip(v, 0, 1)[:, None]; return np.c_[np.where(v < .5, a + (b - a) * v * 2, b + (c - b) * (v * 2 - 1)), v]
+OWN_PAINT = .09      # below this place on the ramp the file's own paint shows: the holdfast's old stone (worn.py stone)
 def tones_inc(path):
     rows = ",\n\t".join("vec3(%.4f, %.4f, %.4f)" % tuple(srgb(q)) for t in TONES.values() for q in t); n = len(TONES)
     open(path, "w").write("""// Coral tones 0.1.0 (reef thread, 22 Dec 2026). WRITTEN by tools/reef/kit/coral_kit.py tones_inc(); change the colours there, never here.
 // A kit coral's vertex alpha is its place on a paint ramp (0 foot and heart, .5 living skin, 1 growing rim); INSTANCE_CUSTOM.z of a grown colony is 10 + the tone it wears (less than 10 = the paint in its file: cells from before 0.6 carry their seat normal there),
-// INSTANCE_CUSTOM.w how light it is (1 = as painted). %s
+// 50 + the tone: a library with stone feet (kit/worn.py), where the ramp starts at .09 and below that the file's own paint shows, old overgrown skeleton. INSTANCE_CUSTOM.w how light it is (1 = as painted). %s
 const vec3 CORAL_TONES[%d] = {
 \t%s};
 vec3 coral_tone(vec3 own, float v, float tone, float light) {
-\tif (tone < 10.5) return own;
+\tif (tone < 10.5) return tone > 9.5 ? own * light : own;
+\tfloat foot = tone > 50.5 ? clamp(1.4 - v * 16.0, 0.0, 1.0) : 0.0; tone -= tone > 50.5 ? 40.0 : 0.0;
 \tint i = clamp(int(tone + 0.5) - 11, 0, %d) * 3; v = clamp(v, 0.0, 1.0) * 2.0;
-\treturn light * (v < 1.0 ? mix(CORAL_TONES[i], CORAL_TONES[i + 1], v) : mix(CORAL_TONES[i + 1], CORAL_TONES[i + 2], v - 1.0));
+\tvec3 c = v < 1.0 ? mix(CORAL_TONES[i], CORAL_TONES[i + 1], v) : mix(CORAL_TONES[i + 1], CORAL_TONES[i + 2], v - 1.0);\n\treturn light * mix(c, own, foot);
 }
 """ % (", ".join("%d %s" % (i + 1, k) for i, k in enumerate(TONES)), 3 * n, rows, n - 1))
 
@@ -205,9 +207,9 @@ def fingers(rng, tone, tilt=0, n=17, R=.27, H=.42, r0=.044):
     lead = set(rng.choice(max(3, n // 4), 1 + (n > 10), replace=False).tolist())      # one or two that outgrew the rest; the outermost are the youngest
     for i in range(n):
         s = ((i + .4) / n) ** .5; a = i * g + rng.uniform(-.25, .25); r = r0 * rng.uniform(.88, 1.12) * (1.08 - .22 * s); top = H * (1 - .55 * s * s) * rng.uniform(.72, 1.0) * (1.34 if i in lead else .72 if s > .72 else 1); b = np.array([np.cos(a) * s * R * .5, .0, np.sin(a) * s * R * .5]); e = np.array([np.cos(a) * s * R * 1.08, top, np.sin(a) * s * R * 1.08]); m = (b + e) / 2 + [np.cos(a) * .02 * s, -.0, np.sin(a) * .02 * s]
-        seg += [(b, m, r * 1.05, r), (m, e, r, r * .86)]; tips.append((e, r * .84))
-        if i in lead: f = m + (e - m) * .45; k = f + np.array([np.cos(a + 1.9) * .062, H * .3, np.sin(a + 1.9) * .062]); seg.append((f, k, r * .8, r * .72)); tips.append((k, r * .7))      # a leader has begun to fork
-    S, new = skin_branches(seg, tips, .0058, .02, R * .95, TONES[tone], .07, tilt, .65, 1.03); return finish(S, new, TONES[tone], .05)
+        seg += [(b, m, r * 1.08, r * .98), (m, e, r * .98, r * .70)]; tips.append((e, r * .68))
+        if i in lead: f = m + (e - m) * .45; k = f + np.array([np.cos(a + 1.9) * .105, H * .24, np.sin(a + 1.9) * .105]); seg.append((f, k, r * .8, r * .62)); tips.append((k, r * .6))      # a leader has begun to fork
+    S, new = skin_branches(seg, tips, .0058, .02, R * .95, TONES[tone], .12, tilt, .65, 1.); return finish(S, new, TONES[tone], .05)
 
 def dome(R, H, h=.0056):      # widest a third of the way up: the rim tucks under
     S = Skin([-R * 1.3, -.5 * R, -R * 1.3], [R * 1.3, H * 1.3, R * 1.3], h); X, Y, Z = S.axes([0, 0, 0], S.D.shape); th = np.arctan2(Z, X); w = 1 + .05 * np.cos(2 * th + 1) + .035 * np.cos(3 * th + 2.2); y0 = H * .34
@@ -283,14 +285,15 @@ def fan(rng, tone, tilt=0, W=.42, H=.78, foot=.095):
     r = np.clip(.0085 * load ** .36, MIN_R, .034); bend = lambda p: np.array([p[0], p[1], .16 * (p[0] / W) ** 2 * W + .05 * np.sin(p[1] / H * 3) - .0]); seg = [(bend(N[par[i]]), bend(N[i]), r[par[i]], r[i]) for i in range(1, n)]; tips = [(bend(N[i]), r[i] * 1.05) for i in range(n) if kids[i] == 0]
     S, new = skin_branches(seg, tips, .0056, .012, foot, TONES[tone], .05, tilt, collar=1.5); return finish(S, lambda V: np.clip(new(V) * .8 + .3 * np.clip(V[:, 1] / H - .3, 0, 1), 0, 1), TONES[tone], .035, 5)
 
-def tubes(rng, tone, tilt=0, n=7, H=.42, R=.040):
+def tubes(rng, tone, tilt=0, n=7, H=.42, R=.040, apart=.74, splay=1., low=.38, pale=.42):
     """Tube sponge: chimneys of uneven height from one foot, each wider toward an open mouth. The wall is alive: it swells and narrows along its length, soft ribs run up it, and the mouth has a rolled lip
     that is never quite level (a plain cone with a flat cut read as a sawn pipe: garden judges, 23 Dec). The inside is dark. A vase, not a post: slim foot, full shoulder, many fine ribs (six to eight
-    strong ones made it square), and every mouth leans outward, so a diver beside it looks into the hole (garden round 8, 23 Dec)."""
+    strong ones made it square), and every mouth leans outward, so a diver beside it looks into the hole (garden round 8, 23 Dec).
+    apart = how far the feet stand from each other (.74: they touch), splay = how far they lean out, low = the shortest one's share of the height, pale = how pale the rim is: single slim pipes that spread are `pipes` in KIT."""
     N = tip(tilt)[:, 1]; M = tip(tilt * .8); F = R * 2.1 + .010 * n; seg = []; a0 = rng.uniform(0, 6.28); up = np.array([0, 1, 0])
     for i in range(n):
-        a = a0 + i * 2.4 + rng.uniform(-.2, .2); q = R * .74 * i ** .5; h = H * (1 if i == 0 else rng.uniform(.38, .86)); r = R * rng.uniform(.82, 1.12); o = np.array([np.cos(a), 0, np.sin(a)])
-        b = o * q - up * .02; e = o * R * (1.18 + .10 * n) * 1.12 * (i / max(n - 1, 1)) ** .5 * (1.25 + .5 * h / H) + up * h; m = b * .55 + e * .45 + o * .016 * (i > 0); seg.append((M @ b, M @ m, M @ e, r))
+        a = a0 + i * 2.4 + rng.uniform(-.2, .2); q = R * apart * i ** .5; h = H * (1 if i == 0 else rng.uniform(low, max(.86, low + .1))); r = R * rng.uniform(.82, 1.12); o = np.array([np.cos(a), 0, np.sin(a)])
+        b = o * q - up * .02; e = o * R * (1.18 + .10 * n) * 1.12 * (i / max(n - 1, 1)) ** .5 * (1.25 + .5 * h / H) * splay + up * h * (1 - .10 * (splay - 1) * (i / max(n - 1, 1)) ** .5); m = b * .55 + e * .45 + o * .016 * (i > 0); seg.append((M @ b, M @ m, M @ e, r))
     P = np.array([p for s in seg for p in s[:3]]); S = Skin(np.minimum(P.min(0), [-1.3 * F] * 3) - .02, np.maximum(P.max(0) + R * 1.8, [1.3 * F, .05, 1.3 * F]), .0044)
     X = S.axes([0, 0, 0], S.D.shape); bores = []; ways = []
     for b, m, e, r in seg:      # each chimney is finished at its mouth before it joins the others, so no mouth cuts a neighbour
@@ -307,7 +310,7 @@ def tubes(rng, tone, tilt=0, n=7, H=.42, R=.040):
         val = np.zeros(len(V)); best = np.full(len(V), 9.)
         for (b, m, e, r), (u, v, k, f0, f1, f2) in zip(seg, ways):
             d = unit(e - m); t = (V - e) @ d; w = np.linalg.norm(V - e - t[:, None] * d, axis=1); th = np.arctan2((V - e) @ v, (V - e) @ u); L = np.linalg.norm(e - b); g = np.clip(1 + t / L, 0, 1)
-            rib = .05 * np.cos(k * th + f2 + .5 * np.sin(t / r * .8 + f0)); q = np.where(w < r * .80, .55 * np.exp(-np.maximum(-t - .008, 0) / .016), np.clip(.12 + .50 * g + rib + .42 * np.exp(-(np.minimum(t, 0) / (.62 * r)) ** 2), 0, 1)); z = abs(w - r); hit = (z < best) & (t > -L * 1.1) & (t < r); val[hit] = q[hit]; best = np.minimum(best, np.where((t > -L * 1.1) & (t < r), z, 9.))
+            rib = .05 * np.cos(k * th + f2 + .5 * np.sin(t / r * .8 + f0)); q = np.where(w < r * .80, .55 * np.exp(-np.maximum(-t - .008, 0) / .016), np.clip(.12 + .50 * g + rib + pale * np.exp(-(np.minimum(t, 0) / (.62 * r)) ** 2), 0, 1)); z = abs(w - r); hit = (z < best) & (t > -L * 1.1) & (t < r); val[hit] = q[hit]; best = np.minimum(best, np.where((t > -L * 1.1) & (t < r), z, 9.))
         return val
     return finish(S, lambda V: np.zeros(len(V)), TONES[tone], .05, 4, at)
 
@@ -339,7 +342,7 @@ bush = lambda g, t, tilt=0, **k: thicket(g, t, tilt, **{**dict(stems=10, height=
 KIT = {"table": (table, "orange", 3, dict(R=.24, H=.14)), "tiers": (tiers, "lilac", 5, dict(R=.165, n=3)), "thicket": (thicket, "cream", 2, dict(stems=5, height=.31, r0=.032, L0=.11, forks=3, foot=.09)),
        "bush": (bush, "teal", 4, dict(stems=6, height=.22, r0=.024, L0=.085, forks=3, foot=.075)), "fingers": (fingers, "lilac", 1, dict(n=8, R=.15, H=.25, r0=.036)), "brain": (brain, "ochre", 7, dict(R=.16, H=.15)),
        "valley": (valley, "moss", 11, dict(R=.2, H=.19, wave=.10)), "moon": (moon, "sage", 6, dict(R=.15, H=.18, cell=.08)), "fan": (fan, "rose", 9, dict(W=.24, H=.44, foot=.06)), "pillar": (pillar, "cream", 8, dict(n=3, H=.42, r0=.045, spread=.07, ribs=5)),
-       "tubes": (tubes, "lilac", 10, dict(n=4, H=.24, R=.030)), "soft": (soft, "rose", 12, dict(stems=4, H=.25, r0=.017, forks=2, foot=.07))}
+       "tubes": (tubes, "lilac", 10, dict(n=4, H=.24, R=.030)), "pipes": (lambda g, t, tilt=0, **k: tubes(g, t, tilt, **{**dict(n=9, H=.46, R=.034, apart=1.05, splay=2.6, low=.5, pale=.75), **k}), "iris", 10, dict(n=5, H=.30, R=.026)), "soft": (soft, "rose", 12, dict(stems=4, H=.25, r0=.017, forks=2, foot=.07))}
 VARIANTS = 3
 def build(name, tone=None, tilt=0, v=0, small=False): f, t, s, k = KIT[name]; finish.far = None; return f(np.random.default_rng(s + 100 * v + 50 * small), tone or t, tilt, **(k if small else {}))
 

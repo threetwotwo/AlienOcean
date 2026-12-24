@@ -467,8 +467,8 @@ EY5_LIMBUS_REACH = (0.08, 1.5)   # DEFAULT: how far inside the skin's edge the s
                             # lies on the eyeball's dark edge, not on the iris), and at the top at least this many times that: the brow's shadow
 
 
-EY9_RISE = (0.40, 0.75)     # DEFAULT (x eye radius): the near level's dome stands this far over the rim: under it the eye reads as a printed disc behind glass (0.24, 22 to 24 Dec: "can they be a lot
-                            # better, with a bulbous mucus layer"), over it a goggle
+EY9_RISE = (0.24, 0.42)     # DEFAULT (x eye radius): the near level's dome stands this far over the rim: under it the eye reads as a printed disc behind glass (0.24, 22 to 24 Dec: "can they be a lot
+                            # better, with a bulbous mucus layer"), over it goggles (0.52: "too bulging"). Traced on photos of living fish, 24 Dec: clownfish 0.36 and 0.46 (iNaturalist 1531121, 368853122), a snapper from above roughly 0.44 and 0.30 (90691343, through water); no trevally yet
 EY9_LIP = 0.012             # DEFAULT (x eye radius): at the skin's edge the dome lies at or under it, to this much: it comes out of the socket, no step and no gap
 EY9_DRAWN_MAX = 0.10        # DEFAULT (linear): the brightest texel of the pupil in the near eye's map: the highlight is the light's, not a sticker
 
@@ -1706,14 +1706,19 @@ def lining_once(C, int_lin, int_map, margin=0.02):
 
 
 TH1_BUILT_MIN = 0.9    # DEFAULT: least share of the record's teeth that stand (the rest had no room in the shut mouth)
+TH1_SEEN_MIN = 0.75    # DEFAULT: ... and at least this share of them large enough to be drawn at all
 TH1_FOOT_MAX = 0.004   # DEFAULT (SL): furthest a tooth's foot may lie from the vertices of the gum it rides with (loose teeth)
 
 
 def teeth_check(C, V, form, rec):
-    """TH1: the jaws carry the record's own teeth. As many as teeth.jaws lists (TH1_BUILT_MIN), every one rooted in the gum (its foot
+    """TH1: the jaws carry the record's own teeth. As many as teeth.jaws lists and are large enough to be drawn (TH1_BUILT_MIN, TH1_SEEN_MIN), every one rooted in the gum (its foot
     among the gum vertices whose skin weights it rides with), and with the mouth shut no point stands out of the skin."""
     from .cage import teeth as TE
-    D = rec.get('dentition') or {}; want = 2 * sum(len(TE.slots(D, up)) for up in (True, False)) if D.get('teeth') else 0; T = C.get('teeth') or {}
+    from . import ao_style as AO
+    D = rec.get('dentition') or {}; T = C.get('teeth') or {}; ST = ((AO.from_cage(C) or {}).get('teeth')) or {}
+    if D.get('teeth') and ST: D = dict(D, teeth=AO.style_teeth(D['teeth'], ST))      # (a style's teeth are counted as the style draws them)
+    ed = T.get('edge') or (None, None); S = [q for up, e in zip((True, False), ed) for q in TE.slots(D, up, e)] if D.get('teeth') else []
+    seen = sum(q[2] * D.get('f', 1.0) >= TE.SEEN for q in S); want = 2 * (seen if seen >= TH1_SEEN_MIN * len(S) else len(S))      # (a row's last teeth, too small to be drawn, are the map's: teeth.SEEN)
     got = len(T.get('root', []))
     if not want: return dict(TH1_record=0, TH1_built=got, TH1_pass=got == 0)
     if not got: return dict(TH1_record=want, TH1_built=0, TH1_pass=False)
@@ -3378,7 +3383,8 @@ def rig_check(C, V, rec, record_path, planted=False):
     """RG1-RG3 from the cage: the rig's bones and weights (rig.py) through the swim clip (swim_clip.py). planted: also the faults."""
     import shutil
     from . import rig, swim_clip
-    raw = json.load(open(record_path))
+    from .shape import load
+    raw = load(record_path)
     if shutil.which('node') is None or not raw.get('body', {}).get('motion'):
         return dict(RG_note='not measured: ' + ('node is not installed' if shutil.which('node') is None else 'the record has no gait (body.motion)'))
     def run(c=C, fin_fault=None, clip_fault=None):
@@ -3689,7 +3695,8 @@ def check(out, record_path, with_planted=False, sweep=True):
     R['P9_form_cage_s'] = round(C['stats']['build_s'] - C['stats']['bake_s'], 1); R['P9_pass'] = R['P9_form_cage_s'] < 60
     from .silhouette import silhouette_check
     R.update(silhouette_check(C, Z['V'], rec, record_path))      # SIL1: silhouette before detail
-    RAW = json.load(open(record_path)); R.update(coat_checks(out, rec, RAW))      # CT1-CT3: the coat (Paint, 4 Dec)
+    from .shape import load
+    RAW = load(record_path); R.update(coat_checks(out, rec, RAW))      # CT1-CT3: the coat (Paint, 4 Dec)
     R.update(coat_skin_checks(out, rec, RAW))      # CC1-CC6: fin colour seen, dark marks, seated marks, back, gill seam, relief (round 6)
     R.update(coat_draw_check(out, rec, RAW))      # CT6: the coat's draw is local (a head round leaves the flank's coat)
     if with_planted:

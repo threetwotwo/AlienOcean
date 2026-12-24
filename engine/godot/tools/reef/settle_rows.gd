@@ -5,14 +5,14 @@
 ## Rows keep their slot (the slot picks the mesh): what goes becomes r = 0. Rebuild the cells after it (tools/reef/build_cells.py, new skin).
 ## For rocks that turned, changed shape or moved sideways use ride.py or grow again.
 ## Run: godot --headless --path . --script res://tools/reef/settle_rows.gd -- --grow <rows.json> --out <rows.json> --old <manifest before> \
-##        [--new res://world_dress/lagoon_v8.json] [--lib res://assets/world/reef/lib_garden8] [--moved "81,42"]   (item numbers; same in both manifests)
+##        [--new res://world_dress/lagoon_v8.json] [--lib res://assets/world/reef/lib_garden9] [--moved "81,42"]   (item numbers; same in both manifests)
 extends SceneTree
 
 const KEEP := 0.028
 const LIFT_MAX := 0.13
 const DRAW := 2.34           # drawn width of a colony of r = 1
 const PIECES := "res://assets/world/lagoon_keyframe"
-var args := {"grow": "", "out": "", "old": "", "new": "res://world_dress/lagoon_v8.json", "lib": "res://assets/world/reef/lib_garden8", "moved": ""}
+var args := {"grow": "", "out": "", "old": "", "new": "res://world_dress/lagoon_v8.json", "lib": "res://assets/world/reef/lib_garden9", "moved": ""}
 
 func _init() -> void:
 	var a := OS.get_cmdline_user_args()

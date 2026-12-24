@@ -234,6 +234,17 @@ static func band_moments(d: Dictionary, k_lo: float, k_hi: float, nk := 60, nth 
 			m += Vector4(w, w * kx * kx, w * ky * ky, w * kx * ky)
 	return m
 
+static func curve_rms(d: Dictionary, k_lo: float, k_hi: float, e: float, nk := 24, nth := 24) -> float:
+	## the root mean square curvature (1 / m) of the waves k_lo to k_hi rad/m, their slopes read e m to either side and averaged over e (look/god_beams.glsl curve)
+	var a := log(maxf(k_lo, 1e-4)); var b := log(k_hi); var s := 0.0; var dth := TAU / nth
+	for i in nk:
+		var k := exp(a + (b - a) * (i + 0.5) / nk)
+		for j in nth:
+			var kx := k * cos((j + 0.5) * dth); var ky := k * sin((j + 0.5) * dth); var x := maxf(absf(0.5 * kx * e), 1e-4); var y := maxf(absf(0.5 * ky * e), 1e-4)
+			var c := (kx * sin(kx * e) + ky * sin(ky * e)) / e * sin(x) / x * sin(y) / y
+			s += c * c * spectrum(kx, ky, d) * k * k * (b - a) / nk * dth
+	return sqrt(s)
+
 static func moments(d: Dictionary) -> Dictionary:
 	## per cascade (var h, sx2, sy2, sxy), the slopes shorter than the finest cascade, and the shader vectors
 	## MomX / MomY (sx2, sy2 per cascade) and MomR (residual sx2, sy2, sxy, Hs) as v98 set them

@@ -19,6 +19,7 @@ GAP_THIN = 0.0010                  # DEFAULT (SL): the gap of closed lips that c
                                    # (copper sweeper 14 crossing faces at rest, trumpetfish 6), and one mouth lost its lip rows (flashlightfish)
 RICTAL_WALL = 0.35                 # DEFAULT: the rictal fold is sunk at most this share of the lip's thickness: the lining leaves the corner TLIP inside it
                                    # (sunk by the record's whole radius it went through the lining: sweetlips, 12 crossing faces at rest)
+RING_TURN = 1.0                    # DEFAULT: the head ring runs back beside the eye by at most this share of the way round the head (45 deg)
 LIP_MG = 0.008                     # shared head ring: margin behind the lip (SL); the eye margin is eye.margin
 SPOKE_BACK = 0.01                  # DEFAULT (SL): the mouth line's direction at the corner is read over its last 1 % SL (plan: the corner column)
 NC, ND = 7, 3                      # cavity rings, dome rings
@@ -139,6 +140,8 @@ TONGUE_STEEP = 0.6   # DEFAULT: ... and at most this share of its own half-width
 TONGUE_X = (0.12, 0.35)   # DEFAULT: its tip rises over this stretch of the mouth's floor, from the lips (0) to the pharynx (1). Its root runs on into the pharynx floor
                          # (the basibranchials): sunk again, the throat widened behind it (OP4)
 TUBE_MG = 0.005    # the cavity tube stays this far inside (SL): the cage skin is faceted and cuts inside the form
+SOCKET = 0.7       # DEFAULT, ESTIMATE: an eyeball stands this share of the eye's radius into the head
+BELOW_EYES = False # planted fault: the throat always under the eyes
 IN_MG = 0.0015     # interior surfaces stay at least this far inside the body (SL); thin snouts and puffer cheeks broke it
 TUBE_END = 0.6     # DEFAULT: the tube's last ring (the pharynx, before its dome) is this share of the first oval behind the rictus in height
                    # and width; between them it narrows evenly, so every ring's wall faces the mouth (OP4). The gullet is the
@@ -245,6 +248,17 @@ def plan(B):
             x_rim = float(xs[max(int(np.argmax(ins)) - 1, 0)]) if ins.any() else XS[iK]
             xl = LIPX[M.lipcol(jj)] + max(x_rim - LIPX[M.lipcol(jj)], 0.0) * LIP_MG / (LIP_MG + m) if x_rim < xlip + m else xlip
         XK[jj] = min(XK[jj], xl)
+    # The ring goes round the eye on a curve, no steeper than RING_TURN: only the columns that graze the eye were pulled, and the next one stood where the
+    # ring did without an eye. A big eye left a step of 3.5 % SL there in one column, the loops of the mouth sheared across it and the skin over the
+    # nose was creased (bluestripe snapper with its living eye). The columns beside follow as far as their lip lets them.
+    def beside(j, b):                    # the farthest back column j may stand next to column b
+        q = form.loft_point(np.array([XK[b], XK[b]]), np.array([TH[j], TH[b]])); return XK[b] + RING_TURN * float(np.linalg.norm(q[0] - q[1]))
+    if XK.min() < XS[iK]:
+        o = int(np.argmin(XK))
+        for way in (1, -1, 1, -1):
+            for k in range(1, NT):
+                j, b = (o + way * k) % NT, (o + way * (k - 1)) % NT
+                if XK[j] > beside(j, b): XK[j] = min(XK[j], max(beside(j, b), LIPX[M.lipcol(j)] + LIP_MG))
     # an eye that lies wholly in front of the head ring (a jaw that reaches back past it): pulled only on the columns that graze the eye, the ring ran
     # back across its rim on the next one. It goes round the whole patch there, half-way on the column outside it, and the rings behind it, to the
     # patch's rear side, close up after it (ring_dx, read by the template)
@@ -394,10 +408,26 @@ LIP_FIT = 0.5      # DEFAULT: the lips' band takes at most this share of the way
 LIP_ROW_MIN = 0.0015   # DEFAULT (SL): a lip lower than this on a column is not given rows of its own there (a beak, a tube mouth's rim)
 LIP_SAG = 0.35     # DEFAULT: the lip loop (its points and the middles of its chords) may lie this share of the lip's height off the mouth line (trevally 0.28, damsel 0.22; snapper 0.48, grouper 0.52)
 LIP_SPACE = 0.5    # DEFAULT: neighbours on a lip row lie at least this share of their distance on the lip line apart (trevally 0.9; damsel 0.15)
+LIP_NEAR, LIP_DRAW = 3, 0.5   # DEFAULT: ... or up to this many columns from the corner are drawn in towards the lip line, by at most this share
 RISE_TOP = 0.9     # DEFAULT: the row behind the fold lies where the skin has risen this share of the way back out of it (onto the plate over the lip: its bevel's top)
 RISE_SPAN = 0.02   # DEFAULT (SL): ... looked for no further than this behind the fold (the fold's far side + a plate's bevel)
 RISE_MIN = 0.0015  # DEFAULT (SL): a rise lower than this behind the fold is no plate's edge, and its row is not registered as one (checks.PL1_STEP_MIN
                    # 0.12 % SL at RISE_TOP of the rise): round the mouth corner the fold runs out, and a buried strip of a plate behind it has no step
+
+
+def draw_in(C, jr):
+    """how close the lip rows' neighbours come (least share of their distance on the lip line), after the columns beside the corner jr are drawn in.
+    A mouth whose ends turn down along the cheek, as a living clownfish's, crowds only there: those columns reach too far out along the lip. All their rows
+    alike and both sides of the head alike they come in toward the lip line until the row runs evenly; one that would have to give up more than LIP_DRAW, or
+    that lies elsewhere, stays (and the mouth gets no rows). C: the columns {P: points out from the lip line, arc: their distances, a: the rows'}, changed
+    in place. -> (space, the largest share given up)"""
+    NT = len(C); p3 = lambda c, a: np.array([np.interp(a, c['arc'], c['P'][:, i]) for i in range(3)]); drawn = np.ones(NT)
+    gap = lambda j, k: float(np.linalg.norm(p3(C[j], C[j]['a'][k]) - p3(C[j + 1], C[j + 1]['a'][k])) / max(np.linalg.norm(C[j]['P'][0] - C[j + 1]['P'][0]), 1e-9))
+    space = lambda: min((gap(j, k), j) for j in range(NT // 2) for k in range(3))
+    while True:
+        q, j = space(); i = j + 1 if j >= jr else j       # the pair's column farther from the corner
+        if q >= LIP_SPACE or abs(i - jr) > LIP_NEAR or drawn[i] * 0.95 < 1 - LIP_DRAW: return q, round(float(1 - drawn.min()), 3)
+        for c in {i, (NT - i) % NT}: drawn[c] *= 0.95; C[c]['a'] = [v * 0.95 for v in C[c]['a']]
 
 
 def lip_rows(B, QM):
@@ -439,16 +469,16 @@ def lip_rows(B, QM):
         e_f = float(np.interp(a_f, arc, e)); e_t = float(e[i_f:max(i_s, i_f + 1) + 1].max())
         a_r = min(reach(e, e_f + RISE_TOP * (e_t - e_f), min(i_f, len(arc) - 1)), a_f + LIP_FIT * (arc[-1] - a_f)) if e_t > e_f else a_f + (arc[-1] - a_f) / (KM - 1)
         a_r = max(a_r, a_f + 0.1 * (arc[-1] - a_f)); on[j] = int(ids[min(int(np.searchsorted(arc, a_r)), len(arc) - 1)])
-        if e_t - e_f < RISE_MIN: on[j] = 0
+        if e_t - e_f < RISE_MIN or (on[j] and form.PLATES[on[j] - 1]['name'] != 'maxilla'): on[j] = 0      # (the maxilla alone has its free edge over a lip; a cheek bone's front is buried there: trevally)
         if not on[j]: a_r = a_f + (arc[-1] - a_f) / (KM - 1)      # bare skin behind the fold: no margin to carry, the loops run evenly from the fold
-        C.append(dict(path=path, P=P, arc=arc, a=[a_c, a_f, a_r]))
+        C.append(dict(path=path, P=P, arc=arc, e=e, a=[a_c, a_f, a_r]))
     # next to the corner a column can run along the lip before it turns away from it, and meets the lip's lines where the
     # corner's own column does (damsel, lips 0.4 of the mouth's length tall: the lower lip's first crest point on the corner's,
     # faces with no area). Rows whose neighbours do not keep LIP_SPACE of their distance on the lip line are not laid
-    p3 = lambda c, a: np.array([np.interp(a, c['arc'], c['P'][:, i]) for i in range(3)])
-    M.lip_space = min(float(np.linalg.norm(p3(C[j], C[j]['a'][k]) - p3(C[j + 1], C[j + 1]['a'][k])) / max(np.linalg.norm(C[j]['P'][0] - C[j + 1]['P'][0]), 1e-9))
-                      for j in range(NT // 2) for k in range(3))
+    M.lip_space, M.lip_drawn = draw_in(C, M.jr)
     if M.lip_space < LIP_SPACE: return QM, None
+    for j, c in enumerate(C):      # a column drawn in may have left the plate behind its fold: its row is that plate's edge only while it still stands on the rise
+        if on[j] and np.interp(c['a'][2], c['arc'], c['e']) - np.interp(c['a'][1], c['arc'], c['e']) < RISE_TOP * RISE_MIN: on[j] = 0
     for j, c in enumerate(C):
         at = lambda a: np.array([np.interp(a, c['arc'], c['path'][:, 0]), np.interp(a, c['arc'], c['path'][:, 1])]); a_c, a_f, a_r = c['a']; end = c['arc'][-1]
         rows[1][j] = at(a_c); rows[2][j] = at(a_f); rows[3][j] = at(a_r)
@@ -472,6 +502,16 @@ def raise_tongue(CR, x0, x1):
     return out, feet
 
 
+def throat_room(form, x, ym, ex, eyy, er, z_eye):
+    """half height and half width of the throat's oval at x, its middle at ym. The eyes (ex, eyy, radius er, their sockets reaching in to z_eye) stand on either side of it: it may pass below
+    them or between them, whichever leaves it more room. (Below them only, a fish with a big low eye right behind its mouth had a throat 0.6 % SL tall: the palate came through its floor at
+    15 degrees, and its mouth was held to that. Sergeant major, 24 Dec)"""
+    _, a_, b_ = form.sec(x); hc, wc = min(0.32 * a_, form.TOP(x) - 0.012 - ym, ym - form.BOT(x) - 0.012), 0.48 * b_
+    if abs(x - ex) >= er * 1.2: return hc, wc
+    low, mid = min(hc, eyy - er - 0.008 - ym), min(wc, z_eye)
+    return (low, wc) if BELOW_EYES or low * wc >= hc * mid else (hc, mid)
+
+
 def build_cavity(B):
     """lip roll, mouth lining in to the first oval, oval rings back to the pharynx, domed end; holes in the side wall where
     the gill passages join. Writes M.CROWS, M.DOME, M.gut, M.HOLES ({side: (cells, loop)}, see gill.holes), M.NF."""
@@ -480,11 +520,12 @@ def build_cavity(B):
     x_back = max(B.rec['gill_u'] - 0.03, M.x_r + 0.05)
     x_c0 = float(LIP3[:, 0].mean()) + 0.004; y_l = float(LIP3[:, 1].mean())
 
+    z_eye = float(form.z_on(np.array([ex]), np.array([eyy]))[0]) - SOCKET * er      # the socket's inner wall
+
     def oval(x):
         c, a_, b_ = form.sec(x); s_ = np.clip((x - x_c0) / (x_back - x_c0), 0, 1); s_ = s_ * s_ * (3 - 2 * s_)
         ym = (1 - s_) * y_l + s_ * (c - 0.12 * a_)          # the pharynx lies low in the head, under the eyes and brain
-        hc = 0.32 * a_; top = min(form.TOP(x) - 0.012, eyy - er - 0.008 if abs(x - ex) < er * 1.2 else 9); bot = form.BOT(x) + 0.012
-        hc, wc = min(hc, top - ym, ym - bot), 0.48 * b_
+        hc, wc = throat_room(form, x, ym, ex, eyy, er, z_eye)
         if TAPER:        # behind the first oval the throat narrows evenly from it (TUBE_END)
             k_ = 1 - (1 - TUBE_END) * np.clip((x - TAPER[0]) / (x_back - TAPER[0]), 0, 1); hc, wc = min(hc, k_ * TAPER[1]), min(wc, k_ * TAPER[2])
         return ym, max(hc, 0.003), max(wc, 0.004)

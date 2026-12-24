@@ -16,7 +16,7 @@ const DEFAULT_WORLDTEX := "res://assets/world/worldtex"
 ## Old look: AO_DRESS=res://world_dress/lagoon_keyframe.json AO_REEF_DIR=off (fallback main 0995612).
 const DEFAULT_DRESS := "res://world_dress/lagoon_v8.json"
 const DEFAULT_REEF_DIR := "res://assets/world/reef/cells_lagoon_v8"   # ReefCell .scn grown for lagoon_v8 (reef life, cells_v080)
-const DEFAULT_REEF_LIB := "res://assets/world/reef/lib_garden8"         # the lib those cells reference (meshes/*.res + reef.tres)
+const DEFAULT_REEF_LIB := "res://assets/world/reef/lib_garden9"         # the lib those cells reference (meshes/*.res + reef.tres)
 const DEFAULT_DRESS_PIECES := "res://assets/world/lagoon_keyframe"
 const FIXED_HOMES := [Vector3(21.5, 1.8, 12.5), Vector3(28, 2.2, 15)]   # the two trevally schools when the dress manifest has no `schools`
 const SEA_STATES := ["lagoon", "B0", "B1", "B2", "B3", "B4", "B5", "B6", "B7", "B8", "B9", "B10", "B11", "B12"]
@@ -147,7 +147,7 @@ func set_preset(name: String, save := true) -> void:
 ## AO_RENDER_SIZE=2560x1440 draws the game at that size inside the full-screen window (stretched to fit, aspect kept, so a 16:9
 ## size shows thin bars on the Mac's 16:10 screen); AO_SCALE=0.67 sets the 3D render scale (default per preset with half_res).
 ## the 3D render scale the half_res switch uses: AO_SCALE when set, else the preset's. Quality 0.42 (Gary's pick 14 Dec 06:11Z,
-## Style choices "Quality preset: how many pixels the game draws": 0.42 + FSR 1 + TAA, about 30 % fewer pixels than 0.5,
+## Style choices "Quality preset: how many pixels the game draws": 0.42, then with FSR 1 + TAA, about 30 % fewer pixels than 0.5,
 ## same-moment shots plans/style_choices/img/render_scale/); Performance 0.5 of its 1080p canvas, as before.
 const QUALITY_SCALE := 0.42
 var half_scale: float:
@@ -414,12 +414,14 @@ func set_toggle(n: String, on: bool) -> void:
 		"ssil": wr.env.ssil_enabled = on
 		"shadows": wr.light.shadow_enabled = on
 		"half_res":
-			# half the pixels each way, upscaled (upscaler(): FSR 1 + Godot TAA by default; AO_UPSCALER picks another).
-			# A spatial upscaler brings TAA with it, so thin edges (grass) stay anti-aliased.
-			var m := upscaler()
+			# half the pixels each way, upscaled (upscaler(): FSR 2 with SMAA by default; AO_UPSCALER picks another).
+			# A spatial upscaler brings TAA with it, so thin edges (grass) stay anti-aliased; FSR 2 smooths over time itself, and
+			# SMAA after it takes the small steps it leaves on near edges that move fast (no cost on the Mac, 24 Dec).
+			var m := upscaler(); var was_half: bool = get_toggle("half_res")
 			get_viewport().scaling_3d_mode = m if on else Viewport.SCALING_3D_MODE_BILINEAR
 			get_viewport().scaling_3d_scale = half_scale if on else 1.0
-			if on and needs_taa(m): get_viewport().use_taa = true
+			if on or was_half: get_viewport().use_taa = not on or needs_taa(m)      # (back at full size TAA is all the smoothing there is)
+			get_viewport().screen_space_aa = Viewport.SCREEN_SPACE_AA_SMAA if on and needs_smaa(m) else Viewport.SCREEN_SPACE_AA_DISABLED
 			mesh_detail()
 		"grass_v2": if grass: grass.set_enabled(on)
 		"schools":
@@ -450,14 +452,14 @@ func set_toggle(n: String, on: bool) -> void:
 		_: push_error("TestLevel: unknown toggle " + n); return
 	_relight()
 
-## The upscaler behind half_res. AO_UPSCALER = fsr | fsr2 | metalfx | metalfx_temporal picks one; by default AMD FSR 1 with Godot
-## TAA (Gary's pick, 28 Nov). FSR 1 alone is spatial, with no anti-aliasing: his fullscreen playtest showed stair-stepped grass.
+## The upscaler behind half_res. AO_UPSCALER = fsr | fsr2 | metalfx | metalfx_temporal picks one; by default AMD FSR 2 with SMAA
+## (Gary's pick, 24 Dec, thread "Make the moving picture clean"); fsr = FSR 1 with Godot's TAA, his pick of 28 Nov.
 static func upscaler() -> int:
-	# default FSR 1 + Godot TAA (needs_taa): Gary's pick, 28 Nov 11:25Z (Style choices "upscaler"), from side-by-side Mac clips.
-	# Mac fullscreen all on, key-frame / floor ms: FSR 1 + TAA 39.5 / 34.9, MetalFX temporal 43.8 / 40.2. MetalFX was calmer on
-	# smooth shading in motion (tools/ao_motion_check.gd: TAA at half res 4.4 RMS levels vs 0.48 FSR 2); Gary judged the look.
+	# Filmed on his Mac while swimming, 0.42 of 2704 x 1696 (plans/look/clean_picture_dec24/RANKED.md), FSR 1 + TAA / FSR 2 + SMAA:
+	# difference from the full picture 5.7 / 4.6, flicker 1.36 / 0.42, +4 ms a frame. MetalFX temporal is as near, but draws fine
+	# stripes in the water overhead. FSR 2 lost on 28 Nov and 14 Dec through a fault of ours: AgxEffect told it never to smooth.
 	var m := upscaler_of(OS.get_environment("AO_UPSCALER"))
-	return m if m >= 0 else Viewport.SCALING_3D_MODE_FSR
+	return m if m >= 0 else Viewport.SCALING_3D_MODE_FSR2
 
 ## One of those names as Godot's mode; -1 = no such name, or a MetalFX this machine has not got.
 static func upscaler_of(what: String) -> int:
@@ -472,6 +474,9 @@ static func upscaler_of(what: String) -> int:
 static func needs_taa(mode: int) -> bool:
 	## a spatial upscaler does no anti-aliasing of its own: TAA goes with it
 	return mode == Viewport.SCALING_3D_MODE_FSR or mode == Viewport.SCALING_3D_MODE_METALFX_SPATIAL or mode == Viewport.SCALING_3D_MODE_BILINEAR
+
+static func needs_smaa(mode: int) -> bool:
+	return mode == Viewport.SCALING_3D_MODE_FSR2
 
 func _set_collider(on: bool) -> void:
 	_show_collider = on

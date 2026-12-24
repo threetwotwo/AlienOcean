@@ -65,8 +65,8 @@ PROFILES = {
         #   catch: one crisp highlight (cover, radius, softness of its edge; eye radii) at the pupil's upper edge
         #   dome: how far the near eye's clear dome stands over the rim (eye radii); iris_share: the iris ends at this share of the rim, and past
         #   it only the clear layer stands, the socket's skin and the water seen through it
-        eye=dict(iris=0.34, sat=1.15, sat_min=0.35, lean=0.7, strand=0.22, grain=0.35, inner=(0.62, 0.16), outer=0.42, lit=0.45, pupil=1.27, pupil_max=0.72, catch=(0.96, 0.15, 0.05), catch_at=(0.4, 118.0),
-                 rim=(0.86, 1.0, 0.5), dome=0.52, iris_share=0.9),
+        eye=dict(iris=0.34, sat=1.15, sat_min=0.35, lean=0.7, strand=0.22, grain=0.35, inner=(0.62, 0.16), outer=0.42, lit=0.45, pupil=1.1, pupil_max=0.62, catch=(0.96, 0.15, 0.05), catch_at=(0.4, 118.0),
+                 rim=(0.86, 1.0, 0.5), dome=0.38, iris_share=0.92),
         # a fish that is not a mirror keeps its OWN colours (22 Dec: the palette and the speck rules above are the silver fish's; laid on the
         # yellow, blue-striped snapper they drew a blue tuna with one blot for its four stripes). Its record's photo colours are developed as a
         # print is: exposed until its own pale belly is white (luminance `white`, at most x gain_max; a fish with no pale belly x `dark`), then
@@ -77,7 +77,7 @@ PROFILES = {
         # spots too small to draw are grown larger and further apart until one is spot_px texels. Its fins are its own pigment: dense unless its
         # record says see-through, and the skin runs out on to them over skin_out of their rays (maps.join_coat).
         own=dict(white=0.82, card=0.8, gain_max=2.3, dark=1.3, belly_c=12.0, belly_L=40.0, sat=1.3, L_max=93.0, vivid=0.75, vivid_c=(12.0, 38.0), one_hue=25.0, film_green=38.0, cast=0.4, line_soft=(0.002, 1.2), mark_sat=2.4, mark_c=50.0, cream=(7.0, 82.0, 0.95), see_mix=0.1, spot_px=3.5, fin=dict(see_dense=0.3, web=0.75), metal=dict(back=0.04, flank=0.04, belly=0.12)),
-        teeth=dict(count=0.4, wid=1.8, len=0.8),   # a tooth of its record is 1-2 pixels wide at arm's length: a dark comb. Half as many, each stout enough to be drawn as a tooth
+        teeth=dict(count=1.0, wid=1.5, len=1.1, ivory='#efe9da'),   # a tooth of its record is 1-2 pixels wide at arm's length: a dark comb. Each stout enough to be drawn as a tooth, and as many as then fit the row (cage/teeth.py PITCH); ivory: its colour (the records' one estimate, #c9bfa3, drew them darker than the mouth they stand in: olive pegs)
         eye_scale=1.12,        # the record eye's diameter x this (Pixar's slightly enlarged eye): the builder's own eye knob (record_style)
         # 22 Dec: the dark specks x 2.6 (6 mm on a 52 cm fish, 3 texels) and no longer x 11 (5 cm apart, 1 cm wide: polka dots at arm's length, on a
         # fish known by its fine freckles); far away the mip-maps melt them into the back. Coloured light marks (the bluefin's blue spangles) stay.
@@ -161,14 +161,27 @@ def exposure(PA, O):
     return float(np.clip(O['white'] / max(lum(PA['belly']), 1e-6), 1.0, O['gain_max'])) if np.hypot(b[1], b[2]) < O['belly_c'] else O['dark']
 
 
+PIGMENT_L = (45, 50, 50, 45, 45, 55, 65, 70, 75, 80, 85, 80, 75, 70, 65, 60, 55, 55, 55, 55, 50, 55, 55, 55, 50, 45, 50, 45, 40, 35, 35, 30, 35, 40, 45, 50)
+# PUBLISHED: the lightness (CIE L*) at which the purest real surface colour of each hue lies, every 10 degrees from 0 (Pointer 1980, "The gamut of real surface colours", 4,089 measured
+# samples; read here as the mean of its table's three purest entries a hue, http://www.cis.rit.edu/research/mcsl2/online/PointerData.xls). A screen's own purest green, cyan and blue are
+# lamps, far lighter (88, 90, 75): led toward those, a moon wrasse's green flank came out as a neon lime no skin has (24 Dec). Yellow, orange and red lie where the screen's do.
+
+
 def cusp(h, _memo={}):
-    """(lightness, chroma) of the purest sRGB colour of a CIE Lab hue (degrees)."""
+    """(lightness, chroma) of the purest colour of a CIE Lab hue (degrees) that a skin can have and sRGB can show."""
     if not _memo:
         t = np.linspace(0, 1, 60, endpoint=False); o = np.zeros_like(t); e = np.ones_like(t)
         ring = np.concatenate([np.stack(v, -1) for v in ((e, t, o), (1 - t, e, o), (o, e, t), (o, 1 - t, e), (t, o, e), (e, o, 1 - t))])
         _memo['L'] = np.array([lab(c) for c in ring])
-    R = _memo['L']; d = np.abs((np.degrees(np.arctan2(R[:, 2], R[:, 1])) - h + 180) % 360 - 180); k = int(d.argmin())
-    return float(R[k, 0]), float(np.hypot(R[k, 1], R[k, 2]))
+    R = _memo['L']; d = np.abs((np.degrees(np.arctan2(R[:, 2], R[:, 1])) - h + 180) % 360 - 180); k = int(d.argmin()); L, C = float(R[k, 0]), float(np.hypot(R[k, 1], R[k, 2]))
+    Lp = float(np.interp(h % 360, np.arange(0, 361, 10), PIGMENT_L + PIGMENT_L[:1]))
+    w = float(np.clip((L - Lp - PIGMENT_NEAR[0]) / (PIGMENT_NEAR[1] - PIGMENT_NEAR[0]), 0, 1))
+    if w:      # (darker than the screen's own: the most colour sRGB holds at that lightness)
+        L += w * (Lp - L); r = np.radians(h); c = np.linspace(0, 150, 301); q = np.array([lab_rgb(np.array([L, v * np.cos(r), v * np.sin(r)]), clip=False) for v in c]); C = float(c[((q > -1e-3) & (q < 1.001)).all(1)].max())
+    return L, C
+
+
+PIGMENT_NEAR = 10.0, 18.0      # DEFAULT (L*): nearer than the first the two agree and the screen's stays (the warm hues, red to yellow); from the second on the pigment's holds alone
 
 
 VIVID_L = (25.0, 45.0)     # DEFAULT: a coat darker than this is black pigment over the colour, not a colour in poor light: it stays dark (the dark grouper came out orange, 22 Dec)
@@ -198,10 +211,11 @@ def own_colours(rec, P):
     turn = np.radians(float((rec.get('style') or {}).get('hue_deg') or 0.0)); w_turn = lambda L: np.clip((np.hypot(L[1], L[2]) - 10) / 20, 0, 1)      # record.style hue_deg: a star's pigment turned a few degrees (the snapper's lemon to gold); pale skin stays
     def warm(c):
         L = lab(np.asarray(c, float)); t = turn * w_turn(L); return np.clip(lab_rgb(np.array([L[0], L[1] * np.cos(t) - L[2] * np.sin(t), L[1] * np.sin(t) + L[2] * np.cos(t)])), 0, None).round(5).tolist() if t else c
+    warmth = O['cream'][0] * float((rec.get('style') or {}).get('cream', 1.0))      # record.style cream (share, default 1): a silver-white species keeps its cool white (a sergeant major's flank, measured [86, -1, 1] and as cool as [75, -2, -8] in the shade, came out ivory)
     def cream(c):      # pale skin of no hue of its own is a warm white (chroma, hue): a photo taken under water has the water's grey-blue in it, and laid in blue water again it read as "grey-blue and lifeless" (garden judges, 23 Dec)
         L = lab(np.asarray(c, float)); w = float(np.clip((L[0] - 62) / 14, 0, 1) * np.clip((16 - np.hypot(L[1], L[2])) / 8, 0, 1)); t = np.radians(O['cream'][1])
         # (the card is for a back the noon sun falls on; white skin is a belly, lit from below by the sand: it stays nearly as white as developed)
-        return lab_rgb(np.array([L[0], (1 - w) * L[1] + w * O['cream'][0] * np.cos(t), (1 - w) * L[2] + w * O['cream'][0] * np.sin(t)])) * (1 + w * (O['cream'][2] / O['card'] - 1)) if w else c
+        return lab_rgb(np.array([L[0], (1 - w) * L[1] + w * warmth * np.cos(t), (1 - w) * L[2] + w * warmth * np.sin(t)])) * (1 + w * (O['cream'][2] / O['card'] - 1)) if w else c
     def own_film(c):
         L = lab(np.asarray(c, float)); C = np.hypot(L[1], L[2]); w = float(np.clip((26 - C) / 8, 0, 1)) if hue else 0.0; t = np.radians(hue[0]) if hue else 0.0
         return lab_rgb(np.array([L[0], (1 - w) * L[1] + w * C * np.cos(t), (1 - w) * L[2] + w * C * np.sin(t)])) if w else c
@@ -219,7 +233,7 @@ def own_colours(rec, P):
     for L in PA.get('grown') or []:
         L = dict(L); c = lab_rgb(L['lab']) if L.get('lab') else cells_rgb(L['cells'])
         L['lab'] = [round(float(v), 2) for v in lab(np.array(card(develop(c, 1.0, O['mark_sat'], c_max=O['mark_c']))))]
-        if L.get('class') in ('lines', 'bars'): L['_soften_SL'], L['_soften_gain'] = O['line_soft']
+        if L.get('class') in ('lines', 'bars'): L['_soften_SL'], L['_soften_gain'] = O['line_soft'] if not L.get('fade_SL') else (float(L['fade_SL']), 1.0)      # (record fade_SL: a mark that runs out into the coat, as the wine red of a wrasse's tail root)
         if L.get('class') == 'spots':
             k = max(O['spot_px'] / (float(L['size_SL']) * rec['SL_mm'] / 1000.0 * P['px_per_m']), 1.0)
             for q in ('size_SL', 'spacing_SL', 'ring_SL', 'blur_SL'):
@@ -235,12 +249,20 @@ def own_colours(rec, P):
 REGION_C, REGION_L = 10.0, 16.0      # DEFAULTS (Lab chroma, lightness steps)
 
 
+def style_teeth(T, P):
+    """a record's teeth as the style draws them (its own multipliers times the style's)"""
+    return dict(T, **{k: float(T.get(k, 1) or 1) * P.get(p, 1.0) for k, p in (('countK', 'count'), ('widK', 'wid'), ('lenK', 'len'))})
+
+
 def apply_record(rec, P):
     """the style's record-level changes (rec['paint'] in place): grown mark size and seating, countershade line. -> rec"""
     if P is None: return rec
     PA = rec['paint']
     if P.get('teeth') and (rec.get('dentition') or {}).get('teeth'):
-        T = dict(rec['dentition']['teeth']); T['countK'] = float(T.get('countK', 1) or 1) * P['teeth']['count']; T['widK'] = float(T.get('widK', 1) or 1) * P['teeth']['wid']; T['lenK'] = float(T.get('lenK', 1) or 1) * P['teeth'].get('len', 1.0); rec['dentition'] = dict(rec['dentition'], teeth=T)
+        rec['dentition'] = dict(rec['dentition'], teeth=style_teeth(rec['dentition']['teeth'], P['teeth']))
+        if P['teeth'].get('ivory') and rec.get('mouth_paint'):
+            from .record import hex_rgb, srgb_to_lin
+            rec['mouth_paint'] = dict(rec['mouth_paint'], teeth=srgb_to_lin(hex_rgb(P['teeth']['ivory'])).tolist())
     # a bone's colour is a mark only where it parts from the skin round it. Grey on grey (a tint under REGION_C, no lighter or darker than the belly) is the photo's
     # light, not pigment: developed with the coat it became a green plate with a corner of its own on the trevally's cheek (23 Dec)
     if PA.get('regions') and PA.get('belly') is not None:
@@ -286,13 +308,17 @@ def apply_record(rec, P):
     return rec
 
 
-def record_style(P, style=None):
+def record_style(P, style=None, push=None):
     """the builder's art-direction knobs (record.stylize: eye, mouth, girth) with the style's own folded in: nemo's eye_scale rides
     the shared 'eye' knob (eye and orbit diameter on the adapted record, written to cage.json 'style', so the checks rebuild the
     same fish: applied to the record after adapt, the checks' form kept the record eye and read the enlarged eye's patch off it,
-    EY7 0.21-0.24 % SL, EY1 1.10-1.12). -> style dict or None"""
+    EY7 0.21-0.24 % SL, EY1 1.10-1.12). push: the record's own (record.style.shape, shape.of): where a fish has its living shape, its push
+    and the style's bigger eye together stay inside shape.LIMIT (the trevally's two had come to 21 %, 24 Dec). -> style dict or None"""
     st = dict(style or {})
-    if P and P.get('eye_scale'): st['eye'] = float(st.get('eye', 1.0)) * P['eye_scale']
+    if P and P.get('eye_scale'):
+        k = P['eye_scale']
+        if push: from .shape import LIMIT; k = max(1.0, min(k, (1 + LIMIT['eye']) / float(push.get('eye', 1.0))))
+        st['eye'] = float(st.get('eye', 1.0)) * k
     return st or None
 
 
@@ -411,10 +437,10 @@ def lab(c):
     return np.array([116 * f[1] - 16, 500 * (f[0] - f[1]), 200 * (f[1] - f[2])])
 
 
-def lab_rgb(L):
+def lab_rgb(L, clip=True):
     fy = (L[0] + 16) / 116; f = np.array([fy + L[1] / 500, fy, fy - L[2] / 200])
     X = np.where(f ** 3 > 0.008856, f ** 3, (f - 16 / 116) / 7.787) * _WP
-    return np.clip(np.linalg.solve(_M, X), 0, 1)
+    c = np.linalg.solve(_M, X); return np.clip(c, 0, 1) if clip else c
 
 
 def fin_colour(c, P):
