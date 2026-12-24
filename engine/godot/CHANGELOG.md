@@ -1,5 +1,14 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (24 Dec 2026, god rays thread): light shafts that are only real sun (god_rays 1.0.0)
+- Gary: "they look like artificially put spotlights with a lot of artifacts. Ensure physically correct and performant god rays that don't try too hard to match key frames". Three roots, all gone:
+  three gains on the beams (god_wide 3, god_back 1.5 = about 35 x what water sends sideways, god_deep), cones placed by hand in caves (opening_shafts, "shafts" in a level's record: no longer read) and a march
+  that asked a net finer than its steps at random places (grain, combs).
+- Now a shaft is the difference between the even sun the water's glow assumes and the real one: gathered by the drawn sea's own waves (look/god_beams.glsl, one picture a frame, its mips are the true averages),
+  cut by rock and by what moves, each seen along the beam (adapters/godot/rock_shade.gd, mover_shade.gd). It has no brightness of its own: strong toward the sun, faint from the side. A hole in a roof makes its beam by itself.
+- "haze" of a level stays an ART GAIN of its own (GOD_HAZE_SR), the same light as before. "places" and "waves" of a level's sun still move the beams too.
+- tests/test_god_rays.gd G1 to G5 (nightly suite god_rays; the old shafts fail four of them); test_sun_map U2 is green again. Lever "god" 0/1 in water_levers, camera "rays" in look_box. tools/god_rays_check is gone with the march it checked.
+- Not measured: the time on the Mac. Counted, a ray takes 24 x (4 gathers + 1 to 3 looks) where it took 20 to 24 x (8 to 12 looks). RockShade draws the still world once more, 1024 px, when the eye has gone 10 m.
 ## 0.6.0-dev (24 Dec 2026, water and light thread): the film camera's lens comes last, the sea overhead with it
 - Two judges found the key picture's background cut out with a knife. Root: the lens sat in look/underwater_view.gdshader, before the sea overhead is drawn, so every outline against the far sea stayed hard
   and the ripples stayed sharp. Now one pass over the finished light (adapters/godot/film_lens_effect.gd, look/film_lens_post.glsl), before the film and the anti-aliasing. The underwater view is lighter by the old lens.
