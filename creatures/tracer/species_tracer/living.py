@@ -18,6 +18,9 @@ the head and belly and stand 2 to 5 % SL over the specimen's back). LIVING.json 
   fins           {fin: {edge, corners, root}}   d1, d2, an: [[x, height over the body's edge], ...] from the front of the foot round the ray tips to its rear end;
                                     caudal: [[x, y], ...] upper root round the tips to the lower; pectoral, pelvic: [[x, y], ...] first ray's root round the tips to the last
                                     ray's, with root [[x, y], ...] = its base line. corners = indices where the edge turns sharply (a lobe's tip); smooth between them
+  mouth          {corner: [x, y], lip_up: [tip, corner]}   where the closed lips' line ends, from the side (x) and head-on (y, and the half-width it gives): the line runs flat across the front and turns
+                                    down to it; the upper jaw's bones, the lips' edge and the lower jaw go with it, all of the way at the corner, none at the tip and none at the jaw's joint.
+                                    lip_up: how tall the upper lip stands over the line, at the tip and at the corner (not given: the record's own)
   bands          {mark, outlines}   the white bands of a coat, traced on the living fish: mark = its place in paint.marks, outlines = one {front, rear} per band, [[x, y], ...] from the back
                                     to the belly (null: right on the specimen, stays)
 A fin that is not named keeps its traced height over the body's edge. Everything else in the head, and the side fins' girdle, rides on the new outline (creature_maker.reseat).
@@ -61,6 +64,19 @@ def band(o, top, bot, n=12, past=1.3):
     return [[round(float(v), 4) for v in p] for p in np.r_[side(o['front']), side(o['rear'])[::-1]]]
 
 
+def move_mouth(R, corner, up):
+    """the mouth's corner where living fish have it (in: shares of the length; up: apply's own frame)"""
+    m = R['mouth']; x0, y0 = m['seam'][-1][:2]; tip = m['seam'][0]; x1, y1 = up([corner])[0]; J = float(R['skeleton']['jawJoint'][0])
+    if not tip[0] < x1 < 0.9 * J: raise ValueError(f'mouth.corner {corner}: the lips would end at {x1}, not between the tip and the jaw joint at {J}')
+    w = lambda x: float(np.clip(x / x0, 0, 1) if x <= x0 else np.clip((J - x) / (J - x0), 0, 1))
+    go = lambda p: [r2(p[0] + (x1 - x0) * w(p[0])), round(float(p[1] + (y1 - y0) * w(p[0]) ** 2), 3)] + list(p[2:])
+    t = np.linspace(0, 1, len(m['seam'])); m['seam'] = [[r2(tip[0] + (x1 - tip[0]) * a), round(float(tip[1] + (y1 - tip[1]) * a * a), 3)] for a in t]; m['rictus'] = m['seam'][-1][0]
+    if m.get('corner'): m['corner'] = go(m['corner'])
+    for part, keys in ((R['jaw'], ('maxilla', 'premax', 'dentary', 'articular', 'mandibleLow', 'innerTop')), (R.get('lips') or {}, ('upEdge',))):
+        for k in keys:
+            if part.get(k): part[k] = [go(p) for p in part[k]]
+
+
 def apply(D, LV):
     """-> a new record with the living shape of LV"""
     R0 = D['record']; D = copy.deepcopy(D); R = D['record']; O = R['outline']; SL = float(O['end']); sk = R['skeleton']; M = sk['median']; ax = axis(R)
@@ -87,6 +103,8 @@ def apply(D, LV):
             if isinstance(R.get(k), dict) and 'u' in R[k]: R[k]['y'] = r2(R[k]['y'] + np.clip(R[k]['u'] / E['u'], 0, 1) * (E['y'] - ye))
     for k, p in (LV.get('nostrils') or {}).items():
         q = R['nostril' + k]; q['u'], q['y'] = up([p])[0]; q['_origin_living'] = LV.get('nostrils_from', src)
+    if (LV.get('mouth') or {}).get('corner'): move_mouth(R, LV['mouth']['corner'], up); R['mouth']['_origin_living'] = LV.get('mouth_from', src)
+    if (LV.get('mouth') or {}).get('lip_up'): R['lips']['thick']['up'] = [round(v * SL, 3) for v in LV['mouth']['lip_up']]; R['lips']['_origin_living'] = LV.get('mouth_from', src)
     skin = {k: edge_of(O[k]) for k in old}
     ride(R, old, skip=tuple(LV['fins']))      # a fin nobody measured alive keeps its height over the body's edge and goes with the skin it stands on
     for k, f in LV['fins'].items():

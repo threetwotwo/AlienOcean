@@ -192,6 +192,10 @@ PREOP_LIMB = 0.05       # DEFAULT (SL): the preopercle rises over this width fro
                         # behind it to its margin: a raised bar. As a wedge over the whole strip (thick at the margin, nothing at the front) it
                         # read as a step cut into the cheek, "a crease" (ceiling round 4, 5 Dec, H-b). The rise is as gentle as the wedge's
                         # front was: a 2.5 % SL rise lifted the skin under a large eye's patch off its loops (beryx EY7 0.024 % SL)
+PREOP_CLEAR = 20.0      # DEFAULT (deg round the section from straight below, the angle a gill V's isthmus takes): the preopercle is a bone of the cheek and ends
+                        # where the cheek turns under the throat. A line traced from the side cannot tell the two apart: a clownfish's ran on along its belly outline, so
+                        # both bones met on the midline and the coat drew their shaded edges down the middle of the throat as a dark crack, forked at the gill
+                        # slits (24 Dec). A living throat is smooth there
 PREOP_STEP = 0.75       # DEFAULT: the preopercle's step, a share of the gill cover's (record cover.step). It stands on the cover that runs on
                         # under its margin (plates: stand): the cover is a wedge that thickens toward its own rear edge, and where it was
                         # as thick as the preopercle (the lower half of the trevally's limb: 0.42 % SL of cover under a 0.33 % SL plate)
@@ -498,6 +502,7 @@ class Form:
         self.ring_x = float(np.mean([p[0] for p in smooth_curve(CV['edge_all'])]))      # where the slit's ring goes (see record.py)
         self.ml = np.array(MO['line'])
         self.LIPS = self._lips(rec)
+        self.preop = self._on_cheek(self.preop)
         self.PLATES = self._plates(rec)
 
     # ---- level 1: bone plates. Structure rule: a bone under the skin shapes the skin as ONE surface. Each plate is a patch
@@ -528,6 +533,17 @@ class Form:
         for _ in range(20):      # to 3e-6 rad
             m = 0.5 * (lo + hi); out = self.loft_point(x, m)[:, 2] > z; lo, hi = np.where(out, m, lo), np.where(out, hi, m)
         return 0.5 * (lo + hi)
+
+    def cheek_th(self, x):
+        """theta where the cheek turns under the throat at x (PREOP_CLEAR)."""
+        x = np.clip(np.atleast_1d(np.asarray(x, float)), 0, self.XEND); return self.th_below(x, self.HW(x) * np.sin(np.radians(PREOP_CLEAR)))
+
+    def _on_cheek(self, line):
+        """the preopercle's margin (side view, from the top down and forward), ended where it runs in under the throat."""
+        L = np.asarray(line, float); L = L if L[0, 1] >= L[-1, 1] else L[::-1]; over = self.cheek_th(L[:, 0]) - self.th_side(L[:, 0], L[:, 1])
+        k = np.nonzero(over < 0)[0]; k = k[k > 1]
+        if not len(k): return line
+        k = int(k[0]); t = over[k - 1] / max(over[k - 1] - over[k], 1e-9); return np.r_[L[:k], [L[k - 1] + (L[k] - L[k - 1]) * t]]
 
     def vedge_th(self, x):
         """theta of the gill V's free edge at x: where the loft is as wide as the edge seen from below, and never nearer
@@ -594,6 +610,7 @@ class Form:
             plate('gill cover', step, [(0, rear)], [(2, rear[:1])],
                   'opercle: free margin = record cover.rear; runs on under cover.preop (PLATE_TUCK); step cover.step', under=[(1, pre_u[::-1])], tuck=tuck)
         strip = side([[p[0] - PLATE_STRIP, p[1]] for p in self.preop])
+        strip[:, 1] = np.minimum(strip[:, 1], np.maximum(self.cheek_th(strip[:, 0]), pre[0, 1]))      # (the bone's front edge keeps to the cheek too)
         plate('preopercle', step * PREOP_STEP, [(0, pre)], [(1, np.r_[strip[::-1], pre[:1]])], 'preopercle bone: free margin = record cover.preop, a strip in front of it (a level limb behind a PREOP_LIMB rise); it stands on the gill cover under its margin', limb=PREOP_LIMB)
         if out and out[-1]['name'] == 'preopercle' and out[0]['name'] == 'gill cover':
             # bone on bone: the preopercle's step is over the cover under its margin, not over the bare body. Its thickness is
