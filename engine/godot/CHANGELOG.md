@@ -1,5 +1,14 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (24 Dec 2026, god rays thread): stronger light shafts, by truer light (god_rays 1.1.0)
+- Gary, on the new shafts: "Yes, but stronger rays". No gain was added; three things kept real light out of them:
+  the waves' beams were estimated from the surface's curvature, which cannot cross (half the contrast of traced sunlight at 9 m): now one ray a texel goes through the drawn waves to the floor (look/god_beams.glsl step 3);
+  each look along the eye's ray took a round mean, so beams side by side melted: now a mean along the ray only (textureGrad, 16 x anisotropic, god_gather);
+  a level's "clear" near water thinned the beams too: they add no veil, so they keep true water.
+- In a place with its own light grid a gap between beams no longer goes under the grid's light (black bands beside the First Cave's beams).
+- Beside the shafts of this morning, in open water at 9 m: 2.5 x the swing toward the sun, 1.5 x from the side. tests/test_god_rays.gd G6: the traced light has mean 1 and the contrast of sunlight traced outside the game.
+- G4 finds the beam by its two edges now: it took a window round the single brightest column, which a change of the third decimal elsewhere had moved .8 m (red on main since 29ddadb9, the beam itself stood right).
+- Not measured: the time on the Mac. Added: 512 x 512 rays a frame, and each look may take up to 16 samples along its way.
 ## 0.6.0-dev (24 Dec 2026, clean picture thread): the picture is enlarged by FSR 2 with SMAA (Gary's pick, 24 Dec)
 - On Retina screens the game still draws 0.42 of each side; AMD FSR 2 now enlarges it and smooths over time, SMAA takes the small steps left on fast near edges. Before: FSR 1 + Godot's TAA.
   Corals, rock and fish clearer, about half the flicker, no woven pattern on slanted edges; ripples overhead a little softer. About +4 ms a frame on his Mac. AO_UPSCALER=fsr is the old picture.
