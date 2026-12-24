@@ -422,6 +422,7 @@ FAN_W = 2.0        # DEFAULT: beside the mouth corner the ways out from the lip 
 WAY_OWN = 0.35     # DEFAULT: a way out from the lip counts while the lip's nearest point is no further from its own start than this share of how far out it is
 WAYS = 6           # DEFAULT: ways followed per lip column: the rows' lines are read off these, and the columns set on them
 LOOPS_TURNED = 0   # DEFAULT: a mouth whose loops would turn a face over behind its lips lays no lip rows
+STEP_LEAST = 0.3            # DEFAULT: a column of the lips' rows stands at least this share of the mean step from the next
 WAY_ON = (0.4, 0.2, 0.0)   # DEFAULT: behind the lips' rows a column goes straight on over this share of its way to the head ring, then bends to it
 
 
@@ -551,6 +552,7 @@ def lip_rows(B, QM):
             else: a_r = a_f + min((room - a_f) / (KM - 1), RISE_BARE * a_f)      # bare skin behind the fold: no margin to carry
             A[:, i] = a_c, a_f, max(min(a_r, arc[top]), a_f + 0.1 * a_f)
         lip = np.interp(np.arange(nc + 1), u, np.r_[0, np.cumsum(np.linalg.norm(np.diff(PS[:, 0], axis=0), axis=1))])
+        st = np.diff(lip); lip = np.r_[0, np.cumsum(np.maximum(st, STEP_LEAST * st.mean()))]      # (two of a small mouth's columns may meet at the tip: on the rows round it they stand apart)
         for k in range(3):
             at = lambda X: np.stack([[np.interp(A[k, i], arc, X[i, :, c]) for c in range(X.shape[2])] for i in range(len(u))])
             line, L3 = at(CH), at(PS); keep = along(L3, PS[:, 0], A[k], run); line, L3 = line[keep], L3[keep]; L = np.r_[0, np.cumsum(np.linalg.norm(np.diff(L3, axis=0), axis=1))]; want = lip / lip[-1] * L[-1]
