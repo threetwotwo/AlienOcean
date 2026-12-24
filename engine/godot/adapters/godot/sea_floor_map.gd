@@ -20,7 +20,8 @@ const SEA_LAYER := 2           # visual layer the sea mesh sits on (never captur
 const PASS_LAYER := 3          # the height pass quad (only the height capture sees it)
 const EYE_LAYER := 4           # the eye's own full-screen quads (WorldRoot.attach_camera: the underwater view)
 const MOVER_LAYER := 5         # things that move (mark_mover): never frozen into the map
-const FINE_MOVER_LAYER := 17   # the finer levels of what moves (adapters/godot/school_node.gd), when a coarse copy stands in for them in the mirror and the shade map: the eye's camera only
+const FINE_MOVER_LAYER := 17   # the finer levels of what moves (adapters/godot/school_node.gd), when a coarse copy stands in for them in the mirror and the shade map, and the reef's drawn levels (ReefCell): the eye's camera only
+const MAP_LAYER := 14          # coarse copies for the maps alone (ReefCell._map_draw): this one's cameras and RockShade's; every eye leaves it out (hide_from)
 const FINE_PLANT_LAYER := 16   # the same leaves where the mirror has sets of its own (GrassField.set_mirror): seen by every camera but the mirror's and the reef light's
 const PLANT_LAYER := 6         # seagrass (adapters/godot/grass_field.gd): seen by every camera, but no solid to the reef light, which works leaf by leaf (its shader's canopy)
 const MOVER_GROUP := &"sea_mover"
@@ -76,8 +77,8 @@ func _init() -> void:
 		cam.projection = Camera3D.PROJECTION_ORTHOGONAL; cam.size = size_m
 		cam.near = 0.05; cam.far = ALTITUDE + 100.0
 		cam.environment = env; cam.attributes = attr; cam.compositor = Compositor.new()
-		cam.cull_mask = 0xFFFFF & ~(1 << (SEA_LAYER - 1)) & ~(1 << (PASS_LAYER - 1)) & ~(1 << (EYE_LAYER - 1)) & ~(1 << (MOVER_LAYER - 1)) & ~(1 << (FINE_MOVER_LAYER - 1)) & ~(1 << (SeaMirror.MIRROR_LAYER - 1))
-		if k >= 1: cam.cull_mask |= 1 << (PASS_LAYER - 1); DepthOnlyEffect.on(cam)      # (heights are read from the depths: nothing is painted)
+		cam.cull_mask = 0xFFFFF & ~(1 << (SEA_LAYER - 1)) & ~(1 << (PASS_LAYER - 1)) & ~(1 << (EYE_LAYER - 1)) & ~(1 << (MOVER_LAYER - 1)) & ~(1 << (FINE_MOVER_LAYER - 1)) & ~(1 << (SeaMirror.MIRROR_LAYER - 1)) & ~(1 << (RockShade.LAYER - 1))      # (nor RockShade's own quad: it knows its camera by the sun's layer missing, and wrote over the heights)
+		if k >= 1: cam.cull_mask = cam.cull_mask & ~(1 << (SeaMirror.SUN_LAYER - 1)) | 1 << (PASS_LAYER - 1); DepthOnlyEffect.on(cam)      # (heights are read from the depths: nothing is painted, so nothing is lit: with the sun in sight Godot drew its shadow maps for every look, 2 to 6 M triangles in the calm garden)
 		if k == 2: cam.near = 0.02; cam.far = 80.0; cam.cull_mask &= ~(1 << (PLANT_LAYER - 1)) & ~(1 << (FINE_PLANT_LAYER - 1))
 		vp.add_child(cam); add_child(vp); _cams.append(cam)
 		if k == 0: _vp_alb = vp
@@ -103,6 +104,9 @@ func _init() -> void:
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_PREDELETE and shape: RenderingServer.call_on_render_thread(shape.free_rd)
+
+## an eye does not see the maps' own copies
+static func hide_from(cam: Camera3D) -> void: cam.cull_mask &= ~(1 << (MAP_LAYER - 1))
 
 static func declare_globals() -> void:
 	if Engine.has_meta("floor_map_globals"): return
