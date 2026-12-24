@@ -6,6 +6,8 @@
 ##   G5 a level's even haze gives the open water the light it had before (sunny_garden's .15: measured on main 0923d36f), and there is none in the shade
 ##   G6 the sun traced through the waves to the sand (look/god_beams.glsl) makes and loses no light (mean 1) and gathers as sunlight does in this sea: .40 of itself over looks .4 m wide (root mean square,
 ##      this sea's own slopes traced outside the game with 1,300 rays a patch of that size; the estimate from the surface's curvature of 24 Dec gave about .18)
+##   G7 a rock's shade gets softer the farther it falls: the edge is as wide as this sea's slopes make it (2 x the spread one way, .032 m a metre), and a rougher sea (.3) melts the steep edge of the hole's beam
+##   G8 gliding past that beam, its soft edges change evenly from frame to frame (at most .05 of 255 more than the same glide without rays, 1 more at 999 points of 1000)
 ##   GALLIVM_PERF=no_aos_sampling xvfb-run -a godot --path . --rendering-driver vulkan --fixed-fps 15 -s res://tests/test_god_rays.gd
 extends SceneTree
 var wr: WorldRoot; var cam: Camera3D; var n := 0; var step := 0; var bad := 0; var roof: Array[MeshInstance3D] = []; var got := {}; var keep: Image
@@ -60,6 +62,13 @@ func _under_roof() -> void:
 	var at := Vector3(0, wr.water.level - 7.0, 0) + _sun_side().cross(Vector3.UP) * -7.0
 	cam.look_at_from_position(at, at + _sun_side().cross(Vector3.UP), Vector3.UP); wr.apply(at.y)
 
+## the beam's rise and fall, x the water's own light over 24 pixels: [up, down, its middle's column]
+func _edges(row: Array) -> Array:
+	var up := 0.0; var down := 0.0; var at := 3; var end := 3
+	for i in range(3, row.size()): if row[i] - row[i - 3] > up: up = row[i] - row[i - 3]; at = i
+	for i in range(at + 3, row.size()): if row[i - 3] - row[i] > down: down = row[i - 3] - row[i]; end = i
+	return [up, down, 120.0 + 8.0 * (0.5 * (at + end) - 1.5)]
+
 func _next() -> void: step += 1; n = 10
 
 func _process(_d: float) -> bool:
@@ -93,19 +102,35 @@ func _process(_d: float) -> bool:
 			var none := _grab(); _save("roof", keep); var best := -9.0; var at := 0.0; var row := []
 			for x in range(120, 840, 8): row.append(_column(keep, none, x, 262, 278))
 			for i in row.size(): best = maxf(best, row[i])
-			var low: float = row.min(); var up := 0.0; var down := 0.0      # its middle: halfway between its two edges, the steepest rise and the steepest fall after it, 24 pixels wide
-			for i in range(3, row.size()): if row[i] - row[i - 3] > up: up = row[i] - row[i - 3]; at = i
-			var end := at
-			for i in range(int(at) + 3, row.size()): if row[i - 3] - row[i] > down: down = row[i - 3] - row[i]; end = i
-			at = 120.0 + 8.0 * (0.5 * (at + end) - 1.5)
+			var low: float = row.min(); var e := _edges(row); at = e[2]; got.edges = e; got.none = none; got.soft = wr.god_fx.soft      # its middle: halfway between its two edges
 			var m := (at - 480.0) / 270.0 * 7.0 * tan(deg_to_rad(30.0))      # m to the right of the hole
 			var lean := Vector2(wr._sun_w.x, wr._sun_w.z).length() / wr._sun_w.y * 4.0 * signf(cam.global_basis.x.dot(-_sun_side()))      # away from the sun
 			_ok("G1", "strong toward the sun, faint from the side", got.ahead.y > 4.0 * got.side.y and got.ahead.x > 0.012, {"ahead": got.ahead, "side": got.side})
 			_ok("G2", "no columns in the open from the side", got.side.x < 0.012, {"side": got.side.x})
 			_ok("G3", "no grain, no crawl", got.crawl < 0.15, {"of_255": got.crawl})
-			_ok("G4", "a hole in a roof makes its beam where the sun's ray passes, shade beside it", absf(m - lean) < 0.5 and best - low > 0.1 and minf(up, down) > 0.02, {"x_m": m, "edges": [up, down], "the ray's": lean, "beam": best, "shade": low})
+			_ok("G4", "a hole in a roof makes its beam where the sun's ray passes, shade beside it", absf(m - lean) < 0.5 and best - low > 0.1 and minf(e[0], e[1]) > 0.02, {"x_m": m, "edges": [e[0], e[1]], "the ray's": lean, "beam": best, "shade": low})
 			_ok("G5", "a level's haze as before", absf(got.haze - HAZE) < 0.25 * HAZE, {"haze": got.haze, "before": HAZE})
 			_ok("G6", "waves gather the sun as traced light", absf(got.beams.x - 1.0) < 0.05 and got.beams.y > 0.33 and got.beams.y < 0.47, {"mean": got.beams.x, "swing": got.beams.y})
+			wr.god_rays = true; wr._soft.w = 0.3; _next()
+		10:
+			var im := _grab(); var row := []
+			for x in range(120, 840, 8): row.append(_column(im, got.none, x, 262, 278))
+			var e := _edges(row)
+			_ok("G7", "a shade softens with the way it falls, as the sea's slopes spread the sun", absf(got.soft.x - 0.032) < 0.004 and got.soft.y > 0.0 and e[0] < 0.6 * got.edges[0], {"a metre": got.soft, "edge": got.edges[0], "in a rougher sea": e[0]})
+			wr._soft.w = got.soft.x; got.film = []; _next()
+		11, 12:
+			cam.global_position += _sun_side() * 0.02 * (1.0 if step == 11 else -1.0)      # the eye glides past the beam, a metre in 50 frames, and the sea stands: whatever then jumps is the shade's own looks
+			if n < 30: return false
+			var im := _grab(); im.convert(Image.FORMAT_RF); got.film.append(im.get_data().to_float32_array())
+			if got.film.size() < 9: return false
+			var all := []; var sum := 0.0
+			for f in range(1, 8):
+				for y in range(200, 380, 6):
+					for x in range(120, 840, 3): var o := y * 960 + x; var d := 255.0 * absf(got.film[f][o] - 0.5 * (got.film[f - 1][o] + got.film[f + 1][o])); all.append(d); sum += d
+			all.sort(); got["glide%d" % step] = Vector3(sum / all.size(), all[int(0.99 * all.size())], all[int(0.999 * all.size())]); got.film = []
+			if step == 11: wr.god_rays = false; _next(); return false
+			var w: Vector3 = got.glide11; var o: Vector3 = got.glide12      # without the rays: the roof's rim and the motes jump by themselves
+			_ok("G8", "a soft shade's edge glides with the eye, without jumps or grain", w.x < o.x + 0.05 and w.y < o.y + 1.01 and w.z < o.z + 1.01, {"mean, 99 %, 99.9 % of 255": w, "without the rays": o})
 			print("== GOD RAYS: ", "ALL GREEN" if bad == 0 else "%d FAILURES" % bad); quit(bad); return true
 	return false
 

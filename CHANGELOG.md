@@ -17,6 +17,14 @@ day the milestone was reached.
 - Some dots are left where a branch shades another one: they go with the filter's next quality step, which costs time on the Mac and is not taken. Tried and left: a nearer first shadow slice (Godot then widens the edges again), other biases, a longer run-up.
 - Test `test_sun_width.gd` measures a straight edge; `--fault` (the full width) must fail it, both nightly.
 
+
+## God rays 1.2.0: a shade's edge in the rays softens with distance (24 Dec, god rays thread)
+- What you see: between high rock walls the sun's beams no longer look like strips pasted on. The lagoon and the gardens look as before.
+- A rock's or an animal's shade in the rays was one texel sharp at any distance. It now widens by the two things that spread the sun under water: the drawn sea's own slopes, and the few degrees by which the water scatters light (the same spread as the shade on the sand, MoverShade). `look/god_rays.gdshaderinc` god_rock_cut, global `god_soft`.
+- New level water key "glow_beams": how much of the level's "glow" its beams take, on the scale of "glow" (left out = all of it, as before). The Canyons' glow of 6 also made beams six times as strong beside dark rock. The Canyons' own value is the map thread's to set.
+- Speed: `look/god_shade_cells.glsl`, 64 x 64 cells for each shade picture, tells most of the water that it is lit or dark in one read: 2 reads a step in open water instead of 4, the same picture. Not timed on the Mac yet.
+- Tests: test_god_rays G7 (the edge widens as the sea spreads the sun), G8 (a soft edge glides past the eye without jumps).
+- Before and after: `plans/look/god_rays_dec24/canyons_strip.jpg`.
 ## Canyons round 5, Coral Trees round 6: key frames, the light and the rock (24 Dec, open world thread)
 - What you see in the Coral Trees: no more smooth sand cliffs (one stood behind the gate as a "blue glass spire"). All 36 steep steps of the ground are layered rock now, with the sand lying at its foot as loose sand can. The wood is a deeper crimson, its small polyps closed in some families and open and pale in others. The sun stands to the gate's right, where rays through all 85 trees say that it reaches her and still draws shadows on the sand.
 - What you see in the Canyons: the sun stands where it reaches the girl and the left wall, the water overhead is softer, the giant ray's belly darkens to its wing tips.
