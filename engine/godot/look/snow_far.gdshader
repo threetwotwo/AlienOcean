@@ -6,6 +6,7 @@ shader_type spatial;
 render_mode unshaded, blend_add, cull_disabled, depth_draw_never, fog_disabled, shadows_disabled;
 
 #include "res://look/water_physics.gdshaderinc"
+#include "res://look/still_lens.gdshaderinc"      // before the water overhead no smoothing over time evens out TAA's little moves
 #include "res://look/caustics.gdshaderinc"
 #include "res://look/sun_speck.gdshaderinc"
 
@@ -33,7 +34,7 @@ void vertex() {
 	vec3 w = p + (rt * VERTEX.x + up * VERTEX.y) * s * 2.0;
 	v_sun = sun_speck(p, water_y - p.y, water_sun_w);
 	v_w = w; v_uv = VERTEX.xy * 2.0; v_b = INSTANCE_CUSTOM.y;
-	POSITION = PROJECTION_MATRIX * VIEW_MATRIX * vec4(w, 1.0);
+	POSITION = still_lens(PROJECTION_MATRIX, (VIEW_MATRIX * vec4(w, 1.0)).xyz);
 }
 
 void fragment() {
