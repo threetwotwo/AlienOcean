@@ -10,6 +10,10 @@ day the milestone was reached.
 - `seabed_surface.gdshader` reads the screen's shade once a pixel, not four times. Weight on an M1 Pro (`tools/m1_weight`): 9,788 instructions, 9,435 before.
 - New tools for corals that lived, `tools/reef/kit/`: `coral_wear.py` (storm, bites, dead patches, healing), `split_lives.py` (no coral beside its twin), `hero_dome.py`. A shape word with a number, `f.2`, is another colony of kind f with its own life.
 
+## The calm garden stands on a mound (24 Dec, floor thread)
+- What you see: swimming round the reef, the sand slides away into the blue on every side. Before, a flat shelf on the left ended in a straight pale line at eye level. The main view is unchanged.
+- `tools/floor/garden_ledge.py` `sides`: sand is level under the reef and just round it, then falls. `garden_sand.py` `rings`: cells widen outwards from the lane, 172,604 triangles instead of 324,696.
+
 ## The sea floor's map: its heaviest frame parted in two (24 Dec, 60 fps thread)
 - What you see: nothing. When the swimmer has gone 12 m the map of the floor's light is drawn anew over some twenty frames. One of them drew two full pictures of the reef at once, one of its light and one of its heights: 2.8 million triangles, more than the whole view the swimmer sees. They are now drawn in two frames, one after the other, so the map shows one frame later (`adapters/godot/sea_floor_map.gd`, step `tops`).
 - Not measured on the Mac: in the third run's swim these frames did not stand out of the noise.
