@@ -198,10 +198,11 @@ def own_colours(rec, P):
     turn = np.radians(float((rec.get('style') or {}).get('hue_deg') or 0.0)); w_turn = lambda L: np.clip((np.hypot(L[1], L[2]) - 10) / 20, 0, 1)      # record.style hue_deg: a star's pigment turned a few degrees (the snapper's lemon to gold); pale skin stays
     def warm(c):
         L = lab(np.asarray(c, float)); t = turn * w_turn(L); return np.clip(lab_rgb(np.array([L[0], L[1] * np.cos(t) - L[2] * np.sin(t), L[1] * np.sin(t) + L[2] * np.cos(t)])), 0, None).round(5).tolist() if t else c
+    warmth = O['cream'][0] * float((rec.get('style') or {}).get('cream', 1.0))      # record.style cream (share, default 1): a silver-white species keeps its cool white (a sergeant major's flank, measured [86, -1, 1] and as cool as [75, -2, -8] in the shade, came out ivory)
     def cream(c):      # pale skin of no hue of its own is a warm white (chroma, hue): a photo taken under water has the water's grey-blue in it, and laid in blue water again it read as "grey-blue and lifeless" (garden judges, 23 Dec)
         L = lab(np.asarray(c, float)); w = float(np.clip((L[0] - 62) / 14, 0, 1) * np.clip((16 - np.hypot(L[1], L[2])) / 8, 0, 1)); t = np.radians(O['cream'][1])
         # (the card is for a back the noon sun falls on; white skin is a belly, lit from below by the sand: it stays nearly as white as developed)
-        return lab_rgb(np.array([L[0], (1 - w) * L[1] + w * O['cream'][0] * np.cos(t), (1 - w) * L[2] + w * O['cream'][0] * np.sin(t)])) * (1 + w * (O['cream'][2] / O['card'] - 1)) if w else c
+        return lab_rgb(np.array([L[0], (1 - w) * L[1] + w * warmth * np.cos(t), (1 - w) * L[2] + w * warmth * np.sin(t)])) * (1 + w * (O['cream'][2] / O['card'] - 1)) if w else c
     def own_film(c):
         L = lab(np.asarray(c, float)); C = np.hypot(L[1], L[2]); w = float(np.clip((26 - C) / 8, 0, 1)) if hue else 0.0; t = np.radians(hue[0]) if hue else 0.0
         return lab_rgb(np.array([L[0], (1 - w) * L[1] + w * C * np.cos(t), (1 - w) * L[2] + w * C * np.sin(t)])) if w else c
