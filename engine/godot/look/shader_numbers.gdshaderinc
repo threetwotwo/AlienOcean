@@ -36,6 +36,7 @@ global uniform float water_floor_y;
 global uniform float water_neutral_z;
 global uniform float water_fill_ao;   // 1 = the water's fill goes through Godot's ambient path (SSAO, SSIL, AO occlude it), 0 = emission
 global uniform float water_glow_ms;   // 1 = forward scattering kept on the ray (similarity relation), 0 = all scattering lost (as ported)
+global uniform float water_sand_pale;   // the share of the floor's own colour taken out of its paint (a level's "sand_pale"); 0 = as painted
 global uniform float water_sand_k;   // v8 lever (AO_SAND_K): the floor's paint x this outside the caustic pools; 1 = today
 global uniform float water_clear;
 global uniform float water_zref;

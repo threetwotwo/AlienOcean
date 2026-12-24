@@ -50,3 +50,8 @@ float skin_window(vec3 n, vec3 v, vec3 up, float turn) {
 
 // Under slime the paint is deeper, as any wet thing is
 vec3 skin_paint(vec3 c) { return skin_is(2.0) ? c * mix(vec3(1.0), c / max(max(c.r, max(c.g, c.b)), 1e-3), 0.20) * 0.95 : c; }
+
+// A soft rim of light on hard corals too (garden thread's trial beside the Nemo stills, 25 Dec 2026: every outline there is pale): the fine bodies standing on the skin catch the light along the outline.
+// Not on a sea fan: its twigs are all outline and would glow. ao = the screen's shade, 1 = open
+uniform float velvet_edge : hint_range(0.0, 3.0) = 1.2;
+float velvet_rim(float nv, float ao) { return skin_is(3.0) ? 0.0 : velvet_edge * pow(1.0 - clamp(nv, 0.0, 1.0), 2.2) * ao; }

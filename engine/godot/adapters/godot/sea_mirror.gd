@@ -62,7 +62,7 @@ func _init(fm: SeaFloorMap = null) -> void:
 	_cam.compositor = Compositor.new(); _cam.compositor.compositor_effects = [_fx]
 	# what moves is in it: the girl, the fish. Not in it: the sea itself, the captures' own passes, her eye's things
 	_cam.cull_mask = 0xFFFFF & ~(1 << (SeaFloorMap.SEA_LAYER - 1)) & ~(1 << (SeaFloorMap.PASS_LAYER - 1)) & ~(1 << (SeaFloorMap.EYE_LAYER - 1)) & ~(1 << (SUN_LAYER - 1)) \
-		& ~(1 << (SeaFloorMap.FINE_MOVER_LAYER - 1)) & ~(1 << (SeaFloorMap.FINE_PLANT_LAYER - 1)) & ~(1 << (MoverShade.SHADE_LAYER - 1)) | (1 << (MIRROR_LAYER - 1))      # nor the finer fish and the leaves that only the shade map needs
+		& ~(1 << (SeaFloorMap.FINE_MOVER_LAYER - 1)) & ~(1 << (SeaFloorMap.FINE_PLANT_LAYER - 1)) & ~(1 << (MoverShade.SHADE_LAYER - 1)) & ~(1 << (SeaFloorMap.MAP_LAYER - 1)) | (1 << (MIRROR_LAYER - 1))      # nor the finer fish and the leaves that only the shade map needs
 	_vp.add_child(_cam); add_child(_vp)
 
 ## The sun once a pixel for this picture too (SunScreenEffect), before its things are lit. Returns the picture's size, or 0 when it is not drawn this frame
@@ -89,7 +89,7 @@ func _process(_dt: float) -> void:
 	var cam := vp.get_camera_3d() if vp else null
 	var lvl := SeaSurface.level
 	# the main camera must not see MIRROR_LAYER: the clip in the world shaders is for the mirror camera only, and so is the mirror's sun
-	if cam: cam.cull_mask &= ~(1 << (MIRROR_LAYER - 1))
+	if cam: cam.cull_mask &= ~(1 << (MIRROR_LAYER - 1)); SeaFloorMap.hide_from(cam)
 	var deep := lvl - cam.global_position.y if cam else 0.0
 	# not from the air, not where no ray of the picture meets the surface (looking down at the sand), and not from so deep that the water hides the image
 	if cam == null or not SHOW or not is_finite(lvl) or deep < 0.0 or deep > DEEP_M or (deep > 1.0 and SeaSurface.out_of_view(cam, lvl, 0.8)):

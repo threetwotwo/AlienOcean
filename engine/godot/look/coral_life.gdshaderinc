@@ -1,25 +1,26 @@
 // Coral life 0.1.0 (hero corals thread, 24 Dec 2026; Gary: "too copy pasted and chaotic ... depth value ... procedural noise /normals to surfaces? Breaking the values"): what tells one living colony from the next.
 // Cause of the copied look: every colony of a kind wore one exact paint (1,145 lilac thickets, 1,112 teal bushes in the calm garden). Cause of the chaos: each small arm ran from a dark foot to a pale tip,
 // so a field was one even speckle with no large light or dark in it. Four parts, all in the colony's own size:
-//   tone    each colony is lighter or darker, warmer or cooler than its neighbour (from where it stands), and its skin carries soft patches of its own;
+//   tone    each colony is lighter or darker, warmer or cooler than its neighbour (ReefCell.own_light, from where it stands), and its skin carries soft patches of its own;
 //   coat    one gradient over the whole colony instead of one per arm: dark in its heart and at the foot, its own colour in the middle, pale only along its outer growing edge (Gary: "lighter values at the tip"), a wide pale edge on one, almost none on the next;
 //   calm    with distance the paint draws in towards the colony's own mean (its colour stays, its speckle goes), and a bush of arms turns its light like the one round mass it is;
 //   relief  near the eye low swellings and a fine grain, bent into the light and a little uneven in colour. Each size is gone before a pixel holds a few of it, so none becomes noise.
 // Off (life_k 0, and out of the program by look/program_fit.gd) unless a place asks for it (world_dress/reef_cell.gd, life). The great light and dark groups of a place are not made here: they are laid by hand (INSTANCE_CUSTOM.w).
 uniform float life_k : hint_range(0.0, 1.0) = 0.0;
-uniform float life_tone : hint_range(0.0, 0.6) = 0.24;      // how much lighter or darker a colony may be
-uniform float life_hue : hint_range(0.0, 0.3) = 0.10;       // how far it may lean warm or cool
-uniform float life_patch : hint_range(0.0, 0.6) = 0.26;     // the soft patches on one colony
-uniform float life_heart : hint_range(0.0, 1.0) = 0.72;     // how much light its heart loses
+uniform vec2 life_patch = vec2(0.06, 0.22);                 // the soft patches on one colony: near the eye, and from 6 m on (near, strong ones read as camouflage or bruises: blind judges, 25 Dec)
+uniform float life_near_k : hint_range(0.0, 1.0) = 0.35;    // how much of the place's light and dark a coral takes up close (whole from 8 m): at arm's length it read as stain (polyp_field.gd, ReefCell.tint_of use the same)
+uniform vec2 life_heart = vec2(0.30, 0.65);                 // how much light its heart loses: near, far
+uniform float life_rich : hint_range(0.0, 1.5) = 0.70;      // a darkened paint goes deeper in its own hue (what light is left has met more pigment); 0 = only darker, and pinks turn brown
 uniform float life_edge : hint_range(0.0, 1.0) = 0.45;      // how pale the growing edge of the palest colony is
 uniform vec2 life_calm = vec2(0.95, 0.60);                  // the share of the paint's own contrast that is left: near, and from life_far_m on
 uniform vec2 life_far_m = vec2(1.2, 4.0);
 uniform vec2 life_round = vec2(0.10, 0.35);                 // how far a bush turns its light as the one round mass it is: near, and from 6 m on (more reads as cut paper: no shade is left between its arms)
-uniform float life_relief : hint_range(0.0, 1.5) = 0.65;    // how steep the relief is
-uniform float life_uneven : hint_range(0.0, 1.0) = 0.55;    // and how uneven the colour on it
+uniform float life_relief : hint_range(0.0, 1.5) = 0.25;    // how steep the relief is
+uniform float life_uneven : hint_range(0.0, 1.0) = 0.14;    // and how uneven the colour on it
 instance uniform vec4 life_mean = vec4(0.0);                // the mesh's own mean paint, and its reach from the foot (m, at scale 1)
-instance uniform vec3 life_form = vec3(0.0);                // how much of it is a round mass of arms (1) or one surface (0), and how much of the coat it takes from here (0 = its file is painted so), and how much relief it bears (none on a sea fan's twigs)
-varying vec4 life_v;      // what the paint is multiplied by, and the share of its contrast that is left
+instance uniform vec4 life_form = vec4(0.0);                // how much of it is a round mass of arms (1) or one surface (0), and how much of the coat it takes from here (0 = its file is painted so), and how much relief it bears (none on a sea fan's twigs), and how strong its soft patches are (a brain coral's ridges are its pattern: both held back)
+varying float life_near;     // how much of the place's light and dark it takes here
+varying vec4 life_v;      // how light it is here, its lean of hue (red, blue), and the share of its contrast that is left
 varying float life_e;     // how pale its growing edge is here
 varying vec3 life_p;      // the colony's own space, metres as drawn
 
@@ -34,27 +35,29 @@ vec4 life_noise(vec3 x) {      // value noise 0..1 (yzw: its slope), its lattice
 }
 
 // vertex(), after the shape is final and before the world normal is taken. eye = the swimmer's, also in the shadow passes
-void coral_life_v(vec3 v, inout vec3 n, mat4 M, vec3 eye, out vec4 paint, out vec3 p, out float edge) {
+void coral_life_v(vec3 v, inout vec3 n, mat4 M, vec3 eye, out vec4 paint, out vec3 p, out float edge, float lean) {      // lean = the colony's own, -1 cool to 1 warm (ReefCell.own_light)
 	paint = vec4(1.0); p = vec3(0.0); edge = 0.0;
 	if (life_k <= 0.0 || life_mean.a <= 0.0) return;
 	float s = length(M[0].xyz), d = distance((M * vec4(v, 1.0)).xyz, eye), far = smoothstep(life_far_m.x, life_far_m.y, d); vec3 seat = floor(M[3].xyz * 50.0 + 0.5);
-	float a = life_h(seat) * 2.0 - 1.0, b = life_h(seat + 17.0) * 2.0 - 1.0;
+	float off = smoothstep(2.5, 8.0, d);
 	p = v * s + 40.0 * vec3(life_h(seat + 31.0), life_h(seat + 47.0), life_h(seat + 59.0));      // (no two colonies cut the same piece out of the noise)
-	float patch_ = life_noise(p / clamp(0.45 * life_mean.a * s, 0.08, 0.60)).x * 2.0 - 1.0;
+	float patch_ = life_form.w * (life_noise(p / clamp(0.45 * life_mean.a * s, 0.08, 0.60)).x * 2.0 - 1.0);
 	float out_ = length(v) / max(life_mean.a, 1e-3), c = life_h(seat + 71.0);      // 0 at the foot, 1 at its farthest tip
-	float heart = 1.0 - life_heart * life_form.y * (1.0 - smoothstep(0.15, 0.62, out_ + 0.10 * patch_));
+	float heart = 1.0 - mix(life_heart.x, life_heart.y, off) * life_form.y * (1.0 - smoothstep(0.15, 0.62, out_ + 0.10 * patch_));
 	edge = life_edge * life_form.y * c * smoothstep(mix(0.80, 0.55, c), 0.95, out_ + 0.06 * patch_);
-	paint.rgb = (1.0 + life_tone * a + life_patch * patch_) * heart * (1.0 + life_hue * b * vec3(1.0, 0.0, -1.0) + 0.5 * life_hue * patch_ * vec3(-0.6, 1.0, -0.4));
+	heart *= 1.0 - 0.18 * life_form.x * (1.0 - smoothstep(1.4, 2.4, d));      // under its polyps (world_dress/polyp_field.gd) an arm lies in their shade
+	paint.xyz = vec3((1.0 + mix(life_patch.x, life_patch.y, off) * patch_) * heart, 1.0 + 0.10 * lean, 1.0 - 0.10 * lean);
 	paint.a = mix(1.0, mix(life_calm.x, life_calm.y, far), life_form.x);      // (a brain coral's ridges and a plate's rim are its form: they keep their contrast)
-	n = normalize(mix(n, normalize(vec3(0.0, 0.5, 0.0) + 0.7 * normalize(v + vec3(0.0, 1e-3, 0.0))), mix(life_round.x, life_round.y, smoothstep(1.5, 6.0, d)) * life_form.x));
+	n = normalize(mix(n, normalize(vec3(0.0, 0.5, 0.0) + 0.7 * normalize(v + vec3(0.0, 1e-3, 0.0))), mix(life_round.x, life_round.y, off) * life_form.x));
 }
 
-// the paint, before the light: own = the file's (x the group's light, INSTANCE_CUSTOM.w)
+// the paint, before the light: own = the file's; light = the colony's share of the place's light and dark, with its own tone in it (INSTANCE_CUSTOM.w)
 vec3 coral_life_paint(vec3 own, float light) {
-	if (life_mean.a <= 0.0) return own;
-	vec3 c = min(mix(life_mean.rgb * light, own, life_v.a) * life_v.rgb, max(own, vec3(0.66)));
-	vec3 pale = 1.6 * light * life_mean.rgb + 0.03;
-	return mix(c, max(c, pale * min(1.0, 0.70 / max(pale.r, max(pale.g, pale.b)))), life_e);      // (lighter in its own hue: with white in it gold went lime; above .7 a tip burns out in the sun)
+	if (life_mean.a <= 0.0) return own * light;
+	vec3 c = mix(life_mean.rgb, own, life_v.a) * vec3(life_v.y, 1.0, life_v.z), pale = 1.6 * life_mean.rgb + 0.03; float k = mix(1.0, light, life_near) * life_v.x;
+	c = mix(c, max(c, pale * min(1.0, 0.64 / max(pale.r, max(pale.g, pale.b)))), life_e);      // (lighter in its own hue: with white in it gold went lime; above .65 a tip burns out in the sun)
+	c = min(c * k, max(min(own, vec3(0.72)), vec3(0.62)));
+	return c * pow(c / max(max(c.r, max(c.g, c.b)), 1e-3), vec3(life_rich * clamp(1.0 - k, 0.0, 0.6)));
 }
 
 // the relief: px = metres in a pixel, m = colony to view (turn only)

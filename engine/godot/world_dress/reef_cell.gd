@@ -79,12 +79,19 @@ var _win := PackedVector3Array()                   # per entry: draw_win with th
 var _fpx := 0.0                                    # the camera's pixels per radian the windows were made for
 var _rids: Array[RID] = []                         # rendering-server instance per draw_mm entry (RID() until made); round 5: one typed array, not an
                                                     # [rid, level, ids, src, win, mm] array per MultiMesh (1,400 of them cost ~1 ms of the main-thread add)
-var _sh_rids: Array[RID] = []                      # the light copy that throws the sun shadow of a near entry (SHADOW_FROM), RID() where the drawn one throws its own
-var _sh_mm := {}                                   # entry -> that copy's MultiMesh
+var _sh_rids: Array[RID] = []                      # the light copies that throw the sun shadow of a near entry (SHADOW_FROM), BANDS an entry (entry x BANDS + band), RID() where the drawn one throws its own
+var _sh_mm := {}                                   # entry x BANDS + band -> that copy's MultiMesh
+var _sh_sent := {}                                 # entry x BANDS + band -> the rows that copy holds: a coral seldom changes its band, so most of them need no new buffer
 var _mi_rids: Array[RID] = []                      # the coarser copy only the water's mirror sees (MIRROR_DOWN), RID() where the mirror draws the entry itself
 var _mi_mm := {}                                   # entry -> that copy's MultiMesh
 ## Coral life (look/coral_life.gdshaderinc): each colony its own tone, one coat from heart to edge, calm from afar, relief up close. "" = off; a place turns it on before its first cell (scene_place.gd).
 static var life := ""
+## a colony's own light and lean of hue over its place's (as INSTANCE_CUSTOM.zw: 10 + .4 x lean, light), from where it stands: no two neighbours alike, and never so dark that a lit branch goes black
+static func own_light(at: Vector3, light: float) -> Vector2:
+	if life == "": return Vector2(10.0, light)
+	var r := RandomNumberGenerator.new(); r.seed = hash(Vector3i((at * 50.0).round())); return Vector2(10.0 + 0.4 * r.randf_range(-1.0, 1.0), clampf(light * (1.0 + 0.2 * r.randf_range(-1.0, 1.0)), 0.6, 1.25))
+## what that does to a paint, for bodies that grow on the colony (polyp_field.gd)
+static func tint_of(own: Vector2) -> Color: var b := (own.x - 10.0) / 0.4; var k := lerpf(1.0, own.y, 0.35); return Color(k * (1.0 + 0.10 * b), k, k * (1.0 - 0.10 * b))
 static var _lives := {}                            # a kind's coarsest mesh -> [life_mean, life_form]
 
 ## what a kind is like, read once from its coarsest mesh: mean paint by area, reach, whether it is a mass of arms
@@ -98,8 +105,8 @@ static func life_of(m: Mesh, name: String) -> Array:
 			var a := v[ix[t]]; var b := v[ix[t + 1]]; var d := v[ix[t + 2]]; var w := (b - a).cross(d - a).length(); area += w;
 			for i in 3: var p := c[ix[t + i]]; sum += w / 3.0 * Vector3(p.r, p.g, p.b); reach = maxf(reach, v[ix[t + i]].length())
 	if area > 0.0: sum /= area
-	var n := name.trim_prefix("kf_").trim_prefix("kit_"); var mass := 1.0 if n.begins_with("bush") or n.begins_with("thicket") or n.begins_with("staghorn") else 0.0
-	_lives[m] = [Vector4(sum.x, sum.y, sum.z, reach if area > 0.0 else 0.0), Vector3(mass, 0.0 if n.begins_with("bush") else mass, 0.0 if n.begins_with("fan") else 1.0)]      # (the bushes' files carry their coat: reef thread, 25 Dec)
+	var n := name.trim_prefix("kf_").trim_prefix("kit_"); var ridged := n.begins_with("brain") or n.begins_with("moon"); var mass := 1.0 if n.begins_with("bush") or n.begins_with("thicket") or n.begins_with("staghorn") else 0.0
+	_lives[m] = [Vector4(sum.x, sum.y, sum.z, reach if area > 0.0 else 0.0), Vector4(mass, 0.0 if n.begins_with("bush") else mass, 0.0 if n.begins_with("fan") else 0.15 if ridged else 1.0, 0.2 if ridged else 1.0)]      # (the bushes' files carry their coat: reef thread, 25 Dec)
 	return _lives[m]
 
 func _life(rid: RID, i: int) -> void:
@@ -107,6 +114,8 @@ func _life(rid: RID, i: int) -> void:
 	var l: Dictionary = ladder[i]; var name: String = draw_mm[i].mesh.resource_name; if CoralSkin.of(name) <= 0.0: return      # (shells and broken bits keep their own paint)
 	var q := life_of(l[l.keys().max()], name); RenderingServer.instance_geometry_set_shader_parameter(rid, "life_mean", q[0]); RenderingServer.instance_geometry_set_shader_parameter(rid, "life_form", q[1])
 
+var _ma_rids: Array[RID] = []                      # the coarsest copy of every colony that only the maps from above and along the sun see (_map_draw), RID() but for a kind's last level
+var _ma_mm := {}                                   # entry -> that copy's MultiMesh
 var _made := 0                                     # entries with an instance so far
 var _last_eye := Vector3(1e9, 1e9, 1e9)
 var _last_fwd := Vector3.ZERO
@@ -137,7 +146,7 @@ func _ready() -> void:
 			for m in _mats: (m as ShaderMaterial).set_shader_parameter("caustic_strength", WorldTextures.CAUS_ONE)
 		if AoStyle.current() == "nemo" and OS.get_environment("AO_SUN_WARM_SAND") != "0":   # style A: the warm sun tint stays on the sand (sun_under sun_tint_k; blind pair gsunw won 19 Dec); =0 old (test)
 			for m in _mats: (m as ShaderMaterial).set_shader_parameter("sun_tint_k", 0.0)
-		if life != "": _mats = _mats.map(func(m): var own: ShaderMaterial = m.duplicate(); own.set_shader_parameter("life_k", 1.0); return own)
+		if life != "": _mats = _mats.map(func(m): var own: ShaderMaterial = m.duplicate(); own.set_shader_parameter("life_k", 1.0); own.set_shader_parameter("velvet_k", 1.0); return own)
 		for m in _mats: ProgramFit.fit(m as ShaderMaterial)
 	var t := _terrain()
 	if t != null:
@@ -146,7 +155,7 @@ func _ready() -> void:
 			_registered = true
 	elif _eye_owner == 0:
 		_eye_owner = get_instance_id()     # no streamed ground (a test scene): one cell drives the eye from the camera
-	_rids.resize(draw_mm.size()); _rids.fill(RID()); _sh_rids.resize(_rids.size()); _sh_rids.fill(RID()); _mi_rids.resize(_rids.size()); _mi_rids.fill(RID())
+	_rids.resize(draw_mm.size()); _rids.fill(RID()); _sh_rids.resize(_rids.size() * BANDS); _sh_rids.fill(RID()); _mi_rids.resize(_rids.size()); _mi_rids.fill(RID()); _ma_rids.resize(_rids.size()); _ma_rids.fill(RID())
 	_sort(_eye())
 	if _next < _chunk_order.size(): add_to_group(FILLING)
 	_shade_init()
@@ -160,11 +169,14 @@ func _exit_tree() -> void:
 	for i in _rids.size():
 		if _rids[i].is_valid(): RenderingServer.free_rid(_rids[i])
 		_rids[i] = RID()
-		if _sh_rids[i].is_valid(): RenderingServer.free_rid(_sh_rids[i])
-		_sh_rids[i] = RID()
 		if _mi_rids[i].is_valid(): RenderingServer.free_rid(_mi_rids[i])
 		_mi_rids[i] = RID()
-	_sh_mm.clear(); _mi_mm.clear()
+		if _ma_rids[i].is_valid(): RenderingServer.free_rid(_ma_rids[i])
+		_ma_rids[i] = RID()
+	for k in _sh_rids.size():
+		if _sh_rids[k].is_valid(): RenderingServer.free_rid(_sh_rids[k])
+		_sh_rids[k] = RID()
+	_sh_mm.clear(); _sh_sent.clear(); _mi_mm.clear(); _ma_mm.clear()
 	_made = 0
 	if _eye_owner == get_instance_id(): _eye_owner = 0
 	for r in _bodies: PhysicsServer3D.free_rid(r)
@@ -231,7 +243,7 @@ func _set_fpx(view: Array) -> bool:
 		var own := lens * fpx * 2.0 / SHADE_REF_H if lens > 0.0 else 1.0
 		_win[m] = shade_win(Vector3(draw_win[m].x * own, draw_win[m].y if draw_win[m].z > 0.5 else draw_win[m].y * own, draw_win[m].z), _tsq[m], _tsqn[m], fpx)
 		if m < _rids.size() and _rids[m].is_valid():
-			for q in [_rids[m], _sh_rids[m], _mi_rids[m]]: if q.is_valid(): RenderingServer.instance_geometry_set_shader_parameter(q, "reef_win", _win[m])
+			for q in [_rids[m], _mi_rids[m]] + _sh_rids.slice(m * BANDS, (m + 1) * BANDS): if q.is_valid(): RenderingServer.instance_geometry_set_shader_parameter(q, "reef_win", _win[m])
 	return true
 
 func sea_view_reach(m: float) -> void:   # WorldRoot.sea_air
@@ -308,16 +320,31 @@ func _pick_fine(eye: Vector3, slack: float) -> void:
 			keep = near
 		if not first and keep == _rows[m]: continue
 		_rows[m] = keep; changed.append(m)
-		var src: PackedFloat32Array = draw_src[m]; var st := 20 if (draw_mm[m] as MultiMesh).use_colors else 16   # row floats: transform 12 (+ colour 4) + custom 4
-		var buf := PackedFloat32Array()
-		var lo := Vector3(1e9, 1e9, 1e9); var hi := -lo
-		for j in keep:
-			buf.append_array(src.slice(j * st, j * st + st))
-			var o := Vector3(src[j * st + 3], src[j * st + 7], src[j * st + 11])
-			lo = lo.min(o); hi = hi.max(o)
-		buf.resize(src.size())
-		out[m] = [buf, keep.size(), AABB(lo - Vector3.ONE * 2.0, hi - lo + Vector3.ONE * 4.0) if keep.size() > 0 else AABB(), keep]
+		var all := _packed(m, keep); all.append(keep); all.append(_bands(m, keep, eye, all) if _casts(m) else [])
+		out[m] = all
 	_fresh = out; _fresh_new = changed
+
+## [buffer, count, box] of some rows of an entry, packed to its front
+func _packed(m: int, keep: PackedInt32Array) -> Array:
+	var src: PackedFloat32Array = draw_src[m]; var st := 20 if (draw_mm[m] as MultiMesh).use_colors else 16   # row floats: transform 12 (+ colour 4) + custom 4
+	var buf := PackedFloat32Array()
+	var lo := Vector3(1e9, 1e9, 1e9); var hi := -lo
+	for j in keep:
+		buf.append_array(src.slice(j * st, j * st + st))
+		var o := Vector3(src[j * st + 3], src[j * st + 7], src[j * st + 11])
+		lo = lo.min(o); hi = hi.max(o)
+	buf.resize(src.size())
+	return [buf, keep.size(), AABB(lo - Vector3.ONE * 2.0, hi - lo + Vector3.ONE * 4.0) if keep.size() > 0 else AABB()]
+
+## The sun's shadow is drawn as up to four pictures, each for a stretch of the way from the eye (6, 12, 30, 60 m). One batch round the whole reef lay in all of them, so every coral was
+## worked through four times. In batches by distance, one for each of the first stretches and one for the rest, Godot leaves out what lies outside a picture: the same shadows (25 Dec 2026).
+const BANDS := 3
+const BAND_M := [6.0, 12.0]
+func _bands(m: int, keep: PackedInt32Array, eye: Vector3, all: Array) -> Array:
+	var parts := [PackedInt32Array(), PackedInt32Array(), PackedInt32Array()]; var ids: PackedInt32Array = draw_ids[m]
+	for j in keep:
+		var l := seat[ids[j]].distance_to(eye); parts[0 if l < BAND_M[0] else 1 if l < BAND_M[1] else 2].append(j)
+	return parts.map(func(p: PackedInt32Array) -> Array: return all.slice(0, 3) + [p] if p.size() == keep.size() else _packed(m, p) + [p])
 
 ## Picks for this eye now (blocking; tests and the first draw use it).
 func pick_now(eye: Vector3, view := []) -> void:
@@ -337,7 +364,7 @@ func make_draws(budget_ms: float) -> bool:
 	while _made < _rids.size():
 		var mm: MultiMesh = draw_mm[_made]; var win: Vector3 = _win[_made] if _made < _win.size() else draw_win[_made]
 		mm.instance_count = (draw_ids[_made] as PackedInt32Array).size(); mm.visible_instance_count = 0
-		var rid := rs.instance_create2(mm.get_rid(), scen)
+		var rid := rs.instance_create2(mm.get_rid(), scen); _rids[_made] = rid
 		rs.instance_set_transform(rid, xf)
 		rs.instance_geometry_set_material_override(rid, mat.get_rid())
 		rs.instance_geometry_set_shader_parameter(rid, "reef_win", win)
@@ -346,12 +373,13 @@ func make_draws(budget_ms: float) -> bool:
 		_life(rid, _made)
 		var light := _light_copy(_made)
 		rs.instance_geometry_set_cast_shadows_setting(rid, rs.SHADOW_CASTING_SETTING_ON if light == null and _casts(_made) else rs.SHADOW_CASTING_SETTING_OFF)
-		if light != null:
+		for b in (BANDS if light != null else 0):
+			if b > 0: light = _as(mm, light.mesh)
 			light.instance_count = mm.instance_count; light.visible_instance_count = 0
 			var q := rs.instance_create2(light.get_rid(), scen)
 			rs.instance_set_transform(q, xf); rs.instance_geometry_set_material_override(q, mat.get_rid()); rs.instance_geometry_set_shader_parameter(q, "reef_win", win)
 			rs.instance_geometry_set_cast_shadows_setting(q, rs.SHADOW_CASTING_SETTING_SHADOWS_ONLY); rs.instance_set_visible(q, false)
-			_sh_rids[_made] = q; _sh_mm[_made] = light
+			_sh_rids[_made * BANDS + b] = q; _sh_mm[_made * BANDS + b] = light
 		var far := _mirror_copy(_made)
 		if far != null:
 			far.instance_count = mm.instance_count; far.visible_instance_count = 0
@@ -360,9 +388,11 @@ func make_draws(budget_ms: float) -> bool:
 			rs.instance_geometry_set_cast_shadows_setting(q, rs.SHADOW_CASTING_SETTING_ON if light == null and _casts(_made) else rs.SHADOW_CASTING_SETTING_OFF); rs.instance_set_visible(q, false)
 			if skin > 0.0: rs.instance_geometry_set_shader_parameter(q, "skin_kind", skin)
 			_life(q, _made)
-			_mi_rids[_made] = q; _mi_mm[_made] = far; _mirror_layers(_made, rid)
+			_mi_rids[_made] = q; _mi_mm[_made] = far
+		if draw_win[_made].z > 0.5 and mm.mesh != null and mm.instance_count > 0: _map_draw(_made, scen, xf, mat)
+		_layers(_made)
 		rs.instance_set_visible(rid, false)
-		_rids[_made] = rid; rs.instance_set_extra_visibility_margin(rid, WorldRoot.sea_air)
+		rs.instance_set_extra_visibility_margin(rid, WorldRoot.sea_air)
 		if _picked.size() == _rids.size(): _apply_one(_made)
 		_made += 1
 		if budget_ms >= 0.0 and (Time.get_ticks_usec() - t0) / 1000.0 >= budget_ms: break
@@ -417,15 +447,29 @@ func _mirror_copy(i: int) -> MultiMesh:
 	return null
 
 static var eye_copy := false        # a question for the bench, never the game: what would the eye's view cost with the mirror's copies? (lever "eye_reef_coarse")
-func _mirror_layers(i: int, rid: RID) -> void:      # who sees the entry, who its copy
-	RenderingServer.instance_set_layer_mask(rid, 0 if eye_copy else 1 << (SeaMirror.SUN_LAYER - 1) if mirror_copy else 1)
-	RenderingServer.instance_set_layer_mask(_mi_rids[i], 1 | 1 << (SeaMirror.MIRROR_LAYER - 1) if eye_copy else 1 << (SeaMirror.MIRROR_LAYER - 1) if mirror_copy else 0)
+func _layers(i: int) -> void:      # who sees the entry, who its copies
+	var rs := RenderingServer; var bit := func(l: int) -> int: return 1 << (l - 1)
+	var eye: int = bit.call(SeaFloorMap.FINE_MOVER_LAYER); var mir: int = bit.call(SeaMirror.MIRROR_LAYER); var twin := _mi_rids[i].is_valid()
+	rs.instance_set_layer_mask(_rids[i], 0 if twin and eye_copy else eye if twin and mirror_copy else eye | mir)
+	for b in BANDS: if _sh_rids[i * BANDS + b].is_valid(): rs.instance_set_layer_mask(_sh_rids[i * BANDS + b], eye | mir)
+	if twin: rs.instance_set_layer_mask(_mi_rids[i], eye | mir if eye_copy else mir if mirror_copy else 0)
+	if _ma_rids[i].is_valid(): rs.instance_set_layer_mask(_ma_rids[i], bit.call(SeaFloorMap.MAP_LAYER))
 
 ## Bench and picture lever ("mirror_light", test_level/shadow_levers.gd): the mirror's own coarser colonies, or the eye's.
 static func set_mirror(root: Node, on: bool, eye := false) -> void:
 	mirror_copy = on; eye_copy = eye
 	for n in root.find_children("*", "ReefCell", true, false):
-		for i in n._mi_rids.size(): if n._mi_rids[i].is_valid(): n._mirror_layers(i, n._rids[i])
+		for i in n._mi_rids.size(): if n._rids[i].is_valid(): n._layers(i)
+
+## The maps the water reads (SeaFloorMap: 17 looks from above and below each time the eye has gone 12 m; RockShade: one along the sun) drew the levels picked for the eye, up to
+## 4 M triangles a look in the calm garden, where a texel is 19 cm wide. And they drew only what the eye's pick had kept: the corals behind her were missing in the maps, so what
+## the water knew of the reef hung on where she had looked. Now the maps have a batch of their own: every colony of the cell, always, at its kind's last level. It never changes, so it
+## is sent once.
+func _map_draw(i: int, scen: RID, xf: Transform3D, mat: Material) -> void:
+	var rs := RenderingServer; var own: MultiMesh = draw_mm[i]; var mm := _as(own, own.mesh); mm.instance_count = own.instance_count; rs.multimesh_set_buffer(mm.get_rid(), draw_src[i])
+	var q := rs.instance_create2(mm.get_rid(), scen); rs.instance_set_transform(q, xf); rs.instance_geometry_set_material_override(q, mat.get_rid())
+	rs.instance_geometry_set_shader_parameter(q, "reef_win", Vector3(0.0, 1e4, 0.0)); rs.instance_geometry_set_cast_shadows_setting(q, rs.SHADOW_CASTING_SETTING_ON)
+	_life(q, i); _ma_rids[i] = q; _ma_mm[i] = mm
 
 ## Corals stand still, but a pick packs the ones in view to the front of the buffer, so a slot holds another coral than a frame ago. Godot
 ## remembers last frame's place by slot (mesh_storage.cpp, motion_vectors_previous_offset) and told TAA that every packed coral had jumped to its
@@ -447,11 +491,12 @@ func _apply_one(i: int) -> void:
 	mm.visible_instance_count = int(res[1])
 	mm.custom_aabb = res[2]
 	RenderingServer.instance_set_visible(_rids[i], int(res[1]) > 0)
-	if _sh_rids[i].is_valid():
-		var c: MultiMesh = _sh_mm[i]
-		if int(res[1]) > 0: RenderingServer.multimesh_set_buffer(c.get_rid(), res[0])
-		c.visible_instance_count = int(res[1]); c.custom_aabb = res[2]
-		RenderingServer.instance_set_visible(_sh_rids[i], int(res[1]) > 0)
+	for b in BANDS:
+		if not _sh_rids[i * BANDS + b].is_valid(): break
+		var c: MultiMesh = _sh_mm[i * BANDS + b]; var part: Array = res[4][b]
+		if int(part[1]) > 0 and part[3] != _sh_sent.get(i * BANDS + b): RenderingServer.multimesh_set_buffer(c.get_rid(), part[0]); _sh_sent[i * BANDS + b] = part[3]
+		c.visible_instance_count = int(part[1]); c.custom_aabb = part[2]
+		RenderingServer.instance_set_visible(_sh_rids[i * BANDS + b], int(part[1]) > 0)
 	if _mi_rids[i].is_valid():
 		var c: MultiMesh = _mi_mm[i]
 		if int(res[1]) > 0: RenderingServer.multimesh_set_buffer(c.get_rid(), res[0])
