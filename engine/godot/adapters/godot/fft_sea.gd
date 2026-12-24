@@ -67,6 +67,7 @@ func _init() -> void:
 
 static func declare_globals() -> void:
 	if Engine.has_meta("sea_globals"): return
+	MipRuler.declare_globals(); SeaFreshEffect.declare_globals()
 	var rs := RenderingServer
 	rs.global_shader_parameter_add("sea_disp", rs.GLOBAL_VAR_TYPE_SAMPLER2DARRAY, null)
 	rs.global_shader_parameter_add("sea_deriv", rs.GLOBAL_VAR_TYPE_SAMPLER2DARRAY, null)
@@ -79,6 +80,7 @@ static func declare_globals() -> void:
 	rs.global_shader_parameter_add("sea_mom_y", rs.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO)
 	rs.global_shader_parameter_add("sea_mom_r", rs.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO)
 	rs.global_shader_parameter_add("sea_on", rs.GLOBAL_VAR_TYPE_FLOAT, 0.0)
+	rs.global_shader_parameter_add("sea_px", rs.GLOBAL_VAR_TYPE_FLOAT, 1.0)
 	rs.global_shader_parameter_add("sea_prof", rs.GLOBAL_VAR_TYPE_INT, int(OS.get_environment("AO_SEA_PROF")))   # profiling switches (look/sea_waves.gdshaderinc; 32 here = the FFT not re-run each frame), 0 in play
 	rs.global_shader_parameter_add("sea_crest_sd", rs.GLOBAL_VAR_TYPE_FLOAT, 0.35)
 	rs.global_shader_parameter_add("sea_sparkle", rs.GLOBAL_VAR_TYPE_FLOAT, float(OS.get_environment("AO_SPARKLE")) if OS.get_environment("AO_SPARKLE") != "" else 1.0)   # look/sea_top 0.5.0

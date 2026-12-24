@@ -801,10 +801,10 @@
   },
   {
    "path": "engine/godot/assets/look_refs/school_above_f0060.png",
-   "md5": "6a340e91a4cb0f3ac1a75e36c146b1c5",
-   "bytes": 577251,
-   "store": "project files plans/look_refs/view_from_air/",
-   "built_by": "LC1 renders of main 33223c8a with the lagoon seen truly from the air (PR 518) and no upright stripes at the picture's bottom edge, 23 Dec. Against the last refs: turquoise sand instead of grey green, every rock and grass drawn once and where its light reaches the eye, the fish school whole instead of in pieces, the girl's body and legs seen through the water, seagrass and the island rock of PR 488. Before/after in the store"
+   "md5": "43fb896c9581ed626c710ec2813a4920",
+   "bytes": 650060,
+   "store": "project files plans/look_refs/soft_mirror_572/",
+   "built_by": "LC1 render of PR 572 on main 56b11c7b, 24 Dec. The view had drifted on main by itself (4.9 before 572, 5.0 with it; worst 16 px block, limit 3): the fishes' new skin and the sand under them, not to be told apart by eye. Before/after in the store"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_above_0.png",
