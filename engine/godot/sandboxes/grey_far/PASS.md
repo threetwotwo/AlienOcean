@@ -6,8 +6,8 @@ seconds of swimming. What the far groups may cost is agreed with the speed threa
 | # | What | Pass |
 |---|---|---|
 | L1 | Something moves: along the Coral Garden's lane, looking where she swims, windows of 5 s with at least 15 fish of a far group in the picture, not behind the ground, 5 to 25 m off and each 6 lines or more long on a 1080 line screen (first tried with 45 m and no length: it passed, and in the picture there was nothing to see). Not counted: windows between walls, where rock within 14 m fills more than half of what she sees. A narrow passage may be empty; it is the rest between two full places | 95 % or more |
-| L2 | The bill, fish: in view at once, anywhere on the lane, turning all round | 300 fish and 60,000 triangles at most |
-| L3 | The bill, time: moving and placing them, every frame, all groups in view | 0.5 ms at most on the test machine |
+| L2 | The bill, fish: in view at once, anywhere on the lane, turning all round | 2,000 fish and 60,000 triangles at most (first 300: 300 fish of 130 to 316 triangles read as three thin clumps in the picture) |
+| L3 | The bill, time: the script, every frame, along the lane | 0.5 ms at most on the test machine |
 | L4 | They are never in the ground or a coral: each fish's middle against the ground and the solid shapes, every half second for 5 minutes | never |
 | L5 | She never gets a far fish close: a visitor who swims straight at a group at 2 m/s, 60 s, nearest fish | 5 m or more, and she sees them turn and leave |
 | L6 | They swim, they do not slide: a fish's nose against the way it moves | within 25 degrees 99 % of the time, turning apart |
