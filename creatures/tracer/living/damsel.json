@@ -22,8 +22,10 @@
   "caudal": {"edge": [[0.968, 0.093], [1.0, 0.097], [1.045, 0.108], [1.09, 0.128], [1.14, 0.153], [1.215, 0.19], [1.28, 0.212], [1.318, 0.214], [1.322, 0.2], [1.3, 0.162], [1.25, 0.1], [1.205, 0.052], [1.172, 0.005], [1.2, -0.045], [1.245, -0.1], [1.295, -0.162], [1.318, -0.2], [1.312, -0.212], [1.27, -0.206], [1.21, -0.183], [1.15, -0.148], [1.09, -0.11], [1.04, -0.093], [1.0, -0.087], [0.968, -0.088]]},
   "pelvic": {"edge": [[0.36, -0.205], [0.405, -0.27], [0.46, -0.325], [0.53, -0.365], [0.59, -0.388], [0.64, -0.398], [0.6, -0.345], [0.565, -0.29], [0.52, -0.245], [0.46, -0.222]], "corners": [5], "root": [[0.36, -0.205], [0.41, -0.218], [0.46, -0.222]]}
  },
- "mouth": {"corner": [0.055, -0.035], "lip_up": [0.016, 0.011]},
- "mouth_from": "side views 120274840 and 261785248: the closed lips run in one soft line down and back, ending at x 0.050 to 0.058, y -0.033 to -0.040; the upper lip stands 0.015 over the line at the front, a little less at its end. The specimen's lips were dried into a wave",
+ "mouth": {"corner": [0.052, -0.033], "lip_up": [0.016, 0.011]},
+ "mouth_from": "side views 120274840 and 261785248: the closed lips run in one soft line down and back, ending at x 0.050 to 0.058, y -0.033 to -0.040; the upper lip stands 0.015 over the line at the front, a little less at its end. The specimen's lips were dried into a wave. The corner is taken at 0.052, -0.033, inside that spread: of six ends tried there the skin behind it folds least (clean to 25 degrees of gape)",
+ "teeth": {"crown": "incisor", "n": 24, "len": 0.17, "wid": 0.75},
+ "teeth_from": "one row of small, close, flat teeth with square ends, as damselfishes of this genus have; their shape after FAO Western Central Pacific guide, Pomacentridae Fig. 4b (incisiform, uniserial). Number and height are ESTIMATES: not counted on a specimen",
  "width": [[0, 0], [0.05, 0.06], [0.1, 0.13], [0.2, 0.24], [0.35, 0.29], [0.6, 0.25], [0.8, 0.14], [1, 0]],
  "width_from": "MEASURED on 175093683, two fish from above: the widest place (0.34 of the length) is 0.225 and 0.245 of the length across, 0.21 at 0.63, 0.14 at 0.79, rolled a little, so a tenth less is taken; the specimen's 0.153 was read off one fish through the surface",
  "fins_from": "261785248, every fin raised (its tail root at 1.055 of the first reading, all values divided by that); the tail's lobes also on 120274840 (upper tip at 1.37, folded together)"

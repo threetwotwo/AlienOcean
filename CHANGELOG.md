@@ -4,6 +4,15 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Fish mouths: a full row of teeth, no blue floor, and a mouth that starts at the snout's tip (24 Dec, fish faces thread)
+- What you see when a fish opens its mouth close by: teeth side by side in lighter ivory, where stout pegs stood in clusters with holes between them, and a mouth whose floor is the colour of a mouth. It had been clear blue. The sergeant major's mouth sits at the tip of its snout with soft lips, no longer a square lip on the snout's underside.
+- Teeth (`cage/teeth.py`): a row holds the record's number, or as many as stand `PITCH` of their widths apart; `STAGGER` is a share of the room beside a tooth; a villiform band is not drawn as teeth (`BAND`). The style (`ao_style.py` teeth) sets their size and colour, no longer their number. Shows when a species is packed again. TH1 counts them as the style draws them.
+- A row has one tooth size, tallest in front (a lower jaw, thin at its tip, had stubs there and its tallest teeth at the cheeks). A record's row may say `crown: "incisor"`: small flat teeth with square ends in one even edge. The sergeant major has them (`tracer/living/damsel.json` teeth): as cones its open mouth looked like a shark's.
+- Mouth lining: `creature_school.gdshader` `enclosed`: a wall also gets what falls on the one across from it. In the game at once, for every species, and no heavier (`tools/m1_weight`).
+- `species_tracer/living.py`: a mouth's front is the living frame's own origin. The new outline carried the dead fish's down to the snout's underside.
+- Throat (`cage/mouth.py` `throat_room`): it runs below the eyes or between them, whichever leaves it more room. A sergeant major's eyes sit so low that it had been pressed to 0.6 % of the body's length and passed through itself at 15 degrees of gape. `test_the_throat_passes_between_big_low_eyes`.
+- Checks: `test_a_row_is_filled_by_its_teeth_whatever_their_size`, `test_the_mouth_ends_where_the_living_ones_do` (hanging lips planted), `test_an_incisor_is_square_ended_and_flat`, `test_a_rows_tallest_teeth_stand_in_front`, `test_school.gd` S50.
+
 ## The sergeant major in its living shape and coat (24 Dec, fish shape thread)
 - What you see: the striped school in the garden and the lagoon has five whole blue-black stripes that run up its back fin, a lemon yellow back, silver white between the stripes, a clear forked tail and fins with real rays. Before, its stripes broke into dots at the belly, its back was a dull brown and its fins were stiff cards.
 - `abudefduf_vaigiensis_nemo` r1_dec24, found by the style's own rule (`CreatureMesh.styled_id`): schools, far groups and grey levels draw it by themselves. `abudefduf_vaigiensis` stays as the plain species.
