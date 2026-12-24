@@ -64,6 +64,11 @@ func _init(fm: SeaFloorMap = null) -> void:
 		& ~(1 << (SeaFloorMap.FINE_MOVER_LAYER - 1)) & ~(1 << (SeaFloorMap.FINE_PLANT_LAYER - 1)) & ~(1 << (MoverShade.SHADE_LAYER - 1)) | (1 << (MIRROR_LAYER - 1))      # nor the finer fish and the leaves that only the shade map needs
 	_vp.add_child(_cam); add_child(_vp)
 
+## The sun once a pixel for this picture too (SunScreenEffect), before its things are lit. Returns the picture's size, or 0 when it is not drawn this frame
+func share_sun(fx: SunScreenEffect) -> Vector2i:
+	var c := _cam.compositor; if not fx in c.compositor_effects: c.compositor_effects = [fx, _fx]
+	return _vp.size if _vp.render_target_update_mode == SubViewport.UPDATE_ALWAYS else Vector2i.ZERO
+
 func _ready() -> void:
 	RenderingServer.global_shader_parameter_set("water_mirror_tex", _fx.tex)
 	RenderingServer.global_shader_parameter_set("water_mirror_soft", _fx.blur)

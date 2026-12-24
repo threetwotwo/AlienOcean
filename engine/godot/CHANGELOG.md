@@ -9,12 +9,20 @@
 - "haze" of a level stays an ART GAIN of its own (GOD_HAZE_SR), the same light as before. "places" and "waves" of a level's sun still move the beams too.
 - tests/test_god_rays.gd G1 to G5 (nightly suite god_rays; the old shafts fail four of them); test_sun_map U2 is green again. Lever "god" 0/1 in water_levers, camera "rays" in look_box. tools/god_rays_check is gone with the march it checked.
 - Not measured: the time on the Mac. Counted, a ray takes 24 x (4 gathers + 1 to 3 looks) where it took 20 to 24 x (8 to 12 looks). RockShade draws the still world once more, 1024 px, when the eye has gone 10 m.
+## 0.6.0-dev (24 Dec 2026, animals' stories thread): far groups of fish in two real places
+- sandboxes/coral_trees: 160 snappers round the gate of the Sisters, seen from where she comes in, and 270 more in two bands that cross before her on the way to the Long Wall (written by tools/blockout/coral_trees_level.py). The hole of light with the stump and the glide out stay empty, for rest.
+- world_dress/calm_garden_far_life.json: three groups for the calm garden, drawn by tools/keyframe_stage.gd with FAR_LIFE=file (CAMS=...+nofar = without them). The key picture stays as it was.
+- adapters/godot/far_life.gd 0.3.0: a round can be written by hand ("way"), for a place where the ground is not a height map. tests/test_far_place.gd: clear of rock and trees, out of the waters left empty, seen from her way.
 ## 0.6.0-dev (24 Dec 2026, clean picture thread): the screen noise check knows every frame count
 - Nightly 24 Dec: test_image_quality IQ6 red on look/underwater_view.gdshader. A false alarm: its noise does step on each frame, through `god_frame`, a name the check did not know.
   IQ6 now finds noise by its own factor (52.98) in every shader, .glsl too, and asks that the frame count it reads is one WorldRoot feeds, so a renamed one is caught.
 - look/sea_march.gdshaderinc: sea_ign, noise that nothing used any more, is gone. The picture does not change.
 ## 0.6.0-dev (24 Dec 2026, tests audit thread): the made-vs-drawn booth no longer sits at quit
 - tests/run_made_vs_drawn.sh: once the booth has printed BOOTH DONE (booth.json written) its Godot gets AO_BOOTH_QUIT_S s (default 60) to quit, then is stopped. The 24 Dec night sat 1.5 h in shutdown at 0 % CPU.
+
+## 0.6.0-dev (24 Dec 2026, water and light thread): dappled sun in the calm garden
+- Two judges missed sun patches on corals and sleeve. Root: "slick" 8 took out every wave under .8 m, and those are the ones that gather the sun into a pattern at 6 to 9 m. calm_garden: slick 12, net .4, sun 1.32
+  (from 8, .35, 1.25). Only levels that wear this set change. Trials and numbers: project files plans/look/keyframe_in_game/light_dec24/README.md.
 
 ## 0.6.0-dev (24 Dec 2026, water and light thread): a place with real rock has its own light, first the First Cave
 - Seen in the Canyons' cave: walls flat grey, black holes in the rock, corals and fish that shone in the dark, water between the walls as bright as the open sea. Root: the only light grid was the lagoon's, which

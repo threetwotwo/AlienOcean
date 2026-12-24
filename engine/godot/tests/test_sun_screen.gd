@@ -5,7 +5,9 @@
 ##   N3 the movers' shade is the same shade (its search turns at random, so region by region)
 ##   N4 a see-through thing in front of the sand is not given the sand's light, and a small picture of another camera none of the eye's
 ##   N5 lever off: no pixel asks the pass, the light stays
-##   --fault late | shift: the pass draws from where the eye was a frame ago / 6 pixels aside: must fail
+##   N6 from the air, where things under the sea are drawn bent (look/port_view sea_seen): still each thing's own light, from 5 cm to 3 m over the water
+##   N7 the water's mirror finds its own points in the pass too, and the eye's picture beside it still has all of its own (AO_MIRROR_SUN_ONCE=0: must fail)
+##   --fault late | shift | straight: the pass draws from where the eye was a frame ago / 6 pixels aside / takes bent things to lie where they are drawn: must fail
 ##   GALLIVM_PERF=no_aos_sampling xvfb-run -a godot --path . --rendering-driver vulkan --fixed-fps 15 -s res://tests/test_sun_screen.gd
 extends SceneTree
 const CODE := """shader_type spatial;
@@ -13,8 +15,9 @@ render_mode unshaded, fog_disabled, cull_disabled%s;
 #include "res://look/water_physics.gdshaderinc"
 #include "res://look/caustics.gdshaderinc"
 #include "res://look/sun_under.gdshaderinc"
+#include "res://look/port_view.gdshaderinc"
 varying vec3 wp;
-void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
+void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; PORT_VIEW(wp) }
 void fragment() {
 	vec4 s = SUN_SCREEN(wp);
 	float px = sun_under_pixel_m(wp, INV_VIEW_MATRIX, PROJECTION_MATRIX, VIEWPORT_SIZE), d = water_y - wp.y;
@@ -39,7 +42,8 @@ func _initialize() -> void:
 	cam = Camera3D.new(); root.add_child(cam); cam.fov = 70.0; wr.attach_camera(cam)
 	SunMap.set_level({"base": 0.5, "waves": 0.6, "places": [{"at": [1.5, 6.0, wr.water.level - 2.4], "r": 0.9, "k": 2.0}]}, Transform3D.IDENTITY, self)
 	var y := wr.water.level - 2.4; mats = [_mat(true), _mat(false)]
-	var pm := PlaneMesh.new(); pm.size = Vector2(120, 120); var b := BoxMesh.new(); b.size = Vector3(0.8, 0.8, 0.8)
+	var pm := PlaneMesh.new(); pm.size = Vector2(120, 120); pm.subdivide_width = 299; pm.subdivide_depth = 299;      # (40 cm, about as the lagoon's floor: the bend goes by the corners)
+	var b := BoxMesh.new(); b.size = Vector3(0.8, 0.8, 0.8)
 	var sand := _thing(pm, Vector3(0, y, 0), mats[0]); sand.add_to_group("probe")
 	for i in 5: _thing(b, Vector3(-3.0 + 1.6 * i, y + 0.3, -5.0 - 0.7 * i), mats[0]).add_to_group("probe")
 	var slab := BoxMesh.new(); slab.size = Vector3(2.5, 0.1, 1.5); var mover := _thing(slab, Vector3(-0.5, y + 1.4, -5.0), mats[0]); mover.add_to_group("probe"); SeaFloorMap.mark_mover(mover)
@@ -56,15 +60,20 @@ func _plain() -> void:
 func _ok(id: String, what: String, yes: bool, m: Dictionary) -> void:
 	print("PASS " if yes else "FAIL ", id, " ", what, " ", m); if not yes: bad += 1
 
+const OVER := [0.05, 0.6, 3.0]      # N6: m over the water
 func _look() -> void:      # sliding and turning: 3 cm and 0.6 degrees a frame
-	var y := wr.water.level - 1.3; var p := Vector3(-0.6 + 0.03 * n, y, 0.0)
-	cam.look_at_from_position(p, p + Vector3(sin(0.01 * n - 0.2), -0.28, -1.0), Vector3.UP)
+	var y: float = wr.water.level + (-0.6 if step == 7 else OVER[step - 4] if step >= 4 else -1.3); var p := Vector3(-0.6 + 0.03 * n, y, 0.0)
+	cam.look_at_from_position(p, p + Vector3(sin(0.01 * n - 0.2), 0.0 if step == 7 else -0.28, -1.0), Vector3.UP)
 
-func _read(im: Image, rect := Rect2(0, 0, 1, 1)) -> Dictionary:
+func _read(im: Image, rect := Rect2(0, 0, 1, 1), hdr := false) -> Dictionary:
+	var unit := 1.0
+	if hdr:      # the mirror's picture is linear and carries the exposure: 1 = the brightest "own" in it
+		unit = 1e-6
+		for y in im.get_height(): for x in im.get_width(): unit = maxf(unit, im.get_pixel(x, y).r)
 	var own := 0; var all := 0; var off := PackedFloat32Array(); var g := 0.0; var b := 0.0
 	for y in range(int(rect.position.y * im.get_height()), int(rect.end.y * im.get_height())):
 		for x in range(int(rect.position.x * im.get_width()), int(rect.end.x * im.get_width())):
-			var c := im.get_pixel(x, y).srgb_to_linear()
+			var c := im.get_pixel(x, y) / unit if hdr else im.get_pixel(x, y).srgb_to_linear()
 			if c.b < 0.02: continue      # no thing there
 			all += 1; own += int(c.r > 0.5); g += c.g; b += c.b; off.append(absf(c.g - c.b) / maxf(c.b, 0.05))
 	off.sort()
@@ -101,6 +110,17 @@ func _process(_d: float) -> bool:
 		3:
 			if n > 60:
 				var r := _read(root.get_texture().get_image()); _ok("N5", "off: nobody asks the pass, the light stays", r.own == 0.0 and r.off_p99 < 0.005, r)
-				SunScreenEffect.ON = true
+				SunScreenEffect.ON = true; step = 4; n = 61
+				var sea := wr.make_surface(); root.add_child(sea); sea.visible = false      # (it only says that there is an open sea)
+		4, 5, 6:
+			if n > 67:
+				var r := _read(root.get_texture().get_image()); _ok("N6", "from the air, %.2f m over the water: the thing's own light" % OVER[step - 4], r.own > 0.9 and r.off_p50 < 0.02 and r.off_p99 < 0.12 and absf(r.seen - r["self"]) < 0.01 * r["self"], r)
+				step += 1; n = 61
+				if step == 7: n = 55
+		7:
+			if n > 67:
+				var im: Image = wr._surface.mirror._vp.get_texture().get_image(); var r := _read(im, Rect2(0, 0, 1, 1), true)
+				_ok("N7", "the water's mirror has the light of its own things", r.own > 0.97 and r.solid > 1500 and r.off_p50 < 0.02 and r.off_p99 < 0.12, r)
+				r = _read(root.get_texture().get_image()); _ok("N7", "and the eye's picture beside it", r.own > 0.985 and r.off_p50 < 0.02 and r.off_p99 < 0.12, r)
 				print("SUN_SCREEN ", "FAILURES" if bad else "ALL GREEN", " fault=", fault); quit(1 if bad else 0); return true
 	return false
