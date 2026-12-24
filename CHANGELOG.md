@@ -4,6 +4,12 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Fish have soft brows and eyelids (24 Dec, faces thread)
+- Gary's pick, "small and soft", as in Finding Nemo (real fish have neither). From a body length away a fish's face said nothing: the blind judge gave 3 to 5 of 10 three times over, fins and body carried every mood.
+- The skin round the eye slides over its clear dome (`creature_school.gdshader` `lid_pose`): the brow comes down at the nose for a warning, hangs outward when the weaker one gives in, lifts in a fright, half shuts the eye at rest; the lid throws a soft shade on the eye. No new model: the skin's own rows do it, on every species whose eye has a dome (the flashlight fish, the glassy sweeper and the wrasse have none yet).
+- A calm fish blinks about nine times a minute; a frightened one stares.
+- Moods carry two more numbers, LID and BROW (`acting.gd`); a reason can set them for itself (`face`). They reach the shader in the lamp row's free fourth number.
+- Checks: engine S47, and `tools/fish_lids.gd`, which looks at the drawn lids and counts how much eye still shows as they come down (both eyes, three species, about a minute).
 ## One coral, any colour (24 Dec, reef thread)
 - For the garden's big fields of one colour (Gary's yes of 23 Dec to `garden_big_shapes.jpg`): a finished coral can be had in another colour without growing it again. Its light and dark stay as painted.
 - Files: `tools/reef/kit/dye.py` repaints a kit piece and its far levels. Soft animals: `SoftLife.add(kind, at, tone, colour)`, shader setting `dye`; so far the leather toadstool (dish). The key frame stage reads `"dye"` from a swap list.
