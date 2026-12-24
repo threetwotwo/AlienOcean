@@ -5,6 +5,7 @@ class_name KitPlay
 extends Node
 
 const Level := preload("res://blockout/blockout_level.gd")
+const BodyLen := preload("res://core/m04_body/body_lengths.gd")
 const Viewfinder := preload("res://adapters/godot/ui/viewfinder.gd")
 
 @export_file("*.json") var profile := ""
@@ -17,6 +18,7 @@ var _preset := "quality"
 static func make_game(record: String) -> GameRoot:
 	var gr := GameRoot.new()
 	gr.kit_level = Level.load_record(record)
+	BodyLen.choose(str(gr.kit_level.get("swimmer", "")))      # who swims here: "girl" = the finished girl
 	gr.start_hour = float(gr.kit_level.get("hour", 11.0))
 	gr.hours_per_second = float(gr.kit_level.get("hours_per_second", 0.0))
 	return gr
