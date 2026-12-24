@@ -4,6 +4,22 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Fins like a living fish's, and a clownfish that stays orange from the front (25 Dec, fish shapes thread)
+- What you will see: thin, soft fins with fine rays that fork and a rim of their own on snapper, trevally, clownfish, sergeant major and moon wrasse, where they looked like cut card. The clownfish (Gary 24 Dec: "Clown fish still looks off.") has a broad blunt face with its white ring all round, a round tail, full black fin edges, and no grey veil or white blobs on its face.
+- Fins, in the shared maker (`fins.py`, `cage/near_fins.py`, `maps.py`, tracer `living.py`). Causes: the near fin map of a small fish was 300 to 500 pixels (now 1,024 at least); rays forked at half their length (now a third, then once more); no sag, no streaks, the same cut on every ray's rim; a clear rim drawn solid; pale belly skin climbing on to coloured fins; and a round fin's front edge read as one long first ray, so all ray tips bunched at the rear. The tracer measures where the first and last ray end (`fins.<fin>.first / last`) and the tips spread between them.
+- Clownfish record: body behind the gills 1.13 x as wide as the face, belly outline, tail, anal and belly fins measured on seven living ones; the faces thread's eye, mouth and snout.
+- `fish/creature_school.gdshader`: what a wet skin mirrors edge on takes the skin's own hue (`EDGE_OWN`); a bare head carries one gleam in its own hue (`GLEAM_OWN`, `HEAD_DULL`), the sun's broad shine keeps to the scaled body; a fin's clear rim lets the water behind it through (`fin_clear`).
+- The eye takes the water's light as the skin does (`cl_own_fill` for eye and cornea). Through the engine's ambient light its ring stood brighter than white skin in the calm garden's sun, on every fish with a clear dome.
+- `tools/fish_close.gd`: `AO_CLOSE_LIGHT=calm_garden_keyframe` draws a fish in that level's own light, `AO_CLOSE_TURN` turns the place under the sun, `eye:name=value` in `AO_CLOSE_SET`.
+- Checks: `test_near_fins` (tips all round a round fin, pale skin, tail's outer rays), `test_fin_light` (clear rims), tracer `test_living` (first and last ray).
+
+## The clownfish's own eye and mouth (24 Dec, fish faces thread)
+- What you will see once it is packed: a big black pupil with a thin gold line in the face's own orange, no dark ring round the eye; a mouth that is one flat line with its ends turned down, as on living ones. It had a doll's bright glass eye and lips that curled up when seen from a little above.
+- `eye_look/maps.py`: a record's `paint.eye.look` may say `edge` (light left at the iris's outer edge, 1 = no dark ring) and `strands` (x the style's).
+- `tracer/living/clownfish.json` mouth.corner 0.052, -0.031, and `mouth.roll`: lips that barely roll out, a line in the face instead of a rubber rim. Head-on photos look down on the fish (26 degrees on the one measured); read as level they had put the corner 0.02 too high.
+- `record.style.vessels`: a share of the vein lines under the skin (default 1); on the clownfish they read as cracks in the cheek.
+- Check: `test_how_bright_an_iris_is_belongs_to_the_species` (the style's dark edge planted).
+
 ## The calm garden's way out opens into blue water (24 Dec, thread "Make the calm garden playable")
 - What you see: the garden lead's newest arrangement in the level. Past the pink fans the sand lane opens into open water, and the last stone has its own coral field.
 - A door between places may say where she comes out ("arrive"), so coming back from the Canyons can end at the garden's far side. A door she comes out in stays shut until she has left it (`tests/test_place_door.gd`).

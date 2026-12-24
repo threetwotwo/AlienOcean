@@ -163,7 +163,7 @@ def iris_maps(EY, uv, n, ST=None):
     sh = info['shine'] or dict(rough=0.5, reflect=0.85)
     if ST:      # a style's catch lies on the opaque iris, not on the clear cornea: an engine without sorting draws a blended film as a dither, and a crisp
                 # highlight in it came out as a handful of white dots (22 Dec, snapper at 0.4 m in the game). So does its limbus: the iris runs dark at its edge
-        a, b, k = ST['rim']; rim = _sst(a, b, s)[..., None] * k; own = 0.10 * col + shade_colour(ball); col = col * (1 - rim) + own * rim
+        a, b, k = ST['rim']; k *= 1 - max(float((EY.get('look') or {}).get('edge', 0.0)) - ST['outer'], 0.0) / (1 - ST['outer']); rim = _sst(a, b, s)[..., None] * k; own = 0.10 * col + shade_colour(ball); col = col * (1 - rim) + own * rim
         # the catch light itself is NOT drawn here (22 Dec to 23 Dec it was: a sticker that stood still): the engine draws it on the dome, where the light and
         # the viewer put it. The far levels' atlas keeps a drawn one (eye_far.png: 1-6 px on the screen)
         c = glow(x * 1.03, y * 1.03, ST)[..., None]; info['far'] = col * (1 - c) + c
@@ -198,7 +198,8 @@ def styled_iris(col, EY, uv, x, y, s, ST):
     alone read as a flat ring of felt: 'fine radial fibres are missing', both blind judges 23 Dec.)
     How bright a fish's iris is, is its own too (24 Dec: a dark-eyed clownfish given every fish's pale ring stopped reading as a clownfish): the record's
     paint.eye.look may say `bright` (x the style's iris) and `ring` (x the style's bright ring at the pupil; then its width is look.inner, where stated, and its
-    colour iris_ring as it is, with no silver mixed in)."""
+    colour iris_ring as it is, with no silver mixed in), `edge` (the light left at the iris's outer edge: 1 = no dark ring) and `strands` (x the style's). A living clownfish's iris is the face's
+    own orange up to the rim, so the eye reads as a black dot in a soft swelling; with every fish's dark edge and strands it was a doll's glass eye."""
     L = lambda c: np.asarray(c, float) @ np.array([0.2126, 0.7152, 0.0722]); look = EY.get('look') or {}
     def dye(c, floor=True):       # a hue at luminance 1, its saturation lifted
         c = _lin(c); c = c / max(L(c), 1e-6); g = 1 + (c - 1) * ST['sat']; hi = 1 - g.min() / max(g.max(), 1e-6)
@@ -208,11 +209,12 @@ def styled_iris(col, EY, uv, x, y, s, ST):
     main = dye(EY['iris']); ring = dye(hex_rgb(look['silverC']) if look.get('silverC') else look.get('iris2') and hex_rgb(look['iris2']) or EY['iris'], False); own = 'ring' in look; ring = ring if own else 0.5 * ring + 0.5
     bright, (r_l, r_w) = float(look.get('bright', 1.0)), ST['inner']
     if own: r_l, r_w = r_l * float(look['ring']), float(look.get('inner') or r_w)
+    outer, strand = float(look.get('edge', ST['outer'])), ST['strand'] * float(look.get('strands', 1.0))
     k = np.clip((s - uv['pupil']) / max(uv['iris_edge'] - uv['pupil'], 1e-6), 0, 1); w = 1 - _sst(0.5 * r_w, 1.5 * r_w, k)
     fib = L(col); m = fib[(k > 0.15) & (k < 0.7)]; fib = np.clip(fib / max(float(m.mean()) if m.size else 1.0, 1e-6), 0.45, 1.8) ** ST['grain']
-    fine, bun = strands(x, y, k); run = _sst(0.02, 0.2, k) * (1 - 0.6 * _sst(0.6, 1.0, k)); st = np.clip(ST['strand'] * fine + 0.8 * ST['strand'] * bun, -1.2, 1.2) * run; fib = fib * np.exp(st)
+    fine, bun = strands(x, y, k); run = _sst(0.02, 0.2, k) * (1 - 0.6 * _sst(0.6, 1.0, k)); st = np.clip(strand * fine + 0.8 * strand * bun, -1.2, 1.2) * run; fib = fib * np.exp(st)
     th = np.radians(ST['catch_at'][1]); away = -(x * np.cos(th) + y * np.sin(th)) / np.maximum(s, 1e-6); lit = 1 + ST['lit'] * away
-    val = (ST['iris'] * bright * (1 - w) + r_l * w) * lit * (1 - (1 - ST['outer']) * _sst(0.45, 1.0, k)) * (fib * (1 - 0.6 * w) + 0.6 * w)
+    val = (ST['iris'] * bright * (1 - w) + r_l * w) * lit * (1 - (1 - outer) * _sst(0.45, 1.0, k)) * (fib * (1 - 0.6 * w) + 0.6 * w)
     warm = np.clip(0.5 + st / (2 * max(ST['strand'], 1e-6) * 2), 0, 1)[..., None] * 0.35 * (1 - w[..., None]); body = main * (1 - warm) + ring * main ** 0.5 * warm      # a crest is paler and a little nearer the ring's own colour
     return np.clip(val[..., None] * (body * (1 - w[..., None]) + ring * w[..., None]), 0, 1)
 

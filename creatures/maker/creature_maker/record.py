@@ -429,7 +429,7 @@ def adapt(path, style=None):
         # ray count is len(h) and the first `spines` of them are spines. The membrane dips between spine tips by `notch`, a
         # share of the spine length (record skeleton.median.<fin>.notch when traced; SPINE_NOTCH otherwise)
         sp = int(dget(m, 'spines', 0, 'skeleton.median.<fin>'))
-        return dict(rays=len(m['h']), spines=sp, notch=float(dget(m, 'notch', SPINE_NOTCH, 'skeleton.median.<fin>')) if sp else 0.0)
+        return dict(rays=len(m['h']), spines=sp, notch=float(dget(m, 'notch', SPINE_NOTCH, 'skeleton.median.<fin>')) if sp else 0.0, foot=(m.get('baseBand') or {}).get('w'), first=m.get('first'), last=m.get('last'))      # (foot: the share of its rays the body's flesh and scaled skin run out on them, record baseBand.w; cage/fin_foot.py FOOT_HIGH where it was not read)
     med = []
     for key, top in (('d1', True), ('d2', True), ('an', False)):
         if key in M:
@@ -441,12 +441,12 @@ def adapt(path, style=None):
         m = M['d']; med.append(dict(name='dorsal', base=[m['u'][0] * f, m['u'][1] * f], h=[v * f for v in m['h']], lean=dget(m, 'lean', [35, 55], 'skeleton.median.<fin>'), top=True, edge=fin_edge(m), **fin_elements(m)))
     fins['median'] = med
     C = M['caudal']
-    fins['caudal'] = dict(x=dget(dget(C, 'proc', {}, 'skeleton.median.caudal'), 'uUp', SL, 'skeleton.median.caudal.proc') * f, len=C['len'] * f, spread=C['spread'], outline=C['outline'] if 'outline' in C else caudal_outline(C['round']), rays=dget(C, 'n', 17, 'skeleton.median.caudal'), edge=fin_edge(C))
+    fins['caudal'] = dict(x=dget(dget(C, 'proc', {}, 'skeleton.median.caudal'), 'uUp', SL, 'skeleton.median.caudal.proc') * f, len=C['len'] * f, spread=C['spread'], outline=C['outline'] if 'outline' in C else caudal_outline(C['round']), rays=dget(C, 'n', 17, 'skeleton.median.caudal'), edge=fin_edge(C), first=C.get('first'), last=C.get('last'))
     P('caudal fin', 'record.skeleton.median.caudal ' + ('(proc.uUp, edge traced: ray tips upper lobe to lower lobe)' if C.get('edge') else '(proc.uUp, len, spread deg, outline; else outline from caudal.round)'))
     PE = R['skeleton']['pectoral']
     fins['pectoral'] = dict(x=PE['base']['u'] * f, y=PE['base']['y'] * f, len=PE['length'], span=[s * f for s in dget(PE, 'span', [3, -3], 'skeleton.pectoral')],
                             sweep=dget(PE, 'sweep', [20, -30], 'skeleton.pectoral'), out=dget(PE, 'out', 30, 'skeleton.pectoral'), prof=dget(PE, 'prof', [[0, 1], [1, 0.4]], 'skeleton.pectoral'), rays=dget(PE, 'rays', 14, 'skeleton.pectoral'),
-                            edge=fin_edge(PE), base_line=sc(PE['base_line']) if PE.get('edge') and PE.get('base_line') else None)
+                            edge=fin_edge(PE), first=PE.get('first'), last=PE.get('last'), base_line=sc(PE['base_line']) if PE.get('edge') and PE.get('base_line') else None)
     fins['pectoral']['fan'] = 90.0 + fins['pectoral']['sweep'][0]    # rest angle from its base (drawn down the flank) to its first ray (sweep: deg above the body axis)
     fins['pectoral']['rest'] = True      # posed at rest on the flank by the fleshy-base rule (fins.paired_sheet; critic loop round 2: the pectorals only)
     if not fins['pectoral']['edge']:
@@ -462,7 +462,7 @@ def adapt(path, style=None):
         PV = R['skeleton']['pelvic']
         fins['pelvic'] = dict(x=PV['base']['u'] * f, y=PV['base']['y'] * f, len=PV['length'], sweep=dget(PV, 'sweep', [40, -10], 'skeleton.pelvic'), out=dget(PV, 'out', 30, 'skeleton.pelvic'),
                               prof=dget(PV, 'prof', [[0, 1], [1, 0.6]], 'skeleton.pelvic'), rays=dget(PV, 'rays', 6, 'skeleton.pelvic') + dget(PV, 'spines', 0, 'skeleton.pelvic'),
-                              edge=fin_edge(PV), base_line=sc(PV['base_line']) if PV.get('edge') and PV.get('base_line') else None)
+                              edge=fin_edge(PV), first=PV.get('first'), last=PV.get('last'), base_line=sc(PV['base_line']) if PV.get('edge') and PV.get('base_line') else None)
         fins['pelvic']['fan'] = float(fins['pelvic']['sweep'][0])   # rest angle from its base (drawn along the belly) to its first ray (sweep: deg below the body axis)
         P('pelvic fin', 'record.skeleton.pelvic ' + ('(edge + base_line traced: side-view outline root to root; out)' if fins['pelvic']['edge'] else '(base, length (SL), sweep, out, prof)'))
     else: P('pelvic fin', 'absent in record.skeleton (no pelvic fins)')
@@ -506,7 +506,7 @@ def adapt(path, style=None):
         f = FI.get(k) if isinstance(FI.get(k), dict) else None
         # (only a measured lab: the fin cells blocks in the records are one generic stand-in copied to every board fish, Paint handover 2b)
         return np.asarray(lab_to_lin(f['lab']), float).tolist() if f and f.get('lab') else None
-    fins_rgb = {}; fins_see = {}; fins_margin = {}; fins_tip = {}; fins_web = {}; fins_lead = {}
+    fins_rgb = {}; fins_see = {}; fins_margin = {}; fins_tip = {}; fins_web = {}; fins_lead = {}; fins_film = {}; fins_ray = {}; fins_root = {}
     for mk, rk in (('caudal', ('caudal',)), ('dorsal1', ('dorsal1', 'dorsal')), ('dorsal2', ('dorsal2', 'dorsal')), ('anal', ('anal',)),
                    ('pectoral', ('pectoral',)), ('pelvic', ('pelvic',))):
         c_ = next((v for v in (_fin_rgb(k) for k in rk) if v is not None), None)
@@ -527,7 +527,13 @@ def adapt(path, style=None):
         if rim: fins_margin[mk] = [dict(w=float(r_['w']), rgb=np.asarray(lab_to_lin(r_['lab']), float).tolist(), alpha=float(r_.get('alpha', 1.0))) for r_ in rim]
         # bands along the fin's outermost ray, from its front edge inward: [{w: SL, lab}] (a moon wrasse's tail: each lobe red inside a blue edge, the yellow between them; fins.py)
         led = next((FI[k]['lead'] for k in rk if isinstance(FI.get(k), dict) and FI[k].get('lead')), None)
-        if led: fins_lead[mk] = [dict(w=float(r_['w']), rgb=np.asarray(lab_to_lin(r_['lab']), float).tolist()) for r_ in led]
+        if led: fins_lead[mk] = [dict(w=float(r_['w']), rgb=np.asarray(lab_to_lin(r_['lab']), float).tolist(), soft=float(r_.get('soft', 0.002))) for r_ in led]      # (soft: SL over which the band ends)
+        # film: how much of what lies behind it the web hides at its thinnest, 0 clear .. 1 solid; ray: the rays' own colour where it is not the web's; root: {lab, reach, soft} the pigment of
+        # the fleshy pad a side fin's rays come out of, over the first `reach` of their length (a bluestripe snapper's side fin: an orange pad, yellow rays, clear web)
+        one = lambda key: next((FI[k][key] for k in rk if isinstance(FI.get(k), dict) and FI[k].get(key) is not None), None)
+        if one('film') is not None: fins_film[mk] = float(one('film'))
+        if one('ray'): fins_ray[mk] = np.asarray(lab_to_lin(one('ray')), float).tolist()
+        if one('root'): r_ = one('root'); fins_root[mk] = dict(rgb=np.asarray(lab_to_lin(r_['lab']), float).tolist(), reach=float(r_['reach']), soft=float(r_.get('soft', 0.1)))
     # silvery skin (record skin.type): the flank under the countershade line is a guanine mirror, the iridophore plates in each
     # scale (the reflector, Gur et al. 2014: koi plates tilt about 4 deg from scale to scale). Its colour is the belly's measured
     # one (a strobe photo of a mirror: belly L* 90 on the trevally), its metalness REFLECTOR_METAL; above the line the
@@ -552,7 +558,7 @@ def adapt(path, style=None):
     # a record that says the fish has no countershading (paint.ground.countershade false: one ground colour, grouper) is its back
     # colour all over, with no line read in
     if G0.get('countershade') is False: belly = list(back); G0 = dict(G0, line=-9.0, soft=0.01)
-    out['paint'] = dict(back=back, flank=flank, belly=belly, fin=fin, fins=fins_rgb, fins_see=fins_see, fins_web=fins_web, fins_rims=fins_margin, fins_lead=fins_lead, fins_tip=fins_tip, metal=metal, rough=0.32, silvery=silvery,
+    out['paint'] = dict(back=back, flank=flank, belly=belly, fin=fin, fins=fins_rgb, fins_see=fins_see, fins_web=fins_web, fins_rims=fins_margin, fins_lead=fins_lead, fins_film=fins_film, fins_ray=fins_ray, fins_root=fins_root, fins_tip=fins_tip, metal=metal, rough=0.32, silvery=silvery,
                         rough_mirror=REFLECT_ROUGH, mirror_gain=float(mirror_gain),
                         line=float(dget(G0, 'line', -0.3, 'paint.ground')), soft=float(dget(G0, 'soft', 0.35, 'paint.ground')), face=float(np.clip(G0.get('face', 1.0), 0, 1)), snout=float(np.clip(G0.get('snout', 1.0), 0, 1)), snout_x=G0.get('snout_x'),
                         fin_alpha=float(get(R, 'paint.fins.all.alpha', 0.85, need=False)))
@@ -599,7 +605,7 @@ def adapt(path, style=None):
     return out
 
 
-STYLE_KNOBS = ('eye', 'mouth', 'girth', 'smile', 'hue_deg', 'cream')
+STYLE_KNOBS = ('eye', 'mouth', 'girth', 'smile', 'hue_deg', 'cream', 'vessels')
 
 
 SMILE_CURL = 0.08     # DEFAULT: at a whole smile the corner stands this share of the mouth's length above the straightened line
