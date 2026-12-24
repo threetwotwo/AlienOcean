@@ -603,7 +603,7 @@ void vertex() {
 	cl_pn = vec4((MODEL_MATRIX * vec4(normalize(pn_o), 0.0)).xyz, rest.x);
 	cl_wn = vec4((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz, rest.y);   // the swum normal before any normal map (belly_lift's smooth facing)
 	cl_side = vec4((MODEL_MATRIX * vec4(-sn, 0.0, c, 0.0)).xyz, rest.z);   // round A5: the fish's own side (object z turned by the midline slope)
-	PORT_VIEW(cl_wpos);   // seen through a window from air: drawn where the bent light shows it (look/port_view.gdshaderinc)
+	PORT_VIEW_THIN(cl_wpos);   // seen through a window from air: drawn where the bent light shows it (look/port_view.gdshaderinc)
 }
 
 // a fish within an arm's length (23 Dec, Gary: "real fish skin has layers ... mucus"): the scales' relief turns the water's light too, not the lamps' alone
