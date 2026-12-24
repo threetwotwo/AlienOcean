@@ -4,6 +4,12 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Life everywhere, in groups (24 Dec, animals' stories thread)
+- What you see: in the Coral Garden's grey test level, groups of damselfish, snappers and trevally are always somewhere in the distance. Swim at one and it leaves along its round. By night the day's fish are in the reef.
+- `engine/godot/adapters/godot/far_life.gd` (record key `far_life`), `engine/godot/sandboxes/grey_far` (PASS.md), `run_grey_far.command`. `engine/godot/fish/far_fish.gdshader` moves the fish on the graphics chip; their bodies of about 31 triangles are made from the game's own fish. No shadow, not in the water's mirror.
+- Measured on the cloud machine: under 0.05 ms of script a frame, at most 1,784 fish and 55,304 triangles in view on the lane; 534 instructions a pixel on the M1 (a plain grey thing in Godot's own light: 5,458; weighed by the 60 fps thread). Switch `far_life` in `shadow_levers.gd`. Not measured on the Mac. Only in this grey level so far.
+- Test: `engine/godot/tests/run_grey_far.sh`.
+
 ## The calm garden's sand (24 Dec, floor thread)
 - For the approved garden picture: a lane that tips over its ledge into the blue, with long, low, uneven waves across it, in a warm cream. The lagoon's sand is unchanged.
 - `tools/floor/garden_sand.py --ledge` builds it and writes what it asks of the sand shader beside the mesh; `LayeredFloor.ground_of` takes `own_ripples` (the drawn ripples stay off on a ground that has built ones) and `sand_paint`.

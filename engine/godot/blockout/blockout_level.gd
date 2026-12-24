@@ -28,6 +28,7 @@ const Kit := preload("res://blockout/blockout_kit.gd")
 const Colony := preload("res://blockout/blockout_colony.gd")
 const Visitor := preload("res://blockout/blockout_visitor.gd")
 const Flake := preload("res://blockout/blockout_flake.gd")
+const FarLifeS := preload("res://adapters/godot/far_life.gd")
 
 static func load_record(path: String) -> Dictionary:
 	var f := FileAccess.open(path, FileAccess.READ)
@@ -127,6 +128,8 @@ static func build(parent: Node3D, rec: Dictionary, surface_y: float) -> Dictiona
 		var n = load("res://blockout/blockout_family.gd").new(); n.setup(rec.family, surface_y, height); parent.add_child(n); out.plugs.append(n)
 	if rec.has("lamps"):
 		var n = load("res://blockout/blockout_lamps.gd").new(); n.setup(rec.lamps, surface_y); parent.add_child(n); out.plugs.append(n)
+	if rec.has("far_life"):                      # groups of fish that are always somewhere in the distance (adapters/godot/far_life.gd)
+		var n := FarLifeS.new(); n.setup(rec.far_life, surface_y, height); parent.add_child(n); out.plugs.append(n)
 	for q in rec.get("schools", []):
 		var c: Dictionary = q.duplicate(); c.erase("at"); c.home = world(q.at, surface_y); out.schools.append(c)
 	out.spawn = world(rec.spawn.at, surface_y); out.yaw = yaw_of(float(rec.spawn.yaw))
