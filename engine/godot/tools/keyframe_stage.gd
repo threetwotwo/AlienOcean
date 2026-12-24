@@ -93,8 +93,7 @@ var coats := {}            # file -> {material name: the game's material}
 ## The snappers' and clownfish's eyes carry the game's eye frame (tools/keyframe_fish.py), so they get its clear dome and the light mirrored in it, as in a swimming school.
 func _eye_dome(src: Material, sm: ShaderMaterial, group: String) -> void:
 	var d: Dictionary = load("res://fish/creature_school_mesh.gd")._dome(src) if src.resource_name == "eye" and group in ["hero", "snaps", "clown"] else {}
-	if d.is_empty(): return
-	sm.set_shader_parameter("eye_dome", Vector3(float(d.rise), tan(deg_to_rad(float(d.curve_deg))), 0.5 * float(d.rim_uv))); sm.set_shader_parameter("eye_catch", Vector2(d.catch[0], d.catch[1]))
+	if not d.is_empty(): load("res://fish/creature_school_mesh.gd").dome_uniforms(sm, d)
 
 func _coat(group: String, piece: String) -> Material:
 	if not COATS.has(group): return null
@@ -191,6 +190,15 @@ func _her_lamp() -> void:   # lamp.txt is read again for every picture, so her v
 	for line in FileAccess.get_file_as_string(look).split("\n", false):
 		var w := line.split(" ", false); if w.size() < 3: continue
 		for k in kinds: if w[0] in [k, "all"]: kinds[k].set_shader_parameter(w[1], float(w[2]) if w.size() < 5 else Vector3(float(w[2]), float(w[3]), float(w[4])))
+
+## FISH_LOOK=file.txt: "hero body_near cl_flesh 1" a line = one value of the fish shader on one kind of fish (a key of COATS) and one of its materials ("all" = body and fins);
+## read again for every picture, so the fish's light can be tried in a stage that is up.
+func _fish_look() -> void:
+	if _env("FISH_LOOK") == "": return
+	for line in FileAccess.get_file_as_string(_env("FISH_LOOK")).split("\n", false):
+		var w := line.split(" ", false)
+		if w.size() < 4 or not coats.has(COATS.get(w[0], "")): continue
+		for n in coats[COATS[w[0]]]: if n == w[1] or (w[1] == "all" and (String(n).begins_with("body") or String(n).begins_with("fins"))): ProgramFit.set_value(coats[COATS[w[0]]][n], w[2], float(w[3])); print("STAGE fish ", n, " ", w[2], " ", w[3])
 
 func _girl(h: Node3D, file: String, at: Transform3D) -> void:
 	if FileAccess.file_exists(file.get_base_dir().path_join("girl_eye.gdshader")): _girl_by_hook(h, file, at); return
@@ -346,7 +354,7 @@ func _say() -> void:
 	print("STAGE frame: %.1f M triangles in all passes, %d draws" % [RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME) / 1e6, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)])
 
 func _shoot(s: Array) -> void:
-	_look_from(s[3]); _her_lamp(); await super(s); _say()
+	_look_from(s[3]); _her_lamp(); _fish_look(); await super(s); _say()
 	if _env("PASSES") == "1": await _passes(s[0])
 
 ## The passes of a painter or compositor, drawn by the game itself through a second eye at the same place, without water film, tone curve or grade
