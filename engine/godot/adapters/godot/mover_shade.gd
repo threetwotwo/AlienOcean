@@ -2,7 +2,7 @@
 ## by caster height. Asked by the fish thread (school grounding study, plans/fish_style_a/school_grounding_refs.md gap 2: hard, dark
 ## dashes under a school 1-3 m up; real shadows there are soft and lighter, and a dense school casts one pool).
 ## How the real thing is built: under water the sun reaching the floor is two lobes. The direct beam (the refracted disc widened by the
-## waves, KeyLight.light_angular_distance) and the share the water has scattered a few degrees forward (SCATTER, over LOBE_DEG). A caster
+## waves, WorldRoot.sun_width) and the share the water has scattered a few degrees forward (SCATTER, over LOBE_DEG). A caster
 ## h above a point blocks each lobe over a disc of radius h x tan(half the lobe): at contact both are blocked (hard and dark), a fish
 ## 1.3 m up blocks most of the narrow lobe but little of the wide one (lighter, soft), many fish together block both (one pool).
 ## Godot's shadow map has one lobe and no blocker height in the shaders, so movers stop casting into it and draw into this map
@@ -98,7 +98,7 @@ func _process(_dt: float) -> void:
 	RenderingServer.global_shader_parameter_set("water_shade_o", o_now)
 	RenderingServer.global_shader_parameter_set("water_shade_t", t_now)
 	if DUMP != "" and _n % 40 == 0: _vps[0].get_texture().get_image().save_exr(DUMP.path_join("shade_%d.exr" % _n))
-	var tan_d := tan(deg_to_rad(maxf(light.light_angular_distance, 0.1)) * 0.5)
+	var tan_d := tan(deg_to_rad(maxf(WorldRoot.sun_width(light), 0.1)) * 0.5)
 	var tan_s := tan(deg_to_rad(LOBE_DEG) * 0.5)
 	a_now = Vector4(tan_d, tan_s, 1.0 / SIZE_M, tm); RenderingServer.global_shader_parameter_set("water_shade_a", a_now)
 
