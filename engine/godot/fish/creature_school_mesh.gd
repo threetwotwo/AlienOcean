@@ -185,7 +185,7 @@ static func load_species(species: String, look := {}) -> Dictionary:
 		sc.free()
 		if bl <= 0.0: return {}
 		out.bl_m = bl
-		var am := ArrayMesh.new(); var strokes = out.swim.get("rig", {}).get("fan_strokes")
+		var lid_eye := []; var am := ArrayMesh.new(); var strokes = out.swim.get("rig", {}).get("fan_strokes")
 		for key in groups:
 			var g: Dictionary = groups[key]
 			var v2 := PackedVector3Array(); v2.resize(g.v.size())
@@ -223,8 +223,24 @@ static func load_species(species: String, look := {}) -> Dictionary:
 			if key.begins_with("fins") and out.swim.has("head_motion") and out.swim.has("fin_fold"): mats[mk].set_shader_parameter("fold_on", 1.0)
 			if key == "eye" and out.swim.has("head_motion"): mats[mk].set_shader_parameter("eye_gaze", EYE_GAZE)
 			am.surface_set_material(am.get_surface_count() - 1, mats[mk])
+			if key == "eye" and li == 3: lid_eye = _lid_eye(g.src, v2, g.uv)
+		if lid_eye.size() == 3 and mats.has("body_near") and out.swim.has("head_motion"):
+			for q in 3: mats["body_near"].set_shader_parameter(["lid_eye", "lid_axis", "lid_rise"][q], lid_eye[q])
 		out.meshes.append(am)
+	for p in [["fins", "body"], ["fins@near", "body_near"]]:
+		if mats.has(p[0]) and mats.has(p[1]) and mats[p[0]].get_shader_parameter("fin_flesh") != null: flesh_like(mats[p[0]], mats[p[1]])
 	return out
+
+## Where the lids sit (creature_school.gdshader lid_pose): the z-side eye's middle and rim radius, its axis, how far the dome stands out; [] = an eye without a dome.
+static func _lid_eye(src: Material, v: PackedVector3Array, uv: PackedVector2Array) -> Array:
+	var d := _dome(src); if d.is_empty(): return []
+	var far := 0.0; var mid := Vector3.ZERO; var r := 0.0
+	for k in v.size(): if v[k].z > 0.0: far = maxf(far, uv[k].distance_to(Vector2(0.5, 0.5)))
+	var rim := PackedVector3Array()
+	for k in v.size(): if v[k].z > 0.0 and uv[k].distance_to(Vector2(0.5, 0.5)) > 0.985 * far: rim.append(v[k])
+	for p in rim: mid += p / rim.size()
+	for p in rim: r += p.distance_to(mid) / rim.size()
+	return [Vector4(mid.x, mid.y, mid.z, r), Vector3(-float(d.axis_gltf[0]), float(d.axis_gltf[1]), absf(float(d.axis_gltf[2]))).normalized(), float(d.rise)]
 
 ## The clear dome over the iris (maker cage/eye.py dome_mesh, extras eye.dome): {} for an export whose eye map carries its own painted highlight.
 static func _dome(src: Material) -> Dictionary:
@@ -329,6 +345,14 @@ static func flesh_uniforms(sm: ShaderMaterial, src: Material, near: bool) -> voi
 	if not near: return
 	for k in ["relief_fill", "mucus"]: sm.set_shader_parameter(k, _NEAR[k])
 	if src is StandardMaterial3D and src.roughness_texture: sm.set_shader_parameter("ao_tex", mipped(src.roughness_texture)); sm.set_shader_parameter("use_ao_tex", _NEAR.use_ao_tex)
+
+## ... and what the body's own material says of the light (its coat may be another kind than the fins': a silver side, yellow fins). What belongs to the mirror only
+## shows where there is mirror, so the fins take it whole.
+static func flesh_like(fins: ShaderMaterial, body: ShaderMaterial) -> void:
+	var of := func(k: String, none: float) -> float: var v = body.get_shader_parameter(k); return none if v == null else float(v)
+	fins.set_shader_parameter("flesh_body", Vector4(of.call("cl_veil_bounce", 0.0), of.call("cs_back_dark", 0.0), of.call("far_only", 0.0), of.call("cl_env_tir", 0.0)))
+	fins.set_shader_parameter("flesh_spec", of.call("cl_spec_own", 0.5))
+	for k in ["cs_flash", "cs_flash_cos", "glint_cap", "mirror_lobe", "mirror_lobe_small"]: fins.set_shader_parameter(k, body.get_shader_parameter(k))
 
 ## The side fins' hinges for the shader (maker swim_clip.fan_strokes: the left fin's, body lengths; the right one is its mirror).
 static func fan_uniforms(sm: ShaderMaterial, st: Dictionary) -> void:

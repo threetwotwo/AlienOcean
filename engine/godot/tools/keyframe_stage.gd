@@ -234,7 +234,7 @@ func _soft(h: Node3D, places: Array, swap: Dictionary) -> int:
 		var t := _at_place(places[i]); var d := t.origin.distance_to(view[0]) / t.basis.x.length(); var l := _start(swap.start_m_at_scale_1, d)
 		if SoftLife._meshes[swap.kind].size() > SoftLife.FILES.size() and d < SoftLife.KINDS[swap.kind].close: l = SoftLife.FILES.size()   # its roundest arms
 		var mi := MeshInstance3D.new(); mi.mesh = SoftLife._meshes[swap.kind][l]; mi.material_override = mats[l]; mi.transform = t; mi.extra_cull_margin = 0.2
-		mi.set_instance_shader_parameter("tone", fposmod(i * 0.618, 1.0) - 0.5); mi.set_instance_shader_parameter("shut", 0.0); h.add_child(mi)
+		mi.set_instance_shader_parameter("tone", fposmod(i * 0.618, 1.0) - 0.5); mi.set_instance_shader_parameter("shut", 0.0); mi.set_instance_shader_parameter("dye", SoftLife.dye_of(swap.kind, Color(swap.get("dye", "#00000000")))); h.add_child(mi)
 		if _casts() > 0 and l != 3 and _wide(t, mi.mesh) < 400.0:   # as in the game its far level throws no shadow; a near one throws that of the next
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			if l < 2: var c := _caster_of(h, SoftLife._meshes[swap.kind][1], t, mats[1]); c.extra_cull_margin = 0.2; c.set_instance_shader_parameter("tone", 0.0); c.set_instance_shader_parameter("shut", 0.0)

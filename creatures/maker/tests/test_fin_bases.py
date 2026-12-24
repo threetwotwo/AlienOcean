@@ -13,6 +13,7 @@ class Body:
     def BOT(self, x): return -self.half(np.asarray(x, float))
     def skin_z(self, x, y): h = self.half(np.asarray(x, float)); return h / 3 * np.sqrt(np.clip(1 - (np.asarray(y, float) / h) ** 2, 0, 1))
 
+    def sd_body(self, P): h = self.half(P[..., 0]); return (np.hypot(P[..., 1] / h, 3 * P[..., 2] / h) - 1) * h / 3
 
 def card(x0, x1, nr, spines, high, form, M=21, R=9, sg=1):
     u, t = np.meshgrid(np.linspace(0, 1, M), np.linspace(0, 1, R)); x = x0 + (x1 - x0) * u; root = sg * (form.half(x) - 0.006); f = 0.7 + 0.3 * np.sin(np.pi * np.clip(u * 0.8 + 0.1, 0, 1))
