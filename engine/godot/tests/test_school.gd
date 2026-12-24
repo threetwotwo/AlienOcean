@@ -514,6 +514,9 @@ func _run() -> void:
 			var out46 := []
 			for p in b.shader.get_shader_uniform_list():
 				var k := String(p.name); var x = says.call(b, k); var y = says.call(f, k)
+				if k == "cl_sheen":      # the wet film's broad shine lies on the smooth body alone: on a foot each ray's own muscle took it as a bright bead
+					if float(y) != 0.0: out46.append(k)
+					continue
 				if x is Texture2D or y is Texture2D or typeof(x) == TYPE_NIL or str(x) == str(y) or k in apart or k in from_body: continue
 				if ["fin_", "fan_", "fold_", "cheek_", "head_", "lid_"].any(func(q): return k.begins_with(q)): continue
 				out46.append(k)
@@ -532,7 +535,8 @@ func _run() -> void:
 			seen46[sp] = open46.call(b, f); ok46 = ok46 and seen46[sp].is_empty(); pair46 = [b, f] if sp.begins_with("caranx") else pair46
 		var kept46: ShaderMaterial = pair46[1].duplicate() if pair46.size() == 2 else ShaderMaterial.new(); kept46.set_shader_parameter("flesh_body", Vector4(says.call(kept46, "cl_veil_bounce"), 0.0, 1.0, 0.0))
 		var new46: ShaderMaterial = pair46[1].duplicate() if pair46.size() == 2 else ShaderMaterial.new(); new46.set_shader_parameter("silver_diffuse", 0.6)
-		_add("S46", "the skin on a fin's foot takes the light as the body's does; planted: a foot with the fins' own light, and a light value nobody named, are caught", ok46 and pair46.size() == 2 and "cl_veil_bounce" in open46.call(pair46[0], kept46) and open46.call(pair46[0], new46) == ["silver_diffuse"], seen46)
+		var bead46: ShaderMaterial = pair46[1].duplicate() if pair46.size() == 2 else ShaderMaterial.new(); bead46.set_shader_parameter("cl_sheen", 0.75)
+		_add("S46", "the skin on a fin's foot takes the light as the body's does, but not its broad shine; planted: a foot with the fins' own light, a light value nobody named, and a shine on the feet are caught", ok46 and pair46.size() == 2 and open46.call(pair46[0], bead46) == ["cl_sheen"] and pair46.size() == 2 and "cl_veil_bounce" in open46.call(pair46[0], kept46) and open46.call(pair46[0], new46) == ["silver_diffuse"], seen46)
 	# S45 (24 Dec): a fin is thin skin between solid rays. The map of a near fish's fins says where it is thin (alpha), and the sun behind comes through the skin at least three times
 	# as strongly as through a ray, a root or a black edge. Planted: the card it was (91 % solid all over, the root as bright as the skin), and an export that does not say.
 	if _want("S45"):
