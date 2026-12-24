@@ -12,6 +12,7 @@ const BACK_M := 60.0
 const RECENTRE_M := 10.0
 const TURN := 0.006            # the beam's change that asks for a new picture (0.35 degrees)
 var o_now := Vector4.ZERO; var t_now := Vector4.ZERO; var vp_now := Projection.IDENTITY      # what the shaders get
+var soft := 0.0                # how far a shade's edge reaches to either side a metre behind the rock, m (WorldRoot, from the sea's slopes); o_now.w = 1 + it
 var drawn := 0                 # pictures so far (tests)
 var _vp: SubViewport; var _cam: Camera3D
 var _at := Vector3.INF; var _sun := Vector3.ZERO; var _seen := -1
@@ -38,6 +39,7 @@ func texture() -> Texture2D: return _vp.get_texture()
 ## each frame: the eye, the sun under water (toward it), the floor map's version
 func step(eye: Camera3D, sun_w: Vector3, version: int) -> void:
 	eye.cull_mask &= ~(1 << (LAYER - 1))
+	if o_now.w > 0.0: o_now.w = 1.0 + soft
 	var p := eye.global_position
 	if sun_w.y <= 0.0 or (p.distance_to(_at) < RECENTRE_M and sun_w.distance_to(_sun) < TURN and version == _seen): return
 	_at = p; _sun = sun_w; _seen = version; drawn += 1
@@ -45,4 +47,4 @@ func step(eye: Camera3D, sun_w: Vector3, version: int) -> void:
 	var tm := SIZE_M / RES; var l := b.inverse() * p; l.x = roundf(l.x / tm) * tm; l.y = roundf(l.y / tm) * tm      # whole texels: its edges stay where they are
 	var c := b * l - t * BACK_M
 	_cam.global_transform = Transform3D(b, c); _vp.render_target_update_mode = SubViewport.UPDATE_ONCE
-	vp_now = _cam.get_camera_projection() * Projection(_cam.global_transform.affine_inverse()); o_now = Vector4(c.x, c.y, c.z, 1.0); t_now = Vector4(t.x, t.y, t.z, BACK_M)
+	vp_now = _cam.get_camera_projection() * Projection(_cam.global_transform.affine_inverse()); o_now = Vector4(c.x, c.y, c.z, 1.0 + soft); t_now = Vector4(t.x, t.y, t.z, BACK_M)

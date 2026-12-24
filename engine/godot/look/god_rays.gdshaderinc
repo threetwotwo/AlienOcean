@@ -1,4 +1,4 @@
-// God rays 1.1.1 (24 Dec 2026, thread "Fix the in-game god rays"; Gary: "they look like artificially put spotlights with a lot of artifacts. Ensure physically
+// God rays 1.2.0 (24 Dec 2026, thread "Fix the in-game god rays"; Gary: "they look like artificially put spotlights with a lot of artifacts. Ensure physically
 // correct and performant god rays that don't try too hard to match key frames"). Replaces the lagoonwater v98 port (0.8.0) with its gains.
 //
 // WHAT A SHAFT IS. The water already glows with the sun's light scattered toward the eye (look/water_physics w_glow), as if the sun came evenly through a flat
@@ -21,7 +21,7 @@ global uniform vec4 god_beam_org;   // centre x, z, size m, w: 1 / how far the s
 global uniform vec4 god_beam_k;     // x: the long waves' curvature x bend, /m of depth (0: no sea drawn); y: metres of a texel; z: the sun's share the glow already holds here (a roof takes the rest); w: a pixel's width at 1 m
 global uniform vec4 god_loss;       // x: loss on the way to the eye, y: the sun's on its way down (green, /m); z: 1 / the metres the haze needs to come in, w: the share that does
 global uniform mat4 god_rock_vp;
-global uniform vec4 god_rock_o;     // the depth camera, w = 1: there is a picture
+global uniform vec4 god_rock_o;     // the depth camera, w = 0: there is no picture, else 1 + how far a shade's edge reaches to either side a metre behind the rock, m
 global uniform vec4 god_rock_t;     // the beam's way, w = how far back the camera sits
 global uniform vec4 water_shade_o;  // the movers' (adapters/godot/mover_shade.gd)
 global uniform vec4 water_shade_t;
@@ -45,6 +45,33 @@ float god_cut(sampler2D tex, mat4 vp, vec3 o, vec4 t, vec3 q, float slack) {
 	vec2 sz = vec2(textureSize(tex, 0)), p = uv * sz - 0.5, i = floor(p), f = p - i, at = (i + 1.0) / sz;      // the corner the four share: each gather returns them all
 	vec4 h = step(vec4(0.5), textureGather(tex, at, 1)) * smoothstep(vec4(0.0), vec4(0.2), dot(q - o, t.xyz) - t.w - slack - textureGather(tex, at, 0));
 	return 1.0 - k * mix(mix(h.w, h.z, f.x), mix(h.x, h.y, f.x), f.y);
+}
+
+// What stands still, as the sun sees it through the waves: each wave sends its light down a little askew, so the sun under water is a spot some degrees wide and a rock's shade is sharp under
+// the rock and softer the farther it falls (.6 m from full light to full shade 10 m down in the calm garden). Until 1.2.0 it was one texel sharp at any distance: beams between high walls had
+// ruler edges. First five looks as wide as the shade can be here (the rock may stand anywhere up to the surface): all clear or all dark is the answer; else the rock's own distance gives
+// the width and four more, each of four texels blended, the share. The looks turn from step to step of the ray, alike for all pixels: no grain
+float god_rock_cut(sampler2D tex, mat4 vp, vec4 o, vec4 t, vec3 q, float slack, int i) {
+	float up = (water_y - q.y) / max(water_sun_w.y, 0.2), soft = o.w - 1.0, wide = soft * up;
+	if (up <= 0.0) return 1.0;
+	vec4 c = vp * vec4(q, 1.0); vec2 uv = vec2(c.x * 0.5 + 0.5, 0.5 - c.y * 0.5), r = min(uv, 1.0 - uv);
+	float k = smoothstep(0.0, 0.04, min(r.x, r.y)); if (k <= 0.0) return 1.0;
+	vec2 sz = vec2(textureSize(tex, 0)); float px = 0.5 * length(vec3(vp[0].x, vp[1].x, vp[2].x)) * sz.x;      // texels a metre
+	if (wide * px < 1.0) return god_cut(tex, vp, o.xyz, t, q, slack);
+	float way = dot(q - o.xyz, t.xyz) - t.w - slack, a = 2.39996 * float(i), n = 0.0, h = 0.0;
+	for (int j = 0; j < 5; j++) {
+		float b = a + 1.5708 * float(j); vec2 s = textureLod(tex, uv + vec2(cos(b), sin(b)) * (j == 4 ? 0.0 : wide * px * (0.4 + 0.2 * float(j))) / sz, 0.0).rg;
+		if (s.g > 0.5 && way > s.r) { n += 1.0; h += way - s.r; }
+	}
+	if (n < 0.5) return 1.0;
+	if (n > 4.5) return 1.0 - k;
+	wide = soft * h / n * px; float dark = 0.0;
+	for (int j = 0; j < 4; j++) {
+		float b = a + 0.7 + 2.39996 * float(j); vec2 p = uv * sz - 0.5 + vec2(cos(b), sin(b)) * wide * sqrt((float(j) + 0.5) * 0.25), e = floor(p), f = p - e, at = (e + 1.0) / sz;
+		vec4 g = step(vec4(0.5), textureGather(tex, at, 1)) * smoothstep(vec4(0.0), vec4(0.2), way - textureGather(tex, at, 0));
+		dark += 0.25 * mix(mix(g.w, g.z, f.x), mix(g.x, g.y, f.x), f.y);
+	}
+	return 1.0 - k * dark;
 }
 
 // x plain sun at q (d m deep), over a look `wide` m across at the surface. A plain read of the mip that wide, the same on every machine: 1.1.0 asked for 16 x anisotropic reads, a mean along
@@ -75,7 +102,7 @@ vec3 god_sum(vec3 cam, vec3 dir, float len_m, float j) {
 	for (int i = 0; i < GOD_STEPS; i++) {        // each step holds the same share of what reaches the eye: fine near, wide far
 		float s1 = -log(1.0 - g * float(i + 1) / float(GOD_STEPS)) / ks, ds = s1 - s0, m = 0.5 * (s0 + s1);
 		float thin = exp(-m * god_loss.z), full = exp(-kw * m) * ds, w = full * (1.0 - god_loss.w * (2.0 * thin - thin * thin));
-		vec3 q = cam + dir * (s0 + ds * j); float lit = GOD_LIT(q), over = length(slide) * ds, f = 0.0;
+		vec3 q = cam + dir * (s0 + ds * j); float lit = GOD_LIT(q, i), over = length(slide) * ds, f = 0.0;
 		int n = clamp(int(ceil(over / 0.5)), 1, 3);
 		if (lit > 0.0) for (int k = 0; k < n; k++) {
 			vec3 p = cam + dir * (s0 + ds * (float(k) + 0.5) / float(n));
@@ -87,7 +114,7 @@ vec3 god_sum(vec3 cam, vec3 dir, float len_m, float j) {
 	return sum;
 }
 //@GOD_END
-#define GOD_LIT(q) ((god_rock_o.w > 0.5 ? god_cut(god_rock_tex, god_rock_vp, god_rock_o.xyz, god_rock_t, q, 0.1) : 1.0) * (water_shade_o.w > 0.5 ? god_cut(water_shade_tex, water_shade_vp, water_shade_o.xyz, vec4(water_shade_t.xyz, god_shade_back), q, 0.05) : 1.0))
+#define GOD_LIT(q, i) ((god_rock_o.w > 0.5 ? god_rock_cut(god_rock_tex, god_rock_vp, god_rock_o, god_rock_t, q, 0.1, i) : 1.0) * (water_shade_o.w > 0.5 ? god_cut(water_shade_tex, water_shade_vp, water_shade_o.xyz, vec4(water_shade_t.xyz, god_shade_back), q, 0.05) : 1.0))
 
 const float GOD_GAP_GLOW = 0.9;    // a gap or a shade never takes more than this share of the glow that is drawn
 // an even haze in lit water, a level's own choice ("sun": {"haze"}, adapters/godot/sun_map.gd), an ART GAIN and no shaft: it gives the lagoon's open water its turquoise. In

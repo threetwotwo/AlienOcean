@@ -789,6 +789,7 @@ func _god_feed(vc: Camera3D, eye: Vector3) -> void:
 	var rs := RenderingServer; var g := god_fx
 	var fft: FftSea = _surface.fft if is_instance_valid(_surface) else null
 	var cut := ROCK_SHADE > 0.5
+	rock_shade.soft = _shade_soft(fft)
 	if cut: rock_shade.step(vc, _sun_w, _surface.floor_map.version if is_instance_valid(_surface) and _surface.floor_map else 0)
 	g.rock = [rock_shade.rd_tex(), rock_shade.vp_now, rock_shade.o_now, rock_shade.t_now] if cut else []
 	g.mover = [mover_shade.rd_tex(), mover_shade.vp_now, mover_shade.o_now, mover_shade.t_now] if cut and mover_shade else []
@@ -820,6 +821,15 @@ func _god_feed(vc: Camera3D, eye: Vector3) -> void:
 	var kd: float = (_art_k((op.a + op.bb) / _sun_w.y) as Vector3).lerp((op.a + op.bb) / _sun_w.y, smoothstep(light_neutral_z, 2.0 * light_neutral_z, water.level - eye.y)).y
 	g.loss = Vector4(op.a.y + op.b.y * de, kd, 1.0 / maxf(clear if clear > 0.0 else SILT_M, 0.01), clampf(1.0 if clear > 0.0 else silt / maxf(op.b.y, 1e-6), 0.0, 1.0) if clear > 0.0 or SILT_M > 0.0 else 0.0)
 	rs.global_shader_parameter_set(&"god_beam_org", g.org); rs.global_shader_parameter_set(&"god_beam_k", g.k); rs.global_shader_parameter_set(&"god_loss", g.loss)
+
+## how far the edge of a shade reaches to either side a metre behind what throws it: twice the spread (one way, root mean square) that the drawn sea's slopes give the sun's rays under water
+var _soft := {}
+func _shade_soft(fft: FftSea) -> float:
+	if fft == null: return 0.0
+	if _soft.get("of") != fft.params:
+		var m := SeaSpectrum.moments(SeaSpectrum.derive(fft.params)); var x: Vector4 = m.mom_x; var y: Vector4 = m.mom_y; var r: Vector4 = m.mom_r
+		_soft = {"of": fft.params.duplicate(), "w": minf(2.0 * 0.24981 * sqrt(0.5 * (x.x + x.y + x.z + x.w + y.x + y.y + y.z + y.w + r.x + r.y)), 0.4)}
+	return _soft.w
 
 func _sea_god() -> void:
 	## the same god-ray switch and frame for the sea's underside, which adds the eye's water path itself (look/sea_under 0.4.0)

@@ -19,11 +19,11 @@ layout(set = 0, binding = 5, std140) uniform P_ {
 #define god_beam_org P.god_beam_org
 #define god_beam_k P.god_beam_k
 #define god_loss P.god_loss
-float god_lit_at(vec3 q);
-#define GOD_LIT(q) god_lit_at(q)
+float god_lit_at(vec3 q, int i);
+#define GOD_LIT(q, i) god_lit_at(q, i)
 //@GOD_SUM_HERE
-float god_lit_at(vec3 q) {
-	float l = P.god_rock_o.w > 0.5 ? god_cut(god_rock_tex, P.god_rock_vp, P.god_rock_o.xyz, P.god_rock_t, q, 0.1) : 1.0;
+float god_lit_at(vec3 q, int i) {
+	float l = P.god_rock_o.w > 0.5 ? god_rock_cut(god_rock_tex, P.god_rock_vp, P.god_rock_o, P.god_rock_t, q, 0.1, i) : 1.0;
 	return l > 0.0 && P.water_shade_o.w > 0.5 ? l * god_cut(water_shade_tex, P.water_shade_vp, P.water_shade_o.xyz, vec4(P.water_shade_t.xyz, P.misc.w), q, 0.05) : l;
 }
 void main() {
