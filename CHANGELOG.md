@@ -4,6 +4,15 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## A close fish has shade under it (24 Dec, fish shape thread)
+- What you see: up close a fish is round. Its pale belly falls from cream into soft blue shade, and its colour deepens a little toward its outline. Fish in a school look as before.
+- Cause: the garden's judges said three rounds running that the snapper looks "cut out, because it is lit evenly". The light from below on a fish was the whole light of the open sunlit sand, and it fell on the palest skin a fish has: the belly stood as bright as the sunlit side, with no shade anywhere. Wrapping the sun round the fish as on the girl's suit was tried first and made it flatter: in the garden the sun stands behind the viewer.
+- `under_shade` (`fish/creature_school.gdshader`): 30 % of the sand's light stays under a body and the sea's own blue from the side fills in. Pale skin takes that whole, a pigment 30 % of it: an orange clownfish's chin went brown. The lining of the mouth and the skin on a fin's foot have it too.
+- `skin_deep`: the colour deepens where the skin turns away from the eye, because the pigment lies over pale flesh. On 11 photos of living snappers the edge of the back is 8 to 21 L* darker than the skin a little further in.
+- Both fade out on a small fish (`cl_small`). A close fish weighs 10,672 instructions a pixel on the M1 Pro, 10,516 before.
+- Repaired: the key frame stage (`tools/keyframe_stage.gd`) drew a fish's eye without its clear dome since the eye's new shape (it read a key new exports no longer carry). It now uses the game's own `dome_uniforms`. `FISH_LOOK=<file>` lays values over its fish between two pictures.
+- Tests: `test_school.gd` S37, S43, S45, S46 (S46 holds a fin's foot to the body's light).
+
 ## The calm garden stands on a mound (24 Dec, floor thread)
 - What you see: swimming round the reef, the sand slides away into the blue on every side. Before, a flat shelf on the left ended in a straight pale line at eye level. The main view is unchanged.
 - `tools/floor/garden_ledge.py` `sides`: sand is level under the reef and just round it, then falls. `garden_sand.py` `rings`: cells widen outwards from the lane, 172,604 triangles instead of 324,696.
