@@ -15,8 +15,6 @@ global uniform vec4 sea_god;   // (.., .., .., the sea is drawn 1/0) WorldRoot
 
 uniform sampler2D screen_tex : hint_screen_texture, repeat_disable, filter_linear_mipmap;
 uniform sampler2D depth_tex : hint_depth_texture, repeat_disable, filter_nearest;
-global uniform sampler2D water_floor_height : filter_linear;   // adapters/godot/sea_floor_map.gd: alpha 0 = nothing there
-global uniform vec4 water_floor_org;                           // centre x, centre z, size m, 1 = valid
 #include "res://look/god_rays.gdshaderinc"
 #include "res://look/reef_light.gdshaderinc"
 uniform float max_path = 400.0;
@@ -86,28 +84,28 @@ void fragment() {
 		// (look thread, Gary 6 Dec: the line at the horizon) a level or upward ray: probed within the reach its glow forms over (w_glow_reach), as sea_under
 		vec2 probe = cam.xz + d.xz * min(fd > 0.0 ? fd : (d.y > 0.0 ? t_surf : 1e5), w_glow_reach());   // a ray that lands near: where it lands
 		bool has_floor = z0 < water_y - water_floor_y - 0.05;
-		vec2 fuv = clamp((probe - water_floor_org.xy) / water_floor_org.z + 0.5, vec2(0.002), vec2(0.998));
-		if (has_floor && water_floor_org.w > 0.5)
-			has_floor = textureLod(water_floor_height, fuv, 0.0).a > 0.5;
 		// (look thread, Mac bench 5 Dec: open ocean at 1.5 m read a flat pale field past a curved edge, the girl unfogged white): past
 		// the floor map the lagoon's floor plane was assumed under every ray, also out over the open ocean, so rays met stand-in sand a
 		// metre down. The world's own depth (sea_bathy, as sea_top) says where the floor really is: deeper than the lagoon's = no floor.
 		if (has_floor && sea_bathy_depth(probe) > water_y - water_floor_y + 1.0) has_floor = false;
+		float fallen = w_open(d);      // how far the ground this way has really fallen away (24 Dec, SeaFloorMap: no sand assumed where the drawn ground lies far lower)
 		if (depth <= 1e-7) {
 			// no geometry on this ray (depth at the far plane: reversed z 0)
 			if (has_floor && fd > 0.0) {
 				// the lagoon floor goes on past the drawn floor: the ray ends on sand lit as the drawn sand is (the white void fix)
-				L = min(fd, L); scene = w_floor_nits() * water_exposure; glow = w_glow(d, z0, L) * w_silt_glow(L);
+				float Ls = min(fd, L); scene = w_floor_nits() * water_exposure * (1.0 - fallen);
+				glow = mix(w_glow(d, z0, Ls) * w_silt_glow(Ls), w_deep_o(d, z0, 1e4, ocean) * w_silt_glow(1e3), fallen); L = mix(Ls, L, fallen);
 			} else if (!has_floor) {
 				// the abyss: endless water, its own light field (Unreal M_OO_Abyss DEEP), nothing behind it
 				scene = vec3(0.0); glow = w_deep_o(d, z0, 1e4, ocean) * w_silt_glow(1e3);
-			} else glow = w_glow(d, z0, L) * w_silt_glow(L);
+			} else glow = mix(w_glow(d, z0, L), w_deep_o(d, z0, L, ocean), fallen) * w_silt_glow(L);
 		} else {
 			// a ray that ends below the lagoon floor (down a reef wall, a fore-reef slope 50-150 m down) sees mostly water column, not
 			// the lagoon's sand bounce: blend to the deep light field over the first 10 m past the floor, so it matches the open-water
 			// ray beside it (water surface thread's drop-off views, 28 Nov: these read near black on w_glow alone)
-			float zend = z0 + max(-d.y, 0.0) * L;
+			float zend = z0 + max(-d.y, 0.0) * min(L, w_glow_reach());   // how deep the water lies that lights this ray (24 Dec: it asked how deep the ray ENDS, so a ray just under eye level, landing far down a slope, took the deep's blue while the level one kept the reef's green: a band at eye height)
 			float kd = has_floor ? clamp((zend - (water_y - water_floor_y)) / 10.0, 0.0, 1.0) : 1.0;
+			kd = max(kd, fallen * min(L / w_glow_reach(), 1.0));
 			glow = w_glow(d, z0, L);
 			if (kd > 0.0) glow = mix(glow, w_deep_o(d, z0, L, ocean), kd);
 			glow *= w_silt_glow(L);
