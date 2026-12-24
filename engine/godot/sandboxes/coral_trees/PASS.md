@@ -20,3 +20,4 @@ Round 1 (23 Dec 2026): low branches caught both visitors on the way out at (-11,
 Round 2 (23 Dec 2026): all trees grown again (slimmer branch ends that leave the branch one after another, not all from one point), small corals at the feet, F8. 8 of 8.
 Round 3 (23 Dec 2026, after an outside critic): finer tips, colour patches, truer shade, blue night. 8 of 8; the grey level still 13 of 13.
 Not checked: frame rate on the Mac (no Mac runs for now); far versions of the trees are still thinned meshes, not volumes.
+Round 4 (24 Dec 2026): two far groups of fish (tests/test_far_place.gd: none of 16,320 places in ground, rock or tree; 160 snappers seen at once from the way in at 27 to 34 m, 44 trevallies from the crowns at 34 m; nearest fish 12 m outside the hole of light). Still 8 of 8.
