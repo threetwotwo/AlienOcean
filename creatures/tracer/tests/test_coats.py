@@ -42,3 +42,65 @@ def test_marks_come_back_where_they_are_drawn(tmp_path):
 def test_no_mark_on_the_photo_no_mark_read(tmp_path):
     p, T, R = fish(tmp_path, marks=False); marks, _, _, rep = coats.read(dict(SPEC, hide=[], layers=SPEC['layers'][1:2]), p, T, R)
     assert marks == [] and rep['lines'] == 'NOT FOUND'
+
+
+def test_a_yellow_back_runs_on_under_its_bars(tmp_path):
+    """a colour that lies under another (a bar across a yellow back) is read in one piece, with no pale seam along the bar; without `hide` of its own it breaks there"""
+    p, T, R = fish(tmp_path, marks=False); im = Image.open(p); d = ImageDraw.Draw(im); a = np.asarray(im).copy(); y, x = np.mgrid[0:H, 0:W]; body = (a == (240, 200, 60)).all(-1)
+    a[body] = (225, 225, 222); a[body & (y < 125) & (x > 180)] = (235, 200, 20); a[body & (x > 260) & (x < 290)] = (20, 20, 60); Image.fromarray(a).save(p)
+    back = dict(name='back', seeds=[[38, 33], [55, 33]]); bar = dict(name='bar', seeds=[[45.8, 50]]); S = dict(ground=[[40, 60], [60, 60]], layers=[back, bar])
+    cut = coats.read(S, p, T, R)[0][0]['prepattern']['outlines']; assert len(cut) == 2
+    whole = coats.read(dict(S, layers=[dict(back, hide=[dict(poly=[[42, 20], [49.5, 20], [49.5, 45], [42, 45]], flow=0)]), bar]), p, T, R)[0][0]['prepattern']['outlines']; assert len(whole) == 1
+
+
+def test_a_living_fish_is_read_against_its_own_back(tmp_path):
+    """heights are shares of the photographed fish's own half depth, whatever the record's outline is (a hunched specimen)"""
+    p, T, R = fish(tmp_path); a = coats.read(dict(SPEC, layers=SPEC['layers'][1:2]), p, T, R)[0][0]['prepattern']['outlines']
+    P = lambda Q: [[10 + q[0] / 100 * (500 / 6 - 10), 50 - q[1] / 100 * (500 / 6 - 10) * W / H] for q in Q]; own = dict(id='drawn', px=T['px'], snout=T['snout'], cbase=T['cbase'], top=P(R['outline']['top']), bot=P(R['outline']['bot']))
+    R['outline']['top'] = [[x, 1.5 * y] for x, y in R['outline']['top']]; m = coats.read(dict(SPEC, layers=SPEC['layers'][1:2], photo=own), p, None, R)[0][0]; b = m['prepattern']['outlines']
+    h = lambda O: sorted(float(np.mean(np.array(q)[:, 1])) for q in O); assert np.allclose(h(a), h(b), atol=0.01) and 'drawn' in m['_origin']
+
+
+def test_a_line_a_scale_row_goes_on_under_the_side_fin(tmp_path):
+    """upright lines drawn as dashes, one a scale, are read as lines (along_SL), and under a fin that lies over them the skin beside it stands in (hide `from`): carried
+    across, the fine lines there were wiped away"""
+    p, T, R = fish(tmp_path, marks=False); im = Image.open(p); d = ImageDraw.Draw(im)
+    for x in range(200, 420, 11):
+        for y in range(105, 195, 9): d.rectangle((x, y, x + 3, y + 5), fill=(150, 40, 40))
+    d.rectangle((250, 100, 294, 200), fill=(40, 90, 220)); im.save(p); fin = [[41.4, 33], [49.3, 33], [49.3, 67.3], [41.4, 67.3]]
+    L = dict(name='lines', seeds=[[25, 50]], local=dict(axis=[-1, 1, 0], SL=0.012, over=3), within=[[32, 36], [70, 36], [70, 64], [32, 64]], min_SL=0.006, smooth_SL=0.0008); S = dict(ground=[[25, 50]], smooth_SL=0.0015, layers=[L])
+    read = lambda **k: [np.array(o) for o in coats.read(dict(S, **k), p, T, R)[0][0]['prepattern']['outlines']]
+    under = lambda O: sum((o[:, 0].mean() * 440 + 60 > 252) & (o[:, 0].mean() * 440 + 60 < 292) & (np.ptp(o[:, 1]) > 0.7) for o in O)
+    along = dict(L, local=dict(L['local'], along_SL=0.015, over=2)); f = [{'poly': fin, 'from': [55 / 6, 0]}]; whole = read(layers=[along], hide=f)
+    assert under(whole) >= 4 and sum(np.ptp(o[:, 1]) > 0.7 for o in whole) >= 18, [round(float(np.ptp(o[:, 1])), 2) for o in whole]
+    assert under(read(layers=[along], hide=[dict(poly=fin, flow=0)])) <= 1 and all(np.ptp(o[:, 1]) < 0.3 for o in read(hide=f))      # (planted: carried across; not joined)
+
+
+def test_a_colour_is_a_rival_only_where_its_layer_may_lie(tmp_path):
+    """the redder end of a pink band stays the band's, though another layer, elsewhere on the fish, is redder still"""
+    p, T, R = fish(tmp_path, marks=False); im = Image.open(p); d = ImageDraw.Draw(im); d.rectangle((150, 140, 220, 160), fill=(240, 130, 150)); d.rectangle((221, 140, 260, 160), fill=(215, 80, 90)); d.rectangle((400, 130, 440, 170), fill=(170, 30, 40)); im.save(p)
+    band, root = dict(name='band', seeds=[[30, 50]]), dict(name='root', seeds=[[70, 50]]); S = dict(ground=[[50, 35], [50, 65]], layers=[band, root])
+    end = lambda s: np.array(coats.read(s, p, T, R)[0][0]['prepattern']['outlines'][0])[:, 0].max() * 440 + 60
+    assert end(S) < 225 and end(dict(S, layers=[band, dict(root, within=[[63, 40], [76, 40], [76, 60], [63, 60]])])) > 255
+
+
+def test_a_coat_off_two_photos(tmp_path):
+    """the face off one photo, the flank off another: each part keeps its own photo, and both stand in the record in the order of the parts"""
+    import json
+    p, T, R = fish(tmp_path); q = str(tmp_path / 'half.png'); Image.open(p).resize((W // 2, H // 2), Image.LANCZOS).save(q); P = lambda Q: [[10 + a / 100 * (500 / 6 - 10), 50 - b / 100 * (500 / 6 - 10) * W / H] for a, b in Q]
+    own = dict(id='drawn', px=[W, H], snout=T['snout'], cbase=T['cbase'], top=P(R['outline']['top']), bot=P(R['outline']['bot'])); part = lambda k, px: dict(SPEC, hide=[], layers=SPEC['layers'][k:k + 1], photo=dict(own, px=px))
+    json.dump(dict(parts=[part(0, [W, H]), part(2, [W // 2, H // 2])]), open(tmp_path / 's.json', 'w')); json.dump(dict(record=R), open(tmp_path / 'r.json', 'w'))
+    coats.main([str(tmp_path / 's.json'), str(tmp_path / 'r.json'), f'{p},{q}', '-', str(tmp_path / 'o.json')]); M = json.load(open(tmp_path / 'o.json'))['record']['paint']['marks']
+    assert [m['name'] for m in M] == ['bar', 'spots'] and abs(np.array(M[0]['prepattern']['outlines'][0])[:, 0].min() - 140 / 440) < 0.009
+
+
+def test_rows_are_blades_on_the_scale_rows():
+    """fine lines grown on the scale rows (coats.rows): as many as the spacing says, each a slim pointed blade inside its reach, none over its neighbour, the same every time."""
+    from species_tracer.coats import rows
+    Q = dict(SL=0.0155, s=[0.33, 0.93], h=[-0.88, 0.62], w=0.3, second=0.68, blade_h=0.62, bow_SL=0.006, fine_to=0.45, dash_from=0.78)
+    O = rows(Q); assert O == rows(Q)
+    A = [np.array(o) for o in O]; mid = np.array([a[:, 0].mean() - 0.006 * (1 - a[:, 1].mean() ** 2) for a in A]); i = np.round((mid - 0.33) / (0.6 / 39)).astype(int)
+    assert len(set(i)) == 40 and np.abs(mid - 0.33 - i * 0.6 / 39).max() < 0.25 * 0.0155
+    for a in A:
+        n = len(a) // 2; b = a[n:, 0][::-1] - a[:n, 0]; assert 0 < b.max() <= 0.31 * 0.0155 and b[0] < 0.6 * b.max() and b[-1] < 0.6 * b.max()      # pointed at both ends
+        assert a[:, 1].min() >= -0.89 and a[:, 1].max() <= 0.63

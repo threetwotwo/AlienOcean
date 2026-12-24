@@ -1,0 +1,27 @@
+{
+ "schema": "sandbox-profile/1",
+ "level": "kit-level/1",
+ "id": "grey_meeting",
+ "base": "res://sandboxes/grey_family/profile.json",
+ "note": "Seven snappers in the Coral Garden, and the one that comes to look at you; a few metres on, the clownfish family. The first visit to the calm garden, tried in grey.",
+ "spawn": {
+  "at": [
+   -9.5,
+   -1.6,
+   -7.6
+  ],
+  "yaw": 240
+ },
+ "meeting": {
+  "at": [
+   -14.6,
+   -6.6,
+   -8.6
+  ],
+  "count": 7,
+  "heading_deg": 60,
+  "seed": 3,
+  "species": "snapper",
+  "label": "Bluestripe snapper"
+ }
+}

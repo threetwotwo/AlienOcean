@@ -1,6 +1,6 @@
 ## Blockout family 0.2.0 (blockout kit, ecosystem thread, 24 Dec 2026): core/m35_lives/family.gd with the game's own clownfish (FishSchool: r7 bodies, faces and fins of fish/acting.gd) in the game's own anemone (SoftLife). The first story whose
 ## animals are not stand-ins. A GameRoot plug, and a thing she can film.
-## Record "family": {at: [x, y] the anemone's stone, stone: m from the ground to its top, eggs_deg: compass side of the eggs, flow_deg: where the water comes from, seed, size: the anemone's, eggs_days: how old the eggs are (they hatch on the eighth night; under 0 = none), params,
+## Record "family": {at: [x, y] the anemone's stone, stone: m from the ground to its top (or z: the top over the sea's level, where the stone is not part of the ground), eggs_out, eggs_down: m from the anemone's middle out and down to the eggs (.36, .20), eggs_up: how far their stone faces up (.55 a steep side, 2.5 nearly flat), eggs_deg: compass side of the eggs, flow_deg: where the water comes from, seed, size: the anemone's, eggs_days: how old the eggs are (they hatch on the eighth night; under 0 = none), params,
 ## heir: "sees" = that she saw their eggs hatch is kept in user://clown_family.json; "lives" = each visit finds them some days after the mother is gone (core/m37_days/heir.gd). Tests and films keep nothing; --gone <days> sets the day.}
 extends Node3D
 
@@ -21,8 +21,8 @@ var draw_ms := 0.0; var drawn := 0; var tick_ms := 0.0; var ticks := 0      # wh
 var _at := Vector3.ZERO; var _k := 1.1; var _game: Node = null; var _eye := Vector3(0, 1e6, 0); var _box := AABB()
 
 func setup(rec_: Dictionary, surface_y: float, height: Callable) -> void:
-	rec = rec_.duplicate(true); _top = surface_y; _heir(); family.age = float(rec.get("eggs_days", 3.0)); _k = float(rec.get("size", 1.1)); _at = Vector3(float(rec.at[0]), 0, -float(rec.at[1])); _at.y = float(height.call(_at.x, _at.z)) + float(rec.stone); var a := deg_to_rad(float(rec.get("eggs_deg", 90.0))); var w := deg_to_rad(float(rec.get("flow_deg", 90.0)))
-	var mid := _at + Vector3.UP * 0.17 * _k; family.setup(mid, 0.27 * _k, _at + Vector3(sin(a), 0, -cos(a)) * 0.36 - Vector3.UP * 0.20, -Vector3(sin(w), 0, -cos(w)), int(rec.get("seed", 1)), rec.get("params", {})); _box = AABB(mid - Vector3.ONE * 1.2, Vector3.ONE * 2.4)
+	rec = rec_.duplicate(true); _top = surface_y; _heir(); family.age = float(rec.get("eggs_days", 3.0)); _k = float(rec.get("size", 1.1)); _at = Vector3(float(rec.at[0]), 0, -float(rec.at[1])); _at.y = _top + float(rec.z) if rec.has("z") else float(height.call(_at.x, _at.z)) + float(rec.stone); var a := deg_to_rad(float(rec.get("eggs_deg", 90.0))); var w := deg_to_rad(float(rec.get("flow_deg", 90.0)))
+	var mid := _at + Vector3.UP * 0.17 * _k; family.setup(mid, 0.27 * _k, _at + Vector3(sin(a), 0, -cos(a)) * float(rec.get("eggs_out", 0.36)) - Vector3.UP * float(rec.get("eggs_down", 0.20)), -Vector3(sin(w), 0, -cos(w)), int(rec.get("seed", 1)), rec.get("params", {})); _box = AABB(mid - Vector3.ONE * 1.2, Vector3.ONE * 2.4)
 
 ## What she has seen of them, and so how long the mother has been gone today.
 func _heir() -> void:
@@ -52,7 +52,7 @@ func _ready() -> void:
 	add_child(stir); add_child(school); var s = school.sim; s.brain = family
 	for i in family.fish.size(): s.L[i] = family.fish[i].len / (s.bl * school._p_size[i]); s.x[i] = (family.fish[i].pos - s.origin) / s.bl
 	movers.schools = [school]
-	clutch = Hatch.new(); add_child(clutch); clutch.setup(family.eggs, family._flat(family.eggs - family.mid), family.flow, int(family.p.eggs_n), _top); clutch.ripen(family.age); clutch.visible = family.age >= 0.0
+	clutch = Hatch.new(); add_child(clutch); clutch.setup(family.eggs, family._flat(family.eggs - family.mid), family.flow, int(family.p.eggs_n), _top, float(rec.get("eggs_up", 0.55))); clutch.ripen(family.age); clutch.visible = family.age >= 0.0
 func _find() -> void:                   # the game, once she is in it (her eyes and limbs are asked of her)
 	var n := get_parent()
 	while n != null and n.get("girl") == null: n = n.get_parent()

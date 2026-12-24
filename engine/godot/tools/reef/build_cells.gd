@@ -151,11 +151,16 @@ func _place(idx: int, r: Array, sy: float) -> Dictionary:
 	if lib.has("classes"):     # the size class nearest the colony's drawn width, then one of its seeds
 		var cls: Array = lib.classes.get(wkey, [])
 		if cls.is_empty(): push_warning("no classes " + wkey); return {}
+		var kept: Array = lib.get("kept", {}).get(wkey, []) if r.size() > 16 and int(r[16]) == 1 else []      # a row that keeps the coral it had in the library before (kit/keep_shapes.py): a place that was judged better as it stood
+		if not kept.is_empty(): cls = kept
 		var wdr := 2.0 * DRAW * rad; var bj := 0
 		for j in cls.size():
 			if absf(log(wdr / float(cls[j].W))) < absf(log(wdr / float(cls[bj].W))): bj = j
+		var pin := int(r[16]) if r.size() > 16 else 0      # 10 and more = the author chose this plant: number pin - 10 of the grown class, whatever its size
+		if pin >= 10: bj = cls.size() - 1
 		wkey += "_c%d" % bj
-		name = "%s_v%d" % [wkey, int(hv * int(cls[bj].seeds)) % int(cls[bj].seeds)]
+		var sd := (pin - 10) % int(cls[bj].seeds) if pin >= 10 else int(hv * int(cls[bj].seeds)) % int(cls[bj].seeds)
+		name = "%s_v%d" % [wkey, sd] + ("k" if not kept.is_empty() else "")
 	else:
 		var nvar := int(lib.get("variants", 1))
 		name = "%s_v%d" % [wkey, int(hv * nvar) % nvar]
@@ -565,7 +570,8 @@ func _build_cell(key: String, cols: Array, w: WorldHeight) -> Dictionary:
 				continue
 			# not drowned (v113: a tenth of the colonies stood half to a whole foot radius under the stone, so stems came out of bare rock like pegs): raised along its normal until
 			# the middle of the foot is level with the stone and its flare shows, as far as the foot's lowest side stays in the rock
-			p += ng * maxf(0.0, minf(-_foot_mid, 0.9 * fd - fw))
+			# (an 18th value in the row = stand.py has looked at the real mesh there and says how far to raise it, less than nothing = deeper)
+			p += ng * (float(r[17]) if r.size() > 17 else maxf(0.0, minf(-_foot_mid, 0.9 * fd - fw)))
 			if _bare.any(func(b): return p.distance_to(Vector3(b[0], b[1], b[2])) < 0.002):
 				counts.dropped_bare = int(counts.get("dropped_bare", 0)) + 1
 				if String(args.get("dropped_out", "")) != "": _dropped.append([key, idx])
@@ -597,7 +603,7 @@ func _build_cell(key: String, cols: Array, w: WorldHeight) -> Dictionary:
 		var tc := Color(float(r[10]), float(r[11]), float(r[12])) if r.size() > 12 else Color(1, 1, 1)
 		if r.size() > 8 and (tn != 1.0 or tc != Color(1, 1, 1)): any_col = true
 		rows.append(PackedFloat32Array([xf.basis.x.x, xf.basis.y.x, xf.basis.z.x, xf.origin.x, xf.basis.x.y, xf.basis.y.y, xf.basis.z.y, xf.origin.y,
-			xf.basis.x.z, xf.basis.y.z, xf.basis.z.z, xf.origin.z, tn * tc.r, tn * tc.g, tn * tc.b, 1.0, rad, dy, 10.0 + float(r[13]) if r.size() > 13 else 0.0, float(r[14]) if r.size() > 14 else 1.0]))     # colour; custom: r, morph dy, 10 + tone (look/coral_tones.gdshaderinc), how light
+			xf.basis.x.z, xf.basis.y.z, xf.basis.z.z, xf.origin.z, tn * tc.r, tn * tc.g, tn * tc.b, 1.0, rad, dy, (50.0 if lib.get("stone_feet", false) else 10.0) + float(r[13]) if r.size() > 13 else 0.0, float(r[14]) if r.size() > 14 else 1.0]))     # colour; custom: r, morph dy, 10 + tone, 50 + tone from a library with stone feet (look/coral_tones.gdshaderinc), how light
 		var wins := _wins_of(wkey)
 		for t in wins.size():
 			var wd := ReefCell.window(wins[t], rad)

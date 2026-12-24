@@ -7,10 +7,17 @@ SPEC (one small file a species, tracer/coats/<species>.json) names what is on th
              name, as "outlines" (bands, bars, lines, saddles, masks: every shape with a course of its own) or "spots" (many alike);
              seeds [[x %, y %], ...] = places on the photo that show this colour;  lab = the living colour where the photo is of a dead or
              badly lit fish (with origin);  min_SL = smallest piece kept (share of SL);  within [[x %, y %], ...] = only inside this polygon;
-             local {axis [L, a, b], SL, over} = thin lines read by how they stand out from their surroundings, not by their own colour;
-             smooth_SL;  edge {w, cells} = a dark or pale margin;  fins true = runs on over the unpaired fins
+             local {axis [L, a, b], SL, over, along_SL} = thin lines read by how they stand out from their surroundings, not by their own colour;
+             rows {SL, s, h, ...} = fine lines that stand on the scale rows (rows()): spacing, reach and breadth measured, the lines grown along the rows,
+             where no photo shows the whole flank sharp (read piece by piece they came out as drips);
+             course [[s, h], ...] = its outline read by eye, in shares of the length and half depths, where only a view from the front or above shows it (the strip down a forehead), with origin;
+             smooth_SL;  fade_SL = runs out softly over that far (a tint, not a band);  over_SL = how far it runs on past the back or the belly, over a raised fin;  hide = as below, for this layer alone (a yellow back runs on under its dark bars);  edge {w, cells} = a dark or pale margin;  fins true = runs on over the unpaired fins
   ground   seeds of the skin between the marks (one list, or several: every colour that is no layer)
-  hide     [{poly, flow deg}] = things that lie over the skin on the photo (the side fin, a flash glare): the coat is carried on under them along flow
+  photo    {id, px, snout, cbase, top, bot} = the frame and the body's edge of a photo that is not the record's own (a living fish beside a museum
+             specimen): heights are read against that fish's own back and belly, so the marks sit as they do on it. TRACE is then "-"
+  hide     [{poly, flow deg}] = things that lie over the skin on the photo (the side fin, a flash glare): the coat is carried on under them along flow;
+             {poly, from [x %, y %]} = fine marks go on under it too: the skin is taken from beside it, that step away
+  parts    [{photo, ground, layers, hide}, ...] = one coat off several photos, each part with its own (PHOTO is then a comma list, in the same order)
 
 Each colour's place is where the photo is nearer to it than to any other colour of the spec (Lab); its border is that field's zero line, so it
 is the photo's own edge and not a drawn one. Borders go to the record's frame (s = share of SL, h = height in half depths, past 1 on the fins)
@@ -19,7 +26,7 @@ and out as `paint.marks` of kind "grown": outlines as settled courses (prepatter
 
 Prior work: Species' photo readers (plans/species_system/proposals/spots_bars/tools), one script a fish; clownfish outlines traced by hand 22 Dec.
 """
-import argparse, json, os
+import argparse, copy, json, os
 import numpy as np
 from PIL import Image, ImageDraw
 from .trace import Frame
@@ -75,11 +82,14 @@ class Skin:
         """past the fish's outline the colours go on as they are at it: a bar that reaches the back's edge runs over it, not up to a rim of ground"""
         from scipy.ndimage import distance_transform_edt, binary_erosion
         core = binary_erosion(self.mask, iterations=max(1, int(0.006 * self.px_SL))); d, ix = distance_transform_edt(~core, return_indices=True)
-        self.lab = self.lab[ix[0], ix[1]]; self.wide = d < OVER_SL * self.px_SL
+        self.lab = self.lab[ix[0], ix[1]]; self.past = d / self.px_SL
 
     def carry(self, poly, flow):
         """the skin under something that lies over it: each sample gets the colours at the two ends of the course through it"""
-        m = _poly_mask(self.up(poly), self.shape); idx = np.argwhere(m); d = np.array([-np.sin(np.radians(flow)), np.cos(np.radians(flow))]); n = len(idx)
+        m = _poly_mask(self.up(poly), self.shape); idx = np.argwhere(m)
+        if isinstance(flow, (list, tuple)):      # fine marks (a line a scale row) go on under it too: they are taken from the skin beside it, one step [x %, y %] away
+            q = np.clip(idx + np.round(self.up([flow])[0][::-1]).astype(int), 0, np.array(self.shape) - 1); self.lab[m] = self.lab[q[:, 0], q[:, 1]]; return
+        d = np.array([-np.sin(np.radians(flow)), np.cos(np.radians(flow))]); n = len(idx)
         ends, dist = [], []
         for sg in (1, -1):
             P = idx.astype(float).copy(); on = np.ones(n, bool); k = np.zeros(n)
@@ -95,26 +105,75 @@ def _simplify(P, tol):
     return approximate_polygon(P, tol)
 
 
+def own_frame(spec, R):
+    """-> (T, R) for a photo with a frame of its own: the trace it stands in for, and the record with that fish's own back and belly."""
+    p = spec['photo']; T = dict(px=p['px'], snout=p['snout'], cbase=p['cbase'], facing=p.get('facing', 'left'), fins={}); fr = Frame(T, float(R['SL']))
+    edge = lambda P: sorted(fr.to_rec(P).round(4).tolist()); return T, dict(R, outline=dict(R['outline'], top=edge(p['top']), bot=edge(p['bot'])))
+
+
+def _mark(L, lab, O, origin):
+    """a layer's outlines [[s, h], ...] as the settled mark the maker lays"""
+    w = [max(0.01, float(np.ptp(np.array(o)[:, 0]))) for o in O]; mid = [float(np.mean(np.array(o)[:, 0])) for o in O]; o_ = np.argsort(mid); E = L.get('edge') or {}
+    m = {'kind': 'grown', 'express': 'soft', 'name': L['name'], 'soft': L.get('soft', 0.12), 'lab': [round(float(v), 1) for v in lab], 'cells': L.get('cells', CELLS), 'areas': False, 'growth': dict(span=1), '_origin': origin,
+         'class': 'bars', 'spacing_SL': FIELD_SL, 'zone': dict(s=[-0.05, 1.2], region='body', h_bottom=-1.3, h_top=1.3, soft_h=0.05), 'run_on': bool(L.get('fins', True)),
+         'prepattern': dict(bars_s=[round(mid[i], 3) for i in o_], bars_w=[round(w[i], 3) for i in o_], strength=[1] * len(O), outlines=[O[i] for i in o_], lines_hold=1, field_iters=FIELD_ITERS, lines_edge=float(E.get('w', 0)))}
+    if E: m.update(ring_cover=0.1, ring_cells=E['cells'])
+    if L.get('fade_SL'): m['fade_SL'] = L['fade_SL']
+    return m
+
+
+def rows(Q):
+    """fine upright lines on the scale rows -> outlines [[s, h], ...]. SL = from one line to the next (two a scale row: scales stand in brick order), s and h = [from, to],
+    w = a line's breadth as a share of SL. Each line is a few blades, one after another down the row, pointed at both ends; the scales of the next line stand between
+    those of the first, so its gaps lie half a blade lower, and it is thinner (`second`). Toward the head the lines are finer (`fine_to`), toward the tail root the blades are
+    short dashes (`dash_from`); at both ends of h they run out unevenly, as the pigment does."""
+    r = np.random.RandomState(Q.get('seed', 7)); (s0, s1), (h0, h1) = Q['s'], Q['h']; n = int(round((s1 - s0) / Q['SL'])) + 1; O = []; t = np.linspace(0, 1, 7)
+    for i, s in enumerate(np.linspace(s0, s1, n)):
+        k = i % 2; fine = np.clip((s - s0) / max(Q.get('fine_to', s0) - s0, 1e-6), 0, 1); short = np.clip((s - Q.get('dash_from', s1)) / max(s1 - Q.get('dash_from', s1), 1e-6), 0, 1)
+        w = Q['w'] * Q['SL'] * (Q.get('second', 0.7) if k else 1.0) * (0.6 + 0.4 * fine); ln = Q.get('blade_h', 0.6) * (1 - 0.6 * short); gap = Q.get('gap_h', 0.08) * (1 + short)
+        top = h1 - (0.12 + 0.1 * k) * r.rand() - 0.25 * (1 - fine); y = h0 + 0.15 * r.rand() + 0.2 * (1 - fine) - (0.5 * ln * k)
+        while y < top - 0.3 * ln:
+            a, b = max(y, h0), min(y + ln * (0.85 + 0.3 * r.rand()), top); y = b + gap
+            if b - a < 0.35 * ln: continue
+            h = a + (b - a) * t; c = s + Q.get('bow_SL', 0.0) * (1 - h ** 2) + 0.05 * Q['SL'] * (2 * r.rand() - 1); q = 0.5 * w * np.sin(np.pi * np.clip(t, 0.04, 0.96)) ** 0.6
+            O.append(np.round(np.r_[np.c_[c - q, h], np.c_[c + q, h][::-1]], 4).tolist())
+    return O
+
+
 def read(spec, photo, T, R):
     """-> (marks, fields, skin, report): paint.marks entries, each layer's area on the photo (bool), the photo's Skin."""
+    if spec.get('photo'): T, R = own_frame(spec, R)
     from skimage.measure import find_contours, label, regionprops
     from scipy.ndimage import gaussian_filter
     S = Skin(photo, T, R, spec.get('smooth_SL', SMOOTH_SL))
-    for h in spec.get('hide', []): S.carry(h['poly'], h.get('flow', 0.0))
+    for h in spec.get('hide', []): S.carry(h['poly'], h.get('from', h.get('flow', 0.0)))
     S.past_the_edge()
     G = spec['ground']; G = G if isinstance(G[0][0], (list, tuple)) else [G]
     pal, who = [], []
     for k, seeds in enumerate(G):
         for c in S.seen(seeds): pal.append(c); who.append(-1 - k)
     for k, L in enumerate(spec['layers']):
-        for c in S.seen(L['seeds']): pal.append(c); who.append(k)
+        for c in S.seen(L['seeds']) if L.get('seeds') else (): pal.append(c); who.append(k)
     pal, who = np.array(pal), np.array(who); wL = np.array([spec.get('light', 0.6), 1.0, 1.0])      # (lightness counts less: the flash shades one colour from back to belly)
     D = np.stack([np.linalg.norm((S.lab - c) * wL, axis=2) for c in pal]).astype(np.float32); marks, fields, rep = [], [], {}
+    for k, L in enumerate(spec['layers']):      # a layer's colour is a rival only where the layer may lie: the tail root's red took the redder half of the face bands with it, and gave it to nobody
+        if L.get('within'):
+            far = (1e3 * ~_poly_mask(S.up(L['within']), S.shape)).astype(np.float32)
+            for i in np.flatnonzero(who == k): D[i] += far
     for k, L in enumerate(spec['layers']):
+        if L.get('course'):      # read by eye in a view from the front or from above: the photo from the side has only its edge
+            fields.append(np.zeros(S.shape, bool)); marks.append(_mark(L, L['lab'], [L['course']], f"MEASURED, by eye: {L['origin']}")); rep[L['name']] = dict(pieces=1, by_eye=True); continue
+        if L.get('rows'): O = rows(L['rows']); fields.append(np.zeros(S.shape, bool)); marks.append(_mark(L, L['lab'], O, f"MEASURED spacing, breadth and reach, the lines grown on the scale rows: {L['origin']}")); rep[L['name']] = dict(pieces=len(O), rows=True); continue
         if L.get('local'):      # thin lines close together: a colour stands out from what lies round it, however the flash or a wash of colour shades the flank
-            V = S.lab.astype(np.float32); ax = np.array(L['local']['axis'], np.float32); f = (V - gaussian_filter(V, (L['local'].get('SL', 0.012) * S.px_SL,) * 2 + (0,))) @ (ax / np.linalg.norm(ax)) - L['local'].get('over', 2.0)
+            V = S.lab.astype(np.float32); ax = np.array(L['local']['axis'], np.float32); f = (V - gaussian_filter(V, (L['local'].get('SL', 0.012) * S.px_SL,) * 2 + (0,))) @ (ax / np.linalg.norm(ax))
+            if L['local'].get('along_SL'): f = gaussian_filter(f, (L['local']['along_SL'] * S.px_SL, 0))      # (upright lines: a dash a scale joins the next above and below it)
+            f = f - L['local'].get('over', 2.0)
+        elif L.get('hide'):     # what lies over this layer alone (a dark bar across a yellow back): the layer goes on under it, without a pale seam along the bar's edge
+            U = copy.copy(S); U.lab = S.lab.copy()
+            for h in L['hide']: U.carry(h['poly'], h.get('flow', 0.0))
+            E_ = [np.linalg.norm((U.lab - c) * wL, axis=2) for c in pal]; f = (np.min([e for e, w in zip(E_, who) if w != k], 0) - np.min([e for e, w in zip(E_, who) if w == k], 0)).astype(np.float32)
         else: f = D[who != k].min(0) - D[who == k].min(0)
-        f[~S.wide] = -20
+        f[S.past >= L.get('over_SL', OVER_SL)] = -20
         # colours laid later lie over this one: a border under them is not its own
         if L.get('within'): f[~_poly_mask(S.up(L['within']), S.shape)] = -20
         f = gaussian_filter(f, L.get('smooth_SL', 0.0015) * S.px_SL); on = f > 0; mn = (L.get('min_SL', MIN_SL) * S.px_SL) ** 2; lab_ = label(on)
@@ -122,7 +181,7 @@ def read(spec, photo, T, R):
         if not P: rep[L['name']] = 'NOT FOUND'; fields.append(on & False); continue
         keep = np.isin(lab_, [p.label for p in P]); fields.append(keep & S.mask); col = L.get('lab') or np.median(_lab(S.raw[None, keep & S.mask])[0], 0).tolist()
         m = dict(kind='grown', express='soft', name=L['name'], soft=L.get('soft', 0.12), lab=[round(float(v), 1) for v in col], cells=L.get('cells', CELLS), areas=False, growth=dict(span=1),
-                 _origin=f"MEASURED: read off {os.path.basename(photo)} by species_tracer.coats" + (f"; colour {L['origin']}" if L.get('origin') else ''))
+                 _origin=f"MEASURED: read off {(spec.get('photo') or {}).get('id') or os.path.basename(photo)} by species_tracer.coats" + (f"; colour {L['origin']}" if L.get('origin') else ''))
         if L.get('as', 'outlines') == 'spots':
             A = np.array([p.area for p in P], float); d = np.sqrt(4 * A / np.pi) / S.px_SL; zone = _poly_mask(S.up(L['within']), S.shape) & S.mask if L.get('within') else S.mask
             q = S.sh(np.argwhere(keep)[:: max(1, int(keep.sum()) // 4000)]); lo, hi = np.percentile(q, 2, 0), np.percentile(q, 98, 0); dens = len(P) / (zone.sum() / S.px_SL ** 2)
@@ -136,11 +195,7 @@ def read(spec, photo, T, R):
                 if abs(area) < mn: continue
                 if area * _SIGN < 0: continue                                    # (a hole: another colour lies there, over this one)
                 O.append(np.round(S.sh(_simplify(c, TOL_SL * S.px_SL)[:-1]), 4).tolist())
-            w = [max(0.01, float(np.ptp(np.array(o)[:, 0]))) for o in O]; mid = [float(np.mean(np.array(o)[:, 0])) for o in O]; o_ = np.argsort(mid)
-            E = L.get('edge') or {}
-            m.update({'class': 'bars', 'spacing_SL': FIELD_SL, 'zone': dict(s=[-0.05, 1.2], region='body', h_bottom=-1.3, h_top=1.3, soft_h=0.05), 'run_on': bool(L.get('fins', True)),
-                      'prepattern': dict(bars_s=[round(mid[i], 3) for i in o_], bars_w=[round(w[i], 3) for i in o_], strength=[1] * len(O), outlines=[O[i] for i in o_], lines_hold=1, field_iters=FIELD_ITERS, lines_edge=float(E.get('w', 0)))})
-            if E: m.update(ring_cover=0.1, ring_cells=E['cells'])
+            m = _mark(L, m['lab'], O, m['_origin'])
             rep[L['name']] = dict(pieces=len(O), points=sum(map(len, O)), cover=round(float((keep & S.mask).sum() / S.mask.sum()), 3), lab=m['lab'])
         marks.append(m)
     return marks, fields, S, rep
@@ -160,7 +215,7 @@ def _sign():
 def write(R, spec, marks):
     """the read marks into record R's paint (in place): they replace every earlier mark; ground, fins and regions the spec names go with them."""
     PA = R['paint']; PA['marks'] = marks
-    for k in ('ground', 'fins', 'regions'):
+    for k in ('ground', 'fins', 'regions', 'eye'):
         for q, v in (spec.get('set', {}).get(k) or {}).items(): PA.setdefault(k, {})[q] = v if not isinstance(v, dict) else {**(PA.get(k, {}).get(q) or {}), **v}
     return R
 
@@ -181,9 +236,11 @@ def main(argv=None):
     ap = argparse.ArgumentParser(prog='species_tracer.coats')
     for k in ('spec', 'record', 'photo', 'trace', 'out'): ap.add_argument(k)
     ap.add_argument('--sheet'); a = ap.parse_args(argv); spec = json.load(open(a.spec)); D = json.load(open(a.record)); R = D.get('record', D)
-    marks, _, S, rep = read(spec, a.photo, json.load(open(a.trace)), R)
+    marks, rep = [], {}
+    for part, photo in zip(spec.get('parts') or [spec], a.photo.split(',')):      # (each part with its own photo: the face off the one that shows the face, the flank off another)
+        m_, _, S, r_ = read(part, photo, None if part.get('photo') else json.load(open(a.trace)), R); marks += m_; rep.update(r_)
+        if a.sheet: sheet(S, m_, a.sheet if part is spec else a.sheet.replace('.jpg', f'_{len(rep)}.jpg'))
     write(R, spec, marks); json.dump(D, open(a.out, 'w'), indent=1); print(json.dumps(rep))
-    if a.sheet: sheet(S, marks, a.sheet)
 
 
 _sign()
