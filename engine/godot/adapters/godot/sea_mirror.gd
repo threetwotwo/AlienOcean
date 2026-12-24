@@ -6,7 +6,7 @@
 ## One capture at a fraction of the screen (RES_K), drawn every EVERY frames: the light (exposure x 1, the world's shaders, as SeaFloorMap), with
 ## the water path from the level to what the mirror sees in alpha (sea_mirror_effect.gd). Between captures the picture stays, with its own matrix:
 ## the surface looks it up by places in the world, so it stays right while the eye turns.
-## Geometry above the still level is clipped in the world shaders by MIRROR_LAYER (MIRROR_CLIP in look/water_physics.gdshaderinc).
+## What rises above the still level is laid flat on it in the world shaders, known by MIRROR_LAYER (PORT_VIEW in look/port_view.gdshaderinc).
 ## On by default since 22 Dec 2026 (Gary: "do they reflect what's underneath"); AO_MIRROR_PLANAR=0 = the floor map's mirror as before. Its cost: CHANGELOG.
 ## Shader globals: water_mirror_tex (sampler2D), water_mirror_way (sampler2D: the water path of its blurred copies), water_mirror_vp (mat4: world -> mirror clip), water_mirror_eye (vec3: the mirrored eye), water_mirror_on, water_mirror_fp (m).
 class_name SeaMirror

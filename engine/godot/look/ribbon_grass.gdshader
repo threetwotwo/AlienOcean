@@ -58,7 +58,6 @@ void vertex() {
 }
 
 void fragment() {
-	MIRROR_CLIP(wpos)
 	vec3 V = normalize(CAMERA_POSITION_WORLD - wpos);
 	vec3 n = normalize(nrm), a = normalize(acr);
 	float fine = 1.0 - far_;

@@ -1,12 +1,15 @@
-## Water sway 0.2.0 (lagoon surfaces thread, 22 Dec 2026): writes the water's own current into every material whose plants answer it, once a
+## Water sway 0.3.0 (lagoon surfaces thread, 22 Dec 2026): writes the water's own current into every material whose plants answer it, once a
 ## drawn frame. A material that includes look/water_sway.gdshaderinc joins with WaterSway.join(material, tau) and is written while the
 ## node lives; the maths is core/world/plant_sway.gd (PlantSway), so grass, sea fans and the swimmer feel the same wave at the same moment.
 ## GameRoot owns the one node and gives it the flow and the game clock. Without the node nothing sways (sway_tau stays 0).
+## 0.3.0 (60 fps thread, 24 Dec 2026): the waves are added up once a frame into a small table (adapters/godot/water_sway_table.gd), not by every corner of every plant.
 ## 0.2.0 (seagrass thread, 22 Dec 2026): it also tells the shaders where the renderer's own TIME stands in each drawn frame, so the engine's look
 ## back (what TAA uses to follow a moving edge) finds the plants where they were a frame ago (sway_ago in the include says why).
 class_name WaterSway
 extends Node
 
+static var sum := false             # true = every corner of a plant adds the waves up itself (a shader with "#define SWAY_SUM" at its head needs them), as until 24 Dec 2026
+static var now := []                # PlantSway.uniforms in the drawn frame
 static var _mats := {}              # ShaderMaterial -> tau (s: how slowly that plant comes back to rest)
 var flow: LagoonCurrent
 var time_fn := Callable()           # Callable() -> float: game time at this drawn frame
@@ -54,14 +57,15 @@ func _clock(t: float) -> Array:
 func _exit_tree() -> void:
 	if _probe != null: RenderingServer.frame_post_draw.disconnect(_read_time)
 	for m in _mats: (m as ShaderMaterial).set_shader_parameter("sway_tau", 0.0)
-	_mats.clear()
+	_mats.clear(); now = []
 
 func _process(dt: float) -> void:
 	_tick(dt, Engine.get_frames_drawn())
 	if flow == null or not time_fn.is_valid() or _mats.is_empty(): return
 	if _sway == null: _sway = PlantSway.new(flow)
-	var t: float = time_fn.call(); var u := _sway.uniforms(t); var c := _clock(t)
+	var t: float = time_fn.call(); var u := _sway.uniforms(t); var c := _clock(t); var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
+	now = u; WaterSwayTable.write(u, -_step * float(c[1]), cam.global_position if cam != null else Vector3.ZERO)
 	for m: ShaderMaterial in _mats:
-		m.set_shader_parameter("sway_tau", _mats[m])
-		m.set_shader_parameter("sway_k", u[0]); m.set_shader_parameter("sway_u", u[1]); m.set_shader_parameter("sway_mean", u[2])
+		m.set_shader_parameter("sway_tau", _mats[m]); m.set_shader_parameter("sway_mean", u[2])
+		if sum: m.set_shader_parameter("sway_k", u[0]); m.set_shader_parameter("sway_u", u[1])
 		m.set_shader_parameter("sway_clock", c[0]); m.set_shader_parameter("sway_rate", c[1])

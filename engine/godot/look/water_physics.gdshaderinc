@@ -54,13 +54,6 @@ global uniform vec3 water_lit_tint;     // v8 lever (AO_SHADE_TINT): the sun und
 global uniform float water_sand_warm;   // warm sand (Gary 14 Dec; won blind as A27, default k = 1, AO_SAND_WARM=0 = before): sun under water cream-gold (WorldRoot.shade_tint), style A near cool tint eased off by k
 global uniform float water_mirror_on;   // 1 = the planar mirror is drawn this frame (adapters/godot/sea_mirror.gd, AO_MIRROR_PLANAR)
 global uniform float water_mirror_fp;   // m: in that picture the ground is painted as if a pixel covered at least this much of it (its own far look: no ripples, bits or grains); 0 = as the eye sees it
-// the planar mirror's clip (fragment only): its cameras see layer 20 (the main camera never does) and must not draw the world
-// above the still level (it sits between the mirrored eye and the plane)
-#ifdef NO_MIRROR_CLIP      // (tools/perf_runner/program_bench.gd)
-#define MIRROR_CLIP(wp)
-#else
-#define MIRROR_CLIP(wp) if (water_mirror_on > 0.5 && (CAMERA_VISIBLE_LAYERS & (1u << 19u)) != 0u && (wp).y > water_y + 0.02) discard;
-#endif
 global uniform float water_sand_k;   // v8 lever (AO_SAND_K): the floor's paint x this outside the caustic pools; 1 = today
 global uniform float water_ripple_off;   // test lever (AO_RIPPLE_OFF=1): the sand's ripples off (world_surface G.noRipple); 0 = today
 global uniform float water_glow_ms;  // 1 = forward scattering kept on the ray (similarity relation), 0 = all scattering lost (as ported)

@@ -1,4 +1,4 @@
-## Sun screen effect 0.3.0 (60 fps thread, 24 Dec 2026): the sun under water worked out once a pixel, after the depth pre-pass and before the
+## Sun screen effect 0.4.0 (60 fps thread, 24 Dec 2026): the sun under water worked out once a pixel, after the depth pre-pass and before the
 ## things are lit (look/sun_screen.glsl; why and what is in it: look/sun_screen.gdshaderinc). The maths is pasted in from the .gdshaderinc files the
 ## materials use, so there is one copy; what a material finds here is what it would have worked out itself.
 ## WorldRoot owns it and feeds it each frame (WorldRoot._sun_screen_step).
@@ -6,7 +6,12 @@
 class_name SunScreenEffect
 extends CompositorEffect
 
-static var ON := OS.get_environment("AO_SUN_ONCE") != "0"
+static var ON := OS.get_environment("AO_SUN_ONCE") != "0":      # off: the materials work the sun out themselves
+	set(v): ON = v; if not v: own()
+## The full maths of the light net and the movers' shade back into every material's program (all of them are built anew): for the few cases the pass can't serve
+static func own() -> void:
+	var inc := load("res://look/sun_own.gdshaderinc") as ShaderInclude
+	if not "#define SUN_OWN" in inc.code.get_slice("//", 0): inc.code = "#define SUN_OWN\n"
 var active := false
 var water_y := 0.0
 var sun_w := Vector3.UP          # toward the sun under water (water_sun_w)
@@ -31,6 +36,7 @@ var out_rid := RID(); var _retired := RID(); var _size := Vector2i.ZERO
 static var GPU_MARKS := OS.get_environment("AO_GPU_MARKS") == "1"
 
 func _init() -> void:
+	if not ON: own()
 	effect_callback_type = EFFECT_CALLBACK_TYPE_PRE_OPAQUE
 	RenderingServer.call_on_render_thread(_init_compute)
 
@@ -83,7 +89,7 @@ func _render_callback(_type: int, render_data: RenderData) -> void:
 	if mir and (not mirror_on or not out_rid.is_valid() or sz.x > _size.x or sz.y > _size.y): return      # (its first frame: the texture comes with the eye's own picture)
 	if not mir and (sz != _size or not out_rid.is_valid()):
 		var fmt := RDTextureFormat.new(); fmt.width = sz.x; fmt.height = sz.y; fmt.format = RenderingDevice.DATA_FORMAT_R16G16B16A16_SFLOAT
-		fmt.usage_bits = RenderingDevice.TEXTURE_USAGE_SAMPLING_BIT | RenderingDevice.TEXTURE_USAGE_STORAGE_BIT
+		fmt.usage_bits = RenderingDevice.TEXTURE_USAGE_SAMPLING_BIT | RenderingDevice.TEXTURE_USAGE_STORAGE_BIT | RenderingDevice.TEXTURE_USAGE_CAN_COPY_FROM_BIT      # (LightFreshEffect keeps last frame's)
 		if _retired.is_valid(): rd.free_rid(_retired)      # (the materials have let go of it since the resize before this one)
 		_retired = out_rid; out_rid = rd.texture_create(fmt, RDTextureView.new()); _size = sz
 		_publish.call_deferred(out_rid, sz)

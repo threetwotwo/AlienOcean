@@ -11,6 +11,14 @@
 - Second half of the root: where no ground was drawn, sand was assumed at the level's own depth, though the garden's ground falls from 9 to about 21 m: a pale green strip under eye level. SeaFloorMap now reads its
   heights back once a capture and says by direction how far the ground round the eye has fallen (`water_open`); past a drop the water goes over into the deep's. One texture read a pixel less. tests/test_eye_level.gd (nightly). tools/look_box.gd: FALLS, CAMS=rim.
 
+## 0.6.0-dev (24 Dec 2026, clean picture thread): moving sunlight stays whole under FSR 2 (a cure for the enlarger Gary may pick; nothing changes with today's FSR 1)
+- Seen on his Mac's film: with FSR 2 the sun's net on the sand broke into hard, ragged patches. Root: the sand stands still, so the motion vectors say nothing moved, and FSR 2 lays this frame's
+  ribbons over where they had been. adapters/godot/light_fresh_effect.gd + look/light_fresh.glsl compare the light each drawn pixel gets (the sun once a pixel) with the light the same place got a
+  frame ago; where it changed by more than the lens's own small shifts explain, FSR 2 is told to take the newest frame (its reactive mask). Where the light stands still it smooths as before. AO_LIGHT_FRESH=0 = off.
+- FSR 2 also darkens the outermost two drawn pixels when things move (Godot 4.7 mixes in black from outside the picture): there too it takes the newest frame.
+- tests/test_light_fresh.gd (nightly suite light_fresh): 2.5 to 1.2 of 255 off the full picture while the waves run, the rim 6 to 0.5; planted fault --fault.
+- tools/clean_film.gd 0.3.0: the world runs through the same moments with every setting and once in full, so moving light is compared too.
+
 ## 0.6.0-dev (24 Dec 2026, god rays thread): light shafts that are only real sun (god_rays 1.0.0)
 - Gary: "they look like artificially put spotlights with a lot of artifacts. Ensure physically correct and performant god rays that don't try too hard to match key frames". Three roots, all gone:
   three gains on the beams (god_wide 3, god_back 1.5 = about 35 x what water sends sideways, god_deep), cones placed by hand in caves (opening_shafts, "shafts" in a level's record: no longer read) and a march
