@@ -29351,6 +29351,671 @@
    "bytes": 2169,
    "store": "project files assets/world/reef/lib_garden9.tar",
    "built_by": "engine/godot/tools/reef/kit/kit_library.py + hero_library.py (meshes: tools/reef/lib_meshes.gd)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_w1_v224.glb",
+   "md5": "a43899bad8382e42cca6c4ddd0620000",
+   "bytes": 432836,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/calm_tips_v224.tar",
+   "built_by": "tools/reef/kit/calm_tips.py, from the same piece v218 (thickets) or v219 (bushes) (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_w1_v224_l1.glb",
+   "md5": "f1552c4a5618637cd5d4053fe622e3f1",
+   "bytes": 144836,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/calm_tips_v224.tar",
+   "built_by": "tools/reef/kit/calm_tips.py, from the same piece v218 (thickets) or v219 (bushes) (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_w1_v224_l2.glb",
+   "md5": "6000f597081c528c73fb3bc5ca2da26f",
+   "bytes": 47764,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/calm_tips_v224.tar",
+   "built_by": "tools/reef/kit/calm_tips.py, from the same piece v218 (thickets) or v219 (bushes) (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_w1_v224_l3.glb",
+   "md5": "e6e291a45535ca3c1caa712cf64e1649",
+   "bytes": 17636,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/calm_tips_v224.tar",
+   "built_by": "tools/reef/kit/calm_tips.py, from the same piece v218 (thickets) or v219 (bushes) (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_w1_v224_l4.glb",
+   "md5": "2362e3b744c476f990121663568cc269",
+   "bytes": 3576,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/calm_tips_v224.tar",
+   "built_by": "tools/reef/kit/calm_tips.py, from the same piece v218 (thickets) or v219 (bushes) (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_w2_v224.glb",
+   "md5": "f41ad0673a0ecd664c3c10c92bd92a64",
+   "bytes": 433124,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/calm_tips_v224.tar",
+   "built_by": "tools/reef/kit/calm_tips.py, from the same piece v218 (thickets) or v219 (bushes) (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_w2_v224_l1.glb",
+   "md5": "161fb92d86021589af4484f33ef7c79e",
+   "bytes": 145128,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/calm_tips_v224.tar",
+   "built_by": "tools/reef/kit/calm_tips.py, from the same piece v218 (thickets) or v219 (bushes) (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_w2_v224_l2.glb",
+   "md5": "690e83fdafad2c359d432225edc15da6",
+   "bytes": 47956,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/calm_tips_v224.tar",
+   "built_by": "tools/reef/kit/calm_tips.py, from the same piece v218 (thickets) or v219 (bushes) (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_w2_v224_l3.glb",
+   "md5": "917c62e3ce4de8f1d58026cdeef5d86c",
+   "bytes": 17632,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/calm_tips_v224.tar",
+   "built_by": "tools/reef/kit/calm_tips.py, from the same piece v218 (thickets) or v219 (bushes) (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_w2_v224_l4.glb",
+   "md5": "29814f99a9bb17d0cf3a2b7661acd768",
+   "bytes": 3408,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/calm_tips_v224.tar",
+   "built_by": "tools/reef/kit/calm_tips.py, from the same piece v218 (thickets) or v219 (bushes) (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_w3_v224.glb",
+   "md5": "dff2e436b14aa299966e89c7191b210b",
+   "bytes": 432740,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/calm_tips_v224.tar",
+   "built_by": "tools/reef/kit/calm_tips.py, from the same piece v218 (thickets) or v219 (bushes) (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_w3_v224_l1.glb",
+   "md5": "a682eb89f5ce781034abcda432b05b6b",
+   "bytes": 144744,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/calm_tips_v224.tar",
+   "built_by": "tools/reef/kit/calm_tips.py, from the same piece v218 (thickets) or v219 (bushes) (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_w3_v224_l2.glb",
+   "md5": "9ed4f4db5a56ab4fe1bc8323b395d399",
+   "bytes": 47700,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/calm_tips_v224.tar",
+   "built_by": "tools/reef/kit/calm_tips.py, from the same piece v218 (thickets) or v219 (bushes) (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_w3_v224_l3.glb",
+   "md5": "c4f5a59cc105bd238d8291d7941761aa",
+   "bytes": 17700,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/calm_tips_v224.tar",
+   "built_by": "tools/reef/kit/calm_tips.py, from the same piece v218 (thickets) or v219 (bushes) (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_w3_v224_l4.glb",
+   "md5": "123b40d8dfb23ea5882a63dd8855c02d",
+   "bytes": 3464,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/calm_tips_v224.tar",
+   "built_by": "tools/reef/kit/calm_tips.py, from the same piece v218 (thickets) or v219 (bushes) (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_w4_v224.glb",
+   "md5": "2c7a65933a16e6b88ff813311ee450f4",
+   "bytes": 432596,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/calm_tips_v224.tar",
+   "built_by": "tools/reef/kit/calm_tips.py, from the same piece v218 (thickets) or v219 (bushes) (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_w4_v224_l1.glb",
+   "md5": "91ebeeb93027b4dcca16029de9e73f90",
+   "bytes": 144644,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/calm_tips_v224.tar",
+   "built_by": "tools/reef/kit/calm_tips.py, from the same piece v218 (thickets) or v219 (bushes) (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_w4_v224_l2.glb",
+   "md5": "7a2770719601d1e645648cb4e9ae8bf0",
+   "bytes": 47640,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/calm_tips_v224.tar",
+   "built_by": "tools/reef/kit/calm_tips.py, from the same piece v218 (thickets) or v219 (bushes) (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_w4_v224_l3.glb",
+   "md5": "a210ded1ce408a552e27e5309a672e89",
+   "bytes": 17696,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/calm_tips_v224.tar",
+   "built_by": "tools/reef/kit/calm_tips.py, from the same piece v218 (thickets) or v219 (bushes) (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_w4_v224_l4.glb",
+   "md5": "ae1c14e7a26cf009a32fa695ee10fa14",
+   "bytes": 3464,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/calm_tips_v224.tar",
+   "built_by": "tools/reef/kit/calm_tips.py, from the same piece v218 (thickets) or v219 (bushes) (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_w5_v224.glb",
+   "md5": "9ca8bf9fbadb26342debfc36ed858542",
+   "bytes": 432736,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/calm_tips_v224.tar",
+   "built_by": "tools/reef/kit/calm_tips.py, from the same piece v218 (thickets) or v219 (bushes) (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_w5_v224_l1.glb",
+   "md5": "5b5e428d4b3668997a2817013e5459b3",
+   "bytes": 144744,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/calm_tips_v224.tar",
+   "built_by": "tools/reef/kit/calm_tips.py, from the same piece v218 (thickets) or v219 (bushes) (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_w5_v224_l2.glb",
+   "md5": "05ee31e82784b3ece6522768a2bdeed3",
+   "bytes": 47700,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/calm_tips_v224.tar",
+   "built_by": "tools/reef/kit/calm_tips.py, from the same piece v218 (thickets) or v219 (bushes) (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_w5_v224_l3.glb",
+   "md5": "09257a5bfeea20f3f22a1bf6daa9ad7c",
+   "bytes": 17696,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/calm_tips_v224.tar",
+   "built_by": "tools/reef/kit/calm_tips.py, from the same piece v218 (thickets) or v219 (bushes) (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_w5_v224_l4.glb",
+   "md5": "4e53cd1ce6fbdd4f3be8dd6015842b1f",
+   "bytes": 3464,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/calm_tips_v224.tar",
+   "built_by": "tools/reef/kit/calm_tips.py, from the same piece v218 (thickets) or v219 (bushes) (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_w6_v224.glb",
+   "md5": "f66aa515f9a6747dc8dc98e150016501",
+   "bytes": 432548,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/calm_tips_v224.tar",
+   "built_by": "tools/reef/kit/calm_tips.py, from the same piece v218 (thickets) or v219 (bushes) (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_w6_v224_l1.glb",
+   "md5": "234e1c63b664a07a80ce8ec1f1372e0a",
+   "bytes": 144548,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/calm_tips_v224.tar",
+   "built_by": "tools/reef/kit/calm_tips.py, from the same piece v218 (thickets) or v219 (bushes) (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_w6_v224_l2.glb",
+   "md5": "b027687da0b073e6c8dda03b76054d2e",
+   "bytes": 47572,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/calm_tips_v224.tar",
+   "built_by": "tools/reef/kit/calm_tips.py, from the same piece v218 (thickets) or v219 (bushes) (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_w6_v224_l3.glb",
+   "md5": "a86ee271069836daa3c3ac9e6d18e4bd",
+   "bytes": 17696,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/calm_tips_v224.tar",
+   "built_by": "tools/reef/kit/calm_tips.py, from the same piece v218 (thickets) or v219 (bushes) (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_w6_v224_l4.glb",
+   "md5": "87bedc1684a04a299d0ec8d9d136c01e",
+   "bytes": 3464,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/calm_tips_v224.tar",
+   "built_by": "tools/reef/kit/calm_tips.py, from the same piece v218 (thickets) or v219 (bushes) (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_w7_v224.glb",
+   "md5": "c718ecebfd554497cceecb853f256b9d",
+   "bytes": 433412,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/calm_tips_v224.tar",
+   "built_by": "tools/reef/kit/calm_tips.py, from the same piece v218 (thickets) or v219 (bushes) (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_w7_v224_l1.glb",
+   "md5": "9fae62691d72f36d01f20705fa7d692c",
+   "bytes": 145416,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/calm_tips_v224.tar",
+   "built_by": "tools/reef/kit/calm_tips.py, from the same piece v218 (thickets) or v219 (bushes) (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_w7_v224_l2.glb",
+   "md5": "5c784336f39d3b370b7edd920e34c01f",
+   "bytes": 48152,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/calm_tips_v224.tar",
+   "built_by": "tools/reef/kit/calm_tips.py, from the same piece v218 (thickets) or v219 (bushes) (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_w7_v224_l3.glb",
+   "md5": "8a90be96611e4f5bafbbece95df1ac33",
+   "bytes": 17696,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/calm_tips_v224.tar",
+   "built_by": "tools/reef/kit/calm_tips.py, from the same piece v218 (thickets) or v219 (bushes) (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_w7_v224_l4.glb",
+   "md5": "85ee9033bf8fad6c0a5bd14ffe0b5454",
+   "bytes": 3464,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/calm_tips_v224.tar",
+   "built_by": "tools/reef/kit/calm_tips.py, from the same piece v218 (thickets) or v219 (bushes) (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_w8_v224.glb",
+   "md5": "ec06f9ed1d8606097fa55624583a4334",
+   "bytes": 433124,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/calm_tips_v224.tar",
+   "built_by": "tools/reef/kit/calm_tips.py, from the same piece v218 (thickets) or v219 (bushes) (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_w8_v224_l1.glb",
+   "md5": "10b2acda918fe818082029c30e2618e6",
+   "bytes": 145124,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/calm_tips_v224.tar",
+   "built_by": "tools/reef/kit/calm_tips.py, from the same piece v218 (thickets) or v219 (bushes) (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_w8_v224_l2.glb",
+   "md5": "a8d32b7b16fce7ab6c126d534757d6a9",
+   "bytes": 47956,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/calm_tips_v224.tar",
+   "built_by": "tools/reef/kit/calm_tips.py, from the same piece v218 (thickets) or v219 (bushes) (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_w8_v224_l3.glb",
+   "md5": "d862ea283b2ea639febed292631840c7",
+   "bytes": 17568,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/calm_tips_v224.tar",
+   "built_by": "tools/reef/kit/calm_tips.py, from the same piece v218 (thickets) or v219 (bushes) (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_w8_v224_l4.glb",
+   "md5": "5bceefe54fe3c785873ada8be4e2c575",
+   "bytes": 3464,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/calm_tips_v224.tar",
+   "built_by": "tools/reef/kit/calm_tips.py, from the same piece v218 (thickets) or v219 (bushes) (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_d0_lilac_v224.glb",
+   "md5": "7723a1d13afb5da4a02ac8a274c64993",
+   "bytes": 671088,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/calm_tips_v224.tar",
+   "built_by": "tools/reef/kit/calm_tips.py, from the same piece v218 (thickets) or v219 (bushes) (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_d0_lilac_v224_l1.glb",
+   "md5": "9cd719259dc52e60bd4e86b4e0e96e8f",
+   "bytes": 219768,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/calm_tips_v224.tar",
+   "built_by": "tools/reef/kit/calm_tips.py, from the same piece v218 (thickets) or v219 (bushes) (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_d0_lilac_v224_l2.glb",
+   "md5": "16870a1e78a8f17004d002bc112b4dc0",
+   "bytes": 86296,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/calm_tips_v224.tar",
+   "built_by": "tools/reef/kit/calm_tips.py, from the same piece v218 (thickets) or v219 (bushes) (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_d0_lilac_v224_l3.glb",
+   "md5": "3c921f9d6a4b5dbf19d73e8337e0ad33",
+   "bytes": 27416,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/calm_tips_v224.tar",
+   "built_by": "tools/reef/kit/calm_tips.py, from the same piece v218 (thickets) or v219 (bushes) (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_d0_lilac_v224_l4.glb",
+   "md5": "f5b240b95b8bbdf5ed36a29d7163570d",
+   "bytes": 13480,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/calm_tips_v224.tar",
+   "built_by": "tools/reef/kit/calm_tips.py, from the same piece v218 (thickets) or v219 (bushes) (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_d1_lilac_v224.glb",
+   "md5": "2f3d4616b3a1278fa77a9ad1a21b66bd",
+   "bytes": 658708,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/calm_tips_v224.tar",
+   "built_by": "tools/reef/kit/calm_tips.py, from the same piece v218 (thickets) or v219 (bushes) (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_d1_lilac_v224_l1.glb",
+   "md5": "df6fa493dbeb6a1f99221ea9ddb8ea75",
+   "bytes": 215948,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/calm_tips_v224.tar",
+   "built_by": "tools/reef/kit/calm_tips.py, from the same piece v218 (thickets) or v219 (bushes) (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_d1_lilac_v224_l2.glb",
+   "md5": "3691b68b80e96955998e78257394c949",
+   "bytes": 83096,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/calm_tips_v224.tar",
+   "built_by": "tools/reef/kit/calm_tips.py, from the same piece v218 (thickets) or v219 (bushes) (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_d1_lilac_v224_l3.glb",
+   "md5": "08a9bf9675954753a8be33d0a6b2f23d",
+   "bytes": 27416,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/calm_tips_v224.tar",
+   "built_by": "tools/reef/kit/calm_tips.py, from the same piece v218 (thickets) or v219 (bushes) (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_d1_lilac_v224_l4.glb",
+   "md5": "f5458e960c0d59881b3de62c0f3fd03c",
+   "bytes": 13480,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/calm_tips_v224.tar",
+   "built_by": "tools/reef/kit/calm_tips.py, from the same piece v218 (thickets) or v219 (bushes) (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_d2_lilac_v224.glb",
+   "md5": "2122e4d4fc6ef0c4bdabb2579886bfb4",
+   "bytes": 643392,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/calm_tips_v224.tar",
+   "built_by": "tools/reef/kit/calm_tips.py, from the same piece v218 (thickets) or v219 (bushes) (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_d2_lilac_v224_l1.glb",
+   "md5": "9868860dece01b320a0aa3dc92af9328",
+   "bytes": 212016,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/calm_tips_v224.tar",
+   "built_by": "tools/reef/kit/calm_tips.py, from the same piece v218 (thickets) or v219 (bushes) (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_d2_lilac_v224_l2.glb",
+   "md5": "ca6faf2c7db54143df9bb6fd6e1f19e0",
+   "bytes": 85592,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/calm_tips_v224.tar",
+   "built_by": "tools/reef/kit/calm_tips.py, from the same piece v218 (thickets) or v219 (bushes) (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_d2_lilac_v224_l3.glb",
+   "md5": "b2422ee380b3ff55b3543dffc0559349",
+   "bytes": 27416,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/calm_tips_v224.tar",
+   "built_by": "tools/reef/kit/calm_tips.py, from the same piece v218 (thickets) or v219 (bushes) (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_d2_lilac_v224_l4.glb",
+   "md5": "bdba227a2b1301ca3961508f4b611438",
+   "bytes": 13476,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/calm_tips_v224.tar",
+   "built_by": "tools/reef/kit/calm_tips.py, from the same piece v218 (thickets) or v219 (bushes) (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_e0_lilac_v224.glb",
+   "md5": "02ecdfb6d942548cdb72f4d9e361b4e7",
+   "bytes": 685052,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/calm_tips_v224.tar",
+   "built_by": "tools/reef/kit/calm_tips.py, from the same piece v218 (thickets) or v219 (bushes) (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_e0_lilac_v224_l1.glb",
+   "md5": "dc91e84f3d80635afe0775a70c5e9b45",
+   "bytes": 248760,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/calm_tips_v224.tar",
+   "built_by": "tools/reef/kit/calm_tips.py, from the same piece v218 (thickets) or v219 (bushes) (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_e0_lilac_v224_l2.glb",
+   "md5": "c5802847b7ccf84e38fcc5019ccb024e",
+   "bytes": 100508,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/calm_tips_v224.tar",
+   "built_by": "tools/reef/kit/calm_tips.py, from the same piece v218 (thickets) or v219 (bushes) (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_e0_lilac_v224_l3.glb",
+   "md5": "12473026b8a79cd78a639a6ac445700f",
+   "bytes": 27412,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/calm_tips_v224.tar",
+   "built_by": "tools/reef/kit/calm_tips.py, from the same piece v218 (thickets) or v219 (bushes) (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_e0_lilac_v224_l4.glb",
+   "md5": "ec4e9545a870d7e59a95a3828f93a443",
+   "bytes": 13476,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/calm_tips_v224.tar",
+   "built_by": "tools/reef/kit/calm_tips.py, from the same piece v218 (thickets) or v219 (bushes) (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_e1_lilac_v224.glb",
+   "md5": "ff9ad7eb61fa9d8c89eaee215456d129",
+   "bytes": 682268,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/calm_tips_v224.tar",
+   "built_by": "tools/reef/kit/calm_tips.py, from the same piece v218 (thickets) or v219 (bushes) (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_e1_lilac_v224_l1.glb",
+   "md5": "9e54319f4865f96b6d4c604895e0f0f9",
+   "bytes": 251352,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/calm_tips_v224.tar",
+   "built_by": "tools/reef/kit/calm_tips.py, from the same piece v218 (thickets) or v219 (bushes) (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_e1_lilac_v224_l2.glb",
+   "md5": "c2503533097a130920bc454644281796",
+   "bytes": 97628,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/calm_tips_v224.tar",
+   "built_by": "tools/reef/kit/calm_tips.py, from the same piece v218 (thickets) or v219 (bushes) (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_e1_lilac_v224_l3.glb",
+   "md5": "50c8612b7e3556f95558715151e81fa7",
+   "bytes": 27412,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/calm_tips_v224.tar",
+   "built_by": "tools/reef/kit/calm_tips.py, from the same piece v218 (thickets) or v219 (bushes) (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_e1_lilac_v224_l4.glb",
+   "md5": "f9594d513f325224b283692dfd7bc663",
+   "bytes": 13480,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/calm_tips_v224.tar",
+   "built_by": "tools/reef/kit/calm_tips.py, from the same piece v218 (thickets) or v219 (bushes) (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_e2_lilac_v224.glb",
+   "md5": "41276d57b54d2d954c1cf5c72be8c6f9",
+   "bytes": 685200,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/calm_tips_v224.tar",
+   "built_by": "tools/reef/kit/calm_tips.py, from the same piece v218 (thickets) or v219 (bushes) (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_e2_lilac_v224_l1.glb",
+   "md5": "da82c383a2259160f8b8824b0e98e332",
+   "bytes": 233400,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/calm_tips_v224.tar",
+   "built_by": "tools/reef/kit/calm_tips.py, from the same piece v218 (thickets) or v219 (bushes) (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_e2_lilac_v224_l2.glb",
+   "md5": "dc1b64ee93d5d625c177e6ccc1474088",
+   "bytes": 93404,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/calm_tips_v224.tar",
+   "built_by": "tools/reef/kit/calm_tips.py, from the same piece v218 (thickets) or v219 (bushes) (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_e2_lilac_v224_l3.glb",
+   "md5": "1560ea5a25c7bc65797734d84e7dccdf",
+   "bytes": 27416,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/calm_tips_v224.tar",
+   "built_by": "tools/reef/kit/calm_tips.py, from the same piece v218 (thickets) or v219 (bushes) (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_e2_lilac_v224_l4.glb",
+   "md5": "c796d9b8ba74bb6aae605f3ca8e7d1bb",
+   "bytes": 13480,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/calm_tips_v224.tar",
+   "built_by": "tools/reef/kit/calm_tips.py, from the same piece v218 (thickets) or v219 (bushes) (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_f0_bluebell_v224.glb",
+   "md5": "776a526f8f58587875632e12a9aae291",
+   "bytes": 629312,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/calm_tips_v224.tar",
+   "built_by": "tools/reef/kit/calm_tips.py, from the same piece v218 (thickets) or v219 (bushes) (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_f0_bluebell_v224_l1.glb",
+   "md5": "d2a5e1960ecd4f830d7cb039ba03eb37",
+   "bytes": 221000,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/calm_tips_v224.tar",
+   "built_by": "tools/reef/kit/calm_tips.py, from the same piece v218 (thickets) or v219 (bushes) (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_f0_bluebell_v224_l2.glb",
+   "md5": "257eb4156f3e862b6c504b08cf2afb39",
+   "bytes": 87712,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/calm_tips_v224.tar",
+   "built_by": "tools/reef/kit/calm_tips.py, from the same piece v218 (thickets) or v219 (bushes) (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_f0_bluebell_v224_l3.glb",
+   "md5": "09a0c08bc680cebfc949de5b0bd5a6f1",
+   "bytes": 27424,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/calm_tips_v224.tar",
+   "built_by": "tools/reef/kit/calm_tips.py, from the same piece v218 (thickets) or v219 (bushes) (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_f0_bluebell_v224_l4.glb",
+   "md5": "d3403bc3b98bdec8fbf2e162f84d7a08",
+   "bytes": 13484,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/calm_tips_v224.tar",
+   "built_by": "tools/reef/kit/calm_tips.py, from the same piece v218 (thickets) or v219 (bushes) (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_f1_bluebell_v224.glb",
+   "md5": "945420eb43cde9a01cd9e0a3259834ea",
+   "bytes": 639348,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/calm_tips_v224.tar",
+   "built_by": "tools/reef/kit/calm_tips.py, from the same piece v218 (thickets) or v219 (bushes) (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_f1_bluebell_v224_l1.glb",
+   "md5": "142aede6756e677c8fa07843895b3227",
+   "bytes": 197524,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/calm_tips_v224.tar",
+   "built_by": "tools/reef/kit/calm_tips.py, from the same piece v218 (thickets) or v219 (bushes) (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_f1_bluebell_v224_l2.glb",
+   "md5": "f601a5102eaf147d73675097d0c110f1",
+   "bytes": 78492,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/calm_tips_v224.tar",
+   "built_by": "tools/reef/kit/calm_tips.py, from the same piece v218 (thickets) or v219 (bushes) (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_f1_bluebell_v224_l3.glb",
+   "md5": "530edf93501995e91d6ad996e7544b8d",
+   "bytes": 27420,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/calm_tips_v224.tar",
+   "built_by": "tools/reef/kit/calm_tips.py, from the same piece v218 (thickets) or v219 (bushes) (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_f1_bluebell_v224_l4.glb",
+   "md5": "a5c1db567fe5c54e1477436617a6b0df",
+   "bytes": 13484,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/calm_tips_v224.tar",
+   "built_by": "tools/reef/kit/calm_tips.py, from the same piece v218 (thickets) or v219 (bushes) (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_f2_bluebell_v224.glb",
+   "md5": "cfad82d237d0043012dd9c950e339e75",
+   "bytes": 660852,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/calm_tips_v224.tar",
+   "built_by": "tools/reef/kit/calm_tips.py, from the same piece v218 (thickets) or v219 (bushes) (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_f2_bluebell_v224_l1.glb",
+   "md5": "b35778df7d2852b7dc3ad5751b57b679",
+   "bytes": 183004,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/calm_tips_v224.tar",
+   "built_by": "tools/reef/kit/calm_tips.py, from the same piece v218 (thickets) or v219 (bushes) (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_f2_bluebell_v224_l2.glb",
+   "md5": "f804ec27ebd4d1356721ab81fc5d7708",
+   "bytes": 72100,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/calm_tips_v224.tar",
+   "built_by": "tools/reef/kit/calm_tips.py, from the same piece v218 (thickets) or v219 (bushes) (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_f2_bluebell_v224_l3.glb",
+   "md5": "fab4538f4a7928ce2953fb15d4c00024",
+   "bytes": 27420,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/calm_tips_v224.tar",
+   "built_by": "tools/reef/kit/calm_tips.py, from the same piece v218 (thickets) or v219 (bushes) (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_f2_bluebell_v224_l4.glb",
+   "md5": "5916f40c8ba782d226cb55278c5171c4",
+   "bytes": 13484,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/calm_tips_v224.tar",
+   "built_by": "tools/reef/kit/calm_tips.py, from the same piece v218 (thickets) or v219 (bushes) (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_f3_bluebell_v224.glb",
+   "md5": "f2dfdefb5e76e80e4b8801667cbca7bb",
+   "bytes": 628884,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/calm_tips_v224.tar",
+   "built_by": "tools/reef/kit/calm_tips.py, from the same piece v218 (thickets) or v219 (bushes) (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_f3_bluebell_v224_l1.glb",
+   "md5": "26c4ba80d5cd13aac42a1bfbc7799de7",
+   "bytes": 203912,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/calm_tips_v224.tar",
+   "built_by": "tools/reef/kit/calm_tips.py, from the same piece v218 (thickets) or v219 (bushes) (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_f3_bluebell_v224_l2.glb",
+   "md5": "b521836d3356e6189b64062273aeb638",
+   "bytes": 80604,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/calm_tips_v224.tar",
+   "built_by": "tools/reef/kit/calm_tips.py, from the same piece v218 (thickets) or v219 (bushes) (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_f3_bluebell_v224_l3.glb",
+   "md5": "20e72d8c817f78cdaa2d618b58465c01",
+   "bytes": 27420,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/calm_tips_v224.tar",
+   "built_by": "tools/reef/kit/calm_tips.py, from the same piece v218 (thickets) or v219 (bushes) (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_f3_bluebell_v224_l4.glb",
+   "md5": "64c17fadd87996817620d7df5475c03a",
+   "bytes": 13488,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/calm_tips_v224.tar",
+   "built_by": "tools/reef/kit/calm_tips.py, from the same piece v218 (thickets) or v219 (bushes) (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_f4_bluebell_v224.glb",
+   "md5": "c4aaeb46b693883a1642ab0c32ae1f38",
+   "bytes": 633920,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/calm_tips_v224.tar",
+   "built_by": "tools/reef/kit/calm_tips.py, from the same piece v218 (thickets) or v219 (bushes) (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_f4_bluebell_v224_l1.glb",
+   "md5": "823e4768cedd336cb051c20038c5353c",
+   "bytes": 205660,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/calm_tips_v224.tar",
+   "built_by": "tools/reef/kit/calm_tips.py, from the same piece v218 (thickets) or v219 (bushes) (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_f4_bluebell_v224_l2.glb",
+   "md5": "39c4c51602e147d49990367b10ab465e",
+   "bytes": 79536,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/calm_tips_v224.tar",
+   "built_by": "tools/reef/kit/calm_tips.py, from the same piece v218 (thickets) or v219 (bushes) (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_f4_bluebell_v224_l3.glb",
+   "md5": "5463db3387ae6d96d136914edf358f9d",
+   "bytes": 27420,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/calm_tips_v224.tar",
+   "built_by": "tools/reef/kit/calm_tips.py, from the same piece v218 (thickets) or v219 (bushes) (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_f4_bluebell_v224_l4.glb",
+   "md5": "1f610bdabef44974ed808e24eec177fd",
+   "bytes": 13484,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/calm_tips_v224.tar",
+   "built_by": "tools/reef/kit/calm_tips.py, from the same piece v218 (thickets) or v219 (bushes) (hero corals, 24 Dec 2026)"
   }
  ]
 }
