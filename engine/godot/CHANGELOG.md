@@ -7,7 +7,7 @@
 - underwater_view asked for the same light in four branches; the branches now say how far and how deep, and the light is worked out once below them.
 - The sea from below has two programs: one mirrors the mirror camera's picture, one the floor map alone (from 20 m down, at the waterline, AO_MIRROR_PLANAR=0). SeaSurface picks by SeaMirror.shown; both are built while the level loads.
 - Same picture. Instructions a pixel, registers, pixels at once (tools/m1_weight): haze 6,870 / 239 / 384, now 4,280 / 191 / 512. Sea from below 9,399 / 255 / 384 with 35 trips to memory, now 7,216 / 215 / 448 with none (its
-  mirror camera's program) and 8,130 / 247 / 384 (the map's). Not timed on the Mac yet. tests/test_sea_programs.gd; 17 eyes from 4 m over to 200 m under, old against new: at most 1 of 255 apart
+  mirror camera's program) and 8,130 / 247 / 384 (the map's). Not timed on the Mac yet. tests/test_sea_programs.gd; 17 eyes from 3 m over to 200 m under, old against new: at most 1 of 255 apart
 - tools/m1_weight: REPL works on the haze (a macro that stands under its use), and a missing system library is named instead of a silent fall to OpenGL.
 
 ## 0.6.0-dev (24 Dec 2026, god rays thread): the light shafts' reads are plain ones (god_rays 1.1.1)
