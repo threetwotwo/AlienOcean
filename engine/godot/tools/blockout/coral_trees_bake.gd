@@ -24,7 +24,10 @@ func _initialize() -> void:
 ## The small corals the level stands on its trees' feet, taken out of the reef library (assets/world/reef/lib_kit, grown by tools/reef/kit) into one file: name -> {D, tilt, from: [m], mesh: [near to far]}
 func _life(to: String, level: String) -> void:
 	var LIB := "res://assets/world/reef/%s/" % ("lib_kit" if level == "coral_trees" else "lib_garden8")
-	if not FileAccess.file_exists(LIB + "library.json"): print("no reef library here: life.res stays as it is"); return
+	if not FileAccess.file_exists(LIB + "library.json"):
+		if not FileAccess.file_exists(OS.get_cmdline_user_args()[0].path_join("picture_kit.json")) or not ResourceLoader.exists(to): print("no reef library here: life.res stays as it is"); return
+		var old: Resource = load(to); var had: Dictionary = old.get_meta("kit").duplicate(); _pictured(had); var o := Resource.new(); o.set_meta("kit", had); o.set_meta("material", (old.get_meta("material") as Material).duplicate())
+		print("BAKED life ", had.size(), " corals, the library's as they were ", error_string(ResourceSaver.save(o, to, ResourceSaver.FLAG_COMPRESS))); return
 	var lib: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(LIB + "library.json")).meshes; var kit := {}
 	for q: Array in JSON.parse_string(FileAccess.get_file_as_string("res://sandboxes/%s/profile.json" % level)).forest.life:
 		if kit.has(q[0]) or not lib.has(q[0]): continue      # (a picture's own come below)

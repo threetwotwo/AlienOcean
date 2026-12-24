@@ -166,4 +166,4 @@ def main():
                "skins": {"ground": "sand"}, "shapes": [s_ for s_ in p["shapes"] if s_[0] not in ("rock", "coral")], "cave": {**p["cave"], "dark": .08, "pools": [{**p["cave"]["pools"][0], "k": .17}] + p["cave"]["pools"][1:], "shafts": [{"at": [18 - .984 * a_, -19 - .194 * a_, -5.5], "r": .95, "foot": -19.5, "n": 3, "w": [1.3, 3.4], "k": .45} for a_ in (-5, -1.5, 2, 5.5)]}, "ground": {"file": "../canyons/ground.b64", "nx": nx, "ny": g["ny"], "x0": x0, "y0": y0, "cell": 1.0}, "ledges": {"dir": "res://assets/world/canyons", "parts": parts}, "forest": {"dir": "res://assets/world/canyons", "trees": [], "life": life, "fine": 1.0, "shade_m": 9}}, open(os.path.join(out, "profile.json"), "w"), separators=(",", ":"))
     print(len(t), "triangles in", len(parts), "pieces;", len(life), "corals")
 
-main()
+if __name__ == "__main__": main()

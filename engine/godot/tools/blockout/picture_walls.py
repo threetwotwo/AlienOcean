@@ -74,7 +74,7 @@ def C(a,b,ra,rb,k=.6,s=(1,1,1),cut=False): return [2 if cut else 1,*a,*b,ra,rb,*
 # ---- its paint (uw.py)
 def lin(h):
     c=A([int(h.lstrip('#')[i:i+2],16)/255 for i in (0,2,4)]); return np.where(c<=.04045,c/12.92,((c+.055)/1.055)**2.4)
-CR=dict(lilac='#8f7fa3',rose='#a5667f',cream='#cdb596',ochre='#b58a55',sage='#7f9474',slate='#565d7d',deep='#3f4467',white='#e3d8c6')
+CR=dict(lilac='#978a90',rose='#a86a70',cream='#cdb596',ochre='#b58a55',sage='#7f9474',slate='#8f7c73',deep='#65504c',crust='#b8607c',sponge='#c4693a',white='#e3d8c6')      # slate, deep: the picture had them blue, and its lamps warmed them; the game's shade is the water's own blue, so here the stone's own paint is warm grey and brown, and reads mauve and plum. crust, sponge: what lives under a ledge, pink coralline algae and orange sponge
 def stone_paint(V,F,seed=1,scale=1.,warm=1.):
     """families of crust by light and slope: sun tops, walls, hollows; edges pale and worn, creases dark and violet"""
     from scipy import sparse; from grid import vnoise
@@ -90,7 +90,7 @@ def stone_paint(V,F,seed=1,scale=1.,warm=1.):
     cav=np.clip(cav/1.2,-1,1); up=Nn[:,2]; from numba import njit,prange
     n=_noise(V/scale,seed); a,b,c,d=n.T; col=lambda k:lin(CR[k])
     base=np.where((up>.45)[:,None],col('cream')*warm*(.9+.1),col('lilac')); mix=lambda C,k,t:C*(1-t[:,None])+k*t[:,None]; ss=lambda x,a,b:(lambda t:t*t*(3-2*t))(np.clip((x-a)/(b-a),0,1))
-    t=ss(up+.25*a,.15,.75); base=mix(np.tile(col('lilac'),(len(V),1)),col('cream'),t); base=mix(base,col('rose'),.75*ss(b+.15*c,.12,.34)*(1-.6*t)); base=mix(base,col('ochre'),.65*ss(a-.3*b+.1*d,.18,.38)*t); base=mix(base,col('sage'),.6*ss(c+.2*d,.2,.42)); base=mix(base,col('slate'),.75*ss(-up,.1,.7)); base=mix(base,col('deep'),.85*ss(cav,.06,.5)); base=mix(base,col('white'),.55*ss(-cav,.1,.5)*ss(up,-.3,.5)); base=base*(1+.22*d)[:,None]; return np.clip(base,.01,1),Nn,cav
+    t=ss(up+.25*a,.15,.75); base=mix(np.tile(col('lilac'),(len(V),1)),col('cream'),t); base=mix(base,col('rose'),.75*ss(b+.15*c,.12,.34)*(1-.6*t)); base=mix(base,col('ochre'),.65*ss(a-.3*b+.1*d,.18,.38)*t); base=mix(base,col('sage'),.6*ss(c+.2*d,.2,.42)); base=mix(base,col('slate'),.75*ss(-up,.1,.7)); lee=ss(-up,-.25,.35); base=mix(base,col('crust'),.7*lee*ss(b-.2*a+.1*d,.02,.26)); base=mix(base,col('sponge'),.75*lee*ss(a+.35*c-.2*b,.24,.4)); base=mix(base,col('deep'),.7*ss(cav,.12,.6)); base=mix(base,col('white'),.55*ss(-cav,.1,.5)*ss(up,-.3,.5)); base=base*(1+.22*d)[:,None]; return np.clip(base,.01,1),Nn,cav
 def _noise(P,seed):
     from numba import njit,prange; global _nz
     if '_nz' not in globals():

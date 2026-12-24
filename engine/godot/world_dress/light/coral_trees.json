@@ -4,7 +4,8 @@
   "base": 1.0,
   "waves": 0.2,
   "wave_m": 3.5,
-  "haze": 0.15
+  "haze": 0.15,
+  "turn": 339
  },
  "water": {
   "cdom": 0.05,

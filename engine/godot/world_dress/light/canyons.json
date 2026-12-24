@@ -1,7 +1,7 @@
 {
  "what": "The Canyons, 20 m down between high walls: the afternoon sun stands over the canyon's far end and comes straight down it, sunlit ledges, lilac shade under them, deep blue between.",
  "sun": {
-  "base": 1.6,
+  "base": 2.6,
   "waves": 0.2,
   "wave_m": 3.5,
   "haze": 0.15,
@@ -10,20 +10,20 @@
  "water": {
   "cdom": 0.04,
   "silt": 0.45,
-  "clear": 9,
+  "clear": 14,
   "eye": 0.95,
-  "glow": 3,
+  "glow": 4.4,
   "red": 0.85,
   "ev": 0.85,
   "ev_top": -1.8,
   "warmth": 0.0,
   "bounce": 0.0,
   "whole_sky": 1.0,
-  "fill": 5,
+  "fill": 9,
   "film": 1.0,
   "film_ev": 2.3,
   "film_strength": 0.95,
-  "film_blue": 1.0,
+  "film_blue": 0.83,
   "sand": 1.1,
   "sand_slope": 1.0,
   "net": 0.1,
@@ -36,6 +36,8 @@
   "neutral": 20,
   "night_desat": 0.0,
   "night_glow": 80.0,
-  "shade_white": 0.85
+  "shade_white": 0.85,
+  "own": 1.0,
+  "shade_lift": 0.5
  }
 }

@@ -1,4 +1,5 @@
 # Coral trees (sandbox S4, 23 Dec 2026)
+This is the open world's Coral Trees since 24 Dec 2026: Gary agreed that it takes the place of the old pink trees. To go back: `sandboxes/grey_trees`.
 The forest of giant coral trees as a finished place, first of the open world's places after the Coral Garden (Gary, 23 Dec: a few places first, polished). The ground, wall, low cave and stump are the grey
 level's (`sandboxes/grey_trees`, the record's base); new are 85 trees in the game's own coral skin, real sand and rock, and a light of its own.
 

@@ -78,13 +78,19 @@ func _paint() -> ShaderMaterial:
 	return o
 
 func _fish(q: Dictionary) -> void:
+	if String(q.file).ends_with(".raw"):      # a stand-in form with its own paint, nose to +x, up +y, as tools/blockout/coral_trees_bake.gd reads it
+		var form := _raw(q.file); var own_ := _paint()
+		for f: Array in q.at:
+			var one := MeshInstance3D.new(); one.mesh = form; one.material_override = own_; g.add_child(one); SeaFloorMap.mark_mover(one)
+			one.global_transform = Transform3D(stand(d([f[3], f[4], f[5]]), Vector3.UP).scaled_local(Vector3.ONE * float(f[6])), p([f[0], f[1], f[2]])) * Transform3D(Basis(Vector3.UP, PI * 0.5), Vector3.ZERO)
+		return
 	var sc: Node = (load(q.file) as PackedScene).instantiate(); var size0 := 0.0; var L: Array = q.at
 	for s in sc.find_children("*", "MeshInstance3D", true, false): size0 = maxf(size0, s.mesh.get_aabb().size[s.mesh.get_aabb().get_longest_axis_index()])
 	for s in sc.find_children("*", "MeshInstance3D", true, false):
 		var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.mesh = s.mesh.duplicate(); mm.instance_count = L.size()
 		for k in s.mesh.get_surface_count():
 			var own: Material = s.mesh.surface_get_material(k)
-			if q.has("tint") and own is BaseMaterial3D: own = own.duplicate(); own.albedo_texture = _plain(Color(q.tint[0], q.tint[1], q.tint[2]))
+			if q.has("tint") and own is BaseMaterial3D: own = own.duplicate(); own.albedo_texture = _plain(Color(q.tint[0], q.tint[1], q.tint[2])); own.metallic = 0.0; own.metallic_texture = null; own.roughness = 0.6
 			mm.mesh.surface_set_material(k, load("res://fish/creature_school_mesh.gd").creature_material(own))
 		var turn := Basis(Vector3.UP, PI * 0.5)      # the maker's fish swim to +x
 		for i in L.size(): var f: Array = L[i]; mm.set_instance_transform(i, Transform3D(stand(d([f[3], f[4], f[5]]), Vector3.UP).scaled_local(Vector3.ONE * float(f[6]) / size0), p([f[0], f[1], f[2]])) * Transform3D(turn, Vector3.ZERO) * s.transform)

@@ -23,13 +23,13 @@ def thinned(name, pack, raw, skin_down):      # near to far: fewer triangles, th
     return name, files, float(np.ptp(V[:, [0, 2]], axis=0).max())
 
 EYE = (102., 15.2, -17.7)
-def rows(pack, to_level, light):      # one line of the level's "life" for each
-    out = []; box = {}; turn = lambda d: np.c_[d[:, 1], -d[:, 0], d[:, 2]]
+def rows(pack, to_level, light, eye=EYE):      # one line of the level's "life" for each
+    out = []; box = {}; turn = lambda d: to_level(d) - to_level(np.zeros((1, 3)))
     for p in json.load(open(os.path.join(pack, "scene.json")))["pieces"]:
         if p["group"] != "life": continue
         M = np.array(p["places"], float).reshape(-1, 3, 4); s = np.linalg.norm(M[:, :, 0], axis=1); at = to_level(M[:, :, 3]); up, x = turn(M[:, :, 2] / s[:, None]), turn(M[:, :, 0] / s[:, None]); li = light(at + up * .15)
         for i in range(len(s)):
-            near = p["piece"].startswith("tiers") and (s[i] > 2.6 or np.linalg.norm(at[i] - EYE) < 9)      # stacks of plates right before the camera: the locked picture has branching rose corals there
+            near = eye is not None and p["piece"].startswith("tiers") and (s[i] > 2.6 or np.linalg.norm(at[i] - np.array(eye)) < 9)      # stacks of plates right before the camera: the locked picture has branching rose corals there
             big = p["piece"] in BIG and s[i] > 1.6; n = "pic_staghorn_rose_0" if near else "pic_" + p["piece"] + ("_big" if big else ""); r = lambda a, k=2: [round(float(q), k) for q in a]; out.append([n, r(at[i]), r(up[i]), round(float(min(s[i], 1.3) if near else s[i] / (BIG_K if big else 1)), 3), 0, round(float(li[i]), 2), r(x[i])])
     return out
 
