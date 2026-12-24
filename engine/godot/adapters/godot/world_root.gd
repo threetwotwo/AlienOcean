@@ -178,11 +178,11 @@ const AGX_CON := 1.25
 ## own colour must hold, the coral trees at 20 m, says its depth here; the water between things and the far blue stay as they are
 const LEVEL_WATER := {"depth": "", "neutral": "AO_NEUTRAL_Z", "cdom": "AO_CDOM", "contrast": "AO_FILM_CON", "strength": "AO_FILM_SAT", "warmth": "AO_SUNNY_WARM", "bounce": "AO_BOUNCE_WARM", "eye": "AO_FLOOR_EYE", "glow": "AO_SUNNY_GLOW", "whole_sky": "AO_SKY_HUE_IRR", "shade_white": "AO_SHADE_WHITE", "shade_lift": "AO_SHADE_LIFT", "fill": "AO_SKY_FILL", "film": "AO_LOOK_FILM", "film_ev": "AO_LOOK_FILM_EV", "film_strength": "AO_LOOK_FILM_SAT", "film_contrast": "AO_LOOK_FILM_CON", "film_blue": "AO_LOOK_FILM_BLUE", "clear": "AO_CLEAR_M",
 	"silt": "AO_SCAT", "red": "AO_VIEW_RED", "ev": "", "ev_top": "", "net": "AO_CAUS_GAIN", "net_to": "", "sand": "AO_SAND_K", "sand_slope": "AO_SAND_SLOPE",
-	"motes": "", "motes_far": "AO_SNOW_FAR", "veil": "AO_VEIL", "wind": "", "fetch": "", "slick": "", "ripple": "AO_RIPPLE", "night_desat": "AO_NIGHT_DESAT", "night_glow": "", "glow_beams": "", "slope": "", "own": "AO_REEF_AO_OWN"}
+	"motes": "", "motes_far": "AO_SNOW_FAR", "veil": "AO_VEIL", "wind": "", "fetch": "", "slick": "", "ripple": "AO_RIPPLE", "night_desat": "AO_NIGHT_DESAT", "night_glow": "", "glow_beams": "", "slope": "", "own": "AO_REEF_AO_OWN", "lee": ""}
 ## "ripple" the slope of the ripples too fine to be drawn (rms; a slick .05 to .08, a breeze .1 and more; 0 = none, only the drawn waves a pixel can't show): they make the mirror overhead soft. Below 0 = the old mirror, read point by point (tests)
 static var RIPPLE := _envf("AO_RIPPLE", 0.02)
 ## A level's own sea, among the same settings: "wind" m/s, "fetch" km of open water it has blown over (more = longer, larger waves), "slick" the finest ripples a
-## calm surface still carries, rad/m (less = smoother). The drawn surface, the light through it and the currents under it all take it. Left out = the lagoon's
+## calm surface still carries, rad/m (less = smoother). The drawn surface, the light through it and the currents under it all take it. Left out = the lagoon's. "lee" = the share of all that motion that reaches this place (a bowl behind the reef: .35), felt by her and what swims; the surface stays as drawn
 const LEVEL_SEA := {"wind": "U10", "fetch": "fetch_km", "slick": "calm_k"}
 var _lw_sea := 0            # the sea this world runs on now
 static var level_water := {}
@@ -225,8 +225,11 @@ func _take_level_water() -> void:
 	if caustics: caustics._push()
 	_set_motes()
 	var sea := sea_params(); if _lw_sea == 0: _lw_sea = SeaSpectrum.LAGOON.hash()
+	var bed: float = floor_y if level_water.has("depth") else 0.0; var deeper := bed != water.bed_y; water.bed_y = bed; water.flow.lee = of_level("lee", 1.0)
+	if sea.hash() != _lw_sea or deeper:      # the water moves as deep as the place is: the lagoon's 2.4 m under a garden 9 m down made a surge of 1 m/s at its bed, and carried her off (24 Dec 2026)
+		water.flow.configure(sea.merged({"depth": water.level - bed}, true))
 	if sea.hash() != _lw_sea:
-		_lw_sea = sea.hash(); water.flow.configure(sea)
+		_lw_sea = sea.hash()
 		if is_instance_valid(_surface): _surface.fft.set_params(sea)
 	SeaMirrorEffect.soft = of_level("ripple", RIPPLE) >= 0.0; ShaderNumbers.put("water_ripple", of_level("ripple", RIPPLE))
 	for k: String in ["sand", "sand_slope"]:

@@ -1,0 +1,124 @@
+## Scene place 0.1.0 (thread "Make the calm garden playable", 24 Dec 2026): a key picture's own arrangement as a place to swim in.
+## The key frame stage (tools/keyframe_stage.gd) stands a picture up as thousands of single things for one camera. This builds the same list for play:
+## corals and shells in one ReefCell (batches, each at the level its distance asks for, light shadows, solid), stones in the reef rocks' baked skin and solid,
+## soft corals and anemones alive (SoftLife), and the ground as the picture has it.
+## File ("scene-place/1", written by a tool from the picture's scene, e.g. tools/blockout/calm_garden_level.py). Record frame: x right/east, y away/north, z over the sea.
+##   stones [{piece, at}]   reef [{file, start: metres where each level begins at scale 1 for the picture's own lens (here only how many levels there are: see FINE), solid, to: metres where the last one ends (0 = the water's end), at: [...]}]
+##   soft [{kind, dye, at: [...]}]   sand = what this ground asks of the sand (LayeredFloor.ground_of)        at = 3 x 4, row major
+class_name ScenePlace
+extends Node3D
+
+const MAT := "res://world_dress/scene_place_coral.tres"
+const LAYOUT := "res://world_dress/lagoon_v8.json"
+const PIECES := "res://assets/world/lagoon_keyframe"
+const AXES := Basis(Vector3(1, 0, 0), Vector3(0, 0, -1), Vector3(0, 1, 0))      # z up -> y up
+const CHUNK := 8.0          # m: solids go in by squares this wide (ReefCell.fill)
+const LENS := 0.7536        # tan of half the height of the game's own view (74 degrees): the levels' distances are worked out for it and follow a zoom (ReefCell.lens)
+const FINE := 1.4           # a coral shows its next level where it is FINE x sqrt(that level's triangles) pixels wide on a picture 540 high. The picture's own distances were made for a lens half as wide:
+                            # used here they drew 4.4 M triangles of coral from the middle of the calm garden, this 2.2 M; at 2.0 the bushes showed their facets (24 Dec 2026)
+const SMALL := 0.12         # m: what stands lower than this is no obstacle
+
+var cell: ReefCell; var soft: SoftLife; var game: Node = null
+var stats := {"stones": 0, "corals": 0, "kinds": 0, "soft": 0, "solids": 0, "ms": 0}
+var lift := 0.0
+
+static func _xf(m: Array, up: float) -> Transform3D:
+	var b := Basis(Vector3(m[0], m[4], m[8]), Vector3(m[1], m[5], m[9]), Vector3(m[2], m[6], m[10]))
+	return Transform3D(AXES * b * AXES.inverse(), Vector3(m[3], float(m[11]) + up, -float(m[7])))
+
+func setup(path: String, ground: Array, surface_y: float) -> void:
+	name = "ScenePlace"; lift = surface_y; var t0 := Time.get_ticks_msec()
+	var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
+	_ground(ground, d.get("sand", {})); _stones(d.stones); var own := GlbLoader.lods; GlbLoader.lods = false; _reef(d.reef); GlbLoader.lods = own      # (corals bring their own far levels)
+	soft = SoftLife.new(); soft.name = "Soft"; add_child(soft); var n := 0
+	for s in d.soft:
+		for m in s.at: soft.add(s.kind, _xf(m, lift), fposmod(n * 0.618, 1.0) - 0.5, Color(String(s.dye)) if s.dye != "" else Color(0, 0, 0, 0)); n += 1
+	stats.soft = n; stats.ms = Time.get_ticks_msec() - t0; print("SCENE PLACE ", stats)
+
+## [mesh, its place in the file] of what is drawn, and the bodies' blocks (points in the file's frame).
+static func _read(file: String, tangents := false) -> Dictionary:
+	var out := {"drawn": [], "blocks": []}; var sc := GlbLoader.load_scene(file, tangents)
+	if sc == null: push_error("ScenePlace: no file %s: run tools/fetch_assets.py" % file); return out
+	for mi: MeshInstance3D in sc.find_children("*", "MeshInstance3D", true, false):
+		var x := mi.transform; var q := mi.get_parent()
+		while q != null and q is Node3D and q != sc: x = q.transform * x; q = q.get_parent()
+		if "_COL" in String(mi.name) or String(mi.name).ends_with("_TRI"): out.blocks.append(x * mi.mesh.get_faces())
+		else: out.drawn.append([mi.mesh, x])
+	sc.free(); return out
+
+func _ground(files: Array, stamp: Dictionary) -> void:
+	var plain := WorldTextures.make_material("res://assets/world/worldtex"); var i := 0
+	for f in files:      # the first is the picture's own sand, with its ripples built in; the others wear the drawn ones
+		var own := stamp.duplicate(); if i > 0: own["own_ripples"] = 0.0
+		for q in _read(f).drawn:
+			var mi := MeshInstance3D.new(); mi.mesh = q[0]; mi.transform = q[1]; mi.position.y += lift; mi.material_override = LayeredFloor.ground_of(own, plain) if not stamp.is_empty() else plain
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; mi.name = "Sand%d" % i; add_child(mi); _solid(mi, q[0].create_trimesh_shape())
+		i += 1
+
+func _solid(mi: MeshInstance3D, sh: Shape3D) -> void:
+	var b := StaticBody3D.new(); b.name = String(mi.name) + "_solid"; b.collision_layer = 1; var cs := CollisionShape3D.new(); cs.shape = sh; b.add_child(cs)
+	mi.set_meta("substrate", "soft"); b.set_meta("substrate", "soft"); mi.add_child(b); stats.solids += 1      # some plants of the picture stand in the stones' sand pockets
+
+func _stones(list: Array) -> void:
+	var rocks := DressCell.new(); rocks.setup(LAYOUT, PIECES); var seen := {}      # asked only for a rock's skin and files
+	for s in list:
+		if not seen.has(s.piece): seen[s.piece] = _read(rocks._bake_dir(s.piece).path_join(s.piece + ".glb"), true).drawn
+		for q in seen[s.piece]:
+			var mi := MeshInstance3D.new(); mi.mesh = q[0]; mi.transform = _xf(s.at, lift) * q[1]; mi.material_override = rocks._baked_material(s.piece); mi.name = String(s.piece); add_child(mi)
+			ShadowCopy.give(mi, ShadowCopy.make(mi.mesh, mi.transform.basis.x.length())); _solid(mi, mi.mesh.create_trimesh_shape()); stats.stones += 1
+	rocks.free()
+
+func _reef(list: Array) -> void:
+	cell = ReefCell.new(); cell.name = "Reef"; cell.lens = LENS; ReefCell.wear(MAT); tree_exiting.connect(ReefCell.wear.bind(ReefCell.LIB)); var rows := {}; var hard := {}; var shapes: Array[Shape3D] = []; var no := 0
+	for r: Dictionary in list:
+		var levels := []; var file := "res://" + String(r.file); var blocks := []
+		for l in (r.start as Array).size():
+			var got := _read(file if l == 0 else file.trim_suffix(".glb") + "_l%d.glb" % l)
+			if got.drawn.is_empty(): break
+			levels.append(got.drawn[0]); if l == 0: blocks = got.blocks
+		if levels.is_empty(): continue
+		var box: AABB = levels[0][1] * levels[0][0].get_aabb(); var r1 := 0.0      # its reach from the foot, at scale 1
+		for k in 8: r1 = maxf(r1, box.get_endpoint(k).length())
+		var first := no; var ids := PackedInt32Array()
+		for m in r.at: var t := _xf(m, lift); cell.seat.append(t.origin); cell.radius.append(r1 * t.basis.x.length()); ids.append(no); no += 1
+		var start := PackedFloat32Array([0.0]); var wide: float = (levels[0][0] as Mesh).get_aabb().get_longest_axis_size() * levels[0][1].basis.x.length()
+		for l in range(1, levels.size()): start.append(maxf(start[-1] + 0.01, wide * ReefCell.SHADE_REF_H * 0.5 / LENS / (FINE * sqrt((levels[l][0] as Mesh).get_faces().size() / 3.0))))
+		var ladder := {}; for l in levels.size(): levels[l][0].resource_name = file.get_file(); ladder[l] = levels[l][0]
+		for l in levels.size():
+			var src := PackedFloat32Array()
+			for k in ids:
+				var t: Transform3D = _xf(r.at[k - first], lift) * levels[l][1]; var b := t.basis; var o := t.origin
+				src.append_array([b.x.x, b.y.x, b.z.x, o.x, b.x.y, b.y.y, b.z.y, o.y, b.x.z, b.y.z, b.z.z, o.z, cell.radius[k], 0.0, 0.0, 0.0])
+			var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_custom_data = true; mm.mesh = levels[l][0]; var last := l == levels.size() - 1
+			var to: float = float(r.to) if float(r.to) > 0.0 else 1e4
+			cell.draw_mm.append(mm); cell.draw_ids.append(ids); cell.draw_src.append(src); cell.draw_tier.append(l); cell.draw_tsq.append(Vector2(1e6, 0.0 if last else 1e6)); cell.ladder.append(ladder)      # (the picture's own distances hold: no floor on top)
+			cell.draw_win.append(Vector3(start[l] / r1, to / r1 if last else start[l + 1] / r1, 1.0 if last else 0.0))
+		stats.corals += ids.size(); stats.kinds += 1
+		if not r.solid: continue
+		if blocks.is_empty(): blocks = [levels[-1][1] * (levels[-1][0] as Mesh).get_faces()]      # no blocks of its own: the hull of its coarsest form
+		var at := []
+		for f: PackedVector3Array in blocks: var c := ConvexPolygonShape3D.new(); c.points = _hull(f); at.append(shapes.size()); shapes.append(c)
+		for m in r.at:
+			var t := _xf(m, lift); if box.size.y * t.basis.x.length() < SMALL: continue
+			var key := Vector2i(floori(t.origin.x / CHUNK), floori(t.origin.z / CHUNK)); if not hard.has(key): hard[key] = PackedFloat32Array()
+			for s: int in at: var b := t.basis; hard[key].append_array([b.x.x, b.x.y, b.x.z, b.y.x, b.y.y, b.y.z, b.z.x, b.z.y, b.z.z, t.origin.x, t.origin.y, t.origin.z, s]); stats.solids += 1
+	cell.shapes = shapes
+	for key: Vector2i in hard: cell.hard_xf.append_array(hard[key]); cell.fill_chunks.append_array([(key.x + 0.5) * CHUNK, (key.y + 0.5) * CHUNK, cell.hard_xf.size() / 13, 0])
+	add_child(cell); cell.make_draws(-1.0); cell.fill(-1.0)      # all of it while the level loads: in play it comes in a few a frame
+
+## The corners of a block's hull, each once.
+static func _hull(f: PackedVector3Array) -> PackedVector3Array:
+	var seen := {}; for v in f: seen[Vector3i((v * 1e4).round())] = v
+	return PackedVector3Array(seen.values())
+
+func plug_ready(services) -> void: game = services.get("game") if services is Dictionary else null
+func plug_tick(dt: float, _services) -> void:
+	if game == null:
+		var n := get_parent()
+		while n != null and n.get("girl") == null: n = n.get_parent()
+		game = n
+		if game == null or game.girl == null: game = null; return
+		soft.touch_fn = func() -> Array: return game.girl.parts()
+		soft.time_fn = func() -> float: return game.clock.t - (1.0 - Engine.get_physics_interpolation_fraction()) / Engine.physics_ticks_per_second
+	if soft.movers == null and game.grass != null: soft.movers = game.grass.movers
+	soft.tick(dt)

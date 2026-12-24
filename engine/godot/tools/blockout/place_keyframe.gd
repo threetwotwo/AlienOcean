@@ -50,7 +50,7 @@ func _light(t: Dictionary) -> void:
 	if she != null: var q: Dictionary = S.girl.duplicate(); q.merge(t.get("girl", {}), true); _stand_girl(q)      # a try may turn or move her: {"girl": {"at", "up", "face"}}
 	var own: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://world_dress/light/%s.json" % m.g.kit_level.light)) if m.g.kit_level.has("light") else {}
 	var both := {}
-	for k: String in ["sun", "water"]: both[k] = own.get(k, {}).duplicate(); both[k].merge(t.get(k, {}), true)
+	for k: String in ["sun", "water"]: both[k] = own.get(k, {}).duplicate(); both[k].merge(m.g.kit_level.get(k, {}), true); both[k].merge(t.get(k, {}), true)      # the light's file, over it the level's own, over it the try's
 	WorldRoot.set_light(both, Transform3D(), m)
 	if t.has("hour"): g.clock.hours = float(t.hour) + (g.clock.hours - fposmod(g.clock.hours, 24.0)); g.world_root.hours = g.clock.hours
 	g.world_root.apply(-1.0)      # the sun, the shade and the place's grid all follow at once: without it the next try kept part of the last one's light

@@ -17,6 +17,8 @@
 ##   hours_per_second   how fast the day runs here (0 = it stands still)
 ##   items    [{species, label, what, at: [x, y, z]}]          things to take without harm that lie there from the start
 ##   forest   the giant coral trees (adapters/godot/coral_forest.gd)
+##   place    a file with a key picture's own stones, corals and soft life (adapters/godot/scene_place.gd); ground "drawn": [meshes that are this ground], "even": its water is lit as one depth (water.depth), as the picture was
+##   doors    [{at: [x, y, z], r: m, to: a scene}]: swim there and the next place opens (adapters/godot/place_door.gd)
 ##   ledges   {dir, parts}: layered rock walls, baked by tools/blockout/canyons_level.py + coral_trees_bake.gd
 ##   light    a ready light the level wears (world_dress/light/<name>.json; its own "sun" and "water" win): WorldRoot.set_light
 ##   skins    {"ground": "sand", <a shape's file>: "rock" | "tree"}: that piece in the game's own material instead of plain grey
@@ -28,6 +30,8 @@ const Kit := preload("res://blockout/blockout_kit.gd")
 const Colony := preload("res://blockout/blockout_colony.gd")
 const Visitor := preload("res://blockout/blockout_visitor.gd")
 const Flake := preload("res://blockout/blockout_flake.gd")
+const ScenePlaceS := preload("res://adapters/godot/scene_place.gd")
+const PlaceDoorS := preload("res://adapters/godot/place_door.gd")
 const FarLifeS := preload("res://adapters/godot/far_life.gd")
 
 static func load_record(path: String) -> Dictionary:
@@ -57,10 +61,11 @@ static func build(parent: Node3D, rec: Dictionary, surface_y: float) -> Dictiona
 			var cm := raw.decode_s16((j * nx + i) * 2)
 			h[(ny - 1 - j) * nx + i] = NAN if cm == -32768 else cm * 0.01 + surface_y        # -32768 = a hole: no ground there (a cave's mouth)
 	var fp := {"nx": nx, "nz": ny, "cell": float(g.cell), "x0": float(g.x0), "z0": -(float(g.y0) + (ny - 1) * float(g.cell)), "h": h}
+	fp.even = bool(g.get("even", false))
 	if g.has("trail"): fp.trail = g.trail.map(func(q): return [q[0], -q[1], q[2]])
 	var skins: Dictionary = rec.get("skins", {})
 	if skins.has("ground"): fp.skin = skins.ground
-	Kit.build(parent, "heightfield", fp)
+	if not g.has("drawn"): Kit.build(parent, "heightfield", fp)      # "drawn": meshes that are this ground, drawn and solid by the place
 	var height := func(x: float, z: float) -> float: return Kit.field_height(fp, x, z)
 	for s in rec.get("shapes", []):
 		var at: Array = s[2]
@@ -71,8 +76,11 @@ static func build(parent: Node3D, rec: Dictionary, surface_y: float) -> Dictiona
 		if sp.has("file"): sp = sp.duplicate(); sp.skin = skins.get(sp.file, ""); sp.file = String(rec.get("_dir", "res://")).path_join(sp.file)
 		Kit.build(n, s[0], sp)
 	var out := {"plugs": [], "schools": [], "ground": fp, "height": height}
+	if rec.has("place"):
+		var n := ScenePlaceS.new(); parent.add_child(n); n.setup(String(rec.get("_dir", "res://")).path_join(rec.place), g.get("drawn", []), surface_y); out.plugs.append(n); out.place = n
 	if rec.has("ledges"): _ledges(parent, rec.ledges, surface_y)
 	if rec.has("forest"): var w := CoralForest.new(); w.glow_k = float(rec.get("forest_glow", 1.0)); w.setup(rec.forest, surface_y); parent.add_child(w); out.forest = w
+	for d in rec.get("doors", []): var n := PlaceDoorS.new(); n.setup(d, surface_y); parent.add_child(n); out.plugs.append(n)
 	if rec.has("light") or rec.has("water") or rec.has("sun"):
 		WorldRoot.set_light(rec, Transform3D(), parent); parent.tree_exiting.connect(func() -> void: WorldRoot.drop_level_water(parent))
 	var young = null
@@ -131,7 +139,8 @@ static func build(parent: Node3D, rec: Dictionary, surface_y: float) -> Dictiona
 	if rec.has("lamps"):
 		var n = load("res://blockout/blockout_lamps.gd").new(); n.setup(rec.lamps, surface_y); parent.add_child(n); out.plugs.append(n)
 	if rec.has("far_life"):                      # groups of fish that are always somewhere in the distance (adapters/godot/far_life.gd)
-		var n := FarLifeS.new(); n.setup(rec.far_life, surface_y, height); parent.add_child(n); out.plugs.append(n)
+		var fl: Array = JSON.parse_string(FileAccess.get_file_as_string(rec.far_life)).far_life if rec.far_life is String else rec.far_life
+		var n := FarLifeS.new(); n.setup(fl, surface_y, height); parent.add_child(n); out.plugs.append(n)
 	for q in rec.get("schools", []):
 		var c: Dictionary = q.duplicate(); c.erase("at"); c.home = world(q.at, surface_y); out.schools.append(c)
 	out.spawn = world(rec.spawn.at, surface_y); out.yaw = yaw_of(float(rec.spawn.yaw))

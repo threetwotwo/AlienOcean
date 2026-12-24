@@ -1,0 +1,18 @@
+# The calm garden, ready to play: pass numbers (24 Dec 2026, written before the first test)
+Question (Gary's Ok, 24 Dec): is the calm garden a place you want to be in: swim in, meet the snapper, watch one animal story, leave by a path to the next place?
+Only Gary can judge that. These numbers find what would be in the way. * = our own guess.
+
+| # | Number | Why |
+|---|---|---|
+| G1 | a slow and a rushed visitor both swim from the start to the garden and out to the door without help | nothing stands in the way |
+| G2 | never stuck over 2 s; nothing before the camera over 0.5 s at a time | easy to swim |
+| G3 | start to the first coral 30 to 90 s*; the garden to the door 40 to 120 s*, with one stretch of 10 s or more* where no coral and no fish is within 8 m | empty water before and after: rest |
+| G4 | the slow visitor sees the snapper come to within 1.5 m of her, and all four clownfish; both can be filmed | meet the snapper, watch one story |
+| G5 | the rushed visitor frightens the snapper (it keeps away or leaves), and gets a second chance on coming back | the meeting is about how she moves |
+| G6 | the whole stay of the slow visitor takes 3 to 6 minutes* | one short calm visit |
+| G7 | she can't pass through stones or corals over 25 cm; soft corals give way | a real place |
+| G8 | every piece of the garden lead's scene stands at its place (5 taken out for the clownfish) | the picture is the lead's, not ours |
+| G9 | the key view under 6 million triangles in all passes | the lead's mark |
+| G10 | the place's own work under 0.6 ms a tick (cloud machine, quiet) | |
+| G11 | on Gary's M1 Pro: Performance 16.7 ms, Quality 25 ms on average | his pick, 24 Dec |
+| KEY | the key frame shot in the level: a judge who does not know which is which finds no clear loser beside the approved picture; then Gary | his rule: a place is finished only then |
