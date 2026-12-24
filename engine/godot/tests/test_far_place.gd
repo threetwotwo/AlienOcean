@@ -43,8 +43,8 @@ func _run() -> void:
 				var g = far.groups[i]; if not g.node.visible: continue
 				var c := 0
 				for j in range(0, g.n, 3):
-					var to: Vector3 = far.place(g, j)[0]; var dist := to.distance_to(p); close = minf(close, dist)
-					if dist < minf(see, g.bl * 771.0 / 5.0) and cam.is_position_in_frustum(to) and not hidden(p, to): c += 3
+					var at: Array = far.place(g, j); var to: Vector3 = at[0]; var dist := to.distance_to(p); close = minf(close, dist); var wide: float = 771.0 * g.bl * sin((to - p).angle_to(at[1])) / dist      # pixels of its side: end on it is a dot
+					if dist < see and wide > 8.0 and cam.is_position_in_frustum(to) and not hidden(p, to): c += 3
 				if c > got.get(i, [0])[0]: got[i] = [c, snappedf(g.mid.distance_to(p), 1.0)]
 		for i in got: best[i] = maxi(best[i], got[i][0])
 		print("  way %s: %s" % [_arg("--way").split(";")[k], got.keys().map(func(i): return "group %d: %d fish at %d m" % [i, got[i][0], got[i][1]])])
