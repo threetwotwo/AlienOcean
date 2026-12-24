@@ -4,6 +4,10 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Plate corals with ribs (25 Dec, hero corals thread)
+- What you will see in the calm garden: the plates are thin folded sheets that open out of their foot like a trumpet, with ribs that fork toward an uneven, pale rim. Before, each was a smooth thick disc on a post ("cut sheets", two critics beside the film stills).
+- `tools/reef/kit/hero_plate.py` 0.3.0: nine plates v225 (violet, mint, pink), same footprint and up to 9 % lower than v218 and v220, which they replace in the garden. 24,000 triangles near, as before.
+- `hero_far.py` `under`: a plate's coarse levels lie under its fine skin. The coarse one throws the near one's shadow, and where it stood above the ribs it drew black dots.
 ## Small living bodies on the corals, and a soft rim of light (25 Dec, hero corals thread)
 - What you will see in the calm garden (Gary 24 Dec: "the scene/assets look unfinished. Compared to a movie still"): swim close to a branching coral and its arms are covered in small polyps, pale at the tip and deep at the foot, where there was one smooth skin with pits. Every coral but the sea fans has a soft pale outline. Up close tubes and domes are clean again, big brain corals keep their ridges, and a pink in the shade goes deeper instead of brown.
 - `world_dress/polyp_field.gd`: one field round the eye, every polyp 1 to 1.5 cm on any size of coral, sown on the arms of bushes, thickets and staghorns within 2.8 m (at most 30,000 of 12 triangles), found on a worker. `AO_POLYPS=0` = off.
