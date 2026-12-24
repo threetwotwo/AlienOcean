@@ -167,14 +167,14 @@ const AGX_CON := 1.25
 ## and beyond (1 = as they were set; far: 0 = none), "net" and "net_to" the ripples' light net on
 ## the ground: its strength (0 = as it falls) and how many metres from the eye it is seen, "film", "film_ev", "film_strength", "film_contrast" and "film_blue" see LOOK_FILM,
 ## "veil" the share of every point's light that spreads softly round it (0 = none, 0.1 = a gentle glow; look/agx_post.glsl),
-## "whole_sky" the colour of the light in shade: 1 = the whole sky's over the sea (true), 0 = the deep blue straight up, "fill" the share of the sky's light that enters the water (1 = true)
+## "whole_sky" the colour of the light in shade: 1 = the whole sky's over the sea (true), 0 = the deep blue straight up, "shade_white" how far the eye takes that blue back out of it (0 = none; 1 = shade shows a thing's own paint, as the locked pictures have it), "fill" the share of the sky's light that enters the water (1 = true)
 ## "own" the light that falls from one branch, fold or finger of a thing to the next before it comes out, in the thing's own colour (1 = true, 0 = left out: hollows read too dark and too
 ## grey; look/reef_light.gdshaderinc ao_own)
 ## "night_desat" the share of colour the eye loses in the full dark (0.5 = half; a place that glows by night keeps more)
 ## "night_glow" x the light the open water itself sends the eye in the full dark (1 = true; more = a deep blue night behind things, not black)
 ## "neutral" how many metres down the eye still gives the light its red back (left out = neutral_for: the level's own sand down to 12 m, 3 m in the open sea). A deep place whose
 ## own colour must hold, the coral trees at 20 m, says its depth here; the water between things and the far blue stay as they are
-const LEVEL_WATER := {"depth": "", "neutral": "AO_NEUTRAL_Z", "cdom": "AO_CDOM", "contrast": "AO_FILM_CON", "strength": "AO_FILM_SAT", "warmth": "AO_SUNNY_WARM", "bounce": "AO_BOUNCE_WARM", "eye": "AO_FLOOR_EYE", "glow": "AO_SUNNY_GLOW", "whole_sky": "AO_SKY_HUE_IRR", "fill": "AO_SKY_FILL", "film": "AO_LOOK_FILM", "film_ev": "AO_LOOK_FILM_EV", "film_strength": "AO_LOOK_FILM_SAT", "film_contrast": "AO_LOOK_FILM_CON", "film_blue": "AO_LOOK_FILM_BLUE", "clear": "AO_CLEAR_M",
+const LEVEL_WATER := {"depth": "", "neutral": "AO_NEUTRAL_Z", "cdom": "AO_CDOM", "contrast": "AO_FILM_CON", "strength": "AO_FILM_SAT", "warmth": "AO_SUNNY_WARM", "bounce": "AO_BOUNCE_WARM", "eye": "AO_FLOOR_EYE", "glow": "AO_SUNNY_GLOW", "whole_sky": "AO_SKY_HUE_IRR", "shade_white": "AO_SHADE_WHITE", "fill": "AO_SKY_FILL", "film": "AO_LOOK_FILM", "film_ev": "AO_LOOK_FILM_EV", "film_strength": "AO_LOOK_FILM_SAT", "film_contrast": "AO_LOOK_FILM_CON", "film_blue": "AO_LOOK_FILM_BLUE", "clear": "AO_CLEAR_M",
 	"silt": "AO_SCAT", "red": "AO_VIEW_RED", "ev": "", "ev_top": "", "net": "AO_CAUS_GAIN", "net_to": "", "sand": "AO_SAND_K", "sand_slope": "AO_SAND_SLOPE",
 	"motes": "", "motes_far": "AO_SNOW_FAR", "veil": "AO_VEIL", "wind": "", "fetch": "", "slick": "", "ripple": "AO_RIPPLE", "night_desat": "AO_NIGHT_DESAT", "night_glow": "", "own": "AO_REEF_AO_OWN"}
 ## "ripple" the slope of the ripples too fine to be drawn (rms; a slick .05 to .08, a breeze .1 and more; 0 = none): they make the mirror overhead soft
@@ -1353,7 +1353,7 @@ func sky_hue(overcast: float) -> Vector3:
 		dz = (dz / maxf(dz.dot(lum), 1e-12)).lerp(_dome_rgb / maxf(_dome_rgb.dot(lum), 1e-12), share)
 	var l := dz.dot(lum)
 	if l <= 1e-12: return Vector3.ONE
-	return (dz / l).lerp(Vector3.ONE, overcast)
+	return (dz / l).lerp(Vector3.ONE, maxf(overcast, of_level("shade_white", _envf("AO_SHADE_WHITE", 0.0))))
 static func dome(v: Vector3, s: Vector3) -> Vector3:
 	## mirror of sky.gdshader dome(): Godot's PhysicalSkyMaterial shape at its defaults (turbidity: sky_turbidity)
 	var za := clampf(s.y, -1.0, 1.0)

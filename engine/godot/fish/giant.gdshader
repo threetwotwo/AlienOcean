@@ -18,6 +18,7 @@ uniform float amp = 0.09;
 uniform float wave_k = 4.6;
 uniform vec2 env_u = vec2(0.4, 1.0);
 uniform float fin_u = 0.30;           // where a flipper is rooted: it rides the body there
+uniform float through = 0.0;            // light through a thin wing: the share of the sun on its other side that comes out here (the includer's cl_backlight must be 1)
 uniform float fin_amp = 0.055;        // the flipper tip's slow stroke, in body lengths, at half the tail's beat
 #include "res://look/creature_light.gdshaderinc"
 #include "res://look/screen_ao.gdshaderinc"
@@ -66,7 +67,7 @@ void fragment() {
 	ROUGHNESS = roughness;
 	SPECULAR = 0.0;
 	cl_mir = vec4(0.0);
-	cl_bl = 0.0;
+	cl_bl = through;
 	cl_fill = vec3(1.0);
 	cl_dalb = texture(albedo_tex, UV).rgb;
 	ALBEDO = vec3(0.0);     // the fill comes from the water model alone (cl_own_fill), never twice

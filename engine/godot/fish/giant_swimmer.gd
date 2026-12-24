@@ -12,6 +12,7 @@ const FILES := ["giant.glb", "giant_LOD1.glb", "giant_LOD2.glb"]
 const FIN_U := 0.30          # a flipper rides the body where it is rooted
 const FIN_AMP := 0.055       # and its tip strokes slowly, in body lengths, at half the tail's beat
 const FIN_SPAN := 0.30       # root to tip, body lengths
+const THROUGH := 0.34      # a manta's thin wings let light through: seen from below against the sun it is white, not black (the locked giant ray picture's own share)
 const LOD_M := {"humpback": [30.0, 75.0], "manta": [18.0, 45.0]}      # where each finer level hands over: metres at scale 1
 
 var skin: ShaderMaterial
@@ -29,6 +30,7 @@ func _ready() -> void:
 	var wing: bool = prof.mode == "flap"
 	var values := {"mode": int(wing), "len_m": prof.length, "half_span": float(prof.get("span", 6.0)) * 0.5, "amp": prof.amp, "wave_k": prof.k,
 		"env_u": Vector2(prof.env[0], prof.env[1]), "fin_u": FIN_U, "fin_amp": FIN_AMP, "cl_own_fill": 1.0, "cl_veil_bounce": 1.0, "cl_shadow": 0.6}
+	if wing: values["cl_backlight"] = 1.0; values["through"] = THROUGH
 	for k in values: skin.set_shader_parameter(k, values[k])
 	for i in FILES.size():
 		var scene: Node = (load(DIR % species + FILES[i]) as PackedScene).instantiate()

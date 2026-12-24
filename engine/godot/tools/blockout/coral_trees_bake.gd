@@ -5,7 +5,7 @@ extends SceneTree
 func _initialize() -> void:
 	var u := OS.get_cmdline_user_args(); var from := u[0]; var to := u[1]; DirAccess.make_dir_recursive_absolute(to)
 	for f in DirAccess.get_files_at(from):
-		if not f.ends_with(".raw"): continue
+		if not f.ends_with(".raw") or f.begins_with("coral_"): continue
 		var b := FileAccess.open(from.path_join(f), FileAccess.READ); var nv := b.get_32(); var ni := b.get_32(); var arr := []; arr.resize(Mesh.ARRAY_MAX)
 		arr[Mesh.ARRAY_VERTEX] = b.get_buffer(nv * 12).to_vector3_array(); arr[Mesh.ARRAY_NORMAL] = b.get_buffer(nv * 12).to_vector3_array(); arr[Mesh.ARRAY_COLOR] = b.get_buffer(nv * 16).to_color_array(); arr[Mesh.ARRAY_INDEX] = b.get_buffer(ni * 4).to_int32_array()
 		var name_ := f.get_basename()
@@ -27,10 +27,32 @@ func _life(to: String, level: String) -> void:
 	if not FileAccess.file_exists(LIB + "library.json"): print("no reef library here: life.res stays as it is"); return
 	var lib: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(LIB + "library.json")).meshes; var kit := {}
 	for q: Array in JSON.parse_string(FileAccess.get_file_as_string("res://sandboxes/%s/profile.json" % level)).forest.life:
-		if kit.has(q[0]): continue
+		if kit.has(q[0]) or not lib.has(q[0]): continue      # (a picture's own come below)
 		var e: Dictionary = lib[q[0]]; var one := {"D": float(e.D), "tilt": float(e.tilt), "from": [], "mesh": []}
 		for c in e.chain.size():
 			var f := "%smeshes/%s_l%d.res" % [LIB, q[0], c]
 			if ResourceLoader.exists(f): one["from"].append(float(e.chain[c].from_m)); one["mesh"].append((load(f) as Mesh).duplicate())
 		kit[q[0]] = one
+	_pictured(kit)
 	var r := Resource.new(); r.set_meta("kit", kit); r.set_meta("material", (load(LIB + "reef.tres") as Material).duplicate()); print("BAKED life ", kit.size(), " corals ", error_string(ResourceSaver.save(r, to, ResourceSaver.FLAG_COMPRESS)))
+
+## Corals that come from a picture's own scene (tools/blockout/canyons_level.py <pack>): picture_kit.json in the raw folder = name -> {D, end, from: [m], files: [near to far]}, a .glb of the game or a .raw
+func _pictured(kit: Dictionary) -> void:
+	var from := OS.get_cmdline_user_args()[0]; var f := from.path_join("picture_kit.json")
+	if not FileAccess.file_exists(f): return
+	var all: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(f))
+	for k: String in all:
+		var e: Dictionary = all[k]; var one := {"D": float(e.D), "tilt": 0.0, "end": float(e.end), "from": e.from, "mesh": []}
+		for g: String in e.files:
+			if g.ends_with(".raw"): one.mesh.append(_open(from.path_join(g))); continue
+			var sc: Node = (load("res://" + g) as PackedScene).instantiate(); var best: Mesh = null
+			for q in sc.find_children("*", "MeshInstance3D", true, false):
+				if q.mesh.surface_get_format(0) & Mesh.ARRAY_FORMAT_COLOR and (best == null or q.mesh.surface_get_array_len(0) > best.surface_get_array_len(0)): best = q.mesh
+			if best == null: push_error("no painted mesh in " + g)
+			best = best.duplicate(); best.surface_set_material(0, null); one.mesh.append(best); sc.free()
+		kit[k] = one
+
+func _open(f: String) -> ArrayMesh:
+	var b := FileAccess.open(f, FileAccess.READ); var nv := b.get_32(); var ni := b.get_32(); var a := []; a.resize(Mesh.ARRAY_MAX)
+	a[Mesh.ARRAY_VERTEX] = b.get_buffer(nv * 12).to_vector3_array(); a[Mesh.ARRAY_NORMAL] = b.get_buffer(nv * 12).to_vector3_array(); a[Mesh.ARRAY_COLOR] = b.get_buffer(nv * 16).to_color_array(); a[Mesh.ARRAY_INDEX] = b.get_buffer(ni * 4).to_int32_array()
+	var m := ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, Mesh.ARRAY_FLAG_COMPRESS_ATTRIBUTES); return m

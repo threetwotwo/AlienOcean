@@ -1,0 +1,97 @@
+## A place's key frame, shot in the game (Gary 24 Dec 2026: "Place will only be called finished when key frame is good, matching in quality of the blender key frames").
+## The level stands as she swims it; only the camera is the picture's, and the picture's guests are put where the Blender scene has them.
+## Run: xvfb-run -a godot --path . --rendering-driver vulkan --fixed-fps 30 --script res://tools/blockout/place_keyframe.gd -- --shot world_dress/keyframes/canyons.json --out DIR [--size W H] [--settle N]
+## The shot (metres, the picture's own frame: x right, y away, z up from its floor):
+##   level     the level's record                 origin, turn   where the picture's zero lies in the level (x east, y north, z up from the water) and the compass way it looks (90 = east)
+##   camera    {"at", "look", "wide": view angle across, degrees}
+##   giants    [{"species", "at", "face", "up", "span": tip to tip, "beat": where in its stroke, 0 to 1}]
+##   girl      {"file": her posed form (.raw: tools/blockout/coral_trees_bake.gd's kind), "at", "up", "face"}: a stand-in for pictures, not the player's body
+##   fish      [{"file": a fish, "tint": [r, g, b] or none, "at": [[x, y, z, the way its nose points x, y, z, length], ...]}]
+## --tries FILE: [{"name", "hour", "sun": {}, "water": {}, "ray": {shader value: number}}, ...]: the same picture again under other light, laid over the level's own, one file each after --again N frames (the bounced light needs about 50 to come to rest); no loading twice
+extends SceneTree
+
+var a := {"--shot": "", "--out": "/tmp/keyframe", "--settle": "40", "--tries": "", "--again": "50"}; var size_ := Vector2i(960, 540)
+var g: GameRoot; var m: KitPlay; var S: Dictionary; var n := 0; var F := Transform3D(); var tries := [{}]; var shot := 0; var rays: Array[GiantSwimmer] = []
+
+func _initialize() -> void:
+	var u := OS.get_cmdline_user_args()
+	for k in u.size():
+		if a.has(u[k]): a[u[k]] = u[k + 1]
+		if u[k] == "--size": size_ = Vector2i(int(u[k + 1]), int(u[k + 2]))
+	root.size = size_; DirAccess.make_dir_recursive_absolute(a["--out"])
+	S = JSON.parse_string(FileAccess.get_file_as_string(a["--shot"]))
+	if a["--tries"] != "": tries = JSON.parse_string(FileAccess.get_file_as_string(a["--tries"]))
+	m = KitPlay.new(); m.g = KitPlay.make_game(S.level); g = m.g; root.add_child.call_deferred(m)
+	var o: Array = S.origin; F = Transform3D(Basis(Vector3.UP, -deg_to_rad(float(S.turn))), Vector3(o[0], o[2] + LagoonWaterField.SURFACE_Y, -o[1]))
+
+func p(q: Array) -> Vector3: return F * Vector3(q[0], q[2], -q[1])
+func d(q: Array) -> Vector3: return (F.basis * Vector3(q[0], q[2], -q[1])).normalized()
+func stand(front: Vector3, up: Vector3) -> Basis:      # -z looks to the front
+	var z := -front.normalized(); var x := up.cross(z).normalized(); return Basis(x, z.cross(x), z)
+
+func _process(_d: float) -> bool:
+	if g == null or not g.ready_done or m.kit == null: return false
+	if n == 0: _cast()
+	n += 1
+	var c: Dictionary = S.camera; var fov := rad_to_deg(2.0 * atan(tan(deg_to_rad(float(c.wide)) * 0.5) * size_.y / size_.x))
+	g.cam.fov = fov; g.world_root.set_fov(fov); g.cam.global_position = p(c.at); g.cam.look_at(p(c.look), Vector3.UP)
+	if n == 1: _light(tries[0])
+	if n == (int(a["--settle"]) if shot == 0 else int(a["--again"])): RenderingServer.frame_post_draw.connect(_save, CONNECT_ONE_SHOT)
+	if n > (int(a["--settle"]) if shot == 0 else int(a["--again"])) + 1:
+		shot += 1
+		if shot >= tries.size(): return true
+		_light(tries[shot]); n = 1
+	return false
+
+func _light(t: Dictionary) -> void:
+	var own: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://world_dress/light/%s.json" % m.g.kit_level.light)) if m.g.kit_level.has("light") else {}
+	var both := {}
+	for k: String in ["sun", "water"]: both[k] = own.get(k, {}).duplicate(); both[k].merge(t.get(k, {}), true)
+	WorldRoot.set_light(both, Transform3D(), m)
+	if t.has("hour"): g.clock.hours = float(t.hour) + (g.clock.hours - fposmod(g.clock.hours, 24.0)); g.world_root.hours = g.clock.hours; g.world_root.apply(-1.0)
+	for r in rays:
+		for k: String in t.get("ray", {}): r.skin.set_shader_parameter(k, t.ray[k])
+	if not g.world_root.state.is_empty(): var s := F.basis.inverse() * WorldRoot.to_godot(g.world_root.state.sun.dir); print("sun in the picture's frame, in the air: right %.2f, away %.2f, up %.2f" % [s.x, -s.z, s.y])
+
+func _cast() -> void:
+	g.mounts.set_mount("camera", false); g.girl.visible = false
+	# her body stays where she is, out of the picture, so that the level's animals behave as when nobody is there
+	for q in S.get("giants", []):
+		var s := GiantSwimmer.new(); s.species = q.species; s.paused = true; g.add_child(s)
+		s.scale_k = 1.0; var k := float(q.span) / float(s.prof.span); s.set_physics_process(false)
+		s.global_transform = Transform3D(stand(d(q.face), d(q.up)).scaled_local(Vector3.ONE * k), p(q.at)); s._swim(TAU * float(q.get("beat", 0.0)) / s.omega); rays.append(s); SeaFloorMap.mark_mover(s)
+	if S.has("girl"):
+		var q: Dictionary = S.girl; var mi := MeshInstance3D.new(); mi.mesh = _raw(q.file); mi.material_override = _paint(); g.add_child(mi); SeaFloorMap.mark_mover(mi)
+		mi.global_transform = Transform3D(stand(-d(q.face), d(q.up)), p(q.at))      # her maker lets her look to -y, that is to +z here
+	for q in S.get("fish", []): _fish(q)
+
+func _raw(f: String) -> ArrayMesh:
+	var h := FileAccess.open(f, FileAccess.READ); var nv := h.get_32(); var ni := h.get_32(); var b := []; b.resize(Mesh.ARRAY_MAX)
+	b[Mesh.ARRAY_VERTEX] = h.get_buffer(nv * 12).to_vector3_array(); b[Mesh.ARRAY_NORMAL] = h.get_buffer(nv * 12).to_vector3_array(); var c := h.get_buffer(nv * 16).to_color_array(); for k in c.size(): c[k].a = 0.6
+	b[Mesh.ARRAY_COLOR] = c; b[Mesh.ARRAY_INDEX] = h.get_buffer(ni * 4).to_int32_array()
+	var o := ArrayMesh.new(); o.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, b); return o
+
+func _paint() -> ShaderMaterial:
+	var code := FileAccess.get_file_as_string("res://look/seabed_surface.gdshader").replace("cull_back", "cull_disabled"); var sh := Shader.new(); sh.code = code
+	var o := ShaderMaterial.new(); o.shader = sh; o.set_shader_parameter("roughness_base", 0.7)
+	for q: Array in [["sheet_k", 1.0], ["sheet_trans", 0.45], ["sheet_cov", 1.0], ["sheet_cov_far", 1.0]]: o.set_shader_parameter(q[0], q[1])      # her padded suit lets some of the light behind it through, as in the picture
+	return o
+
+func _fish(q: Dictionary) -> void:
+	var sc: Node = (load(q.file) as PackedScene).instantiate(); var size0 := 0.0; var L: Array = q.at
+	for s in sc.find_children("*", "MeshInstance3D", true, false): size0 = maxf(size0, s.mesh.get_aabb().size[s.mesh.get_aabb().get_longest_axis_index()])
+	for s in sc.find_children("*", "MeshInstance3D", true, false):
+		var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.mesh = s.mesh.duplicate(); mm.instance_count = L.size()
+		for k in s.mesh.get_surface_count():
+			var own: Material = s.mesh.surface_get_material(k)
+			if q.has("tint") and own is BaseMaterial3D: own = own.duplicate(); own.albedo_texture = _plain(Color(q.tint[0], q.tint[1], q.tint[2]))
+			mm.mesh.surface_set_material(k, load("res://fish/creature_school_mesh.gd").creature_material(own))
+		var turn := Basis(Vector3.UP, PI * 0.5)      # the maker's fish swim to +x
+		for i in L.size(): var f: Array = L[i]; mm.set_instance_transform(i, Transform3D(stand(d([f[3], f[4], f[5]]), Vector3.UP).scaled_local(Vector3.ONE * float(f[6]) / size0), p([f[0], f[1], f[2]])) * Transform3D(turn, Vector3.ZERO) * s.transform)
+		var mi := MultiMeshInstance3D.new(); mi.multimesh = mm; g.add_child(mi); SeaFloorMap.mark_mover(mi)
+	sc.free()
+func _plain(c: Color) -> ImageTexture: var i := Image.create(4, 4, false, Image.FORMAT_RGBA8); i.fill(c); return ImageTexture.create_from_image(i)
+
+func _save() -> void:
+	var f := "%s/%s%s.png" % [a["--out"], String(a["--shot"]).get_file().get_basename(), "" if tries.size() == 1 else "_" + String(tries[shot].name)]; root.get_texture().get_image().save_png(f)
+	var r := RenderingServer; print("key frame ", f, "  %d draw calls, %d thousand triangles" % [r.get_rendering_info(r.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), r.get_rendering_info(r.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME) / 1000])

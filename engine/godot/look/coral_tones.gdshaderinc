@@ -54,7 +54,7 @@ const vec3 CORAL_TONES[51] = {
 	vec3(0.4179, 0.2918, 0.6584),
 	vec3(0.5972, 0.4678, 0.7991)};
 vec3 coral_tone(vec3 own, float v, float tone, float light) {
-	if (tone < 10.5) return own;
+	if (tone < 10.5) return tone > 9.5 ? own * light : own;
 	int i = clamp(int(tone + 0.5) - 11, 0, 16) * 3; v = clamp(v, 0.0, 1.0) * 2.0;
 	return light * (v < 1.0 ? mix(CORAL_TONES[i], CORAL_TONES[i + 1], v) : mix(CORAL_TONES[i + 1], CORAL_TONES[i + 2], v - 1.0));
 }

@@ -1,5 +1,6 @@
 ## Coral forest 0.1.0 (23 Dec 2026): the giant coral trees of a level, from its record's "forest" (blockout/blockout_level.gd):
-##   "life": [[mesh, [x, y, z], normal, size, tone, light], ...]: small corals of the reef library on the feet of the trees
+##   "life": [[mesh, [x, y, z], normal, size, tone, light], ...]: small corals of the reef library on the feet of the trees; tone 0 = the paint in its file; a seventh, [x, y, z], = where its own x
+##   points (a fan that must stand as a picture has it), and a kit entry's "end" = how many metres off, for each metre of its size, it is still drawn
 ##   {"dir": folder of baked trees (tools/blockout/coral_trees_bake.gd), "trees": [[shape, [x, y, z], size, turn in degrees, hue, name or ""], ...], "crowns": [[x, y, z], ...]}; a level's "forest_glow" (1): how strong this night's glow is, for a night darker than the forest's own
 ## Every tree is drawn in look/coral_tree.gdshader with its own levels of detail, casts its shadow from a lighter copy and is solid. By night the growing tips and a few
 ## single polyps on the wood glow blue-green (Gary, 23 Dec), and the crowns near her throw a faint light on what stands under them. `mood(name, k)`: how much a named
@@ -18,6 +19,7 @@ var named := {}
 var each: Array[MeshInstance3D] = []      # every tree, in the record's order
 var crowns := PackedVector3Array()
 var _life: ShaderMaterial
+var _far: ShaderMaterial          # the same, for corals large enough to be drawn past LIFE_END
 var _fine := LIFE_FINE
 var _shade_m := INF             # m: levels first shown past this throw no shadow ("shade_m"): on a wall full of corals each one is drawn once more for every step of the sun's shadow, and those that hang on it would streak it black from top to foot
 var _young: MeshInstance3D
@@ -45,35 +47,73 @@ func setup(rec: Dictionary, surface_y: float) -> void:
 		var l := OmniLight3D.new(); l.light_color = Color(0.1, 1.0, 0.8); l.omni_range = 26.0; l.omni_attenuation = 0.8; l.shadow_enabled = false; l.light_specular = 0.0; l.visible = false; add_child(l); _lamps.append(l)
 
 const LIFE_END := 45.0         # m: no small coral is drawn past this
+const FAR_END := 100.0
 const LIFE_FINE := 1.6         # x the library's own switch distances: near corals here are looked at closely (a level's own: "fine")
 const LIFE_FLUOR := 6.0        # their pigments' share, as the trees' own (look/coral_tree.gdshader fluor_k)
-const CHUNK := 20.0
-## The small corals (life.res, out of the reef library): one batch for each mesh, level and block of water, in the reef's own material; every coral picks its level by its size and distance (look/reef_window.gdshaderinc).
+const CHUNK := 24.0
+## The small corals (life.res, out of the reef library), in beds (class Bed), in the reef's own material; every coral picks its level by its size and distance (look/reef_window.gdshaderinc).
 func _plant(rows: Array, file: String, surface_y: float) -> void:
 	if rows.is_empty() or not ResourceLoader.exists(file): return
 	var box: Resource = load(file); var kit: Dictionary = box.get_meta("kit"); var group := {}
 	_life = box.get_meta("material").duplicate()
 	for q: Array in [["reef_tier", 0], ["reef_end_m", LIFE_END], ["morph_band", Vector2.ZERO], ["fluor_k", LIFE_FLUOR]]: _life.set_shader_parameter(q[0], q[1])
-	for q: Array in rows:                        # a batch is one mesh, one level, one block of water; near levels are heavy and seen for a few metres only, so their blocks are small
-		if not kit.has(q[0]): continue
-		var e: Dictionary = kit[q[0]]
+	_far = _life.duplicate(); _far.set_shader_parameter("reef_end_m", FAR_END); _far.set_shader_parameter("fluor_k", 1.0)      # (these wear their own paint, which already is the colour seen)
+	for q: Array in rows:
+		if kit.has(q[0]): group.get_or_add("%s|%d|%d" % [q[0], floori(float(q[1][0]) / CHUNK), floori(float(q[1][1]) / CHUNK)], []).append(q)
+	for k: String in group:      # a bed: one kind of coral in one block of water, with one batch for each of its levels
+		var e: Dictionary = kit[k.get_slice("|", 0)]; var tilt := deg_to_rad(e.tilt); var r0: float = e.D * 0.5; var L: Array = group[k]; var b := Bed.new(); var end := float(e.get("end", 0.0)); var far := false
+		b.at.resize(L.size()); b.r.resize(L.size()); b.end.resize(L.size()); b.rows.resize(L.size() * 16)
+		for j in L.size():
+			var q: Array = L[j]; var x := _seat(q, tilt, surface_y); var size := float(q[3]); b.at[j] = x.origin; b.r[j] = r0 * size; b.end[j] = clampf(end * size, LIFE_END, FAR_END); far = far or b.end[j] > LIFE_END
+			var v := [x.basis.x.x, x.basis.y.x, x.basis.z.x, x.origin.x, x.basis.x.y, x.basis.y.y, x.basis.z.y, x.origin.y, x.basis.x.z, x.basis.y.z, x.basis.z.z, x.origin.z, r0 * size, 0.0, 10.0 + float(q[4]), float(q[5])]
+			for i in 16: b.rows[j * 16 + i] = v[i]
+			var t := AABB(x.origin - Vector3.ONE * size * e.D, Vector3.ONE * 2.0 * size * e.D); b.box = t if j == 0 else b.box.merge(t)
 		for c: int in e.mesh.size():
-			var s := CHUNK if c == e.mesh.size() - 1 else clampf(e.from[c + 1] * _fine, 3.0, CHUNK)
-			group.get_or_add("%s|%d|%d|%d|%d" % [q[0], c, floori(float(q[1][0]) / s), floori(float(q[1][1]) / s), floori(float(q[1][2]) / s)], [s]).append(q)
-	for k: String in group:
-		var e: Dictionary = kit[k.get_slice("|", 0)]; var c := int(k.get_slice("|", 1)); var tilt := deg_to_rad(e.tilt); var r0: float = e.D * 0.5; var L: Array = group[k]; L.pop_front(); var big := 0.0; var small := 1.0e9
-		for q: Array in L: big = maxf(big, float(q[3])); small = minf(small, float(q[3]))
-		var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_custom_data = true; mm.mesh = e.mesh[c]; mm.instance_count = L.size()
-		for j in L.size(): mm.set_instance_transform(j, _seat(L[j], tilt, surface_y)); mm.set_instance_custom_data(j, Color(r0 * float(L[j][3]), 0.0, 10.0 + float(L[j][4]), float(L[j][5])))
-		var mi := MultiMeshInstance3D.new(); mi.multimesh = mm; mi.material_override = _life; add_child(mi)
-		var last: bool = c == e.mesh.size() - 1; var e0: float = e.from[c] * _fine / r0; var e1: float = 1.0e4 if last else e.from[c + 1] * _fine / r0
-		if e0 * r0 * small > _shade_m or (e.tilt > 60.0 and _shade_m < INF): mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		mi.set_instance_shader_parameter("reef_win", Vector3(e0, e1, 1.0 if last else 0.0)); var wide := mm.get_aabb().size.length() * 0.5
-		mi.visibility_range_begin = maxf(e0 * r0 * small - wide, 0.0); mi.visibility_range_end = minf(e1 * r0 * big, LIFE_END) + wide      # a whole batch rests where none of its corals would show this level
+			var last: bool = c == e.mesh.size() - 1; b.from.append(e.from[c] * _fine / r0); b.to.append(1.0e4 if last else e.from[c + 1] * _fine / r0)
+			var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_custom_data = true; mm.mesh = e.mesh[c]
+			var mi := MultiMeshInstance3D.new(); mi.multimesh = mm; mi.material_override = _far if far else _life; mi.custom_aabb = b.box; mi.visible = false; add_child(mi); b.draw.append(mi)
+			if e.from[c] * _fine > _shade_m or (e.tilt > 60.0 and _shade_m < INF): mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			mi.set_instance_shader_parameter("reef_win", Vector3(b.from[c], b.to[c], 1.0 if last else 0.0))
+		_beds.append(b)
+
+## The corals of one kind in one block of water. A level's batch holds only those that are near enough to wear it, and STEP more, so that heavy near levels are not worked through for corals that do not show them
+## (look/reef_window.gdshaderinc draws the exact edge between two levels). Filled again when the eye has gone STEP on: emptied first, so that no coral takes its neighbour's place for its own last one (motion for the smooth edges).
+class Bed:
+	var at := PackedVector3Array(); var r := PackedFloat32Array(); var end := PackedFloat32Array(); var rows := PackedFloat32Array(); var box: AABB
+	var from := []; var to := []; var draw: Array[MultiMeshInstance3D] = []; var seen := Vector3.INF
+	var on := []
+	func fill(eye: Vector3) -> void:
+		seen = eye; var got := []; var who := []
+		for c in draw.size(): got.append(PackedFloat32Array()); who.append(PackedInt32Array())
+		if on.is_empty(): on = who.duplicate(true)
+		if Near.dist(box, eye) < FAR_END + STEP:
+			for j in at.size():
+				var d := eye.distance_to(at[j]); var one := r[j]
+				if d > end[j] + STEP: continue
+				for c in draw.size():
+					if d > from[c] * one - STEP and d < to[c] * one + STEP: got[c].append_array(rows.slice(j * 16, j * 16 + 16)); who[c].append(j)
+		for c in draw.size():
+			if who[c] == on[c]: continue
+			on[c] = who[c]; var mm := draw[c].multimesh; mm.instance_count = 0; draw[c].visible = not who[c].is_empty()
+			if draw[c].visible: mm.instance_count = who[c].size(); mm.buffer = got[c]
+class Near:
+	static func dist(b: AABB, p: Vector3) -> float: return p.distance_to(p.clamp(b.position, b.end))
+const STEP := 1.5              # m
+var _beds: Array[Bed] = []
+var _bed := 0
+func _tend(eye: Vector3) -> void:      # a few beds a frame; all of them at once when the eye has just come here
+	var n := _beds.size()
+	for k in n:
+		var b := _beds[_bed]; _bed = (_bed + 1) % n
+		if b.seen.distance_squared_to(eye) < STEP * STEP * 0.36: continue
+		var jump := b.seen.distance_to(eye) > 6.0
+		b.fill(eye)
+		if not jump and k > n / 8: break
 
 ## Where one small coral stands. The library grew it on a slope whose normal tips to +x: turned to this slope, then set on it.
 func _seat(q: Array, tilt: float, surface_y: float) -> Transform3D:
 	var n := Vector3(float(q[2][0]), float(q[2][2]), -float(q[2][1])).normalized()
+	if q.size() > 6: var x := Vector3(float(q[6][0]), float(q[6][2]), -float(q[6][1])); x = (x - n * n.dot(x)).normalized(); return Transform3D(Basis(x, n, x.cross(n)).scaled(Vector3.ONE * float(q[3])), Vector3(float(q[1][0]), float(q[1][2]) + surface_y, -float(q[1][1])))
 	var b := Basis(Vector3.UP, atan2(-n.z, n.x) if tilt > 0.0 else fposmod(float(q[1][0]) * 7.7 + float(q[1][1]) * 3.1, TAU)); b = Basis(Quaternion((b * Vector3(sin(tilt), cos(tilt), 0.0)).normalized(), n)) * b
 	return Transform3D(b.scaled(Vector3.ONE * float(q[3])), Vector3(float(q[1][0]), float(q[1][2]) + surface_y, -float(q[1][1])))
 
@@ -96,7 +136,7 @@ func sapling(tall: float) -> void:
 	_young.visible = tall > 0.0; _young.scale = Vector3.ONE * maxf(tall, 0.01) / _young.mesh.get_aabb().end.y
 
 func _process(d: float) -> void:      # four times a second: night comes slowly, and so does she
-	if _life != null and get_viewport().get_camera_3d() != null: _life.set_shader_parameter("morph_eye", get_viewport().get_camera_3d().global_position)
+	if _life != null and get_viewport().get_camera_3d() != null: _life.set_shader_parameter("morph_eye", get_viewport().get_camera_3d().global_position); _far.set_shader_parameter("morph_eye", get_viewport().get_camera_3d().global_position); _tend(get_viewport().get_camera_3d().global_position)
 	_t -= d
 	if _t > 0.0: return
 	_t = 0.25
@@ -107,7 +147,7 @@ func _process(d: float) -> void:      # four times a second: night comes slowly,
 	if game.world_root == null or game.world_root.state.is_empty(): return
 	var n := smoothstep(0.35, 0.95, WorldRoot.night_weight(float(game.world_root.state.total)))
 	if n != _night: _night = n; mat.set_shader_parameter("glow_nits", GLOW_NITS * glow_k * n)
-	if _life != null and n != _life.get_shader_parameter("fluor_night"): _life.set_shader_parameter("fluor_night", n)
+	if _life != null and n != _life.get_shader_parameter("fluor_night"): _life.set_shader_parameter("fluor_night", n); _far.set_shader_parameter("fluor_night", n)
 	var eye := get_viewport().get_camera_3d(); var near := []
 	if n > 0.0 and eye != null:
 		for k in crowns.size(): near.append([crowns[k].distance_squared_to(eye.global_position), k])
