@@ -9,6 +9,7 @@ day the milestone was reached.
 - Sand, rock, coral, grass, soft life, the girl and the sea seen from below each worked out the water's light at their own depth for every pixel, from the same few numbers of the day. Now they read it from the table that is drawn once a frame (`adapters/godot/water_light_table.gd`, five blocks since today: down, up, bounce from the sand, the share of the sun, the fill's ratio).
 - A material asks `look/water_fill_read.gdshaderinc` (`w_fill_at`, `w_ratio_at`, `w_sun_at`, `w_bounce_at`), not `w_fill` and `w_fill_ratio` of `look/water_physics.gdshaderinc`: those stay the maths the table is drawn from, and what the tests hold it against.
 - Weight on an M1 Pro (`tools/m1_weight`), instructions a pixel: rock 11,900 to 10,700, soft life 10,900 to 9,200, a coral's body 8,500 to 7,500, ribbon grass 8,700 to 7,600, the girl's suit 9,900 to 8,000.
+- The water's mirror gets its sun once a pixel as well (`SeaMirror.share_sun`, `SunScreenEffect` 0.3.0): its picture is drawn first and borrows a corner of the eye's texture. Until now everything in the mirror worked the light net and the movers' shade out by itself. `AO_MIRROR_SUN_ONCE=0` = as before. Test: `test_sun_screen.gd` N7.
 - The table is drawn before everything else in the same frame (it hangs under the root's viewport): a light that changes is never read a frame late.
 - Test: `test_water_light_table.gd` W6 to W10, against the full maths by day, at a low sun and by night (0.1 L* apart at most on average).
 

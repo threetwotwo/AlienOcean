@@ -719,6 +719,7 @@ var god_fx: GodRaysEffect
 var sun_fx: SunScreenEffect
 var _water_b := Vector3.ZERO
 var _sea_bent := false      # what the shaders know as sea_view
+static var MIRROR_SUN := OS.get_environment("AO_MIRROR_SUN_ONCE") != "0"      # the water's mirror asks the pass too; 0 = its materials work the sun out (24 Dec, A/B)
 func _enter_tree() -> void: RenderingServer.frame_pre_draw.connect(_sun_screen_step)      # after every _process: this frame's maps and the places they are read at belong together
 func _exit_tree() -> void: RenderingServer.frame_pre_draw.disconnect(_sun_screen_step)
 func _sun_screen_step() -> void:
@@ -734,7 +735,8 @@ func _sun_screen_step() -> void:
 		sun_fx.sun_org = sun_map.org; sun_fx.sun_tex = rs.texture_get_rd_texture(sun_map.vp.get_texture().get_rid()) if sun_map.org.w > 0.0 else RID()
 		if mover_shade: sun_fx.shade_tex = mover_shade.rd_tex(); sun_fx.shade_vp = mover_shade.vp_now; sun_fx.shade_o = mover_shade.o_now; sun_fx.shade_t = mover_shade.t_now; sun_fx.shade_a = mover_shade.a_now
 	var s := sun_fx.size_now      # (read only while the pass draws: with a camera that has a compositor of its own it does not)
-	RenderingServer.global_shader_parameter_set(&"sun_screen_k", Vector4(s.x, s.y, 1.0 if on and s.x > 0 and Engine.get_frames_drawn() - sun_fx.drawn_at <= 1 else 0.0, 0.0))
+	var m := _surface.mirror.share_sun(sun_fx) if is_instance_valid(_surface) and _surface.mirror else Vector2i.ZERO; sun_fx.mirror_size = m; sun_fx.mirror_on = MIRROR_SUN
+	RenderingServer.global_shader_parameter_set(&"sun_screen_k", Vector4(s.x, s.y, 1.0 if on and s.x > 0 and Engine.get_frames_drawn() - sun_fx.drawn_at <= 1 else 0.0, m.x * 4096.0 + m.y if MIRROR_SUN else 0.0))
 
 func _process(_dt: float) -> void:
 	if waterline_fx: waterline_fx.water_y = water.level
