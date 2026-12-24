@@ -9,6 +9,7 @@ day the milestone was reached.
 - What you see in the Coral Trees: clean bark (the closed polyps left gaps that drew brown scribbles), crisp branch shade, deeper contrast, rays in the open water. Blind judge, Blender / game: 7.8 / 7.4 (was 7.7 / 6.9 at best).
 - New for every level's light: "rooms" (`WorldRoot.set_rooms`): a cave or hall with its own "water" settings, taken in 32 steps as she swims through its door. Left out, nothing changes. Test T9 in `test_level_light.gd`.
 - `blockout_colony.gd` "rest": "body" (a mesh with its own paint) and "beds" (heading and length of each sleeper). Without the file the plain shape stands.
+- The First Cave's roof opening is really open: coarse shadow and collision faces lay over it like a lid, so no sun fell on the sharks and she could not have swum up. `first_cave_light.py` quarters wide faces before it cuts; new check C9 (`tests/test_chimney.gd`).
 - Stone: rock with modelled beds and joints wears its own tile, pits and bare chalk without painted cracks (`tools/blockout/ledge_pores.py`); a level's "ledges" take "other": [{"begins", "stone", "tile", "hue"}], so parts whose names begin so wear another tile. The Canyons' rose is calmer ("hue" 1.3 to 0.8) and the manta's belly warmer (`GiantSwimmer.PAINT`, its blue measured against the picture).
 - Tools: `first_cave.py`, `first_cave_light.py` (chimney, shark). Supersedes the grey cave room (room2_*) in the Canyons level.
 - Bark 15,417 instructions on the M1 (was 15,527). Not timed on the Mac.

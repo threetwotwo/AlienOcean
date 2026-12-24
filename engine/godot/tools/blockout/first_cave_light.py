@@ -37,7 +37,8 @@ def shark(RAW, PACK):      # the seven parts of its scene (its src/nurse.py) in 
         a, n, c, t = glb(os.path.join(PACK, "mesh", "nurse0_%d.glb" % j)); V.append(a); N.append(n); K.append(c[:, :3]); T.append(t + k); k += len(a)
     V, N, K, T = [np.concatenate(q).astype(float) for q in (V, N, K, T)]; g = lambda q: np.c_[-q[:, 2], -q[:, 0], q[:, 1]]; V, N = g(V), g(N); T = T.astype(int)      # its nose lies to -x, up is +y
     v, t = skin_down(V, T, .3); i = cKDTree(V).query(v, k=3)[1]; n = N[i].mean(1); n /= np.linalg.norm(n, axis=1, keepdims=True); f = np.cross(v[t[:, 1]] - v[t[:, 0]], v[t[:, 2]] - v[t[:, 0]]); t = t if (f * n[t].mean(1)).sum() > 0 else t[:, ::-1]
-    raw(os.path.join(RAW, "nurse_shark.raw"), v, n, np.c_[K[i].mean(1) * [.62, .56, .54], np.full(len(v), .6)], t); print("shark", v.min(0).round(2), v.max(0).round(2), len(t), "triangles")
+    C = np.c_[(lambda c: (c * .45 + c.mean(1, keepdims=True) * .55) * [.66, .62, .62])(K[i].mean(1)), np.full(len(v), .6)]      # a grey tan: its own brown glowed orange in the sunbeam
+    raw(os.path.join(RAW, "nurse_shark.raw"), v, n, C, t); print("shark", v.min(0).round(2), v.max(0).round(2), len(t), "triangles")
 
 def main():
     RAW = sys.argv[1]; shark(RAW, sys.argv[2]); F = os.path.join(HERE, "sandboxes", "canyons", "profile.json"); P = json.load(open(F)); keep = os.path.join(RAW, "uncut"); os.makedirs(keep, exist_ok=True); parts = [q for q in P["ledges"]["parts"] if q != "cavelight"]; edge = []; paint = []
