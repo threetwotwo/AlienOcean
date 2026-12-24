@@ -37,6 +37,7 @@ func _part_times(st: Dictionary) -> void:
 	tests.append(["old light", func(): LightFreshEffect.ON = false, func(): LightFreshEffect.ON = true])      # without FSR 2's pass for moving light
 	tests.append(["light table still", RenderingServer.viewport_set_update_mode.bind(WaterLightTable.viewport, RenderingServer.VIEWPORT_UPDATE_DISABLED),
 		RenderingServer.viewport_set_update_mode.bind(WaterLightTable.viewport, RenderingServer.VIEWPORT_UPDATE_ALWAYS)])      # what its drawing costs each frame
+	tests.append(["deep net drawn", func(): CausticsMap.DEEP = true; OS.set_environment("AO_NET_DEEP", "always"), func(): CausticsMap.DEEP = false; OS.set_environment("AO_NET_DEEP", "")])      # the deep places' net of light, which the shallow lagoon does not draw: "saves" below 0 is what drawing it costs
 	var soft := int(ProjectSettings.get_setting("rendering/lights_and_shadows/directional_shadow/soft_shadow_filter_quality"))
 	for q: Array in [["soft sun low", RenderingServer.SHADOW_QUALITY_SOFT_LOW], ["soft sun high", RenderingServer.SHADOW_QUALITY_SOFT_HIGH]]:      # 16 and 32 looks a sun shadow; the game's own (Gary, 6 Dec) is medium
 		tests.append([q[0], RenderingServer.directional_soft_shadow_filter_set_quality.bind(q[1]), RenderingServer.directional_soft_shadow_filter_set_quality.bind(soft)])

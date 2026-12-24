@@ -46,7 +46,7 @@ func _run() -> void:
 	var fx := func(what: Object, key: String, off, on) -> Array: return [what.set.bind(key, off), what.set.bind(key, on)]
 	var ask := {"mirror": [func(): SeaMirror.SHOW = false, func(): SeaMirror.SHOW = true], "god_rays": fx.call(w, "god_rays", false, true), "sun_shadows": fx.call(w.light, "shadow_enabled", false, true),
 		"deep_net": [func(): CausticsMap.DEEP = false, func(): CausticsMap.DEEP = true], "sea": [g.mounts.set_mount.bind("sea", false), g.mounts.set_mount.bind("sea", true)]}
-	if place: ask["corals"] = fx.call(place.cell, "visible", false, true); ask["soft_corals"] = fx.call(place.soft, "visible", false, true)
+	if place: ask["corals"] = [_corals.bind(place.cell, false), _corals.bind(place.cell, true)]; ask["soft_corals"] = fx.call(place.soft, "visible", false, true)
 	var share := root.scaling_3d_scale; ask["a quarter of the pixels"] = fx.call(root, "scaling_3d_scale", share * 0.5, share)
 	var names: Array = [] if a["--questions"] == "none" else a["--questions"].split(",") if a["--questions"] != "" else ask.keys()
 	var secs := float(a["--secs"])
@@ -62,13 +62,19 @@ func _run() -> void:
 		var row := {"view": view[0], "running": run, "still": base, "triangles": tris, "size": str(root.get_visible_rect().size), "scale": share, "parts": []}; rows.append(row)
 		print("PLACE %-8s running %.1f ms (95 of 100 under %.1f), standing still %.1f, %d thousand triangles, %s at %.2f" % [view[0], run.mean_ms, run.p95_ms, base.mean_ms, tris / 1000, row.size, share])
 		for n: String in names:
-			ask[n][0].call(); await _wait(2.0 if secs >= 1.0 else 0.1, 4); var off := await _clock(secs * 0.5)
+			ask[n][0].call(); await _wait(2.0 if secs >= 1.0 else 0.1, 4); var off := await _clock(secs * 0.5); var left := R.get_rendering_info(R.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)
 			ask[n][1].call(); await _wait(2.0 if secs >= 1.0 else 0.1, 4); var again := await _clock(secs * 0.5)
-			var saves: float = (base.mean_ms + again.mean_ms) * 0.5 - off.mean_ms; row.parts.append({"part": n, "saves_ms": saves, "off": off, "again": again})
-			print("PLACE %-8s without %-24s saves %+.1f ms (untouched %.1f and %.1f)" % [view[0], n, saves, base.mean_ms, again.mean_ms]); base = again
+			var saves: float = (base.mean_ms + again.mean_ms) * 0.5 - off.mean_ms; row.parts.append({"part": n, "saves_ms": saves, "off": off, "again": again, "triangles_left": left})
+			print("PLACE %-8s without %-24s saves %+.1f ms (untouched %.1f and %.1f; %d thousand triangles left)" % [view[0], n, saves, base.mean_ms, again.mean_ms, left / 1000]); base = again
 			_save()
 		_save()
 	print("PLACE done"); quit()
+
+## A ReefCell draws through the RenderingServer, so its node's `visible` changes nothing: what it draws is put on no layer at all (no camera and no shadow map sees it), and back
+func _corals(c: ReefCell, on: bool) -> void:
+	for i in c._rids.size():
+		for q: RID in [c._rids[i], c._sh_rids[i], c._mi_rids[i]]: if q.is_valid(): RenderingServer.instance_set_layer_mask(q, 1 if on else 0)
+		if on and c._mi_rids[i].is_valid(): c._mirror_layers(i, c._rids[i])
 
 func _save() -> void:
 	var f := FileAccess.open(a["--out"].path_join("place_time.json"), FileAccess.WRITE); f.store_string(JSON.stringify(rows, " ")); f.close()
