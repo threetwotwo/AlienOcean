@@ -32,6 +32,7 @@ func _init() -> void:
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_PREDELETE and rd:
+		for t: Texture2DRD in [tex, blur, way]: t.texture_rd_rid = RID()      # first out of the materials, all three: when one alone went, they were built again with two that were gone already (an error at the game's end, 24 Dec)
 		for r in [ubo, near_s, pipeline, shader, mip_pipe, mip_shader, out_rid] + _blurs + _ways + [_blur, _way] + _retired:
 			if r.is_valid(): rd.free_rid(r)
 

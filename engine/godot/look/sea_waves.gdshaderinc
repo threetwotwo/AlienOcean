@@ -16,7 +16,10 @@
 global uniform sampler2DArray sea_disp : filter_linear_mipmap, repeat_enable;
 global uniform sampler2DArray sea_deriv : filter_linear_mipmap, repeat_enable;
 global uniform vec4 sea_patch;
-global uniform float sea_px;             // how much of a drawn pixel a read of the waves covers (SeaFreshEffect.FINEST; 1 = all of it)
+global uniform float sea_px;             // how many drawn pixels a read of the waves covers, seen from under water (SeaFreshEffect.FINEST)
+#ifndef SEA_READ
+#define SEA_READ sea_px                  // seen from the air (look/sea_top) one pixel, as it always was: there the fine waves carry the glitter
+#endif
 global uniform vec4 sea_ring_hi;
 global uniform vec4 sea_mom_x;
 global uniform vec4 sea_mom_y;
@@ -132,7 +135,7 @@ vec3 sea_slope_j(vec2 x, vec2 Xl, vec3 P, vec3 cam, float fine3, float lp, out v
 	vec3 vr = P - cam;
 	float vl = max(length(vr), 1e-3);
 	vec3 vu = vr / vl;
-	float pa = max(max(length(dFdx(vu)), length(dFdy(vu))) * sea_px, 1e-7);
+	float pa = max(max(length(dFdx(vu)), length(dFdy(vu))) * SEA_READ, 1e-7);
 	float mu = max(abs(vu.z), 0.02);
 	float fpa = vl * pa;                                  // m across the view
 	vec2 alongv = vu.xy * (fpa / mu);

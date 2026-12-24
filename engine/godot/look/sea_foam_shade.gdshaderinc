@@ -127,7 +127,7 @@ SeaFoam sea_foam_read_j(vec2 Xl, vec3 P, vec3 cam, float nq, float clock, vec3 j
 	vec3 vr = P - cam;
 	float vl = max(length(vr), 1e-3);
 	vec3 vu = vr / vl;
-	float pa = max(max(length(dFdx(vu)), length(dFdy(vu))) * sea_px, 1e-7);
+	float pa = max(max(length(dFdx(vu)), length(dFdy(vu))) * SEA_READ, 1e-7);
 	float mu = max(abs(vu.z), 0.02);
 	float fpa = vl * pa;
 	vec2 along = vu.xy * (fpa / mu);
