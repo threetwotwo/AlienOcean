@@ -266,7 +266,7 @@ uniform vec4 under_map = vec4(0.0);      // map u = x * X + y, v = z * Y + w on 
 uniform vec3 under_at = vec3(0.0);       // the flank's own plane there (|z|), and from where to where along the fish its outline is given
 uniform vec2 under_rim[9];               // that outline: its lower and upper edge (body lengths)
 uniform float under_seen = 0.0;          // 1 = a posed fish in a still: UV2 is the place on the body's map behind each of the fin's points as this one camera sees it (creature_school_mesh.gd flank_seen), x < 0 = none
-const float UNDER_SHADE = 0.68;          // DEFAULT: the light passes the web twice, and the fin stands in its own shade on the flank
+const float UNDER_SHADE = 0.5;          // DEFAULT: the light passes the web twice, and the fin stands in its own shade on the flank
 varying vec4 cl_pack;                    // (several in one: a shader has 32 slots in all and this one fills them)
 #define cl_tone cl_pack.x
 #define cl_over cl_pack.z
