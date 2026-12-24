@@ -98,7 +98,7 @@ void vertex() {
 		VERTEX *= 1.0 - smoothstep(0.8 * fade_r, fade_r, d);
 	}
 	if (near_k > 0.5) VERTEX = coral_near(VERTEX, UV, UV2, distance((MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz, INV_VIEW_MATRIX[3].xyz));
-	if (life_k > 0.0) { vec4 lf_v; vec3 lf_p; float lf_e; vec3 lf_n = NORMAL; coral_life_v(VERTEX, lf_n, MODEL_MATRIX, morph_eye, lf_v, lf_p, lf_e); life_v = lf_v; life_e = lf_e; life_p = lf_p; NORMAL = lf_n; }
+	if (life_k > 0.0 && !IN_SHADOW_PASS) { vec4 lf_v; vec3 lf_p; float lf_e; vec3 lf_n = NORMAL; coral_life_v(VERTEX, lf_n, MODEL_MATRIX, morph_eye, lf_v, lf_p, lf_e); life_v = lf_v; life_e = lf_e; life_p = lf_p; NORMAL = lf_n; }
 	if (UV.x > 0.0 || life_k > 0.0) { float s = length(MODEL_MATRIX[0].xyz); cm_p = VERTEX * s; cm_n = NORMAL; cm_m = mat3(MODEL_MATRIX) / s; } else { cm_p = vec3(0.0); cm_n = vec3(0.0, 1.0, 0.0); cm_m = mat3(1.0); }
 	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	wnorm = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);

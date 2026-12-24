@@ -7,18 +7,18 @@
 //   relief  near the eye low swellings and a fine grain, bent into the light and a little uneven in colour. Each size is gone before a pixel holds a few of it, so none becomes noise.
 // Off (life_k 0, and out of the program by look/program_fit.gd) unless a place asks for it (world_dress/reef_cell.gd, life). The great light and dark groups of a place are not made here: they are laid by hand (INSTANCE_CUSTOM.w).
 uniform float life_k : hint_range(0.0, 1.0) = 0.0;
-uniform float life_tone : hint_range(0.0, 0.6) = 0.18;      // how much lighter or darker a colony may be
+uniform float life_tone : hint_range(0.0, 0.6) = 0.24;      // how much lighter or darker a colony may be
 uniform float life_hue : hint_range(0.0, 0.3) = 0.10;       // how far it may lean warm or cool
-uniform float life_patch : hint_range(0.0, 0.6) = 0.16;     // the soft patches on one colony
-uniform float life_heart : hint_range(0.0, 1.0) = 0.60;     // how much light its heart loses
-uniform float life_edge : hint_range(0.0, 1.0) = 0.60;      // how pale the growing edge of the palest colony is
+uniform float life_patch : hint_range(0.0, 0.6) = 0.26;     // the soft patches on one colony
+uniform float life_heart : hint_range(0.0, 1.0) = 0.72;     // how much light its heart loses
+uniform float life_edge : hint_range(0.0, 1.0) = 0.45;      // how pale the growing edge of the palest colony is
 uniform vec2 life_calm = vec2(0.95, 0.60);                  // the share of the paint's own contrast that is left: near, and from life_far_m on
 uniform vec2 life_far_m = vec2(1.2, 4.0);
-uniform vec2 life_round = vec2(0.15, 0.42);                 // how far a bush turns its light as the one round mass it is: near, and from 6 m on (more reads as cut paper: no shade is left between its arms)
-uniform float life_relief : hint_range(0.0, 1.5) = 0.80;    // how steep the relief is
-uniform float life_uneven : hint_range(0.0, 1.0) = 0.50;    // and how uneven the colour on it
+uniform vec2 life_round = vec2(0.10, 0.35);                 // how far a bush turns its light as the one round mass it is: near, and from 6 m on (more reads as cut paper: no shade is left between its arms)
+uniform float life_relief : hint_range(0.0, 1.5) = 1.20;    // how steep the relief is
+uniform float life_uneven : hint_range(0.0, 1.0) = 0.75;    // and how uneven the colour on it
 instance uniform vec4 life_mean = vec4(0.0);                // the mesh's own mean paint, and its reach from the foot (m, at scale 1)
-instance uniform vec2 life_form = vec2(0.0);                // how much of it is a round mass of arms (1) or one surface (0), and how much of the coat it takes from here (0 = its file is painted so)
+instance uniform vec3 life_form = vec3(0.0);                // how much of it is a round mass of arms (1) or one surface (0), and how much of the coat it takes from here (0 = its file is painted so), and how much relief it bears (none on a sea fan's twigs)
 varying vec4 life_v;      // what the paint is multiplied by, and the share of its contrast that is left
 varying float life_e;     // how pale its growing edge is here
 varying vec3 life_p;      // the colony's own space, metres as drawn
@@ -52,17 +52,18 @@ void coral_life_v(vec3 v, inout vec3 n, mat4 M, vec3 eye, out vec4 paint, out ve
 // the paint, before the light: own = the file's (x the group's light, INSTANCE_CUSTOM.w)
 vec3 coral_life_paint(vec3 own, float light) {
 	if (life_mean.a <= 0.0) return own;
-	vec3 c = mix(life_mean.rgb * light, own, life_v.a) * life_v.rgb;
-	return mix(c, max(c, min(1.40 * life_mean.rgb * light + 0.08, vec3(0.70))), life_e);      // (above .7 a tip burns out to white in the sun)
+	vec3 c = min(mix(life_mean.rgb * light, own, life_v.a) * life_v.rgb, max(own, vec3(0.66)));
+	vec3 pale = 1.6 * light * life_mean.rgb + 0.03;
+	return mix(c, max(c, pale * min(1.0, 0.70 / max(pale.r, max(pale.g, pale.b)))), life_e);      // (lighter in its own hue: with white in it gold went lime; above .7 a tip burns out in the sun)
 }
 
 // the relief: px = metres in a pixel, m = colony to view (turn only)
 void coral_life_relief(float px, mat3 m, inout vec3 nrm, inout vec3 alb) {
-	if (life_mean.a <= 0.0) return;
+	if (life_form.z <= 0.0) return;
 	float w1 = 1.0 - smoothstep(0.07, 0.22, px / 0.055), w2 = 1.0 - smoothstep(0.07, 0.22, px / 0.014);
 	if (w1 <= 0.0) return;
 	vec4 a = life_noise(life_p / 0.055), b = vec4(0.5, 0.0, 0.0, 0.0); if (w2 > 0.0) b = life_noise(life_p / 0.014 + 9.0);
 	vec3 g = m * (a.yzw * w1 + 0.55 * b.yzw * w2); g -= nrm * dot(g, nrm);
-	nrm = normalize(nrm - life_relief * g);
-	alb *= 1.0 + life_uneven * ((a.x - 0.5) * w1 + 0.6 * (b.x - 0.5) * w2);
+	nrm = normalize(nrm - life_relief * life_form.z * g);
+	alb *= 1.0 + life_uneven * life_form.z * ((a.x - 0.5) * w1 + 0.6 * (b.x - 0.5) * w2);
 }
