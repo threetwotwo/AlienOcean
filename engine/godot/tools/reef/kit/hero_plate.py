@@ -12,7 +12,7 @@ import coral_kit as K, coral_wear as CW, hero_staghorn as H
 # R half width of the leading plate, H its height, off = how far the stem stands from its middle (share of R), lean = the way it tips to the light, shelves = (share of R, share of H, direction in degrees), t half thickness
 SHAPES = {"a": dict(R=.45, H=.40, off=(.22, -.10), lean=(.10, .05), lobes=5, ruffle=.060, shelves=((.56, .56, 200), (.44, .34, 75)), t=.0125, seed=5),
           "b": dict(R=.44, H=.36, off=(-.20, .14), lean=(-.06, .10), lobes=4, ruffle=.070, shelves=((.60, .60, 330), (.46, .38, 120), (.36, .22, 230)), t=.0125, seed=14)}
-WAYS = {"pink": ("#b2566f", "#ec8fa8", "#ffc6d2"), "mint": ("#4f8f78", "#8fcaa6", "#cdf0d4"), "violet": ("#6a5cae", "#a698e2", "#d6ccfb"), "gold": ("#a8742f", "#e8b765", "#fbe3ac")}
+WAYS = {"pink": ("#b2566f", "#ec8fa4", "#fcb9bf"), "mint": ("#4f8f78", "#8fcaa6", "#cdf0d4"), "violet": ("#6a5cae", "#a698e2", "#d6ccfb"), "gold": ("#a8742f", "#e8b765", "#fbe3ac")}
 
 def build(shape, way="pink", seat="t0"):
     if seat != "t0": sys.exit("hero_plate: only for level seats so far")

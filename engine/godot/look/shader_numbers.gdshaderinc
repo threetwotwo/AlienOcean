@@ -1,0 +1,47 @@
+// Shader numbers 1.0.0 (24 Dec 2026, 60 fps thread): the settings of the look that stand still while the game is played, all in one place. As uniforms every
+// program carried them, and with them all that a setting switches off: the haze a third heavier than it need be, the sea from below a fifth, rock a tenth
+// (tools/m1_weight). In the game adapters/godot/shader_numbers.gd writes them into the programs as numbers (`const float water_style = 1.0;`) before
+// these are built; tools and tests read them as the uniforms that stand here. A new setting belongs here if a level sets it once, not if it moves with the
+// eye, the hour or the weather; WorldRoot sets it with ShaderNumbers.put.
+#ifndef SHADER_NUMBERS
+#define SHADER_NUMBERS
+// from the start of the game (their values: WorldRoot.declare_globals)
+global uniform float water_fog_spectral;   // v8 lever (AO_FOG_SPECTRAL): extra per-channel loss on the eye's path toward the far water, 0 = off, 1 = brief
+global uniform float water_glow_de;
+global uniform float water_glow_exact;
+global uniform float water_glow_floor;   // 1 = the haze's sand bounce from the drawn floor (default); AO_GLOW_FLOOR=0 = the model floor (old)
+global uniform float water_mirror_fe;   // the floor mirror at its true energy (look thread 21 Dec, blind gfe399): style A default (WorldRoot.MIRROR_FLOOR_E); AO_MIRROR_FLOOR_E=0 = the old dimmed, hue-pulled mirror
+global uniform float water_ripple_off;   // test lever (AO_RIPPLE_OFF=1): the sand's ripples off (world_surface G.noRipple); 0 = today
+global uniform vec2 water_snell;   // v8 lever (AO_SNELL_K, AO_SUN_DISC_K): x = Snell's window sky gain, y = the sun's disc through it; (1, 1) = physical
+global uniform float water_under_far;
+global uniform float water_under_fold;
+global uniform float water_under_lp;   // the shortest reach of water the underside reads, m (look/sea_waves sea_slope_j): larger, calmer shapes
+global uniform float water_unified;   // 1 = the unified water test (WorldRoot.WATER_UNIFIED)
+global uniform float water_style;   // style candidate (Gary 12 Dec two-style comparison, plans/look/STYLE_AB.md): 0 today, 1 nemo (style A)
+global uniform float water_under_facets;
+global uniform float water_under_hue;   // how far the mirror overhead takes the open water's hue (an art lever, 0 = true)
+global uniform float water_under_calm;
+global uniform float water_under_sand;   // the lit floor's share in the mirror overhead (an art lever, 1 = true): less of it and the surface keeps the water's own clean blue, as over deeper water (the locked garden key frame: L* 53, not 75)
+global uniform float water_sand_slope;   // sand round 3a (Fable method, plans/sand/r2d/FABLE_METHOD.md): sun slope gain on the MESH normal (1 = physical, off), AO_SAND_SLOPE
+global uniform float water_sand_warm;   // warm sand (Gary 14 Dec; won blind as A27, default k = 1, AO_SAND_WARM=0 = before): sun under water cream-gold (WorldRoot.shade_tint), style A near cool tint eased off by k
+global uniform float water_sand_wet;
+global uniform float water_sand_wet_fill;   // 1 = the fill light's sand paint is wet too (22 Dec), 0 = dry as before (AO_SAND_WET_FILL)
+global uniform float reef_ao_share;
+global uniform float hot_probe;
+// from the level (WorldRoot._push_water, _take_level_water, _depth_map)
+global uniform float water_ripple;   // the slope (rms, one way) of ripples too fine to be drawn, which make the mirror soft: a slick keeps about .05 to .08 of them, a breeze .1 and more. 0 = only the waves this pixel can't show, below 0 = read point by point as before 24 Dec, which gives grain and trembles (tests)
+global uniform vec3 water_rrs_deep;   // the open ocean's Rrs (WaterOptics.OCEAN), past the reef (sea_top blends by floor depth 20-120 m)
+global uniform float water_ocean_depth;
+global uniform float water_floor_y;
+global uniform float water_neutral_z;
+global uniform float water_fill_ao;   // 1 = the water's fill goes through Godot's ambient path (SSAO, SSIL, AO occlude it), 0 = emission
+global uniform float water_glow_ms;   // 1 = forward scattering kept on the ray (similarity relation), 0 = all scattering lost (as ported)
+global uniform float water_sand_k;   // v8 lever (AO_SAND_K): the floor's paint x this outside the caustic pools; 1 = today
+global uniform float water_clear;
+global uniform float water_zref;
+global uniform float reef_ao_own;   // the share of it: 0 = none, 1 = true
+global uniform float reef_shade_white;
+global uniform float reef_shade_lift;
+global uniform vec4 water_bathy;
+global uniform vec4 water_depth_rect;
+#endif

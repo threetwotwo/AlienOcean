@@ -8143,6 +8143,41 @@
    "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
   },
   {
+   "path": "engine/godot/assets/world/reef/cells_lagoon_v8/-1_-1.scn",
+   "md5": "2836c941751b8be4d0fda25fc6d6c907",
+   "bytes": 365590,
+   "store": "project files assets/world/reef/cells_lagoon_v8_v124c/",
+   "built_by": "engine/godot/tools/reef/build_cells.py (rows plans/reef_life/worn_v124/grow_worn3.json, --bare bare3.json; floor v100_l051_banked, layout 0.5.1; lib lib_garden9)"
+  },
+  {
+   "path": "engine/godot/assets/world/reef/cells_lagoon_v8/-1_0.scn",
+   "md5": "8cae1cd86e4170f4f9f03fe0e397e7dd",
+   "bytes": 555403,
+   "store": "project files assets/world/reef/cells_lagoon_v8_v124c/",
+   "built_by": "engine/godot/tools/reef/build_cells.py (rows plans/reef_life/worn_v124/grow_worn3.json, --bare bare3.json; floor v100_l051_banked, layout 0.5.1; lib lib_garden9)"
+  },
+  {
+   "path": "engine/godot/assets/world/reef/cells_lagoon_v8/0_-1.scn",
+   "md5": "d6976c0b5da366f387316b17745e39f1",
+   "bytes": 824533,
+   "store": "project files assets/world/reef/cells_lagoon_v8_v124c/",
+   "built_by": "engine/godot/tools/reef/build_cells.py (rows plans/reef_life/worn_v124/grow_worn3.json, --bare bare3.json; floor v100_l051_banked, layout 0.5.1; lib lib_garden9)"
+  },
+  {
+   "path": "engine/godot/assets/world/reef/cells_lagoon_v8/0_0.scn",
+   "md5": "a10152ea66912dc58f17bb7f2f96b683",
+   "bytes": 1520560,
+   "store": "project files assets/world/reef/cells_lagoon_v8_v124c/",
+   "built_by": "engine/godot/tools/reef/build_cells.py (rows plans/reef_life/worn_v124/grow_worn3.json, --bare bare3.json; floor v100_l051_banked, layout 0.5.1; lib lib_garden9)"
+  },
+  {
+   "path": "engine/godot/assets/world/reef/cells_lagoon_v8/cells_report.json",
+   "md5": "b4b53f57be55c791042dbe74cac0d8b1",
+   "bytes": 2299,
+   "store": "project files assets/world/reef/cells_lagoon_v8_v124c/",
+   "built_by": "engine/godot/tools/reef/build_cells.py (rows plans/reef_life/worn_v124/grow_worn3.json, --bare bare3.json; floor v100_l051_banked, layout 0.5.1; lib lib_garden9)"
+  },
+  {
    "path": "engine/godot/assets/world/reef/lib_garden8/library.json",
    "md5": "5a76494c869348de82b8e4cb71977b00",
    "bytes": 308687,
@@ -20932,39 +20967,767 @@
    "built_by": "engine/godot/tools/reef/kit/kit_library.py + hero_library.py (meshes: build_cells.gd)"
   },
   {
-   "path": "engine/godot/assets/world/reef/cells_lagoon_v8/-1_-1.scn",
-   "md5": "2836c941751b8be4d0fda25fc6d6c907",
-   "bytes": 365590,
-   "store": "project files assets/world/reef/cells_lagoon_v8_v124c/",
-   "built_by": "engine/godot/tools/reef/build_cells.py (rows plans/reef_life/worn_v124/grow_worn3.json, --bare bare3.json; floor v100_l051_banked, layout 0.5.1; lib lib_garden9)"
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_dome_a1_violet_v220.glb",
+   "md5": "64b466ed94be71fd081bb4ef87bb8225",
+   "bytes": 626316,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/worn_corals_v220.tar",
+   "built_by": "tools/reef/kit/hero_dome.py, hero_plate.py, hero_staghorn.py + hero_export.py + hero_far.py (hero corals, 24 Dec 2026)"
   },
   {
-   "path": "engine/godot/assets/world/reef/cells_lagoon_v8/-1_0.scn",
-   "md5": "8cae1cd86e4170f4f9f03fe0e397e7dd",
-   "bytes": 555403,
-   "store": "project files assets/world/reef/cells_lagoon_v8_v124c/",
-   "built_by": "engine/godot/tools/reef/build_cells.py (rows plans/reef_life/worn_v124/grow_worn3.json, --bare bare3.json; floor v100_l051_banked, layout 0.5.1; lib lib_garden9)"
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_dome_a1_violet_v220_l1.glb",
+   "md5": "dcb06d83b4d85c6cd2b90ee211a67618",
+   "bytes": 145604,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/worn_corals_v220.tar",
+   "built_by": "tools/reef/kit/hero_dome.py, hero_plate.py, hero_staghorn.py + hero_export.py + hero_far.py (hero corals, 24 Dec 2026)"
   },
   {
-   "path": "engine/godot/assets/world/reef/cells_lagoon_v8/0_-1.scn",
-   "md5": "d6976c0b5da366f387316b17745e39f1",
-   "bytes": 824533,
-   "store": "project files assets/world/reef/cells_lagoon_v8_v124c/",
-   "built_by": "engine/godot/tools/reef/build_cells.py (rows plans/reef_life/worn_v124/grow_worn3.json, --bare bare3.json; floor v100_l051_banked, layout 0.5.1; lib lib_garden9)"
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_dome_a1_violet_v220_l2.glb",
+   "md5": "374ed9d22ec83d0d3f435d5dd277c028",
+   "bytes": 44788,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/worn_corals_v220.tar",
+   "built_by": "tools/reef/kit/hero_dome.py, hero_plate.py, hero_staghorn.py + hero_export.py + hero_far.py (hero corals, 24 Dec 2026)"
   },
   {
-   "path": "engine/godot/assets/world/reef/cells_lagoon_v8/0_0.scn",
-   "md5": "a10152ea66912dc58f17bb7f2f96b683",
-   "bytes": 1520560,
-   "store": "project files assets/world/reef/cells_lagoon_v8_v124c/",
-   "built_by": "engine/godot/tools/reef/build_cells.py (rows plans/reef_life/worn_v124/grow_worn3.json, --bare bare3.json; floor v100_l051_banked, layout 0.5.1; lib lib_garden9)"
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_dome_a1_violet_v220_l3.glb",
+   "md5": "3a303f3ae6c9f3b2c986ef080e898b76",
+   "bytes": 16708,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/worn_corals_v220.tar",
+   "built_by": "tools/reef/kit/hero_dome.py, hero_plate.py, hero_staghorn.py + hero_export.py + hero_far.py (hero corals, 24 Dec 2026)"
   },
   {
-   "path": "engine/godot/assets/world/reef/cells_lagoon_v8/cells_report.json",
-   "md5": "b4b53f57be55c791042dbe74cac0d8b1",
-   "bytes": 2299,
-   "store": "project files assets/world/reef/cells_lagoon_v8_v124c/",
-   "built_by": "engine/godot/tools/reef/build_cells.py (rows plans/reef_life/worn_v124/grow_worn3.json, --bare bare3.json; floor v100_l051_banked, layout 0.5.1; lib lib_garden9)"
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_dome_a1_violet_v220_l4.glb",
+   "md5": "e0cecb83a2fe8eeb219e72de47810a9e",
+   "bytes": 4448,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/worn_corals_v220.tar",
+   "built_by": "tools/reef/kit/hero_dome.py, hero_plate.py, hero_staghorn.py + hero_export.py + hero_far.py (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_dome_a2_violet_v220.glb",
+   "md5": "9f52ebda116695042621fce095c68e26",
+   "bytes": 628436,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/worn_corals_v220.tar",
+   "built_by": "tools/reef/kit/hero_dome.py, hero_plate.py, hero_staghorn.py + hero_export.py + hero_far.py (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_dome_a2_violet_v220_l1.glb",
+   "md5": "bfb84274b20e7d5a706e7605664e0120",
+   "bytes": 145600,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/worn_corals_v220.tar",
+   "built_by": "tools/reef/kit/hero_dome.py, hero_plate.py, hero_staghorn.py + hero_export.py + hero_far.py (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_dome_a2_violet_v220_l2.glb",
+   "md5": "2814e7aec068db3ee75fafef5bd79574",
+   "bytes": 44788,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/worn_corals_v220.tar",
+   "built_by": "tools/reef/kit/hero_dome.py, hero_plate.py, hero_staghorn.py + hero_export.py + hero_far.py (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_dome_a2_violet_v220_l3.glb",
+   "md5": "0265cbfa7dd9ab2182c08de0aa68b655",
+   "bytes": 16708,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/worn_corals_v220.tar",
+   "built_by": "tools/reef/kit/hero_dome.py, hero_plate.py, hero_staghorn.py + hero_export.py + hero_far.py (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_dome_a2_violet_v220_l4.glb",
+   "md5": "5277159bab178bdfc77115e039d9f117",
+   "bytes": 4452,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/worn_corals_v220.tar",
+   "built_by": "tools/reef/kit/hero_dome.py, hero_plate.py, hero_staghorn.py + hero_export.py + hero_far.py (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_dome_a3_violet_v220.glb",
+   "md5": "df1e8be5e26484d2e444ac7b25ed540a",
+   "bytes": 651572,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/worn_corals_v220.tar",
+   "built_by": "tools/reef/kit/hero_dome.py, hero_plate.py, hero_staghorn.py + hero_export.py + hero_far.py (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_dome_a3_violet_v220_l1.glb",
+   "md5": "a2d14bf8f6eb309a54e2e23da1044a2a",
+   "bytes": 145600,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/worn_corals_v220.tar",
+   "built_by": "tools/reef/kit/hero_dome.py, hero_plate.py, hero_staghorn.py + hero_export.py + hero_far.py (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_dome_a3_violet_v220_l2.glb",
+   "md5": "ae3d3a0a3387abc30e482c8f2c92972b",
+   "bytes": 44788,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/worn_corals_v220.tar",
+   "built_by": "tools/reef/kit/hero_dome.py, hero_plate.py, hero_staghorn.py + hero_export.py + hero_far.py (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_dome_a3_violet_v220_l3.glb",
+   "md5": "60a44bba303e2b8840a1cd8b66349f25",
+   "bytes": 16704,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/worn_corals_v220.tar",
+   "built_by": "tools/reef/kit/hero_dome.py, hero_plate.py, hero_staghorn.py + hero_export.py + hero_far.py (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_dome_a3_violet_v220_l4.glb",
+   "md5": "9aee5002cac6658518158aa2b2c5bc50",
+   "bytes": 4452,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/worn_corals_v220.tar",
+   "built_by": "tools/reef/kit/hero_dome.py, hero_plate.py, hero_staghorn.py + hero_export.py + hero_far.py (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_dome_b1_mint_v220.glb",
+   "md5": "ad18e685bbc4081370d5af748ca4e31a",
+   "bytes": 633740,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/worn_corals_v220.tar",
+   "built_by": "tools/reef/kit/hero_dome.py, hero_plate.py, hero_staghorn.py + hero_export.py + hero_far.py (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_dome_b1_mint_v220_l1.glb",
+   "md5": "84ad70a9f794e26117803e4e196db26c",
+   "bytes": 145600,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/worn_corals_v220.tar",
+   "built_by": "tools/reef/kit/hero_dome.py, hero_plate.py, hero_staghorn.py + hero_export.py + hero_far.py (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_dome_b1_mint_v220_l2.glb",
+   "md5": "a826a858bdb4a51dbb3519aa7775af75",
+   "bytes": 44784,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/worn_corals_v220.tar",
+   "built_by": "tools/reef/kit/hero_dome.py, hero_plate.py, hero_staghorn.py + hero_export.py + hero_far.py (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_dome_b1_mint_v220_l3.glb",
+   "md5": "290e94a82d52f4a266a41a5404c90320",
+   "bytes": 16700,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/worn_corals_v220.tar",
+   "built_by": "tools/reef/kit/hero_dome.py, hero_plate.py, hero_staghorn.py + hero_export.py + hero_far.py (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_dome_b1_mint_v220_l4.glb",
+   "md5": "6b4ff39cf93a106286931f1f40e3f134",
+   "bytes": 4444,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/worn_corals_v220.tar",
+   "built_by": "tools/reef/kit/hero_dome.py, hero_plate.py, hero_staghorn.py + hero_export.py + hero_far.py (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_dome_b2_mint_v220.glb",
+   "md5": "0863b0f0de98062d416c714396acbb7d",
+   "bytes": 625484,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/worn_corals_v220.tar",
+   "built_by": "tools/reef/kit/hero_dome.py, hero_plate.py, hero_staghorn.py + hero_export.py + hero_far.py (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_dome_b2_mint_v220_l1.glb",
+   "md5": "fd90cc32bfaca42b16e75487f6fcc7d3",
+   "bytes": 145596,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/worn_corals_v220.tar",
+   "built_by": "tools/reef/kit/hero_dome.py, hero_plate.py, hero_staghorn.py + hero_export.py + hero_far.py (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_dome_b2_mint_v220_l2.glb",
+   "md5": "1c91768157de16f005a6de33c4b5d98a",
+   "bytes": 44784,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/worn_corals_v220.tar",
+   "built_by": "tools/reef/kit/hero_dome.py, hero_plate.py, hero_staghorn.py + hero_export.py + hero_far.py (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_dome_b2_mint_v220_l3.glb",
+   "md5": "858abb31bdf6f11439be27362c83c6ea",
+   "bytes": 16700,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/worn_corals_v220.tar",
+   "built_by": "tools/reef/kit/hero_dome.py, hero_plate.py, hero_staghorn.py + hero_export.py + hero_far.py (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_dome_b2_mint_v220_l4.glb",
+   "md5": "6d2873ee39d33ee0d8967c7de95da637",
+   "bytes": 4444,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/worn_corals_v220.tar",
+   "built_by": "tools/reef/kit/hero_dome.py, hero_plate.py, hero_staghorn.py + hero_export.py + hero_far.py (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_dome_b4_mint_v220.glb",
+   "md5": "26e0eb8d01632322a54c399c45d258f8",
+   "bytes": 616312,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/worn_corals_v220.tar",
+   "built_by": "tools/reef/kit/hero_dome.py, hero_plate.py, hero_staghorn.py + hero_export.py + hero_far.py (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_dome_b4_mint_v220_l1.glb",
+   "md5": "642dab4823b8828b97ca7c1a1eb38eaa",
+   "bytes": 145600,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/worn_corals_v220.tar",
+   "built_by": "tools/reef/kit/hero_dome.py, hero_plate.py, hero_staghorn.py + hero_export.py + hero_far.py (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_dome_b4_mint_v220_l2.glb",
+   "md5": "9a09bc4b7016507f8520a59f77c87e26",
+   "bytes": 44784,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/worn_corals_v220.tar",
+   "built_by": "tools/reef/kit/hero_dome.py, hero_plate.py, hero_staghorn.py + hero_export.py + hero_far.py (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_dome_b4_mint_v220_l3.glb",
+   "md5": "64039fee49f312b2fd5f80f555278ecd",
+   "bytes": 16700,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/worn_corals_v220.tar",
+   "built_by": "tools/reef/kit/hero_dome.py, hero_plate.py, hero_staghorn.py + hero_export.py + hero_far.py (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_dome_b4_mint_v220_l4.glb",
+   "md5": "09820af0241ed7aabbaa19c5835538ca",
+   "bytes": 4448,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/worn_corals_v220.tar",
+   "built_by": "tools/reef/kit/hero_dome.py, hero_plate.py, hero_staghorn.py + hero_export.py + hero_far.py (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_w1_v220.glb",
+   "md5": "055287d91d4b721758bf136f94b555cd",
+   "bytes": 432836,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/worn_corals_v220.tar",
+   "built_by": "tools/reef/kit/close_far.py .55 .33, from the reef thread's worn bushes v216 (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_w1_v220_l1.glb",
+   "md5": "3e3d01abb1b8087e0101ea37c1a839d2",
+   "bytes": 144836,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/worn_corals_v220.tar",
+   "built_by": "tools/reef/kit/close_far.py .55 .33, from the reef thread's worn bushes v216 (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_w1_v220_l2.glb",
+   "md5": "64911a75cc275ddc21da698b7fcaa861",
+   "bytes": 47764,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/worn_corals_v220.tar",
+   "built_by": "tools/reef/kit/close_far.py .55 .33, from the reef thread's worn bushes v216 (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_w1_v220_l3.glb",
+   "md5": "79e7ed0d85500086a57bd02c6982fd40",
+   "bytes": 17636,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/worn_corals_v220.tar",
+   "built_by": "tools/reef/kit/close_far.py .55 .33, from the reef thread's worn bushes v216 (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_w1_v220_l4.glb",
+   "md5": "07ebfb7c0dd6951df18e5fec29b15c2b",
+   "bytes": 3576,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/worn_corals_v220.tar",
+   "built_by": "tools/reef/kit/close_far.py .55 .33, from the reef thread's worn bushes v216 (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_w2_v220.glb",
+   "md5": "796b229adf22e5373cf750a9df9281fa",
+   "bytes": 433124,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/worn_corals_v220.tar",
+   "built_by": "tools/reef/kit/close_far.py .55 .33, from the reef thread's worn bushes v216 (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_w2_v220_l1.glb",
+   "md5": "7a1dfaa6ab62dcd3c126d1ec7f0860dd",
+   "bytes": 145128,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/worn_corals_v220.tar",
+   "built_by": "tools/reef/kit/close_far.py .55 .33, from the reef thread's worn bushes v216 (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_w2_v220_l2.glb",
+   "md5": "be9dccef98366a6d040048453b2a8526",
+   "bytes": 47956,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/worn_corals_v220.tar",
+   "built_by": "tools/reef/kit/close_far.py .55 .33, from the reef thread's worn bushes v216 (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_w2_v220_l3.glb",
+   "md5": "5f1dcf6df8ee138c3391ae408adaddfd",
+   "bytes": 17632,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/worn_corals_v220.tar",
+   "built_by": "tools/reef/kit/close_far.py .55 .33, from the reef thread's worn bushes v216 (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_w2_v220_l4.glb",
+   "md5": "f43fc079dc5954566a83bc15a8dd8c97",
+   "bytes": 3408,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/worn_corals_v220.tar",
+   "built_by": "tools/reef/kit/close_far.py .55 .33, from the reef thread's worn bushes v216 (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_w3_v220.glb",
+   "md5": "060cabd62f651bd233bee367481203b1",
+   "bytes": 432740,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/worn_corals_v220.tar",
+   "built_by": "tools/reef/kit/close_far.py .55 .33, from the reef thread's worn bushes v216 (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_w3_v220_l1.glb",
+   "md5": "df0f161aafa4e0cf6286ff745b3c6a28",
+   "bytes": 144744,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/worn_corals_v220.tar",
+   "built_by": "tools/reef/kit/close_far.py .55 .33, from the reef thread's worn bushes v216 (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_w3_v220_l2.glb",
+   "md5": "7f09d00ba5116dce92854a9b74154790",
+   "bytes": 47700,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/worn_corals_v220.tar",
+   "built_by": "tools/reef/kit/close_far.py .55 .33, from the reef thread's worn bushes v216 (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_w3_v220_l3.glb",
+   "md5": "10fb93a4cfd1ab05628a9f7b01311633",
+   "bytes": 17700,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/worn_corals_v220.tar",
+   "built_by": "tools/reef/kit/close_far.py .55 .33, from the reef thread's worn bushes v216 (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_w3_v220_l4.glb",
+   "md5": "d8014fcd733ad25c2fd70efd9f1b2eed",
+   "bytes": 3464,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/worn_corals_v220.tar",
+   "built_by": "tools/reef/kit/close_far.py .55 .33, from the reef thread's worn bushes v216 (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_w4_v220.glb",
+   "md5": "0ed9c6d4b4520b6d400ec42bc1be4383",
+   "bytes": 432596,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/worn_corals_v220.tar",
+   "built_by": "tools/reef/kit/close_far.py .55 .33, from the reef thread's worn bushes v216 (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_w4_v220_l1.glb",
+   "md5": "410a212c34cc2d9c3d030eae9cf17966",
+   "bytes": 144644,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/worn_corals_v220.tar",
+   "built_by": "tools/reef/kit/close_far.py .55 .33, from the reef thread's worn bushes v216 (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_w4_v220_l2.glb",
+   "md5": "6b4d2fabaccabe10291b09881996f204",
+   "bytes": 47640,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/worn_corals_v220.tar",
+   "built_by": "tools/reef/kit/close_far.py .55 .33, from the reef thread's worn bushes v216 (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_w4_v220_l3.glb",
+   "md5": "151296830841c682cdbf400b45f935f9",
+   "bytes": 17696,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/worn_corals_v220.tar",
+   "built_by": "tools/reef/kit/close_far.py .55 .33, from the reef thread's worn bushes v216 (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_w4_v220_l4.glb",
+   "md5": "2969e816d55d81ce58b9112c507b7e15",
+   "bytes": 3464,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/worn_corals_v220.tar",
+   "built_by": "tools/reef/kit/close_far.py .55 .33, from the reef thread's worn bushes v216 (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_w5_v220.glb",
+   "md5": "70590d8d32eb0d4f94b0a91542f7e3f2",
+   "bytes": 432736,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/worn_corals_v220.tar",
+   "built_by": "tools/reef/kit/close_far.py .55 .33, from the reef thread's worn bushes v216 (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_w5_v220_l1.glb",
+   "md5": "20d6b0062023b28a992bf1da1f1ab5c4",
+   "bytes": 144744,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/worn_corals_v220.tar",
+   "built_by": "tools/reef/kit/close_far.py .55 .33, from the reef thread's worn bushes v216 (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_w5_v220_l2.glb",
+   "md5": "321904f009faf25dc4b296f47324b3f8",
+   "bytes": 47700,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/worn_corals_v220.tar",
+   "built_by": "tools/reef/kit/close_far.py .55 .33, from the reef thread's worn bushes v216 (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_w5_v220_l3.glb",
+   "md5": "c8cd5d9dff5f9fb7e249f14f9793d4bb",
+   "bytes": 17696,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/worn_corals_v220.tar",
+   "built_by": "tools/reef/kit/close_far.py .55 .33, from the reef thread's worn bushes v216 (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_w5_v220_l4.glb",
+   "md5": "3a27d09e93718f30448fff24f402c996",
+   "bytes": 3464,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/worn_corals_v220.tar",
+   "built_by": "tools/reef/kit/close_far.py .55 .33, from the reef thread's worn bushes v216 (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_w6_v220.glb",
+   "md5": "c6b5e50db7c7679092aa1bb7f5b46e93",
+   "bytes": 432548,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/worn_corals_v220.tar",
+   "built_by": "tools/reef/kit/close_far.py .55 .33, from the reef thread's worn bushes v216 (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_w6_v220_l1.glb",
+   "md5": "9a3f720e6e7606f4800a14a842906284",
+   "bytes": 144548,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/worn_corals_v220.tar",
+   "built_by": "tools/reef/kit/close_far.py .55 .33, from the reef thread's worn bushes v216 (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_w6_v220_l2.glb",
+   "md5": "e2dd52ce3c066040cabeb51867c72efc",
+   "bytes": 47572,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/worn_corals_v220.tar",
+   "built_by": "tools/reef/kit/close_far.py .55 .33, from the reef thread's worn bushes v216 (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_w6_v220_l3.glb",
+   "md5": "f4f061aa34c6b6df3dacb4b4dbdf227c",
+   "bytes": 17696,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/worn_corals_v220.tar",
+   "built_by": "tools/reef/kit/close_far.py .55 .33, from the reef thread's worn bushes v216 (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_w6_v220_l4.glb",
+   "md5": "14755ca058abf94694a6c04bf55b57ca",
+   "bytes": 3464,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/worn_corals_v220.tar",
+   "built_by": "tools/reef/kit/close_far.py .55 .33, from the reef thread's worn bushes v216 (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_w7_v220.glb",
+   "md5": "d116beaf0f9b24265c63ab5943992272",
+   "bytes": 433412,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/worn_corals_v220.tar",
+   "built_by": "tools/reef/kit/close_far.py .55 .33, from the reef thread's worn bushes v216 (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_w7_v220_l1.glb",
+   "md5": "ce23177d0b6f8fd09b1b8f46ea704c11",
+   "bytes": 145416,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/worn_corals_v220.tar",
+   "built_by": "tools/reef/kit/close_far.py .55 .33, from the reef thread's worn bushes v216 (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_w7_v220_l2.glb",
+   "md5": "f88f290b05f7d96893045973eada0e88",
+   "bytes": 48152,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/worn_corals_v220.tar",
+   "built_by": "tools/reef/kit/close_far.py .55 .33, from the reef thread's worn bushes v216 (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_w7_v220_l3.glb",
+   "md5": "6f3848265d624d8ed636b9018fbcbfb3",
+   "bytes": 17696,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/worn_corals_v220.tar",
+   "built_by": "tools/reef/kit/close_far.py .55 .33, from the reef thread's worn bushes v216 (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_w7_v220_l4.glb",
+   "md5": "c7db7c2be44f5f08421778e71c624054",
+   "bytes": 3464,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/worn_corals_v220.tar",
+   "built_by": "tools/reef/kit/close_far.py .55 .33, from the reef thread's worn bushes v216 (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_w8_v220.glb",
+   "md5": "0ec4b41808a1cd0eccf4c2362c35923d",
+   "bytes": 433124,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/worn_corals_v220.tar",
+   "built_by": "tools/reef/kit/close_far.py .55 .33, from the reef thread's worn bushes v216 (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_w8_v220_l1.glb",
+   "md5": "9d7b696a99295b071cb569e59df5492a",
+   "bytes": 145124,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/worn_corals_v220.tar",
+   "built_by": "tools/reef/kit/close_far.py .55 .33, from the reef thread's worn bushes v216 (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_w8_v220_l2.glb",
+   "md5": "55fa7215bb470556f316995691366e15",
+   "bytes": 47956,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/worn_corals_v220.tar",
+   "built_by": "tools/reef/kit/close_far.py .55 .33, from the reef thread's worn bushes v216 (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_w8_v220_l3.glb",
+   "md5": "63ede952a01c6967e7b36ac21778e62b",
+   "bytes": 17568,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/worn_corals_v220.tar",
+   "built_by": "tools/reef/kit/close_far.py .55 .33, from the reef thread's worn bushes v216 (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_w8_v220_l4.glb",
+   "md5": "2775043025cc68eb77b12015f4122a24",
+   "bytes": 3464,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/worn_corals_v220.tar",
+   "built_by": "tools/reef/kit/close_far.py .55 .33, from the reef thread's worn bushes v216 (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_a1_pink_v220.glb",
+   "md5": "9444adc75b30bddef1104d0c441c0430",
+   "bytes": 1140804,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/worn_corals_v220.tar",
+   "built_by": "tools/reef/kit/hero_dome.py, hero_plate.py, hero_staghorn.py + hero_export.py + hero_far.py (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_a1_pink_v220_l1.glb",
+   "md5": "765ffe72fd74ca831980a1494c996e46",
+   "bytes": 253600,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/worn_corals_v220.tar",
+   "built_by": "tools/reef/kit/hero_dome.py, hero_plate.py, hero_staghorn.py + hero_export.py + hero_far.py (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_a1_pink_v220_l2.glb",
+   "md5": "e6fca1d31d04f7d1208f8ef70135ad47",
+   "bytes": 41184,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/worn_corals_v220.tar",
+   "built_by": "tools/reef/kit/hero_dome.py, hero_plate.py, hero_staghorn.py + hero_export.py + hero_far.py (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_a1_pink_v220_l3.glb",
+   "md5": "96b7b4377fba364264a7a77123327d5c",
+   "bytes": 15260,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/worn_corals_v220.tar",
+   "built_by": "tools/reef/kit/hero_dome.py, hero_plate.py, hero_staghorn.py + hero_export.py + hero_far.py (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_a1_pink_v220_l4.glb",
+   "md5": "d046b3ae234aa43140947f33b341f201",
+   "bytes": 6248,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/worn_corals_v220.tar",
+   "built_by": "tools/reef/kit/hero_dome.py, hero_plate.py, hero_staghorn.py + hero_export.py + hero_far.py (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_a2_pink_v220.glb",
+   "md5": "9964de85a9c4261926b7b10ef65224bd",
+   "bytes": 1136228,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/worn_corals_v220.tar",
+   "built_by": "tools/reef/kit/hero_dome.py, hero_plate.py, hero_staghorn.py + hero_export.py + hero_far.py (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_a2_pink_v220_l1.glb",
+   "md5": "f76cdd5f092dc108c7973baf29e1ee28",
+   "bytes": 253600,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/worn_corals_v220.tar",
+   "built_by": "tools/reef/kit/hero_dome.py, hero_plate.py, hero_staghorn.py + hero_export.py + hero_far.py (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_a2_pink_v220_l2.glb",
+   "md5": "ed18dd906724893ed631d4b59f91861b",
+   "bytes": 41184,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/worn_corals_v220.tar",
+   "built_by": "tools/reef/kit/hero_dome.py, hero_plate.py, hero_staghorn.py + hero_export.py + hero_far.py (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_a2_pink_v220_l3.glb",
+   "md5": "a19d23b2682db3051b9a8d236016a7cb",
+   "bytes": 15260,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/worn_corals_v220.tar",
+   "built_by": "tools/reef/kit/hero_dome.py, hero_plate.py, hero_staghorn.py + hero_export.py + hero_far.py (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_a2_pink_v220_l4.glb",
+   "md5": "c85adae05a68fe9863cc39bfb03fb824",
+   "bytes": 6248,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/worn_corals_v220.tar",
+   "built_by": "tools/reef/kit/hero_dome.py, hero_plate.py, hero_staghorn.py + hero_export.py + hero_far.py (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_a3_pink_v220.glb",
+   "md5": "034e905c897a69fcbe3f0029069a3fea",
+   "bytes": 1232096,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/worn_corals_v220.tar",
+   "built_by": "tools/reef/kit/hero_dome.py, hero_plate.py, hero_staghorn.py + hero_export.py + hero_far.py (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_a3_pink_v220_l1.glb",
+   "md5": "dc724828a5951e80c2df739aa38a2561",
+   "bytes": 253604,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/worn_corals_v220.tar",
+   "built_by": "tools/reef/kit/hero_dome.py, hero_plate.py, hero_staghorn.py + hero_export.py + hero_far.py (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_a3_pink_v220_l2.glb",
+   "md5": "2fbeec49a790f9995f60a8ce80d1620c",
+   "bytes": 41184,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/worn_corals_v220.tar",
+   "built_by": "tools/reef/kit/hero_dome.py, hero_plate.py, hero_staghorn.py + hero_export.py + hero_far.py (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_a3_pink_v220_l3.glb",
+   "md5": "3e766d8614ec4817e46e062c8ed93421",
+   "bytes": 15260,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/worn_corals_v220.tar",
+   "built_by": "tools/reef/kit/hero_dome.py, hero_plate.py, hero_staghorn.py + hero_export.py + hero_far.py (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_a3_pink_v220_l4.glb",
+   "md5": "fd27b33714fd38776e41c817ff91ca56",
+   "bytes": 6248,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/worn_corals_v220.tar",
+   "built_by": "tools/reef/kit/hero_dome.py, hero_plate.py, hero_staghorn.py + hero_export.py + hero_far.py (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_staghorn_c0_rose_v220.glb",
+   "md5": "1a361c27d921ba1dea1ec537044a6bc9",
+   "bytes": 585252,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/worn_corals_v220.tar",
+   "built_by": "tools/reef/kit/hero_dome.py, hero_plate.py, hero_staghorn.py + hero_export.py + hero_far.py (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_staghorn_c0_rose_v220_l1.glb",
+   "md5": "a9e3276aed7fa00e75ebb82693c23ad5",
+   "bytes": 208368,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/worn_corals_v220.tar",
+   "built_by": "tools/reef/kit/hero_dome.py, hero_plate.py, hero_staghorn.py + hero_export.py + hero_far.py (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_staghorn_c0_rose_v220_l2.glb",
+   "md5": "516524415c76c7d5fd61ac6749bccf57",
+   "bytes": 84272,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/worn_corals_v220.tar",
+   "built_by": "tools/reef/kit/hero_dome.py, hero_plate.py, hero_staghorn.py + hero_export.py + hero_far.py (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_staghorn_c0_rose_v220_l3.glb",
+   "md5": "862034cc0828f6f88200919d9b0051a5",
+   "bytes": 27412,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/worn_corals_v220.tar",
+   "built_by": "tools/reef/kit/hero_dome.py, hero_plate.py, hero_staghorn.py + hero_export.py + hero_far.py (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_staghorn_c0_rose_v220_l4.glb",
+   "md5": "d8dba270883ac4da598f955a65aecfc0",
+   "bytes": 13476,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/worn_corals_v220.tar",
+   "built_by": "tools/reef/kit/hero_dome.py, hero_plate.py, hero_staghorn.py + hero_export.py + hero_far.py (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_staghorn_c0_rose_v220_near.glb",
+   "md5": "b7c8ab5ac92ed025b6814864acecb0a3",
+   "bytes": 2119868,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/worn_corals_v220.tar",
+   "built_by": "tools/reef/kit/hero_dome.py, hero_plate.py, hero_staghorn.py + hero_export.py + hero_far.py (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_staghorn_c2_rose_v220.glb",
+   "md5": "cf8b945df9ad6c97a85e1e04e3d26295",
+   "bytes": 570148,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/worn_corals_v220.tar",
+   "built_by": "tools/reef/kit/hero_dome.py, hero_plate.py, hero_staghorn.py + hero_export.py + hero_far.py (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_staghorn_c2_rose_v220_l1.glb",
+   "md5": "2cdaa632fcdf6a775768632818643cc9",
+   "bytes": 170732,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/worn_corals_v220.tar",
+   "built_by": "tools/reef/kit/hero_dome.py, hero_plate.py, hero_staghorn.py + hero_export.py + hero_far.py (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_staghorn_c2_rose_v220_l2.glb",
+   "md5": "dc2e6385b7f4a49ad621f0d4639facd1",
+   "bytes": 65736,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/worn_corals_v220.tar",
+   "built_by": "tools/reef/kit/hero_dome.py, hero_plate.py, hero_staghorn.py + hero_export.py + hero_far.py (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_staghorn_c2_rose_v220_l3.glb",
+   "md5": "950971a31bab870155bd17484e5bca04",
+   "bytes": 27416,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/worn_corals_v220.tar",
+   "built_by": "tools/reef/kit/hero_dome.py, hero_plate.py, hero_staghorn.py + hero_export.py + hero_far.py (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_staghorn_c2_rose_v220_l4.glb",
+   "md5": "9f0998ba3996d5627a383ffdfa21ed69",
+   "bytes": 13476,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/worn_corals_v220.tar",
+   "built_by": "tools/reef/kit/hero_dome.py, hero_plate.py, hero_staghorn.py + hero_export.py + hero_far.py (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_staghorn_c2_rose_v220_near.glb",
+   "md5": "5bd3579fce965a97dff08e9f6a193899",
+   "bytes": 1707812,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/worn_corals_v220.tar",
+   "built_by": "tools/reef/kit/hero_dome.py, hero_plate.py, hero_staghorn.py + hero_export.py + hero_far.py (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_staghorn_c3_rose_v220.glb",
+   "md5": "3c5c1502251b10a708025b1bdcf4c0f6",
+   "bytes": 589000,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/worn_corals_v220.tar",
+   "built_by": "tools/reef/kit/hero_dome.py, hero_plate.py, hero_staghorn.py + hero_export.py + hero_far.py (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_staghorn_c3_rose_v220_l1.glb",
+   "md5": "b502c7318e9f502a23abe95ffb260aaf",
+   "bytes": 165120,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/worn_corals_v220.tar",
+   "built_by": "tools/reef/kit/hero_dome.py, hero_plate.py, hero_staghorn.py + hero_export.py + hero_far.py (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_staghorn_c3_rose_v220_l2.glb",
+   "md5": "595bda115a8319d48e90aad9f25516da",
+   "bytes": 64296,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/worn_corals_v220.tar",
+   "built_by": "tools/reef/kit/hero_dome.py, hero_plate.py, hero_staghorn.py + hero_export.py + hero_far.py (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_staghorn_c3_rose_v220_l3.glb",
+   "md5": "0daba7599df935e33a4140fc904b3bcf",
+   "bytes": 27416,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/worn_corals_v220.tar",
+   "built_by": "tools/reef/kit/hero_dome.py, hero_plate.py, hero_staghorn.py + hero_export.py + hero_far.py (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_staghorn_c3_rose_v220_l4.glb",
+   "md5": "96eeb112aae1b788b2080d7a1fa46732",
+   "bytes": 13476,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/worn_corals_v220.tar",
+   "built_by": "tools/reef/kit/hero_dome.py, hero_plate.py, hero_staghorn.py + hero_export.py + hero_far.py (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_staghorn_c3_rose_v220_near.glb",
+   "md5": "80de19fd2bbfd0f9dd1d51f6e1f192b1",
+   "bytes": 1619312,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/worn_corals_v220.tar",
+   "built_by": "tools/reef/kit/hero_dome.py, hero_plate.py, hero_staghorn.py + hero_export.py + hero_far.py (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_staghorn_c4_rose_v220.glb",
+   "md5": "5b03e0d81f485e74d3fbfcee56a43e71",
+   "bytes": 586128,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/worn_corals_v220.tar",
+   "built_by": "tools/reef/kit/hero_dome.py, hero_plate.py, hero_staghorn.py + hero_export.py + hero_far.py (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_staghorn_c4_rose_v220_l1.glb",
+   "md5": "57ef140c0ff35a0be24d18bf3d9865e1",
+   "bytes": 186528,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/worn_corals_v220.tar",
+   "built_by": "tools/reef/kit/hero_dome.py, hero_plate.py, hero_staghorn.py + hero_export.py + hero_far.py (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_staghorn_c4_rose_v220_l2.glb",
+   "md5": "588502897ab293c3a27d810b908cb7d8",
+   "bytes": 73924,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/worn_corals_v220.tar",
+   "built_by": "tools/reef/kit/hero_dome.py, hero_plate.py, hero_staghorn.py + hero_export.py + hero_far.py (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_staghorn_c4_rose_v220_l3.glb",
+   "md5": "b9a0dc45ce6257d4bfa837d33bd779f9",
+   "bytes": 27416,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/worn_corals_v220.tar",
+   "built_by": "tools/reef/kit/hero_dome.py, hero_plate.py, hero_staghorn.py + hero_export.py + hero_far.py (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_staghorn_c4_rose_v220_l4.glb",
+   "md5": "4782dcd00eb5fc0186c3f99d0de71ebd",
+   "bytes": 13476,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/worn_corals_v220.tar",
+   "built_by": "tools/reef/kit/hero_dome.py, hero_plate.py, hero_staghorn.py + hero_export.py + hero_far.py (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_staghorn_c4_rose_v220_near.glb",
+   "md5": "8ea0f6ff34f12c009544ca4362a45816",
+   "bytes": 1883396,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/worn_corals_v220.tar",
+   "built_by": "tools/reef/kit/hero_dome.py, hero_plate.py, hero_staghorn.py + hero_export.py + hero_far.py (hero corals, 24 Dec 2026)"
   },
   {
    "path": "engine/godot/assets/world/reef/lib_garden9/library.json",

@@ -89,6 +89,7 @@ static func declare_globals() -> void:
 	rs.global_shader_parameter_add("sea_foam", rs.GLOBAL_VAR_TYPE_SAMPLER2D, null)
 	rs.global_shader_parameter_add("sea_foam_org", rs.GLOBAL_VAR_TYPE_VEC4, Vector4(0, 0, FOAM_SIZE, 0))
 	rs.global_shader_parameter_add("sea_foam_k", rs.GLOBAL_VAR_TYPE_VEC4, Vector4(-10.0, 0.04, 0.0, 1.0))
+	rs.global_shader_parameter_add("sea_foam_on", rs.GLOBAL_VAR_TYPE_FLOAT, 0.0); ShaderNumbers.start({"sea_foam_on": 0.0}, "res://look/shader_numbers_sea.gdshaderinc")
 	rs.global_shader_parameter_add("sea_wind", rs.GLOBAL_VAR_TYPE_VEC4, Vector4(1, 0, 2, 0))
 	Engine.set_meta("sea_globals", true)
 
@@ -108,6 +109,7 @@ func set_params(p: Dictionary) -> void:
 	rs.global_shader_parameter_set("sea_ring_hi", ring_hi)
 	foam = SeaSpectrum.foam_consts(d)
 	if not foam.on: rs.global_shader_parameter_set("sea_foam_org", Vector4(0, 0, FOAM_SIZE, 0))
+	ShaderNumbers.put("sea_foam_on", 1.0 if foam.on else 0.0)
 	rs.global_shader_parameter_set("sea_foam_k", Vector4(foam.jt, foam.soft, foam.da, 1.0))
 	rs.global_shader_parameter_set("sea_wind", Vector4(foam.wind.x, foam.wind.y, foam.U, foam.storm))
 
