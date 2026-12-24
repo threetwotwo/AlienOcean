@@ -56,6 +56,12 @@ static func _write(file: String) -> void:
 		if _in[what] == file and not _free.has(what): c = RegEx.create_from_string("(?m)^global uniform \\w+ %s;" % what).sub(c, "const %s %s = %s;" % [_type[what], what, text(_now[what])])
 	builds[file] = builds.get(file, 0) + 1; _file[file].code = c
 
+## uniforms in the game as it runs, and numbers again (tests, tools/perf_runner/program_bench.gd)
+static func uniforms(yes: bool) -> void:
+	for f: String in _own:
+		if yes: _file[f].code = _own[f]
+		else: _write(f)
+
 ## a value as the shader language writes it
 static func text(v: Variant) -> String:
 	if v is Vector2: return "vec2(%s, %s)" % [text(v.x), text(v.y)]

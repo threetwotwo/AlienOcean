@@ -43,14 +43,14 @@ func _process(_d: float) -> bool:
 		_say("N3", b0 == {SEA: 1, ShaderNumbers.FILE: 1} and ShaderNumbers.builds == b0, "numbers written %s times by the start of the world, %s after 40 frames" % [b0.values(), ShaderNumbers.builds.values()])
 		Engine.time_scale = 0.0; root.use_taa = false      # every picture sees the same water
 	if n in [60, 80, 100, 120, 140]: pic[n] = root.get_texture().get_image()
-	if n == 60: _uniforms()                      # as uniforms
-	if n == 80: ShaderNumbers._write(ShaderNumbers.FILE); ShaderNumbers._write(SEA)                             # as numbers again
+	if n == 60: ShaderNumbers.uniforms(true)                      # as uniforms
+	if n == 80: ShaderNumbers.uniforms(false)                             # as numbers again
 	if n == 100:
 		var c: Color = pic[60].get_pixel(pic[60].get_width() / 2, pic[60].get_height() / 5)
 		_say("N4", c.b > 0.2 and _off(pic[60], pic[80]) <= _off(pic[60], pic[100]) + 0.05 and _off(pic[60], pic[80]) < 0.5, "numbers beside uniforms %.3f of 255 a dot, numbers twice %.3f (a dot of the water: %s)" % [_off(pic[60], pic[80]), _off(pic[60], pic[100]), c])
 		if "--fault" in OS.get_cmdline_user_args(): RenderingServer.global_shader_parameter_set("water_style", 0.0)
 		else: ShaderNumbers.put("water_style", 0.0)
-	if n == 120: _uniforms()
+	if n == 120: ShaderNumbers.uniforms(true)
 	if n == 140:
 		_say("N5", _off(pic[100], pic[120]) > 0.1 and _off(pic[120], pic[140]) < 0.1, "the new setting moves the picture by %.2f a dot; beside uniforms %.3f" % [_off(pic[100], pic[120]), _off(pic[120], pic[140])]); b0 = ShaderNumbers.builds.duplicate()
 	if n > 140: ShaderNumbers.put("water_under_far", 1.0 - 0.01 * (n - 140))
@@ -63,7 +63,6 @@ func _process(_d: float) -> bool:
 	print("== SHADER NUMBERS: ", "ALL GREEN" if bad == 0 else "%d FAILURES" % bad); quit(mini(bad, 1)); return true
 
 func _text() -> String: return (load(ShaderNumbers.FILE) as ShaderInclude).code + (load(SEA) as ShaderInclude).code
-func _uniforms() -> void: for f: String in [ShaderNumbers.FILE, SEA]: (load(f) as ShaderInclude).code = ShaderNumbers._own[f]
 
 func _off(a: Image, b: Image) -> float:
 	a = a.duplicate(); b = b.duplicate(); a.convert(Image.FORMAT_RGB8); b.convert(Image.FORMAT_RGB8); var x := a.get_data(); var y := b.get_data(); var s := 0
