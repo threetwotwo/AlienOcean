@@ -307,6 +307,8 @@ func make_draws(budget_ms: float) -> bool:
 		rs.instance_set_transform(rid, xf)
 		rs.instance_geometry_set_material_override(rid, mat.get_rid())
 		rs.instance_geometry_set_shader_parameter(rid, "reef_win", win)
+		var skin := CoralSkin.of(mm.mesh.resource_path.get_file()) if mm.mesh != null else 0.0
+		if skin > 0.0: rs.instance_geometry_set_shader_parameter(rid, "skin_kind", skin)
 		var light := _light_copy(_made)
 		rs.instance_geometry_set_cast_shadows_setting(rid, rs.SHADOW_CASTING_SETTING_ON if light == null and _casts(_made) else rs.SHADOW_CASTING_SETTING_OFF)
 		if light != null:
@@ -321,6 +323,7 @@ func make_draws(budget_ms: float) -> bool:
 			var q := rs.instance_create2(far.get_rid(), scen)
 			rs.instance_set_transform(q, xf); rs.instance_geometry_set_material_override(q, mat.get_rid()); rs.instance_geometry_set_shader_parameter(q, "reef_win", win)
 			rs.instance_geometry_set_cast_shadows_setting(q, rs.SHADOW_CASTING_SETTING_ON if light == null and _casts(_made) else rs.SHADOW_CASTING_SETTING_OFF); rs.instance_set_visible(q, false)
+			if skin > 0.0: rs.instance_geometry_set_shader_parameter(q, "skin_kind", skin)
 			_mi_rids[_made] = q; _mi_mm[_made] = far; _mirror_layers(_made, rid)
 		rs.instance_set_visible(rid, false)
 		_rids[_made] = rid; rs.instance_set_extra_visibility_margin(rid, WorldRoot.sea_air)

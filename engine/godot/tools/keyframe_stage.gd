@@ -270,6 +270,7 @@ func _put(l: int, h: Node3D, what: Dictionary, t: Transform3D) -> Array:
 	if not forms.has(l): forms[l] = _parts(String(what.file).trim_suffix(".glb") + "_l%d.glb" % l)
 	for q in forms[l]:
 		var mi := MeshInstance3D.new(); mi.mesh = q[0]; mi.transform = t * q[1]; mi.material_override = what.coat; out.append(mi)
+		if what.swapped: mi.set_instance_shader_parameter("skin_kind", CoralSkin.of(String(what.file).get_file()))
 		if what.no_shadow: mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		h.add_child(mi)
 		if _casts() > 0 and what.swapped and not what.no_shadow:
