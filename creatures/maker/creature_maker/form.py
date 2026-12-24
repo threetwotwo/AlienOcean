@@ -369,6 +369,11 @@ def grad(f, P, e=4e-4):
     return g / (np.linalg.norm(g, axis=-1, keepdims=True) + 1e-12)
 
 
+def low_end(line):
+    """the preopercle's front lower end: its foremost point in the lower half (over all of it, a steep bone's top is the foremost: grouper)."""
+    q = np.asarray(line, float); low = q[:, 1] <= 0.5 * (q[:, 1].min() + q[:, 1].max()); return int(np.argmin(np.where(low, q[:, 0], np.inf)))
+
+
 class Form:
     """Body coordinates: x from snout (0) to tail root (XEND) in SL, y up, z to the left flank. theta 0 = dorsal midline,
     pi/2 = left (+z) flank."""
@@ -540,10 +545,10 @@ class Form:
 
     def _on_cheek(self, line):
         """the preopercle's margin (side view, from the top down and forward), ended where it runs in under the throat."""
-        L = np.asarray(line, float); L = L if L[0, 1] >= L[-1, 1] else L[::-1]; over = self.cheek_th(L[:, 0]) - self.th_side(L[:, 0], L[:, 1])
+        L = np.asarray(line, float); up = L[0, 1] < L[-1, 1]; L = L[::-1] if up else L; over = self.cheek_th(L[:, 0]) - self.th_side(L[:, 0], L[:, 1])
         k = np.nonzero(over < 0)[0]; k = k[k > 1]
         if not len(k): return line
-        k = int(k[0]); t = over[k - 1] / max(over[k - 1] - over[k], 1e-9); return np.r_[L[:k], [L[k - 1] + (L[k] - L[k - 1]) * t]]
+        k = int(k[0]); t = over[k - 1] / max(over[k - 1] - over[k], 1e-9); L = np.r_[L[:k], [L[k - 1] + (L[k] - L[k - 1]) * t]]; return L[::-1] if up else L
 
     def vedge_th(self, x):
         """theta of the gill V's free edge at x: where the loft is as wide as the edge seen from below, and never nearer
@@ -587,7 +592,7 @@ class Form:
             za = max(float(self.HW(xa)) * np.sin(np.radians(CV.get('isthmus_deg', 20))), self.isthmus_z(xa))
             if za < zc:
                 self.vedge = dict(xa=xa, za=za, xc=xc, zc=zc, fa=za / float(self.HW(xa)), fc=zc / float(self.HW(xc)))
-                px, py = self.preop[int(np.argmin([p[0] for p in self.preop]))]          # under the opercle's lower side
+                px, py = self.preop[low_end(self.preop)]          # under the opercle's lower side
                 self.vunder = [[float(min(px, xc - 1e-3)), float(py)], [float(xc), float(yc)]]
         # gill cover: opercle, subopercle and (with a V) the branchiostegal membrane are one cover with one free margin, from
         # the top of the rear edge round the lower corner to the isthmus; it is buried along the preopercle margin, at its
@@ -600,7 +605,7 @@ class Form:
         nn *= np.sign(((np.array([self.ex, self.eyy]) - pp) * nn).sum(1, keepdims=True) + 1e-12)
         pre_u = side(pp + bev * nn); tuck = min(1.0, PLATE_TUCK * PREOP_STEP)          # the preopercle's step is PREOP_STEP of the cover's
         if self.vedge is not None:
-            xv = np.linspace(xc, xa, 16)[1:]; V = np.c_[xv, self.vedge_th(xv)]; k0 = int(np.argmin([p[0] for p in pre_line]))
+            xv = np.linspace(xc, xa, 16)[1:]; V = np.c_[xv, self.vedge_th(xv)]; k0 = low_end(pre_line)
             under = lambda x: np.minimum(np.interp(x, *zip(*self.vunder)), self.sec(np.clip(x, 0, self.XEND))[0])
             xu = np.linspace(xa, self.vunder[0][0], 8); U = np.c_[xu, np.minimum(self.th_side(xu, under(xu)), V[-1, 1])]
             plate('gill cover', step, [(0, rear), (1, V)], [(2, U), (4, rear[:1])],
@@ -610,7 +615,6 @@ class Form:
             plate('gill cover', step, [(0, rear)], [(2, rear[:1])],
                   'opercle: free margin = record cover.rear; runs on under cover.preop (PLATE_TUCK); step cover.step', under=[(1, pre_u[::-1])], tuck=tuck)
         strip = side([[p[0] - PLATE_STRIP, p[1]] for p in self.preop])
-        strip[:, 1] = np.minimum(strip[:, 1], np.maximum(self.cheek_th(strip[:, 0]), pre[0, 1]))      # (the bone's front edge keeps to the cheek too)
         plate('preopercle', step * PREOP_STEP, [(0, pre)], [(1, np.r_[strip[::-1], pre[:1]])], 'preopercle bone: free margin = record cover.preop, a strip in front of it (a level limb behind a PREOP_LIMB rise); it stands on the gill cover under its margin', limb=PREOP_LIMB)
         if out and out[-1]['name'] == 'preopercle' and out[0]['name'] == 'gill cover':
             # bone on bone: the preopercle's step is over the cover under its margin, not over the bare body. Its thickness is

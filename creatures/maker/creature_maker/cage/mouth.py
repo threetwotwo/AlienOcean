@@ -467,14 +467,16 @@ def lip_rows(B, QM):
         e_f = float(np.interp(a_f, arc, e)); e_t = float(e[i_f:max(i_s, i_f + 1) + 1].max())
         a_r = min(reach(e, e_f + RISE_TOP * (e_t - e_f), min(i_f, len(arc) - 1)), a_f + LIP_FIT * (arc[-1] - a_f)) if e_t > e_f else a_f + (arc[-1] - a_f) / (KM - 1)
         a_r = max(a_r, a_f + 0.1 * (arc[-1] - a_f)); on[j] = int(ids[min(int(np.searchsorted(arc, a_r)), len(arc) - 1)])
-        if e_t - e_f < RISE_MIN: on[j] = 0
+        if e_t - e_f < RISE_MIN or (on[j] and form.PLATES[on[j] - 1]['name'] != 'maxilla'): on[j] = 0      # (the maxilla alone has its free edge over a lip; a cheek bone's front is buried there: trevally)
         if not on[j]: a_r = a_f + (arc[-1] - a_f) / (KM - 1)      # bare skin behind the fold: no margin to carry, the loops run evenly from the fold
-        C.append(dict(path=path, P=P, arc=arc, a=[a_c, a_f, a_r]))
+        C.append(dict(path=path, P=P, arc=arc, e=e, a=[a_c, a_f, a_r]))
     # next to the corner a column can run along the lip before it turns away from it, and meets the lip's lines where the
     # corner's own column does (damsel, lips 0.4 of the mouth's length tall: the lower lip's first crest point on the corner's,
     # faces with no area). Rows whose neighbours do not keep LIP_SPACE of their distance on the lip line are not laid
     M.lip_space, M.lip_drawn = draw_in(C, M.jr)
     if M.lip_space < LIP_SPACE: return QM, None
+    for j, c in enumerate(C):      # a column drawn in may have left the plate behind its fold: its row is that plate's edge only while it still stands on the rise
+        if on[j] and np.interp(c['a'][2], c['arc'], c['e']) - np.interp(c['a'][1], c['arc'], c['e']) < RISE_TOP * RISE_MIN: on[j] = 0
     for j, c in enumerate(C):
         at = lambda a: np.array([np.interp(a, c['arc'], c['path'][:, 0]), np.interp(a, c['arc'], c['path'][:, 1])]); a_c, a_f, a_r = c['a']; end = c['arc'][-1]
         rows[1][j] = at(a_c); rows[2][j] = at(a_f); rows[3][j] = at(a_r)

@@ -38,6 +38,7 @@ def test_the_cheek_bone_ends_where_the_throat_begins(monkeypatch):
     from creature_maker.record import adapt
     rec = adapt(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'records', 'beryx_splendens.json')); F = form.Form(rec)
     assert np.allclose(F._on_cheek(F.preop), F.preop)
+    steep = [[0.185, 0.05], [0.20, 0.0], [0.20, -0.05], [0.192, -0.088]]; assert form.low_end(steep) == 3 and form.low_end(steep[::-1]) == 0      # (the grouper's: its top lies farther forward than its lower end)
     x0, y0 = F.preop[int(np.argmin([p[1] for p in F.preop]))]; jx = rec['jaw_joint'][0]; xs = np.linspace(x0 - 0.01, max(jx, 0.4 * x0), 8); low = [[float(x), float(sum(F.sec(np.array([x]))[0] - F.sec(np.array([x]))[1]))] for x in xs]
     top = sorted((p for p in np.asarray(F.preop).tolist() if p[1] > y0 + 0.02), key=lambda p: -p[1]); rec['cover'] = dict(rec['cover'], preop=top + low); E = rec['eye']; eye = (E['x'], E['y'], E['d'] / 2)
     def throat():
