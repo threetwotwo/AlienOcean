@@ -117,7 +117,6 @@ void vertex() {
 	PORT_VIEW(wpos);   // seen through a window from air: drawn where the bent light shows it (look/port_view.gdshaderinc)
 }
 void fragment() {
-	MIRROR_CLIP(wpos)   // the planar mirror's cameras: nothing above the still level
 	vec3 P = vec3(wpos.x, -wpos.z, wpos.y);
 	vec3 N = normalize(vec3(wnorm.x, -wnorm.z, wnorm.y));
 	vec3 rel = wpos - CAMERA_POSITION_WORLD; float l = length(rel); vec3 v = rel / max(l, 1e-3);

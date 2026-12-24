@@ -12,7 +12,8 @@ Order (one rule for every species, no species names):
     photo, the trace and the tool version.
 """
 import copy, json, numpy as np
-from . import trace as TR, reseat as RS, size as SZ, pectoral as PC
+from creature_maker import reseat as RS
+from . import trace as TR, size as SZ, pectoral as PC
 
 VERSION = '0.1.0'
 ADAPT_TOL = 0.0015  # share of SL: the most a straight run between outline stations may leave the photo edge

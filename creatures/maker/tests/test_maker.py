@@ -1415,8 +1415,9 @@ def test_eye_shells_close_any_socket_and_stay_light():
 def test_no_rim_step_is_wide_enough_to_flatten_the_eye(tmp_path):
     """no step between two rim vertices round the record's eye circle is wider than cage.eye.RIM_STEP_MAX, so no straight skin
     edge cuts into the eye's round outline (EY3_rim_flat_R); with the steps free again (held in the loft's plane only, as up to
-    0.6.x) an eye far forward on a head that turns away gets its long edge back."""
-    from creature_maker.cage import eye as CE
+    0.6.x) an eye far forward on a head that turns away gets its long edge back. Shown with the mouth's loops straight past the eye
+    (cage.mouth.RING_TURN 99 = no bound): since they go round it, this eye's rim is even with free steps too."""
+    from creature_maker.cage import eye as CE, mouth as CM
     from creature_maker.cage.eye import shells
     from creature_maker import checks
     D = json.load(open(REC)); E = D['record']['skeleton']['eye']; E['u'] *= 0.72; E['R'] *= 0.6; E['orbitR'] *= 0.6       # a smaller eye, moved toward the snout
@@ -1424,10 +1425,11 @@ def test_no_rim_step_is_wide_enough_to_flatten_the_eye(tmp_path):
         C, V, rec, form, B = _cage(D, tmp_path, tag)
         Ce = dict(eyes=[dict(e, c=e['c'].tolist(), n=e['n'].tolist()) for e in shells(B, V)], openings=dict(eye_rings=B.eye['rings']))
         return checks.eye_seat_checks(Ce, V)
-    R = flat('even'); assert R['EY3_pass'] and max(R['EY3_rim_flat_R']) <= checks.EY3_FLAT_MAX, R
-    keep = CE.RIM_STEP_MAX; CE.RIM_STEP_MAX = 360.0
-    try: R0 = flat('free')
-    finally: CE.RIM_STEP_MAX = keep
+    R = flat('round'); assert R['EY3_pass'] and max(R['EY3_rim_flat_R']) <= checks.EY3_FLAT_MAX, R
+    keep = CE.RIM_STEP_MAX, CM.RING_TURN; CM.RING_TURN = 99.0
+    try: R = flat('even'); CE.RIM_STEP_MAX = 360.0; R0 = flat('free')
+    finally: CE.RIM_STEP_MAX, CM.RING_TURN = keep
+    assert R['EY3_pass'] and max(R['EY3_rim_flat_R']) <= checks.EY3_FLAT_MAX, R
     assert not R0['EY3_pass'] and max(R0['EY3_rim_flat_R']) > checks.EY3_FLAT_MAX > max(R['EY3_rim_flat_R']) + 0.01, (R, R0)
 
 

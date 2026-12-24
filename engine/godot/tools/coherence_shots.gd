@@ -270,7 +270,7 @@ func _hold() -> void:
 	## simulation but keeps its world phase), plus the sea's clock (FftSea.hold), not SceneTree.paused. The tree pause stopped every
 	## node's _process and _physics_process, so everything that follows the camera stayed where it was for the girl's eye before
 	## the pause: WorldRoot's eye (sky_eye, the eye's floor depth, eye wave, deep eye, grade floor, exposure adaptation to the view,
-	## the half-res god rays' start point), SeaSurface's floor-map window, MoverShade's map, GodRayCards, motes, spray, SeaMirror.
+	## the half-res god rays' start point), SeaSurface's floor-map window, MoverShade's map, motes, spray, SeaMirror.
 	## Every fixed view (key, gate, wide, school) was lit from the girl's eye. The game never pauses the tree.
 	g.clock.paused = true
 	var d := root.get_process_delta_time()

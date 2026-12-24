@@ -94,7 +94,6 @@ float near_curve(float d) {   // kf_family _near4 with a 2-tuple: 1 to near0, ne
 }
 
 void fragment() {
-	MIRROR_CLIP(wpos)   // the planar mirror's cameras: nothing above the still level
 	vec3 alb = use_bake_bc > 0.5 ? texture(bake_bc, UV).rgb : COLOR.rgb;
 	float d = length(wpos - CAMERA_POSITION_WORLD);
 	float nk = near_curve(d) * amount;

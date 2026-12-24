@@ -17,7 +17,6 @@ uniform sampler2D screen_tex : hint_screen_texture, repeat_disable, filter_linea
 uniform sampler2D depth_tex : hint_depth_texture, repeat_disable, filter_nearest;
 global uniform sampler2D water_floor_height : filter_linear;   // adapters/godot/sea_floor_map.gd: alpha 0 = nothing there
 global uniform vec4 water_floor_org;                           // centre x, centre z, size m, 1 = valid
-#include "res://look/water_shade.gdshaderinc"
 #include "res://look/god_rays.gdshaderinc"
 #include "res://look/reef_light.gdshaderinc"
 uniform float max_path = 400.0;
@@ -124,9 +123,9 @@ void fragment() {
 		vec3 here = place_glow(cam, d, depth <= 1e-7 ? 80.0 : L, dot(w_c_obj(), vec3(0.2126, 0.7152, 0.0722)), fract(52.9829189 * fract(dot(FRAGCOORD.xy + 5.588 * god_frame, vec2(0.06711056, 0.00583715)))));   // (1 where the level has no light of its own)
 		glow *= here;
 		vec3 crossed = scene * exp(-c * L);      // what is left of the scene's light at the eye
-		vec3 god = god_k > 0.5 ? god_rays_auto(cam, d, L, FRAGCOORD.xy, god_frame) : vec3(0.0);   // half size when GodRaysEffect runs
+		vec3 god = god_k > 0.5 ? god_rays_auto(cam, d, L, FRAGCOORD.xy, here) : vec3(0.0);   // half size when GodRaysEffect runs
 		god = max(god, -GOD_GAP_GLOW * glow);   // god_rays 0.4.0: a gap only dims the water's own light that is there
-		if (god_k > 1.5) ALBEDO = vec3(0.5 + 0.25 * (god_half > 0.5 ? god_acc_half(FRAGCOORD.xy, L) : god_acc(cam, d, L, god_jitter(FRAGCOORD.xy, god_frame))));
+		if (god_k > 1.5) { vec3 gs = god_sum_auto(cam, d, L, FRAGCOORD.xy); ALBEDO = vec3(0.5 + 0.25 * (gs.x + gs.y - gs.z)); }
 		else ALBEDO = max(crossed * w_silt_gain(L) + (glow + god) * water_exposure, vec3(0.0));
 		float uw = w_unified_w(z0);
 		if (uw > 0.0 && god_k < 1.5) {

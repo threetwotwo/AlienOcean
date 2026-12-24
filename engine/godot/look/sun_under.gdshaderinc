@@ -53,10 +53,10 @@ vec3 sun_under(vec4 seen, vec3 wpos, float pixel_m, float time_s, float net_k) {
 	float cs = caustic_sun_seen(seen, wpos, water_y - wpos.y, water_sun_w, pixel_m, time_s, net_k);
 	corr *= mix(vec3(1.0), water_lit_tint, sun_tint_k);   // v8 lever: cream sunlight (1 = today); sun_tint_k: this material's share of it
 #ifndef MS_NO_SHADE
-#ifdef SUN_SEEN_ONLY
-	corr *= seen.b;
-#else
+#ifdef SUN_OWN
 	corr *= seen.a > 0.5 ? seen.b : mover_shade(wpos, time_s);
+#else
+	corr *= seen.a > 0.5 ? seen.b : 1.0;
 #endif
 #endif
 	// lever AO_MOVER_SHADE: movers' shadows, darkness by caster height (look/mover_shade.gdshaderinc)

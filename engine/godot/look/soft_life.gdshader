@@ -123,7 +123,6 @@ void vertex() {
 vec3 dyed(vec3 c) { return min(dye.rgb * pow(dot(c, vec3(1.0 / 3.0)) / dye.a, 0.8), vec3(1.0)); }
 
 void fragment() {
-	MIRROR_CLIP(wpos)
 	vec3 c = lin(COLOR.rgb);
 	vec3 heads = lin(fur.rgb), between = vec3(0.60, 0.52, 0.38);
 	if (dye.a > 0.0) { c = dyed(c); heads = dyed(heads); between = vec3(0.50); }      // its polyps take the new colour too: they cover almost all of a cap
