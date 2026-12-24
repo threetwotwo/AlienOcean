@@ -41,7 +41,7 @@ def build(shape, way="pink", seat="t0"):
     if life:      # no plate is a poured sheet: hummocks where it grew over something, terraces of its years, a dead patch where sand lay on it
         f = np.clip(V[:, 1] / .10, 0, 1) * (N[:, 1] > .2); wide = CW.noise(V, .11, lg); yr = np.sin((out + .05 * CW.noise(V, .20, lg)) * 2 * np.pi * lg.uniform(4.5, 6)) ; V = V + N * ((.0050 * np.clip(wide, 0, 1) ** 2 + .0016 * yr) * f)[:, None]
         a = lg.uniform(0, 6.28); q = lead + np.array([np.cos(a), .10, np.sin(a)]) * R * lg.uniform(.25, .60); j = np.argmin(((V - q) ** 2).sum(1)); spots = [(V[j], R * lg.uniform(.16, .30))] + [(p, w) for p, w in scar if lg.random() < .5]
-        gone = CW.patches(V, N, spots, lg, .10, .7); V, N, gone = CW.erode(V, F, N, gone, .0040, .0022, Wm, lg); C = CW.paint(C * (1 + .05 * yr * f)[:, None], gone, V, N, lg); new = new * (1 - gone)
+        gone = CW.patches(V, N, spots, lg, .10, .7) * np.clip(N[:, 1] * 3, 0, 1); V, N, gone = CW.erode(V, F, N, gone, .0095, .0050, Wm, lg); C = CW.paint(C * (1 + .05 * yr * f)[:, None], gone, V, N, lg); new = new * (1 - gone)
     build.seat = n; build.info = dict(plates=len(P), size=np.ptp(V, axis=0).round(2).tolist()); return dict(V=V, F=F, C=C, ramp=ramp, N=N, new=new, sky=np.clip(sky * 1.3, 0, 1))
 
 if __name__ == "__main__":

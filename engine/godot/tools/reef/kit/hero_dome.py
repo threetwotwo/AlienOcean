@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""hero_dome.py 0.1.0 (hero corals thread, 24 Dec 2026): the big dome of round heads as a colony that lived: beside the kit's even one (coral_kit.moon), never instead of it. Every number after the
+"""hero_dome.py 0.2.0 (hero corals thread, 24 Dec 2026): the big dome of round heads as a colony that lived: beside the kit's even one (coral_kit.moon), never instead of it. Every number after the
 dot is another colony (coral_wear.py). It grew more on its light side, a second lobe rose out of it, its heads are wide on top and small and crowded at the rim, and no two stand equally high;
 fish scraped it, and a patch died. Up close its heads carry the cups the polyps sit in (look/coral_macro.gdshaderinc, by the UV hero_export.py writes).
 usage: hero_dome.py <out dir> [a.1_violet ...]"""
@@ -8,7 +8,7 @@ import numpy as np
 from scipy.spatial import cKDTree
 import coral_kit as K, coral_wear as CW, hero_staghorn as H
 
-SHAPES = {"a": dict(R=.27, H=.35, cell=.095, seed=3, rel=.32), "b": dict(R=.28, H=.37, cell=.085, seed=8, rel=.34), "c": dict(R=.28, H=.37, cell=.100, seed=12, rel=.52, plain=1)}      # rel = how deep the valleys between the heads are (share of a head's width); plain = no dead patch on the crown. c is for a place seen from 5 m on, where shallow heads melt into one soft lump (blind round 17, 24 Dec)
+SHAPES = {"a": dict(R=.27, H=.35, cell=.095, seed=3, rel=.32), "b": dict(R=.28, H=.37, cell=.085, seed=8, rel=.34), "c": dict(R=.28, H=.37, cell=.100, seed=12, rel=.42, plain=1, even=.5)}      # rel = how deep the valleys between the heads are (share of a head's width); plain = no dead patch on the crown; even = how much its heads differ in height. c is for a place seen from 5 m on, where shallow heads melt into one soft lump (blind round 17, 24 Dec)
 # gold, bluebell, lilac and rose (and the dome's violet) set by the garden's lead against the approved picture in the game's light, 24 Dec (c14.png)
 WAYS = {"violet": ("#6355a6", "#9b8cd8", "#bcb0eb"), "mint": ("#4f8f78", "#8fcaa6", "#bfe8c9"), "salmon": ("#a4664f", "#dda383", "#edd5b4"), "gold": ("#a8742f", "#e8b765", "#fbe3ac")}
 
@@ -26,8 +26,10 @@ def build(shape, way="violet", seat="t0"):
         if not P or (np.linalg.norm(np.array([p[0] for p in P]) - Q[i], axis=1) > .88 * .5 * (np.array([p[1] for p in P]) + cq[i])).all(): P.append((Q[i], cq[i]))
     z = np.array([p[1] for p in P]); P = np.array([p[0] for p in P])
     for _ in range(8): i = cKDTree(P).query(Q)[1]; P = np.array([.5 * P[k] + .5 * Q[i == k].mean(0) if (i == k).any() else P[k] for k in range(len(P))]); P = V[cKDTree(V).query(P)[1]]
-    U = V + .010 * np.c_[CW.noise(V, .05, g), CW.noise(V, .05, g), CW.noise(V, .05, g)]; d, j = cKDTree(P).query(U, k=2); e = (d[:, 1] - d[:, 0]) / z[j[:, 0]]; tall = g.uniform(.55, 1.35, len(P))[j[:, 0]]      # grooves wander, they are no ruled lines
-    b = np.sqrt(np.clip(1 - (1 - np.clip(e * 1.05, 0, 1)) ** 2, 0, 1)); f = np.clip((V[:, 1] - .01) / .05, 0, 1); V = V + N * ((z[j[:, 0]] * o["rel"] * b * tall - .010) * f)[:, None]; V, Wm = K.relax(V, F, 3); N = K.normals(V, F)
+    U = V + .006 * np.c_[CW.noise(V, .07, g), CW.noise(V, .07, g), CW.noise(V, .07, g)]; d, m = cKDTree(P).query(U, k=6); tall = 1 + (g.uniform(.60, 1.25, len(P)) - 1) * o.get("even", 1)      # valleys wander, they are no ruled lines
+    # a head is a round swelling about its own middle (0.2.0). Until 0.1.0 its height came from the way to the border with its neighbour: equal heights ran along that many-sided border, so every head was a cut stone with straight ridges
+    q = (1 - (d / (.66 * z[m])) ** 2) * (.6 + .4 * tall[m]); w = np.exp((q - q.max(1, keepdims=True)) / .07); q = (q * w).sum(1) / w.sum(1); mix = lambda v: (v[m] * w).sum(1) / w.sum(1); b = np.sqrt(np.clip(q, 0, 1)); b = np.where(q < .04, .2 + (q - .04) * 2.5, b); b = np.clip(b, 0, 1); tall = mix(tall)
+    f = np.clip((V[:, 1] - .01) / .05, 0, 1); f = f * f * (3 - 2 * f); V = V + N * ((mix(z) * o["rel"] * 1.25 * b - .014) * f)[:, None]; V, Wm = K.relax(V, F, 3); N = K.normals(V, F)
     top = np.flatnonzero((V[:, 1] > .35 * T) & (N[:, 1] > .1)); far = lambda: V[g.choice(top)]; spots = ([] if "plain" in o else [(far(), R * g.uniform(.26, .42))]) + ([(far(), R * g.uniform(.12, .2))] if g.random() < .6 and "plain" not in o else []) + [(V[g.choice(np.flatnonzero(V[:, 1] < .15 * T))], R * g.uniform(.3, .5))]
     gone = CW.patches(V, N, spots, g, .09, .6); scr = np.zeros(len(V))
     for _ in range(int(g.integers(3, 7))):      # scrapes: short, shallow, in pairs, healing pale
