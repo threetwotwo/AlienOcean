@@ -39,6 +39,7 @@ const FILLING := &"solid_filling"   # the group of what is still putting its col
 @export var draw_tsq: PackedVector2Array            # per entry: sqrt(triangles) of its level and of the next (0 = last); the shading floor (build_cells 19 Dec)
 @export var centre := Vector3.ZERO                   # every entry's rows are relative to this (cell centre at sea level)
 var ladder: Array[Dictionary] = []                   # per entry: detail level -> mesh of its kind, for meshes with no file of their own (else found by name: _other)
+var lens := 0.0                                      # tan of half the picture's height for which draw_win was set by eye (a key picture's lens): the windows then follow the camera's own lens, so a coral is as fine as it is wide on the screen. 0 = SHADE_K alone
 const DRAW_BUDGET_MS := 0.25
 const END := 80.0
 const PICK_MARGIN := 0.5                          # the worker picks with this slack, so it reruns only every MOVE_M of eye travel (round 3: 1.5/1.0 gave the 20k close level 3x its drawn share)
@@ -202,7 +203,8 @@ func _set_fpx(view: Array) -> bool:
 	if _fpx > 0.0 and absf(fpx / _fpx - 1.0) < 0.05: return false
 	_fpx = fpx
 	for m in draw_mm.size():
-		_win[m] = shade_win(draw_win[m], _tsq[m], _tsqn[m], fpx)
+		var own := lens * fpx * 2.0 / SHADE_REF_H if lens > 0.0 else 1.0
+		_win[m] = shade_win(Vector3(draw_win[m].x * own, draw_win[m].y if draw_win[m].z > 0.5 else draw_win[m].y * own, draw_win[m].z), _tsq[m], _tsqn[m], fpx)
 		if m < _rids.size() and _rids[m].is_valid():
 			for q in [_rids[m], _sh_rids[m], _mi_rids[m]]: if q.is_valid(): RenderingServer.instance_geometry_set_shader_parameter(q, "reef_win", _win[m])
 	return true
@@ -351,11 +353,14 @@ func _casts(i: int) -> bool:
 ## A shadow does not show polyps or rims, so levels 0 and 1 throw the shadow of level SHADOW_FROM, a small colony (class 0) at levels 0 to 2 that of level SMALL_SHADOW (same places, same window). Same idea as ShadowCopy for the rocks.
 ## AO_REEF_SHADOW_COPY=0 = the drawn level throws its own, as before.
 const SHADOW_FROM := 2
+## From there on the shadow stays one level under the coral that throws it (24 Dec 2026): one batch lies in all four shadow splits, so among the calm garden's
+## corals the middle levels threw 9.5 M triangles of shadow for a picture of 6.3 M.
+const SHADOW_DOWN := 1
 static var shadow_copy := OS.get_environment("AO_REEF_SHADOW_COPY") != "0"
 func _light_copy(i: int) -> MultiMesh:
 	var mm: MultiMesh = draw_mm[i]
 	if not shadow_copy or mm.mesh == null or not _casts(i): return null
-	var from := SMALL_SHADOW if "_c0_v" in mm.mesh.resource_path.get_file() else SHADOW_FROM
+	var from := SMALL_SHADOW if "_c0_v" in mm.mesh.resource_path.get_file() else maxi(SHADOW_FROM, draw_tier[i] + SHADOW_DOWN)
 	if draw_tier[i] >= from: return null
 	return _as(mm, _other(i, from))
 

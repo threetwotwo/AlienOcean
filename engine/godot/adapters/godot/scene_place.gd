@@ -4,7 +4,7 @@
 ## soft corals and anemones alive (SoftLife), and the ground as the picture has it.
 ## File ("scene-place/1", written by a tool from the picture's scene, e.g. tools/blockout/calm_garden_level.py). Record frame: x right/east, y away/north, z over the sea.
 ##   stones [{piece, at}]   reef [{file, start: metres where each level begins at scale 1, solid, to: metres where the last one ends (0 = the water's end), at: [...]}]
-##   soft [{kind, dye, at: [...]}]   sand = what this ground asks of the sand (LayeredFloor.ground_of)        at = 3 x 4, row major
+##   lens = tan of half the height of the picture for which the distances were set      soft [{kind, dye, at: [...]}]   sand = what this ground asks of the sand (LayeredFloor.ground_of)        at = 3 x 4, row major
 class_name ScenePlace
 extends Node3D
 
@@ -17,7 +17,7 @@ const SMALL := 0.12         # m: what stands lower than this is no obstacle
 
 var cell: ReefCell; var soft: SoftLife; var game: Node = null
 var stats := {"stones": 0, "corals": 0, "kinds": 0, "soft": 0, "solids": 0, "ms": 0}
-var lift := 0.0
+var lift := 0.0; var lens := 0.0
 
 static func _xf(m: Array, up: float) -> Transform3D:
 	var b := Basis(Vector3(m[0], m[4], m[8]), Vector3(m[1], m[5], m[9]), Vector3(m[2], m[6], m[10]))
@@ -26,7 +26,7 @@ static func _xf(m: Array, up: float) -> Transform3D:
 func setup(path: String, ground: Array, surface_y: float) -> void:
 	name = "ScenePlace"; lift = surface_y; var t0 := Time.get_ticks_msec()
 	var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
-	_ground(ground, d.get("sand", {})); _stones(d.stones); var own := GlbLoader.lods; GlbLoader.lods = false; _reef(d.reef); GlbLoader.lods = own      # (corals bring their own far levels)
+	lens = d.get("lens", 0.0); _ground(ground, d.get("sand", {})); _stones(d.stones); var own := GlbLoader.lods; GlbLoader.lods = false; _reef(d.reef); GlbLoader.lods = own      # (corals bring their own far levels)
 	soft = SoftLife.new(); soft.name = "Soft"; add_child(soft); var n := 0
 	for s in d.soft:
 		for m in s.at: soft.add(s.kind, _xf(m, lift), fposmod(n * 0.618, 1.0) - 0.5, Color(String(s.dye)) if s.dye != "" else Color(0, 0, 0, 0)); n += 1
@@ -66,7 +66,7 @@ func _stones(list: Array) -> void:
 	rocks.free()
 
 func _reef(list: Array) -> void:
-	cell = ReefCell.new(); cell.name = "Reef"; ReefCell.wear(MAT); tree_exiting.connect(ReefCell.wear.bind(ReefCell.LIB)); var rows := {}; var hard := {}; var shapes: Array[Shape3D] = []; var no := 0
+	cell = ReefCell.new(); cell.name = "Reef"; cell.lens = lens; ReefCell.wear(MAT); tree_exiting.connect(ReefCell.wear.bind(ReefCell.LIB)); var rows := {}; var hard := {}; var shapes: Array[Shape3D] = []; var no := 0
 	for r: Dictionary in list:
 		var levels := []; var file := "res://" + String(r.file); var blocks := []
 		for l in (r.start as Array).size():
