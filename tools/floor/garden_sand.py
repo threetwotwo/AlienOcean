@@ -19,6 +19,7 @@ ap.add_argument('--height', type=float, default=.075); ap.add_argument('--wave',
 ap.add_argument('--swell', default='.82,.57'); ap.add_argument('--cell', type=float, default=.03)
 ap.add_argument('--aniso', type=float, default=.18, help='how strictly the crests keep to the swell: low = short, forking; high = long straight rows'); ap.add_argument('--bend', type=float, default=.35); ap.add_argument('--calm', type=float, default=.65)
 ap.add_argument('--fine', default='', help='a second, finer train on top: height,wave,swell x,swell y (m); it ends by 8.5 m from the eye, before a crest is thinner than a few dots')
+ap.add_argument('--small', default='', help='the smallest train, right before the eye (with --ledge): height,wave,swell x,swell y,crisp (m); whole to 3 m from the eye, gone by 5 m')
 ap.add_argument('--lag', type=float, default=0., help='most of the ground that coarse shell sand covers in a hollow (0 = none; the stage then needs SAND=lag)')
 ap.add_argument('--paint', default='f2dfab,e5ca90', help='with --ledge: the dry sand and its darker patches; a warm cream that comes out as the picture\'s sand in the garden\'s light')
 ap.add_argument('--ledge', action='store_true', help='the ground of the calm garden, from its formula'); a = ap.parse_args()
@@ -61,11 +62,15 @@ def axis(lo, hi, a0, a1, cell, grow=1.12):
     return np.unique(np.concatenate(out))
 
 
-def rings(lo, hi, c0, c1, cell, grow=.12):
+def rings(lo, hi, c0, c1, cell, grow=.12, heart=None):
     """-> points, the cell's size at each: close cells in the box c0..c1, then rings round it, each point's cell wider the further out it lies. On a plain grid the
-    box's narrow rows ran on to the rim: 128,000 of the calm garden's 325,000 triangles lay past 10 m."""
+    box's narrow rows ran on to the rim: 128,000 of the calm garden's 325,000 triangles lay past 10 m.
+    heart = (corner, corner, cell): a box inside with closer cells still, for the smallest ripples before the eye."""
     n = np.round((c1 - c0) / cell).astype(int); x, y = (np.linspace(c0[k], c1[k], n[k] + 1) for k in (0, 1)); X, Y = np.meshgrid(x, y)
     out, size, d, c = [np.c_[X.ravel(), Y.ravel()]], [np.full(X.size, cell)], 0., cell
+    if heart:
+        h0, h1, hc = heart; q = out[0]; w = ((q > h0 - .6 * cell) & (q < h1 + .6 * cell)).all(1); out[0], size[0] = q[~w], size[0][~w]
+        q = np.stack(np.meshgrid(*[np.linspace(h0[k], h1[k], int(round((h1[k] - h0[k]) / hc)) + 1) for k in (0, 1)]), -1).reshape(-1, 2); out.append(q); size.append(np.full(len(q), hc))
     while True:
         c = min(c * (1 + grow), max(.7, d / 14)); d += c; u, v = np.maximum(c0 - d, lo), np.minimum(c1 + d, hi); last = (u <= lo).all() and (v >= hi).all()
         k = np.maximum(np.round((v - u) / c).astype(int), 1); ex, ey = (np.linspace(u[j], v[j], k[j] + 1) for j in (0, 1))
@@ -77,7 +82,7 @@ def rings(lo, hi, c0, c1, cell, grow=.12):
 if a.ledge and a.lag: ap.error('--lag needs the plain grid; the calm garden has no shell sand')
 gx, gy = axis(lo[0], hi[0], -2.6, 2.6, a.cell), axis(lo[1], hi[1], -0.4, LANE, a.cell, 1.08)
 X, Y = np.meshgrid(gx, gy); P = np.c_[X.ravel(), Y.ravel()]
-if a.ledge: P, W = rings(lo, hi, np.array([-2.6, -.4]), np.array([2.6, LANE]), a.cell)
+if a.ledge: P, W = rings(lo, hi, np.array([-2.2, -.4]), np.array([2.2, 7.2]), a.cell, heart=(np.array([-1.3, -.2]), np.array([1.4, 3.])) + (a.cell * .6,) if a.small else None)
 else: W = np.maximum(*np.meshgrid(np.gradient(gx), np.gradient(gy))).ravel()
 z = base(P); col = paint(P)
 # the stones wash the ripples out about their feet
@@ -96,6 +101,9 @@ h = R(P[:, 0], P[:, 1]) * near * hold
 if a.fine:
     fh, fw, *fs = [float(s) for s in a.fine.split(',')]; f = np.clip((fw / 5 - W) / (fw / 15), 0, 1); far = np.clip((8.5 - np.hypot(P[:, 0], P[:, 1] + 2)) / 3, 0, 1)
     h = h + Ripples(a.seed + 6, fw, fh, fs, .35, .9, aniso=.10)(P[:, 0], P[:, 1]) * near * f * far * far * (3 - 2 * far)
+if a.small:
+    sh, sw, *ss = [float(s) for s in a.small.split(',')]; f = np.clip((sw / 5 - W) / (sw / 15), 0, 1); far = np.clip((5. - np.hypot(P[:, 0], P[:, 1] + 2)) / 2, 0, 1)
+    h = h + Ripples(a.seed + 9, sw, sh, ss[:2], .22, .8, aniso=.12, crisp=ss[2])(P[:, 0], P[:, 1]) * near * f * far * far * (3 - 2 * far)
 if a.ledge:      # past the lip sand slides, it does not ripple
     e = np.array([.05, 0]); steep = np.hypot(base(P + e) - base(P - e), base(P + e[::-1]) - base(P - e[::-1])) / .1; q_ = np.clip((.50 - steep) / .30, 0, 1); h = h * q_ * q_ * (3 - 2 * q_)
 z = z + h

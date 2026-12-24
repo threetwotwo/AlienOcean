@@ -30,8 +30,9 @@ def build(shape, way="violet", seat="t0"):
     # a head is a round swelling about its own middle (0.2.0). Until 0.1.0 its height came from the way to the border with its neighbour: equal heights ran along that many-sided border, so every head was a cut stone with straight ridges
     q = (1 - (d / (.66 * z[m])) ** 2) * (.6 + .4 * tall[m]); w = np.exp((q - q.max(1, keepdims=True)) / .07); q = (q * w).sum(1) / w.sum(1); mix = lambda v: (v[m] * w).sum(1) / w.sum(1); b = np.sqrt(np.clip(q, 0, 1)); b = np.where(q < .04, .2 + (q - .04) * 2.5, b); b = np.clip(b, 0, 1); tall = mix(tall)
     f = np.clip((V[:, 1] - .01) / .05, 0, 1); f = f * f * (3 - 2 * f); V = V + N * ((mix(z) * o["rel"] * 1.25 * b - .014) * f)[:, None]; V, Wm = K.relax(V, F, 3); N = K.normals(V, F)
-    top = np.flatnonzero((V[:, 1] > .35 * T) & (N[:, 1] > .1)); far = lambda: V[g.choice(top)]; spots = ([] if "plain" in o else [(far(), R * g.uniform(.26, .42))]) + ([(far(), R * g.uniform(.12, .2))] if g.random() < .6 and "plain" not in o else []) + [(V[g.choice(np.flatnonzero(V[:, 1] < .15 * T))], R * g.uniform(.3, .5))]
-    gone = CW.patches(V, N, spots, g, .09, .6); scr = np.zeros(len(V))
+    top = np.flatnonzero((V[:, 1] > .35 * T) & (N[:, 1] > .1)); side = np.flatnonzero((V[:, 1] > .14 * T) & (V[:, 1] < .36 * T) & (V @ [np.cos(a), 0, np.sin(a)] > .5 * R)); far = lambda: V[g.choice(side)]; spots = ([] if "plain" in o else [(far(), R * g.uniform(.26, .42))]) + ([(far(), R * g.uniform(.12, .2))] if g.random() < .6 and "plain" not in o else []) + [(V[g.choice(np.flatnonzero(V[:, 1] < .15 * T))], R * g.uniform(.3, .5))]
+    # dead patches lie low on one side with a clear edge: across the crown one read as "a dirty dark spot" (blind round 19, 24 Dec)
+    gone = CW.patches(V, N, spots, g, .09, .35); scr = np.zeros(len(V))
     for _ in range(int(g.integers(3, 7))):      # scrapes: short, shallow, in pairs, healing pale
         p = V[g.choice(top)]; i = np.argmin(((V - p) ** 2).sum(1)); t = K.unit(np.cross(N[i], g.normal(size=3)))
         for s in (-.006, .006): q = V - p - np.cross(N[i], t) * s; u = np.clip(q @ t, -.018, .018); scr = np.maximum(scr, np.exp(-(np.linalg.norm(q - u[:, None] * t, axis=1) / .0045) ** 2))

@@ -10,8 +10,7 @@ global uniform sampler3D reef_light_tex : filter_linear, repeat_disable;   // si
 // there. 0 = as it falls; 1 = the shade keeps how bright it is and takes the hue of the light that comes down at this depth, which is what the eye holds for white.
 // "shade_lift": an eye reads into shade where a film goes black. 0 = as it falls; .5 = a face that gets a ninth of the open light is seen as if it got a third. Light above the open water's stays. A place with its own grid opens the eye by
 // the spot ("deep", place_lift) and does not take this lift on top.
-global uniform float reef_shade_white;
-global uniform float reef_shade_lift;
+#include "res://look/shader_numbers.gdshaderinc"
 vec3 shade_eye(vec3 fr, float z) {
 	if (reef_shade_white + reef_shade_lift <= 0.0 || z <= 0.0) return fr;
 	const vec3 Y = vec3(0.2126, 0.7152, 0.0722);
@@ -72,7 +71,6 @@ vec3 w_fill_pigment(vec3 fr, float z, float up, float k) {
 // The screen AO beside the grid (22 Dec). The grid knows every hollow taller than its layers (0.35 m, look/reef_shape.glsl); what is smaller only
 // the screen AO sees. Both count the same rock, so they are not multiplied: the darker of the two stands (share k; the rest keeps the contact
 // shade inside what the grid has already darkened). fr: what w_fill_here gave
-global uniform float reef_ao_share;
 float ao_reef(float ao, vec3 fr, float z, float up) {
 	if (reef_light_org.w < 0.5 || reef_ao_share <= 0.0) return ao;
 	const vec3 Y = vec3(0.2126, 0.7152, 0.0722);
@@ -83,5 +81,4 @@ float ao_reef(float ao, vec3 fr, float z, float up) {
 // the next before it comes out, so such a hollow is lighter than its openness says, and deeper in its own colour. The screen AO counts none of that (it knows no paint), and
 // the grid can't (its points stand further apart than fingers do). a: what ao_reef gave, c: the paint -> how many times more light, per colour: exact for a round hollow
 // (every part of its wall sees every other alike: 1 + c (1 - a) + (c (1 - a))^2 + ...); Jimenez and others' fit to path traced hollows (2016) gives nearly the same.
-global uniform float reef_ao_own;    // the share of it: 0 = none, 1 = true
 vec3 ao_own(float a, vec3 c) { return mix(vec3(1.0), 1.0 / (1.0 - clamp(c, 0.0, 0.9) * clamp(1.0 - a, 0.0, 1.0)), reef_ao_own); }
