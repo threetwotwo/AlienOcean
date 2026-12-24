@@ -4,6 +4,10 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## A cushion of upright fingers, and pillars in lilac (25 Dec, reef thread; placed in no scene yet)
+- `tools/reef/kit/finger_cushion.py`: a low broad colony of 91 to 168 upright fingers with round pale tips over dark gaps, three shapes (0.8 to 1.1 m wide) in violet, rose, gold and teal, so the garden has a second small shape beside its forked bushes. Pack `fingers_v240.tar`.
+- `tools/reef/kit/dye.py` 0.3.0 takes three colours (deep, body, pale); with it the lagoon's pillar corals exist in lilac, and the middle one in gold. Pack `pillars_v240.tar`.
+
 ## Brain corals and soft trees keep their ridges in the lagoon (25 Dec, reef thread)
 - Small brain corals and soft trees lost their fine ridges a few metres away, because their coarser copies began too early (`tools/reef/build_cells.gd` `RIDGED`: these two kinds step down 1.5 to 2.3 times later). The four worn ones the nightly check named pass; same 6,010 corals, 631,198 triangles in the key view (limit 700,000). Store folder `cells_lagoon_v8_v124e`, replaces `v124d`.
 
