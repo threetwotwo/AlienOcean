@@ -53,8 +53,13 @@ func _pictured(kit: Dictionary) -> void:
 			for q in sc.find_children("*", "MeshInstance3D", true, false):
 				if q.mesh.surface_get_format(0) & Mesh.ARRAY_FORMAT_COLOR and (best == null or q.mesh.surface_get_array_len(0) > best.surface_get_array_len(0)): best = q.mesh
 			if best == null: push_error("no painted mesh in " + g)
-			best = best.duplicate(); best.surface_set_material(0, null); one.mesh.append(best); sc.free()
+			best = best.duplicate(); best.surface_set_material(0, null); one.mesh.append(best if not e.has("tint") else _tinted(best, e.tint)); sc.free()
 		kit[k] = one
+
+func _tinted(m: Mesh, t: Array) -> ArrayMesh:      # the same coral in a paint that suits this water: rose turns to neon violet where only blue light is left, unless its own blue is taken down
+	var a := m.surface_get_arrays(0); var c: PackedColorArray = a[Mesh.ARRAY_COLOR]
+	for i in c.size(): c[i] = Color(c[i].r * float(t[0]), c[i].g * float(t[1]), c[i].b * float(t[2]), c[i].a)
+	a[Mesh.ARRAY_COLOR] = c; var o := ArrayMesh.new(); o.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a); return o
 
 func _open(f: String) -> ArrayMesh:
 	var b := FileAccess.open(f, FileAccess.READ); var nv := b.get_32(); var ni := b.get_32(); var a := []; a.resize(Mesh.ARRAY_MAX)

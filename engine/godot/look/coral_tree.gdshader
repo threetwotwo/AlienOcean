@@ -91,7 +91,7 @@ void fragment() {
 	float k = swell_k * old * (1.0 - smoothstep(12.0, 25.0, d)); n = normalize(n - (VIEW_MATRIX * vec4(cm_m * g, 0.0)).xyz * k); alb *= 1.0 + 0.10 * (sw.x - 0.5) * k / max(swell_k, 1e-3);
 	coral_macro(vec2(cup_m, (0.30 + 0.35 * (1.0 - old)) * smoothstep(0.42, 0.62, ct_noise(cm_p * 1.1 + 61.0).x)), vec2(cup_near_m, 0.0), 0.0, d, px, VIEW_MATRIX, n, alb);
 	float seen = skin_k * old * (1.0 - smoothstep(0.35, 0.90, 25.0 * px));      // the living skin: a carpet of closed polyps some 4 cm across with thin dark seams between, never a pale dust; gone before a pixel holds two
-	if (seen > 0.0) { float fam = smoothstep(0.30, 0.70, d2), open_ = smoothstep(0.35, 0.65, d1); vec4 c = ct_carpet(cm_p, mix(0.62, 1.15, fam)); vec3 s = c.yzw - normalize(cm_n) * dot(c.yzw, normalize(cm_n)); n = normalize(n - (VIEW_MATRIX * vec4(cm_m * s, 0.0)).xyz * 0.32 * seen); alb = mix(alb, mix(alb * 0.86, alb * mix(1.03, 1.14, open_) + mix(0.0, 0.02, open_) * vec3(1.0, 0.45, 0.42), smoothstep(0.0, 0.45, c.x)), seen); }
+	if (seen > 0.0) { float fam = smoothstep(0.30, 0.70, d2), open_ = smoothstep(0.35, 0.65, d1); vec4 c = ct_carpet(cm_p, mix(0.92, 1.15, fam)); vec3 s = c.yzw - normalize(cm_n) * dot(c.yzw, normalize(cm_n)); n = normalize(n - (VIEW_MATRIX * vec4(cm_m * s, 0.0)).xyz * 0.32 * seen); alb = mix(alb, mix(alb * 0.86, alb * mix(1.03, 1.14, open_) + mix(0.0, 0.02, open_) * vec3(1.0, 0.45, 0.42), smoothstep(0.0, 0.45, c.x)), seen); }
 	alb *= mix(vec3(1.0), wood_c, 0.35 + 0.65 * old);
 	if (open_k > 0.0 && d < 24.0) alb = mix(alb, vec3(0.95, 0.52, 0.44), open_k * old * ct_specks(cm_p, px, 0.55) * (1.0 - smoothstep(14.0, 24.0, d)));      // by day the same single polyps stand open, pale
 	NORMAL = n; ALBEDO = alb; ROUGHNESS = 0.92;

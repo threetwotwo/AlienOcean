@@ -2,14 +2,14 @@
  "what": "The forest of giant coral trees, 12 to 21 m down: the garden's sunny light with its red held to the ground (neutral 20) and soft shade, so the trees stay pink from tip to foot. The blue between them still says how deep it is.",
  "sun": {
   "base": 7.5,
-  "waves": 0.1,
+  "waves": 0.25,
   "wave_m": 3.5,
   "haze": 0.15,
   "turn": 4
  },
  "water": {
   "cdom": 0.022,
-  "silt": 1.1,
+  "silt": 1.6,
   "clear": 7,
   "eye": 0.95,
   "glow": 6,
@@ -34,7 +34,7 @@
   "fetch": 20.0,
   "slick": 8.0,
   "ripple": 0.08,
-  "slope": 0.03,
+  "slope": 0.05,
   "neutral": 20,
   "night_desat": 0.0,
   "night_glow": 80.0,
