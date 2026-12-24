@@ -156,8 +156,11 @@ func _place(idx: int, r: Array, sy: float) -> Dictionary:
 		var wdr := 2.0 * DRAW * rad; var bj := 0
 		for j in cls.size():
 			if absf(log(wdr / float(cls[j].W))) < absf(log(wdr / float(cls[bj].W))): bj = j
+		var pin := int(r[16]) if r.size() > 16 else 0      # 10 and more = the author chose this plant: number pin - 10 of the grown class, whatever its size
+		if pin >= 10: bj = cls.size() - 1
 		wkey += "_c%d" % bj
-		name = "%s_v%d" % [wkey, int(hv * int(cls[bj].seeds)) % int(cls[bj].seeds)] + ("k" if not kept.is_empty() else "")
+		var sd := (pin - 10) % int(cls[bj].seeds) if pin >= 10 else int(hv * int(cls[bj].seeds)) % int(cls[bj].seeds)
+		name = "%s_v%d" % [wkey, sd] + ("k" if not kept.is_empty() else "")
 	else:
 		var nvar := int(lib.get("variants", 1))
 		name = "%s_v%d" % [wkey, int(hv * nvar) % nvar]
