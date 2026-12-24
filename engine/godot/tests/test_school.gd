@@ -515,7 +515,7 @@ func _run() -> void:
 			for p in b.shader.get_shader_uniform_list():
 				var k := String(p.name); var x = says.call(b, k); var y = says.call(f, k)
 				if x is Texture2D or y is Texture2D or typeof(x) == TYPE_NIL or str(x) == str(y) or k in apart or k in from_body: continue
-				if ["fin_", "fan_", "fold_", "cheek_", "head_"].any(func(q): return k.begins_with(q)): continue
+				if ["fin_", "fan_", "fold_", "cheek_", "head_", "lid_"].any(func(q): return k.begins_with(q)): continue
 				out46.append(k)
 			var fb = f.get_shader_parameter("flesh_body")
 			for i in 4: if fb == null or not is_equal_approx(fb[i], float(says.call(b, from_body[i]))): out46.append(from_body[i])
