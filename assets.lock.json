@@ -30742,77 +30742,77 @@
    "path": "engine/godot/assets/world/calm_garden/anemone_1.glb",
    "md5": "88f52c316ed56e823c6006ce420d7f4e",
    "bytes": 729256,
-   "store": "project files assets/world/calm_garden_r1/calm_garden.tar",
+   "store": "project files assets/world/calm_garden_r2/calm_garden.tar",
    "built_by": "engine/godot/tools/blockout/calm_garden_level.py"
   },
   {
    "path": "engine/godot/assets/world/calm_garden/debris_cockle_broken_1.glb",
    "md5": "91a4f901f5487be671b2ebd20c64a98d",
    "bytes": 24624,
-   "store": "project files assets/world/calm_garden_r1/calm_garden.tar",
+   "store": "project files assets/world/calm_garden_r2/calm_garden.tar",
    "built_by": "engine/godot/tools/blockout/calm_garden_level.py"
   },
   {
    "path": "engine/godot/assets/world/calm_garden/debris_cockle_fresh_0.glb",
    "md5": "527750ecac29388ac46ec123db90e76f",
    "bytes": 24496,
-   "store": "project files assets/world/calm_garden_r1/calm_garden.tar",
+   "store": "project files assets/world/calm_garden_r2/calm_garden.tar",
    "built_by": "engine/godot/tools/blockout/calm_garden_level.py"
   },
   {
    "path": "engine/godot/assets/world/calm_garden/debris_cockle_fresh_1.glb",
    "md5": "fbbc96f2dd77b0f975ed5656120cf75d",
    "bytes": 24496,
-   "store": "project files assets/world/calm_garden_r1/calm_garden.tar",
+   "store": "project files assets/world/calm_garden_r2/calm_garden.tar",
    "built_by": "engine/godot/tools/blockout/calm_garden_level.py"
   },
   {
    "path": "engine/godot/assets/world/calm_garden/debris_cone_fresh_0.glb",
    "md5": "e0f5a1d7436c76fb6ca9d6bd2b258466",
    "bytes": 24680,
-   "store": "project files assets/world/calm_garden_r1/calm_garden.tar",
+   "store": "project files assets/world/calm_garden_r2/calm_garden.tar",
    "built_by": "engine/godot/tools/blockout/calm_garden_level.py"
   },
   {
    "path": "engine/godot/assets/world/calm_garden/debris_crest_coral_broken_0.glb",
    "md5": "0f0c2e12b385dd91ccde8f0657efabde",
    "bytes": 24680,
-   "store": "project files assets/world/calm_garden_r1/calm_garden.tar",
+   "store": "project files assets/world/calm_garden_r2/calm_garden.tar",
    "built_by": "engine/godot/tools/blockout/calm_garden_level.py"
   },
   {
    "path": "engine/godot/assets/world/calm_garden/debris_crest_coral_fresh_0.glb",
    "md5": "7e9f3a37ac216f8d4082b82f3a23e2db",
    "bytes": 24680,
-   "store": "project files assets/world/calm_garden_r1/calm_garden.tar",
+   "store": "project files assets/world/calm_garden_r2/calm_garden.tar",
    "built_by": "engine/godot/tools/blockout/calm_garden_level.py"
   },
   {
    "path": "engine/godot/assets/world/calm_garden/debris_thicket_broken_0.glb",
    "md5": "131f1e9dea45c3950718404ed4363eb1",
    "bytes": 24680,
-   "store": "project files assets/world/calm_garden_r1/calm_garden.tar",
+   "store": "project files assets/world/calm_garden_r2/calm_garden.tar",
    "built_by": "engine/godot/tools/blockout/calm_garden_level.py"
   },
   {
    "path": "engine/godot/assets/world/calm_garden/debris_top_shell_fresh_0.glb",
    "md5": "946e8b348ea3c5884d541fcdc4c5e308",
    "bytes": 24680,
-   "store": "project files assets/world/calm_garden_r1/calm_garden.tar",
+   "store": "project files assets/world/calm_garden_r2/calm_garden.tar",
    "built_by": "engine/godot/tools/blockout/calm_garden_level.py"
   },
   {
    "path": "engine/godot/assets/world/calm_garden/ground_far.glb",
-   "md5": "62a53e95374faf11bd3b62603325d880",
+   "md5": "939ae33005b5336b2464b041cf281713",
    "bytes": 1498684,
-   "store": "project files assets/world/calm_garden_r1/calm_garden.tar",
+   "store": "project files assets/world/calm_garden_r2/calm_garden.tar",
    "built_by": "engine/godot/tools/blockout/calm_garden_level.py"
   },
   {
    "path": "engine/godot/assets/world/calm_garden/ground_near.glb",
-   "md5": "873e18c184078c3c175d32920f0b7a0f",
+   "md5": "2e39e78f3e885465d77e8905f45c97c5",
    "bytes": 4621616,
-   "store": "project files assets/world/calm_garden_r1/calm_garden.tar",
+   "store": "project files assets/world/calm_garden_r2/calm_garden.tar",
    "built_by": "engine/godot/tools/blockout/calm_garden_level.py"
   },
   {
@@ -31059,6 +31059,1406 @@
    "bytes": 2441,
    "store": "project files assets/creatures/thalassoma_lunare_nemo/r4_dec25/",
    "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_o1_v227.glb",
+   "md5": "481e9fae2e38630ad62680814f0ffc5d",
+   "bytes": 866696,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_o1_v227_l1.glb",
+   "md5": "3d81f023f2bae5033c047e32dfd7fdb5",
+   "bytes": 323068,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_o1_v227_l2.glb",
+   "md5": "83dc8fc2e85cce545bbee9f6e665ea07",
+   "bytes": 103148,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_o1_v227_l3.glb",
+   "md5": "53e3b93ef6675f52f2cfb96f3c97dffb",
+   "bytes": 36100,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_o1_v227_l4.glb",
+   "md5": "78c6c77d31a9942ae099e968924fdb75",
+   "bytes": 11248,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_o2_v227.glb",
+   "md5": "faafea3a75d7bfcf976c4fc5d94149a6",
+   "bytes": 867028,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_o2_v227_l1.glb",
+   "md5": "829fdc32feabe01dbfc92df35859c2ff",
+   "bytes": 323500,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_o2_v227_l2.glb",
+   "md5": "56f7dc54b06a51f0b573ea95959a07df",
+   "bytes": 103468,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_o2_v227_l3.glb",
+   "md5": "6fa7a46803935e7b99472580e791f5c0",
+   "bytes": 36484,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_o2_v227_l4.glb",
+   "md5": "451c763e0b6d27ec7faa067d7ffcc9c8",
+   "bytes": 11504,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_o3_v227.glb",
+   "md5": "db21e575a96cada3d09bd27311c5f552",
+   "bytes": 866380,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_o3_v227_l1.glb",
+   "md5": "f13ca1501ac6c063d3dd3ae90210bbf5",
+   "bytes": 322824,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_o3_v227_l2.glb",
+   "md5": "eb13c00db05777e7fd10a79da1b6c97e",
+   "bytes": 102988,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_o3_v227_l3.glb",
+   "md5": "bc58942f63c5c6b1bf2f7b45bf6dc989",
+   "bytes": 36004,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_o3_v227_l4.glb",
+   "md5": "80765de7c19ad2f78ccde0a24dcd268f",
+   "bytes": 11216,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_o4_v227.glb",
+   "md5": "13c13b59502342cd20f946624086b28c",
+   "bytes": 868232,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_o4_v227_l1.glb",
+   "md5": "8552cdcda0e2f07656f03ae88b08758e",
+   "bytes": 324456,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_o4_v227_l2.glb",
+   "md5": "f741a820cfc440cdcade370882554a27",
+   "bytes": 104140,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_o4_v227_l3.glb",
+   "md5": "d72da16cd9c0a85702cc4747ca12a4b9",
+   "bytes": 36964,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_o4_v227_l4.glb",
+   "md5": "0b71cd8b9c473e877b9a65b4e9e61207",
+   "bytes": 11860,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_o5_v227.glb",
+   "md5": "72ca5df9cc15102f2ccfb85a4b17bea6",
+   "bytes": 865740,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_o5_v227_l1.glb",
+   "md5": "dabc728a73c32576e5d0ab4c706d4001",
+   "bytes": 322200,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_o5_v227_l2.glb",
+   "md5": "a8b87d517baadc1e5097292149529504",
+   "bytes": 102700,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_o5_v227_l3.glb",
+   "md5": "51b171bc8c370fb125dee28e5fd1af2c",
+   "bytes": 35684,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_o5_v227_l4.glb",
+   "md5": "6c55f5f358732d47e08a026734d07053",
+   "bytes": 10992,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_o6_v227.glb",
+   "md5": "5ce8abc091c8ea93f7e5dcb476dc0850",
+   "bytes": 867264,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_o6_v227_l1.glb",
+   "md5": "b1c31daccd80731286ec6ef6e1980291",
+   "bytes": 323496,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_o6_v227_l2.glb",
+   "md5": "f7f09d333c2c68ff632ba46e56ea0757",
+   "bytes": 103436,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_o6_v227_l3.glb",
+   "md5": "cd67730b2191567a77fe536e7e242f14",
+   "bytes": 36388,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_o6_v227_l4.glb",
+   "md5": "7de1792914880b0bc51ee0410e07dbce",
+   "bytes": 11472,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_o7_v227.glb",
+   "md5": "3a146ba7caeae26bcd0dc1bb30da4849",
+   "bytes": 867076,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_o7_v227_l1.glb",
+   "md5": "02a4d868ebb06557057cd60607e6c635",
+   "bytes": 323308,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_o7_v227_l2.glb",
+   "md5": "fd9207e254794cdbdf56f2b872b62b73",
+   "bytes": 103340,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_o7_v227_l3.glb",
+   "md5": "6ba4f506a70e35aaa7a2346e3857f5ec",
+   "bytes": 36292,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_o7_v227_l4.glb",
+   "md5": "cf6c027648cab17c2c2a28f1dd6a808e",
+   "bytes": 11412,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_o8_v227.glb",
+   "md5": "1b4e9841bc40e0bddd92841992548205",
+   "bytes": 868236,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_o8_v227_l1.glb",
+   "md5": "bf3b26e95e1cf0b4e2b4d03acaf90978",
+   "bytes": 324460,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_o8_v227_l2.glb",
+   "md5": "731e737177c60e69d53e862290ec97ab",
+   "bytes": 104076,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_o8_v227_l3.glb",
+   "md5": "34bc09c8a718fe9d78b3b9d1964e2b48",
+   "bytes": 36900,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_o8_v227_l4.glb",
+   "md5": "fa268221f5361fcc121416c4da11c02e",
+   "bytes": 11728,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_w1_v227.glb",
+   "md5": "a70cd2087ab54b8cd766ce71cb16fa05",
+   "bytes": 436512,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_w1_v227_l1.glb",
+   "md5": "4468693a5e3f161ecf262564c55b3348",
+   "bytes": 144836,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_w1_v227_l2.glb",
+   "md5": "d66accbe2ea2990edd47ec577af222a0",
+   "bytes": 47764,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_w1_v227_l3.glb",
+   "md5": "c5f31e0ee23be7e1648bcc57c0e3945e",
+   "bytes": 21824,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_w1_v227_l4.glb",
+   "md5": "6cf686318de7d7a8c0c6d91d2a342380",
+   "bytes": 8692,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_w2_v227.glb",
+   "md5": "493573e043d0c148715267b91e11e516",
+   "bytes": 436900,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_w2_v227_l1.glb",
+   "md5": "574e3210883733c53000f39a6c90b30c",
+   "bytes": 145128,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_w2_v227_l2.glb",
+   "md5": "106f0ee586e29a1e8064be844d0370b7",
+   "bytes": 47956,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_w2_v227_l3.glb",
+   "md5": "ac90f20fe3f12c49e170492566ce6803",
+   "bytes": 21816,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_w2_v227_l4.glb",
+   "md5": "205e965f6cc8fe9b2b146c21643cc400",
+   "bytes": 8692,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_w3_v227.glb",
+   "md5": "f15b64e4fc4a19812b3f6d6511d3b29e",
+   "bytes": 436512,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_w3_v227_l1.glb",
+   "md5": "370b8e647e3bf55c6368b7bda9f515ed",
+   "bytes": 144744,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_w3_v227_l2.glb",
+   "md5": "a07c43b6fc65c72ba6f3617aff1dd2ef",
+   "bytes": 47700,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_w3_v227_l3.glb",
+   "md5": "b31f192cb47deb63ebed1ba1909f935f",
+   "bytes": 21988,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_w3_v227_l4.glb",
+   "md5": "46bee9b77f83f21420f3b7f9749debba",
+   "bytes": 8692,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_w4_v227.glb",
+   "md5": "a896ccdd5af7fdcde6cad45d87e43f6f",
+   "bytes": 436176,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_w4_v227_l1.glb",
+   "md5": "c883a1baab22f2a41ab9b4fd5aca8b40",
+   "bytes": 144644,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_w4_v227_l2.glb",
+   "md5": "eaa73ec175867ce7f9b4d8c82f398a1b",
+   "bytes": 47640,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_w4_v227_l3.glb",
+   "md5": "c3d98a2379598ed30217794fa8620f00",
+   "bytes": 21660,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_w4_v227_l4.glb",
+   "md5": "74260420d2df0ad284334f84499e03e2",
+   "bytes": 8692,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_w5_v227.glb",
+   "md5": "88c6f7b977e3b3fbec1675f992ef05b6",
+   "bytes": 436508,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_w5_v227_l1.glb",
+   "md5": "f26ef6b3c564c45a278c5fc6b29e4916",
+   "bytes": 144744,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_w5_v227_l2.glb",
+   "md5": "421a1e4d60cab054c978a07cdc83c34f",
+   "bytes": 47700,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_w5_v227_l3.glb",
+   "md5": "d165b64f46ef959a18a9599f3897f18c",
+   "bytes": 21988,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_w5_v227_l4.glb",
+   "md5": "b4364fc1c77cfeba92cc65a50a71cbed",
+   "bytes": 8696,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_w6_v227.glb",
+   "md5": "ae4ca49251d7a4f96ef55cad28929145",
+   "bytes": 436320,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_w6_v227_l1.glb",
+   "md5": "e26031a6293f0cd5a6367db99e1a36a3",
+   "bytes": 144548,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_w6_v227_l2.glb",
+   "md5": "d81dde4c4b77b6524f36825e2d973526",
+   "bytes": 47572,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_w6_v227_l3.glb",
+   "md5": "8dca58f64b4f1d66c52f85ab4f9dd5e4",
+   "bytes": 21664,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_w6_v227_l4.glb",
+   "md5": "690d649ac6596137a9c78b281dff08e2",
+   "bytes": 8688,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_w7_v227.glb",
+   "md5": "4a3ea41d1d316dfe8a4795d5c7bd7730",
+   "bytes": 437136,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_w7_v227_l1.glb",
+   "md5": "88618c5f5b91773ea83c1244b528c6a0",
+   "bytes": 145416,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_w7_v227_l2.glb",
+   "md5": "e0462cc9990576f4aceeb6778baf252d",
+   "bytes": 48152,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_w7_v227_l3.glb",
+   "md5": "0c082bcaff92fff17d78f539203354e6",
+   "bytes": 21664,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_w7_v227_l4.glb",
+   "md5": "b05fa918f5f206304aecc9a2ee195875",
+   "bytes": 8692,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_w8_v227.glb",
+   "md5": "3336af65d3c709f639b31e875def1c49",
+   "bytes": 436756,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_w8_v227_l1.glb",
+   "md5": "f045bd8694b2c960a53976e82b3aeae0",
+   "bytes": 145124,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_w8_v227_l2.glb",
+   "md5": "89a33e06ef933cc10d3011acc8ffaa88",
+   "bytes": 47956,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_w8_v227_l3.glb",
+   "md5": "98e57c8df1e7f7f1766d6f59d714ea1c",
+   "bytes": 21820,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_w8_v227_l4.glb",
+   "md5": "06e0f53f9dc1a41a3056afb90c1262a1",
+   "bytes": 8692,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_y1_v227.glb",
+   "md5": "b62d7dd0ece8ca72a76d4f902039826f",
+   "bytes": 149048,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_y1_v227_l1.glb",
+   "md5": "6df8a67b783ba81ca8fe4f57c379b888",
+   "bytes": 55404,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_y1_v227_l2.glb",
+   "md5": "44cec911eb4bc6585d126ccbba2e065f",
+   "bytes": 19028,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_y1_v227_l3.glb",
+   "md5": "341d43e4737e154d1a6148859a6adbc0",
+   "bytes": 7544,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_y1_v227_l4.glb",
+   "md5": "feb6a85598519fcfcf4ac73119c1f01c",
+   "bytes": 3784,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_y2_v227.glb",
+   "md5": "e23b7a2756240b5ac03ac0db840978ce",
+   "bytes": 149188,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_y2_v227_l1.glb",
+   "md5": "6bb430c07f30809751a9e2ff7451f174",
+   "bytes": 55496,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_y2_v227_l2.glb",
+   "md5": "77ab88916910e40b9186d9aebe878be1",
+   "bytes": 19092,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_y2_v227_l3.glb",
+   "md5": "49e8d69a5fccfc87b2ada6df007a82fc",
+   "bytes": 7640,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_y2_v227_l4.glb",
+   "md5": "891af3e7e3b0474bc9ba964a42176915",
+   "bytes": 3884,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_y3_v227.glb",
+   "md5": "7dd20065e33c952d4cb7eb5fbd0205e3",
+   "bytes": 149236,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_y3_v227_l1.glb",
+   "md5": "03217d7cd1bb93aac552c59a870e8ab5",
+   "bytes": 55496,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_y3_v227_l2.glb",
+   "md5": "c99a88915d6f55bf297da96ed92897ea",
+   "bytes": 19092,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_y3_v227_l3.glb",
+   "md5": "b51ebb71b347d433b6a9ab530294a2d1",
+   "bytes": 7608,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_y3_v227_l4.glb",
+   "md5": "675ad0f9b342cffaa3fef428f8954005",
+   "bytes": 3852,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_y4_v227.glb",
+   "md5": "fdeb4dbe5b6ba183c0c740d73f6ee13b",
+   "bytes": 148900,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_y4_v227_l1.glb",
+   "md5": "5318ad21cff68f64a3e3d167f7b0bd6e",
+   "bytes": 55208,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_y4_v227_l2.glb",
+   "md5": "a9eb8a23ada8282fe8857411db84d3e5",
+   "bytes": 18900,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_y4_v227_l3.glb",
+   "md5": "f4cc031b5e78f4d25b590f1a7d619359",
+   "bytes": 7416,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_y4_v227_l4.glb",
+   "md5": "fd1d77128811f65ded6613d59a40233f",
+   "bytes": 3656,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_o1_v227.glb",
+   "md5": "db9151934702bbddebe2c84384fe9758",
+   "bytes": 866696,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_o1_v227_l1.glb",
+   "md5": "84773f658ffe2b8afd27854d4e2864aa",
+   "bytes": 323068,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_o1_v227_l2.glb",
+   "md5": "923bf9d56714b6d7f0b87a32b51ca2d1",
+   "bytes": 103148,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_o1_v227_l3.glb",
+   "md5": "b5f8c4ee91e05bc0f781e08906ef7a08",
+   "bytes": 36100,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_o1_v227_l4.glb",
+   "md5": "aef74fae059a4ff5c4194bf740e4b407",
+   "bytes": 11248,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_o2_v227.glb",
+   "md5": "74ff87c43adfbfc4accfd93daaecbcb2",
+   "bytes": 867028,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_o2_v227_l1.glb",
+   "md5": "2343040760fbbbf13cb5d958c23fa5e3",
+   "bytes": 323500,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_o2_v227_l2.glb",
+   "md5": "c660c92f374198c57b2355dd6beda5fe",
+   "bytes": 103468,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_o2_v227_l3.glb",
+   "md5": "79c417170c17d0d69ce797fb94ee89ff",
+   "bytes": 36484,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_o2_v227_l4.glb",
+   "md5": "fd89b6fd34824a4a1138708c558e356e",
+   "bytes": 11504,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_o3_v227.glb",
+   "md5": "6d2f546f8f28b4e53235527a37b75db1",
+   "bytes": 866380,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_o3_v227_l1.glb",
+   "md5": "168e7f986df94ca747d4f87515ad279e",
+   "bytes": 322824,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_o3_v227_l2.glb",
+   "md5": "d2418dddcba184a4ad45ca5c3c3079e3",
+   "bytes": 102988,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_o3_v227_l3.glb",
+   "md5": "733f7d126796392670ce8fc283083d3d",
+   "bytes": 36004,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_o3_v227_l4.glb",
+   "md5": "86885f92a1cde99b7909fb1c24c05ee8",
+   "bytes": 11216,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_o4_v227.glb",
+   "md5": "90f317026d2854298c16ba2e9b6aa3d9",
+   "bytes": 868232,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_o4_v227_l1.glb",
+   "md5": "36d8a39b6110a94f76b9ca801d2ae423",
+   "bytes": 324456,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_o4_v227_l2.glb",
+   "md5": "9bbc9e7757001e4e4c34801a069aaf27",
+   "bytes": 104140,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_o4_v227_l3.glb",
+   "md5": "804698024e3e6e4e295121cafa5ab29d",
+   "bytes": 36964,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_o4_v227_l4.glb",
+   "md5": "ed95383cbf50dd087f83ca7b19326b11",
+   "bytes": 11860,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_o5_v227.glb",
+   "md5": "5fce7dee2616f835293bd0e4fa1fb8eb",
+   "bytes": 865740,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_o5_v227_l1.glb",
+   "md5": "2a8e19f3eefbc730581eb5d9b752469a",
+   "bytes": 322200,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_o5_v227_l2.glb",
+   "md5": "886bec7f46421f5613ea3873726e8530",
+   "bytes": 102700,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_o5_v227_l3.glb",
+   "md5": "8f5964aac6ea6a600b764fbf08c355f5",
+   "bytes": 35684,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_o5_v227_l4.glb",
+   "md5": "603d35f4c1fce06605da5bfa08e019e1",
+   "bytes": 10992,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_o6_v227.glb",
+   "md5": "19692cda185c8e4d0a57e607bb2d8cd6",
+   "bytes": 867264,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_o6_v227_l1.glb",
+   "md5": "a2cc0d754b50f4219a6cdd8583c71f7b",
+   "bytes": 323496,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_o6_v227_l2.glb",
+   "md5": "a80d524991b5af1bea4faae2c9f3e4f8",
+   "bytes": 103436,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_o6_v227_l3.glb",
+   "md5": "6a96fccfc6e75a1020c5c5a6245348af",
+   "bytes": 36388,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_o6_v227_l4.glb",
+   "md5": "0b3cf6eb8a91ad3b21e7646198643442",
+   "bytes": 11472,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_o7_v227.glb",
+   "md5": "283653fe78a44a5b78fc1360ec4f360a",
+   "bytes": 867076,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_o7_v227_l1.glb",
+   "md5": "56810b623c25952903a3819cc07f98b2",
+   "bytes": 323308,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_o7_v227_l2.glb",
+   "md5": "46976df137874d35c6c4d8e8f2c27df1",
+   "bytes": 103340,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_o7_v227_l3.glb",
+   "md5": "8dac0fd3f70b9eb7bc018a6fa63bd5ff",
+   "bytes": 36292,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_o7_v227_l4.glb",
+   "md5": "b324c0960607514e71950eff404f8475",
+   "bytes": 11412,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_o8_v227.glb",
+   "md5": "f9dff78a8d84daf7a1bd0bc4a7585703",
+   "bytes": 868236,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_o8_v227_l1.glb",
+   "md5": "10cdf7dec6c90f4c9fc65a3f78f24c51",
+   "bytes": 324460,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_o8_v227_l2.glb",
+   "md5": "35ebbb9c4e84a0dfde79a097d73f6e32",
+   "bytes": 104076,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_o8_v227_l3.glb",
+   "md5": "e37ef59db95ff59e47b231412d9ad113",
+   "bytes": 36900,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_o8_v227_l4.glb",
+   "md5": "83a693e2c2b786f410a6ff3162fbfca2",
+   "bytes": 11728,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_w1_v227.glb",
+   "md5": "e92f5c8f1d0dba1828cff16fe7099b85",
+   "bytes": 436512,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_w1_v227_l1.glb",
+   "md5": "8835aa50304de6be99aae9327be3b8f7",
+   "bytes": 144836,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_w1_v227_l2.glb",
+   "md5": "3023dc96450ca7d3c99110a29cd9ecea",
+   "bytes": 47764,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_w1_v227_l3.glb",
+   "md5": "941a295c4354fd476daea66f6a11ead9",
+   "bytes": 21824,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_w1_v227_l4.glb",
+   "md5": "e923accd770be59993ed1dbfaa39bb81",
+   "bytes": 8692,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_w2_v227.glb",
+   "md5": "c5c24441e4576a27a418158f10e97d0e",
+   "bytes": 436900,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_w2_v227_l1.glb",
+   "md5": "aead225d136311be2b9c39b03a083c86",
+   "bytes": 145128,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_w2_v227_l2.glb",
+   "md5": "85d0f78022a0339a80b20f75fff19d04",
+   "bytes": 47956,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_w2_v227_l3.glb",
+   "md5": "f783f7215cd041bbf1ed2a70d5b4d3a1",
+   "bytes": 21816,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_w2_v227_l4.glb",
+   "md5": "980b177fec11c1123acb0ea0cf31db7b",
+   "bytes": 8692,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_w3_v227.glb",
+   "md5": "f50ca2ad45667b80464ce91c65cbb9ec",
+   "bytes": 436512,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_w3_v227_l1.glb",
+   "md5": "0e50bb5fc9fd2311d43157e8a131295c",
+   "bytes": 144744,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_w3_v227_l2.glb",
+   "md5": "1e52fe77f74ef5868f24268858ac7dd7",
+   "bytes": 47700,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_w3_v227_l3.glb",
+   "md5": "b92d35e3dd3a10fdc8ea6abb2e38ced8",
+   "bytes": 21988,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_w3_v227_l4.glb",
+   "md5": "2cc5fa08c954d3ed659ca001376828ec",
+   "bytes": 8692,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_w4_v227.glb",
+   "md5": "a844c04e05b684868a6ff320411f2370",
+   "bytes": 436176,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_w4_v227_l1.glb",
+   "md5": "5f3987a200cd92a6346c3a1135b2602b",
+   "bytes": 144644,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_w4_v227_l2.glb",
+   "md5": "93b37427db182d135e023216da0b5131",
+   "bytes": 47640,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_w4_v227_l3.glb",
+   "md5": "8202838a23e0e670b2093d4540ae262e",
+   "bytes": 21660,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_w4_v227_l4.glb",
+   "md5": "4225974252289752902155fb5fed667a",
+   "bytes": 8692,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_w5_v227.glb",
+   "md5": "f964fef600102f0acfd96693ae1b08b2",
+   "bytes": 436508,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_w5_v227_l1.glb",
+   "md5": "5ddc3d0f2663d0a56e52fe7cdf23e126",
+   "bytes": 144744,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_w5_v227_l2.glb",
+   "md5": "17943749488623d347ff6bb6fe126c51",
+   "bytes": 47700,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_w5_v227_l3.glb",
+   "md5": "d3ccacc7d57c8a9042eee6e1430aa2ae",
+   "bytes": 21988,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_w5_v227_l4.glb",
+   "md5": "cfdb8b5e4b57f703bf2358ddef00f728",
+   "bytes": 8696,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_w6_v227.glb",
+   "md5": "42d0ec16f224caecbc1d65ea9396ffd1",
+   "bytes": 436320,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_w6_v227_l1.glb",
+   "md5": "73ab4f36a1df9931cef09d5323ebeb21",
+   "bytes": 144548,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_w6_v227_l2.glb",
+   "md5": "d01c0810ce795b79509ddf0f9a621a6a",
+   "bytes": 47572,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_w6_v227_l3.glb",
+   "md5": "3ea667542ffcfad0453888d31b9848b0",
+   "bytes": 21664,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_w6_v227_l4.glb",
+   "md5": "d5299420ad3ddde3cf7898a2261c6f64",
+   "bytes": 8688,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_w7_v227.glb",
+   "md5": "2f5f33653d1c7a018d40fae0e79579d8",
+   "bytes": 437136,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_w7_v227_l1.glb",
+   "md5": "2b5f3b8d33ce90f7eb6659269c4a9964",
+   "bytes": 145416,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_w7_v227_l2.glb",
+   "md5": "fa0ee345cf95062ff6b359d9d6bae369",
+   "bytes": 48152,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_w7_v227_l3.glb",
+   "md5": "873e510ea1fd2fcd41e61b912ade033a",
+   "bytes": 21664,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_w7_v227_l4.glb",
+   "md5": "9ab0fadc22ce1139e6a0f83856562d74",
+   "bytes": 8692,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_w8_v227.glb",
+   "md5": "26368c522dad6f413bcacf273ec9c23d",
+   "bytes": 436756,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_w8_v227_l1.glb",
+   "md5": "47ce31d710ee53252e352d4738b3cc1a",
+   "bytes": 145124,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_w8_v227_l2.glb",
+   "md5": "59cb9ced7328829e3f0a19c9609a90ea",
+   "bytes": 47956,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_w8_v227_l3.glb",
+   "md5": "28a8de129ca2bc42de6427b4b2967a0b",
+   "bytes": 21820,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_w8_v227_l4.glb",
+   "md5": "7af2f85e76aa42e7ba62832f3cbeed60",
+   "bytes": 8692,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_y1_v227.glb",
+   "md5": "fbefd47c5d9c5d0f7e03afac084db56a",
+   "bytes": 149048,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_y1_v227_l1.glb",
+   "md5": "12fdc6314fc20b8d8ce87aa2a79f7a80",
+   "bytes": 55404,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_y1_v227_l2.glb",
+   "md5": "e3b49cf699cb8b3cc95bf3ced00784c8",
+   "bytes": 19028,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_y1_v227_l3.glb",
+   "md5": "d1b5be5fe3b47bff7c3caa9bb4e38fa6",
+   "bytes": 7544,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_y1_v227_l4.glb",
+   "md5": "d85af0d2ddf0b77bb391e19ed310e9b2",
+   "bytes": 3784,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_y2_v227.glb",
+   "md5": "b9e270558b1e6173d7fa2bc847ca9765",
+   "bytes": 149188,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_y2_v227_l1.glb",
+   "md5": "0444400dbb90584d86fb8fdfa0d36433",
+   "bytes": 55496,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_y2_v227_l2.glb",
+   "md5": "aee3473c23b28d0c27a8eebecdaf84b4",
+   "bytes": 19092,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_y2_v227_l3.glb",
+   "md5": "b6218a5bb96c4f2487383ae60f5d4278",
+   "bytes": 7640,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_y2_v227_l4.glb",
+   "md5": "77f14e9e11ce7c5dc22afdef306612b0",
+   "bytes": 3884,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_y3_v227.glb",
+   "md5": "ce05da0bf18c1bb997ccc4ea621ac742",
+   "bytes": 149236,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_y3_v227_l1.glb",
+   "md5": "5b66a9d9ca901256c1904a892ec2a294",
+   "bytes": 55496,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_y3_v227_l2.glb",
+   "md5": "5a4eb1d64c6d9039d846e30d9b2de206",
+   "bytes": 19092,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_y3_v227_l3.glb",
+   "md5": "92ceac6c38a44ded82a55b5e97f0a85d",
+   "bytes": 7608,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_y3_v227_l4.glb",
+   "md5": "5c360ec8eb4e0e0d021b24e73fc74daa",
+   "bytes": 3852,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_y4_v227.glb",
+   "md5": "47e58d9f04a97f094330905b74160f85",
+   "bytes": 148900,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_y4_v227_l1.glb",
+   "md5": "04e5a39de1c7345602f7405edc850141",
+   "bytes": 55208,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_y4_v227_l2.glb",
+   "md5": "f607a2657ee36ee01db89fdc3fb97108",
+   "bytes": 18900,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_y4_v227_l3.glb",
+   "md5": "323adca1723a4d7da343b9abf3c9abb6",
+   "bytes": 7416,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_y4_v227_l4.glb",
+   "md5": "67d64a890ce38b7a0de00e9fcb4569b9",
+   "bytes": 3656,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v227.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
   }
  ]
 }

@@ -1,7 +1,7 @@
 ## Stills of a grey level from fixed places, with the look's numbers changed between them (23 Dec 2026): to judge a level's light without playing it.
 ## Run: xvfb-run -a godot --path . --rendering-driver vulkan --script res://tools/blockout/level_stills.gd -- --record <a level record, profile.json>
 ##        --shots shots.json --out DIR [--size W H]
-## shots.json: {"settle": frames before the first look is saved (50; 24 is enough where no light builds up slowly), "places": [[name, [x, y, z], [look x, y, z]], ...], "looks": [[name, {"cave": {...}, "world": {...}, "water": {...}, "tree": {...}, "hide": [names of nodes]}], ...]}; record frame (x east, y north, z up from the water)
+## shots.json: {"eye": true = through her own eyes, for close looks, "settle": frames before the first look is saved (50; 24 is enough where no light builds up slowly), "places": [[name, [x, y, z], [look x, y, z]], ...], "looks": [[name, {"cave": {...}, "world": {...}, "water": {...}, "tree": {...}, "hide": [names of nodes]}], ...]}; record frame (x east, y north, z up from the water)
 extends SceneTree
 
 var a := {"--record": "", "--shots": "", "--out": "/tmp/stills"}; var size_ := Vector2i(960, 540)
@@ -14,7 +14,7 @@ func _initialize() -> void:
 	for k in u.size():
 		if a.has(u[k]): a[u[k]] = u[k + 1]
 		if u[k] == "--size": size_ = Vector2i(int(u[k + 1]), int(u[k + 2]))
-	root.size = size_; DirAccess.make_dir_recursive_absolute(a["--out"])
+	DisplayServer.window_set_size(size_); root.content_scale_size = size_; root.size = size_; DirAccess.make_dir_recursive_absolute(a["--out"])
 	S = JSON.parse_string(FileAccess.get_file_as_string(a["--shots"]))
 	m = KitPlay.new(); m.g = KitPlay.make_game(a["--record"]); g = m.g; root.add_child.call_deferred(m)
 
@@ -23,10 +23,12 @@ func v(q: Array) -> Vector3: return Vector3(q[0], q[2] + Y0, -q[1])
 func _process(_d: float) -> bool:
 	if g == null or not g.ready_done or m.kit == null: return false
 	if i >= S.places.size(): return true
-	var P: Array = S.places[i]; var at := v(P[1]); var to := v(P[2]) - at
+	var P: Array = S.places[i]; var at := v(P[1]); var to := v(P[2]) - at; root.use_taa = true      # edges smoothed as in play
 	if n == 0 and j == 0:
 		var b = g.girl.body; b.global_position = at; b.velocity = Vector3.ZERO; b.motor.swimmer.vel = Vector3.ZERO; b.motor.mode = b.motor.Mode.SWIM; b.started = false
 		b.motor.swimmer.yaw = atan2(-to.x, -to.z); b.motor.swimmer.target_yaw = b.motor.swimmer.yaw; g.cam.core = g.cam.core.get_script().new()
+	if S.get("eye", false):      # seen by her own eye from that very place, for close looks: she stands still and isn't drawn
+		var b = g.girl.body; g.cam.request("first_person"); b.global_position = at; b.velocity = Vector3.ZERO; b.motor.swimmer.vel = Vector3.ZERO; g.girl.mq.visible = false
 	g.cam.yaw = atan2(-to.x, -to.z); g.cam.pitch = atan2(to.y, Vector2(to.x, to.z).length())
 	if n == 0 and g.sky_share != null: g.sky_share.set_look(S.looks[j][1].get("cave", {}))
 	if n == 0:                                             # any other knob of the world: "world": {"god_rays": false}
@@ -34,6 +36,8 @@ func _process(_d: float) -> bool:
 	if n == 0 and S.looks[j][1].has("water"): WorldRoot.set_level_water(S.looks[j][1].water, self); g._applied_hours = -99.0      # (the world takes it at once: it looks only when the hour or her depth has changed)  # the level's water settings, whole (adapters/godot/world_root.gd LEVEL_WATER)
 	if n == 0 and g.level.get("forest") != null:      # the coral trees' skin: "tree": {"fluor_k": 0}
 		for k in S.looks[j][1].get("tree", {}): g.level.forest.mat.set_shader_parameter(k, S.looks[j][1].tree[k])
+	if n == 0:                                             # the corals' skin: "coral": {"life_relief": 0.6} (look/coral_life.gdshaderinc)
+		for k in S.looks[j][1].get("coral", {}): var w: Variant = S.looks[j][1].coral[k]; for q in ReefCell._mats: ProgramFit.set_value(q, k, Vector2(w[0], w[1]) if w is Array else w)
 	if n == 0:                                             # nodes left out of this look, by name (globs): "hide": ["Reef", "Sand*"]; what the count of triangles then loses is theirs
 		for q: Node in _hidden: q.visible = true
 		_hidden.clear()

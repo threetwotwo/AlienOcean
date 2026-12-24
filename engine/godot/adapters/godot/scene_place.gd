@@ -16,6 +16,7 @@ const CHUNK := 8.0          # m: solids go in by squares this wide (ReefCell.fil
 const LENS := 0.7536        # tan of half the height of the game's own view (74 degrees): the levels' distances are worked out for it and follow a zoom (ReefCell.lens)
 const FINE := 1.4           # a coral shows its next level where it is FINE x sqrt(that level's triangles) pixels wide on a picture 540 high. The picture's own distances were made for a lens half as wide:
                             # used here they drew 4.4 M triangles of coral from the middle of the calm garden, this 2.2 M; at 2.0 the bushes showed their facets (24 Dec 2026)
+const SKIN := 2.4           # square metres of skin on a branching coral 1 m wide: one with more (an old bush, all fine arms) keeps its nearer levels longer, by its skin and not by its width, or its arms turn to shards
 const SMALL := 0.12         # m: what stands lower than this is no obstacle
 
 var cell: ReefCell; var soft: SoftLife; var game: Node = null
@@ -55,6 +56,11 @@ func _ground(files: Array, stamp: Dictionary) -> void:
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; mi.name = "Sand%d" % i; add_child(mi); _solid(mi, q[0].create_trimesh_shape())
 		i += 1
 
+static func _skin(mesh: Mesh) -> float:
+	var f := mesh.get_faces(); var a := 0.0
+	for i in range(0, f.size(), 3): a += (f[i + 1] - f[i]).cross(f[i + 2] - f[i]).length()
+	return a * 0.5
+
 func _solid(mi: MeshInstance3D, sh: Shape3D) -> void:
 	var b := StaticBody3D.new(); b.name = String(mi.name) + "_solid"; b.collision_layer = 1; var cs := CollisionShape3D.new(); cs.shape = sh; b.add_child(cs)
 	mi.set_meta("substrate", "soft"); b.set_meta("substrate", "soft"); mi.add_child(b); stats.solids += 1      # some plants of the picture stand in the stones' sand pockets
@@ -69,7 +75,7 @@ func _stones(list: Array) -> void:
 	rocks.free()
 
 func _reef(list: Array) -> void:
-	cell = ReefCell.new(); cell.name = "Reef"; cell.lens = LENS; ReefCell.wear(MAT); tree_exiting.connect(ReefCell.wear.bind(ReefCell.LIB)); var rows := {}; var hard := {}; var shapes: Array[Shape3D] = []; var no := 0
+	cell = ReefCell.new(); cell.name = "Reef"; cell.lens = LENS; ReefCell.wear(MAT); ReefCell.life = "" if OS.get_environment("AO_CORAL_LIFE") == "0" else "1"; tree_exiting.connect(func() -> void: ReefCell.life = ""); tree_exiting.connect(ReefCell.wear.bind(ReefCell.LIB)); var rows := {}; var hard := {}; var shapes: Array[Shape3D] = []; var no := 0
 	for r: Dictionary in list:
 		var levels := []; var file := "res://" + String(r.file); var blocks := []
 		for l in (r.start as Array).size():
@@ -81,14 +87,15 @@ func _reef(list: Array) -> void:
 		for k in 8: r1 = maxf(r1, box.get_endpoint(k).length())
 		var first := no; var ids := PackedInt32Array()
 		for m in r.at: var t := _xf(m, lift); cell.seat.append(t.origin); cell.radius.append(r1 * t.basis.x.length()); ids.append(no); no += 1
-		var start := PackedFloat32Array([0.0]); var wide: float = (levels[0][0] as Mesh).get_aabb().get_longest_axis_size() * levels[0][1].basis.x.length()
+		var start := PackedFloat32Array([0.0]); var wide: float = maxf((levels[0][0] as Mesh).get_aabb().get_longest_axis_size(), sqrt(_skin(levels[0][0]) / SKIN)) * levels[0][1].basis.x.length()
 		for l in range(1, levels.size()): start.append(maxf(start[-1] + 0.01, wide * ReefCell.SHADE_REF_H * 0.5 / LENS / (FINE * sqrt((levels[l][0] as Mesh).get_faces().size() / 3.0))))
 		var ladder := {}; for l in levels.size(): levels[l][0].resource_name = file.get_file(); ladder[l] = levels[l][0]
 		for l in levels.size():
 			var src := PackedFloat32Array()
 			for k in ids:
+				var own := [10.0, float(r.light[k - first])] if r.has("light") else [0.0, 0.0]      # its share of the place's big light and dark (tools/blockout/garden_light.py)
 				var t: Transform3D = _xf(r.at[k - first], lift) * levels[l][1]; var b := t.basis; var o := t.origin
-				src.append_array([b.x.x, b.y.x, b.z.x, o.x, b.x.y, b.y.y, b.z.y, o.y, b.x.z, b.y.z, b.z.z, o.z, cell.radius[k], 0.0, 0.0, 0.0])
+				src.append_array([b.x.x, b.y.x, b.z.x, o.x, b.x.y, b.y.y, b.z.y, o.y, b.x.z, b.y.z, b.z.z, o.z, cell.radius[k], 0.0, own[0], own[1]])
 			var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_custom_data = true; mm.mesh = levels[l][0]; var last := l == levels.size() - 1
 			var to: float = float(r.to) if float(r.to) > 0.0 else 1e4
 			cell.draw_mm.append(mm); cell.draw_ids.append(ids); cell.draw_src.append(src); cell.draw_tier.append(l); cell.draw_tsq.append(Vector2(1e6, 0.0 if last else 1e6)); cell.ladder.append(ladder)      # (the picture's own distances hold: no floor on top)
