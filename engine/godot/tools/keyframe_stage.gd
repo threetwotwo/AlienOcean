@@ -186,7 +186,8 @@ func _her_lamp() -> void:   # lamp.txt is read again for every picture, so her v
 	var t := FileAccess.get_file_as_string(_env("GIRL").get_base_dir().path_join("lamp.txt")).split_floats(" ", false); var n := 0
 	for l in lamps if her == null else her.get_children(): if l is OmniLight3D: l.light_energy = t[0] * (1.0 if n == 0 else t[8]); n += 1
 	# look.txt beside it: "hair skin_shine 1.3" a line = one setting of one kind of her materials (GIRL_KIND; "all" = every kind), for a try in the stage that is up
-	for line in FileAccess.get_file_as_string(_env("GIRL").get_base_dir().path_join("look.txt")).split("\n", false):
+	var look := _env("GIRL").get_base_dir().path_join("look.txt"); if not FileAccess.file_exists(look): return
+	for line in FileAccess.get_file_as_string(look).split("\n", false):
 		var w := line.split(" ", false); if w.size() < 3: continue
 		for k in kinds: if w[0] in [k, "all"]: kinds[k].set_shader_parameter(w[1], float(w[2]) if w.size() < 5 else Vector3(float(w[2]), float(w[3]), float(w[4])))
 
