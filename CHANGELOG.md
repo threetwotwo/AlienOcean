@@ -4,6 +4,12 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## A worn brain coral for the garden (24 Dec, hero corals thread)
+- What you see: at the girl's lower right, where a dome of round heads looked like a pile of balls, stands one clear round brain coral in warm salmon, with broad winding ridges and soft rose grooves. It is scraped here and there, and has a dead patch low on its side.
+- `hero_brain.py` (new): the ridges grow by the recipe of the lagoon's green dome (`coral_kit.meander`), on a body that grew more on its light side. With few wide ridges over a bare smooth skirt it read as folded flesh through the garden's lens: now about seven ridges cross it and they run down to its foot. Red grooves read as a real brain: they are only a step darker than the ridges.
+- `hero_export.py` and `hero_far.py` know the kind (`brain_a.1_salmon`); its simpler shapes take over later than a dome's, because its ridges are thinner.
+- Three colonies v221 with four far shapes each (`brain_corals_v221.tar`). The garden's list takes one up; nothing in the lagoon names them.
+
 ## The key frame's fish: fins lit from the right side (24 Dec, garden lead)
 - What you see: in the garden picture the snapper's tail grows out of its body without a line across the joint, and its fins take the sun as thin, rounded things.
 - Cause: `keyframe_fish.py` bends the game's fish into the picture's poses. It gave a fin's thickness the square of the fin's stretch, so every fin's surface directions stood about 30 degrees off its faces (2 to 4 now), while the body's were right. Only the key frame had it, never the fish in the game.

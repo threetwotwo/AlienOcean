@@ -21728,6 +21728,111 @@
    "bytes": 1883396,
    "store": "project files assets/world/lagoon_keyframe/style_nemo/worn_corals_v220.tar",
    "built_by": "tools/reef/kit/hero_dome.py, hero_plate.py, hero_staghorn.py + hero_export.py + hero_far.py (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_brain_a1_salmon_v221.glb",
+   "md5": "2bfbef0886d5cd0a558c7f787d3d924c",
+   "bytes": 544400,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/brain_corals_v221.tar",
+   "built_by": "tools/reef/kit/hero_brain.py + hero_export.py + hero_far.py (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_brain_a1_salmon_v221_l1.glb",
+   "md5": "ccd7526d768dffea8ce62adb94e1e241",
+   "bytes": 181604,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/brain_corals_v221.tar",
+   "built_by": "tools/reef/kit/hero_brain.py + hero_export.py + hero_far.py (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_brain_a1_salmon_v221_l2.glb",
+   "md5": "ac51a1781063a8e7fbeb22d1e0b8d11f",
+   "bytes": 66396,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/brain_corals_v221.tar",
+   "built_by": "tools/reef/kit/hero_brain.py + hero_export.py + hero_far.py (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_brain_a1_salmon_v221_l3.glb",
+   "md5": "ecbc70cc2ed64c425b28917effa6eb36",
+   "bytes": 19588,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/brain_corals_v221.tar",
+   "built_by": "tools/reef/kit/hero_brain.py + hero_export.py + hero_far.py (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_brain_a1_salmon_v221_l4.glb",
+   "md5": "4aa1c3ae32ee7e1b0a4a7035c13ca251",
+   "bytes": 4452,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/brain_corals_v221.tar",
+   "built_by": "tools/reef/kit/hero_brain.py + hero_export.py + hero_far.py (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_brain_a2_salmon_v221.glb",
+   "md5": "f912553f58514cf65bdbb57e02d28fa5",
+   "bytes": 629796,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/brain_corals_v221.tar",
+   "built_by": "tools/reef/kit/hero_brain.py + hero_export.py + hero_far.py (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_brain_a2_salmon_v221_l1.glb",
+   "md5": "ed68d7e12e933c60cf2dd36cb2a894b1",
+   "bytes": 181608,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/brain_corals_v221.tar",
+   "built_by": "tools/reef/kit/hero_brain.py + hero_export.py + hero_far.py (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_brain_a2_salmon_v221_l2.glb",
+   "md5": "12519c6ae16ec24c465d134c198668f0",
+   "bytes": 66396,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/brain_corals_v221.tar",
+   "built_by": "tools/reef/kit/hero_brain.py + hero_export.py + hero_far.py (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_brain_a2_salmon_v221_l3.glb",
+   "md5": "1e5669fc0143314a9df876f713d974bb",
+   "bytes": 19588,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/brain_corals_v221.tar",
+   "built_by": "tools/reef/kit/hero_brain.py + hero_export.py + hero_far.py (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_brain_a2_salmon_v221_l4.glb",
+   "md5": "13cd517da78a46dfbc01c0fbfad5684e",
+   "bytes": 4452,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/brain_corals_v221.tar",
+   "built_by": "tools/reef/kit/hero_brain.py + hero_export.py + hero_far.py (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_brain_a4_salmon_v221.glb",
+   "md5": "d3de869e4ec8177985cf9e8860c15ab5",
+   "bytes": 560524,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/brain_corals_v221.tar",
+   "built_by": "tools/reef/kit/hero_brain.py + hero_export.py + hero_far.py (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_brain_a4_salmon_v221_l1.glb",
+   "md5": "394323848f2f790be488df75e7fa1b07",
+   "bytes": 181608,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/brain_corals_v221.tar",
+   "built_by": "tools/reef/kit/hero_brain.py + hero_export.py + hero_far.py (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_brain_a4_salmon_v221_l2.glb",
+   "md5": "410e9307a7d13a202aca38634b350b43",
+   "bytes": 66392,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/brain_corals_v221.tar",
+   "built_by": "tools/reef/kit/hero_brain.py + hero_export.py + hero_far.py (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_brain_a4_salmon_v221_l3.glb",
+   "md5": "dd388ffb7cead53a382028c393a53608",
+   "bytes": 19588,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/brain_corals_v221.tar",
+   "built_by": "tools/reef/kit/hero_brain.py + hero_export.py + hero_far.py (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_brain_a4_salmon_v221_l4.glb",
+   "md5": "b29a26df71c9578e2ab59b26516523f4",
+   "bytes": 4452,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/brain_corals_v221.tar",
+   "built_by": "tools/reef/kit/hero_brain.py + hero_export.py + hero_far.py (hero corals, 24 Dec 2026)"
   }
  ]
 }
