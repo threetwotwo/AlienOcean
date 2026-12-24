@@ -111,16 +111,18 @@ func _shot(d: float) -> void:
 		lens = g.cam; g.mounts.set_mount("camera", false); root.use_taa = true      # the player's own camera, taken over: all light and water hang on it
 		_stand_in()
 		for n in root.find_children("*", "CanvasLayer", true, false): n.visible = false
-		for v in ["door", "bed", "face", "her", "meet"]: if v in OS.get_cmdline_user_args(): _view = v
+		for v in ["door", "bed", "face", "alone", "rest", "her", "meet"]: if v in OS.get_cmdline_user_args(): _view = v
 	var u := OS.get_cmdline_user_args(); var all := u[u.find("--views") + 1].split(",") if "--views" in u else PackedStringArray()      # --views door,face,...: one for each cut
 	for k in mini(all.size(), cut.size()):
 		if g.clock.t + skipped > cut[k][1]: continue
 		if _view != all[k]: _view = all[k]; lens_new = true
 		break
 	var want := w(31.0, -20.8, -18.45); var at := w(22.5, -20.1, -16.7).lerp(p, 0.3); lens.fov = 59.0
-	if _view == "bed": want = w(29.0, -22.6, -18.3); at = w(25.2, -20.6, -19.1).lerp(p, 0.5); lens.fov = 50.0
+	if _view == "bed": want = w(28.4, -23.1, -18.4); at = w(25.2, -20.6, -19.1).lerp(p, 0.5); lens.fov = 50.0
 	if _view == "face": var n: Vector3 = s.body.pos; var f: Vector3 = s.body.fwd(); want = n + f * 1.5 + f.cross(Vector3.UP) * 0.9 + Vector3.UP * 0.35; at = s.body.back(0.35); lens.fov = 45.0
-	if _view == "meet": want = w(25.0, -21.4, -17.4); at = her.lerp(p, 0.4) + Vector3.UP * 0.1; lens.fov = 55.0      # from over the bed: she and the one that has come to look at her
+	if _view == "alone": want = w(28.2, -19.7, -18.85); at = w(25.4, -18.4, -19.35).lerp(p, 0.6); lens.fov = 45.0      # low over the sand, at the last one left in the bed
+	if _view == "rest": want = w(28.0, -19.6, -18.0); at = w(23.9, -21.5, -19.2); lens.fov = 45.0      # the bed in the shade
+	if _view == "meet": want = w(31.6, -23.2, -17.7); at = her.lerp(p, 0.5); lens.fov = 52.0      # from the far side of her: the one that comes to look swims into the picture
 	if _view == "her": var side := (p - her); side.y = 0.0; side = side.normalized(); want = her - side * 1.5 + side.cross(Vector3.UP) * 1.3 + Vector3.UP * 0.35; at = her.lerp(p, 0.55); lens.fov = 58.0      # past her shoulder at whoever is up
 	g.world_root.set_fov(lens.fov); _hang(d, her, p)
 	_lp = want if first or lens_new else _lp.lerp(want, 1.0 - exp(-0.9 * d)); _la = at if first or lens_new else _la.lerp(at, 1.0 - exp(-0.8 * d)); lens.look_at_from_position(_lp, _la, Vector3.UP); lens_new = false

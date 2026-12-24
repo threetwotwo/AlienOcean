@@ -290,7 +290,8 @@ func _move(a, dt: float) -> void:
 			var o: float = (goal - point(a.s + 1.9 * a.dir)).dot(right); goal += right * (clampf(o, minf(0.0, -side_room(a.s, -a.dir)), maxf(0.0, side_room(a.s, a.dir))) - o)      # round the others and her, but not into the wall
 		ROUND:                                           # over the bed, round and round, at its ease; out of her way and the others'
 			v = float(p.round_v) * pace; var step_: float = loop[int(a.u) % loop.size()].distance_to(loop[(int(a.u) + 1) % loop.size()])
-			if a.body.pos.distance_to(_past_her(a, _on_loop(a.u))) < 1.7: a.u += dt * v * 1.15 / maxf(step_, 0.05); a.laps += dt * v * 1.15 / maxf(step_, 0.05) / loop.size()
+			var off_: Vector3 = a.body.pos - _past_her(a, _on_loop(a.u))
+			if Vector2(off_.x, off_.z).length() < 1.7: a.u += dt * v * 1.15 / maxf(step_, 0.05); a.laps += dt * v * 1.15 / maxf(step_, 0.05) / loop.size()
 			goal = _past_her(a, _on_loop(a.u)); f = (goal - a.body.pos).normalized(); right = Vector3(-f.z, 0, f.x).normalized()
 			for b in sharks:
 				if b == a or in_bed(b): continue

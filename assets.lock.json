@@ -31076,8 +31076,8 @@
   },
   {
    "path": "engine/godot/assets/creatures/nurse_shark/body.res",
-   "md5": "41b425965241539c0624c95f973c8028",
-   "bytes": 705486,
+   "md5": "8ac1dd67a9172317f21292084e803a05",
+   "bytes": 704861,
    "store": "project files assets/creatures/nurse_shark/",
    "built_by": "engine/godot/tools/blockout/nurse_shark.py, then nurse_shark_bake.gd"
   }
