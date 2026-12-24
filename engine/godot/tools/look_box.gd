@@ -3,7 +3,7 @@
 ## lever is tried here first and then judged in the lagoon (tools/water_lab.gd).
 ## BOX="new;before:BEFORE;pale:scat=3"   levers: tools/water_levers.gd        OUT=dir   W=640 HH=360 (picture size)   HOURS=12   DEEP=9 (m of water over the sand; 2.4)
 ## LIGHT=sunny_garden   a ready light of world_dress/light, over these DEEP metres; single settings of it as levers: BOX="now;teal:level.cdom=.04"
-## CAMS=side,over,arch,sun,air   side = along the reef, over = the ceiling, arch = undersides and shade, sun = into the light, air = from above, top = straight down, window = from below up into the sky, lens = 1 cm over the still level (in or out of a wave, by the lever clock)
+## CAMS=side,over,arch,sun,air   side = along the reef, over = the ceiling, arch = undersides and shade, sun = into the light, air = from above, top = straight down, window = from below up into the sky, rays = into the sun past a head, for the shafts, lens = 1 cm over the still level (in or out of a wave, by the lever clock)
 ## SCALE=.67   drawn smaller and enlarged (FSR 1), as the game does on the Mac (FSR=2: FSR 2). SMAA=1 smooths the steps of edges before the enlarging
 ## Run: GALLIVM_PERF=no_aos_sampling xvfb-run -a godot --path . --rendering-driver vulkan --fixed-fps 15 -s res://tools/look_box.gd
 extends SceneTree
@@ -12,7 +12,7 @@ const CAMS := {       # from, to, field of view
 	"side": [Vector3(0, 1.1, 9), Vector3(0, 1.25, 0), 62.0], "over": [Vector3(-1.5, 0.7, 7), Vector3(0, 2.2, 0), 70.0],
 	"arch": [Vector3(4.6, 0.7, 3.4), Vector3(6.6, 0.95, -1), 60.0], "sun": [Vector3(6.4, 0.5, -4.2), Vector3(6.6, 1.5, 0), 65.0],
 	"air": [Vector3(0, 4.6, 9), Vector3(0, 1.0, -2), 62.0], "top": [Vector3(1.5, 6.0, 5.0), Vector3(1.5, 0.0, 4.5), 55.0], "sky": [Vector3(0, 4.6, 9), Vector3(0, 9.6, -2), 70.0],
-	"window": [Vector3(0, 0.9, 9), Vector3(0, 4.9, 5.2), 75.0], "rim": [Vector3(0, 2.6, 9), Vector3(0, 2.6, 0), 62.0], "lens": [Vector3(0, 2.41, 9), Vector3(0, 2.41, 0), 62.0], "row": [Vector3(0, 1.15, 14), Vector3(0, 1.15, 20), 62.0]}
+	"window": [Vector3(0, 0.9, 9), Vector3(0, 4.9, 5.2), 75.0], "rim": [Vector3(0, 2.6, 9), Vector3(0, 2.6, 0), 62.0], "lens": [Vector3(0, 2.41, 9), Vector3(0, 2.41, 0), 62.0], "rays": [Vector3.ZERO, Vector3.UP, 75.0], "row": [Vector3(0, 1.15, 14), Vector3(0, 1.15, 20), 62.0]}
 ## FALLS=15   the sand falls away by so many metres behind the reef, 14 to 40 m from the rim camera: the water overhead and the water under eye level must meet in one colour
 ## CAMS=row   what the water leaves of a thing's contrast with distance: boards half pale, half dark, all as large in the picture, 2 to 32 m away on the empty side; printed as KEPT (L* between the
 ## halves in % of the nearest board's, then the halves' own L* and the open water's beside them), over 4 s, because the light net wanders. Far reef in other games: 23 to 43 %, ours 57 to 66 (plans/look/subnautica2_dec23/GAPS.md, point 4)
@@ -124,5 +124,7 @@ func _process(_d: float) -> bool:
 	wait = (48 if vi == 0 else 24) + (60 if cams[ci] == "row" else 0)      # the light and the anti-aliasing settle
 	levers.use(variants, vi)
 	var c: Array = CAMS[cams[ci]]
+	if cams[ci] == "rays":      # toward the sun past the first head, wherever the hour puts it
+		var h := Vector3(wr._sun_w.x, 0, wr._sun_w.z).normalized(); var e := Vector3(-3.1, 1.0, -1) - 5.0 * h; c = [e, e + h + 0.45 * Vector3.UP, 75.0]
 	cam.look_at_from_position(c[0] - Vector3(0, drop, 0), c[1] - Vector3(0, drop, 0), Vector3.UP); wr.set_fov(c[2]); wr.apply(cam.global_position.y)
 	return false
