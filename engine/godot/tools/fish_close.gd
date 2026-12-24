@@ -51,7 +51,7 @@ func _initialize() -> void:
 	g.ready.connect(func():      # (the fish's materials read the world's shader globals: not before it stands)
 		views = a[4].split(",") if a.size() > 4 else PackedStringArray(["side", "q", "front", "half", "far"]); _order()
 		cam = Camera3D.new(); cam.far = 400.0; cam.near = 0.02; g.add_child(cam); g.world_root.attach_camera(cam); cam.current = true; g.cam.current = false
-		g.mounts.set_mount("camera", false))      # (the game's camera rig set its own lens, 74 degrees, every tick: until 24 Dec every close-up was a wide-angle one)
+		g.mounts.set_mount("camera", false); g.girl.visible = false)      # (the game's camera rig set its own lens, 74 degrees, every tick: until 24 Dec every close-up was a wide-angle one)
 
 func _order() -> void:
 	jobs = []; ji = -1
