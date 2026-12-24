@@ -45,9 +45,12 @@ day the milestone was reached.
 ## The sun's net of light in deep water (24 Dec, water and light thread): built, switched OFF
 - Waits for Gary's yes; `AO_NET_DEEP=1` shows it.
 - What you will see: in the calm garden, the Canyons and the Coral Trees the sunlight on sand, rock and corals is a web of fine bright lines round cells of half a metre to a metre, and it travels as the waves overhead do. Before it was soft wide smudges.
+
+## The sun's net of light in deep water (24 Dec, water and light thread; Gary's yes 15:07Z)
+- What you see: in the calm garden, the Canyons and the Coral Trees the sunlight on sand, rock and corals is a web of fine bright lines round cells of half a metre to a metre, and it travels as the waves overhead do. Before it was soft wide smudges.
 - Root: the net was made for the lagoon, 2.4 m deep. It read only waves under 2.56 m, in 8 cm steps, and followed one ray back, so lines could not cross. Eight metres down nine tenths of the gathering is done by longer waves: a third of the true swing was left.
-- `look/caustics_deep.gdshader` folds the sea's own surface onto the floor at 5, 8 and 13 m (307,000 small triangles, one 1024 px map a frame), `caustics_deep_blur` lays the sun's width and the finest ripples over it, `caustics.gdshaderinc` reads it below 3.5 m. Only levels deeper than that draw it: the lagoon pays nothing and looks as it did. Only the screen's sun pass reads it, so no material grows. 
-- With it the four garden and place lights will ask for "net" -.25 (two thirds of the true net); the old numbers stretched the weak one.
+- `look/caustics_deep.gdshader` folds the sea's own surface onto the floor at 5, 8 and 13 m (307,000 small triangles, one 1024 px map a frame), `caustics_deep_blur` lays the sun's width and the finest ripples over it, `caustics.gdshaderinc` reads it below 3.5 m. Only levels deeper than that draw it: the lagoon pays nothing and looks as it did. Only the screen's sun pass reads it, so no material grows. Off: `AO_NET_DEEP=0`.
+- The four garden and place lights ask for "net" -.25 (two thirds of the true net); the old numbers stretched the weak one.
 - Test `test_deep_net.gd` traces the sunlight ray by ray through the same sea; `--fault` (the long waves left out) must fail it, both nightly.
 
 ## The sun's shadows are as soft as the sun is wide (24 Dec, water and light thread)
