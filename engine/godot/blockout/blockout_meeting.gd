@@ -19,7 +19,7 @@ func setup(rec_: Dictionary, surface_y: float, height: Callable) -> void:
 
 func _ready() -> void:
 	name = "Meeting"; add_to_group("observe_subjects"); var n: int = meeting.fish.size()
-	school = FishSchool.new(); school.species_id = String(rec.get("species", "snapper")); school.count = n; school.seed_ = int(rec.get("seed", 1)); school.home = meeting.home; school.threaded = false; school.thinks = Mind; school.notices = false; school.near_px = NEAR_PX; school.process_mode = Node.PROCESS_MODE_DISABLED
+	school = FishSchool.new(); school.species_id = String(rec.get("species", "snapper")); school.count = n; school.seed_ = int(rec.get("seed", 1)); school.home = meeting.home; school.threaded = false; school.thinks = Mind; school.notices = false; school.near_px = NEAR_PX; school.bank_gain = 0.35; school.process_mode = Node.PROCESS_MODE_DISABLED
 	for i in n: if meeting.p.get("named", {}).has(str(i)): school.by_hand[i] = meeting.p.named[str(i)]
 	add_child(school); var s = school.sim; s.brain = meeting
 	for i in n: s.L[i] = meeting.fish[i].len / (s.bl * school._p_size[i]); s.x[i] = (meeting.fish[i].pos - s.origin) / s.bl
