@@ -8,13 +8,13 @@
   "turn": 339
  },
  "water": {
-  "cdom": 0.03,
-  "silt": 0.6,
+  "cdom": 0.04,
+  "silt": 0.8,
   "clear": 11,
   "eye": 0.95,
-  "glow": 8,
-  "red": 0.85,
-  "ev": 0.3,
+  "glow": 11,
+  "red": 0.9,
+  "ev": 0.45,
   "ev_top": -1.8,
   "warmth": 0.0,
   "bounce": 0.0,
@@ -23,8 +23,8 @@
   "film": 1.0,
   "film_ev": 2.3,
   "film_strength": 1.0,
-  "film_blue": 0.95,
-  "sand": 1.2,
+  "film_blue": 0.9,
+  "sand": 1.4,
   "sand_slope": 1.0,
   "net": 0.1,
   "net_to": 24.0,
@@ -36,9 +36,9 @@
   "neutral": 20,
   "night_desat": 0.0,
   "night_glow": 80.0,
-  "film_contrast": 1.4,
+  "film_contrast": 1.5,
   "shade_white": 0.7,
-  "shade_lift": 0.35,
+  "shade_lift": 0.6,
   "own": 1.0
  }
 }

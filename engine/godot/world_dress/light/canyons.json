@@ -5,16 +5,16 @@
   "waves": 0.2,
   "wave_m": 3.5,
   "haze": 0.15,
-  "turn": 165
+  "turn": 152
  },
  "water": {
-  "cdom": 0.042,
+  "cdom": 0.039,
   "silt": 0.85,
   "clear": 14,
   "eye": 0.95,
-  "glow": 18,
+  "glow": 9,
   "red": 0.85,
-  "ev": -0.5,
+  "ev": -0.4,
   "ev_top": -1.8,
   "warmth": 0.0,
   "bounce": 0.0,
