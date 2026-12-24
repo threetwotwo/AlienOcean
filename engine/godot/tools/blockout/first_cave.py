@@ -9,6 +9,7 @@ HERE = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), 
 import picture_corals as PC
 from canyons_level import at_once, raw, skin_down
 from ledge_rock import noise3
+BLUER = np.array([.80, 1.02, 1.0])      # x the picture's paint: the eye's own red (a level's "warmth", "neutral") turns its violet stone to magenta in the game
 BLOCK = 7.0      # m, one piece
 KEEP = {"stone_near": .36, "stone_room": .45}      # the share of the picture's triangles each part keeps
 SLEEP = (22.6, 28.1, -22.4, -18.0, -19.45)      # the sharks' bed: x, x, y, y, height
@@ -25,7 +26,7 @@ def main():
         V, N, K, T = PC.glb(os.path.join(PACK, "mesh", n + ".glb")); V, N = upright(V), upright(N); one, inv = np.unique(np.round(V, 4), axis=0, return_index=True, return_inverse=True)[1:]; v, t = V[one], inv.ravel()[T]; t = t[(t[:, 0] != t[:, 1]) & (t[:, 1] != t[:, 2]) & (t[:, 0] != t[:, 2])]
         m = v[t].mean(1); t = t[m[:, 2] > ground(m[:, 0], m[:, 1]) - .5]; use, r = np.unique(t, return_inverse=True); v, t = skin_down(v[use], r.reshape(-1, 3), KEEP[n]); near = cKDTree(V).query(v, k=3)[1]; nn = N[near].mean(1); nn /= np.linalg.norm(nn, axis=1, keepdims=True) + 1e-9
         f = np.cross(v[t[:, 1]] - v[t[:, 0]], v[t[:, 2]] - v[t[:, 0]]); t = t if (f * nn[t].mean(1)).sum() > 0 else t[:, ::-1]; dd, i = old.query(v, k=4); w = 1 / (dd + .1) ** 2; sky = (W["sky"][i] * w).sum(1) / w.sum(1)
-        d = (lambda q: q * q * (3 - 2 * q))(np.clip(1 - (v[:, 2] - ground(v[:, 0], v[:, 1]) + .22 * noise3(*v.T, 1.4, 21)) / .5, 0, 1))[:, None] * .8; C = np.c_[K[near].mean(1) * (1 - d) + np.array([.55, .49, .41]) * d, sky]; m = v[t].mean(1); key = np.floor(m[:, 0] / BLOCK).astype(int) * 100 + np.floor(m[:, 1] / BLOCK).astype(int); names = []
+        d = (lambda q: q * q * (3 - 2 * q))(np.clip(1 - (v[:, 2] - ground(v[:, 0], v[:, 1]) + .22 * noise3(*v.T, 1.4, 21)) / .5, 0, 1))[:, None] * .8; C = np.c_[K[near].mean(1) * BLUER * (1 - d) + np.array([.55, .49, .41]) * d, sky]; m = v[t].mean(1); key = np.floor(m[:, 0] / BLOCK).astype(int) * 100 + np.floor(m[:, 1] / BLOCK).astype(int); names = []
         for i, k in enumerate(np.unique(key)):
             use, r = np.unique(t[key == k], return_inverse=True); r = r.reshape(-1, 3); a, b = v[use], nn[use]
             if len(r) < 40: continue

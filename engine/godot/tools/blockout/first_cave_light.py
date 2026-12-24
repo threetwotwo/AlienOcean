@@ -7,7 +7,7 @@ HERE = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), 
 from canyons_level import raw, skin_down
 from picture_corals import glb
 from ledge_rock import noise3
-FOOT = np.array([25.9, -20.6, -19.3]); SUN = np.array([.19, -.028, .981]); SUN = SUN / np.linalg.norm(SUN)      # where the light lands; toward the midday sun, in the water
+FOOT = np.array([26.6, -20.8, -19.3]); SUN = np.array([.19, -.028, .981]); SUN = SUN / np.linalg.norm(SUN)      # where the light lands; toward the midday sun, in the water
 WIDE = 1.75; LOW, HIGH = -12.0, -1.0      # m; the roof lies between these heights
 E1 = np.cross([0, 1.0, 0], SUN); E1 /= np.linalg.norm(E1); E2 = np.cross(SUN, E1)
 
@@ -59,7 +59,7 @@ def main():
     raw(os.path.join(RAW, "cavelight.raw"), v, n, C, t); z = np.zeros_like(v); raw(os.path.join(RAW, "cavelight_col.raw"), v, z, z, t); raw(os.path.join(RAW, "cavelight_shade.raw"), v - n * .12, n, z, t)
     life = P["forest"]["life"]; at = np.array([q[1] for q in life]); a, r, h = flat(at); out = (at[:, 2] > LOW) & (r < rim(a, h) + .25); P["forest"]["life"] = [q for q, o in zip(life, out) if not o]; P["ledges"]["parts"] = parts + ["cavelight"]; print(out.sum(), "corals over the hole out")
     P["less"] = {"colonies": ["nurse_shark"]}; P["more"] = {"colonies": [{"kind": "rest", "species": "nurse_shark", "label": "Tawny nurse sharks", "doing": "asleep in a heap", "second": "one yawns and settles again", "size": 2.8, "flow_deg": 90, "seed": 5,
-        "body": "res://assets/world/canyons/nurse_shark.res", "at": [[x, y, -19.45] for x, y, _, _ in BEDS], "beds": [[a, m] for _, _, a, m in BEDS], "away": [11.5, -3.5, 3], "params": {"fid_m": 3.2, "still_k": .35, "hide_hl": 1.4, "rise_hl": 2.6, "wait_lo": 9, "wait_hi": 14, "notice_m": 12, "trust_s": 20}}]}
+        "body": "res://assets/world/canyons/nurse_shark.res", "at": [[x, y, -19.53] for x, y, _, _ in BEDS], "beds": [[a, m] for _, _, a, m in BEDS], "away": [11.5, -3.5, 3], "params": {"fid_m": 3.2, "still_k": .35, "hide_hl": 1.4, "rise_hl": 2.6, "wait_lo": 9, "wait_hi": 14, "notice_m": 12, "trust_s": 20}}]}
     json.dump(P, open(F, "w"), separators=(",", ":"))
 
 if __name__ == "__main__": main()
