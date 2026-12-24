@@ -4,6 +4,10 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## The calm garden stands on a mound (24 Dec, floor thread)
+- What you see: swimming round the reef, the sand slides away into the blue on every side. Before, a flat shelf on the left ended in a straight pale line at eye level. The main view is unchanged.
+- `tools/floor/garden_ledge.py` `sides`: sand is level under the reef and just round it, then falls. `garden_sand.py` `rings`: cells widen outwards from the lane, 172,604 triangles instead of 324,696.
+
 ## Lighter painting: the sand round the reef, the sun, the mirror's cut, the seagrass, the corals, the water (24 Dec, 60 fps thread)
 - What you see: nothing; the pictures are the same. It is for speed. What it saves on the Mac is not measured yet.
 - Sand. Found in the fourth Mac run: 51 of the lagoon's 144 pieces of sand, all of them round the reef where the swimmer is, were drawn with the whole ground program (rock, turf, crust, rubble) because of a few steep spots, one corner in 500. Such a piece is now parted: the steep triangles are a surface of their own and keep the whole program, the rest is drawn as plain sand (`adapters/godot/ground_split.gd`). The corners are the very same at every level of detail, so nothing opens between the two. All 144 pieces are plain sand now; 576 triangles of 1.47 million need the whole program.
