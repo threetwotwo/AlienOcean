@@ -87,6 +87,7 @@ func _paint(rough := 0.75, both_sides := false, macro := false) -> ShaderMateria
 const CREATURES := "res://assets/creatures/"
 const COATS := {"hero": "snapper_near_with_textures.glb", "snaps": "snapper_near_with_textures.glb", "clown": "clownfish_near_with_textures.glb", "serg": CREATURES + "abudefduf_vaigiensis/fish.glb",
 	"school": CREATURES + "caranx_melampygus_nemo/fish_LOD1.glb"}
+const NEWER := {"serg": "sergeant_with_textures.glb"}      # stands in the pack once its small school wears the maker's newer fish (tools/keyframe_fish.py ... sergeant)
 const COAT_OF := {"body": ["body_near", "body"], "fish": ["body_far"], "eye_iris": ["eye"], "eye_cornea": ["cornea"], "fin": ["fins"], "teeth": ["interior"]}
 const FLESHED := ["hero", "snaps", "clown"]      # near fish of the maker: their fins say where they are flesh (vertex colour R, tools/keyframe_fish.py keeps it)
 var coats := {}            # file -> {material name: the game's material}
@@ -98,7 +99,8 @@ func _eye_dome(src: Material, sm: ShaderMaterial, group: String) -> void:
 
 func _coat(group: String, piece: String) -> Material:
 	if not COATS.has(group): return null
-	var file: String = COATS[group]
+	var file: String = COATS[group]; var newer := NEWER.has(group) and FileAccess.file_exists(pack.path_join(NEWER[group]))
+	if newer: file = NEWER[group]
 	if not coats.has(file):
 		coats[file] = {}; var sc: Node = (load(file) as PackedScene).instantiate() if file.begins_with("res://") else GlbLoader.load_scene(pack.path_join(file), true)
 		for mi in sc.find_children("*", "MeshInstance3D", true, false):
@@ -108,6 +110,10 @@ func _coat(group: String, piece: String) -> Material:
 					var sm: ShaderMaterial = load("res://fish/creature_school_mesh.gd").creature_material(m); coats[file][m.resource_name] = sm; _eye_dome(m, sm, group)
 					if m.resource_name == "fins" and FLESHED.has(group): load("res://fish/creature_school_mesh.gd").flesh_uniforms(sm, m, true)
 		if FLESHED.has(group) and coats[file].has("body_near"): load("res://fish/creature_school_mesh.gd").flesh_like(coats[file].fins, coats[file].body_near)      # a fin's foot is lit as the skin beside it, as in a school
+		if newer: load("res://fish/creature_school_mesh.gd").flesh_uniforms(coats[file].fins, null, false); load("res://fish/creature_school_mesh.gd").flesh_like(coats[file].fins, coats[file].body)      # and at a school's middle level
+		if FLESHED.has(group) and coats[file].has("body_near"):      # the flank shows through the clear web of a side fin (_flanks says where)
+			var own: ShaderMaterial = coats[file].fins; own.set_shader_parameter("under_seen", 1.0); own.set_shader_parameter("fin_shows", load("res://fish/creature_school_mesh.gd").FIN_SHOWS)
+			own.set_shader_parameter("under_tex", coats[file].body_near.get_shader_parameter("albedo_tex"))
 		sc.free()
 	for k in COAT_OF: if piece.begins_with(k): for n in COAT_OF[k]: if coats[file].has(n): return coats[file][n]
 	push_error("STAGE: no coat for %s in %s (%s)" % [piece, file, coats[file].keys()]); return null
@@ -300,6 +306,7 @@ func _look_from(from: Vector3) -> void:
 		if l == s[2]: continue
 		for k in s[3]: k.free()
 		s[2] = l; s[3] = s[1].call(l); n += 1
+	_flanks(from)
 	print("STAGE %d of %d things at another level, seen from here" % [n, standing.size()])
 
 ## Where a posed fish looks: "gaze": [to the snout, up], -1 to 1, beside its eyes in the scene's list. The game's own turned eye (creature_school.gdshader eye_gaze), told through a small table of its
@@ -311,6 +318,27 @@ func _gaze(eye: ShaderMaterial, to: Vector2, drawn: Array) -> void:
 	for k in gazes.size(): im.set_pixel(0, 16 * k + 5, Color(gazes[k].x, gazes[k].y, gazes[k].x, gazes[k].y))
 	eye.set_shader_parameter("head_tex", ImageTexture.create_from_image(im)); eye.set_shader_parameter("head_on", 1.0); eye.set_shader_parameter("eye_gaze", load("res://fish/creature_school_mesh.gd").EYE_GAZE)
 	for mi in drawn: mi.set_instance_shader_parameter("head_row", 16 * gazes.find(to))
+
+## What lies behind each point of a near fish's side fins, seen from here (creature_school_mesh.gd flank_seen; a school finds it by itself, a posed fish is told). A fish's body comes before
+## its fins in the scene's list, at the same place. Its other fins are told that nothing lies behind them
+const SIDE_FINS := ["fin_pectoral", "fin_pelvic"]
+const FLANK_REACH := 0.3      # body lengths
+var flanks := []           # [a fin as it stands, its mesh as read, its body]
+var skins := []            # the bodies: [mesh, place]
+func _flank(piece: String, t: Transform3D, drawn: Array) -> void:
+	if piece.begins_with("body"): skins.append([drawn[0].mesh, drawn[0].transform])
+	elif piece.begins_with("fin"):
+		var skin: Array = []; for s in skins: if s[1].origin.is_equal_approx(t.origin): skin = s
+		for mi in drawn: flanks.append([mi, mi.mesh, skin if SIDE_FINS.any(func(k: String) -> bool: return piece.begins_with(k)) else []])
+
+func _flanks(eye: Vector3) -> void:
+	var CM := load("res://fish/creature_school_mesh.gd")
+	for f in flanks:
+		var a: Array = f[1].surface_get_arrays(0); var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]; var uv := PackedVector2Array(); uv.resize(v.size()); uv.fill(Vector2(-1, -1))
+		if not f[2].is_empty():
+			var b: Array = f[2][0].surface_get_arrays(0); var home: Transform3D = f[2][1].affine_inverse()
+			uv = CM.flank_seen(b[Mesh.ARRAY_VERTEX], b[Mesh.ARRAY_TEX_UV], b[Mesh.ARRAY_INDEX], (home * f[0].transform) * v, home * eye, FLANK_REACH * f[2][0].get_aabb().get_longest_axis_size())
+		a[Mesh.ARRAY_TEX_UV2] = uv; var m := ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a); f[0].mesh = m
 
 func _plants(h: Node3D) -> void:
 	var gf := GrassField.new(); gf.style = GrassField.STYLES["ribbon"]; h.add_child(gf); gf.lie_with(LagoonCurrent.new()); var none := Node3D.new(); h.add_child(none); gf.adopt(none)
@@ -352,14 +380,17 @@ func _build(h: Node3D) -> void:
 			var t := _at_place(m)
 			if t.origin.distance_to(view[0]) > reach and p.group == "life": continue
 			if not forms.has(0): forms[0] = _parts(file, coat != null or rock != null); whole = forms[0][0][0].get_aabb().get_longest_axis_size() if not forms[0].is_empty() else 1.0
+			if FLESHED.has(p.group) and String(p.piece).begins_with("body"): (coat as ShaderMaterial).set_shader_parameter("cl_sheen_end", forms[0][0][0].get_aabb().position.x)      # the wet shine runs out before the tail fin's foot, as in a school
 			if fit != 1.0: t.basis = t.basis.scaled_local(Vector3.ONE * fit)
 			var tall := whole * t.basis.x.length()
 			var l := _stand(func() -> int: return _start(starts, t.origin.distance_to(seen_from) / t.basis.x.length()) if not starts.is_empty() else _level(steps, tall, t.origin.distance_to(seen_from)),
 				_put.bind(h, what, t))
+			if FLESHED.has(p.group): _flank(String(p.piece), t, standing.back()[3])
 			if p.has("gaze"): _gaze(coat, Vector2(p.gaze[0], p.gaze[1]), standing.back()[3])
 			n += forms[l].size()
 			if p.group == "sand": for q in forms[l]: var box: AABB = t * q[1] * q[0].get_aabb(); low = minf(low, box.position.y); wide = maxf(wide, minf(box.size.x, box.size.z))
 			tris += int(steps[l]) if not steps.is_empty() else int(p.triangles_file)
+	_flanks(seen_from)
 	if wide < 200.0: _sand(minf(lift - 0.6, low - 0.1))   # past the picture's own ground, and under all of it: a ground that falls into the blue must not end on this sheet. A ground 200 m wide or more needs none
 	print("STAGE %d things, %.1f M triangles standing, %d swapped" % [n, tris / 1e6, swaps.size()])
 

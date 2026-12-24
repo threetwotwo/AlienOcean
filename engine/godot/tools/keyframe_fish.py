@@ -1,6 +1,6 @@
-"""Puts the maker's newest snapper or clownfish into the poses of a Blender picture's pack (tools/keyframe_stage.gd).
+"""Puts the maker's newest snapper, clownfish or sergeant major into the poses of a Blender picture's pack (tools/keyframe_stage.gd).
 
-    python3 keyframe_fish.py PACK_DIR FISH_NEAR_GLB OUT_DIR [snapper|clownfish] [OPEN[,DOWN]] [JAW[,COVER[,CORNER]]]
+    python3 keyframe_fish.py PACK_DIR FISH_NEAR_GLB OUT_DIR [snapper|clownfish|sergeant] [OPEN[,DOWN]] [JAW[,COVER[,CORNER]]]
 
 The pack holds every fish already bent into its pose. The pose is read back as a smooth map of the fish's own coordinates
 (the pack's fish at rest against the bent mesh, matched by UV) and laid on the new near level, so shape, joins and paint are
@@ -8,6 +8,8 @@ the game's and only the pose is the picture's. Each eye gets the frame the game'
 Writes one GLB per piece, named as in the pack's mesh folder: they take the old ones' place, and FISH_NEAR_GLB that of
 snapper_near_with_textures.glb or clownfish_near_with_textures.glb (its textures). PACK_DIR stays the pack as it was: the pose is read from its own fish.
 OPEN = degrees the breast fins swing out from the body about their roots, as a fish holds them when it hovers (0 = as in the pack); DOWN = degrees they paddle down.
+A sergeant major is a fish of the small school 5 m off: it takes the MIDDLE level (abudefduf_vaigiensis_nemo/fish.glb), the pack's fish at rest is the plain species' own file
+(abudefduf_vaigiensis/fish.glb), and FISH_GLB stands in the pack as sergeant_with_textures.glb: the stage then wears its coat.
 JAW, COVER = how far the mouth and the gill covers stand open, as shares of the maker's reach (its "curious": 0.22 to 0.3 and 0.25); CORNER = how far the corners of the
 mouth are drawn up (+) or down (-), -1 to 1. The head turns on the maker's own bones, as in a swimming school (creature_school.gdshader head_pose, creature_school_mesh.gd mouth_weights).
 """
@@ -50,26 +52,26 @@ def flesh(d,b,at):     # where a fin is flesh and lit as the body's skin (vertex
 def full(f):
     d,b=glb(f);o={}
     for nd in d['nodes']:
-        if 'mesh' not in nd: continue
+        if 'mesh' not in nd or 'material' not in d['meshes'][nd['mesh']]['primitives'][0]: continue      # (its shapes for collision carry none)
         assert not {'translation','rotation','scale','matrix'}&set(nd), nd
         o[nd['name']]=[(d['materials'][p['material']]['name'],)+tuple(acc(d,b,p['attributes'][k]).astype(float) if k in p['attributes'] else None for k in('POSITION','NORMAL','TEXCOORD_0'))+(flesh(d,b,p['attributes']) if nd['name'].startswith('fin') else None,)+(acc(d,b,p['indices']).ravel(),) for p in d['meshes'][nd['mesh']]['primitives']]
         for p in d['meshes'][nd['mesh']]['primitives']: attrs.add(tuple(p['attributes']))
     return o
-KIND=sys.argv[4] if len(sys.argv)>4 else 'snapper'; OPEN=np.radians([float(x) for x in ((sys.argv[5] if len(sys.argv)>5 else '0')+',0').split(',')[:2]]); GROUPS={'snapper':('hero','snaps'),'clownfish':('clown',)}[KIND]
+KIND=sys.argv[4] if len(sys.argv)>4 else 'snapper'; OPEN=np.radians([float(x) for x in ((sys.argv[5] if len(sys.argv)>5 else '0')+',0').split(',')[:2]]); GROUPS={'snapper':('hero','snaps'),'clownfish':('clown',),'sergeant':('serg',)}[KIND]
 def eye_axis(f):     # the way the left eye looks, as the maker wrote it into the eye's material
     return next(m for m in glb(f)[0]['materials'] if m['name']=='eye')['extras']['alien_ocean']['eye']['dome']['axis_gltf']
-attrs=set(); AX=eye_axis(sys.argv[2])
+attrs=set(); MID=KIND=='sergeant'; BODY='body' if MID else 'body_near'; AX=None if MID else eye_axis(sys.argv[2])
 def feats(x,k,x0,sx):
     t=(x[:,0]-x0)/sx; T=np.stack([t**i for i in range(k+1)],1); return np.concatenate([T,T*x[:,1:2],T*x[:,2:3]],1)
 def bend(old,new,k):     # the pose as a smooth map of the fish's own coordinates: f(x) + y g(x) + z h(x)
     x0=old[:,0].mean(); sx=np.ptp(old[:,0])/2+1e-9; F=feats(old/1,k,x0,sx); s=np.r_[np.ones(k+1),np.full(2*k+2,30.)]; W=np.linalg.lstsq(np.r_[F*s,1e-4*np.eye(F.shape[1])*len(F)**.5],np.r_[new,np.zeros((F.shape[1],3))],rcond=None)[0]*s[:,None]
     return (lambda q: feats(q,k,x0,sx)@W), new-F@W
 def near_body(q):     # a fin's root: its points nearest the body
-    d=cKDTree(snap['body_near'][0][1]).query(q)[0]; return q[d<=np.quantile(d,.1)]
+    d=cKDTree(snap[BODY][0][1]).query(q)[0]; return q[d<=np.quantile(d,.1)]
 def towards(ax,tip,goal,ang):     # the turn about ax that takes the tip towards goal (row vectors)
     a=ang*np.sign(np.cross(ax,tip)@goal); K=np.array([[0,-ax[2],ax[1]],[ax[2],0,-ax[0]],[-ax[1],ax[0],0]]); return (np.eye(3)+np.sin(a)*K+(1-np.cos(a))*K@K).T
 def paired(f,old,new,root,fin,out):     # a paired fin rides on the body's bend and is turned about its own root: true also where the new fin is longer or lies further back than the pack's
-    d=cKDTree(snap['body_near'][0][1]).query(old)[0]; o=f(old[d<=np.quantile(d,.1)]).mean(0); P=f(old)-o; o2=new[d<=np.quantile(d,.1)].mean(0); Q=new-o2
+    d=cKDTree(snap[BODY][0][1]).query(old)[0]; o=f(old[d<=np.quantile(d,.1)]).mean(0); P=f(old)-o; o2=new[d<=np.quantile(d,.1)].mean(0); Q=new-o2
     U,S,V=np.linalg.svd(P.T@Q); s=np.sign(np.linalg.det(U@V)); s=1. if s==0 else s; k=np.argmin(S); D=np.ones(3); D[k]=s; R=U@np.diag(D)@V; r0=f(root).mean(0)
     side=r0-f(root*[1,1,0]).mean(0); side/=np.linalg.norm(side); up=f(root+[0,1e-3,0]).mean(0)-r0; up/=np.linalg.norm(up); tip=((f(fin)-r0)@R).mean(0)     # the fish's own side and upright
     O=towards(side,tip,-up,out[1])@towards(up,tip,side,out[0])     # first down along the body, then out from it
@@ -112,7 +114,7 @@ sc=json.load(open(PK+'scene.json')); groups={}
 for p in sc['pieces']:
     if p['group'] in GROUPS: groups.setdefault((p['group'],json.dumps(p['places'])),[]).append(p)
 swap={}; skip=[]
-old=parts(PK+KIND+'_near_with_textures.glb'); snap=full(sys.argv[2]); print(attrs)
+old=parts(os.path.join(os.path.dirname(os.path.abspath(__file__)),'../assets/creatures/abudefduf_vaigiensis/fish.glb') if MID else PK+KIND+'_near_with_textures.glb'); snap=full(sys.argv[2]); print(attrs)
 if len(sys.argv)>6: act(sys.argv[2],snap,*([float(x) for x in sys.argv[6].split(',')]+[0.,0.])[:3])
 for (g,_),ps in groups.items():
     src=snap; base={p['piece'].rsplit('.',1)[0]:p for p in ps}; assert len(base)==len(ps),[p['piece'] for p in ps]
@@ -125,7 +127,7 @@ for (g,_),ps in groups.items():
         D,I=cKDTree(ua).query(uq); near=cKDTree(np.r_[ua]).query_ball_point(uq,1e-6,return_length=True); ok=(D<1e-6)&(near==1); 
         if ok.sum()<12: ok=D<1e-6
         pair[n]=(a[I[ok]].astype(float),q[ok].astype(float))
-    al=[pair[n] for n in pair if n in('body_near','fin_dorsal1','fin_dorsal2','fin_anal','fin_caudal')]; A=np.concatenate([x[0] for x in al]); B=np.concatenate([x[1] for x in al])
+    al=[pair[n] for n in pair if n in(BODY,'fin_dorsal1','fin_dorsal2','fin_anal','fin_caudal')]; A=np.concatenate([x[0] for x in al]); B=np.concatenate([x[1] for x in al])
     f,r=bend(A,B,7)
     for _ in range(4): good=np.linalg.norm(r,axis=1)<np.quantile(np.linalg.norm(r,axis=1),.85)+1e-5; f,_r=bend(A[good],B[good],7); r=B-f(A)
     print(ps[0]['piece'],'body fit median %.5f p95 %.5f of length 1'%tuple(np.quantile(np.linalg.norm(r,axis=1),[.5,.95])),end=' ')
@@ -138,10 +140,10 @@ for (g,_),ps in groups.items():
     print()
     inner=[x for v in src.values() for x in v if x[0]=='interior']
     for n,p in base.items():
-        if n.startswith('eye_cornea'): skip.append(p['piece']); continue
-        pr=[x for x in inner] if n=='teeth' else [x for x in src['body_near'] if x[0]=='body_near'] if n in('body','body_near') else src[n if n in src else n.replace('fin_','finnear_') if n.startswith('fin_') else n.replace('eye_iris','eye_dome')+'_near']
+        if n.startswith('eye_cornea') and not MID: skip.append(p['piece']); continue
+        pr=[x for x in inner] if n=='teeth' else [x for x in src[BODY] if x[0]==BODY] if n in('body','body_near') else src[n if n in src else n.replace('fin_','finnear_') if n.startswith('fin_') else n.replace('eye_iris','eye_dome')+'_near']
         out=[(*turn(maps[n],x[1],x[2],n.startswith('fin_')),x[3],x[4],x[5]) for x in pr]; 
-        if n.startswith('eye_'):   # the eye's surface carries its own frame (creature_school_mesh._dome_frame): NORMAL = its axis, TANGENT = toward the snout
+        if n.startswith('eye_') and not MID:   # the eye's surface carries its own frame (creature_school_mesh._dome_frame): NORMAL = its axis, TANGENT = toward the snout
             new=[]
             for x,o in zip(pr,out):
                 q=x[1]; sg=np.sign(q[:,2].mean()); a=np.array([AX[0],AX[1],abs(AX[2])*sg]); a/=np.linalg.norm(a); up=np.array([0,1.,0])-a*a[1]; up/=np.linalg.norm(up); fw=np.cross(up,a); fw=-fw if fw[0]>0 else fw; w=np.sign(np.cross(a,fw)@up)
