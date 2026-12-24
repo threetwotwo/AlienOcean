@@ -142,3 +142,11 @@ def test_an_orange_never_turns_red():
     keep = skin.orange; assert hue(skin.living(skin.to_rgb(L), P, hs, K)).min() > skin.RED_LINE - 0.5
     try: skin.orange = lambda h, own, C: h; assert hue(skin.living(skin.to_rgb(L), P, hs, K)).min() < skin.RED_LINE - 1
     finally: skin.orange = keep
+
+
+def test_a_face_may_leave_the_backs_tone_at_the_nape():
+    from creature_maker.maps import face_height, SCALE_FADE_SL
+    x, hs = np.array([0.02, 0.05, 0.5, 0.05]), np.array([1.0, 0.6, 1.0, -0.7]); g = 0.2
+    assert np.allclose(face_height(hs, x, g, 1.0), hs)      # a record that says nothing: the back's tone runs on to the snout
+    assert np.allclose(face_height(hs, x, g, 0.2), [0.2, 0.12, 1.0, -0.7])      # the brow near the flank's tone; the body and the throat as they were
+    r = np.linspace(g - 0.06, g + 0.06, 200); assert np.abs(np.diff(face_height(np.ones(200), r, g, 0.0))).max() < 1.6 * 0.12 / 199 / SCALE_FADE_SL      # it comes in over the whole band, no line
