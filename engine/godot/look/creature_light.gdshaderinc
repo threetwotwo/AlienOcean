@@ -35,7 +35,7 @@ uniform float cl_rim = 0.0;
 //   the small sharp glints of the scales. The approved garden picture has it and ours did not: the top of the fish was one flat orange. A bell, not the glints' law: that one's long
 //   tail lay over the whole flank and turned the yellow milky. x the surface's own share of the highlight (cl_spec_own: 0.5 on skin), as bright as white paper in the sun at 1.
 uniform float cl_sheen = 0.0;
-const float CL_SHEEN_WIDTH = 0.26;      // the bell's slope
+const float CL_SHEEN_WIDTH = 0.18;      // the bell's slope (0.26 washed the whole back of an orange fish pale under a high sun)
 uniform vec3 cl_rim_col : source_color = vec3(0.75, 0.92, 1.0);
 // cl_shadow: (bands) the share of the received sun shadow in the lit band. abzu 0: in a dense school the soft filter's penumbra
 //   (fish under fish) is per-pixel noise in a still, a speckle over flat paint whatever the threshold; the fish's shade is its band.
