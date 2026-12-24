@@ -1,5 +1,9 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (25 Dec 2026, 60 fps thread): every big stone's sun shadow gets coarser far off
+- world_dress/shadow_copy.gd: a stone whose first coarser level missed the near error (3.5 cm), often by a millimetre, got no shadow copy at all, so it cast its full mesh however far off (14 of the new calm garden's 24 stones). Now it keeps its full shape
+  near by and the coarser levels far off. New calm garden, all passes: arrival 4.19 to 3.85 M triangles, ledge 6.32 to 6.10 M, way in 3.80 to 3.51 M; the shadows look the same (arrival and ledge compared with the water held still). The lagoon's rocks had their copies already. tests/test_shadow_copy.gd SC7. Not timed on the Mac.
+
 ## 0.6.0-dev (25 Dec 2026, 60 fps thread): what the calm garden's parts weigh; a small place for shared tests
 - tools/perf_runner/place_time.gd: "without corals" left the corals in (an `else` after a one-line `if a: if b:` belongs to the inner one), so that row of a garden run would have said they cost nothing. It also asks for stones, sand
   and polyps, prints the eye's own triangles, and `--count` counts triangles without timing, for a slow machine.

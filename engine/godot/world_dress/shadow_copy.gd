@@ -16,7 +16,8 @@ const FAR_MIN := 60        # triangles: no copy gets coarser than this
 const MIN_TRIS := 1200      # smaller meshes keep casting themselves
 static var on := OS.get_environment("AO_ROCK_SHADOW_COPY") != "0"
 
-## The copy of mesh for an item drawn at world scale s, or null when no LOD helps (none within the error, or a small mesh).
+## The copy of mesh for an item drawn at world scale s, or {} when no LOD helps (a small mesh, or none within the error, near or far). Until 25 Dec a big stone whose first
+## coarser level missed MAX_ERR by a millimetre got no copy, and so cast its full mesh into every split however far off (calm garden: 14 of 24 stones).
 ## {mesh, tris, src_tris, err}: err in the mesh's own units.
 static func make(mesh: Mesh, s := 1.0, max_err := MAX_ERR, inset := INSET) -> Dictionary:
 	var pos := PackedVector3Array(); var idx := PackedInt32Array(); var err := 0.0; var src := 0; var far := {}
@@ -36,7 +37,7 @@ static func make(mesh: Mesh, s := 1.0, max_err := MAX_ERR, inset := INSET) -> Di
 			for l in rest:      # each with corners of its own, pulled in by its own error
 				var li := _indices(l.index_data, v.size())
 				if li.size() >= 3 * FAR_MIN and float(l.edge_length) * s <= FAR_ERR: far[float(l.edge_length)] = _pulled_in(v, nr, li, float(l.edge_length) * inset, pos)
-	if src < MIN_TRIS or idx.size() / 3 > src * 0.6: return {}
+	if src < MIN_TRIS or idx.size() / 3 > src * 0.6 and far.is_empty(): return {}      # (no level good enough for near by: the drawn shape there, the coarser ones from where the picture's rule allows them)
 	var arr := []; arr.resize(Mesh.ARRAY_MAX); arr[Mesh.ARRAY_VERTEX] = pos; arr[Mesh.ARRAY_INDEX] = idx
 	var m := ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], far)
 	return {"mesh": m, "tris": idx.size() / 3, "src_tris": src, "err": err, "far": far.size()}
