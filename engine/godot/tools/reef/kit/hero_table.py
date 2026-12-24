@@ -9,7 +9,7 @@ usage: hero_table.py <out dir> [shape_way ...]
 import os, sys
 import numpy as np
 from scipy.spatial import cKDTree
-import coral_kit as K, hero_staghorn as H
+import coral_kit as K, hero_staghorn as H, coral_wear as CW
 
 # R half width (m), tall = plate height over the seat, off = how far the stem stands from the middle (share of R), arm = room between arms, fing = room between fingers, up = finger height
 SHAPES = {"a": dict(R=.50, tall=.30, off=.30, arm=.052, fing=.041, up=.056, lobes=5, seed=4), "b": dict(R=.42, tall=.22, off=.38, arm=.050, fing=.040, up=.052, lobes=4, seed=9)}
@@ -32,9 +32,12 @@ def net(R, arm, off, lobes, g):
     return np.array(N), np.array(par), edge
 
 def build(shape, way="ember", seat="t0"):      # seat t45: on a slope whose normal tips to +x; the plate stays level and reaches out over the drop, its stem and crust lie on the stone
-    o = SHAPES[shape]; tilt = int(seat[1:]); nn = K.tip(tilt)[:, 1]; MF = K.tip(tilt)
+    shape, life = CW.life(shape); o = SHAPES[shape]; lg = CW.rng(o, life); tilt = int(seat[1:]); nn = K.tip(tilt)[:, 1]; MF = K.tip(tilt)
     if tilt: o = {**o, "off": -.60, "tall": o["tall"] * 1.12}
-    g = np.random.default_rng(o["seed"]); R, tall = o["R"], o["tall"]; P, par, edge = net(R, o["arm"], o["off"], o["lobes"], g); n = len(P); c = P[0]
+    if life: o = {**o, "seed": o["seed"] + 100 * life, "R": o["R"] * lg.uniform(.94, 1.10), "tall": o["tall"] * lg.uniform(.85, 1.15), "off": o["off"] * lg.uniform(.7, 1.3), "lobes": int(lg.integers(3, 7)), "up": o["up"] * lg.uniform(.85, 1.15)}      # another table, and what its life did to it (coral_wear.py)
+    g = np.random.default_rng(o["seed"]); R, tall = o["R"], o["tall"]; P, par, edge = net(R, o["arm"], o["off"], o["lobes"], g); broke = []
+    if life: stay, broke = CW.cut_net(P, par, R, lg); new = np.cumsum(stay) - 1; par = np.where(par[stay] >= 0, new[par[stay]], -1); P = P[stay]
+    n = len(P); c = P[0]
     far = np.zeros(n)      # metres of arm still ahead of a point: its age, so its thickness
     for i in range(n - 1, 0, -1): far[par[i]] = max(far[par[i]], far[i] + STEP)
     ph = g.uniform(0, 6.28, 4); r0 = lambda x, z: np.hypot(x - c[0], z - c[1])
@@ -71,9 +74,13 @@ def build(shape, way="ember", seat="t0"):      # seat t45: on a slope whose norm
     for _ in range(3): sky = .5 * sky + .5 * (Wm @ sky); new = .5 * new + .5 * (Wm @ new)
     heart, live, tip = map(K.srgb, WAYS[way]); top = np.clip((V[:, 1] - level(V[:, 0], V[:, 2]) + .004) / .012, 0, 1); stand = np.clip((V[:, 1] - level(V[:, 0], V[:, 2]) - .006) / (.75 * o["up"]), 0, 1); a = np.clip((sky - .18) / .50, 0, 1) ** 1.1 * (.22 + .78 * top) * (.62 + .38 * np.maximum(stand, np.clip(np.hypot(V[:, 0], V[:, 2]) / edge(np.arctan2(V[:, 2], V[:, 0])) * 5 - 4.2, 0, 1)))      # dark between the fingers, lit along the rim
     C = heart * (1 - a[:, None]) * (.80 + .20 * a[:, None]) + live * a[:, None]; t = (new * np.clip(.35 + sky, 0, 1))[:, None]; C = C * (1 - t) + tip * t; ramp = .5 * np.reshape(a, (-1, 1)) * (1 - t) + t
+    gone = np.zeros(len(V))
+    if life:      # the living skin drew back from the breaks, and one old patch lies on the plate
+        a = lg.uniform(0, 6.28); q = np.array([np.cos(a), np.sin(a)]) * R * lg.uniform(.2, .6); spots = [(np.array([x[0], level(*x) + .02, x[1]]), r) for x, r in broke + [(q, R * lg.uniform(.14, .26))]]
+        gone = CW.patches(V, N, spots, lg, .10, .6); V, N, gone = CW.erode(V, F, N, gone, .0050, .0025, Wm, lg); C = CW.paint(C, gone, V, N, lg); new = new * (1 - gone)
     build.seat = nn
     if tilt: V = V - foot      # the seat is where the stem stands
-    build.info = dict(fingers=len(F0), rim=len(shoots) - len(F0), size=np.ptp(V, axis=0).round(2).tolist()); return dict(V=V, F=F, C=C, ramp=ramp, N=N, new=new, sky=sky)
+    build.info = dict(fingers=len(F0), rim=len(shoots) - len(F0), size=np.ptp(V, axis=0).round(2).tolist()); return dict(V=V, F=F, C=C, ramp=ramp, N=N, new=new, sky=sky, gone=gone)
 
 if __name__ == "__main__":
     out = sys.argv[1]; os.makedirs(out, exist_ok=True)

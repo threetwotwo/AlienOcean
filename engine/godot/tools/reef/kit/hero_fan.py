@@ -102,7 +102,8 @@ def build(shape, way="rose", seat="t0", coarse=1):      # seat t90: on a wall fa
     rib, live, tip = map(K.srgb, WAYS[way]); a = np.clip(.25 + .55 * fine + .35 * hgt, 0, 1)[:, None]; C = rib * (1 - a) + live * a; t = (np.clip(.20 * hgt + .60 * new * np.clip(hgt * 2 - .3, 0, 1), 0, 1))[:, None]; C = C * (1 - t) + tip * t; ramp = .5 * np.reshape(a, (-1, 1)) * (1 - t) + t
     if life and coarse == 1:      # round a tear the bare twigs carry turf and crust
         gone = CW.patches(V, N, [(bend(c[None])[0] @ TR.T if tilt else bend(c[None])[0], w * 1.25) for c, w in torn], lg, .10, .45); V, N, gone = CW.erode(V, G, N, gone, -.0010, 0, Wm, lg); C = CW.paint(C, .85 * gone, V, N, lg); new = new * (1 - gone)
-    build.seat = up; build.skel = lines; build.info = dict(nodes=len(P), joins=len(joins), lace_m=round(float((~drop).sum() * STEP), 1), size=np.ptp(V, axis=0).round(2).tolist()); return dict(V=V, F=G, C=C, ramp=ramp, N=N, new=new, sky=np.ones(len(V)))
+    else: gone = np.zeros(len(V))
+    build.seat = up; build.skel = lines; build.info = dict(nodes=len(P), joins=len(joins), lace_m=round(float((~drop).sum() * STEP), 1), size=np.ptp(V, axis=0).round(2).tolist()); return dict(V=V, F=G, C=C, ramp=ramp, N=N, new=new, gone=gone, sky=np.ones(len(V)))
 
 if __name__ == "__main__":
     out = sys.argv[1]; os.makedirs(out, exist_ok=True)
