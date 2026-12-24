@@ -9,6 +9,10 @@
 - Beside the shafts of this morning, in open water at 9 m: 2.5 x the swing toward the sun, 1.5 x from the side. tests/test_god_rays.gd G6: the traced light has mean 1 and the contrast of sunlight traced outside the game.
 - G4 finds the beam by its two edges now: it took a window round the single brightest column, which a change of the third decimal elsewhere had moved .8 m (red on main since 29ddadb9, the beam itself stood right).
 - Not measured: the time on the Mac. Added: 512 x 512 rays a frame, and each look may take up to 16 samples along its way.
+## 0.6.0-dev (24 Dec 2026, clean picture thread): the picture is enlarged by FSR 2 with SMAA (Gary's pick, 24 Dec)
+- On Retina screens the game still draws 0.42 of each side; AMD FSR 2 now enlarges it and smooths over time, SMAA takes the small steps left on fast near edges. Before: FSR 1 + Godot's TAA.
+  Corals, rock and fish clearer, about half the flicker, no woven pattern on slanted edges; ripples overhead a little softer. About +4 ms a frame on his Mac. AO_UPSCALER=fsr is the old picture.
+- adapters/godot/test_level/test_level.gd upscaler(), needs_smaa(). Films and numbers: plans/look/clean_picture_dec24/RANKED.md.
 ## 0.6.0-dev (24 Dec 2026, open world thread): the Canyons and the Coral Trees, key frame round
 - Both places have their own light grid (tools/blockout/place_light*.gd/.py; now also for a level on another one's ground, and never deeper than 1 m under the lowest rock). A level's record: "deep" = how far the eye opens
   in its shade, "own_glow" = the pigments' share on corals that wear a picture's paint, "fine" = how much earlier corals step down.
