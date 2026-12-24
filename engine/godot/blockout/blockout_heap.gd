@@ -54,9 +54,10 @@ var _ball: PhysicsShapeQueryParameters3D
 func pressed(q: Vector3) -> Vector4:
 	if not is_inside_tree(): return Vector4.ZERO
 	if _ball == null: _ball = PhysicsShapeQueryParameters3D.new(); var b := SphereShape3D.new(); b.radius = heap.NEAR; _ball.shape = b; _ball.collision_mask = 1
-	_ball.transform.origin = q; var hit := get_world_3d().direct_space_state.get_rest_info(_ball)
+	_ball.transform.origin = q + Vector3.UP * 0.2; var hit := get_world_3d().direct_space_state.get_rest_info(_ball)
 	if hit.is_empty(): return Vector4.ZERO
-	var out: Vector3 = q - hit.point; var d := out.length(); return Vector4(out.x / d, out.y / d, out.z / d, heap.NEAR - d) if d > 0.01 and d < heap.NEAR else Vector4.ZERO
+	var out: Vector3 = _ball.transform.origin - hit.point; var d := out.length(); if hit.normal.y > 0.6: return Vector4.ZERO      # what it lies on is no wall (it once threw a rising shark's head up like a snake's)
+	return Vector4(out.x / d, out.y / d, out.z / d, heap.NEAR - d) if d > 0.01 and d < heap.NEAR else Vector4.ZERO
 func feel_walls() -> void:
 	if heap.loop.size() > 2: heap.feel = rock_at; heap.press = pressed
 	var sp := get_world_3d().direct_space_state; var n := int(heap.at_s[-1]) + 1

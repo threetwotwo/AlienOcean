@@ -319,6 +319,7 @@ func _move(a, dt: float) -> void:
 	var solid: bool = a.body.bend > 0.0 and feel.is_valid(); var was: Vector3 = a.body.pos
 	if solid and feel.call(was, a.body.fwd()).w < 0.8: a.body.bend = 0.0      # its nose is at the rock: it folds round, on the spot
 	a.body.step(dt, goal, v, floor_y, [], face, tip, fast)
+	if a.state == SLEEP: a.body.shift(a.body.pos - was)      # moved in its sleep, by one that squeezes in: the whole of it, not nose first (its way then stood upright, and it rose with its head thrown back)
 	if solid:
 		var h: Vector4 = press.call(a.body.pos)      # and rock is rock: what of its way goes into it is taken off, and it is eased away
 		if h.w > 0.0: var n_ := Vector3(h.x, h.y, h.z); var in_: float = (a.body.pos - was).dot(n_); a.body.pos += n_ * (maxf(-in_, 0.0) + h.w * minf(dt * 3.0, 1.0)); a.body.vel -= n_ * minf(a.body.vel.dot(n_), 0.0)

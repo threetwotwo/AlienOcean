@@ -31059,6 +31059,13 @@
    "bytes": 4621616,
    "store": "project files assets/world/calm_garden_r1/calm_garden.tar",
    "built_by": "engine/godot/tools/blockout/calm_garden_level.py"
+  },
+  {
+   "path": "engine/godot/assets/creatures/nurse_shark/body.res",
+   "md5": "0ae08b25ce67929ec8129df1d11e43ec",
+   "bytes": 702689,
+   "store": "project files assets/creatures/nurse_shark/",
+   "built_by": "engine/godot/tools/blockout/nurse_shark.py, then nurse_shark_bake.gd"
   }
  ]
 }

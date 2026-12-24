@@ -129,6 +129,10 @@ func _clear(want: Vector3, look: float, floor_y: Callable, solids: Array) -> Vec
 	if rise > 0.0: out.y += rise * 1.3
 	return out.normalized()
 
+## It has been moved as it lies: the way it came goes with it.
+func shift(d: Vector3) -> void:
+	for i in trail.size(): trail[i] += d
+
 ## The point s metres back along the way it came.
 func back(s: float) -> Vector3:
 	var u := clampf(s / STEP, 0.0, trail.size() - 1.001); var i := int(u)

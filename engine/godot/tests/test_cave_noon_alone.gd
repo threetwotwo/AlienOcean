@@ -21,7 +21,7 @@ func _run(pl, rec: Dictionary, c: PackedStringArray, sp) -> Dictionary:
 	var rng := RandomNumberGenerator.new(); rng.seed = 100 + int(c[0]); var vary := 0.0 if int(c[0]) == 1 else 1.0      # run 1 is the level as it stands; the others come up to 9 minutes of the day earlier or later, and she hangs up to 0.7 m elsewhere
 	var her := Vector3(0, 1e6, 0); var hv := 0.0; var hour: float = rec.hour + vary * rng.randf_range(-0.15, 0.15); var spot := Vector3(28.3, -17.7, 21.6) + vary * Vector3(rng.randf_range(-0.7, 0.7), rng.randf_range(-0.4, 0.5), rng.randf_range(-0.7, 0.7)); var turn := float(JSON.parse_string(FileAccess.get_file_as_string("res://world_dress/light/canyons.json")).sun.turn)
 	var ss := SphereShape3D.new(); ss.radius = 0.22; var qs := PhysicsShapeQueryParameters3D.new(); qs.shape = ss; qs.collision_mask = 1; var rock := 0; var n_rock := 0; var at := []; var n := int(float(o.secs) / dt); var every := maxi(1, int(round(float(c[2]) / 30.0)))
-	var vel := {}; var jump := 0.0; var near := {}; var near_at := {}; var touch_ := 1e6; var us := 0; var woke := {}; var gone := -1.0; var back := -1.0; var beds := {}; var fold := 0.0; var fold_at := ""; var close_ := 1e6; var bed0: Vector3 = H.sharks[0].bed; if sun: H.lit = pl.lit_at
+	var vel := {}; var jump := 0.0; var near := {}; var near_at := {}; var touch_ := 1e6; var us := 0; var woke := {}; var gone := -1.0; var back := -1.0; var beds := {}; var fold := 0.0; var folds := {}; var fold_at := ""; var close_ := 1e6; var bed0: Vector3 = H.sharks[0].bed; if sun: H.lit = pl.lit_at
 	for s in H.sharks: near[s.name] = 1e6; vel[s] = Vector3.ZERO
 	for i in n:
 		var t := i * dt; hv = 0.0
@@ -39,7 +39,7 @@ func _run(pl, rec: Dictionary, c: PackedStringArray, sp) -> Dictionary:
 				vel[s] = s.body.vel
 			if i % every == 0 and s.state in [H.ROUND, H.LOOK, H.SETTLE]:      # how far its nose has turned from the way it lay half a body back, degrees
 				var x0: Vector3 = s.body.back(0.0) - s.body.back(s.length * 0.2); var x1: Vector3 = s.body.back(s.length * 0.4) - s.body.back(s.length * 0.6)
-				if x0.length() > 0.02 and x1.length() > 0.02: var f_ := rad_to_deg(x0.angle_to(x1)); if f_ > fold: fold = f_; fold_at = "%s %s %.1f" % [s.name, H.DOING[s.state], t]
+				if x0.length() > 0.02 and x1.length() > 0.02: var f_ := rad_to_deg(x0.angle_to(x1)); folds[H.DOING[s.state].substr(0, 8)] = maxf(folds.get(H.DOING[s.state].substr(0, 8), 0.0), snappedf(f_, 1.0)); if f_ > fold: fold = f_; fold_at = "%s %s %.1f" % [s.name, H.DOING[s.state], t]
 			if i % (every * 8) == 0 and not H.in_bed(s) and s.state != H.SETTLE:
 				for b in [0.0, 0.4]:
 					n_rock += 1; qs.transform.origin = s.body.back(s.length * b) + Vector3.UP * 0.05
@@ -48,4 +48,4 @@ func _run(pl, rec: Dictionary, c: PackedStringArray, sp) -> Dictionary:
 		if who == "rush" and gone < 0.0 and t > 20.0 and H.sharks.all(func(s): return s.body.pos.distance_to(bed0) > 3.0): gone = t - 20.0
 		if gone >= 0.0 and back < 0.0 and H.sharks.any(func(s): return s.state == H.SLEEP): back = t - 20.0
 	var lie: Array = H.sharks.map(func(s): return [H.DOING[s.state], s.set_, snappedf(Vector2(s.body.pos.x - s.bed.x, s.body.pos.z - s.bed.z).length(), 0.01), pl.lit_at(s.body.pos + Vector3.UP * 0.15)])
-	return {"run": " ".join(c), "events": H.events, "near": near, "near_at": near_at, "jump": jump, "fold": fold, "fold_at": fold_at, "rock": float(rock) / maxi(n_rock, 1), "rock_at": at.slice(0, 8), "gone": gone, "back": back, "lie": lie, "ms": us / 1000.0 / n}
+	return {"run": " ".join(c), "events": H.events, "near": near, "near_at": near_at, "jump": jump, "fold": fold, "fold_at": fold_at, "folds": folds, "rock": float(rock) / maxi(n_rock, 1), "rock_at": at.slice(0, 8), "gone": gone, "back": back, "lie": lie, "ms": us / 1000.0 / n}

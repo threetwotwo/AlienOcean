@@ -22,3 +22,8 @@ Ours: that the sun on its face wakes one, that one left alone misses the others,
 | N9 | by night in the real rock: all three go out, search 2 holes or more each and come home within 8 minutes | their night still works here |
 | N10 | through the game's own input: calm films 3 kinds of act or more; one who rushes in and then waits films nothing for the first minute (written first as "rushed at most 1", changed after the first run: the test's rusher does wait, and the sharks do come back) | patience is the skill |
 | N11 | the level's animals under 1.0 ms a tick; drawn bodies where their brains are, to 0.1 m | |
+
+25 Dec, round 1 (`GAME=1 tests/run_cave_noon.sh`): N1 to N10 pass. Nobody there: they rise after 46, 137 and 168 s, in order in 6 of 6; left without touch the curious one waits 115 s instead of 26. She hangs still in six places at six hours: the curious one comes to
+1.8 m or less, nobody flees. She rushes: the bed is empty after 3.4 s, the first asleep again 118 s after. In rock at most 0.2 % of the time.
+Found by the pictures, not by the numbers: stirred sand as white balls; a shark that folded up on the spot (it swims its turns now); one that rose with its head thrown back (its way stood upright, because it had been lifted in its sleep); one that slipped into the rock while it made room for her.
+Open: turning in over its bed one still folds up to 160 degrees. N11: see below.
