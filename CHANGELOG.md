@@ -4,6 +4,13 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Canyons round 6, Coral Trees round 7: worn corals, warm bark, crisp branch shade (24 Dec, open world thread)
+- What you see in the Coral Trees: the giants' wood is warm coral red with gold drifts, soft polyp cells and loose families of pale open polyps (it was plum under an even white speckle). Branches throw crisp shade on pale sand. The distance is clearer. In the key frame the girl leans toward the fish and looks at them.
+- What you see in the Canyons: no strip of light across the ray's wing (God rays 1.2.0, "glow_beams" 1.75), warmer rock in the shade, open water behind the girl's shoes.
+- Both: the picture's most repeated corals (staghorn, thickets; some 1,200 of them) take turns among three worn colonies each (`tools/blockout/picture_corals.py` WORN), so no two neighbours are alike.
+- New level water key "slope": the slope of the waves overhead that widens the sun's disc, so how soft a branch's shade has grown when it lies on the sand (left out = the lagoon's .09, as before; the sheltered forest .03).
+- `coral_trees_bake.gd` takes `life_only`: packs only the small corals.
+- Bark weight on the M1 (compiler count): 15,527 instructions (was 15,483). Not timed on the Mac.
 ## God rays 1.2.0: a shade's edge in the rays softens with distance (24 Dec, god rays thread)
 - What you see: between high rock walls the sun's beams no longer look like strips pasted on. The lagoon and the gardens look as before.
 - A rock's or an animal's shade in the rays was one texel sharp at any distance. It now widens by the two things that spread the sun under water: the drawn sea's own slopes, and the few degrees by which the water scatters light (the same spread as the shade on the sand, MoverShade). `look/god_rays.gdshaderinc` god_rock_cut, global `god_soft`.

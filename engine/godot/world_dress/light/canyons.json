@@ -17,8 +17,8 @@
   "red": 0.85,
   "ev": -0.8,
   "ev_top": -1.8,
-  "warmth": 0.5,
-  "bounce": 0.4,
+  "warmth": 0.9,
+  "bounce": 0.7,
   "whole_sky": 1.0,
   "fill": 2.2,
   "film": 1.0,
@@ -39,7 +39,7 @@
   "neutral": 20,
   "night_desat": 0.0,
   "night_glow": 80.0,
-  "shade_white": 0.18,
+  "shade_white": 0.1,
   "own": 1.0,
   "shade_lift": 0.75
  }
