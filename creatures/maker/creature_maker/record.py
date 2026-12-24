@@ -240,7 +240,8 @@ def full_snout(hw, xe):
 
 
 def adapt(path, style=None):
-    D = json.load(open(path)); R = D['record']; prov = []; DEFAULTS.clear()
+    from .shape import load
+    D = load(path); R = D['record']; prov = []; DEFAULTS.clear()
     SL = float(get(R, 'outline.end')); f = 1.0 / SL
     def P(name, src): prov.append(dict(input=name, source=src))
     O = R['outline']
@@ -473,6 +474,9 @@ def adapt(path, style=None):
     # list or a {value: ...} block (the list form was missed: trevally fell back to the rows ESTIMATE, scales 25 % small)
     pv = lambda v: v.get('value') if isinstance(v, dict) else v
     ll = pv(get(S, 'lateral_line.pored_scales', None, need=False)) or pv(get(S, 'grow.lateral_line.pored_scales', None, need=False))
+    # the scales from the cover to the tail, where they were counted: a lateral line that stops half way (damselfish) or counts every second scale (groupers) has fewer pores than
+    # the fish has scales, and read as the whole row it drew them up to twice too large (clownfish, peacock grouper)
+    ll = pv(get(S, 'grow.lateral_series.value', None, need=False)) or ll
     rows = float(np.mean(ll)) if ll else float(dget(S, 'rows', 60, 'scales'))
     naked = 'naked' in str(get(S, 'grow.type_body.value', '', need=False))
     if naked: rows = 0.0                     # naked skin (blennies): no scale relief
@@ -482,8 +486,8 @@ def adapt(path, style=None):
         DEFAULTS.append(dict(input='scales.grow.lateral_line.ll_frac', source='DEFAULT', value=LL_FRAC))
     out['scales'] = dict(lateral_line=rows, ll_frac=float(get(S, 'll_frac', None, need=False) or get(S, 'grow.lateral_line.ll_frac', None, need=False) or LL_FRAC),
                          type=get(S, 'grow.type_body.value', get(S, 'type', 'ctenoid', need=False), need=False),
-                         touch=get(S, 'grow.touch.value', None, need=False))
-    P('scale height (UV)', 'record.scales lateral_line pored_scales (else scales.rows)')
+                         touch=get(S, 'grow.touch.value', None, need=False), show=float(get(S, 'show', None, need=False) or 1.0))      # show: how plainly this species' scales read at arm's length (1 = as a snapper's)
+    P('scale height (UV)', 'record.scales lateral_series (else lateral_line pored_scales, else scales.rows)')
     G0 = R['paint']['ground']; sh = dget(G0, 'shade', {}, 'paint.ground')
     back = cells_rgb(G0['back'], dget(sh, 'back_L', None, 'paint.ground.shade')); belly = cells_rgb(G0['belly'], dget(sh, 'belly_L', None, 'paint.ground.shade'))
     # a measured colour (paint.ground.<zone>.lab, CIE Lab of white-balanced strobe photos) wins over the cells' hue: the cell mix
@@ -547,7 +551,7 @@ def adapt(path, style=None):
     if G0.get('countershade') is False: belly = list(back); G0 = dict(G0, line=-9.0, soft=0.01)
     out['paint'] = dict(back=back, flank=flank, belly=belly, fin=fin, fins=fins_rgb, fins_see=fins_see, fins_web=fins_web, fins_rims=fins_margin, fins_tip=fins_tip, metal=metal, rough=0.32, silvery=silvery,
                         rough_mirror=REFLECT_ROUGH, mirror_gain=float(mirror_gain),
-                        line=float(dget(G0, 'line', -0.3, 'paint.ground')), soft=float(dget(G0, 'soft', 0.35, 'paint.ground')),
+                        line=float(dget(G0, 'line', -0.3, 'paint.ground')), soft=float(dget(G0, 'soft', 0.35, 'paint.ground')), face=float(np.clip(G0.get('face', 1.0), 0, 1)),
                         fin_alpha=float(get(R, 'paint.fins.all.alpha', 0.85, need=False)))
     # head regions (record paint.ground.regions {name: {lab, soft}}): measured ground colours by anatomy, part of the ground and not
     # marks (Gary 29 Nov, values first: a trevally's head reads dark and coppery against its silver flank). 'head' = in front of the
@@ -578,7 +582,7 @@ def adapt(path, style=None):
         LO = R['light_organ']; out['light_organ'] = dict(outline=(np.asarray(LO['outline'], float) * f).tolist(), proud=float(LO.get('proud', 0.4)) * f, lab=list(LO.get('lab') or [90, 0, 10]), glow=str(LO.get('glow', '#5fe0ff')))
         P('light organ', 'record.light_organ: ' + str(LO.get('_origin', ''))[:120])
     out['bones'] = int(min(get(D, 'body.motion.bones', 8, need=False), 10)) if get(D, 'body.motion.bones', None, need=False) else 8
-    style = {**{k_: v for k_, v in (R.get('style') or {}).items() if k_[0] != '_'}, **(style or {})}      # record.style: the art direction a species always carries (the snapper's friendlier mouth, smile); the call's own knobs win
+    style = {**{k_: v for k_, v in (R.get('style') or {}).items() if k_[0] != '_' and k_ != 'shape'}, **(style or {})}      # (style.shape bent the record itself: shape.py) record.style: the art direction a species always carries (the snapper's friendlier mouth, smile); the call's own knobs win
     if style: stylize(out, style, P)
     _u = {}
     for d in DEFAULTS: _u.setdefault(d['input'], d)

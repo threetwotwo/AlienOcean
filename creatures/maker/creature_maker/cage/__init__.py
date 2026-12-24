@@ -12,13 +12,14 @@ Order (each step names what it reads and writes on the builder):
   mouth      loops round the lips, cavity, pharynx dome, gill holes (gill.holes) -> B.mouth
   gill       slits + passages to the cavity holes                 -> B.gill.slits
   tail edge  the last ring's flanks welded on the fin's plane         -> B.tail_ring
+  spans      a row where one cell would span a whole swell of the skin -> B.spans
   small      nostril pits in the skin cells under the record's nostrils -> B.nostrils
   finish     winding, snap onto the full form                     -> V, VN
 """
 import os
 import numpy as np
 from ..mesh import CageMesh
-from . import template, eye, mouth, gill, plates, small, finish
+from . import template, eye, mouth, gill, plates, small, spans, finish
 
 
 class CageBuilder:
@@ -42,6 +43,7 @@ class CageBuilder:
         gill.build_slits(self)
         self.commissures = commissures(self)
         template.build_tail_edge(self)
+        spans.close(self)
         small.build_nostrils(self)
         V = np.array(self.mesh.verts, float)
         finish.orient(self, V)
