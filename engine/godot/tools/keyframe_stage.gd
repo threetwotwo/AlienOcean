@@ -10,7 +10,7 @@
 ##                       with a girl_eye.gdshader beside it too (23 Dec on) film.gd dresses her itself, as on her maker's own server; lamp.txt is read for every picture
 ##                       A grown rock ("piece": "v8_head_…") comes from the game's own rocks with its maps and the rock shader, whatever SWAP_DIR is.
 ##                       Several lists: SWAP=a.json,b.json. An entry with a "kind" is soft life (adapters/godot/soft_life.gd), drawn at rest.
-##   SAND=game           the picture's ground wears the game's own sand (0 = its own vertex colours; lag = the same, with the coarse shell sand its mesh carries, garden_sand.py --lag)
+##   SAND=game           the picture's ground wears the game's own sand (0 = its own vertex colours; lag = the same, with the coarse shell sand its mesh carries, garden_sand.py --lag); a mesh/sand.json beside the ground wins over both
 ##   PLANTS=game         the picture's ribbon plants as the game's own grass (world_dress/garden_plants.bin, GrassField.open_beds)
 ##   CAMS=key            the picture's camera; key+walk = two steps to the side as well (a frame that only works from one spot is not finished);
 ##                       name/x/y/z/to x/to y/to z/view angle = a swimmer's place, in the picture's frame (y away, z up)
@@ -191,6 +191,7 @@ func _girl(h: Node3D, file: String, at: Transform3D) -> void:
 	for k in ["film", "film_b", "film_rim", "bubbles", "cornea"]:
 		var m := ShaderMaterial.new(); m.shader = air; m.render_priority = 3; films[k] = m   # over the underwater view
 	films.film.set_shader_parameter("faded", 1.0); films.bubbles.set_shader_parameter("base", 0.10); films.bubbles.set_shader_parameter("edge", 0.95); films.bubbles.set_shader_parameter("power", 1.8)
+	films.film_b.set_shader_parameter("base", 0.05); films.film_b.set_shader_parameter("edge", 0.7); films.film_b.set_shader_parameter("power", 1.8)   # her breath, a few pixels wide: with the big glass's thin rim it broke into dashes (blind judges, 24 Dec)
 	films.film_rim.set_shader_parameter("base", 0.16); films.film_rim.set_shader_parameter("edge", 0.85); films.film_rim.set_shader_parameter("power", 1.6)   # the rounded edge of the glass
 	for v in [["faded", 1.0], ["spot", 0.0], ["base", 0.0], ["edge", 0.16], ["power", 4.0]]: films.cornea.set_shader_parameter(v[0], v[1])   # the clear dome over her iris
 	var caster := ShaderMaterial.new(); caster.shader = cast; var kinds := {}
@@ -252,9 +253,11 @@ func _build(h: Node3D) -> void:
 	film.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; film.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	var table: Variant = JSON.parse_string(FileAccess.get_file_as_string(pack.path_join("levels.json"))) if FileAccess.file_exists(pack.path_join("levels.json")) else null
 	if table != null and _env("LEVELS") != "0": levels = table; GlbLoader.lods = false   # the pack brings its own far levels (tools/keyframe_levels.py)
-	var skip := _env("SKIP").split(",", false); var tris := 0; var n := 0; var whole := 1.0; var reach := float(_env("REACH", "40"))
+	var skip := _env("SKIP").split(",", false); var tris := 0; var n := 0; var whole := 1.0; var reach := float(_env("REACH", "40")); var low := INF
 	var rocks := DressCell.new(); rocks.setup(LAYOUT, _env("AO_DRESS_PIECES", PIECES))   # asked only for a rock's material
-	var own_girl := _env("GIRL"); var own_sand := _env("SAND") in ["game", "lag"]; var sand_mat: Material = LayeredFloor.with_lag(ground) if _env("SAND") == "lag" else ground; var own_plants := _env("PLANTS") == "game"
+	var own_girl := _env("GIRL"); var own_sand := _env("SAND") in ["game", "lag"]; var sand_mat: Material = LayeredFloor.with_lag(ground) if _env("SAND") == "lag" else ground; var stamp := pack.path_join("mesh/sand.json")
+	if own_sand and FileAccess.file_exists(stamp): sand_mat = LayeredFloor.ground_of(JSON.parse_string(FileAccess.get_file_as_string(stamp)), ground)   # a ground that brings its own settings, as the lagoon's floor does (garden_sand.py --ledge)
+	var own_plants := _env("PLANTS") == "game"
 	for p in scene.pieces:
 		if own_plants and p.group == "grass": continue
 		if own_girl != "" and String(p.group).begins_with("girl"):
@@ -282,11 +285,12 @@ func _build(h: Node3D) -> void:
 				var mi := MeshInstance3D.new(); mi.mesh = q[0]; mi.transform = t * q[1]; mi.material_override = film if see_through else rock if rock else coat if coat else girl if String(p.group).begins_with("girl") else grown if swap != null else sand_mat if own_sand and p.group == "sand" else paint
 				if see_through or p.group in ["sand", "school"]: mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 				h.add_child(mi); n += 1
+				if p.group == "sand": low = minf(low, (mi.transform * mi.mesh.get_aabb()).position.y)
 				if _casts() > 0 and swap != null and mi.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_ON: _cast_light(h, mi, l, forms, steps, file, t, rock != null)
 				if COATS.has(p.group) or String(p.group).begins_with("girl"): SeaFloorMap.mark_mover(mi)   # as in the game: what swims is no roof over the reef's light, no stale print on the floor
 				if own_plants and (p.group == "sand" or String(p.group).begins_with("stone")): mi.set_meta("substrate", "soft"); mi.create_trimesh_collision()   # the picture grows some of its plants in the stone's sand pockets
 			tris += int(steps[l]) if not steps.is_empty() else int(p.triangles_file)
-	_sand(lift - 0.6)   # past the picture's own ground
+	_sand(minf(lift - 0.6, low - 0.1))   # past the picture's own ground, and under all of it: a ground that falls into the blue must not end on this sheet
 	print("STAGE %d things, %.1f M triangles standing, %d swapped" % [n, tris / 1e6, swaps.size()])
 
 func _say() -> void:

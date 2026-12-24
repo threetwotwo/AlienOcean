@@ -25,6 +25,53 @@ day the milestone was reached.
 - SIL1 and SIL2 hold such a record against its own living, pushed shape, no longer against the specimen's (`shape.reference`).
 - Tests: `maker/tests/test_shape_push.py` (a planted swelling is caught, a push out of the species is refused), `tracer/tests/test_living.py`.
 
+## A fish's eye bulges and is wet, and its face moves as one (24 Dec, faces thread)
+- Gary: "Eyes. Can they be a lot better, with a bulbous mucus layer that I often see in fish"; on the brows "over the top. Make the entire face coherent and tasteful"; "have animation in mind also".
+- Maker (`cage/eye.py` `cap`, `dome_mesh`; style knobs `eye.dome`, `iris_share`): the close eye is a piece of a ball standing 0.52 eye radii out of its socket (0.24 before, a low lens), and the iris ends a little inside the rim. Past it only the clear layer stands. Every species with style A's eye gets it at its next export; check EY9 holds the height to 0.40 to 0.75.
+- Game (`creature_school.gdshader`): through the clear edge one sees the socket's skin, and at the bulge's side the water behind; a bright line where the slime meets the skin. The highlight slides down under a lowered lid instead of vanishing.
+- A record says how bright its own iris is (`paint.eye.look.bright`, `ring`): every fish had the same pale ring at the pupil, and a clownfish with it stopped reading as one.
+- Brows at most 0.6 of what they could do, thinner lids with a matt skin, laid on the rim's own oval (`lid_oval`).
+- Face timing (`acting.gd` `FACE`): the eye leads, then lid, brow, jaw, throat and gill cover, each with its own wait and pace; a feeling fades instead of being switched off. A lid rides on its eye, a gaping mouth draws it back, a big glance may bring a blink.
+- Checks: EY9 with planted low and lifted domes, S47 (order and time of the face's parts, limits of the brow; planted: all at once), `tools/fish_lids.gd` passes on the taller eye.
+- The three packed fish keep the low dome until the fish shapes thread packs them with their new shapes.
+## The world's materials carry only what they use (24 Dec, 60 fps thread)
+- What you see: nothing; the pictures are the same (key view: 0.2 of 255 apart on average). It is for speed. What it saves on the Mac is not measured yet.
+- New tool `engine/godot/tools/m1_weight` (README there): what a material weighs on Gary's M1 Pro, asked in the cloud in about 15 seconds. It is Mesa's free driver for Apple's chip without the chip.
+- It showed three wastes. (1) Every coral, rock, sheet of sand and fish carried the light net's checking tool, about 35,000 instructions the game never runs: out of the programs, back only when a check asks (`CausticsMap.per_pixel`, `AO_CAUS=pixel`). Coral 48,500 to 12,400 instructions, sand 117,000 to 40,500.
+- (2) A near fish worked out the water's light seven times a pixel, 40,000 instructions: now once a frame into a small table all creatures read (`adapters/godot/water_light_table.gd`, `look/water_light_*`). Same maths, checked against each other by day, at a low sun and by night.
+- (3) Every fish carried the parts of all fish (silver, slime, glow, eye, membranes): each material now gets a program with its own parts (`look/program_fit.gd`; the shader names its switches in lines that begin with `//! fit:`). A near fish went from 54,800 to about 10,000 instructions. A new switch in `creature_school.gdshader` must be named there. A named switch is changed later with `ProgramFit.set_value`, not with `set_shader_parameter`. `AO_FIT=0` = whole programs.
+- In a place with its own light (the First Cave) a creature asks the light grid once at its corners (`place_sides` in `look/reef_light.gdshaderinc`, `CREATURE_PLACE` in `look/creature_light.gdshaderinc`), not nine times a pixel: that had doubled a near fish's program again.
+- `tools/perf_runner/program_bench.gd` and the Mac session's step `programs`: with the game standing still, where each material's time goes. `tools/clean_film.sh` films its swim again (it read the Mac session's list of steps as its number of steps).
+- Tests: `test_water_light_table.gd` (rendered) and `test_program_fit.gd`, both in the nightly run, each with a planted fault.
+
+## The calm garden's light (24 Dec, key frame lead)
+- For the approved garden picture (garden_big_shapes.jpg, 9 m deep): `engine/godot/world_dress/light/calm_garden.json`, a light any level can wear with `"light": "calm_garden"`. Warmer, stronger sun, warm light back from cream sand, far pinks and violets keep their red, and a breeze of 8 m/s: the surface overhead shows true flashes of sky where it was a blank blue wall. `sunny_garden` is unchanged.
+- The key frame's place now lies at turn 244 (hour 15.1), the approved picture's own sun; 212 was made for the garden before it.
+- Key frame stage: the girl's breath bubbles wear a rim wide enough to be drawn (it broke into dashes). `tests/test_level_light.gd` T1 lets a set hold `turn`, as canyons.json does.
+- Blind judging, round 15 (before this light's last step): both judges prefer the game to the approved picture, 7 to 6 and 6.5 to 6.
+
+## The First Cave has its own light (24 Dec, water and light thread)
+- What you see: its walls have a light side and a dark side, the water between the beams is clear and dark instead of grey, no black holes in the rock, and corals, fish and specks no longer glow in the dark.
+- Root: the game had one light grid, the lagoon's live one. It knows columns of reef, not roofs and halls. A place now has its light worked out once with rays through its own rock (`engine/godot/tools/blockout/place_light.py`); a level names the result as `light_grid` and every material reads it (`adapters/godot/place_light.gd`, `AO_PLACE_LIGHT=0` = off).
+- `deep` (cave setting) = how far the eye opens in the dark. The hand-laid roof beams are a third as bright, a stand-in until the god ray thread's own.
+- The light must be worked out again whenever the cave's rock changes. Test: `engine/godot/tests/test_place_light.gd`, planted faults `pigment`, `glow`.
+
+## The lagoon's meadows stand from the start (24 Dec, water and light thread)
+- What you see: the wide seagrass meadows of the lagoon came up only after about ten seconds of play, so a first look over the water showed bare sand where they grow.
+- Root: each square of a meadow is laid out by a small background job, and those jobs waited in the same line as the engine's shader building. `engine/godot/adapters/godot/meadow_beds.gd` now sends the first round ahead of it; the later fitting round stays behind.
+- Test: B9 in `engine/godot/tests/test_meadow_beds.gd`, planted fault `behind` (0 of 64 squares after 6 s; now all 64 after 0.2 s).
+
+## Life everywhere, in groups (24 Dec, animals' stories thread)
+- What you see: in the Coral Garden's grey test level, groups of damselfish, snappers and trevally are always somewhere in the distance. Swim at one and it leaves along its round. By night the day's fish are in the reef.
+- `engine/godot/adapters/godot/far_life.gd` (record key `far_life`), `engine/godot/sandboxes/grey_far` (PASS.md), `run_grey_far.command`. `engine/godot/fish/far_fish.gdshader` moves the fish on the graphics chip; their bodies of about 31 triangles are made from the game's own fish. No shadow, not in the water's mirror.
+- Measured on the cloud machine: under 0.05 ms of script a frame, at most 1,784 fish and 55,304 triangles in view on the lane; 534 instructions a pixel on the M1 (a plain grey thing in Godot's own light: 5,458; weighed by the 60 fps thread). Switch `far_life` in `shadow_levers.gd`. Not measured on the Mac. Only in this grey level so far.
+- Test: `engine/godot/tests/run_grey_far.sh`.
+
+## The calm garden's sand (24 Dec, floor thread)
+- For the approved garden picture: a lane that tips over its ledge into the blue, with long, low, uneven waves across it, in a warm cream. The lagoon's sand is unchanged.
+- `tools/floor/garden_sand.py --ledge` builds it and writes what it asks of the sand shader beside the mesh; `LayeredFloor.ground_of` takes `own_ripples` (the drawn ripples stay off on a ground that has built ones) and `sand_paint`.
+- Key frame stage: the endless sand sheet lies under the lowest point of the picture's ground.
+
 ## Soft corals show their own colour in the sun (24 Dec, key frame lead)
 - What you see: anemones and leather corals no longer wear a white shine, and a dyed cap is dyed all over. In the calm garden the pink dishes had come out pale green.
 - Roots, both in `engine/godot/look/soft_life.gdshader`: the sun's glint took `SPECULAR_AMOUNT` (a lamp's own setting, 1 for the sun) for the skin's gloss and was divided by the water's fill, which only diffuse light carries: about ten times too bright. And `dye` left out the polyps, which cover almost all of a cap.
@@ -37,6 +84,7 @@ day the milestone was reached.
 - A calm fish blinks about nine times a minute; a frightened one stares.
 - Moods carry two more numbers, LID and BROW (`acting.gd`); a reason can set them for itself (`face`). They reach the shader in the lamp row's free fourth number.
 - Checks: engine S47, and `tools/fish_lids.gd`, which looks at the drawn lids and counts how much eye still shows as they come down (both eyes, three species, about a minute).
+
 ## One coral, any colour (24 Dec, reef thread)
 - For the garden's big fields of one colour (Gary's yes of 23 Dec to `garden_big_shapes.jpg`): a finished coral can be had in another colour without growing it again. Its light and dark stay as painted.
 - Files: `tools/reef/kit/dye.py` repaints a kit piece and its far levels. Soft animals: `SoftLife.add(kind, at, tone, colour)`, shader setting `dye`; so far the leather toadstool (dish). The key frame stage reads `"dye"` from a swap list.
@@ -83,6 +131,7 @@ day the milestone was reached.
 - An eye turns about 18 degrees instead of 11 (`EYE_GAZE` 0.15) and its iris narrows on that side, as a ball in a socket; the warp never folds. A mood takes the eyes along within a third of a second, and a fish at rest no longer stares at what is near.
 - Breath: throat 0.35 and gill covers 0.7 of their reach (were 0.25 and 0.55); slow breaths are deep, quick ones shallow. A hanging fish rocks more.
 - A warned-off rival sees a steadier body: the jerks go one way instead of whipping the tail from side to side.
+
 ## A reflection no longer wears the shade of what stands before the eye (23 Dec, "Perfect the lagoon water and light")
 - Found in the code by the thread "Make the moving picture clean". The contact shade (CORTAO) is worked out from the eye's picture, but every lit material asked for it at its own place on the screen, also when the water's mirror
   or the floor map drew it. There it got the shade of whatever stood at that place in the eye's view: dark patches in the reflection that slide as she turns, and sand that throws back too little light where a rock stood in view.

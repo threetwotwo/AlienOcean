@@ -9,7 +9,7 @@
 shader_type spatial;
 render_mode cull_disabled, depth_draw_opaque;
 #include "res://look/screen_ao.gdshaderinc"
-#include "res://look/water_physics.gdshaderinc"
+#include "res://look/plain_body_light.gdshaderinc"
 #include "res://look/port_view.gdshaderinc"   // aquarium/port windows: the per-vertex apparent position (sandbox thread 18 Dec)
 
 uniform vec3 back_colour : source_color = vec3(0.10, 0.22, 0.32);
@@ -50,7 +50,8 @@ void vertex() {
 	obj_n = NORMAL;
 	zone_fin = COLOR.r;
 	zone_eye = COLOR.g;
-	PORT_VIEW((MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz);   // seen through a window from air: drawn where the bent light shows it (look/port_view.gdshaderinc)
+	bl_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	PORT_VIEW(bl_pos);   // seen through a window from air: drawn where the bent light shows it (look/port_view.gdshaderinc)
 }
 
 void fragment() {
@@ -70,6 +71,7 @@ void fragment() {
 	ROUGHNESS = mix(0.55, 0.22, flank) - 0.15 * zone_eye;
 	SPECULAR = 0.5;
 	AO = min(AO, screen_ao(SCREEN_UV));   // CORTAO when on (look/screen_ao.gdshaderinc)
+	bl_fr = body_fill(bl_pos, normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz)); ALBEDO *= bl_fr; SPECULAR *= clamp(dot(bl_fr, vec3(0.33)), 0.0, 1.0);
 	// inside an enclosed water the mirror flank reflects the water's own light (a tank has no sky probe: Godot's reflection
 	// was black, so a turning school read as black silhouettes, coherence critique 12 Dec). Metal reflectance = albedo.
 	EMISSION += w_box_reflection((INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz, (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz, (INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz, col, METALLIC, AO);

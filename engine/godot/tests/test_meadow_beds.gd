@@ -3,8 +3,9 @@
 ## B1 every leaf comes out of its 16 bytes as it went in, turned with the layout, 2 cm in the sand wherever that lies; B2 none stands on rock or passes through one, however
 ## the water and a swimmer turn it; B3 a square never leaves out a leaf the shader keeps, at any distance, and draws few more; B4 beds grown for another layout
 ## stay away; B5 what swims over a bed is felt there, what swims elsewhere is not; B6 the garden picture's plants stand in a level that has no meadow tile.
-## Planted faults: "-- blind" (leaves are laid down without asking for room) must fail B2; "-- late" (counts one step too far down) must fail B3.
-## Run: godot --headless --path . --script res://tests/test_meadow_beds.gd [-- blind | late]
+## Planted faults: "-- blind" (leaves are laid down without asking for room) must fail B2; "-- late" (counts one step too far down) must fail B3;
+## "-- behind" (the first round waits behind the engine's shader building, as before 24 Dec) must fail B9: the beds stand up while such jobs run.
+## Run: godot --headless --path . --script res://tests/test_meadow_beds.gd [-- blind | late | behind]
 extends SceneTree
 const Beds := preload("res://adapters/godot/meadow_beds.gd")
 const FILE := "user://test_beds.bin"
@@ -97,4 +98,9 @@ func _run() -> void:
 	if there: gp.beds.tick_us = 0      # as on a machine so slow that a tick's time is always up: it takes more ticks, but it ends
 	while there and not gp.beds.done() and n < 6000: await physics_frame; n += 1
 	_say(there and gp.beds.done() and gp.beds.stats.grown > 1000 and absf(gp.comb.length() - 1.0) < 1e-3, "B6 the garden's plants, in a level without meadow tiles: %s" % [gp.beds.stats if there else "did not open"])
+	var jobs := []; for i in 40: jobs.append(WorkerThreadPool.add_task(func(): OS.delay_msec(250)))      # low priority, as Godot's own shader jobs
+	var q = Beds.new(); q.behind = "behind" in args; q.open(g, xf, "9.9", FILE); root.add_child(q); var t0 := Time.get_ticks_msec()
+	while q._made < q.squares.size() and Time.get_ticks_msec() - t0 < 6000: await physics_frame
+	var ms := Time.get_ticks_msec() - t0; for j in jobs: WorkerThreadPool.wait_for_task_completion(j)
+	_say(ms < 1500, "B9 %d of %d squares stand after %d ms while shaders are built" % [q._made, q.squares.size(), ms], q.behind)
 	quit(0 if ok else 1)

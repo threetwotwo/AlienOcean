@@ -467,7 +467,8 @@ EY5_LIMBUS_REACH = (0.08, 1.5)   # DEFAULT: how far inside the skin's edge the s
                             # lies on the eyeball's dark edge, not on the iris), and at the top at least this many times that: the brow's shadow
 
 
-EY9_RISE = (0.10, 0.30)     # DEFAULT (x eye radius): the near level's dome stands this far over the rim: under it the eye is a disc in a hole, over it a goggle
+EY9_RISE = (0.40, 0.75)     # DEFAULT (x eye radius): the near level's dome stands this far over the rim: under it the eye reads as a printed disc behind glass (0.24, 22 to 24 Dec: "can they be a lot
+                            # better, with a bulbous mucus layer"), over it a goggle
 EY9_LIP = 0.012             # DEFAULT (x eye radius): at the skin's edge the dome lies at or under it, to this much: it comes out of the socket, no step and no gap
 EY9_DRAWN_MAX = 0.10        # DEFAULT (linear): the brightest texel of the pupil in the near eye's map: the highlight is the light's, not a sticker
 
@@ -485,7 +486,7 @@ def eye_dome_checks(C, V, base=None):
         ang = np.arctan2(X @ e2, X @ e1); rad = np.hypot(X @ e1, X @ e2); hz = X @ n; ring = lambda j: [np.interp(a, ang[j * k:(j + 1) * k], v[j * k:(j + 1) * k], period=2 * np.pi) for v in (rad, hz)]
         (r0, h0), (r1, h1) = ring(0), ring(1); at = h1 + (h0 - h1) * (R - r1) / np.maximum(r0 - r1, 1e-12)
         rise.append(float((hz[-1] - h.mean()) / r)); lip.append([float(((at - h) / r).max()), float((r0 / R).min())])
-        s = np.stack([N @ e1, N @ e2], -1) / (N @ n)[:, None]; P = np.stack([X @ e1, X @ e2], -1) / r; K_ = (s * P).sum() / (P * P).sum(); off.append(float(np.abs(s - K_ * P).max()))
+        s = np.stack([N @ e1, N @ e2], -1); P = np.stack([X @ e1, X @ e2], -1) / np.interp(ang, a, R, period=2 * np.pi)[:, None]; K_ = (s * P).sum() / (P * P).sum(); off.append(float(np.abs(s - K_ * P).max()))
     R_ = dict(EY9_rise_R=[round(v, 3) for v in rise], EY9_lip_R=[round(v[0], 4) for v in lip], EY9_foot=[round(v[1], 3) for v in lip], EY9_curve_off=[round(v, 4) for v in off])
     ok = all(EY9_RISE[0] <= v <= EY9_RISE[1] for v in rise) and all(v[0] <= EY9_LIP and v[1] >= EY3_COVER for v in lip) and max(off) <= EY6_OFF_MAX
     if base is not None:
