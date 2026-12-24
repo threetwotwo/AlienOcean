@@ -16,6 +16,8 @@
 ##   AO_CLOSE_SERVE=FILE: stay open when done (the world takes minutes to stand, a picture seconds) and take the next order when FILE appears: a JSON
 ##   {"out", "ids", "views", "set", "head"}, all but out as last time when left out. Fish and their shaders are read again from the disk
 ##   (run --import first for a new export). "quit": true ends it. FILE is removed when taken (between two pictures: it cuts the order before it short); OUT_DIR/done is written when an order is finished.
+##   AO_CLOSE_LIGHT=calm_garden_keyframe: the light a level's manifest gives (world_dress/<name>.json: sun, hour, water), over a bare sand floor at that level's depth, the fish 2 m above it
+##   (unless AO_CLOSE_DEPTH says): a coat judged only in the noon pool can turn rusty or pale where the game shows it.
 ## Out: OUT_DIR/<id>_<view>.png
 extends SceneTree
 
@@ -55,7 +57,16 @@ func _initialize() -> void:
 	g.ready.connect(func():      # (the fish's materials read the world's shader globals: not before it stands)
 		views = a[4].split(",") if a.size() > 4 else PackedStringArray(["side", "q", "front", "half", "far"]); _order()
 		cam = Camera3D.new(); cam.far = 400.0; cam.near = 0.02; g.add_child(cam); g.world_root.attach_camera(cam); cam.current = true; g.cam.current = false
+		_level_light(OS.get_environment("AO_CLOSE_LIGHT"))
 		g.mounts.set_mount("camera", false); g.girl.visible = false)      # (the game's camera rig set its own lens, 74 degrees, every tick: until 24 Dec every close-up was a wide-angle one)
+
+func _level_light(name: String) -> void:
+	if name == "": return
+	var says: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://world_dress/%s.json" % name)); var deep := float(says.get("water", {}).get("depth", 6.0))
+	WorldRoot.set_light(says, Transform3D(Basis.IDENTITY, Vector3.UP * (LagoonWaterField.SURFACE_Y - deep)), self); g.world_root.hours = float(says.get("moment", {}).get("hour", g.world_root.hours))
+	g.lagoon.visible = false; var sand := MeshInstance3D.new(); var pl := PlaneMesh.new(); pl.size = Vector2(300, 300); var m := StandardMaterial3D.new(); m.albedo_color = Color(0.78, 0.7, 0.58); m.roughness = 0.95
+	sand.mesh = pl; sand.material_override = m; sand.position = Vector3(g.girl.body.global_position.x, LagoonWaterField.SURFACE_Y - deep, g.girl.body.global_position.z); g.add_child(sand)
+	if OS.get_environment("AO_CLOSE_DEPTH") == "": OS.set_environment("AO_CLOSE_DEPTH", str(deep - 2.0))
 
 func _order() -> void:
 	jobs = []; ji = -1

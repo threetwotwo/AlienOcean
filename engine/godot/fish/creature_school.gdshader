@@ -604,6 +604,10 @@ uniform float relief_fill = 0.0;
 const float FILM_TURN = 20.0;      // how tightly a form turns (radians in a body length) for the film on it to mirror a clean line: a flank turns 3 to 8, a lip or a gill cover's edge 50 and more
 const float FILM_LEAN = 0.22;      // how far the scales lean apart, radians
 uniform float mucus = 0.0;
+// (24 Dec) what a wet skin mirrors edge on takes the skin's own hue, by this share: a tenth of the pale sand's light laid over a clownfish's orange turned its cheeks and lips grey seen from the front,
+// where a living one is orange right up to its white ring. White skin mirrors as it did. Near level only (mucus).
+const float EDGE_OWN = 0.85;
+const float GLEAM_OWN = 0.9;      // the same for the soft gleam on the bare head
 uniform float skin_deep = 0.0;     // the coloured layers lie over pale flesh, so where the skin turns away from the eye the look goes through more of them: the colour deepens toward the outline (x (1 / n.v - 1))
 const float SKIN_DEEP_HUE = 0.25;      // how much of that is the pigment's own turn of hue (all of it: an orange clownfish went red, with a violet edge where the water lies on it)
 // under_shade: (nemo, 24 Dec) the light on the underside of a fish seen close. The fill's light from below is the open, sunlit sand's whole; a body has its own shade and its own
@@ -809,7 +813,7 @@ void fragment() {
 	if (fin_shows > 0.0) {
 		// (through the web's own hue twice: mixed with its pale tone alone a snapper's blue stripe came out grey. The root is flesh and clears on the way out: clear from the skin on, the fin read as a
 		// decal, garden judges round 22. up: 0 at a fin's foot, 1 at its tip; the fins stand in two rows on their map, feet down, maker fins.py)
-		vec3 own_hue = ALBEDO / max(max(ALBEDO.r, max(ALBEDO.g, ALBEDO.b)), 1e-3); float up = 1.0 - fract(UV.y * 2.0);
+		vec3 own_hue = mix(ALBEDO / max(max(ALBEDO.r, max(ALBEDO.g, ALBEDO.b)), 1e-3), vec3(1.0), clear); float up = 1.0 - fract(UV.y * 2.0);
 		ALBEDO = mix(ALBEDO, texture(under_tex, cl_under).rgb * own_hue * UNDER_SHADE, clamp(max(fin_shows * (1.0 - max(col.a, fin_see_alpha_min)), clear) * web, 0.0, 0.9) * smoothstep(0.3, 0.6, up) * cl_over * (1.0 - cl_small) * step(0.0, cl_under.x));
 	}
 	if (fin_see > 0.0) {
@@ -898,7 +902,8 @@ void fragment() {
 		// px_aa: the grazing rise capped by the pixel's roughness (rough Schlick: f0 + (max(1 - a, f0) - f0) (1 - n.v)^5)
 		float fg = mix(px_aa > 0.0 ? max(1.0 - sqrt(aa_a2 + 1e-6) * 2.0, 0.02) : 1.0, 0.02, cl_small);
 		float fd = (0.02 + (fg - 0.02) * pow(1.0 - nv, 5.0)) * 0.35 * cl_spec_here * 2.0;
-		EMISSION += (1.0 - sv) * fd * creature_water_env(cl_wpos, reflect(-vw, dot(wn, vw) < 0.0 ? -wn : wn)) * AO;
+		vec3 edge_own = mucus > 0.0 ? mix(vec3(1.0), cl_dalb / max(max(cl_dalb.r, max(cl_dalb.g, cl_dalb.b)), 1e-3), EDGE_OWN * skin) : vec3(1.0);
+		EMISSION += (1.0 - sv) * fd * edge_own * creature_water_env(cl_wpos, reflect(-vw, dot(wn, vw) < 0.0 ? -wn : wn)) * AO;
 		SPECULAR = 0.0;
 	}
 	if (dome) {
@@ -930,12 +935,12 @@ void fragment() {
 		// on a lip, a lid or the gill cover's edge it stays a fine bright line. Without it a moon wrasse's long flat side mirrored one hard white bar: plastic, 24 Dec. A fin's foot, cl_sheen 0, goes with the flank;
 		// bare: the head's skin has few scales or none and lies smooth, so it keeps a soft wet gleam)
 		float level = cl_sheen <= 0.0 ? 1.0 : 1.0 / (1.0 + pow(length(fwidth(skin_n)) / max(length(fwidth(rest)), 1e-6) / FILM_TURN, 2.0)), bare = level * smoothstep(-4.0, -1.5, (rest.x - lid_eye.x) / max(lid_eye.w, 1e-3)), cw = sqrt(0.055 * 0.055 + FILM_LEAN * FILM_LEAN * (level - 0.85 * bare)), core = exp(-pow(a / cw, 2.0)) * 0.055 / cw;
-		vec3 through = mix(vec3(1.0), ALBEDO / max(max(ALBEDO.r, max(ALBEDO.g, ALBEDO.b)), 1e-3), level - 0.6 * bare) * (1.0 - 0.3 * (level - bare));
+		vec3 own_hue_ = cl_dalb / max(max(cl_dalb.r, max(cl_dalb.g, cl_dalb.b)), 1e-3), edge_ = mix(vec3(1.0), own_hue_, EDGE_OWN); vec3 through = (1.0 - level + 0.6 * bare) * mix(vec3(1.0), own_hue_, GLEAM_OWN * bare) * (1.0 - 0.3 * (level - bare));
 		vec3 tint = mix(vec3(1.0), 0.5 + 0.5 * cos(vec3(0.0, 2.1, 4.2) + 16.0 * a), 0.25 * (1.0 - core));
 		EMISSION += mu * AO * lit * (0.012 * wide * tint + 1.1 * core * through);
 		// the water all round, and the milk of the film seen edge on
-		EMISSION += mu * AO * (0.01 + 0.2 * pow(1.0 - nv, 5.0)) * creature_water_env(cl_wpos, reflect(-vw, fn));
-		EMISSION += mu * AO * 0.03 * pow(1.0 - nv, 3.0) * lit * vec3(0.85, 0.97, 1.0);
+		EMISSION += mu * AO * (0.01 + 0.2 * pow(1.0 - nv, 5.0)) * edge_ * creature_water_env(cl_wpos, reflect(-vw, fn));
+		EMISSION += mu * AO * 0.03 * pow(1.0 - nv, 3.0) * edge_ * lit * vec3(0.85, 0.97, 1.0);
 	}
 	ALBEDO = creature_debug_albedo(ALBEDO, TIME, INV_VIEW_MATRIX, PROJECTION_MATRIX, VIEWPORT_SIZE);
 	if (organ_glow.b > 0.0) EMISSION += organ_glow / max(water_exposure, 1e-12) * cl_gaze.x * mix(0.55, 1.0, smoothstep(0.5, 0.2, length(UV - 0.5)));      // (brightest in its middle)

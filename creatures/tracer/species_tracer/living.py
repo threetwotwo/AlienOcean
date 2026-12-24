@@ -19,7 +19,7 @@ the head and belly and stand 2 to 5 % SL over the specimen's back). LIVING.json 
                                     caudal: [[x, y], ...] upper root round the tips to the lower; pectoral, pelvic: [[x, y], ...] first ray's root round the tips to the last
                                     ray's, with root [[x, y], ...] = its base line. corners = indices where the edge turns sharply (a lobe's tip); smooth between them.
                                     first = the point of the edge where the first ray ends, where its front edge is a row of ray tips and not one long ray (a round fin); last = where
-                                    the last one ends (pectoral, pelvic: an open fan)
+                                    the last one ends (an open fan, a round tail)
   mouth          {corner: [x, y], lip_up: [tip, corner]}   where the closed lips' line ends, from the side (x) and head-on (y, and the half-width it gives): the line runs flat across the front and turns
                                     down to it; its front is this frame's origin; the upper jaw's bones, the lips' edge and the lower jaw go with it, none of the way at the jaw's joint.
                                     lip_up: how tall the upper lip stands over the line, at the tip and at the corner (not given: the record's own);

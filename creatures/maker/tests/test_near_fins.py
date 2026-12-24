@@ -93,7 +93,7 @@ def round_fin():
 def test_a_round_fins_ray_tips_go_all_round_its_edge():
     # (24 Dec, a clownfish's anal and belly fin: the front edge up to the lowest point was read as the first ray, all other tips stood bunched behind it, and the black rim drew the rear corner only)
     base, O = round_fin(); t = np.linspace(0, 1, 9); near = lambda G: float(np.min(G[-1][:, 0]))
-    for made in (lambda **k: fins.edge_grid(base, O, t, **k)[0], lambda **k: fins.fan_grid(base, O, 8, t, **k)[0]):
+    for made in (lambda **k: fins.edge_grid(base, O, t, **k)[0], lambda **k: fins.fan_grid(base, O, 8, t, **k)[0], lambda **k: fins.ray_grid(base, O, t, **k)[0]):
         G = made(first=0.1); assert abs(G[-1][0] - O[20]).max() < 0.03 and not fins.folded(G).any()
         assert np.ptp(G[-1][:, 0]) > np.ptp(made()[-1][:, 0]) + 0.1
     G = fins.fan_grid(base, O, 8, t, first=0.1, last=0.9)[0]; assert abs(G[-1][-1] - O[179]).max() < 0.03
@@ -106,3 +106,10 @@ def test_pale_skin_lends_a_coloured_fin_no_paleness():
     from creature_maker.maps import pale_beside
     P = lambda s, f: float(pale_beside(np.array([s], float), np.array([f], float))[0]); assert P([88, 0, 2], [66, -8, 64]) > 0.9
     assert P([60, 5, 60], [66, -8, 64]) == 0 and P([88, 0, 2], [85, 0, 4]) == 0 and P([30, 0, 2], [66, -8, 64]) == 0      # as strong a skin, a pale fin, a dark skin: all as they were
+
+
+def test_a_round_tails_outer_rays_are_short_ones():
+    # (24 Dec: a clownfish's black rim stopped at the tail's two corners, a square of paint; on a living one it runs round the whole fan)
+    a = np.linspace(-2.2, 2.2, 300); O = np.c_[0.6 + 0.5 * np.cos(a), 0.5 * np.sin(a)]; base = np.c_[np.zeros(15), np.linspace(-0.15, 0.15, 15)]; O = np.vstack([base[:1], O, base[-1:]]); t = np.linspace(0, 1, 9)
+    G = fins.edge_grid(base, O, t, True, first=0.25, last=0.75)[0]; H = fins.edge_grid(base, O, t, True, first=0.4, last=0.6)[0]
+    assert not fins.folded(G).any() and G[-1][0][0] < H[-1][0][0] - 0.05 and abs(G[-1][0][0] - G[-1][-1][0]) < 0.02

@@ -638,7 +638,9 @@ static func _material(src: Material, swim: Dictionary, look: Dictionary, dir := 
 	if sty == "nemo" and mname.begins_with("fins") and src.get_meta("extras").alien_ocean.get("backlight", {}).has("web"):
 		for k in _THIN_FINS: sm.set_shader_parameter(k, _THIN_FINS[k])
 		if _style_extras(src, "coat") == "pigment": for k in _THIN_PIGMENT_FINS: sm.set_shader_parameter(k, _THIN_PIGMENT_FINS[k])
-	if sty == "nemo" and mname == "body_near": for k in _NEAR: sm.set_shader_parameter(k, _NEAR[k])
+	if sty == "nemo" and mname == "body_near":
+		for k in _NEAR: sm.set_shader_parameter(k, _NEAR[k])
+		for k in ["mucus", "cl_sheen"]: sm.set_shader_parameter(k, _NEAR[k] * float(src.get_meta("extras").alien_ocean.get("film", 1.0)))      # (a species whose slime lies dull shines less: record.style.film)
 	var dm := _dome(src) if mname == "eye" else {}
 	if not dm.is_empty() and not swim.is_empty():      # (not on a fish drawn as its own skinned mesh: its eye keeps its facings, and the lamps' highlight)
 		dome_uniforms(sm, dm)

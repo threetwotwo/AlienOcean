@@ -266,18 +266,18 @@ SPINES_GROW = 2     # ANATOMY: from this many spines on the leading edge is a ma
                     # two anal spines, the first a third of the second, were read as one ray as long as the whole front edge)
 
 
-def edge_grid(base, outline, t, both=False, fault=None, spines=0, joined=None, first=None):
+def edge_grid(base, outline, t, both=False, fault=None, spines=0, joined=None, first=None, last=None):
     """the sheet of a traced median fin or tail. base (M, 2): root row; outline: first root round the free edge to the last
     root; t: row heights. The outline's first stretch, if it stands on the root row, is the first ray (the first column);
     its last stretch likewise the last ray, on a tail (both: its two outer rays) or where it is the shorter of the two (the
-    short last ray of a square-cut fin); the margin between is the top row, corners kept. first: how far along the outline
-    the first ray's tip lies (0 to 1) where that was measured: a round fin's front edge is a row of ray tips, each a little
+    short last ray of a square-cut fin); the margin between is the top row, corners kept. first, last: how far along the outline
+    the first and the last ray's tips lie (0 to 1) where that was measured: a round fin's front edge is a row of ray tips, each a little
     longer than the one before, and read as one ray it bunched all the tips at the fin's rear (clownfish, 24 Dec: its black
     rim drew only the rear corner of the anal and the belly fin). Returns (grid, Winslow share)."""
     M = len(base); O = resample(np.asarray(outline, float), EDGE_FINE); n = len(O)
-    ja = side_ray(O, base[1] - base[0]) if first is None else int(np.clip(first, 0, 1) * (n - 1)); jb = n - 1 - side_ray(O[::-1], base[-2] - base[-1])
+    ja = side_ray(O, base[1] - base[0]) if first is None else int(np.clip(first, 0, 1) * (n - 1)); jb = n - 1 - side_ray(O[::-1], base[-2] - base[-1]) if last is None else int(np.clip(last, 0, 1) * (n - 1))
     seg = lambda i, j: float(np.linalg.norm(np.diff(O[i:j + 1], axis=0), axis=1).sum())
-    if not both and jb < n - 1 and seg(jb, n - 1) > seg(0, ja): jb = n - 1          # the rear edge is where the rays end, not a ray
+    if not both and last is None and jb < n - 1 and seg(jb, n - 1) > seg(0, ja): jb = n - 1          # the rear edge is where the rays end, not a ray
     # where two fins are one membrane (join_median) their shared ray is the one from the root to the shared point: read on up the outline it
     # stood past the dip as a small tab beside a slit (snapper, 22 Dec)
     if joined and joined.get('front'):      # (its rear edge is weighed against the whole outline then: the leading edge it was weighed against is the other fin's)
@@ -296,16 +296,17 @@ def edge_grid(base, outline, t, both=False, fault=None, spines=0, joined=None, f
     return quad_grid(base, np.vstack([base[:1], O[:ja + 1]]), np.vstack([base[-1:], O[jb:][::-1]]), margin_row(O[ja:jb + 1], M), t, fault)
 
 
-def ray_grid(base, outline, t, fault=None):
+def ray_grid(base, outline, t, fault=None, first=None, last=None):
     """a paired fin's sheet, columns running as its rays do: the first column is the leading edge itself (the outline from
     the first root to its farthest point from that root, the tip of the first ray), the last column the last ray, the top
     row the margin between them (quad_grid). A last stretch of outline that runs along the root line (within
     EDGE_FAIR_TOL of it) is not free edge: the root row ends where the outline leaves it.
     base: (M, 2) root row; outline: (K, 2) first root round the tip to the last root; t: row heights (share of each column's
-    length). Returns (grid, share of the fold-free grid used)."""
+    length). first, last: how far along the outline the first and the last ray's tips lie (0 to 1), where that was measured (edge_grid).
+    Returns (grid, share of the fold-free grid used)."""
     M = len(base); O = resample(np.asarray(outline, float), 400); p0 = base[0]; c = base[-1] - p0; cl = np.linalg.norm(c); c = c / cl
     D = np.abs((O - p0) @ np.array([-c[1], c[0]])); free = D > EDGE_FAIR_TOL       # the tip is free edge, not where the outline runs into the root line
-    ja = int(np.clip((np.linalg.norm(O - p0, axis=1) * free).argmax() if free.any() else D.argmax(), 2, len(O) - 3)); far = np.nonzero(D[ja:] > EDGE_FAIR_TOL)[0]
+    ja = int(np.clip((np.linalg.norm(O - p0, axis=1) * free).argmax() if free.any() else D.argmax(), 2, len(O) - 3)) if first is None else int(np.clip(first * (len(O) - 1), 2, len(O) - 3)); far = np.nonzero(D[ja:] > EDGE_FAIR_TOL)[0]
     jb = ja + int(far[-1]) if len(far) else ja                                   # where the outline comes back to the root line
     jb = min(jb, ja + int(round((len(O) - 1 - ja) * (1 - 1 / M)))); s1 = float(np.clip((O[jb] - p0) @ c, 0.3 * cl, cl))
     sb = (base - p0) @ c; base = resample(np.vstack([base[sb < s1 - 1e-9], p0 + s1 * c]), M) if s1 < cl - 1e-9 else base
@@ -315,6 +316,7 @@ def ray_grid(base, outline, t, fault=None):
     # length: the rays crossed the fin slantwise and fanned out of the rear root corner
     jr = jb
     if fault != 'nolast' and jb - ja > 8: jr = jb - min(side_ray(O[ja:jb + 1][::-1], base[-2] - base[-1]), int(PAIR_LAST * (jb - ja)))
+    if last is not None: jr = int(np.clip(last * (len(O) - 1), ja + 2, jb))
     T = _arc(O[ja:jr + 1], np.linspace(0, 1, M))
     return quad_grid(base, np.vstack([base[:1], O[1:ja + 1]]), np.vstack([base[-1:], O[jr:jb + 1][::-1]]), T, t, fault)
 
@@ -664,11 +666,11 @@ def paired_sheet(form, f, sg, fault=None, info=None, _floor=None):
     Mb = EDGE_RAYS; base = resample(fold(BL), Mb); bw = 1e-6 if fault == 'hard' else f.get('base_w', PAIR_BASE)
     old_grid = fault in ('project', 'wide', 'nolast', 'curtain', 'cardgrid') or not f.get('rest')   # the fan is the resting flank fin's (the pectoral)   # planted: the rules before (EDGE_RAYS columns, no ray fan)
     if old_grid:
-        G, give = ray_grid(base, fold(E), pair_rows(bw), fault) if fault != 'project' else (relaxed_grid(base, resample(E, Mb), len(pair_rows(bw)) - 1), 1.0)
+        G, give = ray_grid(base, fold(E), pair_rows(bw), fault, f.get('first'), f.get('last')) if fault != 'project' else (relaxed_grid(base, resample(E, Mb), len(pair_rows(bw)) - 1), 1.0)
         ins = 1.0; R0 = G[0].copy()             # the traced root row: depth into the fin is measured from it, also behind a short insertion
         if fault not in ('project', 'wide', 'nolast', 'curtain'): G, ins = insertion(G, pair_rows(bw), _floor)   # (the planted 'nolast' and 'curtain' are the rules before: full root)
         if info is not None:                    # the sheet in its own plane, as traced (before the fold and the hinge): what a size check compares with the trace
-            info['flat'] = G[..., :2] if k >= 1.0 or fault == 'project' else insertion(ray_grid(resample(BL, Mb), E, pair_rows(bw), fault)[0], pair_rows(bw), _floor)[0] if fault not in ('wide', 'nolast', 'curtain') else ray_grid(resample(BL, Mb), E, pair_rows(bw), fault)[0]
+            info['flat'] = G[..., :2] if k >= 1.0 or fault == 'project' else insertion(ray_grid(resample(BL, Mb), E, pair_rows(bw), fault, f.get('first'), f.get('last'))[0], pair_rows(bw), _floor)[0] if fault not in ('wide', 'nolast', 'curtain') else ray_grid(resample(BL, Mb), E, pair_rows(bw), fault)[0]
     else:
         # the fin built as its rays (critic loop round 5): one column a record ray, a membrane column between, heads on a bowed row
         G, give, ins = fan_grid(base, fold(E), f['rays'], pair_rows(bw, PAIR_FAN_ROWS), fault, _floor, f.get('first'), f.get('last')); R0 = base.copy()
@@ -1073,7 +1075,7 @@ def build_fins(form, rec, out, tris_left=None):
         fs = [[r * Mb + i, r * Mb + i + 1, (r + 1) * Mb + i + 1, (r + 1) * Mb + i] for r in range(rows) for i in range(Mb - 1)]
         fins[name] = dict(V=np.array(vs), F=fs, UV=np.array(uv), rays=nrays, lens=lens, T=[t for _, t in uv])
 
-    def edge_card(base, edge_sl, rows, name, nrays, both=False, spines=0, joined=None, first=None):
+    def edge_card(base, edge_sl, rows, name, nrays, both=False, spines=0, joined=None, first=None, last=None):
         """a traced fin: the card spans its root row and its free outline (the photo's outline from where the leading edge
         leaves the body to where the rear margin meets it), laid out by edge_grid: end rays along the outline's standing end
         stretches, the other rays ending on the margin between, straight unless they would cross (rows relaxed to the mean
@@ -1082,7 +1084,7 @@ def build_fins(form, rec, out, tris_left=None):
         if flt == 'relaxed':
             top = resample(np.asarray(edge_sl, float), Mb); G = relaxed_grid(base, np.c_[top, np.zeros(Mb)], rows)
         else:
-            G2, lam = edge_grid(base[:, :2], edge_sl, np.linspace(0, 1, rows + 1), both, flt, spines, joined, first); GIVE[name] = lam
+            G2, lam = edge_grid(base[:, :2], edge_sl, np.linspace(0, 1, rows + 1), both, flt, spines, joined, first, last); GIVE[name] = lam
             G = np.concatenate([G2, np.zeros(G2.shape[:2] + (1,))], -1); G[0] = base
         # each point's height in the texture is its own share of its ray's length, wherever the rows fall
         cl = np.r_[np.zeros((1, Mb)), np.cumsum(np.linalg.norm(np.diff(G, axis=0), axis=-1), axis=0)]
@@ -1115,7 +1117,7 @@ def build_fins(form, rec, out, tris_left=None):
             if F.get('fault') not in ('dip', 'raw margin'): E = margin(E, lambda x: (TOP if top else BOT)(np.clip(x, 0, form.XEND)), sgn, (x0, x1), m['rays'], m.get('spines', 0))
         xs = np.linspace(x0, x1, Mb); edge = TOP(xs) if top else BOT(xs)
         base = np.stack([xs, edge - sgn * ROOT_UNDER, 0 * xs], -1)       # root row sits under the skin (own root ring)
-        if E is not None: edge_card(base, E, EDGE_ROWS, m['name'], m['rays'], spines=m.get('spines', 0), joined=m.get('joined'), first=m.get('first')); return
+        if E is not None: edge_card(base, E, EDGE_ROWS, m['name'], m['rays'], spines=m.get('spines', 0), joined=m.get('joined'), first=m.get('first'), last=m.get('last')); return
         hs = np.interp(np.linspace(0, 1, Mb), np.linspace(0, 1, len(m['h'])), m['h'])
         lean = np.radians(np.interp(np.linspace(0, 1, Mb), [0, 1], m['lean']))   # ray lean back from the vertical (record)
         dirs = np.stack([np.sin(lean), sgn * np.cos(lean), 0 * xs], -1)
@@ -1138,7 +1140,7 @@ def build_fins(form, rec, out, tris_left=None):
         if F.get('fault') != 'relaxed':
             E = fair_edge(E); r_ = np.linalg.norm(E - [xr, cc], axis=1); up = E[:, 1] > cc
             if F.get('fault') not in ('dip', 'raw margin') and up.any() and (~up).any(): E = margin(E, None, 1, (xr, xr), c['rays'], hold=(int(np.argmax(np.where(up, r_, 0))), int(np.argmax(np.where(~up, r_, 0)))))
-        edge_card(base, E, EDGE_ROWS, 'caudal', c['rays'], both=True)
+        edge_card(base, E, EDGE_ROWS, 'caudal', c['rays'], both=True, **{a: 1 - c[b] for a, b in (('first', 'last'), ('last', 'first')) if c.get(b) is not None})
     else:
         ang = np.radians(ty * c['spread'] / 2)
         dirs = np.stack([np.cos(ang), np.sin(ang), 0 * ty], -1)

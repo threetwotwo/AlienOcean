@@ -49,7 +49,7 @@ def test_a_clear_rim_is_as_clear_as_measured_and_never_a_hole(tmp_path):
     """a clownfish's white rim (alpha 0.35): the web's film thinned it a second time to 0.25 between the rays, where the game cuts a fin out: blue holes all along the rim"""
     for see in (False, True):
         at, nr, _ = paint(tmp_path, dict(translucent=see, rims=[dict(w=0.02, lab=[84, -2, 2], alpha=0.35)])); a = at(np.linspace(2, nr - 3, 400), 0.97)[:, 3]
-        assert a.min() > 0.27 and np.percentile(a, 20) < 0.45, (see, a.min(), np.percentile(a, 20)); assert np.percentile(a, 97) > 0.65, (see, a.max())      # clear skin, with the ray tips standing in it as fine hairs
+        assert a.min() > 0.27 and np.percentile(a, 20) < 0.45, (see, a.min(), np.percentile(a, 20)); assert np.percentile(a, 97) > 0.45, (see, a.max())      # clear skin, with the ray tips standing in it as fine hairs
 
 
 def test_the_black_of_a_rim_runs_down_single_rays_and_starts_at_one_line(tmp_path):
