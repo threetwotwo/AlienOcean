@@ -191,6 +191,7 @@ func _girl(h: Node3D, file: String, at: Transform3D) -> void:
 	for k in ["film", "film_b", "film_rim", "bubbles", "cornea"]:
 		var m := ShaderMaterial.new(); m.shader = air; m.render_priority = 3; films[k] = m   # over the underwater view
 	films.film.set_shader_parameter("faded", 1.0); films.bubbles.set_shader_parameter("base", 0.10); films.bubbles.set_shader_parameter("edge", 0.95); films.bubbles.set_shader_parameter("power", 1.8)
+	films.film_b.set_shader_parameter("base", 0.05); films.film_b.set_shader_parameter("edge", 0.7); films.film_b.set_shader_parameter("power", 1.8)   # her breath, a few pixels wide: with the big glass's thin rim it broke into dashes (blind judges, 24 Dec)
 	films.film_rim.set_shader_parameter("base", 0.16); films.film_rim.set_shader_parameter("edge", 0.85); films.film_rim.set_shader_parameter("power", 1.6)   # the rounded edge of the glass
 	for v in [["faded", 1.0], ["spot", 0.0], ["base", 0.0], ["edge", 0.16], ["power", 4.0]]: films.cornea.set_shader_parameter(v[0], v[1])   # the clear dome over her iris
 	var caster := ShaderMaterial.new(); caster.shader = cast; var kinds := {}
