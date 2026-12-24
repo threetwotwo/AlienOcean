@@ -240,6 +240,9 @@ vec3 w_unified(vec3 d, float z0, float L, float ocean) { WEye e = w_eye(z0, ocea
 vec3 w_deep(vec3 d, float z0, float L) { return w_deep_o(d, z0, L, 0.0); }
 // the floor plane seen along a downward ray that meets no geometry (past the drawn floor): the distance to it (m, or -1 when the ray
 // does not go down) and its radiance in nits (sand lit by the water's light at that depth, as the drawn sand is)
+// How far (0 to 1) the level's floor is no floor for a ray: 0 while the eye is above it and the ground there lies no more than a metre lower, 1 when the eye has sunk 4 m
+// past it or the ground there lies 12 m lower.
+float w_no_floor(float z0, float there) { float h = water_y - water_floor_y; return max(smoothstep(-0.05, 4.0, z0 - h), smoothstep(1.0, 12.0, there - h)); }
 float w_floor_dist(vec3 d, float z0) {
 	float H = max(water_y - water_floor_y, z0 + 0.05);
 	return d.y < -1e-3 ? (H - z0) / (-d.y) : -1.0;

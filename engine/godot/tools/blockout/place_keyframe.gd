@@ -50,7 +50,7 @@ func _light(t: Dictionary) -> void:
 	if she != null: var q: Dictionary = S.girl.duplicate(); q.merge(t.get("girl", {}), true); _stand_girl(q)      # a try may turn or move her: {"girl": {"at", "up", "face"}}
 	var own: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://world_dress/light/%s.json" % m.g.kit_level.light)) if m.g.kit_level.has("light") else {}
 	var both := {}
-	for k: String in ["sun", "water"]: both[k] = own.get(k, {}).duplicate(); both[k].merge(t.get(k, {}), true)
+	for k: String in ["sun", "water"]: both[k] = own.get(k, {}).duplicate(); both[k].merge(m.g.kit_level.get(k, {}), true); both[k].merge(t.get(k, {}), true)      # the light's file, over it the level's own, over it the try's
 	both.rooms = own.get("rooms", []).duplicate(true); for q: Dictionary in both.rooms: q.water.merge(t.get("water", {}), true)      # what a try says counts in every room
 	WorldRoot.set_light(both, Transform3D(), m)
 	if t.has("hour"): g.clock.hours = float(t.hour) + (g.clock.hours - fposmod(g.clock.hours, 24.0)); g.world_root.hours = g.clock.hours

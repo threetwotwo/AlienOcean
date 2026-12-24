@@ -14,6 +14,17 @@ day the milestone was reached.
 - Tools: `first_cave.py`, `first_cave_light.py` (chimney, shark). Supersedes the grey cave room (room2_*) in the Canyons level.
 - Bark 15,417 instructions on the M1 (was 15,527). Not timed on the Mac.
 
+## The calm garden is a place to swim in (24 Dec, thread "Make the calm garden playable")
+- What you see: Gary's approved garden picture as a level (`sandboxes/calm_garden`, `run_calm_garden.command`). She swims in over bare sand, a snapper comes to look at her, a clownfish family guards its anemone, and a way out leads down to the Canyons, which open when she gets there.
+- The arrangement is the garden lead's scene, never set by hand: `tools/blockout/calm_garden_level.py` takes it over after each of the lead's rounds, with the picture's sand joined to the map's ground (`calm_garden_ground.py`). `adapters/godot/scene_place.gd` builds any picture's scene as a place: one batch of corals, solids, soft corals that give way. `adapters/godot/place_door.gd` opens the next place.
+- Pass numbers in PASS.md, measured by `tests/run_calm_garden.sh`: a slow and a rushed visitor swim through and out, 4,354 of 4,354 stones and corals are solid, the slow visit takes 3.8 minutes. Not measured on the Mac yet; the key picture shot in the level is not judged yet.
+- Root fixes found on the way, for every level:
+  - Water: whether a line of sight has a floor under it is a share, no longer yes or no. A mound of sand stood in a hard-edged box of darker water before.
+  - Currents take the level's own depth; at 9 m she was pushed about as in the lagoon's 2.4 m. "lee" = how much of the sea's motion a sheltered place feels.
+  - `ReefCell`: from level 2 on a coral throws the shadow of the level under its own, and a cell may set its levels for one lens and follow the camera's. Soft corals and anemones throw their middle level's shadow. The middle of the garden fell from 17 to 8 million triangles with twice the corals.
+- `tools/blockout/level_stills.gd` counts triangles by picture and shadow, and can leave nodes out.
+- Store: `assets/world/calm_garden_r1/calm_garden.tar`.
+
 ## The garden's bushes keep their branches from far away (24 Dec, reef thread)
 - What you see: from 12 m on, the teal and rose bushes are bushes with branches. They were smooth lumps: their skin had been cut down to 588 and 80 triangles, and that closes every gap.
 - Levels 3 and 4 of `kf_kit_bush_teal_w1..w8_v224` and `kf_kit_bush_rose_w1..w8_v220` are built again from the bush's own stems. Same file names, so no level or list changes; the start distances stay as they are.
