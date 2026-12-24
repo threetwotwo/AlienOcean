@@ -13,7 +13,7 @@ render_mode cull_disabled, depth_draw_opaque;
 //! fit: use_albedo_tex use_normal_tex use_mr_tex use_ao_tex swim_on countershade flank_silver alpha_mode membrane fin_fill fin_hue irid cl_sao cl_amb
 //! fit: silver fin_flesh fin_see px_aa mirror_aa px_small belly_lift belly_fin cs_back_dark far_only cs_flash mir_spread flank_mint glint_cap
 //! fit: tone_spread fin_flank fin_over mirror_neutral mirror_lobe mir_spread_open mirror_lobe_small env_n head_on eye_gaze eye_dome organ_glow
-//! fit: lid_eye cheek_swell hy_share fan_on fold_on who_on who_coat who_laid who_half who_blush relief_fill mucus cl_backlight cl_bands cl_flat cl_rim
+//! fit: lid_eye cheek_swell hy_share fan_on fold_on who_on who_coat who_laid who_half who_blush relief_fill mucus skin_deep under_shade cl_backlight cl_bands cl_flat cl_rim cl_sheen
 //! fit: cl_debug cl_veil_bounce cl_own_fill cl_env_tir
 uniform vec4 albedo : source_color = vec4(1.0);
 uniform sampler2D albedo_tex : source_color, filter_linear_mipmap, repeat_enable;
@@ -577,6 +577,16 @@ void vertex() {
 // that fills the pockets: its own smooth face mirrors the bright water overhead in broad, soft streaks and turns milky where it is seen edge on.
 uniform float relief_fill = 0.0;
 uniform float mucus = 0.0;
+uniform float skin_deep = 0.0;     // the coloured layers lie over pale flesh, so where the skin turns away from the eye the look goes through more of them: the colour deepens toward the outline (x (1 / n.v - 1))
+const float SKIN_DEEP_HUE = 0.25;      // how much of that is the pigment's own turn of hue (all of it: an orange clownfish went red, with a violet edge where the water lies on it)
+// under_shade: (nemo, 24 Dec) the light on the underside of a fish seen close. The fill's light from below is the open, sunlit sand's whole; a body has its own shade and its own
+//   round of water under it. With all of it the belly (the palest skin there is, 0.85 of the light) stood as bright as the sunlit flank, and a round fish read as a flat card ("cut
+//   out, because it is lit evenly", garden judges, three rounds). So a share of the sand's light stays, and the sea's own blue from the side fills in. Pale skin shows that whole;
+//   a pigment swallows the blue and would only turn muddy (an orange clownfish's chin went brown), so it takes UNDER_PIGMENT of it.
+uniform float under_shade = 0.0;
+const vec2 UNDER_LIGHT = vec2(0.6, 0.4);      // of the light from below | of the level water's
+const float UNDER_PIGMENT = 0.3;
+const vec2 UNDER_FACING = vec2(0.3, -0.6);    // from where to where the skin turns under (its normal's height)
 const float MUCUS_FACE = 0.8;      // how much of the scales' relief is left on the film's own face
 
 void fragment() {
@@ -671,7 +681,7 @@ void fragment() {
 			ALBEDO *= 1.0 - LID_SHADE * smoothstep(-0.35, 0.15, cl_gaze.z) * exp(-3.0 * max(under, 0.0) / LID_SHADE_TO); }
 		NORMAL = normalize(en + 0.5 * (dome_n.x * et + dome_n.y * eb));
 	}
-	vec3 film_n = NORMAL;
+	vec3 film_n = NORMAL, skin_n = NORMAL;
 	if (relief_fill > 0.0 && use_normal_tex > 0.5 && !dome) {
 		vec3 nt = texture(normal_tex, skin_uv).rgb * 2.0 - 1.0; nt.z = sqrt(max(1.0 - dot(nt.xy, nt.xy), 0.0));
 		NORMAL = normalize(mix(NORMAL, normalize(TANGENT * nt.x + BINORMAL * nt.y + NORMAL * nt.z), relief_fill * skin * normal_scale)); film_n = normalize(mix(film_n, NORMAL, MUCUS_FACE));
@@ -679,6 +689,10 @@ void fragment() {
 	float m = metallic; float r = roughness;
 	if (use_mr_tex > 0.5) { m *= texture(metallic_tex, uv, tex_bias + px_small_bias * cl_small).b; r *= texture(roughness_tex, uv, tex_bias + px_small_bias * cl_small).g; }
 	METALLIC = m;
+	if (skin_deep > 0.0 && !dome) {
+		vec3 thick = pow(ALBEDO, vec3(1.0 + skin_deep * skin * (1.0 - cl_small) * (1.0 / max(abs(dot(skin_n, VIEW)), 0.25) - 1.0))), lw = vec3(0.2126, 0.7152, 0.0722);
+		ALBEDO = mix(ALBEDO * dot(thick, lw) / max(dot(ALBEDO, lw), 1e-4), thick, SKIN_DEEP_HUE);
+	}
 	if (mucus > 0.0 && !dome) ALBEDO = pow(ALBEDO, vec3(1.0 + 0.16 * mucus * skin));      // wet skin is deeper in colour than dry (light bounces back into it from the film's face)
 	if (fin_flesh > 0.0) r = max(r, FLESH_ROUGH * skin);
 	ROUGHNESS = r;
@@ -766,7 +780,7 @@ void fragment() {
 		ALBEDO *= 1.0 - see;
 		EMISSION += see * mix(vec3(1.0), sqrt(col.rgb / max(max(col.r, max(col.g, col.b)), 1e-3)), fin_hue) * creature_water_env(cl_wpos, -normalize((INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz));
 	}
-	cl_n = NORMAL;
+	cl_n = cl_sheen > 0.0 ? skin_n : NORMAL;      // (the wet film's broad light lies on the smooth form)
 	if (cl_flat > 0.0) NORMAL = normalize(mix(NORMAL, normalize((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz), cl_flat));
 	cl_fill = creature_fill(cl_wpos, (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz) * cl_amb;
 	cl_dalb = ALBEDO;
@@ -824,6 +838,11 @@ void fragment() {
 		// the lagoon's reference: Godot's ambient (the tank's probe) sees ALBEDO 0 here, so fish in a dark tank read black (19 Dec)
 		vec3 bxf = w_box_radiance(cl_wpos, wn);
 		if (bxf.x >= 0.0) fl = bxf * cl_amb;
+		if (under_shade > 0.0 && cl_wpos.y < water_y && bxf.x < 0.0) {
+			vec3 level = normalize(vec3(-water_sun_w.z, 0.0, water_sun_w.x) + vec3(1e-3, 0.0, 0.0)), sea = wl_glow(level, wl_v(z)) / max(water_exposure, 1e-12) * creature_share(vec3(0.7, 0.0, 0.7), z);      // across the sun: one colour for the whole underside
+			float pale = min(cl_dalb.r, min(cl_dalb.g, cl_dalb.b)) / max(max(cl_dalb.r, max(cl_dalb.g, cl_dalb.b)), 1e-4);
+			fl = mix(fl, UNDER_LIGHT.x * fl + UNDER_LIGHT.y * cl_amb * sea, under_shade * mix(UNDER_PIGMENT, 1.0, pale) * skin * (1.0 - cl_small) * smoothstep(UNDER_FACING.x, UNDER_FACING.y, wn.y));
+		}
 		if (fin_fill > 0.0 && web > 0.0 && cl_small < 1.0) {      // the light on a fin's far side, by how thin it is here
 			float thin = cl_backlight * web * fin_fill * (1.0 - max(col.a, fin_see_alpha_min)) * (1.0 - cl_small); vec3 bxb = w_box_radiance(cl_wpos, -wn);
 			fl += thin * cl_amb * (bxb.x >= 0.0 ? bxb : cl_wpos.y < water_y ? creature_fill_veiled(z, 0.5 - 0.5 * wn.y) : water_amb_ref);
