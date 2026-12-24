@@ -26,6 +26,7 @@ var per_pixel := false:
 static func build_per_pixel() -> void:
 	var inc := load("res://look/caus_check.gdshaderinc") as ShaderInclude
 	if not "CAUS_PER_PIXEL" in inc.code: inc.code = "#define CAUS_PER_PIXEL\n"
+	SunScreenEffect.own()
 var from_sea := true:
 	set(v):
 		from_sea = v

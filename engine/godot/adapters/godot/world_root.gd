@@ -719,7 +719,7 @@ var god_fx: GodRaysEffect
 var sun_fx: SunScreenEffect
 var _water_b := Vector3.ZERO
 var _sea_bent := false      # what the shaders know as sea_view
-static var MIRROR_SUN := OS.get_environment("AO_MIRROR_SUN_ONCE") != "0"      # the water's mirror asks the pass too; 0 = its materials work the sun out (24 Dec, A/B)
+static var MIRROR_SUN := OS.get_environment("AO_MIRROR_SUN_ONCE") != "0"      # the water's mirror asks the pass too; 0 = it reads the net plainly, without movers' shade (A/B)
 func _enter_tree() -> void: RenderingServer.frame_pre_draw.connect(_sun_screen_step)      # after every _process: this frame's maps and the places they are read at belong together
 func _exit_tree() -> void: RenderingServer.frame_pre_draw.disconnect(_sun_screen_step)
 func _sun_screen_step() -> void:
@@ -728,13 +728,14 @@ func _sun_screen_step() -> void:
 	var on := SunScreenEffect.ON and c != null and c.projection == Camera3D.PROJECTION_PERSPECTIVE and water != null and caustics != null and not caustics.per_pixel \
 		and WaterVolume.ports.is_empty()      # (behind a tank's window things are drawn where the pane bends them, and the pass knows only the sea's bend)
 	sun_fx.active = on
+	if on and c.compositor != null and not sun_fx in c.compositor.compositor_effects: c.compositor.compositor_effects = [sun_fx] + c.compositor.compositor_effects      # (a tool's camera with passes of its own)
 	if on:
 		var rs := RenderingServer
 		sun_fx.water_y = water.level; sun_fx.bent = _sea_bent; sun_fx.sun_w = _sun_w; sun_fx.scatter = Vector4(_water_b.x, _water_b.y, _water_b.z, light_neutral_z); sun_fx.style = global_start.get("water_style", 0.0)
 		sun_fx.caus_k = caustics.k_now; sun_fx.caus_tex = rs.texture_get_rd_texture(caustics.map_vp.get_texture().get_rid()); sun_fx.time_s = fmod(Time.get_ticks_msec() / 1000.0, 3600.0)
 		sun_fx.sun_org = sun_map.org; sun_fx.sun_tex = rs.texture_get_rd_texture(sun_map.vp.get_texture().get_rid()) if sun_map.org.w > 0.0 else RID()
 		if mover_shade: sun_fx.shade_tex = mover_shade.rd_tex(); sun_fx.shade_vp = mover_shade.vp_now; sun_fx.shade_o = mover_shade.o_now; sun_fx.shade_t = mover_shade.t_now; sun_fx.shade_a = mover_shade.a_now
-	var s := sun_fx.size_now      # (read only while the pass draws: with a camera that has a compositor of its own it does not)
+	var s := sun_fx.size_now
 	var m := _surface.mirror.share_sun(sun_fx) if is_instance_valid(_surface) and _surface.mirror else Vector2i.ZERO; sun_fx.mirror_size = m; sun_fx.mirror_on = MIRROR_SUN
 	RenderingServer.global_shader_parameter_set(&"sun_screen_k", Vector4(s.x, s.y, 1.0 if on and s.x > 0 and Engine.get_frames_drawn() - sun_fx.drawn_at <= 1 else 0.0, m.x * 4096.0 + m.y if MIRROR_SUN else 0.0))
 
@@ -1258,6 +1259,8 @@ static func declare_globals() -> void:
 	for k in defs:
 		RenderingServer.global_shader_parameter_add(k, defs[k][0], defs[k][1]); global_start[k] = defs[k][1]
 	RenderingServer.global_shader_parameter_add("water_light_map", RenderingServer.GLOBAL_VAR_TYPE_SAMPLER2D, RID())
+	RenderingServer.global_shader_parameter_add("water_sway_map", RenderingServer.GLOBAL_VAR_TYPE_SAMPLER2D, RID()); RenderingServer.global_shader_parameter_add("water_sway_at", RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO)
+	WaterSwayTable.make()      # how far the current carries a plant, worked out once a frame for every metre round the eye
 	Engine.set_meta("water_globals", true); WaterLightTable.make()      # the water's light for every creature, worked out once a frame
 static var global_start := {}   # name -> the value the game starts with, for the lab tools (tools/water_levers.gd): the server can't be asked in a running game
 

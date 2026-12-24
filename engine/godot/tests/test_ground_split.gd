@@ -4,7 +4,8 @@
 ##   GS3 from three places the picture with the split is the picture without it, dot for dot (1 of 255 where the rounding differs)
 ##   GS4 what is set on the material later reaches its smaller programs
 ##   GS5 the ground's pictures lie block compressed on the graphics card, but for the two that would lose too much (WorldTextures.KEEP)
-##   godot --path . --rendering-driver vulkan --fixed-fps 15 --script res://tests/test_ground_split.gd [-- --fault]     --fault takes every piece for a far one: GS3 must fail
+##   GS6 a piece of plain sand with one steep mound is parted: at every level of detail the two parts hold its very triangles, and only those at the mound are drawn whole
+##   godot --path . --rendering-driver vulkan --fixed-fps 15 --script res://tests/test_ground_split.gd [-- --fault]     --fault takes every piece for a far one: GS3 must fail; --fault mound draws the mound's part as plain sand too: GS3 must fail
 extends SceneTree
 
 var n := 0; var bad := 0; var wr: WorldRoot; var cam: Camera3D; var gs: GroundSplit; var mat: ShaderMaterial; var eyes := []; var at := 0; var whole: Image; var y := 0.0; var worst := 0.0; var off := 0.0; var lit := 0.0; var dark := 1.0
@@ -12,12 +13,17 @@ var n := 0; var bad := 0; var wr: WorldRoot; var cam: Camera3D; var gs: GroundSp
 func _ok(id: String, ok: bool, what: String) -> void:
 	print("PASS " if ok else "FAIL ", id, " ", what); if not ok: bad += 1
 
-func _piece(lagoon: Node3D, at_: Vector3, m: ShaderMaterial, bump := 0.0, steep := false) -> MeshInstance3D:
+func _piece(lagoon: Node3D, at_: Vector3, m: ShaderMaterial, bump := 0.0, steep := false, mound := 0.0) -> MeshInstance3D:
 	var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES); var k := 48; var w := 4.0
-	var h := func(i: int, j: int) -> float: return bump * sin(i * 0.9) * cos(j * 0.4) + (i * w / k * 1.2 if steep else 0.0)
+	var h := func(i: int, j: int) -> float: return bump * sin(i * 0.9) * cos(j * 0.4) + (i * w / k * 1.2 if steep else 0.0) + mound * exp(-(pow(i - 30.0, 2.0) + pow(j - 34.0, 2.0)) / 6.0)
 	for j in k + 1: for i in k + 1: st.set_uv(Vector2(1, 1)); st.set_color(Color(0.5, 0.45, 0.4, 0.8)); st.add_vertex(Vector3(i * w / k - w / 2, h.call(i, j), j * w / k - w / 2))
 	for j in k: for i in k: for q in [0, 1, k + 1, 1, k + 2, k + 1]: st.add_index(j * (k + 1) + i + q)
-	st.generate_normals(); var mi := MeshInstance3D.new(); mi.mesh = st.commit(); mi.set_surface_override_material(0, m); lagoon.add_child(mi); mi.global_position = at_; return mi
+	st.generate_normals(); var mi := MeshInstance3D.new(); var im := ImporterMesh.new(); im.add_surface(Mesh.PRIMITIVE_TRIANGLES, st.commit_to_arrays()); im.generate_lods(25.0, 60.0, []); mi.mesh = im.get_mesh(); mi.set_surface_override_material(0, m); lagoon.add_child(mi); mi.global_position = at_; return mi
+
+func _tris(d: PackedByteArray) -> Array:
+	var o := []
+	for i in range(0, d.size(), 6): o.append("%d %d %d" % [d.decode_u16(i), d.decode_u16(i + 2), d.decode_u16(i + 4)])
+	return o
 
 func _initialize() -> void:
 	root.size = Vector2i(960, 540); wr = WorldRoot.new(); root.add_child(wr); wr.hours = 12.0; wr.tide_on = false; cam = Camera3D.new(); root.add_child(cam); cam.fov = 60.0; wr.attach_camera(cam); cam.current = true; y = wr.water.level - 2.4
@@ -36,19 +42,30 @@ func _go() -> void:
 	var plain := WorldTextures.SLOTS.keys().filter(func(k): var t = ground.get_shader_parameter(k); return t != null and t.get_format() in [Image.FORMAT_RGB8, Image.FORMAT_RGBA8])
 	_ok("GS5", plain == WorldTextures.KEEP or OS.get_environment("AO_TEX_RAW") == "1", "the ground's pictures lie packed on the card, but for %s" % [plain])
 	var lagoon := Node3D.new(); root.add_child(lagoon)
-	for j in 6: for i in 3: _piece(lagoon, Vector3(4.0 * i - 4.0, y, 2.0 - 4.0 * j), mat, 0.0 if (i + j) % 2 else 0.012)
+	var hill: MeshInstance3D
+	for j in 6: for i in 3:
+		var pc := _piece(lagoon, Vector3(4.0 * i - 4.0, y, 2.0 - 4.0 * j), mat, 0.0 if (i + j) % 2 else 0.012, false, 0.3 if i == 1 and j == 1 else 0.0)
+		if i == 1 and j == 1: hill = pc
+	var was: Dictionary = hill.mesh.get("_surfaces")[0]
 	_piece(lagoon, Vector3(-8, y, -6), mat, 0.0, true); _piece(lagoon, Vector3(8, y, -6), rock)
 	var b := SandBake.new(); await b.bake(root, Rect2(-16, -12, 32, 40))
 	for m in SandBake.grounds(lagoon, ground.shader): b.apply(m)
 	gs = GroundSplit.new(); gs.process_mode = Node.PROCESS_MODE_DISABLED; root.add_child(gs); gs.take(lagoon, ground.shader, b.box)
 	_ok("GS1", gs.pieces.size() == 18, "%d of 20 pieces are plain sand (18 are; one is steep, one half rock)" % gs.pieces.size())
+	var now: Array = hill.mesh.get("_surfaces"); var same := now.size() == 2 and gs.parted == 1; var said := []
+	if same:
+		for l in [-1] + range(1, was.lods.size(), 2):
+			var pick := func(d: Dictionary) -> PackedByteArray: return d.index_data if l < 0 else d.lods[l]
+			var ta := _tris(pick.call(was)); var tb := _tris(pick.call(now[0])) + _tris(pick.call(now[1])); ta.sort(); tb.sort(); tb = tb.filter(func(t): return t != "0 0 0"); same = same and ta == tb; said.append([ta.size(), _tris(pick.call(now[1])).size()])
+	_ok("GS6", same and said.size() > 2 and said[0][1] < 0.1 * said[0][0], "the mound's piece at each level: [its triangles, of them drawn whole] %s" % [said])
 	var kinds := []
 	for i in 6: await process_frame
 	Engine.time_scale = 0.0; wr.cortao_fx.enabled = false      # the water's light stands still, so two pictures can be laid on each other
 	for e in [[Vector3(0, 0.35, 2.0), Vector3(0.2, -0.75, -1)], [Vector3(-1, 1.3, 1.0), Vector3(0.1, -0.3, -1)], [Vector3(1, 0.6, -5), Vector3(-0.2, -0.5, -1)]]:
 		cam.look_at_from_position(Vector3(0, y, 0) + e[0], Vector3(0, y, 0) + e[0] + e[1])
-		GroundSplit.ON = false; gs.pick(); whole = await _shot(); GroundSplit.ON = true; gs.pick()
-		if "--fault" in OS.get_cmdline_user_args(): for p in gs.pieces: p[0].set_surface_override_material(p[1], gs.kind_of(p[3], "far"))
+		hill.set_surface_override_material(1, mat); GroundSplit.ON = false; gs.pick(); whole = await _shot(); GroundSplit.ON = true; gs.pick()
+		if "mound" in OS.get_cmdline_user_args(): hill.set_surface_override_material(1, gs.kind_of(mat, "near"))
+		if "--fault" in OS.get_cmdline_user_args() and not "mound" in OS.get_cmdline_user_args(): for p in gs.pieces: p[0].set_surface_override_material(p[1], gs.kind_of(p[3], "far"))
 		kinds.append(gs.stats()); var im := await _shot(); var o := 0
 		for yy in range(0, im.get_height(), 2): for x in range(0, im.get_width(), 2):
 			var p := im.get_pixel(x, yy); var q := whole.get_pixel(x, yy); var d := maxf(absf(p.r - q.r), maxf(absf(p.g - q.g), absf(p.b - q.b))) * 255.0; worst = maxf(worst, d); o += int(d > 1.5)

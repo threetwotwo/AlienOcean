@@ -119,8 +119,10 @@ bool port_apparent(vec3 p, vec3 e, out vec3 ap) {
 // windowed tank, and all of them with AO_PORT_GEOM=0 or the eye in the tunnel, vanished). wp must be the FINAL world vertex.
 // In the shadow pass the plain transform is right for spot, directional and cube omni shadows (Godot 4 applies normal bias at
 // lookup); an omni light in DUAL PARABOLOID shadow mode would get wrong casters (none in the project: omni default is cube).
-// Not for the sea mirror's camera (layer 20, adapters/godot/sea_mirror.gd): it stands over the level but looks along rays that never leave the water.
-#define PORT_VIEW(wp) { vec3 _pv_ap = (wp); if (!IN_SHADOW_PASS && PROJECTION_MATRIX[3][3] < 0.5 && (CAMERA_VISIBLE_LAYERS & (1u << 19u)) == 0u && !port_apparent((wp), CAMERA_POSITION_WORLD, _pv_ap)) _pv_ap = sea_seen((wp), CAMERA_POSITION_WORLD); POSITION = PROJECTION_MATRIX * (VIEW_MATRIX * vec4(_pv_ap, 1.0)); }
+// The sea mirror's camera (layer 20, adapters/godot/sea_mirror.gd) stands over the level but looks along rays that never leave the water: nothing bends for it, and what
+// rises out of the water, between that eye and the level, is laid flat on the level: the water it stands in never shows that spot. Since 24 Dec 2026 (60 fps thread); before,
+// every pixel of every material asked for its height and was thrown away above the level (`discard`), which keeps a tile GPU from skipping hidden pixels: 1 to 2 ms on the M1 Pro.
+#define PORT_VIEW(wp) { vec3 _pv_ap = (wp); if ((CAMERA_VISIBLE_LAYERS & (1u << 19u)) != 0u) { if (water_mirror_on > 0.5) _pv_ap.y = min(_pv_ap.y, water_y + 0.02); } else if (!IN_SHADOW_PASS && PROJECTION_MATRIX[3][3] < 0.5 && !port_apparent((wp), CAMERA_POSITION_WORLD, _pv_ap)) _pv_ap = sea_seen((wp), CAMERA_POSITION_WORLD); POSITION = PROJECTION_MATRIX * (VIEW_MATRIX * vec4(_pv_ap, 1.0)); }
 #else   // no tanks: the open sea alone
-#define PORT_VIEW(wp) { vec3 _pv_ap = (wp); if (!IN_SHADOW_PASS && PROJECTION_MATRIX[3][3] < 0.5 && (CAMERA_VISIBLE_LAYERS & (1u << 19u)) == 0u) _pv_ap = sea_seen((wp), CAMERA_POSITION_WORLD); POSITION = PROJECTION_MATRIX * (VIEW_MATRIX * vec4(_pv_ap, 1.0)); }
+#define PORT_VIEW(wp) { vec3 _pv_ap = (wp); if ((CAMERA_VISIBLE_LAYERS & (1u << 19u)) != 0u) { if (water_mirror_on > 0.5) _pv_ap.y = min(_pv_ap.y, water_y + 0.02); } else if (!IN_SHADOW_PASS && PROJECTION_MATRIX[3][3] < 0.5) _pv_ap = sea_seen((wp), CAMERA_POSITION_WORLD); POSITION = PROJECTION_MATRIX * (VIEW_MATRIX * vec4(_pv_ap, 1.0)); }
 #endif

@@ -142,7 +142,7 @@ func setup(manifest_path: String, pieces: String) -> void:
 			yaw = atan2(-s.z, s.x) - atan2(-k.z, k.x)
 	anchor_xform = Transform3D(Basis(Vector3.UP, yaw), Vector3(float(a.get("x", 0.0)), float(a.get("y", 0.0)), float(a.get("z", 0.0))))
 	seat_span = Vector2(float(manifest.get("seat_from", 20.0)), float(manifest.get("seat_to", 20.0)))   # m over / under the anchor the seat rays run (a place in a room or tank: under its ceiling)
-	_seabed = ShaderMaterial.new(); _seabed.shader = load(SEABED); _seabed.set_shader_parameter("skirt_k", skirt_k); _style_light(_seabed)
+	_seabed = ShaderMaterial.new(); _seabed.shader = load(SEABED); _seabed.set_shader_parameter("skirt_k", skirt_k); _style_light(_seabed); ProgramFit.fit(_seabed)
 	# ON by default since 11 Dec (lagoon surfaces thread): the baked maps (assets.lock.json -> res://assets/world/lagoon_baked) when they are
 	# fetched; AO_SURF_BAKE=0 = off (vertex paint only), AO_SURF_BAKE=<dir> = another bake.
 	var b := OS.get_environment("AO_SURF_BAKE")
@@ -238,9 +238,9 @@ func _material_for(kind: String, p := "") -> Material:
 	if bm != null: return bm
 	if kind == "skirt":
 		if ground_material: return ground_material
-		var m := _seabed.duplicate(); m.set_shader_parameter("sand_lock", 1.0); m.set_shader_parameter("skirt_k", 0.0); return m
+		var m := _seabed.duplicate(); ProgramFit.set_value(m, "sand_lock", 1.0); ProgramFit.set_value(m, "skirt_k", 0.0); return m
 	if p.begins_with("kf_fan"):   # sea fans: membrane vertices (COLOR.a 0.5, kf_paint from colony.js v79 sheet) get back-light transmission
-		if _sheet_mat == null: _sheet_mat = _seabed.duplicate(); _sheet_mat.set_shader_parameter("sheet_k", 1.0); WaterSway.join(_sheet_mat, FAN_TAU)
+		if _sheet_mat == null: _sheet_mat = _seabed.duplicate(); ProgramFit.set_value(_sheet_mat, "sheet_k", 1.0); WaterSway.join(_sheet_mat, FAN_TAU)
 		return _sheet_mat
 	return _seabed
 
@@ -600,6 +600,6 @@ func _bake_join(space: PhysicsDirectSpaceState3D, cell := 0.05) -> Dictionary:
 					if m is ShaderMaterial:
 						var m2: ShaderMaterial = m.duplicate()
 						m2.set_shader_parameter("ground_h", tex); m2.set_shader_parameter("ground_rect", Vector4(bb.position.x - 0.5 * cell, bb.position.z - 0.5 * cell, nx * cell, nz * cell))
-						m2.set_shader_parameter("join_k", 1.0); mi.set_surface_override_material(si, m2)
+						ProgramFit.set_value(m2, "join_k", 1.0); mi.set_surface_override_material(si, m2)
 		out.rocks += 1
 	return out
