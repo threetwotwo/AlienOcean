@@ -14,17 +14,19 @@ render_mode cull_disabled, depth_draw_opaque;
 //! fit: silver fin_flesh fin_see px_aa mirror_aa px_small belly_lift belly_fin cs_back_dark far_only cs_flash mir_spread flank_mint glint_cap
 //! fit: tone_spread fin_flank fin_over mirror_neutral mirror_lobe mir_spread_open mirror_lobe_small env_n head_on eye_gaze eye_dome organ_glow
 //! fit: lid_eye cheek_swell hy_share fan_on fold_on who_on who_coat who_laid who_half who_blush relief_fill mucus skin_deep under_shade cl_backlight cl_bands cl_flat cl_rim cl_sheen
-//! fit: cl_debug cl_veil_bounce cl_own_fill cl_env_tir
+//! fit: fin_shows under_seen cl_debug cl_veil_bounce cl_own_fill cl_env_tir
 uniform vec4 albedo : source_color = vec4(1.0);
-uniform sampler2D albedo_tex : source_color, filter_linear_mipmap, repeat_enable;
+// (never repeated: a fin's foot lies at the lower edge of its map, and seen at a slant its pixels took in the map's other edge, the coloured tips of other fins: two blue slivers along the
+// foot of a moon wrasse's green back fin, 24 Dec)
+uniform sampler2D albedo_tex : source_color, filter_linear_mipmap, repeat_disable;
 uniform float use_albedo_tex = 0.0;
-uniform sampler2D normal_tex : hint_normal, filter_linear_mipmap, repeat_enable;
+uniform sampler2D normal_tex : hint_normal, filter_linear_mipmap, repeat_disable;
 uniform float use_normal_tex = 0.0;
 uniform float normal_scale = 1.0;
 uniform float metallic = 0.0;
 uniform float roughness = 0.6;
-uniform sampler2D metallic_tex : hint_default_white, filter_linear_mipmap;
-uniform sampler2D roughness_tex : hint_default_white, filter_linear_mipmap;
+uniform sampler2D metallic_tex : hint_default_white, filter_linear_mipmap, repeat_disable;
+uniform sampler2D roughness_tex : hint_default_white, filter_linear_mipmap, repeat_disable;
 uniform float use_mr_tex = 0.0;
 uniform float swim_on = 1.0;
 // Countershading (28 Nov, Gary: school fish "take on the look of the water ... almost invisible/camouflaged"). The maker's
@@ -53,7 +55,7 @@ uniform float specular_amt = 0.5;
 // now sends fin blend as a cut-out (mode 1 at BLEND_CUT); other blend (cornea) stays hashed. 0 = opaque (body, older exports).
 uniform int alpha_mode = 0;          // 0 opaque, 1 mask, 2 blend (hashed)
 uniform float alpha_cut = 0.5;
-uniform sampler2D ao_tex : hint_default_white, filter_linear_mipmap;
+uniform sampler2D ao_tex : hint_default_white, filter_linear_mipmap, repeat_disable;
 // Style candidates (AO_STYLE nemo/abzu, fish/creature_school_mesh.gd): the fin membrane's see-through share (1 - its atlas alpha)
 // adds to the light through it (look/creature_light.gdshaderinc cl_backlight). 0 = today's.
 uniform float membrane = 0.0;
@@ -251,10 +253,21 @@ uniform float mirror_lobe = 0.0;
 uniform float mir_spread_open = 0.0;
 uniform float mirror_lobe_px = 1.0;
 uniform float mirror_lobe_small = 0.0;
-varying vec3 cl_pack;                    // (three in one: a shader has 32 slots in all and this one fills them)
+// fin_shows (24 Dec, garden judges three rounds running: the snapper's side fin "a pale, opaque card"): the web of a side fin is a clear skin, and what shows through it is the
+// flank it lies over, stripes and all. The body's coat lies in its map as seen from the side (creature_school_mesh.gd flank_uniforms measures how), so the eye's line through the
+// fin is carried on to the flank and the coat is read there. Where the line misses the fish (a fin spread out, a fish from ahead) the web shows water, as before.
+uniform float fin_shows = 0.0;           // x the web's thinness (1 - its alpha): how much of the flank shows
+uniform sampler2D under_tex : source_color, filter_linear_mipmap, repeat_disable;
+uniform vec4 under_map = vec4(0.0);      // map u = x * X + y, v = z * Y + w on the side at z < 0, half a map further on the other
+uniform vec3 under_at = vec3(0.0);       // the flank's own plane there (|z|), and from where to where along the fish its outline is given
+uniform vec2 under_rim[9];               // that outline: its lower and upper edge (body lengths)
+uniform float under_seen = 0.0;          // 1 = a posed fish in a still: UV2 is the place on the body's map behind each of the fin's points as this one camera sees it (creature_school_mesh.gd flank_seen), x < 0 = none
+const float UNDER_SHADE = 0.8;           // DEFAULT: the light passes the web twice
+varying vec4 cl_pack;                    // (several in one: a shader has 32 slots in all and this one fills them)
 #define cl_tone cl_pack.x
-#define cl_finfl cl_pack.y
 #define cl_over cl_pack.z
+#define cl_under cl_pack.yw
+#define cl_finfl (fin_flank * cl_over)
 uniform float use_ao_tex = 0.0;
 #define cs_back cl_pl3.w       // (a free number of the creature's light, slots)
 uniform float env_s[16];
@@ -542,7 +555,15 @@ void vertex() {
 	cl_flank = smoothstep(flank_lo.x, flank_lo.y, normalize(NORMAL).y) * (1.0 - smoothstep(flank_hi.x, flank_hi.y, normalize(NORMAL).y));
 	float sc_hash = fract(sin(length(MODEL_MATRIX[0].xyz) * 9173.31) * 43758.5453);
 	cl_tone = 1.0 + tone_spread * (2.0 * sc_hash - 1.0);
-	cl_over = smoothstep(fin_flank_y.x, fin_flank_y.y, VERTEX.y) * smoothstep(fin_flank_x.x, fin_flank_x.y, VERTEX.x); cl_finfl = fin_flank * cl_over;
+	cl_over = smoothstep(fin_flank_y.x, fin_flank_y.y, VERTEX.y) * smoothstep(fin_flank_x.x, fin_flank_x.y, VERTEX.x);
+	if (fin_shows > 0.0 && under_seen > 0.5) { cl_over = step(0.0, UV2.x); cl_under = UV2; }
+	else if (fin_shows > 0.0) {
+		float on = rest.z > 0.0 ? 1.0 : -1.0; vec3 d = VERTEX - (CAMERA_POSITION_WORLD - MODEL_MATRIX[3].xyz) * mat3(MODEL_MATRIX) / dot(MODEL_MATRIX[0].xyz, MODEL_MATRIX[0].xyz);
+		float face = -on * d.z / length(d); vec2 q = VERTEX.xy + d.xy * clamp((VERTEX.z * on - under_at.x) / max(-on * d.z, 0.15 * length(d)), 0.0, 1.0);
+		float k = clamp((q.x - under_at.y) / (under_at.z - under_at.y), 0.0, 1.0) * 8.0; vec2 rim = mix(under_rim[int(min(k, 7.0))], under_rim[int(min(k, 7.0)) + 1], k - floor(min(k, 7.0)));
+		if (CUSTOM2.r + CUSTOM2.g > 0.0) cl_over = smoothstep(0.1, 0.4, face) * smoothstep(-0.004, 0.02, min(q.y - rim.x, rim.y - q.y));      // (a pectoral, over its whole length: the window above ends half way along a long one)
+		cl_under = CUSTOM2.b + CUSTOM2.a > 0.0 ? vec2(-1.0) : q * under_map.xz + under_map.yw + vec2(0.0, on > 0.0 ? 0.5 : 0.0);      // (a pelvic hangs under the belly: nothing of the flank behind it)
+	}
 	cl_belly = belly_fin > 0.0 ? smoothstep(belly_y.x, belly_y.y, VERTEX.y) : smoothstep(belly_ny.x, belly_ny.y, normalize(NORMAL).y);
 	float ph = INSTANCE_CUSTOM.r;
 	float U = INSTANCE_CUSTOM.g;
@@ -775,6 +796,10 @@ void fragment() {
 		}
 		EMISSION = sv * f * env;
 	}
+	if (fin_shows > 0.0) {
+		vec3 own_hue = sqrt(ALBEDO / max(max(ALBEDO.r, max(ALBEDO.g, ALBEDO.b)), 1e-3));
+		ALBEDO = mix(ALBEDO, texture(under_tex, cl_under).rgb * own_hue * UNDER_SHADE, clamp(fin_shows * web * (1.0 - max(col.a, fin_see_alpha_min)), 0.0, 0.9) * cl_over * (1.0 - cl_small) * step(0.0, cl_under.x));
+	}
 	if (fin_see > 0.0) {
 		// px_small_see: a small fish's membrane shows more of the water behind (a thin film under a pixel is mostly what is behind it)
 		float see = clamp(fin_see * (1.0 + px_small_see * cl_small) * (1.0 - max(col.a, fin_see_alpha_min)), 0.0, 0.9) * (1.0 - fin_over * cl_over * (1.0 - cl_small));
@@ -846,7 +871,8 @@ void fragment() {
 			fl = mix(fl, UNDER_LIGHT.x * fl + UNDER_LIGHT.y * cl_amb * sea, under_shade * mix(UNDER_PIGMENT, 1.0, pale) * skin * (1.0 - cl_small) * smoothstep(UNDER_FACING.x, UNDER_FACING.y, wn.y));
 		}
 		if (fin_fill > 0.0 && web > 0.0 && cl_small < 1.0) {      // the light on a fin's far side, by how thin it is here
-			float thin = cl_backlight * web * fin_fill * (1.0 - max(col.a, fin_see_alpha_min)) * (1.0 - cl_small); vec3 bxb = w_box_radiance(cl_wpos, -wn);
+			float thin = cl_backlight * web * fin_fill * (1.0 - max(col.a, fin_see_alpha_min)) * (1.0 - cl_small) * (fin_shows > 0.0 && cl_under.x > 0.0 ? 1.0 - cl_over : 1.0);      // (a flank lies behind the fin there, not lit water)
+			vec3 bxb = w_box_radiance(cl_wpos, -wn);
 			fl += thin * cl_amb * (bxb.x >= 0.0 ? bxb : cl_wpos.y < water_y ? creature_fill_veiled(z, 0.5 - 0.5 * wn.y) : water_amb_ref);
 		}
 		EMISSION += cl_dalb * fl * AO;
