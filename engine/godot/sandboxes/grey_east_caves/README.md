@@ -7,4 +7,4 @@ Busy rooms and empty ones take turns: Sleeping Chamber, Lower Loop and the climb
 Play: `run_grey_east_caves.command` (Mac) or `grey_east_caves.tscn`. Test: `tests/run_grey_east_caves.sh` (PASS.md).
 Tested: what stands in each room, its light, the round. Not tested: the rock, locked on 12 November and only thinned. Animals are stand-ins.
 Composition only: written by `tools/blockout/east_caves_level.py` from the map's ground and the locked rock (plans/open_world_map/cave_grey); edit
-that, not the files. Beams: `adapters/godot/opening_shafts.gd` (the lagoon's own light shafts, hung through a cave's openings: "shafts" in the record).
+that, not the files. Beams come by themselves: the sun through the real openings (`adapters/godot/rock_shade.gd`).

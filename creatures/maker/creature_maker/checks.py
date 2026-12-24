@@ -3378,7 +3378,8 @@ def rig_check(C, V, rec, record_path, planted=False):
     """RG1-RG3 from the cage: the rig's bones and weights (rig.py) through the swim clip (swim_clip.py). planted: also the faults."""
     import shutil
     from . import rig, swim_clip
-    raw = json.load(open(record_path))
+    from .shape import load
+    raw = load(record_path)
     if shutil.which('node') is None or not raw.get('body', {}).get('motion'):
         return dict(RG_note='not measured: ' + ('node is not installed' if shutil.which('node') is None else 'the record has no gait (body.motion)'))
     def run(c=C, fin_fault=None, clip_fault=None):
@@ -3689,7 +3690,8 @@ def check(out, record_path, with_planted=False, sweep=True):
     R['P9_form_cage_s'] = round(C['stats']['build_s'] - C['stats']['bake_s'], 1); R['P9_pass'] = R['P9_form_cage_s'] < 60
     from .silhouette import silhouette_check
     R.update(silhouette_check(C, Z['V'], rec, record_path))      # SIL1: silhouette before detail
-    RAW = json.load(open(record_path)); R.update(coat_checks(out, rec, RAW))      # CT1-CT3: the coat (Paint, 4 Dec)
+    from .shape import load
+    RAW = load(record_path); R.update(coat_checks(out, rec, RAW))      # CT1-CT3: the coat (Paint, 4 Dec)
     R.update(coat_skin_checks(out, rec, RAW))      # CC1-CC6: fin colour seen, dark marks, seated marks, back, gill seam, relief (round 6)
     R.update(coat_draw_check(out, rec, RAW))      # CT6: the coat's draw is local (a head round leaves the flank's coat)
     if with_planted:

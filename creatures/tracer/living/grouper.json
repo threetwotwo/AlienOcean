@@ -1,0 +1,13 @@
+{
+ "species": "grouper",
+ "latin": "Cephalopholis argus",
+ "use": "measured only: no picture of these goes into the game, the repo or a page",
+ "photos": [
+  {"id": "iNaturalist 393429154", "license": "cc-by-nc", "view": "side"},
+  {"id": "iNaturalist 145413628", "license": "cc-by-nc", "view": "side"},
+  {"id": "iNaturalist 393799621", "license": "cc-by-nc", "view": "side"},
+  {"id": "iNaturalist 4449636", "license": "cc-by-nc", "view": "side"}
+ ],
+ "eye": {"x": 0.125, "y": 0.053, "R": 0.0175},
+ "fins": {}
+}

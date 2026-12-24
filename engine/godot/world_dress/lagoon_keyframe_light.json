@@ -13,22 +13,6 @@
 			0.966
 		]
 	},
-	"shafts": [
-		{
-			"what": "the gate of the arch (SB_Bommie_0_v18c), as the gate camera frames it",
-			"at": [
-				1.1,
-				9.6
-			],
-			"r": 0.8,
-			"n": 5,
-			"w": [
-				0.35,
-				0.8
-			],
-			"depth": 2.4
-		}
-	],
 	"pools": [
 		{
 			"what": "key view: the lit pool before the focal bommie, 4 m wide",

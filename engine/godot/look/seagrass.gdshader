@@ -147,7 +147,6 @@ void vertex() {
 }
 
 void fragment() {
-	MIRROR_CLIP(wpos)   // the planar mirror's cameras: nothing above the still level
 	vec3 c = mix(col_root, col_mid, smoothstep(0.0, 0.45, h01));
 	c = mix(c, mix(col_tip, col_old, step(0.72, age)), smoothstep(0.55, 1.0, h01));
 	c *= 1.0 + blade_var * (hue - 0.5);

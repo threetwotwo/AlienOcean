@@ -20,14 +20,14 @@ from .fins import build_fins, ray_json, RAYFIT
 from .checks import LOD0_TRIS, EYE_TRIS_MAX
 from . import rig as RIG
 from .eye_look import maps as eye_maps
-from . import ao_style
+from . import ao_style, shape
 from .cage import teeth as TEETH
 
 
 def build(record_path, out, res=2048, dense_form=True, debug=False, log=print, style=None, ao=None):
     T0 = time.time(); os.makedirs(out, exist_ok=True)
     LK = ao_style.profile(ao)           # AO_STYLE candidate coat (ao_style.py: env AO_STYLE or ao); None = today's build, unchanged
-    rec = adapt(record_path, ao_style.record_style(LK, style) if LK else style)   # a style's form knobs (nemo: eye) ride record.stylize
+    rec = adapt(record_path, ao_style.record_style(LK, style, shape.of(record_path)) if LK else style)   # a style's form knobs (nemo: eye) ride record.stylize
     if LK: ao_style.apply_record(rec, LK); rec['_look'] = LK
     form = Form(rec)
     chart = Chart(form)
