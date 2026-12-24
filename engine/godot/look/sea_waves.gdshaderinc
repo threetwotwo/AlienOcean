@@ -25,12 +25,17 @@ global uniform vec4 sea_mom_x;
 global uniform vec4 sea_mom_y;
 global uniform vec4 sea_mom_r;
 global uniform float sea_on;
-// 0.2.0 profiling switches (sea speed thread; FftSea sets it from AO_SEA_PROF, 0 in play): bits strip the sea's work to
+// 0.2.0 profiling switches (sea speed thread; WaterChecks writes them in, AO_SEA_PROF, 0 in play): bits strip the sea's work to
 // find where its cost goes on a GPU without timers. 1 = flat colour (no shading at all: what is left is the mesh, its
 // passes and blending), 2 = no wave displacement in the vertex shader, 4 = no per-pixel slope, 8 = no march / landing
 // (sea_top) and no window march (sea_under), 16 = no foam. Sea_top only (6 Dec): 64 no sparkle, 128 no static floor,
-// 256 no sky dome in the mirror, 512 no crest glow, 1024 no water body light (lit faces), 2048 no floor search.
-global uniform int sea_prof;
+// 256 no sky dome in the mirror, 512 no crest glow, 1024 no water body light (lit faces), 2048 no floor search. From below:
+// 2048 no shafts, 16384 the shafts summed for each pixel here and not read from the half size picture.
+#include "res://look/water_checks.gdshaderinc"
+#ifndef SEA_PROF
+#define SEA_PROF 0
+#endif
+const int sea_prof = SEA_PROF;      // a number, so that what is left out is not in the program
 const float SEA_D0 = 0.0625;        // v98 GEO: finest ring spacing m
 const float SEA_SNAP = 0.25;        // camera snap m
 const float SEA_CURVE_M = 2.0e5;    // v6: the open water's planet radius

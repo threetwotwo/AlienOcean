@@ -24,6 +24,9 @@ uniform float twist = 0.45;           // rad: how far a leaf turns about itself,
 float ribbon_h(mat4 mm, vec2 uv, vec2 uv2) { return uv.y - uv2.y * min(mm[0].x / mm[1].y, 0.12); }
 float rank_of(float phase) { return fract(phase * (61.8034 / 6.28318530718)); }   // GrassField.rank (same sum)
 
+// the water's push on this leaf: how far a quick and a slow part of it have been carried (m). ago: sway_ago(TIME). (look/leaf_chain.glsl has its own, which adds the waves up)
+void sway2(vec2 at, float ago, float t0, float t1, out vec2 d0, out vec2 d1) { d0 = water_sway_ago(at, t0, ago); d1 = water_sway_ago(at, t1, ago); }
+
 // <the leaf's own curve: look/leaf_chain.glsl is given these lines as they stand, so what is bent is what is drawn>
 const float foot_share = 0.14;        // the share of its lean a leaf already has where it leaves the sand
 const float stiff_lo = 0.6;           // s: the foot's answer to the water
@@ -33,16 +36,6 @@ vec2 soft_cap(vec2 b, float a, float c) { float m = length(b); return m > a ? b 
 // how far the water turns a leaf (rad per m the water moved): a short leaf is stiff for its length and hardly turns, a long one is held only by
 // how much it wants to float, and turns the same however long it is.
 float give(float L) { return 2.4 * L * L / (L * L + 0.2); }
-// the water's push on this leaf: how far a quick and a slow part of it have been carried (m)
-void sway2(vec2 at, float ago, float t0, float t1, out vec2 d0, out vec2 d1) {   // ago: sway_ago(TIME)
-	d0 = sway_mean * t0; d1 = sway_mean * t1;
-	float a0 = 1.0 / (t0 * t0), a1 = 1.0 / (t1 * t1);
-	for (int i = 0; i < SWAY_WAVES; i++) {
-		float w = sway_k[i].z, th = dot(sway_k[i].xy, at) + sway_k[i].w - w * ago, c = cos(th), s = sin(th), w2 = w * w;
-		d0 += sway_u[i].xy * ((c / t0 - w * s) / (a0 + w2));
-		d1 += sway_u[i].xy * ((c / t1 - w * s) / (a1 + w2));
-	}
-}
 struct Pose { vec2 foot; vec2 tip; vec2 d0; vec2 d1; vec2 wall; float L; };
 Pose pose_of(vec2 at, vec4 leans, float ph, vec2 wall, float L, float ago) {
 	vec2 d0 = vec2(0.0), d1 = vec2(0.0); float stiff = 0.75 + 0.5 * hash11(ph * 2.71);
@@ -84,10 +77,12 @@ Leaf ribbon_leaf(mat4 mm, vec4 leans, float ph, float h, float u, float profile,
 	float k = thin_pow > 0.0 && !ortho ? clamp(pow(thin_start * max(0.7 * abs(proj[1][1]), 1.0) / max(seen, 0.01), thin_pow), thin_min, 1.0) : mix(1.0, thin_min, o.far);
 	float rank = rank_of(ph), slim = thin_pow > 0.0 ? clamp(6.0 - 5.0 * rank / k, 0.0, 1.0) : 1.0;      // the next ones to go grow narrow first (over the last fifth), so none blinks out
 	float keep = thin_pow > 0.0 ? step(1e-3, slim) : step(rank, k);
+	o.across = vec3(1.0, 0.0, 0.0); o.up = vec3(0.0, 1.0, 0.0); o.y = 0.0; o.p = root;
+	if (keep < 0.5) return o;                                      // left out at this distance: all its corners in one point, and nothing more worked out for them
 	float ago = sway_ago(time); bool was = ago < -1e-6;           // the look back (sway_ago says why)
 	Pose q = pose_of(root.xz, leans, ph, mm[1].xz, L, ago);
 	vec3 at = vec3(0.0); int id = chain_at + int(mm[2].y + 0.5);
-	if (chain_at >= 0 && keep > 0.5) { at = vec3(float(id % CHAIN_ROW), (float(id / CHAIN_ROW) + 0.5) / float(textureSize(chain_now, 0).y), 1.0); if (bent(1.0, at, was) == vec2(0.0)) at.z = 0.0; }
+	if (chain_at >= 0) { at = vec3(float(id % CHAIN_ROW), (float(id / CHAIN_ROW) + 0.5) / float(textureSize(chain_now, 0).y), 1.0); if (bent(1.0, at, was) == vec2(0.0)) at.z = 0.0; }
 	vec3 c = curve(h, q, at, was);
 	vec3 t = way(h, q, at, was);
 	float rest = 0.02 * smoothstep(0.0, 0.2, h) + dot(rise, c.xz), dy = c.y - rest;           // a leaf that hangs that low lies on the sand, uphill as well
@@ -106,7 +101,7 @@ Leaf ribbon_leaf(mat4 mm, vec4 leans, float ph, float h, float u, float profile,
 	// never thinner than min_px, also edge-on: pushed out along the screen
 	vec3 sp = cross(t, ortho ? vec3(0.0, -1.0, 0.0) : normalize(wp - eye)); float sl = length(sp);
 	if (sl > 1e-3) { sp /= sl; float pr = dot(o.across, sp) * hw, need = max(0.5 * min_px * px * min(profile * 1.5, 1.0) * slim, edge_share * hw); wp += sp * (sign(pr) * max(need - abs(pr), 0.0)) * u; }
-	o.p = keep < 0.5 ? root : wp;
+	o.p = wp;
 	o.y = c.y;
 	return o;
 }

@@ -1,10 +1,11 @@
-// The sun under water, once for the whole picture 0.3.0 (60 fps thread, 24 Dec 2026). The light net (12 to 24 texture reads), the level's bright places
+// The sun under water, once for the whole picture 0.4.0 (60 fps thread, 24 Dec 2026). The light net (12 to 24 texture reads), the level's bright places
 // and the movers' shadows (10 to 30 reads) depend only on where a point lies, but every lit material worked them out in its own light(), for every
 // triangle a pixel touches: 8 of 68 ms on the lagoon's sand alone (Mac, key view). Unreal draws them once a pixel (a light function in a deferred
 // renderer). adapters/godot/sun_screen_effect.gd does the same after the depth pre-pass: r = caustic_net, g = sun_places, b = mover_shade,
 // a = the eye's distance to the point it was taken at, m. The maths is pasted from look/caustics.gdshaderinc and look/mover_shade.gdshaderinc: one copy.
 // A material asks with SUN_SCREEN(wpos) in its light() and gets a = 1 only where that point is its own: another camera's picture (the
-// maps), a see-through thing in front: a = 0, and it works the sun out itself, as before.
+// maps), a see-through thing in front: a = 0, and it reads the net once, plainly, with no mover's
+// shade (caustic_net_plain). The full maths is in the programs only with SUN_OWN (look/sun_own.gdshaderinc): tanks, and SunScreenEffect.ON off.
 // The distance alone does not tell a thing that is drawn elsewhere than it lies (port_view): the pass finds the true place of what the sea bends (sea_true),
 // and is off while a tank has a window (WaterVolume.ports). A new material that draws a thing elsewhere must tell the pass, or not ask it.
 global uniform sampler2D sun_screen_tex : filter_nearest, repeat_disable;

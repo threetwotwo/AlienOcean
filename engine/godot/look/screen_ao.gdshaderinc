@@ -6,7 +6,7 @@ global uniform sampler2D cortao_ao;
 global uniform float cortao_on;
 // The result is the EYE's picture. Any other camera that draws the same materials (the water's mirror, the floor map) has something else standing at that place of its
 // screen: there is no answer for it, so it gets 1 (its reef light and own AO stay). A camera is known by its picture's size: suv runs from 0 to 1 over it, so its
-// slope is one over the size. (Not a macro with CAMERA_VISIBLE_LAYERS as MIRROR_CLIP: Godot can't read a file that is named as a macro in it.)
+// slope is one over the size. (Not a macro with CAMERA_VISIBLE_LAYERS as PORT_VIEW: Godot can't read a file that is named as a macro in it.)
 bool eye_picture(vec2 suv) { vec2 r = vec2(dFdx(suv.x), dFdy(suv.y)) * vec2(textureSize(cortao_ao, 0)); return all(lessThan(abs(abs(r) - 1.0), vec2(0.01))); }
 float screen_ao(vec2 suv) {
 	return cortao_on > 0.5 && eye_picture(suv) ? texture(cortao_ao, suv).r : 1.0;
