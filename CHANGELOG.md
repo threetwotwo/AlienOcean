@@ -8,6 +8,7 @@ day the milestone was reached.
 - Before, every small family had its own colour, so the reef read as a bouquet. Now the rock is first parted into areas of 2 to 3 m, and each is owned by one colour, one carpet kind for its tops and one for its walls. Inside an area nearly all corals wear one shade. A few guests and rare accents stay (Gary's yes of 23 Dec to the redrawn garden; STYLE.md, BIG CALM SHAPES).
 - Grower (`tools/reef/garden_reef.py`): options `area`, `marks`, `accent`. A big hand-placed coral founds the area it stands in, in its own colour; four more are set by hand on the main head (`tools/reef/lagoon_areas.json`). Shade tables wear their area's colour. A coral that leans on a slope is measured to its real top, so none reaches the surface.
 - The stone a swimmer sees first closes up first (small single corals sat on it like badges). Colour within 1 m of a coral that is its own: 0.70, was 0.39 (aim: about 0.75). New check `tools/reef/area_check.py`. 11,374 corals (were 10,408), near ones larger; triangles handed over in the key view 910,841 (were 852,234), drawn 403,231 (were 347,889).
+- Pink tones `rose` and `wine` have softer dark ends (rose #b2566f, was #b04478): the crimson undersides of the pink tables were the loudest colour in the picture (key frame lead).
 - Kit: slim tube sponges that spread apart (`pipes` in `coral_kit.py`), for the garden.
 - Rock, sand and big corals are unchanged. Store: `cells_lagoon_v8_v122`, `lib_garden8_more.tar` (30 meshes the old reef did not use).
 

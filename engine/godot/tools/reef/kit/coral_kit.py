@@ -151,8 +151,8 @@ def meander(V, F, W, wave, seed, steps=70):      # labyrinth of ridge and valley
 # (sRGB). The locked look (Gary, 22 Dec, plans/look/dream_dec22/LOCKED_LOOK.md): light, clean colours side by side; foot and heart only as dark as it takes to look round and rooted. v travels as the vertex alpha, so in the game any
 # colony can wear any tone (look/coral_tones.gdshaderinc, written from this table by tones_inc()): more colours without one more mesh. Order = the tone's number in the game, from 1; append only.
 TONES = {"cream": ("#a48a86", "#e6cd9f", "#fbf0d6"), "teal": ("#548b96", "#83c5b5", "#cdf0e0"), "orange": ("#b34a3c", "#ee8a45", "#ffcf8f"), "lilac": ("#8a68ba", "#bb92e2", "#f0dcfb"),
-         "sage": ("#5f8c5c", "#a2c866", "#e2f0a4"), "ochre": ("#c98558", "#eab14e", "#ffe59c"), "rose": ("#b04478", "#f0789c", "#ffc6cf"),
-         "moss": ("#6c8276", "#aebf90", "#e4ebc6"), "sea": ("#3a7080", "#6cada6", "#b4ddd2"), "wine": ("#9c3068", "#dc5f8c", "#f7b6c4"),
+         "sage": ("#5f8c5c", "#a2c866", "#e2f0a4"), "ochre": ("#c98558", "#eab14e", "#ffe59c"), "rose": ("#b2566f", "#ee84a0", "#ffc6cf"),
+         "moss": ("#6c8276", "#aebf90", "#e4ebc6"), "sea": ("#3a7080", "#6cada6", "#b4ddd2"), "wine": ("#a04a66", "#da6c8e", "#f7b6c4"),
          "petal": ("#d8648c", "#fbb9c8", "#f9dde0"), "mauve": ("#9a68ab", "#e0b4e2", "#f5e6f3"),
          "salmon": ("#9c4a38", "#eea98a", "#f6e0d0"), "grape": ("#3f2661", "#956cc9", "#cfb5ee"), "oldrose": ("#8c4150", "#e9a6ae", "#f3dcd9"), "orchid": ("#8f76c8", "#cdb2f0", "#efe6fb"),
          "iris": ("#59427e", "#ad93d4", "#cbb6e7")}      # moss = sage, quieter: for a big old dome that must not lead
