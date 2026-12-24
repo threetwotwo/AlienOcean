@@ -21,7 +21,7 @@
 #endif
 #include "res://look/caustic_waves.gdshaderinc"
 global uniform sampler2D water_caus_map : repeat_enable, filter_linear;
-global uniform vec4 water_caus_k;      // x: 1 = read the map, 0 = per pixel; y: the net's time in s when >= 0 (stills, checks), else TIME; z: 1 = net off;
+global uniform vec4 water_caus_k;      // x: 1 = read the map (over 1.5: and the deep net, whose tile is x m), 0 = per pixel; y: the net's time in s when >= 0 (stills, checks), else TIME; z: 1 = net off;
                                        // w: the net's strength change (style A nemo +0.3; 0 = today)
 const float CAUS_S = 0.90;             // live Unreal strength: CausticStrength 0.70 + CausticPerStop 0.10 x ExposureBias 2.0
 const float CAUS_HEADROOM = 2.0;       // live Unreal CausticHeadroom: the light function's ceiling, x plain sun
@@ -33,6 +33,30 @@ const float CAUS_TB_CELL = 7.0;        // v98 TB_CELL_M: the tile-break patches,
 // L = cell / spread = 0.25 / 0.0192 = 13 m: 0.7 at 18 m, 0.45 at 30 m, 0.25 at 60 m (Gary 28 Nov: clear in the shallow lagoon,
 // a natural fade toward open water, not noisy).
 const float CAUS_FADE_M = 13.0;
+const float CAUS_DRIFT_K = 5.0;         // the net changes with depth past its deepest layer (caustic_net says why)
+// 0.5.0 (24 Dec 2026): in water deeper than 3.5 m the net is the deep one (look/caustics_deep.gdshader says why), where a level draws it: water_caus_k.x is then its tile, m.
+// Only the screen's pass reads it (CAUS_DEEP, look/sun_screen.glsl): the materials' own fallback keeps the shallow map and one sampler less.
+#include "res://look/caus_deep.gdshaderinc"
+#ifdef CAUS_DEEP
+float caus_deep_net(vec2 X, float depth, float pixel_m) {
+	float tile = water_caus_k.x, tx = tile / float(textureSize(water_caus_deep, 0).x);
+	// under its deepest layer: an unrelated part of the net every fifth more depth, as below (caustic_net), and a swing that goes with depth
+	float kz = depth > CAUS_DEEP_M.z ? CAUS_DRIFT_K * log(depth / CAUS_DEEP_M.z) : 0.0, kf = floor(kz);
+	vec2 uv = X / tile + fract(vec2(0.618034, 0.381966) * kf);
+	float r = pixel_m > 2.0 * tx ? min(0.35 * pixel_m, 6.0 * tx) / tile : 0.0;
+	vec3 s = textureLod(water_caus_deep, uv, 0.0).rgb;
+	if (r > 0.0) s = 0.25 * (textureLod(water_caus_deep, uv + vec2(r, 0.3 * r), 0.0).rgb + textureLod(water_caus_deep, uv + vec2(-0.3 * r, r), 0.0).rgb
+		+ textureLod(water_caus_deep, uv + vec2(-r, -0.3 * r), 0.0).rgb + textureLod(water_caus_deep, uv + vec2(0.3 * r, -r), 0.0).rgb);
+	if (kz > 0.0) {
+		float kt = smoothstep(0.6, 1.0, kz - kf), b = textureLod(water_caus_deep, X / tile + fract(vec2(0.618034, 0.381966) * (kf + 1.0)), 0.0).b;
+		s.b = max(1.0 + ((1.0 - kt) * (s.b - 1.0) + kt * (b - 1.0)) * inversesqrt(1.0 - 2.0 * kt * (1.0 - kt)), 0.0);
+	}
+	float c = depth < CAUS_DEEP_M.y ? mix(s.r, s.g, clamp(log2(depth / CAUS_DEEP_M.x) / log2(CAUS_DEEP_M.y / CAUS_DEEP_M.x), 0.0, 1.0))
+		: mix(s.g, s.b, clamp(log2(depth / CAUS_DEEP_M.y) / log2(CAUS_DEEP_M.z / CAUS_DEEP_M.y), 0.0, 1.0));
+	float dz = max(depth - CAUS_DEEP_M.z, 0.0) / CAUS_FADE_M;
+	return mix(1.0, c, inversesqrt(1.0 + dz * dz) * w_direct_share(depth));
+}
+#endif
 
 // ---- v98's tile break: three copies of the tile (turned 0, 36.9, 73.7 deg and shifted), weighted by patches of 7 m
 float caus_tb_w(vec2 x, float v) {
@@ -121,7 +145,6 @@ float caus_time(float time_s) { return (water_caus_k.y >= 0.0 ? water_caus_k.y :
 // re-form), so the net a point sees changes with its own depth: an unrelated copy of the net every ~20% more depth
 // (CAUS_DRIFT_K stretches per e-fold: 5 -> 6.1 -> 7.5 -> 9.1 -> 11 m ...; 2.5 left a third of the streaks, surfaces thread r01 11 Dec), cross-faded, the blend's swing kept to one copy's.
 // Same idea as the deep god-ray beams (god_rays GOD_DRIFT_M), which read the same map. The lagoon (under 5 m) is unchanged.
-const float CAUS_DRIFT_K = 5.0;
 vec3 caus_net_map(vec2 X, float pixel_m) {   // the map's three tile-break copies (v98 FFT_NET_HLSL)
 	vec3 tb = caus_tb_weights(X);
 	vec3 s = vec3(1.0);
@@ -137,6 +160,10 @@ float caustic_net(vec3 wpos, float depth, vec3 sun_w, float pixel_m, float time_
 	if (depth <= 0.0 || water_caus_k.z > 0.5) return 1.0;
 	vec2 e = wpos.xz + sun_w.xz * (depth / max(sun_w.y, 0.2));   // where this point's sunlight came through the surface
 	vec2 X = vec2(e.x, -e.y);
+#ifdef CAUS_DEEP
+	float deep = water_caus_k.x > 1.5 ? smoothstep(CAUS_DEEP_FROM.x, CAUS_DEEP_FROM.y, depth) : 0.0, dn = deep > 0.0 ? caus_deep_net(X, depth, pixel_m) : 1.0;
+	if (deep >= 1.0) return dn;
+#endif
 	float nw = clamp(log2(max(depth, 1e-3) / CAUS_D0) / CAUS_DSTEP, 0.0, 2.0);
 	// (only the map is read twice: the per-pixel net, for checks, is ~1000 sin/cos a copy and drifts without the cross-fade)
 	float kz = depth > CAUS_DEPTHS[2] ? CAUS_DRIFT_K * log(depth / CAUS_DEPTHS[2]) : 0.0;
@@ -164,7 +191,11 @@ float caustic_net(vec3 wpos, float depth, vec3 sun_w, float pixel_m, float time_
 #endif
 	float c = nw < 1.0 ? mix(s.r, s.g, nw) : mix(s.g, s.b, nw - 1.0);
 	float dz = max(depth - CAUS_DEPTHS[2], 0.0) / CAUS_FADE_M;
-	return mix(1.0, c, clamp(depth / CAUS_D0, 0.0, 1.0) * inversesqrt(1.0 + dz * dz) * w_direct_share(depth));
+	float net = mix(1.0, c, clamp(depth / CAUS_D0, 0.0, 1.0) * inversesqrt(1.0 + dz * dz) * w_direct_share(depth));
+#ifdef CAUS_DEEP
+	net = mix(net, dn, deep);
+#endif
+	return net;
 }
 // The sun's light function (Unreal M_LW_LF_Caustics): S = (CausticStrength + CausticPerStop x ExposureBias) x NetK,
 // under water only, never over the headroom. net_k 1 = the saved Unreal picture.
@@ -172,11 +203,13 @@ float caustic_net(vec3 wpos, float depth, vec3 sun_w, float pixel_m, float time_
 float caustic_share(float depth, float net_k) { return CAUS_S * max(net_k, 0.0) * clamp(depth / CAUS_MASK_M, 0.0, 1.0) * max(1.0 + water_caus_k.w, 0.0); }
 // The net c (x plain sun, mean 1) at the strength s. Up to s = 1 it is the waves' own, light and dark alike. Over 1 (a level's "net") only the bright lines grow, for the map's
 // texels flatten just their peaks: the cells between them are wide and hold what the waves leave there. Stretched too, they went to a tenth of the sun: round blue holes on open sand (24 Dec)
-float caustic_at(float c, float s) { return clamp(1.0 + (c < 1.0 ? min(s, 1.0) : s) * (c - 1.0), 0.0, CAUS_HEADROOM); }
+float caustic_at(float c, float s, float top) { return clamp(1.0 + (c < 1.0 ? min(s, 1.0) : s) * (c - 1.0), 0.0, top); }
+// ... and its ceiling: the shallow map's own, and in deep water the light a real line there reaches (traced at 8 m: one place in a hundred over 6 times plain sun)
+float caustic_top(float depth) { return mix(CAUS_HEADROOM, 6.0, smoothstep(CAUS_DEEP_FROM.x, CAUS_DEEP_FROM.y, depth)); }
 float caustic_lamp(vec3 wpos, float depth, vec3 sun_w, float pixel_m, float time_s, float net_k) {
 	float s = caustic_share(depth, net_k);
 	if (s <= 0.0) return 1.0;
-	return caustic_at(caustic_net(wpos, depth, sun_w, pixel_m, time_s), s);
+	return caustic_at(caustic_net(wpos, depth, sun_w, pixel_m, time_s), s, caustic_top(depth));
 }
 // 0.4.0: how much of the sun comes through the surface at e (Godot x, z), x plain sun: the level's own bright places and what the long waves
 // gather (adapters/godot/sun_map.gd). The shafts read the same map, so each ends in its bright patch. 1 where no map is drawn
@@ -219,5 +252,5 @@ float caustic_sun_seen(vec4 seen, vec3 wpos, float depth, vec3 sun_w, float pixe
 		seen.r = caustic_net_plain(wpos, depth, sun_w, pixel_m); seen.g = sun_places(wpos.xz + sun_w.xz * (max(depth, 0.0) / max(sun_w.y, 0.2)));
 #endif
 	}
-	return caustic_at(seen.r, caustic_share(depth, net_k)) * mix(1.0, seen.g, clamp(depth / CAUS_MASK_M, 0.0, 1.0));
+	return caustic_at(seen.r, caustic_share(depth, net_k), caustic_top(depth)) * mix(1.0, seen.g, clamp(depth / CAUS_MASK_M, 0.0, 1.0));
 }

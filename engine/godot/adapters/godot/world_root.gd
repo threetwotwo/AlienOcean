@@ -726,7 +726,9 @@ func _sun_screen_step() -> void:
 	if on:
 		var rs := RenderingServer
 		sun_fx.water_y = water.level; sun_fx.bent = _sea_bent; sun_fx.sun_w = _sun_w; sun_fx.scatter = Vector4(_water_b.x, _water_b.y, _water_b.z, light_neutral_z); sun_fx.style = global_start.get("water_style", 0.0)
-		sun_fx.caus_k = caustics.k_now; sun_fx.caus_tex = rs.texture_get_rd_texture(caustics.map_vp.get_texture().get_rid()); sun_fx.time_s = fmod(Time.get_ticks_msec() / 1000.0, 3600.0)
+		sun_fx.caus_tex = rs.texture_get_rd_texture(caustics.map_vp.get_texture().get_rid())
+		caustics.deep_step(LagoonWaterField.SURFACE_Y - floor_y, _surface.fft if is_instance_valid(_surface) else null); sun_fx.caus_k = caustics.k_now; sun_fx.deep_tex = rs.texture_get_rd_texture(caustics.deep_vp.get_texture().get_rid()) if caustics.deep_vp else RID()
+		sun_fx.time_s = fmod(Time.get_ticks_msec() / 1000.0, 3600.0)
 		sun_fx.sun_org = sun_map.org; sun_fx.sun_tex = rs.texture_get_rd_texture(sun_map.vp.get_texture().get_rid()) if sun_map.org.w > 0.0 else RID()
 		if mover_shade: sun_fx.shade_tex = mover_shade.rd_tex(); sun_fx.shade_vp = mover_shade.vp_now; sun_fx.shade_o = mover_shade.o_now; sun_fx.shade_t = mover_shade.t_now; sun_fx.shade_a = mover_shade.a_now
 	var s := sun_fx.size_now

@@ -68,6 +68,7 @@ var source_rad_k := 1.0:
 		if absf(v - source_rad_k) < 1e-4: return
 		source_rad_k = v
 		if map_vp: _mat(map_vp).set_shader_parameter("rad_k", v)
+		if deep_vp: _mat(deep_vp).set_shader_parameter("rad_k", v)
 
 func _enter_tree() -> void:
 	RenderingServer.global_shader_parameter_set("water_caus_map", map_vp.get_texture().get_rid())
@@ -79,11 +80,52 @@ func _exit_tree() -> void:
 var k_now := Vector4.ZERO      # water_caus_k as it was last set (the sun's screen pass reads it too)
 func _push() -> void:
 	if not is_inside_tree(): return
-	k_now = Vector4(0.0 if per_pixel else 1.0, frozen_time, 0.0 if enabled else 1.0, _soft()); RenderingServer.global_shader_parameter_set("water_caus_k", k_now)
+	k_now = Vector4(0.0 if per_pixel else deep_tile if deep_vp and DEEP else 1.0, frozen_time, 0.0 if enabled else 1.0, _soft()); RenderingServer.global_shader_parameter_set("water_caus_k", k_now)
 	RenderingServer.global_shader_parameter_set("water_net_far", Vector3(FAR.x, WorldRoot.of_level("net_to", FAR.y), FAR.z) if WorldRoot.REDONE and lagoon else FAR_OLD)
 	var mode := SubViewport.UPDATE_DISABLED if (per_pixel or not enabled) else SubViewport.UPDATE_ALWAYS
 	for vp: SubViewport in slope_vps: vp.render_target_update_mode = mode
 	focus_vp.render_target_update_mode = mode; map_vp.render_target_update_mode = mode
+	for vp: SubViewport in ([deep_raw, deep_vp] if deep_vp else []): vp.render_target_update_mode = mode if DEEP else SubViewport.UPDATE_DISABLED
+
+## The deep light net (look/caustics_deep.gdshader), for levels whose floor lies deeper than DEEP_FROM: a grid of the sea's surface folded onto the floor at 5, 8 and 13 m
+const DEEP_PX := 1024                 # 2 cm texels over the sea's 21.4 m patch
+const DEEP_GRID := [256, 192, 128]    # squares along the tile: deeper, only longer waves still gather the light (.95, .96 and .93 alike with one of 1024)
+const DEEP_FROM := 3.5                # m (CAUS_DEEP_FROM)
+const DEEP_EDGE := 1.5                # m of surface past the tile's edge, whose light may land inside
+static var DEEP := OS.get_environment("AO_NET_DEEP") != "0"      # off = the net until 24 Dec 2026
+var deep_raw: SubViewport; var deep_vp: SubViewport; var deep_tile := 21.4
+func deep_step(floor_m: float, sea: FftSea) -> void:      # WorldRoot, once a frame
+	var want := DEEP and enabled and lagoon and from_sea and floor_m > DEEP_FROM and sea != null and sea.ready_ok
+	if want and deep_vp and is_equal_approx(sea.patch.y, deep_tile): return
+	if not want and deep_vp == null: return
+	if deep_vp: deep_raw.queue_free(); deep_vp.queue_free(); deep_raw = null; deep_vp = null
+	if want:
+		deep_tile = sea.patch.y; deep_raw = deep_folds(deep_tile); add_child(deep_raw)
+		deep_vp = _pass(DEEP_PX, "res://look/caustics_deep_blur.gdshader"); deep_vp.name = "Deep"; add_child(deep_vp)
+		_mat(deep_vp).set_shader_parameter("src", deep_raw.get_texture()); _mat(deep_vp).set_shader_parameter("tile", deep_tile); _mat(deep_vp).set_shader_parameter("rad_k", source_rad_k)
+	_push()
+
+static func deep_folds(tile: float, grid: Array = DEEP_GRID) -> SubViewport:
+	var vp := SubViewport.new(); vp.name = "DeepFolds"; vp.size = Vector2i(DEEP_PX, DEEP_PX); vp.disable_3d = true; vp.use_hdr_2d = true
+	vp.msaa_2d = Viewport.MSAA_4X      # (a line is thinner than a texel: without it, it breaks into dots)
+	vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	var black := ColorRect.new(); black.color = Color.BLACK; black.size = Vector2(DEEP_PX, DEEP_PX); vp.add_child(black)
+	for i in 3:
+		var mi := MeshInstance2D.new(); mi.mesh = _deep_grid(tile, grid[i]); vp.add_child(mi)
+		var mat := ShaderMaterial.new(); mat.shader = load("res://look/caustics_deep.gdshader"); mi.material = mat
+		mat.set_shader_parameter("depth", [5.0, 8.0, 13.0][i]); mat.set_shader_parameter("px", float(DEEP_PX)); mat.set_shader_parameter("cell_m", tile / grid[i])
+		mat.set_shader_parameter("channel", [Vector3(1, 0, 0), Vector3(0, 1, 0), Vector3(0, 0, 1)][i])
+	return vp
+
+static func _deep_grid(tile: float, n: int) -> ArrayMesh:
+	var m := int(n * (tile + 2.0 * DEEP_EDGE) / tile); var at := PackedVector2Array(); var ix := PackedInt32Array()
+	for y in m + 1:
+		for x in m + 1: at.append(Vector2(x, y) * tile / n - Vector2(DEEP_EDGE, DEEP_EDGE))
+	for y in m:
+		for x in m:
+			var a := y * (m + 1) + x; ix.append_array([a, a + 1, a + m + 1, a + 1, a + m + 2, a + m + 1])
+	var arr := []; arr.resize(Mesh.ARRAY_MAX); arr[Mesh.ARRAY_VERTEX] = at; arr[Mesh.ARRAY_INDEX] = ix
+	var mesh := ArrayMesh.new(); mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr); return mesh
 
 ## how the net goes with distance from the eye in style A: whole to x m, z of it left from y m (look/sun_under caus_far). The locked look (22 Dec):
 ## clear on the sand and stone at your feet, gone by about 10 m, where the sun map's broad patches carry the light. FAR_OLD = before

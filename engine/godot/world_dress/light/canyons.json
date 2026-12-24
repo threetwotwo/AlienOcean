@@ -27,7 +27,7 @@
   "film_blue": 1.0,
   "sand": 1.1,
   "sand_slope": 1.0,
-  "net": 0.1,
+  "net": -0.25,
   "net_to": 24.0,
   "motes_far": 0.3,
   "veil": 0.0,

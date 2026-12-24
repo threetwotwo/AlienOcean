@@ -9,6 +9,7 @@ layout(set = 0, binding = 1) uniform sampler2D water_caus_map;     // CausticsMa
 layout(set = 0, binding = 2) uniform sampler2D water_sun_map;      // SunMap's picture (linear)
 layout(set = 0, binding = 3) uniform sampler2D water_shade_tex;    // MoverShade's: r = the caster's depth along the beam, g = cover (nearest)
 layout(rgba16f, set = 0, binding = 4) uniform restrict writeonly image2D dst;
+layout(set = 0, binding = 6) uniform sampler2D water_caus_deep;    // the deep light net (repeat, linear)
 layout(set = 0, binding = 5, std140) uniform P_ {
 	mat4 inv_proj;     // view from clip
 	mat4 inv_view;     // world from view
@@ -34,6 +35,7 @@ layout(set = 0, binding = 5, std140) uniform P_ {
 #define water_style (P.misc.y)
 #define sea_view (P.misc.w)
 #define TIME (P.misc.x)
+#define CAUS_DEEP
 //@SUN
 
 void main() {

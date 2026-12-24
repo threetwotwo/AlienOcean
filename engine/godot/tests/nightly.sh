@@ -84,6 +84,8 @@ suite water_fresh env GALLIVM_PERF=no_aos_sampling $XVFB "$G" --path . --renderi
 suite light_fresh env GALLIVM_PERF=no_aos_sampling $XVFB "$G" --path . --rendering-driver vulkan --fixed-fps 30 --script res://tests/test_light_fresh.gd
 suite lens env GALLIVM_PERF=no_aos_sampling $XVFB "$G" --path . --rendering-driver vulkan --fixed-fps 15 --script res://tests/test_lens.gd
 suite eye_level env GALLIVM_PERF=no_aos_sampling $XVFB "$G" --path . --rendering-driver vulkan --fixed-fps 15 --script res://tests/test_eye_level.gd
+suite deep_net $XVFB "$G" --path . --rendering-driver vulkan --script res://tests/test_deep_net.gd
+suite deep_net_fault bash -c '"$@" 2>&1 | tee /dev/stderr | grep -q "^FAIL D2"' _ $XVFB "$G" --path . --rendering-driver vulkan --script res://tests/test_deep_net.gd -- --fault
 suite net_cells $XVFB "$G" --path . --rendering-driver vulkan --script res://tests/test_net_cells.gd
 suite soft_dye env GALLIVM_PERF=no_aos_sampling $XVFB "$G" --path . --rendering-driver vulkan --fixed-fps 15 --script res://tests/test_soft_dye.gd
 suite lagoon_light python3 tools/lagoon_light_check.py
