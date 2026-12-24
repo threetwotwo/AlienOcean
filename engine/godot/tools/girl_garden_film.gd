@@ -35,6 +35,7 @@ func _pad(t: float):
 	return super._pad(t)
 
 func _process(d: float) -> bool:
+	if g != null and g.ready_done and root.size != size_: root.size = size_      # the game's start sets its own window size
 	if g != null and g.ready_done and m.kit != null and not keys.is_empty():
 		var v: Vector3 = g.girl.velocity(); var c: Vector3 = g.girl.centre(); var yaw := atan2(-v.x, -v.z) if Vector2(v.x, v.z).length() > 0.35 else head_
 		if at_ == Vector3.INF: at_ = c; head_ = yaw
