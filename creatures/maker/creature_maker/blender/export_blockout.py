@@ -12,9 +12,10 @@ from mathutils import Vector, Matrix
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 from creature_maker import rig as RIG, swim_clip, collision, glbpatch
 from creature_maker.blender import rigging
+from creature_maker.shape import load
 
 OUT = sys.argv[1]; D = json.load(open(os.path.join(OUT, 'blockout.json')))
-REC_PATH = sys.argv[sys.argv.index('--record') + 1]; RAW = json.load(open(REC_PATH))
+REC_PATH = sys.argv[sys.argv.index('--record') + 1]; RAW = load(REC_PATH)
 S = D['SL_mm'] / 1000.0
 def B(p): return Vector((p[0] * S, -p[2] * S, p[1] * S))     # record (x snout-to-tail, y up, z left) -> Blender Z-up, metres
 

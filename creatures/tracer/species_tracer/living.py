@@ -1,0 +1,82 @@
+"""The living fish's shape over the museum specimen's.
+
+  python -m species_tracer.living LIVING.json RECORD.json OUT.json
+
+Every record's outline, eye and fins were read off ONE photo of one dead fish (write.py): a bluestripe snapper with its back sunk flat, a trevally with its tail lobes dried
+short. Living adults of one species agree with each other far better than with that specimen (24 Dec 2026: seven snappers from the reef lie within 2 % SL of each other along
+the head and belly and stand 2 to 5 % SL over the specimen's back). LIVING.json (tracer/living/<species>.json) holds the shape read off several of them, in one frame:
+
+  x along the body from the front of the mouth (0) to the middle of the tail's root (1), y up from that line, both in shares of the standard length
+  top, bot       [[x, y], ...]      the body's own edge WITHOUT fins (a folded back fin lies on it, about 1 % SL): a smooth curve runs through these few points
+                                    (an edge or an eye that is not named was right on the specimen and stays)
+  eye            {x, y, R}          the visible eye
+  width          [[x, gain], ...]   the half-width against the record's, where living fish seen from above or in front are wider or narrower
+  fins           {fin: {edge, corners, root}}   d1, d2, an: [[x, height over the body's edge], ...] from the front of the foot round the ray tips to its rear end;
+                                    caudal: [[x, y], ...] upper root round the tips to the lower; pectoral, pelvic: [[x, y], ...] first ray's root round the tips to the last
+                                    ray's, with root [[x, y], ...] = its base line. corners = indices where the edge turns sharply (a lobe's tip); smooth between them
+A fin that is not named keeps its traced height over the body's edge. Everything else in the head, and the side fins' girdle, rides on the new outline (creature_maker.reseat).
+The photos are for measuring only (most are CC BY-NC): numbers go in, no picture does; `photos` names each one."""
+import copy, json, sys
+import numpy as np
+from creature_maker import reseat as RS
+from creature_maker.shape import axis, carry_marks, curve, edge_of, r2, ride
+from .write import LIP_U
+
+VERSION = '0.1.0'
+EDGE_N = 60          # points a fin's edge is written with (write.py's number)
+BODY_N = 90          # points along each body edge, closer together at the snout
+FAN = ('pectoral', 'pelvic')
+
+
+def smooth(P, n, corners=()):
+    """one clean curve through P, broken only at the corners"""
+    from scipy.interpolate import CubicSpline
+    P = np.asarray(P, float); cut = [0, *corners, len(P) - 1]; L = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]; out = []
+    for a, b in zip(cut[:-1], cut[1:]):
+        q = P[a:b + 1]; m = max(3, int(round(n * (L[b] - L[a]) / L[-1]))); t = np.r_[0, np.cumsum(np.sqrt(np.linalg.norm(np.diff(q, axis=0), axis=1)))]; s = np.linspace(0, t[-1], m)
+        q = np.stack([CubicSpline(t, q[:, k], bc_type='natural')(s) for k in (0, 1)], -1) if len(q) > 2 else q[0] + np.linspace(0, 1, m)[:, None] * (q[1] - q[0]); out.append(q if not out else q[1:])
+    return np.concatenate(out)
+
+
+def body(P, n=BODY_N):
+    """a body edge through its few points: even steps in the root of x, so the snout's round is kept"""
+    from scipy.interpolate import CubicSpline
+    P = np.asarray(P, float); s = np.linspace(0, np.sqrt(P[-1, 0]), n); s = np.r_[0, s[s ** 2 > LIP_U]]; y = CubicSpline(np.sqrt(P[:, 0]), P[:, 1], bc_type='natural'); q = y(s); q[0] = y(np.sqrt(LIP_U))
+    # (an edge starts at the lips' own height, write.py's rule: the maker makes a snout as round from above as it is tall at its front, and one that starts in a point becomes a beak)
+    return np.c_[s ** 2, q]
+
+
+def apply(D, LV):
+    """-> a new record with the living shape of LV"""
+    R0 = D['record']; D = copy.deepcopy(D); R = D['record']; O = R['outline']; SL = float(O['end']); sk = R['skeleton']; M = sk['median']; ax = axis(R)
+    up = lambda P: [[r2(x * SL), round(float(ax(x * SL) + y * SL), 3)] for x, y in np.asarray(P, float)]
+    old = {k: copy.deepcopy(O[k]) for k in ('top', 'bot')}; was = dict(old, hw=copy.deepcopy(O['hw'])); skin0 = {k: edge_of(O[k]) for k in old}; e0 = dict(sk['eye']); src = f"MEASURED on living fish, {len(LV['photos'])} photos (species_tracer.living {VERSION}, creatures/tracer/living/{LV['species']}.json)"
+    tail = {k: [p for p in O[k] if p[0] > SL + 0.01] for k in old}      # what the record carries behind the tail's root (its stub) stays, shifted to meet the new edge
+    for k in [k for k in ('top', 'bot') if k in LV]:
+        P = up(body(LV[k])); d = P[-1][1] - float(skin0[k](SL)); O[k] = P + [[u, round(y + d, 3)] for u, y in tail[k]]
+    E, e = sk['eye'], LV.get('eye'); slide = None
+    if e: new = dict(u=r2(e['x'] * SL), R=round(e['R'] * SL, 3)); new['orbitR'] = round(new['R'] * float(E.get('orbitR', E['R'] / 0.8)) / float(E['R']), 3); slide = RS.round_eye(R, new)
+    RS.reseat(R, old['top'], old['bot'], slide=slide); O['_origin_living'] = src + ': ' + ', '.join(k for k in ('top', 'bot') if k in LV) + '; outline before in _before_living'; O['_before_living'] = was
+    if LV.get('width'): g = curve(LV['width']); RS.widen(R, lambda u: g(u / SL)); O['_origin_hw_living'] = LV.get('width_from', src)
+    if e:
+        ye = E['y']; E.update(new, y=up([[e['x'], e['y']]])[0][1], _origin_living=src); du, dy = E['u'] - e0['u'], E['y'] - e0['y']
+        for g_, v in ((R.get('muscles') or {}).get('eye') or {}).items():
+            if isinstance(v, list) and len(v) == 3: R['muscles']['eye'][g_] = [r2(v[0] + du), r2(v[1] + dy), v[2]]
+        for k in ('nostrilA', 'nostrilP'):
+            if isinstance(R.get(k), dict) and 'u' in R[k]: R[k]['y'] = r2(R[k]['y'] + np.clip(R[k]['u'] / E['u'], 0, 1) * (E['y'] - ye))
+    skin = {k: edge_of(O[k]) for k in old}
+    ride(R, old, skip=tuple(LV['fins']))      # a fin nobody measured alive keeps its height over the body's edge and goes with the skin it stands on
+    for k, f in LV['fins'].items():
+        P = smooth(f['edge'], EDGE_N, f.get('corners', ()))
+        if k in ('d1', 'd2', 'd', 'an'):
+            s, sg = ('bot', -1) if k == 'an' else ('top', 1); M[k]['edge'] = [[r2(x * SL), r2(skin[s](x * SL) + sg * h * SL)] for x, h in P]; M[k]['u'] = [r2(f['edge'][0][0] * SL), r2(f['edge'][-1][0] * SL)]; M[k]['_origin_edge'] = src
+        elif k == 'caudal': M[k]['edge'] = [[r2(a), r2(b)] for a, b in up(P)]; M[k]['_origin_edge'] = src
+        else:
+            p = sk[k]; p['edge'] = [[r2(a), r2(b)] for a, b in up(P)]; B = up(f['root']); p['base_line'] = [[r2(a), r2(b)] for a, b in B]; m = B[len(B) // 2]; p['base'] = dict(u=m[0], y=m[1])
+            p['length'] = round(float(np.linalg.norm(P - np.mean([f['root'][0], f['root'][-1]], 0), axis=1).max()), 4); p['_origin_edge'] = src
+    carry_marks(R, R0)
+    D.setdefault('_trace', {})['living'] = dict(version=VERSION, photos=[p['id'] for p in LV['photos']], parts=['outline.' + k for k in ('top', 'bot') if k in LV] + ['skeleton.eye'] * bool(e) + ['fins.' + k for k in LV['fins']]); return D
+
+
+if __name__ == '__main__':
+    lv, src, out = sys.argv[1:4]; D = apply(json.load(open(src)), json.load(open(lv))); json.dump(D, open(out, 'w'), indent=1); print(out)

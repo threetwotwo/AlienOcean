@@ -456,6 +456,11 @@ of a plate's wall keep a flat tangent normal and their baked occlusion.
 
 ## Art direction
 
+**A species' own shape, pushed (`record.style.shape`, shape.py).** A record holds the living fish's measured shape; Finding Nemo's fish lean on what makes that shape their own.
+`style.shape` says how far, as gains on what is there: `top`, `bot`, `width` = [[place along the body, gain], ...] with one long smooth curve through them, `eye` = times, `fins` =
+{fin: {len, fan, sweep}}. It bends the whole record before anything is built, so form, coat, checks and export see one fish; mouth, gill cover and nostrils ride along, fin roots stay on
+the skin. Snapper: a leaf (high shoulder, broad fork). Trevally: an arrowhead (steep forehead, long sickles). Clownfish: a bean with petals (round head, round open fins).
+
 `build --style eye=1.5,mouth=1.2,girth=0.8` deviates from the record (eye and orbit size, mouth length about its tip,
 body half-width) before the form is made, so every stage and check sees one consistent stylized fish. `deviate` runs a
 ladder of these on every record and reports per species the widest range that still builds with real openings, the

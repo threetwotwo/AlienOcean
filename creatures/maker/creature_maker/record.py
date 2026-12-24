@@ -240,7 +240,8 @@ def full_snout(hw, xe):
 
 
 def adapt(path, style=None):
-    D = json.load(open(path)); R = D['record']; prov = []; DEFAULTS.clear()
+    from .shape import load
+    D = load(path); R = D['record']; prov = []; DEFAULTS.clear()
     SL = float(get(R, 'outline.end')); f = 1.0 / SL
     def P(name, src): prov.append(dict(input=name, source=src))
     O = R['outline']
@@ -578,7 +579,7 @@ def adapt(path, style=None):
         LO = R['light_organ']; out['light_organ'] = dict(outline=(np.asarray(LO['outline'], float) * f).tolist(), proud=float(LO.get('proud', 0.4)) * f, lab=list(LO.get('lab') or [90, 0, 10]), glow=str(LO.get('glow', '#5fe0ff')))
         P('light organ', 'record.light_organ: ' + str(LO.get('_origin', ''))[:120])
     out['bones'] = int(min(get(D, 'body.motion.bones', 8, need=False), 10)) if get(D, 'body.motion.bones', None, need=False) else 8
-    style = {**{k_: v for k_, v in (R.get('style') or {}).items() if k_[0] != '_'}, **(style or {})}      # record.style: the art direction a species always carries (the snapper's friendlier mouth, smile); the call's own knobs win
+    style = {**{k_: v for k_, v in (R.get('style') or {}).items() if k_[0] != '_' and k_ != 'shape'}, **(style or {})}      # (style.shape bent the record itself: shape.py) record.style: the art direction a species always carries (the snapper's friendlier mouth, smile); the call's own knobs win
     if style: stylize(out, style, P)
     _u = {}
     for d in DEFAULTS: _u.setdefault(d['input'], d)

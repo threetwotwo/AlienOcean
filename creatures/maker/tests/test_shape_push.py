@@ -1,0 +1,72 @@
+"""the push of a species' own shape (shape.py): long clean curves, roots that stay on the skin, a head that rides along, with planted faults."""
+import copy, json, os
+import numpy as np
+import pytest
+from creature_maker import shape as S
+
+TREV = os.path.join(os.path.dirname(__file__), '..', '..', 'tracer', 'tests', 'data', 'trevally_record.json')
+PUSH = dict(top=[[0, 0], [.12, .2], [.45, .06], [.85, -.1], [1, -.14]], bot=[[0, 0], [.5, .08], [1, -.14]], width=[[0, 0], [.3, .1], [1, 0]], eye=1.2,
+            fins=dict(d2=dict(len=1.4, sweep=.4), an=dict(len=1.4, sweep=.4), caudal=dict(len=1.2, fan=1.25), pectoral=dict(len=1.1), pelvic=dict(len=1.1)))
+
+
+def rec():
+    """the draft trevally with a sickle drawn on its back and belly and a forked tail (the draft's own fins are lists of heights)"""
+    R = json.load(open(TREV))['record']; O = R['outline']; M = R['skeleton']['median']; SL = O['end']; h = np.array([0, .05, .1, .12, .06, .02, .015, 0]) * SL
+    for k, side, sg in (('d2', 'top', 1), ('an', 'bot', -1)): u = np.linspace(*M[k]['u'], 8); M[k]['edge'] = np.c_[u, S.edge_of(O[side])(u) + sg * h].tolist()
+    t, b = (float(S.edge_of(O[k])(.97 * SL)) for k in ('top', 'bot')); M['caudal']['edge'] = [[.97 * SL, t], [1.05 * SL, t + .06 * SL], [1.17 * SL, t + .16 * SL], [1.09 * SL, 0], [1.17 * SL, b - .16 * SL], [1.05 * SL, b - .06 * SL], [.97 * SL, b]]
+    return R
+
+
+def pushed(p=PUSH): R = rec(); S.push(R, copy.deepcopy(p)); return R
+
+
+def test_nothing_pushed_changes_nothing():
+    a, b = rec(), pushed({}); u = np.linspace(0, a['outline']['end'], 200)
+    for k in ('top', 'bot'): assert np.allclose(S.edge_of(a['outline'][k])(u), S.edge_of(b['outline'][k])(u), atol=1e-6)
+    assert a['skeleton']['eye'] == b['skeleton']['eye'] and np.allclose([p[1] for p in a['mouth']['seam']], [p[1] for p in b['mouth']['seam']], atol=0.011)
+
+
+def test_pushed_by_the_stated_share():
+    a, b = rec(), pushed(); SL = a['outline']['end']; ax = S.axis(a)
+    for k, s, g in (('top', .12, .2), ('top', .45, .06), ('bot', .5, .08)):
+        h = lambda R: float(S.edge_of(R['outline'][k])(s * SL) - ax(s * SL)); assert abs(h(b) / h(a) - 1 - g) < 0.01, (k, s, h(b) / h(a))
+    assert abs(b['skeleton']['eye']['R'] / a['skeleton']['eye']['R'] - 1.2) < 1e-3
+
+
+def turns(R, k='top'):
+    """how often the edge's bend changes sides, read at 2 % SL: a lump on a long curve adds two"""
+    SL = R['outline']['end']; u = np.linspace(.04, .96, 47) * SL; b = np.diff(S.edge_of(R['outline'][k])(u), 2) / SL; b = b[np.abs(b) > 4e-4]; return int((np.diff(np.sign(b)) != 0).sum())
+
+
+def test_a_push_adds_no_lump():
+    flat = rec(); SL = flat['outline']['end']; u = np.linspace(0, SL, 200); arch = lambda s: 40 * np.sqrt(np.clip(s, 0, 1)) * (1 - s) + 4      # a clean back, so what the push adds is what is read
+    flat['outline']['top'] = [[a, float(arch(a / SL))] for a in u]; R = copy.deepcopy(flat); S.push(R, copy.deepcopy(PUSH)); assert turns(R) <= turns(flat) + 1
+    lump = copy.deepcopy(flat); S.push(lump, dict(top=[[0, 0], [.3, 0], [.36, .12], [.42, 0], [1, 0]])); assert turns(lump) > turns(flat) + 1      # planted: a swelling, not a long curve
+
+
+def test_fins_keep_their_roots_and_grow_past_them():
+    a, b = rec(), pushed()
+    for k, side, sg in (('d2', 'top', 1), ('an', 'bot', -1)):
+        ha, hb = (S.fin_heights(R['skeleton']['median'][k], S.edge_of(R['outline'][side]), sg) for R in (a, b))
+        assert abs(hb[0, 1]) <= max(1.5 * abs(ha[0, 1]), 0.05) and abs(hb[:, 1].max() / ha[:, 1].max() - 1.4) < 0.02 and hb[np.argmax(hb[:, 1]), 0] > ha[np.argmax(ha[:, 1]), 0]
+    span = lambda R: np.ptp([p[1] for p in R['skeleton']['median']['caudal']['edge']]); assert 1.15 < span(b) / span(a) < 1.3
+
+
+def test_mouth_and_gill_stay_in_their_section():
+    from creature_maker.reseat import SectionMap
+    a, b = rec(), pushed(); M = SectionMap(a['outline']['top'], a['outline']['bot'], b['outline']['top'], b['outline']['bot'])
+    for p, q in zip(a['mouth']['seam'], b['mouth']['seam']): assert p[0] == q[0] and abs(M.Y(*p) - q[1]) < 0.02
+    G = b['skeleton']['gills']; e = b['skeleton']['eye']; assert max(p[0] for p in G['preopercle']) > e['u'] + e['R']      # the cheek stands behind the bigger eye
+
+
+def test_a_misspelt_push_is_refused():
+    with pytest.raises(ValueError): pushed(dict(back=[[0, 0], [1, 0]]))
+    with pytest.raises(ValueError): pushed(dict(fins=dict(d2=dict(length=2))))
+
+
+def test_a_band_goes_as_far_up_a_taller_fin():
+    # (24 Dec: on the clownfish's taller back fin the white band ended half way up in a straight cut)
+    top, bot = [[0, 0], [50, 20], [100, 5]], [[0, 0], [50, -20], [100, -5]]; fin = lambda h: dict(d1=dict(edge=[[30, 12], [50, 20 + h], [70, 14]]), caudal=dict(edge=[[98, 5], [120, 15], [120, -15], [98, -5]]))
+    rec = lambda h, y: dict(outline=dict(end=100, top=top, bot=bot), skeleton=dict(median=fin(h)), paint=dict(marks=[dict(run_on=True, prepattern=dict(outlines=[[[.5, y], [.5, .9], [.5, -1.2]]]))]))
+    R = rec(20, 1.5); S.carry_marks(R, rec(10, 1.5)); o = R['paint']['marks'][0]['prepattern']['outlines'][0]
+    assert abs(o[0][1] - 2.0) < 1e-6 and o[1][1] == .9 and o[2][1] == -1.2      # (it stood at the fin's edge, 10 over the back, and stands at it now, 20 over; what lies on the skin or has no fin stays)

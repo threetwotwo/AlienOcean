@@ -4,6 +4,17 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## The living fish's shape, then pushed (24 Dec, fish shape thread)
+- Cause of the stiff look: every record's outline, eyes and fins were read off ONE dead museum fish. Eighteen living snappers, trevallies and clownfish, measured on photos, agree with each other and not with those: our snapper's back lay 2 to 5 % of its length too low, its belly fins were half as long as real, the trevally's tail spanned three quarters of a real one, all three had eyes a quarter to a third too small and in the wrong place.
+- Tracer (`species_tracer/living.py`, `tracer/living/<species>.json`): the shape of several living adults goes over the specimen's; everything else in the head rides along. Supersedes the outline, eye and fin edges write.py reads for these species.
+- Maker (`shape.py`, `record.style.shape`): one push for every species, long smooth gains along the body and longer fins, no species names in code. Gary picked "B: living, then pushed" from three black shapes a fish.
+- What stands on a fish goes with its new shape, each found on these three: the notch in a snapper's cheek bone (`reseat`: `at`), fins nobody measured alive (`shape.ride`), a clownfish's white band up a taller back fin (`shape.carry_marks`), and a snout stays as round from above as it is tall in front (`living.body`: an edge starts at the lips' height, a point there became a beak).
+- Living shapes too for the sergeant major (belly a twentieth of its length too deep) and the peacock grouper (eye too far forward).
+- Builds are faster: `OPENBLAS_NUM_THREADS=1` (`creature_maker/__init__.py`). Split over threads, the thousands of tiny solves of the skin's chart fought each other: a minute and more instead of 0.2 s beside another build.
+- `reseat.py` moved from the tracer to the maker (both use it) and learned that a bigger or moved eye pushes the cheek bones and nostrils along.
+- SIL1 and SIL2 hold such a record against its own living, pushed shape, no longer against the specimen's (`shape.reference`).
+- Tests: `maker/tests/test_shape_push.py` (a planted swelling is caught), `tracer/tests/test_living.py`.
+
 ## A fin's foot comes out of the skin once (24 Dec, fish thread)
 - Over a fifth to a quarter of every fin's foot the flesh and the drawn body lay in one another, a tenth of a millimetre apart, and showed in patches: a light line along the back fin, a crumpled bright bit at the front of the trevally's side fin.
 - Maker (`fin_foot.tuck`): what stands less than a hair over the drawn skin goes under it, so the foot comes out of the skin at an angle, along one line, and faces as the skin does there. Every foot, every species. Now about a hundredth of a foot lies in the skin.
