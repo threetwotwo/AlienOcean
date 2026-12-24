@@ -725,6 +725,32 @@ func _run() -> void:
 		_add("S47", "lids and brows: a calm fish blinks 6 .. 17 times a minute, whole and under 0.4 s; a frightened one stares; a warning tilts the brow down at the nose, giving in the other way, rest half shuts the eye, fright lifts the brow; no jumps; both numbers survive the packing; the eye leads, then lid, brow, jaw, gill cover, all half way within 0.8 s; every domed eye has its lids; planted lost tilt, moodless brow and a face that moves all at once caught",
 			blinks > 6 * 20 and blinks < 17 * 20 and longest < 0.4 and whole and stare and faces.rival.y > 0.4 and faces.rival.y < 0.7 and faces["yield"].y < -0.3 and faces["yield"].y > -0.7 and faces.rest.x > 0.25 and faces.rest.x < 0.6 and faces.fright.x < -0.1 and absf(faces[""].y) < 0.01 and in_turn46 and at_once46 and step46 < 0.12 and off46 < 0.004 and lost > 0.5 and set46.values().all(func(x): return x < 0.03),
 			{"blinks_a_minute": blinks / 20.0, "longest_s": longest, "whole": whole, "stare": stare, "faces": faces, "worst_step": step46, "packing_off": off46, "half_way_s": turn46, "planted_half_way_s": flat46, "eyes": set46})
+	# S48 (24 Dec, Gary "one of the few ways fish can emote"): a mood shows at the mouth's corners (acting.gd CORNER, creature_school_mesh.mouth_weights). Content lifts them, a warning draws them down, a
+	# calm fish keeps its own mouth, a wide open one hardly shows it; the number rides on the fish's own number and never turns it into another fish; and the two lips go together: points of the skin
+	# that lie against each other go the same way. Planted: the corner bone's own weights, on which the lower lip left the upper behind (a clownfish drawn down gaped at both ends).
+	if _want("S48"):
+		var HM5 := load("res://fish/head_motion.gd"); var ck5 := {"tempo": 0.2, "jaw": [[0.0, 1.0, 2.0, 3.0, 0.4]]}; var ex5 := {"body_length_m": 0.25, "head_motion": {"drives": ["jaw", "throat", "cover", "skull"], "clips": {"feed": ck5, "threat": ck5, "yawn": ck5, "startle": ck5}, "reach_deg": {"skull": 10.0}}}
+		var bend48 := {}; var step48 := 0.0; var home48 := true
+		for why in ["her", "rival", "yield", "clean", "rest", ""]:
+			var h = HM5.new(ex5, 1); h.hold_acts(); if why != "": h.show(0, why, 1.0, Vector3(0.5, 0, 1))
+			var was48: float = h.corner(0); var far48 := 0.0
+			for f in 60 * 20: h.advance(1.0 / 60.0); var c48: float = h.corner(0); step48 = maxf(step48, absf(c48 - was48)); was48 = c48; far48 = c48 if absf(c48) > absf(far48) else far48
+			bend48[why] = snappedf(far48, 0.01); home48 = home48 and absf(was48) < 0.01
+		var pack48 := 0.0; var same48 := true
+		for i in [0, 1, 7, 511]: for c in [-1.0, -0.4, 0.0, 0.6, 1.0]: var y48: float = i + 0.45 * c; same48 = same48 and int(y48 + 0.5) == i; pack48 = maxf(pack48, absf((y48 - floorf(y48 + 0.5)) / 0.45 - c))
+		var rim48 := {}; var apart48 := {}; var bones48 := {}; var top48 := {}
+		for id in ["amphiprion_ocellaris_nemo", "lutjanus_kasmira_nemo", "caranx_melampygus_nemo"]:
+			var m48: ArrayMesh = load("res://fish/creature_school_mesh.gd").load_species(id).meshes[-1]; var body48 := 0
+			for k in m48.get_surface_count(): if m48.surface_get_arrays(k)[Mesh.ARRAY_VERTEX].size() > m48.surface_get_arrays(body48)[Mesh.ARRAY_VERTEX].size() and m48.surface_get_material(k).get_shader_parameter("lid_eye") != null: body48 = k
+			var a48 := m48.surface_get_arrays(body48); var v48: PackedVector3Array = a48[Mesh.ARRAY_VERTEX]; var w48: PackedByteArray = a48[Mesh.ARRAY_CUSTOM1]
+			var near48 := []; apart48[id] = 0.0; bones48[id] = 0.0; top48[id] = 0
+			for k in v48.size(): top48[id] = maxi(top48[id], w48[4 * k + 3]); if w48[4 * k + 3] > 100 and v48[k].z > 0.0: near48.append(k)
+			var e48: Vector4 = m48.surface_get_material(body48).get_shader_parameter("lid_eye"); rim48[id] = 0.0
+			for k in v48.size(): if Vector2(v48[k].x - e48.x, v48[k].y - e48.y).length() < 1.05 * e48.w: rim48[id] = maxf(rim48[id], w48[4 * k + 3] / 255.0)
+			for p in near48: for q in near48: if q > p and v48[p].distance_to(v48[q]) < 0.0015: apart48[id] = maxf(apart48[id], absf(w48[4 * p + 3] - w48[4 * q + 3]) / 255.0); bones48[id] = maxf(bones48[id], absf(w48[4 * p] - w48[4 * q]) / 255.0)
+		_add("S48", "a mood at the mouth's corners: content lifts them, a warning and giving in draw them down, calm leaves them; no step over 0.2 a frame (a snap of the jaw is that quick), home again within 20 s; the fish's own number survives the packing; touching points of the two lips go within 0.15 of each other on every species; the skin at the eye's rim keeps still; planted: the corner bone's own weights part them",
+			bend48.clean > 0.4 and bend48.rival < -0.4 and bend48["yield"] < -0.2 and bend48[""] == 0.0 and step48 < 0.2 and home48 and same48 and pack48 < 0.001 and top48.values().all(func(x): return x > 220) and apart48.values().all(func(x): return x < 0.15) and bones48.values().max() > 0.3 and rim48.values().all(func(x): return x < 0.02),
+			{"corners": bend48, "worst_step": step48, "home": home48, "number_kept": same48, "packing_off": pack48, "lips_apart": apart48, "lips_apart_on_the_bone": bones48, "top": top48, "eye_rim": rim48})
 	# S32 (22 Dec): Godot 4 hands shaders a projection whose y scale is NEGATIVE (the picture is stored upside down). A size on screen read from it
 	# without abs() is negative: from 14 to 22 Dec the fish shader took every fish, at 25 cm too, for a speck (blurred coat, flat mirror, white side
 	# fins, brown back). No shader may read it bare. Planted: a bare read is caught, a guarded one and a comment are not.
