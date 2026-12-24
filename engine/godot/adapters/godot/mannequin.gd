@@ -26,7 +26,7 @@ var skin_body = null
 const BodySkin := preload("res://adapters/godot/body_skin.gd")
 ## (Route A lever 2) the switch: AO_GIRL_BODY=mpfb skins the girl's real body (the MPFB 2 mesh, adapters/godot/body_model.gd) to
 ## the same skeleton; unset (or the body's files missing: python3 tools/fetch_assets.py) = the stand-in above, as before
-static var GIRL_BODY := OS.get_environment("AO_GIRL_BODY")
+const BodyChoice := preload("res://core/m04_body/body_lengths.gd")      # body_name(): the switch, or what the place asks for
 const BodyModel := preload("res://adapters/godot/body_model.gd")
 const GirlModel := preload("res://adapters/godot/girl_model.gd")     # AO_GIRL_BODY=girl: the finished girl, made light for the game
 
@@ -230,7 +230,7 @@ func apply(pose: Dictionary, show_head := true) -> void:
 	var skinned: bool = use_skin and show_head and pose.has("skel")
 	if skinned:
 		if skin_body == null:
-			skin_body = GirlModel.new() if GIRL_BODY == "girl" and GirlModel.girl_available() else BodyModel.new() if GIRL_BODY == "mpfb" and BodyModel.available() else BodySkin.new()
+			skin_body = GirlModel.new() if BodyChoice.body_name() == "girl" and GirlModel.girl_available() else BodyModel.new() if BodyChoice.body_name() == "mpfb" and BodyModel.available() else BodySkin.new()
 			add_child(skin_body)
 			water_mat_done = false     # (the skin's mesh takes the water material too)
 		skin_body.visible = true

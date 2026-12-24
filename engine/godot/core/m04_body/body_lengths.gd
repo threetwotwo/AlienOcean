@@ -18,12 +18,19 @@ static var _table := {}
 ## the feet stand on meets the mesh that is drawn
 const GIRL_BIND := "res://assets/girl/light/girl_bind.json"
 const GIRL_GLB := "res://assets/girl/light/girl.glb"
+## Which body she wears: AO_GIRL_BODY (tests and tools), or else what the place asks for (its record's "swimmer", kit_play.gd make_game), or "" = the grey stand-in.
+## A place chooses before its ActorRig is made; what was read for the body before is forgotten.
+static var _chosen := ""
+static func body_name() -> String: return OS.get_environment("AO_GIRL_BODY") if OS.has_environment("AO_GIRL_BODY") else _chosen
+static func choose(name_: String) -> void:
+	if name_ == _chosen: return
+	_chosen = name_; _girl = {}; _girl_read = false; _foot = {}; _foot_read = false; _with_hands = {}
 static var _girl := {}
 static var _girl_read := false
 static func girl_bind() -> Dictionary:
 	if not _girl_read:
 		_girl_read = true
-		if OS.get_environment("AO_GIRL_BODY") == "girl" and FileAccess.file_exists(GIRL_BIND) and ResourceLoader.exists(GIRL_GLB):
+		if body_name() == "girl" and FileAccess.file_exists(GIRL_BIND) and ResourceLoader.exists(GIRL_GLB):
 			var b = JSON.parse_string(FileAccess.get_file_as_string(GIRL_BIND))
 			if b is Dictionary: _girl = b
 	return _girl
@@ -108,7 +115,7 @@ static var _foot_read := false
 static func foot_plate() -> Dictionary:
 	if not _foot_read:
 		_foot_read = true
-		if OS.get_environment("AO_GIRL_BODY") == "mpfb" and FileAccess.file_exists(BIND_PATH) and ResourceLoader.exists(GLB_PATH):
+		if body_name() == "mpfb" and FileAccess.file_exists(BIND_PATH) and ResourceLoader.exists(GLB_PATH):
 			var b = JSON.parse_string(FileAccess.get_file_as_string(BIND_PATH))
 			if b is Dictionary: _foot = b.get("foot_plate", {})
 		elif girl_bind().has("foot_plate"): _foot = girl_bind().foot_plate
