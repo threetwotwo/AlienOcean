@@ -30,6 +30,10 @@ func _part_times(st: Dictionary) -> void:
 	tests.append(["mirror's sun plain", func(): WorldRoot.MIRROR_SUN = false, func(): WorldRoot.MIRROR_SUN = true])      # without the sun pass: the net read plainly, no movers' shade
 	tests.append(["depth pictures painted", func(): DepthOnlyEffect.ON = false, func(): DepthOnlyEffect.ON = true])      # the movers' shade map painted in full, as until 24 Dec
 	var own: float = root.scaling_3d_scale; tests.append(["a quarter of the pixels", func(): root.scaling_3d_scale = own * 0.5, func(): root.scaling_3d_scale = own])
+	var up0 := root.scaling_3d_mode; var aa0 := root.screen_space_aa; var taa0 := root.use_taa
+	for old: bool in [false, true]:      # FSR 2 with edge smoothing in place of today's enlarger; the second time without its pass for moving light, so the two tell what that pass costs
+		tests.append(["fsr2 and smaa" + (" with old light" if old else ""), func(): root.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR2; root.use_taa = false; root.screen_space_aa = Viewport.SCREEN_SPACE_AA_SMAA; LightFreshEffect.ON = not old,
+			func(): root.scaling_3d_mode = up0; root.use_taa = taa0; root.screen_space_aa = aa0; LightFreshEffect.ON = true])
 	var fine: float = root.mesh_lod_threshold; _scale = own
 	for k: float in [2.0, 4.0]: tests.append(["shapes %d times coarser" % k, func(): root.mesh_lod_threshold = fine * k, func(): root.mesh_lod_threshold = fine])      # every mesh's levels of detail (not the corals' and fish's own lists)
 	if not only_t.is_empty():
