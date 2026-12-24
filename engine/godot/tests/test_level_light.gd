@@ -7,6 +7,8 @@
 ##   T6 a deep level's own "neutral" depth holds while it stands, and leaves with it (23 Dec, the coral trees at 20 m)
 ##   T7 every surface that takes the reef's shade (ao_reef) also takes the light its own branches and folds throw at it (ao_own, a level's "own"), or one thing in the garden is greyer than the next
 ##   T8 a level's "turn" (how the place lies under the sun's path) turns the sun in its water by just that much, and leaves with it (23 Dec: the garden lay with its left reef in its own shade)
+##   T10 the garden's deep shade: an open face keeps all its light, the shade falls faster the more closed in, sand's turns blue and a pink's stays pink (look/reef_light.gdshaderinc ao_own, read
+##      here as numbers); its finer light net ("net_size") holds while the level stands
 extends SceneTree
 
 var bad := 0
@@ -68,7 +70,26 @@ func _bounce(level: Node) -> void:
 		wr.apply(-1.0); az.append(rad_to_deg(atan2(wr._sun_w.z, wr._sun_w.x))); SunMap.drop_level(level)
 	var moved := absf(wrapf(az[2] - az[1], -180.0, 180.0))
 	_say("T8 the sun in the water stands at %.1f degrees, turned by 40 and 70: %.1f and %.1f (%.1f apart), after it %.1f" % [az[0], az[1], az[2], moved, az[3]], absf(moved - 30.0) < 0.5 and absf(az[3] - az[0]) < 0.01)
+	_shade(level)
 	level.free(); quit(1 if bad else 0)
+
+## ao_own's own lines, worked out here from the numbers that stand in its file
+func _shade(level: Node) -> void:
+	WorldRoot.set_light({"light": "calm_garden"}, Transform3D.IDENTITY, level)
+	var deep := WorldRoot.of_level("shade_deep", 0.0); var size := CausticsMap.net_size()
+	WorldRoot.drop_level_water(level)
+	var code := FileAccess.get_file_as_string("res://look/reef_light.gdshaderinc")
+	var m := RegEx.create_from_string("fall = mix\\(vec3\\(([\\d., ]+)\\), ([\\d.]+) - ([\\d.]+) \\* c / max").search(code)
+	if m == null: _say("T10 ao_own's fall reads", false); return
+	var still := m.get_string(1).split_floats(","); var hi := float(m.get_string(2)); var by := float(m.get_string(3))
+	var pink := [0.55, 0.12, 0.16]; var sand := []; var coral := []
+	for a: float in [1.0, 0.5, 0.2]:
+		sand.append(range(3).map(func(i: int) -> float: return pow(a, still[i] * deep)))
+		coral.append(range(3).map(func(i: int) -> float: return pow(a, (hi - by * pink[i] / 0.55) * deep) * pink[i]))
+	var ok: bool = sand[0] == [1.0, 1.0, 1.0] and sand[2][0] < sand[1][0] and sand[1][0] < 0.5 and sand[1][2] > 1.3 * sand[1][0] and sand[1][0] > sand[1][1]
+	ok = ok and coral[1][0] / coral[1][2] > coral[0][0] / coral[0][2] and coral[2][0] < 0.4 * coral[0][0]
+	_say("T10 deep shade %.1f: half closed in, sand keeps %.2f %.2f %.2f of its light; a pink's red to blue %.1f open, %.1f in the gap. Net cells x%.2f, after the level x%.2f" % ([deep] + sand[1]
+		+ [coral[0][0] / coral[0][2], coral[1][0] / coral[1][2], size, CausticsMap.net_size()]), ok and size < 1.0 and is_equal_approx(CausticsMap.net_size(), 1.0))
 
 func _say(what: String, ok: bool) -> void:
 	print("PASS " if ok else "FAIL ", what); if not ok: bad += 1

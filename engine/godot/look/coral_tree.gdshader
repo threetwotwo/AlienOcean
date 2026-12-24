@@ -104,7 +104,7 @@ void fragment() {
 	EMISSION += fluor_k * mix(0.8, 1.0, smoothstep(2.0, 12.0, d)) * smoothstep(5.0, 20.0, z) * dot(blue, vec3(0.0, 0.3, 0.7)) * alb * vec3(1.06, 0.72, 0.52) * mix(0.55, 1.0, screen_ao(SCREEN_UV));
 	if (glow_nits > 0.0) EMISSION += glow_nits * 0.60 * (alb + 0.02) * vec3(0.95, 0.75, 1.0) * (0.35 + 0.65 * max(wnorm.y, 0.0)) * screen_ao(SCREEN_UV);      // the whole canopy's faint light on the wood under it: trunks keep their shape in the dark
 	if (glow_nits > 0.0) EMISSION += glow_c * glow_nits * mix(0.22, 1.0, smoothstep(3.0, 22.0, d)) * (0.35 + 2.2 * glow_mood) * (smoothstep(0.55 - 0.45 * glow_mood, 1.1, COLOR.a) * mix(0.25, 1.15, smoothstep(0.3, 0.7, ct_noise(cm_p * 1.6 + 3.0).x)) + speck_k * old * ct_specks(cm_p, px, 0.30));
-	if (water_fill_ao > 0.5) { vec3 own = ao_own(AO, alb); ALBEDO *= own; v_fr *= own; }      // and what its own folds and twigs throw at each other
+	if (water_fill_ao > 0.5) { vec3 own = ao_own(AO, alb, 1.0); ALBEDO *= own; v_fr *= own; }      // and what its own folds and twigs throw at each other
 }
 
 void light() {
