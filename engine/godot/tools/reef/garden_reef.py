@@ -36,15 +36,18 @@ CARPET = dict(top=dict(leather=1.0, staghorn=1.3, finger=1.2, soft_tree=.8), wal
 AGAINST = dict(pink=("teal", "gold"), violet=("gold", "orange"), gold=("violet", "pink"), orange=("violet", "teal"), green=("pink", "violet"), teal=("orange", "pink"))
 
 def areas(P, nn, sky, dist, o, rng):
-    """-> area of every point, and per area: colour family, carpets, lightness, accent. marks = json [[x, y, z, family], ...]: a big hand-placed coral founds the area it stands in, in its own colour; [.., "author"] = a colour drawn there by hand, which may stand closer to the next one."""
+    """-> area of every point, and per area: colour family, carpets, lightness, accent. marks = json [[x, y, z, family], ...]: a big hand-placed coral founds the area it stands in, in its own colour; [.., "author"] = a colour drawn there by hand, as wide as it says ("r": .75 m). A sixth entry says more about that area: {"top": kind, "wall": kind, "size": of its corals, "close": how far they may grow into each other (.62 = apart), "plant": width of a family that is planted there first, "rest": 1 = nothing grows there}."""
     from scipy.spatial import cKDTree
-    S = o["area"]; Q = P * [1, 1, 1.25] + .28 * S * np.stack([field(P, 1.1 * S, rng) for _ in range(3)], 1); marks = json.load(open(o["marks"])) if o["marks"] else []; seeds, fixed, tr = [], [], cKDTree(P)
+    S = o["area"]; Q = P * [1, 1, 1.25] + .28 * S * np.stack([field(P, 1.1 * S, rng) for _ in range(3)], 1); marks = json.load(open(o["marks"])) if o["marks"] else []; seeds, fixed, more, tr = [], [], {}, cKDTree(P)
     for m in marks:
         e, j = tr.query(m[:3])
-        if e < 1.2 and all(np.linalg.norm(Q[j] - q) > (.25 if m[4:] == ["author"] else .55) * S for q in seeds): seeds.append(Q[j]); fixed.append(m[3])      # "gold" or, with its tone, "gold:ochre"
+        if e < 1.2 and (m[4:5] == ["author"] or all(np.linalg.norm(Q[j] - q) > .55 * S for q in seeds)): more[len(seeds)] = {**(m[5] if len(m) > 5 else {}), "at": int(j), "drawn": m[4:5] == ["author"]}; seeds.append(Q[j]); fixed.append(m[3])      # "gold" or, with its tone, "gold:ochre"
     for j in rng.permutation(len(P)):
         if all(np.linalg.norm(Q[j] - q) > S * (.95 if len(seeds) % 3 else .7) for q in seeds): seeds.append(Q[j]); fixed.append(None)
-    C = np.array(seeds); reg = cKDTree(C).query(Q)[1]; n = len(C); size = np.bincount(reg, minlength=n).astype(float); near = [[] for _ in range(n)]
+    C = np.array(seeds); reg = cKDTree(C).query(Q)[1]; n = len(C); mine = [i for i, q in more.items() if q["drawn"]]
+    if mine: d = np.stack([np.linalg.norm(P - P[more[i]["at"]], axis=1) / more[i].get("r", .75) for i in mine], 1) * (1 + .16 * field(P, .6, rng))[:, None]; reg = np.where(d.min(1) < 1, np.array(mine)[d.argmin(1)], reg); reg[np.isin(reg, mine) & (d.min(1) > 1.6)] = -1      # a drawn area is as large as it was drawn
+    if mine and (reg < 0).any(): k = np.setdiff1d(np.arange(n), mine); reg[reg < 0] = k[cKDTree(C[k]).query(Q[reg < 0])[1]]
+    size = np.bincount(reg, minlength=n).astype(float); near = [[] for _ in range(n)]
     for i in range(n):
         for k in cKDTree(C).query_ball_point(C[i], 1.7 * S): near[i] += [k] * (k != i)
     own = [None] * n; used = dict.fromkeys(SHARE, 0.); fams = list(SHARE)
@@ -56,6 +59,7 @@ def areas(P, nn, sky, dist, o, rng):
         c = {}
         for part, q in CARPET.items(): q = {k: v for k, v in q.items() if k in SUIT[own[i]]} or q; v = np.array([v * (.25 if any(k < i and out[k][part] == n_ for k in near[i]) else 1) for n_, v in q.items()]); c[part] = list(q)[rng.choice(len(q), p=v / v.sum())]
         w = WEAR[own[i]]; out.append(dict(family=own[i], tone=(fixed[i] or "").partition(":")[2] or list(w)[rng.choice(len(w), p=np.array(list(w.values())) / sum(w.values()))], light=float((.96, 1.03, 1.1)[rng.integers(3)]), accent=AGAINST[own[i]][rng.integers(2)], **c))
+    for i, q in more.items(): out[i].update(q)
     print("areas: %d, middle one %.1f m2, families %s" % (n, np.median(size[size > 0]) / 170, {f: round(v / size.sum(), 2) for f, v in used.items()}), flush=True); return reg, out
 
 def crumbs(cells, cover):
@@ -186,6 +190,7 @@ def main(skin, libp, out, **kw):
     # families: the best-lit open places first
     reg, own = areas(P, nn, sky, dist, o, np.random.default_rng([int(o["seed"]), 9])) if o["area"] else (None, None); wear = lambda kind, a_, own_=.85: pick(OWN[kind][a_["family"]]) if a_["family"] in OWN.get(kind, {}) else a_["tone"] if rng.random() < own_ else pick(WEAR[a_["family"]])      # inside an area the colour stays one
     even = lambda kind, u: (.5 + 1.1 * rng.random() ** 1.5) * .62 if kind == "wall_plates" else .78 - .2 * u      # with areas: neighbours of nearly one size, but shelves from half to 1.6 of the usual
+    rest = np.array([bool(a_.get("rest")) for a_ in own])[reg] if own else np.zeros(len(P), bool); quiet[rest] = -9
     used = {}      # how much of the reef each tone has: no colour owns the view
     order = np.argsort(-(sky * .6 + .5 * rng.random(len(P)) + .15 * (nn[:, 2] > .5)))
     # every island away from the garden has ONE leader, read from 10 to 15 m off: the first family on its highest open shoulder, at twice the size (islands = rocks whose middles stand within ISLE of each other)
@@ -214,32 +219,34 @@ def main(skin, libp, out, **kw):
     if prior:
         n0 = 0; at = np.nonzero(ext >= 0)[0]
         for j in at[np.argsort(ext[at])]:
-            r = prior[ext[j]]; D = r[7] * DRAW; tone = TONES[r[13] - 1]
+            r = prior[ext[j]]; D = r[7] * DRAW; tone = TONES[int(r[13]) - 1]
             if put(j, r[0], D, tone, r[14] / (FAR_LIGHT if dist[j] > o["warm_from"] else 1), .45):
                 n0 += 1; used[tone] = used.get(tone, 0) + D * D
                 if D > .38: fam.append((P[j], r[0], tone))
         print("planted again: %d of %d (%d found on living rock)" % (n0, len(prior), len(at)), flush=True)
-    for j in order:
-        head = int(j) in lead and ip[j] not in led
-        if quiet[j] < qk and not head: continue
+    first_ = [a_["at"] for a_ in own or [] if a_.get("plant")]; order = np.r_[np.array(first_, int), order]
+    for i_, j in enumerate(order):
+        planted = i_ < len(first_); head = int(j) in lead and ip[j] not in led and not planted
+        if quiet[j] < qk and not head and not planted: continue
         g = o["gap"] * rng.uniform(.75, 1.3) / th[j] ** .5; c = [f for f in fam if np.linalg.norm(f[0] - P[j]) < 2.6 * g]
-        if any(np.linalg.norm(f[0] - P[j]) < g for f in c): continue
+        if any(np.linalg.norm(f[0] - P[j]) < g for f in c) and not planted: continue
         w = np.array([K[k]["w"] * (K[k]["nz"][0] <= nn[j, 2] <= K[k]["nz"][1]) * (K[k]["sky"][0] <= sky[j] <= K[k]["sky"][1]) * (.12 if any(f[1] == k for f in c) else 1) for k in names])
         if head: w = w * [k in LEADERS for k in names]
         if own:      # its area's carpet; now and then a table, a dome or a plate of the same colour stands up in it as a landmark; rarely an accent
             a_ = own[reg[j]]; accent = rng.random() < o["accent"] and not head; base = np.array([K[k]["w"] * (K[k]["nz"][0] <= nn[j, 2] <= K[k]["nz"][1]) * (K[k]["sky"][0] <= sky[j] <= K[k]["sky"][1]) for k in names]); mark = np.array([(.5 if k in ("table", "brain") else .3 if k in ("fan", "boulder") else .12) for k in names]); w = base * mark * (.4 if any(f[1] in ("table", "brain", "boulder") for f in c) else 1) + base.astype(bool) * [6. * (k == a_["top" if nn[j, 2] > .5 else "wall"]) for k in names]
             if head: w = w * [k in LEADERS for k in names]
+        if planted: w = np.array([float(k == a_["top" if nn[j, 2] > .5 else "wall"]) for k in names]); accent = False
         if w.sum() <= 0: continue
         kind = names[rng.choice(len(names), p=w / w.sum())]; k = K[kind]; far = dist[j] > o["warm_from"]; tn = {t: v * (.08 if any(f[2] == t for f in c) else 1) * max(.03, 1.25 - used.get(t, 0) / (.02 + sum(used.values())) / TARGET[t]) * (WARM[t] if far else 1) for t, v in k["tone"].items()}; tone = pick(tn) if not own else (pick(WEAR[a_["accent"]]) if accent else wear(kind, a_)); D = 0; lt = (lambda lo, hi: a_["light"] * rng.uniform(.97, 1.03)) if own else rng.uniform
         for s in (1, .8, .62, .5):
-            if own and accent: s *= .7
-            D = (k["D"][1] * 1.35 if head else rng.uniform(*k["D"])) * s * o["big"] * grain[j]
-            if put(j, kind, D, tone, lt(.94, 1.08), .62): break
+            if own: s *= (.7 if accent else 1) * a_.get("size", 1)
+            D = (k["D"][1] * 1.35 if head else rng.uniform(*k["D"])) * s * o["big"] * grain[j] if not planted else a_["plant"] * s
+            if put(j, kind, D, tone, lt(.94, 1.08), a_.get("close", .62) if own else .62): break
         else: continue
         used[tone] = used.get(tone, 0) + D * D; led.add(ip[j]) if head else None; fam.append((P[j], kind, tone)) if not (own and accent) else None; reach = D * .5 + .30 + .75 * D; J = np.array(tr.query_ball_point(P[j], reach)); J = J[(nn[J] @ nn[j] > .1) & (nn[J, 2] >= k["nz"][0] - .2) & (quiet[J] > qk - .15)]; rng.shuffle(J); J = J[:700]; e = np.linalg.norm(P[J] - P[j], axis=1); J = J[np.argsort(e * rng.uniform(.8, 1.25, len(J)))]; m = 0; n_ = int(rng.integers(*k["n"]) * min(1, .5 + .5 * th[j]) * (.4 if own and accent else 1.3 if own else 1)); J = J[reg[J] == reg[j]] if own else J
         for q in J:
             if m >= n_: break
-            u = min(np.linalg.norm(P[q] - P[j]) / reach, 1); m += put(q, kind, max(least[q], .16 if own else 0, D * (even(kind, u) if own else k["kid"][0] + (k["kid"][1] - k["kid"][0]) * u) * rng.uniform(.75, 1.2)), tone, lt(.9, 1.12), .50)
+            u = min(np.linalg.norm(P[q] - P[j]) / reach, 1); m += put(q, kind, max(least[q], .16 if own else 0, D * (even(kind, u) if own else k["kid"][0] + (k["kid"][1] - k["kid"][0]) * u) * rng.uniform(.75, 1.2)), tone, lt(.9, 1.12), a_.get("close", .50) if own else .50)
         # a small tube sponge by itself looks like a skull (lagoon judges, 24 Dec)
         gk = pick({q: v for q, v in GUEST.items() if q != kind and not (own and q == "tubes")}); gt = pick(K[gk]["tone"]) if not own else wear(gk, a_); m = 0
         for q in J[:260]:
@@ -247,7 +254,7 @@ def main(skin, libp, out, **kw):
             if K[gk]["nz"][0] <= nn[q, 2] <= K[gk]["nz"][1]: m += put(q, gk, max(rng.uniform(.13, .32), least[q], o["least"] if own else 0), gt, lt(.9, 1.1), .52)
     n1 = len(rows)
     # gaps: the widest first, each by what fits it, of the nearest family's kind or a guest, until the number is there
-    KD = __import__("scipy.spatial", fromlist=["cKDTree"]).cKDTree; ft = KD(np.array([f[0] for f in fam])); fi = ft.query(P)[1]; lone = (quiet >= qk) & (rng.random(len(P)) < th ** 1.5); lone |= bool(own) & (dist < o["near_to"])      # with areas the rests lie between the fields, not in them
+    KD = __import__("scipy.spatial", fromlist=["cKDTree"]).cKDTree; ft = KD(np.array([f[0] for f in fam])); fi = ft.query(P)[1]; lone = (quiet >= qk) & (rng.random(len(P)) < th ** 1.5); lone |= bool(own) & (dist < o["near_to"]) & ~rest      # with areas the rests lie between the fields, not in them
     for turn in range(11 if own else 6):      # with areas the first five rings all go to the stone a swimmer sees first: the number of corals ran out before it was close grown
         t = KD(np.array(X)); dd, ii = t.query(P, k=6); clear = (dd - np.array(R)[ii]).min(1); order = np.argsort(-clear * (.6 + .4 * th) * rng.uniform(.8, 1.2, len(P)) + (3 * ((mid_ > .3) | bool(own)) * (clear > o["touch"]) if o["touch"] else 0)); first = own and turn < 5; n0 = len(rows)
         for j in order[:int((clear > .03).sum())]:
@@ -260,7 +267,7 @@ def main(skin, libp, out, **kw):
                 c = {q: v for q, v in GUEST.items() if K[q]["nz"][0] <= nn[j, 2] <= K[q]["nz"][1] and not (own and q == "tubes")}
                 if not c: continue
                 kind = pick(c); tone = list(K[kind]["tone"])[(fi[j] + turn) % len(K[kind]["tone"])] if not own else wear(kind, a_)
-            floor_ = max(least[j], o["least"]) if own else least[j]; D = max(float(np.clip(clear[j] * 2.1, .10 * grain[j], .50 * grain[j])) * rng.uniform(.65, 1), floor_)
+            floor_ = max(least[j], o["least"]) if own else least[j]; D = max(float(np.clip(clear[j] * 2.1, .10 * grain[j], .50 * grain[j])) * rng.uniform(.65, 1) * (a_.get("size", 1) if own else 1), floor_)
             lt = (lambda lo, hi: a_["light"] * rng.uniform(.97, 1.03)) if own else rng.uniform; put(j, kind, D, tone, lt(.92, 1.1), .52) or put(j, kind, max(floor_, D * .55), tone, lt(.92, 1.1), .52)
         if len(rows) >= want or len(rows) - n0 < 20 and not first: break
     # what the rock hides: 24 directions (cube faces in quarters), a bit is set when the colony can be seen from there by an eye SEE m off or more (world_dress/reef_cell.gd skips the others)
