@@ -1706,17 +1706,19 @@ def lining_once(C, int_lin, int_map, margin=0.02):
 
 
 TH1_BUILT_MIN = 0.9    # DEFAULT: least share of the record's teeth that stand (the rest had no room in the shut mouth)
+TH1_SEEN_MIN = 0.75    # DEFAULT: ... and at least this share of them large enough to be drawn at all
 TH1_FOOT_MAX = 0.004   # DEFAULT (SL): furthest a tooth's foot may lie from the vertices of the gum it rides with (loose teeth)
 
 
 def teeth_check(C, V, form, rec):
-    """TH1: the jaws carry the record's own teeth. As many as teeth.jaws lists (TH1_BUILT_MIN), every one rooted in the gum (its foot
+    """TH1: the jaws carry the record's own teeth. As many as teeth.jaws lists and are large enough to be drawn (TH1_BUILT_MIN, TH1_SEEN_MIN), every one rooted in the gum (its foot
     among the gum vertices whose skin weights it rides with), and with the mouth shut no point stands out of the skin."""
     from .cage import teeth as TE
     from . import ao_style as AO
     D = rec.get('dentition') or {}; T = C.get('teeth') or {}; ST = ((AO.from_cage(C) or {}).get('teeth')) or {}
     if D.get('teeth') and ST: D = dict(D, teeth=AO.style_teeth(D['teeth'], ST))      # (a style's teeth are counted as the style draws them)
-    ed = T.get('edge') or (None, None); want = 2 * sum(len(TE.slots(D, up, e)) for up, e in zip((True, False), ed)) if D.get('teeth') else 0
+    ed = T.get('edge') or (None, None); S = [q for up, e in zip((True, False), ed) for q in TE.slots(D, up, e)] if D.get('teeth') else []
+    seen = sum(q[2] * D.get('f', 1.0) >= TE.SEEN for q in S); want = 2 * (seen if seen >= TH1_SEEN_MIN * len(S) else len(S))      # (a row's last teeth, too small to be drawn, are the map's: teeth.SEEN)
     got = len(T.get('root', []))
     if not want: return dict(TH1_record=0, TH1_built=got, TH1_pass=got == 0)
     if not got: return dict(TH1_record=want, TH1_built=0, TH1_pass=False)
