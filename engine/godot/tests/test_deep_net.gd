@@ -11,7 +11,7 @@ func _initialize() -> void: _go()
 
 func _go() -> void:
 	var fault := "--fault" in OS.get_cmdline_user_args(); var fails := 0
-	WorldRoot.declare_globals(); var sea := FftSea.new(); root.add_child(sea)
+	CausticsMap.DEEP = true; WorldRoot.declare_globals(); var sea := FftSea.new(); root.add_child(sea)
 	var p: Dictionary = SeaSpectrum.LAGOON.duplicate(); p.U10 = 12.0; p.fetch_km = 150.0; p.calm_k = 12.0; sea.set_params(p); sea.hold = true      # the calm garden's
 	var net := CausticsMap.new(); root.add_child(net)
 	for i in 4: await process_frame

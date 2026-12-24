@@ -205,7 +205,7 @@ float caustic_share(float depth, float net_k) { return CAUS_S * max(net_k, 0.0) 
 // texels flatten just their peaks: the cells between them are wide and hold what the waves leave there. Stretched too, they went to a tenth of the sun: round blue holes on open sand (24 Dec)
 float caustic_at(float c, float s, float top) { return clamp(1.0 + (c < 1.0 ? min(s, 1.0) : s) * (c - 1.0), 0.0, top); }
 // ... and its ceiling: the shallow map's own, and in deep water the light a real line there reaches (traced at 8 m: one place in a hundred over 6 times plain sun)
-float caustic_top(float depth) { return mix(CAUS_HEADROOM, 6.0, smoothstep(CAUS_DEEP_FROM.x, CAUS_DEEP_FROM.y, depth)); }
+float caustic_top(float depth) { return water_caus_k.x < 1.5 ? CAUS_HEADROOM : mix(CAUS_HEADROOM, 6.0, smoothstep(CAUS_DEEP_FROM.x, CAUS_DEEP_FROM.y, depth)); }
 float caustic_lamp(vec3 wpos, float depth, vec3 sun_w, float pixel_m, float time_s, float net_k) {
 	float s = caustic_share(depth, net_k);
 	if (s <= 0.0) return 1.0;

@@ -4,11 +4,12 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
-## The sun's net of light in deep water (24 Dec, water and light thread)
-- What you see: in the calm garden, the Canyons and the Coral Trees the sunlight on sand, rock and corals is a web of fine bright lines round cells of half a metre to a metre, and it travels as the waves overhead do. Before it was soft wide smudges.
+## The sun's net of light in deep water (24 Dec, water and light thread): built, switched OFF
+- Waits for Gary's yes; `AO_NET_DEEP=1` shows it.
+- What you will see: in the calm garden, the Canyons and the Coral Trees the sunlight on sand, rock and corals is a web of fine bright lines round cells of half a metre to a metre, and it travels as the waves overhead do. Before it was soft wide smudges.
 - Root: the net was made for the lagoon, 2.4 m deep. It read only waves under 2.56 m, in 8 cm steps, and followed one ray back, so lines could not cross. Eight metres down nine tenths of the gathering is done by longer waves: a third of the true swing was left.
-- `look/caustics_deep.gdshader` folds the sea's own surface onto the floor at 5, 8 and 13 m (307,000 small triangles, one 1024 px map a frame), `caustics_deep_blur` lays the sun's width and the finest ripples over it, `caustics.gdshaderinc` reads it below 3.5 m. Only levels deeper than that draw it: the lagoon pays nothing and looks as it did. Only the screen's sun pass reads it, so no material grows. Off: `AO_NET_DEEP=0`.
-- The four garden and place lights ask for "net" -.25 (two thirds of the true net); the old numbers stretched the weak one.
+- `look/caustics_deep.gdshader` folds the sea's own surface onto the floor at 5, 8 and 13 m (307,000 small triangles, one 1024 px map a frame), `caustics_deep_blur` lays the sun's width and the finest ripples over it, `caustics.gdshaderinc` reads it below 3.5 m. Only levels deeper than that draw it: the lagoon pays nothing and looks as it did. Only the screen's sun pass reads it, so no material grows. 
+- With it the four garden and place lights will ask for "net" -.25 (two thirds of the true net); the old numbers stretched the weak one.
 - Test `test_deep_net.gd` traces the sunlight ray by ray through the same sea; `--fault` (the long waves left out) must fail it, both nightly.
 
 ## The sun's shadows are as soft as the sun is wide (24 Dec, water and light thread)
@@ -18,6 +19,21 @@ day the milestone was reached.
 - Test `test_sun_width.gd` measures a straight edge; `--fault` (the full width) must fail it, both nightly.
 
 
+## The garden's last nine coral pieces (24 Dec, reef thread)
+- What you see: nothing new yet, no level uses them. With them every coral the calm garden's picture draws is in the game's files.
+- Four tube sponges with true hollows and soft lips (`kf_calm_tubes_1`, `_2`, `_1_001`, `kf_calm_tubesy_1`, v125). The old ones had a flat lid over every mouth and read as candles. A low mauve crust that fits the stone between them (`kf_calm_crust_rose_1_v125`, made for the picture's `stone_TB` only).
+- Four older pieces that only the picture had: `kf_kit_moon_sage_1_v123`, `kf_kit_softo_2_v120_salmon`, `kf_kit_tiers_ochre_0_v124`, `kf_kit_tiers_ochre_1_v124`.
+- The sponges carry a collision block for each tube; the crust, the moon coral and the soft coral carry none.
+- Each with four far versions, 45 files in `garden_last_v125.tar`.
+
+## Canyons round 6, Coral Trees round 7: worn corals, warm bark, crisp branch shade (24 Dec, open world thread)
+- What you see in the Coral Trees: the giants' wood is warm coral red with gold drifts, soft polyp cells and loose families of pale open polyps (it was plum under an even white speckle). Branches throw crisp shade on pale sand. The distance is clearer. In the key frame the girl leans toward the fish and looks at them.
+- What you see in the Canyons: no strip of light across the ray's wing (God rays 1.2.0, "glow_beams" 1.75), warmer rock in the shade, open water behind the girl's shoes.
+- Both: rose and violet fans are plum now, no longer neon (`picture_corals.py` TINT takes the blue out of their paint, baked by `coral_trees_bake.gd`). The giant ray's belly is cooler, its marks fainter, its wing tips blue instead of black (giant_v6_dec24). New for a level's rock: "ledges": "hue", how far its own colours stand apart (1 = as painted, the Canyons 1.3).
+- Both: the picture's most repeated corals (staghorn, thickets; some 1,200 of them) take turns among three worn colonies each (`tools/blockout/picture_corals.py` WORN), so no two neighbours are alike.
+- New level water key "slope": the slope of the waves overhead that widens the sun's disc, so how soft a branch's shade has grown when it lies on the sand (left out = the lagoon's .09, as before; the sheltered forest .05).
+- `coral_trees_bake.gd` takes `life_only`: packs only the small corals.
+- Bark weight on the M1 (compiler count): 15,527 instructions (was 15,483), rock 10,891. Not timed on the Mac.
 ## God rays 1.2.0: a shade's edge in the rays softens with distance (24 Dec, god rays thread)
 - What you see: between high rock walls the sun's beams no longer look like strips pasted on. The lagoon and the gardens look as before.
 - A rock's or an animal's shade in the rays was one texel sharp at any distance. It now widens by the two things that spread the sun under water: the drawn sea's own slopes, and the few degrees by which the water scatters light (the same spread as the shade on the sand, MoverShade). `look/god_rays.gdshaderinc` god_rock_cut, global `god_soft`.
