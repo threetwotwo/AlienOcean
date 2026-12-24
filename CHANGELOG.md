@@ -10,6 +10,11 @@ day the milestone was reached.
 - `hero_export.py` and `hero_far.py` know the kind (`brain_a.1_salmon`); its simpler shapes take over later than a dome's, because its ridges are thinner.
 - Three colonies v221 with four far shapes each (`brain_corals_v221.tar`). The garden's list takes one up; nothing in the lagoon names them.
 
+## The key frame's fish: fins lit from the right side (24 Dec, garden lead)
+- What you see: in the garden picture the snapper's tail grows out of its body without a line across the joint, and its fins take the sun as thin, rounded things.
+- Cause: `keyframe_fish.py` bends the game's fish into the picture's poses. It gave a fin's thickness the square of the fin's stretch, so every fin's surface directions stood about 30 degrees off its faces (2 to 4 now), while the body's were right. Only the key frame had it, never the fish in the game.
+- The tool now measures this for every fin and stops when one is off.
+
 ## Crisper ripples and a few shells on the calm garden's sand (24 Dec, floor thread)
 - What you see: close to the camera the sand carries small, crisp ripples that the low sun draws, and a few pale shells and worn coral stubs lie at its rims. The middle stays calm.
 - `garden_sand.py --small` (a third train of ripples before the eye), `ripples.py` `crisp` (how narrow the crests are), new tool `garden_shells.py` (the Debris Maker's own pieces, where water would leave them).
