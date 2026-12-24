@@ -4,6 +4,13 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## The lagoon's corals in big calm areas of colour (24 Dec, reef thread)
+- Before, every small family had its own colour, so the reef read as a bouquet. Now the rock is first parted into areas of 2 to 3 m, and each is owned by one colour, one carpet kind for its tops and one for its walls. A few guests and rare accents stay (Gary's yes of 23 Dec to the redrawn garden; STYLE.md, BIG CALM SHAPES).
+- Grower (`tools/reef/garden_reef.py`): options `area`, `marks`, `accent`. A big hand-placed coral founds the area it stands in, in its own colour; three more are set by hand on the main head (`tools/reef/lagoon_areas.json`). Shade tables wear their area's colour. A coral that leans on a slope is measured to its real top, so none reaches the surface.
+- Colour within 1 m of a coral that is its own: 0.70, was 0.39 (aim: about 0.75). New check `tools/reef/area_check.py`. 9,687 corals, were 10,408, each a little larger.
+- Kit: slim tube sponges that spread apart (`pipes` in `coral_kit.py`), for the garden.
+- Rock, sand and big corals are unchanged. Store: `cells_lagoon_v8_v122`, `lib_garden8_more.tar` (ten meshes the old reef did not use).
+
 ## Fish have soft brows and eyelids (24 Dec, faces thread)
 - Gary's pick, "small and soft", as in Finding Nemo (real fish have neither). From a body length away a fish's face said nothing: the blind judge gave 3 to 5 of 10 three times over, fins and body carried every mood.
 - The skin round the eye slides over its clear dome (`creature_school.gdshader` `lid_pose`): the brow comes down at the nose for a warning, hangs outward when the weaker one gives in, lifts in a fright, half shuts the eye at rest; the lid throws a soft shade on the eye. No new model: the skin's own rows do it, on every species whose eye has a dome (the flashlight fish, the glassy sweeper and the wrasse have none yet).

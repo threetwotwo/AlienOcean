@@ -283,14 +283,15 @@ def fan(rng, tone, tilt=0, W=.42, H=.78, foot=.095):
     r = np.clip(.0085 * load ** .36, MIN_R, .034); bend = lambda p: np.array([p[0], p[1], .16 * (p[0] / W) ** 2 * W + .05 * np.sin(p[1] / H * 3) - .0]); seg = [(bend(N[par[i]]), bend(N[i]), r[par[i]], r[i]) for i in range(1, n)]; tips = [(bend(N[i]), r[i] * 1.05) for i in range(n) if kids[i] == 0]
     S, new = skin_branches(seg, tips, .0056, .012, foot, TONES[tone], .05, tilt, collar=1.5); return finish(S, lambda V: np.clip(new(V) * .8 + .3 * np.clip(V[:, 1] / H - .3, 0, 1), 0, 1), TONES[tone], .035, 5)
 
-def tubes(rng, tone, tilt=0, n=7, H=.42, R=.040):
+def tubes(rng, tone, tilt=0, n=7, H=.42, R=.040, apart=.74, splay=1., low=.38, pale=.42):
     """Tube sponge: chimneys of uneven height from one foot, each wider toward an open mouth. The wall is alive: it swells and narrows along its length, soft ribs run up it, and the mouth has a rolled lip
     that is never quite level (a plain cone with a flat cut read as a sawn pipe: garden judges, 23 Dec). The inside is dark. A vase, not a post: slim foot, full shoulder, many fine ribs (six to eight
-    strong ones made it square), and every mouth leans outward, so a diver beside it looks into the hole (garden round 8, 23 Dec)."""
+    strong ones made it square), and every mouth leans outward, so a diver beside it looks into the hole (garden round 8, 23 Dec).
+    apart = how far the feet stand from each other (.74: they touch), splay = how far they lean out, low = the shortest one's share of the height, pale = how pale the rim is: single slim pipes that spread are `pipes` in KIT."""
     N = tip(tilt)[:, 1]; M = tip(tilt * .8); F = R * 2.1 + .010 * n; seg = []; a0 = rng.uniform(0, 6.28); up = np.array([0, 1, 0])
     for i in range(n):
-        a = a0 + i * 2.4 + rng.uniform(-.2, .2); q = R * .74 * i ** .5; h = H * (1 if i == 0 else rng.uniform(.38, .86)); r = R * rng.uniform(.82, 1.12); o = np.array([np.cos(a), 0, np.sin(a)])
-        b = o * q - up * .02; e = o * R * (1.18 + .10 * n) * 1.12 * (i / max(n - 1, 1)) ** .5 * (1.25 + .5 * h / H) + up * h; m = b * .55 + e * .45 + o * .016 * (i > 0); seg.append((M @ b, M @ m, M @ e, r))
+        a = a0 + i * 2.4 + rng.uniform(-.2, .2); q = R * apart * i ** .5; h = H * (1 if i == 0 else rng.uniform(low, max(.86, low + .1))); r = R * rng.uniform(.82, 1.12); o = np.array([np.cos(a), 0, np.sin(a)])
+        b = o * q - up * .02; e = o * R * (1.18 + .10 * n) * 1.12 * (i / max(n - 1, 1)) ** .5 * (1.25 + .5 * h / H) * splay + up * h * (1 - .10 * (splay - 1) * (i / max(n - 1, 1)) ** .5); m = b * .55 + e * .45 + o * .016 * (i > 0); seg.append((M @ b, M @ m, M @ e, r))
     P = np.array([p for s in seg for p in s[:3]]); S = Skin(np.minimum(P.min(0), [-1.3 * F] * 3) - .02, np.maximum(P.max(0) + R * 1.8, [1.3 * F, .05, 1.3 * F]), .0044)
     X = S.axes([0, 0, 0], S.D.shape); bores = []; ways = []
     for b, m, e, r in seg:      # each chimney is finished at its mouth before it joins the others, so no mouth cuts a neighbour
@@ -307,7 +308,7 @@ def tubes(rng, tone, tilt=0, n=7, H=.42, R=.040):
         val = np.zeros(len(V)); best = np.full(len(V), 9.)
         for (b, m, e, r), (u, v, k, f0, f1, f2) in zip(seg, ways):
             d = unit(e - m); t = (V - e) @ d; w = np.linalg.norm(V - e - t[:, None] * d, axis=1); th = np.arctan2((V - e) @ v, (V - e) @ u); L = np.linalg.norm(e - b); g = np.clip(1 + t / L, 0, 1)
-            rib = .05 * np.cos(k * th + f2 + .5 * np.sin(t / r * .8 + f0)); q = np.where(w < r * .80, .55 * np.exp(-np.maximum(-t - .008, 0) / .016), np.clip(.12 + .50 * g + rib + .42 * np.exp(-(np.minimum(t, 0) / (.62 * r)) ** 2), 0, 1)); z = abs(w - r); hit = (z < best) & (t > -L * 1.1) & (t < r); val[hit] = q[hit]; best = np.minimum(best, np.where((t > -L * 1.1) & (t < r), z, 9.))
+            rib = .05 * np.cos(k * th + f2 + .5 * np.sin(t / r * .8 + f0)); q = np.where(w < r * .80, .55 * np.exp(-np.maximum(-t - .008, 0) / .016), np.clip(.12 + .50 * g + rib + pale * np.exp(-(np.minimum(t, 0) / (.62 * r)) ** 2), 0, 1)); z = abs(w - r); hit = (z < best) & (t > -L * 1.1) & (t < r); val[hit] = q[hit]; best = np.minimum(best, np.where((t > -L * 1.1) & (t < r), z, 9.))
         return val
     return finish(S, lambda V: np.zeros(len(V)), TONES[tone], .05, 4, at)
 
@@ -339,7 +340,7 @@ bush = lambda g, t, tilt=0, **k: thicket(g, t, tilt, **{**dict(stems=10, height=
 KIT = {"table": (table, "orange", 3, dict(R=.24, H=.14)), "tiers": (tiers, "lilac", 5, dict(R=.165, n=3)), "thicket": (thicket, "cream", 2, dict(stems=5, height=.31, r0=.032, L0=.11, forks=3, foot=.09)),
        "bush": (bush, "teal", 4, dict(stems=6, height=.22, r0=.024, L0=.085, forks=3, foot=.075)), "fingers": (fingers, "lilac", 1, dict(n=8, R=.15, H=.25, r0=.036)), "brain": (brain, "ochre", 7, dict(R=.16, H=.15)),
        "valley": (valley, "moss", 11, dict(R=.2, H=.19, wave=.10)), "moon": (moon, "sage", 6, dict(R=.15, H=.18, cell=.08)), "fan": (fan, "rose", 9, dict(W=.24, H=.44, foot=.06)), "pillar": (pillar, "cream", 8, dict(n=3, H=.42, r0=.045, spread=.07, ribs=5)),
-       "tubes": (tubes, "lilac", 10, dict(n=4, H=.24, R=.030)), "soft": (soft, "rose", 12, dict(stems=4, H=.25, r0=.017, forks=2, foot=.07))}
+       "tubes": (tubes, "lilac", 10, dict(n=4, H=.24, R=.030)), "pipes": (lambda g, t, tilt=0, **k: tubes(g, t, tilt, **{**dict(n=9, H=.46, R=.034, apart=1.05, splay=2.6, low=.5, pale=.75), **k}), "iris", 10, dict(n=5, H=.30, R=.026)), "soft": (soft, "rose", 12, dict(stems=4, H=.25, r0=.017, forks=2, foot=.07))}
 VARIANTS = 3
 def build(name, tone=None, tilt=0, v=0, small=False): f, t, s, k = KIT[name]; finish.far = None; return f(np.random.default_rng(s + 100 * v + 50 * small), tone or t, tilt, **(k if small else {}))
 
