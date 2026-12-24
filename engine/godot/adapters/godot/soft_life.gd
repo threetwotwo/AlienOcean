@@ -66,8 +66,12 @@ func add(kind: String, at: Transform3D, tone := 0.0, colour := Color(0, 0, 0, 0)
 		elif i in [1, 2]: mi.visibility_range_begin = K.lod[i - 1] * k      # as big in view at every hand-over, whatever its size: the shader's fade uses the same metres
 		mi.visibility_range_end = (near if i == 3 else K.lod[i] if i < 2 else float(K.far)) * k
 		mi.set_instance_shader_parameter("tone", clampf(tone, -1.0, 1.0)); mi.set_instance_shader_parameter("shut", 0.0); mi.set_instance_shader_parameter("dye", dye_of(kind, colour))
-		if i == 2: mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if i != 1: mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(mi); parts.append(mi)
+	# near by too the middle level throws the shadow: the finest have 28,000 to 87,000 triangles, and every shadow split drew them all again
+	var low := (parts[1] as MeshInstance3D).duplicate() as MeshInstance3D; low.visibility_range_begin = 0.0; low.visibility_range_end = K.lod[0] * k; low.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+	for q in ["tone", "shut", "dye"]: low.set_instance_shader_parameter(q, parts[1].get_instance_shader_parameter(q))
+	add_child(low); parts.append(low)
 	if K.core[0] > 0.0:
 		var sh := CapsuleShape3D.new(); sh.radius = K.core[0] * k; sh.height = maxf(K.core[1], 2.0 * K.core[0]) * k
 		var cs := CollisionShape3D.new(); cs.shape = sh; var b := StaticBody3D.new(); b.name = "firm%d" % animals.size(); b.add_child(cs); add_child(b)

@@ -3,8 +3,8 @@
 ## corals and shells in one ReefCell (batches, each at the level its distance asks for, light shadows, solid), stones in the reef rocks' baked skin and solid,
 ## soft corals and anemones alive (SoftLife), and the ground as the picture has it.
 ## File ("scene-place/1", written by a tool from the picture's scene, e.g. tools/blockout/calm_garden_level.py). Record frame: x right/east, y away/north, z over the sea.
-##   stones [{piece, at}]   reef [{file, start: metres where each level begins at scale 1, solid, to: metres where the last one ends (0 = the water's end), at: [...]}]
-##   lens = tan of half the height of the picture for which the distances were set      soft [{kind, dye, at: [...]}]   sand = what this ground asks of the sand (LayeredFloor.ground_of)        at = 3 x 4, row major
+##   stones [{piece, at}]   reef [{file, start: metres where each level begins at scale 1 for the picture's own lens (here only how many levels there are: see FINE), solid, to: metres where the last one ends (0 = the water's end), at: [...]}]
+##   soft [{kind, dye, at: [...]}]   sand = what this ground asks of the sand (LayeredFloor.ground_of)        at = 3 x 4, row major
 class_name ScenePlace
 extends Node3D
 
@@ -13,11 +13,14 @@ const LAYOUT := "res://world_dress/lagoon_v8.json"
 const PIECES := "res://assets/world/lagoon_keyframe"
 const AXES := Basis(Vector3(1, 0, 0), Vector3(0, 0, -1), Vector3(0, 1, 0))      # z up -> y up
 const CHUNK := 8.0          # m: solids go in by squares this wide (ReefCell.fill)
+const LENS := 0.7536        # tan of half the height of the game's own view (74 degrees): the levels' distances are worked out for it and follow a zoom (ReefCell.lens)
+const FINE := 1.4           # a coral shows its next level where it is FINE x sqrt(that level's triangles) pixels wide on a picture 540 high. The picture's own distances were made for a lens half as wide:
+                            # used here they drew 4.4 M triangles of coral from the middle of the calm garden, this 2.2 M; at 2.0 the bushes showed their facets (24 Dec 2026)
 const SMALL := 0.12         # m: what stands lower than this is no obstacle
 
 var cell: ReefCell; var soft: SoftLife; var game: Node = null
 var stats := {"stones": 0, "corals": 0, "kinds": 0, "soft": 0, "solids": 0, "ms": 0}
-var lift := 0.0; var lens := 0.0
+var lift := 0.0
 
 static func _xf(m: Array, up: float) -> Transform3D:
 	var b := Basis(Vector3(m[0], m[4], m[8]), Vector3(m[1], m[5], m[9]), Vector3(m[2], m[6], m[10]))
@@ -26,7 +29,7 @@ static func _xf(m: Array, up: float) -> Transform3D:
 func setup(path: String, ground: Array, surface_y: float) -> void:
 	name = "ScenePlace"; lift = surface_y; var t0 := Time.get_ticks_msec()
 	var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
-	lens = d.get("lens", 0.0); _ground(ground, d.get("sand", {})); _stones(d.stones); var own := GlbLoader.lods; GlbLoader.lods = false; _reef(d.reef); GlbLoader.lods = own      # (corals bring their own far levels)
+	_ground(ground, d.get("sand", {})); _stones(d.stones); var own := GlbLoader.lods; GlbLoader.lods = false; _reef(d.reef); GlbLoader.lods = own      # (corals bring their own far levels)
 	soft = SoftLife.new(); soft.name = "Soft"; add_child(soft); var n := 0
 	for s in d.soft:
 		for m in s.at: soft.add(s.kind, _xf(m, lift), fposmod(n * 0.618, 1.0) - 0.5, Color(String(s.dye)) if s.dye != "" else Color(0, 0, 0, 0)); n += 1
@@ -66,7 +69,7 @@ func _stones(list: Array) -> void:
 	rocks.free()
 
 func _reef(list: Array) -> void:
-	cell = ReefCell.new(); cell.name = "Reef"; cell.lens = lens; ReefCell.wear(MAT); tree_exiting.connect(ReefCell.wear.bind(ReefCell.LIB)); var rows := {}; var hard := {}; var shapes: Array[Shape3D] = []; var no := 0
+	cell = ReefCell.new(); cell.name = "Reef"; cell.lens = LENS; ReefCell.wear(MAT); tree_exiting.connect(ReefCell.wear.bind(ReefCell.LIB)); var rows := {}; var hard := {}; var shapes: Array[Shape3D] = []; var no := 0
 	for r: Dictionary in list:
 		var levels := []; var file := "res://" + String(r.file); var blocks := []
 		for l in (r.start as Array).size():
@@ -78,6 +81,8 @@ func _reef(list: Array) -> void:
 		for k in 8: r1 = maxf(r1, box.get_endpoint(k).length())
 		var first := no; var ids := PackedInt32Array()
 		for m in r.at: var t := _xf(m, lift); cell.seat.append(t.origin); cell.radius.append(r1 * t.basis.x.length()); ids.append(no); no += 1
+		var start := PackedFloat32Array([0.0]); var wide: float = (levels[0][0] as Mesh).get_aabb().get_longest_axis_size() * levels[0][1].basis.x.length()
+		for l in range(1, levels.size()): start.append(maxf(start[-1] + 0.01, wide * ReefCell.SHADE_REF_H * 0.5 / LENS / (FINE * sqrt((levels[l][0] as Mesh).get_faces().size() / 3.0))))
 		var ladder := {}; for l in levels.size(): levels[l][0].resource_name = file.get_file(); ladder[l] = levels[l][0]
 		for l in levels.size():
 			var src := PackedFloat32Array()
@@ -87,7 +92,7 @@ func _reef(list: Array) -> void:
 			var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_custom_data = true; mm.mesh = levels[l][0]; var last := l == levels.size() - 1
 			var to: float = float(r.to) if float(r.to) > 0.0 else 1e4
 			cell.draw_mm.append(mm); cell.draw_ids.append(ids); cell.draw_src.append(src); cell.draw_tier.append(l); cell.draw_tsq.append(Vector2(1e6, 0.0 if last else 1e6)); cell.ladder.append(ladder)      # (the picture's own distances hold: no floor on top)
-			cell.draw_win.append(Vector3(float(r.start[l]) / r1, to / r1 if last else float(r.start[l + 1]) / r1, 1.0 if last else 0.0))
+			cell.draw_win.append(Vector3(start[l] / r1, to / r1 if last else start[l + 1] / r1, 1.0 if last else 0.0))
 		stats.corals += ids.size(); stats.kinds += 1
 		if not r.solid: continue
 		if blocks.is_empty(): blocks = [levels[-1][1] * (levels[-1][0] as Mesh).get_faces()]      # no blocks of its own: the hull of its coarsest form

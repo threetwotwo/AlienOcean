@@ -46,7 +46,7 @@ def main():
     assert len(gone) == len(OUT), 'not found in the scene: %s' % [g for g in OUT if g not in gone]
     by = {}      # one entry a file: the same coral under two names is one batch
     for r in reef: by.setdefault(r['file'], dict(r, at=[]))['at'].extend(r['at'])
-    json.dump({'schema': 'scene-place/1', 'what': 'written by tools/blockout/calm_garden_level.py from the garden lead\'s scene: never by hand', 'stones': stones, 'reef': list(by.values()), 'soft': soft, 'sand': stamp, 'lens': round(d['camera']['tan_half_height'], 4)}, open(os.path.join(BOX, 'scene.json'), 'w'), separators=(',', ':'))
+    json.dump({'schema': 'scene-place/1', 'what': 'written by tools/blockout/calm_garden_level.py from the garden lead\'s scene: never by hand', 'stones': stones, 'reef': list(by.values()), 'soft': soft, 'sand': stamp}, open(os.path.join(BOX, 'scene.json'), 'w'), separators=(',', ':'))
     G = Ground('/tmp/sand.glb', a.world); near, far = G.meshes(); write(os.path.join(own, 'ground_near.glb'), near); write(os.path.join(own, 'ground_far.glb'), far)
     x, y = np.arange(-94, 155), np.arange(-99, 115); X, Y = np.meshgrid(x, y); h = np.round(G.at(np.c_[X.ravel(), Y.ravel()]) * 100).astype('<i2'); open(os.path.join(BOX, 'ground.b64'), 'w').write(base64.b64encode(h.tobytes()).decode())
     p = os.path.join(BOX, 'profile.json'); r = json.load(open(p)); r['ground'] = {'file': 'ground.b64', 'nx': len(x), 'ny': len(y), 'x0': int(x[0]), 'y0': int(y[0]), 'cell': 1.0, 'even': True, 'drawn': ['res://' + OWN + 'ground_near.glb', 'res://' + OWN + 'ground_far.glb']}
