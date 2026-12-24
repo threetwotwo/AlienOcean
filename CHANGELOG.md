@@ -4,7 +4,6 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
-<<<<<<< HEAD
 ## The lagoon's corals in big calm areas of colour (24 Dec, reef thread)
 - Before, every small family had its own colour, so the reef read as a bouquet. Now the rock is first parted into areas of 2 to 3 m, and each is owned by one colour, one carpet kind for its tops and one for its walls. Inside an area nearly all corals wear one shade. A few guests and rare accents stay (Gary's yes of 23 Dec to the redrawn garden; STYLE.md, BIG CALM SHAPES).
 - Grower (`tools/reef/garden_reef.py`): options `area`, `marks`, `accent`. A big hand-placed coral founds the area it stands in, in its own colour; four more are set by hand on the main head (`tools/reef/lagoon_areas.json`). Shade tables wear their area's colour. A coral that leans on a slope is measured to its real top, so none reaches the surface.
@@ -12,7 +11,7 @@ day the milestone was reached.
 - Pink tones `rose` and `wine` have softer dark ends (rose #c27a88, was #b04478): the crimson undersides of the pink tables were the loudest colour in the picture (key frame lead).
 - Kit: slim tube sponges that spread apart (`pipes` in `coral_kit.py`), for the garden.
 - Rock, sand and big corals are unchanged, but for the softer rose table (`kf_table_b_softrose_v215`, PR 589). Store: `cells_lagoon_v8_v122`, `lib_garden8_more.tar` (30 meshes the old reef did not use).
-=======
+
 ## Sun ripples in the calm garden (24 Dec, floor thread)
 - After the first blind round ("nearly featureless"): a finer train of built ripples over the long waves (`garden_sand.py --fine`), slanted so that the sun lights one side.
 - The garden's ground runs on for 120 m each way and ends at the lane's level, so a swimmer past the ledge sees no straight edge; the key frame stage leaves its flat sheet out under a ground that wide.
@@ -22,7 +21,6 @@ day the milestone was reached.
 - Root: from the air, things under water are drawn where the bent light shows them (`sea_seen`, 22 Dec). The pass that works the sun out once a pixel (`look/sun_screen.glsl`, 23 Dec) took them to lie where they are drawn, and gave the sand the light of another place. It now finds the true place again (`sea_true` in `look/port_view.gdshaderinc`), so the view from the surface also saves the work, which it hardly did before.
 - The pass is off while a tank has a window (`WaterVolume.ports`): there the pane bends things its own way.
 - Test: `test_sun_screen.gd` N6, from 5 cm to 3 m over the water, planted fault `straight`.
->>>>>>> origin/main
 
 ## Key frame stage: far levels go by the camera that looks (24 Dec, key frame lead)
 - What was wrong: corals chose their far form once, from the picture's own place. A swimmer's picture taken 14 m away showed the corals right before it in the form meant for 14 m, with flat facets and pointed ends. The key view was never touched, but every swimming view made with this stage looked worse than the game.
