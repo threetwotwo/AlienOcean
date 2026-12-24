@@ -9,9 +9,7 @@ reach = next(r[0] for r in C["rows"] if r[6] < 3); out = MC["door"] - MC["leave"
 for r in C["rows"]:
     run = run + .1 if min(r[6], r[7]) > 8 and MC["leave"] < r[0] < MC["door"] else 0; best = max(best, run)
 say("G3", 30 <= reach <= 90 and 40 <= out <= 120 and best >= 10, f"first coral after {reach:.0f} s, garden to the door {out:.0f} s, {best:.0f} s of it empty water")
-if "meeting" in P:
-    say("G4", {"clownfish", "snapper"} <= clips(C), f"slow visitor filmed {sorted(clips(C))}")
-else: say("G4", False, f"the snapper's meeting is not in the record yet; slow visitor filmed {sorted(clips(C))}")
+told = {e[2]: e[0] for e in reversed(C["meeting"])}; say("G4", {"clownfish", "snapper"} <= clips(C) and {"greet", "met"} <= set(told), f"slow visitor filmed {sorted(clips(C))}; the snapper: {told}")
 say("G6", 180 <= C["secs"] <= 360, f"the slow visit takes {C['secs'] / 60:.1f} minutes")
 ok, n = next(k for k in MC if k.startswith("solid")).split()[1::2]; say("G7", int(ok) >= .97 * int(n), f"{ok} of {n} corals stop a hand coming from above")
 st = json.loads(next(k for k in MC if k.startswith("place"))[6:]); want = [len(S["stones"]), sum(len(q["at"]) for q in S["reef"]), sum(len(q["at"]) for q in S["soft"])]; say("G8", [st["stones"], st["corals"], st["soft"]] == want, f"stones, corals and shells, soft corals standing: {st['stones']}, {st['corals']}, {st['soft']} of {want}")

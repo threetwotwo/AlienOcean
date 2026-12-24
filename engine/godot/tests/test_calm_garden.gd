@@ -13,14 +13,29 @@ func _way(name_: String, push: float, from := 0, to := 99) -> Array:
 	return out
 
 func _calm() -> Array:
-	return [["mark", "start"]] + _way("in", 0.6, 1, 4) + [["mark", "reef in sight"], ["go", w(0.1, -4.0, -8.0), 0.7, 0.9], ["mark", "garden"], ["mark", "clownfish"], ["go2", 1.1, 0.25, 0.4], ["watch", func(): return _said(_p().family.last, "greet"), 60.0], ["mark", "the smallest"], ["watch", func(): return step_t > 20.0, 25.0], ["up", 1.0], ["mark", "clownfish done"], ["go", w(0.4, 3.1, -7.5), 0.5, 0.8], ["go", w(1.6, 9.0, -7.2), 0.6, 1.2], ["go", w(5, 17, -6.0), 0.7, 1.5], ["mark", "leave"], ["go", w(12, 23.5, -5.4), 0.8, 1.5]] + _way("out", 0.6) + [["mark", "door"], ["end"]]
+	return [["mark", "start"]] + _way("in", 0.6, 1, 4) + [["mark", "reef in sight"], ["go", w(0.1, -4.0, -8.0), 0.7, 0.9], ["mark", "garden"], ["stay", func(): return _told("greet"), 60.0], ["film", "snapper", 12.0], ["stay", func(): return _told("met"), 40.0], ["mark", "clownfish"], ["go2", 1.1, 0.25, 0.4], ["watch", func(): return _said(_p().family.last, "greet"), 60.0], ["mark", "the smallest"], ["watch", func(): return step_t > 20.0, 25.0], ["up", 1.0], ["mark", "clownfish done"], ["go", w(0.4, 3.1, -7.5), 0.5, 0.8], ["go", w(1.6, 9.0, -7.2), 0.6, 1.2], ["go", w(5, 17, -6.0), 0.7, 1.5], ["mark", "leave"], ["go", w(12, 23.5, -5.4), 0.8, 1.5]] + _way("out", 0.6) + [["mark", "door"], ["end"]]
 
 func _rushed() -> Array:
 	return [["mark", "start"]] + _way("in", 2.0, 1, 4) + [["mark", "reef in sight"], ["go", w(0.1, -4.0, -8.0), 2.0, 0.9], ["mark", "garden"], ["mark", "clownfish"], ["go2", 0.9, 2.0, 0.9], ["film", "clownfish", 5.0], ["mark", "clownfish done"],
 		["go", w(0.4, 3.1, -7.5), 1.0, 0.8], ["go", w(1.6, 9.0, -7.2), 2.0, 1.2], ["go", w(5, 17, -6.0), 2.0, 1.5], ["mark", "leave"], ["go", w(12, 23.5, -5.4), 2.0, 1.5]] + _way("out", 2.0) + [["mark", "door"], ["end"]]
 
+## The snappers: she hangs where she is and turns her eyes to the one that comes (tests/test_grey_meeting.gd).
+var meet_ = null
+func _meet():
+	if meet_ == null: meet_ = g.level.plugs.filter(func(n): return is_instance_valid(n) and n.get("meeting") != null)[0]
+	return meet_
+func _one() -> Vector3: return _meet().meeting.fish[_meet().meeting.who].pos
+func _told(what: String) -> bool: return _meet().meeting.events.any(func(e): return e[2] == what)
+func _subject(sp: String) -> Dictionary: return _meet().observe_subject(g.girl.eye_point(), g.girl.eye_point().direction_to(_one())) if sp == "snapper" else super._subject(sp)
+func _pad(t: float):
+	if m.kit != null and g.ready_done and not done and i < plan.size() and plan[i][0] == "stay":
+		var s: Array = plan[i]; var inp = Packet.new(); step_t += 1.0 / 60.0; _aim(inp, _one(), 0.4); _button("observe", step_t < 0.1 and m.kit.want_up)
+		if step_t > 0.2 and s[1].call() or step_t > float(s[2]): _next()
+		return inp
+	return super._pad(t)
+
 func _live() -> Array:
-	var l := []
+	var l := []; for f in _meet().meeting.fish: l.append([f.pos, "snapper"])
 	for f in _p().family.fish: l.append([f.pos, "clownfish"])
 	for n in g.level.plugs: if n.get("groups") is Array: for q in n.groups: l.append([q.mid, "far fish"])
 	for s in g.school_nodes: l.append([s.sim.centroid() if s.sim != null and s.sim.has_method("centroid") else s.home, "school"])
@@ -54,4 +69,4 @@ func _cam_bad(c: Vector3) -> String:
 func _finish() -> void:
 	if _over: return
 	var ms := tick_ms / maxf(tick_n, 1); super._finish()
-	var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(out_path)); d.place_ms = ms; var f := FileAccess.open(out_path, FileAccess.WRITE); f.store_string(JSON.stringify(d)); f.close()
+	var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(out_path)); d.place_ms = ms; d.meeting = _meet().meeting.events; var f := FileAccess.open(out_path, FileAccess.WRITE); f.store_string(JSON.stringify(d)); f.close()
