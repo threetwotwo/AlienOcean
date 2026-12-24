@@ -1,5 +1,10 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (24 Dec 2026, clean picture thread): the picture is enlarged by FSR 2 with SMAA (Gary's pick, 24 Dec)
+- On Retina screens the game still draws 0.42 of each side; AMD FSR 2 now enlarges it and smooths over time, SMAA takes the small steps left on fast near edges. Before: FSR 1 + Godot's TAA.
+  Corals, rock and fish clearer, about half the flicker, no woven pattern on slanted edges; ripples overhead a little softer. About +4 ms a frame on his Mac. AO_UPSCALER=fsr is the old picture.
+- adapters/godot/test_level/test_level.gd upscaler(), needs_smaa(). Films and numbers: plans/look/clean_picture_dec24/RANKED.md.
+
 ## 0.6.0-dev (24 Dec 2026, water and light thread): no blue holes in the light net, more sun on the calm garden
 - Open sand and rock in the calm garden showed dark round blue spots. Root: a level's "net" over full strength stretched the light net's dark cells as much as its bright lines, down to a tenth of the sun. Over full
   strength only the lines grow now (caustic_at in look/caustics.gdshaderinc); the cells keep what the waves leave there. At full strength or less (the lagoon) nothing changes. tests/test_net_cells.gd (nightly net_cells, --fault).

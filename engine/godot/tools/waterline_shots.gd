@@ -88,7 +88,6 @@ func _run(main) -> void:
 		if c != lvl: _hide(c)
 	if not full:
 		lvl.set_toggle("half_res", true)
-		lvl.set_toggle("taa", true)
 	var surf: float = lvl.game.world_root.water.level
 	if OS.get_environment("AO_WL_U10") != "":   # the lagoon's breeze m/s (SeaSpectrum.LAGOON is 2.5): calmer / livelier lagoon comparisons
 		var sp: Dictionary = SeaSpectrum.LAGOON.duplicate(); sp.U10 = float(OS.get_environment("AO_WL_U10"))
