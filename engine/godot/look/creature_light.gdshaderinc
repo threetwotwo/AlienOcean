@@ -81,63 +81,16 @@ varying vec4 cl_nk;
 varying vec3 cl_n;
 #define cl_spec_here cl_spec_own
 #endif
-// the sand's radiance as seen from depth z looking along d (d.y < 0) and the water between: the view quad's own model
-// under a roof of rock (WorldRoot.roof_light, 1 = open water) no noon sun lies on the sand below: its bounce goes down with the sky's light.
-// Without this a fish in a dark cave was lit from below as over the lagoon's sand, a pale belly at white (23 Dec, flashlight fish)
-global uniform float water_roof;
-vec3 creature_seen_floor(vec3 d, float z) {
-	float L = w_floor_dist(d, z);
-	if (L < 0.0) return w_glow(d, z, 1e4);
-	return w_floor_nits_by(water_bounce_tint) * exp(-w_c_obj() * L) + w_glow(d, z, L);
-}
-// the water's light on a surface at depth z with up = 0.5 + 0.5 n.y as w_fill, the bounce from below veiled (cl_veil_bounce)
-// (veil: its own share where one surface is of two kinds, a fin's web and the skin on its foot)
-vec3 creature_fill_veiled_by(float z, float up, float veil) {
-	vec3 f = w_fill(z, up);
-	float H = max(water_eye_floor > 0.0 ? max(water_eye_floor, water_y - water_floor_y) : water_y - water_floor_y, 0.05);   // as w_fill
-	vec3 eu_raw = (water_es0 * water_bounce_tint * w_Td(H) + water_ek0 * water_sky_hue * w_Tu(H)) * water_sand.rgb * w_Tu_ratio(max(H, z), z);
-	vec3 eu_v = PI * creature_seen_floor(normalize(vec3(0.35, -1.0, 0.0)), z);   // the lower hemisphere's mean ray (~70 deg down)
-	// only the sand's part of the fill changes; the deep water's upwelling past the floor (w_fill's eu_deep) stays
-	float k = veil * (1.0 - smoothstep(H, H + 10.0, z));
-	vec3 sky = water_ek0 * water_sky_hue * w_Tu(z) * up / PI;      // (dimmed by the roof already)
-	return max(sky + (f + (eu_v - eu_raw) * k * (1.0 - up) / PI - sky) * water_roof, vec3(1e-9));
-}
+#include "res://look/water_light_read.gdshaderinc"
 vec3 creature_fill_veiled(float z, float up) { return creature_fill_veiled_by(z, up, cl_veil_bounce); }
 vec3 creature_fill(vec3 wpos, vec3 wnormal) {
-	if (water_fill_ao < 0.5 || wpos.y >= water_y) return vec3(1.0);
+	if (cl_own_fill > 0.5 || water_fill_ao < 0.5 || wpos.y >= water_y) return vec3(1.0);      // (with its own fill the albedo carries none)
 	float up = 0.5 + 0.5 * normalize(wnormal).y;
 	float z = max(water_y - wpos.y, 0.0);
 	vec3 here = w_fill_here(wpos, normalize(wnormal), z, up);   // the shade of what stands round it (reef light); open water without it
 	if (cl_veil_bounce <= 0.0) return here;
 	vec3 ref = w_fill_ref(up);
 	return max(creature_fill_veiled(z, up) / max(ref, vec3(1e-9)) * (here / w_fill_ratio(z, up)), vec3(2e-4));
-}
-// The water's light arriving along direction r (world, y up) at a point at depth z (nits): what a mirror there reflects. Down and
-// level: the floor and the water's glow as the view quad draws them (so a silver flank mirrors the set's own veil, Denton's
-// camouflage); up: the glow to the surface plus the sky through Snell's window (48.6 deg half-angle: irradiance Ek over the cone,
-// radiance Ek / (pi sin^2 48.6)); outside the window the surface mirrors the water below, as the level glow.
-vec3 creature_water_env_by(vec3 wpos, vec3 r, float env_tir) {
-	// inside an enclosed water (an aquarium tank, above the world's water) the mirror sees that tank's light, not the lagoon's:
-	// this returned 0 there, so silver flanks in a tank reflected nothing and read black (19 Dec, aquarium vs Blender pair)
-	vec3 bx = w_box_radiance(wpos, normalize(r));
-	if (bx.x >= 0.0) return bx;
-	if (wpos.y >= water_y) return vec3(0.0);
-	float z = max(water_y - wpos.y, 0.0);
-	r = normalize(r);
-	if (r.y < -0.02) return creature_seen_floor(r, z) * water_roof;
-	vec3 lvl = w_glow(normalize(vec3(r.x, max(r.y, 0.0), r.z) + vec3(0.0, 1e-3, 0.0)), z, 1e4);
-	vec3 sky = water_ek0 * water_sky_hue * w_Tu(z) / (PI * 0.5625);
-	float win = smoothstep(0.62, 0.70, r.y);
-	if (env_tir > 0.0 && r.y > 1e-3) {
-		// round A12 (fish thread, 18 Dec): outside Snell's window the surface is a total-internal-reflection mirror of the water
-		// below (the comment above always said so; the code returned only the glow up to the surface, so rays 10-38 deg up were
-		// darker than the level ray: a hole in the field). Add what the surface mirrors: the floor and glow seen from the surface
-		// along the mirrored ray, carried back down the path (exp(-(a + b) L), L = z / r.y).
-		vec3 rm = vec3(r.x, -r.y, r.z);
-		vec3 tir = creature_seen_floor(rm, 0.0) * exp(-w_c_obj() * z / r.y);
-		lvl += env_tir * (1.0 - win) * tir;
-	}
-	return lvl + sky * win;
 }
 vec3 creature_water_env(vec3 wpos, vec3 r) { return creature_water_env_by(wpos, r, cl_env_tir); }
 // checks (cl_debug 3 / 4, in fragment): the albedo shows (water_y / 8, the point's height / 8, 0) or the net factor / 2

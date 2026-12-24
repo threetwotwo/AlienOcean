@@ -9,6 +9,12 @@
 shader_type spatial;
 render_mode cull_disabled, depth_draw_opaque;
 
+// The switches: what a fish has of all that follows. Its material is given a program with only these parts (look/program_fit.gd), so name a new switch here
+//! fit: use_albedo_tex use_normal_tex use_mr_tex use_ao_tex swim_on countershade flank_silver alpha_mode membrane fin_fill fin_hue irid cl_sao cl_amb
+//! fit: silver fin_flesh fin_see px_aa mirror_aa px_small belly_lift belly_fin cs_back_dark far_only cs_flash mir_spread flank_mint glint_cap
+//! fit: tone_spread fin_flank fin_over mirror_neutral mirror_lobe mir_spread_open mirror_lobe_small env_n head_on eye_gaze eye_dome organ_glow
+//! fit: cheek_swell hy_share fan_on fold_on who_on who_coat who_laid who_half who_blush relief_fill mucus cl_backlight cl_bands cl_flat cl_rim
+//! fit: cl_debug cl_veil_bounce cl_own_fill cl_env_tir
 uniform vec4 albedo : source_color = vec4(1.0);
 uniform sampler2D albedo_tex : source_color, filter_linear_mipmap, repeat_enable;
 uniform float use_albedo_tex = 0.0;
@@ -717,7 +723,7 @@ void fragment() {
 			// round A5: the fish's own side mirroring the sun's beam toward the eye (cs_flash)
 			vec3 sd = normalize(cl_side.xyz); sd = dot(sd, vw) < 0.0 ? -sd : sd;
 			float fc = smoothstep(cs_flash_cos.x, cs_flash_cos.y, dot(reflect(-vw, sd), normalize(water_sun_w)));
-			vec3 fl = cs_flash * fc * water_es0 * w_Td(zw) / PI;
+			vec3 fl = cs_flash * fc * water_es0 * wl_Td(zw) / PI;
 			if (glint_cap > 0.0) {
 				// round A6: soft, below white, fading with the water to the eye and with the fish's footprint (see glint_cap)
 				fl *= exp(-w_c_eye() * length(cl_wpos - INV_VIEW_MATRIX[3].xyz)) * (1.0 - glint_small * cl_small);
@@ -811,7 +817,7 @@ void fragment() {
 	if (dome) {
 		float z = max(water_y - cl_wpos.y, 0.0); vec3 vw = normalize((INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz);
 		vec3 dn = normalize((INV_VIEW_MATRIX * vec4(dome_n.x * et + dome_n.y * eb + dome_n.z * en, 0.0)).xyz);
-		vec3 lit = cl_wpos.y < water_y ? water_es0 * w_Td(z) * water_roof / PI + creature_fill_veiled(z, 1.0) : water_amb_ref; vec3 bxl = w_box_radiance(cl_wpos, vec3(0.0, 1.0, 0.0));
+		vec3 lit = cl_wpos.y < water_y ? water_es0 * wl_Td(z) * water_roof / PI + creature_fill_veiled(z, 1.0) : water_amb_ref; vec3 bxl = w_box_radiance(cl_wpos, vec3(0.0, 1.0, 0.0));
 		if (bxl.x >= 0.0) lit = bxl;
 		lit = mix(lit, vec3(dot(lit, vec3(0.2126, 0.7152, 0.0722))), 0.6);
 		float d = length(ep - eye_at) / (2.2 * eye_catch.x);
@@ -822,7 +828,7 @@ void fragment() {
 		float mu = mucus * skin;      // (not on a fin's rays, thinner than a pixel a metre away: the film's glints ran along them as beads)
 		vec3 vw = normalize((INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz); vec3 fn = normalize((INV_VIEW_MATRIX * vec4(film_n, 0.0)).xyz); if (dot(fn, vw) < 0.0) fn = -fn;
 		float nv = clamp(dot(fn, vw), 0.0, 1.0); float z = max(water_y - cl_wpos.y, 0.0);
-		vec3 lit = cl_wpos.y < water_y ? water_es0 * w_Td(z) * water_roof / PI + creature_fill_veiled(z, 1.0) : water_amb_ref; vec3 bxl = w_box_radiance(cl_wpos, vec3(0.0, 1.0, 0.0));
+		vec3 lit = cl_wpos.y < water_y ? water_es0 * wl_Td(z) * water_roof / PI + creature_fill_veiled(z, 1.0) : water_amb_ref; vec3 bxl = w_box_radiance(cl_wpos, vec3(0.0, 1.0, 0.0));
 		if (bxl.x >= 0.0) lit = bxl;
 		lit = mix(lit, vec3(dot(lit, vec3(0.2126, 0.7152, 0.0722))), 0.5);
 		// the light overhead (the eye's own: up, a little to the viewer's and the sun's side) in the film: a soft streak with a bright core, faintly rose and green at its rim

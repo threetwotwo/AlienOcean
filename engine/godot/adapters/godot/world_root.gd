@@ -1241,7 +1241,8 @@ static func declare_globals() -> void:
 		"hot_probe": [F, float(OS.get_environment("AO_HOT_PROBE")) if OS.get_environment("AO_HOT_PROBE") != "" else 0.0]}   # set_ao turns it on once the effect runs
 	for k in defs:
 		RenderingServer.global_shader_parameter_add(k, defs[k][0], defs[k][1]); global_start[k] = defs[k][1]
-	Engine.set_meta("water_globals", true)
+	RenderingServer.global_shader_parameter_add("water_light_map", RenderingServer.GLOBAL_VAR_TYPE_SAMPLER2D, RID())
+	Engine.set_meta("water_globals", true); WaterLightTable.make()      # the water's light for every creature, worked out once a frame
 static var global_start := {}   # name -> the value the game starts with, for the lab tools (tools/water_levers.gd): the server can't be asked in a running game
 
 func _sea_deep_rrs() -> Vector3:

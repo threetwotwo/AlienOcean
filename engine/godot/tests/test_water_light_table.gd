@@ -1,0 +1,63 @@
+## Water light table (adapters/godot/water_light_table.gd): what a creature reads out of the table is what the full maths gives (look/water_light_direct.gdshaderinc).
+## 64 x 64 random cases a picture (direction, depth 0 to 12 m or 0 to 80 m), each drawn twice, once worked out and once read, by the lagoon's own water:
+##   W1 the light from a direction, with the surface's own mirror: noon, a low sun, night
+##   W2 the light on a surface, facing any way, with the bounce from below veiled
+##   W3 the same two in deep water      W4 the sun that comes down to a depth
+## Told in steps of lightness (L*, as the camera sees it, the worst of the three colours): one case in a hundred may be 1.5 off, the mean 0.2 (the most is 2.4, on the shaded underside of a thing 10 m below the floor its light comes from).
+## --fault reads the table 0.4 m too deep: must fail
+##   xvfb-run -a godot --path . --rendering-driver vulkan -s res://tests/test_water_light_table.gd
+extends SceneTree
+const CODE := """shader_type canvas_item;
+render_mode unshaded, blend_disabled;
+#include "res://look/water_physics.gdshaderinc"
+#include "res://look/water_light_%s.gdshaderinc"
+uniform float what; uniform float deep; uniform float off; uniform float tell;
+float h(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
+void fragment() {
+	vec2 p = floor(UV * 64.0); float z = 0.05 + deep * h(p), a = 6.2832 * h(p + 71.0), y = 2.0 * h(p + 137.0) - 1.0, k = h(p + 211.0);
+	vec3 r = vec3(cos(a) * sqrt(1.0 - y * y), y, sin(a) * sqrt(1.0 - y * y)), c;
+	%s
+	COLOR = vec4(c * (what < 1.5 ? water_exposure : 1.0), tell > 0.5 ? y : z);      // (the case itself beside its light)
+}
+"""
+const FULL := """float mu = max(water_sun_w.y, 0.05);
+	if (what < 0.5) c = wd_env(r, z, w_sun_phase(z, dot(r, water_sun_w), mu)) + k * wd_env_tir(r, z, w_sun_phase(0.0, dot(vec3(r.x, -r.y, r.z), water_sun_w), mu));
+	else if (what < 1.5) c = max(wd_fill(z, 0.5 + 0.5 * y, k), vec3(1e-9)); else c = w_Td(z);"""
+const READ := """z += off; if (what < 0.5) c = creature_water_env_by(vec3(0.0, water_y - z, 0.0), r, k); else if (what < 1.5) c = creature_fill_veiled_by(z, 0.5 + 0.5 * y, k); else c = wl_Td(z);"""
+const CASES := [["W1 light from a direction, noon", 0, 12.0, 12.0], ["W1 light from a direction, low sun", 0, 12.0, 17.2], ["W1 light from a direction, night", 0, 12.0, 23.0],
+	["W2 light on a surface, noon", 1, 12.0, 12.0], ["W2 light on a surface, low sun", 1, 12.0, 17.2], ["W3 deep: from a direction", 0, 80.0, 12.0], ["W3 deep: on a surface", 1, 80.0, 12.0], ["W4 the sun that comes down", 2, 12.0, 12.0]]
+var wr: WorldRoot; var vps := []; var n := 0; var i := 0; var bad := 0
+
+func _initialize() -> void:
+	root.size = Vector2i(64, 64)
+	wr = WorldRoot.new(); root.add_child(wr); wr.tide_on = false
+	var cam := Camera3D.new(); root.add_child(cam); cam.position = Vector3(0, 1.2, 0); wr.attach_camera(cam)
+	for t in [["direct", FULL], ["read", READ]]:
+		var sh := Shader.new(); sh.code = CODE % t; var m := ShaderMaterial.new(); m.shader = sh; m.set_shader_parameter("off", 0.4 if "--fault" in OS.get_cmdline_user_args() else 0.0); m.set_shader_parameter("tell", float(t[0] == "read"))
+		var vp := SubViewport.new(); vp.size = Vector2i(64, 64); vp.disable_3d = true; vp.use_hdr_2d = true; vp.transparent_bg = true; vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+		var rect := ColorRect.new(); rect.size = Vector2(64, 64); rect.material = m; vp.add_child(rect); root.add_child(vp); vps.append(vp)
+
+static func _l(v: float) -> float: return 116.0 * pow(maxf(v, 0.0), 1.0 / 3.0) - 16.0 if v > 0.008856 else 903.3 * v
+
+func _process(_d: float) -> bool:
+	if n == 0:
+		wr.hours = CASES[i][3]; wr.apply(1.0)
+		for vp in vps: vp.get_child(0).material.set_shader_parameter("what", float(CASES[i][1])); vp.get_child(0).material.set_shader_parameter("deep", CASES[i][2])
+	n += 1
+	if n < 6: return false
+	n = 0; var a: Image = vps[0].get_texture().get_image(); var b: Image = vps[1].get_texture().get_image(); var top := 0.0; var err := PackedFloat32Array(); var worst := ""
+	for y in 64: for x in 64: var c := a.get_pixel(x, y); top = maxf(top, maxf(c.r, maxf(c.g, c.b)))
+	var most := 0.0
+	for y in 64: for x in 64:
+		var c := a.get_pixel(x, y); var d := b.get_pixel(x, y); var e := 0.0
+		for k in 3: e = maxf(e, absf(_l(c[k]) - _l(d[k])))
+		if e > most: most = e; worst = "%.2f m deep, slope %.3f: %.4v read %.4v" % [c.a, d.a, Vector3(c.r, c.g, c.b), Vector3(d.r, d.g, d.b)]
+		err.append(e)
+	err.sort(); var mean := 0.0
+	for e in err: mean += e / err.size()
+	var ok := top > 0.0 and is_finite(mean) and err[int(err.size() * 0.99)] < 1.5 and mean < 0.2
+	print("%s %s: mean %.2f L*, one in a hundred %.2f, largest %.1f (%s), brightest %.3f" % ["PASS" if ok else "FAIL", CASES[i][0], mean, err[int(err.size() * 0.99)], most, worst, top])
+	if not ok: bad += 1
+	i += 1
+	if i < CASES.size(): return false
+	print("WATER_LIGHT_TABLE %s" % ("OK" if bad == 0 else "FAIL")); quit(mini(bad, 1)); return true

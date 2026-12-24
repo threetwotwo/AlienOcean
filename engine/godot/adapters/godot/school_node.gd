@@ -254,6 +254,10 @@ func _ready() -> void:
 			var fm: Mesh = _far[k].multimesh.mesh; _far[k].set_instance_shader_parameter("head_row", HeadMotion.FAR_ROW + k)
 			for q in fm.get_surface_count(): fm.surface_get_material(q).set_shader_parameter("head_tex", head.tex); fm.surface_get_material(q).set_shader_parameter("who_tex", who_tex)
 		_shadow.set_instance_shader_parameter("head_row", 4); _maps[0].set_instance_shader_parameter("head_row", 4)
+	for c in get_children():      # their materials stand: each keeps only what it uses of the creature program (look/program_fit.gd)
+		if c is MultiMeshInstance3D:
+			ProgramFit.fit(c.material_override)
+			if c.material_override == null and c.multimesh.mesh: for k in c.multimesh.mesh.get_surface_count(): ProgramFit.fit(c.multimesh.mesh.surface_get_material(k) as ShaderMaterial)
 	_spawn_outside_rock()
 	_take_snapshot(); _take_snapshot()
 	_bank.resize(n)
