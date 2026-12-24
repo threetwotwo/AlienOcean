@@ -1521,6 +1521,14 @@ def _plain(tmp_path):
     return _PLAIN['c']
 
 
+def _thin_lipped(tmp_path):
+    """the proof record with lips too low for rows of their own (under mouth.LIP_ROW_MIN), built once: a mouth of plain loops. (The proof record's
+    own lips lay no rows until 25 Dec 2026 for want of room at the corner, LIP_SPACE; spaced evenly round it they do.)"""
+    if 'thin' not in _PLAIN:
+        raw = json.load(open(REC)); raw['record']['lips'] = dict(thick=dict(up=[0.3, 0.2], lo=[0.3, 0.2])); _PLAIN['thin'] = _cage(raw, tmp_path, 'thin_lipped')
+    return _PLAIN['thin']
+
+
 def test_plate_margins_lie_on_rows_of_the_cage(tmp_path, monkeypatch):
     """bone plates are geometry (PL1): the gill cover's free margin has a bevel row beside it on the plate's step (a lens that
     leaves the margin and comes back to it), on both sides, shaded smooth (one skin: GC1). What stands round the eye is no
@@ -1744,10 +1752,9 @@ def test_lips_are_a_fold_on_the_mouth_loops(tmp_path):
     assert form.lips(V[skin]).max() <= 1e-9                                               # flush: nothing added outside the outline
     assert 'maxilla' in plate_rows_check(C, V, form)['PL1_rows']
     V2 = V.copy(); V2[MR[2]] = 0.5 * (V[MR[1]] + V[MR[3]]); assert not lip_rows_check(C, V2, form)['LP1_pass']
-    C0, V0, rec0, form0, B0 = _plain(tmp_path); L0 = lip_rows_check(C0, V0, form0)
-    # (the plain record's lip loop now runs the mouth line in each lip's own columns: it sags 0.27 lip heights, no longer over LIP_SAG
-    # as the lower lip's long chords did, and it lays plain loops because its rows have no room, LIP_SPACE)
-    assert not B0.mouth.lip_rows and (B0.mouth.lip_sag > LIP_SAG or B0.mouth.lip_space < LIP_SPACE) and L0['LP1_pass'] and L0['LP1_lip_rows'] is False
+    assert _plain(tmp_path)[4].mouth.lip_rows                                              # the proof record's lips too, as they are traced
+    C0, V0, rec0, form0, B0 = _thin_lipped(tmp_path); L0 = lip_rows_check(C0, V0, form0)
+    assert not B0.mouth.lip_rows and L0['LP1_pass'] and L0['LP1_lip_rows'] is False
 
 
 def test_snout_chart_turns_a_hooked_mouth_line(tmp_path):
@@ -1953,7 +1960,7 @@ def test_the_lips_end_on_a_rictal_fold_and_close_as_near_as_they_can(tmp_path, m
     assert all(B.sink[r[1]] <= mouth.RICTAL_WALL * mouth.TLIP + 1e-12 for r in B.mouth.rictal)
     V2 = V.copy(); V2[MR[1][jr]] = 0.5 * (V[MR[0][jr]] + V[MR[2][jr]]); assert not lip_rows_check(C, V2, form)['LP1_pass']
     assert B.lip_gap == mouth.GAP_THIN and cage.mouth_crossings(B) == 0 and L['LP1_lip_gap_pctSL'] == 0.1
-    C0, V0, rec0, form0, B0 = _plain(tmp_path); assert not B0.mouth.lip_rows and B0.lip_gap == mouth.GAP                 # plain loops keep the wide gap
+    C0, V0, rec0, form0, B0 = _thin_lipped(tmp_path); assert not B0.mouth.lip_rows and B0.lip_gap == mouth.GAP                 # plain loops keep the wide gap
     monkeypatch.setattr(cage, 'mouth_crossings', lambda b: 1 if b.lip_gap < mouth.GAP else 0)       # planted: the thin gap crosses
     assert cage.build_cage(form, Chart(form), rec).lip_gap == mouth.GAP
     F = lip_face(form); assert F['LP2_pass'] and F['LP2_points'] > 100, F
