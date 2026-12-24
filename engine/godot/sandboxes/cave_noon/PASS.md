@@ -14,7 +14,7 @@ Ours: that the sun on its face wakes one, that one left alone misses the others,
 | N1 | nobody there, 6 seeds: the old one rises first, the small one second, the curious one last, all within 4 minutes | a story, in order |
 | N2 | each of the first two wakes with the sun on its face; without sun nobody wakes for the sun, and nobody leaves the bed for good | the cause is real |
 | N3 | without touch the curious one does not follow the small one within a minute | left alone is felt |
-| N4 | at the end all three lie in the shade bed, none with sun on its face | the heap is whole again |
+| N4 | at the end all three lie in the shade bed, none with sun on its face; asleep there, 5 % of their backs or less in the sun (added 25 Dec: a picture showed noses in the shade and backs in the sun) | the heap is whole again |
 | N5 | she hangs still, 6 seeds: the curious one comes within 2 m in all, the shy one never comes to look and never passes within 1.0 m (first written as 1.5: a three-metre body that swims its turns cannot keep that where she hangs between its round and the rock), nobody within 0.9 m, nobody flees | a visit, not a crowd |
 | N6 | she rushes in: bed empty in 8 s, nobody asleep again for 60 s, somebody within 3 minutes | patience is the skill |
 | N7 | same first stirring at 30, 60 and 120 steps a second (0.2 s); no jump in speed over 1.2 m/s in 1/30 s | no jitter |
@@ -30,3 +30,4 @@ Open: turning in over its bed one still folds up to 160 degrees.
 
 25 Dec, round 2, in the cave's new rock and light (PR 665), the sharks now part of the Canyons themselves (`sandboxes/canyons/heap.json`): all pass. The changed floor sent the old one past her at 0.7 m; it now turns round on the side away from her and slips by under her where the
 rock leaves no room: nobody nearer than 1.5 m in six places. In rock at most 0.1 %. N11: 0.81 ms a tick measured alone (1.16 while other programs ran); the Canyons' own visit 0.88 ms.
+Then a picture showed the sun on their backs in the "shade": the new cave's Chimney lets it in elsewhere. The shade bed lies in the south-western corner now, found on a map of where the sun falls from 11:37 to 13:37; 0 % of a sleeping back in the sun.
