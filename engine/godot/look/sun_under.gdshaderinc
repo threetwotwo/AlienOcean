@@ -3,6 +3,7 @@
 // own depth (exp(-Kd (z - z_ref))) and lays the light net on it (look/caustics.gdshaderinc, Unreal lagoonwater v98: mean ~1, by
 // depth, slid by the refracted sun). Needs water_physics.gdshaderinc and caustics.gdshaderinc included first.
 // the size of a screen pixel on a surface at wpos, m (the net's reader widens its taps over it)
+#include "res://look/water_fill_read.gdshaderinc"
 #include "res://look/mover_shade.gdshaderinc"
 #include "res://look/sun_screen.gdshaderinc"
 float sun_under_pixel_m(vec3 wpos, mat4 inv_view, mat4 proj, vec2 viewport) {
@@ -48,7 +49,7 @@ uniform float sun_tint_k = 1.0;
 // seen: what the screen pass already knows about this point (SUN_SCREEN), or vec4(0.0) = work it out here
 vec3 sun_under(vec4 seen, vec3 wpos, float pixel_m, float time_s, float net_k) {
 	float z = max(water_y - wpos.y, 0.0);
-	vec3 corr = (w_Td(z) / w_Td(water_zref));
+	vec3 corr = w_sun_at(z);
 	float cs = caustic_sun_seen(seen, wpos, water_y - wpos.y, water_sun_w, pixel_m, time_s, net_k);
 	corr *= mix(vec3(1.0), water_lit_tint, sun_tint_k);   // v8 lever: cream sunlight (1 = today); sun_tint_k: this material's share of it
 #ifndef MS_NO_SHADE

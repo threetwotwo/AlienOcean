@@ -75,16 +75,16 @@ void fragment() {
 	AO = own_shade(mix(0.66, 1.0, open_)); AO_LIGHT_AFFECT = 0.0;
 	float z = max(water_y - wpos.y, 0.0);
 	if (water_fill_ao > 0.5) { v_fr = w_fill_here(wpos, vec3(0.447, 0.775, 0.447), z, 0.8); ALBEDO *= v_fr; }   // leaves look all round, mostly up (n.n = .2, .6, .2)
-	else { EMISSION = ALBEDO * AO * w_fill(z, 0.8); AO = 0.0; }
+	else { EMISSION = ALBEDO * AO * w_fill_at(z, 0.8); AO = 0.0; }
 	SPECULAR *= open_;
-	vec3 back = w_fill(z, 0.5); if (water_fill_ao > 0.5) back *= v_fr / max(w_fill_ratio(z, 0.8), vec3(1e-5));   // what falls on the far face, the same share of open water's light as reaches the leaf here (in the shade of a rock less)
+	vec3 back = w_fill_at(z, 0.5); if (water_fill_ao > 0.5) back *= v_fr / max(w_ratio_at(z, 0.8), vec3(1e-5));   // what falls on the far face, the same share of open water's light as reaches the leaf here (in the shade of a rock less)
 	EMISSION += c * col_through * through_k * back * open_;      // the water's own light falls on both faces, and what falls on the far one comes through too: without it a leaf in the shade of a rock is near black
 	BACKLIGHT = c * col_through * through_k * mix(0.7, 1.0, smoothstep(0.45, 1.0, h01));   // the thin end lets the light through, the thick foot less
 }
 
 void light() {
 	float z = max(water_y - wpos.y, 0.0);
-	vec3 corr = w_Td(z) / w_Td(water_zref);
+	vec3 corr = w_sun_at(z);
 	float px = (PROJECTION_MATRIX[3][3] > 0.5 ? 1.0 : length(wpos - INV_VIEW_MATRIX[3].xyz)) * 2.0 / (abs(PROJECTION_MATRIX[1][1]) * VIEWPORT_SIZE.y);
 	float caus = caustic_sun_seen(SUN_SCREEN(wpos), wpos, water_y - wpos.y, water_sun_w, px, TIME, caustic_strength);
 	if (!LIGHT_IS_DIRECTIONAL) { corr = w_lamp_k(wpos); caus = 1.0; }
