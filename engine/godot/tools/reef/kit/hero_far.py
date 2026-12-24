@@ -3,12 +3,12 @@
 Cutting a lace or a thicket down by triangle count closes its gaps or tears it. A far level is built again from the coral's own lines instead: each arm or twig is one thin tube with 4 or 3 sides, bent
 only where it must be, as wide on average as the round one; the shortest twigs go last, and what is left carries their width. A table is a plate and a pillar a solid, so they are cut down as they are.
 Writes <name>_l1 .. _l4.glb (drawn only, no hulls) and prints how well each outline matches the full skin at the distance it starts from.
-usage: hero_far.py <out dir> <[table_|fan_|pillar_|plate_|dome_]shape_way> <name>
+usage: hero_far.py <out dir> <[table_|fan_|pillar_|plate_|dome_|brain_]shape_way> <name>
 """
 import json, os, sys
 import numpy as np, fast_simplification
 from scipy.spatial import cKDTree
-import coral_kit as K, kit_export as X, hero_staghorn as H, hero_table as HT, hero_fan as HF, hero_pillar as HP, hero_plate as HL, hero_dome as HD, coral_wear as CW
+import coral_kit as K, kit_export as X, hero_staghorn as H, hero_table as HT, hero_fan as HF, hero_pillar as HP, hero_plate as HL, hero_dome as HD, hero_brain as HB, coral_wear as CW
 
 # starts at (m, for a colony drawn at scale 1), sides, bend it may lose (m), share of the total length kept; tables: triangles
 TUBES = {"fan": ((3.0, 4, .005, 1.0), (7.0, 3, .010, 1.0), (14.0, 3, .022, 1.0), (24.0, 3, .040, 1.0)), "stag": ((3.5, 6, .003, 1.0), (9.5, 5, .008, 1.0), (14.0, 4, "clubs", 44), (26.0, 3, "clubs", 26)),
@@ -19,6 +19,7 @@ PILLAR = ((4.0, 8000), (9.0, 2400), (16.0, 700), (24.0, 180))      # for the mid
 
 TONE = {"stout": (1.06, 1.20, .90, .90), "thin": (1.06, 1.11, .84, .84)}      # paint of a far staghorn, by level: fewer arms shade each other less and fatter ones more, so the same paint jumped by up to 9/255 where one level hands over to the next (measured in the game's light at each switch, 24 Dec)
 PLATE = ((4.0, 3600), (9.0, 1100), (16.0, 380), (26.0, 130)); WORN = ((6.0, 7000),) + PLATE[1:]      # a worn plate: with 3,600 triangles its dead patch lost rim and depth and lay there like a stain (garden, 24 Dec)
+BRAIN = ((4.0, 5000), (7.5, 1800), (13.0, 500), (20.0, 80))      # its ridges are its form and thinner than a dome's heads: they stay longer
 DOME = ((2.4, 4000), (4.5, 1200), (9.5, 420), (15.0, 80))      # its heads are its form: they stay as long as they are 2 pixels deep
 
 def bends(P, tol):      # Douglas-Peucker: the points a line can't do without
@@ -71,10 +72,10 @@ def tubes(lines, sides, tol, share, knob=0):      # knob: the last ring stands t
     return np.concatenate(V), np.concatenate(F), np.concatenate(N)
 
 if __name__ == "__main__":
-    out, sw, name = sys.argv[1:4]; os.makedirs(out, exist_ok=True); kind = sw.split("_")[0] if sw.startswith(("table_", "fan_", "pillar_", "plate_", "dome_")) else "stag"; B = {"table": HT, "fan": HF, "pillar": HP, "plate": HL, "dome": HD, "stag": H}[kind]; z = B.build(*sw.split("_")[kind != "stag":]); V, G, N, C = z["V"], z["F"], z["N"], z["C"]; z = CW.for_grower(z, B.build.seat) if name.startswith("hero_") and "." in sw else z; C = z["C"]; C = np.c_[C, z["ramp"]] if name.startswith("hero_") else C; T = cKDTree(V); row = {}
+    out, sw, name = sys.argv[1:4]; os.makedirs(out, exist_ok=True); kind = sw.split("_")[0] if sw.startswith(("table_", "fan_", "pillar_", "plate_", "dome_", "brain_")) else "stag"; B = {"table": HT, "fan": HF, "pillar": HP, "plate": HL, "dome": HD, "brain": HB, "stag": H}[kind]; z = B.build(*sw.split("_")[kind != "stag":]); V, G, N, C = z["V"], z["F"], z["N"], z["C"]; z = CW.for_grower(z, B.build.seat) if name.startswith("hero_") and "." in sw else z; C = z["C"]; C = np.c_[C, z["ramp"]] if name.startswith("hero_") else C; T = cKDTree(V); row = {}
     for lv in range(4):
         if kind == "table" and lv == 3: at = TABLE[lv][0]; v, f, n = plate(V); i = T.query(v, k=60)[1]
-        elif kind in ("table", "pillar", "plate", "dome"): at, tris = dict(table=TABLE, pillar=PILLAR, plate=WORN if "." in sw else PLATE, dome=DOME)[kind][lv]; tris = tris if kind != "pillar" else int(tris * HP.TRIS[sw.split("_")[1]] / 16000); v, f = fast_simplification.simplify(V.astype("f4"), G, target_count=tris, agg=6)[:2]; i = T.query(v, k=4)[1]; n = N[i].mean(1); n /= np.linalg.norm(n, axis=1)[:, None] + 1e-9
+        elif kind in ("table", "pillar", "plate", "dome", "brain"): at, tris = dict(table=TABLE, pillar=PILLAR, plate=WORN if "." in sw else PLATE, dome=DOME, brain=BRAIN)[kind][lv]; tris = tris if kind != "pillar" else int(tris * HP.TRIS[sw.split("_")[1]] / 16000); v, f = fast_simplification.simplify(V.astype("f4"), G, target_count=tris, agg=6)[:2]; i = T.query(v, k=4)[1]; n = N[i].mean(1); n /= np.linalg.norm(n, axis=1)[:, None] + 1e-9
         else:
             at, sides, tol, share = TUBES["lib" if kind == "stag" and name.startswith("hero_") and "." in sw else kind][lv]; up = B.build.seat; hs = V @ up; foot = V[(hs > -.02) & (hs < .012)]; R = np.percentile(np.linalg.norm(foot - np.outer(foot @ up, up), axis=1), 60); lines = B.build.skel + [(np.array([-.03, .004, .05])[:, None] * up, np.array([R * 1.05, R * .85, R * .38]))]; 
             if kind == "fan":      # the skin's soft joins make its twigs thicker than their lines: same coral on the screen

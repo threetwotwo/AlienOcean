@@ -8,6 +8,12 @@ day the milestone was reached.
 - What you see: nothing in the game. The nightly check compared FSR 2 frames with pictures stored under FSR 1 and TAA, so it was red.
 - The six waterline references (LC1) are now drawn with FSR 2 and SMAA (`plans/look_refs/fsr2_628/`). Supersedes `view_from_air/` and `calm_reef_586/` for these views. The school from above is not renewed: it differs too, but by the fish, not the smoothing.
 
+## A worn brain coral for the garden (24 Dec, hero corals thread)
+- What you see: at the girl's lower right, where a dome of round heads looked like a pile of balls, stands one clear round brain coral in warm salmon, with broad winding ridges and soft rose grooves. It is scraped here and there, and has a dead patch low on its side.
+- `hero_brain.py` (new): the ridges grow by the recipe of the lagoon's green dome (`coral_kit.meander`), on a body that grew more on its light side. With few wide ridges over a bare smooth skirt it read as folded flesh through the garden's lens: now about seven ridges cross it and they run down to its foot. Red grooves read as a real brain: they are only a step darker than the ridges.
+- `hero_export.py` and `hero_far.py` know the kind (`brain_a.1_salmon`); its simpler shapes take over later than a dome's, because its ridges are thinner.
+- Three colonies v221 with four far shapes each (`brain_corals_v221.tar`). The garden's list takes one up; nothing in the lagoon names them.
+
 ## The key frame's fish: fins lit from the right side (24 Dec, garden lead)
 - What you see: in the garden picture the snapper's tail grows out of its body without a line across the joint, and its fins take the sun as thin, rounded things.
 - Cause: `keyframe_fish.py` bends the game's fish into the picture's poses. It gave a fin's thickness the square of the fin's stretch, so every fin's surface directions stood about 30 degrees off its faces (2 to 4 now), while the body's were right. Only the key frame had it, never the fish in the game.
@@ -147,7 +153,6 @@ day the milestone was reached.
 ## Sun ripples in the calm garden (24 Dec, floor thread)
 - After the first blind round ("nearly featureless"): a finer train of built ripples over the long waves (`garden_sand.py --fine`), slanted so that the sun lights one side.
 - The garden's ground runs on for 120 m each way and ends at the lane's level, so a swimmer past the ledge sees no straight edge; the key frame stage leaves its flat sheet out under a ground that wide.
-
 
 ## Seen from above the water, the sand has its own light again (24 Dec, 60 fps thread)
 - What you see: from the surface, the light ribbons on the sand are the right ones, and the deep blue patches between the seagrass beds are gone. Found by the water and light thread against the approved waterline picture.
