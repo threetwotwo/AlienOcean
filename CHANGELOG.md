@@ -16,6 +16,56 @@ day the milestone was reached.
 - `tools/reef/lib_meshes.gd` writes a library's meshes in seconds, before the cells are built side by side.
 - Store: `cells_lagoon_v8_v124d`, `lib_garden9.tar`. Rows and recipe: project files `plans/reef_life/worn_v124/`. `lib_garden8` stays for the Canyons and Coral Trees.
 
+## The sun's net of light in deep water (24 Dec, water and light thread): built, switched OFF
+- Waits for Gary's yes; `AO_NET_DEEP=1` shows it.
+- What you will see: in the calm garden, the Canyons and the Coral Trees the sunlight on sand, rock and corals is a web of fine bright lines round cells of half a metre to a metre, and it travels as the waves overhead do. Before it was soft wide smudges.
+- Root: the net was made for the lagoon, 2.4 m deep. It read only waves under 2.56 m, in 8 cm steps, and followed one ray back, so lines could not cross. Eight metres down nine tenths of the gathering is done by longer waves: a third of the true swing was left.
+- `look/caustics_deep.gdshader` folds the sea's own surface onto the floor at 5, 8 and 13 m (307,000 small triangles, one 1024 px map a frame), `caustics_deep_blur` lays the sun's width and the finest ripples over it, `caustics.gdshaderinc` reads it below 3.5 m. Only levels deeper than that draw it: the lagoon pays nothing and looks as it did. Only the screen's sun pass reads it, so no material grows. 
+- With it the four garden and place lights will ask for "net" -.25 (two thirds of the true net); the old numbers stretched the weak one.
+- Test `test_deep_net.gd` traces the sunlight ray by ray through the same sea; `--fault` (the long waves left out) must fail it, both nightly.
+
+## The sun's shadows are as soft as the sun is wide (24 Dec, water and light thread)
+- What you see: the shadow of a branch on the sand is a clean shape with a crisper edge, and far fewer lit dots stand in the shade under and on branching corals. Holds in every place, under water and above.
+- Root: Godot takes a light's angle as the sun's radius, the game gave it the full width. Every still shadow was twice too soft, and the filter looked for its caster over four times the area, so thin branches were missed on some pixels. `WorldRoot.set_sun_width` is now the one place that says it; the movers' shadows already used the right half and stay as they were.
+- Some dots are left where a branch shades another one: they go with the filter's next quality step, which costs time on the Mac and is not taken. Tried and left: a nearer first shadow slice (Godot then widens the edges again), other biases, a longer run-up.
+- Test `test_sun_width.gd` measures a straight edge; `--fault` (the full width) must fail it, both nightly.
+
+
+## The garden's last nine coral pieces (24 Dec, reef thread)
+- What you see: nothing new yet, no level uses them. With them every coral the calm garden's picture draws is in the game's files.
+- Four tube sponges with true hollows and soft lips (`kf_calm_tubes_1`, `_2`, `_1_001`, `kf_calm_tubesy_1`, v125). The old ones had a flat lid over every mouth and read as candles. A low mauve crust that fits the stone between them (`kf_calm_crust_rose_1_v125`, made for the picture's `stone_TB` only).
+- Four older pieces that only the picture had: `kf_kit_moon_sage_1_v123`, `kf_kit_softo_2_v120_salmon`, `kf_kit_tiers_ochre_0_v124`, `kf_kit_tiers_ochre_1_v124`.
+- The sponges carry a collision block for each tube; the crust, the moon coral and the soft coral carry none.
+- Each with four far versions, 45 files in `garden_last_v125.tar`.
+
+## Canyons round 6, Coral Trees round 7: worn corals, warm bark, crisp branch shade (24 Dec, open world thread)
+- What you see in the Coral Trees: the giants' wood is warm coral red with gold drifts, soft polyp cells and loose families of pale open polyps (it was plum under an even white speckle). Branches throw crisp shade on pale sand. The distance is clearer. In the key frame the girl leans toward the fish and looks at them.
+- What you see in the Canyons: no strip of light across the ray's wing (God rays 1.2.0, "glow_beams" 1.75), warmer rock in the shade, open water behind the girl's shoes.
+- Both: rose and violet fans are plum now, no longer neon (`picture_corals.py` TINT takes the blue out of their paint, baked by `coral_trees_bake.gd`). The giant ray's belly is cooler, its marks fainter, its wing tips blue instead of black (giant_v6_dec24). New for a level's rock: "ledges": "hue", how far its own colours stand apart (1 = as painted, the Canyons 1.3).
+- Both: the picture's most repeated corals (staghorn, thickets; some 1,200 of them) take turns among three worn colonies each (`tools/blockout/picture_corals.py` WORN), so no two neighbours are alike.
+- New level water key "slope": the slope of the waves overhead that widens the sun's disc, so how soft a branch's shade has grown when it lies on the sand (left out = the lagoon's .09, as before; the sheltered forest .05).
+- `coral_trees_bake.gd` takes `life_only`: packs only the small corals.
+- Bark weight on the M1 (compiler count): 15,527 instructions (was 15,483), rock 10,891. Not timed on the Mac.
+## God rays 1.2.0: a shade's edge in the rays softens with distance (24 Dec, god rays thread)
+- What you see: between high rock walls the sun's beams no longer look like strips pasted on. The lagoon and the gardens look as before.
+- A rock's or an animal's shade in the rays was one texel sharp at any distance. It now widens by the two things that spread the sun under water: the drawn sea's own slopes, and the few degrees by which the water scatters light (the same spread as the shade on the sand, MoverShade). `look/god_rays.gdshaderinc` god_rock_cut, global `god_soft`.
+- New level water key "glow_beams": how much of the level's "glow" its beams take, on the scale of "glow" (left out = all of it, as before). The Canyons' glow of 6 also made beams six times as strong beside dark rock. The Canyons' own value is the map thread's to set.
+- Speed: `look/god_shade_cells.glsl`, 64 x 64 cells for each shade picture, tells most of the water that it is lit or dark in one read: 2 reads a step in open water instead of 4, the same picture. Not timed on the Mac yet.
+- Tests: test_god_rays G7 (the edge widens as the sea spreads the sun), G8 (a soft edge glides past the eye without jumps).
+- Before and after: `plans/look/god_rays_dec24/canyons_strip.jpg`.
+## Canyons round 5, Coral Trees round 6: key frames, the light and the rock (24 Dec, open world thread)
+- What you see in the Coral Trees: no more smooth sand cliffs (one stood behind the gate as a "blue glass spire"). All 36 steep steps of the ground are layered rock now, with the sand lying at its foot as loose sand can. The wood is a deeper crimson, its small polyps closed in some families and open and pale in others. The sun stands to the gate's right, where rays through all 85 trees say that it reaches her and still draws shadows on the sand.
+- What you see in the Canyons: the sun stands where it reaches the girl and the left wall, the water overhead is softer, the giant ray's belly darkens to its wing tips.
+- `tools/blockout/forest_cliffs.py` (new): finds the cliffs of a level's ground, lays `ledge_rock` pieces on them, cuts the sand back to its rest slope, and moves the corals that stood there to the rock. `blockout_level.gd`: ledges may take their stone from another level ("stone").
+- `sky_share.gd`: under a big coral tree or between canyon walls the open water lost its haze and went dark after a second, as in a cave. In a place with its own light grid only a real roof counts now.
+- `place_light.py`: very bright cells ran over what the light file's half numbers hold and turned the whole picture black; held at 65,000.
+- `place_keyframe.gd`: the stand-in girl and fish no longer lie in their own shade. They had never stood in the sun.
+- `giants.py`: ray belly without streaks, gills with a lit edge.
+- Supersedes: canyons_r4, coral_trees_r3 of the store (kept).
+## The garden's brain coral in lilac (24 Dec, hero corals thread)
+- What you see: the brain coral beside the girl is lilac. In salmon it melted into her orange suit; lilac sets the yellow off.
+- `hero_brain.py`: the colour "lilac", with ridges deeper than the lead's trial, because the garden's sun pales them. Three colonies `kf_brain_a*_lilac_v223` with four far shapes each (`lilac_brains_v223.tar`). The garden's list takes one up; nothing in the lagoon names them.
+
 ## Pink corals with a trunk beside the girl (24 Dec, hero corals thread)
 - What you see: the pink corals at the girl's side have a trunk that forks, round fingers and warm pale tips, in place of lumpy bushes that the blind judges called "melted angular lumps". The salmon brain coral is half a step more orange and its grooves darker, so it stands apart from its pink neighbours.
 - `hero_staghorn.py`: a colour named "blush" for pink corals in blue shade (its pale tips hold half as much blue as red, so they stay pink there). Five thickets `kf_thicket_f0..f4_rose_v222`, three brain corals `kf_brain_a*_salmon_v222`, each with four far shapes (`rose_thickets_v222.tar`). The garden's list takes them up; nothing in the lagoon names them.

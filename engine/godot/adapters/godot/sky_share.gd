@@ -73,7 +73,10 @@ func plug_tick(dt: float, services) -> void:
 	# came through 20 m of rock as bright bands on the walls next to her. No thin corals grow in the dark, so nothing is lost here.
 	wr.light.directional_shadow_pancake_size = lerpf(ROOF_PANCAKE_M, wr.SUN_PANCAKE_M, smoothstep(NONE, FULL, seen))
 	if _open_scat < 0.0: _open_scat = wr.scat_k
-	wr.scat_k = lerpf(clear, _open_scat, smoothstep(0.55, FULL, seen))      # the lagoon's silt stays outside the mouth: clear as soon as part of the sky is roof
+	var open := WorldRoot.of_level("silt", _open_scat)      # (a level may change its water while she is in it)
+	# The lagoon's silt stays outside the mouth: clear as soon as part of the sky is roof. A place with its own light grid already has the dark of each spot in its water, so there only a
+	# real roof counts: under a big coral tree or between canyon walls (24 Dec: 0.3 to 0.5 of the sky) the open water went as clear and black as in a cave.
+	wr.scat_k = lerpf(minf(clear, open), open, smoothstep(0.08, 0.30, seen) if wr.place_light != null else smoothstep(0.55, FULL, seen))
 	for k in pools.size() if wr.place_light == null else 0:
 		var q: Dictionary = pools[k]
 		if k >= _lamps.size():

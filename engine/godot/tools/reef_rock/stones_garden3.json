@@ -1,0 +1,4 @@
+[
+ {"item": 4, "piece": "v8_head_garden3_te", "seed": 79, "cell": 0.08, "tris": 20000, "res": 2048, "rec_keys": {"solid_tris": 9500, "broad": 4.0, "cover": 0.7}, "grow": ["records/garden3.json", "TE"]},
+ {"item": 5, "piece": "v8_head_garden3_tf", "seed": 80, "cell": 0.12, "tris": 10000, "res": 1024, "rec_keys": {"solid_tris": 7000, "broad": 5.0, "cover": 0.7}, "grow": ["records/garden3.json", "TF"]}
+]

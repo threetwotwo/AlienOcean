@@ -9,10 +9,10 @@ var vp: SubViewport; var n := 0
 
 func _initialize() -> void:
 	var inc := FileAccess.get_file_as_string("res://look/caustics.gdshaderinc")
-	var at := inc.find("float caustic_at("); var law := inc.substr(at, inc.find("}", at) - at + 1).replace("CAUS_HEADROOM", "2.0")
+	var at := inc.find("float caustic_at("); var law := inc.substr(at, inc.find("}", at) - at + 1)
 	if "--fault" in OS.get_cmdline_user_args(): law = law.replace("min(s, 1.0)", "s")
 	var sh := Shader.new()
-	sh.code = "shader_type canvas_item;\nuniform float nets[6]; uniform float ks[3];\n%s\nvoid fragment() { COLOR = vec4(vec3(caustic_at(nets[int(UV.x * 6.0)], ks[int(UV.y * 3.0)]) * 0.5), 1.0); }" % law
+	sh.code = "shader_type canvas_item;\nuniform float nets[6]; uniform float ks[3];\n%s\nvoid fragment() { COLOR = vec4(vec3(caustic_at(nets[int(UV.x * 6.0)], ks[int(UV.y * 3.0)], 2.0) * 0.5), 1.0); }" % law
 	var m := ShaderMaterial.new(); m.shader = sh; m.set_shader_parameter("nets", PackedFloat32Array(CS)); m.set_shader_parameter("ks", PackedFloat32Array(SS))
 	vp = SubViewport.new(); vp.size = Vector2i(60, 30); vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS; root.add_child(vp)
 	var r := ColorRect.new(); r.size = Vector2(60, 30); r.material = m; vp.add_child(r)
