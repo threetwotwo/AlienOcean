@@ -15,6 +15,10 @@ day the milestone was reached.
 - `tools/reef/lib_meshes.gd` writes a library's meshes in seconds, before the cells are built side by side.
 - Store: `cells_lagoon_v8_v124`, `lib_garden9.tar`. Rows and recipe: project files `plans/reef_life/worn_v124/`. `lib_garden8` stays for the Canyons and Coral Trees.
 
+## Crisper ripples and a few shells on the calm garden's sand (24 Dec, floor thread)
+- What you see: close to the camera the sand carries small, crisp ripples that the low sun draws, and a few pale shells and worn coral stubs lie at its rims. The middle stays calm.
+- `garden_sand.py --small` (a third train of ripples before the eye), `ripples.py` `crisp` (how narrow the crests are), new tool `garden_shells.py` (the Debris Maker's own pieces, where water would leave them).
+
 ## Pink bushes stay pink in the shade; dead patches lie low (24 Dec, hero corals thread)
 - What you see: the pale tips of the garden's pink bushes, plates and branching corals no longer turn violet in the girl's shade. A dead patch on a big dome lies low on one side with a clear edge, never across its crown.
 - Cause: light in the shade comes from the blue water overhead, and the palest pink held two thirds as much blue as red, so it answered in violet. `close_far.py` has a third number, `warm`: how much blue the pale ends lose (0.33 for the pink bushes; at 0.40 they turned salmon in the sun).
