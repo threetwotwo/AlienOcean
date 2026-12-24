@@ -21833,6 +21833,286 @@
    "bytes": 4452,
    "store": "project files assets/world/lagoon_keyframe/style_nemo/brain_corals_v221.tar",
    "built_by": "tools/reef/kit/hero_brain.py + hero_export.py + hero_far.py (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_brain_a1_salmon_v222.glb",
+   "md5": "9b60f521b16d95a7b585f939728df47e",
+   "bytes": 544400,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/rose_thickets_v222.tar",
+   "built_by": "tools/reef/kit/hero_staghorn.py, hero_brain.py + hero_export.py + hero_far.py (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_brain_a1_salmon_v222_l1.glb",
+   "md5": "fde267dc0424981f2ca4b59480f23333",
+   "bytes": 181604,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/rose_thickets_v222.tar",
+   "built_by": "tools/reef/kit/hero_staghorn.py, hero_brain.py + hero_export.py + hero_far.py (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_brain_a1_salmon_v222_l2.glb",
+   "md5": "fd5fcef69159a32847036e2f66c24dce",
+   "bytes": 66396,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/rose_thickets_v222.tar",
+   "built_by": "tools/reef/kit/hero_staghorn.py, hero_brain.py + hero_export.py + hero_far.py (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_brain_a1_salmon_v222_l3.glb",
+   "md5": "a6d5e4cfe8efcdeefa628e046a18fb83",
+   "bytes": 19588,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/rose_thickets_v222.tar",
+   "built_by": "tools/reef/kit/hero_staghorn.py, hero_brain.py + hero_export.py + hero_far.py (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_brain_a1_salmon_v222_l4.glb",
+   "md5": "0dd999ac7212fdd5a86d47e70d961a79",
+   "bytes": 4452,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/rose_thickets_v222.tar",
+   "built_by": "tools/reef/kit/hero_staghorn.py, hero_brain.py + hero_export.py + hero_far.py (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_brain_a2_salmon_v222.glb",
+   "md5": "879aabeca079f1fd9ae8a11b12d151f4",
+   "bytes": 629796,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/rose_thickets_v222.tar",
+   "built_by": "tools/reef/kit/hero_staghorn.py, hero_brain.py + hero_export.py + hero_far.py (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_brain_a2_salmon_v222_l1.glb",
+   "md5": "b80f9e5c30b8874f37a6c0aecaa9be9a",
+   "bytes": 181608,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/rose_thickets_v222.tar",
+   "built_by": "tools/reef/kit/hero_staghorn.py, hero_brain.py + hero_export.py + hero_far.py (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_brain_a2_salmon_v222_l2.glb",
+   "md5": "c6046800a3e73c7d4908ac7481211af3",
+   "bytes": 66396,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/rose_thickets_v222.tar",
+   "built_by": "tools/reef/kit/hero_staghorn.py, hero_brain.py + hero_export.py + hero_far.py (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_brain_a2_salmon_v222_l3.glb",
+   "md5": "d53e518219a2faa509598d01ce645414",
+   "bytes": 19588,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/rose_thickets_v222.tar",
+   "built_by": "tools/reef/kit/hero_staghorn.py, hero_brain.py + hero_export.py + hero_far.py (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_brain_a2_salmon_v222_l4.glb",
+   "md5": "d9f41616150f99c2907561281c9192de",
+   "bytes": 4452,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/rose_thickets_v222.tar",
+   "built_by": "tools/reef/kit/hero_staghorn.py, hero_brain.py + hero_export.py + hero_far.py (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_brain_a4_salmon_v222.glb",
+   "md5": "405f6db6a4fbbaf028ee0332b235f395",
+   "bytes": 560524,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/rose_thickets_v222.tar",
+   "built_by": "tools/reef/kit/hero_staghorn.py, hero_brain.py + hero_export.py + hero_far.py (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_brain_a4_salmon_v222_l1.glb",
+   "md5": "4f19362a0ddfa1755c9f14b352e1421f",
+   "bytes": 181608,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/rose_thickets_v222.tar",
+   "built_by": "tools/reef/kit/hero_staghorn.py, hero_brain.py + hero_export.py + hero_far.py (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_brain_a4_salmon_v222_l2.glb",
+   "md5": "7320520163067e14918e643694963635",
+   "bytes": 66392,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/rose_thickets_v222.tar",
+   "built_by": "tools/reef/kit/hero_staghorn.py, hero_brain.py + hero_export.py + hero_far.py (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_brain_a4_salmon_v222_l3.glb",
+   "md5": "c7dd954e220f858ff072a5906f8faf4a",
+   "bytes": 19588,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/rose_thickets_v222.tar",
+   "built_by": "tools/reef/kit/hero_staghorn.py, hero_brain.py + hero_export.py + hero_far.py (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_brain_a4_salmon_v222_l4.glb",
+   "md5": "10e103f0f3e06d034b33075bb43b4b32",
+   "bytes": 4452,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/rose_thickets_v222.tar",
+   "built_by": "tools/reef/kit/hero_staghorn.py, hero_brain.py + hero_export.py + hero_far.py (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_f0_rose_v222.glb",
+   "md5": "d4337236caabe0b2b7b364f8950b53df",
+   "bytes": 629208,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/rose_thickets_v222.tar",
+   "built_by": "tools/reef/kit/hero_staghorn.py, hero_brain.py + hero_export.py + hero_far.py (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_f0_rose_v222_l1.glb",
+   "md5": "95f6658fc456f3e448f36c2c0fa6e5bb",
+   "bytes": 220992,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/rose_thickets_v222.tar",
+   "built_by": "tools/reef/kit/hero_staghorn.py, hero_brain.py + hero_export.py + hero_far.py (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_f0_rose_v222_l2.glb",
+   "md5": "4651d470051d16a36e399e78d2c02c8e",
+   "bytes": 87704,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/rose_thickets_v222.tar",
+   "built_by": "tools/reef/kit/hero_staghorn.py, hero_brain.py + hero_export.py + hero_far.py (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_f0_rose_v222_l3.glb",
+   "md5": "153725be9f6576d5a68e268004594eda",
+   "bytes": 27416,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/rose_thickets_v222.tar",
+   "built_by": "tools/reef/kit/hero_staghorn.py, hero_brain.py + hero_export.py + hero_far.py (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_f0_rose_v222_l4.glb",
+   "md5": "b84c492853db5a482df1a10c9678d7d7",
+   "bytes": 13476,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/rose_thickets_v222.tar",
+   "built_by": "tools/reef/kit/hero_staghorn.py, hero_brain.py + hero_export.py + hero_far.py (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_f1_rose_v222.glb",
+   "md5": "0870f888935132b762f8a609100a4057",
+   "bytes": 639244,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/rose_thickets_v222.tar",
+   "built_by": "tools/reef/kit/hero_staghorn.py, hero_brain.py + hero_export.py + hero_far.py (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_f1_rose_v222_l1.glb",
+   "md5": "87fcc53a466b9278ee40c3c87df6f1c7",
+   "bytes": 197516,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/rose_thickets_v222.tar",
+   "built_by": "tools/reef/kit/hero_staghorn.py, hero_brain.py + hero_export.py + hero_far.py (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_f1_rose_v222_l2.glb",
+   "md5": "7c5c5df7c1e63850b113078a3f21104a",
+   "bytes": 78484,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/rose_thickets_v222.tar",
+   "built_by": "tools/reef/kit/hero_staghorn.py, hero_brain.py + hero_export.py + hero_far.py (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_f1_rose_v222_l3.glb",
+   "md5": "82028705ed78162321108903afc72681",
+   "bytes": 27412,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/rose_thickets_v222.tar",
+   "built_by": "tools/reef/kit/hero_staghorn.py, hero_brain.py + hero_export.py + hero_far.py (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_f1_rose_v222_l4.glb",
+   "md5": "c3df4d68d64e6bcd173e9a407dae6e15",
+   "bytes": 13476,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/rose_thickets_v222.tar",
+   "built_by": "tools/reef/kit/hero_staghorn.py, hero_brain.py + hero_export.py + hero_far.py (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_f2_rose_v222.glb",
+   "md5": "a395e9ee2b0e9bcae519f4f7440f0b01",
+   "bytes": 660748,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/rose_thickets_v222.tar",
+   "built_by": "tools/reef/kit/hero_staghorn.py, hero_brain.py + hero_export.py + hero_far.py (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_f2_rose_v222_l1.glb",
+   "md5": "5a3bc2b64becbb807255ebcd96bdf3b9",
+   "bytes": 182996,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/rose_thickets_v222.tar",
+   "built_by": "tools/reef/kit/hero_staghorn.py, hero_brain.py + hero_export.py + hero_far.py (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_f2_rose_v222_l2.glb",
+   "md5": "ef00898e73835088f00ed59b4e76d349",
+   "bytes": 72092,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/rose_thickets_v222.tar",
+   "built_by": "tools/reef/kit/hero_staghorn.py, hero_brain.py + hero_export.py + hero_far.py (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_f2_rose_v222_l3.glb",
+   "md5": "589cc105abc685b6ff82c6bcc7711ae8",
+   "bytes": 27412,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/rose_thickets_v222.tar",
+   "built_by": "tools/reef/kit/hero_staghorn.py, hero_brain.py + hero_export.py + hero_far.py (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_f2_rose_v222_l4.glb",
+   "md5": "cf18eeaa0e4e7d720e66b2009b6be1c1",
+   "bytes": 13476,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/rose_thickets_v222.tar",
+   "built_by": "tools/reef/kit/hero_staghorn.py, hero_brain.py + hero_export.py + hero_far.py (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_f3_rose_v222.glb",
+   "md5": "12066b6ace7a5bf111cb0671e6ee981f",
+   "bytes": 628780,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/rose_thickets_v222.tar",
+   "built_by": "tools/reef/kit/hero_staghorn.py, hero_brain.py + hero_export.py + hero_far.py (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_f3_rose_v222_l1.glb",
+   "md5": "5724edc1e7fe25db67842129cf237225",
+   "bytes": 203904,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/rose_thickets_v222.tar",
+   "built_by": "tools/reef/kit/hero_staghorn.py, hero_brain.py + hero_export.py + hero_far.py (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_f3_rose_v222_l2.glb",
+   "md5": "65d474c0b9341d5d61ac062e545d9d88",
+   "bytes": 80596,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/rose_thickets_v222.tar",
+   "built_by": "tools/reef/kit/hero_staghorn.py, hero_brain.py + hero_export.py + hero_far.py (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_f3_rose_v222_l3.glb",
+   "md5": "abe75eb2e36f6a593c881a60452bd9dc",
+   "bytes": 27412,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/rose_thickets_v222.tar",
+   "built_by": "tools/reef/kit/hero_staghorn.py, hero_brain.py + hero_export.py + hero_far.py (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_f3_rose_v222_l4.glb",
+   "md5": "2fb60f6b60540a17a7ef699b60bcbee5",
+   "bytes": 13480,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/rose_thickets_v222.tar",
+   "built_by": "tools/reef/kit/hero_staghorn.py, hero_brain.py + hero_export.py + hero_far.py (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_f4_rose_v222.glb",
+   "md5": "8d82a51e995746e7acfaf4b097841377",
+   "bytes": 633816,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/rose_thickets_v222.tar",
+   "built_by": "tools/reef/kit/hero_staghorn.py, hero_brain.py + hero_export.py + hero_far.py (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_f4_rose_v222_l1.glb",
+   "md5": "9d82ee22d05a1b571ea0b411dd135320",
+   "bytes": 205652,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/rose_thickets_v222.tar",
+   "built_by": "tools/reef/kit/hero_staghorn.py, hero_brain.py + hero_export.py + hero_far.py (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_f4_rose_v222_l2.glb",
+   "md5": "5de5d2723d94ef14d5e32435055fea30",
+   "bytes": 79528,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/rose_thickets_v222.tar",
+   "built_by": "tools/reef/kit/hero_staghorn.py, hero_brain.py + hero_export.py + hero_far.py (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_f4_rose_v222_l3.glb",
+   "md5": "cdfd7d13e4eaceebd9544cb51c1501e3",
+   "bytes": 27412,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/rose_thickets_v222.tar",
+   "built_by": "tools/reef/kit/hero_staghorn.py, hero_brain.py + hero_export.py + hero_far.py (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_thicket_f4_rose_v222_l4.glb",
+   "md5": "7f124b93d832d8d8f4285974bf298488",
+   "bytes": 13476,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/rose_thickets_v222.tar",
+   "built_by": "tools/reef/kit/hero_staghorn.py, hero_brain.py + hero_export.py + hero_far.py (hero corals, 24 Dec 2026)"
   }
  ]
 }
