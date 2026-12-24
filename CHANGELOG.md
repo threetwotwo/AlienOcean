@@ -4,6 +4,13 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## The garden's bushes keep their branches from far away (24 Dec, reef thread)
+- What you see: from 12 m on, the teal and rose bushes are bushes with branches. They were smooth lumps: their skin had been cut down to 588 and 80 triangles, and that closes every gap.
+- Levels 3 and 4 of `kf_kit_bush_teal_w1..w8_v224` and `kf_kit_bush_rose_w1..w8_v220` are built again from the bush's own stems. Same file names, so no level or list changes; the start distances stay as they are.
+- Level 3 has 582 to 588 triangles as before. Level 4 has 195 instead of about 80: with 80 it came out as a star or a lump.
+- Mean colour fitted to the full bush at 14 m, within 3 %; the far bush covers 82 to 91 % of the full one's pixels.
+- Store: `bush_far_v126.tar`.
+
 ## Pale coral tips no longer burn out to white (24 Dec, hero corals thread)
 - What you see: in the garden the pale tips of the lilac and violet thickets and of the teal bushes keep their colour in the sun. The blind judges had named white, burnt-out tips three rounds running.
 - Cause: their brightest paint gave back .96 to 1.0 of the light in one channel; a living pale tip gives back about .6. `calm_tips.py` (new, first tried by the garden's lead) is their last paint step: over .5 only .45 of the rest stays, now .72 at most, with the same hue at every distance.
