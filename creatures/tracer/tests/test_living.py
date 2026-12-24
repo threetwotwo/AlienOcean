@@ -66,3 +66,13 @@ def test_the_mouth_ends_where_the_living_ones_do():
     assert R['skeleton']['jawJoint'] == R0['skeleton']['jawJoint']
     low = lambda Q: [p for k in ('maxilla', 'premax', 'dentary', 'articular', 'mandibleLow') for p in (Q['jaw'].get(k) or [])]; a, b = low(R0), low(R); assert len(a) == len(b) and all(q == p for p, q in zip(a, b) if p[0] >= J) and any(q != p for p, q in zip(a, b))      # its bones go along, up to the joint
     with pytest.raises(ValueError): living.apply(D, dict(LV, mouth=dict(corner=[J / SL, -0.03])))      # planted: a mouth that runs past its own joint
+
+
+def test_the_lips_and_jaws_follow_the_living_mouth_line():
+    """a living snout a third as tall as the specimen's: the lips' and jaws' lines run even beside the new mouth line, and an upper line the specimen has under its mouth line is drawn over the lip"""
+    R0 = living.apply(D, LV)['record']; SL = R0['outline']['end']; J = R0['skeleton']['jawJoint'][0]; x = round(0.5 * (R0['mouth']['seam'][-1][0] + 0.9 * J) / SL, 4); LM = dict(LV, mouth=dict(corner=[x, -0.03], lip_up=[0.015, 0.01]))
+    P = json.loads(json.dumps(D)); r = P['record']; s = np.array([p[:2] for p in r['mouth']['seam']]); at = lambda x: float(np.interp(x, *s.T)); jag = [1.2, -2.0, 0.9, -1.8, 0.4]      # planted: an upper lip's edge that swings over and under the mouth line
+    X = np.linspace(s[0, 0] + 0.3, s[-1, 0], 5); r['lips']['upEdge'] = [[float(a), at(a) + j, 1.0 + k] for k, (a, j) in enumerate(zip(X, jag))]
+    R = living.apply(P, LM)['record']; n = np.array(R['mouth']['seam']); e = np.array(R['lips']['upEdge']); over = e[:, 1] - np.interp(e[:, 0], *n.T); assert (over > 0.009 * SL).all() and (over < 0.0155 * SL).all() and (np.diff(over) < 0.02).all()
+    was, now = (np.array([p[:2] for p in q['jaw']['dentary']]) for q in (D['record'], living.apply(D, LM)['record'])); m = was[:, 0] <= s[-1, 0]
+    assert np.allclose((now[:, 1] - np.interp(now[:, 0], *n.T))[m], (was[:, 1] - np.interp(was[:, 0], *s.T))[m], atol=0.06)      # the lower jaw lies as far under the new line as under the old

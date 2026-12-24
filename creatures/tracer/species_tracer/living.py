@@ -31,7 +31,7 @@ from creature_maker import reseat as RS
 from creature_maker.shape import axis, carry_marks, curve, edge_of, r2, ride
 from .write import LIP_U
 
-VERSION = '0.2.0'
+VERSION = '0.3.0'
 EDGE_N = 60          # points a fin's edge is written with (write.py's number)
 BODY_N = 90          # points along each body edge, closer together at the snout
 FAN = ('pectoral', 'pelvic')
@@ -64,17 +64,26 @@ def band(o, top, bot, n=12, past=1.3):
     return [[round(float(v), 4) for v in p] for p in np.r_[side(o['front']), side(o['rear'])[::-1]]]
 
 
-def move_mouth(R, corner, up):
-    """the mouth's corner where living fish have it (in: shares of the length; up: apply's own frame)"""
-    m = R['mouth']; x0, y0 = m['seam'][-1][:2]; tip = m['seam'][0]; x1, y1 = up([corner])[0]; J = float(R['skeleton']['jawJoint'][0])
+def move_mouth(R, R0, corner, up, lip_up=None):
+    """the mouth's corner where living fish have it (in: shares of the length; up: apply's own frame). The lips and jaws are drawn from the mouth line, as far off it as the specimen (R0) has them:
+    carried by their share of the head's height instead (reseat) they came out in waves where a living snout is a fraction as tall as the dead one's (sergeant major, 24 Dec: a notched lip and a
+    curled bar over it). An upper line the specimen has UNDER its own mouth line is a misread one: it is drawn over the living lip (lip_up, or the record's)."""
+    m = R['mouth']; m0 = np.array([p[:2] for p in R0['mouth']['seam']], float); x0, y0 = m['seam'][-1][:2]; tip = m['seam'][0]; x1, y1 = up([corner])[0]; J = float(R['skeleton']['jawJoint'][0]); SL = float(R['outline']['end'])
     if not tip[0] < x1 < 0.9 * J: raise ValueError(f'mouth.corner {corner}: the lips would end at {x1}, not between the tip and the jaw joint at {J}')
-    w = lambda x: float(np.clip(x / x0, 0, 1) if x <= x0 else np.clip((J - x) / (J - x0), 0, 1))
-    go = lambda p: [r2(p[0] + (x1 - x0) * w(p[0])), round(float(p[1] + (y1 - y0) * w(p[0]) ** 2), 3)] + list(p[2:])
+    w = lambda x: float(np.clip(x / x0, 0, 1) if x <= x0 else np.clip((J - x) / (J - x0), 0, 1)); S0 = lambda x: np.interp(x, m0[:, 0], m0[:, 1]); S1 = lambda x: tip[1] + (y1 - tip[1]) * np.clip((x - tip[0]) / (x1 - tip[0]), 0, 1.5) ** 2
+    th = [v * SL for v in lip_up] if lip_up else R['lips']['thick']['up']; U = lambda x: float(np.interp(x, [tip[0], x1], th)); move = lambda x: x + (x1 - x0) * w(x)
+    def go(p): return [r2(move(p[0])), round(float(p[1] + (y1 - y0) * w(p[0]) ** 2), 3)] + list(p[2:])
+    def line(P, P0, over):
+        """over: how far up the lip an upper line runs (None: a line of the lower jaw)"""
+        bad = over is not None and any(p[1] < S0(p[0]) for p in P0 if p[0] <= m0[-1, 0]); out = []
+        for p, q in zip(P, P0):
+            x = move(p[0]); k = 1.0 if p[0] <= x0 else w(p[0]) ** 2; d = over * U(x) if bad else q[1] - S0(q[0]); out.append([r2(x), round(float(k * (S1(x) + d) + (1 - k) * p[1]), 3)] + list(p[2:]))
+        return out
     t = np.linspace(0, 1, len(m['seam'])); m['seam'] = [[r2(tip[0] + (x1 - tip[0]) * a), round(float(tip[1] + (y1 - tip[1]) * a * a), 3)] for a in t]; m['rictus'] = m['seam'][-1][0]
     if m.get('corner'): m['corner'] = go(m['corner'])
-    for part, keys in ((R['jaw'], ('maxilla', 'premax', 'dentary', 'articular', 'mandibleLow', 'innerTop')), (R.get('lips') or {}, ('upEdge',))):
-        for k in keys:
-            if part.get(k): part[k] = [go(p) for p in part[k]]
+    for part, was, keys in ((R['jaw'], R0['jaw'], dict(maxilla=0.75, premax=0.5, dentary=None, articular=None, mandibleLow=None, innerTop=None)), (R.get('lips') or {}, R0.get('lips') or {}, dict(upEdge=1.0))):
+        for k, over in keys.items():
+            if part.get(k): part[k] = line(part[k], was[k], over)
 
 
 def apply(D, LV):
@@ -103,7 +112,7 @@ def apply(D, LV):
             if isinstance(R.get(k), dict) and 'u' in R[k]: R[k]['y'] = r2(R[k]['y'] + np.clip(R[k]['u'] / E['u'], 0, 1) * (E['y'] - ye))
     for k, p in (LV.get('nostrils') or {}).items():
         q = R['nostril' + k]; q['u'], q['y'] = up([p])[0]; q['_origin_living'] = LV.get('nostrils_from', src)
-    if (LV.get('mouth') or {}).get('corner'): move_mouth(R, LV['mouth']['corner'], up); R['mouth']['_origin_living'] = LV.get('mouth_from', src)
+    if (LV.get('mouth') or {}).get('corner'): move_mouth(R, R0, LV['mouth']['corner'], up, LV['mouth'].get('lip_up')); R['mouth']['_origin_living'] = LV.get('mouth_from', src)
     if (LV.get('mouth') or {}).get('lip_up'): R['lips']['thick']['up'] = [round(v * SL, 3) for v in LV['mouth']['lip_up']]; R['lips']['_origin_living'] = LV.get('mouth_from', src)
     skin = {k: edge_of(O[k]) for k in old}
     ride(R, old, skip=tuple(LV['fins']))      # a fin nobody measured alive keeps its height over the body's edge and goes with the skin it stands on

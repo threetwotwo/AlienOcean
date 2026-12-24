@@ -8,7 +8,7 @@ SPEC (one small file a species, tracer/coats/<species>.json) names what is on th
              seeds [[x %, y %], ...] = places on the photo that show this colour;  lab = the living colour where the photo is of a dead or
              badly lit fish (with origin);  min_SL = smallest piece kept (share of SL);  within [[x %, y %], ...] = only inside this polygon;
              local {axis [L, a, b], SL, over} = thin lines read by how they stand out from their surroundings, not by their own colour;
-             smooth_SL;  hide = as below, for this layer alone (a yellow back runs on under its dark bars);  edge {w, cells} = a dark or pale margin;  fins true = runs on over the unpaired fins
+             smooth_SL;  over_SL = how far it runs on past the back or the belly, over a raised fin;  hide = as below, for this layer alone (a yellow back runs on under its dark bars);  edge {w, cells} = a dark or pale margin;  fins true = runs on over the unpaired fins
   ground   seeds of the skin between the marks (one list, or several: every colour that is no layer)
   photo    {id, px, snout, cbase, top, bot} = the frame and the body's edge of a photo that is not the record's own (a living fish beside a museum
              specimen): heights are read against that fish's own back and belly, so the marks sit as they do on it. TRACE is then "-"
@@ -77,7 +77,7 @@ class Skin:
         """past the fish's outline the colours go on as they are at it: a bar that reaches the back's edge runs over it, not up to a rim of ground"""
         from scipy.ndimage import distance_transform_edt, binary_erosion
         core = binary_erosion(self.mask, iterations=max(1, int(0.006 * self.px_SL))); d, ix = distance_transform_edt(~core, return_indices=True)
-        self.lab = self.lab[ix[0], ix[1]]; self.wide = d < OVER_SL * self.px_SL
+        self.lab = self.lab[ix[0], ix[1]]; self.past = d / self.px_SL
 
     def carry(self, poly, flow):
         """the skin under something that lies over it: each sample gets the colours at the two ends of the course through it"""
@@ -127,7 +127,7 @@ def read(spec, photo, T, R):
             for h in L['hide']: U.carry(h['poly'], h.get('flow', 0.0))
             E_ = [np.linalg.norm((U.lab - c) * wL, axis=2) for c in pal]; f = (np.min([e for e, w in zip(E_, who) if w != k], 0) - np.min([e for e, w in zip(E_, who) if w == k], 0)).astype(np.float32)
         else: f = D[who != k].min(0) - D[who == k].min(0)
-        f[~S.wide] = -20
+        f[S.past >= L.get('over_SL', OVER_SL)] = -20
         # colours laid later lie over this one: a border under them is not its own
         if L.get('within'): f[~_poly_mask(S.up(L['within']), S.shape)] = -20
         f = gaussian_filter(f, L.get('smooth_SL', 0.0015) * S.px_SL); on = f > 0; mn = (L.get('min_SL', MIN_SL) * S.px_SL) ** 2; lab_ = label(on)
