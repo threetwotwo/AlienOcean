@@ -64,6 +64,29 @@ def test_a_fang_tapers_from_the_gum(monkeypatch):
     monkeypatch.setattr(T, 'FANG', T.BLUNT); assert not ok()
 
 
+def test_an_incisor_is_square_ended_and_flat(monkeypatch):
+    """a record row with crown 'incisor' gives flat plates as wide near their end as at the gum, in one even edge (cage/teeth.py INCISOR). Planted: drawn as the cones they were on 24 Dec, a sergeant major with
+    a shark's mouth."""
+    from creature_maker.cage import teeth as T
+    def shape():
+        P = np.array(T.cone(np.zeros(3), np.array([0, 1.0, 0]), np.array([1.0, 0, 0]), 1.0, 0.5, 0.0, 4, False, 'incisor')[0]); w = lambda y0, y1, k: np.ptp(P[(P[:, 1] > y0) & (P[:, 1] < y1), k])
+        return w(0.75, 0.97, 2) / w(-1, 0, 2), w(-1, 0, 0) / w(-1, 0, 2)
+    a, b = shape(); assert a > 0.8 and b < 0.6, (a, b)
+    R = lambda **k: dict(mouth=dict(seam=[[8.0 * t, -2.0 * t * t, 0.0] for t in np.linspace(0, 1, 8)]), teeth=dict(jaws=dict(up=dict(rows=[dict(n=20, len=0.3, wid=0.6, lean=0, **{'from': 0.04, 'to': 0.8}, **k)], canines=[]))))
+    spread = lambda **k: np.std([q[2] for q in T.slots(R(**k), True, 12.0)]); assert spread(crown='incisor') < 0.6 * spread()
+    monkeypatch.setattr(T, 'INCISOR', T.BLUNT); assert shape()[0] < 0.8
+
+
+def test_a_rows_tallest_teeth_stand_in_front(monkeypatch):
+    """a lower jaw is thin at its tip and deep at the cheek; its biting teeth are tallest in front all the same (cage/teeth.py: one size a row). Planted: each by the depth under it (24 Dec)."""
+    from creature_maker.cage import teeth as T
+    x = np.linspace(0, 1, 8); R = dict(mouth=dict(seam=[[8.0 * t, -2.0 * t * t, 0.0] for t in x]), jaw=dict(dentary=[[8.0 * t, -2.0 * t * t - 0.3 - 2.5 * t] for t in x]),
+             teeth=dict(jaws=dict(lo=dict(rows=[dict(n=20, len=0.3, wid=0.6, lean=0, **{'from': 0.04, 'to': 0.8})], canines=[]))))
+    def lead(): S = sorted(T.slots(R, False, 12.0), key=lambda q: q[0]); h = [q[2] for q in S]; k = len(h) // 3; return np.mean(h[:k]) / np.mean(h[-k:])
+    assert lead() > 1.1, lead()
+    monkeypatch.setattr(T, 'LOCAL', True); assert lead() < 1.0
+
+
 def test_a_row_is_filled_by_its_teeth_whatever_their_size(monkeypatch):
     """a style may draw teeth stouter: a row then holds as many as fit, side by side, with room between them everywhere and no hole as wide as two teeth (cage/teeth.py PITCH, STAGGER); a villiform band
     behind the biting row is not drawn as teeth. Planted: teeth thrown off their places by a share of the row's whole spacing (24 Dec, a clownfish's clusters)."""

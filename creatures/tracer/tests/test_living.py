@@ -78,3 +78,10 @@ def test_the_lips_and_jaws_follow_the_living_mouth_line():
     R = living.apply(P, LM)['record']; n = np.array(R['mouth']['seam']); e = np.array(R['lips']['upEdge']); over = e[:, 1] - np.interp(e[:, 0], *n.T); assert (over > 0.009 * SL).all() and (over < 0.0155 * SL).all() and (np.diff(over) < 0.02).all()
     was, now = (np.array([p[:2] for p in q['jaw']['dentary']]) for q in (D['record'], living.apply(D, LM)['record'])); m = was[:, 0] <= s[-1, 0]
     assert np.allclose((now[:, 1] - np.interp(now[:, 0], *n.T))[m], (was[:, 1] - np.interp(was[:, 0], *s.T))[m], atol=0.06)      # the lower jaw lies as far under the new line as under the old
+
+
+def test_known_teeth_go_over_the_records_rows():
+    # (24 Dec: a sergeant major's one row of cones, the record's default, read head-on as a shark's)
+    P = json.loads(json.dumps(D)); P['record']['teeth'] = dict(jaws={k: dict(rows=[dict(n=20, len=0.3, wid=0.6, **{'from': 0.04, 'to': 0.8})], canines=[]) for k in ('up', 'lo')})
+    J = living.apply(P, dict(LV, teeth=dict(crown='incisor', n=24)))['record']['teeth']['jaws']; assert all(J[k]['rows'][0]['crown'] == 'incisor' and J[k]['rows'][0]['n'] == 24 and J[k]['rows'][0]['len'] == 0.3 for k in J)
+    assert 'crown' not in living.apply(P, LV)['record']['teeth']['jaws']['up']['rows'][0]

@@ -24,6 +24,8 @@
  },
  "mouth": {"corner": [0.052, -0.033], "lip_up": [0.016, 0.011]},
  "mouth_from": "side views 120274840 and 261785248: the closed lips run in one soft line down and back, ending at x 0.050 to 0.058, y -0.033 to -0.040; the upper lip stands 0.015 over the line at the front, a little less at its end. The specimen's lips were dried into a wave. The corner is taken at 0.052, -0.033, inside that spread: of six ends tried there the skin behind it folds least (clean to 25 degrees of gape)",
+ "teeth": {"crown": "incisor", "n": 24, "len": 0.17, "wid": 0.75},
+ "teeth_from": "one row of small, close, flat teeth with square ends, as damselfishes of this genus have; their shape after FAO Western Central Pacific guide, Pomacentridae Fig. 4b (incisiform, uniserial). Number and height are ESTIMATES: not counted on a specimen",
  "width": [[0, 0], [0.05, 0.06], [0.1, 0.13], [0.2, 0.24], [0.35, 0.29], [0.6, 0.25], [0.8, 0.14], [1, 0]],
  "width_from": "MEASURED on 175093683, two fish from above: the widest place (0.34 of the length) is 0.225 and 0.245 of the length across, 0.21 at 0.63, 0.14 at 0.79, rolled a little, so a tenth less is taken; the specimen's 0.153 was read off one fish through the surface",
  "fins_from": "261785248, every fin raised (its tail root at 1.055 of the first reading, all values divided by that); the tail's lobes also on 120274840 (upper tip at 1.37, folded together)"
