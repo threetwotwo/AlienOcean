@@ -12,6 +12,9 @@ day the milestone was reached.
 - `place_keyframe.gd`: the stand-in girl and fish no longer lie in their own shade. They had never stood in the sun.
 - `giants.py`: ray belly without streaks, gills with a lit edge.
 - Supersedes: canyons_r4, coral_trees_r3 of the store (kept).
+## Pink corals with a trunk beside the girl (24 Dec, hero corals thread)
+- What you see: the pink corals at the girl's side have a trunk that forks, round fingers and warm pale tips, in place of lumpy bushes that the blind judges called "melted angular lumps". The salmon brain coral is half a step more orange and its grooves darker, so it stands apart from its pink neighbours.
+- `hero_staghorn.py`: a colour named "blush" for pink corals in blue shade (its pale tips hold half as much blue as red, so they stay pink there). Five thickets `kf_thicket_f0..f4_rose_v222`, three brain corals `kf_brain_a*_salmon_v222`, each with four far shapes (`rose_thickets_v222.tar`). The garden's list takes them up; nothing in the lagoon names them.
 
 ## Stored waterline pictures follow the picked smoothing (24 Dec, clean picture thread)
 - What you see: nothing in the game. The nightly check compared FSR 2 frames with pictures stored under FSR 1 and TAA, so it was red.

@@ -1,4 +1,4 @@
-## Sea surface 0.4.0 (0.4.0, 22 Dec, 60 fps thread: not drawn at all when no ray of the picture can reach it, see out_of_view; 0.3.0, 4 Dec, sea speed thread: only the side the eye can see is drawn when the eye is clear of the
+## Sea surface 0.5.0 (0.5.0, 24 Dec, 60 fps thread: the underside has two programs, one that mirrors the mirror camera's picture and one for the floor map alone, see under_program; 0.4.0, 22 Dec, 60 fps thread: not drawn at all when no ray of the picture can reach it, see out_of_view; 0.3.0, 4 Dec, sea speed thread: only the side the eye can see is drawn when the eye is clear of the
 ## waves, see _pick_sides; 0.2.0, 28 Nov: the underside in the transparent pass, globals()) (adapters/godot; water surface thread, 27 Nov 2026): the drawn sea. One FFT sea (FftSea, the
 ## Unreal lagoon's) and one mesh of nested square rings that the vertex shader re-centres on the camera every frame
 ## (lagoonwater v98 sea_obj / LW_VS_HLSL: ring 0 a 2nq x 2nq grid of 6.25 cm, ring l the annulus between nq/2 and nq
@@ -14,7 +14,8 @@ const LEVELS := 15
 const D0 := 0.0625
 var fft: FftSea
 var mesh_instance: MeshInstance3D
-var under_mat: ShaderMaterial
+var under_mat: ShaderMaterial          # the underside while the mirror camera draws (SeaMirror.shown)
+var under_map_mat: ShaderMaterial      # the underside without it: from 20 m down, from the air at the waterline, or AO_MIRROR_PLANAR=0
 var top_mat: ShaderMaterial
 var floor_map: SeaFloorMap
 var mirror: SeaMirror
@@ -29,7 +30,10 @@ const SIDE_PAD := 1.0
 const OUT_HS := 2.0
 const OUT_PAD := 0.25
 static var cull_out := OS.get_environment("AO_SEA_CULL") != "0"   # 0 = always drawn, as before 0.4.0
-var _side := 0                     # 0 both, 1 top side only (eye high above), -1 underside only (eye deep below)
+static var WARM := 3                    # so many frames both undersides are drawn, one over the other: their programs are built while the level loads, not in the middle of a swim
+var _drawn := 0
+var _under: ShaderMaterial         # the underside drawn now
+var _side := 9                     # 9 not picked yet, 0 both, 1 top side only (eye high above), -1 underside only (eye deep below)
 
 func _init() -> void:
 	name = "SeaSurface"
@@ -37,15 +41,16 @@ func _init() -> void:
 	fft = FftSea.new(); add_child(fft)
 	mesh_instance = MeshInstance3D.new(); mesh_instance.name = "SeaMesh"
 	mesh_instance.mesh = ring_mesh(NQ, LEVELS, D0)
-	under_mat = ShaderMaterial.new(); under_mat.shader = load("res://look/sea_under.gdshader")
+	under_mat = ShaderMaterial.new(); under_mat.shader = under_program(1)
+	under_map_mat = ShaderMaterial.new(); under_map_mat.shader = under_program(2)
 	top_mat = ShaderMaterial.new(); top_mat.shader = load("res://look/sea_top.gdshader")
 	# after the underwater view's full-screen quad (it copies the opaque screen back when the eye is above the water).
 	# The underside too (0.2.0): it reads the scene behind it (a body above the water, seen through Snell's window), so it
 	# is drawn in the transparent pass and adds the eye's own water path itself, over the quad's
 	top_mat.render_priority = 1
-	under_mat.render_priority = 1
-	under_mat.next_pass = top_mat
-	mesh_instance.material_override = under_mat
+	under_mat.render_priority = 1; under_map_mat.render_priority = 1
+	under_mat.next_pass = top_mat; under_map_mat.next_pass = under_mat; _under = under_mat
+	mesh_instance.material_override = under_map_mat if WARM > 0 else under_mat      # (both, until WARM)
 	mesh_instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mesh_instance.gi_mode = GeometryInstance3D.GI_MODE_DISABLED   # the sea is a light boundary, not a solid: never in SDFGI
 	# the vertex shader moves the rings to the camera: the engine must never cull them (_pick_sides does, by out_of_view)
@@ -101,12 +106,20 @@ func _pick_sides() -> void:
 		if dy > clear: want = 1
 		elif dy < -clear: want = -1
 	if mesh_instance.visible == out: mesh_instance.visible = not out
-	if want == _side: return
-	_side = want
-	if want == 1:
-		under_mat.next_pass = null; mesh_instance.material_override = top_mat
-	else:
-		under_mat.next_pass = top_mat if want == 0 else null; mesh_instance.material_override = under_mat
+	if _drawn < WARM: _drawn += 1; if _drawn < WARM: return
+	var under := under_mat if mirror != null and SeaMirror.shown else under_map_mat
+	if want == _side and under == _under: return
+	_side = want; _under = under
+	for m: ShaderMaterial in [under_mat, under_map_mat]: m.next_pass = top_mat if want == 0 else null
+	mesh_instance.material_override = top_mat if want == 1 else under
+
+## the underside's program: 1 = mirrors the mirror camera's picture, 2 = the floor map alone
+static func under_program(from: int) -> Shader:
+	if not _programs.has(from):
+		var sh := Shader.new(); sh.code = (load("res://look/sea_under.gdshader") as Shader).code.replace("shader_type spatial;", "shader_type spatial;\n#define SEA_FROM %d" % from)
+		sh.set_meta("made_from", "res://look/sea_under.gdshader"); _programs[from] = sh
+	return _programs[from]
+static var _programs := {}
 
 ## Can no ray of the camera's picture reach the sea? True when the eye and everything it frames out to the far plane lie on one side of
 ## the slab still +- half that holds every wave (looking down at the sand from below, or up at the sky from above). The frame's

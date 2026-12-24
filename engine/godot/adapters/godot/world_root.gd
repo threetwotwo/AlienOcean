@@ -920,7 +920,7 @@ func apply(cam_y: float) -> Dictionary:
 		caustics.source_rad_k = 1.0 if key == "sun" else maxf(1.0, 1.0 + (float(sz[key]) / float(sz["sun"]) - 1.0) * MOON_SOFT)
 	if SKY_FOLLOW and _surface:
 		var dk: float = SkyClock.SUN_SIZE_NOW * SUN_DRAWN_K if key == "sun" else float(SkyClock.MOONS[0 if key == "A" else 1].drawn_deg) * MOON_DRAWN_K / SkyClock.STAR.disc_deg
-		_surface.top_mat.set_shader_parameter("sun_size", dk); _surface.under_mat.set_shader_parameter("sun_size", dk)
+		_surface.top_mat.set_shader_parameter("sun_size", dk); _surface.under_mat.set_shader_parameter("sun_size", dk); _surface.under_map_mat.set_shader_parameter("sun_size", dk)
 	var fade := SkyClock.key_fade(st, key)
 	var under := cam_y < water_y
 	var up_air := to_godot(body.dir)
