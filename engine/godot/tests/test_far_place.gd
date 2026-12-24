@@ -48,6 +48,6 @@ func _run() -> void:
 				if c > got.get(i, [0])[0]: got[i] = [c, snappedf(g.mid.distance_to(p), 1.0)]
 		for i in got: best[i] = maxi(best[i], got[i][0])
 		print("  way %s: %s" % [_arg("--way").split(";")[k], got.keys().map(func(i): return "group %d: %d fish at %d m" % [i, got[i][0], got[i][1]])])
-	var kind := {}; for i in far.groups.size(): var sp_: String = far.groups[i].rec.species; kind[sp_] = maxi(kind.get(sp_, 0), best[i])
-	ok("P3", kind.values().all(func(x): return x >= 15), "most fish of a kind she sees at once, nearer than %.0f m: %s; nearest %.1f m" % [see, kind, close])
+	var kind := {}; for i in far.groups.size(): var sp_ := "%s at %s" % [far.groups[i].rec.species, far.groups[i].rec.get("at", far.groups[i].rec.get("way", [0])[0])]; kind[sp_] = maxi(kind.get(sp_, 0), best[i])
+	ok("P3", kind.values().all(func(x): return x >= 15), "most fish of each round she sees at once, nearer than %.0f m: %s; nearest %.1f m" % [see, kind, close])
 	print("ALL PASS" if bad == 0 else "%d FAILED" % bad); quit(bad)
