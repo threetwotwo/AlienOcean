@@ -2,7 +2,7 @@
 // COLOR.rgb of the mesh times "base": bars and fins.
 shader_type spatial;
 render_mode cull_disabled;
-#include "res://look/water_physics.gdshaderinc"
+#include "res://look/plain_body_light.gdshaderinc"
 #include "res://look/port_view.gdshaderinc"
 #include "res://look/screen_ao.gdshaderinc"
 
@@ -14,8 +14,8 @@ varying vec3 own;
 
 void vertex() {
 	own = VERTEX;
-	vec3 wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
-	PORT_VIEW(wpos);
+	bl_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	PORT_VIEW(bl_pos);
 }
 
 void fragment() {
@@ -28,4 +28,5 @@ void fragment() {
 	ROUGHNESS = 0.6;
 	SPECULAR = 0.3;
 	AO = min(AO, screen_ao(SCREEN_UV));
+	bl_fr = body_fill(bl_pos, normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz)); ALBEDO *= bl_fr; SPECULAR *= clamp(dot(bl_fr, vec3(0.33)), 0.0, 1.0);
 }

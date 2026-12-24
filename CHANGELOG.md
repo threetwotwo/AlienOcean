@@ -4,6 +4,17 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## The First Cave has its own light (24 Dec, water and light thread)
+- What you see: its walls have a light side and a dark side, the water between the beams is clear and dark instead of grey, no black holes in the rock, and corals, fish and specks no longer glow in the dark.
+- Root: the game had one light grid, the lagoon's live one. It knows columns of reef, not roofs and halls. A place now has its light worked out once with rays through its own rock (`engine/godot/tools/blockout/place_light.py`); a level names the result as `light_grid` and every material reads it (`adapters/godot/place_light.gd`, `AO_PLACE_LIGHT=0` = off).
+- `deep` (cave setting) = how far the eye opens in the dark. The hand-laid roof beams are a third as bright, a stand-in until the god ray thread's own.
+- The light must be worked out again whenever the cave's rock changes. Test: `engine/godot/tests/test_place_light.gd`, planted faults `pigment`, `glow`.
+
+## The lagoon's meadows stand from the start (24 Dec, water and light thread)
+- What you see: the wide seagrass meadows of the lagoon came up only after about ten seconds of play, so a first look over the water showed bare sand where they grow.
+- Root: each square of a meadow is laid out by a small background job, and those jobs waited in the same line as the engine's shader building. `engine/godot/adapters/godot/meadow_beds.gd` now sends the first round ahead of it; the later fitting round stays behind.
+- Test: B9 in `engine/godot/tests/test_meadow_beds.gd`, planted fault `behind` (0 of 64 squares after 6 s; now all 64 after 0.2 s).
+
 ## Life everywhere, in groups (24 Dec, animals' stories thread)
 - What you see: in the Coral Garden's grey test level, groups of damselfish, snappers and trevally are always somewhere in the distance. Swim at one and it leaves along its round. By night the day's fish are in the reef.
 - `engine/godot/adapters/godot/far_life.gd` (record key `far_life`), `engine/godot/sandboxes/grey_far` (PASS.md), `run_grey_far.command`. `engine/godot/fish/far_fish.gdshader` moves the fish on the graphics chip; their bodies of about 31 triangles are made from the game's own fish. No shadow, not in the water's mirror.
@@ -27,6 +38,7 @@ day the milestone was reached.
 - A calm fish blinks about nine times a minute; a frightened one stares.
 - Moods carry two more numbers, LID and BROW (`acting.gd`); a reason can set them for itself (`face`). They reach the shader in the lamp row's free fourth number.
 - Checks: engine S47, and `tools/fish_lids.gd`, which looks at the drawn lids and counts how much eye still shows as they come down (both eyes, three species, about a minute).
+
 ## One coral, any colour (24 Dec, reef thread)
 - For the garden's big fields of one colour (Gary's yes of 23 Dec to `garden_big_shapes.jpg`): a finished coral can be had in another colour without growing it again. Its light and dark stay as painted.
 - Files: `tools/reef/kit/dye.py` repaints a kit piece and its far levels. Soft animals: `SoftLife.add(kind, at, tone, colour)`, shader setting `dye`; so far the leather toadstool (dish). The key frame stage reads `"dye"` from a swap list.
@@ -73,6 +85,7 @@ day the milestone was reached.
 - An eye turns about 18 degrees instead of 11 (`EYE_GAZE` 0.15) and its iris narrows on that side, as a ball in a socket; the warp never folds. A mood takes the eyes along within a third of a second, and a fish at rest no longer stares at what is near.
 - Breath: throat 0.35 and gill covers 0.7 of their reach (were 0.25 and 0.55); slow breaths are deep, quick ones shallow. A hanging fish rocks more.
 - A warned-off rival sees a steadier body: the jerks go one way instead of whipping the tail from side to side.
+
 ## A reflection no longer wears the shade of what stands before the eye (23 Dec, "Perfect the lagoon water and light")
 - Found in the code by the thread "Make the moving picture clean". The contact shade (CORTAO) is worked out from the eye's picture, but every lit material asked for it at its own place on the screen, also when the water's mirror
   or the floor map drew it. There it got the shade of whatever stood at that place in the eye's view: dark patches in the reflection that slide as she turns, and sand that throws back too little light where a rock stood in view.

@@ -8,6 +8,7 @@ render_mode unshaded, blend_add, cull_disabled, depth_draw_never, fog_disabled, 
 #include "res://look/water_physics.gdshaderinc"
 #include "res://look/still_lens.gdshaderinc"      // before the water overhead no smoothing over time evens out TAA's little moves
 #include "res://look/caustics.gdshaderinc"
+#include "res://look/place_glow.gdshaderinc"
 #include "res://look/sun_speck.gdshaderinc"
 
 uniform sampler2D depth_tex : hint_depth_texture, filter_nearest;
@@ -54,5 +55,5 @@ void fragment() {
 	float fade = smoothstep(2.0, 3.0, dist) * (1.0 - smoothstep(0.4, 0.5, max(ad.x, max(ad.y, ad.z)) / box));   // out at the wrap cube's faces (r3: a distance fade at box/2 hid most of the far field)
 	float z0 = water_y - cam.y;
 	vec3 bg = w_glow(V, z0, w_glow_reach());             // the water behind the speck: a speck reads as a share of it (3 at the core: 0.6 and 1.5 read as nothing at 1-2 px)
-	ALBEDO = bg * 3.0 * snow_k * v_sun * v_b * sqrt(v_px) * dot_a * fade * water_exposure;
+	ALBEDO = place_speck(v_w) * bg * 3.0 * snow_k * v_sun * v_b * sqrt(v_px) * dot_a * fade * water_exposure;
 }

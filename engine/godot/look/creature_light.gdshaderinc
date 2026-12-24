@@ -92,7 +92,7 @@ vec3 creature_seen_floor(vec3 d, float z) {
 }
 // the water's light on a surface at depth z with up = 0.5 + 0.5 n.y as w_fill, the bounce from below veiled (cl_veil_bounce)
 // (veil: its own share where one surface is of two kinds, a fin's web and the skin on its foot)
-vec3 creature_fill_veiled_by(float z, float up, float veil) {
+vec3 creature_fill_open(float z, float up, float veil) {
 	vec3 f = w_fill(z, up);
 	float H = max(water_eye_floor > 0.0 ? max(water_eye_floor, water_y - water_floor_y) : water_y - water_floor_y, 0.05);   // as w_fill
 	vec3 eu_raw = (water_es0 * water_bounce_tint * w_Td(H) + water_ek0 * water_sky_hue * w_Tu(H)) * water_sand.rgb * w_Tu_ratio(max(H, z), z);
@@ -102,6 +102,10 @@ vec3 creature_fill_veiled_by(float z, float up, float veil) {
 	vec3 sky = water_ek0 * water_sky_hue * w_Tu(z) * up / PI;      // (dimmed by the roof already)
 	return max(sky + (f + (eu_v - eu_raw) * k * (1.0 - up) / PI - sky) * water_roof, vec3(1e-9));
 }
+// the same at the fish: in a place with its own light grid what comes from that side to where it swims (look/reef_light place_share), open water's anywhere else
+vec3 creature_fill_veiled_by(float z, float up, float veil) {
+	float y = 2.0 * up - 1.0, h = sqrt(max(1.0 - y * y, 0.0) * 0.5); return creature_fill_open(z, up, veil) * place_share(cl_wpos, vec3(h, y, h));
+}
 vec3 creature_fill_veiled(float z, float up) { return creature_fill_veiled_by(z, up, cl_veil_bounce); }
 vec3 creature_fill(vec3 wpos, vec3 wnormal) {
 	if (water_fill_ao < 0.5 || wpos.y >= water_y) return vec3(1.0);
@@ -110,7 +114,7 @@ vec3 creature_fill(vec3 wpos, vec3 wnormal) {
 	vec3 here = w_fill_here(wpos, normalize(wnormal), z, up);   // the shade of what stands round it (reef light); open water without it
 	if (cl_veil_bounce <= 0.0) return here;
 	vec3 ref = w_fill_ref(up);
-	return max(creature_fill_veiled(z, up) / max(ref, vec3(1e-9)) * (here / w_fill_ratio(z, up)), vec3(2e-4));
+	return max(creature_fill_open(z, up, cl_veil_bounce) / max(ref, vec3(1e-9)) * (here / w_fill_ratio(z, up)), vec3(2e-4));
 }
 // The water's light arriving along direction r (world, y up) at a point at depth z (nits): what a mirror there reflects. Down and
 // level: the floor and the water's glow as the view quad draws them (so a silver flank mirrors the set's own veil, Denton's
@@ -123,8 +127,8 @@ vec3 creature_water_env_by(vec3 wpos, vec3 r, float env_tir) {
 	if (bx.x >= 0.0) return bx;
 	if (wpos.y >= water_y) return vec3(0.0);
 	float z = max(water_y - wpos.y, 0.0);
-	r = normalize(r);
-	if (r.y < -0.02) return creature_seen_floor(r, z) * water_roof;
+	r = normalize(r); vec3 here = place_share(wpos, r);      // in a dark hall there is little to mirror
+	if (r.y < -0.02) return creature_seen_floor(r, z) * water_roof * here;
 	vec3 lvl = w_glow(normalize(vec3(r.x, max(r.y, 0.0), r.z) + vec3(0.0, 1e-3, 0.0)), z, 1e4);
 	vec3 sky = water_ek0 * water_sky_hue * w_Tu(z) / (PI * 0.5625);
 	float win = smoothstep(0.62, 0.70, r.y);
@@ -137,7 +141,7 @@ vec3 creature_water_env_by(vec3 wpos, vec3 r, float env_tir) {
 		vec3 tir = creature_seen_floor(rm, 0.0) * exp(-w_c_obj() * z / r.y);
 		lvl += env_tir * (1.0 - win) * tir;
 	}
-	return lvl + sky * win;
+	return (lvl + sky * win) * here;
 }
 vec3 creature_water_env(vec3 wpos, vec3 r) { return creature_water_env_by(wpos, r, cl_env_tir); }
 // checks (cl_debug 3 / 4, in fragment): the albedo shows (water_y / 8, the point's height / 8, 0) or the net factor / 2
