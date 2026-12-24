@@ -8151,37 +8151,37 @@
   },
   {
    "path": "engine/godot/assets/world/reef/cells_lagoon_v8/-1_-1.scn",
-   "md5": "4091faccd1aa5c64486fe060ed4952f9",
+   "md5": "cd46900d901799a429fd1798e25b9f31",
    "bytes": 361140,
-   "store": "project files assets/world/reef/cells_lagoon_v8_v124d/",
-   "built_by": "engine/godot/tools/reef/build_cells.py (rows plans/reef_life/worn_v124/grow_worn4.json, --bare bare4.json; floor v100_l051_banked, layout 0.5.1; lib lib_garden9)"
+   "store": "project files assets/world/reef/cells_lagoon_v8_v124e/",
+   "built_by": "engine/godot/tools/reef/build_cells.py (rows plans/reef_life/worn_v124/grow_worn4.json, --bare bare4.json; floor v100_l051_banked, layout 0.5.1; lib lib_garden9; level windows of brain and soft_tree widened by build_cells.gd RIDGED, same corals)"
   },
   {
    "path": "engine/godot/assets/world/reef/cells_lagoon_v8/-1_0.scn",
-   "md5": "083e647f82b9e92fc55ea4073be76bfc",
+   "md5": "19591c92dd848d42bea183dcaa7eec78",
    "bytes": 557375,
-   "store": "project files assets/world/reef/cells_lagoon_v8_v124d/",
-   "built_by": "engine/godot/tools/reef/build_cells.py (rows plans/reef_life/worn_v124/grow_worn4.json, --bare bare4.json; floor v100_l051_banked, layout 0.5.1; lib lib_garden9)"
+   "store": "project files assets/world/reef/cells_lagoon_v8_v124e/",
+   "built_by": "engine/godot/tools/reef/build_cells.py (rows plans/reef_life/worn_v124/grow_worn4.json, --bare bare4.json; floor v100_l051_banked, layout 0.5.1; lib lib_garden9; level windows of brain and soft_tree widened by build_cells.gd RIDGED, same corals)"
   },
   {
    "path": "engine/godot/assets/world/reef/cells_lagoon_v8/0_-1.scn",
-   "md5": "8a8d63caf712379a3e695c0de3c32611",
+   "md5": "097bd0f054feac24861d8cb589466a8f",
    "bytes": 823097,
-   "store": "project files assets/world/reef/cells_lagoon_v8_v124d/",
-   "built_by": "engine/godot/tools/reef/build_cells.py (rows plans/reef_life/worn_v124/grow_worn4.json, --bare bare4.json; floor v100_l051_banked, layout 0.5.1; lib lib_garden9)"
+   "store": "project files assets/world/reef/cells_lagoon_v8_v124e/",
+   "built_by": "engine/godot/tools/reef/build_cells.py (rows plans/reef_life/worn_v124/grow_worn4.json, --bare bare4.json; floor v100_l051_banked, layout 0.5.1; lib lib_garden9; level windows of brain and soft_tree widened by build_cells.gd RIDGED, same corals)"
   },
   {
    "path": "engine/godot/assets/world/reef/cells_lagoon_v8/0_0.scn",
-   "md5": "320836e02d169422ac48b074b29b622f",
+   "md5": "8fdb0912607db4d39dc0159053469ff3",
    "bytes": 1516308,
-   "store": "project files assets/world/reef/cells_lagoon_v8_v124d/",
-   "built_by": "engine/godot/tools/reef/build_cells.py (rows plans/reef_life/worn_v124/grow_worn4.json, --bare bare4.json; floor v100_l051_banked, layout 0.5.1; lib lib_garden9)"
+   "store": "project files assets/world/reef/cells_lagoon_v8_v124e/",
+   "built_by": "engine/godot/tools/reef/build_cells.py (rows plans/reef_life/worn_v124/grow_worn4.json, --bare bare4.json; floor v100_l051_banked, layout 0.5.1; lib lib_garden9; level windows of brain and soft_tree widened by build_cells.gd RIDGED, same corals)"
   },
   {
    "path": "engine/godot/assets/world/reef/cells_lagoon_v8/cells_report.json",
    "md5": "d294c4b696827fd3f571659afe8ad256",
    "bytes": 2319,
-   "store": "project files assets/world/reef/cells_lagoon_v8_v124d/",
+   "store": "project files assets/world/reef/cells_lagoon_v8_v124e/",
    "built_by": "engine/godot/tools/reef/build_cells.py (rows plans/reef_life/worn_v124/grow_worn4.json, --bare bare4.json; floor v100_l051_banked, layout 0.5.1; lib lib_garden9)"
   },
   {
@@ -33110,6 +33110,566 @@
    "bytes": 2759128,
    "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
    "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_fingers_gold_a_v240.glb",
+   "md5": "6baddb129f145cf892bae54ee500577a",
+   "bytes": 795960,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/fingers_v240.tar",
+   "built_by": "engine/godot/tools/reef/kit/finger_cushion.py 0.1.0 (cushion of upright fingers, reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_fingers_gold_a_v240_l1.glb",
+   "md5": "517d9d31d1c356efa564fd2c3364ed98",
+   "bytes": 288512,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/fingers_v240.tar",
+   "built_by": "engine/godot/tools/reef/kit/finger_cushion.py 0.1.0 (cushion of upright fingers, reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_fingers_gold_a_v240_l2.glb",
+   "md5": "083155032af4ef556c54818206ab9eee",
+   "bytes": 101400,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/fingers_v240.tar",
+   "built_by": "engine/godot/tools/reef/kit/finger_cushion.py 0.1.0 (cushion of upright fingers, reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_fingers_gold_a_v240_l3.glb",
+   "md5": "49d1e45d9b7ab4165df150aad3649371",
+   "bytes": 25832,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/fingers_v240.tar",
+   "built_by": "engine/godot/tools/reef/kit/finger_cushion.py 0.1.0 (cushion of upright fingers, reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_fingers_gold_a_v240_l4.glb",
+   "md5": "0c83bd2372f0a7af4a9bbf0e62dfc32f",
+   "bytes": 8292,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/fingers_v240.tar",
+   "built_by": "engine/godot/tools/reef/kit/finger_cushion.py 0.1.0 (cushion of upright fingers, reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_fingers_gold_b_v240.glb",
+   "md5": "722d8b4b2b1b73ff6ccbdfc25376b036",
+   "bytes": 792644,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/fingers_v240.tar",
+   "built_by": "engine/godot/tools/reef/kit/finger_cushion.py 0.1.0 (cushion of upright fingers, reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_fingers_gold_b_v240_l1.glb",
+   "md5": "b1a6b4355a49b4bf4b78da04ee10e416",
+   "bytes": 287212,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/fingers_v240.tar",
+   "built_by": "engine/godot/tools/reef/kit/finger_cushion.py 0.1.0 (cushion of upright fingers, reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_fingers_gold_b_v240_l2.glb",
+   "md5": "b368f207aaab63db4dd7095643cf8ad1",
+   "bytes": 100436,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/fingers_v240.tar",
+   "built_by": "engine/godot/tools/reef/kit/finger_cushion.py 0.1.0 (cushion of upright fingers, reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_fingers_gold_b_v240_l3.glb",
+   "md5": "6817d79fd258281f75b1479078ad658e",
+   "bytes": 25640,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/fingers_v240.tar",
+   "built_by": "engine/godot/tools/reef/kit/finger_cushion.py 0.1.0 (cushion of upright fingers, reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_fingers_gold_b_v240_l4.glb",
+   "md5": "1106aeab65b409ae55ab6fcead28331f",
+   "bytes": 7980,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/fingers_v240.tar",
+   "built_by": "engine/godot/tools/reef/kit/finger_cushion.py 0.1.0 (cushion of upright fingers, reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_fingers_gold_c_v240.glb",
+   "md5": "175f0b5c5123e28b8e92827b131efeda",
+   "bytes": 794080,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/fingers_v240.tar",
+   "built_by": "engine/godot/tools/reef/kit/finger_cushion.py 0.1.0 (cushion of upright fingers, reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_fingers_gold_c_v240_l1.glb",
+   "md5": "5c8e291c5a48044dc7fda8433fb08399",
+   "bytes": 287020,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/fingers_v240.tar",
+   "built_by": "engine/godot/tools/reef/kit/finger_cushion.py 0.1.0 (cushion of upright fingers, reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_fingers_gold_c_v240_l2.glb",
+   "md5": "d6790e3bfb932ee9fcb60dd6fdb41fb7",
+   "bytes": 100436,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/fingers_v240.tar",
+   "built_by": "engine/godot/tools/reef/kit/finger_cushion.py 0.1.0 (cushion of upright fingers, reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_fingers_gold_c_v240_l3.glb",
+   "md5": "0068f839482356f192e5513f8d3539f1",
+   "bytes": 25584,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/fingers_v240.tar",
+   "built_by": "engine/godot/tools/reef/kit/finger_cushion.py 0.1.0 (cushion of upright fingers, reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_fingers_gold_c_v240_l4.glb",
+   "md5": "f924425c5f5b7c4df2b8ce4bb1cc4d16",
+   "bytes": 10612,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/fingers_v240.tar",
+   "built_by": "engine/godot/tools/reef/kit/finger_cushion.py 0.1.0 (cushion of upright fingers, reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_fingers_rose_a_v240.glb",
+   "md5": "df31075f9f8ae9384cfb3b310f0bc2c9",
+   "bytes": 795960,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/fingers_v240.tar",
+   "built_by": "engine/godot/tools/reef/kit/finger_cushion.py 0.1.0 (cushion of upright fingers, reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_fingers_rose_a_v240_l1.glb",
+   "md5": "00b67264886af5c93bcf5e71531c7d21",
+   "bytes": 288512,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/fingers_v240.tar",
+   "built_by": "engine/godot/tools/reef/kit/finger_cushion.py 0.1.0 (cushion of upright fingers, reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_fingers_rose_a_v240_l2.glb",
+   "md5": "348684383dd8139655dc48fa9a0bc622",
+   "bytes": 101400,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/fingers_v240.tar",
+   "built_by": "engine/godot/tools/reef/kit/finger_cushion.py 0.1.0 (cushion of upright fingers, reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_fingers_rose_a_v240_l3.glb",
+   "md5": "ce386fe0fe18b13b165d6321e486c26f",
+   "bytes": 25832,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/fingers_v240.tar",
+   "built_by": "engine/godot/tools/reef/kit/finger_cushion.py 0.1.0 (cushion of upright fingers, reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_fingers_rose_a_v240_l4.glb",
+   "md5": "339d29f6ecb409760b1fab660f36ded2",
+   "bytes": 8292,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/fingers_v240.tar",
+   "built_by": "engine/godot/tools/reef/kit/finger_cushion.py 0.1.0 (cushion of upright fingers, reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_fingers_rose_b_v240.glb",
+   "md5": "6851d3b1a5934856e6f97a72ab01e999",
+   "bytes": 792644,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/fingers_v240.tar",
+   "built_by": "engine/godot/tools/reef/kit/finger_cushion.py 0.1.0 (cushion of upright fingers, reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_fingers_rose_b_v240_l1.glb",
+   "md5": "619a64bbb7b555514016eed423f48a1f",
+   "bytes": 287212,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/fingers_v240.tar",
+   "built_by": "engine/godot/tools/reef/kit/finger_cushion.py 0.1.0 (cushion of upright fingers, reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_fingers_rose_b_v240_l2.glb",
+   "md5": "c3b90623b5576535224694405dd02eff",
+   "bytes": 100436,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/fingers_v240.tar",
+   "built_by": "engine/godot/tools/reef/kit/finger_cushion.py 0.1.0 (cushion of upright fingers, reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_fingers_rose_b_v240_l3.glb",
+   "md5": "01646075077dbf900fcc20ddd3ff2d8c",
+   "bytes": 25640,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/fingers_v240.tar",
+   "built_by": "engine/godot/tools/reef/kit/finger_cushion.py 0.1.0 (cushion of upright fingers, reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_fingers_rose_b_v240_l4.glb",
+   "md5": "5a732da1c42e0cc3b9114590848ce34f",
+   "bytes": 7980,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/fingers_v240.tar",
+   "built_by": "engine/godot/tools/reef/kit/finger_cushion.py 0.1.0 (cushion of upright fingers, reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_fingers_rose_c_v240.glb",
+   "md5": "351b5d95935ce05814ee2a6571a9ce2f",
+   "bytes": 794080,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/fingers_v240.tar",
+   "built_by": "engine/godot/tools/reef/kit/finger_cushion.py 0.1.0 (cushion of upright fingers, reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_fingers_rose_c_v240_l1.glb",
+   "md5": "2206ec1edd2f773142bfe185871b2ae0",
+   "bytes": 287020,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/fingers_v240.tar",
+   "built_by": "engine/godot/tools/reef/kit/finger_cushion.py 0.1.0 (cushion of upright fingers, reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_fingers_rose_c_v240_l2.glb",
+   "md5": "1f6241222217593a96204ac14548e037",
+   "bytes": 100436,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/fingers_v240.tar",
+   "built_by": "engine/godot/tools/reef/kit/finger_cushion.py 0.1.0 (cushion of upright fingers, reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_fingers_rose_c_v240_l3.glb",
+   "md5": "baae351072fa4114f50661a3ba119b4d",
+   "bytes": 25584,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/fingers_v240.tar",
+   "built_by": "engine/godot/tools/reef/kit/finger_cushion.py 0.1.0 (cushion of upright fingers, reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_fingers_rose_c_v240_l4.glb",
+   "md5": "6c74199d4b9b816405c5af5078d58ed8",
+   "bytes": 10612,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/fingers_v240.tar",
+   "built_by": "engine/godot/tools/reef/kit/finger_cushion.py 0.1.0 (cushion of upright fingers, reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_fingers_teal_a_v240.glb",
+   "md5": "41ff93dfb6fa3dac576bc254a9d917f0",
+   "bytes": 795960,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/fingers_v240.tar",
+   "built_by": "engine/godot/tools/reef/kit/finger_cushion.py 0.1.0 (cushion of upright fingers, reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_fingers_teal_a_v240_l1.glb",
+   "md5": "3640ff23f8f4643e3abb08b589a2d4fd",
+   "bytes": 288512,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/fingers_v240.tar",
+   "built_by": "engine/godot/tools/reef/kit/finger_cushion.py 0.1.0 (cushion of upright fingers, reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_fingers_teal_a_v240_l2.glb",
+   "md5": "530ad8b933499b830739f7e071e8efc7",
+   "bytes": 101400,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/fingers_v240.tar",
+   "built_by": "engine/godot/tools/reef/kit/finger_cushion.py 0.1.0 (cushion of upright fingers, reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_fingers_teal_a_v240_l3.glb",
+   "md5": "d776c31dd2d031a11608598ae3c3d43d",
+   "bytes": 25832,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/fingers_v240.tar",
+   "built_by": "engine/godot/tools/reef/kit/finger_cushion.py 0.1.0 (cushion of upright fingers, reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_fingers_teal_a_v240_l4.glb",
+   "md5": "b6955dc197831cbde0b14750de6302b9",
+   "bytes": 8292,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/fingers_v240.tar",
+   "built_by": "engine/godot/tools/reef/kit/finger_cushion.py 0.1.0 (cushion of upright fingers, reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_fingers_teal_b_v240.glb",
+   "md5": "cc55f26ee90be0770952e1093e8ce6b1",
+   "bytes": 792644,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/fingers_v240.tar",
+   "built_by": "engine/godot/tools/reef/kit/finger_cushion.py 0.1.0 (cushion of upright fingers, reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_fingers_teal_b_v240_l1.glb",
+   "md5": "b6257d33c2b6c4208e4be733bf60ee33",
+   "bytes": 287212,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/fingers_v240.tar",
+   "built_by": "engine/godot/tools/reef/kit/finger_cushion.py 0.1.0 (cushion of upright fingers, reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_fingers_teal_b_v240_l2.glb",
+   "md5": "0fdc73eb3bc5c4af8c05623864481597",
+   "bytes": 100436,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/fingers_v240.tar",
+   "built_by": "engine/godot/tools/reef/kit/finger_cushion.py 0.1.0 (cushion of upright fingers, reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_fingers_teal_b_v240_l3.glb",
+   "md5": "e322ab137f8b7dc240787c8478f5219f",
+   "bytes": 25640,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/fingers_v240.tar",
+   "built_by": "engine/godot/tools/reef/kit/finger_cushion.py 0.1.0 (cushion of upright fingers, reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_fingers_teal_b_v240_l4.glb",
+   "md5": "f826f7376d194e622216507c702c0c3f",
+   "bytes": 7980,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/fingers_v240.tar",
+   "built_by": "engine/godot/tools/reef/kit/finger_cushion.py 0.1.0 (cushion of upright fingers, reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_fingers_teal_c_v240.glb",
+   "md5": "aeaab6f83ce1138d58e9044db29272d0",
+   "bytes": 794080,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/fingers_v240.tar",
+   "built_by": "engine/godot/tools/reef/kit/finger_cushion.py 0.1.0 (cushion of upright fingers, reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_fingers_teal_c_v240_l1.glb",
+   "md5": "cab9488fd00ede8ea7379507597092c2",
+   "bytes": 287020,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/fingers_v240.tar",
+   "built_by": "engine/godot/tools/reef/kit/finger_cushion.py 0.1.0 (cushion of upright fingers, reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_fingers_teal_c_v240_l2.glb",
+   "md5": "6d3ef301a2bb3b45b36a62ad2bbde1ad",
+   "bytes": 100436,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/fingers_v240.tar",
+   "built_by": "engine/godot/tools/reef/kit/finger_cushion.py 0.1.0 (cushion of upright fingers, reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_fingers_teal_c_v240_l3.glb",
+   "md5": "a97a452366c72d07f67b50b9c6d5eecf",
+   "bytes": 25584,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/fingers_v240.tar",
+   "built_by": "engine/godot/tools/reef/kit/finger_cushion.py 0.1.0 (cushion of upright fingers, reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_fingers_teal_c_v240_l4.glb",
+   "md5": "b7bf03f9652c9874d3d2f80183057d52",
+   "bytes": 10612,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/fingers_v240.tar",
+   "built_by": "engine/godot/tools/reef/kit/finger_cushion.py 0.1.0 (cushion of upright fingers, reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_fingers_violet_a_v240.glb",
+   "md5": "d1f926af5328ac0868905a9fd44be431",
+   "bytes": 795972,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/fingers_v240.tar",
+   "built_by": "engine/godot/tools/reef/kit/finger_cushion.py 0.1.0 (cushion of upright fingers, reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_fingers_violet_a_v240_l1.glb",
+   "md5": "5460e5a94338df9b1a1d70349847a402",
+   "bytes": 288516,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/fingers_v240.tar",
+   "built_by": "engine/godot/tools/reef/kit/finger_cushion.py 0.1.0 (cushion of upright fingers, reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_fingers_violet_a_v240_l2.glb",
+   "md5": "84ba2c8e55fdbf093e9e095e30d57257",
+   "bytes": 101404,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/fingers_v240.tar",
+   "built_by": "engine/godot/tools/reef/kit/finger_cushion.py 0.1.0 (cushion of upright fingers, reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_fingers_violet_a_v240_l3.glb",
+   "md5": "957532c23c4b0739d86f432fe42f172b",
+   "bytes": 25836,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/fingers_v240.tar",
+   "built_by": "engine/godot/tools/reef/kit/finger_cushion.py 0.1.0 (cushion of upright fingers, reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_fingers_violet_a_v240_l4.glb",
+   "md5": "0fc2c90fa96c2ceeff5afaf16b3271e9",
+   "bytes": 8296,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/fingers_v240.tar",
+   "built_by": "engine/godot/tools/reef/kit/finger_cushion.py 0.1.0 (cushion of upright fingers, reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_fingers_violet_b_v240.glb",
+   "md5": "d09597b9975c4374e49c015463b69e2b",
+   "bytes": 792652,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/fingers_v240.tar",
+   "built_by": "engine/godot/tools/reef/kit/finger_cushion.py 0.1.0 (cushion of upright fingers, reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_fingers_violet_b_v240_l1.glb",
+   "md5": "c4c6c426e44f21ce00621e2a1486b62e",
+   "bytes": 287216,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/fingers_v240.tar",
+   "built_by": "engine/godot/tools/reef/kit/finger_cushion.py 0.1.0 (cushion of upright fingers, reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_fingers_violet_b_v240_l2.glb",
+   "md5": "99f7d6502ff76a7be99801bd10ed1feb",
+   "bytes": 100440,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/fingers_v240.tar",
+   "built_by": "engine/godot/tools/reef/kit/finger_cushion.py 0.1.0 (cushion of upright fingers, reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_fingers_violet_b_v240_l3.glb",
+   "md5": "bc7756c2ff03df95372917347084b830",
+   "bytes": 25644,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/fingers_v240.tar",
+   "built_by": "engine/godot/tools/reef/kit/finger_cushion.py 0.1.0 (cushion of upright fingers, reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_fingers_violet_b_v240_l4.glb",
+   "md5": "46c3670077ff399274a038514748c892",
+   "bytes": 7984,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/fingers_v240.tar",
+   "built_by": "engine/godot/tools/reef/kit/finger_cushion.py 0.1.0 (cushion of upright fingers, reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_fingers_violet_c_v240.glb",
+   "md5": "6f353659afc12827a0c5cdf2109f9ab2",
+   "bytes": 794092,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/fingers_v240.tar",
+   "built_by": "engine/godot/tools/reef/kit/finger_cushion.py 0.1.0 (cushion of upright fingers, reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_fingers_violet_c_v240_l1.glb",
+   "md5": "34b911596eabd8ade82fbe42d9bbcda6",
+   "bytes": 287024,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/fingers_v240.tar",
+   "built_by": "engine/godot/tools/reef/kit/finger_cushion.py 0.1.0 (cushion of upright fingers, reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_fingers_violet_c_v240_l2.glb",
+   "md5": "3bb66313bf97d3f9592089dd1f5f4ba7",
+   "bytes": 100440,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/fingers_v240.tar",
+   "built_by": "engine/godot/tools/reef/kit/finger_cushion.py 0.1.0 (cushion of upright fingers, reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_fingers_violet_c_v240_l3.glb",
+   "md5": "1c86e37cbe0792220935043dc03002b1",
+   "bytes": 25588,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/fingers_v240.tar",
+   "built_by": "engine/godot/tools/reef/kit/finger_cushion.py 0.1.0 (cushion of upright fingers, reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_fingers_violet_c_v240_l4.glb",
+   "md5": "250ef0a13c094d3964a59bc5559d89c2",
+   "bytes": 10616,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/fingers_v240.tar",
+   "built_by": "engine/godot/tools/reef/kit/finger_cushion.py 0.1.0 (cushion of upright fingers, reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_pillar_a_lilac_v240.glb",
+   "md5": "ec0a1cdd96dc181f3953841d8d10f41e",
+   "bytes": 1213836,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/pillars_v240.tar",
+   "built_by": "engine/godot/tools/reef/kit/dye.py 0.3.0 on kf_pillar_*_v212 (hero corals' pillars in lilac, b also gold; reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_pillar_a_lilac_v240_l1.glb",
+   "md5": "e6a83e82065b9eebe144b2eed3b1a94f",
+   "bytes": 432600,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/pillars_v240.tar",
+   "built_by": "engine/godot/tools/reef/kit/dye.py 0.3.0 on kf_pillar_*_v212 (hero corals' pillars in lilac, b also gold; reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_pillar_a_lilac_v240_l2.glb",
+   "md5": "4532c42708acd6aed757b271a4d20797",
+   "bytes": 130388,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/pillars_v240.tar",
+   "built_by": "engine/godot/tools/reef/kit/dye.py 0.3.0 on kf_pillar_*_v212 (hero corals' pillars in lilac, b also gold; reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_pillar_a_lilac_v240_l3.glb",
+   "md5": "1cfdd00b2032c3218f884171fed04883",
+   "bytes": 38860,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/pillars_v240.tar",
+   "built_by": "engine/godot/tools/reef/kit/dye.py 0.3.0 on kf_pillar_*_v212 (hero corals' pillars in lilac, b also gold; reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_pillar_a_lilac_v240_l4.glb",
+   "md5": "cc06f9fd55948b746ce8e9f7258b00ff",
+   "bytes": 11064,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/pillars_v240.tar",
+   "built_by": "engine/godot/tools/reef/kit/dye.py 0.3.0 on kf_pillar_*_v212 (hero corals' pillars in lilac, b also gold; reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_pillar_b_gold_v240.glb",
+   "md5": "76b12036aecf9fc3bf94884928465b9b",
+   "bytes": 830992,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/pillars_v240.tar",
+   "built_by": "engine/godot/tools/reef/kit/dye.py 0.3.0 on kf_pillar_*_v212 (hero corals' pillars in lilac, b also gold; reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_pillar_b_gold_v240_l1.glb",
+   "md5": "dd93c4f03da0b953b8c5db02b2c96442",
+   "bytes": 289364,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/pillars_v240.tar",
+   "built_by": "engine/godot/tools/reef/kit/dye.py 0.3.0 on kf_pillar_*_v212 (hero corals' pillars in lilac, b also gold; reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_pillar_b_gold_v240_l2.glb",
+   "md5": "b7a594949dcdd5a3fe44fb0a29a43008",
+   "bytes": 87804,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/pillars_v240.tar",
+   "built_by": "engine/godot/tools/reef/kit/dye.py 0.3.0 on kf_pillar_*_v212 (hero corals' pillars in lilac, b also gold; reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_pillar_b_gold_v240_l3.glb",
+   "md5": "2657af53854b3413948c862ee7738b0f",
+   "bytes": 26644,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/pillars_v240.tar",
+   "built_by": "engine/godot/tools/reef/kit/dye.py 0.3.0 on kf_pillar_*_v212 (hero corals' pillars in lilac, b also gold; reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_pillar_b_gold_v240_l4.glb",
+   "md5": "eea5942657ec2a4cf118620c9793362c",
+   "bytes": 7908,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/pillars_v240.tar",
+   "built_by": "engine/godot/tools/reef/kit/dye.py 0.3.0 on kf_pillar_*_v212 (hero corals' pillars in lilac, b also gold; reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_pillar_b_lilac_v240.glb",
+   "md5": "2f49cb497a39f7c482bcca42b3d4b88a",
+   "bytes": 831012,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/pillars_v240.tar",
+   "built_by": "engine/godot/tools/reef/kit/dye.py 0.3.0 on kf_pillar_*_v212 (hero corals' pillars in lilac, b also gold; reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_pillar_b_lilac_v240_l1.glb",
+   "md5": "b1c6b662911a86e8bb3b0534c8aee1ce",
+   "bytes": 289364,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/pillars_v240.tar",
+   "built_by": "engine/godot/tools/reef/kit/dye.py 0.3.0 on kf_pillar_*_v212 (hero corals' pillars in lilac, b also gold; reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_pillar_b_lilac_v240_l2.glb",
+   "md5": "a260b8dadedae7d679c67393871a23f1",
+   "bytes": 87804,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/pillars_v240.tar",
+   "built_by": "engine/godot/tools/reef/kit/dye.py 0.3.0 on kf_pillar_*_v212 (hero corals' pillars in lilac, b also gold; reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_pillar_b_lilac_v240_l3.glb",
+   "md5": "ccad269e258b2beee5833bd4189faa8a",
+   "bytes": 26644,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/pillars_v240.tar",
+   "built_by": "engine/godot/tools/reef/kit/dye.py 0.3.0 on kf_pillar_*_v212 (hero corals' pillars in lilac, b also gold; reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_pillar_b_lilac_v240_l4.glb",
+   "md5": "76d56c4771a54470f82ade43b6662dbb",
+   "bytes": 7908,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/pillars_v240.tar",
+   "built_by": "engine/godot/tools/reef/kit/dye.py 0.3.0 on kf_pillar_*_v212 (hero corals' pillars in lilac, b also gold; reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_pillar_c_lilac_v240.glb",
+   "md5": "98ed58744e0227c6728b51a6c681484f",
+   "bytes": 554344,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/pillars_v240.tar",
+   "built_by": "engine/godot/tools/reef/kit/dye.py 0.3.0 on kf_pillar_*_v212 (hero corals' pillars in lilac, b also gold; reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_pillar_c_lilac_v240_l1.glb",
+   "md5": "647cb64411e4cead506f3b9972eae277",
+   "bytes": 181268,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/pillars_v240.tar",
+   "built_by": "engine/godot/tools/reef/kit/dye.py 0.3.0 on kf_pillar_*_v212 (hero corals' pillars in lilac, b also gold; reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_pillar_c_lilac_v240_l2.glb",
+   "md5": "6cc1af00598e2407998a4645b8dff12c",
+   "bytes": 55304,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/pillars_v240.tar",
+   "built_by": "engine/godot/tools/reef/kit/dye.py 0.3.0 on kf_pillar_*_v212 (hero corals' pillars in lilac, b also gold; reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_pillar_c_lilac_v240_l3.glb",
+   "md5": "b661789b5f65160d540d8a0448cff932",
+   "bytes": 17044,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/pillars_v240.tar",
+   "built_by": "engine/godot/tools/reef/kit/dye.py 0.3.0 on kf_pillar_*_v212 (hero corals' pillars in lilac, b also gold; reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_pillar_c_lilac_v240_l4.glb",
+   "md5": "391b5dd792db5ec40469322ee7b15c35",
+   "bytes": 5412,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/pillars_v240.tar",
+   "built_by": "engine/godot/tools/reef/kit/dye.py 0.3.0 on kf_pillar_*_v212 (hero corals' pillars in lilac, b also gold; reef thread, 25 Dec 2026)"
   }
  ]
 }
