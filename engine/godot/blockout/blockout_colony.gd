@@ -4,6 +4,7 @@
 ##   "roof"  sweepers hanging under a ledge: a cloud that parts as she comes through  (doing: hanging in the shade)
 ##           opts for these: fish {long: m, tall: x, thin: x, colour: [r, g, b], spots: m between them, turn: how far each looks about (rad), sway: [m, x speed], roll: rad it lies over to one side until it knows her}
 ##   "rest"  sharks asleep on the sand: they swim off along `away` when rushed        (doing: asleep on the sand)
+##           opts for these: body = a mesh with its own paint (1 m long, nose to -Z, belly at 0; the plain shape where the file is missing), beds = [[heading, degrees from east against the clock, length in m], ...]
 ##   "glow"  points of living light on a roof: a rush puts them out, hanging still near them lets them all come up
 ## Each colony shows her a second thing once it knows her (trust over BOND): what `second` names (eels: neighbours rise higher and
 ## face each other; damselfish: some drop to one branch and fan the eggs there). That is what staying is for.
@@ -21,6 +22,7 @@ var label := "Garden eels"
 var size := 0.7                          # m: how far an eel stands out of the sand / how high the fish hang over their coral
 var cover := PackedVector3Array()        # where each one hides (fish: a point inside the coral)
 var doing := "feeding"
+var body: Mesh; var beds := []            # rest: its real form, and how each one lies
 var tint := []                           # glow: [r, g, b] of all its points, so that one door is told from another (0.05 at most: brighter reads white); [] = blue with some green
 var second := ""                         # what it does once it knows her; "" = nothing more to see
 const BOND := 0.6
@@ -51,6 +53,7 @@ func setup(k: String, homes: PackedVector3Array, covers: PackedVector3Array, see
 	species = opts.get("species", species); label = opts.get("label", label); size = float(opts.get("size", size))
 	tint = opts.get("tint", tint); flow = opts.get("flow", flow); doing = opts.get("doing", doing); second = opts.get("second", second)
 	dim = float(opts.get("dim", dim)); late = float(opts.get("late", late)); throw = float(opts.get("throw", throw))
+	beds = opts.get("beds", beds); var bf := String(opts.get("body", "")); if bf != "" and ResourceLoader.exists(bf): body = load(bf)
 	fish = opts.get("fish", fish); _turn = float(fish.get("turn", _turn)); var sw: Array = fish.get("sway", [_sway, 1.0]); _sway = float(sw[0]); _haste = float(sw[1]); _roll = float(fish.get("roll", 0.0))
 	sim.setup(homes, seed_, opts.get("params", {}))
 	var r := RandomNumberGenerator.new(); r.seed = seed_ + 7
@@ -63,10 +66,11 @@ func _ready() -> void:
 	var mat := ShaderMaterial.new(); mat.shader = preload("res://blockout/blockout_grey.gdshader")
 	mat.set_shader_parameter("base", Color(0.16, 0.17, 0.19) if kind == "eel" else Color(0.86, 0.86, 0.84) if kind == "fish" else Color(0.70, 0.60, 0.46))
 	_mm = MultiMesh.new(); _mm.transform_format = MultiMesh.TRANSFORM_3D
-	_mm.mesh = _eel_mesh() if kind == "eel" else _shark_mesh() if kind == "rest" else _dot_mesh() if kind == "glow" else _fish_mesh()
+	_mm.mesh = _eel_mesh() if kind == "eel" else (body if body != null else _shark_mesh()) if kind == "rest" else _dot_mesh() if kind == "glow" else _fish_mesh()
 	if kind == "glow": mat.shader = preload("res://blockout/blockout_glow.gdshader"); _mm.use_custom_data = true
 	if fish.has("colour"): mat.shader = preload("res://blockout/blockout_animal.gdshader"); mat.set_shader_parameter("base", Color(fish.colour[0], fish.colour[1], fish.colour[2])); mat.set_shader_parameter("spots", float(fish.get("spots", 0.0))); mat.set_shader_parameter("tail_z", 0.36 * float(fish.get("long", 0.19)))
 	if tint.size() == 3: mat.set_shader_parameter("cool", Color(tint[0], tint[1], tint[2])); mat.set_shader_parameter("warm", Color(tint[0], tint[1], tint[2]))
+	if body != null: mat.shader = preload("res://look/seabed_surface.gdshader"); mat.set_shader_parameter("roughness_base", 0.7)
 	_mm.instance_count = sim.n
 	var mi := MultiMeshInstance3D.new(); mi.multimesh = _mm; mi.material_override = mat; mi.top_level = true
 	var box := AABB(sim.home[0], Vector3.ZERO)
@@ -134,11 +138,11 @@ func _draw_all() -> void:
 			if not _placed: _mm.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ONE * size * (0.7 + 0.6 * fmod(ph * 3.0, 1.0))), h))      # they never move
 			_mm.set_instance_custom_data(i, Color(o * (dim + (1.0 - dim) * up) * (0.8 + 0.2 * sin(_t * 0.8 + h.x * 0.35 + h.z * 0.25)), fmod(ph, 1.0), 0, 0))
 		elif kind == "rest":  # nose to the current on the sand; it lifts its head as it wakes, then goes
-			var go: Vector3 = cover[i] - h; var ya := yaw + 0.5 * sin(ph * 3.0)
+			var go: Vector3 = cover[i] - h; var ya := yaw + 0.5 * sin(ph * 3.0) if i >= beds.size() else deg_to_rad(float(beds[i][0]) - 90.0); var long := size * (0.85 + 0.3 * fmod(ph, 1.0)) if i >= beds.size() else float(beds[i][1])
 			if o < 0.98: ya = lerp_angle(ya, atan2(-go.x, -go.z), smoothstep(0.0, 0.35, 1.0 - o))
 			var arc := Vector3.UP * 2.4 * sin(PI * clampf(o, 0.0, 1.0)) * 0.5
-			var bs := Basis(Vector3.UP, ya + 0.10 * sin(_t * 5.0) * smoothstep(0.0, 0.2, 1.0 - o)) * Basis(Vector3.RIGHT, 0.10 * bond + 0.05 * sin(_t * 1.3 + ph))
-			_mm.set_instance_transform(i, Transform3D(bs.scaled(Vector3.ONE * size * (0.85 + 0.3 * fmod(ph, 1.0))), cover[i].lerp(h, o) + arc))
+			var bs := Basis(Vector3.UP, ya + 0.10 * sin(_t * 5.0) * smoothstep(0.0, 0.2, 1.0 - o)) * Basis(Vector3.RIGHT, (0.10 * bond + 0.05 * sin(_t * 1.3 + ph)) * (1.0 if body == null else 0.2 + 0.8 * (1.0 - o)))      # (a real body lies on the sand and only breathes)
+			_mm.set_instance_transform(i, Transform3D(bs.scaled(Vector3.ONE * long), cover[i].lerp(h, o) + arc))
 		else:                 # hangs picking at the water; its cover is a branch (or the dark under the ledge)
 			var th := _t * _haste; var w := Vector3(sin(th * 0.7 + ph), 0.5 * sin(th * 0.9 + ph * 2.0), cos(th * 0.6 + ph * 1.7)) * _sway * o
 			var p: Vector3 = cover[i].lerp(h, o) + w

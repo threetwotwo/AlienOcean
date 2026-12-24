@@ -103,7 +103,7 @@ static func build(parent: Node3D, rec: Dictionary, surface_y: float) -> Dictiona
 				var p := Vector3(x, float(a[2]) + surface_y if a.size() > 2 else height.call(x, z), z); homes.append(p); covers.append(p)
 		var n = Colony.new()
 		var fd := deg_to_rad(float(c.get("flow_deg", 90.0)))      # compass: where the water comes from
-		n.setup(c.kind, homes, covers, int(c.get("seed", 1)), {"species": c.species, "label": c.label, "fish": c.get("fish", {}), "size": float(c.get("size", 0.7)), "flow": Vector3(sin(fd), 0, -cos(fd)), "tint": c.get("tint", []), "dim": c.get("dim", 0.06), "late": c.get("late", 0.0), "throw": c.get("throw", 0.0), "doing": c.get("doing", "feeding"), "second": c.get("second", ""), "params": c.get("params", {}).merged({"bed_lux": float(bl[c.kind])}) if bl.has(c.kind) else c.get("params", {})})
+		n.setup(c.kind, homes, covers, int(c.get("seed", 1)), {"species": c.species, "label": c.label, "fish": c.get("fish", {}), "size": float(c.get("size", 0.7)), "flow": Vector3(sin(fd), 0, -cos(fd)), "tint": c.get("tint", []), "dim": c.get("dim", 0.06), "late": c.get("late", 0.0), "throw": c.get("throw", 0.0), "body": c.get("body", ""), "beds": c.get("beds", []), "doing": c.get("doing", "feeding"), "second": c.get("second", ""), "params": c.get("params", {}).merged({"bed_lux": float(bl[c.kind])}) if bl.has(c.kind) else c.get("params", {})})
 		parent.add_child(n); out.plugs.append(n)
 	var nth := 0
 	for v in rec.get("visitors", []):
@@ -149,10 +149,16 @@ static func build(parent: Node3D, rec: Dictionary, surface_y: float) -> Dictiona
 ## Walls of real layered rock: each piece with its own levels of detail, in the reef rocks' material, solid from both sides.
 static func _ledges(parent: Node3D, q: Dictionary, surface_y: float) -> void:
 	var mat := Kit._skin("rock"); var c := DressCell.new(); var stone := String(q.get("stone", q.dir)); mat.set_shader_parameter("wide_c", c._image_tex(stone.path_join("stone_c.png"))); mat.set_shader_parameter("wide_n", c._image_tex(stone.path_join("stone_n.png"), true))      # "stone": the folder of another place whose stone it shares
-	mat.set_shader_parameter("wide_top", c._image_tex("res://assets/world/worldtex/T_Rock_Grown_BC.png")); mat.set_shader_parameter("wide_k", 1.0); mat.set_shader_parameter("hue_k", float(q.get("hue", 1.0))); c.free()
+	mat.set_shader_parameter("wide_top", c._image_tex("res://assets/world/worldtex/T_Rock_Grown_BC.png")); mat.set_shader_parameter("wide_k", 1.0); mat.set_shader_parameter("hue_k", float(q.get("hue", 1.0)))
+	var other := []      # "other": [{"begins": "cave", "stone": "pores", "tile": 3.0, "hue": 1.0}]: parts whose names begin so wear another tile of the same folder (<stone>_c.png, <stone>_n.png), on their sides and tops
+	for o: Dictionary in q.get("other", []):
+		var m: ShaderMaterial = mat.duplicate(); var own := c._image_tex(stone.path_join(o.stone + "_c.png")); m.set_shader_parameter("wide_c", own); m.set_shader_parameter("wide_top", own); m.set_shader_parameter("wide_n", c._image_tex(stone.path_join(o.stone + "_n.png"), true))
+		m.set_shader_parameter("wide_tile", float(o.get("tile", 3.0))); m.set_shader_parameter("wide_top_tile", float(o.get("tile", 3.0))); m.set_shader_parameter("hue_k", float(o.get("hue", 1.0))); m.set_shader_parameter("wide_paint", 2.0 * float(o.get("tone", 1.0))); other.append([String(o.begins), m])
+	c.free()
 	for f: String in q.parts:
 		var path := String(q.dir).path_join(f)
 		if not ResourceLoader.exists(path + ".res"): push_warning("no wall " + path + ": run tools/fetch_assets.py"); continue
-		var mi := MeshInstance3D.new(); mi.mesh = load(path + ".res"); mi.material_override = mat; mi.position.y = surface_y; mi.lod_bias = 3.0; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; parent.add_child(mi)
+		var mi := MeshInstance3D.new(); mi.mesh = load(path + ".res"); mi.material_override = mat; mi.position.y = surface_y; mi.lod_bias = 3.0; for o in other: if f.begins_with(o[0]): mi.material_override = o[1]
+		mi.name = "Rock_" + f; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; parent.add_child(mi)
 		var sh := MeshInstance3D.new(); sh.mesh = load(path + "_shade.res"); sh.position.y = surface_y; sh.lod_bias = 3.0; sh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY; parent.add_child(sh)
 		var sb := StaticBody3D.new(); sb.name = "Rock"; sb.collision_layer = 1; sb.position.y = surface_y; var cs := CollisionShape3D.new(); cs.shape = load(path + "_col.res"); sb.add_child(cs); parent.add_child(sb)

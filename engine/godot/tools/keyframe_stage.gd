@@ -347,6 +347,15 @@ func _plants(h: Node3D) -> void:
 	while not gf.beds.done() and n < 600: await physics_frame; n += 1
 	print("STAGE plants: ", gf.beds.stats)
 
+## The picture's guests alone (the girl and the posed fish), for a picture taken in the level itself (tools/blockout/place_keyframe.gd --cast PACK): h stands
+## where the picture's zero lies in the level and looks its way, eye is the camera in the picture's own frame, who = the groups of the scene to stand there
+## ("girl" and any of COATS; what lives in the level itself is left out). GIRL=, FISH_LOOK= and LEVELS= as here
+func guests(h: Node3D, from: String, eye: Vector3, who: Array) -> void:
+	pack = from; scene = JSON.parse_string(FileAccess.get_file_as_string(pack.path_join("scene.json")))
+	scene.pieces = scene.pieces.filter(func(p: Dictionary) -> bool: return who.has(p.group) if COATS.has(p.group) else String(p.group).begins_with("girl") and who.has("girl"))
+	view = [eye, eye, 60.0]; seen_from = eye; _build(h)
+	_her_lamp(); _fish_look()
+
 func _build(h: Node3D) -> void:
 	var paint := _paint(); var girl := _paint(0.7, true); var grown := _paint(0.85, false, true); var film := StandardMaterial3D.new(); film.albedo_color = Color(0.8, 0.95, 1.0, 0.06); film.roughness = 0.05; film.render_priority = 3   # over the underwater view
 	film.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; film.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -391,7 +400,7 @@ func _build(h: Node3D) -> void:
 			if p.group == "sand": for q in forms[l]: var box: AABB = t * q[1] * q[0].get_aabb(); low = minf(low, box.position.y); wide = maxf(wide, minf(box.size.x, box.size.z))
 			tris += int(steps[l]) if not steps.is_empty() else int(p.triangles_file)
 	_flanks(seen_from)
-	if wide < 200.0: _sand(minf(lift - 0.6, low - 0.1))   # past the picture's own ground, and under all of it: a ground that falls into the blue must not end on this sheet. A ground 200 m wide or more needs none
+	if wide < 200.0 and wr != null: _sand(minf(lift - 0.6, low - 0.1))   # past the picture's own ground, and under all of it: a ground that falls into the blue must not end on this sheet. A ground 200 m wide or more needs none
 	print("STAGE %d things, %.1f M triangles standing, %d swapped" % [n, tris / 1e6, swaps.size()])
 
 func _say() -> void:

@@ -297,7 +297,7 @@ func _world_phase(tp: int) -> void:
 		var under := eye_y < world_root.water.level
 		# the deep eye (WorldRoot.deep_eye_stops) follows the eye's depth in 1 m steps past the knee
 		var deep_step := floori(maxf(world_root.water.level - eye_y - WorldRoot.light_neutral_z, 0.0))
-		if absf(clock.hours - _applied_hours) >= apply_every_hours or under != _applied_under or deep_step != _applied_deep or absf(world_root.roof_light - _applied_roof) > 0.015:
+		if absf(clock.hours - _applied_hours) >= apply_every_hours or under != _applied_under or deep_step != _applied_deep or absf(world_root.roof_light - _applied_roof) > 0.015 or WorldRoot.room_step(eye):
 			world_root.hours = clock.hours
 			world_root.apply(eye_y)
 			_applied_hours = clock.hours; _applied_under = under; _applied_deep = deep_step; _applied_roof = world_root.roof_light      # under a roof of rock (sky_share.gd) the light changes as she swims
