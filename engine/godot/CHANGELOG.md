@@ -8,6 +8,10 @@
 - The soft mirror is the default everywhere, with "ripple" 0.02 (Gary's pick for the lagoon, 24 Dec; the garden had it already). 0 = only the waves a pixel can't show, below 0 = the old mirror, point by point.
 - The mirror's pictures leave the materials before they are freed: with three of them the game's end gave two errors (seen by the garden thread).
 - tests/test_water_fresh.gd (nightly suite water_fresh): big shapes, ripples and stillness against a picture drawn in full; faults "smooth" and "jitter".
+## 0.6.0-dev (24 Dec 2026, ecosystem thread): the clownfish family's night, and the morning its mother is gone
+- sandboxes/grey_hatch (new, E1 to E8): sunset, bed time in the order of their size, both parents at the eggs, and the eighth night when 420 young go up. blockout/blockout_hatch.gd, young_rise.gdshader, young_spark.gdshader.
+- sandboxes/grey_heir (new, M1 to M7): days 1, 4, 12, 30 and 75 after the mother is gone; another grows into her place (core/m35_lives/family.gd 0.3.0). core/m37_days/heir.gd counts her visits, kept in user://clown_family.json; it begins once she has seen the eggs hatch.
+- blockout_stir.gd 0.2.0: what is narrower than 14 cm stirs up smaller, fainter flashes; the bigger ones are as before.
 
 ## 0.6.0-dev (24 Dec 2026, tests audit thread): one stuck test costs minutes, and a test may not name an asset the cloud lacks
 - tests/run_all.sh: every Godot run gets AO_TEST_TIMEOUT s (default 1500, 0 = off), then "FAIL <script> TIMED OUT" and a list of hung tests at the end. On the 23 Dec night test_reef_fine_pick (no reef library) held run_all for 3 h.

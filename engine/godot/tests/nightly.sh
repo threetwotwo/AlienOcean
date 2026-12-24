@@ -73,6 +73,7 @@ suite smooth_steps env GALLIVM_PERF=no_aos_sampling $XVFB "$G" --path . --render
 suite eye_shade env GALLIVM_PERF=no_aos_sampling $XVFB "$G" --path . --rendering-driver vulkan --fixed-fps 15 --script res://tests/test_eye_shade.gd
 suite water_fresh env GALLIVM_PERF=no_aos_sampling $XVFB "$G" --path . --rendering-driver vulkan --fixed-fps 30 --script res://tests/test_water_fresh.gd
 suite lens env GALLIVM_PERF=no_aos_sampling $XVFB "$G" --path . --rendering-driver vulkan --fixed-fps 15 --script res://tests/test_lens.gd
+suite soft_dye env GALLIVM_PERF=no_aos_sampling $XVFB "$G" --path . --rendering-driver vulkan --fixed-fps 15 --script res://tests/test_soft_dye.gd
 suite lagoon_light python3 tools/lagoon_light_check.py
 suite cortao env OUT="$OUT" bash tests/run_cortao.sh
 suite look_check env OUT="$OUT/look" bash tests/run_look_check.sh
