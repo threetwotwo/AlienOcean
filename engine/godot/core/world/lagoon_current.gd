@@ -52,6 +52,13 @@ var wind_drift := 0.0              # m/s at the surface
 var pump := 0.0                    # m/s depth mean, shoreward
 var _wind_dir := 0.0
 var _memo := {}                    # mean() by 2 cm depth step and depth (it varies with depth only); refresh() clears it
+# The game asks for the water at 4 or more points every step (the swimmer, her suit, the fish), and the tide moves on every step. What
+# does not change from step to step is kept (24 Dec 2026, thread "Audit the Unreal to Godot move": 990 us for four asks before, now 170):
+var _drift := {}                   # the waves' and the wind's share of a mean row, by depth step and water depth in mm (the sea's alone: configure() clears it)
+var _o_k := PackedFloat64Array(); var _o_x := PackedFloat64Array(); var _o_z := PackedFloat64Array(); var _o_w := PackedFloat64Array()     # comps from the longest wave to the shortest, for orbit()
+var _o_aw := PackedFloat64Array(); var _o_ph := PackedFloat64Array(); var _o_den := PackedFloat64Array(); var _o_h := -1.0
+var _eddy := []                    # [water depth, eddy_k, carrying flow, [[size, speed, turnover time]...]]; refresh() clears it
+static var _cells := {}            # the noise in one cell of its grid, by cell (_cell)
 
 func _init(p: Dictionary = SeaSpectrum.LAGOON) -> void:
 	configure(p)
@@ -80,6 +87,10 @@ func configure(p: Dictionary) -> void:
 			all.append([cos(th), sin(th), k, w, sqrt(2.0 * e), ph, e])
 	all.sort_custom(func(x, y): return x[6] > y[6])
 	comps = all.slice(0, KEEP)
+	var by_k := comps.duplicate(); by_k.sort_custom(func(x, y): return x[2] < y[2])
+	for a in [_o_k, _o_x, _o_z, _o_w, _o_aw, _o_ph]: a.clear()
+	for c in by_k: _o_k.append(c[2]); _o_x.append(c[0]); _o_z.append(c[1]); _o_w.append(c[3]); _o_aw.append(c[4] * c[3]); _o_ph.append(c[5])
+	_o_h = -1.0; _drift.clear(); refresh()
 	_readouts()
 
 func _depth_factors(k: float, z: float, h: float) -> Vector3:
@@ -104,7 +115,7 @@ func _readouts() -> void:
 
 func refresh() -> void:
 	## call when depth or tide_rate change (LagoonWaterField.set_clock does)
-	_memo.clear()
+	_memo.clear(); _eddy.clear()
 
 func mean(z_below: float, h := -1.0) -> Vector3:
 	## everything but the orbits, at z_below m under the still surface (plugin MeanCurrent); tabulated per 2 cm of depth and
@@ -119,11 +130,13 @@ func _mean_row(i: int, hh: float) -> Vector3:
 	var key := Vector2i(i, int(roundf(hh * 1000.0)))
 	if _memo.has(key): return _memo[key]
 	var zc := -minf(i / 50.0, hh)
-	var v := Vector3.ZERO
-	for c in comps:
-		var s := _depth_factors(c[2], zc, hh)
-		v += Vector3(c[0], 0.0, c[1]) * (c[4] * c[4] * c[3] * c[2] * s.z)
-	v += Vector3(cos(_wind_dir), 0.0, sin(_wind_dir)) * wind_drift * exp(zc / WIND_DRIFT_DEPTH)
+	var v: Vector3 = _drift.get(key, Vector3.INF)
+	if v == Vector3.INF:
+		var h := key.y / 1000.0; var z := -minf(i / 50.0, h)
+		v = Vector3(cos(_wind_dir), 0.0, sin(_wind_dir)) * wind_drift * exp(z / WIND_DRIFT_DEPTH)
+		for c in comps: v += Vector3(c[0], 0.0, c[1]) * (c[4] * c[4] * c[3] * c[2] * _depth_factors(c[2], z, h).z)
+		if _drift.size() > 4096: _drift.clear()
+		_drift[key] = v
 	var m := pump + WATER_BEHIND * tide_rate / hh
 	if m != 0.0:
 		var prof := (8.0 / 7.0) * pow(maxf(0.0, (zc + hh) / hh), 1.0 / 7.0)
@@ -136,60 +149,74 @@ func _mean_row(i: int, hh: float) -> Vector3:
 func orbit(p: Vector3, z_below: float, t: float, h := -1.0) -> Vector3:
 	## the waves' back-and-forth (plugin Velocity's per-wave block)
 	var hh := depth if h <= 0.0 else h
-	var zc := -clampf(z_below, 0.0, hh)
-	var v := Vector3.ZERO
-	for c in comps:
-		var f := _depth_factors(c[2], zc, hh)
-		var th: float = c[2] * (c[0] * p.x + c[1] * p.z) - c[3] * t + c[5]
-		var aw: float = c[4] * c[3]
-		var u := aw * f.x * cos(th)
-		v += Vector3(c[0] * u, aw * f.y * sin(th), c[1] * u)
-	return v
+	var zb := clampf(z_below, 0.0, hh); var up := 2.0 * hh - zb
+	if hh != _o_h:
+		_o_h = hh; _o_den.resize(_o_k.size())
+		for i in _o_k.size(): _o_den[i] = 1.0 / maxf(1.0 - exp(-2.0 * _o_k[i] * hh), 1e-6)
+	var vx := 0.0; var vy := 0.0; var vz := 0.0; var px: float = p.x; var pz: float = p.z
+	for i in _o_k.size():
+		var k := _o_k[i]
+		if k * zb > 20.0: break                  # this wave and every shorter one is still down here (e^-20 of its speed)
+		var dx := _o_x[i]; var dz := _o_z[i]
+		var e1 := exp(-k * zb); var e2 := exp(-k * up); var a := _o_aw[i] * _o_den[i]      # (_depth_factors, written out)
+		var th := k * (dx * px + dz * pz) - _o_w[i] * t + _o_ph[i]
+		var u := a * (e1 + e2) * cos(th)
+		vx += dx * u; vy += a * (e1 - e2) * sin(th); vz += dz * u
+	return Vector3(vx, vy, vz)
 
 # ---- layer 6: eddies (curl noise) ----
 static func _h3(p: Vector3) -> Vector3:
 	var q := Vector3(p.dot(Vector3(127.1, 311.7, 74.7)), p.dot(Vector3(269.5, 183.3, 246.1)), p.dot(Vector3(113.5, 271.9, 124.6)))
 	return Vector3(fposmod(sin(q.x) * 43758.5453, 1.0), fposmod(sin(q.y) * 43758.5453, 1.0), fposmod(sin(q.z) * 43758.5453, 1.0)) * 2.0 - Vector3.ONE
 
-static func _noise_grad(p: Vector3) -> Vector4:
-	## gradient noise (value, d/dx, d/dy, d/dz), quintic fade
-	var i := p.floor(); var f := p - i
+## Gradient noise in one cell of its grid, sorted by powers of the fade u: its gradient at f inside the cell is
+## sum(u.. * D_m) + du * (the same sums of D_m . (f, 1)). D_m is what the eight corners' random vectors come to; it only changes when the
+## point enters another cell.
+static func _cell(i: Vector3) -> PackedVector4Array:
+	var key := Vector3i(i); var had: PackedVector4Array = _cells.get(key, PackedVector4Array())
+	if not had.is_empty(): return had
+	var g: Array[Vector4] = []
+	for c in 8:
+		var o := Vector3(c & 1, (c >> 1) & 1, (c >> 2) & 1); var h := _h3(i + o)
+		g.append(Vector4(h.x, h.y, h.z, -h.dot(o)))
+	var d := PackedVector4Array([g[0], g[1] - g[0], g[2] - g[0], g[4] - g[0], g[0] - g[1] - g[2] + g[3], g[0] - g[2] - g[4] + g[6], g[0] - g[1] - g[4] + g[5],
+		g[1] + g[2] - g[0] - g[3] + g[4] - g[5] - g[6] + g[7]])
+	if _cells.size() > 4096: _cells.clear()
+	_cells[key] = d
+	return d
+
+static func _noise_grad(p: Vector3) -> Vector3:
+	## gradient of the noise (d/dx, d/dy, d/dz), quintic fade
+	var i := p.floor(); var f := p - i; var d := _cell(i)
 	var u := f * f * f * (f * (f * 6.0 - Vector3(15, 15, 15)) + Vector3(10, 10, 10))
 	var du := 30.0 * f * f * (f * (f - Vector3(2, 2, 2)) + Vector3.ONE)
-	var n := [] ; var g := []
-	for c in 8:
-		var o := Vector3(c & 1, (c >> 1) & 1, (c >> 2) & 1)
-		var gg := _h3(i + o)
-		g.append(gg); n.append(gg.dot(f - o))
-	var k0: float = n[0]; var k1: float = n[1] - n[0]; var k2: float = n[2] - n[0]; var k3: float = n[4] - n[0]
-	var k4: float = n[0] - n[1] - n[2] + n[3]; var k5: float = n[0] - n[2] - n[4] + n[6]; var k6: float = n[0] - n[1] - n[4] + n[5]
-	var k7: float = -n[0] + n[1] + n[2] - n[3] + n[4] - n[5] - n[6] + n[7]
-	var val := k0 + k1 * u.x + k2 * u.y + k3 * u.z + k4 * u.x * u.y + k5 * u.y * u.z + k6 * u.z * u.x + k7 * u.x * u.y * u.z
-	var g0: Vector3 = g[0]; var g1: Vector3 = g[1]; var g2: Vector3 = g[2]; var g3: Vector3 = g[3]
-	var g4: Vector3 = g[4]; var g5: Vector3 = g[5]; var g6: Vector3 = g[6]; var g7: Vector3 = g[7]
-	var dg := g0 + u.x * (g1 - g0) + u.y * (g2 - g0) + u.z * (g4 - g0) + u.x * u.y * (g0 - g1 - g2 + g3) + u.y * u.z * (g0 - g2 - g4 + g6) \
-		+ u.z * u.x * (g0 - g1 - g4 + g5) + u.x * u.y * u.z * (-g0 + g1 + g2 - g3 + g4 - g5 - g6 + g7)
-	var dn := dg + du * Vector3(k1 + k4 * u.y + k6 * u.z + k7 * u.y * u.z, k2 + k5 * u.z + k4 * u.x + k7 * u.z * u.x, k3 + k6 * u.x + k5 * u.y + k7 * u.x * u.y)
-	return Vector4(val, dn.x, dn.y, dn.z)
+	var d1 := d[1]; var d2 := d[2]; var d3 := d[3]; var d4 := d[4]; var d5 := d[5]; var d6 := d[6]; var d7 := d[7]; var q := Vector4(f.x, f.y, f.z, 1.0)
+	var ux := u.x; var uy := u.y; var uz := u.z
+	var s := d[0] + d1 * ux + d2 * uy + d3 * uz + d4 * (ux * uy) + d5 * (uy * uz) + d6 * (uz * ux) + d7 * (ux * uy * uz)
+	return Vector3(s.x + du.x * q.dot(d1 + d4 * uy + d6 * uz + d7 * (uy * uz)), s.y + du.y * q.dot(d2 + d5 * uz + d4 * ux + d7 * (uz * ux)),
+		s.z + du.z * q.dot(d3 + d6 * ux + d5 * uy + d7 * (ux * uy)))
 
 func eddies(p: Vector3, z_below: float, t: float, h := -1.0) -> Vector3:
 	## curl of a vector potential psi = (n1, n2, n3) at each scale: div-free by construction (Bridson et al. 2007)
 	var hh := depth if h <= 0.0 else h
-	var mb := mean(0.5 * hh, hh)                            # the depth-mean flow carries the eddies
-	var ub := sqrt(mb.length_squared() + surge_rms * surge_rms)
-	var eps := C_D_SAND * ub * ub * ub / hh                 # W/kg: bed friction (tau = c_d rho U^2) times U, spread through the column
+	if _eddy.is_empty() or _eddy[0] != hh or _eddy[1] != eddy_k:
+		var m := mean(0.5 * hh, hh)                             # the depth-mean flow carries the eddies
+		var ub := sqrt(m.length_squared() + surge_rms * surge_rms)
+		var eps := C_D_SAND * ub * ub * ub / hh                 # W/kg: bed friction (tau = c_d rho U^2) times U, spread through the column
+		var sizes := []
+		for l: float in EDDY_L:
+			var ul := pow(eps * l, 1.0 / 3.0) * eddy_k          # Kolmogorov eddy speed at scale l
+			if ul > 1e-6: sizes.append(Vector3(l, ul, l / maxf(ul, 1e-4)))      # (and its turnover time)
+		_eddy = [hh, eddy_k, m, sizes]
+	var mb: Vector3 = _eddy[2]
 	var v := Vector3.ZERO
-	for l: float in EDDY_L:
-		var ul := pow(eps * l, 1.0 / 3.0) * eddy_k          # Kolmogorov eddy speed at scale l
-		if ul <= 1e-6: continue
-		var tau := l / maxf(ul, 1e-4)                 # turnover time
-		var q := (p - mb * t) / l + Vector3(0.0, 0.0, 0.0)
-		var tt := t / tau
+	for e: Vector3 in _eddy[3]:
+		var q := (p - mb * t) / e.x
+		var tt := t / e.z
 		var a := _noise_grad(q + Vector3(0.0, 0.0, tt))
 		var b := _noise_grad(q + Vector3(31.4, tt, 0.0))
 		var c := _noise_grad(q + Vector3(tt, 47.2, 13.3))
-		var curl := Vector3(c.z - b.w, a.w - c.y, b.y - a.z)   # (d psi3/dy - d psi2/dz, d psi1/dz - d psi3/dx, d psi2/dx - d psi1/dy)
-		v += curl * ul * 0.5
+		v += Vector3(c.y - b.z, a.z - c.x, b.x - a.y) * (e.y * 0.5)   # (d psi3/dy - d psi2/dz, d psi1/dz - d psi3/dx, d psi2/dx - d psi1/dy)
 	return v
 
 func velocity(p: Vector3, z_below: float, t: float, h := -1.0) -> Vector3:

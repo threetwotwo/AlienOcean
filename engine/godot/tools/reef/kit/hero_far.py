@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""hero_far.py 0.5.0 (hero corals thread, 24 Dec 2026): the far levels of a hero coral, for scenes that stand hundreds of them (the garden: 870 fans).
+"""hero_far.py 0.6.0 (hero corals thread, 24 Dec 2026): the far levels of a hero coral, for scenes that stand hundreds of them (the garden: 870 fans).
 Cutting a lace or a thicket down by triangle count closes its gaps or tears it. A far level is built again from the coral's own lines instead: each arm or twig is one thin tube with 4 or 3 sides, bent
 only where it must be, as wide on average as the round one; the shortest twigs go last, and what is left carries their width. A table is a plate and a pillar a solid, so they are cut down as they are.
 Writes <name>_l1 .. _l4.glb (drawn only, no hulls) and prints how well each outline matches the full skin at the distance it starts from.
@@ -11,11 +11,12 @@ from scipy.spatial import cKDTree
 import coral_kit as K, kit_export as X, hero_staghorn as H, hero_table as HT, hero_fan as HF, hero_pillar as HP, hero_plate as HL
 
 # starts at (m, for a colony drawn at scale 1), sides, bend it may lose (m), share of the total length kept; tables: triangles
-TUBES = {"fan": ((3.0, 4, .005, 1.0), (7.0, 3, .010, 1.0), (14.0, 3, .022, 1.0), (24.0, 3, .040, 1.0)), "stag": ((3.5, 6, .003, 1.0), (8.0, 4, .008, 1.0), (14.0, 4, "clubs", 44), (26.0, 3, "clubs", 26))}
+TUBES = {"fan": ((3.0, 4, .005, 1.0), (7.0, 3, .010, 1.0), (14.0, 3, .022, 1.0), (24.0, 3, .040, 1.0)), "stag": ((3.5, 6, .003, 1.0), (9.5, 5, .008, 1.0), (14.0, 4, "clubs", 44), (26.0, 3, "clubs", 26))}
 COARSE = (1, 1, 2.0, 2.8)      # a far fan is the same crown grown again as a coarser net of thicker twigs: single thin lines at that distance flicker and read as wire, a skin closed by swelling reads as a paddle
 TABLE = ((4.0, 6000), (9.0, 1600), (16.0, 450), (22.0, 90))
 PILLAR = ((4.0, 8000), (9.0, 2400), (16.0, 700), (24.0, 180))      # for the middle size; the others in proportion to their game piece
 
+TONE = {"stout": (1.06, 1.20, .90, .90), "thin": (1.06, 1.11, .84, .84)}      # paint of a far staghorn, by level: fewer arms shade each other less and fatter ones more, so the same paint jumped by up to 9/255 where one level hands over to the next (measured in the game's light at each switch, 24 Dec)
 PLATE = ((4.0, 3600), (9.0, 1100), (16.0, 380), (26.0, 130))
 
 def bends(P, tol):      # Douglas-Peucker: the points a line can't do without
@@ -58,13 +59,13 @@ def tubes(lines, sides, tol, share, knob=0):      # knob: the last ring stands t
     for P, r in (lines[i] for i in o[:n]):
         k = bends(P, tol); P, r = P[k], r[k] * wide
         if knob: r[-1] *= knob; P = P.copy(); P[-1] -= K.unit(P[-1] - P[-2]) * min(r[-1] * .4, .3 * np.linalg.norm(P[-1] - P[-2]))
-        dome = bool(knob) and sides > 4      # near the eye the end gets one ring more, or it looks cut like a crystal
-        if dome: P = np.r_[P, [P[-1] + K.unit(P[-1] - P[-2]) * r[-1] * .55]]; r = np.r_[r, r[-1] * .72]
+        dome = bool(knob) and sides > 5      # near the eye the end gets one ring more, or it looks cut like a crystal
+        if dome: b = K.unit(P[-1] - P[-2]) * r[-1]; k = [.42, .76]; P = np.r_[P, [P[-1] + b * x for x in k]]; r = np.r_[r, [r[-1] * (1 - x * x) ** .5 for x in k]]
         d = np.gradient(P, axis=0); d /= np.linalg.norm(d, axis=1)[:, None] + 1e-12; u = K.unit(np.cross(d[0], [.31, .2, .93]))
         for i in range(len(P)):      # one ring per kept point, turned with the line so it never twists; the end closes to a blunt point
-            u = K.unit(u - d[i] * (u @ d[i])); v = np.cross(d[i], u); w = 2 * np.pi * np.arange(sides) / sides; q = np.cos(w)[:, None] * u + np.sin(w)[:, None] * v; V.append(P[i] + q * r[i]); N.append((q + 1.1 * d[i]) / 2.21 ** .5 if dome and i == len(P) - 1 else q)
+            u = K.unit(u - d[i] * (u @ d[i])); v = np.cross(d[i], u); w = 2 * np.pi * np.arange(sides) / sides; q = np.cos(w)[:, None] * u + np.sin(w)[:, None] * v; V.append(P[i] + q * r[i]); x = k[i - len(P) + len(k)] if dome and i >= len(P) - len(k) else 0; N.append(q * (1 - x * x) ** .5 + x * d[i])
             if i: a = m + (i - 1) * sides; b = a + sides; j = np.arange(sides); j2 = (j + 1) % sides; F += [np.c_[a + j, a + j2, b + j2], np.c_[a + j, b + j2, b + j]]
-        m += len(P) * sides; V.append((P[-1] + d[-1] * r[-1] * (.42 if dome else .8))[None]); N.append(d[-1][None]); j = np.arange(sides); F.append(np.c_[m - sides + j, m - sides + (j + 1) % sides, np.full(sides, m)]); m += 1
+        m += len(P) * sides; V.append((P[-1] + d[-1] * r[-1] * (.37 if dome else .5 if knob else .8))[None]); N.append(d[-1][None]); j = np.arange(sides); F.append(np.c_[m - sides + j, m - sides + (j + 1) % sides, np.full(sides, m)]); m += 1
     return np.concatenate(V), np.concatenate(F), np.concatenate(N)
 
 if __name__ == "__main__":
@@ -90,5 +91,7 @@ if __name__ == "__main__":
                 for _ in range(5): v, f, n, wear = clubs(lines[:-1], share, sides, wide); wide = min(wide * full / sum(m.sum() for m in X.shape(v, f, at)), 3.2)
                 v2, f2, n2 = tubes(lines[-1:], sides, .02, 1.0); v, f, n = np.r_[v, v2], np.r_[f, f2 + len(v)], np.r_[n, n2]; wear = np.r_[wear, v2]
             i = T.query(wear if tol == "clubs" else v, k=16 if tol == "clubs" else 6 if kind != "fan" or lv < 2 else 60)[1]      # a coarse net wears the mean of the twigs round it
-        o = X.overlap(X.shape(V, G, at), X.shape(v.astype(float), f, at)); row["l%d" % (lv + 1)] = dict(tris=len(f), start_m=at, outline=round(float(o), 3)); X.glb(os.path.join(out, "%s_l%d.glb" % (name, lv + 1)), "%s_l%d" % (name, lv + 1), v, f, n, C[i].mean(1), None, np.c_[np.full(len(v), H.CUP_GAP), np.zeros(len(v))], np.c_[np.full(len(v), 1.5), np.zeros(len(v))])
+        paint = C[i].mean(1)
+        if kind == "stag" and not name.startswith("hero_"): paint = np.clip(paint * TONE["stout" if "free" in H.SHAPES[sw.split("_")[0]] else "thin"][lv], 0, 1)      # hero_*: the grower paints, its ramp stays
+        o = X.overlap(X.shape(V, G, at), X.shape(v.astype(float), f, at)); row["l%d" % (lv + 1)] = dict(tris=len(f), start_m=at, outline=round(float(o), 3)); X.glb(os.path.join(out, "%s_l%d.glb" % (name, lv + 1)), "%s_l%d" % (name, lv + 1), v, f, n, paint, None, np.c_[np.full(len(v), H.CUP_GAP), np.zeros(len(v))], np.c_[np.full(len(v), 1.5), np.zeros(len(v))])
     print(name, json.dumps(row)); json.dump(row, open(os.path.join(out, name + "_far.json"), "w"), indent=1)

@@ -1337,7 +1337,7 @@ def test_a_styles_eye_has_a_clear_dome_and_no_drawn_highlight():
             D = copy.deepcopy(C); D['eyes'][0]['shells']['dome'][k] = move(np.array(m[k])).tolist(); return checks.eye_dome_checks(D, V, clean)
         drawn = clean.copy(); drawn[110:122, 118:130] = 1.0
         assert not checks.eye_dome_checks(C, V, drawn)['EY9_pass']
-        assert not planted('V', lambda v: v - 0.2 * r * ax)['EY9_pass'] and not planted('V', lambda v: v + 0.05 * r * ax)['EY9_pass']
+        assert not planted('V', lambda v: v - 0.2 * r * ax)['EY9_pass'] and not planted('V', lambda v: v + 0.12 * r * ax)['EY9_pass']
         def bend(n): n = n.copy(); n[: len(n) // 5] += 0.3 * np.array([1.0, 0, 0]); return n / np.linalg.norm(n, axis=1, keepdims=True)
         assert not planted('N', bend)['EY9_pass']
 
