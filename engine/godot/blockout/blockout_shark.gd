@@ -22,4 +22,4 @@ func draw(dt: float, eye: Vector3) -> void:
 	lid = lerpf(lid, open, 1.0 - exp(-(1.6 if open > lid else 0.7) * dt)); var gape: float = H.yawning(a); yawn = lerpf(yawn, gape, 1.0 - exp(-7.0 * dt))
 	_rate = lerpf(_rate, 0.30 if asleep and a.glare < 0.1 else 0.55 if a.state != H.FLEE else 1.1, 1.0 - exp(-0.8 * dt)); _br += TAU * _rate * dt
 	var puff := pow(0.5 + 0.5 * sin(_br), 1.4)
-	mi.set_blend_shape_value(0, lid); mi.set_blend_shape_value(1, 0.75 * puff + 0.4 * yawn); mi.set_blend_shape_value(2, yawn + 0.05 * puff)
+	mi.set_blend_shape_value(0, lid); mi.set_blend_shape_value(1, 0.75 * puff + 0.4 * yawn); mi.set_blend_shape_value(2, 0.62 * yawn + 0.05 * puff)

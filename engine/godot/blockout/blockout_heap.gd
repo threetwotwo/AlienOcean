@@ -46,12 +46,19 @@ func lit_at(q: Vector3) -> float:
 	return 0.0 if get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(q, q + _to_sun * 40.0, 1)) else 1.0
 
 ## Once, when the rock can be felt: the beds are laid on it, and how much room there is on each side of the way: a shark keeps to its right, but not into the wall.
-func rock_at(q: Vector3, dir: Vector3) -> float:
-	if not is_inside_tree(): return 1e3
+func rock_at(q: Vector3, dir: Vector3) -> Vector4:      # the way its face looks, and how far
+	if not is_inside_tree(): return Vector4(0, 0, 0, 1e3)
 	var hit := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(q, q + dir * heap.FEELS, 1))
-	return q.distance_to(hit.position) if hit else 1e3
+	return Vector4(hit.normal.x, hit.normal.y, hit.normal.z, q.distance_to(hit.position)) if hit else Vector4(0, 0, 0, 1e3)
+var _ball: PhysicsShapeQueryParameters3D
+func pressed(q: Vector3) -> Vector4:
+	if not is_inside_tree(): return Vector4.ZERO
+	if _ball == null: _ball = PhysicsShapeQueryParameters3D.new(); var b := SphereShape3D.new(); b.radius = heap.NEAR; _ball.shape = b; _ball.collision_mask = 1
+	_ball.transform.origin = q; var hit := get_world_3d().direct_space_state.get_rest_info(_ball)
+	if hit.is_empty(): return Vector4.ZERO
+	var out: Vector3 = q - hit.point; var d := out.length(); return Vector4(out.x / d, out.y / d, out.z / d, heap.NEAR - d) if d > 0.01 and d < heap.NEAR else Vector4.ZERO
 func feel_walls() -> void:
-	if heap.loop.size() > 2: heap.feel = rock_at
+	if heap.loop.size() > 2: heap.feel = rock_at; heap.press = pressed
 	var sp := get_world_3d().direct_space_state; var n := int(heap.at_s[-1]) + 1
 	for set_ in heap.beds: for i in set_.size(): set_[i][0].y = floor_at(set_[i][0].x, set_[i][0].z) + heap.sharks[i].body.half
 	for i in heap.sharks.size():

@@ -161,7 +161,8 @@ func _think(a, dt: float, lux: float) -> void:
 				if h.food > 0.0 and _rng.randf() < 0.75: a.hunger = maxf(0.0, a.hunger - float(p.meal)); a.fed += 1; h.food -= 1; _say(a, "gets it")
 				h.until = t + _rng.randf_range(p.again_s[0], p.again_s[1]); a.hole = -1; _go(a, SEARCH)
 		LOOK:
-			if a.t > float(p.look_s) or her_v > float(p.calm_v): _go(a, ROUND if loop.size() > 2 and not a.why in ["hunger", "fright"] else HOME if a.why == "fright" else SEARCH if a.out_t < float(p.round_s) else HOME); a.looked = t; a.u = _loop_at(a.body.pos) if loop.size() > 2 else 0.0
+			if loop.size() > 2 and a.body.pos.distance_to(her) > float(p.ring_m) + 0.9 and t - a.looked < 14.0: a.t = 0.0; a.ring = atan2(a.body.pos.z - her.z, a.body.pos.x - her.x)      # by day it comes from the bed, some metres off: the look begins when it is there
+			if a.t > float(p.look_s) or her_v > float(p.calm_v): _go(a, ROUND if loop.size() > 2 and not a.why in ["hunger", "fright"] else HOME if a.why == "fright" else SEARCH if a.out_t < float(p.round_s) else HOME); a.looked = t; a.u = _loop_at(a.body.pos) if loop.size() > 2 else 0.0; a.laps = maxf(a.laps, _laps(a) - 0.35)      # that was its round, nearly
 		ROUND:
 			a.stiff = 0.0
 			if a.laps >= _laps(a): _settle(a)
@@ -251,12 +252,14 @@ func _mid() -> Vector3:
 	return _middle
 var _middle := Vector3.INF
 const FEELS := 1.5                       # m
-var feel := Callable()                   # (from, direction) -> metres to the rock that way, FEELS or more when free
-func _room(a) -> float: return 2.3 - 0.8 * a.temper.bold
+const NEAR := 0.42                       # m: no nearer to it than this
+var press := Callable()                  # (where) -> Vector4(the way out of the rock: x, y, z; how far it is nearer than NEAR, 0 = free)
+var feel := Callable()                   # (from, direction) -> Vector4(the rock's face: x, y, z; metres to it that way, FEELS or more when free)
+func _room(a) -> float: return 2.7 - 0.9 * a.temper.bold
 
 ## The round itself makes room for her: where she hangs on it or close by, it runs past her on the bed's side, where there is water. (Turning aside only when she was near sent a long body, which swims its turns, the wrong way: 0.4 m.)
 func _past_her(a, q: Vector3) -> Vector3:
-	var room: float = 2.7 - 1.0 * a.temper.bold; var off := q - her; if off.length() >= room: return q
+	var room: float = 2.6 - 1.0 * a.temper.bold; var off := q - her; if off.length() >= room: return q
 	var to_mid := _mid() - her; var w := smoothstep(0.3, 1.2, to_mid.length()); var n := (off.normalized() * (1.0 - 0.7 * w) + to_mid.normalized() * w); n.y *= 0.4
 	return her + n.normalized() * room
 
@@ -309,8 +312,13 @@ func _move(a, dt: float) -> void:
 	if a.body.bend > 0.0 and feel.is_valid():      # the rock beside its nose, felt through the water it pushes ahead: it leans away from it
 		var nose: Vector3 = a.body.fwd(); nose.y = 0.0; nose = nose.normalized(); var side := Vector3(-nose.z, 0, nose.x)
 		for k in [-1.0, 1.0]:
-			var d: float = feel.call(a.body.pos, nose * 0.8 + side * k * 0.6)
+			var d: float = feel.call(a.body.pos, nose * 0.8 + side * k * 0.6).w
 			if d < FEELS: goal = a.body.pos + (goal - a.body.pos).limit_length(2.0) - side * k * (FEELS - d) * 2.5
 	a.body.bend = a.length * 0.32 if loop.size() > 2 and (a.state in [ROUND, LOOK] or a.state == SETTLE and a.leg == 0) else 0.0      # it swims its turns; before, it folded up on the spot
 	a.body.gap = 0.0 if a.state == SETTLE and (a.leg == 1 or float(p.glide) <= 0.0) or a.state == SLEEP else 0.25
+	var solid: bool = a.body.bend > 0.0 and feel.is_valid(); var was: Vector3 = a.body.pos
+	if solid and feel.call(was, a.body.fwd()).w < 0.8: a.body.bend = 0.0      # its nose is at the rock: it folds round, on the spot
 	a.body.step(dt, goal, v, floor_y, [], face, tip, fast)
+	if solid:
+		var h: Vector4 = press.call(a.body.pos)      # and rock is rock: what of its way goes into it is taken off, and it is eased away
+		if h.w > 0.0: var n_ := Vector3(h.x, h.y, h.z); var in_: float = (a.body.pos - was).dot(n_); a.body.pos += n_ * (maxf(-in_, 0.0) + h.w * minf(dt * 3.0, 1.0)); a.body.vel -= n_ * minf(a.body.vel.dot(n_), 0.0)
