@@ -16,6 +16,24 @@ day the milestone was reached.
 - SIL1 and SIL2 hold such a record against its own living, pushed shape, no longer against the specimen's (`shape.reference`).
 - Tests: `maker/tests/test_shape_push.py` (a planted swelling is caught), `tracer/tests/test_living.py`.
 
+## Soft corals show their own colour in the sun (24 Dec, key frame lead)
+- What you see: anemones and leather corals no longer wear a white shine, and a dyed cap is dyed all over. In the calm garden the pink dishes had come out pale green.
+- Roots, both in `engine/godot/look/soft_life.gdshader`: the sun's glint took `SPECULAR_AMOUNT` (a lamp's own setting, 1 for the sun) for the skin's gloss and was divided by the water's fill, which only diffuse light carries: about ten times too bright. And `dye` left out the polyps, which cover almost all of a cap.
+- `engine/godot/world_dress/calm_garden_keyframe.json`: the calm garden's light and place (9 m deep) for the key frame stage, `LIGHT=calm_garden_keyframe`. With the old garden's 6 m its sand turned green.
+- Test: `engine/godot/tests/test_soft_dye.gd` (rendered, in the nightly run), planted faults `polyps` and `glint`.
+
+## Fish have soft brows and eyelids (24 Dec, faces thread)
+- Gary's pick, "small and soft", as in Finding Nemo (real fish have neither). From a body length away a fish's face said nothing: the blind judge gave 3 to 5 of 10 three times over, fins and body carried every mood.
+- The skin round the eye slides over its clear dome (`creature_school.gdshader` `lid_pose`): the brow comes down at the nose for a warning, hangs outward when the weaker one gives in, lifts in a fright, half shuts the eye at rest; the lid throws a soft shade on the eye. No new model: the skin's own rows do it, on every species whose eye has a dome (the flashlight fish, the glassy sweeper and the wrasse have none yet).
+- A calm fish blinks about nine times a minute; a frightened one stares.
+- Moods carry two more numbers, LID and BROW (`acting.gd`); a reason can set them for itself (`face`). They reach the shader in the lamp row's free fourth number.
+- Checks: engine S47, and `tools/fish_lids.gd`, which looks at the drawn lids and counts how much eye still shows as they come down (both eyes, three species, about a minute).
+## One coral, any colour (24 Dec, reef thread)
+- For the garden's big fields of one colour (Gary's yes of 23 Dec to `garden_big_shapes.jpg`): a finished coral can be had in another colour without growing it again. Its light and dark stay as painted.
+- Files: `tools/reef/kit/dye.py` repaints a kit piece and its far levels. Soft animals: `SoftLife.add(kind, at, tone, colour)`, shader setting `dye`; so far the leather toadstool (dish). The key frame stage reads `"dye"` from a swap list.
+- Pieces: domes and plates in pink, green, violet, gold, fat tubes in pink (`big_shapes_v122.json`). Nothing in the game wears a new colour yet.
+- Tests: two in `test_soft_life.gd` (the colour is made linear once, not twice; no colour = own paint).
+
 ## A fin's foot comes out of the skin once (24 Dec, fish thread)
 - Over a fifth to a quarter of every fin's foot the flesh and the drawn body lay in one another, a tenth of a millimetre apart, and showed in patches: a light line along the back fin, a crumpled bright bit at the front of the trevally's side fin.
 - Maker (`fin_foot.tuck`): what stands less than a hair over the drawn skin goes under it, so the foot comes out of the skin at an angle, along one line, and faces as the skin does there. Every foot, every species. Now about a hundredth of a foot lies in the skin.

@@ -319,7 +319,7 @@ uniform float eye_catch_light = 1.0;    // x a white sheet's brightness in the w
 const float EYE_CATCH_REACH = 0.58;     // DEFAULT: that light never leaves the dome (eye radii): a flat lamp would slide off a flank eye seen from in front and leave it dead (art direction)
 const float EYE_INDEX = 0.75;           // DEFAULT: 1 / the dome's index as seen (in water a real cornea hardly bends light: this is the look of an eye in air)
 const float EYE_CHAMBER = 0.10;         // DEFAULT: the iris lies this far under the rim's plane in its middle (eye radii)
-varying flat vec4 cl_gaze;               // (on the skin and the fins: this fish's own coat, individual.gd coat; the light organ's surface has no gaze: x carries how far its light is on)
+varying flat vec4 cl_gaze;               // (on the skin and the fins: this fish's own coat, individual.gd coat; on the eye z w: how far its lids are shut and how they tilt; the light organ's surface has no gaze: x carries how far its light is on)
 // A light organ (maker light_organ.py, surface 'glow'): it shines by itself, each fish blinking its own (head_motion.gd, third set of rows).
 // Far off the lamp is far under a pixel: it is drawn at least organ_px wide with its light thinned by as much, so a school in the dark stays
 // a cloud of steady points and does not twinkle by the pixel grid.
@@ -343,6 +343,54 @@ uniform float cheek_swell = 0.0;        // how far it stands out at a hard bite 
 void cheek_pose(inout vec3 v, inout vec3 n, float pull) {
 	vec2 d = v.xy - cheek_at.xy; vec2 q = d / cheek_at.zw; float h = cheek_swell * pull * exp(-1.3 * dot(q, q)) * smoothstep(0.1, 0.6, abs(n.z));
 	vec3 g = vec3(-2.6 * h * d / (cheek_at.zw * cheek_at.zw), 0.0); v += n * h; n = normalize(n - (g - n * dot(g, n)));
+}
+
+// Soft lids and brows (24 Dec 2026, Gary's pick "small and soft": real fish have none, Finding Nemo's do): the skin round the eye slides over its clear dome. Told in the eye's own frame
+// (x toward the snout, y up, z out along its axis, eye radii): every column of skin between the rim and LID_REACH stretches down, the corners stand still, and what lies over the eye is lifted
+// clear of it. How far: the lamp row's fourth number (head_motion.gd put_light): shut 0 .. 1, below 0 = brow up; tilt -1 = the outer end hangs (sad) .. 1 = the inner end is down (angry).
+uniform vec4 lid_eye = vec4(0.0);       // the eye on the z side: its middle (the mesh's frame) and its rim's radius; radius 0 = no lids
+uniform vec3 lid_axis = vec3(0.0, 0.0, 1.0);
+uniform float lid_rise = 0.0;           // how far the dome stands over the rim (eye radii)
+const float LID_REACH = 1.35;           // DEFAULT (eye radii): skin further out stays where it is
+const float LID_CORNER = 1.1;           // DEFAULT (eye radii): the corners of the lids lie this far out, on the skin: on the rim itself the skin tore into small horns there
+const float LID_THICK = 0.045;          // DEFAULT (eye radii)
+const float LID_BROW = 0.10;            // DEFAULT (eye radii): the fold above a lowered or lifted lid
+
+float lid_dome(float e) { return lid_rise * clamp(1.0 - e * e, 0.0, 1.0); }
+
+const float LID_SHADE = 0.55;           // DEFAULT: the shade a lid throws on the eye under it, at its edge ...
+const float LID_SHADE_TO = 0.5;         // DEFAULT (eye radii): ... and gone this far below it
+
+// How far the upper lid has come at x: 0 = on the rim, 1 = on the eye's middle, 1.75 = shut.
+float lid_down(float x, float shut, float tilt) {
+	float l = clamp(shut, 0.0, 1.0), v = l + tilt * 0.32 * (x * (1.25 - 0.5 * x * x) + 0.15) * (1.0 - l); v = 0.5 * (v + sqrt(v * v + 0.004 * tilt * tilt));      // (never above the open rim, and with no corner where it gets there)
+	return clamp(v, 0.0, 1.0) * 1.75;
+}
+
+vec3 lid_at(vec3 p, float shut, float tilt, out float over) {      // over: how much this skin lies on the eye now
+	over = 0.0; float e = length(p.xy); if (e >= LID_REACH) return p;
+	bool up = p.y >= 0.0; float y = abs(p.y), a = clamp(p.x, -1.0, 1.0), flat_ = 1.0 - a * a, l = clamp(shut, 0.0, 1.0), lift = clamp(-shut, 0.0, 1.0);
+	float c = clamp(p.x / LID_CORNER, -1.0, 1.0), yr = sqrt(1.0 - c * c), yo = sqrt(max(LID_REACH * LID_REACH - p.x * p.x, 1e-6));
+	float q = up ? lid_down(a, shut, tilt) : 0.32 * l;      // (the lower lid comes a little way to meet it)
+	float u = clamp((y - yr) / max(yo - yr, 0.05), 0.0, 1.0), k = clamp(q * 6.0, 0.0, 1.0), be = (e - 1.17) / 0.13;
+	float b = up ? exp(-be * be) * (1.0 - 0.8 * a * a) * smoothstep(LID_REACH, 1.28, e) : 0.0;
+	y += 0.35 * lift * b - q * min(yr, y) * (1.0 - u) * (1.0 - u) * (1.0 + 0.6 * u);
+	vec2 to = vec2(p.x, up ? y : -y); float en = length(to), d = lid_dome(en);
+	float skin = max(smoothstep(-0.22, -0.06, p.z), smoothstep(0.95, 1.02, e));      // (the rest is tucked under the rim: it goes along underneath)
+	float g = d + LID_THICK * k * yr - p.z; g = 0.5 * (g + sqrt(g * g + 0.0012)) * smoothstep(1.22, 0.98, en) * k;
+	over = k * smoothstep(1.08, 0.92, en) * smoothstep(0.0, 0.3, flat_);
+	return vec3(to, p.z + mix(d - lid_dome(e), g, skin) + LID_BROW * (1.2 * clamp(q, 0.0, 0.5) + 1.5 * lift) * b);
+}
+
+void lid_pose(inout vec3 v, inout vec3 n, inout vec3 t, float shut, float tilt) {
+	vec3 m = vec3(1.0, 1.0, v.z < 0.0 ? -1.0 : 1.0), c = lid_eye.xyz * m, ax = lid_axis * m; vec3 d = (v - c) / lid_eye.w;
+	if (dot(d, d) > LID_REACH * LID_REACH + 0.9) return;
+	vec3 up = normalize(vec3(0.0, 1.0, 0.0) - ax * ax.y), fw = cross(up, ax); fw *= fw.x < 0.0 ? -1.0 : 1.0;
+	vec3 p = vec3(dot(d, fw), dot(d, up), dot(d, ax)); if (p.z < -0.9 || p.z > 1.0) return;
+	mat3 f = mat3(fw, up, ax); vec3 s = normalize(t - n * dot(n, t)), w = cross(n, s);
+	float over, o1; vec3 le = lid_at(p, shut, tilt, over), q = f * le, qs = f * lid_at(p + 0.02 * (s * f), shut, tilt, o1) - q, qw = f * lid_at(p + 0.02 * (w * f), shut, tilt, o1) - q;      // (its slopes, from two steps beside it)
+	v = c + lid_eye.w * q; t = normalize(qs); vec3 nn = cross(qs, qw); if (dot(nn, nn) > 1e-12) n = normalize(nn);
+	n = normalize(mix(n, f * normalize(vec3(2.0 * lid_rise * le.xy, 1.0)), over)); t = normalize(t - n * dot(n, t));      // (on the eye it is as round as the eye)
 }
 
 void turn2(inout vec3 v, inout vec3 n, inout vec3 t, vec2 p, float a) {
@@ -451,8 +499,12 @@ void vertex() {
 		float k = max(1.0, organ_px / px); VERTEX = c + (VERTEX - c) * k; cl_gaze.x /= k;
 	}
 	if (head_on > 0.5) {
-		if (eye_gaze > 0.0) { vec4 gz = texelFetch(head_tex, ivec2(INSTANCE_ID, head_row + 5), 0); cl_gaze.xy = eye_gaze * (VERTEX.z > 0.0 ? gz.xy : gz.zw); }
+		if (eye_gaze > 0.0) { vec4 gz = texelFetch(head_tex, ivec2(INSTANCE_ID, head_row + 5), 0); cl_gaze.xy = eye_gaze * (VERTEX.z > 0.0 ? gz.xy : gz.zw); float ld = texelFetch(head_tex, ivec2(INSTANCE_ID, head_row + 10), 0).w; cl_gaze.zw = ld > 0.0 ? vec2(floor(ld) / 1000.0 - 1.0, (fract(ld) - 0.5) / 0.49) : vec2(-1.0, 0.0); }
 		if (cheek_at.z > 0.0) { float pull = texelFetch(head_tex, ivec2(INSTANCE_ID, head_row + 10), 0).z; if (abs(pull) > 0.01) { vec3 kv = VERTEX, kn = normalize(NORMAL); cheek_pose(kv, kn, pull); VERTEX = kv; NORMAL = kn; } }
+		if (lid_eye.w > 0.0) {
+			float ld = texelFetch(head_tex, ivec2(INSTANCE_ID, head_row + 10), 0).w;
+			if (ld > 0.0) { vec3 lv = VERTEX, ln = normalize(NORMAL), lt = TANGENT; lid_pose(lv, ln, lt, floor(ld) / 1000.0 - 1.0, (fract(ld) - 0.5) / 0.49); VERTEX = lv; NORMAL = ln; TANGENT = lt; }
+		}
 		vec4 hd = texelFetch(head_tex, ivec2(INSTANCE_ID, head_row), 0);
 		if (hd.x + hd.y + hd.z + hd.w > 0.0) { vec3 hv = VERTEX, hn = NORMAL, ht = TANGENT; head_pose(hv, hn, ht, CUSTOM0, CUSTOM1, hd); VERTEX = hv; NORMAL = hn; TANGENT = ht; }
 		vec4 build = vec4(0.0);
@@ -581,6 +633,9 @@ void fragment() {
 		// the same light, gathered by the dome, lies on the iris's far side; the lid's and the socket's shade lies round the foot, deeper above
 		float far = dot(ep, -normalize(eye_at + vec2(0.0, 1e-4)));
 		ALBEDO *= (1.0 + 0.5 * smoothstep(0.1, 0.8, far)) * (1.0 - 0.5 * smoothstep(0.74, 1.06, length(ep + vec2(0.0, 0.07)))) * (1.0 - eye_mirror);
+		if (cl_gaze.z > -1.0) {      // the lid's shade falls on the eye (it is what draws the lid's edge where skin and iris are one colour)
+			float under = sqrt(max(1.0 - ep.x * ep.x, 0.0)) * (1.0 - lid_down(clamp(ep.x, -1.0, 1.0), cl_gaze.z, cl_gaze.w)) - ep.y;
+			ALBEDO *= 1.0 - LID_SHADE * smoothstep(-0.35, 0.15, cl_gaze.z) * exp(-3.0 * max(under, 0.0) / LID_SHADE_TO); }
 		NORMAL = normalize(en + 0.5 * eye_dome.y * (ep.x * et + ep.y * eb));
 	}
 	vec3 film_n = NORMAL;
