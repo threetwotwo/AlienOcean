@@ -8,6 +8,7 @@ day the milestone was reached.
 - What you see: from the surface, the light ribbons on the sand are the right ones, and the deep blue patches between the seagrass beds are gone. Found by the water and light thread against the approved waterline picture.
 - Root: from the air, things under water are drawn where the bent light shows them (`sea_seen`, 22 Dec). The pass that works the sun out once a pixel (`look/sun_screen.glsl`, 23 Dec) took them to lie where they are drawn, and gave the sand the light of another place. It now finds the true place again (`sea_true` in `look/port_view.gdshaderinc`), so the view from the surface also saves the work, which it hardly did before.
 - The pass is off while a tank has a window (`WaterVolume.ports`): there the pane bends things its own way.
+- The approved-look check draws the waterline views on the game's own step again (`ViewSmoother` off under `AO_LC`): the smoother camera (PR 538) shows them a step later, and every edge stood a pixel aside. Low view against the approved picture now: 0.6 of 255.
 - Test: `test_sun_screen.gd` N6, from 5 cm to 3 m over the water, planted fault `straight`.
 
 ## Key frame stage: far levels go by the camera that looks (24 Dec, key frame lead)
@@ -24,6 +25,7 @@ day the milestone was reached.
 - Face timing (`acting.gd` `FACE`): the eye leads, then lid, brow, jaw, throat and gill cover, each with its own wait and pace; a feeling fades instead of being switched off. A lid rides on its eye, a gaping mouth draws it back, a big glance may bring a blink.
 - Checks: EY9 with planted low and lifted domes, S47 (order and time of the face's parts, limits of the brow; planted: all at once), `tools/fish_lids.gd` passes on the taller eye.
 - The three packed fish keep the low dome until the fish shapes thread packs them with their new shapes.
+
 ## The world's materials carry only what they use (24 Dec, 60 fps thread)
 - What you see: nothing; the pictures are the same (key view: 0.2 of 255 apart on average). It is for speed. What it saves on the Mac is not measured yet.
 - New tool `engine/godot/tools/m1_weight` (README there): what a material weighs on Gary's M1 Pro, asked in the cloud in about 15 seconds. It is Mesa's free driver for Apple's chip without the chip.
