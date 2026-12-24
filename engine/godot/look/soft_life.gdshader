@@ -35,6 +35,7 @@ uniform int movers = 0;
 
 instance uniform float shut = 0.0;    // 0 = open .. 1 = folded in
 instance uniform float tone = 0.0;    // -1 .. 1: each animal its own shade
+instance uniform vec4 dye = vec4(0.0);    // its colour (linear), a = the mean lightness of its own paint; a = 0: as painted. Light and dark stay, only the colour is new (tools/reef/kit/dye.py, the same rule)
 
 uniform float water_turn = 5.5;       // rad an arm's tip turns for each metre the water moved it
 uniform float turn_max = 1.05;        // rad: never more than this
@@ -58,6 +59,7 @@ varying float open_;
 varying float along;                  // 0 at an arm's foot .. 1 at its end; the body -1
 varying vec4 fur;                     // the body: the colour of its polyps' heads (sRGB), how furred it is
 varying vec3 at_rest;                 // where on the body this is, before it folds
+varying float gloss;                 // how much this skin shines
 varying vec3 v_fr;                    // the fill ALBEDO carries; light() divides it out again
 
 vec3 lin(vec3 c) { return mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(vec3(0.04045), c)); }
@@ -118,17 +120,21 @@ void vertex() {
 	PORT_VIEW(wpos);
 }
 
+vec3 dyed(vec3 c) { return min(dye.rgb * pow(dot(c, vec3(1.0 / 3.0)) / dye.a, 0.8), vec3(1.0)); }
+
 void fragment() {
 	MIRROR_CLIP(wpos)
 	vec3 c = lin(COLOR.rgb);
+	vec3 heads = lin(fur.rgb), between = vec3(0.60, 0.52, 0.38);
+	if (dye.a > 0.0) { c = dyed(c); heads = dyed(heads); between = vec3(0.50); }      // its polyps take the new colour too: they cover almost all of a cap
 	if (fur.a > 0.003) {
 		float px = length(fwidth(at_rest.xz)) / fur_m, seen = 1.0 - smoothstep(0.40, 0.95, px), head = 0.42;      // 0.42: the share of the skin the heads cover
-		vec3 deep = c * vec3(0.60, 0.52, 0.38);
+		vec3 deep = c * between;
 		if (seen > 0.0) {
 			vec3 q = nearest_polyp(at_rest.xz / fur_m); float h = 1.0 - smoothstep(0.40 - 0.5 * px, 0.46 + 0.5 * px, q.z); head = mix(head, h, seen);
 			NORMAL = normalize(NORMAL + (VIEW_MATRIX * MODEL_MATRIX * vec4(q.x, 0.0, q.y, 0.0)).xyz / length(MODEL_MATRIX[1].xyz) * (1.5 * h * seen * fur.a));      // each head is round
 		}
-		c = mix(c, mix(deep, lin(fur.rgb), head), fur.a);
+		c = mix(c, mix(deep, heads, head), fur.a);
 		// polyps lean together in tufts a finger wide: seen long after the single heads are gone. A cap is mostly looked at along its skin, where one point of the
 		// picture reaches far across it but not wide, so three places along that reach are averaged instead of giving up
 		vec2 dx = dFdx(at_rest.xz) / (fur_m * tuft), dy = dFdy(at_rest.xz) / (fur_m * tuft); vec2 lng = dot(dx, dx) > dot(dy, dy) ? dx : dy; float lm = length(lng), wide = abs(dx.x * dy.y - dx.y * dy.x) / max(lm, 1e-5);
@@ -141,7 +147,7 @@ void fragment() {
 		}
 	}
 	c *= 1.0 + tone * vec3(0.14, 0.06, -0.04);
-	ALBEDO = c; ROUGHNESS = mix(0.42, 0.9, fur.a); SPECULAR = wet * open_ * (1.0 - 0.95 * fur.a);
+	ALBEDO = c; ROUGHNESS = mix(0.42, 0.9, fur.a); gloss = wet * open_ * (1.0 - 0.95 * fur.a); SPECULAR = gloss;
 	AO = own_shade(mix(along < 0.0 ? wall_min : 0.35, 1.0, open_)); AO_LIGHT_AFFECT = 0.0;
 	float z = max(water_y - wpos.y, 0.0);
 	vec3 nw = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz); float up = 0.5 + 0.5 * nw.y;
@@ -150,7 +156,7 @@ void fragment() {
 	else { EMISSION = ALBEDO * AO * w_fill(z, up); AO = 0.0; }
 	EMISSION += bounce;
 	float thin = along < 0.0 ? 0.15 : mix(0.45, 1.0, smoothstep(0.3, 1.0, along));
-	EMISSION += c * c * through_k * 0.8 * w_fill(z, 0.5) * open_ * thin;      // the water's light comes through from behind as well
+	EMISSION += c * c * through_k * 0.8 * w_fill(z, 0.5) * place_share(wpos, -nw) * open_ * thin;      // the water's light comes through from behind as well
 	BACKLIGHT = c * mix(vec3(1.0, 0.72, 0.62), vec3(1.0), 0.5) * through_k * thin;
 }
 
@@ -161,9 +167,9 @@ void light() {
 	float caus = caustic_sun_seen(SUN_SCREEN(wpos), wpos, water_y - wpos.y, water_sun_w, px, TIME, caustic_strength);
 	if (!LIGHT_IS_DIRECTIONAL) { corr = w_lamp_k(wpos); caus = 1.0; }
 	float nl = dot(NORMAL, LIGHT);
-	vec3 lit_ = ATTENUATION * LIGHT_COLOR / PI * corr * caus / v_fr * mix(open_, 1.0, along < 0.0 ? 0.7 * wall_min : 0.25);
-	DIFFUSE_LIGHT += lit_ * clamp((nl + 0.35) / 1.35, 0.0, 1.0);                                        // soft flesh: the light creeps round
-	DIFFUSE_LIGHT += lit_ * clamp((0.35 - nl) / 1.35, 0.0, 1.0) * BACKLIGHT / max(ALBEDO, vec3(1e-3)) * 0.75;
+	vec3 lit_ = ATTENUATION * LIGHT_COLOR / PI * corr * caus * mix(open_, 1.0, along < 0.0 ? 0.7 * wall_min : 0.25);
+	DIFFUSE_LIGHT += lit_ / v_fr * clamp((nl + 0.35) / 1.35, 0.0, 1.0);                                        // soft flesh: the light creeps round
+	DIFFUSE_LIGHT += lit_ * clamp((0.35 - nl) / 1.35, 0.0, 1.0) * BACKLIGHT / max(ALBEDO, vec3(1e-6)) * 0.75;      // ALBEDO carries the fill as well, so no v_fr here
 	vec3 H = normalize(LIGHT + VIEW); float a = 0.16, d = max(dot(NORMAL, H), 0.0), q = d * d * (a * a - 1.0) + 1.0;
-	SPECULAR_LIGHT += lit_ * SPECULAR_AMOUNT * 0.04 * a * a / (q * q) * max(nl, 0.0);
+	SPECULAR_LIGHT += lit_ * gloss * 0.04 * a * a / (q * q) * max(nl, 0.0);      // never SPECULAR_AMOUNT (a lamp's own setting, 1 for the sun, not this skin's gloss) nor v_fr (the engine multiplies only diffuse light by ALBEDO)
 }

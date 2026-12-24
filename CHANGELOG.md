@@ -4,6 +4,58 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## The First Cave has its own light (24 Dec, water and light thread)
+- What you see: its walls have a light side and a dark side, the water between the beams is clear and dark instead of grey, no black holes in the rock, and corals, fish and specks no longer glow in the dark.
+- Root: the game had one light grid, the lagoon's live one. It knows columns of reef, not roofs and halls. A place now has its light worked out once with rays through its own rock (`engine/godot/tools/blockout/place_light.py`); a level names the result as `light_grid` and every material reads it (`adapters/godot/place_light.gd`, `AO_PLACE_LIGHT=0` = off).
+- `deep` (cave setting) = how far the eye opens in the dark. The hand-laid roof beams are a third as bright, a stand-in until the god ray thread's own.
+- The light must be worked out again whenever the cave's rock changes. Test: `engine/godot/tests/test_place_light.gd`, planted faults `pigment`, `glow`.
+
+## The lagoon's meadows stand from the start (24 Dec, water and light thread)
+- What you see: the wide seagrass meadows of the lagoon came up only after about ten seconds of play, so a first look over the water showed bare sand where they grow.
+- Root: each square of a meadow is laid out by a small background job, and those jobs waited in the same line as the engine's shader building. `engine/godot/adapters/godot/meadow_beds.gd` now sends the first round ahead of it; the later fitting round stays behind.
+- Test: B9 in `engine/godot/tests/test_meadow_beds.gd`, planted fault `behind` (0 of 64 squares after 6 s; now all 64 after 0.2 s).
+
+## Life everywhere, in groups (24 Dec, animals' stories thread)
+- What you see: in the Coral Garden's grey test level, groups of damselfish, snappers and trevally are always somewhere in the distance. Swim at one and it leaves along its round. By night the day's fish are in the reef.
+- `engine/godot/adapters/godot/far_life.gd` (record key `far_life`), `engine/godot/sandboxes/grey_far` (PASS.md), `run_grey_far.command`. `engine/godot/fish/far_fish.gdshader` moves the fish on the graphics chip; their bodies of about 31 triangles are made from the game's own fish. No shadow, not in the water's mirror.
+- Measured on the cloud machine: under 0.05 ms of script a frame, at most 1,784 fish and 55,304 triangles in view on the lane; 534 instructions a pixel on the M1 (a plain grey thing in Godot's own light: 5,458; weighed by the 60 fps thread). Switch `far_life` in `shadow_levers.gd`. Not measured on the Mac. Only in this grey level so far.
+- Test: `engine/godot/tests/run_grey_far.sh`.
+
+## The calm garden's sand (24 Dec, floor thread)
+- For the approved garden picture: a lane that tips over its ledge into the blue, with long, low, uneven waves across it, in a warm cream. The lagoon's sand is unchanged.
+- `tools/floor/garden_sand.py --ledge` builds it and writes what it asks of the sand shader beside the mesh; `LayeredFloor.ground_of` takes `own_ripples` (the drawn ripples stay off on a ground that has built ones) and `sand_paint`.
+- Key frame stage: the endless sand sheet lies under the lowest point of the picture's ground.
+
+## Soft corals show their own colour in the sun (24 Dec, key frame lead)
+- What you see: anemones and leather corals no longer wear a white shine, and a dyed cap is dyed all over. In the calm garden the pink dishes had come out pale green.
+- Roots, both in `engine/godot/look/soft_life.gdshader`: the sun's glint took `SPECULAR_AMOUNT` (a lamp's own setting, 1 for the sun) for the skin's gloss and was divided by the water's fill, which only diffuse light carries: about ten times too bright. And `dye` left out the polyps, which cover almost all of a cap.
+- `engine/godot/world_dress/calm_garden_keyframe.json`: the calm garden's light and place (9 m deep) for the key frame stage, `LIGHT=calm_garden_keyframe`. With the old garden's 6 m its sand turned green.
+- Test: `engine/godot/tests/test_soft_dye.gd` (rendered, in the nightly run), planted faults `polyps` and `glint`.
+
+## Fish have soft brows and eyelids (24 Dec, faces thread)
+- Gary's pick, "small and soft", as in Finding Nemo (real fish have neither). From a body length away a fish's face said nothing: the blind judge gave 3 to 5 of 10 three times over, fins and body carried every mood.
+- The skin round the eye slides over its clear dome (`creature_school.gdshader` `lid_pose`): the brow comes down at the nose for a warning, hangs outward when the weaker one gives in, lifts in a fright, half shuts the eye at rest; the lid throws a soft shade on the eye. No new model: the skin's own rows do it, on every species whose eye has a dome (the flashlight fish, the glassy sweeper and the wrasse have none yet).
+- A calm fish blinks about nine times a minute; a frightened one stares.
+- Moods carry two more numbers, LID and BROW (`acting.gd`); a reason can set them for itself (`face`). They reach the shader in the lamp row's free fourth number.
+- Checks: engine S47, and `tools/fish_lids.gd`, which looks at the drawn lids and counts how much eye still shows as they come down (both eyes, three species, about a minute).
+
+## One coral, any colour (24 Dec, reef thread)
+- For the garden's big fields of one colour (Gary's yes of 23 Dec to `garden_big_shapes.jpg`): a finished coral can be had in another colour without growing it again. Its light and dark stay as painted.
+- Files: `tools/reef/kit/dye.py` repaints a kit piece and its far levels. Soft animals: `SoftLife.add(kind, at, tone, colour)`, shader setting `dye`; so far the leather toadstool (dish). The key frame stage reads `"dye"` from a swap list.
+- Pieces: domes and plates in pink, green, violet, gold, fat tubes in pink (`big_shapes_v122.json`). Nothing in the game wears a new colour yet.
+- Tests: two in `test_soft_life.gd` (the colour is made linear once, not twice; no colour = own paint).
+
+## A fin's foot comes out of the skin once (24 Dec, fish thread)
+- Over a fifth to a quarter of every fin's foot the flesh and the drawn body lay in one another, a tenth of a millimetre apart, and showed in patches: a light line along the back fin, a crumpled bright bit at the front of the trevally's side fin.
+- Maker (`fin_foot.tuck`): what stands less than a hair over the drawn skin goes under it, so the foot comes out of the skin at an angle, along one line, and faces as the skin does there. Every foot, every species. Now about a hundredth of a foot lies in the skin.
+- Maker (`fin_foot.sheathe`): the rays of the back and belly fins thin toward their root inside the flesh, like the bone in its sheath. At full thickness each one poked out as a dark speck on the line where the foot leaves the back.
+- Game (`creature_school.gdshader` `flesh_body`, `creature_school_mesh.flesh_like`): the skin on a fin's foot takes the light as the body's skin does, whatever the fins are. A trevally's fins are pigment and its side is silver, and the foot was lit as the fins: the sand's bounce came up warm on it, and it stood mauve beside a blue flank painted the very same.
+- Tests: `tests/test_tail_foot.py`, planted with the old foot and the old rays; `test_school.gd` S46, planted with the fins' own light and with a light value nobody has named.
+- In the game: snapper r12_dec24, trevally r13_dec24, clownfish r10_dec24.
+
+## The Mac speed session runs on battery too (24 Dec, 60 fps thread)
+- `run_mac_session.command` no longer waits for the charger (Gary's ask); it says how full the battery is. Low Power Mode must still be off, because it slows the graphics. machine.txt keeps saying which it was.
+
 ## Two reef tests no longer hang the nightly (24 Dec, 60 fps thread)
 - `test_reef_fine_pick.gd` and `test_reef_mirror_copy.gd` asked for the coral library of 23 Dec morning, which is no longer kept: every cell failed on every frame and the test never ended. Both now take the reef the game itself uses (`TestLevel.DEFAULT_REEF_DIR`, `DEFAULT_REEF_LIB`), so they follow the next library by themselves; without one they say FAIL and stop.
 
@@ -16,7 +68,7 @@ day the milestone was reached.
 - A long low back fin no longer sinks into the back (`fins.fringe`): the trevally's was traced a hair under its own back for a tenth of the fish.
 - Up close the stalk wears its own coat (`maps.OWN_COAT`). The tail's colour used to run forward into it to hide the old join; with a foot of real skin there, it stood as a blue corner on the trevally.
 - Tests: `tests/test_tail_foot.py` (8, each with its fault planted), two more in `test_root_skin.py`.
-- In the game: snapper r11_dec24, trevally r12_dec24, clownfish r9_dec24. Other species get it when they are packed again.
+- In the game from snapper r11_dec24, trevally r12_dec24, clownfish r9_dec24. Other species get it when they are packed again.
 
 ## Light through the fins (24 Dec, fish thread)
 - Found by the garden's judges: the snapper's fins read as solid orange card. The skin between the rays was painted as deep as the rays and stored 91 % solid, and the light behind came through the thick root as strongly as through the skin, so the root of a belly fin burnt out white.
@@ -33,6 +85,7 @@ day the milestone was reached.
 - An eye turns about 18 degrees instead of 11 (`EYE_GAZE` 0.15) and its iris narrows on that side, as a ball in a socket; the warp never folds. A mood takes the eyes along within a third of a second, and a fish at rest no longer stares at what is near.
 - Breath: throat 0.35 and gill covers 0.7 of their reach (were 0.25 and 0.55); slow breaths are deep, quick ones shallow. A hanging fish rocks more.
 - A warned-off rival sees a steadier body: the jerks go one way instead of whipping the tail from side to side.
+
 ## A reflection no longer wears the shade of what stands before the eye (23 Dec, "Perfect the lagoon water and light")
 - Found in the code by the thread "Make the moving picture clean". The contact shade (CORTAO) is worked out from the eye's picture, but every lit material asked for it at its own place on the screen, also when the water's mirror
   or the floor map drew it. There it got the shade of whatever stood at that place in the eye's view: dark patches in the reflection that slide as she turns, and sand that throws back too little light where a rock stood in view.

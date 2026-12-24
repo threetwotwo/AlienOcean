@@ -14,7 +14,7 @@ const CLOSE := "soft_close.glb"      # the same arms, rounder, for an eye that c
 const KINDS := {
 	"anemone_magnifica": {"close": 2.2, "lod": [3.2, 9.0], "share": [0.42, 0.13], "size": [1.44, 1.64], "tau": 0.55, "reach": 0.26, "core": [0.14, 0.30], "far": 60.0, "wall": 0.12},
 	"anemone_long": {"close": 1.0, "lod": [3.0, 8.0], "share": [0.35, 0.22], "size": [1.34, 1.22], "tau": 0.9, "reach": 0.22, "core": [0.10, 0.21], "far": 45.0, "wall": 0.12},
-	"leather_toadstool": {"lod": [3.6, 8.0], "share": [0.185, 0.0], "size": [1.81, 1.0], "wet": 0.03, "tau": 0.35, "reach": 0.20, "core": [0.085, 0.22], "far": 60.0},
+	"leather_toadstool": {"paint": 0.492, "lod": [3.6, 8.0], "share": [0.185, 0.0], "size": [1.81, 1.0], "wet": 0.03, "tau": 0.35, "reach": 0.20, "core": [0.085, 0.22], "far": 60.0},
 	"pulse_xenia": {"lod": [2.5, 7.0], "share": [0.6, 0.25], "size": [1.17, 1.30], "tau": 0.5, "reach": 0.14, "core": [0.0, 0.0], "far": 35.0, "pulse": 2.4},
 	"sun_coral": {"lod": [2.5, 7.0], "share": [0.6, 0.25], "size": [1.17, 1.30], "tau": 0.3, "reach": 0.15, "core": [0.065, 0.13], "far": 40.0},      # needs no sun: for caves and under ledges
 }
@@ -50,8 +50,13 @@ static func _load(kind: String) -> void:
 		WaterSway.join(m, K.tau); ms.append(m)
 	_mats[kind] = ms; _meshes[kind] = gs
 
-## Puts one animal down. at: its foot, y = the way it stands; its scale = its size (0.4 to 1.8). Returns its number.
-func add(kind: String, at: Transform3D, tone := 0.0) -> int:
+## What the shader's `dye` takes for this colour on this kind (alpha 0 = its own paint). "paint" in KINDS = the mean lightness of its file (tools/reef/kit/dye.py --mean); a kind without it cannot be dyed.
+static func dye_of(kind: String, colour: Color) -> Vector4:      # not a Color: the engine would make an instance colour linear once more
+	if colour.a <= 0.0 or not KINDS[kind].has("paint"): return Vector4.ZERO
+	var c := colour.srgb_to_linear(); return Vector4(c.r, c.g, c.b, KINDS[kind].paint)
+
+## Puts one animal down. at: its foot, y = the way it stands; its scale = its size (0.4 to 1.8); colour: a field's colour for a kind that can wear one. Returns its number.
+func add(kind: String, at: Transform3D, tone := 0.0, colour := Color(0, 0, 0, 0)) -> int:
 	_load(kind)
 	var K: Dictionary = KINDS[kind]; var k := at.basis.get_scale().y; var parts := []
 	var near: float = K.close if _meshes[kind].size() > FILES.size() else 0.0
@@ -60,7 +65,7 @@ func add(kind: String, at: Transform3D, tone := 0.0) -> int:
 		if i == 0 and near > 0.0: mi.visibility_range_begin = near * k
 		elif i in [1, 2]: mi.visibility_range_begin = K.lod[i - 1] * k      # as big in view at every hand-over, whatever its size: the shader's fade uses the same metres
 		mi.visibility_range_end = (near if i == 3 else K.lod[i] if i < 2 else float(K.far)) * k
-		mi.set_instance_shader_parameter("tone", clampf(tone, -1.0, 1.0)); mi.set_instance_shader_parameter("shut", 0.0)
+		mi.set_instance_shader_parameter("tone", clampf(tone, -1.0, 1.0)); mi.set_instance_shader_parameter("shut", 0.0); mi.set_instance_shader_parameter("dye", dye_of(kind, colour))
 		if i == 2: mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(mi); parts.append(mi)
 	if K.core[0] > 0.0:

@@ -140,8 +140,12 @@ void fragment() {
 	NORMAL_MAP_DEPTH = normal_k;
 	vec2 orm = texture(bake_orm, UV).rg;
 	ROUGHNESS = roughness_base * orm.g / 0.85;
+<<<<<<< HEAD
 	if (wide_k > 0.5) SPECULAR = 0.05;   // stone against water mirrors a tenth of what stone in air does (index 1.5 to 1.33: 0.4 %, not 4 %); at Godot's 4 % the bright water lay on shaded stone as a navy film (24 Dec)
 	float aob = orm.r * mix(1.0, (0.35 + 0.65 * COLOR.a) * wide_ao, wide_k);      // a wall's paint carries in its alpha how much of the sky reaches it (tools/blockout/ledge_rock.py sky_seen)
+=======
+	float aob = orm.r * mix(1.0, (reef_light_k.w < 0.0 ? 0.35 + 0.65 * COLOR.a : 1.0) * wide_ao, wide_k);      // a wall's paint carries in its alpha how much of the sky reaches it (tools/blockout/ledge_rock.py sky_seen); a place with its own light grid knows that already
+>>>>>>> origin/main
 	float z = max(water_y - wpos.y, 0.0);
 	float up = 0.5 + 0.5 * wn.y;
 	vec3 nemo_b = ALBEDO * w_nemo_bounce(z, 2.0 * up - 1.0);   // style A shared sand bounce (0 otherwise)

@@ -8,7 +8,9 @@ shader_type spatial;
 render_mode unshaded, blend_add, depth_draw_never, depth_test_disabled, cull_disabled, fog_disabled, shadows_disabled;
 
 #include "res://look/water_physics.gdshaderinc"
+#include "res://look/still_lens.gdshaderinc"      // before the water overhead no smoothing over time evens out TAA's little moves
 #include "res://look/caustics.gdshaderinc"
+#include "res://look/place_glow.gdshaderinc"
 #include "res://look/sun_speck.gdshaderinc"
 #include "res://look/marine_snow_mote.gdshaderinc"
 
@@ -50,11 +52,11 @@ void vertex() {
 				v_h2 = m.h2; v_at = vec4(rel, R); v_what = vec3(m.s, m.typ, sb2);
 				vec3 lvl = normalize(vec3(dir.x, 0.0, dir.z) + vec3(1e-4, 0.0, 0.0)), watercol = w_glow(lvl, water_y - cam.y, 50.0);
 				float caus = caustic_net(wp, zd, water_sun_w, px, t) * sun_speck(wp, zd, water_sun_w);
-				v_light = watercol * 2.1 * snow_k * 2.0 * m.life * clamp((occL - h4.w) / 0.006, 0.0, 1.0) * caus * exp(-water_a * (zd + d) - w_c_eye() * d) * mote_tint(m.typ, m.h2.w) * water_exposure;
+				v_light = place_speck(wp) * watercol * 2.1 * snow_k * 2.0 * m.life * clamp((occL - h4.w) / 0.006, 0.0, 1.0) * caus * exp(-water_a * (zd + d) - w_c_eye() * d) * mote_tint(m.typ, m.h2.w) * water_exposure;
 				if (d > 1.25 * R) {      // a square across the way to it that holds the whole ball, moved out along the same rays so that the lens's near plane never cuts it
 					vec3 rt = normalize(cross(dir, abs(dir.y) < 0.9 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0))), up = cross(rt, dir);
 					vec3 c = rel + (rt * VERTEX.x + up * VERTEX.y) * 2.02 * R * d / sqrt(d * d - R * R);
-					POSITION = PROJECTION_MATRIX * VIEW_MATRIX * vec4(cam + c * (5.0 / d), 1.0);
+					POSITION = still_lens(PROJECTION_MATRIX, (VIEW_MATRIX * vec4(cam + c * (5.0 / d), 1.0)).xyz);
 				} else POSITION = vec4(VERTEX.xy * 2.0, 1.0, 1.0);     // the lens is all but in it
 			}
 		}

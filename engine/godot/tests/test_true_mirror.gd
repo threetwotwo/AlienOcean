@@ -80,7 +80,7 @@ func _process(_d: float) -> bool:
 			if n % 12 == 5: var g := _see(0.5 * want.x); note.append("%d px" % g[1]); _end("R2", "gone with the ball", g[1] < 6)
 		2:
 			var a: Array = AT[1]; var want := _put([a[0], a[1], a[2], 0.0]); var at := n % 24; ball.visible = at >= 12; wr.env.tonemap_exposure = 0.15
-			if at == 0: _k += 1; var r: float = [0.0, SLOPE][mini(_k, 1)]; SeaMirrorEffect.soft = r > 0.0; RenderingServer.global_shader_parameter_set("water_ripple", r if not "--fault" in OS.get_cmdline_user_args() else 0.0)
+			if at == 0: _k += 1; var r: float = [-1.0, SLOPE][mini(_k, 1)]; SeaMirrorEffect.soft = r >= 0.0; RenderingServer.global_shader_parameter_set("water_ripple", r if not "--fault" in OS.get_cmdline_user_args() else 0.0)
 			elif at == 11 and _k >= 0: bare = root.get_texture().get_image()
 			elif at == 23 and _k >= 0:
 				var g := _spread(0.3 * want.x)
@@ -90,6 +90,6 @@ func _process(_d: float) -> bool:
 					note = ["light %.2f of the sharp image's" % (g[0] / maxf(_sharp[0], 1e-6)), "brightest %.2f, was %.2f" % [g[3], _sharp[3]]]
 					_end("R3", "the finest ripples spread it by %.1f degrees up and down (should be %.1f), %.1f to the sides (%.1f)" % [got.x, up, got.y, side],
 						absf(got.x / up - 1.0) < 0.35 and absf(got.y / side - 1.0) < 0.5 and absf(g[0] / maxf(_sharp[0], 1e-6) - 1.0) < 0.25)
-					SeaMirrorEffect.soft = false; RenderingServer.global_shader_parameter_set("water_ripple", 0.0);
+					SeaMirrorEffect.soft = true; RenderingServer.global_shader_parameter_set("water_ripple", 0.0);
 		3: print("true mirror: ", "PASS" if bad == 0 else "FAIL (%d)" % bad); quit(1 if bad else 0); return true
 	return false

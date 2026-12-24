@@ -498,6 +498,41 @@ func _run() -> void:
 					var q: Array = flesh43.call(ms[li].surface_get_arrays(k)[Mesh.ARRAY_COLOR]); ok43 = ok43 and lit43.call(m, li == 3) and (li == 0 or good43.call(q)); seen43["%s %d" % [sp, li]] = q
 		var web43 := PackedColorArray(); web43.resize(100); web43.fill(Color(0.9, 1, 1, 1)); var old43 := ShaderMaterial.new(); old43.shader = M43.SHADER
 		_add("S43", "a fin's foot of muscle is lit as skin, its rays as a thin sheet, near and in the school; planted: web all over, and a fin with the old light, are caught", ok43 and not good43.call(flesh43.call(web43)) and not lit43.call(old43, false), seen43)
+	# S46 (24 Dec): the skin on a fin's foot takes the light as the body's skin does, whatever the fins are. Every light value the near body and its fins disagree on is either one
+	# the foot takes from the body (flesh_body, flesh_spec), or one that acts on web, on small fish or on the map alone. A trevally's silver side went on as a mauve foot: its
+	# fins are pigment, and the sand's bounce came up warm on the foot and veiled on the flank.
+	# Planted: a foot that keeps the fins' values, and a light value nobody has thought of
+	if _want("S46"):
+		var M46 := preload("res://fish/creature_school_mesh.gd"); var ok46 := true; var seen46 := {}; var pair46 := []
+		var from_body := ["cl_veil_bounce", "cs_back_dark", "far_only", "cl_env_tir", "cl_spec_own"]
+		var apart := ["roughness", "cl_spec_rough_min", "specular_amt", "membrane", "backlight_rgb", "cl_backlight", "alpha_mode", "alpha_cut", "tex_bias", "mark_bias", "px_small_bias", "px_small_see", "belly_fin", "who_uv", "who_laid", "flesh_body", "flesh_spec"]      # (both roughnesses end at FLESH_ROUGH on a foot)
+		var unset := {}; var rx := RegEx.create_from_string("(?m)^uniform (?:float|int|vec\\d) (\\w+)[^=;\\n]*= ([^;]+);")      # (read from the source: headless Godot keeps no defaults)
+		for path in ["res://fish/creature_school.gdshader", "res://look/creature_light.gdshaderinc"]:
+			for r in rx.search_all(FileAccess.get_file_as_string(path)): unset[r.get_string(1)] = str_to_var(r.get_string(2).replace("vec", "Vector"))
+		var says := func(m: ShaderMaterial, k: String): var v = m.get_shader_parameter(k); return unset.get(k) if v == null else v
+		var open46 := func(b: ShaderMaterial, f: ShaderMaterial) -> Array:      # the light values that part body and foot
+			var out46 := []
+			for p in b.shader.get_shader_uniform_list():
+				var k := String(p.name); var x = says.call(b, k); var y = says.call(f, k)
+				if x is Texture2D or y is Texture2D or typeof(x) == TYPE_NIL or str(x) == str(y) or k in apart or k in from_body: continue
+				if ["fin_", "fan_", "fold_", "cheek_", "head_", "lid_"].any(func(q): return k.begins_with(q)): continue
+				out46.append(k)
+			var fb = f.get_shader_parameter("flesh_body")
+			for i in 4: if fb == null or not is_equal_approx(fb[i], float(says.call(b, from_body[i]))): out46.append(from_body[i])
+			if not is_equal_approx(float(says.call(f, "flesh_spec")), float(says.call(b, "cl_spec_own"))): out46.append("cl_spec_own")
+			return out46
+		for sp in ["lutjanus_kasmira_nemo", "caranx_melampygus_nemo", "amphiprion_ocellaris_nemo"]:
+			var ms: Array = M46.load_species(sp).get("meshes", []); if ms.size() < 4: ok46 = false; continue
+			var b: ShaderMaterial = null; var f: ShaderMaterial = null
+			for k in ms[3].get_surface_count():
+				var m: ShaderMaterial = ms[3].surface_get_material(k)
+				if m.get_shader_parameter("fan_on") != null: f = m
+				elif m.get_shader_parameter("who_coat") != null: b = m
+			if b == null or f == null: ok46 = false; continue
+			seen46[sp] = open46.call(b, f); ok46 = ok46 and seen46[sp].is_empty(); pair46 = [b, f] if sp.begins_with("caranx") else pair46
+		var kept46: ShaderMaterial = pair46[1].duplicate() if pair46.size() == 2 else ShaderMaterial.new(); kept46.set_shader_parameter("flesh_body", Vector4(says.call(kept46, "cl_veil_bounce"), 0.0, 1.0, 0.0))
+		var new46: ShaderMaterial = pair46[1].duplicate() if pair46.size() == 2 else ShaderMaterial.new(); new46.set_shader_parameter("silver_diffuse", 0.6)
+		_add("S46", "the skin on a fin's foot takes the light as the body's does; planted: a foot with the fins' own light, and a light value nobody named, are caught", ok46 and pair46.size() == 2 and "cl_veil_bounce" in open46.call(pair46[0], kept46) and open46.call(pair46[0], new46) == ["silver_diffuse"], seen46)
 	# S45 (24 Dec): a fin is thin skin between solid rays. The map of a near fish's fins says where it is thin (alpha), and the sun behind comes through the skin at least three times
 	# as strongly as through a ray, a root or a black edge. Planted: the card it was (91 % solid all over, the root as bright as the skin), and an export that does not say.
 	if _want("S45"):
@@ -647,6 +682,38 @@ func _run() -> void:
 		_add("S44", "a face has a reason: each brings its own mood and lets go of it within 20 s, a second is refused while the first is felt, a fright is not; the back fin stands in a threat, lies flat at rest and in a fright's first moment, and is up again on guard; the eyes sink within a second at rest; a fright coils the body away and kicks it back; no step of face or body over 0.35 a frame (a cough is that quick); a calm school feels nothing by itself, a far fish is left alone; <= 12 fish feel at once",
 			felt.values().all(func(m): return m != "") and felt.rival == "threat" and felt.fright == "wary" and felt.rest == "sleepy" and back and refused and worst < 0.35 and stand.rival120.r < -0.1 and stand.rest120.r > 0.9 and stand.fright30.r > 0.8 and stand.fright120.r < 0.3 and lids < -0.3 and coil.x < -1.5 and coil.y > 1.0 and alone and far_off and scared and let_go and h6.mood.feeling().size() == AC.MOST and jump > 0.35,
 			{"worst_step": worst, "peaks_yaw_pitch_roll_jaw_cover": ends, "ms_12_fish": ms, "eyes_at_rest": lids, "spines": [stand.rival120.r, stand.rest120.r, stand.fright30.r, stand.fright120.r], "refused": refused, "back": back, "alone": alone, "far": far_off, "let_go": let_go})
+	# S47 (24 Dec, Gary "Yes, small and soft"): lids and brows (head_motion.gd lids). A calm fish blinks 6 .. 17 times a minute, each blink under 0.4 s and whole; a frightened one does not and
+	# lifts its brows; a warning tilts the brow down at the nose, giving in tilts it the other way, rest half shuts the eye; no lid jumps outside a blink; both numbers come back whole from the one
+	# that carries them; every species with a domed eye has its lids set up, on its rim. (That no eye shows through a lid: tools/fish_lids.gd.) Planted: a tilt lost in the packing, a brow with no mood.
+	if _want("S47"):
+		var HM4 := load("res://fish/head_motion.gd"); var ck4 := {"tempo": 0.2, "jaw": [[0.0, 1.0, 2.0, 3.0, 0.4]]}; var ex4 := {"body_length_m": 0.25, "head_motion": {"drives": ["jaw", "throat", "cover", "skull"], "clips": {"feed": ck4, "yawn": ck4, "startle": ck4, "threat": ck4}, "reach_deg": {"skull": 10.0}}}
+		var h46 = HM4.new(ex4, 20, 5); h46.hold_acts(); var blinks := 0; var longest := 0.0; var shut46 := []; var whole := true; shut46.resize(20); shut46.fill(0.0); var top46 := []; top46.resize(20); top46.fill(0.0)
+		for f in 60 * 60:
+			h46.advance(1.0 / 60.0)
+			for i in 20:
+				var l: float = h46.lids(i).x
+				if l > 0.15: shut46[i] += 1.0 / 60.0; top46[i] = maxf(top46[i], l)
+				elif shut46[i] > 0.0: blinks += 1; longest = maxf(longest, shut46[i]); whole = whole and top46[i] > 0.95; shut46[i] = 0.0; top46[i] = 0.0
+		var faces := {}; var step46 := 0.0
+		for why in ["rival", "yield", "rest", "fright", ""]:
+			var h = HM4.new(ex4, 1); h.hold_acts(); h._wink[0] = 1e9; if why != "": h.show(0, why, 1.0, Vector3(0.5, 0, 1))
+			var was46: Vector2 = h.lids(0)
+			for f in 90: h.advance(1.0 / 60.0); var l2: Vector2 = h.lids(0); step46 = maxf(step46, (l2 - was46).length()); was46 = l2
+			faces[why] = was46
+		var hf = HM4.new(ex4, 20, 5); hf.hold_acts(); var stare := true; var al := PackedFloat64Array(); al.resize(20); al.fill(1.0)
+		for f in 60 * 20: hf.advance(1.0 / 60.0, al); if f > 30: for i in 20: stare = stare and hf.lids(i).x < 0.15
+		var unpack := func(a: float) -> Vector2: return Vector2(floorf(a) / 1000.0 - 1.0, (a - floorf(a) - 0.5) / 0.49)
+		var off46 := 0.0; for l in [-0.6, -0.2, 0.0, 0.1, 0.55, 1.0]: for b in [-1.0, -0.3, 0.0, 0.7, 1.0]: off46 = maxf(off46, (unpack.call(HM4.lids_packed(Vector2(l, b))) - Vector2(l, b)).length())
+		var lost: float = (unpack.call(floorf(HM4.lids_packed(Vector2(0.1, 1.0)))) - Vector2(0.1, 1.0)).length()
+		var set46 := {}
+		for id in ["amphiprion_ocellaris_nemo", "lutjanus_kasmira_nemo", "caranx_melampygus_nemo"]:
+			var sp: Dictionary = load("res://fish/creature_school_mesh.gd").load_species(id); var mesh46: ArrayMesh = sp.meshes[-1]; var e46 = null; var r46 := INF
+			for k in mesh46.get_surface_count(): var q46 = mesh46.surface_get_material(k).get_shader_parameter("lid_eye"); e46 = q46 if q46 != null else e46
+			if e46 != null: for v in mesh46.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]: r46 = minf(r46, absf(v.distance_to(Vector3(e46.x, e46.y, e46.z)) - e46.w)) if v.z > 0.0 else r46
+			set46[id] = r46 / e46.w if e46 != null and e46.w > 0.0 else INF
+		_add("S47", "lids and brows: a calm fish blinks 6 .. 17 times a minute, whole and under 0.4 s; a frightened one stares; a warning tilts the brow down at the nose, giving in the other way, rest half shuts the eye, fright lifts the brow; no jumps; both numbers survive the packing; every domed eye has its lids; planted lost tilt and moodless brow caught",
+			blinks > 6 * 20 and blinks < 17 * 20 and longest < 0.4 and whole and stare and faces.rival.y > 0.8 and faces.rival.x > 0.2 and faces["yield"].y < -0.8 and faces.rest.x > 0.45 and faces.fright.x < -0.15 and absf(faces[""].y) < 0.01 and step46 < 0.12 and off46 < 0.004 and lost > 0.5 and set46.values().all(func(x): return x < 0.03),
+			{"blinks_a_minute": blinks / 20.0, "longest_s": longest, "whole": whole, "stare": stare, "faces": faces, "worst_step": step46, "packing_off": off46, "eyes": set46})
 	# S32 (22 Dec): Godot 4 hands shaders a projection whose y scale is NEGATIVE (the picture is stored upside down). A size on screen read from it
 	# without abs() is negative: from 14 to 22 Dec the fish shader took every fish, at 25 cm too, for a speck (blurred coat, flat mirror, white side
 	# fins, brown back). No shader may read it bare. Planted: a bare read is caught, a guarded one and a comment are not.

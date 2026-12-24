@@ -20,6 +20,7 @@
 ##   eye_veil, eye_effects, shade_map, sea_steps  (default on; the same question, one share at a time) the full-screen quads and specks before the eye; what the compositor does
 ##                     to the picture (AO, god rays, waterline, curve); the movers' shade map; the waves' own computing (off = the sea stands still)
 ##   fish_far          fish shorter than 45 and 24 pixels on screen drawn as simple ones of about 250 and 109 triangles (off = never fewer than 694)
+##   far_life          (default on) the groups of small fish that are always somewhere in the distance (adapters/godot/far_life.gd); off = they are neither moved nor drawn
 ##   sun_once          the light net, the bright places and the movers' shade worked out once a pixel before anything is lit (off = in every material, for every triangle)
 ##   ao_own_normal     the ambient occlusion's normals from the depth alone, so Godot's depth pre-pass draws depth and nothing else (off = every material's fragment() runs there too)
 ##   water_small       (default off; a question for the bench) the water's veil and the sea from below in smaller programs: without what play never uses (the film lens,
@@ -48,10 +49,11 @@
 ##                  own default material, so compare against plain_ground for the geometry cost)
 extends RefCounted
 
-const NAMES := ["water_small", "tex_packed", "aniso_off", "sand_bake", "ground_split", "sand_coarse", "reef_shadow_copy", "rock_shadow_copy", "shadow_copy_light", "game_steps", "mirror", "mirror_light", "mirror_sand", "fish_once", "eye_reef_coarse", "eye_fish_coarse", "motes", "motes_quads", "snow_far", "world_seen", "eye_veil", "eye_effects", "shade_map", "sea_steps", "fish_far", "sun_once", "ao_own_normal", "overdraw", "light_only", "sea_cull", "lod_by_render", "reef_fine_pick", "sand_levels", "grass_tiers", "nocast_reef", "nocast_floor", "nocast_dress", "proxy_cast", "sun_2split", "sun_40m", "sdfgi_3casc", "terrain_floor"]
+const NAMES := ["water_small", "tex_packed", "aniso_off", "sand_bake", "ground_split", "sand_coarse", "reef_shadow_copy", "rock_shadow_copy", "shadow_copy_light", "game_steps", "mirror", "mirror_light", "mirror_sand", "fish_once", "eye_reef_coarse", "eye_fish_coarse", "motes", "motes_quads", "snow_far", "world_seen", "eye_veil", "eye_effects", "shade_map", "sea_steps", "fish_far", "far_life", "sun_once", "ao_own_normal", "overdraw", "light_only", "sea_cull", "lod_by_render", "reef_fine_pick", "sand_levels", "grass_tiers", "nocast_reef", "nocast_floor", "nocast_dress", "proxy_cast", "sun_2split", "sun_40m", "sdfgi_3casc", "terrain_floor"]
 const SEA := {"sea_flat": 1, "sea_no_slope": 4, "sea_no_above": 8, "sea_no_foam": 16, "sea_no_shafts": 2048, "sea_own_shafts": 16384, "sea_no_image": 4096, "sea_one_facet": 8192}
 static var _on := {}
 static var _terrain: Node3D = null
+const FarLifeS := preload("res://adapters/godot/far_life.gd")
 const TerrainFloorS := preload("res://adapters/godot/terrain_floor.gd")
 
 ## The switches this build can flip: terrain_floor only when the Terrain3D addon is installed (it is not in the repo), so a
@@ -65,6 +67,7 @@ static func is_on(n: String) -> bool:
 	if n == "mirror_sand": return SeaMirror.SAND_FP > 0.0
 	if n == "motes_quads": return Motes.QUADS
 	if n == "fish_far": return FishSchool.FAR_PX.x > 0.0
+	if n == "far_life": return FarLifeS.ON
 	if n == "ground_split": return _on.get(n, GroundSplit.ON)
 	if n == "sun_once": return SunScreenEffect.ON
 	if n == "ao_own_normal": return _on.get(n, CortaoEffect.OWN_NORMAL)
@@ -160,6 +163,7 @@ static func set_lever(lvl, n: String, on: bool) -> void:
 		"sea_steps":
 			for f: FftSea in lvl.find_children("*", "FftSea", true, false): f.set_process(on)
 		"fish_far": FishSchool.FAR_PX = Vector2(45.0, 24.0) if on else Vector2.ZERO
+		"far_life": FarLifeS.ON = on
 		"sun_once": SunScreenEffect.ON = on
 		"ao_own_normal": wr.cortao_fx.own_normal = on
 		"overdraw": lvl.get_viewport().debug_draw = Viewport.DEBUG_DRAW_OVERDRAW if on else Viewport.DEBUG_DRAW_DISABLED
