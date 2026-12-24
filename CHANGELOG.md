@@ -4,6 +4,12 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Seen from above the water, the sand has its own light again (24 Dec, 60 fps thread)
+- What you see: from the surface, the light ribbons on the sand are the right ones, and the deep blue patches between the seagrass beds are gone. Found by the water and light thread against the approved waterline picture.
+- Root: from the air, things under water are drawn where the bent light shows them (`sea_seen`, 22 Dec). The pass that works the sun out once a pixel (`look/sun_screen.glsl`, 23 Dec) took them to lie where they are drawn, and gave the sand the light of another place. It now finds the true place again (`sea_true` in `look/port_view.gdshaderinc`), so the view from the surface also saves the work, which it hardly did before.
+- The pass is off while a tank has a window (`WaterVolume.ports`): there the pane bends things its own way.
+- Test: `test_sun_screen.gd` N6, from 5 cm to 3 m over the water, planted fault `straight`.
+
 ## The world's materials carry only what they use (24 Dec, 60 fps thread)
 - What you see: nothing; the pictures are the same (key view: 0.2 of 255 apart on average). It is for speed. What it saves on the Mac is not measured yet.
 - New tool `engine/godot/tools/m1_weight` (README there): what a material weighs on Gary's M1 Pro, asked in the cloud in about 15 seconds. It is Mesa's free driver for Apple's chip without the chip.
