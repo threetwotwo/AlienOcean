@@ -17,5 +17,8 @@ func _process(_d: float) -> bool:
 	for k: String in wr._rl_s: var q = wr._rl_s[k]; o[k] = [q.x, q.y, q.z] if q is Vector3 else q
 	DirAccess.make_dir_recursive_absolute(u[1]); FileAccess.open(u[1].path_join("light.json"), FileAccess.WRITE).store_string(JSON.stringify(o, " "))
 	var f := FileAccess.open(u[1].path_join("rock.f32"), FileAccess.WRITE); var tris := 0
-	for p: String in rec.ledges.parts: var s: ConcavePolygonShape3D = load(String(rec.ledges.dir).path_join(p + "_col.res")); var v := s.get_faces(); f.store_buffer(v.to_byte_array()); tris += v.size() / 3
+	for p: String in rec.get("ledges", {}).get("parts", []): var s: ConcavePolygonShape3D = load(String(rec.ledges.dir).path_join(p + "_col.res")); var v := s.get_faces(); f.store_buffer(v.to_byte_array()); tris += v.size() / 3
+	for q: Array in rec.get("forest", {}).get("trees", []):      # giant coral trees stand in the light as rock does (adapters/godot/coral_forest.gd)
+		var s: ConcavePolygonShape3D = load(String(rec.forest.dir).path_join(q[0] + "_col.res")); var at := Transform3D(Basis(Vector3.UP, deg_to_rad(float(q[3]))).scaled(Vector3.ONE * float(q[2])), Vector3(float(q[1][0]), float(q[1][2]), -float(q[1][1])))
+		var v := at * s.get_faces(); f.store_buffer(v.to_byte_array()); tris += v.size() / 3
 	print("PLACE LIGHT IN ", tris, " triangles, ", o); return true

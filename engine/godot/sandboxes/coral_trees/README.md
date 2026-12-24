@@ -1,4 +1,5 @@
 # Coral trees (sandbox S4, 23 Dec 2026)
+This is the open world's Coral Trees since 24 Dec 2026: Gary agreed that it takes the place of the old pink trees. To go back: `sandboxes/grey_trees`.
 The forest of giant coral trees as a finished place, first of the open world's places after the Coral Garden (Gary, 23 Dec: a few places first, polished). The ground, wall, low cave and stump are the grey
 level's (`sandboxes/grey_trees`, the record's base); new are 85 trees in the game's own coral skin, real sand and rock, and a light of its own.
 
@@ -14,3 +15,8 @@ Play: the scene `coral_trees.tscn`. Composition only: `profile.json` is written 
 Test: `tests/run_coral_trees.sh` (slow and rushed visitor, PASS.md).
 
 The young tree by the stump is there only for one who has seen the night of the eggs (`sandboxes/grey_bloom`); `blockout/blockout_young.gd` keeps it in `user://coral_family.json` and makes it taller at each visit. Delete that file to begin again.
+
+Round 5 (24 Dec 2026), the key frame of the gate: 1,292 corals of the locked Blender picture `forest_gate.jpg` stand where the picture has them (`tools/blockout/forest_gate.py`), old wood wears long
+ridges (`tools/blockout/tree_grain.gd` + `.py`, run once after every bake of the trees), and the forest has its own light (`assets/world/coral_trees/light.res`, worked out for 16 h):
+`place_light_in.gd -- res://sandboxes/coral_trees/profile.json <work>`, `place_light.py sandboxes/coral_trees/profile.json <work> --rock=.42,.16,.20`, `place_light_out.gd -- <work> res://assets/world/coral_trees/light.res`.
+Run these three again when a tree moves or "base", "fill" or "turn" in `world_dress/light/coral_trees.json` change. The picture: `tools/blockout/place_keyframe.gd -- --shot res://world_dress/keyframes/forest_gate.json`.

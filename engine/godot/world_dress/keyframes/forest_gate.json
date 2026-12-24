@@ -1,0 +1,112 @@
+{
+ "what": "The Coral Trees' key frame: the picture plans/look/dream_dec22/keyframes/forest_gate.jpg (the Sisters lean together into a gate) shot in the game. Camera, girl and batfish from its Blender scene (src/k12.py, k12_guests.py there).",
+ "level": "res://sandboxes/coral_trees/profile.json",
+ "origin": [
+  0,
+  0,
+  -22.5
+ ],
+ "turn": 0,
+ "camera": {
+  "at": [
+   42.0,
+   10.5,
+   2.73
+  ],
+  "look": [
+   32.465,
+   8.307,
+   4.799
+  ],
+  "wide": 86
+ },
+ "girl": {
+  "file": "res://assets/world/coral_trees/girl_gate.raw",
+  "at": [
+   35.28,
+   8.129,
+   2.599
+  ],
+  "up": [
+   -0.086,
+   0.693,
+   0.716
+  ],
+  "face": [
+   0.431,
+   0.674,
+   -0.6
+  ]
+ },
+ "fish": [
+  {
+   "file": "res://assets/world/coral_trees/batfish.raw",
+   "what": "longfin batfish, a stand-in from the picture (its src/batfish.py) until the fish maker has the species",
+   "at": [
+    [
+     35.25,
+     9.51,
+     2.95,
+     0.45,
+     -0.89,
+     0.03,
+     0.5
+    ],
+    [
+     34.05,
+     8.91,
+     4.51,
+     0.5,
+     -0.87,
+     -0.06,
+     0.46
+    ],
+    [
+     35.09,
+     9.81,
+     3.98,
+     0.46,
+     -0.87,
+     -0.17,
+     0.48
+    ],
+    [
+     32.94,
+     9.81,
+     2.79,
+     0.57,
+     -0.82,
+     0.02,
+     0.44
+    ],
+    [
+     35.73,
+     10.63,
+     3.46,
+     0.59,
+     -0.79,
+     -0.16,
+     0.42
+    ],
+    [
+     36.74,
+     11.49,
+     3.71,
+     0.6,
+     -0.8,
+     -0.0,
+     0.47
+    ],
+    [
+     30.79,
+     7.69,
+     6.07,
+     0.44,
+     -0.89,
+     -0.1,
+     0.45
+    ]
+   ]
+  }
+ ]
+}
