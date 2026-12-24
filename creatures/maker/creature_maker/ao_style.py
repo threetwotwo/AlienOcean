@@ -286,13 +286,17 @@ def apply_record(rec, P):
     return rec
 
 
-def record_style(P, style=None):
+def record_style(P, style=None, push=None):
     """the builder's art-direction knobs (record.stylize: eye, mouth, girth) with the style's own folded in: nemo's eye_scale rides
     the shared 'eye' knob (eye and orbit diameter on the adapted record, written to cage.json 'style', so the checks rebuild the
     same fish: applied to the record after adapt, the checks' form kept the record eye and read the enlarged eye's patch off it,
-    EY7 0.21-0.24 % SL, EY1 1.10-1.12). -> style dict or None"""
+    EY7 0.21-0.24 % SL, EY1 1.10-1.12). push: the record's own (record.style.shape, shape.of): where a fish has its living shape, its push
+    and the style's bigger eye together stay inside shape.LIMIT (the trevally's two had come to 21 %, 24 Dec). -> style dict or None"""
     st = dict(style or {})
-    if P and P.get('eye_scale'): st['eye'] = float(st.get('eye', 1.0)) * P['eye_scale']
+    if P and P.get('eye_scale'):
+        k = P['eye_scale']
+        if push: from .shape import LIMIT; k = max(1.0, min(k, (1 + LIMIT['eye']) / float(push.get('eye', 1.0))))
+        st['eye'] = float(st.get('eye', 1.0)) * k
     return st or None
 
 

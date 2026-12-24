@@ -33,6 +33,14 @@ def test_pushed_by_the_stated_share():
     assert abs(b['skeleton']['eye']['R'] / a['skeleton']['eye']['R'] - 1.1) < 1e-3
 
 
+def test_the_styles_bigger_eye_counts_toward_the_limit():
+    from creature_maker import ao_style as A
+    P = A.profile('nemo'); own = P['eye_scale']; assert own > 1 + S.LIMIT['eye']      # planted: on its own the style would go past it
+    total = lambda push: A.record_style(P, None, push)['eye'] * push.get('eye', 1.0)
+    assert total(dict(top=[[0, 0.01]])) == pytest.approx(1 + S.LIMIT['eye']) and total(dict(eye=1.08)) == pytest.approx(1 + S.LIMIT['eye']) and total(dict(eye=.94)) == pytest.approx(.94 * own)
+    assert A.record_style(P)['eye'] == own      # a fish with no living shape: as before
+
+
 def turns(R, k='top'):
     """how often the edge's bend changes sides, read at 2 % SL: a lump on a long curve adds two"""
     SL = R['outline']['end']; u = np.linspace(.04, .96, 47) * SL; b = np.diff(S.edge_of(R['outline'][k])(u), 2) / SL; b = b[np.abs(b) > 4e-4]; return int((np.diff(np.sign(b)) != 0).sum())

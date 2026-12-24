@@ -6,7 +6,7 @@ form, the coat, the checks and the export all see one fish:
 
   top, bot, width   [[s, gain], ...]   the back's, the belly's and the half-width's height off the body's axis grows by gain at station s (share of SL from the mouth);
                                        a smooth curve runs through the points, so a push can only be a long swell or a long taper, never a lump
-  eye               x                  the eye's and the orbit's size, times this
+  eye               x                  the eye's and the orbit's size, times this; the style's own bigger eye comes on top, both together within the limit (ao_style.record_style)
   fins              {fin: {len, fan, sweep}}   d1, d2, an, d: heights over the body's edge times len, leaning back by sweep of their height; caudal, pectoral, pelvic: length from
                                        the root times len, spread across it times fan. A fin's root stays where it is on the skin.
 
@@ -52,6 +52,12 @@ def grown(E, root, length=1.0, fan=1.0):
     """a fan of rays drawn out from its root: length along the line from the root's middle to the farthest tip, fan across it (eased in from the root)"""
     E = np.asarray(E, float); o = np.mean(np.asarray(root, float)[[0, -1]], 0); d = E - o; far = d[np.argmax(np.linalg.norm(d, axis=1))]; L = np.linalg.norm(far); a = far / L; b = np.array([-a[1], a[0]])
     p, q = d @ a, d @ b; t = np.clip(p / (ROOT_EASE * L), 0, 1); t = t * t * (3 - 2 * t); return o + np.outer(p * (1 + (length - 1) * t), a) + np.outer(q * (1 + (fan - 1) * t), b)
+
+
+
+def of(path):
+    """the push a record file states (record.style.shape), or None"""
+    D = json.load(open(path)); return ((D.get('record', D).get('style') or {}).get('shape')) or None
 
 
 def push(R, S):

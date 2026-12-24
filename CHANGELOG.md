@@ -9,6 +9,7 @@ day the milestone was reached.
 - Tracer (`species_tracer/living.py`, `tracer/living/<species>.json`): the shape of several living adults goes over the specimen's; everything else in the head rides along. Supersedes the outline, eye and fin edges write.py reads for these species.
 - Maker (`shape.py`, `record.style.shape`): one push for every species, long smooth gains along the body and longer fins, no species names in code. Gary picked "B: living, then pushed" from three black shapes a fish.
 - A push has a limit (`shape.LIMIT`): bodies 6 % (8 % across), eyes 10 %, fins 15 %, about what living adults of one species differ among themselves. Further is refused, for every species. Gary, on the first pushed clownfish: "pushed too far, and it has lost its iconic clownfish face and look. Fish should not be pushed to a point that they look like an entirely different species".
+- The style's own bigger eye counts toward that limit (`ao_style.record_style`: `push`). It came on top, so the trevally's eye stood 21 % over a living one's. Gary, on the bulging eyes: "looks to bulging ? Have you checked against real fish, also from the front view".
 - A coat's bands are traced on the living too (`living.py`: `bands`). The clownfish's came off the museum fish: the one behind its face was half as wide as on living ones and sat on the eye.
 - Heads are measured from above and head-on too (`living.py`: `above`, `round`; Gary: "Make sure fish also look good from front view"). The clownfish's narrow dead snout under a roofed brow made a ridge down the middle of its face; a living one's nose and brow are broad and flat. The snapper's head was a tenth too wide: its photo from above had been scaled by the museum fish's eye.
 - Where the eyes face is read off living fish too (`living.py`: `eye.fwd`, into `skeleton.eye.aim`): a clownfish's look 26 degrees toward its nose, ours looked out sideways and vanished at the edge of a face seen from the front.
@@ -22,6 +23,7 @@ day the milestone was reached.
 - Living shapes too for the sergeant major (belly a twentieth of its length too deep) and the peacock grouper (eye too far forward).
 - Builds are faster: `OPENBLAS_NUM_THREADS=1` (`creature_maker/__init__.py`). Split over threads, the thousands of tiny solves of the skin's chart fought each other: a minute and more instead of 0.2 s beside another build.
 - `reseat.py` moved from the tracer to the maker (both use it) and learned that a bigger or moved eye pushes the cheek bones and nostrils along.
+- Made against drawn (`engine/godot/tools/made_vs_drawn/booth.gd`): a fish is photographed at rest and with its own channels. The booth's copy lost the format of a fin's hinges and wore the pose of the school's first fish, so the trevally with its folding fins was reported as leaning.
 - SIL1 and SIL2 hold such a record against its own living, pushed shape, no longer against the specimen's (`shape.reference`).
 - Tests: `maker/tests/test_shape_push.py` (a planted swelling is caught, a push out of the species is refused), `tracer/tests/test_living.py`.
 
