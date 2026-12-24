@@ -20,6 +20,7 @@ WAY_OUT = [[270.2, -35.3, -5, 4], [280.2, -50.2, -9, 5], [292.1, -63.8, -9.4, 6]
 MIDDLE = np.array([0.0, 8.0])                 # of the reef
 NEAR = 17.0                                   # m from it: the picture's own corners are kept to here
 OLD, CLEAR = 22.0, 44.0                       # m: the map's own two reef hills stand inside OLD (the picture's stones took their place); from CLEAR on its ground is untouched
+START = (-30.0, -47.0, 24.0)                  # x, y, radius (m): round her start the picture's sand goes on past its 60 m, under the two reefs she meets first
 REPOSE = 0.60                                 # the steepest loose sand (31 degrees)
 OVER = 1.6                                    # m of free water under the line she swims
 
@@ -43,7 +44,7 @@ class Ground:
         self.V = np.c_[v[:, 0], -v[:, 2], v[:, 1] - DEPTH]; self.F = np.asarray(m.faces)
         self.x, self.y = np.arange(lo[0], hi[0] + cell, cell), np.arange(lo[1], hi[1] + cell, cell); X, Y = np.meshgrid(self.x, self.y); self.cell = cell
         Q = np.c_[X.ravel(), Y.ravel()]; M = np.nan_to_num(LinearNDInterpolator(self.V[:, :2], self.V[:, 2])(Q), nan=-DEPTH - 15).reshape(X.shape)
-        r = np.hypot(X - MIDDLE[0], Y - MIDDLE[1]); M = np.where(r > 60, -DEPTH - 15, M)      # its far rim climbs again, to hide its end: here the map goes on
+        r = np.hypot(X - MIDDLE[0], Y - MIDDLE[1]); M = np.where((r > 60) & (np.hypot(X - START[0], Y - START[1]) > START[2]), -DEPTH - 15, M)      # its far rim climbs again, to hide its end: here the map goes on, but not under her start, where a pit would open
         Z = np.load(world)['Z'].astype(float); p = to_map(Q); W = map_coordinates(Z, [p[:, 1] + ZERO[0], p[:, 0] + ZERO[1]], order=1).reshape(X.shape)
         W = np.minimum(W, -1.2); self.ways = [from_map(along(w)) for w in (WAY_IN, WAY_OUT)]; P = np.concatenate(self.ways); d, i = cKDTree(P[:, :2]).query(Q)
         d, i = d.reshape(X.shape), i.reshape(X.shape); free = P[i, 2] - OVER + np.maximum(d - P[i, 3], 0) * REPOSE; W = np.minimum(W, free)      # the way lies open
@@ -80,7 +81,9 @@ class Ground:
         lvl = np.clip(np.floor(np.log2(want / self.cell + 1e-6)), 0, 3).astype(int); step = 2 ** lvl; I, J = np.indices(X.shape); pick = (I % step == 0) & (J % step == 0) | edge(I, J)
         near = cKDTree(rim[:, :2]).query(np.c_[X[pick], Y[pick]])[0]; inside = np.hypot(X[pick] - self.middle[0], Y[pick] - self.middle[1]) < self.near - .3
         q = np.c_[X[pick], Y[pick], self.Z[pick]][~inside & (near > .3)]; P = np.concatenate([rim, q]); T = Delaunay(P[:, :2]).simplices
-        rc = np.hypot(*(P[T].mean(1)[:, :2] - self.middle).T); T = T[~((T < len(rim)).all(1) & (rc < self.near))]      # what spans the hole lies under the near ground
+        edge_, all_rim = nV[u[c == 1]][:, :, :2], np.flatnonzero((T < len(rim)).all(1)); m = P[T[all_rim]].mean(1)[:, :2]; a, b = edge_[:, 0], edge_[:, 1]      # what spans the hole lies under the near ground; what fills a notch of its saw-toothed rim has to stay
+        cross = lambda q: ((a[:, 1] > q[1]) != (b[:, 1] > q[1])) & (q[0] < (b[:, 0] - a[:, 0]) * (q[1] - a[:, 1]) / np.where(a[:, 1] == b[:, 1], 1, b[:, 1] - a[:, 1]) + a[:, 0]); c = P[T[all_rim]][:, :, :2]
+        look = np.concatenate([m[:, None], .47 * c + .47 * np.roll(c, 1, 1) + .06 * m[:, None]], 1); T = np.delete(T, all_rim[[all(cross(q).sum() % 2 == 1 for q in p) for p in look]], 0)      # (the middle and just inside each side: one that is only partly covered stays)
         e1, e2 = P[T[:, 1], :2] - P[T[:, 0], :2], P[T[:, 2], :2] - P[T[:, 0], :2]; A = e1[:, 0] * e2[:, 1] - e1[:, 1] * e2[:, 0]; T = T[np.abs(A) > 1e-9]; A = A[np.abs(A) > 1e-9]; T[A < 0] = T[A < 0][:, ::-1]
         g = np.gradient(self.Z, self.cell); s = [map_coordinates(k, [(P[:, 1] - self.y[0]) / self.cell, (P[:, 0] - self.x[0]) / self.cell], order=1) for k in g]; n = np.c_[-s[1], -s[0], np.ones(len(P))]; n /= np.linalg.norm(n, axis=1)[:, None]
         N = self.N[used]; t = cKDTree(nV[:, :2]).query(rim[:, :2])[1]; n[:len(rim)] = N[t]
