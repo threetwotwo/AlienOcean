@@ -1,0 +1,20 @@
+{
+ "schema": "sandbox-profile/1",
+ "level": "kit-level/1",
+ "id": "grey_heir",
+ "base": "res://sandboxes/grey_family/profile.json",
+ "note": "The clownfish family some mornings after its mother is gone. Each visit finds them farther on: day 1, 4, 12, 30, 75.",
+ "hour": 8.6,
+ "family": {
+  "at": [
+   -22.8,
+   -6.0
+  ],
+  "stone": 0.42,
+  "eggs_deg": 70,
+  "flow_deg": 335,
+  "seed": 3,
+  "size": 1.1,
+  "heir": "lives"
+ }
+}

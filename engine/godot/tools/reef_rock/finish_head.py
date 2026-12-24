@@ -38,7 +38,7 @@ def mesh_of(d, lo, h, tris):
         m = trimesh.Trimesh(v + lo, t, process=True); parts = m.split(only_watertight=False); m = max(parts, key=lambda p: len(p.faces))   # loose crumbs are not part of a head
         v2, t2 = fast_simplification.simplify(m.vertices.astype(np.float32), m.faces.astype(np.int32), max(0.0, 1 - tris / len(m.faces)), agg=(3, 5, 7)[k % 3])
         m2 = trimesh.Trimesh(np.round(v2, 5), t2, process=True); F2 = m2.faces; m2.update_faces((F2[:, 0] != F2[:, 1]) & (F2[:, 1] != F2[:, 2]) & (F2[:, 2] != F2[:, 0]))   # a sliver stays: taken out, it would leave a hole
-        if m2.is_watertight: break
+        if m2.is_watertight and (len(m2.faces) <= 1.02 * tris or k % 3 == 2): break   # a gentle thinning may stop short of the number asked for: then a firmer one
         u, c = np.unique(np.sort(m2.edges, axis=1), axis=0, return_counts=True); soft = G.blur(f, 2)
         for q in (m2.vertices[u[c != 2]].mean(1) - lo) / h:
             a = np.maximum(np.floor(q - 7).astype(int), 0); b = np.floor(q + 8).astype(int); w = np.ogrid[a[0]:b[0], a[1]:b[1], a[2]:b[2]]; sl = tuple(slice(x, y) for x, y in zip(a, b)); r = np.sqrt(sum((x - y) ** 2 for x, y in zip(w, q)))[:f[sl].shape[0], :f[sl].shape[1], :f[sl].shape[2]]
@@ -128,8 +128,9 @@ def finish(g, rec, name, out, tris, res, col=True, pal=None, log=print, on=None)
     # light and form on the grown surface, once
     Ps, Ns, cv, sh = surface(d, lo, h); I = np.clip(np.round((Ps - lo) / h).astype(int), 0, np.array(d.shape) - 1); D = G.dirs(96)
     LT = G.light(d, h, ((Ps - lo) / h).astype(np.float32), Ns.astype(np.float32), D, 0.5, -1e9); sky = spread(d.shape, I, LT[:, 1]); ao = spread(d.shape, I, LT[:, 0]); cvf = spread(d.shape, I, cv.astype(np.float32)); log('light %.1f s' % (time.time() - t0))
-    # who settles: crusts, turf, sponge, young corals (skin.py); borers in the shade
-    above = Ps[:, 2] > rec.get('ground', -0.05); up = Ns[:, 2]; skin_m2 = above.sum() * h * h; shy = np.clip(0.30 - LT[:, 1], 0, 0.3) * above; pl, bar = K.settle(Ps, Ns, LT[:, 1], young[I[:, 0], I[:, 1], I[:, 2]], h, seed, px, above); lob = K.bins(pl, Ps.min(0), Ps.max(0))
+    # who settles: crusts, turf, sponge, young corals (skin.py); borers in the shade. Record keys `broad` and `cover`: a hill seen from far wears wide, few territories
+    wide_ = (float(rec.get('broad', 1.0)), float(rec.get('cover', 1.0)))
+    above = Ps[:, 2] > rec.get('ground', -0.05); up = Ns[:, 2]; skin_m2 = above.sum() * h * h; shy = np.clip(0.30 - LT[:, 1], 0, 0.3) * above; pl, bar = K.settle(Ps, Ns, LT[:, 1], young[I[:, 0], I[:, 1], I[:, 2]], h, seed, px, above, *wide_); lob = K.bins(pl, Ps.min(0), Ps.max(0))
     j = rng.permutation(len(Ps))[:120000]; Pj, Nj, cj, uj, Lj, aj, sj = Ps[j], Ns[j], cv[j], up[j], LT[j, 1], above[j], shy[j]      # a big rock has half a million cells of skin: where these few marks fall needs no more than this
     B = [[*(Pj[i] + Nj[i] * 0.1 * r), r] for f in families(Pj, sj * (uj < 0.4), rng, int(min(skin_m2, 60) * 0.6), [5, 11], 0.06, 0.60) for i in f for r in [rng.uniform(0.003, 0.0065)]] if px < 0.004 else []; B = np.array(B or np.zeros((0, 4)))
     # a parrotfish grazes a sunlit rim in passes: a few short scrapes side by side, all running about the same way
@@ -142,7 +143,7 @@ def finish(g, rec, name, out, tris, res, col=True, pal=None, log=print, on=None)
     ov = np.random.default_rng(seed + 5).uniform(-0.05, 0.05, 512); own = spread(d.shape, I, ov[g['owner'].astype(int)[I[:, 0], I[:, 1], I[:, 2]] % 512].astype(np.float32)); log('settlers %.1f s: %s, %d borer holes, %d bites' % (time.time() - t0, ', '.join('%d %s' % ((pl[:, 4] == k).sum(), n) for k, n in ((1, 'rose'), (2, 'violet'), (4, 'sponge'), (5, 'young'))), len(B), len(bites)))
     at_ = lambda q, P, S, up: K.coat(P, seed, up, G.sample(sky, q), np.clip(G.sample(young, q), 0, 1), G.sample(cvf, q), G.sample(own, q), S, margins(P, seed + 50), pal, rec.get('film', 0.7), 0.11 * G.sample(wide, q) / bw, np.clip(G.sample(crk, q), 0, 1))
     skin = lambda P, n, q, turf, only_h, bores=B, bs=bites: K.relief(P, n, G.sample(por, q), turf, pl, *lob, bores, bs, seed, px, only_h)
-    turf_ = lambda q, P, up: K.grounds(P, seed, up, G.sample(sky, q), bar)[0][:, 2].astype(np.float32) - 0.3 * np.clip(G.sample(young, q), 0, 1)
+    turf_ = lambda q, P, up: K.grounds(P, seed, up, G.sample(sky, q), bar, *wide_)[0][:, 2].astype(np.float32) - 0.3 * np.clip(G.sample(young, q), 0, 1)
     maps = {k: np.zeros((cov.sum(), 3), np.float32) for k in ('N', 'ORM', 'BC')}; t_, b_ = tri[cov], bc[cov]; e = max(0.0020, 0.5 * px)
     for c0 in range(0, len(t_), 1500000):   # a page of 4096 at once would need 6 GB
         c = slice(c0, c0 + 1500000); t, b = t_[c], b_[c]; w3 = np.c_[b, 1 - b.sum(1)][:, :, None]; lerp = lambda A: (A[T[t]] * w3).sum(1)

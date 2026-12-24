@@ -4,7 +4,7 @@
 ## BOX="new;before:BEFORE;pale:scat=3"   levers: tools/water_levers.gd        OUT=dir   W=640 HH=360 (picture size)   HOURS=12   DEEP=9 (m of water over the sand; 2.4)
 ## LIGHT=sunny_garden   a ready light of world_dress/light, over these DEEP metres; single settings of it as levers: BOX="now;teal:level.cdom=.04"
 ## CAMS=side,over,arch,sun,air   side = along the reef, over = the ceiling, arch = undersides and shade, sun = into the light, air = from above, top = straight down, window = from below up into the sky, rays = into the sun past a head, for the shafts, lens = 1 cm over the still level (in or out of a wave, by the lever clock)
-## SCALE=.67   drawn smaller and enlarged (FSR 1), as the game does on the Mac
+## SCALE=.67   drawn smaller and enlarged (FSR 1), as the game does on the Mac (FSR=2: FSR 2). SMAA=1 smooths the steps of edges before the enlarging
 ## Run: GALLIVM_PERF=no_aos_sampling xvfb-run -a godot --path . --rendering-driver vulkan --fixed-fps 15 -s res://tools/look_box.gd
 extends SceneTree
 
@@ -34,8 +34,9 @@ var wait := 3
 static func _env(k: String, d: String) -> String: return OS.get_environment(k) if OS.get_environment(k) != "" else d
 
 func _initialize() -> void:
-	root.size = Vector2i(int(_env("W", "640")), int(_env("HH", "360"))); root.use_taa = true
-	if _env("SCALE", "") != "": root.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR; root.scaling_3d_scale = float(_env("SCALE", "1"))
+	root.size = Vector2i(int(_env("W", "640")), int(_env("HH", "360"))); root.use_taa = _env("TAA", "1") == "1"
+	if _env("SMAA", "") == "1": root.screen_space_aa = Viewport.SCREEN_SPACE_AA_SMAA
+	if _env("SCALE", "") != "": root.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR2 if _env("FSR", "1") == "2" else Viewport.SCALING_3D_MODE_FSR; root.scaling_3d_scale = float(_env("SCALE", "1")); if _env("FSR", "1") == "2": root.use_taa = false
 	variants = WaterLevers.parse(_env("BOX", "new;before:BEFORE"))
 	wr = WorldRoot.new(); wr.floor_y = -drop; root.add_child(wr); wr.hours = float(_env("HOURS", "12")); wr.tide_on = false
 	cam = Camera3D.new(); root.add_child(cam); wr.attach_camera(cam)

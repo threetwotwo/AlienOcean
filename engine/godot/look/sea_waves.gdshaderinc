@@ -12,9 +12,14 @@
 //   is that mip. Gusts (v94 x1) and the ripple texture (LAB_RIPPLES 0) are off, as saved. No foam (the lagoon's
 //   whitecap share is 0 at 2 m/s).
 // Frames: island (x east, y north, z up) = Godot (x, -z, y). Textures read uv = island xy / patch.
+#include "res://look/mip_bias.gdshaderinc"
 global uniform sampler2DArray sea_disp : filter_linear_mipmap, repeat_enable;
 global uniform sampler2DArray sea_deriv : filter_linear_mipmap, repeat_enable;
 global uniform vec4 sea_patch;
+global uniform float sea_px;             // how many drawn pixels a read of the waves covers, seen from under water (SeaFreshEffect.FINEST)
+#ifndef SEA_READ
+#define SEA_READ sea_px                  // seen from the air (look/sea_top) one pixel, as it always was: there the fine waves carry the glitter
+#endif
 global uniform vec4 sea_ring_hi;
 global uniform vec4 sea_mom_x;
 global uniform vec4 sea_mom_y;
@@ -42,14 +47,14 @@ float sea_c_sel(vec4 v, int c) { return c == 0 ? v.x : (c == 1 ? v.y : (c == 2 ?
 
 // sideways push and height (island m) of the cascades a ring of spacing de can carry, at still-water point X
 vec3 sea_disp_at(vec2 X, float de) {
-	vec3 D = vec3(0.0);
+	vec3 D = vec3(0.0); float mb = mip_bias();
 	for (int c = 0; c < 4; c++) {
 		float L = sea_c_sel(sea_patch, c);
 		float lmin = L / sea_c_sel(sea_ring_hi, c);
 		float w = c == 0 ? 1.0 : clamp((lmin / de - 4.0) / 4.0, 0.0, 1.0);
 		if (w > 0.0) {
 			float lod = max(log2(max(de, 1e-5) * 256.0 / L), 0.0);
-			D += w * textureLod(sea_disp, vec3(X / L, float(c)), lod).xyz;
+			D += w * textureLod(sea_disp, vec3(X / L, float(c)), lod - mb).xyz;
 		}
 	}
 	return D;
@@ -130,7 +135,7 @@ vec3 sea_slope_j(vec2 x, vec2 Xl, vec3 P, vec3 cam, float fine3, float lp, out v
 	vec3 vr = P - cam;
 	float vl = max(length(vr), 1e-3);
 	vec3 vu = vr / vl;
-	float pa = max(max(length(dFdx(vu)), length(dFdy(vu))), 1e-7);
+	float pa = max(max(length(dFdx(vu)), length(dFdy(vu))) * SEA_READ, 1e-7);
 	float mu = max(abs(vu.z), 0.02);
 	float fpa = vl * pa;                                  // m across the view
 	vec2 alongv = vu.xy * (fpa / mu);
@@ -139,7 +144,7 @@ vec3 sea_slope_j(vec2 x, vec2 Xl, vec3 P, vec3 cam, float fine3, float lp, out v
 	vec3 tbw = caus_tb_weights(x);
 	float sx = 0.0, sy = 0.0, dxx = 0.0, dyy = 0.0, dxy = 0.0, vxx = 0.0, vyy = 0.0;
 	float j0xx = 1.0, j0yy = 1.0, j0xy = 0.0;
-	float md = 1.0;
+	float md = 1.0, mb = mip_bias();
 	for (int c = 0; c < 4; c++) {
 		float L = sea_c_sel(sea_patch, c);
 		float tx = L / sea_c_sel(sea_ring_hi, c) * 0.125 * SEA_SHARP;
@@ -167,8 +172,8 @@ vec3 sea_slope_j(vec2 x, vec2 Xl, vec3 P, vec3 cam, float fine3, float lp, out v
 						vec2 xk = Xl + alongv * sea_tap_off(k, nk, tr);
 						vec2 xv = (c < 2 || v == 0) ? xk : (v == 1 ? caus_tb_x1(xk) : caus_tb_x2(xk));
 						vec3 uk = vec3(xv / L, float(c));
-						vec4 g4 = textureLod(sea_deriv, uk, lod);
-						float dxy_ = textureLod(sea_disp, uk, lod).w;
+						vec4 g4 = textureLod(sea_deriv, uk, lod - mb);
+						float dxy_ = textureLod(sea_disp, uk, lod - mb).w;
 						av += fk * g4.xyz;
 						bv += fk * vec3(g4.w, dxy_, 0.0);
 					}

@@ -515,7 +515,7 @@ func _draw(alpha: float) -> void:
 		if suction != null and acts: suction.follow(head, i, xf, (_cur[i] - _prev[i]) / sim.dt)
 		if head != null and lod > 3:
 			head.put_light(HeadMotion.FAR_ROW + lod - 4, k, head.light(i), i, 0.0); head.put_unpaired(HeadMotion.FAR_ROW + lod - 4, k, head.unpaired_now(i, look_u[i], look_bend[i]))
-		elif head != null: head.put(lod, k, head.now(i) if acts else Color(0, 0, 0, 0)); head.put_gaze(lod, k, head.gaze(i) if acts else Color(0, 0, 0, 0)); head.put_light(lod, k, head.light(i), i, head.pull(i) if acts else 0.0); head.put_fins(lod, k, head.fins(i, look_u[i], _swim_ph[i], look_bend[i]) if acts else Color(0, 0, 0, 0)); head.put_unpaired(lod, k, head.unpaired_now(i, look_u[i], look_bend[i]))
+		elif head != null: head.put(lod, k, head.now(i) if acts else Color(0, 0, 0, 0)); head.put_gaze(lod, k, head.gaze(i) if acts else Color(0, 0, 0, 0)); head.put_light(lod, k, head.light(i), i, head.pull(i) if acts else 0.0, HeadMotion.lids_packed(head.lids(i)) if acts else 0.0); head.put_fins(lod, k, head.fins(i, look_u[i], _swim_ph[i], look_bend[i]) if acts else Color(0, 0, 0, 0)); head.put_unpaired(lod, k, head.unpaired_now(i, look_u[i], look_bend[i]))
 		blo[lod] = (blo[lod] as Vector3).min(pos); bhi[lod] = (bhi[lod] as Vector3).max(pos); rmax = maxf(rmax, r)
 		if _apart and px <= MAPS_PX:
 			fm.set_instance_transform(nf, xf); fm.set_instance_custom_data(nf, cd); nf += 1; flo = flo.min(pos); fhi = fhi.max(pos)

@@ -68,7 +68,7 @@ func _init() -> void:
 	mm.instance_count = SLOTS
 	mm.custom_aabb = AABB(Vector3(-1e5, -1e4, -1e5), Vector3(2e5, 2e4, 2e5))   # placed in the shader
 	multimesh = mm
-	var mat := ShaderMaterial.new(); mat.shader = load("res://look/bubble.gdshader")
+	SeaFreshEffect.declare_globals(); var mat := ShaderMaterial.new(); mat.shader = load("res://look/bubble.gdshader")
 	mat.render_priority = 2          # after the underwater view (0) and the marine snow (1)
 	material_override = mat
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

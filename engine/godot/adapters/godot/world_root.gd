@@ -177,8 +177,8 @@ const AGX_CON := 1.25
 const LEVEL_WATER := {"depth": "", "neutral": "AO_NEUTRAL_Z", "cdom": "AO_CDOM", "contrast": "AO_FILM_CON", "strength": "AO_FILM_SAT", "warmth": "AO_SUNNY_WARM", "bounce": "AO_BOUNCE_WARM", "eye": "AO_FLOOR_EYE", "glow": "AO_SUNNY_GLOW", "whole_sky": "AO_SKY_HUE_IRR", "fill": "AO_SKY_FILL", "film": "AO_LOOK_FILM", "film_ev": "AO_LOOK_FILM_EV", "film_strength": "AO_LOOK_FILM_SAT", "film_contrast": "AO_LOOK_FILM_CON", "film_blue": "AO_LOOK_FILM_BLUE", "clear": "AO_CLEAR_M",
 	"silt": "AO_SCAT", "red": "AO_VIEW_RED", "ev": "", "ev_top": "", "net": "AO_CAUS_GAIN", "net_to": "", "sand": "AO_SAND_K", "sand_slope": "AO_SAND_SLOPE",
 	"motes": "", "motes_far": "AO_SNOW_FAR", "veil": "AO_VEIL", "wind": "", "fetch": "", "slick": "", "ripple": "AO_RIPPLE", "night_desat": "AO_NIGHT_DESAT", "night_glow": "", "own": "AO_REEF_AO_OWN"}
-## "ripple" the slope of the ripples too fine to be drawn (rms; a slick .05 to .08, a breeze .1 and more; 0 = none): they make the mirror overhead soft
-static var RIPPLE := _envf("AO_RIPPLE", 0.0)
+## "ripple" the slope of the ripples too fine to be drawn (rms; a slick .05 to .08, a breeze .1 and more; 0 = none, only the drawn waves a pixel can't show): they make the mirror overhead soft. Below 0 = the old mirror, read point by point (tests)
+static var RIPPLE := _envf("AO_RIPPLE", 0.02)
 ## A level's own sea, among the same settings: "wind" m/s, "fetch" km of open water it has blown over (more = longer, larger waves), "slick" the finest ripples a
 ## calm surface still carries, rad/m (less = smoother). The drawn surface, the light through it and the currents under it all take it. Left out = the lagoon's
 const LEVEL_SEA := {"wind": "U10", "fetch": "fetch_km", "slick": "calm_k"}
@@ -226,7 +226,7 @@ func _take_level_water() -> void:
 	if sea.hash() != _lw_sea:
 		_lw_sea = sea.hash(); water.flow.configure(sea)
 		if is_instance_valid(_surface): _surface.fft.set_params(sea)
-	SeaMirrorEffect.soft = of_level("ripple", RIPPLE) > 0.0; RenderingServer.global_shader_parameter_set("water_ripple", of_level("ripple", RIPPLE))
+	SeaMirrorEffect.soft = of_level("ripple", RIPPLE) >= 0.0; RenderingServer.global_shader_parameter_set("water_ripple", of_level("ripple", RIPPLE))
 	for k: String in ["sand", "sand_slope"]:
 		RenderingServer.global_shader_parameter_set({"sand": "water_sand_k"}.get(k, "water_" + k), of_level(k, _envf(LEVEL_WATER[k], 1.0)))
 	RenderingServer.global_shader_parameter_set("reef_ao_own", of_level("own", _envf("AO_REEF_AO_OWN", 0.0)))
@@ -492,7 +492,7 @@ func _init() -> void:
 	RenderingServer.global_shader_parameter_set("god_tex", god_fx.tex); RenderingServer.global_shader_parameter_set("god_beam_tex", god_fx.beam_tex)
 	rock_shade = RockShade.new(); add_child(rock_shade)
 	sun_fx = SunScreenEffect.new(); RenderingServer.global_shader_parameter_set("sun_screen_tex", sun_fx.tex)
-	comp.compositor_effects = [cortao_fx, sun_fx, god_fx, waterline_fx, agx_fx]; we.compositor = comp
+	comp.compositor_effects = [cortao_fx, sun_fx, god_fx, waterline_fx, agx_fx, SeaFreshEffect.new()]; we.compositor = comp
 	set_ao(ao_mode)
 	set_agx(tonemap == "unreal")
 	# bloom / vignette levers for benches and shots (any runner): AO_BLOOM (1 key frame, 0 off), AO_BLOOM_THR, AO_VIG
@@ -768,7 +768,7 @@ func _process(_dt: float) -> void:
 	if half_on:
 		var ce := vc.global_position - Vector3(0.0, _eye_wave, 0.0)
 		ce.y = minf(ce.y, water.level - 0.01)
-		god_fx.cam = ce; god_fx.water_y = water.level; god_fx.sun_w = _sun_w; god_fx.frame = fmod(f8 * 0.618034, 1.0)
+		god_fx.cam = ce; god_fx.water_y = water.level; god_fx.sun_w = _sun_w; god_fx.frame = 0.0 if SeaFreshEffect.still(vp) else fmod(f8 * 0.618034, 1.0)      # the shafts before the water overhead: no smoothing over time there
 		_god_feed(vc, ce)
 		var mp = under_mat.get_shader_parameter("max_path")
 		god_fx.max_path = float(mp) if mp != null else 400.0
@@ -812,6 +812,8 @@ func _sea_god() -> void:
 	if under_mat == null: return
 	var vp := get_viewport()
 	var tmp := vp != null and temporal(vp)
+	var eye := vp.get_camera_3d() if vp else null
+	if vp: SeaFreshEffect.settings(vp, eye != null and eye.global_position.y - _eye_wave < water.level)
 	RenderingServer.global_shader_parameter_set(&"sea_god", Vector4(1.0 if god_rays else 0.0, float(Engine.get_frames_drawn() % 8) if tmp else 0.0, 1.0 if tmp else 0.0, 1.0 if WaterlineEffect.sea_on else 0.0))
 
 func set_eye_wave(h: float) -> void:

@@ -1,0 +1,18 @@
+{
+ "version": "0.1.0",
+ "name": "calm_garden_keyframe",
+ "what": "the calm garden's light (Gary's Yes, 23 Dec 2026: garden_big_shapes.jpg), as a level says it (tools/keyframe_stage.gd LIGHT=calm_garden_keyframe). Frame: the picture's own, x right, y away, z up, sand at 0. Ground 9 m deep, falling away over a ledge: the depth must be the place's own, or everything under it loses its red (WorldRoot.neutral_for)",
+ "light": "sunny_garden",
+ "sun": {
+  "turn": 212
+ },
+ "why_turn": "so that the sun stands behind the eye's left shoulder and reaches the side of the left reef that is seen (tools/light_truth/coral_light.py turn); 244 until 23 Dec 2026, when that reef lay in its own shade",
+ "moment": {
+  "hour": 15.8,
+  "clock": 213.82
+ },
+ "why_moment": "the long waves' light stands on her face, on the snapper and on the upper left reef, beside the front anemone (coral_light.py moment)",
+ "water": {
+  "depth": 9.0
+ }
+}

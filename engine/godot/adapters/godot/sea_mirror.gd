@@ -41,6 +41,7 @@ static func declare_globals() -> void:
 	if Engine.has_meta("sea_mirror_globals"): return
 	var rs := RenderingServer
 	rs.global_shader_parameter_add("water_mirror_tex", rs.GLOBAL_VAR_TYPE_SAMPLER2D, null)
+	rs.global_shader_parameter_add("water_mirror_soft", rs.GLOBAL_VAR_TYPE_SAMPLER2D, null)
 	rs.global_shader_parameter_add("water_mirror_way", rs.GLOBAL_VAR_TYPE_SAMPLER2D, null)
 	rs.global_shader_parameter_add("water_mirror_vp", rs.GLOBAL_VAR_TYPE_MAT4, Projection.IDENTITY)
 	rs.global_shader_parameter_add("water_mirror_eye", rs.GLOBAL_VAR_TYPE_VEC3, Vector3.ZERO)
@@ -65,6 +66,7 @@ func _init(fm: SeaFloorMap = null) -> void:
 
 func _ready() -> void:
 	RenderingServer.global_shader_parameter_set("water_mirror_tex", _fx.tex)
+	RenderingServer.global_shader_parameter_set("water_mirror_soft", _fx.blur)
 	RenderingServer.global_shader_parameter_set("water_mirror_way", _fx.way)
 
 ## The mirror's own sun: the world's, with a plain shadow. Drawn at a quarter of the screen and broken up by ripples, the image needs no more
