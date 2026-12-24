@@ -14,6 +14,7 @@
 ##   PLANTS=game         the picture's ribbon plants as the game's own grass (world_dress/garden_plants.bin, GrassField.open_beds)
 ##   CAMS=key            the picture's camera; key+walk = two steps to the side as well (a frame that only works from one spot is not finished);
 ##                       name/x/y/z/to x/to y/to z/view angle = a swimmer's place, in the picture's frame (y away, z up)
+##   FAR_LIFE=file.json  far groups of fish (adapters/godot/far_life.gd), as world_dress/calm_garden_far_life.json; read again for every order; CAMS=key+nofar = without them
 ##   PASSES=1            beside each picture its passes from the game itself: depth, normal (_passes)
 ## The surface of the picture is laid on the game's still water, so depth, light loss and the surface overhead are the game's own.
 ## The garden's light in levers (tools/water_levers.gd): BOX=garden:cdom=.05,warm=3,con=1.45,sat=1.42,feye=.95,sglow=.8,sbase=1.25
@@ -363,7 +364,18 @@ func _passes(shot: String) -> void:
 		await RenderingServer.frame_post_draw; vp.get_texture().get_image().save_exr("%s/%s_%s.exr" % [_env("OUT", "user://"), shot, p[0]]); print("STAGE pass ", p[0], " at %.0f s" % (Time.get_ticks_msec() / 1000.0))
 	vp.queue_free()
 
+var far: Node3D = null
+func _far_life(on: bool) -> void:
+	if far: far.free(); far = null
+	if not on or _env("FAR_LIFE") == "": return
+	var rec: Variant = JSON.parse_string(FileAccess.get_file_as_string(_env("FAR_LIFE")))
+	if not rec is Dictionary or not rec.has("far_life"): push_error("STAGE: no far groups in " + _env("FAR_LIFE")); return
+	far = preload("res://adapters/godot/far_life.gd").new(); far.setup(rec.far_life, wr.water.level, Callable()); root.add_child(far)
+	for k in rec.far_life.size() + 1: far.plug_tick(0.0, null)   # one round a tick; then they stay where they start, so every picture has them in the same place
+	for g in far.groups: print("STAGE far group: %d %s, round %.0f m, now at %s" % [g.n, g.rec.species, g.length, g.mid])
+
 func _plan() -> void:
+	_far_life(not "nofar" in _env("CAMS", "key"))
 	if view.is_empty(): super(); return
 	var from := []; var cams := _env("CAMS", "key")
 	for c in cams.split(","):   # name/x/y/z/to x/to y/to z/view angle in the picture's frame (y away, z up): a swimmer's place in it
