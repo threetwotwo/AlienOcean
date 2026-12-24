@@ -4,6 +4,11 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Garden stones closed over by life (25 Dec, rock thread)
+- What you will see once the garden's scene takes the new stones: no bare pale rock. Every stone is covered by soft living cushions, packed small round bodies and turf, in the colour of the corals that stand there, one colour running into the next, and low mounds break its outline. Gary: "the scene/assets look unfinished. Compared to a movie still"; in the film stills no rock is bare.
+- `tools/reef_rock/cover.py`, `stones_garden4.json`: ten stones v8_head_garden4_* in the place of today's ten; shapes at most 5 cm out or in, same place and frame.
+- `world_dress/dress_cell.gd` `skin_of`: a piece that has a living skin (maps ending in 4) wears it, with a turf tile (`T_Rock_Living`) at arm's length; all other rocks stay as they are. Same shader, same reads.
+- Check: `test_dress_cell` D10.
 ## The garden's sand keeps its form, and shade goes deep (25 Dec, water and light thread)
 - What you will see in the calm garden (Gary 24 Dec: "the scene/assets look unfinished. Compared to a movie still"): the sand no longer burns out in the sun; the light net on it is finer and softer; gaps between corals and the foot of a stone sink into a deep colour.
 - `shade_deep` (a level's "water", `ao_own` in `look/reef_light.gdshaderinc`): where a spot is closed in, the water's light falls off faster than its openness says. On sand and stone toward blue-violet, on corals and fishes into the paint's own colour, so pinks stay pink. Sunlit sides keep their light. 0 = true (all other places).

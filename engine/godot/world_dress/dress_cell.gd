@@ -30,9 +30,11 @@ var _cam_ground := {}        # cam name -> [sand y under at, sand y under look] 
 ## piece keeps the seabed material.
 const ROCK := "res://look/rock_surface.gdshader"
 const SKIN := "3"   # a grown rock's skin (tools/reef_rock): its maps T_<piece>_{BC,N,ORM}3.png; BC is the final colour, nothing is laid on it here. The number is the skin's own: a new skin is a new set of files beside the old, the piece and what grows on it stay
+const LIVING := "4"   # the skin of a stone that life has closed over (tools/reef_rock/cover.py); a piece that has one wears it, the bare one stays beside it
 const DETAIL := {   # kf_family_v7: per kind the near detail tiles (a = tops / the coral's own, b = walls), tile m, tile mean, amount
 	"rock": ["Rock_Reef_Turf", 0.30, 0.432, "Rock_Reef_Crust", 0.30, 0.462, 0.9],
 	"rock_grown": ["Rock_Grown", 0.60, 0.500, "Rock_Grown_Wall", 0.60, 0.500, 1.2],   # tools/reef_rock/skin_tile.py, for rocks that bring their own coat: calm where the sun grazes, soft hollows in the shade
+	"rock_living": ["Rock_Living", 0.60, 0.500, "Rock_Living", 0.60, 0.500, 1.0],   # turf tufts and small soft bodies, for a stone under its living cover
 	"table": ["CoralD_table", 0.15, 0.500, "", 0, 0, 0.6], "staghorn": ["CoralD_staghorn", 0.12, 0.500, "", 0, 0, 0.6],
 	"finger": ["CoralD_staghorn", 0.10, 0.500, "", 0, 0, 0.6], "boulder": ["CoralD_boulder_grown", 0.20, 0.501, "", 0, 0, 0.6],
 	"brain": ["CoralD_brain", 0.25, 0.500, "", 0, 0, 0.6]}
@@ -190,13 +192,20 @@ func _bake_dir(p: String) -> String:
 	if _style_piece(p): return style_dir.path_join("baked")
 	return baked_dir
 
+## The newest grown skin this piece has maps for ("" = none, its vertex paint is its colour).
+func skin_of(p: String) -> String:
+	var bd := _bake_dir(p)
+	for q in [LIVING, SKIN]:
+		if bd != "" and FileAccess.file_exists(bd.path_join("T_%s_BC%s.png" % [p, q])): return q
+	return ""
+
 ## The piece's baked material, or null when baking is off or the piece has no maps.
 func _baked_material(p: String) -> ShaderMaterial:
 	if _baked.has(p): return _baked[p]
 	_baked[p] = null
 	var bd := _bake_dir(p)
 	# a style bake folder may hold only the re-painted GLB (same UVs as the default bake): its maps then come from the default bake
-	var grown := bd != "" and FileAccess.file_exists(bd.path_join("T_%s_BC%s.png" % [p, SKIN])); var no := SKIN if grown else ""
+	var no := skin_of(p); var grown := no != ""
 	var md := bd if bd != "" and FileAccess.file_exists(bd.path_join("T_%s_N%s.png" % [p, no])) else baked_dir
 	if bd == "" or not FileAccess.file_exists(md.path_join("T_%s_N%s.png" % [p, no])) \
 			or not FileAccess.file_exists(md.path_join("T_%s_ORM%s.png" % [p, no])) \
@@ -205,12 +214,12 @@ func _baked_material(p: String) -> ShaderMaterial:
 	for k in DETAIL:
 		if not k.begins_with("rock") and k in p: key = k
 	if key == "": return null
-	var m := _detail_material("rock_grown" if grown and key == "rock" else key)
+	var m := _detail_material(("rock_living" if no == LIVING else "rock_grown") if grown and key == "rock" else key)
 	# albedo = the piece's COLOR_0 (kf_paint, one colour source); the bake adds the form normal and the packed AO/roughness (11 Dec)
 	m.set_shader_parameter("bake_n", _image_tex(md.path_join("T_%s_N%s.png" % [p, no]), true))
 	m.set_shader_parameter("bake_orm", _image_tex(md.path_join("T_%s_ORM%s.png" % [p, no])))
 	if grown:
-		m.set_shader_parameter("bake_bc", _image_tex(md.path_join("T_%s_BC%s.png" % [p, SKIN]))); m.set_shader_parameter("use_bake_bc", 1.0)
+		m.set_shader_parameter("bake_bc", _image_tex(md.path_join("T_%s_BC%s.png" % [p, no]))); m.set_shader_parameter("use_bake_bc", 1.0)
 		if key == "rock": m.set_shader_parameter("bump_k", 1.4); m.set_shader_parameter("grain_shade_k", 1.0); m.set_shader_parameter("grain_px", Vector2(90, 200))   # its features are twice the old tiles' size: they read from about 1.5 m
 	_baked[p] = m
 	return m
