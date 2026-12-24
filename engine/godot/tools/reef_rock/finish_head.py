@@ -114,6 +114,7 @@ def finish(g, rec, name, out, tris, res, col=True, pal=None, log=print, on=None)
     t0 = time.time(); h = float(g['h']); s = np.asarray(g['d']) > 0; box = tuple(slice(max(i[0] - w, 0), i[-1] + w + 1) for w, i in ((math.ceil(0.4 / h), np.flatnonzero(s.any(ax))) for ax in ((1, 2), (0, 2), (0, 1))))   # the arch fills a third of its grid
     lo = np.asarray(g['lo']) + [b.start * h for b in box]; g = {k: np.asarray(v)[box] if np.shape(v) == s.shape else v for k, v in g.items()}; del s
     d = g['d'].astype(np.float32); young = g['young'].astype(np.float32); seed = rec['seed']; rng = np.random.default_rng(seed + 900)
+    if 'rim' in rec: d = cover.rolled(d, lo, h, seed, rec['rim'])
     if 'corals' in rec: d = cover.mounds(d, lo, h, seed, max(0.22, 4 * h))   # the living cover has a body: the stone's outline is cushions too
     pal = {**PALETTE, **(pal or {}), **{k: tuple(v) for k, v in rec.get('palette', {}).items()}}
     if on is None: m, info = mesh_of(d, lo, h, tris); log('mesh %.1f s %s' % (time.time() - t0, info))
@@ -147,7 +148,7 @@ def finish(g, rec, name, out, tris, res, col=True, pal=None, log=print, on=None)
     at_ = lambda q, P, S, up: K.coat(P, seed, up, G.sample(sky, q), np.clip(G.sample(young, q), 0, 1), G.sample(cvf, q), G.sample(own, q), S, margins(P, seed + 50), pal, rec.get('film', 0.7), 0.11 * G.sample(wide, q) / bw, np.clip(G.sample(crk, q), 0, 1))
     skin = lambda P, n, q, turf, only_h, bores=B, bs=bites: K.relief(P, n, G.sample(por, q), turf, pl, *lob, bores, bs, seed, px, only_h)
     turf_ = lambda q, P, up: K.grounds(P, seed, up, G.sample(sky, q), bar, *wide_)[0][:, 2].astype(np.float32) - 0.3 * np.clip(G.sample(young, q), 0, 1)
-    liv = cover.Field(np.array(rec['corals'], float), Ps.min(0), Ps.max(0), seed) if 'corals' in rec else None   # a living stone (cover.py): the corals that stand on it, and between them no bare rock
+    liv = cover.Field(np.array(rec['corals'], float), Ps.min(0), Ps.max(0), seed, reach=rec.get('reach', 1.0), quiet=rec.get('quiet')) if 'corals' in rec else None   # a living stone (cover.py): the corals that stand on it, and between them no bare rock
     maps = {k: np.zeros((cov.sum(), 3), np.float32) for k in ('N', 'ORM', 'BC')}; t_, b_ = tri[cov], bc[cov]; e = max(0.0020, 0.5 * px)
     for c0 in range(0, len(t_), 1500000):   # a page of 4096 at once would need 6 GB
         c = slice(c0, c0 + 1500000); t, b = t_[c], b_[c]; w3 = np.c_[b, 1 - b.sum(1)][:, :, None]; lerp = lambda A: (A[T[t]] * w3).sum(1)
@@ -162,12 +163,14 @@ def finish(g, rec, name, out, tris, res, col=True, pal=None, log=print, on=None)
         rgb, sun, deep, fl = at_(Q, Pw, S, Nh[:, 2])
         if 'sea' in rec: rgb = dry(rgb, Pw, Nh[:, 2], G.sample(sky, Q), rec['sea'], seed)
         shut = 0.5 * S[:, 6]
+        for q in rec.get('coats', []) if liv else []: maps.setdefault('BC_' + q, np.zeros((cov.sum(), 3), np.float32))[c] = cover.paint(rgb, cover.coat(S2, Pw, q, seed), Nh[:, 2], sk, 1.0)   # the ruling colour of another place this stone stands in
         if liv: rgb = cover.paint(rgb, S2, Nh[:, 2], sk, cover.feet(Pw, liv.C)); shut = 1 - (1 - 0.5 * (1 - S2[:, 1]) * S2[:, 3]) * (1 - shut)
         maps['BC'][c] = rgb; maps['ORM'][c] = np.stack([G.sample(ao, Q) * (1 - shut), 0.86 + 0.06 * sun - 0.10 * deep, S[:, 6]], 1)
     log('skin %.1f s' % (time.time() - t0))
     def page(x): p = np.zeros((res, res, x.shape[1]), np.float32); p[cov] = x; return fill(p, cov)
-    os.makedirs(out, exist_ok=True); save = lambda tag, p: Image.fromarray((np.clip(p, 0, 1) * 255 + 0.5).astype(np.uint8)).save(os.path.join(out, 'T_%s_%s%s.png' % (name, tag, LIVING if liv else SKIN)), compress_level=3)
+    os.makedirs(out, exist_ok=True); small = rec.get('store_res', res); save = lambda tag, p: (lambda q: q if small == res else q.resize((small, small), Image.BOX))(Image.fromarray((np.clip(p, 0, 1) * 255 + 0.5).astype(np.uint8))).save(os.path.join(out, 'T_%s_%s%s%s.png' % (name, tag[:2] if tag[:3] == 'BC_' else tag, LIVING if liv else SKIN, tag[2:] if tag[:3] == 'BC_' else '')), compress_level=3)
     p = page(maps.pop('N')); p /= np.maximum(np.linalg.norm(p, axis=2, keepdims=True), 1e-6); save('N', p * 0.5 + 0.5); save('ORM', page(maps.pop('ORM'))); save('BC', srgb(page(maps.pop('BC'))))
+    for k in [k for k in maps if k[:3] == 'BC_']: save(k, srgb(page(maps.pop(k))))
     if on is not None: return log('new skin %.1f s' % (time.time() - t0))
     # vertex paint: the same coat, for anything that draws the piece without its maps
     qv = ((V - lo) / h).astype(np.float32); V8 = V.astype(np.float64); vc = at_(qv, V8, skin(V8, N.astype(np.float64), qv, turf_(qv, V8, N[:, 2]), False, B[:0], bites[:0]), N[:, 2])[0]

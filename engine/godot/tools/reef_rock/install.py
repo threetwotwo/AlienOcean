@@ -25,6 +25,7 @@ def main():
         if d is None: sys.exit('no finished piece ' + n)
         if not (a.skin and os.path.exists(os.path.join(a.store, KEY + n + '.glb'))): todo += [(os.path.join(d, n + '.glb'), KEY + n + '.glb'), (os.path.join(d, n + '.glb'), KEY + 'baked/' + n + '.glb')]
         todo += [(os.path.join(d, 'T_%s_%s.png' % (n, t)), KEY + 'baked/T_%s_%s.png' % (n, t)) for t in (q + (LIVING if w.get('living') else SKIN) for q in ('BC', 'N', 'ORM'))]
+        todo += [(os.path.join(d, 'T_%s_BC%s_%s.png' % (n, LIVING, q)), KEY + 'baked/T_%s_BC%s_%s.png' % (n, LIVING, q)) for q in w.get('rec_keys', {}).get('coats', [])]   # its colours for other places
     clash = [k for s, k in todo if os.path.exists(os.path.join(a.store, k)) and (k.endswith('.png') or md5(os.path.join(a.store, k)) != md5(s))]
     if clash: sys.exit('in the store with other bytes, give the new growth a new name: ' + ', '.join(clash))
     print(len(rows), 'pieces,', len(todo), 'files, %.0f MB' % (sum(os.path.getsize(s) for s, _ in todo) / 1e6))

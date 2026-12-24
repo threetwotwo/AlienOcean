@@ -115,6 +115,9 @@ func _coat_map_checks() -> void:
 	for k in ["BC", "N", "ORM"]: im.save_png(d.path_join("T_v8_head_alive_%s%s.png" % [k, DressCell.LIVING]))
 	var e := c._baked_material("v8_head_alive")      # life has closed over it: its bare skin lies beside, the living one is drawn, with turf at arm's length
 	check("D10 a stone with a living cover wears it, not its bare skin", c.skin_of("v8_head_alive") == DressCell.LIVING and c.skin_of("v8_head_map") == DressCell.SKIN and e != null and e.get_shader_parameter("use_bake_bc") == 1.0 and e.get_shader_parameter("det_a_bc") is Texture2D and e.get_shader_parameter("det_a_bc") != a.get_shader_parameter("det_a_bc"))
+	im.save_png(d.path_join("T_v8_head_alive_BC%s_violet.png" % DressCell.LIVING))
+	var v := c._baked_material("v8_head_alive", "violet")
+	check("D10 a place may ask for a coat: its own colour, the shape's maps shared; a coat the piece lacks = its own map", v != null and v != e and v.get_shader_parameter("bake_bc") != e.get_shader_parameter("bake_bc") and v.get_shader_parameter("bake_n") == e.get_shader_parameter("bake_n") and c._baked_material("v8_head_alive", "gold") == e and c._baked_material("v8_head_alive", "violet") == v)
 	check("D10 a rock without one keeps its vertex colour", b != null and b.get_shader_parameter("use_bake_bc") != 1.0)
 	c.free()
 
