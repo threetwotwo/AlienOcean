@@ -230,6 +230,24 @@ def flesh(foot):
     return 1 - np.maximum(0.1, WEB_LESS * np.asarray(foot['T'], float)) * np.clip((np.resize(foot['rise'], len(foot['V'])) - SEE_FROM) / (1 - SEE_FROM), 0, 1)
 
 
+BEGINS = 0.15              # DEFAULT: a side fin's rays and web begin this share of the flesh's height below its upper edge
+
+
+def begin(fine, foot):
+    """a side fin without the start of its rays that stands hidden in the flesh: fine -> the same with every ray and the web begun just under the flesh's upper edge (BEGINS). Each ray turns whole about its
+    head while the flesh over it follows only by and by, so a fin held wide open swung its hidden start out through the skin in front of it: a pale card with a cut edge at a hanging snapper's
+    root (25 Dec)."""
+    from scipy.sparse import csr_matrix
+    nc, rows = fine['cols'], fine['rows']; n = nc * rows; V, T, UV = (np.asarray(fine[q], float) for q in ('V', 'T', 'UV')); t, at = T[:n].reshape(rows, nc), T - foot['past'] - BEGINS * foot['deep']; low = np.flatnonzero(T < at); c = foot['ray']
+    def on(k, v):      # the web's own weights at height v on the ray of point k
+        q = t[:, c[k]]; r = int(np.clip(np.searchsorted(q, v, side='right') - 1, 0, rows - 2)); w = float(np.clip((v - q[r]) / (q[r + 1] - q[r] + 1e-15), 0, 1)); return (r * nc + c[k], 1 - w), ((r + 1) * nc + c[k], w)
+    def row(v): e = [(i, j, w) for i, k in enumerate(low) for j, w in on(k, v[k])]; i, j, w = (np.array(x) for x in zip(*e)); return csr_matrix((w, (i, j)), (len(low), len(V)))
+    if not len(low): return dict(fine)
+    A, B = row(at), row(T); D = A - B; V, UV, T = V.copy(), UV.copy(), T.copy(); shift = D @ np.asarray(fine['V'], float), D @ np.asarray(fine['UV'], float); V[low] += shift[0]; UV[low] += shift[1]; T[low] = at[low]
+    S = fine['S'].tolil(); S[low] = (A @ fine['S']).tolil(); under = np.zeros(len(V), bool); under[low] = True
+    return dict(fine, V=V, UV=UV, T=T, S=S.tocsr(), F=[f for f in fine['F'] if not under[list(f)].all()])
+
+
 def root_facing(foot, sheet):
     """a side fin's normals where it leaves its foot: the smooth sheet's own at the flesh's edge, each ray's further out. (Without a foot a side fin's root is lit as the skin it cuts
     through; a pelvic stands across the belly's skin, and lit so it began as a dark patch under a pale foot.)"""
@@ -316,7 +334,7 @@ def _pair(name, card, fine, form, skin=None):
     i = np.arange(len(c) * k).reshape(len(c), k); F = np.stack([i[:-1, :-1], i[1:, :-1], i[1:, 1:], i[:-1, 1:]], -1).reshape(-1, 4); V, N = V.reshape(-1, 3), N.reshape(-1, 3)
     if (np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 3]] - V[F[:, 0]]) * N[F[:, 0]]).sum() < 0: F = F[:, ::-1]
     F = [list(map(int, f)) for f in F]; top = np.array([int(np.argmin(np.abs(t[:, j] - edge[j]))) * nc + j for j in c]); own = np.arange(len(c) * k) < m * k
-    return dict(V=V, N=N, F=F, F1=[f for f in F if own[f].all()], UV=UV.reshape(-1, 2), T=T.ravel(), S=S.tocsr(), look=look, root=n[c_], past=T_ - edge[c_], rise=np.tile(Q2, len(c)), free=((edge - lv)[c][:, None] * Q2).ravel(), one=len(V), high=float(high.max()), wide=float(W.max()), top=np.repeat(top, k))
+    return dict(V=V, N=N, F=F, F1=[f for f in F if own[f].all()], UV=UV.reshape(-1, 2), T=T.ravel(), S=S.tocsr(), look=look, root=n[c_], past=T_ - edge[c_], deep=(edge - lv)[c_], ray=c_, rise=np.tile(Q2, len(c)), free=((edge - lv)[c][:, None] * Q2).ravel(), one=len(V), high=float(high.max()), wide=float(W.max()), top=np.repeat(top, k))
 
 
 _lens = lambda x, end: end + (1 - end) * np.sqrt(np.clip(1 - x * x, 0, 1))      # 1 in the middle of a row (x = 0), `end` at its first and last (-1, 1)
