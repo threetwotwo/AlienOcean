@@ -1,5 +1,10 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (24 Dec 2026, water and light thread): the film camera's lens comes last, the sea overhead with it
+- Two judges found the key picture's background cut out with a knife. Root: the lens sat in look/underwater_view.gdshader, before the sea overhead is drawn, so every outline against the far sea stayed hard
+  and the ripples stayed sharp. Now one pass over the finished light (adapters/godot/film_lens_effect.gd, look/film_lens_post.glsl), before the film and the anti-aliasing. The underwater view is lighter by the old lens.
+- Off in play (LENS_MM 0): the pass does not run and swimming stays sharp. tests/test_lens.gd: picture's edge, outline against the sea, closed lens. The girl thread found the fault.
+
 ## 0.6.0-dev (24 Dec 2026, animals' stories thread): far groups of fish in two real places
 - sandboxes/coral_trees: 160 snappers round the gate of the Sisters, seen from where she comes in, and 270 more in two bands that cross before her on the way to the Long Wall (written by tools/blockout/coral_trees_level.py). The hole of light with the stump and the glide out stay empty, for rest.
 - world_dress/calm_garden_far_life.json: three groups for the calm garden, drawn by tools/keyframe_stage.gd with FAR_LIFE=file (CAMS=...+nofar = without them). The key picture stays as it was.

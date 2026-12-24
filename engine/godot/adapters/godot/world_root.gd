@@ -407,6 +407,7 @@ var _gi_reset := 0   # frames left with SDFGI off to drop its cache after a jump
 var _dome_sun := Vector3.INF
 var sim_clock: SimClock = null     # the game's clock (GameRoot sets it before add_child); null in a tool's bare world
 var agx_fx: AgxEffect
+var lens_fx: FilmLensEffect           # the film camera's lens (look/film_lens_post.glsl), only while LENS_MM is open
 var waterline_fx: WaterlineEffect     # the per-pixel waterline at the lens (look/waterline_post.glsl), before AgX
 var cortao_fx: CortaoEffect      # CORTAO screen AO (adapters/godot/cortao_effect.gd); set_ao picks it or Godot's SSAO
 var ao_mode := "cortao"   # Gary picked CORTAO (Style choices, 28 Nov 08:42Z); "ssao" = Godot's, the look before
@@ -497,11 +498,11 @@ func _init() -> void:
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
 	var we := WorldEnvironment.new(); we.environment = env; add_child(we)
 	agx_fx = AgxEffect.new(); cortao_fx = CortaoEffect.new(); cortao_fx.enabled = true
-	var comp := Compositor.new(); waterline_fx = WaterlineEffect.new()
+	var comp := Compositor.new(); waterline_fx = WaterlineEffect.new(); lens_fx = FilmLensEffect.new()
 	god_fx = GodRaysEffect.new()
 	RenderingServer.global_shader_parameter_set("god_tex", god_fx.tex)
 	sun_fx = SunScreenEffect.new(); RenderingServer.global_shader_parameter_set("sun_screen_tex", sun_fx.tex)
-	comp.compositor_effects = [cortao_fx, sun_fx, god_fx, waterline_fx, agx_fx, SeaFreshEffect.new()]; we.compositor = comp
+	comp.compositor_effects = [cortao_fx, sun_fx, god_fx, waterline_fx, lens_fx, agx_fx, SeaFreshEffect.new()]; we.compositor = comp
 	set_ao(ao_mode)
 	set_agx(tonemap == "unreal")
 	# bloom / vignette levers for benches and shots (any runner): AO_BLOOM (1 key frame, 0 off), AO_BLOOM_THR, AO_VIG
@@ -775,6 +776,7 @@ func _process(_dt: float) -> void:
 	var vp := get_viewport()
 	var f8 := float(Engine.get_frames_drawn() % 8) if vp and temporal(vp) else 0.0
 	under_mat.set_shader_parameter("god_frame", f8)
+	if lens_fx: lens_fx.frame8 = f8
 	_sea_god()
 	_reef_light_step()
 	if vc: sun_map.step(vc.global_position, water.level, _sun_w, _surface.fft.time_s if is_instance_valid(_surface) and _surface.fft else 0.0)
@@ -827,13 +829,13 @@ static func no_dof(attr: CameraAttributesPhysical) -> void:
 
 ## The film camera's lens, for photos and key frame pictures: LENS_MM = how wide its opening is (3 = a 30 mm lens at f/10, the locked garden
 ## picture), LENS_FOCUS_M = how far away it is sharp. 0 = off, as in play: the eye that swims sees everything sharp (Gary, 22 Dec: "The water surface
-## details went missing"). Drawn in look/underwater_view before the anti-aliasing; the sea's underside is drawn after it and keeps every ripple.
-## (Until 23 Dec Godot's own blur did this: it works on the finished picture, after the anti-aliasing, and dotted every thin outline.)
+## details went missing"). Drawn by FilmLensEffect on the finished light, the sea overhead with it, before the anti-aliasing.
+## (Until 23 Dec Godot's own blur did this: it works after the anti-aliasing, and dotted every thin outline.)
 static var LENS_MM := _envf("AO_LENS_MM", 0.0)
 static var LENS_FOCUS_M := _envf("AO_LENS_FOCUS", 0.6)
 func _lens() -> void:
 	no_dof(cam_attr)
-	if under_mat: under_mat.set_shader_parameter("lens_open", LENS_MM * 0.001); under_mat.set_shader_parameter("lens_focus", LENS_FOCUS_M)
+	if lens_fx: lens_fx.open_m = LENS_MM * 0.001; lens_fx.focus_m = LENS_FOCUS_M; lens_fx.enabled = LENS_MM > 0.0
 
 func set_fov(fov_deg: float) -> void:
 	## CameraAttributesPhysical owns the field of view: Godot takes the vertical FOV from a 24 mm sensor height (12 mm
