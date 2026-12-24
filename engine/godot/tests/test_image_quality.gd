@@ -25,8 +25,8 @@ func _initialize() -> void:
 	var m := TestLevel.upscaler()
 	var temporal_up := m == Viewport.SCALING_3D_MODE_FSR2 or m == Viewport.SCALING_3D_MODE_METALFX_TEMPORAL
 	var taa := TestLevel.needs_taa(m) and not fault
-	# a temporal upscaler, or TAA with a spatial one (FSR 1 + TAA: Gary's pick 28 Nov, Style choices "upscaler")
-	var iq3 := temporal_up or taa
+	# a temporal upscaler, or TAA with a spatial one; FSR 2 with SMAA behind it (Gary's pick 24 Dec; FSR 1 + TAA was that of 28 Nov)
+	var iq3 := (temporal_up or taa) and (m != Viewport.SCALING_3D_MODE_FSR2 or TestLevel.needs_smaa(m))
 	print("IQ3 half resolution is anti-aliased (mode %d, TAA with it %s): %s" % [m, taa, "PASS" if iq3 else "FAIL"]); ok = ok and iq3
 	var vp := SubViewport.new(); root.add_child(vp)
 	vp.scaling_3d_mode = m; vp.scaling_3d_scale = 0.5; vp.use_taa = taa

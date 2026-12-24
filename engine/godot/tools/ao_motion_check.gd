@@ -1,6 +1,6 @@
 ## AO motion check 0.1.0 (ao thread, 28 Nov 2026): does the screen AO shimmer while the camera moves? (Gary's no-jitter rule)
 ## The cortao_check scene (boxes on a floor, flat grey ambient, no sun) filmed by a camera sliding sideways at swim speed
-## (0.5 m/s, slight turn), half resolution each way + FSR 1 + Godot TAA (the game's half_res default). Per pixel, the second
+## (0.5 m/s, slight turn), half resolution each way + the game's own enlarger (FSR 2; before 24 Dec FSR 1 + Godot TAA). Per pixel, the second
 ## difference over time f(t) - 2 f(t-1) + f(t-2) cancels smooth motion; what is left is flicker. Reported as RMS (8-bit levels)
 ## over smooth pixels (spatial step under 3 levels: silhouettes are left out) of the frame and of the AO-shadowed areas. Compare a mode against "off" (TAA jitter + geometry edges are in both):
 ## the AO's own flicker is mode minus off.

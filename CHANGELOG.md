@@ -4,6 +4,14 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## The lagoon's corals in big calm areas of colour (24 Dec, reef thread)
+- Before, every small family had its own colour, so the reef read as a bouquet. Now the rock is first parted into areas of 2 to 3 m, and each is owned by one colour, one carpet kind for its tops and one for its walls. Inside an area nearly all corals wear one shade. A few guests and rare accents stay (Gary's yes of 23 Dec to the redrawn garden; STYLE.md, BIG CALM SHAPES).
+- Grower (`tools/reef/garden_reef.py`): options `area`, `marks`, `accent`. A big hand-placed coral founds the area it stands in, in its own colour; 16 more are drawn by hand on the main head, the wall left of it and the arch, each as wide as it says, with its own carpet (`r`, `top`, `wall`, `size`, `close`, `plant`, `rest`). The teal thicket on top and the pink soft corals under the ledge are the old reef's own (`lagoon_stay.json`) (`tools/reef/lagoon_areas.json`). Shade tables wear their area's colour. A coral that leans on a slope is measured to its real top, so none reaches the surface.
+- The stone a swimmer sees first closes up first, and a coral stands in a group of at least 0.35 m2 or not at all: small single ones on bare stone read as litter. Colour within 1 m of a coral that is its own: 0.73, was 0.38 (aim: about 0.75). New check `tools/reef/area_check.py`. 6,000 corals (were 10,408), near ones larger; triangles handed over in the key view 964,125 (were 852,234), drawn 368,220 (were 347,889).
+- Pink tones `rose` and `wine` have softer dark ends (rose #c27a88, was #b04478): the crimson undersides of the pink tables were the loudest colour in the picture (key frame lead).
+- Kit: slim tube sponges that spread apart (`pipes` in `coral_kit.py`), for the garden.
+- Rock, sand and big corals are unchanged, but for the softer rose table (`kf_table_b_softrose_v215`, PR 589). Store: `cells_lagoon_v8_v122`, `lib_garden8_more.tar` (meshes the old reef did not use).
+
 ## Canyons and Coral Trees, nearer to their key frames (24 Dec, open world thread)
 - What you see: the canyon has the locked picture's own rock and corals, blue-violet shade, clear bright water and a pale ray with light moving through its wings. The giant coral trees have deep ridges and living skin.
 - The new coral forest replaces the old pink trees (Gary's yes of 24 Dec); the old trees' files stay in the store. Neither place is finished: blind judges still prefer the Blender canyon (7.7 to 6.4).
