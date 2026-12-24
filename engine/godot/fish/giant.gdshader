@@ -21,6 +21,7 @@ uniform float fin_u = 0.30;           // where a flipper is rooted: it rides the
 uniform float through = 0.0;            // light through a thin wing: the share of the sun on its other side that comes out here (the includer's cl_backlight must be 1)
 uniform vec3 paint = vec3(1.0);      // times the skin's own colour (a manta: the locked picture's own, greyer and cooler than its bare white belly)
 uniform float fin_amp = 0.055;        // the flipper tip's slow stroke, in body lengths, at half the tail's beat
+#define CL_THICK
 #include "res://look/creature_light.gdshaderinc"
 #include "res://look/screen_ao.gdshaderinc"
 #include "res://look/port_view.gdshaderinc"
