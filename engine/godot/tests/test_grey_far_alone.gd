@@ -1,0 +1,116 @@
+## Far life without the game (sandboxes/grey_far/PASS.md L1 to L7): the level's ground and solid shapes, the groups, and an eye that swims the lane. 24 Dec 2026.
+## Run: godot --headless --fixed-fps 60 --path . --script res://tests/test_grey_far_alone.gd [-- --record FILE]
+extends SceneTree
+
+const Level := preload("res://blockout/blockout_level.gd")
+const Far := preload("res://adapters/godot/far_life.gd")
+const Levers := preload("res://adapters/godot/test_level/shadow_levers.gd")
+const Y0 := 2.4
+class Her:
+	extends RefCounted
+	var pos := Vector3(0, 1e4, 0); var vel := Vector3.ZERO
+class Actors:
+	extends RefCounted
+	var her := Her.new()
+	func player(): return her
+class World:
+	extends RefCounted
+	var state := {"total": 60000.0}
+class Services:
+	extends RefCounted
+	var actors := Actors.new(); var world_root := World.new()
+
+var far; var sv := Services.new(); var cam: Camera3D; var bad := 0; var rec: Dictionary; var lvl: Dictionary; var world: Node3D
+func ok(id: String, good: bool, what: String) -> void: print(("PASS " if good else "FAIL ") + id + "  " + what); bad += int(not good)
+func w(p) -> Vector3: return Vector3(float(p[0]), float(p[2]) + Y0, -float(p[1]))
+
+func _initialize() -> void:
+	var a := OS.get_cmdline_user_args(); rec = Level.load_record(a[a.find("--record") + 1] if "--record" in a else "res://sandboxes/grey_far/profile.json")
+	var bare := rec.duplicate(); for k in ["visitors", "colonies", "schools", "items"]: bare.erase(k)
+	world = Node3D.new(); root.add_child(world); lvl = Level.build(world, bare, Y0); cam = Camera3D.new(); cam.fov = 70.0; world.add_child(cam); cam.current = true; root.size = Vector2i(1920, 1080)
+	far = lvl.plugs.filter(func(n): return n.get_script() == Far)[0]
+	await physics_frame; await physics_frame; _run()
+
+var _t := 0.0
+func step(dt := 1.0 / 60.0) -> void: far.plug_tick(dt, sv); far._process(dt); _t += dt
+func fish(g) -> Array:
+	var o := []; var b: PackedFloat32Array = g.buf
+	for i in g.n: o.append(Vector3(b[16 * i + 3], b[16 * i + 7], b[16 * i + 11]))
+	return o
+func hidden(from: Vector3, to: Vector3) -> bool: return not world.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(from, to, 1)).is_empty()
+
+func _run() -> void:
+	for i in far.groups.size() + 2: var t0 := Time.get_ticks_usec(); step(); if i < far.groups.size(): print("  round %d: %s, %.0f m, felt in %.1f ms" % [i, far.groups[i].rec.species, far.groups[i].length, (Time.get_ticks_usec() - t0) / 1000.0])
+	# L1, L2, L3: along the lane at 0.9 m/s, looking ahead, a little left and right as she goes
+	var lane := PackedVector3Array(); for p in [[-84, -2, -11.6], [-70, -5, -11], [-54, -9, -10.8], [-40, -11, -10.8], [-29, -9.6, -8.6], [-14, -3.1, -7], [4, 0, -6], [13, 1.5, -6]]: lane.append(w(p))      # her way in tests/test_grey_far.gd
+	var win := []; var got := false; var at := 0.0; var k := 0; var most := 0; var most_t := 0; var ms := []; var n := 0; var nearest := 1e6; var empty := []
+	var shut := 0; var asked := 0; var slots := []
+	while k < lane.size() - 1:
+		var d := lane[k].distance_to(lane[k + 1]); var p := lane[k].lerp(lane[k + 1], at / d); var f := (lane[k + 1] - lane[k]).normalized(); f.y = 0.4 * f.y + 0.08; f = f.rotated(Vector3.UP, 0.5 * sin(_t * 0.35))
+		sv.actors.her.pos = p; sv.actors.her.vel = f * 0.9; cam.global_position = p; cam.look_at(p + f); step(); ms.append(far.ms)
+		if n % 15 == 0:
+			asked += 12
+			for j in 12: var r := cam.global_basis * Vector3(tan(deg_to_rad(-40.0 + 16.0 * (j % 6))), 0.12 + 0.25 * (j / 6), -1.0).normalized() * 14.0; shut += int(hidden(p, p + r))
+			for g in far.groups:
+				if not g.node.visible: continue
+				var c := 0; var fs := fish(g); var see: float = minf(25.0, g.bl * 771.0 / 6.0)
+				for i in range(0, g.n, 5): var to: Vector3 = fs[i]; var dist := to.distance_to(p); nearest = minf(nearest, dist); if dist > 5.0 and dist < see and cam.is_position_in_frustum(to) and not hidden(p, to): c += 1
+				if c >= 3: got = true
+		n += 1; at += 0.9 / 60.0
+		if at >= d: at = 0.0; k += 1
+		if n % 300 == 0:
+			if shut > 0.5 * asked: slots.append(roundi(p.x))
+			else:
+				win.append(got)
+				if not got: empty.append(roundi(p.x))
+			got = false; shut = 0; asked = 0
+	ok("L1", win.size() >= 12 and win.count(true) >= 0.95 * win.size(), "something moves in %d of %d windows of 5 s; empty at x %s; between walls (not counted) at x %s; nearest far fish on the way %.1f m; lengths %s m" % [win.count(true), win.size(), empty, slots, nearest, far.groups.map(func(g): return snappedf(g.bl, 0.01))])
+	for j in range(0, lane.size(), 2):
+		for a in 12: cam.global_position = lane[j]; cam.rotation = Vector3(0, TAU * a / 12, 0); far._process(0.0); most = maxi(most, far.drawn); most_t = maxi(most_t, far.drawn_tris)
+	ok("L2", most <= 300 and most_t <= 60000, "at most %d fish and %d triangles in view (%s a fish)" % [most, most_t, far.groups.map(func(g): return g.tris)])
+	# every fish of the level at once, as if all were in view, and the round of asking who is
+	cam.fov = 70.0; var all := []; var shown := 0
+	for g in far.groups: shown += g.n
+	for i in 600:
+		far.plug_tick(1.0 / 60.0, sv); far._process(1.0 / 60.0); var t0 := Time.get_ticks_usec()
+		for g in far.groups: far._place(g, 1.0 / 60.0, 1.0)
+		all.append((Time.get_ticks_usec() - t0) / 1000.0 / shown * 300.0)
+	all.sort(); ms.sort(); ok("L3", all[300] <= 0.5, "%.2f ms for 300 fish (95 of 100 under %.2f); on the lane, the picture's own fish %.2f ms, worst %.2f" % [all[300], all[570], ms[ms.size() / 2], ms[-1]])
+	# L4, L6
+	sv.actors.her.pos = Vector3(0, 1e4, 0); cam.global_position = Vector3(0, 40, 60); cam.look_at(Vector3(-10, -5, -5)); cam.fov = 120.0
+	var sp := world.get_world_3d().direct_space_state; var q := PhysicsPointQueryParameters3D.new(); q.collision_mask = 1; var hits := 0; var seen := 0; var off := 0; var all_h := 0; var hit_where := {}
+	for i in 1200:
+		far.plug_tick(0.25, sv)
+		if i % 6 != 0: continue
+		for g in far.groups: far._place(g, 1.0 / 60.0, 1.0)
+		for g in far.groups:
+			for p: Vector3 in fish(g):
+				seen += 1; q.position = p; var h: float = lvl.height.call(p.x, p.z)
+				if p.y < h or not sp.intersect_point(q, 1).is_empty(): hits += 1; var hk := "%s %s %d" % [g.rec.species, Vector3i(roundi(p.x), roundi(p.y - Y0), roundi(-p.z)), int(p.y < h)]; hit_where[hk] = hit_where.get(hk, 0) + 1
+	ok("L4", hits == 0, "%d of %d places are in the ground or a coral %s" % [hits, seen, hit_where if hits else ""])
+	var was: Array = far.groups.map(fish)
+	for i in 400:
+		far.plug_tick(1.0 / 60.0, sv); far._t += 1.0 / 60.0
+		for j in far.groups.size():
+			var g = far.groups[j]; far._place(g, 1.0 / 60.0, 1.0); var b: PackedFloat32Array = g.buf; var now := fish(g)
+			for m in range(0, g.n, 3):
+				var v: Vector3 = now[m] - was[j][m]; var nose := Vector3(b[16 * m], b[16 * m + 4], b[16 * m + 8])
+				if g.turned[m] in [0.0, float(PI)] or absf(g.turned[m] - PI) < 1e-4: all_h += 1; off += int(v.length() > 1e-4 and v.angle_to(nose) > deg_to_rad(25.0))
+			was[j] = now
+	ok("L6", off < 0.01 * all_h, "nose off its way by more than 25 degrees %.2f %% of the time" % (100.0 * off / all_h))
+	# L5: she swims at each group in turn at 2 m/s for 60 s
+	var least := []; cam.fov = 70.0
+	for g in far.groups:
+		var her: Vector3 = g.mid + Vector3(22, 0, 9); var near := 1e6; var ways := 0; var way0: float = g.way
+		for i in 1800:
+			var to: Vector3 = g.mid - her; sv.actors.her.vel = to.normalized() * 2.0; her += sv.actors.her.vel / 30.0; her.y = maxf(her.y, lvl.height.call(her.x, her.z) + 0.5); sv.actors.her.pos = her; cam.global_position = her; if to.length() > 0.5: cam.look_at(g.mid)
+			step(1.0 / 30.0); if g.way != way0: ways += 1; way0 = g.way
+			if i % 6 == 0: for p in fish(g): near = minf(near, p.distance_to(her))
+		least.append([snappedf(near, 0.1), ways])
+	ok("L5", least.all(func(x): return x[0] >= 5.0), "nearest fish while she chases a group for 60 s, and how often it turned about: %s" % [least])
+	# L7
+	var nodes: int = far.get_child_count(); Levers.set_lever({"game": {"world_root": null}}, "far_life", false); far._process(0.016); var dark: bool = far.groups.all(func(g): return not g.node.visible); var free: bool = far.ms == 0.0
+	Levers.set_lever({"game": {"world_root": null}}, "far_life", true); step(); ok("L7", dark and free and far.get_child_count() == nodes and far.groups.any(func(g): return g.node.visible) and "far_life" in Levers.names(), "off: none drawn, no time; on again: the same %d nodes" % nodes)
+	sv.world_root.state.total = 0.2; for i in 5: step()
+	ok("night", far.groups.all(func(g): return not g.node.visible), "by night the day's fish are in the reef")
+	print("ALL PASS" if bad == 0 else "%d FAILED" % bad); quit(bad)
