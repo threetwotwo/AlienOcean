@@ -54,7 +54,10 @@ float caus_deep_net(vec2 X, float depth, float pixel_m) {
 	float c = depth < CAUS_DEEP_M.y ? mix(s.r, s.g, clamp(log2(depth / CAUS_DEEP_M.x) / log2(CAUS_DEEP_M.y / CAUS_DEEP_M.x), 0.0, 1.0))
 		: mix(s.g, s.b, clamp(log2(depth / CAUS_DEEP_M.y) / log2(CAUS_DEEP_M.z / CAUS_DEEP_M.y), 0.0, 1.0));
 	float dz = max(depth - CAUS_DEEP_M.z, 0.0) / CAUS_FADE_M;
-	return mix(1.0, c, inversesqrt(1.0 + dz * dz) * w_direct_share(depth));
+	// only light that met no speck on its way down draws lines; what was thrown aside, by however little, lies evenly between them. b = the water's own scattering, /m, less the
+	// seventh part that leaves by under half a degree, a line's width (ESTIMATE from ocean water's forward peak). The garden: 3 parts in 4 are left at 5 m, .6 at 8 m, .4 at 14 m
+	float way = exp(-0.85 * dot(water_b, vec3(1.0 / 3.0)) * depth / max(water_sun_w.y, 0.2));
+	return mix(1.0, c, inversesqrt(1.0 + dz * dz) * way);
 }
 #endif
 

@@ -1,6 +1,6 @@
 ## Blockout meeting 0.1.0 (blockout kit, ecosystem thread, 24 Dec 2026): core/m35_lives/meeting.gd with the game's own snappers (FishSchool: bodies, faces and fins of fish/acting.gd): a loose group that hangs over one place, and the one that comes
 ## to look at her. A GameRoot plug, and a thing she can film.
-## Record "meeting": {at: [x, y, z] the middle of the group (z over the sea's level), count: 7, heading_deg: compass side they face (into the current), seed, species: "snapper", label, params: {named: {"3": {"temper": {"bold": .9}}}, sees_m, leash_m, ...}}
+## Record "meeting": {at: [x, y, z] the middle of the group (z over the sea's level), count: 7, heading_deg: compass side they face (into the current), seed, species: "snapper", label, keep_off: [[x, y, z, m], ...] where it does not go (a clownfish family's anemone), params: {named: {"3": {"temper": {"bold": .9}}}, sees_m, leash_m, ...}}
 extends Node3D
 
 const Meeting := preload("res://core/m35_lives/meeting.gd")
@@ -14,11 +14,12 @@ var _y0 := 0.0; var _eye := Vector3(0, 1e6, 0); var _game: Node = null; var _ray
 func setup(rec_: Dictionary, surface_y: float, height: Callable) -> void:
 	rec = rec_.duplicate(true); _y0 = surface_y; _height = height; _ray.collision_mask = 1; var a := deg_to_rad(float(rec.get("heading_deg", 90.0)))
 	meeting.setup(Vector3(float(rec.at[0]), float(rec.at[2]) + surface_y, -float(rec.at[1])), int(rec.get("count", 7)), Vector3(sin(a), 0, -cos(a)), int(rec.get("seed", 1)), rec.get("params", {}))
+	for k in rec.get("keep_off", []): meeting.keep_off.append([Vector3(float(k[0]), float(k[2]) + surface_y, -float(k[1])), float(k[3])])
 	meeting.floor_y = _floor; meeting.clear = _clear
 
 func _ready() -> void:
 	name = "Meeting"; add_to_group("observe_subjects"); var n: int = meeting.fish.size()
-	school = FishSchool.new(); school.species_id = String(rec.get("species", "snapper")); school.count = n; school.seed_ = int(rec.get("seed", 1)); school.home = meeting.home; school.threaded = false; school.thinks = Mind; school.notices = false; school.near_px = NEAR_PX; school.process_mode = Node.PROCESS_MODE_DISABLED
+	school = FishSchool.new(); school.species_id = String(rec.get("species", "snapper")); school.count = n; school.seed_ = int(rec.get("seed", 1)); school.home = meeting.home; school.threaded = false; school.thinks = Mind; school.notices = false; school.near_px = NEAR_PX; school.bank_gain = 0.35; school.process_mode = Node.PROCESS_MODE_DISABLED
 	for i in n: if meeting.p.get("named", {}).has(str(i)): school.by_hand[i] = meeting.p.named[str(i)]
 	add_child(school); var s = school.sim; s.brain = meeting
 	for i in n: s.L[i] = meeting.fish[i].len / (s.bl * school._p_size[i]); s.x[i] = (meeting.fish[i].pos - s.origin) / s.bl

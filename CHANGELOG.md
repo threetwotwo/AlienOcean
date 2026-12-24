@@ -13,6 +13,31 @@ day the milestone was reached.
 - Tools: `first_cave.py`, `first_cave_light.py` (chimney, shark). Supersedes the grey cave room (room2_*) in the Canyons level.
 - Bark 15,417 instructions on the M1 (was 15,527). Not timed on the Mac.
 
+## The garden's bushes keep their branches from far away (24 Dec, reef thread)
+- What you see: from 12 m on, the teal and rose bushes are bushes with branches. They were smooth lumps: their skin had been cut down to 588 and 80 triangles, and that closes every gap.
+- Levels 3 and 4 of `kf_kit_bush_teal_w1..w8_v224` and `kf_kit_bush_rose_w1..w8_v220` are built again from the bush's own stems. Same file names, so no level or list changes; the start distances stay as they are.
+- Level 3 has 582 to 588 triangles as before. Level 4 has 195 instead of about 80: with 80 it came out as a star or a lump.
+- Mean colour fitted to the full bush at 14 m, within 3 %; the far bush covers 82 to 91 % of the full one's pixels.
+- Store: `bush_far_v126.tar`.
+
+## The deep web of sunlight: thin single lines that soften with depth (24 Dec, water and light thread)
+- What you see: on open sand 9 to 16 m down the web of light is fine and single, and fades down the slope. It was thick, doubled and as sharp at 14 m as at 6 m. The garden key view, the Coral Trees and the Canyons keep their look; the lagoon does not use this net.
+- Causes: the blur looked at nine spots on one ring, so thin lines came out two or three times side by side (now a bell curve in two passes); and light that the water scatters on the way down still drew lines (now .6 is left at 8 m, .4 at 14 m). "net" in the four deep light files goes from -.25 to the traced strength, .11.
+- Film lens, only in key pictures: what stands in focus is sharp again. The pixel itself had been counted once beside 64 looks at its neighbours (found by the girl thread). New check L4 in test_lens.
+
+## Pale coral tips no longer burn out to white (24 Dec, hero corals thread)
+- What you see: in the garden the pale tips of the lilac and violet thickets and of the teal bushes keep their colour in the sun. The blind judges had named white, burnt-out tips three rounds running.
+- Cause: their brightest paint gave back .96 to 1.0 of the light in one channel; a living pale tip gives back about .6. `calm_tips.py` (new, first tried by the garden's lead) is their last paint step: over .5 only .45 of the rest stays, now .72 at most, with the same hue at every distance.
+- 19 corals v224, 95 files (`calm_tips_v224.tar`): colour only, every shape is the same as before. The garden's list takes them up. The lagoon does not change.
+
+## The look check sees the reef (24 Dec, reef thread)
+- What you see: nothing new. The stored pictures of the look check showed water, grass, the swimmer and the fish, but no coral: the lagoon got new corals and every check stayed green.
+- New approved picture `lagoon_key.png`: the lagoon's key view at noon, without the girl and the fish. Limit as for the others: no 32 px block may move by more than 3 delta E. A single small coral far away can still slip through.
+- Planted fault in the same run: the corals' colour ramp switched off must fail (150 of 480 blocks). A second run of one build moves no block (worst 1.0).
+- `tools/coherence_shots.gd` 0.11.0: `AO_COH_FAULT=coralpaint`, `AO_COH_BARE=1`; a run ends after the last view asked for.
+- `tests/run_look_check.sh` empties its own output folder first: a frame left by an earlier run was judged in place of the new one.
+- A new reef, rock, sand or lagoon light that is meant to look different renews this picture too (`LOOK_REFS_UPDATE=1`).
+
 ## The garden's bushes and its moon coral are solid (24 Dec, reef thread)
 - What you see: nothing new. What you feel: she swims round the teal and rose bushes and the moon coral, not through them.
 - 17 files (`kf_kit_bush_teal_w1..w8_v219`, `kf_kit_bush_rose_w1..w8_v220`, `kf_kit_moon_sage_1_v123`) carry two closed blocks each, 40 to 51 corners together. File names, drawn meshes and far versions are as they were, so no level or list changes.
