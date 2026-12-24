@@ -102,8 +102,10 @@ void fragment() {
 		// (look thread, Mac bench 5 Dec: open ocean at 1.5 m read a flat pale field past a curved edge, the girl unfogged white): past
 		// the floor map the lagoon's floor plane was assumed under every ray, also out over the open ocean, so rays met stand-in sand a
 		// metre down. The world's own depth (sea_bathy, as sea_top) says where the floor really is: deeper than the lagoon's = no floor.
-		if (has_floor && sea_bathy_depth(probe) > water_y - water_floor_y + 1.0) has_floor = false;
-		float fallen = w_open(d);      // how far the ground this way has really fallen away (24 Dec, SeaFloorMap: no sand assumed where the drawn ground lies far lower)
+		// (24 Dec, calm garden: that was a yes or no, so where the ground falls gently past that depth the water changed colour along a hard edge, a box round the reef; and
+		// all at once as she sank past the level's own depth) now a share: w_no_floor, the same in look/sea_under
+		float none = w_no_floor(z0, sea_bathy_depth(probe));
+		float fallen = max(w_open(d), none);      // how far the ground this way has really fallen away (24 Dec, SeaFloorMap: no sand assumed where the drawn ground lies far lower)
 		// the ray's light: the lagoon's water over Lg metres, and by the share `sea` the open sea's over Ls metres instead
 		float Lg = L, Ls = L, sea = fallen;
 		if (depth <= 1e-7) {
@@ -113,14 +115,14 @@ void fragment() {
 				scene = w_floor_nits() * water_exposure * (1.0 - fallen); Lg = min(fd, L); Ls = 1e4; L = mix(Lg, L, fallen);
 			} else if (!has_floor) {
 				// the abyss: endless water, its own light field (Unreal M_OO_Abyss DEEP), nothing behind it
-				scene = vec3(0.0); sea = 1.0; Ls = 1e4;
-			}
+				scene = vec3(0.0); Ls = 1e4;
+			} else if (none > 0.0) Ls = 1e4;
 		} else {
 			// a ray that ends below the lagoon floor (down a reef wall, a fore-reef slope 50-150 m down) sees mostly water column, not
 			// the lagoon's sand bounce: blend to the deep light field over the first 10 m past the floor, so it matches the open-water
 			// ray beside it (water surface thread's drop-off views, 28 Nov: these read near black on w_glow alone)
 			float zend = z0 + max(-d.y, 0.0) * min(L, w_glow_reach());   // how deep the water lies that lights this ray (24 Dec: it asked how deep the ray ENDS, so a ray just under eye level, landing far down a slope, took the deep's blue while the level one kept the reef's green: a band at eye height)
-			sea = max(has_floor ? clamp((zend - (water_y - water_floor_y)) / 10.0, 0.0, 1.0) : 1.0, fallen * min(L / w_glow_reach(), 1.0));
+			sea = max(mix(clamp((zend - (water_y - water_floor_y)) / 10.0, 0.0, 1.0), 1.0, none), w_open(d) * min(L / w_glow_reach(), 1.0));
 		}
 		vec3 glow = vec3(0.0);
 		if (sea < 1.0) glow = w_glow_from(v_sun, v_sky, d, z0, Lg, ph) * w_silt_glow(Lg);

@@ -32,14 +32,14 @@ func _initialize() -> void:
 	DirAccess.make_dir_recursive_absolute(out)
 	root.size = Vector2i(960, 540)
 	if taa:
-		# AO_UP picks the half-resolution chain (look thread): default the game's own (TestLevel.upscaler(), TAA with a spatial one),
+		# AO_UP picks the half-resolution chain (look thread): default the game's own (Graphics.upscaler(), TAA with a spatial one),
 		# fsr1 = FSR 1 alone, fsr1_taa = FSR 1 + TAA, fsr2, metalfx (MetalFX temporal, Apple silicon only)
 		var up := OS.get_environment("AO_UP")
 		var m: int = {"fsr1": Viewport.SCALING_3D_MODE_FSR, "fsr1_taa": Viewport.SCALING_3D_MODE_FSR, "fsr2": Viewport.SCALING_3D_MODE_FSR2,
-			"metalfx": Viewport.SCALING_3D_MODE_METALFX_TEMPORAL}.get(up, TestLevel.upscaler())
+			"metalfx": Viewport.SCALING_3D_MODE_METALFX_TEMPORAL}.get(up, Graphics.upscaler())
 		root.scaling_3d_mode = m
 		root.scaling_3d_scale = 0.5
-		root.use_taa = up == "fsr1_taa" or (up == "" and TestLevel.needs_taa(m))
+		root.use_taa = up == "fsr1_taa" or (up == "" and Graphics.needs_taa(m))
 		print("AO_MOTION chain mode ", m, " taa ", root.use_taa)
 	WorldRoot.declare_globals()
 	_run.call_deferred()

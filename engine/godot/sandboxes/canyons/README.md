@@ -9,10 +9,13 @@ rock, sand, light and corals. Aim: the locked giant ray picture (plans/look/drea
   are the hero corals' game pieces, which are the picture's with their far levels). This level's own rock closes the canyon behind them and its own small corals fill the sides no picture shows.
 - Key frame: `tools/blockout/place_keyframe.gd` shoots the picture in the game (`world_dress/keyframes/canyons.json`); `--tries` compares several lights in one run. Let 60 frames pass: the bounced light needs them.
 - Skin: one 5 m tile of thin beds, joints, cracks and crusts (`tools/blockout/ledge_stone.py <abs path>/assets/world/canyons`, once), laid on the sides of every bed by `look/rock_surface.gdshader` "wide".
-- The First Cave: `hang()` lets stalactites and columns grow from its roof, away from her way and the seat.
+- The First Cave (24 Dec, round 8) is its own key frame's room (plans/look/dream_dec22/first_cave_pack): `tools/blockout/first_cave.py <raw> <pack>` sets the picture's rock and corals in for the grey
+  room's, then `first_cave_light.py <raw> <pack>` cuts a chimney through the roof along the midday sun, so that real light falls on the sleeping sharks from half past twelve to one (she can swim up it), and
+  gives the level's three nurse sharks the picture's body. Order: canyons_level.py, first_cave.py, first_cave_light.py, coral_trees_bake.gd, the light bake (place_light_in.gd, place_light.py, place_light_out.gd).
+  Its own light comes in as she swims through the door: `world_dress/light/canyons.json` "rooms". Key frame: `world_dress/keyframes/first_cave.json`, 12:45.
 - Corals: one kind and one colour to a stretch of ledge, bushes and tables in the sun, plates on the lips, sea fans and soft trees where the wall leans over, only shade life in the cave
   (`plant()` in the layout script). Meshes from the garden's library (`assets/world/reef/lib_garden8`), packed in `life.res`, drawn by `CoralForest._plant`.
-- Light: `world_dress/light/canyons.json`; beams through the cave's roof crack: "cave" > "shafts" in the record.
+- Light: `world_dress/light/canyons.json`; the beams are the sun itself, no beam is laid by hand.
 
 Everything in `profile.json` is written by `tools/blockout/canyons_level.py <world.npz> <raw folder> <folder with low.json> <canyons_pack with its mesh.tar unpacked>` (world.npz and low.json: plans/open_world_map/src in the project files; needs numba), then
 `godot --headless --path . --script res://tools/blockout/coral_trees_bake.gd -- <raw folder> <abs path>/assets/world/canyons canyons`. A new round goes into a new folder of the store.

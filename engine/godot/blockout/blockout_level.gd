@@ -17,6 +17,8 @@
 ##   hours_per_second   how fast the day runs here (0 = it stands still)
 ##   items    [{species, label, what, at: [x, y, z]}]          things to take without harm that lie there from the start
 ##   forest   the giant coral trees (adapters/godot/coral_forest.gd)
+##   place    a file with a key picture's own stones, corals and soft life (adapters/godot/scene_place.gd); ground "drawn": [meshes that are this ground], "even": its water is lit as one depth (water.depth), as the picture was
+##   doors    [{at: [x, y, z], r: m, to: a scene}]: swim there and the next place opens (adapters/godot/place_door.gd)
 ##   ledges   {dir, parts}: layered rock walls, baked by tools/blockout/canyons_level.py + coral_trees_bake.gd
 ##   light    a ready light the level wears (world_dress/light/<name>.json; its own "sun" and "water" win): WorldRoot.set_light
 ##   skins    {"ground": "sand", <a shape's file>: "rock" | "tree"}: that piece in the game's own material instead of plain grey
@@ -28,6 +30,8 @@ const Kit := preload("res://blockout/blockout_kit.gd")
 const Colony := preload("res://blockout/blockout_colony.gd")
 const Visitor := preload("res://blockout/blockout_visitor.gd")
 const Flake := preload("res://blockout/blockout_flake.gd")
+const ScenePlaceS := preload("res://adapters/godot/scene_place.gd")
+const PlaceDoorS := preload("res://adapters/godot/place_door.gd")
 const FarLifeS := preload("res://adapters/godot/far_life.gd")
 
 static func load_record(path: String) -> Dictionary:
@@ -57,10 +61,11 @@ static func build(parent: Node3D, rec: Dictionary, surface_y: float) -> Dictiona
 			var cm := raw.decode_s16((j * nx + i) * 2)
 			h[(ny - 1 - j) * nx + i] = NAN if cm == -32768 else cm * 0.01 + surface_y        # -32768 = a hole: no ground there (a cave's mouth)
 	var fp := {"nx": nx, "nz": ny, "cell": float(g.cell), "x0": float(g.x0), "z0": -(float(g.y0) + (ny - 1) * float(g.cell)), "h": h}
+	fp.even = bool(g.get("even", false))
 	if g.has("trail"): fp.trail = g.trail.map(func(q): return [q[0], -q[1], q[2]])
 	var skins: Dictionary = rec.get("skins", {})
 	if skins.has("ground"): fp.skin = skins.ground
-	Kit.build(parent, "heightfield", fp)
+	if not g.has("drawn"): Kit.build(parent, "heightfield", fp)      # "drawn": meshes that are this ground, drawn and solid by the place
 	var height := func(x: float, z: float) -> float: return Kit.field_height(fp, x, z)
 	for s in rec.get("shapes", []):
 		var at: Array = s[2]
@@ -71,8 +76,11 @@ static func build(parent: Node3D, rec: Dictionary, surface_y: float) -> Dictiona
 		if sp.has("file"): sp = sp.duplicate(); sp.skin = skins.get(sp.file, ""); sp.file = String(rec.get("_dir", "res://")).path_join(sp.file)
 		Kit.build(n, s[0], sp)
 	var out := {"plugs": [], "schools": [], "ground": fp, "height": height}
+	if rec.has("place"):
+		var n := ScenePlaceS.new(); parent.add_child(n); n.setup(String(rec.get("_dir", "res://")).path_join(rec.place), g.get("drawn", []), surface_y); out.plugs.append(n); out.place = n
 	if rec.has("ledges"): _ledges(parent, rec.ledges, surface_y)
 	if rec.has("forest"): var w := CoralForest.new(); w.glow_k = float(rec.get("forest_glow", 1.0)); w.setup(rec.forest, surface_y); parent.add_child(w); out.forest = w
+	for d in rec.get("doors", []): var n := PlaceDoorS.new(); n.setup(d, surface_y); parent.add_child(n); out.plugs.append(n)
 	if rec.has("light") or rec.has("water") or rec.has("sun"):
 		WorldRoot.set_light(rec, Transform3D(), parent); parent.tree_exiting.connect(func() -> void: WorldRoot.drop_level_water(parent))
 	var young = null
@@ -95,7 +103,7 @@ static func build(parent: Node3D, rec: Dictionary, surface_y: float) -> Dictiona
 				var p := Vector3(x, float(a[2]) + surface_y if a.size() > 2 else height.call(x, z), z); homes.append(p); covers.append(p)
 		var n = Colony.new()
 		var fd := deg_to_rad(float(c.get("flow_deg", 90.0)))      # compass: where the water comes from
-		n.setup(c.kind, homes, covers, int(c.get("seed", 1)), {"species": c.species, "label": c.label, "fish": c.get("fish", {}), "size": float(c.get("size", 0.7)), "flow": Vector3(sin(fd), 0, -cos(fd)), "tint": c.get("tint", []), "dim": c.get("dim", 0.06), "late": c.get("late", 0.0), "throw": c.get("throw", 0.0), "doing": c.get("doing", "feeding"), "second": c.get("second", ""), "params": c.get("params", {}).merged({"bed_lux": float(bl[c.kind])}) if bl.has(c.kind) else c.get("params", {})})
+		n.setup(c.kind, homes, covers, int(c.get("seed", 1)), {"species": c.species, "label": c.label, "fish": c.get("fish", {}), "size": float(c.get("size", 0.7)), "flow": Vector3(sin(fd), 0, -cos(fd)), "tint": c.get("tint", []), "dim": c.get("dim", 0.06), "late": c.get("late", 0.0), "throw": c.get("throw", 0.0), "body": c.get("body", ""), "beds": c.get("beds", []), "doing": c.get("doing", "feeding"), "second": c.get("second", ""), "params": c.get("params", {}).merged({"bed_lux": float(bl[c.kind])}) if bl.has(c.kind) else c.get("params", {})})
 		parent.add_child(n); out.plugs.append(n)
 	var nth := 0
 	for v in rec.get("visitors", []):
@@ -131,7 +139,8 @@ static func build(parent: Node3D, rec: Dictionary, surface_y: float) -> Dictiona
 	if rec.has("lamps"):
 		var n = load("res://blockout/blockout_lamps.gd").new(); n.setup(rec.lamps, surface_y); parent.add_child(n); out.plugs.append(n)
 	if rec.has("far_life"):                      # groups of fish that are always somewhere in the distance (adapters/godot/far_life.gd)
-		var n := FarLifeS.new(); n.setup(rec.far_life, surface_y, height); parent.add_child(n); out.plugs.append(n)
+		var fl: Array = JSON.parse_string(FileAccess.get_file_as_string(rec.far_life)).far_life if rec.far_life is String else rec.far_life
+		var n := FarLifeS.new(); n.setup(fl, surface_y, height); parent.add_child(n); out.plugs.append(n)
 	for q in rec.get("schools", []):
 		var c: Dictionary = q.duplicate(); c.erase("at"); c.home = world(q.at, surface_y); out.schools.append(c)
 	out.spawn = world(rec.spawn.at, surface_y); out.yaw = yaw_of(float(rec.spawn.yaw))
@@ -140,10 +149,16 @@ static func build(parent: Node3D, rec: Dictionary, surface_y: float) -> Dictiona
 ## Walls of real layered rock: each piece with its own levels of detail, in the reef rocks' material, solid from both sides.
 static func _ledges(parent: Node3D, q: Dictionary, surface_y: float) -> void:
 	var mat := Kit._skin("rock"); var c := DressCell.new(); var stone := String(q.get("stone", q.dir)); mat.set_shader_parameter("wide_c", c._image_tex(stone.path_join("stone_c.png"))); mat.set_shader_parameter("wide_n", c._image_tex(stone.path_join("stone_n.png"), true))      # "stone": the folder of another place whose stone it shares
-	mat.set_shader_parameter("wide_top", c._image_tex("res://assets/world/worldtex/T_Rock_Grown_BC.png")); mat.set_shader_parameter("wide_k", 1.0); mat.set_shader_parameter("hue_k", float(q.get("hue", 1.0))); c.free()
+	mat.set_shader_parameter("wide_top", c._image_tex("res://assets/world/worldtex/T_Rock_Grown_BC.png")); mat.set_shader_parameter("wide_k", 1.0); mat.set_shader_parameter("hue_k", float(q.get("hue", 1.0)))
+	var other := []      # "other": [{"begins": "cave", "stone": "pores", "tile": 3.0, "hue": 1.0}]: parts whose names begin so wear another tile of the same folder (<stone>_c.png, <stone>_n.png), on their sides and tops
+	for o: Dictionary in q.get("other", []):
+		var m: ShaderMaterial = mat.duplicate(); var own := c._image_tex(stone.path_join(o.stone + "_c.png")); m.set_shader_parameter("wide_c", own); m.set_shader_parameter("wide_top", own); m.set_shader_parameter("wide_n", c._image_tex(stone.path_join(o.stone + "_n.png"), true))
+		m.set_shader_parameter("wide_tile", float(o.get("tile", 3.0))); m.set_shader_parameter("wide_top_tile", float(o.get("tile", 3.0))); m.set_shader_parameter("hue_k", float(o.get("hue", 1.0))); m.set_shader_parameter("wide_paint", 2.0 * float(o.get("tone", 1.0))); other.append([String(o.begins), m])
+	c.free()
 	for f: String in q.parts:
 		var path := String(q.dir).path_join(f)
 		if not ResourceLoader.exists(path + ".res"): push_warning("no wall " + path + ": run tools/fetch_assets.py"); continue
-		var mi := MeshInstance3D.new(); mi.mesh = load(path + ".res"); mi.material_override = mat; mi.position.y = surface_y; mi.lod_bias = 3.0; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; parent.add_child(mi)
+		var mi := MeshInstance3D.new(); mi.mesh = load(path + ".res"); mi.material_override = mat; mi.position.y = surface_y; mi.lod_bias = 3.0; for o in other: if f.begins_with(o[0]): mi.material_override = o[1]
+		mi.name = "Rock_" + f; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; parent.add_child(mi)
 		var sh := MeshInstance3D.new(); sh.mesh = load(path + "_shade.res"); sh.position.y = surface_y; sh.lod_bias = 3.0; sh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY; parent.add_child(sh)
 		var sb := StaticBody3D.new(); sb.name = "Rock"; sb.collision_layer = 1; sb.position.y = surface_y; var cs := CollisionShape3D.new(); cs.shape = load(path + "_col.res"); sb.add_child(cs); parent.add_child(sb)

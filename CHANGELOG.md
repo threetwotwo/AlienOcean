@@ -19,6 +19,34 @@ day the milestone was reached.
 - `tracer/living/clownfish.json` mouth.corner 0.052, -0.031, and `mouth.roll`: lips that barely roll out, a line in the face instead of a rubber rim. Head-on photos look down on the fish (26 degrees on the one measured); read as level they had put the corner 0.02 too high.
 - `record.style.vessels`: a share of the vein lines under the skin (default 1); on the clownfish they read as cracks in the cheek.
 - Check: `test_how_bright_an_iris_is_belongs_to_the_species` (the style's dark edge planted).
+
+## A place's key picture, shot in the place itself with its cast (24 Dec, key frame thread)
+- What you see: the calm garden's key picture (the girl meets the snapper) taken inside the level she swims in, no longer only on a stage built for it. From the same camera the colours stay within a few points of the stage's picture.
+- `tools/blockout/place_keyframe.gd`: `--cast PACK` puts the picture's own girl and posed fish into the level, dressed by `tools/keyframe_stage.gd` (`guests`), so nothing is dressed twice; a shot may name the film camera's lens (`lens`, `focus`) and the sea's moment (`clock`: which line of light lies where).
+- `world_dress/keyframes/calm_garden.json`: lens 3.6 sharp at 0.74 m (between the snapper at 0.5 m and her face at 1.4 m; sharp on the fish alone it looked cut out), clock 35.5 s, five groups of guests. What lives in the level itself stays alive beside them.
+- Shots without these keys (the Canyons, the forest gate) are drawn as before.
+
+## The First Cave from its key frame, Coral Trees round 8 (24 Dec, open world thread)
+- What you see in the First Cave: the key frame's own room, with its stone beds, golden soft trees and plum fans. Around noon a real beam of sun falls through a chimney in the roof onto three sleeping nurse sharks, which have real bodies now. She can swim up the chimney.
+- What you see in the Coral Trees: clean bark (the closed polyps left gaps that drew brown scribbles), crisp branch shade, deeper contrast, rays in the open water. Blind judge, Blender / game: 7.8 / 7.4 (was 7.7 / 6.9 at best).
+- New for every level's light: "rooms" (`WorldRoot.set_rooms`): a cave or hall with its own "water" settings, taken in 32 steps as she swims through its door. Left out, nothing changes. Test T9 in `test_level_light.gd`.
+- `blockout_colony.gd` "rest": "body" (a mesh with its own paint) and "beds" (heading and length of each sleeper). Without the file the plain shape stands.
+- The First Cave's roof opening is really open: coarse shadow and collision faces lay over it like a lid, so no sun fell on the sharks and she could not have swum up. `first_cave_light.py` quarters wide faces before it cuts; new check C9 (`tests/test_chimney.gd`).
+- Stone: rock with modelled beds and joints wears its own tile, pits and bare chalk without painted cracks (`tools/blockout/ledge_pores.py`); a level's "ledges" take "other": [{"begins", "stone", "tile", "hue"}], so parts whose names begin so wear another tile. The Canyons' rose is calmer ("hue" 1.3 to 0.8) and the manta's belly warmer (`GiantSwimmer.PAINT`, its blue measured against the picture).
+- Tools: `first_cave.py`, `first_cave_light.py` (chimney, shark). Supersedes the grey cave room (room2_*) in the Canyons level.
+- Bark 15,417 instructions on the M1 (was 15,527). Not timed on the Mac.
+
+## The calm garden is a place to swim in (24 Dec, thread "Make the calm garden playable")
+- What you see: Gary's approved garden picture as a level (`sandboxes/calm_garden`, `run_calm_garden.command`). She swims in over bare sand, a snapper comes to look at her, a clownfish family guards its anemone, and a way out leads down to the Canyons, which open when she gets there.
+- The arrangement is the garden lead's scene, never set by hand: `tools/blockout/calm_garden_level.py` takes it over after each of the lead's rounds, with the picture's sand joined to the map's ground (`calm_garden_ground.py`). `adapters/godot/scene_place.gd` builds any picture's scene as a place: one batch of corals, solids, soft corals that give way. `adapters/godot/place_door.gd` opens the next place.
+- Pass numbers in PASS.md, measured by `tests/run_calm_garden.sh`: a slow and a rushed visitor swim through and out, 4,354 of 4,354 stones and corals are solid, the slow visit takes 3.8 minutes. Not measured on the Mac yet; the key picture shot in the level is not judged yet.
+- Root fixes found on the way, for every level:
+  - Water: whether a line of sight has a floor under it is a share, no longer yes or no. A mound of sand stood in a hard-edged box of darker water before.
+  - Currents take the level's own depth; at 9 m she was pushed about as in the lagoon's 2.4 m. "lee" = how much of the sea's motion a sheltered place feels.
+  - `ReefCell`: from level 2 on a coral throws the shadow of the level under its own, and a cell may set its levels for one lens and follow the camera's. Soft corals and anemones throw their middle level's shadow. The middle of the garden fell from 17 to 8 million triangles with twice the corals.
+- `tools/blockout/level_stills.gd` counts triangles by picture and shadow, and can leave nodes out.
+- Store: `assets/world/calm_garden_r1/calm_garden.tar`.
+
 ## The garden's bushes keep their branches from far away (24 Dec, reef thread)
 - What you see: from 12 m on, the teal and rose bushes are bushes with branches. They were smooth lumps: their skin had been cut down to 588 and 80 triangles, and that closes every gap.
 - Levels 3 and 4 of `kf_kit_bush_teal_w1..w8_v224` and `kf_kit_bush_rose_w1..w8_v220` are built again from the bush's own stems. Same file names, so no level or list changes; the start distances stay as they are.

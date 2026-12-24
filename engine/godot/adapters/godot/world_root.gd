@@ -178,18 +178,18 @@ const AGX_CON := 1.25
 ## own colour must hold, the coral trees at 20 m, says its depth here; the water between things and the far blue stay as they are
 const LEVEL_WATER := {"depth": "", "neutral": "AO_NEUTRAL_Z", "cdom": "AO_CDOM", "contrast": "AO_FILM_CON", "strength": "AO_FILM_SAT", "warmth": "AO_SUNNY_WARM", "bounce": "AO_BOUNCE_WARM", "eye": "AO_FLOOR_EYE", "glow": "AO_SUNNY_GLOW", "whole_sky": "AO_SKY_HUE_IRR", "shade_white": "AO_SHADE_WHITE", "shade_lift": "AO_SHADE_LIFT", "fill": "AO_SKY_FILL", "film": "AO_LOOK_FILM", "film_ev": "AO_LOOK_FILM_EV", "film_strength": "AO_LOOK_FILM_SAT", "film_contrast": "AO_LOOK_FILM_CON", "film_blue": "AO_LOOK_FILM_BLUE", "clear": "AO_CLEAR_M",
 	"silt": "AO_SCAT", "red": "AO_VIEW_RED", "ev": "", "ev_top": "", "net": "AO_CAUS_GAIN", "net_to": "", "sand": "AO_SAND_K", "sand_slope": "AO_SAND_SLOPE",
-	"motes": "", "motes_far": "AO_SNOW_FAR", "veil": "AO_VEIL", "wind": "", "fetch": "", "slick": "", "ripple": "AO_RIPPLE", "night_desat": "AO_NIGHT_DESAT", "night_glow": "", "glow_beams": "", "slope": "", "own": "AO_REEF_AO_OWN"}
+	"motes": "", "motes_far": "AO_SNOW_FAR", "veil": "AO_VEIL", "wind": "", "fetch": "", "slick": "", "ripple": "AO_RIPPLE", "night_desat": "AO_NIGHT_DESAT", "night_glow": "", "glow_beams": "", "slope": "", "own": "AO_REEF_AO_OWN", "lee": ""}
 ## "ripple" the slope of the ripples too fine to be drawn (rms; a slick .05 to .08, a breeze .1 and more; 0 = none, only the drawn waves a pixel can't show): they make the mirror overhead soft. Below 0 = the old mirror, read point by point (tests)
 static var RIPPLE := _envf("AO_RIPPLE", 0.02)
 ## A level's own sea, among the same settings: "wind" m/s, "fetch" km of open water it has blown over (more = longer, larger waves), "slick" the finest ripples a
-## calm surface still carries, rad/m (less = smoother). The drawn surface, the light through it and the currents under it all take it. Left out = the lagoon's
+## calm surface still carries, rad/m (less = smoother). The drawn surface, the light through it and the currents under it all take it. Left out = the lagoon's. "lee" = the share of all that motion that reaches this place (a bowl behind the reef: .35), felt by her and what swims; the surface stays as drawn
 const LEVEL_SEA := {"wind": "U10", "fetch": "fetch_km", "slick": "calm_k"}
 var _lw_sea := 0            # the sea this world runs on now
 static var level_water := {}
 var _lw := 0                # which level's water this world runs on now, 0 = its own
 var _lw_own := []           # ... and what it had before: [floor_y, cdom]
 static func set_level_water(w: Dictionary, by: Object) -> void:
-	level_water = {"by": by.get_instance_id(), "id": hash([by.get_instance_id(), w])}
+	level_water = {"by": by.get_instance_id(), "id": hash([by.get_instance_id(), w])}; _rooms = []; room_k = 0.0; _room = 0
 	for k in w:
 		if not LEVEL_WATER.has(k): push_error("level water: no such setting: %s" % k)
 		elif LEVEL_WATER[k] == "" or OS.get_environment(LEVEL_WATER[k]) == "": level_water[k] = float(w[k])
@@ -206,8 +206,33 @@ static func set_light(manifest: Dictionary, frame: Transform3D, by: Object) -> v
 		both[k] = (got.get(k, {}) as Dictionary).duplicate(); both[k].merge(manifest.get(k, {}), true)
 	if not both.sun.is_empty(): SunMap.set_level(both.sun, frame, by)
 	if not both.water.is_empty(): set_level_water(both.water, by)
+	set_rooms(manifest.get("rooms", got.get("rooms", [])), frame)
 static func drop_level_water(by: Object) -> void:
 	if level_water.get("by", 0) == by.get_instance_id(): level_water = {}
+## A cave or a hall inside a level has its own light: "rooms": [{"what", "at": [x, y, metres above the sea's level (below: under 0)], "r": m, "edge": m, "water": {any of LEVEL_WATER but the sea and the depth}}].
+## Whole within r of at, the level's own from r + edge outward; between them it changes with her as she swims, as an eye that grows used to the dark. The nearest room counts.
+static var _rooms := []           # [middle, r, edge, {key: [the level's, the room's]}]
+static var room_k := 0.0          # how far she is in one now, 0 to 1
+static func set_rooms(rooms: Array, frame: Transform3D) -> void:
+	for q: Dictionary in rooms:
+		var own := {}
+		for k: String in q.water:
+			if not level_water.has(k) or LEVEL_SEA.has(k) or k == "depth": push_error("level room: %s must stand in the level's own water, and the sea is one for all" % k); continue
+			if LEVEL_WATER[k] == "" or OS.get_environment(LEVEL_WATER[k]) == "": own[k] = [level_water[k], float(q.water[k])]
+		var m := frame * Vector3(float(q.at[0]), 0.0, -float(q.at[1])); _rooms.append([Vector3(m.x, LagoonWaterField.SURFACE_Y + float(q.at[2]), m.z), float(q.r), maxf(float(q.get("edge", 4.0)), 0.1), own])
+## True when the light has changed: apply() then takes it. In 32 steps, so that a swim through a door sets the light 32 times, not every frame.
+static func room_step(eye: Vector3) -> bool:
+	if _rooms.is_empty(): return false
+	var best := 0.0; var room := 0
+	for i in _rooms.size():
+		var k := 1.0 - smoothstep(0.0, 1.0, (eye.distance_to(_rooms[i][0]) - _rooms[i][1]) / _rooms[i][2]); if k > best: best = k; room = i
+	best = roundf(best * 32.0) / 32.0
+	if best == room_k and room == _room: return false
+	if room != _room: for k: String in _rooms[_room][3]: level_water[k] = _rooms[_room][3][k][0]
+	room_k = best; _room = room
+	for k: String in _rooms[room][3]: level_water[k] = lerpf(_rooms[room][3][k][0], _rooms[room][3][k][1], best)
+	level_water.id = hash([level_water.by, level_water.id, room, best]); return true
+static var _room := 0
 static func of_level(k: String, own: float) -> float: return level_water.get(k, own)
 func _set_motes() -> void:   # the level's own motes: the near ones' light, and the second, far layer (adapters/godot/snow_far.gd)
 	var near := get_node_or_null("Motes") as Motes; var far := get_node_or_null("SnowFar") as SnowFar; var k := of_level("motes_far", _envf("AO_SNOW_FAR", 0.0))
@@ -225,8 +250,11 @@ func _take_level_water() -> void:
 	if caustics: caustics._push()
 	_set_motes()
 	var sea := sea_params(); if _lw_sea == 0: _lw_sea = SeaSpectrum.LAGOON.hash()
+	var bed: float = floor_y if level_water.has("depth") else 0.0; var deeper := bed != water.bed_y; water.bed_y = bed; water.flow.lee = of_level("lee", 1.0)
+	if sea.hash() != _lw_sea or deeper:      # the water moves as deep as the place is: the lagoon's 2.4 m under a garden 9 m down made a surge of 1 m/s at its bed, and carried her off (24 Dec 2026)
+		water.flow.configure(sea.merged({"depth": water.level - bed}, true))
 	if sea.hash() != _lw_sea:
-		_lw_sea = sea.hash(); water.flow.configure(sea)
+		_lw_sea = sea.hash()
 		if is_instance_valid(_surface): _surface.fft.set_params(sea)
 	SeaMirrorEffect.soft = of_level("ripple", RIPPLE) >= 0.0; ShaderNumbers.put("water_ripple", of_level("ripple", RIPPLE))
 	for k: String in ["sand", "sand_slope"]:
@@ -927,6 +955,8 @@ func _sea_reach_new(n: Node) -> void:
 	if n is GeometryInstance3D: _reached.append([n, n.extra_cull_margin]); n.extra_cull_margin = maxf(n.extra_cull_margin, sea_air)
 
 func apply(cam_y: float) -> Dictionary:
+	var eye_ := get_viewport().get_camera_3d() if is_inside_tree() else null
+	if eye_ != null: room_step(eye_.global_position)
 	_take_level_water()
 	if is_instance_valid(_surface) and _surface.floor_map: _surface.floor_map.refresh()   # its radiance was lit by the old light
 	if tide_on: water.set_clock(hours)   # the sea level follows the two moons (core/world/tide.gd)

@@ -64,7 +64,7 @@ vec4 ct_carpet(vec3 p, float fat) {      // fat = how the family here has grown:
 	vec3 q = TURN * p / CELL, i0 = floor(q - 0.5); vec4 best = vec4(0.0);
 	for (int k = 0; k < 8; k++) {
 		vec3 i = i0 + vec3(float(k & 1), float((k >> 1) & 1), float(k >> 2)); float h = ct_h(i + 3.1);
-		vec3 c = q - (i + 0.08 + 0.84 * vec3(h, fract(h * 17.3), fract(h * 91.7))); float r = (0.40 + 0.45 * fract(h * 37.0)) * fat, e = max(1.0 - dot(c, c) / (r * r), 0.0);
+		vec3 c = q - (i + 0.08 + 0.84 * vec3(h, fract(h * 17.3), fract(h * 91.7))); float r = (0.62 + 0.36 * fract(h * 37.0)) * fat, e = max(1.0 - dot(c, c) / (r * r), 0.0);
 		if (e > best.x) best = vec4(e, -2.0 * c / r);
 	}
 	return vec4(best.x, best.yzw * TURN);
@@ -90,8 +90,8 @@ void fragment() {
 	vec4 sw = ct_noise(cm_p * vec3(3.4, 2.0, 3.4)); vec3 g = sw.yzw * vec3(1.0, 0.6, 1.0); g -= normalize(cm_n) * dot(g, normalize(cm_n));      // a little longer up the tree than round it
 	float k = swell_k * old * (1.0 - smoothstep(12.0, 25.0, d)); n = normalize(n - (VIEW_MATRIX * vec4(cm_m * g, 0.0)).xyz * k); alb *= 1.0 + 0.10 * (sw.x - 0.5) * k / max(swell_k, 1e-3);
 	coral_macro(vec2(cup_m, (0.30 + 0.35 * (1.0 - old)) * smoothstep(0.42, 0.62, ct_noise(cm_p * 1.1 + 61.0).x)), vec2(cup_near_m, 0.0), 0.0, d, px, VIEW_MATRIX, n, alb);
-	float seen = skin_k * old * (1.0 - smoothstep(0.35, 0.90, 25.0 * px));      // the living skin: a carpet of closed polyps some 4 cm across with thin dark seams between, never a pale dust; gone before a pixel holds two
-	if (seen > 0.0) { float fam = smoothstep(0.30, 0.70, d2), open_ = smoothstep(0.35, 0.65, d1); vec4 c = ct_carpet(cm_p, mix(0.92, 1.15, fam)); vec3 s = c.yzw - normalize(cm_n) * dot(c.yzw, normalize(cm_n)); n = normalize(n - (VIEW_MATRIX * vec4(cm_m * s, 0.0)).xyz * 0.32 * seen); alb = mix(alb, mix(alb * 0.86, alb * mix(1.03, 1.14, open_) + mix(0.0, 0.02, open_) * vec3(1.0, 0.45, 0.42), smoothstep(0.0, 0.45, c.x)), seen); }
+	float seen = skin_k * old * (1.0 - smoothstep(0.35, 0.90, 25.0 * px));      // the living skin: a carpet of closed polyps some 4 cm across, every one touching the next: bare wood between them drew brown scribbles wherever the sun does not model the domes (24 Dec); never a pale dust; gone before a pixel holds two
+	if (seen > 0.0) { float fam = smoothstep(0.30, 0.70, d2), open_ = smoothstep(0.35, 0.65, d1); vec4 c = ct_carpet(cm_p, mix(0.92, 1.15, fam)); vec3 s = c.yzw - normalize(cm_n) * dot(c.yzw, normalize(cm_n)); n = normalize(n - (VIEW_MATRIX * vec4(cm_m * s, 0.0)).xyz * 0.32 * seen); alb = mix(alb, mix(alb * 0.86, alb * mix(1.05, 1.14, open_) + mix(0.0, 0.02, open_) * vec3(1.0, 0.45, 0.42), smoothstep(-0.1, 0.85, c.x)), seen); }
 	alb *= mix(vec3(1.0), wood_c, 0.35 + 0.65 * old);
 	if (open_k > 0.0 && d < 24.0) alb = mix(alb, vec3(0.95, 0.52, 0.44), open_k * old * ct_specks(cm_p, px, 0.55) * (1.0 - smoothstep(14.0, 24.0, d)));      // by day the same single polyps stand open, pale
 	NORMAL = n; ALBEDO = alb; ROUGHNESS = 0.92;

@@ -144,7 +144,7 @@ func _ready() -> void:
 	if bubbles_on and OS.get_environment("AO_BUBBLES") != "0":   # AO_BUBBLES=0: off (speed A/B on the Mac)
 		bubbles = Bubbles.new(); add_child(bubbles); register_plug(bubbles)
 	for n in level.get("plugs", []): register_plug(n)
-	if level.get("ground") is Dictionary and level.ground.get("h") is PackedFloat32Array: world_root.set_level_depth(level.ground)      # how deep the water round it is
+	if level.get("ground") is Dictionary and level.ground.get("h") is PackedFloat32Array and not level.ground.even: world_root.set_level_depth(level.ground)      # how deep the water round it is
 	if kit_level.has("light_grid") and OS.get_environment("AO_PLACE_LIGHT") != "0": world_root.place_light = PlaceLight.from(kit_level.light_grid)      # a place with real rock: its light worked out once
 	if world_root.place_light != null: world_root.place_light.deep = float(kit_level.get("deep", 0.0))      # how far the eye opens in its shade (a roofed level: "cave": {"deep"})
 	if kit_level.get("roofed", false): sky_share = SkyShare.new(); sky_share.set_look(kit_level.get("cave", {})); add_child(sky_share); register_plug(sky_share)      # a level with a roof of rock
@@ -297,7 +297,7 @@ func _world_phase(tp: int) -> void:
 		var under := eye_y < world_root.water.level
 		# the deep eye (WorldRoot.deep_eye_stops) follows the eye's depth in 1 m steps past the knee
 		var deep_step := floori(maxf(world_root.water.level - eye_y - WorldRoot.light_neutral_z, 0.0))
-		if absf(clock.hours - _applied_hours) >= apply_every_hours or under != _applied_under or deep_step != _applied_deep or absf(world_root.roof_light - _applied_roof) > 0.015:
+		if absf(clock.hours - _applied_hours) >= apply_every_hours or under != _applied_under or deep_step != _applied_deep or absf(world_root.roof_light - _applied_roof) > 0.015 or WorldRoot.room_step(eye):
 			world_root.hours = clock.hours
 			world_root.apply(eye_y)
 			_applied_hours = clock.hours; _applied_under = under; _applied_deep = deep_step; _applied_roof = world_root.roof_light      # under a roof of rock (sky_share.gd) the light changes as she swims
