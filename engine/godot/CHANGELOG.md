@@ -1,5 +1,13 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (24 Dec 2026, clean picture thread): moving sunlight stays whole under FSR 2 (a cure for the enlarger Gary may pick; nothing changes with today's FSR 1)
+- Seen on his Mac's film: with FSR 2 the sun's net on the sand broke into hard, ragged patches. Root: the sand stands still, so the motion vectors say nothing moved, and FSR 2 lays this frame's
+  ribbons over where they had been. adapters/godot/light_fresh_effect.gd + look/light_fresh.glsl compare the light each drawn pixel gets (the sun once a pixel) with the light the same place got a
+  frame ago; where it changed by more than the lens's own small shifts explain, FSR 2 is told to take the newest frame (its reactive mask). Where the light stands still it smooths as before. AO_LIGHT_FRESH=0 = off.
+- FSR 2 also darkens the outermost two drawn pixels when things move (Godot 4.7 mixes in black from outside the picture): there too it takes the newest frame.
+- tests/test_light_fresh.gd (nightly suite light_fresh): 2.5 to 1.2 of 255 off the full picture while the waves run, the rim 6 to 0.5; planted fault --fault.
+- tools/clean_film.gd 0.3.0: the world runs through the same moments with every setting and once in full, so moving light is compared too.
+
 ## 0.6.0-dev (24 Dec 2026, water and light thread): the film camera's lens comes last, the sea overhead with it
 - Two judges found the key picture's background cut out with a knife. Root: the lens sat in look/underwater_view.gdshader, before the sea overhead is drawn, so every outline against the far sea stayed hard
   and the ripples stayed sharp. Now one pass over the finished light (adapters/godot/film_lens_effect.gd, look/film_lens_post.glsl), before the film and the anti-aliasing. The underwater view is lighter by the old lens.
