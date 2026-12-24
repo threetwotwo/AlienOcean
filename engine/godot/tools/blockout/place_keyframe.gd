@@ -36,6 +36,7 @@ func _process(_d: float) -> bool:
 	var c: Dictionary = S.camera; var fov := rad_to_deg(2.0 * atan(tan(deg_to_rad(float(c.wide)) * 0.5) * size_.y / size_.x))
 	g.cam.fov = fov; g.world_root.set_fov(fov); g.cam.global_position = p(c.at); g.cam.look_at(p(c.look), Vector3.UP)
 	if n == 1: _light(tries[0])
+	if n == (16 if shot == 0 else 3): print("sky over the eye %.2f, silt %.2f" % [g.sky_share.seen if g.sky_share else 1.0, g.world_root.scat_k]); g.world_root.apply(-1.0)      # as in play, where the clock runs on: what stands over her has its say in the water
 	if n == 8 and shot == 0: g.world_root.apply(-1.0)      # the clock stands here: the first light was worked out before the eye had come to its place (in play the clock runs on and does it)
 	if n == (int(a["--settle"]) if shot == 0 else int(a["--again"])): RenderingServer.frame_post_draw.connect(_save, CONNECT_ONE_SHOT)
 	if n > (int(a["--settle"]) if shot == 0 else int(a["--again"])) + 1:
@@ -44,7 +45,9 @@ func _process(_d: float) -> bool:
 		_light(tries[shot]); n = 1
 	return false
 
+var she: MeshInstance3D
 func _light(t: Dictionary) -> void:
+	if she != null: var q: Dictionary = S.girl.duplicate(); q.merge(t.get("girl", {}), true); _stand_girl(q)      # a try may turn or move her: {"girl": {"at", "up", "face"}}
 	var own: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://world_dress/light/%s.json" % m.g.kit_level.light)) if m.g.kit_level.has("light") else {}
 	var both := {}
 	for k: String in ["sun", "water"]: both[k] = own.get(k, {}).duplicate(); both[k].merge(t.get(k, {}), true)
@@ -60,6 +63,8 @@ func _light(t: Dictionary) -> void:
 		for k: String in t.get("ray", {}): r.skin.set_shader_parameter(k, Vector3(t.ray[k][0], t.ray[k][1], t.ray[k][2]) if t.ray[k] is Array else t.ray[k])
 	if not g.world_root.state.is_empty(): var s := F.basis.inverse() * WorldRoot.to_godot(g.world_root.state.sun.dir); print("sun in the picture's frame, in the air: right %.2f, away %.2f, up %.2f" % [s.x, -s.z, s.y])
 
+func _stand_girl(q: Dictionary) -> void: she.global_transform = Transform3D(stand(-d(q.face), d(q.up)), p(q.at))
+
 func _cast() -> void:
 	g.mounts.set_mount("camera", false); g.girl.visible = false
 	# her body stays where she is, out of the picture, so that the level's animals behave as when nobody is there
@@ -69,7 +74,7 @@ func _cast() -> void:
 		s.global_transform = Transform3D(stand(d(q.face), d(q.up)).scaled_local(Vector3.ONE * k), p(q.at)); s._swim(TAU * float(q.get("beat", 0.0)) / s.omega); rays.append(s); SeaFloorMap.mark_mover(s)
 	if S.has("girl"):
 		var q: Dictionary = S.girl; var mi := MeshInstance3D.new(); mi.mesh = _raw(q.file); mi.material_override = _paint(); g.add_child(mi)      # (not marked as a mover: her stand-in paint reads the movers' shade map, so she lay in her own shadow, never in the sun, 24 Dec)
-		mi.global_transform = Transform3D(stand(-d(q.face), d(q.up)), p(q.at))      # her maker lets her look to -y, that is to +z here
+		she = mi; _stand_girl(q)      # her maker lets her look to -y, that is to +z here
 	for q in S.get("fish", []): _fish(q)
 
 func _raw(f: String) -> ArrayMesh:

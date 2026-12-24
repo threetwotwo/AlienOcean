@@ -8,7 +8,7 @@ HERO = {"hfan_orange_0": "kf_fan_a_orange_v208", "hfan_rose_0": "kf_fan_a_rose_v
     "thicket_cream_0": "kf_thicket_d_cream_v214", "thicket_cream_1": "kf_thicket_e_cream_v214", "thicket_lilac_0": "kf_thicket_d_lilac_v214", "thicket_lilac_1": "kf_thicket_e_lilac_v214"}
 BIG = {"hfan_orange_0": ("kf_fan_big_orange_v208", 2.09, 2.09), "hfan_rose_0": ("kf_fan_big_rose_v208", 2.09, 2.09), "hfan_violet_0": ("kf_fan_tall_lavender_v214", 3.28, 2.55)}      # the same fan grown tall, for the large ones: how many times as tall, and as wide
 FROM = [0, 3, 7, 15, 24]; END = 60.0      # m, for a coral 1 m in size: the makers' own (plans/coral_shapes/hero_dec22/far_levels.json)
-OPEN = (114.4, 11.4, -17.6)      # three violet fans stood here into the open water where one floats and looks up at the ray
+OPEN = ((114.4, 11.4, -17.6), (110.8, 12.2, -19.4))      # sea fans stood here into the open water where one floats and looks up at the ray
 THIN = (30000, 8000, 2400, 900, 300); THIN_FROM = [0, 4, 9, 18, 32]      # no triangle wider than about 4 points of a 1080 screen: at 8,000 for the nearest and 700 from 7 m on, small corals stood there like cut paper
 
 def glb(path):
@@ -48,7 +48,7 @@ def spaced(out):      # sea fans in families: one large, a few young ones at its
         all_.append(i)
         if by: young[by[0]] += 1
         else: old.append(i); young[i] = 0
-    gone = set(fan) - set(all_); return [q for i, q in enumerate(out) if i not in gone and not (q[0] == "pic_htable_ember_0" and q[3] > 2) and not (q[0] == "pic_hfan_violet_0" and np.linalg.norm(np.array(q[1]) - OPEN) < 1)]
+    gone = set(fan) - set(all_); return [q for i, q in enumerate(out) if i not in gone and not (q[0] == "pic_htable_ember_0" and q[3] > 2) and not ("hfan" in q[0] and np.linalg.norm(np.array(OPEN) - q[1], axis=1).min() < 1)]
 
 def feet(life, v, N, light, seed=7):      # what grows round the foot of a large fan: a crust of one or two small kinds, so none stands alone on bare rock like a pin. v, N: the rock's skin
     from scipy.spatial import cKDTree
