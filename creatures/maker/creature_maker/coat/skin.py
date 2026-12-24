@@ -248,16 +248,21 @@ def layers(col, P, hs, K, T, blood, vein=None, SID=None, w=None, h=None, meat=No
     hue = orange(h0 + d * (1 - w_) + r * np.tanh(d / r) * w_, h0, C); c1 = np.hypot(M[:, 1], M[:, 2]); return to_rgb(np.stack([np.clip(M[:, 0], 0, 99), c1 * np.cos(hue), c1 * np.sin(hue)], -1))
 
 
-def keep_hue(before, after):
+def keep_hue(before, after, P=None):
     """all that plays in a coat (warm backs, blood, bruises, plates) plays round its pigment's own hue: taken together it does not turn it. Each part had its own limit and all of them leaned to red:
-    the snapper's yellow, measured at 93 deg, was drawn at 83, "mustard orange, like glazed ceramic" (both blind judges, 25 Dec). Per hue of the coat before, the median turn is taken back."""
+    the snapper's yellow, measured at 93 deg, was drawn at 83, "mustard orange, like glazed ceramic" (both blind judges, 25 Dec). Per hue of the coat before, the median turn is taken back.
+    P: the points; then a broad patch of the coat (HUE_WIDE) keeps no more than HUE_DRIFT of what is left: the whole flank was right on the mean while its middle leaned 5 deg to red and its back to green."""
     A, B = to_lab(before), to_lab(after); C = np.hypot(A[:, 1], A[:, 2]); h0, h1 = np.arctan2(A[:, 2], A[:, 1]), np.arctan2(B[:, 2], B[:, 1]); d = np.angle(np.exp(1j * (h1 - h0))); w = smooth(25, 45, C); on = np.flatnonzero(C > 30)
     if len(on) < 50: return after
     at = np.radians(np.arange(-180, 180, 10)); near = lambda t: on[np.abs(np.angle(np.exp(1j * (h0[on] - t)))) < np.radians(10)]
     D = np.array([np.median(d[k]) if len(k) >= 50 else 0.0 for k in map(near, at)]); h = h1 - w * np.interp(np.degrees(h0), np.r_[np.degrees(at), 180.0], np.r_[D, D[0]]); c = np.hypot(B[:, 1], B[:, 2])
+    if P is not None:
+        from .grown import lowpass
+        t = np.angle(np.exp(1j * (h - h0))); wide = lowpass(P, w * t, HUE_WIDE) / np.maximum(lowpass(P, w, HUE_WIDE), 0.05); r = np.radians(HUE_DRIFT); h = h - w * (wide - r * np.tanh(wide / r))
     return to_rgb(np.stack([B[:, 0], c * np.cos(h), c * np.sin(h)], -1))
 
 
+HUE_WIDE, HUE_DRIFT = 0.05, 2.0      # DEFAULT (body lengths, deg): how wide a patch is broad; how far such a patch may lean from its pigment's own hue (smaller blotches, scales and vessels play on)
 HUE_HOLD = 4.0       # DEFAULT (deg): the most what lies under the skin turns the hue of a dense pigment (chroma past 30 to 50)
 UNDYED, DYE_SL = 0.75, 0.05      # DEFAULT: how much of the reds' own mean is taken back there, the mean read over this many body lengths
 OWN_HALF_MAX = 0.02      # DEFAULT (body lengths)

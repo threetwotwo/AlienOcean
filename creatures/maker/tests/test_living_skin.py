@@ -266,3 +266,13 @@ def test_a_pale_mark_shares_the_light_of_the_coat_it_lies_on():
     yellow, blue = drawn([74.0, -4.0, -20.0]); assert 3 < blue[0] - yellow[0] < 16, (blue, yellow)
     turn = np.degrees(np.arctan2(blue[2], blue[1]) - np.arctan2(-20.0, -4.0)); assert abs((turn + 180) % 360 - 180) < 4 and np.hypot(*blue[1:]) > 15, blue
     assert drawn([21.0, 3.0, -14.0])[1][0] < 22      # a black bar stays black
+
+
+def test_no_broad_patch_leans_away_from_its_pigments_hue():
+    # 25 Dec: over the whole flank the turns cancelled out, but its middle leaned 5 deg to red ("mustard") and its back to green; and the fins had no such rule at all
+    n = 60; x, y = np.meshgrid(np.linspace(0, 1, 2 * n), np.linspace(-0.15, 0.15, n)); P = np.c_[x.ravel(), y.ravel(), 0.05 * np.ones(x.size)]
+    yellow = skin.to_rgb(np.tile([[79.0, -6.0, 72.0]], (len(P), 1))); L = skin.to_lab(yellow); h = np.arctan2(L[:, 2], L[:, 1]); C = np.hypot(L[:, 1], L[:, 2])
+    lean = np.radians(np.where(P[:, 1] < 0, -7.0, 7.0) + 5.0 * np.sin(2 * np.pi * P[:, 0] / 0.02)); after = skin.to_rgb(np.c_[L[:, 0], C * np.cos(h + lean), C * np.sin(h + lean)])
+    turn = lambda q: np.degrees(np.arctan2(*skin.to_lab(q)[:, [2, 1]].T) - h); low = P[:, 1] < -0.09
+    assert abs(turn(skin.keep_hue(yellow, after))[low].mean()) > 5 and abs(turn(skin.keep_hue(yellow, after, P))[low].mean()) < 2.6      # (planted: without the points the broad lean stays)
+    assert turn(skin.keep_hue(yellow, after, P))[low].std() > 2.5      # small blotches play on
