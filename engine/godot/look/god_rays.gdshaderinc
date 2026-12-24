@@ -96,11 +96,11 @@ global uniform float god_haze;
 const float GOD_HAZE_SR = 0.107;   // 1 / sr: the gain of a haze of 1 (kept at what the water had until 0.8.0, tests/test_god_rays.gd G5)
 
 // the shafts' light, nits, from the three sums. L: the way to the scene, here: what the glow was multiplied by for a place with its own light grid (place_glow; 1 elsewhere)
-vec3 god_light(vec3 cam, vec3 dir, float L, vec3 sum, vec3 here) {
-	float z0 = water_y - cam.y, muw = max(water_sun_w.y, 0.05), ct = dot(dir, water_sun_w);
-	// what is still a beam at this depth: light scattered on by a few degrees (DE_F of all of it) stays in a beam metres wide, only the rest is lost to the haze
-	vec3 sun = water_glow_k * water_fog_k / max(god_beam_k.z, 0.02) * water_es0 * w_Td(z0) / muw * pow(w_direct_share(z0), 1.0 - DE_F);
-	vec3 side = w_b_glow() * w_sun_phase(z0, ct, muw);       // what the glow holds of it, per metre
+// what is still a beam at the eye's depth z0: light scattered on by a few degrees (DE_F of all of it) stays in a beam metres wide, only the rest is lost to the haze
+vec3 god_sun(float z0) { return water_glow_k * water_fog_k / max(god_beam_k.z, 0.02) * water_es0 * w_Td(z0) / max(water_sun_w.y, 0.05) * pow(w_direct_share(z0), 1.0 - DE_F); }
+// sun: god_sun at the eye, ph: the sun's lobe toward the eye (w_sun_phase), both the haze's own already
+vec3 god_light_from(vec3 sun, vec3 ph, float z0, vec3 dir, float L, vec3 sum, vec3 here) {
+	float ct = dot(dir, water_sun_w); vec3 side = w_b_glow() * ph;       // what the glow holds of it, per metre
 	// near the sun's own direction water sends far more on (the forward peak, W_G). The glow leaves that light out, so a beam shows it on top, but a gap can only
 	// take its own share (x plain sun) of the glow that is there: with the peak on both sides a gap 10 % thin stood as a black hole near the sun
 	vec3 ahead = max(water_b * (1.0 - W_G * W_G) / (4.0 * PI * pow(max(1.0 + W_G * W_G - 2.0 * W_G * ct, 1e-4), 1.5)), side);
@@ -131,6 +131,7 @@ vec3 god_sum_half(vec2 frag, float L) {
 	}
 	return acc / wsum;
 }
+vec3 god_light(vec3 cam, vec3 dir, float L, vec3 sum, vec3 here) { float z0 = water_y - cam.y; return god_light_from(god_sun(z0), w_sun_phase(z0, dot(dir, water_sun_w), max(water_sun_w.y, 0.05)), z0, dir, L, sum, here); }
 vec3 god_sum_auto(vec3 cam, vec3 dir, float L, vec2 frag) {
 	return (sea_prof & 16384) != 0 ? god_sum(cam, dir, L, 0.5) : god_half > 0.5 ? god_sum_half(frag, L) : vec3(0.0);      // (sea_prof: look/sea_waves.gdshaderinc)
 }
