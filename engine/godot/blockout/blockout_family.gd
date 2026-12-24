@@ -11,8 +11,10 @@ const Heir := preload("res://core/m37_days/heir.gd")
 const Hatch := preload("res://blockout/blockout_hatch.gd")
 const WHO := ["Clownfish, the mother", "Clownfish, the father", "Clownfish, the third", "Clownfish, the smallest"]
 const HEIRS := ["Clownfish, once the father", "Clownfish, once the third", "Clownfish, once the smallest", "Clownfish, the newcomer"]
+const DARK := 60.0                      # lux on the sea: above this no eye would see the stirred light (as blockout_shift.gd)
 const NEAR_PX := 14.0                   # DEFAULT: four small fish may wear their finest bodies and faces from this length on screen (a school: 450)
 var family = Family.new(); var rec := {}; var school: FishSchool; var clutch; var _top := 0.0; var soft: SoftLife; var movers = LeafMovers.new()
+var stir = preload("res://blockout/blockout_stir.gd").new()      # the light they and she stir up by night, as in every night of this place
 var heir = null; var keep := ""; var _saved := 0.0
 var asked := {}; var took := {}         # feelings near her, and those the faces had room for
 var draw_ms := 0.0; var drawn := 0; var tick_ms := 0.0; var ticks := 0      # what it costs
@@ -47,7 +49,7 @@ func _ready() -> void:
 	if SoftLife.available("anemone_magnifica"): soft = SoftLife.new(); add_child(soft); soft.add("anemone_magnifica", Transform3D(Basis.from_scale(Vector3.ONE * _k), _at - Vector3.UP * 0.02)); soft.movers = movers; soft.touch_fn = _limbs
 	school = FishSchool.new(); school.species_id = "clownfish"; school.count = family.fish.size(); school.seed_ = int(rec.get("seed", 1)); school.home = family.mid; school.threaded = false; school.thinks = FamilySim; school.notices = false; school.near_px = NEAR_PX; school.process_mode = Node.PROCESS_MODE_DISABLED
 	for i in family.fish.size(): if family.p.get("named", {}).has(str(i)): school.by_hand[i] = family.p.named[str(i)]
-	add_child(school); var s = school.sim; s.brain = family
+	add_child(stir); add_child(school); var s = school.sim; s.brain = family
 	for i in family.fish.size(): s.L[i] = family.fish[i].len / (s.bl * school._p_size[i]); s.x[i] = (family.fish[i].pos - s.origin) / s.bl
 	movers.schools = [school]
 	clutch = Hatch.new(); add_child(clutch); clutch.setup(family.eggs, family._flat(family.eggs - family.mid), family.flow, int(family.p.eggs_n), _top); clutch.ripen(family.age); clutch.visible = family.age >= 0.0
@@ -68,8 +70,16 @@ func plug_tick(dt: float, services) -> void:
 		if _saved > 20.0: _saved = 0.0; save()
 	for q in s.felt: _show(q)
 	s.felt.clear()
+	_stir(dt, float(services.world_root.state.get("total", 1e4)), a)
 	if soft != null and _eye.distance_to(_at) < 12.0: movers.parts_fn["girl"] = _limbs; movers.tick(); soft.tick(dt)
 	tick_ms += (Time.get_ticks_usec() - u) / 1000.0; ticks += 1
+func _stir(dt: float, lux: float, a) -> void:
+	stir.tick(dt)
+	if lux > DARK or _eye.distance_to(_at) > 25.0: return
+	for f in family.fish:                   # its tail stirs more than its way through the water, most when it fans the eggs
+		var beat: bool = f.state == Family.State.FAN and (f.again if f.i == 1 else fmod(family.t + 2.0, Family.BEAT_S)) < 2.6
+		stir.stir(f.pos - f.face * f.len * 0.45, f.vel * 1.5 - f.face * (0.75 if beat else 0.0), f.len * 0.2, dt)
+	if a != null: for k in 5: stir.stir(a.pos + Vector3(sin(k * 1.3), 0.4 * cos(k * 2.1), cos(k * 1.3)) * 0.3, a.vel, 0.22, dt)
 func _show(q: Array) -> void:
 	var i: int = q[0]
 	if school.head == null: return

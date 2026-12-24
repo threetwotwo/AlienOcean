@@ -3,8 +3,8 @@
  "level": "kit-level/1",
  "id": "grey_hatch",
  "base": "res://sandboxes/grey_family/profile.json",
- "note": "The clownfish family of grey_family on the eighth evening of its eggs: sunset, bed time, both parents at the eggs, and two hours after dark the young go up toward the moon. An hour is a minute.",
- "hour": 353.75,
+ "note": "The clownfish family of grey_family on the eighth evening of its eggs: sunset, bed time, both parents at the eggs, and two hours after dark the young go up toward the moon. An hour is a minute. The night is one with both moons up, the cold one bright and high.",
+ "hour": 473.75,
  "hours_per_second": 0.0167,
  "bed_lux": {
   "fish": 4000,
@@ -16,11 +16,16 @@
    -6.0
   ],
   "stone": 0.42,
-  "eggs_deg": 70,
+  "eggs_deg": 105,
   "flow_deg": 335,
   "seed": 3,
   "size": 1.1,
   "eggs_days": 8.0,
   "heir": "sees"
+ },
+ "water": {
+  "night_desat": 0.15,
+  "night_glow": 6.0,
+  "ev": 1.35
  }
 }

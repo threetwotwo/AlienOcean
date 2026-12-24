@@ -1,19 +1,11 @@
-// Young fish just hatched, 0.1.0 (ecosystem thread, 24 Dec 2026): each instance is an egg's place; INSTANCE_CUSTOM = (when it opened, s; two random numbers; its pace). From there the little fish goes out from the stone, up toward the light, and with the
+// Young fish just hatched, 0.2.0 (ecosystem thread, 24 Dec 2026): each instance is an egg's place; INSTANCE_CUSTOM = (when it opened, s; two random numbers; its pace). From there the little fish goes out from the stone, up toward the light, and with the
 // water; all of it is worked out here, so four hundred cost the processor nothing. blockout_hatch.gd has the same way in where_().
 shader_type spatial;
 render_mode cull_disabled;
 uniform float clock = 0.0;
-uniform float top_y = 0.0;             // the water's surface
-uniform vec3 away = vec3(1.0, 0.0, 0.0);   // from the stone outward
-uniform vec3 flow = vec3(0.0);         // m/s
-uniform vec3 eye = vec3(1e6);          // hers: they part round her
+#include "res://blockout/young_way.gdshaderinc"
 varying vec3 tint;
 
-vec3 way(vec3 egg, float t, vec4 c) {
-	float a = 6.2832 * c.y; float r = sqrt(c.z); vec3 side = normalize(cross(away, vec3(0.0, 1.0, 0.0))); float s = 1.0 - exp(-t / 1.4);
-	vec3 p = egg + away * (0.20 + 0.16 * c.z) * s + (side * cos(a) + away * sin(a)) * r * (0.10 * s + 0.012 * t) + vec3(0.0, 1.0, 0.0) * c.w * (t - 1.5 * (1.0 - exp(-t / 1.5))) + flow * t * s;
-	return p + 0.018 * s * vec3(sin(1.7 * t + 40.0 * c.y), 0.5 * sin(2.3 * t + 30.0 * c.z), cos(1.9 * t + 50.0 * c.z));
-}
 void vertex() {
 	vec4 c = INSTANCE_CUSTOM; float t = clock - c.x; vec3 egg = MODEL_MATRIX[3].xyz; vec3 p = way(egg, max(t, 0.0), c);
 	vec3 f = normalize(way(egg, max(t, 0.0) + 0.06, c) - p + vec3(0.0, 1e-5, 0.0)); vec3 z = normalize(cross(f, vec3(0.13, 1.0, 0.07))); vec3 y = cross(z, f);
