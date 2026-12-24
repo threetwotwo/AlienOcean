@@ -36,6 +36,7 @@ uniform float cl_rim = 0.0;
 //   tail lay over the whole flank and turned the yellow milky. x the surface's own share of the highlight (cl_spec_own: 0.5 on skin), as bright as white paper in the sun at 1.
 uniform float cl_sheen = 0.0;
 const float CL_SHEEN_WIDTH = 0.18;      // the bell's slope (0.26 washed the whole back of an orange fish pale under a high sun)
+const float CL_SHEEN_COAT = 0.6;          // DEFAULT: how much of the coat's own hue the wet shine carries
 uniform vec3 cl_rim_col : source_color = vec3(0.75, 0.92, 1.0);
 // cl_shadow: (bands) the share of the received sun shadow in the lit band. abzu 0: in a dense school the soft filter's penumbra
 //   (fish under fish) is per-pixel noise in a still, a speckle over flat paint whatever the threshold; the fish's shade is its band.
@@ -161,7 +162,10 @@ void light() {
 	}
 	if (cl_sheen > 0.0 && LIGHT_IS_DIRECTIONAL) {
 		float sk = length(cl_n); vec3 sn = cl_n / sk; float sh = max(dot(sn, normalize(LIGHT + VIEW)), 0.05), sw = CL_SHEEN_WIDTH * CL_SHEEN_WIDTH;      // (cl_n's length: how much of the shine lies here)
-		SPECULAR_LIGHT += cl_sheen * sk * cl_spec_here * exp((1.0 - 1.0 / (sh * sh)) / sw) * smoothstep(0.0, 0.3, dot(sn, LIGHT)) * li / PI;
+		vec3 coat = cl_own_fill > 0.5 ? cl_dalb : cl_alb;      // (part of what the slime throws back has been through the pigment under it: white alone laid a grey band along a moon wrasse's green back)
+		// (what the film throws back never reaches the skin: the shine takes the coat's light away by its own share, instead of lying on top of it. Added to it, a yellow shoulder in full
+		// sun came to one and a half times white paper: a burnt patch, "glazed plastic", with the fish's stripes gone in it: garden judges, 24 Dec)
+		SPECULAR_LIGHT += cl_sheen * sk * cl_spec_here * exp((1.0 - 1.0 / (sh * sh)) / sw) * smoothstep(0.0, 0.3, dot(sn, LIGHT)) * (1.0 - coat * nd) * mix(vec3(1.0), coat / max(max(coat.r, max(coat.g, coat.b)), 1e-3), CL_SHEEN_COAT) * li / PI;
 	}
 	if (nl > 0.0 && cl_bands < 0.5) {
 		vec3 h = normalize(LIGHT + VIEW);

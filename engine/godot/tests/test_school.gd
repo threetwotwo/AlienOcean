@@ -540,6 +540,38 @@ func _run() -> void:
 		var new46: ShaderMaterial = pair46[1].duplicate() if pair46.size() == 2 else ShaderMaterial.new(); new46.set_shader_parameter("silver_diffuse", 0.6)
 		var bead46: ShaderMaterial = pair46[1].duplicate() if pair46.size() == 2 else ShaderMaterial.new(); bead46.set_shader_parameter("cl_sheen", 0.75)
 		_add("S46", "the skin on a fin's foot takes the light as the body's does, but not its broad shine; planted: a foot with the fins' own light, a light value nobody named, and a shine on the feet are caught", ok46 and pair46.size() == 2 and open46.call(pair46[0], bead46) == ["cl_sheen"] and pair46.size() == 2 and "cl_veil_bounce" in open46.call(pair46[0], kept46) and open46.call(pair46[0], new46) == ["silver_diffuse"], seen46)
+	# S49 (24 Dec, garden judges: the snapper's side fin "a pale, opaque card"): the flank shows through the web of a side fin that lies over it. What is read there is the coat of that very
+	# place: carried from the skin's points to the body's map by the fins' own numbers, they land where the body itself reads them, on both sides. And no creature's map is repeated: a fin's
+	# foot lies at the edge of its map and took in the tips of other fins beyond it (blue slivers on a moon wrasse's green back). Planted: the two sides' halves of the map changed over.
+	if _want("S49"):
+		var M49 := preload("res://fish/creature_school_mesh.gd"); var ok49 := true; var seen49 := {}; var turned49 := true
+		var off49 := func(v: PackedVector3Array, uv: PackedVector2Array, m: ShaderMaterial, other := 0.0) -> float:      # the 95th of a hundred: how far beside its own place on the map (a share of the map)
+			var map: Vector4 = m.get_shader_parameter("under_map"); var at: Vector3 = m.get_shader_parameter("under_at"); var pv: PackedVector3Array = m.get_shader_parameter("fan_pv"); var d := []
+			for k in v.size():
+				if v[k].x < at.y or v[k].x > at.z or absf(v[k].y - 0.5 * (pv[0].y + pv[1].y)) > 0.08 or absf(v[k].z) < 0.02: continue
+				d.append(uv[k].distance_to(Vector2(v[k].x * map.x + map.y, v[k].y * map.z + map.w + (0.5 if v[k].z > 0.0 else 0.0) + (other if v[k].z < 0.0 else -other))))
+			d.sort(); return d[int(0.95 * d.size())] if d.size() > 50 else 9.0
+		for sp in ["lutjanus_kasmira_nemo", "caranx_melampygus_nemo", "amphiprion_ocellaris_nemo", "abudefduf_vaigiensis_nemo"]:
+			var ms: Array = M49.load_species(sp).get("meshes", []); if ms.size() < 4: ok49 = false; continue
+			var skin49 := []; var fins49: ShaderMaterial = null
+			for k in ms[3].get_surface_count():
+				var m: ShaderMaterial = ms[3].surface_get_material(k)
+				if m.get_shader_parameter("fan_on") != null: fins49 = m
+				elif m.get_shader_parameter("cl_sheen_end") != null: skin49 = ms[3].surface_get_arrays(k)
+			if fins49 == null or skin49.is_empty() or fins49.get_shader_parameter("under_map") == null: ok49 = false; continue
+			var e: float = off49.call(skin49[Mesh.ARRAY_VERTEX], skin49[Mesh.ARRAY_TEX_UV], fins49); seen49[sp] = snappedf(e, 0.001); ok49 = ok49 and e < 0.03 and float(fins49.get_shader_parameter("fin_shows")) > 0.0
+			# (the way for a still says the same: where the eye from the side sees a point of the skin itself, it reads that point's own place)
+			var eye49 := Vector3(0.1, 0.0, 8.0); var pts49 := PackedVector3Array(); var own49 := []; var v49: PackedVector3Array = skin49[Mesh.ARRAY_VERTEX]
+			var uv49: PackedVector2Array = skin49[Mesh.ARRAY_TEX_UV]; var ix49: PackedInt32Array = skin49[Mesh.ARRAY_INDEX]
+			for k in range(0, ix49.size(), 120):      # (a face's middle: a line through a corner falls between the faces)
+				var mid49 := (v49[ix49[k]] + v49[ix49[k + 1]] + v49[ix49[k + 2]]) / 3.0; if mid49.z < 0.05 or absf(mid49.y) > 0.06: continue
+				pts49.append(mid49 + (eye49 - mid49).normalized() * 0.03); own49.append((uv49[ix49[k]] + uv49[ix49[k + 1]] + uv49[ix49[k + 2]]) / 3.0)
+			var got49 := M49.flank_seen(v49, uv49, ix49, pts49, eye49, 0.3); var each49 := []; for k in pts49.size(): each49.append(got49[k].distance_to(own49[k]))
+			each49.sort(); var far49: float = each49[int(0.95 * each49.size())]      # (the rest lie under the gill cover's edge)
+			var past49 := M49.flank_seen(v49, uv49, ix49, PackedVector3Array([Vector3(0.1, 0.6, 0.1)]), eye49, 0.3); ok49 = ok49 and pts49.size() > 20 and far49 < 0.01 and past49[0].x < 0.0; seen49[sp + " still"] = snappedf(far49, 0.0001)
+			turned49 = turned49 and off49.call(skin49[Mesh.ARRAY_VERTEX], skin49[Mesh.ARRAY_TEX_UV], fins49, 0.5) > 0.03
+		var twice49 := FileAccess.get_file_as_string("res://fish/creature_school.gdshader").count("repeat_enable")
+		_add("S49", "the flank shows through a side fin's web, read at its own place on the body's map (95 of 100 points within 3 % of it), and no map is repeated; planted: the two sides changed over are caught", ok49 and turned49 and twice49 == 0, seen49)
 	# S45 (24 Dec): a fin is thin skin between solid rays. The map of a near fish's fins says where it is thin (alpha), and the sun behind comes through the skin at least three times
 	# as strongly as through a ray, a root or a black edge. Planted: the card it was (91 % solid all over, the root as bright as the skin), and an export that does not say.
 	if _want("S45"):
