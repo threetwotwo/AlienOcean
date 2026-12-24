@@ -232,22 +232,22 @@ def main(skin, libp, out, **kw):
             if K[gk]["nz"][0] <= nn[q, 2] <= K[gk]["nz"][1]: m += put(q, gk, max(rng.uniform(.13, .32), least[q]), gt, lt(.9, 1.1), .52)
     n1 = len(rows)
     # gaps: the widest first, each by what fits it, of the nearest family's kind or a guest, until the number is there
-    KD = __import__("scipy.spatial", fromlist=["cKDTree"]).cKDTree; ft = KD(np.array([f[0] for f in fam])); fi = ft.query(P)[1]; lone = (quiet >= qk) & (rng.random(len(P)) < th ** 1.5)
-    for turn in range(6):
-        t = KD(np.array(X)); dd, ii = t.query(P, k=6); clear = (dd - np.array(R)[ii]).min(1); order = np.argsort(-clear * (.6 + .4 * th) * rng.uniform(.8, 1.2, len(P)) + (3 * (mid_ > .3) * (clear > o["touch"]) if o["touch"] else 0)); n0 = len(rows)
+    KD = __import__("scipy.spatial", fromlist=["cKDTree"]).cKDTree; ft = KD(np.array([f[0] for f in fam])); fi = ft.query(P)[1]; lone = (quiet >= qk) & (rng.random(len(P)) < th ** 1.5); lone |= bool(own) & (dist < o["near_to"])      # with areas the rests lie between the fields, not in them
+    for turn in range(11 if own else 6):      # with areas the first five rings all go to the stone a swimmer sees first: the number of corals ran out before it was close grown
+        t = KD(np.array(X)); dd, ii = t.query(P, k=6); clear = (dd - np.array(R)[ii]).min(1); order = np.argsort(-clear * (.6 + .4 * th) * rng.uniform(.8, 1.2, len(P)) + (3 * ((mid_ > .3) | bool(own)) * (clear > o["touch"]) if o["touch"] else 0)); first = own and turn < 5; n0 = len(rows)
         for j in order[:int((clear > .03).sum())]:
             if len(rows) >= want: break
-            if not lone[j]: continue
-            f = fam[fi[j]]; kind = f[1]; tone = f[2]; wall = o["touch"] and mid_[j] > .3
+            if not lone[j] or first and dist[j] > o["near_to"]: continue
+            f = fam[fi[j]]; kind = f[1]; tone = f[2]; wall = o["touch"] and (mid_[j] > .3 or bool(own))      # with areas also close by: a field is close grown, and between fields the stone is bare (single small ones sat on it like badges)
             if wall and clear[j] > o["touch"]: continue      # out there a gap is closed from its edge, by the family beside it: a coral alone in the middle of a wall is a speck
             if own: a_ = own[reg[j]]; kind = a_["top" if nn[j, 2] > .5 else "wall"]; tone = f[2] if f[1] == kind and f[2] in {**WEAR[a_["family"]], **OWN.get(kind, {}).get(a_["family"], {})} else wear(kind, a_)
             if rng.random() < (.12 if wall or own else .4) or not K[kind]["nz"][0] - .1 <= nn[j, 2] <= K[kind]["nz"][1]:
                 c = {a_: v for a_, v in GUEST.items() if K[a_]["nz"][0] <= nn[j, 2] <= K[a_]["nz"][1]}
                 if not c: continue
                 kind = pick(c); tone = list(K[kind]["tone"])[(fi[j] + turn) % len(K[kind]["tone"])] if not own else wear(kind, a_)
-            D = max(float(np.clip(clear[j] * 2.1, .10 * grain[j], .50 * grain[j])) * rng.uniform(.65, 1), least[j])
-            lt = (lambda lo, hi: a_["light"] * rng.uniform(.97, 1.03)) if own else rng.uniform; put(j, kind, D, tone, lt(.92, 1.1), .52) or put(j, kind, max(least[j], D * .55), tone, lt(.92, 1.1), .52)
-        if len(rows) >= want or len(rows) - n0 < 20: break
+            floor_ = max(least[j], .14) if own else least[j]; D = max(float(np.clip(clear[j] * 2.1, .10 * grain[j], .50 * grain[j])) * rng.uniform(.65, 1), floor_)
+            lt = (lambda lo, hi: a_["light"] * rng.uniform(.97, 1.03)) if own else rng.uniform; put(j, kind, D, tone, lt(.92, 1.1), .52) or put(j, kind, max(floor_, D * .55), tone, lt(.92, 1.1), .52)
+        if len(rows) >= want or len(rows) - n0 < 20 and not first: break
     # what the rock hides: 24 directions (cube faces in quarters), a bit is set when the colony can be seen from there by an eye SEE m off or more (world_dress/reef_cell.gd skips the others)
     C_ = np.array(X); Rr = np.array(R); Nn = np.array([r[4:7] for r in rows]); hgt = Rr * 1.1; a1 = np.cross(Nn, np.where(abs(Nn[:, 2:3]) < .9, [[0, 0, 1.]], [[1., 0, 0]])); a1 /= np.linalg.norm(a1, axis=1)[:, None]; a2 = np.cross(Nn, a1); occ = np.zeros(len(rows), int)
     tips_ = [C_ + Nn * hgt[:, None]] + [C_ + Nn * (hgt * .55)[:, None] + (a1 * np.cos(t) + a2 * np.sin(t)) * (Rr * .85)[:, None] for t in np.arange(4) * np.pi / 2]
