@@ -1,4 +1,4 @@
-## Sun screen effect 0.1.0 (60 fps thread, 23 Dec 2026): the sun under water worked out once a pixel, after the depth pre-pass and before the
+## Sun screen effect 0.2.0 (60 fps thread, 24 Dec 2026): the sun under water worked out once a pixel, after the depth pre-pass and before the
 ## things are lit (look/sun_screen.glsl; why and what is in it: look/sun_screen.gdshaderinc). The maths is pasted in from the .gdshaderinc files the
 ## materials use, so there is one copy; what a material finds here is what it would have worked out itself.
 ## WorldRoot owns it and feeds it each frame (WorldRoot._sun_screen_step).
@@ -15,10 +15,11 @@ var sun_org := Vector4.ZERO      # water_sun_org
 var shade_vp := Projection.IDENTITY; var shade_o := Vector4.ZERO; var shade_t := Vector4.ZERO; var shade_a := Vector4.ZERO   # MoverShade's
 var style := 0.0                 # water_style
 var time_s := 0.0
+var bent := false                # sea_view: from the air, things under the sea are drawn where its bent light shows them
 var caus_tex := RID(); var sun_tex := RID(); var shade_tex := RID()      # RD textures
 var tex := Texture2DRD.new()     # the global sun_screen_tex
 var size_now := Vector2i.ZERO    # what tex holds (0 = nothing yet), read by WorldRoot for sun_screen_k
-var fault := ""                  # checks only (tests/test_sun_screen.gd): "late" = from where the eye was a frame ago, "shift" = 6 pixels aside
+var fault := ""                  # checks only (tests/test_sun_screen.gd): "late" = from where the eye was a frame ago, "shift" = 6 pixels aside, "straight" = as if nothing were bent
 var _cam_was := Transform3D.IDENTITY
 var drawn_at := -10              # Engine.get_frames_drawn() when it last drew
 var rd: RenderingDevice
@@ -40,6 +41,7 @@ static func source() -> String:
 	var body := RegEx.create_from_string("(?m)^float w_direct_share\\(.*$").search(FileAccess.get_file_as_string("res://look/water_physics.gdshaderinc")).get_string() + "\n"
 	for f in ["caustic_waves", "caustics", "mover_shade"]:
 		body += RegEx.create_from_string("(?m)^(global uniform|#include).*$").sub(FileAccess.get_file_as_string("res://look/%s.gdshaderinc" % f), "", true) + "\n"
+	body += FileAccess.get_file_as_string("res://look/port_view.gdshaderinc").get_slice("#ifdef AO_WATER_BOX", 0).replace("global uniform float sea_view;", "") + "\n"
 	return FileAccess.get_file_as_string("res://look/sun_screen.glsl").replace("//@SUN", body)
 
 func _init_compute() -> void:
@@ -85,7 +87,7 @@ func _render_callback(_type: int, render_data: RenderData) -> void:
 	if fault == "shift": inv = inv * Projection(Transform3D(Basis.IDENTITY, Vector3(12.0 / sz.x, 0.0, 0.0)))
 	GodRaysEffect._pack_mat(inv, f); GodRaysEffect._pack_mat(Projection(at), f); GodRaysEffect._pack_mat(shade_vp, f)
 	for v: Vector4 in [Vector4(water_y, sun_w.x, sun_w.y, sun_w.z), scatter, caus_k, sun_org if _ok(sun_tex) else Vector4.ZERO, shade_o if _ok(shade_tex) else Vector4.ZERO, shade_t, shade_a,
-			Vector4(time_s, style, 2.0 / (absf(pr[1][1]) * sz.y), 0.0)]: f.append_array([v.x, v.y, v.z, v.w])
+			Vector4(time_s, style, 2.0 / (absf(pr[1][1]) * sz.y), 1.0 if bent and fault != "straight" else 0.0)]: f.append_array([v.x, v.y, v.z, v.w])
 	rd.buffer_update(ubo, 0, f.size() * 4, f.to_byte_array())
 	var o := RDUniform.new(); o.uniform_type = RenderingDevice.UNIFORM_TYPE_IMAGE; o.binding = 4; o.add_id(out_rid)
 	var b := RDUniform.new(); b.uniform_type = RenderingDevice.UNIFORM_TYPE_UNIFORM_BUFFER; b.binding = 5; b.add_id(ubo)
