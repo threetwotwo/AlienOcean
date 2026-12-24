@@ -19,7 +19,7 @@ func _said(i_: int, what: String) -> bool: return _p().family.events.any(func(e)
 func _before(m_: float) -> Vector3: return _mid() + (w(-18.0, -3.2, 0) - w(-22.8, -6.0, 0)).normalized() * m_      # on her side of it, m_ from its middle
 func _look_at() -> Vector3:
 	var F = _p().family
-	for k in [3, 2, 1]: if F.fish[k].state in [F.State.PEEK, F.State.GREET]: return F.fish[k].pos
+	for k in range(F.fish.size() - 1, 0, -1): if F.fish[k].state in [F.State.PEEK, F.State.GREET]: return F.fish[k].pos
 	return F.fish[0].pos if F.fish[0].state == F.State.MEET else F.mid + Vector3.UP * 0.12
 
 ## She has the camera up from the moment she is there: that is how small animals are watched (through her own eyes, up to 2.6 times nearer).
@@ -27,7 +27,7 @@ func _initialize() -> void:
 	super._initialize()
 	if DisplayServer.get_name() == "headless": root.content_scale_mode = Window.CONTENT_SCALE_MODE_CANVAS_ITEMS; root.content_scale_size = size_      # a picture of the real size to measure a fish by, though none is drawn
 func _calm() -> Array:
-	return [["mark", "in"], ["go2", 2.4, 0.45, 0.3], ["go2", 1.1, 0.2, 0.3], ["mark", "there"], ["watch", func(): return _said(3, "greet"), 100.0], ["mark", "the smallest"], ["watch", func(): return step_t > float(_arg("--stay", "100")), 105.0], ["up", 1.0], ["mark", "one careless move"], ["go2", 0.4, 2.0, 0.4], ["wait", func(): return step_t > 5.0, 6.0, _look_at], ["mark", "done"], ["end"]]
+	return [["mark", "in"], ["go2", 2.4, 0.45, 0.3], ["go2", 1.1, 0.2, 0.3], ["mark", "there"], ["watch", func(): return _said(_p().family.last, "greet"), 100.0], ["mark", "the smallest"], ["watch", func(): return step_t > float(_arg("--stay", "100")), 105.0], ["up", 1.0], ["mark", "one careless move"], ["go2", 0.4, 2.0, 0.4], ["wait", func(): return step_t > 5.0, 6.0, _look_at], ["mark", "done"], ["end"]]
 func _rushed() -> Array:
 	return [["mark", "in"], ["go2", 0.9, 2.0, 0.9], ["film", "clownfish", 5.0], ["mark", "rushed"], ["go", w(-18.0, -3.2, -7.9), 1.0, 1.0], ["wait", func(): return step_t > 12.0, 14.0, _look_at], ["go2", 0.9, 2.0, 0.9], ["film", "clownfish", 5.0], ["end"]]
 
