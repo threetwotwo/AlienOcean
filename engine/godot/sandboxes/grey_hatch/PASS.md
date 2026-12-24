@@ -17,3 +17,5 @@ make for the moon (young reef fish go to light, we have no source for the moon i
 | E6 | in the game: a calm visitor films the hatching and the young fish rising; a rushed one neither at the first try | |
 | E7 | the family with its young under 0.4 ms a tick and 0.6 ms a drawn frame (cloud machine) | |
 | E8 | by day everything of grey_family still passes | |
+
+Changed after the first pictures (24 Dec): stirred light for the young and the parents. Real: plankton flashes where water is sheared, and small swimmers set it off. Ours: that so small a tail gives 4 cd/m2. No pass number was changed.
