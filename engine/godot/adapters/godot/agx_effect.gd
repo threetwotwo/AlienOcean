@@ -34,7 +34,6 @@ var film_ev := 0.0             # its stops (WorldRoot), contrast, colour strengt
 var film_con := 1.30
 var film_sat := 1.13
 var film_hue := 0.35
-var film_soft := 0.0           # how softly the brightest colours go over into white (0 = cut off, as the locked picture was made)
 const FILM_WHITE := Vector3(1.12, 1.0, 1.03)   # the locked picture's own white balance
 var film_white := FILM_WHITE
 var godot_film := Vector4(0.76, 1.25, 1.07, 1.02)   # Godot's: exposure, AgX contrast, picture contrast, strength (WorldRoot)
@@ -134,7 +133,7 @@ func _init_compute() -> void:
 		push_error("bloom.glsl: " + bv.compile_error_compute); return
 	bloom_shader = rd.shader_create_from_spirv(bv)
 	bloom_pipeline = rd.compute_pipeline_create(bloom_shader)
-	ubo = rd.uniform_buffer_create(27 * 16)
+	ubo = rd.uniform_buffer_create(26 * 16)
 
 static func bloom_plan(width: int) -> Array:
 	## [level, sigma in that level's px] per PSF part. Each level halves; the 13-tap chain already blurs ~0.7 px at a level,
@@ -258,8 +257,7 @@ func _render_callback(_type: int, render_data: RenderData) -> void:
 			deep_stretch if mode == 3 else bloom_keep, deep_hue if mode == 3 else bloom_iso_floor, bloom_iso_k,
 			film if mode == 3 else 0.0, film_ev, film_con, film_sat, film_white.x, film_white.y, film_white.z, film_hue,
 			godot_film.x, godot_film.y, godot_film.z, godot_film.w,
-			veil if glare.size() == 5 else 0.0, veil_w[0], veil_w[1], veil_w[2], veil_w[3], veil_w[4], react if rsb.get_scaling_3d_mode() == RenderingServer.VIEWPORT_SCALING_3D_MODE_FSR2 else 1.0, bloom_max,
-			film_soft, 0.0, 0.0, 0.0])
+			veil if glare.size() == 5 else 0.0, veil_w[0], veil_w[1], veil_w[2], veil_w[3], veil_w[4], react if rsb.get_scaling_3d_mode() == RenderingServer.VIEWPORT_SCALING_3D_MODE_FSR2 else 1.0, bloom_max])
 		rd.buffer_update(ubo, 0, f.size() * 4, f.to_byte_array())
 		var u0 := RDUniform.new(); u0.uniform_type = RenderingDevice.UNIFORM_TYPE_IMAGE; u0.binding = 0; u0.add_id(color)
 		var u1 := RDUniform.new(); u1.uniform_type = RenderingDevice.UNIFORM_TYPE_SAMPLER_WITH_TEXTURE; u1.binding = 1; u1.add_id(sampler); u1.add_id(copy)

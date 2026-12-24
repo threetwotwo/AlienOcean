@@ -31,7 +31,7 @@ func stand(front: Vector3, up: Vector3) -> Basis:      # -z looks to the front
 
 func _process(_d: float) -> bool:
 	if g == null or not g.ready_done or m.kit == null: return false
-	if n == 0: _cast(); root.size = size_      # (the window opens at the project's own size)
+	if n == 0: _cast(); root.use_taa = true; root.size = size_      # (the window opens at the project's own size)
 	n += 1
 	var c: Dictionary = S.camera; var fov := rad_to_deg(2.0 * atan(tan(deg_to_rad(float(c.wide)) * 0.5) * size_.y / size_.x))
 	g.cam.fov = fov; g.world_root.set_fov(fov); g.cam.global_position = p(c.at); g.cam.look_at(p(c.look), Vector3.UP)

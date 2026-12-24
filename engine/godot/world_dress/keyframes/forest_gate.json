@@ -22,11 +22,7 @@
  },
  "girl": {
   "file": "res://assets/world/coral_trees/girl_gate.raw",
-  "at": [
-   35.28,
-   8.129,
-   2.599
-  ],
+  "at": [35.65, 8.379, 2.599],
   "up": [
    -0.086,
    0.693,

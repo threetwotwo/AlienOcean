@@ -1,10 +1,10 @@
 ## The look's film (look/agx_post.glsl look_film, a level's "film"): the picture on the screen against the film's own formula, on cards of known light.
-## Run: xvfb-run -a godot --path . --rendering-driver vulkan --fixed-fps 15 -s res://tests/test_look_film.gd   (-- --fault: a film with another contrast must fail F1)
+## Run: xvfb-run -a godot --path . --rendering-driver vulkan --fixed-fps 15 -s res://tests/test_look_film.gd   (-- --fault: a film with another contrast must fail F1; -- --fault-cut: light cut off at full must fail F5)
 ##   F1 share 1: every card within 1.5 of 255 of the locked picture's film (plans/look/dream_dec22/src/post.py film(), written again here)
 ##   F2 no step on the way in: at a share of nearly 0 the cards look as Godot's own film draws them, within 2 of 255
 ##   F3 the veil ("veil" .3, film off): one bright card on black keeps all its light (within 2 %), its middle loses some, the black round it gains some, softly
 ##   F4 the moons' discs are graded as sky only where the sky is seen: one behind a wall leaves no trace on it
-##   F5 "film_soft" 1: every step of light still looks brighter than the one before, up to the top; what lies under the shoulder does not change (--fault-soft: the cut film must fail)
+##   F5 the brightest light pales and keeps its form: a turquoise sky from 3 to 8 times white gets steadily paler and is never flat; a sunlit yellow stays yellow
 extends SceneTree
 
 const HUES := [Vector3(1, 1, 1), Vector3(1.0, 0.45, 0.3), Vector3(1.0, 0.8, 0.2), Vector3(0.2, 0.7, 0.8), Vector3(0.45, 0.35, 0.8), Vector3(0.05, 0.3, 0.5)]
@@ -29,14 +29,17 @@ func _init() -> void:
 		var d := _off(a[i][j], _film(HUES[j] * LIGHT[i], 0.1))
 		if d > worst: worst = d; at = "%s x %s: %s for %s" % [HUES[j], LIGHT[i], a[i][j], _film(HUES[j] * LIGHT[i], 0.1)]
 	_say("F1 the film on the screen, worst card off by %.2f of 255 (limit 1.5)  %s" % [worst, at], worst < 1.5)
-	var con := fx.film_con; fx.film_con = 1.6; a = await _look()      # (a strong contrast, where the cut shows)
-	fx.film_soft = 0.0 if "--fault-soft" in OS.get_cmdline_user_args() else 1.0
-	var s := await _look(); fx.film_soft = 0.0; fx.film_con = con; var ok := true; worst = 0.0; at = ""
-	for i in LIGHT.size(): for j in HUES.size():
-		var top := maxf(a[i][j].x, maxf(a[i][j].y, a[i][j].z))
-		if top < 0.80: worst = maxf(worst, _off(a[i][j], s[i][j]))
-		if i > 0 and top > 0.80: var up: float = (s[i][j] - s[i - 1][j]).dot(Vector3(0.21, 0.72, 0.07)); if up < 0.004: ok = false; at += " %s x %s" % [HUES[j], LIGHT[i]]
-	_say("F5 film_soft: brighter light stays brighter to the top%s, colours under the shoulder as before (off by %.2f of 255)" % ["" if ok else ", not:" + at, worst], ok and worst < 1.5)
+	# F5: the same cards again as light far over full: a patch of sky seen through the water, and a sunlit yellow suit
+	var n := 0; var sky := Vector3(0.01, 0.52, 1.0); var suit := Vector3(1.0, 0.39, 0.02)   # as measured in the garden
+	for m in root.get_children(): if m is MeshInstance3D: (m.material_override as ShaderMaterial).set_shader_parameter("c", (sky if n % HUES.size() == 0 else suit) * (2.0 + n / HUES.size())); n += 1
+	var hot := await _look(); var red := []; var step := 999.0; var blue := 0.0
+	for i in LIGHT.size():
+		if "--fault-cut" in OS.get_cmdline_user_args(): hot[i][0] = _film(sky * (2.0 + i), 0.1, true)
+		red.append(roundi(hot[i][0].x * 255.0)); if i: step = minf(step, (hot[i][0].x - hot[i - 1][0].x) * 255.0)
+		if i < 3: blue = maxf(blue, absf(hot[i][1].z - _film(suit * (2.0 + i), 0.1, true).z) * 255.0)
+	_say("F5 sky of 2 to 9 times white: its red goes %s, smallest step %.1f of 255 (at least 4), at the end %d (at least 140); a yellow of 2 to 4 times white keeps its blue within %.1f (limit 12)" % [red, step, red[-1], blue],
+		step >= 4.0 and red[-1] >= 140 and blue < 12.0)
+	for i in LIGHT.size(): for j in HUES.size(): ((root.get_children().filter(func(x): return x is MeshInstance3D)[i * HUES.size() + j] as MeshInstance3D).material_override as ShaderMaterial).set_shader_parameter("c", HUES[j] * LIGHT[i])
 	fx.film = 0.0001; fx.godot_film = Vector4(GRADE.tonemap_exposure, 1.4, GRADE.adjustment_contrast, GRADE.adjustment_saturation)
 	var b := await _look()
 	fx.film = 0.0; env.tonemap_mode = Environment.TONE_MAPPER_AGX; env.tonemap_agx_contrast = 1.4; env.adjustment_enabled = true
@@ -81,12 +84,16 @@ func _look() -> Array:   # the middle of every card, display light, sRGB
 		out.append(row)
 	return out
 
-func _film(x: Vector3, ev: float) -> Vector3:
+func _film(x: Vector3, ev: float, cut := false) -> Vector3:   # cut: light over full simply cut off, as it was before the shoulder
 	x = x * Vector3(1.12, 1.0, 1.03) * pow(2.0, ev); var l := x.dot(Vector3(0.2126, 0.7152, 0.0722)); var o := Vector3.ZERO
 	for k in 3: x[k] = maxf(l + (x[k] - l) * 1.13, 0.0) + [0.0035, 0.0042, 0.0077][k]
 	var lo := x.dot(Vector3(0.25, 0.6, 0.15)); var f := func(v: float) -> float: return v * (1.0 + v / 25.0) / (1.0 + v)
-	for k in 3: o[k] = 0.18 * pow(clampf(0.35 * x[k] / lo * f.call(lo) + 0.65 * f.call(x[k]), 1e-6, 1.0) / 0.18, 1.3)
-	return _srgb(o)
+	for k in 3: o[k] = 0.18 * pow(maxf(0.35 * x[k] / lo * f.call(lo) + 0.65 * f.call(x[k]), 1e-6) / 0.18, 1.3)
+	if cut: return _srgb(o)
+	# the shoulder: over .9 each layer fills softly, and what two full layers can't hold goes into the third
+	var by := [o.x, o.y, o.z]; by.sort(); var over: float = maxf(by[1] - 1.0, 0.0)
+	for k in 3: if o[k] > 0.9: o[k] = 0.9 + 0.1 * (1.0 - exp((0.9 - o[k]) / 0.1))
+	return _srgb(o.lerp(Vector3.ONE * maxf(o.x, maxf(o.y, o.z)), over / (1.0 + over)))
 func _srgb(v: Vector3) -> Vector3:
 	for k in 3: v[k] = clampf(12.92 * v[k] if v[k] < 0.0031308 else 1.055 * pow(v[k], 1.0 / 2.4) - 0.055, 0.0, 1.0)
 	return v

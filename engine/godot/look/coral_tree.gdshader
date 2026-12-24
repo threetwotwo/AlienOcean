@@ -59,7 +59,7 @@ float ct_specks(vec3 p, float px) {
 
 // The closed polyps: a small dome in every cell, each its own size, the lowest wood between them. x = height 0..1, yzw = its slope.
 vec4 ct_carpet(vec3 p) {
-	const float CELL = 0.042;
+	const float CELL = 0.024;
 	vec3 q = TURN * p / CELL, i0 = floor(q - 0.5); vec4 best = vec4(0.0);
 	for (int k = 0; k < 8; k++) {
 		vec3 i = i0 + vec3(float(k & 1), float((k >> 1) & 1), float(k >> 2)); float h = ct_h(i + 3.1);
@@ -89,8 +89,8 @@ void fragment() {
 	vec4 sw = ct_noise(cm_p * vec3(3.4, 2.0, 3.4)); vec3 g = sw.yzw * vec3(1.0, 0.6, 1.0); g -= normalize(cm_n) * dot(g, normalize(cm_n));      // a little longer up the tree than round it
 	float k = swell_k * old * (1.0 - smoothstep(12.0, 25.0, d)); n = normalize(n - (VIEW_MATRIX * vec4(cm_m * g, 0.0)).xyz * k); alb *= 1.0 + 0.10 * (sw.x - 0.5) * k / max(swell_k, 1e-3);
 	coral_macro(vec2(cup_m, (0.30 + 0.35 * (1.0 - old)) * smoothstep(0.42, 0.62, ct_noise(cm_p * 1.1 + 61.0).x)), vec2(cup_near_m, 0.0), 0.0, d, px, VIEW_MATRIX, n, alb);
-	float seen = skin_k * old * (1.0 - smoothstep(0.35, 0.90, 24.0 * px));      // the living skin: a carpet of closed polyps some 4 cm across, the tallest of them pale; gone before a pixel holds two
-	if (seen > 0.0) { vec4 c = ct_carpet(cm_p); vec3 s = c.yzw - normalize(cm_n) * dot(c.yzw, normalize(cm_n)); n = normalize(n - (VIEW_MATRIX * vec4(cm_m * s, 0.0)).xyz * 0.45 * seen); alb = mix(alb, mix(alb * 0.74, alb * 1.16 + vec3(0.05, 0.02, 0.02), c.x), seen); }
+	float seen = skin_k * old * (1.0 - smoothstep(0.35, 0.90, 42.0 * px));      // the living skin: a carpet of closed polyps some 2 cm across, the tallest of them pale; gone before a pixel holds two
+	if (seen > 0.0) { vec4 c = ct_carpet(cm_p); vec3 s = c.yzw - normalize(cm_n) * dot(c.yzw, normalize(cm_n)); n = normalize(n - (VIEW_MATRIX * vec4(cm_m * s, 0.0)).xyz * 0.45 * seen); alb = mix(alb, mix(alb * 0.80, alb * 1.12 + vec3(0.05, 0.02, 0.02), c.x), seen); }
 	if (open_k > 0.0 && d < 24.0) alb = mix(alb, vec3(0.95, 0.52, 0.44), open_k * old * ct_specks(cm_p, px) * (1.0 - smoothstep(14.0, 24.0, d)));      // by day the same single polyps stand open, pale
 	NORMAL = n; ALBEDO = alb; ROUGHNESS = 0.92;
 	float z = max(water_y - wpos.y, 0.0), up = 0.5 + 0.5 * wnorm.y;

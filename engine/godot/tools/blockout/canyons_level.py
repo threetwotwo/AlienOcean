@@ -154,7 +154,7 @@ def main():
     ln = np.array(p["line"], float); ln = np.vstack([np.linspace(a_, b_, 9) for a_, b_ in zip(ln[:-1], ln[1:])]); wz = np.vstack([np.c_[q, ground(q[:, 0], q[:, 1]) + 2.5], np.c_[ln[:, :2], ground(ln[:, 0], ln[:, 1]) + 2.2]])
     dim = lambda P: np.maximum(np.clip(1.25 - np.hypot((P[:, 0] - 18) / 15, (P[:, 1] + 19) / 11), 0, .25) * np.clip(1.6 + (P[:, 2] + 19) / 16, 1, 2.2), .5 * (np.hypot(P[:, 0] + 73, P[:, 1] - 3.6) < 9))
     near_ = cKDTree(v); seen_ = lambda P: .45 + .55 * sky[near_.query(P, k=5)[1]].mean(1)
-    pic_life = PC.rows(pack, PW.to_level, seen_) if pack else []
+    pic_life = PC.feet(PC.rows(pack, PW.to_level, seen_), v, N, seen_) if pack else []
     if pack: PC.kit(pack, RAW, skin_down, at_once)      # every coral where the picture has it, and between and behind them the level's own
     life = pic_life + plant(v, t, N, op, sky, cKDTree(np.vstack([wz, wz + [0, 0, 2.5]])), ground, dim, np.array([q_[1] for q_ in pic_life] or [[0, 0, 99]], float)); r = np.random.default_rng(9)
     for s_ in p["shapes"]:      # the bushes the small fish live in: real ones where the grey ones stood
@@ -163,6 +163,7 @@ def main():
         for n_, (d_, k_) in enumerate([(0, 1.0)] + [(R * r.uniform(.6, .95), r.uniform(.5, .8)) for _ in range(5)]): h_ = r.uniform(0, 6.28); a_, b_ = x + d_ * math.cos(h_), y + d_ * math.sin(h_); life.append(["staghorn_t0_c1_v%d" % (n_ % 2), [round(float(a_), 2), round(float(b_), 2), round(float(ground([a_], [b_])[0]) - .03, 2)], [0, 0, 1], round(1.5 * R * k_, 3), 6 if s_[1]["seed"] % 2 else 4, .9])
     out = os.path.join(HERE, "sandboxes", "canyons"); os.makedirs(out, exist_ok=True); open(os.path.join(out, "ground.b64"), "w").write(base64.b64encode(np.round(G * 100).astype("<i2").tobytes()).decode())
     json.dump({"schema": "sandbox-profile/1", "level": "kit-level/1", "id": "canyons", "hour": 15.3, "base": "res://sandboxes/grey_low_way/profile.json", "light": "canyons", "light_grid": "res://assets/world/canyons/light.res", "note": "The Canyons as a real place: layered rock, sand, light and corals. Written by tools/blockout/canyons_level.py; edit that, not this.",
+               "visitors": [{**q_, "route": [[144, 14, -14], [136, 19, -12]] + q_["route"][1:]} for q_ in p["visitors"]],      # the ray comes in slantwise, so she sees its wings; head on it was a dark bar
                "skins": {"ground": "sand"}, "shapes": [s_ for s_ in p["shapes"] if s_[0] not in ("rock", "coral")], "cave": {**p["cave"], "deep": .3, "dark": .08, "pools": [{**p["cave"]["pools"][0], "k": .17}] + p["cave"]["pools"][1:]}, "ground": {"file": "../canyons/ground.b64", "nx": nx, "ny": g["ny"], "x0": x0, "y0": y0, "cell": 1.0}, "ledges": {"dir": "res://assets/world/canyons", "parts": parts}, "forest": {"dir": "res://assets/world/canyons", "trees": [], "life": life, "fine": 1.3, "own_glow": 0.5, "shade_m": 9}}, open(os.path.join(out, "profile.json"), "w"), separators=(",", ":"))
     print(len(t), "triangles in", len(parts), "pieces;", len(life), "corals")
 
