@@ -6,7 +6,7 @@ day the milestone was reached.
 
 ## Big corals after blind round 18: round heads, closed far bushes, softer tips (24 Dec, hero corals thread)
 - What you see: the big domes are round swellings with soft valleys, no longer cut like a stone; a dead patch has a rim and depth; pores stay soft when small. Far off, worn bushes read as one soft shape instead of loose crumbs, and pale tips stand out less. The garden's list takes them up; nothing in the lagoon names them yet.
-- `hero_dome.py` 0.2.0: a head's height comes from its own middle, not from the way to its neighbour's border. `close_far.py` (new): from about 5 m on the gaps in a worn bush close. `hero_far.py`: a worn plate keeps its near shape to 6 m. `hero_staghorn.py`: tips a third closer to the living colour.
+- `hero_dome.py` 0.2.0: a head's height comes from its own middle, not from the way to its neighbour's border. `close_far.py` (new): from about 12 m on the gaps in a worn bush close (v219; closed from 5 m on, small bushes near the eye melted into one sheet). `hero_far.py`: a worn plate keeps its near shape to 6 m. `hero_staghorn.py`: tips a third closer to the living colour.
 - `hero_table.py` can live too (`a.1`): broken and nipped before anything grows on it. `coral_wear.for_grower`: worn pieces for the reef grower, with a holdfast of old stone below alpha .09.
 - `look/coral_macro.gdshaderinc` 0.3.0: a pore's lip and hollow never get narrower than a pixel, only shallower; seen aslant it counts as narrower (10,028 instructions, 10,014 before).
 
