@@ -123,7 +123,7 @@ const STYLE_LOOK := {
 	"abzu": {"body": _ABZU_BODY, "body_near": _ABZU_BODY, "body_far": _ABZU_BODY, "fins": _ABZU_BODY, "fins_far": _ABZU_BODY},
 	"nemo": {"body": _NEMO_BODY, "body_near": _NEMO_BODY, "body_far": _NEMO_BODY, "fins": _NEMO_FINS, "fins_far": _NEMO_FINS,
 		# the lining starts as skin at every rim (maker blender/interior.py): lit by another fill than the skin beside it, the shut gill cover's hairline came out as a row of navy dots
-		"interior": {"cl_own_fill": 1.0, "cl_veil_bounce": 0.35, "cl_f0": 0.012, "cl_sao": 0.4, "cl_spec_own": 0.0, "under_shade": 1.0},
+		"interior": {"cl_own_fill": 1.0, "cl_veil_bounce": 0.35, "cl_f0": 0.012, "cl_sao": 0.4, "cl_spec_own": 0.0, "enclosed": 1.0},
 		"eye": {"roughness": 0.06, "specular_amt": 1.0, "cl_veil_bounce": 1.0}, "cornea": {"roughness": 0.03, "specular_amt": 1.0, "cl_veil_bounce": 1.0}},
 }
 

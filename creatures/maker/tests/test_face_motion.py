@@ -62,3 +62,17 @@ def test_a_fang_tapers_from_the_gum(monkeypatch):
     ok = lambda: width(True, 0.5) < 0.7 and width(True, 0.8) < 0.4 and width(True, 0.2) > 0.8
     assert ok() and width(False, 0.45) > 0.85
     monkeypatch.setattr(T, 'FANG', T.BLUNT); assert not ok()
+
+
+def test_a_row_is_filled_by_its_teeth_whatever_their_size(monkeypatch):
+    """a style may draw teeth stouter: a row then holds as many as fit, side by side, with room between them everywhere and no hole as wide as two teeth (cage/teeth.py PITCH, STAGGER); a villiform band
+    behind the biting row is not drawn as teeth. Planted: teeth thrown off their places by a share of the row's whole spacing (24 Dec, a clownfish's clusters)."""
+    from creature_maker.cage import teeth as T
+    seam = [[8.0 * t, -2.0 * t * t, 0.0] for t in np.linspace(0, 1, 8)]
+    row = lambda n, ln, a, inn=0.0: dict(n=n, len=ln, wid=0.6, lean=0, **{'from': a, 'to': 0.8, 'in': inn})
+    def gaps(widK, n=20):
+        R = dict(mouth=dict(seam=seam), teeth=dict(widK=widK, jaws=dict(up=dict(rows=[row(n, 0.6, 0.04), row(36, 0.12, 0.04, 0.25)], canines=[]))))
+        S = sorted(T.slots(R, True, 12.0)); assert all(q[1] == 0 for q in S); w = np.array([q[3] * q[2] for q in S]) / 12.0; p = np.array([q[0] for q in S]); return len(S), (np.diff(p) - 0.5 * (w[1:] + w[:-1])) / w.mean()
+    a, b = gaps(1.5), gaps(2.5); assert a[0] > b[0] >= 5 and gaps(1.5, 6)[0] == 6      # stouter: fewer; never more than the record's
+    assert all(g.min() > 0 and g.max() < 1.3 for _, g in (a, b)), (a, b)
+    monkeypatch.setattr(T, 'STAGGER', 2.5); assert gaps(1.5)[1].min() < 0

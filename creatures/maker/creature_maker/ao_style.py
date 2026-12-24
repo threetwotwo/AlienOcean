@@ -77,7 +77,7 @@ PROFILES = {
         # spots too small to draw are grown larger and further apart until one is spot_px texels. Its fins are its own pigment: dense unless its
         # record says see-through, and the skin runs out on to them over skin_out of their rays (maps.join_coat).
         own=dict(white=0.82, card=0.8, gain_max=2.3, dark=1.3, belly_c=12.0, belly_L=40.0, sat=1.3, L_max=93.0, vivid=0.75, vivid_c=(12.0, 38.0), one_hue=25.0, film_green=38.0, cast=0.4, line_soft=(0.002, 1.2), mark_sat=2.4, mark_c=50.0, cream=(7.0, 82.0, 0.95), see_mix=0.1, spot_px=3.5, fin=dict(see_dense=0.3, web=0.75), metal=dict(back=0.04, flank=0.04, belly=0.12)),
-        teeth=dict(count=0.4, wid=1.8, len=0.8),   # a tooth of its record is 1-2 pixels wide at arm's length: a dark comb. Half as many, each stout enough to be drawn as a tooth
+        teeth=dict(count=1.0, wid=1.5, len=1.1, ivory='#efe9da'),   # a tooth of its record is 1-2 pixels wide at arm's length: a dark comb. Each stout enough to be drawn as a tooth, and as many as then fit the row (cage/teeth.py PITCH); ivory: its colour (the records' one estimate, #c9bfa3, drew them darker than the mouth they stand in: olive pegs)
         eye_scale=1.12,        # the record eye's diameter x this (Pixar's slightly enlarged eye): the builder's own eye knob (record_style)
         # 22 Dec: the dark specks x 2.6 (6 mm on a 52 cm fish, 3 texels) and no longer x 11 (5 cm apart, 1 cm wide: polka dots at arm's length, on a
         # fish known by its fine freckles); far away the mip-maps melt them into the back. Coloured light marks (the bluefin's blue spangles) stay.
@@ -236,12 +236,20 @@ def own_colours(rec, P):
 REGION_C, REGION_L = 10.0, 16.0      # DEFAULTS (Lab chroma, lightness steps)
 
 
+def style_teeth(T, P):
+    """a record's teeth as the style draws them (its own multipliers times the style's)"""
+    return dict(T, **{k: float(T.get(k, 1) or 1) * P.get(p, 1.0) for k, p in (('countK', 'count'), ('widK', 'wid'), ('lenK', 'len'))})
+
+
 def apply_record(rec, P):
     """the style's record-level changes (rec['paint'] in place): grown mark size and seating, countershade line. -> rec"""
     if P is None: return rec
     PA = rec['paint']
     if P.get('teeth') and (rec.get('dentition') or {}).get('teeth'):
-        T = dict(rec['dentition']['teeth']); T['countK'] = float(T.get('countK', 1) or 1) * P['teeth']['count']; T['widK'] = float(T.get('widK', 1) or 1) * P['teeth']['wid']; T['lenK'] = float(T.get('lenK', 1) or 1) * P['teeth'].get('len', 1.0); rec['dentition'] = dict(rec['dentition'], teeth=T)
+        rec['dentition'] = dict(rec['dentition'], teeth=style_teeth(rec['dentition']['teeth'], P['teeth']))
+        if P['teeth'].get('ivory') and rec.get('mouth_paint'):
+            from .record import hex_rgb, srgb_to_lin
+            rec['mouth_paint'] = dict(rec['mouth_paint'], teeth=srgb_to_lin(hex_rgb(P['teeth']['ivory'])).tolist())
     # a bone's colour is a mark only where it parts from the skin round it. Grey on grey (a tint under REGION_C, no lighter or darker than the belly) is the photo's
     # light, not pigment: developed with the coat it became a green plate with a corner of its own on the trevally's cheek (23 Dec)
     if PA.get('regions') and PA.get('belly') is not None:

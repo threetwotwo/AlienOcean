@@ -16,11 +16,17 @@ LEN_MIN = 0.4      # DEFAULT: a tooth that would have to be shorter than this sh
 DOWN = 0.6         # DEFAULT: how far a tooth stands across the mouth (up or down) rather than square to the gum, which faces inward along the jaw's sides
 
 
+AROUND = 1.45      # ESTIMATE: the gum's edge over the mouth line's length in the side view (1.62 clownfish, 1.25 sergeant major)
 DEPTH = 0.12       # DEFAULT: a jaw's depth as a share of the mouth's length, where the record has no lips.upEdge / jaw.dentary to read it from
 
+BAND = 0.5         # DEFAULT: a row whose teeth are shorter than this share of the jaw's longest row is a villiform band, a rough patch behind the biting teeth: it is left to the
+                   # lining's own map, whatever size a style draws teeth at (as solids: a second broken row of specks behind the first)
 GOLD = 0.6180339887      # (the golden ratio's fraction: a run of values that never repeats and never bunches)
-YOUNG = 0.6        # DEFAULT, ESTIMATE: the youngest tooth in a row stands this share of a grown one (0.38 gave a broken row of specks and spikes, 23 Dec)
-STAGGER = 0.42     # DEFAULT, ESTIMATE: a tooth stands up to this share of the row's spacing off its even place
+YOUNG = 0.72       # DEFAULT, ESTIMATE: the youngest tooth in a row stands this share of a grown one (0.38 gave a broken row of specks and spikes, 23 Dec; 0.6 still read as one)
+STAGGER = 0.42     # DEFAULT, ESTIMATE: a tooth stands up to this share of the ROOM beside it off its even place. (A share of the row's whole spacing threw stout teeth on top of each other
+                   # and left holes as wide as three: a clownfish's lower lip with a cluster at each side and an empty middle, 24 Dec)
+PITCH = 1.2        # DEFAULT, ESTIMATE: a row holds the record's number of teeth, or as many as stand this many of their widths apart. A style draws a tooth stouter; how many then
+                   # fit is the row's to say. (Halved in the style by a number of its own they filled half their row and read as missing)
 TILT = 10.0        # DEFAULT, ESTIMATE (deg): and leans up to this much its own way
 ROW_FRONT, ROW_BACK = 1.35, 0.75    # DEFAULT, ESTIMATE: a row's teeth at its front and at its back, times the record's length
 SEEN = 0.0022      # DEFAULT (SL): a shorter tooth (a villiform band's: half a millimetre on a hand-long fish) is a rough patch, not a tooth one can tell from
@@ -46,31 +52,34 @@ def jaw_depth(R, up, u):
     return max(0.0, s - _at([p[:2] for p in J['dentary']], u) + (_at(J['dentDepth'], u) if J.get('dentDepth') else 0.0))
 
 
-def slots(R, up):
-    """[(place along the jaw 0..1, inset, length, width share, lean, curve)] of one side of one jaw; lengths and insets in record units"""
+def slots(R, up, edge=None):
+    """[(place along the jaw 0..1, inset, length, width share, lean, curve)] of one side of one jaw; lengths and insets in record units.
+    edge: the gum's length from the tip to the corner (record units; None: read off the mouth line, which runs down the side and round the front)"""
     T = R.get('teeth') or {}; J = (T.get('jaws') or {}).get('up' if up else 'lo') or {}; out = []
     if not (J.get('rows') or J.get('canines')): return out
-    seam = np.asarray(R['mouth']['seam'], float); u0, u1 = seam[0, 0], seam[-1, 0]
+    seam = np.asarray(R['mouth']['seam'], float); edge = edge or AROUND * float(np.linalg.norm(seam[-1, :2] - seam[0, :2])); u0, u1 = seam[0, 0], seam[-1, 0]
     ds = [jaw_depth(R, up, u0 + (u1 - u0) * t) for t in np.linspace(0.05, 0.95, 10)]
     mean = float(np.mean(ds)); dflt = DEPTH * float(np.linalg.norm(seam[-1, :2] - seam[0, :2]))
     if mean < 0.5 * dflt:      # the record's two lines cross (snapper, damsel: a lip edge drawn before the mouth line was read again): no depth to read
-        return _slots(J, lambda t: dflt, T)
-    return _slots(J, lambda t: max(0.6 * mean, jaw_depth(R, up, u0 + (u1 - u0) * t)), T)      # the lips' lines cross at the tip: never under 0.6 of the mean there
+        return _slots(J, lambda t: dflt, T, edge)
+    return _slots(J, lambda t: max(0.6 * mean, jaw_depth(R, up, u0 + (u1 - u0) * t)), T, edge)      # the lips' lines cross at the tip: never under 0.6 of the mean there
 
 
-def _slots(J, D, T):
+def _slots(J, D, T, edge):
     out = []
     cK, lK, wK = (float(T.get(k, 1) or 1) for k in ('countK', 'lenK', 'widK'))
     for c in J.get('canines') or []: out.append((c['at'], 0.0, c['len'] * lK * D(c['at']), c.get('wid', 0.4) * wK, 0.0, c.get('curve', 0.0)))
     can = [o[0] for o in out]
-    for r in J.get('rows') or []:
-        n = int(round(r.get('n', 0) * cK))
+    rows = J.get('rows') or []; most = max([r['len'] for r in rows], default=0.0)
+    for r in [r for r in rows if r['len'] >= BAND * most]:
+        n = int(round(r.get('n', 0) * cK)); span = abs(r['to'] - r['from']); w = r.get('wid', 0.45) * wK * r['len'] * lK * D(0.5 * (r['from'] + r['to'])) / edge      # a grown tooth's width, share of the gum
+        if not UNIFORM: n = min(n, int(span / (PITCH * w)) + 1)
         # a fish sheds and regrows its teeth all its life, each in its own turn: along a row the teeth stand at their own stages of growth
         # and never quite evenly, and the row runs down toward the corner. (All alike and evenly spaced they were a comb, 22 Dec)
         step = (r['to'] - r['from']) / max(n - 1, 1)
         for i, t0 in enumerate(np.linspace(r['from'], r['to'], n) if n > 1 else [0.5 * (r['from'] + r['to'])] * n):
             stage, place_, tilt = ((i + 1) * GOLD % 1, (i + 1) * GOLD ** 2 * 1.7 % 1, (i + 1) * GOLD * 2.3 % 1) if not UNIFORM else (1.0, 0.5, 0.5)
-            t = float(np.clip(t0 + STAGGER * step * (2 * place_ - 1), min(r['from'], r['to']), max(r['from'], r['to'])))
+            t = float(np.clip(t0 + np.sign(step) * STAGGER * max(abs(step) - w, 0) * (2 * place_ - 1), min(r['from'], r['to']), max(r['from'], r['to'])))
             if not r.get('in') and any(abs(t - c) < 0.02 for c in can): continue        # the canine stands there
             grown = 1.0 if UNIFORM else (YOUNG + (1 - YOUNG) * stage) * (ROW_FRONT + (ROW_BACK - ROW_FRONT) * (t0 - r['from']) / max(r['to'] - r['from'], 1e-9))
             out.append((t, r.get('in', 0.0) * D(t), r['len'] * lK * D(t) * grown, r.get('wid', 0.45) * wK * grown ** -0.35, r.get('lean', 0.0) + TILT * (2 * tilt - 1), 0.0))
@@ -141,8 +150,9 @@ def grow(V, O, R, form, f):
     """every tooth of the fish. V, O = the cage's vertices and openings, R = the raw record, f = record units to SL.
     Returns dict(V, F, H (height share a vertex), root = [[(vertex, share)] a tooth], of = tooth of each vertex, stats)"""
     out = dict(V=[], F=[], H=[], root=[], of=[]); st = dict(record=0, built=0, shortened=0, left_out=0, too_small=0, no_room=0)
+    out['edge'] = [edge_length(V, O, up, 1) / f for up in (True, False)]      # (upper, lower gum, record units: checks.teeth_check counts by it)
     for up in (True, False):
-        S = slots(R, up); y = 1.0 if up else -1.0
+        S = slots(R, up, out['edge'][0 if up else 1]); y = 1.0 if up else -1.0
         for sg in (1, -1):
             st['record'] += len(S)
             for t, inset, ln, wid, lean, curve in socketed(S, edge_length(V, O, up, sg), f, st):

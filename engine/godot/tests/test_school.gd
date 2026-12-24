@@ -758,6 +758,16 @@ func _run() -> void:
 		_add("S48", "a mood at the mouth's corners: content lifts them, a warning and giving in draw them down, calm leaves them; no step over 0.2 a frame (a snap of the jaw is that quick), home again within 20 s; the fish's own number survives the packing; touching points of the two lips go within 0.15 of each other on every species; the skin at the eye's rim keeps still; planted: the corner bone's own weights part them",
 			bend48.clean > 0.4 and bend48.rival < -0.4 and bend48["yield"] < -0.2 and bend48[""] == 0.0 and step48 < 0.2 and home48 and same48 and pack48 < 0.001 and top48.values().all(func(x): return x > 220) and apart48.values().all(func(x): return x < 0.15) and bones48.values().max() > 0.3 and rim48.values().all(func(x): return x < 0.02),
 			{"corners": bend48, "worst_step": step48, "home": home48, "number_kept": same48, "packing_off": pack48, "lips_apart": apart48, "lips_apart_on_the_bone": bones48, "top": top48, "eye_rim": rim48})
+	# S49 (24 Dec): the mouth's lining is lit as the inside of a mouth (creature_school.gdshader enclosed), the skin round it as skin. Lit as open skin an open mouth's floor stood in clear blue.
+	if _want("S49"):
+		var CS := load("res://fish/creature_school_mesh.gd"); var in49 := {}; var ok49 := true
+		for id in ["amphiprion_ocellaris_nemo", "lutjanus_kasmira_nemo", "caranx_melampygus_nemo"]:
+			var m49: ArrayMesh = CS.load_species(id).meshes[-1]; var on49 := []; var skin49 := -1.0
+			for k in m49.get_surface_count():
+				var q49 = m49.surface_get_material(k).get_shader_parameter("enclosed"); on49.append(float(q49) if q49 != null else 0.0)
+				if m49.surface_get_material(k).get_shader_parameter("lid_eye") != null: skin49 = on49[-1]
+			in49[id] = on49; ok49 = ok49 and on49.count(1.0) == 1 and skin49 == 0.0
+		_add("S49", "the mouth's lining, and it alone, takes the light of the wall across from it as well", ok49, in49)
 	# S32 (22 Dec): Godot 4 hands shaders a projection whose y scale is NEGATIVE (the picture is stored upside down). A size on screen read from it
 	# without abs() is negative: from 14 to 22 Dec the fish shader took every fish, at 25 cm too, for a speck (blurred coat, flat mirror, white side
 	# fins, brown back). No shader may read it bare. Planted: a bare read is caught, a guarded one and a comment are not.

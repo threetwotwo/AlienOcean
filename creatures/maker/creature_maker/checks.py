@@ -1713,7 +1713,10 @@ def teeth_check(C, V, form, rec):
     """TH1: the jaws carry the record's own teeth. As many as teeth.jaws lists (TH1_BUILT_MIN), every one rooted in the gum (its foot
     among the gum vertices whose skin weights it rides with), and with the mouth shut no point stands out of the skin."""
     from .cage import teeth as TE
-    D = rec.get('dentition') or {}; want = 2 * sum(len(TE.slots(D, up)) for up in (True, False)) if D.get('teeth') else 0; T = C.get('teeth') or {}
+    from . import ao_style as AO
+    D = rec.get('dentition') or {}; T = C.get('teeth') or {}; ST = ((AO.from_cage(C) or {}).get('teeth')) or {}
+    if D.get('teeth') and ST: D = dict(D, teeth=AO.style_teeth(D['teeth'], ST))      # (a style's teeth are counted as the style draws them)
+    ed = T.get('edge') or (None, None); want = 2 * sum(len(TE.slots(D, up, e)) for up, e in zip((True, False), ed)) if D.get('teeth') else 0
     got = len(T.get('root', []))
     if not want: return dict(TH1_record=0, TH1_built=got, TH1_pass=got == 0)
     if not got: return dict(TH1_record=want, TH1_built=0, TH1_pass=False)

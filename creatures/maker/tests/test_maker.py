@@ -2581,3 +2581,14 @@ def test_a_grey_bone_on_grey_skin_is_no_plate():
     lin = lambda *L: A.lab_rgb(np.array(L, float)).tolist(); paint = dict(back=lin(45, 0, 8), flank=lin(60, 0, 2), belly=lin(72, 0, 0), fin=lin(50, 0, 5), fins={}, line=0.0, soft=0.5, silvery=True, grown=[],
         regions={'gill cover': dict(rgb=lin(64, -5, 0), soft=0.03), 'head': dict(rgb=lin(50, 5, 30), soft=0.03), 'preopercle': dict(rgb=lin(20, 0, 0), soft=0.03)})
     r = A.apply_record(dict(paint=paint, SL_mm=500.0), A.profile('nemo')); assert set(r['paint']['regions']) == {'head', 'preopercle'}
+
+
+def test_the_throat_passes_between_big_low_eyes(tmp_path, monkeypatch):
+    """a fish with a big low eye right behind its mouth: its throat runs between the eyes, clear of their sockets, tall enough for the palate to come down into it (cage/mouth.py oval). Planted: always
+    under the eyes, as it was: a sergeant major's throat was 0.6 % SL tall, the palate came through its floor at 15 degrees of gape and its mouth was held to a crack (24 Dec)."""
+    from creature_maker.cage import mouth as M
+    class F:      # a plain head: half height 0.09, half width 0.05
+        XEND = 1.0; TOP = staticmethod(lambda x: 0.09); BOT = staticmethod(lambda x: -0.09); sec = staticmethod(lambda x: (0.0, 0.09, 0.05)); z_on = staticmethod(lambda x, y: np.full(len(x), 0.055))
+    tall = lambda x: M.throat_room(F, x, -0.02, 0.12, 0.014, 0.042, 0.055 - M.SOCKET * 0.042)
+    h, w = tall(0.12); assert h > 0.02 and w <= 0.055 - M.SOCKET * 0.042 and tall(0.3)[1] == 0.48 * 0.05
+    monkeypatch.setattr(M, 'BELOW_EYES', True); assert tall(0.12)[0] < 0.003

@@ -140,6 +140,8 @@ TONGUE_STEEP = 0.6   # DEFAULT: ... and at most this share of its own half-width
 TONGUE_X = (0.12, 0.35)   # DEFAULT: its tip rises over this stretch of the mouth's floor, from the lips (0) to the pharynx (1). Its root runs on into the pharynx floor
                          # (the basibranchials): sunk again, the throat widened behind it (OP4)
 TUBE_MG = 0.005    # the cavity tube stays this far inside (SL): the cage skin is faceted and cuts inside the form
+SOCKET = 0.7       # DEFAULT, ESTIMATE: an eyeball stands this share of the eye's radius into the head
+BELOW_EYES = False # planted fault: the throat always under the eyes
 IN_MG = 0.0015     # interior surfaces stay at least this far inside the body (SL); thin snouts and puffer cheeks broke it
 TUBE_END = 0.6     # DEFAULT: the tube's last ring (the pharynx, before its dome) is this share of the first oval behind the rictus in height
                    # and width; between them it narrows evenly, so every ring's wall faces the mouth (OP4). The gullet is the
@@ -500,6 +502,16 @@ def raise_tongue(CR, x0, x1):
     return out, feet
 
 
+def throat_room(form, x, ym, ex, eyy, er, z_eye):
+    """half height and half width of the throat's oval at x, its middle at ym. The eyes (ex, eyy, radius er, their sockets reaching in to z_eye) stand on either side of it: it may pass below
+    them or between them, whichever leaves it more room. (Below them only, a fish with a big low eye right behind its mouth had a throat 0.6 % SL tall: the palate came through its floor at
+    15 degrees, and its mouth was held to that. Sergeant major, 24 Dec)"""
+    _, a_, b_ = form.sec(x); hc, wc = min(0.32 * a_, form.TOP(x) - 0.012 - ym, ym - form.BOT(x) - 0.012), 0.48 * b_
+    if abs(x - ex) >= er * 1.2: return hc, wc
+    low, mid = min(hc, eyy - er - 0.008 - ym), min(wc, z_eye)
+    return (low, wc) if BELOW_EYES or low * wc >= hc * mid else (hc, mid)
+
+
 def build_cavity(B):
     """lip roll, mouth lining in to the first oval, oval rings back to the pharynx, domed end; holes in the side wall where
     the gill passages join. Writes M.CROWS, M.DOME, M.gut, M.HOLES ({side: (cells, loop)}, see gill.holes), M.NF."""
@@ -508,11 +520,12 @@ def build_cavity(B):
     x_back = max(B.rec['gill_u'] - 0.03, M.x_r + 0.05)
     x_c0 = float(LIP3[:, 0].mean()) + 0.004; y_l = float(LIP3[:, 1].mean())
 
+    z_eye = float(form.z_on(np.array([ex]), np.array([eyy]))[0]) - SOCKET * er      # the socket's inner wall
+
     def oval(x):
         c, a_, b_ = form.sec(x); s_ = np.clip((x - x_c0) / (x_back - x_c0), 0, 1); s_ = s_ * s_ * (3 - 2 * s_)
         ym = (1 - s_) * y_l + s_ * (c - 0.12 * a_)          # the pharynx lies low in the head, under the eyes and brain
-        hc = 0.32 * a_; top = min(form.TOP(x) - 0.012, eyy - er - 0.008 if abs(x - ex) < er * 1.2 else 9); bot = form.BOT(x) + 0.012
-        hc, wc = min(hc, top - ym, ym - bot), 0.48 * b_
+        hc, wc = throat_room(form, x, ym, ex, eyy, er, z_eye)
         if TAPER:        # behind the first oval the throat narrows evenly from it (TUBE_END)
             k_ = 1 - (1 - TUBE_END) * np.clip((x - TAPER[0]) / (x_back - TAPER[0]), 0, 1); hc, wc = min(hc, k_ * TAPER[1]), min(wc, k_ * TAPER[2])
         return ym, max(hc, 0.003), max(wc, 0.004)
