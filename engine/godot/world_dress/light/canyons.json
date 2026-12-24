@@ -61,10 +61,10 @@
     "warmth": 0.3,
     "bounce": 1.3,
     "film_contrast": 1.45,
-    "sand": 0.5,
-    "glow": 7,
+    "sand": 0.55,
+    "glow": 5.5,
     "fill": 6,
-    "slope": 0.05, "deep": 0.5, "cdom": 0.055
+    "slope": 0.05, "deep": 0.5, "cdom": 0.065
    }
   }
  ]

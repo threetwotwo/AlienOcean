@@ -9,6 +9,7 @@ day the milestone was reached.
 - What you see in the Coral Trees: an even cobble of small polyps and many small dots, without dark smears and orange patches; whiter sun on the bark.
 - The Canyons have a door back: she comes out at the calm garden's eastern door ("doors" with "arrive").
 - A place's light and each room's may now say "deep": how far the eye opens in the dark where a place wears its own light grid ("shade_lift" does nothing there). The high branches of the Coral Trees were black because of that.
+- The First Cave's sharks lie in a shallow bed worn into the sand (it stood 11 cm over the front one's belly and hid its jaw), and haze and sunbeam stand in the room ("clear" 3 m there; the Canyons' 11 m was longer than the cave).
 - Test C10: open water leads from her start in the Canyons to every door.
 - Causes: the cave's water had four times less contrast on the back wall than the picture (too much silt) and no red left; the bark's paint had a broad dark tone, gold drifts and strong own light over its relief.
 - `ledge_pores.py` makes a second skin, "fine", for rooms she swims close to. Bark 15,366 instructions on the M1 (was 15,417). Not timed on the Mac.
