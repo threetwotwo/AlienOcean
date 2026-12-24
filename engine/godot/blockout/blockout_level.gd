@@ -137,7 +137,7 @@ static func build(parent: Node3D, rec: Dictionary, surface_y: float) -> Dictiona
 
 ## Walls of real layered rock: each piece with its own levels of detail, in the reef rocks' material, solid from both sides.
 static func _ledges(parent: Node3D, q: Dictionary, surface_y: float) -> void:
-	var mat := Kit._skin("rock"); var c := DressCell.new(); mat.set_shader_parameter("wide_c", c._image_tex(String(q.dir).path_join("stone_c.png"))); mat.set_shader_parameter("wide_n", c._image_tex(String(q.dir).path_join("stone_n.png"), true))
+	var mat := Kit._skin("rock"); var c := DressCell.new(); var stone := String(q.get("stone", q.dir)); mat.set_shader_parameter("wide_c", c._image_tex(stone.path_join("stone_c.png"))); mat.set_shader_parameter("wide_n", c._image_tex(stone.path_join("stone_n.png"), true))      # "stone": the folder of another place whose stone it shares
 	mat.set_shader_parameter("wide_top", c._image_tex("res://assets/world/worldtex/T_Rock_Grown_BC.png")); mat.set_shader_parameter("wide_k", 1.0); c.free()
 	for f: String in q.parts:
 		var path := String(q.dir).path_join(f)

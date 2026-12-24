@@ -8,7 +8,8 @@ HERO = {"hfan_orange_0": "kf_fan_a_orange_v208", "hfan_rose_0": "kf_fan_a_rose_v
     "thicket_cream_0": "kf_thicket_d_cream_v214", "thicket_cream_1": "kf_thicket_e_cream_v214", "thicket_lilac_0": "kf_thicket_d_lilac_v214", "thicket_lilac_1": "kf_thicket_e_lilac_v214"}
 BIG = {"hfan_orange_0": ("kf_fan_big_orange_v208", 2.09, 2.09), "hfan_rose_0": ("kf_fan_big_rose_v208", 2.09, 2.09), "hfan_violet_0": ("kf_fan_tall_lavender_v214", 3.28, 2.55)}      # the same fan grown tall, for the large ones: how many times as tall, and as wide
 FROM = [0, 3, 7, 15, 24]; END = 60.0      # m, for a coral 1 m in size: the makers' own (plans/coral_shapes/hero_dec22/far_levels.json)
-THIN = (8000, 2400, 700, 200); THIN_FROM = [0, 3, 7, 15]
+OPEN = ((114.4, 11.4, -17.6), (110.8, 12.2, -19.4))      # sea fans stood here into the open water where one floats and looks up at the ray
+THIN = (30000, 8000, 2400, 900, 300); THIN_FROM = [0, 4, 9, 18, 32]      # no triangle wider than about 4 points of a 1080 screen: at 8,000 for the nearest and 700 from 7 m on, small corals stood there like cut paper
 
 def glb(path):
     b = open(path, "rb").read(); n = struct.unpack("<I", b[12:16])[0]; j = json.loads(b[20:20 + n]); bin_ = b[28 + n:]; p = j["meshes"][0]["primitives"][0]; T = {5126: "f4", 5125: "<u4", 5123: "<u2", 5121: "u1"}; W = {"SCALAR": 1, "VEC3": 3, "VEC4": 4}
@@ -32,6 +33,8 @@ def rows(pack, to_level, light, eye=EYE):      # one line of the level's "life" 
         for i in range(len(s)):
             near = eye is not None and p["piece"].startswith("tiers") and (s[i] > 2.6 or np.linalg.norm(at[i] - np.array(eye)) < 9)      # stacks of plates right before the camera: the locked picture has branching rose corals there
             big = p["piece"] in BIG and s[i] > 1.6; n = "pic_staghorn_rose_0" if near else "pic_staghorn_gold_0" if i % 2 and p["piece"].startswith("thicket_cream") else "pic_" + p["piece"] + ("_big" if big else ""); r = lambda a, k=2: [round(float(q), k) for q in a]; out.append([n, r(at[i]), r(up[i]), round(float(min(s[i], 1.3) if near else s[i] / (BIG[p["piece"]][1] if big else 1)), 3), 0, round(float(li[i]), 2), r(x[i])])
+    for q in out:
+        if "hfan_rose" in q[0]: q[5] = round(q[5] * .65, 2)      # the rose fan's paint is made for the garden's shallow light; here it stood out like neon
     return spaced(out)
 
 ROOM, NEAR = .75, .3      # of a sea fan's own size: no other large fan stands closer than ROOM; its own young ones (at most YOUNG, none over .6 of its size) crowd round its foot, NEAR apart
@@ -45,7 +48,20 @@ def spaced(out):      # sea fans in families: one large, a few young ones at its
         all_.append(i)
         if by: young[by[0]] += 1
         else: old.append(i); young[i] = 0
-    gone = set(fan) - set(all_); return [q for i, q in enumerate(out) if i not in gone and not (q[0] == "pic_htable_ember_0" and q[3] > 2)]
+    gone = set(fan) - set(all_); return [q for i, q in enumerate(out) if i not in gone and not (q[0] == "pic_htable_ember_0" and q[3] > 2) and not ("hfan" in q[0] and np.linalg.norm(np.array(OPEN) - q[1], axis=1).min() < 1)]
+
+def feet(life, v, N, light, seed=7):      # what grows round the foot of a large fan: a crust of one or two small kinds, so none stands alone on bare rock like a pin. v, N: the rock's skin
+    from scipy.spatial import cKDTree
+    r = np.random.default_rng(seed); rock, there = cKDTree(v), cKDTree(np.array([q[1] for q in life])); new = []
+    for q in [q for q in life if "hfan" in q[0] and q[3] * (2.55 if q[0].endswith("_big") else 1) > 1.1]:
+        at = np.array(q[1]); near = np.array(rock.query_ball_point(at, 1.25)); kinds = r.choice(["bush_rose_0", "bush_teal_1", "moon_sage_1", "brain_ochre_1", "fingers_lilac_1", "bush_rose_1", "bush_teal_0"], 2, replace=False); got = [at]
+        if not len(near): continue
+        for i in r.permutation(near)[:60]:
+            if len(got) > 6: break
+            if min(np.linalg.norm(v[i] - g) for g in got) < .3 or there.query(v[i])[0] < .3: continue
+            up = N[i] / np.linalg.norm(N[i]); x = np.cross(up, r.normal(size=3)); x /= np.linalg.norm(x); d = np.linalg.norm(v[i] - at); k = lambda a, n=2: [round(float(c), n) for c in a]; got.append(v[i])
+            new.append(["pic_" + kinds[int(r.random() < .3)], k(v[i] - up * .02), k(up), round(float(r.uniform(.42, .8) * (1.15 - .4 * d)), 3), 0, round(float(light(v[i][None] + up * .15)[0]), 2), k(x)])
+    return life + new
 
 def kit(pack, raw, skin_down, at_once):
     names = [p["piece"] for p in json.load(open(os.path.join(pack, "scene.json")))["pieces"] if p["group"] == "life"]; o = {}

@@ -29,3 +29,5 @@ groups, pale plates and sand toned down. Open: single corals low on the start's 
 24 Dec 2026, round 4 (key frame round): the locked giant ray picture's own five walls and its corals stand in the canyon; the place has its own light grid. 8 of 8, same swim times; 13,747 corals, 720 in the cave;
 new parts 0.63 ms a tick. KEY: four blind judges, Blender against game: 7.0 / 4.7, 7.7 / 6.4, 7.9 / 6.5, 7.7 / 6.4. NOT passed, so the place is not finished. Open: the brightest water overhead is clipped to flat
 cyan (the film's gamut), no haze on the ray, her hair a black mass, the far manta reads as a log.
+
+Round 5 (24 Dec 2026): sun at "turn" 152, ray with a dark wing tip, softer water overhead. 8 of 8. Key frame, eleven blind judges: from 7.0 to 4.7 up to 7.7 to 6.9 (Blender to game). Not finished. Left: hard edges of the light beams (rays thread), coral tips all white, purple fan at the girl's shoes. Pair: plans/open_world_map/pictures/keyframes/canyons_dec24_r5.jpg.
