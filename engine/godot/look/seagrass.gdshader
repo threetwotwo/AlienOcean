@@ -178,14 +178,14 @@ void fragment() {
 		v_fr = w_fill_here(wpos, vec3(0.447, 0.775, 0.447), z, 0.8);   // blades look all round, mostly up (n.n = .2, .6, .2)
 		ALBEDO *= v_fr;
 	} else {
-		EMISSION = ALBEDO * AO * w_fill(z, 0.8);
+		EMISSION = ALBEDO * AO * w_fill_at(z, 0.8);
 		AO = 0.0;
 	}
 }
 
 void light() {
 	float z = max(water_y - wpos.y, 0.0);
-	vec3 corr = (w_Td(z) / w_Td(water_zref));
+	vec3 corr = w_sun_at(z);
 	float px = (PROJECTION_MATRIX[3][3] > 0.5 ? 1.0 : length(wpos - INV_VIEW_MATRIX[3].xyz)) * 2.0 / (abs(PROJECTION_MATRIX[1][1]) * VIEWPORT_SIZE.y);
 	float caus = caustic_sun_seen(SUN_SCREEN(wpos), wpos, water_y - wpos.y, water_sun_w, px, TIME, caustic_strength);
 #ifdef AO_WATER_BOX

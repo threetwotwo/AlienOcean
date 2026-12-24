@@ -6,6 +6,7 @@
 ##   N4 a see-through thing in front of the sand is not given the sand's light, and a small picture of another camera none of the eye's
 ##   N5 lever off: no pixel asks the pass, the light stays
 ##   N6 from the air, where things under the sea are drawn bent (look/port_view sea_seen): still each thing's own light, from 5 cm to 3 m over the water
+##   N7 the water's mirror finds its own points in the pass too, and the eye's picture beside it still has all of its own (AO_MIRROR_SUN_ONCE=0: must fail)
 ##   --fault late | shift | straight: the pass draws from where the eye was a frame ago / 6 pixels aside / takes bent things to lie where they are drawn: must fail
 ##   GALLIVM_PERF=no_aos_sampling xvfb-run -a godot --path . --rendering-driver vulkan --fixed-fps 15 -s res://tests/test_sun_screen.gd
 extends SceneTree
@@ -61,14 +62,18 @@ func _ok(id: String, what: String, yes: bool, m: Dictionary) -> void:
 
 const OVER := [0.05, 0.6, 3.0]      # N6: m over the water
 func _look() -> void:      # sliding and turning: 3 cm and 0.6 degrees a frame
-	var y: float = wr.water.level + (OVER[step - 4] if step >= 4 else -1.3); var p := Vector3(-0.6 + 0.03 * n, y, 0.0)
-	cam.look_at_from_position(p, p + Vector3(sin(0.01 * n - 0.2), -0.28, -1.0), Vector3.UP)
+	var y: float = wr.water.level + (-0.6 if step == 7 else OVER[step - 4] if step >= 4 else -1.3); var p := Vector3(-0.6 + 0.03 * n, y, 0.0)
+	cam.look_at_from_position(p, p + Vector3(sin(0.01 * n - 0.2), 0.0 if step == 7 else -0.28, -1.0), Vector3.UP)
 
-func _read(im: Image, rect := Rect2(0, 0, 1, 1)) -> Dictionary:
+func _read(im: Image, rect := Rect2(0, 0, 1, 1), hdr := false) -> Dictionary:
+	var unit := 1.0
+	if hdr:      # the mirror's picture is linear and carries the exposure: 1 = the brightest "own" in it
+		unit = 1e-6
+		for y in im.get_height(): for x in im.get_width(): unit = maxf(unit, im.get_pixel(x, y).r)
 	var own := 0; var all := 0; var off := PackedFloat32Array(); var g := 0.0; var b := 0.0
 	for y in range(int(rect.position.y * im.get_height()), int(rect.end.y * im.get_height())):
 		for x in range(int(rect.position.x * im.get_width()), int(rect.end.x * im.get_width())):
-			var c := im.get_pixel(x, y).srgb_to_linear()
+			var c := im.get_pixel(x, y) / unit if hdr else im.get_pixel(x, y).srgb_to_linear()
 			if c.b < 0.02: continue      # no thing there
 			all += 1; own += int(c.r > 0.5); g += c.g; b += c.b; off.append(absf(c.g - c.b) / maxf(c.b, 0.05))
 	off.sort()
@@ -111,6 +116,11 @@ func _process(_d: float) -> bool:
 			if n > 67:
 				var r := _read(root.get_texture().get_image()); _ok("N6", "from the air, %.2f m over the water: the thing's own light" % OVER[step - 4], r.own > 0.9 and r.off_p50 < 0.02 and r.off_p99 < 0.12 and absf(r.seen - r["self"]) < 0.01 * r["self"], r)
 				step += 1; n = 61
-				if step < 7: return false
+				if step == 7: n = 55
+		7:
+			if n > 67:
+				var im: Image = wr._surface.mirror._vp.get_texture().get_image(); var r := _read(im, Rect2(0, 0, 1, 1), true)
+				_ok("N7", "the water's mirror has the light of its own things", r.own > 0.97 and r.solid > 1500 and r.off_p50 < 0.02 and r.off_p99 < 0.12, r)
+				r = _read(root.get_texture().get_image()); _ok("N7", "and the eye's picture beside it", r.own > 0.985 and r.off_p50 < 0.02 and r.off_p99 < 0.12, r)
 				print("SUN_SCREEN ", "FAILURES" if bad else "ALL GREEN", " fault=", fault); quit(1 if bad else 0); return true
 	return false

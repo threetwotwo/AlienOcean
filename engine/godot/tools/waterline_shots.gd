@@ -30,6 +30,9 @@ func _initialize() -> void:
 	# ... and its render scale: the refs were drawn at 0.5; Quality's 0.42 (Gary's pick 14 Dec) is a resolution choice made on its
 	# own same-moment shots, so the lock keeps judging the look at the scale its refs were taken at
 	if OS.get_environment("AO_LC") != "" and OS.get_environment("AO_SCALE") == "": OS.set_environment("AO_SCALE", "0.5")
+	# ... and the moment: since 24 Dec the camera and the girl are drawn between two of the game's steps (ViewSmoother), one step behind the waves. The refs were
+	# drawn on the step itself: the same picture, but every edge stood a pixel aside (3 of 255 apart; on the step 0.6)
+	if OS.get_environment("AO_LC") != "": ViewSmoother.on = false
 	var main = load("res://scenes/test_level.tscn").instantiate()
 	root.add_child(main)
 	_run.call_deferred(main)

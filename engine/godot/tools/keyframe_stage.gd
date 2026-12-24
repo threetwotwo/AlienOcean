@@ -14,6 +14,7 @@
 ##   PLANTS=game         the picture's ribbon plants as the game's own grass (world_dress/garden_plants.bin, GrassField.open_beds)
 ##   CAMS=key            the picture's camera; key+walk = two steps to the side as well (a frame that only works from one spot is not finished);
 ##                       name/x/y/z/to x/to y/to z/view angle = a swimmer's place, in the picture's frame (y away, z up)
+##   FAR_LIFE=file.json  far groups of fish (adapters/godot/far_life.gd), as world_dress/calm_garden_far_life.json; read again for every order; CAMS=key+nofar = without them
 ##   PASSES=1            beside each picture its passes from the game itself: depth, normal (_passes)
 ## The surface of the picture is laid on the game's still water, so depth, light loss and the surface overhead are the game's own.
 ## The garden's light in levers (tools/water_levers.gd): BOX=garden:cdom=.05,warm=3,con=1.45,sat=1.42,feye=.95,sglow=.8,sbase=1.25
@@ -151,6 +152,8 @@ func _level(steps: Array, tall: float, far: float) -> int:
 ## roughness, sheen, skin, cornea of each kind of her pieces (the girl thread's table, plans/girl_body/redesign_dec22/src/girl_design_server.gd)
 const GIRL_KIND := {"skin": [0.60, 0.10, 1.0, 0.0], "eye": [0.12, 0.8, 0.0, 1.0], "matte": [0.9, 0.0, 0.0, 0.0], "hair": [0.55, 0.35, 0.0, 0.0],
 	"suit": [0.80, 0.18, 0.0, 0.0], "shell": [0.60, 0.30, 0.0, 0.0], "light": [0.40, 0.4, 0.0, 0.0]}
+var lamps := []            # the lamp in her visor, and
+var kinds := {}            # her materials by kind, when the stage dresses her itself
 var her: Node3D = null   # the girl built by her maker's own hook (film.gd)
 var _shaders := {}
 func _shader(code: String) -> Shader:   # one compiled shader per text, as in girl_design_server.gd
@@ -180,9 +183,14 @@ func _girl_by_hook(h: Node3D, file: String, at: Transform3D) -> void:
 		var c := MeshInstance3D.new(); c.mesh = far; c.name = str(p.name) + "_shadow"; c.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY; c.material_override = cast; her.add_child(c); dress.call(c)
 
 func _her_lamp() -> void:   # lamp.txt is read again for every picture, so her visor's lamp can be tried in a stage that is up: energy ... the far end's share (9th)
-	if her == null: return
+	if her == null and kinds.is_empty(): return
 	var t := FileAccess.get_file_as_string(_env("GIRL").get_base_dir().path_join("lamp.txt")).split_floats(" ", false); var n := 0
-	for l in her.get_children(): if l is OmniLight3D: l.light_energy = t[0] * (1.0 if n == 0 else t[8]); n += 1
+	for l in lamps if her == null else her.get_children(): if l is OmniLight3D: l.light_energy = t[0] * (1.0 if n == 0 else t[8]); n += 1
+	# look.txt beside it: "hair skin_shine 1.3" a line = one setting of one kind of her materials (GIRL_KIND; "all" = every kind), for a try in the stage that is up
+	var look := _env("GIRL").get_base_dir().path_join("look.txt"); if not FileAccess.file_exists(look): return
+	for line in FileAccess.get_file_as_string(look).split("\n", false):
+		var w := line.split(" ", false); if w.size() < 3: continue
+		for k in kinds: if w[0] in [k, "all"]: kinds[k].set_shader_parameter(w[1], float(w[2]) if w.size() < 5 else Vector3(float(w[2]), float(w[3]), float(w[4])))
 
 func _girl(h: Node3D, file: String, at: Transform3D) -> void:
 	if FileAccess.file_exists(file.get_base_dir().path_join("girl_eye.gdshader")): _girl_by_hook(h, file, at); return
@@ -196,7 +204,7 @@ func _girl(h: Node3D, file: String, at: Transform3D) -> void:
 	films.film_b.set_shader_parameter("base", 0.05); films.film_b.set_shader_parameter("edge", 0.7); films.film_b.set_shader_parameter("power", 1.8)   # her breath, a few pixels wide: with the big glass's thin rim it broke into dashes (blind judges, 24 Dec)
 	films.film_rim.set_shader_parameter("base", 0.16); films.film_rim.set_shader_parameter("edge", 0.85); films.film_rim.set_shader_parameter("power", 1.6)   # the rounded edge of the glass
 	for v in [["faded", 1.0], ["spot", 0.0], ["base", 0.0], ["edge", 0.16], ["power", 4.0]]: films.cornea.set_shader_parameter(v[0], v[1])   # the clear dome over her iris
-	var caster := ShaderMaterial.new(); caster.shader = cast; var kinds := {}
+	var caster := ShaderMaterial.new(); caster.shader = cast
 	for k in GIRL_KIND:
 		var m := ShaderMaterial.new(); m.shader = skin; kinds[k] = m; var v: Array = GIRL_KIND[k]
 		for i in 4: m.set_shader_parameter(["rough_v", "sheen_k", "skin_v", "cornea"][i], v[i])
@@ -210,7 +218,7 @@ func _girl(h: Node3D, file: String, at: Transform3D) -> void:
 		if p.name == "lampspot":   # a small shadowless lamp inside her visor; the marker triangle knows which way her face looks (lamp.txt: energy, m in front, m up, reach)
 			var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]; var t := FileAccess.get_file_as_string(file.get_base_dir().path_join("lamp.txt")).split_floats(" ", false)
 			var lamp := OmniLight3D.new(); lamp.light_color = Color(1.0, 0.97, 0.93); lamp.light_specular = 0.0; lamp.omni_attenuation = 0.7; lamp.light_energy = t[0]; lamp.omni_range = t[3]
-			lamp.position = at * (v[0] + (v[1] - v[0]).cross(v[2] - v[0]).normalized() * t[1] + (v[2] - v[0]).normalized() * t[2]); h.add_child(lamp); continue
+			lamp.position = at * (v[0] + (v[1] - v[0]).cross(v[2] - v[0]).normalized() * t[1] + (v[2] - v[0]).normalized() * t[2]); h.add_child(lamp); lamps.append(lamp); continue
 		if String(p.name).begins_with("strands"):   # single hairs: a shader of their own, and they throw their own fine shadow
 			var hs := Shader.new(); hs.code = FileAccess.get_file_as_string(file.get_base_dir().path_join("girl_hair.gdshader")); var hm := ShaderMaterial.new(); hm.shader = hs
 			hm.set_shader_parameter("rough_v", 0.55); hm.set_shader_parameter("sheen_k", 0.0)
@@ -293,7 +301,7 @@ func _build(h: Node3D) -> void:
 	film.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; film.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	var table: Variant = JSON.parse_string(FileAccess.get_file_as_string(pack.path_join("levels.json"))) if FileAccess.file_exists(pack.path_join("levels.json")) else null
 	if table != null and _env("LEVELS") != "0": levels = table; GlbLoader.lods = false   # the pack brings its own far levels (tools/keyframe_levels.py)
-	var skip := _env("SKIP").split(",", false); var tris := 0; var n := 0; var whole := 1.0; var reach := float(_env("REACH", "40")); var low := INF
+	var skip := _env("SKIP").split(",", false); var tris := 0; var n := 0; var whole := 1.0; var reach := float(_env("REACH", "40")); var low := INF; var wide := 0.0
 	var rocks := DressCell.new(); rocks.setup(LAYOUT, _env("AO_DRESS_PIECES", PIECES))   # asked only for a rock's material
 	var own_girl := _env("GIRL"); var own_sand := _env("SAND") in ["game", "lag"]; var sand_mat: Material = LayeredFloor.with_lag(ground) if _env("SAND") == "lag" else ground; var stamp := pack.path_join("mesh/sand.json")
 	if own_sand and FileAccess.file_exists(stamp): sand_mat = LayeredFloor.ground_of(JSON.parse_string(FileAccess.get_file_as_string(stamp)), ground)   # a ground that brings its own settings, as the lagoon's floor does (garden_sand.py --ledge)
@@ -326,9 +334,9 @@ func _build(h: Node3D) -> void:
 			var l := _stand(func() -> int: return _start(starts, t.origin.distance_to(seen_from) / t.basis.x.length()) if not starts.is_empty() else _level(steps, tall, t.origin.distance_to(seen_from)),
 				_put.bind(h, what, t))
 			n += forms[l].size()
-			if p.group == "sand": for q in forms[l]: low = minf(low, (t * q[1] * q[0].get_aabb()).position.y)
+			if p.group == "sand": for q in forms[l]: var box: AABB = t * q[1] * q[0].get_aabb(); low = minf(low, box.position.y); wide = maxf(wide, minf(box.size.x, box.size.z))
 			tris += int(steps[l]) if not steps.is_empty() else int(p.triangles_file)
-	_sand(minf(lift - 0.6, low - 0.1))   # past the picture's own ground, and under all of it: a ground that falls into the blue must not end on this sheet
+	if wide < 200.0: _sand(minf(lift - 0.6, low - 0.1))   # past the picture's own ground, and under all of it: a ground that falls into the blue must not end on this sheet. A ground 200 m wide or more needs none
 	print("STAGE %d things, %.1f M triangles standing, %d swapped" % [n, tris / 1e6, swaps.size()])
 
 func _say() -> void:
@@ -363,7 +371,18 @@ func _passes(shot: String) -> void:
 		await RenderingServer.frame_post_draw; vp.get_texture().get_image().save_exr("%s/%s_%s.exr" % [_env("OUT", "user://"), shot, p[0]]); print("STAGE pass ", p[0], " at %.0f s" % (Time.get_ticks_msec() / 1000.0))
 	vp.queue_free()
 
+var far: Node3D = null
+func _far_life(on: bool) -> void:
+	if far: far.free(); far = null
+	if not on or _env("FAR_LIFE") == "": return
+	var rec: Variant = JSON.parse_string(FileAccess.get_file_as_string(_env("FAR_LIFE")))
+	if not rec is Dictionary or not rec.has("far_life"): push_error("STAGE: no far groups in " + _env("FAR_LIFE")); return
+	far = preload("res://adapters/godot/far_life.gd").new(); far.setup(rec.far_life, wr.water.level, Callable()); root.add_child(far)
+	for k in rec.far_life.size() + 1: far.plug_tick(0.0, null)   # one round a tick; then they stay where they start, so every picture has them in the same place
+	for g in far.groups: print("STAGE far group: %d %s, round %.0f m, now at %s" % [g.n, g.rec.species, g.length, g.mid])
+
 func _plan() -> void:
+	_far_life(not "nofar" in _env("CAMS", "key"))
 	if view.is_empty(): super(); return
 	var from := []; var cams := _env("CAMS", "key")
 	for c in cams.split(","):   # name/x/y/z/to x/to y/to z/view angle in the picture's frame (y away, z up): a swimmer's place in it

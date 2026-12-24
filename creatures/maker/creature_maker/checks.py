@@ -467,8 +467,8 @@ EY5_LIMBUS_REACH = (0.08, 1.5)   # DEFAULT: how far inside the skin's edge the s
                             # lies on the eyeball's dark edge, not on the iris), and at the top at least this many times that: the brow's shadow
 
 
-EY9_RISE = (0.40, 0.75)     # DEFAULT (x eye radius): the near level's dome stands this far over the rim: under it the eye reads as a printed disc behind glass (0.24, 22 to 24 Dec: "can they be a lot
-                            # better, with a bulbous mucus layer"), over it a goggle
+EY9_RISE = (0.24, 0.42)     # DEFAULT (x eye radius): the near level's dome stands this far over the rim: under it the eye reads as a printed disc behind glass (0.24, 22 to 24 Dec: "can they be a lot
+                            # better, with a bulbous mucus layer"), over it goggles (0.52: "too bulging"). Traced on photos of living fish, 24 Dec: clownfish 0.36 and 0.46 (iNaturalist 1531121, 368853122), a snapper from above roughly 0.44 and 0.30 (90691343, through water); no trevally yet
 EY9_LIP = 0.012             # DEFAULT (x eye radius): at the skin's edge the dome lies at or under it, to this much: it comes out of the socket, no step and no gap
 EY9_DRAWN_MAX = 0.10        # DEFAULT (linear): the brightest texel of the pupil in the near eye's map: the highlight is the light's, not a sticker
 
