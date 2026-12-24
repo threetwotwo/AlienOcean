@@ -26,6 +26,7 @@ func _part_times(st: Dictionary) -> void:
 	for t: String in PARTS:
 		if t in lvl.toggle_names(): tests.append([t + " off", func(): lvl.set_toggle(t, false), func(): lvl.set_toggle(t, true)])
 	for k: float in [0.18, 0.125]: tests.append(["mirror at %.3f" % k, func(): SeaMirror.RES_K = k, func(): SeaMirror.RES_K = 0.25])
+	tests.append(["mirror's own sun", func(): WorldRoot.MIRROR_SUN = false, func(): WorldRoot.MIRROR_SUN = true])      # its materials work the sun out themselves, as before 24 Dec
 	var own: float = root.scaling_3d_scale; tests.append(["a quarter of the pixels", func(): root.scaling_3d_scale = own * 0.5, func(): root.scaling_3d_scale = own])
 	if not only_t.is_empty(): tests = tests.filter(func(t): return t[0] in only_t)
 	var base := await _time(st, "today"); var since := 0

@@ -3,6 +3,8 @@
 ##   W1 the light from a direction, with the surface's own mirror: noon, a low sun, night
 ##   W2 the light on a surface, facing any way, with the bounce from below veiled
 ##   W3 the same two in deep water      W4 the sun that comes down to a depth
+##   W6 what the albedo of a lit surface carries (w_fill_ratio)   W7 the light on it in nits (w_fill)   W8 the sun at a depth beside the sun lamp's own   W9 style A's sand bounce
+##   W10 the table is ready in the frame in which the light changes: pictures that are taken once (the floor map) read it then
 ##   W5 in the First Cave: the light from the six sides of a creature's corners (place_sides), mixed, is what a rock's face there gets (w_fill_here), at every spot with water all round
 ## Told in steps of lightness (L*, as the camera sees it, the worst of the three colours): one case in a hundred may be 1.5 off, the mean 0.2 (the most is 2.4, on the shaded underside of a thing 10 m below the floor its light comes from).
 ## W5 may be 8 off in one case in a hundred, the mean 0.5: close to a rock the two look 0.5 m past the spot in other directions, into the grid's 1.25 m steps, and neither is the truer.
@@ -22,16 +24,19 @@ void fragment() {
 	vec2 p = floor(UV * 64.0); float z = 0.05 + deep * h(p), a = 6.2832 * h(p + 71.0), y = 2.0 * h(p + 137.0) - 1.0, k = h(p + 211.0);
 	vec3 r = vec3(cos(a) * sqrt(1.0 - y * y), y, sin(a) * sqrt(1.0 - y * y)), c;
 	%s
-	if (what > 2.5 && wet(PLACE_P) < 0.98) c = vec3(0.0);      // in the rock no creature swims
+	if (what > 2.5 && what < 3.5 && wet(PLACE_P) < 0.98) c = vec3(0.0);      // in the rock no creature swims
 	COLOR = vec4(c * (what < 1.5 ? water_exposure : 1.0), tell > 0.5 ? y : z);      // (the case itself beside its light)
 }
 """
 const FULL := """float mu = max(water_sun_w.y, 0.05);
 	if (what < 0.5) c = wd_env(r, z, w_sun_phase(z, dot(r, water_sun_w), mu)) + k * wd_env_tir(r, z, w_sun_phase(0.0, dot(vec3(r.x, -r.y, r.z), water_sun_w), mu));
-	else if (what < 1.5) c = max(wd_fill(z, 0.5 + 0.5 * y, k), vec3(1e-9)); else if (what < 2.5) c = w_Td(z); else c = w_fill_here(PLACE_P, r, max(water_y - PLACE_P.y, 0.0), 0.5 + 0.5 * y) * water_amb_ref * water_exposure;"""
-const READ := """z += off; if (what < 0.5) c = creature_water_env_open(vec3(0.0, water_y - z, 0.0), r, k); else if (what < 1.5) c = creature_fill_open(z, 0.5 + 0.5 * y, k); else if (what < 2.5) c = wl_Td(z); else { vec3 e[6]; place_sides(PLACE_P + 3.0 * off, e); c = place_light_of(r, e[0], e[1], e[2], e[3], e[4], e[5]) * water_exposure; }"""
+	else if (what < 1.5) c = max(wd_fill(z, 0.5 + 0.5 * y, k), vec3(1e-9)); else if (what < 2.5) c = w_Td(z); else if (what > 6.5) c = w_nemo_bounce(z, y) * water_exposure; else if (what > 5.5) c = w_Td(z) / w_Td(water_zref); else if (what > 4.5) c = w_fill(z, 0.5 + 0.5 * y) * water_exposure; else if (what > 3.5) c = w_fill_ratio(z, 0.5 + 0.5 * y); else c = w_fill_here(PLACE_P, r, max(water_y - PLACE_P.y, 0.0), 0.5 + 0.5 * y) * water_amb_ref * water_exposure;"""
+const READ := """z += off; if (what < 0.5) c = creature_water_env_open(vec3(0.0, water_y - z, 0.0), r, k); else if (what < 1.5) c = creature_fill_open(z, 0.5 + 0.5 * y, k); else if (what < 2.5) c = wl_Td(z); else if (what > 6.5) c = w_bounce_at(z, y) * water_exposure; else if (what > 5.5) c = w_sun_at(z); else if (what > 4.5) c = w_fill_at(z, 0.5 + 0.5 * y) * water_exposure; else if (what > 3.5) c = w_ratio_at(z, 0.5 + 0.5 * y); else { vec3 e[6]; place_sides(PLACE_P + 3.0 * off, e); c = place_light_of(r, e[0], e[1], e[2], e[3], e[4], e[5]) * water_exposure; }"""
 const CASES := [["W1 light from a direction, noon", 0, 12.0, 12.0], ["W1 light from a direction, low sun", 0, 12.0, 17.2], ["W1 light from a direction, night", 0, 12.0, 23.0],
-	["W2 light on a surface, noon", 1, 12.0, 12.0], ["W2 light on a surface, low sun", 1, 12.0, 17.2], ["W3 deep: from a direction", 0, 80.0, 12.0], ["W3 deep: on a surface", 1, 80.0, 12.0], ["W4 the sun that comes down", 2, 12.0, 12.0], ["W5 a cave's own light from all sides", 3, 12.0, 12.0]]
+	["W2 light on a surface, noon", 1, 12.0, 12.0], ["W2 light on a surface, low sun", 1, 12.0, 17.2], ["W3 deep: from a direction", 0, 80.0, 12.0], ["W3 deep: on a surface", 1, 80.0, 12.0], ["W4 the sun that comes down", 2, 12.0, 12.0],
+	["W6 what the albedo carries, noon", 4, 12.0, 12.0], ["W6 what the albedo carries, low sun", 4, 12.0, 17.2], ["W6 deep: what the albedo carries", 4, 80.0, 12.0], ["W7 light on a lit surface, noon", 5, 12.0, 12.0], ["W7 light on a lit surface, night", 5, 12.0, 23.0],
+	["W8 the sun beside the lamp's own", 6, 12.0, 12.0], ["W9 the sand's bounce", 7, 3.5, 12.0], ["W10 in the very frame the light changes", 5, 12.0, 17.2, 2],
+	["W5 a cave's own light from all sides", 3, 12.0, 12.0]]
 var wr: WorldRoot; var vps := []; var n := 0; var i := 0; var bad := 0
 
 func _initialize() -> void:
@@ -51,7 +56,7 @@ func _process(_d: float) -> bool:
 		wr.apply(1.0)
 		for vp in vps: vp.get_child(0).material.set_shader_parameter("what", float(CASES[i][1])); vp.get_child(0).material.set_shader_parameter("deep", CASES[i][2])
 	n += 1
-	if n < 6: return false
+	if n < (CASES[i][4] if CASES[i].size() > 4 else 6): return false
 	n = 0; var a: Image = vps[0].get_texture().get_image(); var b: Image = vps[1].get_texture().get_image(); var top := 0.0; var err := PackedFloat32Array(); var worst := ""
 	for y in 64: for x in 64: var c := a.get_pixel(x, y); top = maxf(top, maxf(c.r, maxf(c.g, c.b)))
 	var most := 0.0
