@@ -6,7 +6,7 @@ Grown on the stone's own surface, so nothing floats: the skin of the stone insid
   kinds     knobs: small round fingers side by side     cushions: fist-sized soft domes. What is flatter than 2 cm is painted in the stone's own maps, not made here
   paint     one family a stone, or two where the big corals on it are of two; the family of those corals, much darker and duller, so that those lead; tops a little lighter than the hollows. Never a colour of its own
   where     all over the stone but its undersides, highest in a ring round the big corals' feet (low at the stem itself, so that it stays seen) and along the sand; at an edge whole bodies stand alone and get smaller, none is cut. Places that must stay free: --free. Low (under 8 cm): --low
-usage: carpet.py scene.json OUT_DIR VERSION [--free="x,y,z,r x,y,z,r"] [--stones name ...] [--family stone=lilac,...]
+usage: carpet.py scene.json OUT_DIR VERSION [--free="x,y,z,r x,y,z,r"] [--stones name|#n ...] [--family stone=lilac,#8=teal+rose,...]
 writes kf_carpet_<n>_<version>.glb with levels, and OUT_DIR/carpet.json: entries for the scene's "reef" list"""
 import argparse, base64, json, os, struct, sys
 import numpy as np, fast_simplification
@@ -83,9 +83,10 @@ def main():
         w = next((FAMILY[w] for w in reversed(os.path.basename(r["file"])[:-4].split("_")) if w in FAMILY), None)
         if w: [(seats.append([m[3], m[7], m[11]]), fam.append(w), big.append(np.linalg.norm([m[0], m[4], m[8]]))) for m in r["at"]]
     seats, fam, big = np.array(seats), np.array(fam), np.array(big); near = cKDTree(seats); names = sorted(PAINT)
-    for s in d["stones"]:
-        if a.stones and s["piece"] not in a.stones: continue
-        V, F = stone(s["piece"], s["at"]); N = normals(V, F); area = np.linalg.norm(np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]]), axis=1) / 2; edge = np.sqrt(np.median(area) * 2.31); seed = sum(map(ord, s["piece"])); g = np.random.default_rng(seed)
+    for number_, s in enumerate(d["stones"]):
+        me = lambda q: q == "#%d" % number_ or s["piece"].endswith(q)      # a stone by its place in the scene, or by the end of its piece's name
+        if a.stones and not any(map(me, a.stones)): continue
+        V, F = stone(s["piece"], s["at"]); N = normals(V, F); area = np.linalg.norm(np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]]), axis=1) / 2; edge = np.sqrt(np.median(area) * 2.31); seed = sum(map(ord, s["piece"])) + number_; g = np.random.default_rng(seed)
         smooth = N.copy(); E = np.concatenate([F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]])
         for _ in range(int(np.clip((.10 / edge) ** 2, 2, 14))): t = smooth.copy(); np.add.at(t, E[:, 0], smooth[E[:, 1]]); np.add.at(t, E[:, 1], smooth[E[:, 0]]); smooth = unit(t)
         ground = sand(V)
@@ -96,7 +97,7 @@ def main():
         votes = np.zeros((len(P0), len(names)))
         for k, p in enumerate(P0):
             for i in near.query_ball_point(p, 1.8 * wide): votes[k, names.index(fam[i])] += big[i] / (.3 + np.linalg.norm(seats[i] - p))
-        rank = np.argsort(-votes.sum(0)); own_ = [names[rank[0]]] + [names[rank[1]]] * int(votes.sum(0)[rank[1]] > .55 * votes.sum(0)[rank[0]]); own_ = next((v.split("+") for q_, v in said.items() if s["piece"].endswith(q_)), own_); side = noise(P0, 3.5 * wide, seed + 12, 1)
+        rank = np.argsort(-votes.sum(0)); own_ = [names[rank[0]]] + [names[rank[1]]] * int(votes.sum(0)[rank[1]] > .55 * votes.sum(0)[rank[0]]); own_ = next((v.split("+") for q_, v in said.items() if me(q_)), own_); side = noise(P0, 3.5 * wide, seed + 12, 1)
         for k in range(len(P0)): b = votes[k, [names.index(o) for o in own_]] * (1 + .3 * side[k] * np.array([1, -1][:len(own_)])); votes[k] = 0; votes[k, names.index(own_[int(b.argmax())])] = 1
         full = 0.0
         for k in range(len(P0)):
@@ -119,7 +120,7 @@ def main():
                 X.glb(os.path.join(a.out, nm + ".glb"), nm, vv, ff, unit(m_), col[i].mean(1), None, *((uv[i[:, 0]], uv2[i[:, 0]]) if lv < 2 else (None, None))); row.append(len(ff))
             entries.append({"file": FILES % name, "start": [0, 2, 5, 11], "solid": False, "to": 0, "at": [[1, 0, 0, round(seat[0], 4), 0, 1, 0, round(seat[1], 4), 0, 0, 1, round(seat[2], 4)]], "light": [1.0]})
             print("%-22s %-3d %s %-5s wide %.2f m, triangles %s, rises %.0f to %.0f mm" % (s["piece"], number - 1, names[votes[k].argmax()], kind, size, row, *(1000 * np.percentile(rise[c[:, 3] > .1] if (c[:, 3] > .1).any() else rise, [5, 95]))), flush=True)
-        seen = area[(smooth[F][:, :, 2].mean(1) > 0) & ((V[:, 2] - ground)[F].mean(1) > .05)].sum(); print("%s: families %s, scale %.2f, %d %% of its upper side covered" % (s["piece"], own_, scale, 100 * full / seen), flush=True)
+        seen = area[(smooth[F][:, :, 2].mean(1) > 0) & ((V[:, 2] - ground)[F].mean(1) > .05)].sum(); print("%s: families %s, scale %.2f, %d %% of its upper side covered" % ("#%d %s" % (number_, s["piece"]), own_, scale, 100 * full / seen), flush=True)
     json.dump(entries, open(os.path.join(a.out, "carpet.json"), "w")); print(len(entries), "patches")
 
 
