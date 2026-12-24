@@ -21,6 +21,7 @@ var crowns := PackedVector3Array()
 var _life: ShaderMaterial
 var _far: ShaderMaterial          # the same, for corals large enough to be drawn past LIFE_END
 var _fine := LIFE_FINE
+var _own_glow := 1.0              # the pigments' share on corals that wear a picture's own paint ("own_glow"): six times it, as on the others, turned rose fans neon
 var _shade_m := INF             # m: levels first shown past this throw no shadow ("shade_m"): on a wall full of corals each one is drawn once more for every step of the sun's shadow, and those that hang on it would streak it black from top to foot
 var _young: MeshInstance3D
 var _lamps: Array[OmniLight3D] = []
@@ -39,7 +40,7 @@ func setup(rec: Dictionary, surface_y: float) -> void:
 		var sb := StaticBody3D.new(); sb.name = "Rock"; sb.collision_layer = 1; sb.transform = xf.orthonormalized(); var cs := CollisionShape3D.new(); cs.shape = _solid(dir.path_join(t[0] + "_col.res"), float(t[2])); sb.add_child(cs); add_child(sb)
 		each.append(mi)
 		if t.size() > 5 and String(t[5]) != "": named[t[5]] = mi
-	_fine = float(rec.get("fine", LIFE_FINE)); _shade_m = float(rec.get("shade_m", INF)); _plant(rec.get("life", []), dir.path_join("life.res"), surface_y)
+	_fine = float(rec.get("fine", LIFE_FINE)); _shade_m = float(rec.get("shade_m", INF)); _own_glow = float(rec.get("own_glow", 1.0)); _plant(rec.get("life", []), dir.path_join("life.res"), surface_y)
 	if rec.has("sapling"):
 		var q: Array = rec.sapling; _young = MeshInstance3D.new(); _young.mesh = load(dir.path_join(q[0] + ".res")); _young.material_override = mat; _young.position = Vector3(float(q[1][0]), float(q[1][2]) + surface_y, -float(q[1][1])); _young.visible = false; add_child(_young)
 	for c: Array in rec.get("crowns", []): crowns.append(Vector3(float(c[0]), float(c[2]) + surface_y, -float(c[1])))
@@ -57,7 +58,7 @@ func _plant(rows: Array, file: String, surface_y: float) -> void:
 	var box: Resource = load(file); var kit: Dictionary = box.get_meta("kit"); var group := {}
 	_life = box.get_meta("material").duplicate()
 	for q: Array in [["reef_tier", 0], ["reef_end_m", LIFE_END], ["morph_band", Vector2.ZERO], ["fluor_k", LIFE_FLUOR]]: _life.set_shader_parameter(q[0], q[1])
-	_far = _life.duplicate(); _far.set_shader_parameter("reef_end_m", FAR_END); _far.set_shader_parameter("fluor_k", 1.0)      # (these wear their own paint, which already is the colour seen)
+	_far = _life.duplicate(); _far.set_shader_parameter("reef_end_m", FAR_END); _far.set_shader_parameter("fluor_k", _own_glow)      # (these wear their own paint, which already is the colour seen)
 	for q: Array in rows:
 		if kit.has(q[0]): group.get_or_add("%s|%d|%d" % [q[0], floori(float(q[1][0]) / CHUNK), floori(float(q[1][1]) / CHUNK)], []).append(q)
 	for k: String in group:      # a bed: one kind of coral in one block of water, with one batch for each of its levels
@@ -71,7 +72,7 @@ func _plant(rows: Array, file: String, surface_y: float) -> void:
 		for c: int in e.mesh.size():
 			var last: bool = c == e.mesh.size() - 1; b.from.append(e.from[c] * _fine / r0); b.to.append(1.0e4 if last else e.from[c + 1] * _fine / r0)
 			var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_custom_data = true; mm.mesh = e.mesh[c]
-			var mi := MultiMeshInstance3D.new(); mi.multimesh = mm; mi.material_override = _far if far else _life; mi.custom_aabb = b.box; mi.visible = false; add_child(mi); b.draw.append(mi)
+			var mi := MultiMeshInstance3D.new(); mi.multimesh = mm; mi.material_override = _far if far or k.begins_with("pic_") else _life; mi.custom_aabb = b.box; mi.visible = false; add_child(mi); b.draw.append(mi)
 			if e.from[c] * _fine > _shade_m or (e.tilt > 60.0 and _shade_m < INF): mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			mi.set_instance_shader_parameter("reef_win", Vector3(b.from[c], b.to[c], 1.0 if last else 0.0))
 		_beds.append(b)

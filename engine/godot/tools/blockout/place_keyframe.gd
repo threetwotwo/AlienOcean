@@ -31,11 +31,12 @@ func stand(front: Vector3, up: Vector3) -> Basis:      # -z looks to the front
 
 func _process(_d: float) -> bool:
 	if g == null or not g.ready_done or m.kit == null: return false
-	if n == 0: _cast()
+	if n == 0: _cast(); root.size = size_      # (the window opens at the project's own size)
 	n += 1
 	var c: Dictionary = S.camera; var fov := rad_to_deg(2.0 * atan(tan(deg_to_rad(float(c.wide)) * 0.5) * size_.y / size_.x))
 	g.cam.fov = fov; g.world_root.set_fov(fov); g.cam.global_position = p(c.at); g.cam.look_at(p(c.look), Vector3.UP)
 	if n == 1: _light(tries[0])
+	if n == 8 and shot == 0: g.world_root.apply(-1.0)      # the clock stands here: the first light was worked out before the eye had come to its place (in play the clock runs on and does it)
 	if n == (int(a["--settle"]) if shot == 0 else int(a["--again"])): RenderingServer.frame_post_draw.connect(_save, CONNECT_ONE_SHOT)
 	if n > (int(a["--settle"]) if shot == 0 else int(a["--again"])) + 1:
 		shot += 1
@@ -48,11 +49,12 @@ func _light(t: Dictionary) -> void:
 	var both := {}
 	for k: String in ["sun", "water"]: both[k] = own.get(k, {}).duplicate(); both[k].merge(t.get(k, {}), true)
 	WorldRoot.set_light(both, Transform3D(), m)
-	if t.has("hour"): g.clock.hours = float(t.hour) + (g.clock.hours - fposmod(g.clock.hours, 24.0)); g.world_root.hours = g.clock.hours; g.world_root.apply(-1.0)
+	if t.has("hour"): g.clock.hours = float(t.hour) + (g.clock.hours - fposmod(g.clock.hours, 24.0)); g.world_root.hours = g.clock.hours
+	g.world_root.apply(-1.0)      # the sun, the shade and the place's grid all follow at once: without it the next try kept part of the last one's light
 	for k: String in t.get("global", {}): RenderingServer.global_shader_parameter_set(k, Vector4(t.global[k][0], t.global[k][1], t.global[k][2], t.global[k][3]) if t.global[k] is Array else t.global[k])
 	if t.has("deep"): g.find_child("SkyShare", true, false).deep = float(t.deep)
 	for r in rays:
-		for k: String in t.get("ray", {}): r.skin.set_shader_parameter(k, t.ray[k])
+		for k: String in t.get("ray", {}): r.skin.set_shader_parameter(k, Vector3(t.ray[k][0], t.ray[k][1], t.ray[k][2]) if t.ray[k] is Array else t.ray[k])
 	if not g.world_root.state.is_empty(): var s := F.basis.inverse() * WorldRoot.to_godot(g.world_root.state.sun.dir); print("sun in the picture's frame, in the air: right %.2f, away %.2f, up %.2f" % [s.x, -s.z, s.y])
 
 func _cast() -> void:

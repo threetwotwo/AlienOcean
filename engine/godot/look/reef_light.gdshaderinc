@@ -56,6 +56,7 @@ void place_sides(vec3 p, out vec3 e[6]) {
 		float k = smoothstep(1.5, 6.0, min(m.x, m.y)) * smoothstep(-2.0, -0.7, q.y - reef_light_lay.x) * smoothstep(0.0, 0.1, z);
 		vec4 t = textureLod(reef_light_tex, vec3(g.xy / nx, (clamp(g.z, 0.5, nl - 0.5) + float(i) * nl) / (6.0 * nl)), 0.0);
 		e[i] = mix(w_fill(z, 0.5 + 0.5 * n.y), t.rgb / max(t.a, 1e-3) * smoothstep(0.0, 0.08, t.a) * now, k);
+		e[i] = shade_eye(e[i] / max(water_amb_ref, vec3(1e-9)), z) * max(water_amb_ref, vec3(1e-9));      // the same eye as on the rock beside it
 		n = n.x + n.y + n.z > 0.0 ? -n : -n.zxy;
 	}
 }

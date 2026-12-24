@@ -17,7 +17,7 @@ core/, adapters/godot/ and look/, and the main game turns their mounts on.
 4. Pass lists hold only what a milestone needs, plus showcase items Gary asks for (glass). No sandbox-only polish.
 
 ## Checks (sandbox_check.py; warnings until 18 Dec 2026, then they fail the nightly)
-- SB1 nothing outside sandboxes/ (and outside tests/ that test a sandbox) names `res://sandboxes/`
+- SB1 nothing outside sandboxes/ (and outside tests/ that test a sandbox) names `res://sandboxes/`. A test or maker in tests/ or tools/ whose name does not hold its sandbox's id is listed under "files" of that sandbox in registry.json
 - SB2 no function body in a sandbox is a copy of one in core/, adapters/ or look/ (normalised-text hash)
 - SB3 every sandbox in registry.json boots and passes its own test (needs GODOT; `--run`)
 
