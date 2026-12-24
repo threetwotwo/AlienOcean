@@ -11,8 +11,9 @@ func _p():
 	return plug_
 func _turtle(): return self
 var brain: Dictionary:
-	get: return {"state": 0, "trust": _p().family.trust, "pos": _mid(), "fwd": Vector3.FORWARD}
+	get: return {"state": 0, "trust": _trust(), "pos": _mid(), "fwd": Vector3.FORWARD}
 func _mid() -> Vector3: return _p().family.mid
+func _trust() -> float: return _p().family.trust
 func _live() -> Array: return super._live() + [[_mid() + Vector3.UP * 0.3, "clownfish"]]
 func _subject(sp: String) -> Dictionary: return _p().observe_subject(g.girl.eye_point(), g.girl.eye_point().direction_to(_mid())) if sp == "clownfish" else super._subject(sp)
 func _said(i_: int, what: String) -> bool: return _p().family.events.any(func(e): return e[1] == i_ and e[2] == what)
