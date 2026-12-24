@@ -9,7 +9,7 @@ the head and belly and stand 2 to 5 % SL over the specimen's back). LIVING.json 
   x along the body from the front of the mouth (0) to the middle of the tail's root (1), y up from that line, both in shares of the standard length
   top, bot       [[x, y], ...]      the body's own edge WITHOUT fins (a folded back fin lies on it, about 1 % SL): a smooth curve runs through these few points
                                     (an edge or an eye that is not named was right on the specimen and stays)
-  eye            {x, y, R}          the visible eye
+  eye            {x, y, R, fwd}     the visible eye; fwd (degrees, optional) = how far it faces toward the snout: head-on its ring is sin(fwd) as wide as it is tall
   width          [[x, gain], ...]   the half-width against the record's, where living fish seen from above or in front are wider or narrower
   above          [[x, half width], ...]   the body seen from above, or its width head-on, without the eyes and the side fins: goes over the record's half-widths whole
   round          [[x, n], ...]      how square the upper half of the section is there: 2 an ellipse, less a roof, more a broad flat brow; past its last point the record's own
@@ -69,6 +69,7 @@ def apply(D, LV):
         P = up(body(LV[k])); d = P[-1][1] - float(skin0[k](SL)); O[k] = P + [[u, round(y + d, 3)] for u, y in tail[k]]
     E, e = sk['eye'], LV.get('eye'); slide = None
     if e: new = dict(u=r2(e['x'] * SL), R=round(e['R'] * SL, 3)); new['orbitR'] = round(new['R'] * float(E.get('orbitR', E['R'] / 0.8)) / float(E['R']), 3); slide = RS.round_eye(R, new)
+    if e and e.get('fwd') is not None: E['aim'] = dict(E.get('aim') or {}, fwd=float(e['fwd']))
     RS.reseat(R, old['top'], old['bot'], slide=slide); O['_origin_living'] = src + ': ' + ', '.join(k for k in ('top', 'bot') if k in LV) + '; outline before in _before_living'; O['_before_living'] = was
     if LV.get('width'): g = curve(LV['width']); RS.widen(R, lambda u: g(u / SL)); O['_origin_hw_living'] = LV.get('width_from', src)
     if LV.get('above'):

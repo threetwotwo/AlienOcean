@@ -116,6 +116,13 @@ def scale_partial(core, SID, w):
     return float(((g < 0.5 * top) & mk).sum() / max(mk.sum(), 1))
 
 
+def face_height(hs, x, gill, face):
+    """the section height (-1 belly .. 1 back) as the countershading reads it. The dark of the back stops at the nape on many fish: a living clownfish's brow and nose
+    are its flank's orange, whatever its back is, and with the back's tone run on to the snout it met you with a dark red nose (24 Dec). face (record
+    paint.ground.face): the share of the way up from mid flank to the back that the top of the head still wears; 1 = all of it. It comes in over the band where the scales start."""
+    w = np.clip((gill - x) / SCALE_FADE_SL + 0.5, 0, 1); return np.where(hs > 0, hs * (1 - (1 - face) * w * w * (3 - 2 * w)), hs)
+
+
 def skin_stats(col, metal, rough, P, hs, wb, h, amp, per, M, rec, h_c=None, col_ground=None, off_bone=None):
     """round 6 skin coat stats: the back band's mean Lab, with and without the marks (CC4: hs 0.5..0.8, x 0.3..0.75), the ground's colour and
     material profile across the gill opening (CC5, gill_profile; skin off the bones: a bone's measured colour ends at its own outline, an
@@ -465,7 +472,8 @@ def bake_body(B, uvr, res, out, fins=None):
     if LK: ll = ll * LK['relief']
     PA = rec['paint']; c_, a_, _ = form.sec(np.clip(x, 0, XEND)); hs = np.clip((P[:, 1] - c_) / a_, -1, 1)   # section height: -1 belly .. 1 back
     # countershade line (record paint.ground.line, soft; Paint's rule: back weight = smoothstep over line -+ soft / 2 in section height)
-    wb = np.clip((hs - (PA['line'] - PA['soft'] / 2)) / max(PA['soft'], 1e-6), 0, 1); wb = wb * wb * (3 - 2 * wb)
+    hd = face_height(hs, x, rec['gill_u'], PA.get('face', 1.0))      # the height the shading reads: a face need not wear the back's tone
+    wb = np.clip((hd - (PA['line'] - PA['soft'] / 2)) / max(PA['soft'], 1e-6), 0, 1); wb = wb * wb * (3 - 2 * wb)
     # (the reflector's per-scale tilt, Gur et al. 2014, is parked: written as height it stepped at every scale edge and failed P6,
     # 125 specks and 44 deg at the 1st percentile on the trevally; it needs its own normal term, not the height map)
     H = np.zeros((res, res)); H[M] = h * 0.55 + ll * 0.5
@@ -476,7 +484,7 @@ def bake_body(B, uvr, res, out, fins=None):
     # coat ground: the record's back over its belly through the countershade line (grown marks are laid over it below)
     c_back, c_bel = np.array(PA['back']), np.array(PA['belly'])
     col = c_back * wb[:, None] + c_bel * (1 - wb)[:, None]
-    if LK: col, w_back, w_bel = ao_style.ground(PA, LK, hs, wb)      # nemo: blue-green back over a mirror; abzu: three flat zones
+    if LK: col, w_back, w_bel = ao_style.ground(PA, LK, hd, wb)      # nemo: blue-green back over a mirror; abzu: three flat zones
     if LK: col = ao_style.band(LK, col, fh, x, SC['ll_frac'])        # abzu: one bold band on the lateral line's course
     # head regions (record paint.ground.regions): 'head' fades in ahead of the gill opening below the countershade line, a plate's name over that bone (by its share
     # of the bone's step: 0 at the outline, 1 on the plate)
@@ -603,7 +611,7 @@ def bake_body(B, uvr, res, out, fins=None):
     mark_cover = np.max([np.maximum(g['core'][:nb], 0 if g['ring'] is None else g['ring'][:nb]) for g in G], axis=0) if PA.get('grown') and G else None
     if LK and LK.get('skin'):
         SK = dict(LK['skin'], hue=LK['skin']['hue'] * (LK['skin']['irid'] if PA.get('silvery') else 1.0))
-        col = skin.living(col, P, hs, SK, mark_cover, col_g0)
+        col = skin.living(col, P, hd, SK, mark_cover, col_g0)
         E_ = rec['eye']; eye_ = (E_['x'], E_['y'], E_['d'] / 2); feet = np.concatenate([np.asarray(f_['V'], float)[np.asarray(f_['UV'], float)[:, 1] < np.asarray(f_['UV'], float)[:, 1].min() + 0.02] for f_ in fins.values()]) if fins else np.zeros((0, 3))
         T_, blood = skin.thin(P, hs, feet, eye_, rec['gill_u'], float(P[:, 0].min())); yy_, xx_ = np.nonzero(M); e_ = np.array([np.cos(np.linspace(0, 6.283, 9)), np.sin(np.linspace(0, 6.283, 9))]).T * eye_[2] * 1.15 + eye_[:2]
         z_ = lambda q: np.concatenate([np.c_[q, np.full(len(q), s_ * form.sec(np.clip(eye_[0], 0, XEND))[2] * 0.8)] for s_ in (1, -1)]); g_x = np.full(5, rec['gill_u'] + 0.01); c_g, a_g, _ = form.sec(g_x)
