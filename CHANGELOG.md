@@ -11,7 +11,7 @@ day the milestone was reached.
 - Mouth lining: `creature_school.gdshader` `enclosed`: a wall also gets what falls on the one across from it. In the game at once, for every species, and no heavier (`tools/m1_weight`).
 - `species_tracer/living.py`: a mouth's front is the living frame's own origin. The new outline carried the dead fish's down to the snout's underside.
 - Throat (`cage/mouth.py` `throat_room`): it runs below the eyes or between them, whichever leaves it more room. A sergeant major's eyes sit so low that it had been pressed to 0.6 % of the body's length and passed through itself at 15 degrees of gape. `test_the_throat_passes_between_big_low_eyes`.
-- Checks: `test_a_row_is_filled_by_its_teeth_whatever_their_size`, `test_the_mouth_ends_where_the_living_ones_do` (hanging lips planted), `test_an_incisor_is_square_ended_and_flat`, `test_a_rows_tallest_teeth_stand_in_front`, `test_school.gd` S49.
+- Checks: `test_a_row_is_filled_by_its_teeth_whatever_their_size`, `test_the_mouth_ends_where_the_living_ones_do` (hanging lips planted), `test_an_incisor_is_square_ended_and_flat`, `test_a_rows_tallest_teeth_stand_in_front`, `test_school.gd` S50.
 
 ## The sergeant major in its living shape and coat (24 Dec, fish shape thread)
 - What you see: the striped school in the garden and the lagoon has five whole blue-black stripes that run up its back fin, a lemon yellow back, silver white between the stripes, a clear forked tail and fins with real rays. Before, its stripes broke into dots at the belly, its back was a dull brown and its fins were stiff cards.
