@@ -72,12 +72,19 @@ def paired(f,old,new,root,fin,out):     # a paired fin rides on the body's bend 
     side=r0-f(root*[1,1,0]).mean(0); side/=np.linalg.norm(side); up=f(root+[0,1e-3,0]).mean(0)-r0; up/=np.linalg.norm(up); tip=((f(fin)-r0)@R).mean(0)     # the fish's own side and upright
     O=towards(side,tip,-up,out[1])@towards(up,tip,side,out[0])     # first down along the body, then out from it
     return (lambda q: (f(q)-r0)@R@O+r0), (P@R-Q)
-def pinned(f,old,new,root):     # a fin of the midline: its own points, and the new fin's root held on the body
-    k=max(1,len(old)//len(root)); m=bend(np.r_[old,np.repeat(root,k,0)],np.r_[new,np.repeat(f(root),k,0)],4)[0]; return m,new-m(old)
-def turn(f,p,n,flat=False):
+def slope(f,p,flat=False):     # how the pose stretches and turns the fish at p, one column for each of its own directions
     e=1e-4; J=np.stack([(f(p+e*np.eye(3)[c])-f(p-e*np.eye(3)[c]))/(2*e) for c in range(3)],2)
-    if flat: J[:,:,2]=np.cross(J[:,:,0],J[:,:,1])   # a flat fin says nothing about its own thickness
-    m=np.linalg.solve(np.transpose(J,(0,2,1)),n[...,None])[...,0]; return f(p),m/np.linalg.norm(m,axis=1,keepdims=True)
+    if flat: c=np.cross(J[:,:,0],J[:,:,1]); J[:,:,2]=c/np.sqrt(np.linalg.norm(c,axis=1,keepdims=True))   # a flat fin says nothing about its own thickness: it grows as the fin does
+    return J
+def pinned(f,old,new,root):     # a fin of the midline: its own points, the new fin's root held on the body, and as thick as it is long and high
+    k=max(1,len(old)//len(root)); A=np.r_[old,np.repeat(root,k,0)]; B=np.r_[new,np.repeat(f(root),k,0)]; m=bend(A,B,4)[0]
+    h=.01*np.ptp(old[:,0]); t=h*slope(m,old,True)[:,:,2]; m=bend(np.r_[A,old+[0,0,h],old-[0,0,h]],np.r_[B,m(old)+t,m(old)-t],4)[0]; return m,new-m(old)
+def turn(f,p,n,flat=False):
+    J=slope(f,p,flat); m=np.linalg.solve(np.transpose(J,(0,2,1)),n[...,None])[...,0]; return f(p),m/np.linalg.norm(m,axis=1,keepdims=True)
+def off_faces(p,n,i):     # degrees between the normals and the faces they stand on, median: a posed fin that says much more than the fish as built is lit from the wrong side
+    i=np.asarray(i).reshape(-1,3).astype(int); g=np.cross(p[i[:,1]]-p[i[:,0]],p[i[:,2]]-p[i[:,0]]); v=np.zeros_like(p,dtype=float)
+    for k in range(3): np.add.at(v,i[:,k],g)
+    l=np.linalg.norm(v,axis=1); q=l>0; return np.degrees(np.median(np.arccos(np.clip((v[q]*n[q]).sum(1)/l[q],-1,1))))
 sc=json.load(open(PK+'scene.json')); groups={}
 for p in sc['pieces']:
     if p['group'] in GROUPS: groups.setdefault((p['group'],json.dumps(p['places'])),[]).append(p)
@@ -117,5 +124,8 @@ for (g,_),ps in groups.items():
                 e=1e-4; c=q.mean(0,keepdims=True); t=(maps[n](c+e*fw)-maps[n](c-e*fw))[0]; m=turn(maps[n],c,a[None])[1][0]; t-=m*(t@m); t/=np.linalg.norm(t); print(n,'axis',m.round(2),'snout',t.round(2),w)
                 new.append((o[0],np.tile(m,(len(q),1)),o[2],o[3],o[4],np.tile(np.r_[t,w],(len(q),1))))
             out=new
+        if n.startswith('fin_'):
+            was,now=[max(off_faces(x[i],x[i+1],x[-1]) for x in xs) for xs,i in ((pr,1),(out,0))]
+            assert now<was+8, '%s is lit from the wrong side: its normals stand %.0f degrees off its faces, %.0f as built'%(p['piece'],now,was)
         fn=OUT+p['piece'].replace('.','_')+'.glb'; write(fn,out,n); swap[p['piece']]=fn
 print(len(swap),'pieces')

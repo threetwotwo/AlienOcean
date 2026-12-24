@@ -24,7 +24,7 @@ CRUST = .235      # how far the crust creeps out from the middle of a colony 1 m
 # old skin and heart, live skin, growing end (albedo before light). Light, clean, happy: the locked look (Gary 22 Dec 16:45Z, plans/look/dream_dec22/LOCKED_LOOK.md), no dark heart.
 # Their tips stand a third closer to the living colour since v218: paler ones read as speckle from afar (blind round 18, 24 Dec).
 # gold, bluebell, lilac and rose (and the dome's violet) set by the garden's lead against the approved picture in the game's light, 24 Dec (c14.png)
-WAYS = {"cream": ("#a08068", "#dcc296", "#fff3dc"), "gold": ("#b27c43", "#fbc866", "#feefb6"), "violet": ("#7d5fa0", "#c0a0d4", "#f0dbf4"), "iris": ("#5c48ac", "#a387e1", "#ddc9fe"), "rose": ("#9c3976", "#e37bab", "#eab2bb"), "green": ("#4d8064", "#93cf86", "#ecf8c6"), "lilac": ("#8563b8", "#c9a4ef", "#ead8fa"), "bluebell": ("#6050be", "#ac94fe", "#c4b1ff")}
+WAYS = {"cream": ("#a08068", "#dcc296", "#fff3dc"), "gold": ("#b27c43", "#fbc866", "#feefb6"), "violet": ("#7d5fa0", "#c0a0d4", "#f0dbf4"), "iris": ("#5c48ac", "#a387e1", "#ddc9fe"), "rose": ("#9c3976", "#e37bab", "#eab2bb"), "green": ("#4d8064", "#93cf86", "#ecf8c6"), "lilac": ("#8563b8", "#c9a4ef", "#ead8fa"), "bluebell": ("#6050be", "#ac94fe", "#c4b1ff"), "blush": ("#bc5773", "#e7869b", "#f6c2bc")}      # blush = the pink of a coral that stands in blue shade: its pale tips hold half as much blue as red, so they do not turn violet (blind round 21)
 
 def grow(W, D, H, stems, flat, bud, room, seed, st=.012, clear=0, keep=.055, free=.05, first=.10, lift=1., **_):
     """-> list of shoots: (points, parent shoot, index on it). One step of all shoots at a time, so neighbours compete for the same water.
