@@ -4,6 +4,11 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Pale coral tips no longer burn out to white (24 Dec, hero corals thread)
+- What you see: in the garden the pale tips of the lilac and violet thickets and of the teal bushes keep their colour in the sun. The blind judges had named white, burnt-out tips three rounds running.
+- Cause: their brightest paint gave back .96 to 1.0 of the light in one channel; a living pale tip gives back about .6. `calm_tips.py` (new, first tried by the garden's lead) is their last paint step: over .5 only .45 of the rest stays, now .72 at most, with the same hue at every distance.
+- 19 corals v224, 95 files (`calm_tips_v224.tar`): colour only, every shape is the same as before. The garden's list takes them up. The lagoon does not change.
+
 ## The look check sees the reef (24 Dec, reef thread)
 - What you see: nothing new. The stored pictures of the look check showed water, grass, the swimmer and the fish, but no coral: the lagoon got new corals and every check stayed green.
 - New approved picture `lagoon_key.png`: the lagoon's key view at noon, without the girl and the fish. Limit as for the others: no 32 px block may move by more than 3 delta E. A single small coral far away can still slip through.
