@@ -8,7 +8,7 @@ Grown on the stone's own surface, so nothing floats: the skin of the stone insid
   where     all over the stone but its undersides, highest in a ring round the big corals' feet (low at the stem itself, so that it stays seen) and along the sand; at an edge whole bodies stand alone and get smaller, none is cut. Places that must stay free: --free. Low (under 8 cm): --low
 usage: carpet.py scene.json OUT_DIR VERSION [--free="x,y,z,r x,y,z,r"] [--stones name|#n ...] [--family stone=lilac,#8=teal+rose,...]
 writes kf_carpet_<n>_<version>.glb with levels, and OUT_DIR/carpet.json: entries for the scene's "reef" list"""
-import argparse, base64, json, os, struct, sys
+import glob, argparse, base64, json, os, struct, sys
 import numpy as np, fast_simplification
 from scipy import ndimage
 from scipy.sparse import coo_matrix
@@ -21,7 +21,7 @@ KIND = {"knobs": dict(gap=.034, high=.046, sharp=1.6), "cushions": dict(gap=.066
 SAND = .03      # m over the sand: nothing grows there, the current scours it
 GAP = .003      # m: half the bare seam between two patches
 FAMILY = {"rose": "rose", "pink": "rose", "salmon": "rose", "teal": "teal", "mint": "teal", "green": "teal", "sage": "teal", "gold": "gold", "ochre": "gold", "cream": "gold", "lilac": "lilac", "violet": "lilac", "bluebell": "lilac", "lavender": "lilac"}
-PAINT = {"rose": ("#945f6d", "#d09ca2"), "teal": ("#4c776b", "#8cb6a1"), "gold": ("#8c7a4e", "#c8b981"), "lilac": ("#6f65a0", "#aea4d4")}      # from the body to a step over the crown of the stones' own skin (rock thread, 25 Dec): between bushes they lie in shade
+PAINT = {"rose": ("#9c5e6d", "#d09ca2"), "teal": ("#507e6f", "#98c6a1"), "gold": ("#8c7a4e", "#d2be7e"), "lilac": ("#6f65a0", "#aea4d4")}      # from the body to a step over the crown of the stones' own skin (rock thread, 25 Dec): between bushes they lie in shade
 
 
 def lin(h): c = np.array([int(h[i:i + 2], 16) for i in (1, 3, 5)]) / 255; return np.where(c <= .04045, c / 12.92, ((c + .055) / 1.055) ** 2.4)
@@ -48,6 +48,24 @@ def stone(name, at):      # its skin in the scene's frame (z up)
     _, i, inv = np.unique((P * 1e4).round().astype(np.int64), axis=0, return_index=True, return_inverse=True); F = inv.ravel()[F]; return P[i], F[(F[:, 0] != F[:, 1]) & (F[:, 1] != F[:, 2]) & (F[:, 0] != F[:, 2])]
 
 
+MAPS = {}
+def skin(name, at, P):      # the colour of the stone's own skin near each point (its BC map), or None where it has no map yet
+    from PIL import Image
+    f = sorted(glob.glob(os.path.join(GODOT, os.path.dirname(STONES), "T_%s_BC[0-9].png" % name)))
+    if not f: return None
+    if f[-1] not in MAPS: q = Image.open(f[-1]).convert("RGB"); MAPS[f[-1]] = np.asarray(q.resize((512, 512), Image.BOX), float) / 255 if q.width >= 256 else None
+    im = MAPS[f[-1]]
+    if im is None: return None
+    b = open(os.path.join(GODOT, STONES % name), "rb").read(); n = struct.unpack("<I", b[12:16])[0]; j = json.loads(b[20:20 + n]); B = b[28 + n:]; p = j["meshes"][0]["primitives"][0]["attributes"]
+    def acc(i, k): a = j["accessors"][i]; v = j["bufferViews"][a["bufferView"]]; return np.frombuffer(B, "<f4", a["count"] * k, v.get("byteOffset", 0) + a.get("byteOffset", 0)).reshape(-1, k)
+    V, uv = acc(p["POSITION"], 3), acc(p["TEXCOORD_0"], 2) % 1.0; M = np.array(at).reshape(3, 4); C = im[(uv[:, 1] * 511).astype(int), (uv[:, 0] * 511).astype(int)]
+    return C[cKDTree(np.c_[V[:, 0], -V[:, 2], V[:, 1]] @ M[:, :3].T + M[:, 3]).query(P, k=12)[1]].mean(1)
+
+
+def family_of(c):      # the family whose hue is nearest
+    a = lambda q: unit((q - q.mean())[None])[0]; return max(PAINT, key=lambda k: a(np.asarray(c)) @ a(np.array([int(PAINT[k][1][i:i + 2], 16) for i in (1, 3, 5)]) / 255))
+
+
 def normals(V, F): n = np.zeros_like(V); f = np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]]); [np.add.at(n, F[:, k], f) for k in range(3)]; return unit(n)
 
 
@@ -71,8 +89,8 @@ def sand(V):      # the level's own ground under each point (profile.json "groun
 
 def bodies(kind, V, N, F, into, feet, scale, g, seed):      # -> how high the skin rises over the stone, how near a body's top a point is (0..1)
     k = KIND[kind]; gap = k["gap"] * scale; S = scatter(V, F, gap, g); i = cKDTree(V).query(S)[1]; rim = into[i] + .02 * g.normal(size=len(S)); S, i, rim = S[rim > .10 * gap], i[rim > .10 * gap], rim[rim > .10 * gap]
-    if len(S) < 12: return None
-    near = cKDTree(S).query_pairs(1.9 * gap, output_type="ndarray"); L = connected_components(coo_matrix((np.ones(len(near)), (near[:, 0], near[:, 1])), (len(S),) * 2), False)[1]; many = np.bincount(L)[L] >= 12; S, i, rim = S[many], i[many], rim[many]      # a group of twelve or more, or none: single ones read as litter
+    if len(S) < 16: return None
+    near = cKDTree(S).query_pairs(1.9 * gap, output_type="ndarray"); L = connected_components(coo_matrix((np.ones(len(near)), (near[:, 0], near[:, 1])), (len(S),) * 2), False)[1]; many = np.bincount(L)[L] >= 16; S, i, rim = S[many], i[many], rim[many]      # a group of sixteen or more, or none: single ones read as litter
     if len(S) < 7: return None
     size = g.uniform(.90, 1.12, len(S)) * (1 + .12 * np.clip(noise(S, .6, seed + 1), -1.2, 1.2)) * (.72 + .28 * step(0, 2.0 * gap, rim)); tall = size * (.80 + .45 * feet[i]) * k["high"] * scale ** .8
     q = V + .08 * gap * np.c_[noise(V, 2.4 * gap, seed + 2, 2), noise(V, 2.4 * gap, seed + 3, 2), noise(V, 2.4 * gap, seed + 4, 2)]; d, j = cKDTree(S).query(q, k=min(5, len(S)))
@@ -121,14 +139,15 @@ def main():
             h, top = got; h = np.where(np.linalg.norm(v - low_at[:3], axis=1) < low_at[3], np.minimum(h, .052), h); rise = h * (h > 0) - .015 * (h <= .001); stay = (h[f] > .001).any(1); used, f = np.unique(f[stay], return_inverse=True); f = f.reshape(-1, 3)
             if len(f) < 200: continue
             v, c, n, rise, top = v[used], c[used], n[used], rise[used], top[used]; p = v + n * rise[:, None]; nn = normals(p, f); full += ((np.linalg.norm(np.cross(v[f[:, 1]] - v[f[:, 0]], v[f[:, 2]] - v[f[:, 0]]), axis=1) / 2) * ((rise[f].mean(1) > .006) & (n[f][:, :, 2].mean(1) > 0))).sum()
-            low, high = map(lin, PAINT[names[votes[k].argmax()]]); t = np.clip(.95 * top + .08 * noise(v, .45, seed + k), 0, 1)[:, None]; tone = g.uniform(.84, 1.12); col = np.clip((low + (high - low) * t) * tone, 0, 1); col = np.c_[col, np.full(len(col), .5)]
-            seat = (v[c[:, 3] > 0]).mean(0); q = p - seat; yup = lambda x: np.c_[x[:, 0], x[:, 2], -x[:, 1]]; q, nn = yup(q), yup(nn); T = cKDTree(q); name = "kf_carpet_%d_%s" % (number, a.version); number += 1; tris = [max(int(len(f) * x), 60) for x in (.70, .20, .05, .014)]
+            under = skin(s["piece"], s["at"], (v[c[:, 3] > 0])[::max(1, int((c[:, 3] > 0).sum() / 400))]); mine = family_of(under.mean(0)) if under is not None else names[votes[k].argmax()]      # what stands on a skin is of that skin's colour
+            low, high = map(lin, PAINT[mine]); t = np.clip(.95 * top + .08 * noise(v, .45, seed + k), 0, 1)[:, None]; tone = g.uniform(.84, 1.12); col = np.clip((low + (high - low) * t) * tone, 0, 1); col = np.c_[col, np.full(len(col), .5)]
+            seat = (v[c[:, 3] > 0]).mean(0); q = p - seat; yup = lambda x: np.c_[x[:, 0], x[:, 2], -x[:, 1]]; q, nn = yup(q), yup(nn); T = cKDTree(q); name = "kf_carpet_%d_%s" % (number, a.version); number += 1; tris = [max(int(len(f) * x), 60) for x in (.50, .16, .045, .013)]
             uv, uv2 = X.cups("polyps", np.full(len(q), .8)); size = np.ptp(q, 0).max(); row = []
             for lv, want in enumerate(tris):
                 vv, ff = fast_simplification.simplify(q.astype("f4"), f, target_count=want, agg=5)[:2]; i = T.query(vv, k=3)[1].reshape(len(vv), -1); m_ = nn[i].mean(1); nm = name + ("_l%d" % lv if lv else "")
                 X.glb(os.path.join(a.out, nm + ".glb"), nm, vv, ff, unit(m_), col[i].mean(1), None, *((uv[i[:, 0]], uv2[i[:, 0]]) if lv < 2 else (None, None))); row.append(len(ff))
             entries.append({"file": FILES % name, "start": [0, 2, 5, 11], "solid": False, "to": 0, "at": [[1, 0, 0, round(seat[0], 4), 0, 1, 0, round(seat[1], 4), 0, 0, 1, round(seat[2], 4)]], "light": [1.0]})
-            print("%-22s %-3d %s %-5s wide %.2f m, triangles %s, rises %.0f to %.0f mm" % (s["piece"], number - 1, names[votes[k].argmax()], kind, size, row, *(1000 * np.percentile(rise[c[:, 3] > .1] if (c[:, 3] > .1).any() else rise, [5, 95]))), flush=True)
+            print("%-22s %-3d %s %-5s wide %.2f m, triangles %s, rises %.0f to %.0f mm" % (s["piece"], number - 1, mine, kind, size, row, *(1000 * np.percentile(rise[c[:, 3] > .1] if (c[:, 3] > .1).any() else rise, [5, 95]))), flush=True)
         seen = area[(smooth[F][:, :, 2].mean(1) > 0) & ((V[:, 2] - ground)[F].mean(1) > .05)].sum(); print("%s: families %s, scale %.2f, %d %% of its upper side covered" % ("#%d %s" % (number_, s["piece"]), own_, scale, 100 * full / seen), flush=True)
     json.dump(entries, open(os.path.join(a.out, "carpet.json"), "w")); print(len(entries), "patches")
 
