@@ -5,7 +5,7 @@
 ##   VIEWS (default side,q,front,half,far): side / q / front / tail / pect (the side fin's root) fill the frame with the head (0.42 body lengths off: 0.25 m for a 60 cm fish, 0.11 m for a 25 cm one);
 ##   half = the whole fish, 1.55 lengths off (0.9 m / 0.4 m); far = 6 lengths (3.6 m / 1.5 m); school = 10 lengths, the nearest fish of the school view.
 ##   meet / turn / whole: the whole fish head-on, three-quarters and from the side as a swimmer meets it, 2.4 lengths off through a longer lens. greet: head-on from a little
-##   above, where most photographs of a living fish's face are taken from. From 0.42 lengths a
+##   above, where most photographs of a living fish's face are taken from. all = whole with the tail's tips in the frame. From 0.42 lengths a
 ##   head-on face is a wide-angle face: brow and nose swell, eyes and bands go out of sight. Judge a front view here, beside photos of living fish.
 ##   AO_CLOSE_SET="name=value,fins:name=value|name=value": shader values laid over the fish (body and fins, or the one named), each "|" part its own
 ##   picture _v0, _v1...: one light term off at a time in one run, for finding what draws a fault
@@ -26,8 +26,9 @@ const VIEWS := {        # direction from the fish to the eye (x = ahead of it), 
 	"side": [Vector3(0.05, 0.02, 1), 0.42, 0.15], "q": [Vector3(0.75, 0.1, 0.72), 0.42, 0.12], "front": [Vector3(1, 0.04, 0.16), 0.42, 0.1],
 	"half": [Vector3(0.45, 0.12, 0.9), 1.55, 0.48], "far": [Vector3(0.3, 0.1, 1), 6.0, 0.48], "school": [Vector3(0.1, 0.05, 1), 10.0, 0.48], "below": [Vector3(0.5, -0.5, 0.7), 0.7, 0.15],
 	"row": [Vector3(0.0, 0.0, 1), 1.5, 0.0],
+	"back": [Vector3(0.45, 0.42, 1), 1.0, 0.42, 26.0],      # (where the back fin stands on the back)
 	"face": [Vector3(0.62, 0.06, -0.8), 0.36, 0.13],
-	"meet": [Vector3(1, 0.06, 0.12), 2.4, 0.1, 17.0], "greet": [Vector3(1, 0.36, 0.25), 2.4, 0.12, 17.0], "turn": [Vector3(0.75, 0.08, 0.72), 2.4, 0.38, 21.0], "whole": [Vector3(0.12, 0.04, 1), 2.4, 0.56, 24.0]}      # (their own lens, degrees)
+	"meet": [Vector3(1, 0.06, 0.12), 2.4, 0.1, 17.0], "greet": [Vector3(1, 0.36, 0.25), 2.4, 0.12, 17.0], "turn": [Vector3(0.75, 0.08, 0.72), 2.4, 0.38, 21.0], "whole": [Vector3(0.12, 0.04, 1), 2.4, 0.56, 24.0], "all": [Vector3(0.12, 0.04, 1), 2.8, 0.66, 28.0]}      # (their own lens, degrees)
 const SETTLE := 40
 const SETTLE_STEP := 14      # the same fish in the same view, its head moved on
 

@@ -62,7 +62,26 @@ def test_the_mouth_ends_where_the_living_ones_do():
     import pytest
     R0 = living.apply(D, LV)['record']; SL = R0['outline']['end']; J = R0['skeleton']['jawJoint'][0]; x = round(0.5 * (R0['mouth']['seam'][-1][0] + 0.9 * J) / SL, 4); LM = dict(LV, mouth=dict(corner=[x, -0.03]))
     R = living.apply(D, LM)['record']; s = np.array(R['mouth']['seam']); ax = axis(R0); assert abs(s[-1, 0] / SL - x) < 1e-3 and abs((s[-1, 1] - ax(s[-1, 0])) / SL + 0.03) < 1e-3 and R['mouth']['rictus'] == s[-1, 0]
-    assert np.allclose(s[0], R0['mouth']['seam'][0], atol=0.01) and (np.diff(s[:, 0]) > 0).all() and (np.diff(s[:, 1], 2) * np.sign(s[-1, 1] - s[0, 1]) > -0.01).all()      # flat in front, turning evenly to its end
+    assert abs(s[0, 0] - R0['mouth']['seam'][0][0]) < 0.01 and abs(s[0, 1] - ax(0)) < 0.01 and (np.diff(s[:, 0]) > 0).all() and (np.diff(s[:, 1], 2) * np.sign(s[-1, 1] - s[0, 1]) > -0.01).all()      # flat in front, turning evenly to its end
     assert R['skeleton']['jawJoint'] == R0['skeleton']['jawJoint']
     low = lambda Q: [p for k in ('maxilla', 'premax', 'dentary', 'articular', 'mandibleLow') for p in (Q['jaw'].get(k) or [])]; a, b = low(R0), low(R); assert len(a) == len(b) and all(q == p for p, q in zip(a, b) if p[0] >= J) and any(q != p for p, q in zip(a, b))      # its bones go along, up to the joint
+    P = json.loads(json.dumps(D)); P['record']['mouth']['seam'][0][1] -= 0.03 * SL; o = P['record']['mouth']['seam'][0][1]; carried = living.apply(P, LV)['record']['mouth']['seam'][0][1]
+    assert abs(living.apply(P, LM)['record']['mouth']['seam'][0][1] - o) < 0.01 < abs(carried - o)      # planted: lips low on a dead head, which the new outline alone carries off (sergeant major): the front is the frame's own origin
     with pytest.raises(ValueError): living.apply(D, dict(LV, mouth=dict(corner=[J / SL, -0.03])))      # planted: a mouth that runs past its own joint
+
+
+def test_the_lips_and_jaws_follow_the_living_mouth_line():
+    """a living snout a third as tall as the specimen's: the lips' and jaws' lines run even beside the new mouth line, and an upper line the specimen has under its mouth line is drawn over the lip"""
+    R0 = living.apply(D, LV)['record']; SL = R0['outline']['end']; J = R0['skeleton']['jawJoint'][0]; x = round(0.5 * (R0['mouth']['seam'][-1][0] + 0.9 * J) / SL, 4); LM = dict(LV, mouth=dict(corner=[x, -0.03], lip_up=[0.015, 0.01]))
+    P = json.loads(json.dumps(D)); r = P['record']; s = np.array([p[:2] for p in r['mouth']['seam']]); at = lambda x: float(np.interp(x, *s.T)); jag = [1.2, -2.0, 0.9, -1.8, 0.4]      # planted: an upper lip's edge that swings over and under the mouth line
+    X = np.linspace(s[0, 0] + 0.3, s[-1, 0], 5); r['lips']['upEdge'] = [[float(a), at(a) + j, 1.0 + k] for k, (a, j) in enumerate(zip(X, jag))]
+    R = living.apply(P, LM)['record']; n = np.array(R['mouth']['seam']); e = np.array(R['lips']['upEdge']); over = e[:, 1] - np.interp(e[:, 0], *n.T); assert (over > 0.009 * SL).all() and (over < 0.0155 * SL).all() and (np.diff(over) < 0.02).all()
+    was, now = (np.array([p[:2] for p in q['jaw']['dentary']]) for q in (D['record'], living.apply(D, LM)['record'])); m = was[:, 0] <= s[-1, 0]
+    assert np.allclose((now[:, 1] - np.interp(now[:, 0], *n.T))[m], (was[:, 1] - np.interp(was[:, 0], *s.T))[m], atol=0.06)      # the lower jaw lies as far under the new line as under the old
+
+
+def test_known_teeth_go_over_the_records_rows():
+    # (24 Dec: a sergeant major's one row of cones, the record's default, read head-on as a shark's)
+    P = json.loads(json.dumps(D)); P['record']['teeth'] = dict(jaws={k: dict(rows=[dict(n=20, len=0.3, wid=0.6, **{'from': 0.04, 'to': 0.8})], canines=[]) for k in ('up', 'lo')})
+    J = living.apply(P, dict(LV, teeth=dict(crown='incisor', n=24)))['record']['teeth']['jaws']; assert all(J[k]['rows'][0]['crown'] == 'incisor' and J[k]['rows'][0]['n'] == 24 and J[k]['rows'][0]['len'] == 0.3 for k in J)
+    assert 'crown' not in living.apply(P, LV)['record']['teeth']['jaws']['up']['rows'][0]

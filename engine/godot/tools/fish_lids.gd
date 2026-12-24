@@ -16,7 +16,7 @@ var out := ""; var jobs := []; var at := -1; var wait := 0; var shown: MultiMesh
 
 func _initialize() -> void:
 	var a := OS.get_cmdline_user_args(); out = a[0]; DirAccess.make_dir_recursive_absolute(out)
-	var who: Array = Array(a.slice(1)) if a.size() > 1 else ["amphiprion_ocellaris_nemo", "lutjanus_kasmira_nemo", "caranx_melampygus_nemo"]
+	var who: Array = Array(a.slice(1)) if a.size() > 1 else ["amphiprion_ocellaris_nemo", "lutjanus_kasmira_nemo", "caranx_melampygus_nemo", "abudefduf_vaigiensis_nemo", "thalassoma_lunare_nemo"]
 	var code := FileAccess.get_file_as_string("res://fish/creature_school.gdshader"); code = code.substr(0, code.find("\nvoid fragment()")).replace("instance uniform int head_row", "uniform int head_row").replace("render_mode ", "render_mode unshaded, ")
 	var lit := "\nvoid fragment() { vec3 n = normalize(NORMAL), l = normalize(vec3(-0.35, 0.8, 0.5)); ALBEDO = texture(albedo_tex, UV).rgb * (0.35 + 0.75 * max(dot(n, l), 0.0)) + 0.35 * pow(max(dot(n, normalize(l + VIEW)), 0.0), 50.0); }\n"
 	plain = Shader.new(); plain.code = code + lit; mask = Shader.new(); mask.code = code + "\nvoid fragment() { ALBEDO = eye_dome.y > 0.0 ? vec3(1.0) : vec3(0.0); }\n"

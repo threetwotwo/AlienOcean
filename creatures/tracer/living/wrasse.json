@@ -1,0 +1,120 @@
+{
+ "species": "wrasse",
+ "latin": "Thalassoma lunare",
+ "use": "measured only: no picture of these goes into the game, the repo or a page",
+ "photos": [
+  {
+   "id": "iNaturalist 73792431",
+   "license": "cc-by",
+   "view": "side, fins folded, tail pressed"
+  },
+  {
+   "id": "iNaturalist 302765909",
+   "license": "cc-by",
+   "view": "side, a big male"
+  },
+  {
+   "id": "iNaturalist 135885290",
+   "license": "cc-by",
+   "view": "side, tail streamers whole"
+  },
+  {
+   "id": "iNaturalist 333312466",
+   "license": "cc-by",
+   "view": "side, small in the picture, tail spread"
+  },
+  {
+   "id": "iNaturalist 156380485",
+   "license": "cc-by",
+   "view": "side"
+  },
+  {
+   "id": "iNaturalist 188665939",
+   "license": "cc-by",
+   "view": "head"
+  },
+  {
+   "id": "iNaturalist 188119194",
+   "license": "cc-by",
+   "view": "front three-quarters, every fin raised"
+  },
+  {
+   "id": "iNaturalist 190473783",
+   "license": "cc-by",
+   "view": "from above and behind, side fins spread"
+  }
+ ],
+ "top": [
+  [0, 0.014], [0.01, 0.0268], [0.02, 0.0376], [0.035, 0.0508], [0.05, 0.063], [0.075, 0.08], [0.1, 0.0955], [0.15, 0.117], [0.2, 0.1325], [0.25, 0.1435], [0.3, 0.1525], [0.4, 0.161], [0.5, 0.162], [0.6, 0.154], [0.7, 0.137], [0.8, 0.11], [0.85, 0.095], [0.9, 0.0815], [0.95, 0.075], [1, 0.075]
+ ],
+ "bot": [
+  [0, -0.008], [0.01, -0.0172], [0.02, -0.0244], [0.035, -0.0322], [0.05, -0.039], [0.075, -0.05], [0.1, -0.0595], [0.15, -0.075], [0.2, -0.0865], [0.25, -0.0945], [0.3, -0.1005], [0.4, -0.107], [0.5, -0.108], [0.6, -0.106], [0.7, -0.101], [0.8, -0.09], [0.85, -0.082], [0.9, -0.0755], [0.95, -0.072], [1, -0.075]
+ ],
+ "top_from": "depth of the body on five side views: 0.23, 0.24, 0.25, 0.30 and 0.31 of the length (the last two big males, their heads turned a little to the eye); 0.27 taken. The specimen was 0.32 deep with a tail stem of 0.195; living stems are 0.12 to 0.18",
+ "eye": {
+  "x": 0.098,
+  "y": 0.012,
+  "R": 0.0215
+ },
+ "eye_from": "73792431 (0.075, 0.012), 156380485 (0.087, -0.005), 302765909 (0.14, 0.025), 188665939 (0.12, -0.003 at the same head length): the living eye stands level with the snout, the specimen's stood at 0.047",
+ "fins": {
+  "d1": {
+   "edge": [
+    [0.265, 0], [0.27, 0.016], [0.3, 0.028], [0.35, 0.037], [0.41, 0.043], [0.47, 0.047]
+   ]
+  },
+  "d2": {
+   "edge": [
+    [0.475, 0.047], [0.55, 0.051], [0.65, 0.055], [0.75, 0.058], [0.84, 0.062], [0.9, 0.066], [0.955, 0.06], [0.947, 0.035], [0.934, 0.012], [0.915, 0]
+   ],
+   "corners": [
+    6
+   ]
+  },
+  "an": {
+   "edge": [
+    [0.56, 0], [0.575, 0.022], [0.61, 0.036], [0.68, 0.044], [0.76, 0.049], [0.84, 0.054], [0.895, 0.057], [0.945, 0.05], [0.935, 0.03], [0.922, 0.012], [0.905, 0]
+   ],
+   "corners": [
+    7
+   ]
+  },
+  "caudal": {
+   "edge": [
+    [0.985, 0.074], [1.03, 0.082], [1.09, 0.098], [1.16, 0.115], [1.24, 0.129], [1.32, 0.137], [1.385, 0.139], [1.387, 0.131], [1.3, 0.111], [1.225, 0.085], [1.175, 0.05], [1.158, 0], [1.175, -0.05], [1.225, -0.085], [1.3, -0.111], [1.387, -0.131], [1.385, -0.139], [1.32, -0.137], [1.24, -0.129], [1.16, -0.115], [1.09, -0.098], [1.03, -0.082], [0.985, -0.074]
+   ]
+  },
+  "pectoral": {
+   "edge": [
+    [0.285, 0.005], [0.335, 0.033], [0.39, 0.056], [0.445, 0.069], [0.457, 0.056], [0.445, 0.022], [0.415, -0.018], [0.368, -0.047], [0.315, -0.058], [0.27, -0.042]
+   ],
+   "corners": [
+    3
+   ],
+   "root": [
+    [0.285, 0.005], [0.28, -0.018], [0.27, -0.042]
+   ]
+  },
+  "pelvic": {
+   "edge": [
+    [0.285, -0.097], [0.33, -0.128], [0.38, -0.151], [0.425, -0.163], [0.42, -0.148], [0.39, -0.124], [0.335, -0.103]
+   ],
+   "corners": [
+    3
+   ],
+   "root": [
+    [0.285, -0.097], [0.31, -0.1], [0.335, -0.103]
+   ]
+  }
+ },
+ "fins_from": "back and belly fins: 73792431 (where they stand), 188119194 (raised, one even low fin from behind the gill cover to the tail stem); tail 135885290 (streamers to 1.42) and 333312466 spread; side fin 73792431 folded, 190473783 spread; belly fin 188665939",
+ "mouth": {
+  "corner": [0.042, -0.018],
+  "lip_up": [0.012, 0.009]
+ },
+ "mouth_from": "188665939 and 73792431: a small mouth with thick lips, its line falls softly to the corner",
+ "width": [
+  [0, 0], [0.1, 0.08], [0.2, 0.15], [0.35, 0.15], [0.6, 0.1], [0.8, 0.05], [1, 0]
+ ],
+ "width_from": "188119194: the head from the front is 0.73 as wide as tall; the specimen's half-width gave 0.63"
+}
