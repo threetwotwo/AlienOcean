@@ -4,6 +4,17 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## First Cave round 4, bark of the Coral Trees, a way back to the garden (24 Dec, open world thread)
+- What you see in the First Cave: stone with fine pits as real relief and broad slate, violet and sage patches; a back wall with layers instead of blue haze; tan sharks in the sunbeam.
+- What you see in the Coral Trees: an even cobble of small polyps and many small dots, without dark smears and orange patches; whiter sun on the bark.
+- The Canyons have a door back: she comes out at the calm garden's eastern door ("doors" with "arrive").
+- A place's light and each room's may now say "deep": how far the eye opens in the dark where a place wears its own light grid ("shade_lift" does nothing there). The high branches of the Coral Trees were black because of that.
+- The First Cave's sharks lie in a shallow bed worn into the sand (it stood 11 cm over the front one's belly and hid its jaw), and haze and sunbeam stand in the room ("clear" 3 m there; the Canyons' 11 m was longer than the cave).
+- A cave that states its own haze keeps it: the roof rule (sky_share.gd, "clear") thinned the First Cave's from 4 to 0.55, so no sunbeam stood in it. Caves that say nothing stay as they were.
+- Test C10: open water leads from her start in the Canyons to every door.
+- Causes: the cave's water had four times less contrast on the back wall than the picture (too much silt) and no red left; the bark's paint had a broad dark tone, gold drifts and strong own light over its relief.
+- `ledge_pores.py` makes a second skin, "fine", for rooms she swims close to. Bark 15,366 instructions on the M1 (was 15,417). Not timed on the Mac.
+
 ## A side fin whose root stays in its flesh, and lines that run over the back in one piece (25 Dec, fish shapes thread)
 - What you will see: a fish that hangs still and rows with its side fins keeps a smooth fin root. Before, a pale piece with a cut edge stood out in front of the root whenever a fin opened wide (snapper and trevally most). A clownfish's black lines cross its back without a step; so do the bars of every banded fish.
 - Fin root (`cage/fin_foot.py` `begin`, `blender/export_glb.py`): a side fin's rays have their heads deep in the body and turn whole about them, and the flesh over them follows only by and by. So the hidden start of the web swung out through the skin. The near fin now begins just under the flesh's upper edge (`BEGINS`). All species, fewer triangles.
