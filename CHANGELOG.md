@@ -4,6 +4,11 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Small living bodies on the corals, and a soft rim of light (25 Dec, hero corals thread)
+- What you will see in the calm garden (Gary 24 Dec: "the scene/assets look unfinished. Compared to a movie still"): swim close to a branching coral and its arms are covered in small polyps, pale at the tip and deep at the foot, where there was one smooth skin with pits. Every coral but the sea fans has a soft pale outline. Up close tubes and domes are clean again, big brain corals keep their ridges, and a pink in the shade goes deeper instead of brown.
+- `world_dress/polyp_field.gd`: one field round the eye, every polyp 1 to 1.5 cm on any size of coral, sown on the arms of bushes, thickets and staghorns within 2.8 m (at most 30,000 of 12 triangles), found on a worker. `AO_POLYPS=0` = off.
+- `look/coral_life.gdshaderinc`: its strengths have a near and a far value (blind judges found the near skin bruised); a colony's own tone sits with its group's light in `INSTANCE_CUSTOM.zw` (`ReefCell.own_light`), so all darkening has one floor. `velvet_rim` in `look/coral_skin.gdshaderinc`, on with `velvet_k`.
+- Weight on the M1: 9,818 instructions (650 of them this skin). Not timed on the Mac.
 ## Corals with a life of their own (25 Dec, hero corals thread)
 - What you will see in the calm garden (Gary 24 Dec: "Looking too copy pasted and chaotic ... Breaking the values", "lighter values at the tip"): no two corals of a kind share one paint. Each is a little lighter or darker, warmer or cooler; dark in its heart, pale only along its outer edge; calmer from afar; low swellings and a fine grain up close.
 - Causes: every colony of a kind wore one exact paint (1,145 lilac thickets), and each small arm ran from dark to pale, so a field was one even speckle.
