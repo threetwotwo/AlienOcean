@@ -17,7 +17,7 @@
 ##   hours_per_second   how fast the day runs here (0 = it stands still)
 ##   items    [{species, label, what, at: [x, y, z]}]          things to take without harm that lie there from the start
 ##   forest   the giant coral trees (adapters/godot/coral_forest.gd)
-##   place    a file with a key picture's own stones, corals and soft life (adapters/godot/scene_place.gd); ground "drawn": [meshes that are this ground]
+##   place    a file with a key picture's own stones, corals and soft life (adapters/godot/scene_place.gd); ground "drawn": [meshes that are this ground], "even": its water is lit as one depth (water.depth), as the picture was
 ##   doors    [{at: [x, y, z], r: m, to: a scene}]: swim there and the next place opens (adapters/godot/place_door.gd)
 ##   ledges   {dir, parts}: layered rock walls, baked by tools/blockout/canyons_level.py + coral_trees_bake.gd
 ##   light    a ready light the level wears (world_dress/light/<name>.json; its own "sun" and "water" win): WorldRoot.set_light
@@ -61,7 +61,7 @@ static func build(parent: Node3D, rec: Dictionary, surface_y: float) -> Dictiona
 			var cm := raw.decode_s16((j * nx + i) * 2)
 			h[(ny - 1 - j) * nx + i] = NAN if cm == -32768 else cm * 0.01 + surface_y        # -32768 = a hole: no ground there (a cave's mouth)
 	var fp := {"nx": nx, "nz": ny, "cell": float(g.cell), "x0": float(g.x0), "z0": -(float(g.y0) + (ny - 1) * float(g.cell)), "h": h}
-	if g.has("out"): fp.out = float(g.out)      # m from its edge to the open ocean's depth (WorldRoot.set_level_depth)
+	fp.even = bool(g.get("even", false))
 	if g.has("trail"): fp.trail = g.trail.map(func(q): return [q[0], -q[1], q[2]])
 	var skins: Dictionary = rec.get("skins", {})
 	if skins.has("ground"): fp.skin = skins.ground

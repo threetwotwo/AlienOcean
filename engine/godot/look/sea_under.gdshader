@@ -125,13 +125,12 @@ void fragment() {
 		// out past the reef, so the underside's farthest strip took the open ocean's brighter blue while the water just under
 		// the horizon took the lagoon's. Same rule in look/underwater_view, so the two sides of the horizon agree everywhere.
 		// (24 Dec: a ray to the surface ends there and on no floor, so this is the very spot asked above, and asked once)
-		bool has_floor = z0 < water_y - water_floor_y - 0.05;
 		// (look thread, Mac bench 5 Dec: open ocean at 1.5 m read a flat pale field past a curved edge, the girl unfogged white): past
 		// the floor map the lagoon's floor plane was assumed under every ray, also out over the open ocean, so rays met stand-in sand a
 		// metre down. The world's own depth (sea_bathy, as sea_top) says where the floor really is: deeper than the lagoon's = no floor.
-		if (has_floor && there > water_y - water_floor_y + 1.0) has_floor = false;
+		float none = w_no_floor(z0, there);      // a share, so no hard edge (as look/underwater_view)
 		float zend = z0 + max(-d.y, 0.0) * reach;   // how deep the water lies that lights this ray (24 Dec: it asked how deep the ray ENDS, so a ray just under eye level, landing far down a slope, took the deep's blue while the level one kept the reef's green: a band at eye height)
-		float kd = has_floor ? clamp((zend - (water_y - water_floor_y)) / 10.0, 0.0, 1.0) : 1.0;
+		float kd = mix(clamp((zend - (water_y - water_floor_y)) / 10.0, 0.0, 1.0), 1.0, none);
 		kd = max(kd, w_open(d) * min(L / w_glow_reach(), 1.0));      // the ground this way has fallen away (as look/underwater_view)
 		vec3 glow = w_glow_from(v_sun, v_sky, d, z0, L, ph);
 		if (kd > 0.0) glow = mix(glow, w_deep_from(e, d, L, ph), kd);

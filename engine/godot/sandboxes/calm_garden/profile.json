@@ -7,7 +7,7 @@
 "light": "calm_garden",
 "sun": {"turn": 244},
 "water": {"depth": 9.0, "lee": 0.35},
-"ground": {"file": "ground.b64", "nx": 249, "ny": 214, "x0": -94, "y0": -99, "cell": 1.0, "out": 160, "drawn": ["res://assets/world/calm_garden/ground_near.glb", "res://assets/world/calm_garden/ground_far.glb"]},
+"ground": {"file": "ground.b64", "nx": 249, "ny": 214, "x0": -94, "y0": -99, "cell": 1.0, "even": true, "drawn": ["res://assets/world/calm_garden/ground_near.glb", "res://assets/world/calm_garden/ground_far.glb"]},
 "ways": {"in": [[-39.82, -49.16, -5.7, 6.0, 6.0], [-24.91, -39.36, -7.9, 5.0, 5.0], [-10.07, -29.52, -10.2, 4.0, 4.0], [-3.07, -14.19, -8.5, 2.5, 2.5], [0.0, 0.0, -7.6, 1.3, 1.3], [0.44, 3.07, -7.5, 1.3, 1.3], [3.34, 20.67, -7.4, 2.5, 2.5]], "out": [[20.25, 25.59, -5.0, 4.0, 4.0], [38.13, 27.12, -9.0, 5.0, 5.0], [55.79, 30.93, -9.4, 6.0, 6.0], [72.77, 36.61, -10.2, 7.0, 7.0], [88.86, 44.39, -11.7, 7.0, 7.0], [101.98, 56.09, -13.5, 6.0, 6.0], [112.07, 66.05, -14.4, 5.0, 5.0]]},
 "place": "scene.json",
 "spawn": {"at": [-39.8, -49.2, -5.7], "yaw": 56},

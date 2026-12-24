@@ -1251,13 +1251,6 @@ func set_depth_map(w: WorldHeight, step := 8.0) -> void:
 const HOLE_M := 40.0
 func set_level_depth(ground: Dictionary) -> void:
 	var c: float = ground.get("cell", 1.0); var nx: int = ground.nx; var nz: int = ground.nz; var h: PackedFloat32Array = ground.h
-	var out: float = ground.get("out", 0.0)      # m over which the ground's edge goes over into the open ocean's depth; 0 = at once (the water beyond the edge then stands as a darker box, seen from inside: calm garden, 24 Dec 2026)
-	if out > 0.0:
-		var st := maxf(c, 2.0); var w := (nx - 1) * c; var d := (nz - 1) * c; var x0 := float(ground.x0); var z0 := float(ground.z0)
-		_depth_map(ceili((maxf(w, d) + 2.0 * out) / st) + 1, Vector2(x0 - out, z0 - out), st, func(x: float, z: float) -> float:
-			var u := clampf(x - x0, 0.0, w); var v := clampf(z - z0, 0.0, d); var y := h[roundi(v / c) * nx + roundi(u / c)]
-			return lerpf(HOLE_M if is_nan(y) else LagoonWaterField.SURFACE_Y - y, HOLE_M, smoothstep(0.0, out, Vector2(x - x0 - u, z - z0 - v).length())))
-		return
 	_depth_map(maxi(nx, nz), Vector2(ground.x0, ground.z0), c, func(x: float, z: float) -> float:
 		var i := roundi((x - float(ground.x0)) / c); var j := roundi((z - float(ground.z0)) / c)
 		if i >= nx or j >= nz: return HOLE_M

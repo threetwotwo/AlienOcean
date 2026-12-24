@@ -49,7 +49,7 @@ def main():
     json.dump({'schema': 'scene-place/1', 'what': 'written by tools/blockout/calm_garden_level.py from the garden lead\'s scene: never by hand', 'stones': stones, 'reef': list(by.values()), 'soft': soft, 'sand': stamp}, open(os.path.join(BOX, 'scene.json'), 'w'), separators=(',', ':'))
     G = Ground('/tmp/sand.glb', a.world); near, far = G.meshes(); write(os.path.join(own, 'ground_near.glb'), near); write(os.path.join(own, 'ground_far.glb'), far)
     x, y = np.arange(-94, 155), np.arange(-99, 115); X, Y = np.meshgrid(x, y); h = np.round(G.at(np.c_[X.ravel(), Y.ravel()]) * 100).astype('<i2'); open(os.path.join(BOX, 'ground.b64'), 'w').write(base64.b64encode(h.tobytes()).decode())
-    p = os.path.join(BOX, 'profile.json'); r = json.load(open(p)); r['ground'] = {'file': 'ground.b64', 'nx': len(x), 'ny': len(y), 'x0': int(x[0]), 'y0': int(y[0]), 'cell': 1.0, 'out': 160, 'drawn': ['res://' + OWN + 'ground_near.glb', 'res://' + OWN + 'ground_far.glb']}
+    p = os.path.join(BOX, 'profile.json'); r = json.load(open(p)); r['ground'] = {'file': 'ground.b64', 'nx': len(x), 'ny': len(y), 'x0': int(x[0]), 'y0': int(y[0]), 'cell': 1.0, 'even': True, 'drawn': ['res://' + OWN + 'ground_near.glb', 'res://' + OWN + 'ground_far.glb']}
     r['ways'] = {k: np.round(np.c_[from_map(w), np.array(w)[:, 3]], 2).tolist() for k, w in (('in', WAY_IN), ('out', WAY_OUT))}
     open(p, 'w').write('{\n' + ',\n'.join('%s: %s' % (json.dumps(k), json.dumps(v, ensure_ascii=False)) for k, v in r.items()) + '\n}\n')
     print('%d stones, %d corals and shells of %d kinds, %d soft corals; ground %d + %d triangles' % (len(stones), sum(len(r['at']) for r in by.values()), len(by), sum(len(s['at']) for s in soft), len(near[1]), len(far[1])))
