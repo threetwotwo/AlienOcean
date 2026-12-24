@@ -7,7 +7,7 @@ func _initialize() -> void:
 	OS.set_environment("AO_SCALE", "0.42"); OS.set_environment("AO_PRESET", "quality"); _run.call_deferred()
 
 func _run() -> void:
-	var m := KitPlay.new(); m.profile = "res://sandboxes/grey_garden/profile.json"; root.add_child(m)
+	var m := KitPlay.new(); m.profile = "res://tests/data/plain_place.json"; root.add_child(m)
 	while m.kit == null or not m.g.ready_done: await process_frame
 	var ok := true
 	if "--fault" in OS.get_cmdline_user_args(): root.scaling_3d_scale = 1.0; root.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR

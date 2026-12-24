@@ -1,5 +1,10 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (25 Dec 2026, 60 fps thread): what the calm garden's parts weigh; a small place for shared tests
+- tools/perf_runner/place_time.gd: "without corals" left the corals in (an `else` after a one-line `if a: if b:` belongs to the inner one), so that row of a garden run would have said they cost nothing. It also asks for stones, sand
+  and polyps, prints the eye's own triangles, and `--count` counts triangles without timing, for a slow machine.
+- tests/data/plain_place.json: a sea floor and three grey shapes, for tests that need a place built from a record and no matter which. test_graphics.gd uses it instead of a sandbox's record (rule SB1); test_chimney.gd is registered with the Canyons it tests.
+
 ## 0.6.0-dev (25 Dec 2026, tests audit thread): made against drawn measures the corals' light again
 - tools/made_vs_drawn/booth.gd: the light check (S4 one paint) groups and names surfaces by the shader file they were made from. look/program_fit.gd gives materials code-only copies since 24 Dec, so the check lost the names, picked a coral fan whose top face is too sparse to measure and went red ("could not be measured"). Now: sand 1.01, rock 1.008, seabed (table coral) 1.011.
 
