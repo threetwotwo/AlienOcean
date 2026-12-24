@@ -91,3 +91,26 @@ func _soft() -> float:
 	var st := AoStyle.current()
 	if WorldRoot.REDONE and lagoon: return WorldRoot.of_level("net", -0.1)   # the locked look (22 Dec): clear near the eye (FAR), beyond it the broad patches carry the light (adapters/godot/sun_map.gd)
 	return -0.25 if st == "nemo" else 0.0   # style A round A1: half nemo r1's contrast (v7c near-sand spread 15.5)
+
+## Caustic pools (v8 lever AO_POOLS=<json>): "pools": [{"at": [x, y], "r": m}] (first two), "pool_outside": the net's
+## strength elsewhere (0.5), "pool_inside": its gain inside (1.35; AO_POOL_OUTSIDE / AO_POOL_INSIDE override). Sets the globals water_caus_pool0/1 read by look/sun_under.gdshaderinc caus_pool().
+static func apply_pools(path: String) -> void:
+	var f := FileAccess.open(path, FileAccess.READ)
+	if f == null: push_warning("CausticsMap: no pool records at %s" % path); return
+	var d = JSON.parse_string(f.get_as_text())
+	if typeof(d) != TYPE_DICTIONARY or not d.has("pools"): push_warning("CausticsMap: %s has no \"pools\"" % path); return
+	var dc := DressCell.new(); dc.setup(path, "")
+	var out := float(d.get("pool_outside", 0.5))
+	if OS.get_environment("AO_POOL_OUTSIDE") != "": out = float(OS.get_environment("AO_POOL_OUTSIDE"))
+	var gin := float(d.get("pool_inside", 1.35))
+	if OS.get_environment("AO_POOL_INSIDE") != "": gin = float(OS.get_environment("AO_POOL_INSIDE"))
+	var ps: Array = d["pools"]
+	for k in 2:
+		var v := Vector4.ZERO
+		if k < ps.size():
+			var p := dc.to_world(ps[k].get("at", [0.0, 0.0]))
+			v = Vector4(p.x, p.z, float(ps[k].get("r", 2.0)), out if k == 0 else gin)
+		elif k == 1: v.w = gin
+		RenderingServer.global_shader_parameter_set("water_caus_pool%d" % k, v)
+	dc.free()
+	print("CausticsMap: %d caustic pools from %s (outside %.2f)" % [mini(ps.size(), 2), path, out])
