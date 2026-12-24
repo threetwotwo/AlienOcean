@@ -23044,6 +23044,321 @@
    "bytes": 196862,
    "store": "project files assets/world/coral_trees_r6/coral_trees.tar",
    "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_calm_crust_rose_1_v125.glb",
+   "md5": "5bc4d7e0ff2bcf7c5941be58824fa7fe",
+   "bytes": 174316,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/garden_last_v125.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/tubes_v125/crust.py (reef thread, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_calm_crust_rose_1_v125_l1.glb",
+   "md5": "961bc436f38b200f9c3e5e3a99956bb8",
+   "bytes": 71400,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/garden_last_v125.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/tubes_v125/crust.py (reef thread, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_calm_crust_rose_1_v125_l2.glb",
+   "md5": "b731660151269cf22e20768c67c966e6",
+   "bytes": 25100,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/garden_last_v125.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/tubes_v125/crust.py (reef thread, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_calm_crust_rose_1_v125_l3.glb",
+   "md5": "3a8796c57de1a67a7fe5c4a07aa2d02a",
+   "bytes": 8540,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/garden_last_v125.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/tubes_v125/crust.py (reef thread, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_calm_crust_rose_1_v125_l4.glb",
+   "md5": "6dd377990278e20b437840ee80f1ad5b",
+   "bytes": 3776,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/garden_last_v125.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/tubes_v125/crust.py (reef thread, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_calm_tubes_1_001_v125.glb",
+   "md5": "fdd91eb9f2249631ca822fd5dde19bcd",
+   "bytes": 404412,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/garden_last_v125.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/tubes_v125/tubes.py (reef thread, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_calm_tubes_1_001_v125_l1.glb",
+   "md5": "3bdeb571adfb217527433d60b24b1bee",
+   "bytes": 94164,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/garden_last_v125.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/tubes_v125/tubes.py (reef thread, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_calm_tubes_1_001_v125_l2.glb",
+   "md5": "a07c58f08ebb0ff08a8642192e4051fc",
+   "bytes": 25840,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/garden_last_v125.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/tubes_v125/tubes.py (reef thread, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_calm_tubes_1_001_v125_l3.glb",
+   "md5": "2c23c25bdf9ddbdce97ddc7db25b292e",
+   "bytes": 6248,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/garden_last_v125.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/tubes_v125/tubes.py (reef thread, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_calm_tubes_1_001_v125_l4.glb",
+   "md5": "2c23c25bdf9ddbdce97ddc7db25b292e",
+   "bytes": 6248,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/garden_last_v125.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/tubes_v125/tubes.py (reef thread, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_calm_tubes_1_v125.glb",
+   "md5": "7189d8483a3176458362b091caa4d72c",
+   "bytes": 404436,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/garden_last_v125.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/tubes_v125/tubes.py (reef thread, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_calm_tubes_1_v125_l1.glb",
+   "md5": "c56c07a62ee71aa9332d20b805b04290",
+   "bytes": 94160,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/garden_last_v125.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/tubes_v125/tubes.py (reef thread, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_calm_tubes_1_v125_l2.glb",
+   "md5": "b31551e5a67209ab29dc4d3af3200844",
+   "bytes": 25832,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/garden_last_v125.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/tubes_v125/tubes.py (reef thread, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_calm_tubes_1_v125_l3.glb",
+   "md5": "1d27fa27949c8b468a0b914541cdab8b",
+   "bytes": 6244,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/garden_last_v125.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/tubes_v125/tubes.py (reef thread, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_calm_tubes_1_v125_l4.glb",
+   "md5": "1d27fa27949c8b468a0b914541cdab8b",
+   "bytes": 6244,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/garden_last_v125.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/tubes_v125/tubes.py (reef thread, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_calm_tubes_2_v125.glb",
+   "md5": "9f764804d7b2d14572564c9000a4b5c3",
+   "bytes": 404484,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/garden_last_v125.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/tubes_v125/tubes.py (reef thread, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_calm_tubes_2_v125_l1.glb",
+   "md5": "ee4ce16aa8530d61399adb84f85469a8",
+   "bytes": 94156,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/garden_last_v125.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/tubes_v125/tubes.py (reef thread, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_calm_tubes_2_v125_l2.glb",
+   "md5": "c9135b5d5221bac72dd336a7a4f95ef4",
+   "bytes": 25832,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/garden_last_v125.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/tubes_v125/tubes.py (reef thread, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_calm_tubes_2_v125_l3.glb",
+   "md5": "0a452c5c0a9ff8e60573c96f274b5737",
+   "bytes": 6240,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/garden_last_v125.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/tubes_v125/tubes.py (reef thread, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_calm_tubes_2_v125_l4.glb",
+   "md5": "0a452c5c0a9ff8e60573c96f274b5737",
+   "bytes": 6240,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/garden_last_v125.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/tubes_v125/tubes.py (reef thread, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_calm_tubesy_1_v125.glb",
+   "md5": "24866e2b0f7fe6ed1d23b81d21cf0fe1",
+   "bytes": 404500,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/garden_last_v125.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/tubes_v125/tubes.py (reef thread, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_calm_tubesy_1_v125_l1.glb",
+   "md5": "84ba2d642382be944ee0f153ab5fc381",
+   "bytes": 94160,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/garden_last_v125.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/tubes_v125/tubes.py (reef thread, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_calm_tubesy_1_v125_l2.glb",
+   "md5": "acb08991e4419ab667d3525886b3f001",
+   "bytes": 25832,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/garden_last_v125.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/tubes_v125/tubes.py (reef thread, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_calm_tubesy_1_v125_l3.glb",
+   "md5": "feeed6800c9848dc06ac672625a1316b",
+   "bytes": 6240,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/garden_last_v125.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/tubes_v125/tubes.py (reef thread, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_calm_tubesy_1_v125_l4.glb",
+   "md5": "feeed6800c9848dc06ac672625a1316b",
+   "bytes": 6240,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/garden_last_v125.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/tubes_v125/tubes.py (reef thread, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_moon_sage_1_v123.glb",
+   "md5": "617877633f12b96270c461696f116a84",
+   "bytes": 433460,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/garden_last_v125.tar",
+   "built_by": "tools/reef/kit/coral_kit.py + kit_export.py (reef thread, Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_moon_sage_1_v123_l1.glb",
+   "md5": "e7b820bb784945415f14e1a09d426deb",
+   "bytes": 145456,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/garden_last_v125.tar",
+   "built_by": "tools/reef/kit/coral_kit.py + kit_export.py (reef thread, Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_moon_sage_1_v123_l2.glb",
+   "md5": "ada720ea9adfe3f8eb5946831ca790d4",
+   "bytes": 34724,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/garden_last_v125.tar",
+   "built_by": "tools/reef/kit/coral_kit.py + kit_export.py (reef thread, Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_moon_sage_1_v123_l3.glb",
+   "md5": "b56e4885c21e7fb2ed5c94f4945dedb5",
+   "bytes": 12880,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/garden_last_v125.tar",
+   "built_by": "tools/reef/kit/coral_kit.py + kit_export.py (reef thread, Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_moon_sage_1_v123_l4.glb",
+   "md5": "244c47f18dc08b9af97f867d9c33d145",
+   "bytes": 3352,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/garden_last_v125.tar",
+   "built_by": "tools/reef/kit/coral_kit.py + kit_export.py (reef thread, Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_softo_2_v120_salmon.glb",
+   "md5": "ca0ed1d87963ecfe0efbc2d5db61a407",
+   "bytes": 382308,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/garden_last_v125.tar",
+   "built_by": "tools/reef/kit/coral_kit.py + kit_export.py + dye.py (reef thread, Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_softo_2_v120_salmon_l1.glb",
+   "md5": "3967a2bb85e7b03892f76ad8b6d3cef6",
+   "bytes": 249880,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/garden_last_v125.tar",
+   "built_by": "tools/reef/kit/coral_kit.py + kit_export.py + dye.py (reef thread, Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_softo_2_v120_salmon_l2.glb",
+   "md5": "3230868b9f64098d6995b9aa4853f775",
+   "bytes": 34576,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/garden_last_v125.tar",
+   "built_by": "tools/reef/kit/coral_kit.py + kit_export.py + dye.py (reef thread, Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_softo_2_v120_salmon_l3.glb",
+   "md5": "807e44ced2a242c310444ff771a111d2",
+   "bytes": 9372,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/garden_last_v125.tar",
+   "built_by": "tools/reef/kit/coral_kit.py + kit_export.py + dye.py (reef thread, Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_softo_2_v120_salmon_l4.glb",
+   "md5": "1493a7b78675090a66de281836b29292",
+   "bytes": 4004,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/garden_last_v125.tar",
+   "built_by": "tools/reef/kit/coral_kit.py + kit_export.py + dye.py (reef thread, Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_tiers_ochre_0_v124.glb",
+   "md5": "b6a5d9af861c890e6fca1cfbd5e39c4f",
+   "bytes": 347656,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/garden_last_v125.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/tiers_v124/tiers.py (reef thread, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_tiers_ochre_0_v124_l1.glb",
+   "md5": "8f314927e1b038fcf514e704e29af22c",
+   "bytes": 113248,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/garden_last_v125.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/tiers_v124/tiers.py (reef thread, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_tiers_ochre_0_v124_l2.glb",
+   "md5": "b6a9ea25f7bd988baf05cedc24b62a2f",
+   "bytes": 48284,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/garden_last_v125.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/tiers_v124/tiers.py (reef thread, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_tiers_ochre_0_v124_l3.glb",
+   "md5": "f925815a12d21c7e2b202a13664451d5",
+   "bytes": 17700,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/garden_last_v125.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/tiers_v124/tiers.py (reef thread, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_tiers_ochre_0_v124_l4.glb",
+   "md5": "9c1a46244126a8b985cf47d7a93c1a34",
+   "bytes": 3464,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/garden_last_v125.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/tiers_v124/tiers.py (reef thread, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_tiers_ochre_1_v124.glb",
+   "md5": "6a86b33c09baeb1eb66ba742a98b2982",
+   "bytes": 347656,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/garden_last_v125.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/tiers_v124/tiers.py (reef thread, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_tiers_ochre_1_v124_l1.glb",
+   "md5": "ed02f0f4f73c49cc4c3669f61dfc958f",
+   "bytes": 113248,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/garden_last_v125.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/tiers_v124/tiers.py (reef thread, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_tiers_ochre_1_v124_l2.glb",
+   "md5": "9e306f33bcdd957db8a31535980674e1",
+   "bytes": 48280,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/garden_last_v125.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/tiers_v124/tiers.py (reef thread, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_tiers_ochre_1_v124_l3.glb",
+   "md5": "b1d7ae948c130646c8f16ad747d6ef04",
+   "bytes": 17700,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/garden_last_v125.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/tiers_v124/tiers.py (reef thread, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_tiers_ochre_1_v124_l4.glb",
+   "md5": "66168b6db100a6b078bb6421d28473e7",
+   "bytes": 3464,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/garden_last_v125.tar",
+   "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/tiers_v124/tiers.py (reef thread, 24 Dec 2026)"
   }
  ]
 }
