@@ -4,6 +4,7 @@
 shader_type spatial;
 render_mode cull_back;
 #include "res://look/water_physics.gdshaderinc"
+#include "res://look/reef_light.gdshaderinc"
 #include "res://look/port_view.gdshaderinc"   // aquarium/port windows: the per-vertex apparent position (sandbox thread 18 Dec)
 #include "res://look/screen_ao.gdshaderinc"
 
@@ -48,6 +49,7 @@ void fragment() {
 	c = mix(c, line_col, max(major, minor));
 	ALBEDO = c;
 	ROUGHNESS = 0.9;
+	if (reef_light_k.w >= 0.0 && wpos.y < water_y) ALBEDO *= w_fill_here(wpos, n, water_y - wpos.y, 0.5 + 0.5 * n.y);      // in a place with its own light grid a stand-in is lit by its spot too
 	AO = min(AO, screen_ao(SCREEN_UV));   // CORTAO (default AO): Godot's SSAO is off, so the screen AO comes in here
 	SPECULAR = 0.2;
 }
