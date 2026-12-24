@@ -92,10 +92,10 @@ const DEEP_PX := 1024                 # 2 cm texels over the sea's 21.4 m patch
 const DEEP_GRID := [256, 192, 128]    # squares along the tile: deeper, only longer waves still gather the light (.95, .96 and .93 alike with one of 1024)
 const DEEP_FROM := 3.5                # m (CAUS_DEEP_FROM)
 const DEEP_EDGE := 1.5                # m of surface past the tile's edge, whose light may land inside
-static var DEEP := OS.get_environment("AO_NET_DEEP") != "0"      # off = the net until 24 Dec 2026
+static var DEEP := OS.get_environment("AO_NET_DEEP") != "0"      # off = the net until 24 Dec 2026; "always" = drawn in the shallow lagoon too, for timing it there
 var deep_raw: SubViewport; var deep_vp: SubViewport; var deep_tile := 21.4
 func deep_step(floor_m: float, sea: FftSea) -> void:      # WorldRoot, once a frame
-	var want := DEEP and enabled and lagoon and from_sea and floor_m > DEEP_FROM and sea != null and sea.ready_ok
+	var want := DEEP and enabled and lagoon and from_sea and (floor_m > DEEP_FROM or OS.get_environment("AO_NET_DEEP") == "always") and sea != null and sea.ready_ok
 	if want and deep_vp and is_equal_approx(sea.patch.y, deep_tile): return
 	if not want and deep_vp == null: return
 	if deep_vp: deep_raw.queue_free(); deep_vp.queue_free(); deep_raw = null; deep_vp = null
