@@ -18,6 +18,7 @@ uniform sampler2D depth_tex : hint_depth_texture, repeat_disable, filter_nearest
 global uniform sampler2D water_floor_height : filter_linear;   // adapters/godot/sea_floor_map.gd: alpha 0 = nothing there
 global uniform vec4 water_floor_org;                           // centre x, centre z, size m, 1 = valid
 #include "res://look/god_rays.gdshaderinc"
+#include "res://look/reef_light.gdshaderinc"
 uniform float max_path = 400.0;
 uniform float god_k = 1.0;      // Unreal GodK: 1 = the god rays, 0 = off (WorldRoot.god_rays); 2 = show the sum, 0.5 + 0.25 x metres (checks)
 uniform float eye_wave = 0.0;  // the wave's height over the still level at the eye (m, WorldRoot.set_eye_wave): under or not by the wave, not the still level
@@ -142,6 +143,8 @@ void fragment() {
 			float ls = dot(scene, vec3(0.2126, 0.7152, 0.0722)) / max(dot(w_floor_nits() * water_exposure, vec3(0.2126, 0.7152, 0.0722)), 1e-6);
 			shade = mix(vec3(1.0), water_shade_tint, 1.0 - smoothstep(0.25, 0.75, ls)); scene *= shade;
 		}
+		vec3 here = place_glow(cam, d, depth <= 1e-7 ? 80.0 : L, dot(w_c_obj(), vec3(0.2126, 0.7152, 0.0722)), fract(52.9829189 * fract(dot(FRAGCOORD.xy + 5.588 * god_frame, vec2(0.06711056, 0.00583715)))));   // (1 where the level has no light of its own)
+		glow *= here;
 		vec3 crossed = scene * exp(-c * L);      // what is left of the scene's light at the eye
 		if (lens_open > 0.0 && (depth > 1e-7 || !(has_floor && fd > 0.0))) {   // (a ray that ends on the assumed sand past the drawn floor stays as it is)
 			vec3 own = depth > 1e-7 ? exp(-c * L) : vec3(0.0); vec3 gone;
@@ -150,7 +153,7 @@ void fragment() {
 			glow *= (1.0 - gone) / max(1.0 - own, vec3(1e-3));       // the water's own light grows as 1 - T along a way
 			crossed = seen * shade;
 		}
-		vec3 god = god_k > 0.5 ? god_rays_auto(cam, d, L, FRAGCOORD.xy) : vec3(0.0);   // half size when GodRaysEffect runs
+		vec3 god = god_k > 0.5 ? god_rays_auto(cam, d, L, FRAGCOORD.xy, here) : vec3(0.0);   // half size when GodRaysEffect runs
 		god = max(god, -GOD_GAP_GLOW * glow);   // god_rays 0.4.0: a gap only dims the water's own light that is there
 		if (god_k > 1.5) { vec3 gs = god_sum_auto(cam, d, L, FRAGCOORD.xy); ALBEDO = vec3(0.5 + 0.25 * (gs.x + gs.y - gs.z)); }
 		else ALBEDO = max(crossed * w_silt_gain(L) + (glow + god) * water_exposure, vec3(0.0));
@@ -160,8 +163,8 @@ void fragment() {
 			float oce = sea_bathy_ss(20.0, 120.0, max(sea_bathy_depth(cam.xz), z0));
 			float Lu = depth <= 1e-7 ? 1e4 : L;
 			vec3 su = depth <= 1e-7 ? vec3(0.0) : scene;
-			vec3 gu = god_k > 0.5 ? max(god, -GOD_GAP_GLOW * w_unified(d, z0, Lu, oce)) : vec3(0.0);
-			ALBEDO = mix(ALBEDO, max(su * w_unified_T(Lu) + (w_unified(d, z0, Lu, oce) + gu) * water_exposure, vec3(0.0)), uw);
+			vec3 gu = god_k > 0.5 ? max(god, -GOD_GAP_GLOW * w_unified(d, z0, Lu, oce) * here) : vec3(0.0);
+			ALBEDO = mix(ALBEDO, max(su * w_unified_T(Lu) + (w_unified(d, z0, Lu, oce) * here + gu) * water_exposure, vec3(0.0)), uw);
 		}
 		if (water_fog_spectral > 0.0 && god_k < 1.5) {   // also rays past the drawn geometry (no hard line where it ends)
 			// v8 lever (brief 13 Dec: "per-channel depth fog: reds gone by 8-10 m, far forms at half contrast, 3-4 readable fog layers"):
@@ -171,7 +174,7 @@ void fragment() {
 			// toward the far water at the horizon for rays that look down (r2: their own endless glow, cut off at the floor, read darker
 			// than the sand haze round them: a dark band along the horizon)
 			vec3 dh = d.y < 0.0 ? normalize(vec3(d.x, 0.0, d.z)) : d;
-			vec3 far_f = mix(w_glow(dh, z0, 1e4) * w_silt_glow(1e3), w_unified(dh, z0, 1e4, oce_f), uw) * water_exposure;
+			vec3 far_f = mix(w_glow(dh, z0, 1e4) * w_silt_glow(1e3), w_unified(dh, z0, 1e4, oce_f), uw) * here * water_exposure;
 			// r1 (exp 0.32/m) took the orange table's red already at 4 m and turned the near sand cyan: shaped by distance instead,
 			// near forms (< 1.5 m red, < 3 m green/blue) keep their colour
 			vec3 tx = vec3(1.0 - 0.94 * smoothstep(1.5, 9.0, L), vec2(1.0 - 0.5 * smoothstep(3.0, 18.0, L) - 0.25 * smoothstep(18.0, 40.0, L)));

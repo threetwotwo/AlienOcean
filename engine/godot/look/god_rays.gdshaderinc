@@ -29,6 +29,8 @@ global uniform mat4 water_shade_vp;
 global uniform sampler2D water_shade_tex : repeat_disable, filter_nearest;
 #define god_shade_back 40.0
 
+#include "res://look/place_glow.gdshaderinc"
+
 //@GOD_SUM
 const int GOD_STEPS = 24;
 const float GOD_D0 = 0.8, GOD_DSTEP = 1.321928;    // the light net's depths (look/caustic_waves CAUS_D0, CAUS_DSTEP)
@@ -92,8 +94,8 @@ const float GOD_GAP_GLOW = 0.9;    // a gap or a shade never takes more than thi
 global uniform float god_haze;
 const float GOD_HAZE_SR = 0.107;   // 1 / sr: the gain of a haze of 1 (kept at what the water had until 0.8.0, tests/test_god_rays.gd G5)
 
-// the shafts' light, nits, from the three sums. L: the way to the scene
-vec3 god_light(vec3 cam, vec3 dir, float L, vec3 sum) {
+// the shafts' light, nits, from the three sums. L: the way to the scene, here: what the glow was multiplied by for a place with its own light grid (place_glow; 1 elsewhere)
+vec3 god_light(vec3 cam, vec3 dir, float L, vec3 sum, vec3 here) {
 	float z0 = water_y - cam.y, muw = max(water_sun_w.y, 0.05), ct = dot(dir, water_sun_w);
 	// what is still a beam at this depth: light scattered on by a few degrees (DE_F of all of it) stays in a beam metres wide, only the rest is lost to the haze
 	vec3 sun = water_glow_k * water_fog_k / max(god_beam_k.z, 0.02) * water_es0 * w_Td(z0) / muw * pow(w_direct_share(z0), 1.0 - DE_F);
@@ -101,7 +103,12 @@ vec3 god_light(vec3 cam, vec3 dir, float L, vec3 sum) {
 	// near the sun's own direction water sends far more on (the forward peak, W_G). The glow leaves that light out, so a beam shows it on top, but a gap can only
 	// take its own share (x plain sun) of the glow that is there: with the peak on both sides a gap 10 % thin stood as a black hole near the sun
 	vec3 ahead = max(water_b * (1.0 - W_G * W_G) / (4.0 * PI * pow(max(1.0 + W_G * W_G - 2.0 * W_G * ct, 1e-4), 1.5)), side);
-	vec3 c = sun * ((sum.x > 0.0 ? ahead : side) * sum.x + side * (sum.y - god_beam_k.z * sum.z));
+	float share = god_beam_k.z, lift = 1.0, shade = sum.y - share * sum.z;
+	if (reef_light_k.w >= 0.0) {      // the grid already holds the shade and the light thrown about, so only what the sun brings over it is a beam; the eye opens for both alike (place_lift)
+		float s = clamp(dot(here, vec3(0.2126, 0.7152, 0.0722)), 1e-4, 1.0), k = min(reef_light_k.w * PLACE_WATER, 0.9);
+		lift = pow(s, -k / (1.0 - k)); shade = max(sum.y - s / lift * sum.z, 0.0);
+	}
+	vec3 c = lift * sun * ((sum.x > 0.0 ? ahead : side) * sum.x + side * shade);
 	c += sun * max(water_b - water_silt.x, vec3(0.0)) * GOD_HAZE_SR * god_haze * sum.y * (1.0 - smoothstep(8.0, 20.0, water_eye_floor));
 	// the sums were weighed in green: the other colours by their own loss over the mean way
 	vec3 kt = w_c_obj() - w_kd_at(z0) * dir.y; if (dir.y > 1e-3) L = min(L, z0 / dir.y);
@@ -125,5 +132,5 @@ vec3 god_sum_half(vec2 frag, float L) {
 vec3 god_sum_auto(vec3 cam, vec3 dir, float L, vec2 frag) {
 	return god_half > 0.5 ? god_sum_half(frag, L) : god_sum(cam, dir, L, 0.5);
 }
-vec3 god_rays_auto(vec3 cam, vec3 dir, float L, vec2 frag) { return god_light(cam, dir, L, god_sum_auto(cam, dir, L, frag)); }
-vec3 god_rays(vec3 cam, vec3 dir, float L) { return god_light(cam, dir, L, god_sum(cam, dir, L, 0.5)); }
+vec3 god_rays_auto(vec3 cam, vec3 dir, float L, vec2 frag, vec3 here) { return god_light(cam, dir, L, god_sum_auto(cam, dir, L, frag), here); }
+vec3 god_rays(vec3 cam, vec3 dir, float L, vec3 here) { return god_light(cam, dir, L, god_sum(cam, dir, L, 0.5), here); }

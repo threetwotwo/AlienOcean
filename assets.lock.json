@@ -12952,6 +12952,13 @@
    "built_by": "tools/reef/kit/hero_pillar.py + hero_export.py + hero_far.py (hero corals, 23 Dec 2026)"
   },
   {
+   "path": "engine/godot/assets/world/canyons/light.res",
+   "md5": "d8163da7c10ccb19988ba1d6013932fa",
+   "bytes": 13330625,
+   "store": "project files assets/world/canyons_light_r1/",
+   "built_by": "engine/godot/tools/blockout/place_light.py"
+  },
+  {
    "path": "engine/godot/assets/world/canyons/life.res",
    "md5": "bdb633af559be726396414726874425b",
    "bytes": 10133667,

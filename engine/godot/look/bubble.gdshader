@@ -23,6 +23,7 @@ shader_type spatial;
 render_mode unshaded, blend_mix, depth_draw_never, cull_disabled, fog_disabled, shadows_disabled;
 
 #include "res://look/water_physics.gdshaderinc"
+#include "res://look/place_glow.gdshaderinc"
 #include "res://look/still_lens.gdshaderinc"      // before the water overhead no smoothing over time evens out TAA's little moves
 
 uniform float now = 0.0;           // s since the bubbles' epoch, at render time (interpolated between physics ticks)
@@ -318,6 +319,6 @@ void fragment() {
 	// frame behind = glow in front + v_tr * world behind; over the bubble that becomes glow + v_tr * (reflected + tr *
 	// world behind) = tr * frame + v_tr * reflected + (1 - tr) * glow: a mix blend with alpha (1 - tr) (cov cancels)
 	float op = max(1.0 - tr, 1e-3);
-	ALBEDO = max((L * bright_k * v_tr / op + v_glow) * water_exposure, vec3(0.0));
+	ALBEDO = max((L * bright_k * v_tr / op + v_glow) * place_speck(v_c) * water_exposure, vec3(0.0));
 	ALPHA = cov * v_alpha * op;
 }

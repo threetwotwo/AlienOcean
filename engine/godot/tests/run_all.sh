@@ -308,8 +308,8 @@ for f in "" early post small; do
   "$G" --headless --path . --script res://tests/test_grass_in_level.gd -- $f > "$OUT/grass_in_level_$f.txt" 2>&1 || { echo "FAIL grass in level $f (see $OUT/grass_in_level_$f.txt)"; rc=1; }
   echo "${f:-lagoon}: $(grep -cE "^PASS" "$OUT/grass_in_level_$f.txt") PASS lines"
 done
-echo "== The big outer beds: as grown, clear of rock and coral, no leaf left out that is seen (planted faults: blind, late)"
-for f in "" blind late; do
+echo "== The big outer beds: as grown, clear of rock and coral, no leaf left out that is seen (planted faults: blind, late, behind)"
+for f in "" blind late behind; do
   "$G" --headless --path . --script res://tests/test_meadow_beds.gd -- $f > "$OUT/meadow_beds_$f.txt" 2>&1 || { echo "FAIL meadow beds $f (see $OUT/meadow_beds_$f.txt)"; rc=1; }
   echo "${f:-beds}: $(grep -cE "^PASS" "$OUT/meadow_beds_$f.txt") PASS lines"
 done
