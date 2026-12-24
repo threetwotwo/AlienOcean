@@ -2,6 +2,7 @@
 """The calm garden as a level to play (sandboxes/calm_garden): reads the garden lead's scene and writes the place, its ground and its record.
 
   python3 tools/blockout/calm_garden_level.py --scene <plans/look/keyframe_in_game/big_shapes_dec24/level> --world <plans/open_world_map/src/world_v313.npz>
+      --debris <life/debris_maker/world/handover_v82/sketch_bake.json>
 
 Writes   sandboxes/calm_garden/scene.json    every stone, coral, soft coral and shell with its places (adapters/godot/scene_place.gd reads it)
          sandboxes/calm_garden/ground.b64    the ground's height every metre
@@ -14,6 +15,8 @@ import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from calm_garden_ground import DEPTH, WAY_IN, WAY_OUT, Ground, from_map, write
 import garden_light
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../../tools/floor'))
+import garden_ground
 HERE = os.path.dirname(os.path.abspath(__file__)); GODOT = os.path.normpath(os.path.join(HERE, '../..')); BOX = os.path.join(GODOT, 'sandboxes/calm_garden'); OWN = 'assets/world/calm_garden/'
 # pieces the level's living animals bring or need the room of (thread Sb1k, 24 Dec: the clownfish family's own anemone, and the stone face where their eggs lie): [name, x, y]
 OUT = [['anemone_magnifica_1', -.76, -.10], ['anemone_magnifica_1', -.39, -.12], ['anemone_magnifica_1', -.31, -.08], ['anemone_magnifica_2', -.45, -.21], ['anemone_magnifica_2', -.35, -.26]]
@@ -30,13 +33,18 @@ def places(t, gone):
 
 
 def main():
-    ap = argparse.ArgumentParser(); ap.add_argument('--scene', required=True); ap.add_argument('--world', required=True); a = ap.parse_args()
+    ap = argparse.ArgumentParser(); ap.add_argument('--scene', required=True); ap.add_argument('--world', required=True); ap.add_argument('--debris', help='life/debris_maker/world/handover_v82/sketch_bake.json: with it the sand is laid from the scene (banks, seam, ripples); without it the lead\'s sand lies as it came')
+    a = ap.parse_args()
     d = json.load(open(os.path.join(a.scene, 'garden_scene.json'))); os.makedirs(os.path.join(GODOT, OWN), exist_ok=True); own = os.path.join(GODOT, OWN); stamp = {}
     with tarfile.open(os.path.join(a.scene, 'garden_pack_only.tar')) as t:
         for m in t.getmembers():
             n = os.path.basename(m.name)
             if m.isfile() and n == 'sand.json': stamp = json.load(t.extractfile(m))
             elif m.isfile() and n.endswith('.glb'): open(os.path.join(own if n != 'sand.glb' else '/tmp', n), 'wb').write(t.extractfile(m).read())
+    G = Ground('/tmp/sand.glb', a.world)
+    if a.debris:
+        extra, files = garden_ground.lay(G, d['things'], a.debris, DEPTH); d['things'] += extra; stamp['lag'] = True      # the coarse grain in the seam
+        for n, b in files.items(): open(os.path.join(own, n), 'wb').write(b)
     gone, reef, stones, soft = [], [], [], []
     for t in d['things']:
         at, kept = places(t, gone) if t['kind'] != 'sand' else ([], [])
@@ -53,7 +61,7 @@ def main():
             if k in r: e[k].extend(r[k])
     groups, light = garden_light.lay(list(by.values())); print('light and dark: %d groups, %.2f to %.2f of their paint' % (groups, light.min(), light.max()))
     json.dump({'schema': 'scene-place/1', 'what': 'written by tools/blockout/calm_garden_level.py from the garden lead\'s scene: never by hand', 'stones': stones, 'reef': list(by.values()), 'soft': soft, 'sand': stamp}, open(os.path.join(BOX, 'scene.json'), 'w'), separators=(',', ':'))
-    G = Ground('/tmp/sand.glb', a.world); near, far = G.meshes(); write(os.path.join(own, 'ground_near.glb'), near); write(os.path.join(own, 'ground_far.glb'), far)
+    near, far = G.meshes(); write(os.path.join(own, 'ground_near.glb'), near); write(os.path.join(own, 'ground_far.glb'), far)
     x, y = np.arange(-94, 155), np.arange(-99, 115); X, Y = np.meshgrid(x, y); h = np.round(G.at(np.c_[X.ravel(), Y.ravel()]) * 100).astype('<i2'); open(os.path.join(BOX, 'ground.b64'), 'w').write(base64.b64encode(h.tobytes()).decode())
     p = os.path.join(BOX, 'profile.json'); r = json.load(open(p)); r['ground'] = {'file': 'ground.b64', 'nx': len(x), 'ny': len(y), 'x0': int(x[0]), 'y0': int(y[0]), 'cell': 1.0, 'even': True, 'drawn': ['res://' + OWN + 'ground_near.glb', 'res://' + OWN + 'ground_far.glb']}
     r['ways'] = {k: np.round(np.c_[from_map(w), np.array(w)[:, 3]], 2).tolist() for k, w in (('in', WAY_IN), ('out', WAY_OUT))}
