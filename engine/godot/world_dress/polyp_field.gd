@@ -110,7 +110,7 @@ func _pick(near: Array, back: Transform3D, eye: Vector3, own_k := 0.0) -> void:
 		var many := mini(pp.size(), int(k.places.per * s * s)); var stay := int(many * FAR_SHARE)
 		for i in many:
 			var w := t * (pp[i] if bend == null else bend.of(pp[i])); var to := eye - w; if to.length_squared() > (far if i < stay else close): continue
-			var up := turn * dd[i]; if up.dot(to) < -0.15 * to.length(): continue
+			var up := turn * dd[i]; if up.dot(to) < -0.45 * to.length(): continue      # (one that stands a little behind the arm still looks over its edge)
 			var low: float = pp[i].length() / k.reach; if low < 0.18: continue      # the old foot is bare
 			up = (up + 0.55 * (turn * pp[i]).normalized()).normalized()      # they lean the way the arm grows
 			var h := fposmod(i * 0.4142135, 1.0); var tall := TALL_M * (0.65 + 0.6 * h) * smoothstep(0.15, 0.45, low); var x := up.cross(Vector3(0.36, 0.48, 0.8)).normalized(); var z := x.cross(up); w = back * w
