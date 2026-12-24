@@ -20,3 +20,5 @@ Round 5 (24 Dec 2026), the key frame of the gate: 1,292 corals of the locked Ble
 ridges (`tools/blockout/tree_grain.gd` + `.py`, run once after every bake of the trees), and the forest has its own light (`assets/world/coral_trees/light.res`, worked out for 16 h):
 `place_light_in.gd -- res://sandboxes/coral_trees/profile.json <work>`, `place_light.py sandboxes/coral_trees/profile.json <work> --rock=.42,.16,.20`, `place_light_out.gd -- <work> res://assets/world/coral_trees/light.res`.
 Run these three again when a tree moves or "base", "fill" or "turn" in `world_dress/light/coral_trees.json` change. The picture: `tools/blockout/place_keyframe.gd -- --shot res://world_dress/keyframes/forest_gate.json`.
+
+Round 6 (24 Dec 2026): the 36 cliffs of the ground are layered rock (`tools/blockout/forest_cliffs.py <work folder>`, after `forest_gate.py`, before the bake; run it once per layout, it moves the corals that stood there). The sun stands at "turn" -26: over the gate's right leg, on the girl's side.
