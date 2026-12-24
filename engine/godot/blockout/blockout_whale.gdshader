@@ -8,6 +8,7 @@ render_mode cull_back;
 
 uniform vec3 back : source_color = vec3(0.30, 0.34, 0.38);
 uniform vec3 belly : source_color = vec3(0.80, 0.80, 0.76);
+uniform float crowns = 0.0;                        // light of the glowing crowns it swims over, nits: from below, blue-green
 varying vec3 at;                                  // in body lengths: across, up, back from the nose
 varying vec3 wpos;
 varying vec3 wnrm;
@@ -28,5 +29,6 @@ void fragment() {
 	vec3 a = mix(back, belly, max(spot, bar) * 0.85 * (1.0 - far) + 0.18 * far);
 	a = mix(belly, a, on_back);
 	a = mix(a, vec3(0.03), step(at.z, 0.0015));                                                      // the open mouth
+	EMISSION = a * crowns * vec3(0.10, 0.90, 0.78) * (0.15 + 0.85 * smoothstep(0.7, -1.0, wnrm.y));
 	ALBEDO = a; ROUGHNESS = 0.8; SPECULAR = 0.2; AO = min(AO, screen_ao(SCREEN_UV));
 }

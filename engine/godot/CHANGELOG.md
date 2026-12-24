@@ -1,5 +1,30 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (24 Dec 2026, water and light thread): the water overhead stays crisp when the picture is drawn small and enlarged
+- Seen from below at the Mac's setting (drawn at 0.42 of the screen, FSR 1 + TAA) the surface was pale, grainy and melted. Three roots:
+  Godot's mip bias mixed the wrong blurred levels of the mirror (they are textures of their own now, look/mip_bias.gdshaderinc); TAA and FSR 2 average about ten frames, and ripples move
+  on their own, so they melted (SeaFreshEffect: the water under the surface takes the newest frame and stands still against the lens jitter, look/still_lens.gdshaderinc); waves finer than a
+  drawn pixel broke into dashes (they are averaged in the shader now, over `sea_px` = 1.5 drawn pixels: broad calm ripples; 0.7 gave busy thin lines, 0.42 hard little steps; seen from the air one pixel, as before). From the air the surface looks as it did: all of this works with the eye under water only.
+- The soft mirror is the default everywhere, with "ripple" 0.02 (Gary's pick for the lagoon, 24 Dec; the garden had it already). 0 = only the waves a pixel can't show, below 0 = the old mirror, point by point.
+- The mirror's pictures leave the materials before they are freed: with three of them the game's end gave two errors (seen by the garden thread).
+- tests/test_water_fresh.gd (nightly suite water_fresh): big shapes, ripples and stillness against a picture drawn in full; faults "smooth" and "jitter".
+## 0.6.0-dev (24 Dec 2026, ecosystem thread): the clownfish family's night, and the morning its mother is gone
+- sandboxes/grey_hatch (new, E1 to E8): sunset, bed time in the order of their size, both parents at the eggs, and the eighth night when 420 young go up. blockout/blockout_hatch.gd, young_rise.gdshader, young_spark.gdshader.
+- sandboxes/grey_heir (new, M1 to M7): days 1, 4, 12, 30 and 75 after the mother is gone; another grows into her place (core/m35_lives/family.gd 0.3.0). core/m37_days/heir.gd counts her visits, kept in user://clown_family.json; it begins once she has seen the eggs hatch.
+- blockout_stir.gd 0.2.0: what is narrower than 14 cm stirs up smaller, fainter flashes; the bigger ones are as before.
+
+## 0.6.0-dev (24 Dec 2026, tests audit thread): one stuck test costs minutes, and a test may not name an asset the cloud lacks
+- tests/run_all.sh: every Godot run gets AO_TEST_TIMEOUT s (default 1500, 0 = off), then "FAIL <script> TIMED OUT" and a list of hung tests at the end. On the 23 Dec night test_reef_fine_pick (no reef library) held run_all for 3 h.
+- tests/nightly.sh: new line test_assets. Red when a test that some tests/*.sh runs names a res://assets path that is not on disk after fetch_assets (caught lib_garden3 on 0a66b91; green after PR 567).
+
+## 0.6.0-dev (23 Dec 2026, open world thread): the Canyons and the First Cave, the second open world place that is no longer grey
+- sandboxes/canyons (new, 8 of 8): the grey low way with real layered rock, sand, light and about 13,700 corals, after the locked giant ray picture. The grey level stays as it was.
+- tools/blockout/ledge_rock.py: beds of stone over any wall whose distance field is known (ledges, overhangs, joints, fallen slabs), and how much of the sky reaches each stone. canyons_level.py builds the place, plants it and keeps her way free.
+- A kit level may now have "ledges" (baked walls with levels of detail, a slimmer shadow copy and their solids). look/rock_surface.gdshader: "wide" skin of thin beds, joints and crusts (tools/blockout/ledge_stone.py) for walls too big for their own maps, off everywhere else.
+- CoralForest: small corals are batched by level and small blocks of water: the canyon's picture went from 67 to about 6 million triangles; the coral trees gain too. New: "fine", "shade_m".
+- Round 3 of the Canyons: corals at the feet of the walls and in groups on them, a garden of shade kinds under the cave's opening, sand dust on the foot of the rock.
+- level_stills.gd prints draw calls and triangles with every picture.
+
 ## 0.6.0-dev (23 Dec 2026, open world thread): the forest of giant coral trees, the first open world place that is no longer grey
 - sandboxes/coral_trees (new, 7 of 7): four giants with a story each (Grandmother, Sisters, Fallen One, One on Tiptoe) and 81 trees of mixed ages, their crowns closing over the wood, on the way and round the hole of light of grey_trees, which stays as it was.
 - The trees are grown (tools/reef/kit/coral_tree.py, coral_giants.py; all of it: grow_forest.sh), planted by tools/blockout/coral_trees_level.py, which keeps her way free of every low branch, and baked with levels of detail (coral_trees_bake.gd).

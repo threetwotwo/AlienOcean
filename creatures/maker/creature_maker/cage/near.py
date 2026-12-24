@@ -15,6 +15,7 @@ from ..face import SEAM
 from ..form import grad
 from .finish import snap
 
+OFF_FAR = 0.003     # DEFAULT (SL): a point of the near skin further off the form than this is a fault, however few they are (an angelfish's nape, 23 Dec: 30 points, 2 % SL)
 REACH = (0.02, 0.008)     # DEFAULT: how far a vertex may move onto the form, first and second pass (a lip roll stands up to 1.5 % SL out of the loft)
 SCAN = 12                 # DEFAULT: samples a reach on the way to the form (0.17 % SL: under the thinnest roll), then halved 14 times
 LINING = 0.05             # DEFAULT: a lining goes with its rim, dying out over this depth (many times any rim's move, so it cannot fold), and the throat stays
@@ -24,9 +25,9 @@ TUCK, SHUT_MAX = 0.0006, 0.012     # DEFAULTS: how far under its cover's edge th
 ROUND = 0.015                      # DEFAULT (SL): the reach of `round about` there
 UNDER_COVER = 0.004                # DEFAULT (SL): ... and how far in under the cover the body's skin runs on: edge on edge, a hair of the lining showed past them from behind and below as a row of dots (23 Dec)
 EVEN = 6                  # DEFAULT: rounds of evening out folded spots at most
-FOLD_EPS = 0.0004         # NUM: step the field's slope at the skin is read over
-FOLD_AT = ((0.004, 0.6), (0.01, 0.35), (0.022, 0.05))     # DEFAULT: distances over the skin at which a fold's shade is felt, and their shares
-FOLD_GAIN = 1.5           # DEFAULT: the folds drawn this much deeper than the open light alone would: a pale face in even water light has no other shade
+FOLD_REACH = 0.022         # DEFAULT (SL): how far over the skin a fold's walls are felt
+FOLD_WAYS = 8              # DEFAULT: ways looked round each point
+FOLD_GAIN = 5.0            # DEFAULT: the folds drawn this much deeper than the open light alone would: a pale face in even water light has no other shade
 LIP_LINE = (0.8, 0.45)    # DEFAULT: the shut mouth's own line: its depth, its half width x the lips' radius
 RIM_WAVES = (2, 4)        # DEFAULT: the orbit's rim is an ellipse (a line of this many waves at most round the eye), the rings outside it of the second
 EYE_KEEP = 1.12           # DEFAULT: nothing inside this many eye radii of the eye's axis moves: the orbit's rim and its patch fit the eyeball
@@ -199,6 +200,23 @@ def round_rims(C, V0, V):
     return V
 
 
+def shade(V, VN, m, skin, side):
+    """how much of the open water over each point m the fish's own form takes up (0 = none): how high the skin round it stands over its own plane, every way round, less with the distance
+    (the square of that height's sine is the share of a flat patch's light it takes: a shallow dip has next to none, a groove much).
+    Read off the skin itself. (Before, from how slowly the form's field rose over the point: that field is no true distance, and in front of a blunt snout it rises slowly over a skin with no fold at all:
+    a clownfish's bare throat had dark drips on it and every snout a dark ridge, while the grooves round the lips, the eye and the gill cover had next to nothing; faces thread, 23 Dec.)
+    skin: the outer skin's faces; side: +1 / -1 for a point of the upper / lower jaw alone: it is not shaded by the lip it meets."""
+    f = np.zeros(len(V)); on = np.unique(np.concatenate([np.asarray(q) for q in skin])); W = np.vstack([V[on], [V[list(q)].mean(0) for q in skin]]); of = np.r_[np.sign(side[on]), np.sign([side[list(q)].sum() for q in skin])]
+    for j in (-1, 0, 1):
+        k = m[np.sign(side[m]) == j]; w = W[(of == 0) | (of == j)] if j else W; T = cKDTree(w)
+        for c in np.array_split(k, len(k) // 2000 + 1) if len(k) else ():
+            d, i = T.query(V[c], k=min(400, len(w)), distance_upper_bound=FOLD_REACH); ok = np.isfinite(d) & (d > 4e-4); D = w[np.where(ok, i, 0)] - V[c][:, None]; d = np.where(ok, d, FOLD_REACH); n = VN[c]
+            a = np.cross(n, np.where(np.abs(n[:, 1:2]) < 0.9, [[0.0, 1.0, 0.0]], [[1.0, 0.0, 0.0]])); a /= np.linalg.norm(a, axis=1, keepdims=True); b = np.cross(n, a)
+            way = ((np.arctan2((D * b[:, None]).sum(-1), (D * a[:, None]).sum(-1)) / (2 * np.pi) + 1) * FOLD_WAYS).astype(int) % FOLD_WAYS; high = np.where(ok, np.clip((D * n[:, None]).sum(-1) / d, 0, 1) ** 2 * (1 - (d / FOLD_REACH) ** 2), 0)
+            f[c] = np.mean([np.where(way == q, high, 0).max(1) for q in range(FOLD_WAYS)], 0)
+    return f
+
+
 def build(C, V0, form, face):
     """-> dict(V, VN, faces, uv, tags, up = the cage face each comes from, S = weights near vertex x cage vertex, stats)."""
     V0 = np.asarray(V0, float); V, faces, uv, tags = V0, [list(f) for f in C['faces']], C['uv'], list(C['ftag'])
@@ -242,7 +260,10 @@ def build(C, V0, form, face):
     W, uv = _ride(V, faces, uv, tags, held | pinned, [lambda P, C=C: np.where(P[:, 0] < end, face.edge(P, C), np.nan) for C in (face.pre, face.rear)]); V = W @ V; S = W @ S
     for reach in REACH:
         N = vnormals(V, faces); D = np.zeros_like(V); go = np.where(~held)[0]; D[go] = snap(V[go], N[go], lambda P: face.sd(P, side[go]), reach, n=SCAN, it=14) - V[go]
-        ok = ~held; ok[go] = np.linalg.norm(D[go], axis=1) < 0.98 * reach; D[~ok] = 0; lost = int((~ok).sum() - held.sum()); free = np.where(~ok & ~pinned)[0]
+        # (a point that finds nothing within reach stays, for it may have been on its way to another lip. One deep under the skin and clear of every rim has only the one
+        # way: out, as far as it may, and the next round takes it home. A thin fish's sharp nape is rounded off by the splitting more than the first reach: it stayed a trough, 23 Dec)
+        clear = (face.sd(V[go], side[go]) < 0) & (cKDTree(V[edge]).query(V[go])[0] > 2 * reach if len(edge) else True)
+        ok = ~held; ok[go] = (np.linalg.norm(D[go], axis=1) < 0.98 * reach) | clear; D[~ok] = 0; lost = int((~ok).sum() - held.sum()); free = np.where(~ok & ~pinned)[0]
         free = free[on_skin[free]]; near_skin = A[free].multiply(on_skin[None]).tocsr(); cnt = np.maximum(np.asarray(near_skin.sum(1)).ravel(), 1)[:, None]
         for _ in range(40): D[free] = (near_skin @ D) / cnt        # a rim goes with the skin beside it (finish.snap_to_form's rule) ...
         D = D + follow(V, D)                                       # ... and the lining with its rim (or it stood through a lip that had moved: a comb of slivers)
@@ -258,15 +279,16 @@ def build(C, V0, form, face):
         for _ in range(2): z = np.maximum(z, (near_skin @ z > 0) * 1.0)
         z = np.where((z > 0) & ~held)[0]
         if not len(z): break          # (all of it seated by hand: nothing may slide)
-        for _ in range(6): V[z] += 0.5 * ((near_skin[z] @ V) / cnt[z] - V[z]); V[z] -= face.sd(V[z], side[z])[:, None] * grad(lambda P: face.sd(P, np.tile(side[z], len(P) // len(z))), V[z])
+        for _ in range(6):
+            V[z] += 0.5 * ((near_skin[z] @ V) / cnt[z] - V[z]); s_ = face.sd(V[z], side[z]); P = V[z] - s_[:, None] * grad(lambda P: face.sd(P, np.tile(side[z], len(P) // len(z))), V[z]); on_ = face.sd(P, side[z])
+            V[z] = np.where(((on_ * s_ < 0) & (np.abs(on_) > 0.25 * np.abs(s_)))[:, None], V[z], P)      # (a step that lands as far off on the other side crossed a jump of the field, and the skin is where it was: a dimple by beryx's great eye)
     # a lining lies under the skin: at the narrow foot of the gill slit it is a hair behind the sheet the form has moved, and stood through it in a
     # comb of slivers
     if len(edge) and len(inner):
         far = near_[0][:, 0]; w = inner[(far < LINING) & (V[inner][:, 0] < end)]; deep = np.minimum(0.5 * cKDTree(V[edge]).query(V[w])[0], UNDER)
         for _ in range(4): V[w] -= np.maximum(face.sd(V[w]) + deep, 0)[:, None] * grad(face.sd, V[w])
-    VN = vnormals(V, faces); fold = np.zeros(len(V)); m = np.where(on_skin & ~held)[0]; m = m[V[m, 0] < end + 0.05]
-    s0 = face.sd(V[m], side[m]); slope = np.clip((face.sd(V[m] + VN[m] * FOLD_EPS, side[m]) - s0) / FOLD_EPS, 0.2, 1)      # the form's field is no true distance: it rises 0.5-0.8 a unit over a tapering nape and snout (a smooth nape came out "folded", 22 Dec)
-    for h, w in FOLD_AT: fold[m] += w * np.clip(1 - (face.sd(V[m] + VN[m] * h, side[m]) - s0) / (slope * h), 0, 1)      # how much of the open water over a point the form itself takes up
+    VN = vnormals(V, faces); m = np.where(on_skin & ~held)[0]; m = m[V[m, 0] < end + 0.05]
+    fold = shade(V, VN, m, [faces[k] for k, t in enumerate(tags) if t in SKIN_TAGS], side)
     # the last row before a rim turns with the rim: a ridge, not a fold, and thinner than a texel (a comb of dashes behind the damsel's gill cover, 22 Dec):
     # it takes the shade of the skin beside it
     free_ = np.zeros(len(V)); free_[m] = 1; rim = m[np.asarray(A[m] @ (held & on_skin).astype(float)).ravel() > 0]; free_[rim] = 0
@@ -300,6 +322,8 @@ def audit(C, R, face):
     """what the near level is held to (checks NL1), measured on the mesh itself: how far its skin lies off the form, skin faces that look the
     wrong way, open edges the cage does not have (a seam between fine and coarse), how far the closed lips stand apart."""
     V, faces, tags = R['V'], R['faces'], R['tags']; go = ~R['held']; off = np.abs(face.sd(V[go], R['side'][go]))
+    # (a point far off is one that has no skin of the form within OFF_FAR up or down its facing: the field's own number jumps where a great eye's mound is cut off at the crown, and read 0.9 % beside the skin, beryx)
+    s_ = R['side'][go]; out_, in_ = (np.sign(face.sd(V[go] + q * OFF_FAR * R['VN'][go], s_)) for q in (1, -1)); lost_ = (off > OFF_FAR) & (out_ == in_)
     sk = [f for f, t in zip(faces, tags) if t in SKIN_TAGS and not R['held'][f].any()]; c = np.array([V[f].mean(0) for f in sk]); n = np.array([np.cross(V[f[2]] - V[f[0]], V[f[-1]] - V[f[1]]) if len(f) > 3 else np.cross(V[f[1]] - V[f[0]], V[f[2]] - V[f[0]]) for f in sk])
     j = np.array([np.sign(R['side'][f].sum()) for f in sk])      # (a lip is judged against its own jaw's roll, not the one it touches)
     g = grad(lambda P: face.sd(P, np.tile(j, len(P) // len(j))), c); cs = (n * g).sum(1) / (np.linalg.norm(n, axis=1) * np.linalg.norm(g, axis=1) + 1e-15)
@@ -312,4 +336,4 @@ def audit(C, R, face):
     lip = np.array(sorted({v for f, t in zip(faces, tags) if t == 'cavity' for v in f} & {v for f, t in zip(faces, tags) if t in SKIN_TAGS for v in f}), int); gap = 0.0
     if len(lip): _, d, w = face.seam(V[lip], R['side'][lip]); d = d[(w > 0.5) & (R['side'][lip] != 0)]; gap = float(np.percentile(d, 95)) if len(d) else 0.0
     t = R.get('teeth'); out = int((_tooth_depth(face, t)[0] > TOOTH_IN / 2).sum()) if t is not None and len(t) else 0
-    return dict(teeth_out=out, off_p95_pctSL=round(100 * float(np.percentile(off, 95)), 4), turned=int((cs < 0).sum()), turned_share=round(float((cs < 0).mean()), 5), torn_edges=len(torn), lips_apart_pctSL=round(100 * gap, 4))
+    return dict(teeth_out=out, off_p95_pctSL=round(100 * float(np.percentile(off, 95)), 4), off_points=int(lost_.sum()), turned=int((cs < 0).sum()), turned_share=round(float((cs < 0).mean()), 5), torn_edges=len(torn), lips_apart_pctSL=round(100 * gap, 4))

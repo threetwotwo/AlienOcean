@@ -453,18 +453,21 @@ func set_toggle(n: String, on: bool) -> void:
 ## The upscaler behind half_res. AO_UPSCALER = fsr | fsr2 | metalfx | metalfx_temporal picks one; by default AMD FSR 1 with Godot
 ## TAA (Gary's pick, 28 Nov). FSR 1 alone is spatial, with no anti-aliasing: his fullscreen playtest showed stair-stepped grass.
 static func upscaler() -> int:
-	var rd := RenderingServer.get_rendering_device()
-	var mfx_t := rd != null and rd.has_feature(RenderingDevice.SUPPORTS_METALFX_TEMPORAL)
-	var mfx_s := rd != null and rd.has_feature(RenderingDevice.SUPPORTS_METALFX_SPATIAL)
-	match OS.get_environment("AO_UPSCALER"):
-		"fsr": return Viewport.SCALING_3D_MODE_FSR
-		"fsr2": return Viewport.SCALING_3D_MODE_FSR2
-		"metalfx": return Viewport.SCALING_3D_MODE_METALFX_SPATIAL if mfx_s else Viewport.SCALING_3D_MODE_FSR
-		"metalfx_temporal": return Viewport.SCALING_3D_MODE_METALFX_TEMPORAL if mfx_t else Viewport.SCALING_3D_MODE_FSR
 	# default FSR 1 + Godot TAA (needs_taa): Gary's pick, 28 Nov 11:25Z (Style choices "upscaler"), from side-by-side Mac clips.
 	# Mac fullscreen all on, key-frame / floor ms: FSR 1 + TAA 39.5 / 34.9, MetalFX temporal 43.8 / 40.2. MetalFX was calmer on
 	# smooth shading in motion (tools/ao_motion_check.gd: TAA at half res 4.4 RMS levels vs 0.48 FSR 2); Gary judged the look.
-	return Viewport.SCALING_3D_MODE_FSR
+	var m := upscaler_of(OS.get_environment("AO_UPSCALER"))
+	return m if m >= 0 else Viewport.SCALING_3D_MODE_FSR
+
+## One of those names as Godot's mode; -1 = no such name, or a MetalFX this machine has not got.
+static func upscaler_of(what: String) -> int:
+	var rd := RenderingServer.get_rendering_device()
+	match what:
+		"fsr": return Viewport.SCALING_3D_MODE_FSR
+		"fsr2": return Viewport.SCALING_3D_MODE_FSR2
+		"metalfx": return Viewport.SCALING_3D_MODE_METALFX_SPATIAL if rd != null and rd.has_feature(RenderingDevice.SUPPORTS_METALFX_SPATIAL) else -1
+		"metalfx_temporal": return Viewport.SCALING_3D_MODE_METALFX_TEMPORAL if rd != null and rd.has_feature(RenderingDevice.SUPPORTS_METALFX_TEMPORAL) else -1
+	return -1
 
 static func needs_taa(mode: int) -> bool:
 	## a spatial upscaler does no anti-aliasing of its own: TAA goes with it

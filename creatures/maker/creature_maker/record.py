@@ -502,7 +502,7 @@ def adapt(path, style=None):
         f = FI.get(k) if isinstance(FI.get(k), dict) else None
         # (only a measured lab: the fin cells blocks in the records are one generic stand-in copied to every board fish, Paint handover 2b)
         return np.asarray(lab_to_lin(f['lab']), float).tolist() if f and f.get('lab') else None
-    fins_rgb = {}; fins_see = {}; fins_margin = {}; fins_tip = {}
+    fins_rgb = {}; fins_see = {}; fins_margin = {}; fins_tip = {}; fins_web = {}
     for mk, rk in (('caudal', ('caudal',)), ('dorsal1', ('dorsal1', 'dorsal')), ('dorsal2', ('dorsal2', 'dorsal')), ('anal', ('anal',)),
                    ('pectoral', ('pectoral',)), ('pelvic', ('pelvic',))):
         c_ = next((v for v in (_fin_rgb(k) for k in rk) if v is not None), None)
@@ -513,6 +513,9 @@ def adapt(path, style=None):
         if c_ is not None:
             f_ = next((FI[k] for k in rk if isinstance(FI.get(k), dict) and FI[k].get('lab')), {})
             fins_see[mk] = bool(f_.get('translucent', False))
+        # how much of the fin's pigment stands in the thin skin between the rays, share of what a ray holds (read ray against web in a photo; the fin's own, or paint.fins.all's)
+        web = next((FI[k]['web'] for k in rk + ('all',) if isinstance(FI.get(k), dict) and FI[k].get('web') is not None), None)
+        if web is not None: fins_web[mk] = float(web)
         tip = next((FI[k]['tip_lab'] for k in rk if isinstance(FI.get(k), dict) and FI[k].get('tip_lab')), None)      # the colour the fin turns to toward its free edge
         if tip: fins_tip[mk] = np.asarray(lab_to_lin(tip), float).tolist()
         # rims along the free edge, from the edge inward: [{w: SL, lab, alpha}] (a clownfish fin: a clear rim, then a black band; fins.py)
@@ -542,7 +545,7 @@ def adapt(path, style=None):
     # a record that says the fish has no countershading (paint.ground.countershade false: one ground colour, grouper) is its back
     # colour all over, with no line read in
     if G0.get('countershade') is False: belly = list(back); G0 = dict(G0, line=-9.0, soft=0.01)
-    out['paint'] = dict(back=back, flank=flank, belly=belly, fin=fin, fins=fins_rgb, fins_see=fins_see, fins_rims=fins_margin, fins_tip=fins_tip, metal=metal, rough=0.32, silvery=silvery,
+    out['paint'] = dict(back=back, flank=flank, belly=belly, fin=fin, fins=fins_rgb, fins_see=fins_see, fins_web=fins_web, fins_rims=fins_margin, fins_tip=fins_tip, metal=metal, rough=0.32, silvery=silvery,
                         rough_mirror=REFLECT_ROUGH, mirror_gain=float(mirror_gain),
                         line=float(dget(G0, 'line', -0.3, 'paint.ground')), soft=float(dget(G0, 'soft', 0.35, 'paint.ground')),
                         fin_alpha=float(get(R, 'paint.fins.all.alpha', 0.85, need=False)))

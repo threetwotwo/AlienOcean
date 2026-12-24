@@ -30,3 +30,36 @@ def test_a_bands_dark_line_stays_whole_on_the_fins_root():
     n = len(fm[0]); row = lambda x: n - 1 - int((x - 0.15) / 0.2 * n); col = slice(int(0.05 * n), int(0.45 * n))
     W = NF.root_skin(fin, skin, fm, sm, bands=band)[1]; assert W[row(0.152), col].min() > 0.8 and W[row(0.168), col].max() < 0.05 and W[row(0.175), col].max() < 0.01
     assert NF.root_skin(fin, skin, fm, sm)[1][row(0.168), col].min() > 0.2      # planted: the skin carried on past the border
+
+
+def test_a_second_sheet_shows_no_ghost_of_the_first():
+    """a foot of flesh is painted over the place its fin's root was painted on first, from skin a little further on: half worn, it lets the bare fin through, not the first one's scales."""
+    fin, skin, fm, sm = scene(); foot = dict(fin, V=fin['V'] + [0.02, 0.01, 0]); first = NF.root_skin(fin, skin, fm, sm)[0]; alone, W = NF.root_skin(foot, skin, fm, sm); half = (W > 0.2) & (W < 0.8)
+    off = lambda m: np.abs(m[0][half][:, :3] - alone[0][half][:, :3]).max(); assert half.sum() > 200 and off(NF.root_skin(foot, skin, first, sm, under=fm)[0]) < 1e-6 and off(NF.root_skin(foot, skin, first, sm)[0]) > 20      # planted: laid over the first as it is
+
+
+def test_a_foot_takes_its_scales_from_one_place_and_its_tone_from_another():
+    """a flank that is pale in front and dark behind: a foot that reads its scales back from the pale part, with the tone of the dark one, wears chequers as dark as those there."""
+    fin, skin, fm, sm = scene(512); pale = np.linspace(110, -60, 512)[None, :, None]; coat = np.clip(sm[0] * 0.3 + 60 + pale, 0, 255); sm = [coat, sm[1], sm[2]]; foot = dict(fin, V=fin['V'] * [0, 1, 0] + [0.08, 0, 0], free=0 * fin['free'])
+    n = 512; at = (slice(int(0.3 * n), int(0.6 * n)), slice(int(0.05 * n), int(0.45 * n)), 0); was = NF.root_skin(foot, skin, fm, sm)[0][0][at]; now = NF.root_skin(dict(foot, tone=foot['V'] + [0.2, 0, 0]), skin, fm, sm)[0][0][at]; here, there = (float(coat[:, int(x / 0.4 * n), 0].mean()) for x in (0.08, 0.28))
+    assert abs(now.mean() - there) < 12 < 60 < was.mean() - now.mean() and abs(was.mean() - here) < 12 and now.std() > 0.7 * was.std() > 8, (now.mean(), was.mean(), here, there, now.std(), was.std())      # planted: without a place for its tone the pale skin comes back
+
+
+def test_flesh_thins_out_into_the_web():
+    """a foot of flesh is solid below, and at its upper edge as see-through as the web it ends on, even where it still wears a good deal of the skin: no line across the rays."""
+    fin, skin, fm, sm = scene(); r = np.linspace(0, 1, 13).repeat(9); foot = dict(fin, V=np.c_[0.15 + 0.1 * r, fin['V'][:, 1], 0 * r], UV=np.c_[fin['UV'][:, 0], 0.5 * r], free=0.17 * r, rise=r, flesh=0.45); n = 128; col = int(0.25 * n)
+    root = NF.root_skin(dict(fin, free=np.where(fin['UV'][:, 1] < 0.51, 0.34 * fin['UV'][:, 1], 0.17 + 0.5 * (fin['UV'][:, 1] - 0.5))), skin, fm, sm)[0]; a = NF.root_skin(foot, skin, root, sm, under=fm)[0][0][:, col, 3][::-1]
+    assert a[:int(0.2 * n)].min() > 250 and np.abs(np.diff(a[:int(0.9 * n)])).max() < 12 and abs(a[int(0.9 * n)] - 150) < 1      # (the web's own is 150)
+    old = np.maximum(a, 255.0 * (np.arange(n) < 0.5 * n)); assert np.abs(np.diff(old)).max() > 60      # planted: solid up to its edge
+
+
+def test_round_a_pair_of_fins_the_two_sides_wear_one_coat():
+    """the two fins of a pair read one map, painted from the left side's skin: at the right fin's root the right side must wear that same coat, and farther off its own."""
+    from creature_maker import maps
+    rng = np.random.default_rng(3); xy = np.stack(np.meshgrid(np.arange(0.2, 0.6, 0.004), np.arange(-0.15, 0.15, 0.004), indexing='ij'), -1).reshape(-1, 2); z = 0.1 * np.sqrt(np.clip(1 - (xy[:, 1] / 0.2) ** 2, 0, 1))
+    P = np.concatenate([np.c_[xy, z], np.c_[xy + 0.0007, -z]]); coat = rng.random((len(P), 3)); u, t = np.meshgrid(np.linspace(0, 1, 9), np.linspace(0, 1, 9)); V = np.stack([0.35 + 0.15 * t, 0.03 - 0.06 * u, 0.1 + 0.02 * t], -1).reshape(-1, 3)
+    fins = dict(pectoral_L=dict(V=V, UV=np.stack([u, t], -1).reshape(-1, 2)), pectoral_R=dict(V=V * [1, 1, -1], UV=np.stack([u, t], -1).reshape(-1, 2)), dorsal1=dict(V=V * [1, 1, 0], UV=np.stack([u, t], -1).reshape(-1, 2)))
+    n = len(xy); on = np.hypot(xy[:, 0] - 0.35, xy[:, 1]) < 0.03; off = xy[:, 0] < 0.27; new = maps.both_alike(P, fins)(coat); step = lambda A, m: float(np.abs(A[:n][m] - A[n:][m]).mean())
+    assert np.array_equal(new[:n], coat[:n]) and np.array_equal(new[n:][off], coat[n:][off])      # the left side is left as it is, and so is the right one away from the fin
+    assert step(new, on) < 0.12 and step(coat, on) > 0.3      # planted: each side its own
+    assert np.allclose(maps.both_alike(P, fins)(coat[:, 0]), new[:, 0]) and maps.both_alike(P, dict(dorsal1=fins['dorsal1'])) is None

@@ -299,7 +299,7 @@ func _world_phase(tp: int) -> void:
 			world_root.hours = clock.hours
 			world_root.apply(eye_y)
 			_applied_hours = clock.hours; _applied_under = under; _applied_deep = deep_step; _applied_roof = world_root.roof_light      # under a roof of rock (sky_share.gd) the light changes as she swims
-		if cam != null: world_root.view_adapt(-cam.global_transform.basis.z.y, get_physics_process_delta_time())   # the eye adapts to what it faces
+		if cam != null: world_root.view_adapt(-cam.global_transform.basis.z.y, get_physics_process_delta_time(), world_root.water.level - eye_y)   # the eye adapts to what it faces
 	SeaSurface.level = world_root.water.level
 	RenderingServer.global_shader_parameter_set("water_y", world_root.water.level)   # the drawn sea = the gameplay level, every tick
 	if mounts.is_mounted("streaming"):
@@ -523,13 +523,18 @@ func _load_pieces() -> Array:   # -> its floor tiles
 ## The sand's fixed noise fields baked once over the floor tiles (adapters/godot/sand_bake.gd): until it lands (a couple of frames)
 ## the ground shader computes them itself, and the picture is the same either way.
 var sand_bake: SandBake = null
+var sand_split: GroundSplit = null
+var _bake_to := []                # the materials it was handed to
 func _bake_sand(rect: Rect2) -> void:
 	var b := SandBake.new()
 	await b.bake(self, rect)
 	sand_bake = b
-	if _ground is ShaderMaterial: b.apply(_ground)
+	_bake_to = SandBake.grounds(lagoon, _ground.shader) if _ground is ShaderMaterial else []
+	if _ground is ShaderMaterial and not _ground in _bake_to: _bake_to.append(_ground)      # (whoever copies it later starts with the bake)
+	for m in _bake_to: b.apply(m)
 	if terrain and terrain.mats.live is ShaderMaterial and terrain.mats.live != _ground and terrain.mats.live.shader == _ground.shader: b.apply(terrain.mats.live)
-	print("SAND BAKE %dx%d texels over %.0fx%.0f m, %.1f MB, %.0f ms%s" % [b.px.x, b.px.y, b.box.z, b.box.w, b.bytes() / 1048576.0, b.ms, " (from the disk cache)" if b.cached else ""])
+	if _ground is ShaderMaterial: sand_split = GroundSplit.new(); add_child(sand_split); sand_split.take(lagoon, _ground.shader, b.box)
+	print("SAND BAKE on %d materials, %dx%d texels over %.0fx%.0f m, %.1f MB, %.0f ms%s" % [_bake_to.size(), b.px.x, b.px.y, b.box.z, b.box.w, b.bytes() / 1048576.0, b.ms, " (from the disk cache)" if b.cached else ""])
 
 func set_sand_bake(on: bool) -> void:
-	if sand_bake and _ground is ShaderMaterial: _ground.set_shader_parameter("sand_on", 1.0 if on else 0.0)
+	if sand_bake: for m: ShaderMaterial in _bake_to: m.set_shader_parameter("sand_on", 1.0 if on else 0.0)

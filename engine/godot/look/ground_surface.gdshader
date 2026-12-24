@@ -67,6 +67,7 @@ uniform float glit = 45.0;
 uniform float glint_k = 2.5;
 uniform float glint_hot = 40.0;   // a hot grain (1 in 8, marked by roughness 0.14: a facet lined up squarely) mirrors this much more (sand audit 29 Nov, Gary 'max value increase'); 1 = off
 uniform float slope_k = 1.0;             // the same gain, for one ground: a floor built with ripples brings its own (LayeredFloor, floor.json sand_slope)
+uniform float own_ripples = 0.0;         // 1 = this ground is built with ripples as height, so the drawn ones stay off: they ran along the camera's view, across the built ones (floor.json own_ripples)
 global uniform float water_sand_slope;   // sand round 3a (Fable method, plans/sand/r2d/FABLE_METHOD.md): sun slope gain on the MESH normal (1 = physical, off), AO_SAND_SLOPE
 global uniform float water_sand_wet_fill;   // 1 = the fill light's sand paint is wet too (22 Dec), 0 = dry as before (AO_SAND_WET_FILL)
 global uniform vec3 water_sun_air;   // toward the sun in air (WorldRoot); refracted here for the facets under water
@@ -121,13 +122,17 @@ void fragment() {
 	vec3 N = normalize(vec3(wnorm.x, -wnorm.z, wnorm.y));
 	vec3 rel = wpos - CAMERA_POSITION_WORLD; float l = length(rel); vec3 v = rel / max(l, 1e-3);
 	float fp = l * max(length(dFdx(v)), length(dFdy(v)));
+	bool far_look = water_mirror_fp > 0.0 && (CAMERA_VISIBLE_LAYERS & (1u << 19u)) != 0u; if (far_look) fp = max(fp, water_mirror_fp);   // the water's mirror: a small picture that the waves break up
 	WsG Wg = wsNewG();
 	WsGround G; G.kind = 0.; G.share = share_vertex > 0.5 ? COLOR.a : share; G.flow = vec2(0.); G.trough = 0.; G.crest = 0.; G.vc = COLOR.rgb; G.hard = substrate.x; G.frame = substrate.y;
 	G.rub = rub_on * (substrate_on > 0.5 ? smoothstep(0.35, 0.60, substrate.x) * (1.0 - smoothstep(0.70, 0.95, G.share)) : 0.0);   // coarse hard ground: the record's bare hard reef under a thin loose film (TerrainPaint: share rises with loose cover), never the lagoon floor (no substrate)
+#ifdef WS_SAND_ONLY
+	G.share = 1.0; G.rub = 0.0;   // a piece of plain sand (adapters/godot/ground_split.gd): said here, so that nothing of the rock is in the program
+#endif
 	if (flow_on > 0.5) { vec4 sf = texture(sandFlow, WS_MAPUV(P.xy)); G.flow = sf.rg * 2.0 - 1.0; G.trough = sf.b; G.crest = sf.a; }
-	G.open0 = vec3(1e5); G.open1 = vec3(1e5); G.floorZ = 0.; G.rockT = 0.30; G.noRipple = water_ripple_off; G.haze = 0.;   // noRipple: test lever AO_RIPPLE_OFF=1 (A22 table-shadow bands: ripple relief under fill light?)
+	G.open0 = vec3(1e5); G.open1 = vec3(1e5); G.floorZ = 0.; G.rockT = 0.30; G.noRipple = max(water_ripple_off, own_ripples); G.haze = 0.;   // noRipple: test lever AO_RIPPLE_OFF=1 (A22 table-shadow bands: ripple relief under fill light?)
 	G.glit = glit; G.cam = vec3(CAMERA_POSITION_WORLD.x, -CAMERA_POSITION_WORLD.z, CAMERA_POSITION_WORLD.y); vec2 sh = water_sun_air.xz / 1.333; vec3 sw = normalize(vec3(sh.x, sqrt(max(1.0 - dot(sh, sh), 0.0)), sh.y));   // Snell: the sun's direction under water
-	G.sun = vec3(sw.x, -sw.z, sw.y); if (water_sun_air.y <= 0.0) G.glit = 0.;
+	G.sun = vec3(sw.x, -sw.z, sw.y); if (water_sun_air.y <= 0.0 || far_look) G.glit = 0.;
 	G.cSand = cSand; G.cSandD = cSandD; G.cRock = cRock; G.cCrev = cCrev; G.cTurf = cTurf; G.cCrust = cCrust;
 	G.cRubA = cRubA; G.cRubB = cRubB; G.cRubMid = cRubMid; G.mRock = mRock; G.mTurf = mTurf; G.mCrust = mCrust; G.mGrain = mGrain;
 	WsSurf S = GroundBlend(Wg, P, N, fp, G, rBC, rN, rORM, tBC, tN, tORM, cBC, cN, cORM, gBC, gN, gM, dBC, dN, dM, fA, fB, fC, fD);
@@ -147,7 +152,8 @@ void fragment() {
 	AO = S.ao;
 	jewel_spec = vec3(0.0);
 	vec2 xc = P.xy * 100.0, xdx = dFdx(xc), xdy = dFdy(xc);   // derivatives outside the branch (undefined inside non-uniform flow)
-	if (jewel_k > 0.0 && l < 1.5 && S.rough > 0.8 && water_sun_air.y > 0.0) {   // bare sand only (debris 0.55, glitter 0.28), sun up
+#ifndef WS_FAR
+	if (jewel_k > 0.0 && l < 1.5 && !far_look && S.rough > 0.8 && water_sun_air.y > 0.0) {   // bare sand only (debris 0.55, glitter 0.28), sun up
 		float caus = caustic_net(wpos, water_y - wpos.y, water_sun_w, max(fp, 1e-4), TIME);
 		float tj = water_caus_k.y >= 0.0 ? water_caus_k.y : TIME;   // held with the net for shots (AO_CAUS_T)
 		vec3 Vi = -vec3(v.x, -v.z, v.y);
@@ -155,6 +161,7 @@ void fragment() {
 		jewel_spec = sand_jewel_spec(J) * jewel_k;
 		AO = mix(AO, 1.0, max(J.gm, J.jm));
 	}
+#endif
 	vec3 ng = normalize(vec3(S.n.x, S.n.z, -S.n.y));
 	NORMAL = normalize((VIEW_MATRIX * vec4(ng, 0.0)).xyz);
 	v_rn = NORMAL;
@@ -198,7 +205,7 @@ void fragment() {
 void light() {
 	float z = max(water_y - wpos.y, 0.0);
 	// the sun's beam at this depth, with the light net (look/sun_under.gdshaderinc, one copy with the creatures)
-	vec3 sun_k = (LIGHT_IS_DIRECTIONAL ? sun_under(wpos, sun_under_pixel_m(wpos, INV_VIEW_MATRIX, PROJECTION_MATRIX, VIEWPORT_SIZE), TIME, caustic_strength * caus_face(dot(v_rn, LIGHT)) * caus_far(length(wpos - INV_VIEW_MATRIX[3].xyz)) * caus_pool(wpos)) : w_lamp_k(wpos));   // LIGHT_UNDER with the relief normal
+	vec3 sun_k = (LIGHT_IS_DIRECTIONAL ? sun_under(SUN_SCREEN(wpos), wpos, sun_under_pixel_m(wpos, INV_VIEW_MATRIX, PROJECTION_MATRIX, VIEWPORT_SIZE), TIME, caustic_strength * caus_face(dot(v_rn, LIGHT)) * caus_far(length(wpos - INV_VIEW_MATRIX[3].xyz)) * caus_pool(wpos)) : w_lamp_k(wpos));   // LIGHT_UNDER with the relief normal
 	vec3 fr = vec3(1.0);
 	if (water_fill_ao > 0.5) fr = v_fr;   // ALBEDO carries the fill ratio: take it back out
 	// ROUND 3a slope gain (sand thread 18 Dec; Journey's sand, Edwards GDC 2013): under water the refracted sun stays near vertical, so real

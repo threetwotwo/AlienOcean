@@ -51,6 +51,12 @@ uniform sampler2D ao_tex : hint_default_white, filter_linear_mipmap;
 // Style candidates (AO_STYLE nemo/abzu, fish/creature_school_mesh.gd): the fin membrane's see-through share (1 - its atlas alpha)
 // adds to the light through it (look/creature_light.gdshaderinc cl_backlight). 0 = today's.
 uniform float membrane = 0.0;
+// A fin is thin skin between solid rays (exports that say how thin: alien_ocean.backlight.web, 24 Dec). fin_solid: the light that comes through what is as thick as a ray
+// (1 = as much as through the skin: a white root on the belly burnt out against the sun). fin_fill: the water's soft light on the far side comes through the thin skin too, not
+// only the sun, so a fin seen against the light glows (up close only). fin_hue: the water seen through the skin takes the pigment's colour, as through stained glass. 1, 0, 0 = before.
+uniform float fin_solid = 1.0;
+uniform float fin_fill = 0.0;
+uniform float fin_hue = 0.0;
 // nemo: thin-film iridescence (guanine platelets): the coat's colour turns through blue-green-violet with the view angle, this
 // share on the back (cl_up) and irid_flank of it on the flank; nemo eyes: a wet cornea's catch light. 0 = today's.
 uniform float irid = 0.0;
@@ -76,6 +82,16 @@ uniform float platelet = 0.92;
 // fin_see (nemo fins; 0 = today's): a membrane's see-through share (fin_see x (1 - its atlas alpha), the export's thin film) shows the
 // water behind it along the view ray (creature_water_env, the set's own veil and floor) in place of that share of its lit colour.
 // A MultiMesh can't sort its fish for real blending (fin alpha is a cut-out, see alpha_mode), so the see-through draws the water.
+// fin_flesh: this fin's exports say where it is flesh (COLOR.r, maker export_glb colour0: 1 = as thick as the body, 0.9 and under = rays and web). A fin stands on a foot of
+// muscle with the body's own skin over it (maker cage/fin_foot.py), and that takes the light the way the skin beside it does: no sun comes through it, it wears the wet film and
+// its scales turn the water's light. Lit as web it was a pale pad with a drawn edge (23 Dec). 0 = an export that does not say: web all over, as before.
+uniform float fin_flesh = 0.0;
+// flesh_body, flesh_spec: how this fish's body takes the light where its fins take it another way (cl_veil_bounce, cs_back_dark, far_only, cl_env_tir | cl_spec_own): the skin on
+// a foot takes it as the body does. A trevally's fins are pigment and its side is silver: on the foot the sand's bounce came up warm, as on the fins, and turned it mauve
+// beside a blue flank painted the very same (24 Dec).
+uniform vec4 flesh_body = vec4(0.0);
+uniform float flesh_spec = 0.5;
+const float FLESH_ROUGH = 0.3;      // (the near skin's own cl_spec_rough_min)
 uniform float fin_see = 0.0;
 // fin_see_alpha_min (round A2; 0 = today's): the see-through reads the membrane's alpha no lower than this. The fin atlas alpha is
 // both the membrane's thinness (~0.63-0.75) and the outline's coverage (falling to 0, cut at BLEND_CUT); in the small style atlas
@@ -244,6 +260,7 @@ uniform float env_lag2[16];
 uniform vec3 env_u = vec3(1.0, 2.0, 3.0);   // the speeds (BL/s) of the three tables
 uniform int env_n = 0;
 // lit by the water physics like the seabed: the sun's beam at the fish's depth with the light net, the fill's depth change, GGX specular
+#define CL_FLESH
 #include "res://look/creature_light.gdshaderinc"
 #include "res://look/port_view.gdshaderinc"   // aquarium/port windows: the per-vertex apparent position (sandbox thread 18 Dec)
 
@@ -302,7 +319,7 @@ uniform float eye_catch_light = 1.0;    // x a white sheet's brightness in the w
 const float EYE_CATCH_REACH = 0.58;     // DEFAULT: that light never leaves the dome (eye radii): a flat lamp would slide off a flank eye seen from in front and leave it dead (art direction)
 const float EYE_INDEX = 0.75;           // DEFAULT: 1 / the dome's index as seen (in water a real cornea hardly bends light: this is the look of an eye in air)
 const float EYE_CHAMBER = 0.10;         // DEFAULT: the iris lies this far under the rim's plane in its middle (eye radii)
-varying flat vec4 cl_gaze;               // (on the skin and the fins: this fish's own coat, individual.gd coat; the light organ's surface has no gaze: x carries how far its light is on)
+varying flat vec4 cl_gaze;               // (on the skin and the fins: this fish's own coat, individual.gd coat; on the eye z w: how far its lids are shut and how they tilt; the light organ's surface has no gaze: x carries how far its light is on)
 // A light organ (maker light_organ.py, surface 'glow'): it shines by itself, each fish blinking its own (head_motion.gd, third set of rows).
 // Far off the lamp is far under a pixel: it is drawn at least organ_px wide with its light thinned by as much, so a school in the dark stays
 // a cloud of steady points and does not twinkle by the pixel grid.
@@ -326,6 +343,54 @@ uniform float cheek_swell = 0.0;        // how far it stands out at a hard bite 
 void cheek_pose(inout vec3 v, inout vec3 n, float pull) {
 	vec2 d = v.xy - cheek_at.xy; vec2 q = d / cheek_at.zw; float h = cheek_swell * pull * exp(-1.3 * dot(q, q)) * smoothstep(0.1, 0.6, abs(n.z));
 	vec3 g = vec3(-2.6 * h * d / (cheek_at.zw * cheek_at.zw), 0.0); v += n * h; n = normalize(n - (g - n * dot(g, n)));
+}
+
+// Soft lids and brows (24 Dec 2026, Gary's pick "small and soft": real fish have none, Finding Nemo's do): the skin round the eye slides over its clear dome. Told in the eye's own frame
+// (x toward the snout, y up, z out along its axis, eye radii): every column of skin between the rim and LID_REACH stretches down, the corners stand still, and what lies over the eye is lifted
+// clear of it. How far: the lamp row's fourth number (head_motion.gd put_light): shut 0 .. 1, below 0 = brow up; tilt -1 = the outer end hangs (sad) .. 1 = the inner end is down (angry).
+uniform vec4 lid_eye = vec4(0.0);       // the eye on the z side: its middle (the mesh's frame) and its rim's radius; radius 0 = no lids
+uniform vec3 lid_axis = vec3(0.0, 0.0, 1.0);
+uniform float lid_rise = 0.0;           // how far the dome stands over the rim (eye radii)
+const float LID_REACH = 1.35;           // DEFAULT (eye radii): skin further out stays where it is
+const float LID_CORNER = 1.1;           // DEFAULT (eye radii): the corners of the lids lie this far out, on the skin: on the rim itself the skin tore into small horns there
+const float LID_THICK = 0.045;          // DEFAULT (eye radii)
+const float LID_BROW = 0.10;            // DEFAULT (eye radii): the fold above a lowered or lifted lid
+
+float lid_dome(float e) { return lid_rise * clamp(1.0 - e * e, 0.0, 1.0); }
+
+const float LID_SHADE = 0.55;           // DEFAULT: the shade a lid throws on the eye under it, at its edge ...
+const float LID_SHADE_TO = 0.5;         // DEFAULT (eye radii): ... and gone this far below it
+
+// How far the upper lid has come at x: 0 = on the rim, 1 = on the eye's middle, 1.75 = shut.
+float lid_down(float x, float shut, float tilt) {
+	float l = clamp(shut, 0.0, 1.0), v = l + tilt * 0.32 * (x * (1.25 - 0.5 * x * x) + 0.15) * (1.0 - l); v = 0.5 * (v + sqrt(v * v + 0.004 * tilt * tilt));      // (never above the open rim, and with no corner where it gets there)
+	return clamp(v, 0.0, 1.0) * 1.75;
+}
+
+vec3 lid_at(vec3 p, float shut, float tilt, out float over) {      // over: how much this skin lies on the eye now
+	over = 0.0; float e = length(p.xy); if (e >= LID_REACH) return p;
+	bool up = p.y >= 0.0; float y = abs(p.y), a = clamp(p.x, -1.0, 1.0), flat_ = 1.0 - a * a, l = clamp(shut, 0.0, 1.0), lift = clamp(-shut, 0.0, 1.0);
+	float c = clamp(p.x / LID_CORNER, -1.0, 1.0), yr = sqrt(1.0 - c * c), yo = sqrt(max(LID_REACH * LID_REACH - p.x * p.x, 1e-6));
+	float q = up ? lid_down(a, shut, tilt) : 0.32 * l;      // (the lower lid comes a little way to meet it)
+	float u = clamp((y - yr) / max(yo - yr, 0.05), 0.0, 1.0), k = clamp(q * 6.0, 0.0, 1.0), be = (e - 1.17) / 0.13;
+	float b = up ? exp(-be * be) * (1.0 - 0.8 * a * a) * smoothstep(LID_REACH, 1.28, e) : 0.0;
+	y += 0.35 * lift * b - q * min(yr, y) * (1.0 - u) * (1.0 - u) * (1.0 + 0.6 * u);
+	vec2 to = vec2(p.x, up ? y : -y); float en = length(to), d = lid_dome(en);
+	float skin = max(smoothstep(-0.22, -0.06, p.z), smoothstep(0.95, 1.02, e));      // (the rest is tucked under the rim: it goes along underneath)
+	float g = d + LID_THICK * k * yr - p.z; g = 0.5 * (g + sqrt(g * g + 0.0012)) * smoothstep(1.22, 0.98, en) * k;
+	over = k * smoothstep(1.08, 0.92, en) * smoothstep(0.0, 0.3, flat_);
+	return vec3(to, p.z + mix(d - lid_dome(e), g, skin) + LID_BROW * (1.2 * clamp(q, 0.0, 0.5) + 1.5 * lift) * b);
+}
+
+void lid_pose(inout vec3 v, inout vec3 n, inout vec3 t, float shut, float tilt) {
+	vec3 m = vec3(1.0, 1.0, v.z < 0.0 ? -1.0 : 1.0), c = lid_eye.xyz * m, ax = lid_axis * m; vec3 d = (v - c) / lid_eye.w;
+	if (dot(d, d) > LID_REACH * LID_REACH + 0.9) return;
+	vec3 up = normalize(vec3(0.0, 1.0, 0.0) - ax * ax.y), fw = cross(up, ax); fw *= fw.x < 0.0 ? -1.0 : 1.0;
+	vec3 p = vec3(dot(d, fw), dot(d, up), dot(d, ax)); if (p.z < -0.9 || p.z > 1.0) return;
+	mat3 f = mat3(fw, up, ax); vec3 s = normalize(t - n * dot(n, t)), w = cross(n, s);
+	float over, o1; vec3 le = lid_at(p, shut, tilt, over), q = f * le, qs = f * lid_at(p + 0.02 * (s * f), shut, tilt, o1) - q, qw = f * lid_at(p + 0.02 * (w * f), shut, tilt, o1) - q;      // (its slopes, from two steps beside it)
+	v = c + lid_eye.w * q; t = normalize(qs); vec3 nn = cross(qs, qw); if (dot(nn, nn) > 1e-12) n = normalize(nn);
+	n = normalize(mix(n, f * normalize(vec3(2.0 * lid_rise * le.xy, 1.0)), over)); t = normalize(t - n * dot(n, t));      // (on the eye it is as round as the eye)
 }
 
 void turn2(inout vec3 v, inout vec3 n, inout vec3 t, vec2 p, float a) {
@@ -385,6 +450,14 @@ void fan_pose(inout vec3 V, inout vec3 N, inout vec3 T, vec4 w, vec4 d, float la
 	N = normalize(N); T = normalize(T);
 }
 
+// The back fins, the belly's and the tail rise and fold (23 Dec, Gary: "Fins need their bases too"; maker cage/fin_fold.py): CUSTOM3 = each point's own ray's hinge (x, y), its turn
+// when the fin lies down (rad), and its drive: 0 spiny back fin .. 1 soft back fin, 2 belly, 3 tail. How far, head_motion.gd says (a fifth set of rows: 0 as it stands, 1 folded, below 0 raised).
+uniform float fold_on = 0.0;
+
+void fold_pose(inout vec3 V, inout vec3 N, inout vec3 T, vec4 w, vec4 d) {
+	turn2(V, N, T, w.xy, w.z * (w.w < 1.5 ? mix(d.x, d.y, clamp(w.w, 0.0, 1.0)) : w.w < 2.5 ? d.z : d.w));
+}
+
 // Every fish its own (core/m36_individual, creature_school_mesh.gd who_table): one number a fish, two rows of four. Its build is laid on last, over whatever the head
 // and the fins are doing; its coat in fragment(), all of it worked out from the species' one map.
 uniform float who_on = 0.0;
@@ -394,6 +467,7 @@ uniform vec3 who_ground = vec3(0.0);     // the coat's ground and its main mark 
 uniform vec3 who_mark = vec3(0.0);
 uniform vec2 who_uv = vec2(0.0);         // the map's run over a body length, along the fish and up (0 = laid out another way: the coat is not bent)
 uniform vec2 who_bend = vec2(0.022, 0.009);      // DEFAULT: the coat's marks lie up to about this far from the species' own place (body lengths: along, up)
+uniform float who_laid = 0.0;            // 1 = this map runs its own way from place to place (a fin's: along and across its rays): its run is read off the surface, pixel by pixel
 uniform float who_half = 0.0;            // half the main mark's own width (body lengths; own_range mark_half_BL; 0 = its edges stay where they are)
 uniform float who_thin = 0.24;           // DEFAULT: how much a mark thins and widens along its run (x that half width, about; over ~0.5 a thin line breaks)
 uniform float who_blush = 1.0;
@@ -425,8 +499,12 @@ void vertex() {
 		float k = max(1.0, organ_px / px); VERTEX = c + (VERTEX - c) * k; cl_gaze.x /= k;
 	}
 	if (head_on > 0.5) {
-		if (eye_gaze > 0.0) { vec4 gz = texelFetch(head_tex, ivec2(INSTANCE_ID, head_row + 5), 0); cl_gaze.xy = eye_gaze * (VERTEX.z > 0.0 ? gz.xy : gz.zw); }
+		if (eye_gaze > 0.0) { vec4 gz = texelFetch(head_tex, ivec2(INSTANCE_ID, head_row + 5), 0); cl_gaze.xy = eye_gaze * (VERTEX.z > 0.0 ? gz.xy : gz.zw); float ld = texelFetch(head_tex, ivec2(INSTANCE_ID, head_row + 10), 0).w; cl_gaze.zw = ld > 0.0 ? vec2(floor(ld) / 1000.0 - 1.0, (fract(ld) - 0.5) / 0.49) : vec2(-1.0, 0.0); }
 		if (cheek_at.z > 0.0) { float pull = texelFetch(head_tex, ivec2(INSTANCE_ID, head_row + 10), 0).z; if (abs(pull) > 0.01) { vec3 kv = VERTEX, kn = normalize(NORMAL); cheek_pose(kv, kn, pull); VERTEX = kv; NORMAL = kn; } }
+		if (lid_eye.w > 0.0) {
+			float ld = texelFetch(head_tex, ivec2(INSTANCE_ID, head_row + 10), 0).w;
+			if (ld > 0.0) { vec3 lv = VERTEX, ln = normalize(NORMAL), lt = TANGENT; lid_pose(lv, ln, lt, floor(ld) / 1000.0 - 1.0, (fract(ld) - 0.5) / 0.49); VERTEX = lv; NORMAL = ln; TANGENT = lt; }
+		}
 		vec4 hd = texelFetch(head_tex, ivec2(INSTANCE_ID, head_row), 0);
 		if (hd.x + hd.y + hd.z + hd.w > 0.0) { vec3 hv = VERTEX, hn = NORMAL, ht = TANGENT; head_pose(hv, hn, ht, CUSTOM0, CUSTOM1, hd); VERTEX = hv; NORMAL = hn; TANGENT = ht; }
 		vec4 build = vec4(0.0);
@@ -438,6 +516,7 @@ void vertex() {
 			vec4 fd = texelFetch(head_tex, ivec2(INSTANCE_ID, head_row + 15), 0);
 			if (fd.x + fd.y + fd.z > 0.0 || build.z != 0.0) { vec3 fv = VERTEX, fn = NORMAL, ft = TANGENT; fan_pose(fv, fn, ft, CUSTOM2, fd, build.z); VERTEX = fv; NORMAL = fn; TANGENT = ft; }
 		}
+		if (fold_on > 0.5) { vec3 fv = VERTEX, fn = NORMAL, ft = TANGENT; fold_pose(fv, fn, ft, CUSTOM3, texelFetch(head_tex, ivec2(INSTANCE_ID, head_row + 20), 0)); VERTEX = fv; NORMAL = fn; TANGENT = ft; }
 		if (who_on > 0.5) { vec3 wv = VERTEX; who_build(wv, rest, build); VERTEX = wv; }
 	}
 	cs_back = smoothstep(back_lo, back_hi, normalize(NORMAL).y) * countershade;
@@ -487,27 +566,40 @@ void fragment() {
 	vec4 col = albedo;
 	// a turned eyeball: the pupil slides on its disc, the iris narrows on the side it looks to, the rim stays in its socket
 	bool own = who_on > 0.5 && who_coat > 0.5; vec3 rest = vec3(cl_pn.w, cl_wn.w, cl_side.w);
+	float skin = fin_flesh > 0.0 ? smoothstep(0.90, 1.0, COLOR.r) : 1.0, web = fin_flesh > 0.0 ? 1.0 - skin : 1.0, foot = fin_flesh > 0.0 ? skin : 0.0;
+	cl_spec_here = mix(cl_spec_own, flesh_spec, foot);
 	vec2 uv = UV; if (own && who_uv.x != 0.0 && cl_small < 1.0) uv += (1.0 - cl_small) * who_uv * who_bend * who_wave(vec3(rest.xy * 3.1, sign(rest.z) * 2.0) + cl_gaze.w).xy * smoothstep(0.30, 0.44, 0.5 - rest.x) * smoothstep(0.93, 0.84, 0.5 - rest.x);
+	// a fin's map has no one run along the fish and up it: which way it runs under this pixel, the surface says (its steps from pixel to pixel, on the fish at rest and on the map)
+	vec3 lx = vec3(0.0), ly = vec3(0.0); vec2 ux = vec2(0.0), uy = vec2(0.0); mat2 lay = mat2(0.0);
+	// (where it is flesh: a ray is a rod, one line of the map all round it, and a surface that turns away from under its own map tore the rays; over the foot the marks ease back to their own place)
+	if (own && who_laid > 0.5) {
+		lx = dFdx(rest); ly = dFdy(rest); ux = dFdx(UV); uy = dFdy(UV); float xx = dot(lx, lx), xy = dot(lx, ly), yy = dot(ly, ly), det = xx * yy - xy * xy;
+		if (det > 1e-4 * xx * yy) lay = mat2(vec2(yy, -xy), vec2(-xy, xx)) / det;      // (seen edge on it says nothing: the marks stay)
+		vec2 b = who_bend * who_wave(vec3(rest.xy * 3.1, sign(rest.z) * 2.0) + cl_gaze.w).xy * smoothstep(0.30, 0.44, 0.5 - rest.x) * smoothstep(0.93, 0.84, 0.5 - rest.x);
+		vec2 at = lay * vec2(dot(lx.xy, b), dot(ly.xy, b)); uv += (1.0 - cl_small) * skin * (at.x * ux + at.y * uy);
+	}
 	// ... and its marks wider here, thinner there. The map read about a mark wide says how far a pixel is from the mark's edge and which way the mark lies; the map is
 	// drawn out or in along that way, so the edge moves with all that belongs to it: its dark outline, its scales, its gloss. (Before, the pixels in the strip between the old
 	// edge and the new one were recoloured: a dark outline there turned teal beside a clownfish's white band, blue beside a snapper's stripe, 23 Dec)
 	vec3 own_way = who_mark - who_ground; float own_ww = own ? dot(own_way, own_way) : 0.0, own_kb = 0.0, own_sure = 1.0;
-	if (own_ww > 1e-5 && who_half > 0.0 && who_uv.x != 0.0 && cl_small < 1.0) {
+	if (own_ww > 1e-5 && who_half > 0.0 && (who_uv.x != 0.0 || lay[0].x > 0.0) && cl_small < 1.0) {
 		vec2 sz = vec2(textureSize(albedo_tex, 0)); float lod = log2(max(2.0 * who_half * abs(who_uv.x) * sz.x, 1.0)); vec2 h = 0.5 * exp2(lod) / sz;
+		if (lay[0].x > 0.0) { vec2 u = vec2(ux.x, uy.x), v = vec2(ux.y, uy.y); h = max(who_half * sqrt(vec2(dot(u, lay * u), dot(v, lay * v))), 0.5 / sz); lod = log2(max(2.0 * min(h.x * sz.x, h.y * sz.y), 1.0)); }
 		vec3 a = textureLod(albedo_tex, uv + h, lod).rgb, b = textureLod(albedo_tex, uv - h, lod).rgb, c = textureLod(albedo_tex, uv + h * vec2(1.0, -1.0), lod).rgb, e = textureLod(albedo_tex, uv + h * vec2(-1.0, 1.0), lod).rgb;
 		vec3 m = 0.25 * (a + b + c + e) - who_ground; own_kb = dot(m, own_way) / own_ww; vec3 offm = m - own_kb * own_way; own_sure = exp(-5.0 * dot(offm, offm) / own_ww - WHO_PALE * who_pale(offm) / own_ww);
 		vec2 to_mark = 0.5 * vec2(dot(a + c - b - e, own_way), dot(a + e - b - c, own_way)) / own_ww;      // how much more of a mark one step h further along the map
 		float w = clamp(cl_gaze.y * 0.4 + who_thin * who_wave(vec3(rest.x * 11.0, rest.y * 17.0, sign(rest.z) * 3.0) + cl_gaze.w * 2.3).x, -0.30, 0.22) * (1.0 - cl_small);
-		uv += to_mark * w * WHO_DRAW * who_half * abs(who_uv.x);      // (the slope itself, not its direction alone: it dies away at the mark's middle and outside, so nothing folds)
+		if (lay[0].x > 0.0) { vec2 g = to_mark / h, at = lay * vec2(dot(ux, g), dot(uy, g)); uv += (at.x * ux + at.y * uy) * w * skin * WHO_DRAW * who_half * who_half; }
+		else uv += to_mark * w * WHO_DRAW * who_half * abs(who_uv.x);      // (the slope itself, not its direction alone: it dies away at the mark's middle and outside, so nothing folds)
 	}
-	vec2 skin_uv = uv; if (eye_gaze > 0.0) uv -= cl_gaze.xy * vec2(1.0, -1.0) * (1.0 - smoothstep(0.34, 0.46, length(UV - 0.5)));
+	vec2 skin_uv = uv; if (eye_gaze > 0.0) uv -= cl_gaze.xy * vec2(1.0, -1.0) * (1.0 - smoothstep(0.21, 0.49, length(UV - 0.5)));
 	vec2 ep = vec2(0.0); vec3 en, et, eb; vec3 dome_n = vec3(0.0, 0.0, 1.0); bool dome = eye_dome.y > 0.0;
 	if (dome) {
 		en = normalize(NORMAL); et = normalize(TANGENT); eb = normalize(BINORMAL);
 		ep = vec2(UV.x - 0.5, 0.5 - UV.y) / eye_dome.z; float e2 = min(dot(ep, ep), 1.0);
 		dome_n = normalize(vec3(ep * eye_dome.y, 1.0)); vec3 ev = vec3(dot(VIEW, et), dot(VIEW, eb), dot(VIEW, en));
 		vec3 ed = refract(-ev, dome_n, EYE_INDEX); vec2 ip = ep + ed.xy / max(-ed.z, 0.45) * (eye_dome.x + EYE_CHAMBER) * (1.0 - e2);
-		ip -= cl_gaze.xy / eye_dome.z * (1.0 - smoothstep(0.70, 0.95, length(ip)));
+		ip -= cl_gaze.xy / eye_dome.z * (1.0 - smoothstep(0.42, 0.98, length(ip))      /* the iris narrows on the side it turns to, as a ball turning in its socket: x gaze it must never fold, so its slope stays under 1 */);
 		uv = vec2(0.5 + ip.x * eye_dome.z, 0.5 - ip.y * eye_dome.z);
 	}
 	if (use_albedo_tex > 0.5) col *= texture(albedo_tex, uv, mark_bias < 0.0 ? tex_bias + px_small_bias * cl_small : mark_bias * cl_small);
@@ -527,7 +619,7 @@ void fragment() {
 	BACKLIGHT = backlight_rgb;
 	// the membrane's thinness, not the outline's coverage (round A3: as fin_see_alpha_min for the see-through; the mipped cut edge,
 	// alpha 0.25-0.4, took the light through at up to 2.5 x: a pale dotted rim round every small fish's fins)
-	cl_bl = cl_backlight * (1.0 + membrane * (1.0 - max(col.a, fin_see_alpha_min)));
+	cl_bl = cl_backlight * web * (fin_solid + membrane * (1.0 - max(col.a, fin_see_alpha_min)));
 	ALBEDO = mix(mix(col.rgb, flank_colour * dot(col.rgb, vec3(0.333)) / 0.743, flank_silver), back_colour, cs_back);
 	ALBEDO *= cl_tone;   // round A7: each fish its own value (tone_spread)
 	float eye_mirror = 0.0; vec2 eye_at = vec2(0.0);
@@ -541,17 +633,21 @@ void fragment() {
 		// the same light, gathered by the dome, lies on the iris's far side; the lid's and the socket's shade lies round the foot, deeper above
 		float far = dot(ep, -normalize(eye_at + vec2(0.0, 1e-4)));
 		ALBEDO *= (1.0 + 0.5 * smoothstep(0.1, 0.8, far)) * (1.0 - 0.5 * smoothstep(0.74, 1.06, length(ep + vec2(0.0, 0.07)))) * (1.0 - eye_mirror);
+		if (cl_gaze.z > -1.0) {      // the lid's shade falls on the eye (it is what draws the lid's edge where skin and iris are one colour)
+			float under = sqrt(max(1.0 - ep.x * ep.x, 0.0)) * (1.0 - lid_down(clamp(ep.x, -1.0, 1.0), cl_gaze.z, cl_gaze.w)) - ep.y;
+			ALBEDO *= 1.0 - LID_SHADE * smoothstep(-0.35, 0.15, cl_gaze.z) * exp(-3.0 * max(under, 0.0) / LID_SHADE_TO); }
 		NORMAL = normalize(en + 0.5 * eye_dome.y * (ep.x * et + ep.y * eb));
 	}
 	vec3 film_n = NORMAL;
 	if (relief_fill > 0.0 && use_normal_tex > 0.5 && !dome) {
 		vec3 nt = texture(normal_tex, skin_uv).rgb * 2.0 - 1.0; nt.z = sqrt(max(1.0 - dot(nt.xy, nt.xy), 0.0));
-		NORMAL = normalize(mix(NORMAL, normalize(TANGENT * nt.x + BINORMAL * nt.y + NORMAL * nt.z), relief_fill * normal_scale)); film_n = normalize(mix(film_n, NORMAL, MUCUS_FACE));
+		NORMAL = normalize(mix(NORMAL, normalize(TANGENT * nt.x + BINORMAL * nt.y + NORMAL * nt.z), relief_fill * skin * normal_scale)); film_n = normalize(mix(film_n, NORMAL, MUCUS_FACE));
 	}
 	float m = metallic; float r = roughness;
 	if (use_mr_tex > 0.5) { m *= texture(metallic_tex, uv, tex_bias + px_small_bias * cl_small).b; r *= texture(roughness_tex, uv, tex_bias + px_small_bias * cl_small).g; }
 	METALLIC = m;
-	if (mucus > 0.0 && !dome) ALBEDO = pow(ALBEDO, vec3(1.0 + 0.16 * mucus));      // wet skin is deeper in colour than dry (light bounces back into it from the film's face)
+	if (mucus > 0.0 && !dome) ALBEDO = pow(ALBEDO, vec3(1.0 + 0.16 * mucus * skin));      // wet skin is deeper in colour than dry (light bounces back into it from the film's face)
+	if (fin_flesh > 0.0) r = max(r, FLESH_ROUGH * skin);
 	ROUGHNESS = r;
 	float aa_a2 = 0.0;   // px_aa: the normal's spread in this pixel as GGX alpha^2 (0 = off)
 	if (px_aa > 0.0) {
@@ -572,9 +668,10 @@ void fragment() {
 		ALBEDO *= 1.0 - sv * (1.0 - silver_diffuse);
 	}
 	ALBEDO *= 1.0 - cs_back_dark * mix(1.0 - far_only, 1.0, cl_small) * cl_up;   // round A5: the dark blue-grey back
+	if (foot > 0.0) ALBEDO *= 1.0 - foot * flesh_body.y * mix(1.0 - flesh_body.z, 1.0, cl_small) * cl_up;
 	SPECULAR = specular_amt;
-	if (use_ao_tex > 0.5) AO = texture(ao_tex, UV).r;
-	if (use_normal_tex > 0.5 && !dome && relief_fill <= 0.0) { NORMAL_MAP = texture(normal_tex, skin_uv).rgb; NORMAL_MAP_DEPTH = normal_scale; }
+	if (use_ao_tex > 0.5) AO = mix(1.0, texture(ao_tex, UV).r, skin);
+	if (use_normal_tex > 0.5 && !dome && (relief_fill <= 0.0 || fin_flesh > 0.0)) { NORMAL_MAP = texture(normal_tex, skin_uv).rgb; NORMAL_MAP_DEPTH = normal_scale * (relief_fill > 0.0 ? web : 1.0); }
 	if (irid > 0.0) {
 		float nv = clamp(dot(NORMAL, VIEW), 0.0, 1.0);
 		// facing: blue silver, half-turned: violet-rose, grazing: teal (the film's hue at the coat's own luminance)
@@ -603,7 +700,7 @@ void fragment() {
 		vec3 f = mir * silver_gain;
 		f += (1.0 - f) * pow(1.0 - nv, 5.0) * (1.0 - cl_small);
 		vec3 rr = reflect(-vw, pn);
-		vec3 env;
+		vec3 env; float tir = mix(cl_env_tir, flesh_body.w, foot);
 		if (mirror_lobe + mirror_lobe_small * cl_small > 0.0) {      // (either share: with the near one at 0 the far one was never read, and a school lost its pale flanks, 22 Dec)
 			// round A12b: the rough mirror's vertical fan (see mirror_lobe)
 			float w = min(mirror_lobe + mirror_lobe_px * length(fwidth(normalize(cl_pn.xyz))) + mirror_lobe_small * cl_small, 1.2);
@@ -611,10 +708,10 @@ void fragment() {
 			env = vec3(0.0);
 			for (int i = -2; i <= 2; i++) {
 				float e = clamp(el + float(i) * 0.5 * w, -1.55, 1.55);
-				env += (3.0 - abs(float(i))) * creature_water_env(cl_wpos, vec3(hz.x * cos(e), sin(e), hz.y * cos(e)));
+				env += (3.0 - abs(float(i))) * creature_water_env_by(cl_wpos, vec3(hz.x * cos(e), sin(e), hz.y * cos(e)), tir);
 			}
 			env /= 9.0;
-		} else env = creature_water_env(cl_wpos, rr);
+		} else env = creature_water_env_by(cl_wpos, rr, tir);
 		float zw = max(water_y - cl_wpos.y, 0.0);
 		if (cs_flash > 0.0 && cl_wpos.y < water_y) {
 			// round A5: the fish's own side mirroring the sun's beam toward the eye (cs_flash)
@@ -634,7 +731,7 @@ void fragment() {
 		// px_small_see: a small fish's membrane shows more of the water behind (a thin film under a pixel is mostly what is behind it)
 		float see = clamp(fin_see * (1.0 + px_small_see * cl_small) * (1.0 - max(col.a, fin_see_alpha_min)), 0.0, 0.9) * (1.0 - fin_over * cl_over * (1.0 - cl_small));
 		ALBEDO *= 1.0 - see;
-		EMISSION += see * creature_water_env(cl_wpos, -normalize((INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz));
+		EMISSION += see * mix(vec3(1.0), sqrt(col.rgb / max(max(col.r, max(col.g, col.b)), 1e-3)), fin_hue) * creature_water_env(cl_wpos, -normalize((INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz));
 	}
 	cl_n = NORMAL;
 	if (cl_flat > 0.0) NORMAL = normalize(mix(NORMAL, normalize((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz), cl_flat));
@@ -689,11 +786,15 @@ void fragment() {
 		// the fill from this model alone (look/creature_light cl_own_fill): nits, the sand's bounce veiled (cl_veil_bounce)
 		vec3 wn = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
 		float z = max(water_y - cl_wpos.y, 0.0);
-		vec3 fl = cl_wpos.y < water_y ? creature_fill_veiled(z, 0.5 + 0.5 * wn.y) * cl_amb : water_amb_ref;
+		vec3 fl = cl_wpos.y < water_y ? creature_fill_veiled_by(z, 0.5 + 0.5 * wn.y, mix(cl_veil_bounce, flesh_body.x, foot)) * cl_amb : water_amb_ref;
 		// inside an enclosed water (an aquarium tank, above the world's water) the fill is that tank's light along the normal, not
 		// the lagoon's reference: Godot's ambient (the tank's probe) sees ALBEDO 0 here, so fish in a dark tank read black (19 Dec)
 		vec3 bxf = w_box_radiance(cl_wpos, wn);
 		if (bxf.x >= 0.0) fl = bxf * cl_amb;
+		if (fin_fill > 0.0 && web > 0.0 && cl_small < 1.0) {      // the light on a fin's far side, by how thin it is here
+			float thin = cl_backlight * web * fin_fill * (1.0 - max(col.a, fin_see_alpha_min)) * (1.0 - cl_small); vec3 bxb = w_box_radiance(cl_wpos, -wn);
+			fl += thin * cl_amb * (bxb.x >= 0.0 ? bxb : cl_wpos.y < water_y ? creature_fill_veiled(z, 0.5 - 0.5 * wn.y) : water_amb_ref);
+		}
 		EMISSION += cl_dalb * fl * AO;
 		ALBEDO = vec3(0.0);
 		// the dielectric's own reflection of the water where the mirror isn't, in place of Godot's GI reflection (SPECULAR 0). Skin
@@ -703,7 +804,7 @@ void fragment() {
 		float nv = clamp(dot(wn, vw), 0.0, 1.0);
 		// px_aa: the grazing rise capped by the pixel's roughness (rough Schlick: f0 + (max(1 - a, f0) - f0) (1 - n.v)^5)
 		float fg = mix(px_aa > 0.0 ? max(1.0 - sqrt(aa_a2 + 1e-6) * 2.0, 0.02) : 1.0, 0.02, cl_small);
-		float fd = (0.02 + (fg - 0.02) * pow(1.0 - nv, 5.0)) * 0.35 * cl_spec_own * 2.0;
+		float fd = (0.02 + (fg - 0.02) * pow(1.0 - nv, 5.0)) * 0.35 * cl_spec_here * 2.0;
 		EMISSION += (1.0 - sv) * fd * creature_water_env(cl_wpos, reflect(-vw, dot(wn, vw) < 0.0 ? -wn : wn)) * AO;
 		SPECULAR = 0.0;
 	}
@@ -717,8 +818,8 @@ void fragment() {
 		EMISSION += lit * eye_catch_light * (eye_mirror + 0.04 * exp(-d * d));                // the light, and its bloom in the wet film
 		EMISSION += (0.012 + 0.3 * pow(1.0 - clamp(dot(dn, vw), 0.0, 1.0), 5.0)) * creature_water_env(cl_wpos, reflect(-vw, dn)) * (1.0 - eye_mirror);     // the water all round, at the dome's edge
 	}
-	if (mucus > 0.0 && !dome) {
-		float mu = mucus * (fin_see > 0.0 ? 0.3 : 1.0);      // (a fin's rays are thinner than a pixel a metre away: a full film's glints ran along them as beads)
+	if (mucus * skin > 0.0 && !dome) {
+		float mu = mucus * skin;      // (not on a fin's rays, thinner than a pixel a metre away: the film's glints ran along them as beads)
 		vec3 vw = normalize((INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz); vec3 fn = normalize((INV_VIEW_MATRIX * vec4(film_n, 0.0)).xyz); if (dot(fn, vw) < 0.0) fn = -fn;
 		float nv = clamp(dot(fn, vw), 0.0, 1.0); float z = max(water_y - cl_wpos.y, 0.0);
 		vec3 lit = cl_wpos.y < water_y ? water_es0 * w_Td(z) * water_roof / PI + creature_fill_veiled(z, 1.0) : water_amb_ref; vec3 bxl = w_box_radiance(cl_wpos, vec3(0.0, 1.0, 0.0));

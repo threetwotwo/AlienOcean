@@ -1,6 +1,6 @@
 #version 450
 // Sea mirror's blurred copies (water and light thread, 23 Dec 2026; adapters/godot/sea_mirror_effect.gd): each half the size of the one before, for a surface whose finest
-// ripples spread what they mirror (look/sea_under water_ripple). Level 0 of the picture keeps the light and the water path. From level 1 on alpha is how much of the texel
+// ripples spread what they mirror (look/sea_under water_ripple). The picture itself keeps the light and the water path. In its copies alpha is how much of the texel
 // saw anything, and the light is weighed by it, so open water does not darken what stands beside it; the path goes the same way into a picture of its own: r, weighed by g,
 // for the water before what is seen, and b, weighed by the light a itself, so that a bright fish keeps its own short path beside sand far behind it.
 layout(local_size_x = 8, local_size_y = 8) in;
@@ -8,7 +8,7 @@ layout(set = 0, binding = 0) uniform sampler2D src;
 layout(rgba16f, set = 0, binding = 1) uniform restrict writeonly image2D dst;
 layout(set = 0, binding = 2) uniform sampler2D src_way;
 layout(rgba16f, set = 0, binding = 3) uniform restrict writeonly image2D dst_way;
-layout(push_constant) uniform P { vec4 k; } p;   // k.x = 1: the source is level 0
+layout(push_constant) uniform P { vec4 k; } p;   // k.x = 1: the source is the picture itself
 void main() {
 	ivec2 i = ivec2(gl_GlobalInvocationID.xy), n = imageSize(dst); if (any(greaterThanEqual(i, n))) return;
 	ivec2 m = textureSize(src, 0) - 1; vec4 s = vec4(0.0), w = vec4(0.0);

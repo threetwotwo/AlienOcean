@@ -2,12 +2,14 @@
 ##   FP1 stills, every camera of the dress manifest: nothing the exact window draws is missing, and the fine pass gives fewer triangles than the wide pass alone.
 ##   FP2 a swim through the reef at 1.2 and 3 m/s, 60 frames a second, the cells' own _process: nothing missing on any frame. Planted fault inside: the same
 ##       rows held against an eye 30 cm further on must be caught.
+##   FP3 the same swim while the engine's helper threads are busy with other low jobs, as when Godot builds shaders (film of 24 Dec: a table coral a metre wide
+##       stood missing for two seconds, then popped in): the pick has priority, nothing missing.
 ## Headless, no pictures, at the real clock (no --fixed-fps: the worker's delay is part of what is tested). Run:
 ##   godot --headless --path . --script res://tests/test_reef_fine_pick.gd        (AO_REEF_FINE=0 = the wide pass only)
 extends SceneTree
 
-const CELLS := "res://assets/world/reef/cells_lagoon_v8"
-const LIB := "res://assets/world/reef/lib_garden3"
+const CELLS := TestLevel.DEFAULT_REEF_DIR      # the game's own reef, whichever it is
+const MAT := TestLevel.DEFAULT_REEF_LIB + "/reef.tres"
 var fails := 0
 var tris := {}
 var cells: Array[ReefCell] = []
@@ -22,7 +24,7 @@ static func to_world(v: Array) -> Vector3:   # as tests/test_lagoon_reef.gd: key
 	return Vector3(24.0 + c * u - s * w, float(v[2]), 20.0 + s * u + c * w)
 
 func _init() -> void:
-	ReefCell.MATS = [LIB.path_join("reef.tres")]
+	ReefCell.MATS = [MAT]
 	_run.call_deferred()
 
 func _tris(m: Mesh) -> int:
@@ -57,8 +59,17 @@ func _missing(eye: Vector3, view: Array, snap := []) -> int:
 				if cand[i] >= wd.x and cand[i] < wd.y: lost += 1
 	return lost
 
+## Waits until every cell has made its pick. A cell that never gets there ends the test, not the night's run.
+func _settled() -> bool:
+	var till := Time.get_ticks_msec() + 60000
+	while Time.get_ticks_msec() < till:
+		if cells.all(func(c: ReefCell) -> bool: return c.idle()): return true
+		await process_frame
+	check("the cells come to rest", false, "still picking after a minute"); quit(1); return false
+
 func _run() -> void:
 	if not DirAccess.dir_exists_absolute(CELLS): print("SKIP no reef cells (tools/fetch_assets.py)"); quit(0); return
+	if not ResourceLoader.exists(MAT): print("FAIL  the cells are here but their library is not: %s" % MAT); quit(1); return      # (a library the game had left behind hung the whole nightly, 24 Dec)
 	for f in DirAccess.get_files_at(CELLS):
 		if not f.ends_with(".scn"): continue
 		var c := (load(CELLS.path_join(f)) as PackedScene).instantiate() as ReefCell
@@ -86,7 +97,7 @@ func _run() -> void:
 	for speed in [1.2, 3.0]:
 		cam.look_at_from_position(a, a + dir, Vector3.UP)
 		await process_frame; await process_frame
-		while not cells.all(func(c: ReefCell) -> bool: return c.idle()): await process_frame
+		if not await _settled(): return
 		var gone := 0; var ahead := 0; var frames := 180; var jobs0 := 0; var log := []; var eyes := []
 		for c in cells: jobs0 += c.picks; eyes.append([c._last_eye])
 		for q in frames:      # at the game's own pace, so that the worker's delay counts; judged afterwards
@@ -106,5 +117,21 @@ func _run() -> void:
 		for c in cells: jobs += c.picks
 		check("FP2 swim at %.1f m/s: no coral missing on any of %d frames" % [speed, frames], gone == 0, "missing %d; %d picks" % [gone, jobs])
 		check("FP2 planted fault: an eye 30 cm further on is caught", ahead > 0, "%d" % ahead)
+	cam.look_at_from_position(a, a + dir, Vector3.UP)
+	await process_frame; await process_frame
+	if not await _settled(): return
+	var busy := []; for i in 60: busy.append(WorkerThreadPool.add_task(func(): OS.delay_msec(250)))      # low priority, as Godot's own shader jobs
+	var most := 0; var p0 := 0; var p1 := 0; var seen := []
+	for c in cells: p0 += c.picks; seen.append([c._last_eye])
+	for q in 60:
+		cam.rotate_y(deg_to_rad(1.0)); await process_frame; OS.delay_msec(12)
+		var snap := []
+		for ci in cells.size():
+			if seen[ci][-1] != cells[ci]._last_eye: seen[ci].append(cells[ci]._last_eye)
+			snap.append([cells[ci]._picked.duplicate(), (seen[ci] as Array).slice(-3)])
+		most = maxi(most, _missing(cam.global_position, ReefCell.view_of(cam, 0.0), snap))
+	for c in cells: p1 += c.picks
+	check("FP3 helper threads busy, she turns 60 degrees: no coral missing", most == 0 and p1 > p0, "at most %d missing; %d picks" % [most, p1 - p0])
+	for t in busy: WorkerThreadPool.wait_for_task_completion(t)
 	print("REEF FINE PICK %s (%d failed)" % ["PASS" if fails == 0 else "FAIL", fails])
 	quit(1 if fails > 0 else 0)

@@ -274,6 +274,7 @@ def fin_points(fins, out, FR=ATLAS):
     return np.concatenate(Vs), np.asarray(Fs, int), np.concatenate(P_), (np.concatenate(R_), np.concatenate(C_))
 
 
+OWN_COAT = ('body_base_own.png', 'body_orm_own.png')      # the body's coat without the tail's join, for the close level (export_glb)
 JOIN_TAIL = 1.6      # DEFAULT, ESTIMATE: the tail fin's colour runs forward into the stalk's skin over this many stalk depths at the edge (photos: the
                      # scaled skin thins out over the ray bases and takes the fin's colour, no line)
 JOIN_PAIR = 0.3      # DEFAULT, ESTIMATE: a flank fin's colour runs into the skin round its root over this share of the root's length
@@ -304,6 +305,27 @@ def foot_read(lin, nrm, r, c, t, rr, gaps):
         L = np.mean([lin[np.clip(at + k, 0, len(lin) - 1), c].mean(-1) for k in range(3)], 0); return float(np.std(L / np.maximum(gaussian_filter1d(L, len(c) / gaps, mode='nearest'), 1e-4)))
     def ridges(at): return float(np.mean([np.abs(nrm[np.clip(at + k, 0, len(nrm) - 1), c, 0]).mean() for k in range(3)]))
     return dict(lines=round(lines(lo), 4), lines_mid=round(lines(mid), 4), **({} if nrm is None else dict(ridges=round(ridges(lo), 4), ridges_mid=round(ridges(mid), 4))))
+
+
+PAIR_ALIKE = (0.03, 0.06)      # DEFAULT (SL): within the first of a side fin's root the fish's two sides wear one coat, from the second on each its own
+
+
+def both_alike(P, fins, reach=PAIR_ALIKE):
+    """the two fins of a pair read one map, painted from the left side's skin; the right side's own freckles, veins and shades met it at the right fin's root as another skin (23 Dec: a line there on every
+    fish, 9 to 23 levels of colour, and no light in the game could take it away). Round the roots of a pair the right flank wears the left one's coat, texel for texel, and goes back to its own farther off.
+    P: the map's texels on the fish; fins: the cards. -> a function that lays it on any array over the texels (None: no pair)."""
+    from scipy.spatial import cKDTree
+    q = []
+    for k, f in fins.items():
+        if k[-2:] == '_L': v, t = np.asarray(f['V'], float), np.asarray(f['UV'], float)[:, 1]; q.append(v[(t - t.min()) <= 0.35 * np.ptp(t)])
+    if not q: return None
+    q = np.concatenate(q); s = 1.0 if np.median(q[:, 2]) >= 0 else -1.0; far = lambda A: cKDTree(q).query(A, distance_upper_bound=1.6 * reach[1])[0]; mir = P * [1.0, 1.0, -1.0]
+    right = np.nonzero(P[:, 2] * s < 0)[0]; d = far(mir[right]); right, d = right[d < reach[1]], d[d < reach[1]]; left = np.nonzero(P[:, 2] * s >= 0)[0]; left = left[np.isfinite(far(P[left]))]
+    if not len(right) or len(left) < 6: return None
+    e, i = cKDTree(P[left]).query(mir[right], k=6); g = np.exp(-((e - e[:, :1]) / (0.5 * np.median(e[:, 3] - e[:, 0]) + 1e-12)) ** 2); g /= g.sum(1, keepdims=True); w = np.clip((reach[1] - d) / (reach[1] - reach[0]), 0, 1); w = w * w * (3 - 2 * w)
+    def lay(A):
+        A = np.array(A, float); one = A.ndim == 1; B = A[:, None] if one else A; B[right] = B[right] * (1 - w[:, None]) + (B[left[i]] * g[..., None]).sum(1) * w[:, None]; return B[:, 0] if one else B
+    return lay
 
 
 def join_coat(col, metal, rough, P, fins, out, form, fin_rough, marks=None, ground=None, skin_out=0.0):
@@ -566,6 +588,7 @@ def bake_body(B, uvr, res, out, fins=None):
             if SK and getattr(form, 'FIN_SHADE', None) is not None:      # a mark on a fin lies in the same rays and web as the fin's own colour
                 on_ = np.max([np.maximum(g['core'][nb:], 0 if g['ring'] is None else g['ring'][nb:]) for g in G], axis=0).clip(0, 1); sh_ = form.FIN_SHADE[yy, xx]
                 fc = np.maximum(fc, 1e-4) ** (1 + on_ * sh_[:, 0])[:, None] * (1 - on_ * (1 - sh_[:, 1]))[:, None]
+                if 'see_dense' in LK['fin']: a_ = fb[yy, xx, 3]; fb[yy, xx, 3] = np.where(a_ > 0.5, a_ + (1 - a_) * on_, a_)      # a mark's pigment fills the web it lies in: no light through a black edge (0.5: the outline's own soft edge is left)
             lin[yy, xx] = fc; fb[..., :3] = np.where(lin <= 0.0031308, 12.92 * lin, 1.055 * np.clip(lin, 0, 1) ** (1 / 2.4) - 0.055)
             Image.fromarray((np.clip(fb[::-1], 0, 1) * 255 + 0.5).astype(np.uint8), 'RGBA').save(os.path.join(out, 'fin_base.png'))
     col = col * (0.86 + 0.14 * hh[:, None]) / (0.86 + 0.14 * HBAR)   # scale-pocket pigment only, mean-neutral (naked skin = a scale's mean)
@@ -592,6 +615,11 @@ def bake_body(B, uvr, res, out, fins=None):
             q_ = fb[r_, c_i, :3]; q_ = np.where(q_ <= 0.04045, q_ / 12.92, ((q_ + 0.055) / 1.055) ** 2.4); q_ = skin.living(q_, Q_, np.clip(Q_[:, 1] / (1.6 * float(np.max(form.sec(np.linspace(0.1, XEND, 60))[1]))), -1, 1), dict(LK['skin'], drift=0.0))
             Tq, bq = skin.thin(Q_, np.zeros(len(Q_)), feet, eye_, -1.0, -9.0); q_ = skin.layers(q_, Q_, np.zeros(len(Q_)), LK['skin'], Tq, bq, None if getattr(form, 'FIN_SHADE', None) is None else 0.8 * form.FIN_SHADE[r_, c_i, 2])
             fb[r_, c_i, :3] = np.where(q_ <= 0.0031308, 12.92 * q_, 1.055 * np.clip(q_, 0, 1) ** (1 / 2.4) - 0.055); Image.fromarray((np.clip(fb[::-1], 0, 1) * 255 + 0.5).astype(np.uint8), 'RGBA').save(at_)
+    lay = both_alike(P, fins) if fins else None
+    if lay:
+        col, metal, rough = lay(col), lay(metal), lay(rough); at_ = os.path.join(out, 'near_skin.npy')
+        if LK and LK.get('near_skin'): NS = np.load(at_); NS[M] = lay(NS[M]); np.save(at_, NS.astype(np.float32))
+    own = (col, metal, rough)      # (the coat before the tail's colour runs forward into the stalk: up close the tail stands in a foot of the stalk's own skin, cage/fin_foot.py, and that tint stood on it as a blue corner, 24 Dec)
     if fins: col, metal, rough, JW, COAT_STATS['join'] = join_coat(col, metal, rough, P, fins, out, form, LK['fin']['rough'] if LK else 0.5, marks=mark_cover, ground=None if mark_cover is None else col_g0 * ((0.86 + 0.14 * hh) / (0.86 + 0.14 * HBAR))[:, None], skin_out=LK['fin'].get('skin_out', 0.0) if LK else 0.0)
     if LK: ys_, xs_ = np.nonzero(M); COAT_STATS['own'] = skin.own_range(col, P, np.c_[xs_ + 0.5, res - ys_ - 0.5] / res, G if PA.get('grown') else None, len(P), XEND)
     # skin coat stats (round 6 gates, checks.coat_skin_checks): back colour (CC4), the colour/material profile across the gill opening (CC5),
@@ -606,5 +634,6 @@ def bake_body(B, uvr, res, out, fins=None):
     np.save(os.path.join(out, 'body_mask.npy'), M)
     BASE = dilate(BASE, M); ORM = dilate(ORM, M)
     save_png(BASE, os.path.join(out, 'body_base.png')); save_png(ORM, os.path.join(out, 'body_orm_pre.png'), False)
+    if LK and fins: save_png(dilate(img(own[0], 0), M), os.path.join(out, OWN_COAT[0])); save_png(dilate(np.stack([img(np.ones(len(P)), 1), img(own[2], 0.5), img(own[1], 0)], -1), M), os.path.join(out, OWN_COAT[1]), False)
     return [dict(region='scales (height, UV)', source='row rule: record scales.lateral_line, body-area size pass'),
             dict(region='lateral line (height, UV)', source='record scales.ll_frac')]

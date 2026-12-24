@@ -13,6 +13,7 @@ render_mode blend_mix, cull_disabled, diffuse_lambert, specular_schlick_ggx, wor
 #include "res://look/water_physics.gdshaderinc"
 #include "res://look/port_view.gdshaderinc"
 #include "res://look/caustics.gdshaderinc"
+#include "res://look/sun_screen.gdshaderinc"
 #include "res://look/water_sway.gdshaderinc"
 #include "res://look/reef_light.gdshaderinc"
 
@@ -85,7 +86,7 @@ void light() {
 	float z = max(water_y - wpos.y, 0.0);
 	vec3 corr = w_Td(z) / w_Td(water_zref);
 	float px = (PROJECTION_MATRIX[3][3] > 0.5 ? 1.0 : length(wpos - INV_VIEW_MATRIX[3].xyz)) * 2.0 / (abs(PROJECTION_MATRIX[1][1]) * VIEWPORT_SIZE.y);
-	float caus = caustic_sun(wpos, water_y - wpos.y, water_sun_w, px, TIME, caustic_strength);
+	float caus = caustic_sun_seen(SUN_SCREEN(wpos), wpos, water_y - wpos.y, water_sun_w, px, TIME, caustic_strength);
 	if (!LIGHT_IS_DIRECTIONAL) { corr = w_lamp_k(wpos); caus = 1.0; }
 	vec3 fr = vec3(1.0);
 	if (water_fill_ao > 0.5) fr = v_fr;

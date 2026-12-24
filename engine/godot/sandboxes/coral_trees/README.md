@@ -5,7 +5,12 @@ level's (`sandboxes/grey_trees`, the record's base); new are 85 trees in the gam
 Four giants with a story each: the Grandmother (hollow, two doors and a chimney, one limb that lay down and rose again), the Sisters (two that lean on each other, a gate between them), the
 Fallen One (a bridge with new limbs growing straight up), the One on Tiptoe (the current took its sand; a tent of roots). Who lives in them: plans/ecosystem/CORAL_TREES_LIFE.md in the project files.
 By night the growing tips glow blue-green, with a few single specks on trunks and branches (Gary, 23 Dec). `CoralForest.mood(name, 0 to 1)` says how much a giant glows.
+On the feet of the trees and in the sand between their roots stand about 4,800 small corals of the reef library, in families of one kind and colour: heads and bushes on ledges, only fans and plates on walls,
+none within 1.2 m of her way or in a giant's doors (`feet()` in the layout script; drawn by `CoralForest._plant`, meshes in `assets/world/coral_trees/life.res`).
+A young tree waits, unseen, in the lit sand by the stump: `CoralForest.sapling(metres)` lets it stand 0.15, 0.5 or 1.2 m tall after the night of the eggs.
 
 Play: the scene `coral_trees.tscn`. Composition only: `profile.json` is written by `tools/blockout/coral_trees_level.py`; the trees are grown by `tools/reef/kit/coral_tree.py` and `coral_giants.py` (`tools/reef/kit/grow_forest.sh` does it all) and baked by
 `tools/blockout/coral_trees_bake.gd`. Drawn by `adapters/godot/coral_forest.gd` and `look/coral_tree.gdshader`, light `world_dress/light/coral_trees.json`.
 Test: `tests/run_coral_trees.sh` (slow and rushed visitor, PASS.md).
+
+The young tree by the stump is there only for one who has seen the night of the eggs (`sandboxes/grey_bloom`); `blockout/blockout_young.gd` keeps it in `user://coral_family.json` and makes it taller at each visit. Delete that file to begin again.

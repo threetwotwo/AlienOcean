@@ -15,7 +15,7 @@ const SHADER := preload("res://fish/creature_school.gdshader")
 const BLEND_CUT := 0.25   # glTF BLEND fin webs: membrane ~0.5-0.75 kept solid, outline at 0 cut (export thread 11 Dec)
 
 const ORGAN_LIGHT := 9.0                # DEFAULT: a light organ's own light, in exposed units (0.18 = middle grey, 1 = white, bloom from 4.5). The world is lit in nits: a bare 4 was 1/50 of what shows
-const EYE_GAZE := 0.07                  # DEFAULT: how far a pupil slides (share of the iris disc; the style A iris is 0.12 wide round the pupil)
+const EYE_GAZE := 0.15                  # DEFAULT: how far a pupil slides (share of the iris disc; the style A iris is 0.12 wide round the pupil)
 
 static func dir_of(species: String) -> String:
 	return "res://assets/creatures/%s/" % species
@@ -108,6 +108,9 @@ const _PIGMENT := {"cs_back_dark": 0.15, "cs_flash": 0.0, "mirror_lobe": 0.0, "m
 ##     on a white-bellied yellow fish it was the garden judges' "grey-blue and lifeless" (23 Dec).
 ##     Its fins are pigment too: no share of a silver flank's light on the fins over it, less of the water behind through the web.
 const _PIGMENT_FINS := {"fin_flank": 0.0, "belly_fin": 0.0, "belly_lift": 0.0, "fin_see": 0.4, "px_small_see": 0.3, "cl_veil_bounce": 0.35}
+##   Fins that are thin skin between solid rays (24 Dec): only for exports whose map says how thin (alien_ocean.backlight.web). An older map is 91 % solid all over and keeps the look it had.
+const _THIN_FINS := {"fin_solid": 0.25, "membrane": 4.0, "fin_fill": 2.0}
+const _THIN_PIGMENT_FINS := {"fin_see": 0.3, "fin_hue": 1.0}
 const STYLE_LOOK := {
 	"abzu": {"body": _ABZU_BODY, "body_near": _ABZU_BODY, "body_far": _ABZU_BODY, "fins": _ABZU_BODY, "fins_far": _ABZU_BODY},
 	"nemo": {"body": _NEMO_BODY, "body_near": _NEMO_BODY, "body_far": _NEMO_BODY, "fins": _NEMO_FINS, "fins_far": _NEMO_FINS,
@@ -153,7 +156,7 @@ static func load_species(species: String, look := {}) -> Dictionary:
 				var key: String = String(mat.resource_name) if mat and mat.resource_name != "" else "surf"
 				if not groups.has(key):
 					groups[key] = {"v": PackedVector3Array(), "n": PackedVector3Array(), "t": PackedFloat32Array(),
-						"uv": PackedVector2Array(), "idx": PackedInt32Array(), "col": PackedColorArray(), "c0": PackedByteArray(), "c1": PackedByteArray(), "c2": PackedByteArray(), "src": mat}
+						"uv": PackedVector2Array(), "idx": PackedInt32Array(), "col": PackedColorArray(), "c0": PackedByteArray(), "c1": PackedByteArray(), "c2": PackedByteArray(), "c3": PackedByteArray(), "src": mat}
 				var g: Dictionary = groups[key]
 				var arr := m.surface_get_arrays(si)
 				var base: int = g.v.size()
@@ -162,7 +165,7 @@ static func load_species(species: String, look := {}) -> Dictionary:
 				var ts = arr[Mesh.ARRAY_TANGENT]
 				var uvs = arr[Mesh.ARRAY_TEX_UV]
 				var cs = arr[Mesh.ARRAY_COLOR]   # G = 1 - a back or belly fin's share of the body's sway (maker rig.median_sway)
-				_head_weights(nd, arr, g.c0, g.c1); if key.begins_with("fins"): _fan_weights(nd, arr, g.c2)
+				_head_weights(nd, arr, g.c0, g.c1); if key.begins_with("fins"): _fan_weights(nd, arr, g.c2); _fold_weights(nd, arr, g.c3, out.swim.get("fin_fold", {}), bl)
 				var xf: Transform3D = nd.transform
 				for k in vs.size():
 					var p: Vector3 = xf * vs[k]
@@ -182,7 +185,7 @@ static func load_species(species: String, look := {}) -> Dictionary:
 		sc.free()
 		if bl <= 0.0: return {}
 		out.bl_m = bl
-		var am := ArrayMesh.new(); var strokes = out.swim.get("rig", {}).get("fan_strokes")
+		var lid_eye := []; var am := ArrayMesh.new(); var strokes = out.swim.get("rig", {}).get("fan_strokes")
 		for key in groups:
 			var g: Dictionary = groups[key]
 			var v2 := PackedVector3Array(); v2.resize(g.v.size())
@@ -206,19 +209,38 @@ static func load_species(species: String, look := {}) -> Dictionary:
 				arr2[Mesh.ARRAY_CUSTOM0] = g.c0; arr2[Mesh.ARRAY_CUSTOM1] = g.c1
 				fmt = (Mesh.ARRAY_CUSTOM_RGBA8_UNORM << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT) | (Mesh.ARRAY_CUSTOM_RGBA8_UNORM << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT)
 				if g.c2.size() == g.c0.size() and strokes is Dictionary and not strokes.is_empty(): arr2[Mesh.ARRAY_CUSTOM2] = g.c2; fmt |= Mesh.ARRAY_CUSTOM_RGBA8_UNORM << Mesh.ARRAY_FORMAT_CUSTOM2_SHIFT
+				if key.begins_with("fins") and out.swim.has("fin_fold"): arr2[Mesh.ARRAY_CUSTOM3] = g.c3; fmt |= Mesh.ARRAY_CUSTOM_RGBA_HALF << Mesh.ARRAY_FORMAT_CUSTOM3_SHIFT
 			am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr2, [], {}, fmt)
 			# the near level's fins bring their own map, as fine as its skin (maker export_glb, fin_near_*). Under the shared name they were drawn with the school's
 			# 200-400 px atlas from the day that map was made (23 Dec): smeared rays, and the skin's scales on the fins' roots never seen in the game
 			var mk: String = key + "@near" if li == 3 and key.begins_with("fins") else key
 			if not mats.has(mk): mats[mk] = _material(g.src, out.swim, look, dir_of(species)); head_uniforms(mats[mk], out.swim, bl)
+			if key == "fins" and arr2[Mesh.ARRAY_COLOR] != null and _style_extras(g.src) == "nemo": flesh_uniforms(mats[mk], g.src, li == 3)
 			if key.begins_with("body") and out.swim.get("head_motion", {}).has("cheek"):
 				var ck: Dictionary = out.swim.head_motion.cheek; mats[mk].set_shader_parameter("cheek_at", Vector4(0.5 - ck.at_m[0] / bl, ck.at_m[1] / bl, ck.radii_m[0] / bl, ck.radii_m[1] / bl)); mats[mk].set_shader_parameter("cheek_swell", ck.swell_m / bl)
 			if out.swim.has("head_motion") and mats[mk].get_shader_parameter("who_on") == null: who_uniforms(mats[mk], g.src)
 			if strokes is Dictionary and key.begins_with("fins") and out.swim.has("head_motion"): fan_uniforms(mats[mk], strokes)
+			if key.begins_with("fins") and out.swim.has("head_motion") and out.swim.has("fin_fold"): mats[mk].set_shader_parameter("fold_on", 1.0)
 			if key == "eye" and out.swim.has("head_motion"): mats[mk].set_shader_parameter("eye_gaze", EYE_GAZE)
 			am.surface_set_material(am.get_surface_count() - 1, mats[mk])
+			if key == "eye" and li == 3: lid_eye = _lid_eye(g.src, v2, g.uv)
+		if lid_eye.size() == 3 and mats.has("body_near") and out.swim.has("head_motion"):
+			for q in 3: mats["body_near"].set_shader_parameter(["lid_eye", "lid_axis", "lid_rise"][q], lid_eye[q])
 		out.meshes.append(am)
+	for p in [["fins", "body"], ["fins@near", "body_near"]]:
+		if mats.has(p[0]) and mats.has(p[1]) and mats[p[0]].get_shader_parameter("fin_flesh") != null: flesh_like(mats[p[0]], mats[p[1]])
 	return out
+
+## Where the lids sit (creature_school.gdshader lid_pose): the z-side eye's middle and rim radius, its axis, how far the dome stands out; [] = an eye without a dome.
+static func _lid_eye(src: Material, v: PackedVector3Array, uv: PackedVector2Array) -> Array:
+	var d := _dome(src); if d.is_empty(): return []
+	var far := 0.0; var mid := Vector3.ZERO; var r := 0.0
+	for k in v.size(): if v[k].z > 0.0: far = maxf(far, uv[k].distance_to(Vector2(0.5, 0.5)))
+	var rim := PackedVector3Array()
+	for k in v.size(): if v[k].z > 0.0 and uv[k].distance_to(Vector2(0.5, 0.5)) > 0.985 * far: rim.append(v[k])
+	for p in rim: mid += p / rim.size()
+	for p in rim: r += p.distance_to(mid) / rim.size()
+	return [Vector4(mid.x, mid.y, mid.z, r), Vector3(-float(d.axis_gltf[0]), float(d.axis_gltf[1]), absf(float(d.axis_gltf[2]))).normalized(), float(d.rise)]
 
 ## The clear dome over the iris (maker cage/eye.py dome_mesh, extras eye.dome): {} for an export whose eye map carries its own painted highlight.
 static func _dome(src: Material) -> Dictionary:
@@ -268,6 +290,25 @@ static func _fan_weights(nd: MeshInstance3D, arr: Array, c2: PackedByteArray) ->
 			if q >= 0: w[q] += ws[per * k + j]
 		for q in 4: c2[a + 4 * k + q] = roundi(255.0 * w[q])
 
+## How the back fins, the belly's and the tail fold (maker cage/fin_fold.py, extras fin_fold): each point's own hinge (x, y, this mesh's frame), how far it turns about
+## it when its fin lies down (rad, counterclockwise seen from +z), and which drive it answers: 0 spiny back fin .. 1 soft back fin, 2 belly, 3 tail; four half floats.
+## Where a spiny and a soft back fin meet at one ray (seam_m), the last web of the spiny part goes over from the one drive to the other.
+static func _fold_weights(nd: MeshInstance3D, arr: Array, c3: PackedByteArray, folds: Dictionary, bl: float) -> void:
+	var n: int = arr[Mesh.ARRAY_VERTEX].size(); var a := c3.size(); c3.resize(a + 8 * n); var uv2 = arr[Mesh.ARRAY_TEX_UV2]; var cs = arr[Mesh.ARRAY_COLOR]
+	var nm := String(nd.name); var f: Dictionary = folds.get(nm.substr(nm.find("_") + 1), {}); var step := float(folds.get("far_step_m", 0.0))
+	if uv2 == null or cs == null or bl <= 0.0 or (f.is_empty() and step <= 0.0): return
+	var by := []; by.resize(4)      # (a far level is one mesh, its fins have no names: each hinge says itself whose it is, far_step_m x (channel + 1) further on)
+	for key in folds: if folds[key] is Dictionary: by[int(folds[key].channel)] = folds[key]
+	for k in n:
+		var h: Vector2 = uv2[k]; var g := f
+		if f.is_empty():
+			var at := int(h.x / step) - 1
+			if at < 0 or at > 3 or by[at] == null: continue
+			g = by[at]; h.x -= step * (at + 1)
+		var ch := float(g.channel); var seam: Array = g.get("seam_m", []); var turn: float = (1.0 - cs[k].a) * PI * float(g.way) * (-signf(h.y - float(g.get("middle_m", 0.0))) if ch > 2.5 else 1.0)
+		if seam.size() == 2: ch = smoothstep(0.0, 1.0, 1.0 - (float(seam[0]) - h.x) / float(seam[1]))
+		c3.encode_half(a + 8 * k, 0.5 - h.x / bl); c3.encode_half(a + 8 * k + 2, h.y / bl); c3.encode_half(a + 8 * k + 4, -turn); c3.encode_half(a + 8 * k + 6, ch)      # (the fish is turned about: its snout points to +x here)
+
 ## Which of `names` each bone the skin binds is (-1 = none of them).
 static func _slots(nd: MeshInstance3D, names: Dictionary) -> PackedInt32Array:
 	var sk := nd.get_node_or_null(nd.skeleton) as Skeleton3D; var slot := PackedInt32Array()
@@ -296,6 +337,22 @@ static func who_uniforms(sm: ShaderMaterial, src: Material) -> void:
 	if o.has("mark"): sm.set_shader_parameter("who_ground", Vector3(o.ground[0], o.ground[1], o.ground[2])); sm.set_shader_parameter("who_mark", Vector3(o.mark[0], o.mark[1], o.mark[2]))
 	if o.has("mark_half_BL"): sm.set_shader_parameter("who_half", float(o.mark_half_BL))
 	if o.has("uv_BL") and nm.begins_with("body"): sm.set_shader_parameter("who_uv", Vector2(-o.uv_BL[0], o.uv_BL[1]))      # (the school's fish swims toward +x)
+	if nm == "fins": sm.set_shader_parameter("who_laid", 1.0)      # its bars and stripes run on over its fins: they move and widen there with the skin's (clownfish: a bar broke off at the back fin's root)
+
+## The foot of flesh a fin stands on takes the light as the skin beside it does (shader fin_flesh): the near level's wet film, its scales' relief and its folds' shade too.
+static func flesh_uniforms(sm: ShaderMaterial, src: Material, near: bool) -> void:
+	sm.set_shader_parameter("fin_flesh", 1.0)
+	if not near: return
+	for k in ["relief_fill", "mucus"]: sm.set_shader_parameter(k, _NEAR[k])
+	if src is StandardMaterial3D and src.roughness_texture: sm.set_shader_parameter("ao_tex", mipped(src.roughness_texture)); sm.set_shader_parameter("use_ao_tex", _NEAR.use_ao_tex)
+
+## ... and what the body's own material says of the light (its coat may be another kind than the fins': a silver side, yellow fins). What belongs to the mirror only
+## shows where there is mirror, so the fins take it whole.
+static func flesh_like(fins: ShaderMaterial, body: ShaderMaterial) -> void:
+	var of := func(k: String, none: float) -> float: var v = body.get_shader_parameter(k); return none if v == null else float(v)
+	fins.set_shader_parameter("flesh_body", Vector4(of.call("cl_veil_bounce", 0.0), of.call("cs_back_dark", 0.0), of.call("far_only", 0.0), of.call("cl_env_tir", 0.0)))
+	fins.set_shader_parameter("flesh_spec", of.call("cl_spec_own", 0.5))
+	for k in ["cs_flash", "cs_flash_cos", "glint_cap", "mirror_lobe", "mirror_lobe_small"]: fins.set_shader_parameter(k, body.get_shader_parameter(k))
 
 ## The side fins' hinges for the shader (maker swim_clip.fan_strokes: the left fin's, body lengths; the right one is its mirror).
 static func fan_uniforms(sm: ShaderMaterial, st: Dictionary) -> void:
@@ -484,6 +541,9 @@ static func _material(src: Material, swim: Dictionary, look: Dictionary, dir := 
 	if sty == "nemo" and mname in ["fins", "fins_far"] and src is StandardMaterial3D and src.metallic_texture: for k in _FOOT: sm.set_shader_parameter(k, _NEMO_BODY[k])
 	if sty == "nemo" and _style_extras(src, "coat") == "pigment" and mname.begins_with("body"): for k in _PIGMENT: sm.set_shader_parameter(k, _PIGMENT[k])
 	if sty == "nemo" and _style_extras(src, "coat") == "pigment" and mname.begins_with("fins"): for k in _PIGMENT_FINS: sm.set_shader_parameter(k, _PIGMENT_FINS[k])
+	if sty == "nemo" and mname.begins_with("fins") and src.get_meta("extras").alien_ocean.get("backlight", {}).has("web"):
+		for k in _THIN_FINS: sm.set_shader_parameter(k, _THIN_FINS[k])
+		if _style_extras(src, "coat") == "pigment": for k in _THIN_PIGMENT_FINS: sm.set_shader_parameter(k, _THIN_PIGMENT_FINS[k])
 	if sty == "nemo" and mname == "body_near": for k in _NEAR: sm.set_shader_parameter(k, _NEAR[k])
 	var dm := _dome(src) if mname == "eye" else {}
 	if not dm.is_empty() and not swim.is_empty():      # (not on a fish drawn as its own skinned mesh: its eye keeps its facings, and the lamps' highlight)

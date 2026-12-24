@@ -69,7 +69,7 @@ func _make_quads() -> void:
 	var q := QuadMesh.new(); q.size = Vector2(1, 1); mm.mesh = q; mm.instance_count = at.size()
 	for i in at.size(): mm.set_instance_transform(i, Transform3D(Basis.IDENTITY, at[i]))
 	_quads = MultiMeshInstance3D.new(); _quads.name = "Quads"; _quads.multimesh = mm; _quads.top_level = true
-	var m := ShaderMaterial.new(); m.shader = load("res://look/marine_snow_quads.gdshader"); m.render_priority = 1
+	SeaFreshEffect.declare_globals(); var m := ShaderMaterial.new(); m.shader = load("res://look/marine_snow_quads.gdshader"); m.render_priority = 1
 	_quads.material_override = m; _quads.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; _quads.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 	_quads.extra_cull_margin = 16384.0; _quads.layers = layers
 	add_child(_quads); set_quads(true)

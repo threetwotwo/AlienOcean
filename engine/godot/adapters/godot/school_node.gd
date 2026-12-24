@@ -17,6 +17,9 @@ const StandIn := preload("res://fish/standin_fish_mesh.gd")
 const CreatureMesh := preload("res://fish/creature_school_mesh.gd")
 const FarFish := preload("res://fish/far_mesh.gd")
 const HeadMotion := preload("res://fish/head_motion.gd")
+const NOTICE_M := 1.2                   # DEFAULT (m): a fish this close to her turns an eye on her
+var notices := true                     # ... of its own accord (false: whoever thinks for these fish says when)
+var thinks: Script = Sim                # who moves them: the school's own rules, or a script with the same state (blockout/family_sim.gd)
 const Suction := preload("res://fish/suction.gd")
 const SHADER := preload("res://fish/school_fish.gdshader")
 
@@ -73,6 +76,39 @@ var _shadow: MultiMeshInstance3D      # shadow-only LOD2 copy of the near fish
 const MAPS_PX := 160.0
 const MAPS_LAYERS := 1 << (SeaMirror.MIRROR_LAYER - 1) | 1 << (MoverShade.SHADE_LAYER - 1)
 var _maps: Array[MultiMeshInstance3D] = []     # [the last level, FarFish]
+## What the eye itself sees of a fish shorter than this on screen (rendered px; 23 Dec 2026): a simple fish made from the last level, about 250 triangles
+## under x, 109 under y. In the lagoon's key view all 236 fish are 5 to 40 pixels long and had 694 triangles each, several to a pixel, and a pixel's
+## painting is paid once for every triangle in it: 11 of 68 ms on the Mac. AO_FISH_FAR=0 or lever "fish_far" off = the last level however small.
+static var FAR_PX := Vector2(45.0, 24.0) if OS.get_environment("AO_FISH_FAR") != "0" else Vector2.ZERO
+const FAR_BOX := Vector2(0.075, 0.055)
+var _far: Array[MultiMeshInstance3D] = []      # the two of them, levels 4 and 5 of _place
+var _place: Array[Slots] = []                  # one for each level (the 4 of _mm, the 2 of _far)
+var _shown := PackedInt32Array()               # the level each fish was drawn from last frame, -1 = not drawn
+## Which place of a level's MultiMesh a fish is drawn from. Godot keeps last frame's transform by place, not by fish, and TAA looks there for where a thing
+## was: packed anew each frame, every fish behind one that left the view "came from" its neighbour, and blue smudges stood between them (found by the
+## reef views thread, 23 Dec 2026). So a fish keeps its place while it stays in a level; an empty place is a fish of no size. Too many of those (`spare`
+## triangles' worth, DEFAULT) and the last fish moves into the first of them, one a frame.
+class Slots:
+	const SPARE := 20000
+	var of := PackedInt32Array(); var who := PackedInt32Array(); var top := 0; var fish := 0; var most := 0
+	func _init(n: int, m: Mesh) -> void:
+		of.resize(n); of.fill(-1); who.resize(n); who.fill(-1); var t := 0
+		for q in m.get_surface_count(): t += maxi(m.surface_get_array_index_len(q), 3) / 3
+		most = SPARE / maxi(t, 1)
+	func start(mm: MultiMesh) -> void:
+		if top - fish > most: leave(who[top - 1], mm)
+		fish = 0
+	func take(i: int) -> int:
+		fish += 1
+		if of[i] < 0: var k := who.find(-1); of[i] = k; who[k] = i; top = maxi(top, k + 1)
+		return of[i]
+	func leave(i: int, mm: MultiMesh) -> void:
+		var k := of[i]
+		if k < 0: return
+		of[i] = -1; who[k] = -1; mm.set_instance_transform(k, Transform3D(Basis.from_scale(Vector3.ONE * 1e-5), mm.get_instance_transform(k).origin))
+	func drawn() -> int:
+		while top > 0 and who[top - 1] < 0: top -= 1
+		return top
 static var eye_plain := false          # a question for the bench, never the game: what would the eye's view cost with the maps' simple fish? (lever "eye_fish_coarse")
 var _apart := false                    # the four levels are for the eye's camera alone now
 var _lod := PackedByteArray()          # each fish's LOD last frame (hysteresis)
@@ -112,6 +148,7 @@ var _p_w := PackedFloat64Array()         # pose wander rates (curl, lean), rad/s
 var _p_ph := PackedFloat64Array()        # pose wander phases
 var _look_t := 0.0
 var look_pitch_off := PackedFloat64Array()  # drawn pitch offset (rad), each fish's own
+var _noticed := {}                      # fish -> when it may turn an eye on her again
 var suction = null                      # the water their bites draw in (fish/suction.gd; null = the export does not say where the mouth is)
 var look_yaw_off := PackedFloat64Array()  # drawn heading offset about up (rad), each fish's own
 var _k_bank_fast := 0.0; var _k_head := 0.0; var _k_yaw := 0.0; var _k_v := 0.0; var _k_bank := 0.0; var _k_bc_up := 0.0; var _k_bc_down := 0.0
@@ -156,7 +193,7 @@ func _ready() -> void:
 		params.path_v = (path_speed_m if path_speed_m > 0.0 else 0.9 * params.v0 * params.bl_m) / params.bl_m
 		params.path_phase = path_phase_m / params.bl_m
 		params.lead_n = maxi(1, roundi(lead_frac * n))
-	sim = Sim.new()
+	sim = thinks.new()
 	sim.setup(params, n, seed_, params.bl_m, home)
 	if sim.has_path():
 		# strung out behind the head: a school of n at its spacing (d0 BL) about sqrt(n) fish long; width a third of that
@@ -182,6 +219,13 @@ func _ready() -> void:
 		mi.custom_aabb = AABB(Vector3(-1e4, -1e4, -1e4), Vector3(2e4, 2e4, 2e4))   # fish roam; culled per fish below
 		add_child(mi)
 		_mm.append(mi)
+	for k in 2:
+		var c := MultiMeshInstance3D.new(); var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_custom_data = true
+		mm.mesh = _far_mesh(_mm[2].multimesh.mesh, FAR_BOX if k == 0 else FarFish.BOX, false); mm.instance_count = n; mm.visible_instance_count = 0; c.multimesh = mm; c.top_level = true
+		if asset.is_empty(): c.material_override = _mat
+		c.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; c.custom_aabb = _mm[2].custom_aabb; add_child(c); _far.append(c)
+	_place.clear(); for m in [_mm[0], _mm[1], _mm[2], _mm[3] if _mm.size() > 3 else _mm[2], _far[0], _far[1]]: _place.append(Slots.new(n, m.multimesh.mesh))
+	_shown.resize(n); _shown.fill(-1)
 	# shadow proxy: the LOD2 mesh, shadows only, for every fish nearer than lod_dist.y (the ones that cast shadows before)
 	var smm := MultiMesh.new()
 	smm.transform_format = MultiMesh.TRANSFORM_3D; smm.use_custom_data = true
@@ -206,6 +250,9 @@ func _ready() -> void:
 		var who_tex := CreatureMesh.who_table(whos, by_hand, 1.0 if vary_look else 0.0)
 		for m in asset.meshes: for k in m.get_surface_count(): m.surface_get_material(k).set_shader_parameter("head_tex", head.tex); m.surface_get_material(k).set_shader_parameter("who_tex", who_tex)
 		for lod in _mm.size(): _mm[lod].set_instance_shader_parameter("head_row", lod)
+		for k in 2:      # the simple fish keep their own build and tint (who_tex), in a second block of rows: its mouth and fins stay at rest
+			var fm: Mesh = _far[k].multimesh.mesh; _far[k].set_instance_shader_parameter("head_row", HeadMotion.FAR_ROW + k)
+			for q in fm.get_surface_count(): fm.surface_get_material(q).set_shader_parameter("head_tex", head.tex); fm.surface_get_material(q).set_shader_parameter("who_tex", who_tex)
 		_shadow.set_instance_shader_parameter("head_row", 4); _maps[0].set_instance_shader_parameter("head_row", 4)
 	_spawn_outside_rock()
 	_take_snapshot(); _take_snapshot()
@@ -346,7 +393,7 @@ func advance(delta: float, draw := true) -> void:
 			var t0 := Time.get_ticks_usec()
 			sim.world_queries(env())
 			main_ms += (Time.get_ticks_usec() - t0) / 1000.0
-			_task = WorkerThreadPool.add_task(_threaded_step, false, "fish school step")
+			_task = WorkerThreadPool.add_task(_threaded_step, true, "fish school step")
 		# drawn one step behind the sim (the step in flight), interpolated over its interval
 		if draw: _draw(clampf(_acc / sim.dt, 0.0, 1.0))
 	else:
@@ -389,6 +436,11 @@ static func pick_level(px: float, was: int, by_dist: int, has_near: bool, at: Ve
 	if has_near and px * keep.call(was == 3) > near_at: return 3
 	return maxi(by_dist, 0 if px * keep.call(was == 0 or was == 3) > at.x else (1 if px * keep.call(was != 2) > at.y else 2))
 
+## The last level, or one of the two simple fish (4, 5) for a fish too short on screen for it; the same 10 % before it gives a finer one up.
+static func pick_far(px: float, was: int, at: Vector2) -> int:
+	if px * (1.1 if was >= 0 and was <= 3 else 1.0) > at.x: return 2
+	return 4 if px * (1.1 if was >= 0 and was <= 4 else 1.0) > at.y else 5
+
 ## The eyes of the fish near the camera: on `watch` if a scene names one, else on whoever swims within WATCH_M, for a few seconds at a time.
 func _watch(alpha: float) -> void:
 	if watch == null and _actors_next.is_empty(): return
@@ -398,7 +450,10 @@ func _watch(alpha: float) -> void:
 		if watch != null and is_instance_valid(watch): to = watch.global_position - pos
 		elif sin(TAU * (0.11 * _look_t + 0.37 * i)) > -0.2:      # (a fish that never looks away is a camera)
 			for a in _actors_next: if (a.pos - pos).length() < minf(WATCH_M, to.length()): to = a.pos - pos
-		if to != Vector3.INF: head.look(i, fish_basis(drawn_heading(i), _bank[i]).inverse() * to)
+		if to != Vector3.INF:
+			var way := fish_basis(drawn_heading(i), _bank[i]).inverse() * to; head.look(i, way)
+			# close by it turns an eye on her, once in a while and not all together (its own clock); the curious ones do it more
+			if notices and _lod[i] == 3 and to.length() < NOTICE_M and _look_t > _noticed.get(i, 0.0): _noticed[i] = _look_t + 9.0 + 14.0 * fposmod(0.618 * i + 0.37 * _look_t, 1.0); head.show(i, "her", 0.7, way)
 
 func _draw(alpha: float) -> void:
 	var t0 := Time.get_ticks_usec()
@@ -406,13 +461,14 @@ func _draw(alpha: float) -> void:
 	var cp := cam.global_position if cam else home
 	var frustum: Array = cam.get_frustum() if cam else []
 	var n: int = sim.N
-	var counts := [0, 0, 0, 0]
 	var bl: float = sim.bl
 	var dt := _draw_dt
 	_frame_consts(dt)
 	var has_asset := not asset.is_empty()
 	if head != null:
-		_watch(alpha); head.advance(0.0 if paused else dt, _d_s)
+		_watch(alpha); head.close.resize(n)
+		for i in n: head.close[i] = int(_lod.size() == n and _lod[i] == 3)
+		head.advance(0.0 if paused else dt, _d_s)
 	var lx: float = lod_dist.x * lod_dist.x; var ly: float = lod_dist.y * lod_dist.y
 	# rendered pixels per metre at 1 m: the viewport's height at the 3D scale over the view's height at 1 m
 	var vp := get_viewport() if is_inside_tree() else null
@@ -420,8 +476,9 @@ func _draw(alpha: float) -> void:
 	if cam and vp and cam.projection == Camera3D.PROJECTION_PERSPECTIVE:
 		kpx = vp.get_visible_rect().size.y * vp.scaling_3d_scale / (2.0 * tan(deg_to_rad(cam.fov) * 0.5))
 	if _lod.size() != n: _lod.resize(n); _lod.fill(0)
-	var mms: Array = _mm.map(func(m): return m.multimesh)
-	var blo := [Vector3.INF, Vector3.INF, Vector3.INF, Vector3.INF]; var bhi := [-Vector3.INF, -Vector3.INF, -Vector3.INF, -Vector3.INF]; var rmax := 0.0
+	var own: Array = [_mm[0], _mm[1], _mm[2], _mm[3] if _mm.size() > 3 else null, _far[0], _far[1]]; var mms: Array = own.map(func(m): return m.multimesh if m else null)
+	var blo := []; var bhi := []; blo.resize(6); blo.fill(Vector3.INF); bhi.resize(6); bhi.fill(-Vector3.INF); var rmax := 0.0
+	for q in 6: if mms[q] != null: _place[q].start(mms[q])
 	_set_apart(SeaMirror.LIGHT and cam != null and cam.cull_mask & MAPS_LAYERS == 0)      # (both maps are there: each keeps its layer from the eye's camera)
 	var nf := 0; var fm: MultiMesh = _maps[1].multimesh; var flo := Vector3.INF; var fhi := -Vector3.INF
 	var ns := 0; var slo := Vector3.INF; var shi := -Vector3.INF
@@ -434,40 +491,50 @@ func _draw(alpha: float) -> void:
 		var inside := true
 		for pl in frustum:
 			if (pl as Plane).distance_to(pos) > r + WorldRoot.sea_air: inside = false; break
-		if not inside: continue
+		if not inside:
+			if _shown[i] >= 0: _place[_shown[i]].leave(i, mms[_shown[i]]); _shown[i] = -1
+			continue
 		var d2 := pos.distance_squared_to(cp)
 		var lod_d := 0 if d2 < lx else (1 if d2 < ly else 2)
 		var px := r * kpx / maxf(sqrt(d2), 1e-3)                 # the fish's length on screen, rendered px
-		var lod := pick_level(px, _lod[i], lod_d, mms.size() > 3 and cam != null, lod_px, near_px)
+		var lod := pick_level(px, _lod[i], lod_d, _mm.size() > 3 and cam != null, lod_px, near_px)
 		_lod[i] = lod
+		if lod == 2 and cam != null: lod = pick_far(px, _shown[i], FAR_PX)
+		if _shown[i] != lod and _shown[i] >= 0: _place[_shown[i]].leave(i, mms[_shown[i]])
+		_shown[i] = lod
 		var mm: MultiMesh = mms[lod]
-		var k: int = counts[lod]
+		var k: int = _place[lod].take(i)
 		var xf := Transform3D(fish_basis(drawn_heading(i), _bank[i]).scaled(Vector3(r, r, r)), pos)
 		var cd := Color(_swim_ph[i], look_u[i], look_bend[i], look_amp[i]) if has_asset else Color(_swim_ph[i], look_amp[i], look_bend[i], _d_s[i])
+		if head != null and head.mood.feels(i) != "":      # what it feels turns the body too, and it swims with less or more
+			var tn: Vector3 = head.mood.body(i) * (PI / 180.0); xf.basis = xf.basis * Basis(Vector3.UP, -tn.x) * Basis(Vector3.BACK, tn.y) * Basis(Vector3.RIGHT, tn.z)
+			if has_asset: cd.a *= head.mood.swims(i).z; cd.b = clampf(cd.b + head.mood.bend(i), -_cap, _cap)
 		mm.set_instance_transform(k, xf)
 		mm.set_instance_custom_data(k, cd)
 		var acts: bool = head != null and (lod == 0 or lod == 3)      # further off a mouth is under a few pixels
 		if suction != null and acts: suction.follow(head, i, xf, (_cur[i] - _prev[i]) / sim.dt)
-		if head != null: head.put(lod, k, head.now(i) if acts else Color(0, 0, 0, 0)); head.put_gaze(lod, k, head.gaze(i) if acts else Color(0, 0, 0, 0)); head.put_light(lod, k, head.light(i), i, head.pull(i) if acts else 0.0); head.put_fins(lod, k, head.fins(i, look_u[i], _swim_ph[i], look_bend[i]) if acts else Color(0, 0, 0, 0))
-		counts[lod] = k + 1
+		if head != null and lod > 3:
+			head.put_light(HeadMotion.FAR_ROW + lod - 4, k, head.light(i), i, 0.0); head.put_unpaired(HeadMotion.FAR_ROW + lod - 4, k, head.unpaired_now(i, look_u[i], look_bend[i]))
+		elif head != null: head.put(lod, k, head.now(i) if acts else Color(0, 0, 0, 0)); head.put_gaze(lod, k, head.gaze(i) if acts else Color(0, 0, 0, 0)); head.put_light(lod, k, head.light(i), i, head.pull(i) if acts else 0.0, HeadMotion.lids_packed(head.lids(i)) if acts else 0.0); head.put_fins(lod, k, head.fins(i, look_u[i], _swim_ph[i], look_bend[i]) if acts else Color(0, 0, 0, 0)); head.put_unpaired(lod, k, head.unpaired_now(i, look_u[i], look_bend[i]))
 		blo[lod] = (blo[lod] as Vector3).min(pos); bhi[lod] = (bhi[lod] as Vector3).max(pos); rmax = maxf(rmax, r)
 		if _apart and px <= MAPS_PX:
 			fm.set_instance_transform(nf, xf); fm.set_instance_custom_data(nf, cd); nf += 1; flo = flo.min(pos); fhi = fhi.max(pos)
 		elif _apart or (lod_d < 2 and sm != null and px >= shadow_px):
 			sm.set_instance_transform(ns, xf); sm.set_instance_custom_data(ns, cd)
-			if head != null: head.put(4, ns, head.now(i) if acts else Color(0, 0, 0, 0)); head.put_light(4, ns, 1.0, i, head.pull(i) if acts else 0.0); head.put_fins(4, ns, head.fins(i, look_u[i], _swim_ph[i], look_bend[i]) if acts else Color(0, 0, 0, 0))
+			if head != null: head.put(4, ns, head.now(i) if acts else Color(0, 0, 0, 0)); head.put_light(4, ns, 1.0, i, head.pull(i) if acts else 0.0); head.put_fins(4, ns, head.fins(i, look_u[i], _swim_ph[i], look_bend[i]) if acts else Color(0, 0, 0, 0)); head.put_unpaired(4, ns, head.unpaired_now(i, look_u[i], look_bend[i]))
 			ns += 1; slo = slo.min(pos); shi = shi.max(pos)
 	if head != null: head.flush()
 	fm.visible_instance_count = nf
 	if nf > 0: _maps[1].custom_aabb = AABB(flo, fhi - flo).grow(rmax * 1.5 + 0.1)
 	if suction != null: suction.step(head, 0.0 if paused else dt)
 	for lod in mms.size():
-		(mms[lod] as MultiMesh).visible_instance_count = counts[lod]
+		if mms[lod] == null: continue
+		(mms[lod] as MultiMesh).visible_instance_count = _place[lod].drawn()
 		# tight bounds of the fish drawn this frame: with the old +-10 km box every shadow cascade (and every other view) drew
 		# every fish; with real bounds each cascade culls the school as a whole (key-frame view: ~9 M shadow triangles)
-		if counts[lod] > 0:
+		if _place[lod].fish > 0:
 			var m := Vector3.ONE * (rmax * 1.5 + 0.1)
-			_mm[lod].custom_aabb = AABB(blo[lod] - m, bhi[lod] - blo[lod] + m * 2.0)
+			own[lod].custom_aabb = AABB(blo[lod] - m, bhi[lod] - blo[lod] + m * 2.0)
 	if _shadow != null:
 		_shadow.multimesh.visible_instance_count = ns
 		if ns > 0:
@@ -477,11 +544,12 @@ func _draw(alpha: float) -> void:
 
 ## FarFish of this export; a stand-in's last level is as plain already. Its coat is the level's own without the per-fish table and the moving mouth
 ## (fish/head_motion.gd is told of the eye's levels and the shadow's only).
-func _far_mesh(m: Mesh) -> Mesh:
+func _far_mesh(m: Mesh, box := FarFish.BOX, plain := true) -> Mesh:
 	if asset.is_empty(): return m
-	var f := FarFish.of(m)
+	var f := FarFish.of(m, box)
 	for k in f.get_surface_count():
-		var mat: ShaderMaterial = f.surface_get_material(k).duplicate(); mat.set_shader_parameter("head_on", 0.0); f.surface_set_material(k, mat)
+		var mat: ShaderMaterial = f.surface_get_material(k).duplicate(); if plain: mat.set_shader_parameter("head_on", 0.0)
+		f.surface_set_material(k, mat)
 	return f
 
 func _set_apart(on: bool) -> void:
@@ -490,7 +558,7 @@ func _set_apart(on: bool) -> void:
 	if on == _apart and _maps[0].layers == see: return
 	_apart = on
 	for c in _maps: c.visible = on; c.layers = see
-	for m in _mm: m.layers = 0 if plain else eye if on else 1 << (SeaFloorMap.MOVER_LAYER - 1)
+	for m in _mm + _far: m.layers = 0 if plain else eye if on else 1 << (SeaFloorMap.MOVER_LAYER - 1)
 
 ## Caches the export's swim numbers (U_min, beat table) for the per-frame drawing.
 func _swim_setup() -> void:
@@ -668,7 +736,7 @@ func restart(t_s := 0.0, dt := 1.0 / 60.0) -> void:
 	_join(); _task = -1; _joined = false
 	for c in get_children():
 		remove_child(c); c.free()      # the MultiMeshes and the shadow proxy: _ready builds them again
-	_mm.clear(); _maps.clear(); _apart = false
+	_mm.clear(); _maps.clear(); _far.clear(); _apart = false
 	_acc = 0.0; _look_t = 0.0; _lod = PackedByteArray(); _perceive_last = {}; _actors_next = []
 	_bank = PackedFloat64Array(); _swim_ph = PackedFloat64Array(); _bc_t = PackedFloat64Array(); _bc_k = PackedFloat64Array()
 	look_fwd = PackedVector3Array(); look_yaw = PackedFloat64Array(); look_v = PackedFloat64Array(); look_bend = PackedFloat64Array()
