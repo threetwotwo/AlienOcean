@@ -1,5 +1,12 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (25 Dec 2026, girl in the game thread): the finished girl, light enough to play (behind a switch)
+- New body AO_GIRL_BODY=girl: the film model's suit, skirt, face, headphones and pack on the game's own skeleton (77,000 triangles near, two lighter versions far, hair in locks on top). Her skirt hangs on 12 hinges, the curl and the bob
+  swing in the water, she blinks and looks. adapters/godot/girl_model.gd, look/girl_light*.gdshader (6,350 to 6,520 instructions on the M1), builder and README in tools/girl_light. She is the swimmer in the calm garden (Gary's Yes, 25 Dec; record key "swimmer": "girl"); every other place keeps the grey stand-in.
+- Swimming, this body lifts her face 29 degrees more at an easy pace and 13 at full speed (body_rig.gd head_lift): she looks where she goes, not at the sand.
+- ActorRig.parts() knows her suit, pack and headphones, so grass and anemones make room for them.
+- tools/girl_film.gd (her over plain sand, in a minute or two) and tools/girl_garden_film.gd (her in the calm garden, TOUR=1 for a short swim, SPIN=1 to choose a camera).
+- Open: on land her thick boots go 14 to 26 mm into the ground as they swing. Not run on the Mac.
 ## 0.6.0-dev (25 Dec 2026, 60 fps thread): what the calm garden's parts weigh; a small place for shared tests
 - tools/perf_runner/place_time.gd: "without corals" left the corals in (an `else` after a one-line `if a: if b:` belongs to the inner one), so that row of a garden run would have said they cost nothing. It also asks for stones, sand
   and polyps, prints the eye's own triangles, and `--count` counts triangles without timing, for a slow machine.
