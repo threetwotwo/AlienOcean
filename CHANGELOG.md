@@ -4,6 +4,14 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## The look check sees the reef (24 Dec, reef thread)
+- What you see: nothing new. The stored pictures of the look check showed water, grass, the swimmer and the fish, but no coral: the lagoon got new corals and every check stayed green.
+- New approved picture `lagoon_key.png`: the lagoon's key view at noon, without the girl and the fish. Limit as for the others: no 32 px block may move by more than 3 delta E. A single small coral far away can still slip through.
+- Planted fault in the same run: the corals' colour ramp switched off must fail (150 of 480 blocks). A second run of one build moves no block (worst 1.0).
+- `tools/coherence_shots.gd` 0.11.0: `AO_COH_FAULT=coralpaint`, `AO_COH_BARE=1`; a run ends after the last view asked for.
+- `tests/run_look_check.sh` empties its own output folder first: a frame left by an earlier run was judged in place of the new one.
+- A new reef, rock, sand or lagoon light that is meant to look different renews this picture too (`LOOK_REFS_UPDATE=1`).
+
 ## The garden's bushes and its moon coral are solid (24 Dec, reef thread)
 - What you see: nothing new. What you feel: she swims round the teal and rose bushes and the moon coral, not through them.
 - 17 files (`kf_kit_bush_teal_w1..w8_v219`, `kf_kit_bush_rose_w1..w8_v220`, `kf_kit_moon_sage_1_v123`) carry two closed blocks each, 40 to 51 corners together. File names, drawn meshes and far versions are as they were, so no level or list changes.
