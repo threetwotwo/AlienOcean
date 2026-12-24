@@ -34,6 +34,19 @@ def test_margin_rests_on_the_spines_tips():
     soft = fins.margin(np.c_[x, saw], lambda q: 0 * q, 1, (0, 0.5), 11, 0); assert np.abs(np.interp(x, soft[:, 0], soft[:, 1]) - tip)[30:-30].max() > 0.012      # planted: read as a soft fin it sags into the webs
 
 
+def test_a_round_lobe_keeps_what_leans_over_its_last_ray():
+    # (24 Dec: the clownfish's anal fin, round behind on living fish, ended in a straight cut)
+    a = np.linspace(np.pi, -0.7, 60); E = np.c_[0.1 + 0.1 * np.cos(a), 0.05 + 0.06 * np.sin(a)]; E = np.r_[[[0.0, 0.0]], E, [[0.19, 0.0]]]; skin = lambda q: 0 * np.asarray(q)
+    m = fins.margin(E, skin, 1, (0, 0.19), 12, 2); assert m[:, 0].max() > 0.196 and abs(m[-1, 0] - 0.19) < 1e-6
+    hook = np.r_[np.c_[np.linspace(0, 0.194, 50), 0.05 * np.sin(np.linspace(0, np.pi * 0.97, 50))], [[0.19, 0.001]]]; assert fins.margin(hook, skin, 1, (0, 0.19), 12, 2)[:, 0].max() < 0.1905      # a hook low at its foot, where the next fin begins, still goes
+
+
+def test_only_a_spiny_fin_has_the_saws_edge():
+    # (24 Dec: a web a fifth of the ray deep was cut out beside the two bound spines of a clownfish's anal fin: a slit at the lobe's tip)
+    assert fins.spiny(10, 10) and fins.spiny(11, 13) and not fins.spiny(2, 14) and not fins.spiny(3, 11) and not fins.spiny(2, 2)
+
+
+
 def side_card(nr=9, R=9):
     """a side fin's card: a fan of rays whose web lies drawn in toward the body from its base on (fins.PLEAT), its root on z = 0."""
     M = 2 * nr - 1; f = card(nr, M, R); V = f['V'].copy(); col = np.tile(np.arange(M), R); V[:, 2] = 0.3 * V[:, 1] - 0.003 * (col % 2) * np.clip(f['T'] / 0.1, 0, 1); f = dict(f, V=V, fan=dict(cols=M, rows=R)); f.pop('median'); return f

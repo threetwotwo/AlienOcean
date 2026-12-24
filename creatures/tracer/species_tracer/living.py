@@ -11,6 +11,8 @@ the head and belly and stand 2 to 5 % SL over the specimen's back). LIVING.json 
                                     (an edge or an eye that is not named was right on the specimen and stays)
   eye            {x, y, R}          the visible eye
   width          [[x, gain], ...]   the half-width against the record's, where living fish seen from above or in front are wider or narrower
+  above          [[x, half width], ...]   the body seen from above, or its width head-on, without the eyes and the side fins: goes over the record's half-widths whole
+  round          [[x, n], ...]      how square the upper half of the section is there: 2 an ellipse, less a roof, more a broad flat brow; past its last point the record's own
   fins           {fin: {edge, corners, root}}   d1, d2, an: [[x, height over the body's edge], ...] from the front of the foot round the ray tips to its rear end;
                                     caudal: [[x, y], ...] upper root round the tips to the lower; pectoral, pelvic: [[x, y], ...] first ray's root round the tips to the last
                                     ray's, with root [[x, y], ...] = its base line. corners = indices where the edge turns sharply (a lobe's tip); smooth between them
@@ -28,6 +30,7 @@ VERSION = '0.2.0'
 EDGE_N = 60          # points a fin's edge is written with (write.py's number)
 BODY_N = 90          # points along each body edge, closer together at the snout
 FAN = ('pectoral', 'pelvic')
+SNOUT = 0.03         # in front of this share of the length a half-width's gain is read here
 
 
 def smooth(P, n, corners=()):
@@ -68,6 +71,10 @@ def apply(D, LV):
     if e: new = dict(u=r2(e['x'] * SL), R=round(e['R'] * SL, 3)); new['orbitR'] = round(new['R'] * float(E.get('orbitR', E['R'] / 0.8)) / float(E['R']), 3); slide = RS.round_eye(R, new)
     RS.reseat(R, old['top'], old['bot'], slide=slide); O['_origin_living'] = src + ': ' + ', '.join(k for k in ('top', 'bot') if k in LV) + '; outline before in _before_living'; O['_before_living'] = was
     if LV.get('width'): g = curve(LV['width']); RS.widen(R, lambda u: g(u / SL)); O['_origin_hw_living'] = LV.get('width_from', src)
+    if LV.get('above'):
+        P = smooth(LV['above'], BODY_N); w = lambda s: np.interp(s, P[:, 0], P[:, 1]); h0 = np.array([p[:2] for p in O['hw']], float); lo = SNOUT; tail_ = [p for p in O['hw'] if p[0] > SL + 0.01]      # the lips and jaws lie on it and go with it (before SNOUT both widths run out to nothing: the gain there)
+        RS.widen(R, lambda u: float(w(max(u / SL, lo)) / max(np.interp(max(u / SL, lo) * SL, h0[:, 0], h0[:, 1]) / SL, 1e-6))); O['hw'] = [[r2(a * SL), round(float(b) * SL, 3)] for a, b in P] + tail_; O['_origin_hw_living'] = LV.get('above_from', src)
+    if LV.get('round'): O['nUp'] = [[r2(a * SL), n] for a, n in LV['round']] + [p for p in O['nUp'] if p[0] > LV['round'][-1][0] * SL + 0.01]; O['_origin_nUp_living'] = LV.get('above_from', src)
     if e:
         ye = E['y']; E.update(new, y=up([[e['x'], e['y']]])[0][1], _origin_living=src); du, dy = E['u'] - e0['u'], E['y'] - e0['y']
         for g_, v in ((R.get('muscles') or {}).get('eye') or {}).items():
@@ -90,7 +97,7 @@ def apply(D, LV):
         for i, o in enumerate(LV['bands']['outlines']):
             if o: O_[i] = band(o, y(skin['top']), y(skin['bot']))
         m['_origin_living'] = src
-    D.setdefault('_trace', {})['living'] = dict(version=VERSION, photos=[p['id'] for p in LV['photos']], parts=['outline.' + k for k in ('top', 'bot') if k in LV] + ['skeleton.eye'] * bool(e) + ['fins.' + k for k in LV['fins']] + ['bands'] * bool(LV.get('bands'))); return D
+    D.setdefault('_trace', {})['living'] = dict(version=VERSION, photos=[p['id'] for p in LV['photos']], parts=['outline.' + k for k in ('top', 'bot') if k in LV] + ['skeleton.eye'] * bool(e) + ['fins.' + k for k in LV['fins']] + [k for k in ('above', 'round', 'bands') if LV.get(k)]); return D
 
 
 if __name__ == '__main__':

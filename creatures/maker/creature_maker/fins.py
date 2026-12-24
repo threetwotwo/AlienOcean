@@ -89,6 +89,13 @@ def fair_edge(E, hold=()):
     return np.stack([fair(sa, E[:, k], EDGE_FAIR_TOL, EDGE_FAIR_LEN, (0, len(E) - 1) + tuple(hold)) for k in (0, 1)], -1)
 
 
+def spiny(spines, rays):
+    """is this fin held by spines, each standing to the margin with a web between (a perch's first back fin)? The two or three spines of an anal or a soft back fin lie bound
+    in its front edge: the skin there runs whole. (Given the spiny fin's saw, a web a fifth of the ray deep was cut out beside the front edge: a slit at the lobe's tip on the clownfish, 24 Dec.)"""
+    return spines >= SPINES_MANY and spines > 0.5 * rays
+
+
+LOBE_BACK, LOBE_HIGH = 0.02, 0.3      # DEFAULTS: a free edge that comes back by this share of the base from a point this share of the fin's height off the skin is a round lobe leaning over its last ray, not a hook in the trace
 SPINY_SPAN = 2.4     # DEFAULT: the margin over a spiny fin closes hollows narrower than this many gaps between spines
 MARGIN_TOL, MARGIN_LEN = 0.012, 0.1    # DEFAULTS (SL): the rear margin of a swept lobe, the tail's: held within the first, waves shorter than the second go
 
@@ -101,10 +108,12 @@ def margin(E, skin, sgn, base, rays, spines=0, hold=()):
     skin: x -> the body's own edge there."""
     from scipy.ndimage import gaussian_filter1d, grey_closing
     E = np.asarray(E, float); x0, x1 = base; run = np.maximum.accumulate(E[:, 0]); gap = (x1 - x0) / max(rays - 1, 1)
-    if E[-1, 0] > E[0, 0] and np.max(run - E[:, 0]) < 0.08 * (x1 - x0) and E[-1, 0] < x1 + 0.15 * (x1 - x0):
+    up = sgn * (E[:, 1] - skin(E[:, 0])); far = int(np.argmax(E[:, 0]))
+    lobe = not spiny(spines, rays) and E[far, 0] - E[-1, 0] > LOBE_BACK * (x1 - x0) and up[far] > LOBE_HIGH * up.max()      # (read as a height over the base it lost all that stands behind its last point: the clownfish's anal fin ended in a straight cut, 24 Dec)
+    if not lobe and E[-1, 0] > E[0, 0] and np.max(run - E[:, 0]) < 0.08 * (x1 - x0) and E[-1, 0] < x1 + 0.15 * (x1 - x0):
         k = np.r_[True, E[1:, 0] > run[:-1] + 1e-6]; k[-1] = True; P = E[k & (E[:, 0] <= E[-1, 0])]; x = np.linspace(P[0, 0], P[-1, 0], 600); h = sgn * (np.interp(x, P[:, 0], P[:, 1]) - skin(x)); d = x[1] - x[0]
         m = h
-        if spines >= SPINES_MANY and spines > 0.5 * rays: n = int(SPINY_SPAN * gap / d); m = grey_closing(np.pad(h, n), n)[n:-n]; m = np.maximum(m, h)
+        if spiny(spines, rays): n = int(SPINY_SPAN * gap / d); m = grey_closing(np.pad(h, n), n)[n:-n]; m = np.maximum(m, h)
         g = gaussian_filter1d(m, 0.5 * gap / d, mode='nearest'); u = np.minimum(x - x[0], x[-1] - x) / gap; w = np.clip(u / 0.6, 0, 1); m = m * (1 - w) + g * w; i = np.linspace(0, 599, 80).round().astype(int)
         return np.c_[x[i], skin(x[i]) + sgn * m[i]]
     sa = np.r_[0, np.cumsum(np.linalg.norm(np.diff(E, axis=0), axis=1))]
@@ -1178,7 +1187,7 @@ def build_fins(form, rec, out, tris_left=None):
         # the dip runs between two spine tips: a fin with one spine (a soft dorsal's or anal's lead spine) has none. Taken as
         # 'under every spine' it cut the record notch (22 % of the ray) into the first ray, which on a falcate soft fin is
         # the lobe's leading edge up to its tip: two prongs at the trevally's dorsal tip (export r7 fins, independent read)
-        spine = (np.floor(ph) < sp - 1) & (notch > 0)
+        spine = (np.floor(ph) < sp - 1) & (notch > 0) & spiny(sp, nr)
         edge = np.where(spine, spiny_edge(ph, notch), 1 - fray_depth(fins[fname], nr, su) * d ** 2)
         alpha = (tv < edge).astype(float)
         if key in ('pectoral', 'pelvic') and F[key].get('edge') is not None:
