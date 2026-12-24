@@ -11,6 +11,8 @@ writes kf_carpet_<n>_<version>.glb with levels, and OUT_DIR/carpet.json: entries
 import argparse, base64, json, os, struct, sys
 import numpy as np, fast_simplification
 from scipy import ndimage
+from scipy.sparse import coo_matrix
+from scipy.sparse.csgraph import connected_components
 from scipy.spatial import cKDTree
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.join(HERE, "kit"))
 import kit_export as X
@@ -19,7 +21,7 @@ KIND = {"knobs": dict(gap=.040, high=.060, sharp=1.7), "cushions": dict(gap=.105
 SAND = .03      # m over the sand: nothing grows there, the current scours it
 GAP = .003      # m: half the bare seam between two patches
 FAMILY = {"rose": "rose", "pink": "rose", "salmon": "rose", "teal": "teal", "mint": "teal", "green": "teal", "sage": "teal", "gold": "gold", "ochre": "gold", "cream": "gold", "lilac": "lilac", "violet": "lilac", "bluebell": "lilac", "lavender": "lilac"}
-PAINT = {"rose": ("#40262f", "#91686c"), "teal": ("#1d3a3c", "#55786c"), "gold": ("#363219", "#776e47"), "lilac": ("#2c2949", "#67628f")}      # hollow, top (sRGB)
+PAINT = {"rose": ("#5c3d49", "#a87780"), "teal": ("#335350", "#739883"), "gold": ("#50472f", "#9a8f60"), "lilac": ("#45406d", "#867cb0")}      # between the body and the crown of the stones' own skin (rock thread, 25 Dec), so a cushion is a step lighter than what it stands on      # hollow, top (sRGB)
 
 
 def lin(h): c = np.array([int(h[i:i + 2], 16) for i in (1, 3, 5)]) / 255; return np.where(c <= .04045, c / 12.92, ((c + .055) / 1.055) ** 2.4)
@@ -69,10 +71,12 @@ def sand(V):      # the level's own ground under each point (profile.json "groun
 
 def bodies(kind, V, N, F, into, feet, scale, g, seed):      # -> how high the skin rises over the stone, how near a body's top a point is (0..1)
     k = KIND[kind]; gap = k["gap"] * scale; S = scatter(V, F, gap, g); i = cKDTree(V).query(S)[1]; rim = into[i] + .02 * g.normal(size=len(S)); S, i, rim = S[rim > .10 * gap], i[rim > .10 * gap], rim[rim > .10 * gap]
-    if len(S) < 3: return None
-    size = g.uniform(.80, 1.18, len(S)) * (1 + .20 * np.clip(noise(S, .6, seed + 1), -1.2, 1.2)) * (.72 + .28 * step(0, 2.0 * gap, rim)); tall = size * (.80 + .45 * feet[i]) * k["high"] * scale ** .8
-    q = V + .16 * gap * np.c_[noise(V, 2.4 * gap, seed + 2, 2), noise(V, 2.4 * gap, seed + 3, 2), noise(V, 2.4 * gap, seed + 4, 2)]; d, j = cKDTree(S).query(q, k=min(5, len(S)))
-    x = d / (gap * .56 * size[j]); dome = np.where(x < 1, (1 - np.minimum(x, 1) ** (2 * k["sharp"])) ** .62, 0); h = (dome * tall[j]).max(1); base = .22 * k["high"] * scale ** .8 * step(-.03, .01, into); return np.maximum(h, base) + .12 * np.minimum(h, base), np.clip((dome * size[j]).max(1), 0, 1) ** 1.6
+    if len(S) < 7: return None
+    near = cKDTree(S).query_pairs(1.9 * gap, output_type="ndarray"); L = connected_components(coo_matrix((np.ones(len(near)), (near[:, 0], near[:, 1])), (len(S),) * 2), False)[1]; many = np.bincount(L)[L] >= 7; S, i, rim = S[many], i[many], rim[many]      # a group of seven or more, or none: single ones read as litter
+    if len(S) < 7: return None
+    size = g.uniform(.90, 1.12, len(S)) * (1 + .12 * np.clip(noise(S, .6, seed + 1), -1.2, 1.2)) * (.72 + .28 * step(0, 2.0 * gap, rim)); tall = size * (.80 + .45 * feet[i]) * k["high"] * scale ** .8
+    q = V + .08 * gap * np.c_[noise(V, 2.4 * gap, seed + 2, 2), noise(V, 2.4 * gap, seed + 3, 2), noise(V, 2.4 * gap, seed + 4, 2)]; d, j = cKDTree(S).query(q, k=min(5, len(S)))
+    x = d / (gap * .56 * size[j]); dome = np.where(x < 1, (1 - np.minimum(x, 1) ** (2 * k["sharp"])) ** .62, 0); h = (dome * tall[j]).max(1); return h, np.clip((dome * size[j]).max(1), 0, 1) ** 1.6
 
 
 def main():
@@ -89,11 +93,14 @@ def main():
         V, F = stone(s["piece"], s["at"]); N = normals(V, F); area = np.linalg.norm(np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]]), axis=1) / 2; edge = np.sqrt(np.median(area) * 2.31); seed = sum(map(ord, s["piece"])) + number_; g = np.random.default_rng(seed)
         smooth = N.copy(); E = np.concatenate([F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]])
         for _ in range(int(np.clip((.10 / edge) ** 2, 2, 14))): t = smooth.copy(); np.add.at(t, E[:, 0], smooth[E[:, 1]]); np.add.at(t, E[:, 1], smooth[E[:, 0]]); smooth = unit(t)
+        mean = V.copy(); E2 = np.r_[E, E[:, ::-1]]; deg = np.bincount(E2[:, 0], minlength=len(V))[:, None].clip(1)
+        for _ in range(int(np.clip((.12 / edge) ** 2 * 2, 4, 40))): mean = np.stack([np.bincount(E2[:, 0], mean[E2[:, 1], c], len(V)) for c in range(3)], 1) / deg
+        hollow = ((mean - V) * smooth).sum(1)      # m a point lies under the stone's shape at hand size: its seams
         ground = sand(V)
-        wide = np.clip(.055 * np.sqrt(area.sum() / 2) + .75, .9, 2.6); scale = float(np.clip((area.sum() / 40) ** .22, 1, 2.0))      # patches grow with the stone: a hill far off carries large ones
+        wide = np.clip(.055 * np.sqrt(area.sum() / 2) + 1.1, 1.3, 3.0); scale = float(np.clip((area.sum() / 40) ** .22, 1, 1.25))      # patches grow with the stone: a hill far off carries large ones
         cover = step(-.55, -.15, smooth[:, 2] + .05 * noise(V, 1.0, seed)) * step(ground + SAND, ground + SAND + .08, V[:, 2] + .03 * noise(V, .5, seed + 9)); P0 = scatter(V, F, wide, g); warp = V + .13 * wide * np.c_[noise(V, wide, seed + 6), noise(V, wide, seed + 7), noise(V, wide, seed + 8)]
         for x in free: cover *= step(x[3], x[3] + .06, np.linalg.norm(V - x[:3], axis=1))
-        q, own = cKDTree(P0).query(warp, k=2); own = own[:, 0]; seam = (q[:, 1] - q[:, 0]) / 2; into = np.minimum(seam - GAP, .25 * (cover - .35) / .65); foot = near.query(V)[0]; feet = np.exp(-(foot / .32) ** 2) - .9 * np.exp(-(foot / .085) ** 2)      # m from the patch's edge inward
+        q, own = cKDTree(P0).query(warp, k=2); own = own[:, 0]; seam = (q[:, 1] - q[:, 0]) / 2; into = np.minimum(seam - GAP, .25 * (cover - .35) / .65); foot, i_ = near.query(V); ring = .07 + .16 * np.clip(big[i_], .5, 2.0); patchy = noise(V, .55, seed + 21, 2); spots = np.maximum(ring * (1 + .35 * patchy) - foot, np.where(hollow > .012, .05, -.05) + .03 * patchy); into = np.minimum(into, spots); feet = np.exp(-(foot / .32) ** 2) - .9 * np.exp(-(foot / .085) ** 2)      # m from the patch's edge inward
         votes = np.zeros((len(P0), len(names)))
         for k, p in enumerate(P0):
             for i in near.query_ball_point(p, 1.8 * wide): votes[k, names.index(fam[i])] += big[i] / (.3 + np.linalg.norm(seats[i] - p))
@@ -111,8 +118,10 @@ def main():
             if len(f) < 40: continue
             kind = g.choice(["knobs", "cushions"]); got = bodies(kind, v, n, f, c[:, 3], c[:, 5], scale, g, seed + 31 * k)
             if got is None: continue
-            h, top = got; h = np.where(np.linalg.norm(v - low_at[:3], axis=1) < low_at[3], np.minimum(h, .052), h); rise = h * (h > 0) - .012 * (1 - step(0, .012, h)) - .02 * (1 - step(-.065, -.025, c[:, 3])); p = v + n * rise[:, None]; nn = normals(p, f); full += ((np.linalg.norm(np.cross(v[f[:, 1]] - v[f[:, 0]], v[f[:, 2]] - v[f[:, 0]]), axis=1) / 2) * ((rise[f].mean(1) > .006) & (n[f][:, :, 2].mean(1) > 0))).sum()
-            low, high = map(lin, PAINT[names[votes[k].argmax()]]); t = np.clip(.05 + .85 * top + .10 * noise(v, .45, seed + k), 0, 1)[:, None]; tone = g.uniform(.84, 1.12); col = np.clip((low + (high - low) * t) * tone, 0, 1); col = np.c_[col, np.full(len(col), .5)]
+            h, top = got; h = np.where(np.linalg.norm(v - low_at[:3], axis=1) < low_at[3], np.minimum(h, .052), h); rise = h * (h > 0) - .015 * (h <= .001); stay = (h[f] > .001).any(1); used, f = np.unique(f[stay], return_inverse=True); f = f.reshape(-1, 3)
+            if len(f) < 200: continue
+            v, c, n, rise, top = v[used], c[used], n[used], rise[used], top[used]; p = v + n * rise[:, None]; nn = normals(p, f); full += ((np.linalg.norm(np.cross(v[f[:, 1]] - v[f[:, 0]], v[f[:, 2]] - v[f[:, 0]]), axis=1) / 2) * ((rise[f].mean(1) > .006) & (n[f][:, :, 2].mean(1) > 0))).sum()
+            low, high = map(lin, PAINT[names[votes[k].argmax()]]); t = np.clip(.95 * top + .08 * noise(v, .45, seed + k), 0, 1)[:, None]; tone = g.uniform(.84, 1.12); col = np.clip((low + (high - low) * t) * tone, 0, 1); col = np.c_[col, np.full(len(col), .5)]
             seat = (v[c[:, 3] > 0]).mean(0); q = p - seat; yup = lambda x: np.c_[x[:, 0], x[:, 2], -x[:, 1]]; q, nn = yup(q), yup(nn); T = cKDTree(q); name = "kf_carpet_%d_%s" % (number, a.version); number += 1; tris = [max(int(len(f) * x), 60) for x in (.40, .12, .034, .010)]
             uv, uv2 = X.cups("bush", np.full(len(q), .5)); size = np.ptp(q, 0).max(); row = []
             for lv, want in enumerate(tris):
