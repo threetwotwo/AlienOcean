@@ -5,9 +5,10 @@ Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory inde
 day the milestone was reached.
 
 ## Canyons round 5, Coral Trees round 6: key frames, the light and the rock (24 Dec, open world thread)
-- What you see in the Coral Trees: no more smooth sand cliffs (one stood behind the gate as a "blue glass spire"). All 36 steep steps of the ground are layered rock now, with the sand lying at its foot as loose sand can. The wood is a deeper crimson, its small polyps closed in some families and open and pale in others. The sun comes over the gate's right leg, as in the Blender picture.
+- What you see in the Coral Trees: no more smooth sand cliffs (one stood behind the gate as a "blue glass spire"). All 36 steep steps of the ground are layered rock now, with the sand lying at its foot as loose sand can. The wood is a deeper crimson, its small polyps closed in some families and open and pale in others. The sun stands to the gate's right, where rays through all 85 trees say that it reaches her and still draws shadows on the sand.
 - What you see in the Canyons: the sun stands where it reaches the girl and the left wall, the water overhead is softer, the giant ray's belly darkens to its wing tips.
 - `tools/blockout/forest_cliffs.py` (new): finds the cliffs of a level's ground, lays `ledge_rock` pieces on them, cuts the sand back to its rest slope, and moves the corals that stood there to the rock. `blockout_level.gd`: ledges may take their stone from another level ("stone").
+- `sky_share.gd`: under a big coral tree or between canyon walls the open water lost its haze and went dark after a second, as in a cave. In a place with its own light grid only a real roof counts now.
 - `place_light.py`: very bright cells ran over what the light file's half numbers hold and turned the whole picture black; held at 65,000.
 - `place_keyframe.gd`: the stand-in girl and fish no longer lie in their own shade. They had never stood in the sun.
 - `giants.py`: ray belly without streaks, gills with a lit edge.
