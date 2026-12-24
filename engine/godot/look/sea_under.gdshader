@@ -19,6 +19,8 @@
 // transparent pass after the underwater view's quad, so it adds the eye's own water path itself (as the quad does
 // for a ray that ends on geometry; keep the two in step) and writes depth for what draws after it.
 shader_type spatial;
+// SEA_FROM (24 Dec, 60 fps thread): where the mirror's picture comes from. 1 = the mirror camera's, 2 = the floor map alone, not defined = whichever is there. The game keeps
+// one program for each (SeaSurface.under_program): what is never needed together is not carried together, and the one that swims along is a quarter lighter
 render_mode unshaded, cull_front, world_vertex_coords, fog_disabled, shadows_disabled, depth_draw_always;
 #include "res://look/water_physics.gdshaderinc"
 #include "res://look/caustics.gdshaderinc"
@@ -68,6 +70,16 @@ vec2 mirror_uv(vec3 g) { vec4 c = water_mirror_vp * vec4(g, 1.0); vec2 n = c.xy 
 #include "res://look/hot_probe.gdshaderinc"
 varying vec2 still;
 varying vec3 wi;                        // island world point
+// what hangs on the eye alone, not worked out in each pixel (as look/underwater_view; the split: look/water_physics WEye)
+varying flat vec4 v_eye;                // x: the eye's depth, z: its share of the open ocean's water, w: of the unified water
+varying flat vec3 v_sun;
+varying flat vec3 v_sky;
+varying flat vec3 v_lobe;
+varying flat vec3 v_deep;
+varying flat vec3 v_deep_u;
+varying flat vec3 v_god;
+varying flat vec3 v_sun0;               // the same just under the surface: the light a mirrored ray goes through
+varying flat vec3 v_sky0;
 
 void vertex() {
 	vec3 cam = sea_isl(CAMERA_POSITION_WORLD);
@@ -78,10 +90,68 @@ void vertex() {
 	VERTEX = sea_gdt(wi);
 	NORMAL = vec3(0.0, 1.0, 0.0);
 	POSITION = still_lens(PROJECTION_MATRIX, (VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz);
+	vec3 eye = CAMERA_POSITION_WORLD - vec3(0.0, sea_eye_wave, 0.0); float bath = sea_bathy_depth(eye.xz);
+	v_eye = vec4(water_y - eye.y, 0.0, sea_bathy_ss(20.0, 120.0, bath), 0.0); v_eye.w = w_unified_w(v_eye.x);
+	WEye e = w_eye(v_eye.x, v_eye.z, sea_bathy_ss(20.0, 120.0, max(bath, v_eye.x)));
+	v_sun = e.sun; v_sky = e.sky; v_lobe = e.lobe; v_deep = e.deep; v_deep_u = e.deep_u; v_god = god_sun(v_eye.x);
+	v_sun0 = w_eye_sun(0.0); v_sky0 = w_eye_sky(0.0);
 }
+
+vec3 glow0(vec3 esun, vec3 esky, vec3 d, float L) { return w_glow_from(esun, esky, d, 0.0, L, w_lobe_at(vec3(water_glow_de > 0.5 ? DE_G : W_G), dot(d, water_sun_w))); }      // w_glow from the surface down
 
 void fragment() {
 	if ((sea_prof & 1) != 0) { ALBEDO = vec3(0.02, 0.08, 0.12) * water_exposure; } else {   // profiling: flat (the whole shading below is the else branch)
+	// 0.4.0: the eye's own water path to here (underwater_view's ray-on-geometry branch, which this pixel draws over)
+	// (24 Dec: worked out first, while the pixel holds nothing else: what is left of the surface's light at the eye, way_t, and what the water adds, way_l)
+	vec3 way_t = vec3(1.0), way_l = vec3(0.0); float L = 0.0;
+	vec3 eye = CAMERA_POSITION_WORLD - vec3(0.0, sea_eye_wave, 0.0);
+	if (eye.y < water_y) {
+		vec3 pw = sea_gdt(wi);
+		L = min(length(pw - CAMERA_POSITION_WORLD), max_path);
+		vec3 d = normalize(pw - CAMERA_POSITION_WORLD);
+		float z0 = v_eye.x;
+		WEye e; e.z0 = z0; e.sun = v_sun; e.sky = v_sky; e.lobe = v_lobe; e.deep_u = v_deep_u;
+		vec3 ph = w_lobe_at(v_lobe, dot(d, water_sun_w));
+		// (water thread, 5 Dec, the reef Wall shots: looking down the wall from its crest the deep read near black) the water a ray
+		// looks into is the water where it goes, not only where the eye is: from the crest out over the drop-off it is the ocean's
+		// (look thread 12 Dec, coherence 'two waters': probed at the ray's end, min(L, 300 m), a level ray out through the reef pass
+		// took the ocean's water while the sand beside it fogged with the lagoon's: a bright band, hard-edged. The water that lights a
+		// ray is the water its glow forms in, within w_glow_reach of the eye, as the floor probe below)
+		float reach = min(L, w_glow_reach()), there = sea_bathy_depth(eye.xz + d.xz * reach);      // the sea floor under the water that lights this ray
+		float ocean = max(v_eye.z, sea_bathy_ss(20.0, 120.0, there));
+		e.deep = ocean > v_eye.z ? w_eye_deep(z0, ocean) : v_deep;
+		// (look thread, Gary 6 Dec: a faint bright line at the keyframe's horizon) which water lights a level or upward ray is the
+		// water its glow forms in: nearly all of it within w_glow_reach of the eye. The probe went to the ray's far end (1e5 m),
+		// out past the reef, so the underside's farthest strip took the open ocean's brighter blue while the water just under
+		// the horizon took the lagoon's. Same rule in look/underwater_view, so the two sides of the horizon agree everywhere.
+		// (24 Dec: a ray to the surface ends there and on no floor, so this is the very spot asked above, and asked once)
+		bool has_floor = z0 < water_y - water_floor_y - 0.05;
+		// (look thread, Mac bench 5 Dec: open ocean at 1.5 m read a flat pale field past a curved edge, the girl unfogged white): past
+		// the floor map the lagoon's floor plane was assumed under every ray, also out over the open ocean, so rays met stand-in sand a
+		// metre down. The world's own depth (sea_bathy, as sea_top) says where the floor really is: deeper than the lagoon's = no floor.
+		if (has_floor && there > water_y - water_floor_y + 1.0) has_floor = false;
+		float zend = z0 + max(-d.y, 0.0) * reach;   // how deep the water lies that lights this ray (24 Dec: it asked how deep the ray ENDS, so a ray just under eye level, landing far down a slope, took the deep's blue while the level one kept the reef's green: a band at eye height)
+		float kd = has_floor ? clamp((zend - (water_y - water_floor_y)) / 10.0, 0.0, 1.0) : 1.0;
+		kd = max(kd, w_open(d) * min(L / w_glow_reach(), 1.0));      // the ground this way has fallen away (as look/underwater_view)
+		vec3 glow = w_glow_from(v_sun, v_sky, d, z0, L, ph);
+		if (kd > 0.0) glow = mix(glow, w_deep_from(e, d, L, ph), kd);
+		vec3 here = place_glow(eye, d, L, dot(w_c_obj(), vec3(0.2126, 0.7152, 0.0722)), fract(52.9829189 * fract(dot(FRAGCOORD.xy + 5.588 * sea_god.y, vec2(0.06711056, 0.00583715)))));   // (1 where the level has no light of its own)
+		glow *= w_silt_glow(L) * here;   // the silt is the lagoon's: far from it its share is 0
+		vec3 god = sea_god.x > 0.5 && (sea_prof & 2048) == 0 ? god_light_from(v_god, ph, z0, d, L, god_sum_auto(eye, d, L, FRAGCOORD.xy), here) : vec3(0.0);   // from the half size picture, as the water beside it. Profiling 2048: no shafts, 16384: summed here, per pixel
+		god = max(god, -GOD_GAP_GLOW * glow);   // god_rays 0.4.0: a gap only dims the water's own light that is there
+		// (look thread, Gary 5 Dec "the hard halo when looking up at 250 m"): the window's sharp image (the sun, the window's rim)
+		// is the unscattered share of the light; through tens of metres of water many small forward scatterings smear it into
+		// the glow round the sun (w_glow / w_deep_o carry that lobe), so the sharp image fades out over a 25-80 m path
+		// instead of showing as hard rings. The lagoon's paths (under 30 m) are unchanged.
+		float sharp = 1.0 - smoothstep(25.0, 80.0, L);
+		float uw = v_eye.w;
+		way_t = exp(-w_c_obj() * L) * w_silt_gain(L) * sharp; way_l = (glow + god) * water_exposure;
+		if (uw > 0.0) {
+			vec3 wu = w_unified_from(e, d, L, ph) * here;
+			vec3 gu = max(god, -GOD_GAP_GLOW * wu);
+			way_t = mix(way_t, w_unified_T(L) * sharp, uw); way_l = mix(way_l, (wu + gu) * water_exposure, uw);
+		}
+	}
 	vec3 cam = sea_isl(CAMERA_POSITION_WORLD);
 	vec3 sj0, sj1; vec2 sjl;
 	vec3 S = sea_slope_j(wi.xy, still, wi, cam, fine3, max(water_under_lp, water_under_calm * max(length(wi - cam) - 5.0, 0.0)), sj0, sj1, sjl);   // + cascades 0-1's squeeze for the foam (sea speed thread)
@@ -174,7 +244,14 @@ void fragment() {
 	vec3 f_lit = sea_bathy_sand(H);                       // the still sand's radiance (v67; FloorNet 8: the net as its mean)
 	vec3 f_lit0 = f_lit;
 	float R = 1.0 - tr;
+	vec3 rg = sea_gdt(normalize(Rr));
+	float kdm = clamp((H - (water_y - water_floor_y)) / 10.0, 0.0, 1.0); vec3 u_deep = vec3(0.0);      // over the open sea: its own light instead (below)
+	if (kdm > 0.0) { WEye e0; e0.z0 = 0.0; e0.sun = v_sun0; e0.deep = w_eye_deep(0.0, sea_bathy_ss(20.0, 120.0, H)); u_deep = w_deep_from(e0, rg, 1e4, w_lobe_at(vec3(water_glow_de > 0.5 ? DE_G : W_G), dot(rg, water_sun_w))); }
 	float f_on = 0.0;                                     // 0.4.2: the share of the mirror that met the floor map's floor
+#ifndef SEA_FROM
+#define SEA_FROM 0
+#endif
+#if SEA_FROM != 2
 	if (water_mirror_on > 0.5 && R > 0.06 && (sea_prof & 4096) == 0) {   // profiling 4096: no reef image in the mirror
 		// THE TRUE MIRROR (look thread 14 Dec; water and light thread 22 Dec, Gary: "do they reflect what's underneath"): a camera at the eye mirrored in the
 		// level looks down into the water, with the fish and the girl (adapters/godot/sea_mirror.gd). A facet's ray from here, pg + Rr t, is found in that
@@ -226,7 +303,10 @@ void fragment() {
 		float cov = m_cov / 5.0 * me.x * me.y * clamp((R - 0.06) / 0.06, 0.0, 1.0) * clamp(water_mirror_on * 2.0 - 1.0, 0.0, 1.0);
 		if (m_cov > 0.5) { f_lit = mix(f_lit, m_sum / m_cov, cov); uL = mix(uL, t, cov); }
 		f_on = cov;
-	} else if (water_floor_org.w > 0.5 && uL < 30.0 && R > 0.06) {
+	}
+#endif
+#if SEA_FROM != 1
+	if (water_mirror_on <= 0.5 && water_floor_org.w > 0.5 && uL < 30.0 && R > 0.06) {
 		float f_fd = clamp((30.0 - uL) / 12.0, 0.0, 1.0) * clamp((R - 0.06) / 0.06, 0.0, 1.0);
 		if (water_style > 0.5 && water_style < 1.5) f_fd *= 1.0 - smoothstep(30.0, 70.0, length(wi - cam));   // style A: the reef's reflection fades into the bare mirror far off
 		float f_tm = min((H + 1.0) / down, 30.0);
@@ -296,9 +376,9 @@ void fragment() {
 		uL = mix(uL, f_th, f_fd);
 		f_on = f_hit * f_fd;
 	}
+#endif
 	vec3 c = w_c_obj();
-	vec3 rg = sea_gdt(normalize(Rr));
-	vec3 glow = w_glow(rg, 0.0, uL);
+	vec3 glow = glow0(v_sun0, v_sky0, rg, uL);
 	if (water_style > 0.5 && water_style < 1.5)   // style A: the mirrored floor's hue pulled 60% toward the water's (no mustard / olive sheet), its light and dark kept
 		f_lit = mix(f_lit, dot(f_lit, vec3(0.2126, 0.7152, 0.0722)) * glow / max(dot(glow, vec3(0.2126, 0.7152, 0.0722)), 1e-6), 0.6 * (1.0 - min(water_mirror_fe, 1.0)));
 	f_lit *= water_under_sand; f_lit0 *= water_under_sand;
@@ -309,7 +389,7 @@ void fragment() {
 		// band at zero scatter) and multiplied a mirrored object's own light while its glow was already cut to the short path in
 		// front of it: a dark slab where the reef met the mirror. Now the open mirror (glow over the open path + the far floor at its
 		// true radiance) and, where the floor map's floor met the ray, that object's true reflection (glow to it + its light).
-		vec3 u_bare = w_glow(rg, 0.0, uL0) + f_lit0 * exp(-c * uL0);
+		vec3 u_bare = glow0(v_sun0, v_sky0, rg, uL0) + f_lit0 * exp(-c * uL0);
 		if (water_under_facets > 0.0 && (sea_prof & 8192) == 0) {   // profiling 8192: the open mirror at one facet, not four
 			float sd = sqrt(0.5 * max(S.z, 0.0)); vec2 ih = normalize(I.xy + vec2(1e-5, 0.0));
 			vec2 s0 = (water_style > 0.5 && water_style < 1.5) ? S.xy * water_under_near : S.xy;
@@ -320,78 +400,31 @@ void fragment() {
 				float vis = max(-dot(nk, I), 0.0) * (k == 0 || k == 3 ? 0.17 : 0.33);
 				vec3 rk = reflect(I, nk); rk = normalize(vec3(rk.xy, min(-abs(rk.z), -0.03)));   // one turned up meets the surface again and comes back down
 				float dk = min(H / -rk.z, 400.0); vec3 gk = sea_gdt(rk);
-				fs += vis * (w_glow(gk, 0.0, dk) + f_lit0 * exp(-c * dk)); fw += vis;
+				fs += vis * (glow0(v_sun0, v_sky0, gk, dk) + f_lit0 * exp(-c * dk)); fw += vis;
 			}
 			u_bare = mix(u_bare, fs / max(fw, 1e-4), water_under_facets);
 		}
 		vec3 u_obj = glow + f_lit * exp(-c * uL);
 		u_mir = u_bare + f_on * (u_obj - u_bare);
 		if (water_mirror_k < 1.0) {
-			vec3 u_wat = w_glow(normalize(vec3(rg.x, 0.0, rg.z) + vec3(1e-5, 0.0, 0.0)), 0.0, 400.0);   // the water seen level: the image's darkest
+			vec3 u_wat = glow0(v_sun0, v_sky0, normalize(vec3(rg.x, 0.0, rg.z) + vec3(1e-5, 0.0, 0.0)), 400.0);   // the water seen level: the image's darkest
 			u_mir = max(u_bare + water_mirror_k * f_on * (u_obj - u_bare), min(u_bare, u_wat));
 		}
 	}
 	if (water_under_hue > 0.0) {   // the mirror in the water's own blue, its light and dark kept: a 2.4 m floor's image is green (short path), the locked picture's surface is not
-		vec3 u_lv = w_glow(normalize(vec3(rg.x, 0.0, rg.z) + vec3(1e-5, 0.0, 0.0)), 0.0, 400.0); const vec3 LW = vec3(0.2126, 0.7152, 0.0722);
+		vec3 u_lv = glow0(v_sun0, v_sky0, normalize(vec3(rg.x, 0.0, rg.z) + vec3(1e-5, 0.0, 0.0)), 400.0); const vec3 LW = vec3(0.2126, 0.7152, 0.0722);
 		u_mir = mix(u_mir, u_lv * dot(u_mir, LW) / max(dot(u_lv, LW), 1e-6), water_under_hue);
 	}
 	// 0.4.2 (water thread, 5 Dec, the reef Wall shots: near-black streaked fans on the underside seen from the crest): a mirrored
 	// ray that meets no floor (out over the fore-reef and the open sea, the floor beyond far below the lagoon's) sees the open
 	// water's own light field, as the eye's own ray does there (look/underwater_view: w_deep_o past the lagoon floor). The
 	// lagoon's glow plus the deep floor's sand at 400 m read black, and the facets flipping between reef and void streaked it
-	float kdm = (1.0 - f_on) * clamp((H - (water_y - water_floor_y)) / 10.0, 0.0, 1.0);
-	if (kdm > 0.0) u_mir = mix(u_mir, w_deep_o(rg, 0.0, 1e4, sea_bathy_ss(20.0, 120.0, H)), kdm);
+	u_mir = mix(u_mir, u_deep, (1.0 - f_on) * kdm);
 	acc += (1.0 - tr) * mirror_k * mix(u_mir, ghost_c, ghost);
 	acc = sea_foam_under_haze(fo, acc);                     // the bubble cloud under breaking water: a bright haze
-	// 0.4.0: the eye's own water path to here (underwater_view's ray-on-geometry branch, which this pixel draws over)
 	vec3 col = acc * water_exposure;
-	vec3 eye = CAMERA_POSITION_WORLD - vec3(0.0, sea_eye_wave, 0.0);
 	if (eye.y < water_y) {
-		vec3 pw = sea_gdt(wi);
-		float L = min(length(pw - CAMERA_POSITION_WORLD), max_path);
-		vec3 d = normalize(pw - CAMERA_POSITION_WORLD);
-		float z0 = water_y - eye.y;
-		float ocean = sea_bathy_ss(20.0, 120.0, sea_bathy_depth(eye.xz));
-		// (water thread, 5 Dec, the reef Wall shots: looking down the wall from its crest the deep read near black) the water a ray
-		// looks into is the water where it goes, not only where the eye is: from the crest out over the drop-off it is the ocean's
-		// (look thread 12 Dec, coherence 'two waters': probed at the ray's end, min(L, 300 m), a level ray out through the reef pass
-		// took the ocean's water while the sand beside it fogged with the lagoon's: a bright band, hard-edged. The water that lights a
-		// ray is the water its glow forms in, within w_glow_reach of the eye, as the floor probe below)
-		ocean = max(ocean, sea_bathy_ss(20.0, 120.0, sea_bathy_depth(eye.xz + d.xz * min(L, w_glow_reach()))));
-		float fd = w_floor_dist(d, z0);
-		// (look thread, Gary 6 Dec: a faint bright line at the keyframe's horizon) which water lights a level or upward ray is the
-		// water its glow forms in: nearly all of it within w_glow_reach of the eye. The probe went to the ray's far end (1e5 m),
-		// out past the reef, so the underside's farthest strip took the open ocean's brighter blue while the water just under
-		// the horizon took the lagoon's. Same rule in look/underwater_view, so the two sides of the horizon agree everywhere.
-		vec2 probe = eye.xz + d.xz * min(fd > 0.0 ? min(fd, L) : L, w_glow_reach());   // a ray that lands near: where it lands
-		bool has_floor = z0 < water_y - water_floor_y - 0.05;
-		// (look thread, Mac bench 5 Dec: open ocean at 1.5 m read a flat pale field past a curved edge, the girl unfogged white): past
-		// the floor map the lagoon's floor plane was assumed under every ray, also out over the open ocean, so rays met stand-in sand a
-		// metre down. The world's own depth (sea_bathy, as sea_top) says where the floor really is: deeper than the lagoon's = no floor.
-		if (has_floor && sea_bathy_depth(probe) > water_y - water_floor_y + 1.0) has_floor = false;
-		float zend = z0 + max(-d.y, 0.0) * min(L, w_glow_reach());   // how deep the water lies that lights this ray (24 Dec: it asked how deep the ray ENDS, so a ray just under eye level, landing far down a slope, took the deep's blue while the level one kept the reef's green: a band at eye height)
-		float kd = has_floor ? clamp((zend - (water_y - water_floor_y)) / 10.0, 0.0, 1.0) : 1.0;
-		kd = max(kd, w_open(d) * min(L / w_glow_reach(), 1.0));      // the ground this way has fallen away (as look/underwater_view)
-		vec3 glow = w_glow(d, z0, L);
-		if (kd > 0.0) glow = mix(glow, w_deep_o(d, z0, L, ocean), kd);
-		vec3 here = place_glow(eye, d, L, dot(w_c_obj(), vec3(0.2126, 0.7152, 0.0722)), fract(52.9829189 * fract(dot(FRAGCOORD.xy + 5.588 * sea_god.y, vec2(0.06711056, 0.00583715)))));   // (1 where the level has no light of its own)
-		glow *= w_silt_glow(L) * here;   // the silt is the lagoon's: far from it its share is 0
-		vec3 god = sea_god.x > 0.5 && (sea_prof & 2048) == 0 ? god_rays_auto(eye, d, L, FRAGCOORD.xy, here) : vec3(0.0);   // from the half size picture, as the water beside it. Profiling 2048: no shafts, 16384: summed here, per pixel
-		god = max(god, -GOD_GAP_GLOW * glow);   // god_rays 0.4.0: a gap only dims the water's own light that is there
-		// (look thread, Gary 5 Dec "the hard halo when looking up at 250 m"): the window's sharp image (the sun, the window's rim)
-		// is the unscattered share of the light; through tens of metres of water many small forward scatterings smear it into
-		// the glow round the sun (w_glow / w_deep_o carry that lobe), so the sharp image fades out over a 25-80 m path
-		// instead of showing as hard rings. The lagoon's paths (under 30 m) are unchanged.
-		float sharp = 1.0 - smoothstep(25.0, 80.0, L);
-		float uw = w_unified_w(z0);
-		vec3 colu = col;
-		col = max(col * exp(-w_c_obj() * L) * w_silt_gain(L) * sharp + (glow + god) * water_exposure, vec3(0.0));
-		if (uw > 0.0) {
-			float oce = sea_bathy_ss(20.0, 120.0, max(sea_bathy_depth(eye.xz), z0));
-			vec3 wu = w_unified(d, z0, L, oce) * here;
-			vec3 gu = max(god, -GOD_GAP_GLOW * wu);
-			col = mix(col, max(colu * w_unified_T(L) * sharp + (wu + gu) * water_exposure, vec3(0.0)), uw);
-		}
+		col = max(col * way_t + way_l, vec3(0.0));
 		if (water_style > 0.5 && water_style < 1.5) col = w_nemo(col, L);   // style candidate nemo
 	}
 	ALBEDO = hot_probe_paint(col, vec3(1.0, 0.0, 0.0));   // stress-shot switch (look/hot_probe), off in play
