@@ -77,7 +77,7 @@ func _init() -> void:
 		cam.projection = Camera3D.PROJECTION_ORTHOGONAL; cam.size = size_m
 		cam.near = 0.05; cam.far = ALTITUDE + 100.0
 		cam.environment = env; cam.attributes = attr; cam.compositor = Compositor.new()
-		cam.cull_mask = 0xFFFFF & ~(1 << (SEA_LAYER - 1)) & ~(1 << (PASS_LAYER - 1)) & ~(1 << (EYE_LAYER - 1)) & ~(1 << (MOVER_LAYER - 1)) & ~(1 << (FINE_MOVER_LAYER - 1)) & ~(1 << (SeaMirror.MIRROR_LAYER - 1)) & ~(1 << (RockShade.LAYER - 1))      # (nor RockShade's own quad: it knows its camera by the sun's layer missing, and wrote over the heights)
+		cam.cull_mask = 0xFFFFF & ~(1 << (SEA_LAYER - 1)) & ~(1 << (PASS_LAYER - 1)) & ~(1 << (EYE_LAYER - 1)) & ~(1 << (MOVER_LAYER - 1)) & ~(1 << (FINE_MOVER_LAYER - 1)) & ~(1 << (SeaMirror.MIRROR_LAYER - 1)) & ~(1 << (RockShade.LAYER - 1)) & ~(1 << (MoverShade.SHADE_LAYER - 1))      # (nor the quads of the two shade maps: MoverShade's painted nothing here but had its program built, RockShade's knows its camera by the sun's layer missing and wrote over the heights)
 		if k >= 1: cam.cull_mask = cam.cull_mask & ~(1 << (SeaMirror.SUN_LAYER - 1)) | 1 << (PASS_LAYER - 1); DepthOnlyEffect.on(cam)      # (heights are read from the depths: nothing is painted, so nothing is lit: with the sun in sight Godot drew its shadow maps for every look, 2 to 6 M triangles in the calm garden)
 		if k == 2: cam.near = 0.02; cam.far = 80.0; cam.cull_mask &= ~(1 << (PLANT_LAYER - 1)) & ~(1 << (FINE_PLANT_LAYER - 1))
 		vp.add_child(cam); add_child(vp); _cams.append(cam)
