@@ -800,6 +800,13 @@
    "built_by": "world textures v12 (shot_assets/worldtex)"
   },
   {
+   "path": "engine/godot/assets/look_refs/lagoon_key.png",
+   "md5": "b6339d9beb5d12b9b064e9b211a0f14e",
+   "bytes": 850720,
+   "store": "project files plans/look_refs/lagoon_key_v124/",
+   "built_by": "LC1 render of the lagoon's key view on main ecd2c193, 24 Dec: reef v124 (PR 623, Gary: \"Yes, put them in\") under the sun of PR 627. A second run of the same build: worst block 1.0. Planted fault (the corals' colour ramp off) in the store beside it: 150 of 480 blocks, worst 61.7"
+  },
+  {
    "path": "engine/godot/assets/look_refs/school_above_f0060.png",
    "md5": "2af60ddd20cf58349f6f4de2b592c711",
    "bytes": 657228,
