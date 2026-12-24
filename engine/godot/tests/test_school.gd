@@ -692,7 +692,7 @@ func _run() -> void:
 			h46.advance(1.0 / 60.0)
 			for i in 20:
 				var l: float = h46.lids(i).x
-				if l > 0.15: shut46[i] += 1.0 / 60.0; top46[i] = maxf(top46[i], l)
+				if l > 0.4: shut46[i] += 1.0 / 60.0; top46[i] = maxf(top46[i], l)
 				elif shut46[i] > 0.0: blinks += 1; longest = maxf(longest, shut46[i]); whole = whole and top46[i] > 0.95; shut46[i] = 0.0; top46[i] = 0.0
 		var faces := {}; var step46 := 0.0
 		for why in ["rival", "yield", "rest", "fright", ""]:
@@ -700,8 +700,19 @@ func _run() -> void:
 			var was46: Vector2 = h.lids(0)
 			for f in 90: h.advance(1.0 / 60.0); var l2: Vector2 = h.lids(0); step46 = maxf(step46, (l2 - was46).length()); was46 = l2
 			faces[why] = was46
+		# the face moves as one, in turn (24 Dec, Gary "have animation in mind"): when each part is half way to a warning. Eye, lid, brow, jaw, cover; planted: no waits and one pace = all at once
+		var half46 := func(planted: bool) -> Array:
+			var h = HM4.new(ex4, 1); h.hold_acts(); h._wink[0] = 1e9; var A = HM4.Acting; var w0: PackedFloat32Array = A._wait.duplicate(); var p0: PackedFloat32Array = A._pace.duplicate()
+			if planted: A._wait.fill(0.0); A._pace.fill(A.EASE)
+			h.mood.show(h, 0, "rival", 1.0, Vector3.ZERO); h.mood._on[0].act = ""; var at := []; var cs := [A.EYE_X, A.LID, A.BROW, A.JAW, A.COVER]; at.resize(5); at.fill(INF); var from: PackedFloat32Array = h.mood._x[0].duplicate()
+			for f in 120:
+				h.mood.step(h, 1.0 / 60.0)
+				for q in 5: if at[q] == INF and absf(h.mood._x[0][cs[q]] - from[cs[q]]) > 0.5 * absf(h.mood._on[0].to[cs[q]] - from[cs[q]]): at[q] = f / 60.0
+			A._wait = w0; A._pace = p0; return at
+		var turn46: Array = half46.call(false); var flat46: Array = half46.call(true); var in_turn46: bool = turn46[4] < 0.8; var at_once46: bool = flat46[4] - flat46[0] < 0.02
+		for q in 4: in_turn46 = in_turn46 and turn46[q] < turn46[q + 1]
 		var hf = HM4.new(ex4, 20, 5); hf.hold_acts(); var stare := true; var al := PackedFloat64Array(); al.resize(20); al.fill(1.0)
-		for f in 60 * 20: hf.advance(1.0 / 60.0, al); if f > 30: for i in 20: stare = stare and hf.lids(i).x < 0.15
+		for f in 60 * 20: hf.advance(1.0 / 60.0, al); if f > 30: for i in 20: stare = stare and hf.lids(i).x < 0.4
 		var unpack := func(a: float) -> Vector2: return Vector2(floorf(a) / 1000.0 - 1.0, (a - floorf(a) - 0.5) / 0.49)
 		var off46 := 0.0; for l in [-0.6, -0.2, 0.0, 0.1, 0.55, 1.0]: for b in [-1.0, -0.3, 0.0, 0.7, 1.0]: off46 = maxf(off46, (unpack.call(HM4.lids_packed(Vector2(l, b))) - Vector2(l, b)).length())
 		var lost: float = (unpack.call(floorf(HM4.lids_packed(Vector2(0.1, 1.0)))) - Vector2(0.1, 1.0)).length()
@@ -711,9 +722,9 @@ func _run() -> void:
 			for k in mesh46.get_surface_count(): var q46 = mesh46.surface_get_material(k).get_shader_parameter("lid_eye"); e46 = q46 if q46 != null else e46
 			if e46 != null: for v in mesh46.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]: r46 = minf(r46, absf(v.distance_to(Vector3(e46.x, e46.y, e46.z)) - e46.w)) if v.z > 0.0 else r46
 			set46[id] = r46 / e46.w if e46 != null and e46.w > 0.0 else INF
-		_add("S47", "lids and brows: a calm fish blinks 6 .. 17 times a minute, whole and under 0.4 s; a frightened one stares; a warning tilts the brow down at the nose, giving in the other way, rest half shuts the eye, fright lifts the brow; no jumps; both numbers survive the packing; every domed eye has its lids; planted lost tilt and moodless brow caught",
-			blinks > 6 * 20 and blinks < 17 * 20 and longest < 0.4 and whole and stare and faces.rival.y > 0.8 and faces.rival.x > 0.2 and faces["yield"].y < -0.8 and faces.rest.x > 0.45 and faces.fright.x < -0.15 and absf(faces[""].y) < 0.01 and step46 < 0.12 and off46 < 0.004 and lost > 0.5 and set46.values().all(func(x): return x < 0.03),
-			{"blinks_a_minute": blinks / 20.0, "longest_s": longest, "whole": whole, "stare": stare, "faces": faces, "worst_step": step46, "packing_off": off46, "eyes": set46})
+		_add("S47", "lids and brows: a calm fish blinks 6 .. 17 times a minute, whole and under 0.4 s; a frightened one stares; a warning tilts the brow down at the nose, giving in the other way, rest half shuts the eye, fright lifts the brow; no jumps; both numbers survive the packing; the eye leads, then lid, brow, jaw, gill cover, all half way within 0.8 s; every domed eye has its lids; planted lost tilt, moodless brow and a face that moves all at once caught",
+			blinks > 6 * 20 and blinks < 17 * 20 and longest < 0.4 and whole and stare and faces.rival.y > 0.4 and faces.rival.y < 0.7 and faces["yield"].y < -0.3 and faces["yield"].y > -0.7 and faces.rest.x > 0.25 and faces.rest.x < 0.6 and faces.fright.x < -0.1 and absf(faces[""].y) < 0.01 and in_turn46 and at_once46 and step46 < 0.12 and off46 < 0.004 and lost > 0.5 and set46.values().all(func(x): return x < 0.03),
+			{"blinks_a_minute": blinks / 20.0, "longest_s": longest, "whole": whole, "stare": stare, "faces": faces, "worst_step": step46, "packing_off": off46, "half_way_s": turn46, "planted_half_way_s": flat46, "eyes": set46})
 	# S32 (22 Dec): Godot 4 hands shaders a projection whose y scale is NEGATIVE (the picture is stored upside down). A size on screen read from it
 	# without abs() is negative: from 14 to 22 Dec the fish shader took every fish, at 25 cm too, for a speck (blurred coat, flat mirror, white side
 	# fins, brown back). No shader may read it bare. Planted: a bare read is caught, a guarded one and a comment are not.

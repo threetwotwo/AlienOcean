@@ -55,7 +55,7 @@ def test_the_eye_is_round_however_its_ring_is_cut():
     for _ in range(2): B = np.stack([0.75 * B + 0.125 * (np.roll(B, 1, 0) + np.roll(B, -1, 0)), 0.5 * (B + np.roll(B, -1, 0))], 1).reshape(-1, 3)
     a, b = corner(near.round_rims(C, V0, B)), corner(B); assert a < 1.25 and b > 1.4, (a, b)      # planted: the line as the cuts alone draw it
     e = dict(c=np.zeros(3), n=np.array([0, 0, 1.0]), r=r, optics=dict(iris_seat=0.0)); loop = eye.rim_loop(V0, ids[3], ids[2], np.zeros(3), np.array([0, 0, 1.0]))
-    D = np.array(eye.dome_mesh(e, loop, 0.2, 14.0)['V'])[:eye.DOME_SEG]; dph, drho, _, _ = loop['dense']; q = np.arctan2(D[:, 1], D[:, 0]); o = np.argsort(q)
+    D = np.array(eye.dome_mesh(e, loop, 0.6)['V'])[:eye.DOME_SEG]; dph, drho, _, _ = loop['dense']; q = np.arctan2(D[:, 1], D[:, 0]); o = np.argsort(q)
     assert corner(D) < 1.25 and (np.interp(dph, q[o], np.hypot(D[o, 0], D[o, 1]), period=2 * np.pi) >= drho).all()      # and it reaches under the skin's edge all round
 
 
@@ -113,3 +113,16 @@ def test_a_shade_lies_in_the_folds_and_nowhere_else():
     smooth, cut = shade(lay(0.0)), shade(lay(0.006)); mid = i[20:-20, 60]
     assert smooth.max() < 0.02 and cut[mid].min() > 0.2 and np.median(cut[i[20:-20, 30]]) < 0.02, (smooth.max(), cut[mid].min())
     jaws = np.sign(v).ravel() + 0.0; jaws[i[:, 60]] = 1.0; assert shade(lay(0.006), jaws)[mid].mean() < 0.8 * cut[mid].mean()      # planted: the groove's far wall counted as the other jaw's
+
+
+def test_how_bright_an_iris_is_belongs_to_the_species():
+    """a record that says so has its own darker iris and a thin ring in its own colour (24 Dec: a clownfish with every fish's pale ring stopped reading as
+    one); a record that says nothing keeps the style's. Planted: the pale ring."""
+    from creature_maker.eye_look import maps as M
+    from creature_maker import ao_style
+    ST = ao_style.PROFILES['nemo']['eye']; x, y, s, _ = M.grid(256); uv = dict(pupil=0.6, iris_edge=0.97); col = np.full((256, 256, 3), 0.3); L = np.array([0.2126, 0.7152, 0.0722])
+    draw = lambda **lk: M.styled_iris(col, dict(iris=[0.66, 0.31, 0.06], look=dict(iris2='#d9a441', **lk)), uv, x, y, s, ST)
+    old, own = draw(inner=0.06), draw(inner=0.06, ring=0.55, bright=0.55); mid = (s > 0.75) & (s < 0.9); at = (s > 0.605) & (s < 0.615); out = (s > 0.65) & (s < 0.67)
+    assert abs((own[mid] @ L).mean() / (old[mid] @ L).mean() - 0.55) < 0.09      # (the style's own is clipped at full red here and there)
+    pale = lambda a: float(a[at].mean(0).min() / a[at].mean(0).max()); assert pale(own) < 0.2 and pale(old) > 0.3, (pale(own), pale(old))
+    assert (own[at] @ L).mean() > 1.5 * (own[mid] @ L).mean() and (own[out] @ L).mean() < 0.6 * (own[at] @ L).mean()      # one thin ring, and dark right behind it

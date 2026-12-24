@@ -2,7 +2,7 @@
 ## (creature_school_mesh.gd, head_motion.gd, suction.gd), filmed frame by frame.
 ## Run (GALLIVM_PERF=no_aos_sampling VK_ICD_FILENAMES=...): xvfb-run -a godot --path . --fixed-fps 48 --rendering-driver vulkan --script res://tools/fish_bite.gd -- ORDER.json [W H]
 ##   ORDER.json {"out", "id" (a folder of assets/creatures), "view" (a name of VIEWS), "s" (seconds), "acts": "bite=1.0,yawn=3" (bite = a morsel is there and it takes it; any clip of the export; feel.her=1, feel.rival, feel.fright ... = a reason of fish/acting.gd, toward the lens),
-##   "speed" (body lengths a second, 0.25), "slow" (1; 0.5 = half speed), "from" (first second kept), "every" (keep each nth frame), "sand": true (it feeds off the floor)}
+##   "speed" (body lengths a second, 0.25), "slow" (1; 0.5 = half speed), "from" (first second kept), "every" (keep each nth frame), "sand": true (it feeds off the floor), "set": {a shader value: number or list}}
 ##   The world takes minutes to stand, so it stays open and takes the next ORDER.json when that file appears; "quit": true ends it. OUT/done is written when an order is finished.
 ## Out: OUT/f0000.jpg ...
 extends SceneTree
@@ -34,6 +34,8 @@ func _begin() -> void:
 	shown.custom_aabb = AABB(at - Vector3.ONE * 5.0, Vector3.ONE * 10.0); g.add_child(shown)
 	var wt: ImageTexture = CreatureMesh.who_table(PackedInt64Array([0]), {}, 0.0)
 	for k in mm.mesh.get_surface_count(): mm.mesh.surface_get_material(k).set_shader_parameter("head_tex", hm.tex); mm.mesh.surface_get_material(k).set_shader_parameter("who_tex", wt)
+	for k in mm.mesh.get_surface_count(): for u in o.get("set", {}):      # (a look tried without a new shader)
+		var v = o.set[u]; mm.mesh.surface_get_material(k).set_shader_parameter(u, Vector2(v[0], v[1]) if v is Array and v.size() == 2 else (Vector4(v[0], v[1], v[2], v[3]) if v is Array else v))
 	su = Suction.new(); g.add_child(su); su.swallowed.connect(func(_i, _id, when): eaten = when; print("SWALLOWED ", when))
 	crumb = MeshInstance3D.new(); var c := SphereMesh.new(); c.radius = 0.5; c.height = 1.0; c.radial_segments = 16; c.rings = 8; crumb.mesh = c; var cm := StandardMaterial3D.new(); cm.albedo_color = Color(0.86, 0.42, 0.25); cm.roughness = 0.6; crumb.material_override = cm; g.add_child(crumb); crumb.visible = false
 	acts = []

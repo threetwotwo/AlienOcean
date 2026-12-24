@@ -37,6 +37,11 @@ const GAZE_QUICK := 18.0              # DEFAULT (1/s): an eye jumps to what it l
 const GAZE_FAR := 0.8                 # DEFAULT: an eye turned as far as it goes at this sideways share of the direction (sine)
 
 const BLINK_S := Vector2(3.5, 9.0)     # DEFAULT (s): a calm fish blinks about this often (a drawn fish's: a real one cannot) ...
+const LID_EYE := 0.22     # DEFAULT: an upper lid rides on its eye: up when it looks up, down when it looks down (share of the gaze) ...
+const LID_GAPE := 0.12    # DEFAULT: ... a wide open mouth draws the face's skin back from it ...
+const LID_HARD := 0.16    # DEFAULT: ... and a hard bite presses it down a little
+const BLINK_TURN := 0.9   # DEFAULT: an eye that jumps this far (gaze) blinks on its way ...
+const BLINK_TURN_ODDS := 0.4      # DEFAULT: ... this often
 const BLINK := Vector3(0.07, 0.03, 0.14)      # DEFAULT (s): ... the lids shut in x, stay y and open in z
 
 const LIT_S := Vector2(0.35, 1.8)     # DEFAULT (s): a flashlight fish turns its organ out for about this long at a time
@@ -188,8 +193,9 @@ func gaze_step(i: int, dt: float) -> void:
 		_glance[i] -= dt; _side[i] = 0.0
 		if _glance[i] <= 0.0:
 			var a := Vector2(_rng.randf_range(-0.45, 0.45), _rng.randf_range(-0.275, 0.275)); var at := Vector2(0.1, -0.025); var often := 1.0
-			if mood.feels(i) != "": a *= mood.ch(i, Acting.ROAM); at = Vector2(mood.ch(i, Acting.EYE_X), mood.ch(i, Acting.EYE_Y)); often = mood.ch(i, Acting.LOOKS)
+			if mood.feels(i) != "": a *= mood.ch(i, Acting.ROAM); at = mood.eyes(i); often = mood.ch(i, Acting.LOOKS)
 			_glance[i] = _rng.randf_range(1.2, 4.5) / (_nosy[i] * often); _aim[i] = (at + a).clampf(-1.0, 1.0)
+			if _wink[i] > 0.0 and _wink[i] < BLINK_S.y and mood.feels(i) != "wary" and _aim[i].distance_to(_gaze[i]) > BLINK_TURN and _rng.randf() < BLINK_TURN_ODDS: _wink[i] = 0.0
 	_held[i] = 0; _gaze[i] = _gaze[i].lerp(_aim[i], 1.0 - exp(-GAZE_QUICK * dt))
 
 ## Both eyes' gaze for the texture: the z-side eye in r g, the other in b a.
@@ -209,7 +215,7 @@ func pull(i: int) -> float: return _pull[i] - PULL_THIN * _gape[i] if not data.i
 ## How far the lids stand shut (0 .. 1, below 0 = brow up) and how the brow tilts (-1 its outer end hangs, sad .. 1 its inner end is down, angry).
 func lids(i: int) -> Vector2:
 	if data.is_empty(): return Vector2.ZERO
-	var l := clampf(mood.ch(i, Acting.LID), -0.6, 1.0); var t := -_wink[i]
+	var l := clampf(mood.ch(i, Acting.LID) - LID_EYE * _gaze[i].y - LID_GAPE * _gape[i] + LID_HARD * maxf(_pull[i], 0.0), -0.6, 1.0); var t := -_wink[i]
 	if t > 0.0: l = lerpf(l, 1.0, smoothstep(0.0, BLINK.x, t) * (1.0 - smoothstep(BLINK.x + BLINK.y, BLINK.x + BLINK.y + BLINK.z, t)))
 	return Vector2(l, clampf(mood.ch(i, Acting.BROW), -1.0, 1.0))
 ## Both in one number for the texture (creature_school.gdshader takes them apart); 0 = no lids at all.

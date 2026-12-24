@@ -4,6 +4,16 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## A fish's eye bulges and is wet, and its face moves as one (24 Dec, faces thread)
+- Gary: "Eyes. Can they be a lot better, with a bulbous mucus layer that I often see in fish"; on the brows "over the top. Make the entire face coherent and tasteful"; "have animation in mind also".
+- Maker (`cage/eye.py` `cap`, `dome_mesh`; style knobs `eye.dome`, `iris_share`): the close eye is a piece of a ball standing 0.52 eye radii out of its socket (0.24 before, a low lens), and the iris ends a little inside the rim. Past it only the clear layer stands. Every species with style A's eye gets it at its next export; check EY9 holds the height to 0.40 to 0.75.
+- Game (`creature_school.gdshader`): through the clear edge one sees the socket's skin, and at the bulge's side the water behind; a bright line where the slime meets the skin. The highlight slides down under a lowered lid instead of vanishing.
+- A record says how bright its own iris is (`paint.eye.look.bright`, `ring`): every fish had the same pale ring at the pupil, and a clownfish with it stopped reading as one.
+- Brows at most 0.6 of what they could do, thinner lids with a matt skin, laid on the rim's own oval (`lid_oval`).
+- Face timing (`acting.gd` `FACE`): the eye leads, then lid, brow, jaw, throat and gill cover, each with its own wait and pace; a feeling fades instead of being switched off. A lid rides on its eye, a gaping mouth draws it back, a big glance may bring a blink.
+- Checks: EY9 with planted low and lifted domes, S47 (order and time of the face's parts, limits of the brow; planted: all at once), `tools/fish_lids.gd` passes on the taller eye.
+- The three packed fish keep the low dome until the fish shapes thread packs them with their new shapes.
+
 ## Fish have soft brows and eyelids (24 Dec, faces thread)
 - Gary's pick, "small and soft", as in Finding Nemo (real fish have neither). From a body length away a fish's face said nothing: the blind judge gave 3 to 5 of 10 three times over, fins and body carried every mood.
 - The skin round the eye slides over its clear dome (`creature_school.gdshader` `lid_pose`): the brow comes down at the nose for a warning, hangs outward when the weaker one gives in, lifts in a fright, half shuts the eye at rest; the lid throws a soft shade on the eye. No new model: the skin's own rows do it, on every species whose eye has a dome (the flashlight fish, the glassy sweeper and the wrasse have none yet).
