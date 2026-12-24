@@ -270,7 +270,7 @@ func _got_mean(data: PackedByteArray, w: int, h: int, f: int) -> void:
 
 # HOW OPEN THE WATER IS (24 Dec, water and light thread). The water's light knows one floor, the level's. Where a reef's ground falls away (the calm garden:
 # 9 m on the reef, 21 m past it) the rays that met no drawn ground still ended on sand assumed at 9 m, and the ones beside them on the true ground: a
-# pale strip and a dark edge at eye height. The heights of the map, read back once a capture, say how far the ground has really fallen round the eye,
+# pale strip and a dark edge at eye height. The heights of the map, read back once a capture, say how far the DRAWN ground has really fallen round the eye,
 # smoothed over directions so that no rock's outline draws a seam into the water behind it
 const OPEN_GRID := 24             # cells across the map
 const OPEN_NEAR := 5.0            # m: the ground right under the eye says nothing of the water ahead
@@ -307,7 +307,7 @@ func _got_tops(data: PackedByteArray, f: int) -> void:
 			for k in 4:
 				var i := (int((y + 0.25 + 0.5 * (k >> 1)) * step) * res + int((x + 0.25 + 0.5 * (k & 1)) * step)) * bpp
 				var h := data.decode_half(i) if bpp == 8 else data.decode_float(i); var g := data.decode_half(i + 2) if bpp == 8 else data.decode_float(i + 4); var a := data.decode_half(i + 6) if bpp == 8 else data.decode_float(i + 12)
-				low = maxf(low, clampf((floor_level - h / maxf(g, 1e-4) - 1.0) / OPEN_FALL, 0.0, 1.0) if a > 0.5 else 1.0)      # (nothing drawn there: open water)
+				low = maxf(low, clampf((floor_level - h / maxf(g, 1e-4) - 1.0) / OPEN_FALL, 0.0, 1.0) if a > 0.5 else 0.0)      # (nothing drawn there: the level's own word stands, its floor goes on)
 			t[y * OPEN_GRID + x] = low
 	_tops = t; _tops_org = _tops_at; _open_eye = Vector2(INF, INF)
 
