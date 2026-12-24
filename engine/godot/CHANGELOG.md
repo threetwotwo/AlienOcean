@@ -1,5 +1,13 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (25 Dec 2026, girl in the game thread): the finished girl, light enough to play (behind a switch)
+- New body AO_GIRL_BODY=girl: the film model's suit, skirt, face, headphones and pack on the game's own skeleton (77,000 triangles near, two lighter versions far, hair in locks on top). Her skirt hangs on 12 hinges, the curl and the bob
+  swing in the water, she blinks and looks. adapters/godot/girl_model.gd, look/girl_light*.gdshader (6,350 to 6,520 instructions on the M1), builder and README in tools/girl_light. Without the switch nothing changes; she becomes the player's girl once Gary has seen her.
+- Swimming, this body lifts her face 29 degrees more at an easy pace and 13 at full speed (body_rig.gd head_lift): she looks where she goes, not at the sand.
+- ActorRig.parts() knows her suit, pack and headphones, so grass and anemones make room for them.
+- tools/girl_film.gd (her over plain sand, in a minute or two) and tools/girl_garden_film.gd (her in the calm garden, TOUR=1 for a short swim, SPIN=1 to choose a camera).
+- Open: on land her thick boots go 14 to 26 mm into the ground as they swing. Not run on the Mac.
+
 ## 0.6.0-dev (25 Dec 2026, 60 fps thread): every place is drawn by the player's graphics preset
 - The presets (Quality, Performance) stood in the test level alone. A place built from a record (KitPlay: calm garden, Canyons, coral trees, the grey levels) was drawn at every pixel of a Retina screen, 5.7 times
   as many as Quality's 0.42 of each side, with no smoothing of edges and no frame cap. Now adapters/godot/graphics.gd holds them for every level, and the pause menu offers the pick in the places too. The lagoon is unchanged;

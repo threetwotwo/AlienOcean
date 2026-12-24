@@ -120,4 +120,5 @@ static func apply(rig, thalassa: bool) -> void:
 	for k in RIG_KEYS:
 		rig.set(k, float(v[k]))
 	rig.stature_m = float(v.stature_m)
+	if not thalassa and girl_bind().has("head_lift"): rig.head_lift = Vector2(float(girl_bind().head_lift[0]), float(girl_bind().head_lift[1]))
 	if rig.has_method("_lengths_changed"): rig._lengths_changed(v, thalassa)

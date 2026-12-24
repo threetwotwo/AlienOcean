@@ -194,6 +194,7 @@ var waist_chest_len := 0.195     # waist to the chest point (spine_03, SH_UP und
 var neck_len := 0.118            # chest point to the skull base (the head joint)
 var neck_base := 0.045           # m from the chest bone (spine_03) up to the base of the neck (neck_lower's root)
 var neck_seg := 0.040            # m: neck_lower and neck_upper, each
+var head_lift := Vector2.ZERO    # rad: added to SF_HEAD while she swims (body_lengths.gd: the girl's is in girl_bind.json, so she looks where she is going, not at the sand)
 const NECK_LEN_T := 0.118        # (lever 1b) Thalassa's neck_len and neck_base: the head's line off the neck's base the looks were tuned on (head_land)
 const NECK_BASE_T := 0.045
 var head_scale := 1.0            # the stand-in head (Thalassa's) on the body's: head local y' = y * scale - drop
@@ -5977,7 +5978,9 @@ func _update_swim_step(dt: float, s, _input, total_time: float, env: Dictionary,
 		var g_ax := sa_gaze.dot(chest_axis_y)
 		var g_up := atan2(sa_gaze.dot(-chest_fwd_swim), maxf(0.05, g_ax))     # rad the look rises off the body's line, toward her back
 		var g_side := atan2(sa_gaze.dot(chest_x), maxf(0.05, g_ax))
-		var sf_ext := clampf(SF_HEAD + 0.45 * g_up, -0.20, 0.75)
+		# (girl light) head_lift: how much further this body lifts her face as she swims, x at an easy pace, y at full speed (streamlined)
+		var hd_l := lerpf(head_lift.x, head_lift.y, smoothstep(2.5, 6.0, spd))
+		var sf_ext := clampf(SF_HEAD + hd_l + 0.45 * g_up, -0.20, 0.75 + hd_l * 0.6)
 		# (swim r9) the drift's look is a bend whatever her speed: slowing, the side look passed to the neck's yaw about
 		# the trunk's axis (sf_w), which prone rolls the face and tips the crown the other way under the raised head
 		sf_bend = _sf_bend.step(clampf(clampf(0.85 * g_side, -0.62, 0.62) * sf_w + SF_DRIFT_BEND.y * _sf_curve, -0.62, 0.62), 0.21, dt)
