@@ -16,7 +16,7 @@ def worn(life):      # "pic_staghorn_gold_0" becomes "pic_staghorn_gold_0_w2": w
     return life
 BIG = {"hfan_orange_0": ("kf_fan_big_orange_v208", 2.09, 2.09), "hfan_rose_0": ("kf_fan_big_rose_v208", 2.09, 2.09), "hfan_violet_0": ("kf_fan_tall_lavender_v214", 3.28, 2.55)}      # the same fan grown tall, for the large ones: how many times as tall, and as wide
 FROM = [0, 3, 7, 15, 24]; END = 60.0      # m, for a coral 1 m in size: the makers' own (plans/coral_shapes/hero_dec22/far_levels.json)
-OPEN = ((114.4, 11.4, -17.6), (110.8, 12.2, -19.4))      # sea fans stood here into the open water where one floats and looks up at the ray
+OPEN = ((123.1, 22.6, -18.1),)      # a sea fan stood here into the open water where one floats and looks up at the ray
 THIN = (30000, 8000, 2400, 900, 300); THIN_FROM = [0, 4, 9, 18, 32]      # no triangle wider than about 4 points of a 1080 screen: at 8,000 for the nearest and 700 from 7 m on, small corals stood there like cut paper
 
 def glb(path):

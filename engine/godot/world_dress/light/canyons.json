@@ -13,6 +13,7 @@
   "clear": 11,
   "eye": 0.95,
   "glow": 6,
+  "glow_beams": 1.75,
   "red": 0.85,
   "ev": -0.8,
   "ev_top": -1.8,
