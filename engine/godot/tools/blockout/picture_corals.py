@@ -1,0 +1,56 @@
+"""The corals of the locked giant ray picture for the game's Canyons: every colony where the picture has it (plans/look/dream_dec22/canyons_pack, written by its pack.py). Fans, tables and staghorns
+are the hero corals' own game pieces, which are the picture's with their far levels; the small kinds are the picture's meshes thinned here. Used by canyons_level.py. Needs numpy, bpy."""
+import json, os, struct
+import numpy as np
+S_ = "assets/world/lagoon_keyframe/style_nemo/"
+HERO = {"hfan_orange_0": "kf_fan_a_orange_v208", "hfan_rose_0": "kf_fan_a_rose_v208", "hfan_violet_0": "kf_fan_b_violet_v208", "htable_ember_0": "kf_table_a_ember_v203", "htable_lilac_0": "kf_table_b_lilac_v209", "htable_teal_0": "kf_table_b_teal_v203",
+    "staghorn_gold_0": "kf_staghorn_a_gold_v214", "staghorn_green_0": "kf_staghorn_c_green_v214", "staghorn_rose_0": "kf_staghorn_c_rose_v214", "staghorn_violet_0": "kf_staghorn_b_violet_v202",
+    "thicket_cream_0": "kf_thicket_d_cream_v214", "thicket_cream_1": "kf_thicket_e_cream_v214", "thicket_lilac_0": "kf_thicket_d_lilac_v214", "thicket_lilac_1": "kf_thicket_e_lilac_v214"}
+BIG = {"hfan_orange_0": ("kf_fan_big_orange_v208", 2.09, 2.09), "hfan_rose_0": ("kf_fan_big_rose_v208", 2.09, 2.09), "hfan_violet_0": ("kf_fan_tall_lavender_v214", 3.28, 2.55)}      # the same fan grown tall, for the large ones: how many times as tall, and as wide
+FROM = [0, 3, 7, 15, 24]; END = 60.0      # m, for a coral 1 m in size: the makers' own (plans/coral_shapes/hero_dec22/far_levels.json)
+THIN = (8000, 2400, 700, 200); THIN_FROM = [0, 3, 7, 15]
+
+def glb(path):
+    b = open(path, "rb").read(); n = struct.unpack("<I", b[12:16])[0]; j = json.loads(b[20:20 + n]); bin_ = b[28 + n:]; p = j["meshes"][0]["primitives"][0]; T = {5126: "f4", 5125: "<u4", 5123: "<u2", 5121: "u1"}; W = {"SCALAR": 1, "VEC3": 3, "VEC4": 4}
+    def get(i): a = j["accessors"][i]; v = j["bufferViews"][a["bufferView"]]; assert not v.get("byteStride"); d = np.frombuffer(bin_, T[a["componentType"]], a["count"] * W[a["type"]], v.get("byteOffset", 0) + a.get("byteOffset", 0)); d = d.reshape(-1, W[a["type"]]) if W[a["type"]] > 1 else d; return d / float(np.iinfo(d.dtype).max) if a.get("normalized") else d
+    return get(p["attributes"]["POSITION"]), get(p["attributes"]["NORMAL"]), get(p["attributes"]["COLOR_0"])[:, :3], get(p["indices"]).reshape(-1, 3).astype("i4")
+
+def thinned(name, pack, raw, skin_down):      # near to far: fewer triangles, the picture's paint and normals read back from the nearest point
+    from scipy.spatial import cKDTree
+    V, N, K, T = glb(os.path.join(pack, "mesh", name + ".glb")); _, one, inv = np.unique(np.round(V, 5), axis=0, return_index=True, return_inverse=True); v0, t0 = V[one], inv.ravel()[T]; t0 = t0[(t0[:, 0] != t0[:, 1]) & (t0[:, 1] != t0[:, 2]) & (t0[:, 0] != t0[:, 2])]; tree = cKDTree(V); files = []
+    for i, n in enumerate(THIN):
+        v, t = skin_down(v0, t0, min(n / len(t0), 1)); k = tree.query(v, k=6 if i else 3)[1]; nn = N[k].mean(1); nn /= np.linalg.norm(nn, axis=1, keepdims=True) + 1e-9; f = "coral_%s_%d.rawc" % (name, i)
+        open(os.path.join(raw, f[:-1]), "wb").write(struct.pack("<ii", len(v), t.size) + v.astype("<f4").tobytes() + nn.astype("<f4").tobytes() + np.c_[K[k].mean(1), np.ones(len(v))].astype("<f4").tobytes() + t[:, ::-1].astype("<i4").tobytes()); files.append(f[:-1])
+    return name, files, float(np.ptp(V[:, [0, 2]], axis=0).max())
+
+EYE = (102., 15.2, -17.7)
+def rows(pack, to_level, light, eye=EYE):      # one line of the level's "life" for each. Every other cream thicket comes as a gold staghorn: so many pale ones side by side read as bleached in the game's clear light
+    out = []; box = {}; turn = lambda d: to_level(d) - to_level(np.zeros((1, 3)))
+    for p in json.load(open(os.path.join(pack, "scene.json")))["pieces"]:
+        if p["group"] != "life": continue
+        M = np.array(p["places"], float).reshape(-1, 3, 4); s = np.linalg.norm(M[:, :, 0], axis=1); at = to_level(M[:, :, 3]); up, x = turn(M[:, :, 2] / s[:, None]), turn(M[:, :, 0] / s[:, None]); li = light(at + up * .15)
+        for i in range(len(s)):
+            near = eye is not None and p["piece"].startswith("tiers") and (s[i] > 2.6 or np.linalg.norm(at[i] - np.array(eye)) < 9)      # stacks of plates right before the camera: the locked picture has branching rose corals there
+            big = p["piece"] in BIG and s[i] > 1.6; n = "pic_staghorn_rose_0" if near else "pic_staghorn_gold_0" if i % 2 and p["piece"].startswith("thicket_cream") else "pic_" + p["piece"] + ("_big" if big else ""); r = lambda a, k=2: [round(float(q), k) for q in a]; out.append([n, r(at[i]), r(up[i]), round(float(min(s[i], 1.3) if near else s[i] / (BIG[p["piece"]][1] if big else 1)), 3), 0, round(float(li[i]), 2), r(x[i])])
+    return spaced(out)
+
+ROOM, NEAR = .75, .3      # of a sea fan's own size: no other large fan stands closer than ROOM; its own young ones (at most YOUNG, none over .6 of its size) crowd round its foot, NEAR apart
+YOUNG = 3
+def spaced(out):      # sea fans in families: one large, a few young ones at its foot, open rock to the next. Hundreds one over the other read as wire, single ones of one size as stickers. No ember plate over 2 m (it stood through the ledge above it)
+    fan = [i for i, q in enumerate(out) if "hfan" in q[0]]; size = {i: out[i][3] * (2.55 if out[i][0].endswith("_big") else 1) for i in fan}; at = {i: np.array(out[i][1]) for i in fan}; old, all_, young = [], [], {}
+    for i in sorted(fan, key=lambda i: -size[i]):
+        if any(np.linalg.norm(at[i] - at[j]) < NEAR * size[j] for j in all_): continue
+        by = [j for j in old if np.linalg.norm(at[i] - at[j]) < ROOM * size[j]]
+        if by and (size[i] > .6 * size[by[0]] or young[by[0]] >= YOUNG): continue
+        all_.append(i)
+        if by: young[by[0]] += 1
+        else: old.append(i); young[i] = 0
+    gone = set(fan) - set(all_); return [q for i, q in enumerate(out) if i not in gone and not (q[0] == "pic_htable_ember_0" and q[3] > 2)]
+
+def kit(pack, raw, skin_down, at_once):
+    names = [p["piece"] for p in json.load(open(os.path.join(pack, "scene.json")))["pieces"] if p["group"] == "life"]; o = {}
+    for n in names:
+        for h, k in ((HERO, ""), (BIG, "_big")):
+            if n in h: f_, _, z = h[n] if k else (h[n], 1.0, 1.0); o["pic_" + n + k] = dict(D=.9 * z, end=END * z, **{"from": [a * z for a in FROM]}, files=[S_ + f_ + q + ".glb" for q in ("", "_l1", "_l2", "_l3", "_l4")])
+    for n, files, D in at_once(lambda q: thinned(q, pack, raw, skin_down), [n for n in names if n not in HERO]): o["pic_" + n] = dict(D=D, end=END, **{"from": THIN_FROM}, files=files)
+    json.dump(o, open(os.path.join(raw, "picture_kit.json"), "w"))

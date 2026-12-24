@@ -4,6 +4,10 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Canyons and Coral Trees, nearer to their key frames (24 Dec, open world thread)
+- What you see: the canyon has the locked picture's own rock and corals, blue-violet shade, clear bright water and a pale ray with light moving through its wings. The giant coral trees have deep ridges and living skin.
+- The new coral forest replaces the old pink trees (Gary's yes of 24 Dec); the old trees' files stay in the store. Neither place is finished: blind judges still prefer the Blender canyon (7.7 to 6.4).
+
 ## A fish's mood shows at the corners of its mouth (24 Dec, fish faces thread)
 - What you see, close by: a content or curious fish lifts the corners of its mouth a little, a warning or giving in draws them down, a calm fish keeps its own mouth. A wide open mouth hardly shows it. Every fish with a jaw that moves has it, with no new models.
 - `fish/acting.gd` channel CORNER; `creature_school_mesh.mouth_weights` bakes each point's share by where it lies, so both lips, gum and teeth go as one (on the corner bone's own weights a mouth drawn down gaped at its ends). `MOUTH_MOOD` 0.18 of the mouth's length. The skin round the eye stays with the eye (`EYE_KEEPS`). The number rides on the lamp row's fish number.

@@ -17,7 +17,7 @@ core/, adapters/godot/ and look/, and the main game turns their mounts on.
 4. Pass lists hold only what a milestone needs, plus showcase items Gary asks for (glass). No sandbox-only polish.
 
 ## Checks (sandbox_check.py; warnings until 18 Dec 2026, then they fail the nightly)
-- SB1 nothing outside sandboxes/ (and outside tests/ that test a sandbox) names `res://sandboxes/`
+- SB1 nothing outside sandboxes/ (and outside tests/ that test a sandbox) names `res://sandboxes/`. A test or maker in tests/ or tools/ whose name does not hold its sandbox's id is listed under "files" of that sandbox in registry.json
 - SB2 no function body in a sandbox is a copy of one in core/, adapters/ or look/ (normalised-text hash)
 - SB3 every sandbox in registry.json boots and passes its own test (needs GODOT; `--run`)
 
@@ -34,9 +34,9 @@ core/, adapters/godot/ and look/, and the main game turns their mounts on.
 | S4 grey_cathedral | the Blue Hole and the great cave hall under it in plain grey, in the locked cave rock | run_grey_cathedral.command | 0.12 (is the drop worth it) | round 1 (22 Dec) |
 | S4 grey_low_way | from the great canyon by a crack in the reef into the First Cave and up the Chimney, in plain grey | run_grey_low_way.command | 0.12 (does the way pull her in, and does the cave bring release) | round 3 (22 Dec) |
 | S4 grey_edge | down a slide of sand to the Arch, over the edge of the world, and into the hollow under the spot where she stood, in plain grey | run_grey_edge.command | 0.12 (does the edge pull her over, and is the room under it worth it) | round 1 (22 Dec) |
-| S4 grey_trees | under the crowns of the coral trees to a stump beside the one hole of light, up through it, and down the Long Wall into a low cave, in plain grey | run_grey_trees.command | 0.12 (does the wood close and open, and does she stay on the stump) | round 1 (23 Dec) |
+| S4 grey_trees (replaced by coral_trees, kept so the change can be undone; its record is still coral_trees' ground) | under the crowns of the coral trees to a stump beside the one hole of light, up through it, and down the Long Wall into a low cave, in plain grey | run_grey_trees.command | 0.12 (does the wood close and open, and does she stay on the stump) | round 1 (23 Dec) |
 | S4 canyons | the low way finished: layered rock ledges with overhangs, sea fans and soft corals, then the crack into the First Cave with its beams of light | run_canyons.command | 0.12 (does it feel like the giant ray picture) | 23 Dec 2026, 8 of 8, not yet seen by Gary |
-| S4 coral_trees | the same way through the finished forest: four giants with a story each and 81 trees round them, real sand, blue-green tips by night | run_coral_trees.command | 0.12 (do the trees inspire awe) | round 1 (23 Dec) |
+| S4 coral_trees | the same way through the finished forest: four giants with a story each and 81 trees round them, real sand, blue-green tips by night | run_coral_trees.command | 0.12 (do the trees inspire awe) | THE Coral Trees since 24 Dec: Gary agreed that this forest takes the place of his old pink trees |
 | S4 grey_home_caves | the way home through the locked cave rock in plain grey: five rooms, each with its own round and its own light | run_grey_home_caves.command | 0.12 (is it five rooms or a corridor) | round 2 (22 Dec) |
 | S4 grey_lives | the grey garden with animals that hunt together, follow a scent, are cleaned, and may ask her for help | run_grey_lives.command | 0.12 (do stories come out of senses and wants) | round 1 (22 Dec) |
 | S4 grey_dusk | the rim of the Blue Hole at dusk: day fish go in, a quiet, night fish stream out of the cave | run_grey_dusk.command | 0.12 (does the day changing make a story) | round 1 (22 Dec) |
