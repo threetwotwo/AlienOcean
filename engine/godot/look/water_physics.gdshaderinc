@@ -1,13 +1,12 @@
 // Ported lagoon water physics (under_model.py / lagoonwater PHYS_CODE + UNDER_PHYS). Shared by every water shader.
 #include "res://look/screen_ao.gdshaderinc"   // CORTAO screen AO for every lit material (ao thread 28 Nov)
 global uniform float water_y;
-global uniform float water_floor_y;
+#include "res://look/shader_numbers.gdshaderinc"
+global uniform vec3 water_a;        // follows the eye out over the deep (WaterOptics.eye_optics)
 global uniform vec3 water_rrs;      // the deep water's Rrs (/sr, above the surface; WaterOptics.optics)
-global uniform vec3 water_rrs_deep;  // the open ocean's Rrs (WaterOptics.OCEAN), past the reef (sea_top blends by floor depth 20-120 m)
 global uniform float sea_open_gain;  // open water art levers (FftSea adds both: 2, 0.5 = the lifted Abzu blue Gary picked 28 Nov; 1, 0 = physical)
 global uniform float sea_open_teal;
 global uniform float sea_horizon_melt; // art lever (FftSea, AO_HORIZON_MELT): the last ~0.5 deg of sea under the horizon melts into the sky there (look/sea_top, look/sky)
-global uniform vec3 water_a;
 global uniform vec3 water_b;
 global uniform vec3 water_kd;
 global uniform vec3 water_ku;
@@ -17,7 +16,6 @@ global uniform vec3 water_ku;
 // round it has. The light reaching depth z is w_Td(z) / w_Tu(z), continuous at the knee.
 global uniform vec3 water_kd_true;
 global uniform vec3 water_ku_true;
-global uniform float water_neutral_z;
 vec3 w_Td(float z) { return exp(-water_kd * min(z, water_neutral_z) - water_kd_true * max(z - water_neutral_z, 0.0)); }
 vec3 w_Tu(float z) { return exp(-water_ku * min(z, water_neutral_z) - water_ku_true * max(z - water_neutral_z, 0.0)); }
 // The sun's (and the sky's) per-metre loss along a ray from depth z0: the art loss water_kd / water_ku holds only down to
@@ -41,25 +39,16 @@ global uniform vec3 water_sky_hue;   // lever AO_SKY_HUE: the sky light's colour
 global uniform float water_exposure;
 global uniform float water_glow_k;
 global uniform float water_eye_floor;   // m: the seabed under the eye (WorldRoot, from core/world/bathymetry.gd); 0 = the lagoon floor
-global uniform float water_unified;  // 1 = the unified water test (WorldRoot.WATER_UNIFIED)
 global uniform float water_fog_k;    // the water's own brightness dial, every depth (1 = today's look; AO_FOG_K)
-global uniform float water_style;    // style candidate (Gary 12 Dec two-style comparison, plans/look/STYLE_AB.md): 0 today, 1 nemo (style A)
 global uniform vec4 water_caus_pool0;  // v8 lever (AO_POOLS): an authored caustic pool, xy = world x,z, z = radius m (0 = off), w = net strength outside the pools
 global uniform vec4 water_caus_pool1;  // a second pool (z = 0: none); w = the net's gain inside the pools
-global uniform float water_fog_spectral;   // v8 lever (AO_FOG_SPECTRAL): extra per-channel loss on the eye's path toward the far water, 0 = off, 1 = brief
-global uniform vec2 water_snell;   // v8 lever (AO_SNELL_K, AO_SUN_DISC_K): x = Snell's window sky gain, y = the sun's disc through it; (1, 1) = physical
 global uniform vec3 water_shade_tint;   // v8 lever (AO_SHADE_TINT): surfaces in shade (darker than lit sand) x this before the water path (underwater_view): lilac / blue-violet shade; (1,1,1) = today
 global uniform vec3 water_bounce_tint;  // the sun the sand sends back up x this: its share of water_lit_tint (AO_BOUNCE_WARM); (1,1,1) = the sand throws white light
 global uniform vec3 water_lit_tint;     // v8 lever (AO_SHADE_TINT): the sun under water x this: cream light; (1,1,1) = today
-global uniform float water_sand_warm;   // warm sand (Gary 14 Dec; won blind as A27, default k = 1, AO_SAND_WARM=0 = before): sun under water cream-gold (WorldRoot.shade_tint), style A near cool tint eased off by k
 global uniform float water_mirror_on;   // 1 = the planar mirror is drawn this frame (adapters/godot/sea_mirror.gd, AO_MIRROR_PLANAR)
 global uniform float water_mirror_fp;   // m: in that picture the ground is painted as if a pixel covered at least this much of it (its own far look: no ripples, bits or grains); 0 = as the eye sees it
-global uniform float water_sand_k;   // v8 lever (AO_SAND_K): the floor's paint x this outside the caustic pools; 1 = today
-global uniform float water_ripple_off;   // test lever (AO_RIPPLE_OFF=1): the sand's ripples off (world_surface G.noRipple); 0 = today
-global uniform float water_glow_ms;  // 1 = forward scattering kept on the ray (similarity relation), 0 = all scattering lost (as ported)
 global uniform vec4 water_sand;
 global uniform vec3 water_amb_ref;   // the scene's ambient colour (env ambient / exposure, nits): the fill's reference (WorldRoot)
-global uniform float water_fill_ao;  // 1 = the water's fill goes through Godot's ambient path (SSAO, SSIL, AO occlude it), 0 = emission
 const float W_G = 0.9;
 // lever AO_GLOW_DE=1 (look thread 21 Dec, delta-Eddington; Joseph, Wiscombe & Weinman 1976): the HG 0.9 lobe's forward peak
 // (share f = g^2 = 0.81, within a few degrees of the ray) carries the light already on the ray onward: objects and the water keep
@@ -70,7 +59,6 @@ const float W_G = 0.9;
 // Style A pairs it with b(550) 0.04 (scat_k 0.8): the clearest Case-1 open ocean in the sources (0.044, Chl 0.05), not the reef range
 // (0.09-0.27). With the peak kept, the near veil per unit b is ~1/6 of the old lobe's next to rock, so the darks allow far less b
 // than first estimated (0.15 went milky, key p2 .35). Record: plans/look/engine_gap_dec19/STUDY.md (water veil).
-global uniform float water_glow_de;
 const float DE_F = W_G * W_G;
 const float DE_G = W_G / (1.0 + W_G);
 float w_de() { return water_glow_de > 0.5 ? 1.0 : 0.0; }
@@ -117,7 +105,6 @@ vec3 w_Ipr(vec3 c, float z0, float dy, float L, vec3 kA, vec3 kB) {
 // A level's "clear" (m) asks the same of all the scattering, clear water's own too (23 Dec): in a sunny garden 9 m down the haze of the first 3 m
 // alone lifted the darkest shade from L* 16 to 22, a grey-teal veil over the whole picture (two blind judges). water_clear 1 = all, 0 = the silt only
 global uniform vec2 water_silt;
-global uniform float water_clear;
 vec3 w_thin() { return mix(vec3(water_silt.x), water_b, water_clear); }   // the scattering that comes in with distance, /m
 vec3 w_silt_glow(float L) {   // x the glow of a ray L m long
 	if (water_silt.y <= 0.0) return vec3(1.0);
@@ -155,7 +142,6 @@ float w_open(vec3 d) { return clamp(water_open.x + dot(water_open.yz, d.xz), 0.0
 #define WATER_FLOOR_MEAN_DECL
 global uniform vec4 water_floor_mean;   // the drawn floor's mean radiance in the floor map (nits; w 1 = valid; SeaFloorMap)
 #endif
-global uniform float water_glow_floor;   // 1 = the haze's sand bounce from the drawn floor (default); AO_GLOW_FLOOR=0 = the model floor (old)
 // The light the floor sends up into the haze, as E x albedo (pi x its radiance), at depth H (look thread 21 Dec). The model's flat
 // floor (E_H x water_sand / pi: a white sun on a flat plane) stood for it; on the key frame that is 1.44x (green) / 1.9x (blue)
 // the sand as drawn (diagnostic stripes: the drawn sun carries the sun's colour, the light tint, the relief and its shadows).
@@ -173,7 +159,6 @@ vec3 w_bounce_src(vec3 EH) {
 // sand's light loses colour on its way UP to the water that scatters it (x: 2 m of path per metre above the sand), and light scattered
 // once is scattered again (y: 1 / (1 - half the scattering share of the loss)). Without them the level water was 6-19 % short in blue and
 // 60 % too red, more with more scattering; with them green and blue stay within 9 % for b(550) 0.04 to 0.16. 1 = on, 0 = off
-global uniform float water_glow_exact;
 vec3 w_glow_again(vec3 c) { return mix(vec3(1.0), 1.0 / (1.0 - 0.5 * w_b_glow() / c), water_glow_exact); }
 vec3 w_glow_up(vec3 c, float h) { return mix(vec3(1.0), exp(-2.0 * c * max(h, 0.0)), water_glow_exact); }
 // in-scattered light (nits) along a ray from depth z0 (m under the surface), direction d (y up), length L
@@ -293,7 +278,6 @@ vec3 w_fill(float z, float up) {
 // this normal, so only the depth's own change rides in the albedo (a ratio near 1). Root cause it stands in for: Godot's sky light
 // is one field for the whole scene, with no water between it and a point deeper or shallower than z_ref.
 global uniform float water_amb_sky;
-global uniform float water_zref;
 // never 0: the direct light divides it back out (ALBEDO carries it), and deep down (past ~200 m the red fill is exactly 0 in
 // fp32) 0 / 0 was NaN on the girl (deep water fix, 5 Dec). Floored at 2e-4, not lower: Godot keeps albedo at half precision
 // on the way to the light sum (smallest normal 6e-5), and a smaller ratio lost a channel (torch-lit balls read cyan deep down);

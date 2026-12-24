@@ -1,18 +1,18 @@
-## Program bench 0.1.0 (60 fps thread, 24 Dec 2026): where a frame's shading time goes, asked of the materials' own programs. The game stands still, so a
+## Program bench 0.2.0 (60 fps thread, 24 Dec 2026): where a frame's shading time goes, asked of the materials' own programs. The game stands still, so a
 ## reading repeats within some 0.3 ms (while it runs: 5 to 20) and each question needs one timing instead of six. For every question the programs of the
 ## world's materials are written anew with a part left out, the driver has built them all (_built), and the view is timed; every fifth timing is the
 ## untouched view again. Materials and meshes stay: only the program text changes. Args as perf_runner.gd, with --part-times 1.
 ##   all materials:   as_until_23dec   with the light net's checking tool still in every program (what taking it out brings)
 ##                    sway_sum         every corner of a plant adds the current's 28 waves up itself, as until 24 Dec (look/water_sway_table.gdshader does it once a frame)
 ##                    sun_own          the full light net and movers' shade in every program beside the screen's pass, as until 24 Dec
-##                    fixed_values     the level's fixed settings written in as numbers
 ##                    no_light_fn      Godot's own light instead of ours        no_paint   one grey, Godot's light       flat   one grey, no light at all: corners and pixels alone
+##   numbers as uniforms: the settings that stand still read by every program, as until 24 Dec (adapters/godot/shader_numbers.gd writes them in as numbers)
 ##   one material:    flat:<shader>    that one flat: what its pixels cost in all
 ##   then parts of the frame switched off (test level's switches), the mirror at a smaller size, and the picture at a quarter of its pixels
 ##   several at once, only when named in BENCH: "flat+mirror+grass" = everything flat and the mirror and the grass off: what is left of the frame, step by step; "quarter" in it = a quarter of the pixels
 extends "res://tools/perf_runner/perf_runner.gd"
 
-const ALL := ["as_until_23dec", "sway_sum", "sun_own", "fixed_values", "no_light_fn", "no_paint", "flat"]
+const ALL := ["as_until_23dec", "sway_sum", "sun_own", "no_light_fn", "no_paint", "flat"]
 const PARTS := ["mirror", "schools", "grass", "sea", "caustics", "shade_map", "eye_veil", "god_rays", "cortao", "bloom", "shadows", "reef_light"]
 var _from := {}          # Shader -> its own text
 var _texts := {}         # file -> its text
@@ -23,6 +23,7 @@ func _part_times(st: Dictionary) -> void:
 	var only_t := OS.get_environment("BENCH").split(",", false)
 	var tests := []
 	for v: String in ALL: tests.append([v, _write.bind(v, ""), _write.bind("", "")])
+	if ShaderNumbers.ON: tests.append(["numbers as uniforms", ShaderNumbers.uniforms.bind(true), ShaderNumbers.uniforms.bind(false)])
 	for f: String in _files(): tests.append(["flat:" + f, _write.bind("flat", f), _write.bind("", "")])
 	for t: String in PARTS:
 		if t in lvl.toggle_names(): tests.append([t + " off", func(): lvl.set_toggle(t, false), func(): lvl.set_toggle(t, true)])
@@ -31,9 +32,9 @@ func _part_times(st: Dictionary) -> void:
 	tests.append(["depth pictures painted", func(): DepthOnlyEffect.ON = false, func(): DepthOnlyEffect.ON = true])      # the movers' shade map painted in full, as until 24 Dec
 	var own: float = root.scaling_3d_scale; tests.append(["a quarter of the pixels", func(): root.scaling_3d_scale = own * 0.5, func(): root.scaling_3d_scale = own])
 	var up0 := root.scaling_3d_mode; var aa0 := root.screen_space_aa; var taa0 := root.use_taa
-	for old: bool in [false, true]:      # FSR 2 with edge smoothing in place of today's enlarger; the second time without its pass for moving light, so the two tell what that pass costs
-		tests.append(["fsr2 and smaa" + (" with old light" if old else ""), func(): root.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR2; root.use_taa = false; root.screen_space_aa = Viewport.SCREEN_SPACE_AA_SMAA; LightFreshEffect.ON = not old,
-			func(): root.scaling_3d_mode = up0; root.use_taa = taa0; root.screen_space_aa = aa0; LightFreshEffect.ON = true])
+	tests.append(["fsr1 and taa", func(): root.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR; root.use_taa = true; root.screen_space_aa = Viewport.SCREEN_SPACE_AA_DISABLED,
+		func(): root.scaling_3d_mode = up0; root.use_taa = taa0; root.screen_space_aa = aa0])      # the enlarger until 24 Dec: runs one to five were timed with it
+	tests.append(["old light", func(): LightFreshEffect.ON = false, func(): LightFreshEffect.ON = true])      # without FSR 2's pass for moving light
 	var fine: float = root.mesh_lod_threshold; _scale = own
 	for k: float in [2.0, 4.0]: tests.append(["shapes %d times coarser" % k, func(): root.mesh_lod_threshold = fine * k, func(): root.mesh_lod_threshold = fine])      # every mesh's levels of detail (not the corals' and fish's own lists)
 	if not only_t.is_empty():
@@ -139,7 +140,6 @@ func _variant(how: String, c: String) -> String:
 		"as_until_23dec": return _head(c, "#define SUN_OWN\n#define CAUS_PER_PIXEL")
 		"sun_own": return _head(c, "#define SUN_OWN")
 		"sway_sum": WaterSway.sum = true; return _head(c, "#define SWAY_SUM")
-		"fixed_values": return _fixed(_flat(c, {}))
 		"no_light_fn": return _without(_flat(c, {}), "light", "")
 		"no_paint": return _without(_without(_flat(c, {}), "light", ""), "fragment", "ALBEDO = vec3(0.2); ROUGHNESS = 1.0;")
 		"flat":
@@ -157,7 +157,7 @@ func _flat(c: String, had: Dictionary) -> String:
 		var m := re.search(l)
 		if m == null: out.append(l); continue
 		var p := m.get_string(1); if had.has(p): continue
-		had[p] = 1; if not _texts.has(p): _texts[p] = FileAccess.get_file_as_string(p)
+		had[p] = 1; if not _texts.has(p): _texts[p] = (load(p) as ShaderInclude).code      # as it is built now: with its numbers (ShaderNumbers) and switches (WaterChecks)
 		out.append(_flat(_texts[p], had))
 	return "\n".join(out)
 
@@ -173,9 +173,3 @@ static func _without(c: String, fn: String, body: String) -> String:
 		elif ch == "}": deep -= 1
 		i += 1
 	return c.substr(0, m.get_start()) + ("void %s() { %s }" % [fn, body] if body != "" else "") + c.substr(i)
-
-## The level's settings that never move while it runs, as numbers: tools/perf_runner/fixed_lagoon_noon.json, read out of a running lagoon (a running game can't be asked)
-func _fixed(c: String) -> String:
-	if not _texts.has("fixed"): _texts["fixed"] = JSON.parse_string(FileAccess.get_file_as_string("res://tools/perf_runner/fixed_lagoon_noon.json"))
-	for k: String in _texts["fixed"]: c = RegEx.create_from_string("(?m)^global uniform \\w+ %s\\b[^;]*;" % k).sub(c, "const %s;" % _texts["fixed"][k], true)
-	return c
