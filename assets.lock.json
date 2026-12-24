@@ -4154,23 +4154,23 @@
   },
   {
    "path": "engine/godot/assets/creatures/manta/giant.glb",
-   "md5": "13516446b0bbcbd5e0a16ad9eace72e4",
-   "bytes": 1466328,
-   "store": "project files assets/creatures/manta/giant_v5_dec24/",
+   "md5": "c21c80bc0132d1c3c1d508a9144d5286",
+   "bytes": 1459652,
+   "store": "project files assets/creatures/manta/giant_v6_dec24/",
    "built_by": "creatures/giants/giants.py"
   },
   {
    "path": "engine/godot/assets/creatures/manta/giant_LOD1.glb",
    "md5": "1f8038d2cf1938f4294ddc1918f85afd",
    "bytes": 120940,
-   "store": "project files assets/creatures/manta/giant_v5_dec24/",
+   "store": "project files assets/creatures/manta/giant_v6_dec24/",
    "built_by": "creatures/giants/giants.py"
   },
   {
    "path": "engine/godot/assets/creatures/manta/giant_LOD2.glb",
    "md5": "2492513c4fb72214bb897e1a0b7d82a3",
    "bytes": 37764,
-   "store": "project files assets/creatures/manta/giant_v5_dec24/",
+   "store": "project files assets/creatures/manta/giant_v6_dec24/",
    "built_by": "creatures/giants/giants.py"
   },
   {
