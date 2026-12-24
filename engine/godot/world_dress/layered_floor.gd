@@ -50,8 +50,11 @@ static func lay(dir: String, lagoon: Node3D, dress: DressCell, ground: Material)
 
 ## The ground's material for a pack's sand: with the coarse shell sand its mesh carries, and the sun's slope gain its ripples need (under water the sun stands high: at 1 they hardly show).
 static func ground_of(st: Dictionary, ground: Material) -> Material:
-	if ground == null or not st.get("lag", false): return ground      # laid bare (a test asks only where the floor lies)
-	var m := with_lag(ground, float(st.get("lag_grain_m", 0.8))); m.set_shader_parameter("slope_k", float(st.get("sand_slope", 1.0))); return m
+	if ground == null or not (st.get("lag", false) or st.has("own_ripples")): return ground      # laid bare (a test asks only where the floor lies)
+	var m: ShaderMaterial = with_lag(ground, float(st.get("lag_grain_m", 0.8))) if st.get("lag", false) else ground.duplicate(); m.set_shader_parameter("own_ripples", float(st.get("own_ripples", 0.0)))
+	if st.has("sand_paint"):   # the place's own sand, dry: [the sand, its darker patches], instead of the game's #f0e1c0
+		for k in 2: var c := Color(String(st.sand_paint[k])).srgb_to_linear(); m.set_shader_parameter(["cSand", "cSandD"][k], Vector3(c.r, c.g, c.b))
+	m.set_shader_parameter("slope_k", float(st.get("sand_slope", 1.0))); return m
 
 ## The ground's material for a mesh that carries the coarse shell sand (COLOR_0 = its paint, alpha = the share of plain sand), drawn as single pieces up close.
 static func with_lag(ground: Material, tile_m := 0.8) -> ShaderMaterial:
