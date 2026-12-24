@@ -50,7 +50,7 @@ void vertex() {
 	NORMAL = normalize(NORMAL - vec3(dx, 0.0, dz) * NORMAL.y);     // the exact normal of a height shift
 	TANGENT = normalize(TANGENT + vec3(0.0, dx * TANGENT.x + dz * TANGENT.z, 0.0));
 	BINORMAL = normalize(BINORMAL + vec3(0.0, dx * BINORMAL.x + dz * BINORMAL.z, 0.0));
-	cl_wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	cl_wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; CREATURE_PLACE
 	PORT_VIEW(cl_wpos);
 }
 

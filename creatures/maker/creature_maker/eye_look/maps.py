@@ -195,19 +195,24 @@ def strands(x, y, k, seed=3):
 def styled_iris(col, EY, uv, x, y, s, ST):
     """the iris in a style's values (ao_style PROFILES eye): the record's hues, the light laid on them, and in it the iris's own build: strands from the
     pupil's ring outward (`strands`), pale and warm on their crests, dark between, and the designer's platelets as a fine grain over them. (The platelets
-    alone read as a flat ring of felt: 'fine radial fibres are missing', both blind judges 23 Dec.)"""
+    alone read as a flat ring of felt: 'fine radial fibres are missing', both blind judges 23 Dec.)
+    How bright a fish's iris is, is its own too (24 Dec: a dark-eyed clownfish given every fish's pale ring stopped reading as a clownfish): the record's
+    paint.eye.look may say `bright` (x the style's iris) and `ring` (x the style's bright ring at the pupil; then its width is look.inner, where stated, and its
+    colour iris_ring as it is, with no silver mixed in)."""
     L = lambda c: np.asarray(c, float) @ np.array([0.2126, 0.7152, 0.0722]); look = EY.get('look') or {}
     def dye(c, floor=True):       # a hue at luminance 1, its saturation lifted
         c = _lin(c); c = c / max(L(c), 1e-6); g = 1 + (c - 1) * ST['sat']; hi = 1 - g.min() / max(g.max(), 1e-6)
         if floor and hi < ST['sat_min']:           # a grey iris leans to the record's second eye colour (its silver's tint)
             t = _lin(hex_rgb(look['silverC']) if look.get('silverC') else [0.62, 0.56, 0.44]); q = ST['lean']; g = (1 - q) * g + q * t / max(L(t), 1e-6)
         return np.clip(g, 0, None) / max(L(np.clip(g, 0, None)), 1e-6)
-    main = dye(EY['iris']); ring = dye(hex_rgb(look['silverC']) if look.get('silverC') else look.get('iris2') and hex_rgb(look['iris2']) or EY['iris'], False); ring = 0.5 * ring + 0.5
-    k = np.clip((s - uv['pupil']) / max(uv['iris_edge'] - uv['pupil'], 1e-6), 0, 1); w = 1 - _sst(0.5 * ST['inner'][1], 1.5 * ST['inner'][1], k)
+    main = dye(EY['iris']); ring = dye(hex_rgb(look['silverC']) if look.get('silverC') else look.get('iris2') and hex_rgb(look['iris2']) or EY['iris'], False); own = 'ring' in look; ring = ring if own else 0.5 * ring + 0.5
+    bright, (r_l, r_w) = float(look.get('bright', 1.0)), ST['inner']
+    if own: r_l, r_w = r_l * float(look['ring']), float(look.get('inner') or r_w)
+    k = np.clip((s - uv['pupil']) / max(uv['iris_edge'] - uv['pupil'], 1e-6), 0, 1); w = 1 - _sst(0.5 * r_w, 1.5 * r_w, k)
     fib = L(col); m = fib[(k > 0.15) & (k < 0.7)]; fib = np.clip(fib / max(float(m.mean()) if m.size else 1.0, 1e-6), 0.45, 1.8) ** ST['grain']
     fine, bun = strands(x, y, k); run = _sst(0.02, 0.2, k) * (1 - 0.6 * _sst(0.6, 1.0, k)); st = np.clip(ST['strand'] * fine + 0.8 * ST['strand'] * bun, -1.2, 1.2) * run; fib = fib * np.exp(st)
     th = np.radians(ST['catch_at'][1]); away = -(x * np.cos(th) + y * np.sin(th)) / np.maximum(s, 1e-6); lit = 1 + ST['lit'] * away
-    val = (ST['iris'] * (1 - w) + ST['inner'][0] * w) * lit * (1 - (1 - ST['outer']) * _sst(0.45, 1.0, k)) * (fib * (1 - 0.6 * w) + 0.6 * w)
+    val = (ST['iris'] * bright * (1 - w) + r_l * w) * lit * (1 - (1 - ST['outer']) * _sst(0.45, 1.0, k)) * (fib * (1 - 0.6 * w) + 0.6 * w)
     warm = np.clip(0.5 + st / (2 * max(ST['strand'], 1e-6) * 2), 0, 1)[..., None] * 0.35 * (1 - w[..., None]); body = main * (1 - warm) + ring * main ** 0.5 * warm      # a crest is paler and a little nearer the ring's own colour
     return np.clip(val[..., None] * (body * (1 - w[..., None]) + ring * w[..., None]), 0, 1)
 

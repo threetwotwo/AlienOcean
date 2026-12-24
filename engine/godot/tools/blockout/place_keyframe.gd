@@ -50,6 +50,7 @@ func _light(t: Dictionary) -> void:
 	WorldRoot.set_light(both, Transform3D(), m)
 	if t.has("hour"): g.clock.hours = float(t.hour) + (g.clock.hours - fposmod(g.clock.hours, 24.0)); g.world_root.hours = g.clock.hours; g.world_root.apply(-1.0)
 	for k: String in t.get("global", {}): RenderingServer.global_shader_parameter_set(k, Vector4(t.global[k][0], t.global[k][1], t.global[k][2], t.global[k][3]) if t.global[k] is Array else t.global[k])
+	if t.has("deep"): g.find_child("SkyShare", true, false).deep = float(t.deep)
 	for r in rays:
 		for k: String in t.get("ray", {}): r.skin.set_shader_parameter(k, t.ray[k])
 	if not g.world_root.state.is_empty(): var s := F.basis.inverse() * WorldRoot.to_godot(g.world_root.state.sun.dir); print("sun in the picture's frame, in the air: right %.2f, away %.2f, up %.2f" % [s.x, -s.z, s.y])

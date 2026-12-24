@@ -45,6 +45,23 @@ vec3 place_share(vec3 p, vec3 n) {
 	if (reef_light_k.w < 0.0) return vec3(1.0);
 	float z = max(water_y - p.y, 0.0), up = 0.5 + 0.5 * n.y; return w_fill_here(p, n, z, up) / max(w_fill_ratio(z, up), vec3(1e-6));
 }
+// The light itself (nits per unit albedo) from the six sides of one point, +x -x +y -y +z -z, for a body small beside the grid's steps: worked out at its corners (vertex()), mixed pixel by pixel
+// with place_light_of. Asking place_share itself again and again doubled a near fish's program (9 times 10 looks into the grid; 24 Dec, tools/m1_weight). Only where there is such a grid
+void place_sides(vec3 p, out vec3 e[6]) {
+	vec3 n = vec3(1.0, 0.0, 0.0), step_m = vec3(0.4 * reef_light_org.z, 0.25 * reef_light_lay.y, 0.4 * reef_light_org.z), now = reef_light_k.rgb;
+	float z = max(water_y - p.y, 0.0), nl = reef_light_lay.z; vec2 nx = vec2(textureSize(reef_light_tex, 0).xy);
+	if (reef_light_k.w > 0.0) now *= place_lift(place_here(p), 1.0);
+	for (int i = 0; i < 6; i++) {      // each as in w_fill_here, which mixes three of them
+		vec3 q = p + n * step_m; vec3 g = vec3((q.xz - reef_light_org.xy) / reef_light_org.z + 0.5 * nx, (q.y - reef_light_lay.x) / reef_light_lay.y + 0.5); vec2 m = min(g.xy, nx - g.xy);
+		float k = smoothstep(1.5, 6.0, min(m.x, m.y)) * smoothstep(-2.0, -0.7, q.y - reef_light_lay.x) * smoothstep(0.0, 0.1, z);
+		vec4 t = textureLod(reef_light_tex, vec3(g.xy / nx, (clamp(g.z, 0.5, nl - 0.5) + float(i) * nl) / (6.0 * nl)), 0.0);
+		e[i] = mix(w_fill(z, 0.5 + 0.5 * n.y), t.rgb / max(t.a, 1e-3) * smoothstep(0.0, 0.08, t.a) * now, k);
+		n = n.x + n.y + n.z > 0.0 ? -n : -n.zxy;
+	}
+}
+vec3 place_light_of(vec3 n, vec3 xp, vec3 xm, vec3 yp, vec3 ym, vec3 zp, vec3 zm) {
+	vec3 w = n * n; return w.x * (n.x < 0.0 ? xm : xp) + w.y * (n.y < 0.0 ? ym : yp) + w.z * (n.z < 0.0 ? zm : zp);
+}
 // The water's own light on a pigment that drinks it and gives it back (fluor_k). In a place with its own grid it is the light of this very spot: a coral in a dark hall
 // has nothing to give back. By the live grid only a share k of the shade (the look the coral trees were tuned with). fr: what w_fill_here gave
 vec3 w_fill_pigment(vec3 fr, float z, float up, float k) {
