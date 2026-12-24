@@ -178,7 +178,7 @@ const AGX_CON := 1.25
 ## own colour must hold, the coral trees at 20 m, says its depth here; the water between things and the far blue stay as they are
 const LEVEL_WATER := {"depth": "", "neutral": "AO_NEUTRAL_Z", "cdom": "AO_CDOM", "contrast": "AO_FILM_CON", "strength": "AO_FILM_SAT", "warmth": "AO_SUNNY_WARM", "bounce": "AO_BOUNCE_WARM", "eye": "AO_FLOOR_EYE", "glow": "AO_SUNNY_GLOW", "whole_sky": "AO_SKY_HUE_IRR", "shade_white": "AO_SHADE_WHITE", "shade_lift": "AO_SHADE_LIFT", "fill": "AO_SKY_FILL", "film": "AO_LOOK_FILM", "film_ev": "AO_LOOK_FILM_EV", "film_strength": "AO_LOOK_FILM_SAT", "film_contrast": "AO_LOOK_FILM_CON", "film_blue": "AO_LOOK_FILM_BLUE", "clear": "AO_CLEAR_M",
 	"silt": "AO_SCAT", "red": "AO_VIEW_RED", "ev": "", "ev_top": "", "net": "AO_CAUS_GAIN", "net_to": "", "sand": "AO_SAND_K", "sand_slope": "AO_SAND_SLOPE",
-	"motes": "", "motes_far": "AO_SNOW_FAR", "veil": "AO_VEIL", "wind": "", "fetch": "", "slick": "", "ripple": "AO_RIPPLE", "night_desat": "AO_NIGHT_DESAT", "night_glow": "", "glow_beams": "", "slope": "", "own": "AO_REEF_AO_OWN", "lee": ""}
+	"motes": "", "motes_far": "AO_SNOW_FAR", "veil": "AO_VEIL", "wind": "", "fetch": "", "slick": "", "ripple": "AO_RIPPLE", "night_desat": "AO_NIGHT_DESAT", "night_glow": "", "glow_beams": "", "slope": "", "deep": "", "own": "AO_REEF_AO_OWN", "lee": ""}
 ## "ripple" the slope of the ripples too fine to be drawn (rms; a slick .05 to .08, a breeze .1 and more; 0 = none, only the drawn waves a pixel can't show): they make the mirror overhead soft. Below 0 = the old mirror, read point by point (tests)
 static var RIPPLE := _envf("AO_RIPPLE", 0.02)
 ## A level's own sea, among the same settings: "wind" m/s, "fetch" km of open water it has blown over (more = longer, larger waves), "slick" the finest ripples a
@@ -233,6 +233,8 @@ static func room_step(eye: Vector3) -> bool:
 	for k: String in _rooms[room][3]: level_water[k] = lerpf(_rooms[room][3][k][0], _rooms[room][3][k][1], best)
 	level_water.id = hash([level_water.by, level_water.id, room, best]); return true
 static var _room := 0
+## how far a room's own word on a setting counts where she is now: 0 outside, or in a room that says nothing about it
+static func room_says(k: String) -> float: return room_k if _room < _rooms.size() and (_rooms[_room][3] as Dictionary).has(k) else 0.0
 static func of_level(k: String, own: float) -> float: return level_water.get(k, own)
 func _set_motes() -> void:   # the level's own motes: the near ones' light, and the second, far layer (adapters/godot/snow_far.gd)
 	var near := get_node_or_null("Motes") as Motes; var far := get_node_or_null("SnowFar") as SnowFar; var k := of_level("motes_far", _envf("AO_SNOW_FAR", 0.0))
@@ -712,7 +714,7 @@ func glow_on() -> bool:
 
 func attach_camera(cam: Camera3D) -> void:
 	## physical exposure on the camera, plus the water between the eye and every pixel (look/underwater_view)
-	cam.attributes = cam_attr
+	cam.attributes = cam_attr; SeaFloorMap.hide_from(cam)
 	var q := MeshInstance3D.new(); q.name = "UnderwaterView"
 	var qm := QuadMesh.new(); qm.size = Vector2(2, 2); q.mesh = qm
 	var qmat := ShaderMaterial.new(); qmat.shader = load("res://look/underwater_view.gdshader"); q.material_override = qmat

@@ -1,5 +1,18 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (25 Dec 2026, tests audit thread): made against drawn measures the corals' light again
+- tools/made_vs_drawn/booth.gd: the light check (S4 one paint) groups and names surfaces by the shader file they were made from. look/program_fit.gd gives materials code-only copies since 24 Dec, so the check lost the names, picked a coral fan whose top face is too sparse to measure and went red ("could not be measured"). Now: sand 1.01, rock 1.008, seabed (table coral) 1.011.
+
+## 0.6.0-dev (25 Dec 2026, 60 fps thread): the maps draw the reef once, coarse and unlit; coral shadows go by distance
+- The pictures of the reef from above and below that the water's light is read from (SeaFloorMap, 13 to 15 looks each 12 m swum) drew every coral at the eye's own levels, and with the sun in sight Godot drew its shadow maps for each look too.
+  Now ReefCell keeps one copy of all its corals at their last level on a layer of its own (MAP_LAYER 14), seen by these cameras and RockShade's alone, and the height looks do not see the sun. Calm garden, a look: 4.4 to 8.1 M triangles before, 1.5 to 2.2 M now.
+  RockShade now holds the corals near the eye too (1.41 to 1.58 M). Heights differ from the full reef's by 0.5 cm in the mean, the light on the floor by 2 % a texel. A new camera for the eye must call SeaFloorMap.hide_from.
+- Sun shadows of near corals come in three batches by distance (6 m, 12 m), so a coral is drawn only in the shadow pictures it can reach: from the garden's ledge 4.48 to 3.13 M shadow triangles, 1,486 to 980 draws; the picture is the same.
+- tools/perf_runner/place_time.gd put the corals back on the wrong layers after timing without them. tests/test_reef_mirror_copy.gd: RM3, RM4. Not timed on the Mac.
+
+## 0.6.0-dev (25 Dec 2026, water and light thread): level stills take a look's light
+- tools/blockout/level_stills.gd: a look's "water" never reached the picture (the world takes a new light only when the hour or her depth changes), so all looks came out the same. Now it is taken at once.
+
 ## 0.6.0-dev (25 Dec 2026, 60 fps thread): every place is drawn by the player's graphics preset
 - The presets (Quality, Performance) stood in the test level alone. A place built from a record (KitPlay: calm garden, Canyons, coral trees, the grey levels) was drawn at every pixel of a Retina screen, 5.7 times
   as many as Quality's 0.42 of each side, with no smoothing of edges and no frame cap. Now adapters/godot/graphics.gd holds them for every level, and the pause menu offers the pick in the places too. The lagoon is unchanged;

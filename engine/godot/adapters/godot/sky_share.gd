@@ -76,7 +76,8 @@ func plug_tick(dt: float, services) -> void:
 	var open := WorldRoot.of_level("silt", _open_scat)      # (a level may change its water while she is in it)
 	# The lagoon's silt stays outside the mouth: clear as soon as part of the sky is roof. A place with its own light grid already has the dark of each spot in its water, so there only a
 	# real roof counts: under a big coral tree or between canyon walls (24 Dec: 0.3 to 0.5 of the sky) the open water went as clear and black as in a cave.
-	wr.scat_k = lerpf(minf(clear, open), open, smoothstep(0.08, 0.30, seen) if wr.place_light != null else smoothstep(0.55, FULL, seen))
+	# "clear" is a guess for caves that say nothing: a room with a haze of its own ("rooms": "silt") keeps it (24 Dec: the First Cave asked for 4 and was left with 0.55, no sunbeam stood in it).
+	wr.scat_k = lerpf(lerpf(minf(clear, open), open, WorldRoot.room_says("silt")), open, smoothstep(0.08, 0.30, seen) if wr.place_light != null else smoothstep(0.55, FULL, seen))
 	for k in pools.size() if wr.place_light == null else 0:
 		var q: Dictionary = pools[k]
 		if k >= _lamps.size():

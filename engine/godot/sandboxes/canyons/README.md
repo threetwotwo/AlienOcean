@@ -21,3 +21,6 @@ Everything in `profile.json` is written by `tools/blockout/canyons_level.py <wor
 `godot --headless --path . --script res://tools/blockout/coral_trees_bake.gd -- <raw folder> <abs path>/assets/world/canyons canyons`. A new round goes into a new folder of the store.
 
 Play: the scene `canyons.tscn`. Test: `tests/run_canyons.sh` (slow and rushed visitor, PASS.md).
+
+The First Cave comes after those: `first_cave.py`, then `first_cave_light.py <raw folder> <corals folder>` (cuts the hole in the roof out of rock, shade and solid pieces alike, lays the sharks, says which stone each part wears), then the bake again. The raw folder as it stands: plans/open_world_map/tools_keyframes/canyons_raw_r10.tar.gz in the project files.
+Stone: `tools/blockout/ledge_pores.py <folder> pores|fine` makes the two tiles; "fine" is for rooms she swims close to ("ledges": "other" in the record). Light: `world_dress/light/canyons.json`, the cave is its first room; "deep" there says how far the eye opens in the dark.
