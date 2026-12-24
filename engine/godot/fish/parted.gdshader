@@ -50,7 +50,7 @@ void vertex() {
 	TANGENT = normalize(TANGENT + vec3(d * TANGENT.z, 0.0, 0.0));
 	BINORMAL = normalize(BINORMAL + vec3(d * BINORMAL.z, 0.0, 0.0));
 	eye_wet = COLOR.b;
-	cl_wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	cl_wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; CREATURE_PLACE
 	PORT_VIEW(cl_wpos);
 }
 

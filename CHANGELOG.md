@@ -4,6 +4,16 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## The world's materials carry only what they use (24 Dec, 60 fps thread)
+- What you see: nothing; the pictures are the same (key view: 0.2 of 255 apart on average). It is for speed. What it saves on the Mac is not measured yet.
+- New tool `engine/godot/tools/m1_weight` (README there): what a material weighs on Gary's M1 Pro, asked in the cloud in about 15 seconds. It is Mesa's free driver for Apple's chip without the chip.
+- It showed three wastes. (1) Every coral, rock, sheet of sand and fish carried the light net's checking tool, about 35,000 instructions the game never runs: out of the programs, back only when a check asks (`CausticsMap.per_pixel`, `AO_CAUS=pixel`). Coral 48,500 to 12,400 instructions, sand 117,000 to 40,500.
+- (2) A near fish worked out the water's light seven times a pixel, 40,000 instructions: now once a frame into a small table all creatures read (`adapters/godot/water_light_table.gd`, `look/water_light_*`). Same maths, checked against each other by day, at a low sun and by night.
+- (3) Every fish carried the parts of all fish (silver, slime, glow, eye, membranes): each material now gets a program with its own parts (`look/program_fit.gd`; the shader names its switches in lines that begin with `//! fit:`). A near fish went from 54,800 to about 10,000 instructions. A new switch in `creature_school.gdshader` must be named there. A named switch is changed later with `ProgramFit.set_value`, not with `set_shader_parameter`. `AO_FIT=0` = whole programs.
+- In a place with its own light (the First Cave) a creature asks the light grid once at its corners (`place_sides` in `look/reef_light.gdshaderinc`, `CREATURE_PLACE` in `look/creature_light.gdshaderinc`), not nine times a pixel: that had doubled a near fish's program again.
+- `tools/perf_runner/program_bench.gd` and the Mac session's step `programs`: with the game standing still, where each material's time goes. `tools/clean_film.sh` films its swim again (it read the Mac session's list of steps as its number of steps).
+- Tests: `test_water_light_table.gd` (rendered) and `test_program_fit.gd`, both in the nightly run, each with a planted fault.
+
 ## The calm garden's light (24 Dec, key frame lead)
 - For the approved garden picture (garden_big_shapes.jpg, 9 m deep): `engine/godot/world_dress/light/calm_garden.json`, a light any level can wear with `"light": "calm_garden"`. Warmer, stronger sun, warm light back from cream sand, far pinks and violets keep their red, and a breeze of 8 m/s: the surface overhead shows true flashes of sky where it was a blank blue wall. `sunny_garden` is unchanged.
 - The key frame's place now lies at turn 244 (hour 15.1), the approved picture's own sun; 212 was made for the garden before it.

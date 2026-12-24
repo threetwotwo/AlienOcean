@@ -27,7 +27,7 @@ for p in ${PROFILES:-fullscreen}; do
   envs=(); [ -n "${DRIVER:-}" ] && { flags+=(--rendering-driver "$DRIVER" --gpu-profile); envs+=(AO_GPU_MARKS=1); }
   for v in AO_SEA_PROF MTL_SHADER_VALIDATION MTL_DEBUG_LAYER AO_RENDER_SIZE AO_SCALE AO_PRESET AO_SHADOW_SIZE AO_SHADOW_Q AO_SHADOW_SPLITS; do [ -n "${!v:-}" ] && envs+=("$v=${!v}"); done   # open passes no env by itself
   mkdir -p "$OUT/$p"
-  GODOT="$G" ao_godot_open "$OUT/$p/godot.log" ${envs[@]+"${envs[@]}"} -- --path "$PWD" ${flags[@]+"${flags[@]}"} --script res://tools/perf_runner/perf_runner.gd -- --out "$OUT/$p" --label "$p" $([ "$p" != fullscreen ] && echo --windowed) "$@"
+  GODOT="$G" ao_godot_open "$OUT/$p/godot.log" ${envs[@]+"${envs[@]}"} -- --path "$PWD" ${flags[@]+"${flags[@]}"} --script ${PERF_SCRIPT:-res://tools/perf_runner/perf_runner.gd} -- --out "$OUT/$p" --label "$p" $([ "$p" != fullscreen ] && echo --windowed) "$@"
   echo "== $p: exit $?"; grep -E "^(PERF|TOGGLE)" "$OUT/$p/godot.log" | cut -c1-150
   if grep -q "SCRIPT ERROR" "$OUT/$p/godot.log"; then echo "SCRIPT ERRORS in $OUT/$p/godot.log"; grep -A3 "SCRIPT ERROR" "$OUT/$p/godot.log" | head -20; fi
   # a Metal GPU hang ("timeout waiting for fence") makes every later frame a flat ~7 ms: the whole profile is invalid
