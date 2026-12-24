@@ -8,10 +8,11 @@
 //   1 = the map, as v98: adapters/godot/caustics_map.gd draws the net once a frame into water_caus_map (512 px over
 //       the 2.56 m tile, r g b = 0.8, 2, 5 m deep); a lit point reads it at its sunlight's entry point.
 //       Its slopes are the FFT sea's while that runs (look/caustics_slope.gdshader), else the 32 waves.
-//   0 = per pixel, for checks and wherever no map is drawn: the same maths on the 32 waves' sum at every lit point
-//       (about 1000 sin/cos a copy).
+//   0 = no net; with CAUS_PER_PIXEL (checks only, look/caus_check.gdshaderinc) per pixel: the same maths on the 32 waves' sum at
+//       every lit point (about 1000 sin/cos a copy).
 // Both lay v98's three turned copies of the tile over each other (tile break), so the 2.56 m repeat does not show.
 // Frame: the island's (x east, y north), metres. Godot (x, y, z) -> island (x, -z).
+#include "res://look/caus_check.gdshaderinc"
 #include "res://look/caustic_waves.gdshaderinc"
 global uniform sampler2D water_caus_map : repeat_enable, filter_linear;
 global uniform vec4 water_caus_k;      // x: 1 = read the map, 0 = per pixel; y: the net's time in s when >= 0 (stills, checks), else TIME; z: 1 = net off;
@@ -43,7 +44,9 @@ vec3 caus_tb_weights(vec2 x) {
 vec2 caus_tb_x1(vec2 x) { return vec2(0.8 * x.x - 0.6 * x.y + 37.31, 0.6 * x.x + 0.8 * x.y + 11.87); }
 vec2 caus_tb_x2(vec2 x) { return vec2(0.28 * x.x - 0.96 * x.y + 5.17, 0.96 * x.x + 0.28 * x.y + 23.93); }
 
-// ---- the per-pixel reader
+// ---- the per-pixel reader. Only with CAUS_PER_PIXEL (look/caus_check.gdshaderinc, CausticsMap.build_per_pixel): no level draws it, and its 40,000 instructions
+// stood unread in every lit material's program, five times the rest of it, with the registers they need (M1, 24 Dec 2026, tools/m1_weight)
+#ifdef CAUS_PER_PIXEL
 // the x whose ray lands on X (x = X - h g(x), from the guess x)
 vec2 caus_back(int o, vec2 X, vec2 x, int steps, float tt) {
 	for (int n = 0; n < steps; n++) {
@@ -90,6 +93,7 @@ vec3 caus_pixel_at(vec2 X, int lo, float f, float pixel_m, float tt) {
 	else { if (f < 0.999) s.g = caus_level(1, X, pixel_m, tt); if (f > 0.001) s.b = caus_level(2, X, pixel_m, tt); }
 	return s;
 }
+#endif
 // ---- the map's reader (v98 FFT_NET_HLSL): four taps over the pixel once it covers more than two texels
 vec3 caus_map_at(vec2 X, float pixel_m) {
 	float tx = CAUS_TILE / CAUS_PX;
@@ -139,7 +143,9 @@ float caustic_net(vec3 wpos, float depth, vec3 sun_w, float pixel_m, float time_
 			vec3 s1 = caus_net_map(X - fract(vec2(0.618034, 0.381966) * kf) * 7.0 + fract(vec2(0.618034, 0.381966) * (kf + 1.0)) * 7.0, pixel_m);
 			s = vec3(1.0) + ((1.0 - kt) * (s - 1.0) + kt * (s1 - 1.0)) * inversesqrt(1.0 - 2.0 * kt * (1.0 - kt));
 		}
-	} else {
+	}
+#ifdef CAUS_PER_PIXEL
+	else {
 		vec3 tb = caus_tb_weights(X);
 		float tt = caus_time(time_s);
 		int lo = nw < 1.0 ? 0 : 1;
@@ -149,6 +155,7 @@ float caustic_net(vec3 wpos, float depth, vec3 sun_w, float pixel_m, float time_
 		if (tb.z > 0.001) s += tb.z * (caus_pixel_at(caus_tb_x2(X), lo, f, pixel_m, tt) - 1.0);
 		s = max(s, vec3(0.0));
 	}
+#endif
 	float c = nw < 1.0 ? mix(s.r, s.g, nw) : mix(s.g, s.b, nw - 1.0);
 	float dz = max(depth - CAUS_DEPTHS[2], 0.0) / CAUS_FADE_M;
 	return mix(1.0, c, clamp(depth / CAUS_D0, 0.0, 1.0) * inversesqrt(1.0 + dz * dz) * w_direct_share(depth));
@@ -188,6 +195,8 @@ float caustic_sun(vec3 wpos, float depth, vec3 sun_w, float pixel_m, float time_
 }
 // The same where the net and the places are known already: seen = SUN_SCREEN(wpos) (look/sun_screen.gdshaderinc), a 0 = they are not
 float caustic_sun_seen(vec4 seen, vec3 wpos, float depth, vec3 sun_w, float pixel_m, float time_s, float net_k) {
+#ifndef SUN_SEEN_ONLY      // (tools/perf_runner/program_bench.gd)
 	if (seen.a < 0.5) return caustic_sun(wpos, depth, sun_w, pixel_m, time_s, net_k);
+#endif
 	return clamp(1.0 + caustic_share(depth, net_k) * (seen.r - 1.0), 0.0, CAUS_HEADROOM) * mix(1.0, seen.g, clamp(depth / CAUS_MASK_M, 0.0, 1.0));
 }

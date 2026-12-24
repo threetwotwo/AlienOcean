@@ -1,0 +1,141 @@
+## Program bench 0.1.0 (60 fps thread, 24 Dec 2026): where a frame's shading time goes, asked of the materials' own programs. The game stands still, so a
+## reading repeats within some 0.3 ms (while it runs: 5 to 20) and each question needs one timing instead of six. For every question the programs of the
+## world's materials are written anew with a part left out, the driver is given time to build them, and the view is timed; every fifth timing is the
+## untouched view again. Materials and meshes stay: only the program text changes. Args as perf_runner.gd, with --part-times 1.
+##   all materials:   as_until_23dec   with the light net's checking tool still in every program (what taking it out brings)
+##                    no_clip          without the mirror's clip at the water level (a "discard" in a program stops the GPU from skipping hidden pixels early)
+##                    no_fallback      the sun's light net and the movers' shade from the screen's pass only
+##                    fixed_values     the level's fixed settings written in as numbers
+##                    no_light_fn      Godot's own light instead of ours        no_paint   one grey, Godot's light       flat   one grey, no light at all: corners and pixels alone
+##   one material:    flat:<shader>    that one flat: what its pixels cost in all
+##   then parts of the frame switched off (test level's switches), the mirror at a smaller size, and the picture at a quarter of its pixels
+extends "res://tools/perf_runner/perf_runner.gd"
+
+const ALL := ["as_until_23dec", "no_clip", "no_fallback", "fixed_values", "no_light_fn", "no_paint", "flat"]
+const PARTS := ["mirror", "schools", "grass", "sea", "caustics", "shade_map", "eye_veil", "god_rays", "cortao", "bloom", "shadows", "reef_light"]
+var _from := {}          # Shader -> its own text
+var _texts := {}         # file -> its text
+
+func _part_times(st: Dictionary) -> void:
+	lvl.set_toggle("game_steps", false)
+	_collect()
+	var only_t := OS.get_environment("BENCH").split(",", false)
+	var tests := []
+	for v: String in ALL: tests.append([v, _write.bind(v, ""), _write.bind("", "")])
+	for f: String in _files(): tests.append(["flat:" + f, _write.bind("flat", f), _write.bind("", "")])
+	for t: String in PARTS:
+		if t in lvl.toggle_names(): tests.append([t + " off", func(): lvl.set_toggle(t, false), func(): lvl.set_toggle(t, true)])
+	for k: float in [0.18, 0.125]: tests.append(["mirror at %.3f" % k, func(): SeaMirror.RES_K = k, func(): SeaMirror.RES_K = 0.25])
+	var own: float = root.scaling_3d_scale; tests.append(["a quarter of the pixels", func(): root.scaling_3d_scale = own * 0.5, func(): root.scaling_3d_scale = own])
+	if not only_t.is_empty(): tests = tests.filter(func(t): return t[0] in only_t)
+	var base := await _time(st, "today"); var since := 0
+	for t in tests:
+		t[1].call(); var ready_ms := await _built(st)
+		var r := await _time(st, t[0]); t[2].call()
+		var row := {"station": st.name, "part": t[0], "base_ms": base.mean_ms, "ms": r.mean_ms, "base": [base.slow_ms, base.fast_ms], "slow_fast": [r.slow_ms, r.fast_ms], "saves_ms": base.mean_ms - r.mean_ms,
+			"saves_slow_fast": [base.slow_ms - r.slow_ms, base.fast_ms - r.fast_ms], "built_ms": ready_ms, "cpu_ms": r.cpu_render_ms}
+		results.parts.append(row)
+		print("BENCH %-16s %-26s %6.1f -> %6.1f ms (saves %+.1f; mirror's frame %+.1f, the other %+.1f; programs built in %.1f s)" % [st.name, t[0], base.mean_ms, r.mean_ms, row.saves_ms, row.saves_slow_fast[0], row.saves_slow_fast[1], ready_ms / 1000.0])
+		_save(); since += 1
+		if since % 5 == 0 or t == tests[-1]:
+			await _built(st); var again := await _time(st, "today again")
+			print("BENCH %-16s %-26s %6.1f -> %6.1f ms (how far today's own reading has moved)" % [st.name, "today again", base.mean_ms, again.mean_ms])
+			results.parts.append({"station": st.name, "part": "today again", "base_ms": base.mean_ms, "ms": again.mean_ms, "slow_fast": [again.slow_ms, again.fast_ms]}); base = again
+	lvl.set_toggle("game_steps", true)
+
+func _time(st: Dictionary, _what: String) -> Dictionary: return await _station(st, false, toggle_measure_s, false)
+
+## Until no program has been built for a second and a half (at least a second, at most a minute). Returns how long that took, ms
+func _built(st: Dictionary) -> float:
+	var t0 := Time.get_ticks_msec(); var last := t0; var n := -1
+	while Time.get_ticks_msec() - t0 < 60000 and (Time.get_ticks_msec() - last < 1500 or Time.get_ticks_msec() - t0 < 1000):
+		_aim(lvl.game.cam, st); await process_frame
+		var c := 0
+		for k in [RenderingServer.RENDERING_INFO_PIPELINE_COMPILATIONS_MESH, RenderingServer.RENDERING_INFO_PIPELINE_COMPILATIONS_SURFACE, RenderingServer.RENDERING_INFO_PIPELINE_COMPILATIONS_DRAW, RenderingServer.RENDERING_INFO_PIPELINE_COMPILATIONS_SPECIALIZATION]: c += RenderingServer.get_rendering_info(k)
+		if c != n: n = c; last = Time.get_ticks_msec()
+	return last - t0
+
+# ---------------------------------------------------------------- the materials' programs
+
+func _collect() -> void:
+	if not _from.is_empty(): return
+	var take := func(m: Material) -> void:
+		while m != null:
+			if m is ShaderMaterial and m.shader != null and m.shader.get_mode() == Shader.MODE_SPATIAL and not _from.has(m.shader): _from[m.shader] = m.shader.code
+			m = m.next_pass
+	for x: Node in root.find_children("*", "GeometryInstance3D", true, false):
+		take.call(x.material_override); take.call(x.material_overlay)
+		var ms: Mesh = x.mesh if x is MeshInstance3D else x.multimesh.mesh if x is MultiMeshInstance3D and x.multimesh else null
+		if ms == null: continue
+		for s in ms.get_surface_count():
+			take.call(ms.surface_get_material(s))
+			if x is MeshInstance3D: take.call(x.get_surface_override_material(s))
+	for g in root.find_children("*", "Node", true, false):
+		if g is GroundSplit:
+			for m in g._kinds: for k in g._kinds[m]: take.call(g._kinds[m][k])
+	print("BENCH programs of %d shaders" % _from.size())
+
+## A made shader (GroundSplit, a fish's coat) goes by the first file it includes that is its own
+static func _name_of(sh: Shader) -> String:
+	if sh.resource_path != "": return sh.resource_path.get_file().get_basename()
+	return "ground_split" if "WS_SAND_ONLY" in sh.code else "creature_school" if "creature_light" in sh.code else "made"
+
+func _files() -> Array:
+	var had := {}
+	for sh: Shader in _from:
+		if _lit(_from[sh]) or _name_of(sh) in ["sea_under", "ribbon_shade"]: had[_name_of(sh)] = 1
+	return had.keys()
+
+static func _lit(code: String) -> bool: return RegEx.create_from_string("(?m)^render_mode[^;]*unshaded").search(code) == null
+
+func _write(how: String, file: String) -> void:
+	for sh: Shader in _from:
+		var c: String = _from[sh]
+		if how != "" and (_name_of(sh) == file or (file == "" and _lit(c))): c = _variant(how, c)
+		if sh.code != c: sh.code = c
+
+func _variant(how: String, c: String) -> String:
+	match how:
+		"as_until_23dec": return _head(c, "#define CAUS_PER_PIXEL")
+		"no_clip": return _head(c, "#define NO_MIRROR_CLIP")
+		"no_fallback": return _head(c, "#define SUN_SEEN_ONLY")
+		"fixed_values": return _fixed(_flat(c, {}))
+		"no_light_fn": return _without(_flat(c, {}), "light", "")
+		"no_paint": return _without(_without(_flat(c, {}), "light", ""), "fragment", "ALBEDO = vec3(0.2); ROUGHNESS = 1.0;")
+		"flat":
+			c = _without(_without(_flat(c, {}), "light", ""), "fragment", "ALBEDO = vec3(0.02);")
+			if not _lit(c): return c
+			var re := RegEx.create_from_string("(?m)^render_mode ([^;]*);")
+			return re.sub(c, "render_mode unshaded, $1;") if re.search(c) else _head(c, "render_mode unshaded;")
+	return c
+
+static func _head(c: String, what: String) -> String: return c.replace("shader_type spatial;", "shader_type spatial;\n" + what)
+
+func _flat(c: String, had: Dictionary) -> String:
+	var out := PackedStringArray(); var re := RegEx.create_from_string("^\\s*#include \"(.*)\"")
+	for l in c.split("\n"):
+		var m := re.search(l)
+		if m == null: out.append(l); continue
+		var p := m.get_string(1); if had.has(p): continue
+		had[p] = 1; if not _texts.has(p): _texts[p] = FileAccess.get_file_as_string(p)
+		out.append(_flat(_texts[p], had))
+	return "\n".join(out)
+
+## the function's body replaced (its braces counted); an empty body takes the function out
+static func _without(c: String, fn: String, body: String) -> String:
+	var m := RegEx.create_from_string("(?m)^void\\s+%s\\s*\\(\\s*\\)\\s*\\{" % fn).search(c)
+	if m == null: return c
+	var i := m.get_end(); var deep := 1
+	while deep > 0 and i < c.length():
+		var ch := c[i]
+		if ch == "/" and c[i + 1] == "/": i = c.find("\n", i)
+		elif ch == "{": deep += 1
+		elif ch == "}": deep -= 1
+		i += 1
+	return c.substr(0, m.get_start()) + ("void %s() { %s }" % [fn, body] if body != "" else "") + c.substr(i)
+
+## The level's settings that never move while it runs, as numbers: tools/perf_runner/fixed_lagoon_noon.json, read out of a running lagoon (a running game can't be asked)
+func _fixed(c: String) -> String:
+	if not _texts.has("fixed"): _texts["fixed"] = JSON.parse_string(FileAccess.get_file_as_string("res://tools/perf_runner/fixed_lagoon_noon.json"))
+	for k: String in _texts["fixed"]: c = RegEx.create_from_string("(?m)^global uniform \\w+ %s\\b[^;]*;" % k).sub(c, "const %s;" % _texts["fixed"][k], true)
+	return c
