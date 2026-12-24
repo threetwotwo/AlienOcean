@@ -50,5 +50,9 @@
    },
    null
   ]
- }
+ },
+ "nostrils": {
+  "A": [0.05, 0.046]
+ },
+ "nostrils_from": "ESTIMATE from one fish head-on (iNaturalist 149269077): one small hole a side, well below the eye's middle"
 }

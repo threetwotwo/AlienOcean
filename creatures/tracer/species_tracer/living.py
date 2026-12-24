@@ -9,7 +9,9 @@ the head and belly and stand 2 to 5 % SL over the specimen's back). LIVING.json 
   x along the body from the front of the mouth (0) to the middle of the tail's root (1), y up from that line, both in shares of the standard length
   top, bot       [[x, y], ...]      the body's own edge WITHOUT fins (a folded back fin lies on it, about 1 % SL): a smooth curve runs through these few points
                                     (an edge or an eye that is not named was right on the specimen and stays)
-  eye            {x, y, R, fwd}     the visible eye; fwd (degrees, optional) = how far it faces toward the snout: head-on its ring is sin(fwd) as wide as it is tall
+  eye            {x, y, R, fwd, pupil}   the visible eye; fwd (degrees, optional) = how far it faces toward the snout: head-on its ring is sin(fwd) as wide as it is tall;
+                                    pupil (optional) = its radius, share of the visible eye's
+  nostrils       {A, P}             [x, y] of the front and the rear nostril (P where the species has two), as seen from the side; not named: they keep their share of the way to the eye
   width          [[x, gain], ...]   the half-width against the record's, where living fish seen from above or in front are wider or narrower
   above          [[x, half width], ...]   the body seen from above, or its width head-on, without the eyes and the side fins: goes over the record's half-widths whole
   round          [[x, n], ...]      how square the upper half of the section is there: 2 an ellipse, less a roof, more a broad flat brow; past its last point the record's own
@@ -70,6 +72,7 @@ def apply(D, LV):
     E, e = sk['eye'], LV.get('eye'); slide = None
     if e: new = dict(u=r2(e['x'] * SL), R=round(e['R'] * SL, 3)); new['orbitR'] = round(new['R'] * float(E.get('orbitR', E['R'] / 0.8)) / float(E['R']), 3); slide = RS.round_eye(R, new)
     if e and e.get('fwd') is not None: E['aim'] = dict(E.get('aim') or {}, fwd=float(e['fwd']))
+    if e and e.get('pupil'): E['pupil'] = float(e['pupil']); E['_origin_pupil'] = src
     RS.reseat(R, old['top'], old['bot'], slide=slide); O['_origin_living'] = src + ': ' + ', '.join(k for k in ('top', 'bot') if k in LV) + '; outline before in _before_living'; O['_before_living'] = was
     if LV.get('width'): g = curve(LV['width']); RS.widen(R, lambda u: g(u / SL)); O['_origin_hw_living'] = LV.get('width_from', src)
     if LV.get('above'):
@@ -82,6 +85,8 @@ def apply(D, LV):
             if isinstance(v, list) and len(v) == 3: R['muscles']['eye'][g_] = [r2(v[0] + du), r2(v[1] + dy), v[2]]
         for k in ('nostrilA', 'nostrilP'):
             if isinstance(R.get(k), dict) and 'u' in R[k]: R[k]['y'] = r2(R[k]['y'] + np.clip(R[k]['u'] / E['u'], 0, 1) * (E['y'] - ye))
+    for k, p in (LV.get('nostrils') or {}).items():
+        q = R['nostril' + k]; q['u'], q['y'] = up([p])[0]; q['_origin_living'] = LV.get('nostrils_from', src)
     skin = {k: edge_of(O[k]) for k in old}
     ride(R, old, skip=tuple(LV['fins']))      # a fin nobody measured alive keeps its height over the body's edge and goes with the skin it stands on
     for k, f in LV['fins'].items():
