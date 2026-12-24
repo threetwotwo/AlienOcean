@@ -166,7 +166,7 @@ def tones_inc(path):
 const vec3 CORAL_TONES[%d] = {
 \t%s};
 vec3 coral_tone(vec3 own, float v, float tone, float light) {
-\tif (tone < 10.5) return own;
+\tif (tone < 10.5) return tone > 9.5 ? own * light : own;
 \tint i = clamp(int(tone + 0.5) - 11, 0, %d) * 3; v = clamp(v, 0.0, 1.0) * 2.0;
 \treturn light * (v < 1.0 ? mix(CORAL_TONES[i], CORAL_TONES[i + 1], v) : mix(CORAL_TONES[i + 1], CORAL_TONES[i + 2], v - 1.0));
 }

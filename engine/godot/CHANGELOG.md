@@ -1,5 +1,13 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (24 Dec 2026, open world thread): the Canyons and the Coral Trees, key frame round
+- Both places have their own light grid (tools/blockout/place_light*.gd/.py; now also for a level on another one's ground, and never deeper than 1 m under the lowest rock). A level's record: "deep" = how far the eye opens
+  in its shade, "own_glow" = the pigments' share on corals that wear a picture's paint, "fine" = how much earlier corals step down.
+- Animals in such a place mirrored the open sea's flat floor and counted the sand's light twice: a ray over a canyon burnt white. They take the place's own light and mirror it now (look/creature_light.gdshaderinc).
+- "shade_white", "shade_lift" in a level's light: how far the eye takes the blue out of shade and reads into it (look/reef_light.gdshaderinc, 0 = as before).
+- Canyons: the locked giant ray picture's walls (picture_walls.py) and corals (picture_corals.py); sea fans in families, one large with its young. Manta giant_v4: mouth with a lip and depth, paler belly, softer gills.
+- Coral trees: ridges in the old wood of the four giants (tree_grain.py), closed polyps on it (skin_k; the pixel program 11,733 instructions on an M1 Pro, 10,920 before). tools/blockout/place_keyframe.gd shoots a place's key frame, many lights in one run (--tries).
+
 ## 0.6.0-dev (24 Dec 2026, water and light thread): no blue holes in the light net, more sun on the calm garden
 - Open sand and rock in the calm garden showed dark round blue spots. Root: a level's "net" over full strength stretched the light net's dark cells as much as its bright lines, down to a tenth of the sun. Over full
   strength only the lines grow now (caustic_at in look/caustics.gdshaderinc); the cells keep what the waves leave there. At full strength or less (the lagoon) nothing changes. tests/test_net_cells.gd (nightly net_cells, --fault).
