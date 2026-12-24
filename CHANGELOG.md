@@ -4,6 +4,12 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## The calm garden's own second of the sea, a snapper that looks at her (24 Dec, key frame lead)
+- What you will see in the garden's key picture: a line of sunlight runs over the snapper's head and the girl's cheek, sleeve and jacket, and the snapper looks at her with its mouth a little open.
+- Nothing in the light is moved for a picture. `tools/light_truth/net_moment.gd` writes ten minutes of the deep web of light, `net_moment.py` follows it over the things a picture is about and lists the seconds when a line runs over them and none over what must not burn. Forecast against drawn: snapper .92 alike, face .85, sleeve .85, sand .65, and only at the right second. The garden's moment is now clock 35.5 (55 before).
+- Key frame stage: a posed fish's eyes take "gaze" (to the snout, up) from the scene's list, drawn by the game's own turned eye. Its flank shows through the clear web of its side fins and its wet shine ends before the tail, as in a school since the moon wrasse's change (`flank_seen`, `cl_sheen_end`).
+- `keyframe_fish.py` turns the fish's own jaw, gill cover and mouth bones before the pose is laid on, and lays a picture's poses on the new sergeant major too (`sergeant`, the school's middle level). A pack that holds `sergeant_with_textures.glb` wears its coat; older packs draw as before.
+
 ## The lagoon's corals worn, no two alike (24 Dec, reef thread)
 - What you see: broken arms, bitten rims and old dead patches, stone-coloured feet instead of coral-coloured ones, and many more shapes: 200 new corals to pick from (162 before). The big branching corals, tables and sea fans are the 24 worn ones of PR 618. Gary: "They look copy. Need an imperfection / erosion pass".
 - The left boulder has one large old bush with thin branches, some middle ones and a few small, with pink corals and orange shelves in the shade below. The wide views keep what was judged better as it stood: the bare lower stones, the tall mint crown, the green mass at the right foot and the far mound wear the very shapes they had (`kit/keep_shapes.py`, a 17th value of 1 in a grown row).
