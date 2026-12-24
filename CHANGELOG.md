@@ -15,6 +15,13 @@ day the milestone was reached.
 - `tools/blockout/level_stills.gd` counts triangles by picture and shadow, and can leave nodes out.
 - Store: `assets/world/calm_garden_r1/calm_garden.tar`.
 
+## The garden's bushes keep their branches from far away (24 Dec, reef thread)
+- What you see: from 12 m on, the teal and rose bushes are bushes with branches. They were smooth lumps: their skin had been cut down to 588 and 80 triangles, and that closes every gap.
+- Levels 3 and 4 of `kf_kit_bush_teal_w1..w8_v224` and `kf_kit_bush_rose_w1..w8_v220` are built again from the bush's own stems. Same file names, so no level or list changes; the start distances stay as they are.
+- Level 3 has 582 to 588 triangles as before. Level 4 has 195 instead of about 80: with 80 it came out as a star or a lump.
+- Mean colour fitted to the full bush at 14 m, within 3 %; the far bush covers 82 to 91 % of the full one's pixels.
+- Store: `bush_far_v126.tar`.
+
 ## The deep web of sunlight: thin single lines that soften with depth (24 Dec, water and light thread)
 - What you see: on open sand 9 to 16 m down the web of light is fine and single, and fades down the slope. It was thick, doubled and as sharp at 14 m as at 6 m. The garden key view, the Coral Trees and the Canyons keep their look; the lagoon does not use this net.
 - Causes: the blur looked at nine spots on one ring, so thin lines came out two or three times side by side (now a bell curve in two passes); and light that the water scatters on the way down still drew lines (now .6 is left at 8 m, .4 at 14 m). "net" in the four deep light files goes from -.25 to the traced strength, .11.
