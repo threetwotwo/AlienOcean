@@ -12,6 +12,12 @@ day the milestone was reached.
 - `tools/reef/lib_meshes.gd` writes a library's meshes in seconds, before the cells are built side by side.
 - Store: `cells_lagoon_v8_v124`, `lib_garden9.tar`. Rows and recipe: project files `plans/reef_life/worn_v124/`. `lib_garden8` stays for the Canyons and Coral Trees.
 
+## Bright sky through the waves pales toward white (24 Dec, water and light thread)
+- What you see: looking up in the garden, the patches of sky between the waves were one flat neon turquoise with a hard edge. Now they pale from turquoise at the edge to a light aqua in the middle, and the place under the sun is the brightest. Yellow fish and suits keep their colour.
+- Root: the garden's film (`look/agx_post.glsl` `look_film`) puts its contrast after its shoulder, so light over about .67 went past full and was cut off layer by layer. Now each layer fills softly from .9 on, and what two full layers can't hold goes into the third.
+- Holds for every level with the garden's film (garden, canyons, coral trees). The lagoon uses Godot's film and does not change.
+- Test `test_look_film.gd` F5; `--fault-cut` (the old cut) must fail it, both nightly.
+
 ## Snapper, trevally and clownfish in their living shapes (24 Dec, fish shape thread)
 - What you see: the three fish have the body, head, eyes and fins of living adults instead of one museum fish each. The snapper is deeper with a proper belly fin, the trevally has its steep forehead and high shoulder, the clownfish its round face and a straight, slightly frowning mouth. All three were held beside living fish from the side and head-on. Gary, 24 Dec: "Yes, all three".
 - Measured on 18 living fish (`creatures/tracer/living/*.json`), then each fish's own character pushed a little, never past the maker's limit (body 6 %, width 8 %, eye 10 %, fins 15 %; `creature_maker/shape.py`).
