@@ -89,6 +89,6 @@ def test_known_teeth_go_over_the_records_rows():
 
 def test_how_far_the_lips_roll_out_is_the_living_fishs():
     # (24 Dec, a clownfish with the specimen's dried rims: rubber lips on a face whose living mouth shows as one line)
-    P = json.loads(json.dumps(D)); P['record']['lips']['upRoll'] = dict(out=0.2, ry=0.2); SL = P['record']['outline']['end']; m = dict(corner=[0.1, -0.03])
+    P = json.loads(json.dumps(D)); P['record']['lips']['upRoll'] = dict(out=0.2, ry=0.2); SL = P['record']['outline']['end']; m = dict(corner=[0.08, -0.03])
     a, b = (living.apply(P, dict(LV, mouth=q))['record']['lips'] for q in (dict(m, roll=[0.0005, 0.0004]), m))
     assert a['upRoll'] == dict(out=round(0.0005 * SL, 3), ry=0.2) and a['lowRoll']['out'] == round(0.0004 * SL, 3) and b['upRoll']['out'] == 0.2
