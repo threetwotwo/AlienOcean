@@ -8,6 +8,17 @@ day the milestone was reached.
 - After the first blind round ("nearly featureless"): a finer train of built ripples over the long waves (`garden_sand.py --fine`), slanted so that the sun lights one side.
 - The garden's ground runs on for 120 m each way and ends at the lane's level, so a swimmer past the ledge sees no straight edge; the key frame stage leaves its flat sheet out under a ground that wide.
 
+## Seen from above the water, the sand has its own light again (24 Dec, 60 fps thread)
+- What you see: from the surface, the light ribbons on the sand are the right ones, and the deep blue patches between the seagrass beds are gone. Found by the water and light thread against the approved waterline picture.
+- Root: from the air, things under water are drawn where the bent light shows them (`sea_seen`, 22 Dec). The pass that works the sun out once a pixel (`look/sun_screen.glsl`, 23 Dec) took them to lie where they are drawn, and gave the sand the light of another place. It now finds the true place again (`sea_true` in `look/port_view.gdshaderinc`), so the view from the surface also saves the work, which it hardly did before.
+- The pass is off while a tank has a window (`WaterVolume.ports`): there the pane bends things its own way.
+- Test: `test_sun_screen.gd` N6, from 5 cm to 3 m over the water, planted fault `straight`.
+
+## Key frame stage: far levels go by the camera that looks (24 Dec, key frame lead)
+- What was wrong: corals chose their far form once, from the picture's own place. A swimmer's picture taken 14 m away showed the corals right before it in the form meant for 14 m, with flat facets and pointed ends. The key view was never touched, but every swimming view made with this stage looked worse than the game.
+- Now each camera gets the levels the game would give it (`_look_from` in `tools/keyframe_stage.gd`), shadows and soft corals included.
+- Checked in the calm garden: key view the same (0.004 of 255 apart on average, no pixel over 30), 7.6 M triangles. The view back from 14 m: 1,472 of 2,511 things at another level, round branch ends, 7.1 M triangles where the wrong levels gave 3.6 M.
+
 ## A fish's eye bulges and is wet, and its face moves as one (24 Dec, faces thread)
 - Gary: "Eyes. Can they be a lot better, with a bulbous mucus layer that I often see in fish"; on the brows "over the top. Make the entire face coherent and tasteful"; "have animation in mind also".
 - Maker (`cage/eye.py` `cap`, `dome_mesh`; style knobs `eye.dome`, `iris_share`): the close eye is a piece of a ball standing 0.52 eye radii out of its socket (0.24 before, a low lens), and the iris ends a little inside the rim. Past it only the clear layer stands. Every species with style A's eye gets it at its next export; check EY9 holds the height to 0.40 to 0.75.
@@ -137,7 +148,6 @@ day the milestone was reached.
 - A coral in the stage threw its sun shadow from its full mesh. Now a level coarser does it, two under 160 pixels wide; the stones by the game's own `ShadowCopy`; anemones by their next level, none from their far one. Worked out by "Research how engines render huge forests" (plans/look/keyframe_in_game/lighter_dec23).
 - The garden: 11.9 -> 8.9 M triangles in all passes, 1,623 -> 1,467 draws; 1.5 ms a frame less on Gary's M1 Pro. Picture beside the one before: seven areas within 1 of 255, the lower right reef 2 to 6 of 255 darker. Switch `CAST=0` = as before.
 
-
 ## The ground's textures lie packed on the graphics card (24 Dec, 60 fps thread)
 - `WorldTextures` handed its 20 pictures to the card as they are, four bytes a dot: 486 MB of the game's 2 GB, and the sand reads up to 22 of them a pixel. Now block compressed as the rock's and the corals' maps always were (S3TC, normals in two channels): about 120 MB, for half a second of loading. The sand's fine marks (`gM`) and the field the ripples turn by (`fC`) stay plain. Found by the Unreal to Godot audit.
 - `AO_TEX_RAW=1` = all plain, as before (the same switch as for the rock and coral maps). `tests/test_ground_split.gd` GS5 holds it.
@@ -161,8 +171,6 @@ day the milestone was reached.
 - Bench: switch `world_seen` leaves the eye nothing of the world, so what is left is the fixed price of a frame (sky, mirror, shade map, the water's veil, what is done to the finished picture). It says how low a frame can get at all. In mac_session.sh step `mirror`.
 - garden_time.gd counts a part's triangles over two frames: the mirror is drawn in every second one, and a single frame gave parts up to .8 M triangles too many or too few.
 - Untimed: the gain in milliseconds waits for the next Mac session.
-
-
 
 ## FSR 2 may trust the frames before (24 Dec, "Make the moving picture clean")
 - Gary: "Idk if it could be the settings related to anti aliasing that we decided early on". The comparison behind that choice was made with a broken FSR 2: Godot hands it the picture's alpha as its reactive mask, and our colour pass (look/agx_post.glsl) wrote 1 there, "every pixel is new", so FSR 2 smoothed nothing and edges had steps as soon as the lens moved.
@@ -200,13 +208,11 @@ day the milestone was reached.
 - tools/fetch_assets.py: a .tar may hold pieces of a shared folder (named like the .tar inside it).
 - 15 files in the lock (kf_pillar_a_gold, b_ochre, c_gold, v212, with _l1 to _l4), stored as pillars_v212.tar. No level names them yet; meant to replace kf_cathedral_spire_1, 2, 3_v73 in the lagoon (reef thread places them).
 
-
 ## Corals keep their smoothing while she swims (23 Dec, "Make the moving picture clean")
 - Gary: "I still see lots of artifacts in game". One root: the smoothing (TAA) asks where each thing was a frame ago, and Godot keeps that by an instance's place in its MultiMesh. A reef pick packs the corals in view to the front, so places change hands though no coral moves, and every packed coral seemed to jump: while swimming, at every fine pick (each 6 cm), the reef lost its smoothing and smeared.
 - world_dress/reef_cell.gd `_send`: a pick is sent as a fresh buffer, which has no past, so still corals stand still. Same picks, same picture. AO_REEF_STILL=0 = as before. The fish had the same fault (60 fps thread, school_node.gd).
 - tests/test_still_corals.gd (nightly): 600 bars packed anew every frame differ from the still picture by 0.6 of 255, by 4.6 when sent as before (planted fault).
 - tools/clean_film.gd, clean_film.sh, clean_measure.py: one swim filmed with many smoothing and enlarging settings at the real window size, beside the true picture; runs in the cloud and on the Mac.
-
 
 ## The coral forest gets life at its feet and calmer skin (23 Dec, "Finish the open world caves and map")
 - sandboxes/coral_trees: about 4,800 small corals on the trees' feet (assets/world/coral_trees/life.res, 27 corals out of the reef library; far ones rest); a young tree by the stump, `CoralForest.sapling(m)`.
@@ -215,7 +221,6 @@ day the milestone was reached.
 - Finer branch ends, broad lilac and gold patches on old wood, truer shade ("fill" 1.2 with "film_ev" 2.3 instead of "fill" 3: advice of the water thread). Trees of this round: store folder coral_trees_r2.
 - New level water keys: "night_glow" (a deep blue night behind the trees instead of black) and "ev_top" (world_root.gd view_adapt): stops the eye gives up as it rises into bright water. look/seabed_surface.gdshader: `fluor_k`, 0 everywhere but here.
 - tools/blockout/level_stills.gd: "settle" frames and "tree" skin values per look.
-
 
 ## Fins stand in flesh, and rise and fold (23 Dec, fish thread; Gary: "Fins need their bases too. Has the muscle layer been implanted", "Proper deformation")
 - The foot of a back or belly fin (`cage/fin_foot.py`): the skin climbs on both sides of the rays, a sixth of the soft rays high and lower on the spines, a low rib to each ray, each ray coming up out of it little by little. It wears the scales and stripes of the back it was lifted from (`near_fins.root_skin`) and rolls along when a ray leans. Two back fins on one line share one foot. Advisor's fin base answer of 21 Nov, never built until now.
