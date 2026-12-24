@@ -61,10 +61,12 @@ suite ground_split env GALLIVM_PERF=no_aos_sampling $XVFB "$G" --path . --render
 suite clear_sky_surface env GALLIVM_PERF=no_aos_sampling $XVFB "$G" --path . --rendering-driver vulkan --fixed-fps 15 --script res://tests/test_clear_sky_surface.gd
 suite level_light "$G" --headless --path . --script res://tests/test_level_light.gd
 suite look_film env GALLIVM_PERF=no_aos_sampling $XVFB "$G" --path . --rendering-driver vulkan --fixed-fps 15 --script res://tests/test_look_film.gd
+suite look_film_cut bash -c 'GALLIVM_PERF=no_aos_sampling "$@" 2>&1 | tee /dev/stderr | grep -q "^FAIL F5"' _ $XVFB "$G" --path . --rendering-driver vulkan --fixed-fps 15 --script res://tests/test_look_film.gd -- --fault-cut
 suite true_mirror env GALLIVM_PERF=no_aos_sampling $XVFB "$G" --path . --rendering-driver vulkan --fixed-fps 15 --script res://tests/test_true_mirror.gd
 suite still_corals env GALLIVM_PERF=no_aos_sampling $XVFB "$G" --path . --rendering-driver vulkan --script res://tests/test_still_corals.gd
 suite fsr2_history env GALLIVM_PERF=no_aos_sampling $XVFB "$G" --path . --rendering-driver vulkan --script res://tests/test_fsr2_history.gd
 suite water_light_table env GALLIVM_PERF=no_aos_sampling $XVFB "$G" --path . --rendering-driver vulkan --script res://tests/test_water_light_table.gd
+suite shader_numbers env GALLIVM_PERF=no_aos_sampling $XVFB "$G" --path . --rendering-driver vulkan --fixed-fps 15 --script res://tests/test_shader_numbers.gd
 suite program_fit "$G" --headless --path . --script res://tests/test_program_fit.gd
 suite reef_fine_pick "$G" --headless --path . --script res://tests/test_reef_fine_pick.gd
 suite reef_mirror_copy $XVFB "$G" --path . --rendering-driver vulkan --windowed --resolution 64x64 --script res://tests/test_reef_mirror_copy.gd

@@ -5,7 +5,7 @@
 // NaN/Inf (Metal compiles with fast math, where isnan() can be folded away: the test reads the float's bits).
 //   tags: sea_top green, sea_under red, sky below the horizon cyan, sky above the horizon yellow;
 //   non-finite = the tag darkened and mixed with magenta. Read with tools/perf_runner/hot_probe_read.py.
-global uniform float hot_probe;
+#include "res://look/shader_numbers.gdshaderinc"
 bool hot_probe_bad(vec3 c) {
 	uvec3 e = floatBitsToUint(c) & uvec3(0x7f800000u);
 	return any(equal(e, uvec3(0x7f800000u)));

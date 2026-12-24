@@ -8,8 +8,7 @@
 // or the drawn sand's colour (water_far_sand) before the first capture.
 // Globals (WorldRoot.apply): water_bathy (lagoon centre x, z Godot, its radius to the reef flat m, sector 0's angle rad; radius 0 = no
 // reef: the lagoon goes on for ever), water_ocean_depth (m), water_far_sand (linear albedo).
-global uniform vec4 water_bathy;
-global uniform float water_ocean_depth;
+#include "res://look/shader_numbers.gdshaderinc"
 global uniform vec3 water_far_sand;
 #ifndef WATER_FLOOR_MEAN_DECL
 #define WATER_FLOOR_MEAN_DECL
@@ -19,7 +18,6 @@ global uniform vec4 water_floor_mean;   // the drawn floor's mean radiance in th
 // is the world height record itself (core/world/world_height.gd, the same heights the streamed ground is built from), sampled as a
 // depth map: water_depth_rect = (x0, z0, step m, texels per side; 0 = off), texel i at x0 + i * step. Past the map: the ocean.
 global uniform sampler2D water_depth_map : filter_linear, repeat_disable;
-global uniform vec4 water_depth_rect;
 
 // core/world/bathymetry.gd depth(), wall_m(), pass_w(), line for line (0.3.0: the stress-test sectors; keep the two the same)
 float sea_bathy_ss(float a, float b, float x) { float t = clamp((x - a) / (b - a), 0.0, 1.0); return t * t * (3.0 - 2.0 * t); }

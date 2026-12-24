@@ -481,7 +481,8 @@ func solve_noclip_arm(sh: Vector3, target: Vector3, pole: Vector3, surf, o := {}
 
 ## how far the solved leg's sole plate (or knee) is under the floor beneath it, plus the clearance wanted
 ## (a "floor" above her hips is a ledge or slab she is passing under or beside, not ground the leg can fold away from)
-func _leg_floor_short(solved: Dictionary, get_floor, clear: float) -> float:
+## `enough`: past this the caller asks no further (it only wants to know whether the leg clears): the answer is then above it, not the whole of it
+func _leg_floor_short(solved: Dictionary, get_floor, clear: float, enough := INF) -> float:
 	var short := 0.0
 	var top: float = solved.ik.root.y - 0.10
 	# the floor is sampled once, under the lowest point of the plate (two rays a leg: this runs every swimming tick)
@@ -491,6 +492,7 @@ func _leg_floor_short(solved: Dictionary, get_floor, clear: float) -> float:
 		if q.y < low.y: low = q
 	var fy: float = get_floor.call(low.x, low.z)
 	if is_finite(fy) and fy < top: short = fy + clear - low.y
+	if short > enough: return short
 	var kq: Vector3 = solved.ik.mid
 	var fk: float = get_floor.call(kq.x, kq.z)
 	if is_finite(fk) and fk < top: short = maxf(short, fk + SWIM_KNEE_CLEAR - kq.y)
@@ -514,7 +516,7 @@ static func _fold_point(hip: Vector3, base: Vector3, tgt: Vector3, f: float) -> 
 ## shin, foot to the toe tip) reaches past a rock face, plus the clearance wanted: rays along the limb from the hip. Turning in
 ## place beside a wall, her trailing legs swept into it and the clearance push (which only moves the ankle target) grew to a metre
 ## and flipped the knee in one tick. The fold below takes this as well as the sand: the legs tuck away from the rock, smoothly.
-func _leg_wall_short(solved: Dictionary, ray, clear: float) -> float:
+func _leg_wall_short(solved: Dictionary, ray, clear: float, enough := INF) -> float:
 	var ik: Dictionary = solved.ik
 	var pts: Array = [ik.root, ik.mid, ik.eff, ik.eff + solved.finDir * 0.16]
 	var short := 0.0
@@ -530,6 +532,7 @@ func _leg_wall_short(solved: Dictionary, ray, clear: float) -> float:
 		# every later point past the face counts (the rest of the chain is behind it too)
 		for j in range(i + 1, 4):
 			short = maxf(short, ((pts[j] as Vector3) - h.position).dot(-n) + clear)
+		if short > enough: return short
 		break
 	return short
 
@@ -5753,7 +5756,7 @@ func _update_swim_step(dt: float, s, _input, total_time: float, env: Dictionary,
 		var near_sand := not is_finite(floor_y) or ankle.y - floor_y < 0.55 or minf(solved.ik.mid.y, hip.y) - floor_y < 0.30
 		var wall_ray = surf_env.get("ray") if (surf_env != null and not thalassa_exact) else null
 		var raw_leg: Dictionary = BM.leg(hip, ankle, side, spine_dir, body_belly, thigh_len, shin_len, opts) if wall_ray != null else {}
-		var near_wall: bool = wall_ray != null and _leg_wall_short(raw_leg, wall_ray, SWIM_WALL_CLEAR) > 0.0
+		var near_wall: bool = wall_ray != null and _leg_wall_short(raw_leg, wall_ray, SWIM_WALL_CLEAR, 0.0) > 0.0
 		if not thalassa_exact and get_floor != null and ((sand_fold and (near_sand or fold_live)) or near_wall):
 			# FIX (Mac playtest, stress B44): settling onto the floor, the pointed feet went 30 cm into the sand. The
 			# seabed lift above only keeps the ANKLE 12 cm up, through a lagging spring, and raising the ankle alone
@@ -5789,9 +5792,10 @@ func _update_swim_step(dt: float, s, _input, total_time: float, env: Dictionary,
 			var solve_at := func(f: float) -> Dictionary:
 				return BM.leg(hip, _fold_point(hip, base, tgt, f), side, spine_dir, body_belly, thigh_len, shin_len, opts)
 			# (the sand as before; beside rock the raw leg, unpushed, measured along its length too)
+			# (24 Dec 2026: every question here is whether a fold clears, so the first thing in its way ends it: up to 24 folds a leg, 5 rays each)
 			var short_at := func(sv: Dictionary) -> float:
-				var sh := _leg_floor_short(sv, get_floor, clear)
-				if wall_ray != null: sh = maxf(sh, _leg_wall_short(sv, wall_ray, SWIM_WALL_CLEAR))
+				var sh := _leg_floor_short(sv, get_floor, clear, 0.0005)
+				if wall_ray != null and sh <= 0.0005: sh = maxf(sh, _leg_wall_short(sv, wall_ray, SWIM_WALL_CLEAR, 0.0005))
 				return sh
 			if short_at.call(solved if wall_ray == null else raw_leg) > 0.0005:
 				# coarse steps, then halve between the last fold that fails and the first that clears, so the fold
@@ -5825,7 +5829,7 @@ func _update_swim_step(dt: float, s, _input, total_time: float, env: Dictionary,
 			# a critically damped spring carries the fold: quick in (the sinking look-ahead in `clear` covers its lag),
 			# slow out, and never a jump in the ankle's speed
 			var fs: Vector2 = swim_fold.get(side, Vector2.ZERO)
-			var w_in := SWIM_FOLD_W_IN if (wall_ray == null or _leg_floor_short(solved, get_floor, clear) > 0.0005) else SWIM_FOLD_W_WALL
+			var w_in := SWIM_FOLD_W_IN if (wall_ray == null or _leg_floor_short(solved, get_floor, clear, 0.0005) > 0.0005) else SWIM_FOLD_W_WALL
 			var w_f := w_in if fold_need > fs.x else SWIM_FOLD_W_OUT
 			var n_sub := maxi(1, ceili(dt / 0.004))
 			for _i in n_sub:

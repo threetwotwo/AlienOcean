@@ -1,12 +1,13 @@
 """Puts the maker's newest snapper or clownfish into the poses of a Blender picture's pack (tools/keyframe_stage.gd).
 
-    python3 keyframe_fish.py PACK_DIR FISH_NEAR_GLB OUT_DIR [snapper|clownfish]
+    python3 keyframe_fish.py PACK_DIR FISH_NEAR_GLB OUT_DIR [snapper|clownfish] [OPEN[,DOWN]]
 
 The pack holds every fish already bent into its pose. The pose is read back as a smooth map of the fish's own coordinates
 (the pack's fish at rest against the bent mesh, matched by UV) and laid on the new near level, so shape, joins and paint are
 the game's and only the pose is the picture's. Each eye gets the frame the game's eye dome is drawn from.
 Writes one GLB per piece, named as in the pack's mesh folder: they take the old ones' place, and FISH_NEAR_GLB that of
 snapper_near_with_textures.glb or clownfish_near_with_textures.glb (its textures). PACK_DIR stays the pack as it was: the pose is read from its own fish.
+OPEN = degrees the breast fins swing out from the body about their roots, as a fish holds them when it hovers (0 = as in the pack); DOWN = degrees they paddle down.
 """
 import os
 import sys
@@ -41,15 +42,18 @@ def write(path,prims,name):
         ps.append({'attributes':at,'indices':put(i.astype('<u4').reshape(-1,1),5125,'SCALAR')})
     j=json.dumps({'asset':{'version':'2.0'},'buffers':[{'byteLength':len(bl)}],'bufferViews':v,'accessors':a,'meshes':[{'primitives':ps}],'nodes':[{'mesh':0,'name':name}],'scenes':[{'nodes':[0]}],'scene':0}).encode(); j+=b' '*(-len(j)%4)
     open(path,'wb').write(struct.pack('<4sIIII',b'glTF',2,28+len(j)+len(bl),len(j),0x4E4F534A)+j+struct.pack('<I4s',len(bl),b'BIN\0')+bl)
+def flesh(d,b,at):     # where a fin is flesh and lit as the body's skin (vertex colour R, creature_school.gdshader fin_flesh); the other channels are its sway in a swim, and a posed fish holds still
+    if 'COLOR_0' not in at: return None
+    a=d['accessors'][at['COLOR_0']]; r=acc(d,b,at['COLOR_0'])[:,0]/{5121:255.,5123:65535.,5126:1.}[a['componentType']]; return np.stack([r]+[np.ones(len(r))]*3,1)
 def full(f):
     d,b=glb(f);o={}
     for nd in d['nodes']:
         if 'mesh' not in nd: continue
         assert not {'translation','rotation','scale','matrix'}&set(nd), nd
-        o[nd['name']]=[(d['materials'][p['material']]['name'],)+tuple(acc(d,b,p['attributes'][k]).astype(float) if k in p['attributes'] else None for k in('POSITION','NORMAL','TEXCOORD_0','NO_COLOR'))+(acc(d,b,p['indices']).ravel(),) for p in d['meshes'][nd['mesh']]['primitives']]
+        o[nd['name']]=[(d['materials'][p['material']]['name'],)+tuple(acc(d,b,p['attributes'][k]).astype(float) if k in p['attributes'] else None for k in('POSITION','NORMAL','TEXCOORD_0'))+(flesh(d,b,p['attributes']) if nd['name'].startswith('fin') else None,)+(acc(d,b,p['indices']).ravel(),) for p in d['meshes'][nd['mesh']]['primitives']]
         for p in d['meshes'][nd['mesh']]['primitives']: attrs.add(tuple(p['attributes']))
     return o
-KIND=sys.argv[4] if len(sys.argv)>4 else 'snapper'; GROUPS={'snapper':('hero','snaps'),'clownfish':('clown',)}[KIND]
+KIND=sys.argv[4] if len(sys.argv)>4 else 'snapper'; OPEN=np.radians([float(x) for x in ((sys.argv[5] if len(sys.argv)>5 else '0')+',0').split(',')[:2]]); GROUPS={'snapper':('hero','snaps'),'clownfish':('clown',)}[KIND]
 def eye_axis(f):     # the way the left eye looks, as the maker wrote it into the eye's material
     return next(m for m in glb(f)[0]['materials'] if m['name']=='eye')['extras']['alien_ocean']['eye']['dome']['axis_gltf']
 attrs=set(); AX=eye_axis(sys.argv[2])
@@ -58,6 +62,18 @@ def feats(x,k,x0,sx):
 def bend(old,new,k):     # the pose as a smooth map of the fish's own coordinates: f(x) + y g(x) + z h(x)
     x0=old[:,0].mean(); sx=np.ptp(old[:,0])/2+1e-9; F=feats(old/1,k,x0,sx); s=np.r_[np.ones(k+1),np.full(2*k+2,30.)]; W=np.linalg.lstsq(np.r_[F*s,1e-4*np.eye(F.shape[1])*len(F)**.5],np.r_[new,np.zeros((F.shape[1],3))],rcond=None)[0]*s[:,None]
     return (lambda q: feats(q,k,x0,sx)@W), new-F@W
+def near_body(q):     # a fin's root: its points nearest the body
+    d=cKDTree(snap['body_near'][0][1]).query(q)[0]; return q[d<=np.quantile(d,.1)]
+def towards(ax,tip,goal,ang):     # the turn about ax that takes the tip towards goal (row vectors)
+    a=ang*np.sign(np.cross(ax,tip)@goal); K=np.array([[0,-ax[2],ax[1]],[ax[2],0,-ax[0]],[-ax[1],ax[0],0]]); return (np.eye(3)+np.sin(a)*K+(1-np.cos(a))*K@K).T
+def paired(f,old,new,root,fin,out):     # a paired fin rides on the body's bend and is turned about its own root: true also where the new fin is longer or lies further back than the pack's
+    d=cKDTree(snap['body_near'][0][1]).query(old)[0]; o=f(old[d<=np.quantile(d,.1)]).mean(0); P=f(old)-o; o2=new[d<=np.quantile(d,.1)].mean(0); Q=new-o2
+    U,S,V=np.linalg.svd(P.T@Q); s=np.sign(np.linalg.det(U@V)); s=1. if s==0 else s; k=np.argmin(S); D=np.ones(3); D[k]=s; R=U@np.diag(D)@V; r0=f(root).mean(0)
+    side=r0-f(root*[1,1,0]).mean(0); side/=np.linalg.norm(side); up=f(root+[0,1e-3,0]).mean(0)-r0; up/=np.linalg.norm(up); tip=((f(fin)-r0)@R).mean(0)     # the fish's own side and upright
+    O=towards(side,tip,-up,out[1])@towards(up,tip,side,out[0])     # first down along the body, then out from it
+    return (lambda q: (f(q)-r0)@R@O+r0), (P@R-Q)
+def pinned(f,old,new,root):     # a fin of the midline: its own points, and the new fin's root held on the body
+    k=max(1,len(old)//len(root)); m=bend(np.r_[old,np.repeat(root,k,0)],np.r_[new,np.repeat(f(root),k,0)],4)[0]; return m,new-m(old)
 def turn(f,p,n,flat=False):
     e=1e-4; J=np.stack([(f(p+e*np.eye(3)[c])-f(p-e*np.eye(3)[c]))/(2*e) for c in range(3)],2)
     if flat: J[:,:,2]=np.cross(J[:,:,0],J[:,:,1])   # a flat fin says nothing about its own thickness
@@ -84,7 +100,10 @@ for (g,_),ps in groups.items():
     print(ps[0]['piece'],'body fit median %.5f p95 %.5f of length 1'%tuple(np.quantile(np.linalg.norm(r,axis=1),[.5,.95])),end=' ')
     maps={n:f for n in base}
     for n in base:
-        if n.startswith('fin_'): maps[n],rr=bend(*pair[n],2 if 'pectoral' in n or 'pelvic' in n else 4)   # each fin by its own points: they are few beside the body's; print(n[4:],'%.4f'%np.quantile(np.linalg.norm(rr,axis=1),.95),end=' ')
+        if not n.startswith('fin_'): continue
+        new=src[n if n in src else n.replace('fin_','finnear_')][0][1]; root=near_body(new)
+        maps[n],rr=paired(f,*pair[n],root,new,OPEN if 'pectoral' in n else (0,0)) if 'pectoral' in n or 'pelvic' in n else pinned(f,*pair[n],root)   # each fin by its own points: they are few beside the body's
+        print(n[4:],'fit %.4f, root off the body %.4f'%(np.quantile(np.linalg.norm(rr,axis=1),.95),np.linalg.norm(maps[n](root)-f(root),axis=1).max()),end='; ')
     print()
     inner=[x for v in src.values() for x in v if x[0]=='interior']
     for n,p in base.items():
