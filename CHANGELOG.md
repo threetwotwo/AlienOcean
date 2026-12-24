@@ -4,6 +4,11 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Key frame stage: far levels go by the camera that looks (24 Dec, key frame lead)
+- What was wrong: corals chose their far form once, from the picture's own place. A swimmer's picture taken 14 m away showed the corals right before it in the form meant for 14 m, with flat facets and pointed ends. The key view was never touched, but every swimming view made with this stage looked worse than the game.
+- Now each camera gets the levels the game would give it (`_look_from` in `tools/keyframe_stage.gd`), shadows and soft corals included.
+- Checked in the calm garden: key view the same (0.004 of 255 apart on average, no pixel over 30), 7.6 M triangles. The view back from 14 m: 1,472 of 2,511 things at another level, round branch ends, 7.1 M triangles where the wrong levels gave 3.6 M.
+
 ## A fish's eye bulges and is wet, and its face moves as one (24 Dec, faces thread)
 - Gary: "Eyes. Can they be a lot better, with a bulbous mucus layer that I often see in fish"; on the brows "over the top. Make the entire face coherent and tasteful"; "have animation in mind also".
 - Maker (`cage/eye.py` `cap`, `dome_mesh`; style knobs `eye.dome`, `iris_share`): the close eye is a piece of a ball standing 0.52 eye radii out of its socket (0.24 before, a low lens), and the iris ends a little inside the rim. Past it only the clear layer stands. Every species with style A's eye gets it at its next export; check EY9 holds the height to 0.40 to 0.75.
