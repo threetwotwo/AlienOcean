@@ -99,7 +99,7 @@ static func life_of(m: Mesh, name: String) -> Array:
 			for i in 3: var p := c[ix[t + i]]; sum += w / 3.0 * Vector3(p.r, p.g, p.b); reach = maxf(reach, v[ix[t + i]].length())
 	if area > 0.0: sum /= area
 	var n := name.trim_prefix("kf_").trim_prefix("kit_"); var mass := 1.0 if n.begins_with("bush") or n.begins_with("thicket") or n.begins_with("staghorn") else 0.0
-	_lives[m] = [Vector4(sum.x, sum.y, sum.z, reach if area > 0.0 else 0.0), Vector3(mass, 0.0 if n.begins_with("bush") else mass, 0.0 if n.begins_with("fan") else 0.6 if mass > 0.0 or n.contains("tubes") else 1.0)]      # (the bushes' files carry their coat: reef thread, 25 Dec)
+	_lives[m] = [Vector4(sum.x, sum.y, sum.z, reach if area > 0.0 else 0.0), Vector3(mass, 0.0 if n.begins_with("bush") else mass, 0.0 if n.begins_with("fan") else 1.0)]      # (the bushes' files carry their coat: reef thread, 25 Dec)
 	return _lives[m]
 
 func _life(rid: RID, i: int) -> void:

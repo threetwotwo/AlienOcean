@@ -4,6 +4,14 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Corals with a life of their own (25 Dec, hero corals thread)
+- What you will see in the calm garden (Gary 24 Dec: "Looking too copy pasted and chaotic ... Breaking the values", "lighter values at the tip"): no two corals of a kind share one paint. Each is a little lighter or darker, warmer or cooler; dark in its heart, pale only along its outer edge; calmer from afar; low swellings and a fine grain up close.
+- Causes: every colony of a kind wore one exact paint (1,145 lilac thickets), and each small arm ran from dark to pale, so a field was one even speckle.
+- `look/coral_life.gdshaderinc`, called in `look/seabed_surface.gdshader`; `ReefCell.life` reads each kind's mean paint once from its coarsest mesh. On in scene places (`scene_place.gd`), `AO_CORAL_LIFE=0` = off. The lagoon's corals are drawn as before, the part is out of their program (`test_program_fit` PF6).
+- Bushes keep the coat their files are painted with; sea fans take the tone but no relief (it made their twigs lumpy). Light per clump (`INSTANCE_CUSTOM.w`) multiplies on top.
+- Weight on the M1 (speed thread): 9,717 instructions, was 9,182; skipped in the shadow passes. Not timed on the Mac.
+- `tools/blockout/level_stills.gd`: a look may set the coral skin's numbers ("coral": {"life_relief": 0.6}).
+
 ## Fins like a living fish's, and a clownfish that stays orange from the front (25 Dec, fish shapes thread)
 - What you will see: thin, soft fins with fine rays that fork and a rim of their own on snapper, trevally, clownfish, sergeant major and moon wrasse, where they looked like cut card. The clownfish (Gary 24 Dec: "Clown fish still looks off.") has a broad blunt face with its white ring all round, a round tail, full black fin edges, and no grey veil or white blobs on its face.
 - Fins, in the shared maker (`fins.py`, `cage/near_fins.py`, `maps.py`, tracer `living.py`). Causes: the near fin map of a small fish was 300 to 500 pixels (now 1,024 at least); rays forked at half their length (now a third, then once more); no sag, no streaks, the same cut on every ray's rim; a clear rim drawn solid; pale belly skin climbing on to coloured fins; and a round fin's front edge read as one long first ray, so all ray tips bunched at the rear. The tracer measures where the first and last ray end (`fins.<fin>.first / last`) and the tips spread between them.

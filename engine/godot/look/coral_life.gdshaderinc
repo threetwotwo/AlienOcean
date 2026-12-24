@@ -15,8 +15,8 @@ uniform float life_edge : hint_range(0.0, 1.0) = 0.45;      // how pale the grow
 uniform vec2 life_calm = vec2(0.95, 0.60);                  // the share of the paint's own contrast that is left: near, and from life_far_m on
 uniform vec2 life_far_m = vec2(1.2, 4.0);
 uniform vec2 life_round = vec2(0.10, 0.35);                 // how far a bush turns its light as the one round mass it is: near, and from 6 m on (more reads as cut paper: no shade is left between its arms)
-uniform float life_relief : hint_range(0.0, 1.5) = 1.20;    // how steep the relief is
-uniform float life_uneven : hint_range(0.0, 1.0) = 0.75;    // and how uneven the colour on it
+uniform float life_relief : hint_range(0.0, 1.5) = 0.65;    // how steep the relief is
+uniform float life_uneven : hint_range(0.0, 1.0) = 0.55;    // and how uneven the colour on it
 instance uniform vec4 life_mean = vec4(0.0);                // the mesh's own mean paint, and its reach from the foot (m, at scale 1)
 instance uniform vec3 life_form = vec3(0.0);                // how much of it is a round mass of arms (1) or one surface (0), and how much of the coat it takes from here (0 = its file is painted so), and how much relief it bears (none on a sea fan's twigs)
 varying vec4 life_v;      // what the paint is multiplied by, and the share of its contrast that is left

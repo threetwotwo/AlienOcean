@@ -37,6 +37,6 @@ func _go() -> void:
 	_ok("PF5", all > 8 and plain == 0 and bare == 0, "%d surfaces of a school, %d programs, %d not fitted, %d without a colour map" % [all, kinds.size(), plain, bare])
 	var sea: Shader = load("res://look/seabed_surface.gdshader"); var coral := ShaderMaterial.new(); coral.shader = sea; coral.set_shader_parameter("skirt_k", 0.55); ProgramFit.fit(coral)
 	var fan := coral.duplicate() as ShaderMaterial; ProgramFit.set_value(fan, "sheet_k", 1.0); var had: Dictionary = ProgramFit._text(sea).names
-	_ok("PF6", had.size() == 7 and "const float sheet_k = float(0.0)" in coral.shader.code and "\nuniform float skirt_k" in coral.shader.code and "const float sheet_k = float(1.0)" in fan.shader.code and coral.shader != fan.shader and fan.get_shader_parameter("skirt_k") == 0.55
+	_ok("PF6", had.size() == 8 and "const float life_k = float(0.0)" in coral.shader.code and "const float sheet_k = float(0.0)" in coral.shader.code and "\nuniform float skirt_k" in coral.shader.code and "const float sheet_k = float(1.0)" in fan.shader.code and coral.shader != fan.shader and fan.get_shader_parameter("skirt_k") == 0.55
 		and String(coral.shader.get_meta("made_from")).ends_with("seabed_surface.gdshader"), "a coral's program has no sea fan's skin, its copy for a fan has it")
 	print("PROGRAM_FIT %s" % ("OK" if bad == 0 else "FAIL")); quit(mini(bad, 1))
