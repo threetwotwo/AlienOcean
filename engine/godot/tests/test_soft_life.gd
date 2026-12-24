@@ -122,4 +122,8 @@ func _run() -> void:
 	var small := SoftLife.new(); root.add_child(small); small.add("pulse_xenia", Transform3D(Basis().scaled(Vector3.ONE * 0.25), Vector3.ZERO)); var ps: Array = small.animals[0].parts
 	_res("a small one hands over nearer, with no gap", is_equal_approx(ps[0].visibility_range_end, SoftLife.KINDS.pulse_xenia.lod[0] * 0.25) and ps[0].visibility_range_end == ps[1].visibility_range_begin and ps[1].visibility_range_end == ps[2].visibility_range_begin, "%.3f m, %.3f m" % [ps[0].visibility_range_end, ps[1].visibility_range_end])
 	small.free()
+	var red := SoftLife.dye_of("leather_toadstool", Color("#ff8080")); var dyed := SoftLife.new(); root.add_child(dyed); dyed.add("leather_toadstool", Transform3D(), 0.0, Color("#ff8080")); var worn: Variant = dyed.animals[0].parts[0].get_instance_shader_parameter("dye")
+	_res("a colour reaches the shader once made linear, not twice", worn is Vector4 and (worn as Vector4).is_equal_approx(red) and absf(red.y - 0.2159) < 0.001 and red.w > 0.0, str(worn))
+	_res("no colour, or a kind that cannot be dyed: its own paint", SoftLife.dye_of("leather_toadstool", Color(0, 0, 0, 0)) == Vector4.ZERO and SoftLife.dye_of("sun_coral", Color("#ff8080")) == Vector4.ZERO, "")
+	dyed.free()
 	print("SOFT LIFE ", "PASS" if bad == 0 else "FAIL (%d)" % bad); quit(1 if bad else 0)
