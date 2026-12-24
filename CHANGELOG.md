@@ -4,6 +4,12 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## The garden's bushes and its moon coral are solid (24 Dec, reef thread)
+- What you see: nothing new. What you feel: she swims round the teal and rose bushes and the moon coral, not through them.
+- 17 files (`kf_kit_bush_teal_w1..w8_v219`, `kf_kit_bush_rose_w1..w8_v220`, `kf_kit_moon_sage_1_v123`) carry two closed blocks each, 40 to 51 corners together. File names, drawn meshes and far versions are as they were, so no level or list changes.
+- `tools/reef/kit/solid.py`: adds blocks to any finished coral file; one cut where it leaves the least empty water inside. At full size a tip stands out by up to 7 cm and the emptiest corner is 12 cm from the coral.
+- Store: `garden_solid_v126.tar`.
+
 ## The calm garden's own second of the sea, a snapper that looks at her (24 Dec, key frame lead)
 - What you will see in the garden's key picture: a line of sunlight runs over the snapper's head and the girl's cheek, sleeve and jacket, and the snapper looks at her with its mouth a little open.
 - Nothing in the light is moved for a picture. `tools/light_truth/net_moment.gd` writes ten minutes of the deep web of light, `net_moment.py` follows it over the things a picture is about and lists the seconds when a line runs over them and none over what must not burn. Forecast against drawn: snapper .92 alike, face .85, sleeve .85, sand .65, and only at the right second. The garden's moment is now clock 35.5 (55 before).
