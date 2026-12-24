@@ -34,8 +34,10 @@ day the milestone was reached.
 
 ## Bushes of small soft polyps, and a low cover for the garden's stones (25 Dec, reef thread)
 - What you will see (Gary: "the scene/assets look unfinished. Compared to a movie still"): from an arm's length a pink or green bush is many small round bodies side by side instead of one smooth skin with pits; its heart is a warmer pink and its tips stay pink in the sun (they went white).
-- `look/coral_macro.gdshaderinc` 0.4.0: UV.y above 1 = soft polyps. Only the bush files v230 ask for it (`"polyps"` in `tools/reef/kit/kit_export.py`); every other coral is drawn as before. Gone by 3 m, like the pits. v230 replaces v227.
-- `tools/reef/carpet.py`: small cushions and knobs that grow on a stone's own surface round the corals' feet, one or two calm colour families a stone. Tool only: nothing of it is in the game yet, it waits for the garden's new stones.
+- `look/coral_macro.gdshaderinc` 0.4.0: UV.y above 1 = soft polyps. Only the bush files v230 ask for it (`"polyps"` in `tools/reef/kit/kit_export.py`); every other coral is drawn as before. v230 replaces v227.
+- 0.4.1, bush files v238 (replace v230): from 2 m on, where the small bodies get too fine for the picture, bodies 2.6 times as wide take over and fade out by 6 m, so a bush no longer goes smooth where the camera mostly is.
+- `tools/blockout/place_keyframe.gd` `--tries`: a try may have its own "camera" and "coral" numbers, so several views come out of one load.
+- `tools/reef/carpet.py`: groups of small cushions and knobs (2 to 6 cm) round the corals' feet, grown on the stone's own surface, each group in the colour of the skin under it. Tool only: the garden leaves them out (on the covered stones they read as balls).
 
 ## Garden bushes of three ages, a coat with a dark heart and pale tips, and a bend of its own for every coral (25 Dec, reef thread)
 - Gary: "Looking too copy pasted and chaotic", "lighter values at the tip or something?" Nothing changes in the game yet: the pieces wait for the garden's joint before and after.
