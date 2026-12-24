@@ -1,5 +1,13 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (24 Dec 2026, ecosystem thread): the snapper knows its neighbours
+- Record "meeting" takes `keep_off`: places the snapper stays out of (a clownfish family drives others from its anemone). While she is in there it waits outside. It swims faster while it is far from her. Tried in the calm garden's level: sees her at 32 s, at her face 57 to 73 s, looks on from outside while the clownfish greet her, swims along as she leaves; never in a stone.
+
+## 0.6.0-dev (24 Dec 2026, ecosystem thread): the snapper that comes to look at her, and the clownfish family ready for the calm garden
+- New: seven snappers hang together; the boldest and most curious sees her, crosses before her, keeps her company, and comes to her face once she hangs still and it knows her. A rush sends it home, and it takes its time to come again. The game's own snappers and faces. core/m35_lives/meeting.gd,
+  blockout/blockout_meeting.gd, record key "meeting", level sandboxes/grey_meeting, tests/run_grey_meeting.sh. That one comes to her face is our idea, not known of snappers. Not run on the Mac.
+- Record "family" takes `z` (the anemone's stone over the sea's level, for stones that are not part of the ground) and `eggs_out`, `eggs_down`, `eggs_up` (where the eggs lie, and how flat their stone is). Without them all is as before.
+
 ## 0.6.0-dev (24 Dec 2026, 60 fps thread): the water's haze and the sea from below carry less
 - The haze fills the whole picture and the chip could only work on 384 of its pixels at a time. Half of what the water's light needs hangs on the eye alone (the light left at its depth, the width of the sun's lobe, the open sea's
   own light), and each pixel worked it out anew. look/water_physics.gdshaderinc parts the two now (WEye, w_glow_from, w_deep_from, w_unified_from): underwater_view and sea_under do the eye's half once, in vertex(). w_glow, w_deep_o and

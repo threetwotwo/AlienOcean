@@ -4,12 +4,69 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Fins like a living fish's, and a clownfish that stays orange from the front (25 Dec, fish shapes thread)
+- What you will see: thin, soft fins with fine rays that fork and a rim of their own on snapper, trevally, clownfish, sergeant major and moon wrasse, where they looked like cut card. The clownfish (Gary 24 Dec: "Clown fish still looks off.") has a broad blunt face with its white ring all round, a round tail, full black fin edges, and no grey veil or white blobs on its face.
+- Fins, in the shared maker (`fins.py`, `cage/near_fins.py`, `maps.py`, tracer `living.py`). Causes: the near fin map of a small fish was 300 to 500 pixels (now 1,024 at least); rays forked at half their length (now a third, then once more); no sag, no streaks, the same cut on every ray's rim; a clear rim drawn solid; pale belly skin climbing on to coloured fins; and a round fin's front edge read as one long first ray, so all ray tips bunched at the rear. The tracer measures where the first and last ray end (`fins.<fin>.first / last`) and the tips spread between them.
+- Clownfish record: body behind the gills 1.13 x as wide as the face, belly outline, tail, anal and belly fins measured on seven living ones; the faces thread's eye, mouth and snout.
+- `fish/creature_school.gdshader`: what a wet skin mirrors edge on takes the skin's own hue (`EDGE_OWN`); a bare head carries one gleam in its own hue (`GLEAM_OWN`, `HEAD_DULL`), the sun's broad shine keeps to the scaled body; a fin's clear rim lets the water behind it through (`fin_clear`).
+- The eye takes the water's light as the skin does (`cl_own_fill` for eye and cornea). Through the engine's ambient light its ring stood brighter than white skin in the calm garden's sun, on every fish with a clear dome.
+- `tools/fish_close.gd`: `AO_CLOSE_LIGHT=calm_garden_keyframe` draws a fish in that level's own light, `AO_CLOSE_TURN` turns the place under the sun, `eye:name=value` in `AO_CLOSE_SET`.
+- Checks: `test_near_fins` (tips all round a round fin, pale skin, tail's outer rays), `test_fin_light` (clear rims), tracer `test_living` (first and last ray).
+
 ## The clownfish's own eye and mouth (24 Dec, fish faces thread)
 - What you will see once it is packed: a big black pupil with a thin gold line in the face's own orange, no dark ring round the eye; a mouth that is one flat line with its ends turned down, as on living ones. It had a doll's bright glass eye and lips that curled up when seen from a little above.
 - `eye_look/maps.py`: a record's `paint.eye.look` may say `edge` (light left at the iris's outer edge, 1 = no dark ring) and `strands` (x the style's).
 - `tracer/living/clownfish.json` mouth.corner 0.052, -0.031, and `mouth.roll`: lips that barely roll out, a line in the face instead of a rubber rim. Head-on photos look down on the fish (26 degrees on the one measured); read as level they had put the corner 0.02 too high.
 - `record.style.vessels`: a share of the vein lines under the skin (default 1); on the clownfish they read as cracks in the cheek.
 - Check: `test_how_bright_an_iris_is_belongs_to_the_species` (the style's dark edge planted).
+## The garden's bushes keep their branches from far away (24 Dec, reef thread)
+- What you see: from 12 m on, the teal and rose bushes are bushes with branches. They were smooth lumps: their skin had been cut down to 588 and 80 triangles, and that closes every gap.
+- Levels 3 and 4 of `kf_kit_bush_teal_w1..w8_v224` and `kf_kit_bush_rose_w1..w8_v220` are built again from the bush's own stems. Same file names, so no level or list changes; the start distances stay as they are.
+- Level 3 has 582 to 588 triangles as before. Level 4 has 195 instead of about 80: with 80 it came out as a star or a lump.
+- Mean colour fitted to the full bush at 14 m, within 3 %; the far bush covers 82 to 91 % of the full one's pixels.
+- Store: `bush_far_v126.tar`.
+
+## The deep web of sunlight: thin single lines that soften with depth (24 Dec, water and light thread)
+- What you see: on open sand 9 to 16 m down the web of light is fine and single, and fades down the slope. It was thick, doubled and as sharp at 14 m as at 6 m. The garden key view, the Coral Trees and the Canyons keep their look; the lagoon does not use this net.
+- Causes: the blur looked at nine spots on one ring, so thin lines came out two or three times side by side (now a bell curve in two passes); and light that the water scatters on the way down still drew lines (now .6 is left at 8 m, .4 at 14 m). "net" in the four deep light files goes from -.25 to the traced strength, .11.
+- Film lens, only in key pictures: what stands in focus is sharp again. The pixel itself had been counted once beside 64 looks at its neighbours (found by the girl thread). New check L4 in test_lens.
+
+## Pale coral tips no longer burn out to white (24 Dec, hero corals thread)
+- What you see: in the garden the pale tips of the lilac and violet thickets and of the teal bushes keep their colour in the sun. The blind judges had named white, burnt-out tips three rounds running.
+- Cause: their brightest paint gave back .96 to 1.0 of the light in one channel; a living pale tip gives back about .6. `calm_tips.py` (new, first tried by the garden's lead) is their last paint step: over .5 only .45 of the rest stays, now .72 at most, with the same hue at every distance.
+- 19 corals v224, 95 files (`calm_tips_v224.tar`): colour only, every shape is the same as before. The garden's list takes them up. The lagoon does not change.
+
+## The look check sees the reef (24 Dec, reef thread)
+- What you see: nothing new. The stored pictures of the look check showed water, grass, the swimmer and the fish, but no coral: the lagoon got new corals and every check stayed green.
+- New approved picture `lagoon_key.png`: the lagoon's key view at noon, without the girl and the fish. Limit as for the others: no 32 px block may move by more than 3 delta E. A single small coral far away can still slip through.
+- Planted fault in the same run: the corals' colour ramp switched off must fail (150 of 480 blocks). A second run of one build moves no block (worst 1.0).
+- `tools/coherence_shots.gd` 0.11.0: `AO_COH_FAULT=coralpaint`, `AO_COH_BARE=1`; a run ends after the last view asked for.
+- `tests/run_look_check.sh` empties its own output folder first: a frame left by an earlier run was judged in place of the new one.
+- A new reef, rock, sand or lagoon light that is meant to look different renews this picture too (`LOOK_REFS_UPDATE=1`).
+
+## The garden's bushes and its moon coral are solid (24 Dec, reef thread)
+- What you see: nothing new. What you feel: she swims round the teal and rose bushes and the moon coral, not through them.
+- 17 files (`kf_kit_bush_teal_w1..w8_v219`, `kf_kit_bush_rose_w1..w8_v220`, `kf_kit_moon_sage_1_v123`) carry two closed blocks each, 40 to 51 corners together. File names, drawn meshes and far versions are as they were, so no level or list changes.
+- `tools/reef/kit/solid.py`: adds blocks to any finished coral file; one cut where it leaves the least empty water inside. At full size a tip stands out by up to 7 cm and the emptiest corner is 12 cm from the coral.
+- Store: `garden_solid_v126.tar`.
+
+## The calm garden's own second of the sea, a snapper that looks at her (24 Dec, key frame lead)
+- What you will see in the garden's key picture: a line of sunlight runs over the snapper's head and the girl's cheek, sleeve and jacket, and the snapper looks at her with its mouth a little open.
+- Nothing in the light is moved for a picture. `tools/light_truth/net_moment.gd` writes ten minutes of the deep web of light, `net_moment.py` follows it over the things a picture is about and lists the seconds when a line runs over them and none over what must not burn. Forecast against drawn: snapper .92 alike, face .85, sleeve .85, sand .65, and only at the right second. The garden's moment is now clock 35.5 (55 before).
+- Key frame stage: a posed fish's eyes take "gaze" (to the snout, up) from the scene's list, drawn by the game's own turned eye. Its flank shows through the clear web of its side fins and its wet shine ends before the tail, as in a school since the moon wrasse's change (`flank_seen`, `cl_sheen_end`).
+- `keyframe_fish.py` turns the fish's own jaw, gill cover and mouth bones before the pose is laid on, and lays a picture's poses on the new sergeant major too (`sergeant`, the school's middle level). A pack that holds `sergeant_with_textures.glb` wears its coat; older packs draw as before.
+
+## The lagoon's corals worn, no two alike (24 Dec, reef thread)
+- What you see: broken arms, bitten rims and old dead patches, stone-coloured feet instead of coral-coloured ones, and many more shapes: 200 new corals to pick from (162 before). The big branching corals, tables and sea fans are the 24 worn ones of PR 618. Gary: "They look copy. Need an imperfection / erosion pass".
+- The left boulder has one large old bush with thin branches, some middle ones and a few small, with pink corals and orange shelves in the shade below. The wide views keep what was judged better as it stood: the bare lower stones, the tall mint crown, the green mass at the right foot and the far mound wear the very shapes they had (`kit/keep_shapes.py`, a 17th value of 1 in a grown row).
+- An old, wide bush is a class of its own (from 0.78 m): more and longer branches of the same thickness. A middle one drawn larger got clubbed ends like bones. Finger corals taper, and their pale ends blend softly.
+- `tools/reef/kit/worn.py`: grows another colony of a kind with its own proportions, wears it (`coral_wear.py`) and paints the holdfast as old skeleton. A library with `stone_feet` gives its corals tone numbers from 50 up (`look/coral_tones.gdshaderinc`): there the lowest part of the paint ramp shows the file's own stone. Older libraries draw as before.
+- Near the camera on the left boulder: one leading bush opens like a cup from one foot with bare rock below it, the middle bushes and the pink branching corals are the big worn kind grown for close up, and one small pink tree and one stack of salmon shelves stand apart. A grown row may name its shape: a 17th value of 10 or more = shape number plus 10 of the largest class.
+- Feet: the big branching corals and tables lose their own colour where the stem leaves the foot, the flat rim on the rock is old stone (`hero_library.py` `foot_stone`). It read as a green smear on the rock.
+- `tools/reef/stand.py`: looks on the coral's real mesh for feet that hang over an edge or curl off the rock, and for arms that go through the rock and come out as loose drops, and sets the coral deeper (an 18th value in its row: how far the build raises it), moves, turns or shrinks it a little until it stands (`kit/mesh_pick.py` = the build's choice of mesh and pose in Python). 1,795 of the lagoon's 6,152 corals failed; 81 still miss it by a little.
+- Grower: `redo=1` keeps a grown reef as it is and regrows only the areas marked "redo"; an area can say how wide its family is (`kid`). Ochre grows only where the sky reaches: yellow in a thicket's shade goes black with gold flecks.
+- `tools/reef/lib_meshes.gd` writes a library's meshes in seconds, before the cells are built side by side.
+- Store: `cells_lagoon_v8_v124d`, `lib_garden9.tar`. Rows and recipe: project files `plans/reef_life/worn_v124/`. `lib_garden8` stays for the Canyons and Coral Trees.
 
 ## Fish mouths: a full row of teeth, no blue floor, and a mouth that starts at the snout's tip (24 Dec, fish faces thread)
 - What you see when a fish opens its mouth close by: teeth side by side in lighter ivory, where stout pegs stood in clusters with holes between them, and a mouth whose floor is the colour of a mouth. It had been clear blue. The sergeant major's mouth sits at the tip of its snout with soft lips, no longer a square lip on the snout's underside.

@@ -38,6 +38,9 @@
 ##   the simulation still steps at 60 Hz (12 steps a frame), only the pictures nobody keeps are fewer. From the hold on, time runs at
 ##   1/15 s a frame as before, whatever the flag says (sway, caustics and TAA settle as they always did). --fixed-fps 15 works as it did.
 ##   Views that AO_COH_VIEWS leaves out are waited out as before but not drawn (about 3 minutes less each in the cloud).
+## 0.11.0 (24 Dec, reef thread, for the look check's lagoon_key view, tests/run_look_check.sh): AO_COH_FAULT=coralpaint saves each view a second time as <view>_fault.png with the reef's
+##   colour ramp off (every small coral in its file's own paint), in the same run. AO_COH_BARE=1 leaves out the girl and the schools, so the picture
+##   is the place alone. A run ends after the last view AO_COH_VIEWS asks for.
 ## 0.7.0 (22 Dec): random swimmer views (tools/roam_views.gd) in place of the authored cameras: AO_COH_ROAM="<seed>:<zone>:<n>[,...]",
 ##   zone garden | islands | flats, or "@<views.json of an earlier run>" = the same places again after a layout change (AO_COH_ROAM_KEEP=1 keeps the fixed cameras in the run too). The girl (a stand-in body) is hidden: these views judge the place. AO_COH_SCAN=1 saves only
 ##   class mask + depth, 3 frames a view with the flat materials put on once, so hundreds of views can be measured
@@ -205,11 +208,12 @@ func _process(_d: float) -> bool:
 					if s is GeometryInstance3D: school_ids[s] = true
 				_hold()
 				_apply_style()
-				if OS.get_environment("AO_COH_ROAM") != "": g.girl.visible = false
+				if OS.get_environment("AO_COH_ROAM") != "" or OS.get_environment("AO_COH_BARE") == "1": g.girl.visible = false
+				if OS.get_environment("AO_COH_BARE") == "1": for s in g.school_nodes: s.visible = false
 				if OS.get_environment("AO_COH_SCAN") == "1": stage = "scan"; _scan()
 				else: _next_view()
 		"parts": _parts_step()
-		"beauty", "ab", "ba", "mask", "depth":
+		"beauty", "fault", "ab", "ba", "mask", "depth":
 			wait -= 1
 			if stage == "beauty" and (settle - wait) in ladder and wait > 0 and not root.disable_3d: RenderingServer.frame_post_draw.connect(_save.bind("%s_f%d" % [views[vi][0], settle - wait], stage), CONNECT_ONE_SHOT)
 			if wait == 0:
@@ -319,7 +323,7 @@ func _repick() -> void:
 
 func _next_view() -> void:
 	vi += 1
-	if vi >= views.size():
+	if vi >= views.size() or (not want_views.is_empty() and not views.slice(vi).any(func(v): return v[0] in want_views)):
 		print("COHERENCE SHOTS ", views.size(), " views -> ", out)
 		quit(0); return
 	var v: Array = views[vi]
@@ -382,7 +386,7 @@ func _start(s: String, frames: int) -> void:
 	paused = s == "mask" or s == "depth"
 	# 0.9.0: a view AO_COH_VIEWS leaves out keeps its frames (every view is shot at the full run's shader TIME) but not its drawing
 	root.disable_3d = not (want_views.is_empty() or views[vi][0] in want_views)
-	if s == "beauty" and fault != "": _plant_fault()
+	if s == "beauty" and fault != "" and fault != CORALPAINT: _plant_fault()
 	if s == "mask" or s == "depth": _override(s)
 
 func _advance() -> void:
@@ -391,6 +395,8 @@ func _advance() -> void:
 	elif stage == "ab":
 		_ab_count(ab + " flipped"); _flip(); _start("ba", settle)
 	elif stage == "ba": _ab_count(ab + " as built again"); _restore(); _start("mask", 3)
+	elif stage == "beauty" and fault == CORALPAINT and not root.disable_3d: _coral_paint(false); _start("fault", settle)
+	elif stage == "fault": _coral_paint(true); _restore(); _start("mask", 3)
 	elif stage == "beauty" and parts_on and not root.disable_3d: _parts_begin()
 	elif stage == "beauty": _restore(); _start("mask", 3)
 	elif stage == "mask": _restore(); _start("depth", 3)
@@ -515,6 +521,18 @@ func _restore() -> void:
 	if cam_env_saved != null or cam_comp_saved != null or stage != "beauty":
 		g.cam.environment = cam_env_saved; g.cam.compositor = cam_comp_saved
 		cam_env_saved = null; cam_comp_saved = null
+
+## The reef's own material without its colour ramp, or whole again. The line is taken out of the shader the game runs, so the fault stays true to it.
+const CORALPAINT := "coralpaint"
+const RAMP := "coral_tone(COLOR.rgb, COLOR.a, v_tone.x, v_tone.y)"
+var _ramp_shaders := {}
+func _coral_paint(on: bool) -> void:
+	for m in ReefCell._mats:
+		var sm := m as ShaderMaterial
+		if on: sm.shader = _ramp_shaders[sm]; continue
+		_ramp_shaders[sm] = sm.shader
+		if not RAMP in sm.shader.code: push_error("coherence_shots: the reef's material has no colour ramp to take away"); quit(2); return
+		var sh := Shader.new(); sh.code = sm.shader.code.replace(RAMP, "COLOR.rgb"); sm.shader = sh
 
 func _plant_fault() -> void:
 	# planted faults (look_check.py coherence must FAIL on these): a stand-in lit by its own rig, not the scene's light
