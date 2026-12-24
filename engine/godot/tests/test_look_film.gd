@@ -4,6 +4,7 @@
 ##   F2 no step on the way in: at a share of nearly 0 the cards look as Godot's own film draws them, within 2 of 255
 ##   F3 the veil ("veil" .3, film off): one bright card on black keeps all its light (within 2 %), its middle loses some, the black round it gains some, softly
 ##   F4 the moons' discs are graded as sky only where the sky is seen: one behind a wall leaves no trace on it
+##   F5 "film_soft" 1: every step of light still looks brighter than the one before, up to the top; what lies under the shoulder does not change (--fault-soft: the cut film must fail)
 extends SceneTree
 
 const HUES := [Vector3(1, 1, 1), Vector3(1.0, 0.45, 0.3), Vector3(1.0, 0.8, 0.2), Vector3(0.2, 0.7, 0.8), Vector3(0.45, 0.35, 0.8), Vector3(0.05, 0.3, 0.5)]
@@ -28,6 +29,14 @@ func _init() -> void:
 		var d := _off(a[i][j], _film(HUES[j] * LIGHT[i], 0.1))
 		if d > worst: worst = d; at = "%s x %s: %s for %s" % [HUES[j], LIGHT[i], a[i][j], _film(HUES[j] * LIGHT[i], 0.1)]
 	_say("F1 the film on the screen, worst card off by %.2f of 255 (limit 1.5)  %s" % [worst, at], worst < 1.5)
+	var con := fx.film_con; fx.film_con = 1.6; a = await _look()      # (a strong contrast, where the cut shows)
+	fx.film_soft = 0.0 if "--fault-soft" in OS.get_cmdline_user_args() else 1.0
+	var s := await _look(); fx.film_soft = 0.0; fx.film_con = con; var ok := true; worst = 0.0; at = ""
+	for i in LIGHT.size(): for j in HUES.size():
+		var top := maxf(a[i][j].x, maxf(a[i][j].y, a[i][j].z))
+		if top < 0.80: worst = maxf(worst, _off(a[i][j], s[i][j]))
+		if i > 0 and top > 0.80: var up: float = (s[i][j] - s[i - 1][j]).dot(Vector3(0.21, 0.72, 0.07)); if up < 0.004: ok = false; at += " %s x %s" % [HUES[j], LIGHT[i]]
+	_say("F5 film_soft: brighter light stays brighter to the top%s, colours under the shoulder as before (off by %.2f of 255)" % ["" if ok else ", not:" + at, worst], ok and worst < 1.5)
 	fx.film = 0.0001; fx.godot_film = Vector4(GRADE.tonemap_exposure, 1.4, GRADE.adjustment_contrast, GRADE.adjustment_saturation)
 	var b := await _look()
 	fx.film = 0.0; env.tonemap_mode = Environment.TONE_MAPPER_AGX; env.tonemap_agx_contrast = 1.4; env.adjustment_enabled = true

@@ -23,6 +23,7 @@
   "film": 1.0,
   "film_ev": 2.3,
   "film_strength": 1.0,
+  "film_soft": 1.0,
   "film_blue": 0.9,
   "sand": 1.6,
   "sand_slope": 1.0,

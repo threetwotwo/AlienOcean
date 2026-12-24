@@ -31,6 +31,7 @@ layout(set = 0, binding = 3, std140) uniform Params {
 	vec4 a0;          // Godot's film for the rest of the share: exposure, AgX contrast, picture contrast, colour strength
 	vec4 h0;          // the veil (mode 3): the share of every point's light spread round it, and its PSF weights 0-2
 	vec4 h1;          // PSF weights 3-4, the alpha written (1; FSR 2 reads it as its reactive mask: agx_effect.gd), BloomMax
+	vec4 f2;          // the look's film: how softly its brightest colours go over into white (0 = each of the three colours is cut off at the top by itself), 0, 0, 0
 } P;
 layout(set = 0, binding = 4) uniform sampler2D glare0;
 layout(set = 0, binding = 5) uniform sampler2D glare1;
@@ -66,7 +67,13 @@ vec3 look_film(vec3 x) {
 	x = max(l + (x - l) * P.f0.w, vec3(0.0)) + vec3(0.0035, 0.0042, 0.0077);            // a breath of blue in the deepest shade
 	float lo = max(dot(x, vec3(0.25, 0.6, 0.15)), 1e-6);
 	vec3 y = P.f1.w * x / lo * (lo * (1.0 + lo / 25.0) / (1.0 + lo)) + (1.0 - P.f1.w) * (x * (1.0 + x / 25.0) / (1.0 + x));
-	return clamp(0.18 * pow(clamp(y, vec3(1e-6), vec3(1.0)) / 0.18, vec3(P.f0.z)), vec3(0.0), vec3(1.0));   // display light
+	vec3 cut = clamp(0.18 * pow(clamp(y, vec3(1e-6), vec3(1.0)) / 0.18, vec3(P.f0.z)), vec3(0.0), vec3(1.0));   // display light
+	if (P.f2.x <= 0.0) return cut;
+	// the brightest light as real film takes it: it nears white bit by bit and pales as it does. Cut off one by one, bright water lost its waves and turned to one flat cyan (24 Dec)
+	const float FROM = 0.62;
+	vec3 d = 0.18 * pow(max(y, vec3(1e-6)) / 0.18, vec3(P.f0.z)); float m = max(d.r, max(d.g, d.b)); if (m <= FROM) return cut;
+	float to = FROM + (1.0 - FROM) * (1.0 - exp(-(m - FROM) / (1.0 - FROM)));
+	return mix(cut, mix(d * (to / m), vec3(to), 1.0 - 1.0 / (1.0 + 0.16 * (m - to))), P.f2.x);
 }
 vec3 to_srgb(vec3 c) { return mix(1.055 * pow(max(c, vec3(1e-9)), vec3(1.0 / 2.4)) - 0.055, 12.92 * c, lessThan(c, vec3(0.0031308))); }
 vec3 to_linear(vec3 c) { return mix(pow((max(c, vec3(0.0)) + 0.055) / 1.055, vec3(2.4)), c / 12.92, lessThan(c, vec3(0.04045))); }
