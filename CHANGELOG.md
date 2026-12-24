@@ -14,6 +14,12 @@ day the milestone was reached.
 - `tools/perf_runner/program_bench.gd` and the Mac session's step `programs`: with the game standing still, where each material's time goes. `tools/clean_film.sh` films its swim again (it read the Mac session's list of steps as its number of steps).
 - Tests: `test_water_light_table.gd` (rendered) and `test_program_fit.gd`, both in the nightly run, each with a planted fault.
 
+## The calm garden's light (24 Dec, key frame lead)
+- For the approved garden picture (garden_big_shapes.jpg, 9 m deep): `engine/godot/world_dress/light/calm_garden.json`, a light any level can wear with `"light": "calm_garden"`. Warmer, stronger sun, warm light back from cream sand, far pinks and violets keep their red, and a breeze of 8 m/s: the surface overhead shows true flashes of sky where it was a blank blue wall. `sunny_garden` is unchanged.
+- The key frame's place now lies at turn 244 (hour 15.1), the approved picture's own sun; 212 was made for the garden before it.
+- Key frame stage: the girl's breath bubbles wear a rim wide enough to be drawn (it broke into dashes). `tests/test_level_light.gd` T1 lets a set hold `turn`, as canyons.json does.
+- Blind judging, round 15 (before this light's last step): both judges prefer the game to the approved picture, 7 to 6 and 6.5 to 6.
+
 ## The First Cave has its own light (24 Dec, water and light thread)
 - What you see: its walls have a light side and a dark side, the water between the beams is clear and dark instead of grey, no black holes in the rock, and corals, fish and specks no longer glow in the dark.
 - Root: the game had one light grid, the lagoon's live one. It knows columns of reef, not roofs and halls. A place now has its light worked out once with rays through its own rock (`engine/godot/tools/blockout/place_light.py`); a level names the result as `light_grid` and every material reads it (`adapters/godot/place_light.gd`, `AO_PLACE_LIGHT=0` = off).
