@@ -42,6 +42,7 @@ var _raw := PackedByteArray(); var _base := 0; var _q := []; var _made := 0; var
 var keep := false                  # a check wants the leaves kept
 var clear := false                 # the file says so: in the level it was grown for no leaf can reach a rock or a coral, whichever way it lies (tests/test_grass_in_level.gd L3 asks it of every leaf), so none is asked here
 var blind := false                 # the planted fault (tests/test_meadow_beds.gd): no leaf waits for its room
+var behind := false                # the planted fault: the first round waits behind the engine's shader building
 var head := {}; var _in := Transform3D.IDENTITY
 
 ## false = these beds were grown for another layout of the islands (they would stand where its rocks are)
@@ -131,7 +132,7 @@ func _physics_process(_d: float) -> void:
 func _send(s: Dictionary, what: Callable, needs: Array) -> void:
 	var slip := {}
 	for k in needs: slip[k] = s[k]
-	s.slip = slip; s.job = WorkerThreadPool.add_task(what.bind(slip))
+	s.slip = slip; s.job = WorkerThreadPool.add_task(what.bind(slip), _made < squares.size() and not behind, "meadow square")      # the first round goes before the engine's shader building (low priority): behind it the lagoon had no meadow for its first ten seconds
 
 func _sort() -> void:
 	var cam := get_viewport().get_camera_3d(); var e := cam.global_position if cam != null else Vector3.ZERO
