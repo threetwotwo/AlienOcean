@@ -1,6 +1,6 @@
 """A chimney through the First Cave's roof, along the midday sun, so that its light lands where the nurse sharks sleep (12 to 1 o'clock with the Canyons' turn). Cut through every rock piece it meets, with
 walls of its own; she can swim up it. And the picture's sleeping nurse shark as one body for the game's own three (blockout_colony.gd "rest"). Usage: first_cave_light.py <raw folder> <pack>, after first_cave.py, before coral_trees_bake.gd. Run again, it starts from the uncut pieces it kept (raw folder/uncut)."""
-import json, os, shutil, struct, sys
+import base64, json, os, shutil, struct, sys
 import numpy as np
 from scipy.spatial import cKDTree
 HERE = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..")); sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -40,6 +40,11 @@ def shark(RAW, PACK):      # the seven parts of its scene (its src/nurse.py) in 
     C = np.c_[(lambda c: (c * .45 + c.mean(1, keepdims=True) * .55) * [.66, .62, .62])(K[i].mean(1)), np.full(len(v), .6)]      # a grey tan: its own brown glowed orange in the sunbeam
     raw(os.path.join(RAW, "nurse_shark.raw"), v, n, C, t); print("shark", v.min(0).round(2), v.max(0).round(2), len(t), "triangles")
 
+def hollow(P, low=-19.74, whole=1.9, edge=2.2):      # the sharks lie at -19.66 in a bed they have worn into the sand: it stood 11 cm over their bellies and swallowed the front one's jaw (24 Dec)
+    g = P["ground"]; f = os.path.join(HERE, "sandboxes", "canyons", "ground.b64"); G = np.frombuffer(base64.b64decode(open(f).read()), "<i2").reshape(g["ny"], g["nx"]) / 100.0; y, x = np.mgrid[0:g["ny"], 0:g["nx"]]
+    d = np.min([np.hypot(x * g["cell"] + g["x0"] - bx - t * m * np.cos(np.radians(a)), y * g["cell"] + g["y0"] - by - t * m * np.sin(np.radians(a))) for bx, by, a, m in BEDS for t in (-.4, 0, .4)], axis=0); k = np.clip((whole + edge - d) / edge, 0, 1); k = k * k * (3 - 2 * k)
+    G = np.minimum(G, G + (low - G) * k); open(f, "w").write(base64.b64encode(np.round(G * 100).astype("<i2").tobytes()).decode()); print("bed in the sand:", int((k > 0).sum()), "cells")
+
 def main():
     RAW = sys.argv[1]; shark(RAW, sys.argv[2]); F = os.path.join(HERE, "sandboxes", "canyons", "profile.json"); P = json.load(open(F)); keep = os.path.join(RAW, "uncut"); os.makedirs(keep, exist_ok=True); parts = [q for q in P["ledges"]["parts"] if q != "cavelight"]; edge = []; paint = []
     for n in parts:
@@ -73,7 +78,8 @@ def main():
     P["less"] = {"colonies": ["nurse_shark"]}; P["more"] = {"colonies": [{"kind": "rest", "species": "nurse_shark", "label": "Tawny nurse sharks", "doing": "asleep in a heap", "second": "one yawns and settles again", "size": 2.8, "flow_deg": 90, "seed": 5,
         "body": "res://assets/world/canyons/nurse_shark.res", "at": [[x, y, -19.66] for x, y, _, _ in BEDS], "beds": [[a, m] for _, _, a, m in BEDS], "away": [11.5, -3.5, 3], "params": {"fid_m": 3.2, "still_k": .35, "hide_hl": 1.4, "rise_hl": 2.6, "wait_lo": 9, "wait_hi": 14, "notice_m": 12, "trust_s": 20}}]}
     P["ledges"]["chimney"] = {"foot": FOOT.tolist(), "up": SUN.round(4).tolist()}      # (tests/test_chimney.gd)
-    P["ledges"]["hue"] = .8; P["ledges"]["other"] = [{"begins": b, "stone": k, "tile": 3.0, "hue": h, "tone": t} for b, k, h, t in (("cave", "fine", .9, .8), ("caver", "fine", .5, 1.6), ("wall", "pores", .8, .62), ("room", "pores", .8, .62), ("pic", "pores", .8, .62))]      # (tools/blockout/ledge_pores.py)
+    P["ledges"]["hue"] = .8; P["ledges"]["other"] = [{"begins": b, "stone": k, "tile": 3.0, "hue": h, "tone": t} for b, k, h, t in (("cave", "fine", .9, .8), ("caver", "fine", .5, 1.15), ("wall", "pores", .8, .62), ("room", "pores", .8, .62), ("pic", "pores", .8, .62))]      # (tools/blockout/ledge_pores.py)
+    hollow(P)
     json.dump(P, open(F, "w"), separators=(",", ":"))
 
 if __name__ == "__main__": main()
