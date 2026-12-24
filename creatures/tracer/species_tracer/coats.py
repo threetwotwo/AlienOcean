@@ -8,8 +8,10 @@ SPEC (one small file a species, tracer/coats/<species>.json) names what is on th
              seeds [[x %, y %], ...] = places on the photo that show this colour;  lab = the living colour where the photo is of a dead or
              badly lit fish (with origin);  min_SL = smallest piece kept (share of SL);  within [[x %, y %], ...] = only inside this polygon;
              local {axis [L, a, b], SL, over} = thin lines read by how they stand out from their surroundings, not by their own colour;
-             smooth_SL;  edge {w, cells} = a dark or pale margin;  fins true = runs on over the unpaired fins
+             smooth_SL;  hide = as below, for this layer alone (a yellow back runs on under its dark bars);  edge {w, cells} = a dark or pale margin;  fins true = runs on over the unpaired fins
   ground   seeds of the skin between the marks (one list, or several: every colour that is no layer)
+  photo    {id, px, snout, cbase, top, bot} = the frame and the body's edge of a photo that is not the record's own (a living fish beside a museum
+             specimen): heights are read against that fish's own back and belly, so the marks sit as they do on it. TRACE is then "-"
   hide     [{poly, flow deg}] = things that lie over the skin on the photo (the side fin, a flash glare): the coat is carried on under them along flow
 
 Each colour's place is where the photo is nearer to it than to any other colour of the spec (Lab); its border is that field's zero line, so it
@@ -19,7 +21,7 @@ and out as `paint.marks` of kind "grown": outlines as settled courses (prepatter
 
 Prior work: Species' photo readers (plans/species_system/proposals/spots_bars/tools), one script a fish; clownfish outlines traced by hand 22 Dec.
 """
-import argparse, json, os
+import argparse, copy, json, os
 import numpy as np
 from PIL import Image, ImageDraw
 from .trace import Frame
@@ -95,8 +97,15 @@ def _simplify(P, tol):
     return approximate_polygon(P, tol)
 
 
+def own_frame(spec, R):
+    """-> (T, R) for a photo with a frame of its own: the trace it stands in for, and the record with that fish's own back and belly."""
+    p = spec['photo']; T = dict(px=p['px'], snout=p['snout'], cbase=p['cbase'], facing=p.get('facing', 'left'), fins={}); fr = Frame(T, float(R['SL']))
+    edge = lambda P: sorted(fr.to_rec(P).round(4).tolist()); return T, dict(R, outline=dict(R['outline'], top=edge(p['top']), bot=edge(p['bot'])))
+
+
 def read(spec, photo, T, R):
     """-> (marks, fields, skin, report): paint.marks entries, each layer's area on the photo (bool), the photo's Skin."""
+    if spec.get('photo'): T, R = own_frame(spec, R)
     from skimage.measure import find_contours, label, regionprops
     from scipy.ndimage import gaussian_filter
     S = Skin(photo, T, R, spec.get('smooth_SL', SMOOTH_SL))
@@ -113,6 +122,10 @@ def read(spec, photo, T, R):
     for k, L in enumerate(spec['layers']):
         if L.get('local'):      # thin lines close together: a colour stands out from what lies round it, however the flash or a wash of colour shades the flank
             V = S.lab.astype(np.float32); ax = np.array(L['local']['axis'], np.float32); f = (V - gaussian_filter(V, (L['local'].get('SL', 0.012) * S.px_SL,) * 2 + (0,))) @ (ax / np.linalg.norm(ax)) - L['local'].get('over', 2.0)
+        elif L.get('hide'):     # what lies over this layer alone (a dark bar across a yellow back): the layer goes on under it, without a pale seam along the bar's edge
+            U = copy.copy(S); U.lab = S.lab.copy()
+            for h in L['hide']: U.carry(h['poly'], h.get('flow', 0.0))
+            E_ = [np.linalg.norm((U.lab - c) * wL, axis=2) for c in pal]; f = (np.min([e for e, w in zip(E_, who) if w != k], 0) - np.min([e for e, w in zip(E_, who) if w == k], 0)).astype(np.float32)
         else: f = D[who != k].min(0) - D[who == k].min(0)
         f[~S.wide] = -20
         # colours laid later lie over this one: a border under them is not its own
@@ -122,7 +135,7 @@ def read(spec, photo, T, R):
         if not P: rep[L['name']] = 'NOT FOUND'; fields.append(on & False); continue
         keep = np.isin(lab_, [p.label for p in P]); fields.append(keep & S.mask); col = L.get('lab') or np.median(_lab(S.raw[None, keep & S.mask])[0], 0).tolist()
         m = dict(kind='grown', express='soft', name=L['name'], soft=L.get('soft', 0.12), lab=[round(float(v), 1) for v in col], cells=L.get('cells', CELLS), areas=False, growth=dict(span=1),
-                 _origin=f"MEASURED: read off {os.path.basename(photo)} by species_tracer.coats" + (f"; colour {L['origin']}" if L.get('origin') else ''))
+                 _origin=f"MEASURED: read off {(spec.get('photo') or {}).get('id') or os.path.basename(photo)} by species_tracer.coats" + (f"; colour {L['origin']}" if L.get('origin') else ''))
         if L.get('as', 'outlines') == 'spots':
             A = np.array([p.area for p in P], float); d = np.sqrt(4 * A / np.pi) / S.px_SL; zone = _poly_mask(S.up(L['within']), S.shape) & S.mask if L.get('within') else S.mask
             q = S.sh(np.argwhere(keep)[:: max(1, int(keep.sum()) // 4000)]); lo, hi = np.percentile(q, 2, 0), np.percentile(q, 98, 0); dens = len(P) / (zone.sum() / S.px_SL ** 2)
@@ -181,7 +194,7 @@ def main(argv=None):
     ap = argparse.ArgumentParser(prog='species_tracer.coats')
     for k in ('spec', 'record', 'photo', 'trace', 'out'): ap.add_argument(k)
     ap.add_argument('--sheet'); a = ap.parse_args(argv); spec = json.load(open(a.spec)); D = json.load(open(a.record)); R = D.get('record', D)
-    marks, _, S, rep = read(spec, a.photo, json.load(open(a.trace)), R)
+    marks, _, S, rep = read(spec, a.photo, None if spec.get('photo') else json.load(open(a.trace)), R)
     write(R, spec, marks); json.dump(D, open(a.out, 'w'), indent=1); print(json.dumps(rep))
     if a.sheet: sheet(S, marks, a.sheet)
 

@@ -1,0 +1,60 @@
+{
+ "photo": {
+  "id": "iNaturalist 120274840, photo 203408212, Don Loarie, CC BY",
+  "px": [2048, 1257],
+  "snout": [9.0, 45.6],
+  "cbase": [71.5, 46.6],
+  "top": [[9, 44.6], [9.8, 42.2], [12, 38], [14, 34.5], [18, 28.5], [22, 23], [27, 19.4], [30, 18], [34, 16.8], [40, 16.4], [46, 17.8], [52, 20.8], [58, 25.2], [62, 29.2], [64.5, 33.5], [66.5, 38.2], [69, 39.6], [71.5, 40]],
+  "bot": [[9, 46.4], [10, 50], [13, 54.6], [16, 59], [20, 63], [24, 65.8], [30, 67.2], [36, 67.6], [44, 67.5], [52, 66.8], [55, 65.6], [58.5, 61.8], [62, 57.4], [66, 54.6], [69, 54], [71.5, 54.3]]
+ },
+ "smooth_SL": 0.003,
+ "ground": [[[36, 42], [48, 46], [59, 46], [66.5, 43], [36, 60], [48, 60]], [[20, 45], [24, 58], [30, 63], [44, 66.3]], [[19, 31], [17, 35], [21, 34]], [[66, 50], [59, 53]]],
+ "layers": [
+  {
+   "name": "yellow back",
+   "seeds": [[36, 20], [36, 25], [48, 24], [27, 25], [26.6, 31], [58.6, 28], [50.5, 24], [34, 29], [57.6, 26]],
+   "min_SL": 0.02,
+   "smooth_SL": 0.005,
+   "soft": 0.2,
+   "fins": true,
+   "within": [[17, 27], [26, 12], [32, 8], [46, 8], [62, 16], [66, 30], [61, 38], [52, 42], [36, 40], [28, 40], [24, 36]],
+   "hide": [
+    {"poly": [[27.3, 40], [27.9, 30], [28.6, 14], [31.7, 14], [32.1, 30], [32, 40]], "flow": 0},
+    {"poly": [[37.7, 40], [38.7, 30], [39.1, 12], [43.7, 12], [44.9, 25], [45.1, 40]], "flow": 0},
+    {"poly": [[50.7, 42], [51.4, 30], [52, 8], [57.4, 8], [57.8, 30], [57.8, 42]], "flow": 0},
+    {"poly": [[60.6, 42], [60.9, 24], [66, 30], [67, 42]], "flow": 0}
+   ],
+   "lab": [84, 2, 82],
+   "origin": "MEASURED on the photo between the bars"
+  },
+  {
+   "name": "bars and the spot over the side fin",
+   "seeds": [[29.5, 22], [29.5, 30], [29.3, 45], [42, 20], [42, 30], [42, 40], [41, 60], [54.5, 25], [54, 36], [54, 45], [52, 60], [63, 32], [62.5, 45], [61, 55], [69.4, 43.5], [69.4, 47], [68.6, 50], [40, 44], [28.5, 52.5], [29.5, 56], [28.7, 54]],
+   "min_SL": 0.02,
+   "smooth_SL": 0.005,
+   "soft": 0.1,
+   "fins": true,
+   "within": [[27, 14], [44, 11], [58, 18], [66, 28], [66, 38], [72.3, 39], [72.3, 56], [66, 56], [60, 61], [52, 66.5], [38, 66.5], [33, 59.5], [27, 59.5], [25.5, 52], [27, 48]],
+   "lab": [22, 3, -20],
+   "origin": "MEASURED on the photo, median of the bars [27, 3, -21], 5 darker for the water haze over them (cheek white reads 76 to 86)"
+  }
+ ],
+ "set": {
+  "ground": {
+   "back": {"lab": [60, -6, -1]},
+   "belly": {"lab": [82, -2, -4]},
+   "line": 0.62,
+   "soft": 0.45,
+   "_origin_line": "MEASURED on the photo: the head's top is grey olive [61, -8, -5] to [53, -6, 2] down to 0.43 of the half depth over the axis; the cheek and the flank between the bars are white [86, -1, 1]. The yellow back is a mark of its own: it starts behind the eye, not at the snout"
+  },
+  "fins": {
+   "all": {"web": 0.6},
+   "caudal": {"lab": [64, -5, -9], "translucent": true},
+   "dorsal": {"lab": [56, -5, -13], "translucent": true, "rims": [{"w": 0.007, "lab": [46, -2, -42], "alpha": 0.95}]},
+   "anal": {"lab": [66, -7, -6], "translucent": true},
+   "pectoral": {"lab": [82, -3, -2], "translucent": true},
+   "pelvic": {"lab": [82, -3, -3], "translucent": true},
+   "_origin": "MEASURED on the photo against dark water: tail [53, -7, -11], soft back fin [55, -6, -18], anal fin [58, -9, -5]; own colour set 8 to 11 lighter for the dark seen through. Blue rim of the back fin: seen on 5 living adults (photos 203408212, 188820317, 103431441, 270470046, 441612786)"
+  }
+ }
+}

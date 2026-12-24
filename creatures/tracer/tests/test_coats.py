@@ -42,3 +42,20 @@ def test_marks_come_back_where_they_are_drawn(tmp_path):
 def test_no_mark_on_the_photo_no_mark_read(tmp_path):
     p, T, R = fish(tmp_path, marks=False); marks, _, _, rep = coats.read(dict(SPEC, hide=[], layers=SPEC['layers'][1:2]), p, T, R)
     assert marks == [] and rep['lines'] == 'NOT FOUND'
+
+
+def test_a_yellow_back_runs_on_under_its_bars(tmp_path):
+    """a colour that lies under another (a bar across a yellow back) is read in one piece, with no pale seam along the bar; without `hide` of its own it breaks there"""
+    p, T, R = fish(tmp_path, marks=False); im = Image.open(p); d = ImageDraw.Draw(im); a = np.asarray(im).copy(); y, x = np.mgrid[0:H, 0:W]; body = (a == (240, 200, 60)).all(-1)
+    a[body] = (225, 225, 222); a[body & (y < 125) & (x > 180)] = (235, 200, 20); a[body & (x > 260) & (x < 290)] = (20, 20, 60); Image.fromarray(a).save(p)
+    back = dict(name='back', seeds=[[38, 33], [55, 33]]); bar = dict(name='bar', seeds=[[45.8, 50]]); S = dict(ground=[[40, 60], [60, 60]], layers=[back, bar])
+    cut = coats.read(S, p, T, R)[0][0]['prepattern']['outlines']; assert len(cut) == 2
+    whole = coats.read(dict(S, layers=[dict(back, hide=[dict(poly=[[42, 20], [49.5, 20], [49.5, 45], [42, 45]], flow=0)]), bar]), p, T, R)[0][0]['prepattern']['outlines']; assert len(whole) == 1
+
+
+def test_a_living_fish_is_read_against_its_own_back(tmp_path):
+    """heights are shares of the photographed fish's own half depth, whatever the record's outline is (a hunched specimen)"""
+    p, T, R = fish(tmp_path); a = coats.read(dict(SPEC, layers=SPEC['layers'][1:2]), p, T, R)[0][0]['prepattern']['outlines']
+    P = lambda Q: [[10 + q[0] / 100 * (500 / 6 - 10), 50 - q[1] / 100 * (500 / 6 - 10) * W / H] for q in Q]; own = dict(id='drawn', px=T['px'], snout=T['snout'], cbase=T['cbase'], top=P(R['outline']['top']), bot=P(R['outline']['bot']))
+    R['outline']['top'] = [[x, 1.5 * y] for x, y in R['outline']['top']]; m = coats.read(dict(SPEC, layers=SPEC['layers'][1:2], photo=own), p, None, R)[0][0]; b = m['prepattern']['outlines']
+    h = lambda O: sorted(float(np.mean(np.array(q)[:, 1])) for q in O); assert np.allclose(h(a), h(b), atol=0.01) and 'drawn' in m['_origin']
