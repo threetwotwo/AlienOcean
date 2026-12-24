@@ -11,6 +11,7 @@ from scipy.ndimage import distance_transform_edt, gaussian_filter, label, map_co
 HERE = os.path.dirname(os.path.abspath(__file__)); prof, work = sys.argv[1:3]; opt = dict(a.lstrip("-").split("=") for a in sys.argv[3:])
 C, GS, GY, RAYS, PASSES = float(opt.get("cell", .5)), float(opt.get("across", 1.25)), float(opt.get("up", 1.25)), int(opt.get("rays", 160)), int(opt.get("passes", 4))
 ROCK = [float(x) for x in opt.get("rock", ".34,.30,.33").split(",")]      # the mean paint of the drawn rock
+half = lambda a: np.minimum(a, 65000).astype("<f2")      # a half number ends at 65,504: one sunlit spot over it became endless light, and the whole picture black
 t0 = time.time(); L = json.load(open(os.path.join(work, "light.json"))); rec = json.load(open(prof)); Y0, WY = L["y0"], L["water_y"]
 tri = np.fromfile(os.path.join(work, "rock.f32"), "<f4").reshape(-1, 3, 3); lo, hi = tri.min((0, 1)), tri.max((0, 1)); lo[1] += Y0; hi[1] += Y0
 
@@ -58,6 +59,6 @@ def spread(rgb, a, n=3):      # rock beside water takes its neighbours' light, f
             for d_ in (1, -1): s += np.roll(out, d_, ax); sw += np.roll(w, d_, ax)
         new = (w <= 0) & (sw > 0); out[new] = s[new] / sw[new][:, None] * .1; w[new] = .1
     return np.concatenate([out, w[..., None]], -1)
-np.stack([spread(vol.reshape(6, gn[1], gn[2], gn[0], 4)[f][..., :3], A) for f in range(6)]).astype("<f2").tofile(os.path.join(work, "vol.f16")); spread(M, A).astype("<f2").tofile(os.path.join(work, "glow.f16")); np.savez_compressed(os.path.join(work, "look.npz"), kind=kind, beam=(v[P * 24:].reshape(kind.shape) * 255).astype(np.uint8), o=o, c=C)
+half(np.stack([spread(vol.reshape(6, gn[1], gn[2], gn[0], 4)[f][..., :3], A) for f in range(6)])).tofile(os.path.join(work, "vol.f16")); half(spread(M, A)).tofile(os.path.join(work, "glow.f16")); np.savez_compressed(os.path.join(work, "look.npz"), kind=kind, beam=(v[P * 24:].reshape(kind.shape) * 255).astype(np.uint8), o=o, c=C)
 json.dump({"org": [float(go[0]), float(go[1]), float(go[2])], "across": GS, "up": GY, "n": [int(q) for q in gn], "sand_nits": L["sand_nits"], "hour": L["hour"], "sun": L["sun"]}, open(os.path.join(work, "vol.json"), "w"))
 print("done, %.0f s, %.1f MB" % (time.time() - t0, vol.size * 2 / 1e6))

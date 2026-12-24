@@ -28,6 +28,7 @@ uniform float speck_k : hint_range(0.0, 2.0) = 0.8;       // single polyps aligh
 uniform float open_k : hint_range(0.0, 1.0) = 0.6;        // how pale the open polyps are by day (the ones that glow at night)
 uniform float skin_k : hint_range(0.0, 1.0) = 1.0;        // how clearly the closed polyps show on the wood
 uniform float age_k : hint_range(0.0, 1.5) = 1.0;         // how far the years show: broad drifts of plum and ochre, tops worn pale, crusts of other life low on the wood
+uniform vec3 wood_c = vec3(0.66, 0.50, 0.54);              // the wood's own depth: deep crimson, so that in open shade a girl or a pale fish before it is the brighter shape (24 Dec: at 1 it washed to candy pink as soon as the shade was open enough to see her)
 instance uniform vec4 tree_hue : source_color = vec4(1.0);        // each tree's own lean of colour (x its paint): rose, apricot, violet
 instance uniform float glow_mood : hint_range(0.0, 1.0) = 0.3;      // what the tree feels (core/m35_lives): low, only the tips; high, the light comes down into the limbs
 varying vec3 wpos;
@@ -91,6 +92,7 @@ void fragment() {
 	coral_macro(vec2(cup_m, (0.30 + 0.35 * (1.0 - old)) * smoothstep(0.42, 0.62, ct_noise(cm_p * 1.1 + 61.0).x)), vec2(cup_near_m, 0.0), 0.0, d, px, VIEW_MATRIX, n, alb);
 	float seen = skin_k * old * (1.0 - smoothstep(0.35, 0.90, 42.0 * px));      // the living skin: a carpet of closed polyps some 2 cm across, the tallest of them pale; gone before a pixel holds two
 	if (seen > 0.0) { vec4 c = ct_carpet(cm_p); vec3 s = c.yzw - normalize(cm_n) * dot(c.yzw, normalize(cm_n)); n = normalize(n - (VIEW_MATRIX * vec4(cm_m * s, 0.0)).xyz * 0.45 * seen); alb = mix(alb, mix(alb * 0.80, alb * 1.12 + vec3(0.05, 0.02, 0.02), c.x), seen); }
+	alb *= mix(vec3(1.0), wood_c, 0.35 + 0.65 * old);
 	if (open_k > 0.0 && d < 24.0) alb = mix(alb, vec3(0.95, 0.52, 0.44), open_k * old * ct_specks(cm_p, px) * (1.0 - smoothstep(14.0, 24.0, d)));      // by day the same single polyps stand open, pale
 	NORMAL = n; ALBEDO = alb; ROUGHNESS = 0.92;
 	float z = max(water_y - wpos.y, 0.0), up = 0.5 + 0.5 * wnorm.y;

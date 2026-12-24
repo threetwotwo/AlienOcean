@@ -59,6 +59,7 @@ def main():
         c = [k for k in flat.query_ball_point([x, y], .9) if abs(Vf[k][2] - z) < 4]
         if not c: gone += 1; continue
         k = max(c, key=lambda k: Vf[k][2]); keep.append([q[0], [round(float(a), 2) for a in Vf[k] - .04 * Nf[k]], [round(float(a), 2) for a in Nf[k]], *q[3:]]); moved += 1
+    for q in keep: q[5] = round(q[5] * .8, 2)      # the eye stands wide open here ("deep"): their paint, made for the sunny garden, comes a step down
     P["forest"]["life"] = keep; P["ledges"] = {"dir": "res://assets/world/coral_trees", "stone": "res://assets/world/canyons", "parts": [q[0] for q in got]}; P["ground"] = {**g, "file": "../coral_trees/ground.b64"}
     open(os.path.join(HERE, "sandboxes", "coral_trees", "ground.b64"), "w").write(base64.b64encode(np.round(new * 100).astype("<i2").tobytes()).decode()); json.dump(P, open(F_, "w"), separators=(",", ":"))
     print(n0, "->", sum(q[1] for q in got), "triangles in", len(got), "pieces; small life", len(keep), "kept,", moved, "of it set on the rock,", gone, "gone"); np.savez(os.path.join(RAW, "cliffs.npz"), old=G, new=new, any=any_, tops=tops)
