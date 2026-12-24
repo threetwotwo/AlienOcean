@@ -1,17 +1,18 @@
 #!/usr/bin/env python3
-"""hero_staghorn.py 0.1.0 (hero corals thread, 22 Dec 2026): the big staghorn, redone from scratch. Skin, foot and tone helpers are the reef kit's (coral_kit.py).
+"""hero_staghorn.py 0.2.0 (hero corals thread, 22 Dec 2026): the big staghorn, redone from scratch. Skin, foot and tone helpers are the reef kit's (coral_kit.py).
 Grown the way Acropora grows: every shoot keeps ONE leading polyp at its end and goes on for as long as it has open water; side shoots bud a little way behind that end, lean out and
 turn up to the light. A shoot's thickness is its age (how far it lies behind the ends it carries), so arms taper all the way without a rule for it.
 Close up it is made of bodies: the small tubes the side polyps sit in, real shapes that point up the arm, thickest behind the ends and worn away on old skin. They are a second mesh, so the
 game can bring them in near the eye only (hero_export.py: _near).
 Paint is baked from the shape: how much open water a point sees decides heart or live skin, distance behind the end decides the pale growth.
+A shape with a number behind a dot (f.2) is another colony of the kind with a life of its own: broken, bitten, regrown (coral_wear.py).
 usage: hero_staghorn.py <out dir> [shape ...]    writes hero_staghorn_<shape>.npz (V y-up metres, F, C linear, N, new; cV cF cC cN = the tubes, cS = the way each of their points sinks back into the arm, and how far) ; import: build(shape)
 """
 import os, sys
 import numpy as np
 from scipy import ndimage
 from scipy.spatial import cKDTree
-import coral_kit as K
+import coral_kit as K, coral_wear as CW
 
 R_TIP, R_OLD, AGE = .0092, .0225, .50      # arm radius at a growing end, at the foot, and the age (m behind the end) where it is full
 CUP_R, CUP_L, CUP_GAP, CUP_BACK = .0045, .0072, .0152, .19      # tube radius, length, spacing on the skin, how far behind the ends they stand (m)
@@ -21,7 +22,8 @@ SHAPES = {"a": dict(W=.50, D=.44, H=.56, stems=10, flat=.98, bud=.086, room=.047
           "young": dict(W=.25, D=.23, H=.29, stems=7, flat=.95, bud=.070, room=.041, seed=7)}      # a young one: fewer arms at the same thickness
 CRUST = .235      # how far the crust creeps out from the middle of a colony 1 m in half width (m); it goes with the root of its size
 # old skin and heart, live skin, growing end (albedo before light). Light, clean, happy: the locked look (Gary 22 Dec 16:45Z, plans/look/dream_dec22/LOCKED_LOOK.md), no dark heart.
-WAYS = {"cream": ("#a08068", "#dcc296", "#fff3dc"), "gold": ("#a9703c", "#efb65c", "#fff0bd"), "violet": ("#7d5fa0", "#c0a0d4", "#f0dbf4"), "iris": ("#5c48ac", "#a387e1", "#ddc9fe"), "rose": ("#a83a70", "#f47da2", "#ffd6d6"), "green": ("#4d8064", "#93cf86", "#ecf8c6"), "lilac": ("#7f5dab", "#c19bde", "#eee0fd"), "bluebell": ("#5f4bb0", "#aa8bec", "#cbb2fb")}
+# gold, bluebell, lilac and rose (and the dome's violet) set by the garden's lead against the approved picture in the game's light, 24 Dec (c14.png)
+WAYS = {"cream": ("#a08068", "#dcc296", "#fff3dc"), "gold": ("#b27c43", "#fbc866", "#ffffd1"), "violet": ("#7d5fa0", "#c0a0d4", "#f0dbf4"), "iris": ("#5c48ac", "#a387e1", "#ddc9fe"), "rose": ("#9c3976", "#e37bab", "#edd3e1"), "green": ("#4d8064", "#93cf86", "#ecf8c6"), "lilac": ("#8563b8", "#c9a4ef", "#f8edff"), "bluebell": ("#6050be", "#ac94fe", "#cebeff")}
 
 def grow(W, D, H, stems, flat, bud, room, seed, st=.012, clear=0, keep=.055, free=.05, first=.10, lift=1., **_):
     """-> list of shoots: (points, parent shoot, index on it). One step of all shoots at a time, so neighbours compete for the same water.
@@ -101,12 +103,19 @@ def tubes(S, shoots, ages, V, N, sky, rng, o_):
     Nn = K.normals(X, F); Nn = (lambda q: q / np.linalg.norm(q, axis=1)[:, None])(.40 * Nn + .60 * np.repeat(o, M, 0)); rise = ((X - np.repeat(B, M, 0)) * np.repeat(o, M, 0)).sum(1) + .003; return X, F, Nn, part, np.repeat(i, M), np.c_[np.repeat(o, M, 0), rise]
 
 def build(shape, way="gold", seat="t0"):      # seat t45: on a slope whose normal tips to +x (the reef library's bands); the colony leans halfway back to the light, its crust lies along the stone
-    o = SHAPES[shape]; rng = np.random.default_rng(o["seed"] + 5); shoots, st = grow(**o); tilt = int(seat[1:]); n = K.tip(tilt)[:, 1]
+    shape, life = CW.life(shape); o = SHAPES[shape]; lg = CW.rng(o, life)
+    if life: o = {**o, "seed": o["seed"] + 100 * life, "W": o["W"] * lg.uniform(.88, 1.10), "D": o["D"] * lg.uniform(.85, 1.15), "H": o["H"] * lg.uniform(.85, 1.05), "flat": o["flat"] * lg.uniform(.90, 1.08), "stems": o["stems"] + int(lg.integers(0, 3))}      # another colony of the kind, and what its life did to it (coral_wear.py)
+
+    if life:      # seeds differ a lot in how full they grow: of six, the one as full as its untouched kin
+        full = len(grow(**SHAPES[shape])[0]); o["seed"] = min((o["seed"] + 1000 * k for k in range(6)), key=lambda s: abs(len(grow(**{**o, "seed": s})[0]) - full))
+    rng = np.random.default_rng(o["seed"] + 5); shoots, st = grow(**o); tilt = int(seat[1:]); n = K.tip(tilt)[:, 1]
     if tilt: shoots = on_slope(shoots, K.tip(tilt * .5), n)
-    A = age(shoots, st); allP = np.concatenate([s["P"] for s in shoots])
+    A = age(shoots, st); RR = [radius(a, o) for a in A]; dead = np.zeros(len(shoots))
+    if life: shoots, A, RR, dead = CW.storm(shoots, A, RR, st, o["W"], lg, hit=.34 if "tip" in o else .20, finger=.72 * o.get("tip", R_TIP)); RR = [CW.lumpy(s["P"], q, lg) for s, q in zip(shoots, RR)]
+    allP = np.concatenate([s["P"] for s in shoots])
     S = K.Skin(np.minimum(allP.min(0) - .03, [-.2, -.10, -.2]), np.maximum(allP.max(0) + .03, [.2, .05, .2]), .0046) if not tilt else K.Skin(np.minimum(allP.min(0) - .03, [-.28, -.28, -.28]), np.maximum(allP.max(0) + .03, [.28, .28, .28]), .0046)
-    for s, a in zip(shoots, A):
-        P = s["P"]; r = radius(a, o)
+    for s, r in zip(shoots, RR):
+        P = s["P"]
         for i in range(0, len(P) - 1): S.cone(P[i], P[i + 1], r[i], r[i + 1], .009)
     M = K.tip(tilt); K.root(S, n, .5 * CRUST * o["W"] ** .5, .022, .04, .5)      # the crust: a low skirt, and tongues of it creeping out over the stone, no two alike
     for j in range(7):
@@ -116,7 +125,10 @@ def build(shape, way="gold", seat="t0"):      # seat t45: on a slope whose norma
     ends = np.array([s["P"][-1] for s in shoots]); de, back = cKDTree(allP).query(V); back = np.concatenate(A)[back]; new = np.exp(-(back / o.get("pale", .030 + 1.5 * (o.get("tip", R_TIP) - R_TIP))) ** 1.5) * (de < .026 + o.get("tip", R_TIP)) * np.clip((V @ n) / .05 - 1, 0, 1); sky = open_water(S, V, N)
     for _ in range(6): sky = .5 * sky + .5 * (Wm @ sky); new = .5 * new + .5 * (Wm @ new)
     heart, live, tip = map(K.srgb, WAYS[way]); a = np.clip((sky - .16) / .52, 0, 1) ** 1.1 * np.clip(.30 + (V @ n) / (.5 * o["H"]), 0, 1); C = heart * (1 - a[:, None]) * (.80 + .20 * a[:, None]) + live * a[:, None]; t = (new * np.clip(.45 + sky, 0, 1))[:, None]; C = C * (1 - t) + tip * t; ramp = .5 * np.reshape(a, (-1, 1)) * (1 - t) + t
-    build.seat = n; build.skel = [(s["P"], radius(q, o)) for s, q in zip(shoots, A)]      # the arms' own lines, for the far levels (hero_far.py)
+    if life:      # what never healed is dead from its broken end down; one more patch crept up from the foot
+        low = [(s["P"][min(len(s["P"]) - 1, 8)], lg.uniform(.05, .10)) for s in shoots if s["par"] < 0 and lg.random() < .3]; brk = [(s["P"][-1], .045 + .05 * d) for s, d in zip(shoots, dead) if d > 0]
+        gone = CW.patches(V, N, low + brk, lg); V, N, gone = CW.erode(V, F, N, gone, .0022, .0014, Wm, lg); C = CW.paint(C, gone, V, N, lg); new = new * (1 - gone)
+    build.seat = n; build.skel = [(s["P"], q) for s, q in zip(shoots, RR)]      # the arms' own lines, for the far levels (hero_far.py)
     build.info = dict(tips=len(ends), shoots=len(shoots), size=np.ptp(V, axis=0).round(2).tolist(), arms=float(sum(len(s["P"]) for s in shoots) * st))
     if "tip" in o: return dict(V=V, F=F, C=C, N=N, new=new, sky=sky, ramp=ramp)      # a stout one stays plain: small tubes on thick arms read as barnacles
     X, G, Xn, part, i, b = tubes(S, shoots, A, V, N, sky, rng, o); c = C[i]; lip = live * .62 + tip * .38; k = np.clip(a[i], .12, 1)[:, None]; cC = np.where((part == 0)[:, None], c * .85, np.where((part == 1)[:, None], c * (1 - .75 * k) + lip * .75 * k, c * .55))

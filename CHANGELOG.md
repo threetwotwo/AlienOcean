@@ -4,6 +4,26 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Canyons and Coral Trees, nearer to their key frames (24 Dec, open world thread)
+- What you see: the canyon has the locked picture's own rock and corals, blue-violet shade, clear bright water and a pale ray with light moving through its wings. The giant coral trees have deep ridges and living skin.
+- The new coral forest replaces the old pink trees (Gary's yes of 24 Dec); the old trees' files stay in the store. Neither place is finished: blind judges still prefer the Blender canyon (7.7 to 6.4).
+
+## A fish's mood shows at the corners of its mouth (24 Dec, fish faces thread)
+- What you see, close by: a content or curious fish lifts the corners of its mouth a little, a warning or giving in draws them down, a calm fish keeps its own mouth. A wide open mouth hardly shows it. Every fish with a jaw that moves has it, with no new models.
+- `fish/acting.gd` channel CORNER; `creature_school_mesh.mouth_weights` bakes each point's share by where it lies, so both lips, gum and teeth go as one (on the corner bone's own weights a mouth drawn down gaped at its ends). `MOUTH_MOOD` 0.18 of the mouth's length. The skin round the eye stays with the eye (`EYE_KEEPS`). The number rides on the lamp row's fish number.
+- Canine teeth narrow from the gum on (`cage/teeth.py` FANG): a snapper's front pairs were four flat pegs. Shows once a species is packed again.
+- Checks: `test_school.gd` S48 (planted: the corner bone's weights part the lips by 0.8 of the way), `test_a_fang_tapers_from_the_gum`. Weight on an M1 Pro (`tools/m1_weight`): a near fish's points 5,360 instructions, 5,300 before; its pixels unchanged.
+
+## Corals answer light by what they are made of (24 Dec, hero corals thread)
+- What you see: soft corals let light creep through and wear a shining film, the sun glows through sea fans, stony corals keep a crisp edge. Gary, on the before and after: "Yes, use it".
+- `look/coral_skin.gdshaderinc` has the four kinds (stone, flesh, fan, sponge); `world_dress/coral_skin.gd` gives a piece its kind by name. `AO_CORAL_SKIN=0` = as before.
+- `seabed_surface.gdshader` reads the screen's shade once a pixel, not four times. Weight on an M1 Pro (`tools/m1_weight`): 9,788 instructions, 9,435 before.
+- New tools for corals that lived, `tools/reef/kit/`: `coral_wear.py` (storm, bites, dead patches, healing), `split_lives.py` (no coral beside its twin), `hero_dome.py`. A shape word with a number, `f.2`, is another colony of kind f with its own life.
+
+## The calm garden stands on a mound (24 Dec, floor thread)
+- What you see: swimming round the reef, the sand slides away into the blue on every side. Before, a flat shelf on the left ended in a straight pale line at eye level. The main view is unchanged.
+- `tools/floor/garden_ledge.py` `sides`: sand is level under the reef and just round it, then falls. `garden_sand.py` `rings`: cells widen outwards from the lane, 172,604 triangles instead of 324,696.
+
 ## The sea floor's map: its heaviest frame parted in two (24 Dec, 60 fps thread)
 - What you see: nothing. When the swimmer has gone 12 m the map of the floor's light is drawn anew over some twenty frames. One of them drew two full pictures of the reef at once, one of its light and one of its heights: 2.8 million triangles, more than the whole view the swimmer sees. They are now drawn in two frames, one after the other, so the map shows one frame later (`adapters/godot/sea_floor_map.gd`, step `tops`).
 - Not measured on the Mac: in the third run's swim these frames did not stand out of the noise.

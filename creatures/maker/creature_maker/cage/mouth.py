@@ -406,10 +406,26 @@ LIP_FIT = 0.5      # DEFAULT: the lips' band takes at most this share of the way
 LIP_ROW_MIN = 0.0015   # DEFAULT (SL): a lip lower than this on a column is not given rows of its own there (a beak, a tube mouth's rim)
 LIP_SAG = 0.35     # DEFAULT: the lip loop (its points and the middles of its chords) may lie this share of the lip's height off the mouth line (trevally 0.28, damsel 0.22; snapper 0.48, grouper 0.52)
 LIP_SPACE = 0.5    # DEFAULT: neighbours on a lip row lie at least this share of their distance on the lip line apart (trevally 0.9; damsel 0.15)
+LIP_NEAR, LIP_DRAW = 3, 0.5   # DEFAULT: ... or up to this many columns from the corner are drawn in towards the lip line, by at most this share
 RISE_TOP = 0.9     # DEFAULT: the row behind the fold lies where the skin has risen this share of the way back out of it (onto the plate over the lip: its bevel's top)
 RISE_SPAN = 0.02   # DEFAULT (SL): ... looked for no further than this behind the fold (the fold's far side + a plate's bevel)
 RISE_MIN = 0.0015  # DEFAULT (SL): a rise lower than this behind the fold is no plate's edge, and its row is not registered as one (checks.PL1_STEP_MIN
                    # 0.12 % SL at RISE_TOP of the rise): round the mouth corner the fold runs out, and a buried strip of a plate behind it has no step
+
+
+def draw_in(C, jr):
+    """how close the lip rows' neighbours come (least share of their distance on the lip line), after the columns beside the corner jr are drawn in.
+    A mouth whose ends turn down along the cheek, as a living clownfish's, crowds only there: those columns reach too far out along the lip. All their rows
+    alike and both sides of the head alike they come in toward the lip line until the row runs evenly; one that would have to give up more than LIP_DRAW, or
+    that lies elsewhere, stays (and the mouth gets no rows). C: the columns {P: points out from the lip line, arc: their distances, a: the rows'}, changed
+    in place. -> (space, the largest share given up)"""
+    NT = len(C); p3 = lambda c, a: np.array([np.interp(a, c['arc'], c['P'][:, i]) for i in range(3)]); drawn = np.ones(NT)
+    gap = lambda j, k: float(np.linalg.norm(p3(C[j], C[j]['a'][k]) - p3(C[j + 1], C[j + 1]['a'][k])) / max(np.linalg.norm(C[j]['P'][0] - C[j + 1]['P'][0]), 1e-9))
+    space = lambda: min((gap(j, k), j) for j in range(NT // 2) for k in range(3))
+    while True:
+        q, j = space(); i = j + 1 if j >= jr else j       # the pair's column farther from the corner
+        if q >= LIP_SPACE or abs(i - jr) > LIP_NEAR or drawn[i] * 0.95 < 1 - LIP_DRAW: return q, round(float(1 - drawn.min()), 3)
+        for c in {i, (NT - i) % NT}: drawn[c] *= 0.95; C[c]['a'] = [v * 0.95 for v in C[c]['a']]
 
 
 def lip_rows(B, QM):
@@ -451,16 +467,16 @@ def lip_rows(B, QM):
         e_f = float(np.interp(a_f, arc, e)); e_t = float(e[i_f:max(i_s, i_f + 1) + 1].max())
         a_r = min(reach(e, e_f + RISE_TOP * (e_t - e_f), min(i_f, len(arc) - 1)), a_f + LIP_FIT * (arc[-1] - a_f)) if e_t > e_f else a_f + (arc[-1] - a_f) / (KM - 1)
         a_r = max(a_r, a_f + 0.1 * (arc[-1] - a_f)); on[j] = int(ids[min(int(np.searchsorted(arc, a_r)), len(arc) - 1)])
-        if e_t - e_f < RISE_MIN: on[j] = 0
+        if e_t - e_f < RISE_MIN or (on[j] and form.PLATES[on[j] - 1]['name'] != 'maxilla'): on[j] = 0      # (the maxilla alone has its free edge over a lip; a cheek bone's front is buried there: trevally)
         if not on[j]: a_r = a_f + (arc[-1] - a_f) / (KM - 1)      # bare skin behind the fold: no margin to carry, the loops run evenly from the fold
-        C.append(dict(path=path, P=P, arc=arc, a=[a_c, a_f, a_r]))
+        C.append(dict(path=path, P=P, arc=arc, e=e, a=[a_c, a_f, a_r]))
     # next to the corner a column can run along the lip before it turns away from it, and meets the lip's lines where the
     # corner's own column does (damsel, lips 0.4 of the mouth's length tall: the lower lip's first crest point on the corner's,
     # faces with no area). Rows whose neighbours do not keep LIP_SPACE of their distance on the lip line are not laid
-    p3 = lambda c, a: np.array([np.interp(a, c['arc'], c['P'][:, i]) for i in range(3)])
-    M.lip_space = min(float(np.linalg.norm(p3(C[j], C[j]['a'][k]) - p3(C[j + 1], C[j + 1]['a'][k])) / max(np.linalg.norm(C[j]['P'][0] - C[j + 1]['P'][0]), 1e-9))
-                      for j in range(NT // 2) for k in range(3))
+    M.lip_space, M.lip_drawn = draw_in(C, M.jr)
     if M.lip_space < LIP_SPACE: return QM, None
+    for j, c in enumerate(C):      # a column drawn in may have left the plate behind its fold: its row is that plate's edge only while it still stands on the rise
+        if on[j] and np.interp(c['a'][2], c['arc'], c['e']) - np.interp(c['a'][1], c['arc'], c['e']) < RISE_TOP * RISE_MIN: on[j] = 0
     for j, c in enumerate(C):
         at = lambda a: np.array([np.interp(a, c['arc'], c['path'][:, 0]), np.interp(a, c['arc'], c['path'][:, 1])]); a_c, a_f, a_r = c['a']; end = c['arc'][-1]
         rows[1][j] = at(a_c); rows[2][j] = at(a_f); rows[3][j] = at(a_r)

@@ -13,7 +13,7 @@ from scipy.interpolate import PchipInterpolator as Pc
 from scipy.spatial import ConvexHull
 A = np.array
 SPECIES = {"humpback": {"length": 14.0, "lod": [(132, 56, 26, 10), (62, 26, 12, 6), (26, 12, 6, 4)]},
-           "manta": {"length": 3.0, "span": 6.6, "lod": [(121, 41, 26, 18), (49, 17, 8, 6), (25, 9, 5, 4)]}}
+           "manta": {"length": 3.0, "span": 6.6, "lod": [(113, 39, 22, 14), (49, 17, 8, 6), (25, 9, 5, 4)]}}
 
 def lin(h):
     c = A([int(h[i:i + 2], 16) / 255 for i in (1, 3, 5)]); return np.where(c <= .04045, c / 12.92, ((c + .055) / 1.055) ** 2.4)

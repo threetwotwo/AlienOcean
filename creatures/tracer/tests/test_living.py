@@ -55,3 +55,14 @@ def test_the_head_is_as_wide_as_from_above_and_its_brow_as_flat():
     assert O['nUp'][1] == [living.r2(.2 * SL), 2.6] and O['nUp'][-1] == R0['outline']['nUp'][-1]      # behind the head the record's own sections
     z = lambda J: np.array([p for k in ('maxilla', 'dentary') for p in (J.get(k) or []) if len(p) == 3], float).reshape(-1, 3)
     a, b = z(J0), z(R.get('jaw', {})); assert len(a) == 0 or (np.isfinite(b).all() and np.abs(b[:, 2]).max() < .12 * SL)      # the jaws go with it and stay in the head
+
+
+def test_the_mouth_ends_where_the_living_ones_do():
+    # (24 Dec, Gary: "Do you see there are issues with clown fish mouth": half as wide as a living one's and curled up at its ends)
+    import pytest
+    R0 = living.apply(D, LV)['record']; SL = R0['outline']['end']; J = R0['skeleton']['jawJoint'][0]; x = round(0.5 * (R0['mouth']['seam'][-1][0] + 0.9 * J) / SL, 4); LM = dict(LV, mouth=dict(corner=[x, -0.03]))
+    R = living.apply(D, LM)['record']; s = np.array(R['mouth']['seam']); ax = axis(R0); assert abs(s[-1, 0] / SL - x) < 1e-3 and abs((s[-1, 1] - ax(s[-1, 0])) / SL + 0.03) < 1e-3 and R['mouth']['rictus'] == s[-1, 0]
+    assert np.allclose(s[0], R0['mouth']['seam'][0], atol=0.01) and (np.diff(s[:, 0]) > 0).all() and (np.diff(s[:, 1], 2) * np.sign(s[-1, 1] - s[0, 1]) > -0.01).all()      # flat in front, turning evenly to its end
+    assert R['skeleton']['jawJoint'] == R0['skeleton']['jawJoint']
+    low = lambda Q: [p for k in ('maxilla', 'premax', 'dentary', 'articular', 'mandibleLow') for p in (Q['jaw'].get(k) or [])]; a, b = low(R0), low(R); assert len(a) == len(b) and all(q == p for p, q in zip(a, b) if p[0] >= J) and any(q != p for p, q in zip(a, b))      # its bones go along, up to the joint
+    with pytest.raises(ValueError): living.apply(D, dict(LV, mouth=dict(corner=[J / SL, -0.03])))      # planted: a mouth that runs past its own joint

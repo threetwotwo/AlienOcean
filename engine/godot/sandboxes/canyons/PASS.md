@@ -25,3 +25,7 @@ cave rock 2, 5; cave light 6, 7. Changed after it: fewer carved lines, a clean t
 the walls, a garden of shade kinds under the cave's opening, sand dust on the foot of the rock. The cave's garden stays dim until its light is baked (water and light thread).
 Outside critic of round 3: canyon composition 7, rock shape 6, rock surface 5, corals 5, colour 6, canyon light 6, cave mood 7, cave rock 4, cave light 7; not finished. Changed after it: corals on the walls stand in
 groups, pale plates and sand toned down. Open: single corals low on the start's left wall, form in the cave's back wall (waits for its light), a hard line of light on the cave's column.
+
+24 Dec 2026, round 4 (key frame round): the locked giant ray picture's own five walls and its corals stand in the canyon; the place has its own light grid. 8 of 8, same swim times; 13,747 corals, 720 in the cave;
+new parts 0.63 ms a tick. KEY: four blind judges, Blender against game: 7.0 / 4.7, 7.7 / 6.4, 7.9 / 6.5, 7.7 / 6.4. NOT passed, so the place is not finished. Open: the brightest water overhead is clipped to flat
+cyan (the film's gamut), no haze on the ray, her hair a black mass, the far manta reads as a log.

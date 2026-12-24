@@ -1,5 +1,29 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (24 Dec 2026, open world thread): the Canyons and the Coral Trees, key frame round
+- Both places have their own light grid (tools/blockout/place_light*.gd/.py; now also for a level on another one's ground, and never deeper than 1 m under the lowest rock). A level's record: "deep" = how far the eye opens
+  in its shade, "own_glow" = the pigments' share on corals that wear a picture's paint, "fine" = how much earlier corals step down.
+- Animals in such a place mirrored the open sea's flat floor and counted the sand's light twice: a ray over a canyon burnt white. They take the place's own light and mirror it now (look/creature_light.gdshaderinc).
+- "shade_white", "shade_lift" in a level's light: how far the eye takes the blue out of shade and reads into it (look/reef_light.gdshaderinc, 0 = as before).
+- Canyons: the locked giant ray picture's walls (picture_walls.py) and corals (picture_corals.py); sea fans in families, one large with its young. Manta giant_v4: mouth with a lip and depth, paler belly, softer gills.
+- Coral trees: ridges in the old wood of the four giants (tree_grain.py), closed polyps on it (skin_k). tools/blockout/place_keyframe.gd shoots a place's key frame, many lights in one run (--tries).
+
+## 0.6.0-dev (24 Dec 2026, water and light thread): no blue holes in the light net, more sun on the calm garden
+- Open sand and rock in the calm garden showed dark round blue spots. Root: a level's "net" over full strength stretched the light net's dark cells as much as its bright lines, down to a tenth of the sun. Over full
+  strength only the lines grow now (caustic_at in look/caustics.gdshaderinc); the cells keep what the waves leave there. At full strength or less (the lagoon) nothing changes. tests/test_net_cells.gd (nightly net_cells, --fault).
+- calm_garden: sun base 1.4 (was 1.32), glow 1.75 (was 2.0), sand 1.1 (was 1.35), net .15 (was .4), ev .3 (was .38): what stands near her gets more sun and the open water is calmer, both as in the approved picture.
+
+## 0.6.0-dev (24 Dec 2026, water and light thread): a fresher breeze over the calm garden
+- calm_garden: wind 12 m/s (was 8). The mirror overhead opens only where a wave tilts more than 20 degrees toward the eye; at 8 m/s that was a few thin streaks, at 12 broad pale flashes, as in the approved picture.
+  Glow 2.0 (was 2.52): the new god rays bring their own light (measured by the garden's lead). The mean colours of the picture stay (19 spots). Looked at three moments of the waves.
+
+## 0.6.0-dev (24 Dec 2026, water and light thread): no band in the water at eye height
+- In open water beside a reef whose ground falls away, the water overhead ended greener and darker than the water just under eye level began. Root: the light of the water along a line of sight was worked out
+  from how deep the line ENDS (kd in look/underwater_view.gdshader and sea_under, H in w_glow_by), so a line just under level, landing far down the slope, took the deep's blue. Now from how deep the water lies
+  within the stretch that lights it (w_glow_reach). Lines that land on the reef's own floor do not change.
+- Second half of the root: where no ground was drawn, sand was assumed at the level's own depth, though the garden's ground falls from 9 to about 21 m: a pale green strip under eye level. SeaFloorMap now reads its
+  heights back once a capture and says by direction how far the ground round the eye has fallen (`water_open`); past a drop the water goes over into the deep's. One texture read a pixel less. tests/test_eye_level.gd (nightly). tools/look_box.gd: FALLS, CAMS=rim.
+
 ## 0.6.0-dev (24 Dec 2026, clean picture thread): moving sunlight stays whole under FSR 2 (a cure for the enlarger Gary may pick; nothing changes with today's FSR 1)
 - Seen on his Mac's film: with FSR 2 the sun's net on the sand broke into hard, ragged patches. Root: the sand stands still, so the motion vectors say nothing moved, and FSR 2 lays this frame's
   ribbons over where they had been. adapters/godot/light_fresh_effect.gd + look/light_fresh.glsl compare the light each drawn pixel gets (the sun once a pixel) with the light the same place got a
@@ -17,6 +41,7 @@
 - "haze" of a level stays an ART GAIN of its own (GOD_HAZE_SR), the same light as before. "places" and "waves" of a level's sun still move the beams too.
 - tests/test_god_rays.gd G1 to G5 (nightly suite god_rays; the old shafts fail four of them); test_sun_map U2 is green again. Lever "god" 0/1 in water_levers, camera "rays" in look_box. tools/god_rays_check is gone with the march it checked.
 - Not measured: the time on the Mac. Counted, a ray takes 24 x (4 gathers + 1 to 3 looks) where it took 20 to 24 x (8 to 12 looks). RockShade draws the still world once more, 1024 px, when the eye has gone 10 m.
+
 ## 0.6.0-dev (24 Dec 2026, water and light thread): the film camera's lens comes last, the sea overhead with it
 - Two judges found the key picture's background cut out with a knife. Root: the lens sat in look/underwater_view.gdshader, before the sea overhead is drawn, so every outline against the far sea stayed hard
   and the ripples stayed sharp. Now one pass over the finished light (adapters/godot/film_lens_effect.gd, look/film_lens_post.glsl), before the film and the anti-aliasing. The underwater view is lighter by the old lens.
