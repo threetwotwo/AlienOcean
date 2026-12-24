@@ -23,6 +23,8 @@ shader_type spatial;
 render_mode unshaded, blend_mix, depth_draw_never, cull_disabled, fog_disabled, shadows_disabled;
 
 #include "res://look/water_physics.gdshaderinc"
+#include "res://look/place_glow.gdshaderinc"
+#include "res://look/still_lens.gdshaderinc"      // before the water overhead no smoothing over time evens out TAA's little moves
 
 uniform float now = 0.0;           // s since the bubbles' epoch, at render time (interpolated between physics ticks)
 uniform vec3 drift_now = vec3(0.0);// m: the water's displacement since start (current + swell orbit), as motes
@@ -274,7 +276,7 @@ void vertex() {
 		v_sig = clamp(2.0 / max(rpx, 1e-3), 0.0524, 0.35);
 		float born = clamp(t / 0.03, 0.0, 1.0);
 		v_alpha = born * (1.0 - pop) * smoothstep(0.5 * near_fade_m, near_fade_m, dist) * (1.0 - smoothstep(30.0, 45.0, dist));
-		if (v_alpha > 0.0) POSITION = PROJECTION_MATRIX * VIEW_MATRIX * vec4(wp, 1.0);
+		if (v_alpha > 0.0) POSITION = still_lens(PROJECTION_MATRIX, (VIEW_MATRIX * vec4(wp, 1.0)).xyz);
 	}
 }
 
@@ -317,6 +319,6 @@ void fragment() {
 	// frame behind = glow in front + v_tr * world behind; over the bubble that becomes glow + v_tr * (reflected + tr *
 	// world behind) = tr * frame + v_tr * reflected + (1 - tr) * glow: a mix blend with alpha (1 - tr) (cov cancels)
 	float op = max(1.0 - tr, 1e-3);
-	ALBEDO = max((L * bright_k * v_tr / op + v_glow) * water_exposure, vec3(0.0));
+	ALBEDO = max((L * bright_k * v_tr / op + v_glow) * place_speck(v_c) * water_exposure, vec3(0.0));
 	ALPHA = cov * v_alpha * op;
 }
