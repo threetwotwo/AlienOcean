@@ -4,6 +4,14 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## God rays 1.2.0: a shade's edge in the rays softens with distance (24 Dec, god rays thread)
+- What you see: between high rock walls the sun's beams no longer look like strips pasted on. The lagoon and the gardens look as before.
+- A rock's or an animal's shade in the rays was one texel sharp at any distance. It now widens by the two things that spread the sun under water: the drawn sea's own slopes, and the few degrees by which the water scatters light (the same spread as the shade on the sand, MoverShade). `look/god_rays.gdshaderinc` god_rock_cut, global `god_soft`.
+- New level water key "glow_beams": how much of the level's "glow" its beams take, on the scale of "glow" (left out = all of it, as before). The Canyons' glow of 6 also made beams six times as strong beside dark rock. The Canyons' own value is the map thread's to set.
+- Speed: `look/god_shade_cells.glsl`, 64 x 64 cells for each shade picture, tells most of the water that it is lit or dark in one read: 2 reads a step in open water instead of 4, the same picture. Not timed on the Mac yet.
+- Tests: test_god_rays G7 (the edge widens as the sea spreads the sun), G8 (a soft edge glides past the eye without jumps).
+- Before and after: `plans/look/god_rays_dec24/canyons_strip.jpg`.
+
 ## Stored waterline pictures follow the picked smoothing (24 Dec, clean picture thread)
 - What you see: nothing in the game. The nightly check compared FSR 2 frames with pictures stored under FSR 1 and TAA, so it was red.
 - The six waterline references (LC1) are now drawn with FSR 2 and SMAA (`plans/look_refs/fsr2_628/`). Supersedes `view_from_air/` and `calm_reef_586/` for these views. The school from above is not renewed: it differs too, but by the fish, not the smoothing.

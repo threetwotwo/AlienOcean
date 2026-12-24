@@ -171,12 +171,13 @@ const AGX_CON := 1.25
 ## "own" the light that falls from one branch, fold or finger of a thing to the next before it comes out, in the thing's own colour (1 = true, 0 = left out: hollows read too dark and too
 ## grey; look/reef_light.gdshaderinc ao_own)
 ## "night_desat" the share of colour the eye loses in the full dark (0.5 = half; a place that glows by night keeps more)
+## "glow_beams" the share of that light the sun's beams take, on the scale of "glow" (left out = all of it; a place with much glow and dark rock near needs less)
 ## "night_glow" x the light the open water itself sends the eye in the full dark (1 = true; more = a deep blue night behind things, not black)
 ## "neutral" how many metres down the eye still gives the light its red back (left out = neutral_for: the level's own sand down to 12 m, 3 m in the open sea). A deep place whose
 ## own colour must hold, the coral trees at 20 m, says its depth here; the water between things and the far blue stay as they are
 const LEVEL_WATER := {"depth": "", "neutral": "AO_NEUTRAL_Z", "cdom": "AO_CDOM", "contrast": "AO_FILM_CON", "strength": "AO_FILM_SAT", "warmth": "AO_SUNNY_WARM", "bounce": "AO_BOUNCE_WARM", "eye": "AO_FLOOR_EYE", "glow": "AO_SUNNY_GLOW", "whole_sky": "AO_SKY_HUE_IRR", "shade_white": "AO_SHADE_WHITE", "shade_lift": "AO_SHADE_LIFT", "fill": "AO_SKY_FILL", "film": "AO_LOOK_FILM", "film_ev": "AO_LOOK_FILM_EV", "film_strength": "AO_LOOK_FILM_SAT", "film_contrast": "AO_LOOK_FILM_CON", "film_blue": "AO_LOOK_FILM_BLUE", "clear": "AO_CLEAR_M",
 	"silt": "AO_SCAT", "red": "AO_VIEW_RED", "ev": "", "ev_top": "", "net": "AO_CAUS_GAIN", "net_to": "", "sand": "AO_SAND_K", "sand_slope": "AO_SAND_SLOPE",
-	"motes": "", "motes_far": "AO_SNOW_FAR", "veil": "AO_VEIL", "wind": "", "fetch": "", "slick": "", "ripple": "AO_RIPPLE", "night_desat": "AO_NIGHT_DESAT", "night_glow": "", "own": "AO_REEF_AO_OWN"}
+	"motes": "", "motes_far": "AO_SNOW_FAR", "veil": "AO_VEIL", "wind": "", "fetch": "", "slick": "", "ripple": "AO_RIPPLE", "night_desat": "AO_NIGHT_DESAT", "night_glow": "", "glow_beams": "", "own": "AO_REEF_AO_OWN"}
 ## "ripple" the slope of the ripples too fine to be drawn (rms; a slick .05 to .08, a breeze .1 and more; 0 = none, only the drawn waves a pixel can't show): they make the mirror overhead soft. Below 0 = the old mirror, read point by point (tests)
 static var RIPPLE := _envf("AO_RIPPLE", 0.02)
 ## A level's own sea, among the same settings: "wind" m/s, "fetch" km of open water it has blown over (more = longer, larger waves), "slick" the finest ripples a
@@ -789,7 +790,6 @@ func _god_feed(vc: Camera3D, eye: Vector3) -> void:
 	var rs := RenderingServer; var g := god_fx
 	var fft: FftSea = _surface.fft if is_instance_valid(_surface) else null
 	var cut := ROCK_SHADE > 0.5
-	rock_shade.soft = _shade_soft(fft)
 	if cut: rock_shade.step(vc, _sun_w, _surface.floor_map.version if is_instance_valid(_surface) and _surface.floor_map else 0)
 	g.rock = [rock_shade.rd_tex(), rock_shade.vp_now, rock_shade.o_now, rock_shade.t_now] if cut else []
 	g.mover = [mover_shade.rd_tex(), mover_shade.vp_now, mover_shade.o_now, mover_shade.t_now] if cut and mover_shade else []
@@ -820,6 +820,7 @@ func _god_feed(vc: Camera3D, eye: Vector3) -> void:
 	var silt := WaterOptics.silt(scat_k) * lagoon_share(water.level)
 	var kd: float = (_art_k((op.a + op.bb) / _sun_w.y) as Vector3).lerp((op.a + op.bb) / _sun_w.y, smoothstep(light_neutral_z, 2.0 * light_neutral_z, water.level - eye.y)).y
 	g.loss = Vector4(op.a.y + op.b.y * de, kd, 1.0 / maxf(clear if clear > 0.0 else SILT_M, 0.01), clampf(1.0 if clear > 0.0 else silt / maxf(op.b.y, 1e-6), 0.0, 1.0) if clear > 0.0 or SILT_M > 0.0 else 0.0)
+	g.soft = Vector4(_shade_soft(fft), op.b.y * 0.81, tan(deg_to_rad(MoverShade.LOBE_DEG) * 0.5), minf(of_level("glow_beams", 1e9) / maxf(of_level("glow", SUNNY_GLOW), 1e-3), 1.0)); rs.global_shader_parameter_set(&"god_soft", g.soft)      # 0.81: water_physics DE_F
 	rs.global_shader_parameter_set(&"god_beam_org", g.org); rs.global_shader_parameter_set(&"god_beam_k", g.k); rs.global_shader_parameter_set(&"god_loss", g.loss)
 
 ## how far the edge of a shade reaches to either side a metre behind what throws it: twice the spread (one way, root mean square) that the drawn sea's slopes give the sun's rays under water
@@ -1285,7 +1286,7 @@ static func declare_globals() -> void:
 		"sun_screen_tex": [RenderingServer.GLOBAL_VAR_TYPE_SAMPLER2D, RID()], "sun_screen_k": [RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO],   # the sun under water once a pixel (look/sun_screen.gdshaderinc)
 		# god rays at half size (adapters/godot/god_rays_effect.gd): its texture and 1 = read it (look/god_rays.gdshaderinc god_rays_auto)
 		"god_tex": [RenderingServer.GLOBAL_VAR_TYPE_SAMPLER2D, RID()], "god_half": [F, 0.0], "god_beam_tex": [RenderingServer.GLOBAL_VAR_TYPE_SAMPLER2D, RID()], "god_rock_tex": [RenderingServer.GLOBAL_VAR_TYPE_SAMPLER2D, RID()], "god_beam_org": [RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO], "god_beam_k": [RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4(0, 1, 1, 0)], "god_loss": [RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4(0.1, 0.05, 1, 0)],
-		"god_rock_vp": [RenderingServer.GLOBAL_VAR_TYPE_MAT4, Projection.IDENTITY], "god_rock_o": [RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO], "god_rock_t": [RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO], "god_haze": [F, 0.0],
+		"god_rock_vp": [RenderingServer.GLOBAL_VAR_TYPE_MAT4, Projection.IDENTITY], "god_soft": [RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4(0, 0, 0, 1)], "god_rock_o": [RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO], "god_rock_t": [RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO], "god_haze": [F, 0.0],
 		# stress-shot switch (look/hot_probe.gdshaderinc): paint pixels over this many exposed units (or non-finite) in their shader's tag colour; 0 = off
 		"hot_probe": [F, float(OS.get_environment("AO_HOT_PROBE")) if OS.get_environment("AO_HOT_PROBE") != "" else 0.0]}   # set_ao turns it on once the effect runs
 	for k in defs:

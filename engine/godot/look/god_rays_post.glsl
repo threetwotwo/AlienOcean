@@ -12,7 +12,7 @@ layout(set = 0, binding = 5, std140) uniform P_ {
 	vec4 cam;           // the eye as the underwater view takes it, w = the frame's step of the shade's look-up (0 when nothing averages frames)
 	vec4 water;         // x = still level, yzw = water_sun_w
 	vec4 misc;          // x = longest way, yz = full internal size, w = the movers' camera's way back
-	vec4 god_beam_org; vec4 god_beam_k; vec4 god_loss; vec4 god_rock_o; vec4 god_rock_t; vec4 water_shade_o; vec4 water_shade_t;
+	vec4 god_beam_org; vec4 god_beam_k; vec4 god_loss; vec4 god_rock_o; vec4 god_rock_t; vec4 water_shade_o; vec4 water_shade_t; vec4 god_soft;
 } P;
 #define water_y (P.water.x)
 #define water_sun_w (P.water.yzw)
@@ -22,9 +22,21 @@ layout(set = 0, binding = 5, std140) uniform P_ {
 float god_lit_at(vec3 q, int i);
 #define GOD_LIT(q, i) god_lit_at(q, i)
 //@GOD_SUM_HERE
+layout(set = 0, binding = 6) uniform sampler2D rock_cells;       // look/god_shade_cells.glsl
+layout(set = 0, binding = 7) uniform sampler2D mover_cells;
+// 1 = lit for certain, 0 = dark, -1 = near an edge: ask the picture
+float god_sure(sampler2D cells, mat4 vp, vec4 o, vec4 t, vec3 q, float slack) {
+	vec4 c = vp * vec4(q, 1.0); vec2 uv = vec2(c.x * 0.5 + 0.5, 0.5 - c.y * 0.5), r = min(uv, 1.0 - uv); float in_ = min(r.x, r.y);
+	if (in_ <= 0.0) return 1.0;
+	vec2 s = textureLod(cells, uv, 0.0).rg; float way = dot(q - o.xyz, t.xyz) - t.w - slack;
+	return way < s.x - 0.1 ? 1.0 : in_ > 0.04 && way > s.y + 0.3 ? 0.0 : -1.0;      // (a tenth more than half floats round off)
+}
 float god_lit_at(vec3 q, int i) {
-	float l = P.god_rock_o.w > 0.5 ? god_rock_cut(god_rock_tex, P.god_rock_vp, P.god_rock_o, P.god_rock_t, q, 0.1, i) : 1.0;
-	return l > 0.0 && P.water_shade_o.w > 0.5 ? l * god_cut(water_shade_tex, P.water_shade_vp, P.water_shade_o.xyz, vec4(P.water_shade_t.xyz, P.misc.w), q, 0.05) : l;
+	float l = P.god_rock_o.w > 0.5 ? god_sure(rock_cells, P.god_rock_vp, P.god_rock_o, P.god_rock_t, q, 0.1) : 1.0;
+	if (l < 0.0) l = god_rock_cut(god_rock_tex, P.god_rock_vp, P.god_rock_o, P.god_rock_t, P.god_soft, q, 0.1, i);
+	if (l <= 0.0 || P.water_shade_o.w < 0.5) return l;
+	vec4 t = vec4(P.water_shade_t.xyz, P.misc.w); float m = god_sure(mover_cells, P.water_shade_vp, P.water_shade_o, t, q, 0.05);
+	return l * (m < 0.0 ? god_rock_cut(water_shade_tex, P.water_shade_vp, P.water_shade_o, t, P.god_soft, q, 0.05, i) : m);
 }
 void main() {
 	ivec2 q = ivec2(gl_GlobalInvocationID.xy);
