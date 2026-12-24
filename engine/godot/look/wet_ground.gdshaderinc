@@ -7,7 +7,7 @@
 // Zhang & Voss (2006, Applied Optics, "Bidirectional reflectance study on dry, wet, and submerged particulate layers") measured
 // submerged layers darker than dry, as here. k = how wet 0..1 (1 under the water, 0 dry beach) x water_sand_wet (global, WorldRoot: AO_SAND_WET, 1 = on, 0 = dry paint).
 // One law, two copies: WorldTextures.wet_albedo (GDScript) uses the same WET_A for the far stand-in floor (water_far_sand).
-global uniform float water_sand_wet;
+#include "res://look/shader_numbers.gdshaderinc"
 const float WET_A = 0.48;
 vec3 wet_albedo(vec3 A, float k) {
 	vec3 w = (1.0 - WET_A) * A / (1.0 - WET_A * A);

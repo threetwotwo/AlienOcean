@@ -47,29 +47,21 @@ uniform float mirror_k = 1.0;
 global uniform sampler2D water_mirror_tex : filter_linear;
 global uniform sampler2D water_mirror_soft : filter_linear_mipmap;  // its blurred copies (look/sea_mirror_mip.glsl), the first half its size: rgb = the light, a = how much of the texel saw anything
 global uniform sampler2D water_mirror_way : filter_linear_mipmap;   // the water path of its blurred copies: r = the code weighed by g, how much was seen; b = the code weighed by a, the light itself
-global uniform float water_ripple;       // the slope (rms, one way) of ripples too fine to be drawn, which make the mirror soft: a slick keeps about .05 to .08 of them, a breeze .1 and more. 0 = only the waves this pixel can't show, below 0 = read point by point as before 24 Dec, which gives grain and trembles (tests)
+#include "res://look/shader_numbers.gdshaderinc"
 global uniform vec3 water_mirror_eye;
 global uniform mat4 water_mirror_vp;
-global uniform float water_mirror_fe;   // the floor mirror at its true energy (look thread 21 Dec, blind gfe399): style A default (WorldRoot.MIRROR_FLOOR_E); AO_MIRROR_FLOOR_E=0 = the old dimmed, hue-pulled mirror
 // How much of the waves' slope the underside keeps (water and light thread, 22 Dec): x far off, near, and the window edge's softening.
 // Style A flattened a too busy sea here (0.35 / 0.45 / 1); 1 / 1 / 0 = the waves as they are, for a sea calm by its own spectrum
-global uniform float water_under_far;
 global uniform float water_under_near;
 global uniform float water_under_edge;
-global uniform float water_under_lp;     // the shortest reach of water the underside reads, m (look/sea_waves sea_slope_j): larger, calmer shapes
 // 1 = a mirrored ray turned up by a steep facet folds back down (it meets the surface again), and the waves too small for the pixel tilt the
 // mean ray by their own slope; 0 = held just under level, as before: such facets read the far horizon and drew dark streaks
-global uniform float water_under_fold;
 // The ceiling (22 Dec; two blind critics: "fine combed stripes near the horizon that will flicker: fewer, longer waves that calm with distance").
 // calm: the shortest reach of water read grows by this many m per m of distance past 5 m, so far water keeps only its long waves (what is left out goes to
 // the facets' spread); facets 1: the mirror is what ALL the facets of the pixel send, as real water: each tilt of their spread along the view
 // mirrors its own piece of floor and water (steep ones near sand, flat ones far blue), weighed by how much of it the eye sees. Read at the mean
 // facet alone, one stripe was sand and the next deep blue. 0 / 0 = as before
-global uniform float water_under_calm;
-global uniform float water_under_sand;    // the lit floor's share in the mirror overhead (an art lever, 1 = true): less of it and the surface keeps the water's own clean blue, as over deeper water (the locked garden key frame: L* 53, not 75)
-global uniform float water_under_hue;     // how far the mirror overhead takes the open water's hue (an art lever, 0 = true)
 global uniform float water_under_net;      // the light net in the mirrored sand (AO_UNDER_NET): 1 = as strong as on the sand itself, 0 = its mean
-global uniform float water_under_facets;
 global uniform float water_mirror_k;    // the contrast of the reef's image in the surface (AO_MIRROR_K): 1 = its true light; under 1 it is laid over the open mirror and never goes darker than the water
 float mirror_way(float q) { return -8.0 * log(max((q - 0.1) / 0.9, 1e-3)); }   // m of water, from the picture's code (look/sea_mirror_post.glsl)
 vec2 mirror_uv(vec3 g) { vec4 c = water_mirror_vp * vec4(g, 1.0); vec2 n = c.xy / max(c.w, 1e-5); return vec2(n.x * 0.5 + 0.5, 0.5 - n.y * 0.5); }

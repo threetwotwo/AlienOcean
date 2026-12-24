@@ -226,12 +226,12 @@ func _take_level_water() -> void:
 	if sea.hash() != _lw_sea:
 		_lw_sea = sea.hash(); water.flow.configure(sea)
 		if is_instance_valid(_surface): _surface.fft.set_params(sea)
-	SeaMirrorEffect.soft = of_level("ripple", RIPPLE) >= 0.0; RenderingServer.global_shader_parameter_set("water_ripple", of_level("ripple", RIPPLE))
+	SeaMirrorEffect.soft = of_level("ripple", RIPPLE) >= 0.0; ShaderNumbers.put("water_ripple", of_level("ripple", RIPPLE))
 	for k: String in ["sand", "sand_slope"]:
-		RenderingServer.global_shader_parameter_set({"sand": "water_sand_k"}.get(k, "water_" + k), of_level(k, _envf(LEVEL_WATER[k], 1.0)))
-	RenderingServer.global_shader_parameter_set("reef_ao_own", of_level("own", _envf("AO_REEF_AO_OWN", 0.0)))
-	RenderingServer.global_shader_parameter_set("reef_shade_white", of_level("shade_white", _envf("AO_SHADE_WHITE", 0.0)))
-	RenderingServer.global_shader_parameter_set("reef_shade_lift", of_level("shade_lift", _envf("AO_SHADE_LIFT", 0.0)))
+		ShaderNumbers.put({"sand": "water_sand_k"}.get(k, "water_" + k), of_level(k, _envf(LEVEL_WATER[k], 1.0)))
+	ShaderNumbers.put("reef_ao_own", of_level("own", _envf("AO_REEF_AO_OWN", 0.0)))
+	ShaderNumbers.put("reef_shade_white", of_level("shade_white", _envf("AO_SHADE_WHITE", 0.0)))
+	ShaderNumbers.put("reef_shade_lift", of_level("shade_lift", _envf("AO_SHADE_LIFT", 0.0)))
 static var FILM_CON := _envf("AO_FILM_CON", 1.4)
 static var FILM_SAT := _envf("AO_FILM_SAT", 1.45)
 ## THE LOOK'S FILM (look/agx_post.glsl look_film): the locked garden picture's own film in place of Godot's AgX, by day under water. A level's "water": {"film": 1,
@@ -457,7 +457,7 @@ func _init() -> void:
 	sea_air = 0.0
 	name = "WorldRoot"
 	swell_hs = swell_hs            # gives the water its sea
-	declare_globals()
+	declare_globals(); _level_numbers()
 	light = DirectionalLight3D.new(); light.name = "KeyLight"
 	light.shadow_enabled = true; light.directional_shadow_max_distance = 60.0
 	# 22 Dec: how far the shadow's camera backs off towards the sun, m (Godot: 20). The soft filter looks for a caster in a circle as wide
@@ -1241,7 +1241,7 @@ func _depth_map(n: int, org: Vector2, step: float, depth_at: Callable) -> void:
 	depth_map = ImageTexture.create_from_image(img)
 	print_verbose("water depth map %d x %d in %d ms" % [n, n, Time.get_ticks_msec() - t0])
 	RenderingServer.global_shader_parameter_set("water_depth_map", depth_map.get_rid())
-	RenderingServer.global_shader_parameter_set("water_depth_rect", Vector4(org.x, org.y, step, n))
+	ShaderNumbers.put("water_depth_rect", Vector4(org.x, org.y, step, n))
 
 static func declare_globals() -> void:
 	## global uniforms must exist before shaders compile (headless scripts can't rely on project.godot entries)
@@ -1280,6 +1280,7 @@ static func declare_globals() -> void:
 		"hot_probe": [F, float(OS.get_environment("AO_HOT_PROBE")) if OS.get_environment("AO_HOT_PROBE") != "" else 0.0]}   # set_ao turns it on once the effect runs
 	for k in defs:
 		RenderingServer.global_shader_parameter_add(k, defs[k][0], defs[k][1]); global_start[k] = defs[k][1]
+	ShaderNumbers.start(global_start)      # what stands still in play is written into the programs
 	RenderingServer.global_shader_parameter_add("water_light_map", RenderingServer.GLOBAL_VAR_TYPE_SAMPLER2D, RID())
 	RenderingServer.global_shader_parameter_add("water_sway_map", RenderingServer.GLOBAL_VAR_TYPE_SAMPLER2D, RID()); RenderingServer.global_shader_parameter_add("water_sway_at", RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO)
 	WaterSwayTable.make()      # how far the current carries a plant, worked out once a frame for every metre round the eye
@@ -1318,29 +1319,40 @@ static var SILT_M := _pick("AO_SILT_M", 4.0, 0.0)
 static var CLEAR_M := _envf("AO_CLEAR_M", 0.0)
 static func _envf(k: String, d: float) -> float: return float(OS.get_environment(k)) if OS.get_environment(k) != "" else d
 
+## What the level sets once (look/shader_numbers.gdshaderinc). Asked for in _init too, before anything is loaded: with the lagoon's own numbers its programs are built only once
+func _level_numbers() -> void:
+	ShaderNumbers.put("water_floor_y", floor_y); SeaFloorMap.floor_level = floor_y
+	ShaderNumbers.put("water_neutral_z", light_neutral_z)
+	ShaderNumbers.put("water_glow_ms", glow_ms)
+	ShaderNumbers.put("water_bathy", Vector4(lagoon_centre.x, lagoon_centre.y, lagoon_radius, deg_to_rad(reef_sector_deg)))
+	ShaderNumbers.put("water_rrs_deep", WaterOptics.OCEAN.rrs)   # the open ocean's own colour past the reef (look/sea_top)
+	ShaderNumbers.put("water_ocean_depth", ocean_depth)
+	ShaderNumbers.put("water_fill_ao", 1.0 if fill_occluded else 0.0)
+	ShaderNumbers.put("water_zref", z_ref)
+	ShaderNumbers.put("water_clear", 1.0 if of_level("clear", CLEAR_M) > 0.0 else 0.0)
+	ShaderNumbers.settle()
+
 func _push_water(water_y: float, sun_up_air: Vector3, beam_h_lux: float, sky_lux: float) -> void:
 	var op := _water_optics()
+	_level_numbers()
 	var a: Vector3 = op.a; var b: Vector3 = op.b; var bbv: Vector3 = op.bb
 	var tr := WaterOptics.refract_sun(sun_up_air)
 	var rs := RenderingServer
 	rs.global_shader_parameter_set("water_y", water_y)
 	SeaSurface.level = water_y   # the sea draws only the side the eye can see when clear of the waves (SeaSurface 0.3.0)
-	rs.global_shader_parameter_set("water_floor_y", floor_y); SeaFloorMap.floor_level = floor_y
 	rs.global_shader_parameter_set("water_a", a)
 	rs.global_shader_parameter_set("water_view_red", view_red(water_y))
 	rs.global_shader_parameter_set("water_lit_tint", lit_tint())
 	rs.global_shader_parameter_set("water_bounce_tint", bounce_tint() * SunMap.base())
-	for u in UNDER: rs.global_shader_parameter_set(u, lerpf(UNDER[u][1], UNDER[u][0], _sunny))
+	for u in UNDER: ShaderNumbers.put(u, lerpf(UNDER[u][1], UNDER[u][0], _sunny))
 	rs.global_shader_parameter_set("water_far_paint", lerpf(1.0, FAR_PAINT, lagoon_share(water_y)))
 	rs.global_shader_parameter_set("water_b", b); _water_b = b
 	var clear := of_level("clear", CLEAR_M)
 	rs.global_shader_parameter_set("water_silt", Vector2(WaterOptics.silt(scat_k) * lagoon_share(water_y), clear if clear > 0.0 else SILT_M))
-	rs.global_shader_parameter_set("water_clear", 1.0 if clear > 0.0 else 0.0)
 	rs.global_shader_parameter_set("water_kd", _art_k((a + bbv) / tr.y))
 	rs.global_shader_parameter_set("water_ku", _art_k((a + bbv) / 0.75))
 	rs.global_shader_parameter_set("water_kd_true", (a + bbv) / tr.y)   # the water's own loss, below light_neutral_z
 	rs.global_shader_parameter_set("water_ku_true", (a + bbv) / 0.75)
-	rs.global_shader_parameter_set("water_neutral_z", light_neutral_z)
 	rs.global_shader_parameter_set("water_rrs", op.rrs)   # the deep water's own colour (look/sea_top: Rrs x Ed where the floor fades)
 	rs.global_shader_parameter_set("water_sun_w", tr)
 	_sun_w = tr
@@ -1350,15 +1362,9 @@ func _push_water(water_y: float, sun_up_air: Vector3, beam_h_lux: float, sky_lux
 	rs.global_shader_parameter_set("water_exposure", exposure)
 	live_exposure = exposure
 	rs.global_shader_parameter_set("water_glow_k", glow_k * lerpf(1.0, of_level("glow", SUNNY_GLOW), _sunny) * lerpf(of_level("night_glow", 1.0), 1.0, _day_eye))
-	rs.global_shader_parameter_set("water_glow_ms", glow_ms)
-	rs.global_shader_parameter_set("water_bathy", Vector4(lagoon_centre.x, lagoon_centre.y, lagoon_radius, deg_to_rad(reef_sector_deg)))
-	rs.global_shader_parameter_set("water_rrs_deep", WaterOptics.OCEAN.rrs)   # the open ocean's own colour past the reef (look/sea_top)
-	rs.global_shader_parameter_set("water_ocean_depth", ocean_depth)
 	rs.global_shader_parameter_set("water_far_sand", WorldTextures.wet_albedo(FAR_SAND, WorldTextures.wet_k))   # the far stand-in floor is wet too (look/wet_ground.gdshaderinc)
-	rs.global_shader_parameter_set("water_fill_ao", 1.0 if fill_occluded else 0.0)
 	rs.global_shader_parameter_set("water_sand", bounce_sand())
 	rs.global_shader_parameter_set("water_sky_nits", sky_lux / PI)   # clear sky as a uniform dome (stand-in for the surface)
-	rs.global_shader_parameter_set("water_zref", z_ref)
 
 # ---- sky (look/sky.gdshader): dome scaled so its light on level ground equals the clock's sky_lux ----
 
