@@ -4,6 +4,10 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Stored waterline pictures follow the picked smoothing (24 Dec, clean picture thread)
+- What you see: nothing in the game. The nightly check compared FSR 2 frames with pictures stored under FSR 1 and TAA, so it was red.
+- The six waterline references (LC1) are now drawn with FSR 2 and SMAA (`plans/look_refs/fsr2_628/`). Supersedes `view_from_air/` and `calm_reef_586/` for these views. The school from above is not renewed: it differs too, but by the fish, not the smoothing.
+
 ## Crisper ripples and a few shells on the calm garden's sand (24 Dec, floor thread)
 - What you see: close to the camera the sand carries small, crisp ripples that the low sun draws, and a few pale shells and worn coral stubs lie at its rims. The middle stays calm.
 - `garden_sand.py --small` (a third train of ripples before the eye), `ripples.py` `crisp` (how narrow the crests are), new tool `garden_shells.py` (the Debris Maker's own pieces, where water would leave them).
