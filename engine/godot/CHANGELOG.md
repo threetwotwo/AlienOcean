@@ -4,6 +4,13 @@
 - world_dress/shadow_copy.gd: a stone whose first coarser level missed the near error (3.5 cm), often by a millimetre, got no shadow copy at all, so it cast its full mesh however far off (14 of the new calm garden's 24 stones). Now it keeps its full shape
   near by and the coarser levels far off. New calm garden, all passes: arrival 4.19 to 3.85 M triangles, ledge 6.32 to 6.10 M, way in 3.80 to 3.51 M; the shadows look the same (arrival and ledge compared with the water held still). The lagoon's rocks had their copies already. tests/test_shadow_copy.gd SC7. Not timed on the Mac.
 
+## 0.6.0-dev (25 Dec 2026, girl in the game thread): the finished girl, light enough to play (behind a switch)
+- New body AO_GIRL_BODY=girl: the film model's suit, skirt, face, headphones and pack on the game's own skeleton (77,000 triangles near, two lighter versions far, hair in locks on top). Her skirt hangs on 12 hinges, the curl and the bob
+  swing in the water, she blinks and looks. adapters/godot/girl_model.gd, look/girl_light*.gdshader (6,350 to 6,520 instructions on the M1), builder and README in tools/girl_light. She is the swimmer in the calm garden (Gary's Yes, 25 Dec; record key "swimmer": "girl"); every other place keeps the grey stand-in.
+- Swimming, this body lifts her face 29 degrees more at an easy pace and 13 at full speed (body_rig.gd head_lift): she looks where she goes, not at the sand.
+- ActorRig.parts() knows her suit, pack and headphones, so grass and anemones make room for them.
+- tools/girl_film.gd (her over plain sand, in a minute or two) and tools/girl_garden_film.gd (her in the calm garden, TOUR=1 for a short swim, SPIN=1 to choose a camera).
+- Open: on land her thick boots go 14 to 26 mm into the ground as they swing. Not run on the Mac.
 ## 0.6.0-dev (25 Dec 2026, 60 fps thread): what the calm garden's parts weigh; a small place for shared tests
 - tools/perf_runner/place_time.gd: "without corals" left the corals in (an `else` after a one-line `if a: if b:` belongs to the inner one), so that row of a garden run would have said they cost nothing. It also asks for stones, sand
   and polyps, prints the eye's own triangles, and `--count` counts triangles without timing, for a slow machine.

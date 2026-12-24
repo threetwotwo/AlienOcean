@@ -31073,6 +31073,41 @@
    "bytes": 2441,
    "store": "project files assets/creatures/thalassoma_lunare_nemo/r4_dec25/",
    "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/girl/light/girl.glb",
+   "md5": "a9d21891566d595f780d22efc280b25f",
+   "bytes": 17775400,
+   "store": "project files assets/girl/light_r1.tar",
+   "built_by": "engine/godot/tools/girl_light (README.md)"
+  },
+  {
+   "path": "engine/godot/assets/girl/light/girl_skin_color.png",
+   "md5": "699ce68f853076d9696483ecf9a5c77e",
+   "bytes": 1512389,
+   "store": "project files assets/girl/light_r1.tar",
+   "built_by": "engine/godot/tools/girl_light (README.md)"
+  },
+  {
+   "path": "engine/godot/assets/girl/light/girl_skin_relief.png",
+   "md5": "35e8352f7c7c0cc2e64abefe42260453",
+   "bytes": 1940356,
+   "store": "project files assets/girl/light_r1.tar",
+   "built_by": "engine/godot/tools/girl_light (README.md)"
+  },
+  {
+   "path": "engine/godot/assets/girl/light/girl_suit_color.png",
+   "md5": "7cc3743a78266ea12d7402bd1dce3e12",
+   "bytes": 2259924,
+   "store": "project files assets/girl/light_r1.tar",
+   "built_by": "engine/godot/tools/girl_light (README.md)"
+  },
+  {
+   "path": "engine/godot/assets/girl/light/girl_suit_relief.png",
+   "md5": "59850264bd427267df9a8090127e47c7",
+   "bytes": 3243577,
+   "store": "project files assets/girl/light_r1.tar",
+   "built_by": "engine/godot/tools/girl_light (README.md)"
   }
  ]
 }

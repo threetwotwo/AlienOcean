@@ -27,3 +27,5 @@ playtest_reports/
 engine/godot/addons/terrain_3d/
 engine/godot/assets/world/island/
 tools/worldmaker/.wm_cache/
+# the girl, light version: from the project files (assets.lock.json)
+engine/godot/assets/girl/light/*.png
