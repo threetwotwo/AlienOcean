@@ -66,7 +66,7 @@ PROFILES = {
         #   dome: how far the near eye's clear dome stands over the rim (eye radii); iris_share: the iris ends at this share of the rim, and past
         #   it only the clear layer stands, the socket's skin and the water seen through it
         eye=dict(iris=0.34, sat=1.15, sat_min=0.35, lean=0.7, strand=0.22, grain=0.35, inner=(0.62, 0.16), outer=0.42, lit=0.45, pupil=1.27, pupil_max=0.72, catch=(0.96, 0.15, 0.05), catch_at=(0.4, 118.0),
-                 rim=(0.86, 1.0, 0.5), dome=0.52, iris_share=0.9),
+                 rim=(0.86, 1.0, 0.5), dome=0.38, iris_share=0.92),
         # a fish that is not a mirror keeps its OWN colours (22 Dec: the palette and the speck rules above are the silver fish's; laid on the
         # yellow, blue-striped snapper they drew a blue tuna with one blot for its four stripes). Its record's photo colours are developed as a
         # print is: exposed until its own pale belly is white (luminance `white`, at most x gain_max; a fish with no pale belly x `dark`), then
