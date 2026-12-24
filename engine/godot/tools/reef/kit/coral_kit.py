@@ -207,9 +207,9 @@ def fingers(rng, tone, tilt=0, n=17, R=.27, H=.42, r0=.044):
     lead = set(rng.choice(max(3, n // 4), 1 + (n > 10), replace=False).tolist())      # one or two that outgrew the rest; the outermost are the youngest
     for i in range(n):
         s = ((i + .4) / n) ** .5; a = i * g + rng.uniform(-.25, .25); r = r0 * rng.uniform(.88, 1.12) * (1.08 - .22 * s); top = H * (1 - .55 * s * s) * rng.uniform(.72, 1.0) * (1.34 if i in lead else .72 if s > .72 else 1); b = np.array([np.cos(a) * s * R * .5, .0, np.sin(a) * s * R * .5]); e = np.array([np.cos(a) * s * R * 1.08, top, np.sin(a) * s * R * 1.08]); m = (b + e) / 2 + [np.cos(a) * .02 * s, -.0, np.sin(a) * .02 * s]
-        seg += [(b, m, r * 1.05, r), (m, e, r, r * .86)]; tips.append((e, r * .84))
-        if i in lead: f = m + (e - m) * .45; k = f + np.array([np.cos(a + 1.9) * .105, H * .24, np.sin(a + 1.9) * .105]); seg.append((f, k, r * .8, r * .72)); tips.append((k, r * .7))      # a leader has begun to fork
-    S, new = skin_branches(seg, tips, .0058, .02, R * .95, TONES[tone], .07, tilt, .65, 1.03); return finish(S, new, TONES[tone], .05)
+        seg += [(b, m, r * 1.08, r * .98), (m, e, r * .98, r * .70)]; tips.append((e, r * .68))
+        if i in lead: f = m + (e - m) * .45; k = f + np.array([np.cos(a + 1.9) * .105, H * .24, np.sin(a + 1.9) * .105]); seg.append((f, k, r * .8, r * .62)); tips.append((k, r * .6))      # a leader has begun to fork
+    S, new = skin_branches(seg, tips, .0058, .02, R * .95, TONES[tone], .12, tilt, .65, 1.); return finish(S, new, TONES[tone], .05)
 
 def dome(R, H, h=.0056):      # widest a third of the way up: the rim tucks under
     S = Skin([-R * 1.3, -.5 * R, -R * 1.3], [R * 1.3, H * 1.3, R * 1.3], h); X, Y, Z = S.axes([0, 0, 0], S.D.shape); th = np.arctan2(Z, X); w = 1 + .05 * np.cos(2 * th + 1) + .035 * np.cos(3 * th + 2.2); y0 = H * .34

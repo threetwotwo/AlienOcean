@@ -6,7 +6,8 @@ import numpy as np
 from scipy import sparse
 import coral_kit as K, coral_wear as W
 ST = .012      # metres between the points of an arm
-ARMS = {"bush": dict(stems=10, height=.36, spread=1.7, r0=.029), "thicket": dict(stems=8, height=.56, spread=.95, r0=.041)}; DOMES = {"brain": (.30, .30), "valley": (.45, .42), "moon": (.27, .35)}; SHELF = ("tiers", "table")
+ARMS = {"bush": dict(stems=10, height=.36, spread=1.7, r0=.029), "thicket": dict(stems=8, height=.56, spread=.95, r0=.041)}; OLD = {"bush": dict(stems=15, height=.48, spread=1.75, r0=.033, forks=5, L0=.15, taper=.85, foot=.15)}      # an old, wide one has more and longer branches of the same thickness, thin ends, and a foot that has spread over the stone; a middle one drawn larger got clubbed ends like bones on a flat pad (blind judges, 24 Dec)
+DOMES = {"brain": (.30, .30), "valley": (.45, .42), "moon": (.27, .35)}; SHELF = ("tiers", "table")
 
 def shoots(seg):      # segments -> shoots of evenly spaced points, parents before children; the thicker child carries its parent on
     key = lambda p: tuple(np.round(p, 7)); kids = {}
@@ -23,8 +24,8 @@ def shoots(seg):      # segments -> shoots of evenly spaced points, parents befo
 def spread(V, F):      # each vertex -> mean of its neighbours
     E = np.unique(np.sort(np.concatenate([F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]]), 1), axis=0); A = sparse.coo_matrix((np.ones(2 * len(E)), (np.r_[E[:, 0], E[:, 1]], np.r_[E[:, 1], E[:, 0]])), (len(V),) * 2).tocsr(); return sparse.diags(1 / np.asarray(A.sum(1)).ravel()) @ A
 
-def stone(C, V, n, g, up=.036):      # the holdfast: old bare skeleton, long overgrown like the stone round it
-    h = V @ n; k = np.clip((up + .020 * W.noise(V, .07, g) - h) / .022, 0, 1); k = (k * k * (3 - 2 * k))[:, None]; t = np.clip(.5 + .6 * W.noise(V, .10, g), 0, 1)[:, None]; X = (W.BARE * (1 - t) + W.CRUST * t) * (.78 + .12 * W.noise(V, .03, g, 2))[:, None]
+def stone(C, V, n, g, up=.036, foot=9.):      # the holdfast: old bare skeleton, long overgrown like the stone round it; no wider than foot (m), or arms that lie along a wall turn to stone
+    h = V @ n; h = h + .7 * np.maximum(np.linalg.norm(V - np.outer(h, n), axis=1) - foot, 0); k = np.clip((up + .020 * W.noise(V, .07, g) - h) / .022, 0, 1); k = (k * k * (3 - 2 * k))[:, None]; t = np.clip(.5 + .6 * W.noise(V, .10, g), 0, 1)[:, None]; X = (W.BARE * (1 - t) + W.CRUST * t) * (.78 + .12 * W.noise(V, .03, g, 2))[:, None]
     return np.c_[C[:, :3] * (1 - k) + X * k, np.maximum(C[:, 3], K.OWN_PAINT) * (1 - k[:, 0])]
 
 class swapped:      # coral_kit's makers call each other by name: for one colony some of them are the worn ones
@@ -42,18 +43,18 @@ def finisher(g, spots, deep, lip, size):
         real.new = finish.new = new; return V, F, K.ramp(p * (1 - D) + D * (.14 + .05 * W.noise(V, .03, g, 2)) + K.MOTTLE * K.mottle(V), tones)
     finish.far = None; return finish
 
-def arms(f, kind, tone, tilt, rs, g, kn):
+def arms(f, kind, tone, tilt, rs, g, kn, old=False):
     if kind in ARMS: d = {**ARMS[kind], **{q: x for q, x in kn.items() if q in ARMS[kind]}}; u = g.uniform(-1, 1, 4); kn.update(stems=max(4, int(round(d["stems"] * (1 + .18 * u[0])))), height=d["height"] * (1 + .16 * u[1]), spread=d["spread"] * (1 - .16 * u[1] + .08 * u[2]), r0=d["r0"] * (1 + .07 * u[3]))
     else: d = {**dict(n=17, R=.27, H=.42), **kn}; u = g.uniform(-1, 1, 3); kn.update(n=max(6, int(round(d["n"] * (1 + .2 * u[0])))), R=d["R"] * (1 + .10 * u[1]), H=d["H"] * (1 - .16 * u[1] + .10 * u[2]))
-    mark = []; keep = K.skin_branches
+    mark = []; keep = K.skin_branches; slim = kind == "bush"      # a bush's ends grow thin: clubbed ones read as bones
     def lived(seg, tips, h, k, foot, tones, glow, tilt=0, lean=.5, swell=1.13, collar=0):
-        S, A, R = shoots(seg); r0 = np.median([r[0] for r in R]); S, A, R, dead = W.storm(S, A, R, ST, max(np.linalg.norm(s["P"][-1] * [1, 0, 1]) for s in S), g, hit=.42, dent=1, finger=max(r0 * .45, .0115)); R = [W.lumpy(s["P"], r, g, .10) for s, r in zip(S, R)]
+        S, A, R = shoots(seg); R = [r * (.74 + .26 * np.clip(a / .11, 0, 1)) if slim else r for r, a in zip(R, A)]; r0 = np.median([r[0] for r in R]); S, A, R, dead = W.storm(S, A, R, ST, max(np.linalg.norm(s["P"][-1] * [1, 0, 1]) for s in S), g, hit=.42, dent=1, finger=max(r0 * .45, .0115)); R = [W.lumpy(s["P"], r, g, .10) for s, r in zip(S, R)]
         sg = [(p, q, a, b) for s, r in zip(S, R) for p, q, a, b in zip(s["P"][:-1:2], np.r_[s["P"][2::2], s["P"][-1:]], r[:-1:2], np.r_[r[2::2], r[-1:]])]; M = K.tip(tilt * lean); low = [s for s in S if s["par"] < 0]; a = low[g.integers(len(low))]["P"]
         mark.extend([(M @ s["P"][-1], r[-1] * (1.1 + .9 * d)) for s, r, d in zip(S, R, dead) if d > 0] + [(M @ a[len(a) // 3], r0 * g.uniform(1.6, 2.4))])
-        return keep(sg, [(s["P"][-1], r[-1]) for s, r, d in zip(S, R, dead) if d == 0], h, k, foot, tones, glow, tilt, lean, swell, collar)
+        return keep(sg, [(s["P"][-1], r[-1]) for s, r, d in zip(S, R, dead) if d == 0], h, k, foot, tones, glow, tilt, lean, 1. if slim else swell, collar)
     with swapped(skin_branches=lived, finish=finisher(g, lambda: mark, .003, .0013, .05)): return f(rs, tone, tilt, **kn)
 
-def shelves(f, kind, tone, tilt, rs, g, kn):
+def shelves(f, kind, tone, tilt, rs, g, kn, old=False):
     if kind == "tiers": kn["n"] = int(np.clip(kn.get("n", 4) + g.integers(-1, 2), 2, 5))
     P = []; plate = K.plate
     def cut(S, c, R, rng, **q):      # each plate is cut in its own field before it joins the others
@@ -62,7 +63,7 @@ def shelves(f, kind, tone, tilt, rs, g, kn):
         P.extend(W.bites(T, c, R, g, int(g.integers(1, 4)))); W.heal(T, R, .10); S.join(np.s_[:, :, :], T.D, q.get("k", .03) * .6); return u
     with swapped(plate=cut, finish=finisher(g, lambda: [(p, r * .8) for p, r in P if g.random() < .5], .002, .001, .05)): return f(rs, tone, tilt, **kn)
 
-def domes(f, kind, tone, tilt, rs, g, kn):
+def domes(f, kind, tone, tilt, rs, g, kn, old=False):
     R, H = (kn.get(q, d) for q, d in zip("RH", DOMES[kind])); kn.update(R=R * (1 + .10 * g.uniform(-1, 1)), H=H * (1 + .16 * g.uniform(-1, 1))); made = K.dome
     def dome(R, H, h=.0056):      # not turned on a wheel: it leans to the light, one side fell behind
         V, F, Wm, N = made(R, H, h); a, b = g.uniform(0, 6.28, 2); w = np.array([np.cos(a), 0, np.sin(a)]); c = K.unit(np.array([np.cos(b), .25, np.sin(b)])); U = V / np.linalg.norm(V, axis=1)[:, None]
@@ -73,7 +74,7 @@ def domes(f, kind, tone, tilt, rs, g, kn):
 
 tone_of = lambda t: K.TONES[t]
 def build(kind, tone=None, tilt=0, v=0, small=False, life=0):
-    f, t, s, k = K.KIT[kind]; tone = tone or t; g = np.random.default_rng([life, s, v, small, tilt]); how = arms if kind in ("bush", "thicket", "fingers") else shelves if kind in SHELF else domes if kind in DOMES else None
-    if life and how: K.finish.far = None; V, F, C = how(f, kind, tone, tilt, np.random.default_rng(s + 100 * v + 50 * small + 1000 * life), g, dict(k) if small else {})
+    f, t, s, k = K.KIT[kind]; tone = tone or t; old = small == "old"; age = 2 if old else int(small); g = np.random.default_rng([life, s, v, age, tilt]); how = arms if kind in ("bush", "thicket", "fingers") else shelves if kind in SHELF else domes if kind in DOMES else None
+    if life and how: K.finish.far = None; V, F, C = how(f, kind, tone, tilt, np.random.default_rng(s + 100 * v + 50 * age + 1000 * life), g, dict(OLD[kind]) if old else dict(k) if small else {}, old)
     else: V, F, C = K.build(kind, tone, tilt, v, small)
-    return V, F, stone(C, V, K.tip(tilt)[:, 1], g)
+    return V, F, stone(C, V, K.tip(tilt)[:, 1], g, .075 if old else .036, K.finish.foot[0] * 1.15 if how is arms else 9.)

@@ -5,8 +5,9 @@ Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory inde
 day the milestone was reached.
 
 ## The lagoon's corals worn, no two alike (24 Dec, reef thread)
-- What you see: broken arms, bitten rims and old dead patches, stone-coloured feet instead of coral-coloured ones, and many more shapes: 194 corals to pick from (162 before). The big branching corals, tables and sea fans are the 24 worn ones of PR 618. Gary: "They look copy. Need an imperfection / erosion pass".
-- The left boulder has one large bush, some middle ones and a few small, with pink soft corals and orange shelves in the shade below; small groups stand on the bare lower stones; the teal crown has higher and paler pieces.
+- What you see: broken arms, bitten rims and old dead patches, stone-coloured feet instead of coral-coloured ones, and many more shapes: 200 new corals to pick from (162 before). The big branching corals, tables and sea fans are the 24 worn ones of PR 618. Gary: "They look copy. Need an imperfection / erosion pass".
+- The left boulder has one large old bush with thin branches, some middle ones and a few small, with pink corals and orange shelves in the shade below. The wide views keep what was judged better as it stood: the bare lower stones, the tall mint crown, the green mass at the right foot and the far mound wear the very shapes they had (`kit/keep_shapes.py`, a 17th value of 1 in a grown row).
+- An old, wide bush is a class of its own (from 0.78 m): more and longer branches of the same thickness. A middle one drawn larger got clubbed ends like bones. Finger corals taper, and their pale ends blend softly.
 - `tools/reef/kit/worn.py`: grows another colony of a kind with its own proportions, wears it (`coral_wear.py`) and paints the holdfast as old skeleton. A library with `stone_feet` gives its corals tone numbers from 50 up (`look/coral_tones.gdshaderinc`): there the lowest part of the paint ramp shows the file's own stone. Older libraries draw as before.
 - Grower: `redo=1` keeps a grown reef as it is and regrows only the areas marked "redo"; an area can say how wide its family is (`kid`). Ochre grows only where the sky reaches: yellow in a thicket's shade goes black with gold flecks.
 - `tools/reef/lib_meshes.gd` writes a library's meshes in seconds, before the cells are built side by side.

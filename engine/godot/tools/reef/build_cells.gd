@@ -151,11 +151,13 @@ func _place(idx: int, r: Array, sy: float) -> Dictionary:
 	if lib.has("classes"):     # the size class nearest the colony's drawn width, then one of its seeds
 		var cls: Array = lib.classes.get(wkey, [])
 		if cls.is_empty(): push_warning("no classes " + wkey); return {}
+		var kept: Array = lib.get("kept", {}).get(wkey, []) if r.size() > 16 and int(r[16]) == 1 else []      # a row that keeps the coral it had in the library before (kit/keep_shapes.py): a place that was judged better as it stood
+		if not kept.is_empty(): cls = kept
 		var wdr := 2.0 * DRAW * rad; var bj := 0
 		for j in cls.size():
 			if absf(log(wdr / float(cls[j].W))) < absf(log(wdr / float(cls[bj].W))): bj = j
 		wkey += "_c%d" % bj
-		name = "%s_v%d" % [wkey, int(hv * int(cls[bj].seeds)) % int(cls[bj].seeds)]
+		name = "%s_v%d" % [wkey, int(hv * int(cls[bj].seeds)) % int(cls[bj].seeds)] + ("k" if not kept.is_empty() else "")
 	else:
 		var nvar := int(lib.get("variants", 1))
 		name = "%s_v%d" % [wkey, int(hv * nvar) % nvar]
