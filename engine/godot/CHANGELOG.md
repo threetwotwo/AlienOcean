@@ -1,5 +1,10 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (24 Dec 2026, god rays thread): the light shafts' reads are plain ones (god_rays 1.1.1)
+- 1.1.0 read the light at the surface with 16 x anisotropic filtering ("a mean along the ray only"). Found while asking whether 4 or 8 x would do: the cloud's renderer (lavapipe) leaves anisotropy out in this pass, so
+  1, 4, 8 and 16 x gave the same picture to the last bit. The approved pictures were plain reads; a Mac would have drawn something nobody had seen, at up to six times the samples.
+- Now the plain read is written out: the approved picture on every machine, 1 to 3 samples a step. What made 1.1.0 stronger is the sun traced through the waves and beams that keep true water near the eye.
+
 ## 0.6.0-dev (24 Dec 2026, god rays thread): stronger light shafts, by truer light (god_rays 1.1.0)
 - Gary, on the new shafts: "Yes, but stronger rays". No gain was added; three things kept real light out of them:
   the waves' beams were estimated from the surface's curvature, which cannot cross (half the contrast of traced sunlight at 9 m): now one ray a texel goes through the drawn waves to the floor (look/god_beams.glsl step 3);
