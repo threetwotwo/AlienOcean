@@ -1,9 +1,10 @@
-## Far life 0.2.0 (ecosystem thread, 24 Dec 2026): groups of one kind of fish that are always somewhere in the distance (sandboxes/grey_far/PASS.md). A GameRoot plug.
+## Far life 0.3.0 (ecosystem thread, 24 Dec 2026): groups of one kind of fish that are always somewhere in the distance (sandboxes/grey_far/PASS.md). A GameRoot plug.
 ## Each group swims one closed round over the ground; each fish keeps its own place in it. When she comes near, the whole group turns and leaves along its round. The script moves a group, not a
 ## fish: where each is comes from fish/far_fish.gdshader (0.1.0 placed 300 fish of 130 to 316 triangles from here: in a picture that was three thin clumps, and 1,000 would have cost 1 ms).
 ## Their body is made here from the export's own last level: outline, width and colours of four rings and a tail, about 31 triangles. No shadow, not in the water's mirror, no faces.
 ## For a school she can be among: FishSchool.
 ## Record (kit level, "far_life"): [{species, n, at: [x, y] middle of the round, r: [m, m], deg, up: m over the ground, long: m from first to last, wide: m, speed: m/s, seed, start: 0 to 1 of its round, body_m, bed_lux: lux on the sea}]
+## or, in place of at, r, deg and up, its round by hand: way: [[x, y, z], ...], closed, z over the sea's level (or over surface_y of setup). Then nothing is felt for: whoever writes it keeps it clear.
 extends Node3D
 
 const CreatureMesh := preload("res://fish/creature_school_mesh.gd")
@@ -107,6 +108,7 @@ static func body(m: Mesh) -> ArrayMesh:
 
 ## ---- the round: an uneven ring, over the ground and whatever stands on it (felt once, with a ball) ----
 func _feel(g: Group) -> void:
+	if g.rec.has("way"): _even(g, _drawn(g.rec.way), float(g.rec.get("start", 0.0))); return
 	var r := RandomNumberGenerator.new(); r.seed = int(g.rec.get("seed", 1)) + 77; var p1 := r.randf() * TAU; var p2 := r.randf() * TAU; var q := PackedVector3Array(); var c := Basis(Vector3.UP, deg_to_rad(float(g.rec.get("deg", 0.0))))
 	var sp := get_world_3d().direct_space_state; var ball := SphereShape3D.new(); ball.radius = FREE; var par := PhysicsShapeQueryParameters3D.new(); par.shape = ball; par.collision_mask = 1
 	var wide := float(g.rec.get("wide", 1.2)) + 0.35; var up := float(g.rec.get("up", 2.0)) + wide * 0.6; var low := PackedFloat32Array()
@@ -127,24 +129,33 @@ func _feel(g: Group) -> void:
 	var hi := PackedFloat32Array(); hi.resize(N)      # it climbs before what is in its way, and evenly
 	for k in N: var y := -1e3; for j in range(-9, 10): y = maxf(y, low[posmod(k + j, N)]); hi[k] = y
 	for k in N: var y := 0.0; for j in range(-9, 10): y += hi[posmod(k + j, N)]; q[k].y = y / 19.0
+	_even(g, q, float(g.rec.get("start", r.randf())))
+
+## a closed round by hand: a smooth line through its points
+func _drawn(way: Array) -> PackedVector3Array:
+	var w: Array = way.map(func(p): return Vector3(float(p[0]), float(p[2]) + _y0, -float(p[1]))); var n := w.size(); var q := PackedVector3Array()
+	for k in N: var u := float(k) * n / N; var i := int(u); q.append(w[i].cubic_interpolate(w[(i + 1) % n], w[(i + n - 1) % n], w[(i + 2) % n], u - i))
+	return q
+
+func _even(g: Group, q: PackedVector3Array, start: float) -> void:
 	var at := PackedFloat32Array(); for k in N: at.append(g.length); g.length += q[k].distance_to(q[(k + 1) % N])
 	g.step = g.length / N; var j := 0
 	for k in N:                                       # evenly spaced, so that a table look-up is a place in metres
 		while j < N - 1 and at[j + 1] <= k * g.step: j += 1
 		var b := q[(j + 1) % N]; g.pts.append(q[j].lerp(b, clampf((k * g.step - at[j]) / maxf(q[j].distance_to(b), 1e-4), 0.0, 1.0)))
-	g.pts.append(g.pts[0]); g.s = float(g.rec.get("start", r.randf())) * g.length; g.v = g.cruise; g.mid = _at(g, g.s - 0.5 * float(g.rec.get("long", 5.0)))
+	g.pts.append(g.pts[0]); g.s = start * g.length; g.v = g.cruise; g.mid = _at(g, g.s - 0.5 * float(g.rec.get("long", 5.0)))
 
 func _at(g: Group, s: float) -> Vector3: var u := fposmod(s, g.length) / g.step; var k := mini(int(u), N - 1); return g.pts[k].lerp(g.pts[k + 1], u - k)
 
 ## ---- what they do ----
-func plug_tick(dt: float, services) -> void:
+func plug_tick(dt: float, services) -> void:   # services null: a stage with nobody in it (tools/keyframe_stage.gd), by day
 	if not ON: return
 	if _made < groups.size():                 # one a tick: a few ms each
 		_feel(groups[_made]); _made += 1
 		if _made == groups.size(): _tell()
 		return
-	var a = services.actors.player(); _her = a.pos if a != null else null; _her_v = a.vel if a != null else Vector3.ZERO
-	_lux = float(services.world_root.state.get("total", 1e4))
+	var a = services.actors.player() if services != null else null; _her = a.pos if a != null else null; _her_v = a.vel if a != null else Vector3.ZERO
+	if services != null: _lux = float(services.world_root.state.get("total", 1e4))
 	for g: Group in groups:
 		var half := 0.5 * float(g.rec.get("long", 5.0)); g.mid = _at(g, g.s - half); var want := g.cruise; g.near = 1e6
 		if _her != null: for q in 3: g.near = minf(g.near, (_at(g, g.s - half * q) as Vector3).distance_to(_her))

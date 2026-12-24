@@ -103,8 +103,7 @@ vec3 creature_fill(vec3 wpos, vec3 wnormal) {
 	float z = max(water_y - wpos.y, 0.0);
 	vec3 here = w_fill_here(wpos, normalize(wnormal), z, up);   // the shade of what stands round it (reef light); open water without it
 	if (cl_veil_bounce <= 0.0) return here;
-	vec3 ref = w_fill_ref(up);
-	return max(creature_fill_open(z, up, cl_veil_bounce) / max(ref, vec3(1e-9)) * (here / w_fill_ratio(z, up)), vec3(2e-4));
+	return max(creature_fill_open(z, up, cl_veil_bounce) / max(w_fill_at(z, up), vec3(1e-9)) * here, vec3(2e-4));
 }
 // what a mirror at wpos reflects along r: open water's light there, less in a dark hall
 vec3 creature_water_env_by(vec3 wpos, vec3 r, float env_tir) { return creature_water_env_open(wpos, r, env_tir) * creature_share(normalize(r), max(water_y - wpos.y, 0.0)); }
