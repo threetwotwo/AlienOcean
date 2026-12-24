@@ -20,6 +20,7 @@ var pools := []                    # the sun's pools on the floor light the room
 var shafts: OpeningShafts = null    # the sun through the openings, seen as beams from the dark: "shafts" in the record (opening_shafts.gd setup_holes)
 var seen := 1.0                    # the share of the sky over what she looks at. (Measured at the eye alone until 23 Dec: from right under the hole every
                                    # far wall was lit as in the open, one flat blue)
+var deep := 0.0                    # a place with its own light grid: how far the eye opens in its dark (adapters/godot/place_light.gd)
 var _far := 0.0
 var _left := -1.0
 var _eye := Vector3.INF
@@ -34,7 +35,7 @@ func _init() -> void:
 
 ## from the level's record: "cave": {"dark", "clear", "pool" or "pools"}
 func set_look(d: Dictionary) -> void:
-	dark = d.get("dark", dark); clear = d.get("clear", clear); pools = d.get("pools", [d.pool] if d.has("pool") else pools)
+	deep = d.get("deep", deep); dark = d.get("dark", dark); clear = d.get("clear", clear); pools = d.get("pools", [d.pool] if d.has("pool") else pools)
 	if d.has("shafts"):
 		if shafts == null: shafts = OpeningShafts.new(); shafts.name = "RoofShafts"; shafts.water_y = LagoonWaterField.SURFACE_Y; add_child(shafts)
 		shafts.setup_holes(d.shafts); shafts._sun = Vector3.ZERO
@@ -70,14 +71,15 @@ func plug_tick(dt: float, services) -> void:
 	# as an eye does: at most twice or half as bright in ADAPT_S. A jump of the camera (a cut, a new place) starts afresh.
 	left = clampf(left, 0.02, 1.0); var step := pow(2.0, dt / ADAPT_S)
 	_left = left if _left < 0.0 or eye.distance_to(_eye) > 3.0 else clampf(left, _left / step, _left * step); _eye = eye
-	wr.roof_light = lerpf(_left, 1.0, smoothstep(NONE, FULL, seen))
+	if wr.place_light != null: wr.place_light.deep = deep
+	wr.roof_light = lerpf(_left, 1.0, smoothstep(NONE, FULL, seen)) if wr.place_light == null else 1.0      # (a place with its own light grid knows how dark each spot is)
 	# Under a roof the shadow's camera backs off as far as the roof can be. At the open reef's 1 m (WorldRoot, 22 Dec: dots under thin corals) the sun
 	# came through 20 m of rock as bright bands on the walls next to her. No thin corals grow in the dark, so nothing is lost here.
 	wr.light.directional_shadow_pancake_size = lerpf(ROOF_PANCAKE_M, wr.SUN_PANCAKE_M, smoothstep(NONE, FULL, seen))
 	if shafts != null: shafts.aim(WaterOptics.refract_sun(wr.light.global_basis.z))
 	if _open_scat < 0.0: _open_scat = wr.scat_k
 	wr.scat_k = lerpf(clear, _open_scat, smoothstep(0.55, FULL, seen))      # the lagoon's silt stays outside the mouth: clear as soon as part of the sky is roof
-	for k in pools.size():
+	for k in pools.size() if wr.place_light == null else 0:
 		var q: Dictionary = pools[k]
 		if k >= _lamps.size():
 			var o := OmniLight3D.new(); o.name = "PoolBounce%d" % k; o.shadow_enabled = false; o.light_specular = 0.0; g.add_child(o); _lamps.append(o)
