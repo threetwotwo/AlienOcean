@@ -4,6 +4,15 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Close fish: shine, lids and belly mended (24 Dec, fish shape thread)
+- What you see: the wet shine on a close fish's back fades out before the tail (it ended there in an upright line), its lower belly takes a little more of the water's blue, and a sergeant major closes its eye fully.
+- The shine: `cl_sheen` lies on the body and not on the fins, and the body's skin ends on the tail fin's foot. It now runs out over the tail's stem (`cl_sheen_end`, read off the near body by `fish/creature_school_mesh.gd`). 16 more instructions of 10,430 on the near body, none on the fins. Test S46.
+- The lids: they took the eye's aim for the way out of its rim's plane. On a head that swells fast behind the eye the rim stands 5 % of the eye's radius off that plane, and the eye came through the shut lid. They now lie on the rim as built and rest on its highest point (`_across`). `tools/fish_lids.gd`: 0 of the shut eye shows on all four near fish (0.068 before on the sergeant major).
+- The belly: of the light from below 36 % stays and the level water's blue fills in at 0.64 (60 % and 0.4), from the key frame lead's trial in the garden, seen in the lagoon too. An orange pigment keeps its share.
+- Species tracer (`species_tracer/living.py` 0.3.0): a mouth moved to where living fish have it carries its lips and jaws along at the specimen's own distance. Moving them by share of the head's height made waves on a flatter living snout (lumpy lips). `species_tracer/coats.py`: a layer can run on under another, and a photo can bring its own frame.
+- Fish maker: `record.style.cream`, how much of the warm white a species' pale skin takes (default 1). A silver-white species keeps its cool white.
+- Tool `tools/fish_close.gd`: view `all`, the whole fish with the tips of its tail.
+
 ## Settings that stand still are numbers in the programs (24 Dec, 60 fps thread)
 - What you see: nothing new, the pictures are the same dot for dot. The haze's program is 29 % lighter, that of the water overhead 54 %, the sea from above 50 %, rock 9 %, corals 6 % (`tools/m1_weight`). These fill most of the picture under water; on the Mac we expect 2 to 3 ms of the key view's 37, still to be timed.
 - Cause: 38 settings of the look that are set once, at the start or by a level (the style, the depth of the lagoon, how soft the ripples are, whether the wind breaks waves), were read as uniforms by every program. The graphics chip's compiler could not know that a setting is off, so all that it switches off was in the program too.
