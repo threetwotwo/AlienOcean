@@ -9,6 +9,7 @@
 ##                    no_light_fn      Godot's own light instead of ours        no_paint   one grey, Godot's light       flat   one grey, no light at all: corners and pixels alone
 ##   one material:    flat:<shader>    that one flat: what its pixels cost in all
 ##   then parts of the frame switched off (test level's switches), the mirror at a smaller size, and the picture at a quarter of its pixels
+##   several at once, only when named in BENCH: "flat+mirror+grass" = everything flat and the mirror and the grass off: what is left of the frame, step by step; "quarter" in it = a quarter of the pixels
 extends "res://tools/perf_runner/perf_runner.gd"
 
 const ALL := ["as_until_23dec", "sway_sum", "sun_own", "fixed_values", "no_light_fn", "no_paint", "flat"]
@@ -27,8 +28,14 @@ func _part_times(st: Dictionary) -> void:
 		if t in lvl.toggle_names(): tests.append([t + " off", func(): lvl.set_toggle(t, false), func(): lvl.set_toggle(t, true)])
 	for k: float in [0.18, 0.125]: tests.append(["mirror at %.3f" % k, func(): SeaMirror.RES_K = k, func(): SeaMirror.RES_K = 0.25])
 	tests.append(["mirror's sun plain", func(): WorldRoot.MIRROR_SUN = false, func(): WorldRoot.MIRROR_SUN = true])      # without the sun pass: the net read plainly, no movers' shade
+	tests.append(["depth pictures painted", func(): DepthOnlyEffect.ON = false, func(): DepthOnlyEffect.ON = true])      # the movers' shade map painted in full, as until 24 Dec
 	var own: float = root.scaling_3d_scale; tests.append(["a quarter of the pixels", func(): root.scaling_3d_scale = own * 0.5, func(): root.scaling_3d_scale = own])
-	if not only_t.is_empty(): tests = tests.filter(func(t): return t[0] in only_t)
+	var fine: float = root.mesh_lod_threshold; _scale = own
+	for k: float in [2.0, 4.0]: tests.append(["shapes %d times coarser" % k, func(): root.mesh_lod_threshold = fine * k, func(): root.mesh_lod_threshold = fine])      # every mesh's levels of detail (not the corals' and fish's own lists)
+	if not only_t.is_empty():
+		for n in only_t:
+			if "+" in n: tests.append([n, _several.bind(n.split("+"), true), _several.bind(n.split("+"), false)])
+		tests = tests.filter(func(t): return t[0] in only_t)
 	var base := await _time(st, "today"); var since := 0
 	for t in tests:
 		t[1].call(); var ready_ms := await _built(st)
@@ -43,6 +50,14 @@ func _part_times(st: Dictionary) -> void:
 			print("BENCH %-16s %-26s %6.1f -> %6.1f ms (how far today's own reading has moved)" % [st.name, "today again", base.mean_ms, again.mean_ms])
 			results.parts.append({"station": st.name, "part": "today again", "base_ms": base.mean_ms, "ms": again.mean_ms, "slow_fast": [again.slow_ms, again.fast_ms]}); base = again
 	lvl.set_toggle("game_steps", true)
+
+var _scale := 1.0
+func _several(what: PackedStringArray, on: bool) -> void:
+	for w in what:
+		if w in ALL: _write(w if on else "", "")
+		elif w == "quarter": root.scaling_3d_scale = _scale * 0.5 if on else _scale
+		elif w in lvl.toggle_names(): lvl.set_toggle(w, not on)
+		else: push_error("BENCH: nothing is called " + w)
 
 ## Timed again until two readings in a row agree within half a ms (at most five): the last one counts
 func _time(st: Dictionary, _what: String) -> Dictionary:

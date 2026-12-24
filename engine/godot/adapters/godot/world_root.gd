@@ -699,8 +699,7 @@ func _cube_under() -> bool:
 	var u = sky_mat.get_shader_parameter("under_k") if sky_mat else null
 	return u != null and float(u) > 0.5
 var _sun_w := Vector3.UP
-## god rays at half size (adapters/godot/god_rays_effect.gd, perf thread 28 Nov); AO_GOD_HALF=0 = the old per-pixel march (A/B)
-static var god_half := OS.get_environment("AO_GOD_HALF") != "0"
+## god rays at half size (adapters/godot/god_rays_effect.gd); AO_GOD_HALF=0 = summed again for every pixel (checks, adapters/godot/water_checks.gd)
 var god_fx: GodRaysEffect
 ## the light net, the bright places and the movers' shade once a pixel (adapters/godot/sun_screen_effect.gd); lever "sun_once", AO_SUN_ONCE=0
 var sun_fx: SunScreenEffect
@@ -769,7 +768,7 @@ func _process(_dt: float) -> void:
 	if vc: sun_map.step(vc.global_position, water.level, _sun_w, _surface.fft.time_s if is_instance_valid(_surface) and _surface.fft else 0.0)
 	# the half-size god rays: the same eye the underwater view uses for an under-water pixel (over the wave below it, and just
 	# under the surface where the lens dips under while the eye is over the wave)
-	var half_on := god_half and god_rays and under_quad != null and under_quad.visible and vc != null
+	var half_on := god_rays and under_quad != null and under_quad.visible and vc != null
 	god_fx.active = half_on
 	RenderingServer.global_shader_parameter_set(&"god_half", 1.0 if half_on else 0.0)
 	if half_on:
