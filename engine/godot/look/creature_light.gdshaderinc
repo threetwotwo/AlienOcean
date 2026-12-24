@@ -161,7 +161,9 @@ void light() {
 	}
 	if (cl_sheen > 0.0 && LIGHT_IS_DIRECTIONAL) {
 		float sk = length(cl_n); vec3 sn = cl_n / sk; float sh = max(dot(sn, normalize(LIGHT + VIEW)), 0.05), sw = CL_SHEEN_WIDTH * CL_SHEEN_WIDTH;      // (cl_n's length: how much of the shine lies here)
-		SPECULAR_LIGHT += cl_sheen * sk * cl_spec_here * exp((1.0 - 1.0 / (sh * sh)) / sw) * smoothstep(0.0, 0.3, dot(sn, LIGHT)) * li / PI;
+		// (what the film throws back never reaches the skin: the shine takes the coat's light away by its own share, instead of lying on top of it. Added to it, a yellow shoulder in full
+		// sun came to one and a half times white paper: a burnt patch, "glazed plastic", with the fish's stripes gone in it: garden judges, 24 Dec)
+		SPECULAR_LIGHT += cl_sheen * sk * cl_spec_here * exp((1.0 - 1.0 / (sh * sh)) / sw) * smoothstep(0.0, 0.3, dot(sn, LIGHT)) * (1.0 - (cl_own_fill > 0.5 ? cl_dalb : cl_alb) * nd) * li / PI;
 	}
 	if (nl > 0.0 && cl_bands < 0.5) {
 		vec3 h = normalize(LIGHT + VIEW);

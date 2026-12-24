@@ -801,10 +801,10 @@
   },
   {
    "path": "engine/godot/assets/look_refs/school_above_f0060.png",
-   "md5": "43fb896c9581ed626c710ec2813a4920",
-   "bytes": 650060,
-   "store": "project files plans/look_refs/soft_mirror_572/",
-   "built_by": "LC1 render of PR 572 on main 56b11c7b, 24 Dec. The view had drifted on main by itself (4.9 before 572, 5.0 with it; worst 16 px block, limit 3): the fishes' new skin and the sand under them, not to be told apart by eye. Before/after in the store"
+   "md5": "2af60ddd20cf58349f6f4de2b592c711",
+   "bytes": 657228,
+   "store": "project files plans/look_refs/school_above_29346845/",
+   "built_by": "LC1 render of the nightly on main 29346845, 24 Dec (42 of 480 blocks past the limit, worst 7.6): the trevally of PR 611, living shape with the larger, bluer tail Gary said yes to. Now and before, close up, in the store"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_above_0.png",
