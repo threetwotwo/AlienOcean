@@ -570,7 +570,8 @@ func _build_cell(key: String, cols: Array, w: WorldHeight) -> Dictionary:
 				continue
 			# not drowned (v113: a tenth of the colonies stood half to a whole foot radius under the stone, so stems came out of bare rock like pegs): raised along its normal until
 			# the middle of the foot is level with the stone and its flare shows, as far as the foot's lowest side stays in the rock
-			p += ng * maxf(0.0, minf(-_foot_mid, 0.9 * fd - fw))
+			# (an 18th value in the row = stand.py has looked at the real mesh there and says how far to raise it, less than nothing = deeper)
+			p += ng * (float(r[17]) if r.size() > 17 else maxf(0.0, minf(-_foot_mid, 0.9 * fd - fw)))
 			if _bare.any(func(b): return p.distance_to(Vector3(b[0], b[1], b[2])) < 0.002):
 				counts.dropped_bare = int(counts.get("dropped_bare", 0)) + 1
 				if String(args.get("dropped_out", "")) != "": _dropped.append([key, idx])
