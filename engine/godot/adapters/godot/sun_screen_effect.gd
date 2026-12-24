@@ -89,7 +89,7 @@ func _render_callback(_type: int, render_data: RenderData) -> void:
 	if mir and (not mirror_on or not out_rid.is_valid() or sz.x > _size.x or sz.y > _size.y): return      # (its first frame: the texture comes with the eye's own picture)
 	if not mir and (sz != _size or not out_rid.is_valid()):
 		var fmt := RDTextureFormat.new(); fmt.width = sz.x; fmt.height = sz.y; fmt.format = RenderingDevice.DATA_FORMAT_R16G16B16A16_SFLOAT
-		fmt.usage_bits = RenderingDevice.TEXTURE_USAGE_SAMPLING_BIT | RenderingDevice.TEXTURE_USAGE_STORAGE_BIT
+		fmt.usage_bits = RenderingDevice.TEXTURE_USAGE_SAMPLING_BIT | RenderingDevice.TEXTURE_USAGE_STORAGE_BIT | RenderingDevice.TEXTURE_USAGE_CAN_COPY_FROM_BIT      # (LightFreshEffect keeps last frame's)
 		if _retired.is_valid(): rd.free_rid(_retired)      # (the materials have let go of it since the resize before this one)
 		_retired = out_rid; out_rid = rd.texture_create(fmt, RDTextureView.new()); _size = sz
 		_publish.call_deferred(out_rid, sz)
