@@ -72,6 +72,10 @@ def main(src, out):
         for key, m in (("lid", lid), ("breath", br), ("yawn", ya)): S_[key].append((m, normals(m, f) - normals(a, f) + nn))
         V_.append(a); N__.append(nn); K_.append(k); T_.append(f + k0); k0 += len(a)
     cat = np.concatenate; V, N, K, T = cat(V_), cat(N__), cat(K_), cat(T_); K = np.clip((K * .45 + K.mean(1, keepdims=True) * .55) * [.66, .62, .62], 0, 1)
+    # the coat (blind judges, 25 Dec: "one plain peach"): a brown grey back over a pale belly, as every tawny nurse shark, and soft clouds in the brown; no spots, which the grown animal has not
+    x, y, z = V.T; high = ss(.55 * N[:, 2] + .45 * np.clip((z - N_._z(np.clip(x, 0, 1))) / .05, -1.5, 1.5), -.55, .75)
+    wave = lambda f, a, b, c: np.sin(f * x + a + 1.7 * np.sin(f * .6 * y + b)) * np.sin(f * .8 * z + c + 1.3 * np.sin(f * .5 * x + a)); cloud = .5 * wave(21, .3, 1.1, 2.0) + .3 * wave(44, 1.9, .2, .7) + .2 * wave(90, .6, 2.4, 1.2)
+    K = np.clip(K * (1.38 - .78 * high + .26 * cloud * (.35 + .65 * high))[:, None] * (np.array([1.0, 1.02, 1.06]) * (1 - high)[:, None] + np.array([1.0, .97, .93]) * high[:, None]), 0, 1)
     own = cat([np.full(len(q[0]), n in ("eye",)) for q, n in zip(P, names)]); K[own] = cat([q[2] for q in P])[own]; K[:len(inside)] += (np.array([.030, .008, .008]) - K[:len(inside)]) * .94 * np.clip(inside * 1.3, 0, 1)[:, None]      # eyes keep their own colour; the mouth is dark inside
     g = lambda q: np.c_[q[:, 1], q[:, 2], q[:, 0]].astype("<f4"); u = lambda q: q / (np.linalg.norm(q, axis=1, keepdims=True) + 1e-9)      # (a turn, not a mirror: the faces keep their side; Godot's front is clockwise)
     with open(out, "wb") as h:

@@ -26,4 +26,7 @@ Ours: that the sun on its face wakes one, that one left alone misses the others,
 25 Dec, round 1 (`GAME=1 tests/run_cave_noon.sh`): N1 to N10 pass. Nobody there: they rise after 46, 137 and 168 s, in order in 6 of 6; left without touch the curious one waits 115 s instead of 26. She hangs still in six places at six hours: the curious one comes to
 1.8 m or less, nobody flees. She rushes: the bed is empty after 3.4 s, the first asleep again 118 s after. In rock at most 0.2 % of the time.
 Found by the pictures, not by the numbers: stirred sand as white balls; a shark that folded up on the spot (it swims its turns now); one that rose with its head thrown back (its way stood upright, because it had been lifted in its sleep); one that slipped into the rock while it made room for her.
-Open: turning in over its bed one still folds up to 160 degrees. N11: see below.
+Open: turning in over its bed one still folds up to 160 degrees.
+
+25 Dec, round 2, in the cave's new rock and light (PR 665), the sharks now part of the Canyons themselves (`sandboxes/canyons/heap.json`): all pass. The changed floor sent the old one past her at 0.7 m; it now turns round on the side away from her and slips by under her where the
+rock leaves no room: nobody nearer than 1.5 m in six places. In rock at most 0.1 %. N11: 0.81 ms a tick measured alone (1.16 while other programs ran); the Canyons' own visit 0.88 ms.

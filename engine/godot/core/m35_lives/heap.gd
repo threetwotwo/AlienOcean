@@ -169,7 +169,7 @@ func _think(a, dt: float, lux: float) -> void:
 		HOME:
 			if absf(here - along(a.bed)) < 1.6 or a.body.pos.distance_to(a.bed) < 2.5: _settle(a)
 		SETTLE:
-			if a.body.pos.distance_to(_lie(a)) < 0.12 and a.body.speed < 0.12 or a.t > 30.0:
+			if a.body.pos.distance_to(_lie(a)) < 0.12 and a.body.speed < 0.12 or a.t > (30.0 if a.body.pos.distance_to(_lie(a)) < 0.6 else 70.0):
 				_go(a, SLEEP); a.hunger = minf(a.hunger, 0.35); a.glare = 0.0; a.stiff = 0.0; a.alone = 0.0; a.had = false; _laid += 1; a.order = _laid; _nudge(a, 0.7); _say(a, "is asleep again")
 		FLEE:
 			a.fled = 0.0 if her.distance_to(a.body.pos) < 9.0 and her_v > float(p.calm_v) else a.fled + dt
@@ -309,6 +309,11 @@ func _move(a, dt: float) -> void:
 				if Vector2(d.x, d.z).length() < 0.6 or a.t > 14.0: a.leg = 1
 				else: goal = _aside(a, in_, _room(a)); v = 0.6; face = Vector3.ZERO
 	if a.state in [SEARCH, HOME, FLEE]: goal.y = maxf(goal.y, float(floor_y.call(goal.x, goal.z))) + float(p.low)
+	if loop.size() > 2 and (a.state == ROUND or a.state == SETTLE and (a.leg == 0 or a.body.pos.distance_to(goal) > 1.6)):      # and her, felt the same way: where the rock leaves it no room beside her it slips by under her
+		var from_her: Vector3 = a.body.pos - her; var d := from_her.length(); var room := _room(a) * 1.15
+		var g: Vector3 = goal - a.body.pos; var f_: Vector3 = a.body.fwd(); var r_ := Vector3(-f_.z, 0, f_.x); var beside := signf(r_.dot(from_her))
+		if d < room + a.length * 0.32 and f_.dot(from_her) < 0.3 * d and g.dot(f_) < 0.2 * g.length() and signf(r_.dot(g)) != beside: goal = a.body.pos + (f_ * 0.3 + r_ * beside) * 2.0      # it turns round on the side away from her: its turn is as wide as she is near
+		if d < room: goal = a.body.pos + (goal - a.body.pos).limit_length(2.0) + ((from_her * Vector3(1, 0, 1)).normalized() * 1.5 + Vector3.DOWN * 1.8) * (room - d) / room * 4.0
 	if a.body.bend > 0.0 and feel.is_valid():      # the rock beside its nose, felt through the water it pushes ahead: it leans away from it
 		var nose: Vector3 = a.body.fwd(); nose.y = 0.0; nose = nose.normalized(); var side := Vector3(-nose.z, 0, nose.x)
 		for k in [-1.0, 1.0]:
