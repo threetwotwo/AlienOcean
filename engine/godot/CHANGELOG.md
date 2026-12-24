@@ -4,6 +4,15 @@
 - sandboxes/coral_trees: 160 snappers behind the gate of the Sisters, seen from where she comes in, and 44 trevallies along the Long Wall (written by tools/blockout/coral_trees_level.py). The hole of light with the stump and the glide out stay empty, for rest.
 - world_dress/calm_garden_far_life.json: three groups for the calm garden, drawn by tools/keyframe_stage.gd with FAR_LIFE=file (CAMS=...+nofar = without them). The key picture stays as it was.
 - adapters/godot/far_life.gd 0.3.0: a round can be written by hand ("way"), for a place where the ground is not a height map. tests/test_far_place.gd: clear of rock and trees, out of the waters left empty, seen from her way.
+## 0.6.0-dev (24 Dec 2026, water and light thread): a place with real rock has its own light, first the First Cave
+- Seen in the Canyons' cave: walls flat grey, black holes in the rock, corals and fish that shone in the dark, water between the walls as bright as the open sea. Root: the only light grid was the lagoon's, which
+  knows columns of reef, not roofs and halls, so everything in a cave took the open water's light.
+- tools/blockout/place_light.py (+ .cpp, _in.gd, _out.gd): the light of a place worked out once with rays through its own rock and ground: sun through the holes in its roof, sky, the water's glow, light thrown
+  from wall to wall. About four minutes in all; run it again when the rock changes. A level names the result as "light_grid"; adapters/godot/place_light.gd puts it where the live grid stands. AO_PLACE_LIGHT=0 = off.
+- look/place_glow.gdshaderinc: the water, the far haze and the drifting specks glow as much as the light at that spot; pigments that give light back (corals), rims, fish flanks and eyes take the spot's light too.
+- cave "deep" (0 to 1): how far the eye opens in the dark. It lifts a spot by its mean light, so the lit side stays lit and the dark side dark. The First Cave: 0.5. Its beams through the roof, still laid by hand, are a third as bright: in the darker cave they stood there like spotlights. A stand-in until the god ray thread's real ones.
+- look/plain_body_light.gdshaderinc: the stand-in fish and animals are lit by the water like everything else, in every level (they carried a light of their own).
+- tests/test_place_light.gd (nightly suite place_light): board, coral, fish, animal and water in a lit and a dark half; faults "pigment" and "glow".
 
 ## 0.6.0-dev (24 Dec 2026, water and light thread): the water overhead stays crisp when the picture is drawn small and enlarged
 - Seen from below at the Mac's setting (drawn at 0.42 of the screen, FSR 1 + TAA) the surface was pale, grainy and melted. Three roots:
