@@ -159,7 +159,8 @@ def test_bake_keeps_interior_and_linings_off_the_skin_maps(tmp_path):
     # form again it carries the outer lip's lean (the lighter upper lip band, export PR #277), and P6_roll sees the map tilt there
     bake(); r_good = rim_z(); assert r_good['P6_roll_pass'] and r_good['P6_roll_texels'] > 0, r_good
     bake(dict(CREATURE_PLANT_BAKE_FAULT='lip_roll_baked')); r_roll = rim_z()
-    assert r_roll['P6_roll_z_p10'] < r_good['P6_roll_z_p10'] - 0.005, (r_good, r_roll)
+    # (lips that are the cage's own rows lie nearer the form, so there is less of its lean to carry: read as so many times the clean map's tilt)
+    assert 1 - r_roll['P6_roll_z_p10'] > 2 * max(1 - r_good['P6_roll_z_p10'], 0.0015), (r_good, r_roll)
     bad = bake(dict(CREATURE_PLANT_BAKE_FAULT='interior_on_skin'))
     assert not bad['P6_pass'] and bad['P6_backward_texels'] > 20 * max(good['P6_backward_texels'], 1), bad
     # skin turns in round a rim: the lining at the lips and gill slits carries the skin's colour (EX9), and with the lining
@@ -1521,6 +1522,14 @@ def _plain(tmp_path):
     return _PLAIN['c']
 
 
+def _thin_lipped(tmp_path):
+    """the proof record with lips too low for rows of their own (under mouth.LIP_ROW_MIN), built once: a mouth of plain loops. (The proof record's
+    own lips lay no rows until 25 Dec 2026 for want of room at the corner, LIP_SPACE; spaced evenly round it they do.)"""
+    if 'thin' not in _PLAIN:
+        raw = json.load(open(REC)); raw['record']['lips'] = dict(thick=dict(up=[0.3, 0.2], lo=[0.3, 0.2])); _PLAIN['thin'] = _cage(raw, tmp_path, 'thin_lipped')
+    return _PLAIN['thin']
+
+
 def test_plate_margins_lie_on_rows_of_the_cage(tmp_path, monkeypatch):
     """bone plates are geometry (PL1): the gill cover's free margin has a bevel row beside it on the plate's step (a lens that
     leaves the margin and comes back to it), on both sides, shaded smooth (one skin: GC1). What stands round the eye is no
@@ -1531,14 +1540,14 @@ def test_plate_margins_lie_on_rows_of_the_cage(tmp_path, monkeypatch):
     from creature_maker.cage import plates
     C, V, rec, form, B = _plain(tmp_path); R = plate_rows_check(C, V, form)
     assert R['PL1_pass'] and R['PL1_bevel_share_min'] >= 0.7, R
-    assert sorted((p['name'], p['side']) for p in C['plate_rows']) == [('gill cover', -1), ('gill cover', 1)]
-    sharp = set(frozenset(e) for e in C['sharp'])
-    for p in C['plate_rows']:
+    assert sorted((p['name'], p['side']) for p in C['plate_rows']) == [('gill cover', -1), ('gill cover', 1), ('maxilla', -1), ('maxilla', 1)]      # (the maxilla's edge over the lip, which has rows)
+    sharp = set(frozenset(e) for e in C['sharp']); covers = [p for p in C['plate_rows'] if p['name'] == 'gill cover']      # (the maxilla's margin is the lip's own fold: test_lips_are_a_fold_on_the_mouth_loops)
+    for p in covers:
         b, m = p['bevel'], p['margin']; assert b[0] == m[0] and b[-1] == m[-1] and len(b) == len(m) and not set(b[1:-1]) & set(m)
         # over its slit the cover's edge is a round of its own skin (plates.round_edge, critic loop round 1): no sharp row on it
         assert len(p['crest']) == len(m) and not any(frozenset(e) in sharp for r in (b, p['crest'], m) for e in zip(r[:-1], r[1:]))
     from creature_maker.checks import head_join_check
-    allrows = [[int(a), int(c)] for p in C['plate_rows'] for r in (p['bevel'], p['margin']) for a, c in zip(r[:-1], r[1:])]
+    allrows = [[int(a), int(c)] for p in covers for r in (p['bevel'], p['margin']) for a, c in zip(r[:-1], r[1:])]
     assert head_join_check(C, V, form, rec)['GJ1_faults'] == [] and head_join_check(dict(C, sharp=C['sharp'] + allrows), V, form, rec)['GJ1_faults']
     assert not plate_rows_check(dict(C, plate_rows=[p for p in C['plate_rows'] if p['name'] != 'gill cover']), V, form)['PL1_pass']
     monkeypatch.setattr(plates, 'BEVEL_REACH', 0.05)
@@ -1744,10 +1753,9 @@ def test_lips_are_a_fold_on_the_mouth_loops(tmp_path):
     assert form.lips(V[skin]).max() <= 1e-9                                               # flush: nothing added outside the outline
     assert 'maxilla' in plate_rows_check(C, V, form)['PL1_rows']
     V2 = V.copy(); V2[MR[2]] = 0.5 * (V[MR[1]] + V[MR[3]]); assert not lip_rows_check(C, V2, form)['LP1_pass']
-    C0, V0, rec0, form0, B0 = _plain(tmp_path); L0 = lip_rows_check(C0, V0, form0)
-    # (the plain record's lip loop now runs the mouth line in each lip's own columns: it sags 0.27 lip heights, no longer over LIP_SAG
-    # as the lower lip's long chords did, and it lays plain loops because its rows have no room, LIP_SPACE)
-    assert not B0.mouth.lip_rows and (B0.mouth.lip_sag > LIP_SAG or B0.mouth.lip_space < LIP_SPACE) and L0['LP1_pass'] and L0['LP1_lip_rows'] is False
+    assert _plain(tmp_path)[4].mouth.lip_rows                                              # the proof record's lips too, as they are traced
+    C0, V0, rec0, form0, B0 = _thin_lipped(tmp_path); L0 = lip_rows_check(C0, V0, form0)
+    assert not B0.mouth.lip_rows and L0['LP1_pass'] and L0['LP1_lip_rows'] is False
 
 
 def test_snout_chart_turns_a_hooked_mouth_line(tmp_path):
@@ -1953,7 +1961,7 @@ def test_the_lips_end_on_a_rictal_fold_and_close_as_near_as_they_can(tmp_path, m
     assert all(B.sink[r[1]] <= mouth.RICTAL_WALL * mouth.TLIP + 1e-12 for r in B.mouth.rictal)
     V2 = V.copy(); V2[MR[1][jr]] = 0.5 * (V[MR[0][jr]] + V[MR[2][jr]]); assert not lip_rows_check(C, V2, form)['LP1_pass']
     assert B.lip_gap == mouth.GAP_THIN and cage.mouth_crossings(B) == 0 and L['LP1_lip_gap_pctSL'] == 0.1
-    C0, V0, rec0, form0, B0 = _plain(tmp_path); assert not B0.mouth.lip_rows and B0.lip_gap == mouth.GAP                 # plain loops keep the wide gap
+    C0, V0, rec0, form0, B0 = _thin_lipped(tmp_path); assert not B0.mouth.lip_rows and B0.lip_gap == mouth.GAP                 # plain loops keep the wide gap
     monkeypatch.setattr(cage, 'mouth_crossings', lambda b: 1 if b.lip_gap < mouth.GAP else 0)       # planted: the thin gap crosses
     assert cage.build_cage(form, Chart(form), rec).lip_gap == mouth.GAP
     F = lip_face(form); assert F['LP2_pass'] and F['LP2_points'] > 100, F
