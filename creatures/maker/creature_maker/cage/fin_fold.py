@@ -30,7 +30,7 @@ def _turned(P, at, a):
 
 def _median(f, form):
     """a back or belly fin. The room of each ray is measured: it is laid down (tip toward the tail) until its outer half comes CLEAR of the outline."""
-    G, _, T = _grid(f); R, M = T.shape; nr = max(int(f['rays']), 2); sp = int(f['median'].get('spines', 0)); b = fin_foot.stand(G, T, nr, sp, form)
+    G, _, T = _grid(f); R, M = T.shape; nr = max(int(f['rays']), 2); sp = int(f['median'].get('spines', 0)); b = fin_foot.stand(G, T, nr, sp, form, f['median'].get('foot'))
     if b is None: return None
     at = np.stack([b['x'], b['y']], -1) - b['up'][:, :2] * (DEEP * b['H'])[:, None]; line = fin_foot.line(form, b['top']); sg = b['sg']; q = max((M - 1) / (nr - 1), 1.0); room = np.zeros(M)
     for c in range(M):

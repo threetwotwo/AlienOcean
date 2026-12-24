@@ -297,7 +297,14 @@ SKIN_OUT_PAIR = (1.6, 2.2)      # DEFAULT: ... x these on a side fin or pelvic, 
 SKIN_OUT_MAX = 0.018     # DEFAULT (SL): the skin's colour runs out on to a fin no further than this
 SKIN_CLIMB = (0.8, 1.5)  # DEFAULT, ESTIMATE from photos (living bluefin trevally, side fin's root): ... x these midway between two rays and on a ray's back. The skin over the
                      # ray bases climbs them in streaks and the fin's pigment comes down the web between; turned at one height all along, a yellow fin began in one drawn arc
+PALE_SKIN = (15.0, 20.0)  # DEFAULT: skin counts as pale beside a fin whose colour is this much stronger (Lab chroma), and wholly so this much on; only where it is lighter too
+PALE_CLIMB = 0.22    # ESTIMATE from photos: ... and climbs a fin this share of the way other skin does
 JOIN_MIN = 0.010     # DEFAULT, ESTIMATE (SL): and a back or belly fin's along its base; no fin's join is shorter (a small pelvic fin's was three texels, a line again)
+
+
+def pale_beside(skin, fin):
+    """how much a skin colour is bare pale skin beside a fin's pigment (Lab rows), 0 .. 1 (PALE_SKIN)."""
+    C = lambda q: np.hypot(q[:, 1], q[:, 2]); return np.clip((C(fin) - C(skin) - PALE_SKIN[0]) / PALE_SKIN[1], 0, 1) * np.clip((skin[:, 0] - fin[:, 0]) / 12, 0, 1)
 
 
 def skin_climb(ph):
@@ -387,6 +394,10 @@ def join_coat(col, metal, rough, P, fins, out, form, fin_rough, marks=None, grou
             _, ks = skin_at.query(Q, k=12); cs = np.stack([np.interp(cc, c, gaussian_filter1d((col if pair_ else gr)[ks].mean(1)[:, m_], max(0.03 * len(c), 1.0), mode='nearest')) for m_ in range(3)], -1)
             # (a share of the rays, but no wider than SKIN_OUT_MAX: on a sickle fin a quarter of the body long the share alone was a pale stump, trevally 22 Dec)
             F_ = np.asarray(fins[nm]['V'], float); o_ = np.argsort(uv[:, 1]); m_ = max(3, len(o_) // 20); ray = float(np.linalg.norm(F_[o_[-m_:]][:, None] - F_[o_[:m_]][None], axis=-1).min(1).max()); so = min(skin_out * (SKIN_OUT_PAIR[0] if pair_ else 1.0), SKIN_OUT_MAX * (SKIN_OUT_PAIR[1] if pair_ else 1.0) / max(ray, 1e-6))
+            # pale skin has no pigment to climb with: under a strongly coloured fin it stops at the root and the fin's own pigment comes down to it (living bluestripe snapper, clownfish: yellow and
+            # orange to the root. With the belly's white over a quarter of its height the snapper's belly fin burnt out white there in the garden's sun, 24 Dec). A pad of the record's own keeps its place too
+            fl_ = lab_rows(np.stack([np.interp(cc, c, gaussian_filter1d(median_filter(lin[r, c], (max(3, int(0.35 * len(c))) | 1, 1), mode='nearest'), 0.08 * len(c), axis=0, mode='nearest')[:, m_]) for m_ in range(3)], -1)); sl_ = lab_rows(cs)
+            pale = pale_beside(sl_, fl_); so = so * (1 - (1 - PALE_CLIMB) * np.maximum(pale, 1.0 if fins[nm].get('root') else 0.0))[None]
             so = so * skin_climb(((cc + 0.5) / FR - u0) / (u1 - u0) * max(int(fins[nm]['rays']) - 1, 1))[None]
             q = 1 - np.clip((((rr + 0.5) / FR - v0)[:, None] / (v1 - v0) - np.interp(cc, c, t)[None]) / so, 0, 1); q = (q * q * (3 - 2 * q))[..., None]
             # ... and its silver and gloss: matte paint of the flank's own colour beside a mirror of blue water was a white block (trevally, 22 Dec)
@@ -471,7 +482,8 @@ def bake_body(B, uvr, res, out, fins=None):
         # what the style leaves off the school's fish because it is under a pixel there, the near level draws (cage/near.py, blender/export_glb.py):
         # the scales' own relief, the pigment in their pockets, a little of its own tone to every scale, the lateral line
         nk = LK['near_skin']; NS = np.zeros((res, res, 2)); r_ = np.mod(np.sin(SID * 61.7 + 11.3) * 9731.17, 1.0) - 0.5
-        relief, tone = h0 * amp0 * 0.55 + ll * 0.5, (nk['pocket'] * (h0 - HBAR) + nk['tone'] * 2 * r_) * amp0
+        ll_ = ll * np.clip(rk, 0.2, 1)      # (a skin whose scales do not show has no furrow down its side either)
+        relief, tone = h0 * amp0 * 0.55 + ll_ * 0.5, (nk['pocket'] * (h0 - HBAR) + nk['tone'] * 2 * r_) * amp0
         if nk.get('cheek') and SC['lateral_line'] > 0:
             # the cheek, the cover and the nape are scaled too, with smaller scales that end round the eye and on the bare snout (a bare head on a
             # scaled body read as a rubber mask, 23 Dec)
@@ -483,7 +495,7 @@ def bake_body(B, uvr, res, out, fins=None):
             wc = wc * skin.smooth(1.3, 1.9, de_) * skin.smooth(E_['x'] - 0.2 * E_['d'], E_['x'] + 0.9 * E_['d'], x)
             wc = wc * skin.bare_rim(P, form.PLATES, (E_['x'], E_['y']))
             relief = relief + k_ * hc * wc * 0.55; tone = tone + (nk['pocket'] * (hc - HBAR) + nk['tone'] * 2 * rc) * wc
-        NS[M] = np.stack([nk['relief'] * relief, tone - nk['line'] * ll], -1); np.save(os.path.join(out, 'near_skin.npy'), NS.astype(np.float32))
+        NS[M] = np.stack([nk['relief'] * relief, tone - nk['line'] * ll_], -1); np.save(os.path.join(out, 'near_skin.npy'), NS.astype(np.float32))
     if LK: ll = ll * LK['relief']
     PA = rec['paint']; c_, a_, _ = form.sec(np.clip(x, 0, XEND)); hs = np.clip((P[:, 1] - c_) / a_, -1, 1)   # section height: -1 belly .. 1 back
     # countershade line (record paint.ground.line, soft; Paint's rule: back weight = smoothstep over line -+ soft / 2 in section height)

@@ -257,6 +257,7 @@ def bounce(a, rho):
     return np.maximum(a, ((a * (2.0404 * rho - 0.3324) + (0.6417 - 4.7951 * rho)) * a + (2.7552 * rho + 0.6903)) * a)
 
 NEAR_PX_M = 4000.0     # DEFAULT: the near level's maps, texels a metre of fish: one a pixel at 0.3 m (1080 lines, 50 deg)
+NEAR_PX_LEAST = 1024   # DEFAULT: and never less than this: a small fish is looked at from closer. A 9 cm clownfish got 336 px for its six fins, 100 a fin: no ray, no feathered edge could be drawn (24 Dec)
 BODY_FILES = ('body_base.png', 'body_normal.png', 'body_orm.png')
 if LK:   # H1: the body maps at the style's texel density (box/Lanczos down from the bake: a prefilter, so no detail finer than a texel)
     _bs = ao_style.size_for(RES, ao_style.body_px_per_m(OUT, S, RES), LK['px_per_m'], lo=128)      # (a small fish is looked at from closer: a 9 cm clownfish got 48 px)
@@ -675,7 +676,7 @@ if _nsk is not None:
     if _nsk.shape[0] != RES: _nsk = np.stack([np.asarray(_I.fromarray(_nsk[..., c_]).resize((RES, RES), _I.BILINEAR)) for c_ in (0, 1)], -1)
     _Nn = np.stack([-np.gradient(_nsk[..., 0], axis=1) * k_H, -np.gradient(_nsk[..., 0], axis=0) * k_H, np.ones(_nsk.shape[:2])], -1); _Nn /= np.linalg.norm(_Nn, axis=-1, keepdims=True)
 _I.fromarray(((_Nn[::-1] * 0.5 + 0.5) * 255 + 0.5).clip(0, 255).astype(np.uint8)).save(os.path.join(OUT, NEAR_FILES[1]))
-_ns = ao_style.size_for(RES, ao_style.body_px_per_m(OUT, S, RES), NEAR_PX_M, mult=32, lo=640)
+_ns = ao_style.size_for(RES, ao_style.body_px_per_m(OUT, S, RES), NEAR_PX_M, mult=32, lo=NEAR_PX_LEAST)
 # (its own coat: no tail's colour run forward into the stalk, the tail stands in the stalk's skin here)
 from creature_maker.maps import OWN_COAT as _OWN
 _na = ['body_base.png', NEAR_FILES[1], 'body_orm.png']
@@ -733,7 +734,7 @@ NEAR_OBS = [near_ob, rig] + _nfo + (dome_obs or eye_obs) + organ_obs + _teeth; _
 # ... its fins read the same atlas at the close level's own density (the school's copy is 200-400 px for all the fins together: at half a metre every ray was a smear, 23 Dec)
 _swap = []
 if LK:
-    _fn = ao_style.fin_size(C, _FRn, dict(LK, fin_px_per_m=NEAR_PX_M))
+    _fn = ao_style.fin_size(C, _FRn, dict(LK, fin_px_per_m=NEAR_PX_M)); _fn = max(_fn, min(NEAR_PX_LEAST, _FRn))
     for _f, _g in zip(FIN_FILES, ('fin_near_base.png', 'fin_near_normal.png', 'fin_near_orm.png')):
         ao_style.resample(os.path.join(OUT, _f.replace('_ao', '')), (_fn, _fn), _fv, os.path.join(OUT, _g))
     # ... and the skin's own scales, marks and relief run out onto the roots of the side fins and the tail (both sides of a pair read one map)

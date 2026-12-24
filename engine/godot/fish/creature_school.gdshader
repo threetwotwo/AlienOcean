@@ -14,7 +14,7 @@ render_mode cull_disabled, depth_draw_opaque;
 //! fit: silver fin_flesh fin_see px_aa mirror_aa px_small belly_lift belly_fin cs_back_dark far_only cs_flash mir_spread flank_mint glint_cap
 //! fit: tone_spread fin_flank fin_over mirror_neutral mirror_lobe mir_spread_open mirror_lobe_small env_n head_on eye_gaze eye_dome organ_glow
 //! fit: lid_eye cheek_swell hy_share fan_on fold_on who_on who_coat who_laid who_half who_blush relief_fill mucus skin_deep under_shade enclosed cl_backlight cl_bands cl_flat cl_rim cl_sheen
-//! fit: fin_shows under_seen cl_debug cl_veil_bounce cl_own_fill cl_env_tir
+//! fit: fin_clear fin_shows under_seen cl_debug cl_veil_bounce cl_own_fill cl_env_tir
 uniform vec4 albedo : source_color = vec4(1.0);
 // (never repeated: a fin's foot lies at the lower edge of its map, and seen at a slant its pixels took in the map's other edge, the coloured tips of other fins: two blue slivers along the
 // foot of a moon wrasse's green back fin, 24 Dec)
@@ -256,6 +256,10 @@ uniform float mirror_lobe_small = 0.0;
 // fin_shows (24 Dec, garden judges three rounds running: the snapper's side fin "a pale, opaque card"): the web of a side fin is a clear skin, and what shows through it is the
 // flank it lies over, stripes and all. The body's coat lies in its map as seen from the side (creature_school_mesh.gd flank_uniforms measures how), so the eye's line through the
 // fin is carried on to the flank and the coat is read there. Where the line misses the fish (a fin spread out, a fish from ahead) the web shows water, as before.
+// fin_clear (24 Dec): a part of a fin that its map calls clear (alpha under 0.62 down to 0.3: the comb of ray tips outside a clownfish's black rims, the web of a snapper's side fin) is as good as
+// not there: nine tenths of what lies behind it shows. Read as a film like the rest of the fin (fin_see) those rims were a solid white ribbon round every fin. Near level only: there the map has
+// the texels to tell a clear web from the fin's own mipped edge.
+uniform float fin_clear = 0.0;
 uniform float fin_shows = 0.0;           // x the web's thinness (1 - its alpha): how much of the flank shows
 uniform sampler2D under_tex : source_color, filter_linear_mipmap, repeat_disable;
 uniform vec4 under_map = vec4(0.0);      // map u = x * X + y, v = z * Y + w on the side at z < 0, half a map further on the other
@@ -801,15 +805,16 @@ void fragment() {
 		}
 		EMISSION = sv * f * env;
 	}
+	float clear = fin_clear > 0.0 ? fin_clear * 0.9 * smoothstep(0.62, 0.3, col.a) : 0.0;
 	if (fin_shows > 0.0) {
 		// (through the web's own hue twice: mixed with its pale tone alone a snapper's blue stripe came out grey. The root is flesh and clears on the way out: clear from the skin on, the fin read as a
 		// decal, garden judges round 22. up: 0 at a fin's foot, 1 at its tip; the fins stand in two rows on their map, feet down, maker fins.py)
 		vec3 own_hue = ALBEDO / max(max(ALBEDO.r, max(ALBEDO.g, ALBEDO.b)), 1e-3); float up = 1.0 - fract(UV.y * 2.0);
-		ALBEDO = mix(ALBEDO, texture(under_tex, cl_under).rgb * own_hue * UNDER_SHADE, clamp(fin_shows * web * (1.0 - max(col.a, fin_see_alpha_min)), 0.0, 0.9) * smoothstep(0.3, 0.6, up) * cl_over * (1.0 - cl_small) * step(0.0, cl_under.x));
+		ALBEDO = mix(ALBEDO, texture(under_tex, cl_under).rgb * own_hue * UNDER_SHADE, clamp(max(fin_shows * (1.0 - max(col.a, fin_see_alpha_min)), clear) * web, 0.0, 0.9) * smoothstep(0.3, 0.6, up) * cl_over * (1.0 - cl_small) * step(0.0, cl_under.x));
 	}
 	if (fin_see > 0.0) {
 		// px_small_see: a small fish's membrane shows more of the water behind (a thin film under a pixel is mostly what is behind it)
-		float see = clamp(fin_see * (1.0 + px_small_see * cl_small) * (1.0 - max(col.a, fin_see_alpha_min)), 0.0, 0.9) * (1.0 - fin_over * cl_over * (1.0 - cl_small));
+		float see = clamp(max(fin_see * (1.0 + px_small_see * cl_small) * (1.0 - max(col.a, fin_see_alpha_min)), clear), 0.0, 0.9) * (1.0 - fin_over * cl_over * (1.0 - cl_small));
 		ALBEDO *= 1.0 - see;
 		EMISSION += see * mix(vec3(1.0), sqrt(col.rgb / max(max(col.r, max(col.g, col.b)), 1e-3)), fin_hue) * creature_water_env(cl_wpos, -normalize((INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz));
 	}

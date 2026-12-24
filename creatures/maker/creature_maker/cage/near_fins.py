@@ -12,12 +12,14 @@ from .. import fins as FINS
 from . import fin_foot
 
 GAP_COLS = 4         # DEFAULT: columns from a ray to the next (a slack web needs its middle and its quarters)
+COLS_MIN = 48        # DEFAULT: and a fin of few rays (a belly fin's six) takes more: its rounded edge stood in straight pieces
 COLS_MAX = 220       # DEFAULT: a fin of very many rays takes fewer
 ROWS = 13            # DEFAULT: rows from root to margin
-SAG = 0.11           # ESTIMATE from photos of spread fins: the web hangs this share of the gap between two rays out of their plane
-EASE = 0.012         # ESTIMATE: a relaxed soft fin's margin lies this share of the fin's height to and fro, about a wave and a half along the fin
-SCALLOP = 0.05       # ESTIMATE: between two soft rays the margin draws in by this share of the gap
-RAY_WIDE, RAY_HIGH = 1.3, 0.85      # NUM: a ray is a ridge in the fin's skin on each face of the web (fins.tube_mesh skin): its foot is this much wider than the far fish's rod and its crest lower
+SAG = 0.045          # ESTIMATE from photos of spread fins: the web hangs this share of the gap between two rays out of their plane (0.11 until 24 Dec: every gap a pillow, a quilt beside a living fin's
+                     # near-flat skin with fine lines in it)
+EASE = 0.026         # ESTIMATE: a relaxed soft fin's margin lies this share of the fin's height to and fro, about a wave and a half along the fin
+SCALLOP = 0.03       # ESTIMATE: between two soft rays the margin draws in by this share of the gap
+RAY_WIDE, RAY_HIGH = 0.95, 0.6      # NUM: a ray is a ridge in the fin's skin on each face of the web (fins.tube_mesh skin): its foot is this much wider than the far fish's rod and its crest lower
 LEAVE_MAX = 0.5      # NUM: the furthest out a side fin's card is looked for inside the body
 
 
@@ -55,7 +57,7 @@ def leave(g, t, body, q=4):
 def refine(f, name, flat=False, body=None, form=None):
     """one fin. body: the skin it stands on (points, normals), for where a side fin or the tail comes out of it. form: with it a back or belly fin stands in a foot of
     flesh (fin_foot.py) and its web hangs from the flesh's edge. flat: the planted fault, no slack in the web."""
-    G, UV, T = _grid(f); R, M = G.shape[:2]; nr = max(int(f['rays']), 2); sp = int((f.get('median') or {}).get('spines', 0)); q = int(np.clip((COLS_MAX - 1) // (nr - 1), 2, GAP_COLS)); nc = (nr - 1) * q + 1
+    G, UV, T = _grid(f); R, M = G.shape[:2]; nr = max(int(f['rays']), 2); sp = int((f.get('median') or {}).get('spines', 0)); q = int(np.clip((COLS_MAX - 1) // (nr - 1), 2, max(GAP_COLS, 2 * int(np.ceil(COLS_MIN / (nr - 1) / 2))))); nc = (nr - 1) * q + 1
     cu = np.linspace(0, M - 1, nc); ru = np.linspace(0, R - 1, ROWS); g = _fine(_fine(G, cu, 1), ru, 0); t = np.clip(_fine(_fine(T, cu, 1), ru, 0), 0, 1); uv = np.stack([np.interp(cu, np.arange(M), UV[0, :, 0]) * np.ones((ROWS, 1)), 0 * t], -1)
     v0, v1 = UV[..., 1].min(), UV[..., 1].max(); uv[..., 1] = v0 + t * (v1 - v0)
     ph = np.linspace(0, nr - 1, nc); fr = ph - np.floor(ph); hang = np.sin(np.pi * fr) ** 2; dU = np.gradient(g, axis=1); dT = np.gradient(g, axis=0); n = np.cross(dU, dT); n /= np.linalg.norm(n, axis=-1, keepdims=True) + 1e-15
@@ -63,7 +65,7 @@ def refine(f, name, flat=False, body=None, form=None):
     if f.get('fan') and M == 2 * nr - 1:      # (a side fin's card has its web drawn in toward the body already, fins.PLEAT: the rest of the way)
         r = int(0.7 * ROWS); mid = g[r, q // 2::q]; a, b = g[r, :-1:q], g[r, q::q]; side = float(np.sign(np.median(np.sum((mid - 0.5 * (a + b)) * n[r, q // 2::q], -1))) or 1.0); sag = SAG - FINS.PLEAT
     fleshy = name[-2:] in ('_L', '_R') or name == 'caudal'; lv = leave(g, t, body, q) if fleshy and body is not None else np.zeros(nc); free = np.clip(t - lv, 0, 1)[..., None]      # (free: T counted from where the fin leaves the body)
-    base = fin_foot.stand(g, t, nr, sp, form) if form is not None and f.get('median') else None
+    base = fin_foot.stand(g, t, nr, sp, form, f['median'].get('foot')) if form is not None and f.get('median') else None
     if not flat:
         # the web: tight at the root (it is skin there) and slack from a quarter of the way out; the margin's soft end lies easy
         H = np.linalg.norm(g[-1] - g[0], axis=-1).max(); soft = np.clip((ph - sp) / 2, 0, 1)[None, :, None]; put = lambda x: x * x * (3 - 2 * x)
@@ -151,6 +153,12 @@ def root_skin(fin, skin, fin_maps, skin_maps, reach=0.03, bands=(), under=None):
         from scipy.ndimage import gaussian_filter
         on = np.isfinite(Ps[..., 0]).astype(float); wide = TONE_BLUR * ns; calm = np.stack([gaussian_filter(sm[..., c] * on, wide) for c in range(3)], -1) / np.maximum(gaussian_filter(on, wide), 1e-6)[..., None]
         Pt = _on_map(Fs, [uv[q] for q in Fs], fin['tone'], fin['free'], nf)[0][want]; there = at[cKDTree(pts).query(Pt)[1]]; here = at[i[:, 0]]; tint = np.clip(tint + calm[tuple(there.T)] - calm[tuple(here.T)], 0, 255)
+    # pale skin lends a fin its scales, not its paleness: a yellow fin is yellow to its root (maps.pale_beside). Its foot of flesh, laid over the root in the belly's white, stood there as a white kerb
+    rr, cc = np.nonzero(want); top = np.zeros(nf, int); np.maximum.at(top, cc, rr); cols = np.unique(cc); s_ = max(nf // 128, 2); ink = np.asarray((under or fin_maps)[0], float)[::-1]
+    own = np.stack([ink[np.minimum(top[cols] + (j + 1) * s_, nf - 1), cols, :3] for j in range(3)]).mean(0); own = np.stack([gaussian_filter1d(own[:, k], nf / 100, mode='nearest') for k in range(3)], -1)[np.searchsorted(cols, cc)]
+    from ..maps import lab_rows, pale_beside
+    lin = lambda a: np.where(a <= 10.3, a / 255 / 12.92, ((a / 255 + 0.055) / 1.055) ** 2.4); pale = pale_beside(lab_rows(lin(np.clip(tint, 0, 255))), lab_rows(lin(np.clip(own, 0, 255)))); r_ = np.clip(f_ / (0.3 * ROOT_SKIN[1]), 0, 1); pale = (pale * r_ * r_ * (3 - 2 * r_))[:, None]
+    lum = tint @ np.array([0.2126, 0.7152, 0.0722]); tint = tint * (1 - pale) + np.clip(own * np.clip(lum / max(float(np.median(lum)), 1.0), 0.75, 1.15)[:, None], 0, 255) * pale
     W = np.zeros((nf, nf)); W[want] = x; out = [np.array(m, float)[::-1].copy() for m in fin_maps]; S = [np.asarray(m, float)[::-1] for m in skin_maps]; w = x[:, None]
     for m, u in zip(out, under or ()): m[want] = np.asarray(u, float)[::-1][want]
     out[0][want, :3] = out[0][want][:, :3] * (1 - w) + tint * w; solid = W
