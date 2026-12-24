@@ -31,7 +31,7 @@ func _process(_d: float) -> bool:
 	if n == 0 and g.sky_share != null: g.sky_share.set_look(S.looks[j][1].get("cave", {}))
 	if n == 0:                                             # any other knob of the world: "world": {"god_rays": false}
 		for k in S.looks[j][1].get("world", {}): g.world_root.set(k, S.looks[j][1].world[k])
-	if n == 0 and S.looks[j][1].has("water"): WorldRoot.set_level_water(S.looks[j][1].water, self)      # the level's water settings, whole (adapters/godot/world_root.gd LEVEL_WATER)
+	if n == 0 and S.looks[j][1].has("water"): WorldRoot.set_level_water(S.looks[j][1].water, self); g._applied_hours = -99.0      # (the world takes it at once: it looks only when the hour or her depth has changed)  # the level's water settings, whole (adapters/godot/world_root.gd LEVEL_WATER)
 	if n == 0 and g.level.get("forest") != null:      # the coral trees' skin: "tree": {"fluor_k": 0}
 		for k in S.looks[j][1].get("tree", {}): g.level.forest.mat.set_shader_parameter(k, S.looks[j][1].tree[k])
 	if n == 0:                                             # the corals' skin: "coral": {"life_relief": 0.6} (look/coral_life.gdshaderinc)

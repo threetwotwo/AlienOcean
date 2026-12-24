@@ -1,5 +1,8 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (25 Dec 2026, water and light thread): level stills take a look's light
+- tools/blockout/level_stills.gd: a look's "water" never reached the picture (the world takes a new light only when the hour or her depth changes), so all looks came out the same. Now it is taken at once.
+
 ## 0.6.0-dev (25 Dec 2026, 60 fps thread): every place is drawn by the player's graphics preset
 - The presets (Quality, Performance) stood in the test level alone. A place built from a record (KitPlay: calm garden, Canyons, coral trees, the grey levels) was drawn at every pixel of a Retina screen, 5.7 times
   as many as Quality's 0.42 of each side, with no smoothing of edges and no frame cap. Now adapters/godot/graphics.gd holds them for every level, and the pause menu offers the pick in the places too. The lagoon is unchanged;
