@@ -69,7 +69,7 @@ void fragment() {
 	alb *= tree_hue.rgb; alb = mix(alb, dot(alb, vec3(0.3, 0.5, 0.2)) * vec3(1.9, 0.86, 1.02), 0.30 * old);      // old wood is dusky rose, not flesh red
 	float lum = dot(alb, vec3(0.3, 0.5, 0.2)); float a_ = age_k * old;
 	float d1 = ct_noise(cm_p * 0.42 + 40.0).x, d2 = ct_noise(cm_p * vec3(0.9, 0.55, 0.9) + 70.0).x, fine = ct_noise(cm_p * 5.0).x;
-	alb = mix(alb, lum * vec3(1.55, 0.72, 1.60), 0.62 * a_ * smoothstep(0.45, 0.80, d1)); alb = mix(alb, lum * vec3(2.3, 1.02, 0.36), 0.68 * a_ * smoothstep(0.50, 0.78, d2) * (1.0 - smoothstep(0.45, 0.80, d1)));      // plum here, gold there, never both
+	alb = mix(alb, lum * vec3(1.55, 0.72, 1.60), 0.62 * a_ * smoothstep(0.45, 0.80, d1)); alb = mix(alb, lum * vec3(2.1, 0.90, 0.62), 0.42 * a_ * smoothstep(0.50, 0.78, d2) * (1.0 - smoothstep(0.45, 0.80, d1)));      // plum here, gold there, never both
 	float worn = smoothstep(0.35, 0.9, wnorm.y) * smoothstep(0.30, 0.62, 0.7 * ct_noise(cm_p * 1.3 + 5.0).x + 0.3 * fine); alb = mix(alb, alb * 1.45 + vec3(0.05, 0.035, 0.035), 0.55 * a_ * worn);
 	float low = exp(-max(cm_p.y, 0.0) / 2.6), edge = 0.75 * ct_noise(cm_p * 2.6 + 90.0).x + 0.25 * ct_noise(cm_p * 11.0).x, crust = smoothstep(0.76 - 0.24 * low, 0.86 - 0.24 * low, edge) * a_;      // crusts: thick at the foot, few and small higher up, with clean lobed edges
 	vec3 kind = ct_noise(cm_p * 0.7 + 15.0).x > 0.5 ? vec3(0.42, 0.17, 0.30) : vec3(0.55, 0.20, 0.09); alb = mix(alb, kind * (0.75 + 0.5 * fine), 0.5 * crust);
