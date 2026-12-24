@@ -47,13 +47,20 @@ func _initialize() -> void:
 		g.glow_hdr_threshold, g.glow_intensity, "PASS" if iq5 else "FAIL"]); ok = ok and iq5
 	# IQ6 (22 Dec): a shader that thins a surface with screen noise steps that noise on each frame where frames are averaged. The
 	# sea fans' skin stood still on the screen, so TAA had nothing to average and each fan was drawn as a sieve of dots.
+	# 24 Dec: found by the noise itself (its factor 52.98), whatever the pixel's variable is called, and each frame count that a
+	# shader reads must be one that WorldRoot really feeds (a renamed one would stay 0: noise that stands still again).
 	var still := PackedStringArray(); var stepping := 0
+	var feeds := {"sea_god.y": "&\"sea_god\"", "god_frame": "\"god_frame\"", "frame8": "frame8"}   # in the shader: in world_root.gd
+	var root_code := FileAccess.get_file_as_string("res://adapters/godot/world_root.gd")
 	for f in DirAccess.get_files_at("res://look"):
-		if not (f.ends_with(".gdshader") or f.ends_with(".gdshaderinc")): continue
+		if not (f.ends_with(".gdshader") or f.ends_with(".gdshaderinc") or f.ends_with(".glsl")): continue
 		for line in FileAccess.get_file_as_string("res://look/" + f).split("\n"):
-			if not (line.contains("dot(FRAGCOORD.xy") or line.contains("dot(frag,")): continue
-			if fault: line = line.replace("sea_god.y", "0.0")
-			if line.contains("sea_god.y") or line.contains("frame8"): stepping += 1
+			if not line.get_slice("//", 0).contains("52.98"): continue
+			var steps := false
+			for k: String in feeds:
+				if fault: line = line.replace(k, "0.0")
+				if line.contains(k) and root_code.contains(feeds[k]): steps = true
+			if steps: stepping += 1
 			else: still.append(f)
 	var iq6 := still.is_empty() and stepping >= 2
 	print("IQ6 screen noise steps with the frame (%d places, standing still: %s): %s" % [stepping, ", ".join(still) if not still.is_empty() else "none", "PASS" if iq6 else "FAIL"]); ok = ok and iq6

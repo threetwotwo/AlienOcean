@@ -29,8 +29,6 @@
 
 float sea_lin(float d, mat4 ip) { return -(ip[2][2] * d + ip[3][2]) / (ip[2][3] * d + ip[3][3]); }   // m in front of the eye
 
-float sea_ign(vec2 f) { return fract(52.9829189 * fract(dot(f, vec2(0.06711056, 0.00583715)))); }   // interleaved gradient noise
-
 // is the screen's point on this pixel (view depth ls) on the ray's side of the water? pr: the ray's point, w its view depth
 bool sea_wet(vec3 pr, float w, float ls, vec3 cam, float z0, float side, float wet_m) {
 	vec3 ps = cam + (pr - cam) * (ls / max(w, 1e-4));

@@ -162,6 +162,7 @@ static func enable_boxes() -> void:
 	_box_inc = load("res://look/water_box.gdshaderinc")
 	_box_inc.code = "#define AO_WATER_BOX\n"
 var slot := -1
+static var ports := {}      # the slots with a window that bends what is behind it (WorldRoot: the sun once a pixel is off then)
 func _register_box() -> void:
 	WorldRoot.declare_globals()   # the slots are water globals: declared before the first shader reads them (idempotent)
 	if _slots_used >= 3: push_warning("WaterVolume: only three enclosed waters light their contents; %s is drawn only" % name); return
@@ -175,11 +176,13 @@ func _register_box() -> void:
 	var kk: Dictionary = GlassPane.KINDS.get(window_kind, GlassPane.KINDS.acrylic)
 	var port_on := PORT_GEOM and "+z" in windows
 	RenderingServer.global_shader_parameter_set("water_box%d_port" % slot, Vector4(window_thick, float(kk.n), 1.0 if port_on else 0.0, 0.0))
+	if port_on: ports[slot] = true
 
 func _exit_tree() -> void:
 	if slot >= 0:
 		RenderingServer.global_shader_parameter_set("water_box%d_min" % slot, Vector4.ZERO)
 		RenderingServer.global_shader_parameter_set("water_box%d_port" % slot, Vector4.ZERO)
+		ports.erase(slot)
 		_slots_used = maxi(_slots_used - 1, 0); slot = -1
 
 ## WaterQuery shape (core/README.md): the still surface (an enclosed water has no waves or tide of its own yet).

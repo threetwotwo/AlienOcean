@@ -718,16 +718,18 @@ var god_fx: GodRaysEffect
 ## the light net, the bright places and the movers' shade once a pixel (adapters/godot/sun_screen_effect.gd); lever "sun_once", AO_SUN_ONCE=0
 var sun_fx: SunScreenEffect
 var _water_b := Vector3.ZERO
+var _sea_bent := false      # what the shaders know as sea_view
 func _enter_tree() -> void: RenderingServer.frame_pre_draw.connect(_sun_screen_step)      # after every _process: this frame's maps and the places they are read at belong together
 func _exit_tree() -> void: RenderingServer.frame_pre_draw.disconnect(_sun_screen_step)
 func _sun_screen_step() -> void:
 	if sun_fx == null: return
 	var vp := get_viewport(); var c := vp.get_camera_3d() if vp else null
-	var on := SunScreenEffect.ON and c != null and c.projection == Camera3D.PROJECTION_PERSPECTIVE and water != null and caustics != null and not caustics.per_pixel
+	var on := SunScreenEffect.ON and c != null and c.projection == Camera3D.PROJECTION_PERSPECTIVE and water != null and caustics != null and not caustics.per_pixel \
+		and WaterVolume.ports.is_empty()      # (behind a tank's window things are drawn where the pane bends them, and the pass knows only the sea's bend)
 	sun_fx.active = on
 	if on:
 		var rs := RenderingServer
-		sun_fx.water_y = water.level; sun_fx.sun_w = _sun_w; sun_fx.scatter = Vector4(_water_b.x, _water_b.y, _water_b.z, light_neutral_z); sun_fx.style = global_start.get("water_style", 0.0)
+		sun_fx.water_y = water.level; sun_fx.bent = _sea_bent; sun_fx.sun_w = _sun_w; sun_fx.scatter = Vector4(_water_b.x, _water_b.y, _water_b.z, light_neutral_z); sun_fx.style = global_start.get("water_style", 0.0)
 		sun_fx.caus_k = caustics.k_now; sun_fx.caus_tex = rs.texture_get_rd_texture(caustics.map_vp.get_texture().get_rid()); sun_fx.time_s = fmod(Time.get_ticks_msec() / 1000.0, 3600.0)
 		sun_fx.sun_org = sun_map.org; sun_fx.sun_tex = rs.texture_get_rd_texture(sun_map.vp.get_texture().get_rid()) if sun_map.org.w > 0.0 else RID()
 		if mover_shade: sun_fx.shade_tex = mover_shade.rd_tex(); sun_fx.shade_vp = mover_shade.vp_now; sun_fx.shade_o = mover_shade.o_now; sun_fx.shade_t = mover_shade.t_now; sun_fx.shade_a = mover_shade.a_now
@@ -762,8 +764,8 @@ func _process(_dt: float) -> void:
 			var cy := c.global_position.y
 			under_quad.visible = not (cy - water.level >= 2.0 * WaterlineEffect.hs + 1.05 and cy - _eye_wave >= water.level + 0.05)
 			# from the air, things under the sea are drawn where its bent light shows them (look/port_view.gdshaderinc sea_seen)
-			var air := cy > water.level and is_instance_valid(_surface) and SEA_VIEW > 0.0
-			RenderingServer.global_shader_parameter_set("sea_view", 1.0 if air else 0.0)
+			_sea_bent = cy > water.level and is_instance_valid(_surface) and SEA_VIEW > 0.0
+			RenderingServer.global_shader_parameter_set("sea_view", 1.0 if _sea_bent else 0.0)
 			_sea_reach(minf(0.8 * maxf(LagoonWaterField.SURFACE_Y - floor_y, 0.0), 12.0) if SEA_VIEW > 0.0 and is_instance_valid(_surface) and cy > water.level - (1.0 if sea_air > 0.0 else 0.3) else 0.0)
 	## the god rays' start point moves on each frame only where TAA averages it (Unreal: StateFrameIndexMod8 under TSR);
 	## without TAA it holds still, or the shafts would boil. A temporal upscaler (FSR 2, MetalFX temporal) averages frames as TAA does.
