@@ -113,3 +113,19 @@ def test_a_shade_lies_in_the_folds_and_nowhere_else():
     smooth, cut = shade(lay(0.0)), shade(lay(0.006)); mid = i[20:-20, 60]
     assert smooth.max() < 0.02 and cut[mid].min() > 0.2 and np.median(cut[i[20:-20, 30]]) < 0.02, (smooth.max(), cut[mid].min())
     jaws = np.sign(v).ravel() + 0.0; jaws[i[:, 60]] = 1.0; assert shade(lay(0.006), jaws)[mid].mean() < 0.8 * cut[mid].mean()      # planted: the groove's far wall counted as the other jaw's
+
+
+def test_the_head_ring_goes_round_a_big_eye_on_a_curve(monkeypatch):
+    """the ring the mouth's loops run out to is pulled forward by the columns that graze the eye, and the column beside follows (mouth.RING_TURN). Planted: without
+    that rule the next column stands where it would without an eye, and the loops shear into a crease over the nose (bluestripe snapper with its living eye)."""
+    from creature_maker.cage import CageBuilder, mouth
+    from creature_maker.chart import Chart
+    R = record.adapt(TREV); R['eye']['d'] *= 1.5; R['eye']['orbit'] *= 1.5
+    f = F.Form(R); c = Chart(f)
+
+    def steepest():
+        B = CageBuilder(f, c, R); B.blk = eye.blocks(B); mouth.plan(B); X, TH = B.mouth.XK, B.T.TH; assert X.min() < X.max() - .01      # the eye does pull the ring
+        way = lambda j, b: np.linalg.norm(np.subtract(*f.loft_point(np.array([X[b], X[b]]), np.array([TH[j], TH[b]]))))
+        return max((X[j] - X[b]) / way(j, b) for j in range(len(X)) for b in (j - 1, (j + 1) % len(X)))
+    assert steepest() <= mouth.RING_TURN + 1e-6
+    monkeypatch.setattr(mouth, 'RING_TURN', 99.0); assert steepest() > 1.4

@@ -19,6 +19,7 @@ GAP_THIN = 0.0010                  # DEFAULT (SL): the gap of closed lips that c
                                    # (copper sweeper 14 crossing faces at rest, trumpetfish 6), and one mouth lost its lip rows (flashlightfish)
 RICTAL_WALL = 0.35                 # DEFAULT: the rictal fold is sunk at most this share of the lip's thickness: the lining leaves the corner TLIP inside it
                                    # (sunk by the record's whole radius it went through the lining: sweetlips, 12 crossing faces at rest)
+RING_TURN = 1.0                    # DEFAULT: the head ring runs back beside the eye by at most this share of the way round the head (45 deg)
 LIP_MG = 0.008                     # shared head ring: margin behind the lip (SL); the eye margin is eye.margin
 SPOKE_BACK = 0.01                  # DEFAULT (SL): the mouth line's direction at the corner is read over its last 1 % SL (plan: the corner column)
 NC, ND = 7, 3                      # cavity rings, dome rings
@@ -245,6 +246,17 @@ def plan(B):
             x_rim = float(xs[max(int(np.argmax(ins)) - 1, 0)]) if ins.any() else XS[iK]
             xl = LIPX[M.lipcol(jj)] + max(x_rim - LIPX[M.lipcol(jj)], 0.0) * LIP_MG / (LIP_MG + m) if x_rim < xlip + m else xlip
         XK[jj] = min(XK[jj], xl)
+    # The ring goes round the eye on a curve, no steeper than RING_TURN: only the columns that graze the eye were pulled, and the next one stood where the
+    # ring did without an eye. A big eye left a step of 3.5 % SL there in one column, the loops of the mouth sheared across it and the skin over the
+    # nose was creased (bluestripe snapper with its living eye). The columns beside follow as far as their lip lets them.
+    def beside(j, b):                    # the farthest back column j may stand next to column b
+        q = form.loft_point(np.array([XK[b], XK[b]]), np.array([TH[j], TH[b]])); return XK[b] + RING_TURN * float(np.linalg.norm(q[0] - q[1]))
+    if XK.min() < XS[iK]:
+        o = int(np.argmin(XK))
+        for way in (1, -1, 1, -1):
+            for k in range(1, NT):
+                j, b = (o + way * k) % NT, (o + way * (k - 1)) % NT
+                if XK[j] > beside(j, b): XK[j] = min(XK[j], max(beside(j, b), LIPX[M.lipcol(j)] + LIP_MG))
     # an eye that lies wholly in front of the head ring (a jaw that reaches back past it): pulled only on the columns that graze the eye, the ring ran
     # back across its rim on the next one. It goes round the whole patch there, half-way on the column outside it, and the rings behind it, to the
     # patch's rear side, close up after it (ring_dx, read by the template)
