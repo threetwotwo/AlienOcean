@@ -83,3 +83,26 @@ def test_a_side_fins_foot_is_where_it_leaves_the_body():
     fine = N.refine(f, 'pectoral_L', body=(SV, SN)); nc = fine['cols']; t = np.asarray(fine['T'])[:nc * fine['rows']].reshape(-1, nc); lv = (t - np.asarray(fine['free'])[:t.size].reshape(t.shape)).max(0)
     P = np.asarray(fine['V'])[:t.size].reshape(*t.shape, 3); z_ = np.array([np.interp(lv[c], t[:, c], P[:, c, 2]) - (h * 0.3 + ang * (np.interp(lv[c], t[:, c], P[:, c, 0]) - 0.2) * 0.1) for c in range(6, nc - 6)])
     assert np.abs(z_).max() < 0.001 and lv[-8] > 1.5 * lv[8]; assert np.asarray(N.refine(f, 'pectoral_L')['free'])[:nc].max() == 0      # planted: no body, every ray's foot at the card's own root
+
+
+def round_fin():
+    """a round fin over a flat root: its front edge a slow rise, its outline half a disc."""
+    a = np.linspace(np.pi, 0, 200); O = np.c_[0.5 + 0.5 * np.cos(a), 0.5 * np.sin(a)]; base = np.c_[np.linspace(0, 1, 15), np.zeros(15)]; return base, O
+
+
+def test_a_round_fins_ray_tips_go_all_round_its_edge():
+    # (24 Dec, a clownfish's anal and belly fin: the front edge up to the lowest point was read as the first ray, all other tips stood bunched behind it, and the black rim drew the rear corner only)
+    base, O = round_fin(); t = np.linspace(0, 1, 9); near = lambda G: float(np.min(G[-1][:, 0]))
+    for made in (lambda **k: fins.edge_grid(base, O, t, **k)[0], lambda **k: fins.fan_grid(base, O, 8, t, **k)[0]):
+        G = made(first=0.1); assert abs(G[-1][0] - O[20]).max() < 0.03 and not fins.folded(G).any()
+        assert np.ptp(G[-1][:, 0]) > np.ptp(made()[-1][:, 0]) + 0.1
+    G = fins.fan_grid(base, O, 8, t, first=0.1, last=0.9)[0]; assert abs(G[-1][-1] - O[179]).max() < 0.03
+    # two spines or more grow one after the other, whether the record says where the first ends or not
+    assert np.linalg.norm(fins.edge_grid(base, O, t, spines=2)[0][-1][0]) < 0.6 * np.linalg.norm(fins.edge_grid(base, O, t)[0][-1][0])
+
+
+def test_pale_skin_lends_a_coloured_fin_no_paleness():
+    # (24 Dec, a snapper's yellow belly fin with a white kerb at its root)
+    from creature_maker.maps import pale_beside
+    P = lambda s, f: float(pale_beside(np.array([s], float), np.array([f], float))[0]); assert P([88, 0, 2], [66, -8, 64]) > 0.9
+    assert P([60, 5, 60], [66, -8, 64]) == 0 and P([88, 0, 2], [85, 0, 4]) == 0 and P([30, 0, 2], [66, -8, 64]) == 0      # as strong a skin, a pale fin, a dark skin: all as they were

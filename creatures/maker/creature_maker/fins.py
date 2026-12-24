@@ -261,8 +261,9 @@ def margin_row(O, n):
 
 SPINE_FIRST = 0.35  # ESTIMATE (own read of L. kasmira side photos, Commons cand/00-12; the same in the grouper and damsel photos): the first
                     # spine of a spiny fin is a short one, about a third of the longest; each next one is longer up to the third or fourth
-SPINES_MANY = 2     # DEFAULT: from this many spines on the leading edge is a margin over the tips of growing spines, not one ray (3 until 24 Dec: the
-                    # damselfishes' two anal spines, the first a third of the second, were read as one ray as long as the whole front edge)
+SPINES_MANY = 3     # DEFAULT: from this many spines on a fin is a spiny one, its edge a saw (spiny)
+SPINES_GROW = 2     # ANATOMY: from this many spines on the leading edge is a margin over the tips of growing spines, not one ray (3 until 24 Dec: the damselfishes'
+                    # two anal spines, the first a third of the second, were read as one ray as long as the whole front edge)
 
 
 def edge_grid(base, outline, t, both=False, fault=None, spines=0, joined=None, first=None):
@@ -282,7 +283,7 @@ def edge_grid(base, outline, t, both=False, fault=None, spines=0, joined=None, f
     if joined and joined.get('front'):      # (its rear edge is weighed against the whole outline then: the leading edge it was weighed against is the other fin's)
         ja = 0; jb = n - 1 if not both and seg(jb, n - 1) > 0.3 * seg(0, n - 1) else jb
     if joined and joined.get('rear'): jb = n - 1
-    if spines >= SPINES_MANY and first is None and fault != 'longfirst' and ja > 2:
+    if spines >= SPINES_GROW and first is None and fault != 'longfirst' and ja > 2:
         # a spiny fin's leading edge runs over the tips of spines that grow one after the other. Read as the first ray it made the first
         # spine the longest, laid along the whole front edge, and the membrane behind it dipped away from its tip: a torn front edge
         away = np.abs((O - O[0]) @ np.array([-(base[-1] - base[0])[1], (base[-1] - base[0])[0]])) / (np.linalg.norm(base[-1] - base[0]) + 1e-15)
@@ -419,7 +420,7 @@ PAIR_TUBES = 1      # DEFAULT: ray tubes a flank fin keeps on its own leading ra
                     # were 0.6 px wide in the whole-fish shot and aliased (export r19)
 
 
-def fan_grid(base, outline, nr, t, fault=None, floor=None, first=None):
+def fan_grid(base, outline, nr, t, fault=None, floor=None, first=None, last=None):
     """a paired fin's sheet built as its rays: one column per record ray (nr) at the even columns and one membrane column between
     each two (2 nr - 1 columns, FRODPAIR's grid j / (2 nr - 2), the atlas's ray places k / (nr - 1)). base (M, 2): the traced root
     row; outline: first root round the tip to the last root (both in the fin's flat plane); t: row heights (share of each column).
@@ -433,7 +434,7 @@ def fan_grid(base, outline, nr, t, fault=None, floor=None, first=None):
              column ends MARGIN_NOTCH of the gap inside the chord from tip to tip (the edge is led by the rays, not a smooth outline);
       rays   each column runs from its head to its tip, bowed as the two outer rays are (quad_grid: a Coons patch of the four sides,
              Winslow's grid where straight rays would cross).
-    first: how far along the outline the first ray's tip lies (0 to 1), where that was measured (edge_grid).
+    first, last: how far along the outline the first and the last ray's tips lie (0 to 1), where that was measured (edge_grid).
     fault 'straightroot': the heads on a straight row (the cut before); 'smoothedge': membrane columns end on the traced outline.
     Returns (grid (rows + 1, 2 nr - 1, 2), share of Winslow used, the heads' row length over the traced root's)."""
     nr = max(int(nr), 2); M = 2 * nr - 1
@@ -464,6 +465,7 @@ def fan_grid(base, outline, nr, t, fault=None, floor=None, first=None):
     # ... and is no shorter than PAIR_LAST_RAY of the leading ray (PF5's floor is 0.1)
     lead_len = float(np.linalg.norm(np.diff(O[:ja + 1], axis=0), axis=1).sum()); far_ = np.nonzero(np.linalg.norm(dv, axis=1) >= PAIR_LAST_RAY * lead_len)[0]
     if len(far_): jr = min(jr, ja + int(far_[-1]))
+    if last is not None: jr = int(last * (len(O) - 1))
     jr = int(np.clip(jr, ja + 2, jb))
     Tm = O[ja:jr + 1]; sm = np.r_[0, np.cumsum(np.linalg.norm(np.diff(Tm, axis=0), axis=1))]
     at = lambda q: np.stack([np.interp(q, sm, Tm[:, k]) for k in (0, 1)], -1)
@@ -563,7 +565,7 @@ def flat_fan(f, fault=None, floor=None):
         v = P - p0; rho = np.linalg.norm(v, axis=1); phi = np.arctan2(v @ e, v @ c) * k
         return p0 + rho[:, None] * (np.cos(phi)[:, None] * c + np.sin(phi)[:, None] * e)
     bw = f.get('base_w', PAIR_BASE); R0 = resample(fold(BL), EDGE_RAYS)
-    G, give, ins = fan_grid(R0, fold(E), f['rays'], pair_rows(bw, PAIR_FAN_ROWS), fault, floor, f.get('first'))
+    G, give, ins = fan_grid(R0, fold(E), f['rays'], pair_rows(bw, PAIR_FAN_ROWS), fault, floor, f.get('first'), f.get('last'))
     return dict(G=G, R0=R0, p0=p0, c=c, e=e, k=k, bw=bw, give=give, ins=ins, E=E, fold=fold)
 
 
@@ -669,9 +671,9 @@ def paired_sheet(form, f, sg, fault=None, info=None, _floor=None):
             info['flat'] = G[..., :2] if k >= 1.0 or fault == 'project' else insertion(ray_grid(resample(BL, Mb), E, pair_rows(bw), fault)[0], pair_rows(bw), _floor)[0] if fault not in ('wide', 'nolast', 'curtain') else ray_grid(resample(BL, Mb), E, pair_rows(bw), fault)[0]
     else:
         # the fin built as its rays (critic loop round 5): one column a record ray, a membrane column between, heads on a bowed row
-        G, give, ins = fan_grid(base, fold(E), f['rays'], pair_rows(bw, PAIR_FAN_ROWS), fault, _floor, f.get('first')); R0 = base.copy()
+        G, give, ins = fan_grid(base, fold(E), f['rays'], pair_rows(bw, PAIR_FAN_ROWS), fault, _floor, f.get('first'), f.get('last')); R0 = base.copy()
         if info is not None:
-            info['flat'] = G[..., :2] if k >= 1.0 else fan_grid(resample(BL, Mb), E, f['rays'], pair_rows(bw, PAIR_FAN_ROWS), fault, _floor, f.get('first'))[0]
+            info['flat'] = G[..., :2] if k >= 1.0 else fan_grid(resample(BL, Mb), E, f['rays'], pair_rows(bw, PAIR_FAN_ROWS), fault, _floor, f.get('first'), f.get('last'))[0]
     S, D = (G - p0) @ c, (G - p0) @ e; reach = float(D.max())
     # depth into the fin is measured from the root row itself, not from the chord between its ends: a root line drawn through
     # a marked base bows off the chord, and what lay between the two stayed unturned (under the belly: a curtain, export r7)
@@ -999,7 +1001,7 @@ POLY_STEP = 0.0005  # DEFAULT (SL): well under the soft edge a band is drawn wit
 RIM_SWAY = 0.12     # ESTIMATE from photos: a rim is this share of its width wider or narrower from one stretch of the fin to the next
 RIM_FEATHER = 0.4   # ESTIMATE from photos (three living clownfish): the black of a rim runs down single lines of the fin by up to this share of its width: its inner edge is a feather's, not a cut
 RIM_ENDS = 0.55     # ESTIMATE from the same: at the fin's first and last ray a rim is this share as wide
-COMB = 0.3, 0.75    # ESTIMATE from the same: in a clear rim the skin between the ray tips has this alpha and the tips themselves this one: a comb of fine hairs in clear film
+COMB = 0.3, 0.5    # ESTIMATE from the same: in a clear rim the skin between the ray tips has this alpha and the tips themselves this one: a comb of fine hairs in clear film
 STREAK = 7.0, 3.0   # ESTIMATE from photos: fine lines from one ray to the next, and stretches up a ray over which a line keeps its tone (streaks)
 
 

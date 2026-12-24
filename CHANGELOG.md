@@ -7,7 +7,7 @@ day the milestone was reached.
 ## The clownfish's own eye and mouth (24 Dec, fish faces thread)
 - What you will see once it is packed: a big black pupil with a thin gold line in the face's own orange, no dark ring round the eye; a mouth that is one flat line with its ends turned down, as on living ones. It had a doll's bright glass eye and lips that curled up when seen from a little above.
 - `eye_look/maps.py`: a record's `paint.eye.look` may say `edge` (light left at the iris's outer edge, 1 = no dark ring) and `strands` (x the style's).
-- `tracer/living/clownfish.json` mouth.corner 0.052, -0.034. Head-on photos look down on the fish (26 degrees on the one measured); read as level they had put the corner 0.02 too high.
+- `tracer/living/clownfish.json` mouth.corner 0.052, -0.031, and `mouth.roll`: lips that barely roll out, a line in the face instead of a rubber rim. Head-on photos look down on the fish (26 degrees on the one measured); read as level they had put the corner 0.02 too high.
 - `record.style.vessels`: a share of the vein lines under the skin (default 1); on the clownfish they read as cracks in the cheek.
 - Check: `test_how_bright_an_iris_is_belongs_to_the_species` (the style's dark edge planted).
 
