@@ -107,7 +107,7 @@ void fragment() {
 			// a ray that ends below the lagoon floor (down a reef wall, a fore-reef slope 50-150 m down) sees mostly water column, not
 			// the lagoon's sand bounce: blend to the deep light field over the first 10 m past the floor, so it matches the open-water
 			// ray beside it (water surface thread's drop-off views, 28 Nov: these read near black on w_glow alone)
-			float zend = z0 + max(-d.y, 0.0) * L;
+			float zend = z0 + max(-d.y, 0.0) * min(L, w_glow_reach());   // how deep the water lies that lights this ray (24 Dec: it asked how deep the ray ENDS, so a ray just under eye level, landing far down a slope, took the deep's blue while the level one kept the reef's green: a band at eye height)
 			float kd = has_floor ? clamp((zend - (water_y - water_floor_y)) / 10.0, 0.0, 1.0) : 1.0;
 			glow = w_glow(d, z0, L);
 			if (kd > 0.0) glow = mix(glow, w_deep_o(d, z0, L, ocean), kd);

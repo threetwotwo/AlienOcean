@@ -12,7 +12,8 @@ const CAMS := {       # from, to, field of view
 	"side": [Vector3(0, 1.1, 9), Vector3(0, 1.25, 0), 62.0], "over": [Vector3(-1.5, 0.7, 7), Vector3(0, 2.2, 0), 70.0],
 	"arch": [Vector3(4.6, 0.7, 3.4), Vector3(6.6, 0.95, -1), 60.0], "sun": [Vector3(6.4, 0.5, -4.2), Vector3(6.6, 1.5, 0), 65.0],
 	"air": [Vector3(0, 4.6, 9), Vector3(0, 1.0, -2), 62.0], "top": [Vector3(1.5, 6.0, 5.0), Vector3(1.5, 0.0, 4.5), 55.0], "sky": [Vector3(0, 4.6, 9), Vector3(0, 9.6, -2), 70.0],
-	"window": [Vector3(0, 0.9, 9), Vector3(0, 4.9, 5.2), 75.0], "lens": [Vector3(0, 2.41, 9), Vector3(0, 2.41, 0), 62.0], "row": [Vector3(0, 1.15, 14), Vector3(0, 1.15, 20), 62.0]}
+	"window": [Vector3(0, 0.9, 9), Vector3(0, 4.9, 5.2), 75.0], "rim": [Vector3(0, 2.6, 9), Vector3(0, 2.6, 0), 62.0], "lens": [Vector3(0, 2.41, 9), Vector3(0, 2.41, 0), 62.0], "row": [Vector3(0, 1.15, 14), Vector3(0, 1.15, 20), 62.0]}
+## FALLS=15   the sand falls away by so many metres behind the reef, 14 to 40 m from the rim camera: the water overhead and the water under eye level must meet in one colour
 ## CAMS=row   what the water leaves of a thing's contrast with distance: boards half pale, half dark, all as large in the picture, 2 to 32 m away on the empty side; printed as KEPT (L* between the
 ## halves in % of the nearest board's, then the halves' own L* and the open water's beside them), over 4 s, because the light net wanders. Far reef in other games: 23 to 43 %, ours 57 to 66 (plans/look/subnautica2_dec23/GAPS.md, point 4)
 const ROW := [2.0, 4.0, 6.0, 9.0, 13.0, 18.0, 24.0, 32.0]
@@ -98,7 +99,7 @@ func _sand() -> Mesh:   # 400 m of low rolling sand
 	var am := st.commit(); var md := MeshDataTool.new(); md.create_from_surface(am, 0)
 	for i in md.get_vertex_count():
 		var v := md.get_vertex(i)
-		v.y = 0.07 * sin(v.x * 0.9 + 1.3 * sin(v.z * 0.4)) + 0.05 * sin(v.z * 1.1 + v.x * 0.3); md.set_vertex(i, v)
+		v.y = 0.07 * sin(v.x * 0.9 + 1.3 * sin(v.z * 0.4)) + 0.05 * sin(v.z * 1.1 + v.x * 0.3); v.y -= float(_env("FALLS", "0")) * smoothstep(5.0, 31.0, -v.z); md.set_vertex(i, v)
 	am.clear_surfaces(); md.commit_to_surface(am); st.create_from(am, 0); st.generate_normals()
 	return st.commit()
 

@@ -1,5 +1,10 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (24 Dec 2026, water and light thread): no band in the water at eye height
+- In open water beside a reef whose ground falls away, the water overhead ended greener and darker than the water just under eye level began. Root: the light of the water along a line of sight was worked out
+  from how deep the line ENDS (kd in look/underwater_view.gdshader and sea_under, H in w_glow_by), so a line just under level, landing far down the slope, took the deep's blue. Now from how deep the water lies
+  within the stretch that lights it (w_glow_reach). Lines that land on the reef's own floor do not change. tests/test_eye_level.gd (nightly). tools/look_box.gd: FALLS, CAMS=rim.
+
 ## 0.6.0-dev (24 Dec 2026, water and light thread): the film camera's lens comes last, the sea overhead with it
 - Two judges found the key picture's background cut out with a knife. Root: the lens sat in look/underwater_view.gdshader, before the sea overhead is drawn, so every outline against the far sea stayed hard
   and the ripples stayed sharp. Now one pass over the finished light (adapters/godot/film_lens_effect.gd, look/film_lens_post.glsl), before the film and the anti-aliasing. The underwater view is lighter by the old lens.

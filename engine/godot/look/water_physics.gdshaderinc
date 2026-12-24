@@ -190,14 +190,17 @@ vec3 w_glow_by(vec3 d, float z0, float L, vec3 ph) {   // (ph: the sun's lobe to
 	L = d.y > 1e-3 ? min(L, max(z0, 0.0) / d.y) : L;
 	// the floor the sand's bounce comes from is never above the ray's deepest point: past the lagoon floor (open water, a drop-off)
 	// a downward ray would otherwise integrate an upwelling that grows exp(+Ku) without end: the white void (test level, 28 Nov)
-	float H = max(water_y - water_floor_y, z0 + max(-d.y, 0.0) * L + 0.05);
+	// (24 Dec) deepest within the reach the glow forms in, not where the ray ends: past a slope the rays just under eye level end far down, lost the
+	// sand's light at once and drew a dark band at eye height. Below H no light comes up, so the bounce is summed only that far (Lb)
+	float H = max(water_y - water_floor_y, z0 + max(-d.y, 0.0) * min(L, 3.0 / max((c.r + c.g + c.b) / 3.0, 1e-3)) + 0.05);
+	float Lb = min(L, (H - z0) / max(-d.y, 1e-5));
 	float muw = max(water_sun_w.y, 0.05);
 	vec3 EH = water_es0 * w_Td(H) + water_ek0 * water_sky_hue * w_Tu(H);
 	float Wd = w_Wd(d.y);
 	// sun, sky and the sand's bounce by the depth profile along the ray (w_Ipr), each relative to its value at the eye
 	return water_glow_k * water_fog_k * w_b_glow() * w_glow_again(c) * (water_es0 * w_Td(z0) / muw * ph * w_Ipr(c, z0, d.y, L, water_kd, water_kd_true)
 		+ (water_ek0 * water_sky_hue * w_Tu(z0) * w_Ipr(c, z0, d.y, L, water_ku, water_ku_true) * (1.0 - Wd)
-		+ w_bounce_src(EH) * w_glow_up(c, H - z0) * w_Tu_ratio(H, z0) * w_Ipr(c, z0, d.y, L, -water_ku, -water_ku_true) * Wd) / PI);
+		+ w_bounce_src(EH) * w_glow_up(c, H - z0) * w_Tu_ratio(H, z0) * w_Ipr(c, z0, d.y, Lb, -water_ku, -water_ku_true) * Wd) / PI);
 }
 vec3 w_glow(vec3 d, float z0, float L) { return w_glow_by(d, z0, L, w_sun_phase(z0, dot(d, water_sun_w), max(water_sun_w.y, 0.05))); }
 // The open ocean's deep water (no floor under the ray): PORTED from the Unreal open-water tank's deep-water light field
