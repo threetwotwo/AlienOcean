@@ -7,7 +7,9 @@ const REST := [27.9, -18.9, -17.5]      # where she hangs still, level coordinat
 
 func _record() -> String:
 	if not "--near" in OS.get_cmdline_user_args(): return "res://sandboxes/cave_noon/profile.json"
-	var f := FileAccess.open("user://noon_near.json", FileAccess.WRITE); f.store_string(JSON.stringify({"base": "res://sandboxes/cave_noon/profile.json", "spawn": {"at": [29.3, -20.0, -17.4], "yaw": 270}})); f.close(); return "user://noon_near.json"
+	var near: Dictionary = Level.load_record("res://sandboxes/canyons/profile.json").forest      # the corals further than 20 m from the bed stand behind rock, and the near ones wear a simpler form: as in play they are 7 million triangles, a minute a picture on a cloud machine
+	near.life = near.life.filter(func(q): return Vector2(q[1][0] - 26.0, q[1][1] + 20.5).length() < 18.0 and q[1][0] < 33.0); near.fine = 0.45; near.shade_m = 3.0
+	var f := FileAccess.open("user://noon_near.json", FileAccess.WRITE); f.store_string(JSON.stringify({"base": "res://sandboxes/cave_noon/profile.json", "forest": near, "spawn": {"at": REST, "yaw": 270}})); f.close(); return "user://noon_near.json"
 
 ## A film goes from cut to cut without playing what lies between (a frame costs seconds on a cloud machine): once she hangs still, only the sharks' minds, the sun and the clock run on, in one step.
 var skipped := 0.0
@@ -19,7 +21,35 @@ func _process(d: float) -> bool:
 			if t <= c[1]:
 				if c[0] - WARM - t > 1.0: _jump(c[0] - WARM - t)
 				break
+	if film != "" and g != null and g.ready_done and m.kit != null and (not _thin or not root.disable_3d and frame % 6 == 0 and _warmed < 2): _warmed += int(_thin); _thin = true; _only_the_cave()
+	if film != "" and frame % 10 == 0 and not root.disable_3d:
+		printerr("  %.0f s wall, %.2f s played: %d triangles, %d draws" % [Time.get_ticks_msec() / 1000.0, g.clock.t + skipped, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)])
+		for v in [root] + root.find_children("*", "SubViewport", true, false):
+			var q := [0, 1].map(func(k): return RenderingServer.viewport_get_render_info(v.get_viewport_rid(), k, RenderingServer.VIEWPORT_RENDER_INFO_PRIMITIVES_IN_FRAME)); if q[0] + q[1] > 20000: printerr("      %s: %d seen, %d in shade" % [str(v.get_path()).right(60), q[0], q[1]])
 	return super._process(d)
+## What stands further than this from the bed is behind rock or too far to see from inside: left out of a film, for the cloud machine's sake.
+var _thin := false; var _warmed := 0
+func _only_the_cave() -> void:
+	var c := w(26.0, -20.5, -17.5); var out := 0; var tri := {}
+	for v in root.find_children("*", "GeometryInstance3D", true, false):
+		if _heap().is_ancestor_of(v) or g.girl == v or g.girl.is_ancestor_of(v): continue
+		var b: AABB = v.global_transform * v.get_aabb(); var near := c.clamp(b.position, b.end)
+		var n := 0
+		if v is MeshInstance3D and v.mesh != null: for k in v.mesh.get_surface_count(): n += (v.mesh.surface_get_array_index_len(k) if v.mesh is ArrayMesh else 0) / 3
+		if v is MultiMeshInstance3D and v.multimesh != null and v.multimesh.mesh != null: n = v.multimesh.mesh.get_faces().size() / 3 * v.multimesh.instance_count
+		if near.distance_to(c) > 30.0 or v.name == "SprayMesh": v.visible = false; out += n
+		elif v.is_visible_in_tree(): tri[str(v.get_path()).right(70)] = n
+	var top := tri.keys(); top.sort_custom(func(a, b): return tri[a] > tri[b]); var all := 0
+	for k in top: all += tri[k]
+	for q in root.find_children("*", "", true, false):      # the place's corals are drawn without nodes
+		if q is ReefCell:
+			var a := 0; var b := 0
+			for k in q._rids.size():
+				var mm: MultiMesh = q.draw_mm[k]; var bb: AABB = q.global_transform * mm.get_aabb(); var n: int = mm.mesh.get_faces().size() / 3 * mm.instance_count
+				a += n
+				if c.clamp(bb.position, bb.end).distance_to(c) <= 30.0: b += n
+			printerr("  corals of %s: %d in %d heaps, %d within 30 m" % [q.name, a, q._rids.size(), b])
+	printerr("  hidden %d triangles; kept %d: %s" % [out, all, top.slice(0, 14).map(func(k): return "%s %d" % [k, tri[k]])])
 func _jump(gap: float) -> void:
 	var pl = _heap(); var h0: float = g.clock.hours; var n := int(gap * 60.0); var her: Vector3 = g.girl.centre()
 	for k in n:
@@ -38,6 +68,7 @@ func _awake():                          # whoever is up, else the one with the m
 func _star(): return _awake()
 func _star_pos() -> Vector3: var s = _awake(); return s.body.back(s.length * 0.12)
 func _calm() -> Array:
+	if "--near" in OS.get_cmdline_user_args(): return [["stay", 400.0], ["end"]]      # a film that starts beside the bed
 	return [["mark", "in"], ["go", w(34.5, -22.3, -16.6), 0.4, 1.0], ["go", w(30.6, -21.0, -17.2), 0.3, 0.7], ["go", w(REST[0], REST[1], REST[2]), 0.18, 0.45], ["mark", "still"], ["stay", 400.0], ["end"]]
 func _rushed() -> Array:
 	return [["mark", "in"], ["go", w(34.5, -22.3, -16.8), 2.0, 1.5], ["go", w(26.5, -20.4, -17.8), 2.0, 1.0], ["mark", "still"], ["stay", 400.0], ["end"]]
@@ -57,16 +88,32 @@ func _row() -> Array:
 	for k in h.skins: if k.visible and rows.size() > 20: off = maxf(off, k.global_position.distance_to(k.a.body.pos))
 	return [h.heap.sharks.map(func(s): return s.state), h.heap.sharks.map(func(s): return snappedf(s.body.pos.distance_to(g.girl.centre()), 0.1)), h.heap.sharks.map(func(s): return snappedf(s.glare, 0.01))]
 
+## Until her own light body is in the game (thread "Get the girl swimming in the game") a film shows her as the key picture's posed form: she only hangs in the water here, turns to whoever is up and breathes.
+var _she: MeshInstance3D; var _yaw := INF; var _age := 0.0
+func _stand_in() -> void:
+	var key = load("res://tools/blockout/place_keyframe.gd").new(); _she = MeshInstance3D.new(); _she.mesh = key._raw("res://assets/world/canyons/girl_meet.raw"); _she.material_override = key._paint(); g.add_child(_she); key.free()
+	var whole := _she.mesh; var st := SurfaceTool.new(); st.create_from(whole, 0)      # her 567,000 triangles were a quarter of each picture's work
+	for n in [130000, 24000]:
+		var arr: Array = whole.surface_get_arrays(0); arr[Mesh.ARRAY_INDEX] = st.generate_lod(1.0, n * 3); var low := ArrayMesh.new(); low.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr); printerr("  her stand-in: %d triangles" % (low.surface_get_array_index_len(0) / 3))
+		if n > 50000: _she.mesh = low; _she.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		else: var sh := MeshInstance3D.new(); sh.mesh = low; sh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY; _she.add_child(sh)
+func _hang(d: float, her: Vector3, to: Vector3) -> void:
+	g.girl.visible = false; _age += d; var f := to - her; var want := atan2(-f.x, -f.z); if _yaw == INF: _yaw = want
+	_yaw += clampf(wrapf(want - _yaw, -PI, PI) * 0.6, -0.35, 0.35) * d
+	var up := Vector3(0.1499, 0.8663, -0.4765).normalized(); var front := Vector3(0.7033, -0.4322, -0.5644).normalized(); var z := front; var x := up.cross(z).normalized(); var pose := Basis(x, z.cross(x), z)      # as she hangs in world_dress/keyframes/first_cave.json, in the level's directions
+	var turn := Basis(Vector3.UP, _yaw - atan2(-front.x, -front.z)); var sway := Basis(Vector3(cos(_yaw), 0, -sin(_yaw)), 0.05 * sin(_age * 0.8)) * Basis(Vector3(sin(_yaw), 0, cos(_yaw)), 0.04 * sin(_age * 0.53))
+	_she.global_transform = Transform3D(sway * turn * pose, her + Vector3.UP * 0.04 * sin(_age * 1.1))
+
 var _view := "door"
 func _shot(d: float) -> void:
 	var first := lens == null; var her: Vector3 = g.girl.centre(); var s = _awake(); var p: Vector3 = s.body.back(s.length * 0.3)
 	if first:
-		lens = Camera3D.new(); lens.near = 0.05; lens.environment = g.cam.environment; lens.attributes = g.cam.attributes; root.add_child(lens); lens.current = true
-		RenderingServer.frame_pre_draw.connect(func(): g.girl.head_visible = true; g.girl.draw(1.0))
+		lens = g.cam; g.mounts.set_mount("camera", false); root.use_taa = true      # the player's own camera, taken over: all light and water hang on it
+		_stand_in()
 		for n in root.find_children("*", "CanvasLayer", true, false): n.visible = false
 		for v in ["door", "bed", "face"]: if v in OS.get_cmdline_user_args(): _view = v
-	var want := w(31.0, -20.8, -18.45); var at := w(23.5, -20.3, -17.6).lerp(p, 0.35); lens.fov = 56.0
+	var want := w(31.0, -20.8, -18.45); var at := w(22.5, -20.1, -16.7).lerp(p, 0.3); lens.fov = 59.0
 	if _view == "bed": want = w(29.0, -22.6, -18.3); at = w(25.2, -20.6, -19.1).lerp(p, 0.5); lens.fov = 50.0
 	if _view == "face": var n: Vector3 = s.body.pos; var f: Vector3 = s.body.fwd(); want = n + f * 1.5 + f.cross(Vector3.UP) * 0.9 + Vector3.UP * 0.35; at = s.body.back(0.35); lens.fov = 45.0
-	g.world_root.set_fov(lens.fov)
+	g.world_root.set_fov(lens.fov); _hang(d, her, p)
 	_lp = want if first or lens_new else _lp.lerp(want, 1.0 - exp(-0.9 * d)); _la = at if first or lens_new else _la.lerp(at, 1.0 - exp(-0.8 * d)); lens.look_at_from_position(_lp, _la, Vector3.UP); lens_new = false

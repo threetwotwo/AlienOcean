@@ -255,6 +255,8 @@ func _process(_d: float) -> bool:
 	for c in cut:
 		if t >= c[0] and t <= c[1]: want = true; nth = every * int(c[2])
 		warm = warm or (t >= c[0] - _warm_s() and t <= c[1])
+	if warm != _drew:                                     # nor its helpers (the sun's map alone cost a second a frame on a cloud machine)
+		_drew = warm; for v in root.find_children("*", "SubViewport", true, false): RenderingServer.viewport_set_active(v.get_viewport_rid(), warm)
 	root.disable_3d = not warm                            # between the cuts the world is not drawn; the picture settles 1.6 s before each (the draw loop
 	# itself stays on: with it off, what the game sends the graphics card each frame piled up and stalled the run)
 	if g.sea != null and g.sea.get("fft") != null:        # and the waves are not worked out
@@ -267,6 +269,7 @@ func _process(_d: float) -> bool:
 		_finish(); return true
 	return false
 
+var _drew := true
 func _skipped() -> float: return 0.0      # what a film left out by a jump, s
 func _warm_s() -> float: return 1.6
 func _save(n: int) -> void: root.get_texture().get_image().save_jpg("%s/f%05d.jpg" % [film, n], 0.92)

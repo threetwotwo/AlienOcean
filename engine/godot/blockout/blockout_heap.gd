@@ -46,7 +46,12 @@ func lit_at(q: Vector3) -> float:
 	return 0.0 if get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(q, q + _to_sun * 40.0, 1)) else 1.0
 
 ## Once, when the rock can be felt: the beds are laid on it, and how much room there is on each side of the way: a shark keeps to its right, but not into the wall.
+func rock_at(q: Vector3, dir: Vector3) -> float:
+	if not is_inside_tree(): return 1e3
+	var hit := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(q, q + dir * heap.FEELS, 1))
+	return q.distance_to(hit.position) if hit else 1e3
 func feel_walls() -> void:
+	if heap.loop.size() > 2: heap.feel = rock_at
 	var sp := get_world_3d().direct_space_state; var n := int(heap.at_s[-1]) + 1
 	for set_ in heap.beds: for i in set_.size(): set_[i][0].y = floor_at(set_[i][0].x, set_[i][0].z) + heap.sharks[i].body.half
 	for i in heap.sharks.size():
@@ -80,7 +85,7 @@ func plug_tick(dt: float, services) -> void:
 	heap.step(dt, sky, a.pos if a != null else Vector3(0, 1e6, 0), (a.vel as Vector3).length() if a != null else 0.0)
 	for s in heap.sharks:
 		if s.state == Heap.POKE and s.t > 1.6 and s.t < 2.4: silt.leak(heap.holes[s.hole].p + Vector3.UP * 0.1, 0.5, 1.0)
-		if _was.get(s, Heap.SLEEP) != s.state and (s.state == Heap.ROUND or s.state == Heap.FLEE and _was.get(s) in [Heap.SLEEP, Heap.WAKE]): for k in [0.25, 0.5, 0.8]: silt.leak(s.body.back(s.length * k) + Vector3.DOWN * 0.12, 0.5, 0.7)      # it lifts off: the sand under it goes with it
+		if _was.get(s, Heap.SLEEP) != s.state and (s.state == Heap.ROUND or s.state == Heap.FLEE and _was.get(s) in [Heap.SLEEP, Heap.WAKE]): for k in 11: var at: Vector3 = s.body.back(s.length * (0.12 + 0.07 * k)) + Vector3(sin(k * 2.4), 0, cos(k * 3.7)) * 0.22; silt.leak(Vector3(at.x, floor_at(at.x, at.z) + 0.10, at.z), 0.5, 0.3)      # it lifts off: the sand under it goes with it
 		_was[s] = s.state
 	if not silt.leaks.is_empty() or not silt.puffs.is_empty(): silt.every = 0.12; silt.step(dt)
 	if sky < DARK:
@@ -94,4 +99,4 @@ func _process(dt: float) -> void:
 	for i in n:
 		var q: Dictionary = silt.puffs[i]; var s: float = sqrt(silt.s0 * silt.s0 + 2.0 * silt.k * q.age) * 1.6; var h := fmod(absf(sin(q.born * 91.7)) * 437.5, 1.0); var spread: float = silt.s0 / (s / 1.6)
 		_fog.set_instance_transform(i, Transform3D(Basis(Vector3.UP, h * TAU).scaled(Vector3(s, s * 0.7, s)), q.p + Vector3(cos(h * 40.0), h, sin(h * 40.0)) * s * 0.5))
-		_fog.set_instance_custom_data(i, Color(float(q.s) * smoothstep(0.0, 0.4, q.age) * pow(1.0 - clampf(q.age / silt.life, 0.0, 1.0), 1.5) * spread * spread, h, 0, 0))
+		_fog.set_instance_custom_data(i, Color(float(q.s) * smoothstep(0.0, 0.4, q.age) * pow(1.0 - clampf(q.age / silt.life, 0.0, 1.0), 1.5) * spread * spread, h, float(q.get_or_add("dim", 1.0 - lit_at(q.p) if _to_sun != Vector3.ZERO else 0.0)), 0))

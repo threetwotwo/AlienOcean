@@ -31,7 +31,7 @@ class Shark:
 	var body = Body.new(); var bed := Vector3.ZERO; var face := Vector3.FORWARD
 	var state := 0; var t := 0.0; var hunger := 0.5; var stirred := 0.0; var trust := 0.0; var fled := 0.0
 	var s := 0.0; var dir := 1; var out_t := 0.0; var fed := 0; var smell := 0.0; var hole := -1; var lost := 0.0; var goal_s := INF; var looked := -1e9; var ring := 0.0; var near := 0.0; var barren := {}
-	var order := 0; var set_ := 0; var glare := 0.0; var stiff := 0.0; var alone := 0.0; var twitch := 0.0; var yawn_at := 1e9; var u := 0.0; var laps := 0.0; var leg := 0; var why := ""; var had := false; var rose := -1e9
+	var order := 0; var set_ := 0; var glare := 0.0; var stiff := 0.0; var alone := 0.0; var twitch := 0.0; var yawn_at := 1e9; var u := 0.0; var laps := 0.0; var leg := 0; var past := 0.0; var why := ""; var had := false; var rose := -1e9
 
 var p := {}
 var sharks: Array = []
@@ -236,12 +236,29 @@ func _taken(a, i: int) -> bool:
 	for b in sharks: if b != a and b.state == POKE and b.hole == i: return true
 	return false
 
-## Round her, not at her: the shy give her more room. What counts is the way to the goal, not only the goal.
-func _aside(a, goal: Vector3) -> Vector3:
-	var room: float = 3.0 - 1.3 * a.temper.bold; var way_: Vector3 = goal - a.body.pos; var u := clampf((her - a.body.pos).dot(way_) / maxf(way_.length_squared(), 0.01), 0.0, 1.0); var off: Vector3 = a.body.pos + way_ * u - her; var d := off.length()
-	if d >= room: return goal
-	var out := off / d if d > 0.15 else way_.cross(Vector3.UP).normalized()
-	out.y *= 0.4; return goal + out.normalized() * (room - d) * 1.6
+## Round her, not at her: a goal that lies past her is reached along the edge of the room it leaves her, on the side it has begun with (the shy leave more).
+func _aside(a, goal: Vector3, room: float) -> Vector3:
+	var to: Vector3 = her - a.body.pos; to.y = 0.0; var far := to.length(); var way_: Vector3 = goal - a.body.pos; way_.y = 0.0
+	if far > room + 2.5 or absf(her.y - a.body.pos.y) > 2.0: a.past = 0.0; return goal
+	var u := clampf(to.dot(way_) / maxf(way_.length_squared(), 0.01), 0.0, 1.0)
+	if (way_ * u - to).length() >= room: a.past = 0.0; return goal      # its way is free
+	var n := to / maxf(far, 0.05); var side := Vector3(-n.z, 0, n.x); var f: Vector3 = a.body.fwd()
+	if a.past == 0.0: a.past = 1.0 if (f * 0.7 + way_.normalized() * 0.3 + ((_mid() - her) * Vector3(1, 0, 1)).limit_length(0.4)).dot(side) >= 0.0 else -1.0      # the way it is going already; in doubt past the bed's side of her: there is water
+	var sn := clampf(room / maxf(far, 0.05), 0.0, 1.0); var dir: Vector3 = (n * sqrt(1.0 - sn * sn) + side * a.past * sn).normalized() if far > room else (side * a.past - n * clampf((room - far) / room * 2.0, 0.0, 1.0)).normalized()
+	var q: Vector3 = a.body.pos + dir * 2.0; q.y = lerpf(goal.y, minf(goal.y, her.y - 2.0 + 0.7 * a.temper.bold), clampf((room + 2.0 - far) / 1.5, 0.0, 1.0)) if a.state != LOOK else lerpf(a.body.pos.y, goal.y, 0.5); return q      # and low, under her
+func _mid() -> Vector3:
+	if _middle == Vector3.INF: _middle = Vector3.ZERO; for l in loop: _middle += l / loop.size()
+	return _middle
+var _middle := Vector3.INF
+const FEELS := 1.5                       # m
+var feel := Callable()                   # (from, direction) -> metres to the rock that way, FEELS or more when free
+func _room(a) -> float: return 2.3 - 0.8 * a.temper.bold
+
+## The round itself makes room for her: where she hangs on it or close by, it runs past her on the bed's side, where there is water. (Turning aside only when she was near sent a long body, which swims its turns, the wrong way: 0.4 m.)
+func _past_her(a, q: Vector3) -> Vector3:
+	var room: float = 2.7 - 1.0 * a.temper.bold; var off := q - her; if off.length() >= room: return q
+	var to_mid := _mid() - her; var w := smoothstep(0.3, 1.2, to_mid.length()); var n := (off.normalized() * (1.0 - 0.7 * w) + to_mid.normalized() * w); n.y *= 0.4
+	return her + n.normalized() * room
 
 ## Where it lies: the one on top is higher only while there is one under it.
 func _lie(a) -> Vector3:
@@ -270,24 +287,30 @@ func _move(a, dt: float) -> void:
 			var o: float = (goal - point(a.s + 1.9 * a.dir)).dot(right); goal += right * (clampf(o, minf(0.0, -side_room(a.s, -a.dir)), maxf(0.0, side_room(a.s, a.dir))) - o)      # round the others and her, but not into the wall
 		ROUND:                                           # over the bed, round and round, at its ease; out of her way and the others'
 			v = float(p.round_v) * pace; var step_: float = loop[int(a.u) % loop.size()].distance_to(loop[(int(a.u) + 1) % loop.size()])
-			var reach_: float = 1.7 if her.distance_to(_on_loop(a.u)) > 2.6 else 4.5      # where she hangs on its ring it passes beside her
-			if a.body.pos.distance_to(_on_loop(a.u)) < reach_: a.u += dt * v * 1.15 / maxf(step_, 0.05); a.laps += dt * v * 1.15 / maxf(step_, 0.05) / loop.size()
-			goal = _on_loop(a.u); f = (goal - a.body.pos).normalized(); right = Vector3(-f.z, 0, f.x).normalized()
+			if a.body.pos.distance_to(_past_her(a, _on_loop(a.u))) < 1.7: a.u += dt * v * 1.15 / maxf(step_, 0.05); a.laps += dt * v * 1.15 / maxf(step_, 0.05) / loop.size()
+			goal = _past_her(a, _on_loop(a.u)); f = (goal - a.body.pos).normalized(); right = Vector3(-f.z, 0, f.x).normalized()
 			for b in sharks:
 				if b == a or in_bed(b): continue
 				var d: Vector3 = b.body.pos - a.body.pos
 				if d.length() < 2.6 and d.dot(f) > -0.3: goal += Vector3.UP * (0.8 if a.length > b.length else -0.3) * (1.0 - d.length() / 2.6)
-			goal = _aside(a, goal)
+			goal = _aside(a, goal, _room(a))
 		POKE:
 			var h: Vector3 = holes[a.hole].p; var d: Vector3 = h - a.body.pos; d.y = 0.0; goal = h - d.normalized() * 0.45 + Vector3.UP * 0.05; v = 0.55; face = d.normalized(); tip = -0.38 * smoothstep(0.3, 1.2, a.t) if d.length() < 0.9 else 0.0
 		LOOK:
 			a.ring += dt * 0.42 / 1.35 * pace * 1.45 / float(p.ring_m); goal = her + Vector3(cos(a.ring), -0.15, sin(a.ring)) * float(p.ring_m); v = 0.6 * pace
+			if loop.size() > 2: goal = _aside(a, goal, float(p.ring_m) * 0.72)
 		SETTLE:
 			goal = _lie(a); v = 0.4; face = a.face
 			if float(p.glide) > 0.0 and a.leg == 0:      # it comes in from behind its place, along it, so that it lies as it swam
 				var in_: Vector3 = goal - a.face * a.length * float(p.glide) + Vector3.UP * 0.55; var d: Vector3 = a.body.pos - in_
 				if Vector2(d.x, d.z).length() < 0.6 or a.t > 14.0: a.leg = 1
-				else: goal = _aside(a, in_); v = 0.6; face = Vector3.ZERO
+				else: goal = _aside(a, in_, _room(a)); v = 0.6; face = Vector3.ZERO
 	if a.state in [SEARCH, HOME, FLEE]: goal.y = maxf(goal.y, float(floor_y.call(goal.x, goal.z))) + float(p.low)
+	if a.body.bend > 0.0 and feel.is_valid():      # the rock beside its nose, felt through the water it pushes ahead: it leans away from it
+		var nose: Vector3 = a.body.fwd(); nose.y = 0.0; nose = nose.normalized(); var side := Vector3(-nose.z, 0, nose.x)
+		for k in [-1.0, 1.0]:
+			var d: float = feel.call(a.body.pos, nose * 0.8 + side * k * 0.6)
+			if d < FEELS: goal = a.body.pos + (goal - a.body.pos).limit_length(2.0) - side * k * (FEELS - d) * 2.5
+	a.body.bend = a.length * 0.32 if loop.size() > 2 and (a.state in [ROUND, LOOK] or a.state == SETTLE and a.leg == 0) else 0.0      # it swims its turns; before, it folded up on the spot
 	a.body.gap = 0.0 if a.state == SETTLE and (a.leg == 1 or float(p.glide) <= 0.0) or a.state == SLEEP else 0.25
 	a.body.step(dt, goal, v, floor_y, [], face, tip, fast)

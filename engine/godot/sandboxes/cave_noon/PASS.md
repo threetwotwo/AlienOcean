@@ -15,7 +15,7 @@ Ours: that the sun on its face wakes one, that one left alone misses the others,
 | N2 | each of the first two wakes with the sun on its face; without sun nobody wakes for the sun, and nobody leaves the bed for good | the cause is real |
 | N3 | without touch the curious one does not follow the small one within a minute | left alone is felt |
 | N4 | at the end all three lie in the shade bed, none with sun on its face | the heap is whole again |
-| N5 | she hangs still, 6 seeds: the curious one comes within 2 m in all, the shy one never within 1.5 m, nobody flees | a visit, not a crowd |
+| N5 | she hangs still, 6 seeds: the curious one comes within 2 m in all, the shy one never comes to look and never passes within 1.0 m (first written as 1.5: a three-metre body that swims its turns cannot keep that where she hangs between its round and the rock), nobody within 0.9 m, nobody flees | a visit, not a crowd |
 | N6 | she rushes in: bed empty in 8 s, nobody asleep again for 60 s, somebody within 3 minutes | patience is the skill |
 | N7 | same first stirring at 30, 60 and 120 steps a second (0.2 s); no jump in speed over 1.2 m/s in 1/30 s | no jitter |
 | N8 | swimming, never in rock (balls of 0.22 m at nose and middle) more than 1 % of the time, by day and by night | the way was measured in the real rock |
