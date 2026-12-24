@@ -1,6 +1,7 @@
-## M35 Lives, the family 0.2.0 (ecosystem thread, 24 Dec 2026): clownfish of one anemone, each with a rank and its own part: mother (the largest, leads, stands before a stranger), father (looks after the eggs), and the small ones that wait their
+## M35 Lives, the family 0.3.0 (ecosystem thread, 24 Dec 2026): clownfish of one anemone, each with a rank and its own part: mother (the largest, leads, stands before a stranger), father (looks after the eggs), and the small ones that wait their
 ## turn. They hang over the anemone in the order of their size and pick at what the water brings; one that comes too far out is sent back and gives in. A stranger that stays calm gets to know them one after the other, the smallest last and nearest.
 ## By night they wedge themselves in among the tentacles, both parents care for the eggs, and on the eighth night these hatch (sandboxes/grey_hatch/PASS.md).
+## One morning the mother is gone (`gone`, days since): each moves up a place, and grows into it over weeks (sandboxes/grey_heir/PASS.md).
 ## `feels` says what each of them feels and toward what ([fish, reason, strength, world point]: fish/acting.gd's reasons); whoever draws them takes it from there. Real and ours: sandboxes/grey_family/PASS.md. Metres, engine-free, seeded, fixed step.
 extends RefCounted
 
@@ -18,6 +19,11 @@ const WARN_S := 2.9
 const BED_AT := [0.80, 0.62, 0.45, 0.25]        # share of the night at which each goes to bed, and by which it is up again: the smallest first in, the largest first out
 const RIPE := 8.0                               # days: then the eggs hatch, on the first night, once it has been dark for `hatch_s`
 const BEAT_S := 6.0                             # s between two bouts of hard fanning; with each some of the eggs open
+const GROW_D := 12.0                            # days in which one that has moved up gets most of the way into its new place
+const NURSE_D := 20.0                           # the same for the third, who learns to look after the stone
+const FULL := [0.118, 0.095, 0.072, 0.046]      # m, how long those who moved up get to be; the last is a newcomer
+const NEW_FROM := 45.0                          # days until a young fish from the open water finds the free place
+const LAID_FROM := 70.0                         # days until there are eggs on the stone again
 const HOLD := {"food": 2.2, "her": 4.6, "rival": 4.6, "yield": 3.0, "clean": 3.6, "rest": 12.0, "fright": 5.0}
 
 class One:
@@ -30,6 +36,8 @@ var fish: Array = []
 var mid := Vector3.ZERO                         # the middle of the anemone's crown
 var r_crown := 0.3; var eggs := Vector3.ZERO; var flow := Vector3.LEFT      # where the water goes
 var trust := 0.0; var t := 0.0; var events: Array = []; var feels: Array = []
+var gone := -1.0; var lead := 1.0; var nurse := 1.0      # days since the mother has been gone (under 0: she is here); how far the first has grown into her place, and the second into the father's
+var out_ := OUT.duplicate(); var knows_ := KNOWS.duplicate(); var back_ := BACK.duplicate(); var bed_ := BED_AT.duplicate(); var last := 3
 var night := 0.0; var age := 3.0                # set from outside: 0 day .. 1 night; the eggs' age in days (under 0: there are none)
 var let_go := 0; var hatch := 0                 # eggs that have opened; 0 not yet, 1 now, 2 done
 var told: int:
@@ -38,9 +46,26 @@ var _cool := 12.0; var _at := -1; var _by := 0; var _tend := 14.0; var _next := 
 
 func setup(mid_: Vector3, r_: float, eggs_: Vector3, flow_: Vector3, seed_: int, params := {}) -> void:
 	p = Wariness.DEFAULTS.duplicate(); p.merge(DEF, true); p.merge(params, true); mid = mid_; r_crown = r_; eggs = eggs_; flow = Vector3(flow_.x, 0, flow_.z).normalized(); _rng.seed = seed_; var g := Nature.group(seed_, 4, p.get("named", {}))
-	for i in 4:
-		var f := One.new(); f.i = i; f.len = SIZE[i]; f.bold = g.bold[i]; f.lively = g.lively[i]; f.ph = _rng.randf() * TAU; f.az = [0.0, 0.9, -0.8, 0.2][i] + _rng.randf_range(-0.15, 0.15); var a := TAU * (i * 0.25 + 0.1)
+	var many := _heirs()
+	for i in many:
+		var f := One.new(); f.i = i; f.len = SIZE[i] if gone < 0.0 else long_(i, gone); f.bold = g.bold[i]; f.lively = g.lively[i]; f.ph = _rng.randf() * TAU; f.az = [0.0, 0.9, -0.8, 0.2][i] + _rng.randf_range(-0.15, 0.15); var a := TAU * (i * 0.25 + 0.1)
 		f.nest = mid + Vector3(cos(a), 0, sin(a)) * r_crown * 0.45 + Vector3.UP * (0.02 + 0.3 * f.len); f.pos = f.nest; f.face = -flow; f.hold = 0.5 + i * 1.5; fish.append(f)
+
+## Who is there `gone` days after she left, and how far each has come. Returns how many they are.
+func _heirs() -> int:
+	gone = float(p.get("gone_days", -1.0))
+	if gone < 0.0: return 4
+	var d := maxf(gone - 1.0, 0.0); lead = 1.0 - exp(-d / GROW_D); nurse = 1.0 - exp(-d / NURSE_D); last = 3 if gone >= NEW_FROM else 2
+	for k in 3: out_[k] = lerpf(OUT[k + 1], OUT[k], lead); knows_[k] = lerpf(KNOWS[k + 1], KNOWS[k], lead); back_[k] = lerpf(BACK[k + 1], BACK[k], lead); bed_[k] = lerpf(BED_AT[k + 1], BED_AT[k], lead)
+	_mum = _tend; _tend = _tend * 0.5 / maxf(nurse, 0.1); return last + 1
+## How long the i-th is by then: fish grow into a free place, quickly at first; the newcomer is the size of a thumbnail.
+static func long_(i: int, days: float) -> float:
+	if i == 3: return lerpf(0.024, FULL[3], 1.0 - exp(-maxf(days - NEW_FROM, 0.0) / 100.0))
+	return lerpf(SIZE[i + 1], FULL[i], 1.0 - exp(-maxf(days - 1.0, 0.0) / 35.0))
+## How old the eggs are by then; under 0: the stone is bare.
+func eggs_age() -> float: return fposmod(gone - LAID_FROM, RIPE) if gone >= LAID_FROM else -1.0
+## May the first go and stand before a stranger? One that has only just moved up tries it now and then, and thinks better of it.
+func _dares() -> bool: return lead >= 0.35 or t > _next and trust < knows_[0]
 
 func _say(i: int, what: String) -> void: events.append([snappedf(t, 0.01), i, what])
 ## A face is busy with one thing at a time (HOLD: how long, as fish/acting.gd has it); only a fright comes through. "" = it is over.
@@ -50,7 +75,7 @@ func _feel(f: One, why: String, k: float, to: Vector3) -> void:
 func _to(f: One, s: int, hold := 0.0) -> void: f.state = s; f.t = 0.0; f.hold = hold; f.speck = Vector3.INF
 func _flat(v: Vector3) -> Vector3: v.y = 0.0; return v.normalized() if v.length() > 1e-4 else -flow
 func _station(f: One) -> Vector3:
-	var d := (-flow).rotated(Vector3.UP, f.az + 0.35 * sin(t * 0.11 + f.ph)); var o: float = OUT[f.i] + f.creep
+	var d := (-flow).rotated(Vector3.UP, f.az + 0.35 * sin(t * 0.11 + f.ph)); var o: float = out_[f.i] + f.creep
 	return mid + d * o * 0.8 + Vector3.UP * (0.10 + o * 0.42 + 0.03 * sin(t * 0.6 + f.ph))
 
 ## her: her eyes; her_v: how fast she moves (m/s).
@@ -77,13 +102,19 @@ func step(dt: float, her: Vector3, her_v: float) -> void:
 
 func _back(f: One) -> void: f.creep = 0.0; _to(f, State.HANG, _rng.randf_range(15.0, 35.0) * Nature.rest_k(f.lively)); f.bite = _rng.randf_range(1.0, 3.0)
 
-func _late(f: One) -> bool: return night > float(BED_AT[f.i]) + 0.12 * (f.lively - 0.5) - (0.15 if f.state == State.BED else 0.0) and (f.i == 3 or fish[f.i + 1].inside or _dark > 40.0)      # a lively one stays up longer; and each stays up until the next smaller one is in
+func _late(f: One) -> bool: return night > float(bed_[f.i]) + 0.12 * (f.lively - 0.5) - (0.15 if f.state == State.BED else 0.0) and (f.i == last or fish[f.i + 1].inside or _dark > 40.0)      # a lively one stays up longer; and each stays up until the next smaller one is in
 ## The eggs need more of them the older they are, and by night. Returns whether f went.
 func _care(f: One) -> bool:
 	if hatch == 1 and f.i < 2: _to(f, State.FAN); return true
+	if gone >= 0.0: return _care_heirs(f)
 	if age < 0.0 or hatch == 2 or f.i > 1 or f.creep > 0.0 or _at >= 0 and _by == f.i: return false
 	if f.i == 1 and t > _tend or f.i == 0 and night > 0.9 and age > 4.0 and t > _mum and not fish[1].state in [State.EGGS, State.HIDE]:
 		_to(f, State.EGGS, _rng.randf_range(12.0, 18.0) * (1.0 + 0.6 * _ripe() * night) if f.i == 1 else _rng.randf_range(7.0, 10.0)); _say(f.i, "eggs"); return true
+	return false
+## Since she is gone: the one who was the father still looks after the stone, less and less (it has been seen to do so for months), and the third learns it. The stone is kept clean also while there are no eggs on it.
+func _care_heirs(f: One) -> bool:
+	if f.i > 1 or f.creep > 0.0 or _at >= 0 and _by == f.i or f.i == 1 and nurse < 0.12 or fish[1 - f.i].state == State.EGGS: return false
+	if t > (_mum if f.i == 0 else _tend): _to(f, State.EGGS, _rng.randf_range(12.0, 18.0) * (lerpf(1.0, 0.6, lead) if f.i == 0 else lerpf(0.6, 1.0, nurse))); _say(f.i, "eggs"); return true
 	return false
 func _ripe() -> float: return clampf(age / RIPE, 0.0, 1.0)
 
@@ -105,15 +136,15 @@ func _decide(f: One, dt: float) -> void:
 			if hatch == 2 and f.t > (12.0 if f.i == 1 else 4.0) and (f.i == 1 or fish[1].t > 4.0): _tend = INF; _back(f)
 		State.HIDE:                                   # out again in the order of their rank, the bold a little sooner
 			f.quiet += dt
-			if f.quiet > float(BACK[f.i]) * (1.2 - 0.4 * f.bold) and (f.i == 0 or fish[f.i - 1].state != State.HIDE): _say(f.i, "out"); _back(f)
+			if f.quiet > float(back_[f.i]) * (1.2 - 0.4 * f.bold) and (f.i == 0 or fish[f.i - 1].state != State.HIDE): _say(f.i, "out"); _back(f)
 		State.NEST:
-			if f.i == 0 and _here and trust < 0.999 and not _late(f): _feel(f, "", 0.0, mid); _to(f, State.MEET); return
+			if f.i == 0 and _here and trust < 0.999 and not _late(f) and _dares(): _feel(f, "", 0.0, mid); _to(f, State.MEET); return
 			if f.t > f.hold or _late(f): _feel(f, "", 0.0, mid); _back(f)
 		State.HANG:
 			f.bite -= dt
 			if _late(f) and f.creep == 0.0: _to(f, State.BED); f.az2 = f.ph; f.feel = minf(f.feel, 0.0); _say(f.i, "bed"); return
-			if f.i == 0 and _here and (trust < 0.999 or _guest()) and _at < 0: _to(f, State.MEET); return
-			if _here and f.i > 0 and _wants(f): return
+			if f.i == 0 and _here and (trust < 0.999 or _guest()) and _at < 0 and _dares(): _to(f, State.MEET); return
+			if _here and (f.i > 0 or lead < 0.35) and _wants(f): return
 			if _care(f): return
 			if f.t > f.hold and f.creep == 0.0 and (_at < 0 or not f.i in [_at, _by]) and not _here: _to(f, State.NEST, _rng.randf_range(9.0, 14.0)); f.again = 1.2; return
 			if f.creep == 0.0 and f.bite < 0.0 and f.speck == Vector3.INF: f.speck = f.pos + f.face * f.len * 0.9 + Vector3(_rng.randf_range(-1, 1), _rng.randf_range(-0.6, 1), _rng.randf_range(-1, 1)) * 0.5 * f.len; f.again = 0.7
@@ -124,7 +155,10 @@ func _decide(f: One, dt: float) -> void:
 			if f.t > 3.0 and f.t < f.hold - 3.0: _feel(f, "clean", 0.5, eggs)      # fans them and mouths them clean
 			if hatch == 1: _to(f, State.FAN); return
 			if f.t > f.hold:
-				if f.i == 1: _tend = t + _rng.randf_range(35.0, 60.0) * lerpf(1.25, 0.75, _ripe()) * (1.0 - 0.7 * night); _mum = t + _rng.randf_range(6.0, 10.0)
+				if gone >= 0.0:
+					if f.i == 0: _mum = t + _rng.randf_range(35.0, 60.0) * lerpf(1.0, 2.2, lead)
+					else: _tend = t + _rng.randf_range(35.0, 60.0) / maxf(nurse, 0.2)
+				elif f.i == 1: _tend = t + _rng.randf_range(35.0, 60.0) * lerpf(1.25, 0.75, _ripe()) * (1.0 - 0.7 * night); _mum = t + _rng.randf_range(6.0, 10.0)
 				else: _mum = t + _rng.randf_range(20.0, 30.0)
 				_back(f)
 		State.GIVE:
@@ -134,7 +168,10 @@ func _decide(f: One, dt: float) -> void:
 			if f.t > WARN_S: _back(f); _at = -1
 		State.MEET:                                       # mother before the stranger: two short charges, again while it is new to her, less and less
 			if not _here or _late(f) or hatch == 1 or trust >= 0.999 and f.t > 9.0 and not _guest(): _told = 0; _back(f); return
-			if f.t > 1.2 and trust < 0.4 and t > _next and f.feel < 0.0: f.again = f.t; _feel(f, "rival", 1.0, _her); _next = t + 7.5; _told += 1; _say(0, "warn")
+			if lead < 0.35:                               # half way out, a look, and back in among the tentacles
+				if f.t > 3.6: _feel(f, "yield", 0.8, _her); _say(0, "unsure"); _next = t + _rng.randf_range(9.0, 14.0); _to(f, State.NEST, 5.0)
+				return
+			if f.t > 1.2 + 4.0 * (1.0 - lead) and trust < 0.4 and t > _next and f.feel < 0.0: f.again = f.t; _feel(f, "rival", 0.4 + 0.6 * lead, _her); _next = t + 7.5; _told += 1; _say(0, "warn")
 			elif trust > 0.45 and t > _next + 3.0: _next = t + 14.0; _feel(f, "her", 0.7, _her)
 		State.PEEK, State.GREET:
 			if not _here: _back(f); return
@@ -142,17 +179,17 @@ func _decide(f: One, dt: float) -> void:
 			if f.again > 0.0 and f.t > f.hold or f.t > 25.0:
 				var half: bool = f.state == State.PEEK; f.known = 1 if half else 2; f.rest = t + (4.0 if half else _rng.randf_range(18.0, 34.0)); _to(f, State.NEST if half else State.HANG, 3.0 if half else 30.0); f.bite = 1.5
 
-func _guest() -> bool: return fish[3].state == State.GREET
+func _guest() -> bool: return fish[last].state == State.GREET
 ## One at a time comes to look at her, in their order; the smallest comes half way first.
 func _wants(f: One) -> bool:
-	if _late(f) or _at >= 0 and f.i in [_at, _by] or trust < float(KNOWS[f.i]) or t < f.rest or fish.any(func(g): return g.state in [State.PEEK, State.GREET]) or f.i > 1 and fish[f.i - 1].known == 0: return false
-	_to(f, State.PEEK if f.i == 3 and f.known == 0 else State.GREET, 2.6 if f.i == 3 and f.known == 0 else [0.0, 8.0, 8.0, 12.0][f.i]); f.again = 0.0; return true
+	if _late(f) or _at >= 0 and f.i in [_at, _by] or trust < float(knows_[f.i]) or t < f.rest or fish.any(func(g): return g.state in [State.PEEK, State.GREET]) or f.i > 1 and fish[f.i - 1].known == 0: return false
+	_to(f, State.PEEK if f.i == last and f.known == 0 else State.GREET, 2.6 if f.i == last and f.known == 0 else 12.0 if f.i == last else 8.0); f.again = 0.0; return true
 
 ## Nobody is there, or somebody they know: one of the small ones tries it a little farther out, until the next bigger one has had enough.
 func _quarrel() -> void:
 	if _at < 0:
 		if _cool > 0.0: return
-		var k := 3 if _rng.randf() < 0.4 else 2; var f: One = fish[k]; var g: One = fish[k - 1] if _rng.randf() < 0.7 or k == 3 else fish[0]
+		var k := last if _rng.randf() < 0.4 else last - 1; var f: One = fish[k]; var g: One = fish[k - 1] if _rng.randf() < 0.7 or k == last else fish[0]
 		if f.state != State.HANG or g.state != State.HANG or f.speck != Vector3.INF: _cool = 2.0; return
 		_at = k; _by = g.i; f.t = 0.0; f.hold = 60.0; f.creep = 0.001; return
 	var s: One = fish[_at]; var b: One = fish[_by]
@@ -168,7 +205,7 @@ func _in(d: float, tt: float) -> bool: return tt - d >= CHARGE[0] and tt - d < C
 ## Where it stands when it has come to her: before her face, on their anemone's side, each a little to its own side; never farther from the anemone than it dares.
 func _spot(f: One) -> Vector3:
 	var to := (_her - mid); var way := to.normalized(); var side := _flat(to).cross(Vector3.UP); var far: float = [0.55, 0.42, 0.40, 0.30][f.i]; var q: Vector3 = _her - way * far + side * [-0.20, 0.20, -0.10, 0.03][f.i] + Vector3.UP * [0.02, 0.06, -0.06, 0.0][f.i]
-	if f.i == 0: q = fish[3].pos + side * -0.17 - way * 0.05 + Vector3.UP * 0.05 if _guest() else mid + way * minf(0.70, maxf(to.length() - 0.50, 0.25)) + Vector3.UP * 0.12
+	if f.state == State.MEET: q = fish[last].pos + side * -0.17 - way * 0.05 + Vector3.UP * 0.05 if _guest() else mid + way * minf(0.70 if lead >= 0.35 else 0.42, maxf(to.length() - 0.50, 0.25)) + Vector3.UP * 0.12
 	elif f.state == State.PEEK: q = mid.lerp(q, 0.55) + Vector3.UP * 0.06
 	var out: Vector3 = q - mid; q = mid + out.limit_length(float(p.leash)); q.y = maxf(q.y, mid.y + 0.04); return q
 
