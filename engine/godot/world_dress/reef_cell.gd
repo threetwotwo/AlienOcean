@@ -484,7 +484,7 @@ func set_override(pick: Callable) -> void:
 			if m is ShaderMaterial and own is ShaderMaterial:
 				(m as ShaderMaterial).set_shader_parameter("morph_eye", (own as ShaderMaterial).get_shader_parameter("morph_eye"))
 				(m as ShaderMaterial).set_shader_parameter("reef_tier", (own as ShaderMaterial).get_shader_parameter("reef_tier"))
-				for k in ["reef_end_m", "morph_band"]:
+				for k in ["reef_end_m", "morph_band", "own_k"]:
 					var v = (own as ShaderMaterial).get_shader_parameter(k)
 					if v != null: (m as ShaderMaterial).set_shader_parameter(k, v)
 		RenderingServer.instance_geometry_set_material_override(_rids[i], m.get_rid())

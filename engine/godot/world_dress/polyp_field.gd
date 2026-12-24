@@ -19,6 +19,7 @@ const KINDS := ["bush", "thicket", "staghorn"]
 static var on := OS.get_environment("AO_POLYPS") != "0"
 
 var kinds := []                 # {mesh, xf, of: [Transform3D], tint: [Color], reach, big, mass, places: its faces until it first comes near, then its polyps' places}
+var _from: ShaderMaterial = null      # the corals' own material: how much each colony is bent (own_k) is asked of it
 var _eye := Vector3(1e9, 0, 0)
 var _task := -1
 var _out := {}
@@ -30,9 +31,10 @@ static func bears(name: String) -> bool:
 func _init(mat: ShaderMaterial = null) -> void:
 	multimesh = MultiMesh.new(); multimesh.transform_format = MultiMesh.TRANSFORM_3D; multimesh.use_colors = true; multimesh.mesh = body()
 	cast_shadow = SHADOW_CASTING_SETTING_OFF; extra_cull_margin = 100.0; name = "Polyps"; layers = 1
+	_from = mat
 	if mat != null:
 		var m := mat.duplicate() as ShaderMaterial
-		for q in [["life_k", 0.0], ["skirt_k", 0.0], ["reef_tier", -1], ["morph_band", Vector2.ZERO], ["fade_r", REACH_M], ["velvet_edge", 0.6], ["fade_own", 1.0]]: ProgramFit.set_value(m, q[0], q[1])
+		for q in [["life_k", 0.0], ["skirt_k", 0.0], ["own_k", 0.0], ["reef_tier", -1], ["morph_band", Vector2.ZERO], ["fade_r", REACH_M], ["velvet_edge", 0.6], ["fade_own", 1.0]]: ProgramFit.set_value(m, q[0], q[1])
 		material_override = m; set_instance_shader_parameter(&"skin_kind", 1.0)      # hard coral: lit evenly up to its edge, as the arm it stands on
 
 ## one polyp, 1 tall: a short finger that swells and closes to a round tip; deep in colour at its foot, pale where the light is
@@ -76,7 +78,7 @@ func _process(_d: float) -> void:
 			var t: Transform3D = k.of[i]; if t.origin.distance_to(eye) > REACH_M + STEP_M + k.reach * t.basis.x.length(): continue
 			near.append([k, i])
 	_eye = eye
-	_task = WorkerThreadPool.add_task(_pick.bind(near, global_transform.affine_inverse(), eye), false, "polyps")
+	_task = WorkerThreadPool.add_task(_pick.bind(near, global_transform.affine_inverse(), eye, float(_from.get_shader_parameter("own_k")) if _from != null and _from.get_shader_parameter("own_k") != null else 0.0), false, "polyps")
 
 static func _faces(m: Mesh) -> Array:
 	var out := []
@@ -97,15 +99,16 @@ static func _places(k: Dictionary) -> void:
 		var z := 1.0 - x - y; p[i] = xf * (f[0][a] * z + f[0][b] * x + f[0][e] * y); d[i] = (xf.basis * (f[1][a] * z + f[1][b] * x + f[1][e] * y)).normalized(); c[i] = f[2][a] * z + f[2][b] * x + f[2][e] * y
 	k.places = {"p": p, "d": d, "c": c, "per": area * u * u / (GAP_M * GAP_M)}
 
-func _pick(near: Array, back: Transform3D, eye: Vector3) -> void:
+func _pick(near: Array, back: Transform3D, eye: Vector3, own_k := 0.0) -> void:
 	var buf := PackedFloat32Array(); buf.resize(MOST * 16); var n := 0; var far := (REACH_M + STEP_M) * (REACH_M + STEP_M); var close := pow(REACH_M * CLOSE + STEP_M, 2.0)
 	near.sort_custom(func(a, b): return a[0].of[a[1]].origin.distance_squared_to(eye) < b[0].of[b[1]].origin.distance_squared_to(eye))
 	for q: Array in near:
 		var k: Dictionary = q[0]; if k.places.has("faces"): _places(k)
 		var t: Transform3D = k.of[q[1]]; var tint: Color = k.tint[q[1]]; var s := t.basis.x.length(); var turn := t.basis.orthonormalized(); var pp: PackedVector3Array = k.places.p; var dd: PackedVector3Array = k.places.d; var cc: PackedColorArray = k.places.c
+		var bend: Bend = Bend.new(t.origin, k.reach * s, s, own_k) if own_k > 0.0 else null
 		var many := mini(pp.size(), int(k.places.per * s * s)); var stay := int(many * FAR_SHARE)
 		for i in many:
-			var w := t * pp[i]; var to := eye - w; if to.length_squared() > (far if i < stay else close): continue
+			var w := t * (pp[i] if bend == null else bend.of(pp[i])); var to := eye - w; if to.length_squared() > (far if i < stay else close): continue
 			var up := turn * dd[i]; if up.dot(to) < -0.15 * to.length(): continue
 			var low: float = pp[i].length() / k.reach; if low < 0.18: continue      # the old foot is bare
 			up = (up + 0.55 * (turn * pp[i]).normalized()).normalized()      # they lean the way the arm grows
@@ -117,3 +120,15 @@ func _pick(near: Array, back: Transform3D, eye: Vector3) -> void:
 			n += 1; if n >= MOST: break
 		if n >= MOST: break
 	buf.resize(n * 16); _out = {"n": n, "buf": buf}
+
+## look/coral_own.gdshaderinc on the processor (a point only), so that polyps stay on the arm of a colony that is bent on its own
+class Bend:
+	var h: Vector3; var g: Vector3; var r := 1.0; var s := 1.0; var a := 0.0; var z := Vector3.ONE
+	func _init(at: Vector3, reach: float, big: float, own_k: float) -> void:
+		var k := own_k * smoothstep(0.10, 0.16, reach); h = seed_of(at) * 6.2832; g = seed_of(Vector3(at.z, at.x, at.y) + Vector3.ONE * 7.7); r = reach; s = big; a = 0.07 * k
+		var q := 0.055 * k * (2.0 * g.x - 1.0); z = Vector3(1.0 - 0.7 * q, 1.0 + q, 1.0 - 0.7 * q)
+	static func seed_of(at: Vector3) -> Vector3:
+		var p := at * Vector3(0.7313, 0.6137, 0.8719) + Vector3(0.137, 0.713, 0.391); p -= p.floor(); p += Vector3.ONE * p.dot(Vector3(p.y, p.z, p.x) + Vector3.ONE * 19.19)
+		var o := Vector3((p.x + p.y) * p.z, (p.x + p.z) * p.y, (p.y + p.z) * p.x); return o - o.floor()
+	func of(v: Vector3) -> Vector3:
+		var q := v * s / r; var u := a * maxf(q.y, 0.0); return (q * z + u * Vector3(sin(q.y * 3.0 + h.x), 0.45 * sin(q.z * 3.0 + h.y), sin(q.x * 3.0 + h.z))) * r / s

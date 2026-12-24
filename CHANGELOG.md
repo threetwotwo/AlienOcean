@@ -9,6 +9,26 @@ day the milestone was reached.
 - `world_dress/polyp_field.gd`: one field round the eye, every polyp 1 to 1.5 cm on any size of coral, sown on the arms of bushes, thickets and staghorns within 2.8 m (at most 30,000 of 12 triangles), found on a worker. `AO_POLYPS=0` = off.
 - `look/coral_life.gdshaderinc`: its strengths have a near and a far value (blind judges found the near skin bruised); a colony's own tone sits with its group's light in `INSTANCE_CUSTOM.zw` (`ReefCell.own_light`), so all darkening has one floor. `velvet_rim` in `look/coral_skin.gdshaderinc`, on with `velvet_k`.
 - Weight on the M1: 9,818 instructions (650 of them this skin). Not timed on the Mac.
+## The garden's sand keeps its form, and shade goes deep (25 Dec, water and light thread)
+- What you will see in the calm garden (Gary 24 Dec: "the scene/assets look unfinished. Compared to a movie still"): the sand no longer burns out in the sun; the light net on it is finer and softer; gaps between corals and the foot of a stone sink into a deep colour.
+- `shade_deep` (a level's "water", `ao_own` in `look/reef_light.gdshaderinc`): where a spot is closed in, the water's light falls off faster than its openness says. On sand and stone toward blue-violet, on corals and fishes into the paint's own colour, so pinks stay pink. Sunlit sides keep their light. 0 = true (all other places).
+- `net_size`: how large the deep light net's cells are, 1 = as the sea folds them. In the garden .5: the true ones, 1 to 2 m wide, hid the sand.
+- `world_dress/light/calm_garden.json`: sand .8 (1.1), sand_slope 3 (1), net -.55 (.11), net_size .5, shade_deep 1.6.
+- Weight on the M1: corals 10,132 instructions, was 10,108. Test: `test_level_light` T10.
+
+## Bushes of small soft polyps, and a low cover for the garden's stones (25 Dec, reef thread)
+- What you will see (Gary: "the scene/assets look unfinished. Compared to a movie still"): from an arm's length a pink or green bush is many small round bodies side by side instead of one smooth skin with pits; its heart is a warmer pink and its tips stay pink in the sun (they went white).
+- `look/coral_macro.gdshaderinc` 0.4.0: UV.y above 1 = soft polyps. Only the bush files v230 ask for it (`"polyps"` in `tools/reef/kit/kit_export.py`); every other coral is drawn as before. Gone by 3 m, like the pits. v230 replaces v227.
+- `tools/reef/carpet.py`: small cushions and knobs that grow on a stone's own surface round the corals' feet, one or two calm colour families a stone. Tool only: nothing of it is in the game yet, it waits for the garden's new stones.
+
+## Garden bushes of three ages, a coat with a dark heart and pale tips, and a bend of its own for every coral (25 Dec, reef thread)
+- Gary: "Looking too copy pasted and chaotic", "lighter values at the tip or something?" Nothing changes in the game yet: the pieces wait for the garden's joint before and after.
+- Ages: a small bush was the same shape shrunk and a large one the same blown up, so arms side by side differed five to seven times in thickness. Now young (3 to 6 stems, 0.33 m wide) and old ones (17 to 24 stems, a round crown 0.9 m wide) with arms of one thickness, 4 and 8 shapes, pink and green, five levels, solid blocks. `tools/reef/ages.py` gives each seat of a garden the age its width asks for.
+- Coat: light follows the whole coral, not each twig: deep heart and foot, full colour, pale only on ends along the crown's outer edge. Also on the eight worn bushes.
+- `look/coral_own.gdshaderinc` (`own_k` in `world_dress/scene_place_coral.tres`, 0 = off): every coral bends, leans and stretches a little by its place; the foot stays. `tools/reef/own_shape.py` measures it against the solid blocks, which do not bend.
+- `adapters/godot/scene_place.gd` `SKIN`: a coral of many fine arms keeps its nearer levels longer, by its skin and not its width (its arms turned to shards 2 m away).
+- `tools/blockout/level_stills.gd`: a look may set numbers of the corals' material (`"coral": {"own_k": 1}`).
+
 ## Corals with a life of their own (25 Dec, hero corals thread)
 - What you will see in the calm garden (Gary 24 Dec: "Looking too copy pasted and chaotic ... Breaking the values", "lighter values at the tip"): no two corals of a kind share one paint. Each is a little lighter or darker, warmer or cooler; dark in its heart, pale only along its outer edge; calmer from afar; low swellings and a fine grain up close.
 - Causes: every colony of a kind wore one exact paint (1,145 lilac thickets), and each small arm ran from dark to pale, so a field was one even speckle.
