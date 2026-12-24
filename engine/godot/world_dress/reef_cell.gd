@@ -105,6 +105,7 @@ func _ready() -> void:
 			for m in _mats: (m as ShaderMaterial).set_shader_parameter("caustic_strength", WorldTextures.CAUS_ONE)
 		if AoStyle.current() == "nemo" and OS.get_environment("AO_SUN_WARM_SAND") != "0":   # style A: the warm sun tint stays on the sand (sun_under sun_tint_k; blind pair gsunw won 19 Dec); =0 old (test)
 			for m in _mats: (m as ShaderMaterial).set_shader_parameter("sun_tint_k", 0.0)
+		for m in _mats: ProgramFit.fit(m as ShaderMaterial)
 	var t := _terrain()
 	if t != null:
 		if not _registered:
@@ -306,6 +307,8 @@ func make_draws(budget_ms: float) -> bool:
 		rs.instance_set_transform(rid, xf)
 		rs.instance_geometry_set_material_override(rid, mat.get_rid())
 		rs.instance_geometry_set_shader_parameter(rid, "reef_win", win)
+		var skin := CoralSkin.of(mm.mesh.resource_path.get_file()) if mm.mesh != null else 0.0
+		if skin > 0.0: rs.instance_geometry_set_shader_parameter(rid, "skin_kind", skin)
 		var light := _light_copy(_made)
 		rs.instance_geometry_set_cast_shadows_setting(rid, rs.SHADOW_CASTING_SETTING_ON if light == null and _casts(_made) else rs.SHADOW_CASTING_SETTING_OFF)
 		if light != null:
@@ -320,6 +323,7 @@ func make_draws(budget_ms: float) -> bool:
 			var q := rs.instance_create2(far.get_rid(), scen)
 			rs.instance_set_transform(q, xf); rs.instance_geometry_set_material_override(q, mat.get_rid()); rs.instance_geometry_set_shader_parameter(q, "reef_win", win)
 			rs.instance_geometry_set_cast_shadows_setting(q, rs.SHADOW_CASTING_SETTING_ON if light == null and _casts(_made) else rs.SHADOW_CASTING_SETTING_OFF); rs.instance_set_visible(q, false)
+			if skin > 0.0: rs.instance_geometry_set_shader_parameter(q, "skin_kind", skin)
 			_mi_rids[_made] = q; _mi_mm[_made] = far; _mirror_layers(_made, rid)
 		rs.instance_set_visible(rid, false)
 		_rids[_made] = rid; rs.instance_set_extra_visibility_margin(rid, WorldRoot.sea_air)

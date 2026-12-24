@@ -120,7 +120,7 @@ vec3 god_light(vec3 cam, vec3 dir, float L, vec3 sum, vec3 here) {
 
 // The sums at half size each way (adapters/godot/god_rays_effect.gd): 4 x 4 texels under a tent two wide, each weighed by how alike its way is to this pixel's
 global uniform sampler2D god_tex : filter_nearest;
-global uniform float god_half;      // 1 = read them, 0 = sum here for every pixel (checks)
+global uniform float god_half;      // 1 = the half size picture is drawn this frame, 0 = no shafts (the eye out of the water, or the shafts off)
 vec3 god_sum_half(vec2 frag, float L) {
 	ivec2 hs = textureSize(god_tex, 0); vec2 hc = (frag - 1.0) * 0.5 - 0.25;     // texel q stands for pixel 2 q + 1
 	ivec2 q0 = ivec2(floor(hc)) - ivec2(1); vec3 acc = vec3(0.0); float wsum = 0.0, far = 3.5 / 0.04;
@@ -133,7 +133,6 @@ vec3 god_sum_half(vec2 frag, float L) {
 	return acc / wsum;
 }
 vec3 god_sum_auto(vec3 cam, vec3 dir, float L, vec2 frag) {
-	return god_half > 0.5 ? god_sum_half(frag, L) : god_sum(cam, dir, L, 0.5);
+	return (sea_prof & 16384) != 0 ? god_sum(cam, dir, L, 0.5) : god_half > 0.5 ? god_sum_half(frag, L) : vec3(0.0);      // (sea_prof: look/sea_waves.gdshaderinc)
 }
 vec3 god_rays_auto(vec3 cam, vec3 dir, float L, vec2 frag, vec3 here) { return god_light(cam, dir, L, god_sum_auto(cam, dir, L, frag), here); }
-vec3 god_rays(vec3 cam, vec3 dir, float L, vec3 here) { return god_light(cam, dir, L, god_sum(cam, dir, L, 0.5), here); }

@@ -17,7 +17,7 @@ layout(push_constant, std430) uniform Params {
 	float frame8;      // the frame count mod 8 where frames are averaged, else 0 (WorldRoot)
 	float near_z;      // m, the nearest thing spread to its true width
 } P;
-const int LOOKS = 64;
+const int LOOKS = 64, SCOUTS = 32;
 const float SHARP = 0.6;          // pixels: a disc no wider than the pixel itself
 
 float disc(ivec2 q, out float z) {      // pixels, half the disc of what stands in this pixel
@@ -31,9 +31,20 @@ void main() {
 	if (any(greaterThanEqual(p, sz))) return;
 	float z; float r = disc(p, z);
 	float reach = 0.5 * P.open_px * max(1.0 / P.focus, 1.0 / P.near_z - 1.0 / P.focus);      // the widest disc there is
+	float turn = 6.2832 * fract(52.9829189 * fract(dot(vec2(p) + 0.5 + 5.588 * P.frame8, vec2(0.06711056, 0.00583715))));
+	// first a quick round over the widest disc there could be: how wide are the discs that really reach this pixel? The looks are then spent on that
+	// (spread over all of it, a far reef in a picture without near things was drawn with 4 of its 64 looks, and showed as grain)
+	float wide = r;
+	for (int i = 1; i <= SCOUTS; i++) {
+		float d = sqrt(float(i) / float(SCOUTS)) * reach, a = turn + float(i) * 2.39996, zq;
+		ivec2 q = ivec2(floor(vec2(p) + 0.5 + vec2(cos(a), sin(a)) * d));
+		if (any(lessThan(q, ivec2(0))) || any(greaterThanEqual(q, sz))) continue;
+		float rq = disc(q, zq);
+		if (zq < z && rq + 0.5 > d) wide = max(wide, rq);
+	}
+	reach = min(wide + 0.5, reach);
 	vec4 own = texelFetch(color_src, p, 0);
 	float w0 = 1.0 / pow(max(r, SHARP), 2.0), n = w0; vec3 sum = own.rgb * w0;
-	float turn = 6.2832 * fract(52.9829189 * fract(dot(vec2(p) + 0.5 + 5.588 * P.frame8, vec2(0.06711056, 0.00583715))));
 	for (int i = 1; i <= LOOKS; i++) {
 		float d = sqrt(float(i) / float(LOOKS)) * reach, a = turn + float(i) * 2.39996;
 		ivec2 q = ivec2(floor(vec2(p) + 0.5 + vec2(cos(a), sin(a)) * d));

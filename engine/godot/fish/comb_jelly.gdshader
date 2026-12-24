@@ -42,7 +42,6 @@ void vertex() {
 }
 
 void fragment() {
-	MIRROR_CLIP(wpos)
 	vec3 N = normalize(NORMAL), V = VIEW; if (dot(N, V) < 0.0) N = -N;
 	float z = max(water_y - wpos.y, 0.0), nv = dot(N, V); vec3 col = vec3(0.0); float a = 0.0; comb = N; kind = vec2(0.0);
 	vec3 round_ = w_fill_at(z, 0.5);

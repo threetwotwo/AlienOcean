@@ -29,6 +29,8 @@ ROOM = 1.15        # DEFAULT: neighbours in a row stand this many of their mean 
                    # a snapper's upper jaw had grown through each other into one bundle (23 Dec)
 BLUNT = ((0.45, 0.90), (0.80, 0.58))    # DEFAULT, ESTIMATE: a conical tooth's outline (height share, width share): stout to half its height and then drawn to a
                    # rounded end, as a biting fish's teeth are. A straight cone on three sides is a thorn
+FANG = ((0.28, 0.86), (0.58, 0.58), (0.84, 0.28))    # DEFAULT, ESTIMATE: ... and a canine's: a slender cone that narrows from the gum on, slightly rounded. With the biting
+                   # teeth's outline a snapper's front pairs stood in its open mouth as four flat pegs, seen head-on (24 Dec)
 UNIFORM = False    # planted fault: the comb
 CROWDED = False    # planted fault: teeth where the record's shares put them, through each other or not
 
@@ -93,13 +95,18 @@ def place(V, O, up, sg, t, inset):
     return p, nrm, d / max(ln, 1e-12), w
 
 
-def cone(p, n, back, length, rad, curve, sides):
-    """a tooth's solid: root ring under the gum, rings up a blunt outline (BLUNT; a small tooth has the one that carries it), bent, and the end.
+def is_fang(inset, lean, curve):
+    """a record's canine (slots): on the gum's edge, hooked by its own curve"""
+    return inset == 0 and lean == 0 and curve != 0
+
+
+def cone(p, n, back, length, rad, curve, sides, fang=False):
+    """a tooth's solid: root ring under the gum, rings up a blunt outline (BLUNT; a small tooth has the one that carries it; a canine: FANG), bent, and the end.
     v = height share (0 gum, 1 end) for its colour"""
     n = n / np.linalg.norm(n); b = back - n * (back @ n); b /= np.linalg.norm(b) + 1e-12; c = np.cross(n, b); k = np.radians(curve)
     def ax(s): return p + n * length * s * np.cos(0.5 * k * s) + b * length * s * np.sin(0.5 * k * s)
     ring = lambda s, r: [ax(s) + r * (b * np.cos(q) + c * np.sin(q)) for q in 2 * np.pi * np.arange(sides) / sides]
-    lv = [(-SINK, 1.0)] + (list(BLUNT) if sides > 4 else [tuple(np.mean(BLUNT, 0))]); V = [q for s, r in lv for q in ring(s, r * rad)] + [ax(1.0)]
+    lv = [(-SINK, 1.0)] + (list(FANG) if fang else list(BLUNT) if sides > 4 else [tuple(np.mean(BLUNT, 0))]); V = [q for s, r in lv for q in ring(s, r * rad)] + [ax(1.0)]
     h = [max(s, 0.0) for s, _ in lv for _ in range(sides)] + [1.0]; F = []
     for m in range(len(lv) - 1): F += [[m * sides + i, m * sides + (i + 1) % sides, (m + 1) * sides + (i + 1) % sides, (m + 1) * sides + i] for i in range(sides)]
     m = (len(lv) - 1) * sides; F += [[m + i, m + (i + 1) % sides, len(V) - 1] for i in range(sides)]
@@ -119,7 +126,7 @@ def socketed(S, edge, f, st):
     seen = [q for q in S if q[2] * f >= SEEN]; st['too_small'] += len(S) - len(seen)
     if CROWDED: return seen
     out = []; stood = []       # stood: (inset, place, width) in SL
-    fangs = lambda q: q[1] == 0 and q[4] == 0 and q[5] != 0
+    fangs = lambda q: is_fang(q[1], q[4], q[5])
     for q in sorted(seen, key=lambda q: (not fangs(q), q[1], q[0])):
         w = q[3] * q[2] * f; s = q[0] * edge; row = [(a, b) for i, a, b in stood if abs(i - q[1] * f) < 0.5 * (b + w)]
         s1 = max(s, 0.5 * ROOM * w)
@@ -145,7 +152,7 @@ def grow(V, O, R, form, f):
                 k = 1.0 if not len(bad) else float(q[bad[0] - 1, 0]) if bad[0] else 0.0
                 if k < LEN_MIN: st['left_out'] += 1; continue
                 if k < 1: st['shortened'] += 1
-                cv, cf, h = cone(p, n, back, L * k, r, curve, 4 if L < FINE else 5); n0 = len(out['V'])
+                fang = is_fang(inset, lean, curve); cv, cf, h = cone(p, n, back, L * k, r, curve, 6 if fang else 4 if L < FINE else 5, fang); n0 = len(out['V'])
                 # wound outward whichever side it stands on
                 c0 = cv.mean(0); a_, b_, c_ = (cv[i] for i in cf[-1]); flip = np.cross(b_ - a_, c_ - a_) @ (a_ + b_ + c_ - 3 * c0) < 0
                 out['V'] += cv.tolist(); out['F'] += [[i + n0 for i in (q_[::-1] if flip else q_)] for q_ in cf]; out['H'] += h

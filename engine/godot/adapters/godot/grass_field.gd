@@ -628,8 +628,7 @@ func _process(delta: float) -> void:
 		movers.frame(delta, float(frac_fn.call()), eye.global_position if eye != null else Vector3.ZERO, _boxes, _union if beds == null else _union.merge(beds.reach), Callable() if beds == null else beds.over)
 		if beds != null and eye != null: beds.frame(eye.global_position, maxf(0.7 / tan(deg_to_rad(eye.fov) * 0.5), 1.0))
 		if chain != null:
-			var sway := [material.get_shader_parameter("sway_k"), material.get_shader_parameter("sway_u"), material.get_shader_parameter("sway_mean"), material.get_shader_parameter("sway_tau")]
-			if sway[0] == null: sway = _still_water()
+			var sway := WaterSway.now + [material.get_shader_parameter("sway_tau")] if flow_sway and not WaterSway.now.is_empty() else _still_water()
 			if beds != null: beds.touch(movers, _t)
 			chain.frame(delta, sway, movers)
 		if probe: _measure_jitter([], delta, movers.rows())

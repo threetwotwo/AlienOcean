@@ -2,6 +2,7 @@
 ##   PF1 every switch the shader names is a uniform of it       PF2 switches at 0 or 1 are written in, one at 0.4 stays, all other values are as they were
 ##   PF3 two materials with the same answers share one program  PF4 a switch turned on afterwards with set_value comes back into the program
 ##   PF5 in a school every surface drawn has its fitted program, and none has lost its colour map
+##   PF6 the corals' shader as well, and a fan's copy of a fitted coral gets the fan's skin back
 ## --fault switch: PF2's 0.4 is written in too (must fail)
 ##   godot --headless --path . -s res://tests/test_program_fit.gd
 extends SceneTree
@@ -34,4 +35,8 @@ func _go() -> void:
 			var m := g.multimesh.mesh.surface_get_material(k) as ShaderMaterial; if m == null: continue
 			all += 1; plain += int(not m.has_meta("fit_from")); bare += int(m.get_shader_parameter("albedo_tex") == null); kinds[m.shader] = 1
 	_ok("PF5", all > 8 and plain == 0 and bare == 0, "%d surfaces of a school, %d programs, %d not fitted, %d without a colour map" % [all, kinds.size(), plain, bare])
+	var sea: Shader = load("res://look/seabed_surface.gdshader"); var coral := ShaderMaterial.new(); coral.shader = sea; coral.set_shader_parameter("skirt_k", 0.55); ProgramFit.fit(coral)
+	var fan := coral.duplicate() as ShaderMaterial; ProgramFit.set_value(fan, "sheet_k", 1.0); var had: Dictionary = ProgramFit._text(sea).names
+	_ok("PF6", had.size() == 7 and "const float sheet_k = float(0.0)" in coral.shader.code and "\nuniform float skirt_k" in coral.shader.code and "const float sheet_k = float(1.0)" in fan.shader.code and coral.shader != fan.shader and fan.get_shader_parameter("skirt_k") == 0.55
+		and String(coral.shader.get_meta("made_from")).ends_with("seabed_surface.gdshader"), "a coral's program has no sea fan's skin, its copy for a fan has it")
 	print("PROGRAM_FIT %s" % ("OK" if bad == 0 else "FAIL")); quit(mini(bad, 1))

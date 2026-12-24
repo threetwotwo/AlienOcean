@@ -93,14 +93,17 @@ func _process(_d: float) -> bool:
 			var none := _grab(); _save("roof", keep); var best := -9.0; var at := 0.0; var row := []
 			for x in range(120, 840, 8): row.append(_column(keep, none, x, 262, 278))
 			for i in row.size(): best = maxf(best, row[i])
-			var k := 0; var low: float = row.min(); var top: int = row.find(best)      # the brighter half round its highest column
-			for i in row.size(): if row[i] > 0.5 * (best + low) and absi(i - top) < 12: at += 120 + 8 * i; k += 1
-			var m := (at / k - 480.0) / 270.0 * 7.0 * tan(deg_to_rad(30.0))      # m to the right of the hole
+			var low: float = row.min(); var up := 0.0; var down := 0.0      # its middle: halfway between its two edges, the steepest rise and the steepest fall after it, 24 pixels wide
+			for i in range(3, row.size()): if row[i] - row[i - 3] > up: up = row[i] - row[i - 3]; at = i
+			var end := at
+			for i in range(int(at) + 3, row.size()): if row[i - 3] - row[i] > down: down = row[i - 3] - row[i]; end = i
+			at = 120.0 + 8.0 * (0.5 * (at + end) - 1.5)
+			var m := (at - 480.0) / 270.0 * 7.0 * tan(deg_to_rad(30.0))      # m to the right of the hole
 			var lean := Vector2(wr._sun_w.x, wr._sun_w.z).length() / wr._sun_w.y * 4.0 * signf(cam.global_basis.x.dot(-_sun_side()))      # away from the sun
 			_ok("G1", "strong toward the sun, faint from the side", got.ahead.y > 4.0 * got.side.y and got.ahead.x > 0.012, {"ahead": got.ahead, "side": got.side})
 			_ok("G2", "no columns in the open from the side", got.side.x < 0.012, {"side": got.side.x})
 			_ok("G3", "no grain, no crawl", got.crawl < 0.15, {"of_255": got.crawl})
-			_ok("G4", "a hole in a roof makes its beam where the sun's ray passes, shade beside it", absf(m - lean) < 0.5 and best - low > 0.1, {"x_m": m, "the ray's": lean, "beam": best, "shade": low})
+			_ok("G4", "a hole in a roof makes its beam where the sun's ray passes, shade beside it", absf(m - lean) < 0.5 and best - low > 0.1 and minf(up, down) > 0.02, {"x_m": m, "edges": [up, down], "the ray's": lean, "beam": best, "shade": low})
 			_ok("G5", "a level's haze as before", absf(got.haze - HAZE) < 0.25 * HAZE, {"haze": got.haze, "before": HAZE})
 			_ok("G6", "waves gather the sun as traced light", absf(got.beams.x - 1.0) < 0.05 and got.beams.y > 0.33 and got.beams.y < 0.47, {"mean": got.beams.x, "swing": got.beams.y})
 			print("== GOD RAYS: ", "ALL GREEN" if bad == 0 else "%d FAILURES" % bad); quit(bad); return true

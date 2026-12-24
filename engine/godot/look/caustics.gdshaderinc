@@ -13,6 +13,12 @@
 // Both lay v98's three turned copies of the tile over each other (tile break), so the 2.56 m repeat does not show.
 // Frame: the island's (x east, y north), metres. Godot (x, y, z) -> island (x, -z).
 #include "res://look/caus_check.gdshaderinc"
+#include "res://look/sun_own.gdshaderinc"
+#ifdef AO_WATER_BOX      // (behind a tank's window the screen's pass is off, look/sun_screen.gdshaderinc)
+#ifndef SUN_OWN
+#define SUN_OWN
+#endif
+#endif
 #include "res://look/caustic_waves.gdshaderinc"
 global uniform sampler2D water_caus_map : repeat_enable, filter_linear;
 global uniform vec4 water_caus_k;      // x: 1 = read the map, 0 = per pixel; y: the net's time in s when >= 0 (stills, checks), else TIME; z: 1 = net off;
@@ -164,10 +170,13 @@ float caustic_net(vec3 wpos, float depth, vec3 sun_w, float pixel_m, float time_
 // under water only, never over the headroom. net_k 1 = the saved Unreal picture.
 // The net alone (a lamp over a tank)
 float caustic_share(float depth, float net_k) { return CAUS_S * max(net_k, 0.0) * clamp(depth / CAUS_MASK_M, 0.0, 1.0) * max(1.0 + water_caus_k.w, 0.0); }
+// The net c (x plain sun, mean 1) at the strength s. Up to s = 1 it is the waves' own, light and dark alike. Over 1 (a level's "net") only the bright lines grow, for the map's
+// texels flatten just their peaks: the cells between them are wide and hold what the waves leave there. Stretched too, they went to a tenth of the sun: round blue holes on open sand (24 Dec)
+float caustic_at(float c, float s) { return clamp(1.0 + (c < 1.0 ? min(s, 1.0) : s) * (c - 1.0), 0.0, CAUS_HEADROOM); }
 float caustic_lamp(vec3 wpos, float depth, vec3 sun_w, float pixel_m, float time_s, float net_k) {
 	float s = caustic_share(depth, net_k);
 	if (s <= 0.0) return 1.0;
-	return clamp(1.0 + s * (caustic_net(wpos, depth, sun_w, pixel_m, time_s) - 1.0), 0.0, CAUS_HEADROOM);
+	return caustic_at(caustic_net(wpos, depth, sun_w, pixel_m, time_s), s);
 }
 // 0.4.0: how much of the sun comes through the surface at e (Godot x, z), x plain sun: the level's own bright places and what the long waves
 // gather (adapters/godot/sun_map.gd). The shafts read the same map, so each ends in its bright patch. 1 where no map is drawn
@@ -193,10 +202,22 @@ float caustic_sun(vec3 wpos, float depth, vec3 sun_w, float pixel_m, float time_
 	return caustic_lamp(wpos, depth, sun_w, pixel_m, time_s, net_k)
 		* mix(1.0, sun_places(wpos.xz + sun_w.xz * (max(depth, 0.0) / max(sun_w.y, 0.2))), clamp(depth / CAUS_MASK_M, 0.0, 1.0));
 }
+// The net from one place in its map: no breaks between its copies, no second depth past the deepest layer. For what the screen's pass does not know
+// (another camera's picture, a see-through thing): the full reader for those few pixels weighed a quarter of every material's program (24 Dec; Mac: 2 to 3.5 ms)
+float caustic_net_plain(vec3 wpos, float depth, vec3 sun_w, float pixel_m) {
+	if (depth <= 0.0 || water_caus_k.z > 0.5) return 1.0;
+	vec2 e = wpos.xz + sun_w.xz * (depth / max(sun_w.y, 0.2)); float nw = clamp(log2(max(depth, 1e-3) / CAUS_D0) / CAUS_DSTEP, 0.0, 2.0);
+	vec3 s = caus_map_at(vec2(e.x, -e.y), pixel_m); float dz = max(depth - CAUS_DEPTHS[2], 0.0) / CAUS_FADE_M;
+	return mix(1.0, nw < 1.0 ? mix(s.r, s.g, nw) : mix(s.g, s.b, nw - 1.0), clamp(depth / CAUS_D0, 0.0, 1.0) * inversesqrt(1.0 + dz * dz) * w_direct_share(depth));
+}
 // The same where the net and the places are known already: seen = SUN_SCREEN(wpos) (look/sun_screen.gdshaderinc), a 0 = they are not
 float caustic_sun_seen(vec4 seen, vec3 wpos, float depth, vec3 sun_w, float pixel_m, float time_s, float net_k) {
-#ifndef SUN_SEEN_ONLY      // (tools/perf_runner/program_bench.gd)
-	if (seen.a < 0.5) return caustic_sun(wpos, depth, sun_w, pixel_m, time_s, net_k);
+	if (seen.a < 0.5) {
+#ifdef SUN_OWN
+		return caustic_sun(wpos, depth, sun_w, pixel_m, time_s, net_k);
+#else
+		seen.r = caustic_net_plain(wpos, depth, sun_w, pixel_m); seen.g = sun_places(wpos.xz + sun_w.xz * (max(depth, 0.0) / max(sun_w.y, 0.2)));
 #endif
-	return clamp(1.0 + caustic_share(depth, net_k) * (seen.r - 1.0), 0.0, CAUS_HEADROOM) * mix(1.0, seen.g, clamp(depth / CAUS_MASK_M, 0.0, 1.0));
+	}
+	return caustic_at(seen.r, caustic_share(depth, net_k)) * mix(1.0, seen.g, clamp(depth / CAUS_MASK_M, 0.0, 1.0));
 }

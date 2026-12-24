@@ -1,7 +1,7 @@
 ## God rays effect 1.0.0 (24 Dec 2026): the light shafts under water at half size each way, after the opaque pass and before the transparent one.
 ## Each frame: the picture of the light at the surface round the eye (look/god_beams.glsl: the sand's net and the sun traced through the sea's waves, with mips), then the sums along
 ## the view rays (look/god_rays_post.glsl, whose maths is look/god_rays.gdshaderinc's own, pasted in). look/underwater_view and look/sea_under read them.
-## WorldRoot owns it and feeds it; AO_GOD_HALF=0 = the sums per pixel in those two shaders instead (checks).
+## WorldRoot owns it and feeds it; AO_GOD_HALF=0 = the sums per pixel in those two shaders instead (checks, adapters/godot/water_checks.gd).
 class_name GodRaysEffect
 extends CompositorEffect
 

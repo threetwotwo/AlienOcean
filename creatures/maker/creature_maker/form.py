@@ -192,6 +192,10 @@ PREOP_LIMB = 0.05       # DEFAULT (SL): the preopercle rises over this width fro
                         # behind it to its margin: a raised bar. As a wedge over the whole strip (thick at the margin, nothing at the front) it
                         # read as a step cut into the cheek, "a crease" (ceiling round 4, 5 Dec, H-b). The rise is as gentle as the wedge's
                         # front was: a 2.5 % SL rise lifted the skin under a large eye's patch off its loops (beryx EY7 0.024 % SL)
+PREOP_CLEAR = 20.0      # DEFAULT (deg round the section from straight below, the angle a gill V's isthmus takes): the preopercle is a bone of the cheek and ends
+                        # where the cheek turns under the throat. A line traced from the side cannot tell the two apart: a clownfish's ran on along its belly outline, so
+                        # both bones met on the midline and the coat drew their shaded edges down the middle of the throat as a dark crack, forked at the gill
+                        # slits (24 Dec). A living throat is smooth there
 PREOP_STEP = 0.75       # DEFAULT: the preopercle's step, a share of the gill cover's (record cover.step). It stands on the cover that runs on
                         # under its margin (plates: stand): the cover is a wedge that thickens toward its own rear edge, and where it was
                         # as thick as the preopercle (the lower half of the trevally's limb: 0.42 % SL of cover under a 0.33 % SL plate)
@@ -365,6 +369,11 @@ def grad(f, P, e=4e-4):
     return g / (np.linalg.norm(g, axis=-1, keepdims=True) + 1e-12)
 
 
+def low_end(line):
+    """the preopercle's front lower end: its foremost point in the lower half (over all of it, a steep bone's top is the foremost: grouper)."""
+    q = np.asarray(line, float); low = q[:, 1] <= 0.5 * (q[:, 1].min() + q[:, 1].max()); return int(np.argmin(np.where(low, q[:, 0], np.inf)))
+
+
 class Form:
     """Body coordinates: x from snout (0) to tail root (XEND) in SL, y up, z to the left flank. theta 0 = dorsal midline,
     pi/2 = left (+z) flank."""
@@ -498,6 +507,7 @@ class Form:
         self.ring_x = float(np.mean([p[0] for p in smooth_curve(CV['edge_all'])]))      # where the slit's ring goes (see record.py)
         self.ml = np.array(MO['line'])
         self.LIPS = self._lips(rec)
+        self.preop = self._on_cheek(self.preop)
         self.PLATES = self._plates(rec)
 
     # ---- level 1: bone plates. Structure rule: a bone under the skin shapes the skin as ONE surface. Each plate is a patch
@@ -528,6 +538,17 @@ class Form:
         for _ in range(20):      # to 3e-6 rad
             m = 0.5 * (lo + hi); out = self.loft_point(x, m)[:, 2] > z; lo, hi = np.where(out, m, lo), np.where(out, hi, m)
         return 0.5 * (lo + hi)
+
+    def cheek_th(self, x):
+        """theta where the cheek turns under the throat at x (PREOP_CLEAR)."""
+        x = np.clip(np.atleast_1d(np.asarray(x, float)), 0, self.XEND); return self.th_below(x, self.HW(x) * np.sin(np.radians(PREOP_CLEAR)))
+
+    def _on_cheek(self, line):
+        """the preopercle's margin (side view, from the top down and forward), ended where it runs in under the throat."""
+        L = np.asarray(line, float); up = L[0, 1] < L[-1, 1]; L = L[::-1] if up else L; over = self.cheek_th(L[:, 0]) - self.th_side(L[:, 0], L[:, 1])
+        k = np.nonzero(over < 0)[0]; k = k[k > 1]
+        if not len(k): return line
+        k = int(k[0]); t = over[k - 1] / max(over[k - 1] - over[k], 1e-9); L = np.r_[L[:k], [L[k - 1] + (L[k] - L[k - 1]) * t]]; return L[::-1] if up else L
 
     def vedge_th(self, x):
         """theta of the gill V's free edge at x: where the loft is as wide as the edge seen from below, and never nearer
@@ -571,7 +592,7 @@ class Form:
             za = max(float(self.HW(xa)) * np.sin(np.radians(CV.get('isthmus_deg', 20))), self.isthmus_z(xa))
             if za < zc:
                 self.vedge = dict(xa=xa, za=za, xc=xc, zc=zc, fa=za / float(self.HW(xa)), fc=zc / float(self.HW(xc)))
-                px, py = self.preop[int(np.argmin([p[0] for p in self.preop]))]          # under the opercle's lower side
+                px, py = self.preop[low_end(self.preop)]          # under the opercle's lower side
                 self.vunder = [[float(min(px, xc - 1e-3)), float(py)], [float(xc), float(yc)]]
         # gill cover: opercle, subopercle and (with a V) the branchiostegal membrane are one cover with one free margin, from
         # the top of the rear edge round the lower corner to the isthmus; it is buried along the preopercle margin, at its
@@ -584,7 +605,7 @@ class Form:
         nn *= np.sign(((np.array([self.ex, self.eyy]) - pp) * nn).sum(1, keepdims=True) + 1e-12)
         pre_u = side(pp + bev * nn); tuck = min(1.0, PLATE_TUCK * PREOP_STEP)          # the preopercle's step is PREOP_STEP of the cover's
         if self.vedge is not None:
-            xv = np.linspace(xc, xa, 16)[1:]; V = np.c_[xv, self.vedge_th(xv)]; k0 = int(np.argmin([p[0] for p in pre_line]))
+            xv = np.linspace(xc, xa, 16)[1:]; V = np.c_[xv, self.vedge_th(xv)]; k0 = low_end(pre_line)
             under = lambda x: np.minimum(np.interp(x, *zip(*self.vunder)), self.sec(np.clip(x, 0, self.XEND))[0])
             xu = np.linspace(xa, self.vunder[0][0], 8); U = np.c_[xu, np.minimum(self.th_side(xu, under(xu)), V[-1, 1])]
             plate('gill cover', step, [(0, rear), (1, V)], [(2, U), (4, rear[:1])],

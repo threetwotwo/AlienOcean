@@ -343,6 +343,7 @@ uniform float hy_share = 0.0;           // the throat bar's turn a turn of the j
 uniform vec2 jaw_pv; uniform vec2 hy_pv; uniform vec2 mx_pv;
 uniform vec4 uj_table[17];              // the upper jaw over the gape, 0 .. full: maxilla turn, premaxilla turn (rad), its slide x, y
 uniform vec2 rc_table[17];              // the lip membrane at the corner: it turns with the jaw about mx_pv, then moves by x, y
+uniform float mouth_mood = 0.0;         // how far a mood moves the mouth's corners (body lengths; each point's share is baked in CUSTOM1.w); how strongly rides in the fraction of the lamp row's fish number (head_motion.gd put_light)
 uniform vec3 cov_pv; uniform vec3 cov_ax; uniform vec3 fan_ax;   // the left cover (z < 0 here); the right one is its mirror
 uniform vec2 neck_p0; uniform vec2 neck_p1; uniform vec2 neck_share = vec2(1.0, 0.5); uniform vec3 neck_x;
 
@@ -521,6 +522,7 @@ void vertex() {
 			float ld = texelFetch(head_tex, ivec2(INSTANCE_ID, head_row + 10), 0).w;
 			if (ld > 0.0) { vec3 lv = VERTEX, ln = normalize(NORMAL), lt = TANGENT; lid_pose(lv, ln, lt, floor(ld) / 1000.0 - 1.0, (fract(ld) - 0.5) / 0.49); VERTEX = lv; NORMAL = ln; TANGENT = lt; }
 		}
+		if (CUSTOM1.w * mouth_mood > 0.0) { float mc = texelFetch(head_tex, ivec2(INSTANCE_ID, head_row + 10), 0).y; mc = (mc - floor(mc + 0.5)) / 0.45; VERTEX.xy += CUSTOM1.w * mouth_mood * vec2(-0.3 * abs(mc), mc); }      // (up or down, and a little back)
 		vec4 hd = texelFetch(head_tex, ivec2(INSTANCE_ID, head_row), 0);
 		if (hd.x + hd.y + hd.z + hd.w > 0.0) { vec3 hv = VERTEX, hn = NORMAL, ht = TANGENT; head_pose(hv, hn, ht, CUSTOM0, CUSTOM1, hd); VERTEX = hv; NORMAL = hn; TANGENT = ht; }
 		vec4 build = vec4(0.0);
@@ -578,7 +580,6 @@ uniform float mucus = 0.0;
 const float MUCUS_FACE = 0.8;      // how much of the scales' relief is left on the film's own face
 
 void fragment() {
-	MIRROR_CLIP(cl_wpos)   // the mirror's camera: nothing above the still level
 	vec4 col = albedo;
 	// a turned eyeball: the pupil slides on its disc, the iris narrows on the side it looks to, the rim stays in its socket
 	bool own = who_on > 0.5 && who_coat > 0.5; vec3 rest = vec3(cl_pn.w, cl_wn.w, cl_side.w);

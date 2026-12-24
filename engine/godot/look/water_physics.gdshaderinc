@@ -54,13 +54,6 @@ global uniform vec3 water_lit_tint;     // v8 lever (AO_SHADE_TINT): the sun und
 global uniform float water_sand_warm;   // warm sand (Gary 14 Dec; won blind as A27, default k = 1, AO_SAND_WARM=0 = before): sun under water cream-gold (WorldRoot.shade_tint), style A near cool tint eased off by k
 global uniform float water_mirror_on;   // 1 = the planar mirror is drawn this frame (adapters/godot/sea_mirror.gd, AO_MIRROR_PLANAR)
 global uniform float water_mirror_fp;   // m: in that picture the ground is painted as if a pixel covered at least this much of it (its own far look: no ripples, bits or grains); 0 = as the eye sees it
-// the planar mirror's clip (fragment only): its cameras see layer 20 (the main camera never does) and must not draw the world
-// above the still level (it sits between the mirrored eye and the plane)
-#ifdef NO_MIRROR_CLIP      // (tools/perf_runner/program_bench.gd)
-#define MIRROR_CLIP(wp)
-#else
-#define MIRROR_CLIP(wp) if (water_mirror_on > 0.5 && (CAMERA_VISIBLE_LAYERS & (1u << 19u)) != 0u && (wp).y > water_y + 0.02) discard;
-#endif
 global uniform float water_sand_k;   // v8 lever (AO_SAND_K): the floor's paint x this outside the caustic pools; 1 = today
 global uniform float water_ripple_off;   // test lever (AO_RIPPLE_OFF=1): the sand's ripples off (world_surface G.noRipple); 0 = today
 global uniform float water_glow_ms;  // 1 = forward scattering kept on the ray (similarity relation), 0 = all scattering lost (as ported)
@@ -155,6 +148,9 @@ float w_direct_share(float z) { return exp(-dot(water_b, vec3(1.0 / 3.0)) * max(
 // the distance over which a ray's water glow forms (95%: 3 / the haze's own loss, as w_glow): which water lights a ray is the
 // water within this reach of the eye (look thread, 6 Dec: the floor / open-water probe of underwater_view and sea_under)
 float w_glow_reach() { vec3 c = water_glow_de > 0.5 ? w_c_obj() : water_a + water_b * mix(1.0, 1.0 - W_G, water_glow_ms); return 3.0 / max((c.r + c.g + c.b) / 3.0, 1e-3); }
+// how far the ground in direction d has fallen away under the level's floor, 0 to 1 (SeaFloorMap._open_water; smooth over directions)
+global uniform vec3 water_open;
+float w_open(vec3 d) { return clamp(water_open.x + dot(water_open.yz, d.xz), 0.0, 1.0); }
 #ifndef WATER_FLOOR_MEAN_DECL
 #define WATER_FLOOR_MEAN_DECL
 global uniform vec4 water_floor_mean;   // the drawn floor's mean radiance in the floor map (nits; w 1 = valid; SeaFloorMap)
@@ -190,14 +186,17 @@ vec3 w_glow_by(vec3 d, float z0, float L, vec3 ph) {   // (ph: the sun's lobe to
 	L = d.y > 1e-3 ? min(L, max(z0, 0.0) / d.y) : L;
 	// the floor the sand's bounce comes from is never above the ray's deepest point: past the lagoon floor (open water, a drop-off)
 	// a downward ray would otherwise integrate an upwelling that grows exp(+Ku) without end: the white void (test level, 28 Nov)
-	float H = max(water_y - water_floor_y, z0 + max(-d.y, 0.0) * L + 0.05);
+	// (24 Dec) deepest within the reach the glow forms in, not where the ray ends: past a slope the rays just under eye level end far down, lost the
+	// sand's light at once and drew a dark band at eye height. Below H no light comes up, so the bounce is summed only that far (Lb)
+	float H = max(water_y - water_floor_y, z0 + max(-d.y, 0.0) * min(L, 3.0 / max((c.r + c.g + c.b) / 3.0, 1e-3)) + 0.05);
+	float Lb = min(L, (H - z0) / max(-d.y, 1e-5));
 	float muw = max(water_sun_w.y, 0.05);
 	vec3 EH = water_es0 * w_Td(H) + water_ek0 * water_sky_hue * w_Tu(H);
 	float Wd = w_Wd(d.y);
 	// sun, sky and the sand's bounce by the depth profile along the ray (w_Ipr), each relative to its value at the eye
 	return water_glow_k * water_fog_k * w_b_glow() * w_glow_again(c) * (water_es0 * w_Td(z0) / muw * ph * w_Ipr(c, z0, d.y, L, water_kd, water_kd_true)
 		+ (water_ek0 * water_sky_hue * w_Tu(z0) * w_Ipr(c, z0, d.y, L, water_ku, water_ku_true) * (1.0 - Wd)
-		+ w_bounce_src(EH) * w_glow_up(c, H - z0) * w_Tu_ratio(H, z0) * w_Ipr(c, z0, d.y, L, -water_ku, -water_ku_true) * Wd) / PI);
+		+ w_bounce_src(EH) * w_glow_up(c, H - z0) * w_Tu_ratio(H, z0) * w_Ipr(c, z0, d.y, Lb, -water_ku, -water_ku_true) * Wd) / PI);
 }
 vec3 w_glow(vec3 d, float z0, float L) { return w_glow_by(d, z0, L, w_sun_phase(z0, dot(d, water_sun_w), max(water_sun_w.y, 0.05))); }
 // The open ocean's deep water (no floor under the ray): PORTED from the Unreal open-water tank's deep-water light field
