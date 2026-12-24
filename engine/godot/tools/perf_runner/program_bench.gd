@@ -36,7 +36,7 @@ func _part_times(st: Dictionary) -> void:
 		func(): root.scaling_3d_mode = up0; root.use_taa = taa0; root.screen_space_aa = aa0])      # the enlarger until 24 Dec: runs one to five were timed with it
 	tests.append(["old light", func(): LightFreshEffect.ON = false, func(): LightFreshEffect.ON = true])      # without FSR 2's pass for moving light
 	var soft := int(ProjectSettings.get_setting("rendering/lights_and_shadows/directional_shadow/soft_shadow_filter_quality"))
-	for q: Array in [["sun's edge soft low", RenderingServer.SHADOW_QUALITY_SOFT_LOW], ["sun's edge soft high", RenderingServer.SHADOW_QUALITY_SOFT_HIGH]]:      # 16 and 32 looks a sun shadow; the game's own (Gary, 6 Dec) is medium
+	for q: Array in [["soft sun low", RenderingServer.SHADOW_QUALITY_SOFT_LOW], ["soft sun high", RenderingServer.SHADOW_QUALITY_SOFT_HIGH]]:      # 16 and 32 looks a sun shadow; the game's own (Gary, 6 Dec) is medium
 		tests.append([q[0], RenderingServer.directional_soft_shadow_filter_set_quality.bind(q[1]), RenderingServer.directional_soft_shadow_filter_set_quality.bind(soft)])
 	var fine: float = root.mesh_lod_threshold; _scale = own
 	for k: float in [2.0, 4.0]: tests.append(["shapes %d times coarser" % k, func(): root.mesh_lod_threshold = fine * k, func(): root.mesh_lod_threshold = fine])      # every mesh's levels of detail (not the corals' and fish's own lists)
