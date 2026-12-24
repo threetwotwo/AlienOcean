@@ -7,7 +7,7 @@ import os, sys
 import numpy as np
 import coral_kit as K, coral_wear as CW, hero_staghorn as H
 SHAPES = {"a": dict(R=.31, H=.36, wave=.094, seed=21, rel=.0095)}      # wave = from one ridge to the next (m); rel = half the way from groove to crest
-WAYS = {"salmon": ("#a65e54", "#e0997c", "#efbb97"), "moss": ("#6c8276", "#aebf90", "#e4ebc6")}      # groove, the ridge's side, its crest
+WAYS = {"salmon": ("#984f40", "#e2946a", "#f2b886"), "lilac": ("#614290", "#9779cb", "#baa2e2"), "moss": ("#6c8276", "#aebf90", "#e4ebc6")}      # groove, the ridge's side, its crest
 
 def build(shape, way="salmon", seat="t0"):
     shape, life = CW.life(shape); o = SHAPES[shape]; g = CW.rng(o, life); R, T, h = o["R"] * g.uniform(.94, 1.06), o["H"] * g.uniform(.92, 1.08), .0056; up = np.array([0, 1.0, 0])

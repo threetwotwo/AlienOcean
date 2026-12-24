@@ -11,6 +11,22 @@ day the milestone was reached.
 - Speed: `look/god_shade_cells.glsl`, 64 x 64 cells for each shade picture, tells most of the water that it is lit or dark in one read: 2 reads a step in open water instead of 4, the same picture. Not timed on the Mac yet.
 - Tests: test_god_rays G7 (the edge widens as the sea spreads the sun), G8 (a soft edge glides past the eye without jumps).
 - Before and after: `plans/look/god_rays_dec24/canyons_strip.jpg`.
+## Canyons round 5, Coral Trees round 6: key frames, the light and the rock (24 Dec, open world thread)
+- What you see in the Coral Trees: no more smooth sand cliffs (one stood behind the gate as a "blue glass spire"). All 36 steep steps of the ground are layered rock now, with the sand lying at its foot as loose sand can. The wood is a deeper crimson, its small polyps closed in some families and open and pale in others. The sun stands to the gate's right, where rays through all 85 trees say that it reaches her and still draws shadows on the sand.
+- What you see in the Canyons: the sun stands where it reaches the girl and the left wall, the water overhead is softer, the giant ray's belly darkens to its wing tips.
+- `tools/blockout/forest_cliffs.py` (new): finds the cliffs of a level's ground, lays `ledge_rock` pieces on them, cuts the sand back to its rest slope, and moves the corals that stood there to the rock. `blockout_level.gd`: ledges may take their stone from another level ("stone").
+- `sky_share.gd`: under a big coral tree or between canyon walls the open water lost its haze and went dark after a second, as in a cave. In a place with its own light grid only a real roof counts now.
+- `place_light.py`: very bright cells ran over what the light file's half numbers hold and turned the whole picture black; held at 65,000.
+- `place_keyframe.gd`: the stand-in girl and fish no longer lie in their own shade. They had never stood in the sun.
+- `giants.py`: ray belly without streaks, gills with a lit edge.
+- Supersedes: canyons_r4, coral_trees_r3 of the store (kept).
+## The garden's brain coral in lilac (24 Dec, hero corals thread)
+- What you see: the brain coral beside the girl is lilac. In salmon it melted into her orange suit; lilac sets the yellow off.
+- `hero_brain.py`: the colour "lilac", with ridges deeper than the lead's trial, because the garden's sun pales them. Three colonies `kf_brain_a*_lilac_v223` with four far shapes each (`lilac_brains_v223.tar`). The garden's list takes one up; nothing in the lagoon names them.
+
+## Pink corals with a trunk beside the girl (24 Dec, hero corals thread)
+- What you see: the pink corals at the girl's side have a trunk that forks, round fingers and warm pale tips, in place of lumpy bushes that the blind judges called "melted angular lumps". The salmon brain coral is half a step more orange and its grooves darker, so it stands apart from its pink neighbours.
+- `hero_staghorn.py`: a colour named "blush" for pink corals in blue shade (its pale tips hold half as much blue as red, so they stay pink there). Five thickets `kf_thicket_f0..f4_rose_v222`, three brain corals `kf_brain_a*_salmon_v222`, each with four far shapes (`rose_thickets_v222.tar`). The garden's list takes them up; nothing in the lagoon names them.
 
 ## Stored waterline pictures follow the picked smoothing (24 Dec, clean picture thread)
 - What you see: nothing in the game. The nightly check compared FSR 2 frames with pictures stored under FSR 1 and TAA, so it was red.

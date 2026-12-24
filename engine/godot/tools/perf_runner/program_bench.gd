@@ -1,4 +1,4 @@
-## Program bench 0.2.0 (60 fps thread, 24 Dec 2026): where a frame's shading time goes, asked of the materials' own programs. The game stands still, so a
+## Program bench 0.3.0 (60 fps thread, 24 Dec 2026): where a frame's shading time goes, asked of the materials' own programs. The game stands still, so a
 ## reading repeats within some 0.3 ms (while it runs: 5 to 20) and each question needs one timing instead of six. For every question the programs of the
 ## world's materials are written anew with a part left out, the driver has built them all (_built), and the view is timed; every fifth timing is the
 ## untouched view again. Materials and meshes stay: only the program text changes. Args as perf_runner.gd, with --part-times 1.
@@ -35,6 +35,11 @@ func _part_times(st: Dictionary) -> void:
 	tests.append(["fsr1 and taa", func(): root.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR; root.use_taa = true; root.screen_space_aa = Viewport.SCREEN_SPACE_AA_DISABLED,
 		func(): root.scaling_3d_mode = up0; root.use_taa = taa0; root.screen_space_aa = aa0])      # the enlarger until 24 Dec: runs one to five were timed with it
 	tests.append(["old light", func(): LightFreshEffect.ON = false, func(): LightFreshEffect.ON = true])      # without FSR 2's pass for moving light
+	tests.append(["light table still", RenderingServer.viewport_set_update_mode.bind(WaterLightTable.viewport, RenderingServer.VIEWPORT_UPDATE_DISABLED),
+		RenderingServer.viewport_set_update_mode.bind(WaterLightTable.viewport, RenderingServer.VIEWPORT_UPDATE_ALWAYS)])      # what its drawing costs each frame
+	var soft := int(ProjectSettings.get_setting("rendering/lights_and_shadows/directional_shadow/soft_shadow_filter_quality"))
+	for q: Array in [["soft sun low", RenderingServer.SHADOW_QUALITY_SOFT_LOW], ["soft sun high", RenderingServer.SHADOW_QUALITY_SOFT_HIGH]]:      # 16 and 32 looks a sun shadow; the game's own (Gary, 6 Dec) is medium
+		tests.append([q[0], RenderingServer.directional_soft_shadow_filter_set_quality.bind(q[1]), RenderingServer.directional_soft_shadow_filter_set_quality.bind(soft)])
 	var fine: float = root.mesh_lod_threshold; _scale = own
 	for k: float in [2.0, 4.0]: tests.append(["shapes %d times coarser" % k, func(): root.mesh_lod_threshold = fine * k, func(): root.mesh_lod_threshold = fine])      # every mesh's levels of detail (not the corals' and fish's own lists)
 	if not only_t.is_empty():

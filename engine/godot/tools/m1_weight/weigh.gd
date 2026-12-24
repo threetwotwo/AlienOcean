@@ -1,4 +1,4 @@
-## M1 weigher 0.1.1 (60 fps thread, 24 Dec 2026): one material alone on the stand-in M1 driver, what its programs weigh (weigh.sh calls this; README.md)
+## M1 weigher 0.1.2 (60 fps thread, 24 Dec 2026): one material alone on the stand-in M1 driver, what its programs weigh (weigh.sh calls this; README.md)
 extends SceneTree
 func _init() -> void: _go.call_deferred()
 func _go() -> void:
@@ -14,7 +14,7 @@ func _go() -> void:
 	var p := OS.get_environment("SH"); var code: String = (load(p) as Shader).code
 	if OS.get_environment("CODEFILE") != "": code = FileAccess.get_file_as_string(OS.get_environment("CODEFILE"))
 	var rep := OS.get_environment("REPL").split(";;", false)
-	if not rep.is_empty(): code = _flat(code, {})
+	if not rep.is_empty(): code = _macros_first(_flat(code, {}))
 	for r in rep: code = code.replace(r.get_slice("=>", 0), r.get_slice("=>", 1))
 	code = code.replace("shader_type spatial;", "shader_type spatial;\n" + OS.get_environment("DEFS").replace("|", "\n") + "\n")
 	if OS.get_environment("STD") == "1": code = "shader_type spatial;\nvoid fragment(){ALBEDO=vec3(.5);ROUGHNESS=.8;}\n"
@@ -35,6 +35,12 @@ func _go() -> void:
 		if c != n: n = c; t = Time.get_ticks_msec()
 		if Time.get_ticks_msec() - t > int(OS.get_environment("WAIT") if OS.get_environment("WAIT") != "" else "4000"): break
 	printerr("AGXEND"); quit()
+## A macro may stand under the function that uses it as long as it comes in through an include (look/god_rays.gdshaderinc GOD_LIT); in one flat file it has to stand above
+func _macros_first(c: String) -> String:
+	for m in RegEx.create_from_string("(?m)^#define (\\w+)\\(.*$").search_all(c):
+		var use := c.find(m.get_string(1) + "("); if use < 0 or use >= m.get_start(): continue
+		var i := c.rfind("\n}\n", use) + 3; c = c.erase(m.get_start(), m.get_string().length()); c = c.insert(i, m.get_string() + "\n")
+	return c
 func _flat(c: String, had: Dictionary) -> String:
 	var out := PackedStringArray()
 	for l in c.split("\n"):
