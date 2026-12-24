@@ -53,7 +53,7 @@ cuts() { AO_PRESET=quality OUT="$D" DRIVER=${DRIVER-vulkan} bash tools/perf_runn
 programs() { AO_TIMEOUT=2700 AO_PRESET=quality OUT="$D" PERF_SCRIPT=res://tools/perf_runner/program_bench.gd bash tools/perf_runner/run_perf.sh --stations $ST --only ${O2:-keyframe_view,garden_close} --no-toggles --settle $([ "$W" = 1 ] && echo 0.2 || echo 8) --measure 1.5 --toggle-measure $([ "$W" = 1 ] && echo 0.2 || echo 1.5) --part-times 1; }
 garden_level() {
   local p ok=0; for p in quality performance; do
-    mkdir -p "$D/$p"; AO_TIMEOUT=900 ao_godot_open "$D/$p/godot.log" AO_UNCAPPED=1 AO_PRESET=$p -- --path "$P" $([ "$W" = 1 ] && echo --windowed --resolution 960x540) --script res://tools/perf_runner/place_time.gd -- \
+    mkdir -p "$D/$p"; AO_TIMEOUT=${PLACE_TIMEOUT:-900} ao_godot_open "$D/$p/godot.log" AO_UNCAPPED=1 AO_PRESET=$p -- --path "$P" $([ "$W" = 1 ] && echo --windowed --resolution 960x540) --script res://tools/perf_runner/place_time.gd -- \
       --record res://sandboxes/calm_garden/profile.json --views res://tools/perf_runner/views_calm_garden.json --out "$D/$p" --secs $([ "$W" = 1 ] && echo 0.2 || echo 3) $([ $p = performance ] && echo --questions none) $([ "$W" = 1 ] && echo --windowed)
     grep "^PLACE\|^GRAPHICS" "$D/$p/godot.log"; grep -q "^PLACE done" "$D/$p/godot.log" || ok=1; done; return $ok
 }

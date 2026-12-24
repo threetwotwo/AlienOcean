@@ -54,7 +54,7 @@ func _run() -> void:
 		at_ = _v(view[1]); to_ = _v(view[2]); g.clock.paused = false
 		var b = g.girl.body; b.global_position = at_; b.velocity = Vector3.ZERO; b.motor.swimmer.vel = Vector3.ZERO; b.motor.mode = b.motor.Mode.SWIM; b.started = false
 		_aim(); b.motor.swimmer.yaw = g.cam.yaw; b.motor.swimmer.target_yaw = g.cam.yaw; g.cam.core = g.cam.core.get_script().new()
-		await _wait(6.0 if secs >= 1.0 else 1.0, 40)      # the maps round her are drawn anew, the light settles, the programs are built
+		await _wait(6.0 if secs >= 1.0 else 1.0, 20)      # the maps round her are drawn anew, the light settles, the programs are built
 		var run := await _clock(secs)      # the game running
 		g.clock.paused = true; await _wait(1.0); var base := await _clock(secs)
 		await RenderingServer.frame_post_draw; root.get_texture().get_image().save_jpg(a["--out"].path_join(view[0] + ".jpg"), 0.92)
@@ -62,8 +62,8 @@ func _run() -> void:
 		var row := {"view": view[0], "running": run, "still": base, "triangles": tris, "size": str(root.get_visible_rect().size), "scale": share, "parts": []}; rows.append(row)
 		print("PLACE %-8s running %.1f ms (95 of 100 under %.1f), standing still %.1f, %d thousand triangles, %s at %.2f" % [view[0], run.mean_ms, run.p95_ms, base.mean_ms, tris / 1000, row.size, share])
 		for n: String in names:
-			ask[n][0].call(); await _wait(2.0 if secs >= 1.0 else 0.2, 20); var off := await _clock(secs * 0.5)
-			ask[n][1].call(); await _wait(2.0 if secs >= 1.0 else 0.2, 20); var again := await _clock(secs * 0.5)
+			ask[n][0].call(); await _wait(2.0 if secs >= 1.0 else 0.1, 4); var off := await _clock(secs * 0.5)
+			ask[n][1].call(); await _wait(2.0 if secs >= 1.0 else 0.1, 4); var again := await _clock(secs * 0.5)
 			var saves: float = (base.mean_ms + again.mean_ms) * 0.5 - off.mean_ms; row.parts.append({"part": n, "saves_ms": saves, "off": off, "again": again})
 			print("PLACE %-8s without %-24s saves %+.1f ms (untouched %.1f and %.1f)" % [view[0], n, saves, base.mean_ms, again.mean_ms]); base = again
 			_save()
