@@ -4,6 +4,10 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Crisper ripples and a few shells on the calm garden's sand (24 Dec, floor thread)
+- What you see: close to the camera the sand carries small, crisp ripples that the low sun draws, and a few pale shells and worn coral stubs lie at its rims. The middle stays calm.
+- `garden_sand.py --small` (a third train of ripples before the eye), `ripples.py` `crisp` (how narrow the crests are), new tool `garden_shells.py` (the Debris Maker's own pieces, where water would leave them).
+
 ## Bright sky through the waves pales toward white (24 Dec, water and light thread)
 - What you see: looking up in the garden, the patches of sky between the waves were one flat neon turquoise with a hard edge. Now they pale from turquoise at the edge to a light aqua in the middle, and the place under the sun is the brightest. Yellow fish and suits keep their colour.
 - Root: the garden's film (`look/agx_post.glsl` `look_film`) puts its contrast after its shoulder, so light over about .67 went past full and was cut off layer by layer. Now each layer fills softly from .9 on, and what two full layers can't hold goes into the third.
