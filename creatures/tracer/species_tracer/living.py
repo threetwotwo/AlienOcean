@@ -20,7 +20,8 @@ the head and belly and stand 2 to 5 % SL over the specimen's back). LIVING.json 
                                     ray's, with root [[x, y], ...] = its base line. corners = indices where the edge turns sharply (a lobe's tip); smooth between them
   mouth          {corner: [x, y], lip_up: [tip, corner]}   where the closed lips' line ends, from the side (x) and head-on (y, and the half-width it gives): the line runs flat across the front and turns
                                     down to it; its front is this frame's origin; the upper jaw's bones, the lips' edge and the lower jaw go with it, none of the way at the jaw's joint.
-                                    lip_up: how tall the upper lip stands over the line, at the tip and at the corner (not given: the record's own)
+                                    lip_up: how tall the upper lip stands over the line, at the tip and at the corner (not given: the record's own);
+                                    roll: how far the upper and the lower lip roll out over the skin behind them (creature_maker.form LIP_FOLD x this is the fold's depth): a living lip that only shows as a line has little
   teeth          {crown, n, len, wid}   the biting row of both jaws where the species' own teeth are known (cage/teeth.py: crown 'incisor' or none): laid over the record's rows
   bands          {mark, outlines}   the white bands of a coat, traced on the living fish: mark = its place in paint.marks, outlines = one {front, rear} per band, [[x, y], ...] from the back
                                     to the belly (null: right on the specimen, stays)
@@ -116,6 +117,8 @@ def apply(D, LV):
     for k, p in (LV.get('nostrils') or {}).items():
         q = R['nostril' + k]; q['u'], q['y'] = up([p])[0]; q['_origin_living'] = LV.get('nostrils_from', src)
     if (LV.get('mouth') or {}).get('corner'): move_mouth(R, R0, LV['mouth']['corner'], up, LV['mouth'].get('lip_up')); R['mouth']['_origin_living'] = LV.get('mouth_from', src)
+    if (LV.get('mouth') or {}).get('roll'):
+        for k, v in zip(('upRoll', 'lowRoll'), LV['mouth']['roll']): R['lips'][k] = dict(R['lips'].get(k) or {}, out=round(v * SL, 3))
     if LV.get('teeth'):
         for J in ((R.get('teeth') or {}).get('jaws') or {}).values():
             for q in J.get('rows') or []: q.update(LV['teeth'])
