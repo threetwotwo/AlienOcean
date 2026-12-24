@@ -4,6 +4,13 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## The garden's last nine coral pieces (24 Dec, reef thread)
+- What you see: nothing new yet, no level uses them. With them every coral the calm garden's picture draws is in the game's files.
+- Four tube sponges with true hollows and soft lips (`kf_calm_tubes_1`, `_2`, `_1_001`, `kf_calm_tubesy_1`, v125). The old ones had a flat lid over every mouth and read as candles. A low mauve crust that fits the stone between them (`kf_calm_crust_rose_1_v125`, made for the picture's `stone_TB` only).
+- Four older pieces that only the picture had: `kf_kit_moon_sage_1_v123`, `kf_kit_softo_2_v120_salmon`, `kf_kit_tiers_ochre_0_v124`, `kf_kit_tiers_ochre_1_v124`.
+- The sponges carry a collision block for each tube; the crust, the moon coral and the soft coral carry none.
+- Each with four far versions, 45 files in `garden_last_v125.tar`.
+
 ## Canyons round 6, Coral Trees round 7: worn corals, warm bark, crisp branch shade (24 Dec, open world thread)
 - What you see in the Coral Trees: the giants' wood is warm coral red with gold drifts, soft polyp cells and loose families of pale open polyps (it was plum under an even white speckle). Branches throw crisp shade on pale sand. The distance is clearer. In the key frame the girl leans toward the fish and looks at them.
 - What you see in the Canyons: no strip of light across the ray's wing (God rays 1.2.0, "glow_beams" 1.75), warmer rock in the shade, open water behind the girl's shoes.
