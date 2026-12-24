@@ -149,7 +149,7 @@ void fragment() {
 	if (water_fill_ao > 0.5) {
 		v_fr = w_fill_here(wpos, wn, z, up);
 		AO = min(ao_reef(min(AO, screen_ao(SCREEN_UV)), v_fr, z, up), wide_k > 0.5 ? ao_reef(aob, v_fr, z, up) : aob);      // (a wall's painted openness and the light grid's count the same rock: the darker stands, never both)
-		v_fr *= ao_own(AO, ALBEDO);
+		v_fr *= ao_own(AO, ALBEDO, 0.0);
 		ALBEDO *= v_fr;
 	} else {
 		EMISSION = ALBEDO * w_fill_at(z, up) * aob;

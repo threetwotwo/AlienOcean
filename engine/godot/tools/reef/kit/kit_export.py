@@ -8,7 +8,7 @@ import json, os, struct, sys
 import numpy as np, fast_simplification
 from scipy.spatial import cKDTree
 from PIL import Image, ImageDraw
-CUPS = {"table": (.010, .65, 1.4), "tiers": (.010, .65, 1.4), "thicket": (.0095, .65, 1.4), "bush": (.0095, .65, 1.4), "polyps": (.0105, 1, 1.5), "fingers": (.0085, .6, 1.4), "pillar": (.0095, .4, .9), "brain": (.006, .5, 0), "valley": (.0075, .5, 0), "moon": (.009, -1, 0), "fan": (.0075, .9, 0), "tubes": (.007, .35, 0), "soft": (.006, .5, 0)}
+CUPS = {"table": (.010, .65, 1.4), "tiers": (.010, .65, 1.4), "thicket": (.0095, .65, 1.4), "bush": (.0095, .65, 1.4), "polyps": (.0105, 1, 3.2), "fingers": (.0085, .6, 1.4), "pillar": (.0095, .4, .9), "brain": (.006, .5, 0), "valley": (.0075, .5, 0), "moon": (.009, -1, 0), "fan": (.0075, .9, 0), "tubes": (.007, .35, 0), "soft": (.006, .5, 0)}
 def cups(name, new):      # polyp cups as drawn: spacing (m), relief per vertex (all of it at the growing tips, a tenth on old skin; fan, brain and moon even), how near it is full
     x, y, near = CUPS[name]; n = len(new); 
     if name == "polyps": return np.c_[np.full(n, x), 1 + y * (.45 + .55 * np.clip(new, 0, 1) ** .7)], np.tile((near, 0), (n, 1))      # soft bodies side by side instead of pits (relief + 1, look/coral_macro.gdshaderinc 0.4.0)

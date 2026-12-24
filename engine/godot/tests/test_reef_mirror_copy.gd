@@ -4,6 +4,7 @@
 ##       mirror's (two levels coarser takes about 1 in 100 at the rims, from half a metre away; the fault below 9).
 ##   RM2 planted fault, the one the pictures of 23 Dec showed: the copies keep the distance windows of the kit while the drawn levels' are made for the
 ##       screen's pixels (ReefCell._set_fpx), so the corals nearest to the eye are missing. Must be caught.
+##   RM3, RM4 (25 Dec) the maps from above have batches of their own (ReefCell._map_draw): every coral once, and each camera sees only its own.
 ## Needs a renderer (lavapipe will do), a minute. Run: xvfb-run -a godot --path . --rendering-driver vulkan --script res://tests/test_reef_mirror_copy.gd
 extends SceneTree
 
@@ -29,7 +30,7 @@ func _seen(layers: int) -> Image:
 
 ## [tiles the eye's reef fills, of these empty in the mirror's]
 func _compare() -> Array:
-	var a := await _seen(1 | 1 << (SeaMirror.SUN_LAYER - 1)); var b := await _seen(1 | 1 << (SeaMirror.MIRROR_LAYER - 1)); var full := 0; var gone := 0
+	var a := await _seen(1 | 1 << (SeaMirror.SUN_LAYER - 1) | 1 << (SeaFloorMap.FINE_MOVER_LAYER - 1)); var b := await _seen(1 | 1 << (SeaMirror.MIRROR_LAYER - 1)); var full := 0; var gone := 0
 	for y in a.get_height(): for x in a.get_width():
 		if a.get_pixel(x, y).r > 0.9: full += 1; gone += int(b.get_pixel(x, y).r < 0.3)
 	return [full, gone]
@@ -50,6 +51,20 @@ func _run() -> void:
 	check("RM1 the mirror's copies cover what the eye's corals cover", ok[0] > 200 and ok[1] <= ok[0] * 0.02, "%d of %d tiles empty" % [ok[1], ok[0]])
 	var bad := await _tour(big, flat, true)
 	check("RM2 planted fault: copies with the kit's own windows are caught", bad[1] > bad[0] * 0.05, "%d of %d tiles empty" % [bad[1], bad[0]])
+	# RM3
+	var seats := 0; var once := true; var all := 0
+	for c in cells:
+		var had := {}; c.make_draws(-1.0)
+		for i in c._ma_rids.size(): if c._ma_rids[i].is_valid(): for j: int in c.draw_ids[i]: once = once and not had.has(j); had[j] = 1
+		seats += c.seat.size(); all += had.size()
+	check("RM3 the maps have every coral of a cell once, at its last level", once and all == seats and seats > 0, "%d of %d corals" % [all, seats])
+	# RM4: the sun's layer in a look costs a set of shadow maps, the eye's levels millions of triangles; RockShade's quad would write over the heights
+	SeaFloorMap.UNDER_ON = true; var fm := SeaFloorMap.new(); var bit := func(l: int) -> int: return 1 << (l - 1)
+	var good := true
+	for k in fm._cams.size():
+		var see: int = fm._cams[k].cull_mask; good = good and see & bit.call(SeaFloorMap.MAP_LAYER) and not see & (bit.call(SeaFloorMap.FINE_MOVER_LAYER) | bit.call(RockShade.LAYER) | bit.call(SeaMirror.MIRROR_LAYER) | (bit.call(SeaMirror.SUN_LAYER) if k > 0 else 0))
+	var eye := Camera3D.new(); SeaFloorMap.hide_from(eye); good = good and not eye.cull_mask & bit.call(SeaFloorMap.MAP_LAYER)
+	check("RM4 the floor map's cameras see the maps' corals and not the eye's, its height looks no sun; an eye sees no map copy", good, "%d cameras" % fm._cams.size()); eye.free(); fm.free()
 	print("REEF MIRROR COPY %s (%d failed)" % ["PASS" if fails == 0 else "FAIL", fails]); quit(1 if fails > 0 else 0)
 
 func _tour(big: ReefCell, flat: ShaderMaterial, fault: bool) -> Array:

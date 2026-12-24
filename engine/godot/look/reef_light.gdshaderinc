@@ -81,4 +81,13 @@ float ao_reef(float ao, vec3 fr, float z, float up) {
 // the next before it comes out, so such a hollow is lighter than its openness says, and deeper in its own colour. The screen AO counts none of that (it knows no paint), and
 // the grid can't (its points stand further apart than fingers do). a: what ao_reef gave, c: the paint -> how many times more light, per colour: exact for a round hollow
 // (every part of its wall sees every other alike: 1 + c (1 - a) + (c (1 - a))^2 + ...); Jimenez and others' fit to path traced hollows (2016) gives nearly the same.
-vec3 ao_own(float a, vec3 c) { return mix(vec3(1.0), 1.0 / (1.0 - clamp(c, 0.0, 0.9) * clamp(1.0 - a, 0.0, 1.0)), reef_ao_own); }
+// "shade_deep" of a level's light (25 Dec, Gary: "unfinished. Compared to a movie still"): in the films a gap between two corals and the foot of a stone sink into a deep colour of
+// their own, ours stayed a paler copy of the lit side (darkest tenth of the picture L* 36, theirs 2 to 15). An art choice: where a spot is closed in, the water's light falls off
+// faster than its openness says. living 0 (sand, stone): red and green more than blue, so the shade under a thing turns blue-violet. living 1 (corals, fishes): a paint's strongest
+// colour least, so a gap sinks into the paint's own deep colour (blue-violet there made pinks maroon). An open face (a = 1) and all that the sun lights keep their light. 0 = true
+vec3 ao_own(float a, vec3 c, float living) {
+	vec3 own = mix(vec3(1.0), 1.0 / (1.0 - clamp(c, 0.0, 0.9) * clamp(1.0 - a, 0.0, 1.0)), reef_ao_own);
+	if (reef_shade_deep <= 0.0) return own;
+	vec3 fall = mix(vec3(1.0, 1.25, 0.6), 1.6 - 0.9 * c / max(max(c.r, max(c.g, c.b)), 1e-3), living);
+	return own * pow(vec3(clamp(a, 0.02, 1.0)), fall * reef_shade_deep);
+}

@@ -4,10 +4,31 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Small living bodies on the corals, and a soft rim of light (25 Dec, hero corals thread)
+- What you will see in the calm garden (Gary 24 Dec: "the scene/assets look unfinished. Compared to a movie still"): swim close to a branching coral and its arms are covered in small polyps, pale at the tip and deep at the foot, where there was one smooth skin with pits. Every coral but the sea fans has a soft pale outline. Up close tubes and domes are clean again, big brain corals keep their ridges, and a pink in the shade goes deeper instead of brown.
+- `world_dress/polyp_field.gd`: one field round the eye, every polyp 1 to 1.5 cm on any size of coral, sown on the arms of bushes, thickets and staghorns within 2.8 m (at most 30,000 of 12 triangles), found on a worker. `AO_POLYPS=0` = off.
+- `look/coral_life.gdshaderinc`: its strengths have a near and a far value (blind judges found the near skin bruised); a colony's own tone sits with its group's light in `INSTANCE_CUSTOM.zw` (`ReefCell.own_light`), so all darkening has one floor. `velvet_rim` in `look/coral_skin.gdshaderinc`, on with `velvet_k`.
+- Weight on the M1: 9,988 instructions, was 9,182 (speed thread); a polyp 7,459, on the eye's own layer (no map, no mirror draws it). Not timed on the Mac.
+
+## Garden stones closed over by life (25 Dec, rock thread)
+- What you will see once the garden's scene takes the new stones: no bare pale rock. Every stone is covered by soft living cushions, packed small round bodies and turf, in the colour of the corals that stand there, one colour running into the next, and low mounds break its outline. Gary: "the scene/assets look unfinished. Compared to a movie still"; in the film stills no rock is bare.
+- `tools/reef_rock/cover.py`, `stones_garden4.json`: ten stones v8_head_garden4_* in the place of today's ten; shapes at most 5 cm out or in, same place and frame.
+- `world_dress/dress_cell.gd` `skin_of`: a piece that has a living skin (maps ending in 4) wears it, with a turf tile (`T_Rock_Living`) at arm's length; all other rocks stay as they are. Same shader, same reads.
+- Check: `test_dress_cell` D10.
+## The garden's sand keeps its form, and shade goes deep (25 Dec, water and light thread)
+- What you will see in the calm garden (Gary 24 Dec: "the scene/assets look unfinished. Compared to a movie still"): the sand keeps its cream and no longer burns out in the sun; the light net on it is finer and softer; gaps between corals and the foot of a stone sink into a deep colour.
+- `shade_deep` (a level's "water", `ao_own` in `look/reef_light.gdshaderinc`): where a spot is closed in, the water's light falls off faster than its openness says. On sand and stone toward blue-violet, on corals and fishes into the paint's own colour, so pinks stay pink. Sunlit sides keep their light. 0 = true (all other places).
+- `sand_pale`: the share of the floor paint's own colour taken out, as the approved picture's sand is paler than ours.
+- `net_size`: how large the deep light net's cells are, 1 = as the sea folds them. In the garden .5: the true ones, 1 to 2 m wide, hid the sand.
+- `world_dress/light/calm_garden.json`: sand 1.15 (1.1), sand_pale .28, sand_slope 3 (1), net -.55 (.11), net_size .5, shade_deep 1.6, red .77 (.62), silt 1.05 (1.3: far reef a little clearer).
+- Weight on the M1: corals 10,132 instructions, was 10,108. Test: `test_level_light` T10.
+
 ## Bushes of small soft polyps, and a low cover for the garden's stones (25 Dec, reef thread)
 - What you will see (Gary: "the scene/assets look unfinished. Compared to a movie still"): from an arm's length a pink or green bush is many small round bodies side by side instead of one smooth skin with pits; its heart is a warmer pink and its tips stay pink in the sun (they went white).
-- `look/coral_macro.gdshaderinc` 0.4.0: UV.y above 1 = soft polyps. Only the bush files v230 ask for it (`"polyps"` in `tools/reef/kit/kit_export.py`); every other coral is drawn as before. Gone by 3 m, like the pits. v230 replaces v227.
-- `tools/reef/carpet.py`: groups of small cushions and knobs (2 to 6 cm) round the corals' feet and in the seams near them, grown on the stone's own surface, each group in the colour of the skin under it. 194 pieces for 13 stones (`kf_carpet_*_v237`) are in the lock; they enter the garden with its next layout.
+- `look/coral_macro.gdshaderinc` 0.4.0: UV.y above 1 = soft polyps. Only the bush files v230 ask for it (`"polyps"` in `tools/reef/kit/kit_export.py`); every other coral is drawn as before. v230 replaces v227.
+- 0.4.1, bush files v238 (replace v230): from 2 m on, where the small bodies get too fine for the picture, bodies 2.6 times as wide take over and fade out by 6 m, so a bush no longer goes smooth where the camera mostly is.
+- `tools/blockout/place_keyframe.gd` `--tries`: a try may have its own "camera" and "coral" numbers, so several views come out of one load.
+- `tools/reef/carpet.py`: groups of small cushions and knobs (2 to 6 cm) round the corals' feet, grown on the stone's own surface, each group in the colour of the skin under it. Tool only: the garden leaves them out (on the covered stones they read as balls).
 
 ## Garden bushes of three ages, a coat with a dark heart and pale tips, and a bend of its own for every coral (25 Dec, reef thread)
 - Gary: "Looking too copy pasted and chaotic", "lighter values at the tip or something?" Nothing changes in the game yet: the pieces wait for the garden's joint before and after.
