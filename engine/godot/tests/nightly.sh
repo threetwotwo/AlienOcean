@@ -73,6 +73,8 @@ suite water_light_table env GALLIVM_PERF=no_aos_sampling $XVFB "$G" --path . --r
 suite shader_numbers env GALLIVM_PERF=no_aos_sampling $XVFB "$G" --path . --rendering-driver vulkan --fixed-fps 15 --script res://tests/test_shader_numbers.gd
 suite program_fit "$G" --headless --path . --script res://tests/test_program_fit.gd
 suite reef_fine_pick "$G" --headless --path . --script res://tests/test_reef_fine_pick.gd
+suite place_door "$G" --headless --path . --script res://tests/test_place_door.gd
+suite calm_garden env GODOT="$G" OUT="${OUT:-/tmp}/calm_garden" tests/run_calm_garden.sh
 suite reef_mirror_copy $XVFB "$G" --path . --rendering-driver vulkan --windowed --resolution 64x64 --script res://tests/test_reef_mirror_copy.gd
 suite sea_view env GALLIVM_PERF=no_aos_sampling $XVFB "$G" --path . --rendering-driver vulkan --fixed-fps 15 --script res://tests/test_sea_view.gd
 suite sea_shafts env GALLIVM_PERF=no_aos_sampling $XVFB "$G" --path . --rendering-driver vulkan --fixed-fps 15 --script res://tests/test_sea_shafts.gd

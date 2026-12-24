@@ -18,7 +18,7 @@
 ##   items    [{species, label, what, at: [x, y, z]}]          things to take without harm that lie there from the start
 ##   forest   the giant coral trees (adapters/godot/coral_forest.gd)
 ##   place    a file with a key picture's own stones, corals and soft life (adapters/godot/scene_place.gd); ground "drawn": [meshes that are this ground], "even": its water is lit as one depth (water.depth), as the picture was
-##   doors    [{at: [x, y, z], r: m, to: a scene}]: swim there and the next place opens (adapters/godot/place_door.gd)
+##   doors    [{at: [x, y, z], r: m, to: a scene, arrive: {at, yaw}}]: swim there and the next place opens; arrive = where she comes out in it (adapters/godot/place_door.gd)
 ##   ledges   {dir, parts}: layered rock walls, baked by tools/blockout/canyons_level.py + coral_trees_bake.gd
 ##   light    a ready light the level wears (world_dress/light/<name>.json; its own "sun" and "water" win): WorldRoot.set_light
 ##   skins    {"ground": "sand", <a shape's file>: "rock" | "tree"}: that piece in the game's own material instead of plain grey
@@ -143,7 +143,8 @@ static func build(parent: Node3D, rec: Dictionary, surface_y: float) -> Dictiona
 		var n := FarLifeS.new(); n.setup(fl, surface_y, height); parent.add_child(n); out.plugs.append(n)
 	for q in rec.get("schools", []):
 		var c: Dictionary = q.duplicate(); c.erase("at"); c.home = world(q.at, surface_y); out.schools.append(c)
-	out.spawn = world(rec.spawn.at, surface_y); out.yaw = yaw_of(float(rec.spawn.yaw))
+	var start: Dictionary = PlaceDoorS.start_of(rec.spawn)      # the start, or where the door she came through lets her out
+	out.spawn = world(start.at, surface_y); out.yaw = yaw_of(float(start.yaw))
 	return out
 
 ## Walls of real layered rock: each piece with its own levels of detail, in the reef rocks' material, solid from both sides.
