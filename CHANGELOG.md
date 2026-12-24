@@ -4,6 +4,16 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## The First Cave from its key frame, Coral Trees round 8 (24 Dec, open world thread)
+- What you see in the First Cave: the key frame's own room, with its stone beds, golden soft trees and plum fans. Around noon a real beam of sun falls through a chimney in the roof onto three sleeping nurse sharks, which have real bodies now. She can swim up the chimney.
+- What you see in the Coral Trees: clean bark (the closed polyps left gaps that drew brown scribbles), crisp branch shade, deeper contrast, rays in the open water. Blind judge, Blender / game: 7.8 / 7.4 (was 7.7 / 6.9 at best).
+- New for every level's light: "rooms" (`WorldRoot.set_rooms`): a cave or hall with its own "water" settings, taken in 32 steps as she swims through its door. Left out, nothing changes. Test T9 in `test_level_light.gd`.
+- `blockout_colony.gd` "rest": "body" (a mesh with its own paint) and "beds" (heading and length of each sleeper). Without the file the plain shape stands.
+- The First Cave's roof opening is really open: coarse shadow and collision faces lay over it like a lid, so no sun fell on the sharks and she could not have swum up. `first_cave_light.py` quarters wide faces before it cuts; new check C9 (`tests/test_chimney.gd`).
+- Stone: rock with modelled beds and joints wears its own tile, pits and bare chalk without painted cracks (`tools/blockout/ledge_pores.py`); a level's "ledges" take "other": [{"begins", "stone", "tile", "hue"}], so parts whose names begin so wear another tile. The Canyons' rose is calmer ("hue" 1.3 to 0.8) and the manta's belly warmer (`GiantSwimmer.PAINT`, its blue measured against the picture).
+- Tools: `first_cave.py`, `first_cave_light.py` (chimney, shark). Supersedes the grey cave room (room2_*) in the Canyons level.
+- Bark 15,417 instructions on the M1 (was 15,527). Not timed on the Mac.
+
 ## The calm garden is a place to swim in (24 Dec, thread "Make the calm garden playable")
 - What you see: Gary's approved garden picture as a level (`sandboxes/calm_garden`, `run_calm_garden.command`). She swims in over bare sand, a snapper comes to look at her, a clownfish family guards its anemone, and a way out leads down to the Canyons, which open when she gets there.
 - The arrangement is the garden lead's scene, never set by hand: `tools/blockout/calm_garden_level.py` takes it over after each of the lead's rounds, with the picture's sand joined to the map's ground (`calm_garden_ground.py`). `adapters/godot/scene_place.gd` builds any picture's scene as a place: one batch of corals, solids, soft corals that give way. `adapters/godot/place_door.gd` opens the next place.

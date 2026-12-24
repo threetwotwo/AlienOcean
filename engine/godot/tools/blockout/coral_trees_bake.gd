@@ -48,7 +48,7 @@ func _pictured(kit: Dictionary) -> void:
 	for k: String in all:
 		var e: Dictionary = all[k]; var one := {"D": float(e.D), "tilt": 0.0, "end": float(e.end), "from": e.from, "mesh": []}
 		for g: String in e.files:
-			if g.ends_with(".raw"): one.mesh.append(_open(from.path_join(g))); continue
+			if g.ends_with(".raw"): var o_ := _open(from.path_join(g)); one.mesh.append(o_ if not e.has("tint") else _tinted(o_, e.tint)); continue
 			var sc: Node = (load("res://" + g) as PackedScene).instantiate(); var best: Mesh = null
 			for q in sc.find_children("*", "MeshInstance3D", true, false):
 				if q.mesh.surface_get_format(0) & Mesh.ARRAY_FORMAT_COLOR and (best == null or q.mesh.surface_get_array_len(0) > best.surface_get_array_len(0)): best = q.mesh

@@ -1,0 +1,45 @@
+"""The First Cave as its locked picture has it (plans/look/dream_dec22/first_cave_pack: the same room's field, grown again finer by the key frames thread), set into the Canyons level: its rock
+takes the place of the grey room's (room2), its corals the place of the level's own there, and its sand lies level where the sharks sleep and past the west door.
+Usage: first_cave.py <raw folder> <pack: scene.json, sand_heights.npz and mesh/ with every GLB the scene names>, after canyons_level.py, before coral_trees_bake.gd. Needs numpy, scipy, bpy."""
+import base64, json, os, sys
+import numpy as np
+from scipy.ndimage import gaussian_filter, map_coordinates
+from scipy.spatial import cKDTree
+HERE = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..")); sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import picture_corals as PC
+from canyons_level import at_once, raw, skin_down
+from ledge_rock import noise3
+BLUER = np.array([.80, 1.02, 1.0])      # x the picture's paint: the eye's own red (a level's "warmth", "neutral") turns its violet stone to magenta in the game
+BLOCK = 7.0      # m, one piece
+KEEP = {"stone_near": .36, "stone_room": .45}      # the share of the picture's triangles each part keeps
+SLEEP = (22.6, 28.1, -22.4, -18.0, -19.45)      # the sharks' bed: x, x, y, y, height
+upright = lambda P: np.c_[P[:, 0], -P[:, 2], P[:, 1]].astype(float)      # a GLB's axes -> x east, y north, z up
+
+def main():
+    RAW, PACK = sys.argv[1:3]; F_ = os.path.join(HERE, "sandboxes", "canyons", "profile.json"); P = json.load(open(F_)); g = P["ground"]; gf = os.path.join(HERE, "sandboxes", "canyons", "ground.b64")
+    G = np.frombuffer(base64.b64decode(open(gf).read()), "<i2").reshape(g["ny"], g["nx"]) / 100.0; W = np.load(os.path.join(RAW, "walls.npz")); old = cKDTree(W["v"])
+    # ---- the sand: the picture's heights (without its ripples: the sand's skin has them), where the picture has open floor
+    s = np.load(os.path.join(PACK, "sand_heights.npz")); hx, hy = s["x"], s["y"]; Z = gaussian_filter(s["z"], .5 / (hx[1] - hx[0])); gx, gy = np.meshgrid(np.arange(g["nx"]) + g["x0"], np.arange(g["ny"]) + g["y0"]); inside = (gx > hx[0] + 1) & (gx < hx[-1] - 1) & (gy > hy[0] + 1) & (gy < hy[-1] - 1)
+    new = map_coordinates(Z, [(gx - hx[0]) / (hx[1] - hx[0]), (gy - hy[0]) / (hy[1] - hy[0])], order=1, mode="nearest"); G = np.where(inside, np.where(new < G + 1.0, new, G), G); ground = lambda x, y: map_coordinates(G, [np.asarray(y) - g["y0"], np.asarray(x) - g["x0"]], order=1, mode="nearest")
+    # ---- the rock, thinned, cut in pieces, with the light of the sky the level worked out there
+    def body(n):
+        V, N, K, T = PC.glb(os.path.join(PACK, "mesh", n + ".glb")); V, N = upright(V), upright(N); one, inv = np.unique(np.round(V, 4), axis=0, return_index=True, return_inverse=True)[1:]; v, t = V[one], inv.ravel()[T]; t = t[(t[:, 0] != t[:, 1]) & (t[:, 1] != t[:, 2]) & (t[:, 0] != t[:, 2])]
+        m = v[t].mean(1); t = t[m[:, 2] > ground(m[:, 0], m[:, 1]) - .5]; use, r = np.unique(t, return_inverse=True); v, t = skin_down(v[use], r.reshape(-1, 3), KEEP[n]); near = cKDTree(V).query(v, k=3)[1]; nn = N[near].mean(1); nn /= np.linalg.norm(nn, axis=1, keepdims=True) + 1e-9
+        f = np.cross(v[t[:, 1]] - v[t[:, 0]], v[t[:, 2]] - v[t[:, 0]]); t = t if (f * nn[t].mean(1)).sum() > 0 else t[:, ::-1]; dd, i = old.query(v, k=4); w = 1 / (dd + .1) ** 2; sky = (W["sky"][i] * w).sum(1) / w.sum(1)
+        d = (lambda q: q * q * (3 - 2 * q))(np.clip(1 - (v[:, 2] - ground(v[:, 0], v[:, 1]) + .22 * noise3(*v.T, 1.4, 21)) / .5, 0, 1))[:, None] * .8; C = np.c_[K[near].mean(1) * BLUER * (1 - d) + np.array([.55, .49, .41]) * d, sky]; m = v[t].mean(1); key = np.floor(m[:, 0] / BLOCK).astype(int) * 100 + np.floor(m[:, 1] / BLOCK).astype(int); names = []
+        for i, k in enumerate(np.unique(key)):
+            use, r = np.unique(t[key == k], return_inverse=True); r = r.reshape(-1, 3); a, b = v[use], nn[use]
+            if len(r) < 40: continue
+            nm = "cave%s_%02d" % (n[6], i); raw(os.path.join(RAW, nm + ".raw"), a, b, C[use], r); names.append(nm); vc, tc = skin_down(a, r, .16); raw(os.path.join(RAW, nm + "_col.raw"), vc, np.zeros_like(vc), np.zeros_like(vc), tc)
+            nc = b[cKDTree(a).query(vc)[1]]; raw(os.path.join(RAW, nm + "_shade.raw"), vc - nc * .12, nc, np.zeros_like(vc), tc)
+        return names, v, nn, sky, len(t)
+    for f in os.listdir(RAW):
+        if f.startswith(("caven", "caver")): os.remove(os.path.join(RAW, f))
+    got = at_once(body, list(KEEP)); v, N, sky = [np.concatenate([q[i] for q in got]) for i in (1, 2, 3)]; rock = cKDTree(v); print({k: (len(q[0]), q[4]) for k, q in zip(KEEP, got)}, "pieces, triangles")
+    # ---- the corals: the level's own go where the picture's stand
+    light = lambda q: .45 + .55 * sky[rock.query(q, k=5)[1]].mean(1); at = np.array([q[1] for q in P["forest"]["life"]]); lo, hi = np.array([q for q in v]).min(0), v.max(0); home = (at > lo).all(1) & (at < hi).all(1) & (rock.query(at)[0] < .8)
+    mine = PC.rows(PACK, lambda p: p, light, eye=None); keep = [q for q, h in zip(P["forest"]["life"], home) if not h]; P["forest"]["life"] = keep + mine; print(home.sum(), "corals of the level's own out,", len(mine), "of the picture's in")
+    kit = json.load(open(os.path.join(RAW, "picture_kit.json"))); PC.kit(PACK, RAW, skin_down, at_once); more = json.load(open(os.path.join(RAW, "picture_kit.json"))); json.dump({**more, **kit}, open(os.path.join(RAW, "picture_kit.json"), "w"))
+    P["ledges"]["parts"] = [q for q in P["ledges"]["parts"] if not q.startswith(("room2_", "cave"))] + got[0][0] + got[1][0]; open(gf, "w").write(base64.b64encode(np.round(G * 100).astype("<i2").tobytes()).decode()); json.dump(P, open(F_, "w"), separators=(",", ":"))
+
+if __name__ == "__main__": main()
