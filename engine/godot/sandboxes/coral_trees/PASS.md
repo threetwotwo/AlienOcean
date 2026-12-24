@@ -20,3 +20,6 @@ Round 1 (23 Dec 2026): low branches caught both visitors on the way out at (-11,
 Round 2 (23 Dec 2026): all trees grown again (slimmer branch ends that leave the branch one after another, not all from one point), small corals at the feet, F8. 8 of 8.
 Round 3 (23 Dec 2026, after an outside critic): finer tips, colour patches, truer shade, blue night. 8 of 8; the grey level still 13 of 13.
 Not checked: frame rate on the Mac (no Mac runs for now); far versions of the trees are still thinned meshes, not volumes.
+Round 4 (24 Dec 2026): far groups of fish (tests/test_far_place.gd). Three films corrected the check: at 30 m this water has taken them, silver trevallies on blue are specks, and a school that swims straight
+away from her is dots. It now counts only fish nearer than 22 m that turn 8 pixels or more of their side to her. 160 snappers circle by the gate of the Sisters, 12 to 16 m from her way in; two bands of 150 and
+120 cross before her over the crowns on the way to the Long Wall (135 or more seen at once from three different starts). None of 34,400 places in ground, rock or tree; nearest fish 13 m outside the hole of light. Still 8 of 8.
