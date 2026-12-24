@@ -8,6 +8,7 @@ day the milestone was reached.
 - What you see: nothing. When the swimmer has gone 12 m the map of the floor's light is drawn anew over some twenty frames. One of them drew two full pictures of the reef at once, one of its light and one of its heights: 2.8 million triangles, more than the whole view the swimmer sees. They are now drawn in two frames, one after the other, so the map shows one frame later (`adapters/godot/sea_floor_map.gd`, step `tops`).
 - Not measured on the Mac: in the third run's swim these frames did not stand out of the noise.
 - Tests: `test_reef_light_world`, `test_true_mirror`, `test_place_light`.
+- The speed bench (`tools/perf_runner/program_bench.gd`) can also time FSR 2 with edge smoothing in the standing game, with and without its pass for moving light (PR 606).
 
 ## Lighter painting: the sand round the reef, the sun, the mirror's cut, the seagrass, the corals, the water (24 Dec, 60 fps thread)
 - What you see: nothing; the pictures are the same. It is for speed. What it saves on the Mac is not measured yet.
