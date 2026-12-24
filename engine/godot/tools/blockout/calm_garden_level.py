@@ -13,6 +13,7 @@ import argparse, base64, json, os, sys, tarfile
 import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from calm_garden_ground import DEPTH, WAY_IN, WAY_OUT, Ground, from_map, write
+import garden_light
 HERE = os.path.dirname(os.path.abspath(__file__)); GODOT = os.path.normpath(os.path.join(HERE, '../..')); BOX = os.path.join(GODOT, 'sandboxes/calm_garden'); OWN = 'assets/world/calm_garden/'
 # pieces the level's living animals bring or need the room of (thread Sb1k, 24 Dec: the clownfish family's own anemone, and the stone face where their eggs lie): [name, x, y]
 OUT = [['anemone_magnifica_1', -.76, -.10], ['anemone_magnifica_1', -.39, -.12], ['anemone_magnifica_1', -.31, -.08], ['anemone_magnifica_2', -.45, -.21], ['anemone_magnifica_2', -.35, -.26]]
@@ -20,11 +21,12 @@ SHELL_M = 14.0                                # m: a shell is no longer drawn pa
 
 
 def places(t, gone):
+    """Its places in the level's frame, and which of the scene's own places they are."""
     q = np.array(t['places'], float).reshape(-1, 3, 4); keep = np.abs(np.linalg.det(q[:, :, :3])) > 1e-9      # a place of size nothing = taken out by the lead
     for i, p in enumerate(q):
         for g in OUT:
             if g[0] == t['name'] and np.hypot(p[0, 3] - g[1], p[1, 3] - g[2]) < .012: keep[i] = False; gone.append(g)
-    q = q[keep]; q[:, :, :3] *= t.get('fit', 1.0) if 'soft_life' not in t else t['soft_life'].get('fit', 1.0); q[:, 2, 3] -= DEPTH; return np.round(q.reshape(len(q), 12), 4).tolist()
+    q = q[keep]; q[:, :, :3] *= t.get('fit', 1.0) if 'soft_life' not in t else t['soft_life'].get('fit', 1.0); q[:, 2, 3] -= DEPTH; return np.round(q.reshape(len(q), 12), 4).tolist(), np.flatnonzero(keep)
 
 
 def main():
@@ -37,15 +39,19 @@ def main():
             elif m.isfile() and n.endswith('.glb'): open(os.path.join(own if n != 'sand.glb' else '/tmp', n), 'wb').write(t.extractfile(m).read())
     gone, reef, stones, soft = [], [], [], []
     for t in d['things']:
-        at = places(t, gone) if t['kind'] != 'sand' else []
+        at, kept = places(t, gone) if t['kind'] != 'sand' else ([], [])
         if not at: continue
         f = t.get('file', '').replace('PACK ONLY: mesh/', OWN)
         if t['kind'] == 'stone': stones += [{'piece': os.path.basename(f)[:-4], 'at': p} for p in at]
         elif 'soft_life' in t: soft.append({'kind': t['soft_life']['kind'], 'dye': t['soft_life'].get('dye', ''), 'at': at})
-        else: reef.append({'file': f, 'start': t.get('start_m_at_scale_1', [0]), 'solid': t['kind'] != 'shell' and 'softo' not in f, 'to': SHELL_M if t['kind'] == 'shell' else 0, 'at': at})
+        else: reef.append({'file': f, 'start': t.get('start_m_at_scale_1', [0]), 'solid': t['kind'] != 'shell' and 'softo' not in f, 'to': SHELL_M if t['kind'] == 'shell' else 0, 'at': at, **{k: [t[k][i] for i in kept] for k in ('clump', 'role') if k in t}})
     assert len(gone) == len(OUT), 'not found in the scene: %s' % [g for g in OUT if g not in gone]
     by = {}      # one entry a file: the same coral under two names is one batch
-    for r in reef: by.setdefault(r['file'], dict(r, at=[]))['at'].extend(r['at'])
+    for r in reef:
+        e = by.setdefault(r['file'], dict(r, **{k: [] for k in ('at', 'clump', 'role') if k in r}))
+        for k in ('at', 'clump', 'role'):
+            if k in r: e[k].extend(r[k])
+    groups, light = garden_light.lay(list(by.values())); print('light and dark: %d groups, %.2f to %.2f of their paint' % (groups, light.min(), light.max()))
     json.dump({'schema': 'scene-place/1', 'what': 'written by tools/blockout/calm_garden_level.py from the garden lead\'s scene: never by hand', 'stones': stones, 'reef': list(by.values()), 'soft': soft, 'sand': stamp}, open(os.path.join(BOX, 'scene.json'), 'w'), separators=(',', ':'))
     G = Ground('/tmp/sand.glb', a.world); near, far = G.meshes(); write(os.path.join(own, 'ground_near.glb'), near); write(os.path.join(own, 'ground_far.glb'), far)
     x, y = np.arange(-94, 155), np.arange(-99, 115); X, Y = np.meshgrid(x, y); h = np.round(G.at(np.c_[X.ravel(), Y.ravel()]) * 100).astype('<i2'); open(os.path.join(BOX, 'ground.b64'), 'w').write(base64.b64encode(h.tobytes()).decode())

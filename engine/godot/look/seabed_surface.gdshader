@@ -6,7 +6,7 @@
 // Unreal light function did: mean ~1, strength by depth, slid by the refracted sun.
 // What a coral's program leaves out when its material has not got it (look/program_fit.gd, 60 fps thread 24 Dec): bare sand's colour, tiles that sink, the glow, a sea fan's skin (its
 // "discard" made the GPU ask every coral's pixels twice), the skirts. Change one of these later with ProgramFit.set_value.
-//! fit: sand_lock fade_r glow_k sheet_k tier_tint skirt_k join_k own_k
+//! fit: sand_lock fade_r glow_k sheet_k tier_tint skirt_k join_k own_k life_k
 shader_type spatial;
 render_mode blend_mix, cull_back, diffuse_lambert, specular_disabled;
 
@@ -75,6 +75,7 @@ varying float v_turn;      // how much a wet skin turns inside this pixel
 #include "res://look/coral_skin.gdshaderinc"      // stone, flesh, fan, sponge: how a coral answers light
 #include "res://look/coral_tones.gdshaderinc"
 varying flat vec2 v_tone;     // a grown kit coral: (10 + its tone, how light)
+#include "res://look/coral_life.gdshaderinc"      // each colony its own tone, one coat from heart to edge, calm from afar, relief up close (off unless life_k)
 #include "res://look/coral_near.gdshaderinc"   // hero corals: the polyps' tubes rise out of the arm as the eye comes near
 void vertex() {
 	v_tone = reef_tier >= 0 ? INSTANCE_CUSTOM.zw : vec2(0.0);
@@ -99,7 +100,8 @@ void vertex() {
 		VERTEX *= 1.0 - smoothstep(0.8 * fade_r, fade_r, d);
 	}
 	if (near_k > 0.5) VERTEX = coral_near(VERTEX, UV, UV2, distance((MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz, INV_VIEW_MATRIX[3].xyz));
-	if (UV.x > 0.0) { float s = length(MODEL_MATRIX[0].xyz); cm_p = VERTEX * s; cm_n = NORMAL; cm_m = mat3(MODEL_MATRIX) / s; } else { cm_p = vec3(0.0); cm_n = vec3(0.0, 1.0, 0.0); cm_m = mat3(1.0); }
+	if (life_k > 0.0 && !IN_SHADOW_PASS) { vec4 lf_v; vec3 lf_p; float lf_e; vec3 lf_n = NORMAL; coral_life_v(VERTEX, lf_n, MODEL_MATRIX, morph_eye, lf_v, lf_p, lf_e); life_v = lf_v; life_e = lf_e; life_p = lf_p; NORMAL = lf_n; }
+	if (UV.x > 0.0 || life_k > 0.0) { float s = length(MODEL_MATRIX[0].xyz); cm_p = VERTEX * s; cm_n = NORMAL; cm_m = mat3(MODEL_MATRIX) / s; } else { cm_p = vec3(0.0); cm_n = vec3(0.0, 1.0, 0.0); cm_m = mat3(1.0); }
 	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	wnorm = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
 	if (sway_tau > 0.0) {
@@ -117,6 +119,7 @@ void fragment() {
 		if (ign >= cov) discard;
 	}
 	ALBEDO = coral_tone(COLOR.rgb, COLOR.a, v_tone.x, v_tone.y) * tier_tint;
+	if (life_k > 0.0) ALBEDO = coral_life_paint(ALBEDO, v_tone.x > 9.5 && v_tone.x < 10.5 ? v_tone.y : 1.0);
 	if (sand_lock > 0.0) {
 		float pm = clamp(dot(COLOR.rgb, vec3(0.2126, 0.7152, 0.0722)) / 0.30, 0.0, 1.0);   // the paint's own light/dark patches
 		ALBEDO = mix(COLOR.rgb, mix(sand_d, sand_c, smoothstep(0.6, 1.0, pm)), sand_lock);
@@ -129,6 +132,10 @@ void fragment() {
 		vec3 cm_nrm = NORMAL, cm_alb = ALBEDO; float cm_d = length(wpos - CAMERA_POSITION_WORLD);
 		coral_macro(UV, UV2, cm_j, cm_d, 2.0 * cm_d / (abs(PROJECTION_MATRIX[1][1]) * VIEWPORT_SIZE.y), VIEW_MATRIX, cm_nrm, cm_alb);
 		NORMAL = cm_nrm; ALBEDO = cm_alb;
+	}
+	if (life_k > 0.0) {
+		vec3 lf_n = NORMAL, lf_a = ALBEDO; coral_life_relief(2.0 * length(wpos - CAMERA_POSITION_WORLD) / (abs(PROJECTION_MATRIX[1][1]) * VIEWPORT_SIZE.y), mat3(VIEW_MATRIX) * cm_m, lf_n, lf_a);
+		NORMAL = lf_n; ALBEDO = lf_a;
 	}
 	ALBEDO = skin_paint(ALBEDO); vec3 skin_c = ALBEDO; vec2 rim = skin_rim(dot(NORMAL, VIEW)); ALBEDO *= rim.y;
 	ROUGHNESS = roughness_base; float s_ao = screen_ao(SCREEN_UV);

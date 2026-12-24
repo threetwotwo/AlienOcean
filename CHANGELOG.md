@@ -12,6 +12,13 @@ day the milestone was reached.
 - `adapters/godot/scene_place.gd` `SKIN`: a coral of many fine arms keeps its nearer levels longer, by its skin and not its width (its arms turned to shards 2 m away).
 - `tools/blockout/level_stills.gd`: a look may set numbers of the corals' material (`"coral": {"own_k": 1}`).
 
+## Corals with a life of their own (25 Dec, hero corals thread)
+- What you will see in the calm garden (Gary 24 Dec: "Looking too copy pasted and chaotic ... Breaking the values", "lighter values at the tip"): no two corals of a kind share one paint. Each is a little lighter or darker, warmer or cooler; dark in its heart, pale only along its outer edge; calmer from afar; low swellings and a fine grain up close.
+- Causes: every colony of a kind wore one exact paint (1,145 lilac thickets), and each small arm ran from dark to pale, so a field was one even speckle.
+- `look/coral_life.gdshaderinc`, called in `look/seabed_surface.gdshader`; `ReefCell.life` reads each kind's mean paint once from its coarsest mesh. On in scene places (`scene_place.gd`), `AO_CORAL_LIFE=0` = off. The lagoon's corals are drawn as before, the part is out of their program (`test_program_fit` PF6).
+- Bushes keep the coat their files are painted with; sea fans take the tone but no relief (it made their twigs lumpy). Light per clump (`INSTANCE_CUSTOM.w`) multiplies on top.
+- Weight on the M1 (speed thread): 9,717 instructions, was 9,182; skipped in the shadow passes. Not timed on the Mac.
+- `tools/blockout/level_stills.gd`: a look may set the coral skin's numbers ("coral": {"life_relief": 0.6}).
 ## A side fin whose root stays in its flesh, and lines that run over the back in one piece (25 Dec, fish shapes thread)
 - What you will see: a fish that hangs still and rows with its side fins keeps a smooth fin root. Before, a pale piece with a cut edge stood out in front of the root whenever a fin opened wide (snapper and trevally most). A clownfish's black lines cross its back without a step; so do the bars of every banded fish.
 - Fin root (`cage/fin_foot.py` `begin`, `blender/export_glb.py`): a side fin's rays have their heads deep in the body and turn whole about them, and the flesh over them follows only by and by. So the hidden start of the web swung out through the skin. The near fin now begins just under the flesh's upper edge (`BEGINS`). All species, fewer triangles.
