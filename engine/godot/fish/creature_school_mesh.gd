@@ -90,17 +90,25 @@ const _ABZU_BODY := {"cl_bands": 1.0, "cl_flat": 0.9, "cl_shade": 0.3, "specular
 ##   mark_bias (23 Dec): the coat's COLOUR takes one mip when the fish is small and none before; the three mips of A3 stay on the mirror's maps, whose
 ##     glitter they were made against. On the colour too they washed the trevally's spots, the snapper's stripes and every eye into one grey at
 ##     school distance (made vs drawn A6 0.55, A7 0.32, nightly 22 Dec).
+##   skin_deep (24 Dec, garden judges three rounds running: "snapper's edge cut out"): a fish's colour deepens where its skin turns away from the eye, because the
+##     pigment lies over pale flesh and is looked through at a slant there. On 11 photos of living snappers the skin just inside the outline is 8 to 21 L* darker than
+##     8 % of the length further in along the back, and 7 (median) darker than 3 % further in along the belly; ours was 5 darker and 3 LIGHTER: as bright at its edge as
+##     anywhere, a paper cut-out. Off on a small fish (cl_small): there the whole flank is one or two pixels' worth of edge.
+const SKIN_DEEP := 0.2
 const _NEMO_BODY := {"cl_f0": 0.012, "roughness": 0.6, "silver": 1.0, "silver_diffuse": 0.15, "cl_veil_bounce": 1.0, "cl_own_fill": 1.0, "irid": 0.12, "irid_flank": 1.0, "cl_rim": 0.0, "specular_amt": 0.5, "cl_sao": 0.4, "cl_shadow": 0.25, "cl_spec_rough_min": 0.38,
 	"px_aa": 1.0, "mirror_aa": 1.0, "tex_bias": 1.0, "px_small": 1.0, "px_small_bias": 2.0, "mark_bias": 1.0, "belly_lift": 0.4, "cs_back_dark": 0.75, "cs_flash": 1.0,
-	"glint_cap": 2.0, "cs_flash_cos": Vector2(0.3, 0.62), "mir_spread": 0.0, "flank_mint": 0.0, "mirror_neutral": 1.0, "mirror_lobe": 0.0, "mirror_lobe_small": 0.65, "far_only": 0.65, "cl_env_tir": 1.0}
+	"glint_cap": 2.0, "cs_flash_cos": Vector2(0.3, 0.62), "mir_spread": 0.0, "flank_mint": 0.0, "mirror_neutral": 1.0, "mirror_lobe": 0.0, "mirror_lobe_small": 0.65, "far_only": 0.65, "cl_env_tir": 1.0, "skin_deep": SKIN_DEEP, "under_shade": 1.0}
 const _NEMO_FINS := {"cl_f0": 0.012, "cl_veil_bounce": 1.0, "cl_own_fill": 1.0, "cl_spec_own": 0.3, "fin_see": 1.2, "fin_see_alpha_min": 0.62, "cl_rim": 0.0, "specular_amt": 0.3, "cl_sao": 0.4, "cl_shadow": 0.25,
 	"px_aa": 1.0, "px_small": 1.0, "px_small_bias": 0.0, "px_small_see": 1.0, "belly_lift": 0.4, "belly_fin": 0.35, "fin_flank": 0.5, "fin_over": 0.85, "far_only": 1.0, "mirror_neutral": 1.0}
 ##   The skin runs out on to a fin's foot (maker maps.join_coat, fin_orm.png: metal and gloss there, none on the web), so the foot has the body's mirror.
-const _FOOT := ["silver", "silver_diffuse", "mirror_aa", "mirror_lobe", "mirror_lobe_small", "irid", "irid_flank"]     # (not cl_env_tir: the web's see-through reads the same water)
+const _FOOT := ["skin_deep", "under_shade", "silver", "silver_diffuse", "mirror_aa", "mirror_lobe", "mirror_lobe_small", "irid", "irid_flank"]     # (not cl_env_tir: the web's see-through reads the same water)
 ##   At arm's length (22 Dec): the lift, the dark back and the mirror's broad lobe were tuned on a fish of 30-60 px; they go as the fish fills the
 ##     view (far_only; the lobe's whole share is in mirror_lobe_small). The near level (maker cage/near.py) adds its folds' occlusion (near_orm's red), its maps
 ##     at full sharpness and a tighter sun highlight: wet skin.
-const _NEAR := {"use_ao_tex": 1.0, "tex_bias": 0.0, "belly_lift": 0.0, "cl_spec_rough_min": 0.3, "relief_fill": 1.0, "mucus": 1.0}
+const _NEAR := {"use_ao_tex": 1.0, "tex_bias": 0.0, "belly_lift": 0.0, "cl_spec_rough_min": 0.3, "relief_fill": 1.0, "mucus": 1.0,
+	# (24 Dec) the wet film's broad light on the shoulder (look/creature_light cl_sheen: a third as bright as white paper in the sun; none on the fins: each ray's own muscle in a fin's foot took it as a bead), and the whole of the sun's shadow: the breast fin
+	#   lifts off the flank by the shade it throws there. cl_shadow 0.25 is for a dense school, where the soft edge of fish over fish is noise.
+	"cl_sheen": 0.75, "cl_shadow": 1.0}
 ##   A pigment coat (22 Dec, maker ao_style.own_colours): the dark back that sets a silver fish off from its own mirror, and the sun flashing on
 ##     that mirror, belong to the mirror. On the yellow snapper the first drew its back brown.
 const _PIGMENT := {"cs_back_dark": 0.15, "cs_flash": 0.0, "mirror_lobe": 0.0, "mirror_lobe_small": 0.0, "cl_veil_bounce": 0.35}
@@ -115,7 +123,7 @@ const STYLE_LOOK := {
 	"abzu": {"body": _ABZU_BODY, "body_near": _ABZU_BODY, "body_far": _ABZU_BODY, "fins": _ABZU_BODY, "fins_far": _ABZU_BODY},
 	"nemo": {"body": _NEMO_BODY, "body_near": _NEMO_BODY, "body_far": _NEMO_BODY, "fins": _NEMO_FINS, "fins_far": _NEMO_FINS,
 		# the lining starts as skin at every rim (maker blender/interior.py): lit by another fill than the skin beside it, the shut gill cover's hairline came out as a row of navy dots
-		"interior": {"cl_own_fill": 1.0, "cl_veil_bounce": 0.35, "cl_f0": 0.012, "cl_sao": 0.4, "cl_spec_own": 0.0},
+		"interior": {"cl_own_fill": 1.0, "cl_veil_bounce": 0.35, "cl_f0": 0.012, "cl_sao": 0.4, "cl_spec_own": 0.0, "under_shade": 1.0},
 		"eye": {"roughness": 0.06, "specular_amt": 1.0, "cl_veil_bounce": 1.0}, "cornea": {"roughness": 0.03, "specular_amt": 1.0, "cl_veil_bounce": 1.0}},
 }
 
@@ -248,6 +256,11 @@ static func _lid_eye(src: Material, v: PackedVector3Array, uv: PackedVector2Arra
 	for p in rim: var q := Vector2((p - mid).dot(fw), (p - mid).dot(up)); oval += 2.0 * (q.length() / (r * ft) - 1.0) * Vector2(cos(2.0 * q.angle()), sin(2.0 * q.angle())) / rim.size()
 	return [Vector4(mid.x, mid.y, mid.z, r), ax, h, oval]
 
+## The clear dome's values on an eye's material (the key frame stage draws its fish with them too: tools/keyframe_stage.gd).
+static func dome_uniforms(sm: ShaderMaterial, dm: Dictionary) -> void:
+	var h := float(dm.rise); sm.set_shader_parameter("eye_dome", Vector3(h, 2.0 * h / (1.0 + h * h), 0.5 * float(dm.rim_uv))); sm.set_shader_parameter("eye_catch", Vector2(dm.catch[0], dm.catch[1]))
+	if dm.has("socket_rgb"): sm.set_shader_parameter("eye_socket", Vector4(dm.socket_rgb[0], dm.socket_rgb[1], dm.socket_rgb[2], dm.iris_share))
+
 ## The clear dome over the iris (maker cage/eye.py dome_mesh, extras eye.dome): {} for an export whose eye map carries its own painted highlight.
 static func _dome(src: Material) -> Dictionary:
 	if src == null or not src.has_meta("extras"): return {}
@@ -375,7 +388,7 @@ static func who_uniforms(sm: ShaderMaterial, src: Material) -> void:
 static func flesh_uniforms(sm: ShaderMaterial, src: Material, near: bool) -> void:
 	sm.set_shader_parameter("fin_flesh", 1.0)
 	if not near: return
-	for k in ["relief_fill", "mucus"]: sm.set_shader_parameter(k, _NEAR[k])
+	for k in ["relief_fill", "mucus", "cl_shadow"]: sm.set_shader_parameter(k, _NEAR[k])
 	if src is StandardMaterial3D and src.roughness_texture: sm.set_shader_parameter("ao_tex", mipped(src.roughness_texture)); sm.set_shader_parameter("use_ao_tex", _NEAR.use_ao_tex)
 
 ## ... and what the body's own material says of the light (its coat may be another kind than the fins': a silver side, yellow fins). What belongs to the mirror only
@@ -579,8 +592,7 @@ static func _material(src: Material, swim: Dictionary, look: Dictionary, dir := 
 	if sty == "nemo" and mname == "body_near": for k in _NEAR: sm.set_shader_parameter(k, _NEAR[k])
 	var dm := _dome(src) if mname == "eye" else {}
 	if not dm.is_empty() and not swim.is_empty():      # (not on a fish drawn as its own skinned mesh: its eye keeps its facings, and the lamps' highlight)
-		var h := float(dm.rise); sm.set_shader_parameter("eye_dome", Vector3(h, 2.0 * h / (1.0 + h * h), 0.5 * float(dm.rim_uv))); sm.set_shader_parameter("eye_catch", Vector2(dm.catch[0], dm.catch[1]))
-		if dm.has("socket_rgb"): sm.set_shader_parameter("eye_socket", Vector4(dm.socket_rgb[0], dm.socket_rgb[1], dm.socket_rgb[2], dm.iris_share))
+		dome_uniforms(sm, dm)
 	# three envelope tables at env_u (wave.envelopes_by_speed, r2); an older export has one table, used at every speed
 	var w: Dictionary = swim.get("wave", {})
 	var sets: Array = []

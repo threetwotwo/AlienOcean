@@ -10,9 +10,26 @@ day the milestone was reached.
 - Holds for every level with the garden's film (garden, canyons, coral trees). The lagoon uses Godot's film and does not change.
 - Test `test_look_film.gd` F5; `--fault-cut` (the old cut) must fail it, both nightly.
 
+## Snapper, trevally and clownfish in their living shapes (24 Dec, fish shape thread)
+- What you see: the three fish have the body, head, eyes and fins of living adults instead of one museum fish each. The snapper is deeper with a proper belly fin, the trevally has its steep forehead and high shoulder, the clownfish its round face and a straight, slightly frowning mouth. All three were held beside living fish from the side and head-on. Gary, 24 Dec: "Yes, all three".
+- Measured on 18 living fish (`creatures/tracer/living/*.json`), then each fish's own character pushed a little, never past the maker's limit (body 6 %, width 8 %, eye 10 %, fins 15 %; `creature_maker/shape.py`).
+- Snapper r13_dec24, trevally r14_dec24, clownfish r11_dec24. The clownfish also has the faces thread's living mouth, the snapper its sharper front teeth.
+
+## A close fish is round: shade below, a wet shine above (24 Dec, fish shape thread)
+- What you see: up close a fish is round. A broad soft shine lies on its shoulder, its pale belly turns into a light shade, the breast fin throws its own shadow on the side, and the colour deepens a little toward the outline. Fish in a school look as before.
+- Cause: the garden's judges said three rounds running that the snapper looks "cut out, because it is lit evenly". The light from below on a fish was the whole light of the open sunlit sand, and it fell on the palest skin a fish has: the belly stood as bright as the sunlit side. Wrapping the sun round the fish as on the girl's suit was tried first and made it flatter: in the garden the sun stands behind the viewer.
+- `under_shade` (`fish/creature_school.gdshader`): 60 % of the sand's light stays under a body and the sea's own blue from the side fills in at 0.4. Pale skin takes that whole, a pigment 30 % of it: an orange clownfish's chin went brown. The lining of the mouth and the skin on a fin's foot have it too. A first round at 30 % read as dirt on the jaw.
+- `cl_sheen` (`look/creature_light.gdshaderinc`): the wet film's soft light of the sun, on the skin's smooth form, not on its scales and not on the fins (each ray's own muscle in a fin's foot took it as a bright bead). The near skin's glints were narrow only, so the shoulder had no shine. A first round, half as wide again, washed an orange back pale under the lagoon's high sun. `cl_shadow` is 1 on a near fish: a fin's shadow falls whole.
+- `skin_deep`: the colour deepens where the skin turns away from the eye, because the pigment lies over pale flesh. On 11 photos of living snappers the edge of the back is 8 to 21 L* darker than the skin a little further in.
+- All of it is for the nearest fish and fades out on a small one (`cl_small`). On the M1 Pro the near body and near fins weigh 9,054 and 10,435 instructions a pixel, 8,842 and 10,257 before (limit 12,000).
+- Fish maker (`creatures/maker/creature_maker/fins.py`): a clear rim on a fin is as clear as measured. The web's film thinned it a second time, under the level where the game cuts a fin away: small blue holes along the clownfish's white rim. Seen once a fish is packed again. Test: `test_fin_light.py`.
+- Fish maker (`creatures/maker/creature_maker/maps.py` `skin_climb`): the body's skin runs up a fin's rays in streaks and the fin's colour comes down between them, as on a living bluefin trevally. Before, the turn stood at one height all along the root and a yellow side fin began in one drawn arc. Test: `test_fin_bases.py`.
+- Repaired: the key frame stage (`tools/keyframe_stage.gd`) drew a fish's eye without its clear dome since the eye's new shape (it read a key new exports no longer carry). It now uses the game's own `dome_uniforms`. `FISH_LOOK=<file>` lays values over its fish between two pictures.
+- Tests: `test_school.gd` S37, S43, S45, S46 (S46 holds a fin's foot to the body's light).
+
 ## Big corals after blind round 18: round heads, closed far bushes, softer tips (24 Dec, hero corals thread)
 - What you see: the big domes are round swellings with soft valleys, no longer cut like a stone; a dead patch has a rim and depth; pores stay soft when small. Far off, worn bushes read as one soft shape instead of loose crumbs, and pale tips stand out less. The garden's list takes them up; nothing in the lagoon names them yet.
-- `hero_dome.py` 0.2.0: a head's height comes from its own middle, not from the way to its neighbour's border. `close_far.py` (new): from about 5 m on the gaps in a worn bush close. `hero_far.py`: a worn plate keeps its near shape to 6 m. `hero_staghorn.py`: tips a third closer to the living colour.
+- `hero_dome.py` 0.2.0: a head's height comes from its own middle, not from the way to its neighbour's border. `close_far.py` (new): from about 12 m on the gaps in a worn bush close (v219; closed from 5 m on, small bushes near the eye melted into one sheet). `hero_far.py`: a worn plate keeps its near shape to 6 m. `hero_staghorn.py`: tips a third closer to the living colour.
 - `hero_table.py` can live too (`a.1`): broken and nipped before anything grows on it. `coral_wear.for_grower`: worn pieces for the reef grower, with a holdfast of old stone below alpha .09.
 - `look/coral_macro.gdshaderinc` 0.3.0: a pore's lip and hollow never get narrower than a pixel, only shallower; seen aslant it counts as narrower (10,028 instructions, 10,014 before).
 
@@ -23,6 +40,7 @@ day the milestone was reached.
 - Pink tones `rose` and `wine` have softer dark ends (rose #c27a88, was #b04478): the crimson undersides of the pink tables were the loudest colour in the picture (key frame lead).
 - Kit: slim tube sponges that spread apart (`pipes` in `coral_kit.py`), for the garden.
 - Rock, sand and big corals are unchanged, but for the softer rose table (`kf_table_b_softrose_v215`, PR 589). Store: `cells_lagoon_v8_v122`, `lib_garden8_more.tar` (meshes the old reef did not use).
+- Look references: the three low waterline views renewed; only the reefs on the horizon changed in them. The other four views still pass against the old ones.
 
 ## Canyons and Coral Trees, nearer to their key frames (24 Dec, open world thread)
 - What you see: the canyon has the locked picture's own rock and corals, blue-violet shade, clear bright water and a pale ray with light moving through its wings. The giant coral trees have deep ridges and living skin.

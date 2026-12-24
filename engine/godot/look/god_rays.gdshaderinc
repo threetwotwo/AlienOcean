@@ -1,4 +1,4 @@
-// God rays 1.1.0 (24 Dec 2026, thread "Fix the in-game god rays"; Gary: "they look like artificially put spotlights with a lot of artifacts. Ensure physically
+// God rays 1.1.1 (24 Dec 2026, thread "Fix the in-game god rays"; Gary: "they look like artificially put spotlights with a lot of artifacts. Ensure physically
 // correct and performant god rays that don't try too hard to match key frames"). Replaces the lagoonwater v98 port (0.8.0) with its gains.
 //
 // WHAT A SHAFT IS. The water already glows with the sun's light scattered toward the eye (look/water_physics w_glow), as if the sun came evenly through a flat
@@ -15,7 +15,7 @@
 // true average: no point samples of threads finer than a step, nothing to jitter, no grain. V = one look into a depth picture taken along the sun
 // (adapters/godot/rock_shade.gd), so a cave's roof with a hole in it makes its beam by itself.
 // The includer has look/water_physics.gdshaderinc before this. The part between GOD_SUM and GOD_END is pasted into look/god_rays_post.glsl too: one copy.
-global uniform sampler2D god_beam_tex : repeat_disable, filter_linear_mipmap_anisotropic;
+global uniform sampler2D god_beam_tex : repeat_disable, filter_linear_mipmap;
 global uniform sampler2D god_rock_tex : repeat_disable, filter_nearest;
 global uniform vec4 god_beam_org;   // centre x, z, size m, w: 1 / how far the sea's waves have gathered their light at the eye's floor (0: there is no picture)
 global uniform vec4 god_beam_k;     // x: the long waves' curvature x bend, /m of depth (0: no sea drawn); y: metres of a texel; z: the sun's share the glow already holds here (a roof takes the rest); w: a pixel's width at 1 m
@@ -47,16 +47,15 @@ float god_cut(sampler2D tex, mat4 vp, vec3 o, vec4 t, vec3 q, float slack) {
 	return 1.0 - k * mix(mix(h.w, h.z, f.x), mix(h.x, h.y, f.x), f.y);
 }
 
-// x plain sun at q (d m deep), the mean over a look `along` m long (x z at the surface) and `wide` m across. Only along: a view ray's stretch crosses many beams one after the
-// other but is a pixel wide, so beside each other they stay apart (a round mean, until 1.1.0, melted them sideways too and left half their contrast at 9 m)
-float god_gather(vec3 q, float d, vec2 along, float wide) {
+// x plain sun at q (d m deep), over a look `wide` m across at the surface. A plain read of the mip that wide, the same on every machine: 1.1.0 asked for 16 x anisotropic reads, a mean along
+// the ray only, which the cloud's renderer (lavapipe) leaves out without a word, so no picture ever showed them, and which cost an M1 up to six times the samples
+float god_gather(vec3 q, float d, float wide) {
 	if (god_beam_org.w <= 0.0) return 1.0;
 	vec2 e = q.xz + water_sun_w.xz * (d / max(water_sun_w.y, 0.2));
 	vec2 uv = (e - god_beam_org.xy) / god_beam_org.z + 0.5, r = min(uv, 1.0 - uv);
 	float k = smoothstep(0.0, 0.12, min(r.x, r.y));
 	if (k <= 0.0) return 1.0;
-	float n = length(along); wide = max(wide, max(god_beam_k.y, n / 16.0)); vec2 a = n > 1e-4 ? along / n : vec2(1.0, 0.0);
-	vec4 b = textureGrad(god_beam_tex, uv, a * max(n, wide) / god_beam_org.z, vec2(-a.y, a.x) * wide / god_beam_org.z);
+	vec4 b = textureLod(god_beam_tex, uv, clamp(log2(max(wide / god_beam_k.y, 1.0)), 0.0, 6.0));
 	float u = clamp(log2(max(d, 1e-3) / GOD_D0) / GOD_DSTEP, 0.0, 1.0), net = mix(b.r, b.g, u);
 	float past = max(d - 2.0, 0.0) / GOD_NET_M;
 	net = 1.0 + (net - 1.0) * clamp(d / GOD_D0, 0.0, 1.0) / (1.0 + past * past);
@@ -80,7 +79,7 @@ vec3 god_sum(vec3 cam, vec3 dir, float len_m, float j) {
 		int n = clamp(int(ceil(over / 0.5)), 1, 3);
 		if (lit > 0.0) for (int k = 0; k < n; k++) {
 			vec3 p = cam + dir * (s0 + ds * (float(k) + 0.5) / float(n));
-			f += god_gather(p, max(water_y - p.y, 0.0), slide * (ds / float(n)), m * god_beam_k.w);
+			f += god_gather(p, max(water_y - p.y, 0.0), max(over / float(n), m * god_beam_k.w));
 		}
 		// a level may ask for clear water near the eye ("clear"): that takes the even veil off things. Beams and gaps carry none (together they add nothing), so they keep true water
 		sum += vec3(full * lit * (f / float(n) - 1.0) * float(lit > 0.0), w * lit, w); s0 = s1;
