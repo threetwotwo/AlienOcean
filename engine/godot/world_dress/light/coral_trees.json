@@ -9,15 +9,15 @@
  },
  "water": {
   "cdom": 0.022,
-  "silt": 2.8,
+  "silt": 2.4,
   "clear": 7,
   "eye": 0.95,
-  "glow": 6,
+  "glow": 7.5,
   "red": 0.9,
-  "ev": 0.05,
-  "ev_top": -4.1,
+  "ev": 0.0,
+  "ev_top": -4.5,
   "warmth": 1.25,
-  "bounce": 0.9,
+  "bounce": 1.6,
   "whole_sky": 1.0,
   "fill": 0.7,
   "film": 1.0,
@@ -40,6 +40,6 @@
   "night_glow": 80.0,
   "film_contrast": 1.5,
   "own": 1.0,
-  "glow_beams": 6
+  "glow_beams": 8
  }
 }
