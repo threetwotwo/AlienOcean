@@ -4,6 +4,11 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## The calm garden's way out opens into blue water (24 Dec, thread "Make the calm garden playable")
+- What you see: the garden lead's newest arrangement in the level. Past the pink fans the sand lane opens into open water, and the last stone has its own coral field.
+- A door between places may say where she comes out ("arrive"), so coming back from the Canyons can end at the garden's far side. A door she comes out in stays shut until she has left it (`tests/test_place_door.gd`).
+- The nightly run now swims through the garden (`tests/run_calm_garden.sh`).
+
 ## A place's key picture, shot in the place itself with its cast (24 Dec, key frame thread)
 - What you see: the calm garden's key picture (the girl meets the snapper) taken inside the level she swims in, no longer only on a stage built for it. From the same camera the colours stay within a few points of the stage's picture.
 - `tools/blockout/place_keyframe.gd`: `--cast PACK` puts the picture's own girl and posed fish into the level, dressed by `tools/keyframe_stage.gd` (`guests`), so nothing is dressed twice; a shot may name the film camera's lens (`lens`, `focus`) and the sea's moment (`clock`: which line of light lies where).
