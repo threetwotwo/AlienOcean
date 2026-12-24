@@ -10,11 +10,20 @@ day the milestone was reached.
 - `look/coral_life.gdshaderinc`: its strengths have a near and a far value (blind judges found the near skin bruised); a colony's own tone sits with its group's light in `INSTANCE_CUSTOM.zw` (`ReefCell.own_light`), so all darkening has one floor. `velvet_rim` in `look/coral_skin.gdshaderinc`, on with `velvet_k`.
 - Weight on the M1: 9,988 instructions, was 9,182 (speed thread); a polyp 7,459, on the eye's own layer (no map, no mirror draws it). Not timed on the Mac.
 
+
 ## Garden stones closed over by life (25 Dec, rock thread)
 - What you will see once the garden's scene takes the new stones: no bare pale rock. Every stone is covered by soft living cushions, packed small round bodies and turf, in the colour of the corals that stand there, one colour running into the next, and low mounds break its outline. Gary: "the scene/assets look unfinished. Compared to a movie still"; in the film stills no rock is bare.
 - `tools/reef_rock/cover.py`, `stones_garden4.json`: ten stones v8_head_garden4_* in the place of today's ten; shapes at most 5 cm out or in, same place and frame.
 - `world_dress/dress_cell.gd` `skin_of`: a piece that has a living skin (maps ending in 4) wears it, with a turf tile (`T_Rock_Living`) at arm's length; all other rocks stay as they are. Same shader, same reads.
 - Check: `test_dress_cell` D10.
+
+- `adapters/godot/scene_place.gd`: a visitor touches a stone's own light touch skin (`<piece>_TRI` in its file, within 1.7 cm of what is drawn), no longer every drawn triangle.
+
+## Small living bodies on the corals, and a soft rim of light (25 Dec, hero corals thread)
+- What you will see in the calm garden (Gary 24 Dec: "the scene/assets look unfinished. Compared to a movie still"): swim close to a branching coral and its arms are covered in small polyps, pale at the tip and deep at the foot, where there was one smooth skin with pits. Every coral but the sea fans has a soft pale outline. Up close tubes and domes are clean again, big brain corals keep their ridges, and a pink in the shade goes deeper instead of brown.
+- `world_dress/polyp_field.gd`: one field round the eye, every polyp 1 to 1.5 cm on any size of coral, sown on the arms of bushes, thickets and staghorns within 2.8 m (at most 30,000 of 12 triangles), found on a worker. `AO_POLYPS=0` = off.
+- `look/coral_life.gdshaderinc`: its strengths have a near and a far value (blind judges found the near skin bruised); a colony's own tone sits with its group's light in `INSTANCE_CUSTOM.zw` (`ReefCell.own_light`), so all darkening has one floor. `velvet_rim` in `look/coral_skin.gdshaderinc`, on with `velvet_k`.
+- Weight on the M1: 9,988 instructions, was 9,182 (speed thread); a polyp 7,459, on the eye's own layer (no map, no mirror draws it). Not timed on the Mac.
 ## The garden's sand keeps its form, and shade goes deep (25 Dec, water and light thread)
 - What you will see in the calm garden (Gary 24 Dec: "the scene/assets look unfinished. Compared to a movie still"): the sand keeps its cream and no longer burns out in the sun; the light net on it is finer and softer; gaps between corals and the foot of a stone sink into a deep colour.
 - `shade_deep` (a level's "water", `ao_own` in `look/reef_light.gdshaderinc`): where a spot is closed in, the water's light falls off faster than its openness says. On sand and stone toward blue-violet, on corals and fishes into the paint's own colour, so pinks stay pink. Sunlit sides keep their light. 0 = true (all other places).
