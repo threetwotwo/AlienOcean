@@ -1539,14 +1539,14 @@ def test_plate_margins_lie_on_rows_of_the_cage(tmp_path, monkeypatch):
     from creature_maker.cage import plates
     C, V, rec, form, B = _plain(tmp_path); R = plate_rows_check(C, V, form)
     assert R['PL1_pass'] and R['PL1_bevel_share_min'] >= 0.7, R
-    assert sorted((p['name'], p['side']) for p in C['plate_rows']) == [('gill cover', -1), ('gill cover', 1)]
-    sharp = set(frozenset(e) for e in C['sharp'])
-    for p in C['plate_rows']:
+    assert sorted((p['name'], p['side']) for p in C['plate_rows']) == [('gill cover', -1), ('gill cover', 1), ('maxilla', -1), ('maxilla', 1)]      # (the maxilla's edge over the lip, which has rows)
+    sharp = set(frozenset(e) for e in C['sharp']); covers = [p for p in C['plate_rows'] if p['name'] == 'gill cover']      # (the maxilla's margin is the lip's own fold: test_lips_are_a_fold_on_the_mouth_loops)
+    for p in covers:
         b, m = p['bevel'], p['margin']; assert b[0] == m[0] and b[-1] == m[-1] and len(b) == len(m) and not set(b[1:-1]) & set(m)
         # over its slit the cover's edge is a round of its own skin (plates.round_edge, critic loop round 1): no sharp row on it
         assert len(p['crest']) == len(m) and not any(frozenset(e) in sharp for r in (b, p['crest'], m) for e in zip(r[:-1], r[1:]))
     from creature_maker.checks import head_join_check
-    allrows = [[int(a), int(c)] for p in C['plate_rows'] for r in (p['bevel'], p['margin']) for a, c in zip(r[:-1], r[1:])]
+    allrows = [[int(a), int(c)] for p in covers for r in (p['bevel'], p['margin']) for a, c in zip(r[:-1], r[1:])]
     assert head_join_check(C, V, form, rec)['GJ1_faults'] == [] and head_join_check(dict(C, sharp=C['sharp'] + allrows), V, form, rec)['GJ1_faults']
     assert not plate_rows_check(dict(C, plate_rows=[p for p in C['plate_rows'] if p['name'] != 'gill cover']), V, form)['PL1_pass']
     monkeypatch.setattr(plates, 'BEVEL_REACH', 0.05)
