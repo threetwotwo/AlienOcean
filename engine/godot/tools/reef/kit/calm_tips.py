@@ -2,6 +2,7 @@
 """calm_tips.py 0.1.0 (hero corals thread, 24 Dec 2026; first tried by the garden's lead): the last paint step of a coral whose pale ends burn out to white in the sun. A living pale tip gives back
 about .6 of the light; ours gave .8 to 1. Where the strongest channel lies over KNEE, only SHARE of the rest stays: the hue and every colour below are untouched, and all levels get the same step, so
 no level switch shows. It rewrites the colour bytes of a finished .glb and nothing else (shape, normals, levels and solid blocks are the same bytes). Run it again after growing any of these anew.
+Take the newest file of each piece: run tools/fetch_assets.py first (24 Dec: eight bushes were repainted from files that did not have their solid blocks yet).
 usage: calm_tips.py <in dir> <out dir> <new version, as v224> <piece with its old version ...>"""
 import json, os, re, struct, sys
 import numpy as np
