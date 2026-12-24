@@ -1,5 +1,10 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (24 Dec 2026, ecosystem thread): the clownfish family's night, and the morning its mother is gone
+- sandboxes/grey_hatch (new, E1 to E8): sunset, bed time in the order of their size, both parents at the eggs, and the eighth night when 420 young go up. blockout/blockout_hatch.gd, young_rise.gdshader, young_spark.gdshader.
+- sandboxes/grey_heir (new, M1 to M7): days 1, 4, 12, 30 and 75 after the mother is gone; another grows into her place (core/m35_lives/family.gd 0.3.0). core/m37_days/heir.gd counts her visits, kept in user://clown_family.json; it begins once she has seen the eggs hatch.
+- blockout_stir.gd 0.2.0: what is narrower than 14 cm stirs up smaller, fainter flashes; the bigger ones are as before.
+
 ## 0.6.0-dev (24 Dec 2026, tests audit thread): one stuck test costs minutes, and a test may not name an asset the cloud lacks
 - tests/run_all.sh: every Godot run gets AO_TEST_TIMEOUT s (default 1500, 0 = off), then "FAIL <script> TIMED OUT" and a list of hung tests at the end. On the 23 Dec night test_reef_fine_pick (no reef library) held run_all for 3 h.
 - tests/nightly.sh: new line test_assets. Red when a test that some tests/*.sh runs names a res://assets path that is not on disk after fetch_assets (caught lib_garden3 on 0a66b91; green after PR 567).

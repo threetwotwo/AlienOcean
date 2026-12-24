@@ -1,0 +1,4 @@
+# Grey heir (24 Dec 2026): the clownfish family after its mother is gone
+The family of `sandboxes/grey_family`, in the mornings after the night of `sandboxes/grey_hatch`. Nobody says what happened. Day 1: three fish, the biggest place is empty, nobody warns you. Then each visit finds them farther on (days 4, 12, 30, 75): the one who was the father grows into the mother's place, the third learns to look after the stone, a tiny newcomer finds the free place, and at last there are eggs again.
+Play: scene `grey_heir.tscn`; come slowly, hang still a metre off, raise the camera, stay a minute; open it again for the next day. To start over, delete `clown_family.json` in the game's user folder.
+Code: `gone` in `core/m35_lives/family.gd`; the count of visits in `core/m37_days/heir.gd`; kept and shown by `blockout/blockout_family.gd` (record key `family.heir`). Test: `tests/run_grey_heir.sh` (PASS.md, M1 to M6), `GAME=1` adds the visits (M7).
