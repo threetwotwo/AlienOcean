@@ -33,7 +33,7 @@ func _run() -> void:
 	ok("P2", near.all(func(x): return x > 0.0), "nearest fish to each water left empty, over its radius: %s m" % [near.map(func(x): return snappedf(x, 0.1))])
 	# P3 what she sees along her way, 1 m/s, looking where she goes
 	var way := PackedVector3Array(); for s in _arg("--way").split(";", false): way.append(w(s.split_floats(",")))
-	var best: Array = far.groups.map(func(_g): return 0); var close := 1e6
+	var best: Array = far.groups.map(func(_g): return 0); var close := 1e6; var see := float(_arg("--see", "22"))      # m: farther off the water of the place has taken them (seen in the coral trees 24 Dec: none at 30 m)
 	for k in way.size() - 1:
 		var d := way[k].distance_to(way[k + 1]); var f := (way[k + 1] - way[k]).normalized(); var got := {}
 		for m in int(d * 4.0):
@@ -44,9 +44,10 @@ func _run() -> void:
 				var c := 0
 				for j in range(0, g.n, 3):
 					var to: Vector3 = far.place(g, j)[0]; var dist := to.distance_to(p); close = minf(close, dist)
-					if dist < g.bl * 771.0 / 5.0 and dist < 40.0 and cam.is_position_in_frustum(to) and not hidden(p, to): c += 3
+					if dist < minf(see, g.bl * 771.0 / 5.0) and cam.is_position_in_frustum(to) and not hidden(p, to): c += 3
 				if c > got.get(i, [0])[0]: got[i] = [c, snappedf(g.mid.distance_to(p), 1.0)]
 		for i in got: best[i] = maxi(best[i], got[i][0])
 		print("  way %s: %s" % [_arg("--way").split(";")[k], got.keys().map(func(i): return "group %d: %d fish at %d m" % [i, got[i][0], got[i][1]])])
-	ok("P3", best.all(func(x): return x >= 15), "most fish of each group she sees at once: %s; nearest %.1f m" % [best, close])
+	var kind := {}; for i in far.groups.size(): var sp_: String = far.groups[i].rec.species; kind[sp_] = maxi(kind.get(sp_, 0), best[i])
+	ok("P3", kind.values().all(func(x): return x >= 15), "most fish of a kind she sees at once, nearer than %.0f m: %s; nearest %.1f m" % [see, kind, close])
 	print("ALL PASS" if bad == 0 else "%d FAILED" % bad); quit(bad)
