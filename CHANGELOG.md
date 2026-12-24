@@ -4,6 +4,12 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## The sun's shadows are as soft as the sun is wide (24 Dec, water and light thread)
+- What you see: the shadow of a branch on the sand is a clean shape with a crisper edge, and far fewer lit dots stand in the shade under and on branching corals. Holds in every place, under water and above.
+- Root: Godot takes a light's angle as the sun's radius, the game gave it the full width. Every still shadow was twice too soft, and the filter looked for its caster over four times the area, so thin branches were missed on some pixels. `WorldRoot.set_sun_width` is now the one place that says it; the movers' shadows already used the right half and stay as they were.
+- Some dots are left where a branch shades another one: they go with the filter's next quality step, which costs time on the Mac and is not taken. Tried and left: a nearer first shadow slice (Godot then widens the edges again), other biases, a longer run-up.
+- Test `test_sun_width.gd` measures a straight edge; `--fault` (the full width) must fail it, both nightly.
+
 ## Bright sky through the waves pales toward white (24 Dec, water and light thread)
 - What you see: looking up in the garden, the patches of sky between the waves were one flat neon turquoise with a hard edge. Now they pale from turquoise at the edge to a light aqua in the middle, and the place under the sun is the brightest. Yellow fish and suits keep their colour.
 - Root: the garden's film (`look/agx_post.glsl` `look_film`) puts its contrast after its shoulder, so light over about .67 went past full and was cut off layer by layer. Now each layer fills softly from .9 on, and what two full layers can't hold goes into the third.

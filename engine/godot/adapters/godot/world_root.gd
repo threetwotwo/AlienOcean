@@ -453,6 +453,12 @@ static func air_tint(elev: float) -> Color:
 	var g := exp(-SkyClock.AIR_EXT.y * m)
 	return Color(exp(-SkyClock.AIR_EXT.x * m) / g, 1.0, exp(-SkyClock.AIR_EXT.z * m) / g)
 
+## The sun's width across, degrees. Godot's soft shadow takes light_angular_distance as the RADIUS of the sun, not its width (measured 24 Dec: a straight edge
+## 1 m up with 5 degrees = 0.157 m of soft edge, a sun 5 degrees wide gives 0.079). Set with the full width, every still shadow was twice too soft, and the
+## filter looked for its caster over four times the area: thin branches were missed on some pixels, a weave of lit dots. Test: test_sun_width.gd
+static func set_sun_width(l: DirectionalLight3D, deg: float) -> void: l.light_angular_distance = deg * 0.5
+static func sun_width(l: DirectionalLight3D) -> float: return l.light_angular_distance * 2.0
+
 func _init() -> void:
 	sea_air = 0.0
 	name = "WorldRoot"
@@ -1080,10 +1086,11 @@ func apply(cam_y: float) -> Dictionary:
 		light.light_indirect_energy = 1.0
 		# the sun as seen from under a wavy surface: its disc refracted (0.53 / 1.333 deg) widened by the waves' slope, each
 		# facet bending the beam by (1 - 1/1.333) x its slope: so shadows are crisp at contact and soften with height
-		light.light_angular_distance = SUN_DISC_DEG / WaterOptics.N_WATER + 2.0 * (1.0 - 1.0 / WaterOptics.N_WATER) * sea_rms_slope * 57.2958
+		var spread := SUN_DISC_DEG / WaterOptics.N_WATER + 2.0 * (1.0 - 1.0 / WaterOptics.N_WATER) * sea_rms_slope * 57.2958
 		# test lever (look thread, A22 soft-sun round: 6 deg split): a floor on the sun's angular size under water, AO_SUN_SPREAD_DEG
 		if OS.get_environment("AO_SUN_SPREAD_DEG") != "":
-			light.light_angular_distance = maxf(light.light_angular_distance, float(OS.get_environment("AO_SUN_SPREAD_DEG")))
+			spread = maxf(spread, float(OS.get_environment("AO_SUN_SPREAD_DEG")))
+		set_sun_width(light, spread)
 		# Without GI, the ambient stays one colour (the field's mean); Godot's sky-sourced ambient read black in the 28 Nov
 		# check (cubemap ambient path, open question), and SDFGI replaces the ambient anyway.
 		var amb: Vector3 = (ek + eu) * 0.5 / PI * exposure            # ambient is in buffer units (measured 27 Nov)
@@ -1107,7 +1114,7 @@ func apply(cam_y: float) -> Dictionary:
 		light.look_at_from_position(Vector3.ZERO, -up_air, Vector3.FORWARD if absf(up_air.y) > 0.99 else Vector3.UP)
 		light.light_intensity_lux = beam_h / maxf(up_air.y, 0.02)
 		light.light_color = tint.lerp(tint.linear_to_srgb(), SUN_AIR * high)
-		light.light_angular_distance = SUN_DISC_DEG
+		set_sun_width(light, SUN_DISC_DEG)
 		# the GI's sand is under water: its bounce sees the sun as it arrives at z_ref (through the surface, refracted, attenuated),
 		# not the air's full beam (Godot's indirect energy is one scalar: the luminance of that loss)
 		var lum_att := att.r * 0.2126 + att.g * 0.7152 + att.b * 0.0722
