@@ -55,16 +55,16 @@
    "r": 14.5,
    "edge": 6,
    "water": {
-    "ev": 0.55, "red": 1.0,
-    "silt": 2.6,
-    "glow_beams": 5.5,
-    "warmth": 0.6,
+    "ev": 0.38, "red": 1.0,
+    "silt": 3.0,
+    "glow_beams": 9,
+    "warmth": 0.3,
     "bounce": 1.3,
-    "film_contrast": 1.25,
+    "film_contrast": 1.38,
     "sand": 0.5,
-    "glow": 5.5,
+    "glow": 7,
     "fill": 6,
-    "slope": 0.05, "deep": 0.5, "cdom": 0.06
+    "slope": 0.05, "deep": 0.54, "cdom": 0.055
    }
   }
  ]

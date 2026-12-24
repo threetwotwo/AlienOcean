@@ -73,7 +73,7 @@ def main():
     P["less"] = {"colonies": ["nurse_shark"]}; P["more"] = {"colonies": [{"kind": "rest", "species": "nurse_shark", "label": "Tawny nurse sharks", "doing": "asleep in a heap", "second": "one yawns and settles again", "size": 2.8, "flow_deg": 90, "seed": 5,
         "body": "res://assets/world/canyons/nurse_shark.res", "at": [[x, y, -19.66] for x, y, _, _ in BEDS], "beds": [[a, m] for _, _, a, m in BEDS], "away": [11.5, -3.5, 3], "params": {"fid_m": 3.2, "still_k": .35, "hide_hl": 1.4, "rise_hl": 2.6, "wait_lo": 9, "wait_hi": 14, "notice_m": 12, "trust_s": 20}}]}
     P["ledges"]["chimney"] = {"foot": FOOT.tolist(), "up": SUN.round(4).tolist()}      # (tests/test_chimney.gd)
-    P["ledges"]["hue"] = .8; P["ledges"]["other"] = [{"begins": b, "stone": k, "tile": 3.0, "hue": h, "tone": t} for b, k, h, t in (("cave", "fine", 1.0, 1.0), ("caver", "fine", 1.0, 1.6), ("wall", "pores", .8, .62), ("room", "pores", .8, .62), ("pic", "pores", .8, .62))]      # (tools/blockout/ledge_pores.py)
+    P["ledges"]["hue"] = .8; P["ledges"]["other"] = [{"begins": b, "stone": k, "tile": 3.0, "hue": h, "tone": t} for b, k, h, t in (("cave", "fine", .9, .8), ("caver", "fine", .5, 1.6), ("wall", "pores", .8, .62), ("room", "pores", .8, .62), ("pic", "pores", .8, .62))]      # (tools/blockout/ledge_pores.py)
     json.dump(P, open(F, "w"), separators=(",", ":"))
 
 if __name__ == "__main__": main()
