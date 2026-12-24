@@ -387,6 +387,8 @@ func paint(m: Material) -> Material:
 		var val = sm.get_shader_parameter(u.name)
 		if val != null: c.set_shader_parameter(u.name, val)
 	for k in ["sway_amp", "sway_tau"]: c.set_shader_parameter(k, 0.0)      # grass and fans at rest, as their files have them
+	if c.get_shader_parameter("head_tex") != null:      # a fish at rest, as its file has it: without this it wore the pose of the school's first fish (its fins folded, its own build)
+		c.set_shader_parameter("head_tex", null); c.set_shader_parameter("who_on", 0.0)
 	if _mode == "form": for k in ["sheet_cov", "sheet_cov_far"]: c.set_shader_parameter(k, 1.0)   # a sea fan's skin is drawn as a sieve to see through: its shape is the whole skin (the paint pass keeps the sieve)
 	store[m] = c
 	return c
@@ -428,11 +430,11 @@ func _isolate(s: Dictionary, eye: Vector3) -> Callable:
 	for gi in s.drawn:
 		var k := {"xf": gi.transform, "n": gi, "layers": gi.layers, "ov": gi.material_override, "surf": []}
 		if gi.material_override != null: gi.material_override = paint(gi.material_override)
-		elif gi is MultiMeshInstance3D:       # a fish: one material per surface, kept on the mesh the school shares
+		elif gi is MultiMeshInstance3D:       # a fish: one material per surface, kept on the mesh the school shares (its custom channels keep their own format: without it a fin's hinge was read as bytes)
 			var me: ArrayMesh = gi.multimesh.mesh; k["mesh"] = me
 			var mine := ArrayMesh.new()
 			for si in me.get_surface_count():
-				mine.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, me.surface_get_arrays(si)); mine.surface_set_material(si, paint(me.surface_get_material(si)))
+				mine.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, me.surface_get_arrays(si), [], {}, me.surface_get_format(si) & ~(Mesh.ARRAY_FORMAT_INDEX | (Mesh.ARRAY_FORMAT_INDEX - 1))); mine.surface_set_material(si, paint(me.surface_get_material(si)))
 			gi.multimesh.mesh = mine
 		elif gi is MeshInstance3D:
 			for si in (gi as MeshInstance3D).mesh.get_surface_count():

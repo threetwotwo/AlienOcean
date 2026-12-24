@@ -9,6 +9,7 @@ from mathutils import Vector, Matrix
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))   # the maker root: creature_maker
 from creature_maker import rig as RIG, swim_clip, collision, glbpatch
 from creature_maker.record import adapt
+from creature_maker.shape import load
 from creature_maker.blender import interior, rigging, lods as LODS
 
 OUT = sys.argv[1]; C = json.load(open(os.path.join(OUT, 'cage.json'))); Z = np.load(os.path.join(OUT, 'cage.npz'))
@@ -399,7 +400,7 @@ if LK:    # the eyes too (round 2): an engine draws the style's eye (nemo: a wet
 # ---------------------------------------------------------------- rig: spine chain, jaw, gill covers (creature_maker.rig), fin bones
 REC_PATH = sys.argv[sys.argv.index('--record') + 1] if '--record' in sys.argv else None
 if REC_PATH is None: raise SystemExit('glb needs --record RECORD.json (jaw, cover and swim come from the record)')
-REC = adapt(REC_PATH, C.get('style')); RAW = json.load(open(REC_PATH))
+REC = adapt(REC_PATH, C.get('style')); RAW = load(REC_PATH)
 BL = RIG.bones(C, V, REC) + RIG.fin_bones(C); NB, xs = RIG.spine_stations(C)
 rig = rigging.build_armature(scn, BL, B)
 W_body, RIG_INFO = RIG.weights(C, V, REC)

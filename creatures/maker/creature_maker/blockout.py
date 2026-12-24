@@ -569,7 +569,8 @@ def blockout(record_path, out, style=None, log=print, kit=True, gaps=True):
     C = dict(_C(form, rec), SL_mm=rec['SL_mm'], species=rec['species'], fins={k: dict(V=np.asarray(v['V']).tolist(), T=list(v['T'])) for k, v in fins.items()},
              openings=dict(jaw_joint=rec['jaw_joint'], opercle_hinge=rec['opercle_hinge']), faces=F, ftag=['body'] * len(F))
     if gaps:
-        raw = json.load(open(record_path)); SW = None
+        from .shape import load
+        raw = load(record_path); SW = None
         try:              # the swim clip once: the bend gap (BK5) and the rig rows (RG1-RG3: rigid head, fin chains that trail)
             from . import swim_clip
             BL = RIG.bones(C, V, dict(mouth=rec['mouth'], cover=rec['cover'])) + RIG.fin_bones(C); SW = swim_clip.clips(C, V, raw, BL, None)
