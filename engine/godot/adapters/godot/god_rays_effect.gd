@@ -31,7 +31,7 @@ var beam_tex := Texture2DRD.new()
 
 var rd: RenderingDevice
 var _pipe := {}; var _sh := {}
-var _near: RID; var _lin: RID; var _wrap: RID; var _fan: RID; var _ubo: RID
+var _near: RID; var _lin: RID; var _wrap: RID; var _ubo: RID
 var _blank: RID; var _blank_arr: RID
 var _lit: RID                  # the rays' light, one whole number a texel of the picture
 var _net: RID; var _net_mips: Array[RID] = []
@@ -47,7 +47,7 @@ func _init() -> void:
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_PREDELETE and rd:
-		for r in _net_mips + _beam_mips + [_ubo, _lit, _blank, _blank_arr, _net, _beam, _near, _lin, _wrap, _fan, out_rid, _retired] + _pipe.values() + _sh.values():
+		for r in _net_mips + _beam_mips + [_ubo, _lit, _blank, _blank_arr, _net, _beam, _near, _lin, _wrap, out_rid, _retired] + _pipe.values() + _sh.values():
 			if r.is_valid(): rd.free_rid(r)
 
 static func source() -> String:
@@ -60,8 +60,8 @@ func _build(nm: String, code: String) -> void:
 	if spirv.compile_error_compute != "": push_error("SHADER ERROR %s: %s" % [nm, spirv.compile_error_compute]); return
 	_sh[nm] = rd.shader_create_from_spirv(spirv); _pipe[nm] = rd.compute_pipeline_create(_sh[nm])
 
-func _sampler(linear: bool, wrap: bool, fan := false) -> RID:
-	var s := RDSamplerState.new(); s.use_anisotropy = fan; s.anisotropy_max = 16.0      # a mean along one way only (god_gather)
+func _sampler(linear: bool, wrap: bool) -> RID:
+	var s := RDSamplerState.new();
 	if linear: s.min_filter = RenderingDevice.SAMPLER_FILTER_LINEAR; s.mag_filter = RenderingDevice.SAMPLER_FILTER_LINEAR; s.mip_filter = RenderingDevice.SAMPLER_FILTER_LINEAR
 	if wrap: s.repeat_u = RenderingDevice.SAMPLER_REPEAT_MODE_REPEAT; s.repeat_v = RenderingDevice.SAMPLER_REPEAT_MODE_REPEAT
 	return rd.sampler_create(s)
@@ -77,7 +77,7 @@ func _init_compute() -> void:
 	rd = RenderingServer.get_rendering_device()
 	if rd == null: return
 	_build("sum", source()); _build("beams", FileAccess.get_file_as_string("res://look/god_beams.glsl"))
-	_near = _sampler(false, false); _lin = _sampler(true, false); _wrap = _sampler(true, true); _fan = _sampler(true, false, true)
+	_near = _sampler(false, false); _lin = _sampler(true, false); _wrap = _sampler(true, true)
 	_ubo = rd.uniform_buffer_create(26 * 16)
 	_net = _image(64, 7, _net_mips); _beam = _image(PX, 7, _beam_mips)
 	var bf := RDTextureFormat.new(); bf.width = 1; bf.height = 1; bf.format = RenderingDevice.DATA_FORMAT_R8G8B8A8_UNORM; bf.usage_bits = RenderingDevice.TEXTURE_USAGE_SAMPLING_BIT
@@ -138,6 +138,6 @@ func _render_callback(_type: int, render_data: RenderData) -> void:
 	var cl := rd.compute_list_begin()
 	_beams(cl)
 	rd.compute_list_bind_compute_pipeline(cl, _pipe.sum)
-	rd.compute_list_bind_uniform_set(cl, UniformSetCacheRD.get_cache(_sh.sum, 0, [_tex(0, _near, rsb.get_depth_layer(0), _blank), _tex(1, _fan, _beam, _blank), _tex(2, _near, r[0], _blank), _tex(3, _near, mv[0], _blank), _img(4, out_rid), u5]), 0)
+	rd.compute_list_bind_uniform_set(cl, UniformSetCacheRD.get_cache(_sh.sum, 0, [_tex(0, _near, rsb.get_depth_layer(0), _blank), _tex(1, _lin, _beam, _blank), _tex(2, _near, r[0], _blank), _tex(3, _near, mv[0], _blank), _img(4, out_rid), u5]), 0)
 	rd.compute_list_dispatch(cl, (hs.x + 7) / 8, (hs.y + 7) / 8, 1)
 	rd.compute_list_end()
