@@ -506,7 +506,7 @@ def adapt(path, style=None):
         f = FI.get(k) if isinstance(FI.get(k), dict) else None
         # (only a measured lab: the fin cells blocks in the records are one generic stand-in copied to every board fish, Paint handover 2b)
         return np.asarray(lab_to_lin(f['lab']), float).tolist() if f and f.get('lab') else None
-    fins_rgb = {}; fins_see = {}; fins_margin = {}; fins_tip = {}; fins_web = {}
+    fins_rgb = {}; fins_see = {}; fins_margin = {}; fins_tip = {}; fins_web = {}; fins_lead = {}
     for mk, rk in (('caudal', ('caudal',)), ('dorsal1', ('dorsal1', 'dorsal')), ('dorsal2', ('dorsal2', 'dorsal')), ('anal', ('anal',)),
                    ('pectoral', ('pectoral',)), ('pelvic', ('pelvic',))):
         c_ = next((v for v in (_fin_rgb(k) for k in rk) if v is not None), None)
@@ -525,6 +525,9 @@ def adapt(path, style=None):
         # rims along the free edge, from the edge inward: [{w: SL, lab, alpha}] (a clownfish fin: a clear rim, then a black band; fins.py)
         rim = next((FI[k]['rims'] for k in rk if isinstance(FI.get(k), dict) and FI[k].get('rims')), None)
         if rim: fins_margin[mk] = [dict(w=float(r_['w']), rgb=np.asarray(lab_to_lin(r_['lab']), float).tolist(), alpha=float(r_.get('alpha', 1.0))) for r_ in rim]
+        # bands along the fin's outermost ray, from its front edge inward: [{w: SL, lab}] (a moon wrasse's tail: each lobe red inside a blue edge, the yellow between them; fins.py)
+        led = next((FI[k]['lead'] for k in rk if isinstance(FI.get(k), dict) and FI[k].get('lead')), None)
+        if led: fins_lead[mk] = [dict(w=float(r_['w']), rgb=np.asarray(lab_to_lin(r_['lab']), float).tolist()) for r_ in led]
     # silvery skin (record skin.type): the flank under the countershade line is a guanine mirror, the iridophore plates in each
     # scale (the reflector, Gur et al. 2014: koi plates tilt about 4 deg from scale to scale). Its colour is the belly's measured
     # one (a strobe photo of a mirror: belly L* 90 on the trevally), its metalness REFLECTOR_METAL; above the line the
@@ -549,9 +552,9 @@ def adapt(path, style=None):
     # a record that says the fish has no countershading (paint.ground.countershade false: one ground colour, grouper) is its back
     # colour all over, with no line read in
     if G0.get('countershade') is False: belly = list(back); G0 = dict(G0, line=-9.0, soft=0.01)
-    out['paint'] = dict(back=back, flank=flank, belly=belly, fin=fin, fins=fins_rgb, fins_see=fins_see, fins_web=fins_web, fins_rims=fins_margin, fins_tip=fins_tip, metal=metal, rough=0.32, silvery=silvery,
+    out['paint'] = dict(back=back, flank=flank, belly=belly, fin=fin, fins=fins_rgb, fins_see=fins_see, fins_web=fins_web, fins_rims=fins_margin, fins_lead=fins_lead, fins_tip=fins_tip, metal=metal, rough=0.32, silvery=silvery,
                         rough_mirror=REFLECT_ROUGH, mirror_gain=float(mirror_gain),
-                        line=float(dget(G0, 'line', -0.3, 'paint.ground')), soft=float(dget(G0, 'soft', 0.35, 'paint.ground')), face=float(np.clip(G0.get('face', 1.0), 0, 1)),
+                        line=float(dget(G0, 'line', -0.3, 'paint.ground')), soft=float(dget(G0, 'soft', 0.35, 'paint.ground')), face=float(np.clip(G0.get('face', 1.0), 0, 1)), snout=float(np.clip(G0.get('snout', 1.0), 0, 1)), snout_x=G0.get('snout_x'),
                         fin_alpha=float(get(R, 'paint.fins.all.alpha', 0.85, need=False)))
     # head regions (record paint.ground.regions {name: {lab, soft}}): measured ground colours by anatomy, part of the ground and not
     # marks (Gary 29 Nov, values first: a trevally's head reads dark and coppery against its silver flank). 'head' = in front of the
@@ -596,7 +599,7 @@ def adapt(path, style=None):
     return out
 
 
-STYLE_KNOBS = ('eye', 'mouth', 'girth', 'smile', 'hue_deg')
+STYLE_KNOBS = ('eye', 'mouth', 'girth', 'smile', 'hue_deg', 'cream')
 
 
 SMILE_CURL = 0.08     # DEFAULT: at a whole smile the corner stands this share of the mouth's length above the straightened line
