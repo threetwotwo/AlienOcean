@@ -4,6 +4,12 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Corals answer light by what they are made of (24 Dec, hero corals thread)
+- What you see: soft corals let light creep through and wear a shining film, the sun glows through sea fans, stony corals keep a crisp edge. Gary, on the before and after: "Yes, use it".
+- `look/coral_skin.gdshaderinc` has the four kinds (stone, flesh, fan, sponge); `world_dress/coral_skin.gd` gives a piece its kind by name. `AO_CORAL_SKIN=0` = as before.
+- `seabed_surface.gdshader` reads the screen's shade once a pixel, not four times. Weight on an M1 Pro (`tools/m1_weight`): 9,788 instructions, 9,435 before.
+- New tools for corals that lived, `tools/reef/kit/`: `coral_wear.py` (storm, bites, dead patches, healing), `split_lives.py` (no coral beside its twin), `hero_dome.py`. A shape word with a number, `f.2`, is another colony of kind f with its own life.
+
 ## The sea floor's map: its heaviest frame parted in two (24 Dec, 60 fps thread)
 - What you see: nothing. When the swimmer has gone 12 m the map of the floor's light is drawn anew over some twenty frames. One of them drew two full pictures of the reef at once, one of its light and one of its heights: 2.8 million triangles, more than the whole view the swimmer sees. They are now drawn in two frames, one after the other, so the map shows one frame later (`adapters/godot/sea_floor_map.gd`, step `tops`).
 - Not measured on the Mac: in the third run's swim these frames did not stand out of the noise.
