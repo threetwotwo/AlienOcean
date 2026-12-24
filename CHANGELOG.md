@@ -13,7 +13,7 @@ day the milestone was reached.
 - `tools/reef/stand.py`: looks for corals whose foot hangs over an edge or whose arms go through the rock and come out as loose drops, on the coral's real mesh, and moves, turns or shrinks them a little until they stand (`kit/mesh_pick.py` = the build's choice of mesh and pose in Python). 19 of the corals round the left view were wrong, among them a mint coral on a cut stalk and a floating mint drop.
 - Grower: `redo=1` keeps a grown reef as it is and regrows only the areas marked "redo"; an area can say how wide its family is (`kid`). Ochre grows only where the sky reaches: yellow in a thicket's shade goes black with gold flecks.
 - `tools/reef/lib_meshes.gd` writes a library's meshes in seconds, before the cells are built side by side.
-- Store: `cells_lagoon_v8_v124`, `lib_garden9.tar`. Rows and recipe: project files `plans/reef_life/worn_v124/`. `lib_garden8` stays for the Canyons and Coral Trees.
+- Store: `cells_lagoon_v8_v124c`, `lib_garden9.tar`. Rows and recipe: project files `plans/reef_life/worn_v124/`. `lib_garden8` stays for the Canyons and Coral Trees.
 
 ## Crisper ripples and a few shells on the calm garden's sand (24 Dec, floor thread)
 - What you see: close to the camera the sand carries small, crisp ripples that the low sun draws, and a few pale shells and worn coral stubs lie at its rims. The middle stays calm.
