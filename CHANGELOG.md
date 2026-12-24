@@ -5,10 +5,11 @@ Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory inde
 day the milestone was reached.
 
 ## The garden's sand keeps its form, and shade goes deep (25 Dec, water and light thread)
-- What you will see in the calm garden (Gary 24 Dec: "the scene/assets look unfinished. Compared to a movie still"): the sand no longer burns out in the sun; the light net on it is finer and softer; gaps between corals and the foot of a stone sink into a deep colour.
+- What you will see in the calm garden (Gary 24 Dec: "the scene/assets look unfinished. Compared to a movie still"): the sand keeps its cream and no longer burns out in the sun; the light net on it is finer and softer; gaps between corals and the foot of a stone sink into a deep colour.
 - `shade_deep` (a level's "water", `ao_own` in `look/reef_light.gdshaderinc`): where a spot is closed in, the water's light falls off faster than its openness says. On sand and stone toward blue-violet, on corals and fishes into the paint's own colour, so pinks stay pink. Sunlit sides keep their light. 0 = true (all other places).
+- `sand_pale`: the share of the floor paint's own colour taken out, as the approved picture's sand is paler than ours.
 - `net_size`: how large the deep light net's cells are, 1 = as the sea folds them. In the garden .5: the true ones, 1 to 2 m wide, hid the sand.
-- `world_dress/light/calm_garden.json`: sand .8 (1.1), sand_slope 3 (1), net -.55 (.11), net_size .5, shade_deep 1.6.
+- `world_dress/light/calm_garden.json`: sand 1.15 (1.1), sand_pale .28, sand_slope 3 (1), net -.55 (.11), net_size .5, shade_deep 1.6, red .77 (.62), silt 1.05 (1.3: far reef a little clearer).
 - Weight on the M1: corals 10,132 instructions, was 10,108. Test: `test_level_light` T10.
 
 ## Garden bushes of three ages, a coat with a dark heart and pale tips, and a bend of its own for every coral (25 Dec, reef thread)
