@@ -37,6 +37,7 @@ const GAZE_QUICK := 18.0              # DEFAULT (1/s): an eye jumps to what it l
 const GAZE_FAR := 0.8                 # DEFAULT: an eye turned as far as it goes at this sideways share of the direction (sine)
 
 const BLINK_S := Vector2(3.5, 9.0)     # DEFAULT (s): a calm fish blinks about this often (a drawn fish's: a real one cannot) ...
+const CORNER_GAPE := 0.8  # DEFAULT: a wide open mouth keeps this much less of its corners' mood
 const LID_EYE := 0.22     # DEFAULT: an upper lid rides on its eye: up when it looks up, down when it looks down (share of the gaze) ...
 const LID_GAPE := 0.12    # DEFAULT: ... a wide open mouth draws the face's skin back from it ...
 const LID_HARD := 0.16    # DEFAULT: ... and a hard bite presses it down a little
@@ -229,7 +230,11 @@ func wink_step(i: int, dt: float, startled: bool) -> void:
 	if startled and _wink[i] > -1.5 * dt: _wink[i] = maxf(_wink[i], 1.0)      # (a frightened fish stares: a glance about brings it no blink either)
 	elif _wink[i] < -(BLINK.x + BLINK.y + BLINK.z): _wink[i] = _rng.randf_range(BLINK_S.x, BLINK_S.y)
 
-func put_light(row: int, k: int, v: float, i := 0, hard := 0.0, lid := 0.0) -> void: put(2 * ROWS + row, k, Color(v, i, hard, lid))      # (and which fish it is: the drawn order changes with the view)
+## The mouth's corners, -1 down .. 1 up; an open mouth stretches them flat.
+func corner(i: int) -> float: return clampf(mood.ch(i, Acting.CORNER), -1.0, 1.0) * (1.0 - CORNER_GAPE * _gape[i]) if not data.is_empty() and mood.feels(i) != "" else 0.0
+
+## (and which fish it is: the drawn order changes with the view. The corners ride on that whole number, never as far as the next one: 0.45 = all the way up)
+func put_light(row: int, k: int, v: float, i := 0, hard := 0.0, lid := 0.0, corners := 0.0) -> void: put(2 * ROWS + row, k, Color(v, i + 0.45 * corners, hard, lid))
 
 ## Fish i's side fins at speed u (body lengths a second), at `beat` of its tail (rad), turning by `bend`: how far the +z one, the other, both
 ## pelvics stand off and how far each fan opens, in strokes of the maker's clip (0 = laid along the body).

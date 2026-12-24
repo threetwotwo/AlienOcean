@@ -4,6 +4,12 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## A fish's mood shows at the corners of its mouth (24 Dec, fish faces thread)
+- What you see, close by: a content or curious fish lifts the corners of its mouth a little, a warning or giving in draws them down, a calm fish keeps its own mouth. A wide open mouth hardly shows it. Every fish with a jaw that moves has it, with no new models.
+- `fish/acting.gd` channel CORNER; `creature_school_mesh.mouth_weights` bakes each point's share by where it lies, so both lips, gum and teeth go as one (on the corner bone's own weights a mouth drawn down gaped at its ends). `MOUTH_MOOD` 0.18 of the mouth's length. The number rides on the lamp row's fish number.
+- Canine teeth narrow from the gum on (`cage/teeth.py` FANG): a snapper's front pairs were four flat pegs. Shows once a species is packed again.
+- Checks: `test_school.gd` S48 (planted: the corner bone's weights part the lips by 0.8 of the way), `test_a_fang_tapers_from_the_gum`. Weight on an M1 Pro (`tools/m1_weight`): a near fish's points 5,360 instructions, 5,300 before; its pixels unchanged.
+
 ## Corals answer light by what they are made of (24 Dec, hero corals thread)
 - What you see: soft corals let light creep through and wear a shining film, the sun glows through sea fans, stony corals keep a crisp edge. Gary, on the before and after: "Yes, use it".
 - `look/coral_skin.gdshaderinc` has the four kinds (stone, flesh, fan, sponge); `world_dress/coral_skin.gd` gives a piece its kind by name. `AO_CORAL_SKIN=0` = as before.

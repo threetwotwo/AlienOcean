@@ -185,7 +185,7 @@ static func load_species(species: String, look := {}) -> Dictionary:
 		sc.free()
 		if bl <= 0.0: return {}
 		out.bl_m = bl
-		var lid_eye := []; var am := ArrayMesh.new(); var strokes = out.swim.get("rig", {}).get("fan_strokes")
+		var corner := mouth_corner(groups.values(), bl); var lid_eye := []; var am := ArrayMesh.new(); var strokes = out.swim.get("rig", {}).get("fan_strokes")
 		for key in groups:
 			var g: Dictionary = groups[key]
 			var v2 := PackedVector3Array(); v2.resize(g.v.size())
@@ -206,6 +206,7 @@ static func load_species(species: String, look := {}) -> Dictionary:
 			if key == "eye": _dome_frame(g.src, v2, n2, t2); arr2[Mesh.ARRAY_NORMAL] = n2; arr2[Mesh.ARRAY_TANGENT] = t2
 			var fmt := 0
 			if out.swim.has("head_motion"):
+				if corner != Vector2.ZERO and key != "eye": mouth_weights(v2, g.c1, corner)
 				arr2[Mesh.ARRAY_CUSTOM0] = g.c0; arr2[Mesh.ARRAY_CUSTOM1] = g.c1
 				fmt = (Mesh.ARRAY_CUSTOM_RGBA8_UNORM << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT) | (Mesh.ARRAY_CUSTOM_RGBA8_UNORM << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT)
 				if g.c2.size() == g.c0.size() and strokes is Dictionary and not strokes.is_empty(): arr2[Mesh.ARRAY_CUSTOM2] = g.c2; fmt |= Mesh.ARRAY_CUSTOM_RGBA8_UNORM << Mesh.ARRAY_FORMAT_CUSTOM2_SHIFT
@@ -214,7 +215,7 @@ static func load_species(species: String, look := {}) -> Dictionary:
 			# the near level's fins bring their own map, as fine as its skin (maker export_glb, fin_near_*). Under the shared name they were drawn with the school's
 			# 200-400 px atlas from the day that map was made (23 Dec): smeared rays, and the skin's scales on the fins' roots never seen in the game
 			var mk: String = key + "@near" if li == 3 and key.begins_with("fins") else key
-			if not mats.has(mk): mats[mk] = _material(g.src, out.swim, look, dir_of(species)); head_uniforms(mats[mk], out.swim, bl)
+			if not mats.has(mk): mats[mk] = _material(g.src, out.swim, look, dir_of(species)); head_uniforms(mats[mk], out.swim, bl); if corner != Vector2.ZERO: mats[mk].set_shader_parameter("mouth_mood", MOUTH_MOOD * (0.5 - corner.x))
 			if key == "fins" and arr2[Mesh.ARRAY_COLOR] != null and _style_extras(g.src) == "nemo": flesh_uniforms(mats[mk], g.src, li == 3)
 			if key.begins_with("body") and out.swim.get("head_motion", {}).has("cheek"):
 				var ck: Dictionary = out.swim.head_motion.cheek; mats[mk].set_shader_parameter("cheek_at", Vector4(0.5 - ck.at_m[0] / bl, ck.at_m[1] / bl, ck.radii_m[0] / bl, ck.radii_m[1] / bl)); mats[mk].set_shader_parameter("cheek_swell", ck.swell_m / bl)
@@ -262,6 +263,25 @@ static func _dome_frame(src: Material, v: PackedVector3Array, n: PackedVector3Ar
 		var ax := Vector3(a.x, a.y, absf(a.z) * (1.0 if v[k].z > 0.0 else -1.0)); var up := (Vector3.UP - ax * ax.y).normalized(); var fw := up.cross(ax)
 		if fw.x < 0.0: fw = -fw
 		n[k] = ax; t[4 * k] = fw.x; t[4 * k + 1] = fw.y; t[4 * k + 2] = fw.z; t[4 * k + 3] = signf(ax.cross(fw).dot(up))
+
+## A mood at the mouth (acting.gd CORNER): its corners rise or sink and the rest of its line bends with them. Every point goes by WHERE it lies, never by its bone, so the two lips,
+## the gum and the teeth between them move as one and a shut mouth stays shut. (On the corner bone's own weights the lower lip went further than the upper: a mouth drawn down gaped at its ends, 24 Dec.)
+const MOUTH_MOOD := 0.18      # DEFAULT: how far the corners go at the strongest, a share of the mouth's length (a clownfish's: 0.9 % of its body)
+const MOUTH_BEHIND := 0.8     # DEFAULT: behind the corner it runs out over this share of the mouth's length ...
+const MOUTH_BESIDE := 0.6     # DEFAULT: ... and above and below it over this one
+## Where the mouth's corner lies (x, y, the school's frame): the middle of the skin that the corner's bone holds alone. ZERO = no such bone.
+static func mouth_corner(gs: Array, bl: float) -> Vector2:
+	var s := Vector2.ZERO; var n := 0
+	for g in gs:
+		if g.c1.size() < 4 * g.v.size(): continue
+		for k in g.v.size(): if g.c1[4 * k] >= 230: s += Vector2(0.5 - g.v[k].x / bl, g.v[k].y / bl); n += 1
+	return s / n if n > 0 else Vector2.ZERO
+## A point's share of the corners' way, in the last byte beside the head's bones.
+static func mouth_weights(v: PackedVector3Array, c1: PackedByteArray, at: Vector2) -> void:
+	var l := 0.5 - at.x
+	for k in v.size():
+		var u := (0.5 - v[k].x) / l; var h := minf(absf(v[k].y - at.y) / (MOUTH_BESIDE * l), 1.0); var w := clampf(u, 0.0, 1.0); w = w * w if u < 1.0 else 1.0 - smoothstep(1.0, 1.0 + MOUTH_BEHIND, u)
+		c1[4 * k + 3] = roundi(255.0 * w * (1.0 - h * h) * (1.0 - h * h))
 
 ## The head's bones on the vertices (fish/head_motion.gd): the skin's weights on jaw, throat bar, maxilla, premaxilla | lip membrane, gill cover,
 ## its lower fan, a byte each.
