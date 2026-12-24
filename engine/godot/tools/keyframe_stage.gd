@@ -12,7 +12,8 @@
 ##                       Several lists: SWAP=a.json,b.json. An entry with a "kind" is soft life (adapters/godot/soft_life.gd), drawn at rest.
 ##   SAND=game           the picture's ground wears the game's own sand (0 = its own vertex colours; lag = the same, with the coarse shell sand its mesh carries, garden_sand.py --lag)
 ##   PLANTS=game         the picture's ribbon plants as the game's own grass (world_dress/garden_plants.bin, GrassField.open_beds)
-##   CAMS=key            the picture's camera; key+walk = two steps to the side as well (a frame that only works from one spot is not finished)
+##   CAMS=key            the picture's camera; key+walk = two steps to the side as well (a frame that only works from one spot is not finished);
+##                       name/x/y/z/to x/to y/to z/view angle = a swimmer's place, in the picture's frame (y away, z up)
 ##   PASSES=1            beside each picture its passes from the game itself: depth, normal (_passes)
 ## The surface of the picture is laid on the game's still water, so depth, light loss and the surface overhead are the game's own.
 ## The garden's light in levers (tools/water_levers.gd): BOX=garden:cdom=.05,warm=3,con=1.45,sat=1.42,feye=.95,sglow=.8,sbase=1.25
@@ -322,8 +323,14 @@ func _passes(shot: String) -> void:
 
 func _plan() -> void:
 	if view.is_empty(): super(); return
-	var from := [["key", view[0], view[1]]]
-	if "walk" in _env("CAMS", "key"):
+	var from := []; var cams := _env("CAMS", "key")
+	for c in cams.split(","):   # name/x/y/z/to x/to y/to z/view angle in the picture's frame (y away, z up): a swimmer's place in it
+		if c.begins_with("key"): from.append(["key", view[0], view[1], view[2]])
+		elif c.count("/") == 7:
+			var q := []
+			for k in range(1, 8): q.append(float(c.get_slice("/", k)))
+			from.append([c.get_slice("/", 0), g(q.slice(0, 3)), g(q.slice(3, 6)), q[6]])
+	if "walk" in cams:
 		var side: Vector3 = (view[1] - view[0]).cross(Vector3.UP).normalized()
-		from.append(["left", view[0] - side * 0.6, view[1]]); from.append(["right", view[0] + side * 0.6 + Vector3.UP * 0.3, view[1]])
-	for f in from: for v in variants.size(): shots.append([f[0] if variants.size() == 1 else "%s__%s" % [f[0], variants[v][0]], 0, v, f[1], f[2], view[2]])
+		from.append(["left", view[0] - side * 0.6, view[1], view[2]]); from.append(["right", view[0] + side * 0.6 + Vector3.UP * 0.3, view[1], view[2]])
+	for f in from: for v in variants.size(): shots.append([f[0] if variants.size() == 1 else "%s__%s" % [f[0], variants[v][0]], 0, v, f[1], f[2], f[3]])

@@ -42,6 +42,9 @@ the truth of a piece, not the seed: compose.py may change, so the record a piece
   (Gary, 23 Dec: "rocks look unfinished"). `SHARE` = how much of a rock each growth may hold, `SIZES` = the plates. A texel under 5 mm shows all of it; from 6 mm on the pores and the fine grain are left out.
   Record keys `broad` (territories and plates that many times as wide) and `cover` (share of the usual cover): a hill seen from 20 m wears few, wide patches (`stones_garden2.json`: 4 and 0.7); the usual sizes read as speckle there.
 - **stone_in.py**: a stone made elsewhere (a closed `.glb` from Blender) -> a field, so it gets the same finish: same shape, same place, new mesh, maps, collision. The locked garden's seven stones came in this way.
+- **stone_grow.py**: the garden stones of the key frame grown from their numbers (`records/garden2.json`), so a stone can be changed at its source and not only finished. `rest` (0 to 1) = the share of the bed lines left plain rock, `lines` = which ones. At 0 every
+  line runs level and equally deep all round, as in the picture: a tall stone reads as stacked pancakes, a low one as a pair of lips. One line left alone round a whole stone is a mouth too: look at it all round. A row with `grow` in the list (stones_garden2.json) uses it.
+- **stone_ride.py**: moves the picture's corals out with the hollows that `rest` filled, each as deep in the rock as before.
 - **check_head.py**: high points (three for a lead, one for a quiet form), longest straight top edge, undercut, seats, footprint, mesh, collision.
 - **install.py**: puts a list's finished pieces into the store, the checkout and the lock file, and with `--layout` and `--version` into a layout (0.2.0; without them the game's picture does not change). It stops before writing anything when a name is taken by other bytes.
 - **skin_tile.py**: the two arm's-length tiles (calm for sunlit tops, soft hollows for walls, creases and under lips); the game's rock shader picks

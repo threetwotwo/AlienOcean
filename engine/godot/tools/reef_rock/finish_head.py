@@ -38,7 +38,7 @@ def mesh_of(d, lo, h, tris):
         m = trimesh.Trimesh(v + lo, t, process=True); parts = m.split(only_watertight=False); m = max(parts, key=lambda p: len(p.faces))   # loose crumbs are not part of a head
         v2, t2 = fast_simplification.simplify(m.vertices.astype(np.float32), m.faces.astype(np.int32), max(0.0, 1 - tris / len(m.faces)), agg=(3, 5, 7)[k % 3])
         m2 = trimesh.Trimesh(np.round(v2, 5), t2, process=True); F2 = m2.faces; m2.update_faces((F2[:, 0] != F2[:, 1]) & (F2[:, 1] != F2[:, 2]) & (F2[:, 2] != F2[:, 0]))   # a sliver stays: taken out, it would leave a hole
-        if m2.is_watertight: break
+        if m2.is_watertight and (len(m2.faces) <= 1.02 * tris or k % 3 == 2): break   # a gentle thinning may stop short of the number asked for: then a firmer one
         u, c = np.unique(np.sort(m2.edges, axis=1), axis=0, return_counts=True); soft = G.blur(f, 2)
         for q in (m2.vertices[u[c != 2]].mean(1) - lo) / h:
             a = np.maximum(np.floor(q - 7).astype(int), 0); b = np.floor(q + 8).astype(int); w = np.ogrid[a[0]:b[0], a[1]:b[1], a[2]:b[2]]; sl = tuple(slice(x, y) for x, y in zip(a, b)); r = np.sqrt(sum((x - y) ** 2 for x, y in zip(w, q)))[:f[sl].shape[0], :f[sl].shape[1], :f[sl].shape[2]]
