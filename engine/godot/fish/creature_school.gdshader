@@ -9,6 +9,12 @@
 shader_type spatial;
 render_mode cull_disabled, depth_draw_opaque;
 
+// The switches: what a fish has of all that follows. Its material is given a program with only these parts (look/program_fit.gd), so name a new switch here
+//! fit: use_albedo_tex use_normal_tex use_mr_tex use_ao_tex swim_on countershade flank_silver alpha_mode membrane fin_fill fin_hue irid cl_sao cl_amb
+//! fit: silver fin_flesh fin_see px_aa mirror_aa px_small belly_lift belly_fin cs_back_dark far_only cs_flash mir_spread flank_mint glint_cap
+//! fit: tone_spread fin_flank fin_over mirror_neutral mirror_lobe mir_spread_open mirror_lobe_small env_n head_on eye_gaze eye_dome organ_glow
+//! fit: cheek_swell hy_share fan_on fold_on who_on who_coat who_laid who_half who_blush relief_fill mucus cl_backlight cl_bands cl_flat cl_rim
+//! fit: cl_debug cl_veil_bounce cl_own_fill cl_env_tir
 uniform vec4 albedo : source_color = vec4(1.0);
 uniform sampler2D albedo_tex : source_color, filter_linear_mipmap, repeat_enable;
 uniform float use_albedo_tex = 0.0;
@@ -65,7 +71,11 @@ uniform float irid_flank = 0.33;   // the flank's share of irid (the back takes 
 uniform float cl_sao = 1.0;
 // the ambient's (water fill's) share: rides in cl_fill, which the direct light divides back out, so only the fill changes. 1 = today's.
 uniform float cl_amb = 1.0;
-varying float cl_up;
+varying vec4 cl_masks;                    // (four in one, slots)
+#define cl_up cl_masks.x
+#define cl_small cl_masks.y
+#define cl_belly cl_masks.z
+#define cl_flank cl_masks.w
 // nemo silver (style A refine, 12 Dec; 0 = today's): the coat's metal map marks the guanine mirror (flank, belly), drawn as a
 // DIELECTRIC body (Godot's metal took f0 = ALBEDO, and ALBEDO carries the fill ratio, so near shallow fish clipped white, and its GI
 // reflection mirrored the sunlit cream sand) plus the mirror's own reflection of the WATER: emission = share x Fresnel(mirror) x
@@ -129,7 +139,6 @@ uniform float px_small_bias = 1.0;
 uniform float mark_bias = -1.0;      // the colour map's own bias on a small fish (its marks), in place of tex_bias and px_small_bias; -1 = theirs
 uniform float px_small_rough = 0.6;
 uniform float px_small_see = 0.0;   // (fins) the see-through's gain at small size: fin_see x (1 + this x small)
-varying float cl_small;
 varying vec4 cl_pn;                      // (w of this, of cl_wn and of cl_side: the point on the fish at rest, body lengths)
 // Round A4 (blind A19: A3 won but reads "flatter, darker, monochrome, weak silver and belly lift, the right group merges with the
 // rock"). Where the lift went: A2's mirror reflected along the platelet normal's kept vertical part (the belly keel's 45 deg-down bias):
@@ -155,7 +164,6 @@ uniform float belly_fog = 1.0;
 uniform float belly_fin = 0.0;
 uniform vec2 belly_y = vec2(0.08, -0.03);
 uniform vec3 belly_tint : source_color = vec3(0.77, 0.83, 0.89);
-varying float cl_belly;
 varying vec4 cl_wn;
 // Round A5 (blind A22: "still a near-monochrome teal silhouette"; ask: a real countershade, darker back, a few fish catching the light).
 // Measured on screen (school view; per fish: each screen column's run of one fish, back = its upper 30 %, belly = its lower 30 %):
@@ -208,7 +216,6 @@ uniform float flank_mint = 0.0;
 uniform vec3 flank_tint : source_color = vec3(0.84, 0.93, 0.89);
 uniform float glint_cap = 0.0;
 uniform float glint_small = 0.7;
-varying float cl_flank;
 // Round A7 (blind A36, A6b won; both critics: "every fish is the same value: stamped"; "the pectoral is an identical dark tick on
 // every fish"). tone_spread: each fish's coat value x (1 +- tone_spread), from a hash of its drawn scale (per fish and constant:
 // the sim's size x the drawn size factor; the same in every LOD, so no flicker when a fish changes LOD). 0 = off.
@@ -249,7 +256,7 @@ varying vec3 cl_pack;                    // (three in one: a shader has 32 slots
 #define cl_finfl cl_pack.y
 #define cl_over cl_pack.z
 uniform float use_ao_tex = 0.0;
-varying float cs_back;
+#define cs_back cl_pl3.w       // (a free number of the creature's light, slots)
 uniform float env_s[16];
 uniform float env_a0[16];
 uniform float env_lag0[16];
@@ -548,7 +555,7 @@ void vertex() {
 	float c = cos(ang), sn = sin(ang);
 	NORMAL = normalize(vec3(NORMAL.x * c - NORMAL.z * sn, NORMAL.y, NORMAL.x * sn + NORMAL.z * c));
 	TANGENT = normalize(vec3(TANGENT.x * c - TANGENT.z * sn, TANGENT.y, TANGENT.x * sn + TANGENT.z * c));
-	cl_wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;   // the swum position (look/creature_light.gdshaderinc)
+	cl_wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; CREATURE_PLACE   // the swum position (look/creature_light.gdshaderinc)
 	// px_small: this fish's length in rendered px (the mesh is one body length, scaled by the instance)
 	float fish_px = length(MODEL_MATRIX[0].xyz) * abs(PROJECTION_MATRIX[1][1]) * 0.5 * VIEWPORT_SIZE.y / max(length((VIEW_MATRIX * vec4(MODEL_MATRIX[3].xyz, 1.0)).xyz), 1e-3);
 	cl_small = px_small * (1.0 - smoothstep(px_small_len.y, px_small_len.x, fish_px));
@@ -736,7 +743,7 @@ void fragment() {
 			// round A5: the fish's own side mirroring the sun's beam toward the eye (cs_flash)
 			vec3 sd = normalize(cl_side.xyz); sd = dot(sd, vw) < 0.0 ? -sd : sd;
 			float fc = smoothstep(cs_flash_cos.x, cs_flash_cos.y, dot(reflect(-vw, sd), normalize(water_sun_w)));
-			vec3 fl = cs_flash * fc * water_es0 * w_Td(zw) / PI * place_share(cl_wpos, vec3(0.0, 1.0, 0.0));
+			vec3 fl = cs_flash * fc * water_es0 * wl_Td(zw) / PI * creature_share(vec3(0.0, 1.0, 0.0), zw);
 			if (glint_cap > 0.0) {
 				// round A6: soft, below white, fading with the water to the eye and with the fish's footprint (see glint_cap)
 				fl *= exp(-w_c_eye() * length(cl_wpos - INV_VIEW_MATRIX[3].xyz)) * (1.0 - glint_small * cl_small);
@@ -830,7 +837,7 @@ void fragment() {
 	if (dome) {
 		float z = max(water_y - cl_wpos.y, 0.0); vec3 vw = normalize((INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz);
 		vec3 dn = normalize((INV_VIEW_MATRIX * vec4(dome_n.x * et + dome_n.y * eb + dome_n.z * en, 0.0)).xyz);
-		vec3 lit = cl_wpos.y < water_y ? water_es0 * w_Td(z) * water_roof / PI * place_share(cl_wpos, vec3(0.0, 1.0, 0.0)) + creature_fill_veiled(z, 1.0) : water_amb_ref; vec3 bxl = w_box_radiance(cl_wpos, vec3(0.0, 1.0, 0.0));
+		vec3 lit = cl_wpos.y < water_y ? water_es0 * wl_Td(z) * water_roof / PI * creature_share(vec3(0.0, 1.0, 0.0), z) + creature_fill_veiled(z, 1.0) : water_amb_ref; vec3 bxl = w_box_radiance(cl_wpos, vec3(0.0, 1.0, 0.0));
 		if (bxl.x >= 0.0) lit = bxl;
 		lit = mix(lit, vec3(dot(lit, vec3(0.2126, 0.7152, 0.0722))), 0.6);
 		float d = length(ep - eye_at) / (2.2 * eye_catch.x);
@@ -846,7 +853,7 @@ void fragment() {
 		float mu = mucus * skin * (1.0 - LID_MATT * lid_skin);      // (not on a fin's rays, thinner than a pixel a metre away: the film's glints ran along them as beads)
 		vec3 vw = normalize((INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz); vec3 fn = normalize((INV_VIEW_MATRIX * vec4(film_n, 0.0)).xyz); if (dot(fn, vw) < 0.0) fn = -fn;
 		float nv = clamp(dot(fn, vw), 0.0, 1.0); float z = max(water_y - cl_wpos.y, 0.0);
-		vec3 lit = cl_wpos.y < water_y ? water_es0 * w_Td(z) * water_roof / PI * place_share(cl_wpos, vec3(0.0, 1.0, 0.0)) + creature_fill_veiled(z, 1.0) : water_amb_ref; vec3 bxl = w_box_radiance(cl_wpos, vec3(0.0, 1.0, 0.0));
+		vec3 lit = cl_wpos.y < water_y ? water_es0 * wl_Td(z) * water_roof / PI * creature_share(vec3(0.0, 1.0, 0.0), z) + creature_fill_veiled(z, 1.0) : water_amb_ref; vec3 bxl = w_box_radiance(cl_wpos, vec3(0.0, 1.0, 0.0));
 		if (bxl.x >= 0.0) lit = bxl;
 		lit = mix(lit, vec3(dot(lit, vec3(0.2126, 0.7152, 0.0722))), 0.5);
 		// the light overhead (the eye's own: up, a little to the viewer's and the sun's side) in the film: a soft streak with a bright core, faintly rose and green at its rim
