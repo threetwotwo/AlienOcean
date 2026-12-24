@@ -6,7 +6,7 @@
 // Unreal light function did: mean ~1, strength by depth, slid by the refracted sun.
 // What a coral's program leaves out when its material has not got it (look/program_fit.gd, 60 fps thread 24 Dec): bare sand's colour, tiles that sink, the glow, a sea fan's skin (its
 // "discard" made the GPU ask every coral's pixels twice), the skirts. Change one of these later with ProgramFit.set_value.
-//! fit: sand_lock fade_r glow_k sheet_k tier_tint skirt_k join_k own_k life_k velvet_k
+//! fit: sand_lock fade_r glow_k sheet_k tier_tint skirt_k join_k own_k life_k velvet_k coral_macro_k skin_k
 shader_type spatial;
 render_mode blend_mix, cull_back, diffuse_lambert, specular_disabled;
 
@@ -131,7 +131,7 @@ void fragment() {
 	ALBEDO *= mix(1.0, clamp(UV2.x, 0.0, 1.0), contact_k);
 	ALBEDO = sediment_skirt(ALBEDO, wpos, wnorm);
 	float cm_j = length(fwidth(UV2));
-	if (UV.x > 0.0) {
+	if (UV.x > 0.0 && coral_macro_k > 0.0) {
 		vec3 cm_nrm = NORMAL, cm_alb = ALBEDO; float cm_d = length(wpos - CAMERA_POSITION_WORLD);
 		coral_macro(UV, UV2, cm_j, cm_d, 2.0 * cm_d / (abs(PROJECTION_MATRIX[1][1]) * VIEWPORT_SIZE.y), VIEW_MATRIX, cm_nrm, cm_alb);
 		NORMAL = cm_nrm; ALBEDO = cm_alb;

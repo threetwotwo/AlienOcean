@@ -12,11 +12,11 @@ const FAR_SHARE := 0.4          # these stay (three pixels tall there): evenly s
 const STEP_M := 0.12
 const GAP_M := 0.0135           # from one polyp to the next
 const TALL_M := 0.0125
-const PALE := 1.45              # how much lighter than the arm a polyp's tip is
+const PALE := 1.35              # how much lighter than the arm a polyp's tip is
 const MOST := 30000             # polyps drawn at once
 const MOST_ON := 14000          # places on one colony
 const KINDS := ["bush", "thicket", "staghorn"]
-static var on := OS.get_environment("AO_POLYPS") != "0"
+static var on := OS.get_environment("AO_POLYPS") != "0"      # may change while the game runs
 
 var kinds := []                 # {mesh, xf, of: [Transform3D], tint: [Color], reach, big, mass, places: its faces until it first comes near, then its polyps' places}
 var _from: ShaderMaterial = null      # the corals' own material: how much each colony is bent (own_k) is asked of it
@@ -26,15 +26,15 @@ var _out := {}
 var drawn := 0
 
 static func bears(name: String) -> bool:
-	var n := name.trim_prefix("kf_").trim_prefix("kit_"); return on and KINDS.any(func(k): return n.begins_with(k))
+	var n := name.trim_prefix("kf_").trim_prefix("kit_"); return KINDS.any(func(k): return n.begins_with(k))
 
 func _init(mat: ShaderMaterial = null) -> void:
 	multimesh = MultiMesh.new(); multimesh.transform_format = MultiMesh.TRANSFORM_3D; multimesh.use_colors = true; multimesh.mesh = body()
-	cast_shadow = SHADOW_CASTING_SETTING_OFF; extra_cull_margin = 100.0; name = "Polyps"; layers = 1
+	cast_shadow = SHADOW_CASTING_SETTING_OFF; extra_cull_margin = 100.0; name = "Polyps"; layers = 1 << (SeaFloorMap.FINE_MOVER_LAYER - 1)      # the eye's own layer: no floor map, light map or mirror draws them (speed thread)
 	_from = mat
 	if mat != null:
 		var m := mat.duplicate() as ShaderMaterial
-		for q in [["life_k", 0.0], ["skirt_k", 0.0], ["own_k", 0.0], ["reef_tier", -1], ["morph_band", Vector2.ZERO], ["fade_r", REACH_M], ["velvet_edge", 0.6], ["fade_own", 1.0]]: ProgramFit.set_value(m, q[0], q[1])
+		for q in [["life_k", 0.0], ["skirt_k", 0.0], ["own_k", 0.0], ["reef_tier", -1], ["morph_band", Vector2.ZERO], ["fade_r", REACH_M], ["coral_macro_k", 0.0], ["skin_k", 0.0], ["velvet_edge", 0.6], ["fade_own", 1.0]]: ProgramFit.set_value(m, q[0], q[1])
 		material_override = m; set_instance_shader_parameter(&"skin_kind", 1.0)      # hard coral: lit evenly up to its edge, as the arm it stands on
 
 ## one polyp, 1 tall: a short finger that swells and closes to a round tip; deep in colour at its foot, pale where the light is
@@ -64,6 +64,7 @@ func _exit_tree() -> void:
 	if _task >= 0: WorkerThreadPool.wait_for_task_completion(_task); _task = -1
 
 func _process(_d: float) -> void:
+	visible = on; if not on and _task < 0: return
 	if _task >= 0:
 		if not WorkerThreadPool.is_task_completed(_task): return
 		WorkerThreadPool.wait_for_task_completion(_task); _task = -1
@@ -115,7 +116,7 @@ func _pick(near: Array, back: Transform3D, eye: Vector3, own_k := 0.0) -> void:
 			var h := fposmod(i * 0.4142135, 1.0); var tall := TALL_M * (0.65 + 0.6 * h) * smoothstep(0.15, 0.45, low); var x := up.cross(Vector3(0.36, 0.48, 0.8)).normalized(); var z := x.cross(up); w = back * w
 			var c := cc[i]; var o := n * 16; var wide := TALL_M * (0.9 + 0.2 * h)
 			buf[o] = x.x * wide; buf[o + 1] = up.x * tall; buf[o + 2] = z.x * wide; buf[o + 3] = w.x; buf[o + 4] = x.y * wide; buf[o + 5] = up.y * tall; buf[o + 6] = z.y * wide; buf[o + 7] = w.y; buf[o + 8] = x.z * wide; buf[o + 9] = up.z * tall; buf[o + 10] = z.z * wide; buf[o + 11] = w.z
-			var r := c.r * tint.r; var g := c.g * tint.g; var b := c.b * tint.b; var pale := minf(PALE * (0.9 + 0.2 * h), 0.74 / maxf(r, maxf(g, b)))      # (paler in its own hue: each channel capped by itself went grey)
+			var r := c.r * tint.r; var g := c.g * tint.g; var b := c.b * tint.b; var pale := minf(PALE * (0.9 + 0.2 * h), 0.62 / maxf(r, maxf(g, b)))      # (paler in its own hue: each channel capped by itself went grey)
 			buf[o + 12] = r * pale; buf[o + 13] = g * pale; buf[o + 14] = b * pale; buf[o + 15] = 1.0 if i < stay else CLOSE
 			n += 1; if n >= MOST: break
 		if n >= MOST: break

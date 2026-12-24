@@ -55,8 +55,8 @@ void coral_life_v(vec3 v, inout vec3 n, mat4 M, vec3 eye, out vec4 paint, out ve
 vec3 coral_life_paint(vec3 own, float light) {
 	if (life_mean.a <= 0.0) return own * light;
 	vec3 c = mix(life_mean.rgb, own, life_v.a) * vec3(life_v.y, 1.0, life_v.z), pale = 1.6 * life_mean.rgb + 0.03; float k = mix(1.0, light, life_near) * life_v.x;
-	c = mix(c, max(c, pale * min(1.0, 0.70 / max(pale.r, max(pale.g, pale.b)))), life_e);      // (lighter in its own hue: with white in it gold went lime; above .7 a tip burns out in the sun)
-	c = min(c * k, max(own, vec3(0.66)));
+	c = mix(c, max(c, pale * min(1.0, 0.64 / max(pale.r, max(pale.g, pale.b)))), life_e);      // (lighter in its own hue: with white in it gold went lime; above .65 a tip burns out in the sun)
+	c = min(c * k, max(min(own, vec3(0.72)), vec3(0.62)));
 	return c * pow(c / max(max(c.r, max(c.g, c.b)), 1e-3), vec3(life_rich * clamp(1.0 - k, 0.0, 0.6)));
 }
 
