@@ -124,7 +124,8 @@ const STYLE_LOOK := {
 	"nemo": {"body": _NEMO_BODY, "body_near": _NEMO_BODY, "body_far": _NEMO_BODY, "fins": _NEMO_FINS, "fins_far": _NEMO_FINS,
 		# the lining starts as skin at every rim (maker blender/interior.py): lit by another fill than the skin beside it, the shut gill cover's hairline came out as a row of navy dots
 		"interior": {"cl_own_fill": 1.0, "cl_veil_bounce": 0.35, "cl_f0": 0.012, "cl_sao": 0.4, "cl_spec_own": 0.0, "enclosed": 1.0},
-		"eye": {"roughness": 0.06, "specular_amt": 1.0, "cl_veil_bounce": 1.0}, "cornea": {"roughness": 0.03, "specular_amt": 1.0, "cl_veil_bounce": 1.0}},
+		# the eye takes the water's light as the skin round it does (24 Dec): through Godot's ambient its iris stood brighter than the white ring beside it in the calm garden's sun
+		"eye": {"roughness": 0.06, "specular_amt": 1.0, "cl_veil_bounce": 1.0, "cl_own_fill": 1.0}, "cornea": {"roughness": 0.03, "specular_amt": 1.0, "cl_veil_bounce": 1.0, "cl_own_fill": 1.0}},
 }
 
 ## The style an export was drawn in (material extras alien_ocean.style, maker ao_style.py; key "coat": "pigment" = a fish that is no mirror), "" for today's exports.
@@ -638,9 +639,7 @@ static func _material(src: Material, swim: Dictionary, look: Dictionary, dir := 
 	if sty == "nemo" and mname.begins_with("fins") and src.get_meta("extras").alien_ocean.get("backlight", {}).has("web"):
 		for k in _THIN_FINS: sm.set_shader_parameter(k, _THIN_FINS[k])
 		if _style_extras(src, "coat") == "pigment": for k in _THIN_PIGMENT_FINS: sm.set_shader_parameter(k, _THIN_PIGMENT_FINS[k])
-	if sty == "nemo" and mname == "body_near":
-		for k in _NEAR: sm.set_shader_parameter(k, _NEAR[k])
-		for k in ["mucus", "cl_sheen"]: sm.set_shader_parameter(k, _NEAR[k] * float(src.get_meta("extras").alien_ocean.get("film", 1.0)))      # (a species whose slime lies dull shines less: record.style.film)
+	if sty == "nemo" and mname == "body_near": for k in _NEAR: sm.set_shader_parameter(k, _NEAR[k])
 	var dm := _dome(src) if mname == "eye" else {}
 	if not dm.is_empty() and not swim.is_empty():      # (not on a fish drawn as its own skinned mesh: its eye keeps its facings, and the lamps' highlight)
 		dome_uniforms(sm, dm)

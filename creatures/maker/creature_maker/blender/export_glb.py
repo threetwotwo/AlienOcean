@@ -100,7 +100,6 @@ if LK:    # the style rides in the materials' extras, so an engine draws the can
     for _mn in ('body', 'fins', 'interior'):    # (the far LODs' materials take it where they are made, below; the eyes after their own extras)
         MAT_X.setdefault(_mn, {}).setdefault('alien_ocean', {})['style'] = LK['name']
         if C.get('ao_coat') and _mn != 'interior': MAT_X[_mn]['alien_ocean']['coat'] = C['ao_coat']      # 'pigment': no mirror (ao_style.own_colours)
-        if _mn == 'body' and (REC.get('style') or {}).get('film') is not None: MAT_X[_mn]['alien_ocean']['film'] = float(REC['style']['film'])      # how strongly its wet film shines (record.style.film, share of the style's; a clownfish's thick slime lies like velvet)
         if _OWN and _mn != 'interior': MAT_X[_mn]['alien_ocean']['own'] = _OWN      # what gives every fish its own coat (coat/skin.py own_range, engine fish/individual.gd)
         if C.get('ao_fins') and _mn.startswith('fins'): MAT_X[_mn]['alien_ocean']['coat'] = C['ao_fins']      # a silver fish's coloured fins are pigment too
 
