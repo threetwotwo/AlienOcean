@@ -4,7 +4,7 @@
 - Seen from below at the Mac's setting (drawn at 0.42 of the screen, FSR 1 + TAA) the surface was pale, grainy and melted. Three roots:
   Godot's mip bias mixed the wrong blurred levels of the mirror (they are textures of their own now, look/mip_bias.gdshaderinc); TAA and FSR 2 average about ten frames, and ripples move
   on their own, so they melted (SeaFreshEffect: the water under the surface takes the newest frame and stands still against the lens jitter, look/still_lens.gdshaderinc); waves finer than a
-  drawn pixel broke into dashes (they are averaged in the shader now, over `sea_px` = 1.5 drawn pixels: broad calm ripples; 0.7 gave busy thin lines, 0.42 hard little steps; seen from the air one pixel, as before).
+  drawn pixel broke into dashes (they are averaged in the shader now, over `sea_px` = 1.5 drawn pixels: broad calm ripples; 0.7 gave busy thin lines, 0.42 hard little steps; seen from the air one pixel, as before). From the air the surface looks as it did: all of this works with the eye under water only.
 - The soft mirror is the default everywhere, with "ripple" 0.02 (Gary's pick for the lagoon, 24 Dec; the garden had it already). 0 = only the waves a pixel can't show, below 0 = the old mirror, point by point.
 - The mirror's pictures leave the materials before they are freed: with three of them the game's end gave two errors (seen by the garden thread).
 - tests/test_water_fresh.gd (nightly suite water_fresh): big shapes, ripples and stillness against a picture drawn in full; faults "smooth" and "jitter".

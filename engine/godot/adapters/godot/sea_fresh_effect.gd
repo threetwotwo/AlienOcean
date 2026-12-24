@@ -8,6 +8,8 @@ static var FSR2_SHARE := float(OS.get_environment("AO_SEA_FRESH_SHARE")) if OS.g
 ## How much of a drawn pixel one read of the waves covers (look/sea_waves.gdshaderinc sea_px); finer waves are averaged in the shader, not broken into dashes. Drawn at 0.42 of 2704 x 1696 and
 ## enlarged (24 Dec): 0.42 = hard little steps, 0.7 = busy thin lines, 1.5 = the broad calm ripples of the picture Gary picked, clean and without TAA's smear; 2.2 loses the far ones. AO_SEA_PX = another
 static var FINEST := float(OS.get_environment("AO_SEA_PX")) if OS.get_environment("AO_SEA_PX") != "" else 1.5
+## Only with the eye under water: from the air the surface keeps the smoothing it was approved with (the lagoon's two waterline views, tests/run_look_check.sh)
+static var under := false
 static var _said := Vector2(-1.0, -1.0)
 var rd: RenderingDevice
 var shader: RID
@@ -20,7 +22,8 @@ static func declare_globals() -> void:
 	Engine.set_meta("sea_fresh_globals", true)
 
 ## Every frame, for the viewport the eye looks through: does TAA move the lens, and how fine are the waves drawn
-static func settings(vp: Viewport) -> void:
+static func settings(vp: Viewport, eye_under: bool) -> void:
+	under = eye_under
 	var now := Vector2(1.0 if still(vp) else 0.0, FINEST if ON else 1.0)
 	if now == _said: return
 	_said = now
@@ -30,7 +33,7 @@ static func settings(vp: Viewport) -> void:
 static func still(vp: Viewport) -> bool:
 	var m := vp.scaling_3d_mode
 	var up := vp.scaling_3d_scale < 0.999 and (m == Viewport.SCALING_3D_MODE_FSR2 or m == Viewport.SCALING_3D_MODE_METALFX_TEMPORAL)
-	return ON and vp.use_taa and not up
+	return ON and under and vp.use_taa and not up
 
 func _init() -> void:
 	effect_callback_type = EFFECT_CALLBACK_TYPE_POST_TRANSPARENT
@@ -49,7 +52,7 @@ func _init_compute() -> void:
 	shader = rd.shader_create_from_spirv(spirv); pipeline = rd.compute_pipeline_create(shader); near_s = rd.sampler_create(RDSamplerState.new())
 
 func _render_callback(_type: int, render_data: RenderData) -> void:
-	if rd == null or not pipeline.is_valid() or not ON: return
+	if rd == null or not pipeline.is_valid() or not ON or not under: return
 	var rsb := render_data.get_render_scene_buffers() as RenderSceneBuffersRD
 	if rsb == null or rsb.get_view_count() != 1 or not rsb.has_texture(&"render_buffers", &"back_depth"): return
 	var fsr2 := rsb.get_scaling_3d_mode() == RenderingServer.VIEWPORT_SCALING_3D_MODE_FSR2
