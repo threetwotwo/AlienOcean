@@ -89,80 +89,39 @@ func _ready() -> void:
 		else: _hold_fullscreen()
 	# Retina (screen scale 2): render at half resolution, upscaled. Gary's M1 Pro bench, key-frame view at 2704x1696: 83 ms -> 28 ms;
 	# the picture keeps the pixel count of a non-Retina screen of the same size. AO_FULL_RES=1 keeps full resolution.
-	if DisplayServer.get_name() != "headless" and DisplayServer.screen_get_scale() >= 1.99 and OS.get_environment("AO_FULL_RES") != "1":
+	if DisplayServer.get_name() != "headless" and Graphics.fine_screen():
 		set_toggle("half_res", true)
-	if DisplayServer.get_name() != "headless": set_preset(_load_preset(), false)
+	if DisplayServer.get_name() != "headless": set_preset(Graphics.wanted(), false)
 	_render_size_override()
 	ready_done = true
 
-## Graphics presets (Gary 28 Nov 17:06Z; plans/perf/PLAN.md). Minimum spec M1 Pro.
-##   quality      every effect at today's settings, full-screen output, frame rate held at a steady 30
-##   performance  the same effects drawn at 1080 lines (the screen's own shape, so no bars), half scale, held at 60
-## Mac 28 Nov (main ab19fda): 1080-line output at half scale = 18.1 ms key frame / 15.8 floor; native output 34.3 / 31.4.
-## Picked in Options (player UI), saved in user://settings.cfg; AO_PRESET=quality|performance overrides. Benches and the
-## perf runner run uncapped (AO_UNCAPPED=1).
-const PRESETS := ["quality", "performance"]
-const SETTINGS := "user://settings.cfg"
+## Graphics presets (adapters/godot/graphics.gd): picked in Options, saved; here put on through this level's own switches, so benches can turn each back.
 var preset := "quality"
 
-func _load_preset() -> String:
-	var e := OS.get_environment("AO_PRESET")
-	if e in PRESETS: return e
-	if OS.get_environment("AO_UNCAPPED") == "1" or OS.get_environment("AO_BENCH") == "1": return "quality"   # benches: never a saved pick
-	var cf := ConfigFile.new()
-	if cf.load(SETTINGS) == OK:
-		var v: String = cf.get_value("graphics", "preset", "quality")
-		if v in PRESETS: return v
-	return "quality"
-
 func set_preset(name: String, save := true) -> void:
-	if not name in PRESETS: return
+	if not name in Graphics.PRESETS: return
 	preset = name
-	var win := get_window()
-	if name == "performance":
-		var ws := Vector2(win.size)
-		var asp := ws.x / maxf(ws.y, 1.0) if ws.y > 0 else 16.0 / 10.0
-		win.content_scale_mode = Window.CONTENT_SCALE_MODE_VIEWPORT
-		win.content_scale_aspect = Window.CONTENT_SCALE_ASPECT_KEEP
-		win.content_scale_size = Vector2i(int(round(1080.0 * asp / 2.0)) * 2, 1080)
-	else:
-		win.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
-	if DisplayServer.screen_get_scale() >= 1.99 and OS.get_environment("AO_FULL_RES") != "1": set_toggle("half_res", true)
+	var win := get_window(); Graphics.canvas(win, name)
+	if Graphics.fine_screen(): set_toggle("half_res", true)
 	if OS.get_environment("AO_SHADOW_SIZE") == "" and OS.get_environment("AO_SHADOW_Q") == "":   # bench levers win
 		# both presets 4096 map, medium filter (Gary's pick 6 Dec, Style choices "sun shadow quality" D: same-camera crops matched,
 		# plans/perf/shadow_options/; Mac Quality saves about 4-8 ms). The toggles stay as bench levers.
 		set_toggle("shadow_8k", false); set_toggle("shadow_soft_high", false)
-	# sun shadow cascades: Performance 2, Quality 4 (Gary's pick, 4 Dec: same-camera pictures matched, plans/perf/cascades/)
-	if OS.get_environment("AO_SHADOW_SPLITS") == "" and not ShadowLevers.is_on("sun_2split"):
-		game.world_root.light.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if name == "performance" else DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
-	if OS.get_environment("AO_UNCAPPED") != "1":
-		Engine.max_fps = 60 if name == "performance" else 30
-		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED)
+	if not ShadowLevers.is_on("sun_2split"): Graphics.cascades(game.world_root.light, name)
+	Graphics.hold(name)
 	print("PRESET %s (render %s, cap %d fps)" % [name, str(win.content_scale_size) if win.content_scale_mode == Window.CONTENT_SCALE_MODE_VIEWPORT else str(win.size), Engine.max_fps])
-	if save:
-		var cf := ConfigFile.new(); cf.load(SETTINGS)
-		cf.set_value("graphics", "preset", name); cf.save(SETTINGS)
+	if save: Graphics.save(name)
 
 ## Output resolution levers for benches (Gary 28 Nov 17:04Z: "how about rendering it in 1440p?", "1080p?"):
 ## AO_RENDER_SIZE=2560x1440 draws the game at that size inside the full-screen window (stretched to fit, aspect kept, so a 16:9
 ## size shows thin bars on the Mac's 16:10 screen); AO_SCALE=0.67 sets the 3D render scale (default per preset with half_res).
-## the 3D render scale the half_res switch uses: AO_SCALE when set, else the preset's. Quality 0.42 (Gary's pick 14 Dec 06:11Z,
-## Style choices "Quality preset: how many pixels the game draws": 0.42, then with FSR 1 + TAA, about 30 % fewer pixels than 0.5,
-## same-moment shots plans/style_choices/img/render_scale/); Performance 0.5 of its 1080p canvas, as before.
-const QUALITY_SCALE := 0.42
+## the 3D render scale the half_res switch uses: AO_SCALE when set, else the preset's
 var half_scale: float:
-	get:
-		if OS.get_environment("AO_SCALE") != "": return clampf(float(OS.get_environment("AO_SCALE")), 0.25, 1.0)
-		return QUALITY_SCALE if preset == "quality" else 0.5
+	get: return Graphics.scale_of(preset)
 
-## Mesh detail follows the pixels the game really draws (60 fps thread, 22 Dec). Godot picks a mesh's level so its error stays under
-## mesh_lod_threshold pixels of the WINDOW (renderer_viewport.cpp: threshold / size.width), also when the 3D is drawn at a fraction of it:
-## at Quality's 0.42 every rock, coral and shadow was drawn 2.4 times finer than one drawn pixel. The threshold is now one drawn pixel.
-## AO_LOD_RENDER=0 = one window pixel, as before; bench lever lod_by_render.
+## AO_LOD_RENDER=0 = a mesh's level of detail picked for one window pixel, as before 22 Dec; bench lever lod_by_render (Graphics.mesh_detail says why)
 static var lod_by_render := OS.get_environment("AO_LOD_RENDER") != "0"
-func mesh_detail() -> void:
-	var vp := get_viewport()
-	vp.mesh_lod_threshold = 1.0 / clampf(vp.scaling_3d_scale, 0.25, 1.0) if lod_by_render else 1.0
+func mesh_detail() -> void: Graphics.mesh_detail(get_viewport(), lod_by_render)
 
 func _render_size_override() -> void:
 	var rs := OS.get_environment("AO_RENDER_SIZE")
@@ -414,14 +373,12 @@ func set_toggle(n: String, on: bool) -> void:
 		"ssil": wr.env.ssil_enabled = on
 		"shadows": wr.light.shadow_enabled = on
 		"half_res":
-			# half the pixels each way, upscaled (upscaler(): FSR 2 with SMAA by default; AO_UPSCALER picks another).
-			# A spatial upscaler brings TAA with it, so thin edges (grass) stay anti-aliased; FSR 2 smooths over time itself, and
-			# SMAA after it takes the small steps it leaves on near edges that move fast (no cost on the Mac, 24 Dec).
-			var m := upscaler(); var was_half: bool = get_toggle("half_res")
-			get_viewport().scaling_3d_mode = m if on else Viewport.SCALING_3D_MODE_BILINEAR
-			get_viewport().scaling_3d_scale = half_scale if on else 1.0
-			if on or was_half: get_viewport().use_taa = not on or needs_taa(m)      # (back at full size TAA is all the smoothing there is)
-			get_viewport().screen_space_aa = Viewport.SCREEN_SPACE_AA_SMAA if on and needs_smaa(m) else Viewport.SCREEN_SPACE_AA_DISABLED
+			# a share of the pixels each way, enlarged (Graphics.enlarge: FSR 2 with SMAA by default; AO_UPSCALER picks another)
+			var was_half: bool = get_toggle("half_res"); var vp := get_viewport()
+			if on: Graphics.enlarge(vp, half_scale)
+			else:
+				vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR; vp.scaling_3d_scale = 1.0; vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_DISABLED
+				if was_half: vp.use_taa = true      # (back at full size TAA is all the smoothing there is)
 			mesh_detail()
 		"grass_v2": if grass: grass.set_enabled(on)
 		"schools":
@@ -451,32 +408,6 @@ func set_toggle(n: String, on: bool) -> void:
 			RenderingServer.directional_soft_shadow_filter_set_quality(4 if on else 3)
 		_: push_error("TestLevel: unknown toggle " + n); return
 	_relight()
-
-## The upscaler behind half_res. AO_UPSCALER = fsr | fsr2 | metalfx | metalfx_temporal picks one; by default AMD FSR 2 with SMAA
-## (Gary's pick, 24 Dec, thread "Make the moving picture clean"); fsr = FSR 1 with Godot's TAA, his pick of 28 Nov.
-static func upscaler() -> int:
-	# Filmed on his Mac while swimming, 0.42 of 2704 x 1696 (plans/look/clean_picture_dec24/RANKED.md), FSR 1 + TAA / FSR 2 + SMAA:
-	# difference from the full picture 5.7 / 4.6, flicker 1.36 / 0.42, +4 ms a frame. MetalFX temporal is as near, but draws fine
-	# stripes in the water overhead. FSR 2 lost on 28 Nov and 14 Dec through a fault of ours: AgxEffect told it never to smooth.
-	var m := upscaler_of(OS.get_environment("AO_UPSCALER"))
-	return m if m >= 0 else Viewport.SCALING_3D_MODE_FSR2
-
-## One of those names as Godot's mode; -1 = no such name, or a MetalFX this machine has not got.
-static func upscaler_of(what: String) -> int:
-	var rd := RenderingServer.get_rendering_device()
-	match what:
-		"fsr": return Viewport.SCALING_3D_MODE_FSR
-		"fsr2": return Viewport.SCALING_3D_MODE_FSR2
-		"metalfx": return Viewport.SCALING_3D_MODE_METALFX_SPATIAL if rd != null and rd.has_feature(RenderingDevice.SUPPORTS_METALFX_SPATIAL) else -1
-		"metalfx_temporal": return Viewport.SCALING_3D_MODE_METALFX_TEMPORAL if rd != null and rd.has_feature(RenderingDevice.SUPPORTS_METALFX_TEMPORAL) else -1
-	return -1
-
-static func needs_taa(mode: int) -> bool:
-	## a spatial upscaler does no anti-aliasing of its own: TAA goes with it
-	return mode == Viewport.SCALING_3D_MODE_FSR or mode == Viewport.SCALING_3D_MODE_METALFX_SPATIAL or mode == Viewport.SCALING_3D_MODE_BILINEAR
-
-static func needs_smaa(mode: int) -> bool:
-	return mode == Viewport.SCALING_3D_MODE_FSR2
 
 func _set_collider(on: bool) -> void:
 	_show_collider = on

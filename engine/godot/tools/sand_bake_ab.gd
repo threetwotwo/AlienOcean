@@ -46,7 +46,7 @@ func _run(lvl) -> void:
 	var sh := _ab_shader()
 	var vp := SubViewport.new(); vp.own_world_3d = true; vp.size = Vector2i(960, 540)
 	vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
-	if half: vp.scaling_3d_mode = lvl.upscaler(); vp.scaling_3d_scale = 0.5
+	if half: vp.scaling_3d_mode = Graphics.upscaler(); vp.scaling_3d_scale = 0.5
 	root.add_child(vp)
 	var cam := Camera3D.new(); vp.add_child(cam)
 	var mats := []
