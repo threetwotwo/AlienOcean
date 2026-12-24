@@ -1,13 +1,15 @@
 ## The film camera's lens (look/film_lens_post.glsl, adapters/godot/film_lens_effect.gd, WorldRoot.LENS_MM).
 ##   L1 its soft disc never reaches past the picture's edge: a bright wall along the right edge leaves the left edge as it is without the wall
 ##   L2 a blurred board before the sea overhead has a soft outline on both sides: it spills onto the sea and the sea into it (cut with a knife until 24 Dec)
+##   L4 what stands in focus stays sharp: a board of fine grain whose disc is a third of a pixel keeps nine tenths of its contrast (.48 until 24 Dec: the pixel itself
+##      was counted once beside 64 looks at its neighbours)
 ##   L3 with the lens closed, as in play, the pass does not run
 ##   GALLIVM_PERF=no_aos_sampling xvfb-run -a godot --path . --rendering-driver vulkan --fixed-fps 15 -s res://tests/test_lens.gd [-- --fault]
-##   --fault: looks past the edge come round from the other side, as until 23 Dec (L1 must fail), and nearer things never spill (L2 must fail)
+##   --fault: looks past the edge come round from the other side, as until 23 Dec (L1 must fail), nearer things never spill (L2 must fail), and the pixel itself counts once and a look by its own distance (L4 must fail)
 extends SceneTree
 const LIMIT := 2.0            # of 255
 const EDGE := 4               # columns
-var wr: WorldRoot; var cam: Camera3D; var wall: MeshInstance3D; var back: MeshInstance3D; var n := 0; var without: Image; var ok := true
+var wr: WorldRoot; var cam: Camera3D; var wall: MeshInstance3D; var back: MeshInstance3D; var n := 0; var without: Image; var ok := true; var grain_open := 0.0
 
 func _say(good: bool, text: String) -> void:
 	ok = ok and good; print("PASS " if good else "FAIL ", text)
@@ -15,7 +17,9 @@ func _say(good: bool, text: String) -> void:
 func _fault(fx: FilmLensEffect) -> void:
 	var code := FileAccess.get_file_as_string("res://look/film_lens_post.glsl")
 	for f in [["ivec2 q = ivec2(floor(vec2(p) + 0.5 + vec2(cos(a), sin(a)) * d));", "ivec2 q = (ivec2(floor(vec2(p) + 0.5 + vec2(cos(a), sin(a)) * d)) + sz) % sz;"],
-			["if (zq > z) rq = min(rq, r);", "if (zq > z) rq = min(rq, r); if (zq < z - 0.5) continue;"]]:
+			["if (zq > z) rq = min(rq, r);", "if (zq > z) rq = min(rq, r); if (zq < z - 1.0) continue;"],
+			["float mine = max(float(LOOKS) / (3.14159 * reach * reach), 1.0);", "float mine = 1.0;"],
+			["w = smoothstep(dq - 0.5, dq + 0.5, rq);", "w = smoothstep(d - 0.5, d + 0.5, rq);"]]:
 		if not code.contains(f[0]): _say(false, "the fault could not be planted")
 		code = code.replace(f[0], f[1])
 	RenderingServer.call_on_render_thread(func(): fx.shader = fx._compile(code); fx.pipeline = fx.rd.compute_pipeline_create(fx.shader))
@@ -43,9 +47,26 @@ func _process(_d: float) -> bool:
 		# up at the sea overhead, a black board in its left half
 		back.visible = false; cam.rotation = Vector3(0.5, 0, 0); wall.position = Vector3(-0.5, 0, -1.2)
 		var black := StandardMaterial3D.new(); black.albedo_color = Color.BLACK; black.metallic_specular = 0.0; wall.material_override = black
-	if n < 150: return false
-	_outline(); WorldRoot.LENS_MM = 0.0; wr.apply(cam.position.y)
+	if n == 150:
+		_outline()
+		# a board of fine grain, one speck a pixel, nearly in focus: its disc is a third of a pixel. Then the same with the lens closed
+		var im := Image.create(256, 256, false, Image.FORMAT_L8); var dice := RandomNumberGenerator.new(); dice.seed = 7
+		for y in 256: for x in 256: im.set_pixel(x, y, Color.from_hsv(0, 0, 0.35 + 0.3 * dice.randf()))
+		var open_px := 0.012 * root.size.y / (2.0 * tan(deg_to_rad(22.5))); var z := 1.0 / (1.0 / 0.4 - 0.6 / open_px)
+		var grain := StandardMaterial3D.new(); grain.albedo_texture = ImageTexture.create_from_image(im); grain.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST; grain.metallic_specular = 0.0
+		var side := z * 2.0 * tan(deg_to_rad(22.5)) * 256.0 / root.size.y; var board := QuadMesh.new(); board.size = Vector2(side, side)
+		wall.mesh = board; wall.material_override = grain; wall.position = Vector3(0, 0, -z)
+	if n == 170: grain_open = _grain("lens_grain"); WorldRoot.LENS_MM = 0.0; wr.apply(cam.position.y)
+	if n < 190: return false
+	var left := grain_open / maxf(_grain("lens_grain_closed"), 1e-4)
+	_say(left > 0.9 and left < 1.1, "L4 fine grain in focus keeps %.2f of its contrast (over .9)" % left)
+	WorldRoot.LENS_MM = 0.0; wr.apply(cam.position.y)
 	_say(not wr.lens_fx.enabled, "L3 with the lens closed its pass does not run"); quit(0 if ok else 1); return true
+
+func _grain(called: String) -> float:
+	var im := _picture(called); var m := 0.0; var q := 0.0; var k := 0; var c := im.get_size() / 2
+	for y in range(c.y - 60, c.y + 60): for x in range(c.x - 60, c.x + 60): var v := im.get_pixel(x, y).srgb_to_linear().get_luminance(); m += v; q += v * v; k += 1
+	return sqrt(maxf(q / k - m * m / k / k, 0.0)) / maxf(m / k, 1e-4)
 
 func _picture(called: String) -> Image:
 	var im := root.get_texture().get_image()
