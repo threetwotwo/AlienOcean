@@ -21,7 +21,7 @@ func _initialize() -> void:
 	var a := OS.get_cmdline_user_args(); file = a[0]
 	root.size = Vector2i(int(a[1]) if a.size() > 1 else 960, int(a[2]) if a.size() > 2 else 540); root.use_taa = true
 	g = GameRoot.new(); g.blockout = true; g.use_sea = true; g.blockout_station = "lagoon pool 2.4 m"; root.add_child.call_deferred(g)
-	g.ready.connect(func(): g.girl.visible = false; cam = Camera3D.new(); cam.far = 400.0; cam.near = 0.02; g.add_child(cam); g.world_root.attach_camera(cam); cam.current = true; g.cam.current = false)
+	g.ready.connect(func(): g.girl.visible = false; cam = Camera3D.new(); cam.far = 400.0; cam.near = 0.02; g.add_child(cam); g.world_root.attach_camera(cam); cam.current = true; g.cam.current = false; g.mounts.set_mount("camera", false))      # (else her own camera rig sets its wide lens again every tick)
 
 func _begin() -> void:
 	DirAccess.make_dir_recursive_absolute(o.out); DirAccess.remove_absolute(String(o.out).path_join("done"))

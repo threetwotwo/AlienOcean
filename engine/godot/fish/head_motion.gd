@@ -226,7 +226,7 @@ static func lids_packed(l: Vector2) -> float: return floorf((l.x + 1.0) * 1000.0
 
 func wink_step(i: int, dt: float, startled: bool) -> void:
 	_wink[i] -= dt
-	if startled and _wink[i] > 0.0: _wink[i] = maxf(_wink[i], 1.0)      # (a frightened fish stares)
+	if startled and _wink[i] > -1.5 * dt: _wink[i] = maxf(_wink[i], 1.0)      # (a frightened fish stares: a glance about brings it no blink either)
 	elif _wink[i] < -(BLINK.x + BLINK.y + BLINK.z): _wink[i] = _rng.randf_range(BLINK_S.x, BLINK_S.y)
 
 func put_light(row: int, k: int, v: float, i := 0, hard := 0.0, lid := 0.0) -> void: put(2 * ROWS + row, k, Color(v, i, hard, lid))      # (and which fish it is: the drawn order changes with the view)
