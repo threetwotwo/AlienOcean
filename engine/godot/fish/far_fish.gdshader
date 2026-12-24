@@ -1,8 +1,8 @@
 // A fish of a far group 0.1.0 (ecosystem thread, 24 Dec 2026; adapters/godot/far_life.gd): about 31 triangles, for a fish some 5 to 25 pixels long. The script says once a frame where the group is on its
 // round; where each fish is in it, how it drifts, turns and beats its tail is worked out here, so a fish more costs the script nothing. far_life.gd place() is the same sum for the checks: change both.
 shader_type spatial;
-render_mode cull_disabled, skip_vertex_transform, specular_disabled;
-#include "res://look/water_physics.gdshaderinc"      // (for the water's level, which port_view asks)
+render_mode cull_disabled, skip_vertex_transform, unshaded;
+#include "res://look/water_physics.gdshaderinc"      
 #include "res://look/port_view.gdshaderinc"
 
 uniform sampler2D rounds : filter_nearest, repeat_disable;      // a row a round: N + 1 points of it, evenly spaced (world, m)
@@ -10,6 +10,14 @@ instance uniform vec4 now;      // m along the round, the way it goes (1 / -1), 
 instance uniform vec4 of;       // the round's row, its length (m), the tail's beat (rad), s of its clock
 instance uniform float reach = 0.09;      // body lengths the tail swings out to a side
 const float TURN_S = 0.9;       // as far_life.gd
+varying vec3 seen;              // cd/m2 x exposure
+
+// The light at a corner, z m deep, from the water's own numbers: the sun, the sky through the surface, and what the sand (some 4 m farther down) sends back up. Worked out at the corners alone: at this
+// size the paint costs more than the triangles, and nobody sees a shadow on a fish ten pixels long.
+vec3 lit(vec3 n, float z) {
+	vec3 sun = water_es0 * water_lit_tint * w_Td(z) * max(dot(n, water_sun_w), 0.0) / max(water_sun_w.y, 0.2), sky = water_ek0 * water_sky_hue;
+	return (sun + sky * w_Tu(z) * (0.5 + 0.5 * n.y) + (water_es0 * water_bounce_tint * w_Td(z + 4.0) + sky * w_Tu(z + 4.0)) * water_sand.rgb * (0.5 - 0.5 * n.y)) / PI;
+}
 
 vec3 at(float s, int row, int n) { float u = mod(s, of.y) / of.y * float(n); int k = min(int(u), n - 1); return mix(texelFetch(rounds, ivec2(k, row), 0).xyz, texelFetch(rounds, ivec2(k + 1, row), 0).xyz, u - float(k)); }
 
@@ -26,8 +34,8 @@ void vertex() {
 	v.z += reach * (0.12 + 0.88 * b * b) * sin(beat - 5.5 * b);
 	vec3 wp = p + (x * v.x + y * v.y + z * v.z) * size, wn = x * NORMAL.x + y * NORMAL.y + z * NORMAL.z;
 	VERTEX = (VIEW_MATRIX * vec4(wp, 1.0)).xyz; NORMAL = normalize((VIEW_MATRIX * vec4(wn, 0.0)).xyz);
+	seen = COLOR.rgb * lit(wn, max(water_y - wp.y, 0.0)) * water_exposure;
 	PORT_VIEW(wp);
 }
 
-// (the paint costs more than the triangles at this size: no texture, no map of light or shade, Godot's own light alone on the colours of the corners)
-void fragment() { ALBEDO = COLOR.rgb; ROUGHNESS = 1.0; }
+void fragment() { ALBEDO = seen; }
