@@ -253,3 +253,16 @@ def test_a_head_is_scaled_where_its_record_says():
     assert np.allclose(of(), 1) and np.allclose(of(cheek=0.0, opercle=0.0, nape=0.0), 0)
     a = of(cheek=0.5, opercle=0.5, nape=1.0); assert a[0] < 0.01 and a[2] < 0.01 and a[1] > 0.9 and a[3] > 0.9 and a[4] > 0.99
     a = of(cheek=0.0, opercle=1.0, nape=1.0); assert a[0] < 0.01 and a[2] > 0.99
+
+
+def test_a_pale_mark_shares_the_light_of_the_coat_it_lies_on():
+    # 25 Dec: a bluestripe snapper's stripes, 16 L* paler than its yellow in every photo, came out 11 L* darker, for the ground alone was exposed; and cut off channel by channel a pale sky blue turned cyan
+    from creature_maker import ao_style as A
+    from creature_maker.record import lab_to_lin
+    lin = lambda v: np.asarray(lab_to_lin(np.array(v, float))).tolist(); back, belly = [58.0, -3.5, 45.0], [69.8, 1.1, 1.7]
+    def drawn(mark): 
+        rec = dict(paint=dict(back=lin(back), flank=lin(back), belly=lin(belly), fin=lin(back), grown=[dict(lab=mark, cells={}, size_SL=0.02, spacing_SL=0.08)]), SL_mm=250.0)
+        A.own_colours(rec, A.profile('nemo')); return A.lab(np.array(rec['paint']['back'])), np.array(rec['paint']['grown'][0]['lab'])
+    yellow, blue = drawn([74.0, -4.0, -20.0]); assert 3 < blue[0] - yellow[0] < 16, (blue, yellow)
+    turn = np.degrees(np.arctan2(blue[2], blue[1]) - np.arctan2(-20.0, -4.0)); assert abs((turn + 180) % 360 - 180) < 4 and np.hypot(*blue[1:]) > 15, blue
+    assert drawn([21.0, 3.0, -14.0])[1][0] < 22      # a black bar stays black
