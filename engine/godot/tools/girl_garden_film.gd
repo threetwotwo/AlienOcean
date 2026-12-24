@@ -3,6 +3,7 @@
 ##   SIDE="26:swim,30:front,33:side"   from which second which camera (degrees round her from straight ahead, height, distance: CAMS below); it glides from one to the next
 ## Run: GALLIVM_PERF=no_aos_sampling AO_GIRL_BODY=girl xvfb-run -a godot --path . --rendering-driver vulkan --fixed-fps 30 --script res://tools/girl_garden_film.gd -- --who calm --film /tmp/g --every 1 --size 1280 720 --cut 26 36
 ##                     or a camera of your own, degrees/height/metres: SIDE="0:110/0.15/2.4,7:60/0/2.1"
+##                     (from behind only high over her pack: height 0.9 or more past 100 degrees)
 ##   TOUR=1            not the whole visit: she starts before the garden, swims in, hangs a moment by the clownfish, and swims out past the corals (about 30 s)
 ##   SPIN=1            to choose a camera: every saved picture turns 45 degrees round her
 extends "res://tests/test_calm_garden.gd"
