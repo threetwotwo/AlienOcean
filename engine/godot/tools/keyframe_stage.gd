@@ -183,6 +183,7 @@ func _girl_by_hook(h: Node3D, file: String, at: Transform3D) -> void:
 		var c := MeshInstance3D.new(); c.mesh = far; c.name = str(p.name) + "_shadow"; c.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY; c.material_override = cast; her.add_child(c); dress.call(c)
 
 func _her_lamp() -> void:   # lamp.txt is read again for every picture, so her visor's lamp can be tried in a stage that is up: energy ... the far end's share (9th)
+	if her == null and kinds.is_empty(): return
 	var t := FileAccess.get_file_as_string(_env("GIRL").get_base_dir().path_join("lamp.txt")).split_floats(" ", false); var n := 0
 	for l in lamps if her == null else her.get_children(): if l is OmniLight3D: l.light_energy = t[0] * (1.0 if n == 0 else t[8]); n += 1
 	# look.txt beside it: "hair skin_shine 1.3" a line = one setting of one kind of her materials (GIRL_KIND; "all" = every kind), for a try in the stage that is up
