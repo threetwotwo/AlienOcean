@@ -496,7 +496,7 @@ func _light_check() -> void:
 		var m: Material = gi.get_active_material(0)
 		var box: AABB = gi.global_transform * gi.get_aabb()
 		if not m is ShaderMaterial or box.position.distance_to(g._dress.anchor_xform.origin) > 25.0: continue
-		var sh: Shader = (m as ShaderMaterial).shader
+		var sh := _shader_name((m as ShaderMaterial).shader)      # by the file it was made from: ProgramFit (24 Dec) gives materials their own copies
 		if not best.has(sh) or box.size.length() > best[sh][1]: best[sh] = [gi, box.size.length()]
 	var picks := best.values().map(func(q): return q[0])
 	var sun: DirectionalLight3D = g.world_root.light
@@ -508,7 +508,7 @@ func _light_check() -> void:
 		cam.look_at_from_position(p + Vector3(0.3, 3.0, 0.3), p, Vector3.UP); cam.cull_mask = L_DRAWN
 		var card := MeshInstance3D.new(); card.mesh = _bare(gi.mesh); card.material_override = card_m      # the same shape in white: the bounce depends on which way a face looks
 		card.layers = 0; root.add_child(card); card.global_transform = gi.global_transform
-		var row := {"id": String(gi.name), "shader": ((gi.get_active_material(0) as ShaderMaterial).shader as Shader).resource_path.get_file(), "depth": LagoonWaterField.SURFACE_Y - p.y}
+		var row := {"id": String(gi.name), "shader": _shader_name((gi.get_active_material(0) as ShaderMaterial).shader), "depth": LagoonWaterField.SURFACE_Y - p.y}
 		var keep: int = gi.layers; var ov: Material = gi.get_surface_override_material(0); var mo: Material = gi.material_override
 		var own := (gi.get_active_material(0) as ShaderMaterial).duplicate() as ShaderMaterial
 		for k in ["sun_tint_k", "caustic_strength"]: own.set_shader_parameter(k, 0.0)      # style A's warm sun and the light net are light, not paint
@@ -524,6 +524,11 @@ func _light_check() -> void:
 		gi.layers = keep; gi.material_override = mo; gi.set_surface_override_material(0, ov); card.free(); sun.visible = false
 		rec.light.append(row)
 		print("LIGHT ", row.id, " ", row.shader)
+
+static func _shader_name(sh: Shader) -> String:      # a code-only copy (look/program_fit.gd) names the file it was made from
+	if sh == null: return ""
+	var path := sh.resource_path if sh.resource_path != "" else String(sh.get_meta("made_from", ""))
+	return path.get_file()
 
 static func _top_face(gi: MeshInstance3D) -> Vector3:      # the middle of its largest face that looks up
 	var a := gi.mesh.surface_get_arrays(0); var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]; var n: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
