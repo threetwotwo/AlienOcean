@@ -25,6 +25,7 @@ var sun_tex := RID()
 var sun_org := Vector4.ZERO
 var rock: Array = []           # [RD texture, clip from world, camera, beam] (RockShade), the same for movers (MoverShade)
 var mover: Array = []
+var soft := Vector4.ZERO       # god_soft: how a rock's shade widens
 var active := false            # off: nothing is drawn
 var tex := Texture2DRD.new()   # the globals god_tex and god_beam_tex
 var beam_tex := Texture2DRD.new()
@@ -36,6 +37,9 @@ var _blank: RID; var _blank_arr: RID
 var _lit: RID                  # the rays' light, one whole number a texel of the picture
 var _net: RID; var _net_mips: Array[RID] = []
 var _beam: RID; var _beam_mips: Array[RID] = []
+var _cells: Array[RID] = []    # rock, movers, and the picture between two steps: look/god_shade_cells.glsl
+const CELLS := 64
+const SOFT_M := 3.0            # look/god_rays.gdshaderinc GOD_SOFT_M
 var out_rid := RID(); var out_size := Vector2i.ZERO
 var _retired := RID()          # the texture before the last resize, freed at the next one (the material has swapped by then)
 static var GPU_MARKS := OS.get_environment("AO_GPU_MARKS") == "1"
@@ -47,7 +51,7 @@ func _init() -> void:
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_PREDELETE and rd:
-		for r in _net_mips + _beam_mips + [_ubo, _lit, _blank, _blank_arr, _net, _beam, _near, _lin, _wrap, out_rid, _retired] + _pipe.values() + _sh.values():
+		for r in _net_mips + _beam_mips + _cells + [_ubo, _lit, _blank, _blank_arr, _net, _beam, _near, _lin, _wrap, out_rid, _retired] + _pipe.values() + _sh.values():
 			if r.is_valid(): rd.free_rid(r)
 
 static func source() -> String:
@@ -76,9 +80,10 @@ func _image(px: int, mips: int, views: Array[RID]) -> RID:
 func _init_compute() -> void:
 	rd = RenderingServer.get_rendering_device()
 	if rd == null: return
-	_build("sum", source()); _build("beams", FileAccess.get_file_as_string("res://look/god_beams.glsl"))
+	_build("sum", source()); _build("beams", FileAccess.get_file_as_string("res://look/god_beams.glsl")); _build("cells", FileAccess.get_file_as_string("res://look/god_shade_cells.glsl"))
 	_near = _sampler(false, false); _lin = _sampler(true, false); _wrap = _sampler(true, true)
-	_ubo = rd.uniform_buffer_create(26 * 16)
+	_ubo = rd.uniform_buffer_create(27 * 16)
+	for i in 3: var one: Array[RID] = []; _cells.append(_image(CELLS, 1, one)); rd.free_rid(one[0])
 	_net = _image(64, 7, _net_mips); _beam = _image(PX, 7, _beam_mips)
 	var bf := RDTextureFormat.new(); bf.width = 1; bf.height = 1; bf.format = RenderingDevice.DATA_FORMAT_R8G8B8A8_UNORM; bf.usage_bits = RenderingDevice.TEXTURE_USAGE_SAMPLING_BIT
 	_blank = rd.texture_create(bf, RDTextureView.new(), [PackedByteArray([0, 0, 0, 0])])
@@ -114,8 +119,16 @@ func _beams(cl: int) -> void:
 	_step(cl, 2, _net, _beam_mips[0], PX); rd.compute_list_add_barrier(cl)
 	for m in range(1, 7): _step(cl, 1, _beam_mips[m - 1], _beam_mips[m], PX >> m); rd.compute_list_add_barrier(cl)
 
+## the shade picture's cells: what stands in each and round it, as far as a soft shade reaches
+func _cell(cl: int, src: RID, dst: RID, size_m: float) -> void:
+	rd.compute_list_bind_compute_pipeline(cl, _pipe.cells)
+	for i in 2:
+		rd.compute_list_bind_uniform_set(cl, UniformSetCacheRD.get_cache(_sh.cells, 0, [_tex(0, _near, src if i == 0 else _cells[2], _blank), _img(1, _cells[2] if i == 0 else dst)]), 0)
+		var pc := PackedInt32Array([i, ceili(SOFT_M * CELLS / size_m) + 1, 0, 0]).to_byte_array(); rd.compute_list_set_push_constant(cl, pc, pc.size())
+		rd.compute_list_dispatch(cl, CELLS / 8, CELLS / 8, 1); rd.compute_list_add_barrier(cl)
+
 func _render_callback(_type: int, render_data: RenderData) -> void:
-	if rd == null or _pipe.size() < 2: return
+	if rd == null or _pipe.size() < 3: return
 	if GPU_MARKS: rd.capture_timestamp("AO god rays (half size)")
 	if not active: return
 	var rsb := render_data.get_render_scene_buffers() as RenderSceneBuffersRD; var rsd := render_data.get_render_scene_data()
@@ -132,12 +145,14 @@ func _render_callback(_type: int, render_data: RenderData) -> void:
 	var f := PackedFloat32Array(); var r: Array = rock if rock.size() == 4 and _ok(rock[0]) else [RID(), Projection.IDENTITY, Vector4.ZERO, Vector4.ZERO]; var mv: Array = mover if mover.size() == 4 and _ok(mover[0]) else [RID(), Projection.IDENTITY, Vector4.ZERO, Vector4.ZERO]
 	_pack_mat(rsd.get_view_projection(0).inverse(), f); _pack_mat(Projection(rsd.get_cam_transform()), f); _pack_mat(r[1], f); _pack_mat(mv[1], f)
 	f.append_array([cam.x, cam.y, cam.z, frame, water_y, sun_w.x, sun_w.y, sun_w.z, max_path, float(full.x), float(full.y), MoverShade.BACK_M])
-	for v in [org, k, loss, r[2], r[3], mv[2], mv[3]]: _v4(v, f)
+	for v in [org, k, loss, r[2], r[3], mv[2], mv[3], soft]: _v4(v, f)
 	rd.buffer_update(_ubo, 0, f.size() * 4, f.to_byte_array())
 	var u5 := RDUniform.new(); u5.uniform_type = RenderingDevice.UNIFORM_TYPE_UNIFORM_BUFFER; u5.binding = 5; u5.add_id(_ubo)
 	var cl := rd.compute_list_begin()
 	_beams(cl)
+	if _ok(r[0]): _cell(cl, r[0], _cells[0], RockShade.SIZE_M)
+	if _ok(mv[0]): _cell(cl, mv[0], _cells[1], MoverShade.SIZE_M)
 	rd.compute_list_bind_compute_pipeline(cl, _pipe.sum)
-	rd.compute_list_bind_uniform_set(cl, UniformSetCacheRD.get_cache(_sh.sum, 0, [_tex(0, _near, rsb.get_depth_layer(0), _blank), _tex(1, _lin, _beam, _blank), _tex(2, _near, r[0], _blank), _tex(3, _near, mv[0], _blank), _img(4, out_rid), u5]), 0)
+	rd.compute_list_bind_uniform_set(cl, UniformSetCacheRD.get_cache(_sh.sum, 0, [_tex(0, _near, rsb.get_depth_layer(0), _blank), _tex(1, _lin, _beam, _blank), _tex(2, _near, r[0], _blank), _tex(3, _near, mv[0], _blank), _img(4, out_rid), u5, _tex(6, _near, _cells[0], _blank), _tex(7, _near, _cells[1], _blank)]), 0)
 	rd.compute_list_dispatch(cl, (hs.x + 7) / 8, (hs.y + 7) / 8, 1)
 	rd.compute_list_end()
