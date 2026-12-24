@@ -42,7 +42,7 @@
   "shade_white": 0.1,
   "own": 1.0,
   "shade_lift": 0.75,
-  "slope": 0.03
+  "slope": 0.03, "deep": 0.3
  },
  "rooms": [
   {
@@ -61,12 +61,10 @@
     "warmth": 0.6,
     "bounce": 1.3,
     "film_contrast": 1.25,
-    "shade_lift": 2.0,
-    "shade_white": 0,
     "sand": 0.5,
     "glow": 5.5,
     "fill": 6,
-    "slope": 0.05
+    "slope": 0.05, "deep": 0.5, "cdom": 0.06
    }
   }
  ]
