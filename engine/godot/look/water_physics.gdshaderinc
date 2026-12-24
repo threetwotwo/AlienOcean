@@ -303,16 +303,19 @@ global uniform float water_zref;
 // same for rock lips, ground, bodies (GI's bounce under an overhang was too weak: the arch-top lip read L* 20). Nits, x ALBEDO
 // into EMISSION, as w_fill. ny = the world normal's y. 0 outside style A.
 global uniform float water_nemo_bounce_k;   // lever AO_NEMO_BOUNCE=k (look thread 20 Dec): the explicit bounce x k (1 = today; SDFGI already carries the sand's bounce)
-vec3 w_nemo_bounce(float z, float ny) {
-	if (water_style < 0.5 || water_style > 1.5) return vec3(0.0);
+vec3 w_bounce_deep(float z) {      // ... at depth z, on a face that looks straight down
 	float H = max(water_eye_floor > 0.0 ? max(water_eye_floor, water_y - water_floor_y) : water_y - water_floor_y, 0.05);
 	if (z > H + 10.0) return vec3(0.0);
 	vec3 eh = water_es0 * water_bounce_tint * w_Td(H) + water_ek0 * water_sky_hue * w_Tu(H);
 	vec3 eu = eh * water_sand.rgb * w_Tu_ratio(max(H, z), z);
+	return 0.6 * water_nemo_bounce_k * eu / PI * (1.0 - smoothstep(H, H + 10.0, z));
+}
+vec3 w_nemo_bounce(float z, float ny) {
+	if (water_style < 0.5 || water_style > 1.5) return vec3(0.0);
+	float H = max(water_eye_floor > 0.0 ? max(water_eye_floor, water_y - water_floor_y) : water_y - water_floor_y, 0.05);
 	// (A10 critic: a pale band across undercuts just above the sand) none in the last metre above the floor: bases and
 	// contact shadows stay dark, as in v7c; the callers also scale it by their own AO
-	float hf = smoothstep(0.2, 1.4, H - z);
-	return 0.6 * water_nemo_bounce_k * eu / PI * smoothstep(0.1, 1.0, -ny) * hf * (1.0 - smoothstep(H, H + 10.0, z));
+	return w_bounce_deep(z) * smoothstep(0.1, 1.0, -ny) * smoothstep(0.2, 1.4, H - z);
 }
 // What the fill at depth z is divided by: Godot's ambient for this normal. With GI on that is the lagoon's light field at z_ref; without it
 // (the reef light carries the bounce, adapters/godot/reef_light.gd) the ambient is one colour, and the field's own shape comes in here.

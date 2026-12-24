@@ -1,12 +1,6 @@
 // Reads the water's light out of the table (look/water_light_table.gdshader: what it is, look/water_light_direct). For creatures: a point under the open water at depth z.
-#include "res://look/water_light_layout.gdshaderinc"
-global uniform sampler2D water_light_map : filter_linear, repeat_disable;
+#include "res://look/water_light_map.gdshaderinc"
 global uniform float water_roof;      // WorldRoot.roof_light, 1 = open water
-vec3 wl_at(float u, float v, float block) {      // (texel centres: a block never bleeds into the next)
-	return textureLod(water_light_map, vec2((u * (WL_W - 1.0) + 0.5) / WL_W, (block * WL_H + v * (WL_H - 1.0) + 0.5) / (4.0 * WL_H)), 0.0).rgb;
-}
-float wl_v(float z) { return z / (z + WL_Z); }
-vec3 wl_col(float k, float v) { return wl_at(k / (WL_W - 1.0), v, 3.0); }
 vec3 wl_Td(float z) { return wl_col(WL_TD, wl_v(z)); }
 // the water's glow along r from the depth of row v, over the share of light that ray loses
 vec3 wl_glow(vec3 r, float v) {
