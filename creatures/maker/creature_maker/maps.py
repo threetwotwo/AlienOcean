@@ -290,7 +290,16 @@ JOIN_FOOT = 0.2      # DEFAULT, ESTIMATE: and past the join the fin's own membra
                      # bases and their muscle lie in it): a film there showed the water behind it beside the solid skin, a line of its own
 SKIN_OUT_PAIR = (1.6, 2.2)      # DEFAULT: ... x these on a side fin or pelvic, whose base is flesh (share of the rays, most)
 SKIN_OUT_MAX = 0.018     # DEFAULT (SL): the skin's colour runs out on to a fin no further than this
+SKIN_CLIMB = (0.8, 1.5)  # DEFAULT, ESTIMATE from photos (living bluefin trevally, side fin's root): ... x these midway between two rays and on a ray's back. The skin over the
+                     # ray bases climbs them in streaks and the fin's pigment comes down the web between; turned at one height all along, a yellow fin began in one drawn arc
 JOIN_MIN = 0.010     # DEFAULT, ESTIMATE (SL): and a back or belly fin's along its base; no fin's join is shorter (a small pelvic fin's was three texels, a line again)
+
+
+def skin_climb(ph):
+    """how far the skin runs out on to a fin at each place across its rays (ph: 0 on the first ray, 1 on the next), x its mean way out: in a streak up each ray's back, no two the same length, and least
+    midway between them (SKIN_CLIMB)."""
+    k = np.round(ph); ray = SKIN_CLIMB[1] * (0.65 + 0.7 * ((k * 0.618) % 1.0)); web = SKIN_CLIMB[0] * (0.85 + 0.3 * ((np.floor(ph) * 0.382 + 0.3) % 1.0))
+    return web + (ray - web) * np.exp(-((ph - k) / 0.32) ** 2)      # (steeper, 0.6 to 1.9 and narrow, it read as a comb)
 
 
 def fin_exit(fins, nm, out, form, FR):
@@ -373,6 +382,7 @@ def join_coat(col, metal, rough, P, fins, out, form, fin_rough, marks=None, grou
             _, ks = skin_at.query(Q, k=12); cs = np.stack([np.interp(cc, c, gaussian_filter1d((col if pair_ else gr)[ks].mean(1)[:, m_], max(0.03 * len(c), 1.0), mode='nearest')) for m_ in range(3)], -1)
             # (a share of the rays, but no wider than SKIN_OUT_MAX: on a sickle fin a quarter of the body long the share alone was a pale stump, trevally 22 Dec)
             F_ = np.asarray(fins[nm]['V'], float); o_ = np.argsort(uv[:, 1]); m_ = max(3, len(o_) // 20); ray = float(np.linalg.norm(F_[o_[-m_:]][:, None] - F_[o_[:m_]][None], axis=-1).min(1).max()); so = min(skin_out * (SKIN_OUT_PAIR[0] if pair_ else 1.0), SKIN_OUT_MAX * (SKIN_OUT_PAIR[1] if pair_ else 1.0) / max(ray, 1e-6))
+            so = so * skin_climb(((cc + 0.5) / FR - u0) / (u1 - u0) * max(int(fins[nm]['rays']) - 1, 1))[None]
             q = 1 - np.clip((((rr + 0.5) / FR - v0)[:, None] / (v1 - v0) - np.interp(cc, c, t)[None]) / so, 0, 1); q = (q * q * (3 - 2 * q))[..., None]
             # ... and its silver and gloss: matte paint of the flank's own colour beside a mirror of blue water was a white block (trevally, 22 Dec)
             for m_, v_ in ((1, rough), (2, metal)): a_ = orm[np.ix_(rr, cc, [m_])]; orm[np.ix_(rr, cc, [m_])] = a_ * (1 - q) + np.interp(cc, c, gaussian_filter1d(v_[ks].mean(1), max(0.03 * len(c), 1.0), mode='nearest'))[None, :, None] * q

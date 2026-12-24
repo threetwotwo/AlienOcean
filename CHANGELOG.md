@@ -12,6 +12,7 @@ day the milestone was reached.
 - `skin_deep`: the colour deepens where the skin turns away from the eye, because the pigment lies over pale flesh. On 11 photos of living snappers the edge of the back is 8 to 21 L* darker than the skin a little further in.
 - All of it is for the nearest fish and fades out on a small one (`cl_small`). On the M1 Pro the near body and near fins weigh 9,045 and 10,465 instructions a pixel, 8,842 and 10,257 before (limit 12,000).
 - Fish maker (`creatures/maker/creature_maker/fins.py`): a clear rim on a fin is as clear as measured. The web's film thinned it a second time, under the level where the game cuts a fin away: small blue holes along the clownfish's white rim. Seen once a fish is packed again. Test: `test_fin_light.py`.
+- Fish maker (`creatures/maker/creature_maker/maps.py` `skin_climb`): the body's skin runs up a fin's rays in streaks and the fin's colour comes down between them, as on a living bluefin trevally. Before, the turn stood at one height all along the root and a yellow side fin began in one drawn arc. Test: `test_fin_bases.py`.
 - Repaired: the key frame stage (`tools/keyframe_stage.gd`) drew a fish's eye without its clear dome since the eye's new shape (it read a key new exports no longer carry). It now uses the game's own `dome_uniforms`. `FISH_LOOK=<file>` lays values over its fish between two pictures.
 - Tests: `test_school.gd` S37, S43, S45, S46 (S46 holds a fin's foot to the body's light).
 
