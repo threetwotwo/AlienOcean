@@ -4,7 +4,6 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
-<<<<<<< HEAD
 ## The calm garden is a place to swim in (24 Dec, thread "Make the calm garden playable")
 - What you see: Gary's approved garden picture as a level (`sandboxes/calm_garden`, `run_calm_garden.command`). She swims in over bare sand, a snapper comes to look at her, a clownfish family guards its anemone, and a way out leads down to the Canyons, which open when she gets there.
 - The arrangement is the garden lead's scene, never set by hand: `tools/blockout/calm_garden_level.py` takes it over after each of the lead's rounds, with the picture's sand joined to the map's ground (`calm_garden_ground.py`). `adapters/godot/scene_place.gd` builds any picture's scene as a place: one batch of corals, solids, soft corals that give way. `adapters/godot/place_door.gd` opens the next place.
@@ -15,7 +14,7 @@ day the milestone was reached.
   - `ReefCell`: from level 2 on a coral throws the shadow of the level under its own, and a cell may set its levels for one lens and follow the camera's. Soft corals and anemones throw their middle level's shadow. The middle of the garden fell from 17 to 8 million triangles with twice the corals.
 - `tools/blockout/level_stills.gd` counts triangles by picture and shadow, and can leave nodes out.
 - Store: `assets/world/calm_garden_r1/calm_garden.tar`.
-=======
+
 ## The deep web of sunlight: thin single lines that soften with depth (24 Dec, water and light thread)
 - What you see: on open sand 9 to 16 m down the web of light is fine and single, and fades down the slope. It was thick, doubled and as sharp at 14 m as at 6 m. The garden key view, the Coral Trees and the Canyons keep their look; the lagoon does not use this net.
 - Causes: the blur looked at nine spots on one ring, so thin lines came out two or three times side by side (now a bell curve in two passes); and light that the water scatters on the way down still drew lines (now .6 is left at 8 m, .4 at 14 m). "net" in the four deep light files goes from -.25 to the traced strength, .11.
@@ -33,7 +32,6 @@ day the milestone was reached.
 - `tools/coherence_shots.gd` 0.11.0: `AO_COH_FAULT=coralpaint`, `AO_COH_BARE=1`; a run ends after the last view asked for.
 - `tests/run_look_check.sh` empties its own output folder first: a frame left by an earlier run was judged in place of the new one.
 - A new reef, rock, sand or lagoon light that is meant to look different renews this picture too (`LOOK_REFS_UPDATE=1`).
->>>>>>> origin/main
 
 ## The garden's bushes and its moon coral are solid (24 Dec, reef thread)
 - What you see: nothing new. What you feel: she swims round the teal and rose bushes and the moon coral, not through them.
