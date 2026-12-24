@@ -11,6 +11,7 @@
 ## calls SeaFloorMap.mark_mover(self) once, and every mesh under it, then or later, goes on that layer.
 ## Shader globals: water_floor_albedo (sampler2D: the floor's radiance in nits, linear; alpha 0 = nothing there),
 ## water_floor_height (sampler2D: world y = r / g, alpha 0 = nothing there),
+## water_open (vec3: how far the ground round the eye has fallen away under the level's floor, by direction: share = x + y dir.x + z dir.z),
 ## water_floor_org (vec4: centre x, centre z, size m, 1 = valid), water_floor_mean (vec4: the mean radiance, nits; 1 = valid).
 class_name SeaFloorMap
 extends Node3D
@@ -111,6 +112,7 @@ static func declare_globals() -> void:
 	rs.global_shader_parameter_add("water_floor_soft", rs.GLOBAL_VAR_TYPE_SAMPLER2D, null)
 	rs.global_shader_parameter_add("water_floor_org", rs.GLOBAL_VAR_TYPE_VEC4, Vector4(0, 0, 96, 0))
 	rs.global_shader_parameter_add("water_floor_mean", rs.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO)
+	rs.global_shader_parameter_add("water_open", rs.GLOBAL_VAR_TYPE_VEC3, Vector3.ZERO)
 	Engine.set_meta("floor_map_globals", true)
 
 func _ready() -> void:
@@ -165,6 +167,7 @@ func touch(rect: Rect2) -> void:
 
 func follow(eye: Vector3) -> void:
 	## call each frame (or when the eye moves) with the eye
+	_open_water(eye)
 	if frozen: return
 	var c := Vector2(eye.x, eye.z)
 	if _todo.is_empty():
@@ -197,7 +200,7 @@ func _step(st) -> void:
 		_vp_s.get_child(0).material.set_shader_parameter("floor_y", floor_level); _vp_s.render_target_update_mode = SubViewport.UPDATE_ONCE
 		if shape: RenderingServer.call_on_render_thread(shape.run.bind(1, 0, _vp_h.get_texture().get_rid()))
 		version += 1; org_now = centre; light_of = _light_drawn
-		_floor_mean()
+		_floor_mean(); _ask_tops()
 
 ## the maps of the old place are being overwritten (light and tops drawn, not yet "ready"): the reef light waits these frames
 func changing() -> bool: return not _todo.is_empty() and _todo.find("draw") < 0
@@ -263,3 +266,63 @@ func _got_mean(data: PackedByteArray, w: int, h: int, f: int) -> void:
 			if c.a > 0.5: sum += Vector3(c.r, c.g, c.b); n += 1
 	var m := sum / maxf(float(n), 1.0); if n > 64: mean_nits = m; mean_light = _mean_of
 	RenderingServer.global_shader_parameter_set("water_floor_mean", Vector4(m.x, m.y, m.z, 1.0 if n > 64 else 0.0))
+
+# HOW OPEN THE WATER IS (24 Dec, water and light thread). The water's light knows one floor, the level's. Where a reef's ground falls away (the calm garden:
+# 9 m on the reef, 21 m past it) the rays that met no drawn ground still ended on sand assumed at 9 m, and the ones beside them on the true ground: a
+# pale strip and a dark edge at eye height. The heights of the map, read back once a capture, say how far the DRAWN ground has really fallen round the eye,
+# smoothed over directions so that no rock's outline draws a seam into the water behind it
+const OPEN_GRID := 24             # cells across the map
+const OPEN_NEAR := 5.0            # m: the ground right under the eye says nothing of the water ahead
+const OPEN_FAR := 26.0            # m: the water that lights a level ray lies within about this
+const OPEN_FALL := 10.0           # m of fall from the reef's water to the open sea's (look/underwater_view kd)
+var _tops := PackedFloat32Array() # how far each cell has fallen, 0 to 1
+var _tops_org := Vector2.ZERO
+var _tops_at := Vector2.ZERO
+var _tops_pending := false
+var _open_goal := Vector3.ZERO; var open_now := Vector3.ZERO; var _open_eye := Vector2(INF, INF)
+
+func _ask_tops() -> void:
+	if _tops_pending: return
+	var tex := RenderingServer.texture_get_rd_texture(_vp_h.get_texture().get_rid())
+	if not tex.is_valid(): return
+	_tops_pending = true; _tops_at = centre
+	RenderingServer.call_on_render_thread(_tops_request.bind(tex))      # (bound methods, no lambdas: see _floor_mean)
+
+func _tops_request(tex: RID) -> void:
+	var rd := RenderingServer.get_rendering_device()
+	if rd == null or not rd.texture_is_valid(tex): _tops_pending = false; return
+	rd.texture_get_data_async(tex, 0, _tops_arrived.bind(rd.texture_get_format(tex).format))
+
+func _tops_arrived(data: PackedByteArray, f: int) -> void: _got_tops.call_deferred(data, f)
+
+func _got_tops(data: PackedByteArray, f: int) -> void:
+	_tops_pending = false
+	var bpp := 8 if f == RenderingDevice.DATA_FORMAT_R16G16B16A16_SFLOAT else 16 if f == RenderingDevice.DATA_FORMAT_R32G32B32A32_SFLOAT else 0
+	if bpp == 0 or data.size() < res * res * bpp: return
+	var t := PackedFloat32Array(); t.resize(OPEN_GRID * OPEN_GRID); var step := float(res) / OPEN_GRID
+	for y in OPEN_GRID:
+		for x in OPEN_GRID:
+			var low := 0.0      # the lowest of four places in the cell: a rock standing on the ground is not the ground
+			for k in 4:
+				var i := (int((y + 0.25 + 0.5 * (k >> 1)) * step) * res + int((x + 0.25 + 0.5 * (k & 1)) * step)) * bpp
+				var h := data.decode_half(i) if bpp == 8 else data.decode_float(i); var g := data.decode_half(i + 2) if bpp == 8 else data.decode_float(i + 4); var a := data.decode_half(i + 6) if bpp == 8 else data.decode_float(i + 12)
+				low = maxf(low, clampf((floor_level - h / maxf(g, 1e-4) - 1.0) / OPEN_FALL, 0.0, 1.0) if a > 0.5 else 0.0)      # (nothing drawn there: the level's own word stands, its floor goes on)
+			t[y * OPEN_GRID + x] = low
+	_tops = t; _tops_org = _tops_at; _open_eye = Vector2(INF, INF)
+
+func _open_water(eye: Vector3) -> void:
+	if _tops.is_empty(): return
+	var e := Vector2(eye.x, eye.z); var moved := e.distance_to(_open_eye)
+	if moved > 1.0:
+		var cell := size_m / OPEN_GRID; var sum := Vector3.ZERO; var n := 0.0
+		for y in OPEN_GRID:
+			for x in OPEN_GRID:
+				var to := _tops_org + Vector2(x + 0.5 - OPEN_GRID * 0.5, y + 0.5 - OPEN_GRID * 0.5) * cell - e; var r := to.length()
+				if r < OPEN_NEAR or r > OPEN_FAR: continue
+				var w := 1.0 / r; var s := _tops[y * OPEN_GRID + x] * w; n += w      # (each direction counts the same at every distance)
+				sum += Vector3(s, 2.0 * s * to.x / r, 2.0 * s * to.y / r)
+		_open_goal = sum / maxf(n, 1e-4)
+		if moved > 4.0: open_now = _open_goal      # a jump, or the first map
+		_open_eye = e
+	open_now = open_now.lerp(_open_goal, 1.0 - exp(-2.0 * get_process_delta_time()))
+	RenderingServer.global_shader_parameter_set("water_open", open_now)
