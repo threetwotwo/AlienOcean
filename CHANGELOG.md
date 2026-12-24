@@ -4,6 +4,11 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## The calm garden's sand (24 Dec, floor thread)
+- For the approved garden picture: a lane that tips over its ledge into the blue, with long, low, uneven waves across it, in a warm cream. The lagoon's sand is unchanged.
+- `tools/floor/garden_sand.py --ledge` builds it and writes what it asks of the sand shader beside the mesh; `LayeredFloor.ground_of` takes `own_ripples` (the drawn ripples stay off on a ground that has built ones) and `sand_paint`.
+- Key frame stage: the endless sand sheet lies under the lowest point of the picture's ground (it hid the fall as a pale floor 60 cm down); `VIEWS=` films a swimmer's own views.
+
 ## Soft corals show their own colour in the sun (24 Dec, key frame lead)
 - What you see: anemones and leather corals no longer wear a white shine, and a dyed cap is dyed all over. In the calm garden the pink dishes had come out pale green.
 - Roots, both in `engine/godot/look/soft_life.gdshader`: the sun's glint took `SPECULAR_AMOUNT` (a lamp's own setting, 1 for the sun) for the skin's gloss and was divided by the water's fill, which only diffuse light carries: about ten times too bright. And `dye` left out the polyps, which cover almost all of a cap.
