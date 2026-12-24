@@ -1,5 +1,9 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (24 Dec 2026, clean picture thread): the screen noise check knows every frame count
+- Nightly 24 Dec: test_image_quality IQ6 red on look/underwater_view.gdshader. A false alarm: its noise does step on each frame, through `god_frame`, a name the check did not know.
+  IQ6 now finds noise by its own factor (52.98) in every shader, .glsl too, and asks that the frame count it reads is one WorldRoot feeds, so a renamed one is caught.
+- look/sea_march.gdshaderinc: sea_ign, noise that nothing used any more, is gone. The picture does not change.
 ## 0.6.0-dev (24 Dec 2026, tests audit thread): the made-vs-drawn booth no longer sits at quit
 - tests/run_made_vs_drawn.sh: once the booth has printed BOOTH DONE (booth.json written) its Godot gets AO_BOOTH_QUIT_S s (default 60) to quit, then is stopped. The 24 Dec night sat 1.5 h in shutdown at 0 % CPU.
 
