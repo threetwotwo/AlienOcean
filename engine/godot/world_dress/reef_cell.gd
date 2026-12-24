@@ -84,8 +84,6 @@ var _sh_mm := {}                                   # entry x BANDS + band -> tha
 var _sh_sent := {}                                 # entry x BANDS + band -> the rows that copy holds: a coral seldom changes its band, so most of them need no new buffer
 var _mi_rids: Array[RID] = []                      # the coarser copy only the water's mirror sees (MIRROR_DOWN), RID() where the mirror draws the entry itself
 var _mi_mm := {}                                   # entry -> that copy's MultiMesh
-var _ma_rids: Array[RID] = []                      # the coarsest copy of every colony that only the maps from above and along the sun see (_map_draw), RID() but for a kind's last level
-var _ma_mm := {}                                   # entry -> that copy's MultiMesh
 ## Coral life (look/coral_life.gdshaderinc): each colony its own tone, one coat from heart to edge, calm from afar, relief up close. "" = off; a place turns it on before its first cell (scene_place.gd).
 static var life := ""
 ## a colony's own light and lean of hue over its place's (as INSTANCE_CUSTOM.zw: 10 + .4 x lean, light), from where it stands: no two neighbours alike, and never so dark that a lit branch goes black
@@ -116,6 +114,8 @@ func _life(rid: RID, i: int) -> void:
 	var l: Dictionary = ladder[i]; var name: String = draw_mm[i].mesh.resource_name; if CoralSkin.of(name) <= 0.0: return      # (shells and broken bits keep their own paint)
 	var q := life_of(l[l.keys().max()], name); RenderingServer.instance_geometry_set_shader_parameter(rid, "life_mean", q[0]); RenderingServer.instance_geometry_set_shader_parameter(rid, "life_form", q[1])
 
+var _ma_rids: Array[RID] = []                      # the coarsest copy of every colony that only the maps from above and along the sun see (_map_draw), RID() but for a kind's last level
+var _ma_mm := {}                                   # entry -> that copy's MultiMesh
 var _made := 0                                     # entries with an instance so far
 var _last_eye := Vector3(1e9, 1e9, 1e9)
 var _last_fwd := Vector3.ZERO
@@ -469,7 +469,7 @@ func _map_draw(i: int, scen: RID, xf: Transform3D, mat: Material) -> void:
 	var rs := RenderingServer; var own: MultiMesh = draw_mm[i]; var mm := _as(own, own.mesh); mm.instance_count = own.instance_count; rs.multimesh_set_buffer(mm.get_rid(), draw_src[i])
 	var q := rs.instance_create2(mm.get_rid(), scen); rs.instance_set_transform(q, xf); rs.instance_geometry_set_material_override(q, mat.get_rid())
 	rs.instance_geometry_set_shader_parameter(q, "reef_win", Vector3(0.0, 1e4, 0.0)); rs.instance_geometry_set_cast_shadows_setting(q, rs.SHADOW_CASTING_SETTING_ON)
-	_ma_rids[i] = q; _ma_mm[i] = mm
+	_life(q, i); _ma_rids[i] = q; _ma_mm[i] = mm
 
 ## Corals stand still, but a pick packs the ones in view to the front of the buffer, so a slot holds another coral than a frame ago. Godot
 ## remembers last frame's place by slot (mesh_storage.cpp, motion_vectors_previous_offset) and told TAA that every packed coral had jumped to its

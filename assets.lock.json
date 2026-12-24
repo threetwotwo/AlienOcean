@@ -30742,77 +30742,308 @@
    "path": "engine/godot/assets/world/calm_garden/anemone_1.glb",
    "md5": "88f52c316ed56e823c6006ce420d7f4e",
    "bytes": 729256,
-   "store": "project files assets/world/calm_garden_r3/calm_garden.tar",
+   "store": "project files assets/world/calm_garden_r4/calm_garden.tar",
    "built_by": "engine/godot/tools/blockout/calm_garden_level.py"
   },
   {
    "path": "engine/godot/assets/world/calm_garden/debris_cockle_broken_1.glb",
    "md5": "91a4f901f5487be671b2ebd20c64a98d",
    "bytes": 24624,
-   "store": "project files assets/world/calm_garden_r3/calm_garden.tar",
+   "store": "project files assets/world/calm_garden_r4/calm_garden.tar",
    "built_by": "engine/godot/tools/blockout/calm_garden_level.py"
   },
   {
    "path": "engine/godot/assets/world/calm_garden/debris_cockle_fresh_0.glb",
    "md5": "527750ecac29388ac46ec123db90e76f",
    "bytes": 24496,
-   "store": "project files assets/world/calm_garden_r3/calm_garden.tar",
+   "store": "project files assets/world/calm_garden_r4/calm_garden.tar",
    "built_by": "engine/godot/tools/blockout/calm_garden_level.py"
   },
   {
    "path": "engine/godot/assets/world/calm_garden/debris_cockle_fresh_1.glb",
    "md5": "fbbc96f2dd77b0f975ed5656120cf75d",
    "bytes": 24496,
-   "store": "project files assets/world/calm_garden_r3/calm_garden.tar",
+   "store": "project files assets/world/calm_garden_r4/calm_garden.tar",
    "built_by": "engine/godot/tools/blockout/calm_garden_level.py"
   },
   {
    "path": "engine/godot/assets/world/calm_garden/debris_cone_fresh_0.glb",
    "md5": "e0f5a1d7436c76fb6ca9d6bd2b258466",
    "bytes": 24680,
-   "store": "project files assets/world/calm_garden_r3/calm_garden.tar",
+   "store": "project files assets/world/calm_garden_r4/calm_garden.tar",
    "built_by": "engine/godot/tools/blockout/calm_garden_level.py"
   },
   {
    "path": "engine/godot/assets/world/calm_garden/debris_crest_coral_broken_0.glb",
    "md5": "0f0c2e12b385dd91ccde8f0657efabde",
    "bytes": 24680,
-   "store": "project files assets/world/calm_garden_r3/calm_garden.tar",
+   "store": "project files assets/world/calm_garden_r4/calm_garden.tar",
    "built_by": "engine/godot/tools/blockout/calm_garden_level.py"
   },
   {
    "path": "engine/godot/assets/world/calm_garden/debris_crest_coral_fresh_0.glb",
    "md5": "7e9f3a37ac216f8d4082b82f3a23e2db",
    "bytes": 24680,
-   "store": "project files assets/world/calm_garden_r3/calm_garden.tar",
+   "store": "project files assets/world/calm_garden_r4/calm_garden.tar",
    "built_by": "engine/godot/tools/blockout/calm_garden_level.py"
   },
   {
    "path": "engine/godot/assets/world/calm_garden/debris_thicket_broken_0.glb",
    "md5": "131f1e9dea45c3950718404ed4363eb1",
    "bytes": 24680,
-   "store": "project files assets/world/calm_garden_r3/calm_garden.tar",
+   "store": "project files assets/world/calm_garden_r4/calm_garden.tar",
    "built_by": "engine/godot/tools/blockout/calm_garden_level.py"
   },
   {
    "path": "engine/godot/assets/world/calm_garden/debris_top_shell_fresh_0.glb",
    "md5": "946e8b348ea3c5884d541fcdc4c5e308",
    "bytes": 24680,
-   "store": "project files assets/world/calm_garden_r3/calm_garden.tar",
+   "store": "project files assets/world/calm_garden_r4/calm_garden.tar",
    "built_by": "engine/godot/tools/blockout/calm_garden_level.py"
   },
   {
    "path": "engine/godot/assets/world/calm_garden/ground_far.glb",
-   "md5": "30c4feb897b599b1207c201cc03a3d63",
-   "bytes": 1498680,
-   "store": "project files assets/world/calm_garden_r3/calm_garden.tar",
+   "md5": "a819248fa730922b39461549fa1390d3",
+   "bytes": 1690152,
+   "store": "project files assets/world/calm_garden_r4/calm_garden.tar",
    "built_by": "engine/godot/tools/blockout/calm_garden_level.py"
   },
   {
    "path": "engine/godot/assets/world/calm_garden/ground_near.glb",
-   "md5": "1ace0b4db72b826d23fbac446f5c7ead",
-   "bytes": 4621616,
-   "store": "project files assets/world/calm_garden_r3/calm_garden.tar",
+   "md5": "8bf56fc06f17f9a6a20dfe0f819606cc",
+   "bytes": 8797088,
+   "store": "project files assets/world/calm_garden_r4/calm_garden.tar",
+   "built_by": "engine/godot/tools/blockout/calm_garden_level.py"
+  },
+  {
+   "path": "engine/godot/assets/world/calm_garden/seam_brain_rubble_1.glb",
+   "md5": "91c456cd8db2bd54cd98960a8e261532",
+   "bytes": 24676,
+   "store": "project files assets/world/calm_garden_r4/calm_garden.tar",
+   "built_by": "engine/godot/tools/blockout/calm_garden_level.py"
+  },
+  {
+   "path": "engine/godot/assets/world/calm_garden/seam_brain_rubble_1_l1.glb",
+   "md5": "db6ab0f44bf9e2ee4dbc594ddd83ba6e",
+   "bytes": 6472,
+   "store": "project files assets/world/calm_garden_r4/calm_garden.tar",
+   "built_by": "engine/godot/tools/blockout/calm_garden_level.py"
+  },
+  {
+   "path": "engine/godot/assets/world/calm_garden/seam_brain_rubble_1_l2.glb",
+   "md5": "b1920fdd668ec242d3400853c5e6ef08",
+   "bytes": 2560,
+   "store": "project files assets/world/calm_garden_r4/calm_garden.tar",
+   "built_by": "engine/godot/tools/blockout/calm_garden_level.py"
+  },
+  {
+   "path": "engine/godot/assets/world/calm_garden/seam_cockle_broken_1.glb",
+   "md5": "40b55aa46d77c2711a474cc02b348588",
+   "bytes": 24624,
+   "store": "project files assets/world/calm_garden_r4/calm_garden.tar",
+   "built_by": "engine/godot/tools/blockout/calm_garden_level.py"
+  },
+  {
+   "path": "engine/godot/assets/world/calm_garden/seam_cockle_broken_1_l1.glb",
+   "md5": "0f050bd6e3a28ade70f716da0f063b9c",
+   "bytes": 6412,
+   "store": "project files assets/world/calm_garden_r4/calm_garden.tar",
+   "built_by": "engine/godot/tools/blockout/calm_garden_level.py"
+  },
+  {
+   "path": "engine/godot/assets/world/calm_garden/seam_cockle_broken_1_l2.glb",
+   "md5": "fe46f626e2878e3767d5a454b31a99ec",
+   "bytes": 2508,
+   "store": "project files assets/world/calm_garden_r4/calm_garden.tar",
+   "built_by": "engine/godot/tools/blockout/calm_garden_level.py"
+  },
+  {
+   "path": "engine/godot/assets/world/calm_garden/seam_cockle_fresh_0.glb",
+   "md5": "bafca2abca8fb09258a3df9942b06b0f",
+   "bytes": 24496,
+   "store": "project files assets/world/calm_garden_r4/calm_garden.tar",
+   "built_by": "engine/godot/tools/blockout/calm_garden_level.py"
+  },
+  {
+   "path": "engine/godot/assets/world/calm_garden/seam_cockle_fresh_0_l1.glb",
+   "md5": "05cd5accf6b307559767497974110e82",
+   "bytes": 6300,
+   "store": "project files assets/world/calm_garden_r4/calm_garden.tar",
+   "built_by": "engine/godot/tools/blockout/calm_garden_level.py"
+  },
+  {
+   "path": "engine/godot/assets/world/calm_garden/seam_cockle_fresh_0_l2.glb",
+   "md5": "05cd5accf6b307559767497974110e82",
+   "bytes": 6300,
+   "store": "project files assets/world/calm_garden_r4/calm_garden.tar",
+   "built_by": "engine/godot/tools/blockout/calm_garden_level.py"
+  },
+  {
+   "path": "engine/godot/assets/world/calm_garden/seam_cone_fresh_0.glb",
+   "md5": "a5fe922661b468217dab0dc7c393434f",
+   "bytes": 24676,
+   "store": "project files assets/world/calm_garden_r4/calm_garden.tar",
+   "built_by": "engine/godot/tools/blockout/calm_garden_level.py"
+  },
+  {
+   "path": "engine/godot/assets/world/calm_garden/seam_cone_fresh_0_l1.glb",
+   "md5": "9ee99a98ba15df98d2d059fdf90bd3c7",
+   "bytes": 6468,
+   "store": "project files assets/world/calm_garden_r4/calm_garden.tar",
+   "built_by": "engine/godot/tools/blockout/calm_garden_level.py"
+  },
+  {
+   "path": "engine/godot/assets/world/calm_garden/seam_cone_fresh_0_l2.glb",
+   "md5": "ca9c2371bce3f17f51f70f3a31ee42a8",
+   "bytes": 2560,
+   "store": "project files assets/world/calm_garden_r4/calm_garden.tar",
+   "built_by": "engine/godot/tools/blockout/calm_garden_level.py"
+  },
+  {
+   "path": "engine/godot/assets/world/calm_garden/seam_crest_coral_broken_0.glb",
+   "md5": "2fc3a0c5258ce9ab3b3764e14d296db3",
+   "bytes": 24680,
+   "store": "project files assets/world/calm_garden_r4/calm_garden.tar",
+   "built_by": "engine/godot/tools/blockout/calm_garden_level.py"
+  },
+  {
+   "path": "engine/godot/assets/world/calm_garden/seam_crest_coral_broken_0_l1.glb",
+   "md5": "dc9524bb3dba168116807d584da5685f",
+   "bytes": 6476,
+   "store": "project files assets/world/calm_garden_r4/calm_garden.tar",
+   "built_by": "engine/godot/tools/blockout/calm_garden_level.py"
+  },
+  {
+   "path": "engine/godot/assets/world/calm_garden/seam_crest_coral_broken_0_l2.glb",
+   "md5": "3c130f9caac7e532341f18053f1e6983",
+   "bytes": 2564,
+   "store": "project files assets/world/calm_garden_r4/calm_garden.tar",
+   "built_by": "engine/godot/tools/blockout/calm_garden_level.py"
+  },
+  {
+   "path": "engine/godot/assets/world/calm_garden/seam_crest_coral_rubble_0.glb",
+   "md5": "0595e3581f70656d94f3d6a4b5ba8975",
+   "bytes": 24676,
+   "store": "project files assets/world/calm_garden_r4/calm_garden.tar",
+   "built_by": "engine/godot/tools/blockout/calm_garden_level.py"
+  },
+  {
+   "path": "engine/godot/assets/world/calm_garden/seam_crest_coral_rubble_0_l1.glb",
+   "md5": "8e51be28753b8c276b78b620bd20a0a8",
+   "bytes": 6472,
+   "store": "project files assets/world/calm_garden_r4/calm_garden.tar",
+   "built_by": "engine/godot/tools/blockout/calm_garden_level.py"
+  },
+  {
+   "path": "engine/godot/assets/world/calm_garden/seam_crest_coral_rubble_0_l2.glb",
+   "md5": "44ac8942e0d939c44d2684ca7fd2585c",
+   "bytes": 2564,
+   "store": "project files assets/world/calm_garden_r4/calm_garden.tar",
+   "built_by": "engine/godot/tools/blockout/calm_garden_level.py"
+  },
+  {
+   "path": "engine/godot/assets/world/calm_garden/seam_halimeda_rubble_1.glb",
+   "md5": "9030f7cbd01a9344acd49ba8ec8e97f8",
+   "bytes": 24676,
+   "store": "project files assets/world/calm_garden_r4/calm_garden.tar",
+   "built_by": "engine/godot/tools/blockout/calm_garden_level.py"
+  },
+  {
+   "path": "engine/godot/assets/world/calm_garden/seam_halimeda_rubble_1_l1.glb",
+   "md5": "123029913932135c8fa422821dc618c2",
+   "bytes": 6472,
+   "store": "project files assets/world/calm_garden_r4/calm_garden.tar",
+   "built_by": "engine/godot/tools/blockout/calm_garden_level.py"
+  },
+  {
+   "path": "engine/godot/assets/world/calm_garden/seam_halimeda_rubble_1_l2.glb",
+   "md5": "e5941eb97ffe767fc452148d887414cb",
+   "bytes": 2560,
+   "store": "project files assets/world/calm_garden_r4/calm_garden.tar",
+   "built_by": "engine/godot/tools/blockout/calm_garden_level.py"
+  },
+  {
+   "path": "engine/godot/assets/world/calm_garden/seam_thicket_broken_0.glb",
+   "md5": "f2ce0a358bd272a1abe5900b1e314ae6",
+   "bytes": 24676,
+   "store": "project files assets/world/calm_garden_r4/calm_garden.tar",
+   "built_by": "engine/godot/tools/blockout/calm_garden_level.py"
+  },
+  {
+   "path": "engine/godot/assets/world/calm_garden/seam_thicket_broken_0_l1.glb",
+   "md5": "2146abe0cc427425d116f11a86b654b7",
+   "bytes": 6472,
+   "store": "project files assets/world/calm_garden_r4/calm_garden.tar",
+   "built_by": "engine/godot/tools/blockout/calm_garden_level.py"
+  },
+  {
+   "path": "engine/godot/assets/world/calm_garden/seam_thicket_broken_0_l2.glb",
+   "md5": "7167e179e540cc43ae494261b358346e",
+   "bytes": 2564,
+   "store": "project files assets/world/calm_garden_r4/calm_garden.tar",
+   "built_by": "engine/godot/tools/blockout/calm_garden_level.py"
+  },
+  {
+   "path": "engine/godot/assets/world/calm_garden/seam_thicket_rubble_0.glb",
+   "md5": "6cea3f3292fc957a347e6b516e5f7add",
+   "bytes": 24680,
+   "store": "project files assets/world/calm_garden_r4/calm_garden.tar",
+   "built_by": "engine/godot/tools/blockout/calm_garden_level.py"
+  },
+  {
+   "path": "engine/godot/assets/world/calm_garden/seam_thicket_rubble_0_l1.glb",
+   "md5": "b1641fea83192c5d1e680e953289e4c5",
+   "bytes": 6468,
+   "store": "project files assets/world/calm_garden_r4/calm_garden.tar",
+   "built_by": "engine/godot/tools/blockout/calm_garden_level.py"
+  },
+  {
+   "path": "engine/godot/assets/world/calm_garden/seam_thicket_rubble_0_l2.glb",
+   "md5": "1a125c60d7c8d56ffacbb18649649dac",
+   "bytes": 2564,
+   "store": "project files assets/world/calm_garden_r4/calm_garden.tar",
+   "built_by": "engine/godot/tools/blockout/calm_garden_level.py"
+  },
+  {
+   "path": "engine/godot/assets/world/calm_garden/seam_thicket_rubble_1.glb",
+   "md5": "582cf0e06a8541dc24a8935485953bd0",
+   "bytes": 24676,
+   "store": "project files assets/world/calm_garden_r4/calm_garden.tar",
+   "built_by": "engine/godot/tools/blockout/calm_garden_level.py"
+  },
+  {
+   "path": "engine/godot/assets/world/calm_garden/seam_thicket_rubble_1_l1.glb",
+   "md5": "bc0e57a62ea9d8f4648b191e7d323ea5",
+   "bytes": 6472,
+   "store": "project files assets/world/calm_garden_r4/calm_garden.tar",
+   "built_by": "engine/godot/tools/blockout/calm_garden_level.py"
+  },
+  {
+   "path": "engine/godot/assets/world/calm_garden/seam_thicket_rubble_1_l2.glb",
+   "md5": "a71c5ec868569fd917a503590f0b32ab",
+   "bytes": 2560,
+   "store": "project files assets/world/calm_garden_r4/calm_garden.tar",
+   "built_by": "engine/godot/tools/blockout/calm_garden_level.py"
+  },
+  {
+   "path": "engine/godot/assets/world/calm_garden/seam_top_shell_broken_0.glb",
+   "md5": "8167694fe0aa985657331a118bc8613b",
+   "bytes": 24676,
+   "store": "project files assets/world/calm_garden_r4/calm_garden.tar",
+   "built_by": "engine/godot/tools/blockout/calm_garden_level.py"
+  },
+  {
+   "path": "engine/godot/assets/world/calm_garden/seam_top_shell_broken_0_l1.glb",
+   "md5": "245b3aa5b289b5560046c345490113a1",
+   "bytes": 6468,
+   "store": "project files assets/world/calm_garden_r4/calm_garden.tar",
+   "built_by": "engine/godot/tools/blockout/calm_garden_level.py"
+  },
+  {
+   "path": "engine/godot/assets/world/calm_garden/seam_top_shell_broken_0_l2.glb",
+   "md5": "6d0612e98a563a057f91730e5f6f7e54",
+   "bytes": 2560,
+   "store": "project files assets/world/calm_garden_r4/calm_garden.tar",
    "built_by": "engine/godot/tools/blockout/calm_garden_level.py"
   },
   {
@@ -32459,6 +32690,370 @@
    "bytes": 3656,
    "store": "project files assets/world/lagoon_keyframe/style_nemo/bush_ages_v230.tar",
    "built_by": "project files plans/look/keyframe_in_game/big_shapes_dec24/own_shapes/README.md (reef thread, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_garden4_m1.glb",
+   "md5": "ac4e45ba539a941930e5cc35a5c5788d",
+   "bytes": 1704084,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/v8_head_garden4_m1.glb",
+   "md5": "ac4e45ba539a941930e5cc35a5c5788d",
+   "bytes": 1704084,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_garden4_m1_BC4.png",
+   "md5": "cdd31f0516869bb1f8b9130529bd22fc",
+   "bytes": 2168861,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_garden4_m1_N4.png",
+   "md5": "384da02e4e9d97f812417edef39a2d95",
+   "bytes": 5411490,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_garden4_m1_ORM4.png",
+   "md5": "d8b362fafa8797a5229a8a761a413e58",
+   "bytes": 2302987,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_garden4_m2.glb",
+   "md5": "46f200ffa13dadd1f33f538338bcda7c",
+   "bytes": 1949600,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/v8_head_garden4_m2.glb",
+   "md5": "46f200ffa13dadd1f33f538338bcda7c",
+   "bytes": 1949600,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_garden4_m2_BC4.png",
+   "md5": "ca8d4d5989534b8fec71655c0df2ad52",
+   "bytes": 2423359,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_garden4_m2_N4.png",
+   "md5": "740de85dc720783e57789ad7f245ac4d",
+   "bytes": 5864738,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_garden4_m2_ORM4.png",
+   "md5": "b9bed3637de20a7f86932e5e1c9c3a41",
+   "bytes": 2685139,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_garden4_tp.glb",
+   "md5": "7b27ff82a2c13eb0da6577fcac454e1e",
+   "bytes": 1338456,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/v8_head_garden4_tp.glb",
+   "md5": "7b27ff82a2c13eb0da6577fcac454e1e",
+   "bytes": 1338456,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_garden4_tp_BC4.png",
+   "md5": "e52fabdf31018e6228be1e17883803ce",
+   "bytes": 2400069,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_garden4_tp_N4.png",
+   "md5": "32c7bc1d7da9ac404d1004483ac28e5b",
+   "bytes": 5498823,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_garden4_tp_ORM4.png",
+   "md5": "0403c64239a56588c08c0795d62c7efc",
+   "bytes": 2458365,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_garden4_ta.glb",
+   "md5": "8dccd83278914c0170e7928fe2d09855",
+   "bytes": 2968072,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/v8_head_garden4_ta.glb",
+   "md5": "8dccd83278914c0170e7928fe2d09855",
+   "bytes": 2968072,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_garden4_ta_BC4.png",
+   "md5": "e9a9a0f455677b235eee266bd6e5c123",
+   "bytes": 12365669,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_garden4_ta_N4.png",
+   "md5": "e310e455dadf080e85299023d67d6392",
+   "bytes": 26476999,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_garden4_ta_ORM4.png",
+   "md5": "b02e66219a2a9083c5092b22a86b591e",
+   "bytes": 12997551,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_garden4_tb.glb",
+   "md5": "f23d46e5a56535d0007f798651fbd0b5",
+   "bytes": 2988476,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/v8_head_garden4_tb.glb",
+   "md5": "f23d46e5a56535d0007f798651fbd0b5",
+   "bytes": 2988476,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_garden4_tb_BC4.png",
+   "md5": "ebfaa5655b3636944188cc230c7ad1c7",
+   "bytes": 12251639,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_garden4_tb_N4.png",
+   "md5": "a6ec8368e83ea8193ddb0da987e6145f",
+   "bytes": 26574190,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_garden4_tb_ORM4.png",
+   "md5": "e6d7fab90826fc34e5f084534240ed92",
+   "bytes": 13111293,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_garden4_tc.glb",
+   "md5": "7d0609d9be3969e074868a2f2e3e1b6e",
+   "bytes": 1959172,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/v8_head_garden4_tc.glb",
+   "md5": "7d0609d9be3969e074868a2f2e3e1b6e",
+   "bytes": 1959172,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_garden4_tc_BC4.png",
+   "md5": "56b8e71744c5687d252f51251258e630",
+   "bytes": 12166930,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_garden4_tc_N4.png",
+   "md5": "4adc07032d134329924aec39d30c55fe",
+   "bytes": 24167421,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_garden4_tc_ORM4.png",
+   "md5": "c9fc612a95cc69e7d65c179359d88969",
+   "bytes": 11560201,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_garden4_td.glb",
+   "md5": "e248bd6e6adce2657ccbd18a8b952d1a",
+   "bytes": 1726668,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/v8_head_garden4_td.glb",
+   "md5": "e248bd6e6adce2657ccbd18a8b952d1a",
+   "bytes": 1726668,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_garden4_td_BC4.png",
+   "md5": "e10cc4ffd4d22d0d0964ad6057d83215",
+   "bytes": 3376898,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_garden4_td_N4.png",
+   "md5": "6729f220fea79a292af560d1e23a4ee9",
+   "bytes": 6395063,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_garden4_td_ORM4.png",
+   "md5": "c67d86b1ac6ec368a4f461bca3ea10c5",
+   "bytes": 3624631,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_garden4_lp.glb",
+   "md5": "83a71df0d32fedd7d404ea0a351748f7",
+   "bytes": 762364,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/v8_head_garden4_lp.glb",
+   "md5": "83a71df0d32fedd7d404ea0a351748f7",
+   "bytes": 762364,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_garden4_lp_BC4.png",
+   "md5": "737025eb2708d29735deece38e59daab",
+   "bytes": 2061924,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_garden4_lp_N4.png",
+   "md5": "3aeea3d28541df0879107f51d086b6f7",
+   "bytes": 4719087,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_garden4_lp_ORM4.png",
+   "md5": "74155694e599a9a1f8c623ef848aef95",
+   "bytes": 1918665,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_garden4_te.glb",
+   "md5": "c3ad696b30ab9c97b7c816b3b776b086",
+   "bytes": 2106868,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/v8_head_garden4_te.glb",
+   "md5": "c3ad696b30ab9c97b7c816b3b776b086",
+   "bytes": 2106868,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_garden4_te_BC4.png",
+   "md5": "9e49e7d43b1f7e6a2f9ca4955b491e15",
+   "bytes": 13753294,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_garden4_te_N4.png",
+   "md5": "1dd9d7b4b8924f4bfa0cb8643ba7df03",
+   "bytes": 26076199,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_garden4_te_ORM4.png",
+   "md5": "c620cfc0caaf0013765b6f2d94a174b7",
+   "bytes": 13633523,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_garden4_tf.glb",
+   "md5": "c7647d34d854f0a23a989468f19ae058",
+   "bytes": 1524928,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/v8_head_garden4_tf.glb",
+   "md5": "c7647d34d854f0a23a989468f19ae058",
+   "bytes": 1524928,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_garden4_tf_BC4.png",
+   "md5": "c6e10cb754179357a870287a02ce154f",
+   "bytes": 13182867,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_garden4_tf_N4.png",
+   "md5": "7359c26e3e7f63ad875b1f2a947e2836",
+   "bytes": 24777412,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_garden4_tf_ORM4.png",
+   "md5": "6fb71113d2f8969991431e7b90001916",
+   "bytes": 13059186,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
+  },
+  {
+   "path": "engine/godot/assets/world/worldtex/T_Rock_Living_BC.png",
+   "md5": "49c94125a6ddfa23687963d055464b5e",
+   "bytes": 462586,
+   "store": "project files plans/engine_godot/shot_assets/worldtex/",
+   "built_by": "tools/reef_rock/skin_tile.py 0.3.0 (turf and small bodies at arm's length, for a stone under its living cover)"
+  },
+  {
+   "path": "engine/godot/assets/world/worldtex/T_Rock_Living_ORM.png",
+   "md5": "282f1176c3570c3fd63b690214780565",
+   "bytes": 543499,
+   "store": "project files plans/engine_godot/shot_assets/worldtex/",
+   "built_by": "tools/reef_rock/skin_tile.py 0.3.0 (turf and small bodies at arm's length, for a stone under its living cover)"
   },
   {
    "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_plate_a1_pink_v225.glb",

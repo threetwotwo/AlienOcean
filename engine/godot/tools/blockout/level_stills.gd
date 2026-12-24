@@ -1,7 +1,7 @@
 ## Stills of a grey level from fixed places, with the look's numbers changed between them (23 Dec 2026): to judge a level's light without playing it.
 ## Run: xvfb-run -a godot --path . --rendering-driver vulkan --script res://tools/blockout/level_stills.gd -- --record <a level record, profile.json>
 ##        --shots shots.json --out DIR [--size W H]
-## shots.json: {"eye": true = through her own eyes, for close looks, "settle": frames before the first look is saved (50; 24 is enough where no light builds up slowly), "places": [[name, [x, y, z], [look x, y, z]], ...], "looks": [[name, {"cave": {...}, "world": {...}, "water": {...}, "tree": {...}, "hide": [names of nodes]}], ...]}; record frame (x east, y north, z up from the water)
+## shots.json: {"eye": true = through her own eyes, for close looks, "settle": frames before the first look is saved (50; 24 is enough where no light builds up slowly), "places": [[name, [x, y, z], [look x, y, z]], ...], a place with an end as well, [name, from, look, to, look], and "film": pictures = a swim between them (at --fixed-fps a second), "looks": [[name, {"cave": {...}, "world": {...}, "water": {...}, "tree": {...}, "hide": [names of nodes]}], ...]}; record frame (x east, y north, z up from the water)
 extends SceneTree
 
 var a := {"--record": "", "--shots": "", "--out": "/tmp/stills"}; var size_ := Vector2i(960, 540)
@@ -23,7 +23,7 @@ func v(q: Array) -> Vector3: return Vector3(q[0], q[2] + Y0, -q[1])
 func _process(_d: float) -> bool:
 	if g == null or not g.ready_done or m.kit == null: return false
 	if i >= S.places.size(): return true
-	var P: Array = S.places[i]; var at := v(P[1]); var to := v(P[2]) - at; root.use_taa = true      # edges smoothed as in play
+	var P: Array = S.places[i]; var on := clampf(float(n - _settle()) / maxf(float(S.get("film", 0)), 1.0), 0.0, 1.0) if P.size() > 4 else 0.0; var at := v(P[1]).lerp(v(P[3]), on) if P.size() > 4 else v(P[1]); var to := (v(P[2]).lerp(v(P[4]), on) if P.size() > 4 else v(P[2])) - at; root.use_taa = true      # edges smoothed as in play
 	if n == 0 and j == 0:
 		var b = g.girl.body; b.global_position = at; b.velocity = Vector3.ZERO; b.motor.swimmer.vel = Vector3.ZERO; b.motor.mode = b.motor.Mode.SWIM; b.started = false
 		b.motor.swimmer.yaw = atan2(-to.x, -to.z); b.motor.swimmer.target_yaw = b.motor.swimmer.yaw; g.cam.core = g.cam.core.get_script().new()
@@ -45,12 +45,19 @@ func _process(_d: float) -> bool:
 			for q in root.find_children(k, "", true, false):
 				if q.get("visible") == true: q.visible = false; _hidden.append(q)
 	n += 1
+	if S.has("film") and P.size() > 4:      # a short swim: every picture of it, for flicker and things that pop
+		if n >= _settle() and n < _settle() + int(S.film): RenderingServer.frame_post_draw.connect(_frame.bind("%s/%s_%s_%04d.jpg" % [a["--out"], P[0], S.looks[j][0], n - _settle()]), CONNECT_ONE_SHOT)
+		elif n >= _settle() + int(S.film): n = 0; j += 1; i += int(j >= S.looks.size()); j %= S.looks.size()
+		return false
 	if n == int(S.get("settle", 50) if j == 0 else 24):
 		RenderingServer.frame_post_draw.connect(_save.bind("%s/%s_%s.jpg" % [a["--out"], P[0], S.looks[j][0]]), CONNECT_ONE_SHOT)
 	if n > int(S.get("settle", 50) if j == 0 else 24):
 		n = 0; j += 1
 		if j >= S.looks.size(): j = 0; i += 1
 	return false
+
+func _settle() -> int: return int(S.get("settle", 50) if j == 0 else 24)
+func _frame(f: String) -> void: root.get_texture().get_image().save_jpg(f, 0.92)
 
 func _save(f: String) -> void:
 	root.get_texture().get_image().save_jpg(f, 0.92); const TK := RenderingServer.VIEWPORT_RENDER_INFO_PRIMITIVES_IN_FRAME; var parts := ""

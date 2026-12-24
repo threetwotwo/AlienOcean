@@ -65,13 +65,20 @@ func _solid(mi: MeshInstance3D, sh: Shape3D) -> void:
 	var b := StaticBody3D.new(); b.name = String(mi.name) + "_solid"; b.collision_layer = 1; var cs := CollisionShape3D.new(); cs.shape = sh; b.add_child(cs)
 	mi.set_meta("substrate", "soft"); b.set_meta("substrate", "soft"); mi.add_child(b); stats.solids += 1      # some plants of the picture stand in the stones' sand pockets
 
+## What a visitor touches of a stone: the light skin its file carries for it, a few thousand triangles a finger's width from the drawn ones; the drawn mesh where a file has none.
+static func _touch(got: Dictionary) -> Shape3D:
+	if got.blocks.is_empty() or got.drawn.size() != 1: return got.drawn[0][0].create_trimesh_shape() if not got.drawn.is_empty() else null
+	var f := PackedVector3Array(); var back: Transform3D = got.drawn[0][1].affine_inverse()
+	for b: PackedVector3Array in got.blocks: f.append_array(back * b)
+	var sh := ConcavePolygonShape3D.new(); sh.set_faces(f); return sh
+
 func _stones(list: Array) -> void:
 	var rocks := DressCell.new(); rocks.setup(LAYOUT, PIECES); var seen := {}      # asked only for a rock's skin and files
 	for s in list:
-		if not seen.has(s.piece): seen[s.piece] = _read(rocks._bake_dir(s.piece).path_join(s.piece + ".glb"), true).drawn
-		for q in seen[s.piece]:
+		if not seen.has(s.piece): seen[s.piece] = _read(rocks._bake_dir(s.piece).path_join(s.piece + ".glb"), true); seen[s.piece].shape = _touch(seen[s.piece])
+		for q in seen[s.piece].drawn:
 			var mi := MeshInstance3D.new(); mi.mesh = q[0]; mi.transform = _xf(s.at, lift) * q[1]; mi.material_override = rocks._baked_material(s.piece); mi.name = String(s.piece); add_child(mi)
-			ShadowCopy.give(mi, ShadowCopy.make(mi.mesh, mi.transform.basis.x.length())); _solid(mi, mi.mesh.create_trimesh_shape()); stats.stones += 1
+			ShadowCopy.give(mi, ShadowCopy.make(mi.mesh, mi.transform.basis.x.length())); _solid(mi, seen[s.piece].shape); stats.stones += 1
 	rocks.free()
 
 func _reef(list: Array) -> void:
