@@ -6,8 +6,7 @@ class_name GodRaysEffect
 extends CompositorEffect
 
 const PX := 512                # the picture of the light at the surface
-const NEAR_M := 48.0           # its width; from DEEP_FROM metres of water on DEEP_M, where the net has melted and beams are seen farther
-const DEEP_M := 96.0
+const NEAR_M := 48.0           # its width; it grows from DEEP_FROM metres of water to twice that at twice the depth, where the net has melted and beams are seen farther
 const DEEP_FROM := 12.0
 var cam := Vector3.ZERO        # the eye as the underwater view takes it: over the wave below it, clamped under the surface
 var water_y := 0.0

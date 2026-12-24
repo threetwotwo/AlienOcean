@@ -775,6 +775,7 @@ func _process(_dt: float) -> void:
 
 var rock_shade: RockShade
 var _curve := {}               # SeaSpectrum.curve_rms by the span the curvature is read over; emptied with a new sea
+var _god_deep := 0.0; var _god_t := 0.0
 ## what the light shafts are made of (look/god_rays.gdshaderinc), to the half size pass and to the shaders alike
 func _god_feed(vc: Camera3D, eye: Vector3) -> void:
 	var rs := RenderingServer; var g := god_fx
@@ -789,13 +790,17 @@ func _god_feed(vc: Camera3D, eye: Vector3) -> void:
 	g.sun_org = sun_map.org; g.sun_tex = rs.texture_get_rd_texture(sun_map.vp.get_texture().get_rid()) if sun_map.org.w > 0.0 else RID()
 	# the long waves' curvature is read over a span that grows with the water: the light of a sharper bend has crossed and melted before it is down there
 	var deep := maxf(_eye_floor_d, water.level - eye.y); var bend := 0.0; g.sea_tex = RID()
+	var now := Time.get_ticks_msec() * 0.001      # over about a second: the floor under the eye steps from sand to rock, the beams must not
+	_god_deep = lerpf(deep, _god_deep, exp(-2.0 * (now - _god_t))) if _god_deep > 0.0 and now - _god_t < 0.5 else deep; _god_t = now; deep = _god_deep
 	if fft:
-		var e := 0.12 * pow(2.0, 0.5 * roundf(2.0 * log(clampf(0.04 * deep, 0.12, 1.4) / 0.12) / log(2.0)))
+		var e := clampf(0.04 * deep, 0.12, 1.4); var o := 2.0 * log(e / 0.12) / log(2.0)      # half octaves over .12 m, straight lines between them
 		if _curve.get("of") != fft.params: _curve = {"of": fft.params.duplicate()}
-		if not _curve.has(e):
-			var band: Vector2 = SeaSpectrum.bands([fft.patch.x, fft.patch.y], [fft.ring_hi.x, fft.ring_hi.y])[1]; _curve[e] = SeaSpectrum.curve_rms(SeaSpectrum.derive(fft.params), band.x, band.y, e)
-		g.sea_tex = fft.deriv_tex.texture_rd_rid; g.sea_patch = fft.patch.y; g.sea_step = e; g.sea_rms = _curve[e]; bend = 0.24981 * float(_curve[e])
-	var wide := GodRaysEffect.DEEP_M if deep > GodRaysEffect.DEEP_FROM else GodRaysEffect.NEAR_M; var tx := wide / GodRaysEffect.PX
+		for i in [int(o), int(o) + 1]:
+			if not _curve.has(i):
+				var band: Vector2 = SeaSpectrum.bands([fft.patch.x, fft.patch.y], [fft.ring_hi.x, fft.ring_hi.y])[1]; _curve[i] = SeaSpectrum.curve_rms(SeaSpectrum.derive(fft.params), band.x, band.y, 0.12 * pow(2.0, 0.5 * i))
+		var rms := lerpf(_curve[int(o)], _curve[int(o) + 1], o - floorf(o))
+		g.sea_tex = fft.deriv_tex.texture_rd_rid; g.sea_patch = fft.patch.y; g.sea_step = e; g.sea_rms = rms; bend = 0.24981 * rms
+	var wide := clampf(deep / GodRaysEffect.DEEP_FROM, 1.0, 2.0) * GodRaysEffect.NEAR_M; var tx := wide / GodRaysEffect.PX
 	var at := SunMap.entry(eye, water.level, _sun_w)      # round the place where the eye's own sun comes in; whole texels, so nothing crawls
 	g.sea_s = bend * deep / sqrt(1.0 + (bend * deep) ** 2)
 	g.org = Vector4(roundf(at.x / tx) * tx, roundf(at.y / tx) * tx, wide, 1.0 / g.sea_s if g.sea_s > 1e-4 else 1.0)

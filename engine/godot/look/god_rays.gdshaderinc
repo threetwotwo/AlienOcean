@@ -40,10 +40,9 @@ float god_cut(sampler2D tex, mat4 vp, vec3 o, vec4 t, vec3 q, float slack) {
 	vec2 uv = vec2(c.x * 0.5 + 0.5, 0.5 - c.y * 0.5), r = min(uv, 1.0 - uv);
 	float k = smoothstep(0.0, 0.04, min(r.x, r.y));
 	if (k <= 0.0) return 1.0;
-	ivec2 sz = textureSize(tex, 0); vec2 p = uv * vec2(sz) - 0.5; ivec2 i = ivec2(floor(p)); vec2 f = p - vec2(i);
-	float z = dot(q - o, t.xyz) - t.w - slack; vec4 h;
-	for (int n = 0; n < 4; n++) { vec2 s = texelFetch(tex, clamp(i + ivec2(n & 1, n >> 1), ivec2(0), sz - 1), 0).rg; h[n] = s.g > 0.5 ? smoothstep(0.0, 0.2, z - s.r) : 0.0; }
-	return 1.0 - k * mix(mix(h.x, h.y, f.x), mix(h.z, h.w, f.x), f.y);
+	vec2 sz = vec2(textureSize(tex, 0)), p = uv * sz - 0.5, i = floor(p), f = p - i, at = (i + 1.0) / sz;      // the corner the four share: each gather returns them all
+	vec4 h = step(vec4(0.5), textureGather(tex, at, 1)) * smoothstep(vec4(0.0), vec4(0.2), dot(q - o, t.xyz) - t.w - slack - textureGather(tex, at, 0));
+	return 1.0 - k * mix(mix(h.w, h.z, f.x), mix(h.x, h.y, f.x), f.y);
 }
 
 // x plain sun at q (d m deep), over a look `wide` m across at the surface
