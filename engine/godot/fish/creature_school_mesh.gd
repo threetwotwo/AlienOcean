@@ -417,7 +417,7 @@ static func flesh_like(fins: ShaderMaterial, body: ShaderMaterial) -> void:
 
 ## What lies behind a side fin (creature_school.gdshader fin_shows): the near body's coat, how it lies on its map as seen from the side round the fin, its own plane and its outline there.
 ## `v`, `uv` = the body's surface; the fin's hinge comes from the fins' own fan_uniforms. (Read-back of the fit, 24 Dec: 95 % of the skin there within 1 % of the map's width, 2 % of its height.)
-const FIN_SHOWS := 2.0
+const FIN_SHOWS := 1.6
 const _FLANK := Vector2(-0.42, 0.06)      # from how far behind the hinge to how far ahead of it (body lengths)
 static func flank_uniforms(fins: ShaderMaterial, body: ShaderMaterial, v: PackedVector3Array, uv: PackedVector2Array) -> void:
 	var pv = fins.get_shader_parameter("fan_pv"); var tex = body.get_shader_parameter("albedo_tex"); if pv == null or tex == null: return

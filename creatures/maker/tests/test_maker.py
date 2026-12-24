@@ -2484,6 +2484,35 @@ def test_a_fin_wears_its_rims_and_the_coats_band(tmp_path):
     edge, mid, foot = tail(False, False); assert edge[0] > 100 and foot[0] > 1.3 * foot[2], (edge, mid, foot)
 
 
+def test_a_green_skin_is_no_green_lamp():
+    """a strong pigment goes toward the purest colour a skin of its hue can have (Pointer 1980), not toward the screen's: a wrasse's green flank came out as a neon lime (L* 88 is the
+    screen's green, 65 to 70 the greenest leaf). The warm hues, where the two agree, stay as they were."""
+    from creature_maker.ao_style import cusp, develop, lab, lab_rgb, PROFILES
+    O = PROFILES['nemo']['own']; dev = lambda L: lab(develop(lab_rgb(L), O['dark'], O['sat'], O['L_max'], None, O['vivid'], O['vivid_c'], None, O['cast']))
+    assert all(60 < cusp(h)[0] < 72 and cusp(h)[1] > 60 for h in (135, 145)) and cusp(200)[0] < 60 and cusp(245)[0] < 60
+    assert abs(cusp(80)[0] - 79) < 1.5 and abs(cusp(55)[0] - 63) < 3 and abs(cusp(100)[0] - 94) < 1.5
+    green = dev([54, -30, 30]); assert 55 < green[0] < 70 and 45 < np.hypot(*green[1:]) < 85, green      # rich, and still a skin
+    h = np.arange(0, 360, 1.0); assert np.abs(np.diff([cusp(v)[0] for v in h])).max() < 6                # (no step from hue to hue)
+
+
+def test_a_tails_lobes_wear_their_own_bands(tmp_path):
+    """bands along the outermost ray (paint.fins.<fin>.lead) run down both lobes of a tail, side by side from its front edge inward, and leave the middle alone (moon wrasse:
+    a blue edge, then red, round the yellow moon). Planted: the same tail without them is one colour across."""
+    from creature_maker.record import adapt
+    from creature_maker.fins import build_fins
+    from creature_maker.form import Form
+    from PIL import Image
+
+    def tail(lead):
+        raw = json.load(open(REC)); raw['record']['paint'].setdefault('fins', {})['caudal'] = dict(lab=[85, -10, 75], translucent=False, **(dict(lead=[dict(w=0.012, lab=[45, 0, -50]), dict(w=0.03, lab=[45, 55, 30])]) if lead else {})); raw['record']['paint']['marks'] = []
+        p = str(tmp_path / 'r.json'); json.dump(raw, open(p, 'w')); rec = adapt(p); form = Form(rec); f = build_fins(form, rec, str(tmp_path), tris_left=0)['caudal']
+        A = np.asarray(Image.open(tmp_path / 'fin_base.png').convert('RGB'), float)[::-1]; uv = np.asarray(f['UV'], float); (u0, v0), (u1, v1) = uv.min(0), uv.max(0); n = len(A); row = A[int((v0 + 0.6 * (v1 - v0)) * n), int(u0 * n) + 2:int(u1 * n) - 2]
+        return row, lambda c: c[:, 2] > c[:, 0] + 40, lambda c: (c[:, 0] > c[:, 1] + 60) & (c[:, 0] > c[:, 2] + 30), lambda c: (c[:, 1] > c[:, 2] + 50) & (c[:, 0] < c[:, 1] + 60)
+    row, blue, red, yellow = tail(True); n = len(row); edge = max(2, n // 100); mid = row[2 * n // 5:3 * n // 5]
+    assert blue(row[:edge]).all() and blue(row[-edge:]).all() and yellow(mid).mean() > 0.95 and red(row[:n // 3]).mean() > 0.1 and red(row[-n // 3:]).mean() > 0.1
+    row, blue, red, yellow = tail(False); assert not blue(row).any() and not red(row).any() and yellow(row).mean() > 0.95
+
+
 def test_a_band_that_runs_past_the_stalk_keeps_its_height(tmp_path):
     """a traced band's rear edge, straight on the photo, is straight on the tail: no height is read off the skin where it closes inside the fin
     (a clownfish's tail band ended in a W, 23 Dec). Planted: the heights read off the closing end itself."""

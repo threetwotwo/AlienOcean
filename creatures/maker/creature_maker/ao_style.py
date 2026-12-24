@@ -161,14 +161,27 @@ def exposure(PA, O):
     return float(np.clip(O['white'] / max(lum(PA['belly']), 1e-6), 1.0, O['gain_max'])) if np.hypot(b[1], b[2]) < O['belly_c'] else O['dark']
 
 
+PIGMENT_L = (45, 50, 50, 45, 45, 55, 65, 70, 75, 80, 85, 80, 75, 70, 65, 60, 55, 55, 55, 55, 50, 55, 55, 55, 50, 45, 50, 45, 40, 35, 35, 30, 35, 40, 45, 50)
+# PUBLISHED: the lightness (CIE L*) at which the purest real surface colour of each hue lies, every 10 degrees from 0 (Pointer 1980, "The gamut of real surface colours", 4,089 measured
+# samples; read here as the mean of its table's three purest entries a hue, http://www.cis.rit.edu/research/mcsl2/online/PointerData.xls). A screen's own purest green, cyan and blue are
+# lamps, far lighter (88, 90, 75): led toward those, a moon wrasse's green flank came out as a neon lime no skin has (24 Dec). Yellow, orange and red lie where the screen's do.
+
+
 def cusp(h, _memo={}):
-    """(lightness, chroma) of the purest sRGB colour of a CIE Lab hue (degrees)."""
+    """(lightness, chroma) of the purest colour of a CIE Lab hue (degrees) that a skin can have and sRGB can show."""
     if not _memo:
         t = np.linspace(0, 1, 60, endpoint=False); o = np.zeros_like(t); e = np.ones_like(t)
         ring = np.concatenate([np.stack(v, -1) for v in ((e, t, o), (1 - t, e, o), (o, e, t), (o, 1 - t, e), (t, o, e), (e, o, 1 - t))])
         _memo['L'] = np.array([lab(c) for c in ring])
-    R = _memo['L']; d = np.abs((np.degrees(np.arctan2(R[:, 2], R[:, 1])) - h + 180) % 360 - 180); k = int(d.argmin())
-    return float(R[k, 0]), float(np.hypot(R[k, 1], R[k, 2]))
+    R = _memo['L']; d = np.abs((np.degrees(np.arctan2(R[:, 2], R[:, 1])) - h + 180) % 360 - 180); k = int(d.argmin()); L, C = float(R[k, 0]), float(np.hypot(R[k, 1], R[k, 2]))
+    Lp = float(np.interp(h % 360, np.arange(0, 361, 10), PIGMENT_L + PIGMENT_L[:1]))
+    w = float(np.clip((L - Lp - PIGMENT_NEAR[0]) / (PIGMENT_NEAR[1] - PIGMENT_NEAR[0]), 0, 1))
+    if w:      # (darker than the screen's own: the most colour sRGB holds at that lightness)
+        L += w * (Lp - L); r = np.radians(h); c = np.linspace(0, 150, 301); q = np.array([lab_rgb(np.array([L, v * np.cos(r), v * np.sin(r)]), clip=False) for v in c]); C = float(c[((q > -1e-3) & (q < 1.001)).all(1)].max())
+    return L, C
+
+
+PIGMENT_NEAR = 10.0, 18.0      # DEFAULT (L*): nearer than the first the two agree and the screen's stays (the warm hues, red to yellow); from the second on the pigment's holds alone
 
 
 VIVID_L = (25.0, 45.0)     # DEFAULT: a coat darker than this is black pigment over the colour, not a colour in poor light: it stays dark (the dark grouper came out orange, 22 Dec)
@@ -220,7 +233,7 @@ def own_colours(rec, P):
     for L in PA.get('grown') or []:
         L = dict(L); c = lab_rgb(L['lab']) if L.get('lab') else cells_rgb(L['cells'])
         L['lab'] = [round(float(v), 2) for v in lab(np.array(card(develop(c, 1.0, O['mark_sat'], c_max=O['mark_c']))))]
-        if L.get('class') in ('lines', 'bars'): L['_soften_SL'], L['_soften_gain'] = O['line_soft']
+        if L.get('class') in ('lines', 'bars'): L['_soften_SL'], L['_soften_gain'] = O['line_soft'] if not L.get('fade_SL') else (float(L['fade_SL']), 1.0)      # (record fade_SL: a mark that runs out into the coat, as the wine red of a wrasse's tail root)
         if L.get('class') == 'spots':
             k = max(O['spot_px'] / (float(L['size_SL']) * rec['SL_mm'] / 1000.0 * P['px_per_m']), 1.0)
             for q in ('size_SL', 'spacing_SL', 'ring_SL', 'blur_SL'):
@@ -424,10 +437,10 @@ def lab(c):
     return np.array([116 * f[1] - 16, 500 * (f[0] - f[1]), 200 * (f[1] - f[2])])
 
 
-def lab_rgb(L):
+def lab_rgb(L, clip=True):
     fy = (L[0] + 16) / 116; f = np.array([fy + L[1] / 500, fy, fy - L[2] / 200])
     X = np.where(f ** 3 > 0.008856, f ** 3, (f - 16 / 116) / 7.787) * _WP
-    return np.clip(np.linalg.solve(_M, X), 0, 1)
+    c = np.linalg.solve(_M, X); return np.clip(c, 0, 1) if clip else c
 
 
 def fin_colour(c, P):

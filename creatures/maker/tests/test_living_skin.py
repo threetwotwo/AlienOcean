@@ -150,3 +150,6 @@ def test_a_face_may_leave_the_backs_tone_at_the_nape():
     assert np.allclose(face_height(hs, x, g, 1.0), hs)      # a record that says nothing: the back's tone runs on to the snout
     assert np.allclose(face_height(hs, x, g, 0.2), [0.2, 0.12, 1.0, -0.7])      # the brow near the flank's tone; the body and the throat as they were
     r = np.linspace(g - 0.06, g + 0.06, 200); assert np.abs(np.diff(face_height(np.ones(200), r, g, 0.0))).max() < 1.6 * 0.12 / 199 / SCALE_FADE_SL      # it comes in over the whole band, no line
+    lipx = np.array([0.0, 0.005, 0.03, 0.2]); up = np.ones(4)
+    assert np.allclose(face_height(up, lipx, g, 1.0, 0.0), [0, 0, 1, 1])      # a pale upper lip under a dark brow
+    assert np.allclose(face_height(up, lipx, g, 1.0, 0.0, (0.03, 0.1)), [0, 0, 0, 1])      # or a whole pale snout

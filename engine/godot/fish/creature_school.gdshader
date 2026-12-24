@@ -262,7 +262,7 @@ uniform vec4 under_map = vec4(0.0);      // map u = x * X + y, v = z * Y + w on 
 uniform vec3 under_at = vec3(0.0);       // the flank's own plane there (|z|), and from where to where along the fish its outline is given
 uniform vec2 under_rim[9];               // that outline: its lower and upper edge (body lengths)
 uniform float under_seen = 0.0;          // 1 = a posed fish in a still: UV2 is the place on the body's map behind each of the fin's points as this one camera sees it (creature_school_mesh.gd flank_seen), x < 0 = none
-const float UNDER_SHADE = 0.8;           // DEFAULT: the light passes the web twice
+const float UNDER_SHADE = 0.68;          // DEFAULT: the light passes the web twice, and the fin stands in its own shade on the flank
 varying vec4 cl_pack;                    // (several in one: a shader has 32 slots in all and this one fills them)
 #define cl_tone cl_pack.x
 #define cl_over cl_pack.z
@@ -802,8 +802,10 @@ void fragment() {
 		EMISSION = sv * f * env;
 	}
 	if (fin_shows > 0.0) {
-		vec3 own_hue = sqrt(ALBEDO / max(max(ALBEDO.r, max(ALBEDO.g, ALBEDO.b)), 1e-3));
-		ALBEDO = mix(ALBEDO, texture(under_tex, cl_under).rgb * own_hue * UNDER_SHADE, clamp(fin_shows * web * (1.0 - max(col.a, fin_see_alpha_min)), 0.0, 0.9) * cl_over * (1.0 - cl_small) * step(0.0, cl_under.x));
+		// (through the web's own hue twice: mixed with its pale tone alone a snapper's blue stripe came out grey. The root is flesh and clears on the way out: clear from the skin on, the fin read as a
+		// decal, garden judges round 22. up: 0 at a fin's foot, 1 at its tip; the fins stand in two rows on their map, feet down, maker fins.py)
+		vec3 own_hue = ALBEDO / max(max(ALBEDO.r, max(ALBEDO.g, ALBEDO.b)), 1e-3); float up = 1.0 - fract(UV.y * 2.0);
+		ALBEDO = mix(ALBEDO, texture(under_tex, cl_under).rgb * own_hue * UNDER_SHADE, clamp(fin_shows * web * (1.0 - max(col.a, fin_see_alpha_min)), 0.0, 0.9) * smoothstep(0.3, 0.6, up) * cl_over * (1.0 - cl_small) * step(0.0, cl_under.x));
 	}
 	if (fin_see > 0.0) {
 		// px_small_see: a small fish's membrane shows more of the water behind (a thin film under a pixel is mostly what is behind it)
@@ -920,9 +922,10 @@ void fragment() {
 		vec3 up = vec3(0.0, 1.0, 0.0); vec3 from = normalize(up + 0.9 * (vw - up * vw.y) + 0.5 * vec3(water_sun_w.x, 0.0, water_sun_w.z));
 		float a = acos(clamp(dot(fn, normalize(vw + from)), 0.0, 1.0)); float wide = exp(-pow(a / 0.3, 2.0));
 		// (the film lies over scales that each lean a little their own way: where the form itself hardly turns, on the flank and the nape, that spreads the lamp's picture wide and faint, through the coat;
-		// on a lip, a lid or the gill cover's edge it stays a fine bright line. Without it a moon wrasse's long flat side mirrored one hard white bar: plastic, 24 Dec. A fin's foot, cl_sheen 0, goes with the flank)
-		float level = cl_sheen <= 0.0 ? 1.0 : 1.0 / (1.0 + pow(length(fwidth(skin_n)) / max(length(fwidth(rest)), 1e-6) / FILM_TURN, 2.0)), cw = sqrt(0.055 * 0.055 + FILM_LEAN * FILM_LEAN * level), core = exp(-pow(a / cw, 2.0)) * 0.055 / cw;
-		vec3 through = mix(vec3(1.0), ALBEDO / max(max(ALBEDO.r, max(ALBEDO.g, ALBEDO.b)), 1e-3), level) * (1.0 - 0.3 * level);
+		// on a lip, a lid or the gill cover's edge it stays a fine bright line. Without it a moon wrasse's long flat side mirrored one hard white bar: plastic, 24 Dec. A fin's foot, cl_sheen 0, goes with the flank;
+		// bare: the head's skin has few scales or none and lies smooth, so it keeps a soft wet gleam)
+		float level = cl_sheen <= 0.0 ? 1.0 : 1.0 / (1.0 + pow(length(fwidth(skin_n)) / max(length(fwidth(rest)), 1e-6) / FILM_TURN, 2.0)), bare = level * smoothstep(-4.0, -1.5, (rest.x - lid_eye.x) / max(lid_eye.w, 1e-3)), cw = sqrt(0.055 * 0.055 + FILM_LEAN * FILM_LEAN * (level - 0.85 * bare)), core = exp(-pow(a / cw, 2.0)) * 0.055 / cw;
+		vec3 through = mix(vec3(1.0), ALBEDO / max(max(ALBEDO.r, max(ALBEDO.g, ALBEDO.b)), 1e-3), level - 0.6 * bare) * (1.0 - 0.3 * (level - bare));
 		vec3 tint = mix(vec3(1.0), 0.5 + 0.5 * cos(vec3(0.0, 2.1, 4.2) + 16.0 * a), 0.25 * (1.0 - core));
 		EMISSION += mu * AO * lit * (0.012 * wide * tint + 1.1 * core * through);
 		// the water all round, and the milk of the film seen edge on

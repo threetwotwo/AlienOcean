@@ -59,3 +59,36 @@ def test_a_living_fish_is_read_against_its_own_back(tmp_path):
     P = lambda Q: [[10 + q[0] / 100 * (500 / 6 - 10), 50 - q[1] / 100 * (500 / 6 - 10) * W / H] for q in Q]; own = dict(id='drawn', px=T['px'], snout=T['snout'], cbase=T['cbase'], top=P(R['outline']['top']), bot=P(R['outline']['bot']))
     R['outline']['top'] = [[x, 1.5 * y] for x, y in R['outline']['top']]; m = coats.read(dict(SPEC, layers=SPEC['layers'][1:2], photo=own), p, None, R)[0][0]; b = m['prepattern']['outlines']
     h = lambda O: sorted(float(np.mean(np.array(q)[:, 1])) for q in O); assert np.allclose(h(a), h(b), atol=0.01) and 'drawn' in m['_origin']
+
+
+def test_a_line_a_scale_row_goes_on_under_the_side_fin(tmp_path):
+    """upright lines drawn as dashes, one a scale, are read as lines (along_SL), and under a fin that lies over them the skin beside it stands in (hide `from`): carried
+    across, the fine lines there were wiped away"""
+    p, T, R = fish(tmp_path, marks=False); im = Image.open(p); d = ImageDraw.Draw(im)
+    for x in range(200, 420, 11):
+        for y in range(105, 195, 9): d.rectangle((x, y, x + 3, y + 5), fill=(150, 40, 40))
+    d.rectangle((250, 100, 294, 200), fill=(40, 90, 220)); im.save(p); fin = [[41.4, 33], [49.3, 33], [49.3, 67.3], [41.4, 67.3]]
+    L = dict(name='lines', seeds=[[25, 50]], local=dict(axis=[-1, 1, 0], SL=0.012, over=3), within=[[32, 36], [70, 36], [70, 64], [32, 64]], min_SL=0.006, smooth_SL=0.0008); S = dict(ground=[[25, 50]], smooth_SL=0.0015, layers=[L])
+    read = lambda **k: [np.array(o) for o in coats.read(dict(S, **k), p, T, R)[0][0]['prepattern']['outlines']]
+    under = lambda O: sum((o[:, 0].mean() * 440 + 60 > 252) & (o[:, 0].mean() * 440 + 60 < 292) & (np.ptp(o[:, 1]) > 0.7) for o in O)
+    along = dict(L, local=dict(L['local'], along_SL=0.015, over=2)); f = [{'poly': fin, 'from': [55 / 6, 0]}]; whole = read(layers=[along], hide=f)
+    assert under(whole) >= 4 and sum(np.ptp(o[:, 1]) > 0.7 for o in whole) >= 18, [round(float(np.ptp(o[:, 1])), 2) for o in whole]
+    assert under(read(layers=[along], hide=[dict(poly=fin, flow=0)])) <= 1 and all(np.ptp(o[:, 1]) < 0.3 for o in read(hide=f))      # (planted: carried across; not joined)
+
+
+def test_a_colour_is_a_rival_only_where_its_layer_may_lie(tmp_path):
+    """the redder end of a pink band stays the band's, though another layer, elsewhere on the fish, is redder still"""
+    p, T, R = fish(tmp_path, marks=False); im = Image.open(p); d = ImageDraw.Draw(im); d.rectangle((150, 140, 220, 160), fill=(240, 130, 150)); d.rectangle((221, 140, 260, 160), fill=(215, 80, 90)); d.rectangle((400, 130, 440, 170), fill=(170, 30, 40)); im.save(p)
+    band, root = dict(name='band', seeds=[[30, 50]]), dict(name='root', seeds=[[70, 50]]); S = dict(ground=[[50, 35], [50, 65]], layers=[band, root])
+    end = lambda s: np.array(coats.read(s, p, T, R)[0][0]['prepattern']['outlines'][0])[:, 0].max() * 440 + 60
+    assert end(S) < 225 and end(dict(S, layers=[band, dict(root, within=[[63, 40], [76, 40], [76, 60], [63, 60]])])) > 255
+
+
+def test_a_coat_off_two_photos(tmp_path):
+    """the face off one photo, the flank off another: each part keeps its own photo, and both stand in the record in the order of the parts"""
+    import json
+    p, T, R = fish(tmp_path); q = str(tmp_path / 'half.png'); Image.open(p).resize((W // 2, H // 2), Image.LANCZOS).save(q); P = lambda Q: [[10 + a / 100 * (500 / 6 - 10), 50 - b / 100 * (500 / 6 - 10) * W / H] for a, b in Q]
+    own = dict(id='drawn', px=[W, H], snout=T['snout'], cbase=T['cbase'], top=P(R['outline']['top']), bot=P(R['outline']['bot'])); part = lambda k, px: dict(SPEC, hide=[], layers=SPEC['layers'][k:k + 1], photo=dict(own, px=px))
+    json.dump(dict(parts=[part(0, [W, H]), part(2, [W // 2, H // 2])]), open(tmp_path / 's.json', 'w')); json.dump(dict(record=R), open(tmp_path / 'r.json', 'w'))
+    coats.main([str(tmp_path / 's.json'), str(tmp_path / 'r.json'), f'{p},{q}', '-', str(tmp_path / 'o.json')]); M = json.load(open(tmp_path / 'o.json'))['record']['paint']['marks']
+    assert [m['name'] for m in M] == ['bar', 'spots'] and abs(np.array(M[0]['prepattern']['outlines'][0])[:, 0].min() - 140 / 440) < 0.009
