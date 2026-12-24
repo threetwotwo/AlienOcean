@@ -25,6 +25,10 @@ day the milestone was reached.
 - The approved-look check draws the waterline views on the game's own step again (`ViewSmoother` off under `AO_LC`): the smoother camera (PR 538) shows them a step later, and every edge stood a pixel aside. Low view against the approved picture now: 0.6 of 255.
 - Test: `test_sun_screen.gd` N6, from 5 cm to 3 m over the water, planted fault `straight`.
 
+## Key frame stage: her lamp and paint can be tried live (24 Dec, key frame lead)
+- Two blind judges found her face flat in the calm garden. The lamp in her visor (set for an older, darker garden) lit the shade under her fringe, and the stage could not turn it down: `lamp.txt` was read again only for a girl dressed by her maker's own hook. Now for every girl.
+- New: `look.txt` beside `girl.bin`, a line = one setting of one kind of her materials ("hair skin_shine 1.0", "skin tone 0.91 0.82 0.80"), read for every picture.
+
 ## Key frame stage: far levels go by the camera that looks (24 Dec, key frame lead)
 - What was wrong: corals chose their far form once, from the picture's own place. A swimmer's picture taken 14 m away showed the corals right before it in the form meant for 14 m, with flat facets and pointed ends. The key view was never touched, but every swimming view made with this stage looked worse than the game.
 - Now each camera gets the levels the game would give it (`_look_from` in `tools/keyframe_stage.gd`), shadows and soft corals included.
