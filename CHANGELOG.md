@@ -4,6 +4,11 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## The calm garden's way out opens into blue water (24 Dec, thread "Make the calm garden playable")
+- What you see: the garden lead's newest arrangement in the level. Past the pink fans the sand lane opens into open water, and the last stone has its own coral field.
+- A door between places may say where she comes out ("arrive"), so coming back from the Canyons can end at the garden's far side. A door she comes out in stays shut until she has left it (`tests/test_place_door.gd`).
+- The nightly run now swims through the garden (`tests/run_calm_garden.sh`).
+
 ## The First Cave from its key frame, Coral Trees round 8 (24 Dec, open world thread)
 - What you see in the First Cave: the key frame's own room, with its stone beds, golden soft trees and plum fans. Around noon a real beam of sun falls through a chimney in the roof onto three sleeping nurse sharks, which have real bodies now. She can swim up the chimney.
 - What you see in the Coral Trees: clean bark (the closed polyps left gaps that drew brown scribbles), crisp branch shade, deeper contrast, rays in the open water. Blind judge, Blender / game: 7.8 / 7.4 (was 7.7 / 6.9 at best).
