@@ -6,7 +6,7 @@
 // Unreal light function did: mean ~1, strength by depth, slid by the refracted sun.
 // What a coral's program leaves out when its material has not got it (look/program_fit.gd, 60 fps thread 24 Dec): bare sand's colour, tiles that sink, the glow, a sea fan's skin (its
 // "discard" made the GPU ask every coral's pixels twice), the skirts. Change one of these later with ProgramFit.set_value.
-//! fit: sand_lock fade_r glow_k sheet_k tier_tint skirt_k join_k
+//! fit: sand_lock fade_r glow_k sheet_k tier_tint skirt_k join_k own_k
 shader_type spatial;
 render_mode blend_mix, cull_back, diffuse_lambert, specular_disabled;
 
@@ -69,6 +69,7 @@ uniform float fluor_night = 0.0;      // the same pigments under the glow of the
 //    screen (no cross-fade yet; the last level, reef_win.z = 1, shrinks onto its seat over its last 20 %: no pop);
 //  - CDLOD: inside the live morph band the colony rides the ground's morph by dy (stays on the ground the eye sees).
 #include "res://look/reef_window.gdshaderinc"   // reef_tier, reef_end_m, reef_win + reef_window() (shared with look/reef_mask.gdshader)
+#include "res://look/coral_own.gdshaderinc"      // each coral a little bent and stretched on its own (0 = not)
 #include "res://look/coral_macro.gdshaderinc"
 varying float v_turn;      // how much a wet skin turns inside this pixel
 #include "res://look/coral_skin.gdshaderinc"      // stone, flesh, fan, sponge: how a coral answers light
@@ -79,6 +80,7 @@ void vertex() {
 	v_tone = reef_tier >= 0 ? INSTANCE_CUSTOM.zw : vec2(0.0);
 	v_sheet = sheet_k * clamp((1.0 - COLOR.a) * 2.0, 0.0, 1.0);
 	if (reef_tier >= 0) {
+		if (own_k > 0.0) coral_own(VERTEX, NORMAL, MODEL_MATRIX, INSTANCE_CUSTOM.x);
 		VERTEX = reef_window(VERTEX, MODEL_MATRIX, INSTANCE_CUSTOM, morph_eye, morph_band);
 	} else
 	if (morph_band.y > 0.0) {

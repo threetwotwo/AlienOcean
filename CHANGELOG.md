@@ -4,6 +4,14 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Garden bushes of three ages, a coat with a dark heart and pale tips, and a bend of its own for every coral (25 Dec, reef thread)
+- Gary: "Looking too copy pasted and chaotic", "lighter values at the tip or something?" Nothing changes in the game yet: the pieces wait for the garden's joint before and after.
+- Ages: a small bush was the same shape shrunk and a large one the same blown up, so arms side by side differed five to seven times in thickness. Now young (3 to 6 stems, 0.33 m wide) and old ones (17 to 24 stems, a round crown 0.9 m wide) with arms of one thickness, 4 and 8 shapes, pink and green, five levels, solid blocks. `tools/reef/ages.py` gives each seat of a garden the age its width asks for.
+- Coat: light follows the whole coral, not each twig: deep heart and foot, full colour, pale only on ends along the crown's outer edge. Also on the eight worn bushes.
+- `look/coral_own.gdshaderinc` (`own_k` in `world_dress/scene_place_coral.tres`, 0 = off): every coral bends, leans and stretches a little by its place; the foot stays. `tools/reef/own_shape.py` measures it against the solid blocks, which do not bend.
+- `adapters/godot/scene_place.gd` `SKIN`: a coral of many fine arms keeps its nearer levels longer, by its skin and not its width (its arms turned to shards 2 m away).
+- `tools/blockout/level_stills.gd`: a look may set numbers of the corals' material (`"coral": {"own_k": 1}`).
+
 ## A side fin whose root stays in its flesh, and lines that run over the back in one piece (25 Dec, fish shapes thread)
 - What you will see: a fish that hangs still and rows with its side fins keeps a smooth fin root. Before, a pale piece with a cut edge stood out in front of the root whenever a fin opened wide (snapper and trevally most). A clownfish's black lines cross its back without a step; so do the bars of every banded fish.
 - Fin root (`cage/fin_foot.py` `begin`, `blender/export_glb.py`): a side fin's rays have their heads deep in the body and turn whole about them, and the flesh over them follows only by and by. So the hidden start of the web swung out through the skin. The near fin now begins just under the flesh's upper edge (`BEGINS`). All species, fewer triangles.

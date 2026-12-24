@@ -34,6 +34,8 @@ func _process(_d: float) -> bool:
 	if n == 0 and S.looks[j][1].has("water"): WorldRoot.set_level_water(S.looks[j][1].water, self); g._applied_hours = -99.0      # (the world takes it at once: it looks only when the hour or her depth has changed)  # the level's water settings, whole (adapters/godot/world_root.gd LEVEL_WATER)
 	if n == 0 and g.level.get("forest") != null:      # the coral trees' skin: "tree": {"fluor_k": 0}
 		for k in S.looks[j][1].get("tree", {}): g.level.forest.mat.set_shader_parameter(k, S.looks[j][1].tree[k])
+	if n == 0:                                             # the corals' own skin and shape: "coral": {"own_k": 1} (a number holds for the looks after it too, until one of them sets it back)
+		for c in S.looks[j][1].get("coral", {}): for q in ReefCell._mats: ProgramFit.set_value(q, c, S.looks[j][1].coral[c])
 	if n == 0:                                             # nodes left out of this look, by name (globs): "hide": ["Reef", "Sand*"]; what the count of triangles then loses is theirs
 		for q: Node in _hidden: q.visible = true
 		_hidden.clear()
