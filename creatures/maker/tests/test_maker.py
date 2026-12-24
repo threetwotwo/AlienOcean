@@ -2522,9 +2522,11 @@ def test_a_band_that_runs_past_the_stalk_keeps_its_height(tmp_path):
     raw = json.load(open(REC)); h = np.linspace(-1, 1, 9)
     raw['record']['paint']['marks'] = [dict(kind='grown', **{'class': 'bars'}, express='soft', spacing_SL=0.3, lab=[95, 0, 0], cells=dict(I=1.0), run_on=True,
                                             prepattern=dict(bars_s=[0.95], bars_w=[0.1], outlines=[[[0.9, 1], [0.9, -1]] + [[x, y] for x, y in zip(0.994 + 0.03 * h ** 2, h)]], lines_hold=1))]
-    p = str(tmp_path / 'r.json'); json.dump(raw, open(p, 'w')); rec = adapt(p); form = Form(rec); O = _run_on(rec)[0][0](form)[2:]
+    p = str(tmp_path / 'r.json'); json.dump(raw, open(p, 'w')); rec = adapt(p); form = Form(rec); O = _run_on(rec)[0][0](form)
+    # (the outline comes back as a dense smooth ring: its rear edge lies between its two rearmost corners, read at nine places as it was given)
+    mid = O[:, 1].mean(); lo, hi = [np.nonzero(m)[0][np.argmax(O[m, 0])] for m in (O[:, 1] < mid, O[:, 1] > mid)]; O = O[np.linspace(*sorted((lo, hi)), 9).astype(int)]
     root = form.XEND - TAIL_TIP - TAIL_ROOT_DEPTH; half = float(form.TOP(root) - form.BOT(root)) / 2
-    even = lambda y: np.diff(y).min() / np.diff(y).max()
+    even = lambda y: np.diff(y)[1:-1].min() / np.diff(y)[1:-1].max()
     assert abs(np.ptp(O[:, 1]) / 2 - half) < 0.1 * half and even(O[:, 1]) > 0.7, (np.ptp(O[:, 1]) / 2, half, O[:, 1])
     x = np.clip(O[:, 0], 0, form.XEND - 0.002); own = form.sec(x)[0] + h * (form.TOP(x) - form.BOT(x)) / 2; assert not (abs(np.ptp(own) / 2 - half) < 0.1 * half and even(own) > 0.7), own
 

@@ -14,13 +14,16 @@ the head and belly and stand 2 to 5 % SL over the specimen's back). LIVING.json 
   nostrils       {A, P}             [x, y] of the front and the rear nostril (P where the species has two), as seen from the side; not named: they keep their share of the way to the eye
   width          [[x, gain], ...]   the half-width against the record's, where living fish seen from above or in front are wider or narrower
   above          [[x, half width], ...]   the body seen from above, or its width head-on, without the eyes and the side fins: goes over the record's half-widths whole
-  round          [[x, n], ...]      how square the upper half of the section is there: 2 an ellipse, less a roof, more a broad flat brow; past its last point the record's own
+  round          [[x, n], ...]      how square the upper half of the section is there: 2 an ellipse, less a roof, more a broad flat brow; past its last point the record's own; round_low the lower half (full cheeks, a flat throat)
   fins           {fin: {edge, corners, root}}   d1, d2, an: [[x, height over the body's edge], ...] from the front of the foot round the ray tips to its rear end;
                                     caudal: [[x, y], ...] upper root round the tips to the lower; pectoral, pelvic: [[x, y], ...] first ray's root round the tips to the last
-                                    ray's, with root [[x, y], ...] = its base line. corners = indices where the edge turns sharply (a lobe's tip); smooth between them
+                                    ray's, with root [[x, y], ...] = its base line. corners = indices where the edge turns sharply (a lobe's tip); smooth between them.
+                                    first = the point of the edge where the first ray ends, where its front edge is a row of ray tips and not one long ray (a round fin); last = where
+                                    the last one ends (an open fan, a round tail)
   mouth          {corner: [x, y], lip_up: [tip, corner]}   where the closed lips' line ends, from the side (x) and head-on (y, and the half-width it gives): the line runs flat across the front and turns
                                     down to it; its front is this frame's origin; the upper jaw's bones, the lips' edge and the lower jaw go with it, none of the way at the jaw's joint.
-                                    lip_up: how tall the upper lip stands over the line, at the tip and at the corner (not given: the record's own)
+                                    lip_up: how tall the upper lip stands over the line, at the tip and at the corner (not given: the record's own);
+                                    roll: how far the upper and the lower lip roll out over the skin behind them (creature_maker.form LIP_FOLD x this is the fold's depth): a living lip that only shows as a line has little
   teeth          {crown, n, len, wid}   the biting row of both jaws where the species' own teeth are known (cage/teeth.py: crown 'incisor' or none): laid over the record's rows
   bands          {mark, outlines}   the white bands of a coat, traced on the living fish: mark = its place in paint.marks, outlines = one {front, rear} per band, [[x, y], ...] from the back
                                     to the belly (null: right on the specimen, stays)
@@ -106,7 +109,8 @@ def apply(D, LV):
     if LV.get('above'):
         P = smooth(LV['above'], BODY_N); w = lambda s: np.interp(s, P[:, 0], P[:, 1]); h0 = np.array([p[:2] for p in O['hw']], float); lo = SNOUT; tail_ = [p for p in O['hw'] if p[0] > SL + 0.01]      # the lips and jaws lie on it and go with it (before SNOUT both widths run out to nothing: the gain there)
         RS.widen(R, lambda u: float(w(max(u / SL, lo)) / max(np.interp(max(u / SL, lo) * SL, h0[:, 0], h0[:, 1]) / SL, 1e-6))); O['hw'] = [[r2(a * SL), round(float(b) * SL, 3)] for a, b in P] + tail_; O['_origin_hw_living'] = LV.get('above_from', src)
-    if LV.get('round'): O['nUp'] = [[r2(a * SL), n] for a, n in LV['round']] + [p for p in O['nUp'] if p[0] > LV['round'][-1][0] * SL + 0.01]; O['_origin_nUp_living'] = LV.get('above_from', src)
+    for k, q in (('nUp', 'round'), ('nLo', 'round_low')):
+        if LV.get(q): O[k] = [[r2(a * SL), n] for a, n in LV[q]] + [p for p in O[k] if p[0] > LV[q][-1][0] * SL + 0.01]; O[f'_origin_{k}_living'] = LV.get('above_from', src)
     if e:
         ye = E['y']; E.update(new, y=up([[e['x'], e['y']]])[0][1], _origin_living=src); du, dy = E['u'] - e0['u'], E['y'] - e0['y']
         for g_, v in ((R.get('muscles') or {}).get('eye') or {}).items():
@@ -116,6 +120,8 @@ def apply(D, LV):
     for k, p in (LV.get('nostrils') or {}).items():
         q = R['nostril' + k]; q['u'], q['y'] = up([p])[0]; q['_origin_living'] = LV.get('nostrils_from', src)
     if (LV.get('mouth') or {}).get('corner'): move_mouth(R, R0, LV['mouth']['corner'], up, LV['mouth'].get('lip_up')); R['mouth']['_origin_living'] = LV.get('mouth_from', src)
+    if (LV.get('mouth') or {}).get('roll'):
+        for k, v in zip(('upRoll', 'lowRoll'), LV['mouth']['roll']): R['lips'][k] = dict(R['lips'].get(k) or {}, out=round(v * SL, 3))
     if LV.get('teeth'):
         for J in ((R.get('teeth') or {}).get('jaws') or {}).values():
             for q in J.get('rows') or []: q.update(LV['teeth'])
@@ -125,6 +131,9 @@ def apply(D, LV):
     ride(R, old, skip=tuple(LV['fins']))      # a fin nobody measured alive keeps its height over the body's edge and goes with the skin it stands on
     for k, f in LV['fins'].items():
         P = smooth(f['edge'], EDGE_N, f.get('corners', ()))
+        L = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]
+        for q in ('first', 'last'):
+            if f.get(q): (M[k] if k in M else sk[k])[q] = round(float(L[np.linalg.norm(P - np.asarray(f[q], float), axis=1).argmin()] / L[-1]), 3)
         if k in ('d1', 'd2', 'd', 'an'):
             s, sg = ('bot', -1) if k == 'an' else ('top', 1); M[k]['edge'] = [[r2(x * SL), r2(skin[s](x * SL) + sg * h * SL)] for x, h in P]; M[k]['u'] = [r2(f['edge'][0][0] * SL), r2(f['edge'][-1][0] * SL)]; M[k]['_origin_edge'] = src
         elif k == 'caudal': M[k]['edge'] = [[r2(a), r2(b)] for a, b in up(P)]; M[k]['_origin_edge'] = src
@@ -137,7 +146,7 @@ def apply(D, LV):
         for i, o in enumerate(LV['bands']['outlines']):
             if o: O_[i] = band(o, y(skin['top']), y(skin['bot']))
         m['_origin_living'] = src
-    D.setdefault('_trace', {})['living'] = dict(version=VERSION, photos=[p['id'] for p in LV['photos']], parts=['outline.' + k for k in ('top', 'bot') if k in LV] + ['skeleton.eye'] * bool(e) + ['fins.' + k for k in LV['fins']] + [k for k in ('above', 'round', 'bands') if LV.get(k)]); return D
+    D.setdefault('_trace', {})['living'] = dict(version=VERSION, photos=[p['id'] for p in LV['photos']], parts=['outline.' + k for k in ('top', 'bot') if k in LV] + ['skeleton.eye'] * bool(e) + ['fins.' + k for k in LV['fins']] + [k for k in ('above', 'round', 'round_low', 'bands') if LV.get(k)]); return D
 
 
 if __name__ == '__main__':

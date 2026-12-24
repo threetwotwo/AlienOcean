@@ -85,3 +85,20 @@ def test_known_teeth_go_over_the_records_rows():
     P = json.loads(json.dumps(D)); P['record']['teeth'] = dict(jaws={k: dict(rows=[dict(n=20, len=0.3, wid=0.6, **{'from': 0.04, 'to': 0.8})], canines=[]) for k in ('up', 'lo')})
     J = living.apply(P, dict(LV, teeth=dict(crown='incisor', n=24)))['record']['teeth']['jaws']; assert all(J[k]['rows'][0]['crown'] == 'incisor' and J[k]['rows'][0]['n'] == 24 and J[k]['rows'][0]['len'] == 0.3 for k in J)
     assert 'crown' not in living.apply(P, LV)['record']['teeth']['jaws']['up']['rows'][0]
+
+
+def test_how_far_the_lips_roll_out_is_the_living_fishs():
+    # (24 Dec, a clownfish with the specimen's dried rims: rubber lips on a face whose living mouth shows as one line)
+    P = json.loads(json.dumps(D)); P['record']['lips']['upRoll'] = dict(out=0.2, ry=0.2); SL = P['record']['outline']['end']; m = dict(corner=[0.08, -0.03])
+    a, b = (living.apply(P, dict(LV, mouth=q))['record']['lips'] for q in (dict(m, roll=[0.0005, 0.0004]), m))
+    assert a['upRoll'] == dict(out=round(0.0005 * SL, 3), ry=0.2) and a['lowRoll']['out'] == round(0.0004 * SL, 3) and b['upRoll']['out'] == 0.2
+
+
+def test_the_first_and_last_ray_end_where_they_do_on_the_living():
+    E = [[0.6, 0], [0.63, 0.03], [0.7, 0.1], [0.8, 0.13], [0.88, 0.1], [0.89, 0]]; R = living.apply(D, dict(LV, fins=dict(LV['fins'], an=dict(edge=E, first=[0.63, 0.03]))))['record']['skeleton']['median']['an']
+    assert 0.05 < R['first'] < 0.25 and 'last' not in R and 'first' not in living.apply(D, dict(LV, fins=dict(LV['fins'], an=dict(edge=E))))['record']['skeleton']['median']['an']
+
+
+def test_the_lower_half_of_the_section_may_be_measured_too():
+    O = living.apply(D, dict(LV, round_low=[[0, 2.2], [0.2, 3.0]]))['record']['outline']; SL = O['end']; assert [0.2 * SL, 3.0] == [round(O['nLo'][1][0], 6), O['nLo'][1][1]] or abs(O['nLo'][1][0] - 0.2 * SL) < 0.01
+    assert all(b[0] > a[0] for a, b in zip(O['nLo'], O['nLo'][1:]))

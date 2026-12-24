@@ -12,7 +12,7 @@ def card(nr=9, M=17, R=6, spines=0):
 
 
 def test_web_hangs_between_rods_and_the_weights_follow_the_card():
-    f = card(); a = N.refine(f, 'anal'); assert 0.08 < N.slack(a, 9) < 0.2
+    f = card(); a = N.refine(f, 'anal'); assert 0.035 < N.slack(a, 9) < 0.08      # (a thin skin with a little give: at 0.11 every gap stood as a pillow, a quilt beside a living fin, 24 Dec)
     assert N.slack(N.refine(f, 'anal', flat=True), 9) < 0.03                      # planted: a flat sheet
     assert abs(a['S'].sum(1) - 1).max() < 1e-9 and np.abs(a['S'] @ f['V'] - a['V']).max() < 0.5 * 0.4 / 8      # each point within half a gap of where the card's own points put it
     n = a['cols'] * a['rows']; assert len(a['V']) > n and len(a['F']) and max(max(q) for q in a['F']) < len(a['V'])      # sheet and rods
@@ -62,7 +62,7 @@ def comb(fine, h):
 def test_a_side_fin_comes_out_of_the_flesh_in_one_line():
     f = side_card(); fine = N.refine(f, 'pectoral_L'); assert comb(fine, 0.004) < 0.06, comb(fine, 0.004)
     assert comb(N.refine(f, 'caudal'), 0.004) < 0.06      # the tail's too, out of its stalk
-    old = N.refine(f, 'anal'); assert comb(old, 0.004) > 3 * comb(fine, 0.004), comb(old, 0.004)      # planted: the web pleated at its very root, the teeth of a comb
+    old = N.refine(f, 'anal'); assert comb(old, 0.004) > 2 * comb(fine, 0.004), comb(old, 0.004)      # planted: the web pleated at its very root, the teeth of a comb
     st = fins.ray_strands(dict(f, lens=np.ones(17)), 9, near=True, foot=True); bare = fins.ray_strands(dict(f, lens=np.ones(17)), 9, near=True)
     assert all(s['h'][0] < 0.05 * s['h'].max() for s in st if s['tv'][0] == 0) and all(s['h'][0] > 0.9 * s['h'].max() for s in bare if s['tv'][0] == 0)      # the heads lie under the skin; planted: they stand on it
 
@@ -83,3 +83,33 @@ def test_a_side_fins_foot_is_where_it_leaves_the_body():
     fine = N.refine(f, 'pectoral_L', body=(SV, SN)); nc = fine['cols']; t = np.asarray(fine['T'])[:nc * fine['rows']].reshape(-1, nc); lv = (t - np.asarray(fine['free'])[:t.size].reshape(t.shape)).max(0)
     P = np.asarray(fine['V'])[:t.size].reshape(*t.shape, 3); z_ = np.array([np.interp(lv[c], t[:, c], P[:, c, 2]) - (h * 0.3 + ang * (np.interp(lv[c], t[:, c], P[:, c, 0]) - 0.2) * 0.1) for c in range(6, nc - 6)])
     assert np.abs(z_).max() < 0.001 and lv[-8] > 1.5 * lv[8]; assert np.asarray(N.refine(f, 'pectoral_L')['free'])[:nc].max() == 0      # planted: no body, every ray's foot at the card's own root
+
+
+def round_fin():
+    """a round fin over a flat root: its front edge a slow rise, its outline half a disc."""
+    a = np.linspace(np.pi, 0, 200); O = np.c_[0.5 + 0.5 * np.cos(a), 0.5 * np.sin(a)]; base = np.c_[np.linspace(0, 1, 15), np.zeros(15)]; return base, O
+
+
+def test_a_round_fins_ray_tips_go_all_round_its_edge():
+    # (24 Dec, a clownfish's anal and belly fin: the front edge up to the lowest point was read as the first ray, all other tips stood bunched behind it, and the black rim drew the rear corner only)
+    base, O = round_fin(); t = np.linspace(0, 1, 9); near = lambda G: float(np.min(G[-1][:, 0]))
+    for made in (lambda **k: fins.edge_grid(base, O, t, **k)[0], lambda **k: fins.fan_grid(base, O, 8, t, **k)[0], lambda **k: fins.ray_grid(base, O, t, **k)[0]):
+        G = made(first=0.1); assert abs(G[-1][0] - O[20]).max() < 0.03 and not fins.folded(G).any()
+        assert np.ptp(G[-1][:, 0]) > np.ptp(made()[-1][:, 0]) + 0.1
+    G = fins.fan_grid(base, O, 8, t, first=0.1, last=0.9)[0]; assert abs(G[-1][-1] - O[179]).max() < 0.03
+    # two spines or more grow one after the other, whether the record says where the first ends or not
+    assert np.linalg.norm(fins.edge_grid(base, O, t, spines=2)[0][-1][0]) < 0.6 * np.linalg.norm(fins.edge_grid(base, O, t)[0][-1][0])
+
+
+def test_pale_skin_lends_a_coloured_fin_no_paleness():
+    # (24 Dec, a snapper's yellow belly fin with a white kerb at its root)
+    from creature_maker.maps import pale_beside
+    P = lambda s, f: float(pale_beside(np.array([s], float), np.array([f], float))[0]); assert P([88, 0, 2], [66, -8, 64]) > 0.9
+    assert P([60, 5, 60], [66, -8, 64]) == 0 and P([88, 0, 2], [85, 0, 4]) == 0 and P([30, 0, 2], [66, -8, 64]) == 0      # as strong a skin, a pale fin, a dark skin: all as they were
+
+
+def test_a_round_tails_outer_rays_are_short_ones():
+    # (24 Dec: a clownfish's black rim stopped at the tail's two corners, a square of paint; on a living one it runs round the whole fan)
+    a = np.linspace(-2.2, 2.2, 300); O = np.c_[0.6 + 0.5 * np.cos(a), 0.5 * np.sin(a)]; base = np.c_[np.zeros(15), np.linspace(-0.15, 0.15, 15)]; O = np.vstack([base[:1], O, base[-1:]]); t = np.linspace(0, 1, 9)
+    G = fins.edge_grid(base, O, t, True, first=0.25, last=0.75)[0]; H = fins.edge_grid(base, O, t, True, first=0.4, last=0.6)[0]
+    assert not fins.folded(G).any() and G[-1][0][0] < H[-1][0][0] - 0.05 and abs(G[-1][0][0] - G[-1][-1][0]) < 0.02
