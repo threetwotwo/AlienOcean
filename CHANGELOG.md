@@ -7,6 +7,10 @@ day the milestone was reached.
 ## Stored waterline pictures follow the picked smoothing (24 Dec, clean picture thread)
 - What you see: nothing in the game. The nightly check compared FSR 2 frames with pictures stored under FSR 1 and TAA, so it was red.
 - The six waterline references (LC1) are now drawn with FSR 2 and SMAA (`plans/look_refs/fsr2_628/`). Supersedes `view_from_air/` and `calm_reef_586/` for these views. The school from above is not renewed: it differs too, but by the fish, not the smoothing.
+## The key frame's fish: fins lit from the right side (24 Dec, garden lead)
+- What you see: in the garden picture the snapper's tail grows out of its body without a line across the joint, and its fins take the sun as thin, rounded things.
+- Cause: `keyframe_fish.py` bends the game's fish into the picture's poses. It gave a fin's thickness the square of the fin's stretch, so every fin's surface directions stood about 30 degrees off its faces (2 to 4 now), while the body's were right. Only the key frame had it, never the fish in the game.
+- The tool now measures this for every fin and stops when one is off.
 
 ## Crisper ripples and a few shells on the calm garden's sand (24 Dec, floor thread)
 - What you see: close to the camera the sand carries small, crisp ripples that the low sun draws, and a few pale shells and worn coral stubs lie at its rims. The middle stays calm.
