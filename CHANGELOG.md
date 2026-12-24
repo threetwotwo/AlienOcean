@@ -4,6 +4,11 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Pink bushes stay pink in the shade; dead patches lie low (24 Dec, hero corals thread)
+- What you see: the pale tips of the garden's pink bushes, plates and branching corals no longer turn violet in the girl's shade. A dead patch on a big dome lies low on one side with a clear edge, never across its crown.
+- Cause: light in the shade comes from the blue water overhead, and the palest pink held two thirds as much blue as red, so it answered in violet. `close_far.py` has a third number, `warm`: how much blue the pale ends lose (0.33 for the pink bushes; at 0.40 they turned salmon in the sun).
+- 21 worn corals v220 (13 big, 8 bushes; `worn_corals_v220.tar`). The garden's list takes them up; nothing in the lagoon names them.
+
 ## Settings that stand still are numbers in the programs (24 Dec, 60 fps thread)
 - What you see: nothing new, the pictures are the same dot for dot. The haze's program is 29 % lighter, that of the water overhead 54 %, the sea from above 50 %, rock 9 %, corals 6 % (`tools/m1_weight`). These fill most of the picture under water; on the Mac we expect 2 to 3 ms of the key view's 37, still to be timed.
 - Cause: 38 settings of the look that are set once, at the start or by a level (the style, the depth of the lagoon, how soft the ripples are, whether the wind breaks waves), were read as uniforms by every program. The graphics chip's compiler could not know that a setting is off, so all that it switches off was in the program too.
