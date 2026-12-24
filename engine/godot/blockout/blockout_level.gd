@@ -142,7 +142,7 @@ static func _ledges(parent: Node3D, q: Dictionary, surface_y: float) -> void:
 	var other := []      # "other": [{"begins": "cave", "stone": "pores", "tile": 3.0, "hue": 1.0}]: parts whose names begin so wear another tile of the same folder (<stone>_c.png, <stone>_n.png), on their sides and tops
 	for o: Dictionary in q.get("other", []):
 		var m: ShaderMaterial = mat.duplicate(); var own := c._image_tex(stone.path_join(o.stone + "_c.png")); m.set_shader_parameter("wide_c", own); m.set_shader_parameter("wide_top", own); m.set_shader_parameter("wide_n", c._image_tex(stone.path_join(o.stone + "_n.png"), true))
-		m.set_shader_parameter("wide_tile", float(o.get("tile", 3.0))); m.set_shader_parameter("wide_top_tile", float(o.get("tile", 3.0))); m.set_shader_parameter("hue_k", float(o.get("hue", 1.0))); other.append([String(o.begins), m])
+		m.set_shader_parameter("wide_tile", float(o.get("tile", 3.0))); m.set_shader_parameter("wide_top_tile", float(o.get("tile", 3.0))); m.set_shader_parameter("hue_k", float(o.get("hue", 1.0))); m.set_shader_parameter("wide_paint", 2.0 * float(o.get("tone", 1.0))); other.append([String(o.begins), m])
 	c.free()
 	for f: String in q.parts:
 		var path := String(q.dir).path_join(f)

@@ -47,6 +47,7 @@ uniform sampler2D wide_n : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D wide_top : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform float hue_k = 1.0;        // how strongly a wall's own colours (ochre, plum, slate) stand apart: 1 = as painted; more where blue water greys them (a level's "ledges": "hue")
 uniform float wide_k = 0.0;       // 0 = off
+uniform float wide_paint = 2.0;   // brings the tile, a factor round 0.5, back to 1; less = darker stone (a level's "ledges": "tone", 1 = as painted)
 uniform float wide_tile = 5.0;
 uniform float wide_top_tile = 2.2;
 uniform float wide_bump = 1.0;
@@ -126,7 +127,7 @@ void fragment() {
 		vec3 n0 = normalize(onorm); vec3 w = pow(abs(n0), vec3(4.0)); w /= w.x + w.y + w.z; vec3 q = opos + 0.12 * sin(opos.yzx * 0.7); q.y = -q.y; vec3 gx = vec3(opx.x, -opx.y, opx.z), gy = vec3(opy.x, -opy.y, opy.z); float T = wide_tile, P = wide_top_tile;
 		vec4 c = w.x * textureGrad(wide_c, q.zy / T, gx.zy / T, gy.zy / T) + w.z * textureGrad(wide_c, q.xy / T + 0.37, gx.xy / T, gy.xy / T) + w.y * vec4(vec3(pow(textureGrad(wide_top, q.xz / P, gx.xz / P, gy.xz / P).r / 0.5, 2.2) * 0.5), 1.0);
 		vec2 a = textureGrad(wide_n, q.zy / T, gx.zy / T, gy.zy / T).xy * 2.0 - 1.0, b = textureGrad(wide_n, q.xy / T + 0.37, gx.xy / T, gy.xy / T).xy * 2.0 - 1.0;
-		wn = normalize(n0 + wide_bump * (w.x * vec3(0.0, a.y, a.x) + w.z * vec3(b.x, b.y, 0.0))); alb *= c.rgb * 2.0; alb = max(mix(vec3(dot(alb, vec3(0.3, 0.55, 0.15))), alb, hue_k), vec3(0.01)); wide_ao = c.a; NORMAL = normalize((VIEW_MATRIX * vec4(wn, 0.0)).xyz);
+		wn = normalize(n0 + wide_bump * (w.x * vec3(0.0, a.y, a.x) + w.z * vec3(b.x, b.y, 0.0))); alb *= c.rgb * wide_paint; alb = max(mix(vec3(dot(alb, vec3(0.3, 0.55, 0.15))), alb, hue_k), vec3(0.01)); wide_ao = c.a; NORMAL = normalize((VIEW_MATRIX * vec4(wn, 0.0)).xyz);
 	}
 	// crevice colour (style A round 6: 'clay / airbrushed' at 8-20 m is crevice value, not normals): the baked 0.5 m AO darkens the
 	// paint itself in the vertical slots and under overhangs (silt, shade-loving growth), strongly enough to survive the haze

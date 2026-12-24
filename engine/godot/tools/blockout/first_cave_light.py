@@ -7,7 +7,7 @@ HERE = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), 
 from canyons_level import raw, skin_down
 from picture_corals import glb
 from ledge_rock import noise3
-FOOT = np.array([26.6, -20.8, -19.3]); SUN = np.array([.19, -.028, .981]); SUN = SUN / np.linalg.norm(SUN)      # where the light lands; toward the midday sun, in the water
+FOOT = np.array([25.7, -20.4, -19.3]); SUN = np.array([.19, -.028, .981]); SUN = SUN / np.linalg.norm(SUN)      # where the light lands; toward the midday sun, in the water
 WIDE = 1.75; LOW, HIGH = -12.0, -1.0      # m; the roof lies between these heights
 E1 = np.cross([0, 1.0, 0], SUN); E1 /= np.linalg.norm(E1); E2 = np.cross(SUN, E1)
 
@@ -18,6 +18,13 @@ def flat(v):
 def read(f):
     b = open(f, "rb").read(); nv, ni = struct.unpack("<ii", b[:8]); a = np.frombuffer(b, "<f4", nv * 10, 8); q = lambda s: (lambda m: np.c_[m[:, 0], -m[:, 2], m[:, 1]].astype(float))(a[s * nv * 3:(s + 1) * nv * 3].reshape(-1, 3))
     return q(0), q(1), a[nv * 6:].reshape(-1, 4).astype(float), np.frombuffer(b, "<i4", ni, 8 + nv * 40).reshape(-1, 3)[:, ::-1].copy()
+
+def fine(v, N, K, t, most=.45):      # wide faces near the hole are quartered first: a flat lid (shadow and collision pieces are coarse) has no corner inside it, so it stayed shut (24 Dec)
+    while True:
+        Q = v[t]; c = Q.mean(1); wide = np.linalg.norm(Q - np.roll(Q, 1, 1), axis=2).max(1); _, r, h = flat(c); e = np.where((wide > most) & (r < 2.6 + wide) & (c[:, 2] > LOW - wide) & (c[:, 2] < HIGH + wide))[0]
+        if not len(e): return v, N, K, t
+        a, b, c = t[e].T; k = len(v); m = len(e); mid = lambda q: np.r_[q, (q[a] + q[b]) / 2, (q[b] + q[c]) / 2, (q[c] + q[a]) / 2]; v, N, K = mid(v), mid(N), mid(K); x = k + np.arange(m); y = x + m; z = y + m
+        t = np.r_[np.delete(t, e, 0), np.c_[a, x, z], np.c_[x, b, y], np.c_[z, y, c], np.c_[x, y, z]]
 
 def cut(v, t):      # faces wholly inside go; what is left is pulled out to the rim, so the hole's edge is clean
     a, r, h = flat(v); R = rim(a, h); on = (v[:, 2] > LOW) & (v[:, 2] < HIGH) & (r < R); t = t[~on[t].all(1)]; e = np.where(on)[0]
@@ -38,11 +45,15 @@ def main():
         for k in ("", "_col", "_shade"):
             f = os.path.join(RAW, n + k + ".raw"); o = os.path.join(keep, n + k + ".raw")
             if not os.path.exists(f): continue
-            v, N, K, t = read(o if os.path.exists(o) else f); a, r, h = flat(v); near = (v[:, 2] > LOW) & (v[:, 2] < HIGH) & (r < 3.2)
-            if not near.any(): continue
+            v, N, K, t = read(o if os.path.exists(o) else f); v, N, K, t = fine(v, N, K, t) if k else (v, N, K, t); a, r, h = flat(v); near = (v[:, 2] > LOW) & (v[:, 2] < HIGH) & (r < 3.2)
+            if not near.any():
+                if os.path.exists(o): shutil.copy(o, f)
+                continue
             if k == "": edge.append(v[near]); paint.append(K[near])
             w, s, moved = cut(v, t)
-            if len(s) == len(t) and not moved: continue
+            if len(s) == len(t) and not moved:
+                if os.path.exists(o): shutil.copy(o, f)      # an older hole went through it, this one does not
+                continue
             if not os.path.exists(o): shutil.copy(f, o)
             raw(f, w, N, K, s)
             if k == "": print(n, len(t) - len(s), "faces out,", moved, "corners to the rim")
@@ -60,7 +71,7 @@ def main():
     life = P["forest"]["life"]; at = np.array([q[1] for q in life]); a, r, h = flat(at); out = (at[:, 2] > LOW) & (r < rim(a, h) + .25); P["forest"]["life"] = [q for q, o in zip(life, out) if not o]; P["ledges"]["parts"] = parts + ["cavelight"]; print(out.sum(), "corals over the hole out")
     P["less"] = {"colonies": ["nurse_shark"]}; P["more"] = {"colonies": [{"kind": "rest", "species": "nurse_shark", "label": "Tawny nurse sharks", "doing": "asleep in a heap", "second": "one yawns and settles again", "size": 2.8, "flow_deg": 90, "seed": 5,
         "body": "res://assets/world/canyons/nurse_shark.res", "at": [[x, y, -19.66] for x, y, _, _ in BEDS], "beds": [[a, m] for _, _, a, m in BEDS], "away": [11.5, -3.5, 3], "params": {"fid_m": 3.2, "still_k": .35, "hide_hl": 1.4, "rise_hl": 2.6, "wait_lo": 9, "wait_hi": 14, "notice_m": 12, "trust_s": 20}}]}
-    P["ledges"]["hue"] = .8; P["ledges"]["other"] = [{"begins": b, "stone": "pores", "tile": 3.0, "hue": h} for b, h in (("cave", 1.0), ("wall", .8), ("room", .8), ("pic", .8))]      # (tools/blockout/ledge_pores.py)
+    P["ledges"]["hue"] = .8; P["ledges"]["other"] = [{"begins": b, "stone": "pores", "tile": 3.0, "hue": h, "tone": t} for b, h, t in (("cave", 1.0, 1.0), ("wall", .8, .62), ("room", .8, .62), ("pic", .8, .62))]      # (tools/blockout/ledge_pores.py)
     json.dump(P, open(F, "w"), separators=(",", ":"))
 
 if __name__ == "__main__": main()
