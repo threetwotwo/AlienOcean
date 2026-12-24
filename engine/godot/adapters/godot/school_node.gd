@@ -490,19 +490,20 @@ func _pose(chunk: int) -> void:
 		_xf[i] = Transform3D(fish_basis(drawn_heading(i), _bank[i]).scaled(Vector3(r, r, r)), pos)
 		_cd[i] = Color(_swim_ph[i], look_u[i], look_bend[i], look_amp[i]) if has_asset else Color(_swim_ph[i], look_amp[i], look_bend[i], _d_s[i])
 
-func _pose_all(n: int) -> void:
+## All of them; `meanwhile` is what the main thread does with its time until the other cores are through (nothing of the poses may be in it).
+func _pose_all(n: int, meanwhile: Callable) -> void:
 	if _want.size() != n:
 		_want.resize(n); _size.resize(n); _px.resize(n); _near.resize(n); _sharp.resize(n); _xf.resize(n); _cd.resize(n)
 	var chunks := ceili(float(n) / CHUNK)
 	if not threaded or chunks < 2:
 		for c in chunks: _pose(c)
-		return
+		meanwhile.call(); return
 	# an array that something else still holds is copied at its first write: that must happen here, once, and not in several tasks at a time
 	_want[0] = _want[0]; _size[0] = _size[0]; _px[0] = _px[0]; _near[0] = _near[0]; _sharp[0] = _sharp[0]; _cd[0] = _cd[0]; _lod[0] = _lod[0]; _bank[0] = _bank[0]
 	look_fwd[0] = look_fwd[0]; look_yaw[0] = look_yaw[0]; look_v[0] = look_v[0]; look_bend[0] = look_bend[0]; look_u[0] = look_u[0]; look_amp[0] = look_amp[0]; look_coast[0] = look_coast[0]
 	look_yaw_off[0] = look_yaw_off[0]; look_pitch_off[0] = look_pitch_off[0]; _swim_ph[0] = _swim_ph[0]; _bc_t[0] = _bc_t[0]; _bc_k[0] = _bc_k[0]
-	var job := WorkerThreadPool.add_group_task(func(c: int) -> void: _pose(c + 1), chunks - 1, -1, true, "fish poses")
-	_pose(0)
+	var job := WorkerThreadPool.add_group_task(_pose, chunks, -1, true, "fish poses")
+	meanwhile.call()
 	WorkerThreadPool.wait_for_group_task_completion(job)
 
 func _draw(alpha: float) -> void:
@@ -517,13 +518,12 @@ func _draw(alpha: float) -> void:
 		_watch(alpha)
 		if _near.size() == n: head.close = _near.duplicate(); head.sharp = _sharp.duplicate()      # (as last drawn)
 		else: head.close.resize(n)
-		head.advance(0.0 if paused else dt, _d_s)
 	# rendered pixels per metre at 1 m: the viewport's height at the 3D scale over the view's height at 1 m
 	var vp := get_viewport() if is_inside_tree() else null
 	_at_kpx = 1e9; _at_alpha = alpha; _at_cam = cam != null; _at_eye = cam.global_position if cam else home; _at_planes.assign(cam.get_frustum() if cam else [])
 	if cam and vp and cam.projection == Camera3D.PROJECTION_PERSPECTIVE:
 		_at_kpx = vp.get_visible_rect().size.y * vp.scaling_3d_scale / (2.0 * tan(deg_to_rad(cam.fov) * 0.5))
-	_pose_all(n)
+	_pose_all(n, func() -> void: if head != null: head.advance(0.0 if paused else dt, _d_s))
 	var own: Array = [_mm[0], _mm[1], _mm[2], _mm[3] if _mm.size() > 3 else null, _far[0], _far[1]]; var mms: Array[MultiMesh] = []
 	for m in own: mms.append(m.multimesh if m else null)
 	var blo := PackedVector3Array(); var bhi := PackedVector3Array(); blo.resize(6); blo.fill(Vector3.INF); bhi.resize(6); bhi.fill(-Vector3.INF); var rmax := 0.0
