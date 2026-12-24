@@ -4,6 +4,13 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## One group in the sun, the next in soft shade (25 Dec, water and light thread)
+- What you will see in the calm garden: broad gaps of sun wander slowly over the reef, so there is always one sunlit group with coloured shade round it. Before, every coral got the same light (first wish of two critics who set the garden beside film stills).
+- `look/sun_map.gdshader`, `adapters/godot/sun_map.gd`: a level's "sun" may say `clouds`, `cloud_m`, `cloud_at`, `cloud_t`. An art gain, said so there. No spot is laid on a thing; the gaps go on for ever. All that the sun lights and the shafts read them; off (0) everywhere else.
+- The sea's surface from below: `under_hue`, `under_edge`, `under_reef` (a level's "water"): no more green blots, softer windows of sky.
+- Specks in the water: `motes_n`, `motes_mm`: few, large and soft near her, none far off. Sun net and ripples on the sand calmer (net -.7, sand_slope 2.2).
+- Test: `test_level_light` T11.
+
 ## Each ledge of the garden in the colour of its own corals (25 Dec, rock thread)
 - What you will see: the low ledges on the way in no longer wear ochre, pink and brown at once. A ledge under violet corals is violet, one under teal corals teal and lighter, and so on.
 - Cause: two stones stand in fifteen places and wore one skin, a mix of what grows on all of them. Now `v8_head_garden5_te` and `_tf` carry one skin of shape and four coats (rose, violet, green, gold; `finish_head.py` record key `coats`). `tools/blockout/garden_coats.py` gives every place the coat of the corals that stand on it; it runs with the level's own tool, so a moved ledge gets the right one.

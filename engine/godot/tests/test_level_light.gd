@@ -9,6 +9,8 @@
 ##   T8 a level's "turn" (how the place lies under the sun's path) turns the sun in its water by just that much, and leaves with it (23 Dec: the garden lay with its left reef in its own shade)
 ##   T10 the garden's deep shade: an open face keeps all its light, the shade falls faster the more closed in, sand's turns blue and a pink's stays pink (look/reef_light.gdshaderinc ao_own, read
 ##      here as numbers); its finer light net ("net_size") holds while the level stands
+##   T11 the broad gaps of sun (SunMap "clouds"), worked out here from the shader's own numbers: full sun on the thing named at its moment, the same mean over a wide sea as the light the
+##      sand throws back up is told (SunMap.GAP_SHARE), and no jump where the sea's clock wraps
 extends SceneTree
 
 var bad := 0
@@ -71,6 +73,7 @@ func _bounce(level: Node) -> void:
 	var moved := absf(wrapf(az[2] - az[1], -180.0, 180.0))
 	_say("T8 the sun in the water stands at %.1f degrees, turned by 40 and 70: %.1f and %.1f (%.1f apart), after it %.1f" % [az[0], az[1], az[2], moved, az[3]], absf(moved - 30.0) < 0.5 and absf(az[3] - az[0]) < 0.01)
 	_shade(level)
+	_gaps()
 	level.free(); quit(1 if bad else 0)
 
 ## ao_own's own lines, worked out here from the numbers that stand in its file
@@ -93,3 +96,19 @@ func _shade(level: Node) -> void:
 
 func _say(what: String, ok: bool) -> void:
 	print("PASS " if ok else "FAIL ", what); if not ok: bad += 1
+
+func _gaps() -> void:
+	var code := FileAccess.get_file_as_string("res://look/sun_map.gdshader"); var C := []
+	for m in RegEx.create_from_string("vec3\\((-?[\\d.]+), (-?[\\d.]+), (-?[\\d.]+)\\)").search_all(code.get_slice("const vec3 C[5]", 1).get_slice(";", 0)): C.append(Vector3(float(m.get_string(1)), float(m.get_string(2)), float(m.get_string(3))))
+	var e := RegEx.create_from_string("smoothstep\\((-?[\\d.]+), ([\\d.]+), x / 5").search(code)
+	if C.size() != 5 or e == null: _say("T11 the gaps' numbers read", false); return
+	var gap := func(x: float, y: float, t: float) -> float:
+		var s := 0.0
+		for c: Vector3 in C: s += cos(TAU * (c.x * x + c.y * y - c.z * t / 1000.0))
+		return smoothstep(float(e.get_string(1)), float(e.get_string(2)), s / 5.0)
+	var sum := 0.0; var wrap := 0.0
+	for i in 120:
+		for j in 120: sum += gap.call(i * 0.217, j * 0.193, 0.0)
+		wrap = maxf(wrap, absf(gap.call(i * 0.31, 0.4, 0.0) - gap.call(i * 0.31, 0.4, 1000.0)))
+	var mean := sum / 14400.0
+	_say("T11 gaps of sun: %.2f on the thing named, %.3f in the mean (told %.2f), %.4f apart where the clock wraps" % [gap.call(0.0, 0.0, 0.0), mean, SunMap.GAP_SHARE, wrap], gap.call(0.0, 0.0, 0.0) > 0.999 and absf(mean - SunMap.GAP_SHARE) < 0.03 and wrap < 1e-3)

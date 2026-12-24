@@ -15,6 +15,12 @@
 ## lagoon's swell is 9 cm (Gary's pick). The patches are his locked garden picture's (22 Dec 2026, over 9 m of water). Off: "waves": 0 in the level, AO_SUN_WAVES=0,
 ## or AO_SUN_MAP=0 for the whole map (places too).
 ## ART GAIN: "haze". It is the light the beams used to add, now standing still. It gives the lagoon's open water the locked picture's turquoise (L* 50, a* -11); with "haze": 0 it is 42 and navy.
+## BROAD GAPS OF SUN: "clouds": the share of the sun taken between them, "cloud_m" how far they lie apart (16), "cloud_at": [x, y, m over the sea, so under it is less than 0] the
+## thing one of them lights at "cloud_t" s of the sea's clock (0). In films one group stands in the sun and soft, coloured shade lies round it; an even sun gives no order to a reef
+## (25 Dec, the garden beside film stills). ART GAIN, like "waves": thin broken cloud and long swell both do this, but cloud's edges are 9 m wide (the sun is a disc) and swell
+## 8 m long would need waves about 15 cm high (root mean square) and more; they drift at some 10 to 20 cm a second, far slower than either, and the sky seen through the surface
+## stays clear. No spot is laid on a thing: they go on for ever, so some group is sunlit wherever she swims. Past the map's 64 m, and in the light the sand throws back
+## up, their mean (gaps_mean).
 ## The spot at the surface follows the sun, so the light stays on the thing all day. No "sun" in the manifest and AO_SUN_WAVES 0 = plain sun (the map is not drawn).
 class_name SunMap
 extends Node
@@ -31,7 +37,8 @@ var vp: SubViewport
 var _mat: ShaderMaterial
 
 static func set_level(sun: Dictionary, frame: Transform3D, by: Object) -> void:
-	var l := {"by": by.get_instance_id(), "base": float(sun.get("base", 1.0)), "waves": float(sun.get("waves", 0.0)), "wave_m": float(sun.get("wave_m", 1.5)), "haze": float(sun.get("haze", HAZE_OF_WAVES * float(sun.get("waves", 0.0)))), "at": [], "k": []}
+	var l := {"by": by.get_instance_id(), "base": float(sun.get("base", 1.0)), "waves": float(sun.get("waves", 0.0)), "wave_m": float(sun.get("wave_m", 1.5)), "haze": float(sun.get("haze", HAZE_OF_WAVES * float(sun.get("waves", 0.0)))), "at": [], "k": [], "clouds": clampf(float(sun.get("clouds", 0.0)), 0.0, 0.9), "cloud_m": float(sun.get("cloud_m", 16.0)), "cloud_t": float(sun.get("cloud_t", 0.0)), "cloud_at": frame * Vector3.ZERO}
+	if sun.has("cloud_at"): var c := frame * Vector3(float(sun.cloud_at[0]), 0.0, -float(sun.cloud_at[1])); l.cloud_at = Vector3(c.x, float(sun.cloud_at[2]), c.z)
 	if sun.has("turn"): l.turn = float(sun.turn)
 	for p in sun.get("places", []):
 		var a: Array = p.at; var w := frame * Vector3(float(a[0]), float(a[2]) if a.size() > 2 else 0.0, -float(a[1]))
@@ -40,7 +47,11 @@ static func set_level(sun: Dictionary, frame: Transform3D, by: Object) -> void:
 
 ## how much sun the level lets fall everywhere ("base"): the light the sand throws back up, and all that is lit by it, is of that same sun
 static func base() -> float:
-	return maxf(float(level.get("base", 1.0)), 0.05) if not off and WorldRoot.REDONE and (float(level.get("waves", 0.0)) > 0.0 or not level.get("at", []).is_empty()) else 1.0
+	return maxf(float(level.get("base", 1.0)), 0.05) * gaps_mean() if not off and WorldRoot.REDONE and _any() else 1.0
+
+const GAP_SHARE := 0.54      # the mean of the shader's gap() over a wide sea
+static func gaps_mean() -> float: return 1.0 - float(level.get("clouds", 0.0)) * (1.0 - GAP_SHARE)
+static func _any() -> bool: return float(level.get("waves", 0.0)) > 0.0 or float(level.get("clouds", 0.0)) > 0.0 or not level.get("at", []).is_empty()
 
 static func drop_level(by: Object) -> void:
 	if level.get("by", 0) == by.get_instance_id(): level = {}
@@ -67,7 +78,7 @@ static func entry(p: Vector3, water_y: float, sun_w: Vector3) -> Vector2:
 
 func step(eye: Vector3, water_y: float, sun_w: Vector3, time_s: float) -> void:
 	var wv := float(waves_env) if waves_env != "" else float(level.get("waves", 0.0))
-	var use: bool = not off and (WorldRoot.REDONE or OS.get_environment("AO_SUN_MAP") == "1") and sun_w.y > 0.0 and (wv > 0.0 or not level.get("at", []).is_empty())
+	var use: bool = not off and (WorldRoot.REDONE or OS.get_environment("AO_SUN_MAP") == "1") and sun_w.y > 0.0 and (wv > 0.0 or _any())
 	org = Vector4.ZERO
 	if use:
 		var tx := SIZE_M / PX
@@ -81,6 +92,9 @@ func step(eye: Vector3, water_y: float, sun_w: Vector3, time_s: float) -> void:
 		while at.size() < MAX: at.append(Vector4.ZERO)
 		_mat.set_shader_parameter("at", at); _mat.set_shader_parameter("n", mini(pts.size(), MAX))
 		_mat.set_shader_parameter("org", org); _mat.set_shader_parameter("waves", wv); _mat.set_shader_parameter("wave_m", float(level.get("wave_m", 1.5))); _mat.set_shader_parameter("t", time_s)
+		_mat.set_shader_parameter("clouds", float(level.get("clouds", 0.0))); _mat.set_shader_parameter("cloud_m", float(level.get("cloud_m", 16.0)))
+		_mat.set_shader_parameter("cloud_shift", float(level.get("cloud_t", 0.0))); _mat.set_shader_parameter("cloud_at", entry(level.get("cloud_at", Vector3.ZERO) + Vector3(0, water_y, 0), water_y, sun_w))
+		org.w *= gaps_mean()
 	vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS if use else SubViewport.UPDATE_DISABLED
 	haze = float(level.get("haze", 0.0)) if use else 0.0
 	RenderingServer.global_shader_parameter_set("water_sun_org", org); RenderingServer.global_shader_parameter_set("god_haze", haze)
