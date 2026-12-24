@@ -15,7 +15,7 @@ def worn(life):      # "pic_staghorn_gold_0" becomes "pic_staghorn_gold_0_w2": w
         if k: q[0] += "_w%d" % (int(sum(abs(c) for c in q[1]) * 100 + .5) % len(k))
     return life
 BIG = {"hfan_orange_0": ("kf_fan_big_orange_v208", 2.09, 2.09), "hfan_rose_0": ("kf_fan_big_rose_v208", 2.09, 2.09), "hfan_violet_0": ("kf_fan_tall_lavender_v214", 3.28, 2.55)}      # the same fan grown tall, for the large ones: how many times as tall, and as wide
-TINT = {"hfan_rose_0": [.95, .85, .42], "hfan_violet_0": [.85, .85, .6], "staghorn_rose_0": [1, .92, .62]}      # x their paint, for places 12 m down and more, where the red is gone and rose and violet turn to neon
+TINT = {"hfan_rose_0": [.95, .85, .42], "hfan_violet_0": [.85, .85, .6], "staghorn_rose_0": [1, .92, .62], "softo_1": [.74, 1.12, .40], "softo_2": [.74, 1.12, .40]}      # x their paint, for places 12 m down and more, where the red is gone and rose and violet turn to neon (softo: ochre, which the eye's red turns to salmon)
 FROM = [0, 3, 7, 15, 24]; END = 60.0      # m, for a coral 1 m in size: the makers' own (plans/coral_shapes/hero_dec22/far_levels.json)
 OPEN = ((123.1, 22.6, -18.1), (110.8, 12.2, -19.4))      # sea fans stood here into the open water where one floats and looks up at the ray
 THIN = (30000, 8000, 2400, 900, 300); THIN_FROM = [0, 4, 9, 18, 32]      # no triangle wider than about 4 points of a 1080 screen: at 8,000 for the nearest and 700 from 7 m on, small corals stood there like cut paper
