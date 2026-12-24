@@ -88,6 +88,7 @@ const CREATURES := "res://assets/creatures/"
 const COATS := {"hero": "snapper_near_with_textures.glb", "snaps": "snapper_near_with_textures.glb", "clown": "clownfish_near_with_textures.glb", "serg": CREATURES + "abudefduf_vaigiensis/fish.glb",
 	"school": CREATURES + "caranx_melampygus_nemo/fish_LOD1.glb"}
 const COAT_OF := {"body": ["body_near", "body"], "fish": ["body_far"], "eye_iris": ["eye"], "eye_cornea": ["cornea"], "fin": ["fins"], "teeth": ["interior"]}
+const FLESHED := ["hero", "snaps", "clown"]      # near fish of the maker: their fins say where they are flesh (vertex colour R, tools/keyframe_fish.py keeps it)
 var coats := {}            # file -> {material name: the game's material}
 
 ## The snappers' and clownfish's eyes carry the game's eye frame (tools/keyframe_fish.py), so they get its clear dome and the light mirrored in it, as in a swimming school.
@@ -103,7 +104,10 @@ func _coat(group: String, piece: String) -> Material:
 		for mi in sc.find_children("*", "MeshInstance3D", true, false):
 			for s in mi.mesh.get_surface_count():
 				var m: Material = mi.mesh.surface_get_material(s)
-				if m and not coats[file].has(m.resource_name): coats[file][m.resource_name] = load("res://fish/creature_school_mesh.gd").creature_material(m); _eye_dome(m, coats[file][m.resource_name], group)
+				if m and not coats[file].has(m.resource_name):
+					var sm: ShaderMaterial = load("res://fish/creature_school_mesh.gd").creature_material(m); coats[file][m.resource_name] = sm; _eye_dome(m, sm, group)
+					if m.resource_name == "fins" and FLESHED.has(group): load("res://fish/creature_school_mesh.gd").flesh_uniforms(sm, m, true)
+		if FLESHED.has(group) and coats[file].has("body_near"): load("res://fish/creature_school_mesh.gd").flesh_like(coats[file].fins, coats[file].body_near)      # a fin's foot is lit as the skin beside it, as in a school
 		sc.free()
 	for k in COAT_OF: if piece.begins_with(k): for n in COAT_OF[k]: if coats[file].has(n): return coats[file][n]
 	push_error("STAGE: no coat for %s in %s (%s)" % [piece, file, coats[file].keys()]); return null
