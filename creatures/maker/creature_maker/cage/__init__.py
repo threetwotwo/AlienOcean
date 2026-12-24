@@ -23,7 +23,8 @@ from . import template, eye, mouth, gill, plates, small, spans, finish
 
 
 class CageBuilder:
-    def __init__(self, form, chart, rec, debug_dir=None, lip_gap=None):
+    def __init__(self, form, chart, rec, debug_dir=None, lip_gap=None, lips=True):
+        self.lips_wanted = lips      # False: a mouth of plain loops, its lips in the bake only
         self.form, self.chart, self.rec = form, chart, rec; self.lip_gap = mouth.GAP if lip_gap is None else lip_gap
         self.T = template.Template(form); self.mesh = CageMesh(); self.debug_dir = debug_dir
 
@@ -77,8 +78,12 @@ def commissures(B):
 def build_cage(form, chart, rec, debug_dir=None):
     """the cage. Lips that carry rows (mouth.lip_rows) lie as near as they can when closed: the cage is built again with the lips
     at mouth.GAP_THIN, and that one is kept when it still lays the lip rows and no more faces of the mouth's loops and lining
-    cross each other at rest than at mouth.GAP. A mouth with plain loops keeps mouth.GAP."""
-    B = CageBuilder(form, chart, rec, debug_dir).build()
+    cross each other at rest than at mouth.GAP. A mouth with plain loops keeps mouth.GAP. A mouth that cannot carry lips is built as
+    one that never asked for them (the head ring stands back for their sake), and so is one whose lips cross its own faces more than plain loops do."""
+    B = CageBuilder(form, chart, rec, debug_dir).build(); laid = B.mouth.lip_rows
+    if form.LIPS is not None and not (laid and mouth_crossings(B) == 0):
+        P = CageBuilder(form, chart, rec, debug_dir, lips=False).build()
+        if not laid or mouth_crossings(P) < mouth_crossings(B): B = P
     if B.mouth.lip_rows:
         B2 = CageBuilder(form, chart, rec, debug_dir, lip_gap=mouth.GAP_THIN).build()
         if B2.mouth.lip_rows and mouth_crossings(B2) <= mouth_crossings(B): B = B2

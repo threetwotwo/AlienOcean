@@ -20,6 +20,7 @@ GAP_THIN = 0.0010                  # DEFAULT (SL): the gap of closed lips that c
 RICTAL_WALL = 0.35                 # DEFAULT: the rictal fold is sunk at most this share of the lip's thickness: the lining leaves the corner TLIP inside it
                                    # (sunk by the record's whole radius it went through the lining: sweetlips, 12 crossing faces at rest)
 RING_TURN = 1.0                    # DEFAULT: the head ring runs back beside the eye by at most this share of the way round the head (45 deg)
+CORNER_ROOM = 2.0                  # DEFAULT: ... at least this many lip heights (the lip's at the corner) of it: a grouper's band was jammed against the ring, 1.2 % SL behind its corner
 LIP_MG = 0.008                     # shared head ring: margin behind the lip (SL); the eye margin is eye.margin
 SPOKE_BACK = 0.01                  # DEFAULT (SL): the mouth line's direction at the corner is read over its last 1 % SL (plan: the corner column)
 NC, ND = 7, 3                      # cavity rings, dome rings
@@ -41,7 +42,7 @@ class SnoutChart:
     def __init__(self, form, chart, y_m0):
         self.form, self.chart, self.y_m0 = form, chart, y_m0; self.M0 = np.array([0.0, y_m0, 0.0])
         thb = np.linspace(0, 2 * np.pi, 721); pb = form.loft_point(np.zeros(thb.shape), thb)
-        self._thb = thb; self._angb = np.unwrap(np.arctan2(pb[:, 2], pb[:, 1] - y_m0)); self._wx = None; self.turned = False
+        self._thb = thb; self._angb = np.unwrap(np.arctan2(pb[:, 2], pb[:, 1] - y_m0)); self._rhob = np.hypot(pb[:, 1] - y_m0, pb[:, 2]); self._wx = None; self.turned = False
 
     def set_seam(self, ML):
         """the mouth line [(x, y)], tip to corner. Its theta along x, and the angle it is charted at when the chart is turned: the
@@ -85,9 +86,10 @@ class SnoutChart:
         ch, lp, M0 = self.chart, self.form.loft_point, self.M0
         a = np.arctan2(XY[:, 0], XY[:, 1]) % (2 * np.pi); r = np.hypot(XY[:, 0], XY[:, 1])
         # x by bisection: the radius grows with x along a charted ray (theta follows the turn back at each x)
-        lo = np.zeros(len(r)); hi = np.full(len(r), float(ch.ARCX[-1]))
+        # (the rim's radius on the ray, once: it is the ray's own, but on a turned chart, where the ray's theta moves with x and it is read off a table)
+        rim = None if self.turned else self.rho0(a); lo = np.zeros(len(r)); hi = np.full(len(r), float(ch.ARCX[-1]))
         for _ in range(40):
-            x = (lo + hi) / 2; far = self._r(x, self._turn(x, a, inv=True)) > r
+            x = (lo + hi) / 2; t = self._turn(x, a, inv=True); far = (np.interp(t, self._thb, self._rhob) if rim is None else rim) + ch.len_of(np.maximum(x, 1e-9), t) > r
             hi = np.where(far, x, hi); lo = np.where(far, lo, x)
         th0 = self._turn(np.zeros(len(r)), a, inv=True); r0 = self.rho0(th0); on = r > r0
         x = np.where(on, (lo + hi) / 2, 0.0); th = np.where(on, self._turn(x, a, inv=True), th0)
@@ -165,7 +167,8 @@ def plan(B):
     M = B.mouth = Mouth()
     ML = np.array(form.MO['line'], float); ML = ML[np.argsort(ML[:, 0])]; M.ML = ML
     x_r, y_r = ML[-1]; M.x_r = x_r
-    iK = M.iK = int(np.searchsorted(XS, x_r + 0.012))      # first ring kept behind the rictus; rings in front become loops
+    # first ring kept behind the rictus (rings in front become loops), with room between for the lips' band round the corner and the loops behind it
+    lh = max(form.LIPS['up'][0][1], form.LIPS['lo'][0][1]) if form.LIPS is not None else 0.0; iK = M.iK = int(np.searchsorted(XS, x_r + max(0.012, (CORNER_ROOM if B.lips_wanted else 0.0) * lh)))
     # ring iK can be the eye patch's front side; a jaw that reaches back under or past the eye (grouper: eye at 8 % SL, mouth corner at 11) leaves no
     # ring between them, so the patch then runs on to EYE_SPAN rings behind iK (the ring itself is pulled forward in front of the eye, XK below).
     # (Its rear side used to stay where the eye alone put it, in front of iK: a patch with no template under it, sewn to vertices that were not there.)
@@ -408,42 +411,113 @@ LIP_FIT = 0.5      # DEFAULT: the lips' band takes at most this share of the way
 LIP_ROW_MIN = 0.0015   # DEFAULT (SL): a lip lower than this on a column is not given rows of its own there (a beak, a tube mouth's rim)
 LIP_SAG = 0.35     # DEFAULT: the lip loop (its points and the middles of its chords) may lie this share of the lip's height off the mouth line (trevally 0.28, damsel 0.22; snapper 0.48, grouper 0.52)
 LIP_SPACE = 0.5    # DEFAULT: neighbours on a lip row lie at least this share of their distance on the lip line apart (trevally 0.9; damsel 0.15)
-LIP_NEAR, LIP_DRAW = 3, 0.5   # DEFAULT: ... or up to this many columns from the corner are drawn in towards the lip line, by at most this share
 RISE_TOP = 0.9     # DEFAULT: the row behind the fold lies where the skin has risen this share of the way back out of it (onto the plate over the lip: its bevel's top)
 RISE_SPAN = 0.02   # DEFAULT (SL): ... looked for no further than this behind the fold (the fold's far side + a plate's bevel)
 RISE_MIN = 0.0015  # DEFAULT (SL): a rise lower than this behind the fold is no plate's edge, and its row is not registered as one (checks.PL1_STEP_MIN
                    # 0.12 % SL at RISE_TOP of the rise): round the mouth corner the fold runs out, and a buried strip of a plate behind it has no step
 
 
-def draw_in(C, jr):
-    """how close the lip rows' neighbours come (least share of their distance on the lip line), after the columns beside the corner jr are drawn in.
-    A mouth whose ends turn down along the cheek, as a living clownfish's, crowds only there: those columns reach too far out along the lip. All their rows
-    alike and both sides of the head alike they come in toward the lip line until the row runs evenly; one that would have to give up more than LIP_DRAW, or
-    that lies elsewhere, stays (and the mouth gets no rows). C: the columns {P: points out from the lip line, arc: their distances, a: the rows'}, changed
-    in place. -> (space, the largest share given up)"""
-    NT = len(C); p3 = lambda c, a: np.array([np.interp(a, c['arc'], c['P'][:, i]) for i in range(3)]); drawn = np.ones(NT)
-    gap = lambda j, k: float(np.linalg.norm(p3(C[j], C[j]['a'][k]) - p3(C[j + 1], C[j + 1]['a'][k])) / max(np.linalg.norm(C[j]['P'][0] - C[j + 1]['P'][0]), 1e-9))
-    space = lambda: min((gap(j, k), j) for j in range(NT // 2) for k in range(3))
-    while True:
-        q, j = space(); i = j + 1 if j >= jr else j       # the pair's column farther from the corner
-        if q >= LIP_SPACE or abs(i - jr) > LIP_NEAR or drawn[i] * 0.95 < 1 - LIP_DRAW: return q, round(float(1 - drawn.min()), 3)
-        for c in {i, (NT - i) % NT}: drawn[c] *= 0.95; C[c]['a'] = [v * 0.95 for v in C[c]['a']]
+RISE_BARE = 0.6    # DEFAULT: with no plate behind the fold the third row lies this share of the fold's own distance behind it at most
+FAN_W = 2.0        # DEFAULT: beside the mouth corner the ways out from the lip fan round it over this many lip heights of the lip
+WAY_OWN = 0.35     # DEFAULT: a way out from the lip counts while the lip's nearest point is no further from its own start than this share of how far out it is
+WAYS = 6           # DEFAULT: ways followed per lip column: the rows' lines are read off these, and the columns set on them
+LOOPS_TURNED = 0   # DEFAULT: a mouth whose loops would turn a face over behind its lips lays no lip rows
+WAY_ON = (0.4, 0.2, 0.0)   # DEFAULT: behind the lips' rows a column goes straight on over this share of its way to the head ring, then bends to it
+
+
+def lip_ways(B, u, up):
+    """the ways out from one lip over the skin, from the points at the shares u of the lip's columns (0 .. the corner's; up: the upper lip, tip to corner,
+    else the lower): square to the lip along it, straight on behind the corner, and turning evenly from the one to the other over the last FAN_W lip
+    heights. A lip is a band round the end of a slit, and its rows are the slit's own outline moved out.
+    -> (chart points (ways, steps, 2), skin points (.., 3), step length, which way a row round the lip runs at each)"""
+    from ..form import LIP_END
+    form, M, S = B.form, B.mouth, B.mouth.snout; unit = lambda v: v / (np.linalg.norm(v, axis=-1, keepdims=True) + 1e-15)
+    cols = np.arange(M.jr + 1) if up else np.arange(M.N // 2, M.jr - 1, -1); L3 = np.array(M.LIP3)[cols]; k = np.arange(len(cols))
+    P = np.stack([np.interp(u, k, L3[:, i]) for i in range(3)], -1); L = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]; dist = L[-1] - L
+    H = float(form.lip_at(P[-1:] + [[1e-4, 0, 0]])[1][0]) / LIP_END; W = min(FAN_W * H, 0.5 * dist[0])
+    # the lip's own way toward the corner, read over half a lip's height (at the snout's midline the lip runs straight across)
+    at = lambda a: np.stack([np.interp(a, L, P[:, i]) for i in range(3)], -1); a0 = np.clip(L - H / 4, 0, L[-1] - H / 2); T = unit(at(a0 + H / 2) - at(a0)); T[0] = [0, 0, 1]
+
+    # followed on the snout chart, whose own stretch at each point turns a step over the skin into a step on it
+    XY = S.az(np.interp(u, k, np.array(M.LIPX)[cols]), np.interp(u, k, np.array(M.LIPT)[cols]), np.interp(u, k, np.array(M.LIPF)[cols])); h = 2e-4
+
+    def tangents(XY):                # the skin's point under a chart point, and how it moves with it (along the chart's two axes, read outward from the midline)
+        n = len(XY); W_ = np.r_[XY, XY + [h, 0], XY + [0, h], XY - [0, h]]; W_[:, 0] = np.maximum(W_[:, 0], 0.0); Q = S.az_inv(W_)[0].reshape(4, n, 3); return Q[0], (Q[1] - Q[0]) / h, (Q[2] - Q[3]) / (2 * h)
+
+    def solve(E1, E2, D):            # the chart step whose move over the skin is nearest to D
+        a, b, c = (E1 * E1).sum(1), (E1 * E2).sum(1), (E2 * E2).sum(1); p, q = (E1 * D).sum(1), (E2 * D).sum(1); det = np.maximum(a * c - b * b, 1e-12); return np.stack([(c * p - b * q) / det, (a * q - b * p) / det], -1)
+    Q, E1, E2 = tangents(XY); n = unit(np.cross(E2, E1)); T = unit(T - (T * n).sum(1, keepdims=True) * n)      # (the chart's axes: out to the left flank, and up)
+    out = unit(np.cross(T, n)) * (1.0 if up else -1.0); out *= np.sign(out[0, 1] * (1 if up else -1) or 1.0); turn = np.clip(1 - dist / max(W, 1e-9), 0, 1)[:, None] * np.pi / 2
+    D = out * np.cos(turn) + T * np.sin(turn); hs = form.LIPS['up' if up else 'lo'][0]; m = 40; ds = (1.6 * float(max(hs)) + RISE_SPAN) / m      # past the lip, its fold and a plate's bevel
+    run = T * np.cos(turn) - out * np.sin(turn); PS, CH = [Q], [XY]
+    for _ in range(m):
+        st = solve(E1, E2, D); mv = E1 * st[:, :1] + E2 * st[:, 1:]; XY = XY + ds * st / (np.linalg.norm(mv, axis=1, keepdims=True) + 1e-12); XY[0, 0] = 0.0; XY[:, 0] = np.maximum(XY[:, 0], 0.0)
+        q, E1, E2 = tangents(XY); D = unit(q - Q); Q = q; PS.append(Q); CH.append(XY)
+    PS, CH = np.array(PS).transpose(1, 0, 2), np.array(CH).transpose(1, 0, 2); CH[0, :, 0] = 0.0; PS[0, :, 2] = 0.0; return CH, PS, ds, run
+
+
+def along(P, foot, a, run):
+    """which of a row's points P (one per way out from the lip, a: how far out along it, foot: its start on the lip) stand on the row: inside a bend of
+    the lip, or under a narrow chin, the ways from its two sides meet, and a way followed past there stands on the other side's ground: the line through
+    all of them ran back on itself in a loop. Kept are those that have their own foot still nearest (within WAY_OWN), and that go on the way the row runs. (The two ends stay.)"""
+    n = len(P); d = np.linalg.norm(P[:, None] - foot[None], axis=2); near = np.linalg.norm(foot[d.argmin(1)] - foot, axis=1); ok = near <= WAY_OWN * a + 1e-4; ok[[0, -1]] = True
+    keep = [0]
+    for i in range(1, n):
+        if not ok[i]: continue
+        while len(keep) > 1 and (P[i] - P[keep[-1]]) @ (run[i] + run[keep[-1]]) <= 0:      # it lies behind the last: of the two the one that is nearer to its own foot's stands
+            if i < n - 1 and near[i] / a[i] > near[keep[-1]] / a[keep[-1]]: break
+            keep.pop()
+        else: keep.append(i)
+    return np.array(keep)
+
+
+def quads(G):
+    """per quad of a ring stack G (rings from the lip out, columns, 2) its least corner as an area: under 0 where it is turned over"""
+    cr = lambda a, b: a[..., 0] * b[..., 1] - a[..., 1] * b[..., 0]; a, b = G[:-1], np.roll(G[:-1], -1, 1); c, d = np.roll(G[1:], -1, 1), G[1:]
+    return np.minimum.reduce([cr(b - a, d - a), cr(c - b, a - b), cr(d - c, b - c), cr(a - d, c - d)])
+
+
+def turned_over(QS):
+    """how many of a ring stack's quads are turned over: two of their corners at least (one alone is a dent)"""
+    G = np.array(QS); cr = lambda a, b: a[..., 0] * b[..., 1] - a[..., 1] * b[..., 0]; a, b = G[:-1], np.roll(G[:-1], -1, 1); c, d = np.roll(G[1:], -1, 1), G[1:]
+    return int((sum((x <= 0).astype(int) for x in (cr(b - a, d - a), cr(c - b, a - b), cr(d - c, b - c), cr(a - d, c - d))) >= 2).sum())
+
+
+def ease(QS, it=60, pin=()):
+    """evens the inner rings of a ring stack (as mesh.relax_rings; first and last fixed, columns pin fixed) without ever turning a quad over: a point keeps its
+    place where the step would leave the least of the four quads round it smaller than it was and turned. The lips' band stands out into the
+    patch behind the mouth's corner, and there an unguarded mean (relax_rings, harmonic_patch) slides across it.
+    -> (rings, how many quads are turned at the end)"""
+    G = np.array(QS); K, L = G.shape[:2]; hc = np.linalg.norm(G - np.roll(G, -1, 1), axis=2).mean(); hk = np.linalg.norm(G[-1] - G[0], axis=1).mean() / (K - 1); wc, wk = 1 / max(hc, 1e-12) ** 2, 1 / max(hk, 1e-12) ** 2
+    still = np.zeros(L, bool); still[list(pin)] = True; least = quads
+    around = lambda A: np.minimum.reduce([A[:-1], A[1:], np.roll(A[:-1], 1, 1), np.roll(A[1:], 1, 1)]); room = 0.1 * hc * hk; now = least(G)
+    for i in range(it):
+        for odd in (0, 1):           # every second point of a checkerboard: a point's neighbours stand while it moves
+            T = (wk * (G[:-2] + G[2:]) + wc * (np.roll(G[1:-1], 1, 1) + np.roll(G[1:-1], -1, 1))) / (2 * (wk + wc)); mv = ((np.arange(1, K - 1)[:, None] + np.arange(L)) % 2 == odd) & ~still
+            G2 = G.copy(); G2[1:-1][mv] += 0.6 * (T - G[1:-1])[mv]
+            while True:
+                nx = least(G2); bad = mv & (around(nx) < np.minimum(around(now), room) - 1e-15)
+                if not bad.any(): break
+                G2[1:-1][bad] = G[1:-1][bad]; mv = mv & ~bad
+            G, now = G2, nx
+    return list(G), int((now <= 0).sum())
 
 
 def lip_rows(B, QM):
     """the lips as rows (old cage MOUTH_LIPS: "a band of skin along the mouth line becomes the two lips: the band's edge is the
     groove behind each lip, set the record's lip height from the mouth line").
-    Each column keeps the path the relaxed loops gave it from the lip line to the head ring. On that path the first loop moves
-    to the lip's crest (where its flank starts to fall into the fold), a new loop lies where the fold is deepest (the lip's
-    height from the mouth line, form.lip_at: the cage's rows lie on the form's own lines, so the snap gives them the lip's
-    shape), the next, where a plate lies behind the fold, on the top of its bevel (over the upper lip the maxilla's free
-    lower edge, cage/plates.py), and the loops behind run evenly from there to the head ring. Rows laid square
-    to the lip line instead crossed the columns under a sparse lower lip, whose columns run back under the mouth corner
-    (trevally: 14 crossing faces).
+    Three lines run round each lip: its crest (where its flank starts to fall into the fold), the fold's bottom (the lip's height
+    from the mouth line, form.lip_at: the cage's rows lie on the form's own lines, so the snap gives them the lip's shape), and,
+    where a plate lies behind the fold, the top of its bevel (over the upper lip the maxilla's free lower edge, cage/plates.py).
+    They are followed outward from the lip itself (lip_ways), and the columns stand on each of them at the shares of its length they
+    have on the lip: evenly, round the corner too. (To 25 Dec 2026 each column kept the path the loops gave it, which aims at a column of
+    the head's ring. The ring has none just where the mouth line runs on, so the columns came to the corner at the angle of whichever stood
+    nearest: crowded on one side of it. Of 32 fish 13 folded over there and 19 laid no lips at all for want of room.)
+    The loops behind run evenly from there to the head ring.
     Returns (rows, on): on[j] the plate number the rise row lies on at column j (0: bare skin); (QM, None) for a record with no
     lips, lips too low for rows, a lip loop that leaves the mouth line (LIP_SAG) or columns too close to carry them (LIP_SPACE)."""
-    form, M, S = B.form, B.mouth, B.mouth.snout; NT = M.N         # the lips' columns (plan)
-    if form.LIPS is None: return QM, None
+    form, M, S = B.form, B.mouth, B.mouth.snout; NT = M.N; jr = M.jr         # the lips' columns (plan)
+    if form.LIPS is None or not B.lips_wanted: return QM, None
     from ..form import LIP_CREST
     # the lip loop must follow the mouth line for rows to follow the lips: a lower lip of two chords (before each lip had its own
     # columns, plan: a mouth corner low on the head) cut half a lip height inside the line, and rows on the form's lips then stood
@@ -452,38 +526,52 @@ def lip_rows(B, QM):
     P0 = np.array(M.LIP3, float); P0[:, 2] = np.abs(P0[:, 2]); P0 = np.r_[P0, (P0 + np.roll(P0, -1, axis=0)) / 2]
     d, H, _ = form.lip_at(P0); M.lip_sag = float((d / np.maximum(H, 1e-9)).max())
     if M.lip_sag > LIP_SAG: return QM, None
-    KM = len(QM) - 1; n = 24; tt = np.linspace(0, KM, n * KM + 1); k0 = np.minimum(tt.astype(int), KM - 1); f = (tt - k0)[:, None]
-    rows = [np.array(QM[0]).copy() for _ in range(KM + 2)]; rows[-1] = np.array(QM[-1]).copy(); on = np.zeros(NT, int); C = []
-    for j in range(NT):
-        col = np.array([QM[k][j] for k in range(KM + 1)]); path = col[k0] * (1 - f) + col[k0 + 1] * f
-        P = S.az_inv(path)[0]; P[:, 2] = np.abs(P[:, 2]); arc = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]
-        d, H, _ = form.lip_at(P); r = d / np.maximum(H, 1e-9)
-        def reach(v, v0, i0=0):              # arc at which v first comes to v0 along the path (from sample i0 on)
-            w = v[i0:] >= v0; i = i0 + int(np.argmax(w)) if w.any() else len(v) - 1
-            return arc[i] if i == i0 else arc[i - 1] + (arc[i] - arc[i - 1]) * (v0 - v[i - 1]) / max(v[i] - v[i - 1], 1e-12)
-        a_f = reach(r, 1.0); a_c = reach(r, LIP_CREST)
-        if a_f > LIP_FIT * arc[-1]: a_f = LIP_FIT * arc[-1]; a_c = LIP_CREST * a_f      # the loops behind keep room: the lip's rows close up
-        if a_f < LIP_ROW_MIN: return QM, None
-        # behind the fold the skin rises again: onto the bare skin, or on up a plate's bevel (the maxilla over the upper lip)
-        PT, ids, _ = form.plates(P); e = PT + form.lips(P); i_f = int(np.searchsorted(arc, a_f)); i_s = int(np.searchsorted(arc, a_f + RISE_SPAN))
-        e_f = float(np.interp(a_f, arc, e)); e_t = float(e[i_f:max(i_s, i_f + 1) + 1].max())
-        a_r = min(reach(e, e_f + RISE_TOP * (e_t - e_f), min(i_f, len(arc) - 1)), a_f + LIP_FIT * (arc[-1] - a_f)) if e_t > e_f else a_f + (arc[-1] - a_f) / (KM - 1)
-        a_r = max(a_r, a_f + 0.1 * (arc[-1] - a_f)); on[j] = int(ids[min(int(np.searchsorted(arc, a_r)), len(arc) - 1)])
-        if e_t - e_f < RISE_MIN or (on[j] and form.PLATES[on[j] - 1]['name'] != 'maxilla'): on[j] = 0      # (the maxilla alone has its free edge over a lip; a cheek bone's front is buried there: trevally)
-        if not on[j]: a_r = a_f + (arc[-1] - a_f) / (KM - 1)      # bare skin behind the fold: no margin to carry, the loops run evenly from the fold
-        C.append(dict(path=path, P=P, arc=arc, e=e, a=[a_c, a_f, a_r]))
-    # next to the corner a column can run along the lip before it turns away from it, and meets the lip's lines where the
-    # corner's own column does (damsel, lips 0.4 of the mouth's length tall: the lower lip's first crest point on the corner's,
-    # faces with no area). Rows whose neighbours do not keep LIP_SPACE of their distance on the lip line are not laid
-    M.lip_space, M.lip_drawn = draw_in(C, M.jr)
+    KM = len(QM) - 1; rows = [np.array(QM[0]).copy() for _ in range(KM + 2)]; rows[-1] = np.array(QM[-1]).copy(); on = np.zeros(NT, int); M.lip_space = np.inf
+    ring = rows[-1][:NT // 2 + 1]; ra = np.arctan2(ring[:, 0], ring[:, 1]); o = np.argsort(ra); rr = np.hypot(ring[:, 0], ring[:, 1])
+    for up in (True, False):
+        cols = np.arange(jr + 1) if up else np.arange(NT // 2, jr - 1, -1); nc = len(cols) - 1; u = np.linspace(0, nc, WAYS * nc + 1)
+        CH, PS, ds, run = lip_ways(B, u, up); arc = ds * np.arange(CH.shape[1]); A = np.zeros((3, len(u))); pl = np.zeros(len(u), int); steps = np.zeros(len(u))
+        shp = PS.shape[:2]; F = PS.reshape(-1, 3); d, H, _ = form.lip_at(F); r = (d / np.maximum(H, 1e-9)).reshape(shp); d = d.reshape(shp)
+        PT, ids, _ = form.plates(F); e = (PT + form.lips(F)).reshape(shp); ids = ids.reshape(shp)
+        rad = np.hypot(CH[..., 0], CH[..., 1]); past = rad >= np.interp(np.arctan2(CH[..., 0], CH[..., 1]), ra[o], rr[o])
+        for i in range(len(u)):
+            room = arc[int(np.argmax(past[i]))] if past[i].any() else 2 * arc[-1]      # the skin there is before the head ring (at least)
+            top = max(int(np.argmax(d[i])), 1)                                         # a way that comes to the middle between two parts of the lip ends there
+            def reach(v, v0, i0=0):              # arc at which v first comes to v0 along the way (from sample i0 on)
+                w = v[i0:top + 1] >= v0; q = i0 + int(np.argmax(w)) if w.any() else top
+                return arc[q] if q == i0 or not w.any() else arc[q - 1] + ds * (v0 - v[q - 1]) / max(v[q] - v[q - 1], 1e-12)
+            a_f = reach(r[i], 1.0); a_c = reach(r[i], LIP_CREST)
+            if a_f > LIP_FIT * room: a_f = LIP_FIT * room; a_c = LIP_CREST * a_f      # the loops behind keep room: the lip's rows close up
+            if a_f < LIP_ROW_MIN: return QM, None
+            # behind the fold the skin rises again: onto the bare skin, or on up a plate's bevel (the maxilla over the upper lip)
+            i_f = min(int(np.searchsorted(arc, a_f)), top); i_s = int(np.searchsorted(arc, a_f + RISE_SPAN)); e_f = float(np.interp(a_f, arc, e[i])); e_t = float(e[i][i_f:max(i_s, i_f + 1) + 1].max())
+            a_r = min(reach(e[i], e_f + RISE_TOP * (e_t - e_f), i_f), a_f + LIP_FIT * (room - a_f)) if e_t > e_f else 0.0; a_r = max(a_r, a_f + 0.1 * (room - a_f))
+            q = int(ids[i][min(int(np.searchsorted(arc, a_r)), len(arc) - 1)])
+            if up and q and e_t - e_f >= RISE_MIN and form.PLATES[q - 1]['name'] == 'maxilla': pl[i] = q      # (the maxilla alone has its free edge over a lip; a cheek bone's front is buried there: trevally)
+            else: a_r = a_f + min((room - a_f) / (KM - 1), RISE_BARE * a_f)      # bare skin behind the fold: no margin to carry
+            A[:, i] = a_c, a_f, max(min(a_r, arc[top]), a_f + 0.1 * a_f)
+        lip = np.interp(np.arange(nc + 1), u, np.r_[0, np.cumsum(np.linalg.norm(np.diff(PS[:, 0], axis=0), axis=1))])
+        for k in range(3):
+            at = lambda X: np.stack([[np.interp(A[k, i], arc, X[i, :, c]) for c in range(X.shape[2])] for i in range(len(u))])
+            line, L3 = at(CH), at(PS); keep = along(L3, PS[:, 0], A[k], run); line, L3 = line[keep], L3[keep]; L = np.r_[0, np.cumsum(np.linalg.norm(np.diff(L3, axis=0), axis=1))]; want = lip / lip[-1] * L[-1]
+            M.lip_space = min(M.lip_space, float(L[-1] / lip[-1])); q = np.stack([np.interp(want, L, line[:, c]) for c in (0, 1)], -1)
+            if k == 2: on[cols] = pl[keep[np.clip(np.searchsorted(L, want), 0, len(keep) - 1)]]
+            rows[k + 1][cols] = q
     if M.lip_space < LIP_SPACE: return QM, None
-    for j, c in enumerate(C):      # a column drawn in may have left the plate behind its fold: its row is that plate's edge only while it still stands on the rise
-        if on[j] and np.interp(c['a'][2], c['arc'], c['e']) - np.interp(c['a'][1], c['arc'], c['e']) < RISE_TOP * RISE_MIN: on[j] = 0
-    for j, c in enumerate(C):
-        at = lambda a: np.array([np.interp(a, c['arc'], c['path'][:, 0]), np.interp(a, c['arc'], c['path'][:, 1])]); a_c, a_f, a_r = c['a']; end = c['arc'][-1]
-        rows[1][j] = at(a_c); rows[2][j] = at(a_f); rows[3][j] = at(a_r)
-        for k in range(1, KM - 2): rows[3 + k][j] = at(a_r + (end - a_r) * k / (KM - 2))
-    return rows, on
+    j = np.arange(1, NT // 2); on[jr] = 0; on[NT - j] = on[j]
+    for k in (1, 2, 3): rows[k][NT - j] = rows[k][j] * [-1, 1]
+    # the loops behind the lips, from the rise row out to the head ring: each column goes on the way it came and bends to its ring point
+    # (straight on over less of its way where that would turn faces over: a chin with little room under the corner, grouper)
+    n_ = KM - 2; p, q = rows[3], rows[-1]; w = p - rows[2]; w = w / (np.linalg.norm(w, axis=1, keepdims=True) + 1e-12) * np.linalg.norm(q - p, axis=1, keepdims=True); best = None
+    for go in WAY_ON:
+        c = p + go * w if go else 0.5 * (p + q)
+        c[:, 0] = np.where(p[:, 0] >= 0, np.maximum(c[:, 0], 0.5 * p[:, 0]), np.minimum(c[:, 0], 0.5 * p[:, 0]))      # (under a narrow chin the two sides' ways meet at the midline)
+        back, bad = ease([(1 - t) ** 2 * p + 2 * t * (1 - t) * c + t * t * q for t in np.arange(n_ + 1) / n_], pin=(jr, NT - jr)) if n_ > 1 else ([p, q], 0)
+        if best is None or bad < best[1]: best = (back, bad)
+        if not bad: break
+    back = best[0]; M.loops_turned = turned_over(rows[:3] + back)
+    if M.loops_turned > LOOPS_TURNED: return QM, None
+    rows[3:] = back; return rows, on
 
 
 def raise_tongue(CR, x0, x1):
