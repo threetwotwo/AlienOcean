@@ -19,12 +19,14 @@ def sb1(root):
     bad = []
     reg = os.path.join(root, "sandboxes", "registry.json")      # a test may name the sandbox it tests: its file name holds the id
     ids = [q["id"] for q in json.load(open(reg))["sandboxes"]] if os.path.exists(reg) else ["aquarium"]
+    own = {f for q in json.load(open(reg))["sandboxes"] for f in q.get("files", [])} if os.path.exists(reg) else set()      # tests and makers of one sandbox whose names don't hold its id: the registry says whose they are; never game code
     for f in gd_files(root):
         rel = os.path.relpath(f, root)
         if rel.startswith("sandboxes" + os.sep) or (rel.startswith("tests" + os.sep) and any(i in rel for i in ids)): continue
         if rel.startswith("tests" + os.sep) and os.path.basename(rel).startswith("test_") and "sandbox" in rel: continue
+        if rel in own and rel.startswith(("tests" + os.sep, "tools" + os.sep)): continue
         for i, line in enumerate(open(f, errors="ignore"), 1):
-            if "res://sandboxes/" in line: bad.append(f"{rel}:{i}")
+            if "res://sandboxes/" in line and not line.lstrip().startswith("##"): bad.append(f"{rel}:{i}")
     return bad
 
 FUNC = re.compile(r"^(static\s+)?func\s+\w+.*?:\s*$|^(vec\d|float|int|void|bool|mat\d)\s+\w+\s*\(.*\)\s*\{\s*$")

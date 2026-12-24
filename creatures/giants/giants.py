@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""giants.py 0.1.3: the sea's big swimmers for the game: a humpback whale and a giant manta ray, light versions for 8 m and further.
+"""giants.py 0.1.4: the sea's big swimmers for the game: a humpback whale and a giant manta ray, light versions for 8 m and further.
 Each animal is one set of closed surfaces over (u, v) charts, so every detail level is the same shape read at a coarser step (no decimation, no pops), and the
 colour and fine relief (throat pleats, knobs, gills, spots) are read from the same formulas into two textures.
 usage: giants.py OUT [species ...]   -> OUT/<species>/{giant,giant_LOD1,giant_LOD2}.glb (colour, relief and collision hulls inside the finest)
@@ -13,7 +13,7 @@ from scipy.interpolate import PchipInterpolator as Pc
 from scipy.spatial import ConvexHull
 A = np.array
 SPECIES = {"humpback": {"length": 14.0, "lod": [(132, 56, 26, 10), (62, 26, 12, 6), (26, 12, 6, 4)]},
-           "manta": {"length": 3.0, "span": 6.6, "lod": [(97, 33, 14, 8), (49, 17, 8, 6), (25, 9, 5, 4)]}}
+           "manta": {"length": 3.0, "span": 6.6, "lod": [(113, 39, 22, 14), (49, 17, 8, 6), (25, 9, 5, 4)]}}
 
 def lin(h):
     c = A([int(h[i:i + 2], 16) / 255 for i in (1, 3, 5)]); return np.where(c <= .04045, c / 12.92, ((c + .055) / 1.055) ** 2.4)
@@ -58,8 +58,8 @@ def mt_colour(h, w):
     C = np.zeros((h, w, 3)); w2 = w // 2; s, c = np.meshgrid((np.arange(w2) + .5) / w2 * 2 - 1, (np.arange(h) + .5) / h); dark, pale, grey = lin('#1d2740'), lin('#e9eef0'), lin('#6e7f92'); Pm = []; n = lambda f, sd: gsm(h, w2, f, sd) * 2 - 1
     P, a, q, _, _ = mt_sheet(s, c, False); X, Y = P[..., 0], P[..., 1]; rib = .5 + .5 * np.cos(180 * np.arctan2(Y, X + .9)); cu = dark * (1 + .35 * (rib * ss(a, .2, .6))[..., None]) * (1 + .30 * n(9, 11)[..., None] + .15 * n(26, 12)[..., None]); sh = np.exp(-(((X - .20) / .10) ** 2 + ((np.abs(Y) - .24 - .4 * (X - .2)) / .09) ** 2) ** 1.5); sh = (ss(sh + (.20 * n(9, 13) + .05 * n(30, 14)) * ss(sh, .05, .4), .30, .72) * .62)[..., None]; C[:, :w2] = cu * (1 - sh) + pale * sh; Pm.append(P)
     P, a, q, cav, fr = mt_sheet(s, c, True); X, Y = P[..., 0], P[..., 1]; e = np.maximum(ss(a, .50, 1.02), .95 * ss(q, .80, .98) * ss(a, .12, .3))[..., None]; cd = pale * (1 - .80 * e) + grey * .55 * .80 * e
-    for i in range(5): gx = .205 - .058 * i; yy = np.abs(Y); k = (np.exp(-((X - gx - .9 * (yy - .13) ** 2 * 4 + .012) / .0085) ** 2) * ss(yy, .050, .075) * (1 - ss(yy, .185 - .012 * i, .210 - .012 * i)))[..., None]; cd = cd * (1 - .92 * k) + lin('#28344e') * .92 * k      # the gills begin right behind the mouth
-    sm = np.clip(.42 * ss(n(7, 15) + .4 * n(18, 16), -.5, 1.5) * ss(a, .10, .5) + .12 * ss(n(22, 17), -.4, 1.4) + .35 * np.exp(-(fr / .05) ** 2) * ss(a, .13, .2), 0, .75)[..., None]; cd = cd * (1 - sm) + grey * .8 * sm; fk = (.16 * ss(n(30, 18) + .4 * n(8, 19), .1, 1.3) * (1 - ss(a, .55, .8)))[..., None]; cd = cd * (1 - fk) + lin('#5a6b80') * fk; k = .97 * ss(cav, .25, .8)[..., None]; cd = cd * (1 - k) + lin('#161a28') * k      # smoky edges, freckles, the dark of the open mouth
+    for i in range(5): gx = .205 - .058 * i; yy = np.abs(Y); k = (np.exp(-((X - gx - .9 * (yy - .13) ** 2 * 4 + .012) / .0095) ** 2) * ss(yy, .050, .075) * (1 - ss(yy, .185 - .012 * i, .210 - .012 * i)))[..., None]; cd = cd * (1 - .68 * k) + lin('#46536c') * .68 * k      # the gills begin right behind the mouth
+    sm = np.clip(.20 * ss(n(7, 15) + .4 * n(18, 16), -.5, 1.5) * ss(a, .10, .5) + .05 * ss(n(22, 17), -.4, 1.4) + .35 * np.exp(-(fr / .05) ** 2) * ss(a, .13, .2), 0, .75)[..., None]; cd = cd * (1 - sm) + grey * .8 * sm; fk = (.07 * ss(n(30, 18) + .4 * n(8, 19), .1, 1.3) * (1 - ss(a, .55, .8)))[..., None]; cd = cd * (1 - fk) + lin('#5a6b80') * fk; k = (.95 * ss(cav, .08, .95) ** 1.2)[..., None]; cd = cd * (1 - k) + (lin('#5b5f72') * (1 - k) + lin('#1d2333') * k) * k; b_ = (.30 * np.exp(-((fr - .068) / .012) ** 2) * (1 - ss(a, .10, .15)))[..., None]; cd = cd * (1 - b_) + pale * b_      # smoky edges, freckles, the dark of the open mouth
     r = np.random.default_rng(5)
     for _ in range(26): x, y = r.normal(-.12, .11), r.normal(0, .13); rr = r.uniform(.006, .020); k = ss(-(np.hypot((X - x) * 1.2, Y - y) / rr), -1.15, -.8)[..., None]; cd = cd * (1 - .8 * k) + lin('#46546c') * .8 * k
     C[:, w2:] = cd; Pm.append(P); return np.clip(C, 0, 1), Pm
@@ -86,7 +86,7 @@ def glb(path, name, V, F, U, C, N, extras, pics=()):
     if len(pics) > 1: mat['normalTexture'] = dict(index=1)
     off = np.cumsum([0] + [len(b) for b in B]); n = len(V)
     acc = [dict(bufferView=0, componentType=5126, count=n, type='VEC3'), dict(bufferView=1, componentType=5126, count=n, type='VEC3', min=V.min(0).astype(float).tolist(), max=V.max(0).astype(float).tolist()), dict(bufferView=2, componentType=5126, count=n, type='VEC2'), dict(bufferView=3, componentType=5123, normalized=True, count=n, type='VEC4'), dict(bufferView=4, componentType=5125, count=int(F.size), type='SCALAR')]
-    J = dict(asset=dict(version='2.0', generator='giants.py 0.1.3'), scene=0, scenes=[dict(nodes=[0], extras=extras)], nodes=[dict(mesh=0, name=name, extras=extras)], meshes=[dict(name=name, primitives=[dict(attributes=dict(NORMAL=0, POSITION=1, TEXCOORD_0=2, COLOR_0=3), indices=4, material=0)])], materials=[mat],
+    J = dict(asset=dict(version='2.0', generator='giants.py 0.1.4'), scene=0, scenes=[dict(nodes=[0], extras=extras)], nodes=[dict(mesh=0, name=name, extras=extras)], meshes=[dict(name=name, primitives=[dict(attributes=dict(NORMAL=0, POSITION=1, TEXCOORD_0=2, COLOR_0=3), indices=4, material=0)])], materials=[mat],
              accessors=acc, bufferViews=[dict(buffer=0, byteOffset=int(off[i]), byteLength=len(b), **(dict(target=34963 if i == 4 else 34962) if i < nb else {})) for i, b in enumerate(B)], buffers=[dict(byteLength=int(off[-1]))])
     if pics: J['images'] = [dict(name=os.path.basename(p)[:-4], mimeType='image/png', bufferView=nb + i) for i, p in enumerate(pics)]; J['textures'] = [dict(source=i) for i in range(len(pics))]
     j = json.dumps(J, separators=(',', ':')).encode(); j += b' ' * (-len(j) % 4); b = b''.join(B); b += b'\0' * (-len(b) % 4)

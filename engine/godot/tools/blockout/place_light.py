@@ -13,8 +13,12 @@ C, GS, GY, RAYS, PASSES = float(opt.get("cell", .5)), float(opt.get("across", 1.
 ROCK = [float(x) for x in opt.get("rock", ".34,.30,.33").split(",")]      # the mean paint of the drawn rock
 t0 = time.time(); L = json.load(open(os.path.join(work, "light.json"))); rec = json.load(open(prof)); Y0, WY = L["y0"], L["water_y"]
 tri = np.fromfile(os.path.join(work, "rock.f32"), "<f4").reshape(-1, 3, 3); lo, hi = tri.min((0, 1)), tri.max((0, 1)); lo[1] += Y0; hi[1] += Y0
-g = rec["ground"]; gz = np.frombuffer(base64.b64decode(open(os.path.join(os.path.dirname(prof), os.path.basename(g["file"]))).read()), "<i2").reshape(g["ny"], g["nx"]) / 100.0
-o = np.array([lo[0] - 2, -23.0 + Y0, lo[2] - 2]); n = np.array([int((hi[0] + 2 - o[0]) / C) + 1, int((WY + 1 - o[1]) / C) + 1, int((hi[2] + 2 - o[2]) / C) + 1])      # x, y, z cells
+
+own = rec
+while "ground" not in own: prof = os.path.join(HERE, "..", "..", own["base"].removeprefix("res://")); own = json.load(open(prof))      # a level that stands on another one's ground
+g = own["ground"]; gz = np.frombuffer(base64.b64decode(open(os.path.join(os.path.dirname(prof), os.path.basename(g["file"]))).read()), "<i2").reshape(g["ny"], g["nx"]) / 100.0
+col = lambda x: np.clip(np.round((x - g["x0"]) / g["cell"]).astype(int), 0, g["nx"] - 1); row = lambda y: np.clip(np.round((y - g["y0"]) / g["cell"]).astype(int), 0, g["ny"] - 1); low = max(lo[1] - Y0 - 1, float(gz[row(-hi[2]):row(-lo[2]) + 1, col(lo[0]):col(hi[0]) + 1].min()))      # the deepest sand under it, but not the open sea's floor beside it: 1 m under the lowest rock at most
+o = np.array([lo[0] - 2, min(-23.0, low - 1.5) + Y0, lo[2] - 2]); n = np.array([int((hi[0] + 2 - o[0]) / C) + 1, int((WY + 1 - o[1]) / C) + 1, int((hi[2] + 2 - o[2]) / C) + 1])      # x, y, z cells
 kind = np.zeros((n[1], n[2], n[0]), np.uint8)
 xs, zs = o[0] + np.arange(n[0]) * C, o[2] + np.arange(n[2]) * C; X, Z = np.meshgrid(xs, zs)
 top = map_coordinates(gz, [(-Z - g["y0"]) / g["cell"], (X - g["x0"]) / g["cell"]], order=1, mode="nearest") + Y0; ys = o[1] + np.arange(n[1]) * C
@@ -29,7 +33,7 @@ lab, _ = label(kind == 0); up = min(int((WY - .3 - o[1]) / C), n[1] - 1); open_ 
 print("solid %.0f %% of %s cells, %.0f s" % (100 * (kind > 0).mean(), "x".join(map(str, n)), time.time() - t0))
 dist = (distance_transform_edt(kind == 0) * C).astype("<f4"); sm = gaussian_filter((kind > 0).astype("f4"), 1.3); G = -np.stack(np.gradient(sm), -1)[..., [2, 0, 1]]; G /= np.maximum(np.linalg.norm(G, axis=-1, keepdims=True), 1e-9); nr = np.round(G * 120).astype(np.int8)
 # the points: a point just inside the rock is moved out onto its face
-go = np.array([lo[0] + .5, -20.5 + Y0, lo[2] + .5]); gn = np.array([int((hi[0] - go[0]) / GS) + 1, int((WY - .1 - go[1]) / GY) + 1, int((hi[2] - go[2]) / GS) + 1])
+go = np.array([lo[0] + .5, min(-20.5, low) + Y0, lo[2] + .5]); gn = np.array([int((hi[0] - go[0]) / GS) + 1, int((WY - .1 - go[1]) / GY) + 1, int((hi[2] - go[2]) / GS) + 1])
 J, K, I = np.meshgrid(*[np.arange(q) for q in (gn[1], gn[2], gn[0])], indexing="ij"); pos = np.stack([go[0] + I * GS, go[1] + J * GY, go[2] + K * GS, np.ones(I.shape)], -1).reshape(-1, 4).astype("<f4"); c = np.clip(np.round((pos[:, :3] - o) / C).astype(int), 0, n - 1)
 d_in, near = distance_transform_edt(kind > 0, return_indices=True); inside = kind[c[:, 1], c[:, 2], c[:, 0]] > 0; dd = d_in[c[:, 1], c[:, 2], c[:, 0]] * C; q = near[:, c[:, 1], c[:, 2], c[:, 0]]
 move = inside & (dd < .9 * GS); pos[move, :3] = np.stack([o[0] + q[2] * C, o[1] + q[0] * C, o[2] + q[1] * C], 1)[move]; pos[inside & ~move, 3] = 0
