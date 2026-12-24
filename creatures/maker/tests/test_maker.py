@@ -159,7 +159,8 @@ def test_bake_keeps_interior_and_linings_off_the_skin_maps(tmp_path):
     # form again it carries the outer lip's lean (the lighter upper lip band, export PR #277), and P6_roll sees the map tilt there
     bake(); r_good = rim_z(); assert r_good['P6_roll_pass'] and r_good['P6_roll_texels'] > 0, r_good
     bake(dict(CREATURE_PLANT_BAKE_FAULT='lip_roll_baked')); r_roll = rim_z()
-    assert r_roll['P6_roll_z_p10'] < r_good['P6_roll_z_p10'] - 0.005, (r_good, r_roll)
+    # (lips that are the cage's own rows lie nearer the form, so there is less of its lean to carry: read as so many times the clean map's tilt)
+    assert 1 - r_roll['P6_roll_z_p10'] > 2 * max(1 - r_good['P6_roll_z_p10'], 0.0015), (r_good, r_roll)
     bad = bake(dict(CREATURE_PLANT_BAKE_FAULT='interior_on_skin'))
     assert not bad['P6_pass'] and bad['P6_backward_texels'] > 20 * max(good['P6_backward_texels'], 1), bad
     # skin turns in round a rim: the lining at the lips and gill slits carries the skin's colour (EX9), and with the lining
