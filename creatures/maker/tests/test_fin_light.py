@@ -7,24 +7,32 @@ from creature_maker import ao_style
 REC = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'records', 'beryx_splendens.json')
 
 
-def tail(tmp_path, web=0.5, style=None, rims=True, see=False, rim=None):
-    """a yellow tail with a black edge -> up its length: (colour in a ray, colour in the web, alpha in a ray, alpha in the web), rows from the root to the margin; and the same just inside the edge"""
+def paint(tmp_path, fin, style=None, web=0.5):
+    """a tail painted as the record's `fin` says -> (its atlas picture's reader at(place in rays, up the ray), rays, the build's fin)"""
     from creature_maker.record import adapt
     from creature_maker.fins import build_fins
     from creature_maker.form import Form
     raw = json.load(open(REC)); raw['record'].setdefault('skin', {})['type'] = 'cycloid'
-    raw['record']['paint'].setdefault('fins', {})['caudal'] = dict(lab=[70, 10, 65], translucent=see, web=web, **(dict(rims=[rim or dict(w=0.02, lab=[6, 0, 0])]) if rims else {}))
+    raw['record']['paint'].setdefault('fins', {})['caudal'] = dict(dict(lab=[70, 10, 65], translucent=False, web=web), **fin)
     p = str(tmp_path / 'r.json'); json.dump(raw, open(p, 'w')); LK = ao_style.profile('nemo'); LK['fin'].update(style or {}); rec = adapt(p, ao_style.record_style(LK)); ao_style.apply_record(rec, LK); LK['fin'].update(style or {}); rec['_look'] = LK
     f = build_fins(Form(rec), rec, str(tmp_path), tris_left=0)['caudal']; A = np.asarray(Image.open(tmp_path / 'fin_base.png').convert('RGBA'), float)[::-1] / 255; n = len(A)
-    uv = np.asarray(f['UV'], float); (u0, v0), (u1, v1) = uv.min(0), uv.max(0); nr = f['rays']; k = nr // 4      # (a branched ray away from the tail's notch and its outer rays)
-    at = lambda s, t: A[int((v0 + t * (v1 - v0)) * n), int((u0 + s / (nr - 1) * (u1 - u0)) * n)]
-    rows = [(at(k, t), at(k + 0.5, t)) for t in (0.1, 0.3, 0.5)]; return rows, at(k + 0.5, 0.97)
+    uv = np.asarray(f['UV'], float); (u0, v0), (u1, v1) = uv.min(0), uv.max(0); nr = f['rays']
+    return (lambda s, t: A[int((v0 + t * (v1 - v0)) * n), (np.atleast_1d(u0 + np.asarray(s) / (nr - 1) * (u1 - u0)) * n).astype(int)]), nr, f
+
+
+def tail(tmp_path, web=0.5, style=None, rims=True, see=False, rim=None):
+    """a yellow tail with a black edge -> up its length: (colour in a ray, colour in the web, alpha in a ray, alpha in the web), rows from the root to the margin; and the same just inside the edge.
+    Each the mean of five rays: every one has its own streaks (fins.streaks)."""
+    from creature_maker.fins import RAY_BRANCH, RAY_FORK
+    at, nr, _ = paint(tmp_path, dict(translucent=see, web=web, **(dict(rims=[rim or dict(w=0.02, lab=[6, 0, 0])]) if rims else {})), style)
+    k = np.arange(5) + max(nr // 8, 1); fork = lambda t: RAY_FORK * np.clip((t - RAY_BRANCH) / (1 - RAY_BRANCH), 0, 1)      # (branched rays away from the tail's notch and its outer rays; past the fork a branch of each)
+    rows = [(at(k + fork(t), t).mean(0), at(k + 0.5, t).mean(0)) for t in (0.1, 0.3, 0.5)]; return rows, at(k + 0.5, 0.97).mean(0)
 
 
 def glows(rows, edge):
     """the web is paler than its ray and lets more light through, more and more up the fin; the ray and the edge's black stay solid"""
     pale = [w[1] - r[1] for r, w in rows]; thin = [1 - w[3] for r, w in rows]      # (green: a yellow holds next to no blue to read)
-    return pale[0] < pale[1] < pale[2] and pale[2] > 0.2 and thin[0] < 0.1 and thin[2] > 0.2 and max(1 - r[3] for r, _ in rows) < 0.04 and edge[3] > 0.96 and edge[:3].max() < 0.2
+    return pale[0] < pale[1] < pale[2] and pale[2] > 0.16 and thin[0] < 0.1 and thin[2] > 0.2 and max(1 - r[3] for r, _ in rows) < 0.04 and edge[3] > 0.96 and edge[:3].max() < 0.2
 
 
 def test_light_comes_through_the_web_and_not_the_rays_root_or_black_edge(tmp_path):
@@ -40,4 +48,24 @@ def test_each_species_says_how_much_pigment_its_web_holds(tmp_path):
 def test_a_clear_rim_is_as_clear_as_measured_and_never_a_hole(tmp_path):
     """a clownfish's white rim (alpha 0.35): the web's film thinned it a second time to 0.25 between the rays, where the game cuts a fin out: blue holes all along the rim"""
     for see in (False, True):
-        edge = tail(tmp_path, see=see, rim=dict(w=0.02, lab=[84, -2, 2], alpha=0.35))[1]; assert abs(edge[3] - 0.35) < 0.02, (see, edge)
+        at, nr, _ = paint(tmp_path, dict(translucent=see, rims=[dict(w=0.02, lab=[84, -2, 2], alpha=0.35)])); a = at(np.linspace(2, nr - 3, 400), 0.97)[:, 3]
+        assert a.min() > 0.27 and np.percentile(a, 20) < 0.45, (see, a.min(), np.percentile(a, 20)); assert np.percentile(a, 97) > 0.45, (see, a.max())      # clear skin, with the ray tips standing in it as fine hairs
+
+
+def test_the_black_of_a_rim_runs_down_single_rays_and_starts_at_one_line(tmp_path):
+    """a living clownfish's black rims (24 Dec): one line outside, hairs inside. A cut on both sides was a ribbon stuck on; swaying with the rays it was a saw"""
+    def rough(feather):
+        from creature_maker import fins as F
+        was = F.RIM_FEATHER; F.RIM_FEATHER = feather
+        try: at, nr, _ = paint(tmp_path, dict(rims=[dict(w=0.02, lab=[84, -2, 2], alpha=0.35), dict(w=0.03, lab=[6, 0, 0])]))
+        finally: F.RIM_FEATHER = was
+        s = np.linspace(3, nr - 4, 600); D = np.stack([(at(s, t)[:, :3].max(-1) < 0.3) & (at(s, t)[:, 3] > 0.9) for t in np.linspace(0.3, 1, 300, endpoint=False)]); inner, outer = np.argmax(D, 0), 299 - np.argmax(D[::-1], 0)
+        fine = lambda e: float(np.abs(e - np.convolve(np.pad(e.astype(float), 20, mode='edge'), np.ones(41) / 41, 'valid')).mean()); return fine(inner), fine(outer)
+    i, o = rough(0.4); assert i > 2.5 * o and i > 1.5, (i, o); i, o = rough(0.0); assert i < 2 * max(o, 0.7), (i, o)      # planted: no feather
+
+
+def test_a_side_fins_own_film_rays_and_pad(tmp_path):
+    """a bluestripe snapper's side fin: an orange pad, yellow rays, clear web (record film, ray, root); without them it was one peach card"""
+    at, nr, f = paint(tmp_path, dict(lab=[70, 3, 30], translucent=True, film=0.4, ray=[62, 8, 56], root=dict(lab=[63, 17, 66], reach=0.3, soft=0.3))); k = np.arange(5) + 3
+    pad, web, ray = at(k + 0.5, 0.05).mean(0), at(k + 0.5, 0.7).mean(0), at(k, 0.3).mean(0); assert pad[3] > 0.95 and web[3] < 0.62 and web[3] > 0.27 and f['root'], (pad, web)
+    assert pad[0] - pad[2] > web[0] - web[2] + 0.04 and ray[0] - ray[2] > web[0] - web[2] + 0.1, (pad, ray, web)

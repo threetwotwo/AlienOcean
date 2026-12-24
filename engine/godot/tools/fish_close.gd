@@ -7,7 +7,7 @@
 ##   meet / turn / whole: the whole fish head-on, three-quarters and from the side as a swimmer meets it, 2.4 lengths off through a longer lens. greet: head-on from a little
 ##   above, where most photographs of a living fish's face are taken from. all = whole with the tail's tips in the frame. From 0.42 lengths a
 ##   head-on face is a wide-angle face: brow and nose swell, eyes and bands go out of sight. Judge a front view here, beside photos of living fish.
-##   AO_CLOSE_SET="name=value,fins:name=value|name=value": shader values laid over the fish (body and fins, or the one named), each "|" part its own
+##   AO_CLOSE_SET="name=value,fins:name=value|name=value": shader values laid over the fish (body, eye and fins, or the one named), each "|" part its own
 ##   picture _v0, _v1...: one light term off at a time in one run, for finding what draws a fault
 ##   AO_CLOSE_HEAD="feed@0.12,feed@0.21,0.5/0/1/0": the head in motion (fish/head_motion.gd), each part its own picture _h0, _h1...: a clip at a time (s), or
 ##   the four drives (jaw/throat/cover/skull, 0 .. 1), with the eyes' gaze after them if wanted (/toward the nose/up, -1 .. 1) and the mouth's corners (/1 up .. -1 down); "act:6.5:feed=1.7,yawn=3" = the frames of a clip (24 a second)
@@ -16,6 +16,8 @@
 ##   AO_CLOSE_SERVE=FILE: stay open when done (the world takes minutes to stand, a picture seconds) and take the next order when FILE appears: a JSON
 ##   {"out", "ids", "views", "set", "head"}, all but out as last time when left out. Fish and their shaders are read again from the disk
 ##   (run --import first for a new export). "quit": true ends it. FILE is removed when taken (between two pictures: it cuts the order before it short); OUT_DIR/done is written when an order is finished.
+##   AO_CLOSE_LIGHT=calm_garden_keyframe: the light a level's manifest gives (world_dress/<name>.json: sun, hour, water), over a bare sand floor at that level's depth, the fish 2 m above it
+##   (AO_CLOSE_TURN=90 turns the place under the sun: a face met head-on is lit from behind when the sun lies on the flank; unless AO_CLOSE_DEPTH says): a coat judged only in the noon pool can turn rusty or pale where the game shows it.
 ## Out: OUT_DIR/<id>_<view>.png
 extends SceneTree
 
@@ -28,7 +30,8 @@ const VIEWS := {        # direction from the fish to the eye (x = ahead of it), 
 	"row": [Vector3(0.0, 0.0, 1), 1.5, 0.0],
 	"back": [Vector3(0.45, 0.42, 1), 1.0, 0.42, 26.0],      # (where the back fin stands on the back)
 	"face": [Vector3(0.62, 0.06, -0.8), 0.36, 0.13],
-	"meet": [Vector3(1, 0.06, 0.12), 2.4, 0.1, 17.0], "greet": [Vector3(1, 0.36, 0.25), 2.4, 0.12, 17.0], "turn": [Vector3(0.75, 0.08, 0.72), 2.4, 0.38, 21.0], "whole": [Vector3(0.12, 0.04, 1), 2.4, 0.56, 24.0], "all": [Vector3(0.12, 0.04, 1), 2.8, 0.66, 28.0]}      # (their own lens, degrees)
+	"meet": [Vector3(1, 0.06, 0.12), 2.4, 0.1, 17.0], "photo": [Vector3(1, 0.47, 0.0), 2.4, 0.08, 11.0],      # (as divers photograph a face: from 25 degrees above)
+	 "greet": [Vector3(1, 0.36, 0.25), 2.4, 0.12, 17.0], "turn": [Vector3(0.75, 0.08, 0.72), 2.4, 0.38, 21.0], "whole": [Vector3(0.12, 0.04, 1), 2.4, 0.56, 24.0], "all": [Vector3(0.12, 0.04, 1), 2.8, 0.66, 28.0]}      # (their own lens, degrees)
 const SETTLE := 40
 const SETTLE_STEP := 14      # the same fish in the same view, its head moved on
 
@@ -43,6 +46,7 @@ var ji := -1
 var hold := 0
 var shown: MultiMeshInstance3D
 var assets := {}
+var away := Vector3.ZERO
 
 func _initialize() -> void:
 	var a := OS.get_cmdline_user_args()
@@ -54,7 +58,18 @@ func _initialize() -> void:
 	g.ready.connect(func():      # (the fish's materials read the world's shader globals: not before it stands)
 		views = a[4].split(",") if a.size() > 4 else PackedStringArray(["side", "q", "front", "half", "far"]); _order()
 		cam = Camera3D.new(); cam.far = 400.0; cam.near = 0.02; g.add_child(cam); g.world_root.attach_camera(cam); cam.current = true; g.cam.current = false
+		_level_light(OS.get_environment("AO_CLOSE_LIGHT"))
 		g.mounts.set_mount("camera", false); g.girl.visible = false)      # (the game's camera rig set its own lens, 74 degrees, every tick: until 24 Dec every close-up was a wide-angle one)
+
+func _level_light(name: String) -> void:
+	if name == "": return
+	var says: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://world_dress/%s.json" % name)); var deep := float(says.get("water", {}).get("depth", 6.0))
+	if OS.get_environment("AO_CLOSE_TURN") != "": says.sun.turn = float(says.sun.turn) + float(OS.get_environment("AO_CLOSE_TURN"))
+	WorldRoot.set_light(says, Transform3D(Basis.IDENTITY, Vector3.UP * (LagoonWaterField.SURFACE_Y - deep)), self); g.world_root.hours = float(says.get("moment", {}).get("hour", g.world_root.hours))
+	away = Vector3(600, 0, 0)      # (clear of the pools: their floors would stand over it)
+	var sand := MeshInstance3D.new(); var pl := PlaneMesh.new(); pl.size = Vector2(300, 300); var m := StandardMaterial3D.new(); m.albedo_color = Color(0.78, 0.7, 0.58); m.roughness = 0.95
+	sand.mesh = pl; sand.material_override = m; sand.position = Vector3(g.girl.body.global_position.x, LagoonWaterField.SURFACE_Y - deep, g.girl.body.global_position.z) + away; g.add_child(sand)
+	if OS.get_environment("AO_CLOSE_DEPTH") == "": OS.set_environment("AO_CLOSE_DEPTH", str(deep - 2.0))
 
 func _order() -> void:
 	jobs = []; ji = -1
@@ -93,7 +108,7 @@ func _next() -> bool:
 	var s: Dictionary = assets[key]
 	if s.is_empty(): push_error("no such fish: " + key); quit(2); return false
 	if shown != null: shown.queue_free()
-	var at: Vector3 = g.girl.body.global_position; at = Vector3(at.x + 3.0, g.world_root.water.level - (float(OS.get_environment("AO_CLOSE_DEPTH")) if OS.get_environment("AO_CLOSE_DEPTH") != "" else 1.1), at.z + 3.0); var bl: float = s.bl_m
+	var at: Vector3 = g.girl.body.global_position + away; at = Vector3(at.x + 3.0, g.world_root.water.level - (float(OS.get_environment("AO_CLOSE_DEPTH")) if OS.get_environment("AO_CLOSE_DEPTH") != "" else 1.1), at.z + 3.0); var bl: float = s.bl_m
 	shown = MultiMeshInstance3D.new(); var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_custom_data = true
 	mm.mesh = s.meshes[at_lod if at_lod >= 0 else (0 if s.meshes.size() < 4 else 3)]; mm.instance_count = 1; mm.set_instance_transform(0, Transform3D(Basis().scaled(Vector3.ONE * bl), at)); mm.set_instance_custom_data(0, Color(0, 0, 0, 0))
 	_set_terms(mm, String(jobs[ji][2]))
@@ -146,10 +161,10 @@ func _set_terms(mm: MultiMesh, terms: String) -> void:
 	for i in mm.mesh.get_surface_count():
 		var m0 = mm.mesh.surface_get_material(i)
 		if not (m0 is ShaderMaterial) or m0.get_shader_parameter("cl_own_fill") == null: continue
-		var see = m0.get_shader_parameter("fin_see"); var fins: bool = see != null and float(see) > 0.0; var sm: ShaderMaterial = m0.duplicate(); mm.mesh.surface_set_material(i, sm)
+		var see = m0.get_shader_parameter("fin_see"); var fins: bool = see != null and float(see) > 0.0; var gaze = m0.get_shader_parameter("eye_gaze"); var eye: bool = gaze != null and float(gaze) > 0.0; var sm: ShaderMaterial = m0.duplicate(); mm.mesh.surface_set_material(i, sm)
 		for kv in terms.split(",", false):
 			var key := kv.get_slice("=", 0); var of := key.get_slice(":", 0) if ":" in key else ""
-			if of == "" or (of == "fins") == fins: sm.set_shader_parameter(key.get_slice(":", 1) if of != "" else key, float(kv.get_slice("=", 1)))
+			if of == "" or (of == "eye" and eye) or (of != "eye" and (of == "fins") == fins): sm.set_shader_parameter(key.get_slice(":", 1) if of != "" else key, float(kv.get_slice("=", 1)))
 
 ## AO_CLOSE_HEAD's parts; "act:SECONDS:breathe=0,feed=1.7,yawn=3" = a clip: the fish breathing all through, each act begun at its time, 24 pictures a second.
 func _heads() -> PackedStringArray:

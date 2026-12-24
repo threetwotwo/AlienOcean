@@ -167,3 +167,6 @@ def test_how_bright_an_iris_is_belongs_to_the_species():
     assert abs((own[mid] @ L).mean() / (old[mid] @ L).mean() - 0.55) < 0.09      # (the style's own is clipped at full red here and there)
     pale = lambda a: float(a[at].mean(0).min() / a[at].mean(0).max()); assert pale(own) < 0.2 and pale(old) > 0.3, (pale(own), pale(old))
     assert (own[at] @ L).mean() > 1.5 * (own[mid] @ L).mean() and (own[out] @ L).mean() < 0.6 * (own[at] @ L).mean()      # one thin ring, and dark right behind it
+    # `edge` 1 and few strands: the ring's own orange runs evenly out to the rim, no dark circle round the eye (a living clownfish, 24 Dec). Planted: the style's dark edge
+    rim = (s > 0.92) & (s < 0.96); even = lambda a: ((a[rim] @ L).mean() / (a[mid] @ L).mean(), (a[mid] @ L).std() / (a[mid] @ L).mean()); f0, r0 = even(own); f1, r1 = even(draw(inner=0.06, ring=0.55, bright=0.55, edge=1.0, strands=0.3))
+    assert f0 < 0.75 < 0.9 < f1 and r1 < 0.85 * r0, (f0, f1, r0, r1)
