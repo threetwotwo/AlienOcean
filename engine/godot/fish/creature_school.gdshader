@@ -511,6 +511,9 @@ const vec3 WHO_ROSE = vec3(1.02, 0.80, 0.80), WHO_BRUISE = vec3(0.80, 0.80, 0.93
 // skin paler than both the ground and the mark lies half way between them by its colour alone: a white chin between yellow and blue was read as half a stripe,
 // and a blue smear grew on it (23 Dec). How far a colour lies on the bright side of the line from ground to mark, squared
 const float WHO_PALE = 14.0;
+// A fish's two sides are not each other's mirror image: its marks lie a little apart on each. They part gradually from the middle of the back and of the belly, about this far out (body
+// lengths): with a side of its own from the middle line on, a clownfish's black lines met there with a step (25 Dec)
+const float WHO_MID = 0.06;
 const float WHO_DRAW = 2.5;      // DEFAULT: how far a whole step of w draws the map along, where the mark's edge is sharpest (x half the mark's half width). Nothing is drawn out more than about 1.7 x; at 6 the map folds over itself
 float who_pale(vec3 off) { float l = max(dot(off, vec3(0.57735)), 0.0); return l * l; }
 vec3 who_wave(vec3 p) {      // a slow endless field, -1 .. 1 an axis, no two places alike
@@ -629,18 +632,19 @@ void fragment() {
 	vec4 col = albedo;
 	// a turned eyeball: the pupil slides on its disc, the iris narrows on the side it looks to, the rim stays in its socket
 	bool own = who_on > 0.5 && who_coat > 0.5; vec3 rest = vec3(cl_pn.w, cl_wn.w, cl_side.w);
+	float side_ = rest.z / sqrt(rest.z * rest.z + WHO_MID * WHO_MID);      // -1 .. 1: which side of the fish
 	float skin = fin_flesh > 0.0 ? smoothstep(0.90, 1.0, COLOR.r) : 1.0, web = fin_flesh > 0.0 ? 1.0 - skin : 1.0, foot = fin_flesh > 0.0 ? skin : 0.0;
 	cl_spec_here = mix(cl_spec_own, flesh_spec, foot);
 	// (the lids' skin is soft and matt: as glossy as the scales a lowered lid read as a plastic cap, blind judge 24 Dec)
 	float lid_skin = lid_eye.w > 0.0 ? smoothstep(LID_REACH + 0.05, LID_REACH - 0.25, distance(vec3(cl_pn.w, cl_wn.w, abs(cl_side.w)), lid_eye.xyz) / lid_eye.w) : 0.0; cl_spec_here *= 1.0 - LID_MATT * lid_skin;
-	vec2 uv = UV; if (own && who_uv.x != 0.0 && cl_small < 1.0) uv += (1.0 - cl_small) * who_uv * who_bend * who_wave(vec3(rest.xy * 3.1, sign(rest.z) * 2.0) + cl_gaze.w).xy * smoothstep(0.30, 0.44, 0.5 - rest.x) * smoothstep(0.93, 0.84, 0.5 - rest.x);
+	vec2 uv = UV; if (own && who_uv.x != 0.0 && cl_small < 1.0) uv += (1.0 - cl_small) * who_uv * who_bend * who_wave(vec3(rest.xy * 3.1, side_ * 2.0) + cl_gaze.w).xy * smoothstep(0.30, 0.44, 0.5 - rest.x) * smoothstep(0.93, 0.84, 0.5 - rest.x);
 	// a fin's map has no one run along the fish and up it: which way it runs under this pixel, the surface says (its steps from pixel to pixel, on the fish at rest and on the map)
 	vec3 lx = vec3(0.0), ly = vec3(0.0); vec2 ux = vec2(0.0), uy = vec2(0.0); mat2 lay = mat2(0.0);
 	// (where it is flesh: a ray is a rod, one line of the map all round it, and a surface that turns away from under its own map tore the rays; over the foot the marks ease back to their own place)
 	if (own && who_laid > 0.5) {
 		lx = dFdx(rest); ly = dFdy(rest); ux = dFdx(UV); uy = dFdy(UV); float xx = dot(lx, lx), xy = dot(lx, ly), yy = dot(ly, ly), det = xx * yy - xy * xy;
 		if (det > 1e-4 * xx * yy) lay = mat2(vec2(yy, -xy), vec2(-xy, xx)) / det;      // (seen edge on it says nothing: the marks stay)
-		vec2 b = who_bend * who_wave(vec3(rest.xy * 3.1, sign(rest.z) * 2.0) + cl_gaze.w).xy * smoothstep(0.30, 0.44, 0.5 - rest.x) * smoothstep(0.93, 0.84, 0.5 - rest.x);
+		vec2 b = who_bend * who_wave(vec3(rest.xy * 3.1, side_ * 2.0) + cl_gaze.w).xy * smoothstep(0.30, 0.44, 0.5 - rest.x) * smoothstep(0.93, 0.84, 0.5 - rest.x);
 		vec2 at = lay * vec2(dot(lx.xy, b), dot(ly.xy, b)); uv += (1.0 - cl_small) * skin * (at.x * ux + at.y * uy);
 	}
 	// ... and its marks wider here, thinner there. The map read about a mark wide says how far a pixel is from the mark's edge and which way the mark lies; the map is
@@ -653,7 +657,7 @@ void fragment() {
 		vec3 a = textureLod(albedo_tex, uv + h, lod).rgb, b = textureLod(albedo_tex, uv - h, lod).rgb, c = textureLod(albedo_tex, uv + h * vec2(1.0, -1.0), lod).rgb, e = textureLod(albedo_tex, uv + h * vec2(-1.0, 1.0), lod).rgb;
 		vec3 m = 0.25 * (a + b + c + e) - who_ground; own_kb = dot(m, own_way) / own_ww; vec3 offm = m - own_kb * own_way; own_sure = exp(-5.0 * dot(offm, offm) / own_ww - WHO_PALE * who_pale(offm) / own_ww);
 		vec2 to_mark = 0.5 * vec2(dot(a + c - b - e, own_way), dot(a + e - b - c, own_way)) / own_ww;      // how much more of a mark one step h further along the map
-		float w = clamp(cl_gaze.y * 0.4 + who_thin * who_wave(vec3(rest.x * 11.0, rest.y * 17.0, sign(rest.z) * 3.0) + cl_gaze.w * 2.3).x, -0.30, 0.22) * (1.0 - cl_small);
+		float w = clamp(cl_gaze.y * 0.4 + who_thin * who_wave(vec3(rest.x * 11.0, rest.y * 17.0, side_ * 3.0) + cl_gaze.w * 2.3).x, -0.30, 0.22) * (1.0 - cl_small);
 		if (lay[0].x > 0.0) { vec2 g = to_mark / h, at = lay * vec2(dot(ux, g), dot(uy, g)); uv += (at.x * ux + at.y * uy) * w * skin * WHO_DRAW * who_half * who_half; }
 		else uv += to_mark * w * WHO_DRAW * who_half * abs(who_uv.x);      // (the slope itself, not its direction alone: it dies away at the mark's middle and outside, so nothing folds)
 	}

@@ -32,4 +32,10 @@ func _init() -> void:
 	var lo := 1.0; var hi := 0.0
 	for v in same: lo = minf(lo, v); hi = maxf(hi, v)
 	say.call("ID planted", hi - lo < 1e-9 and I.of(9, 0) != I.of(9, 1) and I.of(9, 1) != I.of(10, 0), "one number for all = one animal; a school's do differ")
+	# a fish's marks lie a little apart on its two sides, and still meet in one piece over its back: the side the shader reads the coat's bend by does not jump at the middle line (25 Dec)
+	var code := FileAccess.get_file_as_string("res://fish/creature_school.gdshader"); var mid := float(code.get_slice("const float WHO_MID = ", 1).get_slice(";", 0)); var line := code.get_slice("float side_ = ", 1).get_slice(";", 0)
+	var step := func(of: String) -> float:
+		var e := Expression.new(); if e.parse(of, ["rest", "WHO_MID"]) != OK: return INF
+		return absf(float(e.execute([Vector3(0, 0, 1e-4), mid])) - float(e.execute([Vector3(0, 0, -1e-4), mid])))
+	say.call("ID5", step.call(line) < 0.01 and step.call("sign(rest.z)") > 1.0 and not "sign(rest.z)" in code, "over the back the two sides' marks part by %.4f of the whole within 0.0002 of a body (planted, a side of its own from the middle on: %.1f)" % [step.call(line), step.call("sign(rest.z)")])
 	quit(int(bad[0] > 0))
