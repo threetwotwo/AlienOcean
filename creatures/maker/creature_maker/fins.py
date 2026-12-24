@@ -105,10 +105,10 @@ def margin(E, skin, sgn, base, rays, spines=0, hold=()):
     between, so the card stood in a few crooked peaks, off the body at the front (angelfish, 23 Dec); where a second fin begins it hooks. The rays' tips lie on
     one fair curve: over spines, the curve that rests on their tips (the web between them is spiny_edge's); over a soft fin the trace without waves shorter
     than a gap between rays; round a swept lobe or a tail the same along the outline, its tips (hold, and the point furthest from the base) kept.
-    skin: x -> the body's own edge there."""
+    skin: x -> the body's own edge there (None: a tail)."""
     from scipy.ndimage import gaussian_filter1d, grey_closing
     E = np.asarray(E, float); x0, x1 = base; run = np.maximum.accumulate(E[:, 0]); gap = (x1 - x0) / max(rays - 1, 1)
-    up = sgn * (E[:, 1] - skin(E[:, 0])); far = int(np.argmax(E[:, 0]))
+    up = sgn * (E[:, 1] - skin(E[:, 0])) if skin else np.zeros(len(E)); far = int(np.argmax(E[:, 0]))      # (no skin: a tail, whose edge is followed along itself anyway)
     lobe = not spiny(spines, rays) and E[far, 0] - E[-1, 0] > LOBE_BACK * (x1 - x0) and up[far] > LOBE_HIGH * up.max()      # (read as a height over the base it lost all that stands behind its last point: the clownfish's anal fin ended in a straight cut, 24 Dec)
     if not lobe and E[-1, 0] > E[0, 0] and np.max(run - E[:, 0]) < 0.08 * (x1 - x0) and E[-1, 0] < x1 + 0.15 * (x1 - x0):
         k = np.r_[True, E[1:, 0] > run[:-1] + 1e-6]; k[-1] = True; P = E[k & (E[:, 0] <= E[-1, 0])]; x = np.linspace(P[0, 0], P[-1, 0], 600); h = sgn * (np.interp(x, P[:, 0], P[:, 1]) - skin(x)); d = x[1] - x[0]

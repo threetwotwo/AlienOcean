@@ -39,6 +39,7 @@ def test_a_round_lobe_keeps_what_leans_over_its_last_ray():
     a = np.linspace(np.pi, -0.7, 60); E = np.c_[0.1 + 0.1 * np.cos(a), 0.05 + 0.06 * np.sin(a)]; E = np.r_[[[0.0, 0.0]], E, [[0.19, 0.0]]]; skin = lambda q: 0 * np.asarray(q)
     m = fins.margin(E, skin, 1, (0, 0.19), 12, 2); assert m[:, 0].max() > 0.196 and abs(m[-1, 0] - 0.19) < 1e-6
     hook = np.r_[np.c_[np.linspace(0, 0.194, 50), 0.05 * np.sin(np.linspace(0, np.pi * 0.97, 50))], [[0.19, 0.001]]]; assert fins.margin(hook, skin, 1, (0, 0.19), 12, 2)[:, 0].max() < 0.1905      # a hook low at its foot, where the next fin begins, still goes
+    tail = np.c_[0.2 * np.sin(np.linspace(0, np.pi, 40)), np.linspace(-.1, .1, 40)]; assert fins.margin(tail, None, 1, (0, 0), 17).shape == tail.shape      # a tail stands on no skin line
 
 
 def test_only_a_spiny_fin_has_the_saws_edge():
