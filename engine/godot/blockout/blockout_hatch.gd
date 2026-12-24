@@ -7,11 +7,11 @@ const LAST_S := 100.0                   # s: by then the last of them is at the 
 var out := 0; var born := PackedFloat32Array(); var t := 0.0
 var _eggs: MultiMesh; var _young: MultiMesh; var _mat: ShaderMaterial; var _sparks: MultiMesh; var _light: ShaderMaterial; var _skin: StandardMaterial3D; var _egg := PackedVector3Array(); var _c := []; var _away := Vector3.RIGHT; var _flow := Vector3.ZERO; var _rng := RandomNumberGenerator.new()
 
-## eggs: the patch's middle; away: level, out from the stone; n: how many; top_y: the water's surface.
-func setup(eggs: Vector3, away: Vector3, flow: Vector3, n: int, top_y: float) -> void:
+## eggs: the patch's middle; away: level, out from the stone; n: how many; top_y: the water's surface; lean: how far the stone faces up (0 a wall).
+func setup(eggs: Vector3, away: Vector3, flow: Vector3, n: int, top_y: float, lean := 0.55) -> void:
 	add_to_group("observe_subjects"); _away = away; _flow = flow * 0.025; _rng.seed = 5
 	_eggs = MultiMesh.new(); _eggs.transform_format = MultiMesh.TRANSFORM_3D; var b := SphereMesh.new(); b.radius = 0.0022; b.height = 0.006; b.radial_segments = 6; b.rings = 3; _eggs.mesh = b; _eggs.instance_count = n
-	var up := (away + Vector3.UP * 0.55).normalized(); var side := up.cross(Vector3.UP).normalized(); var down := side.cross(up); var order := range(n)
+	var up := (away + Vector3.UP * lean).normalized(); var side := up.cross(Vector3.UP).normalized(); var down := side.cross(up); var order := range(n)
 	for i in n: var j := _rng.randi_range(i, n - 1); var keep: int = order[i]; order[i] = order[j]; order[j] = keep      # they open here and there
 	_egg.resize(n); born.resize(n)
 	for i in n: var q := sqrt((order[i] + 0.5) / n) * 0.055; var a: float = 2.39996 * order[i]; _egg[i] = eggs + side * cos(a) * q * 1.25 + down * sin(a) * q + side * _rng.randfn() * 0.0006 + up * (0.004 - q * q * 1.2); _eggs.set_instance_transform(i, Transform3D(Basis(side, up, side.cross(up)), _egg[i]))
