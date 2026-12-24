@@ -1,5 +1,7 @@
 {
  "level": "res://sandboxes/calm_garden/profile.json",
  "origin": [0.0, 0.0, -9.0], "turn": 0.0,
- "camera": {"at": [0.0, -2.0, 0.86], "look": [0.4985, 7.9696, 1.4582], "wide": 62.0}
+ "camera": {"at": [0.0, -2.0, 0.86], "look": [0.4985, 7.9696, 1.4582], "wide": 62.0, "lens": 3.6, "focus": 0.74},
+ "clock": 35.5,
+ "guests": ["girl", "hero", "snaps", "clown", "serg"]
 }

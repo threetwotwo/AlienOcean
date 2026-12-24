@@ -4,6 +4,12 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## A place's key picture, shot in the place itself with its cast (24 Dec, key frame thread)
+- What you see: the calm garden's key picture (the girl meets the snapper) taken inside the level she swims in, no longer only on a stage built for it. From the same camera the colours stay within a few points of the stage's picture.
+- `tools/blockout/place_keyframe.gd`: `--cast PACK` puts the picture's own girl and posed fish into the level, dressed by `tools/keyframe_stage.gd` (`guests`), so nothing is dressed twice; a shot may name the film camera's lens (`lens`, `focus`) and the sea's moment (`clock`: which line of light lies where).
+- `world_dress/keyframes/calm_garden.json`: lens 3.6 sharp at 0.74 m (between the snapper at 0.5 m and her face at 1.4 m; sharp on the fish alone it looked cut out), clock 35.5 s, five groups of guests. What lives in the level itself stays alive beside them.
+- Shots without these keys (the Canyons, the forest gate) are drawn as before.
+
 ## The First Cave from its key frame, Coral Trees round 8 (24 Dec, open world thread)
 - What you see in the First Cave: the key frame's own room, with its stone beds, golden soft trees and plum fans. Around noon a real beam of sun falls through a chimney in the roof onto three sleeping nurse sharks, which have real bodies now. She can swim up the chimney.
 - What you see in the Coral Trees: clean bark (the closed polyps left gaps that drew brown scribbles), crisp branch shade, deeper contrast, rays in the open water. Blind judge, Blender / game: 7.8 / 7.4 (was 7.7 / 6.9 at best).
