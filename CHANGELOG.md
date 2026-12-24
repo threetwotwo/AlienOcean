@@ -18,6 +18,11 @@ day the milestone was reached.
 - Holds for every level with the garden's film (garden, canyons, coral trees). The lagoon uses Godot's film and does not change.
 - Test `test_look_film.gd` F5; `--fault-cut` (the old cut) must fail it, both nightly.
 
+## The key frame's fish: every fin rooted and lit as in the game (24 Dec, key frame lead)
+- What you see: in the garden picture the new snapper lifts its head to her and opens its breast fin, and no pale step shows where its fins meet the body.
+- Cause: `tools/keyframe_fish.py` dropped the fins' vertex colour (where a fin is flesh), and `tools/keyframe_stage.gd` never paired fins and body, so a fin's foot was lit as a thin web beside a shaded belly. The game's schools were right all along.
+- `keyframe_fish.py`: a midline fin keeps its root on the new body; a paired fin rides on the body's bend and turns about its own root, so a longer fin of a new shape no longer flies off (the belly fins stood 20 % of the body's length away). New: `OPEN,DOWN` = how far the breast fins are held out and paddle.
+
 ## Snapper, trevally and clownfish in their living shapes (24 Dec, fish shape thread)
 - What you see: the three fish have the body, head, eyes and fins of living adults instead of one museum fish each. The snapper is deeper with a proper belly fin, the trevally has its steep forehead and high shoulder, the clownfish its round face and a straight, slightly frowning mouth. All three were held beside living fish from the side and head-on. Gary, 24 Dec: "Yes, all three".
 - Measured on 18 living fish (`creatures/tracer/living/*.json`), then each fish's own character pushed a little, never past the maker's limit (body 6 %, width 8 %, eye 10 %, fins 15 %; `creature_maker/shape.py`).
