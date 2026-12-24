@@ -49,6 +49,14 @@ def scale_lattice(a_, b_, mid=False):
     return (h, SID, mid_) if mid else (h, SID)
 
 
+def head_scaled(kind, x, y, eye, preop):
+    """how much of the head's scales stands at each point (0 .. 1), by what the record says of its cheek, its gill cover (behind preop, the x of the preopercle's free edge) and its nape (above the eye):
+    1 scaled, 0 bare, 0.5 only the upper half (record scales.grow.regions; a jack's cheek)."""
+    q = lambda k: 1.0 if kind.get(k, 1.0) >= 1 else 0.0 if kind[k] <= 0 else skin.smooth(eye['y'] - 0.9 * eye['d'], eye['y'] - 0.2 * eye['d'], y)
+    up = skin.smooth(eye['y'], eye['y'] + 0.5 * eye['d'], y); back = skin.smooth(preop - 0.01, preop + 0.01, x)
+    return up * q('nape') + (1 - up) * (back * q('opercle') + (1 - back) * q('cheek'))
+
+
 def scutes(rec, x, off, g=None):
     """a jack's scutes: along the straight, hinder part of its lateral line the scales have become a row of hard plates, each with a keel that ends in a point toward the tail, the largest on the stalk
     (record scales.scutes: s [first, last] in SL, n plates, high_SL the largest one's height). Without them a trevally's stalk was "any fish's" (blind judge, 25 Dec). off: how far a point of the
@@ -512,6 +520,7 @@ def bake_body(B, uvr, res, out, fins=None):
             nc = np.clip((per * k_ - NYQ_LO) / (NYQ_HI - NYQ_LO), 0, 1); wc = nk['cheek'] * (1 - sw) * (x < g_ + 0.12) * nc * nc * (3 - 2 * nc) * rk
             wc = wc * skin.smooth(1.3, 1.9, de_) * skin.smooth(E_['x'] - 0.2 * E_['d'], E_['x'] + 0.9 * E_['d'], x)
             wc = wc * skin.bare_rim(P, form.PLATES, (E_['x'], E_['y']))
+            wc = wc * head_scaled(SC.get('head') or {}, x, P[:, 1], E_, next((float(p_['poly'][:, 0].max()) for p_ in form.PLATES if p_['name'] == 'preopercle'), 0.5 * (E_['x'] + g_)))
             relief = relief + k_ * hc * wc * 0.55; tone = tone + (nk['pocket'] * (hc - HBAR) + nk['tone'] * 2 * rc) * wc
         if SC.get('scutes'):
             sc_, st_ = scutes(SC['scutes'], x, arc - SC['ll_frac'] * (1 + 0.6 * np.clip((x - 0.55) / 0.4, 0, 1)) * cap, texel_grad(x, M)); relief = relief * (1 - st_) + sc_ * st_; tone = tone * (1 - st_) + nk['pocket'] * 1.5 * (sc_ - 0.5) * st_; ll_ = ll_ * (1 - st_)

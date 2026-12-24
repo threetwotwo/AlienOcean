@@ -97,6 +97,7 @@ def slack(fine, k_rays):
     a, b = P[:-1:q], P[q::q]; m = P[q // 2::q][:len(a)]; ch = b - a; L = np.linalg.norm(ch, axis=1) + 1e-15; d = m - a; return float(np.median(np.linalg.norm(d - (np.sum(d * ch, 1) / L ** 2)[:, None] * ch, axis=1) / L))
 
 
+FOOT_RUN = 0.55      # DEFAULT: over this share of a foot's own reach from the line where it leaves the skin its colour turns from the skin's into its fin's
 ROOT_SKIN = (0.03, 0.20)      # ESTIMATE from photos (bluestripe snapper and bluefin trevally in the hand: the side fin's base is a scaled pad): over this share of its free length
                               # a side fin, or the tail, still wears the skin it grew out of
 
@@ -171,7 +172,11 @@ def root_skin(fin, skin, fin_maps, skin_maps, reach=0.03, bands=(), under=None):
     rr, cc = np.nonzero(want); top = np.zeros(nf, int); np.maximum.at(top, cc, rr); cols = np.unique(cc); s_ = max(nf // 128, 2); ink = np.asarray((under or fin_maps)[0], float)[::-1]
     own = np.stack([ink[np.minimum(top[cols] + (j + 1) * s_, nf - 1), cols, :3] for j in range(3)]).mean(0); own = np.stack([gaussian_filter1d(own[:, k], nf / 100, mode='nearest') for k in range(3)], -1)[np.searchsorted(cols, cc)]
     from ..maps import lab_rows, pale_beside
-    lin = lambda a: np.where(a <= 10.3, a / 255 / 12.92, ((a / 255 + 0.055) / 1.055) ** 2.4); pale = pale_beside(lab_rows(lin(np.clip(plain, 0, 255))), lab_rows(lin(np.clip(own, 0, 255)))); pale = np.maximum(pale, fin.get('pad', 0.0)) * (_place_in(bands, place[top[cc], cc], place[want]) if len(bands) else 1.0); r_ = np.clip(f_ / (0.3 * ROOT_SKIN[1]), 0, 1); pale = (pale * r_ * r_ * (3 - 2 * r_))[:, None]
+    lin = lambda a: np.where(a <= 10.3, a / 255 / 12.92, ((a / 255 + 0.055) / 1.055) ** 2.4); pale = pale_beside(lab_rows(lin(np.clip(plain, 0, 255))), lab_rows(lin(np.clip(own, 0, 255)))); pale = np.maximum(pale, fin.get('pad', 0.0)) * (_place_in(bands, place[top[cc], cc], place[want]) if len(bands) else 1.0); r_ = np.clip(f_ / (0.3 * ROOT_SKIN[1]), 0, 1); pale = pale * r_ * r_ * (3 - 2 * r_)
+    if fin.get('flesh'):      # (... and a foot's front stands up steeply out of the skin: by its height alone it was all yellow a thousandth of the body from its edge, one hard line on a trevally's silver flank, 25 Dec. So the fin's colour also comes in along the skin)
+        fv = np.asarray(fin['free'], float)[:n1]; edge = V[:n1][fv <= 1e-6]
+        if len(edge): run = cKDTree(edge); r_ = np.clip(run.query(Pf[want])[0] / (FOOT_RUN * max(float(run.query(V[:n1])[0].max()), 1e-9)), 0, 1); pale = pale * r_ * r_ * (3 - 2 * r_)
+    pale = pale[:, None]
     lum = tint @ np.array([0.2126, 0.7152, 0.0722]); tint = tint * (1 - pale) + np.clip(own * np.clip(lum / max(float(np.median(lum)), 1.0), 0.75, 1.15)[:, None], 0, 255) * pale
     W = np.zeros((nf, nf)); W[want] = x; out = [np.array(m, float)[::-1].copy() for m in fin_maps]; S = [np.asarray(m, float)[::-1] for m in skin_maps]; w = x[:, None]
     for m, u in zip(out, under or ()): m[want] = np.asarray(u, float)[::-1][want]

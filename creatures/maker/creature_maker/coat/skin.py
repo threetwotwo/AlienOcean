@@ -42,7 +42,7 @@ def field(P, seed=0, sl=FIELD_SL):
 
 
 MID_MEAN = 0.23      # the mean over a scaled skin of how near a point lies to its scale's middle (maps.scale_lattice mid)
-LACE_IN, LACE_HALF, LACE_EDGE = 0.40, 0.6, 0.10      # DEFAULT: how deep a mark's border feels the scales (x a scale's length, and never more than this x half the mark's own width: a thin
+LACE_IN, LACE_HALF, LACE_EDGE = 0.40, 0.35, 0.10      # DEFAULT: how deep a mark's border feels the scales (x a scale's length, and never more than this x half the mark's own width: a thin
                                                      # line stays a line), and how broad the edge of the pigment on one scale is (x a scale's length)
 
 
@@ -57,7 +57,7 @@ def lace(P, core, ring, mid, w, size, K, fade=None, line=0.0):
     c = np.clip(core, 0, 1); u = c if ring is None else np.maximum(c, np.clip(ring, 0, 1)); on = u > 0.5
     if on.sum() < 50 or (~on).sum() < 50: return core, ring
     s = min(LACE_IN * size, LACE_HALF * half_width(P, on)); t = 0.5 + (K['lace'][1] if fade else K['lace'][0]) * w * (mid - MID_MEAN)
-    k = 0.25 if fade else float(np.clip(0.4 / s * LACE_EDGE * size, 0.08, 0.5)); read = lambda v: smooth(t - k / 2, t + k / 2, v if fade else lowpass(P, v, s))
+    k = 0.25 if fade else float(np.clip(0.4 / s * LACE_EDGE * size, 0.08, 0.5)); read = lambda v: smooth(t - k / 2, t + k / 2, v if fade else v + (lowpass(P, v, s) - v) * np.clip(2 * w, 0, 1))      # (naked skin has no scales to feel: blurred there too, the fine green lines of a wrasse's pink face ran together, 25 Dec)
     a = read(c)
     if ring is None: return a, None
     if not line or not (a > 0.5).any(): return a, np.clip(read(u) - a, 0, 1)

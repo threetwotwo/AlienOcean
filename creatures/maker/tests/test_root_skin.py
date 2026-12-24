@@ -53,6 +53,14 @@ def test_flesh_thins_out_into_the_web():
     old = np.maximum(a, 255.0 * (np.arange(n) < 0.5 * n)); assert np.abs(np.diff(old)).max() > 60      # planted: solid up to its edge
 
 
+def test_a_steep_foot_turns_into_its_fins_colour_along_the_skin(monkeypatch):
+    """a trevally's yellow side fin on a silver flank (25 Dec): its foot stands up steeply out of the skin, so by height it was all yellow a thousandth of the body from its edge: one hard line."""
+    fin, skin, fm, sm = scene(512); sm = [np.full_like(sm[0], 215.0), sm[1], sm[2]]; fm[0][..., :3] = (225, 180, 40); r = np.linspace(0, 1, 13).repeat(9); n = 512; col = int(0.25 * n)
+    foot = dict(fin, V=np.c_[0.15 + 0.03 * r, fin['V'][:, 1], 0 * r], free=0.11 * np.minimum(6 * r, 1), rise=r, flesh=0.45); blue = lambda: NF.root_skin(foot, skin, fm, sm)[0][0][:, col, 2][::-1]
+    a = blue(); assert a[int(0.05 * n)] > 180 and a[int(0.8 * n)] < 90 and np.abs(np.diff(a)).max() < 4      # silver at its edge, yellow well before the web
+    monkeypatch.setattr(NF, 'FOOT_RUN', 1e-6); b = blue(); assert b[int(0.13 * n)] < 90 < 150 < a[int(0.13 * n)]      # planted: by its height alone
+
+
 def test_round_a_pair_of_fins_the_two_sides_wear_one_coat():
     """the two fins of a pair read one map, painted from the left side's skin: at the right fin's root the right side must wear that same coat, and farther off its own."""
     from creature_maker import maps

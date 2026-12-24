@@ -69,6 +69,13 @@ def test_bare_skin_has_no_net_and_a_blurred_border_is_drawn_in():
     w = lambda v: ((v > 0.1) & (v < 0.9)).sum(); assert np.ptp(A, axis=0).max() < 0.05 and w(A) < 0.8 * w(C)
 
 
+def test_a_thin_line_between_two_marks_stays_open_on_bare_skin():
+    """the fine green lines of a moon wrasse's pink face (25 Dec): the face has no scales, so nothing there may blur a mark. Planted: the same marks on scaled skin, where the gap is felt over a scale and closes."""
+    P, mid, SID, shp = scaled(); x = np.abs(P[:, 0] - 0.21); c = np.clip((np.minimum(x - 0.003, 0.1 - x)) / 0.001 + 0.5, 0, 1); gap = x < 0.002
+    open_ = lambda w: 1 - skin.lace(P, c, None, mid, np.full(len(P), w), 0.03, K)[0][gap].mean()
+    assert open_(0.0) > 0.9 and open_(1.0) < 0.6
+
+
 def test_inside_a_mark_the_middle_of_a_scale_holds_less_pigment():
     P, mid, SID, shp = scaled(); one = np.ones(len(P)); L = lambda rgb, on: skin.to_lab(skin.net(np.tile(np.asarray(rgb, float), (len(P), 1)), on, mid, one, K))
     black, gold, bare = L((0.012, 0.012, 0.02), one), L((0.8, 0.62, 0.02), one), L((0.8, 0.62, 0.02), 0 * one); mean = lambda q: q[mid > 0.7].mean(0) - q[mid < 0.05].mean(0)
@@ -236,3 +243,13 @@ def test_a_bar_runs_part_of_the_way_up_a_fin():
     lay = lambda r: dict(kind='grown', express='soft', lab=[20., 0, -5], run_on=r, prepattern=dict(outlines=[[[0.3, -0.2], [0.4, -0.2], [0.4, 0.4], [0.3, 0.4]]]))
     got = fins._run_on(dict(paint=dict(grown=[lay(True), lay(0.38), lay(False)])))
     assert [g[5] for g in got] == [9.0, 0.38]
+
+
+def test_a_head_is_scaled_where_its_record_says():
+    """a wrasse's head is bare skin, a jack's cheek is scaled only above, a snapper's all over (record scales.grow.regions). Planted: until 25 Dec the maker drew scales on every head."""
+    from creature_maker import maps
+    eye = dict(x=0.1, y=0.02, d=0.05); x = np.array([0.1, 0.1, 0.2, 0.2, 0.2]); y = np.array([-0.05, 0.015, -0.05, 0.015, 0.08])      # cheek low and high, cover low and high, nape
+    of = lambda **k: maps.head_scaled(k, x, y, eye, 0.15)
+    assert np.allclose(of(), 1) and np.allclose(of(cheek=0.0, opercle=0.0, nape=0.0), 0)
+    a = of(cheek=0.5, opercle=0.5, nape=1.0); assert a[0] < 0.01 and a[2] < 0.01 and a[1] > 0.9 and a[3] > 0.9 and a[4] > 0.99
+    a = of(cheek=0.0, opercle=1.0, nape=1.0); assert a[0] < 0.01 and a[2] > 0.99
