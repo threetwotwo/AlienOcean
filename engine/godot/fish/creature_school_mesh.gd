@@ -224,8 +224,8 @@ static func load_species(species: String, look := {}) -> Dictionary:
 			if key == "eye" and out.swim.has("head_motion"): mats[mk].set_shader_parameter("eye_gaze", EYE_GAZE)
 			am.surface_set_material(am.get_surface_count() - 1, mats[mk])
 			if key == "eye" and li == 3: lid_eye = _lid_eye(g.src, v2, g.uv)
-		if lid_eye.size() == 3 and mats.has("body_near") and out.swim.has("head_motion"):
-			for q in 3: mats["body_near"].set_shader_parameter(["lid_eye", "lid_axis", "lid_rise"][q], lid_eye[q])
+		if lid_eye.size() == 4 and mats.has("body_near") and out.swim.has("head_motion"):
+			for q in 4: mats["body_near"].set_shader_parameter(["lid_eye", "lid_axis", "lid_rise", "lid_oval"][q], lid_eye[q])
 		out.meshes.append(am)
 	for p in [["fins", "body"], ["fins@near", "body_near"]]:
 		if mats.has(p[0]) and mats.has(p[1]) and mats[p[0]].get_shader_parameter("fin_flesh") != null: flesh_like(mats[p[0]], mats[p[1]])
@@ -240,7 +240,12 @@ static func _lid_eye(src: Material, v: PackedVector3Array, uv: PackedVector2Arra
 	for k in v.size(): if v[k].z > 0.0 and uv[k].distance_to(Vector2(0.5, 0.5)) > 0.985 * far: rim.append(v[k])
 	for p in rim: mid += p / rim.size()
 	for p in rim: r += p.distance_to(mid) / rim.size()
-	return [Vector4(mid.x, mid.y, mid.z, r), Vector3(-float(d.axis_gltf[0]), float(d.axis_gltf[1]), absf(float(d.axis_gltf[2]))).normalized(), float(d.rise)]
+	# (that ring is the dome's foot, tucked under the skin at 1 / rim_uv of the rim: back to the rim itself, in and up along the ball)
+	var ax := Vector3(-float(d.axis_gltf[0]), float(d.axis_gltf[1]), absf(float(d.axis_gltf[2]))).normalized(); var h := float(d.rise); var rs := (1.0 + h * h) / (2.0 * h); var ft := 1.0 / float(d.rim_uv)
+	r /= ft; mid += ax * r * ((rs - h) - sqrt(maxf(rs * rs - ft * ft, 0.0)))
+	var up := (Vector3.UP - ax * ax.y).normalized(); var fw := up.cross(ax); fw *= -1.0 if fw.x < 0.0 else 1.0; var oval := Vector2.ZERO
+	for p in rim: var q := Vector2((p - mid).dot(fw), (p - mid).dot(up)); oval += 2.0 * (q.length() / (r * ft) - 1.0) * Vector2(cos(2.0 * q.angle()), sin(2.0 * q.angle())) / rim.size()
+	return [Vector4(mid.x, mid.y, mid.z, r), ax, h, oval]
 
 ## The clear dome over the iris (maker cage/eye.py dome_mesh, extras eye.dome): {} for an export whose eye map carries its own painted highlight.
 static func _dome(src: Material) -> Dictionary:
@@ -547,7 +552,8 @@ static func _material(src: Material, swim: Dictionary, look: Dictionary, dir := 
 	if sty == "nemo" and mname == "body_near": for k in _NEAR: sm.set_shader_parameter(k, _NEAR[k])
 	var dm := _dome(src) if mname == "eye" else {}
 	if not dm.is_empty() and not swim.is_empty():      # (not on a fish drawn as its own skinned mesh: its eye keeps its facings, and the lamps' highlight)
-		sm.set_shader_parameter("eye_dome", Vector3(float(dm.rise), tan(deg_to_rad(float(dm.curve_deg))), 0.5 * float(dm.rim_uv))); sm.set_shader_parameter("eye_catch", Vector2(dm.catch[0], dm.catch[1]))
+		var h := float(dm.rise); sm.set_shader_parameter("eye_dome", Vector3(h, 2.0 * h / (1.0 + h * h), 0.5 * float(dm.rim_uv))); sm.set_shader_parameter("eye_catch", Vector2(dm.catch[0], dm.catch[1]))
+		if dm.has("socket_rgb"): sm.set_shader_parameter("eye_socket", Vector4(dm.socket_rgb[0], dm.socket_rgb[1], dm.socket_rgb[2], dm.iris_share))
 	# three envelope tables at env_u (wave.envelopes_by_speed, r2); an older export has one table, used at every speed
 	var w: Dictionary = swim.get("wave", {})
 	var sets: Array = []
