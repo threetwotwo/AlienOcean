@@ -474,6 +474,9 @@ def adapt(path, style=None):
     # list or a {value: ...} block (the list form was missed: trevally fell back to the rows ESTIMATE, scales 25 % small)
     pv = lambda v: v.get('value') if isinstance(v, dict) else v
     ll = pv(get(S, 'lateral_line.pored_scales', None, need=False)) or pv(get(S, 'grow.lateral_line.pored_scales', None, need=False))
+    # the scales from the cover to the tail, where they were counted: a lateral line that stops half way (damselfish) or counts every second scale (groupers) has fewer pores than
+    # the fish has scales, and read as the whole row it drew them up to twice too large (clownfish, peacock grouper)
+    ll = pv(get(S, 'grow.lateral_series.value', None, need=False)) or ll
     rows = float(np.mean(ll)) if ll else float(dget(S, 'rows', 60, 'scales'))
     naked = 'naked' in str(get(S, 'grow.type_body.value', '', need=False))
     if naked: rows = 0.0                     # naked skin (blennies): no scale relief
@@ -483,8 +486,8 @@ def adapt(path, style=None):
         DEFAULTS.append(dict(input='scales.grow.lateral_line.ll_frac', source='DEFAULT', value=LL_FRAC))
     out['scales'] = dict(lateral_line=rows, ll_frac=float(get(S, 'll_frac', None, need=False) or get(S, 'grow.lateral_line.ll_frac', None, need=False) or LL_FRAC),
                          type=get(S, 'grow.type_body.value', get(S, 'type', 'ctenoid', need=False), need=False),
-                         touch=get(S, 'grow.touch.value', None, need=False))
-    P('scale height (UV)', 'record.scales lateral_line pored_scales (else scales.rows)')
+                         touch=get(S, 'grow.touch.value', None, need=False), show=float(get(S, 'show', None, need=False) or 1.0))      # show: how plainly this species' scales read at arm's length (1 = as a snapper's)
+    P('scale height (UV)', 'record.scales lateral_series (else lateral_line pored_scales, else scales.rows)')
     G0 = R['paint']['ground']; sh = dget(G0, 'shade', {}, 'paint.ground')
     back = cells_rgb(G0['back'], dget(sh, 'back_L', None, 'paint.ground.shade')); belly = cells_rgb(G0['belly'], dget(sh, 'belly_L', None, 'paint.ground.shade'))
     # a measured colour (paint.ground.<zone>.lab, CIE Lab of white-balanced strobe photos) wins over the cells' hue: the cell mix

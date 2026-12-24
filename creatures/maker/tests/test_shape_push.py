@@ -5,8 +5,8 @@ import pytest
 from creature_maker import shape as S
 
 TREV = os.path.join(os.path.dirname(__file__), '..', '..', 'tracer', 'tests', 'data', 'trevally_record.json')
-PUSH = dict(top=[[0, 0], [.12, .2], [.45, .06], [.85, -.1], [1, -.14]], bot=[[0, 0], [.5, .08], [1, -.14]], width=[[0, 0], [.3, .1], [1, 0]], eye=1.2,
-            fins=dict(d2=dict(len=1.4, sweep=.4), an=dict(len=1.4, sweep=.4), caudal=dict(len=1.2, fan=1.25), pectoral=dict(len=1.1), pelvic=dict(len=1.1)))
+PUSH = dict(top=[[0, 0], [.12, .045], [.45, .02], [.85, -.04], [1, -.05]], bot=[[0, 0], [.5, .05], [1, -.05]], width=[[0, 0], [.3, .07], [1, 0]], eye=1.1,
+            fins=dict(d2=dict(len=1.15, sweep=.15), an=dict(len=1.15, sweep=.15), caudal=dict(len=1.1, fan=1.15), pectoral=dict(len=1.1), pelvic=dict(len=1.1)))
 
 
 def rec():
@@ -28,9 +28,9 @@ def test_nothing_pushed_changes_nothing():
 
 def test_pushed_by_the_stated_share():
     a, b = rec(), pushed(); SL = a['outline']['end']; ax = S.axis(a)
-    for k, s, g in (('top', .12, .2), ('top', .45, .06), ('bot', .5, .08)):
+    for k, s, g in (('top', .12, .045), ('top', .45, .02), ('bot', .5, .05)):
         h = lambda R: float(S.edge_of(R['outline'][k])(s * SL) - ax(s * SL)); assert abs(h(b) / h(a) - 1 - g) < 0.01, (k, s, h(b) / h(a))
-    assert abs(b['skeleton']['eye']['R'] / a['skeleton']['eye']['R'] - 1.2) < 1e-3
+    assert abs(b['skeleton']['eye']['R'] / a['skeleton']['eye']['R'] - 1.1) < 1e-3
 
 
 def turns(R, k='top'):
@@ -41,15 +41,16 @@ def turns(R, k='top'):
 def test_a_push_adds_no_lump():
     flat = rec(); SL = flat['outline']['end']; u = np.linspace(0, SL, 200); arch = lambda s: 40 * np.sqrt(np.clip(s, 0, 1)) * (1 - s) + 4      # a clean back, so what the push adds is what is read
     flat['outline']['top'] = [[a, float(arch(a / SL))] for a in u]; R = copy.deepcopy(flat); S.push(R, copy.deepcopy(PUSH)); assert turns(R) <= turns(flat) + 1
-    lump = copy.deepcopy(flat); S.push(lump, dict(top=[[0, 0], [.3, 0], [.36, .12], [.42, 0], [1, 0]])); assert turns(lump) > turns(flat) + 1      # planted: a swelling, not a long curve
+    lump = copy.deepcopy(flat); lump['outline']['top'] = [[a, y * (1 + .12 * np.exp(-((a / SL - .36) / .03) ** 2))] for a, y in lump['outline']['top']]; assert turns(lump) > turns(flat) + 1      # planted: a swelling, not a long curve
+    with pytest.raises(ValueError): S.push(copy.deepcopy(flat), dict(top=[[0, 0], [.3, 0], [.36, .05], [.42, 0], [1, 0]]))      # and a push that would draw one is refused
 
 
 def test_fins_keep_their_roots_and_grow_past_them():
     a, b = rec(), pushed()
     for k, side, sg in (('d2', 'top', 1), ('an', 'bot', -1)):
         ha, hb = (S.fin_heights(R['skeleton']['median'][k], S.edge_of(R['outline'][side]), sg) for R in (a, b))
-        assert abs(hb[0, 1]) <= max(1.5 * abs(ha[0, 1]), 0.05) and abs(hb[:, 1].max() / ha[:, 1].max() - 1.4) < 0.02 and hb[np.argmax(hb[:, 1]), 0] > ha[np.argmax(ha[:, 1]), 0]
-    span = lambda R: np.ptp([p[1] for p in R['skeleton']['median']['caudal']['edge']]); assert 1.15 < span(b) / span(a) < 1.3
+        assert abs(hb[0, 1]) <= max(1.5 * abs(ha[0, 1]), 0.05) and abs(hb[:, 1].max() / ha[:, 1].max() - 1.15) < 0.02 and hb[np.argmax(hb[:, 1]), 0] > ha[np.argmax(ha[:, 1]), 0]
+    span = lambda R: np.ptp([p[1] for p in R['skeleton']['median']['caudal']['edge']]); assert 1.1 < span(b) / span(a) < 1.2
 
 
 def test_mouth_and_gill_stay_in_their_section():
@@ -62,6 +63,13 @@ def test_mouth_and_gill_stay_in_their_section():
 def test_a_misspelt_push_is_refused():
     with pytest.raises(ValueError): pushed(dict(back=[[0, 0], [1, 0]]))
     with pytest.raises(ValueError): pushed(dict(fins=dict(d2=dict(length=2))))
+
+
+def test_a_push_out_of_the_species_is_refused():
+    # (Gary, 24 Dec 2026, on a clownfish with its eye 1.25 times, its tail 1.4 times and its forehead a tenth past the living ones: "it has lost its iconic clownfish face and look")
+    for far in (dict(top=[[0, 0], [.1, .1], [1, 0]]), dict(bot=[[0, 0], [.5, -.09], [1, 0]]), dict(width=[[0, 0], [.4, .12], [1, 0]]), dict(eye=1.25), dict(eye=.8), dict(fins=dict(caudal=dict(len=1.4))), dict(fins=dict(d2=dict(fan=1.22))), dict(fins=dict(an=dict(sweep=.4)))):
+        with pytest.raises(ValueError, match='out of its species'): pushed(far)
+    pushed()      # and all of them at once, inside the limit, are not
 
 
 def test_a_band_goes_as_far_up_a_taller_fin():

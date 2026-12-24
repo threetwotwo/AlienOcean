@@ -437,7 +437,7 @@ def bake_body(B, uvr, res, out, fins=None):
     sw = sw * np.clip((1.004 - x / XEND) / 0.012, 0, 1)      # (to the stalk's very end: from there they run out onto the tail's root, near_fins.root_skin. Stopped 4 % before it they left a bald cuff)
     # slick (cycloid) skin (record scales.grow.touch, SCALES.md 4E): thin, smooth free edges sunk in the skin: half the edge relief and pocket
     # (round 6: the trevally's 'small, embedded' scales read as deep-cut tiles)
-    tch = str(SC.get('touch') or '').lower(); rk = SLICK_RELIEF if 'slick' in tch else 1.0
+    tch = str(SC.get('touch') or '').lower(); rk = (SLICK_RELIEF if 'slick' in tch else 1.0) * SC.get('show', 1.0)
     amp = sw * nyq * rk
     LK = rec.get('_look')                                 # AO_STYLE candidate (ao_style.py); None = today's coat
     amp0 = amp; h0 = h

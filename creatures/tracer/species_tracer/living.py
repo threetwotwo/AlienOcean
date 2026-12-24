@@ -14,6 +14,8 @@ the head and belly and stand 2 to 5 % SL over the specimen's back). LIVING.json 
   fins           {fin: {edge, corners, root}}   d1, d2, an: [[x, height over the body's edge], ...] from the front of the foot round the ray tips to its rear end;
                                     caudal: [[x, y], ...] upper root round the tips to the lower; pectoral, pelvic: [[x, y], ...] first ray's root round the tips to the last
                                     ray's, with root [[x, y], ...] = its base line. corners = indices where the edge turns sharply (a lobe's tip); smooth between them
+  bands          {mark, outlines}   the white bands of a coat, traced on the living fish: mark = its place in paint.marks, outlines = one {front, rear} per band, [[x, y], ...] from the back
+                                    to the belly (null: right on the specimen, stays)
 A fin that is not named keeps its traced height over the body's edge. Everything else in the head, and the side fins' girdle, rides on the new outline (creature_maker.reseat).
 The photos are for measuring only (most are CC BY-NC): numbers go in, no picture does; `photos` names each one."""
 import copy, json, sys
@@ -22,7 +24,7 @@ from creature_maker import reseat as RS
 from creature_maker.shape import axis, carry_marks, curve, edge_of, r2, ride
 from .write import LIP_U
 
-VERSION = '0.1.0'
+VERSION = '0.2.0'
 EDGE_N = 60          # points a fin's edge is written with (write.py's number)
 BODY_N = 90          # points along each body edge, closer together at the snout
 FAN = ('pectoral', 'pelvic')
@@ -44,6 +46,14 @@ def body(P, n=BODY_N):
     P = np.asarray(P, float); s = np.linspace(0, np.sqrt(P[-1, 0]), n); s = np.r_[0, s[s ** 2 > LIP_U]]; y = CubicSpline(np.sqrt(P[:, 0]), P[:, 1], bc_type='natural'); q = y(s); q[0] = y(np.sqrt(LIP_U))
     # (an edge starts at the lips' own height, write.py's rule: the maker makes a snout as round from above as it is tall at its front, and one that starts in a point becomes a beak)
     return np.c_[s ** 2, q]
+
+
+def band(o, top, bot, n=12, past=1.3):
+    """a band's two edges in the coat's own frame: (share of the length, height off the body's middle in half depths), smooth, and run on past the back and the belly"""
+    def side(P):
+        P = smooth(P, n); t, b = top(P[:, 0]), bot(P[:, 0]); q = np.c_[P[:, 0], (2 * P[:, 1] - t - b) / (t - b)]; end = lambda a, c: [c[0] + (c[0] - a[0]) * np.clip((past - abs(c[1])) / max(abs(c[1] - a[1]), 0.05), 0, 1), past * np.sign(c[1])]
+        return np.r_[[end(q[1], q[0])], q, [end(q[-2], q[-1])]]
+    return [[round(float(v), 4) for v in p] for p in np.r_[side(o['front']), side(o['rear'])[::-1]]]
 
 
 def apply(D, LV):
@@ -75,7 +85,12 @@ def apply(D, LV):
             p = sk[k]; p['edge'] = [[r2(a), r2(b)] for a, b in up(P)]; B = up(f['root']); p['base_line'] = [[r2(a), r2(b)] for a, b in B]; m = B[len(B) // 2]; p['base'] = dict(u=m[0], y=m[1])
             p['length'] = round(float(np.linalg.norm(P - np.mean([f['root'][0], f['root'][-1]], 0), axis=1).max()), 4); p['_origin_edge'] = src
     carry_marks(R, R0)
-    D.setdefault('_trace', {})['living'] = dict(version=VERSION, photos=[p['id'] for p in LV['photos']], parts=['outline.' + k for k in ('top', 'bot') if k in LV] + ['skeleton.eye'] * bool(e) + ['fins.' + k for k in LV['fins']]); return D
+    if LV.get('bands'):
+        m = R['paint']['marks'][LV['bands']['mark']]; y = lambda f: (lambda x: (f(np.asarray(x) * SL) - ax(np.asarray(x) * SL)) / SL); O_ = m['prepattern']['outlines']
+        for i, o in enumerate(LV['bands']['outlines']):
+            if o: O_[i] = band(o, y(skin['top']), y(skin['bot']))
+        m['_origin_living'] = src
+    D.setdefault('_trace', {})['living'] = dict(version=VERSION, photos=[p['id'] for p in LV['photos']], parts=['outline.' + k for k in ('top', 'bot') if k in LV] + ['skeleton.eye'] * bool(e) + ['fins.' + k for k in LV['fins']] + ['bands'] * bool(LV.get('bands'))); return D
 
 
 if __name__ == '__main__':

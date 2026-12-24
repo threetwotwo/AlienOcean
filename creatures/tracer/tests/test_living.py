@@ -36,3 +36,13 @@ def test_belly_fins_and_the_cheek_notch_go_with_the_skin():
 def test_every_living_file_names_its_photos():
     for f in os.listdir(LIV):
         L = json.load(open(os.path.join(LIV, f))); assert L['photos'] and all(p['id'] and p['license'] for p in L['photos']) and all(L[k][0][0] == 0 and L[k][-1][0] == 1 for k in ('top', 'bot') if k in L) and any(k in L for k in ('top', 'bot', 'eye', 'fins')) and L['species'] + '.json' == f
+
+
+def test_bands_are_traced_on_the_living_too():
+    # (24 Dec: the clownfish's bands came off a museum fish; the one behind its face was half as wide as on living ones)
+    D0 = json.loads(json.dumps(D)); D0['record'].setdefault('paint', {})['marks'] = [dict(prepattern=dict(outlines=[[[.1, 1], [.2, -1]], [[.6, 1], [.7, -1]]]))]
+    LB = dict(LV, bands=dict(mark=0, outlines=[dict(front=[[.2, .1], [.22, .0], [.2, -.1]], rear=[[.28, .1], [.31, .0], [.28, -.1]]), None]))
+    R = living.apply(D0, LB)['record']; o = np.array(R['paint']['marks'][0]['prepattern']['outlines'][0]); SL = R['outline']['end']; ax = axis(R); t, b = edge_of(R['outline']['top']), edge_of(R['outline']['bot'])
+    y = np.array([((t(s * SL) + b(s * SL)) / 2 + h * (t(s * SL) - b(s * SL)) / 2 - ax(s * SL)) / SL for s, h in o]); mid = np.abs(y) < .012; assert abs(o[mid, 0].min() - .22) < .004 and abs(o[mid, 0].max() - .31) < .004      # as wide as it was traced, where it was traced
+    assert o[:, 1].max() >= 1.29 and o[:, 1].min() <= -1.29      # and it runs on past the back and the belly, onto the fins
+    assert R['paint']['marks'][0]['prepattern']['outlines'][1] != [] and len(R['paint']['marks'][0]['prepattern']['outlines'][1]) == 2      # a band without a trace keeps its own

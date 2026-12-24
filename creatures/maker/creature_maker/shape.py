@@ -12,12 +12,17 @@ form, the coat, the checks and the export all see one fish:
 
 The mouth, jaws, gill cover, girdle and nostrils ride along at the same share of the section they sat at (reseat.py); the coat's marks are laid in those shares already.
 The body's axis runs from the mouth's front to the middle of the tail's root.
+
+A push stays inside its species (LIMIT). Pushed by a quarter, a clownfish had lost its face and a trevally had borrowed another jack's forehead (Gary, 24 Dec 2026: "Fish should not be
+pushed to a point that they look like an entirely different species"). So the living fish of one species set how far: seven bluestripe snappers of one reef stand within 2 % SL of each other,
+a twentieth of their depth, and their fins, raised or half folded, within about a seventh. More is refused, not trimmed: what is too far is a question for the picture, not for the maker.
 Prior work: the caricature study of 15 Nov pushed single bones and swellings and was turned down ("lumpier"); this pushes only the outline's own long curves."""
 import copy, json
 import numpy as np
 
 KEYS = ('top', 'bot', 'width', 'eye', 'fins')
 FIN_KEYS = ('len', 'fan', 'sweep')
+LIMIT = dict(top=0.06, bot=0.06, width=0.08, eye=0.10, len=0.15, fan=0.15, sweep=0.15)      # how far a push may go from the living fish (share)
 STATIONS = 160        # DEFAULT: outline points a pushed edge is written at
 ROOT_EASE = 0.9       # DEFAULT: a side fin's or a tail's spread reaches its full push this share of the fin's length from the root, so the root keeps the body's height
 r2 = lambda v: round(float(v), 2)
@@ -57,6 +62,10 @@ def push(R, S):
     F = {k: v for k, v in (S.get('fins') or {}).items() if k[0] != '_'}; was = dict(outline=copy.deepcopy(R['outline']), skeleton=dict(median=copy.deepcopy(R['skeleton']['median'])))
     for k, v in F.items():
         if set(v) - set(FIN_KEYS): raise ValueError(f'unknown push {sorted(set(v) - set(FIN_KEYS))} for fin {k}; known: {FIN_KEYS}')
+    far = [(k, max(np.abs(curve(S[k])(np.linspace(0, 1, 201)) - 1))) for k in ('top', 'bot', 'width') if S.get(k)] + [('eye', abs(float(S.get('eye', 1)) - 1))] + \
+          [(f'{k} {q}', abs(float(v[q]) - (q != 'sweep'))) for k, v in F.items() for q in v]
+    far = [f'{k} {v:.2f}' for k, v in far if v > LIMIT[k.split()[-1]] + 1e-3]
+    if far: raise ValueError(f'pushed out of its species: {", ".join(far)} (record.style.shape; at most {LIMIT})')
     O = R['outline']; SL = float(O['end']); ax = axis(R); old = {k: copy.deepcopy(O[k]) for k in ('top', 'bot')}; skin0 = {k: edge_of(O[k]) for k in old}; sk = R['skeleton']; M = sk['median']
     for k in ('top', 'bot'):
         if S.get(k):
