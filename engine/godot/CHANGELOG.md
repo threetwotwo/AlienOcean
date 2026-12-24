@@ -1,5 +1,8 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (25 Dec 2026, tests audit thread): made against drawn measures the corals' light again
+- tools/made_vs_drawn/booth.gd: the light check (S4 one paint) groups and names surfaces by the shader file they were made from. look/program_fit.gd gives materials code-only copies since 24 Dec, so the check lost the names, picked a coral fan whose top face is too sparse to measure and went red ("could not be measured"). Now: sand 1.01, rock 1.008, seabed (table coral) 1.011.
+
 ## 0.6.0-dev (25 Dec 2026, 60 fps thread): the maps draw the reef once, coarse and unlit; coral shadows go by distance
 - The pictures of the reef from above and below that the water's light is read from (SeaFloorMap, 13 to 15 looks each 12 m swum) drew every coral at the eye's own levels, and with the sun in sight Godot drew its shadow maps for each look too.
   Now ReefCell keeps one copy of all its corals at their last level on a layer of its own (MAP_LAYER 14), seen by these cameras and RockShade's alone, and the height looks do not see the sun. Calm garden, a look: 4.4 to 8.1 M triangles before, 1.5 to 2.2 M now.
