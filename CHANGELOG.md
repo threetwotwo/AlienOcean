@@ -34,6 +34,7 @@ day the milestone was reached.
 - Pink tones `rose` and `wine` have softer dark ends (rose #c27a88, was #b04478): the crimson undersides of the pink tables were the loudest colour in the picture (key frame lead).
 - Kit: slim tube sponges that spread apart (`pipes` in `coral_kit.py`), for the garden.
 - Rock, sand and big corals are unchanged, but for the softer rose table (`kf_table_b_softrose_v215`, PR 589). Store: `cells_lagoon_v8_v122`, `lib_garden8_more.tar` (meshes the old reef did not use).
+- Look references: the three low waterline views renewed; only the reefs on the horizon changed in them. The other four views still pass against the old ones.
 
 ## Canyons and Coral Trees, nearer to their key frames (24 Dec, open world thread)
 - What you see: the canyon has the locked picture's own rock and corals, blue-violet shade, clear bright water and a pale ray with light moving through its wings. The giant coral trees have deep ridges and living skin.

@@ -829,24 +829,24 @@
   },
   {
    "path": "engine/godot/assets/look_refs/wl_low_behind_0.png",
-   "md5": "0d9eaa77515eafd252ac431c36b7ef49",
-   "bytes": 541205,
-   "store": "project files plans/look_refs/view_from_air/",
-   "built_by": "LC1 renders of main 33223c8a with the lagoon seen truly from the air (PR 518) and no upright stripes at the picture's bottom edge, 23 Dec. Against the last refs: turquoise sand instead of grey green, every rock and grass drawn once and where its light reaches the eye, the fish school whole instead of in pieces, the girl's body and legs seen through the water, seagrass and the island rock of PR 488. Before/after in the store"
+   "md5": "5f0ce5bbf166fcf40eaca7c31a253231",
+   "bytes": 567921,
+   "store": "project files plans/look_refs/calm_reef_586/",
+   "built_by": "LC1 render on main 4569ddbf (PR 586), 24 Dec. Only the reefs on the horizon changed (7 of 480 blocks, worst 5.7, limit 3): their corals stand in calm colour areas now. Before/after in the store"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_low_behind_1.png",
-   "md5": "ff04ed49f2e82f6f5404ddd4de274d05",
-   "bytes": 540697,
-   "store": "project files plans/look_refs/view_from_air/",
-   "built_by": "LC1 renders of main 33223c8a with the lagoon seen truly from the air (PR 518) and no upright stripes at the picture's bottom edge, 23 Dec. Against the last refs: turquoise sand instead of grey green, every rock and grass drawn once and where its light reaches the eye, the fish school whole instead of in pieces, the girl's body and legs seen through the water, seagrass and the island rock of PR 488. Before/after in the store"
+   "md5": "a7f49d5551679da00fc96ede0210b11d",
+   "bytes": 567499,
+   "store": "project files plans/look_refs/calm_reef_586/",
+   "built_by": "LC1 render on main 4569ddbf (PR 586), 24 Dec. Only the reefs on the horizon changed (7 of 480 blocks, worst 5.7, limit 3): their corals stand in calm colour areas now. Before/after in the store"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_low_behind_2.png",
-   "md5": "d3ce6b0e48397a697b09d4c5087cbf48",
-   "bytes": 543877,
-   "store": "project files plans/look_refs/view_from_air/",
-   "built_by": "LC1 renders of main 33223c8a with the lagoon seen truly from the air (PR 518) and no upright stripes at the picture's bottom edge, 23 Dec. Against the last refs: turquoise sand instead of grey green, every rock and grass drawn once and where its light reaches the eye, the fish school whole instead of in pieces, the girl's body and legs seen through the water, seagrass and the island rock of PR 488. Before/after in the store"
+   "md5": "020286073a271fb136feb19f4a55c2cc",
+   "bytes": 569623,
+   "store": "project files plans/look_refs/calm_reef_586/",
+   "built_by": "LC1 render on main 4569ddbf (PR 586), 24 Dec. Only the reefs on the horizon changed (7 of 480 blocks, worst 5.7, limit 3): their corals stand in calm colour areas now. Before/after in the store"
   },
   {
    "path": "engine/godot/assets/world/shells/shell_meshes.json",
