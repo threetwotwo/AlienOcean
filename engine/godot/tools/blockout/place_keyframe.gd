@@ -3,14 +3,17 @@
 ## Run: xvfb-run -a godot --path . --rendering-driver vulkan --fixed-fps 30 --script res://tools/blockout/place_keyframe.gd -- --shot world_dress/keyframes/canyons.json --out DIR [--size W H] [--settle N]
 ## The shot (metres, the picture's own frame: x right, y away, z up from its floor):
 ##   level     the level's record                 origin, turn   where the picture's zero lies in the level (x east, y north, z up from the water) and the compass way it looks (90 = east)
-##   camera    {"at", "look", "wide": view angle across, degrees}
+##   camera    {"at", "look", "wide": view angle across, degrees, "lens", "focus": the film camera's lens, WorldRoot.LENS_MM and LENS_FOCUS_M; left out = none}
+##   clock     the sea's clock at the picture, s: which lines of light lie where (tools/light_truth/net_moment.gd); left out = as it comes
 ##   giants    [{"species", "at", "face", "up", "span": tip to tip, "beat": where in its stroke, 0 to 1}]
 ##   girl      {"file": her posed form (.raw: tools/blockout/coral_trees_bake.gd's kind), "at", "up", "face"}: a stand-in for pictures, not the player's body
 ##   fish      [{"file": a fish, "tint": [r, g, b] or none, "at": [[x, y, z, the way its nose points x, y, z, length], ...]}]
+## --cast PACK: the picture's own girl and posed fish from a key frame pack (PACK/scene.json), stood as tools/keyframe_stage.gd stands them; needs GIRL=PACK/girl/girl.bin and LEVELS=0
+##   guests    ["girl", "hero", "snaps", ...]: which of them (groups of the pack's scene); who lives in the level itself stays out
 ## --tries FILE: [{"name", "hour", "sun": {}, "water": {}, "ray": {shader value: number}, "global": {shader global: number or four}}, ...]: the same picture again under other light, laid over the level's own, one file each after --again N frames (the bounced light needs about 50 to come to rest); no loading twice
 extends SceneTree
 
-var a := {"--shot": "", "--out": "/tmp/keyframe", "--settle": "40", "--tries": "", "--again": "50"}; var size_ := Vector2i(960, 540)
+var a := {"--shot": "", "--out": "/tmp/keyframe", "--settle": "40", "--tries": "", "--again": "50", "--cast": ""}; var size_ := Vector2i(960, 540)
 var g: GameRoot; var m: KitPlay; var S: Dictionary; var n := 0; var F := Transform3D(); var tries := [{}]; var shot := 0; var rays: Array[GiantSwimmer] = []
 
 func _initialize() -> void:
@@ -34,8 +37,10 @@ func _process(_d: float) -> bool:
 	if n == 0: _cast(); root.use_taa = true; root.size = size_      # (the window opens at the project's own size)
 	n += 1
 	var c: Dictionary = S.camera; var fov := rad_to_deg(2.0 * atan(tan(deg_to_rad(float(c.wide)) * 0.5) * size_.y / size_.x))
+	WorldRoot.LENS_MM = float(c.get("lens", WorldRoot.LENS_MM)); WorldRoot.LENS_FOCUS_M = float(c.get("focus", WorldRoot.LENS_FOCUS_M))
 	g.cam.fov = fov; g.world_root.set_fov(fov); g.cam.global_position = p(c.at); g.cam.look_at(p(c.look), Vector3.UP)
 	if n == 1: _light(tries[0])
+	if S.has("clock") and g.world_root._surface: g.world_root._surface.fft.time_s = float(S.clock) - maxi(int(a["--settle"] if shot == 0 else a["--again"]) - n, 0) * _d      # so the picture falls on it
 	if n == (16 if shot == 0 else 3): print("sky over the eye %.2f, silt %.2f" % [g.sky_share.seen if g.sky_share else 1.0, g.world_root.scat_k]); g.world_root.apply(-1.0)      # as in play, where the clock runs on: what stands over her has its say in the water
 	if n == 8 and shot == 0: g.world_root.apply(-1.0)      # the clock stands here: the first light was worked out before the eye had come to its place (in play the clock runs on and does it)
 	if n == (int(a["--settle"]) if shot == 0 else int(a["--again"])): RenderingServer.frame_post_draw.connect(_save, CONNECT_ONE_SHOT)
@@ -46,6 +51,7 @@ func _process(_d: float) -> bool:
 	return false
 
 var she: MeshInstance3D
+var guests: SceneTree      # the key frame stage, asked only for the cast it knows how to dress; it draws nothing itself
 func _light(t: Dictionary) -> void:
 	if she != null: var q: Dictionary = S.girl.duplicate(); q.merge(t.get("girl", {}), true); _stand_girl(q)      # a try may turn or move her: {"girl": {"at", "up", "face"}}
 	var own: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://world_dress/light/%s.json" % m.g.kit_level.light)) if m.g.kit_level.has("light") else {}
@@ -77,6 +83,9 @@ func _cast() -> void:
 		var q: Dictionary = S.girl; var mi := MeshInstance3D.new(); mi.mesh = _raw(q.file); mi.material_override = _paint(); g.add_child(mi)      # (not marked as a mover: her stand-in paint reads the movers' shade map, so she lay in her own shadow, never in the sun, 24 Dec)
 		she = mi; _stand_girl(q)      # her maker lets her look to -y, that is to +z here
 	for q in S.get("fish", []): _fish(q)
+	if a["--cast"] != "":
+		var h := Node3D.new(); g.add_child(h); h.global_transform = F; guests = load("res://tools/keyframe_stage.gd").new()
+		var e: Array = S.camera.at; guests.guests(h, a["--cast"], Vector3(e[0], e[2], -e[1]), S.get("guests", ["girl", "hero"]))
 
 func _raw(f: String) -> ArrayMesh:
 	var h := FileAccess.open(f, FileAccess.READ); var nv := h.get_32(); var ni := h.get_32(); var b := []; b.resize(Mesh.ARRAY_MAX)
