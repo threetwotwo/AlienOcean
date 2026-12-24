@@ -37,11 +37,17 @@ def edge(x):
     return LEDGE + .45 * np.sin(x * 1.9 + .6) + .10 * np.abs(x) - 1.15 * np.clip((x - .1) / .8, -.6, 1.) + .16 * np.sin(x * 6.3 + 1.)
 
 
+def bottom(r):
+    """The fall's bottom, r metres from the lane. Past 60 m, where the water hides it, it climbs back to the lane's level: the water draws a floor at the
+    level's own depth wherever the drawn one ends, and a rim 15 m under that floor showed as a straight edge with plain blue below it."""
+    t = np.clip((r - 60.) / 50., 0, 1); return DEEP * (1 - t * t * (3 - 2 * t))
+
+
 def picture(X, Y, amp=.14):
     """The picture's ground without its ripples."""
     P = np.c_[X.ravel(), Y.ravel(), 0 * X.ravel()].astype(float); n, m = _noise(P * .35, 5), _noise(P * 1.1, 6); z = (n[:, 0] * amp * 1.6 + m[:, 1] * .10 - .10).reshape(X.shape)
     t = np.maximum(Y - edge(X), 0); z = z - np.where(t < 1.2, .42 * t * t, .605 + 1.05 * (t - 1.2))
-    return np.maximum(z - 1.1 * np.exp(-((X - .60) / .70) ** 2) * np.clip((Y - 2.2) / 3, 0, 1) ** 1.5, DEEP)
+    return np.maximum(z - 1.1 * np.exp(-((X - .60) / .70) ** 2) * np.clip((Y - 2.2) / 3, 0, 1) ** 1.5, bottom(np.hypot(X, Y)))
 
 
 def relax(z, r):
@@ -54,6 +60,18 @@ def relax(z, r):
     return z
 
 
-def ground(lo, hi):
+def ground(lo, hi, cell=CELL):
     """-> xs, ys, heights [y, x] between two corners"""
-    x, y = (np.arange(lo[k], hi[k] + CELL, CELL) for k in (0, 1)); X, Y = np.meshgrid(x, y); return x, y, relax(picture(X, Y), CELL)
+    x, y = (np.arange(lo[k], hi[k] + cell, cell) for k in (0, 1)); X, Y = np.meshgrid(x, y); return x, y, relax(picture(X, Y), cell)
+
+
+def laid(lo, hi, near=30., over=4.):
+    """-> f(points [n, 2]) -> height: finely settled within `near` metres of the lane, coarsely (0.4 m) out to the corners"""
+    from scipy.interpolate import RegularGridInterpolator
+    f = []
+    for a, b, c in ((np.full(2, -near), np.full(2, near), CELL), (np.asarray(lo), np.asarray(hi), .4)):
+        x, y, z = ground(a, b, c); f.append(RegularGridInterpolator((y, x), z, bounds_error=False, fill_value=None))
+
+    def at(Q):
+        w = np.clip((near - np.abs(Q).max(1)) / over, 0, 1); q = np.clip(Q[:, ::-1], -near, near); return w * f[0](q) + (1 - w) * f[1](Q[:, ::-1])
+    return at
