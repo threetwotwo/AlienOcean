@@ -4,6 +4,9 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Brain corals and soft trees keep their ridges in the lagoon (25 Dec, reef thread)
+- Small brain corals and soft trees lost their fine ridges a few metres away, because their coarser copies began too early (`tools/reef/build_cells.gd` `RIDGED`: these two kinds step down 1.5 to 2.3 times later). The four worn ones the nightly check named pass; same 6,010 corals, 631,198 triangles in the key view (limit 700,000). Store folder `cells_lagoon_v8_v124e`, replaces `v124d`.
+
 ## Small living bodies on the corals, and a soft rim of light (25 Dec, hero corals thread)
 - What you will see in the calm garden (Gary 24 Dec: "the scene/assets look unfinished. Compared to a movie still"): swim close to a branching coral and its arms are covered in small polyps, pale at the tip and deep at the foot, where there was one smooth skin with pits. Every coral but the sea fans has a soft pale outline. Up close tubes and domes are clean again, big brain corals keep their ridges, and a pink in the shade goes deeper instead of brown.
 - `world_dress/polyp_field.gd`: one field round the eye, every polyp 1 to 1.5 cm on any size of coral, sown on the arms of bushes, thickets and staghorns within 2.8 m (at most 30,000 of 12 triangles), found on a worker. `AO_POLYPS=0` = off.
