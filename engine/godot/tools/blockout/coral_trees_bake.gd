@@ -58,7 +58,9 @@ func _pictured(kit: Dictionary) -> void:
 
 func _tinted(m: Mesh, t: Array) -> ArrayMesh:      # the same coral in a paint that suits this water: rose turns to neon violet where only blue light is left, unless its own blue is taken down
 	var a := m.surface_get_arrays(0); var c: PackedColorArray = a[Mesh.ARRAY_COLOR]
-	for i in c.size(): c[i] = Color(c[i].r * float(t[0]), c[i].g * float(t[1]), c[i].b * float(t[2]), c[i].a)
+	for i in c.size():
+		var k := smoothstep(0.12, 0.45, 1.0 - minf(c[i].r, minf(c[i].g, c[i].b)) / maxf(maxf(c[i].r, maxf(c[i].g, c[i].b)), 0.001))      # only the coloured parts: a tint over the white stems of the soft corals made them lime (25 Dec)
+		c[i] = Color(c[i].r * lerpf(1.0, t[0], k), c[i].g * lerpf(1.0, t[1], k), c[i].b * lerpf(1.0, t[2], k), c[i].a)
 	a[Mesh.ARRAY_COLOR] = c; var o := ArrayMesh.new(); o.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a); return o
 
 func _open(f: String) -> ArrayMesh:
