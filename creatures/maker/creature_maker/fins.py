@@ -1224,7 +1224,7 @@ def build_fins(form, rec, out, tris_left=None):
             de = np.linalg.norm(q - e_, axis=-1); sway = 1 + RIM_SWAY * np.sin(ph * 2.4) * np.sin(ph * 0.7 + 1); a_ = np.zeros_like(tv); see_rim = np.ones_like(tv); shut = np.zeros_like(tv)
             for r_ in rims:
                 a0, a_ = a_, a_ + r_['w'] * sway; k_ = (np.clip((de - a0) / 0.002 + 0.5, 0, 1) if np.any(a0) else 1.0) * np.clip((a_ - de) / 0.002 + 0.5, 0, 1)
-                col = col * (1 - k_[..., None]) + np.array(r_['rgb']) * k_[..., None]; see_rim = see_rim * (1 - k_) + r_['alpha'] * k_; shut = shut * (1 - k_) + (r_['alpha'] >= 1) * k_
+                col = col * (1 - k_[..., None]) + np.array(r_['rgb']) * k_[..., None]; see_rim = see_rim * (1 - k_) + r_['alpha'] * k_; shut = shut * (1 - k_) + k_
             alpha = alpha * see_rim
         # soft rays are segmented: a dark joint across the ray every 1/9 of its length past its base (the tubes carry the same
         # columns, so the joints ring the ray geometry); spines are whole bone
@@ -1244,7 +1244,7 @@ def build_fins(form, rec, out, tris_left=None):
         # sheath over the base are opaque
         # (round 6) only where the record says the fin is see-through, or where its colour was never measured: a measured colour is
         # the colour seen (record.py fins_see)
-        film = 1 - (LF['see_dense'] * thin if dense else (LF['see'] if LF else FIN_SEE * see_) * (0.75 + 0.25 * tv)) * (1 - shut)   # nemo: every membrane a thin film (a solid rim painted on it, black say, lets nothing through)
+        film = 1 - (LF['see_dense'] * thin if dense else (LF['see'] if LF else FIN_SEE * see_) * (0.75 + 0.25 * tv)) * (1 - shut)   # nemo: every membrane a thin film. A rim's own alpha is all of it: black lets nothing through; a clear one thinned by the film a second time fell under the game's cut (0.25): holes between its rays
         alpha = alpha * np.maximum(np.maximum(film, ray), sh[..., 0])
         fb[m, :3] = col[m]; fb[m, 3] = alpha[m]
         mem_ = m & (ray < 0.3) & (sh[..., 0] < 0.05) & (alpha > 0.02) & (tv > 0.3) & (tv < 0.9)    # the membrane between rays (CC1)

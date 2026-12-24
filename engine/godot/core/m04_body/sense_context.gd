@@ -70,6 +70,12 @@ func build(head: Vector3, camera_fwd, schools: Array) -> Dictionary:
 		if (lm.pos as Vector3).distance_to(head) <= minf(VISION_RANGE, float(lm.get("maxRange", VISION_RANGE))):
 			pois.append(lm)
 	if pois.size() > MAX_POIS:
+		# the 16 nearest of some 300 things: the far ones go first, by the 16th distance, so only a handful is put in order (24 Dec 2026: all of them were)
+		var far := PackedFloat64Array(); far.resize(pois.size())
+		for i in pois.size(): far[i] = (pois[i].pos as Vector3).distance_squared_to(head)
+		var by := far.duplicate(); by.sort(); var last := by[MAX_POIS - 1]; var near: Array = []
+		for i in pois.size(): if far[i] <= last: near.append(pois[i])
+		pois = near
 		pois.sort_custom(func(a, b): return (a.pos as Vector3).distance_squared_to(head) < (b.pos as Vector3).distance_squared_to(head))
 		pois.resize(MAX_POIS)
 	var out := {"pois": pois, "checkLineOfSight": check_los}

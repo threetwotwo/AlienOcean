@@ -60,7 +60,8 @@ def erode(V, F, N, dead, deep, lip, Wm, g):      # the dead part lies lower and 
 def paint(C, dead, V, N, g):      # one calm story per patch: pink crust where the living skin has just gone and on the shaded side, brown turf in the light behind it, old skeleton showing through where it is thin
     t = np.clip(.45 + .7 * N[:, 1] + .35 * noise(V, .09, g), 0, 1)[:, None] * np.clip(dead * 2 - 1, 0, 1)[:, None]; X = CRUST * (1 - t) + TURF * t; b = np.clip(noise(V, .05, g) - .35, 0, 1)[:, None]; X = X * (1 - b) + BARE * b
     L = np.array([.2126, .7152, .0722]); own = np.median(C, 0); own = own * .78 + (own @ L) * .22; X = OWN * own * .66 + (1 - OWN) * X * min(1, .75 * (own @ L) / (np.array(TURF) @ L))      # near the coral's own colour and always a step darker: a field stays one colour from afar (blind judges, 24 Dec), brown on violet shouted
-    X = X * (1 + .10 * noise(V, .018, g, 2))[:, None]; e = (4 * dead * (1 - dead) * (dead < .5))[:, None] * .45; C = C * (1 - e) + np.minimum(C * 1.3 + .06, 1) * e; return C * (1 - dead[:, None]) + X * dead[:, None]
+    X = X * (1 + .10 * noise(V, .018, g, 2) - .42 * np.clip(4 * dead * (1 - dead), 0, 1) * (dead > .5))[:, None];      # the shade under the living rim: without it a patch is a flat stain (garden's lead, 24 Dec)
+    e = (4 * dead * (1 - dead) * (dead < .5))[:, None] * .45; C = C * (1 - e) + np.minimum(C * 1.3 + .06, 1) * e; return C * (1 - dead[:, None]) + X * dead[:, None]
 
 def slab(S, c, u, r, g):      # a piece of a plate broke off along a rough line. S holds this one plate only: in a field with the others the cut would go through them all
     X = [x - q for x, q in zip(S.axes([0, 0, 0], S.D.shape), c)]; w = np.array([-u[2], 0, u[0]]); x = X[0] * u[0] + X[2] * u[2]; y = X[0] * w[0] + X[2] * w[2]; a, b, p = g.uniform(.62, .80), g.uniform(-.18, .18), g.uniform(0, 6.28, 2)
@@ -84,3 +85,18 @@ def tear(P, par, W, T, g, n=2):      # a sea fan: what was ripped out, and every
         gone |= np.hypot(q[:, 0] * 1.5, q[:, 1] * .8) < r * (1 + .25 * np.sin(np.arctan2(q[:, 1], q[:, 0]) * 3 + k)); spots.append((c, r))
     for i in range(1, len(P)): gone[i] |= gone[par[i]]
     return gone, spots
+
+def for_grower(z, n):      # a worn piece for the reef grower: its colour comes from the lagoon's tones, by the ramp in the vertex alpha. Below .09 the file's own paint shows (look/coral_tones.gdshaderinc): the holdfast, old bare skeleton overgrown like the stone round it (as kit/worn.py's stone, reef thread)
+    def stone(V):
+        g = np.random.default_rng(7); h = V @ n; k = np.clip((.036 + .020 * noise(V, .07, g) - h) / .022, 0, 1); t = np.clip(.5 + .6 * noise(V, .10, g), 0, 1)[:, None]; return k * k * (3 - 2 * k), (BARE * (1 - t) + CRUST * t) * (.78 + .12 * noise(V, .03, g, 2))[:, None]
+    k, X = stone(z["V"]); d = z.get("gone", np.zeros(len(k))); r = np.ravel(z["ramp"]); r = np.maximum(r * (1 - d) + d * (.14 + .05 * noise(z["V"], .03, np.random.default_rng(8), 2)), .09) * (1 - k); z = {**z, "C": np.clip(X, 0, 1), "ramp": r[:, None]}
+    if "cV" in z: k, X = stone(z["cV"]); z.update(cC=np.clip(X, 0, 1), cR=(np.maximum(np.ravel(z["cR"]), .09) * (1 - k))[:, None])
+    return z
+
+def cut_net(P, par, R, g):      # a table's net of arms (x, z) after its life: a piece of the plate broke off, fish nipped the rim. Cut before anything grows on it, so every edge is round. -> which points stay, where it broke (point, radius)
+    out = np.zeros(len(P), bool); spots = []
+    if g.random() < .7: a = g.uniform(0, 6.28); u = np.array([np.cos(a), np.sin(a)]); w = np.array([-u[1], u[0]]); y = P @ w; s = g.uniform(.55, .78); out |= P @ u > R * s + .05 * R * np.sin(y / R * 9 + a) + g.uniform(-.2, .2) * y; spots.append((u * R * s * .9, R * g.uniform(.16, .30)))
+    for _ in range(int(g.integers(2, 5))): a = g.uniform(0, 6.28); q = np.array([np.cos(a), np.sin(a)]) * R * g.uniform(.92, 1.05); b = R * g.uniform(.12, .22); out |= np.linalg.norm(P - q, axis=1) < b; spots.append((q * .86, b * .5))
+    out[np.linalg.norm(P - P[0], axis=1) < .32 * R] = False
+    for i in range(1, len(P)): out[i] |= out[par[i]]
+    return ~out, spots

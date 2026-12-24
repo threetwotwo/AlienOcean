@@ -12,7 +12,7 @@ import coral_kit as K, coral_wear as CW, hero_staghorn as H
 # R half width of the leading plate, H its height, off = how far the stem stands from its middle (share of R), lean = the way it tips to the light, shelves = (share of R, share of H, direction in degrees), t half thickness
 SHAPES = {"a": dict(R=.45, H=.40, off=(.22, -.10), lean=(.10, .05), lobes=5, ruffle=.060, shelves=((.56, .56, 200), (.44, .34, 75)), t=.0125, seed=5),
           "b": dict(R=.44, H=.36, off=(-.20, .14), lean=(-.06, .10), lobes=4, ruffle=.070, shelves=((.60, .60, 330), (.46, .38, 120), (.36, .22, 230)), t=.0125, seed=14)}
-WAYS = {"pink": ("#b2566f", "#ec8fa8", "#ffc6d2"), "mint": ("#4f8f78", "#8fcaa6", "#cdf0d4"), "violet": ("#6a5cae", "#a698e2", "#d6ccfb"), "gold": ("#a8742f", "#e8b765", "#fbe3ac")}
+WAYS = {"pink": ("#b2566f", "#ec8fa4", "#fcb9bf"), "mint": ("#4f8f78", "#8fcaa6", "#cdf0d4"), "violet": ("#6a5cae", "#a698e2", "#d6ccfb"), "gold": ("#a8742f", "#e8b765", "#fbe3ac")}
 
 def build(shape, way="pink", seat="t0"):
     if seat != "t0": sys.exit("hero_plate: only for level seats so far")
@@ -41,7 +41,7 @@ def build(shape, way="pink", seat="t0"):
     if life:      # no plate is a poured sheet: hummocks where it grew over something, terraces of its years, a dead patch where sand lay on it
         f = np.clip(V[:, 1] / .10, 0, 1) * (N[:, 1] > .2); wide = CW.noise(V, .11, lg); yr = np.sin((out + .05 * CW.noise(V, .20, lg)) * 2 * np.pi * lg.uniform(4.5, 6)) ; V = V + N * ((.0050 * np.clip(wide, 0, 1) ** 2 + .0016 * yr) * f)[:, None]
         a = lg.uniform(0, 6.28); q = lead + np.array([np.cos(a), .10, np.sin(a)]) * R * lg.uniform(.25, .60); j = np.argmin(((V - q) ** 2).sum(1)); spots = [(V[j], R * lg.uniform(.16, .30))] + [(p, w) for p, w in scar if lg.random() < .5]
-        gone = CW.patches(V, N, spots, lg, .10, .7); V, N, gone = CW.erode(V, F, N, gone, .0040, .0022, Wm, lg); C = CW.paint(C * (1 + .05 * yr * f)[:, None], gone, V, N, lg); new = new * (1 - gone)
+        gone = CW.patches(V, N, spots, lg, .10, .7) * np.clip(N[:, 1] * 3, 0, 1); V, N, gone = CW.erode(V, F, N, gone, .0095, .0050, Wm, lg); C = CW.paint(C * (1 + .05 * yr * f)[:, None], gone, V, N, lg); new = new * (1 - gone)
     build.seat = n; build.info = dict(plates=len(P), size=np.ptp(V, axis=0).round(2).tolist()); return dict(V=V, F=F, C=C, ramp=ramp, N=N, new=new, sky=np.clip(sky * 1.3, 0, 1))
 
 if __name__ == "__main__":

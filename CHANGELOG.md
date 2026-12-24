@@ -4,6 +4,72 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Stored waterline pictures follow the picked smoothing (24 Dec, clean picture thread)
+- What you see: nothing in the game. The nightly check compared FSR 2 frames with pictures stored under FSR 1 and TAA, so it was red.
+- The six waterline references (LC1) are now drawn with FSR 2 and SMAA (`plans/look_refs/fsr2_628/`). Supersedes `view_from_air/` and `calm_reef_586/` for these views. The school from above is not renewed: it differs too, but by the fish, not the smoothing.
+
+## A worn brain coral for the garden (24 Dec, hero corals thread)
+- What you see: at the girl's lower right, where a dome of round heads looked like a pile of balls, stands one clear round brain coral in warm salmon, with broad winding ridges and soft rose grooves. It is scraped here and there, and has a dead patch low on its side.
+- `hero_brain.py` (new): the ridges grow by the recipe of the lagoon's green dome (`coral_kit.meander`), on a body that grew more on its light side. With few wide ridges over a bare smooth skirt it read as folded flesh through the garden's lens: now about seven ridges cross it and they run down to its foot. Red grooves read as a real brain: they are only a step darker than the ridges.
+- `hero_export.py` and `hero_far.py` know the kind (`brain_a.1_salmon`); its simpler shapes take over later than a dome's, because its ridges are thinner.
+- Three colonies v221 with four far shapes each (`brain_corals_v221.tar`). The garden's list takes one up; nothing in the lagoon names them.
+
+## The key frame's fish: fins lit from the right side (24 Dec, garden lead)
+- What you see: in the garden picture the snapper's tail grows out of its body without a line across the joint, and its fins take the sun as thin, rounded things.
+- Cause: `keyframe_fish.py` bends the game's fish into the picture's poses. It gave a fin's thickness the square of the fin's stretch, so every fin's surface directions stood about 30 degrees off its faces (2 to 4 now), while the body's were right. Only the key frame had it, never the fish in the game.
+- The tool now measures this for every fin and stops when one is off.
+
+## Crisper ripples and a few shells on the calm garden's sand (24 Dec, floor thread)
+- What you see: close to the camera the sand carries small, crisp ripples that the low sun draws, and a few pale shells and worn coral stubs lie at its rims. The middle stays calm.
+- `garden_sand.py --small` (a third train of ripples before the eye), `ripples.py` `crisp` (how narrow the crests are), new tool `garden_shells.py` (the Debris Maker's own pieces, where water would leave them).
+
+## Pink bushes stay pink in the shade; dead patches lie low (24 Dec, hero corals thread)
+- What you see: the pale tips of the garden's pink bushes, plates and branching corals no longer turn violet in the girl's shade. A dead patch on a big dome lies low on one side with a clear edge, never across its crown.
+- Cause: light in the shade comes from the blue water overhead, and the palest pink held two thirds as much blue as red, so it answered in violet. `close_far.py` has a third number, `warm`: how much blue the pale ends lose (0.33 for the pink bushes; at 0.40 they turned salmon in the sun).
+- 21 worn corals v220 (13 big, 8 bushes; `worn_corals_v220.tar`). The garden's list takes them up; nothing in the lagoon names them.
+
+## Settings that stand still are numbers in the programs (24 Dec, 60 fps thread)
+- What you see: nothing new, the pictures are the same dot for dot. The haze's program is 29 % lighter, that of the water overhead 54 %, the sea from above 50 %, rock 9 %, corals 6 % (`tools/m1_weight`). These fill most of the picture under water; on the Mac we expect 2 to 3 ms of the key view's 37, still to be timed.
+- Cause: 38 settings of the look that are set once, at the start or by a level (the style, the depth of the lagoon, how soft the ripples are, whether the wind breaks waves), were read as uniforms by every program. The graphics chip's compiler could not know that a setting is off, so all that it switches off was in the program too.
+- Now they stand together in `look/shader_numbers.gdshaderinc`, and `adapters/godot/shader_numbers.gd` writes them in as numbers before the programs are built. WorldRoot sets them with `ShaderNumbers.put`; a level with other settings builds its programs with those. A setting that moves in frame after frame goes back to being a uniform by itself. The whitecaps stand in `look/shader_numbers_sea.gdshaderinc`: when the wind passes 4.23 m/s only the sea's two programs are built anew. Tools and tests keep uniforms, so that they can turn them; `tools/perf_runner` times the game as it is played. `AO_SHADER_NUMBERS=0` = as before.
+- New setting? If a level sets it once, declare it in that file and set it with `ShaderNumbers.put`. If it follows the eye, the hour or the weather, it stays a uniform.
+- Tests: `test_shader_numbers.gd` (new, in the nightly run, planted fault), `test_true_mirror.gd`, `test_sea_shafts.gd`, `test_god_rays.gd`, `test_reef_light_world.gd`, `test_ground_split.gd`, `test_foam_life.gd`, `test_clear_sky_surface.gd`, the approved waterline pictures. `tools/m1_weight/weigh.sh` weighs with the numbers in.
+- `tools/perf_runner/program_bench.gd` 0.2.0 has the questions of the next Mac run: "numbers as uniforms", "fsr1 and taa" (the enlarger until 24 Dec), "old light"; `fixed_values` and its file are gone, the game does that itself now.
+
+## Bright sky through the waves pales toward white (24 Dec, water and light thread)
+- What you see: looking up in the garden, the patches of sky between the waves were one flat neon turquoise with a hard edge. Now they pale from turquoise at the edge to a light aqua in the middle, and the place under the sun is the brightest. Yellow fish and suits keep their colour.
+- Root: the garden's film (`look/agx_post.glsl` `look_film`) puts its contrast after its shoulder, so light over about .67 went past full and was cut off layer by layer. Now each layer fills softly from .9 on, and what two full layers can't hold goes into the third.
+- Holds for every level with the garden's film (garden, canyons, coral trees). The lagoon uses Godot's film and does not change.
+- Test `test_look_film.gd` F5; `--fault-cut` (the old cut) must fail it, both nightly.
+
+## The key frame's fish: every fin rooted and lit as in the game (24 Dec, key frame lead)
+- What you see: in the garden picture the new snapper lifts its head to her and opens its breast fin, and no pale step shows where its fins meet the body.
+- Cause: `tools/keyframe_fish.py` dropped the fins' vertex colour (where a fin is flesh), and `tools/keyframe_stage.gd` never paired fins and body, so a fin's foot was lit as a thin web beside a shaded belly. The game's schools were right all along.
+- `keyframe_fish.py`: a midline fin keeps its root on the new body; a paired fin rides on the body's bend and turns about its own root, so a longer fin of a new shape no longer flies off (the belly fins stood 20 % of the body's length away). New: `OPEN,DOWN` = how far the breast fins are held out and paddle.
+
+## Snapper, trevally and clownfish in their living shapes (24 Dec, fish shape thread)
+- What you see: the three fish have the body, head, eyes and fins of living adults instead of one museum fish each. The snapper is deeper with a proper belly fin, the trevally has its steep forehead and high shoulder, the clownfish its round face and a straight, slightly frowning mouth. All three were held beside living fish from the side and head-on. Gary, 24 Dec: "Yes, all three".
+- Measured on 18 living fish (`creatures/tracer/living/*.json`), then each fish's own character pushed a little, never past the maker's limit (body 6 %, width 8 %, eye 10 %, fins 15 %; `creature_maker/shape.py`).
+- Snapper r13_dec24, trevally r14_dec24, clownfish r11_dec24. The clownfish also has the faces thread's living mouth, the snapper its sharper front teeth.
+
+## A close fish is round: shade below, a wet shine above (24 Dec, fish shape thread)
+- What you see: up close a fish is round. A broad soft shine lies on its shoulder, its pale belly turns into a light shade, the breast fin throws its own shadow on the side, and the colour deepens a little toward the outline. Fish in a school look as before.
+- Cause: the garden's judges said three rounds running that the snapper looks "cut out, because it is lit evenly". The light from below on a fish was the whole light of the open sunlit sand, and it fell on the palest skin a fish has: the belly stood as bright as the sunlit side. Wrapping the sun round the fish as on the girl's suit was tried first and made it flatter: in the garden the sun stands behind the viewer.
+- `under_shade` (`fish/creature_school.gdshader`): 60 % of the sand's light stays under a body and the sea's own blue from the side fills in at 0.4. Pale skin takes that whole, a pigment 30 % of it: an orange clownfish's chin went brown. The lining of the mouth and the skin on a fin's foot have it too. A first round at 30 % read as dirt on the jaw.
+- `cl_sheen` (`look/creature_light.gdshaderinc`): the wet film's soft light of the sun, on the skin's smooth form, not on its scales and not on the fins (each ray's own muscle in a fin's foot took it as a bright bead). The near skin's glints were narrow only, so the shoulder had no shine. A first round, half as wide again, washed an orange back pale under the lagoon's high sun. `cl_shadow` is 1 on a near fish: a fin's shadow falls whole.
+- `skin_deep`: the colour deepens where the skin turns away from the eye, because the pigment lies over pale flesh. On 11 photos of living snappers the edge of the back is 8 to 21 L* darker than the skin a little further in.
+- All of it is for the nearest fish and fades out on a small one (`cl_small`). On the M1 Pro the near body and near fins weigh 9,054 and 10,435 instructions a pixel, 8,842 and 10,257 before (limit 12,000).
+- Fish maker (`creatures/maker/creature_maker/fins.py`): a clear rim on a fin is as clear as measured. The web's film thinned it a second time, under the level where the game cuts a fin away: small blue holes along the clownfish's white rim. Seen once a fish is packed again. Test: `test_fin_light.py`.
+- Fish maker (`creatures/maker/creature_maker/maps.py` `skin_climb`): the body's skin runs up a fin's rays in streaks and the fin's colour comes down between them, as on a living bluefin trevally. Before, the turn stood at one height all along the root and a yellow side fin began in one drawn arc. Test: `test_fin_bases.py`.
+- Repaired: the key frame stage (`tools/keyframe_stage.gd`) drew a fish's eye without its clear dome since the eye's new shape (it read a key new exports no longer carry). It now uses the game's own `dome_uniforms`. `FISH_LOOK=<file>` lays values over its fish between two pictures.
+- Tests: `test_school.gd` S37, S43, S45, S46 (S46 holds a fin's foot to the body's light).
+
+## Big corals after blind round 18: round heads, closed far bushes, softer tips (24 Dec, hero corals thread)
+- What you see: the big domes are round swellings with soft valleys, no longer cut like a stone; a dead patch has a rim and depth; pores stay soft when small. Far off, worn bushes read as one soft shape instead of loose crumbs, and pale tips stand out less. The garden's list takes them up; nothing in the lagoon names them yet.
+- `hero_dome.py` 0.2.0: a head's height comes from its own middle, not from the way to its neighbour's border. `close_far.py` (new): from about 12 m on the gaps in a worn bush close (v219; closed from 5 m on, small bushes near the eye melted into one sheet). `hero_far.py`: a worn plate keeps its near shape to 6 m. `hero_staghorn.py`: tips a third closer to the living colour.
+- `hero_table.py` can live too (`a.1`): broken and nipped before anything grows on it. `coral_wear.for_grower`: worn pieces for the reef grower, with a holdfast of old stone below alpha .09.
+- `look/coral_macro.gdshaderinc` 0.3.0: a pore's lip and hollow never get narrower than a pixel, only shallower; seen aslant it counts as narrower (10,028 instructions, 10,014 before).
+
 ## The lagoon's corals in big calm areas of colour (24 Dec, reef thread)
 - Before, every small family had its own colour, so the reef read as a bouquet. Now the rock is first parted into areas of 2 to 3 m, and each is owned by one colour, one carpet kind for its tops and one for its walls. Inside an area nearly all corals wear one shade. A few guests and rare accents stay (Gary's yes of 23 Dec to the redrawn garden; STYLE.md, BIG CALM SHAPES).
 - Grower (`tools/reef/garden_reef.py`): options `area`, `marks`, `accent`. A big hand-placed coral founds the area it stands in, in its own colour; 16 more are drawn by hand on the main head, the wall left of it and the arch, each as wide as it says, with its own carpet (`r`, `top`, `wall`, `size`, `close`, `plant`, `rest`). The teal thicket on top and the pink soft corals under the ledge are the old reef's own (`lagoon_stay.json`) (`tools/reef/lagoon_areas.json`). Shade tables wear their area's colour. A coral that leans on a slope is measured to its real top, so none reaches the surface.
@@ -11,6 +77,7 @@ day the milestone was reached.
 - Pink tones `rose` and `wine` have softer dark ends (rose #c27a88, was #b04478): the crimson undersides of the pink tables were the loudest colour in the picture (key frame lead).
 - Kit: slim tube sponges that spread apart (`pipes` in `coral_kit.py`), for the garden.
 - Rock, sand and big corals are unchanged, but for the softer rose table (`kf_table_b_softrose_v215`, PR 589). Store: `cells_lagoon_v8_v122`, `lib_garden8_more.tar` (meshes the old reef did not use).
+- Look references: the three low waterline views renewed; only the reefs on the horizon changed in them. The other four views still pass against the old ones.
 
 ## Canyons and Coral Trees, nearer to their key frames (24 Dec, open world thread)
 - What you see: the canyon has the locked picture's own rock and corals, blue-violet shade, clear bright water and a pale ray with light moving through its wings. The giant coral trees have deep ridges and living skin.
@@ -86,7 +153,6 @@ day the milestone was reached.
 ## Sun ripples in the calm garden (24 Dec, floor thread)
 - After the first blind round ("nearly featureless"): a finer train of built ripples over the long waves (`garden_sand.py --fine`), slanted so that the sun lights one side.
 - The garden's ground runs on for 120 m each way and ends at the lane's level, so a swimmer past the ledge sees no straight edge; the key frame stage leaves its flat sheet out under a ground that wide.
-
 
 ## Seen from above the water, the sand has its own light again (24 Dec, 60 fps thread)
 - What you see: from the surface, the light ribbons on the sand are the right ones, and the deep blue patches between the seagrass beds are gone. Found by the water and light thread against the approved waterline picture.

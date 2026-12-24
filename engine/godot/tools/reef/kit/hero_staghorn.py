@@ -22,8 +22,9 @@ SHAPES = {"a": dict(W=.50, D=.44, H=.56, stems=10, flat=.98, bud=.086, room=.047
           "young": dict(W=.25, D=.23, H=.29, stems=7, flat=.95, bud=.070, room=.041, seed=7)}      # a young one: fewer arms at the same thickness
 CRUST = .235      # how far the crust creeps out from the middle of a colony 1 m in half width (m); it goes with the root of its size
 # old skin and heart, live skin, growing end (albedo before light). Light, clean, happy: the locked look (Gary 22 Dec 16:45Z, plans/look/dream_dec22/LOCKED_LOOK.md), no dark heart.
+# Their tips stand a third closer to the living colour since v218: paler ones read as speckle from afar (blind round 18, 24 Dec).
 # gold, bluebell, lilac and rose (and the dome's violet) set by the garden's lead against the approved picture in the game's light, 24 Dec (c14.png)
-WAYS = {"cream": ("#a08068", "#dcc296", "#fff3dc"), "gold": ("#b27c43", "#fbc866", "#ffffd1"), "violet": ("#7d5fa0", "#c0a0d4", "#f0dbf4"), "iris": ("#5c48ac", "#a387e1", "#ddc9fe"), "rose": ("#9c3976", "#e37bab", "#edd3e1"), "green": ("#4d8064", "#93cf86", "#ecf8c6"), "lilac": ("#8563b8", "#c9a4ef", "#f8edff"), "bluebell": ("#6050be", "#ac94fe", "#cebeff")}
+WAYS = {"cream": ("#a08068", "#dcc296", "#fff3dc"), "gold": ("#b27c43", "#fbc866", "#feefb6"), "violet": ("#7d5fa0", "#c0a0d4", "#f0dbf4"), "iris": ("#5c48ac", "#a387e1", "#ddc9fe"), "rose": ("#9c3976", "#e37bab", "#eab2bb"), "green": ("#4d8064", "#93cf86", "#ecf8c6"), "lilac": ("#8563b8", "#c9a4ef", "#ead8fa"), "bluebell": ("#6050be", "#ac94fe", "#c4b1ff")}
 
 def grow(W, D, H, stems, flat, bud, room, seed, st=.012, clear=0, keep=.055, free=.05, first=.10, lift=1., **_):
     """-> list of shoots: (points, parent shoot, index on it). One step of all shoots at a time, so neighbours compete for the same water.
@@ -128,11 +129,12 @@ def build(shape, way="gold", seat="t0"):      # seat t45: on a slope whose norma
     if life:      # what never healed is dead from its broken end down; one more patch crept up from the foot
         low = [(s["P"][min(len(s["P"]) - 1, 8)], lg.uniform(.05, .10)) for s in shoots if s["par"] < 0 and lg.random() < .3]; brk = [(s["P"][-1], .045 + .05 * d) for s, d in zip(shoots, dead) if d > 0]
         gone = CW.patches(V, N, low + brk, lg); V, N, gone = CW.erode(V, F, N, gone, .0022, .0014, Wm, lg); C = CW.paint(C, gone, V, N, lg); new = new * (1 - gone)
+    else: gone = np.zeros(len(V))
     build.seat = n; build.skel = [(s["P"], q) for s, q in zip(shoots, RR)]      # the arms' own lines, for the far levels (hero_far.py)
     build.info = dict(tips=len(ends), shoots=len(shoots), size=np.ptp(V, axis=0).round(2).tolist(), arms=float(sum(len(s["P"]) for s in shoots) * st))
-    if "tip" in o: return dict(V=V, F=F, C=C, N=N, new=new, sky=sky, ramp=ramp)      # a stout one stays plain: small tubes on thick arms read as barnacles
+    if "tip" in o: return dict(V=V, F=F, C=C, N=N, new=new, sky=sky, ramp=ramp, gone=gone)      # a stout one stays plain: small tubes on thick arms read as barnacles
     X, G, Xn, part, i, b = tubes(S, shoots, A, V, N, sky, rng, o); c = C[i]; lip = live * .62 + tip * .38; k = np.clip(a[i], .12, 1)[:, None]; cC = np.where((part == 0)[:, None], c * .85, np.where((part == 1)[:, None], c * (1 - .75 * k) + lip * .75 * k, c * .55))
-    build.info.update(tubes=len(X) // 11, cup_tris=len(G)); return dict(V=V, F=F, C=C, N=N, new=new, sky=sky, ramp=ramp, cR=ramp[i], cV=X, cF=G, cC=cC, cN=Xn, cS=b)
+    build.info.update(tubes=len(X) // 11, cup_tris=len(G)); return dict(V=V, F=F, C=C, N=N, new=new, sky=sky, ramp=ramp, gone=gone, cR=ramp[i], cV=X, cF=G, cC=cC, cN=Xn, cS=b)
 
 if __name__ == "__main__":
     out = sys.argv[1]; os.makedirs(out, exist_ok=True)
