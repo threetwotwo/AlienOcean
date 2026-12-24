@@ -109,10 +109,10 @@ class Fleshy(Trunk):
     def sd_flank(cls, P): P = np.asarray(P, float); return cls.sd_body(P) - 0.006 * np.exp(-((P[..., 0] - 0.42) / 0.06) ** 2 - (P[..., 1] / 0.05) ** 2)
 
 
-def side_fin(lean, nr=9, M=17, R=9, long=0.16, hollow=0.0, swept=0.0):
-    """a paddle of rays rooted in a line up the flank just under its skin, swept back and `lean` (sine) off it. hollow: how far the middle of that line is set back, swept: how far its lower end is."""
+def side_fin(lean, nr=9, M=17, R=9, long=0.16, hollow=0.0, swept=0.0, inside=0.0):
+    """a paddle of rays rooted in a line up the flank just under its skin, swept back and `lean` (sine) off it. hollow: how far the middle of that line is set back, swept: how far its lower end is, inside: how much further in its rays have their heads."""
     u, t = np.meshgrid(np.linspace(0, 1, M), np.linspace(0, 1, R)); y = 0.02 - 0.05 * u; z = Trunk.R[1] * np.sqrt(1 - (y / Trunk.R[0]) ** 2) - 0.004; fan = 0.5 - 1.1 * u; c = np.sqrt(1 - lean ** 2); d = np.stack([c * np.cos(fan), c * np.sin(fan), lean + 0 * u], -1)
-    V = np.stack([0.4 + hollow * np.sin(np.pi * u) + swept * u, y, z], -1) + d * (long * t)[..., None]; F = [[r * M + i, r * M + i + 1, (r + 1) * M + i + 1, (r + 1) * M + i] for r in range(R - 1) for i in range(M - 1)]
+    V = np.stack([0.4 + hollow * np.sin(np.pi * u) + swept * u, y, z], -1) + d * ((long + inside) * t - inside)[..., None]; F = [[r * M + i, r * M + i + 1, (r + 1) * M + i + 1, (r + 1) * M + i] for r in range(R - 1) for i in range(M - 1)]
     return dict(V=V.reshape(-1, 3), F=F, UV=np.stack([u, t], -1).reshape(-1, 2), T=t.ravel(), rays=nr, fan=dict(cols=M, rows=R))
 
 
@@ -168,6 +168,22 @@ def test_the_flank_a_fin_stands_on_is_the_near_level_s_own_skin():
     P = np.stack([x, y, form.skin_z(x, y)], -1)
     for _ in range(6): P = P - face.sd(P)[:, None] * grad(face.sd, P)
     assert len(P) > 60 and np.abs(form.sd_flank(P)).max() < 2e-4 and np.abs(form.sd_body(P)).max() > 1e-3, (np.abs(form.sd_flank(P)).max(), np.abs(form.sd_body(P)).max())      # planted: the loft alone lies under it
+
+
+def test_a_side_fin_held_wide_open_shows_no_root_through_its_flesh():
+    """a hanging fish holds its side fins 26 degrees off (head_motion OAR_REST + OAR_PULL strokes): what stands in the flesh stays in it. Planted: the rays whole, from their heads out."""
+    from creature_maker import rig
+    from scipy.spatial.transform import Rotation as Rt
+    a = np.linspace(0, 2 * np.pi, 400, endpoint=False); x = np.linspace(0.2, 0.7, 120); g = np.array([[p, Trunk.R[0] * np.cos(q), Trunk.R[1] * np.sin(q)] for p in x for q in a]); n = g * [0, 1, 1] / [1, *Trunk.R ** 2]; skin = (g, n / np.linalg.norm(n, axis=1, keepdims=True))
+    c = side_fin(0.35, long=0.25, inside=0.09); fine = NF.refine(c, 'pectoral_L', body=skin); f = fin_foot.build_pairs(dict(pectoral_L=c), dict(pectoral_L=fine), Trunk)['pectoral_L']; heads = c['V'][:17]; up = heads[0] - heads[-1]; hold = rig.ray_hold(c['T'])
+    def stroke(P, S):
+        h = (S @ hold)[:, None]; r = Rt.from_rotvec(up / np.linalg.norm(up) * np.radians(26)); r = r if r.apply([[1.0, 0, 0]])[0, 2] > 0 else r.inv(); return P * (1 - h) + h * (r.apply(P - heads.mean(0)) + heads.mean(0))
+    def bare(s):      # how far a ray below the flesh's edge stands out of it, x the flesh's height
+        from scipy.spatial import cKDTree
+        used = np.unique(np.concatenate([np.asarray(q) for q in s['F']])); used = used[(np.asarray(f['past'])[used] < 0)]; P = stroke(np.asarray(s['V'], float), s['S'])[used]; Q = stroke(f['V'], f['S']); k = len(fin_foot.Q2); Q = Q.reshape(-1, k, 3)
+        N = np.cross(np.gradient(Q, axis=0), np.gradient(Q, axis=1)).reshape(-1, 3); N /= np.linalg.norm(N, axis=1, keepdims=True) + 1e-15; N = N * np.where((N * f['N']).sum(1, keepdims=True) < 0, -1, 1); Q = Q.reshape(-1, 3); m = np.flatnonzero(f['N'][:, 2] > 0.3); i = m[cKDTree(Q[m]).query(P)[1]]; return float(((P - Q[i]) * N[i]).sum(1).max() / f['high'])
+    s = fin_foot.begin(fine, f); print(bare(s), bare(fine)); assert bare(s) < 0.08 < 0.25 < bare(fine)
+    assert np.abs(np.asarray(s['S'].sum(1)).ravel() - 1).max() < 1e-9 and np.isfinite(s['V']).all() and len(s['F']) < len(fine['F'])
 
 
 def test_a_foot_says_it_is_flesh_and_the_web_that_it_is_not():
