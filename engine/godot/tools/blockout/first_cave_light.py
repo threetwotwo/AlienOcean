@@ -37,7 +37,7 @@ def shark(RAW, PACK):      # the seven parts of its scene (its src/nurse.py) in 
         a, n, c, t = glb(os.path.join(PACK, "mesh", "nurse0_%d.glb" % j)); V.append(a); N.append(n); K.append(c[:, :3]); T.append(t + k); k += len(a)
     V, N, K, T = [np.concatenate(q).astype(float) for q in (V, N, K, T)]; g = lambda q: np.c_[-q[:, 2], -q[:, 0], q[:, 1]]; V, N = g(V), g(N); T = T.astype(int)      # its nose lies to -x, up is +y
     v, t = skin_down(V, T, .3); i = cKDTree(V).query(v, k=3)[1]; n = N[i].mean(1); n /= np.linalg.norm(n, axis=1, keepdims=True); f = np.cross(v[t[:, 1]] - v[t[:, 0]], v[t[:, 2]] - v[t[:, 0]]); t = t if (f * n[t].mean(1)).sum() > 0 else t[:, ::-1]
-    raw(os.path.join(RAW, "nurse_shark.raw"), v, n, np.c_[K[i].mean(1), np.full(len(v), .6)], t); print("shark", v.min(0).round(2), v.max(0).round(2), len(t), "triangles")
+    raw(os.path.join(RAW, "nurse_shark.raw"), v, n, np.c_[K[i].mean(1) * [.62, .56, .54], np.full(len(v), .6)], t); print("shark", v.min(0).round(2), v.max(0).round(2), len(t), "triangles")
 
 def main():
     RAW = sys.argv[1]; shark(RAW, sys.argv[2]); F = os.path.join(HERE, "sandboxes", "canyons", "profile.json"); P = json.load(open(F)); keep = os.path.join(RAW, "uncut"); os.makedirs(keep, exist_ok=True); parts = [q for q in P["ledges"]["parts"] if q != "cavelight"]; edge = []; paint = []
@@ -71,6 +71,7 @@ def main():
     life = P["forest"]["life"]; at = np.array([q[1] for q in life]); a, r, h = flat(at); out = (at[:, 2] > LOW) & (r < rim(a, h) + .25); P["forest"]["life"] = [q for q, o in zip(life, out) if not o]; P["ledges"]["parts"] = parts + ["cavelight"]; print(out.sum(), "corals over the hole out")
     P["less"] = {"colonies": ["nurse_shark"]}; P["more"] = {"colonies": [{"kind": "rest", "species": "nurse_shark", "label": "Tawny nurse sharks", "doing": "asleep in a heap", "second": "one yawns and settles again", "size": 2.8, "flow_deg": 90, "seed": 5,
         "body": "res://assets/world/canyons/nurse_shark.res", "at": [[x, y, -19.66] for x, y, _, _ in BEDS], "beds": [[a, m] for _, _, a, m in BEDS], "away": [11.5, -3.5, 3], "params": {"fid_m": 3.2, "still_k": .35, "hide_hl": 1.4, "rise_hl": 2.6, "wait_lo": 9, "wait_hi": 14, "notice_m": 12, "trust_s": 20}}]}
+    P["ledges"]["chimney"] = {"foot": FOOT.tolist(), "up": SUN.round(4).tolist()}      # (tests/test_chimney.gd)
     P["ledges"]["hue"] = .8; P["ledges"]["other"] = [{"begins": b, "stone": "pores", "tile": 3.0, "hue": h, "tone": t} for b, h, t in (("cave", 1.0, 1.0), ("wall", .8, .62), ("room", .8, .62), ("pic", .8, .62))]      # (tools/blockout/ledge_pores.py)
     json.dump(P, open(F, "w"), separators=(",", ":"))
 

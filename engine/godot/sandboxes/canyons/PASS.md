@@ -12,6 +12,7 @@ ledges full of life, open blue at the end? Only Gary can judge that. These numbe
 | C6 | every piece of rock is there, with its solid and its shadow | |
 | C7 | 3,000 to 14,000 corals*, some in the cave, none there that needs the sun | light decides who lives where |
 | C8 | the new parts cost under 1 ms a tick (cloud machine, quiet) | |
+| C9 | the First Cave's chimney is open: of 61 lines up the shaft at most 2 meet rock, for her and for the sun | |
 | KEY | the key frame shot in the game (tools/blockout/place_keyframe.gd, world_dress/keyframes/canyons.json) stands up to the Blender picture beside it: a judge who does not know which is which finds no clear loser; then Gary | his rule of 24 Dec: a place is finished only then |
 
 ## Results

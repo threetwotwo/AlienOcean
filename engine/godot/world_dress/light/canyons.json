@@ -55,17 +55,17 @@
    "r": 14.5,
    "edge": 6,
    "water": {
-    "ev": 1.05,
-    "silt": 3.2,
+    "ev": 0.35,
+    "silt": 3.0,
     "glow_beams": 5,
-    "warmth": 1.08,
+    "warmth": 1.0,
     "bounce": 1.3,
-    "film_contrast": 1.32,
+    "film_contrast": 1.35,
     "shade_lift": 1.25,
     "shade_white": 0.15,
-    "sand": 0.95,
+    "sand": 0.65,
     "glow": 5.5,
-    "fill": 2.4,
+    "fill": 3.4,
     "slope": 0.05
    }
   }
