@@ -86,6 +86,12 @@ var _mi_rids: Array[RID] = []                      # the coarser copy only the w
 var _mi_mm := {}                                   # entry -> that copy's MultiMesh
 ## Coral life (look/coral_life.gdshaderinc): each colony its own tone, one coat from heart to edge, calm from afar, relief up close. "" = off; a place turns it on before its first cell (scene_place.gd).
 static var life := ""
+## a colony's own light and lean of hue over its place's (as INSTANCE_CUSTOM.zw: 10 + .4 x lean, light), from where it stands: no two neighbours alike, and never so dark that a lit branch goes black
+static func own_light(at: Vector3, light: float) -> Vector2:
+	if life == "": return Vector2(10.0, light)
+	var r := RandomNumberGenerator.new(); r.seed = hash(Vector3i((at * 50.0).round())); return Vector2(10.0 + 0.4 * r.randf_range(-1.0, 1.0), clampf(light * (1.0 + 0.2 * r.randf_range(-1.0, 1.0)), 0.6, 1.25))
+## what that does to a paint, for bodies that grow on the colony (polyp_field.gd)
+static func tint_of(own: Vector2) -> Color: var b := (own.x - 10.0) / 0.4; var k := lerpf(1.0, own.y, 0.35); return Color(k * (1.0 + 0.10 * b), k, k * (1.0 - 0.10 * b))
 static var _lives := {}                            # a kind's coarsest mesh -> [life_mean, life_form]
 
 ## what a kind is like, read once from its coarsest mesh: mean paint by area, reach, whether it is a mass of arms
@@ -99,8 +105,8 @@ static func life_of(m: Mesh, name: String) -> Array:
 			var a := v[ix[t]]; var b := v[ix[t + 1]]; var d := v[ix[t + 2]]; var w := (b - a).cross(d - a).length(); area += w;
 			for i in 3: var p := c[ix[t + i]]; sum += w / 3.0 * Vector3(p.r, p.g, p.b); reach = maxf(reach, v[ix[t + i]].length())
 	if area > 0.0: sum /= area
-	var n := name.trim_prefix("kf_").trim_prefix("kit_"); var mass := 1.0 if n.begins_with("bush") or n.begins_with("thicket") or n.begins_with("staghorn") else 0.0
-	_lives[m] = [Vector4(sum.x, sum.y, sum.z, reach if area > 0.0 else 0.0), Vector3(mass, 0.0 if n.begins_with("bush") else mass, 0.0 if n.begins_with("fan") else 1.0)]      # (the bushes' files carry their coat: reef thread, 25 Dec)
+	var n := name.trim_prefix("kf_").trim_prefix("kit_"); var ridged := n.begins_with("brain") or n.begins_with("moon"); var mass := 1.0 if n.begins_with("bush") or n.begins_with("thicket") or n.begins_with("staghorn") else 0.0
+	_lives[m] = [Vector4(sum.x, sum.y, sum.z, reach if area > 0.0 else 0.0), Vector4(mass, 0.0 if n.begins_with("bush") else mass, 0.0 if n.begins_with("fan") else 0.15 if ridged else 1.0, 0.2 if ridged else 1.0)]      # (the bushes' files carry their coat: reef thread, 25 Dec)
 	return _lives[m]
 
 func _life(rid: RID, i: int) -> void:
@@ -140,7 +146,7 @@ func _ready() -> void:
 			for m in _mats: (m as ShaderMaterial).set_shader_parameter("caustic_strength", WorldTextures.CAUS_ONE)
 		if AoStyle.current() == "nemo" and OS.get_environment("AO_SUN_WARM_SAND") != "0":   # style A: the warm sun tint stays on the sand (sun_under sun_tint_k; blind pair gsunw won 19 Dec); =0 old (test)
 			for m in _mats: (m as ShaderMaterial).set_shader_parameter("sun_tint_k", 0.0)
-		if life != "": _mats = _mats.map(func(m): var own: ShaderMaterial = m.duplicate(); own.set_shader_parameter("life_k", 1.0); return own)
+		if life != "": _mats = _mats.map(func(m): var own: ShaderMaterial = m.duplicate(); own.set_shader_parameter("life_k", 1.0); own.set_shader_parameter("velvet_k", 1.0); return own)
 		for m in _mats: ProgramFit.fit(m as ShaderMaterial)
 	var t := _terrain()
 	if t != null:

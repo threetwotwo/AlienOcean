@@ -19,7 +19,7 @@ const FINE := 1.4           # a coral shows its next level where it is FINE x sq
 const SKIN := 2.4           # square metres of skin on a branching coral 1 m wide: one with more (an old bush, all fine arms) keeps its nearer levels longer, by its skin and not by its width, or its arms turn to shards
 const SMALL := 0.12         # m: what stands lower than this is no obstacle
 
-var cell: ReefCell; var soft: SoftLife; var game: Node = null
+var cell: ReefCell; var soft: SoftLife; var bodies: PolypField = null; var game: Node = null
 var stats := {"stones": 0, "corals": 0, "kinds": 0, "soft": 0, "solids": 0, "ms": 0}
 var lift := 0.0
 
@@ -75,7 +75,7 @@ func _stones(list: Array) -> void:
 	rocks.free()
 
 func _reef(list: Array) -> void:
-	cell = ReefCell.new(); cell.name = "Reef"; cell.lens = LENS; ReefCell.wear(MAT); ReefCell.life = "" if OS.get_environment("AO_CORAL_LIFE") == "0" else "1"; tree_exiting.connect(func() -> void: ReefCell.life = ""); tree_exiting.connect(ReefCell.wear.bind(ReefCell.LIB)); var rows := {}; var hard := {}; var shapes: Array[Shape3D] = []; var no := 0
+	cell = ReefCell.new(); cell.name = "Reef"; cell.lens = LENS; ReefCell.wear(MAT); ReefCell.life = "" if OS.get_environment("AO_CORAL_LIFE") == "0" else "1"; tree_exiting.connect(func() -> void: ReefCell.life = ""); tree_exiting.connect(ReefCell.wear.bind(ReefCell.LIB)); var rows := {}; var polyps := []; var hard := {}; var shapes: Array[Shape3D] = []; var no := 0
 	for r: Dictionary in list:
 		var levels := []; var file := "res://" + String(r.file); var blocks := []
 		for l in (r.start as Array).size():
@@ -90,10 +90,13 @@ func _reef(list: Array) -> void:
 		var start := PackedFloat32Array([0.0]); var wide: float = maxf((levels[0][0] as Mesh).get_aabb().get_longest_axis_size(), sqrt(_skin(levels[0][0]) / SKIN)) * levels[0][1].basis.x.length()
 		for l in range(1, levels.size()): start.append(maxf(start[-1] + 0.01, wide * ReefCell.SHADE_REF_H * 0.5 / LENS / (FINE * sqrt((levels[l][0] as Mesh).get_faces().size() / 3.0))))
 		var ladder := {}; for l in levels.size(): levels[l][0].resource_name = file.get_file(); ladder[l] = levels[l][0]
+		var tones: Array[Vector2] = []; var stand: Array[Transform3D] = []; var tint: Array[Color] = []
+		for k in ids: var t := _xf(r.at[k - first], lift); stand.append(t); tones.append(ReefCell.own_light(t.origin, float(r.light[k - first])) if r.has("light") else Vector2.ZERO); tint.append(ReefCell.tint_of(tones[-1]) if r.has("light") else Color.WHITE)
+		if PolypField.bears(file.get_file()): polyps.append([levels[0][0], levels[0][1], stand, tint])
 		for l in levels.size():
 			var src := PackedFloat32Array()
 			for k in ids:
-				var own := [10.0, float(r.light[k - first])] if r.has("light") else [0.0, 0.0]      # its share of the place's big light and dark (tools/blockout/garden_light.py)
+				var own := tones[k - first]      # its share of the place's big light and dark (tools/blockout/garden_light.py)
 				var t: Transform3D = _xf(r.at[k - first], lift) * levels[l][1]; var b := t.basis; var o := t.origin
 				src.append_array([b.x.x, b.y.x, b.z.x, o.x, b.x.y, b.y.y, b.z.y, o.y, b.x.z, b.y.z, b.z.z, o.z, cell.radius[k], 0.0, own[0], own[1]])
 			var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_custom_data = true; mm.mesh = levels[l][0]; var last := l == levels.size() - 1
@@ -112,6 +115,9 @@ func _reef(list: Array) -> void:
 	cell.shapes = shapes
 	for key: Vector2i in hard: cell.hard_xf.append_array(hard[key]); cell.fill_chunks.append_array([(key.x + 0.5) * CHUNK, (key.y + 0.5) * CHUNK, cell.hard_xf.size() / 13, 0])
 	add_child(cell); cell.make_draws(-1.0); cell.fill(-1.0)      # all of it while the level loads: in play it comes in a few a frame
+	if polyps.is_empty() or ReefCell.life == "": return
+	bodies = PolypField.new(cell._mats[0]); add_child(bodies)
+	for q in polyps: bodies.sow(q[0], q[1], q[2], q[3])
 
 ## The corners of a block's hull, each once.
 static func _hull(f: PackedVector3Array) -> PackedVector3Array:
