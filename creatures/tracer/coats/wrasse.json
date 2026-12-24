@@ -1130,6 +1130,38 @@
    ],
    "layers": [
     {
+     "name": "lower lip",
+     "course": [
+      [
+       -0.03,
+       -1.35
+      ],
+      [
+       -0.03,
+       -0.4
+      ],
+      [
+       0.014,
+       -0.4
+      ],
+      [
+       0.022,
+       -0.8
+      ],
+      [
+       0.024,
+       -1.35
+      ]
+     ],
+     "soft": 0.25,
+     "lab": [
+      72,
+      -30,
+      -17
+     ],
+     "origin": "the middle of the lower lip is the same turquoise as the upper one, above the pink band round the chin (photo 329155245, portioid, CC BY, from ahead); the photo from the side does not show it, and it was left green"
+    },
+    {
      "name": "lips",
      "seeds": [
       [
@@ -1220,9 +1252,9 @@
      "smooth_SL": 0.002,
      "soft": 0.25,
      "lab": [
-      64,
-      -26,
-      -22
+      72,
+      -30,
+      -17
      ],
      "origin": "MEASURED on the photo, between its turquoise and blue"
     },
@@ -1492,11 +1524,11 @@
      ],
      "soft": 0.25,
      "lab": [
-      64,
-      -26,
-      -22
+      72,
+      -30,
+      -17
      ],
-     "origin": "the whole front of the upper lip is turquoise (photo 329155245, portioid, CC BY, from ahead)"
+     "origin": "the whole front of the upper lip is turquoise (photo 329155245, portioid, CC BY, from ahead); its colour there [90, -32, -13] under the flash"
     },
     {
      "name": "crown",
@@ -1557,11 +1589,11 @@
      "fade_SL": 0.003,
      "soft": 0.35,
      "lab": [
-      58,
-      -32,
-      -10
+      66,
+      -38,
+      -9
      ],
-     "origin": "a turquoise strip a third as wide as the head runs from the lip up the forehead to the back fin, between the pink of both sides (photo 329155245, portioid, CC BY, from ahead; its edge from the side on photo 120522416)"
+     "origin": "its colour there [69..79, -38..-47, -4..-11] under a flash, ten darker for it; a turquoise strip a third as wide as the head runs from the lip up the forehead to the back fin, between the pink of both sides (photo 329155245, portioid, CC BY, from ahead; its edge from the side on photo 120522416)"
     }
    ]
   }

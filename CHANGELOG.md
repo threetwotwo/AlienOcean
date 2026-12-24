@@ -14,10 +14,10 @@ day the milestone was reached.
 - Checks: `test_a_row_is_filled_by_its_teeth_whatever_their_size`, `test_the_mouth_ends_where_the_living_ones_do` (hanging lips planted), `test_an_incisor_is_square_ended_and_flat`, `test_a_rows_tallest_teeth_stand_in_front`, `test_school.gd` S50.
 
 ## The moon wrasse in its living shape and coat (24 Dec, fish shape thread)
-- What you see: the wrasse over the lagoon's corals is a moon wrasse now: green, with rose bands over its face, a turquoise strip down its forehead, thin red lines along its side, blue-edged fins and a yellow moon in a long-tipped tail. Before, it was a plain grey-brown fish.
-- `thalassoma_lunare_nemo` r1_dec24, found by the style's own rule (`CreatureMesh.styled_id`). `thalassoma_lunare` stays as the plain species. It has a near level.
+- What you see: the wrasse over the lagoon's corals is a moon wrasse now: green, with rose bands over its face, a turquoise strip down its forehead, two fine red lines on every row of scales, blue-edged fins and a yellow moon in a long-tipped tail. Before, it was a plain grey-brown fish.
+- `thalassoma_lunare_nemo` r2_dec24, found by the style's own rule (`CreatureMesh.styled_id`). `thalassoma_lunare` stays as the plain species. It has a near level.
 - Shape read off living fish (`creatures/tracer/living/wrasse.json`), then pushed inside the maker's limit. Coat (`creatures/tracer/coats/wrasse.json`, replaces the old one) read off three photos, each for the part it shows best; measured only.
-- Species tracer `coats.py`: a coat in `parts`, one photo each; thin lines join along the scale rows (`local.along_SL`); a mark seen only from the front by its `course`; marks that run out softly (`fade_SL`); fine marks go on under a side fin (`hide.from`). A layer's colour is a rival only where the layer may lie.
+- Species tracer `coats.py`: a coat in `parts`, one photo each; fine lines whose spacing, breadth and reach are measured and which are grown along the scale rows (`rows`; traced piece by piece off a soft photo they came out like drips of paint); a mark seen only from the front by its `course`; marks that run out softly (`fade_SL`); fine marks go on under a side fin (`hide.from`). A layer's colour is a rival only where the layer may lie.
 - Fish maker: a fin's front bands follow its first ray (`paint.fins lead`); `paint.ground.snout`: a pale snout under a dark brow (the sergeant major had a dark wedge in its lip).
 - A strong green, cyan or blue goes toward the purest colour a real surface has (Pointer 1980), not the screen's own lamp: a green flank came out neon lime.
 
