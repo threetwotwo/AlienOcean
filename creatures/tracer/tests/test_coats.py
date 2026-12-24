@@ -92,3 +92,15 @@ def test_a_coat_off_two_photos(tmp_path):
     json.dump(dict(parts=[part(0, [W, H]), part(2, [W // 2, H // 2])]), open(tmp_path / 's.json', 'w')); json.dump(dict(record=R), open(tmp_path / 'r.json', 'w'))
     coats.main([str(tmp_path / 's.json'), str(tmp_path / 'r.json'), f'{p},{q}', '-', str(tmp_path / 'o.json')]); M = json.load(open(tmp_path / 'o.json'))['record']['paint']['marks']
     assert [m['name'] for m in M] == ['bar', 'spots'] and abs(np.array(M[0]['prepattern']['outlines'][0])[:, 0].min() - 140 / 440) < 0.009
+
+
+def test_rows_are_blades_on_the_scale_rows():
+    """fine lines grown on the scale rows (coats.rows): as many as the spacing says, each a slim pointed blade inside its reach, none over its neighbour, the same every time."""
+    from species_tracer.coats import rows
+    Q = dict(SL=0.0155, s=[0.33, 0.93], h=[-0.88, 0.62], w=0.3, second=0.68, blade_h=0.62, bow_SL=0.006, fine_to=0.45, dash_from=0.78)
+    O = rows(Q); assert O == rows(Q)
+    A = [np.array(o) for o in O]; mid = np.array([a[:, 0].mean() - 0.006 * (1 - a[:, 1].mean() ** 2) for a in A]); i = np.round((mid - 0.33) / (0.6 / 39)).astype(int)
+    assert len(set(i)) == 40 and np.abs(mid - 0.33 - i * 0.6 / 39).max() < 0.25 * 0.0155
+    for a in A:
+        n = len(a) // 2; b = a[n:, 0][::-1] - a[:n, 0]; assert 0 < b.max() <= 0.31 * 0.0155 and b[0] < 0.6 * b.max() and b[-1] < 0.6 * b.max()      # pointed at both ends
+        assert a[:, 1].min() >= -0.89 and a[:, 1].max() <= 0.63

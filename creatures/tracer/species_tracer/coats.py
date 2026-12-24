@@ -8,6 +8,8 @@ SPEC (one small file a species, tracer/coats/<species>.json) names what is on th
              seeds [[x %, y %], ...] = places on the photo that show this colour;  lab = the living colour where the photo is of a dead or
              badly lit fish (with origin);  min_SL = smallest piece kept (share of SL);  within [[x %, y %], ...] = only inside this polygon;
              local {axis [L, a, b], SL, over, along_SL} = thin lines read by how they stand out from their surroundings, not by their own colour;
+             rows {SL, s, h, ...} = fine lines that stand on the scale rows (rows()): spacing, reach and breadth measured, the lines grown along the rows,
+             where no photo shows the whole flank sharp (read piece by piece they came out as drips);
              course [[s, h], ...] = its outline read by eye, in shares of the length and half depths, where only a view from the front or above shows it (the strip down a forehead), with origin;
              smooth_SL;  fade_SL = runs out softly over that far (a tint, not a band);  over_SL = how far it runs on past the back or the belly, over a raised fin;  hide = as below, for this layer alone (a yellow back runs on under its dark bars);  edge {w, cells} = a dark or pale margin;  fins true = runs on over the unpaired fins
   ground   seeds of the skin between the marks (one list, or several: every colour that is no layer)
@@ -120,6 +122,24 @@ def _mark(L, lab, O, origin):
     return m
 
 
+def rows(Q):
+    """fine upright lines on the scale rows -> outlines [[s, h], ...]. SL = from one line to the next (two a scale row: scales stand in brick order), s and h = [from, to],
+    w = a line's breadth as a share of SL. Each line is a few blades, one after another down the row, pointed at both ends; the scales of the next line stand between
+    those of the first, so its gaps lie half a blade lower, and it is thinner (`second`). Toward the head the lines are finer (`fine_to`), toward the tail root the blades are
+    short dashes (`dash_from`); at both ends of h they run out unevenly, as the pigment does."""
+    r = np.random.RandomState(Q.get('seed', 7)); (s0, s1), (h0, h1) = Q['s'], Q['h']; n = int(round((s1 - s0) / Q['SL'])) + 1; O = []; t = np.linspace(0, 1, 7)
+    for i, s in enumerate(np.linspace(s0, s1, n)):
+        k = i % 2; fine = np.clip((s - s0) / max(Q.get('fine_to', s0) - s0, 1e-6), 0, 1); short = np.clip((s - Q.get('dash_from', s1)) / max(s1 - Q.get('dash_from', s1), 1e-6), 0, 1)
+        w = Q['w'] * Q['SL'] * (Q.get('second', 0.7) if k else 1.0) * (0.6 + 0.4 * fine); ln = Q.get('blade_h', 0.6) * (1 - 0.6 * short); gap = Q.get('gap_h', 0.08) * (1 + short)
+        top = h1 - (0.12 + 0.1 * k) * r.rand() - 0.25 * (1 - fine); y = h0 + 0.15 * r.rand() + 0.2 * (1 - fine) - (0.5 * ln * k)
+        while y < top - 0.3 * ln:
+            a, b = max(y, h0), min(y + ln * (0.85 + 0.3 * r.rand()), top); y = b + gap
+            if b - a < 0.35 * ln: continue
+            h = a + (b - a) * t; c = s + Q.get('bow_SL', 0.0) * (1 - h ** 2) + 0.05 * Q['SL'] * (2 * r.rand() - 1); q = 0.5 * w * np.sin(np.pi * np.clip(t, 0.04, 0.96)) ** 0.6
+            O.append(np.round(np.r_[np.c_[c - q, h], np.c_[c + q, h][::-1]], 4).tolist())
+    return O
+
+
 def read(spec, photo, T, R):
     """-> (marks, fields, skin, report): paint.marks entries, each layer's area on the photo (bool), the photo's Skin."""
     if spec.get('photo'): T, R = own_frame(spec, R)
@@ -143,6 +163,7 @@ def read(spec, photo, T, R):
     for k, L in enumerate(spec['layers']):
         if L.get('course'):      # read by eye in a view from the front or from above: the photo from the side has only its edge
             fields.append(np.zeros(S.shape, bool)); marks.append(_mark(L, L['lab'], [L['course']], f"MEASURED, by eye: {L['origin']}")); rep[L['name']] = dict(pieces=1, by_eye=True); continue
+        if L.get('rows'): O = rows(L['rows']); fields.append(np.zeros(S.shape, bool)); marks.append(_mark(L, L['lab'], O, f"MEASURED spacing, breadth and reach, the lines grown on the scale rows: {L['origin']}")); rep[L['name']] = dict(pieces=len(O), rows=True); continue
         if L.get('local'):      # thin lines close together: a colour stands out from what lies round it, however the flash or a wash of colour shades the flank
             V = S.lab.astype(np.float32); ax = np.array(L['local']['axis'], np.float32); f = (V - gaussian_filter(V, (L['local'].get('SL', 0.012) * S.px_SL,) * 2 + (0,))) @ (ax / np.linalg.norm(ax))
             if L['local'].get('along_SL'): f = gaussian_filter(f, (L['local']['along_SL'] * S.px_SL, 0))      # (upright lines: a dash a scale joins the next above and below it)

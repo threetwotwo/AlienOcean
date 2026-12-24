@@ -868,85 +868,32 @@
     },
     {
      "name": "scale lines",
-     "seeds": [
-      [
-       40.05,
-       41.39
-      ]
-     ],
-     "local": {
-      "axis": [
-       0,
-       1,
-       0.15
+     "rows": {
+      "SL": 0.0155,
+      "s": [
+       0.33,
+       0.93
       ],
-      "SL": 0.007,
-      "over": 4.2,
-      "along_SL": 0.012
+      "h": [
+       -0.88,
+       0.62
+      ],
+      "w": 0.3,
+      "second": 0.68,
+      "blade_h": 0.62,
+      "gap_h": 0.07,
+      "bow_SL": 0.006,
+      "fine_to": 0.45,
+      "dash_from": 0.78,
+      "seed": 7
      },
-     "within": [
-      [
-       28.51,
-       32.87
-      ],
-      [
-       30.59,
-       30.54
-      ],
-      [
-       36.84,
-       29.24
-      ],
-      [
-       54.51,
-       28.7
-      ],
-      [
-       67.3,
-       31.4
-      ],
-      [
-       72.45,
-       32.95
-      ],
-      [
-       72.95,
-       42.09
-      ],
-      [
-       61.58,
-       42.21
-      ],
-      [
-       49.01,
-       43.42
-      ],
-      [
-       37.68,
-       44.24
-      ],
-      [
-       35.15,
-       44.19
-      ],
-      [
-       29.14,
-       44.21
-      ],
-      [
-       28.09,
-       40.16
-      ]
-     ],
-     "min_SL": 0.008,
-     "smooth_SL": 0.0006,
      "soft": 0.25,
      "lab": [
       58,
       27,
       15
      ],
-     "origin": "between the photos: a dusky rose [48..51, 15..21, 25] on 330274643, a clear red on 329155245; quieter than the fins and the face, which carry this fish"
+     "origin": "on photo 120522416 the lines stand 0.0145 to 0.016 SL apart at every part of the flank (autocorrelation; every second one stronger, 0.030), from 0.9 of the half depth below the middle to 0.6 above it; on 330274643 and 329155245, sharp and close, each is a fifth to a third of that broad, pointed, in long blades that become dashes at the tail root, and finer toward the shoulder. Colour between the photos: a dusky rose [48..51, 15..21, 25] on 330274643, a clear red on 329155245; quieter than the fins and the face, which carry this fish"
     }
    ]
   },
