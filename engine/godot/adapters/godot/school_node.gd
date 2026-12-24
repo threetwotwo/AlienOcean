@@ -67,6 +67,7 @@ var water_y = null                      # Callable(x, z, t) -> float, e.g. World
 var current = null                      # Callable(p, t) -> Vector3
 var paused := false
 var wq
+var _seg: PhysicsRayQueryParameters3D  # the ray of segment_hit, kept
 var seg_fn: Callable = segment_hit     # the swept guard's ray (tests may swap it)
 var _acc := 0.0
 var _shadow: MultiMeshInstance3D      # shadow-only LOD2 copy of the near fish
@@ -254,6 +255,10 @@ func _ready() -> void:
 			var fm: Mesh = _far[k].multimesh.mesh; _far[k].set_instance_shader_parameter("head_row", HeadMotion.FAR_ROW + k)
 			for q in fm.get_surface_count(): fm.surface_get_material(q).set_shader_parameter("head_tex", head.tex); fm.surface_get_material(q).set_shader_parameter("who_tex", who_tex)
 		_shadow.set_instance_shader_parameter("head_row", 4); _maps[0].set_instance_shader_parameter("head_row", 4)
+	for c in get_children():      # their materials stand: each keeps only what it uses of the creature program (look/program_fit.gd)
+		if c is MultiMeshInstance3D:
+			ProgramFit.fit(c.material_override)
+			if c.material_override == null and c.multimesh.mesh: for k in c.multimesh.mesh.get_surface_count(): ProgramFit.fit(c.multimesh.mesh.surface_get_material(k) as ShaderMaterial)
 	_spawn_outside_rock()
 	_take_snapshot(); _take_snapshot()
 	_bank.resize(n)
@@ -308,8 +313,9 @@ func _floor_below(x: float, y: float, z: float) -> float:
 
 ## The swept guard's ray (world metres): {point, normal} of the first face from a to b, or {}.
 func segment_hit(a: Vector3, b: Vector3) -> Dictionary:
-	var rq := PhysicsRayQueryParameters3D.create(a, b, collision_mask)
-	var h := get_world_3d().direct_space_state.intersect_ray(rq)
+	if _seg == null: _seg = PhysicsRayQueryParameters3D.new()
+	_seg.collision_mask = collision_mask; _seg.from = a; _seg.to = b
+	var h := get_world_3d().direct_space_state.intersect_ray(_seg)
 	return {} if h.is_empty() else {"point": h.position, "normal": h.normal}
 
 func _snapshot_x() -> PackedVector3Array:
@@ -432,9 +438,8 @@ func _exit_tree() -> void:
 ## The level a fish draws: by its length on screen (px) and no finer than its distance allows (by_dist). 3 = the near level (has_near), finest of
 ## all, whatever the distance says. A fish gives up the level it has (was) only 10 % under the size that won it (no flicker).
 static func pick_level(px: float, was: int, by_dist: int, has_near: bool, at: Vector2, near_at: float) -> int:
-	var keep := func(yes: bool) -> float: return 1.1 if yes else 1.0
-	if has_near and px * keep.call(was == 3) > near_at: return 3
-	return maxi(by_dist, 0 if px * keep.call(was == 0 or was == 3) > at.x else (1 if px * keep.call(was != 2) > at.y else 2))
+	if has_near and px * (1.1 if was == 3 else 1.0) > near_at: return 3
+	return maxi(by_dist, 0 if px * (1.1 if was == 0 or was == 3 else 1.0) > at.x else (1 if px * (1.1 if was != 2 else 1.0) > at.y else 2))
 
 ## The last level, or one of the two simple fish (4, 5) for a fish too short on screen for it; the same 10 % before it gives a finer one up.
 static func pick_far(px: float, was: int, at: Vector2) -> int:
@@ -455,71 +460,104 @@ func _watch(alpha: float) -> void:
 			# close by it turns an eye on her, once in a while and not all together (its own clock); the curious ones do it more
 			if notices and _lod[i] == 3 and to.length() < NOTICE_M and _look_t > _noticed.get(i, 0.0): _noticed[i] = _look_t + 9.0 + 14.0 * fposmod(0.618 * i + 0.37 * _look_t, 1.0); head.show(i, "her", 0.7, way)
 
+## What each fish looks like this frame and where it stands is worked out apart from the drawing, CHUNK fish at a time on the processor's other cores
+## (24 Dec 2026: it was a loop on the main thread, 5 to 7 of the Mac's 38 ms in the key view). _pose only touches fish i's own places in the arrays, so the
+## answer is the same whoever works it out, and in what order.
+const CHUNK := 40                       # DEFAULT: fish a task takes; a school smaller than two of these stays on the main thread
+var _want := PackedInt32Array()         # the level each fish asks for this frame, -1 = out of the view
+var _size := PackedFloat32Array()       # its length, m ...
+var _px := PackedFloat32Array()         # ... and on screen
+var _near := PackedByteArray()          # 1 = drawn at the near level when last seen (its feelings show)
+var _sharp := PackedByteArray()         # 2 = its face can be seen, 1 = drawn, too small for that, 0 = out of the view
+var _xf: Array[Transform3D] = []
+var _cd := PackedColorArray()
+var _at_alpha := 0.0; var _at_eye := Vector3.ZERO; var _at_planes: Array[Plane] = []; var _at_kpx := 1e9; var _at_cam := false
+
+func _pose(chunk: int) -> void:
+	var lx: float = lod_dist.x * lod_dist.x; var ly: float = lod_dist.y * lod_dist.y; var bl: float = sim.bl; var L: PackedFloat64Array = sim.L
+	var has_asset := not asset.is_empty(); var has_near := _at_cam and _mm.size() > 3; var alpha := _at_alpha; var air := WorldRoot.sea_air
+	for i in range(chunk * CHUNK, mini((chunk + 1) * CHUNK, _want.size())):
+		var pos := _prev[i].lerp(_cur[i], alpha)
+		_look(i, alpha)
+		var r: float = bl * L[i] * _p_size[i]
+		# skip fish outside the view (plus a body length)
+		var inside := true
+		for pl: Plane in _at_planes:
+			if pl.distance_to(pos) > r + air: inside = false; break
+		if not inside: _want[i] = -1; _sharp[i] = 0; continue
+		var d2 := pos.distance_squared_to(_at_eye)
+		var px := r * _at_kpx / maxf(sqrt(d2), 1e-3)                 # the fish's length on screen, rendered px
+		var lod := pick_level(px, _lod[i], 0 if d2 < lx else (1 if d2 < ly else 2), has_near, lod_px, near_px)
+		_lod[i] = lod; _near[i] = 1 if lod == 3 else 0; _sharp[i] = 2 if lod == 0 or lod == 3 else 1      # (further off a mouth is under a few pixels)
+		if lod == 2 and _at_cam: lod = pick_far(px, _shown[i], FAR_PX)
+		_want[i] = lod; _size[i] = r; _px[i] = px
+		_xf[i] = Transform3D(fish_basis(drawn_heading(i), _bank[i]).scaled(Vector3(r, r, r)), pos)
+		_cd[i] = Color(_swim_ph[i], look_u[i], look_bend[i], look_amp[i]) if has_asset else Color(_swim_ph[i], look_amp[i], look_bend[i], _d_s[i])
+
+## All of them; `meanwhile` is what the main thread does with its time until the other cores are through (nothing of the poses may be in it).
+func _pose_all(n: int, meanwhile: Callable) -> void:
+	if _want.size() != n:
+		_want.resize(n); _size.resize(n); _px.resize(n); _near.resize(n); _sharp.resize(n); _xf.resize(n); _cd.resize(n)
+	var chunks := ceili(float(n) / CHUNK)
+	if not threaded or chunks < 2:
+		for c in chunks: _pose(c)
+		meanwhile.call(); return
+	# an array that something else still holds is copied at its first write: that must happen here, once, and not in several tasks at a time
+	_want[0] = _want[0]; _size[0] = _size[0]; _px[0] = _px[0]; _near[0] = _near[0]; _sharp[0] = _sharp[0]; _cd[0] = _cd[0]; _lod[0] = _lod[0]; _bank[0] = _bank[0]
+	look_fwd[0] = look_fwd[0]; look_yaw[0] = look_yaw[0]; look_v[0] = look_v[0]; look_bend[0] = look_bend[0]; look_u[0] = look_u[0]; look_amp[0] = look_amp[0]; look_coast[0] = look_coast[0]
+	look_yaw_off[0] = look_yaw_off[0]; look_pitch_off[0] = look_pitch_off[0]; _swim_ph[0] = _swim_ph[0]; _bc_t[0] = _bc_t[0]; _bc_k[0] = _bc_k[0]
+	var job := WorkerThreadPool.add_group_task(_pose, chunks, -1, true, "fish poses")
+	meanwhile.call()
+	WorkerThreadPool.wait_for_group_task_completion(job)
+
 func _draw(alpha: float) -> void:
 	var t0 := Time.get_ticks_usec()
 	var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
-	var cp := cam.global_position if cam else home
-	var frustum: Array = cam.get_frustum() if cam else []
 	var n: int = sim.N
-	var bl: float = sim.bl
 	var dt := _draw_dt
 	_frame_consts(dt)
 	var has_asset := not asset.is_empty()
+	if _lod.size() != n: _lod.resize(n); _lod.fill(0)
 	if head != null:
-		_watch(alpha); head.close.resize(n)
-		for i in n: head.close[i] = int(_lod.size() == n and _lod[i] == 3)
-		head.advance(0.0 if paused else dt, _d_s)
-	var lx: float = lod_dist.x * lod_dist.x; var ly: float = lod_dist.y * lod_dist.y
+		_watch(alpha)
+		if _near.size() == n: head.close = _near.duplicate(); head.sharp = _sharp.duplicate()      # (as last drawn)
+		else: head.close.resize(n)
 	# rendered pixels per metre at 1 m: the viewport's height at the 3D scale over the view's height at 1 m
 	var vp := get_viewport() if is_inside_tree() else null
-	var kpx := 1e9
+	_at_kpx = 1e9; _at_alpha = alpha; _at_cam = cam != null; _at_eye = cam.global_position if cam else home; _at_planes.assign(cam.get_frustum() if cam else [])
 	if cam and vp and cam.projection == Camera3D.PROJECTION_PERSPECTIVE:
-		kpx = vp.get_visible_rect().size.y * vp.scaling_3d_scale / (2.0 * tan(deg_to_rad(cam.fov) * 0.5))
-	if _lod.size() != n: _lod.resize(n); _lod.fill(0)
-	var own: Array = [_mm[0], _mm[1], _mm[2], _mm[3] if _mm.size() > 3 else null, _far[0], _far[1]]; var mms: Array = own.map(func(m): return m.multimesh if m else null)
-	var blo := []; var bhi := []; blo.resize(6); blo.fill(Vector3.INF); bhi.resize(6); bhi.fill(-Vector3.INF); var rmax := 0.0
+		_at_kpx = vp.get_visible_rect().size.y * vp.scaling_3d_scale / (2.0 * tan(deg_to_rad(cam.fov) * 0.5))
+	_pose_all(n, func() -> void: if head != null: head.advance(0.0 if paused else dt, _d_s))
+	var own: Array = [_mm[0], _mm[1], _mm[2], _mm[3] if _mm.size() > 3 else null, _far[0], _far[1]]; var mms: Array[MultiMesh] = []
+	for m in own: mms.append(m.multimesh if m else null)
+	var blo := PackedVector3Array(); var bhi := PackedVector3Array(); blo.resize(6); blo.fill(Vector3.INF); bhi.resize(6); bhi.fill(-Vector3.INF); var rmax := 0.0
 	for q in 6: if mms[q] != null: _place[q].start(mms[q])
 	_set_apart(SeaMirror.LIGHT and cam != null and cam.cull_mask & MAPS_LAYERS == 0)      # (both maps are there: each keeps its layer from the eye's camera)
 	var nf := 0; var fm: MultiMesh = _maps[1].multimesh; var flo := Vector3.INF; var fhi := -Vector3.INF
 	var ns := 0; var slo := Vector3.INF; var shi := -Vector3.INF
 	var sm: MultiMesh = _shadow.multimesh if _shadow != null else null
 	for i in n:
-		var pos := _prev[i].lerp(_cur[i], alpha)
-		_look(i, alpha)
-		var r: float = bl * sim.L[i] * _p_size[i]
-		# skip fish outside the view (plus a body length)
-		var inside := true
-		for pl in frustum:
-			if (pl as Plane).distance_to(pos) > r + WorldRoot.sea_air: inside = false; break
-		if not inside:
-			if _shown[i] >= 0: _place[_shown[i]].leave(i, mms[_shown[i]]); _shown[i] = -1
-			continue
-		var d2 := pos.distance_squared_to(cp)
-		var lod_d := 0 if d2 < lx else (1 if d2 < ly else 2)
-		var px := r * kpx / maxf(sqrt(d2), 1e-3)                 # the fish's length on screen, rendered px
-		var lod := pick_level(px, _lod[i], lod_d, _mm.size() > 3 and cam != null, lod_px, near_px)
-		_lod[i] = lod
-		if lod == 2 and cam != null: lod = pick_far(px, _shown[i], FAR_PX)
-		if _shown[i] != lod and _shown[i] >= 0: _place[_shown[i]].leave(i, mms[_shown[i]])
-		_shown[i] = lod
-		var mm: MultiMesh = mms[lod]
+		var lod := _want[i]; var was := _shown[i]
+		if was != lod:
+			if was >= 0: _place[was].leave(i, mms[was])
+			_shown[i] = lod
+		if lod < 0: continue
+		var mm := mms[lod]
 		var k: int = _place[lod].take(i)
-		var xf := Transform3D(fish_basis(drawn_heading(i), _bank[i]).scaled(Vector3(r, r, r)), pos)
-		var cd := Color(_swim_ph[i], look_u[i], look_bend[i], look_amp[i]) if has_asset else Color(_swim_ph[i], look_amp[i], look_bend[i], _d_s[i])
+		var xf := _xf[i]; var cd := _cd[i]; var pos := xf.origin; var px := _px[i]
 		if head != null and head.mood.feels(i) != "":      # what it feels turns the body too, and it swims with less or more
 			var tn: Vector3 = head.mood.body(i) * (PI / 180.0); xf.basis = xf.basis * Basis(Vector3.UP, -tn.x) * Basis(Vector3.BACK, tn.y) * Basis(Vector3.RIGHT, tn.z)
 			if has_asset: cd.a *= head.mood.swims(i).z; cd.b = clampf(cd.b + head.mood.bend(i), -_cap, _cap)
 		mm.set_instance_transform(k, xf)
 		mm.set_instance_custom_data(k, cd)
-		var acts: bool = head != null and (lod == 0 or lod == 3)      # further off a mouth is under a few pixels
+		var acts: bool = head != null and _sharp[i] == 2
 		if suction != null and acts: suction.follow(head, i, xf, (_cur[i] - _prev[i]) / sim.dt)
-		if head != null and lod > 3:
-			head.put_light(HeadMotion.FAR_ROW + lod - 4, k, head.light(i), i, 0.0); head.put_unpaired(HeadMotion.FAR_ROW + lod - 4, k, head.unpaired_now(i, look_u[i], look_bend[i]))
-		elif head != null: head.put(lod, k, head.now(i) if acts else Color(0, 0, 0, 0)); head.put_gaze(lod, k, head.gaze(i) if acts else Color(0, 0, 0, 0)); head.put_light(lod, k, head.light(i), i, head.pull(i) if acts else 0.0, HeadMotion.lids_packed(head.lids(i)) if acts else 0.0); head.put_fins(lod, k, head.fins(i, look_u[i], _swim_ph[i], look_bend[i]) if acts else Color(0, 0, 0, 0)); head.put_unpaired(lod, k, head.unpaired_now(i, look_u[i], look_bend[i]))
-		blo[lod] = (blo[lod] as Vector3).min(pos); bhi[lod] = (bhi[lod] as Vector3).max(pos); rmax = maxf(rmax, r)
+		if acts: head.put(lod, k, head.now(i)); head.put_gaze(lod, k, head.gaze(i)); head.put_light(lod, k, head.light(i), i, head.pull(i), HeadMotion.lids_packed(head.lids(i))); head.put_fins(lod, k, head.fins(i, look_u[i], _swim_ph[i], look_bend[i])); head.put_unpaired(lod, k, head.unpaired_now(i, look_u[i], look_bend[i]))
+		elif head != null: head.put_small(lod if lod < 4 else HeadMotion.FAR_ROW + lod - 4, k, i, look_u[i], look_bend[i])      # (nothing else is ever written to those levels' rows)
+		blo[lod] = blo[lod].min(pos); bhi[lod] = bhi[lod].max(pos); rmax = maxf(rmax, _size[i])
 		if _apart and px <= MAPS_PX:
 			fm.set_instance_transform(nf, xf); fm.set_instance_custom_data(nf, cd); nf += 1; flo = flo.min(pos); fhi = fhi.max(pos)
-		elif _apart or (lod_d < 2 and sm != null and px >= shadow_px):
+		elif _apart or (px >= shadow_px and sm != null and pos.distance_squared_to(_at_eye) < lod_dist.y * lod_dist.y):
 			sm.set_instance_transform(ns, xf); sm.set_instance_custom_data(ns, cd)
 			if head != null: head.put(4, ns, head.now(i) if acts else Color(0, 0, 0, 0)); head.put_light(4, ns, 1.0, i, head.pull(i) if acts else 0.0); head.put_fins(4, ns, head.fins(i, look_u[i], _swim_ph[i], look_bend[i]) if acts else Color(0, 0, 0, 0)); head.put_unpaired(4, ns, head.unpaired_now(i, look_u[i], look_bend[i]))
 			ns += 1; slo = slo.min(pos); shi = shi.max(pos)

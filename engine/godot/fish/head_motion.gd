@@ -37,6 +37,11 @@ const GAZE_QUICK := 18.0              # DEFAULT (1/s): an eye jumps to what it l
 const GAZE_FAR := 0.8                 # DEFAULT: an eye turned as far as it goes at this sideways share of the direction (sine)
 
 const BLINK_S := Vector2(3.5, 9.0)     # DEFAULT (s): a calm fish blinks about this often (a drawn fish's: a real one cannot) ...
+const LID_EYE := 0.22     # DEFAULT: an upper lid rides on its eye: up when it looks up, down when it looks down (share of the gaze) ...
+const LID_GAPE := 0.12    # DEFAULT: ... a wide open mouth draws the face's skin back from it ...
+const LID_HARD := 0.16    # DEFAULT: ... and a hard bite presses it down a little
+const BLINK_TURN := 0.9   # DEFAULT: an eye that jumps this far (gaze) blinks on its way ...
+const BLINK_TURN_ODDS := 0.4      # DEFAULT: ... this often
 const BLINK := Vector3(0.07, 0.03, 0.14)      # DEFAULT (s): ... the lids shut in x, stay y and open in z
 
 const LIT_S := Vector2(0.35, 1.8)     # DEFAULT (s): a flashlight fish turns its organ out for about this long at a time
@@ -61,6 +66,7 @@ const FOLD_S := Vector2(0.28, 0.07)   # DEFAULT (s): how fast fins move when cal
 
 var mood := Acting.new()              # what each fish feels, and why (show, calm)
 var close := PackedByteArray()        # 1 = near enough to her for its feelings to be seen; empty = all
+var sharp := PackedByteArray()        # how much of each fish the picture shows: 2 = its face, 1 = its fins and lamps, 0 = nothing; empty = all of it (advance)
 var hush := 0.0                       # 0 = calm: every fish shines and blinks; 1 = all dark
 var data := {}                        # the export's head_motion; {} = none: the head stays still
 var tex: ImageTexture
@@ -94,6 +100,8 @@ var _rest := PackedColorArray()       # what the fish does with them of its own 
 var _ask := PackedColorArray()        # what a mood asks for, and for how long still (s)
 var _ask_s := PackedFloat32Array()
 var _bold := PackedFloat32Array()
+var _owed := PackedVector2Array()     # seconds not yet run: (face, fins and lamps)
+var _beat := 0
 var _pull := PackedFloat32Array()     # how hard the jaw muscle works, 0 .. 1 = a hard bite
 var _gape := PackedFloat32Array()     # the jaw a step ago
 var _due := PackedFloat32Array()      # seconds to a bite it has already seen (INF = none)
@@ -113,7 +121,7 @@ func _init(swim: Dictionary, n: int, seed_ := 1) -> void:
 	_fold.resize(n); _fold.fill(Color(0, 0, 0, 0)); _fold_v = _fold.duplicate(); _rest = _fold.duplicate(); _ask = _fold.duplicate(); _ask_s.resize(n); _bold.resize(n); _bold.fill(0.5)
 	for i in n: _oar[i] = fposmod(i * 0.618034 + seed_ * 0.37, 1.0)
 	for i in n: _br[i] = _rng.randf(); _rate[i] = _rng.randf_range(0.85, 1.15); _next[i] = _rng.randf() * 12.0
-	_wink.resize(n); for i in n: _wink[i] = _rng.randf() * BLINK_S.y
+	_owed.resize(n); _wink.resize(n); for i in n: _wink[i] = _rng.randf() * BLINK_S.y
 	_pull.resize(n); _gape.resize(n); _due.resize(n); _due.fill(INF); _bite.resize(n)
 	var w: Dictionary = data.get("water", {}); var bl := float(swim.get("body_length_m", 0.0))
 	if not w.is_empty() and bl > 0.0:
@@ -188,8 +196,9 @@ func gaze_step(i: int, dt: float) -> void:
 		_glance[i] -= dt; _side[i] = 0.0
 		if _glance[i] <= 0.0:
 			var a := Vector2(_rng.randf_range(-0.45, 0.45), _rng.randf_range(-0.275, 0.275)); var at := Vector2(0.1, -0.025); var often := 1.0
-			if mood.feels(i) != "": a *= mood.ch(i, Acting.ROAM); at = Vector2(mood.ch(i, Acting.EYE_X), mood.ch(i, Acting.EYE_Y)); often = mood.ch(i, Acting.LOOKS)
+			if mood.feels(i) != "": a *= mood.ch(i, Acting.ROAM); at = mood.eyes(i); often = mood.ch(i, Acting.LOOKS)
 			_glance[i] = _rng.randf_range(1.2, 4.5) / (_nosy[i] * often); _aim[i] = (at + a).clampf(-1.0, 1.0)
+			if _wink[i] > 0.0 and _wink[i] < BLINK_S.y and mood.feels(i) != "wary" and _aim[i].distance_to(_gaze[i]) > BLINK_TURN and _rng.randf() < BLINK_TURN_ODDS: _wink[i] = 0.0
 	_held[i] = 0; _gaze[i] = _gaze[i].lerp(_aim[i], 1.0 - exp(-GAZE_QUICK * dt))
 
 ## Both eyes' gaze for the texture: the z-side eye in r g, the other in b a.
@@ -209,7 +218,7 @@ func pull(i: int) -> float: return _pull[i] - PULL_THIN * _gape[i] if not data.i
 ## How far the lids stand shut (0 .. 1, below 0 = brow up) and how the brow tilts (-1 its outer end hangs, sad .. 1 its inner end is down, angry).
 func lids(i: int) -> Vector2:
 	if data.is_empty(): return Vector2.ZERO
-	var l := clampf(mood.ch(i, Acting.LID), -0.6, 1.0); var t := -_wink[i]
+	var l := clampf(mood.ch(i, Acting.LID) - LID_EYE * _gaze[i].y - LID_GAPE * _gape[i] + LID_HARD * maxf(_pull[i], 0.0), -0.6, 1.0); var t := -_wink[i]
 	if t > 0.0: l = lerpf(l, 1.0, smoothstep(0.0, BLINK.x, t) * (1.0 - smoothstep(BLINK.x + BLINK.y, BLINK.x + BLINK.y + BLINK.z, t)))
 	return Vector2(l, clampf(mood.ch(i, Acting.BROW), -1.0, 1.0))
 ## Both in one number for the texture (creature_school.gdshader takes them apart); 0 = no lids at all.
@@ -217,7 +226,7 @@ static func lids_packed(l: Vector2) -> float: return floorf((l.x + 1.0) * 1000.0
 
 func wink_step(i: int, dt: float, startled: bool) -> void:
 	_wink[i] -= dt
-	if startled and _wink[i] > 0.0: _wink[i] = maxf(_wink[i], 1.0)      # (a frightened fish stares)
+	if startled and _wink[i] > -1.5 * dt: _wink[i] = maxf(_wink[i], 1.0)      # (a frightened fish stares: a glance about brings it no blink either)
 	elif _wink[i] < -(BLINK.x + BLINK.y + BLINK.z): _wink[i] = _rng.randf_range(BLINK_S.x, BLINK_S.y)
 
 func put_light(row: int, k: int, v: float, i := 0, hard := 0.0, lid := 0.0) -> void: put(2 * ROWS + row, k, Color(v, i, hard, lid))      # (and which fish it is: the drawn order changes with the view)
@@ -262,14 +271,23 @@ func temper(i: int, t: Dictionary) -> void:
 
 func doing(i: int) -> String: return _clip[i] if not data.is_empty() else ""
 
-## Time runs for every fish, drawn or not. alarm: per fish, > 0 while it is startled (it holds its breath and gapes).
+## Time runs for every fish, drawn or not, but what the picture does not show of one is worked out only every fourth frame, for all four at once (24 Dec 2026:
+## 3.7 ms a frame for 420 fish, of which a handful were near enough to have a face). alarm: per fish, > 0 while it is startled (it holds its breath and gapes).
 func advance(dt: float, alarm := PackedFloat64Array()) -> void:
 	if data.is_empty(): return
 	mood.step(self, dt)
 	for i in mood.feeling(): var f := mood.fins(i); unpaired(i, f.r, f.g, f.b, f.a, 0.2)      # (the back, belly and tail fins say it as loud as the face; a real start still folds them)
+	_beat += 1; var step := dt; var told := alarm.size() == _n; var all := sharp.size() != _n
 	for i in _n:
-		gaze_step(i, dt); wink_step(i, dt, alarm.size() == _n and alarm[i] > 0.5); light_step(i, dt, alarm.size() == _n and alarm[i] > 0.5); fold_step(i, dt, alarm.size() == _n and alarm[i] > 0.5)
-		_oar[i] = fposmod(_oar[i] + dt * OAR_HZ * _rate[i], 1.0); var fear := alarm.size() == _n and alarm[i] > 0.5
+		var fear := told and alarm[i] > 0.5
+		if not all:
+			var see := sharp[i]; var o := _owed[i] + Vector2(step, step); var turn := (i + _beat) & 3 == 0
+			if see > 0 or turn: light_step(i, o.y, fear); fold_step(i, o.y, fear); o.y = 0.0
+			if see < 2 and not turn: _owed[i] = o; continue
+			_owed[i] = Vector2(0.0, o.y); dt = o.x
+		else: light_step(i, dt, fear); fold_step(i, dt, fear)
+		gaze_step(i, dt); wink_step(i, dt, fear)
+		_oar[i] = fposmod(_oar[i] + dt * OAR_HZ * _rate[i], 1.0)
 		_clap[i] += ((1.0 if fear else 0.0) - _clap[i]) * (1.0 - exp(-(14.0 if fear else 2.0) * dt))
 		_br[i] = fposmod(_br[i] + dt * breath_hz * _rate[i] * (mood.ch(i, Acting.BREATH) if mood.feels(i) != "" else 1.0), 1.0)
 		var j := now(i).r; var shut := maxf((_gape[i] - j) / maxf(dt, 1e-4), 0.0); _gape[i] = j      # the muscle: hard while the jaw comes up, thin while it hangs
@@ -281,7 +299,7 @@ func advance(dt: float, alarm := PackedFloat64Array()) -> void:
 			_t[i] += dt
 			if _t[i] >= seconds(_clip[i]): _clip[i] = ""
 			continue
-		if alarm.size() == _n and alarm[i] > 0.5:
+		if fear:
 			if mood.feels(i) == "wary" or not show(i, "fright"): play(i, "startle")
 			_next[i] = maxf(_next[i], 6.0); continue
 		_next[i] -= dt
@@ -306,6 +324,11 @@ func put_gaze(row: int, k: int, c: Color) -> void: put(ROWS + row, k, c)
 
 func put(row: int, k: int, c: Color) -> void:
 	var a := 4 * (row * _n + k); _buf[a] = c.r; _buf[a + 1] = c.g; _buf[a + 2] = c.b; _buf[a + 3] = c.a
+
+## A fish too small on screen for a face: its lamp (and which fish it is) and its back, belly and tail fins.
+func put_small(row: int, k: int, i: int, u: float, bend: float) -> void:
+	if data.is_empty(): return
+	put(2 * ROWS + row, k, Color(_lit[i], i, 0.0, 0.0)); put(4 * ROWS + row, k, unpaired_now(i, u, bend))
 
 ## The frame's numbers to the graphics card.
 func flush() -> void:

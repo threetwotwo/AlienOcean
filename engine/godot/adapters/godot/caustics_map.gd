@@ -20,7 +20,12 @@ var enabled := true:                   # false: no light net at all (test level 
 	set(v): enabled = v; _push()
 var per_pixel := false:
 	set(v):
-		per_pixel = v; _push()
+		per_pixel = v; if v: build_per_pixel()
+		_push()
+## The per-pixel reader is left out of the game's programs (40,000 instructions in every lit material): checks put it back, and all of them are built anew
+static func build_per_pixel() -> void:
+	var inc := load("res://look/caus_check.gdshaderinc") as ShaderInclude
+	if not "CAUS_PER_PIXEL" in inc.code: inc.code = "#define CAUS_PER_PIXEL\n"
 var from_sea := true:
 	set(v):
 		from_sea = v
@@ -68,7 +73,7 @@ func _enter_tree() -> void:
 	_push()
 
 func _exit_tree() -> void:
-	RenderingServer.global_shader_parameter_set("water_caus_k", Vector4(0.0, frozen_time, 0.0, _soft()))   # no map: per pixel
+	RenderingServer.global_shader_parameter_set("water_caus_k", Vector4(0.0, frozen_time, 0.0, _soft()))   # no map: no net
 
 var k_now := Vector4.ZERO      # water_caus_k as it was last set (the sun's screen pass reads it too)
 func _push() -> void:
