@@ -1,5 +1,19 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (25 Dec 2026, close fish thread): what two blind judges named first on the five close fish
+Two judges who knew nothing of the work scored the packs of 24 Dec (of 100): clownfish 59, sergeant major 52, trevally 48, moon wrasse 48, snapper 45. Both named the same three faults first.
+- FINS LOOK PUT ON. The tail's fan was as wide as its traced edge from its first ray on, wider than the stalk it grows from: a step in the outline. It now leaves the stalk at the stalk's own width and opens in a
+  curve (maker: fins.off_stalk, TAIL_FILLET; cage/fin_foot.py). Pigments at a fin's root are mixed as pigments, not as light, and never run a coat's band twice (cage/near_fins.py). A foot takes its fin's
+  colour along the skin, not by its height alone (FOOT_RUN): a trevally's yellow side fin began in one hard line.
+- COLOUR LIES LIKE PAINT. A mark ends scale by scale, and the middle of a scale holds less pigment than its edges (coat/skin.py lace, net). Every step of the coat may deepen a pigment, none may turn its hue (keep_hue):
+  a dozen small steps had turned yellow to orange and olive to rust. A head is scaled where the record says (scales.grow.regions): a wrasse's is bare skin. Thin lines on bare skin stay open. A jack's row of keeled plates
+  (skeleton.scutes) is drawn. A stripe runs out over its own length at each end (lines_taper per line).
+- ONLY THE TAIL MOVES. The school asked for the side fins at the speed the body's wave is drawn at, never below 1.45 body lengths a second, so no fish in the game had ever rowed. They get the fish's own speed now. A species that
+  rows its way along (record body.motion.row_U_BLps: wrasse, sergeant major, clownfish) strokes with both side fins, the tips trailing, and holds its body nearly still until it hurries (fish/head_motion.gd rowing). Test S51.
+- The pale underside over bright sand is less light, not blue light (creature_school.gdshader UNDER_LIGHT): it had turned a snapper's belly grey-green.
+- Picture of the garden: tools/keyframe_fish.py OWN: every fish of a group stands at its own moment of the swim (seven snappers shared three poses, eighteen sergeant majors five).
+- Shader weight on the M1 unchanged: body 10,277 and fins 11,936 of 12,000 instructions a pixel.
+
 ## 0.6.0-dev (25 Dec 2026, 60 fps thread): every place is drawn by the player's graphics preset
 - The presets (Quality, Performance) stood in the test level alone. A place built from a record (KitPlay: calm garden, Canyons, coral trees, the grey levels) was drawn at every pixel of a Retina screen, 5.7 times
   as many as Quality's 0.42 of each side, with no smoothing of edges and no frame cap. Now adapters/godot/graphics.gd holds them for every level, and the pause menu offers the pick in the places too. The lagoon is unchanged;

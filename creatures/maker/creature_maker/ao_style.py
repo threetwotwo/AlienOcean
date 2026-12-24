@@ -187,7 +187,7 @@ PIGMENT_NEAR = 10.0, 18.0      # DEFAULT (L*): nearer than the first the two agr
 VIVID_L = (25.0, 45.0)     # DEFAULT: a coat darker than this is black pigment over the colour, not a colour in poor light: it stays dark (the dark grouper came out orange, 22 Dec)
 
 
-def develop(c, gain, sat, L_max=100.0, c_max=None, vivid=0.0, vivid_c=(12.0, 38.0), hue=None, cast=1.0):
+def develop(c, gain, sat, L_max=100.0, c_max=None, vivid=0.0, vivid_c=(12.0, 38.0), hue=None, cast=1.0, top=None):
     """a photo's colour (linear) exposed by gain, its chroma x sat (at most c_max), taken `vivid` of the way to its hue's purest colour as far as
     it is a strong pigment and no dark one (VIVID_L); hue: (degrees, reach) of the pigment it shares. -> linear RGB list"""
     L0 = lab(np.asarray(c, float)); L = lab(np.asarray(c, float) * gain); C = float(np.hypot(L[1], L[2])); h = float(np.degrees(np.arctan2(L[2], L[1])))
@@ -196,8 +196,19 @@ def develop(c, gain, sat, L_max=100.0, c_max=None, vivid=0.0, vivid_c=(12.0, 38.
     C = C * sat if c_max is None else max(min(C * sat, c_max), C)
     if np.hypot(L0[1], L0[2]) < vivid_c[0]: C = C / sat * cast
     if vivid: Lc, Cc = cusp(h); L[0] += vivid * w * (Lc - L[0]); C += vivid * w * max(0.9 * Cc - C, 0)
-    r = np.radians(h)
-    return np.round(lab_rgb(np.array([min(L[0], L_max), C * np.cos(r), C * np.sin(r)])), 5).tolist()
+    r = np.radians(h); L_ = min(L[0], L_max)
+    if top: C = shown(L_, C, r, top)
+    q = lab_rgb(np.array([L_, C * np.cos(r), C * np.sin(r)]), clip=not top)
+    return np.round(np.clip(q, 0, top) if top else q, 5).tolist()
+
+
+def shown(L, C, r, top=1.0):
+    """the chroma of (L, C, hue r in radians) as far as a screen can show it, white at `top`: cut off channel by channel, a pale sky blue came out cyan (25 Dec)."""
+    c = np.linspace(C, 0, 41); q = np.array([lab_rgb(np.array([L, v * np.cos(r), v * np.sin(r)]), clip=False) for v in c])
+    ok = ((q > -2e-3) & (q < top + 2e-3)).all(1); return float(c[ok.argmax()]) if ok.any() else 0.0
+
+
+PALER = 16.0      # DEFAULT (L*): a mark this much paler than the back has the ground's whole exposure
 
 
 def own_colours(rec, P):
@@ -233,7 +244,10 @@ def own_colours(rec, P):
     for L in PA.get('grown') or []:
         L = dict(L); c = lab_rgb(L['lab']) if L.get('lab') else cells_rgb(L['cells'])
         sat_ = 1 + (O['mark_sat'] - 1) * float(np.clip((lab(np.asarray(c, float))[0] - VIVID_L[0]) / (VIVID_L[1] - VIVID_L[0]), 0, 1))      # (a black bar is black: what tint a photo shows on it is the water's or the flash's. A sergeant major's bars came out ultramarine, 25 Dec)
-        L['lab'] = [round(float(v), 2) for v in lab(np.array(card(develop(c, 1.0, sat_, c_max=O['mark_c']))))]
+        # a mark paler than the back it lies on was seen in the same light as the back, and is brought up with it: a bluestripe snapper's stripes are 16 L* paler than its yellow
+        # ([74, -4, -20] on [58, -4, 45]) and came out 11 darker, for the yellow alone was exposed twice as bright (25 Dec). A mark darker than its ground keeps its own depth: black stays black.
+        g_ = 1 + (g - 1) * float(np.clip((lab(np.asarray(c, float))[0] - b0[0]) / PALER, 0, 1))
+        L['lab'] = [round(float(v), 2) for v in lab(np.array(card(develop(c, g_, sat_, O['L_max'], c_max=O['mark_c'], top=1 / O['card']))))]
         if L.get('class') in ('lines', 'bars'): L['_soften_SL'], L['_soften_gain'] = O['line_soft'] if not L.get('fade_SL') else (float(L['fade_SL']), 1.0)      # (record fade_SL: a mark that runs out into the coat, as the wine red of a wrasse's tail root)
         if L.get('class') == 'spots':
             k = max(O['spot_px'] / (float(L['size_SL']) * rec['SL_mm'] / 1000.0 * P['px_per_m']), 1.0)
