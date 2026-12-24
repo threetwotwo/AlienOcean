@@ -1,29 +1,30 @@
 {
- "what": "The Canyons, 20 m down between high walls: open bright blue at the end, sun on the ledges, soft violet shade under them.",
+ "what": "The Canyons, 20 m down between high walls: the afternoon sun comes in along the canyon and over its right wall, on ledges and sand; lilac shade on the walls, deep blue between.",
  "sun": {
-  "base": 1.35,
+  "base": 5,
   "waves": 0.2,
   "wave_m": 3.5,
   "haze": 0.15,
-  "turn": 90
+  "turn": 152
  },
  "water": {
-  "cdom": 0.04,
-  "silt": 0.45,
-  "clear": 9,
+  "cdom": 0.039,
+  "silt": 0.7,
+  "clear": 14,
   "eye": 0.95,
-  "glow": 12,
-  "red": 0.74,
-  "ev": 0.85,
+  "glow": 7,
+  "red": 0.85,
+  "ev": -0.28,
   "ev_top": -1.8,
   "warmth": 0.0,
   "bounce": 0.0,
   "whole_sky": 1.0,
-  "fill": 2.6,
+  "fill": 3,
   "film": 1.0,
   "film_ev": 2.3,
-  "film_strength": 0.95,
-  "film_blue": 1.0,
+  "film_strength": 1.0,
+  "film_contrast": 1.6,
+  "film_blue": 0.88,
   "sand": 1.1,
   "sand_slope": 1.0,
   "net": 0.1,
@@ -35,6 +36,9 @@
   "slick": 8.0,
   "neutral": 20,
   "night_desat": 0.0,
-  "night_glow": 80.0
+  "night_glow": 80.0,
+  "shade_white": 0.18,
+  "own": 1.0,
+  "shade_lift": 0.6
  }
 }

@@ -1,4 +1,5 @@
 # Grey coral trees (sandbox S4, 23 Dec 2026)
+**Replaced 24 Dec 2026 by `sandboxes/coral_trees`** (Gary: yes to the new forest in place of the old pink trees). Kept, with the old trees' files (assets/world/island_r14), so that the change can be undone; its record is still the new forest's ground, way and cave.
 The coral trees from the open world map, in plain grey: over bare sand past one small tree, then the crowns close over her. In the middle of the wood there is one hole in the roof, and the sun
 falls through it on pale sand. Beside it stands an old stump, worn down to a table 2.7 m high: a place to sit and look at the light. Up through the hole, over the crowns, down the
 face of the Long Wall behind a fallen block, into a low wide cave that nobody sees from the way in; the trees stand in its window. Out by its other door and home under trees that stand further and further apart.

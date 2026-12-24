@@ -1,5 +1,26 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (24 Dec 2026, god rays thread): stronger light shafts, by truer light (god_rays 1.1.0)
+- Gary, on the new shafts: "Yes, but stronger rays". No gain was added; three things kept real light out of them:
+  the waves' beams were estimated from the surface's curvature, which cannot cross (half the contrast of traced sunlight at 9 m): now one ray a texel goes through the drawn waves to the floor (look/god_beams.glsl step 3);
+  each look along the eye's ray took a round mean, so beams side by side melted: now a mean along the ray only (textureGrad, 16 x anisotropic, god_gather);
+  a level's "clear" near water thinned the beams too: they add no veil, so they keep true water.
+- In a place with its own light grid a gap between beams no longer goes under the grid's light (black bands beside the First Cave's beams).
+- Beside the shafts of this morning, in open water at 9 m: 2.5 x the swing toward the sun, 1.5 x from the side. tests/test_god_rays.gd G6: the traced light has mean 1 and the contrast of sunlight traced outside the game.
+- G4 finds the beam by its two edges now: it took a window round the single brightest column, which a change of the third decimal elsewhere had moved .8 m (red on main since 29ddadb9, the beam itself stood right).
+- Not measured: the time on the Mac. Added: 512 x 512 rays a frame, and each look may take up to 16 samples along its way.
+## 0.6.0-dev (24 Dec 2026, clean picture thread): the picture is enlarged by FSR 2 with SMAA (Gary's pick, 24 Dec)
+- On Retina screens the game still draws 0.42 of each side; AMD FSR 2 now enlarges it and smooths over time, SMAA takes the small steps left on fast near edges. Before: FSR 1 + Godot's TAA.
+  Corals, rock and fish clearer, about half the flicker, no woven pattern on slanted edges; ripples overhead a little softer. About +4 ms a frame on his Mac. AO_UPSCALER=fsr is the old picture.
+- adapters/godot/test_level/test_level.gd upscaler(), needs_smaa(). Films and numbers: plans/look/clean_picture_dec24/RANKED.md.
+## 0.6.0-dev (24 Dec 2026, open world thread): the Canyons and the Coral Trees, key frame round
+- Both places have their own light grid (tools/blockout/place_light*.gd/.py; now also for a level on another one's ground, and never deeper than 1 m under the lowest rock). A level's record: "deep" = how far the eye opens
+  in its shade, "own_glow" = the pigments' share on corals that wear a picture's paint, "fine" = how much earlier corals step down.
+- Animals in such a place mirrored the open sea's flat floor and counted the sand's light twice: a ray over a canyon burnt white. They take the place's own light and mirror it now (look/creature_light.gdshaderinc).
+- "shade_white", "shade_lift" in a level's light: how far the eye takes the blue out of shade and reads into it (look/reef_light.gdshaderinc, 0 = as before).
+- Canyons: the locked giant ray picture's walls (picture_walls.py) and corals (picture_corals.py); sea fans in families, one large with its young. Manta giant_v4: mouth with a lip and depth, paler belly, softer gills.
+- Coral trees: ridges in the old wood of the four giants (tree_grain.py), closed polyps on it (skin_k; the pixel program 11,733 instructions on an M1 Pro, 10,920 before). tools/blockout/place_keyframe.gd shoots a place's key frame, many lights in one run (--tries).
+
 ## 0.6.0-dev (24 Dec 2026, water and light thread): no blue holes in the light net, more sun on the calm garden
 - Open sand and rock in the calm garden showed dark round blue spots. Root: a level's "net" over full strength stretched the light net's dark cells as much as its bright lines, down to a tenth of the sun. Over full
   strength only the lines grow now (caustic_at in look/caustics.gdshaderinc); the cells keep what the waves leave there. At full strength or less (the lagoon) nothing changes. tests/test_net_cells.gd (nightly net_cells, --fault).
