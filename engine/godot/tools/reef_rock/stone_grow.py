@@ -74,10 +74,10 @@ def field(lo, h, n, P, seed, bed, bedamp, warp, crack, csize, knob, ksize, rest,
                 x0, y0, z0 = lo[0] + i * h, lo[1] + j * h, lo[2] + k * h
                 x = x0 + warp * vnoise(x0 * f, y0 * f, z0 * f, seed) + 0.4 * warp * vnoise(x0 * f * 2.3, y0 * f * 2.3, z0 * f * 2.3, seed + 3)
                 y = y0 + warp * vnoise(x0 * f + 9, y0 * f, z0 * f, seed + 1) + 0.4 * warp * vnoise(x0 * f * 2.3 + 4, y0 * f * 2.3, z0 * f * 2.3, seed + 4)
-                z = z0 + 0.5 * warp * vnoise(x0 * f, y0 * f + 9, z0 * f, seed + 2); d = 1e3; zs, cut = (shelves(x, y, z, seed, shelf) if shelf[0] > 0 else (z, 0.0))
+                z = z0 + 0.5 * warp * vnoise(x0 * f, y0 * f + 9, z0 * f, seed + 2); d = 1e3; own = 1e3; join = 0.1; zs, cut = (shelves(x, y, z, seed, shelf) if shelf[0] > 0 else (z, 0.0))
                 for q in range(len(P)):
                     p = P[q]
-                    if p[0] == 1: d = smin(d, block(0.2 * x + 0.8 * x0 - p[1], 0.2 * y + 0.8 * y0 - p[2], 0.2 * z + 0.8 * z0 - p[3], p), p[12]); continue
+                    if p[0] == 1: own = min(own, block(0.2 * x + 0.8 * x0 - p[1], 0.2 * y + 0.8 * y0 - p[2], 0.2 * z + 0.8 * z0 - p[3], p)); join = p[12]; continue
                     qx, qy, qz = (x - p[1]) / p[9], (y - p[2]) / p[10], (z + p[8] * (zs - z) - p[3]) / p[11]; e = math.sqrt(qx * qx + qy * qy + qz * qz); e = (e - 1) * min(p[9], p[10], p[11]) * (0.6 + 0.4 * min(e, 2.0))
                     d = smin(d, e + p[8] * cut, p[12])
                 if abs(d) < 4 * max(bedamp, knob, crack) + 4 * h:
@@ -91,7 +91,7 @@ def field(lo, h, n, P, seed, bed, bedamp, warp, crack, csize, knob, ksize, rest,
                     a, b, w2 = worley(x0 / csize + 3, y0 / csize, z0 / (csize * 0.8), seed + 6); d += worn + crack * math.exp(-((b - a) / 0.07) ** 2) * (0.3 + 0.9 * patch) - crack * 1.1 * (w2 - 0.5)
                     q0 = min(max(1.4 * vnoise(x0 / (ksize * 9), y0 / (ksize * 9), z0 / (ksize * 9), seed + 30) + 0.35, 0.0), 1.0); a, b, w3 = worley(x0 / ksize, y0 / ksize, z0 / ksize, seed + 7); d -= knob * q0 * max(0.0, 1 - 1.25 * a)
                     d += 0.35 * knob * fbm(x0 / ksize * 0.7, y0 / ksize * 0.7, z0 / ksize * 0.7, seed + 9, 3)
-                F[i, j, k] = d
+                F[i, j, k] = smin(d, own, join) if own < 1e3 else d   # a fallen block no longer carries the bed lines of the wall it came from
     return F
 
 
