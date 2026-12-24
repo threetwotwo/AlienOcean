@@ -5,12 +5,10 @@
 // the switch off (AO_REEF_LIGHT=0) this is w_fill_ratio, the fill of open water. Include after water_physics.
 #include "res://look/place_glow.gdshaderinc"      // the grid's place and size, and the light of the water itself
 global uniform sampler3D reef_light_tex : filter_linear, repeat_disable;   // six facings (+x -x +y -y +z -z) as slices; irradiance / pi, nits; a = open
-<<<<<<< HEAD
-global uniform vec4 reef_light_org;   // grid centre x, z, m between points, 1 = on
-global uniform vec4 reef_light_lay;   // lowest layer's y, m between layers, layers, points across
 // The eye in deep shade (24 Dec, "shade_white" of a level's light): under a ledge most light comes up from the water and is far bluer than the sky's, so rose and mauve stone read navy
 // there. 0 = as it falls; 1 = the shade keeps how bright it is and takes the hue of the light that comes down at this depth, which is what the eye holds for white.
-// "shade_lift": an eye reads into shade where a film goes black. 0 = as it falls; .5 = a face that gets a ninth of the open light is seen as if it got a third. Light above the open water's stays.
+// "shade_lift": an eye reads into shade where a film goes black. 0 = as it falls; .5 = a face that gets a ninth of the open light is seen as if it got a third. Light above the open water's stays. A place with its own grid opens the eye by
+// the spot ("deep", place_lift) and does not take this lift on top.
 global uniform float reef_shade_white;
 global uniform float reef_shade_lift;
 vec3 shade_eye(vec3 fr, float z) {
@@ -18,20 +16,13 @@ vec3 shade_eye(vec3 fr, float z) {
 	const vec3 Y = vec3(0.2126, 0.7152, 0.0722);
 	vec3 amb = max(water_amb_ref, vec3(1e-9)), down = max(w_fill(z, 1.0), vec3(1e-9));
 	float r = dot(fr * amb, Y) / dot(down, Y);
-	return max(mix(fr, r * down / amb, reef_shade_white) * pow(clamp(r, 0.02, 1.0), -reef_shade_lift), vec3(2e-4));
+	return max(mix(fr, r * down / amb, reef_shade_white) * (reef_light_k.w > 0.0 ? 1.0 : pow(clamp(r, 0.02, 1.0), -reef_shade_lift)), vec3(2e-4));
 }
 // the ratio ALBEDO carries (light() divides the same number back out: keep it in a varying). p, n: world position and normal
 vec3 w_fill_here(vec3 p, vec3 n, float z, float up) {
 	vec3 fr = w_fill_ratio(z, up);
 	if (reef_light_org.w < 0.5 || z <= 0.0) return shade_eye(fr, z);
-	float sp = reef_light_org.z, dy = reef_light_lay.y, nl = reef_light_lay.z, nx = reef_light_lay.w;
-=======
-// the ratio ALBEDO carries (light() divides the same number back out: keep it in a varying). p, n: world position and normal
-vec3 w_fill_here(vec3 p, vec3 n, float z, float up) {
-	vec3 fr = w_fill_ratio(z, up);
-	if (reef_light_org.w < 0.5 || z <= 0.0) return fr;
 	float sp = reef_light_org.z, dy = reef_light_lay.y, nl = reef_light_lay.z; vec2 nx = vec2(textureSize(reef_light_tex, 0).xy);
->>>>>>> origin/main
 	vec3 q = p + n * vec3(0.4 * sp, 0.25 * dy, 0.4 * sp);   // off the face, into the water it looks at
 	vec3 g = vec3((q.xz - reef_light_org.xy) / sp + 0.5 * nx, (q.y - reef_light_lay.x) / dy + 0.5);
 	vec2 e = min(g.xy, nx - g.xy);
@@ -44,12 +35,9 @@ vec3 w_fill_here(vec3 p, vec3 n, float z, float up) {
 		vec4 t = textureLod(reef_light_tex, vec3(g.xy / nx, (g.z + f * nl) / (6.0 * nl)), 0.0);
 		El += w[a] * mix(dark, t.rgb / max(t.a, 1e-3), smoothstep(0.0, 0.08, t.a));
 	}
-<<<<<<< HEAD
-	return shade_eye(max(mix(fr, El / max(water_amb_ref, vec3(1e-9)), k), vec3(2e-4)), z);
-=======
 	El *= reef_light_k.rgb / max(water_amb_ref, vec3(1e-9));
 	if (reef_light_k.w > 0.0) El *= place_lift(place_here(q), 1.0);
-	return max(mix(fr, El, k), vec3(2e-4));
+	return shade_eye(max(mix(fr, El, k), vec3(2e-4)), z);
 }
 // In a place with its own grid: the light that comes from side n to the point p, as a share of open water's there; for what a material takes from the water beside its
 // plain fill (a mirror flank, a rim, light through a thin blade). 1 where there is no such grid.
@@ -61,7 +49,6 @@ vec3 place_share(vec3 p, vec3 n) {
 // has nothing to give back. By the live grid only a share k of the shade (the look the coral trees were tuned with). fr: what w_fill_here gave
 vec3 w_fill_pigment(vec3 fr, float z, float up, float k) {
 	return w_fill(z, up) * mix(vec3(1.0), fr / max(w_fill_ratio(z, up), vec3(1e-6)), reef_light_k.w >= 0.0 ? 1.0 : k);
->>>>>>> origin/main
 }
 // The screen AO beside the grid (22 Dec). The grid knows every hollow taller than its layers (0.35 m, look/reef_shape.glsl); what is smaller only
 // the screen AO sees. Both count the same rock, so they are not multiplied: the darker of the two stands (share k; the rest keeps the contact
