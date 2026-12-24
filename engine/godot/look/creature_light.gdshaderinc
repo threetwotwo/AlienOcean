@@ -5,7 +5,7 @@
 // own change) and the direct light divides it back out.
 // Godot's built-in light is replaced (a light() function), so this also draws the PBR specular: GGX with Smith visibility and
 // Schlick Fresnel, f0 = mix(0.04, albedo, metallic), x the light's specular amount, as Godot's own light does.
-// Use: include after your uniforms; at the end of vertex() (after any swim displacement): cl_wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+// Use: include after your uniforms; at the end of vertex() (after any swim displacement): cl_wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; CREATURE_PLACE
 //   in fragment(), after ALBEDO / METALLIC / ROUGHNESS are set:
 //   cl_fill = creature_fill(cl_wpos, (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz); ALBEDO *= cl_fill;
 #include "res://look/water_physics.gdshaderinc"
@@ -70,8 +70,13 @@ uniform float cl_f0 = 0.04;
 uniform float cl_env_tir = 0.0;
 varying vec3 cl_dalb;
 varying vec3 cl_wpos;
-varying vec3 cl_fill;
-varying float cl_bl;
+varying vec4 cl_fill_bl;      // two in one: a shader has 32 slots in all and a school fish fills them
+#define cl_fill cl_fill_bl.xyz
+#define cl_bl cl_fill_bl.w
+// a place's own light on this creature from all sides (look/reef_light place_sides): +x +y -y (rgb each), -x, +z, and -z in three of their fourth numbers (cl_pl3.w and cl_pl4.w are free).
+// CREATURE_PLACE in vertex(), after cl_wpos
+varying vec4 cl_pl0; varying vec4 cl_pl1; varying vec4 cl_pl2; varying vec4 cl_pl3; varying vec4 cl_pl4;
+#define CREATURE_PLACE if (reef_light_k.w >= 0.0) { vec3 pl[6]; place_sides(cl_wpos, pl); cl_pl0 = vec4(pl[0], pl[5].x); cl_pl1 = vec4(pl[2], pl[5].y); cl_pl2 = vec4(pl[3], pl[5].z); cl_pl3.xyz = pl[1]; cl_pl4.xyz = pl[4]; }
 varying vec4 cl_mir;
 #ifdef CL_FLESH      // a surface of two kinds (a fin: web, and skin on its foot): its share of the sun's highlight pixel by pixel, written by the includer in fragment(), in the normal's slot
 varying vec4 cl_nk;
@@ -82,6 +87,15 @@ varying vec3 cl_n;
 #define cl_spec_here cl_spec_own
 #endif
 #include "res://look/water_light_read.gdshaderinc"
+// In a place with its own light grid: the light from side n where this creature swims, over open water's at this depth ; 1 anywhere else
+vec3 creature_share(vec3 n, float z) {
+	if (reef_light_k.w < 0.0) return vec3(1.0);
+	return place_light_of(n, cl_pl0.xyz, cl_pl3.xyz, cl_pl1.xyz, cl_pl2.xyz, cl_pl4.xyz, vec3(cl_pl0.w, cl_pl1.w, cl_pl2.w)) / creature_fill_open(z, 0.5 + 0.5 * n.y, 0.0);
+}
+// the water's light on a creature from the side up = 0.5 + 0.5 n.y
+vec3 creature_fill_veiled_by(float z, float up, float veil) {
+	float y = 2.0 * up - 1.0, h = sqrt(max(1.0 - y * y, 0.0) * 0.5); return creature_fill_open(z, up, veil) * creature_share(vec3(h, y, h), z);
+}
 vec3 creature_fill_veiled(float z, float up) { return creature_fill_veiled_by(z, up, cl_veil_bounce); }
 vec3 creature_fill(vec3 wpos, vec3 wnormal) {
 	if (cl_own_fill > 0.5 || water_fill_ao < 0.5 || wpos.y >= water_y) return vec3(1.0);      // (with its own fill the albedo carries none)
@@ -90,8 +104,10 @@ vec3 creature_fill(vec3 wpos, vec3 wnormal) {
 	vec3 here = w_fill_here(wpos, normalize(wnormal), z, up);   // the shade of what stands round it (reef light); open water without it
 	if (cl_veil_bounce <= 0.0) return here;
 	vec3 ref = w_fill_ref(up);
-	return max(creature_fill_veiled(z, up) / max(ref, vec3(1e-9)) * (here / w_fill_ratio(z, up)), vec3(2e-4));
+	return max(creature_fill_open(z, up, cl_veil_bounce) / max(ref, vec3(1e-9)) * (here / w_fill_ratio(z, up)), vec3(2e-4));
 }
+// what a mirror at wpos reflects along r: open water's light there, less in a dark hall
+vec3 creature_water_env_by(vec3 wpos, vec3 r, float env_tir) { return creature_water_env_open(wpos, r, env_tir) * creature_share(normalize(r), max(water_y - wpos.y, 0.0)); }
 vec3 creature_water_env(vec3 wpos, vec3 r) { return creature_water_env_by(wpos, r, cl_env_tir); }
 // checks (cl_debug 3 / 4, in fragment): the albedo shows (water_y / 8, the point's height / 8, 0) or the net factor / 2
 vec3 creature_debug_albedo(vec3 alb, float time_s, mat4 inv_view, mat4 proj, vec2 vp) {

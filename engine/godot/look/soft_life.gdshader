@@ -156,7 +156,7 @@ void fragment() {
 	else { EMISSION = ALBEDO * AO * w_fill(z, up); AO = 0.0; }
 	EMISSION += bounce;
 	float thin = along < 0.0 ? 0.15 : mix(0.45, 1.0, smoothstep(0.3, 1.0, along));
-	EMISSION += c * c * through_k * 0.8 * w_fill(z, 0.5) * open_ * thin;      // the water's light comes through from behind as well
+	EMISSION += c * c * through_k * 0.8 * w_fill(z, 0.5) * place_share(wpos, -nw) * open_ * thin;      // the water's light comes through from behind as well
 	BACKLIGHT = c * mix(vec3(1.0, 0.72, 0.62), vec3(1.0), 0.5) * through_k * thin;
 }
 

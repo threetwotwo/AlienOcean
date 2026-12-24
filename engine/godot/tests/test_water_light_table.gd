@@ -3,7 +3,9 @@
 ##   W1 the light from a direction, with the surface's own mirror: noon, a low sun, night
 ##   W2 the light on a surface, facing any way, with the bounce from below veiled
 ##   W3 the same two in deep water      W4 the sun that comes down to a depth
+##   W5 in the First Cave: the light from the six sides of a creature's corners (place_sides), mixed, is what a rock's face there gets (w_fill_here), at every spot with water all round
 ## Told in steps of lightness (L*, as the camera sees it, the worst of the three colours): one case in a hundred may be 1.5 off, the mean 0.2 (the most is 2.4, on the shaded underside of a thing 10 m below the floor its light comes from).
+## W5 may be 8 off in one case in a hundred, the mean 0.5: close to a rock the two look 0.5 m past the spot in other directions, into the grid's 1.25 m steps, and neither is the truer.
 ## --fault reads the table 0.4 m too deep: must fail
 ##   xvfb-run -a godot --path . --rendering-driver vulkan -s res://tests/test_water_light_table.gd
 extends SceneTree
@@ -11,21 +13,25 @@ const CODE := """shader_type canvas_item;
 render_mode unshaded, blend_disabled;
 #include "res://look/water_physics.gdshaderinc"
 #include "res://look/water_light_%s.gdshaderinc"
+#include "res://look/reef_light.gdshaderinc"
+#define PLACE_P (vec3(reef_light_org.x, reef_light_lay.x, reef_light_org.y) + vec3(150.0 * (h(p + 3.0) - 0.5), 18.0 * h(p + 31.0), 60.0 * (h(p + 53.0) - 0.5)))      // somewhere in the First Cave
+float wet(vec3 q) { vec3 s = vec3(textureSize(place_glow_tex, 0)); return textureLod(place_glow_tex, vec3((q.xz - reef_light_org.xy) / reef_light_org.z / s.xy + 0.5, ((q.y - reef_light_lay.x) / reef_light_lay.y + 0.5) / s.z), 0.0).a; }      // 1 = water at all eight corners of the grid's cell
 uniform float what; uniform float deep; uniform float off; uniform float tell;
 float h(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 void fragment() {
 	vec2 p = floor(UV * 64.0); float z = 0.05 + deep * h(p), a = 6.2832 * h(p + 71.0), y = 2.0 * h(p + 137.0) - 1.0, k = h(p + 211.0);
 	vec3 r = vec3(cos(a) * sqrt(1.0 - y * y), y, sin(a) * sqrt(1.0 - y * y)), c;
 	%s
+	if (what > 2.5 && wet(PLACE_P) < 0.98) c = vec3(0.0);      // in the rock no creature swims
 	COLOR = vec4(c * (what < 1.5 ? water_exposure : 1.0), tell > 0.5 ? y : z);      // (the case itself beside its light)
 }
 """
 const FULL := """float mu = max(water_sun_w.y, 0.05);
 	if (what < 0.5) c = wd_env(r, z, w_sun_phase(z, dot(r, water_sun_w), mu)) + k * wd_env_tir(r, z, w_sun_phase(0.0, dot(vec3(r.x, -r.y, r.z), water_sun_w), mu));
-	else if (what < 1.5) c = max(wd_fill(z, 0.5 + 0.5 * y, k), vec3(1e-9)); else c = w_Td(z);"""
-const READ := """z += off; if (what < 0.5) c = creature_water_env_by(vec3(0.0, water_y - z, 0.0), r, k); else if (what < 1.5) c = creature_fill_veiled_by(z, 0.5 + 0.5 * y, k); else c = wl_Td(z);"""
+	else if (what < 1.5) c = max(wd_fill(z, 0.5 + 0.5 * y, k), vec3(1e-9)); else if (what < 2.5) c = w_Td(z); else c = w_fill_here(PLACE_P, r, max(water_y - PLACE_P.y, 0.0), 0.5 + 0.5 * y) * water_amb_ref * water_exposure;"""
+const READ := """z += off; if (what < 0.5) c = creature_water_env_open(vec3(0.0, water_y - z, 0.0), r, k); else if (what < 1.5) c = creature_fill_open(z, 0.5 + 0.5 * y, k); else if (what < 2.5) c = wl_Td(z); else { vec3 e[6]; place_sides(PLACE_P + 3.0 * off, e); c = place_light_of(r, e[0], e[1], e[2], e[3], e[4], e[5]) * water_exposure; }"""
 const CASES := [["W1 light from a direction, noon", 0, 12.0, 12.0], ["W1 light from a direction, low sun", 0, 12.0, 17.2], ["W1 light from a direction, night", 0, 12.0, 23.0],
-	["W2 light on a surface, noon", 1, 12.0, 12.0], ["W2 light on a surface, low sun", 1, 12.0, 17.2], ["W3 deep: from a direction", 0, 80.0, 12.0], ["W3 deep: on a surface", 1, 80.0, 12.0], ["W4 the sun that comes down", 2, 12.0, 12.0]]
+	["W2 light on a surface, noon", 1, 12.0, 12.0], ["W2 light on a surface, low sun", 1, 12.0, 17.2], ["W3 deep: from a direction", 0, 80.0, 12.0], ["W3 deep: on a surface", 1, 80.0, 12.0], ["W4 the sun that comes down", 2, 12.0, 12.0], ["W5 a cave's own light from all sides", 3, 12.0, 12.0]]
 var wr: WorldRoot; var vps := []; var n := 0; var i := 0; var bad := 0
 
 func _initialize() -> void:
@@ -41,7 +47,8 @@ static func _l(v: float) -> float: return 116.0 * pow(maxf(v, 0.0), 1.0 / 3.0) -
 
 func _process(_d: float) -> bool:
 	if n == 0:
-		wr.hours = CASES[i][3]; wr.apply(1.0)
+		wr.hours = CASES[i][3]; if CASES[i][1] == 3: wr.place_light = PlaceLight.from("res://assets/world/canyons/light.res"); wr.place_light.step(wr.place_light.ref); wr.env.sdfgi_enabled = false
+		wr.apply(1.0)
 		for vp in vps: vp.get_child(0).material.set_shader_parameter("what", float(CASES[i][1])); vp.get_child(0).material.set_shader_parameter("deep", CASES[i][2])
 	n += 1
 	if n < 6: return false
@@ -55,7 +62,8 @@ func _process(_d: float) -> bool:
 		err.append(e)
 	err.sort(); var mean := 0.0
 	for e in err: mean += e / err.size()
-	var ok := top > 0.0 and is_finite(mean) and err[int(err.size() * 0.99)] < 1.5 and mean < 0.2
+	var cave: bool = CASES[i][1] == 3
+	var ok := top > 0.0 and is_finite(mean) and err[int(err.size() * 0.99)] < (8.0 if cave else 1.5) and mean < (0.5 if cave else 0.2)
 	print("%s %s: mean %.2f L*, one in a hundred %.2f, largest %.1f (%s), brightest %.3f" % ["PASS" if ok else "FAIL", CASES[i][0], mean, err[int(err.size() * 0.99)], most, worst, top])
 	if not ok: bad += 1
 	i += 1
