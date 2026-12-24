@@ -9,7 +9,7 @@ usage: garden_reef.py <skin.json> <library.json> <out.json> [key=value ...]     
 import json, os, sys
 import numpy as np, trimesh
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "kit"))
-OPT = dict(seed=7, per_m2=32., gap=1.0, bare=.05, thin_from=9., thin_to=30., thin_lo=.35, grain=1.5, cx=21., cy=-19., top=.20, big=1.0, skip="", keep="", keep_m=12., gate="arch", rim=.10, under=.28, warm_from=6.5, near_g=1., near_to=9., speck=.0, speck_from=5., touch=0., shade=0., sun="0,0,1", onto="", deep=.01, want="", view="", area=0., marks="", accent=.07)
+OPT = dict(seed=7, per_m2=32., gap=1.0, bare=.05, thin_from=9., thin_to=30., thin_lo=.35, grain=1.5, cx=21., cy=-19., top=.20, big=1.0, skip="", keep="", keep_m=12., gate="arch", rim=.10, under=.28, warm_from=6.5, near_g=1., near_to=9., speck=.0, speck_from=5., touch=0., shade=0., sun="0,0,1", onto="", deep=.01, want="", view="", area=0., marks="", accent=.07, crumb=.15)
 # kind: slope it takes (nz from, to), sky it needs (from, to), leader width (m), followers (n), their size against the leader (near it, at the edge), weight, tones and how often
 K = {"table": dict(nz=(.6, 1), sky=(.45, 1), D=(.75, 1.35), n=(5, 10), kid=(.68, .38), w=1.2, tone=dict(lilac=1, rose=1, ochre=.9, sea=.15)),
      "staghorn": dict(nz=(.45, 1), sky=(.4, 1), D=(.65, 1.25), n=(12, 22), kid=(.68, .34), w=1.3, tone=dict(cream=1, lilac=1.2, ochre=.6, rose=.4)),
@@ -57,6 +57,17 @@ def areas(P, nn, sky, dist, o, rng):
         for part, q in CARPET.items(): q = {k: v for k, v in q.items() if k in SUIT[own[i]]} or q; v = np.array([v * (.25 if any(k < i and out[k][part] == n_ for k in near[i]) else 1) for n_, v in q.items()]); c[part] = list(q)[rng.choice(len(q), p=v / v.sum())]
         w = WEAR[own[i]]; out.append(dict(family=own[i], tone=(fixed[i] or "").partition(":")[2] or list(w)[rng.choice(len(w), p=np.array(list(w.values())) / sum(w.values()))], light=float((.88, 1.0, 1.1)[rng.integers(3)]), accent=AGAINST[own[i]][rng.integers(2)], **c))
     print("areas: %d, middle one %.1f m2, families %s" % (n, np.median(size[size > 0]) / 170, {f: round(v / size.sum(), 2) for f, v in used.items()}), flush=True); return reg, out
+
+def crumbs(cells, cover):
+    """A coral stands in a field or not at all: every group of touching corals that covers less than `cover` m2 goes (r = 0: the row stays, its place in the list picks the mesh). Drawn, a coral fills about three
+    quarters of its width, so two of them touch from .75 of their radii on. Single small ones on bare stone read as litter (key frame lead, 24 Dec); stone without them is a rest."""
+    from scipy.spatial import cKDTree
+    from scipy.sparse import coo_matrix
+    from scipy.sparse.csgraph import connected_components
+    rows = [r for c in cells.values() for r in c if r[7] > 0]; P = np.array([r[1:4] for r in rows]); D = np.array([r[7] for r in rows]) * DRAW; i, j = cKDTree(P).query_pairs(1.4, output_type="ndarray").T
+    ok = np.linalg.norm(P[i] - P[j], axis=1) < .75 * (D[i] + D[j]) / 2; group = connected_components(coo_matrix((np.ones(ok.sum()), (i[ok], j[ok])), shape=(len(P), len(P))), False)[1]; gone = np.bincount(group, D ** 2 * np.pi / 4)[group] < cover
+    for r, g in zip(rows, gone): r[7] = 0 if g else r[7]
+    print("crumbs: %d of %d corals stood in groups under %.2f m2, %.0f %% of the cover" % (gone.sum(), len(rows), cover, 100 * (D[gone] ** 2).sum() / (D ** 2).sum()), flush=True)
 
 def field(P, scale, rng):      # smooth random field, about -1..1
     f = np.zeros(len(P))
@@ -196,7 +207,7 @@ def main(skin, libp, out, **kw):
         for q in (r for r in old if r[7] > 0):
             if len(c_) and (np.linalg.norm(c_ - q[1:4], axis=1) < .5 * (r_ + q[7] * DRAW / 2)).any(): q[7] = 0; gone += 1
         for r in rows: g["cells"].setdefault("%d,%d" % (np.floor(r[1] / d["cell"]), np.floor(-r[2] / d["cell"])), []).append(r + [2 ** 24 - 1])
-        g["options"] = {**g.get("options", {}), **{k: o[k] for k in ("shade", "sun", "onto")}}; g["stands"] = stands; json.dump(g, open(out, "w")); print("onto %s: %d tables in, %d corals make room, %d that the sand had buried go" % (os.path.basename(o["onto"]), len(rows), gone, deep.sum())); return
+        g["options"] = {**g.get("options", {}), **{k: o[k] for k in ("shade", "sun", "onto")}}; g["stands"] = stands; crumbs(g["cells"], o["crumb"]) if o["area"] else None; json.dump(g, open(out, "w")); print("onto %s: %d tables in, %d corals make room, %d that the sand had buried go" % (os.path.basename(o["onto"]), len(rows), gone, deep.sum())); return
     if prior:
         n0 = 0; at = np.nonzero(ext >= 0)[0]
         for j in at[np.argsort(ext[at])]:
@@ -269,6 +280,7 @@ def main(skin, libp, out, **kw):
     rep = {"islands_led": "%d of %d" % (len(led), len({ip[j] for j in lead})), "families": len(fam), "colonies": len(rows), "of_families": n1, "core_m2": round(float(ca)), "core_per_m2": round(float(cc.sum() / ca), 1), "core_by_width": {"%g-%g" % c: round(float(((D >= c[0]) & (D < c[1]) & cc).sum() / ca), 2) for c in cl}, "core_bare": round(float(1 - cov[core[living]].mean()), 3), "bare": round(float(1 - cov.mean()), 3), "tones": {t: round(float(sum((DRAW * r[7]) ** 2 for r in rows if r[13] == i + 1) / sum((DRAW * r[7]) ** 2 for r in rows)), 2) for i, t in enumerate(TONES)}, "kinds": {k: sum(r[0] == k for r in rows) for k in names}}
     print(json.dumps(rep)); cells = {}
     for r in rows: cells.setdefault("%d,%d" % (np.floor(r[1] / d["cell"]), np.floor(-r[2] / d["cell"])), []).append(r)
+    if o["area"]: crumbs(cells, o["crumb"])
     json.dump({"format": "reef-cells/1", "preset": "garden", "frame": "x = godot x, y = -godot z, z = godot y - surface_y", "surface_y": d["surface_y"], "cell": d["cell"], "grower": "tools/reef/garden_reef.py 0.1.0", "options": o, "report": rep, "fields": ["k", "x", "y", "z", "nx", "ny", "nz", "r", "val", "desat", "R", "G", "B", "tone", "light", "seen from"], "cells": cells}, open(out, "w"))
 
 if __name__ == "__main__": main(*sys.argv[1:4], **{k: v if k in ("skip", "gate", "keep", "sun", "onto", "want", "view", "marks") else float(v) for k, v in (a.split("=") for a in sys.argv[4:])})
