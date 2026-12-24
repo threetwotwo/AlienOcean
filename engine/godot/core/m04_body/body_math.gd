@@ -317,10 +317,10 @@ static func anat_pole(sh: Vector3, hand: Vector3, pole: Vector3, out: Vector3, a
 ## AnatomicalLegSolver.solve -> {ik, finMat, finDir, finX, finZ, shinDir, kneeRight, anatFwd}
 static func leg(hip: Vector3, raw_target: Vector3, side: float, pelv_down: Vector3, pelv_fwd: Vector3,
 		thigh: float, shin: float, o := {}) -> Dictionary:
-	var pd := nrm(pelv_down)
+	var pd: Vector3 = pelv_down.normalized()
 	var fp := pelv_fwd - pd * pelv_fwd.dot(pd)
-	var pf := nrm(fp) if fp.length() > 1e-4 else nrm(pd.cross(Vector3.UP if absf(pd.y) < 0.9 else Vector3.RIGHT))
-	var pr := nrm(pd.cross(pf))
+	var pf: Vector3 = fp.normalized() if fp.length() > 1e-4 else pd.cross(Vector3.UP if absf(pd.y) < 0.9 else Vector3.RIGHT).normalized()
+	var pr: Vector3 = pd.cross(pf).normalized()
 	var max_ext: float = o.get("maxHipExtDeg", 20.0) * PI / 180.0
 	var max_flex: float = o.get("maxHipFlexDeg", 112.0) * PI / 180.0
 	var max_add: float = o.get("maxAdductionDeg", 6.5) * PI / 180.0
@@ -367,21 +367,21 @@ static func leg(hip: Vector3, raw_target: Vector3, side: float, pelv_down: Vecto
 	var turn := clampf(-side * rel_yaw, -max_int_rot, max_ext_rot)
 	var co := cos(turn)
 	var so := sin(turn)
-	var anat := nrm(pf * co + pr * (side * so))
+	var anat: Vector3 = (pf * co + pr * (side * so)).normalized()
 	var kob: float = o.get("kneeOutBias", 0.08)
 	var tfade := 1.0 - clampf(maxf(0.0, turn) / maxf(0.1, max_ext_rot), 0.0, 1.0)
 	var pole_lat := maxf(-0.02, so + kob * tfade)
 	var anti_up: float = maxf(0.0, sin(sag) - 0.25) * 0.50 + o.get("kneeLiftBias", 0.0)
-	var pole_dir := nrm(pf * co + (pr * (side * pole_lat) + pd * -anti_up))
+	var pole_dir: Vector3 = (pf * co + (pr * (side * pole_lat) + pd * -anti_up)).normalized()
 	var pole_pt: Vector3 = hip + pole_dir * 0.70
 	if o.has("kneeAt"):     # (lever 5 r3) the knee's own place asked (body_rig motor_leg_chain): the leg's plane through it, by kneeAtW
 		pole_pt = pole_pt.lerp(o.kneeAt, clampf(o.get("kneeAtW", 1.0), 0.0, 1.0))
 	var ik := two_bone(hip, ct, pole_pt, thigh, shin, soft_reach, soft_margin, max_flex_deg, min_flex_deg)
-	var shin_dir := nrm(ik.eff - ik.mid)
+	var shin_dir: Vector3 = (ik.eff - ik.mid).normalized()
 	var krr: Vector3 = shin_dir.cross(ik.bendAxis)
-	var kr := nrm(krr) if krr.length() > 1e-4 else pr
+	var kr: Vector3 = krr.normalized() if krr.length() > 1e-4 else pr
 	if kr.dot(pr) < 0.0: kr = -kr
-	var shin_fwd := nrm(kr.cross(shin_dir))
+	var shin_fwd: Vector3 = kr.cross(shin_dir).normalized()
 	var min_ap: float = o.get("minAnklePitchRad", -0.96)
 	var max_ap: float = o.get("maxAnklePitchRad", 0.48)
 	var max_ay: float = o.get("maxAnkleYawRad", 0.14)
@@ -391,26 +391,26 @@ static func leg(hip: Vector3, raw_target: Vector3, side: float, pelv_down: Vecto
 	var roll := clampf(o.get("ankleRollRad", 0.0), -max_ar, max_ar)
 	var gb := clampf(o.get("groundBlend", 0.0), 0.0, 1.0)
 	if gb > 0.005:
-		var gf: Vector3 = nrm(o.groundFwd) if o.get("groundFwd") != null else anat
+		var gf: Vector3 = o.groundFwd.normalized() if o.get("groundFwd") != null else anat
 		# (the guard is on the foot's heading: one turned > 44 deg from the leg's own forward is not followed. Taken on
 		# the whole direction it also dropped a foot PITCHED > 44 deg, so a planted foot rolling up onto its ball went
 		# flat again in one tick on the way to people's ~60 deg at toe-off)
 		var gfh := gf - pd * gf.dot(pd)
-		if gfh.length() < 1e-4 or nrm(gfh).dot(anat) < 0.72: gf = anat
-		var gu: Vector3 = nrm(o.groundUp) if o.get("groundUp") != null else -pd
+		if gfh.length() < 1e-4 or gfh.normalized().dot(anat) < 0.72: gf = anat
+		var gu: Vector3 = o.groundUp.normalized() if o.get("groundUp") != null else -pd
 		var gff := gf.dot(shin_fwd)
 		var gfd := gf.dot(shin_dir)
 		var gfr := gf.dot(kr)
 		pitch = lerpf(pitch, clampf(atan2(-gfd, maxf(0.18, gff)), min_ap, max_ap), gb)
 		yaw = lerpf(yaw, clampf(atan2(gfr, maxf(0.25, gff)), -max_ay, max_ay), gb)
 		roll = lerpf(roll, clampf(asin(clampf(gu.dot(kr), -1.0, 1.0)), -max_ar, max_ar), gb)
-	var bf := nrm(shin_fwd * cos(yaw) + kr * sin(yaw))
-	var br := nrm(bf.cross(-shin_dir))
+	var bf: Vector3 = (shin_fwd * cos(yaw) + kr * sin(yaw)).normalized()
+	var br: Vector3 = bf.cross(-shin_dir).normalized()
 	var cp := cos(pitch)
 	var sp := sin(pitch)
-	var fin_dir := nrm(bf * cp + shin_dir * -sp)
-	var fzb := nrm(shin_dir * -cp + bf * -sp)
-	var fin_x := nrm(br * cos(roll) + fzb * sin(roll))
-	var fin_z := nrm(fin_x.cross(fin_dir))
+	var fin_dir: Vector3 = (bf * cp + shin_dir * -sp).normalized()
+	var fzb: Vector3 = (shin_dir * -cp + bf * -sp).normalized()
+	var fin_x: Vector3 = (br * cos(roll) + fzb * sin(roll)).normalized()
+	var fin_z: Vector3 = fin_x.cross(fin_dir).normalized()
 	return {"ik": ik, "finMat": basis_xf(ik.eff, fin_x, fin_dir, fin_z), "finDir": fin_dir, "finX": fin_x, "finZ": fin_z,
 		"shinDir": shin_dir, "kneeRight": kr, "anatFwd": anat}
