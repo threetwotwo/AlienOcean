@@ -44,14 +44,17 @@ void main() {
 	}
 	reach = min(wide + 0.5, reach);
 	vec4 own = texelFetch(color_src, p, 0);
-	float w0 = 1.0 / pow(max(r, SHARP), 2.0), n = w0; vec3 sum = own.rgb * w0;
+	// one look stands for a piece of the disc; the pixel itself is one pixel of it, so it counts as many looks as fall on one pixel. Counted once
+	// beside up to 64 looks at its own neighbours, everything in focus went soft (the girl's eyes and hair, 24 Dec)
+	float mine = max(float(LOOKS) / (3.14159 * reach * reach), 1.0);
+	float w0 = mine / pow(max(r, SHARP), 2.0), n = w0; vec3 sum = own.rgb * w0;
 	for (int i = 1; i <= LOOKS; i++) {
 		float d = sqrt(float(i) / float(LOOKS)) * reach, a = turn + float(i) * 2.39996;
 		ivec2 q = ivec2(floor(vec2(p) + 0.5 + vec2(cos(a), sin(a)) * d));
 		if (q == p || any(lessThan(q, ivec2(0))) || any(greaterThanEqual(q, sz))) continue;      // (past the picture's edge there is nothing to look at)
 		float zq; float rq = disc(q, zq);
 		if (zq > z) rq = min(rq, r);
-		float w = smoothstep(d - 0.5, d + 0.5, rq);
+		float dq = length(vec2(q - p)), w = smoothstep(dq - 0.5, dq + 0.5, rq);
 		if (w <= 0.0) continue;
 		w /= pow(max(rq, SHARP), 2.0);
 		sum += texelFetch(color_src, q, 0).rgb * w; n += w;
