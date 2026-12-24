@@ -102,8 +102,7 @@ vec3 creature_fill(vec3 wpos, vec3 wnormal) {
 	float z = max(water_y - wpos.y, 0.0);
 	vec3 here = w_fill_here(wpos, normalize(wnormal), z, up);   // the shade of what stands round it (reef light); open water without it
 	if (cl_veil_bounce <= 0.0 || reef_light_k.w >= 0.0) return here;
-	vec3 ref = w_fill_ref(up);
-	return max(creature_fill_open(z, up, cl_veil_bounce) / max(ref, vec3(1e-9)) * (here / w_fill_ratio(z, up)), vec3(2e-4));
+	return max(creature_fill_open(z, up, cl_veil_bounce) / max(w_fill_at(z, up), vec3(1e-9)) * here, vec3(2e-4));
 }
 // what a mirror at wpos reflects along r: open water's light there; in a place with its own grid less by what stands round it, and from below the place's own sand and rock (the open sea's
 // table knows one flat floor, not a canyon's 20 m deeper: a belly over it mirrored a floor that is not there and burnt white, 24 Dec)

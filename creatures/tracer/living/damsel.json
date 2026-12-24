@@ -1,0 +1,14 @@
+{
+ "species": "damsel",
+ "latin": "Abudefduf vaigiensis",
+ "use": "measured only: no picture of these goes into the game, the repo or a page",
+ "photos": [
+  {"id": "iNaturalist 81099816", "license": "cc-by", "view": "side"},
+  {"id": "iNaturalist 157534114", "license": "cc-by-nc", "view": "side"},
+  {"id": "iNaturalist 102900898", "license": "cc-by-nc", "view": "side"},
+  {"id": "iNaturalist 113071010", "license": "cc-by-nc", "view": "side"}
+ ],
+ "bot": [[0, -0.004], [0.02, -0.04], [0.05, -0.066], [0.1, -0.106], [0.2, -0.16], [0.3, -0.196], [0.4, -0.219], [0.5, -0.231], [0.6, -0.231], [0.7, -0.217], [0.8, -0.176], [0.88, -0.122], [0.94, -0.099], [1, -0.09]],
+ "eye": {"x": 0.1, "y": 0.022, "R": 0.039},
+ "fins": {}
+}

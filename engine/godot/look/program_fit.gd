@@ -31,7 +31,7 @@ static func _fit(m: ShaderMaterial, from: Shader) -> void:
 		for n: String in put:
 			var u: Array = t.names[n]      # its line, its type
 			code = code.replace(u[0], "const %s %s = %s;" % [u[1], n, ("%s(%d)" if u[1] == "int" else "%s(%d.0)") % [u[1], put[n]]])
-		var sh := Shader.new(); sh.code = code; _made[key] = sh
+		var sh := Shader.new(); sh.code = code; sh.set_meta("made_from", from.resource_path); _made[key] = sh
 	m.set_meta("fit_from", from)
 	if m.shader != _made[key]:
 		var had := {}      # (handed over by name: nothing hangs on what a material keeps when its shader changes)

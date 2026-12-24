@@ -123,7 +123,6 @@ void vertex() {
 vec3 dyed(vec3 c) { return min(dye.rgb * pow(dot(c, vec3(1.0 / 3.0)) / dye.a, 0.8), vec3(1.0)); }
 
 void fragment() {
-	MIRROR_CLIP(wpos)
 	vec3 c = lin(COLOR.rgb);
 	vec3 heads = lin(fur.rgb), between = vec3(0.60, 0.52, 0.38);
 	if (dye.a > 0.0) { c = dyed(c); heads = dyed(heads); between = vec3(0.50); }      // its polyps take the new colour too: they cover almost all of a cap
@@ -151,18 +150,18 @@ void fragment() {
 	AO = own_shade(mix(along < 0.0 ? wall_min : 0.35, 1.0, open_)); AO_LIGHT_AFFECT = 0.0;
 	float z = max(water_y - wpos.y, 0.0);
 	vec3 nw = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz); float up = 0.5 + 0.5 * nw.y;
-	vec3 bounce = ALBEDO * AO * w_nemo_bounce(z, nw.y); v_fr = vec3(1.0);      // style A's shared sand bounce, as on sand, stone and bodies
+	vec3 bounce = ALBEDO * AO * w_bounce_at(z, nw.y); v_fr = vec3(1.0);      // style A's shared sand bounce, as on sand, stone and bodies
 	if (water_fill_ao > 0.5) { v_fr = w_fill_here(wpos, nw, z, up); ALBEDO *= v_fr; }
-	else { EMISSION = ALBEDO * AO * w_fill(z, up); AO = 0.0; }
+	else { EMISSION = ALBEDO * AO * w_fill_at(z, up); AO = 0.0; }
 	EMISSION += bounce;
 	float thin = along < 0.0 ? 0.15 : mix(0.45, 1.0, smoothstep(0.3, 1.0, along));
-	EMISSION += c * c * through_k * 0.8 * w_fill(z, 0.5) * place_share(wpos, -nw) * open_ * thin;      // the water's light comes through from behind as well
+	EMISSION += c * c * through_k * 0.8 * w_fill_at(z, 0.5) * place_share(wpos, -nw) * open_ * thin;      // the water's light comes through from behind as well
 	BACKLIGHT = c * mix(vec3(1.0, 0.72, 0.62), vec3(1.0), 0.5) * through_k * thin;
 }
 
 void light() {
 	float z = max(water_y - wpos.y, 0.0);
-	vec3 corr = w_Td(z) / w_Td(water_zref) * (LIGHT_IS_DIRECTIONAL ? water_lit_tint : vec3(1.0));   // the same warm sun as on sand and stone (sun_under)
+	vec3 corr = w_sun_at(z) * (LIGHT_IS_DIRECTIONAL ? water_lit_tint : vec3(1.0));   // the same warm sun as on sand and stone (sun_under)
 	float px = (PROJECTION_MATRIX[3][3] > 0.5 ? 1.0 : length(wpos - INV_VIEW_MATRIX[3].xyz)) * 2.0 / (abs(PROJECTION_MATRIX[1][1]) * VIEWPORT_SIZE.y);
 	float caus = caustic_sun_seen(SUN_SCREEN(wpos), wpos, water_y - wpos.y, water_sun_w, px, TIME, caustic_strength);
 	if (!LIGHT_IS_DIRECTIONAL) { corr = w_lamp_k(wpos); caus = 1.0; }

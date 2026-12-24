@@ -27,14 +27,13 @@ void vertex() {
 	PORT_VIEW(wpos);   // seen through a window from air: drawn where the bent light shows it (look/port_view.gdshaderinc)
 }
 void fragment() {
-	MIRROR_CLIP(wpos)   // the mirror's camera: nothing above the still level
 	ALBEDO = (masks_in_color ? body_masks_standin_albedo(COLOR.rgb) : COLOR.rgb) * tint;
 	ROUGHNESS = roughness_base;
 	float z = max(water_y - wpos.y, 0.0);
 	// the same normal light() reads (NORMAL, flipped on back faces: cull_disabled), so the fill ratio light() divides out is the
 	// one ALBEDO carries; the vertex normal differed on back faces and down-facing skin glowed deep down (5 Dec)
 	float up = 0.5 + 0.5 * normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz).y;
-	vec3 nemo_b = ALBEDO * w_nemo_bounce(z, 2.0 * up - 1.0);   // style A shared sand bounce (0 otherwise)
+	vec3 nemo_b = ALBEDO * w_bounce_at(z, 2.0 * up - 1.0);   // style A shared sand bounce (0 otherwise)
 	if (water_fill_ao > 0.5) {
 		vec3 fr = w_fill_here(wpos, normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz), z, up);
 		AO = ao_reef(min(AO, screen_ao(SCREEN_UV)), fr, z, up);   // CORTAO when on (look/screen_ao.gdshaderinc)
@@ -44,14 +43,14 @@ void fragment() {
 		// diffuse fill is (deep down she read pale from the 2 m reflection alone)
 		SPECULAR = 0.5 * clamp(dot(fr, vec3(0.2126, 0.7152, 0.0722)), 0.0, 1.0);
 	} else {
-		EMISSION = ALBEDO * w_fill(z, up);
+		EMISSION = ALBEDO * w_fill_at(z, up);
 		AO = 0.0;
 	}
 	EMISSION += nemo_b * screen_ao(SCREEN_UV);
 }
 void light() {
 	float z = max(water_y - wpos.y, 0.0);
-	vec3 corr = (w_Td(z) / w_Td(water_zref));
+	vec3 corr = w_sun_at(z);
 	float px = length(wpos - INV_VIEW_MATRIX[3].xyz) * 2.0 / (abs(PROJECTION_MATRIX[1][1]) * VIEWPORT_SIZE.y);
 	float caus = caustic_sun_seen(SUN_SCREEN(wpos), wpos, water_y - wpos.y, water_sun_w, px, TIME, caustic_strength);
 #ifdef AO_WATER_BOX

@@ -79,6 +79,6 @@ if a.lag > 0:      # the swell rolls the coarse grains off the crests and they s
     print('coarse shell sand on %.0f %% of the lane' % (100 * share[(np.abs(P[:, 0]) < 1.5) & (P[:, 1] > 0) & (P[:, 1] < 6)].mean()))
 m.visual = trimesh.visual.ColorVisuals(m, vertex_colors=np.c_[(col * 255).round(), alpha.round()].astype('uint8'))
 m.export(a.out)
-if a.ledge: json.dump(dict(own_ripples=1, sand_paint=a.paint.split(','), sand_slope=4 if a.fine else 2, lag=a.lag > 0, lag_grain_m=.8), open(os.path.splitext(a.out)[0] + '.json', 'w'))      # what this ground asks of the sand shader (LayeredFloor.ground_of)
+if a.ledge: json.dump(dict(own_ripples=1, sand_paint=a.paint.split(','), sand_slope=3.5 if a.fine else 2, lag=a.lag > 0, lag_grain_m=.8), open(os.path.splitext(a.out)[0] + '.json', 'w'))      # what this ground asks of the sand shader (LayeredFloor.ground_of)
 s = (np.abs(P[:, 0]) < 1.5) & (P[:, 1] > 0) & (P[:, 1] < 6); sl = np.degrees(np.arccos(np.clip(n[s, 2], -1, 1)))
 print('%s: %d triangles, ripples %.0f mm high, slope p50 %.0f p95 %.0f deg, stones %d feet' % (a.out, len(F), 1000 * np.subtract(*np.percentile(h[s], [99, 1])), *np.percentile(sl, [50, 95]), len(feet)))

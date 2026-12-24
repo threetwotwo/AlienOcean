@@ -41,7 +41,6 @@ uniform float fine3 = 1.0;              // v89: the finest cascade, underside on
 uniform float sun_size = 1.0;           // x the real sun's disc (0.533 deg)
 uniform float mirror_k = 1.0;
 #include "res://look/sea_floor_map.gdshaderinc"
-#include "res://look/water_shade.gdshaderinc"
 #include "res://look/god_rays.gdshaderinc"
 #include "res://look/reef_light.gdshaderinc"
 // the planar mirror (adapters/godot/sea_mirror.gd, lever AO_MIRROR_PLANAR): radiance and water path seen from the eye mirrored in the level
@@ -287,8 +286,8 @@ void fragment() {
 			float z_h = max(water_y - f_h.z, 0.0), z_t = max(water_y - floor_top(f_in), 0.0);
 			float f_w = water_style > 0.5 && water_style < 1.5 ? 0.25 : 0.0;   // the rock's own light law (style_light wrap_k), so a wall and its image are lit alike
 			vec3 e_h = water_es0 * w_Td(z_h) * clamp((dot(f_n, water_sun_w) + f_w) / (1.0 + f_w), 0.0, 1.0) / max((water_sun_w.y + f_w) / (1.0 + f_w), 0.2)
-				+ PI * (reef_light_org.w > 0.5 ? w_fill_here(sea_gdt(f_h), f_n, z_h, 0.5 + 0.5 * f_n.y) * water_amb_ref : w_fill(z_h, 0.5 + 0.5 * f_n.y));
-			vec3 e_t = water_es0 * w_Td(z_t) + PI * w_fill(z_t, 1.0);
+				+ PI * (reef_light_org.w > 0.5 ? w_fill_here(sea_gdt(f_h), f_n, z_h, 0.5 + 0.5 * f_n.y) * water_amb_ref : w_fill_at(z_h, 0.5 + 0.5 * f_n.y));
+			vec3 e_t = water_es0 * w_Td(z_t) + PI * w_fill_at(z_t, 1.0);
 			fl = floor_light(f_in);
 			fl = fl.x >= 0.0 ? fl * min(e_h / max(e_t, vec3(1e-6)), vec3(1.0)) : floor_light(f_h.xy);
 		} else fl = floor_light(f_h.xy);
@@ -386,7 +385,7 @@ void fragment() {
 		if (kd > 0.0) glow = mix(glow, w_deep_o(d, z0, L, ocean), kd);
 		vec3 here = place_glow(eye, d, L, dot(w_c_obj(), vec3(0.2126, 0.7152, 0.0722)), fract(52.9829189 * fract(dot(FRAGCOORD.xy + 5.588 * sea_god.y, vec2(0.06711056, 0.00583715)))));   // (1 where the level has no light of its own)
 		glow *= w_silt_glow(L) * here;   // the silt is the lagoon's: far from it its share is 0
-		vec3 god = sea_god.x > 0.5 && (sea_prof & 2048) == 0 ? ((sea_prof & 16384) == 0 ? god_rays_auto(eye, d, L, FRAGCOORD.xy, sea_god.y) : god_rays(eye, d, L, FRAGCOORD.xy, sea_god.y)) : vec3(0.0);   // from the half size picture, as the water beside it (23 Dec; until then its 20 steps were walked again for every pixel here, and without the reef's shade in them). Profiling 2048: no shafts, 16384: per pixel as before
+		vec3 god = sea_god.x > 0.5 && (sea_prof & 2048) == 0 ? god_rays_auto(eye, d, L, FRAGCOORD.xy, here) : vec3(0.0);   // from the half size picture, as the water beside it. Profiling 2048: no shafts, 16384: summed here, per pixel
 		god = max(god, -GOD_GAP_GLOW * glow);   // god_rays 0.4.0: a gap only dims the water's own light that is there
 		// (look thread, Gary 5 Dec "the hard halo when looking up at 250 m"): the window's sharp image (the sun, the window's rim)
 		// is the unscattered share of the light; through tens of metres of water many small forward scatterings smear it into

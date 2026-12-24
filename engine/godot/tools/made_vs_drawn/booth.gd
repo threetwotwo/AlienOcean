@@ -1,4 +1,4 @@
-## Asset booth 0.1.0 (thread "Catch assets the game degrades", 22 Dec 2026): photographs every asset twice from the same camera, once AS
+## Asset booth 0.1.1 (thread "Catch assets the game degrades", 22 Dec 2026): photographs every asset twice from the same camera, once AS
 ## MADE (its source GLB on disk, its own colours, no game code) and once AS DRAWN (whatever the running game really has at that spot,
 ## in the game's own shader), so tests/made_vs_drawn.py can fail when shape, texture or colour is lost between the two.
 ##
@@ -68,6 +68,7 @@ func _run() -> void:
 	g.get_node("WaterSway").free()                   # and the water still: a file holds a plant at rest
 	print("BOOTH settled %d ms" % Time.get_ticks_msec())
 	RenderingServer.global_shader_parameter_set("water_fill_ao", 0.0)   # the paint without the fill's ratio in it (the shaders' own other path)
+	for rc in lvl.reef_cells: rc.seen_from = PackedInt32Array()      # the game leaves out a coral on the sides where rock hides it (3 m off or more); here the rock is hidden, so every side counts. What the bits hide is test_lagoon_reef's business
 	_studio()
 	var subjects := _subjects()
 	print("BOOTH %d subjects" % subjects.size())
@@ -243,8 +244,9 @@ func _reef_subjects() -> Array:
 		var src: PackedFloat32Array = rc.draw_src[b.m]; var st := 20 if (rc.draw_mm[b.m] as MultiMesh).use_colors else 16
 		var q: int = b.j * st
 		var tint := Color(src[q + 12], src[q + 13], src[q + 14]) if st == 20 else Color.WHITE      # the colony's own colour, given to it when the reef was grown
+		var tone := Vector2(src[q + st - 2], src[q + st - 1])      # ... or the tone it wears instead of the paint in its file (look/coral_tones.gdshaderinc: 10 + tone, how light)
 		var xf := Transform3D(Basis(Vector3(src[q], src[q + 4], src[q + 8]), Vector3(src[q + 1], src[q + 5], src[q + 9]), Vector3(src[q + 2], src[q + 6], src[q + 10])), Vector3(src[q + 3], src[q + 7], src[q + 11]))
-		subs.append({"id": "reef_" + path.get_file().get_basename(), "group": "reef", "made": path, "xf": rc.global_transform * Transform3D(Basis.IDENTITY, rc.centre) * xf, "drawn": [], "tint": tint, "reef": {"cell": rc, "r": b.r, "xf_local": xf}})
+		subs.append({"id": "reef_" + path.get_file().get_basename(), "group": "reef", "made": path, "xf": rc.global_transform * Transform3D(Basis.IDENTITY, rc.centre) * xf, "drawn": [], "tint": tint, "tone": tone, "reef": {"cell": rc, "r": b.r, "xf_local": xf}})
 	return subs
 
 ## ---- photographing
@@ -258,12 +260,13 @@ func _shoot(s: Dictionary) -> void:
 	for mi in made.find_children("*", "MeshInstance3D", true, false):
 		if not mi.visible: continue
 		if s.has("tint"): mi.set_meta("tint", s.tint)
+		if s.get("tone", Vector2.ZERO).x > 10.5: mi.set_meta("tone", s.tone)
 		var b: AABB = (mi as MeshInstance3D).global_transform * (mi as MeshInstance3D).get_aabb()
 		bb = b if first else bb.merge(b); first = false
 		tris += (mi as MeshInstance3D).mesh.get_faces().size() / 3
 	if first:
 		rec.assets.append({"id": s.id, "group": s.group, "made": s.made, "empty": true}); made.free(); return
-	var row := {"id": s.id, "group": s.group, "made": s.made, "tris_made": tris, "painted": _painted(made) and not s.get("bare", false), "size": [bb.size.x, bb.size.y, bb.size.z], "n_drawn": s.drawn.size(), "other": s.get("other", ""), "membrane": _membrane(made), "views": []}
+	var row := {"id": s.id, "group": s.group, "made": s.made, "tris_made": tris, "painted": _painted(made) and not s.get("bare", false), "size": [bb.size.x, bb.size.y, bb.size.z], "n_drawn": s.drawn.size(), "other": s.get("other", ""), "membrane": _membrane(made) and s.get("tone", Vector2.ZERO).x < 10.5, "views": []}
 	var r := bb.size.length() * 0.5
 	var fit := maxf(NEAR_M, r / sin(deg_to_rad(cam.fov * 0.5)))
 	var c := bb.get_center()
@@ -355,6 +358,10 @@ func _dress_made(n: Node3D) -> void:
 		mi.material_override = _form_mat if _mode == "form" else null
 		if _mode == "form" or mi.has_meta("plain"): continue
 		mi.set_meta("plain", true)
+		if mi.has_meta("tone"):      # a kit coral: its file holds a ramp (alpha) and a sample paint, the colony brings the colours. As made = that ramp in those colours
+			var tm := ShaderMaterial.new(); tm.shader = _tone_shader(); tm.set_shader_parameter("tone", mi.get_meta("tone"))
+			for si in mi.mesh.get_surface_count(): mi.set_surface_override_material(si, tm)
+			continue
 		for si in mi.mesh.get_surface_count():
 			var src: Material = mi.mesh.surface_get_material(si)
 			var m: StandardMaterial3D = (src.duplicate() if src is StandardMaterial3D else StandardMaterial3D.new())
@@ -362,6 +369,11 @@ func _dress_made(n: Node3D) -> void:
 			m.emission_enabled = false
 			if (mi.mesh.surface_get_format(si) & Mesh.ARRAY_FORMAT_COLOR) != 0 and m.albedo_texture == null: m.vertex_color_use_as_albedo = true; m.albedo_color = (mi.get_meta("tint", Color.WHITE) as Color).linear_to_srgb()
 			mi.set_surface_override_material(si, m)
+
+var _toned: Shader = null
+func _tone_shader() -> Shader:
+	if _toned == null: _toned = Shader.new(); _toned.code = "shader_type spatial;\nrender_mode unshaded, cull_disabled, fog_disabled;\n#include \"res://look/coral_tones.gdshaderinc\"\nuniform vec2 tone;\nvoid fragment() { ALBEDO = coral_tone(COLOR.rgb, COLOR.a, tone.x, tone.y); }"
+	return _toned
 
 ## The game's own material with its light taken off (see the header).
 func paint(m: Material) -> Material:
@@ -375,6 +387,8 @@ func paint(m: Material) -> Material:
 		var val = sm.get_shader_parameter(u.name)
 		if val != null: c.set_shader_parameter(u.name, val)
 	for k in ["sway_amp", "sway_tau"]: c.set_shader_parameter(k, 0.0)      # grass and fans at rest, as their files have them
+	if c.get_shader_parameter("head_tex") != null:      # a fish at rest, as its file has it: without this it wore the pose of the school's first fish (its fins folded, its own build)
+		c.set_shader_parameter("head_tex", null); c.set_shader_parameter("who_on", 0.0)
 	if _mode == "form": for k in ["sheet_cov", "sheet_cov_far"]: c.set_shader_parameter(k, 1.0)   # a sea fan's skin is drawn as a sieve to see through: its shape is the whole skin (the paint pass keeps the sieve)
 	store[m] = c
 	return c
@@ -416,11 +430,11 @@ func _isolate(s: Dictionary, eye: Vector3) -> Callable:
 	for gi in s.drawn:
 		var k := {"xf": gi.transform, "n": gi, "layers": gi.layers, "ov": gi.material_override, "surf": []}
 		if gi.material_override != null: gi.material_override = paint(gi.material_override)
-		elif gi is MultiMeshInstance3D:       # a fish: one material per surface, kept on the mesh the school shares
+		elif gi is MultiMeshInstance3D:       # a fish: one material per surface, kept on the mesh the school shares (its custom channels keep their own format: without it a fin's hinge was read as bytes)
 			var me: ArrayMesh = gi.multimesh.mesh; k["mesh"] = me
 			var mine := ArrayMesh.new()
 			for si in me.get_surface_count():
-				mine.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, me.surface_get_arrays(si)); mine.surface_set_material(si, paint(me.surface_get_material(si)))
+				mine.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, me.surface_get_arrays(si), [], {}, me.surface_get_format(si) & ~(Mesh.ARRAY_FORMAT_INDEX | (Mesh.ARRAY_FORMAT_INDEX - 1))); mine.surface_set_material(si, paint(me.surface_get_material(si)))
 			gi.multimesh.mesh = mine
 		elif gi is MeshInstance3D:
 			for si in (gi as MeshInstance3D).mesh.get_surface_count():

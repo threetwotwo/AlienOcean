@@ -9,6 +9,7 @@ shader_type spatial;
 render_mode blend_premul_alpha, depth_draw_never, cull_disabled, ambient_light_disabled, shadows_disabled, specular_schlick_ggx;
 
 #include "res://look/water_physics.gdshaderinc"
+#include "res://look/water_fill_read.gdshaderinc"
 #include "res://look/port_view.gdshaderinc"
 
 instance uniform float beat = 0.0;       // waves that have run down the rows so far (fish/comb_jelly.gd)
@@ -41,10 +42,9 @@ void vertex() {
 }
 
 void fragment() {
-	MIRROR_CLIP(wpos)
 	vec3 N = normalize(NORMAL), V = VIEW; if (dot(N, V) < 0.0) N = -N;
 	float z = max(water_y - wpos.y, 0.0), nv = dot(N, V); vec3 col = vec3(0.0); float a = 0.0; comb = N; kind = vec2(0.0);
-	vec3 round_ = w_fill(z, 0.5);
+	vec3 round_ = w_fill_at(z, 0.5);
 	if (COLOR.r > 0.75) {
 		vec3 T = normalize((VIEW_MATRIX * vec4(axis, 0.0)).xyz); T = normalize(T - N * dot(T, N));
 		float row = floor(COLOR.g * 8.0 + 0.5), at = UV.x * combs / 0.78, px = fwidth(at), n = floor(at), f = fract(at) - 0.5;
@@ -54,20 +54,20 @@ void fragment() {
 		float body_ = mix(0.72, smoothstep(0.50, 0.34, abs(f)), seen) * (1.0 - 0.6 * smoothstep(0.55, 1.0, abs(UV.y)));
 		kind.x = COLOR.b * body_;
 		float c = abs(dot(V, comb)); vec3 back = (INV_VIEW_MATRIX * vec4(reflect(-V, comb), 0.0)).xyz;
-		col = hue(red_nm * c) * w_fill(z, clamp(0.5 + 0.5 * back.y, 0.0, 1.0)) * mirror * kind.x;      // the light of the water all round, as this comb mirrors it
+		col = hue(red_nm * c) * w_fill_at(z, clamp(0.5 + 0.5 * back.y, 0.0, 1.0)) * mirror * kind.x;      // the light of the water all round, as this comb mirrors it
 		col += round_ * 0.10 * kind.x; a = 0.12 * kind.x;
 		float pulse = 0.55 + 0.45 * sin(6.2832 * (UV.x * 1.5 - beat * 0.25)); col += glow_colour * (glow * 1.1 * pulse * COLOR.b * (1.0 - 0.5 * abs(UV.y))) / max(water_exposure, 1e-12);
 	} else {
 		float gut = step(0.25, COLOR.r), rim = pow(1.0 - nv, 2.4); kind.y = gut > 0.5 ? 0.34 : milk + 0.42 * rim;
 		vec3 pale = gut > 0.5 ? vec3(0.95, 0.80, 0.86) : vec3(0.86, 0.95, 1.0); a = gut > 0.5 ? 0.30 : milk * 0.6 + 0.22 * rim;
-		vec3 up_ = (INV_VIEW_MATRIX * vec4(N, 0.0)).xyz; col = pale * w_fill(z, 0.5 + 0.5 * up_.y) * kind.y + glow_colour * (glow * (0.05 + 0.10 * rim)) / max(water_exposure, 1e-12);
+		vec3 up_ = (INV_VIEW_MATRIX * vec4(N, 0.0)).xyz; col = pale * w_fill_at(z, 0.5 + 0.5 * up_.y) * kind.y + glow_colour * (glow * (0.05 + 0.10 * rim)) / max(water_exposure, 1e-12);
 	}
 	if (!FRONT_FACING) { col *= 0.7; a *= 0.7; }      // the far wall, seen through the jelly
 	ALBEDO = vec3(0.0); SPECULAR = 0.0; ROUGHNESS = 0.3; EMISSION = col * v_tr + v_haze * a; ALPHA = a; NORMAL = N;
 }
 
 void light() {
-	float z = max(water_y - wpos.y, 0.0); vec3 corr = LIGHT_IS_DIRECTIONAL ? w_Td(z) / w_Td(water_zref) * water_lit_tint : w_lamp_k(wpos);
+	float z = max(water_y - wpos.y, 0.0); vec3 corr = LIGHT_IS_DIRECTIONAL ? w_sun_at(z) * water_lit_tint : w_lamp_k(wpos);
 	vec3 lit_ = ATTENUATION * LIGHT_COLOR / PI * corr * v_tr;
 	if (kind.x > 0.0) { vec3 H = normalize(LIGHT + VIEW); float c = abs(dot(H, comb)); SPECULAR_LIGHT += lit_ * hue(red_nm * c) * mirror * kind.x * smoothstep(0.45, 0.85, c); }      // the lamp itself, mirrored by the combs that lean the right way
 	else SPECULAR_LIGHT += lit_ * vec3(0.86, 0.95, 1.0) * kind.y * (0.35 + 0.65 * clamp(dot(NORMAL, LIGHT), 0.0, 1.0));      // jelly lets light in from every side

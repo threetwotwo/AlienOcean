@@ -56,7 +56,7 @@ def score(C, V, rec, ref):
     """IoU whole and head; the head is everything in front of the cover's rear edge. A reference with views but no traced
     side yet (a draft record) has no SIL1 score."""
     if not ref.get('side'): return dict(SIL1_pass=False, SIL1_note='reference has no traced side outline yet')
-    A, B = built_mask(C, V), poly_mask(ref['side'])
+    A, B = built_mask(C, V), np.any([poly_mask(p) for p in ref.get('side_parts') or [ref['side']]], 0)      # (side_parts: shape.reference, body and fins as drawn)
     x0, x1 = BOX[0], BOX[1]; xh = max(p[0] for p in rec['cover']['rear'])
     cut = int((xh - x0) / (x1 - x0) * A.shape[1])
     R = dict(SIL1_iou=round(iou(A, B), 3), SIL1_head_iou=round(iou(A[:, :cut], B[:, :cut]), 3))
@@ -70,7 +70,8 @@ def silhouette_check(C, V, rec, record_path):
     p = find_reference(record_path)
     if p is None: return dict(SIL1_pass=False, SIL1_reference=None, SIL1_note='no traced reference silhouette yet',
                               SIL2_pass=False, SIL2_note='no front or top reference yet')
-    ref = json.load(open(p)); R = score(C, V, rec, ref); R['SIL1_reference'] = p
+    from .shape import reference
+    ref = reference(json.load(open(p)), record_path); R = score(C, V, rec, ref); R['SIL1_reference'] = p if 'side_parts' not in ref else ref['source']
     R.update(score2(C, V, ref) or dict(SIL2_pass=False, SIL2_note='no front or top reference yet'))
     return R
 
@@ -261,6 +262,7 @@ def board(outroot, record_dirs, names=()):
     from concurrent.futures import ThreadPoolExecutor
     from .board import find_records
     from .record import adapt
+    from .shape import reference
     recs = find_records(record_dirs)
     if names: recs = [r for r in recs if os.path.basename(r)[:-5] in names]
     cwd = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -272,7 +274,7 @@ def board(outroot, record_dirs, names=()):
         ref = find_reference(rp)
         if ref is None: return n, dict(SIL1_pass=False, SIL1_note='no traced reference silhouette yet')
         C = json.load(open(os.path.join(d, 'cage.json'))); V = np.load(os.path.join(d, 'cage.npz'))['V']
-        rec = adapt(rp, C.get('style')); RF = json.load(open(ref)); R = score(C, V, rec, RF); R.update(score2(C, V, RF))
+        rec = adapt(rp, C.get('style')); RF = reference(json.load(open(ref)), rp); R = score(C, V, rec, RF); R.update(score2(C, V, RF))
         if RF.get('side'): overlay(C, V, RF, os.path.join(d, 'silhouette.png')); R['png'] = os.path.join(d, 'silhouette.png')
         for view in ('front', 'top'):
             if RF.get(view): overlay2(C, V, RF, view, os.path.join(d, f'silhouette_{view}.png'))

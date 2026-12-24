@@ -65,8 +65,8 @@ PROFILES = {
         #   catch: one crisp highlight (cover, radius, softness of its edge; eye radii) at the pupil's upper edge
         #   dome: how far the near eye's clear dome stands over the rim (eye radii); iris_share: the iris ends at this share of the rim, and past
         #   it only the clear layer stands, the socket's skin and the water seen through it
-        eye=dict(iris=0.34, sat=1.15, sat_min=0.35, lean=0.7, strand=0.22, grain=0.35, inner=(0.62, 0.16), outer=0.42, lit=0.45, pupil=1.27, pupil_max=0.72, catch=(0.96, 0.15, 0.05), catch_at=(0.4, 118.0),
-                 rim=(0.86, 1.0, 0.5), dome=0.52, iris_share=0.9),
+        eye=dict(iris=0.34, sat=1.15, sat_min=0.35, lean=0.7, strand=0.22, grain=0.35, inner=(0.62, 0.16), outer=0.42, lit=0.45, pupil=1.1, pupil_max=0.62, catch=(0.96, 0.15, 0.05), catch_at=(0.4, 118.0),
+                 rim=(0.86, 1.0, 0.5), dome=0.38, iris_share=0.92),
         # a fish that is not a mirror keeps its OWN colours (22 Dec: the palette and the speck rules above are the silver fish's; laid on the
         # yellow, blue-striped snapper they drew a blue tuna with one blot for its four stripes). Its record's photo colours are developed as a
         # print is: exposed until its own pale belly is white (luminance `white`, at most x gain_max; a fish with no pale belly x `dark`), then
@@ -286,13 +286,17 @@ def apply_record(rec, P):
     return rec
 
 
-def record_style(P, style=None):
+def record_style(P, style=None, push=None):
     """the builder's art-direction knobs (record.stylize: eye, mouth, girth) with the style's own folded in: nemo's eye_scale rides
     the shared 'eye' knob (eye and orbit diameter on the adapted record, written to cage.json 'style', so the checks rebuild the
     same fish: applied to the record after adapt, the checks' form kept the record eye and read the enlarged eye's patch off it,
-    EY7 0.21-0.24 % SL, EY1 1.10-1.12). -> style dict or None"""
+    EY7 0.21-0.24 % SL, EY1 1.10-1.12). push: the record's own (record.style.shape, shape.of): where a fish has its living shape, its push
+    and the style's bigger eye together stay inside shape.LIMIT (the trevally's two had come to 21 %, 24 Dec). -> style dict or None"""
     st = dict(style or {})
-    if P and P.get('eye_scale'): st['eye'] = float(st.get('eye', 1.0)) * P['eye_scale']
+    if P and P.get('eye_scale'):
+        k = P['eye_scale']
+        if push: from .shape import LIMIT; k = max(1.0, min(k, (1 + LIMIT['eye']) / float(push.get('eye', 1.0))))
+        st['eye'] = float(st.get('eye', 1.0)) * k
     return st or None
 
 

@@ -1,11 +1,17 @@
-## Sun screen effect 0.2.0 (60 fps thread, 24 Dec 2026): the sun under water worked out once a pixel, after the depth pre-pass and before the
+## Sun screen effect 0.4.0 (60 fps thread, 24 Dec 2026): the sun under water worked out once a pixel, after the depth pre-pass and before the
 ## things are lit (look/sun_screen.glsl; why and what is in it: look/sun_screen.gdshaderinc). The maths is pasted in from the .gdshaderinc files the
 ## materials use, so there is one copy; what a material finds here is what it would have worked out itself.
 ## WorldRoot owns it and feeds it each frame (WorldRoot._sun_screen_step).
+## 0.3.0: the water's mirror (SeaMirror) asks it too. Its small picture is drawn before the eye's in the same frame, so it borrows a corner of the same texture.
 class_name SunScreenEffect
 extends CompositorEffect
 
-static var ON := OS.get_environment("AO_SUN_ONCE") != "0"
+static var ON := OS.get_environment("AO_SUN_ONCE") != "0":      # off: the materials work the sun out themselves
+	set(v): ON = v; if not v: own()
+## The full maths of the light net and the movers' shade back into every material's program (all of them are built anew): for the few cases the pass can't serve
+static func own() -> void:
+	var inc := load("res://look/sun_own.gdshaderinc") as ShaderInclude
+	if not "#define SUN_OWN" in inc.code.get_slice("//", 0): inc.code = "#define SUN_OWN\n"
 var active := false
 var water_y := 0.0
 var sun_w := Vector3.UP          # toward the sun under water (water_sun_w)
@@ -19,6 +25,8 @@ var bent := false                # sea_view: from the air, things under the sea 
 var caus_tex := RID(); var sun_tex := RID(); var shade_tex := RID()      # RD textures
 var tex := Texture2DRD.new()     # the global sun_screen_tex
 var size_now := Vector2i.ZERO    # what tex holds (0 = nothing yet), read by WorldRoot for sun_screen_k
+var mirror_size := Vector2i.ZERO # the mirror's picture, if it is drawn this frame
+var mirror_on := true            # false: not for the mirror (WorldRoot.MIRROR_SUN)
 var fault := ""                  # checks only (tests/test_sun_screen.gd): "late" = from where the eye was a frame ago, "shift" = 6 pixels aside, "straight" = as if nothing were bent
 var _cam_was := Transform3D.IDENTITY
 var drawn_at := -10              # Engine.get_frames_drawn() when it last drew
@@ -28,6 +36,7 @@ var out_rid := RID(); var _retired := RID(); var _size := Vector2i.ZERO
 static var GPU_MARKS := OS.get_environment("AO_GPU_MARKS") == "1"
 
 func _init() -> void:
+	if not ON: own()
 	effect_callback_type = EFFECT_CALLBACK_TYPE_PRE_OPAQUE
 	RenderingServer.call_on_render_thread(_init_compute)
 
@@ -76,14 +85,16 @@ func _render_callback(_type: int, render_data: RenderData) -> void:
 	if rsb == null or rsd == null or rsb.get_view_count() != 1: return
 	var sz := rsb.get_internal_size()
 	if sz.x == 0 or sz.y == 0: return
-	if sz != _size or not out_rid.is_valid():
+	var mir := sz == mirror_size and sz != _size
+	if mir and (not mirror_on or not out_rid.is_valid() or sz.x > _size.x or sz.y > _size.y): return      # (its first frame: the texture comes with the eye's own picture)
+	if not mir and (sz != _size or not out_rid.is_valid()):
 		var fmt := RDTextureFormat.new(); fmt.width = sz.x; fmt.height = sz.y; fmt.format = RenderingDevice.DATA_FORMAT_R16G16B16A16_SFLOAT
-		fmt.usage_bits = RenderingDevice.TEXTURE_USAGE_SAMPLING_BIT | RenderingDevice.TEXTURE_USAGE_STORAGE_BIT
+		fmt.usage_bits = RenderingDevice.TEXTURE_USAGE_SAMPLING_BIT | RenderingDevice.TEXTURE_USAGE_STORAGE_BIT | RenderingDevice.TEXTURE_USAGE_CAN_COPY_FROM_BIT      # (LightFreshEffect keeps last frame's)
 		if _retired.is_valid(): rd.free_rid(_retired)      # (the materials have let go of it since the resize before this one)
 		_retired = out_rid; out_rid = rd.texture_create(fmt, RDTextureView.new()); _size = sz
 		_publish.call_deferred(out_rid, sz)
 	var pr := rsd.get_view_projection(0); var f := PackedFloat32Array(); var at := rsd.get_cam_transform(); var inv := pr.inverse()
-	if fault == "late": var was := _cam_was; _cam_was = at; at = was
+	if fault == "late" and not mir: var was := _cam_was; _cam_was = at; at = was
 	if fault == "shift": inv = inv * Projection(Transform3D(Basis.IDENTITY, Vector3(12.0 / sz.x, 0.0, 0.0)))
 	GodRaysEffect._pack_mat(inv, f); GodRaysEffect._pack_mat(Projection(at), f); GodRaysEffect._pack_mat(shade_vp, f)
 	for v: Vector4 in [Vector4(water_y, sun_w.x, sun_w.y, sun_w.z), scatter, caus_k, sun_org if _ok(sun_tex) else Vector4.ZERO, shade_o if _ok(shade_tex) else Vector4.ZERO, shade_t, shade_a,
@@ -96,4 +107,4 @@ func _render_callback(_type: int, render_data: RenderData) -> void:
 	rd.compute_list_bind_uniform_set(cl, UniformSetCacheRD.get_cache(shader, 0, [_tex(0, near_s, rsb.get_depth_layer(0)), _tex(1, rep_s, caus_tex), _tex(2, lin_s, sun_tex), _tex(3, near_s, shade_tex), o, b]), 0)
 	rd.compute_list_dispatch(cl, (sz.x + 7) / 8, (sz.y + 7) / 8, 1)
 	rd.compute_list_end()
-	drawn_at = Engine.get_frames_drawn()
+	if not mir: drawn_at = Engine.get_frames_drawn()

@@ -1,5 +1,27 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (24 Dec 2026, clean picture thread): moving sunlight stays whole under FSR 2 (a cure for the enlarger Gary may pick; nothing changes with today's FSR 1)
+- Seen on his Mac's film: with FSR 2 the sun's net on the sand broke into hard, ragged patches. Root: the sand stands still, so the motion vectors say nothing moved, and FSR 2 lays this frame's
+  ribbons over where they had been. adapters/godot/light_fresh_effect.gd + look/light_fresh.glsl compare the light each drawn pixel gets (the sun once a pixel) with the light the same place got a
+  frame ago; where it changed by more than the lens's own small shifts explain, FSR 2 is told to take the newest frame (its reactive mask). Where the light stands still it smooths as before. AO_LIGHT_FRESH=0 = off.
+- FSR 2 also darkens the outermost two drawn pixels when things move (Godot 4.7 mixes in black from outside the picture): there too it takes the newest frame.
+- tests/test_light_fresh.gd (nightly suite light_fresh): 2.5 to 1.2 of 255 off the full picture while the waves run, the rim 6 to 0.5; planted fault --fault.
+- tools/clean_film.gd 0.3.0: the world runs through the same moments with every setting and once in full, so moving light is compared too.
+
+## 0.6.0-dev (24 Dec 2026, god rays thread): light shafts that are only real sun (god_rays 1.0.0)
+- Gary: "they look like artificially put spotlights with a lot of artifacts. Ensure physically correct and performant god rays that don't try too hard to match key frames". Three roots, all gone:
+  three gains on the beams (god_wide 3, god_back 1.5 = about 35 x what water sends sideways, god_deep), cones placed by hand in caves (opening_shafts, "shafts" in a level's record: no longer read) and a march
+  that asked a net finer than its steps at random places (grain, combs).
+- Now a shaft is the difference between the even sun the water's glow assumes and the real one: gathered by the drawn sea's own waves (look/god_beams.glsl, one picture a frame, its mips are the true averages),
+  cut by rock and by what moves, each seen along the beam (adapters/godot/rock_shade.gd, mover_shade.gd). It has no brightness of its own: strong toward the sun, faint from the side. A hole in a roof makes its beam by itself.
+- "haze" of a level stays an ART GAIN of its own (GOD_HAZE_SR), the same light as before. "places" and "waves" of a level's sun still move the beams too.
+- tests/test_god_rays.gd G1 to G5 (nightly suite god_rays; the old shafts fail four of them); test_sun_map U2 is green again. Lever "god" 0/1 in water_levers, camera "rays" in look_box. tools/god_rays_check is gone with the march it checked.
+- Not measured: the time on the Mac. Counted, a ray takes 24 x (4 gathers + 1 to 3 looks) where it took 20 to 24 x (8 to 12 looks). RockShade draws the still world once more, 1024 px, when the eye has gone 10 m.
+## 0.6.0-dev (24 Dec 2026, water and light thread): the film camera's lens comes last, the sea overhead with it
+- Two judges found the key picture's background cut out with a knife. Root: the lens sat in look/underwater_view.gdshader, before the sea overhead is drawn, so every outline against the far sea stayed hard
+  and the ripples stayed sharp. Now one pass over the finished light (adapters/godot/film_lens_effect.gd, look/film_lens_post.glsl), before the film and the anti-aliasing. The underwater view is lighter by the old lens.
+- Off in play (LENS_MM 0): the pass does not run and swimming stays sharp. tests/test_lens.gd: picture's edge, outline against the sea, closed lens. The girl thread found the fault.
+
 ## 0.6.0-dev (24 Dec 2026, animals' stories thread): far groups of fish in two real places
 - sandboxes/coral_trees: 160 snappers round the gate of the Sisters, seen from where she comes in, and 270 more in two bands that cross before her on the way to the Long Wall (written by tools/blockout/coral_trees_level.py). The hole of light with the stump and the glide out stay empty, for rest.
 - world_dress/calm_garden_far_life.json: three groups for the calm garden, drawn by tools/keyframe_stage.gd with FAR_LIFE=file (CAMS=...+nofar = without them). The key picture stays as it was.
@@ -10,6 +32,10 @@
 - look/sea_march.gdshaderinc: sea_ign, noise that nothing used any more, is gone. The picture does not change.
 ## 0.6.0-dev (24 Dec 2026, tests audit thread): the made-vs-drawn booth no longer sits at quit
 - tests/run_made_vs_drawn.sh: once the booth has printed BOOTH DONE (booth.json written) its Godot gets AO_BOOTH_QUIT_S s (default 60) to quit, then is stopped. The 24 Dec night sat 1.5 h in shutdown at 0 % CPU.
+
+## 0.6.0-dev (24 Dec 2026, water and light thread): dappled sun in the calm garden
+- Two judges missed sun patches on corals and sleeve. Root: "slick" 8 took out every wave under .8 m, and those are the ones that gather the sun into a pattern at 6 to 9 m. calm_garden: slick 12, net .4, sun 1.32
+  (from 8, .35, 1.25). Only levels that wear this set change. Trials and numbers: project files plans/look/keyframe_in_game/light_dec24/README.md.
 
 ## 0.6.0-dev (24 Dec 2026, water and light thread): a place with real rock has its own light, first the First Cave
 - Seen in the Canyons' cave: walls flat grey, black holes in the rock, corals and fish that shone in the dark, water between the walls as bright as the open sea. Root: the only light grid was the lagoon's, which

@@ -1,10 +1,10 @@
-## Water light table 0.1.0 (60 fps thread, 24 Dec 2026): the small picture that holds the water's light for every creature (look/water_light_table.gdshader says
-## what is in it, look/water_light_read.gdshaderinc reads it as the global water_light_map). Drawn once a frame, 96 x 384: the light follows the hour, the
+## Water light table 0.2.0 (60 fps thread, 24 Dec 2026): the small picture that holds the water's light for every creature and every lit surface (look/water_light_table.gdshader says
+## what is in it, look/water_light_read.gdshaderinc reads it as the global water_light_map). Drawn once a frame, before all else, 96 x 480: the light follows the hour, the
 ## level and the floor under the eye. It belongs to the shaders' globals, not to a scene (WorldRoot.declare_globals makes it), so whoever draws a creature has it.
 class_name WaterLightTable
 extends RefCounted
 
-const SIZE := Vector2i(96, 384)      # WL_W, 6 WL_H (look/water_light_layout.gdshaderinc)
+const SIZE := Vector2i(96, 480)      # WL_W, 5 WL_H (look/water_light_layout.gdshaderinc)
 static var viewport := RID()
 static var _keep := []               # the shader; its canvas, its rectangle, its material
 
@@ -18,6 +18,8 @@ static func make() -> void:
 	rs.viewport_attach_canvas(viewport, canvas); rs.canvas_item_set_parent(item, canvas); rs.material_set_shader(mat, sh.get_rid())
 	rs.canvas_item_set_material(item, mat); rs.canvas_item_add_rect(item, Rect2(Vector2.ZERO, SIZE), Color.WHITE)
 	_keep = [sh, canvas, item, mat]
+	# children are drawn before their parent, in the order they came: so this one stands ready for the pictures that are taken once (the floor map, the reef's light)
+	if Engine.get_main_loop() is SceneTree and Engine.get_main_loop().root: rs.viewport_set_parent_viewport(viewport, Engine.get_main_loop().root.get_viewport_rid())
 	rs.global_shader_parameter_set("water_light_map", rs.viewport_get_texture(viewport))
 	var tree := Engine.get_main_loop() as SceneTree
 	if tree and tree.root: tree.root.tree_exiting.connect(free_all, CONNECT_ONE_SHOT)

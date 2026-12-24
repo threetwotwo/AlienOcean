@@ -76,7 +76,7 @@ func _init() -> void:
 		cam.near = 0.05; cam.far = ALTITUDE + 100.0
 		cam.environment = env; cam.attributes = attr; cam.compositor = Compositor.new()
 		cam.cull_mask = 0xFFFFF & ~(1 << (SEA_LAYER - 1)) & ~(1 << (PASS_LAYER - 1)) & ~(1 << (EYE_LAYER - 1)) & ~(1 << (MOVER_LAYER - 1)) & ~(1 << (FINE_MOVER_LAYER - 1)) & ~(1 << (SeaMirror.MIRROR_LAYER - 1))
-		if k >= 1: cam.cull_mask |= 1 << (PASS_LAYER - 1)
+		if k >= 1: cam.cull_mask |= 1 << (PASS_LAYER - 1); DepthOnlyEffect.on(cam)      # (heights are read from the depths: nothing is painted)
 		if k == 2: cam.near = 0.02; cam.far = 80.0; cam.cull_mask &= ~(1 << (PLANT_LAYER - 1)) & ~(1 << (FINE_PLANT_LAYER - 1))
 		vp.add_child(cam); add_child(vp); _cams.append(cam)
 		if k == 0: _vp_alb = vp
@@ -171,7 +171,7 @@ func follow(eye: Vector3) -> void:
 		if c.distance_to(centre) < recentre_m and not _dirty: return
 		var jump := c.distance_to(centre) > size_m * 0.25; _dirty = false
 		centre = (c / snap_m).round() * snap_m
-		var maps := ["draw", "wait", "wait", "show"]; var looks := []   # (two frames until the drawn maps can be read back)
+		var maps := ["draw", "tops", "wait", "wait", "show"]; var looks := []   # (two frames until the drawn maps can be read back)
 		if shape and centre != _shaped:
 			for k in shape.looks(): looks.append(k)
 			looks.append("took"); _shaped = centre
@@ -190,9 +190,8 @@ func _step(st) -> void:
 	elif st == "draw":
 		for cam in _cams.slice(0, 2):
 			cam.global_transform = Transform3D(Basis.looking_at(Vector3.DOWN, Vector3.FORWARD), Vector3(centre.x, ALTITUDE, centre.y))
-		_vp_alb.render_target_update_mode = SubViewport.UPDATE_ONCE
-		_vp_h.render_target_update_mode = SubViewport.UPDATE_ONCE
-		_light_drawn = light_now
+		_vp_alb.render_target_update_mode = SubViewport.UPDATE_ONCE; _light_drawn = light_now
+	elif st == "tops": _vp_h.render_target_update_mode = SubViewport.UPDATE_ONCE      # a frame later: both at once were more triangles than the whole view (24 Dec 2026)
 	elif st == "show": RenderingServer.global_shader_parameter_set("water_floor_org", Vector4(centre.x, centre.y, size_m, 1.0))
 	elif st == "ready":
 		_vp_s.get_child(0).material.set_shader_parameter("floor_y", floor_level); _vp_s.render_target_update_mode = SubViewport.UPDATE_ONCE

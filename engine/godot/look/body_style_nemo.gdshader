@@ -47,7 +47,6 @@ void vertex() {
 	PORT_VIEW(wpos);   // seen through a window from air: drawn where the bent light shows it (look/port_view.gdshaderinc)
 }
 void fragment() {
-	MIRROR_CLIP(wpos)   // the mirror's camera: nothing above the still level
 	SPECULAR = 0.1;
 	vec3 base = mix(suit_col, panel_col, v_mask.y);
 	base = mix(base, skin_col, v_mask.x);
@@ -57,8 +56,8 @@ void fragment() {
 	float up = 0.5 + 0.5 * normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz).y;
 	// (A5) water rim: the fill from above seen at grazing angles on the suit's silhouette (soft, the water's cyan, no glow of its own)
 	float nv_f = clamp(dot(NORMAL, VIEW), 0.0, 1.0);
-	vec3 w_rim = water_rim_k * pow(1.0 - nv_f, water_rim_pow) * (1.0 - v_mask.x) * (1.0 - v_mask.z) * w_fill(z, 1.0) * place_share(wpos, normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz));
-	vec3 nemo_b = ALBEDO * w_nemo_bounce(z, 2.0 * up - 1.0);   // before the fill ratio scales ALBEDO (as body_surface)
+	vec3 w_rim = water_rim_k * pow(1.0 - nv_f, water_rim_pow) * (1.0 - v_mask.x) * (1.0 - v_mask.z) * w_fill_at(z, 1.0) * place_share(wpos, normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz));
+	vec3 nemo_b = ALBEDO * w_bounce_at(z, 2.0 * up - 1.0);   // before the fill ratio scales ALBEDO (as body_surface)
 	if (water_fill_ao > 0.5) {
 		vec3 fr = w_fill_here(wpos, normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz), z, up);
 		AO = ao_reef(min(AO, screen_ao(SCREEN_UV)), fr, z, up);
@@ -67,7 +66,7 @@ void fragment() {
 		SPECULAR = 0.1 * clamp(dot(fr, vec3(0.2126, 0.7152, 0.0722)), 0.0, 1.0);
 		EMISSION = w_rim;     // (A5) the same absolute water fill the non-AO path emits
 	} else {
-		EMISSION = ALBEDO * w_fill(z, up) + w_rim;
+		EMISSION = ALBEDO * w_fill_at(z, up) + w_rim;
 		AO = 0.0;
 	}
 	// style A's shared sand bounce (water_physics w_nemo_bounce, PR 321; replaces this shader's own A2 sand_bounce term), as body_surface
@@ -75,7 +74,7 @@ void fragment() {
 }
 void light() {
 	float z = max(water_y - wpos.y, 0.0);
-	vec3 corr = (w_Td(z) / w_Td(water_zref));
+	vec3 corr = w_sun_at(z);
 	float px = length(wpos - INV_VIEW_MATRIX[3].xyz) * 2.0 / (abs(PROJECTION_MATRIX[1][1]) * VIEWPORT_SIZE.y);
 	float caus = caustic_sun_seen(SUN_SCREEN(wpos), wpos, water_y - wpos.y, water_sun_w, px, TIME, caustic_strength);
 	if (!LIGHT_IS_DIRECTIONAL) { corr = w_lamp_k(wpos); caus = 1.0; }
