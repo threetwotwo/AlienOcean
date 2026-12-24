@@ -1,0 +1,24 @@
+# The First Cave toward noon: pass numbers (25 Dec 2026)
+Question: is there something to see for somebody who stays with the three sleeping sharks by day? (Gary's Ok of 24 Dec 19:27Z to "what wakes them, and what she sees if she stays still".)
+Story: toward noon the sun comes down the cave's chimney and lies as one bright patch on the sand. It crawls over the bed. When it has lain on the old one's face for a while, that one stirs, yawns, rises, swims a slow round and
+lies down where the sun does not reach. The patch crawls on to the small one's face, and it follows. Now the curious one has nobody at its side any more, and that is what wakes it. If she hangs still it comes to look at her first,
+goes once round her, and then pushes in with the other two. The heap lies in the shade again and the sun falls on empty sand. If she rushes, the bed is empty in seconds; after a minute and a half of quiet they come back.
+Prior work: `core/m35_lives/heap.gd` (their night, PR 514), `core/m08_wary`, the picture's shark (plans/look/dream_dec22/src/nurse.py). New: the day in heap.gd 0.2.0, the living body `blockout/blockout_shark.gd`.
+
+Real (tawny nurse shark, *Nebrius ferrugineus*): spends the day resting in piles in caves and under ledges, the same small home every day; hunts at night; divers can come close without trouble
+(https://en.wikipedia.org/wiki/Tawny_nurse_shark); most often seen resting in caves or under ledges by day (https://www.livingoceansfoundation.org/tawny-nurse-sharks/).
+Ours: that the sun on its face wakes one, that one left alone misses the others, the round, the yawn, the look at her, all times and distances. The sun is the game's own: a line from each face to the sun through the level's rock.
+
+| # | Number | Why |
+|---|---|---|
+| N1 | nobody there, 6 seeds: the old one rises first, the small one second, the curious one last, all within 4 minutes | a story, in order |
+| N2 | each of the first two wakes with the sun on its face; without sun nobody wakes for the sun, and nobody leaves the bed for good | the cause is real |
+| N3 | without touch the curious one does not follow the small one within a minute | left alone is felt |
+| N4 | at the end all three lie in the shade bed, none with sun on its face | the heap is whole again |
+| N5 | she hangs still, 6 seeds: the curious one comes within 2 m in all, the shy one never within 1.5 m, nobody flees | a visit, not a crowd |
+| N6 | she rushes in: bed empty in 8 s, nobody asleep again for 60 s, somebody within 3 minutes | patience is the skill |
+| N7 | same first stirring at 30, 60 and 120 steps a second (0.2 s); no jump in speed over 1.2 m/s in 1/30 s | no jitter |
+| N8 | swimming, never in rock (balls of 0.22 m at nose and middle) more than 1 % of the time, by day and by night | the way was measured in the real rock |
+| N9 | by night in the real rock: all three go out, search 2 holes or more each and come home within 8 minutes | their night still works here |
+| N10 | through the game's own input: calm films 3 kinds of act or more; one who rushes in and then waits films nothing for the first minute (written first as "rushed at most 1", changed after the first run: the test's rusher does wait, and the sharks do come back) | patience is the skill |
+| N11 | the level's animals under 1.0 ms a tick; drawn bodies where their brains are, to 0.1 m | |

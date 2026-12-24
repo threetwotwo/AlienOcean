@@ -248,25 +248,27 @@ func _physics_process(dt: float) -> bool:
 func _process(_d: float) -> bool:
 	if film == "" or g == null or not g.ready_done or m.kit == null: return false
 	frame += 1
-	var t: float = g.clock.t
+	var t: float = g.clock.t + _skipped()
 	var want := cut.is_empty()
 	var warm := want
 	var nth := every
 	for c in cut:
 		if t >= c[0] and t <= c[1]: want = true; nth = every * int(c[2])
-		warm = warm or (t >= c[0] - 1.6 and t <= c[1])
+		warm = warm or (t >= c[0] - _warm_s() and t <= c[1])
 	root.disable_3d = not warm                            # between the cuts the world is not drawn; the picture settles 1.6 s before each (the draw loop
 	# itself stays on: with it off, what the game sends the graphics card each frame piled up and stalled the run)
 	if g.sea != null and g.sea.get("fft") != null:        # and the waves are not worked out
 		if warm and not g.sea.fft.is_processing(): g.sea.fft.time_s = fmod(t, 600.0)
 		g.sea.fft.set_process(warm)
-	if frame % 30 == 0: print("  film: %.0f s wall, %.1f s played, %s, %d frames" % [Time.get_ticks_msec() / 1000.0, t, "drawing" if warm else "skipping", shots.size()])
+	if frame % 30 == 0: printerr("  film: %.0f s wall, %.1f s played, %s, %d frames" % [Time.get_ticks_msec() / 1000.0, t, "drawing" if warm else "skipping", shots.size()])
 	if want and frame % nth == 0:
-		RenderingServer.frame_post_draw.connect(_save.bind(shots.size()), CONNECT_ONE_SHOT); shots.append(snappedf(t, 0.01))
+		RenderingServer.frame_post_draw.connect(_save.bind(shots.size()), CONNECT_ONE_SHOT); shots.append(snappedf(t, 0.01)); printerr("  picture %d at %.2f, %.0f s wall" % [shots.size(), t, Time.get_ticks_msec() / 1000.0])
 	if done or t > secs or (not cut.is_empty() and t > float(cut[-1][1]) + 0.2):
 		_finish(); return true
 	return false
 
+func _skipped() -> float: return 0.0      # what a film left out by a jump, s
+func _warm_s() -> float: return 1.6
 func _save(n: int) -> void: root.get_texture().get_image().save_jpg("%s/f%05d.jpg" % [film, n], 0.92)
 
 var _over := false

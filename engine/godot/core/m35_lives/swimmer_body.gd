@@ -12,6 +12,7 @@ var vel := Vector3.ZERO
 var turn := 1.6                         # rad/s, the most
 var dash := 0.09                        # s: how soon it is up to speed in a hurry; a big one needs longer
 var half := 0.25                        # m: how much room it needs
+var gap := 0.25                         # m: how far it keeps off the floor ahead, over its own half; 0 to come down on it
 var over := true                        # may it go over a low coral; an eel goes round
 var through = null                      # the one solid it may enter (an eel in a coral), or null
 var trail := PackedVector3Array()       # where its nose was, newest first, a point every STEP
@@ -121,7 +122,7 @@ func _clear(want: Vector3, look: float, floor_y: Callable, solids: Array) -> Vec
 	var rise := -INF
 	for a in [0.5, 1.3, 2.4]:
 		if a > look + 0.4: break
-		var q := pos + out.normalized() * float(a); rise = maxf(rise, (float(floor_y.call(q.x, q.z)) + half + 0.25 - q.y) / float(a))
+		var q := pos + out.normalized() * float(a); rise = maxf(rise, (float(floor_y.call(q.x, q.z)) + half + gap - q.y) / float(a))
 	if rise > 0.0: out.y += rise * 1.3
 	return out.normalized()
 
