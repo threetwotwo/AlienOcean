@@ -200,7 +200,13 @@ func skin_of(p: String) -> String:
 	return ""
 
 ## The piece's baked material, or null when baking is off or the piece has no maps.
-func _baked_material(p: String) -> ShaderMaterial:
+## coat: the ruling colour this place wears (T_<piece>_BC<skin>_<coat>.png, tools/reef_rock/cover.py), "" or one it does not have = the piece's own map; shape maps are shared.
+func _baked_material(p: String, coat := "") -> ShaderMaterial:
+	if coat != "":
+		var f := _bake_dir(p).path_join("T_%s_BC%s_%s.png" % [p, skin_of(p), coat]); var own := _baked_material(p)
+		if own == null or not FileAccess.file_exists(f): return own
+		if not _baked.has(p + ":" + coat): _baked[p + ":" + coat] = own.duplicate(); _baked[p + ":" + coat].set_shader_parameter("bake_bc", _image_tex(f))
+		return _baked[p + ":" + coat]
 	if _baked.has(p): return _baked[p]
 	_baked[p] = null
 	var bd := _bake_dir(p)

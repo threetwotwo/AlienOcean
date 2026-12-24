@@ -16,12 +16,12 @@ import json, math, os, re, struct
 import numpy as np
 from numba import njit, prange
 from grid import vnoise, _h
+from kin import family
 
 # crown, body, seam (sRGB bytes): the corals' own hues, a step darker and quieter than they are, so the corals lead
 FAMILY = {'rose': ((190, 140, 148), (150, 104, 118), (84, 50, 68)), 'violet': ((160, 150, 200), (116, 106, 162), (58, 52, 98)), 'green': ((140, 188, 150), (82, 130, 113), (44, 78, 78)),
           'gold': ((200, 180, 114), (146, 128, 82), (82, 68, 48)), 'olive': ((158, 168, 122), (116, 128, 90), (58, 70, 56)), 'mauve': ((188, 158, 174), (146, 118, 142), (80, 62, 92))}
 NAMES = list(FAMILY); QUIET = (NAMES.index('olive'), NAMES.index('mauve'))
-KIN = (('salmon|rose|pink', 'rose'), ('lilac|violet|bluebell|lavender', 'violet'), ('mint|teal|green|sage', 'green'), ('gold|ochre|cream', 'gold'))
 
 
 def lin(c): c = np.asarray(c, float) / 255; return np.where(c <= 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4)
@@ -32,16 +32,17 @@ def near(scene, root, piece, was=''):
     """(n, 5): foot x, y, z in the piece's own frame (z up), half width (m), family."""
     s = json.load(open(scene)); at = [np.array(q['at']).reshape(3, 4) for q in s['stones'] if q['piece'] in (piece, was)]; out = []
     if not at: raise SystemExit(piece + ' is not in ' + scene)
+    at = [max(at, key=lambda A: np.linalg.norm(A[:, 0]))]   # a stone that stands in several places: its own map is the largest one's, the others wear a coat (`coats`)
     for r in s['reef']:
-        f = os.path.basename(r['file']); k = next((v for p, v in KIN if re.search(p, f)), None)
+        k = family(r['file'])
         if k is None: continue
         b = open(os.path.join(root, r['file']), 'rb').read(); j = json.loads(b[20:20 + struct.unpack('<I', b[12:16])[0]]); lo, hi = (np.array([j['accessors'][p['attributes']['POSITION']][e] for m in j['meshes'] for p in m['primitives']]) for e in ('min', 'max')); w = 0.25 * float((hi.max(0) - lo.min(0))[[0, 2]].sum())
-        out += [[*(np.linalg.inv(A[:, :3]) @ (q[:, 3] - A[:, 3])), w * np.linalg.norm(q[:, 0]) / np.linalg.norm(A[:, 0]), NAMES.index(k)] for q in (np.array(v).reshape(3, 4) for v in r['at']) for A in at]   # a stone that stands in several places wears the corals of them all
+        out += [[*(np.linalg.inv(A[:, :3]) @ (q[:, 3] - A[:, 3])), w * np.linalg.norm(q[:, 0]) / np.linalg.norm(A[:, 0]), NAMES.index(k)] for q in (np.array(v).reshape(3, 4) for v in r['at']) for A in at]
     return np.array(out)
 
 
 @njit(parallel=True, cache=True, fastmath=True)
-def _hold(C, lo, h, n, nf, seed, broad):
+def _hold(C, lo, h, n, nf, seed, broad, reach):
     """How strongly each family holds each block of space."""
     W = np.zeros((n[0], n[1], n[2], nf), np.float32)
     for i in prange(n[0]):
@@ -49,16 +50,17 @@ def _hold(C, lo, h, n, nf, seed, broad):
             for k in range(n[2]):
                 x, y, z = lo[0] + i * h, lo[1] + j * h, lo[2] + k * h
                 for q in range(len(C)):
-                    r = C[q, 3]; d = math.sqrt((x - C[q, 0]) ** 2 + (y - C[q, 1]) ** 2 + (z - C[q, 2]) ** 2) / (0.35 + 1.1 * r)
+                    r = C[q, 3]; d = math.sqrt((x - C[q, 0]) ** 2 + (y - C[q, 1]) ** 2 + (z - C[q, 2]) ** 2) / (reach * (0.35 + 1.1 * r))
                     if d < 3: W[i, j, k, int(C[q, 4])] += (0.15 + r) * math.exp(-d * d)
                 a = vnoise(x / broad, y / broad, z / broad, seed + 5); m = 0.05 + 0.30 * W[i, j, k, :nf - 2].max(); W[i, j, k, nf - 2] = m * (1 + 0.6 * a); W[i, j, k, nf - 1] = m * (1 - 0.6 * a)   # never one colour alone: the two quiet kinds show here and there as guests
     return W
 
 
 class Field:
-    def __init__(s, C, lo, hi, seed, broad=1.6):
+    def __init__(s, C, lo, hi, seed, broad=1.6, reach=1.0, quiet=None):   # reach: how far from its foot a coral still colours the stone; what no coral explains goes to the quiet kinds
         s.h = max(0.08, float(np.max(np.asarray(hi) - lo)) / 160); s.lo = np.asarray(lo, float) - s.h; s.C = C[((C[:, :3] > s.lo - 1) & (C[:, :3] < np.asarray(hi) + 1)).all(1)]; s.seed = seed
-        s.W = _hold(s.C, s.lo, s.h, np.ceil((np.asarray(hi) - s.lo) / s.h).astype(np.int64) + 2, len(NAMES), seed, broad)
+        s.W = _hold(s.C, s.lo, s.h, np.ceil((np.asarray(hi) - s.lo) / s.h).astype(np.int64) + 2, len(NAMES), seed, broad, reach)
+        if quiet: k = NAMES.index(quiet); s.W[..., QUIET[0] + QUIET[1] - k] *= 0.35; s.W[..., k] *= 1.3   # which of the two quiet kinds fills the free faces
 
 
 @njit(cache=True, fastmath=True)
@@ -119,7 +121,7 @@ def lie(P, sky, W, lo, h, seed, px, only_h):
         if only_h: continue
         lip = math.exp(-((edge - max(0.030, 3 * px)) / max(0.022, 2.5 * px)) ** 2)
         O[i, 1] = min(max(0.10 + 0.62 * cu + 0.42 * (ball - 0.5) * (0.5 + 0.5 * rim) + 0.10 * rim + 0.05 * fine, 0.0), 1.0)      # the light lies on the cushions; a single body shows by its own roundness, no line is drawn round it
-        O[i, 2] = 0.16 * (2 * _h(p, q, r, seed + 23) - 1) + 0.12 * (2 * k3 - 1) + 0.35 * _fbm(x, y, z, 0.5, 2, seed + 70) + 0.12 * lip; O[i, 3] = _s(sky[i], 0.0, 0.05); O[i, 4] = lip
+        O[i, 2] = 0.16 * (2 * _h(p, q, r, seed + 23) - 1) + 0.12 * (2 * k3 - 1) + 0.35 * _fbm(x, y, z, 0.5, 2, seed + 70) + 0.12 * lip; O[i, 3] = 0.75 + 0.25 * _s(sky[i], 0.0, 0.05); O[i, 4] = lip
         # the family that rules here, one running into the next over a hand's length
         g0 = min(max((X - lo[0]) / h + 0.9 * a, 0.0), n[0] - 1.01); g1 = min(max((Y - lo[1]) / h + 0.9 * b, 0.0), n[1] - 1.01); g2 = min(max((Z - lo[2]) / h + 0.9 * c, 0.0), n[2] - 1.01); i0, i1, i2 = int(g0), int(g1), int(g2); g0 -= i0; g1 -= i1; g2 -= i2; all_ = 1e-9
         for f in range(n[3]):
@@ -149,6 +151,16 @@ def mounds(d, lo, h, seed, a):
     return o
 
 
+def rolled(d, lo, h, seed, r, sand=0.0):
+    """A thick round edge where the stone runs out flat on the sand (record key `rim`, its radius in m): the growing front of what covers it, a little uneven. Steep sides stay."""
+    from scipy import ndimage
+    Z = lo[2] + np.arange(d.shape[2]) * h; out = ((d > 0) & (Z > sand - 0.06)).any(2); top = np.where(out, np.where(d > 0, Z, -9).max(2), -9.0); e = ndimage.distance_transform_edt(out) * h - ndimage.distance_transform_edt(~out) * h
+    low = 1 - ss(ndimage.gaussian_filter(np.where(out, np.clip(top - sand, 0, 0.6), 0) , 0.08 / h) / np.maximum(ndimage.gaussian_filter(out.astype(float), 0.08 / h), 0.05), 0.12, 0.26)
+    x, y = (lo[k] + np.arange(d.shape[k]) * h for k in (0, 1)); X, Y = np.meshgrid(x, y, indexing='ij'); n = np.array([vnoise(a * 4.0, b * 4.0, 0.0, seed + 140) for a, b in zip(X.ravel(), Y.ravel())]).reshape(X.shape)
+    R = r * (1 + 0.45 * n) * ndimage.gaussian_filter(low, 0.05 / h); t = R[:, :, None] - np.sqrt((e - 0.85 * R)[:, :, None] ** 2 + (Z[None, None] - sand - 0.45 * R[:, :, None]) ** 2); t = np.where(R[:, :, None] > 0.03, t, -1.0)
+    k = 0.05; q = np.clip(0.5 + 0.5 * (t - d) / k, 0, 1); return (d * (1 - q) + t * q + k * q * (1 - q) * (np.abs(t - d) < k)).astype(np.float32)
+
+
 @njit(parallel=True, cache=True, fastmath=True)
 def feet(P, C):
     """1 in the open, less close to where a coral stands: the shade and the dirt of a foot."""
@@ -158,6 +170,18 @@ def feet(P, C):
             r = 0.55 * C[q, 3] + 0.03; e = ((P[i, 0] - C[q, 0]) ** 2 + (P[i, 1] - C[q, 1]) ** 2 + (P[i, 2] - C[q, 2]) ** 2) / (r * r)
             if e < 6: o[i] *= 1 - 0.55 * math.exp(-e)
     return o
+
+
+@njit(parallel=True, cache=True, fastmath=True)
+def _guest(P, seed, broad):
+    o = np.empty(len(P), np.float32)
+    for i in prange(len(P)): o[i] = 0.42 * _s(_fbm(P[i, 0] / broad, P[i, 1] / broad, P[i, 2] / broad, 1.3, 3, seed + 120), 0.10, 0.55)
+    return o
+
+
+def coat(S, P, fam, seed, broad=1.6):
+    """The same cover in the colour of one family, with a little of its quiet kin in soft patches."""
+    o = S.copy(); o[:, 5:] = 0; g = _guest(P, seed + 7 * NAMES.index(fam), broad); o[:, 5 + NAMES.index(fam)] = 1 - g; o[:, 5 + NAMES.index('olive' if fam in ('green', 'gold') else 'mauve')] += g; return o
 
 
 def paint(bare, S, up, sky, foot):
