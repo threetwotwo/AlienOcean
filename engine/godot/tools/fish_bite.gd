@@ -75,6 +75,7 @@ func _process(_d: float) -> bool:
 				var where := aimed + Vector3(v * (HeadMotion.SEE_IT + 0.11), 0, 0) + Vector3(0.75, float(o.get("food_y", -0.15)), 0.1) * float(m[1])
 				crumb.scale = Vector3(1.5, 0.8, 0.8) * bl * 0.012; crumb.visible = true; eaten = -1.0; crumb.set_meta("at", where)
 				su.offer(1, func(): return where, bl * 0.012); su.take(hm, 0, 1, float(a[2]) if a[2] != "" else 1.0)
+			elif a[1] == "blink": hm._wink[0] = 0.0
 			elif String(a[1]).begins_with("feel."):
 				if a[1] == "feel.fright": coil = 0.14      # (the dash comes with the kick, not with the coil)
 				hm.show(0, String(a[1]).substr(5), float(a[2]) if a[2] != "" else 1.0, (VIEWS[o.get("view", "side")][0] as Vector3).normalized())      # (toward the lens)
@@ -83,8 +84,8 @@ func _process(_d: float) -> bool:
 	var v := Vector3.RIGHT * float(o.get("speed", 0.25)) * bl
 	if hm.mood.feels(0) != "":
 		var tn: Vector3 = hm.mood.body(0) * (PI / 180.0); xf.basis = xf.basis * Basis(Vector3.UP, -tn.x) * Basis(Vector3.BACK, tn.y) * Basis(Vector3.RIGHT, tn.z); mm.set_instance_transform(0, xf)
-	su.follow(hm, 0, xf, v); su.step(hm, dt); hm.put(0, 0, hm.now(0)); hm.put_gaze(0, 0, hm.gaze(0)); hm.put_light(0, 0, 1.0, 0, hm.pull(0)); hm.put_fins(0, 0, hm.fins(0, fast + dash, ph)); hm.put_unpaired(0, 0, hm.unpaired_now(0, fast)); hm.flush()
+	su.follow(hm, 0, xf, v); su.step(hm, dt); hm.put(0, 0, hm.now(0)); hm.put_gaze(0, 0, hm.gaze(0)); hm.put_light(0, 0, 1.0, 0, hm.pull(0), 0.0 if o.get("no_lids", false) else HeadMotion.lids_packed(hm.lids(0))); hm.put_fins(0, 0, hm.fins(0, fast + dash, ph)); hm.put_unpaired(0, 0, hm.unpaired_now(0, fast)); hm.flush()
 	if crumb.visible: var p: Vector3 = su.drawn(1); crumb.global_position = p if p != Vector3.INF else crumb.get_meta("at"); crumb.visible = eaten < 0.0
-	var e: Array = VIEWS[o.get("view", "side")]; var aim := xf.origin + Vector3((0.5 - e[2] - minf(lag, 0.45)) * bl, -0.02 * bl, 0)
+	var e: Array = VIEWS[o.get("view", "side")]; var aim := xf.origin + Vector3((0.5 - e[2] - minf(lag, 0.45)) * bl, (float(o.get("high", 0.0)) - 0.02) * bl, 0)
 	g.world_root.cam_attr.frustum_near = minf(0.02, 0.1 * float(e[1]) * bl); g.world_root.set_fov(50.0); cam.look_at_from_position(aim + (e[0] as Vector3).normalized() * float(e[1]) * float(o.get("wide", 1.0)) * bl, aim, Vector3.UP); g.world_root.apply(cam.global_position.y)
 	return false
