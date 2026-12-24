@@ -59,7 +59,7 @@ def main():
     raw(os.path.join(RAW, "cavelight.raw"), v, n, C, t); z = np.zeros_like(v); raw(os.path.join(RAW, "cavelight_col.raw"), v, z, z, t); raw(os.path.join(RAW, "cavelight_shade.raw"), v - n * .12, n, z, t)
     life = P["forest"]["life"]; at = np.array([q[1] for q in life]); a, r, h = flat(at); out = (at[:, 2] > LOW) & (r < rim(a, h) + .25); P["forest"]["life"] = [q for q, o in zip(life, out) if not o]; P["ledges"]["parts"] = parts + ["cavelight"]; print(out.sum(), "corals over the hole out")
     P["less"] = {"colonies": ["nurse_shark"]}; P["more"] = {"colonies": [{"kind": "rest", "species": "nurse_shark", "label": "Tawny nurse sharks", "doing": "asleep in a heap", "second": "one yawns and settles again", "size": 2.8, "flow_deg": 90, "seed": 5,
-        "body": "res://assets/world/canyons/nurse_shark.res", "at": [[x, y, -19.53] for x, y, _, _ in BEDS], "beds": [[a, m] for _, _, a, m in BEDS], "away": [11.5, -3.5, 3], "params": {"fid_m": 3.2, "still_k": .35, "hide_hl": 1.4, "rise_hl": 2.6, "wait_lo": 9, "wait_hi": 14, "notice_m": 12, "trust_s": 20}}]}
+        "body": "res://assets/world/canyons/nurse_shark.res", "at": [[x, y, -19.6] for x, y, _, _ in BEDS], "beds": [[a, m] for _, _, a, m in BEDS], "away": [11.5, -3.5, 3], "params": {"fid_m": 3.2, "still_k": .35, "hide_hl": 1.4, "rise_hl": 2.6, "wait_lo": 9, "wait_hi": 14, "notice_m": 12, "trust_s": 20}}]}
     json.dump(P, open(F, "w"), separators=(",", ":"))
 
 if __name__ == "__main__": main()

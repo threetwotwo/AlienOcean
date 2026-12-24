@@ -141,7 +141,7 @@ func _draw_all() -> void:
 			var go: Vector3 = cover[i] - h; var ya := yaw + 0.5 * sin(ph * 3.0) if i >= beds.size() else deg_to_rad(float(beds[i][0]) - 90.0); var long := size * (0.85 + 0.3 * fmod(ph, 1.0)) if i >= beds.size() else float(beds[i][1])
 			if o < 0.98: ya = lerp_angle(ya, atan2(-go.x, -go.z), smoothstep(0.0, 0.35, 1.0 - o))
 			var arc := Vector3.UP * 2.4 * sin(PI * clampf(o, 0.0, 1.0)) * 0.5
-			var bs := Basis(Vector3.UP, ya + 0.10 * sin(_t * 5.0) * smoothstep(0.0, 0.2, 1.0 - o)) * Basis(Vector3.RIGHT, 0.10 * bond + 0.05 * sin(_t * 1.3 + ph))
+			var bs := Basis(Vector3.UP, ya + 0.10 * sin(_t * 5.0) * smoothstep(0.0, 0.2, 1.0 - o)) * Basis(Vector3.RIGHT, (0.10 * bond + 0.05 * sin(_t * 1.3 + ph)) * (1.0 if body == null else 0.2 + 0.8 * (1.0 - o)))      # (a real body lies on the sand and only breathes)
 			_mm.set_instance_transform(i, Transform3D(bs.scaled(Vector3.ONE * long), cover[i].lerp(h, o) + arc))
 		else:                 # hangs picking at the water; its cover is a branch (or the dark under the ledge)
 			var th := _t * _haste; var w := Vector3(sin(th * 0.7 + ph), 0.5 * sin(th * 0.9 + ph * 2.0), cos(th * 0.6 + ph * 1.7)) * _sway * o
