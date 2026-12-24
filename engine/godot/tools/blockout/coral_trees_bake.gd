@@ -1,10 +1,10 @@
 ## Bakes the giant coral trees for the game (23 Dec 2026): raw meshes from tools/blockout/coral_trees_level.py -> Godot meshes with levels of detail (meshoptimizer, as
-## GlbLoader does at load), packed, and their solid shapes. Run: godot --headless --path . --script res://tools/blockout/coral_trees_bake.gd -- <raw folder> <out folder> [level whose corals to pack]
+## GlbLoader does at load), packed, and their solid shapes. Run: godot --headless --path . --script res://tools/blockout/coral_trees_bake.gd -- <raw folder> <out folder> [level whose corals to pack] [life_only]
 extends SceneTree
 
 func _initialize() -> void:
 	var u := OS.get_cmdline_user_args(); var from := u[0]; var to := u[1]; DirAccess.make_dir_recursive_absolute(to)
-	for f in DirAccess.get_files_at(from):
+	for f in DirAccess.get_files_at(from) if not "life_only" in u else PackedStringArray():
 		if not f.ends_with(".raw") or f.begins_with("coral_"): continue
 		var b := FileAccess.open(from.path_join(f), FileAccess.READ); var nv := b.get_32(); var ni := b.get_32(); var arr := []; arr.resize(Mesh.ARRAY_MAX)
 		arr[Mesh.ARRAY_VERTEX] = b.get_buffer(nv * 12).to_vector3_array(); arr[Mesh.ARRAY_NORMAL] = b.get_buffer(nv * 12).to_vector3_array(); arr[Mesh.ARRAY_COLOR] = b.get_buffer(nv * 16).to_color_array(); arr[Mesh.ARRAY_INDEX] = b.get_buffer(ni * 4).to_int32_array()
@@ -26,7 +26,8 @@ func _life(to: String, level: String) -> void:
 	var LIB := "res://assets/world/reef/%s/" % ("lib_kit" if level == "coral_trees" else "lib_garden8")
 	if not FileAccess.file_exists(LIB + "library.json"):
 		if not FileAccess.file_exists(OS.get_cmdline_user_args()[0].path_join("picture_kit.json")) or not ResourceLoader.exists(to): print("no reef library here: life.res stays as it is"); return
-		var old: Resource = load(to); var had: Dictionary = old.get_meta("kit").duplicate(); _pictured(had); var o := Resource.new(); o.set_meta("kit", had); o.set_meta("material", (old.get_meta("material") as Material).duplicate())
+		var old: Resource = load(to); var had: Dictionary = old.get_meta("kit").duplicate(); for k: String in had.keys(): if k.begins_with("pic_"): had.erase(k)
+		_pictured(had); var o := Resource.new(); o.set_meta("kit", had); o.set_meta("material", (old.get_meta("material") as Material).duplicate())
 		print("BAKED life ", had.size(), " corals, the library's as they were ", error_string(ResourceSaver.save(o, to, ResourceSaver.FLAG_COMPRESS))); return
 	var lib: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(LIB + "library.json")).meshes; var kit := {}
 	for q: Array in JSON.parse_string(FileAccess.get_file_as_string("res://sandboxes/%s/profile.json" % level)).forest.life:
