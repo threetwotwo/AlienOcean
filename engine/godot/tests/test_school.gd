@@ -432,6 +432,20 @@ func _run() -> void:
 		var open38 := h38.fins(2, 0.2, 0.0).r + h38.fins(2, 0.2, 0.0).g
 		_add("S38", "side fins: a cruise flicks within the clip, a hanging fish rows left and right in turn, a fright claps them shut and calm opens them, no jumps", most38 <= 1.0 and lift38 > 2.2 and lift38 < 3.2 and apart > 0.6 and jump38 < 0.15 and shut38 < 0.05 and other38 > 1.5 and open38 > 1.5,
 			{"cruise": snappedf(most38, 0.01), "row": snappedf(lift38, 0.01), "left_right": snappedf(apart, 0.01), "jump": snappedf(jump38, 0.001), "shut": snappedf(shut38, 0.001), "open": snappedf(open38, 0.01)})
+	# S51 (25 Dec, two blind judges: "only the tail moves"): the school asked for the side fins at the speed its body's wave is DRAWN at, never below steady.U_min 1.45, so no fish in
+	# the game ever rowed. Now it gives the fish's own speed; and a species whose export says row_U_BLps rows its way along at a cruise, both fins at once, tips behind, its body
+	# almost still, until its second speed. The lift and the tip come back out of their one number
+	if _want("S51"):
+		var H51 := preload("res://fish/head_motion.gd"); var base51 := {"head_motion": {"drives": ["jaw", "throat", "cover", "skull"], "clips": {"startle": {"tempo": 1.0}}}}
+		var row51 := base51.duplicate(true); row51["row_U_BLps"] = [2.8, 4.0]; var w51 := H51.new(row51, 4); var p51 := H51.new(base51, 4); w51.hold_acts(); p51.hold_acts()
+		var top51 := 0.0; var low51 := 9.0; var apart51 := 0.0; var tip51 := 0.0; var turns51 := 0; var was51 := 0.0; var plain51 := 0.0
+		for f in 120:
+			w51.advance(1.0 / 60.0); p51.advance(1.0 / 60.0); var c51 := w51.fins(1, 1.1, 0.0); top51 = maxf(top51, c51.r); low51 = minf(low51, c51.r); apart51 = maxf(apart51, absf(c51.r - c51.g)); var k51 := w51.curl(1).x; tip51 = maxf(tip51, absf(k51))
+			if signf(k51) != signf(was51) and f > 0: turns51 += 1
+			was51 = k51; var q51 := H51.bent(c51.r, k51); var by51 := floorf(q51 / 16.0); apart51 = maxf(apart51, 0.0 if absf(q51 - 16.0 * by51 - c51.r) < 1e-3 and absf(0.01 * by51 - 1.28 - k51) < 0.006 else 9.0); plain51 = maxf(plain51, p51.fins(1, 2.0, 0.0).r)
+		var node51 := FileAccess.get_file_as_string("res://adapters/godot/school_node.gd"); var own51 := node51.count("head.fins(i, look_v[i]") == 2 and node51.count("head.fins(i, look_u[i]") == 0
+		_add("S51", "rowing: the school gives a fish's own speed, a rower strokes with both side fins at a cruise, tips behind, body almost still; at speed the tail takes over; others only flick", own51 and top51 > 3.2 and low51 < 1.4 and apart51 < 0.05 and tip51 > 0.5 and turns51 >= 5 and w51.wave_left(1.1) < 0.25 and w51.wave_left(4.2) > 0.99 and w51.fins(1, 4.2, 0.0).r < 0.1 and plain51 <= 1.0 and p51.wave_left(0.3) == 1.0,
+			{"stroke": [snappedf(low51, 0.01), snappedf(top51, 0.01)], "left_right": snappedf(apart51, 0.001), "tip": snappedf(tip51, 0.01), "half_strokes_2s": turns51, "body_left": snappedf(w51.wave_left(1.1), 0.01), "own_speed": own51})
 	# S39 (23 Dec, Gary "gives each fish a unique slightly different look/personality"): in a school every fish carries its own number to the picture whatever order
 	# it is drawn in, its nerve and curiosity follow its temperament, a record's word wins, and vary_look = false is the species itself (the old look)
 	if _want("S39"):

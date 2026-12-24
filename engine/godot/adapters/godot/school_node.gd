@@ -552,14 +552,14 @@ func _draw(alpha: float) -> void:
 		mm.set_instance_custom_data(k, cd)
 		var acts: bool = head != null and _sharp[i] == 2
 		if suction != null and acts: suction.follow(head, i, xf, (_cur[i] - _prev[i]) / sim.dt)
-		if acts: head.put(lod, k, head.now(i)); head.put_gaze(lod, k, head.gaze(i)); head.put_light(lod, k, head.light(i), i, head.pull(i), HeadMotion.lids_packed(head.lids(i)), head.corner(i)); head.put_fins(lod, k, head.fins(i, look_u[i], _swim_ph[i], look_bend[i])); head.put_unpaired(lod, k, head.unpaired_now(i, look_u[i], look_bend[i]))
-		elif head != null: head.put_small(lod if lod < 4 else HeadMotion.FAR_ROW + lod - 4, k, i, look_u[i], look_bend[i])      # (nothing else is ever written to those levels' rows)
+		if acts: head.put(lod, k, head.now(i)); head.put_gaze(lod, k, head.gaze(i)); head.put_light(lod, k, head.light(i), i, head.pull(i), HeadMotion.lids_packed(head.lids(i)), head.corner(i)); head.put_fins(lod, k, head.fins(i, look_v[i], _swim_ph[i], look_bend[i]), head.curl(i)); head.put_unpaired(lod, k, head.unpaired_now(i, look_v[i], look_bend[i]))
+		elif head != null: head.put_small(lod if lod < 4 else HeadMotion.FAR_ROW + lod - 4, k, i, look_v[i], look_bend[i])      # (nothing else is ever written to those levels' rows)
 		blo[lod] = blo[lod].min(pos); bhi[lod] = bhi[lod].max(pos); rmax = maxf(rmax, _size[i])
 		if _apart and px <= MAPS_PX:
 			fm.set_instance_transform(nf, xf); fm.set_instance_custom_data(nf, cd); nf += 1; flo = flo.min(pos); fhi = fhi.max(pos)
 		elif _apart or (px >= shadow_px and sm != null and pos.distance_squared_to(_at_eye) < lod_dist.y * lod_dist.y):
 			sm.set_instance_transform(ns, xf); sm.set_instance_custom_data(ns, cd)
-			if head != null: head.put(4, ns, head.now(i) if acts else Color(0, 0, 0, 0)); head.put_light(4, ns, 1.0, i, head.pull(i) if acts else 0.0); head.put_fins(4, ns, head.fins(i, look_u[i], _swim_ph[i], look_bend[i]) if acts else Color(0, 0, 0, 0)); head.put_unpaired(4, ns, head.unpaired_now(i, look_u[i], look_bend[i]))
+			if head != null: head.put(4, ns, head.now(i) if acts else Color(0, 0, 0, 0)); head.put_light(4, ns, 1.0, i, head.pull(i) if acts else 0.0); head.put_fins(4, ns, head.fins(i, look_v[i], _swim_ph[i], look_bend[i]) if acts else Color(0, 0, 0, 0), head.curl(i) if acts else Vector2.ZERO); head.put_unpaired(4, ns, head.unpaired_now(i, look_v[i], look_bend[i]))
 			ns += 1; slo = slo.min(pos); shi = shi.max(pos)
 	if head != null: head.flush()
 	fm.visible_instance_count = nf
@@ -689,6 +689,7 @@ func _look(i: int, alpha: float) -> void:
 	if not asset.is_empty():
 		look_u[i] = _swim_drive(i, vv)
 		look_amp[i] = _bc_k[i] * _amp_scale_u(look_u[i]) * _p_amp[i] * (1.0 + 0.5 * st)
+		if head != null and head.rower: look_amp[i] *= lerpf(head.wave_left(vv), 1.0, clampf(2.0 * st, 0.0, 1.0))      # (a wrasse rows its way along with a quiet body; a startled one uses its tail)
 	else:
 		var fb: float = (4.0 * vv / sim.L[i] + 4.0) / 3.0
 		look_amp[i] = clampf(0.5 * 0.3 * vv / maxf(fb, 0.1), 0.02, 0.12) * _p_amp[i] * (1.0 + 0.8 * st)   # Strouhal 0.3

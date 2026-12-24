@@ -15,6 +15,7 @@ build(fins, form) lays the feet of all of a fish's back and belly fins: two fins
 import numpy as np
 from scipy.ndimage import gaussian_filter1d, maximum_filter1d
 from scipy.sparse import diags, vstack
+from ..form import TAIL_LOBE as SKIN_LOBE
 
 FOOT_HIGH = 0.16            # ESTIMATE from the photos: share of a soft ray's length the flesh climbs
 FOOT_SPINE = 0.09           # ESTIMATE: ... of a spine's: it stands in a low sheath and folds down into it
@@ -59,11 +60,7 @@ def stand(g, t, rays, spines, form, foot=None):
 def line(form, top):
     """the outline the fins of the back or the belly stand on. The stalk's own rounds off at its end; the flesh of the tail's foot carries it straight on from there."""
     edge = form.TOP if top else form.BOT
-    def at(x):
-        x = np.clip(x, 0, form.XEND); y = np.asarray(edge(x), float)
-        if not hasattr(form, 'lobe'): return y
-        c = np.asarray(form.sec(x)[0], float).reshape(np.shape(y)); return c + (y - c) / form.lobe(x)
-    return at
+    return lambda x: np.asarray(form.stalk(top, np.clip(x, 0, form.XEND)) if hasattr(form, 'stalk') else edge(np.clip(x, 0, form.XEND)), float)
 
 
 def _section(form, x, y, sg, wide, n=28):
@@ -369,6 +366,7 @@ RAY_OUT = 0.7               # DEFAULT: from this far up the flesh the rays break
 TAIL_PLUMP = 0.16           # ESTIMATE: the small muscles over the rays' heads: their belly, x the stalk's half thickness at the rays' roots
 Q3 = np.linspace(0, 1, 15) ** 0.9      # rows, share of the way from the stalk to the flesh's edge
 SHUT = np.radians([14, 28, 42, 56, 70, 81, 90])      # DEFAULT: past the first and the last ray the two sides round off and meet in the outline
+FINGER = 0.22               # ESTIMATE from photos (moon wrasse, clownfish): the fin's own colour comes down into that skin along the rays and the skin runs out between them: at half way this much more and less
 OUT_FROM = 0.55             # DEFAULT: the skin the foot wears is the stalk's own next to it, this far to the stalk's end; from there on it is the same skin read back again (a stretched one drew
                             # its scales as long smears), in the tone it has there, and thins away into the fin's own coat
 
@@ -385,10 +383,16 @@ def _tail(card, fine, form, skin=None):
     R, M = _grid(card)[2].shape; q = max((nc - 1) / (max(int(card['rays']), 2) - 1), 1.0); x = np.linspace(-1, 1, nc); lv = gaussian_filter1d(np.asarray(fine['leave'], float), 0.5 * q, mode='nearest'); long_ = np.linalg.norm(g[-1] - g[0], axis=1); mid = long_[nc // 4:-(nc // 4)].mean()
     edge = np.minimum(gaussian_filter1d(lv + TAIL_HIGH * (1 + TAIL_LOBE * x * x) * mid / long_, 1.5 * q, mode='nearest'), TAIL_LIM); at = lambda c, s: np.stack([np.interp(s, t[:, c], g[:, c, i]) for i in range(3)], -1)
     # in the fin's own plane: each ray's way from its root in the stalk to the flesh's edge, and past the first and the last ray the outline: from the stalk's own, along it, onto the fin's leading edge
-    n = 40; way = np.linspace(0, 1, n); P = np.stack([at(c, way * edge[c]) for c in range(nc)]); lo = 0 if g[0, 0, 1] < g[0, -1, 1] else -1; sheets, fine_c, turn = [P], [np.arange(nc)], [np.zeros(nc)]
+    # (it begins where the stalk is still whole, in front of the rounded edge the skin ends in: begun at the rays' roots, a little behind it, the outline came down with that edge and rose again, a nick on every
+    # tail, 25 Dec; ahead: how much of each column lies in front of its ray's root)
+    n = 40; way = np.linspace(0, 1, n); lo = 0 if g[0, 0, 1] < g[0, -1, 1] else -1; P = []; ahead = np.zeros(nc); xs = min(float(g[0, :, 0].min()), form.XEND - SKIN_LOBE[0] - 0.006); mid_ = lambda x: 0.5 * (form.stalk(True, x) + form.stalk(False, x))
+    for i in range(nc):
+        r_ = g[0, i]; xa = np.linspace(xs, r_[0], 12)[:-1]; ya = mid_(xa) + (r_[1] - mid_(r_[0])) / form.stalk(True, r_[0], half=True) * form.stalk(True, xa, half=True); q_ = np.vstack([np.c_[xa, ya, 0 * xa + r_[2]], at(i, np.linspace(0, edge[i], 30))]); d_ = np.r_[0, np.cumsum(np.linalg.norm(np.diff(q_, axis=0), axis=1))]
+        ahead[i] = d_[11] / d_[-1]; P.append(np.stack([np.interp(way * d_[-1], d_, q_[:, j]) for j in range(3)], -1))
+    P = np.stack(P); soft = gaussian_filter1d(P, 3, axis=1, mode='nearest'); w_ = np.minimum(ease(way / 0.2), ease((1 - way) / 0.2))[None, :, None]; P = P * (1 - w_) + soft * w_; ahead = float(ahead.mean()); sheets, fine_c, turn = [P], [np.arange(nc)], [np.zeros(nc)]
     for e, first in ((0, True), (-1, False)):
         top = e != lo; sg = 1.0 if top else -1.0; L = (lambda own: lambda x: np.asarray(own(np.clip(x, 0, form.XEND)), float))(form.TOP if top else form.BOT); p = P[e]; x0 = p[0, 0]; S = np.array([x0, L(x0) - sg * LIFT]); d0 = unit(np.array([1.0, (L(x0 + 2e-3) - L(x0 - 2e-3)) / 4e-3])); E = p[-1, :2]; d1 = unit(p[-1, :2] - p[-6, :2]); a = np.linalg.norm(E - S); w = way[:, None]
-        B = S * (2 * w ** 3 - 3 * w ** 2 + 1) + a * d0 * (w ** 3 - 2 * w ** 2 + w) + E * (3 * w ** 2 - 2 * w ** 3) + a * d1 * (w ** 3 - w ** 2); over = np.maximum(sg * (L(B[:, 0]) - B[:, 1]) + LIFT * (2 * ease(way / 0.15) - 1), 0) * (B[:, 0] < form.XEND); over = np.maximum(over, gaussian_filter1d(over, 1.5)) * (1 - ease((way - 0.8) / 0.2)); B[:, 1] += sg * over
+        B = S * (2 * w ** 3 - 3 * w ** 2 + 1) + a * d0 * (w ** 3 - 2 * w ** 2 + w) + E * (3 * w ** 2 - 2 * w ** 3) + a * d1 * (w ** 3 - w ** 2); over = np.maximum(np.maximum(sg * (np.asarray(form.stalk(top, B[:, 0]), float) - B[:, 1]) * (B[:, 0] < form.XEND), sg * (p[:, 1] - B[:, 1])) + LIFT * (2 * ease(way / 0.15) - 1), 0); over = np.maximum(over, gaussian_filter1d(over, 1.5)) * (1 - ease((way - 0.8) / 0.2)); B[:, 1] += sg * over
         B = np.c_[B, p[:, 2]]; b = np.sin(SHUT)[:, None, None]; new = p[None] * (1 - b) + B[None] * b; sheets, fine_c, turn = ([new[::-1]] + sheets, [np.full(len(SHUT), 0)] + fine_c, [SHUT[::-1]] + turn) if first else (sheets + [new], fine_c + [np.full(len(SHUT), nc - 1)], turn + [SHUT])
     P, c, turn = np.concatenate(sheets), np.concatenate(fine_c), np.concatenate(turn); m = len(P); s = np.concatenate([np.zeros((m, 1)), np.cumsum(np.linalg.norm(np.diff(P[..., :2], axis=1), axis=-1), 1)], 1); long_f = s[:, -1:]
     # its height over that plane: it leaves the stalk along the skin and runs out to nothing along the rays, over the bellies of the small muscles, and never under what is left of the stalk. At its
@@ -405,10 +409,10 @@ def _tail(card, fine, form, skin=None):
         S0 = np.c_[P[:, 0, :2], h0]; n0 = unit(grad(form.sd_flank, S0)); d = np.minimum(seat(skin, S0, n0), 0)[:, None] * n0; back = (1 - ease(u / 0.3)); P = P + np.concatenate([d[:, :2], 0 * d[:, :1]], 1)[:, None] * back[..., None]; h = h + d[:, 2:] * back
     row = lambda A: np.stack([[np.interp(Q3, way, A[i, :, j]) for j in range(A.shape[2])] for i in range(m)]).transpose(0, 2, 1); Pq, hq, uq = row(P), row(h[..., None])[..., 0], row(u[..., None])[..., 0]; k = len(Q3)
     # the skin it wears (OUT_FROM), and how far the fin's own coat takes over
-    full = np.interp(c, np.arange(nc), lv / edge) * OUT_FROM; full = np.clip(full, 0.25, 0.8)[:, None]; soft = 0.06; back = full - np.sqrt((uq - full) ** 2 + soft ** 2) + (np.sqrt(full ** 2 + soft ** 2) - full); back = np.clip(back, 0, 1); held = np.where(uq < full, back, np.maximum(back, (np.sqrt(full ** 2 + soft ** 2) - soft)))
+    full = (ahead + (1 - ahead) * np.interp(c, np.arange(nc), lv / edge)) * OUT_FROM; full = np.clip(full, 0.25, 0.8)[:, None]; soft = 0.06; back = full - np.sqrt((uq - full) ** 2 + soft ** 2) + (np.sqrt(full ** 2 + soft ** 2) - full); back = np.clip(back, 0, 1); held = np.where(uq < full, back, np.maximum(back, (np.sqrt(full ** 2 + soft ** 2) - soft)))
     def on(b): q = np.stack([[np.interp(b[i], u[i], P[i, :, j]) for j in range(2)] for i in range(m)]).transpose(0, 2, 1); return np.concatenate([q, np.asarray(form.skin_z(q[..., 0], q[..., 1]), float)[..., None]], -1)
-    look, tone = on(back), on(held); bare = np.clip((uq - full) / (1 - full), 0, 1)      # (evenly: eased once more, olive turned to blue within a scale's width, a dark line across the trevally's tail)
-    T = Q3[None] * edge[c][:, None]; v0, v1 = uv[..., 1].min(), uv[..., 1].max(); du = (uv[0, -1, 0] - uv[0, 0, 0]) / (nc - 1); side = np.where(np.arange(m) < len(SHUT), -1, 1); U = uv[0, c, 0] + side * np.sin(turn) * np.minimum(1.5 * abs(du), 0.012) * np.sign(du); UV = np.stack([np.repeat(U[:, None], k, 1), v0 + T * (v1 - v0)], -1)
+    look, tone = on(back), on(held); bare = np.clip((uq - full) / (1 - full), 0, 1); bare = np.clip(bare + FINGER * np.cos(2 * np.pi * (ph - np.round(ph)))[:, None] * 4 * bare * (1 - bare), 0, 1)      # (evenly: eased once more, olive turned to blue within a scale's width, a dark line across the trevally's tail)
+    T = (Q3 ** (1 / (1 - ahead)))[None] * edge[c][:, None]; v0, v1 = uv[..., 1].min(), uv[..., 1].max(); du = (uv[0, -1, 0] - uv[0, 0, 0]) / (nc - 1); side = np.where(np.arange(m) < len(SHUT), -1, 1); U = uv[0, c, 0] + side * np.sin(turn) * np.minimum(1.5 * abs(du), 0.012) * np.sign(du); UV = np.stack([np.repeat(U[:, None], k, 1), v0 + T * (v1 - v0)], -1)
     ru = np.linspace(0, R - 1, rows); cc = np.repeat((c * (M - 1) / (nc - 1))[:, None], k, 1).ravel(); rr = np.stack([np.interp(T[i], t[:, c[i]], ru) for i in range(m)]).ravel(); hold = np.repeat(ease(Q3)[None], m, 0).ravel(); S = diags(1 - hold) @ _shares(cc, 0 * rr, R, M) + diags(hold) @ _shares(cc, rr, R, M)
     i = np.arange(m * k).reshape(m, k); F = np.stack([i[:-1, :-1], i[1:, :-1], i[1:, 1:], i[:-1, 1:]], -1).reshape(-1, 4); out = []
     for z in (1.0, -1.0):

@@ -101,6 +101,8 @@ ROOT_SKIN = (0.03, 0.20)      # ESTIMATE from photos (bluestripe snapper and blu
                               # a side fin, or the tail, still wears the skin it grew out of
 
 
+SCALE_TONE = 14.0     # DEFAULT (levels): what a scale's own light and dark is at most, where only that is wanted of it
+PURE = 2.0            # DEFAULT: between two pigments the colour is kept as strong as theirs, up to x this what their mixture has (opposite hues have none in the middle, whatever is done)
 TONE_BLUR = 0.012     # DEFAULT: how far round a place its tone is taken, x the map's side: a scale and a half
 
 
@@ -132,6 +134,15 @@ def _place_in(bands, P, S):
     return keep
 
 
+def pigments(a, b, w):
+    """from one colour to another (levels, 0 .. 255) as living skin goes there: cells of the one stand between cells of the other, and what is seen between them keeps its strength. Mixed as light, a green
+    and a pink made mud (a moon wrasse's tail stood in a brown plate; both blind judges, 25 Dec)."""
+    from ..maps import lab_rows
+    from ..coat.skin import to_rgb
+    lin = lambda q: np.where(q <= 10.3, q / 255 / 12.92, ((q / 255 + 0.055) / 1.055) ** 2.4); A, B = lab_rows(lin(np.clip(a, 0, 255))), lab_rows(lin(np.clip(b, 0, 255))); C = lambda q: np.hypot(q[:, 1], q[:, 2])[:, None]
+    M = A * (1 - w) + B * w; M[:, 1:] *= np.clip((C(A) * (1 - w) + C(B) * w) / np.maximum(C(M), 1.0), 1, PURE); q = np.clip(to_rgb(M), 0, 1); return np.where(q <= 0.0031308, 12.92 * q, 1.055 * q ** (1 / 2.4) - 0.055) * 255
+
+
 def root_skin(fin, skin, fin_maps, skin_maps, reach=0.03, bands=(), under=None):
     """the skin runs out onto a fin's root as it is, scale for scale, and thins away over ROOT_SKIN: the line where the fin's sheet cuts the skin is no line in the picture.
     (With the skin's tone alone carried over, a smooth fin began at a clean edge on a scaled flank: a leaf glued on; both blind judges, 23 Dec.)
@@ -147,25 +158,30 @@ def root_skin(fin, skin, fin_maps, skin_maps, reach=0.03, bands=(), under=None):
     Ps, _ = _on_map([skin['faces'][i] for i in k], [skin['uv'][i] for i in k], SV, np.zeros(len(SV)), ns); at = np.argwhere(np.isfinite(Ps[..., 0]))
     pts = Ps[tuple(at.T)]; d, i = cKDTree(pts).query(Pf[want], k=6); q = np.exp(-((d - d[:, :1]) / (0.7 * np.median(d[:, 3] - d[:, 0]) + 1e-12)) ** 2); q /= q.sum(1, keepdims=True); d = d[:, 0]      # (six texels, weighed: the nearest alone drew every scale's edge as a row of stitches)
     read = lambda A: (A[at[i][..., 0], at[i][..., 1]] * q[..., None]).sum(1); f_ = fr[want]; x = np.clip((ROOT_SKIN[1] - f_) / (ROOT_SKIN[1] - ROOT_SKIN[0]), 0, 1); x = x * x * (3 - 2 * x); y = np.clip((reach - d) / (0.7 * reach), 0, 1); x = x * y * y * (3 - 2 * y)
-    if len(bands): x = x * _place_in(bands, (Pf if fin.get('place') is None else _on_map(Fs, [uv[q] for q in Fs], fin['place'], fin['free'], nf)[0])[want], pts[i[:, 0]])
+    place = Pf if fin.get('place') is None else _on_map(Fs, [uv[q] for q in Fs], fin['place'], fin['free'], nf)[0]
+    if len(bands): x = x * _place_in(bands, place[want], pts[i[:, 0]])
     sm = np.asarray(skin_maps[0], float)[::-1]; tint = read(sm)[:, :3]
+    from scipy.ndimage import gaussian_filter
+    here = at[i[:, 0]]; on = np.isfinite(Ps[..., 0]).astype(float); wide = TONE_BLUR * ns; calm = np.stack([gaussian_filter(sm[..., c] * on, wide) for c in range(3)], -1) / np.maximum(gaussian_filter(on, wide), 1e-6)[..., None]; plain = calm[tuple(here.T)]
     if fin.get('tone') is not None:      # (its scales from one place, its tone from another: both without the scales' own light and dark, a blur over them)
-        from scipy.ndimage import gaussian_filter
-        on = np.isfinite(Ps[..., 0]).astype(float); wide = TONE_BLUR * ns; calm = np.stack([gaussian_filter(sm[..., c] * on, wide) for c in range(3)], -1) / np.maximum(gaussian_filter(on, wide), 1e-6)[..., None]
-        Pt = _on_map(Fs, [uv[q] for q in Fs], fin['tone'], fin['free'], nf)[0][want]; there = at[cKDTree(pts).query(Pt)[1]]; here = at[i[:, 0]]; tint = np.clip(tint + calm[tuple(there.T)] - calm[tuple(here.T)], 0, 255)
-    # pale skin lends a fin its scales, not its paleness: a yellow fin is yellow to its root (maps.pale_beside). Its foot of flesh, laid over the root in the belly's white, stood there as a white kerb
+        Pt = _on_map(Fs, [uv[q] for q in Fs], fin['tone'], fin['free'], nf)[0][want]; there = at[cKDTree(pts).query(Pt)[1]]; far = np.clip(np.linalg.norm(pts[i[:, 0]] - Pt, axis=1) / (0.25 * reach), 0, 1)[:, None]; own_ = tint - plain; plain = calm[tuple(there.T)]
+        tint = np.clip(plain + own_ * (1 - far) + np.clip(own_.mean(1, keepdims=True), -SCALE_TONE, SCALE_TONE) * far, 0, 255)      # (away from its own place only a scale's light and dark, no mark: read back again a bar on the stalk stood a second time on the tail, a sergeant major's, 25 Dec)
+    # pale skin lends a fin its scales, not its paleness: a yellow fin is yellow to its root (maps.pale_beside), but for a band of the coat that ends on the way (own is read past the foot: a clownfish's orange,
+    # from behind the black line, stood in the white in front of it, 25 Dec). Its foot of flesh, laid over the root in the belly's white, stood there as a white kerb
     rr, cc = np.nonzero(want); top = np.zeros(nf, int); np.maximum.at(top, cc, rr); cols = np.unique(cc); s_ = max(nf // 128, 2); ink = np.asarray((under or fin_maps)[0], float)[::-1]
     own = np.stack([ink[np.minimum(top[cols] + (j + 1) * s_, nf - 1), cols, :3] for j in range(3)]).mean(0); own = np.stack([gaussian_filter1d(own[:, k], nf / 100, mode='nearest') for k in range(3)], -1)[np.searchsorted(cols, cc)]
     from ..maps import lab_rows, pale_beside
-    lin = lambda a: np.where(a <= 10.3, a / 255 / 12.92, ((a / 255 + 0.055) / 1.055) ** 2.4); pale = pale_beside(lab_rows(lin(np.clip(tint, 0, 255))), lab_rows(lin(np.clip(own, 0, 255)))); pale = np.maximum(pale, fin.get('pad', 0.0)); r_ = np.clip(f_ / (0.3 * ROOT_SKIN[1]), 0, 1); pale = (pale * r_ * r_ * (3 - 2 * r_))[:, None]
+    lin = lambda a: np.where(a <= 10.3, a / 255 / 12.92, ((a / 255 + 0.055) / 1.055) ** 2.4); pale = pale_beside(lab_rows(lin(np.clip(plain, 0, 255))), lab_rows(lin(np.clip(own, 0, 255)))); pale = np.maximum(pale, fin.get('pad', 0.0)) * (_place_in(bands, place[top[cc], cc], place[want]) if len(bands) else 1.0); r_ = np.clip(f_ / (0.3 * ROOT_SKIN[1]), 0, 1); pale = (pale * r_ * r_ * (3 - 2 * r_))[:, None]
     lum = tint @ np.array([0.2126, 0.7152, 0.0722]); tint = tint * (1 - pale) + np.clip(own * np.clip(lum / max(float(np.median(lum)), 1.0), 0.75, 1.15)[:, None], 0, 255) * pale
     W = np.zeros((nf, nf)); W[want] = x; out = [np.array(m, float)[::-1].copy() for m in fin_maps]; S = [np.asarray(m, float)[::-1] for m in skin_maps]; w = x[:, None]
     for m, u in zip(out, under or ()): m[want] = np.asarray(u, float)[::-1][want]
-    out[0][want, :3] = out[0][want][:, :3] * (1 - w) + tint * w; solid = W
+    out[0][want, :3] = pigments(out[0][want][:, :3], tint, w); solid = W
     if fin.get('flesh'):      # (a foot of flesh is solid, whatever it wears, and thins out into the web's own film: it stopped being solid at its upper edge, one straight line across the snapper's rays, 24 Dec)
         up = _on_map(Fs, [uv[q] for q in Fs], V, np.asarray(fin['rise'], float)[:len(V)], nf)[1]; up = np.where(np.isfinite(up), np.clip((np.nan_to_num(up) - fin['flesh']) / (1 - fin['flesh']), 0, 1), 1); solid = np.maximum(W, 1 - up * up * (3 - 2 * up))
     if out[0].shape[-1] == 4: out[0][..., 3] += (255 - out[0][..., 3]) * solid
-    out[2][want] = out[2][want] * (1 - w) + read(S[2])[:, :out[2].shape[-1]] * w
+    shine = read(S[2])[:, :out[2].shape[-1]]; much = np.repeat(w, shine.shape[1], 1)
+    if much.shape[1] > 2: much[:, 2:3] *= 1 - pale      # (where the root wears the fin's own colour it is no mirror either: under the flank's silver a trevally's yellow side fin began in a grey-green stump, both blind judges, 25 Dec)
+    out[2][want] = out[2][want] * (1 - much) + shine * much
     # the scales' relief, turned from the skin's map into the fin's: the same slope in space, read along the fin map's own two ways
     (sx, sy), (fx, fy) = _frame(Ps), _frame(Pf); m = read(S[1])[:, :3] / 127.5 - 1; near = tuple(at[i[:, 0]].T); g = m[:, :1] * sx[near] + m[:, 1:2] * sy[near]
     t = np.stack([(g * fx[want]).sum(-1), (g * fy[want]).sum(-1), np.maximum(m[:, 2], 0.05)], -1); v = out[1][want][:, :3] / 127.5 - 1; v = v * (1 - w) + t * w; v /= np.maximum(np.linalg.norm(v, axis=-1, keepdims=True), 1e-9); out[1][want] = (v + 1) * 127.5

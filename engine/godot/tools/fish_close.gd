@@ -133,9 +133,9 @@ func _next() -> bool:
 		else:
 			for j in 4: d[j] = float(hs.get_slice("/", j))
 			if hs.get_slice_count("/") > 5: var gz := Vector2(float(hs.get_slice("/", 4)), float(hs.get_slice("/", 5))); hm.put_gaze(0, 0, Color(gz.x, gz.y, gz.x, gz.y))
-		# AO_CLOSE_WHO=7: fish number 7 (and 8, 9 ... behind it) instead of the species itself; AO_CLOSE_FINS="1.8/0.4/1/1": how far its side fins stand off
+		# AO_CLOSE_WHO=7: fish number 7 (and 8, 9 ... behind it) instead of the species itself; AO_CLOSE_FINS="1.8/0.4/1/1": how far its side fins stand off (and "/-0.5/-0.5" more: how far their tips hang behind)
 		var who := OS.get_environment("AO_CLOSE_WHO"); var whos := PackedInt64Array(); for i in 1 + crowd: whos.append(int(row[i]) if row.size() > 0 else int(who) + i)
-		var fo := OS.get_environment("AO_CLOSE_FINS"); if fo != "": for i in (1 + crowd if row.size() > 0 else 1): hm.put_fins(0, i, Color(float(fo.get_slice("/", 0)), float(fo.get_slice("/", 1)), float(fo.get_slice("/", 2)), float(fo.get_slice("/", 3))))
+		var fo := OS.get_environment("AO_CLOSE_FINS"); if fo != "": for i in (1 + crowd if row.size() > 0 else 1): hm.put_fins(0, i, Color(float(fo.get_slice("/", 0)), float(fo.get_slice("/", 1)), float(fo.get_slice("/", 2)), float(fo.get_slice("/", 3))), Vector2(float(fo.get_slice("/", 4)), float(fo.get_slice("/", 5))) if fo.get_slice_count("/") > 5 else Vector2.ZERO)
 		var fu := OS.get_environment("AO_CLOSE_FOLD"); if fu != "": for i in (1 + crowd if row.size() > 0 else 1): hm.put_unpaired(0, i, Color(float(fu.get_slice("/", 0)), float(fu.get_slice("/", 1)), float(fu.get_slice("/", 2)), float(fu.get_slice("/", 3))))      # "1/0.8/0.8/0.5": back fin's spines, its soft rays, belly fin, tail folded
 		var wt: ImageTexture = CreatureMesh.who_table(whos, {}, 0.0 if who == "" and row.size() == 0 else 1.0)
 		hm.put(0, 0, d); hm.put_light(0, 0, 1.0, 0, 0.0, 0.0, float(hs.get_slice("/", 6)) if hs.get_slice_count("/") > 6 else 0.0); hm.flush(); for k in mm.mesh.get_surface_count(): mm.mesh.surface_get_material(k).set_shader_parameter("head_tex", hm.tex); mm.mesh.surface_get_material(k).set_shader_parameter("who_tex", wt)

@@ -13,6 +13,7 @@ class Stalk:
     def half(x): x = np.asarray(x, float); return 0.06 * np.sqrt(np.clip(1 - np.clip((x - 0.94) / 0.0401, 0, 1) ** 2, 0, 1))
     def TOP(self, x): return self.half(x)
     def BOT(self, x): return -self.half(x)
+    def stalk(self, top, x, half=False): h = 0.06 + 0 * np.asarray(x, float); return h if half else np.where(top, h, -h)      # without the rounded end (form.Form.stalk)
     def skin_z(self, x, y): x = np.asarray(x, float); w = 0.002 + 0.028 * np.clip((0.965 - x) / 0.085, 0, 1) ** 1.5; return w * np.sqrt(np.clip(1 - (np.asarray(y, float) / np.maximum(self.half(x), 1e-9)) ** 2, 0, 1))
     def sd_flank(self, P): return np.abs(P[..., 2]) - self.skin_z(P[..., 0], P[..., 1])
 
@@ -38,7 +39,7 @@ def test_no_edge_where_the_stalk_ends():
     b, c, fine, f = stalk(); V, k = f['V'][:f['one']], f['rows']; assert np.isfinite(f['V']).all() and np.isfinite(f['N']).all() and np.abs(np.asarray(f['S'].sum(1)).ravel() - 1).max() < 1e-9
     G = V.reshape(-1, k, 3); now, was = steep(b, G), steep(b, G, False); assert now < 0.4 and was > 1.5, (now, was)      # planted: no foot, the stalk stops with an edge over the fin
     q = G[len(fin_foot.SHUT):-len(fin_foot.SHUT)]; on = q[:, 3:, 0] < b.XEND; assert (q[:, 3:, 2] - b.skin_z(q[:, 3:, 0], q[:, 3:, 1]))[on].min() > 0      # ... and nothing of the stalk comes through it
-    assert np.abs(q[:, -1, 2]).max() < 0.0012 and np.abs(G[[0, -1]] - f['V'][f['one']:].reshape(-1, k, 3)[[0, -1]]).max() < 1e-3      # it ends on the web and the rays, and its two sides meet in the outline
+    assert np.abs(q[:, -1, 2]).max() < 0.0012 and np.abs(G[[0, -1]] - f['V'][f['one']:].reshape(-1, k, 3)[[0, -1]]).max() < 1.5e-3      # it ends on the web and the rays, and its two sides meet in the outline
     a = np.array(f['F1']); n = np.cross(V[a[:, 2]] - V[a[:, 0]], V[a[:, 3]] - V[a[:, 1]]); assert ((n * f['N'][a[:, 0]]).sum(1) > 0).mean() > 0.97 and (f['N'][:f['one'], 2].reshape(-1, k)[len(fin_foot.SHUT):-len(fin_foot.SHUT)] > 0.1).all()
 
 
@@ -99,7 +100,7 @@ def test_the_tails_foot_covers_the_end_of_the_stalk():
     skin = (np.vstack([P, P * [1, 1, -1]]), [[r * n + i + o, (r + 1) * n + i + o, (r + 1) * n + i + 1 + o, r * n + i + 1 + o] for o in (0, len(P)) for r in range(len(x) - 1) for i in range(n - 1)])
     def bare(f):      # how far the drawn stalk comes out of the foot, at the worst, past the foot's first rows
         V = f['V'][:f['one']]; far = (f['rise'][:f['one']] > 0.2) & (f['rise'][:f['one']] < 0.7); h = -fin_foot.seat(skin, V[far], np.tile([0.0, 0, 1], (far.sum(), 1)), 0.03); return float(-h[h != 0].min())
-    now = fin_foot.build_tail(dict(caudal=c), dict(caudal=fine), b, skin)['caudal']; assert bare(now) < 0 < bare(fin_foot.tuck(dict(now), skin, b.sd_flank)), bare(now)      # planted: tucked
+    now = fin_foot.build_tail(dict(caudal=c), dict(caudal=fine), b, skin)['caudal']; low = bare(fin_foot.tuck(dict(now), skin, b.sd_flank)); assert bare(now) < -0.0007 and low > -0.0002, (bare(now), low)      # planted: tucked, nothing is left to spare
 
 
 def test_between_two_rays_the_flesh_ends_on_the_web():

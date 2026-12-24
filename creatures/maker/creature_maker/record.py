@@ -487,6 +487,8 @@ def adapt(path, style=None):
     out['scales'] = dict(lateral_line=rows, ll_frac=float(get(S, 'll_frac', None, need=False) or get(S, 'grow.lateral_line.ll_frac', None, need=False) or LL_FRAC),
                          type=get(S, 'grow.type_body.value', get(S, 'type', 'ctenoid', need=False), need=False),
                          touch=get(S, 'grow.touch.value', None, need=False), show=float(get(S, 'show', None, need=False) or 1.0))      # show: how plainly this species' scales read at arm's length (1 = as a snapper's)
+    sc_ = get(R, 'skeleton.scutes', None, need=False)      # a jack's row of plates (maps.scutes): from u to u, count of them, h = half the largest one's height (outline units)
+    if sc_: out['scales']['scutes'] = dict(s=[float(u) * f for u in sc_['u']], n=int(sc_['count']), high_SL=2 * float(sc_['h']) * f)
     P('scale height (UV)', 'record.scales lateral_series (else lateral_line pored_scales, else scales.rows)')
     G0 = R['paint']['ground']; sh = dget(G0, 'shade', {}, 'paint.ground')
     back = cells_rgb(G0['back'], dget(sh, 'back_L', None, 'paint.ground.shade')); belly = cells_rgb(G0['belly'], dget(sh, 'belly_L', None, 'paint.ground.shade'))
