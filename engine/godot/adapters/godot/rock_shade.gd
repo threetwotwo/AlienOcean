@@ -23,7 +23,7 @@ func _init() -> void:
 	_cam = Camera3D.new(); _cam.projection = Camera3D.PROJECTION_ORTHOGONAL; _cam.size = SIZE_M; _cam.near = 0.05; _cam.far = 3.0 * BACK_M
 	var env := Environment.new(); env.background_mode = Environment.BG_COLOR; env.background_color = Color(0, 0, 0, 0); env.ambient_light_source = Environment.AMBIENT_SOURCE_DISABLED
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED; env.tonemap_mode = Environment.TONE_MAPPER_LINEAR
-	_cam.environment = env; _cam.compositor = Compositor.new()
+	_cam.environment = env; _cam.compositor = Compositor.new(); DepthOnlyEffect.on(_cam)      # only depths are read: nothing is painted
 	var skip := 0      # the sea, the eye's own things, what moves, soft plants, other passes
 	for l in [SeaFloorMap.SEA_LAYER, SeaFloorMap.PASS_LAYER, SeaFloorMap.EYE_LAYER, SeaFloorMap.MOVER_LAYER, SeaFloorMap.FINE_MOVER_LAYER, SeaFloorMap.PLANT_LAYER, SeaFloorMap.FINE_PLANT_LAYER, MoverShade.SHADE_LAYER, SeaMirror.MIRROR_LAYER, SeaMirror.SUN_LAYER]: skip |= 1 << (l - 1)
 	_cam.cull_mask = 0xFFFFF & ~skip

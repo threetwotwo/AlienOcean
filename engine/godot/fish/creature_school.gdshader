@@ -588,7 +588,6 @@ const vec2 UNDER_FACING = vec2(0.3, -0.6);    // from where to where the skin tu
 const float MUCUS_FACE = 0.8;      // how much of the scales' relief is left on the film's own face
 
 void fragment() {
-	MIRROR_CLIP(cl_wpos)   // the mirror's camera: nothing above the still level
 	vec4 col = albedo;
 	// a turned eyeball: the pupil slides on its disc, the iris narrows on the side it looks to, the rim stays in its socket
 	bool own = who_on > 0.5 && who_coat > 0.5; vec3 rest = vec3(cl_pn.w, cl_wn.w, cl_side.w);

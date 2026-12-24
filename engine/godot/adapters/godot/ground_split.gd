@@ -1,14 +1,17 @@
 ## The lagoon's sand in smaller programs (60 fps thread, 23 Dec 2026). look/ground_surface.gdshader is one program for sand, rock, turf, crust, rubble, shell
 ## bits and grains; a piece of plain sand 10 m away draws none of the rest, but a GPU sets its registers aside for all of it. So each piece whose every normal
-## stands over 0.80 and whose share is 1 (no rock can show, GroundBlend's "pure sand") is drawn with WS_SAND_ONLY, and with WS_FAR too while every
+## stands over 0.78 and whose share is 1 (no rock can show, GroundBlend: its sand mask is 1 from there on) is drawn with WS_SAND_ONLY, and with WS_FAR too while every
 ## pixel of it is wider than the bits and grains (over 4 mm: they are not drawn there). The same text with less in it: the picture is the same.
+## 24 Dec: a piece with a few steeper spots (one corner in 500: a third of the lagoon's sand, all of it round the reef, was drawn whole for them) is parted:
+## the triangles that touch such a corner become a surface of their own, drawn whole, at every level of detail. The corners stay the very same, so nothing opens.
 ## Only inside the bake (adapters/godot/sand_bake.gd), so the hashed stand-ins are left out as well (WS_IN_BAKE).
 ## AO_GROUND_SPLIT=0 or bench lever ground_split = the one program everywhere.
 class_name GroundSplit
 extends Node
 
 static var ON := OS.get_environment("AO_GROUND_SPLIT") != "0"
-const UP := 0.81                # a normal's least height (GroundBlend turns to rock under 0.80)
+const UP := 0.785               # a normal's least height (GroundBlend lets rock through under 0.78)
+const STEEP_MOST := 0.25        # a piece with more steep triangles than this stays whole
 const FP := 0.0042              # m a pixel: the shell bits are gone at 0.004, the grains at 0.003
 const CLOSE_M := 1.6            # the close glints (jewels) end at 1.5 m
 const DEFINES := {"near": "#define WS_SAND_ONLY\n#define WS_IN_BAKE\n", "far": "#define WS_SAND_ONLY\n#define WS_IN_BAKE\n#define WS_FAR\n"}
@@ -19,12 +22,14 @@ var _n := 0
 
 ## every piece under root that is plain sand inside the box (SandBake.box: island frame)
 func take(root: Node, shader: Shader, box: Vector4) -> void:
+	var t0 := Time.get_ticks_usec()
 	for mi: MeshInstance3D in root.find_children("*", "MeshInstance3D", true, false):
 		var ab: AABB = mi.global_transform * mi.get_aabb()
 		if ab.position.x < box.x + 1.0 or ab.end.x > box.x + box.z - 1.0 or -ab.end.z < box.y + 1.0 or -ab.position.z > box.y + box.w - 1.0: continue
 		for s in mi.get_surface_override_material_count():
 			var m := mi.get_surface_override_material(s) as ShaderMaterial
-			if m != null and m.shader == shader and plain(m) and _level(mi, s): pieces.append([mi, s, ab, m, "whole"])
+			if m != null and m.shader == shader and plain(m) and (_level(mi, s) or _part(mi, s, m)): pieces.append([mi, s, ab, m, "whole"])
+	ms = (Time.get_ticks_usec() - t0) / 1000.0
 
 ## a material whose sand share is 1 everywhere: the sand is not told by the vertices, no rock record, no morph to another tier
 static func plain(m: ShaderMaterial) -> bool:
@@ -32,10 +37,39 @@ static func plain(m: ShaderMaterial) -> bool:
 	return v.call("sand_on", 0.0) > 0.5 and v.call("share", 1.0) >= 1.0 and v.call("share_vertex", 0.0) < 0.5 and v.call("substrate_on", 0.0) < 0.5 and (m.get_shader_parameter("morph_band") == null or m.get_shader_parameter("morph_band").y <= 0.0)
 
 static func _level(mi: MeshInstance3D, s: int) -> bool:
-	var up := mi.global_transform.basis.inverse() * Vector3.UP; up = up.normalized()      # (pieces are only turned and moved)
+	var up := _up(mi)
 	for v: Vector3 in mi.mesh.surface_get_arrays(s)[Mesh.ARRAY_NORMAL]:
 		if v.dot(up) < UP: return false
 	return true
+
+static func _up(mi: MeshInstance3D) -> Vector3: return (mi.global_transform.basis.inverse() * Vector3.UP).normalized()      # (pieces are only turned and moved)
+
+## The piece's steep triangles into a surface of their own, which keeps the whole program m. false = left as it was
+static var parting := true
+func _part(mi: MeshInstance3D, s: int, m: ShaderMaterial) -> bool:
+	if not parting or s != 0 or not mi.mesh is ArrayMesh or mi.mesh.get_surface_count() != 1 or mi.mesh.get_blend_shape_count() > 0: return false
+	var had: Dictionary = mi.mesh.get("_surfaces")[0]; var steep := PackedByteArray(); var up := _up(mi)
+	if not had.has("index_data") or had.primitive != Mesh.PRIMITIVE_TRIANGLES: return false
+	for v: Vector3 in mi.mesh.surface_get_arrays(0)[Mesh.ARRAY_NORMAL]: steep.append(int(v.dot(up) < UP))
+	var a := had.duplicate(); var b := had.duplicate(); var two := _two(had.index_data, had.vertex_count, steep)
+	if two[1].size() > STEEP_MOST * had.index_data.size(): return false
+	var wide := 2 if had.vertex_count <= 65536 else 4; a.index_data = two[0]; a.index_count = two[0].size() / wide; b.index_data = two[1]; b.index_count = two[1].size() / wide
+	if had.has("lods"):      # [the longest edge, its triangles, ...]: the same edges in both, so both always stand at the same level
+		a.lods = had.lods.duplicate(); b.lods = had.lods.duplicate()
+		for i in range(1, had.lods.size(), 2): two = _two(had.lods[i], had.vertex_count, steep); a.lods[i] = two[0]; b.lods[i] = two[1]
+	var mesh := ArrayMesh.new(); mesh.set("_surfaces", [a, b]); mi.mesh = mesh
+	mi.set_surface_override_material(0, m); mi.set_surface_override_material(1, m); parted += 1; return true
+var parted := 0; var ms := 0.0      # pieces parted, and how long taking them all took
+
+## a list of triangles in two: [without a steep corner, with one]. Neither is ever empty (a triangle without a size stands in)
+static func _two(list: PackedByteArray, corners: int, steep: PackedByteArray) -> Array:
+	var wide := 2 if corners <= 65536 else 4; var tri := 3 * wide; var a := PackedByteArray(); var b := PackedByteArray(); var from := 0
+	for i in range(0, list.size(), tri):
+		if wide == 2 and not (steep[list.decode_u16(i)] or steep[list.decode_u16(i + 2)] or steep[list.decode_u16(i + 4)]): continue
+		if wide == 4 and not (steep[list.decode_u32(i)] or steep[list.decode_u32(i + 4)] or steep[list.decode_u32(i + 8)]): continue
+		a.append_array(list.slice(from, i)); b.append_array(list.slice(i, i + tri)); from = i + tri
+	a.append_array(list.slice(from)); var none := PackedByteArray(); none.resize(tri)
+	return [a if not a.is_empty() else none, b if not b.is_empty() else none]
 
 func kind_of(m: ShaderMaterial, k: String) -> ShaderMaterial:
 	if not _kinds.has(m): _kinds[m] = {}

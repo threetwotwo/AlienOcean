@@ -27,9 +27,9 @@ func _process(_d: float) -> bool:
 		var s: Vector3 = wr._sun_w
 		cam.look_at_from_position(Vector3(0, wr.water.level - 1.3, 0), Vector3(0, wr.water.level - 1.3 + 0.8, 0) + Vector3(s.x, 0, s.z).normalized() * 10.0, Vector3.UP); wr.apply(cam.global_position.y)
 	if n == 30: Engine.time_scale = 0.0
-	if n == 31: RenderingServer.global_shader_parameter_set("sea_prof", 16384)
-	if n == 72: whole = root.get_texture().get_image(); RenderingServer.global_shader_parameter_set("sea_prof", 2048)
-	if n == 112: none = root.get_texture().get_image(); RenderingServer.global_shader_parameter_set("sea_prof", 2048 if "--fault" in OS.get_cmdline_user_args() else 0)
+	if n == 31: WaterChecks.set_bits(16384)
+	if n == 72: whole = root.get_texture().get_image(); WaterChecks.set_bits(2048)
+	if n == 112: none = root.get_texture().get_image(); WaterChecks.set_bits(2048 if "--fault" in OS.get_cmdline_user_args() else 0)
 	if n < 152: return false
 	var im := root.get_texture().get_image(); var out := OS.get_environment("OUT")
 	if out != "": im.save_png(out.path_join("shafts_half.png")); whole.save_png(out.path_join("shafts_full.png")); none.save_png(out.path_join("shafts_none.png"))
