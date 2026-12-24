@@ -52,9 +52,13 @@ def light(p, clump, role):
 def lay(reef):
     """Adds "light" (one number a place) to every coral entry of a scene; takes "clump" and "role" where they are given. Shells keep their paint."""
     use = [r for r in reef if not r.get('to')]; p = np.concatenate([np.array(r['at'], float)[:, [3, 7, 11]] for r in use]); n = [len(r['at']) for r in use]
-    given = all('clump' in r for r in use); size = np.concatenate([np.linalg.norm(np.array(r['at'], float)[:, [0, 4, 8]], axis=1) for r in use])
-    if given: clump = np.concatenate([r['clump'] for r in use]).astype(int); role = np.concatenate([r['role'] for r in use]).astype(int)
-    else: clump = clumps_of(p, sum([[colour(r['file'])] * k for r, k in zip(use, n)], [])); role = np.where(size < np.median(size), 2, 1)
+    if any('clump' in r for r in use):      # what the scene puts in no clump (a dome, a plate, a fan) stands for itself: a clump of one, its own leader
+        clump, role, free = [], [], 1 + max(max(r['clump']) for r in use if 'clump' in r)
+        for r, k in zip(use, n): clump += r['clump'] if 'clump' in r else range(free, free + k); role += r['role'] if 'role' in r else [0] * k; free += 0 if 'clump' in r else k
+        clump, role = np.array(clump), np.array(role)
+    else:
+        size = np.concatenate([np.linalg.norm(np.array(r['at'], float)[:, [0, 4, 8]], axis=1) for r in use])
+        clump = clumps_of(p, sum([[colour(r['file'])] * k for r, k in zip(use, n)], [])); role = np.where(size < np.median(size), 2, 1)
     w = light(p, clump, role); i = 0
     for r, k in zip(use, n): r['light'] = w[i:i + k].tolist(); r.pop('clump', None); r.pop('role', None); i += k
     return len(np.unique(clump)), w
