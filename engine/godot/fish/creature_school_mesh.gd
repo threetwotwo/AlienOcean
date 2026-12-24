@@ -105,7 +105,10 @@ const _FOOT := ["skin_deep", "under_shade", "silver", "silver_diffuse", "mirror_
 ##   At arm's length (22 Dec): the lift, the dark back and the mirror's broad lobe were tuned on a fish of 30-60 px; they go as the fish fills the
 ##     view (far_only; the lobe's whole share is in mirror_lobe_small). The near level (maker cage/near.py) adds its folds' occlusion (near_orm's red), its maps
 ##     at full sharpness and a tighter sun highlight: wet skin.
-const _NEAR := {"use_ao_tex": 1.0, "tex_bias": 0.0, "belly_lift": 0.0, "cl_spec_rough_min": 0.3, "relief_fill": 1.0, "mucus": 1.0}
+const _NEAR := {"use_ao_tex": 1.0, "tex_bias": 0.0, "belly_lift": 0.0, "cl_spec_rough_min": 0.3, "relief_fill": 1.0, "mucus": 1.0,
+	# (24 Dec) the wet film's broad light on the shoulder (look/creature_light cl_sheen: half as bright as white paper in the sun, less on a fin's thin web), and the whole of the sun's shadow: the breast fin
+	#   lifts off the flank by the shade it throws there. cl_shadow 0.25 is for a dense school, where the soft edge of fish over fish is noise.
+	"cl_sheen": 1.0, "cl_shadow": 1.0}
 ##   A pigment coat (22 Dec, maker ao_style.own_colours): the dark back that sets a silver fish off from its own mirror, and the sun flashing on
 ##     that mirror, belong to the mirror. On the yellow snapper the first drew its back brown.
 const _PIGMENT := {"cs_back_dark": 0.15, "cs_flash": 0.0, "mirror_lobe": 0.0, "mirror_lobe_small": 0.0, "cl_veil_bounce": 0.35}
@@ -358,7 +361,7 @@ static func who_uniforms(sm: ShaderMaterial, src: Material) -> void:
 static func flesh_uniforms(sm: ShaderMaterial, src: Material, near: bool) -> void:
 	sm.set_shader_parameter("fin_flesh", 1.0)
 	if not near: return
-	for k in ["relief_fill", "mucus"]: sm.set_shader_parameter(k, _NEAR[k])
+	for k in ["relief_fill", "mucus", "cl_sheen", "cl_shadow"]: sm.set_shader_parameter(k, _NEAR[k])
 	if src is StandardMaterial3D and src.roughness_texture: sm.set_shader_parameter("ao_tex", mipped(src.roughness_texture)); sm.set_shader_parameter("use_ao_tex", _NEAR.use_ao_tex)
 
 ## ... and what the body's own material says of the light (its coat may be another kind than the fins': a silver side, yellow fins). What belongs to the mirror only

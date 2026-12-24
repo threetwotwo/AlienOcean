@@ -31,6 +31,11 @@ uniform float cl_backlight = 0.0;
 uniform float cl_bands = 0.0;
 uniform float cl_flat = 0.0;
 uniform float cl_rim = 0.0;
+// cl_sheen: (nemo, 24 Dec) the wet film's own broad light of the sun on a fish seen close: one soft patch on the shoulder, on the body's smooth form (the includer gives that in cl_n), over
+//   the small sharp glints of the scales. The approved garden picture has it and ours did not: the top of the fish was one flat orange. A bell, not the glints' law: that one's long
+//   tail lay over the whole flank and turned the yellow milky. x the surface's own share of the highlight (cl_spec_own: 0.5 on skin), as bright as white paper in the sun at 1.
+uniform float cl_sheen = 0.0;
+const float CL_SHEEN_WIDTH = 0.26;      // the bell's slope
 uniform vec3 cl_rim_col : source_color = vec3(0.75, 0.92, 1.0);
 // cl_shadow: (bands) the share of the received sun shadow in the lit band. abzu 0: in a dense school the soft filter's penumbra
 //   (fish under fish) is per-pixel noise in a still, a speckle over flat paint whatever the threshold; the fish's shade is its band.
@@ -150,6 +155,10 @@ void light() {
 	if (cl_rim > 0.0 && LIGHT_IS_DIRECTIONAL) {
 		float rv = 1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0);
 		SPECULAR_LIGHT += cl_rim * rv * rv * rv * (0.35 + 0.65 * clamp(0.5 + 0.5 * dot(NORMAL, LIGHT), 0.0, 1.0)) * li * cl_rim_col;
+	}
+	if (cl_sheen > 0.0 && LIGHT_IS_DIRECTIONAL) {
+		vec3 sn = normalize(cl_n); float sh = max(dot(sn, normalize(LIGHT + VIEW)), 0.05), sw = CL_SHEEN_WIDTH * CL_SHEEN_WIDTH;
+		SPECULAR_LIGHT += cl_sheen * cl_spec_here * exp((1.0 - 1.0 / (sh * sh)) / sw) * smoothstep(0.0, 0.3, dot(sn, LIGHT)) * li / PI;
 	}
 	if (nl > 0.0 && cl_bands < 0.5) {
 		vec3 h = normalize(LIGHT + VIEW);
