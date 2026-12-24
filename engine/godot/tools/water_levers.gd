@@ -85,6 +85,7 @@ func read(k: String) -> float:
 		"sunev": return WorldRoot.SUN_EV
 		"slen": return float(SunMap.level.get("wave_m", 1.5))
 		"net": return wr.caustics._soft()
+		"deep": return 1.0 if CausticsMap.DEEP else 0.0
 		"netd": return CausticsMap.FAR.y
 		"rred": return WorldRoot.REEF_RED
 		"reef": return 1.0 if wr.reef_light and wr.reef_light.on else 0.0
@@ -159,6 +160,7 @@ func put(k: String, v: float) -> void:
 		"con": WorldRoot.FILM_CON = v; WorldRoot.level_water.erase("contrast")
 		"sunev": WorldRoot.SUN_EV = v
 		"slen": SunMap.level["wave_m"] = v
+		"deep": CausticsMap.DEEP = v > 0.5; wr.caustics._push()
 		"netd": CausticsMap.FAR = CausticsMap.FAR_OLD if v > 20.0 else Vector3(CausticsMap.FAR.x, v, 0.1); wr.caustics._push()
 		"net": OS.set_environment("AO_CAUS_GAIN", str(v)); wr.caustics._push()
 		"rwat": WorldRoot.REEF_WATER = v; if wr.reef_light: wr.reef_light.again()
