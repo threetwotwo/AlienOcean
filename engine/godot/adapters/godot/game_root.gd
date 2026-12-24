@@ -73,6 +73,7 @@ var world_root: WorldRoot
 var streamer: Node3D
 var girl: ActorRig
 var cam: Camera3D = null
+var view: ViewSmoother = null
 var reader = null
 var input_source := Callable()                 # (t) -> InputPacket; set by tests/films, else the InputReader
 var packet_filters: Array[Callable] = []       # (dt, InputPacket) -> void, in order, before anyone reads it (the raised camera slows her and the stick)
@@ -122,6 +123,7 @@ func _ready() -> void:
 		cam = Rig.new(); cam.name = "GameCamera"; add_child(cam)
 		cam.body = girl.body; cam.exclude.append(girl.body.get_rid()); cam.current = true
 		world_root.attach_camera(cam)
+	view = ViewSmoother.new(); view.cam = cam; view.figure = girl.mq; add_child(view)      # both drawn between the game's steps
 	if not input_source.is_valid():
 		reader = InputReaderScript.new(); add_child(reader)
 	grey_toggle = preload("res://blockout/grey_mode_toggle.gd").new(); grey_toggle.roots = [lagoon, streamer]; add_child(grey_toggle)
@@ -203,6 +205,7 @@ func _physics_process(_delta: float) -> void:
 	_mark("clock", t0)
 	if dt <= 0.0:                                   # paused: nothing simulates; the world keeps drawing and streaming
 		_world_phase(Time.get_ticks_usec())
+		view.keep(true)
 		ticked.emit(clock.tick)
 		return
 	var t := clock.t
@@ -269,6 +272,7 @@ func _physics_process(_delta: float) -> void:
 		girl.draw(f.body_alpha)
 	else:
 		girl.draw(1.0)
+	view.keep()
 	_mark("camera", tp)
 	_world_phase(Time.get_ticks_usec())
 	stats.tick_ms = (Time.get_ticks_usec() - t0) / 1000.0
