@@ -1,5 +1,10 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (24 Dec 2026, water and light thread): no blue holes in the light net, more sun on the calm garden
+- Open sand and rock in the calm garden showed dark round blue spots. Root: a level's "net" over full strength stretched the light net's dark cells as much as its bright lines, down to a tenth of the sun. Over full
+  strength only the lines grow now (caustic_at in look/caustics.gdshaderinc); the cells keep what the waves leave there. At full strength or less (the lagoon) nothing changes. tests/test_net_cells.gd (nightly net_cells, --fault).
+- calm_garden: sun base 1.4 (was 1.32), glow 1.75 (was 2.0), sand 1.1 (was 1.35), net .15 (was .4), ev .3 (was .38): what stands near her gets more sun and the open water is calmer, both as in the approved picture.
+
 ## 0.6.0-dev (24 Dec 2026, water and light thread): a fresher breeze over the calm garden
 - calm_garden: wind 12 m/s (was 8). The mirror overhead opens only where a wave tilts more than 20 degrees toward the eye; at 8 m/s that was a few thin streaks, at 12 broad pale flashes, as in the approved picture.
   Glow 2.0 (was 2.52): the new god rays bring their own light (measured by the garden's lead). The mean colours of the picture stay (19 spots). Looked at three moments of the waves.
