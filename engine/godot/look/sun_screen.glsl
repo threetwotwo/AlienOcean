@@ -37,7 +37,7 @@ layout(set = 0, binding = 5, std140) uniform P_ {
 //@SUN
 
 void main() {
-	ivec2 q = ivec2(gl_GlobalInvocationID.xy), sz = imageSize(dst);
+	ivec2 q = ivec2(gl_GlobalInvocationID.xy), sz = textureSize(depth_tex, 0);      // (the mirror's picture fills only a corner of dst)
 	if (any(greaterThanEqual(q, sz))) return;
 	float d = texelFetch(depth_tex, q, 0).r;
 	if (d <= 0.0) { imageStore(dst, q, vec4(1.0, 1.0, 1.0, 0.0)); return; }   // nothing there

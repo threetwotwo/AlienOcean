@@ -3,11 +3,12 @@
 // through the real shapes, checked against path tracing in tests/test_reef_light.gd). It takes the place of Godot's SDFGI under water and
 // of style A's explicit sand bounce (w_nemo_bounce, a stand-in for a GI bounce that was too weak). Past the grid, above water and with
 // the switch off (AO_REEF_LIGHT=0) this is w_fill_ratio, the fill of open water. Include after water_physics.
+#include "res://look/water_fill_read.gdshaderinc"
 #include "res://look/place_glow.gdshaderinc"      // the grid's place and size, and the light of the water itself
 global uniform sampler3D reef_light_tex : filter_linear, repeat_disable;   // six facings (+x -x +y -y +z -z) as slices; irradiance / pi, nits; a = open
 // the ratio ALBEDO carries (light() divides the same number back out: keep it in a varying). p, n: world position and normal
 vec3 w_fill_here(vec3 p, vec3 n, float z, float up) {
-	vec3 fr = w_fill_ratio(z, up);
+	vec3 fr = w_ratio_at(z, up);
 	if (reef_light_org.w < 0.5 || z <= 0.0) return fr;
 	float sp = reef_light_org.z, dy = reef_light_lay.y, nl = reef_light_lay.z; vec2 nx = vec2(textureSize(reef_light_tex, 0).xy);
 	vec3 q = p + n * vec3(0.4 * sp, 0.25 * dy, 0.4 * sp);   // off the face, into the water it looks at
@@ -16,7 +17,7 @@ vec3 w_fill_here(vec3 p, vec3 n, float z, float up) {
 	float k = smoothstep(1.5, 6.0, min(e.x, e.y)) * smoothstep(-2.0, -0.7, q.y - reef_light_lay.x) * smoothstep(0.0, 0.1, z);
 	if (k <= 0.0) return fr;
 	g.z = clamp(g.z, 0.5, nl - 0.5);
-	vec3 w = n * n, El = vec3(0.0), dark = reef_light_k.w < 0.0 ? 0.35 * w_fill(z, up) : vec3(0.0);   // dark: no open point near (a crack narrower than the grid)
+	vec3 w = n * n, El = vec3(0.0), dark = reef_light_k.w < 0.0 ? 0.35 * w_fill_at(z, up) : vec3(0.0);   // dark: no open point near (a crack narrower than the grid)
 	for (int a = 0; a < 3; a++) {
 		float f = float(a * 2) + (n[a] < 0.0 ? 1.0 : 0.0);
 		vec4 t = textureLod(reef_light_tex, vec3(g.xy / nx, (g.z + f * nl) / (6.0 * nl)), 0.0);
@@ -30,7 +31,7 @@ vec3 w_fill_here(vec3 p, vec3 n, float z, float up) {
 // plain fill (a mirror flank, a rim, light through a thin blade). 1 where there is no such grid.
 vec3 place_share(vec3 p, vec3 n) {
 	if (reef_light_k.w < 0.0) return vec3(1.0);
-	float z = max(water_y - p.y, 0.0), up = 0.5 + 0.5 * n.y; return w_fill_here(p, n, z, up) / max(w_fill_ratio(z, up), vec3(1e-6));
+	float z = max(water_y - p.y, 0.0), up = 0.5 + 0.5 * n.y; return w_fill_here(p, n, z, up) / max(w_ratio_at(z, up), vec3(1e-6));
 }
 // The light itself (nits per unit albedo) from the six sides of one point, +x -x +y -y +z -z, for a body small beside the grid's steps: worked out at its corners (vertex()), mixed pixel by pixel
 // with place_light_of. Asking place_share itself again and again doubled a near fish's program (9 times 10 looks into the grid; 24 Dec, tools/m1_weight). Only where there is such a grid
@@ -42,7 +43,7 @@ void place_sides(vec3 p, out vec3 e[6]) {
 		vec3 q = p + n * step_m; vec3 g = vec3((q.xz - reef_light_org.xy) / reef_light_org.z + 0.5 * nx, (q.y - reef_light_lay.x) / reef_light_lay.y + 0.5); vec2 m = min(g.xy, nx - g.xy);
 		float k = smoothstep(1.5, 6.0, min(m.x, m.y)) * smoothstep(-2.0, -0.7, q.y - reef_light_lay.x) * smoothstep(0.0, 0.1, z);
 		vec4 t = textureLod(reef_light_tex, vec3(g.xy / nx, (clamp(g.z, 0.5, nl - 0.5) + float(i) * nl) / (6.0 * nl)), 0.0);
-		e[i] = mix(w_fill(z, 0.5 + 0.5 * n.y), t.rgb / max(t.a, 1e-3) * smoothstep(0.0, 0.08, t.a) * now, k);
+		e[i] = mix(w_fill_at(z, 0.5 + 0.5 * n.y), t.rgb / max(t.a, 1e-3) * smoothstep(0.0, 0.08, t.a) * now, k);
 		n = n.x + n.y + n.z > 0.0 ? -n : -n.zxy;
 	}
 }
@@ -52,7 +53,7 @@ vec3 place_light_of(vec3 n, vec3 xp, vec3 xm, vec3 yp, vec3 ym, vec3 zp, vec3 zm
 // The water's own light on a pigment that drinks it and gives it back (fluor_k). In a place with its own grid it is the light of this very spot: a coral in a dark hall
 // has nothing to give back. By the live grid only a share k of the shade (the look the coral trees were tuned with). fr: what w_fill_here gave
 vec3 w_fill_pigment(vec3 fr, float z, float up, float k) {
-	return w_fill(z, up) * mix(vec3(1.0), fr / max(w_fill_ratio(z, up), vec3(1e-6)), reef_light_k.w >= 0.0 ? 1.0 : k);
+	return w_fill_at(z, up) * mix(vec3(1.0), fr / max(w_ratio_at(z, up), vec3(1e-6)), reef_light_k.w >= 0.0 ? 1.0 : k);
 }
 // The screen AO beside the grid (22 Dec). The grid knows every hollow taller than its layers (0.35 m, look/reef_shape.glsl); what is smaller only
 // the screen AO sees. Both count the same rock, so they are not multiplied: the darker of the two stands (share k; the rest keeps the contact
@@ -61,7 +62,7 @@ global uniform float reef_ao_share;
 float ao_reef(float ao, vec3 fr, float z, float up) {
 	if (reef_light_org.w < 0.5 || reef_ao_share <= 0.0) return ao;
 	const vec3 Y = vec3(0.2126, 0.7152, 0.0722);
-	float vis = clamp(dot(fr, Y) / max(dot(w_fill_ratio(z, up), Y), 1e-6), 0.02, 1.0);
+	float vis = clamp(dot(fr, Y) / max(dot(w_ratio_at(z, up), Y), 1e-6), 0.02, 1.0);
 	return min(ao / mix(1.0, vis, reef_ao_share), 1.0);
 }
 // What ao_reef leaves is the shade between a thing's own fingers, folds and pores, and those are all of one paint: light that has gone in between them falls from one to

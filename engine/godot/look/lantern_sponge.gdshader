@@ -6,6 +6,7 @@ shader_type spatial;
 render_mode cull_back, diffuse_lambert, specular_schlick_ggx;
 
 #include "res://look/water_physics.gdshaderinc"
+#include "res://look/water_fill_read.gdshaderinc"
 #include "res://look/port_view.gdshaderinc"
 #include "res://look/screen_ao.gdshaderinc"
 
@@ -39,13 +40,13 @@ void fragment() {
 		}
 		float z = max(water_y - wpos.y, 0.0);
 		ALBEDO = glass * g;
-		EMISSION = (mix(inside * 0.85, thread, g)) / max(water_exposure, 1e-12) + ALBEDO * w_fill(z, 0.8) * screen_ao(SCREEN_UV);
+		EMISSION = (mix(inside * 0.85, thread, g)) / max(water_exposure, 1e-12) + ALBEDO * w_fill_at(z, 0.8) * screen_ao(SCREEN_UV);
 	}
 	ROUGHNESS = 0.25; SPECULAR = 0.4 * g; AO = 0.0; AO_LIGHT_AFFECT = 0.0;
 }
 
 void light() {
 	float z = max(water_y - wpos.y, 0.0);
-	vec3 corr = LIGHT_IS_DIRECTIONAL ? w_Td(z) / w_Td(water_zref) : w_lamp_k(wpos);
+	vec3 corr = LIGHT_IS_DIRECTIONAL ? w_sun_at(z) : w_lamp_k(wpos);
 	DIFFUSE_LIGHT += ATTENUATION * LIGHT_COLOR / PI * corr * clamp((dot(NORMAL, LIGHT) + 0.4) / 1.4, 0.0, 1.0);
 }
