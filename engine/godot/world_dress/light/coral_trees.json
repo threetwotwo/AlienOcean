@@ -5,16 +5,16 @@
   "waves": 0.2,
   "wave_m": 3.5,
   "haze": 0.15,
-  "turn": 0
+  "turn": 4
  },
  "water": {
   "cdom": 0.022,
   "silt": 1.8,
   "clear": 7,
   "eye": 0.95,
-  "glow": 5.2,
+  "glow": 6,
   "red": 0.9,
-  "ev": 0.2,
+  "ev": 0.36,
   "ev_top": -2.4,
   "warmth": 1.6,
   "bounce": 1.0,
@@ -26,7 +26,7 @@
   "film_blue": 1.0,
   "sand": 1.05,
   "sand_slope": 1.0,
-  "net": 0.4,
+  "net": 0.7,
   "net_to": 24.0,
   "motes_far": 0.3,
   "veil": 0.0,
@@ -37,7 +37,7 @@
   "neutral": 20,
   "night_desat": 0.0,
   "night_glow": 80.0,
-  "film_contrast": 1.5,
+  "film_contrast": 1.6,
   "shade_white": 0.3,
   "shade_lift": 0.6,
   "own": 1.0

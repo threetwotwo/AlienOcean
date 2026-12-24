@@ -12539,314 +12539,6 @@
    "built_by": "engine/godot/tools/reef/kit/kit_library.py + hero_library.py (meshes: build_cells.gd)"
   },
   {
-   "path": "engine/godot/assets/world/coral_trees/fallen.res",
-   "md5": "187dac95db2aff19604e362a25ac918c",
-   "bytes": 7984702,
-   "store": "project files assets/world/coral_trees_r3/coral_trees.tar",
-   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
-  },
-  {
-   "path": "engine/godot/assets/world/coral_trees/fallen_col.res",
-   "md5": "1a34590bdc31f628b4f81659f9004fa9",
-   "bytes": 498591,
-   "store": "project files assets/world/coral_trees_r3/coral_trees.tar",
-   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
-  },
-  {
-   "path": "engine/godot/assets/world/coral_trees/fallen_shade.res",
-   "md5": "1855ecf160969847f8f72be4060f3705",
-   "bytes": 432460,
-   "store": "project files assets/world/coral_trees_r3/coral_trees.tar",
-   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
-  },
-  {
-   "path": "engine/godot/assets/world/coral_trees/grandmother.res",
-   "md5": "5705b119c1c9562ff70234d61f8e29f7",
-   "bytes": 23741852,
-   "store": "project files assets/world/coral_trees_r3/coral_trees.tar",
-   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
-  },
-  {
-   "path": "engine/godot/assets/world/coral_trees/grandmother_col.res",
-   "md5": "54b9aa9d024677cf6a10054db755f604",
-   "bytes": 519308,
-   "store": "project files assets/world/coral_trees_r3/coral_trees.tar",
-   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
-  },
-  {
-   "path": "engine/godot/assets/world/coral_trees/grandmother_shade.res",
-   "md5": "d3dcb8cc81b587939a9fae144c988c29",
-   "bytes": 431402,
-   "store": "project files assets/world/coral_trees_r3/coral_trees.tar",
-   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
-  },
-  {
-   "path": "engine/godot/assets/world/coral_trees/life.res",
-   "md5": "93717460fc6e91429d3cb074cb552f36",
-   "bytes": 20632778,
-   "store": "project files assets/world/coral_trees_r3/coral_trees.tar",
-   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
-  },
-  {
-   "path": "engine/godot/assets/world/coral_trees/sapling.res",
-   "md5": "f390bb926948a7e74174450e17eb5bcd",
-   "bytes": 193520,
-   "store": "project files assets/world/coral_trees_r3/coral_trees.tar",
-   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
-  },
-  {
-   "path": "engine/godot/assets/world/coral_trees/sisters.res",
-   "md5": "c2b4589816b1dcbc16b38a605fc87416",
-   "bytes": 11503890,
-   "store": "project files assets/world/coral_trees_r3/coral_trees.tar",
-   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
-  },
-  {
-   "path": "engine/godot/assets/world/coral_trees/sisters_col.res",
-   "md5": "7129d6672f5310c42b2a300572f8b3f2",
-   "bytes": 515616,
-   "store": "project files assets/world/coral_trees_r3/coral_trees.tar",
-   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
-  },
-  {
-   "path": "engine/godot/assets/world/coral_trees/sisters_shade.res",
-   "md5": "f08f169ddacc8f35d0a1973c246e6830",
-   "bytes": 432260,
-   "store": "project files assets/world/coral_trees_r3/coral_trees.tar",
-   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
-  },
-  {
-   "path": "engine/godot/assets/world/coral_trees/tiptoe.res",
-   "md5": "8130e2a3b8d634fcf3b8082d7d798434",
-   "bytes": 11064950,
-   "store": "project files assets/world/coral_trees_r3/coral_trees.tar",
-   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
-  },
-  {
-   "path": "engine/godot/assets/world/coral_trees/tiptoe_col.res",
-   "md5": "97d66376377270f8ace931723411880e",
-   "bytes": 555087,
-   "store": "project files assets/world/coral_trees_r3/coral_trees.tar",
-   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
-  },
-  {
-   "path": "engine/godot/assets/world/coral_trees/tiptoe_shade.res",
-   "md5": "43910666e114b31b3959bc59b8ae17db",
-   "bytes": 435765,
-   "store": "project files assets/world/coral_trees_r3/coral_trees.tar",
-   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
-  },
-  {
-   "path": "engine/godot/assets/world/coral_trees/w1.res",
-   "md5": "dc9a8544b94e93aee128c647ee1d7d5f",
-   "bytes": 2480602,
-   "store": "project files assets/world/coral_trees_r3/coral_trees.tar",
-   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
-  },
-  {
-   "path": "engine/godot/assets/world/coral_trees/w10.res",
-   "md5": "ff682ff857d43c34c06a62aef983ef02",
-   "bytes": 2398537,
-   "store": "project files assets/world/coral_trees_r3/coral_trees.tar",
-   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
-  },
-  {
-   "path": "engine/godot/assets/world/coral_trees/w10_col.res",
-   "md5": "5d06444dbb429c0e32ea7e9220d1d3f4",
-   "bytes": 209184,
-   "store": "project files assets/world/coral_trees_r3/coral_trees.tar",
-   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
-  },
-  {
-   "path": "engine/godot/assets/world/coral_trees/w10_shade.res",
-   "md5": "cf6d3b4ab5b640b6f7a7faefd2c03d89",
-   "bytes": 198456,
-   "store": "project files assets/world/coral_trees_r3/coral_trees.tar",
-   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
-  },
-  {
-   "path": "engine/godot/assets/world/coral_trees/w14.res",
-   "md5": "a5de85841ebbeba3aee04c80e0c8abb5",
-   "bytes": 2411029,
-   "store": "project files assets/world/coral_trees_r3/coral_trees.tar",
-   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
-  },
-  {
-   "path": "engine/godot/assets/world/coral_trees/w14_col.res",
-   "md5": "72db2e4b9b9ab804e025b4ec4bc4c5f0",
-   "bytes": 207391,
-   "store": "project files assets/world/coral_trees_r3/coral_trees.tar",
-   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
-  },
-  {
-   "path": "engine/godot/assets/world/coral_trees/w14_shade.res",
-   "md5": "b6ce498ef45fe19582f03eb1273887ed",
-   "bytes": 198172,
-   "store": "project files assets/world/coral_trees_r3/coral_trees.tar",
-   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
-  },
-  {
-   "path": "engine/godot/assets/world/coral_trees/w17.res",
-   "md5": "cf6b58a168ad4487a8c9b7c236d4b94c",
-   "bytes": 2400409,
-   "store": "project files assets/world/coral_trees_r3/coral_trees.tar",
-   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
-  },
-  {
-   "path": "engine/godot/assets/world/coral_trees/w17_col.res",
-   "md5": "6f7a0c885d5ff07490a03cab3881d989",
-   "bytes": 211481,
-   "store": "project files assets/world/coral_trees_r3/coral_trees.tar",
-   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
-  },
-  {
-   "path": "engine/godot/assets/world/coral_trees/w17_shade.res",
-   "md5": "38de3fcdc64c87fa717fa285f3e7e5c0",
-   "bytes": 198868,
-   "store": "project files assets/world/coral_trees_r3/coral_trees.tar",
-   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
-  },
-  {
-   "path": "engine/godot/assets/world/coral_trees/w19.res",
-   "md5": "e206c3a34fc8fc96e6d4fdf0edc71b65",
-   "bytes": 2359040,
-   "store": "project files assets/world/coral_trees_r3/coral_trees.tar",
-   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
-  },
-  {
-   "path": "engine/godot/assets/world/coral_trees/w19_col.res",
-   "md5": "e6195842da3add62bdf617becceb6c93",
-   "bytes": 216447,
-   "store": "project files assets/world/coral_trees_r3/coral_trees.tar",
-   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
-  },
-  {
-   "path": "engine/godot/assets/world/coral_trees/w19_shade.res",
-   "md5": "15678ac667c93c69bc78d55c890ed229",
-   "bytes": 199175,
-   "store": "project files assets/world/coral_trees_r3/coral_trees.tar",
-   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
-  },
-  {
-   "path": "engine/godot/assets/world/coral_trees/w1_col.res",
-   "md5": "bb10f37673ac6e3925836b1fa4f446a2",
-   "bytes": 219117,
-   "store": "project files assets/world/coral_trees_r3/coral_trees.tar",
-   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
-  },
-  {
-   "path": "engine/godot/assets/world/coral_trees/w1_shade.res",
-   "md5": "8a9394c2d9a7510cc597cb894e8c1b4a",
-   "bytes": 195713,
-   "store": "project files assets/world/coral_trees_r3/coral_trees.tar",
-   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
-  },
-  {
-   "path": "engine/godot/assets/world/coral_trees/w2.res",
-   "md5": "8006f904849b0e9b0ea265d4a0d2d709",
-   "bytes": 2407633,
-   "store": "project files assets/world/coral_trees_r3/coral_trees.tar",
-   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
-  },
-  {
-   "path": "engine/godot/assets/world/coral_trees/w2_col.res",
-   "md5": "336c3d659f2e30c9f6949f2d6f242503",
-   "bytes": 209526,
-   "store": "project files assets/world/coral_trees_r3/coral_trees.tar",
-   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
-  },
-  {
-   "path": "engine/godot/assets/world/coral_trees/w2_shade.res",
-   "md5": "1938b76bff593abc9901f78a51596932",
-   "bytes": 197851,
-   "store": "project files assets/world/coral_trees_r3/coral_trees.tar",
-   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
-  },
-  {
-   "path": "engine/godot/assets/world/coral_trees/w3.res",
-   "md5": "2ef996d02dde3b664f7f5a4745dac782",
-   "bytes": 2448346,
-   "store": "project files assets/world/coral_trees_r3/coral_trees.tar",
-   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
-  },
-  {
-   "path": "engine/godot/assets/world/coral_trees/w3_col.res",
-   "md5": "85d086ab6f9e29a9486c166a9d3f98a2",
-   "bytes": 225218,
-   "store": "project files assets/world/coral_trees_r3/coral_trees.tar",
-   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
-  },
-  {
-   "path": "engine/godot/assets/world/coral_trees/w3_shade.res",
-   "md5": "2855985861e317f0b68496d1469cf424",
-   "bytes": 197747,
-   "store": "project files assets/world/coral_trees_r3/coral_trees.tar",
-   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
-  },
-  {
-   "path": "engine/godot/assets/world/coral_trees/w4.res",
-   "md5": "3f028154cb0786565556c9e3a3e5ea54",
-   "bytes": 2478961,
-   "store": "project files assets/world/coral_trees_r3/coral_trees.tar",
-   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
-  },
-  {
-   "path": "engine/godot/assets/world/coral_trees/w4_col.res",
-   "md5": "e55929eaf80ac8d2d53b49ca8b5373ee",
-   "bytes": 223098,
-   "store": "project files assets/world/coral_trees_r3/coral_trees.tar",
-   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
-  },
-  {
-   "path": "engine/godot/assets/world/coral_trees/w4_shade.res",
-   "md5": "cccce79af1d5f41525b684ccdc690902",
-   "bytes": 195962,
-   "store": "project files assets/world/coral_trees_r3/coral_trees.tar",
-   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
-  },
-  {
-   "path": "engine/godot/assets/world/coral_trees/w7.res",
-   "md5": "3e5741b42816e3d939413e84b52ce50b",
-   "bytes": 2453711,
-   "store": "project files assets/world/coral_trees_r3/coral_trees.tar",
-   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
-  },
-  {
-   "path": "engine/godot/assets/world/coral_trees/w7_col.res",
-   "md5": "645a0507ac02ea09bb39af3dba611d5d",
-   "bytes": 227880,
-   "store": "project files assets/world/coral_trees_r3/coral_trees.tar",
-   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
-  },
-  {
-   "path": "engine/godot/assets/world/coral_trees/w7_shade.res",
-   "md5": "1c9bd5fe4cd125673b4412361115831a",
-   "bytes": 197726,
-   "store": "project files assets/world/coral_trees_r3/coral_trees.tar",
-   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
-  },
-  {
-   "path": "engine/godot/assets/world/coral_trees/w8.res",
-   "md5": "e1abcd9c374dd9ad35c524d949cdf954",
-   "bytes": 2459859,
-   "store": "project files assets/world/coral_trees_r3/coral_trees.tar",
-   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
-  },
-  {
-   "path": "engine/godot/assets/world/coral_trees/w8_col.res",
-   "md5": "73db40c2315e7d886462fe3877ea3042",
-   "bytes": 220700,
-   "store": "project files assets/world/coral_trees_r3/coral_trees.tar",
-   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
-  },
-  {
-   "path": "engine/godot/assets/world/coral_trees/w8_shade.res",
-   "md5": "505b23c9cfadde379c3e91411e1e01d0",
-   "bytes": 196862,
-   "store": "project files assets/world/coral_trees_r3/coral_trees.tar",
-   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
-  },
-  {
    "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_pillar_c_gold_v212.glb",
    "md5": "95f98940d598e2bc1badbc8ab44048d8",
    "bytes": 555104,
@@ -19112,27 +18804,6 @@
    "built_by": "tools/reef/kit/coral_wear.py + hero_staghorn.py, hero_table.py, hero_fan.py + hero_export.py + hero_far.py (hero corals, 24 Dec 2026)"
   },
   {
-   "path": "engine/godot/assets/world/coral_trees/batfish.raw",
-   "md5": "116dca792a358c63f637a98861a2bacf",
-   "bytes": 770648,
-   "store": "project files assets/world/coral_trees_r3/coral_trees.tar",
-   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
-  },
-  {
-   "path": "engine/godot/assets/world/coral_trees/girl_gate.raw",
-   "md5": "8fbacc1b61fbc2a072490cd90b4219aa",
-   "bytes": 16367708,
-   "store": "project files assets/world/coral_trees_r3/coral_trees.tar",
-   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
-  },
-  {
-   "path": "engine/godot/assets/world/coral_trees/light.res",
-   "md5": "3c65e268b238b72b196752e1f8c67ddd",
-   "bytes": 15496798,
-   "store": "project files assets/world/coral_trees_r3/coral_trees.tar",
-   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
-  },
-  {
    "path": "engine/godot/assets/world/reef/lib_garden8/meshes/brain_t90_c1_v1_l0.res",
    "md5": "40922194d16afdf149364e9ae819f63c",
    "bytes": 264739,
@@ -22113,6 +21784,1091 @@
    "bytes": 1510,
    "store": "project files assets/world/canyons_r5/canyons.tar",
    "built_by": "engine/godot/tools/blockout/canyons_level.py"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees/batfish.raw",
+   "md5": "116dca792a358c63f637a98861a2bacf",
+   "bytes": 770648,
+   "store": "project files assets/world/coral_trees_r4/coral_trees.tar",
+   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees/cliff_-100.res",
+   "md5": "c27f16ded1bda0d2faa01aa741b0c2c5",
+   "bytes": 63915,
+   "store": "project files assets/world/coral_trees_r4/coral_trees.tar",
+   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees/cliff_-100_col.res",
+   "md5": "07a91489e6d05eeefbf2e3e0ee063233",
+   "bytes": 12725,
+   "store": "project files assets/world/coral_trees_r4/coral_trees.tar",
+   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees/cliff_-100_shade.res",
+   "md5": "bb8376812ceab8cda9a8160b52a989fc",
+   "bytes": 14739,
+   "store": "project files assets/world/coral_trees_r4/coral_trees.tar",
+   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees/cliff_-198.res",
+   "md5": "61d8649f96d0afcc6d89298b08e5a9c0",
+   "bytes": 10196,
+   "store": "project files assets/world/coral_trees_r4/coral_trees.tar",
+   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees/cliff_-198_col.res",
+   "md5": "2d950e6dd6d4d1ed8aeec75d86e8a5a4",
+   "bytes": 1982,
+   "store": "project files assets/world/coral_trees_r4/coral_trees.tar",
+   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees/cliff_-198_shade.res",
+   "md5": "b328cf89d3e8b663441dc2dcf18ad4bc",
+   "bytes": 2573,
+   "store": "project files assets/world/coral_trees_r4/coral_trees.tar",
+   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees/cliff_-199.res",
+   "md5": "ec015a7c396136ecc5e07256cfdc1335",
+   "bytes": 54788,
+   "store": "project files assets/world/coral_trees_r4/coral_trees.tar",
+   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees/cliff_-199_col.res",
+   "md5": "13b66d4ba7bcaca80c498fb673f5ebec",
+   "bytes": 10338,
+   "store": "project files assets/world/coral_trees_r4/coral_trees.tar",
+   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees/cliff_-199_shade.res",
+   "md5": "200c900e371647cc81db8ca3875d5f97",
+   "bytes": 12176,
+   "store": "project files assets/world/coral_trees_r4/coral_trees.tar",
+   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees/cliff_-2.res",
+   "md5": "adc39e6c0474d7aa4cec1d5fee3bba5f",
+   "bytes": 78478,
+   "store": "project files assets/world/coral_trees_r4/coral_trees.tar",
+   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees/cliff_-200.res",
+   "md5": "4740116af9955d5dea932b9af6c41fa1",
+   "bytes": 57374,
+   "store": "project files assets/world/coral_trees_r4/coral_trees.tar",
+   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees/cliff_-200_col.res",
+   "md5": "891bf134fa94c2b795e38648eeddd42f",
+   "bytes": 11395,
+   "store": "project files assets/world/coral_trees_r4/coral_trees.tar",
+   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees/cliff_-200_shade.res",
+   "md5": "dc9dbcf5af848be72dcd8d766877a3b0",
+   "bytes": 13414,
+   "store": "project files assets/world/coral_trees_r4/coral_trees.tar",
+   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees/cliff_-202.res",
+   "md5": "9d4f51450cb438cd4d139a5e9efd7d0a",
+   "bytes": 24391,
+   "store": "project files assets/world/coral_trees_r4/coral_trees.tar",
+   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees/cliff_-202_col.res",
+   "md5": "960b097a6200c0418f4255c51e876fd2",
+   "bytes": 4791,
+   "store": "project files assets/world/coral_trees_r4/coral_trees.tar",
+   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees/cliff_-202_shade.res",
+   "md5": "854d0ba0adccf5c3dd2c0870c8f96ca6",
+   "bytes": 5340,
+   "store": "project files assets/world/coral_trees_r4/coral_trees.tar",
+   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees/cliff_-203.res",
+   "md5": "3ab2ffc6cadda0d4166620521f37f085",
+   "bytes": 3499,
+   "store": "project files assets/world/coral_trees_r4/coral_trees.tar",
+   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees/cliff_-203_col.res",
+   "md5": "bf79e98106aaff805cf91e23b354447c",
+   "bytes": 802,
+   "store": "project files assets/world/coral_trees_r4/coral_trees.tar",
+   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees/cliff_-203_shade.res",
+   "md5": "fda1899fb682701b8dec05edd2869816",
+   "bytes": 1159,
+   "store": "project files assets/world/coral_trees_r4/coral_trees.tar",
+   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees/cliff_-298.res",
+   "md5": "938c3236ed2a9d95d41ee37fd85cc288",
+   "bytes": 167409,
+   "store": "project files assets/world/coral_trees_r4/coral_trees.tar",
+   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees/cliff_-298_col.res",
+   "md5": "39acccf10c316157ecaa51fc44b95741",
+   "bytes": 34225,
+   "store": "project files assets/world/coral_trees_r4/coral_trees.tar",
+   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees/cliff_-298_shade.res",
+   "md5": "9a4206ffc1957ec80ed202a4ebfd6a67",
+   "bytes": 37256,
+   "store": "project files assets/world/coral_trees_r4/coral_trees.tar",
+   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees/cliff_-299.res",
+   "md5": "f326d4db0716d8f202602a2e718be619",
+   "bytes": 95053,
+   "store": "project files assets/world/coral_trees_r4/coral_trees.tar",
+   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees/cliff_-299_col.res",
+   "md5": "a415a720f6c4bb94a344cda82f4d6b86",
+   "bytes": 19074,
+   "store": "project files assets/world/coral_trees_r4/coral_trees.tar",
+   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees/cliff_-299_shade.res",
+   "md5": "4b40d1c62ae72ea42af89965b8ab9510",
+   "bytes": 22227,
+   "store": "project files assets/world/coral_trees_r4/coral_trees.tar",
+   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees/cliff_-2_col.res",
+   "md5": "d90dd106ab269b177ca42efa5cba5a29",
+   "bytes": 15869,
+   "store": "project files assets/world/coral_trees_r4/coral_trees.tar",
+   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees/cliff_-2_shade.res",
+   "md5": "3180c84c8fd81c6394892fdd6cc16808",
+   "bytes": 17564,
+   "store": "project files assets/world/coral_trees_r4/coral_trees.tar",
+   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees/cliff_-3.res",
+   "md5": "2ea21d911192dd37ebdc2d2016e92592",
+   "bytes": 12867,
+   "store": "project files assets/world/coral_trees_r4/coral_trees.tar",
+   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees/cliff_-302.res",
+   "md5": "c47039bfbe95f7985d1d134c4d29c4dc",
+   "bytes": 154725,
+   "store": "project files assets/world/coral_trees_r4/coral_trees.tar",
+   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees/cliff_-302_col.res",
+   "md5": "2b21a2eb225d22a7befddea306af006b",
+   "bytes": 32796,
+   "store": "project files assets/world/coral_trees_r4/coral_trees.tar",
+   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees/cliff_-302_shade.res",
+   "md5": "c9e9482df18a3f8422fbaafaf309ae90",
+   "bytes": 36210,
+   "store": "project files assets/world/coral_trees_r4/coral_trees.tar",
+   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees/cliff_-303.res",
+   "md5": "91c46cb13c1c28290c26e0dd69f8124d",
+   "bytes": 29285,
+   "store": "project files assets/world/coral_trees_r4/coral_trees.tar",
+   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees/cliff_-303_col.res",
+   "md5": "3754eb8555fd56ca12fff72c5ae46699",
+   "bytes": 5421,
+   "store": "project files assets/world/coral_trees_r4/coral_trees.tar",
+   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees/cliff_-303_shade.res",
+   "md5": "04724d069c3f827345e633a4148f6862",
+   "bytes": 7822,
+   "store": "project files assets/world/coral_trees_r4/coral_trees.tar",
+   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees/cliff_-398.res",
+   "md5": "ec71a283f2f2b45c06c8510d0e25fc51",
+   "bytes": 135387,
+   "store": "project files assets/world/coral_trees_r4/coral_trees.tar",
+   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees/cliff_-398_col.res",
+   "md5": "2cddb7b7af745147f74c2eb2fbfb7e4f",
+   "bytes": 26063,
+   "store": "project files assets/world/coral_trees_r4/coral_trees.tar",
+   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees/cliff_-398_shade.res",
+   "md5": "2fdbd53e31519861c072847722b9abac",
+   "bytes": 29754,
+   "store": "project files assets/world/coral_trees_r4/coral_trees.tar",
+   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees/cliff_-399.res",
+   "md5": "dc9808bb85d6b3bc5cd4e6ac26eb9557",
+   "bytes": 209199,
+   "store": "project files assets/world/coral_trees_r4/coral_trees.tar",
+   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees/cliff_-399_col.res",
+   "md5": "482127ccea22285959590e4f507e0481",
+   "bytes": 43397,
+   "store": "project files assets/world/coral_trees_r4/coral_trees.tar",
+   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees/cliff_-399_shade.res",
+   "md5": "594fb79d50c85b9a3ffd42ecd791c2c5",
+   "bytes": 46536,
+   "store": "project files assets/world/coral_trees_r4/coral_trees.tar",
+   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees/cliff_-3_col.res",
+   "md5": "0135a79a3e23c0efcc0baec71e9da573",
+   "bytes": 2476,
+   "store": "project files assets/world/coral_trees_r4/coral_trees.tar",
+   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees/cliff_-3_shade.res",
+   "md5": "8dbfc6f934cdc21cf5cf70149b368239",
+   "bytes": 3589,
+   "store": "project files assets/world/coral_trees_r4/coral_trees.tar",
+   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees/cliff_-400.res",
+   "md5": "1c2e72476c413ce2e63eb0acd4470333",
+   "bytes": 8390,
+   "store": "project files assets/world/coral_trees_r4/coral_trees.tar",
+   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees/cliff_-400_col.res",
+   "md5": "c900d4f79791db06247a2137243c7e2d",
+   "bytes": 1727,
+   "store": "project files assets/world/coral_trees_r4/coral_trees.tar",
+   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees/cliff_-400_shade.res",
+   "md5": "89e2ff02a8fe3f4e90828021ea3e4c25",
+   "bytes": 2400,
+   "store": "project files assets/world/coral_trees_r4/coral_trees.tar",
+   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees/cliff_-401.res",
+   "md5": "ed98fbf47695770be22b7886ea989d68",
+   "bytes": 18752,
+   "store": "project files assets/world/coral_trees_r4/coral_trees.tar",
+   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees/cliff_-401_col.res",
+   "md5": "bbf2aa34ed5932eb246ca01a72abae63",
+   "bytes": 3485,
+   "store": "project files assets/world/coral_trees_r4/coral_trees.tar",
+   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees/cliff_-401_shade.res",
+   "md5": "972e8110fb9888106e057ab064eae076",
+   "bytes": 4494,
+   "store": "project files assets/world/coral_trees_r4/coral_trees.tar",
+   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees/cliff_-402.res",
+   "md5": "6e72e25734d526eb5c230de90c196104",
+   "bytes": 209568,
+   "store": "project files assets/world/coral_trees_r4/coral_trees.tar",
+   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees/cliff_-402_col.res",
+   "md5": "6261ed7739d466c4a2f2438bbbb0b20a",
+   "bytes": 45544,
+   "store": "project files assets/world/coral_trees_r4/coral_trees.tar",
+   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees/cliff_-402_shade.res",
+   "md5": "7007efcc030031f223ac6907f5b8482b",
+   "bytes": 46194,
+   "store": "project files assets/world/coral_trees_r4/coral_trees.tar",
+   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees/cliff_-403.res",
+   "md5": "83f0d3081cda271be18ac478b6362780",
+   "bytes": 25687,
+   "store": "project files assets/world/coral_trees_r4/coral_trees.tar",
+   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees/cliff_-403_col.res",
+   "md5": "abbab9027a1fe47111a1f28c135497a2",
+   "bytes": 4749,
+   "store": "project files assets/world/coral_trees_r4/coral_trees.tar",
+   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees/cliff_-403_shade.res",
+   "md5": "ba6a24c188f9a679a6a8bf633ef07d17",
+   "bytes": 6740,
+   "store": "project files assets/world/coral_trees_r4/coral_trees.tar",
+   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees/cliff_-98.res",
+   "md5": "11d85b38270cb63eaee9802a5ddd8fad",
+   "bytes": 102080,
+   "store": "project files assets/world/coral_trees_r4/coral_trees.tar",
+   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees/cliff_-98_col.res",
+   "md5": "b68a167568139dcf321611a5a4765b68",
+   "bytes": 19397,
+   "store": "project files assets/world/coral_trees_r4/coral_trees.tar",
+   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees/cliff_-98_shade.res",
+   "md5": "21d289e44b974a313fef647297697165",
+   "bytes": 22987,
+   "store": "project files assets/world/coral_trees_r4/coral_trees.tar",
+   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees/cliff_-99.res",
+   "md5": "1e91d720f0e82fe5a3224259dda11104",
+   "bytes": 245716,
+   "store": "project files assets/world/coral_trees_r4/coral_trees.tar",
+   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees/cliff_-99_col.res",
+   "md5": "bb50e0d11e694e8228e0f8fdbacecd68",
+   "bytes": 55156,
+   "store": "project files assets/world/coral_trees_r4/coral_trees.tar",
+   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees/cliff_-99_shade.res",
+   "md5": "8baa2ced1aaf7af11e2eab33186eed01",
+   "bytes": 57258,
+   "store": "project files assets/world/coral_trees_r4/coral_trees.tar",
+   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees/cliff_0.res",
+   "md5": "889469c62d9c012905e72ddd47901be3",
+   "bytes": 78033,
+   "store": "project files assets/world/coral_trees_r4/coral_trees.tar",
+   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees/cliff_0_col.res",
+   "md5": "e73d84966dfdeed2e18ae5a2fac6ad15",
+   "bytes": 15003,
+   "store": "project files assets/world/coral_trees_r4/coral_trees.tar",
+   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees/cliff_0_shade.res",
+   "md5": "e819958f170bde5f919750eca2e805e3",
+   "bytes": 17457,
+   "store": "project files assets/world/coral_trees_r4/coral_trees.tar",
+   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees/cliff_1.res",
+   "md5": "f04503853be7592f6af96c234cf91a55",
+   "bytes": 320155,
+   "store": "project files assets/world/coral_trees_r4/coral_trees.tar",
+   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees/cliff_100.res",
+   "md5": "43ee09d258eb92fbdbe2149ce154f773",
+   "bytes": 4276,
+   "store": "project files assets/world/coral_trees_r4/coral_trees.tar",
+   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees/cliff_100_col.res",
+   "md5": "2a1c70b390435310b6e994ba11e2bf98",
+   "bytes": 929,
+   "store": "project files assets/world/coral_trees_r4/coral_trees.tar",
+   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees/cliff_100_shade.res",
+   "md5": "2c65883d5218dd146c5afbd48ca8e23b",
+   "bytes": 1281,
+   "store": "project files assets/world/coral_trees_r4/coral_trees.tar",
+   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees/cliff_101.res",
+   "md5": "256d6d9b824b3c67c3a0637a55aa82b3",
+   "bytes": 64051,
+   "store": "project files assets/world/coral_trees_r4/coral_trees.tar",
+   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees/cliff_101_col.res",
+   "md5": "3206623b0667fc6a0d3e1de9d26d1cbf",
+   "bytes": 13025,
+   "store": "project files assets/world/coral_trees_r4/coral_trees.tar",
+   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees/cliff_101_shade.res",
+   "md5": "99485d27722891febb8953eb0ec2b9a9",
+   "bytes": 14153,
+   "store": "project files assets/world/coral_trees_r4/coral_trees.tar",
+   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees/cliff_102.res",
+   "md5": "bed942a7797246ac672e254ebf3baec6",
+   "bytes": 33768,
+   "store": "project files assets/world/coral_trees_r4/coral_trees.tar",
+   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees/cliff_102_col.res",
+   "md5": "a57ffe51518e60cd2bcef4be7bc972c7",
+   "bytes": 6312,
+   "store": "project files assets/world/coral_trees_r4/coral_trees.tar",
+   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees/cliff_102_shade.res",
+   "md5": "92bfaacde43f3d3c6373d245eb6521a5",
+   "bytes": 8183,
+   "store": "project files assets/world/coral_trees_r4/coral_trees.tar",
+   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees/cliff_198.res",
+   "md5": "63cc89fb11b3f321b1ee9a257a9f6199",
+   "bytes": 5682,
+   "store": "project files assets/world/coral_trees_r4/coral_trees.tar",
+   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees/cliff_198_col.res",
+   "md5": "50d60cbeb86d37630911aaf47836e569",
+   "bytes": 1146,
+   "store": "project files assets/world/coral_trees_r4/coral_trees.tar",
+   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees/cliff_198_shade.res",
+   "md5": "79ad31d60c3a738103fc2d2fb91b491c",
+   "bytes": 1753,
+   "store": "project files assets/world/coral_trees_r4/coral_trees.tar",
+   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees/cliff_199.res",
+   "md5": "3e9853831c5993b2d2dc309fc847f33e",
+   "bytes": 28145,
+   "store": "project files assets/world/coral_trees_r4/coral_trees.tar",
+   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees/cliff_199_col.res",
+   "md5": "99ff0d5e6c443095ff2decae136315c3",
+   "bytes": 5909,
+   "store": "project files assets/world/coral_trees_r4/coral_trees.tar",
+   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees/cliff_199_shade.res",
+   "md5": "e6c0b2100574b3f8992b6cc167269104",
+   "bytes": 6393,
+   "store": "project files assets/world/coral_trees_r4/coral_trees.tar",
+   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees/cliff_1_col.res",
+   "md5": "d5cefd6231bc6e326a609b6f9d4ec8fe",
+   "bytes": 77346,
+   "store": "project files assets/world/coral_trees_r4/coral_trees.tar",
+   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees/cliff_1_shade.res",
+   "md5": "f77c81f87769220568a67799a067df49",
+   "bytes": 73962,
+   "store": "project files assets/world/coral_trees_r4/coral_trees.tar",
+   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees/cliff_2.res",
+   "md5": "96b5ac83470a0119ca13073d939d34d4",
+   "bytes": 93788,
+   "store": "project files assets/world/coral_trees_r4/coral_trees.tar",
+   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees/cliff_200.res",
+   "md5": "a2a5e14843e6707ded11b9e5bf0271bb",
+   "bytes": 54337,
+   "store": "project files assets/world/coral_trees_r4/coral_trees.tar",
+   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees/cliff_200_col.res",
+   "md5": "0b737fad5764bbf01b3f07c681b00932",
+   "bytes": 11046,
+   "store": "project files assets/world/coral_trees_r4/coral_trees.tar",
+   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees/cliff_200_shade.res",
+   "md5": "b180212d73ee14acf0c3acf162b286ee",
+   "bytes": 13168,
+   "store": "project files assets/world/coral_trees_r4/coral_trees.tar",
+   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees/cliff_201.res",
+   "md5": "a0f52adc14c2c50221713c2c1d08b63c",
+   "bytes": 120521,
+   "store": "project files assets/world/coral_trees_r4/coral_trees.tar",
+   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees/cliff_201_col.res",
+   "md5": "01296fabf2e62d3d2a0fe1f0a95a1500",
+   "bytes": 26583,
+   "store": "project files assets/world/coral_trees_r4/coral_trees.tar",
+   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees/cliff_201_shade.res",
+   "md5": "cfa725fd5670a8d1b9a253270b117b42",
+   "bytes": 28985,
+   "store": "project files assets/world/coral_trees_r4/coral_trees.tar",
+   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees/cliff_202.res",
+   "md5": "9e31d69ae538f68c9e0b17aa9c57489b",
+   "bytes": 65130,
+   "store": "project files assets/world/coral_trees_r4/coral_trees.tar",
+   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees/cliff_202_col.res",
+   "md5": "09a863535644eea9c7d20394ecfa5566",
+   "bytes": 11944,
+   "store": "project files assets/world/coral_trees_r4/coral_trees.tar",
+   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees/cliff_202_shade.res",
+   "md5": "e83b5295fa2f109f60437748009322e5",
+   "bytes": 14624,
+   "store": "project files assets/world/coral_trees_r4/coral_trees.tar",
+   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees/cliff_298.res",
+   "md5": "c9d28929c5c82d87a58ddb960ac6a466",
+   "bytes": 53019,
+   "store": "project files assets/world/coral_trees_r4/coral_trees.tar",
+   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees/cliff_298_col.res",
+   "md5": "bda27202ab89c3a47708df508267d4cc",
+   "bytes": 9984,
+   "store": "project files assets/world/coral_trees_r4/coral_trees.tar",
+   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees/cliff_298_shade.res",
+   "md5": "d1818cb9e14a456c1a262fbfe7d50b9e",
+   "bytes": 12445,
+   "store": "project files assets/world/coral_trees_r4/coral_trees.tar",
+   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees/cliff_299.res",
+   "md5": "90df38d2abf86b2ad64b93047b6de0ad",
+   "bytes": 98065,
+   "store": "project files assets/world/coral_trees_r4/coral_trees.tar",
+   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees/cliff_299_col.res",
+   "md5": "afd302336122bcf25166c16b6024e2c0",
+   "bytes": 20031,
+   "store": "project files assets/world/coral_trees_r4/coral_trees.tar",
+   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees/cliff_299_shade.res",
+   "md5": "2583b3aa314fbd088aae51d0983aa215",
+   "bytes": 23379,
+   "store": "project files assets/world/coral_trees_r4/coral_trees.tar",
+   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees/cliff_2_col.res",
+   "md5": "bdf699a3096640b26d5d299db980aa54",
+   "bytes": 17862,
+   "store": "project files assets/world/coral_trees_r4/coral_trees.tar",
+   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees/cliff_2_shade.res",
+   "md5": "e419534ab7b336ef7176456b249de615",
+   "bytes": 21030,
+   "store": "project files assets/world/coral_trees_r4/coral_trees.tar",
+   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees/cliff_300.res",
+   "md5": "f3accf757ef7ef0e08e370eeb2d24de9",
+   "bytes": 169430,
+   "store": "project files assets/world/coral_trees_r4/coral_trees.tar",
+   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees/cliff_300_col.res",
+   "md5": "8df9be76a497bf60cdc981e15ceb5e7c",
+   "bytes": 36038,
+   "store": "project files assets/world/coral_trees_r4/coral_trees.tar",
+   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees/cliff_300_shade.res",
+   "md5": "f3b686877c41e73f631ffda692af1b9c",
+   "bytes": 38302,
+   "store": "project files assets/world/coral_trees_r4/coral_trees.tar",
+   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees/cliff_301.res",
+   "md5": "94aa70d21f9bedccd431ca1d1732c92b",
+   "bytes": 237845,
+   "store": "project files assets/world/coral_trees_r4/coral_trees.tar",
+   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees/cliff_301_col.res",
+   "md5": "a9d03bf8853833aaec6a5c689b4398df",
+   "bytes": 57145,
+   "store": "project files assets/world/coral_trees_r4/coral_trees.tar",
+   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees/cliff_301_shade.res",
+   "md5": "dbe744f25b7cd6db39bfbab2e8f7622f",
+   "bytes": 56877,
+   "store": "project files assets/world/coral_trees_r4/coral_trees.tar",
+   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees/cliff_302.res",
+   "md5": "445ed3e7bac3cade6b00e7d87b268157",
+   "bytes": 36936,
+   "store": "project files assets/world/coral_trees_r4/coral_trees.tar",
+   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees/cliff_302_col.res",
+   "md5": "f0ca3687ce089e9b517997c5c24816ba",
+   "bytes": 6784,
+   "store": "project files assets/world/coral_trees_r4/coral_trees.tar",
+   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees/cliff_302_shade.res",
+   "md5": "ddd4ce7deca15237b1cab6f2caa05d71",
+   "bytes": 9458,
+   "store": "project files assets/world/coral_trees_r4/coral_trees.tar",
+   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees/fallen.res",
+   "md5": "187dac95db2aff19604e362a25ac918c",
+   "bytes": 7984702,
+   "store": "project files assets/world/coral_trees_r4/coral_trees.tar",
+   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees/fallen_col.res",
+   "md5": "1a34590bdc31f628b4f81659f9004fa9",
+   "bytes": 498591,
+   "store": "project files assets/world/coral_trees_r4/coral_trees.tar",
+   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees/fallen_shade.res",
+   "md5": "1855ecf160969847f8f72be4060f3705",
+   "bytes": 432460,
+   "store": "project files assets/world/coral_trees_r4/coral_trees.tar",
+   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees/girl_gate.raw",
+   "md5": "d1c0cb96add864184280850094562d67",
+   "bytes": 16367708,
+   "store": "project files assets/world/coral_trees_r4/coral_trees.tar",
+   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees/grandmother.res",
+   "md5": "5705b119c1c9562ff70234d61f8e29f7",
+   "bytes": 23741852,
+   "store": "project files assets/world/coral_trees_r4/coral_trees.tar",
+   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees/grandmother_col.res",
+   "md5": "54b9aa9d024677cf6a10054db755f604",
+   "bytes": 519308,
+   "store": "project files assets/world/coral_trees_r4/coral_trees.tar",
+   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees/grandmother_shade.res",
+   "md5": "d3dcb8cc81b587939a9fae144c988c29",
+   "bytes": 431402,
+   "store": "project files assets/world/coral_trees_r4/coral_trees.tar",
+   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees/life.res",
+   "md5": "3df5a414cc4c09013c10c0e05231ce77",
+   "bytes": 34073374,
+   "store": "project files assets/world/coral_trees_r4/coral_trees.tar",
+   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees/light.res",
+   "md5": "ea8fb3f378eeac656f76c66632ad2aad",
+   "bytes": 15285229,
+   "store": "project files assets/world/coral_trees_r4/coral_trees.tar",
+   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees/sapling.res",
+   "md5": "f390bb926948a7e74174450e17eb5bcd",
+   "bytes": 193520,
+   "store": "project files assets/world/coral_trees_r4/coral_trees.tar",
+   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees/sisters.res",
+   "md5": "c2b4589816b1dcbc16b38a605fc87416",
+   "bytes": 11503890,
+   "store": "project files assets/world/coral_trees_r4/coral_trees.tar",
+   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees/sisters_col.res",
+   "md5": "7129d6672f5310c42b2a300572f8b3f2",
+   "bytes": 515616,
+   "store": "project files assets/world/coral_trees_r4/coral_trees.tar",
+   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees/sisters_shade.res",
+   "md5": "f08f169ddacc8f35d0a1973c246e6830",
+   "bytes": 432260,
+   "store": "project files assets/world/coral_trees_r4/coral_trees.tar",
+   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees/tiptoe.res",
+   "md5": "8130e2a3b8d634fcf3b8082d7d798434",
+   "bytes": 11064950,
+   "store": "project files assets/world/coral_trees_r4/coral_trees.tar",
+   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees/tiptoe_col.res",
+   "md5": "97d66376377270f8ace931723411880e",
+   "bytes": 555087,
+   "store": "project files assets/world/coral_trees_r4/coral_trees.tar",
+   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees/tiptoe_shade.res",
+   "md5": "43910666e114b31b3959bc59b8ae17db",
+   "bytes": 435765,
+   "store": "project files assets/world/coral_trees_r4/coral_trees.tar",
+   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees/w1.res",
+   "md5": "dc9a8544b94e93aee128c647ee1d7d5f",
+   "bytes": 2480602,
+   "store": "project files assets/world/coral_trees_r4/coral_trees.tar",
+   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees/w10.res",
+   "md5": "ff682ff857d43c34c06a62aef983ef02",
+   "bytes": 2398537,
+   "store": "project files assets/world/coral_trees_r4/coral_trees.tar",
+   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees/w10_col.res",
+   "md5": "5d06444dbb429c0e32ea7e9220d1d3f4",
+   "bytes": 209184,
+   "store": "project files assets/world/coral_trees_r4/coral_trees.tar",
+   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees/w10_shade.res",
+   "md5": "cf6d3b4ab5b640b6f7a7faefd2c03d89",
+   "bytes": 198456,
+   "store": "project files assets/world/coral_trees_r4/coral_trees.tar",
+   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees/w14.res",
+   "md5": "a5de85841ebbeba3aee04c80e0c8abb5",
+   "bytes": 2411029,
+   "store": "project files assets/world/coral_trees_r4/coral_trees.tar",
+   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees/w14_col.res",
+   "md5": "72db2e4b9b9ab804e025b4ec4bc4c5f0",
+   "bytes": 207391,
+   "store": "project files assets/world/coral_trees_r4/coral_trees.tar",
+   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees/w14_shade.res",
+   "md5": "b6ce498ef45fe19582f03eb1273887ed",
+   "bytes": 198172,
+   "store": "project files assets/world/coral_trees_r4/coral_trees.tar",
+   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees/w17.res",
+   "md5": "cf6b58a168ad4487a8c9b7c236d4b94c",
+   "bytes": 2400409,
+   "store": "project files assets/world/coral_trees_r4/coral_trees.tar",
+   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees/w17_col.res",
+   "md5": "6f7a0c885d5ff07490a03cab3881d989",
+   "bytes": 211481,
+   "store": "project files assets/world/coral_trees_r4/coral_trees.tar",
+   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees/w17_shade.res",
+   "md5": "38de3fcdc64c87fa717fa285f3e7e5c0",
+   "bytes": 198868,
+   "store": "project files assets/world/coral_trees_r4/coral_trees.tar",
+   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees/w19.res",
+   "md5": "e206c3a34fc8fc96e6d4fdf0edc71b65",
+   "bytes": 2359040,
+   "store": "project files assets/world/coral_trees_r4/coral_trees.tar",
+   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees/w19_col.res",
+   "md5": "e6195842da3add62bdf617becceb6c93",
+   "bytes": 216447,
+   "store": "project files assets/world/coral_trees_r4/coral_trees.tar",
+   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees/w19_shade.res",
+   "md5": "15678ac667c93c69bc78d55c890ed229",
+   "bytes": 199175,
+   "store": "project files assets/world/coral_trees_r4/coral_trees.tar",
+   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees/w1_col.res",
+   "md5": "bb10f37673ac6e3925836b1fa4f446a2",
+   "bytes": 219117,
+   "store": "project files assets/world/coral_trees_r4/coral_trees.tar",
+   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees/w1_shade.res",
+   "md5": "8a9394c2d9a7510cc597cb894e8c1b4a",
+   "bytes": 195713,
+   "store": "project files assets/world/coral_trees_r4/coral_trees.tar",
+   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees/w2.res",
+   "md5": "8006f904849b0e9b0ea265d4a0d2d709",
+   "bytes": 2407633,
+   "store": "project files assets/world/coral_trees_r4/coral_trees.tar",
+   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees/w2_col.res",
+   "md5": "336c3d659f2e30c9f6949f2d6f242503",
+   "bytes": 209526,
+   "store": "project files assets/world/coral_trees_r4/coral_trees.tar",
+   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees/w2_shade.res",
+   "md5": "1938b76bff593abc9901f78a51596932",
+   "bytes": 197851,
+   "store": "project files assets/world/coral_trees_r4/coral_trees.tar",
+   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees/w3.res",
+   "md5": "2ef996d02dde3b664f7f5a4745dac782",
+   "bytes": 2448346,
+   "store": "project files assets/world/coral_trees_r4/coral_trees.tar",
+   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees/w3_col.res",
+   "md5": "85d086ab6f9e29a9486c166a9d3f98a2",
+   "bytes": 225218,
+   "store": "project files assets/world/coral_trees_r4/coral_trees.tar",
+   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees/w3_shade.res",
+   "md5": "2855985861e317f0b68496d1469cf424",
+   "bytes": 197747,
+   "store": "project files assets/world/coral_trees_r4/coral_trees.tar",
+   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees/w4.res",
+   "md5": "3f028154cb0786565556c9e3a3e5ea54",
+   "bytes": 2478961,
+   "store": "project files assets/world/coral_trees_r4/coral_trees.tar",
+   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees/w4_col.res",
+   "md5": "e55929eaf80ac8d2d53b49ca8b5373ee",
+   "bytes": 223098,
+   "store": "project files assets/world/coral_trees_r4/coral_trees.tar",
+   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees/w4_shade.res",
+   "md5": "cccce79af1d5f41525b684ccdc690902",
+   "bytes": 195962,
+   "store": "project files assets/world/coral_trees_r4/coral_trees.tar",
+   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees/w7.res",
+   "md5": "3e5741b42816e3d939413e84b52ce50b",
+   "bytes": 2453711,
+   "store": "project files assets/world/coral_trees_r4/coral_trees.tar",
+   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees/w7_col.res",
+   "md5": "645a0507ac02ea09bb39af3dba611d5d",
+   "bytes": 227880,
+   "store": "project files assets/world/coral_trees_r4/coral_trees.tar",
+   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees/w7_shade.res",
+   "md5": "1c9bd5fe4cd125673b4412361115831a",
+   "bytes": 197726,
+   "store": "project files assets/world/coral_trees_r4/coral_trees.tar",
+   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees/w8.res",
+   "md5": "e1abcd9c374dd9ad35c524d949cdf954",
+   "bytes": 2459859,
+   "store": "project files assets/world/coral_trees_r4/coral_trees.tar",
+   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees/w8_col.res",
+   "md5": "73db40c2315e7d886462fe3877ea3042",
+   "bytes": 220700,
+   "store": "project files assets/world/coral_trees_r4/coral_trees.tar",
+   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
+  },
+  {
+   "path": "engine/godot/assets/world/coral_trees/w8_shade.res",
+   "md5": "505b23c9cfadde379c3e91411e1e01d0",
+   "bytes": 196862,
+   "store": "project files assets/world/coral_trees_r4/coral_trees.tar",
+   "built_by": "engine/godot/tools/reef/kit/grow_forest.sh"
   }
  ]
 }
