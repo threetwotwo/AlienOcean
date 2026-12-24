@@ -3,6 +3,7 @@
 The list (heads_lagoon.json) holds one row per place: item (its number in the layout), piece (new versioned name), seed, and what it needs on
 screen: tris, res (map size), cell (m). A row with "rec" uses that hand-made record instead of compose.py.
 A row with "stone" is not grown: that .glb of another maker (in <pieces folder>) keeps its shape and place and gets the finish (stones_garden.json).
+A row with "grow": [records, stone] first grows that stone with stone_grow.py (stones_garden2.json), then the same.
 A row with "drop" is a piece the new heads make needless; one with "rename" is a coral that goes in under a new name on the same place.
 usage: batch.py <list.json> <layout.json> <pieces folder> <work dir> [--only 23,26]
        batch.py <list.json> <layout.json> - - --swap <new layout.json>     writes the layout with the new heads in place of the old
@@ -35,8 +36,11 @@ def main():
     for w in rows:
         if w.get('drop') or w.get('rename') or only and w['item'] not in only: continue
         site = os.path.join(a.work, 'site_%d.json' % w['item'])
-        if w.get('stone'):
-            t = os.path.join(a.work, '%s_%d' % (w['piece'], w['seed'])); log = t + '.log'; glb = os.path.join(a.work, w['piece'] + '.glb'); a.stage or open(log, 'w').close(); a.stage or run(P('stone_in.py'), os.path.join(a.pieces, w['stone']), t + '.npz', t + '.json', '--cell', w['cell'], '--seed', w['seed'], log=log)
+        if w.get('stone') or w.get('grow'):
+            t = os.path.join(a.work, '%s_%d' % (w['piece'], w['seed'])); log = t + '.log'; glb = os.path.join(a.work, w['piece'] + '.glb'); a.stage or open(log, 'w').close(); src = t + '_grown.glb' if w.get('grow') else os.path.join(a.pieces, w['stone'])
+            if w.get('grow') and not a.stage: run(P('stone_grow.py'), P(w['grow'][0]), w['grow'][1], src, *(['--cell', w['grow_cell']] if w.get('grow_cell') else []), log=log)
+            a.stage or run(P('stone_in.py'), src, t + '.npz', t + '.json', '--cell', w['cell'], '--seed', w['seed'], log=log)
+            if w.get('rec_keys') and not a.stage: r = json.load(open(t + '.json')); r.update(w['rec_keys']); json.dump(r, open(t + '.json', 'w'))   # what the finisher should know of this stone (`broad`, `cover`)
             run(P('finish_head.py'), t + '.npz', t + '.json', w['piece'], a.work, '--res', w['res'], *(['--on', glb] if a.stage == 'skin' else ['--tris', w['tris']]), log=log); print(w['item'], w['piece'], open(log).read().splitlines()[-1], flush=True); continue
         if not w.get('rec') and not os.path.exists(site): run(P('site.py'), a.layout, a.pieces, w['item'], '--name', w['piece'], '--out', site, log=os.path.join(a.work, 'site.log'))
         seed = w.get('seed', 1)
