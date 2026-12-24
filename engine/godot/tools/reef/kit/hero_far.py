@@ -53,10 +53,12 @@ def bands(lines, tol):      # twigs of a sheet from 7 m on: a flat band front an
             F.append(f); m += 2 * len(P)
     N = np.concatenate(N); return np.concatenate(V), np.concatenate(F), N / np.linalg.norm(N, axis=1)[:, None]
 
-def tubes(lines, sides, tol, share):
+def tubes(lines, sides, tol, share, knob=0):      # knob: the last ring stands this much wider just behind the end, so the end is round and not a point
     L = np.array([np.linalg.norm(np.diff(P, axis=0), axis=1).sum() for P, _ in lines]); o = np.argsort(-L); n = int(np.searchsorted(np.cumsum(L[o]), share * L.sum() - 1e-6)) + 1; wide = np.pi / (sides * np.sin(np.pi / sides)) * (1 / share) ** .5; V, F, N, m = [], [], [], 0
     for P, r in (lines[i] for i in o[:n]):
-        k = bends(P, tol); P, r = P[k], r[k] * wide; d = np.gradient(P, axis=0); d /= np.linalg.norm(d, axis=1)[:, None] + 1e-12; u = K.unit(np.cross(d[0], [.31, .2, .93]))
+        k = bends(P, tol); P, r = P[k], r[k] * wide
+        if knob: r[-1] *= knob; P = P.copy(); P[-1] -= K.unit(P[-1] - P[-2]) * min(r[-1] * .4, .3 * np.linalg.norm(P[-1] - P[-2]))
+        d = np.gradient(P, axis=0); d /= np.linalg.norm(d, axis=1)[:, None] + 1e-12; u = K.unit(np.cross(d[0], [.31, .2, .93]))
         for i in range(len(P)):      # one ring per kept point, turned with the line so it never twists; the end closes to a blunt point
             u = K.unit(u - d[i] * (u @ d[i])); v = np.cross(d[i], u); w = 2 * np.pi * np.arange(sides) / sides; q = np.cos(w)[:, None] * u + np.sin(w)[:, None] * v; V.append(P[i] + q * r[i]); N.append(q)
             if i: a = m + (i - 1) * sides; b = a + sides; j = np.arange(sides); j2 = (j + 1) % sides; F += [np.c_[a + j, a + j2, b + j2], np.c_[a + j, b + j2, b + j]]
@@ -78,7 +80,9 @@ if __name__ == "__main__":
                     L = [(P, r * g) for P, r in lines[:-1]] + lines[-1:]; v, f, n = tubes([q for q, t in zip(L, thin) if not t], sides, tol, share)
                     if any(thin): v2, f2, n2 = bands([q for q, t in zip(L, thin) if t], tol); v, f, n = np.r_[v, v2], np.r_[f, f2 + len(v)], np.r_[n, n2]
                     g *= full / sum(m.sum() for m in X.shape(v, f, at))
-            elif tol != "clubs": v, f, n = tubes(lines, sides, tol, share)
+            elif tol != "clubs":
+                g = 1.1; full = sum(m.sum() for m in X.shape(V, G, at))      # its arms melt together where they meet, so they are thicker than their lines (24 Dec: without this a carpet of them read as wire from 5 m)
+                for _ in range(3): v, f, n = tubes([(P, r * g) for P, r in lines[:-1]] + lines[-1:], sides, tol, share, 1.25); g *= full / sum(m.sum() for m in X.shape(v, f, at))
             else:
                 wide = 1.3; full = sum(m.sum() for m in X.shape(V, G, at))      # as much coral on the screen as the full skin: widen until the outlines hold the same area
                 for _ in range(5): v, f, n, wear = clubs(lines[:-1], share, sides, wide); wide = min(wide * full / sum(m.sum() for m in X.shape(v, f, at)), 3.2)
