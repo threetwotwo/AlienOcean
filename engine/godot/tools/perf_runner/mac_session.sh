@@ -22,6 +22,7 @@
 #   film       (only when named; third session) the same enlargers and sizes filmed in motion (tools/clean_film.sh), about 1 GB of pictures
 #   swim_slots (only when named; third session) the swim again as before 23 Dec: the corals' buffers not made anew (AO_REEF_STILL=0: does their smoothing cost time?), the camera on the game's 60 steps (AO_VIEW_SMOOTH=0: how uneven was the motion?)
 #   programs   (only when named; fourth session) the game stands still and each material's program is written anew with a part left out: where the shading time goes (tools/perf_runner/program_bench.gd)
+#   garden_level (only when named; sixth session) the calm garden as a level: three views in Quality with what its parts cost, and in Performance without (tools/perf_runner/place_time.gd)
 # Usage: GODOT=.../Godot.app/Contents/MacOS/Godot tools/perf_runner/mac_session.sh OUT [step ...]     GARDEN=dir with the garden's files
 #   DRY=1 only says what would run; WINDOWED=1 (rehearsal in the cloud) small windows, two views, short timings
 # A step that fails is named at the end; the others still run. A step already done in OUT (OUT/<step>/DONE) is skipped: run it again to go on.
@@ -50,6 +51,12 @@ empty() { AO_PRESET=quality OUT="$D" bash tools/perf_runner/run_perf.sh --statio
 grain() { AO_PRESET=quality OUT="$D" bash tools/perf_runner/run_perf.sh --stations $ST --only $O3 --ab-rounds $R5 "${T[@]}" --part-coarser $((NP > 10 ? 10 : NP)) --toggles overdraw,light_only,eye_reef_coarse,caustics,plain_ground,plain_rock,plain_seabed,plain_fish,plain_grass; }
 cuts() { AO_PRESET=quality OUT="$D" DRIVER=${DRIVER-vulkan} bash tools/perf_runner/run_perf.sh --stations $ST --only $O3 --ab-rounds $R3 "${T[@]}" --toggles sand_bake,ground_split,sun_once,ao_own_normal,fish_far,sand_coarse,tex_packed,aniso_off,eye_veil; }
 programs() { AO_TIMEOUT=2700 AO_PRESET=quality OUT="$D" PERF_SCRIPT=res://tools/perf_runner/program_bench.gd bash tools/perf_runner/run_perf.sh --stations $ST --only ${O2:-keyframe_view,garden_close} --no-toggles --settle $([ "$W" = 1 ] && echo 0.2 || echo 8) --measure 1.5 --toggle-measure $([ "$W" = 1 ] && echo 0.2 || echo 1.5) --part-times 1; }
+garden_level() {
+  local p ok=0; for p in quality performance; do
+    mkdir -p "$D/$p"; AO_TIMEOUT=900 ao_godot_open "$D/$p/godot.log" AO_UNCAPPED=1 AO_PRESET=$p -- --path "$P" $([ "$W" = 1 ] && echo --windowed --resolution 960x540) --script res://tools/perf_runner/place_time.gd -- \
+      --record res://sandboxes/calm_garden/profile.json --views res://tools/perf_runner/views_calm_garden.json --out "$D/$p" --secs $([ "$W" = 1 ] && echo 0.2 || echo 3) $([ $p = performance ] && echo --questions none) $([ "$W" = 1 ] && echo --windowed)
+    grep "^PLACE\|^GRAPHICS" "$D/$p/godot.log"; grep -q "^PLACE done" "$D/$p/godot.log" || ok=1; done; return $ok
+}
 modes() { AO_PRESET=quality OUT="$D" bash tools/perf_runner/run_perf.sh --stations $ST --only $O3 --no-toggles "${T[@]}" --modes $MODES --mode-frames $([ "$W" = 1 ] && echo 2 || echo 60); }
 film() { WINDOWED=$W AO_TIMEOUT=2400 bash tools/clean_film.sh "$D"; }
 swim_slots() { SWIM_ENV="AO_REEF_STILL=0 AO_VIEW_SMOOTH=0" OUT="$D" bash tools/perf_runner/run_free_swim.sh quality $SHORT $([ "$W" = 1 ] && echo --windowed --warmup-s 1); [ -f "$D/quality/free_swim.json" ]; }
@@ -88,7 +95,7 @@ n=0; for s in "${todo[@]}"; do
   [ "${DRY:-0}" = 1 ] && { declare -f "$s"; continue; }
   [ -f "$D/DONE" ] && { echo "   already done"; continue; }
   mkdir -p "$D"; note
-  if "$s" > "$D/step.log" 2>&1; then touch "$D/DONE"; grep -h "^PERF \|^SCALE\|^TOGGLE\|^PART\|^BENCH\|^FREE_SWIM\|^GARDEN" "$D/step.log" "$D"/*/godot.log 2>/dev/null | sort -u | cut -c1-150
+  if "$s" > "$D/step.log" 2>&1; then touch "$D/DONE"; grep -h "^PERF \|^SCALE\|^TOGGLE\|^PART\|^BENCH\|^FREE_SWIM\|^GARDEN\|^PLACE" "$D/step.log" "$D"/*/godot.log 2>/dev/null | sort -u | cut -c1-150
   else echo "   $s did not finish: $(tail -1 "$D/step.log" | cut -c1-160)"; bad="$bad $s"; fi
   [ "$W" = 1 ] || sleep 15      # the chip cools a little, so one step does not slow the next
 done

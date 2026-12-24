@@ -36,7 +36,7 @@ func _pose(i: int) -> void:      # step i of the swim; the last one is the view 
 
 func _set_mode(mode: String, scale: float) -> void:
 	root.scaling_3d_mode = MODES[mode]; root.scaling_3d_scale = scale
-	root.use_taa = TestLevel.needs_taa(MODES[mode])
+	root.use_taa = Graphics.needs_taa(MODES[mode])
 	lvl.mesh_detail()
 
 func _levers(f: PackedStringArray) -> void:

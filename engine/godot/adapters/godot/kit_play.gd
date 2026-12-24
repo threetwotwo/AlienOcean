@@ -12,6 +12,7 @@ var g: GameRoot
 var ui: PlayerUI
 var kit: FieldKit
 var view: Viewfinder
+var _preset := "quality"
 
 static func make_game(record: String) -> GameRoot:
 	var gr := GameRoot.new()
@@ -28,5 +29,9 @@ func _ready() -> void:
 	g.girl.body.motor.swimmer.yaw = g.level.yaw; g.girl.body.motor.swimmer.target_yaw = g.level.yaw
 	if g.reader == null: g.reader = preload("res://adapters/godot/input_reader.gd").new(); add_child(g.reader)
 	ui = PlayerUI.new(); ui.name = "PlayerUI"; ui.game = g; ui.reader = g.reader; add_child(ui)
+	if DisplayServer.get_name() != "headless" and get_viewport() == get_tree().root:      # the same presets as the lagoon's (a tool that sizes its own picture sits on a plain screen: only the Mac's is drawn at a share)
+		_preset = Graphics.wanted(); Graphics.apply(get_viewport(), g.world_root.light, _preset)
+		ui.graphics_get = func(): return _preset
+		ui.graphics_set = func(n: String): _preset = n; Graphics.apply(get_viewport(), g.world_root.light, n); Graphics.save(n)
 	kit = FieldKit.new(); kit.name = "FieldKit"; add_child(kit); kit.setup(g, ui)
 	view = Viewfinder.new(); view.name = "Viewfinder"; view.kit = kit; add_child(view)
