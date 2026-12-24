@@ -7,6 +7,7 @@
 - ActorRig.parts() knows her suit, pack and headphones, so grass and anemones make room for them.
 - tools/girl_film.gd (her over plain sand, in a minute or two) and tools/girl_garden_film.gd (her in the calm garden, TOUR=1 for a short swim, SPIN=1 to choose a camera).
 - Open: on land her thick boots go 14 to 26 mm into the ground as they swing. Not run on the Mac.
+
 ## 0.6.0-dev (25 Dec 2026, water and light thread): level stills take a look's light
 - tools/blockout/level_stills.gd: a look's "water" never reached the picture (the world takes a new light only when the hour or her depth changes), so all looks came out the same. Now it is taken at once.
 

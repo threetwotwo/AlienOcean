@@ -14,7 +14,7 @@ var at_ := Vector3.INF
 var head_ := 0.0
 var own: Camera3D = null
 var now_: Array = []
-var reach_ := 9.0
+var reach_ := 2.3
 func _view(k: String) -> Array: return CAMS[k] if CAMS.has(k) else Array(k.split_floats("/"))
 
 func _initialize() -> void:
@@ -47,6 +47,6 @@ func _process(d: float) -> bool:
 		var a := head_ + deg_to_rad(float(now_[0])); var o := c + Vector3(-sin(a) * now_[2], now_[1], -cos(a) * now_[2])
 		var hit: Dictionary = g.services.world.ray(c, o)
 		var near := c.distance_to(hit.position) * 0.92 if not hit.is_empty() and hit.has("position") else 99.0
-		reach_ = minf(lerpf(reach_, c.distance_to(o), 1.0 - exp(-d * 1.5)), near); o = c + (o - c).normalized() * reach_      # in at once before a rock, out again slowly
+		reach_ = lerpf(reach_, minf(c.distance_to(o), near), 1.0 - exp(-d * (9.0 if near < reach_ else 1.5))); o = c + (o - c).normalized() * reach_      # in fast before a rock, out again slowly, never in one step
 		g.cam.global_position = o; g.cam.look_at(c + Vector3(0, 0.04, 0), Vector3.UP); g.cam.fov = 48.0; g.world_root.set_fov(48.0)
 	return super._process(d)
