@@ -11,7 +11,7 @@ outside it, with tools/floor/ripples.py on top, washed out against the stones.
 import argparse, json, os
 import numpy as np, trimesh
 from scipy.interpolate import LinearNDInterpolator, NearestNDInterpolator
-from scipy.spatial import cKDTree
+from scipy.spatial import Delaunay, cKDTree
 from ripples import SHELL, Ripples, shell_share
 
 ap = argparse.ArgumentParser(); ap.add_argument('pack'); ap.add_argument('out')
@@ -23,10 +23,24 @@ ap.add_argument('--lag', type=float, default=0., help='most of the ground that c
 ap.add_argument('--paint', default='f2dfab,e5ca90', help='with --ledge: the dry sand and its darker patches; a warm cream that comes out as the picture\'s sand in the garden\'s light')
 ap.add_argument('--ledge', action='store_true', help='the ground of the calm garden, from its formula'); a = ap.parse_args()
 sc = json.load(open(os.path.join(a.pack, 'scene.json')))
+
+
+def standing():
+    """Where the pack's stones and corals stand (x, y): the ground keeps its height there"""
+    out = []
+    for p in sc['pieces']:
+        T = np.array(p['places']).reshape(-1, 3, 4)
+        if p['group'].startswith('stone'):
+            m = trimesh.load(os.path.join(a.pack, p['file']), force='mesh', process=False); q = np.c_[m.vertices[:, 0], -m.vertices[:, 2], m.vertices[:, 1]]
+            for t in T: w = q @ t[:, :3].T + t[:, 3]; g = GL.picture(w[:, 0], w[:, 1]); out.append(w[w[:, 2] > g - .3, :2])
+        elif p['group'] in ('life', 'hero'): out.append(T[:, :2, 3])
+    return np.concatenate(out)
+
+
 if a.ledge:
     import garden_ledge as GL
     from scipy.interpolate import RegularGridInterpolator
-    lo, hi = np.array([-120., -120.]), np.array([120., 120.]); laid = GL.laid(lo, hi)      # the end of the sand lies past where the water lets anyone see
+    lo, hi = np.array([-120., -120.]), np.array([120., 120.]); laid = GL.laid(lo, hi, reef=np.concatenate([GL.lane(), standing()]))      # the end of the sand lies past where the water lets anyone see
     base = foot = laid; paint = lambda Q: np.tile(np.array([.835, .651, .361]), (len(Q), 1)); LANE = 8.0      # #ecd3a2, linear
 else:
     old = trimesh.load(os.path.join(a.pack, 'mesh/sand.glb'), force='mesh', process=False)
@@ -47,8 +61,24 @@ def axis(lo, hi, a0, a1, cell, grow=1.12):
     return np.unique(np.concatenate(out))
 
 
+def rings(lo, hi, c0, c1, cell, grow=.12):
+    """-> points, the cell's size at each: close cells in the box c0..c1, then rings round it, each point's cell wider the further out it lies. On a plain grid the
+    box's narrow rows ran on to the rim: 128,000 of the calm garden's 325,000 triangles lay past 10 m."""
+    n = np.round((c1 - c0) / cell).astype(int); x, y = (np.linspace(c0[k], c1[k], n[k] + 1) for k in (0, 1)); X, Y = np.meshgrid(x, y)
+    out, size, d, c = [np.c_[X.ravel(), Y.ravel()]], [np.full(X.size, cell)], 0., cell
+    while True:
+        c = min(c * (1 + grow), max(.7, d / 14)); d += c; u, v = np.maximum(c0 - d, lo), np.minimum(c1 + d, hi); last = (u <= lo).all() and (v >= hi).all()
+        k = np.maximum(np.round((v - u) / c).astype(int), 1); ex, ey = (np.linspace(u[j], v[j], k[j] + 1) for j in (0, 1))
+        q = np.concatenate([np.c_[ex, np.full(len(ex), u[1])], np.c_[ex, np.full(len(ex), v[1])], np.c_[np.full(len(ey) - 2, u[0]), ey[1:-1]], np.c_[np.full(len(ey) - 2, v[0]), ey[1:-1]]])
+        out.append(q); size.append(np.full(len(q), c))
+        if last: P = np.concatenate(out); _, i = np.unique(P.round(6), axis=0, return_index=True); return P[i], np.concatenate(size)[i]
+
+
+if a.ledge and a.lag: ap.error('--lag needs the plain grid; the calm garden has no shell sand')
 gx, gy = axis(lo[0], hi[0], -2.6, 2.6, a.cell), axis(lo[1], hi[1], -0.4, LANE, a.cell, 1.08)
 X, Y = np.meshgrid(gx, gy); P = np.c_[X.ravel(), Y.ravel()]
+if a.ledge: P, W = rings(lo, hi, np.array([-2.6, -.4]), np.array([2.6, LANE]), a.cell)
+else: W = np.maximum(*np.meshgrid(np.gradient(gx), np.gradient(gy))).ravel()
 z = base(P); col = paint(P)
 # the stones wash the ripples out about their feet
 feet = []
@@ -61,17 +91,21 @@ feet = np.concatenate(feet); g = foot(feet[:, :2]); feet = feet[np.abs(feet[:, 2
 d = cKDTree(feet[:, :2]).query(P)[0]; near = np.clip((d - .06) / .4, 0, 1); near = near * near * (3 - 2 * near)
 R = Ripples(a.seed, a.wave, a.height, [float(s) for s in a.swell.split(',')], a.bend, a.calm, aniso=a.aniso)
 # a cell wider than a sixth of a ripple can't hold it: it goes flat there instead of jagged
-cx, cy = np.gradient(gx), np.gradient(gy); W = np.maximum(*np.meshgrid(cx, cy)).ravel(); hold = np.clip((a.wave / 4 - W) / (a.wave / 12), 0, 1)
+hold = np.clip((a.wave / 4 - W) / (a.wave / 12), 0, 1)
 h = R(P[:, 0], P[:, 1]) * near * hold
 if a.fine:
     fh, fw, *fs = [float(s) for s in a.fine.split(',')]; f = np.clip((fw / 5 - W) / (fw / 15), 0, 1); far = np.clip((8.5 - np.hypot(P[:, 0], P[:, 1] + 2)) / 3, 0, 1)
     h = h + Ripples(a.seed + 6, fw, fh, fs, .35, .9, aniso=.10)(P[:, 0], P[:, 1]) * near * f * far * far * (3 - 2 * far)
 if a.ledge:      # past the lip sand slides, it does not ripple
-    zz = z.reshape(X.shape); steep = np.hypot(np.gradient(zz, gx, axis=1), np.gradient(zz, gy, axis=0)); q_ = np.clip((.50 - steep) / .30, 0, 1); h = h * (q_ * q_ * (3 - 2 * q_)).ravel()
+    e = np.array([.05, 0]); steep = np.hypot(base(P + e) - base(P - e), base(P + e[::-1]) - base(P - e[::-1])) / .1; q_ = np.clip((.50 - steep) / .30, 0, 1); h = h * q_ * q_ * (3 - 2 * q_)
 z = z + h
-Z = z.reshape(X.shape); dy, dx = np.gradient(Z, gy, gx); n = np.stack([-dx, -dy, np.ones_like(Z)], -1); n /= np.linalg.norm(n, axis=-1, keepdims=True); n = n.reshape(-1, 3)
-r, c = X.shape; i = np.arange(r * c).reshape(r, c); q = [i[:-1, :-1].ravel(), i[:-1, 1:].ravel(), i[1:, 1:].ravel(), i[1:, :-1].ravel()]
-F = np.concatenate([np.c_[q[0], q[1], q[2]], np.c_[q[0], q[2], q[3]]])
+if a.ledge:
+    F = Delaunay(P).simplices; e1, e2 = P[F[:, 1]] - P[F[:, 0]], P[F[:, 2]] - P[F[:, 0]]; area = e1[:, 0] * e2[:, 1] - e1[:, 1] * e2[:, 0]; F = F[np.abs(area) > 1e-9]; area = area[np.abs(area) > 1e-9]
+    F[area < 0] = F[area < 0][:, ::-1]; n = trimesh.Trimesh(np.c_[P, z], F, process=False).vertex_normals
+else:
+    Z = z.reshape(X.shape); dy, dx = np.gradient(Z, gy, gx); n = np.stack([-dx, -dy, np.ones_like(Z)], -1); n /= np.linalg.norm(n, axis=-1, keepdims=True); n = n.reshape(-1, 3)
+    r, c = X.shape; i = np.arange(r * c).reshape(r, c); q = [i[:-1, :-1].ravel(), i[:-1, 1:].ravel(), i[1:, 1:].ravel(), i[1:, :-1].ravel()]
+    F = np.concatenate([np.c_[q[0], q[1], q[2]], np.c_[q[0], q[2], q[3]]])
 m = trimesh.Trimesh(np.c_[P[:, 0], z, -P[:, 1]], F, vertex_normals=np.c_[n[:, 0], n[:, 2], -n[:, 1]], process=False)
 alpha = np.full(len(col), 255.)
 if a.lag > 0:      # the swell rolls the coarse grains off the crests and they stay in the hollows, a little more on the side it comes from; nothing where the water is still
