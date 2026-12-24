@@ -8143,41 +8143,6 @@
    "built_by": "engine/godot/tools/reef_rock (grown; row in heads_lagoon.json)"
   },
   {
-   "path": "engine/godot/assets/world/reef/cells_lagoon_v8/-1_-1.scn",
-   "md5": "c4e44f78a89057543935f4f99e9014b1",
-   "bytes": 602258,
-   "store": "project files assets/world/reef/cells_lagoon_v8_v122/",
-   "built_by": "engine/godot/tools/reef/build_cells.py (rows plans/reef_life/areas_v122/grow_areas.json: tools/reef/garden_reef.py area=2.6 marks=lagoon_areas.json; --bare; floor v100_l051_banked, layout 0.5.1; lib lib_garden8)"
-  },
-  {
-   "path": "engine/godot/assets/world/reef/cells_lagoon_v8/-1_0.scn",
-   "md5": "fb681c574e0dc4d76fd6617ef1bf4c11",
-   "bytes": 916421,
-   "store": "project files assets/world/reef/cells_lagoon_v8_v122/",
-   "built_by": "engine/godot/tools/reef/build_cells.py (rows plans/reef_life/areas_v122/grow_areas.json: tools/reef/garden_reef.py area=2.6 marks=lagoon_areas.json; --bare; floor v100_l051_banked, layout 0.5.1; lib lib_garden8)"
-  },
-  {
-   "path": "engine/godot/assets/world/reef/cells_lagoon_v8/0_-1.scn",
-   "md5": "f101bb9c49003278dfc7f73591c3a512",
-   "bytes": 1338937,
-   "store": "project files assets/world/reef/cells_lagoon_v8_v122/",
-   "built_by": "engine/godot/tools/reef/build_cells.py (rows plans/reef_life/areas_v122/grow_areas.json: tools/reef/garden_reef.py area=2.6 marks=lagoon_areas.json; --bare; floor v100_l051_banked, layout 0.5.1; lib lib_garden8)"
-  },
-  {
-   "path": "engine/godot/assets/world/reef/cells_lagoon_v8/0_0.scn",
-   "md5": "805dfd821472d0684c09c0a218ecbeb7",
-   "bytes": 2562730,
-   "store": "project files assets/world/reef/cells_lagoon_v8_v122/",
-   "built_by": "engine/godot/tools/reef/build_cells.py (rows plans/reef_life/areas_v122/grow_areas.json: tools/reef/garden_reef.py area=2.6 marks=lagoon_areas.json; --bare; floor v100_l051_banked, layout 0.5.1; lib lib_garden8)"
-  },
-  {
-   "path": "engine/godot/assets/world/reef/cells_lagoon_v8/cells_report.json",
-   "md5": "0b4849c41aa211c832bbc365af3ba106",
-   "bytes": 2294,
-   "store": "project files assets/world/reef/cells_lagoon_v8_v122/",
-   "built_by": "engine/godot/tools/reef/build_cells.py (rows plans/reef_life/areas_v122/grow_areas.json: tools/reef/garden_reef.py area=2.6 marks=lagoon_areas.json; --bare; floor v100_l051_banked, layout 0.5.1; lib lib_garden8)"
-  },
-  {
    "path": "engine/godot/assets/world/reef/lib_garden8/library.json",
    "md5": "5a76494c869348de82b8e4cb71977b00",
    "bytes": 308687,
@@ -14966,6 +14931,41 @@
    "bytes": 13484,
    "store": "project files assets/world/lagoon_keyframe/style_nemo/big_corals_v213.tar",
    "built_by": "tools/reef/kit/hero_staghorn.py + hero_export.py + hero_far.py (hero corals, 24 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/reef/cells_lagoon_v8/-1_-1.scn",
+   "md5": "82849ecec737a2e059bb9d66629bb325",
+   "bytes": 575440,
+   "store": "project files assets/world/reef/cells_lagoon_v8_v122/",
+   "built_by": "engine/godot/tools/reef/build_cells.py (rows plans/reef_life/areas_v122/grow_areas.json: tools/reef/garden_reef.py area=2.6 marks=lagoon_areas.json; --bare; floor v100_l051_banked, layout 0.5.1; lib lib_garden8)"
+  },
+  {
+   "path": "engine/godot/assets/world/reef/cells_lagoon_v8/-1_0.scn",
+   "md5": "6fe06d6818c946017dd8bafec21724be",
+   "bytes": 883157,
+   "store": "project files assets/world/reef/cells_lagoon_v8_v122/",
+   "built_by": "engine/godot/tools/reef/build_cells.py (rows plans/reef_life/areas_v122/grow_areas.json: tools/reef/garden_reef.py area=2.6 marks=lagoon_areas.json; --bare; floor v100_l051_banked, layout 0.5.1; lib lib_garden8)"
+  },
+  {
+   "path": "engine/godot/assets/world/reef/cells_lagoon_v8/0_-1.scn",
+   "md5": "90a694337984e50d7805a4c1fe1532f0",
+   "bytes": 1278889,
+   "store": "project files assets/world/reef/cells_lagoon_v8_v122/",
+   "built_by": "engine/godot/tools/reef/build_cells.py (rows plans/reef_life/areas_v122/grow_areas.json: tools/reef/garden_reef.py area=2.6 marks=lagoon_areas.json; --bare; floor v100_l051_banked, layout 0.5.1; lib lib_garden8)"
+  },
+  {
+   "path": "engine/godot/assets/world/reef/cells_lagoon_v8/0_0.scn",
+   "md5": "5d29f0a99455c11045b81baa9d9d2188",
+   "bytes": 2679802,
+   "store": "project files assets/world/reef/cells_lagoon_v8_v122/",
+   "built_by": "engine/godot/tools/reef/build_cells.py (rows plans/reef_life/areas_v122/grow_areas.json: tools/reef/garden_reef.py area=2.6 marks=lagoon_areas.json; --bare; floor v100_l051_banked, layout 0.5.1; lib lib_garden8)"
+  },
+  {
+   "path": "engine/godot/assets/world/reef/cells_lagoon_v8/cells_report.json",
+   "md5": "2f83402de21b65a94efc75b5ce8f685b",
+   "bytes": 2294,
+   "store": "project files assets/world/reef/cells_lagoon_v8_v122/",
+   "built_by": "engine/godot/tools/reef/build_cells.py (rows plans/reef_life/areas_v122/grow_areas.json: tools/reef/garden_reef.py area=2.6 marks=lagoon_areas.json; --bare; floor v100_l051_banked, layout 0.5.1; lib lib_garden8)"
   },
   {
    "path": "engine/godot/assets/world/reef/lib_garden8/meshes/brain_t90_c1_v1_l0.res",
