@@ -597,7 +597,7 @@ func _build_cell(key: String, cols: Array, w: WorldHeight) -> Dictionary:
 		var tc := Color(float(r[10]), float(r[11]), float(r[12])) if r.size() > 12 else Color(1, 1, 1)
 		if r.size() > 8 and (tn != 1.0 or tc != Color(1, 1, 1)): any_col = true
 		rows.append(PackedFloat32Array([xf.basis.x.x, xf.basis.y.x, xf.basis.z.x, xf.origin.x, xf.basis.x.y, xf.basis.y.y, xf.basis.z.y, xf.origin.y,
-			xf.basis.x.z, xf.basis.y.z, xf.basis.z.z, xf.origin.z, tn * tc.r, tn * tc.g, tn * tc.b, 1.0, rad, dy, 10.0 + float(r[13]) if r.size() > 13 else 0.0, float(r[14]) if r.size() > 14 else 1.0]))     # colour; custom: r, morph dy, 10 + tone (look/coral_tones.gdshaderinc), how light
+			xf.basis.x.z, xf.basis.y.z, xf.basis.z.z, xf.origin.z, tn * tc.r, tn * tc.g, tn * tc.b, 1.0, rad, dy, (50.0 if lib.get("stone_feet", false) else 10.0) + float(r[13]) if r.size() > 13 else 0.0, float(r[14]) if r.size() > 14 else 1.0]))     # colour; custom: r, morph dy, 10 + tone, 50 + tone from a library with stone feet (look/coral_tones.gdshaderinc), how light
 		var wins := _wins_of(wkey)
 		for t in wins.size():
 			var wd := ReefCell.window(wins[t], rad)

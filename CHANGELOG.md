@@ -4,6 +4,14 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## The lagoon's corals worn, no two alike (24 Dec, reef thread)
+- What you see: broken arms, bitten rims and old dead patches, stone-coloured feet instead of coral-coloured ones, and many more shapes: 194 corals to pick from (162 before). The big branching corals, tables and sea fans are the 24 worn ones of PR 618. Gary: "They look copy. Need an imperfection / erosion pass".
+- The left boulder has one large bush, some middle ones and a few small, with pink soft corals and orange shelves in the shade below; small groups stand on the bare lower stones; the teal crown has higher and paler pieces.
+- `tools/reef/kit/worn.py`: grows another colony of a kind with its own proportions, wears it (`coral_wear.py`) and paints the holdfast as old skeleton. A library with `stone_feet` gives its corals tone numbers from 50 up (`look/coral_tones.gdshaderinc`): there the lowest part of the paint ramp shows the file's own stone. Older libraries draw as before.
+- Grower: `redo=1` keeps a grown reef as it is and regrows only the areas marked "redo"; an area can say how wide its family is (`kid`). Ochre grows only where the sky reaches: yellow in a thicket's shade goes black with gold flecks.
+- `tools/reef/lib_meshes.gd` writes a library's meshes in seconds, before the cells are built side by side.
+- Store: `cells_lagoon_v8_v124`, `lib_garden9.tar`. Rows and recipe: project files `plans/reef_life/worn_v124/`. `lib_garden8` stays for the Canyons and Coral Trees.
+
 ## Snapper, trevally and clownfish in their living shapes (24 Dec, fish shape thread)
 - What you see: the three fish have the body, head, eyes and fins of living adults instead of one museum fish each. The snapper is deeper with a proper belly fin, the trevally has its steep forehead and high shoulder, the clownfish its round face and a straight, slightly frowning mouth. All three were held beside living fish from the side and head-on. Gary, 24 Dec: "Yes, all three".
 - Measured on 18 living fish (`creatures/tracer/living/*.json`), then each fish's own character pushed a little, never past the maker's limit (body 6 %, width 8 %, eye 10 %, fins 15 %; `creature_maker/shape.py`).

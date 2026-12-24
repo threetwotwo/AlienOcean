@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
-"""hero_library.py 0.2.1 (reef thread, 22 Dec 2026): puts the hero corals thread's big staghorns, tables and sea fans into a kit library, so the grower places THEIR shape wherever one wider
-than half a metre stands: staghorns and tables on level rock and on slopes (seat bands 0 and 45), fans on walls (90). Smaller ones and the other bands stay the kit's own. In: hero_<kind>_<shape>[_t<seat>]_v20x.glb with _l1 to _l4 (hero_export.py --ramp: the kit's paint
-ramp in the vertex alpha) and their start distances, far_levels.json. The library's fine class of that kind is replaced; the halfway width between the two classes becomes HALF.
+"""hero_library.py 0.3.0 (reef thread, 24 Dec 2026): puts the hero corals thread's big staghorns, tables and sea fans into a kit library, so the grower places THEIR shape wherever one wider
+than half a metre stands: staghorns and tables on level rock and on slopes (seat bands 0 and 45), fans on walls (90). Smaller ones and the other bands stay the kit's own. In: hero_<kind>_<shape>[_t<seat>]_v218.glb with _l1 to _l4 (hero_export.py --ramp: the kit's paint
+ramp in the vertex alpha, worn, the foot at alpha 0 in old stone paint) and their start distances, far_levels.json. The library's fine class of that kind is replaced; the halfway width between the two classes becomes HALF.
 usage: hero_library.py <library dir from kit_library.py> <hero pieces dir> <far_levels.json> <out dir>
 """
 import json, os, shutil, struct, sys
 import numpy as np
 import kit_export as X
-HERO = {("staghorn", 0): ["hero_staghorn_%s_v202" % s for s in "abc"], ("staghorn", 45): ["hero_staghorn_%s_t45_v203" % s for s in "abc"], ("table", 0): ["hero_table_%s_v203" % s for s in "ab"],
-        ("table", 45): ["hero_table_%s_t45_v203" % s for s in "ab"], ("fan", 90): ["hero_fan_%s_t90_v208" % s for s in "ab"]}; HALF = .5; CULL = 40.0; REF = .65
+HERO = {("staghorn", 0): ["hero_staghorn_%s_v218" % s for s in ("a1", "a2", "b1", "b4", "c2", "c3")], ("staghorn", 45): ["hero_staghorn_%s_t45_v218" % s for s in ("a1", "b1", "b3", "b4", "c1", "c2")],
+        ("table", 0): ["hero_table_%s_v218" % s for s in ("a1", "a2", "b1", "b2")], ("table", 45): ["hero_table_%s_t45_v218" % s for s in ("a1", "a2", "b1", "b2")], ("fan", 90): ["hero_fan_%s_t90_v218" % s for s in ("a1", "a2", "b1", "b2")]}; HALF = .5; CULL = 40.0; REF = .65
 TYPES = {5126: "<f4", 5125: "<u4", 5123: "<u2"}; WIDTH = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4}
 
 def read(path):      # the drawn mesh of a hero piece (its first one; the others are its collision hulls)

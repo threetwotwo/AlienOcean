@@ -158,17 +158,19 @@ TONES = {"cream": ("#a48a86", "#e6cd9f", "#fbf0d6"), "teal": ("#548b96", "#83c5b
          "iris": ("#59427e", "#ad93d4", "#cbb6e7")}      # moss = sage, quieter: for a big old dome that must not lead
 def ramp(v, t):
     a, b, c = (srgb(q) for q in t); v = np.clip(v, 0, 1)[:, None]; return np.c_[np.where(v < .5, a + (b - a) * v * 2, b + (c - b) * (v * 2 - 1)), v]
+OWN_PAINT = .09      # below this place on the ramp the file's own paint shows: the holdfast's old stone (worn.py stone)
 def tones_inc(path):
     rows = ",\n\t".join("vec3(%.4f, %.4f, %.4f)" % tuple(srgb(q)) for t in TONES.values() for q in t); n = len(TONES)
     open(path, "w").write("""// Coral tones 0.1.0 (reef thread, 22 Dec 2026). WRITTEN by tools/reef/kit/coral_kit.py tones_inc(); change the colours there, never here.
 // A kit coral's vertex alpha is its place on a paint ramp (0 foot and heart, .5 living skin, 1 growing rim); INSTANCE_CUSTOM.z of a grown colony is 10 + the tone it wears (less than 10 = the paint in its file: cells from before 0.6 carry their seat normal there),
-// INSTANCE_CUSTOM.w how light it is (1 = as painted). %s
+// 50 + the tone: a library with stone feet (kit/worn.py), where the ramp starts at .09 and below that the file's own paint shows, old overgrown skeleton. INSTANCE_CUSTOM.w how light it is (1 = as painted). %s
 const vec3 CORAL_TONES[%d] = {
 \t%s};
 vec3 coral_tone(vec3 own, float v, float tone, float light) {
 \tif (tone < 10.5) return tone > 9.5 ? own * light : own;
+\tfloat foot = tone > 50.5 ? clamp(1.4 - v * 16.0, 0.0, 1.0) : 0.0; tone -= tone > 50.5 ? 40.0 : 0.0;
 \tint i = clamp(int(tone + 0.5) - 11, 0, %d) * 3; v = clamp(v, 0.0, 1.0) * 2.0;
-\treturn light * (v < 1.0 ? mix(CORAL_TONES[i], CORAL_TONES[i + 1], v) : mix(CORAL_TONES[i + 1], CORAL_TONES[i + 2], v - 1.0));
+\tvec3 c = v < 1.0 ? mix(CORAL_TONES[i], CORAL_TONES[i + 1], v) : mix(CORAL_TONES[i + 1], CORAL_TONES[i + 2], v - 1.0);\n\treturn light * mix(c, own, foot);
 }
 """ % (", ".join("%d %s" % (i + 1, k) for i, k in enumerate(TONES)), 3 * n, rows, n - 1))
 
@@ -206,7 +208,7 @@ def fingers(rng, tone, tilt=0, n=17, R=.27, H=.42, r0=.044):
     for i in range(n):
         s = ((i + .4) / n) ** .5; a = i * g + rng.uniform(-.25, .25); r = r0 * rng.uniform(.88, 1.12) * (1.08 - .22 * s); top = H * (1 - .55 * s * s) * rng.uniform(.72, 1.0) * (1.34 if i in lead else .72 if s > .72 else 1); b = np.array([np.cos(a) * s * R * .5, .0, np.sin(a) * s * R * .5]); e = np.array([np.cos(a) * s * R * 1.08, top, np.sin(a) * s * R * 1.08]); m = (b + e) / 2 + [np.cos(a) * .02 * s, -.0, np.sin(a) * .02 * s]
         seg += [(b, m, r * 1.05, r), (m, e, r, r * .86)]; tips.append((e, r * .84))
-        if i in lead: f = m + (e - m) * .45; k = f + np.array([np.cos(a + 1.9) * .062, H * .3, np.sin(a + 1.9) * .062]); seg.append((f, k, r * .8, r * .72)); tips.append((k, r * .7))      # a leader has begun to fork
+        if i in lead: f = m + (e - m) * .45; k = f + np.array([np.cos(a + 1.9) * .105, H * .24, np.sin(a + 1.9) * .105]); seg.append((f, k, r * .8, r * .72)); tips.append((k, r * .7))      # a leader has begun to fork
     S, new = skin_branches(seg, tips, .0058, .02, R * .95, TONES[tone], .07, tilt, .65, 1.03); return finish(S, new, TONES[tone], .05)
 
 def dome(R, H, h=.0056):      # widest a third of the way up: the rim tucks under
