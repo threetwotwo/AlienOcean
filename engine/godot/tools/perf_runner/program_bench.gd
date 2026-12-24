@@ -1,6 +1,6 @@
 ## Program bench 0.1.0 (60 fps thread, 24 Dec 2026): where a frame's shading time goes, asked of the materials' own programs. The game stands still, so a
 ## reading repeats within some 0.3 ms (while it runs: 5 to 20) and each question needs one timing instead of six. For every question the programs of the
-## world's materials are written anew with a part left out, the driver is given time to build them, and the view is timed; every fifth timing is the
+## world's materials are written anew with a part left out, the driver has built them all (_built), and the view is timed; every fifth timing is the
 ## untouched view again. Materials and meshes stay: only the program text changes. Args as perf_runner.gd, with --part-times 1.
 ##   all materials:   as_until_23dec   with the light net's checking tool still in every program (what taking it out brings)
 ##                    no_clip          without the mirror's clip at the water level (a "discard" in a program stops the GPU from skipping hidden pixels early)
@@ -43,17 +43,37 @@ func _part_times(st: Dictionary) -> void:
 			results.parts.append({"station": st.name, "part": "today again", "base_ms": base.mean_ms, "ms": again.mean_ms, "slow_fast": [again.slow_ms, again.fast_ms]}); base = again
 	lvl.set_toggle("game_steps", true)
 
-func _time(st: Dictionary, _what: String) -> Dictionary: return await _station(st, false, toggle_measure_s, false)
+## Timed again until two readings in a row agree within half a ms (at most five): the last one counts
+func _time(st: Dictionary, _what: String) -> Dictionary:
+	var r := await _station(st, false, toggle_measure_s, false); var own := settle_s; settle_s = 0.2
+	for i in 4:
+		var again := await _station(st, false, toggle_measure_s, false); var off: float = absf(again.mean_ms - r.mean_ms); r = again
+		if off < 0.5: break
+	settle_s = own
+	return r
 
-## Until no program has been built for a second and a half (at least a second, at most a minute). Returns how long that took, ms
+## Until every program asked for has been built, at most BUILD_S seconds. Godot counts a program when it is asked for, not when it stands, so the count alone
+## says "ready" while the driver still works and the slow stand-in programs are drawn. The programs are built by the worker pool's low-priority places: when
+## tasks of ours hold all of these places at the same moment, nothing is being built any more. Returns how long it took, ms
+const BUILD_S := 120
 func _built(st: Dictionary) -> float:
-	var t0 := Time.get_ticks_msec(); var last := t0; var n := -1
-	while Time.get_ticks_msec() - t0 < 60000 and (Time.get_ticks_msec() - last < 1500 or Time.get_ticks_msec() - t0 < 1000):
-		_aim(lvl.game.cam, st); await process_frame
-		var c := 0
-		for k in [RenderingServer.RENDERING_INFO_PIPELINE_COMPILATIONS_MESH, RenderingServer.RENDERING_INFO_PIPELINE_COMPILATIONS_SURFACE, RenderingServer.RENDERING_INFO_PIPELINE_COMPILATIONS_DRAW, RenderingServer.RENDERING_INFO_PIPELINE_COMPILATIONS_SPECIALIZATION]: c += RenderingServer.get_rendering_info(k)
-		if c != n: n = c; last = Time.get_ticks_msec()
-	return last - t0
+	var t0 := Time.get_ticks_msec(); var n := -1
+	while Time.get_ticks_msec() - t0 < BUILD_S * 1000:
+		var had := n; var t1 := Time.get_ticks_msec()
+		while Time.get_ticks_msec() - t1 < 500: _aim(lvl.game.cam, st); await process_frame
+		var gate := {"in": 0, "open": false, "lock": Mutex.new(), "until": t0 + BUILD_S * 1000}; var ids := []
+		var places := clampi(int(OS.get_processor_count() * float(ProjectSettings.get_setting("threading/worker_pool/low_priority_thread_ratio"))), 1, 99)
+		for i in places: ids.append(WorkerThreadPool.add_task(_hold.bind(gate, places), false, "all built?"))
+		while ids.any(func(i): return not WorkerThreadPool.is_task_completed(i)): _aim(lvl.game.cam, st); await process_frame
+		for i in ids: WorkerThreadPool.wait_for_task_completion(i)
+		n = 0
+		for k in [RenderingServer.RENDERING_INFO_PIPELINE_COMPILATIONS_MESH, RenderingServer.RENDERING_INFO_PIPELINE_COMPILATIONS_SURFACE, RenderingServer.RENDERING_INFO_PIPELINE_COMPILATIONS_DRAW, RenderingServer.RENDERING_INFO_PIPELINE_COMPILATIONS_SPECIALIZATION]: n += RenderingServer.get_rendering_info(k)
+		if n == had: break
+	return Time.get_ticks_msec() - t0
+
+static func _hold(gate: Dictionary, places: int) -> void:
+	gate.lock.lock(); gate["in"] += 1; gate.open = gate["in"] >= places; gate.lock.unlock()
+	while not gate.open and Time.get_ticks_msec() < gate.until: OS.delay_msec(5)
 
 # ---------------------------------------------------------------- the materials' programs
 
