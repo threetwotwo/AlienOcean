@@ -17601,10 +17601,10 @@
   },
   {
    "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_w1_v219.glb",
-   "md5": "d9028d52d69332c128e0a2da12abc00d",
-   "bytes": 432836,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/worn_bushes_v219.tar",
-   "built_by": "tools/reef/kit/coral_wear.py + close_far.py, from the reef thread's worn bushes v216 (hero corals, 24 Dec 2026)"
+   "md5": "cee5ae088ebb13d4f1865cccd9b2ec7d",
+   "bytes": 436512,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/garden_solid_v126.tar",
+   "built_by": "tools/reef/kit/coral_wear.py + close_far.py, from the reef thread's worn bushes v216 (hero corals, 24 Dec 2026); two solid blocks added by tools/reef/kit/solid.py, drawn part unchanged (reef thread, 24 Dec 2026)"
   },
   {
    "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_w1_v219_l1.glb",
@@ -17636,10 +17636,10 @@
   },
   {
    "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_w2_v219.glb",
-   "md5": "856de77fcc3dd23395b4c7ac04950788",
-   "bytes": 433124,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/worn_bushes_v219.tar",
-   "built_by": "tools/reef/kit/coral_wear.py + close_far.py, from the reef thread's worn bushes v216 (hero corals, 24 Dec 2026)"
+   "md5": "22a81ea5bf6c64f35270a5881a126e99",
+   "bytes": 436900,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/garden_solid_v126.tar",
+   "built_by": "tools/reef/kit/coral_wear.py + close_far.py, from the reef thread's worn bushes v216 (hero corals, 24 Dec 2026); two solid blocks added by tools/reef/kit/solid.py, drawn part unchanged (reef thread, 24 Dec 2026)"
   },
   {
    "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_w2_v219_l1.glb",
@@ -17671,10 +17671,10 @@
   },
   {
    "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_w3_v219.glb",
-   "md5": "1bb6107c9c87f102357a4aeb1718c49f",
-   "bytes": 432740,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/worn_bushes_v219.tar",
-   "built_by": "tools/reef/kit/coral_wear.py + close_far.py, from the reef thread's worn bushes v216 (hero corals, 24 Dec 2026)"
+   "md5": "7062d6513a55a131bf4f5190c1c63e4a",
+   "bytes": 436512,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/garden_solid_v126.tar",
+   "built_by": "tools/reef/kit/coral_wear.py + close_far.py, from the reef thread's worn bushes v216 (hero corals, 24 Dec 2026); two solid blocks added by tools/reef/kit/solid.py, drawn part unchanged (reef thread, 24 Dec 2026)"
   },
   {
    "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_w3_v219_l1.glb",
@@ -17706,10 +17706,10 @@
   },
   {
    "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_w4_v219.glb",
-   "md5": "2ec2aa4105b2834194f7ad1afa6821ab",
-   "bytes": 432596,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/worn_bushes_v219.tar",
-   "built_by": "tools/reef/kit/coral_wear.py + close_far.py, from the reef thread's worn bushes v216 (hero corals, 24 Dec 2026)"
+   "md5": "77b6f00992fb2a63e20d34f69b569a84",
+   "bytes": 436176,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/garden_solid_v126.tar",
+   "built_by": "tools/reef/kit/coral_wear.py + close_far.py, from the reef thread's worn bushes v216 (hero corals, 24 Dec 2026); two solid blocks added by tools/reef/kit/solid.py, drawn part unchanged (reef thread, 24 Dec 2026)"
   },
   {
    "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_w4_v219_l1.glb",
@@ -17741,10 +17741,10 @@
   },
   {
    "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_w5_v219.glb",
-   "md5": "f603389b3b04f5e979a1a02856f4ced2",
-   "bytes": 432736,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/worn_bushes_v219.tar",
-   "built_by": "tools/reef/kit/coral_wear.py + close_far.py, from the reef thread's worn bushes v216 (hero corals, 24 Dec 2026)"
+   "md5": "95b48a20a76b3a5e4b86afa3a173af04",
+   "bytes": 436508,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/garden_solid_v126.tar",
+   "built_by": "tools/reef/kit/coral_wear.py + close_far.py, from the reef thread's worn bushes v216 (hero corals, 24 Dec 2026); two solid blocks added by tools/reef/kit/solid.py, drawn part unchanged (reef thread, 24 Dec 2026)"
   },
   {
    "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_w5_v219_l1.glb",
@@ -17776,10 +17776,10 @@
   },
   {
    "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_w6_v219.glb",
-   "md5": "3e52ce285cf520ccdfee63e3b5174ff1",
-   "bytes": 432548,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/worn_bushes_v219.tar",
-   "built_by": "tools/reef/kit/coral_wear.py + close_far.py, from the reef thread's worn bushes v216 (hero corals, 24 Dec 2026)"
+   "md5": "ed537f8f6725f50ccfe613815ef7d198",
+   "bytes": 436320,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/garden_solid_v126.tar",
+   "built_by": "tools/reef/kit/coral_wear.py + close_far.py, from the reef thread's worn bushes v216 (hero corals, 24 Dec 2026); two solid blocks added by tools/reef/kit/solid.py, drawn part unchanged (reef thread, 24 Dec 2026)"
   },
   {
    "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_w6_v219_l1.glb",
@@ -17811,10 +17811,10 @@
   },
   {
    "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_w7_v219.glb",
-   "md5": "68ab8589a5a5fe95b26b111103fbe4a0",
-   "bytes": 433412,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/worn_bushes_v219.tar",
-   "built_by": "tools/reef/kit/coral_wear.py + close_far.py, from the reef thread's worn bushes v216 (hero corals, 24 Dec 2026)"
+   "md5": "1e8ffdd078a4980c21fefd5fb2411656",
+   "bytes": 437136,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/garden_solid_v126.tar",
+   "built_by": "tools/reef/kit/coral_wear.py + close_far.py, from the reef thread's worn bushes v216 (hero corals, 24 Dec 2026); two solid blocks added by tools/reef/kit/solid.py, drawn part unchanged (reef thread, 24 Dec 2026)"
   },
   {
    "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_w7_v219_l1.glb",
@@ -17846,10 +17846,10 @@
   },
   {
    "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_w8_v219.glb",
-   "md5": "f9b2afe56314e44cc056dbacf6fc007e",
-   "bytes": 433124,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/worn_bushes_v219.tar",
-   "built_by": "tools/reef/kit/coral_wear.py + close_far.py, from the reef thread's worn bushes v216 (hero corals, 24 Dec 2026)"
+   "md5": "17065f9a213a6e786f5f459d004dc403",
+   "bytes": 436756,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/garden_solid_v126.tar",
+   "built_by": "tools/reef/kit/coral_wear.py + close_far.py, from the reef thread's worn bushes v216 (hero corals, 24 Dec 2026); two solid blocks added by tools/reef/kit/solid.py, drawn part unchanged (reef thread, 24 Dec 2026)"
   },
   {
    "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_teal_w8_v219_l1.glb",
@@ -19260,10 +19260,10 @@
   },
   {
    "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_w1_v220.glb",
-   "md5": "055287d91d4b721758bf136f94b555cd",
-   "bytes": 432836,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/worn_corals_v220.tar",
-   "built_by": "tools/reef/kit/close_far.py .55 .33, from the reef thread's worn bushes v216 (hero corals, 24 Dec 2026)"
+   "md5": "7e01cb24436754f9f03eff8ed99cc6ec",
+   "bytes": 436512,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/garden_solid_v126.tar",
+   "built_by": "tools/reef/kit/close_far.py .55 .33, from the reef thread's worn bushes v216 (hero corals, 24 Dec 2026); two solid blocks added by tools/reef/kit/solid.py, drawn part unchanged (reef thread, 24 Dec 2026)"
   },
   {
    "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_w1_v220_l1.glb",
@@ -19295,10 +19295,10 @@
   },
   {
    "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_w2_v220.glb",
-   "md5": "796b229adf22e5373cf750a9df9281fa",
-   "bytes": 433124,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/worn_corals_v220.tar",
-   "built_by": "tools/reef/kit/close_far.py .55 .33, from the reef thread's worn bushes v216 (hero corals, 24 Dec 2026)"
+   "md5": "7b92da3ff65b9b248e6fe664f4a330fc",
+   "bytes": 436900,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/garden_solid_v126.tar",
+   "built_by": "tools/reef/kit/close_far.py .55 .33, from the reef thread's worn bushes v216 (hero corals, 24 Dec 2026); two solid blocks added by tools/reef/kit/solid.py, drawn part unchanged (reef thread, 24 Dec 2026)"
   },
   {
    "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_w2_v220_l1.glb",
@@ -19330,10 +19330,10 @@
   },
   {
    "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_w3_v220.glb",
-   "md5": "060cabd62f651bd233bee367481203b1",
-   "bytes": 432740,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/worn_corals_v220.tar",
-   "built_by": "tools/reef/kit/close_far.py .55 .33, from the reef thread's worn bushes v216 (hero corals, 24 Dec 2026)"
+   "md5": "5811dba17e8a44a0f66a52c3e5090d32",
+   "bytes": 436512,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/garden_solid_v126.tar",
+   "built_by": "tools/reef/kit/close_far.py .55 .33, from the reef thread's worn bushes v216 (hero corals, 24 Dec 2026); two solid blocks added by tools/reef/kit/solid.py, drawn part unchanged (reef thread, 24 Dec 2026)"
   },
   {
    "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_w3_v220_l1.glb",
@@ -19365,10 +19365,10 @@
   },
   {
    "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_w4_v220.glb",
-   "md5": "0ed9c6d4b4520b6d400ec42bc1be4383",
-   "bytes": 432596,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/worn_corals_v220.tar",
-   "built_by": "tools/reef/kit/close_far.py .55 .33, from the reef thread's worn bushes v216 (hero corals, 24 Dec 2026)"
+   "md5": "3405011e6f4ac1eeb131663159ae7e8b",
+   "bytes": 436176,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/garden_solid_v126.tar",
+   "built_by": "tools/reef/kit/close_far.py .55 .33, from the reef thread's worn bushes v216 (hero corals, 24 Dec 2026); two solid blocks added by tools/reef/kit/solid.py, drawn part unchanged (reef thread, 24 Dec 2026)"
   },
   {
    "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_w4_v220_l1.glb",
@@ -19400,10 +19400,10 @@
   },
   {
    "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_w5_v220.glb",
-   "md5": "70590d8d32eb0d4f94b0a91542f7e3f2",
-   "bytes": 432736,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/worn_corals_v220.tar",
-   "built_by": "tools/reef/kit/close_far.py .55 .33, from the reef thread's worn bushes v216 (hero corals, 24 Dec 2026)"
+   "md5": "c01208888f4ac6247847a2b176958dd5",
+   "bytes": 436508,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/garden_solid_v126.tar",
+   "built_by": "tools/reef/kit/close_far.py .55 .33, from the reef thread's worn bushes v216 (hero corals, 24 Dec 2026); two solid blocks added by tools/reef/kit/solid.py, drawn part unchanged (reef thread, 24 Dec 2026)"
   },
   {
    "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_w5_v220_l1.glb",
@@ -19435,10 +19435,10 @@
   },
   {
    "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_w6_v220.glb",
-   "md5": "c6b5e50db7c7679092aa1bb7f5b46e93",
-   "bytes": 432548,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/worn_corals_v220.tar",
-   "built_by": "tools/reef/kit/close_far.py .55 .33, from the reef thread's worn bushes v216 (hero corals, 24 Dec 2026)"
+   "md5": "a92be6353dc229989e28958662d9035b",
+   "bytes": 436320,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/garden_solid_v126.tar",
+   "built_by": "tools/reef/kit/close_far.py .55 .33, from the reef thread's worn bushes v216 (hero corals, 24 Dec 2026); two solid blocks added by tools/reef/kit/solid.py, drawn part unchanged (reef thread, 24 Dec 2026)"
   },
   {
    "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_w6_v220_l1.glb",
@@ -19470,10 +19470,10 @@
   },
   {
    "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_w7_v220.glb",
-   "md5": "d116beaf0f9b24265c63ab5943992272",
-   "bytes": 433412,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/worn_corals_v220.tar",
-   "built_by": "tools/reef/kit/close_far.py .55 .33, from the reef thread's worn bushes v216 (hero corals, 24 Dec 2026)"
+   "md5": "8ec2e75e9c13991c034bda33143e481f",
+   "bytes": 437136,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/garden_solid_v126.tar",
+   "built_by": "tools/reef/kit/close_far.py .55 .33, from the reef thread's worn bushes v216 (hero corals, 24 Dec 2026); two solid blocks added by tools/reef/kit/solid.py, drawn part unchanged (reef thread, 24 Dec 2026)"
   },
   {
    "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_w7_v220_l1.glb",
@@ -19505,10 +19505,10 @@
   },
   {
    "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_w8_v220.glb",
-   "md5": "0ec4b41808a1cd0eccf4c2362c35923d",
-   "bytes": 433124,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/worn_corals_v220.tar",
-   "built_by": "tools/reef/kit/close_far.py .55 .33, from the reef thread's worn bushes v216 (hero corals, 24 Dec 2026)"
+   "md5": "38e83c38b15b7bad468067f03ff7a88a",
+   "bytes": 436756,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/garden_solid_v126.tar",
+   "built_by": "tools/reef/kit/close_far.py .55 .33, from the reef thread's worn bushes v216 (hero corals, 24 Dec 2026); two solid blocks added by tools/reef/kit/solid.py, drawn part unchanged (reef thread, 24 Dec 2026)"
   },
   {
    "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_bush_rose_w8_v220_l1.glb",
@@ -23222,10 +23222,10 @@
   },
   {
    "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_moon_sage_1_v123.glb",
-   "md5": "617877633f12b96270c461696f116a84",
-   "bytes": 433460,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/garden_last_v125.tar",
-   "built_by": "tools/reef/kit/coral_kit.py + kit_export.py (reef thread, Dec 2026)"
+   "md5": "e3f2e44a63cb4a41e31929c87c75d201",
+   "bytes": 437476,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/garden_solid_v126.tar",
+   "built_by": "tools/reef/kit/coral_kit.py + kit_export.py (reef thread, Dec 2026); two solid blocks added by tools/reef/kit/solid.py, drawn part unchanged (reef thread, 24 Dec 2026)"
   },
   {
    "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_kit_moon_sage_1_v123_l1.glb",
