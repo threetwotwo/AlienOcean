@@ -2,12 +2,14 @@
 
 ## 0.6.0-dev (24 Dec 2026, water and light thread): a fresher breeze over the calm garden
 - calm_garden: wind 12 m/s (was 8). The mirror overhead opens only where a wave tilts more than 20 degrees toward the eye; at 8 m/s that was a few thin streaks, at 12 broad pale flashes, as in the approved picture.
-  The mean colours of the picture stay (19 spots, 1 L* or less). Looked at three moments of the waves.
+  Glow 2.0 (was 2.52): the new god rays bring their own light (measured by the garden's lead). The mean colours of the picture stay (19 spots). Looked at three moments of the waves.
 
 ## 0.6.0-dev (24 Dec 2026, water and light thread): no band in the water at eye height
 - In open water beside a reef whose ground falls away, the water overhead ended greener and darker than the water just under eye level began. Root: the light of the water along a line of sight was worked out
   from how deep the line ENDS (kd in look/underwater_view.gdshader and sea_under, H in w_glow_by), so a line just under level, landing far down the slope, took the deep's blue. Now from how deep the water lies
-  within the stretch that lights it (w_glow_reach). Lines that land on the reef's own floor do not change. tests/test_eye_level.gd (nightly). tools/look_box.gd: FALLS, CAMS=rim.
+  within the stretch that lights it (w_glow_reach). Lines that land on the reef's own floor do not change.
+- Second half of the root: where no ground was drawn, sand was assumed at the level's own depth, though the garden's ground falls from 9 to about 21 m: a pale green strip under eye level. SeaFloorMap now reads its
+  heights back once a capture and says by direction how far the ground round the eye has fallen (`water_open`); past a drop the water goes over into the deep's. One texture read a pixel less. tests/test_eye_level.gd (nightly). tools/look_box.gd: FALLS, CAMS=rim.
 
 ## 0.6.0-dev (24 Dec 2026, god rays thread): light shafts that are only real sun (god_rays 1.0.0)
 - Gary: "they look like artificially put spotlights with a lot of artifacts. Ensure physically correct and performant god rays that don't try too hard to match key frames". Three roots, all gone:
