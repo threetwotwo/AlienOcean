@@ -715,7 +715,7 @@ _NF = NEARF.build(C, body=(V[_skin], Z['VN'][_skin]), form=_FO)
 # ... every fin stands in a foot of flesh (cage/fin_foot.py): the skin climbs its rays, let into the body as it is drawn
 from creature_maker.cage import fin_foot as FOOTF
 _SKIN = (NR['V'], [f_ for f_, t_ in zip(NR['faces'], NR['tags']) if t_ not in interior.INNER])
-_FEET = {**FOOTF.build(C['fins'], _NF, _FO, _SKIN), **FOOTF.build_pairs(C['fins'], _NF, _FO, _SKIN), **FOOTF.build_tail(C['fins'], _NF, _FO, _SKIN)}
+_FEET = {**FOOTF.build(C['fins'], _NF, _FO, _SKIN), **FOOTF.build_pairs(C['fins'], _NF, _FO, _SKIN), **FOOTF.build_tail(C['fins'], _NF, _FO, _SKIN)}; FOOTF.sheathe(_NF)
 _thick = lambda r_, ft_: r_ if not ft_ else np.r_[r_[:len(r_) - len(ft_['V'])], FOOTF.flesh(ft_)]      # (a foot is as thick as the body: no sun comes through it)
 for k, f in _NF.items():
     _card = C['fins'][k]; _ft = _FEET.get(k); _nn = foot_normals(k, f['V'], f, _ft); _hg = fold_of(k, None, f['S'], f['T'])
