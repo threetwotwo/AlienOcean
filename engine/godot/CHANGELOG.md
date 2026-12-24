@@ -1,5 +1,14 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (24 Dec 2026, god rays thread): stronger light shafts, by truer light (god_rays 1.1.0)
+- Gary, on the new shafts: "Yes, but stronger rays". No gain was added; three things kept real light out of them:
+  the waves' beams were estimated from the surface's curvature, which cannot cross (half the contrast of traced sunlight at 9 m): now one ray a texel goes through the drawn waves to the floor (look/god_beams.glsl step 3);
+  each look along the eye's ray took a round mean, so beams side by side melted: now a mean along the ray only (textureGrad, 16 x anisotropic, god_gather);
+  a level's "clear" near water thinned the beams too: they add no veil, so they keep true water.
+- In a place with its own light grid a gap between beams no longer goes under the grid's light (black bands beside the First Cave's beams).
+- Beside the shafts of this morning, in open water at 9 m: 2.5 x the swing toward the sun, 1.5 x from the side. tests/test_god_rays.gd G6: the traced light has mean 1 and the contrast of sunlight traced outside the game.
+- Not measured: the time on the Mac. Added: 512 x 512 rays a frame, and each look may take up to 16 samples along its way.
+
 ## 0.6.0-dev (24 Dec 2026, god rays thread): light shafts that are only real sun (god_rays 1.0.0)
 - Gary: "they look like artificially put spotlights with a lot of artifacts. Ensure physically correct and performant god rays that don't try too hard to match key frames". Three roots, all gone:
   three gains on the beams (god_wide 3, god_back 1.5 = about 35 x what water sends sideways, god_deep), cones placed by hand in caves (opening_shafts, "shafts" in a level's record: no longer read) and a march

@@ -1,5 +1,5 @@
 ## God rays effect 1.0.0 (24 Dec 2026): the light shafts under water at half size each way, after the opaque pass and before the transparent one.
-## Each frame: the picture of the light at the surface round the eye (look/god_beams.glsl: the sand's net and what the long waves gather, with mips), then the sums along
+## Each frame: the picture of the light at the surface round the eye (look/god_beams.glsl: the sand's net and the sun traced through the sea's waves, with mips), then the sums along
 ## the view rays (look/god_rays_post.glsl, whose maths is look/god_rays.gdshaderinc's own, pasted in). look/underwater_view and look/sea_under read them.
 ## WorldRoot owns it and feeds it; AO_GOD_HALF=0 = the sums per pixel in those two shaders instead (checks).
 class_name GodRaysEffect
@@ -18,10 +18,9 @@ var k := Vector4.ZERO
 var loss := Vector4.ZERO
 var net_tex := RID()           # CausticsMap's map, the sea's slopes (FftSea), the sun map and the two shade pictures: RD textures, empty = none
 var sea_tex := RID()
-var sea_patch := 21.4
-var sea_step := 0.2            # how far apart the slopes are read, m (WorldRoot: grows with depth)
-var sea_s := 0.0               # how far they have gathered their light at the floor under the eye (look/god_beams.glsl s)
-var sea_rms := 0.0             # that curvature's root mean square, 1 / m (WorldRoot, from the sea's spectrum)
+var sea_patch := Vector2(21.4, 2.56)
+var sea_way := 0.0             # how far a slope of 1 moves a ray on its way to the floor under the eye, m (look/god_beams.glsl far)
+var sea_fine := 0.0            # the share of the waves under 0.7 m
 var sun_tex := RID()
 var sun_org := Vector4.ZERO
 var rock: Array = []           # [RD texture, clip from world, camera, beam] (RockShade), the same for movers (MoverShade)
@@ -32,8 +31,9 @@ var beam_tex := Texture2DRD.new()
 
 var rd: RenderingDevice
 var _pipe := {}; var _sh := {}
-var _near: RID; var _lin: RID; var _wrap: RID; var _ubo: RID
+var _near: RID; var _lin: RID; var _wrap: RID; var _fan: RID; var _ubo: RID
 var _blank: RID; var _blank_arr: RID
+var _lit: RID                  # the rays' light, one whole number a texel of the picture
 var _net: RID; var _net_mips: Array[RID] = []
 var _beam: RID; var _beam_mips: Array[RID] = []
 var out_rid := RID(); var out_size := Vector2i.ZERO
@@ -47,7 +47,7 @@ func _init() -> void:
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_PREDELETE and rd:
-		for r in _net_mips + _beam_mips + [_ubo, _blank, _blank_arr, _net, _beam, _near, _lin, _wrap, out_rid, _retired] + _pipe.values() + _sh.values():
+		for r in _net_mips + _beam_mips + [_ubo, _lit, _blank, _blank_arr, _net, _beam, _near, _lin, _wrap, _fan, out_rid, _retired] + _pipe.values() + _sh.values():
 			if r.is_valid(): rd.free_rid(r)
 
 static func source() -> String:
@@ -60,15 +60,15 @@ func _build(nm: String, code: String) -> void:
 	if spirv.compile_error_compute != "": push_error("SHADER ERROR %s: %s" % [nm, spirv.compile_error_compute]); return
 	_sh[nm] = rd.shader_create_from_spirv(spirv); _pipe[nm] = rd.compute_pipeline_create(_sh[nm])
 
-func _sampler(linear: bool, wrap: bool) -> RID:
-	var s := RDSamplerState.new()
+func _sampler(linear: bool, wrap: bool, fan := false) -> RID:
+	var s := RDSamplerState.new(); s.use_anisotropy = fan; s.anisotropy_max = 16.0      # a mean along one way only (god_gather)
 	if linear: s.min_filter = RenderingDevice.SAMPLER_FILTER_LINEAR; s.mag_filter = RenderingDevice.SAMPLER_FILTER_LINEAR; s.mip_filter = RenderingDevice.SAMPLER_FILTER_LINEAR
 	if wrap: s.repeat_u = RenderingDevice.SAMPLER_REPEAT_MODE_REPEAT; s.repeat_v = RenderingDevice.SAMPLER_REPEAT_MODE_REPEAT
 	return rd.sampler_create(s)
 
 func _image(px: int, mips: int, views: Array[RID]) -> RID:
 	var f := RDTextureFormat.new(); f.width = px; f.height = px; f.mipmaps = mips; f.format = RenderingDevice.DATA_FORMAT_R16G16B16A16_SFLOAT
-	f.usage_bits = RenderingDevice.TEXTURE_USAGE_SAMPLING_BIT | RenderingDevice.TEXTURE_USAGE_STORAGE_BIT
+	f.usage_bits = RenderingDevice.TEXTURE_USAGE_SAMPLING_BIT | RenderingDevice.TEXTURE_USAGE_STORAGE_BIT | RenderingDevice.TEXTURE_USAGE_CAN_COPY_FROM_BIT
 	var t := rd.texture_create(f, RDTextureView.new())
 	for m in mips: views.append(rd.texture_create_shared_from_slice(RDTextureView.new(), t, 0, m))
 	return t
@@ -77,12 +77,12 @@ func _init_compute() -> void:
 	rd = RenderingServer.get_rendering_device()
 	if rd == null: return
 	_build("sum", source()); _build("beams", FileAccess.get_file_as_string("res://look/god_beams.glsl"))
-	_near = _sampler(false, false); _lin = _sampler(true, false); _wrap = _sampler(true, true)
+	_near = _sampler(false, false); _lin = _sampler(true, false); _wrap = _sampler(true, true); _fan = _sampler(true, false, true)
 	_ubo = rd.uniform_buffer_create(26 * 16)
 	_net = _image(64, 7, _net_mips); _beam = _image(PX, 7, _beam_mips)
 	var bf := RDTextureFormat.new(); bf.width = 1; bf.height = 1; bf.format = RenderingDevice.DATA_FORMAT_R8G8B8A8_UNORM; bf.usage_bits = RenderingDevice.TEXTURE_USAGE_SAMPLING_BIT
 	_blank = rd.texture_create(bf, RDTextureView.new(), [PackedByteArray([0, 0, 0, 0])])
-	bf.texture_type = RenderingDevice.TEXTURE_TYPE_2D_ARRAY; bf.array_layers = 2; _blank_arr = rd.texture_create(bf, RDTextureView.new(), [PackedByteArray([0, 0, 0, 0]), PackedByteArray([0, 0, 0, 0])])
+	var no := PackedByteArray(); no.resize(PX * PX * 4); _lit = rd.storage_buffer_create(no.size(), no); bf.texture_type = RenderingDevice.TEXTURE_TYPE_2D_ARRAY; bf.array_layers = 2; _blank_arr = rd.texture_create(bf, RDTextureView.new(), [PackedByteArray([0, 0, 0, 0]), PackedByteArray([0, 0, 0, 0])])
 	_set_tex.bind(beam_tex, _beam).call_deferred()
 
 func _set_tex(to: Texture2DRD, r: RID) -> void: to.texture_rd_rid = r
@@ -97,9 +97,12 @@ func _tex(b: int, s: RID, t: RID, other: RID) -> RDUniform:
 func _img(b: int, t: RID) -> RDUniform:
 	var u := RDUniform.new(); u.uniform_type = RenderingDevice.UNIFORM_TYPE_IMAGE; u.binding = b; u.add_id(t); return u
 
+func _buf(b: int, t: RID) -> RDUniform:
+	var u := RDUniform.new(); u.uniform_type = RenderingDevice.UNIFORM_TYPE_STORAGE_BUFFER; u.binding = b; u.add_id(t); return u
+
 func _step(cl: int, mode: int, src: RID, dst: RID, px: int) -> void:
-	var pc := PackedFloat32Array([org.x, org.y, org.z, float(mode), sun_org.x, sun_org.y, sun_org.z, sun_org.w if _ok(sun_tex) else 0.0, sea_patch, sea_step, sea_rms if _ok(sea_tex) else 0.0, 1.0 if _ok(net_tex) else 0.0, sea_s, 0.0, 0.0, 0.0]).to_byte_array()
-	var set_ := UniformSetCacheRD.get_cache(_sh.beams, 0, [_tex(0, _wrap, src, _blank), _tex(1, _wrap, sea_tex, _blank_arr), _tex(2, _lin, sun_tex, _blank), _img(3, dst)])
+	var pc := PackedFloat32Array([org.x, org.y, org.z, float(mode), sun_org.x, sun_org.y, sun_org.z, sun_org.w if _ok(sun_tex) else 0.0, sea_patch.x, sea_patch.y, 1.0 if _ok(sea_tex) else 0.0, 1.0 if _ok(net_tex) else 0.0, sea_way, sea_fine, 0.0, 0.0]).to_byte_array()
+	var set_ := UniformSetCacheRD.get_cache(_sh.beams, 0, [_tex(0, _wrap, src, _blank), _tex(1, _wrap, sea_tex, _blank_arr), _tex(2, _lin, sun_tex, _blank), _img(3, dst), _buf(4, _lit)])
 	rd.compute_list_bind_compute_pipeline(cl, _pipe.beams); rd.compute_list_bind_uniform_set(cl, set_, 0); rd.compute_list_set_push_constant(cl, pc, pc.size())
 	rd.compute_list_dispatch(cl, (px + 7) / 8, (px + 7) / 8, 1)
 
@@ -107,6 +110,7 @@ func _beams(cl: int) -> void:
 	if _ok(net_tex):
 		_step(cl, 0, net_tex, _net_mips[0], 64); rd.compute_list_add_barrier(cl)
 		for m in range(1, 7): _step(cl, 1, _net_mips[m - 1], _net_mips[m], 64 >> m); rd.compute_list_add_barrier(cl)
+	if _ok(sea_tex): _step(cl, 3, _net, _beam_mips[0], PX); rd.compute_list_add_barrier(cl)
 	_step(cl, 2, _net, _beam_mips[0], PX); rd.compute_list_add_barrier(cl)
 	for m in range(1, 7): _step(cl, 1, _beam_mips[m - 1], _beam_mips[m], PX >> m); rd.compute_list_add_barrier(cl)
 
@@ -134,6 +138,6 @@ func _render_callback(_type: int, render_data: RenderData) -> void:
 	var cl := rd.compute_list_begin()
 	_beams(cl)
 	rd.compute_list_bind_compute_pipeline(cl, _pipe.sum)
-	rd.compute_list_bind_uniform_set(cl, UniformSetCacheRD.get_cache(_sh.sum, 0, [_tex(0, _near, rsb.get_depth_layer(0), _blank), _tex(1, _lin, _beam, _blank), _tex(2, _near, r[0], _blank), _tex(3, _near, mv[0], _blank), _img(4, out_rid), u5]), 0)
+	rd.compute_list_bind_uniform_set(cl, UniformSetCacheRD.get_cache(_sh.sum, 0, [_tex(0, _near, rsb.get_depth_layer(0), _blank), _tex(1, _fan, _beam, _blank), _tex(2, _near, r[0], _blank), _tex(3, _near, mv[0], _blank), _img(4, out_rid), u5]), 0)
 	rd.compute_list_dispatch(cl, (hs.x + 7) / 8, (hs.y + 7) / 8, 1)
 	rd.compute_list_end()

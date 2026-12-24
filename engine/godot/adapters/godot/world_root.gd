@@ -805,11 +805,12 @@ func _god_feed(vc: Camera3D, eye: Vector3) -> void:
 			if not _curve.has(i):
 				var band: Vector2 = SeaSpectrum.bands([fft.patch.x, fft.patch.y], [fft.ring_hi.x, fft.ring_hi.y])[1]; _curve[i] = SeaSpectrum.curve_rms(SeaSpectrum.derive(fft.params), band.x, band.y, 0.12 * pow(2.0, 0.5 * i))
 		var rms := lerpf(_curve[int(o)], _curve[int(o) + 1], o - floorf(o))
-		g.sea_tex = fft.deriv_tex.texture_rd_rid; g.sea_patch = fft.patch.y; g.sea_step = e; g.sea_rms = rms; bend = 0.24981 * rms
+		g.sea_tex = fft.deriv_tex.texture_rd_rid; g.sea_patch = Vector2(fft.patch.y, fft.patch.z); g.sea_way = 0.24981 * deep; bend = 0.24981 * rms
+		g.sea_fine = clampf((deep - 2.0) / 4.0, 0.0, 1.0)      # in shallow water the light net holds the small waves (god_rays GOD_NET_M); by 6 m they fray the beams
 	var wide := clampf(deep / GodRaysEffect.DEEP_FROM, 1.0, 2.0) * GodRaysEffect.NEAR_M; var tx := wide / GodRaysEffect.PX
 	var at := SunMap.entry(eye, water.level, _sun_w)      # round the place where the eye's own sun comes in; whole texels, so nothing crawls
-	g.sea_s = bend * deep / sqrt(1.0 + (bend * deep) ** 2)
-	g.org = Vector4(roundf(at.x / tx) * tx, roundf(at.y / tx) * tx, wide, 1.0 / g.sea_s if g.sea_s > 1e-4 else 1.0)
+	var s_far := bend * deep / sqrt(1.0 + (bend * deep) ** 2)
+	g.org = Vector4(roundf(at.x / tx) * tx, roundf(at.y / tx) * tx, wide, 1.0 / s_far if s_far > 1e-4 else 1.0)
 	var high := maxf(float(get_viewport().get_visible_rect().size.y) * get_viewport().scaling_3d_scale, 1.0)
 	g.k = Vector4(bend, tx, clampf(roof_light, 0.0, 1.0), 4.0 * tan(deg_to_rad(vc.fov) * 0.5) / high)      # (a texel of the half size picture)
 	var op := _water_optics(); var de := (1.0 - 0.81) if GLOW_DE else 1.0; var clear := of_level("clear", CLEAR_M)

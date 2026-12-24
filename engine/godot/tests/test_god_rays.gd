@@ -4,6 +4,8 @@
 ##   G3 no grain and no crawl: with the sea's clock stopped two frames differ by less than .15 of 255, per pixel, anti-aliasing off
 ##   G4 a roof with a hole makes its beam by itself, where the sun's ray through the hole passes (within .5 m), and shade beside it
 ##   G5 a level's even haze gives the open water the light it had before (sunny_garden's .15: measured on main 0923d36f), and there is none in the shade
+##   G6 the sun traced through the waves to the sand (look/god_beams.glsl) makes and loses no light (mean 1) and gathers as sunlight does in this sea: .40 of itself over looks .4 m wide (root mean square,
+##      this sea's own slopes traced outside the game with 1,300 rays a patch of that size; the estimate from the surface's curvature of 24 Dec gave about .18)
 ##   GALLIVM_PERF=no_aos_sampling xvfb-run -a godot --path . --rendering-driver vulkan --fixed-fps 15 -s res://tests/test_god_rays.gd
 extends SceneTree
 var wr: WorldRoot; var cam: Camera3D; var n := 0; var step := 0; var bad := 0; var roof: Array[MeshInstance3D] = []; var got := {}; var keep: Image
@@ -74,7 +76,7 @@ func _process(_d: float) -> bool:
 			for y in range(0, 540, 6):
 				for x in range(0, 960, 6): worst = maxf(worst, 255.0 * absf(im.get_pixel(x, y).g - keep.get_pixel(x, y).g))
 			got.crawl = worst; wr.god_rays = false; _next()
-		3: got.ahead = _swing(keep, _grab()); _save("ahead", keep); _eye(false); _next()
+		3: RenderingServer.call_on_render_thread(_read_beams); got.ahead = _swing(keep, _grab()); _save("ahead", keep); _eye(false); _next()
 		4: keep = _grab(); wr.god_rays = true; _next()
 		5:
 			var im := _grab(); got.side = _swing(im, keep); _save("side", im)
@@ -100,8 +102,19 @@ func _process(_d: float) -> bool:
 			_ok("G3", "no grain, no crawl", got.crawl < 0.15, {"of_255": got.crawl})
 			_ok("G4", "a hole in a roof makes its beam where the sun's ray passes, shade beside it", absf(m - lean) < 0.5 and best - low > 0.1, {"x_m": m, "the ray's": lean, "beam": best, "shade": low})
 			_ok("G5", "a level's haze as before", absf(got.haze - HAZE) < 0.25 * HAZE, {"haze": got.haze, "before": HAZE})
+			_ok("G6", "waves gather the sun as traced light", absf(got.beams.x - 1.0) < 0.05 and got.beams.y > 0.33 and got.beams.y < 0.47, {"mean": got.beams.x, "swing": got.beams.y})
 			print("== GOD RAYS: ", "ALL GREEN" if bad == 0 else "%d FAILURES" % bad); quit(bad); return true
 	return false
+
+## the traced sun in the middle of the picture of the light at the surface: its mean, and its swing over looks four texels wide
+func _read_beams() -> void:
+	var rd := RenderingServer.get_rendering_device(); var px := GodRaysEffect.PX; var raw := rd.texture_get_data(wr.god_fx._beam, 0); var sum := 0.0; var sq := 0.0; var k := 0
+	for y in range(px / 5, px - px / 5, 4):
+		for x in range(px / 5, px - px / 5, 4):
+			var v := 0.0
+			for i in 16: v += raw.decode_half(((y + i / 4) * px + x + i % 4) * 8 + 6) / 16.0
+			sum += v; sq += v * v; k += 1
+	got.beams = Vector2(sum / k, sqrt(maxf(sq / k - (sum / k) ** 2, 0.0)))
 
 func _save(nm: String, im: Image) -> void:
 	if OS.get_environment("OUT") != "": var c := im.duplicate(); c.convert(Image.FORMAT_RGB8); c.save_png(OS.get_environment("OUT").path_join("god_%s.png" % nm))
