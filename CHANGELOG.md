@@ -4,6 +4,12 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## The clownfish's own eye and mouth (24 Dec, fish faces thread)
+- What you will see once it is packed: a big black pupil with a thin gold line in the face's own orange, no dark ring round the eye; a mouth that is one flat line with its ends turned down, as on living ones. It had a doll's bright glass eye and lips that curled up when seen from a little above.
+- `eye_look/maps.py`: a record's `paint.eye.look` may say `edge` (light left at the iris's outer edge, 1 = no dark ring) and `strands` (x the style's).
+- `tracer/living/clownfish.json` mouth.corner 0.052, -0.034. Head-on photos look down on the fish (26 degrees on the one measured); read as level they had put the corner 0.02 too high.
+- Check: `test_how_bright_an_iris_is_belongs_to_the_species` (the style's dark edge planted).
+
 ## Fish mouths: a full row of teeth, no blue floor, and a mouth that starts at the snout's tip (24 Dec, fish faces thread)
 - What you see when a fish opens its mouth close by: teeth side by side in lighter ivory, where stout pegs stood in clusters with holes between them, and a mouth whose floor is the colour of a mouth. It had been clear blue. The sergeant major's mouth sits at the tip of its snout with soft lips, no longer a square lip on the snout's underside.
 - Teeth (`cage/teeth.py`): a row holds the record's number, or as many as stand `PITCH` of their widths apart; `STAGGER` is a share of the room beside a tooth; a villiform band is not drawn as teeth (`BAND`). The style (`ao_style.py` teeth) sets their size and colour, no longer their number. Shows when a species is packed again. TH1 counts them as the style draws them.
