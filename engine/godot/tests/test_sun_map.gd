@@ -23,7 +23,7 @@ var wr: WorldRoot; var cam: Camera3D; var n := 0; var step := 0; var bad := 0; v
 
 func _initialize() -> void:
 	root.size = Vector2i(320, 180); root.use_taa = true
-	WorldRoot.GOD_WIDE = 5.0; WorldRoot.ROCK_SHADE = 1.0
+	WorldRoot.ROCK_SHADE = 1.0
 	wr = WorldRoot.new(); root.add_child(wr); wr.hours = 12.0; wr.tide_on = false
 	cam = Camera3D.new(); root.add_child(cam); cam.fov = 60.0; wr.attach_camera(cam); root.add_child(wr.make_surface())
 	var sh := Shader.new(); sh.code = CODE; var m := ShaderMaterial.new(); m.shader = sh

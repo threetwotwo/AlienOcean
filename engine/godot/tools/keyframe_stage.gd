@@ -152,6 +152,8 @@ func _level(steps: Array, tall: float, far: float) -> int:
 ## roughness, sheen, skin, cornea of each kind of her pieces (the girl thread's table, plans/girl_body/redesign_dec22/src/girl_design_server.gd)
 const GIRL_KIND := {"skin": [0.60, 0.10, 1.0, 0.0], "eye": [0.12, 0.8, 0.0, 1.0], "matte": [0.9, 0.0, 0.0, 0.0], "hair": [0.55, 0.35, 0.0, 0.0],
 	"suit": [0.80, 0.18, 0.0, 0.0], "shell": [0.60, 0.30, 0.0, 0.0], "light": [0.40, 0.4, 0.0, 0.0]}
+var lamps := []            # the lamp in her visor, and
+var kinds := {}            # her materials by kind, when the stage dresses her itself
 var her: Node3D = null   # the girl built by her maker's own hook (film.gd)
 var _shaders := {}
 func _shader(code: String) -> Shader:   # one compiled shader per text, as in girl_design_server.gd
@@ -181,9 +183,14 @@ func _girl_by_hook(h: Node3D, file: String, at: Transform3D) -> void:
 		var c := MeshInstance3D.new(); c.mesh = far; c.name = str(p.name) + "_shadow"; c.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY; c.material_override = cast; her.add_child(c); dress.call(c)
 
 func _her_lamp() -> void:   # lamp.txt is read again for every picture, so her visor's lamp can be tried in a stage that is up: energy ... the far end's share (9th)
-	if her == null: return
+	if her == null and kinds.is_empty(): return
 	var t := FileAccess.get_file_as_string(_env("GIRL").get_base_dir().path_join("lamp.txt")).split_floats(" ", false); var n := 0
-	for l in her.get_children(): if l is OmniLight3D: l.light_energy = t[0] * (1.0 if n == 0 else t[8]); n += 1
+	for l in lamps if her == null else her.get_children(): if l is OmniLight3D: l.light_energy = t[0] * (1.0 if n == 0 else t[8]); n += 1
+	# look.txt beside it: "hair skin_shine 1.3" a line = one setting of one kind of her materials (GIRL_KIND; "all" = every kind), for a try in the stage that is up
+	var look := _env("GIRL").get_base_dir().path_join("look.txt"); if not FileAccess.file_exists(look): return
+	for line in FileAccess.get_file_as_string(look).split("\n", false):
+		var w := line.split(" ", false); if w.size() < 3: continue
+		for k in kinds: if w[0] in [k, "all"]: kinds[k].set_shader_parameter(w[1], float(w[2]) if w.size() < 5 else Vector3(float(w[2]), float(w[3]), float(w[4])))
 
 func _girl(h: Node3D, file: String, at: Transform3D) -> void:
 	if FileAccess.file_exists(file.get_base_dir().path_join("girl_eye.gdshader")): _girl_by_hook(h, file, at); return
@@ -197,7 +204,7 @@ func _girl(h: Node3D, file: String, at: Transform3D) -> void:
 	films.film_b.set_shader_parameter("base", 0.05); films.film_b.set_shader_parameter("edge", 0.7); films.film_b.set_shader_parameter("power", 1.8)   # her breath, a few pixels wide: with the big glass's thin rim it broke into dashes (blind judges, 24 Dec)
 	films.film_rim.set_shader_parameter("base", 0.16); films.film_rim.set_shader_parameter("edge", 0.85); films.film_rim.set_shader_parameter("power", 1.6)   # the rounded edge of the glass
 	for v in [["faded", 1.0], ["spot", 0.0], ["base", 0.0], ["edge", 0.16], ["power", 4.0]]: films.cornea.set_shader_parameter(v[0], v[1])   # the clear dome over her iris
-	var caster := ShaderMaterial.new(); caster.shader = cast; var kinds := {}
+	var caster := ShaderMaterial.new(); caster.shader = cast
 	for k in GIRL_KIND:
 		var m := ShaderMaterial.new(); m.shader = skin; kinds[k] = m; var v: Array = GIRL_KIND[k]
 		for i in 4: m.set_shader_parameter(["rough_v", "sheen_k", "skin_v", "cornea"][i], v[i])
@@ -211,7 +218,7 @@ func _girl(h: Node3D, file: String, at: Transform3D) -> void:
 		if p.name == "lampspot":   # a small shadowless lamp inside her visor; the marker triangle knows which way her face looks (lamp.txt: energy, m in front, m up, reach)
 			var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]; var t := FileAccess.get_file_as_string(file.get_base_dir().path_join("lamp.txt")).split_floats(" ", false)
 			var lamp := OmniLight3D.new(); lamp.light_color = Color(1.0, 0.97, 0.93); lamp.light_specular = 0.0; lamp.omni_attenuation = 0.7; lamp.light_energy = t[0]; lamp.omni_range = t[3]
-			lamp.position = at * (v[0] + (v[1] - v[0]).cross(v[2] - v[0]).normalized() * t[1] + (v[2] - v[0]).normalized() * t[2]); h.add_child(lamp); continue
+			lamp.position = at * (v[0] + (v[1] - v[0]).cross(v[2] - v[0]).normalized() * t[1] + (v[2] - v[0]).normalized() * t[2]); h.add_child(lamp); lamps.append(lamp); continue
 		if String(p.name).begins_with("strands"):   # single hairs: a shader of their own, and they throw their own fine shadow
 			var hs := Shader.new(); hs.code = FileAccess.get_file_as_string(file.get_base_dir().path_join("girl_hair.gdshader")); var hm := ShaderMaterial.new(); hm.shader = hs
 			hm.set_shader_parameter("rough_v", 0.55); hm.set_shader_parameter("sheen_k", 0.0)
