@@ -74,7 +74,7 @@ func _run() -> void:
 func _corals(c: ReefCell, on: bool) -> void:
 	for i in c._rids.size():
 		if on: if c._rids[i].is_valid(): c._layers(i)
-		else: for q: RID in [c._rids[i], c._sh_rids[i], c._mi_rids[i], c._ma_rids[i]]: if q.is_valid(): RenderingServer.instance_set_layer_mask(q, 0)
+		else: for q: RID in [c._rids[i], c._mi_rids[i], c._ma_rids[i]] + c._sh_rids.slice(i * ReefCell.BANDS, (i + 1) * ReefCell.BANDS): if q.is_valid(): RenderingServer.instance_set_layer_mask(q, 0)
 
 func _save() -> void:
 	var f := FileAccess.open(a["--out"].path_join("place_time.json"), FileAccess.WRITE); f.store_string(JSON.stringify(rows, " ")); f.close()
