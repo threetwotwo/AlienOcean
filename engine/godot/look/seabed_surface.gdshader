@@ -145,7 +145,7 @@ void fragment() {
 	if (water_fill_ao > 0.5) {   // the fill through Godot's ambient (occluded by SSAO / SSIL / AO); light() divides the ratio back out
 		v_fr = w_fill_here(wpos, wnorm, z, up);
 		AO = ao_reef(min(AO, s_ao), v_fr, z, up);   // CORTAO when on (look/screen_ao.gdshaderinc)
-		v_fr *= ao_own(AO, ALBEDO);
+		v_fr *= ao_own(AO, ALBEDO, reef_tier >= 0 ? 1.0 : 0.0);
 		ALBEDO *= v_fr;
 	} else {
 		EMISSION = ALBEDO * w_fill_at(z, up);   // nits; Godot applies the exposure
