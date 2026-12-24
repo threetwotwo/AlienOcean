@@ -85,7 +85,7 @@ class Ground:
         g = np.gradient(self.Z, self.cell); s = [map_coordinates(k, [(P[:, 1] - self.y[0]) / self.cell, (P[:, 0] - self.x[0]) / self.cell], order=1) for k in g]; n = np.c_[-s[1], -s[0], np.ones(len(P))]; n /= np.linalg.norm(n, axis=1)[:, None]
         N = self.N[used]; t = cKDTree(nV[:, :2]).query(rim[:, :2])[1]; n[:len(rim)] = N[t]
         C = self.C[used]
-        return (nV, nF, N, C), (P, T, n, np.tile(C.mean(0).round().astype('uint8'), (len(P), 1)))
+        return (nV, nF, N, C), (P, T, n, np.tile(np.r_[C[:, :3].mean(0).round(), 255].astype('uint8'), (len(P), 1)))
 
 
 def write(path, part):
