@@ -129,3 +129,28 @@ def test_the_head_ring_goes_round_a_big_eye_on_a_curve(monkeypatch):
         return max((X[j] - X[b]) / way(j, b) for j in range(len(X)) for b in (j - 1, (j + 1) % len(X)))
     assert steepest() <= mouth.RING_TURN + 1e-6
     monkeypatch.setattr(mouth, 'RING_TURN', 99.0); assert steepest() > 1.4
+
+
+def test_a_cell_that_spans_a_swell_gets_a_row():
+    """a strip of cells round a barrel, one column missing on some of its rings: the row is put in there, on the skin, and closes in triangles; a full strip is left
+    alone, and so is an edge that carries a crease (cage/spans.py: the snapper's lower cheek, between a big eye's block and the gill's lower leg)."""
+    from types import SimpleNamespace as NS
+    from creature_maker.cage import spans
+    from creature_maker.mesh import CageMesh
+    loft = lambda x, t: np.stack([np.asarray(x) * np.ones_like(t), .1 * np.cos(t), .1 * np.sin(t)], -1); form = NS(loft_point=loft)
+
+    def barrel(wide, sharp=(), at=0.):
+        m = CageMesh(); th = np.array([.4, .9, 1.4, 1.9]) + at; g = []
+        for i in range(6): t = th + (np.array([0, 0, .55, .55]) if i in wide else 0); g.append([m.add_v(loft(.05 * i, a), .05 * i, a % (2 * np.pi)) for a in t])
+        for i in range(5):
+            for j in range(3): m.add_face([g[i][j], g[i + 1][j], g[i + 1][j + 1], g[i][j + 1]], 'body')
+        B = NS(mesh=m, form=form, sharp=[(g[i][1], g[i][2]) for i in sharp], tail_ring=[]); spans.close(B); return B
+    B = barrel((2, 3)); V = np.array(B.mesh.verts); F = B.mesh.faces
+    assert len(B.spans) == 2 and np.allclose(np.hypot(V[:, 1], V[:, 2]), .1) and sorted(map(len, F)).count(3) == 2
+    E = {}
+    for f in F:
+        for a, b in zip(f, f[1:] + f[:1]): E.setdefault(frozenset((a, b)), []).append((a, b))
+    assert all(len(e) == 1 or (len(e) == 2 and e[0] == e[1][::-1]) for e in E.values()) and sum(len(e) == 1 for e in E.values()) == 16      # sewn, one way round, no new hole
+    assert max(spans.bow(form, B.mesh.vuv[a], B.mesh.vuv[b])[0] for a, b in (tuple(e) for e in E)) <= spans.SAG
+    assert len(barrel((2, 3), at=2 * np.pi - 1.95).spans) == 2      # a right-flank cell that ends on the back's midline, where the angle starts again at 0
+    assert barrel(()).spans == [] and len(barrel((2, 3), sharp=(3,)).spans) == 1
