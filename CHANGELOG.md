@@ -4,14 +4,21 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
-## A close fish has shade under it (24 Dec, fish shape thread)
-- What you see: up close a fish is round. Its pale belly falls from cream into soft blue shade, and its colour deepens a little toward its outline. Fish in a school look as before.
-- Cause: the garden's judges said three rounds running that the snapper looks "cut out, because it is lit evenly". The light from below on a fish was the whole light of the open sunlit sand, and it fell on the palest skin a fish has: the belly stood as bright as the sunlit side, with no shade anywhere. Wrapping the sun round the fish as on the girl's suit was tried first and made it flatter: in the garden the sun stands behind the viewer.
-- `under_shade` (`fish/creature_school.gdshader`): 30 % of the sand's light stays under a body and the sea's own blue from the side fills in. Pale skin takes that whole, a pigment 30 % of it: an orange clownfish's chin went brown. The lining of the mouth and the skin on a fin's foot have it too.
+## A close fish is round: shade below, a wet shine above (24 Dec, fish shape thread)
+- What you see: up close a fish is round. A broad soft shine lies on its shoulder, its pale belly turns into a light shade, the breast fin throws its own shadow on the side, and the colour deepens a little toward the outline. Fish in a school look as before.
+- Cause: the garden's judges said three rounds running that the snapper looks "cut out, because it is lit evenly". The light from below on a fish was the whole light of the open sunlit sand, and it fell on the palest skin a fish has: the belly stood as bright as the sunlit side. Wrapping the sun round the fish as on the girl's suit was tried first and made it flatter: in the garden the sun stands behind the viewer.
+- `under_shade` (`fish/creature_school.gdshader`): 60 % of the sand's light stays under a body and the sea's own blue from the side fills in at 0.4. Pale skin takes that whole, a pigment 30 % of it: an orange clownfish's chin went brown. The lining of the mouth and the skin on a fin's foot have it too. A first round at 30 % read as dirt on the jaw.
+- `cl_sheen` (`look/creature_light.gdshaderinc`): the wet film's wide lobe under the sun, on the skin's smooth form, not on its scales. The near skin's glints were narrow only, so the shoulder had no shine. `cl_shadow` is 1 on a near fish: a fin's shadow falls whole.
 - `skin_deep`: the colour deepens where the skin turns away from the eye, because the pigment lies over pale flesh. On 11 photos of living snappers the edge of the back is 8 to 21 L* darker than the skin a little further in.
-- Both fade out on a small fish (`cl_small`). A close fish weighs 10,672 instructions a pixel on the M1 Pro, 10,516 before.
+- All of it is for the nearest fish and fades out on a small one (`cl_small`). On the M1 Pro the near body and near fins weigh 9,045 and 10,465 instructions a pixel, 8,842 and 10,257 before (limit 12,000).
 - Repaired: the key frame stage (`tools/keyframe_stage.gd`) drew a fish's eye without its clear dome since the eye's new shape (it read a key new exports no longer carry). It now uses the game's own `dome_uniforms`. `FISH_LOOK=<file>` lays values over its fish between two pictures.
 - Tests: `test_school.gd` S37, S43, S45, S46 (S46 holds a fin's foot to the body's light).
+
+## Corals answer light by what they are made of (24 Dec, hero corals thread)
+- What you see: soft corals let light creep through and wear a shining film, the sun glows through sea fans, stony corals keep a crisp edge. Gary, on the before and after: "Yes, use it".
+- `look/coral_skin.gdshaderinc` has the four kinds (stone, flesh, fan, sponge); `world_dress/coral_skin.gd` gives a piece its kind by name. `AO_CORAL_SKIN=0` = as before.
+- `seabed_surface.gdshader` reads the screen's shade once a pixel, not four times. Weight on an M1 Pro (`tools/m1_weight`): 9,788 instructions, 9,435 before.
+- New tools for corals that lived, `tools/reef/kit/`: `coral_wear.py` (storm, bites, dead patches, healing), `split_lives.py` (no coral beside its twin), `hero_dome.py`. A shape word with a number, `f.2`, is another colony of kind f with its own life.
 
 ## The calm garden stands on a mound (24 Dec, floor thread)
 - What you see: swimming round the reef, the sand slides away into the blue on every side. Before, a flat shelf on the left ended in a straight pale line at eye level. The main view is unchanged.
