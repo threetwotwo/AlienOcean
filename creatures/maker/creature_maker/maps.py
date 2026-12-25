@@ -31,6 +31,15 @@ MID_AT, MID_R = 0.30, (0.20, 0.31)      # ESTIMATE from photos (sergeant major, 
                                         # middle, and how far it reaches along and up (scale lengths): an upright oval, twice as tall as long to the eye
 
 
+LINE_ARCH = 1.04      # ESTIMATE (bluestripe snapper: 48 to 51 scales, 0.0141 of its length each, record scales.step_SL): how much longer the row of scales is than the straight way from the gill cover to the tail
+
+
+def scale_step(rec, xend=1.0):
+    """how long the part of a scale that shows is, body lengths. The scales are counted from the upper end of the gill opening to the tail's root, not from the snout: spread over the whole length
+    (until 25 Dec) every fish wore scales 1.4 times too large, and two blind judges called the sergeant major a toy covered in roof tiles."""
+    return LINE_ARCH * (xend - rec['gill_u']) / max(rec['scales']['lateral_line'], 1.0)
+
+
 def scale_lattice(a_, b_, mid=False):
     """the scale row lattice (row rule): a_ along the body in scale lengths, b_ round it in rows (offset by half a scale every other row).
     -> (h, SID): the exposed height of the scale on top (the most anterior covering scale, 0 at its front edge rising to 1 at its free
@@ -466,7 +475,7 @@ def bake_body(B, uvr, res, out, fins=None):
     fl_ = np.array([0] + [bool(p_.get('flesh')) for p_ in form.PLATES], bool)[PID]; PID = np.where(fl_, 0, PID); PW = np.where(fl_, 0.0, PW)
     # fine relief = UV-space height (scales by row rule from the record count, lateral line); never in the SDF
     x = P[:, 0]; th = form.theta_of(P[:, 0], P[:, 1], P[:, 2]); arc = chart.arc_of(x, th)
-    SC = rec['scales']; sp0 = 1.0 / max(SC['lateral_line'], 1.0)    # 0 rows = naked skin: relief zeroed below
+    SC = rec['scales']; sp0 = scale_step(rec, XEND)        # (0 rows = naked skin: relief zeroed below)
     cap = chart.arc_of(x, np.full(x.shape, np.pi))
     fh = arc / np.maximum(cap, 1e-6)                       # 0 dorsal .. 1 ventral
     area = 1 - 0.22 * np.exp(-((fh - 0.9) / 0.12) ** 2) - 0.2 * np.clip((x - 0.8) / 0.15, 0, 1) - 0.18 * np.exp(-((fh - 0.02) / 0.06) ** 2)

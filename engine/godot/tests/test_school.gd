@@ -824,6 +824,30 @@ func _run() -> void:
 				if m49.surface_get_material(k).get_shader_parameter("lid_eye") != null: skin49 = on49[-1]
 			in49[id] = on49; ok49 = ok49 and on49.count(1.0) == 1 and skin49 == 0.0
 		_add("S50", "the mouth's lining, and it alone, takes the light of the wall across from it as well", ok49, in49)
+	# S52 (25 Dec, two blind judges: "a straight shadow line as if dipped", "dark blocks on the brow"): a school's shadow comes from the light copy (meshes[2]), whose flat faces stand out of the drawn skin
+	# here and there and shaded it. The shader throws the shadow from SHADE_IN inside the skin (creature_school.gdshader): then hardly a face of the copy stands out of the near skin.
+	if _want("S52"):
+		var src52 := FileAccess.get_file_as_string("res://fish/creature_school.gdshader"); var at52 := src52.find("const float SHADE_IN = "); var in52 := float(src52.substr(at52 + 23, 8)) if at52 >= 0 else 0.0
+		var out52 := {}; var was52 := {}; var seen52 := {}; var ok52 := in52 > 0.0 and src52.contains("if (IN_SHADOW_PASS) VERTEX -= normalize(NORMAL) * SHADE_IN;")
+		for id in ["amphiprion_ocellaris_nemo", "lutjanus_kasmira_nemo", "caranx_melampygus_nemo", "abudefduf_vaigiensis_nemo", "thalassoma_lunare_nemo"]:
+			var ms52: Array = load("res://fish/creature_school_mesh.gd").load_species(id).meshes; var skins := []
+			for m in [ms52[-1], ms52[2]]:
+				var b := 0
+				for k in m.get_surface_count(): if m.surface_get_arrays(k)[Mesh.ARRAY_VERTEX].size() > m.surface_get_arrays(b)[Mesh.ARRAY_VERTEX].size(): b = k
+				skins.append(m.surface_get_arrays(b))
+			var V: PackedVector3Array = skins[0][Mesh.ARRAY_VERTEX]; var N: PackedVector3Array = skins[0][Mesh.ARRAY_NORMAL]; var cells := {}
+			for k in V.size(): var c := Vector3i((V[k] * 40.0).floor()); if not cells.has(c): cells[c] = []
+			for k in V.size(): cells[Vector3i((V[k] * 40.0).floor())].append(k)
+			var v: PackedVector3Array = skins[1][Mesh.ARRAY_VERTEX]; var n: PackedVector3Array = skins[1][Mesh.ARRAY_NORMAL]; var f: PackedInt32Array = skins[1][Mesh.ARRAY_INDEX]; var stands := [0, 0]; var seen := 0
+			for q in range(0, f.size(), 3):
+				var mid := (v[f[q]] + v[f[q + 1]] + v[f[q + 2]]) / 3.0; var nn := (n[f[q]] + n[f[q + 1]] + n[f[q + 2]]).normalized(); var best := 1e9; var j := -1; var c := Vector3i((mid * 40.0).floor())
+				for x in range(-1, 2): for y in range(-1, 2): for z in range(-1, 2):
+					for k in cells.get(c + Vector3i(x, y, z), []): var d := V[k].distance_squared_to(mid); if d < best: best = d; j = k
+				if j < 0 or N[j].dot(nn) < 0.5: continue      # (a fin's face, or none of the skin near it)
+				seen += 1
+				for w in 2: if (mid - nn * (in52 * w) - V[j]).dot(N[j]) > 0.001: stands[w] += 1
+			seen52[id] = seen; was52[id] = snappedf(float(stands[0]) / maxi(seen, 1), 0.001); out52[id] = snappedf(float(stands[1]) / maxi(seen, 1), 0.001); ok52 = ok52 and seen > 40 and out52[id] < 0.02
+		_add("S52", "a school's shadow copy lies inside the drawn skin (under 2 % of its faces stand out by a thousandth of the length); planted: thrown from its own faces it does not", ok52 and was52.values().max() > 0.05, {"inside_by": in52, "stands_out": out52, "stood_out": was52, "faces": seen52})
 	# S32 (22 Dec): Godot 4 hands shaders a projection whose y scale is NEGATIVE (the picture is stored upside down). A size on screen read from it
 	# without abs() is negative: from 14 to 22 Dec the fish shader took every fish, at 25 cm too, for a speck (blurred coat, flat mirror, white side
 	# fins, brown back). No shader may read it bare. Planted: a bare read is caught, a guarded one and a comment are not.

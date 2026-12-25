@@ -14,7 +14,7 @@ const VIEWS := {        # direction from the fish to the eye (x = ahead of it), 
 	"side": [Vector3(0.12, 0.03, 1), 0.5, 0.09], "q": [Vector3(0.8, 0.08, 0.75), 0.5, 0.07], "front": [Vector3(1, 0.04, 0.16), 0.5, 0.06], "low": [Vector3(0.6, -0.35, 0.8), 0.5, 0.1],
 	"back": [Vector3(-0.35, 0.1, 1), 0.5, 0.2], "half": [Vector3(0.45, 0.12, 0.9), 1.3, 0.4]}
 
-var file := ""; var o := {}; var g: GameRoot; var cam: Camera3D; var idle := true; var t := 0.0; var f := 0; var shown: MultiMeshInstance3D; var hm; var su; var bl := 1.0; var at := Vector3.ZERO
+var file := ""; var o := {}; var g: GameRoot; var cam: Camera3D; var idle := true; var t := 0.0; var f := 0; var shown: MultiMeshInstance3D; var shade: MultiMeshInstance3D; var hm; var su; var bl := 1.0; var at := Vector3.ZERO
 var acts := []; var crumb: MeshInstance3D; var eaten := -1.0; var settle := 0
 
 func _initialize() -> void:
@@ -32,6 +32,8 @@ func _begin() -> void:
 	var w: Vector3 = g.girl.body.global_position; at = Vector3(w.x + 3.0, g.world_root.water.level - 1.1, w.z + 3.0)
 	shown = MultiMeshInstance3D.new(); var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_custom_data = true; mm.mesh = s.meshes[s.meshes.size() - 1]; mm.instance_count = 1; shown.multimesh = mm
 	shown.custom_aabb = AABB(at - Vector3.ONE * 5.0, Vector3.ONE * 10.0); g.add_child(shown)
+	shown.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; shade = MultiMeshInstance3D.new(); var sm: MultiMesh = mm.duplicate(); sm.instance_count = 0; sm.mesh = s.meshes[mini(2, s.meshes.size() - 1)]; sm.instance_count = 1; shade.multimesh = sm      # (its shadow as the game throws it, by the school's light copy: tools/fish_close.gd)
+	shade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY; shade.custom_aabb = shown.custom_aabb; shown.add_child(shade)
 	var wt: ImageTexture = CreatureMesh.who_table(PackedInt64Array([0]), {}, 0.0)
 	for k in mm.mesh.get_surface_count(): mm.mesh.surface_get_material(k).set_shader_parameter("head_tex", hm.tex); mm.mesh.surface_get_material(k).set_shader_parameter("who_tex", wt)
 	for k in mm.mesh.get_surface_count(): for u in o.get("set", {}):      # (a look tried without a new shader)
@@ -86,6 +88,7 @@ func _process(_d: float) -> bool:
 	var v := Vector3.RIGHT * float(o.get("speed", 0.25)) * bl
 	if hm.mood.feels(0) != "":
 		var tn: Vector3 = hm.mood.body(0) * (PI / 180.0); xf.basis = xf.basis * Basis(Vector3.UP, -tn.x) * Basis(Vector3.BACK, tn.y) * Basis(Vector3.RIGHT, tn.z); mm.set_instance_transform(0, xf)
+	shade.multimesh.set_instance_transform(0, mm.get_instance_transform(0)); shade.multimesh.set_instance_custom_data(0, mm.get_instance_custom_data(0))
 	su.follow(hm, 0, xf, v); su.step(hm, dt); hm.put(0, 0, hm.now(0)); hm.put_gaze(0, 0, hm.gaze(0)); hm.put_light(0, 0, 1.0, 0, hm.pull(0), 0.0 if o.get("no_lids", false) else HeadMotion.lids_packed(hm.lids(0)), hm.corner(0)); hm.put_fins(0, 0, hm.fins(0, fast + dash, ph), hm.curl(0)); hm.put_unpaired(0, 0, hm.unpaired_now(0, fast)); hm.flush()
 	if crumb.visible: var p: Vector3 = su.drawn(1); crumb.global_position = p if p != Vector3.INF else crumb.get_meta("at"); crumb.visible = eaten < 0.0
 	var e: Array = VIEWS[o.get("view", "side")]; var aim := xf.origin + Vector3((0.5 - e[2] - minf(lag, 0.45)) * bl, (float(o.get("high", 0.0)) - 0.02) * bl, 0)
