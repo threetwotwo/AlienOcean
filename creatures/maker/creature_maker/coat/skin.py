@@ -46,20 +46,29 @@ LACE_IN, LACE_HALF, LACE_EDGE = 0.40, 0.35, 0.10      # DEFAULT: how deep a mark
                                                      # line stays a line), and how broad the edge of the pigment on one scale is (x a scale's length)
 
 
-def lace(P, core, ring, mid, w, size, K, fade=None, line=0.0, soft=0.0):
+def scale_mean(v, SID):
+    """v's mean over each scale's bare plate, back at its points"""
+    i = np.unique(SID, return_inverse=True)[1]; return (np.bincount(i, v) / np.bincount(i))[i]
+
+
+def lace(P, core, ring, mid, w, size, K, fade=None, line=0.0, soft=0.0, step=0.0, SIDS=()):
     """a mark laid into the scales. Colour cells lie densest along a scale's edges and thinnest in its middle, so where a mark ends it ends scale by scale: the middles go bare
     first, the net of the edges last (a sergeant major's yellow runs out down its flank as a net round white middles and its black bars have a saw's edge; close photo iNaturalist
     120274840, Don Loarie, CC BY). Until 25 Dec a mark was one flat fill with a border cut round the scales: paper. mid: how near each point lies to its scale's middle (maps.scale_lattice),
     w: how much of the skin is scaled there, size: a scale's length (SL); ring: the line drawn round the mark, `line` wide (SL): it is laid round what the mark has become,
     so it stays one line of one breadth, or with `soft` (record ring_soft, 0 .. 1) a shade that is dense at the mark and thins out away from it, as melanophores do round a snapper's blue; fade: the mark runs out over many scales
-    (record fade_SL): the net shows all the way, and on naked skin it simply thins out (up to 25 Dec it was cut there as on a scale: a snapper's rose snout ended like a mask). -> (core, ring)"""
+    (record fade_SL): the net shows all the way, and on naked skin it simply thins out (up to 25 Dec it was cut there as on a scale: a snapper's rose snout ended like a mask); step (record `step`, 0 .. 1),
+    SIDS (which scale each point lies on, one or more reads of it): how far a scale takes the mark whole or not at all, so its side runs along the outlines of scales, tooth by tooth, as the bars of a living
+    sergeant major do (traced from a photo, the teeth of that fish's scales lay between the scales of ours, and the bars looked like melting wax: blind judge, 26 Dec). -> (core, ring)"""
     from .grown import lowpass
     c = np.clip(core, 0, 1); u = c if ring is None else np.maximum(c, np.clip(ring, 0, 1)); on = u > 0.5
     if on.sum() < 50 or (~on).sum() < 50: return core, ring
-    s = min(LACE_IN * size, LACE_HALF * half_width(P, on)); t = 0.5 + (K['lace'][1] if fade else K['lace'][0]) * w * (mid - MID_MEAN)
+    s = min(LACE_IN * size, LACE_HALF * half_width(P, on)); t = 0.5 + (K['lace'][1] if fade else K['lace'][0] * (1 - step)) * w * (mid - MID_MEAN)
     k = 0.25 if fade else float(np.clip(0.4 / s * LACE_EDGE * size, 0.08, 0.5)); scaled = np.clip(2 * w, 0, 1)
     t = np.clip(t, k / 2, 1 - k / 2)          # (no pigment where there is no mark, and none missing where it is whole: with uneven scales the edge of a few read as pigment at 0, stray dark rings all over a pale flank, squirrelfish 25 Dec)
-    read = lambda v: v + (smooth(t - k / 2, t + k / 2, v) - v) * scaled if fade else smooth(t - k / 2, t + k / 2, v + (lowpass(P, v, s) - v) * scaled)      # (naked skin has no scales to feel: blurred there too, the fine green lines of a wrasse's pink face ran together, 25 Dec)
+    edge = lambda v: smooth(t - k / 2, t + k / 2, v)
+    if step and not fade: plain = edge; edge = lambda v: np.mean([plain(v + step * scaled * (scale_mean(v, S_) - v)) for S_ in SIDS], axis=0)
+    read = lambda v: v + (smooth(t - k / 2, t + k / 2, v) - v) * scaled if fade else edge(v + (lowpass(P, v, s) - v) * scaled)      # (naked skin has no scales to feel: blurred there too, the fine green lines of a wrasse's pink face ran together, 25 Dec)
     a = read(c)
     if ring is None: return a, None
     if not line or not (a > 0.5).any(): return a, np.clip(read(u) - a, 0, 1)

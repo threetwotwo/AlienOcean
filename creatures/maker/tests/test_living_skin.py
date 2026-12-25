@@ -59,6 +59,15 @@ def test_a_mark_ends_scale_by_scale():
     assert abs(read(dict(K, lace=(0.0, 0.0)))[0]) < 0.15
 
 
+def test_a_bar_with_step_is_toothed_by_whole_scales():
+    """record `step`: at the bar's border a scale is taken whole or left whole far more often than cut through, no bare middles are left inside it, and the bar keeps its breadth. Planted: step 0."""
+    P, mid, SID, shp = scaled(); d = 0.06 - np.abs(P[:, 0] - 0.21 + 0.05 * P[:, 1]); c = np.clip(d / 0.004 + 0.5, 0, 1); one = np.ones(len(P)); i = np.unique(SID, return_inverse=True)[1]; n = np.bincount(i)
+    def cut(step):
+        a, _ = skin.lace(P, c, None, mid, one, 0.03, K, step=step, SIDS=[SID]); m = np.bincount(i, a > 0.5) / n; near = (np.bincount(i, np.abs(d) < 0.006) > 0) & (n > 0.8 * np.median(n)); return ((m[near] > 0.08) & (m[near] < 0.92)).mean(), a
+    k, a = cut(0.7); assert k < 0.3 and abs(a.mean() / c.mean() - 1) < 0.05 and a[(d > 0.02)].min() > 0.95, (k, a.mean() / c.mean())
+    assert cut(0.0)[0] > k + 0.15
+
+
 def test_a_mark_that_runs_out_is_a_net_all_the_way():
     P, mid, SID, shp = scaled(); c = np.clip((0.15 - P[:, 1]) / 0.12, 0, 1); a, _ = skin.lace(P, c, None, mid, np.ones(len(P)), 0.03, K, fade=0.04); half = (c > 0.35) & (c < 0.65)
     assert a[half & (mid > 0.7)].mean() < 0.1 and a[half & (mid < 0.05)].mean() > 0.9
