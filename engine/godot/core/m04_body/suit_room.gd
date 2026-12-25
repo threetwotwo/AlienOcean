@@ -74,13 +74,14 @@ func _turn(r: Vector3, n: Vector3, push: float) -> void:
 static func _q(w: Vector3) -> Quaternion:
 	var g := w.length(); return Quaternion(w / g, g) if g > 1e-6 else Quaternion.IDENTITY
 
-static func _calm(was: Quaternion, to: Quaternion, dt: float) -> Quaternion:
-	var d := to * was.inverse(); if d.w < 0.0: d = -d
-	var g := d.get_angle(); return to if g < 1e-5 else Quaternion(d.get_axis(), minf(g * (1.0 - exp(-dt / CALM)), RATE * dt)) * was
-
-static func _cap(q: Quaternion, most: float) -> Quaternion:
+## the turn as axis times rad. Not get_axis(): so close to no turn at all that the axis is lost in rounding, it logs an error every tick
+static func _w_of(q: Quaternion) -> Vector3:
 	if q.w < 0.0: q = -q
-	var g := q.get_angle(); return q if g <= most or g < 1e-6 else Quaternion(q.get_axis(), most)
+	var v := Vector3(q.x, q.y, q.z); var l := v.length(); return v * (2.0 * atan2(l, q.w) / l) if l > 1e-6 else Vector3.ZERO
+static func _calm(was: Quaternion, to: Quaternion, dt: float) -> Quaternion:
+	return _q((_w_of(to * was.inverse()) * (1.0 - exp(-dt / CALM))).limit_length(RATE * dt)) * was
+static func _cap(q: Quaternion, most: float) -> Quaternion:
+	return _q(_w_of(q).limit_length(most))
 
 ## bones: the rig's skeleton in the world (name -> Transform3D). on_land 0 to 1: feet that stand stay where they stand. Gives the same skeleton with room for the suit.
 ## dt: s since the last picture, 0 = begin anew.
