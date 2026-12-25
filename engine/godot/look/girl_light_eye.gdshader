@@ -35,7 +35,7 @@ void fragment() {
 	float cn = min(v_lid.z, 1.0 - v_lid.z); vec3 wh = mix(vec3(0.62, 0.36, 0.28), vec3(0.92, 0.87, 0.80), smoothstep(-0.02, 0.13, cn)) * mix(0.66, 1.0, smoothstep(0.0, 0.27, cn)) * mix(0.62, 1.0, smoothstep(1.0, 1.16, rs));
 	vec3 base = mix(wh * lid_w, ir * lid_i, im); vec3 ns = NORMAL; vec3 nw = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz); float z = max(water_y - wpos.y, 0.0); float up = 0.5 + 0.5 * nw.y; float sa = screen_ao(SCREEN_UV);
 	vec3 bounce = base * w_bounce_at(z, 2.0 * up - 1.0);
-	if (water_fill_ao > 0.5) { vec3 fr = w_fill_here(wpos, nw, z, up); AO = ao_reef(min(AO, sa), fr, z, up); v_fr = fr; ALBEDO = base * fr; EMISSION = vec3(0.0); }
+	if (water_fill_ao > 0.5) { vec3 fr = w_fill_here(wpos, nw, z, up); AO = ao_reef(min(AO, sa), fr, z, up); fr *= ao_own(AO, base, 1.0); v_fr = fr; ALBEDO = base * fr; EMISSION = vec3(0.0); }
 	else { EMISSION = base * w_fill_at(z, up); ALBEDO = base; AO = 0.0; }
 	vec3 f1_ = w_fill_at(z, 1.0); float sky = dot(f1_, vec3(0.2126, 0.7152, 0.0722)); vec3 s_ = normalize(cross(v_gl, vec3(0.0, 0.0, 1.0))); vec3 q_ = cross(s_, v_gl); vec2 d_ = vec2(dot(ne - v_gl, s_) / 0.080, dot(ne - v_gl, q_) / 0.072);
 	float a_ = atan(d_.y, d_.x); float win = smoothstep(1.22, 0.55, length(d_) + 0.05 * sin(2.0 * a_ + TIME * 0.7) + 0.03 * sin(3.0 * a_ - TIME * 1.1)); float open_ = smoothstep(0.015, 0.075, du) * smoothstep(-0.005, 0.03, dl);

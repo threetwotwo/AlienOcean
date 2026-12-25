@@ -5,10 +5,12 @@ def say(k, ok, text): fails.append(k) if not ok else None; print(k, "PASS" if ok
 MC, MR = ({k: t for t, k in q["marks"]} for q in (C, R)); clips = lambda q: {e[2].split("/")[0] for e in q["events"] if e[1] == "clip"}; late = [k for q in (C, R) for _, k in q["marks"] if k.startswith("late")]; gone = [any(k.startswith("through the door") for k in m) for m in (MC, MR)]
 say("G1", not late and all(gone), f"both visitors swim in, through and out by the door {gone}; late: {late}")
 say("G2", max(C["stuck_s"], R["stuck_s"]) <= 2 and max(C["cam_in_rock_s"], R["cam_in_rock_s"]) <= .5, f"stuck {max(C['stuck_s'], R['stuck_s']):.1f} s, something before the camera {C['cam_in_rock_s']:.1f} and {R['cam_in_rock_s']:.1f} s")
-reach = next(r[0] for r in C["rows"] if r[6] < 3); out = MC["door"] - MC["leave"]; run = best = 0
+reach = MC["garden"] - MC["start"]; out = MC["door"] - MC["leave"]; run = best = 0; rest = quiet = 0
 for r in C["rows"]:
     run = run + .1 if min(r[6], r[7]) > 8 and MC["leave"] < r[0] < MC["door"] else 0; best = max(best, run)
-say("G3", 30 <= reach <= 90 and 40 <= out <= 120 and best >= 10, f"first coral after {reach:.0f} s, garden to the door {out:.0f} s, {best:.0f} s of it empty water")
+for r in C["rows"]:
+    rest = rest + .1 if r[6] > 4 and MC["start"] < r[0] < MC["garden"] else 0; quiet = max(quiet, rest)
+say("G3", 30 <= reach <= 90 and quiet >= 8 and 40 <= out <= 120 and best >= 10, f"start to the garden {reach:.0f} s, {quiet:.0f} s of it open water; garden to the door {out:.0f} s, {best:.0f} s of it empty water")
 told = {e[2]: e[0] for e in reversed(C["meeting"])}; say("G4", {"clownfish", "snapper"} <= clips(C) and {"greet", "met"} <= set(told), f"slow visitor filmed {sorted(clips(C))}; the snapper: {told}")
 far = {e[2] for e in R["meeting"]}; say("G5", "hide" in far and not far & {"greet", "met"}, f"the snapper and the rushed visitor: {[(e[0], e[2]) for e in R['meeting']]} (its second chance: tests/run_grey_meeting.sh)")
 say("G6", 180 <= C["secs"] <= 360, f"the slow visit takes {C['secs'] / 60:.1f} minutes")

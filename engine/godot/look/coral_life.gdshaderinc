@@ -1,0 +1,86 @@
+// Coral life 0.2.1 (hero corals thread, 24 Dec 2026; Gary: "too copy pasted and chaotic ... depth value ... procedural noise /normals to surfaces? Breaking the values"): what tells one living colony from the next.
+// Cause of the copied look: every colony of a kind wore one exact paint (1,145 lilac thickets, 1,112 teal bushes in the calm garden). Cause of the chaos: each small arm ran from a dark foot to a pale tip,
+// so a field was one even speckle with no large light or dark in it. Four parts, all in the colony's own size:
+//   tone    each colony is lighter or darker, warmer or cooler than its neighbour (ReefCell.own_light, from where it stands), and its skin carries soft patches of its own;
+//   coat    one gradient over the whole colony instead of one per arm: dark in its heart and at the foot, its own colour in the middle, pale only along its outer growing edge (Gary: "lighter values at the tip"), a wide pale edge on one, almost none on the next;
+//   root    (0.2.0, 25 Dec; four critics beside film stills: "one matt colour from root to tip") the root turns to a cool plum shade instead of only a darker one, the tip a little warm, and light comes through the thin growing edge;
+//           a coral of one surface (dome, brain, pillar) takes the root as a dark line where it leaves the stone, so it grows out of it and does not lie on it;
+//   calm    with distance the paint draws in towards the colony's own mean (its colour stays, its speckle goes), and a bush of arms turns its light like the one round mass it is;
+//   relief  near the eye low swellings and a fine grain, bent into the light and a little uneven in colour. Each size is gone before a pixel holds a few of it, so none becomes noise.
+// Off (life_k 0, and out of the program by look/program_fit.gd) unless a place asks for it (world_dress/reef_cell.gd, life). The great light and dark groups of a place are not made here: they are laid by hand (INSTANCE_CUSTOM.w).
+uniform float life_k : hint_range(0.0, 1.0) = 0.0;
+uniform vec2 life_patch = vec2(0.06, 0.22);                 // the soft patches on one colony: near the eye, and from 6 m on (near, strong ones read as camouflage or bruises: blind judges, 25 Dec)
+uniform float life_near_k : hint_range(0.0, 1.0) = 0.35;    // how much of the place's light and dark a coral takes up close (whole from 8 m): at arm's length it read as stain (polyp_field.gd, ReefCell.tint_of use the same)
+uniform vec2 life_heart = vec2(0.30, 0.65);                 // how much light its heart loses: near, far
+uniform float life_rich : hint_range(0.0, 1.5) = 0.70;      // a darkened paint goes deeper in its own hue (what light is left has met more pigment); 0 = only darker, and pinks turn brown
+uniform float life_root : hint_range(0.0, 1.0) = 0.80;      // how far the root turns to the cool dark shade
+uniform float life_thin : hint_range(0.0, 4.0) = 2.20;      // how much sun comes through the growing edge from behind
+uniform float life_edge : hint_range(0.0, 1.0) = 0.75;      // how pale the growing edge of the palest colony is
+uniform vec2 life_calm = vec2(0.95, 0.60);                  // the share of the paint's own contrast that is left: near, and from life_far_m on
+uniform vec2 life_far_m = vec2(1.2, 4.0);
+uniform vec2 life_round = vec2(0.10, 0.35);                 // how far a bush turns its light as the one round mass it is: near, and from 6 m on (more reads as cut paper: no shade is left between its arms)
+uniform float life_relief : hint_range(0.0, 1.5) = 0.25;    // how steep the relief is
+uniform float life_uneven : hint_range(0.0, 1.0) = 0.14;    // and how uneven the colour on it
+instance uniform vec4 life_mean = vec4(0.0);                // the mesh's own mean paint, and its reach from the foot (m, at scale 1)
+instance uniform vec4 life_form = vec4(0.0);                // how much of it is a round mass of arms (1) or one surface (0), and how much of the coat it takes from here (0 = its file is painted so), and how much relief it bears (none on a sea fan's twigs), and how strong its soft patches are (a brain coral's ridges are its pattern: both held back)
+varying float life_near;     // how much of the place's light and dark it takes here
+varying vec4 life_v;      // how light it is here, its lean of hue (red, blue), and the share of its contrast that is left
+varying float life_e;     // how pale its growing edge is here
+varying float life_r;     // how much of the root's shade is here
+varying vec3 life_p;      // the colony's own space, metres as drawn
+
+float life_h(vec3 p) { p = fract(p * vec3(0.1031, 0.1030, 0.0973)); p += dot(p, p.yxz + 33.33); return fract((p.x + p.y) * p.z); }
+vec4 life_noise(vec3 x) {      // value noise 0..1 (yzw: its slope), its lattice askew so that no grid shows
+	const mat3 T = mat3(vec3(0.00, 0.80, 0.60), vec3(-0.80, 0.36, -0.48), vec3(-0.60, -0.48, 0.64));
+	x = T * x; vec3 i = floor(x), f = x - i, u = f * f * (3.0 - 2.0 * f), du = 6.0 * f * (1.0 - f);
+	float a = life_h(i), b = life_h(i + vec3(1, 0, 0)), c = life_h(i + vec3(0, 1, 0)), d = life_h(i + vec3(1, 1, 0)), e = life_h(i + vec3(0, 0, 1)), g = life_h(i + vec3(1, 0, 1)), h = life_h(i + vec3(0, 1, 1)), k = life_h(i + vec3(1));
+	float k1 = b - a, k2 = c - a, k3 = e - a, k4 = a - b - c + d, k5 = a - c - e + h, k6 = a - b - e + g, k7 = -a + b + c - d + e - g - h + k;
+	return vec4(a + k1 * u.x + k2 * u.y + k3 * u.z + k4 * u.x * u.y + k5 * u.y * u.z + k6 * u.z * u.x + k7 * u.x * u.y * u.z,
+		(du * vec3(k1 + k4 * u.y + k6 * u.z + k7 * u.y * u.z, k2 + k5 * u.z + k4 * u.x + k7 * u.z * u.x, k3 + k6 * u.x + k5 * u.y + k7 * u.x * u.y)) * T);
+}
+
+// vertex(), after the shape is final and before the world normal is taken. eye = the swimmer's, also in the shadow passes
+void coral_life_v(vec3 v, inout vec3 n, mat4 M, vec3 eye, out vec4 paint, out vec3 p, out float edge, out float root, float lean) {      // lean = the colony's own, -1 cool to 1 warm (ReefCell.own_light)
+	paint = vec4(1.0); p = vec3(0.0); edge = 0.0; root = 0.0;
+	if (life_k <= 0.0 || life_mean.a <= 0.0) return;
+	float s = length(M[0].xyz), d = distance((M * vec4(v, 1.0)).xyz, eye), far = smoothstep(life_far_m.x, life_far_m.y, d); vec3 seat = floor(M[3].xyz * 50.0 + 0.5);
+	float off = smoothstep(2.5, 8.0, d);
+	p = v * s + 40.0 * vec3(life_h(seat + 31.0), life_h(seat + 47.0), life_h(seat + 59.0));      // (no two colonies cut the same piece out of the noise)
+	float patch_ = life_form.w * (life_noise(p / clamp(0.45 * life_mean.a * s, 0.08, 0.60)).x * 2.0 - 1.0);
+	float out_ = length(v) / max(life_mean.a, 1e-3), c = life_h(seat + 71.0);      // 0 at the foot, 1 at its farthest tip
+	float heart = 1.0 - mix(life_heart.x, life_heart.y, off) * life_form.y * (1.0 - smoothstep(0.15, 0.62, out_ + 0.10 * patch_));
+	edge = life_edge * life_form.y * (0.60 + 0.40 * c) * smoothstep(mix(0.80, 0.55, c), 0.95, out_ + 0.06 * patch_);
+	float up_ = v.y / max(life_mean.a, 1e-3) + 0.05 * patch_;
+	root = life_root * mix(1.0 - smoothstep(0.02, 0.42, up_), 1.0 - smoothstep(0.20, 0.80, out_ + 0.08 * patch_), life_form.x);
+	heart *= 1.0 - 0.18 * life_form.x * (1.0 - smoothstep(1.4, 2.4, d));      // under its polyps (world_dress/polyp_field.gd) an arm lies in their shade
+	paint.xyz = vec3((1.0 + mix(life_patch.x, life_patch.y, off) * patch_) * heart, 1.0 + 0.10 * lean, 1.0 - 0.10 * lean);
+	paint.a = mix(1.0, mix(life_calm.x, life_calm.y, far), life_form.x);      // (a brain coral's ridges and a plate's rim are its form: they keep their contrast)
+	n = normalize(mix(n, normalize(vec3(0.0, 0.5, 0.0) + 0.7 * normalize(v + vec3(0.0, 1e-3, 0.0))), mix(life_round.x, life_round.y, off) * life_form.x));
+}
+
+// the paint, before the light: own = the file's; light = the colony's share of the place's light and dark, with its own tone in it (INSTANCE_CUSTOM.w)
+vec3 coral_life_paint(vec3 own, float light) {
+	if (life_mean.a <= 0.0) return own * light;
+	vec3 c = mix(life_mean.rgb, own, life_v.a) * vec3(life_v.y, 1.0, life_v.z), pale = (1.7 * life_mean.rgb + 0.03) * vec3(1.14, 1.0, 0.90); float k = mix(1.0, light, life_near) * life_v.x;
+	c = mix(c, max(c, pale * min(1.0, 0.62 / max(pale.r, max(pale.g, pale.b)))), life_e);      // (lighter in its own hue: with white in it gold went lime; above .62 a tip burns out in the sun)
+	float top = max(max(c.r, max(c.g, c.b)), 1e-3), warm = smoothstep(0.10, 0.45, (c.r - c.g) / top) * smoothstep(-0.10, 0.25, (c.r - c.b) / top);      // gold and pink go to plum, green, teal and blue stay deep in their own hue: plum on green is a dead grey (blind judges, 25 Dec)
+	vec3 deep = c * pow(c / top, vec3(0.55)) * 0.42; deep = mix(deep, dot(c, vec3(0.30, 0.59, 0.11)) * vec3(0.42, 0.22, 0.52), 0.12 + 0.55 * warm);
+	c = mix(c, mix(min(deep, c), deep, life_form.x), life_r);      // (one surface never gains in any channel: in blue water the plum's blue made a table's dark underside pale)
+	c *= k; c *= min(1.0, 0.64 / max(max(c.r, max(c.g, c.b)), 1e-3));      // (whole, not channel by channel: a cream or lilac cut only in its brightest channel went to chalk in the sun)
+	return c * pow(c / max(max(c.r, max(c.g, c.b)), 1e-3), vec3(life_rich * clamp(1.0 - k, 0.0, 0.6)));
+}
+
+// the sun that comes through the thin growing edge from behind, in the paint's own deep colour (skin_through is the same law for flesh and fans). A tip lies in its own shadow there, so the shadow map may take only part of it: THIN_LIT is what stays
+const float THIN_LIT = 0.35;
+vec3 coral_life_thin(float nl, vec3 c) { return life_thin * life_e * clamp(0.45 - nl, 0.0, 1.0) * c * c / max(max(c.r, max(c.g, c.b)), 1e-3); }
+
+// the relief: px = metres in a pixel, m = colony to view (turn only)
+void coral_life_relief(float px, mat3 m, inout vec3 nrm, inout vec3 alb) {
+	if (life_form.z <= 0.0) return;
+	float w1 = 1.0 - smoothstep(0.07, 0.22, px / 0.055), w2 = 1.0 - smoothstep(0.07, 0.22, px / 0.014);
+	if (w1 <= 0.0) return;
+	vec4 a = life_noise(life_p / 0.055), b = vec4(0.5, 0.0, 0.0, 0.0); if (w2 > 0.0) b = life_noise(life_p / 0.014 + 9.0);
+	vec3 g = m * (a.yzw * w1 + 0.55 * b.yzw * w2); g -= nrm * dot(g, nrm);
+	nrm = normalize(nrm - life_relief * life_form.z * g);
+	alb *= 1.0 + life_uneven * life_form.z * ((a.x - 0.5) * w1 + 0.6 * (b.x - 0.5) * w2);
+}

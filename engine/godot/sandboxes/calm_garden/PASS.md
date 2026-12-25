@@ -6,7 +6,7 @@ Only Gary can judge that. These numbers find what would be in the way. * = our o
 |---|---|---|
 | G1 | a slow and a rushed visitor both swim from the start to the garden and out to the door without help | nothing stands in the way |
 | G2 | never stuck over 2 s; nothing before the camera over 0.5 s at a time | easy to swim |
-| G3 | start to the first coral 30 to 90 s*; the garden to the door 40 to 120 s*, with one stretch of 10 s or more* where no coral and no fish is within 8 m | empty water before and after: rest |
+| G3 | start to the garden's meeting place 30 to 90 s*, with one stretch of 8 s or more where no coral is within 4 m (changed 25 Dec: she now starts before a gate of two reefs, so "first coral" no longer says where the garden begins; until then it read: start to the first coral 30 to 90 s); the garden to the door 40 to 120 s*, with one stretch of 10 s or more* where no coral and no fish is within 8 m | empty water before and after: rest |
 | G4 | the slow visitor sees the snapper come to within 1.5 m of her, and all four clownfish; both can be filmed | meet the snapper, watch one story |
 | G5 | the rushed visitor frightens the snapper (it keeps away or leaves), and gets a second chance on coming back | the meeting is about how she moves |
 | G6 | the whole stay of the slow visitor takes 3 to 6 minutes* | one short calm visit |
