@@ -16,7 +16,7 @@ import grid as G
 from grid import vnoise
 from grow_head import surface, families
 import skin as K
-import cover
+import cover, old_reef
 from skin import lin, ss, margins
 
 PALETTE = {  # sRGB bytes, as seen (the game lays nothing on them). Warm rose-cream stone in the sun, mauve walls, plum shade: a middle tone between the pale sand and the corals, which stay the bright ones.
@@ -116,15 +116,23 @@ def finish(g, rec, name, out, tris, res, col=True, pal=None, log=print, on=None)
     d = g['d'].astype(np.float32); young = g['young'].astype(np.float32); seed = rec['seed']; rng = np.random.default_rng(seed + 900)
     if 'rim' in rec: d = cover.rolled(d, lo, h, seed, rec['rim'])
     if 'corals' in rec: d = cover.mounds(d, lo, h, seed, max(0.22, 4 * h))   # the living cover has a body: the stone's outline is cushions too
+    own_tone = None
+    if 'old' in rec: d, own_tone = old_reef.grow(d, lo, h, np.array(rec['corals'], float), seed, sand=rec.get('ground', 0.0), log=log, **rec['old'])   # its frame: old corals, steps and hollows
     pal = {**PALETTE, **(pal or {}), **{k: tuple(v) for k, v in rec.get('palette', {}).items()}}
     if on is None: m, info = mesh_of(d, lo, h, tris); log('mesh %.1f s %s' % (time.time() - t0, info))
     # charts
     bs = G.blur(d, 1); gn = lambda P: np.stack(_grad(bs, ((P - lo) / h).astype(np.float32)), 1)
     if on is None:
         import xatlas
-        V = np.asarray(m.vertices, np.float32); F = np.asarray(m.faces, np.uint32); at = xatlas.Atlas(); at.add_mesh(V, F)
-        co = xatlas.ChartOptions(); co.max_cost = 4.0; co.normal_deviation_weight = 1.5; po = xatlas.PackOptions(); po.resolution = res; po.padding = 6; po.bilinear = True
-        at.generate(co, po); vm, T, uv = at[0]; V = V[vm]; T = T.astype(np.int64); uv = uv.astype(np.float64); log('charts %.1f s: %d charts, %.0f %% used, atlas %dx%d' % (time.time() - t0, at.chart_count, 100 * at.utilization, at.width, at.height))
+        V0 = np.asarray(m.vertices, np.float32); F = np.asarray(m.faces, np.uint32)
+        best = None
+        for cost, bend, cut in ((4.0, 1.5, 0), (2.0, 4.0, 125), (2.0, 4.0, 250), (1.0, 3.0, 125)):   # a chart that had to stretch far leaves a blurred patch on the stone: then the skin is cut into smaller ones (none larger than its share of the whole)
+            at = xatlas.Atlas(); at.add_mesh(V0, F); co = xatlas.ChartOptions(); co.max_cost = cost; co.normal_deviation_weight = bend; co.max_chart_area = float(m.area) / cut if cut else 0.0; po = xatlas.PackOptions(); po.resolution = res; po.padding = 6; po.bilinear = True
+            at.generate(co, po); vm, T, uv = at[0]; V = V0[vm]; T = T.astype(np.int64); uv = uv.astype(np.float64); a, b = uv[T[:, 1]] - uv[T[:, 0]], uv[T[:, 2]] - uv[T[:, 0]]; A3 = np.linalg.norm(np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]]), axis=1); A2 = np.abs(a[:, 0] * b[:, 1] - a[:, 1] * b[:, 0]) * (at.width * at.height)
+            thin = A3[A2 < A3 / 3 * A2.sum() / A3.sum()].sum() / A3.sum(); log('charts %.1f s: %d charts, %.0f %% used, atlas %dx%d, %.2f %% of the skin stretched' % (time.time() - t0, at.chart_count, 100 * at.utilization, at.width, at.height, 100 * thin))
+            if best is None or thin < best[0]: best = (thin, V, T, uv, at)
+            if thin < 0.0010: break
+        _, V, T, uv, at = best
         if at.atlas_count > 1: raise SystemExit('more than one atlas page')
         uv = uv * np.array([at.width, at.height]) / (max(at.width, at.height))   # square page
     else: V, T, uv = read_glb(on)   # a new skin on the finished piece: same mesh, same charts, only the maps are made again
@@ -149,6 +157,7 @@ def finish(g, rec, name, out, tris, res, col=True, pal=None, log=print, on=None)
     skin = lambda P, n, q, turf, only_h, bores=B, bs=bites: K.relief(P, n, G.sample(por, q), turf, pl, *lob, bores, bs, seed, px, only_h)
     turf_ = lambda q, P, up: K.grounds(P, seed, up, G.sample(sky, q), bar, *wide_)[0][:, 2].astype(np.float32) - 0.3 * np.clip(G.sample(young, q), 0, 1)
     liv = cover.Field(np.array(rec['corals'], float), Ps.min(0), Ps.max(0), seed, reach=rec.get('reach', 1.0), quiet=rec.get('quiet')) if 'corals' in rec else None   # a living stone (cover.py): the corals that stand on it, and between them no bare rock
+    size = rec['old'].get('size', 1.0) if 'old' in rec else 1.0; form_ = [np.clip(-G.blur(d, max(1, int(round(r * size / h)))) / (r * size), -0.6, 0.6) for r in (0.07, 0.16)] if 'old' in rec else None   # how far a place stands out of its surroundings, a hand and a foot wide
     maps = {k: np.zeros((cov.sum(), 3), np.float32) for k in ('N', 'ORM', 'BC')}; t_, b_ = tri[cov], bc[cov]; e = max(0.0020, 0.5 * px)
     for c0 in range(0, len(t_), 1500000):   # a page of 4096 at once would need 6 GB
         c = slice(c0, c0 + 1500000); t, b = t_[c], b_[c]; w3 = np.c_[b, 1 - b.sum(1)][:, :, None]; lerp = lambda A: (A[T[t]] * w3).sum(1)
@@ -160,6 +169,7 @@ def finish(g, rec, name, out, tris, res, col=True, pal=None, log=print, on=None)
         else: H1, H2 = (skin(Pw + q * e, Nh, Q, tf, True)[:, 0] - S[:, 0] for q in (U, Vv))
         Nd = Nh - U * (H1 / e)[:, None] - Vv * (H2 / e)[:, None]; Nd /= np.linalg.norm(Nd, axis=1, keepdims=True)
         tn = np.stack([(Nd * Tm).sum(1), (Nd * Bm).sum(1), (Nd * Nm).sum(1)], 1); tn[:, 2] = np.maximum(tn[:, 2], 0.08); maps['N'][c] = tn / np.linalg.norm(tn, axis=1, keepdims=True)
+        if form_: S2 = cover.shaped(S2, G.sample(form_[0], Q), G.sample(form_[1], Q), G.sample(own_tone, Q))
         rgb, sun, deep, fl = at_(Q, Pw, S, Nh[:, 2])
         if 'sea' in rec: rgb = dry(rgb, Pw, Nh[:, 2], G.sample(sky, Q), rec['sea'], seed)
         shut = 0.5 * S[:, 6]
