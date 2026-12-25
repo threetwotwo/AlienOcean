@@ -276,3 +276,12 @@ def test_no_broad_patch_leans_away_from_its_pigments_hue():
     turn = lambda q: np.degrees(np.arctan2(*skin.to_lab(q)[:, [2, 1]].T) - h); low = P[:, 1] < -0.09
     assert abs(turn(skin.keep_hue(yellow, after))[low].mean()) > 5 and abs(turn(skin.keep_hue(yellow, after, P))[low].mean()) < 2.6      # (planted: without the points the broad lean stays)
     assert turn(skin.keep_hue(yellow, after, P))[low].std() > 2.5      # small blotches play on
+
+
+def test_an_airbrushed_mark_keeps_its_soft_run_out():
+    """25 Dec: a triggerfish's black runs into its cream over many scales; laced into the scales it ended like a torn edge. A reader's fade_SL and airbrush reach the mark."""
+    import os, sys
+    sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', '..', 'tracer'))
+    from species_tracer import read_coat as RC
+    LV = dict(top=[[0, .1], [1, .1]], bot=[[0, -.1], [1, -.1]], marks_seen=[dict(name='a', lab=[9, 0, 0], fade_SL=.03, airbrush=True, outlines=[[[.2, 0], [.4, 0], [.3, .05]]], **{'from': 'x'}), dict(name='b', lab=[9, 0, 0], outlines=[[[.2, 0], [.4, 0], [.3, .05]]], **{'from': 'x'})])
+    a, b = RC.by_eye(LV, []); assert a['fade_SL'] == .03 and a['airbrush'] and 'fade_SL' not in b and 'airbrush' not in b

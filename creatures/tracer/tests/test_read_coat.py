@@ -78,3 +78,18 @@ def test_a_coat_read_by_hand_alone():
     LV = json.loads((pathlib.Path(__file__).parents[1] / 'living' / 'butterflyfish.json').read_text()); P = RC.by_reader(LV)
     assert P['ground']['back']['lab'] == LV['ground_tone']['back'] and len(P['marks']) == len(LV['marks_seen']) and P['fins']['pectoral']['film'] == 0.1
     band = next(np.array(m['prepattern']['outlines'][0]) for m in P['marks'] if 'eye' in m['name']); assert band[:, 1].min() < -1 and abs(band[:, 0].mean() - 0.17) < 0.03
+
+
+def test_the_finisher_has_the_last_word():
+    """what is finished by hand lies over the colours the photos gave, an eye's look too (the squirrelfish's red iris was lost, 25 Dec)"""
+    D = dict(record=dict(paint=dict(ground={}, eye={}), _hand=dict(laid={'paint.eye.look': dict(ring=0.4)}, why='')))
+    P = dict(ground=dict(back=dict(lab=[50, 40, 30]), belly=dict(lab=[60, 10, 10]), line=0, soft=1, _origin='x'), marks=[], fins={}, eye=dict(iris='#8e2a22'))
+    assert RC.dress(D, P)['record']['paint']['eye']['look'] == dict(ring=0.4)
+
+
+def test_a_mark_on_a_fin_lies_where_it_was_seen():
+    """over a fin the reader's own places are kept beside the heights, and both say the same (a line in the lower fin near the tail's root jumped, 25 Dec)"""
+    LV = dict(top=[[0, .01], [.5, .3], [.9, .1], [1, .05]], bot=[[0, -.01], [.5, -.25], [.9, -.1], [1, -.05]], marks_seen=[dict(name='line', fins=True, lab=[9, 0, 0], outlines=[[[.8, -.3], [1.05, -.2], [1.05, -.19], [.8, -.29]]], **{'from': 'x'})])
+    P = dict(ground=dict(back=dict(lab=[50, 40, 30]), belly=dict(lab=[60, 10, 10]), line=0, soft=1, _origin='x'), marks=RC.by_eye(LV, []), fins={})
+    m = RC.dress(dict(record=dict(paint=dict(ground={}), outline=dict(end=200.0, _living_axis=[2.0, 4.0]))), P)['record']['paint']['marks'][0]['prepattern']; p = np.array(m['places'][0])
+    assert 'seen' not in m and np.abs(p[:, 1] - 0.01 - 0.01 * p[:, 0]).min() > 0.18 and np.isclose(p[0], [.8, -.3 + .018], atol=2e-3).all()
