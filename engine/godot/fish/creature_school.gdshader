@@ -12,7 +12,7 @@ render_mode cull_disabled, depth_draw_opaque;
 // The switches: what a fish has of all that follows. Its material is given a program with only these parts (look/program_fit.gd), so name a new switch here
 //! fit: use_albedo_tex use_normal_tex use_mr_tex use_ao_tex swim_on countershade flank_silver alpha_mode membrane fin_fill fin_hue irid cl_sao cl_amb
 //! fit: silver fin_flesh fin_see px_aa mirror_aa px_small belly_lift belly_fin cs_back_dark far_only cs_flash mir_spread flank_mint glint_cap
-//! fit: tone_spread fin_flank fin_over mirror_neutral mirror_lobe mir_spread_open mirror_lobe_small head_on eye_gaze eye_dome organ_glow
+//! fit: tone_spread fin_flank fin_over mirror_neutral mirror_lobe mir_spread_open mirror_lobe_small head_on eye_gaze eye_dome eye_foil organ_glow
 //! fit: lid_eye cheek_swell hy_share fan_on fold_on who_on who_coat who_laid who_half who_blush relief_fill mucus skin_deep under_shade enclosed cl_backlight cl_bands cl_flat cl_rim cl_sheen
 //! fit: fin_clear fin_shows under_seen cl_debug cl_veil_bounce cl_own_fill cl_env_tir
 uniform vec4 albedo : source_color = vec4(1.0);
@@ -337,6 +337,15 @@ uniform vec3 eye_dome = vec3(0.0);      // x how far it stands over the rim (eye
 uniform vec2 eye_catch = vec2(0.15, 0.05);   // the mirrored light's radius and the width of its edge (eye radii)
 uniform float eye_catch_light = 1.0;    // x a white sheet's brightness in the water's full light at this depth
 const float EYE_CATCH_REACH = 0.58;     // DEFAULT: that light never leaves the dome (eye radii): a flat lamp would slide off a flank eye seen from in front and leave it dead (art direction)
+// What the dome mirrors is the bright round of the surface overhead, not a lamp: near the middle of the eye it is round, toward the rim the dome narrows it across and draws it out along
+// the rim, and the waves gnaw its edge. (One hard white dot, the same on every fish at every angle, read as a button: four blind judges, 25 Dec)
+uniform vec3 eye_window = vec3(0.45, 0.70, 0.13);      // DEFAULT, ESTIMATE from photos of living fish: how much narrower and how much longer it is at its furthest out; how deep the waves cut its edge
+// The iris as a living one is built: a sheet of silver under a thin dark stain, not paint (living bluestripe snappers, iNaturalist 25906811 and 14126203: bright where the sheet leans to the
+// surface, under and behind the pupil, dark over it, broken into soft streaks that change as the eye turns). rgb its tint, a how much of the iris is that sheet (0 = paint alone).
+uniform vec4 eye_foil = vec4(0.0);
+uniform float eye_foil_in = 0.6;        // where the sheet begins: the pupil's edge (share of the iris)
+const float FOIL_CUP = 0.42;            // DEFAULT: how far the sheet leans toward the pupil at the iris's edge (slope): the light overhead is met under the pupil, as on the photos
+const float FOIL_WAVE = 0.13;           // DEFAULT: the slope of its unevenness: at 0 one clean crescent, over 0.4 tinsel
 uniform vec2 eye_slime = vec2(0.008, 0.12);      // the clear layer's own pale tint where it is seen through its length; the bright line where it meets the skin
 uniform vec4 eye_socket = vec4(0.0, 0.0, 0.0, 1.0);    // the skin behind the clear layer past the iris (linear), and how far out the iris goes (share of the rim); 1 = it fills the eye
 const float EYE_INDEX = 0.86;           // DEFAULT: 1 / the clear layer's index as seen. In water a real cornea hardly bends light, so at the bulge's edge one looks out through its other side into the water
@@ -641,6 +650,15 @@ const float UNDER_PIGMENT = 0.19;      // (a pigment's own share stays 0.12 of t
 const vec2 UNDER_FACING = vec2(0.3, -0.6);    // from where to where the skin turns under (its normal's height)
 const float MUCUS_FACE = 0.8;      // how much of the scales' relief is left on the film's own face
 
+// how far a point of the eye lies from the middle of the mirrored window, measured so that the window's edge is eye_catch.x everywhere
+float eye_window_at(vec2 p, vec2 at, float who) {
+	float r = length(at), far = clamp(r / EYE_CATCH_REACH, 0.0, 1.0); vec2 out_ = at / max(r, 1e-3), along = vec2(-out_.y, out_.x), d = p - at;
+	vec2 q = vec2(dot(d, out_), dot(d, along)); float pr = length(p); vec2 bent = vec2(pr - r, atan(dot(p, along), dot(p, out_)) * max(r, 0.2));
+	q = mix(q, bent, smoothstep(0.15, 0.45, r)) / vec2(1.0 - eye_window.x * far * far, 1.0 + eye_window.y * far * far);
+	float a = atan(q.y, q.x), t = 0.9 * TIME + 2.4 * who;
+	return length(q) * (1.0 + eye_window.z * (0.5 * sin(2.0 * a + t) + 0.35 * sin(3.0 * a - 1.4 * t + 1.0) + 0.25 * sin(5.0 * a + 2.1 * t)));
+}
+
 void fragment() {
 	vec4 col = albedo;
 	// a turned eyeball: the pupil slides on its disc, the iris narrows on the side it looks to, the rim stays in its socket
@@ -674,7 +692,7 @@ void fragment() {
 		else uv += to_mark * w * WHO_DRAW * who_half * abs(who_uv.x);      // (the slope itself, not its direction alone: it dies away at the mark's middle and outside, so nothing folds)
 	}
 	vec2 skin_uv = uv; if (eye_gaze > 0.0) uv -= cl_gaze.xy * vec2(1.0, -1.0) * (1.0 - smoothstep(0.21, 0.49, length(UV - 0.5)));
-	vec2 ep = vec2(0.0); vec3 en, et, eb; vec3 dome_n = vec3(0.0, 0.0, 1.0), eye_out = vec3(0.0); float eye_clear = 0.0, eye_past = 0.0, eye_r = 0.0; bool dome = eye_dome.y > 0.0;
+	vec2 ep = vec2(0.0); vec3 en, et, eb; vec3 dome_n = vec3(0.0, 0.0, 1.0), eye_out = vec3(0.0); float eye_clear = 0.0, eye_past = 0.0, eye_r = 0.0, foil = 0.0; vec3 foil_n = vec3(0.0, 0.0, 1.0), foil_c = vec3(0.0); bool dome = eye_dome.y > 0.0;
 	if (dome) {
 		en = normalize(NORMAL); et = normalize(TANGENT); eb = normalize(BINORMAL);
 		ep = vec2(UV.x - 0.5, 0.5 - UV.y) / eye_dome.z; float e2 = min(dot(ep, ep), 1.0);
@@ -689,6 +707,14 @@ void fragment() {
 		eye_out = ed.x * et + ed.y * eb + ed.z * en; eye_r = length(ip); ip /= eye_socket.a;
 		ip -= cl_gaze.xy / eye_dome.z * (1.0 - smoothstep(0.42, 0.98, length(ip))      /* the iris narrows on the side it turns to, as a ball turning in its socket: x gaze it must never fold, so its slope stays under 1 */);
 		uv = vec2(0.5 + ip.x * eye_dome.z, 0.5 - ip.y * eye_dome.z);
+		if (eye_foil.a > 0.0) {
+			float r = length(ip), at = atan(ip.y, ip.x), aw = fwidth(r); vec2 q = ip + 0.10 * vec2(sin(6.0 * ip.y + 0.8), sin(5.0 * ip.x + 2.3));
+			float ang = at + 0.25 * sin(5.0 * r + 2.0 * ip.x), run = sin(7.0 * ang + 3.0 * r + 1.1) + 0.7 * sin(16.0 * ang - 5.0 * r + 0.4) + 0.3 * sin(37.0 * ang + 4.0 * r + 2.6), lap = sin(14.0 * r + 2.0 * sin(3.0 * ang)) + 0.5 * sin(23.0 * q.x - 19.0 * q.y);
+			vec2 wave = (vec2(-ip.y, ip.x) * run + 0.8 * ip * lap) / max(r, 0.3);      // (streaks from the pupil outward, folds round it: how the sheet lies on a living eye)
+			foil_n = normalize(vec3(-FOIL_CUP * ip + FOIL_WAVE * wave, 1.0));
+			foil = eye_foil.a * smoothstep(eye_foil_in - aw, eye_foil_in + 0.03 + aw, r) * (1.0 - smoothstep(0.80, 0.97, r)) * (1.0 - 0.85 * smoothstep(0.1, 0.75, ip.y + 0.12 * sin(3.0 * at + 1.0))) * (1.0 - eye_past);
+			foil_c = mix(vec3(dot(eye_foil.rgb, vec3(0.2126, 0.7152, 0.0722))) * 1.15, eye_foil.rgb, clamp(0.5 + 0.9 * (r - eye_foil_in) / max(1.0 - eye_foil_in, 0.05) + 0.15 * run, 0.0, 1.0));      // silver at the pupil, its own tint further out
+		}
 	}
 	if (use_albedo_tex > 0.5) col *= texture(albedo_tex, uv, mark_bias < 0.0 ? tex_bias + px_small_bias * cl_small : mark_bias * cl_small);
 	if (own) {
@@ -709,6 +735,7 @@ void fragment() {
 	// alpha 0.25-0.4, took the light through at up to 2.5 x: a pale dotted rim round every small fish's fins)
 	cl_bl = cl_backlight * web * (fin_solid + membrane * (1.0 - max(col.a, fin_see_alpha_min)));
 	ALBEDO = mix(mix(col.rgb, flank_colour * dot(col.rgb, vec3(0.333)) / 0.743, flank_silver), back_colour, cs_back);
+	if (foil > 0.0) ALBEDO *= 1.0 - 0.8 * foil;      // (what the sheet shows is added below)
 	ALBEDO *= cl_tone;   // round A7: each fish its own value (tone_spread)
 	float eye_mirror = 0.0; vec2 eye_at = vec2(0.0);
 	if (dome) {
@@ -720,9 +747,9 @@ void fragment() {
 		if (cl_gaze.z > -1.0) {      // (a half shut eye keeps its light: it slides down under the lid's edge)
 			float top = sqrt(max(1.0 - eye_at.x * eye_at.x, 0.0)) * (1.0 - lid_down(eye_at.x, cl_gaze.z, cl_gaze.w)) - 1.6 * eye_catch.x, over = eye_at.y - top;
 			eye_at.y -= 0.5 * (over + sqrt(over * over + 0.003)); }
-		float ed = length(ep - eye_at), aw = fwidth(ed); eye_mirror = 0.97 * (1.0 - smoothstep(eye_catch.x - eye_catch.y - aw, eye_catch.x + eye_catch.y + aw, ed));
+		float ed = eye_window_at(ep, eye_at, cl_wpos.x + 1.7 * cl_wpos.z), aw = fwidth(ed); eye_mirror = 0.97 * (1.0 - smoothstep(eye_catch.x - eye_catch.y - aw, eye_catch.x + eye_catch.y + aw, ed));
 		// the same light, gathered by the dome, lies on the iris's far side; the lid's and the socket's shade lies round the foot, deeper above
-		vec2 lean = normalize(eye_at + vec2(0.0, 1e-4)); float far = dot(ep, -lean);
+		vec2 lean = normalize(eye_at + vec2(0.0, 1e-4)); float far = dot(ep, -lean); foil *= 1.0 - eye_mirror;
 		if (eye_socket.a < 1.0) {
 			// past the iris the clear layer stands alone: the socket's skin through it, a dark line where the iris ends, and at the bulge's edge the water behind (its light is added below)
 			float line = (eye_r - eye_socket.a) / 0.03; vec3 gel = (eye_socket.rgb * (0.55 + 0.75 * smoothstep(-0.3, 0.9, far)) + 0.02) * (1.0 - 0.5 * exp(-line * line));
@@ -730,7 +757,7 @@ void fragment() {
 		ALBEDO *= (1.0 + 0.5 * smoothstep(0.1, 0.8, far)) * (1.0 - 0.5 * smoothstep(eye_socket.a < 1.0 ? 0.90 : 0.74, 1.06, length(ep + vec2(0.0, 0.07)))) * (1.0 - eye_mirror);
 		if (cl_gaze.z > -1.0) {      // the lid's shade falls on the eye (it is what draws the lid's edge where skin and iris are one colour)
 			float under = sqrt(max(1.0 - ep.x * ep.x, 0.0)) * (1.0 - lid_down(clamp(ep.x, -1.0, 1.0), cl_gaze.z, cl_gaze.w)) - ep.y;
-			ALBEDO *= 1.0 - LID_SHADE * smoothstep(-0.35, 0.15, cl_gaze.z) * exp(-3.0 * max(under, 0.0) / LID_SHADE_TO); }
+			ALBEDO *= 1.0 - LID_SHADE * smoothstep(-0.35, 0.15, cl_gaze.z) * exp(-3.0 * max(under, 0.0) / LID_SHADE_TO); foil *= 1.0 - smoothstep(0.35, 0.0, under) * smoothstep(-0.35, 0.15, cl_gaze.z); }
 		NORMAL = normalize(en + 0.5 * (dome_n.x * et + dome_n.y * eb));
 	}
 	vec3 film_n = NORMAL, skin_n = NORMAL;
@@ -931,7 +958,10 @@ void fragment() {
 		vec3 lit = cl_wpos.y < water_y ? water_es0 * wl_Td(z) * water_roof / PI * creature_share(vec3(0.0, 1.0, 0.0), z) + creature_fill_veiled(z, 1.0) : water_amb_ref; vec3 bxl = w_box_radiance(cl_wpos, vec3(0.0, 1.0, 0.0));
 		if (bxl.x >= 0.0) lit = bxl;
 		lit = mix(lit, vec3(dot(lit, vec3(0.2126, 0.7152, 0.0722))), 0.6);
-		float d = length(ep - eye_at) / (2.2 * eye_catch.x);
+		if (foil > 0.0) {
+			vec3 fnw = normalize((INV_VIEW_MATRIX * vec4(foil_n.x * et + foil_n.y * eb + foil_n.z * en, 0.0)).xyz), fr = reflect(-vw, fnw), seen = mix(creature_water_env(cl_wpos, normalize(fr * vec3(1.0, 0.25, 1.0))), 0.85 * lit, smoothstep(-0.1, 0.95, fr.y) * smoothstep(-0.1, 0.95, fr.y));      // (a rough sheet: the surface's light comes in over a wide lean, without the window's edge)
+			EMISSION += mix(seen, vec3(dot(seen, vec3(0.2126, 0.7152, 0.0722))), 0.6) * foil_c * foil; }
+		float d = eye_window_at(ep, eye_at, cl_wpos.x + 1.7 * cl_wpos.z) / (2.2 * eye_catch.x);
 		EMISSION += lit * eye_catch_light * (eye_mirror + 0.04 * exp(-d * d));                // the light, and its bloom in the wet film
 		EMISSION += (0.012 + 0.3 * pow(1.0 - clamp(dot(dn, vw), 0.0, 1.0), 5.0)) * creature_water_env(cl_wpos, reflect(-vw, dn)) * (1.0 - eye_mirror);     // the water all round, at the dome's edge
 		if (eye_socket.a < 1.0) {
