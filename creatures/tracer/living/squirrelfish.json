@@ -617,14 +617,14 @@
  "eye_from": "iNaturalist photo 258298416 (flat side-on by flash, 1138 px a body length, measured only): dark pupil, gold thread round it, deep red ring",
  "ground_tone": {
   "back": [
-   51,
-   41,
-   32
+   45,
+   43,
+   30
   ],
   "belly": [
-   79,
-   16,
-   27
+   70,
+   20,
+   18
   ],
   "from": "iNaturalist photo 258298416 (flat side-on by flash, 1138 px a body length, measured only): the red net between the scales, turning orange and yellow below; how yellow varies from fish to fish, so the middle; 25 Dec evening, beside 611895881: the ground pales to silver rose below, no orange",
   "line": -0.35,
@@ -636,32 +636,16 @@
  },
  "scale_lines": {
   "lab": [
-   82,
-   9,
+   80,
+   8,
    12
   ],
-  "soft": 0.5,
-  "rows": {
-   "SL": 0.0165,
-   "s": [
-    0.3,
-    0.99
-   ],
-   "h": [
-    -0.95,
-    0.97
-   ],
-   "w": 0.8,
-   "second": 1.0,
-   "blade_h": 0.21,
-   "gap_h": 0.035,
-   "bow_SL": 0.005,
-   "even": 0.92,
-   "fine_to": 0.44,
-   "dash_from": 0.9,
-   "seed": 5
-  },
-  "from": "photos 746469863, 193550798, 463888550: a silvery edge every 0.0165 SL along (autocorrelation 0.45 to 0.53 on all three), blades 0.044 SL apart up a line; 25 Dec, built and laid beside 548539662: a living scale is dull silver rose, only a little paler than its red edge; at lightness 84 they were white drops"
+  "reach": [
+   0.32,
+   0.8
+  ],
+  "soft": 0.16,
+  "from": "iNaturalist photos 611895881 (Rui Ribeiro, CC BY) and 258298416 (measured only): every scale red in its pocket, silver rose along its free edge; a thin rim on the back, most of the scale on the belly; 25 Dec evening. Until then pale blades on rows of their own (0.0165 SL apart), which missed the built scales"
  },
  "marks_seen": [
   {

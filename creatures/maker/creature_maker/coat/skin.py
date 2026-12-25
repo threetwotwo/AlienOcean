@@ -110,6 +110,21 @@ def waver(P, core, ring, amount, step, seed=11):
     return tuple(out)
 
 
+def pale_edge(free, hs, T):
+    """how much of the pale part of its scale a point holds (0 .. 1): each scale of a squirrelfish is red in its pocket and silver toward its free edge, a thin rim on the back, most of the scale on the belly
+    (Rui Ribeiro, iNaturalist 611895881, CC BY). free: how far in front of the scale's free edge (maps.scale_lattice), hs: section height, T: the record's paint.ground.scales {lab, reach [back, belly] in
+    scale lengths, soft, share}. Drawn as lines on rows of their own the pale rims missed the built scales, and the coat came out blotched (squirrelfish, 25 Dec)."""
+    r = T['reach'][1] + (T['reach'][0] - T['reach'][1]) * smooth(-0.8, 0.8, hs); s = T['soft'] / 2
+    return 1 - smooth(r - s, r + s, free)
+
+
+def scale_tone(col, pale, scaled, fine, T):
+    """the ground with every scale's own two tones: the pale part takes T's colour. scaled: where the skin has scales; fine: where the map can carry them (elsewhere they run into their mean, so no line is
+    drawn where they end)."""
+    on = scaled * fine > 0.9; m = float(pale[on].mean()) if on.any() else 0.0; k = (T['share'] * scaled * (m + (pale - m) * fine))[:, None]
+    return col + (np.asarray(T['rgb'], float) - col) * k
+
+
 def net(col, cover, mid, w, K):
     """inside a mark, too: the middle of a scale holds less of its pigment (a black bar is a net of black round dusky ovals, a yellow back a net of yellow round lemon ones)."""
     L = to_lab(col); m = np.clip(cover, 0, 1) * w * (mid - MID_MEAN); L[:, 0] = np.clip(L[:, 0] + K['net'][0] * m * (1 - L[:, 0] / 105), 0, 100); L[:, 1:] *= (1 - K['net'][1] * m)[:, None]; return to_rgb(L)
