@@ -16,6 +16,7 @@
     {"id": "grey_giants", "slot": "S4", "scene": "res://sandboxes/grey_giants/grey_giants.tscn", "test": "tests/run_grey_giants.sh", "run": "run_grey_giants.command", "carries": ["0.12"], "files": ["tools/blockout/giants_homes.gd"]},
     {"id": "grey_family", "slot": "S4", "scene": "res://sandboxes/grey_family/grey_family.tscn", "test": "tests/run_grey_family.sh", "run": "run_grey_family.command", "carries": ["0.12"]},
     {"id": "grey_meeting", "slot": "S4", "scene": "res://sandboxes/grey_meeting/grey_meeting.tscn", "test": "tests/run_grey_meeting.sh", "run": "run_grey_meeting.command", "carries": ["0.12"]},
+    {"id": "grey_graze", "slot": "S4", "scene": "res://sandboxes/grey_graze/grey_graze.tscn", "test": "tests/run_grey_graze.sh", "run": "run_grey_graze.command", "carries": ["0.12"], "files": ["tests/test_lagoon_graze.gd"]},
     {"id": "grey_hatch", "slot": "S4", "scene": "res://sandboxes/grey_hatch/grey_hatch.tscn", "test": "tests/run_grey_hatch.sh", "run": "run_grey_hatch.command", "carries": ["0.12"]},
     {"id": "grey_heir", "slot": "S4", "scene": "res://sandboxes/grey_heir/grey_heir.tscn", "test": "tests/run_grey_heir.sh", "run": "run_grey_heir.command", "carries": ["0.12"]},
     {"id": "grey_far", "slot": "S4", "scene": "res://sandboxes/grey_far/grey_far.tscn", "test": "tests/run_grey_far.sh", "run": "run_grey_far.command", "carries": ["0.12"]},

@@ -161,7 +161,7 @@ def test_how_bright_an_iris_is_belongs_to_the_species(monkeypatch):
     one); a record that says nothing keeps the style's. Planted: the pale ring."""
     from creature_maker.eye_look import maps as M
     from creature_maker import ao_style
-    ST = ao_style.PROFILES['nemo']['eye']; x, y, s, _ = M.grid(256); uv = dict(pupil=0.6, iris_edge=0.97); col = np.full((256, 256, 3), 0.3); L = np.array([0.2126, 0.7152, 0.0722])
+    ST = dict(ao_style.PROFILES['nemo']['eye'], uneven=0.0); x, y, s, _ = M.grid(256); uv = dict(pupil=0.6, iris_edge=0.97); col = np.full((256, 256, 3), 0.3); L = np.array([0.2126, 0.7152, 0.0722])
     draw = lambda **lk: M.styled_iris(col, dict(iris=[0.66, 0.31, 0.06], look=dict(iris2='#d9a441', **lk)), uv, x, y, s, ST)
     old, own = draw(inner=0.06, bright=1.0, strands=1.0), draw(inner=0.06, ring=0.55, bright=0.55, strands=1.0); mid = (s > 0.75) & (s < 0.9); at = (s > 0.605) & (s < 0.615); out = (s > 0.65) & (s < 0.67)
     assert abs((own[mid] @ L).mean() / (old[mid] @ L).mean() - 0.55) < 0.09      # (the style's own is clipped at full red here and there)
@@ -173,3 +173,41 @@ def test_how_bright_an_iris_is_belongs_to_the_species(monkeypatch):
     # an iris measured dark stays dark where its look says nothing, and grey-brown, not the silver's beige (snapper, 25 Dec). Planted: every iris at the style's light and lean
     snap = lambda k: (monkeypatch.setattr(M, 'IRIS_MID', k), M.styled_iris(col, dict(iris=[0.306, 0.278, 0.298], look=dict(iris2='#40313b', silverC='#c9a640')), uv, x, y, s, ST)[mid].mean(0))[1]
     dark, beige = snap(M.IRIS_MID), snap(1e-3); assert dark @ L < 0.6 * (beige @ L) and dark[2] / dark[0] > 1.5 * beige[2] / beige[0], (dark, beige)
+
+
+def test_a_living_iris_is_not_one_even_ring():
+    """the gold is widest and brightest under the pupil and thin over it, the iris glows beside it and is dark over the top (four living snappers, 25 Dec: one even ring read as a
+    button); an iris the record draws whole, a clownfish's, stays as it is"""
+    from creature_maker.eye_look import maps as M
+    from creature_maker import ao_style
+    ST = ao_style.PROFILES['nemo']['eye']; x, y, s, _ = M.grid(256); uv = dict(pupil=0.6, iris_edge=0.97); col = np.full((256, 256, 3), 0.3); L = np.array([0.2126, 0.7152, 0.0722])
+    draw = lambda u, **lk: M.styled_iris(col, dict(iris=[0.36, 0.235, 0.165], look=dict(silverC='#c9a640', **lk)), uv, x, y, s, dict(ST, uneven=u)) @ L
+    k = (s - 0.6) / 0.37; up = y / np.maximum(s, 1e-6); over, under = up > 0.7, up < -0.7; gold, mid = (k > 0.02) & (k < 0.12), (k > 0.5) & (k < 0.8)
+    a, b = draw(1.0), draw(0.0); r = lambda P, m: P[m & over].mean() / P[m & under].mean()
+    assert r(a, gold) < 0.6 * r(b, gold) and r(a, mid) < 0.75 * r(b, mid), (r(a, gold), r(b, gold), r(a, mid), r(b, mid))
+    near, far = (k > 0.2) & (k < 0.35) & under, (k > 0.6) & (k < 0.75) & under; assert a[near].mean() / a[far].mean() > 1.3 * b[near].mean() / b[far].mean()
+    own = dict(bright=0.62, ring=0.8, inner=0.06); assert np.allclose(draw(1.0, **own), draw(0.0, **own))
+
+
+def test_a_jaw_bone_under_thick_skin_hardly_shows():
+    """record mouth.maxilla_show 0.3 (a clownfish): the upper jaw bone's edge and the gum fold round the corner stand at under half of a bare bone's height, and the front of the lips stays; every fish's
+    bar runs smooth, no corner sharper than 12 degrees between its steps (25 Dec: a hook at the mouth's corner that sulked, a kink in the glint)"""
+    import os
+    from creature_maker.face import Face, tube
+    from creature_maker.form import Form
+    from creature_maker.record import adapt
+    F = Form(adapt(os.path.join(os.path.dirname(__file__), '..', '..', 'tracer', 'tests', 'data', 'trevally_record.json'))); mo = F.rec['mouth']
+    def face(show): mo['maxilla_show'] = show; return Face(F)
+    bare, thick = face(1.0), face(0.3); d = np.diff(bare.mx, axis=0); d /= np.linalg.norm(d, axis=1, keepdims=True); assert np.degrees(np.arccos(np.clip((d[1:] * d[:-1]).sum(1), -1, 1))).max() < 12
+    c = bare.mx[-5:-1, :2]; x = np.r_[c[:, 0], c[:, 0]]; y = np.r_[c[:, 1], c[:, 1] + 0.03]; P = np.stack([x, y, F.z_on(x, y)], -1); rise = lambda f: (lambda h: h[:4] - h[4:])(-f.sd(P)); a, b = rise(bare), rise(thick)
+    assert np.all(a > 0.0015) and np.all(b < 0.5 * a), (a, b)
+    tip = bare.M[2:5]; assert np.abs(bare.sd(tip) - thick.sd(tip)).max() < 0.0012
+
+
+def test_a_silver_iris_shows_the_sheet_under_its_stain():
+    """the engine lights a sheet of silver under the iris (25 Dec): as much of it as the record's mirror share says, tinted by its silver but never dyed; an iris in the face's own colour (a clownfish) has none"""
+    from creature_maker.eye_look import maps as M
+    from creature_maker import ao_style
+    ST = ao_style.PROFILES['nemo']['eye']; f = lambda **lk: M.foil(dict(silver=0.42, look=lk), ST); snap = f(silver=0.6, silverC='#c9a640')
+    assert abs(snap[3] - 0.9) < 1e-6 and snap[0] > snap[1] > snap[2] > 0.2, snap
+    assert f(silver=0.2)[3] < 0.35 and f(ring=0.8, silver=0.6)[3] == 0.0 and f(ring=0.8, foil=0.5)[3] == 0.5 and max(f(silver=2.0)) <= 0.9
