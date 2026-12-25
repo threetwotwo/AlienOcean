@@ -4,6 +4,11 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Finger corals that are no round balls, and roots under the shelf and cushion corals (25 Dec evening, hero corals thread)
+- What you will see once they are placed: the gold reef at her start is no longer a row of equal round balls, and the teal shelf grows down over the edge of its rock instead of standing over a black hole.
+- `tools/reef/kit/hero_fingers.py` 0.1.0 grows `kf_kit_fingers_<gold|violet>_<d|e|f>_v246`: d a flat mat with bays (1.6 x 1.0 m), e high at one end (1.5 x 0.9 m), f with one side broken off, bare stubs and young fingers (1.1 x 1.1 m). Far levels from 3, 6, 11 and 17 m.
+- `hero_shelf.py` 0.2.0 (`kf_shelf_*_v247`): shape a sends its crust over the rock with 24 small overlapping shelves; shape b has a low living crust. `hero_cushion.py` 0.2.0 (`kf_cushion_*_v247`): the lobes run down to the stone. Same seats as v244 and v245, which they replace. No scene names them yet.
+
 ## Low cushion corals in rose and salmon, ready to place (25 Dec evening, hero corals thread)
 - What you will see once they are placed: one broad, low coral on the slope nearest the eye instead of only small finger corals: winding rows of fleshy lobes with pale lips, a deep darker middle and dark gaps (Lobophyllia).
 - `tools/reef/kit/hero_cushion.py` 0.1.0 grows `kf_cushion_a_rose_v245` (1.5 x 1.4 m) and `kf_cushion_b_salmon_v245` (1.7 x 1.4 m), no stalk, 46,000 triangles near, far levels from 4, 8, 14 and 25 m. No scene names them yet.
