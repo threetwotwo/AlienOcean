@@ -108,7 +108,9 @@ def judge_view(d, v, size, painted=True, slack=2, px_per_m1=579.0, membrane=Fals
     step = max(0.004 * v['dist'], 0.01)
     a, b = stroke(mz, mm, step), stroke(dz, dm, step); r['stroke_px'] = [a, b]; r['stroke'] = b / max(a, 1e-6) if abs(a - b) > 1.5 else 1.0
     (la, sa), (lb, sb) = lean(mz, mm, step), lean(dz, dm, step)
-    if sa > 0.25: r['lean'] = float(abs((la - lb + 90) % 180 - 90)); r['lean_deg'] = [round(la), round(lb)]
+    # judged only when both were measured (lean() gives strength 0 under MIN_PX steps: a fan's thin far view read as 89.5 deg off),
+    # and not when the file's direction only just clears 0.25 while the game's is also below it (two bushes without a clear direction)
+    if sa > 0.25 and sb > 0 and not (sa < 0.3 and sb <= 0.25): r['lean'] = float(abs((la - lb + 90) % 180 - 90)); r['lean_deg'] = [round(la), round(lb)]
     if not painted: return r      # the made file carries no paint (a sand skirt: the ground's material is its paint)
     A, B = lab(mp), lab(dp); a, b = A[mpm], B[dpm]
     r['colour'] = float(np.linalg.norm(a.mean(0) - b.mean(0))); r['lab'] = [a.mean(0).round(1).tolist(), b.mean(0).round(1).tolist()]
