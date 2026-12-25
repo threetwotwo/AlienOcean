@@ -4,6 +4,10 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Gills and teeth are lit as far as mouth and cover stand open (25 Dec, fish faces thread)
+- What you will see: when a fish breathes, its gill cover lifts over a thin dark crack instead of a hard bright red line; teeth in a mouth hardly open lie in the lips' shade instead of standing out like false teeth. All close fish, without a new pack.
+- Cause: the lining's shade is baked with mouth and cover wide open. `creature_school.gdshader` (`enclosed`: `GILL_LIT`, `TOOTH_SHUT`) now follows the jaw and the cover (`head_motion.gd` row 0).
+
 ## The bluestripe snapper read off living ones (25 Dec, close fish thread)
 - What you will see: the snapper is mustard yellow with a grey mauve snout, an amber eye, four pale blue stripes that fray from scale to scale, five fine white and gold lines low on its side, a white cheek and a side fin that is clear but for its yellow front edge. Until today it was orange all over with flat stripes.
 - Gary's card, 25 Dec 17:19 Bangkok: "Yes, put it in". Judged blind before: better in 5 of 5 pairs, 65 of 100 against 44.
