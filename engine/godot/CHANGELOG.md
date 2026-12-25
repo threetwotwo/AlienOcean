@@ -1,5 +1,12 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (25 Dec 2026, fish maker thread): the convict surgeonfish, and a fish read off photos of living ones
+- New species "surgeonfish" (school_species.json, asset acanthurus_triostegus_nemo): body, bars, skin and fin colours read off 15 photographed living fish instead of one museum fish. Ready for places to use in small schools; no place has it yet.
+- creatures/tracer: ready.py says what each species' record still lacks (8 steps); read_living.py reads the living outline off photos (snapper, wrasse, sergeant major: 1.27 % of the length from the hand reading, the museum fish 2.37 %);
+  read_coat.py lays many side views on each other and reads ground, marks and fin colours. By eye still: the eye's place, small tail dots, the iris. Thin stripes and face curls are not read well yet.
+- creatures/maker: faster at the same output (the dense form is made beside the maps, map edges, head clips' links), --eye-res, and record.style.pure for pale fish that the style turned lemon.
+- tests/test_school.gd: the near fish checks now hold for it too (S40, S43, S45 to S49); creatures/tracer/tests/test_read_living.py, test_read_coat.py, creatures/maker/tests/test_speed.py.
+
 ## 0.6.0-dev (25 Dec 2026, 60 fps thread): in Performance corals are as fine as its picture can show
 - Performance draws 540 lines, Quality 712 (on the Mac), but both drew the same triangles of a place's corals. Now they change to a coarser level .76 as far off in Performance (Graphics.CORAL_DETAIL, ReefCell.detail). Calm garden, all passes: ledge 8.65 to
   7.22 M triangles, arrival 3.64 to 3.27 M. Sea fans keep Quality's levels: coarser, their fingers grew thick and they shaded themselves. Only places whose levels follow the lens (ScenePlace); the lagoon is as before. AO_CORAL_DETAIL=0 = off. tests/test_graphics.gd G5. Not timed on the Mac.
