@@ -22,8 +22,8 @@ def person(M,h,m):
     loft('p',[(-.02,0,0,.17*k,.12*k,.12*k,2.4),(.12*k,0,0,.155*k,.11*k,.11*k,2.4),(.30*k,0,0,.17*k,.12*k,.12*k,2.3),(.46*k,0,0,.19*k,.11*k,.11*k,2.3),(.54*k,0,0,.12*k,.08*k,.08*k,2),(.58*k,0,0,.06*k,.06*k,.06*k,2),(.66*k,0,0,.055*k,.055*k,.055*k,2)],m,M=M@Rt('Y',-90)@Rt('Y',4),n=40,k=60); ball('p',(.105*k,.082*k,.125*k),m,M@T(.0,0,.77*k),e=2.1)
 def seat(M,p):
     ball('seat',(.27,.24,.065),p['linen'],M@T(.12,0,-.155),e=3.4); ball('seat_pan',(.29,.26,.05),p['slate'],M@T(.11,0,-.215),e=4); ball('seat_back',(.07,.23,.33),p['linen'],M@T(-.21,0,.16)@Rt('Y',-9),e=3.4); ball('seat_shell',(.06,.255,.36),p['slate'],M@T(-.265,0,.16)@Rt('Y',-9),e=3.6); ball('seat_head',(.05,.13,.085),p['linen'],M@T(-.275,0,.60)@Rt('Y',-9),e=3); bar([(.08,0,-.22),(.08,0,-.50)],.055,p['ti'],M=M,k=8)
-def post(M,p):      # the controls: a side stick for each hand with an ochre grip
-    for s in (-1,1): bar([(.42,.17*s,-.12),(.41,.17*s,.02)],.016,p['ti'],M=M,k=8); bar([(.405,.17*s,.02),(.39,.17*s,.115)],[.024,.027],p['ochre'],M=M,n=16,k=12)
+def post(M,p):      # the controls: a side stick beside each thigh, clear of the knees, with an ochre grip
+    for s in (-1,1): bar([(.10,.27*s,-.21),(.26,.265*s,-.19),(.36,.25*s,-.12),(.375,.245*s,.02)],.018,p['ti'],M=M,k=24); bar([(.372,.245*s,.02),(.355,.24*s,.15)],[.024,.027],p['ochre'],M=M,n=16,k=12)
 def panel(M,w,p):      # a low console with two quiet screens
     tube('desk',[(-.10,-w,-.02),(.10,-w*.6,0),(.16,0,.0),(.10,w*.6,0),(-.10,w,-.02)],.07,p['slate'],M,flat=.8)
     for y in (-.38,.38): o=ball('screen',(.012,.135,.075),p['stat'],M@T(.045,y,.085)@Rt('Z',-y*30)@Rt('Y',-28),e=6); ball('screen_back',(.02,.155,.095),p['graph'],M@T(.062,y,.085)@Rt('Z',-y*30)@Rt('Y',-28),e=6)
