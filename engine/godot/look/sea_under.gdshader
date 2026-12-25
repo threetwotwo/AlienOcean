@@ -153,7 +153,7 @@ void fragment() {
 	}
 	vec3 cam = sea_isl(CAMERA_POSITION_WORLD);
 	vec3 sj0, sj1; vec2 sjl;
-	vec3 S = sea_slope_j(wi.xy, still, wi, cam, fine3, max(water_under_lp, water_under_calm * max(length(wi - cam) - 5.0, 0.0)), sj0, sj1, sjl);   // + cascades 0-1's squeeze for the foam (sea speed thread)
+	vec3 S = sea_slope_j(wi.xy, still, wi, cam, fine3, max(max(water_under_lp, water_under_long), water_under_calm * max(length(wi - cam) - 5.0, 0.0)), sj0, sj1, sjl);   // + cascades 0-1's squeeze for the foam (sea speed thread)
 	vec3 I = normalize(wi - cam);                          // eye -> surface, upward (island)
 	if (water_style > 0.5 && water_style < 1.5) S.xy *= mix(1.0, water_under_far, smoothstep(12.0, 50.0, length(wi - cam) * 1.4 / max(wi.z - cam.z, 1.4)));   // style A: far ripples calm (no pixel-size detail at grazing)
 	vec3 Ls = sea_isl(normalize(water_sun_air));
@@ -212,7 +212,9 @@ void fragment() {
 	}
 	tok = 1.0 - obj;
 	// the sky along the refracted ray, x n^2 (v92 SkyFree 1: the sky's own brightness); 0.4.0: or what stands there
-	acc += tr * mix(sky_dome_nits(sea_gdt(Tn)) * water_snell.x, obj_c, obj) * 1.776889;   // v8 lever: the window's sky x water_snell.x
+	// (with "under_soft" the sky in the window is one sky, as pale as it is low over the sea away from the sun: the bright horizon squeezed into the window's rim drew a thin light outline round each patch, like a hole)
+	vec3 Ts = water_under_soft > 0.0 ? normalize(mix(Tn, normalize(vec3(-Ls.xy, 0.25)), min(4.0 * water_under_soft, 1.0)) + vec3(0.0, 0.0, 1e-4)) : Tn;
+	acc += tr * mix(sky_dome_nits(sea_gdt(Ts)) * water_snell.x, obj_c, obj) * 1.776889;   // v8 lever: the window's sky x water_snell.x
 	{   // v24: the sun through the facets, its disc widened by the facets' spread
 		float ang_i = sqrt(max(2.0 * (1.0 - dot(Tn, Ls)), 0.0));
 		float bl_i = max(max(sqrt(0.014 * max(S.z, 0.004)), 1.5 * fwidth(ang_i)), 2e-3);
@@ -425,9 +427,16 @@ void fragment() {
 	vec3 col = acc * water_exposure;
 	if (eye.y < water_y) {
 		col = max(col * way_t + way_l, vec3(0.0));
-		// a window of clear sky is so strong a blue that the film clips it to one flat cyan with a cut edge (25 Dec, critics: "like cut paper"). An eye that has taken in the water's
-		// blue sees daylight there as pale: its colour gives way to its own light by the share of the window in this pixel, so it fades out with the window's edge
-		if (water_under_pale > 0.0) col = mix(col, vec3(dot(col, vec3(0.2126, 0.7152, 0.0722))) * vec3(0.8, 1.02, 1.3), water_under_pale * tr);
+		// ART (25 Dec, critics: "like cut paper", then "rough water"): a window of clear sky is many times brighter than the water round it and so strong a blue that the film clips it to
+		// one flat colour with a cut edge. An eye down there sees pale daylight, softly. "under_soft": the share of the contrast against the level water that is taken out, more the
+		// lower the look, with a shoulder so that nothing clips; "under_pale": how far the brightest turns to warm near-white, by its own brightness, so no edge of its own is drawn
+		if (water_under_soft + water_under_pale > 0.0) {
+			const vec3 LW = vec3(0.2126, 0.7152, 0.0722);
+			float b = max(dot(glow0(v_sun0, v_sky0, normalize(vec3(rg.x, 0.0, rg.z) + vec3(1e-5, 0.0, 0.0)), 400.0) * water_exposure * way_t + way_l, LW), 1e-6), l = max(dot(col, LW), 1e-6);
+			float x = (l / b - 1.0) * (1.0 - water_under_soft) * mix(1.0, smoothstep(0.1, 0.8, I.z), min(2.0 * water_under_soft, 1.0));
+			if (water_under_soft > 0.0) x /= 1.0 + max(x, 0.0) / 3.0;
+			col = b * (1.0 + x) * mix(col / l, vec3(1.02, 1.0, 0.96), water_under_pale * smoothstep(0.6, 3.0, x));
+		}
 		if (water_style > 0.5 && water_style < 1.5) col = w_nemo(col, L);   // style candidate nemo
 	}
 	ALBEDO = hot_probe_paint(col, vec3(1.0, 0.0, 0.0));   // stress-shot switch (look/hot_probe), off in play
