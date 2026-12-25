@@ -517,24 +517,32 @@
      -0.315
     ],
     [
-     0.5167,
-     -0.3583
+     0.497,
+     -0.358
     ],
     [
-     0.6,
-     -0.38
+     0.575,
+     -0.397
     ],
     [
-     0.7017,
-     -0.4008
+     0.655,
+     -0.424
     ],
     [
-     0.6583,
-     -0.3717
+     0.715,
+     -0.432
     ],
     [
-     0.6,
-     -0.3483
+     0.695,
+     -0.405
+    ],
+    [
+     0.65,
+     -0.374
+    ],
+    [
+     0.592,
+     -0.348
     ],
     [
      0.5333,
@@ -556,7 +564,7 @@
     ]
    ],
    "corners": [
-    3
+    4
    ]
   },
   "pectoral": {
@@ -1485,44 +1493,44 @@
    "outlines": [
     [
      [
-      0.3367,
-      0.24
+      0.3373,
+      0.2394
      ],
      [
-      0.3013,
-      0.2075
+      0.3024,
+      0.2066
      ],
      [
-      0.2716,
-      0.169
+      0.2729,
+      0.1681
      ],
      [
-      0.2482,
-      0.1299
+      0.2495,
+      0.1293
      ],
      [
-      0.241,
-      0.099
+      0.2419,
+      0.0988
      ],
      [
-      0.2456,
-      0.0977
+      0.2447,
+      0.0979
      ],
      [
-      0.2551,
-      0.1267
+      0.2538,
+      0.1273
      ],
      [
-      0.2784,
-      0.1643
+      0.2771,
+      0.1652
      ],
      [
-      0.307,
-      0.2025
+      0.3059,
+      0.2035
      ],
      [
-      0.34,
-      0.2366
+      0.3394,
+      0.2372
      ]
     ],
     [
@@ -1887,16 +1895,20 @@
    "outlines": [
     [
      [
-      0.199,
-      -0.1093
+      0.206,
+      -0.07
      ],
      [
       0.206,
-      -0.1224
+      -0.105
      ],
      [
-      0.215,
-      -0.1483
+      0.208,
+      -0.13
+     ],
+     [
+      0.217,
+      -0.155
      ],
      [
       0.233,
@@ -1919,24 +1931,32 @@
       -0.2708
      ],
      [
-      0.325,
-      -0.2817
+      0.33,
+      -0.285
      ],
      [
-      0.325,
-      -0.3317
+      0.33,
+      -0.36
      ],
      [
-      0.27,
-      -0.2903
+      0.26,
+      -0.33
      ],
      [
-      0.22,
-      -0.22
+      0.2,
+      -0.26
      ],
      [
-      0.19,
-      -0.1657
+      0.165,
+      -0.19
+     ],
+     [
+      0.155,
+      -0.12
+     ],
+     [
+      0.165,
+      -0.07
      ]
     ]
    ],
@@ -2178,13 +2198,20 @@
   "paint.ground.wet": 0.1,
   "skeleton.median.d2.rays_show": 0.35,
   "skeleton.median.an.rays_show": 0.35,
-  "paint.eye.pupil_r": 0.56,
   "paint.eye.look": {
-   "bright": 0.1,
-   "ring": 0.04
+   "bright": 0.04,
+   "ring": 0.04,
+   "iris2": "#33201b"
+  },
+  "skeleton.eye.pupil": 0.54,
+  "skeleton.median.d2.baseBand": {
+   "w": 0.42
+  },
+  "skeleton.median.an.baseBand": {
+   "w": 0.42
   }
  },
- "hand_from": "white skin is a cool white on every photo; minute scales in a velvety skin: neither they nor the line along the side show at arm's length (253356402); its back and belly fins always stand (every one of 20 photos); a short horn before and above each eye, 2 to 3 % of its length, pointing forward (391467817 side on, 253356402, 460314215, 557920297); the gill cover ends in one faint line and no cheek bone shows at all through the velvety skin (253356402, 615784212); no jaw bone and no lip roll stands out at the corner of the little mouth (557920297); velvet skin: minute rough scales, no wet streak on any photo (word from the close fish coat work, read once that is in) 25 Dec, beside photo 253356402: warmer paler yellow, the front band is maroon and not black, a smaller pupil in a dark maroon iris, the back and lower fins are a plain sheet whose rays hardly show, the orange lies on the foremost rays of the side fin where they leave its dark fleshy root.",
+ "hand_from": "white skin is a cool white on every photo; minute scales in a velvety skin: neither they nor the line along the side show at arm's length (253356402); its back and belly fins always stand (every one of 20 photos); a short horn before and above each eye, 2 to 3 % of its length, pointing forward (391467817 side on, 253356402, 460314215, 557920297); the gill cover ends in one faint line and no cheek bone shows at all through the velvety skin (253356402, 615784212); no jaw bone and no lip roll stands out at the corner of the little mouth (557920297); velvet skin: minute rough scales, no wet streak on any photo (word from the close fish coat work, read once that is in) 25 Dec, beside photo 253356402: warmer paler yellow, the front band is maroon and not black, a smaller pupil in a dark maroon iris, the back and lower fins are a plain sheet whose rays hardly show, the orange lies on the foremost rays of the side fin where they leave its dark fleshy root. Its body runs up into both sails: flesh for two fifths of their height (253356402).",
  "swim": {
   "like": "Chaetodipterus_faber"
  }

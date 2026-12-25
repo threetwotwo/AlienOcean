@@ -94,7 +94,7 @@ An outline read point by point is run as one calm curve but at its corners (`one
 **Colours** go into the living file exactly as they were read. The game's light and film turn yellows toward orange and pale every colour, so `dress` ends with `in_game.turn`: half of the way that brings
 each colour back in full sun (the whole way left yellows olive in the shade). A dressed record carries `paint._in_game`; dress it again from the living file, never by hand.
 Words for `hand` that a close look asked for: `skeleton.median.<fin>.rays_show` 0..1 (a thick plain fin hides its rays), `skeleton.gills.show [cover, cheek bone]` (0 = the cheek bone lies hidden),
-`paint.eye.pupil_r`; `fins_seen.<fin>.root {lab, reach, soft, rays}` the pigment of a side fin's fleshy root, `rays` = the share of rays it covers from the foremost.
+`skeleton.eye.pupil` (its radius, a share of the visible eye); `fins_seen.<fin>.root {lab, reach, soft, rays}` the pigment of a side fin's fleshy root, `rays` = the share of rays it covers from the foremost.
 `hand {dotted.record.path: value}` is laid last of all, over the photos' colours too. A photo the reader used is named with its licence.
 
 ## Pectoral re-trace (pectoral.py)

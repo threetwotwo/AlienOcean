@@ -211,6 +211,14 @@ def test_a_plain_fin_hides_its_rays():
     st = [dict(a=1.0, h=1.0)]; N._wide(st, 0.35); assert st[0]['h'] == 0.35 * N.RAY_HIGH and st[0]['a'] == N.RAY_WIDE
 
 
+def test_a_foots_ends_wear_what_lies_next_to_them_and_the_rest_is_left_alone():
+    from creature_maker.cage import near_fins as N
+    col = np.full((400, 1600, 3), 240.0); on = np.zeros((400, 1600), bool); on[100:120, 600:1000] = True; col[100:120, 600:603] = 40.0; col[100:120, 700:720] = 90.0
+    out = N.foot_ends(col, on)
+    assert (out[100:120, 600:604] == 240).all() and (out[100:120, 700:720] == 90).all() and (out[:100] == col[:100]).all()
+    small = np.zeros_like(on); small[100:120, 600:606] = True; assert (N.foot_ends(col, small) == col).all()
+
+
 def test_a_side_fin_lies_on_the_flank_and_never_in_it():
     # (25 Dec: the snapper's last rays ran inside its belly's round side, the very last one to its tip, and the foot of flesh stood beside the cut fin as a spur)
     class Flank:      # a round body along x, 0.2 thick

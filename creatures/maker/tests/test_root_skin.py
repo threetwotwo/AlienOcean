@@ -124,3 +124,19 @@ def test_a_mark_can_have_a_heart_of_another_colour():
     c = grown.paint(base, [g], lambda q: [0.1, 0.1, 0.1], P, [L]); edge, heart = np.asarray(lab_to_lin(L['lab'])), np.asarray(lab_to_lin(L['heart']['lab'])); at = lambda x, y: c[np.argmin(np.hypot(P[:, 0] - x, P[:, 1] - y))]
     assert np.abs(at(0.03, 0.05) - heart).max() < 1e-6 and np.abs(at(0.03, 0.0695) - edge).max() < 0.02 and np.abs(at(0.08, 0.05) - edge).max() < 0.02 and np.abs(at(0.06, 0.05) - 0.2).max() < 1e-9
     plain = grown.paint(base, [g], lambda q: [0.1, 0.1, 0.1], P, [{k: q for k, q in L.items() if k != 'heart'}]); assert np.abs(plain[r < 0.015] - edge).max() < 1e-9      # planted: no heart, one flat colour
+
+
+def test_a_band_that_runs_on_over_a_fin_is_not_climbed_by_the_plain_ground(tmp_path):
+    """maps.join_coat, skin_out: a back fin's foot wears the skin's ground, but not over a band of the coat drawn there (moorish idol: pale stitches across its black band)"""
+    from types import SimpleNamespace
+    from PIL import Image
+    from creature_maker import maps
+    FR = 128; n = 9; x = np.linspace(0.4, 0.8, n); y = np.linspace(-0.02, 0.2, n); img = np.zeros((FR, FR, 4), np.uint8); img[...] = (10, 10, 10, 255)
+    V = np.array([[a, b, 0] for b in y for a in x]); UV = np.array([[0.02 + 0.96 * j / (n - 1), 0.02 + 0.96 * i / (n - 1)] for i in range(n) for j in range(n)])
+    F = [[i * n + j, i * n + j + 1, (i + 1) * n + j + 1, (i + 1) * n + j] for i in range(n - 1) for j in range(n - 1)]; g = np.array([[a, 0.0, b] for a in np.linspace(0.3, 0.9, 121) for b in np.linspace(-0.02, 0.02, 9)])
+    run = np.zeros((FR, FR)); run[:, 64:] = 1.0; white = np.full((len(g), 3), 0.8); foot = {}
+    for on in (False, True):
+        Image.fromarray(img, 'RGBA').save(tmp_path / 'fin_base.png'); form = SimpleNamespace(XEND=1.0, sec=lambda s: (0, 0.04, 0.04), sd_full=lambda P, cleft=False: np.asarray(P)[:, 1], **({'FIN_RUN': run} if on else {}))
+        maps.join_coat(white, np.zeros(len(g)), np.full(len(g), 0.5), g, {'dorsal2': dict(V=V, F=F, UV=UV, rays=9)}, str(tmp_path), form, 0.5, skin_out=0.3)
+        foot[on] = np.asarray(Image.open(tmp_path / 'fin_base.png').convert('RGB'), float)[::-1][16:20].mean((0, 2))
+    assert foot[False][80:110].min() > 60 and foot[True][80:110].max() < 20 and np.allclose(foot[True][20:40], foot[False][20:40], atol=2)

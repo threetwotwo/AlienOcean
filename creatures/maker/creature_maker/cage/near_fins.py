@@ -81,7 +81,7 @@ def refine(f, name, flat=False, body=None, form=None):
     fleshy = name[-2:] in ('_L', '_R') or name == 'caudal'; lv = leave(g, t, body, q) if fleshy and body is not None else np.zeros(nc); free = np.clip(t - lv, 0, 1)[..., None]      # (free: T counted from where the fin leaves the body)
     way = np.concatenate([np.zeros((1, nc)), np.cumsum(np.linalg.norm(np.diff(g, axis=0), axis=-1), 0)]); long_ = way[-1]; way = way / np.maximum(long_, 1e-12)      # each ray's own length, and how far along it each row lies
     trails = not fleshy and long_.max() > LONG * np.median(long_)      # a fin with a trailing thread (moorish idol): its short rays reach their margin rows before the thread its tip
-    base = fin_foot.stand(g, t, nr, sp, form, f['median'].get('foot')) if form is not None and f.get('median') else None
+    base = fin_foot.stand(g, t, nr, sp, form, f['median'].get('foot'), show) if form is not None and f.get('median') else None
     if not flat:
         # the web: tight at the root (it is skin there) and slack from a quarter of the way out; the margin's soft end lies easy
         H = np.linalg.norm(g[-1] - g[0], axis=-1).max(); H = np.minimum(long_, LONG * np.median(long_))[None, :, None] if trails else H; out = way[..., None] if trails else out; free = out if trails else free      # (waved by the thread's length, the short rays behind it stood out sideways as a comb, 25 Dec)
@@ -212,6 +212,20 @@ def folds(skin, skin_map, edges, scale=1.0):
     out[at] = np.concatenate([_srgb(_lin(out[at][:, :3]) * q[:, None]), out[at][:, 3:]], 1); return out[::-1]
 
 
+FOOT_END = 1 / 400           # DEFAULT: the part of a fin's map at each end of a foot that wears what lies next to it (of the map's width)
+
+
+def foot_ends(col, on):
+    """a foot's first and last strip of the map holds many steps of its mesh in a texel or two, and so a slice of whatever mark ends there: seen from further off that slice leaked out over the foot
+    (a dark dash on a moorish idol's white nape, from the head's dark band, 25 Dec). They wear the colour of the texel next to them. col: the map's colours, on: where the foot wears skin."""
+    out = col.copy(); n = max(int(round(col.shape[1] * FOOT_END)), 1); c = np.nonzero(on.any(0))[0]
+    if not len(c) or c[-1] - c[0] < 4 * n: return out
+    for end, into in ((c[0], 1), (c[-1], -1)):
+        from_ = end + into * n
+        for j in range(n): k = on[:, end + into * j] & on[:, from_]; out[k, end + into * j] = col[k, from_]
+    return out
+
+
 def root_skin(fin, skin, fin_maps, skin_maps, reach=0.03, bands=(), under=None):
     """the skin runs out onto a fin's root as it is, scale for scale, and thins away over ROOT_SKIN: the line where the fin's sheet cuts the skin is no line in the picture.
     (With the skin's tone alone carried over, a smooth fin began at a clean edge on a scaled flank: a leaf glued on; both blind judges, 23 Dec.)
@@ -270,5 +284,6 @@ def root_skin(fin, skin, fin_maps, skin_maps, reach=0.03, bands=(), under=None):
     t = np.stack([(g * fx).sum(-1), (g * fy).sum(-1), np.maximum(m[:, 2], 0.05)], -1)
     if fin.get('lobe'): t = np.array([[0.0, 0.0, 1.0]]) * (1 - worn) + t * worn; w = w * (1 - LOBE_RAYS * (1 - worn))
     v = out[1][want][:, :3] / 127.5 - 1; v = v * (1 - w) + t * w; v /= np.maximum(np.linalg.norm(v, axis=-1, keepdims=True), 1e-9); out[1][want] = (v + 1) * 127.5
+    if fin.get('steep') and not fin.get('lobe'): out[0][..., :3] = foot_ends(out[0][..., :3], want)
     from ..maps import dilate
     return [dilate(m_, np.isfinite(fr), 2)[::-1] for m_ in out], W[::-1]      # (two texels past the sheet's own edge take the same: the picture is read smoothly there)
