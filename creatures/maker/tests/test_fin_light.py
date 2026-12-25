@@ -1,5 +1,5 @@
 """a fin is thin skin between solid rays (creature_maker/fins.py web_thins, record paint.fins.<fin>.web): the light comes through the skin, not through the rays, the root or a black edge."""
-import json, os
+import copy, json, os
 import numpy as np
 from PIL import Image
 from creature_maker import ao_style
@@ -14,7 +14,7 @@ def paint(tmp_path, fin, style=None, web=0.5):
     from creature_maker.form import Form
     raw = json.load(open(REC)); raw['record'].setdefault('skin', {})['type'] = 'cycloid'
     raw['record']['paint'].setdefault('fins', {})['caudal'] = dict(dict(lab=[70, 10, 65], translucent=False, web=web), **fin)
-    p = str(tmp_path / 'r.json'); json.dump(raw, open(p, 'w')); LK = ao_style.profile('nemo'); LK['fin'].update(style or {}); rec = adapt(p, ao_style.record_style(LK)); ao_style.apply_record(rec, LK); LK['fin'].update(style or {}); rec['_look'] = LK
+    p = str(tmp_path / 'r.json'); json.dump(raw, open(p, 'w')); LK = copy.deepcopy(ao_style.profile('nemo')); LK['fin'].update(style or {}); rec = adapt(p, ao_style.record_style(LK)); ao_style.apply_record(rec, LK); LK['fin'].update(style or {}); rec['_look'] = LK
     f = build_fins(Form(rec), rec, str(tmp_path), tris_left=0)['caudal']; A = np.asarray(Image.open(tmp_path / 'fin_base.png').convert('RGBA'), float)[::-1] / 255; n = len(A)
     uv = np.asarray(f['UV'], float); (u0, v0), (u1, v1) = uv.min(0), uv.max(0); nr = f['rays']
     return (lambda s, t: A[int((v0 + t * (v1 - v0)) * n), (np.atleast_1d(u0 + np.asarray(s) / (nr - 1) * (u1 - u0)) * n).astype(int)]), nr, f
@@ -24,7 +24,7 @@ def tail(tmp_path, web=0.5, style=None, rims=True, see=False, rim=None):
     """a yellow tail with a black edge -> up its length: (colour in a ray, colour in the web, alpha in a ray, alpha in the web), rows from the root to the margin; and the same just inside the edge.
     Each the mean of five rays: every one has its own streaks (fins.streaks)."""
     from creature_maker.fins import RAY_BRANCH, RAY_FORK, parting
-    at, nr, _ = paint(tmp_path, dict(translucent=see, web=web, **(dict(rims=[rim or dict(w=0.02, lab=[6, 0, 0])]) if rims else {})), style)
+    at, nr, _ = paint(tmp_path, dict(translucent=see, web=web, **(dict(rims=[rim or dict(w=0.02, lab=[6, 0, 0])]) if rims else {})), dict(dict(band=None), **(style or {})))      # (band None: rays as lines on a pale web, as spiny and clear fins keep them)
     k = np.arange(5) + max(nr // 8, 1); fork = lambda t: RAY_FORK * parting(t, RAY_BRANCH)      # (branched rays away from the tail's notch and its outer rays; past the fork a branch of each)
     rows = [(at(k + fork(t), t).mean(0), at(k + 0.5, t).mean(0)) for t in (0.1, 0.3, 0.5)]; return rows, at(k + 0.5, 0.97).mean(0)
 
@@ -43,6 +43,14 @@ def test_light_comes_through_the_web_and_not_the_rays_root_or_black_edge(tmp_pat
 def test_each_species_says_how_much_pigment_its_web_holds(tmp_path):
     gap = lambda w: (lambda q: q[1][1] - q[0][1])(tail(tmp_path, web=w)[0][2]); a, b = gap(0.5), gap(0.9); assert a > b + 0.08, (a, b)
     film, edge = tail(tmp_path, see=True); assert all(0.55 < w[3] < 0.75 for _, w in film) and edge[3] > 0.96, (film, edge)      # a fin read as see-through is the film it was measured as
+
+
+def test_a_pigmented_soft_fin_is_bright_flat_rays_with_darker_clearer_hairlines(tmp_path):
+    def bright(style):      # (how many of the points across a fin are as bright as its rays, and what lies between two of them)
+        at, nr, _ = paint(tmp_path, dict(translucent=False, film=0.72), style); s = np.linspace(nr // 4, nr - nr // 4, 900); q = at(s, 0.5); ray, line = at(np.arange(5) + nr // 3, 0.3).mean(0), at(np.arange(5) + nr // 3 + 0.5, 0.3).mean(0)
+        return float((q[:, 1] > 0.5 * (q[:, 1].max() + q[:, 1].min())).mean()), ray, line
+    share, ray, line = bright({}); assert share > 0.6 and line[1] < 0.8 * ray[1] and line[3] < ray[3] - 0.03, (share, ray, line)
+    _, ray, line = bright(dict(band=None)); assert line[1] > ray[1]      # planted: the rays as dark lines on a pale web, until 25 Dec
 
 
 def test_a_clear_rim_is_as_clear_as_measured_and_never_a_hole(tmp_path):

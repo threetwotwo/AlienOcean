@@ -470,6 +470,8 @@ known at a glance (a clownfish's blunt face, wide white bands, dark eye) comes f
 
 `style.grain` (default 1): how much of the bare skin's fine grain a species shows (`coat/skin.grain`). A snapper's or a trevally's rough scaly head wears all of it, a clownfish's slimy one 0.3.
 
+Style `fin.band` (nemo; None = off): a fin that is pigment through and through (`paint.fins.<fin>.translucent` false, film 0.6 or more) has flat bright rays and hairlines of darker, clearer skin between them (`fins.hairlines`: midway between two rays, then where each forks at 0.34 and 0.6 of its length). `lift` = how much lighter a ray is than the fin's colour, `line` = how much darker a hairline, `deep` = how much deeper its hue. Clear, glassy and spiny fins keep rays as lines on a web.
+
 `scales.show` (0..1, default 1): how plainly the species' scales read at arm's length. `scales.grow.lateral_series` (scales from gill cover to tail) wins over `lateral_line.pored_scales`.
 
 `build --style eye=1.5,mouth=1.2,girth=0.8` deviates from the record (eye and orbit size, mouth length about its tip,
