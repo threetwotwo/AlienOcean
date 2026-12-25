@@ -11,7 +11,11 @@ day the milestone was reached.
 - Cause of "fins like pleated card": the hairlines between the rays were painted as maroon furrows (style `fin.band` line 0.15, was 0.42; deep 0.25, was 0.8), and the sheet itself still hung in folds (`cage/near_fins.py` `SOFT_FLAT` 0.12, was 0.4). Beside two living clownfish both were three times too strong.
 - Cause of "pinkish white skin": the garden's film adds about 6 to the red of every pale skin. White is painted that much greener (`ao_style` own `pale_a` -6) and the light given back to pale skin in the shade is a cooler white (`PALE_HUE`); where a yellow back fades into silver it no longer turns peach (`PALE_FROM`), and two pigments that meet on a belly have no black outline between them (`PALE_GREY`).
 - Cause of "saw edge on a side fin": the notches between the ray tips were straight cuts; the edge is one curve over the tips now (`cage/near_fins.py`). The brown pad at some fins' roots was a median of web and rays; it wears the commonest colour instead.
-- Weighed on the M1: the body's program 10,383 of 12,000 instructions a pixel, the fins' 11,975.
+- `PIGMENT_GLOW` is given only where the picture is dim (`GLOW_LIT` 1.8): over open white sand the bounce lights the lower half already, and the same extra light took the roundness off an orange head.
+- Bars toothed by the fish's own scales: a mark with `step` takes a scale whole or not at all (`coat/skin.scale_mean`, `lace` step), and the tracer keeps only the bar's course (`coats.trend`, spec `step`). Before, the teeth of the traced fish's scales were painted across our fish's own.
+- `scales.net`: how plainly the pigment draws the scales, apart from how far they stand out (`scales.show`).
+- Living shapes laid over photographs of grown fish: the bluefin trevally's outline had been averaged with young ones, which are a quarter deeper (`tracer/living/trevally.json`, depth 0.33 from four adults, tail and side fin to match); the sergeant major's eye stood too low (`tracer/living/damsel.json`). Snapper, clownfish and moon wrasse fit.
+- Weighed on the M1: the body's program 10,389 of 12,000 instructions a pixel, the fins' 11,981.
 
 ## Scales that flash (26 Dec, close fish thread; maker code and shader, no pack uses it yet)
 - What you will see once a species is packed again: a silver side that glitters scale by scale as the fish turns, scales all the way down to the belly, and belly fins that no longer shine like scraps of paper.
