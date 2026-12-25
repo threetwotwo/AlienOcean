@@ -5,11 +5,11 @@ Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory inde
 day the milestone was reached.
 
 ## 0.6.0-dev (25 Dec 2026, water and light thread): the sky overhead fades softly, and two places stand in the sun
-- What you will see in the calm garden: the window of sky over her is calm, pale daylight that fades into the blue, not hard cyan patches; and smaller pools of sun (7.5 m apart): one on the meeting, one on her first goal, the pink fan between the two reefs, when she starts, with the violet reef beside it in soft shade.
+- What you will see in the calm garden: the window of sky over her is calm, pale daylight that fades into the blue, not hard cyan patches; and smaller pools of sun (7.5 m apart): one on the meeting, one on her first goal, the pink fan between the two reefs, when she starts, with the violet reef beside it in soft shade; the fan has one of the brighter places of its own too ("places", art).
 - Why the patches were flat cyan: a clear sky's blue is so strong that the film clipped it to one colour, and the open sea's foam drew ragged strands over a place where no wave breaks. A level's "water" may now say
   "under_pale" (how far the window turns to pale daylight) and "under_foam" (how much foam shows from below; 1 = all, as before). Every other place is unchanged.
   "under_soft" takes out a share of the surface's contrast, more the lower she looks, with a shoulder so that nothing clips; "under_long" leaves out waves shorter than so many m, for fewer, broader shapes.
-- Sand near her is cream, a little darker than she and the corals, no longer nearly white; light net and ripple stripes on it are calmer; sand 5 to 10 m off keeps more red, so it is no longer grey-green (sand 1, sand_pale .5, sand_slope 1.5, net -.84, red .8).
+- Sand near her is cream, a little darker than she and the corals, no longer nearly white; light net and ripple stripes on it are calmer; sand 5 to 10 m off keeps more red, so it is no longer grey-green (sand .96, sand_pale .35, sand_slope 1.8, net -.84, red .8).
 - A place names what must stand in the sun or in the shade and when, in its profile's "sun_on" and "sun_off"; tests/test_level_light.gd T12 checks it. T1 knows "clouds" and "cloud_m" (it had failed since they came in).
 
 ## One group in the sun, the next in soft shade (25 Dec, water and light thread)
