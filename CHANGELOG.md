@@ -4,6 +4,12 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## The snapper's eye and mouth, third round (25 Dec, fish faces thread)
+- What you will see once the snapper is packed: a smaller, blacker pupil with a small point toward the snout, an iris of broken gold where it was pale cream in the garden's light, a thin dark edge round the eye instead of a pale ring; the upper lip's blade slides under the cheek with a soft crease and the lower lip sinks under it; a crisper gill cover; both nostrils on each side.
+- Eye: record `look.point` (share, degrees over the snout; `eye_look/maps.py` `pointed`, engine `eye_point`); the silver sheet's tint is squared (the light passes the stain twice) and laid in streaks.
+- Mouth, gills: `face.py` `UNDER_EYE`, `CHIN_GROOVE`, `COVER`, `PREOP`, `EDGE`. Nostrils: a cell of skin with no room for a round pit takes a slit (`cage/small.py` `NOSTRIL_SLIT`); the hind one was left out before.
+- Checks: `test_head_form.py` (point, slit, blade).
+
 ## Nothing goes through her any more (25 Dec, girl's hair and neck thread)
 - What you will see: her arms hang outside the thick suit as on a child in a snowsuit, hands keep off jacket, pack and thighs, her legs no longer run into each other when she swims, the jacket's band rides up with a raised thigh, and on land her hair falls instead of floating. Knitted cuffs that lie closed on her wrists, a smooth armpit, clean side stripes (`tools/girl_light/sew.py`).
 - One root behind most of it: the motion was made for a slim bare body. `core/m04_body/suit_room.gd` 1.0.0 now has the last word on the pose, with sizes measured from her mesh (`tools/girl_light/room.py`); weights of cloth under belt, pack, collar and jacket in `rig.py`; `girl_hair.gd` minds back and sleeves and knows air from water.
