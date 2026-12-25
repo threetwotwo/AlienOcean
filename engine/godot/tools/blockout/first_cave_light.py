@@ -87,6 +87,7 @@ def turf(RAW, parts, cell=.12, lo=np.array([10., -32., -21.5]), hi=np.array([42.
     print("algae where the sun falls: %.1f %% of the cave's stone" % (100 * (soft > .4).mean()))
 
 BANK = (.3, .05, .25)      # m: how near stone the ripples fade, how high the sand lies up against it, how wide that bank is
+LOWEST = .07      # m: stone standing less than this out of the sand lies under it
 SAND = ["#f2e8b4", "#e0d59e"]
 def sheet(RAW, PACK, P):      # the cave's floor in 6 cm cells: the level's own heights, over them the ripples of the picture (30 cm apart, 6 cm high). On the 1 m ground the sand lay there blank
     from scipy.ndimage import gaussian_filter, label, map_coordinates, maximum_filter
@@ -96,8 +97,14 @@ def sheet(RAW, PACK, P):      # the cave's floor in 6 cm cells: the level's own 
     v = np.concatenate([read(os.path.join(RAW, q + ".raw"))[0] for q in P["ledges"]["parts"] if q.startswith("cave") and "light" not in q]); v = v[(v[:, 0] > SHEET[0] - 1) & (v[:, 0] < SHEET[1] + 1) & (v[:, 1] > SHEET[2] - 1) & (v[:, 1] < SHEET[3] + 1)]
     h = map_coordinates(H, [(v[:, 0] - hx[i[0]]) / c, (v[:, 1] - hy[j[0]]) / c], order=1, mode="nearest"); shore = v[(v[:, 2] - h > -.02) & (v[:, 2] - h < .07)]; d = cKDTree(shore[:, :2]).query(np.c_[X.ravel(), Y.ravel()], workers=-1)[0].reshape(X.shape); d = gaussian_filter(d, .05 / c); q = lambda m: (lambda k: k * k * (3 - 2 * k))(np.clip(d / m, 0, 1))
     Z = H + (Z - H) * q(BANK[0]) + BANK[1] * (1 - q(BANK[2])) * e      # sand drifts up against stone and lies smooth there. Ripples run straight into a flat stone showed their crests only: a sawtooth along every edge, yellow streaks on the slabs, a pale chip where a stone just came through (judges, 25 Dec)
-    v = v[np.abs(v[:, 2] - h) < .12]; top = np.full(Z.shape, -99.); a = np.round((v[:, 0] - hx[i[0]]) / c).astype(int); b = np.round((v[:, 1] - hy[j[0]]) / c).astype(int); w = (a >= 0) & (b >= 0) & (a < Z.shape[0]) & (b < Z.shape[1]); np.maximum.at(top, (a[w], b[w]), v[w, 2]); top = maximum_filter(top, 3); L, k = label(top > Z); size = np.bincount(L.ravel()); chips = np.isin(L, np.where(size * c * c < .15)[0][0:]) & (L > 0)      # a stone's tip smaller than a hand's breadth of sand lies under it
-    Z0 = Z; Z = np.maximum(Z, gaussian_filter(np.where(maximum_filter(chips, 5), np.clip(maximum_filter(np.where(chips, top, -99), 5) + .03 - Z, 0, .1), 0), 1.2) + Z); print(k, "stones through the sand,", len(np.unique(L[chips])), "of them chips, covered; raised by at most %.2f m" % (Z - Z0).max(), "; ripples whole on %.0f %% of the open sand" % (100 * (q(BANK[0]) > .9)[top < Z].mean()))
+    # Stone that comes through the sand by less than a hand's breadth lies under it: small tips, and wide stone that lies almost level there (its thin wavy rim lay on the sand like a cut-out sheet: judges, 25 Dec). It ends where the stone really rises
+    top = np.full(Z.shape, -99.); dice = np.random.default_rng(3)
+    for q in P["ledges"]["parts"]:
+        if not q.startswith("cave") or "light" in q: continue
+        p, _, _, t = read(os.path.join(RAW, q + ".raw")); Q = p[t]; m = Q.mean(1); Q = Q[(m[:, 0] > SHEET[0]) & (m[:, 0] < SHEET[1]) & (m[:, 1] > SHEET[2]) & (m[:, 1] < SHEET[3]) & (m[:, 2] < H.max() + .4)]; area = np.linalg.norm(np.cross(Q[:, 1] - Q[:, 0], Q[:, 2] - Q[:, 0]), axis=1) / 2; m = (area / (c * c) * 6).astype(int) + 1; i_ = np.repeat(np.arange(len(Q)), m); a, b = dice.random((2, len(i_))); w = a + b > 1; a[w], b[w] = 1 - a[w], 1 - b[w]; q = Q[i_, 0] + (Q[i_, 1] - Q[i_, 0]) * a[:, None] + (Q[i_, 2] - Q[i_, 0]) * b[:, None]
+        a = np.round((q[:, 0] - hx[i[0]]) / c).astype(int); b = np.round((q[:, 1] - hy[j[0]]) / c).astype(int); w = (a >= 0) & (b >= 0) & (a < Z.shape[0]) & (b < Z.shape[1]); a, b, q = a[w], b[w], q[w]; w = q[:, 2] - H[a, b] < .35; np.maximum.at(top, (a[w], b[w]), q[w, 2])
+    up = top - Z; low = (up > 0) & (up < LOWEST); L, k = label(up > 0); size = np.bincount(L.ravel()); tall = np.zeros(k + 1); np.maximum.at(tall, L.ravel(), np.where(up > -1, up, 0).ravel()); chips = (L > 0) & np.isin(L, np.where((size * c * c < .15) & (tall < .14))[0]); under = low | chips; Z0 = Z
+    lift = np.where(under, np.clip(up, 0, .12) + .025, 0); lift = gaussian_filter(maximum_filter(lift, 5), 1.3); Z = Z + lift; print(k, "stones through the sand,", len(np.unique(L[chips])), "of them chips, covered; flat stone covered: %.1f of %.1f m2 lower than %.0f cm; sand raised by at most %.2f m; still through and that low: %.2f m2" % (low.sum() * c * c, (up > 0).sum() * c * c, LOWEST * 100, (Z - Z0).max(), ((top > Z) & (top - Z < .02)).sum() * c * c))
     dx, dy = np.gradient(Z, c); N = np.dstack([-dx, -dy, np.ones_like(Z)]); N /= np.linalg.norm(N, axis=2, keepdims=True); n, m = Z.shape
     def out(k, name, col):
         x, y, q, w = X[::k, ::k], Y[::k, ::k], Z[::k, ::k], N[::k, ::k]; a, b = q.shape; u, v = [t.ravel() for t in np.meshgrid(np.arange(a - 1), np.arange(b - 1), indexing="ij")]; p = u * b + v; t = np.r_[np.c_[p, p + b, p + 1], np.c_[p + b, p + b + 1, p + 1]]; V = np.c_[x.ravel(), y.ravel(), q.ravel()]; raw(os.path.join(RAW, name), V, w.reshape(-1, 3), np.ones((len(V), 4)), t); return len(t)
@@ -150,7 +157,7 @@ def main():
     elif P["ground"].get("sheets"): sys.exit("the ground is dug already and its first state is not in the raw folder: run canyons_level.py, or put its ground.b64 there as ground_bare.b64")
     else: shutil.copy(ground, kept)
     skin = [read(os.path.join(RAW, q + ".raw")) for q in P["ledges"]["parts"] if q.startswith("cave")]; v, n, K = [np.concatenate([q[i] for q in skin]) for i in range(3)]; tree = cKDTree(v); lo, hi = v.min(0), v.max(0)
-    P["forest"]["life"] = picture_corals.rooted(P["forest"]["life"], v, n, lambda q: .45 + .55 * K[tree.query(q, k=5)[1]][..., 3].mean(1), lambda p: (p > lo).all() and (p < hi).all())
+    P["forest"]["life"] = picture_corals.great(picture_corals.rooted(P["forest"]["life"], v, n, lambda q: .45 + .55 * K[tree.query(q, k=5)[1]][..., 3].mean(1), lambda p: (p > lo).all() and (p < hi).all()))
     hollow(P); sheet(RAW, sys.argv[2], P); turf(RAW, P["ledges"]["parts"])
     json.dump(P, open(F, "w"), separators=(",", ":"))
 
