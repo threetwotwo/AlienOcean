@@ -208,3 +208,22 @@ def test_a_plain_fin_hides_its_rays():
     """record skeleton.median.<fin>.rays_show: a thick plain sheet (moorish idol) hangs less between its rays and buries their ridges"""
     from creature_maker.cage import near_fins as N
     st = [dict(a=1.0, h=1.0)]; N._wide(st, 0.35); assert st[0]['h'] == 0.35 * N.RAY_HIGH and st[0]['a'] == N.RAY_WIDE
+
+
+def test_a_foots_ends_wear_what_lies_next_to_them_and_the_rest_is_left_alone():
+    from creature_maker.cage import near_fins as N
+    col = np.full((400, 1600, 3), 240.0); on = np.zeros((400, 1600), bool); on[100:120, 600:1000] = True; col[100:120, 600:603] = 40.0; col[100:120, 700:720] = 90.0
+    out = N.foot_ends(col, on)
+    assert (out[100:120, 600:604] == 240).all() and (out[100:120, 700:720] == 90).all() and (out[:100] == col[:100]).all()
+    small = np.zeros_like(on); small[100:120, 600:606] = True; assert (N.foot_ends(col, small) == col).all()
+
+
+def test_a_side_fin_lies_on_the_flank_and_never_in_it():
+    # (25 Dec: the snapper's last rays ran inside its belly's round side, the very last one to its tip, and the foot of flesh stood beside the cut fin as a spur)
+    class Flank:      # a round body along x, 0.2 thick
+        @staticmethod
+        def sd_flank(P): P = np.asarray(P, float); return np.hypot(P[..., 1], P[..., 2]) - 0.1
+    u, t = np.meshgrid(np.linspace(0, 1, 17), np.linspace(0, 1, 6)); V = np.stack([0.3 * t, 0.06 - 0.07 * u - 0.06 * u * t, 0.096 - 0.02 * u + 0.02 * t * (1 - u)], -1).reshape(-1, 3); M = 17
+    f = dict(V=V, F=[[r * M + i, r * M + i + 1, (r + 1) * M + i + 1, (r + 1) * M + i] for r in range(5) for i in range(16)], UV=np.stack([u, t], -1).reshape(-1, 2), T=t.ravel(), rays=9, fan=dict(cols=17, rows=6))
+    n = lambda a: a['cols'] * a['rows']; off = lambda a, k: Flank.sd_flank(a['V'][:n(a)])[a['T'][:n(a)] > k]; a = N.refine(f, 'pectoral_L', form=Flank); assert off(a, 0.4).min() > 0.6 * N.LIES_OFF and off(a, 0.4).max() < 0.04
+    assert off(N.refine(f, 'pectoral_L'), 0.4).min() < -0.003      # planted: the card as it comes, its last rays in the flank
