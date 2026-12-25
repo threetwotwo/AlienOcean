@@ -54,6 +54,18 @@ day the milestone was reached.
 - `tools/reef_rock/stone_own.py`: gives one place its own stone, same place and outline, cut just under the sand. `old_reef.py` (`steps`): ledges grow on low domes too.
 - New: `v8_head_garden8_{own_green,own_gold,own_pale,own_gate,ta,tb}`, list `stones_garden8.json`. The shared stones garden7_te and garden7_tf stay everywhere else.
 - The rock under the violet reefs is a warm grey mauve at the same brightness, so coral, rock and shadow no longer share one violet: `v8_head_garden9_{own_gate,tb}` (`stones_garden9.json`, record key `shades`) replace those two of garden8, same shapes.
+## The bluestripe snapper read off living ones (25 Dec, close fish thread)
+- What you will see: the snapper is mustard yellow with a grey mauve snout, an amber eye, four pale blue stripes that fray from scale to scale, five fine white and gold lines low on its side, a white cheek and a side fin that is clear but for its yellow front edge. Until today it was orange all over with flat stripes.
+- Gary's card, 25 Dec 17:19 Bangkok: "Yes, put it in". Judged blind before: better in 5 of 5 pairs, 65 of 100 against 44.
+- Pack: snapper r16_dec25 (takes the place of r15_dec25, which stays in the store). Record: plans/species_system/draft/records/snapper.json, its paints already turned for the game's light.
+- Known and next: teeth with dark gaps in the half open mouth and a gill slit too red (faces thread); belly and cheek blue grey in deep shade; two small spurs at the side fin's root; the clear web shows water where another fin of its own stands behind it.
+
+## Fins quiet as skin, and no dots on them (25 Dec, close fish thread)
+- What you will see: on today's fish, back, belly and side fins no longer turn dark or coarsely dotted when the sun stands on their other side or runs along them, and the clear part of a side fin no longer turns mint green over blue water or pale sand. Once a species is packed again: fins whose rays are fine lines in even skin where they read as corrugated card.
+- Fins in their own shade: the light copy is one sheet with one normal, drawn in along it by `SHADE_IN`; seen from the other side that put it in front of the drawn fin. It now goes to the side away from the sun, and where the sun runs along the sheet it slides down the light by `FIN_DOWN`, about its own length (test S52).
+- Clear webs: what is seen through them keeps none of the yellow (`fin_hue`); their light eases to the flank's behind them; whether a flank lies behind is asked along the view through the near half of the body.
+- Rays: `cage/near_fins.py` `RAY_HIGH` 0.6 to 0.3, nemo fin `relief` 0.08 to 0.036, set beside four living snappers.
+- Left: a fine grain for a few pictures at a time where the soft edge of the body's own shadow falls on a belly fin.
 
 ## Her hair in the garden's key picture (25 Dec, girl's hair and neck thread)
 - Nothing changes in the game. For the key picture, where the camera looks up at her from close by, the same locks get a shape of their own: a curl half as thick again and a little higher above the band, with a broad foot, a rounder bob, a finer fringe (`tools/girl_light/key_hair.py`). Before, two critics called the curl thin and small there.
@@ -119,7 +131,6 @@ day the milestone was reached.
 - `core/m35_lives/graze.gd` (each decides for itself: where something is left to pick, when enough others have gone, how near you may come), `blockout/blockout_graze.gd`, record key "graze"; the lagoon's record `world_dress/lagoon_v8_graze.json` (bake again with `tools/blockout/graze_spots.gd` when rocks or corals move; AO_GRAZE=0 = none). Sandbox grey_graze = the calm garden with them, `tests/run_grey_graze.sh` (G1 to G10). The garden's own profile is not changed.
 - `swimmer_body.gd` "arrive" (how briskly a small fish closes the last centimetres; the old value stays the default). Not on the Mac.
 
-
 ## Mouths that suit the unusual heads (25 Dec, fish faces thread)
 - What you will see once a species is packed again: lips that fan evenly round the mouth's corner, also on a flashlight fish and a glassy sweeper; a fine pale strip along the gum where they had needle teeth; no dark slit up the glassy sweeper's gill cover; a light patch under the flashlight fish's eye with a clean, rounded edge.
 - Mouth (`cage/mouth.py`, `cage/__init__.py`, `cage/near.py`, `pose_head.py`): the lips' rows are the slit's outline moved out over the skin; the head ring is held back only where a column passes the lips; fewer loops and leaning columns where the skin would cross; the upper jaw lets go of a long throat. `record.py`: a jaw joint drawn in front of the mouth's corner is set behind it.
@@ -128,7 +139,6 @@ day the milestone was reached.
 - Light organ (`light_organ.py`): the hand's trace is drawn as a smooth curve, with a rim of its own over the scales.
 - Eye (`eye_look/maps.py`): an iris measured dark stays dark.
 - Checks: `tests/test_unusual_mouths.py`.
-
 
 ## Stones made of old coral (25 Dec, rock thread), kept in the store: the garden wears the older stones until the carved ones win a blind round
 - What they show: the violet stone, the left olive stone, the ledges and both gate reefs have carved form: old coral heads shoulder to shoulder, steps with shade under them, hollows where the frame stayed open, calm parts between. Two critics had called them "blurry, cloudy stone with no carved form".
