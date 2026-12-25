@@ -4,6 +4,35 @@
 - Swimming in, all sand but the corals' own mound was pond green (in front of the reef a* -35, now -5; the approved picture's sand has -4). Two causes, both in the garden's light: the light kept its colour only down to
   9.6 m, the key picture's sand, but her ways lead over ground 10 to 19 m down; and between sand and eye too much red was lost. Cream without red is green. Now "neutral" 17 (was 9.6, by itself) and "red" .8 (was .62). The
   water's own blue is unchanged; corals more than some 5 m away keep more of their pink and still sink into the blue.
+## 0.6.0-dev (25 Dec 2026, close fish thread): what two blind judges named first on the five close fish
+Two judges who knew nothing of the work scored the packs of 24 Dec (of 100): clownfish 59, sergeant major 52, trevally 48, moon wrasse 48, snapper 45. Both named the same three faults first.
+- FINS LOOK PUT ON. The tail's fan was as wide as its traced edge from its first ray on, wider than the stalk it grows from: a step in the outline. It now leaves the stalk at the stalk's own width and opens in a
+  curve (maker: fins.off_stalk, TAIL_FILLET; cage/fin_foot.py). Pigments at a fin's root are mixed as pigments, not as light, and never run a coat's band twice (cage/near_fins.py). A foot takes its fin's
+  colour along the skin, not by its height alone (FOOT_RUN): a trevally's yellow side fin began in one hard line.
+- COLOUR LIES LIKE PAINT. A mark ends scale by scale, and the middle of a scale holds less pigment than its edges (coat/skin.py lace, net). Every step of the coat may deepen a pigment, none may turn its hue (keep_hue):
+  a dozen small steps had turned yellow to orange and olive to rust. A head is scaled where the record says (scales.grow.regions): a wrasse's is bare skin. Thin lines on bare skin stay open. A jack's row of keeled plates
+  (skeleton.scutes) is drawn. A stripe runs out over its own length at each end (lines_taper per line).
+- ONLY THE TAIL MOVES. The school asked for the side fins at the speed the body's wave is drawn at, never below 1.45 body lengths a second, so no fish in the game had ever rowed. They get the fish's own speed now. A species that
+  rows its way along (record body.motion.row_U_BLps: wrasse, sergeant major, clownfish) strokes with both side fins, the tips trailing, and holds its body nearly still until it hurries (fish/head_motion.gd rowing). Test S51.
+- The pale underside over bright sand is less light, not blue light (creature_school.gdshader UNDER_LIGHT): it had turned a snapper's belly grey-green.
+- Picture of the garden: tools/keyframe_fish.py OWN: every fish of a group stands at its own moment of the swim (seven snappers shared three poses, eighteen sergeant majors five).
+- Stripes came out darker than the coat under them: the ground is brought up from the photo's dim light, its pale marks were not. A mark paler than the back now shares the ground's light (ao_style PALER), and a colour the
+  screen cannot show loses chroma, not one channel (a blue had turned cyan). The hue lock also holds over a broad patch (at most 2 degrees) and on the fins.
+- A FIN'S TWO FACES FAR FROM THE ORIGIN: corners rounded in world space (600 m out) let the back face through on sheets thinner than a millimetre. The bend is now added to the place in the eye's space
+  (look/port_view.gdshaderinc PORT_VIEW_THIN). Test TF1 (tests/test_thin_far.gd). RULE: a sheet thinner than a millimetre never goes through a world position.
+- tools/fish_close.gd: the fish's shadow is thrown by the school's light copy, as in the game (thrown by itself, a thin belly fin stood in its own shadow in small bricks no player ever saw); AO_CAUS_T or "net" holds
+  the sun's net still, so two pictures are lit alike; AO_CLOSE_SETTLE.
+- A tail's foot comes into its fin's colour along the rays in fingers (near_fins.root_skin steep): a snapper's had a ladder of yellow bits.
+- Maker: the broad average over the skin (coat/grown.py lowpass) works in parts: the same numbers to 1e-15 in half the time, without the peak in memory.
+- SECOND ROUND, two fresh judges on the new packs: the same totals (about 51), other first faults, so three more causes: a published scale count runs from the gill opening to the tail, the maker spread it from the snout and
+  every fish wore scales 1.4 times too large (maps.scale_step; the sergeant major's count was that of its short lateral line, now 28). A side fin's root wore the flank's scales a second time beside the true ones: it is a
+  smooth pad in the ground's colour with a fold round it, and the rays start in a clean arc (near_fins lobe, ground, folds), as on living fish. A school's shadow copy stood out of the drawn skin with a fifth of its faces:
+  a ruled shadow line along the flank, dark blocks on a lit brow. It throws its shadow from 2 % of the length inside its skin now (creature_school.gdshader SHADE_IN, test S52).
+  The tail's flesh ends unevenly, ray by ray, and its light runs onto the fin (fin_foot TAIL_RAGGED, facing): both judges had seen an upright seam there.
+- New for records and styles, no pack uses them yet: a mark with a heart of another colour than its edge (paint.marks[].heart: a moon wrasse's face), and a grain for bare skin (near_skin grain, off until its first fish has been seen).
+- Close pictures (tools/fish_close.gd) hold a fish's back, belly and tail fins as it does cruising in the game, half laid down; they had shown them fully spread. AO_CLOSE_FOLD="0/0/0/0" shows that.
+- NO PACK CHANGES HERE: the fish in the game are those of 24 Dec until the new ones have been seen and wanted. What changes at once: side fins that row, each at the fish's own speed, bellies over bright sand, and the shadow lines.
+- Shader weight on the M1 unchanged: body 10,277 and fins 11,936 of 12,000 instructions a pixel.
 ## 0.6.0-dev (25 Dec 2026, fish maker thread): the convict surgeonfish, and a fish read off photos of living ones
 - New species "surgeonfish" (school_species.json, asset acanthurus_triostegus_nemo): body, bars, skin and fin colours read off 15 photographed living fish instead of one museum fish. Ready for places to use in small schools; no place has it yet.
 - creatures/tracer: ready.py says what each species' record still lacks (8 steps); read_living.py reads the living outline off photos (snapper, wrasse, sergeant major: 1.27 % of the length from the hand reading, the museum fish 2.37 %);

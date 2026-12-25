@@ -149,7 +149,11 @@ func _steer(dt: float, s, inp: Dictionary) -> void:
 	if d < 0.45 and e.y < door().y - 0.42:
 		_curve(_way()); _off = e - _pts[0]; _yaw0 = wrapf(s.yaw - vessel.sub.yaw, -PI, PI); _att0 = float(s.get("att_pitch")) if s.get("att_pitch") != null else 0.0; _go("enter"); return
 	var to := goal
-	if _hull_between(e, goal): to = Vector3((1.0 if e.x >= 0.0 else -1.0) * 2.45, minf(e.y, -0.9) if absf(e.x) > 2.1 else e.y, clampf(e.z, -0.6, 1.9)) if absf(e.x) < 2.1 else Vector3(signf(e.x) * 2.3, goal.y, goal.z)
+	if _hull_between(e, goal):      # first out past its side, then down beside it
+		var half := 0.0
+		for q in vessel.rec.hull_balls: half = maxf(half, absf(q[0]) + float(q[3]))
+		var side := 1.0 if e.x >= 0.0 else -1.0
+		to = Vector3(side * (half + 0.80), e.y, clampf(e.z, -0.6, 1.9)) if absf(e.x) < half + 0.45 else Vector3(side * (half + 0.60), goal.y, goal.z)
 	var w: Vector3 = f * to - s.pos; var yaw_want := atan2(-w.x, -w.z) if Vector2(w.x, w.z).length() > 0.25 else float(s.target_yaw); var pitch_want := clampf(atan2(w.y, Vector2(w.x, w.z).length()), -1.2, 1.2)
 	var err := wrapf(yaw_want - s.target_yaw, -PI, PI)
 	inp.yaw_delta = clampf(err, -SWIM_TURN * dt, SWIM_TURN * dt); inp.pitch_delta = clampf(pitch_want - s.target_pitch, -2.0 * dt, 2.0 * dt)

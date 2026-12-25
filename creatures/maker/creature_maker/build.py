@@ -12,7 +12,7 @@ import numpy as np
 from .record import adapt
 from .form import Form
 from .chart import Chart
-from .cage import build_cage
+from .cage import build_cage, openings_of
 from .cage.eye import shells
 from .uv import unwrap
 from .maps import bake_body, HAMP
@@ -70,13 +70,9 @@ def build(record_path, out, res=2048, dense_form=True, debug=False, log=print, s
 
 
 def write(B, uvr, fins, eyes, rec, form, map_prov, out, stats):
-    M, G, mesh = B.mouth, B.gill, B.mesh
+    mesh = B.mesh
     np.savez(os.path.join(out, 'cage.npz'), V=B.V, VN=B.VN, XT=uvr['XT'])
-    openings = dict(jr=M.jr, iK=M.iK, lip_rows=bool(M.lip_rows), lip_gap=float(B.lip_gap), rictal=getattr(M, 'rictal', None), lip_sag=round(float(getattr(M, 'lip_sag', 0.0)), 3), lip_space=round(float(getattr(M, 'lip_space', 0.0)), 3), gill=G.info, xk=M.XK.round(5).tolist(), eye_margin_short_cols=sorted(set(M.XK_EYE_SHORT)),
-                    mouth_rows=[list(map(int, r)) for r in M.MROWS], eye_rings=B.eye['rings'], eye_tissue=sorted(B.eye.get('tissue', [])),
-                    cavity_rows=[list(map(int, r)) for r in M.CROWS + M.DOME] + [[int(M.gut)]], mouth_lining_rows=M.NF, tongue_furrow=M.FURROW,
-                    gill_flaps=[list(map(int, s['A'])) for s in G.slits], gill_rows=[[list(map(int, r)) for r in s['rows']] for s in G.slits], jaw_joint=rec['jaw_joint'], opercle_hinge=rec['opercle_hinge'],
-                    gill_v=dict(edge=[[float(x), float(form.vedge_z(x))] for x in np.linspace(form.vedge['xa'], form.vedge['xc'], 16)], under=form.vunder, apex=G.apex) if G.apex else None)   # the built gill V: pose.cover_weights, pose.flare
+    openings = openings_of(B, rec, form)
     json.dump(dict(faces=[list(map(int, f)) for f in mesh.faces], ftag=mesh.ftag, uv=[u.tolist() for u in uvr['face_uv']],
                    fins={k: dict(V=v['V'].tolist(), F=v['F'], UV=v['UV'].tolist(), T=v['T'], rays=int(v['rays']), R=ray_json(v), **({'fan': v['fan_grid']} if v.get('fan_grid') else {}),
                                 **({'median': dict(cols=len(v['lens']), rows=len(v['V']) // len(v['lens']), rays=int(v['rays']), spines=int(v['spines']), **({'foot': float(v['foot'])} if v.get('foot') else {}))} if 'spines' in v else {})) for k, v in fins.items()},

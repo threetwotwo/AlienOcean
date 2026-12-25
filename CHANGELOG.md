@@ -9,6 +9,16 @@ day the milestone was reached.
 - `tools/reef_rock/stone_own.py`: gives one place its own stone, same place and outline, cut just under the sand. `old_reef.py` (`steps`): ledges grow on low domes too.
 - New: `v8_head_garden8_{own_green,own_gold,own_pale,own_gate,ta,tb}`, list `stones_garden8.json`. The shared stones garden7_te and garden7_tf stay everywhere else.
 
+## Mouths that suit the unusual heads (25 Dec, fish faces thread)
+- What you will see once a species is packed again: lips that fan evenly round the mouth's corner, also on a flashlight fish and a glassy sweeper; a fine pale strip along the gum where they had needle teeth; no dark slit up the glassy sweeper's gill cover; a light patch under the flashlight fish's eye with a clean, rounded edge.
+- Mouth (`cage/mouth.py`, `cage/__init__.py`, `cage/near.py`, `pose_head.py`): the lips' rows are the slit's outline moved out over the skin; the head ring is held back only where a column passes the lips; fewer loops and leaning columns where the skin would cross; the upper jaw lets go of a long throat. `record.py`: a jaw joint drawn in front of the mouth's corner is set behind it.
+- Teeth (`cage/teeth.py`, `blender/interior.py`): record rows with crown `villiform` are painted on the lining, not built.
+- Gill cover (`cage/gill.py`): under a big eye the eye's own patch of skin reaches the gill slit; it hung on the body's lip under the cover, now on the cover's edge (glassy sweeper, porcupinefish, rabbitfish, surgeonfish).
+- Light organ (`light_organ.py`): the hand's trace is drawn as a smooth curve, with a rim of its own over the scales.
+- Eye (`eye_look/maps.py`): an iris measured dark stays dark.
+- Checks: `tests/test_unusual_mouths.py`.
+
+
 ## Stones made of old coral (25 Dec, rock thread), kept in the store: the garden wears the older stones until the carved ones win a blind round
 - What they show: the violet stone, the left olive stone, the ledges and both gate reefs have carved form: old coral heads shoulder to shoulder, steps with shade under them, hollows where the frame stayed open, calm parts between. Two critics had called them "blurry, cloudy stone with no carved form".
 - `tools/reef_rock/old_reef.py` (record key `old`) grows that frame in the stone's own field, a palm to an arm wide; light and dark follow it (`cover.py shaped`), no longer cushions of their own.

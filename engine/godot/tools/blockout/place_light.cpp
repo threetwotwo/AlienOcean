@@ -20,7 +20,7 @@ static float dot(V a, V b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
 static V norm(V a) { return a * (1.f / std::sqrt(std::max(dot(a, a), 1e-12f))); }
 static V ex(V k, float t) { return {std::exp(-k.x * t), std::exp(-k.y * t), std::exp(-k.z * t)}; }
 static const float PI = 3.14159265f;
-struct Head { int32_t n[3]; float o[3], c; int32_t g[3]; float go[3], gs, gy; int32_t rays, passes; float water_y; V sun, sun_e, sun_loss, sky, loss, glow; float hg; V rock, sand; };   // n, o, c: the solid (cells, first cell's middle, size); g, go, gs, gy: the points (counts, first point, m across, m up)
+struct Head { int32_t n[3]; float o[3], c; int32_t g[3]; float go[3], gs, gy; int32_t rays, passes; float water_y; V sun, sun_e, sun_loss, sky, loss, glow; float hg; V rock, sand, room; float room_r, scatter; };   // n, o, c: the solid (cells, first cell's middle, size); g, go, gs, gy: the points (counts, first point, m across, m up)
 static Head h; static std::vector<uint8_t> kind; static std::vector<float> dist, beam; static std::vector<int8_t> nrm; static std::vector<float> now, was;
 static inline size_t at(int i, int j, int k) { return (size_t(j) * h.n[2] + k) * h.n[0] + i; }      // x fastest, then z, then y
 static inline bool cell(V p, int &i, int &j, int &k) { i = (int)std::floor((p.x - h.o[0]) / h.c + .5f); j = (int)std::floor((p.y - h.o[1]) / h.c + .5f); k = (int)std::floor((p.z - h.o[2]) / h.c + .5f); return i >= 0 && j >= 0 && k >= 0 && i < h.n[0] && j < h.n[1] && k < h.n[2]; }
@@ -37,10 +37,12 @@ static bool grid(V p, const float w[6], V &out) {      // the last pass at p, it
 	if (a < 1e-3f) return false; out = s * (1.f / a); return true;
 }
 static const float ALL[6] = {1 / 6.f, 1 / 6.f, 1 / 6.f, 1 / 6.f, 1 / 6.f, 1 / 6.f};
+// A room with silt in its still water ("scatter" of a level's light, x clear water's): the silt takes that light out of the sun's beam and throws it to the sides, so the beam itself lights the walls,
+// the sand and what grows round it, each from its own side. Without it the drawn beam shone and lit nothing (25 Dec)
 static V own(V p, V d, float t, V &T) {      // what the lit water sends along t m of a ray; T: what is left of the light from behind it
 	V W{0, 0, 0}; int n = std::clamp((int)std::ceil(t / 2.5f), 1, 8); float s = t / n, ct = dot(d, h.sun), g = h.hg, ph = (1 - g * g) / (4 * PI * std::pow(1 + g * g - 2 * g * ct, 1.5f));
 	V l = ex(h.loss, s), one{1, 1, 1};
-	for (int k = 0; k < n; k++) { V q = p + d * (s * (k + .5f)), J = sun_lux(q.y) * (beam_at(q) * ph / std::max(h.sun.y, .2f)), m; if (grid(q, ALL, m)) J = J + m; W = W + T * h.glow * J * ((one - l) / h.loss); T = T * l; }
+	for (int k = 0; k < n; k++) { V q = p + d * (s * (k + .5f)), J = sun_lux(q.y) * (beam_at(q) * (dot(q - h.room, q - h.room) < h.room_r * h.room_r ? h.scatter * (.5f * ph + .5f / (4 * PI)) : ph) / std::max(h.sun.y, .2f)), m; if (grid(q, ALL, m)) J = J + m; W = W + T * h.glow * J * ((one - l) / h.loss); T = T * l; }
 	return W;
 }
 static V trace(V p, V d) {

@@ -1006,10 +1006,11 @@ def _crown_turn(pts, win=FJ_WIN):
 
 
 def _cage_section_top(C, V, x, half=0.02):
-    """(z, y) points where the skin faces cross the plane x, on the upper half near the dorsal midline (|z| < half)."""
+    """(z, y) points where the skin faces (the mouth's loops too: on a cage with lips they reach up the forehead) cross the plane x, on the upper
+    half near the dorsal midline (|z| < half)."""
     pts = []
     for f, t in zip(C['faces'], C['ftag']):
-        if t != 'body': continue
+        if t not in ('body', 'mouth'): continue
         P = V[f]; d = P[:, 0] - x
         if d.min() > 0 or d.max() < 0: continue
         for k in range(len(f)):
@@ -1029,9 +1030,11 @@ def _keel(C, V, form):
     for x in np.linspace(x0, x1, FJ4_STATIONS):
         p = _cage_section_top(C, V, x)
         tc = _crown_turn(p) if p is not None and len(p) else None
-        if tc is not None and tc > worst_c: worst_c, at_c = tc, x
         th = np.linspace(-0.6, 0.6, 241); P = form.loft_point(np.full(len(th), x), np.abs(th)); P[:, 2] *= np.sign(th)
         tf = _crown_turn(np.c_[P[:, 2], P[:, 1]])
+        if tc is not None and tf is not None:      # a few columns turn at each corner by the chords between them, on the roundest head too: the cage's own keel is what it turns
+            tc = tf + tc - (_crown_turn(np.c_[p[:, 0], np.interp(p[:, 0], P[:, 2], P[:, 1])]) or 0.0)      # beyond the form cut at the same columns
+        if tc is not None and tc > worst_c: worst_c, at_c = tc, x
         if tf is not None and tf > worst_f: worst_f, at_f = tf, x
     return worst_c, at_c, worst_f, at_f
 
@@ -3214,7 +3217,7 @@ def planted(C0, V0, VN0, form, rec):
     # a keel: the head's dorsal midline vertices raised 0.6 % SL (the knife ridge on top of the head)
     V = V0.copy(); hx = float(C0.get('head_end') or form.ring_x); mid = (np.abs(V0[:, 2]) < 1e-7) & (V0[:, 0] < hx) & (V0[:, 0] > form.ex - 2 * form.er)
     top = mid & (V0[:, 1] > np.array([float(form.sec(np.clip(x_, 0, form.XEND))[0]) for x_ in V0[:, 0]]))
-    skin_v = set(v for f_, t_ in zip(C0['faces'], C0['ftag']) if t_ == 'body' for v in f_); top &= np.array([i in skin_v for i in range(len(V0))])
+    skin_v = set(v for f_, t_ in zip(C0['faces'], C0['ftag']) if t_ in ('body', 'mouth') for v in f_); top &= np.array([i in skin_v for i in range(len(V0))])
     V[top, 1] += 0.006; PL['FJ4 (the head\'s dorsal midline raised 0.6 % SL: a keel)'] = not face_jaw_check(C0, V, form)['FJ4_pass']
     PL['TL1 planted baseline passes'] = tail_close_check(C0, V0)['TL1_pass']
     te_, _ = _tail_edge(C0); te_ = np.array(te_, int); V = V0.copy()

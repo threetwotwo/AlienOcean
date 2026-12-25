@@ -230,7 +230,7 @@ static func load_species(species: String, look := {}) -> Dictionary:
 			if key.begins_with("body") and out.swim.get("head_motion", {}).has("cheek"):
 				var ck: Dictionary = out.swim.head_motion.cheek; mats[mk].set_shader_parameter("cheek_at", Vector4(0.5 - ck.at_m[0] / bl, ck.at_m[1] / bl, ck.radii_m[0] / bl, ck.radii_m[1] / bl)); mats[mk].set_shader_parameter("cheek_swell", ck.swell_m / bl)
 			if out.swim.has("head_motion") and mats[mk].get_shader_parameter("who_on") == null: who_uniforms(mats[mk], g.src)
-			if strokes is Dictionary and key.begins_with("fins") and out.swim.has("head_motion"): fan_uniforms(mats[mk], strokes)
+			if strokes is Dictionary and key.begins_with("fins") and out.swim.has("head_motion"): fan_uniforms(mats[mk], strokes, out.swim.has("row_U_BLps"))
 			if key.begins_with("fins") and out.swim.has("head_motion") and out.swim.has("fin_fold"): mats[mk].set_shader_parameter("fold_on", 1.0)
 			if key == "eye" and out.swim.has("head_motion"): mats[mk].set_shader_parameter("eye_gaze", EYE_GAZE)
 			am.surface_set_material(am.get_surface_count() - 1, mats[mk])
@@ -450,14 +450,17 @@ static func flank_seen(v: PackedVector3Array, uv: PackedVector2Array, idx: Packe
 	return out
 
 ## The side fins' hinges for the shader (maker swim_clip.fan_strokes: the left fin's, body lengths; the right one is its mirror).
-static func fan_uniforms(sm: ShaderMaterial, st: Dictionary) -> void:
+const SWEEP_ROWER := 28.0     # DEFAULT (deg per stroke its tip hangs behind, at most about 1): how far a rower's side fin beats down and up; a wrasse's flaps steeply (Walker and Westneat 1997) ...
+const SWEEP := 14.0           # DEFAULT: ... and any other fish's, that only holds its place with it
+
+static func fan_uniforms(sm: ShaderMaterial, st: Dictionary, rower := false) -> void:
 	var p := PackedVector3Array(); var x := PackedVector3Array(); var r := PackedVector3Array()
 	for nm in ["pectoral", "pelvic"]:
 		var f: Dictionary = st.get(nm, {})
 		for k in ["first_BL", "last_BL"]: var a: Array = f.get(k, [0, 0, 0]); p.append(Vector3(0.5 - a[0], a[1], -a[2]))
 		for k in ["lift_axis", "open_axis"]: var a: Array = f.get(k, [0, 0, 1]); x.append(Vector3(-a[0], a[1], -a[2]).normalized())
 		var o: Array = f.get("open_deg", [0, 0]); r.append(Vector3(deg_to_rad(f.get("lift_deg", 0.0)), deg_to_rad(o[0]), deg_to_rad(o[1])))
-	sm.set_shader_parameter("fan_pv", p); sm.set_shader_parameter("fan_axes", x); sm.set_shader_parameter("fan_far", r); sm.set_shader_parameter("fan_on", 1.0)
+	sm.set_shader_parameter("fan_pv", p); sm.set_shader_parameter("fan_axes", x); sm.set_shader_parameter("fan_far", r); sm.set_shader_parameter("fan_sweep", deg_to_rad(SWEEP_ROWER if rower else SWEEP)); sm.set_shader_parameter("fan_on", 1.0)
 
 ## The head's joints for the shader, from the export's extras (glTF metres -> the school's frame: one body length, head toward +x, centred).
 static func head_uniforms(sm: ShaderMaterial, swim: Dictionary, bl: float) -> void:
