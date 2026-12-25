@@ -31090,15 +31090,15 @@
   },
   {
    "path": "engine/godot/assets/girl/light/girl.glb",
-   "md5": "9c75e766622c540858ec4849648a2057",
+   "md5": "5c031b180740c3380b35bba3ad07214f",
    "bytes": 10531976,
    "store": "project files assets/girl/light_r2.tar",
    "built_by": "engine/godot/tools/girl_light (README.md)"
   },
   {
    "path": "engine/godot/assets/girl/light/girl_skin_color.png",
-   "md5": "ab0f2e5e29c99b21c8f293745c806927",
-   "bytes": 1579581,
+   "md5": "9b821ce67f7d63f43b23c504a92d64bf",
+   "bytes": 1577553,
    "store": "project files assets/girl/light_r2.tar",
    "built_by": "engine/godot/tools/girl_light (README.md)"
   },

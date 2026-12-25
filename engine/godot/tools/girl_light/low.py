@@ -41,6 +41,7 @@ def main():
         if k is None: print('left out',n); continue
         V=np.asarray(p[1],float); T=tri(p[2]).astype(np.int64); T=T[(T[:,0]!=T[:,1])&(T[:,1]!=T[:,2])&(T[:,0]!=T[:,2])]; T=outward(V,T.astype(np.int32)).astype(np.int64); N=B.normals(V,T); C=np.asarray(p[3],float); C=np.tile(C,(len(V),1)) if C.ndim==1 else C[:,:3]
         stroke=n in ('brow','lash') and len(V) in (9100,3780)
+        if n=='lipin': C=C*np.array([.42,.30,.30])      # the lips' inner walls: lit orange, they drew a dotted line along the mouth from 3 m
         if stroke: V,T=bold(V,T,every=13 if n=='brow' else 5,fat=5. if n=='brow' else 3.2); N=B.normals(V,T)
         elif n in ('brow','lash'): V=V+N*(.0011 if n=='brow' else .0007)      # the body under the strokes carries the shape from afar
         L=T if stroke else light(V,T,N,C,k[1]*K,err=1.0 if k[0] in ('cuff','collar') else 0.05,tight=k[0] in ('cuff','collar')); u=np.unique(L); m=np.full(len(V),-1); m[u]=np.arange(len(u)); q=dict(name=n,kind=p[5],skin=k[2],V=V[u],N=N[u],C=C[u],T=m[L],full=len(L)==len(T),src=len(out))
