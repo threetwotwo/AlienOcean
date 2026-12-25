@@ -23,9 +23,9 @@ def paint(tmp_path, fin, style=None, web=0.5):
 def tail(tmp_path, web=0.5, style=None, rims=True, see=False, rim=None):
     """a yellow tail with a black edge -> up its length: (colour in a ray, colour in the web, alpha in a ray, alpha in the web), rows from the root to the margin; and the same just inside the edge.
     Each the mean of five rays: every one has its own streaks (fins.streaks)."""
-    from creature_maker.fins import RAY_BRANCH, RAY_FORK
+    from creature_maker.fins import RAY_BRANCH, RAY_FORK, parting
     at, nr, _ = paint(tmp_path, dict(translucent=see, web=web, **(dict(rims=[rim or dict(w=0.02, lab=[6, 0, 0])]) if rims else {})), style)
-    k = np.arange(5) + max(nr // 8, 1); fork = lambda t: RAY_FORK * np.clip((t - RAY_BRANCH) / (1 - RAY_BRANCH), 0, 1)      # (branched rays away from the tail's notch and its outer rays; past the fork a branch of each)
+    k = np.arange(5) + max(nr // 8, 1); fork = lambda t: RAY_FORK * parting(t, RAY_BRANCH)      # (branched rays away from the tail's notch and its outer rays; past the fork a branch of each)
     rows = [(at(k + fork(t), t).mean(0), at(k + 0.5, t).mean(0)) for t in (0.1, 0.3, 0.5)]; return rows, at(k + 0.5, 0.97).mean(0)
 
 
@@ -69,3 +69,16 @@ def test_a_side_fins_own_film_rays_and_pad(tmp_path):
     at, nr, f = paint(tmp_path, dict(lab=[70, 3, 30], translucent=True, film=0.4, ray=[62, 8, 56], root=dict(lab=[63, 17, 66], reach=0.3, soft=0.3))); k = np.arange(5) + 3
     pad, web, ray = at(k + 0.5, 0.05).mean(0), at(k + 0.5, 0.7).mean(0), at(k, 0.3).mean(0); assert pad[3] > 0.95 and web[3] < 0.62 and web[3] > 0.27 and f['root'], (pad, web)
     assert pad[0] - pad[2] > web[0] - web[2] + 0.04 and ray[0] - ray[2] > web[0] - web[2] + 0.1, (pad, ray, web)
+
+
+def test_branches_stand_evenly_over_the_web_well_before_the_margin(tmp_path):
+    """a belly fin's few rays (25 Dec): each a narrow broom with a bare web beside it was a row of cushions. Four fifths of the way up no bare stretch is wider than two fifths of the space between two rays"""
+    from creature_maker import fins as F
+    def bare(at, nr, t):
+        s = np.linspace(4, nr - 5, 3000); a = at(s, t)[:, 3]; lit = a > 0.5 * (a.max() + a.min()); run = best = 0
+        for v in lit: run = 0 if v else run + 1; best = max(best, run)
+        return best / 3000 * (nr - 9)
+    at, nr, _ = paint(tmp_path, {}); now = bare(at, nr, 0.8); was = F.parting; F.parting = lambda tv, a: np.clip((tv - a) / max(1 - a, 1e-6), 0, 1)
+    try: at, nr, _ = paint(tmp_path, {}); before = bare(at, nr, 0.8)      # planted: parting evenly all the way
+    finally: F.parting = was
+    assert now < 0.4 < before, (now, before)

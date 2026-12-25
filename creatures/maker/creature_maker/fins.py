@@ -820,10 +820,12 @@ RAY_H = 0.09        # DEFAULT: and how far it stands proud of each face, share o
 RAY_TAPER = 0.6     # DEFAULT: a ray thins by this share from its root to its tip (the segments narrow toward the margin)
 RAY_TIP = 0.008     # DEFAULT: a soft ray's tip runs on past the membrane by this share of its length: the margin is led by the rays
 RAY_BRANCH = 0.34   # ESTIMATE from photos (living clownfish and bluestripe snapper, 24 Dec): a soft ray forks this share of the way along it (lepidotrichia branch dichotomously toward the margin; at 0.55 wide bare webs stood between single rays, a quilt)
-RAY_FORK = 0.25     # DEFAULT: its two branches part to this share of the spacing between rays at the margin
+RAY_FORK = 0.25     # its two branches part to this share of the spacing between rays, and each later fork to half of the last one: so the branches of neighbours come to stand evenly over the web
 RAY_BRANCH_THIN = 0.7   # DEFAULT: a branch is this thick against the stem
 SPINE_THICK = 1.6   # DEFAULT: a spine is this much thicker than a soft ray (solid bone, unsegmented)
 RAY_BRANCH2 = 0.6   # ESTIMATE from photos (a bluestripe snapper's tail, a coral grouper's side fin): and each branch again, nearer the margin
+RAY_BRANCH3 = 0.78  # ESTIMATE from photos (its belly fins, 25 Dec): ... and a third time, where a fin has few rays and the map can hold it (BRANCH_PX)
+BRANCH_PX = 7.0     # DEFAULT: texels from one branch to the next that a third fork needs (the close map is half as fine as this atlas)
 RAY_HEAD = 0.8      # ESTIMATE (muscle layer notes, 21 Nov: a ray's head is 1.5-2 x its shaft): the two halves flare to straddle the knob of the bone
 RAY_FOOT = 0.2       # ESTIMATE from photos of side fins: the rays rise out of the fin's fleshy base over this share of their length; their heads lie in the
                     # muscle there. (Bare from the first row, flared heads and all, they ran over the scales as a comb of spikes: both judges, 23 Dec)
@@ -836,6 +838,12 @@ RAY_TOL = 1.0       # DEFAULT: a ray tube keeps the card rows it needs to stay w
                     # (rows added where it strays most, all fins at once, while LOD0's budget lasts); a tube on every card row put
                     # 10,016 ray triangles on the trevally and took LOD0 to 18,740 (P1 10,000 and EX7 failed on main, export thread
                     # 4 Dec). Forked branches are geometry only when every ray fits as a straight tube with them
+
+
+def parting(tv, at):
+    """how far two branches have parted, 0 where they fork (at) .. 1 at the margin: quickly at first, then they run side by side. (Parting evenly all the way they stood evenly over the web
+    only at the very margin; short of it every ray was a narrow broom with a bare web beside it, a pillow each: belly fins like cushions, blind judge 25 Dec.)"""
+    s = np.clip((tv - at) / max(1 - at, 1e-6), 0, 1); return s * (2 - s)
 
 
 def ray_json(fd):
@@ -887,8 +895,7 @@ def ray_strands(fd, nr, spines=0, forks=True, near=False, foot=False):
         if not forks or not soft or k in (0, nr - 1) or jb >= nrow - 1:
             strand(u0, su, SPINE_THICK if not soft or (tubes is not None and k == 0) else 1.0, 0, soft, pointed=not soft); continue
         strand(u0, su, 1.0, 0, False, jb + 1)                              # the stem to the fork, then two branches to the margin
-        s_ = np.clip((tv0 - tv0[jb]) / max(1 - tv0[jb], 1e-6), 0, 1)
-        j2 = int(np.searchsorted(tv0, RAY_BRANCH2)) if near else nrow; s2 = np.clip((tv0 - tv0[min(j2, nrow - 1)]) / max(1 - tv0[min(j2, nrow - 1)], 1e-6), 0, 1)
+        s_ = parting(tv0, tv0[jb]); j2 = int(np.searchsorted(tv0, RAY_BRANCH2)) if near else nrow; s2 = parting(tv0, tv0[min(j2, nrow - 1)])
         for sgn in (-1, 1):
             uu = su + sgn * RAY_FORK * s_ / (nr - 1)
             if j2 >= nrow - 2: strand(uu, su, RAY_BRANCH_THIN, jb, True); continue
@@ -1222,8 +1229,10 @@ def build_fins(form, rec, out, tris_left=None):
             # rays are drawn as they are built (critic loop round 5): each soft ray but the outer two forks from RAY_BRANCH of
             # its length, its branches parting to RAY_FORK of the spacing at the margin (the tubes' rule, now in the mip-mapped atlas),
             # and the first ray is stout (FIRST_RAY_W x a ray's width, unbranched)
-            kk = np.round(ph); sfk = np.clip((tv - RAY_BRANCH) / max(1 - RAY_BRANCH, 1e-6), 0, 1); inner = (kk > 0) & (kk < nr - 1) & (kk >= fins[fname].get('spines', 0)); f2 = 0.5 * RAY_FORK * np.clip((tv - RAY_BRANCH2) / (1 - RAY_BRANCH2), 0, 1)
-            wd = 0.075 - 0.03 * (f2 > 0) * np.clip((tv - RAY_BRANCH2) / 0.05, 0, 1); br = np.max([np.exp(-((fr - a_ * RAY_FORK * sfk - b_ * f2) / wd) ** 2) for a_ in (-1, 1) for b_ in (-1, 1)], axis=0)
+            kk = np.round(ph); sfk = parting(tv, RAY_BRANCH); inner = (kk > 0) & (kk < nr - 1) & (kk >= fins[fname].get('spines', 0)); f2 = 0.5 * RAY_FORK * parting(tv, RAY_BRANCH2)
+            third = (u1 - u0) * FR / (nr - 1) / 8 >= BRANCH_PX; f3 = 0.25 * RAY_FORK * parting(tv, RAY_BRANCH3) * third
+            wd = 0.075 - 0.03 * (f2 > 0) * np.clip((tv - RAY_BRANCH2) / 0.05, 0, 1) - 0.017 * (f3 > 0) * np.clip((tv - RAY_BRANCH3) / 0.05, 0, 1)
+            br = np.max([np.exp(-((fr - a_ * RAY_FORK * sfk - b_ * f2 - c_ * f3) / wd) ** 2) for a_ in (-1, 1) for b_ in (-1, 1) for c_ in ((-1, 1) if third else (0,))], axis=0)
             ray = np.where(inner & (tv > RAY_BRANCH), np.maximum(br, ray * (1 - sfk)), ray)
             ray = np.where((kk == 0) & fan_, np.exp(-(fr / (0.13 * FIRST_RAY_W)) ** 2), ray)
         if LF and not LF['rays']: ray = np.zeros_like(ray)           # abzu: a flat fin, no rays in colour, alpha or normal
