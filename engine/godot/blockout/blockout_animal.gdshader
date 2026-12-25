@@ -10,10 +10,16 @@ uniform vec3 base : source_color = vec3(0.55, 0.55, 0.55);
 
 uniform float spots = 0.0;                       // m from one dark spot to the next on its sides, 0 = none
 uniform float tail_z = 9.0;                      // m behind its middle: from here on (the tail fin) it is dark
+uniform float beat = 0.0;                        // how far its tail swings, a share of its length (a real body one unit long, nose to -Z); 0 = stiff
 varying vec3 own;
 
 void vertex() {
 	own = VERTEX;
+	if (beat > 0.0) {                              // a wave runs back along it and grows; each at its own pace
+		float nth = fract(float(INSTANCE_ID) * 0.618034), s = VERTEX.z + 0.5, way = TIME * mix(4.5, 7.5, nth) + nth * 40.0 - s * 3.6, grow = beat * (0.10 + 0.90 * s * s);
+		VERTEX.x += grow * sin(way);
+		NORMAL = normalize(NORMAL - vec3(0.0, 0.0, NORMAL.x * (beat * 1.8 * s * sin(way) - grow * 3.6 * cos(way))));
+	}
 	bl_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	PORT_VIEW(bl_pos);
 }

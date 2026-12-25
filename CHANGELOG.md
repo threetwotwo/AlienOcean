@@ -4,6 +4,20 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Silver fish under the First Cave's roof; clownfish eggs that read as eggs (25 Dec, animal stories thread)
+- What you will see: the 110 sweepers in the First Cave's sunbeams are silver fish with eyes, fins and beating tails, no longer plain brown ovals. The clownfish's eggs are grains of their own tone in small clumps with a ragged edge, darker than the fish; before, one flat orange patch.
+- Record key "bodies" ({species: file}): the real body a level's colonies of that species wear. `blockout_animal.gdshader` "beat": a tail beat for them. `tools/blockout/sweeper_bake.gd` makes the sweeper from the key picture's (which had no fins): 488 triangles.
+- `blockout/young_egg.gdshader` 0.2.0, `blockout_hatch.gd`. Checked: run_canyons, run_grey_hatch. Not on the Mac.
+
+## The girl pulls with her arms, and the camera looks down over her back (25 Dec, girl in the game thread)
+- What you will see: swimming gently she pulls with both arms and rides each stroke; with the boost, or when you let go, she finishes the stroke and glides with her arms along her body (Gary's card: "Both: strokes slow, glide fast"). The camera no longer hangs behind her soles: it stands over her back, so you see her head, hair, arms and the way ahead. The grey swimmer and life on land keep today's camera.
+- Strokes (`body_rig.gd` `AS_*`, `arm_stroke`): a real breaststroke's path (Quaternius Universal Animation Library, CC0) from her own shoulders, in her own timing; it starts and ends at the pull's end, where the held trail is. Within 0.62 m of the sand she glides, and a pulling hand stays 21 cm over it. Only the girl's body.
+- Camera (`camera_rig.gd` `OVER_BACK`, `actor_rig.gd` `lie_share`): cause of the boots in the picture: the lens hung 1.4 m behind her eye along her line, and lying flat her boots are there. Pack and body hid 29 % of her hair in a swim, now 1 % (turning 59 to 15, climbing and diving 61 to 10, sprint 40 to 1).
+- Under a low roof the raised lens comes down before it comes nearer (`roof_duck`); looking steeply down it never tips over the vertical (it spun round in one tick). New cases C3 and a random run in `test_camera.gd`.
+- Neck: the rig reads a body's own neck joints from `girl_bind.json` "neck" (two bones of two lengths, a base behind the chest); without the block nothing changes.
+- `tools/girl_garden_film.gd` TOUR=2 SIDE=game: the pass film through the player's camera (hang, start, swim, sharp right, sharp left, garden, stop, start, boost). `tools/girl_film.gd` CAM=game.
+- Open: three hand checks close to the sand (B91b, B91c, B91d) fail with the girl's body, with or without strokes; thick boots on land.
+
 ## The three sharks of the First Cave are alive (25 Dec, animal stories thread)
 - What you will see: toward noon the sun comes down the Chimney and crawls over three sleeping nurse sharks. The old one wakes, yawns and moves to the shade; the small one follows; the last one wakes because it lies alone, and comes to look at her if she hangs still. She who rushes in finds an empty bed for two minutes. By night they hunt as before (grey heap).
 - `core/m35_lives/heap.gd` 0.2.0: a day ("loop", "shade", what the sun and the others' touch do to a sleeper), the rock felt by ray and by contact, and her: a shark turns round on the side away from her. `swimmer_body.gd`: a long body swims its turns ("bend") instead of folding up on the spot.
