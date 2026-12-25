@@ -83,6 +83,11 @@
    "id": "iNaturalist 337993460",
    "license": "cc-by-nc",
    "view": "side"
+  },
+  {
+   "id": "iNaturalist 611895881",
+   "license": "cc-by",
+   "view": "side, colours of head and flank"
   }
  ],
  "top": [
@@ -612,16 +617,16 @@
  "eye_from": "iNaturalist photo 258298416 (flat side-on by flash, 1138 px a body length, measured only): dark pupil, gold thread round it, deep red ring",
  "ground_tone": {
   "back": [
-   57,
-   46,
-   40
+   42,
+   38,
+   26
   ],
   "belly": [
-   72,
+   70,
    20,
-   56
+   18
   ],
-  "from": "iNaturalist photo 258298416 (flat side-on by flash, 1138 px a body length, measured only): the red net between the scales, turning orange and yellow below; how yellow varies from fish to fish, so the middle",
+  "from": "iNaturalist photo 258298416 (flat side-on by flash, 1138 px a body length, measured only): the red net between the scales, turning orange and yellow below; how yellow varies from fish to fish, so the middle; 25 Dec evening, beside 611895881: the ground pales to silver rose below, no orange",
   "line": -0.35,
   "soft": 1.2
  },
@@ -631,41 +636,25 @@
  },
  "scale_lines": {
   "lab": [
-   73,
-   19,
-   16
+   80,
+   8,
+   12
   ],
-  "soft": 0.5,
-  "rows": {
-   "SL": 0.0165,
-   "s": [
-    0.3,
-    0.99
-   ],
-   "h": [
-    -0.95,
-    0.97
-   ],
-   "w": 0.62,
-   "second": 1.0,
-   "blade_h": 0.21,
-   "gap_h": 0.035,
-   "bow_SL": 0.005,
-   "even": 0.92,
-   "fine_to": 0.44,
-   "dash_from": 0.9,
-   "seed": 5
-  },
-  "from": "photos 746469863, 193550798, 463888550: a silvery edge every 0.0165 SL along (autocorrelation 0.45 to 0.53 on all three), blades 0.044 SL apart up a line; 25 Dec, built and laid beside 548539662: a living scale is dull silver rose, only a little paler than its red edge; at lightness 84 they were white drops"
+  "reach": [
+   0.24,
+   0.55
+  ],
+  "soft": 0.3,
+  "from": "iNaturalist photos 611895881 (Rui Ribeiro, CC BY) and 258298416 (measured only): every scale red in its pocket, silver rose along its free edge; a thin rim on the back, most of the scale on the belly; 25 Dec evening. Until then pale blades on rows of their own (0.0165 SL apart), which missed the built scales"
  },
  "marks_seen": [
   {
    "name": "bare forehead, rose over red",
    "fins": false,
    "lab": [
-    62,
-    34,
-    20
+    58,
+    26,
+    18
    ],
    "outlines": [
     [
@@ -720,16 +709,16 @@
     ]
    ],
    "from": "photos 258298416, 548539662, 145267349",
-   "fade_SL": 0.012,
+   "fade_SL": 0.03,
    "airbrush": true
   },
   {
    "name": "rose cheek and jaw",
    "fins": false,
    "lab": [
-    68,
-    30,
-    18
+    78,
+    16,
+    16
    ],
    "outlines": [
     [
@@ -784,16 +773,16 @@
     ]
    ],
    "from": "photos 258298416, 548539662, 145267349",
-   "fade_SL": 0.014,
+   "fade_SL": 0.02,
    "airbrush": true
   },
   {
    "name": "pale plate of the gill cover",
    "fins": false,
    "lab": [
-    74,
-    22,
-    10
+    82,
+    8,
+    9
    ],
    "outlines": [
     [
@@ -847,9 +836,9 @@
    "name": "crimson patch behind the eye",
    "fins": false,
    "lab": [
-    38,
-    62,
-    38
+    36,
+    54,
+    30
    ],
    "outlines": [
     [
@@ -896,7 +885,125 @@
     ]
    ],
    "from": "photos 258298416, 548539662, 145267349",
-   "fade_SL": 0.006
+   "fade_SL": 0.003
+  },
+  {
+   "name": "second red patch, behind the cheek bone",
+   "fins": false,
+   "lab": [
+    36,
+    54,
+    30
+   ],
+   "outlines": [
+    [
+     [
+      0.272,
+      0.1
+     ],
+     [
+      0.288,
+      0.105
+     ],
+     [
+      0.296,
+      0.09
+     ],
+     [
+      0.29,
+      0.07
+     ],
+     [
+      0.28,
+      0.05
+     ],
+     [
+      0.268,
+      0.03
+     ],
+     [
+      0.262,
+      0.045
+     ],
+     [
+      0.268,
+      0.075
+     ]
+    ]
+   ],
+   "from": "photos 258298416, 548539662, 145267349",
+   "fade_SL": 0.003,
+   "src": "iNaturalist 611895881 (Rui Ribeiro, CC BY): flash, flat side-on"
+  },
+  {
+   "name": "red in front of the eye, down to the lip",
+   "fins": false,
+   "lab": [
+    50,
+    42,
+    28
+   ],
+   "outlines": [
+    [
+     [
+      0.02,
+      0.012
+     ],
+     [
+      0.06,
+      0.045
+     ],
+     [
+      0.1,
+      0.072
+     ],
+     [
+      0.115,
+      0.06
+     ],
+     [
+      0.08,
+      0.035
+     ],
+     [
+      0.045,
+      0.005
+     ],
+     [
+      0.03,
+      -0.006
+     ]
+    ],
+    [
+     [
+      0.07,
+      -0.03
+     ],
+     [
+      0.095,
+      -0.03
+     ],
+     [
+      0.115,
+      -0.05
+     ],
+     [
+      0.13,
+      -0.075
+     ],
+     [
+      0.115,
+      -0.08
+     ],
+     [
+      0.09,
+      -0.06
+     ]
+    ]
+   ],
+   "from": "photos 258298416, 548539662, 145267349",
+   "fade_SL": 0.01,
+   "src": "iNaturalist 611895881 (Rui Ribeiro, CC BY): flash, flat side-on"
   },
   {
    "name": "white bone round the eye and down the cheek",
@@ -1022,9 +1129,9 @@
    "name": "pale lips",
    "fins": false,
    "lab": [
-    76,
-    22,
-    14
+    74,
+    24,
+    15
    ],
    "outlines": [
     [
@@ -1077,9 +1184,9 @@
    "name": "long pale spine on the cheek bone",
    "fins": false,
    "lab": [
-    82,
-    16,
-    12
+    86,
+    8,
+    5
    ],
    "outlines": [
     [
@@ -1119,9 +1226,9 @@
    "name": "red skin behind the gill cover",
    "fins": false,
    "lab": [
-    42,
-    62,
-    42
+    38,
+    56,
+    32
    ],
    "outlines": [
     [
@@ -1160,7 +1267,7 @@
     ]
    ],
    "from": "photos 258298416, 548539662, 145267349",
-   "fade_SL": 0.005
+   "fade_SL": 0.003
   },
   {
    "name": "white over the side fin",
@@ -1204,23 +1311,23 @@
  "fins_seen": {
   "dorsal": {
    "lab": [
-    46,
-    64,
-    48
+    36,
+    48,
+    30
    ],
    "tip_lab": [
-    46,
-    62,
-    46
+    34,
+    45,
+    28
    ],
    "from": "photos 258298416, 548539662, 145267349",
    "film": 0.85
   },
   "dorsal2": {
    "lab": [
-    56,
-    44,
-    46
+    50,
+    32,
+    40
    ],
    "tip_lab": [
     62,
@@ -1283,9 +1390,9 @@
    "film": 0.45,
    "root": {
     "lab": [
-     46,
-     60,
-     44
+     42,
+     48,
+     32
     ],
     "reach": 0.1,
     "soft": 0.06
@@ -1293,14 +1400,14 @@
   },
   "caudal": {
    "lab": [
-    54,
     52,
-    50
+    36,
+    44
    ],
    "tip_lab": [
-    56,
-    24,
-    52
+    58,
+    14,
+    50
    ],
    "from": "photos 258298416, 548539662, 145267349",
    "film": 0.75
@@ -1357,13 +1464,14 @@
  },
  "mouth_from": "photo 548539662 (shut) placed on the leading photo",
  "hand": {
-  "style.pure": 0.42,
+  "style.pure": 0.3,
   "paint.eye.look": {
-   "bright": 0.6,
-   "ring": 0.35,
-   "iris2": "#d88a50",
+   "bright": 0.25,
+   "ring": 0.3,
+   "iris2": "#a8503a",
    "inner": 0.12
-  }
+  },
+  "scales.nape": 0.255
  },
- "hand_from": "photos 258298416, 548539662: an orange red, not a crimson one; each scale is pale lilac with a narrow red edge; the iris a deep red with a thread of gold at the pupil"
+ "hand_from": "photos 258298416, 548539662: an orange red, not a crimson one; each scale is pale lilac with a narrow red edge; the iris a deep red with a thread of gold at the pupil; the body's scales run on over the nape to the bare forehead (photo 611895881)"
 }
