@@ -712,7 +712,7 @@ void fragment() {
 			vec2 wave = (vec2(-ip.y, ip.x) * run + 0.8 * ip * lap) / max(r, 0.3);      // (streaks from the pupil outward, folds round it: how the sheet lies on a living eye)
 			foil_n = normalize(vec3(-FOIL_CUP * ip + FOIL_WAVE * wave, 1.0));
 			foil = eye_foil.a * smoothstep(eye_foil_in - aw, eye_foil_in + 0.03 + aw, r) * (1.0 - smoothstep(0.80, 0.97, r)) * (1.0 - 0.85 * smoothstep(0.1, 0.75, ip.y + 0.12 * sin(3.0 * at + 1.0))) * (1.0 - eye_past);
-			foil_c = mix(vec3(dot(eye_foil.rgb, vec3(0.2126, 0.7152, 0.0722))) * 1.15, eye_foil.rgb, clamp(0.35 + 0.9 * (r - eye_foil_in) / max(1.0 - eye_foil_in, 0.05) + 0.15 * run, 0.0, 1.0));      // silver at the pupil, its own tint further out
+			foil_c = mix(vec3(dot(eye_foil.rgb, vec3(0.2126, 0.7152, 0.0722))) * 1.15, eye_foil.rgb, clamp(0.5 + 0.9 * (r - eye_foil_in) / max(1.0 - eye_foil_in, 0.05) + 0.15 * run, 0.0, 1.0));      // silver at the pupil, its own tint further out
 		}
 	}
 	if (use_albedo_tex > 0.5) col *= texture(albedo_tex, uv, mark_bias < 0.0 ? tex_bias + px_small_bias * cl_small : mark_bias * cl_small);
@@ -958,7 +958,7 @@ void fragment() {
 		if (bxl.x >= 0.0) lit = bxl;
 		lit = mix(lit, vec3(dot(lit, vec3(0.2126, 0.7152, 0.0722))), 0.6);
 		if (foil > 0.0) {
-			vec3 fnw = normalize((INV_VIEW_MATRIX * vec4(foil_n.x * et + foil_n.y * eb + foil_n.z * en, 0.0)).xyz), fr = reflect(-vw, fnw), seen = mix(creature_water_env(cl_wpos, normalize(fr * vec3(1.0, 0.25, 1.0))), 1.1 * lit, smoothstep(-0.1, 0.95, fr.y) * smoothstep(-0.1, 0.95, fr.y));      // (a rough sheet: the surface's light comes in over a wide lean, without the window's edge)
+			vec3 fnw = normalize((INV_VIEW_MATRIX * vec4(foil_n.x * et + foil_n.y * eb + foil_n.z * en, 0.0)).xyz), fr = reflect(-vw, fnw), seen = mix(creature_water_env(cl_wpos, normalize(fr * vec3(1.0, 0.25, 1.0))), 0.85 * lit, smoothstep(-0.1, 0.95, fr.y) * smoothstep(-0.1, 0.95, fr.y));      // (a rough sheet: the surface's light comes in over a wide lean, without the window's edge)
 			EMISSION += mix(seen, vec3(dot(seen, vec3(0.2126, 0.7152, 0.0722))), 0.6) * foil_c * foil; }
 		float d = eye_window_at(ep, eye_at, cl_wpos.x + 1.7 * cl_wpos.z) / (2.2 * eye_catch.x);
 		EMISSION += lit * eye_catch_light * (eye_mirror + 0.04 * exp(-d * d));                // the light, and its bloom in the wet film
