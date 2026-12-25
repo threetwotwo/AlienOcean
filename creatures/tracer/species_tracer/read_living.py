@@ -23,6 +23,7 @@ MODEL = 'https://github.com/danielgatis/rembg/releases/download/v0.0.0/BiRefNet-
 GRID = 160                 # samples a body length while laying the outline on
 COST_MAX = 0.20            # a cut-out more than this share of a body off the laid outline is no side view of this fish
 SMALL = 180                # pixels: a smaller fish is not measured
+ROUND = 4.0                # the cut-out's long spread against its short one, squared: under this the fit looks all the way round
 FIN_OPEN = 0.2             # a fin the photo has folded counts this much against the fit
 STRAY, STRAY_MIN = 2.0, 0.008      # a photo this many times farther from the middle than most, and at least so far (shares of the length), is dropped
 LOW = 0.15                 # under a fin: this far up the bunch lies the edge (the folded fins)
@@ -116,15 +117,18 @@ def to_px(p, P, flip):
 def fit(T, M):
     """the outline on one cut-out M (0 .. 1, small): (cost, p, flip); cost = bare body and fish past the outline, shares of the body"""
     from scipy.optimize import minimize
-    ys, xs = np.nonzero(M > 0.5); w, v = np.linalg.eigh(np.cov(xs, ys)); a = (np.arctan2(v[1, 1], v[0, 1]) + np.pi / 2) % np.pi - np.pi / 2; L0 = np.sqrt(len(xs) / T.area); c = np.array([xs.mean(), ys.mean()])
+    core = M > 0.5; n0 = core.sum(); r = max(int(0.06 * np.sqrt(n0)), 1); o = ND.binary_opening(core, ND.iterate_structure(ND.generate_binary_structure(2, 1), r)); core = o if o.sum() > 0.5 * n0 else core          # (a trailing thread of a fin says nothing of where the body lies)
+    ys, xs = np.nonzero(core); w, v = np.linalg.eigh(np.cov(xs, ys)); a = (np.arctan2(v[1, 1], v[0, 1]) + np.pi / 2) % np.pi - np.pi / 2; L0 = np.sqrt(len(xs) / T.area); c = np.array([xs.mean(), ys.mean()])
 
     def cost(p, fl, k=1):
         q = to_px(p, T.P[::k], fl); m = ND.map_coordinates(M, [q[:, 1], q[:, 0]], order=1, cval=0); b = T.b[::k]; return float((b * (1 - m)).sum() + (T.o[::k] * m).sum() + FIN_OPEN * (T.f[::k] * (1 - m)).sum()) / b.sum()
     best = (9.0, None, 1); go = lambda p, args, step, n: minimize(cost, p, args=args, method='Nelder-Mead', options=dict(maxfev=n, initial_simplex=p + np.r_[np.zeros((1, 4)), np.diag(step)]))
-    for fl in (1, -1):
-        for da in (-0.12, 0.12):
-            p = np.r_[0, 0, np.log(L0), a + da]; p[:2] = c - to_px(p, T.mid[None], fl)[0]; r = go(p, (fl, 3), [0.06 * L0, 0.06 * L0, 0.1, 0.1], 140)
-            if r.fun < best[0]: best = (r.fun, r.x, fl)
+    def start(fl, da, dl): p = np.r_[0, 0, np.log(L0) + dl, a + da]; p[:2] = c - to_px(p, T.mid[None], fl)[0]; return p
+    S = [(fl, da, 0.0) for fl in (1, -1) for da in (-0.12, 0.12)]
+    if w[1] < ROUND * w[0]: S += sorted(((fl, da, dl) for fl in (1, -1) for da in np.arange(-1.5, 1.6, 0.25) for dl in (-0.12, 0.08)), key=lambda q: cost(start(*q), q[0], 9))[:5]          # a round body, or one with tall fins, points nowhere by itself: look all the way round
+    for fl, da, dl in S:
+        r = go(start(fl, da, dl), (fl, 3), [0.06 * L0, 0.06 * L0, 0.1, 0.1], 140)
+        if r.fun < best[0]: best = (r.fun, r.x, fl)
     L = np.exp(best[1][2]); r = go(best[1], (best[2],), [0.02 * L, 0.02 * L, 0.03, 0.03], 200); return float(r.fun), r.x, best[2]
 
 
@@ -182,7 +186,9 @@ def laid(T, d):
     import hashlib
     rows = [r for r in json.load(open(d + '/rows.json')) if os.path.exists(f"{d}/{r['photo']}.mask.png")]; key = VERSION + hashlib.sha1(T.P.tobytes() + T.b.tobytes() + T.f.tobytes() + T.o.tobytes()).hexdigest()[:12]; f = d + '/laid.json'
     old = json.load(open(f)) if os.path.exists(f) else {}; old = old if old.get('key') == key else dict(key=key); new = [r for r in rows if str(r['photo']) not in old]
-    for r in new: old[str(r['photo'])] = lay(T, d, r)
+    if new:
+        import multiprocessing as mp
+        with mp.get_context('fork').Pool(3) as Q: old.update(zip([str(r['photo']) for r in new], Q.starmap(lay, [(T, d, r) for r in new])))
     if new: json.dump(old, open(f + '.tmp', 'w')); os.replace(f + '.tmp', f)
     return [q for r in rows for q in old[str(r['photo'])]]
 

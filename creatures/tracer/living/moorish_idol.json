@@ -1,0 +1,287 @@
+{
+ "species": "moorish_idol",
+ "latin": "Zanclus cornutus",
+ "use": "measured only: no picture of these goes into the game, the repo or a page",
+ "read_by": "species_tracer.read_living 0.1.0, 8 side views that agree of 10",
+ "photos": [
+  {
+   "id": "iNaturalist 197197845",
+   "license": "cc-by-nc",
+   "view": "side"
+  },
+  {
+   "id": "iNaturalist 145082812",
+   "license": "cc0",
+   "view": "side"
+  },
+  {
+   "id": "iNaturalist 8899168",
+   "license": "cc-by-nc",
+   "view": "side"
+  },
+  {
+   "id": "iNaturalist 324975731",
+   "license": "cc-by-nc",
+   "view": "side"
+  },
+  {
+   "id": "iNaturalist 50827498",
+   "license": "cc-by-nc",
+   "view": "side"
+  },
+  {
+   "id": "iNaturalist 67007818",
+   "license": "cc-by-nc",
+   "view": "side"
+  },
+  {
+   "id": "iNaturalist 143548",
+   "license": "cc-by-nc",
+   "view": "side"
+  }
+ ],
+ "top": [
+  [
+   0.0,
+   0.0086
+  ],
+  [
+   0.02,
+   0.0321
+  ],
+  [
+   0.05,
+   0.0429
+  ],
+  [
+   0.09,
+   0.0502
+  ],
+  [
+   0.14,
+   0.0914
+  ],
+  [
+   0.2,
+   0.2062
+  ],
+  [
+   0.27,
+   0.2998
+  ],
+  [
+   0.35,
+   0.3927
+  ],
+  [
+   0.44,
+   0.4613
+  ],
+  [
+   0.53,
+   0.4648
+  ],
+  [
+   0.62,
+   0.4603
+  ],
+  [
+   0.71,
+   0.385
+  ],
+  [
+   0.8,
+   0.3006
+  ],
+  [
+   0.88,
+   0.1935
+  ],
+  [
+   0.94,
+   0.1035
+  ],
+  [
+   1.0,
+   0.0828
+  ]
+ ],
+ "bot": [
+  [
+   0.0,
+   -0.0083
+  ],
+  [
+   0.02,
+   -0.0282
+  ],
+  [
+   0.05,
+   -0.0405
+  ],
+  [
+   0.09,
+   -0.0536
+  ],
+  [
+   0.14,
+   -0.0665
+  ],
+  [
+   0.2,
+   -0.1682
+  ],
+  [
+   0.27,
+   -0.2514
+  ],
+  [
+   0.35,
+   -0.2919
+  ],
+  [
+   0.44,
+   -0.3214
+  ],
+  [
+   0.53,
+   -0.3639
+  ],
+  [
+   0.62,
+   -0.3535
+  ],
+  [
+   0.71,
+   -0.3574
+  ],
+  [
+   0.8,
+   -0.34
+  ],
+  [
+   0.88,
+   -0.2511
+  ],
+  [
+   0.94,
+   -0.1097
+  ],
+  [
+   1.0,
+   -0.0752
+  ]
+ ],
+ "spread_pctSL": {
+  "top": 3.87,
+  "bot": 3.67
+ },
+ "fins": {},
+ "eye": {
+  "x": 0.276,
+  "y": 0.177,
+  "R": 0.03,
+  "pupil": 0.55
+ },
+ "eye_from": "photo 80728291 (the one where it stands out of the black): x .274, y .177",
+ "white": [
+  0.5,
+  0.62,
+  -0.8,
+  -0.5
+ ],
+ "marks_tone": [
+  {
+   "at": [
+    0.968,
+    0.3
+   ],
+   "lab": [
+    84,
+    0,
+    5
+   ],
+   "from": "photos 11975108, 80728291 (flash, close): ivory white; the tail's root edge is white"
+  },
+  {
+   "at": [
+    0.41,
+    0.3
+   ],
+   "lab": [
+    86,
+    0,
+    4
+   ],
+   "from": "photos 11975108, 80728291 (flash, close): ivory white"
+  },
+  {
+   "at": [
+    0.115,
+    0.5
+   ],
+   "lab": [
+    70,
+    17,
+    68
+   ],
+   "from": "photos 11975108, 108155091: the snout's saddle is orange yellow"
+  }
+ ],
+ "marks_seen": [
+  {
+   "name": "fine white line behind the cheek",
+   "lab": [
+    82,
+    0,
+    2
+   ],
+   "dots": [
+    [
+     0.232,
+     -0.32,
+     0.004,
+     0.2
+    ]
+   ],
+   "from": "all eight side views, x .22 to .25"
+  }
+ ],
+ "fins_seen": {
+  "dorsal": {
+   "lab": [
+    86,
+    0,
+    6
+   ],
+   "tip_lab": [
+    90,
+    0,
+    4
+   ],
+   "from": "photos 11975108, 80728291, 108155091: the banner is white"
+  },
+  "pectoral": {
+   "lab": [
+    40,
+    0,
+    6
+   ],
+   "from": "photos 11975108, 80728291, 108155091: dark, clear"
+  },
+  "pelvic": {
+   "lab": [
+    14,
+    0,
+    0
+   ],
+   "from": "photos 11975108, 80728291, 108155091: black"
+  }
+ },
+ "iris": {
+  "iris": "#2a221c",
+  "iris_ring": "#b98a3a",
+  "_origin": "photo 80728291: dark brown, a thin gold ring"
+ },
+ "onto_fins": 0.27
+}
