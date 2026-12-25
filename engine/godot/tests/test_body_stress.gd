@@ -1473,6 +1473,10 @@ func _check(p: Dictionary, dt: float) -> void:
 			if not rec.stance.has(side):
 				rec.stance[side] = {"heel": heel, "ball": ball, "hover": 0}
 			var st: Dictionary = rec.stance[side]
+			# (a heel-first landing, 25 Dec: the ball is still in the air, coming down over the heel. It stands, and can slide, from when it is on the ground)
+			if rig.fd_sole > 0.0 and not st.get("ball_down", false):
+				st.ball = ball; st.ball_down = ball.y - (wq.ray_down(ball.x, ball.z, ball.y + 0.3, 1.0).get("position", Vector3(0, INF, 0)) as Vector3).y < SOLE_REST + 0.006
+				if not st.ball_down: st.ball = Vector3(INF, 0, INF)     # (the heel alone is judged)
 			st.down_t = fdt
 			var dh := Vector2(heel.x - st.heel.x, heel.z - st.heel.z).length()
 			var db := Vector2(ball.x - st.ball.x, ball.z - st.ball.z).length()

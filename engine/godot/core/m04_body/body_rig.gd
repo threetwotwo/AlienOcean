@@ -6173,6 +6173,7 @@ func _update_swim_step(dt: float, s, _input, total_time: float, env: Dictionary,
 			# goal is the placer's foot from this tick now, so the pose is solved through that first plant before it is used
 			solve_walk_wade(1e-4, s, total_time, get_floor, get_normal, query, sense, null, env.get("ray"), env.get("point_solid"))
 		var walk := solve_walk_wade(dt, s, total_time, get_floor, get_normal, query, sense, on_shore_footstep, env.get("ray"), env.get("point_solid"))
+		walk = _people_walk(walk, dt, s, get_floor, get_normal)
 		var mp_g := _mp_pitch_of(walk, -(walk.bodyBack as Vector3)) if not thalassa_exact else NAN
 		_mp_goal_v = clampf((mp_g - _mp_goal) / dt, -MP_RATE, MP_RATE) if (is_finite(mp_g) and is_finite(_mp_goal) and dt > 1e-5) else 0.0
 		_mp_goal = mp_g
@@ -7092,6 +7093,111 @@ func _sup_at(sup: Dictionary, x: float, z: float, g_there: float) -> float:
 	var grad: Vector2 = sup.grad
 	var side: float = grad.x * (x - a.x) + grad.y * (z - a.z) - grad.dot(d) * along
 	return clampf(a.y + float(sup.k) * along, lo, hi) + side
+
+# ---- (people's walk, 25 Dec; Gary: "Just use high quality mocap or ready made animations first?") on land the girl is moved by recordings of a real
+# person (people_walk.gd). ROOT of the stiff walk: her own is made of rules, and measured beside people (tools/mocap) her thigh never went behind her hip
+# (-3 .. 35 deg, people -19 .. 25), her knee never straightened (17 deg at least, people 7), her hips did not turn: she walked sitting. The rules stay
+# for what no recording shows: jumps, crouching, wading deep, stairs and broken ground; each side is drawn by its weight (PW_*).
+const PeopleWalk := preload("res://core/m04_body/people_walk.gd")
+var people_walk := ""              # which recordings (assets/girl/walk/<name>), "" = none; set by body_lengths.gd for the girl
+var _pw = null
+var pw_w := 0.0                    # their weight in the walk that is drawn
+const PW_IN := 0.25; const PW_OUT := 0.30     # s
+const PW_STILL := 0.30             # s of standing still, both boots home, after which her own living stand takes over (over PW_REST s)
+const PW_REST := 0.6
+var pw_still := 0.0
+var pw_to := [Vector3.ZERO, Vector3.ZERO]
+var pw_td := [0, 0]                # how often a boot has come down
+const PW_STEP := 0.07              # m: ground that rises or falls more than this in PW_APART is a step or too steep, and her own rules take her over it
+const PW_APART := 0.13             # m
+
+func _pw_ground(s, floor_y: float, get_floor) -> bool:
+	## ground without a step in it, from a stride behind her to a stride ahead and a boot's width to each side (level, sloping or bending from one to the other)
+	if get_floor == null: return false
+	var v := Vector2(s.shore_vel_xz.x, s.shore_vel_xz.y); var f := v.normalized() if v.length() > 0.2 else Vector2(-sin(s.yaw), -cos(s.yaw)); var r := Vector2(-f.y, f.x)
+	var here: float = get_floor.call(s.pos.x, s.pos.z)
+	if not is_finite(here) or absf(here - floor_y) > 0.25: return false
+	for way in [f, -f, r, -r]:
+		var was := here
+		for i in (7 if way == f else (3 if way == -f else 2)):
+			var y: float = get_floor.call(s.pos.x + way.x * PW_APART * (i + 1), s.pos.z + way.y * PW_APART * (i + 1))
+			if not is_finite(y) or absf(y - was) > PW_STEP: return false
+			was = y
+	return true
+
+func _people_walk(own: Dictionary, dt: float, s, get_floor, get_normal) -> Dictionary:
+	if people_walk == "" or thalassa_exact: return own
+	if _pw == null: _pw = PeopleWalk.new(people_walk)
+	var at: Vector3 = own.footCenter
+	var on: bool = bool(s.shore_grounded) and not s.shore_is_airborne and s.shore_jump_anticip < 0.01 and s.shore_crouch_blend < 0.05 and s.wade_blend < 0.25 and not _mp_on and _pw_ground(s, at.y, get_floor)
+	var c: Dictionary = s.config; var vel := Vector3(s.shore_vel_xz.x, 0, s.shore_vel_xz.y); var want := Vector3(s.shore_desired_vel_xz.x, 0, s.shore_desired_vel_xz.y)
+	# standing is her own: she breathes, looks about and turns on the spot by herself; the recordings carry what moves
+	var still: bool = vel.length() < 0.05 and want.length() < 0.05
+	pw_still = pw_still + dt if still and (pw_w <= 0.0 or _pw.at_home()) else 0.0
+	var rest: bool = pw_still > PW_STILL or (still and pw_w <= 0.0)
+	if pw_w <= 0.0 and (rest or not on): return own
+	if pw_w <= 0.0: _pw.reset(-1.0, [(own.legL.finMat as Transform3D).origin, (own.legR.finMat as Transform3D).origin])
+	pw_w = clampf(pw_w + (-dt / PW_OUT if not on else (-dt / PW_REST if rest else dt / PW_IN)), 0.0, 1.0)
+	var way: Array = PeopleWalk.way_ahead(at, s.yaw, vel, want, s.shore_yaw_rate, 0.135, float(c.get("land_accel", 6.5)))
+	var o: Dictionary = _pw.step(dt, at, s.yaw, vel, way, want, {"thigh": thigh_len, "shin": shin_len}, get_floor, get_normal)
+	if pw_w < 1.0: for i in 2: pw_td[i] = world_foot_placer.feet["L" if i == 0 else "R"].td_n
+	var rec := _pw_pose(own, o)
+	if pw_w >= 1.0: _pw_tell(at.y); return rec
+	var mix := blend_chain(own, rec, smoothstep(0.0, 1.0, pw_w))
+	for k in own: if not mix.has(k): mix[k] = own[k]
+	return mix
+
+func _pw_tell(ground_y: float) -> void:
+	## while the recordings carry her, the rules' own feet are kept where her boots really are: taking over (a jump, a stair) they start from there,
+	## and whoever asks the placer which foot stands (reflexes, sounds, tests) gets the drawn answer
+	for i in 2:
+		var f = world_foot_placer.feet["L" if i == 0 else "R"]; var a: Vector3 = _pw.ank[i]; var on: bool = _pw.con[i]; var here := Vector3(a.x, ground_y, a.z)
+		f.td_n = pw_td[i]
+		if on and f.stepping:      # a boot comes down: where, against where it was going
+			pw_td[i] += 1; f.td_n = pw_td[i]; f.td_gap = float(_pw.up[i]); f.td_short = Vector2(pw_to[i].x - a.x, pw_to[i].z - a.z).length()
+		pw_to[i] = _pw.land[i]
+		var fw: Vector3 = (_pw.boot[i] as Basis) * Vector3(0, 0, -1); var fy := atan2(-fw.x, -fw.z)
+		if on and f.stepping: world_foot_placer.last_stepped = "L" if i == 0 else "R"
+		if not on and not f.stepping: f.from = f.planted; f.from_yaw = f.yaw
+		f.stepping = not on; f.cur = here; f.yaw = fy; f.off = Vector3.ZERO; f.down_t = _pw.down_t[i]; f.wait = 0.0; f.g0 = ground_y; f.g1 = float(_pw.gy[i]) if is_finite(_pw.gy[i]) else ground_y
+		if on: f.planted = here; f.from = here; f.to = here; f.t = 1.0; f.to_yaw = fy; f.toe_pitch = 0.0; f.lean_prev = NAN     # (the rules' own heel clock does not run while the recordings do)
+		else:
+			var l: Vector3 = _pw.land[i]; f.to = Vector3(l.x, ground_y, l.z); f.to_raw = f.to; f.to_yaw = fy; f.dur = 0.36; f.t = clampf(1.0 - float(_pw.land_t[i]) / f.dur, 0.0, 0.95)
+			f.sole = a.y - 0.052 - fd_ank; f.uh_last = f.t
+
+func _pw_pose(own: Dictionary, o: Dictionary) -> Dictionary:
+	## her bones as the recording has them, in the pose's own words. Where she looks stays her own (her gaze): the head keeps its turn, the neck goes with the chest
+	var W: Dictionary = o.W; var X: Dictionary = o.X; var rb: Dictionary = _pw.d.rb; var p := own.duplicate(); var up := Vector3.UP
+	var pb: Basis = W.pelvis; var cb: Basis = W.spine_03; var hips: Vector3 = X.pelvis
+	p.pelvisPos = hips; p.pelvisMat = Transform3D(pb, hips)
+	p.waistPos = hips + (W.spine_01 as Basis) * up * pelvis_waist_len
+	p.chestPos = p.waistPos + (W.spine_02 as Basis) * up * waist_chest_len
+	var own_c: Basis = (own.chestMat as Transform3D).basis; var br := own_c.get_scale(); p.chestMat = Transform3D(cb.scaled_local(br), p.chestPos)
+	var ob := own_c.orthonormalized(); var turn := cb * ob.transposed()
+	# (her neck stands half as far forward as the recorded grown-up's, who looks at the floor: she looks ahead)
+	var nk: Vector3 = (own.neckPos as Vector3) - own.chestPos; p.neckPos = p.chestPos + (turn * nk).normalized().slerp(nk.normalized(), 0.5) * nk.length()
+	p.headMat = Transform3D((own.headMat as Transform3D).basis, p.neckPos + ((own.headMat as Transform3D).origin - own.neckPos))
+	if p.has("headMotion"): p.headMotion = (own.headMotion as Dictionary).duplicate(); p.headMotion.pos = p.headMat.origin
+	for side in ["L", "R"]:
+		var sd: String = "_l" if side == "L" else "_r"; var sg := -1.0 if side == "L" else 1.0
+		var sh: Vector3 = p.chestPos + turn * ((own["shoulder" + side] as Vector3) - own.chestPos); p["shoulder" + side] = sh; p["clavicle" + side] = (p.chestPos as Vector3).lerp(sh, 0.45)
+		var ub: Basis = (W["upperarm" + sd] as Basis) * (rb["upperarm" + sd] as Basis); var fb: Basis = (W["lowerarm" + sd] as Basis) * (rb["lowerarm" + sd] as Basis)
+		var el := sh + ub.y.normalized() * upper_arm_len; var wr := el + fb.y.normalized() * forearm_len
+		p["arm" + side] = BM.two_bone(sh, wr, el + ub.z.normalized() * 0.04, upper_arm_len, forearm_len, 0.9995, 0.0, 150.0)
+		p["hand" + side + "Mat"] = Transform3D(((W["hand" + sd] as Basis) * (rb["hand" + sd] as Basis)).orthonormalized(), p["arm" + side].eff)
+		var hip: Vector3 = hips + pb.x * sg * hip_half_w; p["hip" + side] = hip
+		var tb: Basis = W["thigh" + sd]; var an: Vector3 = o.ank[0 if side == "L" else 1]
+		var kn: Vector3 = hip + tb * (rb["thigh" + sd] as Basis).y.normalized() * thigh_len
+		# the knee bends to the side it bends to in the recording, carried over to the line from her hip to where her boot really stands
+		var an0: Vector3 = kn + (W["calf" + sd] as Basis) * (rb["calf" + sd] as Basis).y.normalized() * shin_len
+		var u0 := (an0 - hip).normalized(); var u1 := (an - hip).normalized(); var bend := kn - hip - tb.z * 0.05; bend -= u0 * bend.dot(u0)
+		bend = (Quaternion(u0, u1) * bend).normalized(); var ahead := -pb.z; ahead = (ahead - u1 * ahead.dot(u1)).normalized()      # (a knee never bends back, whatever a short step asks)
+		if bend.dot(ahead) < 0.4: bend = (bend + ahead * (0.4 - bend.dot(ahead)) * 1.5).normalized()
+		var ik := BM.two_bone(hip, an, hip + bend + u1 * 0.3, thigh_len, shin_len, 0.9995, 0.0, 150.0)
+		var fb2: Basis = ((o.F[0 if side == "L" else 1] as Basis) * (rb["foot" + sd] as Basis)).orthonormalized()
+		p["leg" + side] = {"ik": ik, "finMat": Transform3D(fb2, ik.eff), "finDir": fb2.y}
+	p["peopleWalk"] = pw_w
+	return p
 
 func solve_walk_wade(dt: float, s, total_time: float, get_floor, get_normal, _query, sense = null, on_footstep = null, _ray = null, _solid = null) -> Dictionary:
 	var sdt := clampf(dt, 0.0001, 0.05)
