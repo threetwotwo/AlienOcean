@@ -4,6 +4,11 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Silver fish under the First Cave's roof; clownfish eggs that read as eggs (25 Dec, animal stories thread)
+- What you will see: the 110 sweepers in the First Cave's sunbeams are silver fish with eyes, fins and beating tails, no longer plain brown ovals. The clownfish's eggs are grains of their own tone in small clumps with a ragged edge, darker than the fish; before, one flat orange patch.
+- Record key "bodies" ({species: file}): the real body a level's colonies of that species wear. `blockout_animal.gdshader` "beat": a tail beat for them. `tools/blockout/sweeper_bake.gd` makes the sweeper from the key picture's (which had no fins): 488 triangles.
+- `blockout/young_egg.gdshader` 0.2.0, `blockout_hatch.gd`. Checked: run_canyons, run_grey_hatch. Not on the Mac.
+
 ## The three sharks of the First Cave are alive (25 Dec, animal stories thread)
 - What you will see: toward noon the sun comes down the Chimney and crawls over three sleeping nurse sharks. The old one wakes, yawns and moves to the shade; the small one follows; the last one wakes because it lies alone, and comes to look at her if she hangs still. She who rushes in finds an empty bed for two minutes. By night they hunt as before (grey heap).
 - `core/m35_lives/heap.gd` 0.2.0: a day ("loop", "shade", what the sun and the others' touch do to a sleeper), the rock felt by ray and by contact, and her: a shark turns round on the side away from her. `swimmer_body.gd`: a long body swims its turns ("bend") instead of folding up on the spot.
