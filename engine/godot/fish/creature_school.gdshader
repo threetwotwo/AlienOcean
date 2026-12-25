@@ -672,13 +672,17 @@ void vertex() {
 // (it comes from all round, so with the relief left to NORMAL_MAP the scales lay flat in the game), and over them lies the slime, a clear wet film
 // that fills the pockets: its own smooth face mirrors the bright water overhead in broad, soft streaks and turns milky where it is seen edge on.
 uniform float relief_fill = 0.0;
-const float FILM_TURN = 20.0;      // how tightly a form turns (radians in a body length) for the film on it to mirror a clean line: a flank turns 3 to 8, a lip or a gill cover's edge 50 and more
+const float FILM_TURN = 80.0;      // how tightly a form turns (radians in a body length) for the film on it to mirror a clean line: a flank turns 3 to 8, a forehead 15 to 40 (ESTIMATE), a lip or a gill cover's edge 50 and more (20 until 26 Dec: every rounded forehead was drawn with a lip's bright line)
 const float FILM_LEAN = 0.22;      // how far the scales lean apart, radians
 uniform float mucus = 0.0;
 // (24 Dec) what a wet skin mirrors edge on takes the skin's own hue, by this share: a tenth of the pale sand's light laid over a clownfish's orange turned its cheeks and lips grey seen from the front,
 // where a living one is orange right up to its white ring. White skin mirrors as it did. Near level only (mucus).
 const float EDGE_OWN = 0.85;
-const float HEAD_GLEAM = 0.42;      // how much of the overhead light's picture a bare head's wet skin keeps (at 0.6 all five close fish carried the same long white streak down the forehead: blind judge, 25 Dec)
+const float HEAD_GLEAM = 0.1;      // how much of the overhead light's picture a bare head's wet skin keeps. At 0.6, then 0.42, all five close fish carried one long white streak down the forehead: glazed plastic
+//   (blind judges, 25 and 26 Dec). Not one of 14 photographed living clownfish and trevallies has it: skin in water is all but index matched (n 1.33 -> ~1.36), its light comes from under the film
+const float HEAD_ROUGH = 0.45;     // ... and the sun's own spot on it is no sharper than this
+const float PIGMENT_GLOW = 0.6;    // a pigment's shade side: so much more of the water's light. What little light an orange or a yellow lower half gave back drowned in the water's blue veil: muddy brown (three judges),
+//   where a living one glows orange down to its chin
 const float HEAD_DULL = 0.8;       // how much less of the sun's broad shine (cl_sheen) lies there
 const float GLEAM_OWN = 0.9;      // the same for the soft gleam on the bare head
 uniform float skin_deep = 0.0;     // the coloured layers lie over pale flesh, so where the skin turns away from the eye the look goes through more of them: the colour deepens toward the outline (x (1 / n.v - 1))
@@ -838,6 +842,8 @@ void fragment() {
 	}
 	if (mucus > 0.0 && !dome) ALBEDO = pow(ALBEDO, vec3(1.0 + 0.16 * mucus * skin));      // wet skin is deeper in colour than dry (light bounces back into it from the film's face)
 	if (fin_flesh > 0.0) r = max(r, FLESH_ROUGH * skin);
+	float bare_head = lid_eye.w > 0.0 ? smoothstep(-4.0, -1.5, (rest.x - lid_eye.x) / lid_eye.w) : 0.0;
+	r = max(r, HEAD_ROUGH * bare_head * (1.0 - cl_small));
 	ROUGHNESS = r;
 	float aa_a2 = 0.0;   // px_aa: the normal's spread in this pixel as GGX alpha^2 (0 = off)
 	if (px_aa > 0.0) {
@@ -934,7 +940,6 @@ void fragment() {
 	}
 	// (the wet film's broad light lies on the smooth form, and runs out over the tail's stem: the tail fin's foot has none, and the shine ended on it in an upright line)
 	// (the sun's broad shine lies on the scaled body; the bare head has the film's own soft gleam, and with both a clownfish's whole forehead stood pale where a living one is deep orange)
-	float bare_head = lid_eye.w > 0.0 ? smoothstep(-4.0, -1.5, (rest.x - lid_eye.x) / lid_eye.w) : 0.0;
 	cl_n = cl_sheen > 0.0 ? skin_n * max(smoothstep(cl_sheen_end + 0.02, cl_sheen_end + 0.16, cl_pn.w) * (1.0 - HEAD_DULL * bare_head), 1e-3) : NORMAL;
 	if (cl_flat > 0.0) NORMAL = normalize(mix(NORMAL, normalize((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz), cl_flat));
 	cl_fill = creature_fill(cl_wpos, (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz) * cl_amb;
@@ -999,6 +1004,7 @@ void fragment() {
 			float top = max(cl_dalb.r, max(cl_dalb.g, cl_dalb.b)), pale = min(cl_dalb.r, min(cl_dalb.g, cl_dalb.b)) / max(top, 1e-4), under = smoothstep(UNDER_FACING.x, UNDER_FACING.y, wn.y);
 			fl = mix(fl, UNDER_LIGHT.x * fl + UNDER_LIGHT.y * cl_amb * sea, under_shade * mix(UNDER_PIGMENT, 1.0, pale) * max(skin, clear * cl_over) * (1.0 - cl_small) * under);
 			fl = mix(fl, dot(fl, vec3(0.2126, 0.7152, 0.0722)) * mix(PALE_LIFT.x, PALE_LIFT.y, under) * PALE_HUE, pale_fill * mix(PALE_PIGMENT * under, clamp((top - PALE_WHITE.x) * PALE_WHITE.y, 0.0, 1.0), clamp((pale - PALE_FROM.x) * PALE_FROM.y, 0.0, 1.0)) * (1.0 - cl_small));
+			fl *= 1.0 + PIGMENT_GLOW * pale_fill * smoothstep(0.55, -0.35, wn.y) * (1.0 - clamp((pale - PALE_FROM.x) * PALE_FROM.y, 0.0, 1.0)) * (1.0 - cl_small);
 		}
 		if (fin_fill > 0.0 && web > 0.0 && cl_small < 1.0) {      // the light on a fin's far side, by how thin it is here
 			float thin = cl_backlight * web * fin_fill * (1.0 - max(col.a, fin_see_alpha_min)) * (1.0 - cl_small) * (fin_shows > 0.0 && cl_under.x > 0.0 ? 1.0 - cl_over : 1.0);      // (a flank lies behind the fin there, not lit water)

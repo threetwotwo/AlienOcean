@@ -12,8 +12,8 @@ def card(nr=9, M=17, R=6, spines=0):
 
 
 def test_web_hangs_between_rods_and_the_weights_follow_the_card():
-    f = card(); a = N.refine(f, 'anal'); assert 0.012 < N.slack(a, 9) < 0.03 and 0.035 < N.slack(N.refine(card(spines=9), 'dorsal1'), 9) < 0.08      # (a thin skin with a little give: at 0.11 every gap stood as a pillow, a quilt beside a living fin, 24 Dec; at 0.045 still folds, between soft rays, 25 Dec)
-    assert N.slack(N.refine(f, 'anal', flat=True), 9) < 0.01                      # planted: a flat sheet
+    f = card(); a = N.refine(f, 'anal'); assert 0.003 < N.slack(a, 9) < 0.012 and 0.035 < N.slack(N.refine(card(spines=9), 'dorsal1'), 9) < 0.08      # (a thin skin with a little give: at 0.11 every gap stood as a pillow, a quilt beside a living fin, 24 Dec; at 0.045 still folds, between soft rays, 25 Dec; at 0.018 a clownfish's side fin was still pleated, 26 Dec)
+    assert N.slack(N.refine(f, 'anal', flat=True), 9) < 0.001                     # planted: a flat sheet
     assert abs(a['S'].sum(1) - 1).max() < 1e-9 and np.abs(a['S'] @ f['V'] - a['V']).max() < 0.5 * 0.4 / 8      # each point within half a gap of where the card's own points put it
     n = a['cols'] * a['rows']; assert len(a['V']) > n and len(a['F']) and max(max(q) for q in a['F']) < len(a['V'])      # sheet and rods
 

@@ -4,6 +4,13 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Heads that are skin, fins that glow (26 Dec, close fish thread; maker code and shader)
+- What you will see: no bright white streak down a close fish's forehead any more, an orange or yellow fish that keeps its colour right down to its chin and belly, and (once a species is packed again) fins that are one even glow with hair-fine rays in it.
+- Cause of "glazed plastic heads" (eight blind judges): the wet film draws a clean bright line where a form turns tightly, meant for lips and the gill cover's edge, and every rounded forehead turned tightly enough for it (`creature_school.gdshader` `FILM_TURN` 80, was 20). None of 14 photographed living clownfish and trevallies carries such a line: skin in water is all but index matched. `HEAD_GLEAM` 0.1 (was 0.42), and the sun's own spot on a bare head is never sharper than `HEAD_ROUGH` 0.45. These show on the fish already in the game.
+- Cause of "muddy brown undersides": what little light a pigment's shade side gave back drowned in the water's blue veil, and dark orange with blue in it is brown. A pigment's shade side takes 0.6 more of the water's light (`PIGMENT_GLOW`; pale skin has its own, `pale_fill`).
+- Cause of "fins like pleated card": the hairlines between the rays were painted as maroon furrows (style `fin.band` line 0.15, was 0.42; deep 0.25, was 0.8), and the sheet itself still hung in folds (`cage/near_fins.py` `SOFT_FLAT` 0.12, was 0.4). Beside two living clownfish both were three times too strong.
+- Weighed on the M1: the body's program 10,377 of 12,000 instructions a pixel, the fins' 11,977.
+
 ## Scales that flash (26 Dec, close fish thread; maker code and shader, no pack uses it yet)
 - What you will see once a species is packed again: a silver side that glitters scale by scale as the fish turns, scales all the way down to the belly, and belly fins that no longer shine like scraps of paper.
 - Cause of "no scales on the belly" (every species): scales shrink toward the belly and the back's ridge, and the count of scales from the snout was the distance divided by the size at the point itself, so a hundred scales back each row slid far past the next. The belly's scales were drawn out into long slanted streaks, too thin for the picture to hold. Both counts are now sums of the sizes on the way there (`maps.scale_rows`).
