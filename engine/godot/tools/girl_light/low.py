@@ -11,7 +11,7 @@ spec=importlib.util.spec_from_file_location('lods','/home/user/alienocean/creatu
 T0=time.time(); K=float(os.environ.get('TRI','1')); ps=pickle.load(open('/tmp/worn_REST.pkl','rb'))
 SUIT={'suit':15000,'jacket':3200,'hem':900,'cord':300,'belt':900,'strap':700,'petal':160,'pack':1500,'packrim':700,'packwall':1100,'light':80,'lightrim':200,'cuff':700,'collar':1500,'thr':200,'thrband':240,'thrlip':260,'thrin':60,'thrglow':60,'wristring':300,'wristline':200,'patch':120,'pocket':160,'pocketbtn':40,'sole':1000,
  'band':900,'chinband':700,'pad':700,'cushion':400,'hinge':160,'cap':220,'capslot':70,'caplight':50,'gasket':700}
-SKIN={'skin_head':13000,'skin_hands':8000,'lipin':300,'throat':300,'teeth':500,'tongue':150,'lash':700,'brow':1100,'moist':120}
+SKIN={'skin_head':13000,'skin_hands':8000,'lipin':1700,'throat':300,'teeth':500,'tongue':150,'lash':700,'brow':1100,'moist':120}
 SKIP=('eye','filmcornea','eyeframe','eyeball','film_b','lamp','lampspot','strands','hair','film_rim')
 def key(n):
     for t in (SUIT,SKIN):
@@ -23,6 +23,11 @@ def light(V,T,N,C,n,wC=0.35,err=0.05,tight=False):
     if tight: V=V+N*3e-5; wC=0      # the cuff's knit is folded flat on itself: two sheets in one place, which the simplifier will not touch
     _,fi,iv=np.unique(np.round(V*1e6).astype(np.int64),axis=0,return_index=True,return_inverse=True); T=fi[iv.ravel()][T]; T=T[(T[:,0]!=T[:,1])&(T[:,1]!=T[:,2])&(T[:,0]!=T[:,2])]      # points with one place are one point for the simplifier
     o=LODS.simplify_attr(T.reshape(-1).astype(np.uint32),V.astype(np.float32),np.hstack([N,C]).astype(np.float32),([0.02]*3+[0.1]*3 if tight else [0.4]*3+[wC]*3),np.zeros(len(V),np.uint8),int(n)*3,err); return o.reshape(-1,3).astype(np.int64)
+def bold(V,T,sides=5,every=10,fat=3.2):
+    """brows and lashes: a few hundred single hairs turn into dots at the game's picture size. Keep every tenth or so, spread evenly, and make it a stroke three times as thick"""
+    rings=9 if len(V)==3780 else 7; s=sides*rings; n=len(V)//s; P=V.reshape(n,rings,sides,3); c=P.mean(2,keepdims=True); m=c[:,rings//2,0]; d=np.full(n,9.); k=[int(np.argmin(m[:,0]))]
+    for _ in range(max(1,n//every)-1): d=np.minimum(d,np.linalg.norm(m-m[k[-1]],axis=1)); k.append(int(np.argmax(d)))
+    keep=np.zeros(n,bool); keep[k]=True; return (c+(P-c)*fat).reshape(-1,3),T[keep[T[:,0]//s]]
 def main():
     lay0=MF.lay; MF.lay=lambda s,V2,c:(lay0(s,V2,c)[0],None)      # the game's mouth keeps the points of the closed one: no walls are cut
     fr=facerig.load(); warm=dict(facerig.EXPR['warm']); mk=lambda **k: fr.make(dict(warm,**k)); base=mk()
@@ -35,7 +40,9 @@ def main():
         k=key(n)
         if k is None: print('left out',n); continue
         V=np.asarray(p[1],float); T=tri(p[2]).astype(np.int64); T=T[(T[:,0]!=T[:,1])&(T[:,1]!=T[:,2])&(T[:,0]!=T[:,2])]; T=outward(V,T.astype(np.int32)).astype(np.int64); N=B.normals(V,T); C=np.asarray(p[3],float); C=np.tile(C,(len(V),1)) if C.ndim==1 else C[:,:3]
-        L=light(V,T,N,C,k[1]*K,err=1.0 if k[0] in ('cuff','collar') else 0.05,tight=k[0] in ('cuff','collar')); u=np.unique(L); m=np.full(len(V),-1); m[u]=np.arange(len(u)); q=dict(name=n,kind=p[5],skin=k[2],V=V[u],N=N[u],C=C[u],T=m[L],full=len(L)==len(T),src=len(out))
+        stroke=n in ('brow','lash') and len(V) in (9100,3780)
+        if stroke: V,T=bold(V,T,every=9 if n=='brow' else 4,fat=3.4 if n=='brow' else 2.4); N=B.normals(V,T)
+        L=T if stroke else light(V,T,N,C,k[1]*K,err=1.0 if k[0] in ('cuff','collar') else 0.05,tight=k[0] in ('cuff','collar')); u=np.unique(L); m=np.full(len(V),-1); m[u]=np.arange(len(u)); q=dict(name=n,kind=p[5],skin=k[2],V=V[u],N=N[u],C=C[u],T=m[L],full=len(L)==len(T),src=len(out))
         if not q['full']: q['hi']=(V.astype(np.float32),N.astype(np.float32),C.astype(np.float32))
         if k[2] and n!='skin_hands':
             i=bi.get(n,0); bi[n]=i+1; b=[x for x in base if x[0]==n][i]; q['shape']={}
