@@ -28,6 +28,12 @@ def test_web_drops_behind_each_spine_to_the_front_of_the_next():
     ph = np.linspace(2, 3, 101)[:-1]; e = fins.spiny_edge(ph, 0.3); assert e[1] > 0.93 and e[85] < 0.74 and np.all(np.diff(e[10:88]) <= 1e-9) and fins.spiny_edge(np.array([3.0]), 0.3)[0] > 0.96
 
 
+def test_the_last_web_runs_on_into_the_soft_part():
+    """a back fin's spiny part that goes over into a soft one: its last web hangs a little between spine and ray; cut like the others it ends in a step there."""
+    ph = np.linspace(5, 7, 201)[:-1]; e, was = fins.spiny_edge(ph, 0.3, 6), fins.spiny_edge(ph, 0.3); last = ph >= 6
+    assert np.allclose(e[~last], was[~last]) and e[last].min() > 0.88 and e[-1] > 0.98 and was[last][:-6].min() < 0.72      # planted: the saw's edge to the end
+
+
 def test_margin_rests_on_the_spines_tips():
     x = np.linspace(0, 0.5, 201); tip = 0.1 + 0.05 * np.sin(np.pi * x / 0.5); saw = tip - 0.03 * np.abs(np.sin(np.pi * x / 0.05)) * (x > 0.02) * (x < 0.48)
     m = fins.margin(np.c_[x, saw], lambda q: 0 * q, 1, (0, 0.5), 11, 11); d = np.abs(np.interp(x, m[:, 0], m[:, 1]) - np.maximum(tip - 0.0, saw))[30:-30]; assert d.max() < 0.012

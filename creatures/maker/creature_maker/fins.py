@@ -1182,11 +1182,12 @@ def streaks(ph, tv, seed, fine=STREAK[0], long=STREAK[1]):
     return np.clip(1.5 * out, -1, 1)
 
 
-def spiny_edge(ph, notch):
+def spiny_edge(ph, notch, onto=None):
     """the free edge over the spines, share of the spine's length (ph: place along the fin, in spines from the front): the web is made fast close under each
     spine's tip at its back and sweeps down, steep and then flat, to the front of the next one, whose point stands clear of it: a saw's edge. (Until 23 Dec
-    a level cut with a peg at each spine.)"""
-    g = ph - np.floor(ph); web = 1 - notch * (0.1 + 0.9 * (1 - (1 - g) ** 1.8)); near = np.abs(ph - np.round(ph)); return np.maximum(web, np.where(near < SPINE_W, 1 - notch * 1.1 * near / SPINE_W, 0))
+    a level cut with a peg at each spine.) onto: the web (its number) behind the last spine of a fin that runs on into a soft part: it is made fast to a ray there, not to a
+    spine's point, and only hangs a little (cut like the others it left a step in front of the soft part of every such fin, 25 Dec)."""
+    g = ph - np.floor(ph); web = 1 - notch * (0.1 + 0.9 * (1 - (1 - g) ** 1.8)); web = web if onto is None else np.where(np.floor(ph) == onto, 1 - notch * (0.1 * (1 - g) + 0.3 * np.sin(np.pi * g)), web); near = np.abs(ph - np.round(ph)); return np.maximum(web, np.where(near < SPINE_W, 1 - notch * 1.1 * near / SPINE_W, 0))
 
 
 def build_fins(form, rec, out, tris_left=None):
@@ -1254,7 +1255,7 @@ def build_fins(form, rec, out, tris_left=None):
     # membrane down to the tail read the stalk as base (angelfish, 23 Dec: five rays rooted in the tail, their web hanging loose behind the fish)
     stalk = min(F['caudal']['x'] - 0.012, form.XEND - TAIL_TIP - TAIL_ROOT_DEPTH) - BARE_STALK
     for m in join_median(F['median'], form):
-        median(m); fins[m['name']].update(spines=m.get('spines', 0), notch=m.get('notch', 0.0), foot=m.get('foot'), rays_show=float(1.0 if m.get('rays_show') is None else m['rays_show']), fold=m.get('fold') if m.get('fold') is not None else STANDS if m.get('edge') and rows_of(m['edge']) > EDGE_ROWS else 1.0)
+        median(m); fins[m['name']].update(spines=m.get('spines', 0), notch=m.get('notch', 0.0), foot=m.get('foot'), runs_on=bool((m.get('joined') or {}).get('rear')), rays_show=float(1.0 if m.get('rays_show') is None else m['rays_show']), fold=m.get('fold') if m.get('fold') is not None else STANDS if m.get('edge') and rows_of(m['edge']) > EDGE_ROWS else 1.0)
     c = F['caudal']; Mb = EDGE_RAYS if c.get('edge') else 17; cx = c['x']
     # the root row lies inside the stalk, TAIL_ROOT_DEPTH in front of the trailing edge (the peduncle closes onto the fin's plane over
     # form.tail_run: the fin's membrane fills the corners where its outline comes in); its height is the body's own there
@@ -1349,7 +1350,7 @@ def build_fins(form, rec, out, tris_left=None):
         # 'under every spine' it cut the record notch (22 % of the ray) into the first ray, which on a falcate soft fin is
         # the lobe's leading edge up to its tip: two prongs at the trevally's dorsal tip (export r7 fins, independent read)
         spine = (np.floor(ph) < sp - 1) & (notch > 0) & spiny(sp, nr)
-        edge = np.where(spine, spiny_edge(ph, notch), 1 - fray_depth(fins[fname], nr, su) * d ** 2)
+        edge = np.where(spine, spiny_edge(ph, notch, sp - 2 if fins[fname].get('runs_on') else None), 1 - fray_depth(fins[fname], nr, su) * d ** 2)
         alpha = (tv < edge).astype(float)
         if key in ('pectoral', 'pelvic') and F[key].get('edge') is not None:
             # the fleshy base is round: over PAIR_ROOT_DEPTH of the rays the two root corners are cut on a quarter ellipse PAIR_ROOT_ROUND of the

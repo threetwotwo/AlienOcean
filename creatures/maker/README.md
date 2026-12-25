@@ -230,7 +230,7 @@ The base carries the body's skin colour over the same depth (the fin atlas). A s
 ceiling study's 1.5 % fray read as saw teeth along the tail at the 1024 atlas); where a fray is drawn it dips between ray tips
 by `SOFT_FRAY` of the ray's length at most, and by no more than `FRAY_GAP` 0.05 of the gap between the two tips on the
 card's margin (`fins.fray_depth`): depth by length alone cut V notches as deep where the rays crowd at a lobe's tip as on the
-open margin (saw teeth along the tail). Over spines the edge dips by the record `notch` between two spine tips only: a
+open margin (saw teeth along the tail). The last web of a spiny part that runs on into a soft one hangs only a little (`fins.spiny_edge` `onto`): cut like the others it stood as a step there. Over spines the edge dips by the record `notch` between two spine tips only: a
 soft fin's single lead spine has no dip (taken under every spine, it cut 22 % of the ray into a falcate lobe's leading edge: two
 prongs at the dorsal tip). The pectoral fin's fleshy base is a plate of the form (critic loop round 2, HP-FINBASE-1; port of the mound parked in
 `plans/fish_restart/r7fins/parked/`): `form.fin_lobe` lays a plate under the fin's own flat footprint (the ray grid on the
