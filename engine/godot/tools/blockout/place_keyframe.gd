@@ -4,6 +4,7 @@
 ## The shot (metres, the picture's own frame: x right, y away, z up from its floor):
 ##   level     the level's record                 origin, turn   where the picture's zero lies in the level (x east, y north, z up from the water) and the compass way it looks (90 = east)
 ##   camera    {"at", "look", "wide": view angle across, degrees, "lens", "focus": the film camera's lens, WorldRoot.LENS_MM and LENS_FOCUS_M; left out = none}
+##   hour      the hour the level opens at; left out = its own
 ##   clock     the sea's clock at the picture, s: which lines of light lie where (tools/light_truth/net_moment.gd); left out = as it comes
 ##   giants    [{"species", "at", "face", "up", "span": tip to tip, "beat": where in its stroke, 0 to 1}]
 ##   girl      {"file": her posed form (.raw: tools/blockout/coral_trees_bake.gd's kind), "at", "up", "face"}: a stand-in for pictures, not the player's body
@@ -25,6 +26,7 @@ func _initialize() -> void:
 	S = JSON.parse_string(FileAccess.get_file_as_string(a["--shot"]))
 	if a["--tries"] != "": tries = JSON.parse_string(FileAccess.get_file_as_string(a["--tries"]))
 	m = KitPlay.new(); m.g = KitPlay.make_game(S.level); g = m.g; root.add_child.call_deferred(m)
+	if S.has("hour"): g.start_hour = float(S.hour)      # the place opens at the picture's hour, so who lives there is where it is then (a jump of the clock moves only the light)
 	var o: Array = S.origin; F = Transform3D(Basis(Vector3.UP, -deg_to_rad(float(S.turn))), Vector3(o[0], o[2] + LagoonWaterField.SURFACE_Y, -o[1]))
 
 func p(q: Array) -> Vector3: return F * Vector3(q[0], q[2], -q[1])
