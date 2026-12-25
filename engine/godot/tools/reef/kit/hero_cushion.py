@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""hero_cushion.py 0.2.0 (hero corals thread, 25 Dec 2026): a broad, low cushion coral, 1.5 to 1.7 m wide, for the slope nearest the eye, where only small finger corals stood. No stalk and no smooth boulder (those
+"""hero_cushion.py 0.2.1 (hero corals thread, 25 Dec 2026): a broad, low cushion coral, 1.5 to 1.7 m wide, for the slope nearest the eye, where only small finger corals stood. No stalk and no smooth boulder (those
 read as animals, round 57): the lobed brain coral Lobophyllia. Many fleshy lobes, each a big polyp or a short winding row of them, stand side by side on one low mound; each has a puffy pale lip round a deeper
 middle, and between them run narrow dark gaps. The lobes keep the size they have on a small colony (6 to 14 cm): they tell the eye how large the cushion is. The mound follows the rock: its rim lies flat on it.
 0.2.0: its lobes run down to the stone and its foot widens as it goes down; before, the rim turned under and left a black gap (round 60, both judges).
@@ -15,7 +15,7 @@ SHAPES = {"a": dict(seed=5, cell=(.068, .100), mounds=[(0, 0, .56, .50, .27), (.
           "b": dict(seed=17, cell=(.072, .108), mounds=[(0, 0, .48, .46, .30), (-.36, -.12, .34, .36, .19), (.30, -.28, .32, .30, .21), (.24, .34, .34, .28, .15)])}
 WAYS = {"rose": ("#5e2150", "#c9587f", "#f3b0ba"), "salmon": ("#6b2a3c", "#cf6a62", "#f6bd9f")}
 H_, TALL, GAP = .0062, .058, -.007
-LEVELS = ((0.0, 46000), (4.0, 17000), (8.0, 5600), (14.0, 1700), (25.0, 500))
+LEVELS = ((0.0, 24000), (4.0, 17000), (8.0, 5600), (14.0, 1700), (25.0, 500))
 
 def build(shape, way):
     o = SHAPES[shape]; g = np.random.default_rng(o["seed"]); M = o["mounds"]; lo = [min(m[0] - m[2] for m in M) - .16, -.24, min(m[1] - m[3] for m in M) - .16]; hi = [max(m[0] + m[2] for m in M) + .16, max(m[4] for m in M) + .16, max(m[1] + m[3] for m in M) + .16]

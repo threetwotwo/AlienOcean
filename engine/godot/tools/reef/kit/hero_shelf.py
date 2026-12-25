@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""hero_shelf.py 0.2.0 (hero corals thread, 25 Dec 2026): a great shelf coral, about 2 m wide: broad scoops one over the other, the form both blind judges like best over a field of small corals (round 57). Until now
+"""hero_shelf.py 0.2.1 (hero corals thread, 25 Dec 2026): a great shelf coral, about 2 m wide: broad scoops one over the other, the form both blind judges like best over a field of small corals (round 57). Until now
 the kit's little stack of 0.5 m stood there at 2 to 4.6 times its size, with rims as thick as a wrist and nothing on them that tells how large they are. Grown as plate corals grow (Montipora, Echinopora):
 one crust climbs the rock and sends out a shelf wherever light still falls; the lower ones are older, wider and reach farther out, the young ones on top are small and steep. Each is poured out of the crust like
 a trumpet, thins to its rim and carries forking ribs a finger apart (hero_plate.leaf), whatever the size of the shelf.
@@ -22,7 +22,7 @@ MANTLE = 1.12      # a: how far out its crust drapes over the rock, m; it falls 
 def mantle(x, z):      # -> how far out a place lies (1 = the crust's edge), the crust's height there, how near it is to the lip of one of its terraces
     a = np.arctan2(z, x); s = np.hypot(x, z) / (1 + .09 * np.sin(3 * a + 1) + .06 * np.sin(7 * a + 2) + .035 * np.sin(13 * a)); f = (s * 5.6 + .30 * np.sin(5 * a + 4 * s) + .16 * np.sin(11 * a + 1)) % 1.0
     return s / MANTLE, .10 - .50 * s ** 2.6 + .065 * f ** 1.6 * np.clip(s / .4, 0, 1), f
-LEVELS = ((0.0, 46000), (5.0, 16000), (10.0, 5200), (18.0, 1600), (30.0, 520))
+LEVELS = ((0.0, 24000), (5.0, 16000), (10.0, 5200), (18.0, 1600), (30.0, 520))
 
 def build(shape, way):
     o = SHAPES[shape]; g = np.random.default_rng(o["seed"]); sh = o["shelves"]; a = np.radians(o["tilt"]); n = np.array([np.sin(a), np.cos(a), 0]); wall = o["tilt"] > 10; up_wall = np.array([-np.cos(a), np.sin(a), 0]); P = []
