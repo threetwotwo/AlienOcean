@@ -8,7 +8,8 @@ Works on the place's own scene.json (stones and corals as 3 x 4 matrices) from a
   gather    a mound's crowd of small equal corals becomes a few large smooth forms and broad touching cushions of one kind and colour (see gather)
   put       one large coral of the kit on the sand with small ones round its foot (see put)
   drift     a low bed of small corals on the sand at a reef's foot (see drift)
-  drop      [[file word, [x, y, z], r], ...] single corals that go (one that sticks out over nothing)
+  drop      [[file word, [x, y, z], r], ...] single corals that go (one that sticks out over nothing), before all the rest
+  hidden    the same, as the very last thing, so nothing else moves: corals no view can see, near an eye, where each is a whole bush to draw
   swap      corals of some files in a box become another file of the same height ("kinds": [[from, to], ...]; a red fan is brown at 12 m, a lavender one still lavender)
   paint     how light the corals of a few files stand in a box (x, y, and z if wanted): "light" = x of their own paint, "times" = x of what they have, "least" = none under x of their own paint
 usage: garden_step.py <place folder> <plan.json> [--out scene.json]      then the coats (garden_coats.py) are laid again
@@ -228,6 +229,15 @@ def drift(s, sand, d):
     print('drift %s: %d corals' % (d['name'], len(got)))
 
 
+def drop(s, picks):
+    for word, at, r in picks:
+        n = 0
+        for e in s['reef']:
+            gone = [i for i, q in enumerate(e['at']) if 'light' in e and word in e['file'] and np.linalg.norm(np.array(q)[[3, 7, 11]] - at) < r]; n += len(gone)
+            if gone: print('drop: %d %s at %s' % (len(gone), word, at)); [e.__setitem__(k, [v for i, v in enumerate(e[k]) if i not in gone]) for k in ('at', 'light', 'clump', 'role') if k in e]
+        if not n: print('drop: NOTHING, no %s at %s' % (word, at))
+
+
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument('place'); ap.add_argument('plan'); ap.add_argument('--out'); a = ap.parse_args(); s = json.load(open(os.path.join(a.place, 'scene.json'))); rec = json.load(open(os.path.join(a.place, 'profile.json'))); plan = json.load(open(a.plan))
     sand = Sand(a.place, rec['ground']); ways = [np.array(w)[:, :2] for w in rec['ways'].values()]; count = lambda: sum(len(e['at']) for e in s['reef'] if 'light' in e); n0 = count(); all_ = sum(len(e['at']) for e in s['reef']); by = {}
@@ -237,10 +247,7 @@ def main():
     for d in plan['reefs']: reef(s, by, sand, d, dense)
     added = {(id(e), i) for e in s['reef'] for i in range(had[id(e)], len(e['at']))}
     if plan.get('keep_n', True): out(s, count() - n0, added, ways, sand)
-    for word, at, r in plan.get('drop', []):
-        for e in s['reef']:
-            gone = [i for i, q in enumerate(e['at']) if 'light' in e and word in e['file'] and np.linalg.norm(np.array(q)[[3, 7, 11]] - at) < r]
-            if gone: print('drop: %d %s at %s' % (len(gone), word, at)); [e.__setitem__(n, [v for i, v in enumerate(e[n]) if i not in gone]) for n in ('at', 'light', 'clump', 'role') if n in e]
+    drop(s, plan.get('drop', []))
     home = [[*rec['family']['at'], .85]] if 'family' in rec else []
     for d in plan.get('gather', []): gather(s, {**d, 'leave': d.get('leave', []) + home}, sand)
     for d in plan.get('put', []): put(s, sand, d)
@@ -262,6 +269,7 @@ def main():
             for i, q in enumerate(e['at']):
                 if all(a < v < b for a, v, b in zip(d['box'][0], (q[3], q[7], q[11]), d['box'][1])): e['light'][i] = d['light'] if 'light' in d else max(e['light'][i], d['least']) if 'least' in d else round(e['light'][i] * d['times'], 3); n += 1
         print('paint: %d corals %s (%s)' % (n, 'at %.2f' % d['light'] if 'light' in d else 'at least %.2f' % d['least'] if 'least' in d else 'x %.2f' % d['times'], d['what'][:60]))
+    drop(s, plan.get('hidden', []))
     print('coats: ' + '; '.join(garden_coats.lay(s['stones'], s['reef']))); print('%d stones, %d corals (%d before), %d with shells (%d before)' % (len(s['stones']), count(), n0, sum(len(e['at']) for e in s['reef']), all_))
     json.dump(s, open(a.out or os.path.join(a.place, 'scene.json'), 'w'), separators=(',', ':'))
 
