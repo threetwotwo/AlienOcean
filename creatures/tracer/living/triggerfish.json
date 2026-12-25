@@ -446,8 +446,8 @@
  "eye": {
   "x": 0.318,
   "y": 0.152,
-  "R": 0.032,
-  "pupil": 0.42
+  "R": 0.028,
+  "pupil": 0.44
  },
  "eye_from": "599716479",
  "ground_tone": {
@@ -780,9 +780,9 @@
    "name": "yellow stripe from the lips to the side fin",
    "fins": false,
    "lab": [
-    82,
-    6,
-    74
+    80,
+    8,
+    76
    ],
    "outlines": [
     [
@@ -1019,9 +1019,9 @@
    "name": "its orange end",
    "fins": false,
    "lab": [
-    74,
-    16,
-    72
+    77,
+    13,
+    76
    ],
    "outlines": [
     [
@@ -1187,7 +1187,6 @@
      ]
     ]
    ],
-   "fade_SL": 0.007,
    "from": "iNaturalist 90408380 (alive over sand: its colours)"
   },
   {
@@ -1698,9 +1697,9 @@
    "name": "orange saddle",
    "fins": false,
    "lab": [
-    62,
-    24,
-    68
+    57,
+    20,
+    54
    ],
    "outlines": [
     [
@@ -3925,9 +3924,9 @@
    "name": "blue brow over the eyes",
    "fins": false,
    "lab": [
-    62,
+    58,
     -6,
-    -46
+    -34
    ],
    "outlines": [
     [
@@ -4707,9 +4706,9 @@
    "name": "blue lines down the cheek",
    "fins": false,
    "lab": [
-    76,
-    -12,
-    -30
+    82,
+    -8,
+    -18
    ],
    "outlines": [
     [
@@ -5613,9 +5612,9 @@
    "name": "yellow lips",
    "fins": false,
    "lab": [
-    80,
-    -5,
-    50
+    82,
+    1,
+    48
    ],
    "outlines": [
     [
@@ -6544,8 +6543,8 @@
     -4,
     -12
    ],
-   "film": 0.28,
-   "web": 0.8,
+   "film": 0.5,
+   "web": 1.0,
    "from": "iNaturalist 599716479 (flat side-on against black, 1567 px a body length, fins open): clear, white rays"
   },
   "anal": {
@@ -6559,8 +6558,8 @@
     -4,
     -12
    ],
-   "film": 0.28,
-   "web": 0.8,
+   "film": 0.5,
+   "web": 1.0,
    "from": "iNaturalist 599716479 (flat side-on against black, 1567 px a body length, fins open): clear, white rays"
   },
   "pectoral": {
@@ -6574,8 +6573,8 @@
     -4,
     -12
    ],
-   "film": 0.28,
-   "web": 0.8,
+   "film": 0.5,
+   "web": 1.0,
    "from": "iNaturalist 599716479 (flat side-on against black, 1567 px a body length, fins open): clear, white rays"
   },
   "caudal": {
@@ -6589,8 +6588,8 @@
     -3,
     -8
    ],
-   "film": 0.45,
-   "web": 0.8,
+   "film": 0.6,
+   "web": 1.0,
    "from": "iNaturalist 599716479 (flat side-on against black, 1567 px a body length, fins open)"
   }
  },
@@ -6633,8 +6632,8 @@
   "style.pure": 0.45,
   "style.vessels": 0.2,
   "paint.eye.look": {
-   "bright": 0.6,
-   "ring": 0.6,
+   "bright": 0.35,
+   "ring": 0.4,
    "iris2": "#d89a30",
    "inner": 0.12
   },
@@ -6642,7 +6641,10 @@
   "skeleton.gills.show": [
    0.5,
    0.0
-  ]
+  ],
+  "skeleton.median.d2.rays_show": 0.4,
+  "skeleton.median.an.rays_show": 0.4,
+  "skeleton.median.caudal.rays_show": 0.45
  },
  "hand_from": "leathery skin: no cheek bones show (599716479)"
 }
