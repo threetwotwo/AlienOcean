@@ -1,5 +1,11 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (25 Dec 2026, ships thread): the small sub can be boarded and driven (a grey stand-in; the look is Gary's to pick)
+- core/m09_vessel/submersible.gd: Thalassa's sub steering, held to its own trace (0.15 mm over 15 s). Our small sub's numbers: 5.3 m/s cruise, 8.8 at full thrust, calmer turns.
+- She gets in from below through an open ring (the cabin holds air like a diving bell), sits, takes the sticks, and leaves the same way: core/m09_vessel/aboard.gd, one act of her motor, no cut and no fade. Triangle / F.
+- adapters/godot/vessel_rig.gd: solid hull, swept against rock, the camera eases from her to the sub and back; with nobody in it, it lifts itself until she fits under the door.
+- It needs about 4.5 m of water; the home lagoon (2.4 m) is too shallow for it.
+- tests/test_sub_play.gd: 18 cases with two planted faults (four sides, drifting, 5 m of water, walls up to 25 m/s, scraping, surface, beach, low over sand). Not yet: a sleeping or resting sub, docking, a passenger, lamps, sound. Not run on the Mac.
 ## 0.6.0-dev (25 Dec 2026, girl in the game thread): the finished girl, light enough to play (behind a switch)
 - New body AO_GIRL_BODY=girl: the film model's suit, skirt, face, headphones and pack on the game's own skeleton (77,000 triangles near, two lighter versions far, hair in locks on top). Her skirt hangs on 12 hinges, the curl and the bob
   swing in the water, she blinks and looks. adapters/godot/girl_model.gd, look/girl_light*.gdshader (6,350 to 6,520 instructions on the M1), builder and README in tools/girl_light. She is the swimmer in the calm garden (Gary's Yes, 25 Dec; record key "swimmer": "girl"); every other place keeps the grey stand-in.
