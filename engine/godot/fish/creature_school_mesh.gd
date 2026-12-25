@@ -277,7 +277,7 @@ static func _across(ring: PackedVector3Array, mid: Vector3, ax: Vector3) -> Vect
 ## The clear dome's values on an eye's material (the key frame stage draws its fish with them too: tools/keyframe_stage.gd).
 static func dome_uniforms(sm: ShaderMaterial, dm: Dictionary) -> void:
 	var h := float(dm.rise); sm.set_shader_parameter("eye_dome", Vector3(h, 2.0 * h / (1.0 + h * h), 0.5 * float(dm.rim_uv))); sm.set_shader_parameter("eye_catch", Vector2(dm.catch[0], dm.catch[1]))
-	var fo = dm.get("foil"); if fo != null: sm.set_shader_parameter("eye_foil", Vector4(fo[0], fo[1], fo[2], fo[3])); sm.set_shader_parameter("eye_foil_in", float(dm.foil_in))      # (packed since 25 Dec)
+	var fo = dm.get("foil"); if fo != null: sm.set_shader_parameter("eye_foil", Vector4(fo[0], fo[1], fo[2], fo[3])); sm.set_shader_parameter("eye_foil_in", float(dm.foil_in)); var pt = dm.get("point"); if pt != null: sm.set_shader_parameter("eye_point", Vector2(pt[0], deg_to_rad(pt[1])))      # (packed since 25 Dec)
 	if dm.has("socket_rgb"): sm.set_shader_parameter("eye_socket", Vector4(dm.socket_rgb[0], dm.socket_rgb[1], dm.socket_rgb[2], dm.iris_share))
 
 ## The clear dome over the iris (maker cage/eye.py dome_mesh, extras eye.dome): {} for an export whose eye map carries its own painted highlight.

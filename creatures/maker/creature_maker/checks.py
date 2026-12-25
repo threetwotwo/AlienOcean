@@ -1521,7 +1521,8 @@ def nostril_check(C, V, form, rec):
         d = float(np.median((c - V[F_]) @ nr)) / n['depth']; depth.append(d)
         if d < NO1_DEPTH_MIN: bad.append(f'{tag}: floor not under the skin')
         if np.hypot(c[0] - n['x'], c[1] - n['y']) > NO1_OFF_MAX * n['r']: bad.append(f'{tag}: off the record point')
-        if np.abs(rr / r0 - 1).max() > NO1_ROUND: bad.append(f'{tag}: rim not round')
+        lo, hi = n.get('r_slit') or (r0, r0)
+        if rr.min() < lo * (1 - NO1_ROUND) or rr.max() > hi * (1 + NO1_ROUND): bad.append(f'{tag}: rim not round')
         if not all(frozenset((a, b)) in sharp for ring in (R_, F_) for a, b in zip(ring, ring[1:] + ring[:1])): bad.append(f'{tag}: rings not sharp')
         if tissue & set(n.get('cell') or []): bad.append(f'{tag}: cut into the soft tissue roll round the eye')
         if n.get('cell'):
