@@ -35,7 +35,7 @@ const vec3 C[5] = {vec3(0.94, 0.34, 17.0), vec3(-0.42, 0.91, -13.0), vec3(0.55, 
 float gap(vec2 e) {
 	e = (e - cloud_at) * 6.2831853 / cloud_m;
 	float x = 0.0; for (int i = 0; i < 5; i++) x += cos(dot(C[i].xy, e) - C[i].z * (t - cloud_shift) * 0.0062831853);
-	return smoothstep(-0.45, 0.35, x / 5.0);
+	return smoothstep(-0.3, 0.2, x / 5.0);
 }
 
 void fragment() {
