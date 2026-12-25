@@ -42,3 +42,39 @@ def test_ground_and_white():
 def test_under_the_eye():
     f = np.full((RC.NY, RC.NX), -5.0); c = int(0.3 * RC.NX); f[:, c - 12:c + 12] = 5; eye = (0.3, 0.2, 0.03, 0.2); g = f.copy(); y, x = np.mgrid[0:RC.NY, 0:RC.NX]
     g[np.hypot((RC.S_[x] - 0.3), (RC.H_[y] - 0.2) * 0.2) < 0.045] = -9; out = RC.under_eye(g, eye); assert (out[:, c] > 0).all()
+
+
+WHITE_, LEMON, SADDLE = np.array([86.0, 0, 4]), np.array([84.0, -12, 72]), np.array([66.0, 16, 62])
+
+
+def banded():
+    """a black fish with a white band, a lemon one hard beside it, and a small orange saddle; its black is a little blue, as water leaves it"""
+    L = np.ones((RC.NY, RC.NX, 1)) * np.array([14.0, 6, -14])
+    for (a, b), c in (((0.35, 0.5), WHITE_), ((0.5, 0.68), LEMON), ((0.1, 0.14), SADDLE)): L[:, (RC.S_ >= a) & (RC.S_ < b)] = c
+    return RC.rgb(ND.gaussian_filter(L, (1, 1, 0)))
+
+
+def test_a_banded_fish():
+    R = banded(); p, Q = RC.layers(R); near = lambda c: min(np.linalg.norm(q['lab'] - c) for q in Q)
+    assert p[0] < 22 and np.hypot(*p[1:3]) < 4          # its broadest band is the ground, and black is black
+    assert max(near(c) for c in (WHITE_, LEMON, SADDLE)) < 8          # two yellows apart: a lemon band, an orange saddle
+    D = RC.lab(RC.drawn(p, RC.paint(p, Q, 'test')['marks'])); i = np.abs(RC.S_ - 0.5) < 0.01; assert D[40:-40, i, 0].min() > 60          # no line of the black ground between white and lemon
+
+
+def test_bands_run_on_up_the_fins():
+    LV = dict(top=[[0, 0.02], [0.3, 0.2], [0.6, 0.2], [1, 0.05]], bot=[[0, -0.02], [0.3, -0.2], [0.6, -0.2], [1, -0.05]]); p, Q = RC.layers(banded()); M = RC.paint(p, Q, 'test', 1.0, LV)['marks']; assert all(m['run_on'] for m in M)
+    P = np.array([[0.4, 0.3], [0.9, 0.5], [1.3, 0.6]]); h = RC.heights(LV, P); assert abs(h[2, 1] - 0.6 / 0.05) < 0.5          # over the thin stalk the same height is many half depths
+    white = min(M, key=lambda m: np.linalg.norm(np.array(m['lab']) - WHITE_)); o = np.array(white['prepattern']['outlines'][0]); top = o[o[:, 1] > 1.3]; assert top[:, 0].max() > 0.5 + 0.9 * RC.FIN_TALL          # it leans back as told
+
+
+def test_a_dark_eye_stays_dark():
+    d = RC.dark_eye(dict(iris='#201d1a', iris_ring='#4a4640')); assert d['bright'] < 0.2 and d['ring'] < 0.2
+    assert RC.dark_eye(dict(iris='#6e5526', iris_ring='#dcb548')) is None
+
+
+def test_a_coat_read_by_hand_alone():
+    """one sharp photo is enough: ground, marks and fins from the living file, no blend of many (the butterflyfish)"""
+    import json, pathlib
+    LV = json.loads((pathlib.Path(__file__).parents[1] / 'living' / 'butterflyfish.json').read_text()); P = RC.by_reader(LV)
+    assert P['ground']['back']['lab'] == LV['ground_tone']['back'] and len(P['marks']) == len(LV['marks_seen']) and P['fins']['pectoral']['film'] == 0.1
+    band = next(np.array(m['prepattern']['outlines'][0]) for m in P['marks'] if 'eye' in m['name']); assert band[:, 1].min() < -1 and abs(band[:, 0].mean() - 0.17) < 0.03

@@ -104,6 +104,12 @@ def test_the_lower_half_of_the_section_may_be_measured_too():
     assert all(b[0] > a[0] for a, b in zip(O['nLo'], O['nLo'][1:]))
 
 
+def test_a_finishers_hand_is_laid_over_every_rebuild():
+    n = len(D['record']['outline']['hw']) - 1; H = {'style.shape.cheek': 0.2, f'outline.hw.{n}.1': 1.25}; LH = dict(LV, hand=H, cover=dict(rear=[[0.4, 0.07], [0.36, -0.06], [0.3, -0.2]], step=0.001))
+    a, b = (living.apply(D, q)['record'] for q in (LH, LV)); SL = a['outline']['end']; assert a['style']['shape']['cheek'] == 0.2 and a['outline']['hw'][n][1] == 1.25 and a['_hand']['paths'] == sorted(H)
+    assert abs(a['gill']['u'] - 0.4 * SL) < 0.02 and abs(a['skeleton']['gills']['step'] - 0.001 * SL) < 1e-3 and '_hand' not in b and len(b['skeleton']['gills']['opercle']['margin']) == len(D['record']['skeleton']['gills']['opercle']['margin'])
+
+
 def test_a_mouth_falls_evenly_to_its_corner():
     """seen from the side a living mouth's line is nearly straight: half way back it has fallen about half (0.35 to 0.5), not a quarter and then a plunge (25 Dec: a clownfish that sulked)"""
     assert 0.35 < 0.5 ** living.FALL <= 0.5

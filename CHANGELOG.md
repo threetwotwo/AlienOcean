@@ -12,6 +12,11 @@ day the milestone was reached.
 ## The girl from behind: new hair that moves, new neck, jacket, smaller pack (25 Dec, girl's hair and neck thread)
 - What you will see: from the player's camera real locks of hair that stay behind on a turn, stream back as she swims and glide back into shape; hair in the full shape Gary picked on 23 December (floaty bob, broad curl); under water a thin clear film of air before her face; a slim neck with a folded collar; a pack that no longer hides her; a jacket with a knitted band instead of the open skirt, which cut through her legs. Clip: plans/girl_body/hair_dec25/108.
 - How: 71 closed locks with four joints each (`adapters/godot/girl_hair.gd`, `tools/girl_light/locks.py`), her own neck joints in `girl_bind.json`, the film look's law of light (`look/girl_light.gdshader`, `look/girl_hair.gdshader`). Replaces the 2,720 strips of the light girl of last night. Details: engine/godot/CHANGELOG.md.
+## A perch-like fish has the mouth of one (25 Dec, fish faces thread)
+- What you will see once the snapper is packed: its upper lip widens into a blunt blade that hangs over the corner of the mouth, a thick lower lip is tucked under it, the line runs nearly level in front; its iris is molten gold in a thin ring. A blind judge had read the two thin lips as tusks and the mouth as sullen.
+- `face.py` `plate` (record `mouth.plate`): the maxilla as a blade, measured on two living snappers close up; the lower lip no longer thins to a point; the lower jaw's skin carries none of the blade, so it stays with the upper jaw when the mouth opens. `tracer/species_tracer/living.py`: `mouth.fall`, `mouth.plate`; numbers in `living/snapper.json`. Fish whose record says nothing keep their mouths.
+- Eye: `eye_foil` calmer and purer (`FOIL_WAVE` 0.08), `maps.py` `foil` keeps more of the metal's own colour, `ao_style.py` `iris_share` 0.96 (0.92).
+- Checks: `test_head_form.py`, `test_the_upper_jaw_ends_in_a_blunt_blade_over_a_thick_lower_lip`.
 
 ## Snappers and clownfish take turns too (25 Dec, animal stories thread)
 - What you will see: nothing new. The snapper that meets her thinks at every step while she is within 9 m, the clownfish whenever she is within 8 m of their anemone; the others think a few times a second and glide on a curve between.

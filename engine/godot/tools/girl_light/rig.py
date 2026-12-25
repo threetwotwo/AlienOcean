@@ -59,11 +59,14 @@ def under(p,q):      # cloth that lies under something fastened to her moves wit
 def weights_of(name,p,T):
     n=len(p); a=name.split('_')[0]
     if name.startswith(('pack','light','petal','thr')) and a!='throat': return one(n,PACK)
-    if a in ("jacket","hem","cord"): q=jacket(p); k=ss(.090,.012,ON["pack"].query(p)[0])*(p[:,1]>.03); return q*(1-k)[:,None]+one(n,PACK)*k[:,None]
+    if a in ("jacket","hem","cord"): q=jacket(p); k=ss(.090,.012,ON["pack"].query(p)[0])*(p[:,1]>.03)*ss(.745,.785,p[:,2]); return q*(1-k)[:,None]+one(n,PACK)*k[:,None]
     if a=="belt": k=ss(.090,.012,ON["pack"].query(p)[0])*(p[:,1]>.03); return one(n,WAIST)*(1-k)[:,None]+one(n,PACK)*k[:,None]
     if a in ('band','chinband','pad','cushion','hinge','cap','capslot','caplight','gasket','lipin','throat','teeth','tongue','lash','brow','moist','film'): return one(n,{'head':1.})
     if a in ('cuff','wristring','wristline'): return one(n,{'lowerarm_tw3_'+name[-1]:1.})
-    if name=='skin_hands': return smooth(split(p,near(handtree,M[handpt],p,6)),T,p,3)
+    if name=='skin_hands':      # what is inside the cuff stays with the forearm: a bent hand pushed its wrist out through the knit
+        q=smooth(split(p,near(handtree,M[handpt],p,6)),T,p,3)
+        for s in 'lr': m=np.sign(p[:,0])==np.sign(J['hand_'+s][0][0]); w,d=J['hand_'+s][0],J['hand_'+s][0]-J['lowerarm_'+s][0]; h=(p-w)@(d/np.linalg.norm(d)); k=(ss(.012,-.005,h)*m)[:,None]; q=q*(1-k)+one(n,{'lowerarm_tw3_'+s:1.})*k
+        return q
     if name=='skin_head':
         o=split(p,near(tree,M,p)); x,y,z=p.T      # the skull begins on a slant, from under her chin up to the hairline; below it the two neck bones share the turn, so the nape bends over its whole length
         zs=np.interp(y,[-.06,.07],[1.258,1.332]); h=ss(zs-.040,zs+.012,z); up=ss(1.258,1.306,z); lo=ss(1.192,1.238,z); keep=np.clip(1-lo,0,1)[:,None]
@@ -74,8 +77,8 @@ def weights_of(name,p,T):
     if a in ('suit','strap'): q=under(p,q)
     if a=='strap': t=ss(.06,.115,p[:,1])[:,None]*ss(1.2,1.1,p[:,2])[:,None]; q=q*(1-t)+one(n,PACK)*t
     if a in ('patch','pocket','pocketbtn'): q[:]=q.mean(0)
-    if a=='suit':      # a thick boot does not bend round the ankle like skin: it takes the turn over a longer way
-        q=q
+    if a=='suit':      # between the legs the cloth goes over from one thigh to the other on a hand's width and stays a little with her hips; on 20 mm it turned inside out in a long stride
+        x,z=p[:,0],p[:,2]; r=p[:,0]*np.sign(J['thigh_l'][0][0]); l=ss(-.045,.045,r)[:,None]; k=(ss(.055,.020,np.abs(x))*ss(.505,.550,z)*ss(.80,.72,z))[:,None]; h=float(os.environ.get('SEAM','.35')); q=q*(1-k)+(one(n,{'pelvis':h})+(1-h)*(one(n,{'thigh_l':1.})*l+one(n,{'thigh_r':1.})*(1-l)))*k
     return q
 def four(Wt):
     i=np.argsort(-Wt,axis=1)[:,:4]; w=np.take_along_axis(Wt,i,1); w/=w.sum(1)[:,None]; q=np.floor(w*65535+.5); q[:,0]+=65535-q.sum(1); return i.astype(np.uint8),q.astype(np.uint16)
