@@ -121,7 +121,7 @@ func _shot(d: float) -> void:
 	if _view == "bed": want = w(28.4, -23.1, -18.4); at = w(25.2, -20.6, -19.1).lerp(p, 0.5); lens.fov = 50.0
 	if _view == "face": var n: Vector3 = s.body.pos; var f: Vector3 = s.body.fwd(); want = n + f * 1.5 + f.cross(Vector3.UP) * 0.9 + Vector3.UP * 0.35; at = s.body.back(0.35); lens.fov = 45.0
 	if _view == "alone": want = w(28.2, -19.7, -18.85); at = w(25.4, -18.4, -19.35).lerp(p, 0.6); lens.fov = 45.0      # low over the sand, at the last one left in the bed
-	if _view == "rest": want = w(27.6, -20.5, -18.2); at = w(23.8, -22.3, -19.3); lens.fov = 45.0      # the bed in the shade
+	if _view == "rest": want = w(25.3, -19.3, -18.1); at = w(23.9, -22.3, -19.3); lens.fov = 50.0      # the bed in the shade
 	if _view == "meet": want = w(32.3, -20.6, -18.4); at = her.lerp(s.body.back(0.4), 0.45); lens.fov = 42.0      # at her height, from where it is heading: her face, and the one she looks at
 	if _view == "her": var side := (p - her); side.y = 0.0; side = side.normalized(); want = her - side * 1.5 + side.cross(Vector3.UP) * 1.3 + Vector3.UP * 0.35; at = her.lerp(p, 0.55); lens.fov = 58.0      # past her shoulder at whoever is up
 	g.world_root.set_fov(lens.fov); _hang(d, her, p)
