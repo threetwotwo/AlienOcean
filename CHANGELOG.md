@@ -4,6 +4,13 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## The garden's next light: one group in the sun in every view, gold that stays gold (25 Dec, water and light thread)
+- What you will see: at the meeting the girl, the snapper, the pink ledge and its crown, the brain corals and the violet mound stand in the sun together, with the teal and lilac corals behind them in deep, clean shade; half way in the great anemone is the bright spot; at her start the sand, the red fans, the golden reef and the pink fan she swims to are sunny, the violet reef is in shade. Golden corals 12 m away are gold, no longer olive. The open water is a cleaner turquoise.
+- In play the open ocean's deep blue lay over everything once the eye was past 4 m, near sand and corals too (.58 of it at her start); our stills, drawn for an eye 3.4 m down whatever the place, had almost none. `world_root.gd _grade_floor` now counts from the depth the place's light is made for (light_neutral_z; the lagoon is unchanged; canyons and coral trees now look in play as in their stills), test T13. `tools/blockout/place_keyframe.gd` gives the water the eye's own depth.
+- A level's "water" may now say "far_blue" (how much of that blue far water takes on; near things keep their colour) and "sand_red" (the red of the floor's own paint).
+- `world_dress/light/calm_garden.json`: gaps of sun 12.5 m apart and deeper (clouds .84), shade no longer lifted, "red" 1 (gold keeps its red over the way to her eye), "sand_red" .8, "far_blue" .22. Supersedes this morning's.
+- New `tools/light_truth/gap_search.py`: finds where the gaps must lie so that all of a profile's "sun_on" and "sun_off" fit; test T12 then checks it.
+
 ## Mouths that suit the unusual heads (25 Dec, fish faces thread)
 - What you will see once a species is packed again: lips that fan evenly round the mouth's corner, also on a flashlight fish and a glassy sweeper; a fine pale strip along the gum where they had needle teeth; no dark slit up the glassy sweeper's gill cover; a light patch under the flashlight fish's eye with a clean, rounded edge.
 - Mouth (`cage/mouth.py`, `cage/__init__.py`, `cage/near.py`, `pose_head.py`): the lips' rows are the slit's outline moved out over the skin; the head ring is held back only where a column passes the lips; fewer loops and leaning columns where the skin would cross; the upper jaw lets go of a long throat. `record.py`: a jaw joint drawn in front of the mouth's corner is set behind it.
