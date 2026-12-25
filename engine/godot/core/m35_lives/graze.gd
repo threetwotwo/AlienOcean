@@ -11,6 +11,7 @@ extends RefCounted
 const Wariness := preload("res://core/m08_wary/wariness.gd")
 const Nature := preload("res://core/m08_wary/nature.gd")
 const Body := preload("res://core/m35_lives/swimmer_body.gd")
+const Turns := preload("res://core/m35_lives/turns.gd")
 enum State {GO, NEAR, PECK, LOOK, FLEE, REST}
 const DOING := ["moving on with the others", "looking for a bite", "grazing", "looking round", "fled", "resting close to the stone"]
 const DEF := {"fid_m": 1.5, "calm_v": 1.5, "still_k": 0.3, "rush_k": 2.4, "trust_k": 0.35, "trust_s": 40.0, "notice_m": 6.0, "trust_loss": 0.45, "sees_m": 8.0, "len": 0.17, "cruise": 0.62, "hop_v": 0.42,
@@ -22,8 +23,7 @@ class One:
 	extends RefCounted
 	var i := 0; var len := 0.17; var state := 0; var t := 0.0; var pos := Vector3.ZERO; var vel := Vector3.ZERO; var face := Vector3.RIGHT; var quiet := 99.0; var body = Body.new()
 	var patch := 0; var spot = null; var left := 0; var bites := 0; var beat := 0.0; var bit := false; var here := 0.0; var looks := 0.0; var wait := -1.0; var next := -1; var push := 0.0; var ph := 0.0; var sees := false; var dir := Vector3.RIGHT; var look_s := 1.5; var gave := 0.0; var fix := Vector3.ZERO; var from := -1; var nigh := PackedInt32Array(); var far := 1e6
-	# between its turns: when its last one was, from where to where it glides (without the nod), how far along, how fast it gets there
-	var last := 0.0; var slow := 0.0; var nigh_s := 0.0; var owed := 0.0; var fw := Vector3.RIGHT; var a := Vector3.ZERO; var b := Vector3.ZERO; var fa := Vector3.RIGHT; var at := Vector3.ZERO; var a1 := Vector3.ZERO; var b1 := Vector3.ZERO; var fa1 := Vector3.RIGHT; var fb1 := Vector3.RIGHT; var fv := Vector3.ZERO; var way := 1.0; var pace := 1.0
+	var glide = Turns.new(); var last := 0.0; var slow := 0.0; var nigh_s := 0.0; var owed := 0.0; var fw := Vector3.RIGHT      # between its turns: how it glides (without the nod), when its last one was
 	var bold := 0.5; var lively := 0.5; var curious := 0.5
 
 ## Heights asked of the world once and kept: `ask` (x, z) -> y at the corners of a 12 cm net, laid as they come by.
@@ -60,7 +60,7 @@ func setup(places: Array, n: int, seed_: int, params := {}) -> void:
 	for i in n:
 		var f := One.new(); f.i = i; f.bold = g.bold[i]; f.lively = g.lively[i]; f.curious = g.curious[i]; f.len = float(p.len) * _rng.randf_range(0.88, 1.1); f.ph = _rng.randf() * TAU; f.patch = first; f.looks = _rng.randf_range(2.0, 12.0)
 		var a := _rng.randf() * TAU; var r := sqrt(_rng.randf()) * float(patches[first].r); f.dir = Vector3(cos(f.ph), 0, sin(f.ph)); f.here = _rng.randf_range(0.0, 6.0)
-		f.body.half = 0.045; f.body.gap = 0.10; f.body.turn = 3.4; f.body.arrive = 5.0; f.body.trail_len = 0.1; f.body.place(c + Vector3(cos(a) * r, 0.25 + 0.03 * i, sin(a) * r), f.dir); f.pos = f.body.pos; f.a = f.pos; f.b = f.pos; f.at = f.pos; f.b1 = f.pos; f.fw = f.body.fwd(); f.fa = f.fw; f.fb1 = f.fw; f.face = f.fw; fish.append(f)
+		f.body.half = 0.045; f.body.gap = 0.10; f.body.turn = 3.4; f.body.arrive = 5.0; f.body.trail_len = 0.1; f.body.place(c + Vector3(cos(a) * r, 0.25 + 0.03 * i, sin(a) * r), f.dir); f.pos = f.body.pos; f.fw = f.body.fwd(); f.face = f.fw; f.glide.place(f.pos, f.fw); fish.append(f)
 
 func _say(i: int, what: String) -> void: events.append([snappedf(t, 0.01), i, what])
 func _to(f: One, s: int) -> void:
@@ -92,9 +92,9 @@ func step(dt: float, her: Vector3, her_v: float) -> void:
 	for f: One in due: _swim(f, f.owed, (1 if f.state == State.FLEE and f.quiet < 1.5 else ceili(n * 0.5) if f.state == State.PECK else n) * dt)
 	var nod := close_up or _nearest < NODS_M                             # on from its last place to its next; and the nod of its bites, where it can be seen
 	for f: One in fish:
-		if f.way < 1.0: f.way = minf(f.way + dt * f.pace, 1.0); f.at = f.a.bezier_interpolate(f.a1, f.b1, f.b, f.way); f.pos = f.at; f.face = f.fa.bezier_interpolate(f.fa1, f.fb1, f.fw, f.way).normalized()
+		if f.glide.on(dt): f.pos = f.glide.at; f.face = f.glide.face
 		elif not nod or f.state != State.PECK: continue
-		if nod and f.state == State.PECK: f.pos = f.at + f.face * (-0.16 * f.len * pow(cos(PI * (f.beat + (t - f.last) / _bite_s(f))), 2.0) * smoothstep(0.0, 0.25, f.t + t - f.last))
+		if nod and f.state == State.PECK: f.pos = f.glide.at + f.face * (-0.16 * f.len * pow(cos(PI * (f.beat + (t - f.last) / _bite_s(f))), 2.0) * smoothstep(0.0, 0.25, f.t + t - f.last))
 
 ## How often each has its turn (s): she is near, or a camera is (close_up); else they are small in her view.
 var _since := 0.0; var _nearest := 0.0; var _hot: Array = []; var close_up := false
@@ -222,7 +222,7 @@ func _mouth(f: One) -> Vector3: return f.body.pos + f.fw * (MOUTH * f.len)
 
 func _crowded(f: One) -> bool:
 	var room := 0.75 * float(p.len); room *= room
-	for j in f.nigh: if f.b.distance_squared_to(_at[j]) < room: return true
+	for j in f.nigh: if f.glide.b.distance_squared_to(_at[j]) < room: return true
 	return false
 
 ## How it holds its nose over a place whose face leans: so many radians below that face, seen along the way it looks.
@@ -267,9 +267,6 @@ func _swim(f: One, dt: float, until: float) -> void:
 		if l < room and l > 1e-4: goal += o / l * (room - l) * (0.25 if f.state == State.PECK else 1.0)
 	goal.y = minf(goal.y, top_y - 0.1)
 	f.body.gap = 0.0 if nose != 0.0 else 0.10; f.body.step(dt, goal, v, fl, [], face, nose, hurry)
-	# from where it is seen now (without its nod) to there, by its next turn: a curve that leaves as it came and arrives as it swims, so no turn shows as a kink
-	var v0 := f.vel; var w0 := f.fv; var k := until / 3.0
-	f.a = f.at; f.fa = f.face; var fw := f.body.fwd(); f.fv = (fw - f.fw) / dt; f.fw = fw
-	if f.state == State.PECK: f.fix = f.fix.lerp((f.spot.p - _mouth(f)).limit_length(0.04), 1.0 - exp(-25.0 * dt))      # its lips are where it bites, to the millimetre
-	f.vel = Vector3.ZERO if f.state == State.PECK else f.body.vel; f.b = f.body.pos + (f.fix if f.state == State.PECK else Vector3.ZERO)
-	f.a1 = f.a + v0 * k; f.b1 = f.b - f.vel * k; f.fa1 = f.fa + w0 * k; f.fb1 = f.fw - f.fv * k; f.way = 0.0; f.pace = 1.0 / until
+	f.fw = f.body.fwd()
+	if f.state == State.PECK: f.fix = f.fix.lerp((f.spot.p - _mouth(f)).limit_length(0.04), 1.0 - exp(-25.0 * dt)); f.vel = Vector3.ZERO; f.glide.to(f.body.pos + f.fix, f.fw, f.vel, dt, until)      # its lips are where it bites, to the millimetre
+	else: f.vel = f.body.vel; f.glide.to(f.body.pos, f.fw, f.vel, dt, until)
