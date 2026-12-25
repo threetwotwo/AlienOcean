@@ -1,22 +1,25 @@
-## M35 Lives, the meeting 0.2.0 (ecosystem thread, 24 Dec 2026): a loose group of fish that hang over one place, and the one among them that comes to look at her. Nobody tells it to. It knows:
+## M35 Lives, the meeting 0.3.0 (ecosystem thread, 24 Dec 2026): a loose group of fish that hang over one place, and the one among them that comes to look at her. Nobody tells it to. It knows:
 ##   its eyes      it sees her from sees_m; then it stops, turns to her and looks before it does anything
 ##   its distance  reach() of core/m08_wary: how near she may come, by how fast she moves and how well it knows her; it hangs a little outside that, side-on, and comes round her in a bend
 ##   her calm      with calm company its distance shrinks; when she hangs still and it knows her it comes round to her face and stays a while
 ##   the others    a fright sends it back among them, and so does having seen enough
 ##   its neighbours  it stays out of keep_off (a clownfish family drives others from its anemone): while she is in there it waits outside, and comes to her face when she is out again
+## Weight: the one she is meeting thinks at every step while she is within ALONE_M; the others, and it too when she is farther off, take turns (turns.gd); a fright is felt at once.
 ## Which one comes is the group's boldest and most curious (core/m36_individual), or the first of a record's "named". `feels` as in family.gd. Real and ours: sandboxes/grey_meeting/PASS.md. Metres, engine-free, seeded, fixed step.
 extends RefCounted
 
 const Wariness := preload("res://core/m08_wary/wariness.gd")
 const Nature := preload("res://core/m08_wary/nature.gd")
 const Body := preload("res://core/m35_lives/swimmer_body.gd")
+const Turns := preload("res://core/m35_lives/turns.gd")
+const ALONE_M := 9.0                             # she is farther than this: nobody has company
 enum State {HANG, SEE, COME, BESIDE, GREET, LEAVE, HIDE}
 const DOING := ["hanging with the others", "looking at you", "coming to look at you", "keeping you company", "looking you in the face", "on its way back", "fled to the others"]
 const DEF := {"fid_m": 1.6, "calm_v": 1.5, "still_k": 0.3, "rush_k": 2.6, "trust_k": 0.35, "trust_s": 40.0, "notice_m": 7.0, "trust_loss": 0.45, "sees_m": 6.0, "far_m": 1.9, "near_m": 0.75, "face_m": 0.52, "stay_s": 13.0, "shy_s": 20.0, "again_s": 35.0, "leash_m": 9.0, "len": 0.24}
 
 class One:
 	extends RefCounted
-	var i := 0; var len := 0.24; var state := 0; var t := 0.0; var pos := Vector3.ZERO; var vel := Vector3.ZERO; var face := Vector3.RIGHT; var quiet := 9.0; var body = Body.new(); var at := Vector3.ZERO; var ph := 0.0
+	var i := 0; var len := 0.24; var state := 0; var t := 0.0; var pos := Vector3.ZERO; var vel := Vector3.ZERO; var face := Vector3.RIGHT; var quiet := 9.0; var body = Body.new(); var at := Vector3.ZERO; var ph := 0.0; var glide = Turns.new()
 	var bold := 0.5; var lively := 0.5; var curious := 0.5
 
 var p := {}; var fish: Array = []; var home := Vector3.ZERO; var who := 0; var trust := 0.0; var t := 0.0; var events: Array = []; var feels: Array = []; var met := 0
@@ -34,7 +37,7 @@ func setup(home_: Vector3, n: int, heading_: Vector3, seed_: int, params := {}) 
 		for tries in 60:                         # its own place, a body and a half from the next
 			var a := _rng.randf() * TAU; var r := sqrt(_rng.randf()) * (0.35 + 0.11 * n); f.at = heading * cos(a) * r + heading.cross(Vector3.UP) * sin(a) * r * 0.8 + Vector3.UP * _rng.randf_range(-0.28, 0.28)
 			if fish.all(func(o): return o.at.distance_to(f.at) > 1.75 * float(p.len)): break
-		f.body.half = 0.10; f.body.turn = 2.4; f.body.trail_len = 0.1; f.body.place(home + f.at, heading); f.pos = f.body.pos; f.face = heading; fish.append(f)
+		f.body.half = 0.10; f.body.turn = 2.4; f.body.trail_len = 0.1; f.body.place(home + f.at, heading); f.pos = f.body.pos; f.face = heading; f.glide.place(f.pos, heading); f.glide.last = -0.03 * i; fish.append(f)
 		if f.bold + f.curious > best and p.get("named", {}).is_empty(): best = f.bold + f.curious; who = i
 	fish[who].len = float(p.len) * 1.1
 
@@ -52,8 +55,8 @@ func step(dt: float, her: Vector3, her_v: float) -> void:
 	# a fright: hers, and it runs through the group
 	if d < r and her_v > float(p.calm_v) and f.state != State.HIDE:
 		trust = maxf(trust - float(p.trust_loss), 0.0); _shy = float(p.shy_s) * Nature.rest_k(f.bold); f.quiet = 0.0; _to(f, State.HIDE); _feel(f, "fright", 1.0)
-	for g in fish:
-		if g != f and g.quiet > 3.0 and g.pos.distance_to(her) < r * 0.9 and her_v > float(p.calm_v): g.quiet = 0.0; _feel(g, "fright", 0.8)
+	if her_v > float(p.calm_v):
+		for g in fish: if g != f and g.quiet > 3.0 and g.pos.distance_to(her) < r * 0.9: g.quiet = 0.0; _feel(g, "fright", 0.8)
 	match f.state:
 		State.HANG:
 			if _shy == 0.0 and d < float(p.sees_m) and her_v < float(p.calm_v) * 1.6 and clear.call(f.pos, her): _to(f, State.SEE); _feel(f, "her", 0.6); _stare = lerpf(3.4, 1.6, f.bold)
@@ -74,7 +77,11 @@ func step(dt: float, her: Vector3, her_v: float) -> void:
 			if f.pos.distance_to(home + f.at) < 0.3: _to(f, State.HANG)
 		State.HIDE:
 			if f.quiet > 2.5 and f.pos.distance_to(home + f.at) < 0.35 or f.quiet > 9.0 and her_v < float(p.calm_v): _to(f, State.HANG)      # (she may hang where its place is)
-	for g in fish: _swim(g, dt, her, her_v)
+	var turn := 0.134 if d < 6.0 else 0.2
+	for g in fish:
+		var now: bool = g.quiet < 4.0 or g == f and (g.state != State.HANG or d < ALONE_M); var owed: float = t - g.glide.last
+		if now or owed > turn - 0.5 * dt: g.glide.last = t; _swim(g, owed, her, her_v); g.glide.to(g.body.pos, g.body.fwd(), g.body.vel, owed, dt if now else turn)
+		if g.glide.on(dt): g.pos = g.glide.at; g.vel = g.body.vel; g.face = g.glide.face
 
 ## From where it is it crosses before her at its distance and hangs beside her on the far side: she sees all of it on the way.
 func _begin(f: One) -> void:
@@ -117,4 +124,4 @@ func _swim(f: One, dt: float, her: Vector3, her_v: float) -> void:
 		if g == f: continue
 		var o: Vector3 = f.pos - g.pos; var room: float = 1.5 * float(p.len)
 		if o.length() < room and o.length() > 1e-4: goal += o.normalized() * (room - o.length()) * (1.0 if f.i != who else 0.6)
-	f.body.step(dt, goal, v, floor_y, [], face, 0.0, hurry); f.pos = f.body.pos; f.vel = f.body.vel; f.face = f.body.fwd()
+	f.body.step(dt, goal, v, floor_y, [], face, 0.0, hurry)
