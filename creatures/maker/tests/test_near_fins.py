@@ -160,3 +160,19 @@ def test_a_finishers_stroke_pulls_a_horn_on_both_sides():
     for s in (1, -1): k = m & (s * V[:, 2] > 0); assert abs(d[k].max() - d.max()) < 1e-9 and np.linalg.norm(V[k] - sculpt.grip(V, q['at'], s), axis=1).max() < 0.04 and (s * (W - V)[k, 2]).min() >= 0
     for bad in (dict(q, pull=[0.2, 0, 0]), dict(q, lift=1), dict(q, at=[2.0, 0.0])):
         with pytest.raises(ValueError): sculpt.press(V, [bad])
+
+
+def test_a_pointed_belly_fins_last_ray_runs_to_its_inner_corner():
+    """a belly fin laid back: its inner edge runs on along the root's own line to a corner, and a short straight margin goes from there
+    to the tip. The last ray is that inner edge, so the sheet fills the whole outline; ended past the corner, it cut the corner off and
+    bent every ray toward it (snapper, 25 Dec)."""
+    root = np.array([[0.36, -0.13], [0.39, -0.136]]); corner, tip = np.array([0.55, -0.156]), np.array([0.577, -0.22])
+    front = root[0] + np.linspace(0, 1, 40)[:, None] * (tip - root[0]) + 0.012 * np.sin(np.linspace(0, np.pi, 40))[:, None] * np.array([-0.4, -0.9])
+    outline = np.vstack([front, np.linspace(tip, corner, 20)[1:], np.linspace(corner, root[1], 40)[1:]])
+    G = fins.ray_grid(fins.resample(root, fins.EDGE_RAYS), outline, fins.pair_rows(fins.PAIR_BASE))[0]
+    area = lambda P: 0.5 * abs(np.dot(P[:, 0], np.roll(P[:, 1], 1)) - np.dot(P[:, 1], np.roll(P[:, 0], 1)))
+    border = np.vstack([G[:, 0], G[-1, 1:], G[::-1][1:, -1]])
+    length = np.linalg.norm(tip - root[0])
+    assert np.linalg.norm(G[-1, -1] - corner) < 0.05 * length
+    assert np.linalg.norm(G[-1, 0] - tip) < 0.02 * length
+    assert area(border) > 0.97 * area(outline)

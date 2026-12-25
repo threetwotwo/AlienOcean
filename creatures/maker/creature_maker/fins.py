@@ -69,6 +69,7 @@ LAST_STAND, LAST_BOW = 48.0, 0.22   # DEFAULTS: a fan's last ray ends at least t
                     # down to its tip. (35 deg and straight before 23 Dec: root and last ray read as one long straight cut, the fin as a leaf glued
                     # on. A real pectoral's lowest ray leaves its short fleshy base backwards and curves away)
 LEAD_WIN = 0.025    # DEFAULT: headings are read over this share of the outline (a trace steps from pixel to pixel)
+PAIR_MARGIN = 0.1   # DEFAULT: the margin between a belly fin's inner corner and its tip is at least this share of the outline
 PAIR_LAST = 0.5     # DEFAULT: a paired fin's last ray takes at most this share of its rear edge
 LEAD_MARGIN = 0.25  # DEFAULT: the margin between the two end rays keeps at least this share of the outline
 RAY_GIVE = (0.25, 0.5, 0.75)        # DEFAULT: shares of the fold-free grid tried, least first, where straight rays would cross
@@ -356,8 +357,11 @@ def ray_grid(base, outline, t, fault=None, first=None, last=None):
     Returns (grid, share of the fold-free grid used)."""
     M = len(base); O = resample(np.asarray(outline, float), 400); p0 = base[0]; c = base[-1] - p0; cl = np.linalg.norm(c); c = c / cl
     D = np.abs((O - p0) @ np.array([-c[1], c[0]])); free = D > EDGE_FAIR_TOL       # the tip is free edge, not where the outline runs into the root line
-    ja = int(np.clip((np.linalg.norm(O - p0, axis=1) * free).argmax() if free.any() else D.argmax(), 2, len(O) - 3)) if first is None else int(np.clip(first * (len(O) - 1), 2, len(O) - 3)); far = np.nonzero(D[ja:] > EDGE_FAIR_TOL)[0]
-    jb = ja + int(far[-1]) if len(far) else ja                                   # where the outline comes back to the root line
+    ja = int(np.clip((np.linalg.norm(O - p0, axis=1) * free).argmax() if free.any() else D.argmax(), 2, len(O) - 3)) if first is None else int(np.clip(first * (len(O) - 1), 2, len(O) - 3)); 
+    # where the outline comes back to the root line; behind the root's rear end it is free edge again, however near the line it lies
+    # (a belly fin laid back: its inner edge runs on along the root's own line)
+    far = np.nonzero((D[ja:] > EDGE_FAIR_TOL) | ((O[ja:] - p0) @ c > cl + EDGE_FAIR_TOL))[0]
+    jb = ja + int(far[-1]) if len(far) else ja
     jb = min(jb, ja + int(round((len(O) - 1 - ja) * (1 - 1 / M)))); s1 = float(np.clip((O[jb] - p0) @ c, 0.3 * cl, cl))
     sb = (base - p0) @ c; base = resample(np.vstack([base[sb < s1 - 1e-9], p0 + s1 * c]), M) if s1 < cl - 1e-9 else base
     # the last ray: where the rear edge stands on the root row it is a ray (side_ray: as far as it runs on from the root
@@ -365,7 +369,14 @@ def ray_grid(base, outline, t, fault=None, first=None, last=None):
     # edge of a fan. Without it every ray ended somewhere on the rear edge down to the root itself, the last with no
     # length: the rays crossed the fin slantwise and fanned out of the rear root corner
     jr = jb
-    if fault != 'nolast' and jb - ja > 8: jr = jb - min(side_ray(O[ja:jb + 1][::-1], base[-2] - base[-1]), int(PAIR_LAST * (jb - ja)))
+    if fault != 'nolast' and jb - ja > 8:
+        rear = O[ja:jb + 1][::-1]; n = side_ray(rear, base[-2] - base[-1]); most = int(PAIR_LAST * (jb - ja))
+        if n > 0:       # ... and to its corner, where side_ray reads past one (fan_grid's rule for the first ray): a pointed belly
+                        # fin's inner edge is a ray all the way, and its rays end on the short margin between that corner and the tip
+            wt = max(2, int(round(0.4 * LEAD_WIN * len(O)))); tn = turns(rear, wt)[:n + 1]; tn[:2 * wt] = 0
+            tn[max(len(rear) - int(PAIR_MARGIN * len(O)), 0):] = 0      # a turn at the tip is the tip's own, not a corner before it
+            if tn.max() >= EDGE_CORNER: n = most = int(tn.argmax())
+        jr = jb - min(n, most)
     if last is not None: jr = int(np.clip(last * (len(O) - 1), ja + 2, jb))
     T = _arc(O[ja:jr + 1], np.linspace(0, 1, M))
     return quad_grid(base, np.vstack([base[:1], O[1:ja + 1]]), np.vstack([base[-1:], O[jr:jb + 1][::-1]]), T, t, fault)
