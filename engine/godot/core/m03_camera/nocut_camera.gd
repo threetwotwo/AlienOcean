@@ -105,6 +105,10 @@ static func _norm(v: Vector3) -> Vector3:
 	var l := v.length()
 	return v / (l if l > 0.0 else 1.0)
 
+var _duck := Spring1.new()       # 0..1: how far a low roof has brought the lens down (profile roof_duck)
+
+const STEEP_MAX := 1.40              # rad
+
 static func soft_min_bound(val: float, min_val: float, knee: float = 0.16) -> float:
 	var d := val - min_val
 	if d >= knee: return val
@@ -118,7 +122,7 @@ static func soft_max_bound(val: float, max_val: float, knee: float = 0.16) -> fl
 const DEFAULT_PROFILE := {"dist": 1.38, "dist_speed_add": 0.24, "dist_boost_add": 0.14, "shoulder_x": 0.24,
 	"shoulder_y": 0.11, "look_ahead": 6.2, "ots_fov": 74.0, "ots_fov_speed_add": 3.5, "fp_fov_cap": 84.0,
 	"ots_roll_scale": 0.32, "ots_level_up": 0.85, "carve_lead_scale": 0.14, "head_hide_dist": 0.25,
-	"steep_shoulder": 0.42}     # of shoulder_y, what is left looking steeply up or down
+	"steep_shoulder": 0.42, "roof_duck": 0.0}     # of shoulder_y, what is left looking steeply up or down; 1 = under a low roof the lens comes down before it comes nearer
 
 ## contracts.js createActorFrame: fills fwd / right / up and defaults.
 static func actor_frame(spec: Dictionary) -> Dictionary:
@@ -358,6 +362,21 @@ func update_for_actor(dt: float, raw_frame: Dictionary, opts: Dictionary = {}, e
 	else:
 		_surf_ceil = INF
 	var pr := _probe_arm(pivot, raw_ots, env, f.keep_under_surface, ceil_y)
+	if prof.roof_duck > 0.0:
+		# (girl's camera over her back) a roof over her blocks the high lens: it is lowered to the highest place that is free along the
+		# whole arm, and only what is still blocked there shortens the arm (cut at once, the lens stood 0.25 m behind her under
+		# a roof 0.55 m over her eye)
+		var free := 1.0
+		if pr.safe_t < 0.98:
+			var best: float = pr.safe_t + 0.15
+			for k in [0.7, 0.45, 0.22, 0.0]:
+				var q := _probe_arm(pivot, raw_ots - f.up * shoulder_y * (1.0 - k), env, f.keep_under_surface, ceil_y)
+				if q.safe_t > best: best = q.safe_t; free = k
+				if q.safe_t >= 0.98: break
+		var duck: float = clampf(_duck.step((1.0 - free) * prof.roof_duck, 0.10 if 1.0 - free > _duck.x else 0.45, sdt), 0.0, 1.0)
+		if duck > 1e-3:
+			raw_ots -= f.up * shoulder_y * duck; pr = _probe_arm(pivot, raw_ots, env, f.keep_under_surface, ceil_y)
+	else: _duck.reset(0.0)
 	_step_arm_pull(pr.safe_t, sdt, 0.055, 0.18)
 	enclosure_factor = lerpf(enclosure_factor, pr.enclosure, exp_k(7.5, sdt))
 	var ots_pos := pivot + (raw_ots - pivot) * arm_pull
@@ -371,6 +390,16 @@ func update_for_actor(dt: float, raw_frame: Dictionary, opts: Dictionary = {}, e
 	side.y = 0.0                                  # the JS leads sideways in x/z only
 	var ots_look: Vector3 = pivot + f.fwd * la + side + obs.focus_nudge * la
 	ots_look.y -= 0.02
+	if prof.roof_duck > 0.0:
+		# the high lens looks down along her on top of her own look; looking steeply down that crossed the vertical and the view
+		# turned right round (108 deg in one tick). The line it looks along stays STEEP_MAX from level at most
+		var v := ots_look - ots_pos; var flat := Vector2(v.x, v.z).length()
+		var fl := Vector3(f.fwd.x, 0.0, f.fwd.z)
+		var ahead: float = v.dot(fl.normalized()) if fl.length() > 1e-3 else flat
+		var steep_by: float = smoothstep(0.75, 1.25, -f.pitch) * prof.roof_duck
+		if steep_by > 0.0 and fl.length() > 1e-3:
+			var lift: float = maxf(0.0, -v.y / tan(STEEP_MAX) - ahead)      # m the look point goes ahead of her for that
+			ots_look += fl.normalized() * lift * steep_by
 	var b := third_person_blend
 	var rigid := b < 0.005
 	var t_pos := fp_pos.lerp(ots_pos, b)

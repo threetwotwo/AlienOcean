@@ -22,8 +22,8 @@ var _carried := 0.0
 ## out along the look (actor_rig.gd lie_share, 0 for the grey swimmer); OVER_BACK: the camera profile at 1.
 var lie := 0.0
 var _lie = Cam.Spring1.new()
-const LIE_HL := 0.30            # s: so that a turn of her body never swings the lens
-const OVER_BACK := {"dist": 1.34, "dist_speed_add": 0.10, "dist_boost_add": 0.06, "shoulder_x": 0.14, "shoulder_y": 0.95, "look_ahead": 1.8, "steep_shoulder": 1.0}
+const LIE_HL := 0.48            # s: so that a turn of her body never swings the lens (0.30 nodded the view 58 deg/s as a climb began; 35 at most)
+const OVER_BACK := {"dist": 1.34, "dist_speed_add": 0.10, "dist_boost_add": 0.06, "shoulder_x": 0.14, "shoulder_y": 0.95, "look_ahead": 1.9, "steep_shoulder": 1.0, "roof_duck": 1.0}
 var body = null                 # adapters/godot/player_body.gd (actor frame source)
 var shot := "explore"
 var yaw := 0.0

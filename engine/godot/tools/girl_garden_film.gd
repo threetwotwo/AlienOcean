@@ -5,6 +5,7 @@
 ##                     or a camera of your own, degrees/height/metres: SIDE="0:110/0.15/2.4,7:60/0/2.1"
 ##                     (from behind only high over her pack: height 0.9 or more past 100 degrees)
 ##   TOUR=1            not the whole visit: she starts before the garden, swims in, hangs a moment by the clownfish, and swims out past the corals (about 30 s)
+##   TOUR=2            the pass test for her look and her motion, through the player's own camera (SIDE=game): hang, start, swim, turn, stop, start, boost (about 20 s)
 ##   SPIN=1            to choose a camera: every saved picture turns 45 degrees round her
 extends "res://tests/test_calm_garden.gd"
 
@@ -23,13 +24,16 @@ func _initialize() -> void:
 	super._initialize()
 
 func _calm() -> Array:
-	if OS.get_environment("TOUR") != "1": return super._calm()
+	if tour_ == "2": return [["mark", "start"], ["wait", func(): return step_t > 1.5, 3.0], ["go", w(0.1, -4.0, -8.0), 0.9, 1.0], ["go", w(0.4, 2.2, -7.5), 0.9, 1.0], ["wait", func(): return step_t > 2.0, 3.0],
+		["go", w(1.6, 9.0, -7.0), 0.9, 1.5], ["go", w(5, 19, -5.6), 2.0, 1.5], ["go", w(11, 27, -5.0), 2.0, 1.5], ["mark", "end"], ["end"]]
+	if tour_ != "1": return super._calm()
 	return [["mark", "start"], ["go", w(0.1, -4.0, -8.0), 0.8, 0.9], ["mark", "clownfish"], ["go2", 1.25, 0.4, 0.8], ["wait", func(): return step_t > 4.0, 5.0, _look_at], ["mark", "out"],
 		["go", w(0.4, 3.1, -7.5), 0.8, 0.8], ["go", w(1.6, 9.0, -7.2), 1.0, 1.2], ["go", w(5, 17, -6.0), 1.0, 1.5], ["mark", "end"], ["end"]]
 
 var placed := false
+var tour_ := OS.get_environment("TOUR")
 func _pad(t: float):
-	if OS.get_environment("TOUR") == "1" and not placed and m.kit != null and g.ready_done:
+	if tour_ in ["1", "2"] and not placed and m.kit != null and g.ready_done:
 		var b = g.girl.body; placed = true
 		b.global_position = w(-3.4, -13.0, -7.9); b.velocity = Vector3.ZERO; b.motor.swimmer.vel = Vector3.ZERO; b.started = false      # as TestLevel.teleport
 	return super._pad(t)
