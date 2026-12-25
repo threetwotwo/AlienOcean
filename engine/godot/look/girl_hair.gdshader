@@ -15,7 +15,8 @@ uniform vec3 hair_tone = vec3(1.0);
 uniform vec3 hair_scatter = vec3(0.45, 0.36, 0.28);
 uniform float shine = 0.50;
 uniform float shade_floor = 0.28;   // how much sun a shadow inside the hair keeps
-uniform float through = 0.16;       // how much shines through a lock
+uniform float through = 0.19;       // how much shines through a lock
+uniform vec3 honey = vec3(1.36, 1.05, 0.76);      // and its colour: light that has been through hair comes out warm
 uniform float water_rim_k = 0.10;
 uniform float caustic_strength : hint_range(0.0, 3.0) = 1.0;
 varying vec3 v_fr;
@@ -50,8 +51,8 @@ void light() {
 	vec3 fr = water_fill_ao > 0.5 ? v_fr : vec3(1.0); float nl = dot(NORMAL, LIGHT); float at = ATTENUATION;
 	if (LIGHT_IS_DIRECTIONAL) { corr *= water_lit_tint; at = mix(shade_floor, 1.0, mix(ATTENUATION, 0.30, 0.85 * (1.0 - smoothstep(0.10, 0.65, nl)))); }      // hair is no wall: its shadows stay brown, and a lock that turns away is not darkened twice
 	vec3 sun = LIGHT_COLOR / PI * corr / fr; vec3 lk = at * sun * caus;
-	if (LIGHT_IS_DIRECTIONAL) DIFFUSE_LIGHT += through * vec3(1.35, 1.05, 0.80) * (1.0 - 0.8 * clamp(nl, 0.0, 1.0)) * sun;      // sun that comes through the lock
+	if (LIGHT_IS_DIRECTIONAL) DIFFUSE_LIGHT += through * honey * (1.0 - 0.8 * clamp(nl, 0.0, 1.0)) * sun;      // sun that comes through the lock
 	DIFFUSE_LIGHT += clamp((vec3(nl) + hair_scatter) / (1.0 + hair_scatter), 0.0, 1.0) * lk;
 	vec3 tv = normalize(mat3(VIEW_MATRIX) * v_tw); float c = dot(tv, normalize(LIGHT + VIEW)); float k = pow(max(1.0 - c * c, 0.0), 24.0) * smoothstep(-0.1, 0.5, nl);
-	DIFFUSE_LIGHT += shine * k * lk * vec3(2.2, 1.7, 1.2);      // in the hair's own colour, as light that has been inside it
+	DIFFUSE_LIGHT += shine * k * lk * honey * 1.55;      // in the hair's own colour, as light that has been inside it
 }
