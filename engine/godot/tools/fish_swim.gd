@@ -25,7 +25,7 @@ func _initialize() -> void:
 	for k in 3:
 		var one := MultiMeshInstance3D.new(); var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_custom_data = true; mm.mesh = s.meshes[-1]; mm.instance_count = 1; one.multimesh = mm; one.custom_aabb = AABB(Vector3.ONE * -9.0, Vector3.ONE * 18.0); root.add_child.call_deferred(one); fish.append(one)
 	for k in fish[0].multimesh.mesh.get_surface_count():
-		var m: ShaderMaterial = fish[0].multimesh.mesh.surface_get_material(k); m.shader = plain; m.set_shader_parameter("head_tex", hm.tex)
+		var m: ShaderMaterial = fish[0].multimesh.mesh.surface_get_material(k); m.shader = plain; m.set_shader_parameter("head_tex", hm.tex); m.set_shader_parameter("who_on", 0.0)      # (the species as built: no table of single fishes here, and an empty one reads as a tail of twice the height)
 		for q in a: if q.begins_with("wave="):      # another swim to try: a JSON {"rows": [[station, half swing, lag] ...]}
 			var w: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(q.substr(5)))
 			for n in 3: m.set_shader_parameter("wave_p%d" % n, CreatureMesh.wave_points(w.rows))

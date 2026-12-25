@@ -528,10 +528,10 @@ vec3 who_wave(vec3 p) {      // a slow endless field, -1 .. 1 an axis, no two pl
 	return vec3(sin(p.x * 2.1 + 1.7 * sin(p.y * 1.3 + p.z)), sin(p.y * 2.3 + 1.6 * sin(p.z * 1.1 + p.x * 1.4)), sin(p.z * 1.9 + 1.8 * sin(p.x * 1.2 + p.y * 0.9)));
 }
 
-void who_build(inout vec3 v, vec3 rest, vec4 b) {
+void who_build(inout vec3 v, vec3 rest, vec4 b, float tail_own) {      // (tail_own: 1 on the body and the tail, 0 on a back or belly fin that sweeps out over it: a moorish idol's banner took the tail's own height and stood up at the tail's root)
 	float s = 0.5 - rest.x; float trunk = smoothstep(0.12, 0.38, s) * (1.0 - 0.75 * smoothstep(0.55, 0.9, s));      // (the face keeps its shape: an eye must stay round)
 	float g = b.x + b.y * smoothstep(0.03, -0.10, rest.y);
-	v.y *= 1.0 + trunk * g + b.w * smoothstep(0.86, 0.98, s); v.z *= 1.0 + 0.7 * trunk * g;
+	v.y *= 1.0 + trunk * g + tail_own * b.w * smoothstep(0.86, 0.98, s); v.z *= 1.0 + 0.7 * trunk * g;
 }
 
 // (25 Dec) a fish throws its shadow from a little inside its own skin, by this share of its length. Its shadow comes from the simple copy, whose flat faces stand a few millimetres
@@ -568,7 +568,7 @@ void vertex() {
 			if (fd.x + fd.y + fd.z > 0.0 || build.z != 0.0) { vec3 fv = VERTEX, fn = NORMAL, ft = TANGENT; fan_pose(fv, fn, ft, CUSTOM2, fd, build.z); VERTEX = fv; NORMAL = fn; TANGENT = ft; }
 		}
 		if (fold_on > 0.5) { vec3 fv = VERTEX, fn = NORMAL, ft = TANGENT; fold_pose(fv, fn, ft, CUSTOM3, texelFetch(head_tex, ivec2(INSTANCE_ID, head_row + 20), 0)); VERTEX = fv; NORMAL = fn; TANGENT = ft; }
-		if (who_on > 0.5) { vec3 wv = VERTEX; who_build(wv, rest, build); VERTEX = wv; }
+		if (who_on > 0.5) { vec3 wv = VERTEX; who_build(wv, rest, build, smoothstep(0.9, 1.0, COLOR.b)); VERTEX = wv; }
 	}
 	cs_back = smoothstep(back_lo, back_hi, normalize(NORMAL).y) * countershade;
 	cl_up = smoothstep(-0.1, 0.6, normalize(NORMAL).y);

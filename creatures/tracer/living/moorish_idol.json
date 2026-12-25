@@ -634,9 +634,9 @@
    "name": "yellow side, fading to white in front and below",
    "fins": true,
    "lab": [
-    87,
-    -13,
-    60
+    91,
+    -11,
+    68
    ],
    "outlines": [
     [
@@ -993,9 +993,9 @@
    "name": "yellow behind it, over the fin's rear and the tail's root",
    "fins": true,
    "lab": [
-    85,
-    -11,
-    66
+    89,
+    -10,
+    72
    ],
    "outlines": [
     [
