@@ -100,7 +100,7 @@ def out(s, n, added, ways, sand):
 def gather(s, d):
     """A mound's crowd of small equal corals becomes a few large smooth forms with calm fields of one colour round them ("too many small equal finger corals", both critics, round 56).
     big: [[file words, width m, colours of the crowd it stands in (or any)], ...] each takes the seat of the small coral with the most small ones round it that faces the eye, and those under it go. fields: [[[x, y, z], r, field], ...] the branching corals within r of a point
-    take the field's kind, at the width they had. thin: this share of the small ones left (under .8 m) goes, first those whose nearest neighbours have another colour"""
+    take the field's kind, at the width they had. far_from: [[x, y, z, k], ...] an eye no large form may stand nearer to than k times its width. thin: this share of the small ones left (under .8 m) goes, first those whose nearest neighbours have another colour"""
     wide = {e['file']: size(e['file'])[0] for e in s['reef'] if 'light' in e}; at, eye = np.array(d['at'], float), np.array(d['eye'], float); had = 0
     def corals():
         L = [(e, i) for e in s['reef'] if 'light' in e for i in range(len(e['at']))]; M = np.array([e['at'][i] for e, i in L]).reshape(-1, 3, 4); w = np.array([wide[e['file']] for e, i in L]) * np.linalg.norm(M[:, :, 0], axis=1); return L, M, w, np.linalg.norm(M[:, :2, 3] - at[:2], axis=1) < d['r']
@@ -115,7 +115,7 @@ def gather(s, d):
         L, M, W, near = corals(); had = had or int(near.sum()); P = M[:, :, 3]; U = norm(M[:, :, 2]); small = np.array([twig(e) for e, i in L]) & (W < d.get('lead', 1.6)); own = np.array([not among or hue(e) in among[0] for e, i in L]); t = cKDTree(P); best = (-1, 0)
         for i in np.flatnonzero(near & small):
             q = np.array(t.query_ball_point(P[i], .5 * w)); see = norm(eye - P[i]) @ U[i]; lead = q[~small[q]]
-            if see < .15 or (len(lead) and (W[lead] > .5 * w).any()) or any(np.linalg.norm(P[i] - x) < .62 * (w + y) for x, y in set_): continue
+            if see < .15 or any(np.linalg.norm(P[i] - x) < w * k for *x, k in d.get('far_from', [])) or (len(lead) and (W[lead] > .5 * w).any()) or any(np.linalg.norm(P[i] - x) < .62 * (w + y) for x, y in set_): continue
             v = ((small & own)[q].sum() - (small & ~own)[q].sum()) * (.4 + see) / (1 + .04 * np.linalg.norm(eye - P[i])); best = max(best, (v, i))
         if best[0] < 0: print('  no seat for a', words, w); continue
         i = best[1]; e = min((e for e in s['reef'] if 'light' in e and any(a in e['file'] for a in words)), key=lambda e: abs(wide[e['file']] * 2 - w)); k = w / wide[e['file']]; up = norm(U[i] + [0, 0, .25]); x = norm(np.cross(up, M[i, :, 1] / np.linalg.norm(M[i, :, 1]))); y = np.cross(up, x)
