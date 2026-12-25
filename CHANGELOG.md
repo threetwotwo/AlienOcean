@@ -4,6 +4,33 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## The calm garden's next picture: one star in every view (25 Dec, garden picture thread)
+- What you will see: a great orange sea fan is the goal at her start, with a teal reef far behind it; half way in a great pale anemone lies in the sun beside the lane; the violet reefs change from blue violet at the foot to orchid pink at the top; bare rock is deep moss, wine and mauve instead of pale plaster; the yellow school swims in open water; no reef seems to float.
+- Layout: 25 stones (one new ridge left of the way), 7,212 corals and shells as before (7,233). Made by the picture's own scripts (project files, big_shapes_dec24/next_round_dec25), baked by `tools/blockout/calm_garden_level.py`.
+- A level may now say how its bare stones are painted: `"stones": {"paint", "deep", "floor"}` in profile.json (`look/rock_surface.gdshader` paint_k, paint_deep, paint_floor); a coral's stony foot wears the same (`foot_paint`). Film stills: bare rock has a sixteenth of the light of the corals on it, ours had more than the corals. Every other place is as before (1, 1, 0).
+- `tools/blockout/level_stills.gd` puts every number back before the next look; until now a look could leak into the views after it.
+
+## The garden's next light: one group in the sun in every view, gold that stays gold (25 Dec, water and light thread)
+- What you will see: at the meeting the girl, the snapper, the pink ledge, the brain corals and the violet mound stand in the sun together, with the teal and lilac corals and the pink crown behind her in shade; half way in the great anemone is the bright spot; at her start the sand, the red fans, the golden reef and the pink fan she swims to are sunny, the violet reef is in shade. Golden corals 12 m away are gold, no longer olive. Far dunes melt into the turquoise water. The ripples overhead have a clear form each, no blurred streaks.
+- In play the open ocean's deep blue lay over everything once the eye was past 4 m, near sand and corals too (.58 of it at her start); our stills, drawn for an eye 3.4 m down whatever the place, had almost none. `world_root.gd _grade_floor` now counts from the depth the place's light is made for (light_neutral_z; the lagoon is unchanged; canyons and coral trees now look in play as in their stills), test T13. `tools/blockout/place_keyframe.gd` gives the water the eye's own depth.
+- A level's "water" may now say "far_blue" (how much of that blue far water takes on; near things keep their colour) "sand_red" (the red of the floor's own paint), "sand_far" (how fast the floor loses it with distance) and "under_crisp" (the blurred rim of each bright ripple overhead drawn together).
+- `world_dress/light/calm_garden.json`: gaps of sun 11 m apart and deeper (clouds .84), shade no longer lifted, "red" 1 (gold keeps its red over the way to her eye), "sand_red" .78, "sand_pale" .42 and "sand_far" .12 (sand stays cream near her), "under_crisp" .7, "far_blue" 0. Supersedes this morning's.
+- New `tools/light_truth/gap_search.py`: finds where the gaps must lie so that all of a profile's "sun_on" and "sun_off" fit; test T12 then checks it.
+
+## Corals wear velvet (25 Dec, hero corals thread)
+- What you will see in the calm garden: corals with a dark, rich body and a soft pale coat along every outline, instead of bright, even paint. Pinks are deep coral, violets and teals glow on their shaded side.
+- Why: nine critics beside film stills: "painted plaster, no light passing through thin tips, no velvety edge". Measured: a film coral's edge is 2 to 4 times as light as its middle, ours was 0.3 to 0.8.
+- `look/coral_life.gdshaderinc` 0.4.0: life_fuzz (a coat of fine hairs, thicker the more you look along it; it takes the sun far round a lobe and the water's light in the shade), life_body (how light the skin under it is), and from 0.3.0 life_glow (thin arm ends glow in their own colour, only where the sun does not hit). life_fuzz 0 leaves the bare painted skin, without a rim.
+- Polyps on near branches are less pale (`world_dress/polyp_field.gd`).
+- Lit pinks stay a soft pink, a violet turns lilac in the sun and stays blue violet in the shade (coral_sunny), domes and plates are calmer than bushes. Warm paints give up a seventh of their red, so that gold stays gold in water that gives red back (coral_warm).
+- Weight on the M1: a hard coral 11,088 instructions (11,081 before the velvet), a slimy one 11,413: hard corals have a program of their own without the slime's highlight (skin_slime, `ReefCell.mat_of`), and the old rim is gone. Not timed on the Mac.
+
+## Stones of their own for the garden's weakest faces (25 Dec, rock thread)
+- What they show: the green ledge and the pale stone half way in and the two reefs at the start have crisp grain and ledges. They were great hills sunk into the sand, so only a part of their texture ever showed (green: 26 of 366 square metres).
+- `tools/reef_rock/stone_own.py`: gives one place its own stone, same place and outline, cut just under the sand. `old_reef.py` (`steps`): ledges grow on low domes too.
+- New: `v8_head_garden8_{own_green,own_gold,own_pale,own_gate,ta,tb}`, list `stones_garden8.json`. The shared stones garden7_te and garden7_tf stay everywhere else.
+- The rock under the violet reefs is a warm grey mauve at the same brightness, so coral, rock and shadow no longer share one violet: `v8_head_garden9_{own_gate,tb}` (`stones_garden9.json`, record key `shades`) replace those two of garden8, same shapes.
+
 ## The grazing school at under half its cost (25 Dec, animal stories thread)
 - What you will see: nothing new up close; the surgeonfish touch rock and corals far less often.
 - `core/m35_lives/graze.gd` 0.2.0: they think and steer in turns, 15 times a second when she is within 3 m, 5 times when she is beyond 6 m; a fright at once. Between turns each follows a curve, so nothing jerks. A fish at its bite is not steered. Its net of heights takes the highest thing round each corner, so thin corals are not missed.

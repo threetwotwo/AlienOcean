@@ -49,14 +49,17 @@ func _process(_d: float) -> bool:
 	if n == 1: _light(tries[0]); _coral(tries[0])
 	var sea = tries[shot].get("clock", S.get("clock"))      # (a try may name another moment of the sea)
 	if sea != null and g.world_root._surface: g.world_root._surface.fft.time_s = float(sea) - maxi(int(a["--settle"] if shot == 0 else a["--again"]) - n, 0) * _d      # so the picture falls on it
-	if n == (16 if shot == 0 else 3): print("sky over the eye %.2f, silt %.2f" % [g.sky_share.seen if g.sky_share else 1.0, g.world_root.scat_k]); g.world_root.apply(-1.0)      # as in play, where the clock runs on: what stands over her has its say in the water
-	if n == 8 and shot == 0: g.world_root.apply(-1.0)      # the clock stands here: the first light was worked out before the eye had come to its place (in play the clock runs on and does it)
+	if n == (16 if shot == 0 else 3): print("sky over the eye %.2f, silt %.2f" % [g.sky_share.seen if g.sky_share else 1.0, g.world_root.scat_k]); g.world_root.apply(_eye_y())      # as in play, where the clock runs on: what stands over her has its say in the water
+	if n == 8 and shot == 0: g.world_root.apply(_eye_y())      # the clock stands here: the first light was worked out before the eye had come to its place (in play the clock runs on and does it)
 	if n == (int(a["--settle"]) if shot == 0 else int(a["--again"])): RenderingServer.frame_post_draw.connect(_save, CONNECT_ONE_SHOT)
 	if n > (int(a["--settle"]) if shot == 0 else int(a["--again"])) + 1:
 		shot += 1
 		if shot >= tries.size(): return true
 		_light(tries[shot]); _coral(tries[shot]); n = 1
 	return false
+
+## the eye's own height, as in play (game_root.gd _world_phase). Until 25 Dec a fixed -1 m: every picture had the light, haze and grade of an eye 3.4 m down
+func _eye_y() -> float: return g.cam.global_position.y - (g.world_root._surface.fft.height_at(g.cam.global_position.x, g.cam.global_position.z) if g.world_root._surface else 0.0)
 
 var she: MeshInstance3D
 var guests: SceneTree      # the key frame stage, asked only for the cast it knows how to dress; it draws nothing itself
@@ -68,7 +71,7 @@ func _light(t: Dictionary) -> void:
 	both.rooms = own.get("rooms", []).duplicate(true); for q: Dictionary in both.rooms: q.water.merge(t.get("water", {}), true)      # what a try says counts in every room
 	WorldRoot.set_light(both, Transform3D(), m)
 	if t.has("hour"): g.clock.hours = float(t.hour) + (g.clock.hours - fposmod(g.clock.hours, 24.0)); g.world_root.hours = g.clock.hours
-	g.world_root.apply(-1.0)      # the sun, the shade and the place's grid all follow at once: without it the next try kept part of the last one's light
+	g.world_root.apply(_eye_y())      # the sun, the shade and the place's grid all follow at once: without it the next try kept part of the last one's light
 	for k: String in t.get("global", {}): RenderingServer.global_shader_parameter_set(k, Vector4(t.global[k][0], t.global[k][1], t.global[k][2], t.global[k][3]) if t.global[k] is Array else t.global[k])
 	if t.has("deep"):
 		var roof := g.find_child("SkyShare", true, false)
