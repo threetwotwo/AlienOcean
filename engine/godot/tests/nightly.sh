@@ -93,6 +93,7 @@ suite net_cells $XVFB "$G" --path . --rendering-driver vulkan --script res://tes
 suite soft_dye env GALLIVM_PERF=no_aos_sampling $XVFB "$G" --path . --rendering-driver vulkan --fixed-fps 15 --script res://tests/test_soft_dye.gd
 suite lagoon_light python3 tools/lagoon_light_check.py
 suite cortao env OUT="$OUT" bash tests/run_cortao.sh
+suite cave_noon env OUT="$OUT/cave_noon" GAME=1 bash tests/run_cave_noon.sh      # the First Cave toward noon, 12 checks (~8 min with the game visits)
 suite look_check env OUT="$OUT/look" bash tests/run_look_check.sh
 suite drawn env OUT="$OUT" bash tests/run_drawn.sh
 suite soak env OUT="$OUT" bash tests/run_soak.sh
