@@ -697,8 +697,8 @@ uniform float under_shade = 0.0;
 //   (PALE_HUE, which the garden's grade turns to a neutral white) and PALE_LIFT as strong: ESTIMATES set by eye on the snapper and the sergeant major (the snapper's belly: CIE Lab 62 -3 -5
 //   before, 68 0 -1 after). pale is how near the paint stands to white.
 uniform float pale_fill = 0.0;
-const vec3 PALE_HUE = vec3(1.2, 1.0, 0.62); const vec2 PALE_LIFT = vec2(2.5, 1.9);      // on the side | right under it (one strength all round: an all white sergeant major read as a flat card)
-const vec2 PALE_FROM = vec2(0.3, 2.5);      // from which paint on, by how near its three colours lie to each other | 1 / how much further until it is wholly pale
+const vec3 PALE_HUE = vec3(1.12, 1.03, 0.66); const vec2 PALE_LIFT = vec2(2.5, 1.9);      // on the side | right under it (one strength all round: an all white sergeant major read as a flat card)
+const vec2 PALE_FROM = vec2(0.5, 3.3);      // from which paint on, by how near its three colours lie to each other | 1 / how much further until it is wholly pale
 const vec2 PALE_WHITE = vec2(0.25, 2.5);      // ... and by how light it is: grey is as colourless as white, and a snapper's grey mauve snout stood pink as a person's skin, a trevally's dark back washed out (blind judge, 25 Dec)
 const float PALE_PIGMENT = 0.75;      // a pigment's share, on the underside only (at 0.4 a clownfish's lower half stood muddy brown under a line, and a yellow scale in a fin's shade teal beside the white)
 const float PALE_GREY = 0.55;      // a dark grey's, there: two pigments that meet pass through grey (a moon wrasse's red lines on its green), and with none of this light every line on its belly had a black outline (26 Dec)
