@@ -101,6 +101,16 @@ def test_a_round_fins_ray_tips_go_all_round_its_edge():
     assert np.linalg.norm(fins.edge_grid(base, O, t, spines=2)[0][-1][0]) < 0.6 * np.linalg.norm(fins.edge_grid(base, O, t)[0][-1][0])
 
 
+def test_a_corner_read_on_living_fish_stays_a_corner():
+    # (25 Dec, a bluestripe snapper's anal and soft back fin end in a corner at their longest rays; faired as the trace's jitter it became "a rounded paddle", a blind judge)
+    a, b = np.linspace(0, 1, 30)[:, None], np.linspace(0, 1, 14)[1:, None]; front, corner, end = (np.array(q) for q in ([.665, 0], [.868, .0985], [.875, 0]))
+    E = np.vstack([front + a * (corner - front) + np.sin(np.pi * a) * [-.02, .035], corner + b * (end - corner) + np.sin(np.pi * b) * [.014, 0]])
+    flat = lambda x: np.zeros(np.shape(x)); off = lambda P: float(np.linalg.norm(P - corner, axis=1).min())
+    cut = lambda at: fins.margin(fins.between(E, at, fins.fair_edge), flat, 1, (.665, .875), 9, 3, corners=at)
+    P = cut((29,)); turn = lambda P: np.degrees(np.arccos(np.clip((lambda a, b: a @ b / np.linalg.norm(a) / np.linalg.norm(b))(P[29] - P[27], P[31] - P[29]), -1, 1)))
+    assert len(P) == len(E) and off(P) < 1e-6 and off(cut(())) > 0.0015 and turn(P) > turn(E) - 8 and turn(cut(())) < 0.7 * turn(E), (off(cut(())), turn(P), turn(E), turn(cut(())))
+
+
 def test_pale_skin_lends_a_coloured_fin_no_paleness():
     # (24 Dec, a snapper's yellow belly fin with a white kerb at its root)
     from creature_maker.maps import pale_beside

@@ -91,6 +91,12 @@ def fair_edge(E, hold=()):
     return np.stack([fair(sa, E[:, k], EDGE_FAIR_TOL, EDGE_FAIR_LEN, (0, len(E) - 1) + tuple(hold)) for k in (0, 1)], -1)
 
 
+def between(E, corners, fairing):
+    """an outline faired stretch by stretch, so that it still turns sharply at its corners (their places in E). Held in place but faired in one, a corner became a bend through the same point: a bluestripe
+    snapper's anal fin was "a rounded paddle" (a blind judge, 25 Dec)."""
+    ends = sorted(set(corners) | {0, len(E) - 1}); return np.vstack([fairing(E[i:j + 1])[i > 0:] for i, j in zip(ends[:-1], ends[1:])])
+
+
 def spiny(spines, rays):
     """is this fin held by spines, each standing to the margin with a web between (a perch's first back fin)? The two or three spines of an anal or a soft back fin lie bound
     in its front edge: the skin there runs whole. (Given the spiny fin's saw, a web a fifth of the ray deep was cut out beside the front edge: a slit at the lobe's tip on the clownfish, 24 Dec.)"""
@@ -109,18 +115,18 @@ def thin_fair(E, n=240):
     return E + (G - E) * keep
 
 
-def margin(E, skin, sgn, base, rays, spines=0, hold=()):
+def margin(E, skin, sgn, base, rays, spines=0, hold=(), corners=()):
     """the outline a fin's rays end on. A trace follows whatever the photo shows: over a spiny fin it climbs some spine tips and drops into some of the webs
     between, so the card stood in a few crooked peaks, off the body at the front (angelfish, 23 Dec); where a second fin begins it hooks. The rays' tips lie on
     one fair curve: over spines, the curve that rests on their tips (the web between them is spiny_edge's); over a soft fin the trace without waves shorter
-    than a gap between rays; round a swept lobe or a tail the same along the outline, its tips (hold, and the point furthest from the base) kept.
+    than a gap between rays; round a swept lobe or a tail the same along the outline, its tips (hold, and the point furthest from the base) kept, each stretch between two corners (their places in E) by itself.
     skin: x -> the body's own edge there (None: a tail)."""
     from scipy.ndimage import gaussian_filter1d, grey_closing
     if skin and thread(resample(np.asarray(E, float), EDGE_FINE), np.array([np.mean(base), float(skin(np.mean(base)))])): return thin_fair(np.asarray(E, float))
     E = np.asarray(E, float); x0, x1 = base; run = np.maximum.accumulate(E[:, 0]); gap = (x1 - x0) / max(rays - 1, 1)
     up = sgn * (E[:, 1] - skin(E[:, 0])) if skin else np.zeros(len(E)); far = int(np.argmax(E[:, 0]))      # (no skin: a tail, whose edge is followed along itself anyway)
     lobe = not spiny(spines, rays) and E[far, 0] - E[-1, 0] > LOBE_BACK * (x1 - x0) and up[far] > LOBE_HIGH * up.max()      # (read as a height over the base it lost all that stands behind its last point: the clownfish's anal fin ended in a straight cut, 24 Dec)
-    if not lobe and E[-1, 0] > E[0, 0] and np.max(run - E[:, 0]) < 0.08 * (x1 - x0) and E[-1, 0] < x1 + 0.15 * (x1 - x0):
+    if not lobe and not corners and E[-1, 0] > E[0, 0] and np.max(run - E[:, 0]) < 0.08 * (x1 - x0) and E[-1, 0] < x1 + 0.15 * (x1 - x0):
         k = np.r_[True, E[1:, 0] > run[:-1] + 1e-6]; k[-1] = True; P = E[k & (E[:, 0] <= E[-1, 0])]; x = np.linspace(P[0, 0], P[-1, 0], 600); h = sgn * (np.interp(x, P[:, 0], P[:, 1]) - skin(x)); d = x[1] - x[0]
         m = h
         if spiny(spines, rays): n = int(SPINY_SPAN * gap / d); m = grey_closing(np.pad(h, n), n)[n:-n]; m = np.maximum(m, h)
@@ -129,7 +135,8 @@ def margin(E, skin, sgn, base, rays, spines=0, hold=()):
     sa = np.r_[0, np.cumsum(np.linalg.norm(np.diff(E, axis=0), axis=1))]
     if len(E) < 6 or np.any(np.diff(sa) <= 0): return E
     c = 0.5 * (E[0] + E[-1]); keep = set(hold) | {0, len(E) - 1, int(np.argmax(np.linalg.norm(E - c, axis=1)))}
-    return np.stack([fair(sa, E[:, k], MARGIN_TOL, MARGIN_LEN, tuple(sorted(keep))) for k in (0, 1)], -1)
+    ends = sorted(set(corners) | {0, len(E) - 1})
+    return np.stack([np.concatenate([fair(sa[i:j + 1], E[i:j + 1, k], MARGIN_TOL, MARGIN_LEN, tuple(sorted({0, j - i} | {q - i for q in keep if i <= q <= j})))[i > 0:] for i, j in zip(ends[:-1], ends[1:])]) for k in (0, 1)], -1)
 
 
 FRINGE = 0.014       # ESTIMATE from photos (bluefin trevally, bluestripe snapper; SL): between its two ends a back or belly fin's free edge stands at least this far off the skin
@@ -1200,8 +1207,8 @@ def build_fins(form, rec, out, tris_left=None):
             if F.get('fault') != 'sunk': E = fringe(E, lambda x: (TOP if top else BOT)(np.clip(x, 0, form.XEND)), sgn)
         elif m.get('edge'): E = np.asarray(m['edge'], float)
         if E is not None and F.get('fault') != 'relaxed':
-            E = fair_edge(E)
-            if F.get('fault') not in ('dip', 'raw margin'): E = margin(E, lambda x: (TOP if top else BOT)(np.clip(x, 0, form.XEND)), sgn, (x0, x1), m['rays'], m.get('spines', 0))
+            cut = tuple(int(np.linalg.norm(E - q, axis=1).argmin()) for q in np.asarray(m.get('corners') or (), float).reshape(-1, 2)); E = between(E, cut, fair_edge)      # (a corner somebody read is the fin's, not the trace's)
+            if F.get('fault') not in ('dip', 'raw margin'): E = margin(E, lambda x: (TOP if top else BOT)(np.clip(x, 0, form.XEND)), sgn, (x0, x1), m['rays'], m.get('spines', 0), corners=cut)
         xs = np.linspace(x0, x1, Mb); edge = TOP(xs) if top else BOT(xs)
         base = np.stack([xs, edge - sgn * ROOT_UNDER, 0 * xs], -1)       # root row sits under the skin (own root ring)
         if E is not None: edge_card(base, E, rows_of(E), m['name'], m['rays'], spines=m.get('spines', 0), joined=m.get('joined'), first=m.get('first'), last=m.get('last')); return
