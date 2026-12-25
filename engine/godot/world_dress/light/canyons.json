@@ -42,7 +42,7 @@
   "shade_white": 0.1,
   "own": 1.0,
   "shade_lift": 0.75,
-  "slope": 0.03, "deep": 0.3
+  "slope": 0.03, "deep": 0.3, "beam": 1.0
  },
  "rooms": [
   {
@@ -53,18 +53,18 @@
     -15
    ],
    "r": 14.5,
-   "edge": 6,
+   "scatter": 7, "edge": 6,
    "water": {
-    "ev": 0.46, "red": 0.93,
-    "silt": 1.15, "clear": 4.6,
-    "glow_beams": 11,
+    "ev": 0.62, "red": 0.97,
+    "silt": 1.0, "clear": 4.6,
+    "glow_beams": 50,
     "warmth": 0.12,
-    "bounce": 1.3,
-    "film_contrast": 1.5,
-    "sand": 0.45,
-    "glow": 5.5,
+    "bounce": 0.5,
+    "film_contrast": 1.6,
+    "sand": 0.75,
+    "glow": 8.5,
     "fill": 6,
-    "slope": 0.05, "deep": 0.47, "cdom": 0.065
+    "slope": 0.03, "deep": 0.57, "neutral": 18.3, "beam": 0.38, "cdom": 0.07
    }
   }
  ]

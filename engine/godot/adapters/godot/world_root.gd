@@ -178,7 +178,9 @@ const AGX_CON := 1.25
 ## own colour must hold, the coral trees at 20 m, says its depth here; the water between things and the far blue stay as they are
 const LEVEL_WATER := {"depth": "", "neutral": "AO_NEUTRAL_Z", "cdom": "AO_CDOM", "contrast": "AO_FILM_CON", "strength": "AO_FILM_SAT", "warmth": "AO_SUNNY_WARM", "bounce": "AO_BOUNCE_WARM", "eye": "AO_FLOOR_EYE", "glow": "AO_SUNNY_GLOW", "whole_sky": "AO_SKY_HUE_IRR", "shade_white": "AO_SHADE_WHITE", "shade_lift": "AO_SHADE_LIFT", "fill": "AO_SKY_FILL", "film": "AO_LOOK_FILM", "film_ev": "AO_LOOK_FILM_EV", "film_strength": "AO_LOOK_FILM_SAT", "film_contrast": "AO_LOOK_FILM_CON", "film_blue": "AO_LOOK_FILM_BLUE", "clear": "AO_CLEAR_M",
 	"silt": "AO_SCAT", "red": "AO_VIEW_RED", "ev": "", "ev_top": "", "net": "AO_CAUS_GAIN", "net_to": "", "sand": "AO_SAND_K", "sand_slope": "AO_SAND_SLOPE",
-	"motes": "", "motes_far": "AO_SNOW_FAR", "veil": "AO_VEIL", "wind": "", "fetch": "", "slick": "", "ripple": "AO_RIPPLE", "night_desat": "AO_NIGHT_DESAT", "night_glow": "", "glow_beams": "", "slope": "", "deep": "", "own": "AO_REEF_AO_OWN", "lee": ""}
+	"motes": "", "motes_far": "AO_SNOW_FAR", "veil": "AO_VEIL", "wind": "", "fetch": "", "slick": "", "ripple": "AO_RIPPLE", "night_desat": "AO_NIGHT_DESAT", "night_glow": "", "glow_beams": "", "slope": "", "deep": "", "beam": "AO_BEAM", "own": "AO_REEF_AO_OWN", "lee": ""}
+## "beam" the share of the sun that still comes as one straight beam (1 = all of it, clear water). Still, silty water scatters much of it on the way down: that part is the glow and the soft light round the beam
+## (the place's own light grid holds it), so what lies in the sun is lit less hard against its shade
 ## "ripple" the slope of the ripples too fine to be drawn (rms; a slick .05 to .08, a breeze .1 and more; 0 = none, only the drawn waves a pixel can't show): they make the mirror overhead soft. Below 0 = the old mirror, read point by point (tests)
 static var RIPPLE := _envf("AO_RIPPLE", 0.02)
 ## A level's own sea, among the same settings: "wind" m/s, "fetch" km of open water it has blown over (more = longer, larger waves), "slick" the finest ripples a
@@ -1127,7 +1129,7 @@ func apply(cam_y: float) -> Dictionary:
 	var floor_amb := ek / PI      # the ambient the floor's shaders divide their fill by (water_physics w_fill_ratio), floor facing up
 	if under:
 		light.look_at_from_position(Vector3.ZERO, -tr, Vector3.FORWARD if absf(tr.y) > 0.99 else Vector3.UP)
-		light.light_intensity_lux = beam_h * WaterOptics.FRESNEL_SUN / tr.y
+		light.light_intensity_lux = beam_h * WaterOptics.FRESNEL_SUN / tr.y * of_level("beam", 1.0)
 		light.light_color = _light_col(tint * att)
 		light.light_indirect_energy = 1.0
 		# the sun as seen from under a wavy surface: its disc refracted (0.53 / 1.333 deg) widened by the waves' slope, each
