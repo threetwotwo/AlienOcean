@@ -44,6 +44,8 @@ static func _scaled(x, k: float):
 	return float(x) * k
 const HAND_KEYS := ["hand_len", "fingers", "thumb_cmc", "thumb_len", "finger_r", "thumb_r", "palm_z"]
 static var _with_hands := {}
+static var _with_neck := {}
+const NECK_KEYS := ["neck_back", "neck_rise", "neck_lean", "neck_seg_up", "neck_side"]      # only a body with its own neck joints has them (body_rig.gd)
 
 static func table() -> Dictionary:
 	if _table.is_empty():
@@ -63,6 +65,20 @@ static func values(thalassa: bool = false) -> Dictionary:
 			for k in HAND_KEYS:
 				if v.has(k): _with_hands[k] = _scaled(v[k], float(girl_bind().hand_scale))
 		v = _with_hands
+	if not thalassa and not v.is_empty() and girl_bind().get("neck") is Dictionary:
+		# (girl neck) her own neck joints, m up from and behind spine_03 (girl_bind.json "neck": base, upper, head): the neck starts
+		# behind the chest's line and leans forward to the skull. The head's joint moves up in the head, so what is measured from
+		# it (head_drop) goes down by as much: her face stays where it was
+		if _with_neck.is_empty():
+			var n: Dictionary = girl_bind().neck
+			var pb := Vector2(n.base_up, n.base_back); var pu := Vector2(n.upper_up, n.upper_back); var ph := Vector2(n.head_up, n.head_back)
+			_with_neck = v.duplicate(true)
+			_with_neck.head_drop = float(v.get("head_drop", 0.0)) + ph.x - float(v.neck_len)
+			_with_neck.neck_len = ph.x; _with_neck.neck_base = pb.x; _with_neck.neck_back = pb.y
+			_with_neck.neck_rise = pb.distance_to(ph); _with_neck.neck_lean = atan2(pb.y - ph.y, ph.x - pb.x)
+			_with_neck.neck_seg = pb.distance_to(pu); _with_neck.neck_seg_up = pu.distance_to(ph)
+			_with_neck.neck_side = signf((pb.y - pu.y) * (ph.x - pb.x) - (pb.y - ph.y) * (pu.x - pb.x))      # the upper joint before (+) or behind (-) the line base to skull
+		v = _with_neck
 	if not thalassa and OS.get_environment("AO_BODY_ODD") == "1" and not v.is_empty():
 		# (tests, Gary 13 Dec "model agnostic, so nothing breaks when some newer model is used") an odd-proportioned
 		# body: long legs and arms, a short trunk, a long neck, broad shoulders. Every check runs on it as on the others
@@ -127,6 +143,8 @@ static func apply(rig, thalassa: bool) -> void:
 	for k in RIG_KEYS:
 		rig.set(k, float(v[k]))
 	rig.stature_m = float(v.stature_m)
+	for k in NECK_KEYS:
+		if v.has(k): rig.set(k, float(v[k]))
 	if not thalassa and girl_bind().has("head_lift"): rig.head_lift = Vector2(float(girl_bind().head_lift[0]), float(girl_bind().head_lift[1]))
 	if not thalassa and not girl_bind().is_empty() and "arm_stroke" in rig: rig.arm_stroke = float(girl_bind().get("arm_stroke", 1.0))     # (girl strokes) body_rig AS_*
 	if rig.has_method("_lengths_changed"): rig._lengths_changed(v, thalassa)

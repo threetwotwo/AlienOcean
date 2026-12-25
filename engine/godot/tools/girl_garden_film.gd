@@ -24,7 +24,7 @@ func _initialize() -> void:
 	super._initialize()
 
 func _calm() -> Array:
-	if tour_ == "2": return [["mark", "start"], ["wait", func(): return step_t > 1.5, 3.0], ["go", w(0.1, -4.0, -8.0), 0.9, 1.0], ["go", w(0.4, 2.2, -7.5), 0.9, 1.0], ["wait", func(): return step_t > 2.0, 3.0],
+	if tour_ == "2": return [["mark", "start"], ["wait", func(): return step_t > 1.5, 3.0, func(): return w(0.1, -4.0, -8.0)], ["go", w(0.1, -4.0, -8.0), 0.9, 1.0], ["go", w(0.4, 2.2, -7.5), 0.9, 1.0], ["wait", func(): return step_t > 2.0, 3.0, func(): return w(1.6, 9.0, -7.0)],
 		["go", w(1.6, 9.0, -7.0), 0.9, 1.5], ["go", w(5, 19, -5.6), 2.0, 1.5], ["go", w(11, 27, -5.0), 2.0, 1.5], ["mark", "end"], ["end"]]
 	if tour_ != "1": return super._calm()
 	return [["mark", "start"], ["go", w(0.1, -4.0, -8.0), 0.8, 0.9], ["mark", "clownfish"], ["go2", 1.25, 0.4, 0.8], ["wait", func(): return step_t > 4.0, 5.0, _look_at], ["mark", "out"],

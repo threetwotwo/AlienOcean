@@ -194,6 +194,12 @@ var waist_chest_len := 0.195     # waist to the chest point (spine_03, SH_UP und
 var neck_len := 0.118            # chest point to the skull base (the head joint)
 var neck_base := 0.045           # m from the chest bone (spine_03) up to the base of the neck (neck_lower's root)
 var neck_seg := 0.040            # m: neck_lower and neck_upper, each
+# (girl neck) a body with its own neck joints (girl_bind.json "neck", body_lengths.gd); 0: the neck stands on the chest's line, both bones neck_seg long
+var neck_back := 0.0             # m: its base this far behind the chest's line
+var neck_rise := 0.0             # m from its base to the skull base
+var neck_lean := 0.0             # rad: that line's lean forward, her head straight
+var neck_seg_up := 0.0           # m: neck_upper
+var neck_side := 1.0             # the middle joint before (1) or behind (-1) that line
 var head_lift := Vector2.ZERO    # rad: added to SF_HEAD while she swims (body_lengths.gd: the girl's is in girl_bind.json, so she looks where she is going, not at the sand)
 const NECK_LEN_T := 0.118        # (lever 1b) Thalassa's neck_len and neck_base: the head's line off the neck's base the looks were tuned on (head_land)
 const NECK_BASE_T := 0.045
@@ -702,7 +708,11 @@ func solve_head(dt: float, chest_pos: Vector3, neck_anchor: Vector3, c_right: Ve
 		# 15 deg, sliding the base off the chest. Here the head joint keeps Thalassa's line off the base, on the base ->
 		# skull-base length of this body (neck_len - neck_base: what neck_lower + neck_upper span).
 		var n_base := chest_pos + c_up * neck_base
-		curved = n_base + BM.nrm(neck_axis - c_up * (NECK_BASE_T / NECK_LEN_T)) * (neck_len - neck_base)
+		var n_dir := BM.nrm(neck_axis - c_up * (NECK_BASE_T / NECK_LEN_T))
+		if neck_rise > 0.0:
+			n_base -= c_fwd * neck_back
+			n_dir = BM.nrm(n_dir + c_fwd * tan(neck_lean))
+		curved = n_base + n_dir * (neck_rise if neck_rise > 0.0 else neck_len - neck_base)
 	var head_pos := curved + (hy * -0.008 + head_fwd * (-maxf(0.0, -sp) * 0.012))
 	return {"neckPos": curved, "headPos": head_pos, "headMat": BM.basis_xf(head_pos, hx, hy, hz), "headFwd": head_fwd, "neckYaw": sy, "neckPitch": sp}
 
@@ -2058,8 +2068,9 @@ func _head_upgrade(skel: Dictionary, s) -> void:
 	var rng: RandomNumberGenerator = H.rng
 	H.clock += dt
 	# ---- neck: two segments of fixed length from the base of the neck to the skull base (the gentle forward curve)
-	var n0 := c.origin + c_up * neck_base
-	var reach := neck_seg * 2.0 * 0.995
+	var n0 := c.origin + c_up * neck_base - c_fwd * neck_back
+	var seg_u := neck_seg_up if neck_seg_up > 0.0 else neck_seg
+	var reach := (neck_seg + seg_u) * (0.995 if neck_rise <= 0.0 else maxf(0.995, minf(0.9995, neck_rise / (neck_seg + seg_u) + 1e-4)))
 	if n0.distance_to(n2) > reach: n0 = n2 + (n0 - n2).normalized() * reach
 	var chord := n2 - n0
 	var dl := chord.length()
@@ -2067,6 +2078,9 @@ func _head_upgrade(skel: Dictionary, s) -> void:
 	var pole := (c_fwd - hb.z) - ch * (c_fwd - hb.z).dot(ch)
 	if pole.length() < 1e-4: pole = c_fwd - ch * c_fwd.dot(ch)
 	var n1 := n0 + chord * 0.5 + pole.normalized() * sqrt(maxf(0.0, neck_seg * neck_seg - dl * dl * 0.25))
+	if neck_seg_up > 0.0:
+		var n_at := (neck_seg * neck_seg - seg_u * seg_u + dl * dl) / maxf(1e-6, 2.0 * dl)      # along the line to the middle joint, two bones of two lengths
+		n1 = n0 + ch * n_at + pole.normalized() * (neck_side * sqrt(maxf(0.0, neck_seg * neck_seg - n_at * n_at)))
 	var qc := cb.get_rotation_quaternion()
 	var rel := qc.inverse() * hb.get_rotation_quaternion()
 	var st := _swing_twist(rel)
