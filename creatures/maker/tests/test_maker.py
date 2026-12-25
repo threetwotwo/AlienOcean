@@ -2347,7 +2347,10 @@ def test_the_near_level_lies_on_the_face_and_nl1_catches_its_faults(tmp_path):
     e = np.array([(a, b) for f in R['faces'] for a, b in zip(f, list(f[1:]) + [f[0]])]); n = len(R['V']); A_ = csr_matrix((np.ones(len(e)), (e[:, 0], e[:, 1])), shape=(n, n)); A_ = A_ + A_.T; gill = np.zeros(n)
     for t, f in zip(R['tags'], R['faces']):
         if t == 'gill': gill[f] = 1
-    edge = np.where((A_ @ (gill * R['held']) > 0) & ~R['held'] & (gill == 0))[0]; assert len(edge) and R['fold'][edge].max() < 0.4       # a cover's own edge is a ridge, not a fold (dashes behind the damsel's gill cover, 22 Dec)
+    # a cover's own edge is a ridge, not a fold (dashes behind the damsel's gill cover, 22 Dec): however deep its foot lies in the shade (its step grew on 25 Dec, 0.25 to 0.54), that shade runs evenly along it
+    edge = (A_ @ (gill * R['held']) > 0) & ~R['held'] & (gill == 0); pair = e[edge[e].all(1)]; dash = lambda fold: np.abs(fold[pair[:, 0]] - fold[pair[:, 1]]).max()
+    assert len(pair) and R['fold'][edge].max() < 0.6 and dash(R['fold']) < 0.15, (R['fold'][edge].max(), dash(R['fold']))
+    comb = R['fold'].copy(); comb[np.where(edge)[0][::2]] += 0.3; assert dash(comb) > 0.15
     # a plate edge's two sides are told apart past its ends too (a jagged corner on the snapper's gill cover, 22 Dec)
     L = np.stack([np.full(20, 0.2), np.linspace(0.1, -0.1, 20)], -1); s = edge_side(np.array([[0.19, 0.2], [0.21, 0.2], [0.19, -0.2], [0.21, -0.2]]), L)[0]; assert s[0] * s[1] < 0 and s[0] * s[2] > 0 and s[1] * s[3] > 0
 
