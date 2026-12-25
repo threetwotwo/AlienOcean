@@ -101,7 +101,7 @@ def _two(u, v, w, jit, seed):
 
 
 @njit(parallel=True, cache=True, fastmath=True)
-def lie(P, sky, W, lo, h, seed, px, only_h):
+def lie(P, sky, W, lo, h, seed, px, only_h, felt=0.38):
     """height (m) | how high on its own body (0 crease .. 1 crown), tone (-1..1), how closed the cover is, how near the colony's rim (0..1), the families' shares."""
     n = W.shape; O = np.zeros((len(P), 1 if only_h else 5 + n[3]), np.float32); S = max(0.46, 40 * px)
     for i in prange(len(P)):
@@ -114,7 +114,7 @@ def lie(P, sky, W, lo, h, seed, px, only_h):
         A = max(0.030 + 0.030 * k, 5.5 * px); wx, wy, wz = 0.10 * A * a, 0.10 * A * b, 0.10 * A * c; e1, e2, _, _, _, _, _, _, p3, q3, r3 = _two((x + wx) / A, (y + wy) / A, (z + wz) / A, 0.95, seed + 30 + int(90 * k2))
         t = (e2 - e1) / (e1 + e2 + 1e-6); dome = 0.55 * math.sqrt(max(1 - (e1 / 0.86) ** 2, 0.0)) + 0.45 * (1 - (1 - t) ** 2)   # a ball, and a soft crease where two of them meet
         k3 = _h(p3, q3, r3, seed + 22); rim = _s(edge, 0.0, max(0.022, 2.5 * px)); fine = _fbm(x, y, z, 0.022, 2, seed + 40) if px < 0.006 else 0.0
-        tf = 1.0 if _h(p, q, r, seed + 24) < 0.38 else 0.0      # better than every third colony is turf: a felt of soft tufts, no single body to be seen
+        tf = 1.0 if _h(p, q, r, seed + 24) < felt else 0.0      # this share of the colonies is turf: a felt of soft tufts, no single body to be seen
         if tf: fl = _fbm(x, y, z, max(0.055, 6 * px), 3, seed + 44); dome = min(max(0.55 + 0.55 * fl, 0.0), 1.0)
         ball = dome; cu, _, _ = _pads(x + 0.05 * a, y + 0.05 * b, z + 0.05 * c, max(0.19, 9 * px), seed + 60, 0.45, 9.0); cu = min(1.15 * cu, 1.0)
         d = 0.030 * max(1.0, 9 * px / 0.19) * cu + (0.001 + 0.003 * k2) * rim + (0.56 * A * (0.8 + 0.4 * k3) if tf == 0 else 0.013 * max(1.0, 6 * px / 0.055)) * dome * (0.75 + 0.25 * rim) + 0.0010 * fine; O[i, 0] = d
@@ -184,9 +184,11 @@ def coat(S, P, fam, seed, broad=1.6):
     o = S.copy(); o[:, 5:] = 0; g = _guest(P, seed + 7 * NAMES.index(fam), broad); o[:, 5 + NAMES.index(fam)] = 1 - g; o[:, 5 + NAMES.index('olive' if fam in ('green', 'gold') else 'mauve')] += g; return o
 
 
-def shaped(S, fine, wide, tone):
-    """On a stone with a frame of its own (old_reef.py) light and dark follow that form, not the cushions: pale on what stands out, deep between; each old head a little its own."""
-    o = S.copy(); f = 0.48 + 2.2 * fine + 1.1 * wide; o[:, 1] = np.clip(0.25 * S[:, 1] + 0.75 * f, 0, 1); o[:, 2] = 0.45 * S[:, 2] + 0.45 * tone; return o
+def shaped(S, fine, wide, tone, G, P, seed):
+    """On a stone with a frame of its own (old_reef.py) light and dark follow that form first, the cushions second: pale on what stands out, deep between and in the pits;
+    each old head a little its own; in the hollows, out of the light, a crust of the quiet kind."""
+    o = S.copy(); f = 0.50 + 2.0 * fine + 1.0 * wide; o[:, 1] = np.clip(0.42 * S[:, 1] + 0.58 * f + 0.17 * G[:, 2] - 0.50 * G[:, 1], 0, 1); o[:, 2] = 0.8 * S[:, 2] + 0.35 * tone + 0.45 * G[:, 2]
+    k = 0.55 * ss(0.06 - fine - 0.8 * wide + 0.35 * _guest(P, seed + 60, 0.8), 0.06, 0.22)[:, None]; q = np.zeros_like(o[:, 5:]); own = S[:, 5:].argmax(1); q[np.arange(len(q)), np.where((own == NAMES.index('green')) | (own == NAMES.index('gold')) | (own == QUIET[1]), QUIET[0], QUIET[1])] = 1; o[:, 5:] = S[:, 5:] * (1 - k) + q * k; return o
 
 
 def paint(bare, S, up, sky, foot):
