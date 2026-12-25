@@ -11,6 +11,7 @@
     {"id": "grey_grotto", "slot": "S4", "scene": "res://sandboxes/grey_grotto/grey_grotto.tscn", "test": "tests/run_grey_grotto.sh", "run": "run_grey_grotto.command", "carries": ["0.12"]},
     {"id": "grey_sleeper", "slot": "S4", "scene": "res://sandboxes/grey_sleeper/grey_sleeper.tscn", "test": "tests/run_grey_sleeper.sh", "run": "run_grey_sleeper.command", "carries": ["0.12"]},
     {"id": "grey_heap", "slot": "S4", "scene": "res://sandboxes/grey_heap/grey_heap.tscn", "test": "tests/run_grey_heap.sh", "run": "run_grey_heap.command", "carries": ["0.12"]},
+    {"id": "cave_noon", "slot": "S4", "scene": "res://sandboxes/cave_noon/cave_noon.tscn", "test": "tests/run_cave_noon.sh", "run": "run_cave_noon.command", "carries": ["0.12"]},
     {"id": "grey_bloom", "slot": "S4", "scene": "res://sandboxes/grey_bloom/grey_bloom.tscn", "test": "tests/run_grey_bloom.sh", "run": "run_grey_bloom.command", "carries": ["0.12"]},
     {"id": "grey_giants", "slot": "S4", "scene": "res://sandboxes/grey_giants/grey_giants.tscn", "test": "tests/run_grey_giants.sh", "run": "run_grey_giants.command", "carries": ["0.12"], "files": ["tools/blockout/giants_homes.gd"]},
     {"id": "grey_family", "slot": "S4", "scene": "res://sandboxes/grey_family/grey_family.tscn", "test": "tests/run_grey_family.sh", "run": "run_grey_family.command", "carries": ["0.12"]},

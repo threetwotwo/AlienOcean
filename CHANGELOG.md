@@ -4,6 +4,11 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Stones made of old coral (25 Dec, rock thread), kept in the store: the garden wears the older stones until the carved ones win a blind round
+- What they show: the violet stone, the left olive stone, the ledges and both gate reefs have carved form: old coral heads shoulder to shoulder, steps with shade under them, hollows where the frame stayed open, calm parts between. Two critics had called them "blurry, cloudy stone with no carved form".
+- `tools/reef_rock/old_reef.py` (record key `old`) grows that frame in the stone's own field, a palm to an arm wide; light and dark follow it (`cover.py shaped`), no longer cushions of their own.
+- `tools/reef_rock/stone_seats.py`: what lives on a stone moves with its new face, on every place of a scene. `finish_head.py` cuts the skin smaller where a chart would stretch and blur.
+- New: `v8_head_garden6_{tb,ta,te,tf}`, list `stones_garden6.json`. The pink stones keep their skin.
 ## 0.6.0-dev (25 Dec 2026, water and light thread): the sky overhead fades softly, and two places stand in the sun
 - What you will see in the calm garden: the sky over her shows lively, pale turquoise glints with soft edges, not flat cyan patches; pools of sun 9 m apart: one on the meeting and the pink ledge, one on her whole start (sand, near fans, the pink fan she swims to), the outer reefs there in soft shade.
 - Why the patches were flat cyan: a clear sky's blue is so strong that the film clipped it to one colour, and the open sea's foam drew ragged strands over a place where no wave breaks. A level's "water" may now say
@@ -19,6 +24,12 @@ day the milestone was reached.
 - Specks in the water: `motes_n`, `motes_mm`: few, large and soft near her, none far off. Sun net and ripples on the sand calmer (net -.7, sand_slope 2.2).
 - Test: `test_level_light` T11.
 
+## Corals from a cool dark root to a light tip (25 Dec, hero corals thread)
+- What you will see in the calm garden: branching corals start dark where they leave the stone (gold and pink in plum, green and blue in their own deep hue) and end in lighter, warmer tips; the sun comes through those tips and the rims of plates; domes, brains and columns have a dark line at their foot; pale tips keep their colour in full sun.
+- Why: four critics beside film stills named "one matt colour from root to tip" first.
+- `look/coral_life.gdshaderinc` 0.2.1: life_root, life_thin, a cap that keeps the hue. The bushes take part of this coat now too. The lagoon does not have it (life off there).
+- `look/coral_macro.gdshaderinc` 0.5.1: star cups stay visible to about 5 m, was 3.
+- Weight on the M1: 11,081 instructions, was 10,870. Not timed on the Mac.
 ## Far corals keep their stone foot in the lagoon (25 Dec, hero corals thread)
 - What you will see: from 3 m on, the lagoon's slanting staghorns and wall sea fans no longer lose the wide stone foot they stand on, and the fan's foot is stone, not pink.
 - Cause: `hero_far.py` builds a far coral from its lines, and the foot is no line. `tools/reef/kit/far_feet.py` puts the near foot's own outline under every far level (21 to 120 triangles); `tools/reef/mesh_arrays.gd` hands a library's meshes over and back.
@@ -33,13 +44,6 @@ day the milestone was reached.
 - What you will see in the calm garden: the plates are thin folded sheets that open out of their foot like a trumpet, with ribs that fork toward an uneven, pale rim. Before, each was a smooth thick disc on a post ("cut sheets", two critics beside the film stills).
 - `tools/reef/kit/hero_plate.py` 0.3.0: nine plates v225 (violet, mint, pink), same footprint and up to 9 % lower than v218 and v220, which they replace in the garden. 24,000 triangles near, as before.
 - `hero_far.py` `under`: a plate's coarse levels lie under its fine skin. The coarse one throws the near one's shadow, and where it stood above the ribs it drew black dots.
-## One group in the sun, the next in soft shade (25 Dec, water and light thread)
-- What you will see in the calm garden: broad gaps of sun wander slowly over the reef, so there is always one sunlit group with coloured shade round it. Before, every coral got the same light (first wish of two critics who set the garden beside film stills).
-- `look/sun_map.gdshader`, `adapters/godot/sun_map.gd`: a level's "sun" may say `clouds`, `cloud_m`, `cloud_at`, `cloud_t`. An art gain, said so there. No spot is laid on a thing; the gaps go on for ever. All that the sun lights and the shafts read them; off (0) everywhere else.
-- The sea's surface from below: `under_hue`, `under_edge`, `under_reef` (a level's "water"): no more green blots, softer windows of sky.
-- Specks in the water: `motes_n`, `motes_mm`: few, large and soft near her, none far off. Sun net and ripples on the sand calmer (net -.7, sand_slope 2.2).
-- Test: `test_level_light` T11.
-
 ## Each ledge of the garden in the colour of its own corals (25 Dec, rock thread)
 - What you will see: the low ledges on the way in no longer wear ochre, pink and brown at once. A ledge under violet corals is violet, one under teal corals teal and lighter, and so on.
 - Cause: two stones stand in fifteen places and wore one skin, a mix of what grows on all of them. Now `v8_head_garden5_te` and `_tf` carry one skin of shape and four coats (rose, violet, green, gold; `finish_head.py` record key `coats`). `tools/blockout/garden_coats.py` gives every place the coat of the corals that stand on it; it runs with the level's own tool, so a moved ledge gets the right one.
@@ -96,6 +100,35 @@ day the milestone was reached.
 - Bushes keep the coat their files are painted with; sea fans take the tone but no relief (it made their twigs lumpy). Light per clump (`INSTANCE_CUSTOM.w`) multiplies on top.
 - Weight on the M1 (speed thread): 9,717 instructions, was 9,182; skipped in the shadow passes. Not timed on the Mac.
 - `tools/blockout/level_stills.gd`: a look may set the coral skin's numbers ("coral": {"life_relief": 0.6}).
+## Silver fish under the First Cave's roof; clownfish eggs that read as eggs (25 Dec, animal stories thread)
+- What you will see: the 110 sweepers in the First Cave's sunbeams are silver fish with eyes, fins and beating tails, no longer plain brown ovals. The clownfish's eggs are grains of their own tone in small clumps with a ragged edge, darker than the fish; before, one flat orange patch.
+- Record key "bodies" ({species: file}): the real body a level's colonies of that species wear. `blockout_animal.gdshader` "beat": a tail beat for them. `tools/blockout/sweeper_bake.gd` makes the sweeper from the key picture's (which had no fins): 488 triangles.
+- `blockout/young_egg.gdshader` 0.2.0, `blockout_hatch.gd`. Checked: run_canyons, run_grey_hatch. Not on the Mac.
+
+## The girl pulls with her arms, and the camera looks down over her back (25 Dec, girl in the game thread)
+- What you will see: swimming gently she pulls with both arms and rides each stroke; with the boost, or when you let go, she finishes the stroke and glides with her arms along her body (Gary's card: "Both: strokes slow, glide fast"). The camera no longer hangs behind her soles: it stands over her back, so you see her head, hair, arms and the way ahead. The grey swimmer and life on land keep today's camera.
+- Strokes (`body_rig.gd` `AS_*`, `arm_stroke`): a real breaststroke's path (Quaternius Universal Animation Library, CC0) from her own shoulders, in her own timing; it starts and ends at the pull's end, where the held trail is. Within 0.62 m of the sand she glides, and a pulling hand stays 21 cm over it. Only the girl's body.
+- Camera (`camera_rig.gd` `OVER_BACK`, `actor_rig.gd` `lie_share`): cause of the boots in the picture: the lens hung 1.4 m behind her eye along her line, and lying flat her boots are there. Pack and body hid 29 % of her hair in a swim, now 1 % (turning 59 to 15, climbing and diving 61 to 10, sprint 40 to 1).
+- Under a low roof the raised lens comes down before it comes nearer (`roof_duck`); looking steeply down it never tips over the vertical (it spun round in one tick). New cases C3 and a random run in `test_camera.gd`.
+- Neck: the rig reads a body's own neck joints from `girl_bind.json` "neck" (two bones of two lengths, a base behind the chest); without the block nothing changes.
+- `tools/girl_garden_film.gd` TOUR=2 SIDE=game: the pass film through the player's camera (hang, start, swim, sharp right, sharp left, garden, stop, start, boost). `tools/girl_film.gd` CAM=game.
+- Open: three hand checks close to the sand (B91b, B91c, B91d) fail with the girl's body, with or without strokes; thick boots on land.
+
+## The three sharks of the First Cave are alive (25 Dec, animal stories thread)
+- What you will see: toward noon the sun comes down the Chimney and crawls over three sleeping nurse sharks. The old one wakes, yawns and moves to the shade; the small one follows; the last one wakes because it lies alone, and comes to look at her if she hangs still. She who rushes in finds an empty bed for two minutes. By night they hunt as before (grey heap).
+- `core/m35_lives/heap.gd` 0.2.0: a day ("loop", "shade", what the sun and the others' touch do to a sleeper), the rock felt by ray and by contact, and her: a shark turns round on the side away from her. `swimmer_body.gd`: a long body swims its turns ("bend") instead of folding up on the spot.
+- A living body for them: `blockout/blockout_shark.gd`, `blockout_shark_skin.gd`, `tools/blockout/nurse_shark.py` (lids, breath, yawn; brown grey back, pale belly, soft clouds). `sandboxes/canyons/heap.json` replaces the resting "nurse_shark" colony in the Canyons; `first_cave_light.py` reads it.
+- Level `sandboxes/cave_noon` (`run_cave_noon.command`), checks N1 to N11 in `tests/run_cave_noon.sh`. 0.81 ms of brains a tick in the cloud. Not run on the Mac.
+- The clownfish's eggs and young wear the shade between things (screen AO gate G1, G2 were red in the night of 24 Dec).
+
+## God rays 1.3.0: the same rays, less work every frame (25 Dec, god rays thread)
+- What you see: nothing different (the test pictures differ by at most 1 of 255).
+- Why: Mac run six timed 1.2.0 at 1.7 to 2.0 ms a frame, 1.0.0 at about 1.0; the extra was there in empty sea too.
+- `look/god_shade_cells.glsl`: the rock picture's cells are made only with a new rock picture, the movers' with gathers and one direction after the other: about .65 million looks a frame instead of 3.3 million.
+- `look/god_beams.glsl`: a traced ray makes two atomic adds instead of four (two texels share a word); the net's patch shares are kept and drawn again only when the eye has gone 32 texels, instead of 12 hashes a texel each frame.
+- With AO_GPU_MARKS each step has its own row in the time table ("AO god rays: ..."). Not timed on the Mac yet.
+- Test: test_god_rays G9 (what is kept equals what is drawn anew; no counter runs over).
+
 ## First Cave round 4, bark of the Coral Trees, a way back to the garden (24 Dec, open world thread)
 - What you see in the First Cave: stone with fine pits as real relief and broad slate, violet and sage patches; a back wall with layers instead of blue haze; tan sharks in the sunbeam.
 - What you see in the Coral Trees: an even cobble of small polyps and many small dots, without dark smears and orange patches; whiter sun on the bark.
