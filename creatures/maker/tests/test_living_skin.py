@@ -155,6 +155,18 @@ def test_the_gill_cover_ends_in_a_dark_gap_and_a_pale_rim():
     assert at(0.5, 0.503).max() < -8 and at(0.4935, 0.4975).min() > 2 and np.abs(at(0.53, 0.9)).max() < 0.1 and np.abs(at(0.2, 0.47)).max() < 0.1      # (only where a bone ends in the open: the jaw's edge draws nothing)
 
 
+def test_the_gill_cover_stands_off_and_the_cheek_bone_hardly_shows():
+    """two equal hairlines on a cheek read as engraved: the cover throws a wide soft shade over the body behind it, the preopercle, under skin, a hint of one."""
+    P, hs, col, _ = flank(GOLD); y = np.linspace(0.08, -0.08, 40); M = np.c_[0.5 + 0 * y, y, 0.08 * np.cos(np.arcsin(y / 0.15))]; on = (np.abs(P[:, 1]) < 0.03) & (P[:, 2] > 0)
+    def step(name): d = (skin.to_lab(skin.margins(col, P, [dict(name=name, free=[M])], (0.3, 0.03, 0.02), K)) - skin.to_lab(col))[:, 0]; at = lambda a, b: d[on & (P[:, 0] > a) & (P[:, 0] < b)]; return at(0.5, 0.503).min(), at(0.508, 0.511).max(), at(0.4925, 0.4955).max()
+    cover, bone = step('gill cover'), step('preopercle')
+    assert cover[1] < -4 and cover[2] > 8, cover
+    assert bone[0] > 0.4 * cover[0] and bone[2] < 0.5 * cover[2], (cover, bone)
+    keep = skin.CAST
+    try: skin.CAST = (0.013, 0.0); assert step('gill cover')[1] > -1      # planted: a hairline and nothing behind it
+    finally: skin.CAST = keep
+
+
 def test_the_shade_behind_a_gill_cover_is_no_red_line_on_an_orange():
     P, hs, _, _ = flank(GOLD); col = np.tile(skin.to_rgb(np.array([[61.0, 50.0, 62.0]])), (len(P), 1)); y = np.linspace(0.08, -0.08, 40); M = np.c_[0.5 + 0 * y, y, 0.08 * np.cos(np.arcsin(y / 0.15))]
     L = skin.to_lab(skin.margins(col, P, [dict(name='gill cover', free=[M])], (0.3, 0.03, 0.02), K)); near = (np.abs(P[:, 1]) < 0.03) & (P[:, 2] > 0) & (np.abs(P[:, 0] - 0.5015) < 0.0015)
