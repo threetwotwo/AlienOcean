@@ -12,7 +12,7 @@ render_mode cull_disabled, depth_draw_opaque;
 // The switches: what a fish has of all that follows. Its material is given a program with only these parts (look/program_fit.gd), so name a new switch here
 //! fit: use_albedo_tex use_normal_tex use_mr_tex use_ao_tex swim_on countershade flank_silver alpha_mode membrane fin_fill fin_hue irid cl_sao cl_amb
 //! fit: silver fin_flesh fin_see px_aa mirror_aa px_small belly_lift belly_fin cs_back_dark far_only cs_flash mir_spread flank_mint glint_cap
-//! fit: tone_spread fin_flank fin_over mirror_neutral mirror_lobe mir_spread_open mirror_lobe_small env_n head_on eye_gaze eye_dome organ_glow
+//! fit: tone_spread fin_flank fin_over mirror_neutral mirror_lobe mir_spread_open mirror_lobe_small head_on eye_gaze eye_dome organ_glow
 //! fit: lid_eye cheek_swell hy_share fan_on fold_on who_on who_coat who_laid who_half who_blush relief_fill mucus skin_deep under_shade enclosed cl_backlight cl_bands cl_flat cl_rim cl_sheen
 //! fit: fin_clear fin_shows under_seen cl_debug cl_veil_bounce cl_own_fill cl_env_tir
 uniform vec4 albedo : source_color = vec4(1.0);
@@ -313,6 +313,10 @@ vec3 spine_line(float s, vec2 k) {      // the place and direction of the line a
 // By beam theory a slice bent by k swells across by k z / 2 of its size (z = how far a point lies to the inner side).
 uniform float flesh = 1.0;              // 1 = as measured flesh, 0 = a stiff hull
 uniform vec2 flesh_at = vec2(0.3, 0.44);      // the stations over which the stiff head gives way to it
+// The muscle that lifts the skull (the epaxials, from its back edge along the first two thirds of the trunk, Camp and Brainerd 2014): it shortens as the head comes up, so it stands higher
+// behind the nape, and what stands on it, the back fin's foot, rides up with it. The share is that of the skull's own reach, whatever its degrees.
+uniform float nape_swell = 0.09;        // DEFAULT, ESTIMATE: how much thicker the muscle over the spine is with the skull lifted all the way (it shortens by about a tenth and keeps its volume)
+uniform vec4 nape_at = vec4(0.24, 0.34, 0.42, 0.68);      // the stations where it begins, is full, is still full, and has run out
 
 // the back and belly fins' soft rays lean on top of the body wave: a share (COLOR.g = 1 - share, the maker's rig.median_sway) of the
 // sway their own root (COLOR.b = 1 - how far ahead it is, body lengths) had this many beats ago (extras swim.rig.median_sway); an export without the channel draws 1 = none
@@ -586,6 +590,7 @@ void vertex() {
 	vec3 line = spine_line(sl, turn);
 	float curve = wave.z + (sl < spine_at.z ? turn.x : turn.y);      // how sharply it bends here (1 / body length), plus = the +z side is the inner one
 	float inner = curve * flesh * smoothstep(flesh_at.x, flesh_at.y, sl) * (1.0 - smoothstep(0.9, 1.0, sl)) * (fan_on > 0.5 ? mix(VERTEX.z, sign(VERTEX.z) * abs(foot.z), on_fin) : VERTEX.z);
+	if (head_on > 0.5) VERTEX.y += nape_swell * texelFetch(head_tex, ivec2(INSTANCE_ID, head_row), 0).w * smoothstep(nape_at.x, nape_at.y, s) * (1.0 - smoothstep(nape_at.z, nape_at.w, s)) * clamp(VERTEX.y, 0.0, 0.2) * (1.0 - on_fin);
 	VERTEX.yz += 0.5 * inner * mix(vec2(VERTEX.y, 0.5 * VERTEX.z), vec2(foot.y, 0.5 * abs(foot.z) * sign(VERTEX.z)), fan_on > 0.5 ? on_fin : 0.0);
 	// the slice, square to the line: x back along it, z across it
 	float ang = line.z + asin(dw); float c = cos(ang), sn = sin(ang); vec2 ahead = vec2(c, -sn), aside = vec2(sn, c);

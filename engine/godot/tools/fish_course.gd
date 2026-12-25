@@ -4,7 +4,6 @@ extends RefCounted
 
 const HeadMotion := preload("res://fish/head_motion.gd")
 const LONG := {"cruise": 2.0, "turn": 3.0, "dart": 1.8, "hang": 3.0, "life": 9.0}
-const DRAG := 0.45      # DEFAULT, ESTIMATE (1 / body length): a gliding fish loses this share of its speed each length it goes (it is down to half after a length and a half)
 const EASY := 0.65      # DEFAULT (body lengths / s2): the thrust of a tail that swings its measured swing at the record's cruise of about 1.2 lengths a second
 
 var course := "cruise"; var swim := {}; var t := 0.0; var v := 0.0; var yaw := 0.0; var turn := 0.0; var bank := 0.0; var pos := Vector2.ZERO; var ph := 0.0; var drive := 1.5; var amp := 0.0; var bend := 0.0; var rear := 0.0
@@ -26,7 +25,7 @@ func ask(x: float) -> Vector2:
 
 func step(dt: float) -> void:
 	if dt <= 0.0: return
-	t += dt; var q := ask(t); var push := (q.x - v) / dt + DRAG * q.x * q.x; v = q.x; turn = q.y; yaw += turn * dt; pos += Vector2(cos(yaw), -sin(yaw)) * v * dt
+	t += dt; var q := ask(t); var push := (q.x - v) / dt + HeadMotion.DRAG * q.x * q.x; v = q.x; turn = q.y; yaw += turn * dt; pos += Vector2(cos(yaw), -sin(yaw)) * v * dt
 	var law: Dictionary = swim.beat_law; var need := sqrt(maxf(push, 0.0) / EASY); var soft := 1.0 - exp(-dt * 9.0)
 	drive += (clampf(maxf(v, need * float(law.U_rec_BLps)), float(swim.steady.U_min_BLps), 6.0) - drive) * soft
 	amp += (clampf(need, 0.10 if v > 0.3 else 0.05, 1.5) - amp) * soft      # (never quite still: the tail trails)
