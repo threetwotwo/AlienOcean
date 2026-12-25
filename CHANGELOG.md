@@ -11,6 +11,13 @@ day the milestone was reached.
 - Cured on the way: at a snapper's cheek notch the coat took the bone's inside for its outside and drew two crossed hair-thin strokes (`coat/skin.py` `_edges`).
 - Maker: `coat/skin.py` `CAST`, `RIM`, `GAP_OF`, `RIM_OF`; `face.py` `COVER, PREOP`, `EDGE`, `RIM`; record `look.catch` (the glint's radius and softness). Game: `creature_school.gdshader` `EYE_BROW`, the silver sheet's patches, `eye_slime`. Values: plans/species_system/work_dec25_faces/eyes_round6_block.json.
 
+## The girl walks in the steps of real people (25 Dec, girl in the game thread)
+- What you will see where she stands on land: she walks, turns, stops and runs the way recorded people do, with quiet arms and long easy steps ("Calm", Gary's pick). Boots and trouser legs no longer go through each other. Places with land still show the grey swimmer until her slopes and stairs are filmed.
+- `core/m04_body/people_walk.gd` plays tables cut from recordings (`tools/mocap/people_walk.py`; 100STYLE and CMU, credits in `assets/girl/walk/CREDITS.md`, they must stand on the credits page). Steps up and down, side steps, wading and seats stay with the rules in `body_rig.gd`, which hand over with both boots known. `AO_GIRL_WALK=own` = the old walk.
+- Cause of the clipping: recorded people are slim, her boots are thick; the boots now keep 18 cm between their middles (`_apart`, `foot_placer.gd` `leg_half`).
+- Body tests at 60 ticks: grey and slim figures 121 of 121, the girl 116 (before 113). Open: B17, B18 (boots in the sand as she comes out of the water), B91b to d (hands near the sand). At 30 ticks a few more miss by a hair.
+- Supersedes her walk made of rules, for her body only.
+
 ## First Cave: clearer blue water, corals rooted in the stone, three sharks to see (25 Dec, caves and coral trees thread)
 - What you will see: the cave's back walls show their beds and violet stone through clear blue water, where they lay under one flat teal veil. Soft corals leave the stone straight and have young ones round their feet; before, they stood like pegs stuck in at a slant and a loose chip hung under the right ledge. Sand lies up smoothly against the stones instead of ending in a sawtooth. The small shark now shows its head and side (sharks thread, PR 724).
 - Water: `world_dress/light/canyons.json`, the cave's room ("clear" 4.6 to 6.2, "cdom", "neutral", "deep", "bounce", "glow_beams"), chosen blind out of five.
