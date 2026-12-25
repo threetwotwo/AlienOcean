@@ -16,17 +16,21 @@ from PIL import Image, ImageDraw, ImageOps
 from scipy import ndimage as ND
 from .living import body
 
-VERSION = '0.1.0'
+VERSION = '0.2.0'
 OPEN = ('cc0', 'cc-by', 'cc-by-sa', 'cc-by-nc', 'cc-by-nc-sa')
 UA = {'User-Agent': 'Mozilla/5.0 (compatible; photo-measure/0.1)'}
 MODEL = 'https://github.com/danielgatis/rembg/releases/download/v0.0.0/BiRefNet-general-bb_swin_v1_tiny-epoch_232.onnx'      # the shared tracer's (plans/text_species/tools/silhouette.py)
 GRID = 160                 # samples a body length while laying the outline on
 COST_MAX = 0.20            # a cut-out more than this share of a body off the laid outline is no side view of this fish
 SMALL = 180                # pixels: a smaller fish is not measured
+ROUND = 4.0                # the cut-out's long spread against its short one, squared: under this the fit looks all the way round
 FIN_OPEN = 0.2             # a fin the photo has folded counts this much against the fit
 STRAY, STRAY_MIN = 2.0, 0.008      # a photo this many times farther from the middle than most, and at least so far (shares of the length), is dropped
 LOW = 0.15                 # under a fin: this far up the bunch lies the edge (the folded fins)
+BIG = 1500                 # px on its long side: a photo large enough to read a face from
 LEAST = 5                  # fewer photos than this give no shape
+TAUT, OUT = 1000.0, 0.2       # how stiff a body's edge is past the head, and how little counts what stands out beyond it
+SNOUT, STALK = (0.015, 0.055), (0.895, 0.975)          # where a photo is held to the frame
 X = np.linspace(0.02, 0.98, 97)
 
 
@@ -40,17 +44,19 @@ def _get(u):
 
 
 def gather(latin, d, n=60):
+    """the best open photos of a species: the originals (up to 2048 px; until 25 Dec the site's 1024 px copies: a fish 300 px long, whose face no one can read), the large ones first, the most liked of each kind ahead"""
     from concurrent.futures import ThreadPoolExecutor
     os.makedirs(d, exist_ok=True); rows = []
     is_ = lambda o, a, bad: any(q.get('controlled_attribute_id') == a and bad(q.get('controlled_value_id')) for q in o.get('annotations') or [])
-    for page in (1, 2, 3):
+    for page in range(1, 6):
         q = dict(taxon_name=latin, quality_grade='research', photos='true', photo_license=','.join(OPEN), per_page=100, page=page, order_by='votes')
         got = json.loads(_get('https://api.inaturalist.org/v1/observations?' + urllib.parse.urlencode(q)))['results']
         for o in got:
             if is_(o, 1, lambda v: v != 2) or is_(o, 17, lambda v: v == 19): continue          # young, dead
-            rows += [dict(id=o['id'], photo=p['id'], license=p['license_code'], url=p['url'].replace('square', 'large')) for p in o['photos'][:2] if p.get('license_code') in OPEN]
-        if len(rows) >= n or len(got) < 100: break
+            rows += [dict(id=o['id'], photo=p['id'], license=p['license_code'], by=(o.get('user') or {}).get('login'), px=max((p.get('original_dimensions') or {}).get(k) or 0 for k in ('width', 'height')), url=p['url'].replace('square', 'original')) for p in o['photos'][:3] if p.get('license_code') in OPEN]
+        if sum(r['px'] >= BIG for r in rows) >= 2 * n or len(got) < 100: break
         time.sleep(1)
+    rows.sort(key=lambda r: r['px'] < BIG)          # (stable: the most liked stay ahead)
 
     def one(r):
         f = f"{d}/{r['photo']}.jpg"
@@ -116,15 +122,18 @@ def to_px(p, P, flip):
 def fit(T, M):
     """the outline on one cut-out M (0 .. 1, small): (cost, p, flip); cost = bare body and fish past the outline, shares of the body"""
     from scipy.optimize import minimize
-    ys, xs = np.nonzero(M > 0.5); w, v = np.linalg.eigh(np.cov(xs, ys)); a = (np.arctan2(v[1, 1], v[0, 1]) + np.pi / 2) % np.pi - np.pi / 2; L0 = np.sqrt(len(xs) / T.area); c = np.array([xs.mean(), ys.mean()])
+    core = M > 0.5; n0 = core.sum(); r = max(int(0.06 * np.sqrt(n0)), 1); o = ND.binary_opening(core, ND.iterate_structure(ND.generate_binary_structure(2, 1), r)); core = o if o.sum() > 0.5 * n0 else core          # (a trailing thread of a fin says nothing of where the body lies)
+    ys, xs = np.nonzero(core); w, v = np.linalg.eigh(np.cov(xs, ys)); a = (np.arctan2(v[1, 1], v[0, 1]) + np.pi / 2) % np.pi - np.pi / 2; L0 = np.sqrt(len(xs) / T.area); c = np.array([xs.mean(), ys.mean()])
 
     def cost(p, fl, k=1):
         q = to_px(p, T.P[::k], fl); m = ND.map_coordinates(M, [q[:, 1], q[:, 0]], order=1, cval=0); b = T.b[::k]; return float((b * (1 - m)).sum() + (T.o[::k] * m).sum() + FIN_OPEN * (T.f[::k] * (1 - m)).sum()) / b.sum()
     best = (9.0, None, 1); go = lambda p, args, step, n: minimize(cost, p, args=args, method='Nelder-Mead', options=dict(maxfev=n, initial_simplex=p + np.r_[np.zeros((1, 4)), np.diag(step)]))
-    for fl in (1, -1):
-        for da in (-0.12, 0.12):
-            p = np.r_[0, 0, np.log(L0), a + da]; p[:2] = c - to_px(p, T.mid[None], fl)[0]; r = go(p, (fl, 3), [0.06 * L0, 0.06 * L0, 0.1, 0.1], 140)
-            if r.fun < best[0]: best = (r.fun, r.x, fl)
+    def start(fl, da, dl): p = np.r_[0, 0, np.log(L0) + dl, a + da]; p[:2] = c - to_px(p, T.mid[None], fl)[0]; return p
+    S = [(fl, da, 0.0) for fl in (1, -1) for da in (-0.12, 0.12)]
+    if w[1] < ROUND * w[0]: S += sorted(((fl, da, dl) for fl in (1, -1) for da in np.arange(-1.5, 1.6, 0.25) for dl in (-0.12, 0.08)), key=lambda q: cost(start(*q), q[0], 9))[:5]          # a round body, or one with tall fins, points nowhere by itself: look all the way round
+    for fl, da, dl in S:
+        r = go(start(fl, da, dl), (fl, 3), [0.06 * L0, 0.06 * L0, 0.1, 0.1], 140)
+        if r.fun < best[0]: best = (r.fun, r.x, fl)
     L = np.exp(best[1][2]); r = go(best[1], (best[2],), [0.02 * L, 0.02 * L, 0.03, 0.03], 200); return float(r.fun), r.x, best[2]
 
 
@@ -164,9 +173,11 @@ class View:
         i = np.nonzero(ok)[0][0]; self.o = np.array([xs[i], (t[i] + b[i]) / 2])          # the mouth's front, and the tail's root where the stalk's height runs as the outline's does
         h = np.where(ok, t - b, 0); g = np.linspace(0.8, 1, 41); H = np.interp(g, T.x, T.top - T.bot); e = []; D = np.linspace(-0.05, 0.05, 41)
         for s in D: k = np.interp(g + s, xs, h); a = k @ H / (H @ H); e.append(((k - a * H) ** 2).mean() / max(a, 1e-3) ** 2 + (0.02 * s) ** 2)
-        x1 = 1 + D[int(np.argmin(e))]; self.v = np.array([x1, float(np.interp(x1, xs[ok], ((t + b) / 2)[ok]))]) - self.o; L2 = self.v @ self.v; n = np.array([-self.v[1], self.v[0]])
+        x1 = 1 + D[int(np.argmin(e))]; self.v = np.array([x1, float(np.interp(x1, xs[ok], ((t + b) / 2)[ok]))]) - self.o
 
-        def edge(Y): W = np.c_[xs, Y][ok] - self.o; return np.interp(X, W @ self.v / L2, W @ n / L2)
+        def edge(Y): n = np.array([-self.v[1], self.v[0]]); W = np.c_[xs, Y][ok] - self.o; L2 = self.v @ self.v; return np.interp(X, W @ self.v / L2, W @ n / L2)
+        for _ in range(2):          # one column of a mouth or a stalk is a poor hold: the snout's middle and the stalk's lie over a stretch each where the record's own do
+            c = (edge(t) + edge(b) - T.edge('top') - T.edge('bot')) / 2; (a0, c0), (a1, c1) = ((np.mean(z), np.median(c[(X > z[0]) & (X < z[1])])) for z in (SNOUT, STALK)); k = (c1 - c0) / (a1 - a0); n = np.array([-self.v[1], self.v[0]]); self.o = self.o + (c0 - k * a0) * n; self.v = self.v + k * n
         self.top, self.bot, self.ok = edge(t), edge(b), True
 
     def px(self, P): P = np.asarray(P, float).reshape(-1, 2); return to_px(self.q['p'], self.o + P[:, :1] * self.v + P[:, 1:] * np.array([-self.v[1], self.v[0]]), self.q['flip'])
@@ -182,7 +193,9 @@ def laid(T, d):
     import hashlib
     rows = [r for r in json.load(open(d + '/rows.json')) if os.path.exists(f"{d}/{r['photo']}.mask.png")]; key = VERSION + hashlib.sha1(T.P.tobytes() + T.b.tobytes() + T.f.tobytes() + T.o.tobytes()).hexdigest()[:12]; f = d + '/laid.json'
     old = json.load(open(f)) if os.path.exists(f) else {}; old = old if old.get('key') == key else dict(key=key); new = [r for r in rows if str(r['photo']) not in old]
-    for r in new: old[str(r['photo'])] = lay(T, d, r)
+    if new:
+        import multiprocessing as mp
+        with mp.get_context('fork').Pool(3) as Q: old.update(zip([str(r['photo']) for r in new], Q.starmap(lay, [(T, d, r) for r in new])))
     if new: json.dump(old, open(f + '.tmp', 'w')); os.replace(f + '.tmp', f)
     return [q for r in rows for q in old[str(r['photo'])]]
 
@@ -202,12 +215,20 @@ def consensus(T, V):
     return [v for v, k in zip(V, keep) if k]
 
 
+def taut(y):
+    """a body's edge (outward positive) is one long curve and a fin, open or folded against it, only ever adds to it: the smooth curve that lies under most of what stands out; the head and the tail's root keep
+    their own turns. With the photos held by snout and stalk (View), five species read by hand: 1.36 -> 1.18 % of the length off"""
+    D = np.diff(np.eye(len(y)), 2, axis=0); P = D.T @ (TAUT * (np.clip((X[1:-1] - 0.2) / 0.15, 0.02, 1) * np.clip((0.95 - X[1:-1]) / 0.1, 0.02, 1))[:, None] ** 2 * D); w = np.ones(len(y))
+    for _ in range(12): e = np.linalg.solve(np.diag(w) + P, w * y); w = np.where(y > e, OUT, 1.0)
+    return e
+
+
 def shape(T, V):
     """-> {side: the edge at X}"""
     out = {}
     for s in ('top', 'bot'):
         A = np.array([getattr(v, s) for v in V]); z = T.under(s); mid = np.median(A, 0); tpl = T.edge(s); shift = np.interp(X, X[~z], (mid - tpl)[~z]) if (~z).any() else 0 * X; low = np.quantile(A, LOW if s == 'top' else 1 - LOW, 0)
-        e = np.where(z, 0.5 * (tpl + shift + low), mid); out[s] = ND.gaussian_filter1d(e, 2, mode='nearest')
+        e = np.where(z, 0.5 * (tpl + shift + low), mid); g = 1 if s == 'top' else -1; out[s] = g * taut(g * ND.gaussian_filter1d(e, 2, mode='nearest'))
     return out
 
 

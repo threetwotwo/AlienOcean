@@ -16,6 +16,7 @@ the head and belly and stand 2 to 5 % SL over the specimen's back). LIVING.json 
   above          [[x, half width], ...]   the body seen from above, or its width head-on, without the eyes and the side fins: goes over the record's half-widths whole
   round          [[x, n], ...]      how square the upper half of the section is there: 2 an ellipse, less a roof, more a broad flat brow; past its last point the record's own; round_low the lower half (full cheeks, a flat throat)
   fins           {fin: {edge, corners, root}}   d1, d2, an: [[x, height over the body's edge], ...] from the front of the foot round the ray tips to its rear end;
+                 (xy true: true places [[x, y], ...] instead of heights, for a fin that trails past the body)
                                     caudal: [[x, y], ...] upper root round the tips to the lower; pectoral, pelvic: [[x, y], ...] first ray's root round the tips to the last
                                     ray's, with root [[x, y], ...] = its base line. corners = indices where the edge turns sharply (a lobe's tip); smooth between them.
                                     first = the point of the edge where the first ray ends, where its front edge is a row of ray tips and not one long ray (a round fin); last = where
@@ -26,6 +27,10 @@ the head and belly and stand 2 to 5 % SL over the specimen's back). LIVING.json 
                                     roll: how far the upper and the lower lip roll out over the skin behind them (creature_maker.form LIP_FOLD x this is the fold's depth): a living lip that only shows as a line has little
                                     fall: the power by which the line falls to its corner (FALL); maxilla_show, plate: how much of the upper jaw bone's edge shows, and whether it ends in a blade over the corner
   teeth          {crown, n, len, wid}   the biting row of both jaws where the species' own teeth are known (cage/teeth.py: crown 'incisor' or none): laid over the record's rows
+  cover          {rear, step}       the gill cover's free edge, [[x, y], ...] from its top down to its lower corner, where the specimen's was read wrong or stands behind the side fin; step = how far it
+                                    stands over the skin behind it (share of the length; a smooth cheeked fish's hardly at all)
+  hand           {path: value}      THE PLACE FOR HAND FINISHING: numbers of the record set by whoever finishes this fish, dotted path from the record's top ("skeleton.gills.step", "style.pure",
+                                    "outline.hw.3.1"), laid over everything else, last, at every rebuild. hand_from says why. A path the record does not hold yet is made; a list's place must exist
   bands          {mark, outlines}   the white bands of a coat, traced on the living fish: mark = its place in paint.marks, outlines = one {front, rear} per band, [[x, y], ...] from the back
                                     to the belly (null: right on the specimen, stays)
   swim           {like}             the species of swim/swings.json (44 fishes filmed from above, Di Santo and others 2021) that swims as this one does: the same genus where it was
@@ -98,6 +103,15 @@ def move_mouth(R, R0, corner, up, lip_up=None, fall=FALL):
             if part.get(k): part[k] = line(part[k], was[k], over)
 
 
+def by_hand(R, H):
+    """the finisher's own numbers over the record: {dotted path: value}"""
+    for path, v in H.items():
+        *way, last = path.split('.'); q = R
+        for k in way: q = q[int(k)] if isinstance(q, list) else q.setdefault(k, {})
+        if isinstance(q, list): q[int(last)] = copy.deepcopy(v)
+        else: q[last] = copy.deepcopy(v)
+
+
 SWINGS = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'swim', 'swings.json')
 WAVE = 0.93      # body lengths: the middle of the wavelengths of the 27 subcarangiform fishes of the same films (Di Santo and others 2021)
 
@@ -155,17 +169,24 @@ def apply(D, LV):
         for q in ('first', 'last'):
             if f.get(q): (M[k] if k in M else sk[k])[q] = round(float(L[np.linalg.norm(P - np.asarray(f[q], float), axis=1).argmin()] / L[-1]), 3)
         if k in ('d1', 'd2', 'd', 'an'):
-            s, sg = ('bot', -1) if k == 'an' else ('top', 1); M[k]['edge'] = [[r2(x * SL), r2(skin[s](x * SL) + sg * h * SL)] for x, h in P]; M[k]['u'] = [r2(f['edge'][0][0] * SL), r2(f['edge'][-1][0] * SL)]; M[k]['_origin_edge'] = src
+            s, sg = ('bot', -1) if k == 'an' else ('top', 1); M[k]['edge'] = [[r2(a), r2(b)] for a, b in up(P)] if f.get('xy') else [[r2(x * SL), r2(skin[s](x * SL) + sg * h * SL)] for x, h in P]; M[k]['u'] = [r2(f['edge'][0][0] * SL), r2(f['edge'][-1][0] * SL)]; M[k]['_origin_edge'] = src
         elif k == 'caudal': M[k]['edge'] = [[r2(a), r2(b)] for a, b in up(P)]; M[k]['_origin_edge'] = src
         else:
             p = sk[k]; p['edge'] = [[r2(a), r2(b)] for a, b in up(P)]; B = up(f['root']); p['base_line'] = [[r2(a), r2(b)] for a, b in B]; m = B[len(B) // 2]; p['base'] = dict(u=m[0], y=m[1])
             p['length'] = round(float(np.linalg.norm(P - np.mean([f['root'][0], f['root'][-1]], 0), axis=1).max()), 4); p['_origin_edge'] = src
+    a, b = M.get('d1'), M.get('d2')
+    if a and b and 'd1' not in LV['fins'] and 'd2' in LV['fins'] and min(p[0] for p in b['edge']) <= a['u'][0] and a['u'][1] <= b['u'][1]: M.pop('d1'); b['spines'] = int(a.get('spines', 0)); b['_origin_spines'] = 'the traced sheet holds the spines too (a moorish idol): the drafted first fin would stand in it a second time'
     carry_marks(R, R0)
     if LV.get('bands'):
         m = R['paint']['marks'][LV['bands']['mark']]; y = lambda f: (lambda x: (f(np.asarray(x) * SL) - ax(np.asarray(x) * SL)) / SL); O_ = m['prepattern']['outlines']
         for i, o in enumerate(LV['bands']['outlines']):
             if o: O_[i] = band(o, y(skin['top']), y(skin['bot']))
         m['_origin_living'] = src
+    if LV.get('cover'):
+        G = sk['gills']; C = LV['cover']
+        if C.get('rear'): P = up(C['rear']); G['opercle']['margin'] = P; G['subopercle'] = []; R['gill'].update(u=max(q[0] for q in P), y0=P[-1][1], y1=P[0][1]); G['_origin_living'] = LV.get('cover_from', src)
+        if C.get('step') is not None: G['step'] = round(C['step'] * SL, 4)
+    if LV.get('hand'): by_hand(R, LV['hand']); R['_hand'] = dict(paths=sorted(LV['hand']), why=LV.get('hand_from', ''))
     D.setdefault('_trace', {})['living'] = dict(version=VERSION, photos=[p['id'] for p in LV['photos']], parts=['outline.' + k for k in ('top', 'bot') if k in LV] + ['skeleton.eye'] * bool(e) + ['fins.' + k for k in LV['fins']] + [k for k in ('above', 'round', 'round_low', 'bands') if LV.get(k)]); return D
 
 

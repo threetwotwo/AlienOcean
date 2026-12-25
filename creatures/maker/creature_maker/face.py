@@ -107,6 +107,7 @@ class Face:
         self.Cu = M + U * (0.93 * up)[:, None] - N * (up * (1 - out))[:, None]; self.Cl = M - U * (0.93 * lo)[:, None] - N * (lo * (1.05 - low))[:, None]
         self.Cu[0, 2] = self.Cl[0, 2] = 0; self.M, self.N = M, N; self.rm = float(max(up.max(), lo.max()))
         self.pre = _faired(_top_first(np.array(r['cover']['preop'], float))); self.rear = _faired(_top_first(np.array(r['cover']['rear'], float)), it=40)
+        self.shows = r['cover'].get('show', (1.0, 1.0))      # how plainly the gill cover's and the preopercle's edges stand under this species' skin (record skeleton.gills.show)
         self.cheek_c, self.cheek_r = cheek(self.pre, F.ex, F.eyy, F.er)
         # a record with no maxilla of its own (an older trace) gets the bone where it lies on every one that has: along the back two thirds of the jaw
         mx = np.array(r['maxilla']['line'], float) if (r.get('maxilla') or {}).get('line') else (M + 0.6 * up[:, None] * U)[8:, :2]; mx = _faired(np.c_[mx, np.zeros(len(mx))], 17, 8); self.mx = mx      # (a bone has no corners: along the record's few points the bar's edge caught the light in two lines with a kink, 25 Dec)
@@ -134,7 +135,7 @@ class Face:
     def relief(self, Q):
         """height over the loft of what lies under the skin of the head's side: the cheek's muscle, the two covers' edges."""
         p = Q[:, :2]; R = CHEEK * np.exp(-1.3 * (((p - self.cheek_c) / self.cheek_r) ** 2).sum(1))
-        for C, h, k, w1 in ((self.pre, PREOP, 0.02, 0.3), (self.rear, COVER, 0.045, 0.35)):
+        for C, h, k, w1 in ((self.pre, PREOP * self.shows[1], 0.02, 0.3), (self.rear, COVER * self.shows[0], 0.045, 0.35)):
             a, far, u = edge_side(p, C); R += h * sstep((a + EDGE) / EDGE) * np.exp(-np.maximum(far - 0.03, 0) / k) * sstep(u / 0.35) * sstep((1 - u) / w1)
         if self.base: R = np.maximum(R, self.form.flesh_rise(Q))
         return R

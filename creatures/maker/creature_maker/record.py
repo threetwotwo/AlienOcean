@@ -2,7 +2,7 @@
 One code path for every species; every value names the record field it came from (provenance), and a missing required field fails
 loudly, and every optional field that falls back to a default is listed as a DEFAULT provenance row (lesson 48: never swallow a missing input into a silent default).
 """
-import json, math
+import copy, json, math
 import numpy as np
 
 class MissingField(KeyError): pass
@@ -356,6 +356,8 @@ def adapt(path, style=None):
     hw_c = float(np.interp(np.mean([p[0] for p in rear]), *zip(*out['outline']['hw'])))
     out['cover'] = dict(rear=rear, preop=preop, step=float(get(R, 'skeleton.gills.step', min(0.006, COVER_STEP_HW * hw_c) / f, need=False)) * f)
     nt = G.get('preopercle_notch')      # a snapper's preopercle has a notch in its rear edge that takes the knob of the bone behind it
+    sh = get(R, 'skeleton.gills.show', None, need=False)
+    if sh is not None: out['cover']['show'] = [float(v) for v in sh]; P('gill cover and preopercle edges', 'record.skeleton.gills.show: how plainly each stands under the skin, 1 = a snapper\'s')
     if nt: out['cover']['preop_notch'] = dict(at=[nt['at'][0] * f, nt['at'][1] * f], depth=nt['depth'] * f, width=nt['width'] * f); P('preopercle notch', 'record.skeleton.gills.preopercle_notch')
     # the slit's ring is taken from the whole free edge, ventral margin too: from the side part alone it fell one ring
     # further back on deep bodies, where the flap crossed the body skin
@@ -440,7 +442,7 @@ def adapt(path, style=None):
         # ray count is len(h) and the first `spines` of them are spines. The membrane dips between spine tips by `notch`, a
         # share of the spine length (record skeleton.median.<fin>.notch when traced; SPINE_NOTCH otherwise)
         sp = int(dget(m, 'spines', 0, 'skeleton.median.<fin>'))
-        return dict(rays=len(m['h']), spines=sp, notch=float(dget(m, 'notch', SPINE_NOTCH, 'skeleton.median.<fin>')) if sp else 0.0, foot=(m.get('baseBand') or {}).get('w'), first=m.get('first'), last=m.get('last'))      # (foot: the share of its rays the body's flesh and scaled skin run out on them, record baseBand.w; cage/fin_foot.py FOOT_HIGH where it was not read)
+        return dict(rays=len(m['h']), spines=sp, notch=float(dget(m, 'notch', SPINE_NOTCH, 'skeleton.median.<fin>')) if sp else 0.0, foot=(m.get('baseBand') or {}).get('w'), fold=m.get('fold'), first=m.get('first'), last=m.get('last'))      # (foot: the share of its rays the body's flesh and scaled skin run out on them, record baseBand.w; cage/fin_foot.py FOOT_HIGH where it was not read)
     med = []
     for key, top in (('d1', True), ('d2', True), ('an', False)):
         if key in M:
@@ -608,6 +610,7 @@ def adapt(path, style=None):
         P('light organ', 'record.light_organ: ' + str(LO.get('_origin', ''))[:120])
     out['bones'] = int(min(get(D, 'body.motion.bones', 8, need=False), 10)) if get(D, 'body.motion.bones', None, need=False) else 8
     style = {**{k_: v for k_, v in (R.get('style') or {}).items() if k_[0] != '_' and k_ != 'shape'}, **(style or {})}      # (style.shape bent the record itself: shape.py) record.style: the art direction a species always carries (the snapper's friendlier mouth, smile); the call's own knobs win
+    if R.get('sculpt'): out['sculpt'] = copy.deepcopy(R['sculpt']); P('sculpt', f"record.sculpt: {len(out['sculpt'])} strokes of the finisher's hand on the close fish (cage/sculpt.py)")
     if style: stylize(out, style, P)
     _u = {}
     for d in DEFAULTS: _u.setdefault(d['input'], d)

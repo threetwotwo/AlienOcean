@@ -126,15 +126,16 @@ def rows(Q):
     """fine upright lines on the scale rows -> outlines [[s, h], ...]. SL = from one line to the next (two a scale row: scales stand in brick order), s and h = [from, to],
     w = a line's breadth as a share of SL. Each line is a few blades, one after another down the row, pointed at both ends; the scales of the next line stand between
     those of the first, so its gaps lie half a blade lower, and it is thinner (`second`). Toward the head the lines are finer (`fine_to`), toward the tail root the blades are
-    short dashes (`dash_from`); at both ends of h they run out unevenly, as the pigment does."""
-    r = np.random.RandomState(Q.get('seed', 7)); (s0, s1), (h0, h1) = Q['s'], Q['h']; n = int(round((s1 - s0) / Q['SL'])) + 1; O = []; t = np.linspace(0, 1, 7)
+    short dashes (`dash_from`); at both ends of h they run out unevenly, as the pigment does. even (0 .. 1): how strictly the blades keep the scales' brick order.
+    half [[s, half depth], ...]: the blades keep their true length where the body tapers (blade_h and gap_h then hold at its deepest)."""
+    v = 1 - Q.get('even', 0.0); r = np.random.RandomState(Q.get('seed', 7)); (s0, s1), (h0, h1) = Q['s'], Q['h']; n = int(round((s1 - s0) / Q['SL'])) + 1; O = []; t = np.linspace(0, 1, 7)
     for i, s in enumerate(np.linspace(s0, s1, n)):
         k = i % 2; fine = np.clip((s - s0) / max(Q.get('fine_to', s0) - s0, 1e-6), 0, 1); short = np.clip((s - Q.get('dash_from', s1)) / max(s1 - Q.get('dash_from', s1), 1e-6), 0, 1)
-        w = Q['w'] * Q['SL'] * (Q.get('second', 0.7) if k else 1.0) * (0.6 + 0.4 * fine); ln = Q.get('blade_h', 0.6) * (1 - 0.6 * short); gap = Q.get('gap_h', 0.08) * (1 + short)
-        top = h1 - (0.12 + 0.1 * k) * r.rand() - 0.25 * (1 - fine); y = h0 + 0.15 * r.rand() + 0.2 * (1 - fine) - (0.5 * ln * k)
+        w = Q['w'] * Q['SL'] * (Q.get('second', 0.7) if k else 1.0) * (0.6 + 0.4 * fine); f = max(d[1] for d in Q['half']) / np.interp(s, *np.array(Q['half']).T) if Q.get('half') else 1.0; ln = Q.get('blade_h', 0.6) * (1 - 0.6 * short) * f; gap = Q.get('gap_h', 0.08) * (1 + short) * f
+        top = h1 - (0.12 + 0.1 * k) * r.rand() - 0.25 * (1 - fine); y = h0 + 0.15 * v * r.rand() + 0.2 * (1 - fine) - 0.5 * (ln + (0 if v == 1 else gap)) * k
         while y < top - 0.3 * ln:
-            a, b = max(y, h0), min(y + ln * (0.85 + 0.3 * r.rand()), top); y = b + gap
-            if b - a < 0.35 * ln: continue
+            a, b = max(y, h0), min(y + ln * (1 + v * (0.3 * r.rand() - 0.15)), top); y = b + gap
+            if b - a < 0.35 * ln * min(1, 2 / f): continue
             h = a + (b - a) * t; c = s + Q.get('bow_SL', 0.0) * (1 - h ** 2) + 0.05 * Q['SL'] * (2 * r.rand() - 1); q = 0.5 * w * np.sin(np.pi * np.clip(t, 0.04, 0.96)) ** 0.6
             O.append(np.round(np.r_[np.c_[c - q, h], np.c_[c + q, h][::-1]], 4).tolist())
     return O

@@ -660,7 +660,7 @@ static func _material(src: Material, swim: Dictionary, look: Dictionary, dir := 
 	for j in 3: sm.set_shader_parameter("wave_p%d" % j, wave_points(sets[j], float(w.get("lam_BL", 1.0))))
 	sm.set_shader_parameter("env_u", Vector3(us[0], us[1], us[2]))
 	var ms = swim.get("rig", {}).get("median_sway")
-	if ms is Dictionary: sm.set_shader_parameter("fin_sway_delay", float(ms.get("delay_beats", 0.125)))
+	if ms is Dictionary: sm.set_shader_parameter("fin_sway_delay", float(ms.get("delay_beats", 0.125))); sm.set_shader_parameter("fin_back_reach", float(ms.get("reach", 1.0)))
 	for k in look: sm.set_shader_parameter(k, look[k])
 	return sm
 
