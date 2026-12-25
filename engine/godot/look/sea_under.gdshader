@@ -226,6 +226,7 @@ void fragment() {
 	}
 	// the whitecaps from below (tank v374): foam lets dull daylight through in place of the window's sky and sun
 	SeaFoam fo = sea_foam_read_j(still, wi, cam, nq, TIME, sj0, sj1, sjl);
+	fo.foam *= water_under_foam; fo.plume *= water_under_foam;   // a sheltered place breaks no waves: the open sea's foam drew ragged cyan strands there
 	acc = sea_foam_under_window(fo, acc);
 	// the mirror (v67 UnderPhys): the water's glow along the reflected ray + the floor where it lands. v73 (S-B): where the
 	// ray really lands, marched over the floor map (6 steps, then the crossing interpolated), within 30 m and where the
@@ -424,6 +425,9 @@ void fragment() {
 	vec3 col = acc * water_exposure;
 	if (eye.y < water_y) {
 		col = max(col * way_t + way_l, vec3(0.0));
+		// a window of clear sky is so strong a blue that the film clips it to one flat cyan with a cut edge (25 Dec, critics: "like cut paper"). An eye that has taken in the water's
+		// blue sees daylight there as pale: its colour gives way to its own light by the share of the window in this pixel, so it fades out with the window's edge
+		if (water_under_pale > 0.0) col = mix(col, vec3(dot(col, vec3(0.2126, 0.7152, 0.0722))) * vec3(0.8, 1.02, 1.3), water_under_pale * tr);
 		if (water_style > 0.5 && water_style < 1.5) col = w_nemo(col, L);   // style candidate nemo
 	}
 	ALBEDO = hot_probe_paint(col, vec3(1.0, 0.0, 0.0));   // stress-shot switch (look/hot_probe), off in play
