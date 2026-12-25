@@ -5,7 +5,7 @@ Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory inde
 day the milestone was reached.
 
 ## Nothing goes through her any more (25 Dec, girl's hair and neck thread)
-- What you will see: her arms hang outside the thick suit as on a child in a snowsuit, hands keep off jacket, pack and thighs, her legs no longer run into each other when she swims, the jacket's band rides up with a raised thigh, and on land her hair falls instead of floating.
+- What you will see: her arms hang outside the thick suit as on a child in a snowsuit, hands keep off jacket, pack and thighs, her legs no longer run into each other when she swims, the jacket's band rides up with a raised thigh, and on land her hair falls instead of floating. Knitted cuffs that lie closed on her wrists, a smooth armpit, clean side stripes (`tools/girl_light/sew.py`).
 - One root behind most of it: the motion was made for a slim bare body. `core/m04_body/suit_room.gd` 1.0.0 now has the last word on the pose, with sizes measured from her mesh (`tools/girl_light/room.py`); weights of cloth under belt, pack, collar and jacket in `rig.py`; `girl_hair.gd` minds back and sleeves and knows air from water.
 - New measure: `tools/girl_clip_dump.gd` + `tools/girl_light/clip.py` (depth and length of every cut that shows); `tests/test_suit_room.gd`.
 
