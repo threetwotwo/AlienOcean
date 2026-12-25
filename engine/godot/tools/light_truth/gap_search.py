@@ -40,7 +40,7 @@ def main():
     def score(p):   # p: rows of x, y, m apart, s
         a = np.stack([gap(q - p[:, :2], p[:, 2], t - p[:, 3]) for q, t in on], 1)
         b = np.stack([gap(q - p[:, :2], p[:, 2], t - p[:, 3]) for q, t in off], 1) if off else np.zeros((len(p), 1))
-        return 1.2 * a.min(1) + a.mean(1) - 0.8 * b.max(1) - 0.5 * b.mean(1), a, b
+        return 2.0 * a.min(1) + a.mean(1) - 0.8 * b.max(1) - 0.5 * b.mean(1), a, b
 
     keep = []
     for _ in range(40):
