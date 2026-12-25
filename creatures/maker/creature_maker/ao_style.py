@@ -230,7 +230,8 @@ def own_colours(rec, P):
     def own_film(c):
         L = lab(np.asarray(c, float)); C = np.hypot(L[1], L[2]); w = float(np.clip((26 - C) / 8, 0, 1)) if hue else 0.0; t = np.radians(hue[0]) if hue else 0.0
         return lab_rgb(np.array([L[0], (1 - w) * L[1] + w * C * np.cos(t), (1 - w) * L[2] + w * C * np.sin(t)])) if w else c
-    dev = lambda c, h=hue: card(cream((warm if h else list)(develop(c, g, O['sat'], O['L_max'], None, O['vivid'], O['vivid_c'], h, O['cast']))))
+    pure = O['vivid'] * float((rec.get('style') or {}).get('pure', 1.0))      # record.style pure (share, default 1): how far a strong pigment goes to its hue's purest colour; a species that is pale all its life (a convict surgeonfish, [83, -7, 25] on the back) came out a lemon
+    dev = lambda c, h=hue: card(cream((warm if h else list)(develop(c, g, O['sat'], O['L_max'], None, pure, O['vivid_c'], h, O['cast']))))
     for k in ('back', 'flank', 'belly', 'fin'):
         if PA.get(k) is not None: PA[k] = dev(PA[k])
     # a see-through fin was photographed with the dim water behind it: its film itself is paler, a quarter of the way to the belly's white (half made the snapper's yellow side fin a cream card, and a quarter still read "pale, washed into the body": see_mix)

@@ -1,9 +1,11 @@
-## Graphics 0.1.0 (60 fps thread, 25 Dec 2026): how the player's picture is drawn, for every level: the preset (Options, saved in user://settings.cfg), the share of the
+## Graphics 0.2.0 (60 fps thread, 25 Dec 2026): how the player's picture is drawn, for every level: the preset (Options, saved in user://settings.cfg), the share of the
 ## screen's pixels the world is drawn at, and what enlarges it. It stood in the test level alone, so the places built from a record (KitPlay: calm garden, Canyons, coral
 ## trees) were drawn at every pixel of the Mac's screen, 5.7 times as many as Gary picked, and with no smoothing of edges.
-##   quality      0.42 of each side of the screen (Gary, 14 Dec), FSR 2 with SMAA (24 Dec), four sun shadow cascades, held at a steady 30
+##   quality      0.42 of each side of the screen (Gary, 14 Dec), FSR 2 with SMAA (24 Dec), four sun shadow cascades, held at a steady 30;
+##                enlarged to 1440 lines, which the window then stretches over the screen (Gary, 25 Dec): the same pixels drawn, 72 % of the enlarger's and the screen passes' work
 ##   performance  1080 lines in the screen's own shape, half of each side, the same enlarger, two cascades, held at 60
-## A screen that is not Retina (the cloud) draws every pixel, as before. AO_PRESET, AO_SCALE, AO_UPSCALER, AO_FULL_RES=1, AO_UNCAPPED=1, AO_SHADOW_SPLITS override.
+## A screen that is not Retina (the cloud) draws every pixel, as before. AO_PRESET, AO_SCALE, AO_UPSCALER, AO_FULL_RES=1, AO_UNCAPPED=1, AO_SHADOW_SPLITS override; AO_QUALITY_LINES=0 (or AO_SCALE) = Quality
+## enlarged to every pixel of the screen, as before; AO_FINE_SCREEN=1 = the cloud's screen stands for a Retina one.
 class_name Graphics
 extends RefCounted
 
@@ -11,6 +13,8 @@ const PRESETS := ["quality", "performance"]
 const SETTINGS := "user://settings.cfg"
 const CORAL_DETAIL := 0.76       # Performance draws 540 lines where Quality draws 712: its corals change to a coarser level that much sooner. AO_CORAL_DETAIL=0 = as in Quality
 const QUALITY_SCALE := 0.42      # Style choices "Quality preset: how many pixels the game draws"
+const QUALITY_LINES := 1440      # Gary's pick B, 25 Dec (plans/perf/cloud_dec25/size_now_and_smaller.jpg)
+static var _window_lines := 0    # the window's lines where Quality is enlarged to fewer; 0 = to all of them
 
 static func wanted() -> String:
 	var e := OS.get_environment("AO_PRESET")
@@ -25,29 +29,38 @@ static func save(preset: String) -> void:
 	cf.set_value("graphics", "preset", preset); cf.save(SETTINGS)
 
 ## Does this screen draw at a share of its pixels?
-static func fine_screen() -> bool: return DisplayServer.screen_get_scale() >= 1.99 and OS.get_environment("AO_FULL_RES") != "1"
+static func fine_screen() -> bool: return (DisplayServer.screen_get_scale() >= 1.99 or OS.get_environment("AO_FINE_SCREEN") == "1") and OS.get_environment("AO_FULL_RES") != "1"
 
 static func scale_of(preset: String) -> float:
 	if OS.get_environment("AO_SCALE") != "": return clampf(float(OS.get_environment("AO_SCALE")), 0.25, 1.0)
-	return QUALITY_SCALE if preset == "quality" else 0.5
+	if preset != "quality": return 0.5
+	return QUALITY_SCALE * _window_lines / QUALITY_LINES if _window_lines > 0 else QUALITY_SCALE      # of the window's lines in both cases
+
+## The lines Quality is enlarged to in a window of so many; 0 = all of them (a small window, a screen that draws every pixel, a bench that names its own share)
+static func quality_lines(window: int) -> int:
+	if not fine_screen() or OS.get_environment("AO_SCALE") != "" or OS.get_environment("AO_QUALITY_LINES") == "0": return 0
+	return QUALITY_LINES if window > QUALITY_LINES else 0
 
 ## A whole level at once, for whoever has no switches of its own (KitPlay). The test level does the same piece by piece, through its switches.
 static func apply(vp: Viewport, sun: DirectionalLight3D, preset: String) -> void:
 	canvas(vp.get_window(), preset); cascades(sun, preset); hold(preset)
 	if fine_screen() or OS.get_environment("AO_SCALE") != "": enlarge(vp, scale_of(preset))
-	print("GRAPHICS %s: drawn at %.2f of %s, enlarged by mode %d" % [preset, vp.scaling_3d_scale, str(vp.get_visible_rect().size), vp.scaling_3d_mode])
+	print("GRAPHICS %s: drawn at %.3f of %s, enlarged by mode %d" % [preset, vp.scaling_3d_scale, str(vp.get_visible_rect().size), vp.scaling_3d_mode])
 
-## Performance: 1080 lines in the window's shape
+## The size of the finished picture: Performance 1080 lines in the window's shape, Quality 1440 on a finer screen. Comes before scale_of.
 static func canvas(win: Window, preset: String) -> void:
 	ReefCell.detail = CORAL_DETAIL if preset == "performance" and OS.get_environment("AO_CORAL_DETAIL") != "0" else 1.0
-	if preset == "performance":
-		var ws := Vector2(win.size)
-		var asp := ws.x / maxf(ws.y, 1.0) if ws.y > 0 else 16.0 / 10.0
-		win.content_scale_mode = Window.CONTENT_SCALE_MODE_VIEWPORT
-		win.content_scale_aspect = Window.CONTENT_SCALE_ASPECT_KEEP
-		win.content_scale_size = Vector2i(int(round(1080.0 * asp / 2.0)) * 2, 1080)
-	else:
-		win.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
+	var lines := 1080 if preset == "performance" else quality_lines(win.size.y)
+	_window_lines = win.size.y if preset == "quality" and lines > 0 else 0
+	picture_lines(win, lines)
+
+## A picture of so many lines in the window's shape, stretched over it; 0 = the window's own
+static func picture_lines(win: Window, lines: int) -> void:
+	if lines <= 0: win.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED; return
+	var ws := Vector2(win.size); var asp := ws.x / ws.y if ws.y > 0.0 else 16.0 / 10.0
+	win.content_scale_mode = Window.CONTENT_SCALE_MODE_VIEWPORT
+	win.content_scale_aspect = Window.CONTENT_SCALE_ASPECT_KEEP
+	win.content_scale_size = Vector2i(int(round(lines * asp / 2.0)) * 2, lines)
 
 ## Sun shadow cascades: Performance 2, Quality 4 (Gary's pick, 4 Dec: same-camera pictures matched, plans/perf/cascades/)
 static func cascades(sun: DirectionalLight3D, preset: String) -> void:

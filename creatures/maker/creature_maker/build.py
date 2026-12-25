@@ -7,7 +7,7 @@ Writes to OUT:
   form_mc.npz     the dense form, the Blender bake source (never shipped)
 Then blender/export_glb.py turns OUT into the glTF.
 """
-import json, os, time
+import json, multiprocessing, os, time
 import numpy as np
 from .record import adapt
 from .form import Form
@@ -24,7 +24,23 @@ from . import ao_style, shape
 from .cage import teeth as TEETH
 
 
-def build(record_path, out, res=2048, dense_form=True, debug=False, log=print, style=None, ao=None):
+def dense(form, path):
+    """the dense form, the bake's source: it hangs on the record's form alone, so it is made beside the maps, not after them"""
+    vv, ff, nn = form.dense_mesh(); np.savez(path, V=vv, F=ff, N=nn); print(f'form mesh {len(ff)} tris', flush=True)
+
+
+def beside(job, *a):
+    """job(*a) in a process of its own, with what this one holds -> wait(), which raises if it failed. Where a process cannot be split (Windows) it runs at once."""
+    if 'fork' not in multiprocessing.get_all_start_methods(): job(*a); return lambda: None
+    p = multiprocessing.get_context('fork').Process(target=job, args=a); p.start()
+    def wait():
+        p.join()
+        if p.exitcode: raise RuntimeError(f'{job.__name__} failed (exit {p.exitcode})')
+    return wait
+
+
+def build(record_path, out, res=2048, dense_form=True, debug=False, log=print, style=None, ao=None, eye_res=None):
+    """eye_res: the size the eye's maps are made for (default: res)"""
     T0 = time.time(); os.makedirs(out, exist_ok=True)
     LK = ao_style.profile(ao)           # AO_STYLE candidate coat (ao_style.py: env AO_STYLE or ao); None = today's build, unchanged
     rec = adapt(record_path, ao_style.record_style(LK, style, shape.of(record_path)) if LK else style)   # a style's form knobs (nemo: eye) ride record.stylize
@@ -39,19 +55,17 @@ def build(record_path, out, res=2048, dense_form=True, debug=False, log=print, s
     nq0 = sum(len(f) == 4 for f in B.mesh.faces); nt0 = sum(len(f) == 3 for f in B.mesh.faces)
     # a style candidate draws no ray tubes (sub-pixel lines at the game cameras: H2); its rays live in the fin atlas only
     fins = build_fins(form, rec, out, tris_left=0 if LK else LOD0_TRIS - (2 * nq0 + nt0) - B.teeth['stats']['tris'] - len(B.eye['rims']) * EYE_TRIS_MAX)
+    dense_done = beside(dense, form, os.path.join(out, 'form_mc.npz')) if dense_form else None
     t_b = time.time()
     map_prov = bake_body(B, uvr, res, out, fins=fins)
     t_bake = time.time() - t_b
     eyes = shells(B, B.V, ((LK or {}).get('eye') or {}).get('dome'))
     write(B, uvr, fins, eyes, rec, form, map_prov, out, dict(build_s=round(time.time() - T0, 1), bake_s=round(t_bake, 1), res=res))
-    eye_maps.bake(out, res)       # stage 7b: the eye's maps (iris designer, pupil, the cornea's highlight and limbus), from what write() just wrote
+    eye_maps.bake(out, eye_res or res)       # stage 7b: the eye's maps (iris designer, pupil, the cornea's highlight and limbus), from what write() just wrote
     faces = B.mesh.faces; nq = sum(len(f) == 4 for f in faces); nt = sum(len(f) == 3 for f in faces)
     log(f'cage verts {len(B.V)} quads {nq} tris {nt}  -> body tris {2 * nq + nt}; fins {sum(2 * len(v["F"]) for v in fins.values())} tris; rays {RAYFIT.get('tris')} tris (forks {RAYFIT.get('forks')}, budget {RAYFIT.get('budget')}, tubes on {RAYFIT.get('tubes')}); '
         f'build {time.time() - T0:.1f}s bake {t_bake:.1f}s')
-    if dense_form:
-        vv, ff, nn = form.dense_mesh()
-        np.savez(os.path.join(out, 'form_mc.npz'), V=vv, F=ff, N=nn)
-        log(f'form mesh {len(ff)} tris')
+    if dense_done: dense_done()
     return B
 
 
