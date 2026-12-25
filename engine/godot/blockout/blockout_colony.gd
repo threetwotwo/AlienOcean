@@ -22,7 +22,8 @@ var label := "Garden eels"
 var size := 0.7                          # m: how far an eel stands out of the sand / how high the fish hang over their coral
 var cover := PackedVector3Array()        # where each one hides (fish: a point inside the coral)
 var doing := "feeding"
-var body: Mesh; var beds := []            # rest: its real form, and how each one lies
+var body: Mesh; var beds := []            # its real form (1 unit long, nose to -Z); rest: how each one lies
+var _long := 0.2                         # fish, roof with a body: how long it is, m ("fish": {"long": ...})
 var tint := []                           # glow: [r, g, b] of all its points, so that one door is told from another (0.05 at most: brighter reads white); [] = blue with some green
 var second := ""                         # what it does once it knows her; "" = nothing more to see
 const BOND := 0.6
@@ -55,7 +56,7 @@ func setup(k: String, homes: PackedVector3Array, covers: PackedVector3Array, see
 	dim = float(opts.get("dim", dim)); late = float(opts.get("late", late)); throw = float(opts.get("throw", throw))
 	beds = opts.get("beds", beds); var bf := String(opts.get("body", "")); if bf != "" and ResourceLoader.exists(bf): body = load(bf)
 	fish = opts.get("fish", fish); _turn = float(fish.get("turn", _turn)); var sw: Array = fish.get("sway", [_sway, 1.0]); _sway = float(sw[0]); _haste = float(sw[1]); _roll = float(fish.get("roll", 0.0))
-	sim.setup(homes, seed_, opts.get("params", {}))
+	_long = float(fish.get("long", 0.2)); sim.setup(homes, seed_, opts.get("params", {}))
 	var r := RandomNumberGenerator.new(); r.seed = seed_ + 7
 	for i in homes.size(): _ph.append(r.randf() * TAU)
 
@@ -66,11 +67,12 @@ func _ready() -> void:
 	var mat := ShaderMaterial.new(); mat.shader = preload("res://blockout/blockout_grey.gdshader")
 	mat.set_shader_parameter("base", Color(0.16, 0.17, 0.19) if kind == "eel" else Color(0.86, 0.86, 0.84) if kind == "fish" else Color(0.70, 0.60, 0.46))
 	_mm = MultiMesh.new(); _mm.transform_format = MultiMesh.TRANSFORM_3D
-	_mm.mesh = _eel_mesh() if kind == "eel" else (body if body != null else _shark_mesh()) if kind == "rest" else _dot_mesh() if kind == "glow" else _fish_mesh()
+	_mm.mesh = _eel_mesh() if kind == "eel" else (body if body != null else _shark_mesh()) if kind == "rest" else _dot_mesh() if kind == "glow" else body if body != null else _fish_mesh()
 	if kind == "glow": mat.shader = preload("res://blockout/blockout_glow.gdshader"); _mm.use_custom_data = true
 	if fish.has("colour"): mat.shader = preload("res://blockout/blockout_animal.gdshader"); mat.set_shader_parameter("base", Color(fish.colour[0], fish.colour[1], fish.colour[2])); mat.set_shader_parameter("spots", float(fish.get("spots", 0.0))); mat.set_shader_parameter("tail_z", 0.36 * float(fish.get("long", 0.19)))
 	if tint.size() == 3: mat.set_shader_parameter("cool", Color(tint[0], tint[1], tint[2])); mat.set_shader_parameter("warm", Color(tint[0], tint[1], tint[2]))
-	if body != null: mat.shader = preload("res://look/seabed_surface.gdshader"); mat.set_shader_parameter("roughness_base", 0.7)
+	if body != null and kind in ["fish", "roof"]: mat.shader = preload("res://blockout/blockout_animal.gdshader"); mat.set_shader_parameter("base", Color.WHITE); mat.set_shader_parameter("beat", 0.09)      # its own paint, and a tail that beats
+	elif body != null: mat.shader = preload("res://look/seabed_surface.gdshader"); mat.set_shader_parameter("roughness_base", 0.7)
 	_mm.instance_count = sim.n
 	var mi := MultiMeshInstance3D.new(); mi.multimesh = _mm; mi.material_override = mat; mi.top_level = true
 	var box := AABB(sim.home[0], Vector3.ZERO)
@@ -153,6 +155,7 @@ func _draw_all() -> void:
 			var bf := Basis(Vector3.UP, y2) * Basis(Vector3.RIGHT, 0.9 * (1.0 - o) * o * 4.0)
 			if _roll != 0.0: bf = bf * Basis(Vector3.BACK, (_roll + 0.5 * sin(th * 0.8 + ph * 3.0)) * (1.0 - bond) * o)      # a leaf that turns over in the water, until it is a fish
 			if guest != Vector3.INF and i % 3 != 2: p = p.lerp(guest + Vector3(sin(ph * 7.0 + _t * 0.6) * 0.34, 0.24 * sin(ph * 11.0 + _t * 0.8), cos(ph * 5.0 + _t * 0.5) * 0.34), _busy * o); y2 = lerp_angle(y2, atan2(p.x - guest.x, p.z - guest.z), _busy)      # cleaners go to work on whoever hangs there
+			if body != null: bf = (bf * Basis(Vector3.UP, 0.55 * sin(ph * 3.0)) * Basis(Vector3.RIGHT, 0.16 * sin(ph * 5.0 + th * 0.3))).scaled(Vector3.ONE * _long * (0.85 + 0.3 * fmod(ph * 7.0, 1.0)))      # real ones hang loosely, no two the same size
 			_mm.set_instance_transform(i, Transform3D(bf if sim.away[i] == 0 else Basis.from_scale(Vector3.ONE * 1e-4), p))
 	_placed = true
 
