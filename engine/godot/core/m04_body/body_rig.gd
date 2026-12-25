@@ -3159,6 +3159,7 @@ const AS_FINISH := 1.7                             # how much quicker she finish
 const AS_CLEAR := Vector2(0.62, 0.80)            # m: her eye nearer the sand than this she glides on her trail (skimming, her hands feel for it), and further than this she pulls
 const AS_HAND := 0.21                              # m: a pulling wrist stays this far over the sand (the hand hangs below it)
 const AS_REACH := 0.965                            # of the arm's length: the reach forward keeps a soft elbow
+var turn_look := 0.0                               # (girl turns) share of what a bank takes from the look into a turn that the neck gives back (the body's own, body_lengths.gd)
 var arm_stroke := 0.0                              # 0 none .. 1 (the body's own, body_lengths.gd)
 var _as_w := 0.0                                   # 0..1: the strokes' share of the arms
 var _as_u := 0.0                                   # 0..1: where in the stroke
@@ -6095,7 +6096,16 @@ func _update_swim_step(dt: float, s, _input, total_time: float, env: Dictionary,
 		var sf_ext := clampf(SF_HEAD + hd_l + 0.45 * g_up, -0.20, 0.75 + hd_l * 0.6)
 		# (swim r9) the drift's look is a bend whatever her speed: slowing, the side look passed to the neck's yaw about
 		# the trunk's axis (sf_w), which prone rolls the face and tips the crown the other way under the raised head
-		sf_bend = _sf_bend.step(clampf(clampf(0.85 * g_side, -0.62, 0.62) * sf_w + SF_DRIFT_BEND.y * _sf_curve, -0.62, 0.62), 0.21, dt)
+		# (girl turns) ROOT of her head trailing a turn by 11 deg, for all its lead: streaming, the face hangs SF_HEAD's angle
+		# under the body's line, toward the belly, and in a bank the belly points out of the turn: 37 deg of bank carried the
+		# look 25 deg outward. What the bank takes the neck gives back, to the side
+		var g_bank := 0.0
+		if turn_look > 0.0:
+			var g_h := Vector3(sa_gaze.x, 0.0, sa_gaze.z).normalized()
+			var g_out := (chest_fwd_swim * cos(sf_ext)).dot(g_h.cross(Vector3.UP))
+			var g_x := chest_x.dot(g_h.cross(Vector3.UP))
+			if absf(g_x) > 0.3: g_bank = -clampf(atan2(g_out, sin(sf_ext) * g_x) if g_x > 0.0 else atan2(-g_out, -sin(sf_ext) * g_x), -0.7, 0.7) * turn_look * stream_mix
+		sf_bend = _sf_bend.step(clampf(clampf(0.85 * g_side + g_bank, -0.62, 0.62) * sf_w + SF_DRIFT_BEND.y * _sf_curve, -0.62, 0.62), 0.21, dt)
 		var sf_look := chest_fwd_swim * cos(sf_ext) + chest_axis_y * sin(sf_ext)
 		sa_gaze = sa_gaze.slerp(sf_look, sf_w) if sa_gaze.dot(sf_look) > -0.95 else sf_look
 		# (lever 5 round 2; critique_descent fault 1: "the head stays in line (+4-5 deg), so it does not lead") leaving the
