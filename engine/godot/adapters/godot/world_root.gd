@@ -853,7 +853,7 @@ func _god_feed(vc: Camera3D, eye: Vector3) -> void:
 	rs.global_shader_parameter_set(&"god_rock_tex", rock_shade.texture()); rs.global_shader_parameter_set(&"god_rock_vp", rock_shade.vp_now)
 	rs.global_shader_parameter_set(&"god_rock_o", rock_shade.o_now if cut else Vector4.ZERO); rs.global_shader_parameter_set(&"god_rock_t", rock_shade.t_now)
 	g.net_tex = rs.texture_get_rd_texture(caustics.map_vp.get_texture().get_rid()) if caustics.enabled and not caustics.per_pixel else RID()
-	g.sun_org = sun_map.org; g.sun_tex = rs.texture_get_rd_texture(sun_map.vp.get_texture().get_rid()) if sun_map.org.w > 0.0 else RID()
+	g.sun_org = sun_map.org; g.sun_soft = float(SunMap.level.get("beam_soft", 0.0)); g.sun_tex = rs.texture_get_rd_texture(sun_map.vp.get_texture().get_rid()) if sun_map.org.w > 0.0 else RID()
 	# the long waves' curvature is read over a span that grows with the water: the light of a sharper bend has crossed and melted before it is down there
 	var deep := maxf(_eye_floor_d, water.level - eye.y); var bend := 0.0; g.sea_tex = RID()
 	var now := Time.get_ticks_msec() * 0.001      # over about a second: the floor under the eye steps from sand to rock, the beams must not

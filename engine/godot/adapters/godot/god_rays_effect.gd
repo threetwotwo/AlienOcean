@@ -23,6 +23,7 @@ var sea_way := 0.0             # how far a slope of 1 moves a ray on its way to 
 var sea_fine := 0.0            # the share of the waves under 0.7 m
 var sun_tex := RID()
 var sun_org := Vector4.ZERO
+var sun_soft := 0.0            # m, over how much of the sun map a beam is spread (a level's "beam_soft")
 var rock: Array = []           # [RD texture, clip from world, camera, beam] (RockShade), the same for movers (MoverShade)
 var mover: Array = []
 var rock_drawn := 0            # RockShade.drawn: its cells are made again only with a new picture
@@ -112,7 +113,7 @@ func _buf(b: int, t: RID) -> RDUniform:
 
 func _step(cl: int, mode: int, src: RID, dst: RID, px: int) -> void:
 	var tx := maxf(org.z, 0.01) / PX; var at := Vector2(roundf((org.x - _patch_org.x) / tx), roundf((org.y - _patch_org.y) / tx)) + Vector2(32, 32)
-	var pc := PackedFloat32Array([org.x, org.y, tx * px if mode == 4 else org.z, float(mode), sun_org.x, sun_org.y, sun_org.z, sun_org.w if _ok(sun_tex) else 0.0, sea_patch.x, sea_patch.y, 1.0 if _ok(sea_tex) else 0.0, 1.0 if _ok(net_tex) else 0.0, sea_way, sea_fine, at.x, at.y]).to_byte_array()
+	var pc := PackedFloat32Array([org.x, org.y, tx * px if mode == 4 else org.z, float(mode), sun_org.x, sun_org.y, sun_org.z, sun_org.w if _ok(sun_tex) else 0.0, sea_patch.x, sea_patch.y, 1.0 if _ok(sea_tex) else 0.0, 1.0 if _ok(net_tex) else 0.0, sun_soft if mode == 2 else sea_way, sea_fine, at.x, at.y]).to_byte_array()
 	var set_ := UniformSetCacheRD.get_cache(_sh.beams, 0, [_tex(0, _wrap, src, _blank), _tex(1, _wrap, sea_tex, _blank_arr), _tex(2, _lin, sun_tex, _blank), _img(3, dst), _buf(4, _lit), _tex(5, _near, _patch if mode == 2 else _blank, _blank)])
 	rd.compute_list_bind_compute_pipeline(cl, _pipe.beams); rd.compute_list_bind_uniform_set(cl, set_, 0); rd.compute_list_set_push_constant(cl, pc, pc.size())
 	rd.compute_list_dispatch(cl, (px + 7) / 8, (px + 7) / 8, 1)
