@@ -1377,9 +1377,10 @@ def build_fins(form, rec, out, tris_left=None):
         see_ = (rec['paint'].get('fins_see') or {}).get(key, True); dense = bool(LF) and 'see_dense' in LF and not see_
         thin = (1 - ray) * web_thins(tv) if dense else np.zeros_like(tv); web_ = (rec['paint'].get('fins_web') or {}).get(key, LF['web']) if dense else 1.0
         if LF:      # half of a ray's darkness is more of the fin's own pigment (light crosses more of it: a gold goes orange, a blue deep), half is shade
-            if BAND: ray = ray * (1 - flat) + (1 - hair_l) * flat; thin = thin * (1 - flat) + hair_l * flat * web_thins(tv)
+            by_ = 1 - flat + flat * (BAND['through'] + (1 - BAND['through']) * hair_l) if BAND else np.ones_like(tv)      # (how much of the web's light comes through here: flat rays let some by as well)
+            if BAND: ray = ray * (1 - flat) + (1 - hair_l) * flat; thin = thin * (1 - flat) + by_ * flat * web_thins(tv)
             lit = (1 - 0.5 * rd_ * ray) * (1 - flat) + (1 + (BAND['lift'] * (1 - hair_l) - BAND['line'] * hair_l) * show_) * flat if BAND else 1 - 0.5 * rd_ * ray
-            thick = rd_ * ray * (1 - flat) + gd_ * tv + LF.get('streak', 0.0) * show_ * line_ * (1 - 0.5 * flat) + (BAND['deep'] * hair_l * show_ * flat if BAND else 0.0); shade_[m] = np.stack([0.6 * thick, lit * (1 - 0.5 * gd_ * tv), np.exp(-((np.abs(fr) - 0.2 - 0.03 * np.sin(tv * 9 + kk * 2.1)) / 0.035) ** 2) * np.clip(1.1 - tv, 0, 1) * np.where(fr * np.where(kk % 2 > 0, 1, -1) > 0, 1.0, 0.45)], -1)[m]      # (the marks painted over the fin later take it too: maps.py)
+            thick = rd_ * ray * (1 - flat) + gd_ * tv + LF.get('streak', 0.0) * show_ * line_ * (1 - 0.5 * flat) + ((BAND['deep'] * hair_l - BAND['pale'] * (1 - hair_l)) * show_ * flat if BAND else 0.0); shade_[m] = np.stack([0.6 * thick, lit * (1 - 0.5 * gd_ * tv), np.exp(-((np.abs(fr) - 0.2 - 0.03 * np.sin(tv * 9 + kk * 2.1)) / 0.035) ** 2) * np.clip(1.1 - tv, 0, 1) * np.where(fr * np.where(kk % 2 > 0, 1, -1) > 0, 1.0, 0.45)], -1)[m]      # (the marks painted over the fin later take it too: maps.py)
             thin = np.clip(thin * (1 - 0.35 * line_), 0, 1); col = np.maximum(fin_c, 1e-4) ** (1 + 0.6 * thick - (1 - web_) * thin * (1 - flat))[..., None] * (lit * (1 - 0.5 * gd_ * tv))[..., None]
         else: col = fin_c * (1 - rd_ * ray[..., None]) * (1 - gd_ * tv[..., None])
         rims = (rec['paint'].get('fins_rims') or {}).get(key) or []; bands = _run_on(rec) if key not in ('pectoral', 'pelvic') else []
@@ -1435,8 +1436,8 @@ def build_fins(form, rec, out, tris_left=None):
         # the colour seen (record.py fins_see)
         film = 1 - (LF['see_dense'] * thin if dense else (LF['see'] if LF else FIN_SEE * see_) * (0.75 + 0.25 * tv)) * (1 - shut)   # nemo: every membrane a thin film. A rim's own alpha is all of it: black lets nothing through; a clear one thinned by the film a second time fell under the game's cut (0.25): holes between its rays
         own_ = (rec['paint'].get('fins_film') or {}).get(key)
-        if own_ is not None and LF: film = np.maximum(1 - (1 - own_) * web_thins(tv) * (1 - 0.25 * line_) * (1 - shut), held); thru_ = (rec['paint'].get('fins_ray_film') or {}).get(key, CLEAR_RAY); ray = ray * (thru_ + (1 - thru_) * held) if own_ < 0.6 else ray      # (measured clear: its fine rays let some light by too)
-        alpha = alpha * np.maximum(np.maximum(film, ray), sh[..., 0])
+        if own_ is not None and LF: film = np.maximum(1 - (1 - own_) * by_ * web_thins(tv) * (1 - 0.25 * line_) * (1 - shut), held); thru_ = (rec['paint'].get('fins_ray_film') or {}).get(key, CLEAR_RAY); ray = ray * (thru_ + (1 - thru_) * held) if own_ < 0.6 else ray      # (measured clear: its fine rays let some light by too)
+        alpha = alpha * np.maximum(np.maximum(film, ray * (1 - flat)), sh[..., 0])
         fb[m, :3] = col[m]; fb[m, 3] = alpha[m]
         mem_ = m & np.where(flat > 0.5, ray > 0.7, ray < 0.3) & (sh[..., 0] < 0.05) & (alpha > 0.02) & (tv > 0.3) & (tv < 0.9)    # the membrane between rays (CC1)
         if mem_.sum() > 20: FIN_STATS[key] = dict(rgb=np.median(col[mem_], 0).round(5).tolist(), alpha=round(float(np.median(alpha[mem_])), 3), see=bool(see_))
