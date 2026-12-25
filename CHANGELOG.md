@@ -4,6 +4,10 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## A mouth that parts in the middle, and an eye that sits in skin (25 Dec, fish faces thread)
+- What you will see: when a close fish breathes, its lips part in front while their sides stay together, where the whole mouth used to drop open as one flat slot. Skin that meets the eyeball lies in a soft warm shade, the pale ring round the eye is quieter, and two small dark ticks at the eye's front and back are gone. All close fish, without a new pack.
+- Once a species is packed again: the skin under the eye lies flush on the cheek. It rose to the eye like a mound, whose underside read as a dirty smudge.
+- Engine: `creature_school.gdshader` `lip_turn` with `lip_line` read off the lining by `creature_school_mesh.gd` `mouth_front` (test S54); `EYE_FOOT`; the lids' thickness runs from the upper to the lower round their corner. Maker: `form.py` `UNDER_EYE`.
 ## A silver flank gives way to a coloured side fin (25 Dec, close fish thread)
 - What you will see once a species is packed again: a bluefin trevally's yellow side fin grows out of its flank, its yellow coming in over the fleshy root. Until now it began behind that root at one straight cut.
 - Two causes. `maps.fin_exit` read where the fin leaves the skin off the flat card, which lay in the flank for its first third: the skin's silver was painted that far up the fin. It is now read off the close fin, which lies on the flank from its root on. And `maps.pale_beside` asked whether the skin is lighter than the fin; a silver flank and a yellow fin are equally light, so silver counted as pigment and the root wore it to the last. Now skin with next to no colour of its own gives way too, unless it is dark (`GREY_SKIN`).

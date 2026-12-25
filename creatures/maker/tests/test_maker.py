@@ -1679,7 +1679,7 @@ def test_the_eye_surround_is_the_forms_own_soft_tissue(tmp_path, monkeypatch):
         # crest, a spoke squeezed by the patch border where the skin turns across the body under the head's crown counted as room: that
         # loop stood half-way up the roll's far side)
         rim, l3, l2 = V[rg[4]], V[rg[3]], V[rg[2]]; room = np.array(ft) >= 0.999
-        top = np.max([roll_at(rim + t * (l2 - rim)) for t in np.linspace(0, 1, 33)], axis=0); room &= top > 0.5 * fm.ORBIT_TISSUE
+        top = np.max([roll_at(rim + t * (l2 - rim)) for t in np.linspace(0, 1, 33)], axis=0); room &= top > 0.2 * fm.ORBIT_TISSUE      # (under the eye the roll keeps a quarter of its height, form.UNDER_EYE)
         assert room.sum() >= 4 and (roll_at(l3)[room] >= 0.8 * top[room]).all() and (roll_at(l2)[room] <= 0.5 * top[room]).all(), (room.sum(), roll_at(l3)[room], roll_at(l2)[room], top[room])
     monkeypatch.setattr(fm, 'ORBIT_TISSUE', 0.0); F0 = fm.Form(rec)                # the rim and the aim are the swelling's, with the roll or without
     assert F0.ORBIT['rim_off_plane_R'] == form.ORBIT['rim_off_plane_R'] and F0.ORBIT['aim_up_deg'] == form.ORBIT['aim_up_deg']
@@ -2347,7 +2347,10 @@ def test_the_near_level_lies_on_the_face_and_nl1_catches_its_faults(tmp_path):
     e = np.array([(a, b) for f in R['faces'] for a, b in zip(f, list(f[1:]) + [f[0]])]); n = len(R['V']); A_ = csr_matrix((np.ones(len(e)), (e[:, 0], e[:, 1])), shape=(n, n)); A_ = A_ + A_.T; gill = np.zeros(n)
     for t, f in zip(R['tags'], R['faces']):
         if t == 'gill': gill[f] = 1
-    edge = np.where((A_ @ (gill * R['held']) > 0) & ~R['held'] & (gill == 0))[0]; assert len(edge) and R['fold'][edge].max() < 0.4       # a cover's own edge is a ridge, not a fold (dashes behind the damsel's gill cover, 22 Dec)
+    # a cover's own edge is a ridge, not a fold (dashes behind the damsel's gill cover, 22 Dec): however deep its foot lies in the shade (its step grew on 25 Dec, 0.25 to 0.54), that shade runs evenly along it
+    edge = (A_ @ (gill * R['held']) > 0) & ~R['held'] & (gill == 0); pair = e[edge[e].all(1)]; dash = lambda fold: np.abs(fold[pair[:, 0]] - fold[pair[:, 1]]).max()
+    assert len(pair) and R['fold'][edge].max() < 0.6 and dash(R['fold']) < 0.15, (R['fold'][edge].max(), dash(R['fold']))
+    comb = R['fold'].copy(); comb[np.where(edge)[0][::2]] += 0.3; assert dash(comb) > 0.15
     # a plate edge's two sides are told apart past its ends too (a jagged corner on the snapper's gill cover, 22 Dec)
     L = np.stack([np.full(20, 0.2), np.linspace(0.1, -0.1, 20)], -1); s = edge_side(np.array([[0.19, 0.2], [0.21, 0.2], [0.19, -0.2], [0.21, -0.2]]), L)[0]; assert s[0] * s[1] < 0 and s[0] * s[2] > 0 and s[1] * s[3] > 0
 
