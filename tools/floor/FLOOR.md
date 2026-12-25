@@ -320,7 +320,9 @@ Key frame parity (project files plans/look/keyframe_parity_dec22/PLAN.md): the c
 
 ## The calm garden's sand follows its scene (25 Dec 2026)
 `calm_garden_level.py --debris <sketch_bake.json>` lays the sand again on every run (`garden_ground.lay`, `garden_feet.Feet`): banks of 5 to 15 cm at every stone's foot, higher on
-the side the swell comes from, a seam of broken coral and shell within half a metre, crisp ripples by the reef, longer ones with shell in their hollows farther off.
+the side the swell comes from, a seam of broken coral and shell within half a metre, crisp ripples by the reef, longer ones farther off, nearly none beside the pink ledge (REST), broad dunes past 26 m.
 - A stone's foot is where its belly comes within 10 cm of the ground, not where it touches: a bank laid at the contact line hides under a round stone.
 - A level draws a small thing as far as its SCALE beside its file says: a file of 1 m scaled to 5 cm is gone at 70 cm. Make the file as large as its largest piece.
 - What stands on open sand rises and sinks with it. The meeting place (2 m round the middle) keeps its height within 1.5 cm.
+- Shell grain on open sand reads as noise (two critics, 25 Dec): it lies only in the seams, and sun-bleached (GRIT).
+- A stone's nearly level toe goes under the sand (TOE); left out it looks like a cut-out sheet.

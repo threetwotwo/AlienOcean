@@ -15,7 +15,7 @@ DEPTH = 9.0                                   # m: the picture's sand below the 
 PLACE = (238.0, -30.0, 61.0)                  # where the picture's camera foot lies on the map (m east, m north) and the compass way it looks (thread UeSC, 24 Dec)
 ZERO = (460, 640)                             # the map's row and column of its middle
 # the ways, on the map: east, north, how deep she swims, half of the free width (UeSC's path.json, 24 Dec)
-WAY_IN = [[176.8, -27.0, -8.6, 3], [191.5, -27.3, -7.9, 5], [207.3, -35.5, -10.2, 4], [224.1, -34.2, -8.5, 2.5], [238, -30, -7.6, 1.3], [240.9, -28.9, -7.5, 1.3], [257.7, -22.9, -7.4, 2.5]]
+WAY_IN = [[176.8, -27.0, -9.4, 3], [191.5, -27.3, -7.9, 5], [207.3, -35.5, -10.2, 4], [224.1, -34.2, -8.5, 2.5], [238, -30, -7.6, 1.3], [240.9, -28.9, -7.5, 1.3], [257.7, -22.9, -7.4, 2.5]]
 WAY_OUT = [[270.2, -35.3, -5, 4], [280.2, -50.2, -9, 5], [292.1, -63.8, -9.4, 6], [305.3, -75.9, -10.2, 7], [319.9, -86.2, -11.7, 7], [336.5, -92, -13.5, 6], [350.1, -96, -14.4, 5]]
 MIDDLE = np.array([0.0, 8.0])                 # of the reef
 NEAR = 17.0                                   # m from it: the picture's own corners are kept to here
@@ -81,7 +81,9 @@ class Ground:
         lvl = np.clip(np.floor(np.log2(want / self.cell + 1e-6)), 0, 3).astype(int); step = 2 ** lvl; I, J = np.indices(X.shape); pick = (I % step == 0) & (J % step == 0) | edge(I, J)
         near = cKDTree(rim[:, :2]).query(np.c_[X[pick], Y[pick]])[0]; inside = np.hypot(X[pick] - self.middle[0], Y[pick] - self.middle[1]) < self.near - .3
         q = np.c_[X[pick], Y[pick], self.Z[pick]][~inside & (near > .3)]; P = np.concatenate([rim, q]); T = Delaunay(P[:, :2]).simplices
-        rc = np.hypot(*(P[T].mean(1)[:, :2] - self.middle).T); T = T[~((T < len(rim)).all(1) & (rc < self.near))]      # what spans the hole lies under the near ground
+        edge_, all_rim = nV[u[c == 1]][:, :, :2], np.flatnonzero((T < len(rim)).all(1)); m = P[T[all_rim]].mean(1)[:, :2]; a, b = edge_[:, 0], edge_[:, 1]      # what spans the hole lies under the near ground; what fills a notch of its saw-toothed rim has to stay
+        cross = lambda q: ((a[:, 1] > q[1]) != (b[:, 1] > q[1])) & (q[0] < (b[:, 0] - a[:, 0]) * (q[1] - a[:, 1]) / np.where(a[:, 1] == b[:, 1], 1, b[:, 1] - a[:, 1]) + a[:, 0]); c = P[T[all_rim]][:, :, :2]
+        look = np.concatenate([m[:, None], .47 * c + .47 * np.roll(c, 1, 1) + .06 * m[:, None]], 1); T = np.delete(T, all_rim[[all(cross(q).sum() % 2 == 1 for q in p) for p in look]], 0)      # (the middle and just inside each side: one that is only partly covered stays)
         e1, e2 = P[T[:, 1], :2] - P[T[:, 0], :2], P[T[:, 2], :2] - P[T[:, 0], :2]; A = e1[:, 0] * e2[:, 1] - e1[:, 1] * e2[:, 0]; T = T[np.abs(A) > 1e-9]; A = A[np.abs(A) > 1e-9]; T[A < 0] = T[A < 0][:, ::-1]
         g = np.gradient(self.Z, self.cell); s = [map_coordinates(k, [(P[:, 1] - self.y[0]) / self.cell, (P[:, 0] - self.x[0]) / self.cell], order=1) for k in g]; n = np.c_[-s[1], -s[0], np.ones(len(P))]; n /= np.linalg.norm(n, axis=1)[:, None]
         N = self.N[used]; t = cKDTree(nV[:, :2]).query(rim[:, :2])[1]; n[:len(rim)] = N[t]
