@@ -55,6 +55,7 @@ func _physics_process(dt: float) -> bool:
 		var head := JSON.stringify({"bones": names, "hair": hs.get_bone_count(), "every": int(_env("EVERY", "4")), "course": _env("COURSE", "swim")}).to_utf8_buffer(); f.store_32(head.size()); f.store_buffer(head)
 	ush += g.hair.usec
 	if g.room != null: us += g.room.usec; worst = maxi(worst, g.room.usec)
+	if _env("DEEP", "") != "" and g.room != null: var w: Dictionary = g.room.worst(g.room.last); if w.arms > float(_env("DEEP", "0")): print("DEEP %.2f %.0f" % [t, w.arms * 1000.0])
 	if step % int(_env("EVERY", "4")) == 0:
 		f.store_float(t); var inv := sk.global_transform.affine_inverse()
 		for i in names.size(): _put(sk.get_bone_global_pose(i) * (g.rest[names[i]] as Transform3D).affine_inverse() if g.rest.has(names[i]) else sk.get_bone_global_pose(i))
