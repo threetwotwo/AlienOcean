@@ -2,23 +2,27 @@
  "species": "squirrelfish",
  "latin": "Sargocentron spiniferum",
  "use": "measured only: no picture of these goes into the game, the repo or a page",
- "read_by": "by hand off one leading photo: iNaturalist photo 258298416 (flat side-on by flash, 1138 px a body length, measured only), face checked on 548538662 and 145267349",
+ "read_by": "by hand off one leading photo: iNaturalist photo 258298416 (flat side-on by flash, 1138 px a body length, measured only), face checked on 548539662 and 145267349",
  "photos": [
   {
    "id": "iNaturalist 258298416",
-   "view": "side, leading"
+   "view": "side, leading",
+   "license": "cc-by-nc"
   },
   {
-   "id": "iNaturalist 548538662",
-   "view": "face"
+   "id": "iNaturalist 548539662",
+   "view": "face",
+   "license": "cc-by-nc"
   },
   {
    "id": "iNaturalist 145267349",
-   "view": "face, scales, side fin"
+   "view": "face, scales, side fin",
+   "license": "cc-by-nc"
   },
   {
    "id": "iNaturalist 746469863",
-   "view": "side, colours in blue light"
+   "view": "side, colours in blue light",
+   "license": "cc-by-nc"
   },
   {
    "id": "iNaturalist 406313736",
@@ -713,7 +717,7 @@
      ]
     ]
    ],
-   "from": "photos 258298416, 548538662, 145267349"
+   "from": "photos 258298416, 548539662, 145267349"
   },
   {
    "name": "rose cheek and jaw",
@@ -775,7 +779,7 @@
      ]
     ]
    ],
-   "from": "photos 258298416, 548538662, 145267349"
+   "from": "photos 258298416, 548539662, 145267349"
   },
   {
    "name": "pale plate of the gill cover",
@@ -829,7 +833,7 @@
      ]
     ]
    ],
-   "from": "photos 258298416, 548538662, 145267349"
+   "from": "photos 258298416, 548539662, 145267349"
   },
   {
    "name": "crimson patch behind the eye",
@@ -883,7 +887,7 @@
      ]
     ]
    ],
-   "from": "photos 258298416, 548538662, 145267349"
+   "from": "photos 258298416, 548539662, 145267349"
   },
   {
    "name": "white bone round the eye and down the cheek",
@@ -1003,7 +1007,7 @@
      ]
     ]
    ],
-   "from": "photos 258298416, 548538662, 145267349"
+   "from": "photos 258298416, 548539662, 145267349"
   },
   {
    "name": "pale lips",
@@ -1057,7 +1061,7 @@
      ]
     ]
    ],
-   "from": "photos 258298416, 548538662, 145267349"
+   "from": "photos 258298416, 548539662, 145267349"
   },
   {
    "name": "long pale spine on the cheek bone",
@@ -1099,7 +1103,7 @@
      ]
     ]
    ],
-   "from": "photos 258298416, 548538662, 145267349"
+   "from": "photos 258298416, 548539662, 145267349"
   },
   {
    "name": "red skin behind the gill cover",
@@ -1145,7 +1149,7 @@
      ]
     ]
    ],
-   "from": "photos 258298416, 548538662, 145267349"
+   "from": "photos 258298416, 548539662, 145267349"
   },
   {
    "name": "white over the side fin",
@@ -1183,7 +1187,7 @@
      ]
     ]
    ],
-   "from": "photos 258298416, 548538662, 145267349"
+   "from": "photos 258298416, 548539662, 145267349"
   }
  ],
  "fins_seen": {
@@ -1198,7 +1202,7 @@
     62,
     46
    ],
-   "from": "photos 258298416, 548538662, 145267349",
+   "from": "photos 258298416, 548539662, 145267349",
    "film": 0.85
   },
   "dorsal2": {
@@ -1212,7 +1216,7 @@
     12,
     56
    ],
-   "from": "photos 258298416, 548538662, 145267349",
+   "from": "photos 258298416, 548539662, 145267349",
    "film": 0.5
   },
   "anal": {
@@ -1226,7 +1230,7 @@
     -8,
     60
    ],
-   "from": "photos 258298416, 548538662, 145267349",
+   "from": "photos 258298416, 548539662, 145267349",
    "film": 0.55
   },
   "pelvic": {
@@ -1240,7 +1244,7 @@
     -8,
     60
    ],
-   "from": "photos 258298416, 548538662, 145267349",
+   "from": "photos 258298416, 548539662, 145267349",
    "film": 0.7,
    "lead": [
     {
@@ -1264,7 +1268,7 @@
     0,
     66
    ],
-   "from": "photos 258298416, 548538662, 145267349",
+   "from": "photos 258298416, 548539662, 145267349",
    "film": 0.45,
    "root": {
     "lab": [
@@ -1287,14 +1291,14 @@
     24,
     52
    ],
-   "from": "photos 258298416, 548538662, 145267349",
+   "from": "photos 258298416, 548539662, 145267349",
    "film": 0.75
   }
  },
  "iris": {
   "iris": "#8e2a22",
   "iris_ring": "#e0b48a",
-  "_origin": "photos 258298416 and 548538662: a deep red ring, a thread of gold at the pupil"
+  "_origin": "photos 258298416 and 548539662: a deep red ring, a thread of gold at the pupil"
  },
  "cover": {
   "rear": [
@@ -1340,5 +1344,5 @@
    -0.07
   ]
  },
- "mouth_from": "photo 548538662 (shut) placed on the leading photo"
+ "mouth_from": "photo 548539662 (shut) placed on the leading photo"
 }
