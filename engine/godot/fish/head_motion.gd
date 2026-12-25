@@ -36,6 +36,8 @@ const SEE_IT := 0.45                  # DEFAULT (s): a fish sees its bite this l
 const CHEW := Vector4(0.26, 3.0, 0.17, 0.3)      # DEFAULT: what is caught is chewed: every x s, y times and each less than the last, the jaw opens by z of its gape and the throat pumps by w of its turn
                                       # (living snappers work a catch back to the throat's own jaws; a mouth that shut and was still again looked like a trap, 25 Dec)
 const GAZE_QUICK := 18.0              # DEFAULT (1/s): an eye jumps to what it looks at and then rests on it
+const GAZE_REST := Vector2(0.4, -0.2)      # DEFAULT: where a calm fish's glances centre: a little ahead and down (living snappers and sergeant majors, iNaturalist, 25 Dec: the pupil lies up to a third of the
+                                      # eye's radius low). Centred in its iris an eye stares at nothing (blind judges, 25 and 26 Dec)
 const GAZE_FAR := 0.8                 # DEFAULT: an eye turned as far as it goes at this sideways share of the direction (sine)
 
 const BLINK_S := Vector2(3.5, 9.0)     # DEFAULT (s): a calm fish blinks about this often (a drawn fish's: a real one cannot) ...
@@ -213,7 +215,7 @@ func gaze_step(i: int, dt: float) -> void:
 	if _held[i] == 0:
 		_glance[i] -= dt; _side[i] = 0.0
 		if _glance[i] <= 0.0:
-			var a := Vector2(_rng.randf_range(-0.45, 0.45), _rng.randf_range(-0.275, 0.275)); var at := Vector2(0.1, -0.025); var often := 1.0
+			var a := Vector2(_rng.randf_range(-0.45, 0.45), _rng.randf_range(-0.275, 0.275)); var at := GAZE_REST; var often := 1.0
 			if mood.feels(i) != "": a *= mood.ch(i, Acting.ROAM); at = mood.eyes(i); often = mood.ch(i, Acting.LOOKS)
 			_glance[i] = _rng.randf_range(1.2, 4.5) / (_nosy[i] * often); _aim[i] = (at + a).clampf(-1.0, 1.0)
 			if _wink[i] > 0.0 and _wink[i] < BLINK_S.y and mood.feels(i) != "wary" and _aim[i].distance_to(_gaze[i]) > BLINK_TURN and _rng.randf() < BLINK_TURN_ODDS: _wink[i] = 0.0
