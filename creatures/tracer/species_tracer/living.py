@@ -186,7 +186,7 @@ def apply(D, LV):
         G = sk['gills']; C = LV['cover']
         if C.get('rear'): P = up(C['rear']); G['opercle']['margin'] = P; G['subopercle'] = []; R['gill'].update(u=max(q[0] for q in P), y0=P[-1][1], y1=P[0][1]); G['_origin_living'] = LV.get('cover_from', src)
         if C.get('step') is not None: G['step'] = round(C['step'] * SL, 4)
-    if LV.get('hand'): by_hand(R, LV['hand']); R['_hand'] = dict(paths=sorted(LV['hand']), why=LV.get('hand_from', ''))
+    if LV.get('hand'): by_hand(R, LV['hand']); R['_hand'] = dict(laid=LV['hand'], why=LV.get('hand_from', ''))
     D.setdefault('_trace', {})['living'] = dict(version=VERSION, photos=[p['id'] for p in LV['photos']], parts=['outline.' + k for k in ('top', 'bot') if k in LV] + ['skeleton.eye'] * bool(e) + ['fins.' + k for k in LV['fins']] + [k for k in ('above', 'round', 'round_low', 'bands') if LV.get(k)]); return D
 
 

@@ -15,7 +15,7 @@ import numpy as np
 from PIL import Image
 from scipy import ndimage as ND
 from . import read_living as RL
-from .living import body
+from .living import body, by_hand
 
 NX, NY = 720, 260          # the flat skin's samples: along the length, from back to belly
 IN = 0.985                 # of the half depth: the outermost rim is water as much as skin
@@ -376,6 +376,7 @@ def dress(D, P):
     if np.hypot(*belly[1:]) > MIRROR_C and 'silver' in str((D['record'].get('skin') or {}).get('type', '')): D['record']['skin']['type'] = 'pigmented'; D['record']['skin']['_origin_type'] = f'{o}: a coloured belly is no mirror (its scale edges may shine: scale_lines)'
     if P['fins']: F['all'] = dict(F.get('all') or {}, lab=np.median([v['lab'] for v in P['fins'].values()], 0).round(1).tolist())
     if back[0] > PALE[0] and np.hypot(*back[1:]) < PALE[1]: D['record'].setdefault('style', {})['pure'] = 0.35          # a pale fish stays pale: the style would take its tint to a full colour
+    if (D['record'].get('_hand') or {}).get('laid'): by_hand(D['record'], D['record']['_hand']['laid'])          # what a finisher says is laid last, over the photos' colours too
     return D
 
 

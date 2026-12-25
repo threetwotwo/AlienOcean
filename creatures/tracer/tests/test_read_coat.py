@@ -78,3 +78,10 @@ def test_a_coat_read_by_hand_alone():
     LV = json.loads((pathlib.Path(__file__).parents[1] / 'living' / 'butterflyfish.json').read_text()); P = RC.by_reader(LV)
     assert P['ground']['back']['lab'] == LV['ground_tone']['back'] and len(P['marks']) == len(LV['marks_seen']) and P['fins']['pectoral']['film'] == 0.1
     band = next(np.array(m['prepattern']['outlines'][0]) for m in P['marks'] if 'eye' in m['name']); assert band[:, 1].min() < -1 and abs(band[:, 0].mean() - 0.17) < 0.03
+
+
+def test_the_finisher_has_the_last_word():
+    """what is finished by hand lies over the colours the photos gave, an eye's look too (the squirrelfish's red iris was lost, 25 Dec)"""
+    D = dict(record=dict(paint=dict(ground={}, eye={}), _hand=dict(laid={'paint.eye.look': dict(ring=0.4)}, why='')))
+    P = dict(ground=dict(back=dict(lab=[50, 40, 30]), belly=dict(lab=[60, 10, 10]), line=0, soft=1, _origin='x'), marks=[], fins={}, eye=dict(iris='#8e2a22'))
+    assert RC.dress(D, P)['record']['paint']['eye']['look'] == dict(ring=0.4)
