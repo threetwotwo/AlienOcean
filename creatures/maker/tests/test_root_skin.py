@@ -139,3 +139,11 @@ def test_a_band_that_runs_on_over_a_fin_is_not_climbed_by_the_plain_ground(tmp_p
         maps.join_coat(white, np.zeros(len(g)), np.full(len(g), 0.5), g, {'dorsal2': dict(V=V, F=F, UV=UV, rays=9)}, str(tmp_path), form, 0.5, skin_out=0.3)
         foot[on] = np.asarray(Image.open(tmp_path / 'fin_base.png').convert('RGB'), float)[::-1][16:20].mean((0, 2))
     assert foot[False][80:110].min() > 60 and foot[True][80:110].max() < 20 and np.allclose(foot[True][20:40], foot[False][20:40], atol=2)
+
+
+def test_a_back_fins_foot_does_not_wear_the_slice_of_a_mark_at_its_very_end(monkeypatch):
+    """a moorish idol's nape, 25 Dec: a texel or two of the head's dark band at the foot's front end leaked over it as a dark dash, seen from further off. (The call itself, not only foot_ends: at first it never reached a median foot.)"""
+    n = 512; fin, skin, fm, sm = scene(n); r = np.linspace(0, 1, 13).repeat(9); coat = np.full_like(sm[0], 215.0); coat[n - 1 - int((-0.048 / 0.4 + 0.5) * n):] = 20.0; sm = [coat, sm[1], sm[2]]
+    foot = dict(fin, V=np.c_[0.15 + 0.03 * r, fin['V'][:, 1], 0 * r], free=0.02 * r, rise=r, flesh=0.45); root = lambda: NF.root_skin(foot, skin, fm, sm)[0][0][n - 1 - int(0.05 * n), 2:42, 0]
+    monkeypatch.setattr(NF, 'FOOT_END', 0.04); assert root().min() > 150
+    monkeypatch.setattr(NF, 'foot_ends', lambda c, on: c); assert root().min() < 80      # planted: as it was
