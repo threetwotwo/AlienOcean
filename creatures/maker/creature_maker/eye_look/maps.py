@@ -151,12 +151,12 @@ def iris_maps(EY, uv, n, ST=None):
         pupil = (s < uv['pupil']).astype(float); col = _lin(EY['iris'])[None, None] * (1 - 0.6 * _sst(0.84, 1.0, d))[..., None]
         mirror = np.zeros_like(s); info = dict(designer='SKIPPED: node not found', shine=None, look=look)
     else:
-        col = _lin(np.clip(np.moveaxis(planes[:3], 0, -1), 0, 1)); pupil = pupil_edge(planes[3], x, y, pup, n, uv['pupil']); mirror = planes[5]
+        col = _lin(np.clip(np.moveaxis(planes[:3], 0, -1), 0, 1)); pupil = pupil_edge(planes[3], x, y, pup, n, uv['pupil'], look.get('point')); mirror = planes[5]
         info = dict(designer='eye_look/iris_designer.js (Eyes v11 EYESHINE)', shine=meta['shine'], look=meta['look'])
-    if ST: info['foil'] = foil(EY, ST)
+    if ST: info['foil'] = foil(EY, ST); info['point'] = look.get('point')
     if ST: col = styled_iris(col, EY, uv, x, y, s, ST); mirror = 0 * mirror      # (its mirror share is in its values: the engine lights it as paint, so it reads from every side)
     tint = LENS_TINT * hole / max(float(hole.max()), 1e-6) + (1 - LENS_TINT)
-    dark = PUPIL_PAINT * hole[None, None] + tint[None, None] * lens_glow(x, y, uv.get('lens_r', uv['pupil']))[..., None]
+    dark = (0.6 if ST else 1.0) * PUPIL_PAINT * hole[None, None] + tint[None, None] * lens_glow(x, y, uv.get('lens_r', uv['pupil']))[..., None]
     pig = col @ np.array([0.2126, 0.7152, 0.0722])                            # the iris's own pigment, before pupil and eyeball are laid in
     col = col * (1 - pupil[..., None]) + dark * pupil[..., None]              # the pupil: the record's colour, and the lens's glow in it
     out = _sst(BALL_BLEND[0], BALL_BLEND[1], d)                               # past the iris's edge: the eyeball
@@ -172,7 +172,7 @@ def iris_maps(EY, uv, n, ST=None):
     rough = np.full_like(s, WET_ROUGH)                                        # one wet surface over pupil and iris
     ao = 1 - RIM_SHADE * _sst(uv['iris_edge'], 1.0, s)
     # relief: the stroma's own structure (ridges pale, furrows dark) as heights; none in the pupil
-    iris_w = (1 - pupil) * (1 - out); info['pupil_out'] = round(float(s[pupil > 0.5].max()), 4) if (pupil > 0.5).any() else 0.0     # the drawn pupil's outermost radius on the map
+    iris_w = (1 - pupil) * (1 - out); info['pupil_out'] = round(float((s / pointed(x, y, look.get('point')))[pupil > 0.5].max()), 4) if (pupil > 0.5).any() else 0.0     # the drawn pupil's outermost radius on the map, its point aside
     hgt = np.sqrt(np.clip(pig, 0, None)); hi = max(float(np.percentile(hgt[iris_w > 0.5], 99)) if (iris_w > 0.5).any() else 1.0, 1e-6)
     hgt = np.clip(hgt / hi, 0, 1)
     k = FIBRE_DEPTH * n / 2.0                                                # height in eye radii over texels of 2 / n eye radii (to 3 %)
@@ -231,6 +231,7 @@ def styled_iris(col, EY, uv, x, y, s, ST):
     main = dye(EY['iris']); ring = dye(hex_rgb(look['silverC']) if look.get('silverC') else look.get('iris2') and hex_rgb(look['iris2']) or EY['iris'], False); own = 'ring' in look; ring = ring if own else 0.5 * ring + 0.5
     bright, (r_l, r_w) = float(look.get('bright', dark ** 1.25)), ST['inner']
     if own: r_l, r_w = r_l * float(look['ring']), float(look.get('inner') or r_w)
+    r_w *= float(look.get('line', 1.0))      # (how wide the bright line round the pupil is, x the style's: a hair on a jack, broad on a snapper)
     outer, strand = float(look.get('edge', ST['outer'])), ST['strand'] * float(look.get('strands', STRANDS_LEFT))
     k = np.clip((s - uv['pupil']) / max(uv['iris_edge'] - uv['pupil'], 1e-6), 0, 1); slow, up = around(x, y), y / np.maximum(s, 1e-6)
     alive = ST.get('uneven', 0.0) * (0.0 if own and 'bright' in look else 1.0) * min(float(look.get('uneven', 1.0)), 1.0)      # (an iris the record draws whole, a clownfish's, is even: living ones are)
@@ -240,11 +241,23 @@ def styled_iris(col, EY, uv, x, y, s, ST):
     th = np.radians(ST['catch_at'][1]); away = -(x * np.cos(th) + y * np.sin(th)) / np.maximum(s, 1e-6); lit = 1 + ST['lit'] * away
     val = (ST['iris'] * bright * (1 - w) + r_l * w) * lit * (1 - (1 - outer) * _sst(0.45, 1.0, k)) * (fib * (1 - 0.6 * w) + 0.6 * w)
     val = val * (1 + alive * (ST.get('near', 0.0) * np.exp(-k / 0.22) + 0.22 * slow) * (1 - w)) * (1 - alive * ST.get('saddle', 0.0) * _sst(0.1, 0.85, up + 0.12 * slow) * _sst(0.1, 0.55, k))      # it glows out from the ring, and a dark saddle lies over its top
+    if look.get('band'):       # [how far from the pupil (0) to the iris's edge (1), its half width there, how dark]: a jack's iris is built in rings, not spokes: gold, a brown band, a duller gold (iNaturalist, six living bluefin trevallies)
+        at, wide, deep = look['band']; val = val * (1 - deep * (1 + 0.25 * alive * slow) * np.exp(-((k - at - 0.05 * alive * slow) / wide) ** 2) * (1 - w))
     warm = np.clip(0.5 + st / (2 * max(ST['strand'], 1e-6) * 2), 0, 1)[..., None] * 0.35 * (1 - w[..., None]); body = main * (1 - warm) + ring * main ** 0.5 * warm      # a crest is paler and a little nearer the ring's own colour
     return np.clip(val[..., None] * (body * (1 - w[..., None]) + ring * w[..., None]), 0, 1)
 
 
-def pupil_edge(pupil, x, y, pup, n, r0=None):
+POINT_W = 0.5           # DEFAULT (rad): how wide the point of a pupil is
+
+
+def pointed(x, y, point):
+    """how much further out a pupil's edge lies on each side: look.point = [share of its radius, degrees over the snout's direction]. A perch-like fish's pupil is not round: it runs out in a small point toward
+    the snout, the gap beside the lens it looks forward through (living bluestripe snappers, iNaturalist 14126203: three of three). The engine's silver leaves the same room (creature_school.gdshader eye_point)."""
+    if not point: return 1.0
+    d = np.arctan2(y, x) - np.radians(point[1]); return 1 + point[0] * np.exp(-(np.arctan2(np.sin(d), np.cos(d)) / POINT_W) ** 2)
+
+
+def pupil_edge(pupil, x, y, pup, n, r0=None, point=None):
     """the pupil's cover with the record's own outline. The designer lays a per-seed wobble on a round pupil's edge (value noise of
     1 to 3.5 %, a 2.5 % oval by seed): at 0.5 m its flat stretches read as "a faceted edge with a straight chord" (ceiling read 4 Dec),
     and the builder carries no jitter. A round pupil is drawn round at the record's own radius r0 (the designer is asked for one
@@ -255,7 +268,7 @@ def pupil_edge(pupil, x, y, pup, n, r0=None):
     if not m.any(): return pupil
     R = float(rho[m].max()); w = 1.5 * 2.0 / n
     if r0 is not None and q == 1.0: R = max(R, float(r0))
-    return 1 - _sst(R - w, R + w, rho)
+    return 1 - _sst(R - w, R + w, rho / pointed(x, y, point))
 
 
 def round_pupil(pup): return pup.get('shape', 'round') == 'round' and pup.get('notch') is None

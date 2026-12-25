@@ -50,6 +50,7 @@ var ji := -1
 var hold := 0
 var shown: MultiMeshInstance3D
 var assets := {}
+var home := Vector3.INF      # where the pictures are taken from the girl's place, read once
 var away := Vector3.ZERO
 
 func _initialize() -> void:
@@ -66,7 +67,11 @@ func _initialize() -> void:
 		g.mounts.set_mount("camera", false); g.girl.visible = false)      # (the game's camera rig set its own lens, 74 degrees, every tick: until 24 Dec every close-up was a wide-angle one)
 
 func _hold_net(at: String) -> void:
-	if at != "": g.world_root.caustics.frozen_time = float(at)
+	if at == "": return
+	g.world_root.caustics.frozen_time = float(at)
+	# the sun's net on a fish itself runs on the shaders' TIME (look/creature_light sun_under), which nothing held: the same fish stood in the sun in one picture and in the shade in the next,
+	# a third of its brightness apart (25 Dec, pairs of an old and a new coat could not be told from a change of light). A TIME that rolls over at once stands still.
+	ProjectSettings.set_setting("rendering/limits/time/time_rollover_secs", 1.0 / 64.0)
 
 func _level_light(name: String) -> void:
 	if name == "": return
@@ -116,7 +121,8 @@ func _next() -> bool:
 	var s: Dictionary = assets[key]
 	if s.is_empty(): push_error("no such fish: " + key); quit(2); return false
 	if shown != null: shown.queue_free()
-	var at: Vector3 = g.girl.body.global_position + away; at = Vector3(at.x + 3.0, g.world_root.water.level - (float(OS.get_environment("AO_CLOSE_DEPTH")) if OS.get_environment("AO_CLOSE_DEPTH") != "" else 1.1), at.z + 3.0); var bl: float = s.bl_m
+	if home == Vector3.INF: home = g.girl.body.global_position      # (once: she drifts while the pictures are taken, and a fish of 7 cm stood in a bright knot of the light net in one and in a dark cell in the next, 25 Dec)
+	var at: Vector3 = home + away; at = Vector3(at.x + 3.0, g.world_root.water.level - (float(OS.get_environment("AO_CLOSE_DEPTH")) if OS.get_environment("AO_CLOSE_DEPTH") != "" else 1.1), at.z + 3.0); var bl: float = s.bl_m
 	shown = MultiMeshInstance3D.new(); var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_custom_data = true
 	mm.mesh = s.meshes[at_lod if at_lod >= 0 else (0 if s.meshes.size() < 4 else 3)]; mm.instance_count = 1; mm.set_instance_transform(0, Transform3D(Basis().scaled(Vector3.ONE * bl), at)); mm.set_instance_custom_data(0, Color(0, 0, 0, 0))
 	_set_terms(mm, String(jobs[ji][2]))

@@ -25,7 +25,7 @@ PROFILES = {
     'nemo': dict(
         name='nemo',
         relief=0.0,            # share of the scale relief, lateral line and scale-pocket pigment kept (micro detail: sub-2 px at game cameras)
-        near_skin=dict(relief=1.1, pocket=1.0, tone=0.14, line=0.14, cheek=0.7, cheek_size=0.6, grain=0.0),   # ... and at arm's length, where a scale is 10-20 px: its relief (share), pigment in its pocket, own tone, the lateral line (shares of the colour)
+        near_skin=dict(relief=1.1, pocket=1.0, tone=0.14, line=0.14, cheek=0.7, cheek_size=0.6, grain=1.0),   # ... and at arm's length, where a scale is 10-20 px: its relief (share), pigment in its pocket, own tone, the lateral line (shares of the colour)
         # the living skin over every coat (coat/skin.py, 23 Dec, Gary "coat work is still very weak"): how far a mark gives way in the
         # middle of the scales at its border, and where it runs out over many scales (share: coat/skin.py lace), how much paler (L*) and less coloured (share) the middle of a scale is inside a mark (net); lightness back to belly and slow drift (CIE L*), chroma (share) and hue (degrees; x irid on a silver fish: its colour is
         # structural and turns with the plates) that go with them; how much purer a
@@ -103,7 +103,7 @@ PROFILES = {
         rough=dict(back=0.3, flank=0.17, belly=0.24),     # glossy: a crisp sun highlight on the back and flank
         mirror_rgb_min=0.86,   # base colour (F0) of the mirror zone at least this (linear): measured fish silver reflects 70-95 %
         mirror_tint=0.5,       # (no palette mirror) the mirror leans this share to the record's iridophore hue at its own luminance
-        fin=dict(Y_min=0.16, rays=True, ray_dark=0.2, grad=0.12, streak=0.4, joint=0.1, relief=0.08, see=0.4, notch=None, sheath=False, skin_out=0.16, rough=0.3, backlight=0.8),
+        fin=dict(Y_min=0.16, rays=True, ray_dark=0.2, grad=0.12, streak=0.4, joint=0.1, relief=0.036, see=0.4, notch=None, sheath=False, skin_out=0.16, rough=0.3, backlight=0.8),
         # texel density: one texel a screen pixel with the fish 1.5 m from the game's camera (386 px/m at 540 lines), and a third over it so
         # a texel lost to the atlas's stretch still covers a pixel. At 256 the body map was 160 px, 0.65 texels a pixel: a soft face (22 Dec)
         px_per_m=512.0, fin_px_per_m=512.0,

@@ -132,6 +132,14 @@ def test_what_lies_under_the_skin_does_not_dye_a_coat():
     finally: skin.UNDYED = keep
 
 
+def test_a_species_says_how_far_blood_reddens_its_bare_skin():
+    """a grey snout stays grey where the record says so (style.flush), and says nothing about its vessels."""
+    P, hs, col, _ = flank((0.27, 0.26, 0.28)); n = len(P); T, blood = np.full(n, 0.8), np.full(n, 0.9)
+    red = lambda k: (skin.to_lab(skin.layers(col, P, hs, k, T, blood)) - skin.to_lab(col))[:, 1].mean() - (skin.to_lab(skin.layers(col, P, hs, dict(k, blood=0.0), T, blood)) - skin.to_lab(col))[:, 1].mean()
+    full, less = skin.of_species(K), skin.of_species(K, dict(flush=0.25)); assert red(full) > 0.7 and red(less) < 0.4 * red(full), (red(full), red(less))
+    assert less['vein'] == K['vein'] and skin.of_species(K, dict(vessels=0.2))['blood'] == K['blood']
+
+
 def test_a_dense_pigment_keeps_its_hue_over_blood():
     def turn(c):      # the most its hue is turned by what lies under it (deg)
         P, hs, col, _ = flank(c); n = len(P); a, b = skin.to_lab(col), skin.to_lab(skin.layers(col, P, hs, K, np.full(n, 0.8), np.full(n, 1.0))); q = lambda L: np.degrees(np.arctan2(L[:, 2], L[:, 1])); return float(np.percentile(np.abs(q(b) - q(a)), 98))
@@ -276,3 +284,68 @@ def test_no_broad_patch_leans_away_from_its_pigments_hue():
     turn = lambda q: np.degrees(np.arctan2(*skin.to_lab(q)[:, [2, 1]].T) - h); low = P[:, 1] < -0.09
     assert abs(turn(skin.keep_hue(yellow, after))[low].mean()) > 5 and abs(turn(skin.keep_hue(yellow, after, P))[low].mean()) < 2.6      # (planted: without the points the broad lean stays)
     assert turn(skin.keep_hue(yellow, after, P))[low].std() > 2.5      # small blotches play on
+
+
+def test_a_stripes_edges_fray_scale_by_scale_and_its_line_goes_with_them():
+    # 25 Dec, a bluestripe snapper close up (iNaturalist 25906811): its blue stripe swings and frays, and the thin dark line follows; ours was a ribbon with a ruled outline
+    x, y = np.meshgrid(np.arange(0, 0.5, 0.0007), np.arange(-0.03, 0.03, 0.0007)); P = np.c_[x.ravel(), y.ravel(), np.full(x.size, 0.05)]; a = np.abs(P[:, 1])
+    core = np.clip((0.0085 - a) / 0.0007 + 0.5, 0, 1); ring = np.clip(np.clip((0.0105 - a) / 0.0007 + 0.5, 0, 1) - core, 0, 1)
+    edge = lambda c: (c.reshape(x.shape)[y[:, 0] > 0].sum(0) * 0.0007, c.reshape(x.shape)[y[:, 0] < 0].sum(0) * 0.0007)
+    c, r = skin.waver(P, core, ring, 0.0019, 0.0141); up, dn = edge(c)
+    assert 0.0004 < up.std() < 0.0020 and abs(np.corrcoef(up, dn)[0, 1]) < 0.9, (up.std(), dn.std())      # both edges move, not as one
+    assert abs((up + dn).mean() / (2 * edge(core)[0].mean()) - 1) < 0.08, (up + dn).mean()      # as wide as it was
+    line = edge(np.maximum(c, r))[0] - up; assert 0.45 < line.mean() / 0.0020 < 1.0 and line.std() / line.mean() > 0.15, (line.mean(), line.std())      # the line goes with it, here dense, there thin (whole and even it was an ink outline)
+    assert (line > 0.3 * line.mean()).mean() > 0.97      # ... and never broken into dashes
+    assert edge(core)[0].std() < 1e-6      # (planted: without it the edge is ruled)
+
+
+def test_a_fading_mark_thins_out_on_naked_skin():
+    """a snapper's rose snout runs out before its eye: where no scale stands, a mark that fades (record fade_SL) keeps its own slow run; on scales it opens into their net. Planted: the scales' cut on
+    naked skin (up to 25 Dec) ends the same mark within a third of its run."""
+    P, mid, SID, shp = scaled(); c = np.clip((0.15 - P[:, 1]) / 0.12, 0, 1); run = lambda w: float(np.ptp(P[(a := skin.lace(P, c, None, np.full(len(P), skin.MID_MEAN), np.full(len(P), w), 0.03, K, fade=0.05)[0]) * (1 - a) > 0.05, 1]))
+    assert run(0.0) > 0.10 and run(1.0) < 0.4 * run(0.0)
+
+
+def test_platelets_shine_scale_by_scale():
+    """a yellow fish's skin holds platelets too (record paint.ground.shine): more on the belly than on the back, one share to a scale and another to the next, none through a mark's dark line, a blue
+    mark's own. Planted: uneven 0, one even sheet."""
+    P, mid, SID, shp = scaled(); back = (P[:, 1] > 0.15).astype(float); one = np.ones(len(P)); K_ = dict(back=0.2, belly=0.4, uneven=0.6, head=0.5)
+    m = skin.shine(P, K_, back, SID, one, 0 * one, 0.03); per = np.array([m[(SID == k) & (back > 0)].std() for k in np.unique(SID[back > 0])[:40]]); assert per.max() < 1e-9 and m[back > 0].std() > 0.04
+    assert 1.7 < m[back == 0].mean() / m[back > 0].mean() < 2.3 and skin.shine(P, dict(K_, uneven=0.0), back, SID, one, 0 * one, 0.03)[back > 0].std() < 1e-9
+    g = dict(core=(P[:, 0] < 0.1) * 1.0, ring=((P[:, 0] >= 0.1) & (P[:, 0] < 0.13)) * 1.0); q = skin.shine(P, dict(K_, uneven=0.0), one, SID, one, 0 * one, 0.03, [(dict(shine=0.35), g)], len(P))
+    assert abs(q[P[:, 0] < 0.1].mean() - 0.35) < 1e-9 and q[g['ring'] > 0].mean() < 0.04 and abs(q[P[:, 0] > 0.13].mean() - 0.2) < 1e-9
+
+
+def test_an_airbrushed_mark_keeps_its_soft_run_out():
+    """25 Dec: a triggerfish's black runs into its cream over many scales; laced into the scales it ended like a torn edge. A reader's fade_SL and airbrush reach the mark."""
+    import os, sys
+    sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', '..', 'tracer'))
+    from species_tracer import read_coat as RC
+    LV = dict(top=[[0, .1], [1, .1]], bot=[[0, -.1], [1, -.1]], marks_seen=[dict(name='a', lab=[9, 0, 0], fade_SL=.03, airbrush=True, outlines=[[[.2, 0], [.4, 0], [.3, .05]]], **{'from': 'x'}), dict(name='b', lab=[9, 0, 0], outlines=[[[.2, 0], [.4, 0], [.3, .05]]], **{'from': 'x'})])
+    a, b = RC.by_eye(LV, []); assert a['fade_SL'] == .03 and a['airbrush'] and 'fade_SL' not in b and 'airbrush' not in b
+
+
+def test_a_scale_of_two_tones_is_pale_along_its_own_free_edge():
+    """a squirrelfish's scales are red in the pocket and silver at the free edge; drawn on rows of their own the pale rims missed the built scales and the coat came out blotched (25 Dec)"""
+    from creature_maker.maps import scale_lattice
+    a, b = (v.ravel() for v in np.meshgrid(np.linspace(0, 12, 720), np.linspace(0, 12, 720))); h, SID, free = scale_lattice(a, b, free=True)
+    T = dict(rgb=[.6, .55, .5], reach=[.3, .8], soft=.12, share=1.0); red = np.tile([.3, .02, .02], (len(a), 1)); one = np.ones(len(a)); up, low = (skin.pale_edge(free, v * one, T) for v in (1, -1))
+    assert up[free < .1].min() > .9 and up[free > .5].max() < .1 and low.mean() > up.mean() + .2          # a thin rim on the back, most of the scale on the belly
+    ids = np.unique(SID[(a > 2) & (a < 10) & (b > 2) & (b < 10)]); s = [up[SID == i].mean() for i in ids if (SID == i).sum() > 500]; assert len(s) > 30 and np.std(s) < .1 * np.mean(s)          # every scale alike: neat rows
+    col = skin.scale_tone(red, up, one, one, T); assert np.allclose(col[up > .999], T['rgb'], atol=.01) and np.allclose(col[up < .001], red[0], atol=.01)
+    far = skin.scale_tone(red, up, one, np.r_[np.zeros(len(a) // 2), np.ones(len(a) - len(a) // 2)], T); n = len(a) // 2; assert np.ptp(far[:n], axis=0).max() < 1e-9 and np.allclose(far[:n].mean(0), col.mean(0), atol=.02)          # too fine to draw: its mean
+    assert np.allclose(skin.scale_tone(red, up, 0 * one, one, T), red)          # bare skin keeps its ground
+
+
+def test_a_running_out_mark_leaves_no_ring_on_scales_it_does_not_reach():
+    """scales differ in how much pigment they hold, and the edges of the leanest read as pigment where the mark had none: dark rings all over a squirrelfish's pale flank (25 Dec)"""
+    from creature_maker.maps import scale_lattice, SCALE_UNEVEN
+    a, b = (v.ravel() for v in np.meshgrid(np.linspace(0, 14, 300), np.linspace(0, 14, 300))); h, SID, mid = scale_lattice(a, b, mid=True); P = np.stack([.4 + .023 * a, .019 * b, .05 + 0 * a], -1)
+    mid = mid + SCALE_UNEVEN * (np.mod(np.sin(SID * 57.31 + 11.7) * 24634.63, 1.0) - 0.5); core = skin.smooth(6, 3, a)
+    q = skin.lace(P, core, None, mid, np.ones(len(a)), .023, K, .02)[0]; assert q[core == 0].max() < 1e-6 and q[core == 1].min() > 1 - 1e-6 and np.ptp(q[(a > 4.4) & (a < 4.6)]) > .5          # (and where it runs out it still ends scale by scale)
+
+
+def test_a_nape_wears_the_bodys_scales_where_the_record_says_so():
+    from creature_maker.maps import scaled_from
+    y = np.array([-.1, .04, .2]); e = dict(y=.04, d=.07); assert scaled_from(None, .36, y, e) == .36
+    q = scaled_from(.25, .36, y, e); assert np.allclose(q[:2], .36) and np.isclose(q[2], .25)

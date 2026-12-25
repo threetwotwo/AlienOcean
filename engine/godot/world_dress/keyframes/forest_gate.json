@@ -1,6 +1,7 @@
 {
  "what": "The Coral Trees' key frame: the picture plans/look/dream_dec22/keyframes/forest_gate.jpg (the Sisters lean together into a gate) shot in the game. Camera, girl and batfish from its Blender scene (src/k12.py, k12_guests.py there).",
  "level": "res://sandboxes/coral_trees/profile.json",
+ "clock": 20,
  "origin": [
   0,
   0,

@@ -17,6 +17,7 @@ NOSTRIL_FLOOR = 0.55   # DEFAULT: the floor ring's radius as a share of the rim'
 NOSTRIL_ROOM = 1.35    # DEFAULT: the rim's centre keeps this many radii off its cell's edges
 NOSTRIL_MOVE = 2.5    # DEFAULT: the centre moves at most this many record radii off the record's point to find that room (0.7 % SL; checks.NO1_OFF_MAX allows for the snap). 1.25 until 22 Dec: the trevally, given its own longer jaw, lost both
 NOSTRIL_FIT = 0.7      # DEFAULT: a cell too small for the record's rim takes one of at least this share of its radius, else none
+NOSTRIL_SLIT = 0.5     # DEFAULT: ... and one of that size may be a slit: its narrow half width at least this share of the record's radius (a hind nostril is an oval slit in living snappers and groupers)
 NOSTRIL_NEAR = 0.012   # DEFAULT (SL): the cell under a nostril is looked for within this distance of the record's point
 
 
@@ -88,10 +89,11 @@ def build_nostrils(B):
                     for ta in np.append(np.linspace(np.clip(tc - w, 0, 1), np.clip(tc + w, 0, 1), 13), np.clip(tc, 0, 1)):
                         X = _bil(Q, sa, ta); off = float(np.linalg.norm(X - p_rec))
                         if off > NOSTRIL_MOVE * n['r']: continue
-                        r = min(n['r'], min(_seg_dist(X, Q[i], Q[(i + 1) % 4]) for i in range(4)) / NOSTRIL_ROOM); key = (round(r / n['r'], 2), -off)
-                        if best is None or key > best[0]: best = (key, k, float(sa), float(ta), r)
-            if best is None or best[4] < NOSTRIL_FIT * n['r']: continue
-            _, k, s, t, r = best; f = list(mesh.faces[k]); Q = V[f]; tag = mesh.ftag[k]
+                        gaps = [_seg_dist(X, Q[i], Q[(i + 1) % 4]) / NOSTRIL_ROOM for i in range(4)]
+                        r = min(n['r'], *gaps); ra, rb = (r, r) if r >= NOSTRIL_FIT * n['r'] else (min(n['r'], gaps[1], gaps[3]), min(n['r'], gaps[0], gaps[2])); key = (round((ra * rb) ** 0.5 / n['r'], 2) if r < NOSTRIL_FIT * n['r'] else 1 + round(r / n['r'], 2), -off)
+                        if best is None or key > best[0]: best = (key, k, float(sa), float(ta), ra, rb)
+            if best is None or min(best[4:]) < NOSTRIL_SLIT * n['r'] or (best[4] * best[5]) ** 0.5 < NOSTRIL_FIT * n['r'] - 1e-12: continue
+            _, k, s, t, ra, rb = best; r = (ra * rb) ** 0.5; f = list(mesh.faces[k]); Q = V[f]; tag = mesh.ftag[k]
             U = np.array([mesh.vuv[v] for v in f], float); U[:, 1] = U[0, 1] + (U[:, 1] - U[0, 1] + np.pi) % (2 * np.pi) - np.pi
 
             # a round rim: a circle in the skin's own plane at the pit's centre, its first direction along the cell's rows
@@ -103,7 +105,7 @@ def build_nostrils(B):
             def ring(share):
                 out = []
                 for a in ang:
-                    ss, tt, _ = _locate(Q, c0 + share * r * (np.cos(a) * e1 + np.sin(a) * e2)); u = _bil(U, ss, tt)
+                    ss, tt, _ = _locate(Q, c0 + share * (ra * np.cos(a) * e1 + rb * np.sin(a) * e2)); u = _bil(U, ss, tt)
                     out.append(mesh.add_v(_bil(Q, ss, tt), u[0], u[1] % (2 * np.pi))); st[int(out[-1])] = (float(ss), float(tt))
                 return out
             # the cell's own four edges stay. Each edge takes a triangle to the rim vertex that faces it (the one nearest the
@@ -113,7 +115,7 @@ def build_nostrils(B):
             m = []
             for i in range(4):
                 a_, b_ = Q[i], Q[(i + 1) % 4]; ft = a_ + float(np.clip((c0 - a_) @ (b_ - a_) / ((b_ - a_) @ (b_ - a_)), 0, 1)) * (b_ - a_) - c0
-                m.append(int(np.argmin(np.abs((ang - np.arctan2(ft @ e2, ft @ e1) + np.pi) % (2 * np.pi) - np.pi))))
+                m.append(int(np.argmin(np.abs((ang - np.arctan2(ft @ e2 / rb, ft @ e1 / ra) + np.pi) % (2 * np.pi) - np.pi))))
             if sum((m[(i + 1) % 4] - m[i]) % N for i in range(4)) != N: continue      # a cell the centre does not see all round
             R, F = ring(1.0), ring(NOSTRIL_FLOOR); strip = []
             for i in range(4):
@@ -126,4 +128,4 @@ def build_nostrils(B):
             for ring_ in (R, F): B.sharp += [(int(ring_[i]), int(ring_[(i + 1) % N])) for i in range(N)]
             for v in F: B.sink[int(v)] = float(n['depth'] * r / n['r'])
             busy |= set(R) | set(F)      # the cell's own corners stay free: the next cell can take the other nostril
-            ent.update(laid=True, rim=[int(v) for v in R], floor=[int(v) for v in F], r_laid=float(r), cell=[int(v) for v in f], st=[list(st[int(v)]) for v in R + F])
+            ent.update(laid=True, rim=[int(v) for v in R], floor=[int(v) for v in F], r_laid=float(r), r_slit=[float(min(ra, rb)), float(max(ra, rb))], cell=[int(v) for v in f], st=[list(st[int(v)]) for v in R + F])

@@ -126,6 +126,7 @@ def carry_marks(R, was):
         return max([reach(fin_heights(M[k], edge_of(Q['outline'][s]), g), u) for k, s, g in (('d1', 'top', 1), ('d2', 'top', 1), ('d', 'top', 1), ('an', 'bot', -1)) if (g > 0) == up and (M.get(k) or {}).get('edge')] or [0])
     for m in (R.get('paint') or {}).get('marks') or []:
         if not (isinstance(m, dict) and m.get('run_on')): continue
+        (m.get('prepattern') or {}).pop('places', None)          # (seen on the fish as it was: the heights go with its new shape)
         for o in (m.get('prepattern') or {}).get('outlines') or []:
             for p in o:
                 over = abs(p[1]) - 1
