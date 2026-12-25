@@ -160,7 +160,7 @@ func _next() -> bool:
 		var fu := OS.get_environment("AO_CLOSE_FOLD"); var fold := Color(float(fu.get_slice("/", 0)), float(fu.get_slice("/", 1)), float(fu.get_slice("/", 2)), float(fu.get_slice("/", 3))) if fu != "" else HeadMotion.FOLD_CRUISE
 		for i in (1 + crowd if row.size() > 0 else 1): hm.put_unpaired(0, i, fold)
 		var wt: ImageTexture = CreatureMesh.who_table(whos, {}, 0.0 if who == "" and row.size() == 0 else 1.0)
-		hm.put(0, 0, d); hm.put_light(0, 0, 1.0, 0, hard, lid, float(hs.get_slice("/", 6)) if hs.get_slice_count("/") > 6 else 0.0); hm.flush(); for k in mm.mesh.get_surface_count(): mm.mesh.surface_get_material(k).set_shader_parameter("head_tex", hm.tex); mm.mesh.surface_get_material(k).set_shader_parameter("who_tex", wt)
+		hm.put(0, 0, d); hm.put_light(0, 0, 1.0, 0, hard, lid, float(hs.get_slice("/", 6)) if hs.get_slice_count("/") > 6 else hm.corner(0) if hs == "" else 0.0); hm.flush(); for k in mm.mesh.get_surface_count(): mm.mesh.surface_get_material(k).set_shader_parameter("head_tex", hm.tex); mm.mesh.surface_get_material(k).set_shader_parameter("who_tex", wt)
 	shown.multimesh = mm; shown.custom_aabb = AABB(at - Vector3.ONE * 5.0, Vector3.ONE * 10.0); g.add_child(shown)
 	# its shadow is thrown as the game throws it (adapters/godot/school_node.gd): by the school's own light copy, not by the near fish itself. Thrown by itself, a thin belly fin lay
 	# in its own shadow every other point of the shadow's map: small bricks of light and dark no player ever saw (25 Dec)
