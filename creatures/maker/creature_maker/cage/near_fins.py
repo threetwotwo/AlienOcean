@@ -20,7 +20,8 @@ SAG = 0.045          # ESTIMATE from photos of spread fins: the web hangs this s
 EASE = 0.026         # ESTIMATE: a relaxed soft fin's margin lies this share of the fin's height to and fro, about a wave and a half along the fin
 LONG = 1.6            # NUM: rays this much longer than the fin's middle one are a thread, not the fin's height
 SCALLOP = 0.03       # ESTIMATE: between two soft rays the margin draws in by this share of the gap
-RAY_WIDE, RAY_HIGH = 0.95, 0.6      # NUM: a ray is a ridge in the fin's skin on each face of the web (fins.tube_mesh skin): its foot is this much wider than the far fish's rod and its crest lower
+RAY_WIDE, RAY_HIGH = 0.95, 0.3      # ESTIMATE from photos: a ray is a ridge in the fin's skin on each face of the web (fins.tube_mesh skin): its foot is this much wider than the far fish's rod and its crest
+                     # lower. (0.6 until 25 Dec: lit from above every ray had a bright and a dark side, corrugated card beside four living snappers' even yellow skin with fine lines in it)
 LEAVE_MAX = 0.5      # NUM: the furthest out a side fin's card is looked for inside the body
 
 

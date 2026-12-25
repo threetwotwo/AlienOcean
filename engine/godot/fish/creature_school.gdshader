@@ -548,6 +548,7 @@ void who_build(inout vec3 v, vec3 rest, vec4 b, float tail_own) {      // (tail_
 // out of the drawn skin, and one dot of the sun's map is 4 mm wide: a lit brow got dark blocks, and a flank went from light to dark along a ruled line where the copy's faces turned
 // away. From inside, only what truly stands between the skin and the sun shades it; where the body turns from the sun its own roundness darkens it (test S52).
 const float SHADE_IN = 0.02;
+const float FIN_DOWN = 0.15;      // (a fin that the sun runs along: this far down the light, about the length of a belly fin)
 
 void vertex() {
 	float s = 0.5 - VERTEX.x;      // (the place along the body at rest: a moving jaw keeps its place in the swim wave)
@@ -632,8 +633,13 @@ void vertex() {
 	cl_pn = vec4((MODEL_MATRIX * vec4(normalize(pn_o), 0.0)).xyz, rest.x);
 	cl_wn = vec4((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz, rest.y);   // the swum normal before any normal map (belly_lift's smooth facing)
 	cl_side = vec4((MODEL_MATRIX * vec4(aside.x, 0.0, aside.y, 0.0)).xyz, rest.z);   // round A5: the fish's own side (object z turned by the midline slope)
-	// (a fin is a thin sheet with a face on either side: drawn in along its normals, each face stood out in front of the other one and the fin lay in its own shade. It goes away from the sun instead)
-	if (IN_SHADOW_PASS) VERTEX -= (fan_on > 0.5 ? normalize(INV_VIEW_MATRIX[2].xyz * mat3(MODEL_MATRIX)) : normalize(NORMAL)) * SHADE_IN;
+	// (a fin is a thin sheet with a face on either side: drawn in along its normals, each face stood out in front of the other one and the fin lay in its own shade. It goes to the side
+	// away from the sun instead. Where the sun runs along the sheet no step sideways is enough, and its light copy speckled it: there it slides down the light by its own length, which
+	// leaves its shadow on everything beyond where it was)
+	if (IN_SHADOW_PASS) {
+		vec3 in_n = normalize(NORMAL), to_sun = normalize(INV_VIEW_MATRIX[2].xyz * mat3(MODEL_MATRIX)); float face_on = dot(in_n, to_sun);
+		VERTEX -= fan_on > 0.5 ? in_n * clamp(8.0 * face_on, -1.0, 1.0) * SHADE_IN + to_sun * FIN_DOWN * smoothstep(0.6, 0.25, abs(face_on)) : in_n * SHADE_IN;
+	}
 	PORT_VIEW_THIN(cl_wpos);   // seen through a window from air: drawn where the bent light shows it (look/port_view.gdshaderinc)
 }
 
@@ -881,7 +887,7 @@ void fragment() {
 		float see = clamp(max(fin_see * (1.0 + px_small_see * cl_small) * (1.0 - max(col.a, fin_see_alpha_min)), clear), 0.0, 0.9) * (1.0 - fin_over * cl_over * (1.0 - cl_small));
 		ALBEDO *= 1.0 - see;
 		// (a web as clear as glass hardly colours it: full of its yellow, the open water behind a snapper's side fin turned mint green)
-		EMISSION += see * mix(vec3(1.0), sqrt(col.rgb / max(max(col.r, max(col.g, col.b)), 1e-3)), fin_hue * (1.0 - clear)) * creature_water_env(cl_wpos, -normalize((INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz));
+		EMISSION += see * mix(vec3(1.0), sqrt(col.rgb / max(max(col.r, max(col.g, col.b)), 1e-3)), fin_hue * max(1.0 - 1.5 * clear, 0.0)) * creature_water_env(cl_wpos, -normalize((INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz));
 	}
 	// (the wet film's broad light lies on the smooth form, and runs out over the tail's stem: the tail fin's foot has none, and the shine ended on it in an upright line)
 	// (the sun's broad shine lies on the scaled body; the bare head has the film's own soft gleam, and with both a clownfish's whole forehead stood pale where a living one is deep orange)
