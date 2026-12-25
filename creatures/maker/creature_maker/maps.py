@@ -540,7 +540,9 @@ def bake_body(B, uvr, res, out, fins=None):
             wc = wc * head_scaled(SC.get('head') or {}, x, P[:, 1], E_, next((float(p_['poly'][:, 0].max()) for p_ in form.PLATES if p_['name'] == 'preopercle'), 0.5 * (E_['x'] + g_)))
             relief = relief + k_ * hc * wc * 0.55; tone = tone + (nk['pocket'] * (hc - HBAR) + nk['tone'] * 2 * rc) * wc
         # ... and where the skin is bare it has a grain of its own (coat/skin.grain)
-        size_ = sp0 if SC['lateral_line'] > 0 else BARE_GRAIN; at_ = P / max(skin.GRAIN[0][0] * size_, 1e-9); fine = 1.0 / np.maximum(np.max([np.hypot(*texel_grad(at_[:, k], M)) for k in range(3)], 0), 1e-9); fine = np.clip((fine - NYQ_LO) / (NYQ_HI - NYQ_LO), 0, 1)
+        size_ = sp0 if SC['lateral_line'] > 0 else BARE_GRAIN; per_ = 1.0 / np.maximum(np.max([np.hypot(*texel_grad(P[:, k], M)) for k in range(3)], 0), 1e-9)      # texels to a length of 1 SL
+        bare_ = np.clip(1 - sw - (wc / max(rk * nk['cheek'], 1e-6) if nk.get('cheek') and SC['lateral_line'] > 0 else 0.0), 0, 1); gr = np.zeros(len(x)); on_ = bare_ > 0.02
+        gr[on_] = skin.grain(P[on_], size_, shown=lambda q: np.clip((q * per_[on_] - NYQ_LO) / (NYQ_HI - NYQ_LO), 0, 1)); relief = relief + nk.get('grain', 0.0) * 0.55 * bare_ * gr
         bare_ = np.clip(1 - sw - (wc / max(rk * nk['cheek'], 1e-6) if nk.get('cheek') and SC['lateral_line'] > 0 else 0.0), 0, 1) * fine; gr = np.zeros(len(x)); on_ = bare_ > 0.02; gr[on_] = skin.grain(P[on_], size_); relief = relief + nk.get('grain', 0.0) * 0.55 * bare_ * gr
         if SC.get('scutes'):
             sc_, st_ = scutes(SC['scutes'], x, arc - SC['ll_frac'] * (1 + 0.6 * np.clip((x - 0.55) / 0.4, 0, 1)) * cap, texel_grad(x, M)); relief = relief * (1 - st_) + sc_ * st_; tone = tone * (1 - st_) + nk['pocket'] * 1.5 * (sc_ - 0.5) * st_; ll_ = ll_ * (1 - st_)

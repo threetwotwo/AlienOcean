@@ -4,6 +4,11 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Bare skin catches the light in many small glints (25 Dec, close fish thread)
+- What you will see once a species is built again: a forehead and snout with fine low bumps, so the light breaks on them. Until now it stood there in one clean spot, and every blind judge read wax or vinyl.
+- Cause: the skin's grain was there but only 1.3 degrees high. `coat/skin.py` `GRAIN` is now a little over twice as strong and finer; what is too fine for a species' picture is left out one size at a time (`grain(shown=)`), where before the whole grain went with its finest part.
+- Tried on the snapper at three and six times the old strength before choosing. Test: `test_root_skin` `test_bare_skin_has_a_surface_of_its_own`.
+
 ## A side fin lies on the flank, never in it (25 Dec, close fish thread)
 - What you will see once a species is packed again: a side fin whole down to its last ray, leaving the body in one clean oval of flesh. Until now the lower rays ran inside the belly's round side and the skin cut the fin off there; beside the cut the flesh of its root stood up as a small spur.
 - Cause: a side fin's card is flat and the flank is round. `cage/near_fins.py` `off_flank` lays the fine sheet on the flank before its root is built, and once more after its web is slack (`LIES_OFF`, `LIES_FROM`).
