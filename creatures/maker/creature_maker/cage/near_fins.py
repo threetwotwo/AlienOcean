@@ -74,6 +74,8 @@ def refine(f, name, flat=False, body=None, form=None):
     G, UV, T = _grid(f); R, M = G.shape[:2]; nr = max(int(f['rays']), 2); sp = int((f.get('median') or {}).get('spines', 0)); q = int(np.clip((COLS_MAX - 1) // (nr - 1), 2, max(GAP_COLS, 2 * int(np.ceil(COLS_MIN / (nr - 1) / 2))))); nc = (nr - 1) * q + 1; ROWS = max(globals()['ROWS'], R if R > FINS.EDGE_ROWS + 1 else 0)      # (a fin with a trailing thread brings more rows: thirteen drew the thread in straight pieces)
     cu = np.linspace(0, M - 1, nc); ru = np.linspace(0, R - 1, ROWS); g = _fine(_fine(G, cu, 1), ru, 0); t = np.clip(_fine(_fine(T, cu, 1), ru, 0), 0, 1); uv = np.stack([np.interp(cu, np.arange(M), UV[0, :, 0]) * np.ones((ROWS, 1)), 0 * t], -1)
     lies = form is not None and name[-2:] in ('_L', '_R') and hasattr(form, 'sd_flank')
+    if f.get('fan') and M == 2 * nr - 1:      # its card's web ends in a straight notch from ray tip to ray tip (fins.MARGIN_NOTCH, one point a web): on the fine sheet a saw blade. Here the edge runs over the tips in one curve
+        x_ = np.clip((t - (1 - FINS.NOTCH_RUN)) / FINS.NOTCH_RUN, 0, 1); g = g + (_fine(g[-1:, ::q], np.linspace(0, nr - 1, nc), 1) - g[-1:]) * (x_ * x_ * (3 - 2 * x_))[..., None]
     if lies: g = off_flank(g, t, form)
     v0, v1 = UV[..., 1].min(), UV[..., 1].max(); uv[..., 1] = v0 + t * (v1 - v0)
     ph = np.linspace(0, nr - 1, nc); fr = ph - np.floor(ph); hang = np.sin(np.pi * fr) ** 2; dU = np.gradient(g, axis=1); dT = np.gradient(g, axis=0); n = np.cross(dU, dT); n /= np.linalg.norm(n, axis=-1, keepdims=True) + 1e-15
@@ -189,13 +191,16 @@ def pigments(a, b, w):
 
 
 def ground(pts, col, Q, R, n=2500):
-    """the colour most of the skin has round each point of Q (within about R): the median colour, not the mean, so a thin line or a spot on it is left out and a broad bar stays a bar."""
+    """the colour most of the skin has round each point of Q (within about R): the median colour, not the mean, so a thin line or a spot on it is left out and a broad bar stays a bar.
+    Where lines cover a third of the skin the median lies between the two (a moon wrasse's red on green: an olive brown pad at the root of its side fin), so from there it goes on to the colour that most of them share."""
     rng = np.random.default_rng(0); near = cKDTree(Q).query(pts, distance_upper_bound=2 * R)[0] < 2 * R; P, C = pts[near], np.asarray(col, float)[near]; k = rng.permutation(len(P))[:60000]; P, C = P[k], C[k]
     at_ = Q[rng.permutation(len(Q))[:n]]; d, i = cKDTree(P).query(at_, k=min(256, len(P))); far = np.maximum(d[:, -1:], 1e-12)
     if float(np.median(far)) < R:      # (more points than are asked for lie inside R: every so-manieth of them, or it looks no further than a scale)
         step = max(int((R / float(np.median(far))) ** 2), 1); P, C = P[::step], C[::step]; d, i = cKDTree(P).query(at_, k=min(256, len(P)))
     g = np.exp(-(d / (0.6 * R)) ** 2) + 1e-9; c = C[i]; m = (c * g[..., None]).sum(1) / g.sum(1, keepdims=True)
     for _ in range(12): w = g / (np.linalg.norm(c - m[:, None], axis=2) + 4.0); m = (c * w[..., None]).sum(1) / w.sum(1, keepdims=True)
+    for s_ in (90.0, 60.0, 40.0):
+        for _ in range(4): w = g * np.exp(-(np.linalg.norm(c - m[:, None], axis=2) / s_) ** 2) + 1e-12; m = (c * w[..., None]).sum(1) / w.sum(1, keepdims=True)
     d, i = cKDTree(at_).query(Q, k=min(12, len(at_))); w = np.exp(-(d / (0.25 * R)) ** 2) + 1e-9; return (m[i] * w[..., None]).sum(1) / w.sum(1, keepdims=True)
 
 

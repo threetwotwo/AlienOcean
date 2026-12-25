@@ -54,9 +54,22 @@ def test_only_a_spiny_fin_has_the_saws_edge():
 
 
 
+def test_a_pad_wears_the_colour_most_of_its_skin_has():
+    """near_fins.ground: green skin with red lines over a good third of it lends a side fin's root its green; the median of the two was an olive brown (moon wrasse, 26 Dec)."""
+    x, y = np.meshgrid(np.linspace(0, 1, 160), np.linspace(0, 1, 160)); P = np.stack([x, y, 0 * x], -1).reshape(-1, 3); red = (np.sin(2 * np.pi * x * 22) > 0.35).ravel(); assert 0.35 < red.mean() < 0.42
+    C = np.where(red[:, None], [208.0, 66, 74], [88.0, 158, 92]) + np.random.default_rng(1).normal(0, 6, (len(P), 3)); g = N.ground(P, C, P[::97], 0.2)
+    assert np.abs(np.median(g, 0) - [88, 158, 92]).max() < 8 and np.abs(C.mean(0) - [88, 158, 92]).max() > 30      # planted: the mean of both
+
 def side_card(nr=9, R=9):
     """a side fin's card: a fan of rays whose web lies drawn in toward the body from its base on (fins.PLEAT), its root on z = 0."""
     M = 2 * nr - 1; f = card(nr, M, R); V = f['V'].copy(); col = np.tile(np.arange(M), R); V[:, 2] = 0.3 * V[:, 1] - 0.003 * (col % 2) * np.clip(f['T'] / 0.1, 0, 1); f = dict(f, V=V, fan=dict(cols=M, rows=R)); f.pop('median'); return f
+
+
+def test_a_side_fins_edge_runs_over_its_ray_tips_in_one_curve():
+    """the card's web ends in a notch, one point between two ray tips; the fine sheet drew that as a saw blade (moon wrasse and clownfish, 26 Dec)."""
+    f = side_card(); V = f['V'].copy(); M = f['fan']['cols']; V[-M:][1::2, 1] -= 0.12 * 0.05; f = dict(f, V=V)
+    def notch(d): nc = d['cols']; q = (nc - 1) // 8; e = d['V'][nc * (d['rows'] - 1):nc * d['rows'], :2]; a, b, m = e[:-1:q], e[q::q], e[q // 2::q]; return np.median(np.linalg.norm(m - 0.5 * (a + b), axis=1) / np.linalg.norm(b - a, axis=1))
+    assert notch(N.refine(f, 'pectoral_L')) < 0.07 < 0.12 < notch(N.refine(dict(f, fan=None), 'pectoral_L'))      # planted: the card's own notch
 
 
 def comb(fine, h):
