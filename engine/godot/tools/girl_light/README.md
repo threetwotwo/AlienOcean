@@ -30,7 +30,7 @@ Not faults: the crease in the armpit, at the elbow and behind the knee; hair tha
 
 ## The same hair, neck, collar, pack and jacket on the film model (a key picture's pose)
 `regear.py WORN_REST WORN_POSE OUT.pkl` carries what `neck.py` made over to a finished film pose (12 s; pose, face, hands and gaze stay), `hairplace.py PLACE.json` says where her head and shoulders stand there, and
-`godot --headless --path . -s res://tools/girl_hair_pose.gd -- PLACE.json OUT.res` lets the game's own locks settle on that head and saves them as one unmoving mesh for `look/girl_hair.gdshader`. One hair for both girls.
+`godot --headless --path . -s res://tools/girl_hair_pose.gd -- PLACE.json OUT.res` lets the game's own locks settle on that head and saves them as one unmoving mesh for `look/girl_hair.gdshader`. One hair for both girls. In the garden's key picture the camera stands close before her and looks up, so there the same locks get a bigger shape: `key_hair.py` (curl half as thick again and a little higher, rounder bob, finer fringe); on the piece "locks" shine 1.9, through .42, water_rim_k .03.
 
 Measured here
 - Hands are 1.24 of the base body's, so `BodyLengths` hands the rig longer fingers; the boots' soles lie 111 mm under the ankle (bare foot 58), so it hands it that plate too.
