@@ -34,7 +34,7 @@ def test_belly_fins_and_the_cheek_notch_go_with_the_skin():
 
 
 def test_every_living_file_names_its_photos():
-    for f in set(os.listdir(LIV)) - {'swim_swings.json'}:      # (the filmed swings are no species)
+    for f in os.listdir(LIV):
         L = json.load(open(os.path.join(LIV, f))); assert L['photos'] and all(p['id'] and p['license'] for p in L['photos']) and all(L[k][0][0] == 0 and L[k][-1][0] == 1 for k in ('top', 'bot') if k in L) and any(k in L for k in ('top', 'bot', 'eye', 'fins')) and L['species'] + '.json' == f
 
 

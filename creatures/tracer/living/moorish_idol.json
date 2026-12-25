@@ -2176,5 +2176,8 @@
  },
  "cover_from": "photo 253356402, its place carried to the leading photo: just in front of the side fin, the skin runs over it with hardly a step",
  "hand": {},
- "hand_from": "nothing finished by hand yet"
+ "hand_from": "nothing finished by hand yet",
+ "swim": {
+  "like": "Chaetodipterus_faber"
+ }
 }

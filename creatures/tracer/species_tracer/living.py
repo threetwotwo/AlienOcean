@@ -32,11 +32,11 @@ the head and belly and stand 2 to 5 % SL over the specimen's back). LIVING.json 
                                     "outline.hw.3.1"), laid over everything else, last, at every rebuild. hand_from says why. A path the record does not hold yet is made; a list's place must exist
   bands          {mark, outlines}   the white bands of a coat, traced on the living fish: mark = its place in paint.marks, outlines = one {front, rear} per band, [[x, y], ...] from the back
                                     to the belly (null: right on the specimen, stays)
-  swim           {like}             the species of living/swim_swings.json (44 fishes filmed from above, Di Santo and others 2021) that swims as this one does: the same genus where it was
+  swim           {like}             the species of swim/swings.json (44 fishes filmed from above, Di Santo and others 2021) that swims as this one does: the same genus where it was
                                     filmed; its swing goes into body.motion.sway (creature_maker motion/swim.js), in place of the swing by formula
 A fin that is not named keeps its traced height over the body's edge. Everything else in the head, and the side fins' girdle, rides on the new outline (creature_maker.reseat).
 The photos are for measuring only (most are CC BY-NC): numbers go in, no picture does; `photos` names each one."""
-import copy, json, os, sys
+import copy, json, sys, os
 import numpy as np
 from creature_maker import reseat as RS
 from creature_maker.shape import axis, carry_marks, curve, edge_of, r2, ride
@@ -108,7 +108,7 @@ def by_hand(R, H):
         else: q[last] = copy.deepcopy(v)
 
 
-SWINGS = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'living', 'swim_swings.json')
+SWINGS = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'swim', 'swings.json')
 WAVE = 0.93      # body lengths: the middle of the wavelengths of the 27 subcarangiform fishes of the same films (Di Santo and others 2021)
 
 
