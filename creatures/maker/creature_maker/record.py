@@ -502,6 +502,7 @@ def adapt(path, style=None):
                          touch=get(S, 'grow.touch.value', None, need=False), show=float(get(S, 'show', None, need=False) or 1.0))      # show: how plainly this species' scales read at arm's length (1 = as a snapper's)
     # where the head is scaled: 1, only its upper half 0.5, or bare 0 (record scales.grow.regions; a wrasse's whole head is bare skin, and until 25 Dec every head was drawn scaled)
     kind = lambda v: 0.0 if str(v).lower().startswith('naked') else 0.5 if 'upper' in str(v).lower() else 1.0
+    if get(S, 'nape', None, need=False) is not None: out['scales']['nape'] = float(S['nape'])          # (maps.scaled_from)
     out['scales']['head'] = {k: kind(get(S, 'grow.regions.' + k, 'scaled', need=False)) for k in ('cheek', 'opercle', 'nape')}
     sc_ = get(R, 'skeleton.scutes', None, need=False)      # a jack's row of plates (maps.scutes): from u to u, count of them, h = half the largest one's height (outline units)
     if sc_: out['scales']['scutes'] = dict(s=[float(u) * f for u in sc_['u']], n=int(sc_['count']), high_SL=2 * float(sc_['h']) * f)
@@ -582,6 +583,8 @@ def adapt(path, style=None):
                         rough_mirror=REFLECT_ROUGH, mirror_gain=float(mirror_gain),
                         line=float(dget(G0, 'line', -0.3, 'paint.ground')), soft=float(dget(G0, 'soft', 0.35, 'paint.ground')), net=float(G0.get('net', 0.0)), shine=G0.get('shine'), face=float(np.clip(G0.get('face', 1.0), 0, 1)), snout=float(np.clip(G0.get('snout', 1.0), 0, 1)), snout_x=G0.get('snout_x'),
                         fin_alpha=float(get(R, 'paint.fins.all.alpha', 0.85, need=False)))
+    # a scale of two tones (record paint.ground.scales {lab, reach [back, belly], soft, share}): coat/skin.py pale_edge
+    if G0.get('scales'): q = G0['scales']; out['paint']['scales'] = dict(rgb=np.asarray(lab_to_lin(q['lab']), float).tolist(), reach=[float(v) for v in q['reach']], soft=float(q.get('soft', 0.12)), share=float(q.get('share', 1.0)))
     # how wet its skin looks close by (record paint.ground.wet, 1 = a snapper's thick clear film): a surgeonfish's or an idol's minute rough scales break the film, so light lies on it wide and soft like on velvet
     if G0.get('wet') is not None: out['ao_wet'] = float(np.clip(G0['wet'], 0, 1))
     # head regions (record paint.ground.regions {name: {lab, soft}}): measured ground colours by anatomy, part of the ground and not

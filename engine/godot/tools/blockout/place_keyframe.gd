@@ -38,6 +38,31 @@ func stand(front: Vector3, up: Vector3) -> Basis:      # -z looks to the front
 func _coral(t: Dictionary) -> void:
 	for k in t.get("coral", {}):
 		for q in ReefCell._mats: ProgramFit.set_value(q, k, t.coral[k])
+	var fs = g.level.get("forest")
+	for k in t.get("skin", {}): if fs != null and fs._skin != null: fs._skin.set_shader_parameter(k, Vector2(t.skin[k][0], t.skin[k][1]) if t.skin[k] is Array else t.skin[k])      # the living skin of a place's own corals: "skin": {"life_k": 0}
+	if t.has("life") and fs != null:      # "life": {"own": the level's life.res, "as": another file of the same corals, or the same one to go back}: the same places in another paint (tools/blockout/coral_depth.gd)
+		if _was.is_empty():
+			var k0: Dictionary = load(t.life.own).get_meta("kit")
+			for k in k0:
+				for c in k0[k].mesh.size(): _was[k0[k].mesh[c]] = [k, c]
+		var kit: Dictionary = load(t.life.as).get_meta("kit")
+		for b in fs._beds:
+			for mi in b.draw:
+				var who: Array = mi.get_meta("who", _was.get(mi.multimesh.mesh, [])); mi.set_meta("who", who)
+				if not who.is_empty(): mi.multimesh.mesh = kit[who[0]].mesh[who[1]]
+	if t.has("stone"):      # "stone": {"begins": "cave", "tile": path before _c.png, any value of look/rock_surface.gdshader}: another skin on the walls whose names begin so
+		var c := DressCell.new()
+		for w in root.find_children("Rock_%s*" % t.stone.begins, "MeshInstance3D", true, false):
+			var q: ShaderMaterial = w.material_override
+			for k in t.stone:
+				if k == "tile": q.set_shader_parameter("wide_c", _tex(c, t.stone.tile + "_c.png", false)); q.set_shader_parameter("wide_top", _tex(c, t.stone.tile + "_c.png", false)); q.set_shader_parameter("wide_n", _tex(c, t.stone.tile + "_n.png", true))
+				elif k != "begins": q.set_shader_parameter(k, t.stone[k])
+		c.free()
+var _texs := {}
+var _was := {}
+func _tex(c: DressCell, f: String, bent: bool) -> Texture2D:
+	if not _texs.has(f): _texs[f] = c._image_tex(f, bent)
+	return _texs[f]
 
 func _process(_d: float) -> bool:
 	if g == null or not g.ready_done or m.kit == null: return false
