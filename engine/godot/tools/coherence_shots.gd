@@ -524,7 +524,7 @@ func _restore() -> void:
 
 ## The reef's own material without its colour ramp, or whole again. The line is taken out of the shader the game runs, so the fault stays true to it.
 const CORALPAINT := "coralpaint"
-const RAMP := "coral_tone(COLOR.rgb, COLOR.a, v_tone.x, v_tone.y)"
+const RAMP := "coral_tone(own_p, COLOR.a, v_tone.x, v_tone.y)"      # (own_p = the coral's own paint, its stony foot as the level paints its stones)
 var _ramp_shaders := {}
 func _coral_paint(on: bool) -> void:
 	for m in ReefCell._mats:
@@ -532,7 +532,7 @@ func _coral_paint(on: bool) -> void:
 		if on: sm.shader = _ramp_shaders[sm]; continue
 		_ramp_shaders[sm] = sm.shader
 		if not RAMP in sm.shader.code: push_error("coherence_shots: the reef's material has no colour ramp to take away"); quit(2); return
-		var sh := Shader.new(); sh.code = sm.shader.code.replace(RAMP, "COLOR.rgb"); sm.shader = sh
+		var sh := Shader.new(); sh.code = sm.shader.code.replace(RAMP, "own_p"); sm.shader = sh
 
 func _plant_fault() -> void:
 	# planted faults (look_check.py coherence must FAIL on these): a stand-in lit by its own rig, not the scene's light
