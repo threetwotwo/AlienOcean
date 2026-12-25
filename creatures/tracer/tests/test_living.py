@@ -102,3 +102,8 @@ def test_the_first_and_last_ray_end_where_they_do_on_the_living():
 def test_the_lower_half_of_the_section_may_be_measured_too():
     O = living.apply(D, dict(LV, round_low=[[0, 2.2], [0.2, 3.0]]))['record']['outline']; SL = O['end']; assert [0.2 * SL, 3.0] == [round(O['nLo'][1][0], 6), O['nLo'][1][1]] or abs(O['nLo'][1][0] - 0.2 * SL) < 0.01
     assert all(b[0] > a[0] for a, b in zip(O['nLo'], O['nLo'][1:]))
+
+
+def test_a_mouth_falls_evenly_to_its_corner():
+    """seen from the side a living mouth's line is nearly straight: half way back it has fallen about half (0.35 to 0.5), not a quarter and then a plunge (25 Dec: a clownfish that sulked)"""
+    assert 0.35 < 0.5 ** living.FALL <= 0.5

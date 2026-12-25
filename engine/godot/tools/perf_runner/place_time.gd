@@ -1,10 +1,13 @@
-## Place time 0.1.0 (60 fps thread, 25 Dec 2026): what a frame costs in a place built from a record (KitPlay: the calm garden), as the game draws it. She is held at each view, the
+## Place time 0.2.0 (60 fps thread, 25 Dec 2026): what a frame costs in a place built from a record (KitPlay: the calm garden), as the game draws it. She is held at each view, the
 ## game stands still, vsync off; then parts are left out in turn, each between two untouched readings. Run by mac_session.sh (step garden_level) or
-##   godot --path . --script res://tools/perf_runner/place_time.gd -- --record <profile.json> --views views.json --out DIR [--secs 4] [--questions "mirror,corals"] [--windowed] [--count]
-## views.json: [[name, [x, y, z], [look x, y, z]], ...] in the record's frame (x east, y north, z up from the sea). Env AO_UNCAPPED=1, AO_PRESET. Writes DIR/place_time.json and a picture a view.
+##   godot --path . --script res://tools/perf_runner/place_time.gd -- --record <profile.json> --views views.json --out DIR [--secs 4] [--questions "mirror,corals"] [--windowed] [--count] [--ride 1.5]
+## --ride: afterwards she is carried along the record's way in at so many metres a second, with the game running: what a frame costs on the move (picks, maps, the light net), its slowest too.
+## Started with --rendering-driver vulkan --gpu-profile it also writes what each drawing pass takes on the card (Metal gives none).
+## views.json: [[name, [x, y, z], [look x, y, z], "eyes"], ...]; "eyes" = through her own eyes, the lens (not she) at that point, for things as near as the polyps; in the record's frame (x east, y north, z up from the sea). Env AO_UNCAPPED=1, AO_PRESET. Writes DIR/place_time.json and a picture a view.
 extends SceneTree
 
-var a := {"--record": "", "--views": "", "--out": "/tmp/place_time", "--secs": "4", "--questions": ""}
+var a := {"--record": "", "--views": "", "--out": "/tmp/place_time", "--secs": "4", "--questions": "", "--ride": "0"}
+const Clock := preload("res://tools/perf_runner/perf_runner.gd")
 var m: KitPlay; var g: GameRoot; var at_ := Vector3.ZERO; var to_ := Vector3.FORWARD
 var rows := []; var count := "--count" in OS.get_cmdline_user_args()      # triangles only, for a slow machine: a few frames a question and no times
 
@@ -29,12 +32,14 @@ func _wait(s: float, frames := 10) -> void:
 ## The mean of a stretch, ms; `ab`: the frames with the water's mirror and those without, apart (it is drawn every second frame)
 func _clock(secs: float) -> Dictionary:
 	if count: _aim(); await process_frame; return {"mean_ms": 0.0, "ab": [0.0, 0.0], "p95_ms": 0.0, "frames": 1}
-	var ms := []; var prev := Time.get_ticks_usec(); var end := prev + int(secs * 1e6); var s := [0.0, 0.0]
+	var ms := []; var prev := Time.get_ticks_usec(); var end := prev + int(secs * 1e6); var s := [0.0, 0.0]; var rd := RenderingServer.get_rendering_device(); var on_card := {}; var seen := 0; var last := -1
 	while Time.get_ticks_usec() < end or ms.size() < 6 or ms.size() % 2 == 1:
 		_aim(); await process_frame
 		var now := Time.get_ticks_usec(); ms.append((now - prev) / 1000.0); prev = now; s[ms.size() % 2] += ms[-1]
+		if rd != null and rd.get_captured_timestamps_count() > 1 and rd.get_captured_timestamps_frame() != last: last = rd.get_captured_timestamps_frame(); seen += 1; Clock._add_passes(rd, on_card)
+	for k in on_card: on_card[k] = snappedf(on_card[k] / seen, 0.001)
 	var so := ms.duplicate(); so.sort(); var h := ms.size() / 2.0
-	return {"mean_ms": (s[0] + s[1]) / ms.size(), "ab": [maxf(s[0], s[1]) / h, minf(s[0], s[1]) / h], "p95_ms": so[int(ms.size() * 0.95)], "frames": ms.size()}
+	return {"mean_ms": (s[0] + s[1]) / ms.size(), "ab": [maxf(s[0], s[1]) / h, minf(s[0], s[1]) / h], "p95_ms": so[int(ms.size() * 0.95)], "frames": ms.size(), "passes": on_card}
 
 func _run() -> void:
 	root.add_child(m)
@@ -51,21 +56,31 @@ func _run() -> void:
 	if place: ask["corals"] = [_corals.bind(place.cell, false), _corals.bind(place.cell, true)]; ask["soft_corals"] = fx.call(place.soft, "visible", false, true)
 	if place:
 		var stones := place.get_children().filter(func(q): return q is MeshInstance3D and not String(q.name).begins_with("Sand") and q.get_class() == "MeshInstance3D"); var sand := place.get_children().filter(func(q): return String(q.name).begins_with("Sand"))
-		for p in [["stones", stones], ["sand", sand], ["polyps", place.find_children("Polyps", "", true, false)]]: if not p[1].is_empty(): ask[p[0]] = [_show.bind(p[1], false), _show.bind(p[1], true)]
+		for p in [["stones", stones], ["sand", sand]]: if not p[1].is_empty(): ask[p[0]] = [_show.bind(p[1], false), _show.bind(p[1], true)]
+	if place and place.bodies: ask["polyps"] = [func(): PolypField.on = false, func(): PolypField.on = true]      # (its own _process sets `visible` anew each frame)
 	var share := root.scaling_3d_scale; ask["a quarter of the pixels"] = fx.call(root, "scaling_3d_scale", share * 0.5, share)
+	if root.content_scale_mode == Window.CONTENT_SCALE_MODE_VIEWPORT and Graphics.wanted() == "quality":      # what the smaller finished picture brings (Gary's pick B): this one saves less than nothing
+		ask["enlarged to every line"] = [func(): Graphics.picture_lines(root, 0); root.scaling_3d_scale = Graphics.QUALITY_SCALE, func(): Graphics.canvas(root, "quality"); root.scaling_3d_scale = share]
 	var names: Array = [] if a["--questions"] == "none" else a["--questions"].split(",") if a["--questions"] != "" else ask.keys()
 	var secs := float(a["--secs"])
 	for view in JSON.parse_string(FileAccess.get_file_as_string(a["--views"])):
 		at_ = _v(view[1]); to_ = _v(view[2]); g.clock.paused = false
 		var b = g.girl.body; b.global_position = at_; b.velocity = Vector3.ZERO; b.motor.swimmer.vel = Vector3.ZERO; b.motor.mode = b.motor.Mode.SWIM; b.started = false
 		_aim(); b.motor.swimmer.yaw = g.cam.yaw; b.motor.swimmer.target_yaw = g.cam.yaw; g.cam.core = g.cam.core.get_script().new()
+		g.cam.shot = "first_person" if view.size() > 3 else "explore"
+		if view.size() > 3: for i in 3: await _wait(1.0, 12); b.global_position += at_ - g.cam.global_position      # her head stands before her middle
 		await _wait(6.0 if secs >= 1.0 else 1.0, 20)      # the maps round her are drawn anew, the light settles, the programs are built
+		if view.size() > 3 and place and place.bodies and PolypField.on:
+			var tries := 0
+			while place.bodies.drawn == 0 and tries < 600: tries += 1; await _wait(0.05, 1)      # the polyps' places are found on a worker, the first time she is this close
 		var run := await _clock(secs)      # the game running
 		g.clock.paused = true; await _wait(1.0); var base := await _clock(secs)
 		await RenderingServer.frame_post_draw; root.get_texture().get_image().save_jpg(a["--out"].path_join(view[0] + ".jpg"), 0.92)
 		var R := RenderingServer; var tris := R.get_rendering_info(R.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)
 		var row := {"view": view[0], "running": run, "still": base, "triangles": tris, "eye": _eye(), "size": str(root.get_visible_rect().size), "scale": share, "parts": []}; rows.append(row)
-		print("PLACE %-8s running %.1f ms (95 of 100 under %.1f), standing still %.1f, %d thousand triangles (the eye's own + its sun shadows: %s), %s at %.2f" % [view[0], run.mean_ms, run.p95_ms, base.mean_ms, tris / 1000, row.eye, row.size, share])
+		print("PLACE %-8s running %.1f ms (95 of 100 under %.1f), standing still %.1f, %d thousand triangles (the eye's own + its sun shadows: %s), %s at %.2f; polyps %d" % [view[0], run.mean_ms, run.p95_ms, base.mean_ms, tris / 1000, row.eye, row.size, share, place.bodies.drawn if place and place.bodies else 0])
+		var steps: Array = base.get("passes", {}).keys(); steps.sort_custom(func(x, y): return base.passes[x] > base.passes[y])
+		for k in steps.slice(0, 24): print("PLACE %-8s on the card %-44s %6.2f ms" % [view[0], k, base.passes[k]])
 		for n: String in names:
 			ask[n][0].call(); await _wait(2.0 if secs >= 1.0 else 0.1, 4); var off := await _clock(secs * 0.5); var left := R.get_rendering_info(R.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME); var eye := _eye()
 			ask[n][1].call(); await _wait(2.0 if secs >= 1.0 else 0.1, 4); var again := await _clock(secs * 0.5)
@@ -73,7 +88,24 @@ func _run() -> void:
 			print("PLACE %-8s without %-24s saves %+.1f ms (untouched %.1f and %.1f; %d thousand triangles left, the eye's %s)" % [view[0], n, saves, base.mean_ms, again.mean_ms, left / 1000, row.parts[-1].eye_left]); base = again
 			_save()
 		_save()
+	if float(a["--ride"]) > 0.0: await _ride(float(a["--ride"]))
 	print("PLACE done"); quit()
+
+## Along the way in, steered by nobody: her place is set each frame, the lens looks ahead
+func _ride(speed: float) -> void:
+	var way: Array = JSON.parse_string(FileAccess.get_file_as_string(a["--record"])).ways["in"].map(func(q): return _v(q)); var b = g.girl.body; g.clock.paused = false
+	var c := Curve3D.new(); for i in way.size(): c.add_point(way[i])
+	var long := c.get_baked_length(); var go := 0.0 if not count else long - 3.0; var ms := []; var where := []; var warm := Time.get_ticks_usec() + (int(6e6) if not count and float(a["--secs"]) >= 1.0 else 0); var prev := Time.get_ticks_usec()
+	while go < long - 1.0:
+		at_ = c.sample_baked(go); to_ = c.sample_baked(minf(go + 6.0, long)) if go < long - 6.0 else at_ + (way[-1] - way[-2]); var dir := (c.sample_baked(go + 0.5) - at_).normalized()
+		b.global_position = at_; b.velocity = dir * speed; b.motor.swimmer.vel = dir * speed; b.motor.mode = b.motor.Mode.SWIM; b.started = false; _aim(); b.motor.swimmer.yaw = g.cam.yaw; b.motor.swimmer.target_yaw = g.cam.yaw
+		await process_frame
+		var now := Time.get_ticks_usec(); var d := (now - prev) / 1000.0; prev = now
+		if now < warm: continue
+		ms.append(d); where.append(snappedf(go, 0.1)); go += speed * minf(d, 100.0) / 1000.0
+	var so := ms.duplicate(); so.sort(); var sum := 0.0; for x in ms: sum += x
+	rows.append({"view": "ride", "speed": speed, "metres": long, "frame_ms": ms, "at_m": where}); _save()
+	print("PLACE ride     %.0f m along the way in at %.1f m/s: mean %.1f ms, half under %.1f, 95 of 100 under %.1f, 99 under %.1f, slowest %.1f at %.0f m (%d frames)" % [long, speed, sum / ms.size(), so[so.size() / 2], so[int(so.size() * 0.95)], so[int(so.size() * 0.99)], so[-1], where[ms.find(so[-1])], ms.size()])
 
 ## A ReefCell draws through the RenderingServer, so its node's `visible` changes nothing: what it draws is put on no layer at all (no camera and no shadow map sees it), and back
 func _corals(c: ReefCell, on: bool) -> void:

@@ -45,5 +45,6 @@
   "A": [0.044, 0.022],
   "P": [0.067, 0.034]
  },
- "nostrils_from": "two fish close up (iNaturalist, 147415269 and 25906811), read off the eye's centre in eye radii, their pitch taken out by the snout's tip"
+ "nostrils_from": "two fish close up (iNaturalist, 147415269 and 25906811), read off the eye's centre in eye radii, their pitch taken out by the snout's tip",
+ "swim": {"like": "Lutjanus_griseus"}
 }
