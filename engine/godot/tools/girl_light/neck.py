@@ -18,10 +18,10 @@ def paint(V0,C):
     c=skin[None]*np.array([1.02,.97,.95])*shade[:,None]; C[:,:3]=C[:,:3]*(1-k)[:,None]+c*k[:,None]; print('neck: skin',skin.round(3)); return C
 def collar(col):
     na,rib=176,44; f=np.linspace(0,2*np.pi,na,endpoint=False)      # outer wall up, over a rolled lip, down inside: (radius, height, knit)
-    pr=[(.0690,1.156,.3),(.0705,1.170,.5),(.0720,1.182,.5),(.0770,1.1795,.4),(.0822,1.1825,.7),(.0846,1.1920,1),(.0842,1.207,1),(.0826,1.222,1),(.0800,1.2345,.8),(.0764,1.2430,.5),(.0724,1.2455,.35),(.0692,1.2415,.4),(.0668,1.230,.6),(.0652,1.212,.7),(.0635,1.186,.5)]      # a turtleneck folded over: the tube, the lip of the fold, its soft belly, the round edge, down inside
+    pr=[(.0590,1.160,.2),(.0665,1.1725,.3),(.0715,1.182,.5),(.0770,1.1795,.4),(.0822,1.1825,.7),(.0846,1.1920,1),(.0842,1.207,1),(.0826,1.222,1),(.0800,1.2345,.8),(.0764,1.2430,.5),(.0724,1.2455,.35),(.0692,1.2415,.4),(.0668,1.230,.6),(.0652,1.212,.7),(.0635,1.186,.5)]      # a turtleneck folded over: the tube, the lip of the fold, its soft belly, the round edge, down inside
     V=[];C=[]
     for i,(r,z,k) in enumerate(pr):
-        kn=.0011*k*np.cos(f*rib); a,b=r+kn,(r-.004)+kn; yy=.002+b*np.cos(f); xx=a*np.sin(f); zz=z+.16*(yy-.0)*ss(1.165,1.245,z); V.append(np.c_[xx,yy,zz]); C.append(np.array(col)[None]*((1-.30*k*(np.cos(f*rib)<-.25))*(.62 if i<3 else 1. if i<10 else .60 if i<12 else .32))[:,None]*np.ones((na,1)))
+        kn=.0011*k*np.cos(f*rib); a,b=r+kn,(r-.004)+kn; yy=.002+b*np.cos(f); xx=a*np.sin(f); zz=z+.16*(yy-.0)*ss(1.165,1.245,z); V.append(np.c_[xx,yy,zz]); C.append(np.array(col)[None]*((1-.30*k*(np.cos(f*rib)<-.25))*(.72 if i<3 else 1. if i<10 else .60 if i<12 else .32))[:,None]*np.ones((na,1)))
     F=[(i*na+j,i*na+(j+1)%na,(i+1)*na+(j+1)%na,(i+1)*na+j) for i in range(len(pr)-1) for j in range(na)]; return np.vstack(V),F,np.vstack(C)
 PK,PD,PZ=.75,.50,.862      # the pack: its size and depth against the first one (319 x 332, 175 off her back), and its middle: 240 x 250, 95 off her back (audit of 25 Dec: it hid her head from behind)
 def pack(V): V=np.array(V,float); V[:,0]*=PK; V[:,2]=PZ+(V[:,2]-.875)*PK; V[:,1]=np.where(V[:,1]>.095,.095+(V[:,1]-.095)*PD,V[:,1]); return V
@@ -49,6 +49,9 @@ def band(c,rh,col):
     for i,(d,z,k) in enumerate(pr):
         r=R+d+.0012*k*np.cos(f*rib); V.append(np.c_[c[0]+r*np.sin(f),c[1]+r*np.cos(f),z+0*f]); C.append(np.array(col)[None]*((1-.30*k*(np.cos(f*rib)<-.25))*(1. if i<7 else .55))[:,None]*np.ones((na,1)))
     F=[(i*na+j,(i+1)*na+j,(i+1)*na+(j+1)%na,i*na+(j+1)%na) for i in range(len(pr)-1) for j in range(na)]; return np.vstack(V),F,np.vstack(C)
+def strap(V):
+    """the film's big pack hid where the straps end on her back: with the small one they stopped in mid-cloth, so they run on down and under her belt"""
+    V=np.array(V,float); m=(V[:,1]>.04)&(V[:,2]<1.10); z0=V[m,2].min(); V[m,2]=1.10-(1.10-V[m,2])*(1.10-.912)/(1.10-z0); V[:,1]+=.004*m*ss(1.02,.96,V[:,2]); return V
 def pieces(ps):
     out=[]; mid={np.sign(q.mean(0)[0]):q.mean(0) for q in (pack(p[1]) for p in ps if p[0]=='thrband')}
     c0,rh=hull(np.asarray([q for q in ps if q[0]=='suit'][0][1],float),.680,.724); knit=np.percentile(np.asarray([q for q in ps if q[0]=='collar'][0][3],float)[:,:3],70,axis=0)
@@ -56,6 +59,7 @@ def pieces(ps):
         p=list(p); n=p[0]
         if n=='suit': z=np.asarray(p[1],float)[:,2]; k=np.where((z<.735)&(np.abs(np.asarray(p[1])[:,0])<.27),(1-.36*ss(.655,.698,z))/(1-.64*ss(.577,.625,z)),1.); C=np.array(p[3],float); C[:,:3]=np.clip(C[:,:3]*k[:,None],0,1); p[3]=C      # the skirt's old shadow leaves the trousers, a small one stays under the band
         if n in ('jacket','cord'): p=cut(p,HZ0); p[1]=tuck(p[1],c0,rh)
+        if n=='strap': p[1]=strap(p[1])
         if n=='hem': p[1],p[2],p[3]=band(c0,rh,knit); p[4]=np.zeros(len(p[1]))
         if n=='skin_head': p[3]=paint(np.asarray(p[1],float),p[3]); p[1]=form(p[1])
         elif n=='collar': c=np.asarray(p[3],float); V,F,C=collar(np.percentile(c[:,:3],70,axis=0)); p[1],p[2],p[3]=V,F,C; p[4]=np.zeros(len(V))
