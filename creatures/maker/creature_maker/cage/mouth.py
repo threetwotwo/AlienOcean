@@ -22,6 +22,7 @@ RICTAL_WALL = 0.35                 # DEFAULT: the rictal fold is sunk at most th
 RING_TURN = 1.0                    # DEFAULT: the head ring runs back beside the eye by at most this share of the way round the head (45 deg)
 CORNER_ROOM = 2.0                  # DEFAULT: ... at least this many lip heights (the lip's at the corner) of it: a grouper's band was jammed against the ring, 1.2 % SL behind its corner
 LIP_MG = 0.008                     # shared head ring: margin behind the lip (SL); the eye margin is eye.margin
+LIP_ROOM = 1.5                     # DEFAULT: ... and at least this many lip heights, for the lips' rows and the loops behind them (glassy sweeper: a big eye right over the mouth's corner)
 SPOKE_BACK = 0.01                  # DEFAULT (SL): the mouth line's direction at the corner is read over its last 1 % SL (plan: the corner column)
 NC, ND = 7, 3                      # cavity rings, dome rings
 NF = 3                             # rings 1..NF belong to the mouth proper: lip roll, a ring between, first oval T
@@ -209,7 +210,7 @@ def plan(B):
     LIP3, LIPX, LIPT, LIPF = [], [], [], []           # per lip column j: 3D point, x (or <0 on the disc), theta, disc fraction
     for j in range(N):
         sg = 1 if j <= N // 2 else -1; jj = j if sg > 0 else N - j
-        if jj <= jr: t = jj / jr; off = B.lip_gap / 2 * (1 - t ** 2)
+        if jj <= jr: t = (jj / jr) ** B.lean; off = B.lip_gap / 2 * (1 - t ** 2)
         else: t = (N // 2 - jj) / m_; off = -B.lip_gap / 2 * (1 - t ** 2)
         u, y0 = seam_at(t); y = y0 + off
         if t == 0 or u < 1e-4:    # lip tips sit on the front disc, on the midline
@@ -233,23 +234,31 @@ def plan(B):
     # shared head ring (rule): ring iK is both the outer mouth loop and, where the eye is near, the eye patch's front side.
     # In fish the eye often starts in front of the rictus (alfonsino, trevally), so a straight ring would cut through the
     # eye. Per column the ring is pulled forward to where the column first comes within the eye margin of the rim, and held
-    # back LIP_MG behind the lip on the same column, so the mouth loops keep room. The distance is taken on the skin along
+    # back LIP_MG behind the lips where the column passes them, so the mouth loops keep room. The distance is taken on the skin along
     # the column itself: comparing chart arcs taken at two different x missed columns that graze the eye, and the ring
     # then cut across it (grouper). If both margins cannot hold they shrink in proportion; the ring never enters the eye
     # (letting the lips win put it inside the rim on a snout-tip eye, blenny).
     XK = np.full(NT, XS[iK]); short = []
+    mg = max(LIP_MG, LIP_ROOM * lh) if B.lips_wanted else LIP_MG
     ex, eyy, er = form.ex, form.eyy, form.er; m = eye_mod.margin(form)
     xs = np.linspace(min(T.X0, XS[iK]), XS[iK], 400)
+    # how far forward a column's ring point may come: to where the column last lies within the margin of the lips themselves, measured over the skin.
+    # (It was the x of the lip point of the same number. On a mouth that falls steeply from the tip that point lies far below the column, and the
+    # ring over the snout was held back for nothing: flashlight fish, 8 % SL clear of its lips and 2 % SL inside its eye, 109 crossing faces)
+    seam3 = np.c_[Pq, zq][::4]; front = min(T.X0, XS[iK]); LIM = np.zeros(NT)
+    for jj in range(NT // 2 + 1):
+        P = form.loft_point(xs, np.full(xs.shape, TH[jj])); P[:, 2] = np.abs(P[:, 2]); by = np.linalg.norm(P[:, None] - seam3[None], axis=2).min(1) < mg
+        LIM[jj] = LIM[-jj] = min(xs[len(xs) - 1 - int(np.argmax(by[::-1]))], max(LIPX[M.lipcol(jj)], 0.0) + mg) if by.any() else front      # (a column that runs along the lips leaves them late)
     for jj in range(NT):
         near = eye_mod.col_dist(B, jj, xs, 1 if jj <= NT // 2 else -1) < m
         if not near.any(): continue
         xl = float(xs[max(int(np.argmax(near)) - 1, 0)])                    # last sample in front of the margin
-        xlip = LIPX[M.lipcol(jj)] + LIP_MG
+        xlip = LIM[jj]
         if xl < xlip:
             short.append(jj)
             P = form.loft_point(xs, np.full(xs.shape, TH[jj])); ins = np.hypot(P[:, 0] - ex, P[:, 1] - eyy) < er
             x_rim = float(xs[max(int(np.argmax(ins)) - 1, 0)]) if ins.any() else XS[iK]
-            xl = LIPX[M.lipcol(jj)] + max(x_rim - LIPX[M.lipcol(jj)], 0.0) * LIP_MG / (LIP_MG + m) if x_rim < xlip + m else xlip
+            x0 = max(xlip - mg, 0.0); xl = x0 + max(x_rim - x0, 0.0) * mg / (mg + m) if x_rim < xlip + m else xlip
         XK[jj] = min(XK[jj], xl)
     # The ring goes round the eye on a curve, no steeper than RING_TURN: only the columns that graze the eye were pulled, and the next one stood where the
     # ring did without an eye. A big eye left a step of 3.5 % SL there in one column, the loops of the mouth sheared across it and the skin over the
@@ -261,14 +270,34 @@ def plan(B):
         for way in (1, -1, 1, -1):
             for k in range(1, NT):
                 j, b = (o + way * k) % NT, (o + way * (k - 1)) % NT
-                if XK[j] > beside(j, b): XK[j] = min(XK[j], max(beside(j, b), LIPX[M.lipcol(j)] + LIP_MG))
+                if XK[j] > beside(j, b): XK[j] = min(XK[j], max(beside(j, b), LIM[j]))
+    # ... and it clears the lips between its columns too: past the mouth's corner a chord from a column pulled forward to one that was not cut across the lips'
+    # end (flashlight fish, 0.4 % SL clear of it). The forward one steps back as far as the eye lets it
+    clear = lambda j, b: float(np.linalg.norm((lambda A, C: (A[None] + np.linspace(0, 1, 9)[:, None] * (C - A)[None]) * [1, 1, 1])(*form.loft_point(XK[[j, b]], TH[[j, b]]))[:, None] - seam3[None], axis=2).min())
+    dx = (xs[-1] - xs[0]) / 100; back = False
+    for _ in range(100):
+        moved = False
+        for j in range(NT // 2):
+            if clear(j, j + 1) >= mg: continue
+            f = min((j, j + 1), key=lambda c: XK[c]); x = min(XK[f] + dx, XS[iK])
+            if x > XK[f] and float(eye_mod.col_dist(B, f, np.array([x]), 1)[0]) >= m / 2: XK[f] = XK[-f] = x; moved = back = True
+        if not moved: break
+    # (... and then those in front of it follow, each to half-way between its neighbours as long as it stands clear of the eye: the whole step in one column, 7 % SL of a flashlight
+    # fish's cheek, creased the skin along it)
+    eyed = lambda j, x: float(eye_mod.col_dist(B, j, np.array([x]), 1)[0])
+    for _ in range(40 if back else 0):
+        moved = False
+        for j in range(NT // 2 - 1, 0, -1):
+            x = 0.5 * (XK[j - 1] + XK[j + 1])
+            if x > XK[j] + 1e-4 and eyed(j, x) >= min(m, eyed(j, XK[j])): XK[j] = XK[-j] = x; moved = True
+        if not moved: break
     # an eye that lies wholly in front of the head ring (a jaw that reaches back past it): pulled only on the columns that graze the eye, the ring ran
     # back across its rim on the next one. It goes round the whole patch there, half-way on the column outside it, and the rings behind it, to the
     # patch's rear side, close up after it (ring_dx, read by the template)
     M.pull = {}
     if XS[iK] > ex + er + m:
         for i0, i1, j0, j1, sg in B.blk:
-            lim = lambda j: LIPX[M.lipcol(j % NT)] + LIP_MG; xf = float(XK[[j % NT for j in range(j0 + 1, j1)]].min())
+            lim = lambda j: LIM[j % NT]; xf = float(XK[[j % NT for j in range(j0 + 1, j1)]].min())
             for j in (j0, j1): XK[j % NT] = min(XK[j % NT], max((xf + ex) / 2, lim(j)))
             for j, b in ((j0 - 1, j0), (j1 + 1, j1)): XK[j % NT] = min(XK[j % NT], max((XK[b % NT] + XS[iK]) / 2, lim(j)))
             for j in range(j0 - 1, j1 + 2):
@@ -422,8 +451,9 @@ FAN_W = 2.0        # DEFAULT: beside the mouth corner the ways out from the lip 
 WAY_OWN = 0.35     # DEFAULT: a way out from the lip counts while the lip's nearest point is no further from its own start than this share of how far out it is
 WAYS = 6           # DEFAULT: ways followed per lip column: the rows' lines are read off these, and the columns set on them
 LOOPS_TURNED = 0   # DEFAULT: a mouth whose loops would turn a face over behind its lips lays no lip rows
+LOOPS_LEAST = 3    # DEFAULT: ... but first the loops behind the lips are made fewer, down to this many
 STEP_LEAST = 0.3            # DEFAULT: a column of the lips' rows stands at least this share of the mean step from the next
-WAY_ON = (0.4, 0.2, 0.0)   # DEFAULT: behind the lips' rows a column goes straight on over this share of its way to the head ring, then bends to it
+WAY_ON = (0.4, 0.2, 0.0, -0.2, -0.4, -0.7)   # DEFAULT: behind the lips' rows a column goes straight on over this share of its way to the head ring, then bends to it (under 0: it comes in square to the ring over that share of it, as over a snout whose lips run nearly along the ring's columns)
 
 
 def lip_ways(B, u, up):
@@ -440,7 +470,9 @@ def lip_ways(B, u, up):
     at = lambda a: np.stack([np.interp(a, L, P[:, i]) for i in range(3)], -1); a0 = np.clip(L - H / 4, 0, L[-1] - H / 2); T = unit(at(a0 + H / 2) - at(a0)); T[0] = [0, 0, 1]
 
     # followed on the snout chart, whose own stretch at each point turns a step over the skin into a step on it
-    XY = S.az(np.interp(u, k, np.array(M.LIPX)[cols]), np.interp(u, k, np.array(M.LIPT)[cols]), np.interp(u, k, np.array(M.LIPF)[cols])); h = 2e-4
+    # (between two columns: straight across the chart. Angle and radius taken in proportion swung round the chart's middle beside the tip, up to
+    # 1.2 lip heights off the lip where the line falls steeply from it: flashlight fish, glassy sweeper and triggerfish laid no lips for that)
+    XC = S.az(np.array(M.LIPX)[cols], np.array(M.LIPT)[cols], np.array(M.LIPF)[cols]); XY = np.stack([np.interp(u, k, XC[:, i]) for i in (0, 1)], -1); h = 2e-4
 
     def tangents(XY):                # the skin's point under a chart point, and how it moves with it (along the chart's two axes, read outward from the midline)
         n = len(XY); W_ = np.r_[XY, XY + [h, 0], XY + [0, h], XY - [0, h]]; W_[:, 0] = np.maximum(W_[:, 0], 0.0); Q = S.az_inv(W_)[0].reshape(4, n, 3); return Q[0], (Q[1] - Q[0]) / h, (Q[2] - Q[3]) / (2 * h)
@@ -474,6 +506,7 @@ def along(P, foot, a, run):
 
 def quads(G):
     """per quad of a ring stack G (rings from the lip out, columns, 2) its least corner as an area: under 0 where it is turned over"""
+    G = np.asarray(G)
     cr = lambda a, b: a[..., 0] * b[..., 1] - a[..., 1] * b[..., 0]; a, b = G[:-1], np.roll(G[:-1], -1, 1); c, d = np.roll(G[1:], -1, 1), G[1:]
     return np.minimum.reduce([cr(b - a, d - a), cr(c - b, a - b), cr(d - c, b - c), cr(a - d, c - d)])
 
@@ -484,7 +517,26 @@ def turned_over(QS):
     return int((sum((x <= 0).astype(int) for x in (cr(b - a, d - a), cr(c - b, a - b), cr(d - c, b - c), cr(a - d, c - d))) >= 2).sum())
 
 
-def ease(QS, it=60, pin=()):
+def untangle(G, still, it=40):
+    """rights the turned quads of a ring stack whose first and last rings (and columns still) hold: each inner point beside one goes, of the places round it,
+    to the one where the least of its four quads is largest. -> (rings, how many quads stay turned)"""
+    G = G.copy(); K, L = G.shape[:2]; a = np.arange(16) * np.pi / 8; way = np.concatenate([np.c_[np.cos(a), np.sin(a)] * f for f in (1.0, 0.5, 0.2, 0.05)])
+    for _ in range(it):
+        bad = np.argwhere(quads(G) <= 0)
+        if not len(bad): break
+        moved = False
+        for k, j in sorted(set((int(k) + dk, (int(j) + dj) % L) for k, j in bad for dk in (0, 1) for dj in (0, 1))):
+            if not 0 < k < K - 1 or still[j]: continue
+            c = [(j - 1) % L, j, (j + 1) % L]; N9 = G[k - 1:k + 2][:, c]; q = G[k, j] + way * np.linalg.norm(N9 - G[k, j], axis=2)[[0, 1, 1, 2], [1, 0, 2, 1]].mean()
+            T = np.repeat(N9[None], len(q) + 1, 0); T[1:, 1, 1] = q
+            cr = lambda a, b: a[..., 0] * b[..., 1] - a[..., 1] * b[..., 0]; A, B_, C, D = T[:, :-1, :-1], T[:, :-1, 1:], T[:, 1:, 1:], T[:, 1:, :-1]
+            least = np.minimum.reduce([cr(B_ - A, D - A), cr(C - B_, A - B_), cr(D - C, B_ - C), cr(A - D, C - D)]).reshape(len(T), -1).min(1); b = int(least.argmax())
+            if least[b] > least[0] + 1e-15: G[k, j] = q[b - 1]; moved = True
+        if not moved: break
+    return list(G), int((quads(G) <= 0).sum())
+
+
+def ease(QS, it=60, pin=(), again=2):
     """evens the inner rings of a ring stack (as mesh.relax_rings; first and last fixed, columns pin fixed) without ever turning a quad over: a point keeps its
     place where the step would leave the least of the four quads round it smaller than it was and turned. The lips' band stands out into the
     patch behind the mouth's corner, and there an unguarded mean (relax_rings, harmonic_patch) slides across it.
@@ -501,7 +553,8 @@ def ease(QS, it=60, pin=()):
                 if not bad.any(): break
                 G2[1:-1][bad] = G[1:-1][bad]; mv = mv & ~bad
             G, now = G2, nx
-    return list(G), int((now <= 0).sum())
+    was = int((now <= 0).sum()); G, bad = untangle(G, still)
+    return (G, bad) if not was or not again else ease(G, it, pin, again - 1)      # (righted places give the ones beside them room, and stand crooked until they are evened)
 
 
 def lip_rows(B, QM):
@@ -551,6 +604,7 @@ def lip_rows(B, QM):
             if up and q and e_t - e_f >= RISE_MIN and form.PLATES[q - 1]['name'] == 'maxilla': pl[i] = q      # (the maxilla alone has its free edge over a lip; a cheek bone's front is buried there: trevally)
             else: a_r = a_f + min((room - a_f) / (KM - 1), RISE_BARE * a_f)      # bare skin behind the fold: no margin to carry
             A[:, i] = a_c, a_f, max(min(a_r, arc[top]), a_f + 0.1 * a_f)
+        w = 2 * WAYS; A[2] = A[1] + np.convolve(np.pad(A[2] - A[1], w, mode='edge'), np.ones(2 * w + 1) / (2 * w + 1), 'valid')      # (the third row runs smooth: a plate's bevel that comes and goes made a saw of it, whose teeth turned faces over)
         lip = np.interp(np.arange(nc + 1), u, np.r_[0, np.cumsum(np.linalg.norm(np.diff(PS[:, 0], axis=0), axis=1))])
         st = np.diff(lip); lip = np.r_[0, np.cumsum(np.maximum(st, STEP_LEAST * st.mean()))]      # (two of a small mouth's columns may meet at the tip: on the rows round it they stand apart)
         for k in range(3):
@@ -564,16 +618,24 @@ def lip_rows(B, QM):
     for k in (1, 2, 3): rows[k][NT - j] = rows[k][j] * [-1, 1]
     # the loops behind the lips, from the rise row out to the head ring: each column goes on the way it came and bends to its ring point
     # (straight on over less of its way where that would turn faces over: a chin with little room under the corner, grouper)
-    n_ = KM - 2; p, q = rows[3], rows[-1]; w = p - rows[2]; w = w / (np.linalg.norm(w, axis=1, keepdims=True) + 1e-12) * np.linalg.norm(q - p, axis=1, keepdims=True); best = None
-    for go in WAY_ON:
-        c = p + go * w if go else 0.5 * (p + q)
-        c[:, 0] = np.where(p[:, 0] >= 0, np.maximum(c[:, 0], 0.5 * p[:, 0]), np.minimum(c[:, 0], 0.5 * p[:, 0]))      # (under a narrow chin the two sides' ways meet at the midline)
-        back, bad = ease([(1 - t) ** 2 * p + 2 * t * (1 - t) * c + t * t * q for t in np.arange(n_ + 1) / n_], pin=(jr, NT - jr)) if n_ > 1 else ([p, q], 0)
-        if best is None or bad < best[1]: best = (back, bad)
-        if not bad: break
-    back = best[0]; M.loops_turned = turned_over(rows[:3] + back)
+    n_ = min(KM - 2, B.loops_most or KM); p, q = rows[3], rows[-1]; w = p - rows[2]; w = w / (np.linalg.norm(w, axis=1, keepdims=True) + 1e-12) * np.linalg.norm(q - p, axis=1, keepdims=True); best = None
+    t_ = np.roll(q, -1, axis=0) - np.roll(q, 1, axis=0); square = np.stack([-t_[:, 1], t_[:, 0]], -1); square *= np.sign(((p - q) * square).sum(1).sum())      # square to the ring, inward
+    square = square / (np.linalg.norm(square, axis=1, keepdims=True) + 1e-12) * np.linalg.norm(q - p, axis=1, keepdims=True)
+    # ... and with fewer loops where the head ring stands close behind the lips and as many as the head has rings in front of it would lie turned over in there
+    for n_ in range(n_, min(LOOPS_LEAST, n_) - 1, -1):
+        for go in WAY_ON:
+            c = p + go * w if go > 0 else q - go * square if go else 0.5 * (p + q)
+            c[:, 0] = np.where(p[:, 0] >= 0, np.maximum(c[:, 0], 0.5 * p[:, 0]), np.minimum(c[:, 0], 0.5 * p[:, 0]))      # (under a narrow chin the two sides' ways meet at the midline)
+            back, bad = ease([(1 - t) ** 2 * p + 2 * t * (1 - t) * c + t * t * q for t in np.arange(n_ + 1) / n_], pin=(jr, NT - jr)) if n_ > 1 else ([p, q], 0)
+            # (both flanks alike: righted point by point the two came out different, one clean and one not)
+            half = quads(back) <= 0; h_ = NT // 2; a_ = np.arange(NT); a_ = np.where(a_ > h_, NT - a_, a_) if half[:, :h_].sum() <= half[:, h_:].sum() else np.where((a_ < h_) & (a_ > 0), NT - a_, a_)
+            back = [np.where((np.arange(NT) == a_)[:, None], b_, b_[a_] * [-1, 1]) for b_ in back]; bad = int((quads(back) <= 0).sum()); over = turned_over(rows[:3] + back)
+            if best is None or (over, bad) < best[1]: best = (back, (over, bad))
+            if not bad: break
+        if not best[1][0]: break
+    back = best[0]; M.loops_turned = best[1][0]
     if M.loops_turned > LOOPS_TURNED: return QM, None
-    rows[3:] = back; return rows, on
+    return rows[:3] + back, on
 
 
 def raise_tongue(CR, x0, x1):

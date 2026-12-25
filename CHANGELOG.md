@@ -4,6 +4,22 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## A small school that grazes the rock (25 Dec, animal stories thread)
+- What you will see: in the lagoon, 18 convict surgeonfish (striped, a hand long) tip their heads down on sunlit stones and pick at them, look round, and move on together to the next stone. Be calm and they graze on around you; you can swim along. Rush in and they are off to another stone. At night they rest close to the stone.
+- `core/m35_lives/graze.gd` (each decides for itself: where something is left to pick, when enough others have gone, how near you may come), `blockout/blockout_graze.gd`, record key "graze"; the lagoon's record `world_dress/lagoon_v8_graze.json` (bake again with `tools/blockout/graze_spots.gd` when rocks or corals move; AO_GRAZE=0 = none). Sandbox grey_graze = the calm garden with them, `tests/run_grey_graze.sh` (G1 to G10). The garden's own profile is not changed.
+- `swimmer_body.gd` "arrive" (how briskly a small fish closes the last centimetres; the old value stays the default). Not on the Mac.
+
+
+## Mouths that suit the unusual heads (25 Dec, fish faces thread)
+- What you will see once a species is packed again: lips that fan evenly round the mouth's corner, also on a flashlight fish and a glassy sweeper; a fine pale strip along the gum where they had needle teeth; no dark slit up the glassy sweeper's gill cover; a light patch under the flashlight fish's eye with a clean, rounded edge.
+- Mouth (`cage/mouth.py`, `cage/__init__.py`, `cage/near.py`, `pose_head.py`): the lips' rows are the slit's outline moved out over the skin; the head ring is held back only where a column passes the lips; fewer loops and leaning columns where the skin would cross; the upper jaw lets go of a long throat. `record.py`: a jaw joint drawn in front of the mouth's corner is set behind it.
+- Teeth (`cage/teeth.py`, `blender/interior.py`): record rows with crown `villiform` are painted on the lining, not built.
+- Gill cover (`cage/gill.py`): under a big eye the eye's own patch of skin reaches the gill slit; it hung on the body's lip under the cover, now on the cover's edge (glassy sweeper, porcupinefish, rabbitfish, surgeonfish).
+- Light organ (`light_organ.py`): the hand's trace is drawn as a smooth curve, with a rim of its own over the scales.
+- Eye (`eye_look/maps.py`): an iris measured dark stays dark.
+- Checks: `tests/test_unusual_mouths.py`.
+
+
 ## Stones made of old coral (25 Dec, rock thread), kept in the store: the garden wears the older stones until the carved ones win a blind round
 - What they show: the violet stone, the left olive stone, the ledges and both gate reefs have carved form: old coral heads shoulder to shoulder, steps with shade under them, hollows where the frame stayed open, calm parts between. Two critics had called them "blurry, cloudy stone with no carved form".
 - `tools/reef_rock/old_reef.py` (record key `old`) grows that frame in the stone's own field, a palm to an arm wide; light and dark follow it (`cover.py shaped`), no longer cushions of their own.
