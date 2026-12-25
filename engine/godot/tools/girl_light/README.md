@@ -18,6 +18,10 @@ A new face or suit from the film model needs steps 1 to 4 again and nothing in t
 - See it: `tools/girl_hair_lab.gd` (plain light, 20 seconds, for movement and shape), `tools/girl_player_view.gd` (the game's own water through the player's camera, for colour; CAM=back close behind her head).
 - Points narrower than about 9 mm turn into dots at the Mac's picture size: keep the ends broad.
 
+## The same hair, neck, collar, pack and jacket on the film model (a key picture's pose)
+`regear.py WORN_REST WORN_POSE OUT.pkl` carries what `neck.py` made over to a finished film pose (12 s; pose, face, hands and gaze stay), `hairplace.py PLACE.json` says where her head and shoulders stand there, and
+`godot --headless --path . -s res://tools/girl_hair_pose.gd -- PLACE.json OUT.res` lets the game's own locks settle on that head and saves them as one unmoving mesh for `look/girl_hair.gdshader`. One hair for both girls.
+
 Measured here
 - Hands are 1.24 of the base body's, so `BodyLengths` hands the rig longer fingers; the boots' soles lie 111 mm under the ankle (bare foot 58), so it hands it that plate too.
 - A mesh with face shapes is culled by the box it was made in, not by its joints: the skeleton must stand where she is, not at the world's origin, or her face goes when she has swum a few metres.
