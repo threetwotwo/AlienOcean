@@ -28,9 +28,9 @@ def lin(c): c = np.asarray(c, float) / 255; return np.where(c <= 0.04045, c / 12
 def ss(x, a, b): t = np.clip((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t)
 
 
-def near(scene, root, piece, was=''):
+def near(scene, root, piece, was='', scene_=None):
     """(n, 5): foot x, y, z in the piece's own frame (z up), half width (m), family."""
-    s = json.load(open(scene)); at = [np.array(q['at']).reshape(3, 4) for q in s['stones'] if q['piece'] in (piece, was)]; out = []
+    s = scene_ or json.load(open(scene)); at = [np.array(q['at']).reshape(3, 4) for q in s['stones'] if q['piece'] in (piece, was)]; out = []
     if not at: raise SystemExit(piece + ' is not in ' + scene)
     at = [max(at, key=lambda A: np.linalg.norm(A[:, 0]))]   # a stone that stands in several places: its own map is the largest one's, the others wear a coat (`coats`)
     for r in s['reef']:
