@@ -175,7 +175,7 @@ def finish(g, rec, name, out, tris, res, col=True, pal=None, log=print, on=None)
         if 'sea' in rec: rgb = dry(rgb, Pw, Nh[:, 2], G.sample(sky, Q), rec['sea'], seed)
         shut = 0.5 * S[:, 6]
         for q in rec.get('coats', []) if liv else []: maps.setdefault('BC_' + q, np.zeros((cov.sum(), 3), np.float32))[c] = cover.paint(rgb, worn(cover.coat(S0, Pw, q, seed)), Nh[:, 2], sk, 1.0)   # the ruling colour of another place this stone stands in
-        if liv: rgb = cover.paint(rgb, S2, Nh[:, 2], sk, cover.feet(Pw, liv.C)); shut = 1 - (1 - 0.5 * (1 - S2[:, 1]) * S2[:, 3]) * (1 - shut)
+        if liv: rgb = cover.paint(rgb, S2, Nh[:, 2], sk, cover.feet(Pw, liv.C), rec.get('shades', {})); shut = 1 - (1 - 0.5 * (1 - S2[:, 1]) * S2[:, 3]) * (1 - shut)
         maps['BC'][c] = rgb; maps['ORM'][c] = np.stack([G.sample(ao, Q) * (1 - shut), 0.86 + 0.06 * sun - 0.10 * deep, S[:, 6]], 1)
     log('skin %.1f s' % (time.time() - t0))
     def page(x): p = np.zeros((res, res, x.shape[1]), np.float32); p[cov] = x; return fill(p, cov)

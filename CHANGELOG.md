@@ -8,6 +8,7 @@ day the milestone was reached.
 - What they show: the green ledge and the pale stone half way in and the two reefs at the start have crisp grain and ledges. They were great hills sunk into the sand, so only a part of their texture ever showed (green: 26 of 366 square metres).
 - `tools/reef_rock/stone_own.py`: gives one place its own stone, same place and outline, cut just under the sand. `old_reef.py` (`steps`): ledges grow on low domes too.
 - New: `v8_head_garden8_{own_green,own_gold,own_pale,own_gate,ta,tb}`, list `stones_garden8.json`. The shared stones garden7_te and garden7_tf stay everywhere else.
+- The rock under the violet reefs is a warm grey mauve at the same brightness, so coral, rock and shadow no longer share one violet: `v8_head_garden9_{own_gate,tb}` (`stones_garden9.json`, record key `shades`) replace those two of garden8, same shapes.
 
 ## Mouths that suit the unusual heads (25 Dec, fish faces thread)
 - What you will see once a species is packed again: lips that fan evenly round the mouth's corner, also on a flashlight fish and a glassy sweeper; a fine pale strip along the gum where they had needle teeth; no dark slit up the glassy sweeper's gill cover; a light patch under the flashlight fish's eye with a clean, rounded edge.

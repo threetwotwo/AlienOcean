@@ -191,9 +191,9 @@ def shaped(S, fine, wide, tone, G, P, seed):
     k = 0.55 * ss(0.06 - fine - 0.8 * wide + 0.35 * _guest(P, seed + 60, 0.8), 0.06, 0.22)[:, None]; q = np.zeros_like(o[:, 5:]); own = S[:, 5:].argmax(1); q[np.arange(len(q)), np.where((own == NAMES.index('green')) | (own == NAMES.index('gold')) | (own == QUIET[0]), QUIET[0], QUIET[1])] = 1; o[:, 5:] = S[:, 5:] * (1 - k) + q * k; return o
 
 
-def paint(bare, S, up, sky, foot):
-    """Linear rgb. bare: the stone under it, seen only where the cover is open."""
-    r, tone, close, cu = S[:, 1:5].T; F = np.array([[lin(c) for c in FAMILY[n]] for n in NAMES]); crown, body, seam = (S[:, 5:] @ F[:, i] for i in range(3)); mix = lambda a, b, t: a * (1 - t[:, None]) + b * t[:, None]
+def paint(bare, S, up, sky, foot, shades={}):
+    """Linear rgb. bare: the stone under it, seen only where the cover is open. shades: this stone's own crown, body and seam for a family (record key `shades`), where its rock must stand back from corals of the same colour."""
+    r, tone, close, cu = S[:, 1:5].T; F = np.array([[lin(c) for c in shades.get(n, FAMILY[n])] for n in NAMES]); crown, body, seam = (S[:, 5:] @ F[:, i] for i in range(3)); mix = lambda a, b, t: a * (1 - t[:, None]) + b * t[:, None]
     sun = ss(sky, 0.25, 0.65); c = mix(seam, body, ss(r, -0.10, 0.40)); c = mix(c, crown, ss(r, 0.40, 1.0) * (0.45 + 0.55 * sun))
     c = c * ((1 + 0.22 * tone) * (0.68 + 0.32 * ss(sky, 0.03, 0.40)) * foot)[:, None]; return mix(bare * 0.45, c, close)
 
