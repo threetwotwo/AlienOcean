@@ -303,16 +303,22 @@ var rocker_ball := ROCKER_BALL
 var rocker_heel := ROCKER_HEEL
 var fd_ball := 0.0
 var fd_ank := 0.0
+var fd_sole := 0.0
 ## the footprint _sole_need lays on the ground, (along, across) from the ankle spot: heel, heel corners, the middle's
 ## edges, the toe corners, the toe's tip
 var sole_print: Array = [Vector2(-0.035, 0.0), Vector2(-0.03, 0.03), Vector2(-0.03, -0.03), Vector2(0.07, 0.035), Vector2(0.07, -0.035), Vector2(0.15, 0.03), Vector2(0.15, -0.03), Vector2(0.203, 0.0)]
-func set_foot(d_heel: float, d_toe: float, d_ball: float, d_ank: float, d_r: float) -> void:
+func set_foot(d_heel: float, d_toe: float, d_ball: float, d_ank: float, d_r: float, d_sole := 0.0) -> void:
 	fd_ball = d_ball; fd_ank = d_ank; fd_heel = d_heel
 	config.ankleHeight = 0.052 + d_ank
-	rocker_ball = ROCKER_BALL + Vector2(d_ball, d_ank)
+	fd_sole = d_sole
+	rocker_ball = ROCKER_BALL + Vector2(d_ball, d_ank - d_sole)     # (it rolls over the toe joint: body_rig fd_sole)
 	rocker_heel = ROCKER_HEEL + Vector2(d_heel, d_ank)
 	sole_print = [Vector2(-0.035 - d_heel, 0.0), Vector2(-0.03 - d_heel, 0.03), Vector2(-0.03 - d_heel, -0.03), Vector2(0.07, 0.035 + d_r), Vector2(0.07, -0.035 - d_r),
 		Vector2(0.15 + d_toe, 0.03), Vector2(0.15 + d_toe, -0.03), Vector2(0.203 + d_toe, 0.0)]
+## (a thick boot) its own ends, ahead of the ankle and behind it, in place of the slim foot's (body_rig foot_fw)
+func set_ends(fw: float, bk: float) -> void:
+	sole_print[0].x = -bk
+	sole_print[7].x = fw
 var rocker_gain := 1.0         # tests: 0 plants the flat foot (stress --fault flatfoot)
 var push_pk := {"L": 0.0, "R": 0.0}     # rad: the roll onto its ball a planted foot below her next one needs for its leg to hold (the rig sets it)
 var rocker_level := 1.0        # level walking ground under and around her (the rig eases it in): the roll was measured
@@ -1928,7 +1934,7 @@ func update(dt: float, s: Dictionary) -> Dictionary:
 			var f: Foot = feet[key]
 			if f.stepping: continue
 			var pk := clampf(-f.toe_pitch, 0.0, 0.62)
-			var bly := 0.11 + fd_ball; var akh := 0.052 + fd_ank     # (lever 3a: this foot)
+			var bly := 0.11 + fd_ball; var akh := 0.052 + fd_ank - fd_sole     # (lever 3a: this foot)
 			var d := maxf(0.0, (trail_l if key == "L" else trail_r) - (bly * (1.0 - cos(pk)) + akh * sin(pk)))
 			var rise := bly * sin(pk) - akh * (1.0 - cos(pk))
 			need = maxf(need, base_hip - rise - sqrt(maxf(0.20, (leg_total * 0.994) * (leg_total * 0.994) - minf(d, 0.45) * minf(d, 0.45))))
