@@ -6,6 +6,19 @@
 - Body: a slim neck with a nape and joints of its own (girl_bind.json "neck", read by body_lengths.gd), a folded collar that stands off it, a pack of 240 x 250 x 95 mm instead of 319 x 332 x 175, a jacket with a knitted band instead of the open skirt (its twelve hinges are gone), brows and lashes as strokes instead of dots.
 - look/girl_light.gdshader has the film look's law of light for cloth and skin, look/girl_hair.gdshader replaces girl_light_hair.gdshader. Measured from behind: hair lightness 31, hue 50 (film model 33 and 51, before 27 and 38).
 - See her: tools/girl_player_view.gd (the game's own water through the player's camera), tools/girl_hair_lab.gd (plain light, 20 seconds). Builders: tools/girl_light/{neck,locks}.py, tools/girl_hair_build.gd. Not run on the Mac.
+## 0.6.0-dev (25 Dec 2026, fish maker thread): the convict surgeonfish, and a fish read off photos of living ones
+- New species "surgeonfish" (school_species.json, asset acanthurus_triostegus_nemo): body, bars, skin and fin colours read off 15 photographed living fish instead of one museum fish. Ready for places to use in small schools; no place has it yet.
+- creatures/tracer: ready.py says what each species' record still lacks (8 steps); read_living.py reads the living outline off photos (snapper, wrasse, sergeant major: 1.27 % of the length from the hand reading, the museum fish 2.37 %);
+  read_coat.py lays many side views on each other and reads ground, marks and fin colours. By eye still: the eye's place, small tail dots, the iris. Thin stripes and face curls are not read well yet.
+- creatures/maker: faster at the same output (the dense form is made beside the maps, map edges, head clips' links), --eye-res, and record.style.pure for pale fish that the style turned lemon.
+- tests/test_school.gd: the near fish checks now hold for it too (S40, S43, S45 to S49); creatures/tracer/tests/test_read_living.py, test_read_coat.py, creatures/maker/tests/test_speed.py.
+
+
+## 0.6.0-dev (25 Dec 2026, 60 fps thread): Quality is enlarged to 1440 lines, not to every line of the screen (Gary's pick)
+- Quality draws the same pixels as before (0.42 of each side of a Retina screen: 712 lines on Gary's Mac), but FSR 2, SMAA and the passes over the whole picture now work at 2296 x 1440 instead of 2704 x 1696, 72 % of the pixels; the window stretches it over
+  the screen, as Performance does. Menu text is a touch softer. Graphics.QUALITY_LINES, picture_lines; a small window or a screen that is not Retina is as before. AO_QUALITY_LINES=0, or an AO_SCALE (which stays a share of the window's own pixels) = the old way;
+  AO_FINE_SCREEN=1 lets the cloud stand for a Retina screen. tests/test_graphics.gd G6, G7; tools/clean_film.gd has `lines1440`. The lagoon filmed at both sizes against the true picture: difference while swimming 5.0 before, 4.7 now; fine detail .65 and .62; flicker .54 and .48. About 2 ms a frame by estimate, not timed on the Mac.
+
 ## 0.6.0-dev (25 Dec 2026, ships thread): calmer view while boarding, one paint for made things
 - The first look of the small sub is dropped (Gary: ships are the corporation's mission equipment and do not follow the girl's design). The grey stand-in stays in the game; vessel_rig.gd can already draw a built model (assets/vessel/small_sub_0..2.glb), turn its propellers by the throttle and light two lamps.
 - look/painted_shell.gdshader: one paint for everything made (subs, robots, gear); colour, gloss, glow and shade stand in the points, no picture files. The grey stand-in uses it too: its plain Godot material got no screen shade (CORTAO G2 was red on main).

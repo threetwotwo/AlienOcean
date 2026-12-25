@@ -7,6 +7,24 @@ day the milestone was reached.
 ## The girl from behind: new hair that moves, new neck, jacket, smaller pack (25 Dec, girl's hair and neck thread)
 - What you will see: from the player's camera real locks of hair that stay behind on a turn, stream back as she swims and glide back into shape; a slim neck with a folded collar; a pack that no longer hides her; a jacket with a knitted band instead of the open skirt, which cut through her legs. Clip: plans/girl_body/hair_dec25/108.
 - How: 71 closed locks with four joints each (`adapters/godot/girl_hair.gd`, `tools/girl_light/locks.py`), her own neck joints in `girl_bind.json`, the film look's law of light (`look/girl_light.gdshader`, `look/girl_hair.gdshader`). Replaces the 2,720 strips of the light girl of last night. Details: engine/godot/CHANGELOG.md.
+## The girl looks into her turns (25 Dec, girl in the game thread)
+- What you will see: when she turns, her head goes first. Before, it trailed her body by about 11 degrees; now it is 5 to 10 ahead (swims at 0.6 and full stick, 0.8 and 1.2 rad/s).
+- Cause: swimming, her face hangs under the body's line, toward the belly, and in a bank the belly points out of the turn. The neck gives back what the bank takes (`body_rig.gd` `turn_look`, `g_bank`; only a body with `girl_bind.json`).
+- Tests: the girl's 121 rows at 60 Hz fail on the same seven as before.
+
+## The girl's thick boots stand on land (25 Dec, girl in the game thread)
+- What you will see: nothing yet; places with land keep the grey swimmer. Her land tests at 60 Hz: 46 rows failing before, 4 now.
+- Cause: a planted foot rolled over the sole's underside. Her boot bends at a toe joint 52 mm above the ground, so each heel rise pushed the toes 14 to 26 mm into it. It rolls over the joint now (`body_rig.gd` `fd_sole`, `foot_placer.gd` `rocker_ball`), the toes flat across their whole width.
+- Stairs: walls and treads counted 37 cm for a 26 cm boot, so no tread was long enough. The boot's own ends count (`foot_fw`, `foot_bk`).
+- Across a slope the contact that takes over, heel or ball, is held where it stands (`plant_pt`). In a bunk the heel lies on the mattress (`pose_rest.gd`).
+- Other bodies: every part acts only on a sole thicker than 1 cm; the measured body and the stand-in pass 121 of 121 each.
+- Test: J7's slide follows the toes' sole under the joint for a thick boot (it followed a point that swings in the air). Limit unchanged.
+- Open at 60 Hz: B37 (foot let go one tick late going down the stairs), B18, B36, B92 by a hair; at 30 Hz B94, B14 15 deg. Hands near the sand: B91b, B91c, B91d.
+
+## Silver fish under the First Cave's roof; clownfish eggs that read as eggs (25 Dec, animal stories thread)
+- What you will see: the 110 sweepers in the First Cave's sunbeams are silver fish with eyes, fins and beating tails, no longer plain brown ovals. The clownfish's eggs are grains of their own tone in small clumps with a ragged edge, darker than the fish; before, one flat orange patch.
+- Record key "bodies" ({species: file}): the real body a level's colonies of that species wear. `blockout_animal.gdshader` "beat": a tail beat for them. `tools/blockout/sweeper_bake.gd` makes the sweeper from the key picture's (which had no fins): 488 triangles.
+- `blockout/young_egg.gdshader` 0.2.0, `blockout_hatch.gd`. Checked: run_canyons, run_grey_hatch. Not on the Mac.
 
 ## The girl pulls with her arms, and the camera looks down over her back (25 Dec, girl in the game thread)
 - What you will see: swimming gently she pulls with both arms and rides each stroke; with the boost, or when you let go, she finishes the stroke and glides with her arms along her body (Gary's card: "Both: strokes slow, glide fast"). The camera no longer hangs behind her soles: it stands over her back, so you see her head, hair, arms and the way ahead. The grey swimmer and life on land keep today's camera.

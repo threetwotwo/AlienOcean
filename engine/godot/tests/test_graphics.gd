@@ -1,6 +1,6 @@
 ## Every level draws by the player's graphics preset (adapters/godot/graphics.gd), a place built from a record (KitPlay) like the lagoon: until 25 Dec 2026 such a place was
 ## drawn at every pixel of a Retina screen. The cloud's screen is not one, so AO_SCALE stands for it. Rendered:
-##   xvfb-run -a godot --path . --rendering-driver vulkan --script res://tests/test_graphics.gd [-- --fault]      (--fault: the place is put up without its preset, G1 must fail)
+##   xvfb-run -a godot --path . --rendering-driver vulkan --script res://tests/test_graphics.gd [-- --fault]      (--fault: the place is put up without its preset, G1 must fail; --fault2: AO_QUALITY_LINES=0, G6 must fail)
 extends SceneTree
 
 func _initialize() -> void:
@@ -19,6 +19,13 @@ func _run() -> void:
 	ok = _say(root.content_scale_size.y == 1080 and m.g.world_root.light.directional_shadow_mode == DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS and Engine.max_fps == 60, "G4 Performance: %s, two cascades, held at %d" % [root.content_scale_size, Engine.max_fps]) and ok
 	var bush := _begins("kf_kit_bush.glb"); var fan := _begins("kf_fan_a.glb"); Graphics.apply(root, m.g.world_root.light, "quality"); var full := _begins("kf_kit_bush.glb")
 	ok = _say(is_equal_approx(full, 10.0) and is_equal_approx(bush, 10.0 * Graphics.CORAL_DETAIL) and is_equal_approx(fan, 10.0), "G5 a coral's next level begins at %.1f m in Quality, %.1f in Performance, a sea fan's at %.1f in both" % [full, bush, fan]) and ok
+	OS.set_environment("AO_SCALE", ""); OS.set_environment("AO_FINE_SCREEN", "1"); if "--fault2" in OS.get_cmdline_user_args(): OS.set_environment("AO_QUALITY_LINES", "0")
+	root.size = Vector2i(2704, 1696); await process_frame; Graphics.apply(root, m.g.world_root.light, "quality")
+	var drawn := root.content_scale_size.y * root.scaling_3d_scale
+	ok = _say(root.content_scale_mode == Window.CONTENT_SCALE_MODE_VIEWPORT and root.content_scale_size == Vector2i(2296, 1440) and absf(drawn - 0.42 * 1696.0) < 1.0 and absf(root.mesh_lod_threshold * root.scaling_3d_scale - 1.0) < 0.01, "G6 Quality on the Mac's screen (%s): %.0f lines drawn, enlarged to %s" % [root.size, drawn, root.content_scale_size]) and ok
+	Graphics.apply(root, m.g.world_root.light, "performance"); Graphics.apply(root, m.g.world_root.light, "quality"); var back := root.content_scale_size.y * root.scaling_3d_scale
+	root.size = Vector2i(1280, 800); await process_frame; Graphics.apply(root, m.g.world_root.light, "quality")
+	ok = _say(is_equal_approx(back, drawn) and root.content_scale_mode == Window.CONTENT_SCALE_MODE_DISABLED and is_equal_approx(root.scaling_3d_scale, 0.42), "G7 the same after Performance and back; a small window keeps its own size (%.2f of %s)" % [root.scaling_3d_scale, root.size]) and ok
 	print("== GRAPHICS: ", "ALL GREEN" if ok else "RED"); quit(0 if ok else 1)
 
 ## Where the second level of a coral of 1 m begins in a place's reef, for the preset of now

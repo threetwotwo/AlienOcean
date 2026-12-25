@@ -22,6 +22,7 @@ engine/godot/assets/creatures/**/*.png
 engine/godot/assets/world/
 engine/godot/assets/look_refs/
 engine/godot/assets/creatures/nurse_shark/
+engine/godot/assets/creatures/glassy_sweeper/
 playtest_reports/
 
 # Terrain3D trial (perf thread 29 Nov): built locally from source, not in git yet
