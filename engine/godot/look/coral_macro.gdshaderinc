@@ -1,4 +1,4 @@
-// Coral macro skin 0.5.0 (reef thread, 22 Dec 2026; Gary's macro mode: detail far beyond Abzu when you come close). The small cups a coral's
+// Coral macro skin 0.5.1 (reef thread, 22 Dec 2026; Gary's macro mode: detail far beyond Abzu when you come close). The small cups a coral's
 // polyps sit in, seen only inside about 1.5 m and gone by 3 m, so it never becomes noise (PR 352's grain lost because it was drawn far away).
 // Opt-in per vertex: UV = (cup spacing in m, relief 0..1), written by tools/reef/kit; a mesh without UV has none. Cups are cells in the colony's own
 // space (they ride a moving or scaled colony), each one round on the skin: a soft raised lip, a slightly deeper-coloured hollow. Moon coral
@@ -9,7 +9,7 @@
 // (0.3.0: a hollow half a pixel wide broke into square dots wherever the light grazed, garden swim 24 Dec). Gradients are analytic (no screen-space quads).
 // Soft polyps (0.4.0, 25 Dec; Gary: "the assets look unfinished compared to a movie still"): UV.y above 1 = relief + 1. The skin is then not one smooth sheet with
 // pits but many small round bodies side by side: each stands out of a deeper-coloured gap, has a paler ring and a small mouth. For bushes of thick arms.
-// From where such a body gets under 5 pixels, bodies SOFT_FAR times as wide take over (0.4.1): the arm keeps its bumpy form out to 4 m, where the camera mostly is, instead of going smooth at 2.
+// From where such a body gets under 5 pixels, bodies SOFT_FAR times as wide take over (0.4.1): the arm keeps its bumpy form out to 4 m, where the camera mostly is, instead of going smooth at 2. The packed cups do the same (0.5.1).
 // Packed cups and combs (0.5.0, hero corals thread, 25 Dec; two critics beside the film stills: plates, dome and brain corals "are one and the same smooth material"):
 //   UV.y 3 to 4 = relief + 3: a star coral's cups side by side, low round buttons with blades like the rays of a star, deeper colour between them (Favites, Goniastrea)
 //   UV.y 5 to 6 = relief + 5: a brain coral's comb: fine blades that run up and down its walls, across the ridge; crest and valley floor stay smooth flesh
@@ -27,9 +27,9 @@ vec3 cm_hash(vec3 p) { p = fract(p * vec3(0.1031, 0.1030, 0.0973)); p += dot(p, 
 void coral_macro(vec2 uv, vec2 uv2, float jump, float dist, float px, mat4 view, inout vec3 nrm, inout vec3 alb) {
 	float near = uv.y > 0.0 && uv2.x > 0.0 ? uv2.x : CM_NEAR;
 	if (uv.x <= 0.0005 || dist > 2.0 * near || coral_macro_k <= 0.0) return;
-	bool comb = uv.y > 4.5, pack = uv.y > 2.5 && !comb, soft = uv.y > 1.0 && uv.y < 2.5; uv.y -= comb ? 5.0 : pack ? 3.0 : soft ? 1.0 : 0.0;
+	bool comb = uv.y > 4.5, pack = uv.y > 2.5 && !comb, soft = uv.y > 1.0 && uv.y < 2.5; uv.y -= comb ? 5.0 : pack ? 3.0 : soft ? 1.0 : 0.0; if (pack) near *= 1.5;
 	float seen = clamp(abs(nrm.z) * 1.6, 0.15, 1.0) / max(px, 1e-6), k = coral_macro_k * abs(uv.y) * (1.0 - smoothstep(near, 2.0 * near, dist)), fine = smoothstep(2.5, 5.0, uv.x * seen);      // nrm.z: seen aslant a cup is that much narrower
-	float wide_k = soft ? k * (1.0 - fine) * smoothstep(2.5, 5.0, uv.x * SOFT_FAR * seen) : 0.0, k0 = k * fine;
+	bool two = soft || pack; float wide_k = two ? k * (1.0 - fine) * smoothstep(2.5, 5.0, uv.x * SOFT_FAR * seen) : 0.0, k0 = k * fine;
 	if (k0 <= 0.002 && wide_k <= 0.002) return;
 	vec3 n = normalize(cm_n);
 	if (uv.y < 0.0) {      // (uv2 jumping between two heads inside a triangle: no spokes there)
@@ -38,7 +38,7 @@ void coral_macro(vec2 uv, vec2 uv2, float jump, float dist, float px, mat4 view,
 		nrm = normalize(nrm - (view * vec4(cm_m * ((B * uv2.x - A * uv2.y) / max(r, 0.05) * (-sin(th * 18.0)) * 0.40 * w), 0.0)).xyz);
 		alb = mix(alb, alb * alb * 0.95, (0.5 - 0.5 * c) * 0.55 * w); return;
 	}
-	for (int o_ = 0; o_ < (soft ? 2 : 1); o_++) {      // near bodies, then the wide ones; both only in the short stretch where one hands over to the other
+	for (int o_ = 0; o_ < (two ? 2 : 1); o_++) {      // near bodies, then the wide ones; both only in the short stretch where one hands over to the other
 		if (o_ == 1) uv.x *= SOFT_FAR; k = o_ == 0 ? k0 : wide_k; if (k <= 0.002) continue;
 		vec3 q = cm_p / uv.x, i = floor(q), f = q - i, bv = vec3(0.0), cell = i; float d1 = 9.0, d2 = 9.0;
 		for (int z = -1; z <= 1; z++) for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
@@ -60,7 +60,7 @@ void coral_macro(vec2 uv, vec2 uv2, float jump, float dist, float px, mat4 view,
 			vec3 A = normalize(cross(vec3(0.31, 0.90, 0.30), n)), B = cross(n, A); float th = atan(dot(t, B), dot(t, A)) * 12.0, star = smoothstep(0.07, 0.16, x) * (1.0 - smoothstep(0.30, 0.42, x)) * smoothstep(4.0, 9.0, uv.x / max(px, 1e-6) * 0.6);
 			vec3 out_ = -t / max(s, 1e-3), side = cross(n, out_);
 			nrm = normalize(nrm - (view * vec4(cm_m * ((out_ * (0.55 * dish - 1.05 * up_) - side * (0.30 * star * sin(th))) * own * hold * k), 0.0)).xyz);
-			float low = clamp(smoothstep(0.42, 0.56, x) + 0.80 * (1.0 - smoothstep(0.03, 0.11, x)) + 0.60 * (1.0 - smoothstep(0.18, 0.31, x)) + 0.25 * star * (0.5 - 0.5 * cos(th)), 0.0, 1.0) * own; alb = mix(alb, alb * alb * 0.72, 0.80 * low * hold * k) * (1.0 + 0.10 * (cm_hash(cell + 11.0).z - 0.5) * k); return;
+			float low = clamp(smoothstep(0.42, 0.56, x) + 0.80 * (1.0 - smoothstep(0.03, 0.11, x)) + 0.60 * (1.0 - smoothstep(0.18, 0.31, x)) + 0.25 * star * (0.5 - 0.5 * cos(th)), 0.0, 1.0) * own; alb = mix(alb, alb * alb * 0.72, 0.80 * low * hold * k) * (1.0 + 0.10 * (cm_hash(cell + 11.0).z - 0.5) * k); continue;
 		}
 		if (comb) {      // across the ridge = where the skin leans away from the round head; the blades follow one direction inside a cell and end at its border
 			vec3 u = normalize(cm_p + vec3(0.0, 0.10, 0.0)), a = n - u * dot(n, u); float lean = length(a), wall = smoothstep(0.18, 0.42, lean) * (1.0 - smoothstep(0.85, 0.97, lean)); a = cross(u, a / max(lean, 1e-3));

@@ -24,6 +24,12 @@ day the milestone was reached.
 - Specks in the water: `motes_n`, `motes_mm`: few, large and soft near her, none far off. Sun net and ripples on the sand calmer (net -.7, sand_slope 2.2).
 - Test: `test_level_light` T11.
 
+## Corals from a cool dark root to a light tip (25 Dec, hero corals thread)
+- What you will see in the calm garden: branching corals start dark where they leave the stone (gold and pink in plum, green and blue in their own deep hue) and end in lighter, warmer tips; the sun comes through those tips and the rims of plates; domes, brains and columns have a dark line at their foot; pale tips keep their colour in full sun.
+- Why: four critics beside film stills named "one matt colour from root to tip" first.
+- `look/coral_life.gdshaderinc` 0.2.1: life_root, life_thin, a cap that keeps the hue. The bushes take part of this coat now too. The lagoon does not have it (life off there).
+- `look/coral_macro.gdshaderinc` 0.5.1: star cups stay visible to about 5 m, was 3.
+- Weight on the M1: 11,081 instructions, was 10,870. Not timed on the Mac.
 ## Far corals keep their stone foot in the lagoon (25 Dec, hero corals thread)
 - What you will see: from 3 m on, the lagoon's slanting staghorns and wall sea fans no longer lose the wide stone foot they stand on, and the fan's foot is stone, not pink.
 - Cause: `hero_far.py` builds a far coral from its lines, and the foot is no line. `tools/reef/kit/far_feet.py` puts the near foot's own outline under every far level (21 to 120 triangles); `tools/reef/mesh_arrays.gd` hands a library's meshes over and back.
