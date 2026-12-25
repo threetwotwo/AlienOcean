@@ -7,7 +7,7 @@ day the milestone was reached.
 ## Finger corals that are no round balls, and roots under the shelf and cushion corals (25 Dec evening, hero corals thread)
 - What you will see once they are placed: the gold reef at her start is no longer a row of equal round balls, and the teal shelf grows down over the edge of its rock instead of standing over a black hole.
 - `tools/reef/kit/hero_fingers.py` 0.1.0 grows `kf_kit_fingers_<gold|violet>_<d|e|f>_v246`: d a flat mat with bays (1.6 x 1.0 m), e high at one end (1.5 x 0.9 m), f with one side broken off, bare stubs and young fingers (1.1 x 1.1 m). Far levels from 3, 6, 11 and 17 m.
-- `hero_shelf.py` 0.2.0 (`kf_shelf_*_v247`): shape a sends its crust over the rock with 24 small overlapping shelves; shape b has a low living crust. `hero_cushion.py` 0.2.0 (`kf_cushion_*_v247`): the lobes run down to the stone. Same seats as v244 and v245, which they replace. No scene names them yet.
+- `hero_shelf.py` 0.2.0 (`kf_shelf_*_v247`): shape a sends its crust over the rock with 24 small overlapping shelves; shape b has a low living crust. `hero_cushion.py` 0.2.0 (`kf_cushion_*_v247`): the lobes run down to the stone. Same seats as v244 and v245, which they replace.
 
 ## The calm garden's light, next step: a star at her start, calmer water (25 Dec late, water and light thread), waiting for the garden lead's verdict and Gary's yes
 - What you will see: at her start the violet tower and the cream sand before it stand in one warm pool of sun (the sand there was grey brown); the water right behind the reefs is calm and deep, only the upper part of the picture ripples.
@@ -17,10 +17,10 @@ day the milestone was reached.
 
 ## The calm garden's corals stand in broad fields of one colour (25 Dec night, garden picture thread), waiting for Gary's yes
 - What you will see: where dozens of small corals of many colours stood dotted over a rock, they now stand close together in wide cushions, one colour a field: golden at her start, violet at the domes, rose, teal and gold at the ledge. Shelves of plate coral lie over the golden reef and over the ledge. Small corals on the sand lie in beds at the reefs' feet, no longer one by one.
-- `tools/blockout/garden_step.py` 0.3.0: "gather" (a mound's crowd becomes a few large forms and touching cushions), "put" (one large coral, with small ones close under its rim: "skirt"), "sizes" (three clearly different ones side by side), "drift" (a bed on the sand), "swap", "drop", "at_most"; the plan is `tools/blockout/garden_steps/cushions.json`. The clownfish's home is always left open.
+- `tools/blockout/garden_step.py` 0.3.0: "gather" (a mound's crowd becomes a few large forms and touching cushions), "put" (one large coral, with small ones close under its rim: "skirt"), "sizes" (three clearly different ones side by side), "drift" (a bed on the sand), "swap", "drop", "at_most", "hidden" (corals no view can see go as the very last thing, so nothing else moves), "new" (a piece the place has none of yet); the plans are `tools/blockout/garden_steps/cushions.json` and, on its result, `fingers.json`. The clownfish's home is always left open.
 - Red fans on the crown of the domes became lavender: at 12 m the water leaves red only brown, however light its paint.
-- Two new corals from the hero corals thread stand in it: a teal shelf (`kf_shelf_a_teal_v244`) over the ledge and a broad low rose one (`kf_cushion_a_rose_v245`) on its near slope.
-- 32 stones, 2,348 living corals, 7,213 with shells: the same numbers as before.
+- Two new corals from the hero corals thread stand in it: a teal shelf (`kf_shelf_a_teal_v247`) over the ledge and a broad low rose one (`kf_cushion_a_rose_v247`) on its near slope. The golden reef at her start wears finger corals that are no round balls (`kf_kit_fingers_gold_d`, `_e`, `_f_v246`).
+- 32 stones, 2,330 living corals (2,348 before), 7,195 with shells.
 - `tests/test_calm_garden.gd`: the slow visitor, her camera up, stays on the side of the clownfish where she is. She was drawn back to one fixed place, swam round and round over them when she had come a little higher, and never had one still in the picture. Checked on the garden before too: passes on both.
 
 ## The calm garden's light, next step: a living surface at the meeting, her golden reef in the sun (25 Dec night, water and light thread), waiting for the garden lead's verdict and Gary's yes

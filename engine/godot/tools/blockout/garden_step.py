@@ -8,6 +8,7 @@ Works on the place's own scene.json (stones and corals as 3 x 4 matrices) from a
   gather    a mound's crowd of small equal corals becomes a few large smooth forms and broad touching cushions of one kind and colour (see gather)
   put       one large coral of the kit on the sand with small ones round its foot (see put)
   drift     a low bed of small corals on the sand at a reef's foot (see drift)
+  new       [[piece, [where its levels begin]], ...] pieces of the kit the place has none of yet, so that gather and drift may choose them
   drop      [[file word, [x, y, z], r], ...] single corals that go (one that sticks out over nothing), before all the rest
   hidden    the same, as the very last thing, so nothing else moves: corals no view can see, near an eye, where each is a whole bush to draw
   swap      corals of some files in a box become another file of the same height ("kinds": [[from, to], ...]; a red fan is brown at 12 m, a lavender one still lavender)
@@ -118,7 +119,7 @@ def gather(s, d, sand):
     big: [[file words, width m, colours of the crowd it stands in (or any)], ...] each takes the seat of the small coral with the most small ones round it that faces the eye, and those under it go. fields: [[[x, y, z], r, field], ...] the branching corals within r of a point
     take the field's kind, at the width they had. A large form stands nearly upright, a table level, and only where the reef is no steeper than "flat" (z of the way out of it). far_from: [[x, y, z, k], ...] an eye no large form may stand nearer to than k times its width. thin: this share of the small ones left (under .8 m) goes, first those whose nearest neighbours have another colour.
     cushions: [n, big, little] the small branching corals become n cushions, as films pack them (both critics, 25 Dec: "dotted, not massed"): each of the one kind and colour that has most of its ground, big m wide in the middle, little at its rim, "gap" of the two widths apart so that they touch;
-    bare rock between them that faces the eye gets seats too ("fill": 0 = not, "steep": how far it may lean). "kinds": [[colour, kind], ...] in place of the most common one. "sizes": [1.35, 1, .65] = side by side three clearly different ones (all alike they read as copies). "leave": [[x, y, r], ...] nothing changes there; the clownfish's home is always left, it must be seen from in front"""
+    bare rock between them that faces the eye gets seats too ("fill": 0 = not, "steep": how far it may lean). "kinds": [[colour, kind], ...] in place of the most common one. "sizes": [1.35, 1, .65] = side by side three clearly different ones (all alike they read as copies). "under": how close to a table's foot they may stand, share of its width (.45 = none under it). "leave": [[x, y, r], ...] nothing changes there; the clownfish's home is always left, it must be seen from in front"""
     wide = {e['file']: size(e['file'])[0] for e in s['reef'] if 'light' in e}; at, eye = np.array(d['at'], float), np.array(d['eye'], float); had = 0
     free = lambda p: np.all([np.linalg.norm(p - x, axis=1) > r for *x, r in d.get('leave', [])] or [np.ones(len(p), bool)], axis=0)
     def corals():
@@ -164,7 +165,7 @@ def gather(s, d, sand):
                 lead = [i for i in np.flatnonzero(np.linalg.norm(P - mid[c], axis=1) < R + 1.5) if not twig(L[i][0])]; near_ = np.flatnonzero(np.argmin([np.linalg.norm(rock[0] - m, axis=1) for m in mid], axis=0) == c)
                 for f in near_:
                     p = rock[0][f]; x = np.linalg.norm(p - mid[c]); w = (wide_ + (slim - wide_) * min(x / R, 1)) * vary(f)
-                    if x > 1.25 * R or any(np.linalg.norm(p - q_) < .37 * (w + y) for q_, y in [(P[j], y) for j, y in got] + more_) or any(np.linalg.norm(p - P[i]) < (.25 if 'tube' in L[i][0]['file'] or 'pillar' in L[i][0]['file'] else .45) * W[i] + .15 * w for i in lead): continue
+                    if x > 1.25 * R or any(np.linalg.norm(p - q_) < .37 * (w + y) for q_, y in [(P[j], y) for j, y in got] + more_) or any(np.linalg.norm(p - P[i]) < (.25 if 'tube' in L[i][0]['file'] or 'pillar' in L[i][0]['file'] else d.get('under', .45) if 'tiers' in L[i][0]['file'] else .45) * W[i] + .15 * w for i in lead): continue
                     more_.append((p, w)); up = norm(.5 * rock[1][f] + [0, 0, .7]); b = rng.uniform(0, 6.283); x_ = norm(np.cross(np.cross(up, [np.cos(b), np.sin(b), 0]), up)); extra.append((k, w, np.c_[x_, np.cross(up, x_), up, p - .06 * w * up], of))
             for i, w in got: j = min(range(len(of)), key=lambda j: abs(wide[of[j]['file']] - w) + .15 * ((i * 7 + j * 3) % 5) / 5); m = M[i].copy(); m[:, :3] *= w / wide[of[j]['file']] / np.linalg.norm(m[:, 0]); new.append((of[j], m, L[i]))
             gone += list(q); print('  cushion of %s %s: %d of %d corals stay, %d on bare rock, %.2f to %.2f m wide' % (*k, len(got), len(q), len(more_), max(w for i, w in got), min(w for i, w in got)))
@@ -247,6 +248,9 @@ def main():
     for d in plan['reefs']: reef(s, by, sand, d, dense)
     added = {(id(e), i) for e in s['reef'] for i in range(had[id(e)], len(e['at']))}
     if plan.get('keep_n', True): out(s, count() - n0, added, ways, sand)
+    for f, start in plan.get('new', []):
+        path = 'assets/world/lagoon_keyframe/style_nemo/%s.glb' % f
+        if not any(e['file'] == path for e in s['reef']): size(path); s['reef'].append({'file': path, 'start': start, 'solid': True, 'to': 0, 'at': [], 'light': []})
     drop(s, plan.get('drop', []))
     home = [[*rec['family']['at'], .85]] if 'family' in rec else []
     for d in plan.get('gather', []): gather(s, {**d, 'leave': d.get('leave', []) + home}, sand)
