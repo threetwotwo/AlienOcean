@@ -5,7 +5,7 @@ Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory inde
 day the milestone was reached.
 
 ## Her hair in the garden's key picture (25 Dec, girl's hair and neck thread)
-- Nothing changes in the game. For the key picture, where the camera looks up at her from close by, the same locks get a shape of their own: a curl twice as high above the band with a broad foot, a rounder bob, a finer fringe (`tools/girl_light/key_hair.py`). Before, two critics called the curl thin and small there.
+- Nothing changes in the game. For the key picture, where the camera looks up at her from close by, the same locks get a shape of their own: a curl half as thick again and a little higher above the band, with a broad foot, a rounder bob, a finer fringe (`tools/girl_light/key_hair.py`). Before, two critics called the curl thin and small there.
 - `girl_hair_build.gd` and `girl_hair_pose.gd` can work in a folder of their own, so a picture's hair never lands in the game's assets. `locks.py` takes the curl's strands, foot and point as settings; what it writes for the game is the same to the byte.
 
 ## The snapper's eye and mouth, third round (25 Dec, fish faces thread)
