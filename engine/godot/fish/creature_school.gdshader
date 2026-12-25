@@ -681,6 +681,7 @@ const float EDGE_OWN = 0.85;
 const float HEAD_GLEAM = 0.1;      // how much of the overhead light's picture a bare head's wet skin keeps. At 0.6, then 0.42, all five close fish carried one long white streak down the forehead: glazed plastic
 //   (blind judges, 25 and 26 Dec). Not one of 14 photographed living clownfish and trevallies has it: skin in water is all but index matched (n 1.33 -> ~1.36), its light comes from under the film
 const float HEAD_ROUGH = 0.45;     // ... and the sun's own spot on it is no sharper than this
+const float GLOW_LIT = 1.8;        // how brightly lit a shade side is on the picture (light x exposure) from where on it gets nothing of PIGMENT_GLOW. The calm garden lights a flank with 0.3 to 0.8 and needs it; over open white sand it is 1 to 4 already, and with the same extra light an orange head lost its roundness (26 Dec, close studio, both lights)
 const float PIGMENT_GLOW = 0.6;    // a pigment's shade side: so much more of the water's light. What little light an orange or a yellow lower half gave back drowned in the water's blue veil: muddy brown (three judges),
 //   where a living one glows orange down to its chin
 const float HEAD_DULL = 0.8;       // how much less of the sun's broad shine (cl_sheen) lies there
@@ -1005,7 +1006,7 @@ void fragment() {
 			float top = max(cl_dalb.r, max(cl_dalb.g, cl_dalb.b)), pale = min(cl_dalb.r, min(cl_dalb.g, cl_dalb.b)) / max(top, 1e-4), under = smoothstep(UNDER_FACING.x, UNDER_FACING.y, wn.y);
 			fl = mix(fl, UNDER_LIGHT.x * fl + UNDER_LIGHT.y * cl_amb * sea, under_shade * mix(UNDER_PIGMENT, 1.0, pale) * max(skin, clear * cl_over) * (1.0 - cl_small) * under);
 			fl = mix(fl, dot(fl, vec3(0.2126, 0.7152, 0.0722)) * mix(PALE_LIFT.x, PALE_LIFT.y, under) * PALE_HUE, pale_fill * mix(PALE_PIGMENT * under, max(PALE_GREY * under, clamp((top - PALE_WHITE.x) * PALE_WHITE.y, 0.0, 1.0)), clamp((pale - PALE_FROM.x) * PALE_FROM.y, 0.0, 1.0)) * (1.0 - cl_small));
-			fl *= 1.0 + PIGMENT_GLOW * pale_fill * smoothstep(0.55, -0.35, wn.y) * (1.0 - clamp((pale - PALE_FROM.x) * PALE_FROM.y, 0.0, 1.0)) * (1.0 - cl_small);
+			fl *= 1.0 + PIGMENT_GLOW * clamp(GLOW_LIT - dot(fl, vec3(0.2126, 0.7152, 0.0722)) * water_exposure, 0.0, 1.0) * pale_fill * smoothstep(0.55, -0.35, wn.y) * (1.0 - clamp((pale - PALE_FROM.x) * PALE_FROM.y, 0.0, 1.0)) * (1.0 - cl_small);
 		}
 		if (fin_fill > 0.0 && web > 0.0 && cl_small < 1.0) {      // the light on a fin's far side, by how thin it is here
 			float thin = cl_backlight * web * fin_fill * (1.0 - max(col.a, fin_see_alpha_min)) * (1.0 - cl_small) * (fin_shows > 0.0 && cl_under.x > 0.0 ? 1.0 - cl_over : 1.0);      // (a flank lies behind the fin there, not lit water)
