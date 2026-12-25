@@ -67,7 +67,7 @@ PROFILES = {
         #   it only the clear layer stands, the socket's skin and the water seen through it
         eye=dict(iris=0.34, sat=1.15, sat_min=0.35, lean=0.7, strand=0.22, grain=0.35, inner=(0.62, 0.16), outer=0.42, lit=0.45, pupil=1.1, pupil_max=0.62, catch=(0.96, 0.15, 0.05), catch_at=(0.4, 118.0),
                  rim=(0.86, 1.0, 0.5), dome=0.38, iris_share=0.92,
-                 uneven=1.0, near=0.9, saddle=0.6, ring_top=0.25),      # as living irises: how uneven round the eye, how much brighter beside the pupil's ring, how dark over the top, what is left of the ring there
+                 uneven=1.0, near=0.9, saddle=0.6, ring_top=0.25, foil=1.5),      # as living irises: how uneven round the eye, how much brighter beside the pupil's ring, how dark over the top, what is left of the ring there; foil: x the record's mirror share = the silver sheet the engine lights under the stain
         # a fish that is not a mirror keeps its OWN colours (22 Dec: the palette and the speck rules above are the silver fish's; laid on the
         # yellow, blue-striped snapper they drew a blue tuna with one blot for its four stripes). Its record's photo colours are developed as a
         # print is: exposed until its own pale belly is white (luminance `white`, at most x gain_max; a fish with no pale belly x `dark`), then

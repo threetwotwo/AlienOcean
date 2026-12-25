@@ -202,3 +202,12 @@ def test_a_jaw_bone_under_thick_skin_hardly_shows():
     c = bare.mx[-5:-1, :2]; x = np.r_[c[:, 0], c[:, 0]]; y = np.r_[c[:, 1], c[:, 1] + 0.03]; P = np.stack([x, y, F.z_on(x, y)], -1); rise = lambda f: (lambda h: h[:4] - h[4:])(-f.sd(P)); a, b = rise(bare), rise(thick)
     assert np.all(a > 0.0015) and np.all(b < 0.5 * a), (a, b)
     tip = bare.M[2:5]; assert np.abs(bare.sd(tip) - thick.sd(tip)).max() < 0.0012
+
+
+def test_a_silver_iris_shows_the_sheet_under_its_stain():
+    """the engine lights a sheet of silver under the iris (25 Dec): as much of it as the record's mirror share says, tinted by its silver but never dyed; an iris in the face's own colour (a clownfish) has none"""
+    from creature_maker.eye_look import maps as M
+    from creature_maker import ao_style
+    ST = ao_style.PROFILES['nemo']['eye']; f = lambda **lk: M.foil(dict(silver=0.42, look=lk), ST); snap = f(silver=0.6, silverC='#c9a640')
+    assert abs(snap[3] - 0.9) < 1e-6 and snap[0] > snap[1] > snap[2] > 0.2, snap
+    assert f(silver=0.2)[3] < 0.35 and f(ring=0.8, silver=0.6)[3] == 0.0 and f(ring=0.8, foil=0.5)[3] == 0.5 and max(f(silver=2.0)) <= 0.9

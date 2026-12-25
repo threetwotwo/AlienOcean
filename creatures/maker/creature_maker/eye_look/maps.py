@@ -153,6 +153,7 @@ def iris_maps(EY, uv, n, ST=None):
     else:
         col = _lin(np.clip(np.moveaxis(planes[:3], 0, -1), 0, 1)); pupil = pupil_edge(planes[3], x, y, pup, n, uv['pupil']); mirror = planes[5]
         info = dict(designer='eye_look/iris_designer.js (Eyes v11 EYESHINE)', shine=meta['shine'], look=meta['look'])
+    if ST: info['foil'] = foil(EY, ST)
     if ST: col = styled_iris(col, EY, uv, x, y, s, ST); mirror = 0 * mirror      # (its mirror share is in its values: the engine lights it as paint, so it reads from every side)
     tint = LENS_TINT * hole / max(float(hole.max()), 1e-6) + (1 - LENS_TINT)
     dark = PUPIL_PAINT * hole[None, None] + tint[None, None] * lens_glow(x, y, uv.get('lens_r', uv['pupil']))[..., None]
@@ -194,6 +195,14 @@ def strands(x, y, k, seed=3):
 
 IRIS_MID = 0.17        # DEFAULT (linear): an iris measured at this luminance or over it takes the style's full light and lean; under it so much less
 STRANDS_LEFT = 0.4     # DEFAULT: the style's strands where the record's look names none: whole they read as drawn spokes (both blind judges, 25 Dec)
+
+
+def foil(EY, ST):
+    """the sheet of silver under a fish's iris, for the engine to light (creature_school.gdshader eye_foil): [r, g, b (linear), share]. A living iris is a mirror under a thin stain, not
+    paint (bluestripe snappers, iNaturalist 25906811, 14126203). How much of it shows is the record's own mirror share (paint.eye.silver) x the style's `foil`, its tint the record's silver
+    (look.silverC); look.foil states the share outright. An iris the record draws whole in the face's own colour (look.ring: a clownfish) has none."""
+    look = EY.get('look') or {}; k = look.get('foil', 0.0 if 'ring' in look else ST.get('foil', 0.0) * look.get('silver', EY.get('silver', 0.42))); c = _lin(hex_rgb(look['silverC']) if look.get('silverC') else [0.86, 0.76, 0.52]); c = 0.75 * c / max(float(c.max()), 1e-6) + 0.25      # (a tint of silver, not a dye)
+    return [round(float(v), 4) for v in 0.88 * c] + [round(float(np.clip(k, 0, 0.9)), 3)]
 
 
 def around(x, y):
