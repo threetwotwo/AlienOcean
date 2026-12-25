@@ -20,6 +20,8 @@ const FILL_M := 6.0                   # collision is made one chunk this size a 
 const SOFT := ["fan", "black_coral", "wall_whip", "ribbon_fan", "whip_forest", "soft_tree"]
 const ROCK_CLEAR_M := 0.5            # round 5: a seat this far off the live ground stands on the rock pieces (adapters/godot/rock_pieces.gd)
 const FORM_K := 2.2
+const RIDGED := ["brain", "soft_tree"]      # corals made of fine ridges or florets: the outline holds long after the ridges have run together (made_vs_drawn A3, 25 Dec: drawn 1.4 to 1.7 times too wide at 5 m),
+const RIDGED_K := [1.5, 2.3, 1.5, 1.5]      # ... so each coarser level begins this much farther off than their outline alone would allow
 const NO_HULL := ["crust"]            # a thin skin on the rock: the rock's own collider holds it
 const TILTS := [0, 45, 90]
 const FREE_TURN := ["brain", "boulder", "crust", "sponge", "cup_coral", "glass_lantern", "coil_tower", "soft_tree"]
@@ -134,6 +136,8 @@ func _wins_of(key: String) -> Array:      # key = <kind>_t<tilt>_c<j> (library 2
 		for k in ch.size():
 			var to := float(ent.cull_m) if k == ch.size() - 1 else float(ch[k + 1].from_m)
 			out.append(Vector3(float(ch[k].from_m) * f, to * f, 1.0 if k == ch.size() - 1 else 0.0))
+	if RIDGED.has(key.get_slice("_t", 0) if not key.begins_with("soft_tree") else "soft_tree"):
+		for k in range(1, out.size()): var x: float = out[k].x * RIDGED_K[mini(k, RIDGED_K.size()) - 1]; out[k].x = x; out[k - 1].y = x
 	_wins[key] = out
 	return out
 

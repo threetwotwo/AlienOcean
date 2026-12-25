@@ -1519,7 +1519,7 @@ _PLAIN = {}
 
 def _plain(tmp_path):
     """the proof record's cage, built once for the tests that only read it."""
-    if not _PLAIN: _PLAIN['c'] = _cage(json.load(open(REC)), tmp_path, 'plain_shared')
+    if 'c' not in _PLAIN: _PLAIN['c'] = _cage(json.load(open(REC)), tmp_path, 'plain_shared')
     return _PLAIN['c']
 
 
