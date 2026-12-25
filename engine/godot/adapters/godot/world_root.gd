@@ -181,7 +181,7 @@ const AGX_CON := 1.25
 ## "neutral" how many metres down the eye still gives the light its red back (left out = neutral_for: the level's own sand down to 12 m, 3 m in the open sea). A deep place whose
 ## own colour must hold, the coral trees at 20 m, says its depth here; the water between things and the far blue stay as they are
 const LEVEL_WATER := {"depth": "", "neutral": "AO_NEUTRAL_Z", "cdom": "AO_CDOM", "contrast": "AO_FILM_CON", "strength": "AO_FILM_SAT", "warmth": "AO_SUNNY_WARM", "bounce": "AO_BOUNCE_WARM", "eye": "AO_FLOOR_EYE", "glow": "AO_SUNNY_GLOW", "whole_sky": "AO_SKY_HUE_IRR", "shade_white": "AO_SHADE_WHITE", "shade_lift": "AO_SHADE_LIFT", "shade_deep": "AO_SHADE_DEEP", "motes_n": "", "motes_mm": "", "under_hue": "", "under_pale": "", "under_foam": "", "under_soft": "", "under_crisp": "", "under_long": "", "under_edge": "", "under_reef": "", "fill": "AO_SKY_FILL", "film": "AO_LOOK_FILM", "film_ev": "AO_LOOK_FILM_EV", "film_strength": "AO_LOOK_FILM_SAT", "film_contrast": "AO_LOOK_FILM_CON", "film_blue": "AO_LOOK_FILM_BLUE", "clear": "AO_CLEAR_M",
-	"silt": "AO_SCAT", "red": "AO_VIEW_RED", "ev": "", "ev_top": "", "net": "AO_CAUS_GAIN", "net_to": "", "net_size": "", "sand": "AO_SAND_K", "sand_pale": "AO_SAND_PALE", "sand_cool": "", "sand_red": "", "sand_far": "", "edges": "", "red_to": "", "sand_slope": "AO_SAND_SLOPE", "far_blue": "AO_FAR_TINT",
+	"silt": "AO_SCAT", "red": "AO_VIEW_RED", "ev": "", "ev_top": "", "net": "AO_CAUS_GAIN", "net_to": "", "net_size": "", "sand": "AO_SAND_K", "sand_pale": "AO_SAND_PALE", "sand_cool": "", "sand_red": "", "sand_far": "", "tint_from": "", "edges": "", "red_to": "", "sand_slope": "AO_SAND_SLOPE", "far_blue": "AO_FAR_TINT",
 	"motes": "", "motes_far": "AO_SNOW_FAR", "veil": "AO_VEIL", "wind": "", "fetch": "", "slick": "", "ripple": "AO_RIPPLE", "night_desat": "AO_NIGHT_DESAT", "night_glow": "", "glow_beams": "", "slope": "", "deep": "", "beam": "AO_BEAM", "own": "AO_REEF_AO_OWN", "lee": ""}
 ## "beam" the share of the sun that still comes as one straight beam (1 = all of it, clear water). Still, silty water scatters much of it on the way down: that part is the glow and the soft light round the beam
 ## (the place's own light grid holds it), so what lies in the sun is lit less hard against its shade
@@ -189,6 +189,7 @@ const LEVEL_WATER := {"depth": "", "neutral": "AO_NEUTRAL_Z", "cdom": "AO_CDOM",
 ## "sand_far" how fast the floor loses that red with the way to the eye, /m past 10 m (0 = no faster than the corals): far dunes then melt into the water's turquoise
 ## "red_to" how many metres off things still have all of that red; past it half goes again, so that a far reef steps back into blue haze (0 = no such step)
 ## "edges" the share of the light lost at the corners of the picture under water, as in a film lens (0 = none): the middle, where she looks, is the brightest
+## "tint_from" how many metres deeper than over the lagoon the deep water's blue begins on what is near the eye (0 = from 4 m of water over the eye and 8 m over the floor)
 ## "far_blue" how much of the open ocean's blue the water takes on with distance, from 10 m on, whole at 40 m (0 = the lagoon's turquoise all the way); what is near keeps its own colour
 ## "ripple" the slope of the ripples too fine to be drawn (rms; a slick .05 to .08, a breeze .1 and more; 0 = none, only the drawn waves a pixel can't show): they make the mirror overhead soft. Below 0 = the old mirror, read point by point (tests)
 static var RIPPLE := _envf("AO_RIPPLE", 0.02)
@@ -653,9 +654,9 @@ func _grade_floor(water_y: float, cam_y: float) -> float:
 	if _grade_bt == null: _grade_bt = bathymetry()
 	var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
 	var fd := floor_depth_at(cam.global_position.x, cam.global_position.z) if cam else 0.0
-	## Both depths count from where the place's light starts to be deep water's (light_neutral_z; the lagoon's 3 m = as measured). As fixed metres they
-	## laid .58 of the deep blue over the calm garden's near sand, 9 m down, in play, while its still pictures, drawn for an eye 3.4 m down, had none (25 Dec)
-	var deeper := maxf(light_neutral_z - neutral_for(LagoonWaterField.SURFACE_Y), 0.0)
+	## A place may say how much deeper than over the lagoon that begins ("tint_from", m; 0 = as measured in the lagoon). As fixed metres they laid .58 of the
+	## deep blue over the calm garden's near sand, 9 m down, in play, while its still pictures, drawn for an eye 3.4 m down, had none (25 Dec)
+	var deeper := of_level("tint_from", 0.0)
 	return maxf(smoothstep(GRADE_SAND_M.x, GRADE_SAND_M.y, fd - deeper), smoothstep(GRADE_DEEP_M.x, GRADE_DEEP_M.y, water_y - cam_y - deeper))
 
 ## The diver's eye in deep water (Gary 5 Dec: "the scene at those depths need to look right"; the torch beside her read pitch

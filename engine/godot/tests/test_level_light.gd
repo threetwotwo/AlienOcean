@@ -50,9 +50,10 @@ func _bounce(level: Node) -> void:
 	var l: Dictionary = seas[1]
 	_say("T5 the level's sea: wind %s, fetch %s, slick %s; before and after it %s" % [l.U10, l.fetch_km, l.calm_k, "the same" if seas[0] == seas[2] else "not the same"], [l.U10, l.fetch_km, l.calm_k, l.swell_hs] == [4.0, 20.0, 8.0, seas[0].swell_hs] and seas[0] == seas[2] and seas[0].U10 == SeaSpectrum.LAGOON.U10)
 	var nz := [WorldRoot.light_neutral_z]
-	WorldRoot.set_light({"water": {"neutral": 20.0}}, Transform3D.IDENTITY, level); wr.apply(-1.0); nz.append(WorldRoot.light_neutral_z); var deep_blue: Array[float] = [wr._grade_floor(2.4, -7.0), wr._grade_floor(2.4, -30.0)]
+	WorldRoot.set_light({"water": {"neutral": 20.0, "tint_from": 17.0}}, Transform3D.IDENTITY, level); wr.apply(-1.0); nz.append(WorldRoot.light_neutral_z); var deep_blue: Array[float] = [wr._grade_floor(2.4, -7.0), wr._grade_floor(2.4, -30.0)]
 	WorldRoot.drop_level_water(level); wr.apply(-1.0); nz.append(WorldRoot.light_neutral_z); deep_blue.append(wr._grade_floor(2.4, -7.0))
-	_say("T13 the deep blue laid over near things, eye 9 m down in a place whose light is neutral to 20 m: %.2f, 32 m down there: %.2f, 9 m down in the lagoon's water: %.2f" % deep_blue, deep_blue[0] == 0.0 and deep_blue[1] > 0.9 and deep_blue[2] > 0.3)
+	WorldRoot.set_light({"water": {"neutral": 20.0}}, Transform3D.IDENTITY, level); wr.apply(-1.0); deep_blue.append(wr._grade_floor(2.4, -7.0)); WorldRoot.drop_level_water(level); wr.apply(-1.0)      # (the Canyons and the Coral Trees: a place that does not ask keeps its look)
+	_say("T13 the deep blue laid over near things, eye 9 m down in a place whose \"tint_from\" is 17 m: %.2f, 32 m down there: %.2f, 9 m down in the lagoon's water: %.2f, in a neutral place that does not ask: %.2f" % deep_blue, deep_blue[0] == 0.0 and deep_blue[1] > 0.9 and deep_blue[2] > 0.3 and deep_blue[3] == deep_blue[2])
 	_say("T6 the light stays neutral down to %s m before, with and after the level" % [nz], nz[1] == 20.0 and nz[0] == nz[2] and nz[0] != 20.0)
 	WorldRoot.set_light({"water": {"ev": -0.6, "silt": 1.0}, "rooms": [{"what": "a cave", "at": [10, 20, -5], "r": 4, "edge": 4, "water": {"ev": 1.0, "silt": 3.0}}]}, Transform3D.IDENTITY, level)
 	var mid := Vector3(10, LagoonWaterField.SURFACE_Y - 5.0, -20); var evs := []; var steps := 0
