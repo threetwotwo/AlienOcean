@@ -5,7 +5,7 @@
 ##                     or a camera of your own, degrees/height/metres: SIDE="0:110/0.15/2.4,7:60/0/2.1"
 ##                     (from behind only high over her pack: height 0.9 or more past 100 degrees)
 ##   TOUR=1            not the whole visit: she starts before the garden, swims in, hangs a moment by the clownfish, and swims out past the corals (about 30 s)
-##   TOUR=2            the pass test for her look and her motion, through the player's own camera (SIDE=game): hang, start, swim, turn, stop, start, boost (about 20 s)
+##   TOUR=2            the pass test for her look and her motion, through the player's own camera (SIDE=game): hang, start, swim, a sharp right and a sharp left over the open sand, the garden, stop, start, boost (about 22 s)
 ##   SPIN=1            to choose a camera: every saved picture turns 45 degrees round her
 extends "res://tests/test_calm_garden.gd"
 
@@ -24,7 +24,7 @@ func _initialize() -> void:
 	super._initialize()
 
 func _calm() -> Array:
-	if tour_ == "2": return [["mark", "start"], ["wait", func(): return step_t > 1.5, 3.0, func(): return w(0.1, -4.0, -8.0)], ["go", w(0.1, -4.0, -8.0), 0.9, 1.0], ["go", w(0.4, 2.2, -7.5), 0.9, 1.0], ["wait", func(): return step_t > 2.0, 3.0, func(): return w(1.6, 9.0, -7.0)],
+	if tour_ == "2": return [["mark", "start"], ["wait", func(): return step_t > 1.5, 3.0, func(): return w(-3.0, -10.0, -7.6)], ["go", w(-3.0, -10.6, -7.6), 0.9, 0.7], ["go", w(2.4, -10.4, -7.6), 0.9, 0.7], ["go", w(2.2, -5.2, -7.8), 0.9, 0.7], ["go", w(0.1, -3.2, -8.0), 0.9, 1.0], ["go", w(0.4, 2.2, -7.5), 0.9, 1.0], ["wait", func(): return step_t > 2.0, 3.0, func(): return w(1.6, 9.0, -7.0)],
 		["go", w(1.6, 9.0, -7.0), 0.9, 1.5], ["go", w(5, 19, -5.6), 2.0, 1.5], ["go", w(11, 27, -5.0), 2.0, 1.5], ["mark", "end"], ["end"]]
 	if tour_ != "1": return super._calm()
 	return [["mark", "start"], ["go", w(0.1, -4.0, -8.0), 0.8, 0.9], ["mark", "clownfish"], ["go2", 1.25, 0.4, 0.8], ["wait", func(): return step_t > 4.0, 5.0, _look_at], ["mark", "out"],
