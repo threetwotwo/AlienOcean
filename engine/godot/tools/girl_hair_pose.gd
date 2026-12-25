@@ -1,6 +1,6 @@
 ## Her game hair on another body: settles the locks of girl_hair.gd on a head that stands still anywhere (a key picture's pose) and saves them as one unmoving mesh.
 ## Run: godot --headless --path . -s res://tools/girl_hair_pose.gd -- PLACE.json OUT.res [OUT.raw]
-## PLACE.json: {"head": [12 numbers: x, y, z axes and origin of the move from her arms-out pose to the picture, Godot metres], "solids": [[ax, ay, az, bx, by, bz, radius], ...], "seconds": 6}
+## PLACE.json: {"head": [12 numbers: x, y, z axes and origin of the move from her arms-out pose to the picture, Godot metres], "solids": [[ax, ay, az, bx, by, bz, radius], ...], "seconds": 6, "glide": [m/s x, y, z] = how she moves through the water, so her hair trails}
 extends SceneTree
 const Hair := preload("res://adapters/godot/girl_hair.gd")
 func _initialize() -> void: _run()
@@ -9,7 +9,9 @@ func _run() -> void:
 	var x := Transform3D(Basis(Vector3(q[0], q[1], q[2]), Vector3(q[3], q[4], q[5]), Vector3(q[6], q[7], q[8])), Vector3(q[9], q[10], q[11])); var so := []
 	for s in j.get("solids", []): so.append([Vector3(s[0], s[1], s[2]), Vector3(s[3], s[4], s[5]), s[6]])
 	var h := Hair.new(); root.add_child(h); await process_frame; h.load_from(Transform3D())
-	for i in int(60 * float(j.get("seconds", 6.0))): h.step(x, so, 1.0 / 60.0)
+	var gl: Array = j.get("glide", [0, 0, 0]); var v0 := Vector3(gl[0], gl[1], gl[2]); var N := int(60 * float(j.get("seconds", 6.0)))
+	for i in N:      # gliding, she comes to her place in the picture with the last step
+		var o := v0 * (i + 1 - N) / 60.0; h.step(x.translated(o), so.map(func(c): return [c[0] + o, c[1] + o, c[2]]), 1.0 / 60.0)
 	var a: Array = h.mi[0].mesh.surface_get_arrays(0); var sk: Skeleton3D = h.skel; var m: Array[Transform3D] = [x]
 	for i in h.n:
 		for k in Hair.NJ: var b: int = 1 + i * Hair.NJ + k; m.append(x * sk.get_bone_global_pose(b) * Transform3D(Basis(), -h.rest[i * (Hair.NJ + 1) + k]))

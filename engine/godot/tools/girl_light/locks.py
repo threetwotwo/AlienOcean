@@ -18,7 +18,7 @@ def cr(P,n):
     s=np.r_[0,np.cumsum(np.linalg.norm(np.diff(f,axis=0),axis=1))]; return np.vstack([np.interp(np.linspace(0,s[-1],n),s,f[:,k]) for k in range(3)]).T
 R,S=15,8      # rings along a lock, points round it
 FREE={1:.24,2:.30,3:.38,4:.24,5:.75,6:.42,7:.10,8:.97}; NJ=4      # from where along a lock it is free of her head, and how many joints it has from there
-STIFF={1:1.25,2:1.0,3:.95,4:.75,5:6.,6:3.2,7:2.0,8:9.}      # the fringe lies in the still air of her helmet, the curl holds its shape
+STIFF={1:1.9,2:1.35,3:.95,4:.75,5:6.,6:3.2,7:2.0,8:9.}      # the fringe lies in the still air of her helmet, the curl holds its shape; the two rows underneath give less than those over them, or their ends came through as she set off
 class Lock:
     def __init__(s,**k): s.__dict__.update(dict(w=.034,th=.42,d=.0,flick=0.,wave=.0,sweep=0.,root=.55,tip=1.0,tw=0.,kind=0,free=.4,tone=0.),**k)
 CROWN=[.30,.55,.85,1.05,1.0]      # how thick a hank is on its way from the whorl
@@ -110,8 +110,8 @@ def grow(seed=7,**K):
     for az,zr,ze,sw,fl,w,wv in ((-54,1.560,1.352,-.22,.040,.042,.010),(40,1.555,1.330,.26,.042,.046,-.010),(8,1.560,1.372,-.30,.030,.036,.012)): one(az,zr,ze,-.007,w,True,4,sweep=sw,flick=fl,wave=wv,tone=.06,th=.50,tw=.3)
     row(124,236,7,1.578,1.552,.004,.066,True,5,(0,0),.02,.002,.0,.0,.004)      # from the whorl forward, their ends under the band
     # fringe: long pointed locks from one parting on her right, swept across her brow
-    for x0,z0,x1,z1,w,bw,tn,d in ((-.074,1.560,-.122,1.428,.044,-.012,-.06,.004),(-.066,1.570,-.096,1.476,.040,-.010,.05,.001),(-.056,1.574,-.052,1.494,.044,.004,.0,.004),(-.048,1.576,-.006,1.486,.052,.012,.06,.0),(-.034,1.576,.036,1.476,.054,.017,-.03,.004),(-.014,1.576,.080,1.462,.054,.020,.05,.001),(.012,1.574,.114,1.430,.052,.020,.0,.004),(-.024,1.578,.058,1.492,.026,.016,.14,-.003),(.034,1.570,.128,1.444,.040,.016,-.05,.007),
-        (-.070,1.572,-.074,1.506,.050,.0,-.22,.012),(-.030,1.576,-.010,1.506,.060,.008,-.22,.012),(.010,1.576,.046,1.502,.060,.010,-.22,.012),(.050,1.572,.098,1.486,.054,.010,-.22,.012)):      # the last four lie beneath and close the gaps
+    for x0,z0,x1,z1,w,bw,tn,d in ((-.074,1.560,-.122,1.428,.044,-.012,-.06,.004),(-.066,1.570,-.096,1.476,.040,-.010,.05,.001),(-.056,1.574,-.052,1.496,.044,.004,.0,.004),(-.048,1.576,-.006,1.490,.052,.012,.06,.0),(-.034,1.576,.034,1.496,.054,.017,-.03,.004),(-.014,1.576,.084,1.498,.054,.020,.05,.001),(.012,1.574,.124,1.466,.052,.020,.0,.004),(-.024,1.578,.058,1.506,.026,.016,.14,-.003),(.034,1.570,.128,1.444,.040,.016,-.05,.007),
+        (-.070,1.572,-.074,1.506,.050,.0,-.22,.012),(-.030,1.576,-.010,1.506,.060,.008,-.22,.012),(.010,1.576,.046,1.502,.060,.010,-.22,.012),(.050,1.572,.100,1.500,.054,.010,-.22,.012)):      # the last four lie beneath and close the gaps
         LK.append(Lock(P=fringe(x0,z0,x1,z1,d,bw,10),w=w,th=.34,kind=6,tone=tn,tw=0.,root=.8))
     for s_,z1,w,tn,x0 in ((1,1.356,.034,-.04,.088),(-1,1.362,.034,.02,-.086),(-1,1.404,.022,.10,-.080),(1,1.392,.022,.12,.096)): LK.append(Lock(P=fringe(x0,1.545,s_*.132,z1,.006,.012*s_,10),w=w,th=.36,kind=6,tone=tn))
     # the temples: between the band and the ear cups her head must not show
