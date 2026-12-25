@@ -115,6 +115,7 @@ def test_pale_skin_lends_a_coloured_fin_no_paleness():
     # (24 Dec, a snapper's yellow belly fin with a white kerb at its root)
     from creature_maker.maps import pale_beside
     P = lambda s, f: float(pale_beside(np.array([s], float), np.array([f], float))[0]); assert P([88, 0, 2], [66, -8, 64]) > 0.9
+    assert P([85, 0, -8], [85, -21, 57]) > 0.9 and P([20, 6, -24], [85, -21, 57]) == 0 and P([82, -12, 58], [84, -14, 77]) < 0.3      # (silver as light as the fin gives way too; a dark bar and a yellow flank do not)
     assert P([60, 5, 60], [66, -8, 64]) == 0 and P([88, 0, 2], [85, 0, 4]) == 0 and P([30, 0, 2], [66, -8, 64]) == 0      # as strong a skin, a pale fin, a dark skin: all as they were
 
 

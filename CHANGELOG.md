@@ -4,6 +4,11 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## A silver flank gives way to a coloured side fin (25 Dec, close fish thread)
+- What you will see once a species is packed again: a bluefin trevally's yellow side fin grows out of its flank, its yellow coming in over the fleshy root. Until now it began behind that root at one straight cut.
+- Cause: `maps.pale_beside` asked whether the skin is lighter than the fin; a silver flank and a yellow fin are equally light, so silver counted as pigment and the root wore it to the last. Now skin with next to no colour of its own gives way too, unless it is dark (`GREY_SKIN`).
+- Test: `test_near_fins` `test_pale_skin_lends_a_coloured_fin_no_paleness` (silver, a dark bar, a yellow flank).
+
 ## Bare skin catches the light in many small glints (25 Dec, close fish thread)
 - What you will see once a species is built again: a forehead and snout with fine low bumps, so the light breaks on them. Until now it stood there in one clean spot, and every blind judge read wax or vinyl.
 - Cause: the skin's grain was there but only 1.3 degrees high. `coat/skin.py` `GRAIN` is now a little over twice as strong and finer; what is too fine for a species' picture is left out one size at a time (`grain(shown=)`), where before the whole grain went with its finest part.

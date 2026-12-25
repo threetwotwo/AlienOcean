@@ -338,6 +338,8 @@ SKIN_OUT_MAX = 0.018     # DEFAULT (SL): the skin's colour runs out on to a fin 
 SKIN_CLIMB = (0.8, 1.5)  # DEFAULT, ESTIMATE from photos (living bluefin trevally, side fin's root): ... x these midway between two rays and on a ray's back. The skin over the
                      # ray bases climbs them in streaks and the fin's pigment comes down the web between; turned at one height all along, a yellow fin began in one drawn arc
 PALE_SKIN = (15.0, 20.0)  # DEFAULT: skin counts as pale beside a fin whose colour is this much stronger (Lab chroma), and wholly so this much on; only where it is lighter too
+GREY_SKIN = (25.0, 10.0, 50.0, 15.0)      # DEFAULT: ... or where it has next to no colour of its own (chroma under 25, wholly from 15) and is not dark (lightness from 50 to 65). (A trevally's silver flank is as light as its yellow side
+                          # fin: it counted as pigment, the foot wore it to the last and the yellow began behind it at one straight cut, 25 Dec)
 PALE_CLIMB = 0.22    # ESTIMATE from photos: ... and climbs a fin this share of the way other skin does
 SOFT_LEAST = 0.07    # ESTIMATE from photos (living bluefin trevally, face): the back's colour gives way to the belly's over at least this much skin, however low the body is there (SL)
 FACE_DULL = 0.5      # ESTIMATE from photos (living bluefin trevally): the bare skin of a silver fish's face holds this much less mirror than its scaled flank: jaw and lips are drawn in their own pale
@@ -347,7 +349,8 @@ JOIN_MIN = 0.010     # DEFAULT, ESTIMATE (SL): and a back or belly fin's along i
 
 def pale_beside(skin, fin):
     """how much a skin colour is bare pale skin beside a fin's pigment (Lab rows), 0 .. 1 (PALE_SKIN)."""
-    C = lambda q: np.hypot(q[:, 1], q[:, 2]); return np.clip((C(fin) - C(skin) - PALE_SKIN[0]) / PALE_SKIN[1], 0, 1) * np.clip((skin[:, 0] - fin[:, 0]) / 12, 0, 1)
+    C = lambda q: np.hypot(q[:, 1], q[:, 2]); bare = np.clip((GREY_SKIN[0] - C(skin)) / GREY_SKIN[1], 0, 1) * np.clip((skin[:, 0] - GREY_SKIN[2]) / GREY_SKIN[3], 0, 1)
+    return np.clip((C(fin) - C(skin) - PALE_SKIN[0]) / PALE_SKIN[1], 0, 1) * np.maximum(np.clip((skin[:, 0] - fin[:, 0]) / 12, 0, 1), bare)
 
 
 def skin_climb(ph):
