@@ -57,6 +57,24 @@ of its photo, turned into that frame by two landmarks (mouth front, tail root), 
 `mouth` = where the closed lips' line ends (`corner`; the jaws' bones go along up to the joint) and how tall the upper lip stands (`lip_up`, tip and corner).
 `bands` = the two edges of each white band of a coat, in the same frame, for a mark drawn by outlines. Photos under a non-commercial licence are for measuring only. The head's inner parts, nostrils, cheek bones and unmeasured fins ride along (`creature_maker/reseat.py`).
 
+## From photos to a close fish, step by step (ready.py, read_living.py, read_coat.py)
+
+What a species still lacks: `python -m species_tracer.ready RECORDS...`, eight steps (shape, eye, fins, face, colours, fin colours, marks, iris), each its own, part or none.
+
+    R=RECORD.json; D=photos/<latin>; S=<species>                                     # R: the record write.py made, never one living.py has been over
+    python -m species_tracer.read_living gather "Acanthurus triostegus" $D            # 60 photos with an open licence; measured only, they stay out of repo, game and pages
+    python -m species_tracer.read_living segment $D --record $R --enough 14           # the fish cut out (7 GB, some 10 s a photo)
+    python -m species_tracer.read_living read $R $D living/$S.json --sheet sheet.jpg  # the living shape
+    python -m species_tracer.read_coat $R $D living/$S.json out/                      # the living skin, and ground, marks and fin colours read off it
+    python -m species_tracer.living living/$S.json $R a.json && python -m species_tracer.read_coat dress a.json out/paint.json NEW.json
+
+Two looks by a person: `sheet.jpg` (is it one species, side on; where is the eye? The machine's place is drawn in blue: write `eye {x, y, R, pupil}` into living/$S.json, `eye_seen` out) and
+`out/read.png` (the skin above, the paint read off it below).
+
+Measured 25 Dec 2026 against shapes read by hand: snapper 0.98 % of the length off along the back and 0.60 % along the belly (the museum outline 2.40 and 0.85), moon wrasse 1.15 and 1.14 (1.64 and 2.91).
+Reads well: bars, saddles, broad patches, true blacks, ground colours. Reads partly: thin stripes (the snapper's four come out broken). Not yet: a face pattern of fine curls (moon wrasse), a mark on the
+tail's root, the side fin's colour, the iris, how clear a fin is. A species whose belly is not white: `--no-white`.
+
 ## Pectoral re-trace (pectoral.py)
 
 A pectoral lying on the flank is inside the body silhouette, so the mask cannot give it (the pelvic outline comes from the mask
