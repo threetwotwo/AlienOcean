@@ -4,6 +4,11 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Mouths that rest a crack open, quieter gill lines (26 Dec, fish faces thread)
+
+- In the game, no packing needed: a calm fish's lips stand a crack apart in front between breaths, each fish its own crack, and its mouth corners rest a little higher; before, every mouth was a sealed, drooping fold. The teeth stay dark until the mouth is really open. A calm breath swings the gill covers 0.45 of the way instead of 0.7. (`head_motion.gd` JAW_REST, CORNER_REST, BREATH_COVER; test S56)
+- Maker: the record's `skeleton.gills.show` [cover, cheek bone] now also quiets the gill cover's own drawn line, not only the cheek bone's. Values for the five close fish: project files, work_dec25_faces/covers_round9_block.json.
+
 ## A clownfish's soft mouth, quieter gill covers, darker pupils (26 Dec, fish faces thread)
 - What you will see at once: from the front, the light in a fish's eye is half as large, so its pupils are dark.
 - Once a species is packed again: a clownfish with full soft lips that fade into its cheeks, where a line ran across the whole face with a dark crease down both sides; a sergeant major with a softer mouth; gill covers whose rim is thinner and half as bright (a blind judge: "a pasted disc", "embossed metal"), the wide soft shade behind it stays.
