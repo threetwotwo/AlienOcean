@@ -55,6 +55,24 @@ def patch(P, corners=()):
     return _out(smooth([*map(list, P), list(P[0])], 4 * len(P), [i for i in corners if i])[:-1])
 
 
+CLICK, CORNER = 0.0022, 55.0      # NUM: how far off (share of the length) a reader's click is; a turn sharper than this (degrees, over the points beside it) is meant
+
+
+def calm(O, click=CLICK, corner=CORNER):
+    """an outline read point by point -> one calm curve but at its corners: a band's edge on a living fish sweeps, and straight pieces between clicks show as facets on a close fish"""
+    from scipy.interpolate import UnivariateSpline, splprep, splev
+    P = np.asarray(O, float); P = P[np.r_[True, np.linalg.norm(np.diff(P, axis=0), axis=1) > 1e-6]]; P = P[:-1] if np.allclose(P[0], P[-1]) else P; n = len(P)
+    if n < 6: return _out(P)
+    a, b = P - np.roll(P, 1, 0), np.roll(P, -1, 0) - P; turn = np.degrees(np.abs(np.arctan2(a[:, 0] * b[:, 1] - a[:, 1] * b[:, 0], (a * b).sum(1)))); C = np.nonzero(turn > corner)[0]
+    if not len(C): t, _ = splprep(np.r_[P, P[:1]].T, s=n * click ** 2, per=1); return _out(np.c_[tuple(splev(np.linspace(0, 1, 4 * n, endpoint=False), t))])
+    out = []
+    for i, c in enumerate(C):
+        e = C[(i + 1) % len(C)]; q = P[np.arange(c, e + (0 if e > c else n) + 1) % n]; t = np.r_[0, np.cumsum(np.linalg.norm(np.diff(q, axis=0), axis=1))]
+        if len(q) > 3: w = np.ones(len(q)); w[[0, -1]] = 50; s = np.linspace(0, t[-1], 4 * len(q)); q = np.c_[tuple(UnivariateSpline(t, q[:, k], w=w, k=3, s=len(q) * click ** 2)(s) for k in (0, 1))]
+        out.append(q[:-1])
+    return _out(np.concatenate(out))
+
+
 def spot(x, y, r, tall=1.25):
     a = np.linspace(0, 2 * np.pi, 12, endpoint=False); return _out(np.c_[x + r * np.cos(a), y + tall * r * np.sin(a)])
 

@@ -18,3 +18,12 @@ def test_a_photo_comes_square_whichever_way_the_fish_looks(tmp_path):
 def test_stripes_and_patches():
     a = np.array(O.line([(0, 0), (.5, 0), (1, 0)], [.02, .06])); assert np.isclose(np.ptp(a[:, 1]), .06) and np.isclose(a[0, 1] - a[-1, 1], .02)
     p = np.array(O.patch([[0, 0], [1, 0], [1, 1], [0, 1]], [1, 2, 3])); assert np.allclose([p.min(), p.max()], [0, 1]); s = np.array(O.spot(.3, .1, .01)); assert np.allclose(s.mean(0), [.3, .1], atol=1e-3)
+
+
+def test_a_read_outline_becomes_one_calm_curve_that_keeps_its_corners():
+    import numpy as np
+    from species_tracer import one_photo as O
+    r = np.random.default_rng(3); t = np.linspace(0, np.pi, 14); half = np.c_[0.3 * np.cos(t), 0.3 * np.sin(t)] + r.normal(0, 0.001, (14, 2)); C = np.array(O.calm(half))          # half a disc: a round and two corners
+    turn = lambda P: np.degrees(np.abs((lambda a, b: np.arctan2(a[:, 0] * b[:, 1] - a[:, 1] * b[:, 0], (a * b).sum(1)))(P - np.roll(P, 1, 0), np.roll(P, -1, 0) - P)))
+    assert min(np.linalg.norm(C - half[0], axis=1)) < 0.001 and min(np.linalg.norm(C - half[-1], axis=1)) < 0.001
+    up = C[:, 1] > 0.03; assert abs(np.linalg.norm(C[up], axis=1) - 0.3).max() < 2 * O.CLICK and turn(C)[up].max() < 0.6 * turn(half)[1:-1].max()

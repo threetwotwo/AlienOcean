@@ -186,3 +186,25 @@ def test_a_pointed_belly_fins_last_ray_runs_to_its_inner_corner():
     assert np.linalg.norm(G[-1, -1] - corner) < 0.05 * length
     assert np.linalg.norm(G[-1, 0] - tip) < 0.02 * length
     assert area(border) > 0.97 * area(outline)
+
+
+def test_a_long_low_fins_thread_grows_from_its_rear_corner():
+    """25 Dec, the threadfin butterflyfish: its back fin stands a tenth as high as it is long and a soft ray at its rear corner trails. Laid out as a banner, its first five spines ran the length of the back."""
+    a = np.linspace(0, np.pi, 40); base = np.c_[np.linspace(0, 0.7, 25), 0.05 * np.sin(np.linspace(0, np.pi, 25))]
+    E = np.r_[[[0, 0], [0.1, 0.12], [0.3, 0.15], [0.55, 0.13], [0.8, 0.1], [0.95, 0.06], [1.1, 0.01], [0.95, 0.05], [0.8, 0.088], [0.78, 0.05]], [[0.7, 0.0]]]; t = np.linspace(0, 1, fins.rows_of(E)); O = fins.resample(E, 400); th = fins.thread(O, base.mean(0)); assert th and fins.rear_thread(base, O, th)
+    G, _ = fins.edge_grid(base, E, t, spines=13); far = G[-1, :, 0] > 0.9; assert far.sum() == 3 and np.flatnonzero(far).min() >= 13      # three soft rays, no spine
+    assert np.abs(G[0] - base).max() < 1e-9 and np.isfinite(G).all() and (np.diff(G[8, :, 0] - 0.3 * G[8, :, 1]) > 0).all()                     # its roots stay, and no ray crosses its neighbour
+    idol = np.array([[0.5, 0.45], [0.6, 0.53], [1.0, 0.6], [1.7, 0.56], [1.0, 0.575], [0.78, 0.5], [0.79, 0.42], [0.95, 0.1]]); O = fins.resample(idol, 400); th = fins.thread(O, np.array([0.72, 0.28])); assert th and not fins.rear_thread(np.array([[0.5, 0.45], [0.95, 0.1]]), O, th)      # a banner stays a banner
+
+
+def test_a_back_fin_whose_tips_hang_low_is_no_belly_fin():
+    from types import SimpleNamespace as S
+    from creature_maker.cage import fin_foot
+    form = S(TOP=lambda x: 0.1 + 0 * np.asarray(x), BOT=lambda x: -0.1 + 0 * np.asarray(x), XEND=1.0); r = np.linspace(0, 1, 13)[:, None]; x = np.linspace(0.3, 0.7, 33)[None]
+    g = np.stack([x + 0.3 * r, 0.095 + 0.12 * np.sin(np.pi * r) - 0.04 * r + 0 * x, 0 * x * r], -1); b = fin_foot.stand(g, np.repeat(r, 33, 1), 9, 0, form); assert b and b['top'] and b['H'].min() > 0
+
+
+def test_a_plain_fin_hides_its_rays():
+    """record skeleton.median.<fin>.rays_show: a thick plain sheet (moorish idol) hangs less between its rays and buries their ridges"""
+    from creature_maker.cage import near_fins as N
+    st = [dict(a=1.0, h=1.0)]; N._wide(st, 0.35); assert st[0]['h'] == 0.35 * N.RAY_HIGH and st[0]['a'] == N.RAY_WIDE
