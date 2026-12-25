@@ -348,7 +348,7 @@ uniform float eye_catch_light = 1.0;    // x a white sheet's brightness in the w
 const float EYE_CATCH_REACH = 0.58;     // DEFAULT: that light never leaves the dome (eye radii): a flat lamp would slide off a flank eye seen from in front and leave it dead (art direction)
 // What the dome mirrors is the bright round of the surface overhead, not a lamp: near the middle of the eye it is round, toward the rim the dome narrows it across and draws it out along
 // the rim, and the waves gnaw its edge. (One hard white dot, the same on every fish at every angle, read as a button: four blind judges, 25 Dec)
-uniform vec3 eye_window = vec3(0.45, 0.70, 0.13);      // DEFAULT, ESTIMATE from photos of living fish: how much narrower and how much longer it is at its furthest out; how deep the waves cut its edge
+uniform vec3 eye_window = vec3(0.45, 0.70, 0.24);      // DEFAULT, ESTIMATE from photos of living fish: how much narrower and how much longer it is at its furthest out; how deep the waves cut its edge
 // The iris as a living one is built: a sheet of silver under a thin dark stain, not paint (living bluestripe snappers, iNaturalist 25906811 and 14126203: bright where the sheet leans to the
 // surface, under and behind the pupil, dark over it, broken into soft streaks that change as the eye turns). rgb its tint, a how much of the iris is that sheet (0 = paint alone).
 uniform vec4 eye_foil = vec4(0.0);
@@ -705,7 +705,7 @@ float eye_window_at(vec2 p, vec2 at, float who) {
 	float r = length(at), far = clamp(r / EYE_CATCH_REACH, 0.0, 1.0); vec2 out_ = at / max(r, 1e-3), along = vec2(-out_.y, out_.x), d = p - at;
 	vec2 q = vec2(dot(d, out_), dot(d, along)); float pr = length(p); vec2 bent = vec2(pr - r, atan(dot(p, along), dot(p, out_)) * max(r, 0.2));
 	q = mix(q, bent, smoothstep(0.15, 0.45, r)) / vec2(1.0 - eye_window.x * far * far, 1.0 + eye_window.y * far * far);
-	float a = atan(q.y, q.x), t = 0.9 * TIME + 2.4 * who;
+	float a = atan(q.y, q.x), t = 0.9 * TIME + 2.4 * who + 90.0 * eye_catch.x;      // (each fish and each species its own piece of the surface)
 	return length(q) * (1.0 + eye_window.z * (0.5 * sin(2.0 * a + t) + 0.35 * sin(3.0 * a - 1.4 * t + 1.0) + 0.25 * sin(5.0 * a + 2.1 * t)));
 }
 

@@ -145,7 +145,8 @@ func _next() -> bool:
 		for i in crowd: hm.put_light(0, i + 1, float(rng.randf() < 0.75), i + 1)
 		if hs == "":      # as a living one hangs there: somewhere in its breath, each view and each fish at another moment, its near eye on whoever looks at it
 			hm.hold_acts()
-			for f in 70 + 23 * turn: hm.look(0, VIEWS[jobs[ji][1]][0]); hm.advance(1.0 / 30.0)
+			var way: Vector3 = VIEWS[jobs[ji][1]][0]; var to := way if absf(way.normalized().z) < 0.7 else Vector3(HeadMotion.GAZE_REST.x, HeadMotion.GAZE_REST.y, signf(way.z)) * Vector3(HeadMotion.GAZE_FAR, HeadMotion.GAZE_FAR, 1.0)      # (seen from the side it looks where it swims: at the viewer, its pupil stood in the middle and stared)
+			for f in 70 + 23 * turn: hm.look(0, to); hm.advance(1.0 / 30.0)
 			d = hm.now(0); hm.put_gaze(0, 0, hm.gaze(0)); lid = HeadMotion.lids_packed(hm.lids(0)); hard = hm.pull(0)
 		elif "@" in hs: d = hm.drives(hs.get_slice("@", 0), float(hs.get_slice("@", 1)))
 		else:
