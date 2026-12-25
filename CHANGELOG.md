@@ -8,7 +8,8 @@ day the milestone was reached.
 - What you will see: the belly and cheek of a fish seen close stand as warm pearl white. Until now they were blue grey plaster, the first fault every blind judge of 25 Dec named on the snapper. All close fish, without a new pack.
 - Cause: the paint was already as light as paint can be. Under and beside a fish the light is the water's blue and half the sand's. `creature_school.gdshader` `pale_fill` gives pale skin that light in the sand's warm white and about twice as strong (`PALE_HUE`, `PALE_LIFT`), a pigment 0.75 of it and only on the underside (less, and a clownfish's lower half stood muddy brown).
 - Balanced on two fish: at one strength all round the all white sergeant major lost its roundness, and the bluish edges of its scales stood out as cyan specks.
-- Shader weight on the M1: body 10,309 (31 more) and fins 11,964 (40 more) of 12,000 instructions a pixel.
+- Only paint that is light as well as colourless counts as white (`PALE_WHITE`): at first grey counted too, and a snapper's grey mauve snout stood pink as a person's skin (blind judge).
+- Shader weight on the M1: body 10,332 and fins 11,961 of 12,000 instructions a pixel.
 
 ## A mouth that parts in the middle, and an eye that sits in skin (25 Dec, fish faces thread)
 - What you will see: when a close fish breathes, its lips part in front while their sides stay together, where the whole mouth used to drop open as one flat slot. Skin that meets the eyeball lies in a soft warm shade, the pale ring round the eye is quieter, and two small dark ticks at the eye's front and back are gone. All close fish, without a new pack.
