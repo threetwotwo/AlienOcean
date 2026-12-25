@@ -58,6 +58,7 @@ def lace(P, core, ring, mid, w, size, K, fade=None, line=0.0, soft=0.0):
     if on.sum() < 50 or (~on).sum() < 50: return core, ring
     s = min(LACE_IN * size, LACE_HALF * half_width(P, on)); t = 0.5 + (K['lace'][1] if fade else K['lace'][0]) * w * (mid - MID_MEAN)
     k = 0.25 if fade else float(np.clip(0.4 / s * LACE_EDGE * size, 0.08, 0.5)); scaled = np.clip(2 * w, 0, 1)
+    t = np.clip(t, k / 2, 1 - k / 2)          # (no pigment where there is no mark, and none missing where it is whole: with uneven scales the edge of a few read as pigment at 0, stray dark rings all over a pale flank, squirrelfish 25 Dec)
     read = lambda v: v + (smooth(t - k / 2, t + k / 2, v) - v) * scaled if fade else smooth(t - k / 2, t + k / 2, v + (lowpass(P, v, s) - v) * scaled)      # (naked skin has no scales to feel: blurred there too, the fine green lines of a wrasse's pink face ran together, 25 Dec)
     a = read(c)
     if ring is None: return a, None

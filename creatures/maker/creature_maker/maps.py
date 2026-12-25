@@ -69,6 +69,12 @@ def head_scaled(kind, x, y, eye, preop):
     return up * q('nape') + (1 - up) * (back * q('opercle') + (1 - back) * q('cheek'))
 
 
+def scaled_from(nape, gill, y, eye):
+    """where the body's scales begin: at the gill opening, and above the eye already at x = nape where the record says so (scales.nape): a squirrelfish's large scales run on over its nape to the bare forehead
+    (iNaturalist 611895881), and ended in a straight line down from the back's top they were a coat put on."""
+    return gill if nape is None else gill - (gill - nape) * skin.smooth(eye['y'] + 0.5 * eye['d'], eye['y'] + 0.9 * eye['d'], y)
+
+
 def scutes(rec, x, off, g=None):
     """a jack's scutes: along the straight, hinder part of its lateral line the scales have become a row of hard plates, each with a keel that ends in a point toward the tail, the largest on the stalk
     (record scales.scutes: s [first, last] in SL, n plates, high_SL the largest one's height). Without them a trevally's stalk was "any fish's" (blind judge, 25 Dec). off: how far a point of the
@@ -512,7 +518,7 @@ def bake_body(B, uvr, res, out, fins=None):
     # and the pigment, sheen and occlusion that ride on the relief stopped with them: the hard vertical head/body seam). The relief fades in
     # over SCALE_FADE_SL across the gill opening and over each bone's own step (PW, 0 at its outline); every material term that rides on the
     # relief reads hh = HBAR + (h - HBAR) x amp, whose mean is the same on scaled and naked skin, so the scales' end draws no line.
-    g_ = rec['gill_u']; sw = np.clip((x - (g_ - SCALE_FADE_SL / 2)) / SCALE_FADE_SL, 0, 1); sw = sw * sw * (3 - 2 * sw)
+    g_ = rec['gill_u']; sw = np.clip((x - (scaled_from(SC.get('nape'), g_, P[:, 1], rec['eye']) - SCALE_FADE_SL / 2)) / SCALE_FADE_SL, 0, 1); sw = sw * sw * (3 - 2 * sw)
     sw = sw * (1 - np.clip(PW, 0, 1))
     if SC['lateral_line'] <= 0: sw = np.zeros_like(sw)
     sw = sw * np.clip((1.004 - x / XEND) / 0.012, 0, 1)      # (to the stalk's very end: from there they run out onto the tail's root, near_fins.root_skin. Stopped 4 % before it they left a bald cuff)

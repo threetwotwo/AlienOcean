@@ -617,9 +617,9 @@
  "eye_from": "iNaturalist photo 258298416 (flat side-on by flash, 1138 px a body length, measured only): dark pupil, gold thread round it, deep red ring",
  "ground_tone": {
   "back": [
-   45,
-   43,
-   30
+   42,
+   38,
+   26
   ],
   "belly": [
    70,
@@ -641,10 +641,10 @@
    12
   ],
   "reach": [
-   0.32,
-   0.8
+   0.24,
+   0.55
   ],
-  "soft": 0.16,
+  "soft": 0.3,
   "from": "iNaturalist photos 611895881 (Rui Ribeiro, CC BY) and 258298416 (measured only): every scale red in its pocket, silver rose along its free edge; a thin rim on the back, most of the scale on the belly; 25 Dec evening. Until then pale blades on rows of their own (0.0165 SL apart), which missed the built scales"
  },
  "marks_seen": [
@@ -652,9 +652,9 @@
    "name": "bare forehead, rose over red",
    "fins": false,
    "lab": [
-    60,
-    36,
-    26
+    58,
+    26,
+    18
    ],
    "outlines": [
     [
@@ -939,9 +939,9 @@
    "name": "red in front of the eye, down to the lip",
    "fins": false,
    "lab": [
-    54,
-    48,
-    34
+    50,
+    42,
+    28
    ],
    "outlines": [
     [
@@ -1311,23 +1311,23 @@
  "fins_seen": {
   "dorsal": {
    "lab": [
-    46,
-    64,
-    48
+    36,
+    48,
+    30
    ],
    "tip_lab": [
-    46,
-    62,
-    46
+    34,
+    45,
+    28
    ],
    "from": "photos 258298416, 548539662, 145267349",
    "film": 0.85
   },
   "dorsal2": {
    "lab": [
-    56,
-    44,
-    46
+    50,
+    32,
+    40
    ],
    "tip_lab": [
     62,
@@ -1390,9 +1390,9 @@
    "film": 0.45,
    "root": {
     "lab": [
-     46,
-     60,
-     44
+     42,
+     48,
+     32
     ],
     "reach": 0.1,
     "soft": 0.06
@@ -1400,14 +1400,14 @@
   },
   "caudal": {
    "lab": [
-    54,
     52,
-    50
+    36,
+    44
    ],
    "tip_lab": [
-    56,
-    24,
-    52
+    58,
+    14,
+    50
    ],
    "from": "photos 258298416, 548539662, 145267349",
    "film": 0.75
@@ -1464,13 +1464,14 @@
  },
  "mouth_from": "photo 548539662 (shut) placed on the leading photo",
  "hand": {
-  "style.pure": 0.45,
+  "style.pure": 0.3,
   "paint.eye.look": {
    "bright": 0.25,
    "ring": 0.3,
    "iris2": "#a8503a",
    "inner": 0.12
-  }
+  },
+  "scales.nape": 0.255
  },
- "hand_from": "photos 258298416, 548539662: an orange red, not a crimson one; each scale is pale lilac with a narrow red edge; the iris a deep red with a thread of gold at the pupil"
+ "hand_from": "photos 258298416, 548539662: an orange red, not a crimson one; each scale is pale lilac with a narrow red edge; the iris a deep red with a thread of gold at the pupil; the body's scales run on over the nape to the bare forehead (photo 611895881)"
 }
