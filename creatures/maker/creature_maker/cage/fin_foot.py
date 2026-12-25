@@ -375,8 +375,11 @@ SHUT = np.radians([14, 28, 42, 56, 70, 81, 90])      # DEFAULT: past the first a
 TAIL_RAGGED = 0.25          # ESTIMATE from photos (snapper, sergeant major): no two rays carry the flesh equally far, and it runs out a little farther between two than on one: all ending on one line it was a seam
                             # across the whole tail, where two sheets of web become one (clownfish and moon wrasse, both blind judges, 25 Dec)
 FINGER = 0.22               # ESTIMATE from photos (moon wrasse, clownfish): the fin's own colour comes down into that skin along the rays and the skin runs out between them: at half way this much more and less
-OUT_FROM = 0.55             # DEFAULT: the skin the foot wears is the stalk's own next to it, this far to the stalk's end; from there on it is the same skin read back again (a stretched one drew
-                            # its scales as long smears), in the tone it has there, and thins away into the fin's own coat
+OUT_FROM = 0.55             # DEFAULT: the skin the foot wears is the stalk's own next to it, this far to the stalk's end; from there on the same skin goes on once more in the same direction (again), in the
+                            # tone it has there, and thins away into the fin's own coat. (A stretched one drew its scales as long smears; read back the way it came, two rows of scales stood back to
+                            # back and closed into dark holes as soon as scales showed on a stalk at all: snapper, 26 Dec)
+AGAIN = 0.8                 # DEFAULT: that second reading starts this far (x the first's length) behind the first
+AGAIN_OVER = 0.16           # DEFAULT: ... and takes over from it within this part of its length: less than a scale
 
 
 def build_tail(cards, fines, form, skin=None):
@@ -418,9 +421,10 @@ def _tail(card, fine, form, skin=None):
         S0 = np.c_[P[:, 0, :2], h0]; n0 = unit(grad(form.sd_flank, S0)); d = np.minimum(seat(skin, S0, n0), 0)[:, None] * n0; back = (1 - ease(u / 0.3)); P = P + np.concatenate([d[:, :2], 0 * d[:, :1]], 1)[:, None] * back[..., None]; h = h + d[:, 2:] * back
     row = lambda A: np.stack([[np.interp(Q3, way, A[i, :, j]) for j in range(A.shape[2])] for i in range(m)]).transpose(0, 2, 1); Pq, hq, uq = row(P), row(h[..., None])[..., 0], row(u[..., None])[..., 0]; k = len(Q3)
     # the skin it wears (OUT_FROM), and how far the fin's own coat takes over
-    full = (ahead + (1 - ahead) * np.interp(c, np.arange(nc), lv / edge)) * OUT_FROM; full = np.clip(full, 0.25, 0.8)[:, None]; soft = 0.06; back = full - np.sqrt((uq - full) ** 2 + soft ** 2) + (np.sqrt(full ** 2 + soft ** 2) - full); back = np.clip(back, 0, 1); held = np.where(uq < full, back, np.maximum(back, (np.sqrt(full ** 2 + soft ** 2) - soft)))
+    full = (ahead + (1 - ahead) * np.interp(c, np.arange(nc), lv / edge)) * OUT_FROM; full = np.clip(full, 0.25, 0.8)[:, None]; soft = 0.06; held = np.where(uq < full, np.clip(full - np.sqrt((uq - full) ** 2 + soft ** 2) + (np.sqrt(full ** 2 + soft ** 2) - full), 0, 1), np.sqrt(full ** 2 + soft ** 2) - soft)
+    more = full - np.abs(np.clip(uq - AGAIN * full, 0, None) - full); over = ease((uq - full * (1 - AGAIN_OVER)) / (full * AGAIN_OVER))
     def on(b): q = np.stack([[np.interp(b[i], u[i], P[i, :, j]) for j in range(2)] for i in range(m)]).transpose(0, 2, 1); return np.concatenate([q, np.asarray(form.skin_z(q[..., 0], q[..., 1]), float)[..., None]], -1)
-    look, tone = on(back), on(held); bare = np.clip((uq - full) / (1 - full), 0, 1); bare = np.clip(bare + FINGER * np.cos(2 * np.pi * (ph - np.round(ph)))[:, None] * 4 * bare * (1 - bare), 0, 1)      # (evenly: eased once more, olive turned to blue within a scale's width, a dark line across the trevally's tail)
+    look, again, tone = on(held), on(np.clip(more, 0, 1)), on(held); bare = np.clip((uq - full) / (1 - full), 0, 1); bare = np.clip(bare + FINGER * np.cos(2 * np.pi * (ph - np.round(ph)))[:, None] * 4 * bare * (1 - bare), 0, 1)      # (evenly: eased once more, olive turned to blue within a scale's width, a dark line across the trevally's tail)
     T = (Q3 ** (1 / (1 - ahead)))[None] * edge[c][:, None]; v0, v1 = uv[..., 1].min(), uv[..., 1].max(); du = (uv[0, -1, 0] - uv[0, 0, 0]) / (nc - 1); side = np.where(np.arange(m) < len(SHUT), -1, 1); U = uv[0, c, 0] + side * np.sin(turn) * np.minimum(1.5 * abs(du), 0.012) * np.sign(du); UV = np.stack([np.repeat(U[:, None], k, 1), v0 + T * (v1 - v0)], -1)
     ru = np.linspace(0, R - 1, rows); cc = np.repeat((c * (M - 1) / (nc - 1))[:, None], k, 1).ravel(); rr = np.stack([np.interp(T[i], t[:, c[i]], ru) for i in range(m)]).ravel(); hold = np.repeat(ease(Q3)[None], m, 0).ravel(); S = diags(1 - hold) @ _shares(cc, 0 * rr, R, M) + diags(hold) @ _shares(cc, rr, R, M)
     i = np.arange(m * k).reshape(m, k); F = np.stack([i[:-1, :-1], i[1:, :-1], i[1:, 1:], i[:-1, 1:]], -1).reshape(-1, 4); out = []
@@ -429,4 +433,4 @@ def _tail(card, fine, form, skin=None):
         N[:, 0] = unit(grad(form.sd_flank, V[:, 0])); w = 1 - ease(uq / 0.2)[..., None]; N = unit(N * (1 - w) + N[:, :1] * w); f = F if (np.cross(V.reshape(-1, 3)[F[:, 1]] - V.reshape(-1, 3)[F[:, 0]], V.reshape(-1, 3)[F[:, 3]] - V.reshape(-1, 3)[F[:, 0]])[:, 2] * z).sum() > 0 else F[:, ::-1]
         out.append((V.reshape(-1, 3), N.reshape(-1, 3), [list(map(int, a)) for a in f]))
     (V, N, F1), (V2, N2, F2) = out; one = len(V)
-    return dict(V=np.vstack([V, V2]), N=np.vstack([N, N2]), F=F1 + [[j + one for j in a] for a in F2], F1=F1, UV=np.tile(UV.reshape(-1, 2), (2, 1)), T=np.tile(T.ravel(), 2), S=vstack([S, S]).tocsr(), look=look.reshape(-1, 3), tone=tone.reshape(-1, 3), place=V, rise=np.repeat(Q3[None], m, 0).ravel(), bare=bare.ravel(), one=one, top=np.tile(np.repeat(np.array([int(np.argmin(np.abs(t[:, j] - edge[j]))) * nc + j for j in c]), k), 2), high=float(((edge - lv) * long_).max()), wide=float(long_f.max()), edge=edge, cols=m, rows=k)
+    return dict(V=np.vstack([V, V2]), N=np.vstack([N, N2]), F=F1 + [[j + one for j in a] for a in F2], F1=F1, UV=np.tile(UV.reshape(-1, 2), (2, 1)), T=np.tile(T.ravel(), 2), S=vstack([S, S]).tocsr(), look=look.reshape(-1, 3), again=(again.reshape(-1, 3), over.ravel()), tone=tone.reshape(-1, 3), place=V, rise=np.repeat(Q3[None], m, 0).ravel(), bare=bare.ravel(), one=one, top=np.tile(np.repeat(np.array([int(np.argmin(np.abs(t[:, j] - edge[j]))) * nc + j for j in c]), k), 2), high=float(((edge - lv) * long_).max()), wide=float(long_f.max()), edge=edge, cols=m, rows=k)

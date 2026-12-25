@@ -273,3 +273,13 @@ def test_a_fin_hangs_in_the_shade_of_its_fish():
     assert np.allclose(body_shade(V, N, lambda o, d: np.zeros(len(o), bool)), 1) and body_shade(V, N, slab, rho=.8)[0] > s[0] + .05          # nothing in the way: all of it; a white belly gives more back
     flank = lambda o, d: d[:, 2] < -.02; q = body_shade(np.zeros((1, 3)), N[:1], flank)[0]; assert .55 < q < .75          # a side fin before a flank keeps its outer half of the sky, and the flank's own light
     deep = lambda o, d: slab(o, d) | (o[:, 1] > 0); w = body_shade(np.vstack([[[0, .02, 0]], V]), np.tile([0, 0, 1.], (4, 1)), deep); assert np.isclose(w[0], w[1]) and np.allclose(w[1:], s)          # a root sunk in the flesh wears what the fin has where it comes out: no dark ring
+
+
+def test_a_fins_foot_of_flesh_is_lit_as_the_skin_it_comes_out_of():
+    """a tail's root runs on inside the stalk, and the light asked for in there was the stalk's inside: the root of a snapper's tail was a dark block with a hard corner (26 Dec)."""
+    from creature_maker.cage.near_fins import shade_map
+    x, y = np.meshgrid(np.linspace(0, 1, 9), np.linspace(-.2, .2, 5)); f = lambda n, m: [[r * m + i, r * m + i + 1, (r + 1) * m + i + 1, (r + 1) * m + i] for r in range(n - 1) for i in range(m - 1)]; F = f(5, 9); uv = np.stack([(y + .2) / .4, x], -1).reshape(-1, 2)
+    fin = dict(V=np.stack([x, y, 0 * x], -1).reshape(-1, 3), F=F, UV=uv); half = lambda o, d: np.where(o[:, 0] < .3, np.abs(o[:, 2]) < .1, (d[:, 0] < 0) & (np.abs(o[:, 2] + (.3 - o[:, 0]) / np.where(d[:, 0] == 0, -1, d[:, 0]) * d[:, 2]) < .1))      # a stalk 0.2 thick that ends at x = 0.3
+    z = np.where(x < .3, .12, np.clip(.12 - .3 * (x - .3), .001, 1)); foot = dict(V=np.stack([.5 * x, y, z], -1).reshape(-1, 3), N=np.tile([0, 0, 1.], (45, 1)), F1=F, UV=uv * [1, .5], one=45, rise=x.ravel()); orm = np.full((64, 64, 3), 255.0)
+    red = lambda feet: shade_map(dict(caudal=fin), orm, half, feet=feet)[::-1, 32, 0]; was, now = red(None), red(dict(caudal=foot)); assert was[2:16].max() < 225 and now[2:16].min() > 240, (was, now)      # planted: without its foot the root is dark
+    assert np.abs(now[34:] - was[34:]).max() < 1 and np.abs(np.diff(now)).max() < 40, np.diff(now)      # past the foot the sheet's own light, and no edge between the two

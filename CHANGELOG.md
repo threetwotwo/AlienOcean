@@ -10,6 +10,7 @@ day the milestone was reached.
 - Cause of the "one even grey sheet" (every blind judge on the silver fish): the mirror stood on the body's smooth form. Each scale now leans a little its own way and neighbours a little together (`coat/skin.lean`, style `near_skin.lean` = 4 and 3 degrees), and up close the mirror lies in the scales (`creature_school.gdshader` `scale_mirror`). Weighed: the body's program 10,353 of 12,000 (was 10,332), the fins' unchanged.
 - The muscle under the skin no longer shows through a mirror: faint slanted lines on a silver belly.
 - The fish throws its shade over its own fins (`cage/near_fins.shade_map`): a belly fin hangs under the belly, a side fin before the flank.
+- The scales run on over the root of the tail (`cage/fin_foot.py` `AGAIN`): that skin was the stalk's own read back the way it came, and as soon as scales showed there two rows stood back to back and closed into dark holes. A fin's foot of flesh is lit as the skin it comes out of (`near_fins.shade_map` feet), no dark corner at a tail's root.
 - A mark's middle colour may give way along the fish (`marks[].heart.run`): a moon wrasse's face bands are violet pink round the eye and coral where they end.
 
 ## Fins you can see light through (25 Dec, close fish thread; maker code, no pack uses it yet)
