@@ -40,13 +40,58 @@ def shark(RAW, PACK):      # the seven parts of its scene (its src/nurse.py) in 
     C = np.c_[(lambda c: (c * .45 + c.mean(1, keepdims=True) * .55) * [.66, .62, .62])(K[i].mean(1)), np.full(len(v), .6)]      # a grey tan: its own brown glowed orange in the sunbeam
     raw(os.path.join(RAW, "nurse_shark.raw"), v, n, C, t); print("shark", v.min(0).round(2), v.max(0).round(2), len(t), "triangles")
 
+SHEET = (18.5, 32.5, -27.0, -13.5)      # x, x, y, y of the sand with the picture's own ripples
+UNDER = .06                             # m the 1 m ground lies below it
+covered = lambda x, y: (x > SHEET[0] + .8) & (x < SHEET[1] - .8) & (y > SHEET[2] + .8) & (y < SHEET[3] - .8)
+
 def hollow(P, low=-19.74, whole=1.9, edge=2.2):      # the sharks lie at -19.66 in a bed they have worn into the sand: it stood 11 cm over their bellies and swallowed the front one's jaw (24 Dec)
     g = P["ground"]; f = os.path.join(HERE, "sandboxes", "canyons", "ground.b64"); G = np.frombuffer(base64.b64decode(open(f).read()), "<i2").reshape(g["ny"], g["nx"]) / 100.0; y, x = np.mgrid[0:g["ny"], 0:g["nx"]]
+    if g.pop("sheets", None): G = np.where(covered(x + g["x0"], y + g["y0"]), G + UNDER, G)      # run again: the ground comes back up first, or it would sink a little every time
     d = np.min([np.hypot(x * g["cell"] + g["x0"] - bx - t * m * np.cos(np.radians(a)), y * g["cell"] + g["y0"] - by - t * m * np.sin(np.radians(a))) for bx, by, a, m in BEDS for t in (-.4, 0, .4)], axis=0); k = np.clip((whole + edge - d) / edge, 0, 1); k = k * k * (3 - 2 * k)
     G = np.minimum(G, G + (low - G) * k); open(f, "w").write(base64.b64encode(np.round(G * 100).astype("<i2").tobytes()).decode()); print("bed in the sand:", int((k > 0).sum()), "cells")
 
+NOON = [np.array([x, -.028, (1 - x * x - .028 ** 2) ** .5]) for x in (.07, .13, .19, .25, .32)]      # the sun in the water, a quarter past twelve to a quarter past one
+TURF = np.array([.135, .15, .075])      # paint of the short algae that live where the sun falls
+def turf(RAW, parts, cell=.12, lo=np.array([10., -32., -21.5]), hi=np.array([42., -8., .5])):      # Stone the sun reaches is never bare and pale: algae take it. Where a midday ray gets down through the hole or a crack, the paint sinks to theirs, soft at the edge; left pale it burnt out to white beside the dim room (25 Dec)
+    from numba import njit, prange
+    @njit(parallel=True)
+    def free(V, lo, c, O, s):
+        o = np.zeros(len(O), np.float32)
+        for i in prange(len(O)):
+            p = (O[i] - lo) / c; k = 4.0; ok = True
+            while ok:
+                q = p + s * k; a, b, d = int(q[0]), int(q[1]), int(q[2]); k += .7
+                if d >= V.shape[2] or a < 0 or b < 0 or a >= V.shape[0] or b >= V.shape[1]: break
+                if d >= 0 and V[a, b, d]: ok = False
+            o[i] = ok
+        return o
+    n = np.ceil((hi - lo) / cell).astype(int); V = np.zeros(n, np.uint8); r = np.random.default_rng(1); mine = [q for q in parts if q.startswith("cave")]
+    for q in parts:
+        f = os.path.join(RAW, q + "_shade.raw")
+        if not os.path.exists(f): continue
+        v, _, _, t = read(f); Q = v[t]; Q = Q[((Q.max(1) > lo) & (Q.min(1) < hi)).all(1)]
+        if not len(Q): continue
+        m = np.ceil(np.linalg.norm(np.cross(Q[:, 1] - Q[:, 0], Q[:, 2] - Q[:, 0]), axis=1) / 2 / cell ** 2 * 5).astype(int) + 1; i = np.repeat(np.arange(len(Q)), m); a, b = r.random((2, len(i))); w = a + b > 1; a[w], b[w] = 1 - a[w], 1 - b[w]; g = ((Q[i, 0] + (Q[i, 1] - Q[i, 0]) * a[:, None] + (Q[i, 2] - Q[i, 0]) * b[:, None] - lo) / cell).astype(int); g = g[((g >= 0) & (g < n)).all(1)]; V[tuple(g.T)] = 1
+    bare = os.path.join(RAW, "bare"); os.makedirs(bare, exist_ok=True); [shutil.copy(os.path.join(RAW, q + ".raw"), bare) for q in mine]      # (kept, so that a second run paints clean stone)
+    all_ = [read(os.path.join(RAW, q + ".raw")) for q in mine]; v = np.concatenate([q[0] for q in all_]); N = np.concatenate([q[1] for q in all_]); sun = np.mean([free(V, lo, cell, v + N * .2, s) * (N @ s > .1) for s in NOON], axis=0) ** .5
+    k = cKDTree(v).query(v, k=40, workers=-1)[1][:, ::3]; soft = sun[k].mean(1); soft = soft[k].mean(1); soft = np.clip(soft * 1.5 + .25 * (soft > .02) * noise3(*v.T, .35, 77), 0, 1); tone = 1 + .35 * noise3(*v.T, .22, 78) * .6; at = 0
+    for q, (a, b, K, t) in zip(mine, all_):
+        w = soft[at:at + len(a), None] * .82; at += len(a); K = K.copy(); K[:, :3] = K[:, :3] * (1 - w) + (TURF * tone[at - len(a):at, None] + K[:, :3] * .12) * w; raw(os.path.join(RAW, q + ".raw"), a, b, K, t)
+    print("algae where the sun falls: %.1f %% of the cave's stone" % (100 * (soft > .4).mean()))
+
+def sheet(RAW, PACK, P):      # the cave's floor in 6 cm cells: the level's own heights, over them the ripples of the picture (30 cm apart, 6 cm high). On the 1 m ground the sand lay there blank
+    from scipy.ndimage import gaussian_filter, map_coordinates
+    g = P["ground"]; f = os.path.join(HERE, "sandboxes", "canyons", "ground.b64"); G = np.frombuffer(base64.b64decode(open(f).read()), "<i2").reshape(g["ny"], g["nx"]) / 100.0
+    s = np.load(os.path.join(PACK, "sand_heights.npz")); hx, hy, z = s["x"], s["y"], s["z"]; c = hx[1] - hx[0]; r = z - gaussian_filter(z, .25 / c); i = np.where((hx >= SHEET[0]) & (hx <= SHEET[1]))[0]; j = np.where((hy >= SHEET[2]) & (hy <= SHEET[3]))[0]; X, Y = np.meshgrid(hx[i], hy[j], indexing="ij")
+    e = np.clip(np.minimum.reduce([X - SHEET[0], SHEET[1] - X, Y - SHEET[2], SHEET[3] - Y]) / 1.2, 0, 1); e = e * e * (3 - 2 * e); H = map_coordinates(gaussian_filter(G, .0001), [Y - g["y0"], X - g["x0"]], order=1); H = H + (gaussian_filter(H, .35 / c) - H) * e; Z = H + np.clip(r[np.ix_(i, j)], -.045, .06) * 1.15 * e - .05 * (1 - e)
+    dx, dy = np.gradient(Z, c); N = np.dstack([-dx, -dy, np.ones_like(Z)]); N /= np.linalg.norm(N, axis=2, keepdims=True); n, m = Z.shape
+    def out(k, name, col):
+        x, y, q, w = X[::k, ::k], Y[::k, ::k], Z[::k, ::k], N[::k, ::k]; a, b = q.shape; u, v = [t.ravel() for t in np.meshgrid(np.arange(a - 1), np.arange(b - 1), indexing="ij")]; p = u * b + v; t = np.r_[np.c_[p, p + b, p + 1], np.c_[p + b, p + b + 1, p + 1]]; V = np.c_[x.ravel(), y.ravel(), q.ravel()]; raw(os.path.join(RAW, name), V, w.reshape(-1, 3), np.ones((len(V), 4)), t); return len(t)
+    print("sand sheet:", out(1, "cavesand.raw", 0), "triangles, ripples", np.percentile(r[np.ix_(i, j)], [2, 98]).round(3)); out(3, "cavesand_col.raw", 1)
+    y, x = np.mgrid[0:g["ny"], 0:g["nx"]]; x = x + g["x0"]; y = y + g["y0"]; on = covered(x, y); G = np.where(on, G - UNDER, G); open(f, "w").write(base64.b64encode(np.round(G * 100).astype("<i2").tobytes()).decode()); g["sheets"] = [P["ledges"]["dir"] + "/cavesand"]
+
 def main():
-    RAW = sys.argv[1]; shark(RAW, sys.argv[2]); F = os.path.join(HERE, "sandboxes", "canyons", "profile.json"); P = json.load(open(F)); keep = os.path.join(RAW, "uncut"); os.makedirs(keep, exist_ok=True); parts = [q for q in P["ledges"]["parts"] if q != "cavelight"]; edge = []; paint = []
+    RAW = sys.argv[1]; bare = os.path.join(RAW, "bare"); [shutil.move(os.path.join(bare, f), os.path.join(RAW, f)) for f in (os.listdir(bare) if os.path.isdir(bare) else [])]; shark(RAW, sys.argv[2]); F = os.path.join(HERE, "sandboxes", "canyons", "profile.json"); P = json.load(open(F)); keep = os.path.join(RAW, "uncut"); os.makedirs(keep, exist_ok=True); parts = [q for q in P["ledges"]["parts"] if q != "cavelight"]; edge = []; paint = []
     for n in parts:
         for k in ("", "_col", "_shade"):
             f = os.path.join(RAW, n + k + ".raw"); o = os.path.join(keep, n + k + ".raw")
@@ -75,11 +120,11 @@ def main():
     n = np.zeros_like(v); [np.add.at(n, t[:, k], f) for k in range(3)]; n /= np.linalg.norm(n, axis=1, keepdims=True); near = cKDTree(B).query(v, k=6)[1]; C = K[near].mean(1); C[:, 3] = np.clip(.35 + .6 * g(np.broadcast_to(u, H.shape))[:, 0], 0, 1)
     raw(os.path.join(RAW, "cavelight.raw"), v, n, C, t); z = np.zeros_like(v); raw(os.path.join(RAW, "cavelight_col.raw"), v, z, z, t); raw(os.path.join(RAW, "cavelight_shade.raw"), v - n * .12, n, z, t)
     life = P["forest"]["life"]; at = np.array([q[1] for q in life]); a, r, h = flat(at); out = (at[:, 2] > LOW) & (r < rim(a, h) + .25); P["forest"]["life"] = [q for q, o in zip(life, out) if not o]; P["ledges"]["parts"] = parts + ["cavelight"]; print(out.sum(), "corals over the hole out")
-    P["less"] = {"colonies": ["nurse_shark"]}; P["more"] = {"colonies": [{"kind": "rest", "species": "nurse_shark", "label": "Tawny nurse sharks", "doing": "asleep in a heap", "second": "one yawns and settles again", "size": 2.8, "flow_deg": 90, "seed": 5,
-        "body": "res://assets/world/canyons/nurse_shark.res", "at": [[x, y, -19.66] for x, y, _, _ in BEDS], "beds": [[a, m] for _, _, a, m in BEDS], "away": [11.5, -3.5, 3], "params": {"fid_m": 3.2, "still_k": .35, "hide_hl": 1.4, "rise_hl": 2.6, "wait_lo": 9, "wait_hi": 14, "notice_m": 12, "trust_s": 20}}]}
+    P["less"] = {"colonies": ["nurse_shark"]}; P.pop("more", None); P["heap"] = json.load(open(os.path.join(HERE, "sandboxes", "canyons", "heap.json")))      # the three sharks are alive (core/m35_lives/heap.gd); BEDS here = where they lie in the picture, "beds" there = the same bodies nose first
+    P["bodies"] = {"glassy_sweeper": "res://assets/creatures/glassy_sweeper/body.res"}      # the picture's own fish for the clouds under the roof (sweeper_bake.gd)
     P["ledges"]["chimney"] = {"foot": FOOT.tolist(), "up": SUN.round(4).tolist()}      # (tests/test_chimney.gd)
-    P["ledges"]["hue"] = .8; P["ledges"]["other"] = [{"begins": b, "stone": k, "tile": 3.0, "hue": h, "tone": t} for b, k, h, t in (("cave", "fine", .9, .8), ("caver", "fine", .5, 1.15), ("wall", "pores", .8, .62), ("room", "pores", .8, .62), ("pic", "pores", .8, .62))]      # (tools/blockout/ledge_pores.py)
-    hollow(P)
+    P["ledges"]["hue"] = .8; P["ledges"]["other"] = [{"begins": b, "stone": k, "tile": 3.0, "hue": h, "tone": t} for b, k, h, t in (("cave", "fine", .9, .8), ("wall", "pores", .8, .62), ("room", "pores", .8, .62), ("pic", "pores", .8, .62))]      # (tools/blockout/ledge_pores.py)
+    hollow(P); sheet(RAW, sys.argv[2], P); turf(RAW, P["ledges"]["parts"])
     json.dump(P, open(F, "w"), separators=(",", ":"))
 
 if __name__ == "__main__": main()

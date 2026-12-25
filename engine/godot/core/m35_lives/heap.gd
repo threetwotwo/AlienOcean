@@ -1,4 +1,4 @@
-## M35 Lives, the heap 0.1.0 (ecosystem thread, 23 Dec 2026): big sharks that sleep piled up in one bed, and go out at night to search a crack in the
+## M35 Lives, the heap 0.2.0 (ecosystem thread, 23 Dec 2026; the day: stories thread, 25 Dec): big sharks that sleep piled up in one bed, and go out at night to search a crack in the
 ## reef hole by hole. Nobody plans the round. Each one knows:
 ##   its want     hunger, which grows while it sleeps; in the dark, and hungry enough for one of its boldness, it wakes
 ##   its skin     the others in the heap: one that gets up bumps them, and they wake sooner
@@ -6,6 +6,10 @@
 ##   its feelers  a hole within CLOSE m has something in it or not; from WARM m its nose alone finds the hole the smell comes from
 ##   its ears     the thump of another one sucking at a hole
 ##   her          reach() and trust of core/m08_wary, by its own temperament (nature.gd): a rush drives it off, asleep or not; a curious one that has got used to her comes to look
+## By day (place.shade, place.loop and `lit`, all three the place's; without them it sleeps until dark):
+##   its eyes     the midday sun that comes down a chimney crawls over the sand; when it lies on a sleeper's face long enough, that one wakes, yawns, swims a slow round and lies down where no sun falls
+##   its skin     one that is left alone in the bed has nobody against its side: it wakes for that, and goes to where the others lie. One that rises makes the others twitch
+##   its joints   a sleeper that has lain still for minutes turns over: the same round, back to the same bed (so that it lives at any hour, not only at noon)
 ## The way is a line of points along the crack, on its floor: the place's, not the sharks'. Going out and coming back each keeps to its own right, so they pass in the narrows.
 ## Real and ours: sandboxes/grey_heap/PASS.md. Engine-free, seeded, fixed step.
 extends RefCounted
@@ -13,11 +17,12 @@ extends RefCounted
 const Wariness := preload("res://core/m08_wary/wariness.gd")
 const Nature := preload("res://core/m08_wary/nature.gd")
 const Body := preload("res://core/m35_lives/swimmer_body.gd")
-enum {SLEEP, WAKE, SEARCH, POKE, LOOK, HOME, SETTLE, FLEE}
-const DOING := ["asleep in the heap", "waking up", "searching the floor with its nose", "sucking at a hole", "coming to look at her", "on its way home", "lying down in the heap", "gone"]
+enum {SLEEP, WAKE, SEARCH, POKE, LOOK, HOME, SETTLE, FLEE, ROUND}
+const DOING := ["asleep in the heap", "waking up", "searching the floor with its nose", "sucking at a hole", "coming to look at her", "on its way home", "lying down in the heap", "gone", "swimming a slow round"]
 const DEF := {"hungry_s": 260.0, "wakes_at": 0.62, "dark_lux": 40.0, "bump": 0.14, "wake_s": 4.0, "cruise": 0.62, "burst": 2.4, "low": 0.42, "side": 0.55, "len_smell": 34.0, "faint": 0.03, "meal": 0.34, "poke_s": 4.5,
 	"round_s": 210.0, "hears_m": 16.0, "again_s": [140.0, 260.0], "fid_m": 2.0, "still_k": 0.35, "rush_k": 3.6, "trust_s": 16.0, "notice_m": 14.0, "asleep_k": 0.6, "look_trust": 0.5, "look_curious": 0.6, "look_m": 8.0, "look_every": 70.0,
-	"look_s": 12.0, "sooner": 3.0, "calm_s": 40.0}
+	"look_s": 12.0, "sooner": 3.0, "calm_s": 40.0,
+	"sun_s": 11.0, "alone_s": 26.0, "stiff_s": 420.0, "laps": 1.0, "glide": 0.0, "ring_m": 1.45, "round_v": 0.62, "yawns": 0.75}
 const CLOSE := 2.7; const WARM := 4.6
 
 class Shark:
@@ -26,6 +31,7 @@ class Shark:
 	var body = Body.new(); var bed := Vector3.ZERO; var face := Vector3.FORWARD
 	var state := 0; var t := 0.0; var hunger := 0.5; var stirred := 0.0; var trust := 0.0; var fled := 0.0
 	var s := 0.0; var dir := 1; var out_t := 0.0; var fed := 0; var smell := 0.0; var hole := -1; var lost := 0.0; var goal_s := INF; var looked := -1e9; var ring := 0.0; var near := 0.0; var barren := {}
+	var order := 0; var set_ := 0; var glare := 0.0; var stiff := 0.0; var alone := 0.0; var twitch := 0.0; var yawn_at := 1e9; var u := 0.0; var laps := 0.0; var leg := 0; var past := 0.0; var why := ""; var had := false; var rose := -1e9
 
 var p := {}
 var sharks: Array = []
@@ -41,11 +47,15 @@ var t := 0.0
 var her := Vector3(0, 1e6, 0); var her_v := 0.0
 var nose := true; var touch := true      # for tests: what if they could not
 var floor_y := Callable()
+var lit := Callable()                    # (where: Vector3) -> 0..1: how much sun falls there now; not given = it never does
+var beds: Array = []                     # the places to lie: [[Vector3, facing] a shark] each; the first is home, the next ones lie in the shade
+var loop := PackedVector3Array()         # a ring of free water over the bed
+var _laid := 0                           # who lay down last lies on top
 var _rng := RandomNumberGenerator.new(); var _look := 0.0
 
 ## place: {way: [Vector3], holes: [Vector3], beds: [[Vector3, facing], ...], floor: Callable(x, z) -> y, flow, rooms}; who: [{name, length, who, temper}], one a bed
 func setup(place: Dictionary, who: Array, seed_: int, params := {}) -> void:
-	p = Wariness.DEFAULTS.duplicate(); p.merge(DEF, true); p.merge(params, true); _rng.seed = seed_; floor_y = place.floor; flow = float(place.get("flow", 1.0)); rooms = place.get("rooms", [])
+	p = Wariness.DEFAULTS.duplicate(); p.merge(DEF, true); p.merge(params, true); _rng.seed = seed_; floor_y = place.floor; flow = float(place.get("flow", 1.0)); rooms = place.get("rooms", []); beds = [place.beds] + ([place.shade] if place.has("shade") else []); loop = PackedVector3Array(place.get("loop", []))
 	way = PackedVector3Array(place.way); var acc := 0.0
 	for i in way.size():
 		if i > 0: acc += way[i].distance_to(way[i - 1])
@@ -54,7 +64,13 @@ func setup(place: Dictionary, who: Array, seed_: int, params := {}) -> void:
 	for i in who.size():
 		var a := Shark.new(); var q: Dictionary = who[i]; a.name = q.get("name", "shark %d" % i); a.length = float(q.get("length", 2.5)); a.temper = Nature.Individual.temper(int(q.get("who", Nature.Individual.of(seed_, i))), q)
 		a.p = p.duplicate(); Nature.shape(a.p, a.temper); a.bed = place.beds[i][0]; a.face = place.beds[i][1]; a.body.half = 0.22; a.body.turn = 1.3; a.body.trail_len = a.length + 0.3; a.body.place(a.bed, a.face)
-		a.hunger = _rng.randf_range(0.36, 0.46); a.s = along(a.bed); bed_s = a.s if i == 0 else bed_s; sharks.append(a)
+		a.hunger = _rng.randf_range(0.36, 0.46); a.s = along(a.bed); bed_s = a.s if i == 0 else bed_s; a.order = i; _laid = i; a.stiff = _rng.randf_range(0.0, 0.4); sharks.append(a)
+		if place.has("curl"): _curl(a, deg_to_rad(float(place.curl[i])))
+
+## It lies bent: the way it came is a bow, turned by `by` from nose to tail.
+func _curl(a, by: float) -> void:
+	var q: Vector3 = a.body.pos; var n: int = a.body.trail.size()
+	for i in n: a.body.trail[i] = q; q -= a.face.rotated(Vector3.UP, by * smoothstep(0.15, 1.0, float(i) / n)) * Body.STEP
 
 ## ---- the way ----
 func along(q: Vector3) -> float:
@@ -82,6 +98,20 @@ func scent(s: float) -> Array:
 func asleep_n() -> int: return sharks.filter(func(a): return a.state == SLEEP).size()
 func _home() -> int: return _rng.randi_range(1, 2) if _rng.randf() < 0.85 else 0
 func in_bed(a) -> bool: return a.state == SLEEP or a.state == WAKE
+## Where to lie down: with the others, unless the sun is on it; else the first bed without sun.
+func _choose(a) -> void:
+	var k := sharks.find(a); var best := 0; var bv := -INF
+	for i in beds.size():
+		var v := -0.1 * i - (10.0 * float(lit.call(beds[i][k][0] + Vector3.UP * 0.15)) if lit.is_valid() else 0.0)
+		for b in sharks: if b != a and b.set_ == i and (in_bed(b) or b.state == SETTLE): v += 2.0
+		if v > bv: bv = v; best = i
+	a.set_ = best; a.bed = beds[best][k][0]; a.face = beds[best][k][1]
+func _runs_in(a) -> bool:
+	var to: Vector3 = (a.bed - a.body.pos) * Vector3(1, 0, 1); var far: float = to.dot(a.face); var aside: float = (to - a.face * far).length()
+	return far > a.length * 0.7 and far < a.length * 0.7 + 3.0 and aside < 0.3 + 0.35 * far and to.normalized().dot((a.body.fwd() * Vector3(1, 0, 1)).normalized()) > 0.5
+func _settle(a) -> void: _choose(a); _go(a, SETTLE); a.leg = 0; _say(a, "goes to lie down")
+## How far its mouth is open, 0..1: once, as it wakes, or lying there when another one has stirred it
+func yawning(a) -> float: var q: float = t - a.yawn_at; return smoothstep(0.0, 0.9, q) * (1.0 - smoothstep(1.7, 2.5, q)) if q > 0.0 and q < 2.6 and a.state != FLEE else 0.0
 func _say(a, what: String) -> void: events.append([snappedf(t, 0.01), a.name, what])
 func _go(a, s: int) -> void: a.state = s; a.t = 0.0
 
@@ -114,9 +144,14 @@ func _think(a, dt: float, lux: float) -> void:
 		SLEEP:
 			var close: bool = a.body.pos.distance_to(her) < float(p.look_m) and her_v < float(p.calm_v)      # the stage manager's rule: with her resting there its want grows faster, nothing else
 			a.hunger = minf(1.0, a.hunger + dt / (float(p.hungry_s) * rest) * (float(p.sooner) if close else 1.0)); a.stirred *= exp(-dt / 30.0)
-			if lux < float(p.dark_lux) and a.hunger + a.stirred > float(p.wakes_at) + 0.22 * (0.5 - a.temper.bold): _go(a, WAKE); _say(a, "wakes")
+			a.twitch *= exp(-dt / 0.8)
+			if lux < float(p.dark_lux):
+				if a.hunger + a.stirred > float(p.wakes_at) + 0.22 * (0.5 - a.temper.bold): a.why = "hunger"; _go(a, WAKE); _say(a, "wakes")
+			elif loop.size() > 2: _doze(a, dt, close, rest)
 		WAKE:
-			if a.t > float(p.wake_s):
+			if a.why != "hunger":
+				if a.t > float(p.wake_s): _rise(a)
+			elif a.t > float(p.wake_s):
 				_go(a, SEARCH); a.out_t = 0.0; a.fed = 0; a.dir = -int(flow); a.goal_s = INF; a.hole = -1; a.lost = 0.0; _say(a, "goes out")
 				if touch: for b in sharks: if b != a and b.state == SLEEP: b.stirred += float(p.bump)
 		SEARCH: _search(a, dt, here)
@@ -129,19 +164,52 @@ func _think(a, dt: float, lux: float) -> void:
 				if h.food > 0.0 and _rng.randf() < 0.75: a.hunger = maxf(0.0, a.hunger - float(p.meal)); a.fed += 1; h.food -= 1; _say(a, "gets it")
 				h.until = t + _rng.randf_range(p.again_s[0], p.again_s[1]); a.hole = -1; _go(a, SEARCH)
 		LOOK:
-			if a.t > float(p.look_s) or her_v > float(p.calm_v): _go(a, SEARCH if a.out_t < float(p.round_s) else HOME); a.looked = t
+			if loop.size() > 2 and a.body.pos.distance_to(her) > float(p.ring_m) + 0.9 and t - a.looked < 14.0: a.t = 0.0; a.ring = atan2(a.body.pos.z - her.z, a.body.pos.x - her.x)      # by day it comes from the bed, some metres off: the look begins when it is there
+			if a.t > float(p.look_s) or her_v > float(p.calm_v): _go(a, ROUND if loop.size() > 2 and not a.why in ["hunger", "fright"] else HOME if a.why == "fright" else SEARCH if a.out_t < float(p.round_s) else HOME); a.looked = t; a.u = _loop_at(a.body.pos) if loop.size() > 2 else 0.0; a.laps = maxf(a.laps, _laps(a) - 0.35)      # that was its round, nearly
+		ROUND:
+			a.stiff = 0.0
+			if a.laps >= _laps(a):                          # it goes on round until it comes past its place the way it will lie: a long body lies as it swam in, and one that turned round on its bed slept folded in two
+				_choose(a)
+				if _runs_in(a) or a.laps > _laps(a) + 1.3: _settle(a); a.leg = int(_runs_in(a))
 		HOME:
-			if absf(here - along(a.bed)) < 1.6 or a.body.pos.distance_to(a.bed) < 2.5: _go(a, SETTLE)
+			if absf(here - along(a.bed)) < 1.6 or a.body.pos.distance_to(a.bed) < 2.5: _settle(a)
 		SETTLE:
-			if a.body.pos.distance_to(_lie(a)) < 0.12 and a.body.speed < 0.12 or a.t > 30.0: _go(a, SLEEP); a.hunger = minf(a.hunger, 0.35); _say(a, "is asleep again")
+			if a.body.pos.distance_to(_lie(a)) < 0.12 and a.body.speed < 0.12 or a.t > (30.0 if a.body.pos.distance_to(_lie(a)) < 0.6 else 70.0):
+				_go(a, SLEEP); a.hunger = minf(a.hunger, 0.35); a.glare = 0.0; a.stiff = 0.0; a.alone = 0.0; a.had = false; _laid += 1; a.order = _laid; _nudge(a, 0.7); _say(a, "is asleep again")
 		FLEE:
 			a.fled = 0.0 if her.distance_to(a.body.pos) < 9.0 and her_v > float(p.calm_v) else a.fled + dt
 			if here < 2.0: a.dir = 1
 			elif here > at_s[-1] - 2.0: a.dir = -1
-			if a.fled > float(p.calm_s): _go(a, SEARCH if a.hunger > 0.4 else HOME); a.dir = 1 if along(a.bed) > here else -1
+			if a.fled > float(p.calm_s): _go(a, SEARCH if a.hunger > 0.4 and lux < float(p.dark_lux) else HOME); a.why = "hunger" if a.state == SEARCH else "fright"; a.dir = 1 if along(a.bed) > here else -1
 	if a.state in [SEARCH, POKE, LOOK]: a.out_t += dt
-	if a.state in [SEARCH, HOME] and a.temper.curious >= float(p.look_curious) and a.trust > float(p.look_trust) and her_v < 0.6 and t - a.looked > float(p.look_every) and a.body.pos.distance_to(her) < float(p.look_m) and _roomy(her):
+	if a.state in [SEARCH, HOME, ROUND] and a.temper.curious >= float(p.look_curious) and a.trust > float(p.look_trust) and her_v < 0.6 and t - a.looked > float(p.look_every) and (a.state != ROUND or a.looked < a.rose) and a.body.pos.distance_to(her) < float(p.look_m) and _roomy(her):
 		_go(a, LOOK); a.looked = t; a.ring = atan2(a.body.pos.z - her.z, a.body.pos.x - her.x); _say(a, "looks at her")
+
+## By day it wakes for the sun on its face, for being left alone, or to turn over.
+func _doze(a, dt: float, close: bool, rest: float) -> void:
+	var k: float = float(p.sooner) * 0.5 if close else 1.0; var sun: float = float(lit.call(a.body.pos + Vector3.UP * 0.12)) if lit.is_valid() else 0.0
+	a.glare = clampf(a.glare + dt / (float(p.sun_s) * rest) * (sun if sun > 0.0 else -0.3), 0.0, 1.0)
+	var mates := sharks.filter(func(b): return b != a and in_bed(b) and b.set_ == a.set_).size(); var gone := sharks.filter(func(b): return b.state in [SLEEP, SETTLE] and b.set_ != a.set_).size()
+	a.alone = a.alone + dt / (float(p.alone_s) * (0.6 + 0.8 * a.temper.bold)) if touch and mates == 0 and gone > 0 and a.had else maxf(0.0, a.alone - dt / 10.0)
+	a.had = a.had or mates > 0                           # only one that has lain against another misses it
+	a.stiff += dt / (float(p.stiff_s) * rest) * k
+	if a.glare >= 1.0: a.why = "the sun is on its face"
+	elif a.alone >= 1.0: a.why = "it lies alone"
+	elif a.stiff >= 1.0 and sharks.all(func(b): return b == a or b.state == SLEEP): a.why = "it turns over"
+	else: return
+	_go(a, WAKE); _say(a, "stirs: " + a.why); a.yawn_at = t + 1.3 if a.why == "it turns over" or _rng.randf() < float(p.yawns) else 1e9
+
+func _rise(a) -> void: _go(a, ROUND); a.rose = t; a.u = _loop_at(a.body.pos); a.laps = 0.0; a.glare = 0.0; a.alone = 0.0; a.twitch = 0.0; _say(a, "rises"); _nudge(a, 1.0)
+## One that rises or squeezes in is felt by those beside it: a twitch, sometimes a yawn, and they lie a little lighter
+func _nudge(a, k: float) -> void:
+	if not touch: return
+	for b in sharks: if b != a and b.state == SLEEP and b.set_ == a.set_: b.twitch = k; b.glare = minf(b.glare + 0.1 * k, 0.95); if _rng.randf() < 0.4: b.yawn_at = t + _rng.randf_range(1.0, 2.5)
+func _laps(a) -> float: return float(p.laps) * (0.35 + 0.8 * a.temper.lively)
+func _loop_at(q: Vector3) -> float:
+	var best := INF; var r := 0.0
+	for i in loop.size(): var d := loop[i].distance_squared_to(q); if d < best: best = d; r = float(i)
+	return r
+func _on_loop(u: float) -> Vector3: var i := int(floorf(u)); return loop[posmod(i, loop.size())].lerp(loop[posmod(i + 1, loop.size())], u - floorf(u))
 
 func _roomy(q: Vector3) -> bool:
 	for r in rooms: if q.distance_to(r[0]) < float(r[1]): return true
@@ -174,6 +242,32 @@ func _taken(a, i: int) -> bool:
 	for b in sharks: if b != a and b.state == POKE and b.hole == i: return true
 	return false
 
+## Round her, not at her: a goal that lies past her is reached along the edge of the room it leaves her, on the side it has begun with (the shy leave more).
+func _aside(a, goal: Vector3, room: float) -> Vector3:
+	var to: Vector3 = her - a.body.pos; to.y = 0.0; var far := to.length(); var way_: Vector3 = goal - a.body.pos; way_.y = 0.0
+	if far > room + 2.5 or absf(her.y - a.body.pos.y) > 2.0: a.past = 0.0; return goal
+	var u := clampf(to.dot(way_) / maxf(way_.length_squared(), 0.01), 0.0, 1.0)
+	if (way_ * u - to).length() >= room: a.past = 0.0; return goal      # its way is free
+	var n := to / maxf(far, 0.05); var side := Vector3(-n.z, 0, n.x); var f: Vector3 = a.body.fwd()
+	if a.past == 0.0: a.past = 1.0 if (f * 0.7 + way_.normalized() * 0.3 + ((_mid() - her) * Vector3(1, 0, 1)).limit_length(0.4)).dot(side) >= 0.0 else -1.0      # the way it is going already; in doubt past the bed's side of her: there is water
+	var sn := clampf(room / maxf(far, 0.05), 0.0, 1.0); var dir: Vector3 = (n * sqrt(1.0 - sn * sn) + side * a.past * sn).normalized() if far > room else (side * a.past - n * clampf((room - far) / room * 2.0, 0.0, 1.0)).normalized()
+	var q: Vector3 = a.body.pos + dir * 2.0; q.y = lerpf(goal.y, minf(goal.y, her.y - 2.0 + 0.7 * a.temper.bold), clampf((room + 2.0 - far) / 1.5, 0.0, 1.0)) if a.state != LOOK else lerpf(a.body.pos.y, goal.y, 0.5); return q      # and low, under her
+func _mid() -> Vector3:
+	if _middle == Vector3.INF: _middle = Vector3.ZERO; for l in loop: _middle += l / loop.size()
+	return _middle
+var _middle := Vector3.INF
+const FEELS := 1.5                       # m
+const NEAR := 0.42                       # m: no nearer to it than this
+var press := Callable()                  # (where) -> Vector4(the way out of the rock: x, y, z; how far it is nearer than NEAR, 0 = free)
+var feel := Callable()                   # (from, direction) -> Vector4(the rock's face: x, y, z; metres to it that way, FEELS or more when free)
+func _room(a) -> float: return 2.7 - 0.9 * a.temper.bold
+
+## The round itself makes room for her: where she hangs on it or close by, it runs past her on the bed's side, where there is water. (Turning aside only when she was near sent a long body, which swims its turns, the wrong way: 0.4 m.)
+func _past_her(a, q: Vector3) -> Vector3:
+	var room: float = 2.6 - 1.0 * a.temper.bold; var off := q - her; if off.length() >= room: return q
+	var to_mid := _mid() - her; var w := smoothstep(0.3, 1.2, to_mid.length()); var n := (off.normalized() * (1.0 - 0.7 * w) + to_mid.normalized() * w); n.y *= 0.4
+	return her + n.normalized() * room
+
 ## Where it lies: the one on top is higher only while there is one under it.
 func _lie(a) -> Vector3:
 	var k := sharks.find(a); var up := 0.0
@@ -199,10 +293,48 @@ func _move(a, dt: float) -> void:
 			var h: Vector3 = her - a.body.pos
 			if h.dot(f) > -0.3 and h.length() < 2.4: goal += (right * signf(-h.dot(right) + 0.01) * 0.6 + Vector3.UP * signf(-h.y + 0.2) * 0.5) * (1.0 - h.length() / 2.4) * 2.0
 			var o: float = (goal - point(a.s + 1.9 * a.dir)).dot(right); goal += right * (clampf(o, minf(0.0, -side_room(a.s, -a.dir)), maxf(0.0, side_room(a.s, a.dir))) - o)      # round the others and her, but not into the wall
+		ROUND:                                           # over the bed, round and round, at its ease; out of her way and the others'
+			v = float(p.round_v) * pace; var step_: float = loop[int(a.u) % loop.size()].distance_to(loop[(int(a.u) + 1) % loop.size()])
+			var off_: Vector3 = a.body.pos - _past_her(a, _on_loop(a.u))
+			if Vector2(off_.x, off_.z).length() < 1.7: a.u += dt * v * 1.15 / maxf(step_, 0.05); a.laps += dt * v * 1.15 / maxf(step_, 0.05) / loop.size()
+			goal = _past_her(a, _on_loop(a.u)); f = (goal - a.body.pos).normalized(); right = Vector3(-f.z, 0, f.x).normalized()
+			for b in sharks:
+				if b == a or in_bed(b): continue
+				var d: Vector3 = b.body.pos - a.body.pos
+				if d.length() < 2.6 and d.dot(f) > -0.3: goal += Vector3.UP * (0.8 if a.length > b.length else -0.3) * (1.0 - d.length() / 2.6)
+			goal = _aside(a, goal, _room(a))
 		POKE:
 			var h: Vector3 = holes[a.hole].p; var d: Vector3 = h - a.body.pos; d.y = 0.0; goal = h - d.normalized() * 0.45 + Vector3.UP * 0.05; v = 0.55; face = d.normalized(); tip = -0.38 * smoothstep(0.3, 1.2, a.t) if d.length() < 0.9 else 0.0
 		LOOK:
-			a.ring += dt * 0.42 / 1.35 * pace; goal = her + Vector3(cos(a.ring), -0.15, sin(a.ring)) * 1.45; v = 0.6 * pace
-		SETTLE: goal = _lie(a); v = 0.4; face = a.face
+			a.ring += dt * 0.42 / 1.35 * pace * 1.45 / float(p.ring_m); goal = her + Vector3(cos(a.ring), -0.15, sin(a.ring)) * float(p.ring_m); v = 0.6 * pace
+			if loop.size() > 2: goal = _aside(a, goal, float(p.ring_m) * 0.72)
+		SETTLE:
+			goal = _lie(a); v = 0.4; face = a.face
+			if float(p.glide) > 0.0 and a.leg == 0:      # it comes in from behind its place, along it, so that it lies as it swam
+				var in_: Vector3 = goal - a.face * a.length * float(p.glide) + Vector3.UP * 0.55; var d: Vector3 = a.body.pos - in_
+				if Vector2(d.x, d.z).length() < 0.6 or a.t > 14.0: a.leg = 1
+				else: goal = _aside(a, in_, _room(a)); v = 0.6; face = Vector3.ZERO
 	if a.state in [SEARCH, HOME, FLEE]: goal.y = maxf(goal.y, float(floor_y.call(goal.x, goal.z))) + float(p.low)
+	if loop.size() > 2 and (a.state == ROUND or a.state == SETTLE and (a.leg == 0 or a.body.pos.distance_to(goal) > 1.6)):      # and her, felt the same way: where the rock leaves it no room beside her it slips by under her
+		var from_her: Vector3 = a.body.pos - her; var d := from_her.length(); var room := _room(a) * 1.15
+		var g: Vector3 = goal - a.body.pos; var f_: Vector3 = a.body.fwd(); var r_ := Vector3(-f_.z, 0, f_.x); var beside := signf(r_.dot(from_her))
+		if d < room + a.length * 0.32 and f_.dot(from_her) < 0.3 * d and g.dot(f_) < 0.2 * g.length() and signf(r_.dot(g)) != beside: goal = a.body.pos + (f_ * 0.3 + r_ * beside) * 2.0      # it turns round on the side away from her: its turn is as wide as she is near
+		if d < room: goal = a.body.pos + (goal - a.body.pos).limit_length(2.0) + ((from_her * Vector3(1, 0, 1)).normalized() * 1.5 + Vector3.DOWN * 1.8) * (room - d) / room * 4.0
+	if a.body.bend > 0.0 and feel.is_valid():      # the rock beside its nose, felt through the water it pushes ahead: it leans away from it
+		var nose: Vector3 = a.body.fwd(); nose.y = 0.0; nose = nose.normalized(); var side := Vector3(-nose.z, 0, nose.x)
+		for k in [-1.0, 1.0]:
+			var d: float = feel.call(a.body.pos, nose * 0.8 + side * k * 0.6).w
+			if d < FEELS: goal = a.body.pos + (goal - a.body.pos).limit_length(2.0) - side * k * (FEELS - d) * 2.5
+	a.body.bend = a.length * 0.32 if loop.size() > 2 and (a.state in [ROUND, LOOK] or a.state == SETTLE and (a.leg == 0 or a.body.pos.distance_to(a.bed) > 0.8)) else 0.0      # it swims its turns; before, it folded up on the spot
+	a.body.gap = 0.0 if a.state == SETTLE and (a.leg == 1 or float(p.glide) <= 0.0) or a.state == SLEEP else 0.25
+	var solid: bool = a.body.bend > 0.0 and feel.is_valid(); var was: Vector3 = a.body.pos
+	if solid and feel.call(was, a.body.fwd()).w < 0.8: a.body.bend = 0.0      # its nose is at the rock: it folds round, on the spot
 	a.body.step(dt, goal, v, floor_y, [], face, tip, fast)
+	if a.state == SLEEP: a.body.shift(a.body.pos - was)      # moved in its sleep, by one that squeezes in: the whole of it, not nose first (its way then stood upright, and it rose with its head thrown back)
+	if loop.size() > 2 and (a.state == SLEEP and a.t < 12.0 or a.state == SETTLE and a.body.pos.distance_to(a.bed) < 1.2):      # it sinks onto the sand along its whole length, not only where its nose is (it slept as an arch)
+		var over_: float = maxf(0.0, _lie(a).y - float(floor_y.call(a.bed.x, a.bed.z))); var k := 1.0 - exp(-0.7 * dt); var tr: PackedVector3Array = a.body.trail
+		for i in range(1, tr.size()): tr[i].y = lerpf(tr[i].y, float(floor_y.call(tr[i].x, tr[i].z)) + over_, k * minf(1.0, i * 0.12))
+		a.body.trail = tr
+	if solid:
+		var h: Vector4 = press.call(a.body.pos)      # and rock is rock: what of its way goes into it is taken off, and it is eased away
+		if h.w > 0.0: var n_ := Vector3(h.x, h.y, h.z); var in_: float = (a.body.pos - was).dot(n_); a.body.pos += n_ * (maxf(-in_, 0.0) + h.w * minf(dt * 3.0, 1.0)); a.body.vel -= n_ * minf(a.body.vel.dot(n_), 0.0)

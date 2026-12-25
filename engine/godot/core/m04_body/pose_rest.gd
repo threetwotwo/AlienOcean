@@ -134,6 +134,7 @@ func solve_seat(dt: float, seat: Transform3D, kind: String, t: float, o := {}) -
 		var sh: Vector3 = shoulder_l if side < 0.0 else shoulder_r
 		var h := so * Vector3(side * 0.165, 0.145 + breath * 0.6, -0.24)
 		var pl := so * Vector3(side * 0.28, 0.11, 0.02)
+		if o.has("hands"): h = o.hands[0 if side < 0.0 else 1]; pl = so * Vector3(side * 0.34, 0.05, 0.06)      # on something held (a sub's sticks)
 		var ik := BM.two_bone(sh, h, pl, rig.upper_arm_len, rig.forearm_len, 0.990, 0.04, 136.0)
 		var fd: Vector3 = (ik.eff - ik.mid).normalized()
 		var zb: Vector3 = (body_axis_y * 0.85 + body_right * (side * 0.35)).normalized()
@@ -264,6 +265,13 @@ func solve_lie(dt: float, lie: Transform3D, pillow: Transform3D, t: float, o := 
 		var solved := BM.leg(hip, foot, side, -spine, belly, rig.thigh_len, rig.shin_len, {
 			"softReach": 0.990, "softMargin": 0.05, "minFlexDeg": 8.0, "maxFlexDeg": 112.0,
 			"maxHipExtDeg": 14.0, "maxHipFlexDeg": 102.0, "kneeOutBias": 0.08, "kneeLiftBias": 0.09, "anklePitchRad": -0.24})
+		if rig.fd_sole > 0.0:
+			# (thick boots) the heel rests on the mattress: 0.062 is a bare heel's ankle height, her boot's stood 52 mm in it
+			var deep := 0.0
+			for e in rig.sole_pts: deep = maxf(deep, -(((solved.finMat as Transform3D) * e) - P.call(0.0, 0.0, 0.0)).dot(lo.basis.y.normalized()))
+			solved = BM.leg(hip, foot + lo.basis.y.normalized() * (deep + 0.002), side, -spine, belly, rig.thigh_len, rig.shin_len, {
+				"softReach": 0.990, "softMargin": 0.05, "minFlexDeg": 8.0, "maxFlexDeg": 112.0,
+				"maxHipExtDeg": 14.0, "maxHipFlexDeg": 102.0, "kneeOutBias": 0.08, "kneeLiftBias": 0.09, "anklePitchRad": -0.24})
 		legs[i] = {"ik": solved.ik, "finMat": solved.finMat, "finDir": solved.finDir}
 	return _pack("rest_lie", "bunk", head, chest, waist, pelvis, shoulder_l, shoulder_r, hip_l, hip_r, right, body_back,
 		spine, arms, legs, chest_mat, pelvis_mat, P.call(-0.04, 0.06, 0.56))

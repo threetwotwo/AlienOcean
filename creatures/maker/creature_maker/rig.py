@@ -352,12 +352,22 @@ def link_curve(L, name):
     return c
 
 
+_LINK = {}
+
+
+def _link(C, rec, V):
+    """the linkage of the fish in hand, kept while it is the same one: its table of the maxilla's turns takes a tenth of a second to make, and the export asks some 900 times (every frame of every
+    head clip): 100 s of an export up to 25 Dec."""
+    if _LINK.get('C') is not C or _LINK.get('rec') is not rec or _LINK['fault'] != C.get('rig_fault'): _LINK.update(C=C, rec=rec, fault=C.get('rig_fault'), L=link_of(C, rec, V))
+    return _LINK['L']
+
+
 def gape_moves(C, V, rec, bl, g):
     """{bone: degrees or (degrees, move)} for rig.skin at a jaw angle of g: the jaw, the throat bar (share x g), and the upper jaw's
     maxilla turn and premaxilla turn + slide (pose_head.moves, exact, not the table)."""
     names = {b['name']: b for b in bl}; out = {'jaw': g}
     if 'hyoid' in names: out['hyoid'] = names['hyoid']['share'] * g
-    L = link_of(C, rec, V) if ('maxilla' in names or 'premax' in names) else None
+    L = _link(C, rec, V) if ('maxilla' in names or 'premax' in names) else None
     if L is not None:
         for n in ('maxilla', 'premax', 'rictus'):
             if n in names: out[n] = uj_move(L, n, g)

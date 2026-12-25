@@ -1,0 +1,73 @@
+## M39 companion flight against plans/companions/ATLAS.md P1 to P4, on plain made-up swims: no engine world, exact boxes as rock.
+## Run: godot --headless --path . --script res://tests/test_companion_flight.gd [-- --fault through|jump]     exit 0 = pass
+extends SceneTree
+const Flight := preload("res://core/m39_companion/companion_flight.gd")
+var bad := 0
+func ok(what: String, yes: bool, more := "") -> void: print(("PASS " if yes else "FAIL ") + what + " " + more); bad += int(not yes)
+
+## boxes and a floor: signed distance, as the WorldQuery contract gives it
+class Rock:
+	extends RefCounted
+	var boxes: Array = []; var floor_y := -INF
+	func nearest_surface(p: Vector3, r: float, _f = null) -> Dictionary:
+		var best := {"dist": p.y - floor_y, "normal": Vector3.UP}
+		for b: AABB in boxes:
+			var c := b.get_center(); var h := b.size * 0.5; var q := (p - c).abs() - h; var o := q.max(Vector3.ZERO); var d := o.length() + minf(maxf(q.x, maxf(q.y, q.z)), 0.0)
+			if d < best.dist:
+				var s := (p - c).sign(); var n := o * s
+				if o.length() < 1e-9: n = Vector3(s.x, 0, 0) if q.x >= q.y and q.x >= q.z else (Vector3(0, s.y, 0) if q.y >= q.z else Vector3(0, 0, s.z))
+				best = {"dist": d, "normal": n.normalized()}
+		return best if best.dist <= r else {}
+
+## her swims: name -> [seconds, func(t) -> [pos, busy]]
+func swims() -> Dictionary:
+	return {
+		"straight": [20.0, func(t): return [Vector3(0, -4, -1.2 * t), false]],
+		"circles": [30.0, func(t): return [Vector3(3 * sin(t * 0.4), -4 + 0.6 * sin(t * 0.3), 3 * cos(t * 0.4)), false]],
+		"sprint and stop": [20.0, func(t): var u := clampf(t - 4.0, 0, 6); return [Vector3(0, -4, -(u - sin(u * PI / 3.0) * 3.0 / PI) * 3.4), false]],
+		"turns back": [24.0, func(t): return [Vector3(0.6 * sin(t * 0.52), -4, -6 * sin(t * 0.26)), false]],
+		"films": [16.0, func(t): return [Vector3(0, -4, -1.2 * minf(t, 6.0)), t > 6.0]],
+		"passage": [22.0, func(t): return [Vector3(0, -4, 6 - 1.0 * t), false]]}
+
+func run(k: String, hz: int, fault: String) -> Dictionary:
+	var s: Array = swims()[k]; var f = Flight.new(); var dt := 1.0 / hz; var rock = null
+	if k == "passage": rock = Rock.new(); rock.floor_y = -4.9; rock.boxes = [AABB(Vector3(-4, -6, -8), Vector3(3.3, 6, 9)), AABB(Vector3(0.7, -6, -8), Vector3(3.3, 6, 9))]      # 1.4 m wide, 9 m long
+	var p0: Vector3 = s[1].call(0.0)[0]; var last := p0; var yaw := 0.0; var o := {"near": 0, "n": 0, "min": INF, "max": 0.0, "block": 0, "rock": INF, "acc": 0.0, "path": [], "front": 0}
+	f.place(f.seat({"pos": p0, "yaw": 0.0}, 1.0)); var v0 := Vector3.ZERO; var cam = null
+	for i in int(s[0] * hz):
+		var a: Array = s[1].call(i * dt); var p: Vector3 = a[0]; var v := (p - last) / dt if i > 0 else Vector3.ZERO; last = p
+		if Vector2(v.x, v.z).length() > 0.2: yaw = lerp_angle(yaw, atan2(-v.x, -v.z), 1.0 - exp(-dt * 3.0))
+		var fw := Vector3(-sin(yaw), 0, -cos(yaw)); cam = p - fw * 2.6 + Vector3.UP * 0.7
+		var her := {"pos": p, "vel": v, "yaw": yaw, "look": fw, "cam": cam, "busy": a[1]}
+		var there: Vector3 = f.pos
+		if fault == "through": f.pos = p - fw * 0.9 + Vector3.UP * 0.25; f.vel = v
+		else: f.step(dt, her, rock)
+		if fault == "jump" and i == hz * 3: f.vel += Vector3(1.5, 0, 0)
+		var d: float = f.pos.distance_to(p); var t := i * dt
+		if t > 1.0:
+			o.n += 1; o.near += int(d >= 0.6 and d <= 3.0); o.min = minf(o.min, d); o.max = maxf(o.max, d); o.acc = maxf(o.acc, (f.vel - v0).length() / dt)
+			var ab: Vector3 = p - cam; var u := clampf((f.pos - cam).dot(ab) / ab.length_squared(), 0, 1); o.block += int(u > 0.05 and u < 0.95 and f.pos.distance_to(cam + ab * u) < 0.30)
+			if a[1] and t > 8.5: o.front += int((f.pos - p).dot(fw) > 0.0)
+			if rock != null: var n: Dictionary = rock.nearest_surface(f.pos, 9.0); if not n.is_empty(): o.rock = minf(o.rock, n.dist)
+		v0 = f.vel
+		if i % (hz / 10) == 0: o.path.append([f.pos, f.vel])
+	return o
+
+## how far p lies from where the 60 Hz one was within a tick of the slowest rate: a choice (which side) falls on a tick, up to 1/30 s apart
+static func _off(p: Vector3, at: Array) -> float:
+	var v: Vector3 = at[1] / 30.0; var u := clampf((p - at[0]).dot(v) / maxf(v.length_squared(), 1e-9), -1.0, 1.0); return p.distance_to(at[0] + v * u)
+
+func _initialize() -> void:
+	var a := OS.get_cmdline_user_args(); var fault := a[1] if a.size() > 1 else ""
+	for k in swims():
+		var o := run(k, 60, fault); var share: float = float(o.near) / o.n
+		ok("P1 beside her: " + k, share >= 0.9 and o.max < 4.5, "%.0f %% of the time, %.2f to %.2f m" % [share * 100, o.min, o.max])
+		ok("P2 never before the camera: " + k, o.block == 0 and o.front == 0, "%d ticks, %d in front while she films" % [o.block, o.front])
+		ok("P3 never touches: " + k, o.min > 0.45 and o.rock > Flight.RADIUS - 0.01, "her %.2f m, rock %.2f m" % [o.min, o.rock])
+		ok("P4 no jump in speed: " + k, o.acc < Flight.THRUST * 1.6, "%.1f m/s2" % o.acc)
+		var worst := 0.0
+		for hz in [30, 120]:
+			var q := run(k, hz, fault)
+			for i in mini(q.path.size(), o.path.size()): worst = maxf(worst, _off(q.path[i][0], o.path[i]))
+		ok("P4 the same path at every rate: " + k, worst < 0.05, "%.3f m" % worst)
+	print("COMPANION FLIGHT ", "PASS" if bad == 0 else "FAIL %d" % bad); quit(int(bad > 0))

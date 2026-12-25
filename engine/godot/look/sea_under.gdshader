@@ -212,9 +212,9 @@ void fragment() {
 	}
 	tok = 1.0 - obj;
 	// the sky along the refracted ray, x n^2 (v92 SkyFree 1: the sky's own brightness); 0.4.0: or what stands there
-	// (with "under_soft" the sky in the window is one sky, as pale as it is low over the sea away from the sun: the bright horizon squeezed into the window's rim drew a thin light outline round each patch, like a hole)
-	vec3 Ts = water_under_soft > 0.0 ? normalize(mix(Tn, normalize(vec3(-Ls.xy, 0.25)), min(4.0 * water_under_soft, 1.0)) + vec3(0.0, 0.0, 1e-4)) : Tn;
-	acc += tr * mix(sky_dome_nits(sea_gdt(Ts)) * water_snell.x, obj_c, obj) * 1.776889;   // v8 lever: the window's sky x water_snell.x
+	// (with "under_pale" the sky in the window is one sky, as pale as it is low over the sea away from the sun: the bright horizon squeezed into the window's rim drew a thin light outline round each patch, like a hole; 2.2 times as bright, as that rim was: the glints live by it)
+	vec3 Ts = water_under_pale > 0.0 ? normalize(mix(Tn, normalize(vec3(-Ls.xy, 0.25)), clamp(water_under_pale, 0.0, 1.0)) + vec3(0.0, 0.0, 1e-4)) : Tn;
+	acc += tr * mix(sky_dome_nits(sea_gdt(Ts)) * (1.0 + 1.2 * clamp(water_under_pale, 0.0, 1.0)) * water_snell.x, obj_c, obj) * 1.776889;   // v8 lever: the window's sky x water_snell.x
 	{   // v24: the sun through the facets, its disc widened by the facets' spread
 		float ang_i = sqrt(max(2.0 * (1.0 - dot(Tn, Ls)), 0.0));
 		float bl_i = max(max(sqrt(0.014 * max(S.z, 0.004)), 1.5 * fwidth(ang_i)), 2e-3);
@@ -429,13 +429,13 @@ void fragment() {
 		col = max(col * way_t + way_l, vec3(0.0));
 		// ART (25 Dec, critics: "like cut paper", then "rough water"): a window of clear sky is many times brighter than the water round it and so strong a blue that the film clips it to
 		// one flat colour with a cut edge. An eye down there sees pale daylight, softly. "under_soft": the share of the contrast against the level water that is taken out, more the
-		// lower the look, with a shoulder so that nothing clips; "under_pale": how far the brightest turns to warm near-white, by its own brightness, so no edge of its own is drawn
+		// lower the look, with a shoulder so that nothing clips; "under_pale": how far the bright turns to pale turquoise, by its own brightness, so no edge of its own is drawn
 		if (water_under_soft + water_under_pale > 0.0) {
 			const vec3 LW = vec3(0.2126, 0.7152, 0.0722);
 			float b = max(dot(glow0(v_sun0, v_sky0, normalize(vec3(rg.x, 0.0, rg.z) + vec3(1e-5, 0.0, 0.0)), 400.0) * water_exposure * way_t + way_l, LW), 1e-6), l = max(dot(col, LW), 1e-6);
 			float x = (l / b - 1.0) * (1.0 - water_under_soft) * mix(1.0, smoothstep(0.1, 0.8, I.z), min(2.0 * water_under_soft, 1.0));
-			if (water_under_soft > 0.0) x /= 1.0 + max(x, 0.0) / 3.0;
-			col = b * (1.0 + x) * mix(col / l, vec3(1.02, 1.0, 0.96), water_under_pale * smoothstep(0.6, 3.0, x));
+			if (x > 5.0) x = 5.0 + (x - 5.0) / (1.0 + 0.28 * (x - 5.0));   // the shoulder: at most 8.6, under the film's white
+			col = b * (1.0 + x) * mix(col / l, vec3(0.45, 1.13, 1.30), water_under_pale * smoothstep(0.3, 2.5, x));   // pale turquoise, as the flashes in the film stills
 		}
 		if (water_style > 0.5 && water_style < 1.5) col = w_nemo(col, L);   // style candidate nemo
 	}

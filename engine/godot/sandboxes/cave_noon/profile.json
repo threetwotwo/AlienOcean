@@ -1,0 +1,21 @@
+{
+ "schema": "sandbox-profile/1",
+ "level": "kit-level/1",
+ "id": "cave_noon",
+ "base": "res://sandboxes/canyons/profile.json",
+ "note": "The First Cave toward noon: the sun comes down the chimney, crawls over the sand and wakes the three sleeping sharks one after another (core/m35_lives/heap.gd, by day). The place is the canyons'; its sharks are sandboxes/canyons/heap.json.",
+ "hour": 11.62,
+ "sun": {
+  "base": 4.6
+ },
+ "hours_per_second": 0.004167,
+ "spawn": {
+  "at": [
+   41.0,
+   -24.0,
+   -15.0
+  ],
+  "yaw": 285
+ },
+ "visitors": []
+}

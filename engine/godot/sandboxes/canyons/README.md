@@ -24,3 +24,7 @@ Play: the scene `canyons.tscn`. Test: `tests/run_canyons.sh` (slow and rushed vi
 
 The First Cave comes after those: `first_cave.py`, then `first_cave_light.py <raw folder> <corals folder>` (cuts the hole in the roof out of rock, shade and solid pieces alike, lays the sharks, says which stone each part wears), then the bake again. The raw folder as it stands: plans/open_world_map/tools_keyframes/canyons_raw_r10.tar.gz in the project files.
 Stone: `tools/blockout/ledge_pores.py <folder> pores|fine` makes the two tiles; "fine" is for rooms she swims close to ("ledges": "other" in the record). Light: `world_dress/light/canyons.json`, the cave is its first room; "deep" there says how far the eye opens in the dark.
+
+Round 6 of the First Cave (25 Dec): `coral_parts.py` builds soft corals, cup corals, leather corals and anemones from what they are made of (balls and limbs) at every level of detail; folding them down broke each ball into a crumb. `first_cave.py` `aged()` darkens hollows
+and gives the far walls their beds; `first_cave_light.py` `turf()` lets algae take the stone the midday sun reaches (it burnt out white), `sheet()` lays the floor in 6 cm cells with the picture's ripples ("ground": "sheets"). In the rock's shader the tops of ledges wear the tile's
+paint and relief too (`wide_top_own`). After any of it: bake, then the light bake.
