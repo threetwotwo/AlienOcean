@@ -13,7 +13,7 @@ The older route (form.sd_full: bone plates and lips as 0.3 % SL steps over the l
 metre away both draw the same outline, and the bake carries the difference.
 """
 import numpy as np
-from .form import smin, sstep
+from .form import smax, smin, sstep
 
 LIP_R = 0.38       # DEFAULT: a lip roll's radius / the record's lip height
 LIP_TOP = 0.42     # DEFAULT: ... never over this share of the snout's height above the mouth (a low snout)
@@ -29,6 +29,7 @@ PLATE_R = (0.7, 0.36)      # DEFAULT: with a plate (record mouth.plate) the maxi
                    # snappers, iNaturalist 25906811 and 14126203: 0.31 to 0.39 of the eye's width from edge to edge there)
 PLATE_OUT, PLATE_W = 0.0044, 0.0042      # DEFAULT: how far it stands out over the lower lip and the cheek, and how wide its edge's slope is
 PLATE_FROM, PLATE_PAST, PLATE_DIP = 0.22, 0.10, 0.25     # DEFAULT: it leaves the lip at this share of the jaw, runs past the corner by this share of the jaw's length, and hangs under the mouth's line by this share of its half height there
+SPATULA = (0.55, 0.1, 0.6)      # DEFAULT: ... a blade that ends cut straight (record mouth.plate_end) hangs this much instead, is cut this far past its last point and rounded by this, x its half height there
 LOWER_FULL = (1.15, 0.6)   # DEFAULT: ... and the lower lip is a cushion, this x its own height at the middle and at the corner, that sinks under the blade: not a roll that thins to a spike
 UNDER_EYE = (0.0004, 0.0009, 0.0030, 0.014)      # DEFAULT: the blade's upper edge slides under the bone before the eye: the groove's depth there, how far the skin over it stands proud, the groove's half width, how far up
                    # the skin takes to come back. (Raised all round, 25 Dec, the blade was a chip laid on the cheek: blind judge)
@@ -102,8 +103,10 @@ class Face:
         out = LIP_PROUD * sstep(0.25 + s / 0.25); self.plate = pl = float(r['mouth'].get('plate') or 0.0); low = out
         if pl:      # the jaws of a perch-like fish: one blunt blade over the corner, one thick lip under it
             full = lips['lo'][0] * LIP_R * np.interp(s, [0, 0.45, 1], [1.0, LOWER_FULL[0], LOWER_FULL[1]]); self.rl = lo = lo + pl * (np.minimum(full, LIP_LEN[1] * length) - lo)
-            R = np.interp(s, [PLATE_FROM, 1], [PLATE_R[0], 0]) * up + PLATE_R[1] * F.er * sstep((s - PLATE_FROM) / (1.0 - PLATE_FROM)) ** 0.8; k = s >= PLATE_FROM; C = (M + U * (R * (1 - PLATE_DIP * sstep((s - 0.55) / 0.45)))[:, None])[k]; e = C[-1] - C[-4]
-            C = np.vstack([C, C[-1] + e / np.linalg.norm(e) * PLATE_PAST * length]); self.blade = _faired(C * [1, 1, 0], 61, 40); self.bladeR = np.interp(np.linspace(0, 1, 61), np.linspace(0, 1, k.sum() + 1), np.r_[R[k], 0.96 * R[-1]])
+            # record mouth.plate_end: half the blade's height at its rear end, x the eye's radius. A jack's widens to the back and ends cut straight, a spatula (iNaturalist, three living bluefin trevallies); unsaid: blunt and round, a snapper's
+            end = r['mouth'].get('plate_end'); h, grow, dip = (PLATE_R[1], 0.8, PLATE_DIP) if end is None else (float(end), 1.3, SPATULA[0])
+            R = np.interp(s, [PLATE_FROM, 1], [PLATE_R[0], 0]) * up + h * F.er * sstep((s - PLATE_FROM) / (1.0 - PLATE_FROM)) ** grow; k = s >= PLATE_FROM; C = (M + U * (R * (1 - dip * sstep((s - 0.55) / 0.45)))[:, None])[k]; e = C[-1] - C[-4]
+            C = np.vstack([C, C[-1] + e / np.linalg.norm(e) * PLATE_PAST * length]); self.blade = _faired(C * [1, 1, 0], 61, 40); self.bladeR = np.interp(np.linspace(0, 1, 61), np.linspace(0, 1, k.sum() + 1), np.r_[R[k], 0.96 * R[-1]]); a = self.blade[-1] - self.blade[-8]; self.cut = None if end is None else (self.blade[-1], a / np.linalg.norm(a), float(self.bladeR[-1]))
             self.groove = M - U * (2.0 * lo)[:, None]; self.groove = self.groove - F.sd_body(self.groove)[:, None] * N; self.groove[0, 2] = 0
             out = out - 1.1 * pl * sstep((s - 0.3) / 0.45); low = low - 1.2 * pl * sstep((s - 0.5) / 0.35)
         # under thick skin (record mouth.maxilla_show under 1: a clownfish) neither the bone nor the lips' rear ends show: the rolls sink into the cheek toward the corner and the gum fold runs out before it
@@ -144,6 +147,12 @@ class Face:
         if self.base: R = np.maximum(R, self.form.flesh_rise(Q))
         return R
 
+    def bar(self, q):
+        """signed distance to the blade, seen from the side (record mouth.plate; its end cut straight where the record says plate_end)"""
+        d, _ = tube(q * [1, 1, 0], self.blade, self.bladeR)
+        if self.cut: c, a, h = self.cut; d = smax(d, (q * [1, 1, 0] - c) @ a - SPATULA[1] * h, SPATULA[2] * h)
+        return d
+
     def sd(self, P, jaw=None):
         """jaw: +1 / -1 a point = of the upper / lower jaw alone (its own roll, not the one it meets), 0 = both."""
         F = self.form; P = np.asarray(P, float); sh = P.shape[:-1]; Q = P.reshape(-1, 3).copy(); Q[:, 2] = np.abs(Q[:, 2]); d0 = F.sd_body(Q); out = d0.copy()
@@ -156,7 +165,7 @@ class Face:
             bar, _ = tube(q * [1, 1, 0], self.mx, self.mxr); b = b - MAXI * self.show * (1 - self.plate) * sstep((0.5 * MAXI_W - bar) / MAXI_W) * sstep(q[:, 2] / 0.004)
             f = smin(b, smin(du, dl, 0.0004), 0.45 * rm)
             if self.plate:
-                bar, _ = tube(q * [1, 1, 0], self.blade, self.bladeR); ub = np.clip((q[:, 0] - self.blade[0, 0]) / (self.blade[-1, 0] - self.blade[0, 0]), 0, 1); on = self.plate * sstep(ub / 0.35) * sstep(q[:, 2] / 0.004)
+                bar = self.bar(q); ub = np.clip((q[:, 0] - self.blade[0, 0]) / (self.blade[-1, 0] - self.blade[0, 0]), 0, 1); on = self.plate * sstep(ub / 0.35) * sstep(q[:, 2] / 0.004)
                 if jaw is not None: on = on * (1 - np.maximum(-j, 0))      # (the lower jaw's skin runs on under it, and into it at the corner)
                 R = np.interp(q[:, 0], self.blade[:, 0], self.bladeR); over = sstep(0.5 + (q[:, 1] - np.interp(q[:, 0], self.blade[:, 0], self.blade[:, 1])) / (1.5 * R)) * sstep((1.02 - ub) / 0.2)      # 1 on its upper edge, 0 on the lower one and round the end
                 inside = on * sstep((0.5 * PLATE_W - bar) / PLATE_W); g, proud, w, back = UNDER_EYE

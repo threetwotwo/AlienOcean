@@ -4,6 +4,11 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Lips and jaw plate of a trevally, irises that match (25 Dec, fish faces thread)
+- What you will see once a species is packed again: a bluefin trevally with thick pale lips over a jaw plate that widens to a straight cut end, no dark teeth in its open mouth, and an iris in rings (a hair of light at the pupil, gold, a brown band, a duller gold); a clownfish whose iris is as orange as its face; a moon wrasse whose iris is as deep as its stripes. At once, for all close fish: a quieter pale rim round the eye.
+- All read off living ones (iNaturalist, measured only): eight trevallies, one sharp clownfish, eight wrasses. Asked for by a blind judge.
+- Maker: record `mouth.plate_end` (`face.py` `SPATULA`, `Face.bar`), `look.band`, `look.line` (`eye_look/maps.py`); a species that says nothing stays as it was. Values: plans/species_system/work_dec25_faces/ (trevally, clownfish, wrasse blocks).
+
 ## A mouth that parts in the middle, and an eye that sits in skin (25 Dec, fish faces thread)
 - What you will see: when a close fish breathes, its lips part in front while their sides stay together, where the whole mouth used to drop open as one flat slot. Skin that meets the eyeball lies in a soft warm shade, the pale ring round the eye is quieter, and two small dark ticks at the eye's front and back are gone. All close fish, without a new pack.
 - Once a species is packed again: the skin under the eye lies flush on the cheek. It rose to the eye like a mound, whose underside read as a dirty smudge.

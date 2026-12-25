@@ -228,6 +228,34 @@ def test_the_upper_jaw_ends_in_a_blunt_blade_over_a_thick_lower_lip():
     under = f.M[13:16] + [0, 0.001, 0]; low = f.sd(under, jaw=-np.ones(3)) - f.sd(under, jaw=np.ones(3)); assert low.min() > 0.4 * PLATE_OUT, low
 
 
+def test_a_jacks_jaw_plate_widens_to_a_straight_cut_end(tmp_path):
+    """record mouth.plate_end (three living bluefin trevallies, 25 Dec): the blade widens to the back and its end is cut straight: just behind it the skin is bare from edge to edge, and near both
+    corners the blade still stands; the same blade unsaid is a round knob there, and the record's word reaches the form"""
+    import copy
+    import json
+    import os
+    from creature_maker.face import Face, PLATE_OUT
+    from creature_maker.form import Form
+    from creature_maker.record import adapt
+    D = json.load(open(os.path.join(os.path.dirname(__file__), '..', '..', 'tracer', 'tests', 'data', 'trevally_record.json'))); D['record']['mouth']['plate'] = 1.0; E = copy.deepcopy(D); E['record']['mouth']['plate_end'] = 0.55
+    put = lambda n, R: (tmp_path / n).write_text(json.dumps(R)) and str(tmp_path / n); F0, F1 = Form(adapt(put('a.json', D))), Form(adapt(put('b.json', E))); knob, f = Face(F0), Face(F1); assert knob.cut is None and f.bladeR[-1] > 1.4 * knob.bladeR[-1] and f.bladeR[-1] > 1.3 * f.bladeR[30]
+    c, e, r = f.cut; n = np.array([-e[1], e[0]]); bare = copy.copy(f); bare.plate = 0.0
+    at = lambda along, across: (lambda q: np.stack([q[:, 0], q[:, 1], F1.z_on(q[:, 0], q[:, 1])], -1))(c[:2] + along * r * e[:2] + np.asarray(across)[:, None] * r * n); far = lambda P: -(f.bar(P))
+    assert far(at(-0.5, [-0.6, 0.0, 0.6])).min() > 0 and far(at(0.35, [-0.6, 0.0, 0.6])).max() < 0, (far(at(-0.5, [-0.6, 0.0, 0.6])), far(at(0.35, [-0.6, 0.0, 0.6])))
+    assert -knob.bar(np.r_[[knob.blade[-1] + 0.5 * knob.bladeR[-1] * e]])[0] > 0      # (a round end reaches on)
+
+
+def test_an_iris_may_be_built_in_rings():
+    """look.band = [where, half width, how dark]: a jack's iris has a brown band between two golds; look.line narrows the bright line at the pupil; unsaid, nothing changes"""
+    from creature_maker.eye_look import maps as M
+    from creature_maker import ao_style
+    ST = ao_style.PROFILES['nemo']['eye']; x, y, s, _ = M.grid(256); uv = dict(pupil=0.45, iris_edge=0.92); col = np.full((256, 256, 3), 0.3); L = np.array([0.2126, 0.7152, 0.0722])
+    draw = lambda **lk: M.styled_iris(col, dict(iris=[0.525, 0.396, 0.169], look=dict(strands=0.0, edge=1.0, **lk)), uv, x, y, s, dict(ST, uneven=0.0)) @ L
+    k = (s - 0.45) / 0.47; at = lambda P, c: P[np.abs(k - c) < 0.03].mean(); a, b = draw(), draw(band=[0.48, 0.18, 0.75])
+    assert at(b, 0.48) < 0.35 * at(a, 0.48) and at(b, 0.9) > 0.9 * at(a, 0.9) and at(b, 0.02) > 0.95 * at(a, 0.02), [at(b, c) / at(a, c) for c in (0.02, 0.48, 0.9)]
+    assert at(draw(line=0.45), 0.12) < 0.9 * at(a, 0.12) and np.allclose(draw(line=1.0), a)
+
+
 def test_a_pupil_may_run_out_in_a_point():
     """look.point = [share, degrees over the snout]: the pupil's edge lies further out there and nowhere else; none given = the old round edge."""
     from creature_maker.eye_look import maps as M
