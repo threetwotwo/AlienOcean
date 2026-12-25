@@ -117,7 +117,7 @@ def gather(s, d, sand):
     big: [[file words, width m, colours of the crowd it stands in (or any)], ...] each takes the seat of the small coral with the most small ones round it that faces the eye, and those under it go. fields: [[[x, y, z], r, field], ...] the branching corals within r of a point
     take the field's kind, at the width they had. A large form stands nearly upright, a table level, and only where the reef is no steeper than "flat" (z of the way out of it). far_from: [[x, y, z, k], ...] an eye no large form may stand nearer to than k times its width. thin: this share of the small ones left (under .8 m) goes, first those whose nearest neighbours have another colour.
     cushions: [n, big, little] the small branching corals become n cushions, as films pack them (both critics, 25 Dec: "dotted, not massed"): each of the one kind and colour that has most of its ground, big m wide in the middle, little at its rim, "gap" of the two widths apart so that they touch;
-    bare rock between them that faces the eye gets seats too ("fill": 0 = not, "steep": how far it may lean). "kinds": [[colour, kind], ...] in place of the most common one. "leave": [[x, y, r], ...] nothing changes there; the clownfish's home is always left, it must be seen from in front"""
+    bare rock between them that faces the eye gets seats too ("fill": 0 = not, "steep": how far it may lean). "kinds": [[colour, kind], ...] in place of the most common one. "sizes": [1.35, 1, .65] = side by side three clearly different ones (all alike they read as copies). "leave": [[x, y, r], ...] nothing changes there; the clownfish's home is always left, it must be seen from in front"""
     wide = {e['file']: size(e['file'])[0] for e in s['reef'] if 'light' in e}; at, eye = np.array(d['at'], float), np.array(d['eye'], float); had = 0
     free = lambda p: np.all([np.linalg.norm(p - x, axis=1) > r for *x, r in d.get('leave', [])] or [np.ones(len(p), bool)], axis=0)
     def corals():
@@ -144,7 +144,7 @@ def gather(s, d, sand):
         for n, i in enumerate(o): e, j = L[i]; a = to[n % len(to)]; m = M[i].copy(); m[:, :3] *= wide[e['file']] / wide[a['file']]; a['at'].append(np.round(m.reshape(-1), 4).tolist()); a['light'].append(e['light'][j]); [a[q].append(e[q][j] if q in e else a[q][-1]) for q in ('clump', 'role') if q in a]
         go(L, o)
     if 'cushions' in d:
-        n, wide_, slim = d['cushions']; L, M, W, near = corals(); had = had or int(near.sum()); P = M[:, :, 3]; o = np.flatnonzero(near & (W < d.get('lead', 1.6)) & np.array([twig(e) for e, i in L])); X = P[o]
+        some = d.get('sizes', [1]); vary = lambda i: some[(int(i) * 7 + int(i) // 5) % len(some)]; n, wide_, slim = d['cushions']; L, M, W, near = corals(); had = had or int(near.sum()); P = M[:, :, 3]; o = np.flatnonzero(near & (W < d.get('lead', 1.6)) & np.array([twig(e) for e, i in L])); X = P[o]
         kind = lambda e: next(k for k in ('staghorn', 'thicket', 'fingers', 'bush') if k in e['file']); mid = [X[np.argmin(np.linalg.norm(X - X.mean(0), axis=1))]]
         while len(mid) < n: mid.append(X[np.argmax(np.min([np.linalg.norm(X - c, axis=1) for c in mid], axis=0))])
         for _ in range(12): z = np.argmin([np.linalg.norm(X - c, axis=1) for c in mid], axis=0); mid = [X[z == c].mean(0) if (z == c).any() else mid[c] for c in range(n)]
@@ -157,12 +157,12 @@ def gather(s, d, sand):
             for i in q: k = (hue(L[i][0]), kind(L[i][0])); vote[k] = vote.get(k, 0) + W[i]
             k = tuple(d['kinds'][c % len(d['kinds'])]) if 'kinds' in d else max(vote, key=vote.get); of = [e for e in s['reef'] if 'light' in e and twig(e) and (hue(e), kind(e)) == k and wide[e['file']] > .5]; r = np.linalg.norm(P[q] - mid[c], axis=1); R = max(np.quantile(r, .9), .1); got = []; more_ = []
             for i, x in sorted(zip(q, r), key=lambda v: v[1]):
-                w = wide_ + (slim - wide_) * min(x / R, 1)
+                w = (wide_ + (slim - wide_) * min(x / R, 1)) * vary(i)
                 if all(np.linalg.norm(P[i] - P[j]) > d.get('gap', .27) * (w + y) for j, y in got): got.append((i, w))
             if d.get('fill', 1) and len(rock[0]):
                 lead = [i for i in np.flatnonzero(np.linalg.norm(P - mid[c], axis=1) < R + 1.5) if not twig(L[i][0])]; near_ = np.flatnonzero(np.argmin([np.linalg.norm(rock[0] - m, axis=1) for m in mid], axis=0) == c)
                 for f in near_:
-                    p = rock[0][f]; x = np.linalg.norm(p - mid[c]); w = wide_ + (slim - wide_) * min(x / R, 1)
+                    p = rock[0][f]; x = np.linalg.norm(p - mid[c]); w = (wide_ + (slim - wide_) * min(x / R, 1)) * vary(f)
                     if x > 1.25 * R or any(np.linalg.norm(p - q_) < .37 * (w + y) for q_, y in [(P[j], y) for j, y in got] + more_) or any(np.linalg.norm(p - P[i]) < (.25 if 'tube' in L[i][0]['file'] or 'pillar' in L[i][0]['file'] else .45) * W[i] + .15 * w for i in lead): continue
                     more_.append((p, w)); up = norm(.5 * rock[1][f] + [0, 0, .7]); b = rng.uniform(0, 6.283); x_ = norm(np.cross(np.cross(up, [np.cos(b), np.sin(b), 0]), up)); extra.append((k, w, np.c_[x_, np.cross(up, x_), up, p - .06 * w * up], of))
             for i, w in got: j = min(range(len(of)), key=lambda j: abs(wide[of[j]['file']] - w) + .15 * ((i * 7 + j * 3) % 5) / 5); m = M[i].copy(); m[:, :3] *= w / wide[of[j]['file']] / np.linalg.norm(m[:, 0]); new.append((of[j], m, L[i]))
@@ -177,14 +177,28 @@ def gather(s, d, sand):
 
 def put(s, sand, d):
     """One large coral of the kit on the sand by hand of the plan: {"file", "start": where its levels begin, if the place has none of it yet, "at": [x, y], "scale", "turn": degrees, "sink": m, "light", "foot": [[field, how many, width m], ...] small corals round its foot,
-    "side": degrees of the middle of that arc, "arc": its length}. It stands square to the ground under it; what it covers goes. On rock: "m", the 12 numbers of its row, and "clear", m: the corals nearer than that go."""
+    "side": degrees of the middle of that arc, "arc": its length}. It stands square to the ground under it; what it covers goes. On rock: "m", the 12 numbers of its row, "sink", m; "skirt": [how many, width m] small ones of "field" close under its rim on the side of "eye", "skirt_light" their light."""
     path = 'assets/world/lagoon_keyframe/style_nemo/%s.glb' % d['file']; e = next((e for e in s['reef'] if e['file'] == path), None)
     if e is None: e = {'file': path, 'start': d['start'], 'solid': True, 'to': 0, 'at': [], 'light': []}; s['reef'].append(e)
-    if 'm' in d:      # stood by its maker's own numbers, on rock
-        c = np.array(d['m'], float)[[3, 7, 11]]; n = 0
+    if 'm' in d:      # stood by its maker's own numbers, on rock: what its body runs through goes, what stands under it stays
+        m = np.array(d['m'], float).reshape(3, 4); m[:, 3] -= norm(m[:, 2]) * d.get('sink', 0); V = read_glb(os.path.join(GODOT, path))[0].astype(float) @ m[:, :3].T + m[:, 3]; body = cKDTree(V); n = 0
+        def through(p, up, w, h): r = V - p; k = r @ up; return ((np.linalg.norm(r - k[:, None] * up, axis=1) < .4 * w) & (k > -.05) & (k < h)).mean()
+        twigs = [o for o in s['reef'] if 'light' in o and any(w in o['file'] for w in ('fingers', 'bush', 'thicket', 'staghorn'))]
         for o in s['reef']:
-            keep = [i for i, m in enumerate(o['at']) if 'light' not in o or np.linalg.norm(np.array(m)[[3, 7, 11]] - c) > d['clear']]; n += len(o['at']) - len(keep); [o.__setitem__(k, [o[k][i] for i in keep]) for k in ('at', 'light', 'clump', 'role') if k in o]
-        e['at'].append(d['m']); e['light'].append(d.get('light', 1.0)); print('put: %s on rock, %d in its place went' % (d['file'], n)); return
+            if 'light' not in o: continue
+            W, H = size(o['file']); keep = []
+            for i, q in enumerate(o['at']): q = np.array(q).reshape(3, 4); k = np.linalg.norm(q[:, 0]); keep += [i] if np.linalg.norm(q[:, 3] - m[:, 3]) > 2 or through(q[:, 3], norm(q[:, 2]), W * k, H * k) < d.get('clear', .008) else []
+            n += len(o['at']) - len(keep); [o.__setitem__(k, [o[k][i] for i in keep]) for k in ('at', 'light', 'clump', 'role') if k in o]
+        e['at'].append(np.round(m.reshape(-1), 4).tolist()); e['light'].append(d.get('light', 1.0)); got = []; rng = np.random.default_rng(d.get('seed', 1))
+        if 'skirt' in d:      # small ones close under its rim on the side that is seen: no black gap, and it looks grown there
+            c, w = d['skirt']; X, N = bare(s, sand, m[:2, 3], np.linalg.norm(V[:, :2] - m[:2, 3], axis=1).max() + .5 * w, -.2, rng); see = np.einsum('ij,ij->i', norm(np.array(d['eye'], float) - X), N); far = body.query(X)[0]; of = [o for o in twigs if any(v in o['file'] for v in FIELD[d['field']])]
+            for i in sorted(np.flatnonzero((see > .15) & (far < .6 * w) & (X[:, 2] < m[2, 3] + .3)), key=lambda i: far[i]):
+                g = w * rng.uniform(.75, 1.25); up = norm(.7 * N[i] + [0, 0, .5]); o = min(of, key=lambda o: abs(size(o['file'])[0] - g) + .15 * rng.random()); k = g / size(o['file'])[0]
+                if len(got) >= c or any(np.linalg.norm(X[i] - q) < .42 * (g + y) for q, y in got) or through(X[i], up, g, k * size(o['file'])[1]) > .02: continue
+                for q in twigs:      # the smaller ones that stood there
+                    keep = [a for a, v in enumerate(q['at']) if np.linalg.norm(np.array(v)[[3, 7, 11]] - X[i]) > .4 * g or size(q['file'])[0] * np.linalg.norm(np.array(v)[[0, 4, 8]]) > g]; [q.__setitem__(v, [q[v][a] for a in keep]) for v in ('at', 'light', 'clump', 'role') if v in q]
+                got.append((X[i], g)); b = rng.uniform(0, 6.283); x = norm(np.cross(np.cross(up, [np.cos(b), np.sin(b), 0]), up)); o['at'].append(np.round(np.c_[x * k, np.cross(up, x) * k, up * k, X[i] - .06 * g * up].reshape(-1), 4).tolist()); o['light'].append(d.get('skirt_light', 1.0)); [o[v].append(o[v][-1]) for v in ('clump', 'role') if v in o]
+        print('put: %s on rock, %d in its place went, %d close under it' % (d['file'], n, len(got))); return
     V = read_glb(os.path.join(GODOT, path))[0].astype(float); half = np.abs(V[:, :2]).max(0) * d['scale']; at = np.array(d['at'], float); a = np.radians(d.get('turn', 0)); q = .5 * half.max(); h = lambda x, y: float(sand([[x, y]])[0])
     up = norm(np.array([h(at[0] - q, at[1]) - h(at[0] + q, at[1]), h(at[0], at[1] - q) - h(at[0], at[1] + q), 2 * q])); x = norm(np.cross(np.cross(up, [np.cos(a), np.sin(a), 0]), up)); y = np.cross(up, x); P = np.r_[at, h(*at)] - up * d.get('sink', .1); inside = lambda p: ((((p - P) @ x) / half[0]) ** 2 + (((p - P) @ y) / half[1]) ** 2)
     n = 0

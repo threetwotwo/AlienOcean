@@ -12,7 +12,7 @@ day the milestone was reached.
 
 ## The calm garden's corals stand in broad fields of one colour (25 Dec night, garden picture thread), waiting for Gary's yes
 - What you will see: where dozens of small corals of many colours stood dotted over a rock, they now stand close together in wide cushions, one colour a field: golden at her start, violet at the domes, rose, teal and gold at the ledge. Shelves of plate coral lie over the golden reef and over the ledge. Small corals on the sand lie in beds at the reefs' feet, no longer one by one.
-- `tools/blockout/garden_step.py` 0.3.0: "gather" (a mound's crowd becomes a few large forms and touching cushions), "put" (one large coral), "drift" (a bed on the sand), "swap", "drop", "at_most"; the plan is `tools/blockout/garden_steps/cushions.json`. The clownfish's home is always left open.
+- `tools/blockout/garden_step.py` 0.3.0: "gather" (a mound's crowd becomes a few large forms and touching cushions), "put" (one large coral, with small ones close under its rim: "skirt"), "sizes" (three clearly different ones side by side), "drift" (a bed on the sand), "swap", "drop", "at_most"; the plan is `tools/blockout/garden_steps/cushions.json`. The clownfish's home is always left open.
 - Red fans on the crown of the domes became lavender: at 12 m the water leaves red only brown, however light its paint.
 - Two new corals from the hero corals thread stand in it: a teal shelf (`kf_shelf_a_teal_v244`) over the ledge and a broad low rose one (`kf_cushion_a_rose_v245`) on its near slope.
 - 32 stones, 2,348 living corals, 7,213 with shells: the same numbers as before.
