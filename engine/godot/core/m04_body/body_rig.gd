@@ -849,7 +849,20 @@ func _act_step(dt: float, s, t: float, env: Dictionary, sense) -> Dictionary:
 	var first: bool = _act.phase != a.phase
 	_act.phase = a.phase
 	if a.kind == "rest": return _rest_step(dt, a, s, t, env, sense, first)
+	if a.kind == "aboard": return _aboard_step(dt, a.aboard, s, t, env, sense)
 	return _ride_step(dt, a, s, t, env, sense, first)
+
+## In a small sub (core/m09_vessel/aboard.gd): swimming to its door, up through it into the seat, seated with her hands on the sticks, and out again.
+func _aboard_step(dt: float, ab, s, t: float, env: Dictionary, sense) -> Dictionary:
+	var sw := _live_base(dt, s, t, env, sense)      # kept alive while she sits, so that she swims on from a pose that is hers
+	var w: float = ab.sit_w()
+	if w <= 0.0: return sw
+	var o := {"feet": ab.feet(func(st: Transform3D, side: float) -> Vector3: return _rest.seat_foot(st, "stool", side, -INF)), "foot_ground": [1.0, 1.0],
+		"look_yaw": ab.look_yaw, "look_pitch": ab.look_pitch, "hands": ab.hands()}
+	var sit: Dictionary = _rest.solve_seat(dt, ab.seat_xf(), "stool", t, o)
+	if w < 1.0: sit = blend_chain(sw, sit, w, {"mode": "aboard", "legs_local": true, "hands_local": true})
+	sit.holdW = w
+	return sit
 
 func _live_base(dt: float, s, t: float, env: Dictionary, sense) -> Dictionary:
 	_pd_frame = dt

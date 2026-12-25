@@ -12,6 +12,13 @@ day the milestone was reached.
 - Neck: the rig reads a body's own neck joints from `girl_bind.json` "neck" (two bones of two lengths, a base behind the chest); without the block nothing changes.
 - `tools/girl_garden_film.gd` TOUR=2 SIDE=game: the pass film through the player's camera (hang, start, swim, sharp right, sharp left, garden, stop, start, boost). `tools/girl_film.gd` CAM=game.
 - Open: three hand checks close to the sand (B91b, B91c, B91d) fail with the girl's body, with or without strokes; thick boots on land.
+## God rays 1.3.0: the same rays, less work every frame (25 Dec, god rays thread)
+- What you see: nothing different (the test pictures differ by at most 1 of 255).
+- Why: Mac run six timed 1.2.0 at 1.7 to 2.0 ms a frame, 1.0.0 at about 1.0; the extra was there in empty sea too.
+- `look/god_shade_cells.glsl`: the rock picture's cells are made only with a new rock picture, the movers' with gathers and one direction after the other: about .65 million looks a frame instead of 3.3 million.
+- `look/god_beams.glsl`: a traced ray makes two atomic adds instead of four (two texels share a word); the net's patch shares are kept and drawn again only when the eye has gone 32 texels, instead of 12 hashes a texel each frame.
+- With AO_GPU_MARKS each step has its own row in the time table ("AO god rays: ..."). Not timed on the Mac yet.
+- Test: test_god_rays G9 (what is kept equals what is drawn anew; no counter runs over).
 
 ## First Cave round 4, bark of the Coral Trees, a way back to the garden (24 Dec, open world thread)
 - What you see in the First Cave: stone with fine pits as real relief and broad slate, violet and sage patches; a back wall with layers instead of blue haze; tan sharks in the sunbeam.

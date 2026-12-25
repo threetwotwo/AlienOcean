@@ -60,7 +60,7 @@ func mover_mode_name() -> String:
 func _classify() -> int:
 	var s = swimmer
 	if act.holding():
-		return Mode.RIDE if act.kind == "ride" else Mode.REST
+		return Mode.RIDE if act.kind in ["ride", "aboard"] else Mode.REST
 	if s.shore_grounded:
 		if s.shore_is_airborne: return Mode.FALL
 		return Mode.WADE if s.wade_blend > 0.10 else Mode.WALK
@@ -124,3 +124,7 @@ func request_rest(spec: Dictionary) -> bool:
 ## Latch onto a creature stand-in (marker(), slots(), velocity, LENGTH, species); false when out of reach etc.
 func request_ride(rider) -> bool:
 	return act.request_ride(rider, swimmer)
+
+## Into a small sub through the ring in its belly (core/m09_vessel/aboard.gd); seat 0 drives. false when she can't (act.refused).
+func request_board(vessel, seat := 0) -> bool:
+	return act.request_board(vessel, swimmer, seat)

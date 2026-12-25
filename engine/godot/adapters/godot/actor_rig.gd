@@ -99,7 +99,7 @@ func lie_share() -> float:
 	if pose.is_empty() or BodyLen.girl_bind().is_empty(): return 0.0
 	var s = body.motor.swimmer; var line: Vector3 = ((pose.chestMat as Transform3D).origin - (pose.pelvisMat as Transform3D).origin).normalized()
 	var fwd := Vector3(-sin(s.yaw) * cos(s.pitch), sin(s.pitch), -cos(s.yaw) * cos(s.pitch))
-	return smoothstep(0.35, 0.85, line.dot(fwd)) * (1.0 - smoothstep(0.0, 0.5, clampf(s.ground_walk_blend, 0.0, 1.0)))
+	return smoothstep(0.35, 0.85, line.dot(fwd)) * (1.0 - smoothstep(0.0, 0.5, clampf(s.ground_walk_blend, 0.0, 1.0))) * (1.0 - clampf(float(pose.get("holdW", 0.0)), 0.0, 1.0))      # (riding or seated the camera is the ride's)
 
 ## A sound she may turn to (the brain's hearing organ): kind, where, how loud (0.1..1; >= 0.78 interrupts what she
 ## watches), how long it rings (s).
