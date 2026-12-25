@@ -34407,6 +34407,111 @@
    "built_by": "tools/reef/kit/hero_tiers.py 0.1.0 (hero corals, 25 Dec 2026)"
   },
   {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_boulder_a_violet_v243.glb",
+   "md5": "ef24887ae628e9a1251cfba07da82cf6",
+   "bytes": 2287820,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_boulders_v243.tar",
+   "built_by": "tools/reef/kit/hero_boulder.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_boulder_a_violet_v243_l1.glb",
+   "md5": "7a474b4ad8dd9cca93ed52354a9db74f",
+   "bytes": 469600,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_boulders_v243.tar",
+   "built_by": "tools/reef/kit/hero_boulder.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_boulder_a_violet_v243_l2.glb",
+   "md5": "92089b2db6a89039332125afbe45ceb7",
+   "bytes": 113236,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_boulders_v243.tar",
+   "built_by": "tools/reef/kit/hero_boulder.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_boulder_a_violet_v243_l3.glb",
+   "md5": "fef4c546ce7b2456764f904aaaf4ba46",
+   "bytes": 37624,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_boulders_v243.tar",
+   "built_by": "tools/reef/kit/hero_boulder.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_boulder_a_violet_v243_l4.glb",
+   "md5": "8c74324bcda2dcf1dff17756c808bed5",
+   "bytes": 28500,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_boulders_v243.tar",
+   "built_by": "tools/reef/kit/hero_boulder.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_boulder_b_mint_v243.glb",
+   "md5": "4862f7f1d1be8c9cf8e64d64b929d010",
+   "bytes": 2374936,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_boulders_v243.tar",
+   "built_by": "tools/reef/kit/hero_boulder.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_boulder_b_mint_v243_l1.glb",
+   "md5": "8dc98b98a53057965cabbcbaaae46ed1",
+   "bytes": 469596,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_boulders_v243.tar",
+   "built_by": "tools/reef/kit/hero_boulder.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_boulder_b_mint_v243_l2.glb",
+   "md5": "eace0afb861c072c4e3646e2d506d81a",
+   "bytes": 113232,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_boulders_v243.tar",
+   "built_by": "tools/reef/kit/hero_boulder.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_boulder_b_mint_v243_l3.glb",
+   "md5": "57c3e8e054a0ef1be55aeb83bac1bc10",
+   "bytes": 37624,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_boulders_v243.tar",
+   "built_by": "tools/reef/kit/hero_boulder.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_boulder_b_mint_v243_l4.glb",
+   "md5": "1e2e6d090877cc31d6c59b00c4cd3971",
+   "bytes": 28664,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_boulders_v243.tar",
+   "built_by": "tools/reef/kit/hero_boulder.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_boulder_c_ochre_v243.glb",
+   "md5": "12e3c62f06059a48081b99ca2b453374",
+   "bytes": 2221412,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_boulders_v243.tar",
+   "built_by": "tools/reef/kit/hero_boulder.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_boulder_c_ochre_v243_l1.glb",
+   "md5": "e7c278b56fc8892f797b59393e7cc71f",
+   "bytes": 469600,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_boulders_v243.tar",
+   "built_by": "tools/reef/kit/hero_boulder.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_boulder_c_ochre_v243_l2.glb",
+   "md5": "7b9903f95c52c03591526522ddf5ef59",
+   "bytes": 113236,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_boulders_v243.tar",
+   "built_by": "tools/reef/kit/hero_boulder.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_boulder_c_ochre_v243_l3.glb",
+   "md5": "1100edde49ec0e4c1b0bf13e3a57dc79",
+   "bytes": 37624,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_boulders_v243.tar",
+   "built_by": "tools/reef/kit/hero_boulder.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_boulder_c_ochre_v243_l4.glb",
+   "md5": "dbce1a5bc228b34fae3c8190d6441dde",
+   "bytes": 32308,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/kf_boulders_v243.tar",
+   "built_by": "tools/reef/kit/hero_boulder.py 0.1.0 (hero corals, 25 Dec 2026)"
+  },
+  {
    "path": "engine/godot/assets/world/canyons/fine_c.png",
    "md5": "dfad6d65328e943d4d3f779aa89945a1",
    "bytes": 7982016,
