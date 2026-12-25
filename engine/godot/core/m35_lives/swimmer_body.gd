@@ -18,6 +18,7 @@ var over := true                        # may it go over a low coral; an eel goe
 var through = null                      # the one solid it may enter (an eel in a coral), or null
 var trail := PackedVector3Array()       # where its nose was, newest first, a point every STEP
 const STEP := 0.05
+var arrive := 1.1                       # 1/s: how briskly it closes the last bit to its place (m/s per m); a small one that picks at a stone: 4
 var trail_len := 2.0                    # m kept
 var _a := Vector3.ZERO
 var _yv := 0.0
@@ -44,7 +45,7 @@ func step(dt: float, goal: Vector3, v: float, floor_y: Callable, solids: Array, 
 	var want := to / maxf(d, 1e-4)
 	var room := half
 	if d > 0.25: want = _clear(want, minf(d, 2.6), floor_y, solids)
-	var v_want := minf(v, d * (6.0 if hurry else 1.1))                                          # eases onto the place
+	var v_want := minf(v, d * (6.0 if hurry else arrive))                                          # eases onto the place
 	var look := want if v_want > 0.12 or face == Vector3.ZERO else face
 	var y_goal := atan2(-look.x, -look.z) if Vector2(look.x, look.z).length() > 0.05 else yaw
 	var p_goal := clampf(asin(clampf(look.normalized().y, -1.0, 1.0)), -0.6, 0.6) if v_want > 0.12 else 0.0
