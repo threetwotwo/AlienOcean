@@ -496,15 +496,15 @@
  "eye": {
   "x": 0.13,
   "y": 0.038,
-  "R": 0.036,
-  "pupil": 0.46
+  "R": 0.031,
+  "pupil": 0.5
  },
  "eye_from": "iNaturalist 743402252 (flat side-on, 1206 px a body length)",
  "ground_tone": {
   "back": [
-   56,
-   54,
-   36
+   59,
+   52,
+   41
   ],
   "belly": [
    97,
@@ -4146,9 +4146,9 @@
    "name": "darker freckles on the red face",
    "fins": false,
    "lab": [
-    41,
-    50,
-    30
+    34,
+    46,
+    26
    ],
    "outlines": [
     [
