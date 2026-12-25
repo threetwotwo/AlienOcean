@@ -439,7 +439,7 @@ def adapt(path, style=None):
         # ray count is len(h) and the first `spines` of them are spines. The membrane dips between spine tips by `notch`, a
         # share of the spine length (record skeleton.median.<fin>.notch when traced; SPINE_NOTCH otherwise)
         sp = int(dget(m, 'spines', 0, 'skeleton.median.<fin>'))
-        return dict(rays=len(m['h']), spines=sp, notch=float(dget(m, 'notch', SPINE_NOTCH, 'skeleton.median.<fin>')) if sp else 0.0, foot=(m.get('baseBand') or {}).get('w'), first=m.get('first'), last=m.get('last'))      # (foot: the share of its rays the body's flesh and scaled skin run out on them, record baseBand.w; cage/fin_foot.py FOOT_HIGH where it was not read)
+        return dict(rays=len(m['h']), spines=sp, notch=float(dget(m, 'notch', SPINE_NOTCH, 'skeleton.median.<fin>')) if sp else 0.0, foot=(m.get('baseBand') or {}).get('w'), fold=m.get('fold'), first=m.get('first'), last=m.get('last'))      # (foot: the share of its rays the body's flesh and scaled skin run out on them, record baseBand.w; cage/fin_foot.py FOOT_HIGH where it was not read)
     med = []
     for key, top in (('d1', True), ('d2', True), ('an', False)):
         if key in M:

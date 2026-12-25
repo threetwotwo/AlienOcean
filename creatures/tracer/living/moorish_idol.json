@@ -634,9 +634,9 @@
    "name": "yellow side, fading to white in front and below",
    "fins": true,
    "lab": [
-    86,
-    -5,
-    74
+    87,
+    -13,
+    60
    ],
    "outlines": [
     [
@@ -707,7 +707,7 @@
     ]
    ],
    "fade_SL": 0.03,
-   "from": "iNaturalist photo 391467817 (flat side-on, 1334 px a body length, measured only), colours and face checked on 253356402"
+   "from": "colour: the middle of 36,000 yellow points of photo 253356402 (a flash: hue 103 beside a white of [92, -2, -6]; five more photos: 107 to 114 in blue water); place: 391467817"
   },
   {
    "name": "front band, maroon black",
@@ -993,9 +993,9 @@
    "name": "yellow behind it, over the fin's rear and the tail's root",
    "fins": true,
    "lab": [
-    86,
-    -5,
-    74
+    85,
+    -11,
+    66
    ],
    "outlines": [
     [
@@ -1115,9 +1115,9 @@
    "name": "fine white line along the second band",
    "fins": true,
    "lab": [
-    91,
+    95,
     0,
-    3
+    2
    ],
    "outlines": [
     [
@@ -1477,9 +1477,9 @@
    "name": "white brow lines",
    "fins": false,
    "lab": [
-    91,
+    95,
     0,
-    3
+    2
    ],
    "outlines": [
     [
@@ -1565,9 +1565,9 @@
    "name": "fine white line behind the cheek",
    "fins": false,
    "lab": [
-    91,
+    95,
     0,
-    3
+    2
    ],
    "outlines": [
     [
@@ -1727,9 +1727,9 @@
    "name": "white line in the tail",
    "fins": true,
    "lab": [
-    91,
+    95,
     0,
-    3
+    2
    ],
    "outlines": [
     [
@@ -1813,9 +1813,9 @@
    "name": "white edge where the tail begins",
    "fins": true,
    "lab": [
-    91,
+    95,
     0,
-    3
+    2
    ],
    "outlines": [
     [
@@ -1867,9 +1867,9 @@
    "name": "white rear edge of the lower fin",
    "fins": true,
    "lab": [
-    91,
+    95,
     0,
-    3
+    2
    ],
    "outlines": [
     [
@@ -1921,9 +1921,9 @@
    "name": "white line along the throat",
    "fins": false,
    "lab": [
-    91,
+    95,
     0,
-    3
+    2
    ],
    "outlines": [
     [
@@ -2025,14 +2025,14 @@
  "fins_seen": {
   "dorsal": {
    "lab": [
-    91,
+    95,
     0,
-    3
+    2
    ],
    "tip_lab": [
-    91,
+    95,
     0,
-    3
+    2
    ],
    "from": "iNaturalist photo 391467817 (flat side-on, 1334 px a body length, measured only), colours and face checked on 253356402",
    "film": 0.96,
@@ -2040,14 +2040,14 @@
   },
   "dorsal2": {
    "lab": [
-    91,
+    95,
     0,
-    3
+    2
    ],
    "tip_lab": [
-    91,
+    95,
     0,
-    3
+    2
    ],
    "from": "iNaturalist photo 391467817 (flat side-on, 1334 px a body length, measured only), colours and face checked on 253356402",
    "film": 0.96,
@@ -2055,14 +2055,14 @@
   },
   "anal": {
    "lab": [
-    91,
+    95,
     0,
-    3
+    2
    ],
    "tip_lab": [
-    91,
+    95,
     0,
-    3
+    2
    ],
    "from": "iNaturalist photo 391467817 (flat side-on, 1334 px a body length, measured only), colours and face checked on 253356402",
    "film": 0.96,
@@ -2086,9 +2086,9 @@
     {
      "w": 0.006,
      "lab": [
-      91,
+      95,
       0,
-      3
+      2
      ]
     }
    ]
@@ -2130,14 +2130,14 @@
  },
  "ground_tone": {
   "back": [
-   91,
+   95,
    0,
-   3
+   2
   ],
   "belly": [
-   91,
+   95,
    0,
-   3
+   2
   ],
   "from": "iNaturalist photo 391467817 (flat side-on, 1334 px a body length, measured only), colours and face checked on 253356402: a warm white wherever it is neither dark nor yellow"
  },
@@ -2175,8 +2175,13 @@
   "step": 0.0014
  },
  "cover_from": "photo 253356402, its place carried to the leading photo: just in front of the side fin, the skin runs over it with hardly a step",
- "hand": {},
- "hand_from": "nothing finished by hand yet",
+ "hand": {
+  "style.cream": 0.25,
+  "scales.show": 0.35,
+  "skeleton.median.d2.fold": 0.1,
+  "skeleton.median.an.fold": 0.12
+ },
+ "hand_from": "white skin is a cool white on every photo; minute scales in a velvety skin: neither they nor the line along the side show at arm's length (253356402); its back and belly fins always stand (every one of 20 photos)",
  "swim": {
   "like": "Chaetodipterus_faber"
  }

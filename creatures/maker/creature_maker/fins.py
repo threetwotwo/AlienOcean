@@ -277,6 +277,7 @@ SPINES_GROW = 2     # ANATOMY: from this many spines on the leading edge is a ma
 
 THREAD_LONG, THREAD_SLIM = 0.15, 6.0    # ESTIMATE from photos (moorish idol, threadfin butterflyfish): a fin trails a thread where the end of it is at least this long (SL) and this many times longer than wide
 THREAD_RAYS = 5      # DEFAULT: fewest columns that run out into a thread
+STANDS = 0.1         # ESTIMATE from photos and films of moorish idols: a fin that trails a thread always stands; it gives a tenth of the way (record skeleton.median.<fin>.fold; 1 = lies down as far as it has room)
 THREAD_ROWS = 26     # DEFAULT: rows on a fin that trails a thread (its first ray is as long as the fish; six rows drew it with corners)
 
 
@@ -1191,7 +1192,7 @@ def build_fins(form, rec, out, tris_left=None):
     # membrane down to the tail read the stalk as base (angelfish, 23 Dec: five rays rooted in the tail, their web hanging loose behind the fish)
     stalk = min(F['caudal']['x'] - 0.012, form.XEND - TAIL_TIP - TAIL_ROOT_DEPTH) - BARE_STALK
     for m in join_median(F['median'], form):
-        median(m); fins[m['name']].update(spines=m.get('spines', 0), notch=m.get('notch', 0.0), foot=m.get('foot'))
+        median(m); fins[m['name']].update(spines=m.get('spines', 0), notch=m.get('notch', 0.0), foot=m.get('foot'), fold=m.get('fold') if m.get('fold') is not None else STANDS if m.get('edge') and rows_of(m['edge']) > EDGE_ROWS else 1.0)
     c = F['caudal']; Mb = EDGE_RAYS if c.get('edge') else 17; cx = c['x']
     # the root row lies inside the stalk, TAIL_ROOT_DEPTH in front of the trailing edge (the peduncle closes onto the fin's plane over
     # form.tail_run: the fin's membrane fills the corners where its outline comes in); its height is the body's own there
@@ -1297,9 +1298,10 @@ def build_fins(form, rec, out, tris_left=None):
             q_ = np.clip(tv / PAIR_ROOT_FADE, 0, 1); alpha = alpha * q_ * q_ * (3 - 2 * q_)
         hgt = ray * (1 - 0.25 * seg * tv); soft_ = np.clip((ph - (sp - 1)) / 1.5, 0, 1) if sp else np.ones_like(tv); line_ = np.zeros_like(tv); line_[m] = streaks(ph[m], tv[m], 1 + sum(map(ord, key))) * (0.35 + 0.65 * soft_[m]) * np.clip(tv[m] / 0.25, 0, 1)      # (a spiny fin's web is a plain skin)
         fin_c = np.array((rec['paint'].get('fins') or {}).get(key, rec['paint']['fin'])); body_c = np.array(rec['paint'].get('flank', rec['paint']['fin']))
-        if LF: fin_c = ao_style.fin_colour(fin_c, LK); body_c = fin_c if not LF['sheath'] else body_c
+        solid_ = ((rec['paint'].get('fins_film') or {}).get(key) or 0) >= ao_style.SOLID
+        if LF: fin_c = ao_style.fin_colour(fin_c, LK, solid_); body_c = fin_c if not LF['sheath'] else body_c
         tip_c = (rec['paint'].get('fins_tip') or {}).get(key); e_ = np.clip((tv - 0.15) / 0.85, 0, 1)[..., None]; e_ = e_ * e_ * (3 - 2 * e_)
-        if tip_c is not None: fin_c = fin_c * (1 - e_) + (ao_style.fin_colour(np.array(tip_c), LK) if LF else np.array(tip_c)) * e_
+        if tip_c is not None: fin_c = fin_c * (1 - e_) + (ao_style.fin_colour(np.array(tip_c), LK, solid_) if LF else np.array(tip_c)) * e_
         rd_, gd_ = (LF['ray_dark'], LF['grad']) if LF else (RAY_DARK, 0.2)
         # a fin that is pigment through and through (its measured colour is the colour seen, record.py fins_see) is still a thin skin between rays: the web holds less of the
         # pigment (record paint.fins.<fin>.web), so it is paler, and it lets light through (see_dense), both more toward the free edge. Painted as deep as its rays and 91 % solid,

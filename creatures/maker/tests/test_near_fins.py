@@ -127,3 +127,15 @@ def test_only_the_first_rays_run_out_into_a_trailing_thread():
     assert A[A < 0].sum() > -0.004 * whole and abs(A.sum() / whole - 1) < 0.03          # it covers the living outline once: nothing turned over, nothing in the water
     far = G[-1, :, 0] > 0.95; assert 1 <= far.sum() <= 13 and far[0] and not far[13:].any() and abs(G[-1, 0, 0] - 1.7) < 0.01
     lobe = np.array([[0.5, 0.2], [0.6, 0.35], [0.7, 0.42], [0.72, 0.35], [0.75, 0.27], [0.9, 0.2]]); assert fins.thread(fins.resample(lobe, 400), np.array([0.7, 0.2])) is None and fins.rows_of(lobe) == fins.EDGE_ROWS
+
+
+def test_short_rays_do_not_wave_by_the_threads_length():
+    # (25 Dec, the moorish idol: the web's easy wave was a share of the fin's LONGEST ray, and behind a thread as long as the fish the short rays stood out sideways as a comb)
+    f = card(nr=13, M=25, R=8); G = f['V'].reshape(8, 25, 3); long_ = 0.15 + 1.05 * np.clip(1 - np.arange(25) / 8, 0, 1); G[..., 1] = np.linspace(0, 1, 8)[:, None] * long_; f['V'] = G.reshape(-1, 3)
+    V = N.refine(f, 'dorsal2')['V']; z = np.abs(V[V[:, 0] > 0.2, 2]); assert z.max() < 0.013          # (0.031 by the thread's length; the rods' own thickness and the web's slack are in it)
+    assert np.abs(N.refine(card(), 'dorsal2')['V'][:, 2]).max() > 0.002          # an ordinary fin waves as before
+
+
+def test_a_solid_black_fin_stays_black():
+    from creature_maker import ao_style as A
+    P = dict(A.PROFILES['nemo']); dark = np.array([0.019, 0.017, 0.017]); assert A.lum(A.fin_colour(dark, dict(P, silver=None))) > 0.1 and A.lum(A.fin_colour(dark, dict(P, silver=None), True)) < 0.03
