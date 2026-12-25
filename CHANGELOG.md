@@ -13,6 +13,103 @@ day the milestone was reached.
 - Eye (`eye_look/maps.py`): an iris measured dark stays dark.
 - Checks: `tests/test_unusual_mouths.py`.
 
+
+## Stones made of old coral (25 Dec, rock thread), kept in the store: the garden wears the older stones until the carved ones win a blind round
+- What they show: the violet stone, the left olive stone, the ledges and both gate reefs have carved form: old coral heads shoulder to shoulder, steps with shade under them, hollows where the frame stayed open, calm parts between. Two critics had called them "blurry, cloudy stone with no carved form".
+- `tools/reef_rock/old_reef.py` (record key `old`) grows that frame in the stone's own field, a palm to an arm wide; light and dark follow it (`cover.py shaped`), no longer cushions of their own.
+- `tools/reef_rock/stone_seats.py`: what lives on a stone moves with its new face, on every place of a scene. `finish_head.py` cuts the skin smaller where a chart would stretch and blur.
+- New: `v8_head_garden6_{tb,ta,te,tf}`, list `stones_garden6.json`. The pink stones keep their skin.
+## 0.6.0-dev (25 Dec 2026, water and light thread): the sky overhead fades softly, and two places stand in the sun
+- What you will see in the calm garden: the sky over her shows lively, pale turquoise glints with soft edges, not flat cyan patches; pools of sun 9 m apart: one on the meeting and the pink ledge, one on her whole start (sand, near fans, the pink fan she swims to), the outer reefs there in soft shade.
+- Why the patches were flat cyan: a clear sky's blue is so strong that the film clipped it to one colour, and the open sea's foam drew ragged strands over a place where no wave breaks. A level's "water" may now say
+  "under_pale" (how far the window turns to pale daylight) and "under_foam" (how much foam shows from below; 1 = all, as before). Every other place is unchanged.
+  "under_soft" takes out a share of the surface's contrast, more the lower she looks; "under_long" leaves out waves shorter than so many m. The garden needs little of the first and none of the second: calmer read as a blurred smear.
+- Sand near her is cream, a little darker than she and the corals, no longer nearly white; its light net and ripple stripes are calmer. In shade it leans to blue-grey (new "sand_cool"); cream without its sun read as mud.
+- A place names what must stand in the sun or in the shade and when, in its profile's "sun_on" and "sun_off"; tests/test_level_light.gd T12 checks it. T1 knows "clouds" and "cloud_m" (it had failed since they came in).
+
+## One group in the sun, the next in soft shade (25 Dec, water and light thread)
+- What you will see in the calm garden: broad gaps of sun wander slowly over the reef, so there is always one sunlit group with coloured shade round it. Before, every coral got the same light (first wish of two critics who set the garden beside film stills).
+- `look/sun_map.gdshader`, `adapters/godot/sun_map.gd`: a level's "sun" may say `clouds`, `cloud_m`, `cloud_at`, `cloud_t`. An art gain, said so there. No spot is laid on a thing; the gaps go on for ever. All that the sun lights and the shafts read them; off (0) everywhere else.
+- The sea's surface from below: `under_hue`, `under_edge`, `under_reef` (a level's "water"): no more green blots, softer windows of sky.
+- Specks in the water: `motes_n`, `motes_mm`: few, large and soft near her, none far off. Sun net and ripples on the sand calmer (net -.7, sand_slope 2.2).
+- Test: `test_level_light` T11.
+
+## Corals from a cool dark root to a light tip (25 Dec, hero corals thread)
+- What you will see in the calm garden: branching corals start dark where they leave the stone (gold and pink in plum, green and blue in their own deep hue) and end in lighter, warmer tips; the sun comes through those tips and the rims of plates; domes, brains and columns have a dark line at their foot; pale tips keep their colour in full sun.
+- Why: four critics beside film stills named "one matt colour from root to tip" first.
+- `look/coral_life.gdshaderinc` 0.2.1: life_root, life_thin, a cap that keeps the hue. The bushes take part of this coat now too. The lagoon does not have it (life off there).
+- `look/coral_macro.gdshaderinc` 0.5.1: star cups stay visible to about 5 m, was 3.
+- Weight on the M1: 11,081 instructions, was 10,870. Not timed on the Mac.
+## Far corals keep their stone foot in the lagoon (25 Dec, hero corals thread)
+- What you will see: from 3 m on, the lagoon's slanting staghorns and wall sea fans no longer lose the wide stone foot they stand on, and the fan's foot is stone, not pink.
+- Cause: `hero_far.py` builds a far coral from its lines, and the foot is no line. `tools/reef/kit/far_feet.py` puts the near foot's own outline under every far level (21 to 120 triangles); `tools/reef/mesh_arrays.gd` hands a library's meshes over and back.
+- 40 far meshes of `lib_garden9` (pack `lib_garden9_feet.tar`), same names, no cell rebuilt. Run both again after the library is rebuilt from its .glb files.
+- made_vs_drawn on these ten corals: outline, colour and variety pass. Two "lean" rows stay red: the row reads an angle of 0 where it has too few pixels to measure one.
+## Star cups on the domes, combs on the brain corals (25 Dec, hero corals thread)
+- What you will see in the calm garden: close up, a dome coral is covered in low round cups with small rays, a brain coral's walls carry fine blades and its valleys are a deeper, warmer violet. Both had the same smooth skin before. Their smooth base now turns under the crown and wears a duller crust.
+- `look/coral_macro.gdshaderinc` 0.5.0: UV.y 3 to 4 = star cups, 5 to 6 = comb. Every other piece is drawn as before.
+- `tools/reef/kit/close_skin.py` writes these numbers into finished pieces, no regrowing: eleven domes and brains v226, in the garden in place of v218, v220 and v223.
+- Weight on the M1: 10,388 instructions, was 9,945. Not timed on the Mac.
+## Plate corals with ribs (25 Dec, hero corals thread)
+- What you will see in the calm garden: the plates are thin folded sheets that open out of their foot like a trumpet, with ribs that fork toward an uneven, pale rim. Before, each was a smooth thick disc on a post ("cut sheets", two critics beside the film stills).
+- `tools/reef/kit/hero_plate.py` 0.3.0: nine plates v225 (violet, mint, pink), same footprint and up to 9 % lower than v218 and v220, which they replace in the garden. 24,000 triangles near, as before.
+- `hero_far.py` `under`: a plate's coarse levels lie under its fine skin. The coarse one throws the near one's shadow, and where it stood above the ribs it drew black dots.
+## Each ledge of the garden in the colour of its own corals (25 Dec, rock thread)
+- What you will see: the low ledges on the way in no longer wear ochre, pink and brown at once. A ledge under violet corals is violet, one under teal corals teal and lighter, and so on.
+- Cause: two stones stand in fifteen places and wore one skin, a mix of what grows on all of them. Now `v8_head_garden5_te` and `_tf` carry one skin of shape and four coats (rose, violet, green, gold; `finish_head.py` record key `coats`). `tools/blockout/garden_coats.py` gives every place the coat of the corals that stand on it; it runs with the level's own tool, so a moved ledge gets the right one.
+- The left stone (`v8_head_garden5_ta`): teal ends near the teal corals, its free face is olive. The right pink ledge (`_m2`) ends in a thick rolled edge, no thin sheet on the sand.
+- Lighter: their maps are 2048, was 4096 (speed thread).
+
+## A cushion of upright fingers, and pillars in lilac (25 Dec, reef thread; placed in no scene yet)
+- `tools/reef/kit/finger_cushion.py`: a low broad colony of 91 to 168 upright fingers with round pale tips over dark gaps, three shapes (0.8 to 1.1 m wide) in violet, rose, gold and teal, so the garden has a second small shape beside its forked bushes. Pack `fingers_v240.tar`.
+- `tools/reef/kit/dye.py` 0.3.0 takes three colours (deep, body, pale); with it the lagoon's pillar corals exist in lilac, and the middle one in gold. Pack `pillars_v240.tar`.
+
+## Brain corals and soft trees keep their ridges in the lagoon (25 Dec, reef thread)
+- Small brain corals and soft trees lost their fine ridges a few metres away, because their coarser copies began too early (`tools/reef/build_cells.gd` `RIDGED`: these two kinds step down 1.5 to 2.3 times later). The four worn ones the nightly check named pass; same 6,010 corals, 631,198 triangles in the key view (limit 700,000). Store folder `cells_lagoon_v8_v124e`, replaces `v124d`.
+
+## Small living bodies on the corals, and a soft rim of light (25 Dec, hero corals thread)
+- What you will see in the calm garden (Gary 24 Dec: "the scene/assets look unfinished. Compared to a movie still"): swim close to a branching coral and its arms are covered in small polyps, pale at the tip and deep at the foot, where there was one smooth skin with pits. Every coral but the sea fans has a soft pale outline. Up close tubes and domes are clean again, big brain corals keep their ridges, and a pink in the shade goes deeper instead of brown.
+- `world_dress/polyp_field.gd`: one field round the eye, every polyp 1 to 1.5 cm on any size of coral, sown on the arms of bushes, thickets and staghorns within 2.8 m (at most 30,000 of 12 triangles), found on a worker. `AO_POLYPS=0` = off.
+- `look/coral_life.gdshaderinc`: its strengths have a near and a far value (blind judges found the near skin bruised); a colony's own tone sits with its group's light in `INSTANCE_CUSTOM.zw` (`ReefCell.own_light`), so all darkening has one floor. `velvet_rim` in `look/coral_skin.gdshaderinc`, on with `velvet_k`.
+- Weight on the M1: 9,988 instructions, was 9,182 (speed thread); a polyp 7,459, on the eye's own layer (no map, no mirror draws it). Not timed on the Mac.
+
+## Garden stones closed over by life (25 Dec, rock thread)
+- What you will see once the garden's scene takes the new stones: no bare pale rock. Every stone is covered by soft living cushions, packed small round bodies and turf, in the colour of the corals that stand there, one colour running into the next, and low mounds break its outline. Gary: "the scene/assets look unfinished. Compared to a movie still"; in the film stills no rock is bare.
+- `tools/reef_rock/cover.py`, `stones_garden4.json`: ten stones v8_head_garden4_* in the place of today's ten; shapes at most 5 cm out or in, same place and frame.
+- `world_dress/dress_cell.gd` `skin_of`: a piece that has a living skin (maps ending in 4) wears it, with a turf tile (`T_Rock_Living`) at arm's length; all other rocks stay as they are. Same shader, same reads.
+- Check: `test_dress_cell` D10.
+- `adapters/godot/scene_place.gd`: a visitor touches a stone's own light touch skin (`<piece>_TRI` in its file, within 1.7 cm of what is drawn), no longer every drawn triangle.
+
+## The garden's sand keeps its form, and shade goes deep (25 Dec, water and light thread)
+- What you will see in the calm garden (Gary 24 Dec: "the scene/assets look unfinished. Compared to a movie still"): the sand keeps its cream and no longer burns out in the sun; the light net on it is finer and softer; gaps between corals and the foot of a stone sink into a deep colour.
+- `shade_deep` (a level's "water", `ao_own` in `look/reef_light.gdshaderinc`): where a spot is closed in, the water's light falls off faster than its openness says. On sand and stone toward blue-violet, on corals and fishes into the paint's own colour, so pinks stay pink. Sunlit sides keep their light. 0 = true (all other places).
+- `sand_pale`: the share of the floor paint's own colour taken out, as the approved picture's sand is paler than ours.
+- `net_size`: how large the deep light net's cells are, 1 = as the sea folds them. In the garden .5: the true ones, 1 to 2 m wide, hid the sand.
+- `world_dress/light/calm_garden.json`: sand 1.15 (1.1), sand_pale .28, sand_slope 3 (1), net -.55 (.11), net_size .5, shade_deep 1.6, red .77 (.62), silt 1.05 (1.3: far reef a little clearer).
+- Weight on the M1: corals 10,132 instructions, was 10,108. Test: `test_level_light` T10.
+
+## Bushes of small soft polyps, and a low cover for the garden's stones (25 Dec, reef thread)
+- What you will see (Gary: "the scene/assets look unfinished. Compared to a movie still"): from an arm's length a pink or green bush is many small round bodies side by side instead of one smooth skin with pits; its heart is a warmer pink and its tips stay pink in the sun (they went white).
+- `look/coral_macro.gdshaderinc` 0.4.0: UV.y above 1 = soft polyps. Only the bush files v230 ask for it (`"polyps"` in `tools/reef/kit/kit_export.py`); every other coral is drawn as before. v230 replaces v227.
+- 0.4.1, bush files v238 (replace v230): from 2 m on, where the small bodies get too fine for the picture, bodies 2.6 times as wide take over and fade out by 6 m, so a bush no longer goes smooth where the camera mostly is.
+- `tools/blockout/place_keyframe.gd` `--tries`: a try may have its own "camera" and "coral" numbers, so several views come out of one load.
+- `tools/reef/carpet.py`: groups of small cushions and knobs (2 to 6 cm) round the corals' feet, grown on the stone's own surface, each group in the colour of the skin under it. Tool only: the garden leaves them out (on the covered stones they read as balls).
+
+## Garden bushes of three ages, a coat with a dark heart and pale tips, and a bend of its own for every coral (25 Dec, reef thread)
+- Gary: "Looking too copy pasted and chaotic", "lighter values at the tip or something?" Nothing changes in the game yet: the pieces wait for the garden's joint before and after.
+- Ages: a small bush was the same shape shrunk and a large one the same blown up, so arms side by side differed five to seven times in thickness. Now young (3 to 6 stems, 0.33 m wide) and old ones (17 to 24 stems, a round crown 0.9 m wide) with arms of one thickness, 4 and 8 shapes, pink and green, five levels, solid blocks. `tools/reef/ages.py` gives each seat of a garden the age its width asks for.
+- Coat: light follows the whole coral, not each twig: deep heart and foot, full colour, pale only on ends along the crown's outer edge. Also on the eight worn bushes.
+- `look/coral_own.gdshaderinc` (`own_k` in `world_dress/scene_place_coral.tres`, 0 = off): every coral bends, leans and stretches a little by its place; the foot stays. `tools/reef/own_shape.py` measures it against the solid blocks, which do not bend.
+- `adapters/godot/scene_place.gd` `SKIN`: a coral of many fine arms keeps its nearer levels longer, by its skin and not its width (its arms turned to shards 2 m away).
+- `tools/blockout/level_stills.gd`: a look may set numbers of the corals' material (`"coral": {"own_k": 1}`).
+
+## Corals with a life of their own (25 Dec, hero corals thread)
+- What you will see in the calm garden (Gary 24 Dec: "Looking too copy pasted and chaotic ... Breaking the values", "lighter values at the tip"): no two corals of a kind share one paint. Each is a little lighter or darker, warmer or cooler; dark in its heart, pale only along its outer edge; calmer from afar; low swellings and a fine grain up close.
+- Causes: every colony of a kind wore one exact paint (1,145 lilac thickets), and each small arm ran from dark to pale, so a field was one even speckle.
+- `look/coral_life.gdshaderinc`, called in `look/seabed_surface.gdshader`; `ReefCell.life` reads each kind's mean paint once from its coarsest mesh. On in scene places (`scene_place.gd`), `AO_CORAL_LIFE=0` = off. The lagoon's corals are drawn as before, the part is out of their program (`test_program_fit` PF6).
+- Bushes keep the coat their files are painted with; sea fans take the tone but no relief (it made their twigs lumpy). Light per clump (`INSTANCE_CUSTOM.w`) multiplies on top.
+- Weight on the M1 (speed thread): 9,717 instructions, was 9,182; skipped in the shadow passes. Not timed on the Mac.
+- `tools/blockout/level_stills.gd`: a look may set the coral skin's numbers ("coral": {"life_relief": 0.6}).
 ## The girl looks into her turns (25 Dec, girl in the game thread)
 - What you will see: when she turns, her head goes first. Before, it trailed her body by about 11 degrees; now it is 5 to 10 ahead (swims at 0.6 and full stick, 0.8 and 1.2 rad/s).
 - Cause: swimming, her face hangs under the body's line, toward the belly, and in a bank the belly points out of the turn. The neck gives back what the bank takes (`body_rig.gd` `turn_look`, `g_bank`; only a body with `girl_bind.json`).
@@ -226,7 +323,6 @@ day the milestone was reached.
 - Root: Godot takes a light's angle as the sun's radius, the game gave it the full width. Every still shadow was twice too soft, and the filter looked for its caster over four times the area, so thin branches were missed on some pixels. `WorldRoot.set_sun_width` is now the one place that says it; the movers' shadows already used the right half and stay as they were.
 - Some dots are left where a branch shades another one: they go with the filter's next quality step, which costs time on the Mac and is not taken. Tried and left: a nearer first shadow slice (Godot then widens the edges again), other biases, a longer run-up.
 - Test `test_sun_width.gd` measures a straight edge; `--fault` (the full width) must fail it, both nightly.
-
 
 ## The garden's last nine coral pieces (24 Dec, reef thread)
 - What you see: nothing new yet, no level uses them. With them every coral the calm garden's picture draws is in the game's files.

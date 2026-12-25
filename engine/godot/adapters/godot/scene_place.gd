@@ -3,7 +3,7 @@
 ## corals and shells in one ReefCell (batches, each at the level its distance asks for, light shadows, solid), stones in the reef rocks' baked skin and solid,
 ## soft corals and anemones alive (SoftLife), and the ground as the picture has it.
 ## File ("scene-place/1", written by a tool from the picture's scene, e.g. tools/blockout/calm_garden_level.py). Record frame: x right/east, y away/north, z over the sea.
-##   stones [{piece, at}]   reef [{file, start: metres where each level begins at scale 1 for the picture's own lens (here only how many levels there are: see FINE), solid, to: metres where the last one ends (0 = the water's end), at: [...]}]
+##   stones [{piece, at, coat: the ruling colour of its corals, if the piece has one}]   reef [{file, start: metres where each level begins at scale 1 for the picture's own lens (here only how many levels there are: see FINE), solid, to: metres where the last one ends (0 = the water's end), at: [...]}]
 ##   soft [{kind, dye, at: [...]}]   sand = what this ground asks of the sand (LayeredFloor.ground_of)        at = 3 x 4, row major
 class_name ScenePlace
 extends Node3D
@@ -16,9 +16,10 @@ const CHUNK := 8.0          # m: solids go in by squares this wide (ReefCell.fil
 const LENS := 0.7536        # tan of half the height of the game's own view (74 degrees): the levels' distances are worked out for it and follow a zoom (ReefCell.lens)
 const FINE := 1.4           # a coral shows its next level where it is FINE x sqrt(that level's triangles) pixels wide on a picture 540 high. The picture's own distances were made for a lens half as wide:
                             # used here they drew 4.4 M triangles of coral from the middle of the calm garden, this 2.2 M; at 2.0 the bushes showed their facets (24 Dec 2026)
+const SKIN := 2.4           # square metres of skin on a branching coral 1 m wide: one with more (an old bush, all fine arms) keeps its nearer levels longer, by its skin and not by its width, or its arms turn to shards
 const SMALL := 0.12         # m: what stands lower than this is no obstacle
 
-var cell: ReefCell; var soft: SoftLife; var game: Node = null
+var cell: ReefCell; var soft: SoftLife; var bodies: PolypField = null; var game: Node = null
 var stats := {"stones": 0, "corals": 0, "kinds": 0, "soft": 0, "solids": 0, "ms": 0}
 var lift := 0.0
 
@@ -55,21 +56,33 @@ func _ground(files: Array, stamp: Dictionary) -> void:
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; mi.name = "Sand%d" % i; add_child(mi); _solid(mi, q[0].create_trimesh_shape())
 		i += 1
 
+static func _skin(mesh: Mesh) -> float:
+	var f := mesh.get_faces(); var a := 0.0
+	for i in range(0, f.size(), 3): a += (f[i + 1] - f[i]).cross(f[i + 2] - f[i]).length()
+	return a * 0.5
+
 func _solid(mi: MeshInstance3D, sh: Shape3D) -> void:
 	var b := StaticBody3D.new(); b.name = String(mi.name) + "_solid"; b.collision_layer = 1; var cs := CollisionShape3D.new(); cs.shape = sh; b.add_child(cs)
 	mi.set_meta("substrate", "soft"); b.set_meta("substrate", "soft"); mi.add_child(b); stats.solids += 1      # some plants of the picture stand in the stones' sand pockets
 
+## What a visitor touches of a stone: the light skin its file carries for it, a few thousand triangles a finger's width from the drawn ones; the drawn mesh where a file has none.
+static func _touch(got: Dictionary) -> Shape3D:
+	if got.blocks.is_empty() or got.drawn.size() != 1: return got.drawn[0][0].create_trimesh_shape() if not got.drawn.is_empty() else null
+	var f := PackedVector3Array(); var back: Transform3D = got.drawn[0][1].affine_inverse()
+	for b: PackedVector3Array in got.blocks: f.append_array(back * b)
+	var sh := ConcavePolygonShape3D.new(); sh.set_faces(f); return sh
+
 func _stones(list: Array) -> void:
 	var rocks := DressCell.new(); rocks.setup(LAYOUT, PIECES); var seen := {}      # asked only for a rock's skin and files
 	for s in list:
-		if not seen.has(s.piece): seen[s.piece] = _read(rocks._bake_dir(s.piece).path_join(s.piece + ".glb"), true).drawn
-		for q in seen[s.piece]:
-			var mi := MeshInstance3D.new(); mi.mesh = q[0]; mi.transform = _xf(s.at, lift) * q[1]; mi.material_override = rocks._baked_material(s.piece); mi.name = String(s.piece); add_child(mi)
-			ShadowCopy.give(mi, ShadowCopy.make(mi.mesh, mi.transform.basis.x.length())); _solid(mi, mi.mesh.create_trimesh_shape()); stats.stones += 1
+		if not seen.has(s.piece): seen[s.piece] = _read(rocks._bake_dir(s.piece).path_join(s.piece + ".glb"), true); seen[s.piece].shape = _touch(seen[s.piece])
+		for q in seen[s.piece].drawn:
+			var mi := MeshInstance3D.new(); mi.mesh = q[0]; mi.transform = _xf(s.at, lift) * q[1]; mi.material_override = rocks._baked_material(s.piece, s.get("coat", "")); mi.name = String(s.piece); add_child(mi)
+			ShadowCopy.give(mi, ShadowCopy.make(mi.mesh, mi.transform.basis.x.length())); _solid(mi, seen[s.piece].shape); stats.stones += 1
 	rocks.free()
 
 func _reef(list: Array) -> void:
-	cell = ReefCell.new(); cell.name = "Reef"; cell.lens = LENS; ReefCell.wear(MAT); tree_exiting.connect(ReefCell.wear.bind(ReefCell.LIB)); var rows := {}; var hard := {}; var shapes: Array[Shape3D] = []; var no := 0
+	cell = ReefCell.new(); cell.name = "Reef"; cell.lens = LENS; ReefCell.wear(MAT); ReefCell.life = "" if OS.get_environment("AO_CORAL_LIFE") == "0" else "1"; tree_exiting.connect(func() -> void: ReefCell.life = ""); tree_exiting.connect(ReefCell.wear.bind(ReefCell.LIB)); var rows := {}; var polyps := []; var hard := {}; var shapes: Array[Shape3D] = []; var no := 0
 	for r: Dictionary in list:
 		var levels := []; var file := "res://" + String(r.file); var blocks := []
 		for l in (r.start as Array).size():
@@ -81,14 +94,18 @@ func _reef(list: Array) -> void:
 		for k in 8: r1 = maxf(r1, box.get_endpoint(k).length())
 		var first := no; var ids := PackedInt32Array()
 		for m in r.at: var t := _xf(m, lift); cell.seat.append(t.origin); cell.radius.append(r1 * t.basis.x.length()); ids.append(no); no += 1
-		var start := PackedFloat32Array([0.0]); var wide: float = (levels[0][0] as Mesh).get_aabb().get_longest_axis_size() * levels[0][1].basis.x.length()
+		var start := PackedFloat32Array([0.0]); var wide: float = maxf((levels[0][0] as Mesh).get_aabb().get_longest_axis_size(), sqrt(_skin(levels[0][0]) / SKIN)) * levels[0][1].basis.x.length()
 		for l in range(1, levels.size()): start.append(maxf(start[-1] + 0.01, wide * ReefCell.SHADE_REF_H * 0.5 / LENS / (FINE * sqrt((levels[l][0] as Mesh).get_faces().size() / 3.0))))
 		var ladder := {}; for l in levels.size(): levels[l][0].resource_name = file.get_file(); ladder[l] = levels[l][0]
+		var tones: Array[Vector2] = []; var stand: Array[Transform3D] = []; var tint: Array[Color] = []
+		for k in ids: var t := _xf(r.at[k - first], lift); stand.append(t); tones.append(ReefCell.own_light(t.origin, float(r.light[k - first])) if r.has("light") else Vector2.ZERO); tint.append(ReefCell.tint_of(tones[-1]) if r.has("light") else Color.WHITE)
+		if PolypField.bears(file.get_file()): polyps.append([levels[0][0], levels[0][1], stand, tint])
 		for l in levels.size():
 			var src := PackedFloat32Array()
 			for k in ids:
+				var own := tones[k - first]      # its share of the place's big light and dark (tools/blockout/garden_light.py)
 				var t: Transform3D = _xf(r.at[k - first], lift) * levels[l][1]; var b := t.basis; var o := t.origin
-				src.append_array([b.x.x, b.y.x, b.z.x, o.x, b.x.y, b.y.y, b.z.y, o.y, b.x.z, b.y.z, b.z.z, o.z, cell.radius[k], 0.0, 0.0, 0.0])
+				src.append_array([b.x.x, b.y.x, b.z.x, o.x, b.x.y, b.y.y, b.z.y, o.y, b.x.z, b.y.z, b.z.z, o.z, cell.radius[k], 0.0, own[0], own[1]])
 			var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_custom_data = true; mm.mesh = levels[l][0]; var last := l == levels.size() - 1
 			var to: float = float(r.to) if float(r.to) > 0.0 else 1e4
 			cell.draw_mm.append(mm); cell.draw_ids.append(ids); cell.draw_src.append(src); cell.draw_tier.append(l); cell.draw_tsq.append(Vector2(1e6, 0.0 if last else 1e6)); cell.ladder.append(ladder)      # (the picture's own distances hold: no floor on top)
@@ -105,6 +122,9 @@ func _reef(list: Array) -> void:
 	cell.shapes = shapes
 	for key: Vector2i in hard: cell.hard_xf.append_array(hard[key]); cell.fill_chunks.append_array([(key.x + 0.5) * CHUNK, (key.y + 0.5) * CHUNK, cell.hard_xf.size() / 13, 0])
 	add_child(cell); cell.make_draws(-1.0); cell.fill(-1.0)      # all of it while the level loads: in play it comes in a few a frame
+	if polyps.is_empty() or ReefCell.life == "": return
+	bodies = PolypField.new(cell._mats[0]); add_child(bodies)
+	for q in polyps: bodies.sow(q[0], q[1], q[2], q[3])
 
 ## The corners of a block's hull, each once.
 static func _hull(f: PackedVector3Array) -> PackedVector3Array:

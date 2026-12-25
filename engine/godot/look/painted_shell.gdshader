@@ -52,7 +52,7 @@ void fragment() {
 	if (water_fill_ao > 0.5) {
 		vec3 fr = w_fill_here(wpos, nw, z, up);
 		AO = ao_reef(min(open, sa), fr, z, up);
-		fr *= ao_own(AO, base); v_fr = fr; ALBEDO = base * fr; EMISSION = rim;
+		fr *= ao_own(AO, base, 1.0); v_fr = fr; ALBEDO = base * fr; EMISSION = rim;
 	} else { EMISSION = base * w_fill_at(z, up) * open + rim; AO = 0.0; }
 	EMISSION += bounce * sa + base * sur.y * (0.35 * w_fill_at(z, 1.0) + vec3(lamp_k / max(water_exposure, 1e-12)));
 }

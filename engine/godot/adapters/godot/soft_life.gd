@@ -76,7 +76,7 @@ func add(kind: String, at: Transform3D, tone := 0.0, colour := Color(0, 0, 0, 0)
 		var sh := CapsuleShape3D.new(); sh.radius = K.core[0] * k; sh.height = maxf(K.core[1], 2.0 * K.core[0]) * k
 		var cs := CollisionShape3D.new(); cs.shape = sh; var b := StaticBody3D.new(); b.name = "firm%d" % animals.size(); b.add_child(cs); add_child(b)
 		b.transform = Transform3D(at.basis.orthonormalized(), at.origin + at.basis.orthonormalized().y * (sh.height * 0.5 - 0.05 * k))
-	animals.append({"kind": kind, "at": at, "k": k, "parts": parts, "shut": 0.0, "was": 0.0, "vel": 0.0, "wait": 0.0})
+	animals.append({"kind": kind, "at": at, "k": k, "parts": parts, "shut": 0.0, "was": 0.0, "vel": 0.0, "wait": 0.0, "mid": at.origin + at.basis.orthonormalized().y * (0.13 * k), "reach": K.reach * k})      # (they stand still: where a touch is felt is worked out once)
 	return animals.size() - 1
 
 ## Once a game tick: who is touched, and how far each has folded in (a critically damped spring, so it never overshoots or jitters).
@@ -84,9 +84,10 @@ func tick(dt: float) -> void:
 	var bodies: Array = touch_fn.call() if touch_fn.is_valid() else []; var box := AABB(bodies[0][0], Vector3.ZERO) if not bodies.is_empty() else AABB(); var thick := 0.0
 	for q in bodies: box = box.expand(q[0]).expand(q[1]); thick = maxf(thick, q[2])      # who stands outside the box round all of them needs no closer look
 	for o in animals:
-		var K: Dictionary = KINDS[o.kind]; var mid: Vector3 = o.at.origin + o.at.basis.orthonormalized().y * (0.13 * o.k); var hit := false
-		if not bodies.is_empty() and box.grow(thick + K.reach * o.k).has_point(mid):
-			for q in bodies: if (Geometry3D.get_closest_point_to_segment(mid, q[0], q[1]) as Vector3).distance_to(mid) < K.reach * o.k + q[2]: hit = true; break
+		var mid: Vector3 = o.mid; var hit := false; var near: bool = not bodies.is_empty() and box.grow(thick + o.reach).has_point(mid)
+		if not near and o.wait == 0.0 and o.shut == 0.0 and o.was == 0.0: continue      # open, and nobody by
+		if near:
+			for q in bodies: if (Geometry3D.get_closest_point_to_segment(mid, q[0], q[1]) as Vector3).distance_to(mid) < o.reach + q[2]: hit = true; break
 		o.wait = STAY_S if hit else maxf(o.wait - dt, 0.0); o.was = o.shut
 		var aim := 1.0 if o.wait > 0.0 else 0.0
 		if aim == 0.0 and o.shut < 1e-4: o.shut = 0.0; o.vel = 0.0; continue

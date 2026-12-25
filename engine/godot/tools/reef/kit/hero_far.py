@@ -71,6 +71,22 @@ def tubes(lines, sides, tol, share, knob=0):      # knob: the last ring stands t
         m += len(P) * sides; V.append((P[-1] + d[-1] * r[-1] * (.37 if dome else .5 if knob else .8))[None]); N.append(d[-1][None]); j = np.arange(sides); F.append(np.c_[m - sides + j, m - sides + (j + 1) % sides, np.full(sides, m)]); m += 1
     return np.concatenate(V), np.concatenate(F), np.concatenate(N)
 
+def under(v, f, V, N, slack=-.001, wide=.06, most=.013):
+    """A plate's coarse level lies under its fine skin. The coarse one throws the near one's sun shadow (reef_cell.gd _light_copy), and wherever its few big triangles stood above the folded sheet they
+    shaded it: small black spots that looked like holes (25 Dec)."""
+    v = v.astype(float).copy(); Q = V[N[:, 1] > .35]; y0 = v[:, 1].copy()
+    for _ in range(6):
+        t = v[f]; up = np.cross(t[:, 1] - t[:, 0], t[:, 2] - t[:, 0])[:, 1]; k = np.where(up > 1e-9)[0]; drop = np.zeros(len(v)); T = cKDTree(Q[:, [0, 2]]); c = t[k][:, :, [0, 2]].mean(1); r = np.linalg.norm(t[k][:, :, [0, 2]] - c[:, None], axis=2).max(1)
+        for j, l in zip(k, T.query_ball_point(c, r)):
+            if not l: continue
+            a, b, c_ = t[j]; p = Q[l]; d = (b[2] - c_[2]) * (a[0] - c_[0]) + (c_[0] - b[0]) * (a[2] - c_[2])
+            x = ((b[2] - c_[2]) * (p[:, 0] - c_[0]) + (c_[0] - b[0]) * (p[:, 2] - c_[2])) / d; y = ((c_[2] - a[2]) * (p[:, 0] - c_[0]) + (a[0] - c_[0]) * (p[:, 2] - c_[2])) / d; w = np.c_[x, y, 1 - x - y]
+            e = w @ t[j][:, 1] - p[:, 1] + slack; m = (w > -.02).all(1) & (np.abs(e) < .025) & (e > 5e-4)
+            if m.any(): i = np.argmax(np.where(m, e, 0)); g = e[i] * w[i].clip(0) / (w[i].clip(0) ** 2).sum(); drop[f[j]] = np.maximum(drop[f[j]], np.minimum(g, 1.5 * e[i]))
+        if drop.max() < 5e-4: break
+        top = drop > 0; near, i = cKDTree(v[top]).query(v[~top], distance_upper_bound=wide); q = np.where(~top)[0]; ok = np.isfinite(near); drop[q[ok]] = drop[np.where(top)[0][i[ok]]]; v[:, 1] = np.maximum(v[:, 1] - drop, y0 - most)      # its underside goes down with it, so the two never cross
+    return v
+
 if __name__ == "__main__":
     out, sw, name = sys.argv[1:4]; os.makedirs(out, exist_ok=True); kind = sw.split("_")[0] if sw.startswith(("table_", "fan_", "pillar_", "plate_", "dome_", "brain_")) else "stag"; B = {"table": HT, "fan": HF, "pillar": HP, "plate": HL, "dome": HD, "brain": HB, "stag": H}[kind]; z = B.build(*sw.split("_")[kind != "stag":]); V, G, N, C = z["V"], z["F"], z["N"], z["C"]; z = CW.for_grower(z, B.build.seat) if name.startswith("hero_") and "." in sw else z; C = z["C"]; C = np.c_[C, z["ramp"]] if name.startswith("hero_") else C; T = cKDTree(V); row = {}
     for lv in range(4):
@@ -94,6 +110,7 @@ if __name__ == "__main__":
                 for _ in range(5): v, f, n, wear = clubs(lines[:-1], share, sides, wide); wide = min(wide * full / sum(m.sum() for m in X.shape(v, f, at)), 3.2)
                 v2, f2, n2 = tubes(lines[-1:], sides, .02, 1.0); v, f, n = np.r_[v, v2], np.r_[f, f2 + len(v)], np.r_[n, n2]; wear = np.r_[wear, v2]
             i = T.query(wear if tol == "clubs" else v, k=16 if tol == "clubs" else 6 if kind != "fan" or lv < 2 else 60)[1]      # a coarse net wears the mean of the twigs round it
+        if kind == "plate" and lv > 0: v = under(v, f, V, N)
         paint = C[i].mean(1)
         if kind == "stag" and not name.startswith("hero_"): paint = np.clip(paint * TONE["stout" if "free" in H.SHAPES[sw.split("_")[0].split(".")[0]] else "thin"][lv], 0, 1)      # hero_*: the grower paints, its ramp stays
         near = kind == "dome" and lv == 0; o = X.overlap(X.shape(V, G, at), X.shape(v.astype(float), f, at)); row["l%d" % (lv + 1)] = dict(tris=len(f), start_m=at, outline=round(float(o), 3)); X.glb(os.path.join(out, "%s_l%d.glb" % (name, lv + 1)), "%s_l%d" % (name, lv + 1), v, f, n, paint, None, np.c_[np.full(len(v), .014 if near else H.CUP_GAP), .5 * np.clip(z["sky"][T.query(v)[1]], 0, 1) if near else np.zeros(len(v))], np.c_[np.full(len(v), 2.4 if near else 1.5), np.zeros(len(v))])

@@ -7,6 +7,11 @@
 ##   T6 a deep level's own "neutral" depth holds while it stands, and leaves with it (23 Dec, the coral trees at 20 m)
 ##   T7 every surface that takes the reef's shade (ao_reef) also takes the light its own branches and folds throw at it (ao_own, a level's "own"), or one thing in the garden is greyer than the next
 ##   T8 a level's "turn" (how the place lies under the sun's path) turns the sun in its water by just that much, and leaves with it (23 Dec: the garden lay with its left reef in its own shade)
+##   T10 the garden's deep shade: an open face keeps all its light, the shade falls faster the more closed in, sand's turns blue and a pink's stays pink (look/reef_light.gdshaderinc ao_own, read
+##      here as numbers); its finer light net ("net_size") holds while the level stands
+##   T12 what the calm garden names (its profile's "sun_on") stands in the sun at its moment
+##   T11 the broad gaps of sun (SunMap "clouds"), worked out here from the shader's own numbers: full sun on the thing named at its moment, the same mean over a wide sea as the light the
+##      sand throws back up is told (SunMap.GAP_SHARE), and no jump where the sea's clock wraps
 extends SceneTree
 
 var bad := 0
@@ -18,7 +23,7 @@ func _init() -> void:
 		var j: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://world_dress/light/" + f))
 		if not j is Dictionary: wrong.append(f); continue
 		for k in j.get("water", {}): if not WorldRoot.LEVEL_WATER.has(k): wrong.append("%s: %s" % [f, k])
-		for k in j.get("sun", {}): if not k in ["base", "waves", "wave_m", "haze", "places", "turn", "what"]: wrong.append("%s: %s" % [f, k])
+		for k in j.get("sun", {}): if not k in ["base", "waves", "wave_m", "haze", "places", "turn", "what", "clouds", "cloud_m", "cloud_at", "cloud_t"]: wrong.append("%s: %s" % [f, k])
 	_say("T1 %d light sets read, wrong: %s" % [sets.size(), wrong], sets.size() > 0 and wrong.is_empty())
 	var level := Node.new(); var own := {"light": "sunny_garden", "water": {"depth": 4.5, "ev": -0.25}, "sun": {"waves": 0.1}}
 	WorldRoot.set_light(own, Transform3D.IDENTITY, level)
@@ -70,7 +75,58 @@ func _bounce(level: Node) -> void:
 		wr.apply(-1.0); az.append(rad_to_deg(atan2(wr._sun_w.z, wr._sun_w.x))); SunMap.drop_level(level)
 	var moved := absf(wrapf(az[2] - az[1], -180.0, 180.0))
 	_say("T8 the sun in the water stands at %.1f degrees, turned by 40 and 70: %.1f and %.1f (%.1f apart), after it %.1f" % [az[0], az[1], az[2], moved, az[3]], absf(moved - 30.0) < 0.5 and absf(az[3] - az[0]) < 0.01)
+	_shade(level)
+	_gaps()
 	level.free(); quit(1 if bad else 0)
+
+## ao_own's own lines, worked out here from the numbers that stand in its file
+func _shade(level: Node) -> void:
+	WorldRoot.set_light({"light": "calm_garden"}, Transform3D.IDENTITY, level)
+	var deep := WorldRoot.of_level("shade_deep", 0.0); var size := CausticsMap.net_size()
+	WorldRoot.drop_level_water(level)
+	var code := FileAccess.get_file_as_string("res://look/reef_light.gdshaderinc")
+	var m := RegEx.create_from_string("fall = mix\\(vec3\\(([\\d., ]+)\\), ([\\d.]+) - ([\\d.]+) \\* c / max").search(code)
+	if m == null: _say("T10 ao_own's fall reads", false); return
+	var still := m.get_string(1).split_floats(","); var hi := float(m.get_string(2)); var by := float(m.get_string(3))
+	var pink := [0.55, 0.12, 0.16]; var sand := []; var coral := []
+	for a: float in [1.0, 0.5, 0.2]:
+		sand.append(range(3).map(func(i: int) -> float: return pow(a, still[i] * deep)))
+		coral.append(range(3).map(func(i: int) -> float: return pow(a, (hi - by * pink[i] / 0.55) * deep) * pink[i]))
+	var ok: bool = sand[0] == [1.0, 1.0, 1.0] and sand[2][0] < sand[1][0] and sand[1][0] < 0.5 and sand[1][2] > 1.3 * sand[1][0] and sand[1][0] > sand[1][1]
+	ok = ok and coral[1][0] / coral[1][2] > coral[0][0] / coral[0][2] and coral[2][0] < 0.4 * coral[0][0]
+	_say("T10 deep shade %.1f: half closed in, sand keeps %.2f %.2f %.2f of its light; a pink's red to blue %.1f open, %.1f in the gap. Net cells x%.2f, after the level x%.2f" % ([deep] + sand[1]
+		+ [coral[0][0] / coral[0][2], coral[1][0] / coral[1][2], size, CausticsMap.net_size()]), ok and size < 1.0 and is_equal_approx(CausticsMap.net_size(), 1.0))
 
 func _say(what: String, ok: bool) -> void:
 	print("PASS " if ok else "FAIL ", what); if not ok: bad += 1
+
+func _gaps() -> void:
+	var code := FileAccess.get_file_as_string("res://look/sun_map.gdshader"); var C := []
+	for m in RegEx.create_from_string("vec3\\((-?[\\d.]+), (-?[\\d.]+), (-?[\\d.]+)\\)").search_all(code.get_slice("const vec3 C[5]", 1).get_slice(";", 0)): C.append(Vector3(float(m.get_string(1)), float(m.get_string(2)), float(m.get_string(3))))
+	var e := RegEx.create_from_string("smoothstep\\((-?[\\d.]+), ([\\d.]+), x / 5").search(code)
+	if C.size() != 5 or e == null: _say("T11 the gaps' numbers read", false); return
+	var gap := func(x: float, y: float, t: float) -> float:
+		var s := 0.0
+		for c: Vector3 in C: s += cos(TAU * (c.x * x + c.y * y - c.z * t / 1000.0))
+		return smoothstep(float(e.get_string(1)), float(e.get_string(2)), s / 5.0)
+	var sum := 0.0; var wrap := 0.0
+	for i in 120:
+		for j in 120: sum += gap.call(i * 0.217, j * 0.193, 0.0)
+		wrap = maxf(wrap, absf(gap.call(i * 0.31, 0.4, 0.0) - gap.call(i * 0.31, 0.4, 1000.0)))
+	var mean := sum / 14400.0
+	_say("T11 gaps of sun: %.2f on the thing named, %.3f in the mean (told %.2f), %.4f apart where the clock wraps" % [gap.call(0.0, 0.0, 0.0), mean, SunMap.GAP_SHARE, wrap], gap.call(0.0, 0.0, 0.0) > 0.999 and absf(mean - SunMap.GAP_SHARE) < 0.03 and wrap < 1e-3)
+	# what the calm garden wants in the sun, each at its moment: [x right, y away, m over the sea, s of the sea's clock from, to]
+	var g: Dictionary = (JSON.parse_string(FileAccess.get_file_as_string("res://sandboxes/calm_garden/profile.json")) as Dictionary).sun
+	var m := float((JSON.parse_string(FileAccess.get_file_as_string("res://world_dress/light/calm_garden.json")) as Dictionary).sun.cloud_m)
+	var up := asin(0.67); var flat := tan(asin(cos(up) / 1.33)); var to := Vector2(-0.55, -0.50).normalized() * flat   # the sun there (turn 244), under water
+	var enter := func(q: Array) -> Vector2: return Vector2(q[0], q[1]) - to * float(q[2])
+	for q: Array in g.get("sun_on", []):
+		var low := 1.0
+		for t: float in [float(q[3]), float(q[4])]:
+			var d: Vector2 = (enter.call(q) - enter.call(g.cloud_at)) / m; low = minf(low, gap.call(d.x, -d.y, t - float(g.cloud_t)))
+		_say("T12 the garden's [%.1f, %.1f, %.1f] stands in a gap of sun from %.0f to %.0f s: %.2f" % (q + [low]), low > 0.65)
+	for q: Array in g.get("sun_off", []):   # and what stands in the shade then, or the lit one is no star
+		var high := 0.0
+		for t: float in [float(q[3]), float(q[4])]:
+			var d: Vector2 = (enter.call(q) - enter.call(g.cloud_at)) / m; high = maxf(high, gap.call(d.x, -d.y, t - float(g.cloud_t)))
+		_say("T12 the garden's [%.1f, %.1f, %.1f] stands in soft shade from %.0f to %.0f s: %.2f" % (q + [high]), high < 0.5)

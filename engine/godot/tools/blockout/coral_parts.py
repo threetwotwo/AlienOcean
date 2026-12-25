@@ -73,12 +73,15 @@ def hidden(V, T, B):      # faces that lie wholly inside other balls
 SOFT = ((80, 0, (8, 5), 1.0, 4000), (20, 0, (9, 3), 1.0, 1200), (20, 120, (6, 2), 1.0, 500), (20, 42, (4, 2), .4, 200), (20, 18, (4, 2), .25, 80))
 FINE = ((8, 0, (3, 2), 1.0, 5000), (8, 700, (3, 2), .36, 2000), (8, 260, (3, 2), .11, 700), (8, 90, (3, 2), .035, 260), (8, 34, (3, 2), .01, 100))      # thousands of polyps: thinner from the start
 ARMS = (None, None, (8, 190, (3, 2), .45, 500), (8, 60, (3, 2), .16, 200), (8, 26, (3, 2), .06, 80))      # some hundred arms, seen one by one (an anemone, a cup coral): near by, folding still leaves each about 50 or 14 triangles and keeps the paint of its tip, so those two levels stay folded (None)
+STEM = .14          # how much of its heads' colour a pale stem carries (bare white ones read as unpainted pegs)
 DEEP = .46          # how dark the deepest spot's paint is, x the open one's
 
 def levels(V, N, K, T, skin_down):      # -> [(corners, normals, paint, triangles)], near to far
     one, t, l, k = parts(V, T); B, L, skin = measure(V, K, one, t, l, k); out = []; r = np.random.default_rng(5); rank = r.permutation(len(L)); fat = np.argsort(np.argsort(-L[:, :, 3].mean(1) * np.linalg.norm(L[:, -1, :3] - L[:, 0, :3], axis=1))) if len(L) else rank
     thick = L[:, :, 3].mean(1) > 3 * np.median(L[:, :, 3].mean(1)) if len(L) else np.zeros(0, bool); far = SOFT if len(B) < 1500 and len(L) < 300 else FINE if k > 1500 else ARMS; on = skin[l[t[:, 0]]]; tree = cKDTree(V)
-    stems = far is SOFT; mass = kmeans2(B[:, :3], 14, minit="++", seed=3)[0] if stems and len(B) > 60 else None      # the round heads the balls gather in
+    stems = far is SOFT
+    if stems and len(B) and len(L): L[..., 4:] = .74 * ((1 - STEM) * L[..., 4:] + STEM * B[:, 4:].mean(0))
+    mass = kmeans2(B[:, :3], 14, minit="++", seed=3)[0] if stems and len(B) > 60 else None      # the round heads the balls gather in
     for e in far:
         if e is None: out.append(None); continue
         faces, keep, (sides, stations), share, under = e

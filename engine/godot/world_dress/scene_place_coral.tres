@@ -40,3 +40,4 @@ shader_parameter/reef_tier = 0
 shader_parameter/reef_end_m = 80.0
 shader_parameter/coral_macro_k = 1.0
 shader_parameter/skin_k = 1.0
+shader_parameter/own_k = 0.0
