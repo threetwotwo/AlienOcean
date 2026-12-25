@@ -830,7 +830,7 @@ func _god_feed(vc: Camera3D, eye: Vector3) -> void:
 	var fft: FftSea = _surface.fft if is_instance_valid(_surface) else null
 	var cut := ROCK_SHADE > 0.5
 	if cut: rock_shade.step(vc, _sun_w, _surface.floor_map.version if is_instance_valid(_surface) and _surface.floor_map else 0)
-	g.rock = [rock_shade.rd_tex(), rock_shade.vp_now, rock_shade.o_now, rock_shade.t_now] if cut else []
+	g.rock = [rock_shade.rd_tex(), rock_shade.vp_now, rock_shade.o_now, rock_shade.t_now] if cut else []; g.rock_drawn = rock_shade.drawn
 	g.mover = [mover_shade.rd_tex(), mover_shade.vp_now, mover_shade.o_now, mover_shade.t_now] if cut and mover_shade else []
 	rs.global_shader_parameter_set(&"god_rock_tex", rock_shade.texture()); rs.global_shader_parameter_set(&"god_rock_vp", rock_shade.vp_now)
 	rs.global_shader_parameter_set(&"god_rock_o", rock_shade.o_now if cut else Vector4.ZERO); rs.global_shader_parameter_set(&"god_rock_t", rock_shade.t_now)
