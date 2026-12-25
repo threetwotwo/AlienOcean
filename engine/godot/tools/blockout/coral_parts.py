@@ -46,9 +46,9 @@ def draw_balls(B, faces):
     v, t = ball(faces); n = len(v); V = B[:, None, :3] + v[None] * B[:, 3, None, None] * SWELL[faces]; N = np.broadcast_to(v, V.shape); K = np.broadcast_to(B[:, None, 4:], V.shape)
     return V.reshape(-1, 3), N.reshape(-1, 3), K.reshape(-1, 3), (t[None] + np.arange(len(B))[:, None, None] * n).reshape(-1, 3)
 
-def draw_limbs(L, sides, stations):      # tapered, each end closed by a low point: a round tip that faces along the limb, never a flat cut that takes its light from the side
+def draw_limbs(L, sides, stations, tip=.6):      # tapered, each end closed by a low point: a round tip that faces along the limb, never a flat cut that takes its light from the side
     g = L[:, np.round(np.linspace(0, 4, stations)).astype(int)]; way = unit(g[:, -1, :3] - g[:, 0, :3]); x = unit(np.cross(way, np.where(np.abs(way[:, 2:]) < .8, [[0, 0, 1.]], [[1., 0, 0]]))); y = np.cross(way, x); a = np.arange(sides) / sides * 2 * np.pi; swell = 1 / np.cos(np.pi / sides) ** .5
-    d = x[:, None] * np.cos(a)[:, None] + y[:, None] * np.sin(a)[:, None]; V = g[:, :, None, :3] + d[:, None] * g[:, :, 3, None, None] * swell; lean = np.zeros(stations); lean[0], lean[-1] = -.6, .6; N = unit(d[:, None] + way[:, None, None] * lean[:, None, None]); K = np.broadcast_to(g[:, :, None, 4:], V.shape); n = stations * sides + 2; m = len(L)
+    d = x[:, None] * np.cos(a)[:, None] + y[:, None] * np.sin(a)[:, None]; V = g[:, :, None, :3] + d[:, None] * g[:, :, 3, None, None] * swell; lean = np.zeros(stations); lean[0], lean[-1] = -tip, tip; N = unit(d[:, None] + way[:, None, None] * lean[:, None, None]); K = np.broadcast_to(g[:, :, None, 4:], V.shape); n = stations * sides + 2; m = len(L)
     V = np.concatenate([V.reshape(m, -1, 3), (g[:, 0, :3] - way * g[:, 0, 3:4] * .3)[:, None], (g[:, -1, :3] + way * g[:, -1, 3:4] * .4)[:, None]], 1); N = np.concatenate([N.reshape(m, -1, 3), -way[:, None], way[:, None]], 1); K = np.concatenate([K.reshape(m, -1, 3), g[:, :1, 4:], g[:, -1:, 4:]], 1)
     i, j = [q.ravel() for q in np.meshgrid(np.arange(stations - 1), np.arange(sides), indexing="ij")]; p, q = i * sides + j, i * sides + (j + 1) % sides; j = np.arange(sides); k = (j + 1) % sides; e = (stations - 1) * sides; t = np.r_[np.c_[p, q, p + sides], np.c_[q, q + sides, p + sides], np.c_[j * 0 + n - 2, k, j], np.c_[j * 0 + n - 1, e + j, e + k]]
     return V.reshape(-1, 3), N.reshape(-1, 3), K.reshape(-1, 3), (t[None] + np.arange(m)[:, None, None] * n).reshape(-1, 3)
@@ -70,14 +70,15 @@ def hidden(V, T, B):      # faces that lie wholly inside other balls
     c = V[T].mean(1); d, i = cKDTree(B[:, :3]).query(np.r_[V, c], k=6); inside = (d < B[i, 3] * .93).any(1); n = len(V); return inside[:n][T].all(1) & inside[n:]
 
 # a level: faces of a ball, balls it may keep, (sides, stations) of a limb, share of the limbs, triangles of the skin beneath
-SOFT = ((80, 0, (8, 5), 1.0, 4000), (20, 0, (5, 3), 1.0, 1200), (20, 120, (4, 2), 1.0, 500), (20, 42, (4, 2), .4, 200), (20, 18, (4, 2), .25, 80))
+SOFT = ((80, 0, (8, 5), 1.0, 4000), (20, 0, (9, 3), 1.0, 1200), (20, 120, (6, 2), 1.0, 500), (20, 42, (4, 2), .4, 200), (20, 18, (4, 2), .25, 80))
 FINE = ((8, 0, (3, 2), 1.0, 5000), (8, 700, (3, 2), .36, 2000), (8, 260, (3, 2), .11, 700), (8, 90, (3, 2), .035, 260), (8, 34, (3, 2), .01, 100))      # thousands of polyps: thinner from the start
 ARMS = (None, None, (8, 190, (3, 2), .45, 500), (8, 60, (3, 2), .16, 200), (8, 26, (3, 2), .06, 80))      # some hundred arms, seen one by one (an anemone, a cup coral): near by, folding still leaves each about 50 or 14 triangles and keeps the paint of its tip, so those two levels stay folded (None)
-DEEP = .36          # how dark the deepest spot's paint is, x the open one's
+DEEP = .46          # how dark the deepest spot's paint is, x the open one's
 
 def levels(V, N, K, T, skin_down):      # -> [(corners, normals, paint, triangles)], near to far
     one, t, l, k = parts(V, T); B, L, skin = measure(V, K, one, t, l, k); out = []; r = np.random.default_rng(5); rank = r.permutation(len(L)); fat = np.argsort(np.argsort(-L[:, :, 3].mean(1) * np.linalg.norm(L[:, -1, :3] - L[:, 0, :3], axis=1))) if len(L) else rank
     thick = L[:, :, 3].mean(1) > 3 * np.median(L[:, :, 3].mean(1)) if len(L) else np.zeros(0, bool); far = SOFT if len(B) < 1500 and len(L) < 300 else FINE if k > 1500 else ARMS; on = skin[l[t[:, 0]]]; tree = cKDTree(V)
+    stems = far is SOFT; mass = kmeans2(B[:, :3], 14, minit="++", seed=3)[0] if stems and len(B) > 60 else None      # the round heads the balls gather in
     for e in far:
         if e is None: out.append(None); continue
         faces, keep, (sides, stations), share, under = e
@@ -85,13 +86,15 @@ def levels(V, N, K, T, skin_down):      # -> [(corners, normals, paint, triangle
         if len(L):
             stay = thick | (rank < share * len(L)) if thick.any() else fat < share * len(L); q = L[stay].copy(); q[~thick[stay], :, 3] *= share ** -.5      # fewer arms, each wider: the same share of the picture stays covered
             for m, s in ((thick[stay], (max(sides + 2, 5), min(stations, 3))), (~thick[stay], (sides, stations))):
-                if m.any(): got.append(draw_limbs(q[m], *s))
+                if m.any(): got.append(draw_limbs(q[m], *s, tip=.1 if stems else .6))      # (a stem runs on into the next one: leaning its ends' light made each piece of the trunk a facet of its own)
         v, n, c, f = [np.concatenate(x) for x in zip(*[(a, b_, c_, d + 0) for a, b_, c_, d in got])] if got else [np.zeros((0, 3))] * 3 + [np.zeros((0, 3), int)]
         if got: at = np.cumsum([0] + [len(g[0]) for g in got[:-1]]); f = np.concatenate([g[3] + a for g, a in zip(got, at)])
         c = c * (DEEP + (1 - DEEP) * openness(v, n, b))[:, None] if len(b) else c
         if len(b) and faces > 8: f = f[~hidden(v, f, b)]
         if on.any(): use, s = np.unique(t[on], return_inverse=True); w, g = skin_down(V[one][use], s.reshape(-1, 3), min(1, under / on.sum())); i = tree.query(w, k=3)[1]; f = np.r_[f, g + len(v)]; v, n, c = np.r_[v, w], np.r_[n, unit(N[i].mean(1))], np.r_[c, K[i].mean(1)]
-        use, f = np.unique(f, return_inverse=True); f = f.reshape(-1, 3); v, n, c = v[use], n[use], c[use]; e = np.cross(v[f[:, 1]] - v[f[:, 0]], v[f[:, 2]] - v[f[:, 0]]); back = (e * n[f].mean(1)).sum(1) < 0; f[back] = f[back][:, ::-1]; out.append((v, n, c, f.astype("i4")))
+        e = np.cross(v[f[:, 1]] - v[f[:, 0]], v[f[:, 2]] - v[f[:, 0]]); back = (e * n[f].mean(1)).sum(1) < 0; f[back] = f[back][:, ::-1]
+        if mass is not None: a = n * 0; w = np.arange(len(v)) < len(b) * len(ball(faces)[0]); h = mass[cKDTree(mass).query(v)[1]]; a[w] = unit(v - h)[w] * .55; n = unit(n + a)      # a head takes the light as one round mass, its balls lie on that
+        use, f = np.unique(f, return_inverse=True); f = f.reshape(-1, 3); v, n, c = v[use], n[use], c[use]; out.append((v, n, c, f.astype("i4")))
     return out
 
 if __name__ == "__main__":      # a heap of balls on stems must keep its size and its cover at every level, and really grow lighter

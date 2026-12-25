@@ -16,6 +16,7 @@ SLEEP = (22.6, 28.1, -22.4, -18.0, -19.45)      # the sharks' bed: x, x, y, y, h
 NEAR_BOX = ((19.5, 33.5), (-26.8, -14.0))      # x, y the finer rock covers; past it the stone pales with distance
 def aged(v, n, K):      # what time does to bare stone: hollows and joints hold dark growth, worn edges are paler. How hollow: how far the skin round a spot stands before it, over 15 cm and over half a metre. And one paint for the two parts, so that no seam of tone runs through a block
     K = K.copy(); far = np.maximum.reduce([NEAR_BOX[0][0] - v[:, 0], v[:, 0] - NEAR_BOX[0][1], NEAR_BOX[1][0] - v[:, 1], v[:, 1] - NEAR_BOX[1][1]]); far = np.clip((far + .5) / 3.5, 0, 1); far = (far * far * (3 - 2 * far))[:, None]; grey = (K @ [.3, .55, .15])[:, None]; K = K + ((grey + (K - grey) * .6) * 1.4 - K) * far
+    beds = noise3(v[:, 0] * .08, v[:, 1] * .08, v[:, 2] + .22 * noise3(*v.T, 2.5, 51), .42, 52); hue = noise3(v[:, 0] * .3, v[:, 1] * .3, v[:, 2], 1.1, 53); K = K * (1 + far * np.clip(.30 * beds, -.45, .45)[:, None]) * (1 + far * hue[:, None] * np.array([.20, -.02, .08]))      # the far walls: bed after bed of its own tone and colour, which still reads through ten metres of haze
     r = np.random.default_rng(3); dark = np.zeros(len(v))
     for size, much in ((.16, 1.0), (.55, .75)):
         some = v[r.permutation(len(v))[:max(int(len(v) / (1 + 14 * (size > .3))), 1)]]; d, i = cKDTree(some).query(v, k=24, distance_upper_bound=size, workers=-1); ok = np.isfinite(d); q = np.where(ok[..., None], some[np.minimum(i, len(some) - 1)] - v[:, None], 0); h = (q * n[:, None]).sum(-1).sum(1) / np.maximum(ok.sum(1), 1) / size; dark += much * h
@@ -43,10 +44,11 @@ def main():
         return names, v, nn, sky, len(t)
     for f in os.listdir(RAW):
         if f.startswith(("caven", "caver")): os.remove(os.path.join(RAW, f))
+    import shutil; [shutil.rmtree(os.path.join(RAW, q), ignore_errors=True) for q in ("bare",)]; [os.remove(os.path.join(RAW, "uncut", f)) for f in (os.listdir(os.path.join(RAW, "uncut")) if os.path.isdir(os.path.join(RAW, "uncut")) else []) if f.startswith("cave")]      # copies of the stone that is replaced here
     got = at_once(body, list(KEEP)); v, N, sky = [np.concatenate([q[i] for q in got]) for i in (1, 2, 3)]; rock = cKDTree(v); print({k: (len(q[0]), q[4]) for k, q in zip(KEEP, got)}, "pieces, triangles")
     # ---- the corals: the level's own go where the picture's stand
     light = lambda q: .45 + .55 * sky[rock.query(q, k=5)[1]].mean(1); at = np.array([q[1] for q in P["forest"]["life"]]); lo, hi = np.array([q for q in v]).min(0), v.max(0); home = (at > lo).all(1) & (at < hi).all(1) & (rock.query(at)[0] < .8)
-    mine = PC.rows(PACK, lambda p: p, light, eye=None, ROOM=.42, NEAR=.2, YOUNG=6); mine = [q for q in mine if "soft" not in q[0] or rock.query(q[1])[0] < .12 * max(q[3], 1)]; keep = [q for q, h in zip(P["forest"]["life"], home) if not h]; P["forest"]["life"] = keep + mine; print(home.sum(), "corals of the level's own out,", len(mine), "of the picture's in")      # (a soft coral far from any stone stood in the picture on stone that lies under the level's sand)
+    mine = PC.rows(PACK, lambda p: p, light, eye=None, rose=.9, ROOM=.42, NEAR=.2, YOUNG=6); mine = [q for q in mine if "soft" not in q[0] or rock.query(q[1])[0] < .12 * max(q[3], 1)]; keep = [q for q, h in zip(P["forest"]["life"], home) if not h]; P["forest"]["life"] = keep + mine; print(home.sum(), "corals of the level's own out,", len(mine), "of the picture's in")      # (a soft coral far from any stone stood in the picture on stone that lies under the level's sand)
     kit = json.load(open(os.path.join(RAW, "picture_kit.json"))); PC.kit(PACK, RAW, skin_down, at_once); more = json.load(open(os.path.join(RAW, "picture_kit.json"))); json.dump({**kit, **more}, open(os.path.join(RAW, "picture_kit.json"), "w"))
     P["ledges"]["parts"] = [q for q in P["ledges"]["parts"] if not q.startswith(("room2_", "cave"))] + got[0][0] + got[1][0]; open(gf, "w").write(base64.b64encode(np.round(G * 100).astype("<i2").tobytes()).decode()); json.dump(P, open(F_, "w"), separators=(",", ":"))
 

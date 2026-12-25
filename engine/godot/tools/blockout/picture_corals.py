@@ -17,7 +17,7 @@ def worn(life):      # "pic_staghorn_gold_0" becomes "pic_staghorn_gold_0_w2": w
         if k: q[0] += "_w%d" % (int(sum(abs(c) for c in q[1]) * 100 + .5) % len(k))
     return life
 BIG = {"hfan_orange_0": ("kf_fan_big_orange_v208", 2.09, 2.09), "hfan_rose_0": ("kf_fan_big_rose_v208", 2.09, 2.09), "hfan_violet_0": ("kf_fan_tall_lavender_v214", 3.28, 2.55)}      # the same fan grown tall, for the large ones: how many times as tall, and as wide
-TINT = {"hfan_rose_0": [.95, .85, .42], "hfan_violet_0": [.85, .85, .6], "staghorn_rose_0": [1, .92, .62], "softo_1": [.72, 1.20, .62], "softo_2": [.72, 1.20, .62], "soft_1": [.82, 1.25, 1.12], "soft_2": [.82, 1.25, 1.12]}      # x their paint, for places 12 m down and more, where the red is gone and rose and violet turn to neon (softo: ochre, which the eye's red turns to salmon)
+TINT = {"hfan_rose_0": [.92, 1.0, .58], "hfan_violet_0": [.85, .85, .6], "staghorn_rose_0": [1, .92, .62], "softo_1": [.72, 1.20, .62], "softo_2": [.72, 1.20, .62], "soft_1": [.82, 1.25, 1.12], "soft_2": [.82, 1.25, 1.12]}      # x their paint, for places 12 m down and more, where the red is gone and rose and violet turn to neon (softo: ochre, which the eye's red turns to salmon)
 FROM = [0, 3, 7, 15, 24]; END = 60.0      # m, for a coral 1 m in size: the makers' own (plans/coral_shapes/hero_dec22/far_levels.json)
 OPEN = ((123.1, 22.6, -18.1), (110.8, 12.2, -19.4))      # sea fans stood here into the open water where one floats and looks up at the ray
 THIN = (30000, 8000, 2400, 900, 300); THIN_FROM = [0, 4, 9, 18, 32]; PARTS_FROM = [0, 2, 5.5, 13, 26]      # no triangle wider than about 4 points of a 1080 screen: at 8,000 for the nearest and 700 from 7 m on, small corals stood there like cut paper
@@ -39,7 +39,7 @@ def thinned(name, pack, raw, skin_down):      # near to far: fewer triangles, th
     return name, files, D
 
 EYE = (102., 15.2, -17.7)
-def rows(pack, to_level, light, eye=EYE, **crowd):      # one line of the level's "life" for each. Every other cream thicket comes as a gold staghorn: so many pale ones side by side read as bleached in the game's clear light
+def rows(pack, to_level, light, eye=EYE, rose=.65, **crowd):      # one line of the level's "life" for each. Every other cream thicket comes as a gold staghorn: so many pale ones side by side read as bleached in the game's clear light
     out = []; box = {}; turn = lambda d: to_level(d) - to_level(np.zeros((1, 3)))
     for p in json.load(open(os.path.join(pack, "scene.json")))["pieces"]:
         if p["group"] != "life": continue
@@ -48,7 +48,7 @@ def rows(pack, to_level, light, eye=EYE, **crowd):      # one line of the level'
             near = eye is not None and p["piece"].startswith("tiers") and (s[i] > 2.6 or np.linalg.norm(at[i] - np.array(eye)) < 9)      # stacks of plates right before the camera: the locked picture has branching rose corals there
             big = p["piece"] in BIG and s[i] > 1.6; n = "pic_staghorn_rose_0" if near else "pic_staghorn_gold_0" if i % 2 and p["piece"].startswith("thicket_cream") else "pic_" + p["piece"] + ("_big" if big else ""); r = lambda a, k=2: [round(float(q), k) for q in a]; out.append([n, r(at[i]), r(up[i]), round(float(min(s[i], 1.3) if near else s[i] / (BIG[p["piece"]][1] if big else 1)), 3), 0, round(float(li[i]), 2), r(x[i])])
     for q in out:
-        if "hfan_rose" in q[0]: q[5] = round(q[5] * .65, 2)      # the rose fan's paint is made for the garden's shallow light; here it stood out like neon
+        if "hfan_rose" in q[0]: q[5] = round(q[5] * rose, 2)      # the rose fan's paint is made for the garden's shallow light; here it stood out like neon
     return worn(spaced(out, **crowd))
 
 ROOM, NEAR = .75, .3      # of a sea fan's own size: no other large fan stands closer than ROOM; its own young ones (at most YOUNG, none over .6 of its size) crowd round its foot, NEAR apart
