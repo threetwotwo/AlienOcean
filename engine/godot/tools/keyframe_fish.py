@@ -1,6 +1,6 @@
 """Puts the maker's newest snapper, clownfish or sergeant major into the poses of a Blender picture's pack (tools/keyframe_stage.gd).
 
-    python3 keyframe_fish.py PACK_DIR FISH_NEAR_GLB OUT_DIR [snapper|clownfish|sergeant] [OPEN[,DOWN]] [JAW[,COVER[,CORNER]]]
+    python3 keyframe_fish.py PACK_DIR FISH_NEAR_GLB OUT_DIR [snapper|clownfish|sergeant] [OPEN[,DOWN]] [JAW[,COVER[,CORNER]]] [OWN]
 
 The pack holds every fish already bent into its pose. The pose is read back as a smooth map of the fish's own coordinates
 (the pack's fish at rest against the bent mesh, matched by UV) and laid on the new near level, so shape, joins and paint are
@@ -12,6 +12,9 @@ A sergeant major is a fish of the small school 5 m off: it takes the MIDDLE leve
 (abudefduf_vaigiensis/fish.glb), and FISH_GLB stands in the pack as sergeant_with_textures.glb: the stage then wears its coat.
 JAW, COVER = how far the mouth and the gill covers stand open, as shares of the maker's reach (its "curious": 0.22 to 0.3 and 0.25); CORNER = how far the corners of the
 mouth are drawn up (+) or down (-), -1 to 1. The head turns on the maker's own bones, as in a swimming school (creature_school.gdshader head_pose, creature_school_mesh.gd mouth_weights).
+OWN = how much of its own swim each fish of a group has (0 = the pack's: seven snappers in three poses, eighteen sergeant majors in five; both garden judges read copies, 25 Dec). At 1 every
+fish stands at its own moment of the swimming wave, laid on the pack's pose (the big one in front keeps the picture's); the group's pieces are then written once a place and OUT_DIR/scene.json names them
+(copy it over the pack's; the files go into its mesh folder as before). The more fish, the more meshes: the same triangles, no longer drawn in one call.
 """
 import os
 import sys
@@ -110,12 +113,19 @@ def act(f,parts,jaw,cover,corner):     # the head's bones turned at rest, before
             for j,(T,o,mv) in M.items():
                 q=(W*(J==j)).sum(1); rest-=q; Q+=q[:,None]*((P-o)@T.T+o+mv); R+=q[:,None]*(N@T.T)
             Q+=rest[:,None]*P; R+=rest[:,None]*N; parts[n][k]=(x[0],Q,R/np.linalg.norm(R,axis=1,keepdims=True))+tuple(x[3:])
+OWN=float(sys.argv[7]) if len(sys.argv)>7 else 0.; GOLD=.6180339887
+def swim(k,L,nose,s):     # the k-th fish's own moment: a point of the fish at rest (L long, its nose at x = nose, s = +1 looking along +x) is moved sideways with the body's wave, sections staying square to it; quiet from the nose to the gills, a twentieth of the length at the tail, on top of the picture's
+    ph=2*np.pi*((k*GOLD+.25)%1); a=OWN*(.75+.5*((k*GOLD*GOLD+.4)%1))
+    def g(q):
+        q=np.asarray(q,float); t=np.clip(s*(nose-q[:,0])/L,0,1.1); h=a*(.008+.05*t**2); w=2*np.pi*t/1.05-ph; d=-s*(a*.1*t*np.sin(w)+h*np.cos(w)*2*np.pi/1.05); c=1/np.sqrt(1+d*d)     # (h, w: the wave's height and its way along the body; d its slope)
+        o=np.array(q); o[:,0]=q[:,0]-q[:,2]*d*c; o[:,2]=L*h*np.sin(w)+q[:,2]*c; return o
+    return g
 sc=json.load(open(PK+'scene.json')); groups={}
 for p in sc['pieces']:
     if p['group'] in GROUPS: groups.setdefault((p['group'],json.dumps(p['places'])),[]).append(p)
-swap={}; skip=[]
+swap={}; skip=[]; split={}; kth=0
 old=parts(os.path.join(os.path.dirname(os.path.abspath(__file__)),'../assets/creatures/abudefduf_vaigiensis/fish.glb') if MID else PK+KIND+'_near_with_textures.glb'); snap=full(sys.argv[2]); print(attrs)
-if len(sys.argv)>6: act(sys.argv[2],snap,*([float(x) for x in sys.argv[6].split(',')]+[0.,0.])[:3])
+if len(sys.argv)>6 and any(float(x) for x in sys.argv[6].split(',')): act(sys.argv[2],snap,*([float(x) for x in sys.argv[6].split(',')]+[0.,0.])[:3])
 for (g,_),ps in groups.items():
     src=snap; base={p['piece'].rsplit('.',1)[0]:p for p in ps}; assert len(base)==len(ps),[p['piece'] for p in ps]
     pair={}
@@ -139,19 +149,25 @@ for (g,_),ps in groups.items():
         print(n[4:],'fit %.4f, root off the body %.4f'%(np.quantile(np.linalg.norm(rr,axis=1),.95),np.linalg.norm(maps[n](root)-f(root),axis=1).max()),end='; ')
     print()
     inner=[x for v in src.values() for x in v if x[0]=='interior']
-    for n,p in base.items():
-        if n.startswith('eye_cornea') and not MID: skip.append(p['piece']); continue
-        pr=[x for x in inner] if n=='teeth' else [x for x in src[BODY] if x[0]==BODY] if n in('body','body_near') else src[n if n in src else n.replace('fin_','finnear_') if n.startswith('fin_') else n.replace('eye_iris','eye_dome')+'_near']
-        out=[(*turn(maps[n],x[1],x[2],n.startswith('fin_')),x[3],x[4],x[5]) for x in pr]; 
-        if n.startswith('eye_') and not MID:   # the eye's surface carries its own frame (creature_school_mesh._dome_frame): NORMAL = its axis, TANGENT = toward the snout
-            new=[]
-            for x,o in zip(pr,out):
-                q=x[1]; sg=np.sign(q[:,2].mean()); a=np.array([AX[0],AX[1],abs(AX[2])*sg]); a/=np.linalg.norm(a); up=np.array([0,1.,0])-a*a[1]; up/=np.linalg.norm(up); fw=np.cross(up,a); fw=-fw if fw[0]>0 else fw; w=np.sign(np.cross(a,fw)@up)
-                e=1e-4; c=q.mean(0,keepdims=True); t=(maps[n](c+e*fw)-maps[n](c-e*fw))[0]; m=turn(maps[n],c,a[None])[1][0]; t-=m*(t@m); t/=np.linalg.norm(t); print(n,'axis',m.round(2),'snout',t.round(2),w)
-                new.append((o[0],np.tile(m,(len(q),1)),o[2],o[3],o[4],np.tile(np.r_[t,w],(len(q),1))))
-            out=new
-        if n.startswith('fin_'):
-            was,now=[max(off_faces(x[i],x[i+1],x[-1]) for x in xs) for xs,i in ((pr,1),(out,0))]
-            assert now<was+8, '%s is lit from the wrong side: its normals stand %.0f degrees off its faces, %.0f as built'%(p['piece'],now,was)
-        fn=OUT+p['piece'].replace('.','_')+'.glb'; write(fn,out,n); swap[p['piece']]=fn
+    count=len(ps[0]['places']) if OWN else 1; x_=src[BODY][0][1][:,0]; ahead=np.concatenate([x[1][:,0] for n_ in src if n_.startswith('eye_') for x in src[n_]]).mean()>(x_.min()+x_.max())/2
+    for i_ in range(count):
+        mine=OWN and not (g=='hero' and i_==0); b_=swim(kth,np.ptp(x_),*((x_.max(),1) if ahead else (x_.min(),-1))) if mine else None; kth+=1      # (the big fish in front keeps the picture's pose)
+        M={n:(lambda q,m=m,b=b_: m(b(q))) if mine else m for n,m in maps.items()}
+        for n,p in base.items():
+            if n.startswith('eye_cornea') and not MID: skip.append(p['piece']); continue
+            pr=[x for x in inner] if n=='teeth' else [x for x in src[BODY] if x[0]==BODY] if n in('body','body_near') else src[n if n in src else n.replace('fin_','finnear_') if n.startswith('fin_') else n.replace('eye_iris','eye_dome')+'_near']
+            out=[(*turn(M[n],x[1],x[2],n.startswith('fin_')),x[3],x[4],x[5]) for x in pr]; 
+            if n.startswith('eye_') and not MID:   # the eye's surface carries its own frame (creature_school_mesh._dome_frame): NORMAL = its axis, TANGENT = toward the snout
+                new=[]
+                for x,o in zip(pr,out):
+                    q=x[1]; sg=np.sign(q[:,2].mean()); a=np.array([AX[0],AX[1],abs(AX[2])*sg]); a/=np.linalg.norm(a); up=np.array([0,1.,0])-a*a[1]; up/=np.linalg.norm(up); fw=np.cross(up,a); fw=-fw if fw[0]>0 else fw; w=np.sign(np.cross(a,fw)@up)
+                    e=1e-4; c=q.mean(0,keepdims=True); t=(M[n](c+e*fw)-M[n](c-e*fw))[0]; m=turn(M[n],c,a[None])[1][0]; t-=m*(t@m); t/=np.linalg.norm(t); print(n,'axis',m.round(2),'snout',t.round(2),w)
+                    new.append((o[0],np.tile(m,(len(q),1)),o[2],o[3],o[4],np.tile(np.r_[t,w],(len(q),1))))
+                out=new
+            if n.startswith('fin_'):
+                was,now=[max(off_faces(x[i],x[i+1],x[-1]) for x in xs) for xs,i in ((pr,1),(out,0))]
+                assert now<was+8, '%s is lit from the wrong side: its normals stand %.0f degrees off its faces, %.0f as built'%(p['piece'],now,was)
+            tag='_p%d'%i_ if OWN else ''; fn=OUT+p['piece'].replace('.','_')+tag+'.glb'; write(fn,out,n); swap[p['piece']+tag]=fn
+            if OWN: split.setdefault(p['piece'],[]).append(dict(p,piece=p['piece']+tag,file=os.path.join(os.path.dirname(p['file']),os.path.basename(fn)),places=[p['places'][i_]],count=1))
+if OWN: sc['pieces']=[q for p in sc['pieces'] for q in split.get(p['piece'],[p])]; json.dump(sc,open(OUT+'scene.json','w'))
 print(len(swap),'pieces')

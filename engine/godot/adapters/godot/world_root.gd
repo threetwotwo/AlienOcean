@@ -175,14 +175,16 @@ const AGX_CON := 1.25
 ## sky in it turns from blue to pale daylight (0 = true), "under_soft" how much of its contrast is taken out (0 = true, more the lower the look), "under_long" the shortest wave it is drawn with, m, "under_foam" how much of the sea's foam shows in it (1 = all; a sheltered place has little), "under_edge" how
 ## soft the edge of each window of sky in it is (0 = true, 1 = as at sunset), "under_reef" how strongly it mirrors the reef (1 = true)
 ## "night_desat" the share of colour the eye loses in the full dark (0.5 = half; a place that glows by night keeps more)
-## "glow_beams" the share of that light the sun's beams take, on the scale of "glow" (left out = all of it; a place with much glow and dark rock near needs less)
+## "glow_beams" the share of that light the sun's beams take, on the scale of "glow" (left out = all of it; a place with much glow and dark rock near needs less; more than "glow" = silty water, whose beam sends out more than the water round it)
 ## "slope" the slope of the waves overhead (rms) that widens the sun's disc: how soft a branch's shade has grown when it reaches the sand (left out = the lagoon's .09; a sheltered place .03: crisp)
 ## "night_glow" x the light the open water itself sends the eye in the full dark (1 = true; more = a deep blue night behind things, not black)
 ## "neutral" how many metres down the eye still gives the light its red back (left out = neutral_for: the level's own sand down to 12 m, 3 m in the open sea). A deep place whose
 ## own colour must hold, the coral trees at 20 m, says its depth here; the water between things and the far blue stay as they are
 const LEVEL_WATER := {"depth": "", "neutral": "AO_NEUTRAL_Z", "cdom": "AO_CDOM", "contrast": "AO_FILM_CON", "strength": "AO_FILM_SAT", "warmth": "AO_SUNNY_WARM", "bounce": "AO_BOUNCE_WARM", "eye": "AO_FLOOR_EYE", "glow": "AO_SUNNY_GLOW", "whole_sky": "AO_SKY_HUE_IRR", "shade_white": "AO_SHADE_WHITE", "shade_lift": "AO_SHADE_LIFT", "shade_deep": "AO_SHADE_DEEP", "motes_n": "", "motes_mm": "", "under_hue": "", "under_pale": "", "under_foam": "", "under_soft": "", "under_long": "", "under_edge": "", "under_reef": "", "fill": "AO_SKY_FILL", "film": "AO_LOOK_FILM", "film_ev": "AO_LOOK_FILM_EV", "film_strength": "AO_LOOK_FILM_SAT", "film_contrast": "AO_LOOK_FILM_CON", "film_blue": "AO_LOOK_FILM_BLUE", "clear": "AO_CLEAR_M",
 	"silt": "AO_SCAT", "red": "AO_VIEW_RED", "ev": "", "ev_top": "", "net": "AO_CAUS_GAIN", "net_to": "", "net_size": "", "sand": "AO_SAND_K", "sand_pale": "AO_SAND_PALE", "sand_cool": "", "sand_slope": "AO_SAND_SLOPE",
-	"motes": "", "motes_far": "AO_SNOW_FAR", "veil": "AO_VEIL", "wind": "", "fetch": "", "slick": "", "ripple": "AO_RIPPLE", "night_desat": "AO_NIGHT_DESAT", "night_glow": "", "glow_beams": "", "slope": "", "deep": "", "own": "AO_REEF_AO_OWN", "lee": ""}
+	"motes": "", "motes_far": "AO_SNOW_FAR", "veil": "AO_VEIL", "wind": "", "fetch": "", "slick": "", "ripple": "AO_RIPPLE", "night_desat": "AO_NIGHT_DESAT", "night_glow": "", "glow_beams": "", "slope": "", "deep": "", "beam": "AO_BEAM", "own": "AO_REEF_AO_OWN", "lee": ""}
+## "beam" the share of the sun that still comes as one straight beam (1 = all of it, clear water). Still, silty water scatters much of it on the way down: that part is the glow and the soft light round the beam
+## (the place's own light grid holds it), so what lies in the sun is lit less hard against its shade
 ## "ripple" the slope of the ripples too fine to be drawn (rms; a slick .05 to .08, a breeze .1 and more; 0 = none, only the drawn waves a pixel can't show): they make the mirror overhead soft. Below 0 = the old mirror, read point by point (tests)
 static var RIPPLE := _envf("AO_RIPPLE", 0.02)
 ## A level's own sea, among the same settings: "wind" m/s, "fetch" km of open water it has blown over (more = longer, larger waves), "slick" the finest ripples a
@@ -866,7 +868,7 @@ func _god_feed(vc: Camera3D, eye: Vector3) -> void:
 	var silt := WaterOptics.silt(scat_k) * lagoon_share(water.level)
 	var kd: float = (_art_k((op.a + op.bb) / _sun_w.y) as Vector3).lerp((op.a + op.bb) / _sun_w.y, smoothstep(light_neutral_z, 2.0 * light_neutral_z, water.level - eye.y)).y
 	g.loss = Vector4(op.a.y + op.b.y * de, kd, 1.0 / maxf(clear if clear > 0.0 else SILT_M, 0.01), clampf(1.0 if clear > 0.0 else silt / maxf(op.b.y, 1e-6), 0.0, 1.0) if clear > 0.0 or SILT_M > 0.0 else 0.0)
-	g.soft = Vector4(_shade_soft(fft), op.b.y * 0.81, tan(deg_to_rad(MoverShade.LOBE_DEG) * 0.5), minf(of_level("glow_beams", 1e9) / maxf(of_level("glow", SUNNY_GLOW), 1e-3), 1.0)); rs.global_shader_parameter_set(&"god_soft", g.soft)      # 0.81: water_physics DE_F
+	g.soft = Vector4(_shade_soft(fft), op.b.y * 0.81, tan(deg_to_rad(MoverShade.LOBE_DEG) * 0.5), minf(of_level("glow_beams", 1e9) / maxf(of_level("glow", SUNNY_GLOW), 1e-3), 12.0) if level_water.has("glow_beams") else 1.0); rs.global_shader_parameter_set(&"god_soft", g.soft)      # 0.81: water_physics DE_F
 	rs.global_shader_parameter_set(&"god_beam_org", g.org); rs.global_shader_parameter_set(&"god_beam_k", g.k); rs.global_shader_parameter_set(&"god_loss", g.loss)
 
 ## how far the edge of a shade reaches to either side a metre behind what throws it: twice the spread (one way, root mean square) that the drawn sea's slopes give the sun's rays under water
@@ -1134,7 +1136,7 @@ func apply(cam_y: float) -> Dictionary:
 	var floor_amb := ek / PI      # the ambient the floor's shaders divide their fill by (water_physics w_fill_ratio), floor facing up
 	if under:
 		light.look_at_from_position(Vector3.ZERO, -tr, Vector3.FORWARD if absf(tr.y) > 0.99 else Vector3.UP)
-		light.light_intensity_lux = beam_h * WaterOptics.FRESNEL_SUN / tr.y
+		light.light_intensity_lux = beam_h * WaterOptics.FRESNEL_SUN / tr.y * of_level("beam", 1.0)
 		light.light_color = _light_col(tint * att)
 		light.light_indirect_energy = 1.0
 		# the sun as seen from under a wavy surface: its disc refracted (0.53 / 1.333 deg) widened by the waves' slope, each

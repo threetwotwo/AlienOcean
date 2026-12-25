@@ -22,8 +22,18 @@ from ..mesh import CageMesh
 from . import template, eye, mouth, gill, plates, small, spans, finish
 
 
+LOOPS_FEWER = (5, 3)   # DEFAULT: loops tried behind lips whose skin crosses itself with the head's own number
+REST_WEIGHS = 3        # DEFAULT: a crossing seen all the time, mouth shut, weighs as many that come as it opens
+LEAN = 1.5             # DEFAULT: ... and with the lip's columns toward its tip by this power of their share. Over a mouth that falls steeply from the tip the head
+                       # ring's columns lie far above the lip's, and evenly spaced ones ran nearly along the loops to reach them (flashlight fish: 28 creases, 5 so)
+CREASE = 60.0          # DEFAULT (deg): two faces of the skin round a shut mouth at more than this are a crease (checks.folds' own limit)
+
+
 class CageBuilder:
-    def __init__(self, form, chart, rec, debug_dir=None, lip_gap=None):
+    def __init__(self, form, chart, rec, debug_dir=None, lip_gap=None, lips=True, loops=None, lean=1.0):
+        self.lean = lean             # over 1: the upper lip's columns stand closer toward its tip
+        self.loops_most = loops      # most loops behind the lips' rows (None: as many as the head has rings in front of the mouth's)
+        self.lips_wanted = lips      # False: a mouth of plain loops, its lips in the bake only
         self.form, self.chart, self.rec = form, chart, rec; self.lip_gap = mouth.GAP if lip_gap is None else lip_gap
         self.T = template.Template(form); self.mesh = CageMesh(); self.debug_dir = debug_dir
 
@@ -75,14 +85,52 @@ def commissures(B):
 
 
 def build_cage(form, chart, rec, debug_dir=None):
-    """the cage. Lips that carry rows (mouth.lip_rows) lie as near as they can when closed: the cage is built again with the lips
-    at mouth.GAP_THIN, and that one is kept when it still lays the lip rows and no more faces of the mouth's loops and lining
-    cross each other at rest than at mouth.GAP. A mouth with plain loops keeps mouth.GAP."""
-    B = CageBuilder(form, chart, rec, debug_dir).build()
-    if B.mouth.lip_rows:
-        B2 = CageBuilder(form, chart, rec, debug_dir, lip_gap=mouth.GAP_THIN).build()
-        if B2.mouth.lip_rows and mouth_crossings(B2) <= mouth_crossings(B): B = B2
-    return B
+    """the cage. Lips that carry rows (mouth.lip_rows) lie as near as they can when closed: the cage is built with the lips at mouth.GAP_THIN, and where its mouth
+    is not clean (faces of its loops and lining cross each other at rest, or cross and turn as it opens to the record's gape), also at mouth.GAP, and with fewer loops
+    behind the lips (LOOPS_FEWER: ten of them in the 1 % SL between a glassy sweeper's lips and its eye folded over each other as the corner moved) and its columns
+    leaning to the tip (LEAN). The first of the cleanest is kept, creases counted too. A mouth that lays no lip rows in any of these is built as one that never asked for them, at mouth.GAP (the head ring stands back for the lips'
+    sake); so is one whose lips cross its own faces at rest more than plain loops do, or that opens with faults where plain loops open clean (where neither does the lips stay)."""
+    build = lambda **kw: CageBuilder(form, chart, rec, debug_dir, **kw).build()
+    if form.LIPS is None: return build()
+    best = None
+    for gap, loops, lean in ((mouth.GAP_THIN, None, 1.0), (mouth.GAP, None, 1.0)) + tuple((mouth.GAP_THIN, n, 1.0) for n in LOOPS_FEWER) + tuple((mouth.GAP_THIN, n, LEAN) for n in LOOPS_FEWER):
+        if loops and lean == 1.0 and best and len(best[0].mouth.MROWS) - 4 <= loops: continue
+        B = build(lip_gap=gap, loops=loops, lean=lean)
+        if not B.mouth.lip_rows: continue
+        rest, wide = mouth_crossings(B), gape_faults(B, rec, form); score = REST_WEIGHS * rest + wide + (creased(B) if rest + wide else 0)
+        if best is None or score < best[3]: best = (B, rest, wide, score)
+        if not rest + wide: return B
+    P = build(lips=False)
+    return P if best is None or mouth_crossings(P) < best[1] or (best[2] and gape_faults(P, rec, form) == 0) else best[0]
+
+
+def openings_of(B, rec, form):
+    """the cage's openings as cage.json and the pose tests read them."""
+    M, G = B.mouth, B.gill
+    return dict(jr=M.jr, iK=M.iK, lip_rows=bool(M.lip_rows), lip_gap=float(B.lip_gap), rictal=getattr(M, 'rictal', None), lip_sag=round(float(getattr(M, 'lip_sag', 0.0)), 3), lip_space=round(float(getattr(M, 'lip_space', 0.0)), 3), gill=G.info, xk=M.XK.round(5).tolist(), eye_margin_short_cols=sorted(set(M.XK_EYE_SHORT)),
+                    mouth_rows=[list(map(int, r)) for r in M.MROWS], eye_rings=B.eye['rings'], eye_tissue=sorted(B.eye.get('tissue', [])),
+                    cavity_rows=[list(map(int, r)) for r in M.CROWS + M.DOME] + [[int(M.gut)]], mouth_lining_rows=M.NF, tongue_furrow=M.FURROW,
+                    gill_flaps=[list(map(int, s['A'])) for s in G.slits], gill_rows=[[list(map(int, r)) for r in s['rows']] for s in G.slits], jaw_joint=rec['jaw_joint'], opercle_hinge=rec['opercle_hinge'],
+                    gill_v=dict(edge=[[float(x), float(form.vedge_z(x))] for x in np.linspace(form.vedge['xa'], form.vedge['xc'], 16)], under=form.vunder, apex=G.apex) if G.apex else None)   # the built gill V: pose.cover_weights, pose.flare
+
+
+def gape_faults(B, rec, form, steps=(1 / 3, 2 / 3, 1.0)):
+    """faces that cross or turn over as the mouth opens to the record's gape, over the shares of it in steps (pose.stress: beyond those of the rest pose, the corner's own fold apart)."""
+    from ..pose import stress
+    g = rec.get('gape_deg', 30.0)
+    C = dict(faces=[list(map(int, f)) for f in B.mesh.faces], ftag=B.mesh.ftag, rolls=B.rolls(), junctions=B.junctions(), commissures=B.commissures, openings=openings_of(B, rec, form), plate_rows=B.plates.rows, bones=rec['bones'], xend=form.XEND)
+    s = stress(C, B.V, rec, gape_steps=[g * k for k in steps], flare_steps=())['gape'].values(); return sum(x['new_crossings'] + x['flipped'] for x in s)
+
+
+def creased(B):
+    """edges of the mouth's skin, not laid as sharp lines, where it is folded by more than CREASE with the mouth shut."""
+    from ..checks import face_normal
+    skip = set(frozenset(e) for e in B.sharp) | set(frozenset(e) for r in B.rolls()[:2] for e in zip(r, r[1:] + r[:1])); E = {}
+    for f, t in zip(B.mesh.faces, B.mesh.ftag):
+        if t != 'mouth': continue
+        n = face_normal(B.V, f)
+        for e in zip(f, list(f[1:]) + [f[0]]): E.setdefault(frozenset(map(int, e)), []).append(n)
+    return sum(len(v) == 2 and e not in skip and float(v[0] @ v[1]) < np.cos(np.radians(CREASE)) for e, v in E.items())
 
 
 def mouth_crossings(B):

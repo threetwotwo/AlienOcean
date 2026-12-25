@@ -41,6 +41,8 @@ move = inside & (dd < .9 * GS); pos[move, :3] = np.stack([o[0] + q[2] * C, o[1] 
 print("points %s, %.0f %% in the water, %.0f s" % ("x".join(map(str, gn)), 100 * pos[:, 3].mean(), time.time() - t0))
 sand = np.array(L["sand_nits"]) * np.pi / (np.array(L["sun_e"]) * np.exp(-np.array(L["sun_loss"]) * (WY - L["floor_y"])) + np.array(L["sky_e"]) * np.exp(-np.array(L["loss"]) * (WY - L["floor_y"])))
 head = struct.pack("<3i4f3i5f2if", *map(int, n), *o, C, *map(int, gn), *go, GS, GY, RAYS, PASSES, WY) + struct.pack("<18f", *L["sun"], *L["sun_e"], *L["sun_loss"], *L["sky_e"], *L["loss"], *L["glow"]) + struct.pack("<7f", L["glow_g"], *ROCK, *np.clip(sand, .1, .8))
+lf = os.path.join(HERE, "..", "..", "world_dress", "light", str(rec.get("light", "")) + ".json"); rooms = [q for q in (json.load(open(lf)).get("rooms", []) if os.path.exists(lf) else []) if "scatter" in q]      # one silty room a place
+head += struct.pack("<5f", rooms[0]["at"][0], WY + rooms[0]["at"][2], -rooms[0]["at"][1], rooms[0]["r"], rooms[0]["scatter"]) if rooms else struct.pack("<5f", 0, 0, 0, 0, 1)
 b = os.path.join(work, "place_light"); subprocess.run(["g++", "-O3", "-march=native", "-ffast-math", "-fopenmp", "-std=c++17", "-o", b, os.path.join(HERE, "place_light.cpp")], check=True)
 with open(os.path.join(work, "in.bin"), "wb") as f:
     f.write(head)

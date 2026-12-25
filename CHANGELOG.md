@@ -4,6 +4,23 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Corals wear velvet (25 Dec, hero corals thread)
+- What you will see in the calm garden: corals with a dark, rich body and a soft pale coat along every outline, instead of bright, even paint. Pinks are deep coral, violets and teals glow on their shaded side.
+- Why: nine critics beside film stills: "painted plaster, no light passing through thin tips, no velvety edge". Measured: a film coral's edge is 2 to 4 times as light as its middle, ours was 0.3 to 0.8.
+- `look/coral_life.gdshaderinc` 0.4.0: life_fuzz (a coat of fine hairs, thicker the more you look along it; it takes the sun far round a lobe and the water's light in the shade), life_body (how light the skin under it is), and from 0.3.0 life_glow (thin arm ends glow in their own colour, only where the sun does not hit). life_fuzz 0 with life_glow 0 is the skin of PR 689.
+- Polyps on near branches are less pale (`world_dress/polyp_field.gd`).
+- Weight on the M1: 11,606 instructions (limit 12,000). Not timed on the Mac.
+
+## Mouths that suit the unusual heads (25 Dec, fish faces thread)
+- What you will see once a species is packed again: lips that fan evenly round the mouth's corner, also on a flashlight fish and a glassy sweeper; a fine pale strip along the gum where they had needle teeth; no dark slit up the glassy sweeper's gill cover; a light patch under the flashlight fish's eye with a clean, rounded edge.
+- Mouth (`cage/mouth.py`, `cage/__init__.py`, `cage/near.py`, `pose_head.py`): the lips' rows are the slit's outline moved out over the skin; the head ring is held back only where a column passes the lips; fewer loops and leaning columns where the skin would cross; the upper jaw lets go of a long throat. `record.py`: a jaw joint drawn in front of the mouth's corner is set behind it.
+- Teeth (`cage/teeth.py`, `blender/interior.py`): record rows with crown `villiform` are painted on the lining, not built.
+- Gill cover (`cage/gill.py`): under a big eye the eye's own patch of skin reaches the gill slit; it hung on the body's lip under the cover, now on the cover's edge (glassy sweeper, porcupinefish, rabbitfish, surgeonfish).
+- Light organ (`light_organ.py`): the hand's trace is drawn as a smooth curve, with a rim of its own over the scales.
+- Eye (`eye_look/maps.py`): an iris measured dark stays dark.
+- Checks: `tests/test_unusual_mouths.py`.
+
+
 ## Stones made of old coral (25 Dec, rock thread), kept in the store: the garden wears the older stones until the carved ones win a blind round
 - What they show: the violet stone, the left olive stone, the ledges and both gate reefs have carved form: old coral heads shoulder to shoulder, steps with shade under them, hollows where the frame stayed open, calm parts between. Two critics had called them "blurry, cloudy stone with no carved form".
 - `tools/reef_rock/old_reef.py` (record key `old`) grows that frame in the stone's own field, a palm to an arm wide; light and dark follow it (`cover.py shaped`), no longer cushions of their own.
@@ -24,11 +41,6 @@ day the milestone was reached.
 - Specks in the water: `motes_n`, `motes_mm`: few, large and soft near her, none far off. Sun net and ripples on the sand calmer (net -.7, sand_slope 2.2).
 - Test: `test_level_light` T11.
 
-## Coral tips that glow (25 Dec, hero corals thread)
-- What you will see in the calm garden: the ends of branching corals glow in the coral's own rich colour instead of going pale, with a soft rim of light. Clearest on teal, then pink and violet.
-- Why: four critics beside film stills: "painted plaster, no light passing through thin tips, no velvety edge".
-- `look/coral_life.gdshaderinc` 0.3.0: life_glow (0 = off). An end is found from each arm's own paint. Three varyings became one (a shader may have 32).
-- Weight on the M1: 11,304 instructions. Not timed on the Mac.
 ## Corals from a cool dark root to a light tip (25 Dec, hero corals thread)
 - What you will see in the calm garden: branching corals start dark where they leave the stone (gold and pink in plum, green and blue in their own deep hue) and end in lighter, warmer tips; the sun comes through those tips and the rims of plates; domes, brains and columns have a dark line at their foot; pale tips keep their colour in full sun.
 - Why: four critics beside film stills named "one matt colour from root to tip" first.

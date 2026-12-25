@@ -156,17 +156,20 @@ def test_a_cell_that_spans_a_swell_gets_a_row():
     assert barrel(()).spans == [] and len(barrel((2, 3), sharp=(3,)).spans) == 1
 
 
-def test_how_bright_an_iris_is_belongs_to_the_species():
+def test_how_bright_an_iris_is_belongs_to_the_species(monkeypatch):
     """a record that says so has its own darker iris and a thin ring in its own colour (24 Dec: a clownfish with every fish's pale ring stopped reading as
     one); a record that says nothing keeps the style's. Planted: the pale ring."""
     from creature_maker.eye_look import maps as M
     from creature_maker import ao_style
     ST = ao_style.PROFILES['nemo']['eye']; x, y, s, _ = M.grid(256); uv = dict(pupil=0.6, iris_edge=0.97); col = np.full((256, 256, 3), 0.3); L = np.array([0.2126, 0.7152, 0.0722])
     draw = lambda **lk: M.styled_iris(col, dict(iris=[0.66, 0.31, 0.06], look=dict(iris2='#d9a441', **lk)), uv, x, y, s, ST)
-    old, own = draw(inner=0.06), draw(inner=0.06, ring=0.55, bright=0.55); mid = (s > 0.75) & (s < 0.9); at = (s > 0.605) & (s < 0.615); out = (s > 0.65) & (s < 0.67)
+    old, own = draw(inner=0.06, bright=1.0, strands=1.0), draw(inner=0.06, ring=0.55, bright=0.55, strands=1.0); mid = (s > 0.75) & (s < 0.9); at = (s > 0.605) & (s < 0.615); out = (s > 0.65) & (s < 0.67)
     assert abs((own[mid] @ L).mean() / (old[mid] @ L).mean() - 0.55) < 0.09      # (the style's own is clipped at full red here and there)
     pale = lambda a: float(a[at].mean(0).min() / a[at].mean(0).max()); assert pale(own) < 0.2 and pale(old) > 0.3, (pale(own), pale(old))
     assert (own[at] @ L).mean() > 1.5 * (own[mid] @ L).mean() and (own[out] @ L).mean() < 0.6 * (own[at] @ L).mean()      # one thin ring, and dark right behind it
     # `edge` 1 and few strands: the ring's own orange runs evenly out to the rim, no dark circle round the eye (a living clownfish, 24 Dec). Planted: the style's dark edge
     rim = (s > 0.92) & (s < 0.96); even = lambda a: ((a[rim] @ L).mean() / (a[mid] @ L).mean(), (a[mid] @ L).std() / (a[mid] @ L).mean()); f0, r0 = even(own); f1, r1 = even(draw(inner=0.06, ring=0.55, bright=0.55, edge=1.0, strands=0.3))
     assert f0 < 0.75 < 0.9 < f1 and r1 < 0.85 * r0, (f0, f1, r0, r1)
+    # an iris measured dark stays dark where its look says nothing, and grey-brown, not the silver's beige (snapper, 25 Dec). Planted: every iris at the style's light and lean
+    snap = lambda k: (monkeypatch.setattr(M, 'IRIS_MID', k), M.styled_iris(col, dict(iris=[0.306, 0.278, 0.298], look=dict(iris2='#40313b', silverC='#c9a640')), uv, x, y, s, ST)[mid].mean(0))[1]
+    dark, beige = snap(M.IRIS_MID), snap(1e-3); assert dark @ L < 0.6 * (beige @ L) and dark[2] / dark[0] > 1.5 * beige[2] / beige[0], (dark, beige)
