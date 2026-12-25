@@ -4,6 +4,12 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## The girl's springy walk beside the calm one, and hands that hang from their wrists (26 Dec, girl in the game thread)
+- What you will see where she walks on land: calm steps, and after some seconds of walking freely over level open ground a springy stretch with big swinging arms, then calm again. Setting off, stopping, sharp turns, slopes, walls and steps are always the calm walk's. Her hands no longer fold back or roll over in a turn.
+- Wrist, cause: the hands are the loosest thing in the recordings, up to 63 deg bent and 79 rolled in a turn. `tools/mocap/people_walk.py` `wrist()` lets each angle follow the person up to 14 deg.
+- One table for both moods (`assets/girl/walk/people.*`, replaces `calm.*`); the calm walk's choices are the same to the bit. `body_rig.gd` `_pw_mood` says when; `AO_GIRL_WALK=calm|springy|own` for films and tests.
+- A boot that steps home after a stop keeps off the other by the thickness of her trousers.
+- Body tests at 60 ticks: the girl 116 of 121 as before; with springy forced wherever there is room 112 (also B12 30 cm, B40, B62, B81, each by a hair or by its own nature: springy arms swing wider than the calm posture asked there).
 ## Fish that look where they swim (26 Dec, fish faces thread)
 - What you will see: a calm fish holds its eyes a little ahead and down and glances about from there; before, its pupils stood in the middle and stared at nothing (two blind judges). The light in each eye is a ragged piece of the water's surface, another shape on every fish and species.
 - Game: `head_motion.gd` `GAZE_REST` (test S55), `creature_school.gdshader` `eye_window`. Close pictures from the side (`fish_close.gd`) show it too: they had the fish look at the viewer. Moods and targets move the eyes as before.

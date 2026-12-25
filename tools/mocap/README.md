@@ -16,8 +16,8 @@ Portable (numpy only, no project names). Used by the girl's body work to calibra
   The rig's gate is `engine/godot/tests/check_swim_calib.py` (J71).
 - `fetch_cmu.py`: downloads the clip set (walks, runs, moves, prone swim strokes).
 - `people_walk.py`: recorded walks, runs, turns and stops of real people laid on the finished girl, written as tables to `engine/godot/assets/girl/walk/`;
-  `core/m04_body/people_walk.gd` plays them. Films: `engine/godot/tools/girl_walk_film.gd`. AO_GIRL_WALK=own shows her old walk made of rules;
-  set "lively" (springy arms) can be made again with the same tool.
+  `core/m04_body/people_walk.gd` plays them. Films: `engine/godot/tools/girl_walk_film.gd`. AO_GIRL_WALK=own shows her old walk made of rules,
+  calm or springy one mood only; without it she is calm, and springy now and then (`body_rig.gd` `_pw_mood`).
 - `selftest.py <walk.bvh>`: a real walk measures as a walk; planted faults (frozen arms, arms a third of a cycle late) are caught.
 
 Licences: CMU Graphics Lab Motion Capture Database, free for research and commercial use. Credit: "The data used in this

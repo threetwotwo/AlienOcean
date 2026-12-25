@@ -149,7 +149,7 @@ static func apply(rig, thalassa: bool) -> void:
 	if not thalassa and girl_bind().has("head_lift"): rig.head_lift = Vector2(float(girl_bind().head_lift[0]), float(girl_bind().head_lift[1]))
 	if not thalassa and not girl_bind().is_empty() and "turn_look" in rig: rig.turn_look = float(girl_bind().get("turn_look", 1.0))     # (girl turns) body_rig g_bank
 	if not thalassa and not girl_bind().is_empty() and "people_walk" in rig:     # (girl's walk) body_rig _people_walk; AO_GIRL_WALK=own: her own, made of rules
-		var w := OS.get_environment("AO_GIRL_WALK") if OS.has_environment("AO_GIRL_WALK") else str(girl_bind().get("people_walk", "calm"))
-		rig.people_walk = w if PeopleWalk.available(w) else ""
+		var w := OS.get_environment("AO_GIRL_WALK") if OS.has_environment("AO_GIRL_WALK") else str(girl_bind().get("people_walk", "both"))      # both: calm, and springy now and then; calm, springy: that one only
+		rig.people_walk = "people" if w in ["both", "calm", "springy"] and PeopleWalk.available("people") else ""; rig.pw_mood = w
 	if not thalassa and not girl_bind().is_empty() and "arm_stroke" in rig: rig.arm_stroke = float(girl_bind().get("arm_stroke", 1.0))     # (girl strokes) body_rig AS_*
 	if rig.has_method("_lengths_changed"): rig._lengths_changed(v, thalassa)

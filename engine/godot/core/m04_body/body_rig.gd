@@ -7108,6 +7108,11 @@ func _sup_at(sup: Dictionary, x: float, z: float, g_there: float) -> float:
 const PeopleWalk := preload("res://core/m04_body/people_walk.gd")
 var people_walk := ""              # which recordings (assets/girl/walk/<name>), "" = none; set by body_lengths.gd for the girl
 var _pw = null
+var pw_mood := "both"             # calm | springy | both: calm, and springy for a while now and then
+var pw_glad := 0.0                 # s she has walked freely since her mood last changed
+var pw_happy := false
+var pw_free := 0.0                 # s there has been room for it
+const PW_CALM_S := 14.0; const PW_FIRST_S := 5.0; const PW_GLAD_S := 9.0      # s
 var pw_w := 0.0                    # their weight in the walk that is drawn
 const PW_IN_ON := 0.45         # s
 const PW_IN := 0.25; const PW_OUT := 0.30     # s
@@ -7145,6 +7150,21 @@ func _pw_ground(s, floor_y: float, get_floor) -> bool:
 			was = y
 	return true
 
+## Is she in the mood for the springy walk, and is there room for it? On level open ground, walking steadily where she wants to go. Everything else (setting off,
+## stopping, sharp turns, slopes, walls, steps, running) is the calm walk's: it holds more recordings of it
+func _pw_mood(dt: float, s, at: Vector3, vel: Vector3, want: Vector3, get_floor, ray_) -> bool:
+	var v := vel.length(); var free: bool = pw_mood != "calm" and pw_w >= 1.0 and pw_ok > 0.0 and v > 0.7 and v < PeopleWalk.WALK_RUN.x and want.length() < PeopleWalk.WALK_RUN.x and vel.distance_to(want) < 0.25 and absf(s.shore_yaw_rate) < 0.9 and s.wade_blend <= 0.0
+	if free:
+		var f := vel / v; var was := 0.0
+		for i in range(-3, 9):      # level ground from a stride behind her to a stride and a half ahead, or the calm walk takes her over what is there
+			var g: float = get_floor.call(at.x + f.x * 0.2 * i, at.z + f.z * 0.2 * i); free = free and is_finite(g) and (i == -3 or absf(g - was) < 0.025); was = g
+		if free and ray_ != null: free = (ray_.call(at + Vector3(0, 0.35, 0), at + Vector3(0, 0.35, 0) + f * 1.6) as Dictionary).is_empty()
+	pw_free = pw_free + dt if free else 0.0
+	if free: pw_glad += dt
+	if v < 0.1 and not pw_happy: pw_glad = minf(pw_glad, PW_CALM_S - PW_FIRST_S)
+	if pw_glad > (PW_GLAD_S if pw_happy else PW_CALM_S): pw_happy = not pw_happy; pw_glad = 0.0
+	return pw_free > 0.4 and (pw_happy or pw_mood == "springy")
+
 func _people_walk(own: Dictionary, dt: float, s, get_floor, get_normal, ray_ = null) -> Dictionary:
 	if people_walk == "" or thalassa_exact: return own
 	if _pw == null: _pw = PeopleWalk.new(people_walk)
@@ -7179,6 +7199,7 @@ func _people_walk(own: Dictionary, dt: float, s, get_floor, get_normal, ray_ = n
 	if on and not rest or pw_w >= 1.0: pw_top = pw_w      # (going back takes its time also when she had come only part of the way)
 	pw_w = clampf(pw_w + (-dt * maxf(pw_top, 0.05) / (PW_OUT if pw_push < 0.35 else 0.12) if not on else (-dt * maxf(pw_top, 0.05) / PW_REST if rest else dt / pw_in_s)), 0.0, 1.0)
 	var way: Array = PeopleWalk.way_ahead(at, s.yaw, vel, want, s.shore_yaw_rate, 0.135, float(c.get("land_accel", 6.5)))
+	_pw.springy = _pw_mood(dt, s, at, vel, want, get_floor, ray_)
 	var o: Dictionary = _pw.step(dt, at, s.yaw, vel, way, want, {"thigh": thigh_len, "shin": shin_len}, get_floor, get_normal)
 	if pw_w < 1.0: pw_steps = world_foot_placer.step_count
 	if pw_w < 1.0: for i in 2: var f0 = world_foot_placer.feet["L" if i == 0 else "R"]; pw_td[i] = f0.td_n; pw_con[i] = not f0.stepping
