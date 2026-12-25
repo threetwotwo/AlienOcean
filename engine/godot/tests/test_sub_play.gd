@@ -1,0 +1,112 @@
+## A child, a small sub and the game's own input (thread "Design and build the ships", 25 Dec 2026): V1 to V3 of plans/gameplay_v2/STRESS_MATRIX.md for the small sub.
+## A flat deep place with rock to hit. What is measured every step: how far her eye jumps, how far the camera jumps, whether the hull stands in rock.
+## Run: godot --headless --fixed-fps 60 --path . --script res://tests/test_sub_play.gd [-- --only name] [--fault jump|ghost]     exit 0 = all pass
+##   jump: she is put into the seat in one step; ghost: the hull does not feel rock. Both must fail.
+extends SceneTree
+const Packet := preload("res://core/m01_input/input_packet.gd")
+var g: GameRoot; var v: VesselRig; var t := 0.0; var fails := 0; var only := ""; var fault := ""; var case_i := -1; var cases: Array = []; var c := {}; var st := {}
+
+func ok(b: bool, s: String) -> void: print(("PASS " if b else "FAIL ") + s); if not b: fails += 1
+func sw(): return g.girl.body.motor.swimmer
+func act(): return g.girl.body.motor.act
+
+func _initialize() -> void:
+	var a := OS.get_cmdline_user_args(); if a.has("--only"): only = a[a.find("--only") + 1]
+	if a.has("--fault"): fault = a[a.find("--fault") + 1]
+	for from in [["below", Vector3(0.4, -2.6, 2.4)], ["front", Vector3(0.3, 0.2, -3.4)], ["left", Vector3(-3.2, 0.4, 0.2)], ["behind and above", Vector3(1.0, 1.6, 4.0)]]:
+		for dr in [0.0, 0.5]: cases.append({"name": "board from %s, drifting %.1f m/s" % [from[0], dr], "kind": "board", "from": from[1], "drift": Vector3(dr, 0, 0)})
+	cases.append({"name": "drive all ways", "kind": "drive"})
+	for sp in [5.0, 9.0, 25.0]: cases.append({"name": "straight at the wall at %d m/s" % sp, "kind": "wall", "speed": sp})
+	cases.append({"name": "scrape along the wall", "kind": "scrape"}); cases.append({"name": "come up to the surface at full speed", "kind": "surface"}); cases.append({"name": "run up a beach", "kind": "beach"})
+	cases.append({"name": "leave her on the sand: the sub makes room first", "kind": "low"})
+	for from in [["behind", Vector3(1.4, -0.4, 4.0)], ["front", Vector3(0.5, 0.0, -3.4)]]: cases.append({"name": "board in 5 m of water from " + from[0], "kind": "board", "from": from[1], "shallow": true})
+	if only != "": cases = cases.filter(func(q): return only in q.name)
+
+func _next() -> void:
+	if g != null: g.queue_free(); g = null
+	case_i += 1; t = 0.0
+	if case_i >= cases.size(): print("SUB PLAY %d cases, %d failed checks" % [cases.size(), fails]); quit(1 if fails > 0 else 0); return
+	c = cases[case_i]; st = {"eye": 0.0, "cam": 0.0, "deep": 0.0, "sat": -1.0, "out": -1.0, "top": 0.0, "went": {}, "flip": 0}
+	g = GameRoot.new(); g.use_sea = false; g.bubbles_on = false; g.tide_on = false; g.input_source = _inp; g.spawn_feet = Vector3(0, -12, 0); g.spawn_swim = true; g.start_hour = 11.0
+	root.add_child(g)
+	if not g.ready_done: await g.ready
+	var fl := g.lagoon.find_child("StandInFloor", true, false); if fl != null: fl.free()      # the shallow lagoon's floor would be a lid over this deep place
+	_rock(Vector3(0, -21, 0), Vector3(400, 2, 400)); _rock(Vector3(0, -10, -41), Vector3(120, 30, 2))
+	if c.has("shallow"): _rock(Vector3(0, g.world_root.water.water_y(0, 0, 0) - 5.0, 0), Vector3(400, 2, 400))
+	if c.kind == "beach": _rock(Vector3(0, -7.5, -32), Vector3(40, 2, 60), deg_to_rad(18.0))
+	v = VesselRig.new(); v.game = g; v.start = Transform3D(Basis(), Vector3(0, -8, 0))
+	if c.kind == "low": v.start.origin.y = -18.6
+	if c.has("shallow"): v.start.origin.y = g.world_root.water.water_y(0, 0, 0) - 1.5
+	if c.kind == "beach": v.start.origin = Vector3(0, -2.5, 5)
+	g.add_child(v); g.register_plug(v); v.drift = c.get("drift", Vector3.ZERO)
+	if fault == "ghost": v._env = {}
+	var b = sw(); var at: Vector3 = v.frame() * (c.get("from", Vector3(0.3, -2.4, 1.6)) as Vector3)
+	if c.kind == "low": at = v.frame() * Vector3(0.36, 0.3, 0)
+	b.set_pose(at, 0.0, 0.0); g.girl.body.global_position = at - Vector3(0, 0.42, 0); g.girl.body.started = true; g.girl.body.swimming_shape = true; g.girl.body.col.shape = g.girl.body.swim_shape; g.girl.body.col.position = Vector3(0, 0.42, 0)
+	if c.kind not in ["board"]: _seat_now()
+	g.ticked.connect(_after); st.prev_eye = null
+
+func _seat_now() -> void:
+	var a = act(); var ab = preload("res://core/m09_vessel/aboard.gd").new(); ab.vessel = v; ab.seat = 0; ab._go("seated"); a.aboard = ab; a.kind = "aboard"; a._go("seated")
+
+func _rock(at: Vector3, size: Vector3, tilt := 0.0) -> void:
+	var b := StaticBody3D.new(); var s := CollisionShape3D.new(); var x := BoxShape3D.new(); x.size = size; s.shape = x; b.add_child(s); b.position = at; b.rotation.x = tilt; g.add_child(b)
+
+func _inp(_t: float):
+	var k = Packet.new(); var s := t
+	match c.kind:
+		"board":
+			k.board_pressed = absf(s - 0.5) < 0.005 or (st.sat >= 0.0 and absf(s - st.sat - 2.0) < 0.0084)
+		"drive":
+			var w := int(s / 3.0); var moves := [Vector3(0, 0, 1), Vector3(0, 0, -1), Vector3(1, 0, 0), Vector3(-1, 0, 0), Vector3(0, 1, 0), Vector3(0, -1, 0)]
+			if w < 6: k.move = Vector2(moves[w].x, moves[w].z); k.ascend = moves[w].y > 0; k.descend = moves[w].y < 0; k.descend_amount = 1.0 if k.descend else 0.0
+			else: k.move = Vector2(0, 1); k.look = Vector2(0.7, 0.15 * sin(s))
+		"wall": k.move = Vector2(0, 1); k.thrust = 1.0
+		"scrape": k.move = Vector2(0, 1); k.look = Vector2(0.55, 0) if s < 1.4 else Vector2.ZERO
+		"surface": k.move = Vector2(0, 1); k.thrust = 1.0; k.look = Vector2(0, 0.6) if s < 2.0 else Vector2.ZERO
+		"beach": k.move = Vector2(0, 1)
+		"low": k.board_pressed = absf(s - 0.5) < 0.005
+	return k
+
+func _after(_n: int) -> void:
+	var dt := 1.0 / 60.0; t += dt; var s = sw(); var a = act()
+	if c.kind == "wall" and t < 1.0 and v.sub.pos.z > -12.0: v.sub.vel = Vector3(0, 0, -c.speed)
+	if fault == "jump" and a.kind == "aboard" and a.aboard.phase == "enter": a.aboard.phase_t = 99.0
+	var eye: Vector3 = s.pos; var frame: Transform3D = v.frame()
+	if st.prev_eye != null:
+		var own: float = maxf(v.velocity.length(), st.get("prev_v", 0.0)) * dt if a.kind == "aboard" else 0.0      # the step in which it hits a wall is still made at the old speed
+		st.eye = maxf(st.eye, eye.distance_to(st.prev_eye) - own); 
+		if t > 0.4: st.cam = maxf(st.cam, g.cam.global_position.distance_to(st.prev_cam) - own)
+		if a.kind == "aboard" and a.phase == "seated": st.off = maxf(st.get("off", 0.0), eye.distance_to(frame * a.aboard.eye_local())); st.hand = maxf(st.get("hand", 0.0), _hands_off(a.aboard))
+	st.prev_v = v.velocity.length(); st.prev_eye = eye; st.prev_cam = g.cam.global_position
+	for q in v.rec.hull_balls:
+		var h: Dictionary = v._wq.nearest_surface(frame * Vector3(q[0], q[1], q[2]), q[3]); if not h.is_empty(): st.deep = maxf(st.deep, float(q[3]) - (frame * Vector3(q[0], q[1], q[2]) - h.point).dot(h.normal))
+	if a.kind == "aboard" and a.phase == "seated" and st.sat < 0.0: st.sat = t
+	if st.sat >= 0.0 and a.kind == "" and st.out < 0.0: st.out = t
+	st.top = maxf(st.top, v.velocity.length()); st.high = maxf(st.get("high", -INF), v.sub.pos.y)
+	if c.kind == "drive" and fmod(t, 3.0) < dt * 1.01: st.went[int(t / 3.0)] = v.sub.pos
+	if t >= {"board": 22.0, "drive": 24.0, "wall": 10.0, "scrape": 11.0, "surface": 7.0, "beach": 12.0, "low": 14.0}[c.kind] or (c.kind in ["board", "low"] and st.out > 0.0 and t > st.out + 1.0): _judge()
+
+func _hands_off(ab) -> float:
+	var h: Array = ab.hands(); var p: Dictionary = g.girl.pose
+	return maxf((p.armL.eff as Vector3).distance_to(h[0]), (p.armR.eff as Vector3).distance_to(h[1])) if p.has("armL") else 0.0
+
+func _judge() -> void:
+	g.ticked.disconnect(_after); var n: String = c.name
+	print("-- %s: eye step %.0f mm, camera step %.0f mm, in rock %.0f mm, top %.1f m/s, seated at %.1f s, out at %.1f s, hands off %.0f mm%s" % [n, st.eye * 1e3, st.cam * 1e3, st.deep * 1e3, st.top, st.sat, st.out, st.get("hand", 0.0) * 1e3, " (" + act().refused + ")" if act().refused != "" else ""])
+	ok(st.eye < 0.12, n + ": her eye never jumps (under 120 mm a step more than the sub)"); ok(st.cam < 0.25, n + ": the camera never cuts (under 250 mm a step more than the sub)"); ok(st.deep < 0.10, n + ": the hull stays out of rock (under 100 mm)")
+	if st.has("off"): ok(st.off < 0.02, n + ": she sits still in her seat (under 20 mm)"); ok(st.hand < 0.05, n + ": hands on the sticks (under 50 mm)")
+	match c.kind:
+		"board": ok(st.sat > 0.0 and st.sat < 12.0, n + ": seated within 12 s"); ok(st.out > 0.0, n + ": and out again"); if st.sat < 0.0: print("   sub ", v.sub.pos, " room ", v.room_below(), " water ", v.sub.config.surface_y, " eye ", sw().pos, " kind ", act().kind)
+		"low": ok(st.out > 0.0, n + ": she is out"); ok(v.room_below() > 1.3, n + ": room under the door")
+		"drive":
+			var p: Dictionary = st.went; var d := func(i: int) -> Vector3: return (p[i + 1] as Vector3) - (p.get(i, Vector3(0, -8, 0)) as Vector3)
+			ok(d.call(0).z < -6.0, "drive: forward"); ok(d.call(2).x > 2.0, "drive: right"); ok(d.call(4).y > 2.0, "drive: up"); ok(d.call(5).y < -1.0, "drive: down")
+			ok(st.top > 4.5 and st.top < 6.0, "drive: cruise is quicker than she swims, and calm (4.5 to 6 m/s)")
+		"wall": ok(v.sub.pos.z > -40.0, n + ": it did not go through")
+		"surface": ok(st.high < v.sub.config.surface_y - 0.9, n + ": it stays in the water (middle at least 0.9 m under)")
+	_next()
+
+func _process(_d: float) -> bool:
+	if case_i < 0: _next()
+	return false

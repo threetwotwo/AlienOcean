@@ -34,6 +34,12 @@ echo "== Thalassa port checks (golden traces from the v20.19 JS)"
 "$G" --headless --path . --script res://tests/test_golden_body.gd 2>&1 | grep -E "PASS|FAIL"; "$G" --headless --path . --script res://tests/test_golden_body.gd >/dev/null 2>&1 || rc=1
 "$G" --headless --path . --script res://tests/test_golden_brain.gd 2>&1 | grep -E "FAIL|M04 brain"; "$G" --headless --path . --script res://tests/test_golden_brain.gd >/dev/null 2>&1 || rc=1
 "$G" --headless --path . --script res://tests/test_golden_brain.gd -- --fault >/dev/null 2>&1 && { echo "BRAIN PLANTED FAULT NOT CAUGHT"; rc=1; } || echo "Brain planted fault caught"
+echo "== M09 small sub: steering against Thalassa's own trace, then a child boards, drives and leaves it"
+"$G" --headless --path . --script res://tests/test_golden_sub.gd > "$OUT/golden_sub.txt" 2>&1 || rc=1; grep -E "PASS|FAIL" "$OUT/golden_sub.txt"
+"$G" --headless --path . --script res://tests/test_golden_sub.gd -- --fault >/dev/null 2>&1 && { echo "SUB STEERING PLANTED FAULT NOT CAUGHT"; rc=1; } || echo "Sub steering planted fault caught"
+"$G" --headless --fixed-fps 60 --path . --script res://tests/test_sub_play.gd > "$OUT/sub_play.txt" 2>&1 || rc=1; grep -E "FAIL|SUB PLAY|SCRIPT ERROR" "$OUT/sub_play.txt"
+"$G" --headless --fixed-fps 60 --path . --script res://tests/test_sub_play.gd -- --only "at 9" --fault ghost >/dev/null 2>&1 && { echo "SUB GHOST PLANTED FAULT NOT CAUGHT"; rc=1; } || echo "Sub ghost planted fault caught"
+"$G" --headless --fixed-fps 60 --path . --script res://tests/test_sub_play.gd -- --only "below, drifting 0.0" --fault jump >/dev/null 2>&1 && { echo "SUB JUMP PLANTED FAULT NOT CAUGHT"; rc=1; } || echo "Sub jump planted fault caught"
 echo "== M38 mechanisms (hinges, slides, pistons; ported from Thalassa)"
 "$G" --headless --path . --script res://tests/test_mechanism.gd 2>&1 | grep -E "FAIL|MECHANISM"; "$G" --headless --path . --script res://tests/test_mechanism.gd >/dev/null 2>&1 || rc=1
 for f in rod snap; do "$G" --headless --path . --script res://tests/test_mechanism.gd -- --fault $f >/dev/null 2>&1 && { echo "MECHANISM PLANTED FAULT $f NOT CAUGHT"; rc=1; } || echo "Mechanism planted fault $f caught"; done
