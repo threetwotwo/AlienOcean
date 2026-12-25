@@ -15,7 +15,7 @@ DEPTH = 9.0                                   # m: the picture's sand below the 
 PLACE = (238.0, -30.0, 61.0)                  # where the picture's camera foot lies on the map (m east, m north) and the compass way it looks (thread UeSC, 24 Dec)
 ZERO = (460, 640)                             # the map's row and column of its middle
 # the ways, on the map: east, north, how deep she swims, half of the free width (UeSC's path.json, 24 Dec)
-WAY_IN = [[176.8, -27.0, -8.6, 3], [191.5, -27.3, -7.9, 5], [207.3, -35.5, -10.2, 4], [224.1, -34.2, -8.5, 2.5], [238, -30, -7.6, 1.3], [240.9, -28.9, -7.5, 1.3], [257.7, -22.9, -7.4, 2.5]]
+WAY_IN = [[176.8, -27.0, -9.4, 3], [191.5, -27.3, -7.9, 5], [207.3, -35.5, -10.2, 4], [224.1, -34.2, -8.5, 2.5], [238, -30, -7.6, 1.3], [240.9, -28.9, -7.5, 1.3], [257.7, -22.9, -7.4, 2.5]]
 WAY_OUT = [[270.2, -35.3, -5, 4], [280.2, -50.2, -9, 5], [292.1, -63.8, -9.4, 6], [305.3, -75.9, -10.2, 7], [319.9, -86.2, -11.7, 7], [336.5, -92, -13.5, 6], [350.1, -96, -14.4, 5]]
 MIDDLE = np.array([0.0, 8.0])                 # of the reef
 NEAR = 17.0                                   # m from it: the picture's own corners are kept to here
