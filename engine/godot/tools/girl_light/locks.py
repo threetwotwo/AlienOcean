@@ -60,6 +60,7 @@ def body(L,g,most=9):
         q=np.linspace(0,1,Rn)**.94*e; s0=np.linspace(0,1,len(P)); P=np.stack([np.interp(q,s0,P[:,k]) for k in range(3)],1); N=np.stack([np.interp(q,s0,N[:,k]) for k in range(3)],1); T=nm(np.gradient(P,axis=0)); N=nm(N-(N*T).sum(1)[:,None]*T); B=np.cross(T,N); t=np.linspace(0,1,Rn)
         w=w0*np.interp(t,PROF[0],[L.root]+PROF[1][1:]); th=max(L.th,.44); h=w*th*(np.interp(t,[0,.22,.45,.72,1],CROWN) if L.kind in (3,5) else np.interp(t,[0,.25,.7,1],[.55,1,1.05,1.0])); f=np.linspace(0,2*np.pi,Sn,endpoint=False); x=np.cos(f); y=np.sin(f); y=np.where(y>0,np.abs(y)**.85,-.55*np.abs(y))
         if L.kind==6: P=off_face(P,h)
+        if L.kind==7: k=1-.62*ss(.52,1.,t); w=w*k; h=h*k      # the curl runs out in one clean point
         X=P[:,None]+(w/2)[:,None,None]*x[None,:,None]*B[:,None]+(h/2)[:,None,None]*y[None,:,None]*N[:,None]; V.append(np.vstack([X.reshape(-1,3),P[0]-T[0]*.004,P[-1]+T[-1]*.002])); m=Rn*Sn; f_=[]
         for i in range(Rn-1):
             for j in range(Sn): p,r=i*Sn+j,i*Sn+(j+1)%Sn; f_+=[(p,r,p+Sn),(r,r+Sn,p+Sn)]
