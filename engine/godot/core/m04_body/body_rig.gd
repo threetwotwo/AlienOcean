@@ -151,6 +151,7 @@ var fd_line := 0.0      # m the toe joint higher in the foot than SOLE_Z -0.046
 ## rolls over its toe joint, the toes flat on the ground in front of it, and the roll was taken about the sole's underside. Under a bare
 ## foot the two are the same place (2 mm); her boot's joint stands 52 mm over the ground, and rolled 50 deg about the underside
 ## it came down by h (1 - cos): 19 mm, the toes with it. 0 for a thin sole
+const LEG_HALF := 0.092       # m: her trouser leg inwards of the bone (tools/girl_light/clip.py), with a finger of air
 var fd_sole := 0.0
 const SOLE_THICK := 0.01
 var fd_hwh := 0.0       # m the heel corners further out than 0.028
@@ -197,7 +198,7 @@ func set_foot(fp: Dictionary) -> void:
 		sole_pts_toe_bent = [Vector3(0, by + tc, z + ts), Vector3(tw, by + tc, z + ts), Vector3(-tw, by + tc, z + ts)]
 		sole_pts_planted = [Vector3(0, hy, z), Vector3(0, mid, z), Vector3(0, by, z), Vector3(hw, hcy, z), Vector3(-hw, hcy, z), Vector3(tw, by, z), Vector3(-tw, by, z)]
 	world_foot_placer.set_foot(fd_heel, fd_toe, fd_ball, fd_ank, fd_r, fd_sole)
-	if fd_sole > 0.0: world_foot_placer.set_ends(foot_fw, foot_bk)
+	if fd_sole > 0.0: world_foot_placer.set_ends(foot_fw, foot_bk, LEG_HALF)
 ## (Route A lever 1) the body's lengths: Thalassa's 1.38 m stylised child here, the measured MPFB body (11 years, 1.45 m)
 ## written over them at the start by body_lengths.gd (_init; thalassa_exact takes Thalassa's back). Every metre the rig
 ## builds the body from is one of these, so a new body is a new table (assets/girl/route_a/girl_route_a_lengths.json).
@@ -7120,6 +7121,7 @@ var pw_t0 := 1.0
 var pw_off := [Vector3.ZERO, Vector3.ZERO]
 var pw_con := [true, true]      # which boots stood in the last tick
 var pw_in_s := 0.25
+var pw_top := 1.0
 var pw_new := false; var pw_in := [Vector3.ZERO, Vector3.ZERO]      # what a boot was off the recording's in the tick she came to it
 var pw_drawn := [Vector3.ZERO, Vector3.ZERO]
 var pw_side := false
@@ -7147,7 +7149,8 @@ func _people_walk(own: Dictionary, dt: float, s, get_floor, get_normal, ray_ = n
 	if people_walk == "" or thalassa_exact: return own
 	if _pw == null: _pw = PeopleWalk.new(people_walk)
 	var at: Vector3 = own.footCenter
-	var on: bool = bool(s.shore_grounded) and not s.shore_is_airborne and s.shore_jump_anticip < 0.01 and s.shore_crouch_blend < 0.05 and s.wade_blend < 0.25 and not _mp_on 
+	var wade_to := 0.45 if pw_w >= 1.0 and not (bool(_pw.con[0]) and bool(_pw.con[1])) else 0.25      # (walking out into the water she hands over with both boots down, not in the middle of a step)
+	var on: bool = bool(s.shore_grounded) and not s.shore_is_airborne and s.shore_jump_anticip < 0.01 and s.shore_crouch_blend < 0.05 and s.wade_blend < wade_to and not _mp_on 
 	var c: Dictionary = s.config; var vel := Vector3(s.shore_vel_xz.x, 0, s.shore_vel_xz.y); var want := Vector3(s.shore_desired_vel_xz.x, 0, s.shore_desired_vel_xz.y)
 	# pushing against something that does not give way is her own too (hands on the wall, short steps on the spot)
 	var held: bool = want.length() > 0.3 and vel.length() < 0.4 * want.length()
@@ -7173,7 +7176,8 @@ func _people_walk(own: Dictionary, dt: float, s, get_floor, get_normal, ray_ = n
 	if pw_w <= 0.0 and (rest or not on): return own
 	if pw_w <= 0.0: pw_in_s = lerpf(PW_IN, PW_IN_ON, smoothstep(0.3, 0.9, vel.length()))      # (from a stand the first step is theirs; already on her way she goes over to them more slowly)
 	if pw_w <= 0.0: pw_new = true; _pw.reset(-1.0, [(own.legL.finMat as Transform3D), (own.legR.finMat as Transform3D)])
-	pw_w = clampf(pw_w + (-dt / (PW_OUT if pw_push < 0.35 else 0.12) if not on else (-dt / PW_REST if rest else dt / pw_in_s)), 0.0, 1.0)
+	if on and not rest or pw_w >= 1.0: pw_top = pw_w      # (going back takes its time also when she had come only part of the way)
+	pw_w = clampf(pw_w + (-dt * maxf(pw_top, 0.05) / (PW_OUT if pw_push < 0.35 else 0.12) if not on else (-dt * maxf(pw_top, 0.05) / PW_REST if rest else dt / pw_in_s)), 0.0, 1.0)
 	var way: Array = PeopleWalk.way_ahead(at, s.yaw, vel, want, s.shore_yaw_rate, 0.135, float(c.get("land_accel", 6.5)))
 	var o: Dictionary = _pw.step(dt, at, s.yaw, vel, way, want, {"thigh": thigh_len, "shin": shin_len}, get_floor, get_normal)
 	if pw_w < 1.0: pw_steps = world_foot_placer.step_count
@@ -7253,8 +7257,11 @@ func _pw_tell(ground_y: float) -> void:
 		if on: f.planted = here; f.from = here; f.to = here; f.t = 1.0; f.to_yaw = fy; f.toe_pitch = 0.0; f.lean_prev = NAN     # (the rules' own heel clock does not run while the recordings do)
 		else:
 			var l: Vector3 = _pw.land[i]; f.to = Vector3(l.x, ground_y, l.z); f.to_raw = f.to; f.to_yaw = fy; f.dur = 0.36; f.t = clampf(1.0 - float(_pw.land_t[i]) / f.dur, 0.0, 0.85)
+			# (no further on than the boot has come: taken up near its end with half the way to go, the swing would throw it there)
+			var go := Vector2(f.to.x - f.from.x, f.to.z - f.from.z); var part := clampf(Vector2(here.x - f.from.x, here.z - f.from.z).dot(go) / maxf(go.length_squared(), 1e-4), 0.0, 1.0); f.t = minf(f.t, 0.5 - sin(asin(1.0 - 2.0 * part) / 3.0)); f.dur = clampf(float(_pw.land_t[i]) / maxf(1.0 - f.t, 0.15), 0.30, 0.90)
 			f.sole = a.y - 0.052 - fd_ank; f.uh_last = f.t
 	world_foot_placer.step_count = pw_steps
+	world_foot_placer.gait_w = 0.0      # (the rules' own gait clock does not run meanwhile; it comes in again as from a stand)
 
 func _pw_pose(own: Dictionary, o: Dictionary) -> Dictionary:
 	## her bones as the recording has them, in the pose's own words. Where she looks stays her own (her gaze): the head keeps its turn, the neck goes with the chest
@@ -7266,7 +7273,7 @@ func _pw_pose(own: Dictionary, o: Dictionary) -> Dictionary:
 	var own_c: Basis = (own.chestMat as Transform3D).basis; var br := own_c.get_scale(); p.chestMat = Transform3D(cb.scaled_local(br), p.chestPos)
 	var ob := own_c.orthonormalized(); var turn := cb * ob.transposed()
 	# (her neck stands half as far forward as the recorded grown-up's, who looks at the floor: she looks ahead)
-	var nk: Vector3 = (own.neckPos as Vector3) - own.chestPos; p.neckPos = p.chestPos + (turn * nk).normalized().slerp(nk.normalized(), 0.6) * nk.length()
+	var nk: Vector3 = (own.neckPos as Vector3) - own.chestPos; p.neckPos = p.chestPos + (turn * nk).normalized().slerp(nk.normalized(), 0.85) * nk.length()
 	p.headMat = Transform3D((own.headMat as Transform3D).basis, p.neckPos + ((own.headMat as Transform3D).origin - own.neckPos))
 	if p.has("headMotion"): p.headMotion = (own.headMotion as Dictionary).duplicate(); p.headMotion.pos = p.headMat.origin
 	for side in ["L", "R"]:
@@ -7284,7 +7291,7 @@ func _pw_pose(own: Dictionary, o: Dictionary) -> Dictionary:
 		var u0 := (an0 - hip).normalized(); var u1 := (an - hip).normalized(); var bend := kn - hip - tb.z * 0.05; bend -= u0 * bend.dot(u0)
 		bend = (Quaternion(u0, u1) * bend).normalized(); var ahead := -pb.z; ahead = (ahead - u1 * ahead.dot(u1)).normalized()      # (a knee never bends back, whatever a short step asks)
 		if bend.dot(ahead) < 0.4: bend = (bend + ahead * (0.4 - bend.dot(ahead)) * 1.5).normalized()
-		var ik := BM.two_bone(hip, an, hip + bend + u1 * 0.3, thigh_len, shin_len, 0.9995, 0.0, 150.0)
+		var ik := BM.two_bone(hip, an, hip + bend + u1 * 0.3, thigh_len, shin_len, 0.9995, 0.0, 100.0)      # (her trouser legs are thick: further bent the calf stands in the thigh)
 		var fb2: Basis = ((o.F[0 if side == "L" else 1] as Basis) * (rb["foot" + sd] as Basis)).orthonormalized()
 		p["leg" + side] = {"ik": ik, "finMat": Transform3D(fb2, ik.eff), "finDir": fb2.y}
 	p["peopleWalk"] = pw_w

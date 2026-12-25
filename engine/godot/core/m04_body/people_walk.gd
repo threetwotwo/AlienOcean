@@ -21,12 +21,14 @@ const ROLL_MAX := 0.75
 const WALK_RUN := Vector2(1.70, 1.95)     # m/s
 const CLEAR := Vector2(0.025, 0.06)   # m, walking and running: the least a boot is off the ground in the middle of its swing
 const TIP := 1.15              # rad: the most a boot is tipped over its toes
+const TOE_IN := 0.03; const TOE_OUT := 0.40; const SWIVEL := 0.55      # rad
 const BRAKE := 0.60            # rad
 const HILL := 0.25             # of the slope
 const UPPER := ["spine_01", "spine_02", "spine_03", "neck_lower", "neck_upper", "head", "clavicle_l", "clavicle_r", "upperarm_l", "upperarm_r", "lowerarm_l", "lowerarm_r", "hand_l", "hand_r"]
-const HALF_W := 0.046          # m
+const HALF_W := 0.092          # m from her middle line to the ankle at least: her trouser legs are 85 mm thick inwards of the bone, a boot 71 mm
+const EDGE := 0.046            # m, half the narrow part of a sole, from its middle
 const STILL := 64              # the table's mark on frames of standing
-const APART := 0.092            # m between the ankles where one leg passes the other
+const APART := 0.180            # m between the ankles where one leg passes the other
 const SINK := 0.06             # m: her hips may come down this much further where only one boot stands and is out of reach
 const DIP := 0.05              # m
 const HOME := 0.05             # m: standing still, a boot further than this from where the recording stands steps home
@@ -55,6 +57,7 @@ var down_t := [0.0, 0.0]               # s a boot has stood
 var take := [null, null]
 var turn_off := [Vector3.ZERO, Vector3.ZERO]      # what a boot was turned off the recording's when she came to it
 var flat_w := [0.0, 0.0]
+var foot_yaw := [NAN, NAN]              # the way each boot points (world)
 var side_w := [0.0, 0.0]                # how far a standing boot is laid flat sideways
 var away := [0.0, 0.0]                 # m from where the recording has it
 var vel_was := Vector3.INF; var fast := 0.0; var lean := 0.0
@@ -145,11 +148,19 @@ static func _decay(x: Vector3, v: Vector3, hl: float, dt: float) -> Array:
 
 static func cur_hip(X: Dictionary, s: int) -> Vector3: return X["thigh_l" if s == 0 else "thigh_r"]
 
+## a boot beside the other keeps off it by the thickness of her trouser legs; one well before or behind it may stand on her line
+func _apart(at: Vector3, s: int, R: Basis) -> Vector3:
+	var d2: Vector3 = R.transposed() * (at - (last_ank[1 - s] as Vector3)); var sg := -1.0 if s == 0 else 1.0
+	# (a boot she turns over points across her way: its toes need that much more)
+	var o_yaw: float = foot_yaw[1 - s]; var across := 0.0 if is_nan(o_yaw) else 0.19 * maxf(0.0, sin(-sg * wrapf(o_yaw - atan2(-R.x.z, R.x.x), -PI, PI)))
+	var room := (APART + across) * (1.0 - smoothstep(0.24, 0.34, absf(d2.z)))
+	return at + R.x * sg * maxf(room - d2.x * sg, 0.0)
+
 func at_home() -> bool: return bool(con[0]) and bool(con[1]) and home[0] < 0.0 and home[1] < 0.0 and away[0] < HOME and away[1] < HOME
 
 ## feet: her boots (world Transform3D, ankle and frame), when she comes to the recordings from standing or landing
 func reset(f := -1.0, feet := [null, null]) -> void:
-	take = feet.duplicate(); held = [Vector3.ZERO, Vector3.ZERO]; turn_off = [Vector3.ZERO, Vector3.ZERO]; vel_was = Vector3.INF; fast = 0.0; lean = 0.0; side_w = [0.0, 0.0]; flat_w = [0.0, 0.0]; off_t = [0.0, 0.0]; away = [0.0, 0.0]
+	take = feet.duplicate(); foot_yaw = [NAN, NAN]; held = [Vector3.ZERO, Vector3.ZERO]; turn_off = [Vector3.ZERO, Vector3.ZERO]; vel_was = Vector3.INF; fast = 0.0; lean = 0.0; side_w = [0.0, 0.0]; flat_w = [0.0, 0.0]; off_t = [0.0, 0.0]; away = [0.0, 0.0]
 	frame = f if f >= 0.0 else 100.0
 	oq.fill(Vector3.ZERO); ow.fill(Vector3.ZERO); op = Vector3.ZERO; opv = Vector3.ZERO; oa = [Vector3.ZERO, Vector3.ZERO]; oav = oa.duplicate()
 	lock = [null, null]; of = oa.duplicate(); ofv = oa.duplicate(); last_w = [null, null]; gy = [NAN, NAN]; drop = 0.0; roll = [0.0, 0.0]; t_look = 1.0; home = [-1.0, -1.0]; ank_l = [null, null]
@@ -220,6 +231,8 @@ func step(dt: float, at: Vector3, yaw: float, vel: Vector3, way: Array, want: Ve
 		if on > 0 and lock[s] == null and off_t[s] > 0.0 and off_t[s] < 0.10 and lock[1 - s] != null: on = 0
 		# nor does it come down where the leg, already behind her, could not hold it
 		if on > 0 and lock[s] == null and vs > 0.8 and (cur_hip(X, s) - (w + of[s])).dot(vel) > 0.30 * vs: on = 0
+		# nor while it is still up in the air because she changed over to a recording whose boot stands already: it comes down first
+		if on > 0 and lock[s] == null and lock[1 - s] != null and (oa[s] as Vector3).y > 0.018 and vs < WALK_RUN.x: on = 0; oa[s].y *= exp(-0.69314718 * dt / 0.04); oav[s].y = 0.0
 		var on_w: float = 1.0 if on > 0 else 0.0
 		var from_y := NAN
 		if take[s] != null:
@@ -234,6 +247,12 @@ func step(dt: float, at: Vector3, yaw: float, vel: Vector3, way: Array, want: Ve
 		if tu > 0.0: F[s] = Basis((F[s] as Basis).x.normalized(), -asin(minf(tu, 0.9)) * flat_w[s]) * (F[s] as Basis)
 		var heel_up := asin(clampf((F[s] as Basis).z.y, -1.0, 1.0))      # (a stiff boot is never stood on its toe's end)
 		if heel_up > TIP: F[s] = Basis((F[s] as Basis).x.normalized(), heel_up - TIP) * (F[s] as Basis)
+		# a boot that stands does not swivel, and none turns its toes in: thick boots would stand in each other
+		var yw := atan2(-(F[s] as Basis).x.z, (F[s] as Basis).x.x); var sg_ := -1.0 if s == 0 else 1.0; var to_yaw := yaw + sg_ * clampf(sg_ * wrapf(yw - yaw, -PI, PI), -TOE_OUT, TOE_IN)
+		if is_nan(foot_yaw[s]): foot_yaw[s] = yw
+		var by := wrapf(to_yaw - float(foot_yaw[s]), -PI, PI)
+		foot_yaw[s] += by * (1.0 - exp(-dt / 0.04)) if lock[s] == null or home[s] >= 0.0 else by - clampf(by, -SWIVEL, SWIVEL)
+		F[s] = Basis(Vector3.UP, wrapf(float(foot_yaw[s]) - yw, -PI, PI)) * (F[s] as Basis)
 		var cur: Vector3 = w + of[s]
 		if lock[s] != null: var l: Vector3 = (lock[s] as Vector3) - (F[s] as Basis) * (sole[kind[s]] as Vector3); cur = Vector3(l.x, w.y, l.z)
 		var far := Vector2(cur.x - w.x, cur.z - w.z).length(); away[s] = far
@@ -255,12 +274,12 @@ func step(dt: float, at: Vector3, yaw: float, vel: Vector3, way: Array, want: Ve
 				if u >= 1.0: lock[s] = w + (F[s] as Basis) * (sole[2] as Vector3); kind[s] = 2; cur = w
 				else: lock[s] = null; cur = w + of[s]
 			else: cur = cur.lerp(w, k) + Vector3(0, HOME_UP * sin(PI * u), 0); last_w[s] = w
-		elif on == 0 or far > FREE_FAR:
+		elif on == 0 or far > FREE_FAR and (lock[s] == null or lock[1 - s] != null or vs >= WALK_RUN.x or far > FREE_FAR + 0.22):
 			if lock[s] != null:
 				of[s] = cur - w; ofv[s] = -((w - (last_w[s] as Vector3)) / dt) if last_w[s] != null else Vector3.ZERO; lock[s] = null
 			x = _decay(of[s], ofv[s], clampf(land_t[s] * 0.3, 0.035, HL_FOOT), dt); of[s] = x[0]; ofv[s] = x[1]; cur = w + of[s]
 		elif lock[s] == null or kind[s] != on:
-			if lock[s] == null: cur -= held[s]; short[s] = 0.0      # (it comes down where its leg could take it, not where it should have been)
+			if lock[s] == null: cur = _apart(cur - (held[s] as Vector3), s, R); short[s] = 0.0      # (it comes down where its leg could take it, not where it should have been)
 			lock[s] = cur + (F[s] as Basis) * (sole[on] as Vector3); kind[s] = on
 		var pace: Vector3 = (w - (last_w[s] as Vector3)) / dt if last_w[s] != null else vel
 		last_w[s] = w; con[s] = lock[s] != null and home[s] < 0.0; down_t[s] = down_t[s] + dt if con[s] else 0.0
@@ -294,13 +313,12 @@ func step(dt: float, at: Vector3, yaw: float, vel: Vector3, way: Array, want: Ve
 			up[s] *= exp(-dt / 0.02); cur.y = y0 + up[s]
 		else:
 			# a swinging boot passes over the ground, never through it: a thick sole is lifted that much more than the person's bare one
-			up[s] = 0.0; var low := minf(((F[s] as Basis) * (sole[1] as Vector3)).y, ((F[s] as Basis) * (sole[2] as Vector3)).y - toe_h * absf((F[s] as Basis).y.y)) - HALF_W * absf((F[s] as Basis).x.y)
+			up[s] = 0.0; var low := minf(((F[s] as Basis) * (sole[1] as Vector3)).y, ((F[s] as Basis) * (sole[2] as Vector3)).y - toe_h * absf((F[s] as Basis).y.y)) - EDGE * absf((F[s] as Basis).x.y)
 			low -= 0.085 * sin(maxf(0.0, asin(clampf((F[s] as Basis).z.y, -1.0, 1.0)) - 0.85))      # (her toes bend back 57 deg at most)
 			off_t[s] += dt; cur.y = maxf(cur.y, gy[s] - low + 0.006 + minf(lerpf(CLEAR.x, CLEAR.y, smoothstep(1.2, 2.0, vs)), 0.55 * maxf(vs, 0.8) * minf(off_t[s], land_t[s])))
 			# past the standing leg it swings with room between the boots
 			if lock[1 - s] != null:
-				var dl: Vector3 = r_inv * (cur - (last_ank[1 - s] as Vector3)); var sg := -1.0 if s == 0 else 1.0; var need_x := APART * (1.0 - smoothstep(0.13, 0.26, absf(dl.z)))
-				if dl.x * sg < need_x: cur += R.x * sg * minf(need_x - dl.x * sg, 0.08)
+				cur = _apart(cur, s, R)
 		ank[s] = cur; last_ank[s] = cur
 	# a leg too short for its standing boot lifts the heel; a swinging boot stays within reach
 	var L: float = (len_.thigh + len_.shin) * REACH; var fwd := R * Vector3(0, 0, -1)

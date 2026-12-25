@@ -316,7 +316,9 @@ func set_foot(d_heel: float, d_toe: float, d_ball: float, d_ank: float, d_r: flo
 	sole_print = [Vector2(-0.035 - d_heel, 0.0), Vector2(-0.03 - d_heel, 0.03), Vector2(-0.03 - d_heel, -0.03), Vector2(0.07, 0.035 + d_r), Vector2(0.07, -0.035 - d_r),
 		Vector2(0.15 + d_toe, 0.03), Vector2(0.15 + d_toe, -0.03), Vector2(0.203 + d_toe, 0.0)]
 ## (a thick boot) its own ends, ahead of the ankle and behind it, in place of the slim foot's (body_rig foot_fw)
-func set_ends(fw: float, bk: float) -> void:
+var leg_half := 0.0            # m: what a leg in thick trousers and boots needs to her middle line (0: a slim leg)
+func set_ends(fw: float, bk: float, half: float) -> void:
+	leg_half = half
 	sole_print[0].x = -bk
 	sole_print[7].x = fw
 var rocker_gain := 1.0         # tests: 0 plants the flat foot (stress --fault flatfoot)
@@ -537,7 +539,7 @@ func reset(lp: Vector3, yaw: float, vessel_id = null) -> void:
 	forced = {"L": 0.0, "R": 0.0}
 	var rx := cos(yaw); var rz := -sin(yaw)
 	var fx := -sin(yaw); var fz := -cos(yaw)
-	var hw: float = config.stanceHalfWidth
+	var hw: float = maxf(config.stanceHalfWidth, leg_half)
 	var pts := {"L": Vector3(lp.x - rx * hw + fx * 0.012, lp.y, lp.z - rz * hw + fz * 0.012),
 		"R": Vector3(lp.x + rx * hw - fx * 0.012, lp.y, lp.z + rz * hw - fz * 0.012)}
 	for k in ["L", "R"]:
@@ -1002,6 +1004,7 @@ func update(dt: float, s: Dictionary) -> Dictionary:
 	var ship_pitch: float = s.get("shipPitch", 0.0)
 	var max_reach := lerpf(config.maxReachWalk, config.maxReachRun, rb)
 	var base_hw := lerpf(config.stanceHalfWidth, 0.064, clampf(absf(v_fwd) / 1.35, 0.0, 1.0)) + crouch * 0.032
+	base_hw = maxf(base_hw, leg_half)
 	var hw := base_hw + clampf(absf(v_right) * 0.022 + absf(ship_roll) * 0.035, 0.0, 0.034)
 
 	# ROOT (stress B37, turning round at the top of the stairs; the yaw rate is a real one since swimmer_locomotion
@@ -1181,7 +1184,7 @@ func update(dt: float, s: Dictionary) -> Dictionary:
 			var dx: float = ppx + ox - stn.x; var dz: float = ppz + oz - stn.z
 			var along: float = dx * hx + dz * hz
 			var side_d: float = (dx * prx + dz * prz) * sg
-			var want: float = SIDE_SEP * (1.0 - smoothstep(0.10, 0.22, absf(along)))
+			var want: float = SIDE_SEP * (1.0 - smoothstep(0.10, 0.22, absf(along))) if leg_half == 0.0 else 2.0 * leg_half * (1.0 - smoothstep(0.24, 0.34, absf(along)))
 			if side_d < want:
 				ox += prx * sg * (want - side_d); oz += prz * sg * (want - side_d)
 		return Vector3(ppx + ox, lp.y, ppz + oz)
