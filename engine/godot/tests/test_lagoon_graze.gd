@@ -52,7 +52,7 @@ func _process(d: float) -> bool:
 		else: shots.pop_front(); _save()
 	if cuts.is_empty() and saved == due and t > float(arg("--secs", "90")) or a.has("--out") and shots.is_empty() and cuts.is_empty() and saved == due:
 		over = true; if a.has("--events"): print(g.events.map(func(e): return [e[0], e[2]]))
-		print("%s G10 %d fish on %d stones, %d bites, in rock %d of %d looks %s, spots off the ground the game stands on by %.2f m at most, %.2f ms a tick" % ["PASS" if in_rock < 0.01 * looks and G.bites > 60 and G.tick_ms / G.ticks < 0.5 else "FAIL", g.fish.size(), g.patches.size(), G.bites, in_rock, looks, where, off, G.tick_ms / G.ticks]); quit()
+		print("%s G10 %d fish on %d stones, %d bites, in rock %d of %d looks %s, spots off the ground the game stands on by %.2f m at most, %.2f ms a tick" % ["PASS" if in_rock < 0.01 * looks and G.bites > 60 and G.tick_ms / G.ticks < 0.4 else "FAIL", g.fish.size(), g.patches.size(), G.bites, in_rock, looks, where, off, G.tick_ms / G.ticks]); quit()
 	return false
 func _save() -> void:
 	if DisplayServer.get_name() == "headless": return

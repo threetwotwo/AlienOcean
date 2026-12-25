@@ -4,6 +4,46 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Nothing goes through her any more (25 Dec, girl's hair and neck thread)
+- What you will see: her arms hang outside the thick suit as on a child in a snowsuit, hands keep off jacket, pack and thighs, her legs no longer run into each other when she swims, the jacket's band rides up with a raised thigh, and on land her hair falls instead of floating. Knitted cuffs that lie closed on her wrists, a smooth armpit, clean side stripes (`tools/girl_light/sew.py`).
+- One root behind most of it: the motion was made for a slim bare body. `core/m04_body/suit_room.gd` 1.0.0 now has the last word on the pose, with sizes measured from her mesh (`tools/girl_light/room.py`); weights of cloth under belt, pack, collar and jacket in `rig.py`; `girl_hair.gd` minds back and sleeves and knows air from water.
+- New measure: `tools/girl_clip_dump.gd` + `tools/girl_light/clip.py` (depth and length of every cut that shows); `tests/test_suit_room.gd` (in `tests/run_all.sh`): 0 of 1,440 moments of the swimming course and of the hard turns over 6 mm.
+
+## The girl from behind: new hair that moves, new neck, jacket, smaller pack (25 Dec, girl's hair and neck thread)
+- What you will see: from the player's camera real locks of hair that stay behind on a turn, stream back as she swims and glide back into shape; hair in the full shape Gary picked on 23 December (floaty bob, broad curl); under water a thin clear film of air before her face; a slim neck with a folded collar; a pack that no longer hides her; a jacket with a knitted band instead of the open skirt, which cut through her legs. Clip: plans/girl_body/hair_dec25/108.
+- How: 71 closed locks with four joints each (`adapters/godot/girl_hair.gd`, `tools/girl_light/locks.py`), her own neck joints in `girl_bind.json`, the film look's law of light (`look/girl_light.gdshader`, `look/girl_hair.gdshader`). Replaces the 2,720 strips of the light girl of last night. Details: engine/godot/CHANGELOG.md.
+## A perch-like fish has the mouth of one (25 Dec, fish faces thread)
+- What you will see once the snapper is packed: its upper lip widens into a blunt blade that hangs over the corner of the mouth, a thick lower lip is tucked under it, the line runs nearly level in front; its iris is molten gold in a thin ring. A blind judge had read the two thin lips as tusks and the mouth as sullen.
+- `face.py` `plate` (record `mouth.plate`): the maxilla as a blade, measured on two living snappers close up; the lower lip no longer thins to a point; the lower jaw's skin carries none of the blade, so it stays with the upper jaw when the mouth opens. `tracer/species_tracer/living.py`: `mouth.fall`, `mouth.plate`; numbers in `living/snapper.json`. Fish whose record says nothing keep their mouths.
+- Eye: `eye_foil` calmer and purer (`FOIL_WAVE` 0.08), `maps.py` `foil` keeps more of the metal's own colour, `ao_style.py` `iris_share` 0.96 (0.92).
+- Checks: `test_head_form.py`, `test_the_upper_jaw_ends_in_a_blunt_blade_over_a_thick_lower_lip`.
+
+## Snappers and clownfish take turns too (25 Dec, animal stories thread)
+- What you will see: nothing new. The snapper that meets her thinks at every step while she is within 9 m, the clownfish whenever she is within 8 m of their anemone; the others think a few times a second and glide on a curve between.
+- `core/m35_lives/turns.gd` 0.1.0, shared by `graze.gd`, `meeting.gd` 0.3.0 and `family.gd` 0.4.0. The grazers' fish are now made while the level loads, no longer in the first moment of play (a hitch of up to 0.8 s on a cloud machine).
+- Slow visit to the calm garden, cloud machine, mean of three side by side: the place's work 0.62 to 0.55 ms a tick. Not on the Mac.
+
+## The grazing school at under half its cost (25 Dec, animal stories thread)
+- What you will see: nothing new up close; the surgeonfish touch rock and corals far less often.
+- `core/m35_lives/graze.gd` 0.2.0: they think and steer in turns, 15 times a second when she is within 3 m, 5 times when she is beyond 6 m; a fright at once. Between turns each follows a curve, so nothing jerks. A fish at its bite is not steered. Its net of heights takes the highest thing round each corner, so thin corals are not missed.
+- Cloud machine, a tick: garden check 0.29 to 0.13 ms (14 fish), lagoon 0.46 to 0.21 ms (18 fish). Not on the Mac. Not in the calm garden yet: its next layout comes first.
+
+## Eyes that look alive, mouths where living fish have them (25 Dec, fish faces thread)
+- What you will see: the light in a fish's eye has the shape of the bright water surface, bends along the wet eye and wavers; once a species is packed again, an uneven iris (dark over the top, brightest under the pupil), a snapper whose long mouth slopes down under a deep cheek, a clownfish that no longer sulks.
+- Eye (`creature_school.gdshader` `eye_window`): one hard white dot, the same on every fish, read as a button. `eye_look/maps.py`, `ao_style.py` eye `uneven`, `near`, `saddle`, `ring_top`: read on four living snappers; an iris the record draws whole (clownfish) stays even.
+- Silver under the iris (`creature_school.gdshader` `eye_foil`, `maps.py` `foil`, `ao_style.py` eye `foil`): a living iris is a mirror under a thin stain. It is bright where it leans to the surface, under the pupil, dark above it, and shimmers as the eye turns. How much and what tint: the record's `look.silver`, `look.silverC`; a clownfish has none. Fish packed before today keep the painted iris.
+- Snapper: its record's `style.smile` 0.65 had lifted the mouth's corner from -0.054 (living: -0.046 to -0.067 of the length) to -0.019, right under the eye. Records with a smile lose it.
+- Mouth line (`tracer/species_tracer/living.py` `FALL`): it falls evenly to its corner; it ran level, then plunged. New `mouth.maxilla_show`: how much of the upper jaw bone's edge shows through the skin (clownfish 0.3).
+- A catch is chewed (`head_motion.gd` `CHEW`): after a bite the jaw works three times more, each less than the last, the throat pumping after it; the mouth used to shut and be still at once. Test S53.
+- Close pictures (`tools/fish_close.gd`): the fish is drawn alive, breathing and looking at you; `AO_CLOSE_HEAD=still` gives the fish as built, which was all they showed before.
+- Checks: `test_head_form.py`, `test_living.py`.
+
+## Close fish turn on a real spine (25 Dec, close fish thread)
+- What you will see: a fish that turns bends along its back and keeps its length and its tail's size; its head stays stiff, the bend runs back along the body and the tail comes last. Its tail beats hard when it starts and trails when it slows. A yawning or biting fish's nape swells. The snapper's body will swing as filmed on a living grey snapper once its next pack is in.
+- Cause: every slice of the body was slid sideways along a parabola, so at the tightest turn a fish grew 17 % longer and its skull bent. `fish/creature_school.gdshader` (`spine_line`, `flesh`, `nape_swell`), `fish/head_motion.gd` (`trail`, `push`), `adapters/godot/school_node.gd` (`look_rear`, `look_push`), `fish/creature_school_mesh.gd` (`wave_points`). Supersedes the envelope tables `env_s/a/lag/n`.
+- The maker takes a species' swing from `creatures/tracer/swim/swings.json` (44 fishes filmed from above, Di Santo and others 2021, open data) where its `tracer/living` file names one: `swim.like`.
+- Tools: `tools/fish_spine_check.gd` (length and skull at the tightest bend, the old slide planted), `tools/fish_swim.gd` (movement in 15 to 40 seconds), `tools/fish_course.gd` (set courses), `tools/fish_bite.gd` order key `course`. Not on the Mac.
+
 ## A small school that grazes the rock (25 Dec, animal stories thread)
 - What you will see: in the lagoon, 18 convict surgeonfish (striped, a hand long) tip their heads down on sunlit stones and pick at them, look round, and move on together to the next stone. Be calm and they graze on around you; you can swim along. Rush in and they are off to another stone. At night they rest close to the stone.
 - `core/m35_lives/graze.gd` (each decides for itself: where something is left to pick, when enough others have gone, how near you may come), `blockout/blockout_graze.gd`, record key "graze"; the lagoon's record `world_dress/lagoon_v8_graze.json` (bake again with `tools/blockout/graze_spots.gd` when rocks or corals move; AO_GRAZE=0 = none). Sandbox grey_graze = the calm garden with them, `tests/run_grey_graze.sh` (G1 to G10). The garden's own profile is not changed.
@@ -25,6 +65,10 @@ day the milestone was reached.
 - `tools/reef_rock/old_reef.py` (record key `old`) grows that frame in the stone's own field, a palm to an arm wide; light and dark follow it (`cover.py shaped`), no longer cushions of their own.
 - `tools/reef_rock/stone_seats.py`: what lives on a stone moves with its new face, on every place of a scene. `finish_head.py` cuts the skin smaller where a chart would stretch and blur.
 - New: `v8_head_garden6_{tb,ta,te,tf}`, list `stones_garden6.json`. The pink stones keep their skin.
+## 0.6.0-dev (25 Dec 2026, playable garden thread): soft corals cost less than half
+- SoftLife 0.5.1 asked all 59 anemones and soft corals of the garden 30 times a second whether she touches them. Now it keeps a list of those within a metre of her body, made again when she leaves that room, and those still folded.
+  20,000 random ticks beside the old code: every fold the same number. Slow visit to the garden: 89 to 40 microseconds a tick, 22 of them the girl's own limbs being listed.
+
 ## 0.6.0-dev (25 Dec 2026, water and light thread): the sky overhead fades softly, and two places stand in the sun
 - What you will see in the calm garden: the sky over her shows lively, pale turquoise glints with soft edges, not flat cyan patches; pools of sun 9 m apart: one on the meeting and the pink ledge, one on her whole start (sand, near fans, the pink fan she swims to), the outer reefs there in soft shade.
 - Why the patches were flat cyan: a clear sky's blue is so strong that the film clipped it to one colour, and the open sea's foam drew ragged strands over a place where no wave breaks. A level's "water" may now say

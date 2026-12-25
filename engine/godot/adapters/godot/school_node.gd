@@ -161,8 +161,10 @@ var look_fwd := PackedVector3Array()     # drawn heading
 var look_yaw := PackedFloat64Array()     # drawn turn rate about up (rad/s, + = left)
 var look_v := PackedFloat64Array()       # drawn swim speed (BL/s)
 var look_bend := PackedFloat64Array()    # drawn body bend
+var look_rear := PackedFloat64Array()    # ... of its rear half, which comes to the turn later (fish/head_motion.gd trail)
 var look_u := PackedFloat64Array()       # drawn wave speed (which swim table; BL/s)
 var look_amp := PackedFloat64Array()     # drawn swim amplitude factor
+var look_push := PackedFloat64Array()    # ... how hard its tail works for the change of speed it makes: 1 = it holds its speed (HeadMotion.push)
 var look_coast := PackedByteArray()      # 1 while the fish swims burst-and-coast phrases (below U_min, with hysteresis)
 var _bc_t := PackedFloat64Array()        # burst-and-coast: time into this fish's phrase (s); < 0 = steady swimming
 var _bc_k := PackedFloat64Array()        # burst-and-coast: drawn amplitude factor (1 beating, eases to 0 in a glide)
@@ -265,7 +267,7 @@ func _ready() -> void:
 	_swim_ph.resize(n)
 	for i in n: _swim_ph[i] = sim.phase[i]
 	_bc_t.resize(n); _bc_k.resize(n)
-	look_fwd.resize(n); look_yaw.resize(n); look_v.resize(n); look_bend.resize(n); look_u.resize(n); look_amp.resize(n)
+	look_fwd.resize(n); look_yaw.resize(n); look_v.resize(n); look_bend.resize(n); look_rear.resize(n); look_u.resize(n); look_amp.resize(n); look_push.resize(n); look_push.fill(1.0)
 	look_coast.resize(n)
 	for i in n: look_fwd[i] = sim.e[i]; look_v[i] = sim.v[i]
 	_vary_setup(n)
@@ -504,7 +506,7 @@ func _pose_all(n: int, meanwhile: Callable) -> void:
 		meanwhile.call(); return
 	# an array that something else still holds is copied at its first write: that must happen here, once, and not in several tasks at a time
 	_want[0] = _want[0]; _size[0] = _size[0]; _px[0] = _px[0]; _near[0] = _near[0]; _sharp[0] = _sharp[0]; _cd[0] = _cd[0]; _lod[0] = _lod[0]; _bank[0] = _bank[0]
-	look_fwd[0] = look_fwd[0]; look_yaw[0] = look_yaw[0]; look_v[0] = look_v[0]; look_bend[0] = look_bend[0]; look_u[0] = look_u[0]; look_amp[0] = look_amp[0]; look_coast[0] = look_coast[0]
+	look_fwd[0] = look_fwd[0]; look_yaw[0] = look_yaw[0]; look_v[0] = look_v[0]; look_bend[0] = look_bend[0]; look_rear[0] = look_rear[0]; look_u[0] = look_u[0]; look_amp[0] = look_amp[0]; look_push[0] = look_push[0]; look_coast[0] = look_coast[0]
 	look_yaw_off[0] = look_yaw_off[0]; look_pitch_off[0] = look_pitch_off[0]; _swim_ph[0] = _swim_ph[0]; _bc_t[0] = _bc_t[0]; _bc_k[0] = _bc_k[0]
 	var job := WorkerThreadPool.add_group_task(_pose, chunks, -1, true, "fish poses")
 	meanwhile.call()
@@ -547,19 +549,20 @@ func _draw(alpha: float) -> void:
 		var xf := _xf[i]; var cd := _cd[i]; var pos := xf.origin; var px := _px[i]
 		if head != null and head.mood.feels(i) != "":      # what it feels turns the body too, and it swims with less or more
 			var tn: Vector3 = head.mood.body(i) * (PI / 180.0); xf.basis = xf.basis * Basis(Vector3.UP, -tn.x) * Basis(Vector3.BACK, tn.y) * Basis(Vector3.RIGHT, tn.z)
-			if has_asset: cd.a *= head.mood.swims(i).z; cd.b = clampf(cd.b + head.mood.bend(i), -_cap, _cap)
+			if has_asset: cd.a *= head.mood.stroke(i); cd.b = clampf(cd.b + head.mood.bend(i), -_cap, _cap)
 		mm.set_instance_transform(k, xf)
 		mm.set_instance_custom_data(k, cd)
 		var acts: bool = head != null and _sharp[i] == 2
 		if suction != null and acts: suction.follow(head, i, xf, (_cur[i] - _prev[i]) / sim.dt)
-		if acts: head.put(lod, k, head.now(i)); head.put_gaze(lod, k, head.gaze(i)); head.put_light(lod, k, head.light(i), i, head.pull(i), HeadMotion.lids_packed(head.lids(i)), head.corner(i)); head.put_fins(lod, k, head.fins(i, look_v[i], _swim_ph[i], look_bend[i]), head.curl(i)); head.put_unpaired(lod, k, head.unpaired_now(i, look_v[i], look_bend[i]))
+		if acts: head.put(lod, k, head.now(i)); head.put_gaze(lod, k, head.gaze(i)); head.put_light(lod, k, head.light(i), i, head.pull(i), HeadMotion.lids_packed(head.lids(i)), head.corner(i)); head.put_fins(lod, k, head.fins(i, look_v[i], _swim_ph[i], look_bend[i]), head.curl(i)); head.put_unpaired(lod, k, head.unpaired_now(i, look_v[i], look_bend[i])); head.put_spine(lod, k, look_rear[i] - look_bend[i])
 		elif head != null: head.put_small(lod if lod < 4 else HeadMotion.FAR_ROW + lod - 4, k, i, look_v[i], look_bend[i])      # (nothing else is ever written to those levels' rows)
 		blo[lod] = blo[lod].min(pos); bhi[lod] = bhi[lod].max(pos); rmax = maxf(rmax, _size[i])
 		if _apart and px <= MAPS_PX:
 			fm.set_instance_transform(nf, xf); fm.set_instance_custom_data(nf, cd); nf += 1; flo = flo.min(pos); fhi = fhi.max(pos)
 		elif _apart or (px >= shadow_px and sm != null and pos.distance_squared_to(_at_eye) < lod_dist.y * lod_dist.y):
 			sm.set_instance_transform(ns, xf); sm.set_instance_custom_data(ns, cd)
-			if head != null: head.put(4, ns, head.now(i) if acts else Color(0, 0, 0, 0)); head.put_light(4, ns, 1.0, i, head.pull(i) if acts else 0.0); head.put_fins(4, ns, head.fins(i, look_v[i], _swim_ph[i], look_bend[i]) if acts else Color(0, 0, 0, 0), head.curl(i) if acts else Vector2.ZERO); head.put_unpaired(4, ns, head.unpaired_now(i, look_v[i], look_bend[i]))
+			if acts: head.put_shadow(lod, k, ns, i, head.pull(i))
+			elif head != null: head.put(4, ns, Color(0, 0, 0, 0)); head.put_light(4, ns, 1.0, i); head.put_fins(4, ns, Color(0, 0, 0, 0)); head.put_unpaired(4, ns, head.unpaired_now(i, look_v[i], look_bend[i])); head.put_spine(4, ns, 0.0)
 			ns += 1; slo = slo.min(pos); shi = shi.max(pos)
 	if head != null: head.flush()
 	fm.visible_instance_count = nf
@@ -662,6 +665,7 @@ func _look(i: int, alpha: float) -> void:
 			# signed angle about up from prev to f in the horizontal plane (+ = left)
 			yaw_inst = clampf(atan2(prev.z * f.x - prev.x * f.z, prev.x * f.x + prev.z * f.z) / dt, -3.5, 3.5)
 		look_yaw[i] += (yaw_inst - look_yaw[i]) * _k_yaw
+		look_push[i] += (HeadMotion.push(v, (v - look_v[i]) * _k_v / maxf(dt, 1e-4)) - look_push[i]) * _k_v
 		look_v[i] += (v - look_v[i]) * _k_v
 	else:
 		look_yaw[i] = _d_yaw[i]
@@ -685,10 +689,10 @@ func _look(i: int, alpha: float) -> void:
 	var flash := (1.05 if yaw >= 0.0 else -1.05) * st
 	var kb: float = _k_bank_fast if st > 0.2 else _k_bank
 	_bank[i] += (clampf(yaw * 0.22 * bank_gain, -0.40, 0.40) + lean + flash - _bank[i]) * kb
-	look_bend[i] = clampf(-yaw / maxf(vv, 0.3) + curl, -_cap, _cap)
+	look_bend[i] = clampf(-yaw / maxf(vv, 0.3) + curl, -_cap, _cap); look_rear[i] = HeadMotion.trail(look_rear[i], look_bend[i], vv, dt)
 	if not asset.is_empty():
 		look_u[i] = _swim_drive(i, vv)
-		look_amp[i] = _bc_k[i] * _amp_scale_u(look_u[i]) * _p_amp[i] * (1.0 + 0.5 * st)
+		look_amp[i] = _bc_k[i] * _amp_scale_u(look_u[i]) * _p_amp[i] * look_push[i] * (1.0 + 0.5 * st)
 		if head != null and head.rower: look_amp[i] *= lerpf(head.wave_left(vv), 1.0, clampf(2.0 * st, 0.0, 1.0))      # (a wrasse rows its way along with a quiet body; a startled one uses its tail)
 	else:
 		var fb: float = (4.0 * vv / sim.L[i] + 4.0) / 3.0
@@ -778,8 +782,8 @@ func restart(t_s := 0.0, dt := 1.0 / 60.0) -> void:
 	_mm.clear(); _maps.clear(); _far.clear(); _apart = false
 	_acc = 0.0; _look_t = 0.0; _lod = PackedByteArray(); _perceive_last = {}; _actors_next = []
 	_bank = PackedFloat64Array(); _swim_ph = PackedFloat64Array(); _bc_t = PackedFloat64Array(); _bc_k = PackedFloat64Array()
-	look_fwd = PackedVector3Array(); look_yaw = PackedFloat64Array(); look_v = PackedFloat64Array(); look_bend = PackedFloat64Array()
-	look_u = PackedFloat64Array(); look_amp = PackedFloat64Array(); look_coast = PackedByteArray()
+	look_fwd = PackedVector3Array(); look_yaw = PackedFloat64Array(); look_v = PackedFloat64Array(); look_bend = PackedFloat64Array(); look_rear = PackedFloat64Array()
+	look_u = PackedFloat64Array(); look_amp = PackedFloat64Array(); look_push = PackedFloat64Array(); look_coast = PackedByteArray()
 	_cur = PackedVector3Array(); _ecur = PackedVector3Array(); _ph_cur = PackedFloat64Array()
 	_ready()
 	for k in roundi(t_s / dt): advance(dt)

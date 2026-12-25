@@ -41,9 +41,12 @@
    "corners": [3]
   }
  },
+ "mouth": {"corner": [0.092, -0.041], "fall": 1.35, "plate": 1.0},
+ "mouth_from": "six fish: the closed line ends at y -0.046 to -0.067 (147415269, 4598859, 1551463), and on two fish close up (25906811 at three quarters, 14126203 from the side) it runs nearly level in front, then down under a blunt blade 0.31 to 0.39 of the eye's width tall that ends below the eye's front edge; the thick lower lip is tucked under it. Set at -0.041, a little higher than any of them (art direction 25 Dec: calm, never sullen, no smile)",
  "nostrils": {
   "A": [0.044, 0.022],
   "P": [0.067, 0.034]
  },
- "nostrils_from": "two fish close up (iNaturalist, 147415269 and 25906811), read off the eye's centre in eye radii, their pitch taken out by the snout's tip"
+ "nostrils_from": "two fish close up (iNaturalist, 147415269 and 25906811), read off the eye's centre in eye radii, their pitch taken out by the snout's tip",
+ "swim": {"like": "Lutjanus_griseus"}
 }

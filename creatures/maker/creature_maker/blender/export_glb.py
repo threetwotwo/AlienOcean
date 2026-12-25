@@ -280,7 +280,7 @@ body.data.materials[INT_IDX] = int_m
 for m_ in (body_m, fin_m, int_m):
     try: m_.node_tree.nodes['Principled BSDF'].inputs['IOR'].default_value = 1.33
     except Exception: pass
-def colour0(ob, vals, sway=None, back=None, fold=None):      # R fin thickness, G 1 - a back or belly fin's share of the body's sway (rig.median_sway; 1 = none), B 1 - how far back of its ray's root it lies (s, body lengths)
+def colour0(ob, vals, sway=None, back=None, fold=None):      # R fin thickness, G 1 - a back or belly fin's share of the body's sway (rig.median_sway; 1 = none), B 1 - how far back of its ray's root it lies (s, rig.back_reach body lengths)
     # fold (hinge, turn): A 1 - how far it turns when its fin folds (of half a turn; 1 = not at all), TEXCOORD_1 its ray's hinge (x, y, metres): cage/fin_fold.py
     ca = ob.data.color_attributes.new('Col', 'FLOAT_COLOR', 'POINT'); one = np.ones_like(vals)
     ca.data.foreach_set('color', np.stack([vals, one if sway is None else 1 - sway, one if back is None else 1 - back, one if fold is None else 1 - np.abs(fold[1]) / np.pi], -1).ravel())
@@ -288,7 +288,7 @@ def colour0(ob, vals, sway=None, back=None, fold=None):      # R fin thickness, 
     if fold is not None:
         me = ob.data; uv = np.stack([fold[0][:, 0] * S, 1 - fold[0][:, 1] * S], -1); li = np.empty(len(me.loops), int); me.loops.foreach_get('vertex_index', li)      # (the exporter turns v over)
         me.uv_layers.new(name='FinHinge').data.foreach_set('uv', uv[li].ravel()); me.uv_layers.active_index = 0
-sway_of = lambda c, k: (RIG.median_sway(c, k, swim_clip.MED_GAIN), np.clip((np.asarray(c['fins'][k]['V'], float)[:, 0] - RIG.median_root(c, k)) / C['xend'], 0, 1))
+sway_of = lambda c, k: (RIG.median_sway(c, k, swim_clip.MED_GAIN), np.clip((np.asarray(c['fins'][k]['V'], float)[:, 0] - RIG.median_root(c, k)) / C['xend'] / RIG.back_reach(c), 0, 1))
 colour0(body, np.ones(len(body.data.vertices)))
 from creature_maker.cage import fin_fold as FOLD      # noqa: E402
 from creature_maker.form import Form as _Form         # noqa: E402
@@ -394,7 +394,7 @@ if DOME:     # what the engine's eye needs (fish/creature_school.gdshader eye_do
         uv = np.array([t for f, u in zip(C['faces'], C['uv']) for v, t in zip(f, u) if v in rim]); px = im[np.clip(((1 - uv[:, 1]) * n_).astype(int), 0, n_ - 1), np.clip((uv[:, 0] * n_).astype(int), 0, n_ - 1)]
         return [round(float(v), 4) for v in np.median(px, 0) ** 2.2]
     _el = next(e for e in C['eyes'] if e['side'] > 0); MAT_X['eye']['alien_ocean']['eye']['dome'] = dict(axis_gltf=[float(v) for v in np.asarray(_el['n']) * [1, 1, -1]], rise=DOME, iris_share=LK['eye']['iris_share'], socket_rgb=socket_rgb(),
-        catch=list(LK['eye']['catch'][1:]), rim_uv=1.0 / 1.03, rule='the iris is seen through this dome; the highlight is drawn where light and viewer put it, never in the map')
+        catch=list(LK['eye']['catch'][1:]), rim_uv=1.0 / 1.03, foil=EYE_INFO.get('foil'), foil_in=round(float(EYE_INFO.get('pupil_out') or 0.6) * 1.03 + 0.005, 4), rule='the iris is seen through this dome; the highlight is drawn where light and viewer put it, never in the map')
 if LK:    # the eyes too (round 2): an engine draws the style's eye (nemo: a wet cornea's catch light)
     for _mn in ('eye', 'cornea'): MAT_X[_mn]['alien_ocean']['style'] = LK['name']
 
@@ -705,6 +705,8 @@ for _f, _amt in ((NEAR_FILES[0], NEAR_FOLD[0]), (NEAR_FILES[2], NEAR_FOLD[1])):
 near_m = pbr('body_near', image('near_base', NEAR_FILES[0]), image('near_normal', NEAR_FILES[1], True), image('near_orm', NEAR_FILES[2], True))
 near_m.node_tree.nodes['Principled BSDF'].inputs['IOR'].default_value = 1.33
 if LK: MAT_X['body_near'] = {'alien_ocean': dict(MAT_X['body']['alien_ocean'])}
+from creature_maker.cage import sculpt as SCULPT
+NR['V'] = SCULPT.press(NR['V'], C.get('sculpt'), sorted({v_ for f_, t_ in zip(NR['faces'], NR['tags']) if t_ not in interior.INNER for v_ in f_}))      # (the finisher's own strokes, last of all)
 near_ob = mesh_obj('body_near', NR['V'], NR['faces'], NR['uv'], near_m); near_ob.data.materials.append(int_m)
 for p_, t_ in zip(near_ob.data.polygons, NR['tags']): p_.material_index = 1 if t_ in interior.INNER else 0
 _ek = {}

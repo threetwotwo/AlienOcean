@@ -40,7 +40,10 @@ func watch(g, secs: float, dt: float) -> Dictionary:
 		for f in g.fish: was[f.i] = Vector3(f.body.speed, 0, 0)
 		if k % int(1.0 / dt) == 0: way += c.distance_to(c0) if c0 != Vector3.INF else 0.0; c0 = c
 	var moves := []; var from := -1e9; var last := -1e9; var cnt := 0; var spread := 0.0; var goes := {}
-	for q in g.events.slice(g0):
+	var evs: Array = g.events.slice(g0); var kept := []      # one that set off, found nobody with it and turned back has begun no move
+	for k in evs.size():
+		var next := evs.slice(k + 1).filter(func(e): return e[1] == evs[k][1]); if next.is_empty() or next[0][2] != "back": kept.append(evs[k])
+	for q in kept:
 		if String(q[2]).begins_with("go"):
 			if q[0] - last > 9.0:
 				if cnt >= 10: moves.append(last - from)
@@ -51,10 +54,10 @@ func watch(g, secs: float, dt: float) -> Dictionary:
 	return {"share": graze / all, "m_min": way / secs * 60.0, "worst": worst, "flat": flat, "tilt": tilt / maxi(n, 1), "low": low, "on": on / maxf(on_n, 1), "close": close / pairs, "jerk": jerk, "moves": moves, "goes": goes, "bites": bites, "ms": u / 1000.0 / int(secs / dt)}
 func _init() -> void:
 	var s := []; var dbg := "--dbg" in OS.get_cmdline_user_args()
-	for sd in [1, 2, 3]: var w := watch(make(sd, sd), 360.0, 1.0 / 30.0); s.append(w); print(w)
+	for sd in [1, 2, 3]: var g_ = make(sd, sd); g_.close_up = sd < 3; var w := watch(g_, 360.0, 1.0 / 30.0); s.append(w); print(w)      # the third as when she is far: fewer turns, no nods
 	var all := func(f: Callable) -> bool: return s.all(f)
 	check("G1", all.call(func(w): return w.share > 0.45 and w.share < 0.75 and w.m_min > 5.0 and w.m_min < 15.0), "grazing %s of the time, %s m a minute" % [s.map(func(w): return snappedf(w.share, 0.01)), s.map(func(w): return snappedf(w.m_min, 0.1))])
-	check("G2", all.call(func(w): return w.worst < 0.015 and w.flat >= 30.0 and w.low > 0.03), "mouth %s m off at worst, nose down %s at least, middle %s m over the stone" % [s.map(func(w): return snappedf(w.worst, 0.001)), s.map(func(w): return snappedf(w.flat, 1)), s.map(func(w): return snappedf(w.low, 0.001))])
+	check("G2", s.slice(0, 2).all(func(w): return w.worst < 0.015 and w.flat >= 30.0 and w.low > 0.03) and s[2].low > 0.0, "mouth %s m off at worst, nose down %s at least, middle %s m over the stone" % [s.map(func(w): return snappedf(w.worst, 0.001)), s.map(func(w): return snappedf(w.flat, 1)), s.map(func(w): return snappedf(w.low, 0.001))])
 	check("G3", all.call(func(w): return w.moves.size() >= 3 and w.moves.max() < 12.0 and w.on >= 0.8), "moves (first to last to go, s) %s, on the stone %s" % [s.map(func(w): return w.moves.map(func(x): return snappedf(x, 0.1))), s.map(func(w): return snappedf(w.on, 0.01))])
 	check("G4", all.call(func(w): return w.close < 0.01), "too near %s" % [s.map(func(w): return snappedf(w.close, 0.0001))])
 	# G5 she comes, hangs still by them, and goes along when they move on
@@ -88,6 +91,7 @@ func _init() -> void:
 		if k > 30 * 60 and k < 30 * 120: dark += bite; for f in g.fish: high = maxf(high, f.pos.y - ground(f.pos.x, f.pos.z))
 		if k > 30 * 125: dawn += bite
 	check("G7", dark == 0 and dawn > 20 and high < 0.3, "bites in the dark %d, after it %d, highest over the stone %.2f m" % [dark, dawn, high])
-	var a := watch(make(1, 1), 180.0, 1.0 / 60.0); var b := watch(make(1, 1), 180.0, 1.0 / 120.0); var c := watch(make(1, 1), 180.0, 1.0 / 30.0)
+	var near := func() -> RefCounted: var q = make(1, 1); q.close_up = true; return q
+	var a := watch(near.call(), 180.0, 1.0 / 60.0); var b := watch(near.call(), 180.0, 1.0 / 120.0); var c := watch(near.call(), 180.0, 1.0 / 30.0)
 	check("G8", maxf(maxf(a.share, b.share), c.share) - minf(minf(a.share, b.share), c.share) < 0.1 and maxf(s[0].jerk, s[1].jerk) < 0.35, "share %.2f %.2f %.2f, change of speed %.2f" % [c.share, a.share, b.share, maxf(s[0].jerk, s[1].jerk)])
-	check("G9", s[0].ms * 0.5 < 0.5, "%.2f ms a thought, 30 a second: %.2f ms a tick of the game" % [s[0].ms, s[0].ms * 0.5]); print("ALL PASS" if fails == 0 else "FAILED"); quit(fails)
+	check("G9", s[0].ms * 0.5 < 0.25 and s[2].ms * 0.5 < 0.15, "20 fish, a tick of the game: %.3f ms near her, %.3f ms far" % [s[0].ms * 0.5, s[2].ms * 0.5]); print("ALL PASS" if fails == 0 else "FAILED"); quit(fails)

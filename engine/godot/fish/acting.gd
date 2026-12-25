@@ -57,6 +57,7 @@ const FRIGHT_WAIT := 0.25 # DEFAULT: ... x the waits when it is startled: the wh
 
 var _x := {}              # fish -> its channels now
 var _v := {}              # ... and how fast they move
+var _is := {}             # ... and with the act over them, as ch() is asked for them two dozen times a frame (worked out when time runs or something new is felt)
 var _on := {}             # fish -> {mood, w, left, act, t, side, toward, open, after}
 
 func feels(i: int) -> String: return _on[i].mood if _on.has(i) else ""
@@ -77,7 +78,7 @@ func show(head, i: int, reason: String, strength := 1.0, toward := Vector3.ZERO)
 	for c in m: to[c] = lerpf(to[c], to[c] + (float(m[c]) - to[c]) * (1.0 + 0.15 * STYLE if c in PUSHED else 1.0), _on[i].w)
 	var f: Dictionary = r.get("face", {})
 	for c in f: to[c] = lerpf(CALM[c], f[c], s)      # (what this reason does to the lids and brows, in place of the mood's)
-	_on[i].to = to; _on[i].was = o.get("to", _calm) if o.get("left", 0.0) > 0.0 else _calm; _on[i].age = 0.0; _on[i].wait = FRIGHT_WAIT if reason == "fright" else 1.0; head.glance_soon(i, 0.03); return true      # (the eyes go with the mood, not when the next glance happens to be due)
+	_on[i].to = to; _on[i].was = o.get("to", _calm) if o.get("left", 0.0) > 0.0 else _calm; _on[i].age = 0.0; _on[i].wait = FRIGHT_WAIT if reason == "fright" else 1.0; _is[i] = _with_act(_on[i], _x[i]); head.glance_soon(i, 0.03); return true      # (the eyes go with the mood, not when the next glance happens to be due)
 
 func calm(i: int) -> void:
 	if _on.has(i): _on[i].left = 0.0; _on[i].after = ""
@@ -114,25 +115,35 @@ static func seconds(act: String) -> float:
 
 ## Time runs for the fish that feel something.
 func step(head, dt: float) -> void:
+	if _on.is_empty(): return
+	var calm_ := _calm; var fine := _fine; var wait := _wait; var pace := _pace
 	for i in _on.keys():
 		var o: Dictionary = _on[i]; o.left -= dt; o.row = fposmod(o.row + TAU * SWAY_HZ * ch(i, SCULL) * dt, 2.0 * TAU); var x: PackedFloat32Array = _x[i]; var v: PackedFloat32Array = _v[i]; var off := 0.0
 		if o.toward != Vector3.ZERO and o.left > 0.0: head.look(i, o.toward)
 		var stay: bool = o.left > 0.0; o.age += dt
+		var goal: PackedFloat32Array = o.to if stay else calm_; var was: PackedFloat32Array = o.was if stay else calm_; var age: float = o.age; var late: float = o.wait; var ease := 1.0 if stay else LEAVE
 		for c in N:
-			var to: float = _calm[c] if not stay else (o.to[c] if o.age >= _wait[c] * o.wait else o.was[c]); var w := _pace[c] * (1.0 if stay else LEAVE)
-			var u: float = (v[c] + w * w * dt * (to - x[c])) / (1.0 + 2.0 * w * dt + w * w * dt * dt); v[c] = u; x[c] += u * dt; off = maxf(off, absf(x[c] - _calm[c]) * _fine[c])
+			var to := goal[c] if age >= wait[c] * late else was[c]; var w := pace[c] * ease
+			var u := (v[c] + w * w * dt * (to - x[c])) / (1.0 + 2.0 * w * dt + w * w * dt * dt); v[c] = u; x[c] += u * dt
+		if not stay: for c in N: off = maxf(off, absf(x[c] - calm_[c]) * fine[c])      # (is it calm again?)
 		_x[i] = x; _v[i] = v
 		if o.act != "":
 			o.t += dt
 			if o.t >= seconds(o.act): o.act = ""; o.t = 0.0
 		elif o.after != "" and o.left < 3.2: o.act = o.after; o.after = ""; o.t = 0.0      # (once it has slowed)
-		if o.left <= 0.0 and o.act == "" and off < 0.01: _on.erase(i); _x.erase(i); _v.erase(i)
+		if o.left <= 0.0 and o.act == "" and off < 0.01: _on.erase(i); _x.erase(i); _v.erase(i); _is.erase(i)
+		else: _is[i] = _with_act(o, x)
 
 ## Channel c of fish i now: its mood with the act over it. Toward the thing: yaw and roll are turned to its side by body().
 func ch(i: int, c: int) -> float:
-	if not _on.has(i): return CALM[c]
-	var o: Dictionary = _on[i]; var y: float = _x[i][c]
-	if o.act != "" and ACTS[o.act].has(c): y += at_(ACTS[o.act][c], o.t) * o.far
+	return _is[i][c] if _is.has(i) else float(CALM[c])
+
+static func _with_act(o: Dictionary, x: PackedFloat32Array) -> PackedFloat64Array:
+	var y := PackedFloat64Array(); y.resize(N)
+	for c in N: y[c] = x[c]
+	if o.act != "":
+		var acts: Dictionary = ACTS[o.act]
+		for c in acts: y[c] += at_(acts[c], o.t) * o.far
 	return y
 
 ## Where this feeling sends the eyes: at once, they lead the face (head_motion moves them there).
@@ -157,4 +168,5 @@ func body(i: int) -> Vector3:
 func bend(i: int) -> float: return ch(i, BEND) * _on[i].side if _on.has(i) else 0.0
 ## ... and how it swims (x speed, x the tail's rate, x its swing).
 func swims(i: int) -> Vector3: return Vector3(ch(i, SPEED), maxf(ch(i, BEAT), 0.0), maxf(ch(i, STROKE), 0.0))
+func stroke(i: int) -> float: return maxf(ch(i, STROKE), 0.0)
 func feeling() -> Array: return _on.keys()
