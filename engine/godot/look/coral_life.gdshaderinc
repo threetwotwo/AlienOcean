@@ -1,4 +1,4 @@
-// Coral life 0.3.0 (hero corals thread, 24 Dec 2026; Gary: "too copy pasted and chaotic ... depth value ... procedural noise /normals to surfaces? Breaking the values"): what tells one living colony from the next.
+// Coral life 0.4.0 (hero corals thread, 24 Dec 2026; Gary: "too copy pasted and chaotic ... depth value ... procedural noise /normals to surfaces? Breaking the values"): what tells one living colony from the next.
 // Cause of the copied look: every colony of a kind wore one exact paint (1,145 lilac thickets, 1,112 teal bushes in the calm garden). Cause of the chaos: each small arm ran from a dark foot to a pale tip,
 // so a field was one even speckle with no large light or dark in it. Four parts, all in the colony's own size:
 //   tone    each colony is lighter or darker, warmer or cooler than its neighbour (ReefCell.own_light, from where it stands), and its skin carries soft patches of its own;
@@ -7,6 +7,7 @@
 //           a coral of one surface (dome, brain, pillar) takes the root as a dark line where it leaves the stone, so it grows out of it and does not lie on it;
 //   glow    (0.3.0) the ends of the arms are living, thin and clear: light from every side wanders through them and comes out in the coral's own rich colour. Never paler: pale ends read as painted plaster (four critics, 25 Dec).
 //           An end is where the file's paint is lighter than the coral's mean, so each arm has its own;
+//   fuzz    (0.4.0) a dark, rich skin under a coat of fine fuzz that is pale along every outline (at the end of this file);
 //   calm    with distance the paint draws in towards the colony's own mean (its colour stays, its speckle goes), and a bush of arms turns its light like the one round mass it is;
 //   relief  near the eye low swellings and a fine grain, bent into the light and a little uneven in colour. Each size is gone before a pixel holds a few of it, so none becomes noise.
 // Off (life_k 0, and out of the program by look/program_fit.gd) unless a place asks for it (world_dress/reef_cell.gd, life). The great light and dark groups of a place are not made here: they are laid by hand (INSTANCE_CUSTOM.w).
@@ -24,6 +25,8 @@ uniform vec2 life_round = vec2(0.10, 0.35);                 // how far a bush tu
 uniform float life_relief : hint_range(0.0, 1.5) = 0.25;    // how steep the relief is
 uniform float life_uneven : hint_range(0.0, 1.0) = 0.14;    // and how uneven the colour on it
 uniform float life_glow : hint_range(0.0, 2.0) = 0.9;       // how strongly the ends of the arms glow
+uniform float life_fuzz : hint_range(0.0, 1.0) = 0.085;      // how thick the coat of fuzz is (its optical depth looked at straight on); 0 = the old small rim
+uniform vec2 life_body = vec2(0.42, 0.80);                  // how light the skin under the fuzz is, against the file's paint: near, and from 16 m on (there its bright edges are too thin to be seen, and the reef would only go dull)
 instance uniform vec4 life_mean = vec4(0.0);                // the mesh's own mean paint, and its reach from the foot (m, at scale 1)
 instance uniform vec4 life_form = vec4(0.0);                // how much of it is a round mass of arms (1) or one surface (0), and how much of the coat it takes from here (0 = its file is painted so), and how much relief it bears (none on a sea fan's twigs), and how strong its soft patches are (a brain coral's ridges are its pattern: both held back)
 // life_w.x = how much of the place's light and dark it takes here
@@ -92,3 +95,14 @@ void coral_life_relief(float px, mat3 m, inout vec3 nrm, inout vec3 alb) {
 	nrm = normalize(nrm - life_relief * life_form.z * g);
 	alb *= 1.0 + life_uneven * life_form.z * ((a.x - 0.5) * w1 + 0.6 * (b.x - 0.5) * w2);
 }
+
+// The coat of fuzz: polyps' arms and cilia a fraction of a mm long stand on every living coral. Looked at straight on you see between them to the dark, rich skin; along the outline you look through many of them,
+// so there the coral is pale and bright (film stills: a lobe's edge is 2 to 4 times as light as its middle, ours was 0.3 to 0.8; garden thread, 25 Dec 2026).
+// share of the view the fuzz fills: Beer's law through a coat of depth life_fuzz whose hairs also stand closer the more you look along them. Where a pixel holds a good part of an arm it goes to the arm's own mean, so no outline is drawn far off
+float coral_fuzz(float nv) {
+	float w = fwidth(nv); nv = clamp(nv, 0.3, 1.0); nv *= nv;
+	return mix(1.0 - exp(-life_fuzz / (nv * nv)), min(2.0 * life_fuzz, 0.5), smoothstep(0.4, 1.0, w));
+}
+vec3 coral_skin_under(vec3 c, float d) { return mix(life_body.x, life_body.y, smoothstep(4.0, 16.0, d)) * c * pow(c / max(max(c.r, max(c.g, c.b)), 1e-3), vec3(1.1)); }
+// the hairs wear the paint they stand on, paler: in the coral's dark heart they are dark too
+vec3 coral_fuzz_paint(vec3 c) { float t = max(max(c.r, max(c.g, c.b)), 1e-3); return 0.95 * mix(pow(c / t, vec3(1.35)), vec3(1.0), 0.10) * smoothstep(0.0, 0.40, t); }
