@@ -39,9 +39,9 @@ func _places() -> Array:
 var _wait := 0; var _asked := 0; var _tries := 0; const TRIES := 20      # the rock may stand only some ticks after the level is ready: look again twice a second, ten seconds long
 ## The world's rock must stand: at the first tick.
 func _start() -> void:
-	add_to_group("observe_subjects"); net = Graze.Ground.new(_floor); graze.floor_y = net.y; graze.clear = _clear; graze.top_y = _y0; var places := _places(); var sh := SphereShape3D.new(); sh.radius = 0.062; var room := PhysicsShapeQueryParameters3D.new(); room.shape = sh; room.collision_mask = 1
+	add_to_group("observe_subjects"); net = Graze.Ground.new(_floor); graze.floor_y = net.y; graze.clear = _clear; graze.top_y = _y0; var places := _places(); var sh := SphereShape3D.new(); sh.radius = 0.085; var room := PhysicsShapeQueryParameters3D.new(); room.shape = sh; room.collision_mask = 1
 	for q in places:                         # no room for a body in a corner between two stones
-		q.spots = q.spots.filter(func(s): room.transform.origin = s[0] + s[1] * 0.09; return get_world_3d().direct_space_state.intersect_shape(room, 1).is_empty() and absf(_floor(s[0].x, s[0].z) - s[0].y) < 0.05)      # nor under something
+		q.spots = q.spots.filter(func(s): room.transform.origin = s[0] + s[1] * 0.10; return get_world_3d().direct_space_state.intersect_shape(room, 1).is_empty() and absf(_floor(s[0].x, s[0].z) - s[0].y) < 0.05)      # nor under something
 	places = places.filter(func(q): return q.spots.size() >= 10)
 	if places.is_empty() or places.size() < _asked and _tries < TRIES: return      # (part of the rock may not stand yet)
 	graze.setup(places, int(rec.get("count", 20)), int(rec.get("seed", 1)), rec.get("params", {})); var n: int = graze.fish.size()
