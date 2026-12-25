@@ -4,6 +4,13 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Corals with real gaps between their balls and ribs (25 Dec, caves and coral trees thread)
+- What you will see: in the First Cave and the Canyons, soft corals are heaps of single round balls, sea fans show their ribs, and branching corals have deep roots and pale tips. Before, they looked like melted wax and flat sheets.
+- Cause: the game knew light and shade for whole colonies only; Blender traces every gap. Cure: `tools/blockout/coral_depth.gd` traces it once and lays it into each coral's paint; every bake of these places does it.
+- First Cave: both blind judges prefer the corals ("solid living forms"). A new stone tried beside them lost (grain too strong) and is not in.
+- Pack: canyons_r13 (life.res; everything else stays in canyons_r12). `place_keyframe.gd` tries can now swap a place's corals, their skin and its stone ("life", "skin", "stone").
+- Not measured on the Mac. Next: a longer opening in the cave's roof, so that the noon sun reaches the teal corals.
+
 ## The bluestripe snapper read off living ones (25 Dec, close fish thread)
 - What you will see: the snapper is mustard yellow with a grey mauve snout, an amber eye, four pale blue stripes that fray from scale to scale, five fine white and gold lines low on its side, a white cheek and a side fin that is clear but for its yellow front edge. Until today it was orange all over with flat stripes.
 - Gary's card, 25 Dec 17:19 Bangkok: "Yes, put it in". Judged blind before: better in 5 of 5 pairs, 65 of 100 against 44.

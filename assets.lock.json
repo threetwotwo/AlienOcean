@@ -20240,10 +20240,10 @@
   },
   {
    "path": "engine/godot/assets/world/canyons/life.res",
-   "md5": "4cb35a5bcfc9495aac65b006ca500464",
-   "bytes": 44199751,
-   "store": "project files assets/world/canyons_r12/canyons.tar",
-   "built_by": "engine/godot/tools/blockout/canyons_level.py"
+   "md5": "8e942e0fcab19da00fa3b03e5e78130c",
+   "bytes": 32757613,
+   "store": "project files assets/world/canyons_r13/canyons.tar",
+   "built_by": "engine/godot/tools/blockout/coral_depth.gd"
   },
   {
    "path": "engine/godot/assets/world/canyons/light.res",

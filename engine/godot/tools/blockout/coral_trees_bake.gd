@@ -55,6 +55,7 @@ func _pictured(kit: Dictionary) -> void:
 			if best == null: push_error("no painted mesh in " + g)
 			best = best.duplicate(); best.surface_set_material(0, null); one.mesh.append(best if not e.has("tint") else _tinted(best, e.tint)); sc.free()
 		kit[k] = one
+	load("res://tools/blockout/coral_depth.gd").deepen(kit)      # the shade between their own balls, ribs and arms
 
 func _tinted(m: Mesh, t: Array) -> ArrayMesh:      # the same coral in a paint that suits this water: rose turns to neon violet where only blue light is left, unless its own blue is taken down
 	var a := m.surface_get_arrays(0); var c: PackedColorArray = a[Mesh.ARRAY_COLOR]
