@@ -7441,7 +7441,7 @@ func solve_walk_wade(dt: float, s, total_time: float, get_floor, get_normal, _qu
 	else:
 		walk_ctx["checkLineOfSight"] = sense.get("checkLineOfSight") if sense != null else null
 		walk_ctx["effort"] = clampf((float(loco.speed) - 0.2) / 3.0 + (0.25 if s.shore_is_airborne else 0.0), 0.0, 1.0)
-		walk_ctx["cadenceHz"] = _breath_cadence(pw_steps if pw_w >= 1.0 else int(loco.stepCount), float(loco.speed), sdt); walk_ctx["cadenceLock"] = 1.0     # (breath clock)
+		walk_ctx["cadenceHz"] = _breath_cadence(pw_steps if pw_w >= 1.0 else int(loco.stepCount), float(loco.speed), sdt); walk_ctx["cadenceLock"] = 1.0; walk_ctx["cadenceAhead"] = 0.5 if people_walk != "" else 0.0     # (breath clock)
 		bo = brain.update(sdt, walk_ctx)
 		_brain_fresh = true
 	brain_out = bo
