@@ -48,7 +48,7 @@ def build():
     """03 "Crown": two arms grown from one heavy body hold the clear ball, two ribs rise from its shoulders and meet over her; the back stays open"""
     p=pal(); a=np.radians(np.linspace(0,180,90)); w=lathe('window',np.stack([1.04*np.cos(a),1.04*np.sin(a)],1),glass(),k=120)
     way=lambda R,z0=-1.6,z1=-.02: lathe('way',[(z0,.001),(z0,R),(z1,R),(z1,.001)],p['slate'],T(-.62,0,0)@Rt('Y',-90),smooth=False,n=64)
-    cut(w,way(.47)); form('chassis',p['slate']); form('cover_top',p['shell']); form('cover_low',p['low'])
+    cut(w,way(.47,z1=-.38)); form('chassis',p['slate']); form('cover_top',p['shell']); form('cover_low',p['low'])
     torus('door',.468,.036,p['ochre'],T(-.62,0,-1.055)@Rt('Y',90),n=90,k=18); lathe('door_water',[(-.96,.001),(-.96,.468)],glass(),T(-.62,0,0)@Rt('Y',-90),smooth=False,n=48)
     # the crown: lid, its ochre rim, a beacon ring that tells where the sub is
     U=Rt('Y',-90); lathe('hatch_lid',[(1.08,.285),(1.165,.28),(1.205,.25),(1.222,.14),(1.224,.001)],p['shell'],U,n=64); torus('hatch',.312,.018,p['ochre'],U@T(1.192,0,0),k=14); torus('beacon',.165,.014,p['stat'],U@T(1.222,0,0),k=10,n=64); lathe('hatch_hub',[(1.20,.075),(1.245,.07),(1.255,.05),(1.255,.001)],p['ti'],U,n=36,k=16)
