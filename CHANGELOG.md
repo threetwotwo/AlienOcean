@@ -4,6 +4,11 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## A side fin lies on the flank, never in it (25 Dec, close fish thread)
+- What you will see once a species is packed again: a side fin whole down to its last ray, leaving the body in one clean oval of flesh. Until now the lower rays ran inside the belly's round side and the skin cut the fin off there; beside the cut the flesh of its root stood up as a small spur.
+- Cause: a side fin's card is flat and the flank is round. `cage/near_fins.py` `off_flank` lays the fine sheet on the flank before its root is built, and once more after its web is slack (`LIES_OFF`, `LIES_FROM`).
+- Test: `test_near_fins` (planted: the card as it comes).
+
 ## Gills and teeth are lit as far as mouth and cover stand open (25 Dec, fish faces thread)
 - What you will see: when a fish breathes, its gill cover lifts over a thin dark crack instead of a hard bright red line; teeth in a mouth hardly open lie in the lips' shade instead of standing out like false teeth. All close fish, without a new pack.
 - Cause: the lining's shade is baked with mouth and cover wide open. `creature_school.gdshader` (`enclosed`: `GILL_LIT`, `TOOTH_SHUT`) now follows the jaw and the cover (`head_motion.gd` row 0).
