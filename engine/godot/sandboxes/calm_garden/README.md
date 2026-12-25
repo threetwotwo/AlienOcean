@@ -14,3 +14,5 @@ way out for the Canyons. Pass numbers and results: PASS.md. Play: `run_calm_gard
 
 Frame: the picture's, x right, y away from the key camera, z metres over the sea (the sand under the camera is at -9). On the map: origin 238 E, 30 S; y points to compass 61.
 After a new round of the garden: run the level tool again (its header has the command), then the test.
+Since 25 Dec evening scene.json is more than that tool writes: on its result came the stones garden8 to garden10 (`tools/reef_rock/stone_seats.py`), the table coral `kf_tiers_a_rose_v242` in place of a soft one, and then
+`tools/blockout/garden_step.py` with `garden_steps/far_reefs.json`. Written new from the lead's scene, all of these must run again, in this order.

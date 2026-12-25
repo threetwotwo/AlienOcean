@@ -82,7 +82,7 @@ func _light(t: Dictionary) -> void:
 		for k: String in t.get("ray", {}): r.skin.set_shader_parameter(k, Vector3(t.ray[k][0], t.ray[k][1], t.ray[k][2]) if t.ray[k] is Array else t.ray[k])
 	if not g.world_root.state.is_empty(): var s := F.basis.inverse() * WorldRoot.to_godot(g.world_root.state.sun.dir); print("sun in the picture's frame, in the air: right %.2f, away %.2f, up %.2f" % [s.x, -s.z, s.y])
 
-## a try's own light on the --cast's girl and fish: {"her": ["suit,jacket:own_fill 0.6", ...], "lamp": energy of the lamp in her visor, "fish": ["hero all caustic_strength 2", ...]}: a line of hers as in her
+## a try's own light on the --cast's girl and fish: {"her": ["suit,jacket:own_fill 0.6", ...], "lamp": [energy of each lamp in her visor], "fish": ["hero all caustic_strength 2", ...]}: a line of hers as in her
 ## knobs.txt (pieces whose name begins so : value of their shader), a line of theirs as in FISH_LOOK (tools/keyframe_stage.gd). Every try names each number it means to change: what the last one set stays
 func _cast_light(t: Dictionary) -> void:
 	if guests == null: return
@@ -90,10 +90,7 @@ func _cast_light(t: Dictionary) -> void:
 		var w := l.split(" ", false); var who := w[0].get_slice(":", 0).split(","); var v: Variant = float(w[1]) if w.size() < 4 else Vector3(float(w[1]), float(w[2]), float(w[3])); var hit := 0
 		for c in guests.her.get_children(): if c is MeshInstance3D and c.material_override is ShaderMaterial and Array(who).any(func(k: String) -> bool: return str(c.name).begins_with(k)): c.material_override.set_shader_parameter(w[0].get_slice(":", 1), v); hit += 1
 		if hit == 0: push_error("no piece of hers for: " + l)
-	if t.has("lamp"):
-		var first := 0.0
-		for c in guests.her.get_children(): if c is OmniLight3D: first = maxf(first, c.light_energy)
-		for c in guests.her.get_children(): if c is OmniLight3D: c.light_energy *= float(t.lamp) / first
+	for i in t.get("lamp", []).size(): var c = guests.her.find_children("*", "OmniLight3D", false, false)[i] as OmniLight3D; c.light_energy = float(t.lamp[i])
 	for l: String in t.get("fish", []):
 		var w := l.split(" ", false); var skins: Dictionary = guests.coats.get(guests.COATS.get(w[0], ""), {})
 		for k: String in skins: if k == w[1] or w[1] == "all": ProgramFit.set_value(skins[k], w[2], float(w[3]) if w.size() < 6 else Vector3(float(w[3]), float(w[4]), float(w[5])))

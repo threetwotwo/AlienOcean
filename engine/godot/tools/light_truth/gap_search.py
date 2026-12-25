@@ -3,7 +3,7 @@
   python3 tools/light_truth/gap_search.py sandboxes/calm_garden/profile.json [SEED] [--sun -0.55,-0.50,0.67]
 Reads the profile's "sun_on" and "sun_off" ([x right, y away, m over the sea, s from, s to]) and prints cloud_at, cloud_m, cloud_t with what each
 thing gets (1 = full sun). --sun: the sun in the level's frame, in the air, as place_keyframe.gd prints it. About a minute a seed; try a few.
-The waves and the edge are read from look/sun_map.gdshader. tests/test_level_light.gd T12 checks the result; a new goal = add it there, search again."""
+The waves are read from look/sun_map.gdshader, the edge from the level's light ("cloud_edge"; left out = the shader's own). tests/test_level_light.gd T12 checks the result; a new goal = add it there, search again."""
 import json, re, sys
 from pathlib import Path
 import numpy as np
@@ -11,7 +11,7 @@ import numpy as np
 HERE = Path(__file__).resolve().parents[2]
 CODE = (HERE / "look/sun_map.gdshader").read_text()
 WAVES = np.array([[float(v) for v in m] for m in re.findall(r"vec3\((-?[\d.]+), (-?[\d.]+), (-?[\d.]+)\)", CODE.split("const vec3 C[5]")[1].split(";")[0])])
-LOW, HIGH = (float(v) for v in re.search(r"smoothstep\((-?[\d.]+), ([\d.]+), x / 5", CODE).groups())
+LOW, HIGH = (float(v) for v in re.search(r"cloud_edge = vec2\((-?[\d.]+), (-?[\d.]+)\)", CODE).groups())
 
 
 def slant(sun):
@@ -28,11 +28,14 @@ def gap(d, m, dt):
 
 
 def main():
+    global LOW, HIGH
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     sun = [float(v) for v in sys.argv[sys.argv.index("--sun") + 1].split(",")] if "--sun" in sys.argv else [-0.55, -0.50, 0.67]
     args = [a for a in args if "," not in a]
     rng = np.random.default_rng(int(args[1]) if len(args) > 1 else 0)
-    level = json.loads(Path(args[0]).read_text())["sun"]
+    profile = json.loads(Path(args[0]).read_text()); level = profile["sun"]
+    light = json.loads((HERE / f"world_dress/light/{profile['light']}.json").read_text())["sun"] if "light" in profile else {}
+    LOW, HIGH = level.get("cloud_edge", light.get("cloud_edge", [LOW, HIGH]))
     side = slant(sun); depth = float(level["cloud_at"][2])
     spots = lambda key: [(np.array(q[:2]) - side * (q[2] - depth), t) for q in level.get(key, []) for t in sorted({q[3], q[4]})]
     on, off = spots("sun_on"), spots("sun_off")
