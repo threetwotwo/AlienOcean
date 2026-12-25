@@ -171,6 +171,7 @@ def apply(D, LV):
             if f.get(q): (M[k] if k in M else sk[k])[q] = round(float(L[np.linalg.norm(P - np.asarray(f[q], float), axis=1).argmin()] / L[-1]), 3)
         if k in ('d1', 'd2', 'd', 'an'):
             s, sg = ('bot', -1) if k == 'an' else ('top', 1); M[k]['edge'] = [[r2(a), r2(b)] for a, b in up(P)] if f.get('xy') else [[r2(x * SL), r2(skin[s](x * SL) + sg * h * SL)] for x, h in P]; M[k]['u'] = [r2(f['edge'][0][0] * SL), r2(f['edge'][-1][0] * SL)]; M[k]['_origin_edge'] = src
+            M[k]['corners'] = [int(np.linalg.norm(P - np.asarray(f['edge'][i], float), axis=1).argmin()) for i in f.get('corners', ())]      # (places in the edge)
         elif k == 'caudal': M[k]['edge'] = [[r2(a), r2(b)] for a, b in up(P)]; M[k]['_origin_edge'] = src
         else:
             p = sk[k]; p['edge'] = [[r2(a), r2(b)] for a, b in up(P)]; B = up(f['root']); p['base_line'] = [[r2(a), r2(b)] for a, b in B]; m = B[len(B) // 2]; p['base'] = dict(u=m[0], y=m[1])
