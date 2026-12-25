@@ -3,16 +3,16 @@
 ##   BODIES="/dir/pebble.glb,/dir/ribbon.glb"   drawn in turn, one a saved frame    AT="0.62/0.12/-0.35,..."  its place in her frame (right / up / behind, m), one a body
 ##   TURN="-35,..."  degrees it turns toward her (0 = looks where she goes)   PITCH="0,..."
 ##   HOLD=9.5 LIVE=/tmp/shots.txt   the game stands still from second 9.5 and every line added to the file is drawn (the garden loads for minutes, a picture takes seconds):
-##       name body camera_degrees/height/metres/lens right/up/behind turn pitch [frames]     body -1 = none; camera degrees round her as in SIDE; "quit" ends it
+##       name body camera_degrees/height/metres/lens right/up/behind turn pitch [frames]     body -1 = none; camera degrees round her as in SIDE; "reload" reads the bodies again; "quit" ends it
 extends "res://tools/girl_garden_film.gd"
 const LIN := {"cream": [.86, .80, .68], "yellow": [.95, .52, .03], "teal": [.02, .13, .17], "red": [.70, .03, .05], "orange": [.90, .25, .03], "fin": [1.0, .42, .10], "lens": [.006, .010, .016], "petal": [1.0, .50, .08], "shine": [1.0, 1.0, 1.0]}
 var kin: Array = []
 var turn_ := 0
 
-static func surface(n: String) -> ShaderMaterial:
+static func surface(n: String, own := Color(0, 0, 0, 0)) -> ShaderMaterial:
 	var m := ShaderMaterial.new(); m.shader = load("res://look/%s.gdshader" % ("girl_light_glass" if n == "glass" else "girl_light"))
 	if n == "glass": return m
-	var c := Color(LIN[n][0], LIN[n][1], LIN[n][2]).linear_to_srgb(); var t := []
+	var c := Color(LIN[n][0], LIN[n][1], LIN[n][2]).linear_to_srgb() if LIN.has(n) else own; var t := []
 	for q in [c, Color(0.5, 0.5, 1.0)]: var im := Image.create(4, 4, false, Image.FORMAT_RGB8); im.fill(q); t.append(ImageTexture.create_from_image(im))
 	m.set_shader_parameter("tex_color", t[0]); m.set_shader_parameter("tex_relief", t[1]); return m
 
@@ -21,7 +21,7 @@ static func body(path: String) -> Node3D:
 	if d.append_from_file(path, s) != OK: push_error("no body at " + path); return null
 	var n: Node3D = d.generate_scene(s)
 	for mi in n.find_children("*", "MeshInstance3D", true, false):
-		for k in mi.mesh.get_surface_count(): mi.set_surface_override_material(k, surface(String(mi.mesh.surface_get_material(k).resource_name)))
+		for k in mi.mesh.get_surface_count(): mi.set_surface_override_material(k, surface(String(mi.mesh.surface_get_material(k).resource_name), mi.mesh.surface_get_material(k).albedo_color))
 	return n
 
 func _nums(k: String, i_: int, d: String) -> PackedFloat64Array:
@@ -52,6 +52,11 @@ func _live_shots() -> bool:
 	if l.size() <= line_n: OS.delay_msec(200); return false
 	shot = l[line_n].split(" ", false); line_n += 1
 	if shot[0] == "quit": return true
+	if shot[0] == "reload":      # the bodies' files again, without loading the garden again
+		for k in kin: k.free()
+		kin.clear(); shot = []
+		for p in OS.get_environment("BODIES").split(",", false): var b := body(p); g.add_child(b); kin.append(b)
+		return false
 	var c := shot[2].split_floats("/"); var a := shot[3].split_floats("/"); var f := Basis(Vector3.UP, head_); var at: Vector3 = g.girl.centre()
 	for k in kin.size(): kin[k].visible = k == int(shot[1]); kin[k].global_position = at + f * Vector3(a[0], a[1], a[2]); kin[k].global_basis = f * Basis(Vector3.UP, deg_to_rad(float(shot[4]))) * Basis(Vector3.RIGHT, deg_to_rad(float(shot[5])))
 	var q := head_ + deg_to_rad(c[0]); var o := at + Vector3(-sin(q) * c[2], c[1], -cos(q) * c[2]); var aim := at + f * Vector3(a[0], a[1], a[2]) * 0.4
