@@ -37,6 +37,9 @@ echo "== Thalassa port checks (golden traces from the v20.19 JS)"
 echo "== M38 mechanisms (hinges, slides, pistons; ported from Thalassa)"
 "$G" --headless --path . --script res://tests/test_mechanism.gd 2>&1 | grep -E "FAIL|MECHANISM"; "$G" --headless --path . --script res://tests/test_mechanism.gd >/dev/null 2>&1 || rc=1
 for f in rod snap; do "$G" --headless --path . --script res://tests/test_mechanism.gd -- --fault $f >/dev/null 2>&1 && { echo "MECHANISM PLANTED FAULT $f NOT CAUGHT"; rc=1; } || echo "Mechanism planted fault $f caught"; done
+echo "== M39 companion flight (Atlas beside her; ported from Thalassa)"
+"$G" --headless --path . --script res://tests/test_companion_flight.gd 2>&1 | grep -E "FAIL"; "$G" --headless --path . --script res://tests/test_companion_flight.gd >/dev/null 2>&1 || rc=1
+for f in through jump; do "$G" --headless --path . --script res://tests/test_companion_flight.gd -- --fault $f >/dev/null 2>&1 && { echo "COMPANION PLANTED FAULT $f NOT CAUGHT"; rc=1; } || echo "Companion planted fault $f caught"; done
 echo "== Random swimmer views (tests/roam_check.py on planted frames)"
 python3 tests/test_roam_check.py || rc=1
 echo "== GI light field (look)"
