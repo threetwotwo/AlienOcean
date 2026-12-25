@@ -274,57 +274,55 @@ varying vec4 cl_pack;                    // (several in one: a shader has 32 slo
 #define cl_finfl (fin_flank * cl_over)
 uniform float use_ao_tex = 0.0;
 #define cs_back cl_pl3.w       // (a free number of the creature's light, slots)
-uniform float env_s[16];
-uniform float env_a0[16];
-uniform float env_lag0[16];
-uniform float env_a1[16];
-uniform float env_lag1[16];
-uniform float env_a2[16];
-uniform float env_lag2[16];
-uniform vec3 env_u = vec3(1.0, 2.0, 3.0);   // the speeds (BL/s) of the three tables
-uniform int env_n = 0;
+// the swim of the living fish (the maker's wave.envelopes_by_speed: half swing and lag at stations along it, at three speeds), held as the points of one smooth curve each
+// (creature_school_mesh.gd wave_points): 15 even steps from snout to tail and one point past each end. x goes with sin(phase), y with -cos(phase). A smooth curve and not a
+// table's straight pieces, because the bend itself is read off it: the muscles swell by it, and a corner in it would show as a crease.
+uniform vec2 wave_p0[18];
+uniform vec2 wave_p1[18];
+uniform vec2 wave_p2[18];
+uniform vec3 env_u = vec3(1.0, 2.0, 3.0);   // the speeds (BL/s) of the three
 // lit by the water physics like the seabed: the sun's beam at the fish's depth with the light net, the fill's depth change, GGX specular
 #define CL_FLESH
 #include "res://look/creature_light.gdshaderinc"
 #include "res://look/port_view.gdshaderinc"   // aquarium/port windows: the per-vertex apparent position (sandbox thread 18 Dec)
 
-// the three tables blended at U: linear between the two nearest speeds, end tables held outside (export r2 rule)
-float row_a(int i, float u01, float u12, bool hi) { return hi ? mix(env_a1[i], env_a2[i], u12) : mix(env_a0[i], env_a1[i], u01); }
-float row_l(int i, float u01, float u12, bool hi) { return hi ? mix(env_lag1[i], env_lag2[i], u12) : mix(env_lag0[i], env_lag1[i], u01); }
-
-void table(float s, float U, out float a, out float lag) {
-	bool hi = U > env_u.y;
-	float u01 = clamp((U - env_u.x) / max(env_u.y - env_u.x, 1e-5), 0.0, 1.0);
-	float u12 = clamp((U - env_u.y) / max(env_u.z - env_u.y, 1e-5), 0.0, 1.0);
-	a = row_a(0, u01, u12, hi); lag = row_l(0, u01, u12, hi);
-	if (env_n <= 0) { a = 0.0; lag = s; return; }
-	if (s <= env_s[0]) { return; }
-	for (int i = 1; i < 16; i++) {
-		if (i >= env_n) break;
-		if (s <= env_s[i]) {
-			float u = (s - env_s[i - 1]) / max(env_s[i] - env_s[i - 1], 1e-5);
-			a = mix(row_a(i - 1, u01, u12, hi), row_a(i, u01, u12, hi), u);
-			lag = mix(row_l(i - 1, u01, u12, hi), row_l(i, u01, u12, hi), u);
-			return;
-		}
-	}
-	// past the last station (tail tip): extend the last segment's slope
-	int l = max(env_n - 1, 1);
-	float u = (s - env_s[l - 1]) / max(env_s[l] - env_s[l - 1], 1e-5);
-	a = mix(row_a(l - 1, u01, u12, hi), row_a(l, u01, u12, hi), u);
-	lag = mix(row_l(l - 1, u01, u12, hi), row_l(l, u01, u12, hi), u);
+// Where the wave holds station s at this phase: how far aside, how steeply (d/ds) and how sharply bent (d2/ds2). Blended at U between the two nearest speeds, the end ones held outside.
+vec3 lateral(float s, float ph, float U) {
+	bool hi = U > env_u.y; float u = hi ? clamp((U - env_u.y) / max(env_u.z - env_u.y, 1e-5), 0.0, 1.0) : clamp((U - env_u.x) / max(env_u.y - env_u.x, 1e-5), 0.0, 1.0);
+	float t = clamp(s, 0.0, 1.0) * 15.0; int i = min(int(t), 14); float f = t - float(i), g = 1.0 - f; vec2 beat = vec2(sin(ph), -cos(ph));
+	vec4 c; for (int j = 0; j < 4; j++) c[j] = dot(beat, hi ? mix(wave_p1[i + j], wave_p2[i + j], u) : mix(wave_p0[i + j], wave_p1[i + j], u));
+	vec3 o = vec3(dot(c, vec4(g * g * g, 3.0 * f * f * f - 6.0 * f * f + 4.0, 3.0 * g * g * g - 6.0 * g * g + 4.0, f * f * f)) / 6.0,
+		dot(c, vec4(-g * g, 3.0 * f * f - 4.0 * f, -3.0 * g * g + 4.0 * g, f * f)) * 7.5, dot(c, vec4(g, 1.0 - 3.0 * g, 1.0 - 3.0 * f, f)) * 225.0);
+	o.x += o.y * (s - clamp(s, 0.0, 1.0)); return o;
 }
 
-float lateral(float s, float ph, float U, float amp, float bend) {
-	float a; float lag;
-	table(s, U, a, lag);
-	float sb = s - 0.42;
-	return a * amp * sin(ph - 6.2831853 * lag) + 0.5 * bend * sb * sb;
+// The spine of a turning fish (25 Dec, Gary: "motion to be 10/10 too so the rigging and skeleton / muscle deformation etc need to accommodate for that"). Until now a turn slid
+// every slice of the body sideways along a parabola: the fish grew a fifth longer, its stalk lost half its thickness and its skull bent with it. Now the line of the spine
+// is truly curved: it keeps its length, every slice stands square to it, the head stays one stiff piece, and the bend runs back along the body, the front ahead of the rear.
+uniform vec4 spine_at = vec4(0.42, 0.32, 0.62, 0.92);      // stations (0 snout .. 1 tail): where the fish hangs on its path, the head's end, where the front bend hands over to the rear one, the tail's stalk
+vec3 spine_arc(float to, float k, float run) {      // a piece of the line `run` long, starting in the direction `to` (rad) and curved by k: how far it goes back, how far aside, its last direction
+	float h = 0.5 * k * run; float c = abs(h) < 1e-3 ? 1.0 : sin(h) / h; return vec3(cos(to + h) * c * run, sin(to + h) * c * run, to + k * run);
 }
+vec3 spine_line(float s, vec2 k) {      // the place and direction of the line at station s, seen from where it hangs: (back, aside, rad)
+	if (s < spine_at.x) { vec3 a = spine_arc(0.0, k.x, max(s, spine_at.y) - spine_at.x); float d = min(s - spine_at.y, 0.0); return a + vec3(cos(a.z) * d, sin(a.z) * d, 0.0); }
+	vec3 a = spine_arc(0.0, k.x, min(s, spine_at.z) - spine_at.x); if (s <= spine_at.z) return a;
+	vec3 b = spine_arc(a.z, k.y, min(s, spine_at.w) - spine_at.z); float d = max(s - spine_at.w, 0.0); return vec3(a.xy + b.xy + vec2(cos(b.z), sin(b.z)) * d, b.z);
+}
+
+// The flesh of a bent body (the same day): muscle keeps its volume, so where the skin is pressed together, on the inside of a bend, it stands out and up, and on the outside it is drawn flat.
+// By beam theory a slice bent by k swells across by k z / 2 of its size (z = how far a point lies to the inner side).
+uniform float flesh = 1.0;              // 1 = as measured flesh, 0 = a stiff hull
+uniform vec2 flesh_at = vec2(0.3, 0.44);      // the stations over which the stiff head gives way to it
 
 // the back and belly fins' soft rays lean on top of the body wave: a share (COLOR.g = 1 - share, the maker's rig.median_sway) of the
 // sway their own root (COLOR.b = 1 - how far ahead it is, body lengths) had this many beats ago (extras swim.rig.median_sway); an export without the channel draws 1 = none
 uniform float fin_sway_delay = 0.125;
+uniform float fin_back_reach = 1.0;      // body lengths that COLOR.b counts to (extras swim.rig.median_sway.reach)
+// A thread that streams from a fin (a moorish idol's banner) hangs in the water behind its OWN root, not over the body it passes: from a third of a body length behind it on (THREAD) it takes the
+// swing its root has, and that runs down it as a slow wave that grows. Read as body, all of it past the tail swung stiffly with the tail's tip. Ordinary rays end before that (22 fish: 0.22 at most).
+const vec2 THREAD = vec2(0.30, 0.62);
+const vec2 THREAD_WAVE = vec2(1.15, 1.6);      // ESTIMATE from films of living idols: beats of delay a body length; its swing's growth a body length (share of the root's)
+float thread_sway(float root, float far, float ph, float U) { return (1.0 + THREAD_WAVE.y * far) * lateral(root, ph - 6.2831853 * THREAD_WAVE.x * far, U).x; }
 
 // The head's bones without a skeleton (fish/head_motion.gd 0.1.0): the export's own weights ride in CUSTOM0 (jaw, throat bar, maxilla, premaxilla)
 // and CUSTOM1 (lip membrane at the corner, gill cover, the cover's lower fan), each turned as the maker's rig turns it (rig.py, pose_head.py,
@@ -469,17 +467,22 @@ uniform float fan_on = 0.0;
 uniform vec3 fan_pv[4];        // the heads of the first and the last ray: pectoral, pelvic; the left fin's (z < 0 here), the right is its mirror
 uniform vec3 fan_axes[4];      // the row of heads (positive lifts the fin off the body) and the fin's own normal: pectoral, pelvic
 uniform vec3 fan_far[2];       // a whole stroke: lift, how far the first and the last ray turn apart (rad)
+uniform float fan_sweep = 0.0; // the pectoral swings down as it leaves the body and up as it comes back: so far (rad) where its tip hangs a whole stroke behind
+
+const float FAN_LONG = 4.5;    // DEFAULT (1/BL): a side fin's tip lies about 0.22 body lengths off its root
 
 void fan_pose(inout vec3 V, inout vec3 N, inout vec3 T, vec4 w, vec4 d, float larger) {
 	int f = w.x + w.y > w.z + w.w ? 0 : 1; vec2 a = f == 0 ? w.xy : w.zw;
 	if (a.x + a.y < 0.002) return;
 	vec3 m = vec3(1.0, 1.0, V.z * fan_pv[2 * f].z < 0.0 ? -1.0 : 1.0);
-	float up = (f == 0 ? (V.z > 0.0 ? d.x : d.y) : d.z) * fan_far[f].x * m.z, wide = d.w * m.z;
+	float up = f == 0 ? (V.z > 0.0 ? d.x : d.y) : d.z, wide = d.w * m.z, by = floor(up / 16.0);      // (head_motion.gd bent: the lift, and how far the tip hangs behind)
+	up = (up - 16.0 * by) * fan_far[f].x * m.z; by = by > 0.5 ? (0.01 * by - 1.28) * m.z : 0.0; float down = by * fan_sweep * sign(fan_far[f].y); by *= FAN_LONG * fan_far[f].x;
 	V += (a.x + a.y) * larger * (V - (a.x * fan_pv[2 * f] + a.y * fan_pv[2 * f + 1]) / (a.x + a.y) * m);      // (this fish's own fins: longer or shorter from the bone out)
 	vec3 u = fan_axes[2 * f] * m, o = fan_axes[2 * f + 1] * m, v = V, n = N, t = T; float r = max(1.0 - a.x - a.y, 0.0); V *= r; N *= r; T *= r;
 	for (int k = 0; k < 2; k++) {
-		vec3 p = fan_pv[2 * f + k] * m; float e = wide * (k == 0 ? fan_far[f].y : fan_far[f].z), q = k == 0 ? a.x : a.y;
-		V += q * (p + turn3(turn3(v - p, o, e), u, up)); N += q * turn3(turn3(n, o, e), u, up); T += q * turn3(turn3(t, o, e), u, up);
+		vec3 p = fan_pv[2 * f + k] * m; float e = wide * (k == 0 ? fan_far[f].y : fan_far[f].z) + down, q = k == 0 ? a.x : a.y;
+		float w_up = up + by * length(v - p);
+		V += q * (p + turn3(turn3(v - p, o, e), u, w_up)); N += q * turn3(turn3(n, o, e), u, w_up); T += q * turn3(turn3(t, o, e), u, w_up);
 	}
 	N = normalize(N); T = normalize(T);
 }
@@ -503,7 +506,7 @@ uniform vec2 who_uv = vec2(0.0);         // the map's run over a body length, al
 uniform vec2 who_bend = vec2(0.022, 0.009);      // DEFAULT: the coat's marks lie up to about this far from the species' own place (body lengths: along, up)
 uniform float who_laid = 0.0;            // 1 = this map runs its own way from place to place (a fin's: along and across its rays): its run is read off the surface, pixel by pixel
 uniform float who_half = 0.0;            // half the main mark's own width (body lengths; own_range mark_half_BL; 0 = its edges stay where they are)
-uniform float who_thin = 0.24;           // DEFAULT: how much a mark thins and widens along its run (x that half width, about; over ~0.5 a thin line breaks)
+uniform float who_thin = 0.07;           // MEASURED 25 Dec: how much a mark thins and widens along its run (x that half width, about). On three living bluestripe snappers a stripe's breadth varies by 3 to 9 % along its middle two thirds; at 0.24 it was 15 to 24 %, a wavy ribbon
 uniform float who_blush = 1.0;
 const vec3 WHO_WARM = vec3(1.05, 0.92, 0.83);      // DEFAULT (art direction): one step warmer (green gives way most: a yellow coat has no blue to lose, it goes from lemon to orange)
 const vec3 WHO_ROSE = vec3(1.02, 0.80, 0.80), WHO_BRUISE = vec3(0.80, 0.80, 0.93);      // DEFAULT: a full blush and a full bruise, x the skin
@@ -526,6 +529,11 @@ void who_build(inout vec3 v, vec3 rest, vec4 b) {
 	float g = b.x + b.y * smoothstep(0.03, -0.10, rest.y);
 	v.y *= 1.0 + trunk * g + b.w * smoothstep(0.86, 0.98, s); v.z *= 1.0 + 0.7 * trunk * g;
 }
+
+// (25 Dec) a fish throws its shadow from a little inside its own skin, by this share of its length. Its shadow comes from the simple copy, whose flat faces stand a few millimetres
+// out of the drawn skin, and one dot of the sun's map is 4 mm wide: a lit brow got dark blocks, and a flank went from light to dark along a ruled line where the copy's faces turned
+// away. From inside, only what truly stands between the skin and the sun shades it; where the body turns from the sun its own roundness darkens it (test S52).
+const float SHADE_IN = 0.02;
 
 void vertex() {
 	float s = 0.5 - VERTEX.x;      // (the place along the body at rest: a moving jaw keeps its place in the swim wave)
@@ -577,17 +585,24 @@ void vertex() {
 	float U = INSTANCE_CUSTOM.g;
 	float bend = INSTANCE_CUSTOM.b;
 	float amp = INSTANCE_CUSTOM.a * swim_on;
-	float w = lateral(s, ph, U, amp, bend);
-	float ds = 0.01;
-	float dw = (lateral(s + ds, ph, U, amp, bend) - lateral(s - ds, ph, U, amp, bend)) / (2.0 * ds);   // dz/ds
-	VERTEX.z += w;
-	float fsw = 1.0 - COLOR.g;
-	if (fsw > 0.003) VERTEX.z += fsw * lateral(s - 1.0 + COLOR.b, ph - 6.2831853 * fin_sway_delay, U, amp, 0.0);
-	// rotate the normal and tangent by the local midline slope (dz/dx = -dz/ds)
-	float ang = atan(-dw);
-	float c = cos(ang), sn = sin(ang);
-	NORMAL = normalize(vec3(NORMAL.x * c - NORMAL.z * sn, NORMAL.y, NORMAL.x * sn + NORMAL.z * c));
-	TANGENT = normalize(vec3(TANGENT.x * c - TANGENT.z * sn, TANGENT.y, TANGENT.x * sn + TANGENT.z * c));
+	// a side fin or a belly fin stands on the slice it grows from and is carried by it whole: led by the slices behind it, it would bend along a flank it does not touch
+	float on_fin = clamp(CUSTOM2.r + CUSTOM2.g + CUSTOM2.b + CUSTOM2.a, 0.0, 1.0); int of_fin = CUSTOM2.r + CUSTOM2.g > CUSTOM2.b + CUSTOM2.a ? 0 : 2; vec3 foot = 0.5 * (fan_pv[of_fin] + fan_pv[of_fin + 1]);
+	float sl = fan_on > 0.5 ? mix(s, 0.5 - foot.x, on_fin) : s; vec3 wave = amp * lateral(sl, ph, U);
+	float back_of = (1.0 - COLOR.b) * fin_back_reach, thr = smoothstep(THREAD.x, THREAD.y, back_of);
+	if (thr > 0.0) wave = mix(wave, amp * vec3(thread_sway(s - back_of, back_of, ph, U), (thread_sway(s - back_of, back_of + 0.02, ph, U) - thread_sway(s - back_of, back_of - 0.02, ph, U)) / 0.04, 0.0), thr);
+	float w = wave.x, dw = clamp(wave.y, -0.9, 0.9);
+	vec2 turn = vec2(bend); if (head_on > 0.5) turn.y += texelFetch(head_tex, ivec2(INSTANCE_ID, head_row + 25), 0).x;
+	vec3 line = spine_line(sl, turn);
+	float curve = wave.z + (sl < spine_at.z ? turn.x : turn.y);      // how sharply it bends here (1 / body length), plus = the +z side is the inner one
+	float inner = curve * flesh * smoothstep(flesh_at.x, flesh_at.y, sl) * (1.0 - smoothstep(0.9, 1.0, sl)) * (fan_on > 0.5 ? mix(VERTEX.z, sign(VERTEX.z) * abs(foot.z), on_fin) : VERTEX.z);
+	VERTEX.yz += 0.5 * inner * mix(vec2(VERTEX.y, 0.5 * VERTEX.z), vec2(foot.y, 0.5 * abs(foot.z) * sign(VERTEX.z)), fan_on > 0.5 ? on_fin : 0.0);
+	// the slice, square to the line: x back along it, z across it
+	float ang = line.z + asin(dw); float c = cos(ang), sn = sin(ang); vec2 ahead = vec2(c, -sn), aside = vec2(sn, c);
+	float fsw = 1.0 - COLOR.g; if (fsw > 0.003) w += fsw * amp * lateral(s - back_of, ph - 6.2831853 * fin_sway_delay, U).x;
+	float back = line.x - dw * dw * max(sl - 0.5, 0.0) / 6.0;      // (the wave takes its length out of the body too)
+	VERTEX.xz = vec2(0.5 - spine_at.x - back, line.y) + w * vec2(sin(line.z), cos(line.z)) + (VERTEX.x - 0.5 + sl) * ahead + VERTEX.z * aside;
+	NORMAL = normalize(vec3(NORMAL.x * ahead + NORMAL.z * aside, NORMAL.y).xzy);
+	TANGENT = normalize(vec3(TANGENT.x * ahead + TANGENT.z * aside, TANGENT.y).xzy);
 	cl_wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; CREATURE_PLACE   // the swum position (look/creature_light.gdshaderinc)
 	// px_small: this fish's length in rendered px (the mesh is one body length, scaled by the instance)
 	float fish_px = length(MODEL_MATRIX[0].xyz) * abs(PROJECTION_MATRIX[1][1]) * 0.5 * VIEWPORT_SIZE.y / max(length((VIEW_MATRIX * vec4(MODEL_MATRIX[3].xyz, 1.0)).xyz), 1e-3);
@@ -597,8 +612,9 @@ void vertex() {
 	vec3 pn_o = vec3(NORMAL.x, NORMAL.y * (1.0 - platelet), NORMAL.z + (NORMAL.z >= 0.0 ? 0.08 : -0.08));
 	cl_pn = vec4((MODEL_MATRIX * vec4(normalize(pn_o), 0.0)).xyz, rest.x);
 	cl_wn = vec4((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz, rest.y);   // the swum normal before any normal map (belly_lift's smooth facing)
-	cl_side = vec4((MODEL_MATRIX * vec4(-sn, 0.0, c, 0.0)).xyz, rest.z);   // round A5: the fish's own side (object z turned by the midline slope)
-	PORT_VIEW(cl_wpos);   // seen through a window from air: drawn where the bent light shows it (look/port_view.gdshaderinc)
+	cl_side = vec4((MODEL_MATRIX * vec4(aside.x, 0.0, aside.y, 0.0)).xyz, rest.z);   // round A5: the fish's own side (object z turned by the midline slope)
+	if (IN_SHADOW_PASS) VERTEX -= normalize(NORMAL) * SHADE_IN;
+	PORT_VIEW_THIN(cl_wpos);   // seen through a window from air: drawn where the bent light shows it (look/port_view.gdshaderinc)
 }
 
 // a fish within an arm's length (23 Dec, Gary: "real fish skin has layers ... mucus"): the scales' relief turns the water's light too, not the lamps' alone
@@ -624,7 +640,7 @@ uniform float under_shade = 0.0;
 //   sides. Lit as open skin the floor of an open mouth faced the water's roof and stood in clear blue under a sand-coloured palate (sergeant major, snapper).
 uniform float enclosed = 0.0;
 uniform float cl_sheen_end = -1.0;      // where the near body ends at the tail's root, along the fish at rest (0.5 = snout; creature_school_mesh.gd)
-const vec2 UNDER_LIGHT = vec2(0.36, 0.64);      // of the light from below | of the level water's (0.6 | 0.4 until the garden's trial of 24 Dec: the belly's lower edge still read as warm as the back)
+const vec2 UNDER_LIGHT = vec2(0.78, 0.24);      // of the light from below | of the level water's (0.36 | 0.64 from 24 Dec turned a snapper's pale lower side grey-green over bright sand, garden judges 25 Dec: its shade is less light, not blue light)
 const float UNDER_PIGMENT = 0.19;      // (a pigment's own share stays 0.12 of the water's)
 const vec2 UNDER_FACING = vec2(0.3, -0.6);    // from where to where the skin turns under (its normal's height)
 const float MUCUS_FACE = 0.8;      // how much of the scales' relief is left on the film's own face

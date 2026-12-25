@@ -4,7 +4,7 @@ ported: its record fields, its places along and across the gum, its lean and hoo
 
 Record teeth.jaws.up / lo: rows [{n, len, wid, lean, from, to, in}] (n teeth a side; len a share of the jaw's depth there; wid the
 base's width as a share of len; lean in degrees, + forward; from / to the shares of the jaw from tip to rictus; in = how far in from
-the lip, as a share of the jaw's depth; crown: 'incisor' = flat, square-ended teeth side by side; not given: cones) and canines [{at, len, wid, curve}] (curve in degrees, + hooked back).
+the lip, as a share of the jaw's depth; crown: 'incisor' = flat, square-ended teeth side by side; 'villiform' = a band of hundreds of minute teeth; not given: cones) and canines [{at, len, wid, curve}] (curve in degrees, + hooked back).
 A record with no rows (a beak, a toothless jaw) gets none. Rigid: every vertex of a tooth takes the skin weights of its root.
 """
 import numpy as np
@@ -21,6 +21,8 @@ DEPTH = 0.12       # DEFAULT: a jaw's depth as a share of the mouth's length, wh
 
 BAND = 0.5         # DEFAULT: a row whose teeth are shorter than this share of the jaw's longest row is a villiform band, a rough patch behind the biting teeth: it is left to the
                    # lining's own map, whatever size a style draws teeth at (as solids: a second broken row of specks behind the first)
+# A villiform band's teeth are hundreds and each finer than anything the maker draws: the record's 20 to 40 slender cones stood along a flashlight fish's jaw as a deep-sea
+# fish's needles (25 Dec). The band is painted on the lining (blender/interior.py tooth_band) and has no solids
 GOLD = 0.6180339887      # (the golden ratio's fraction: a run of values that never repeats and never bunches)
 YOUNG = 0.72       # DEFAULT, ESTIMATE: the youngest tooth in a row stands this share of a grown one (0.38 gave a broken row of specks and spikes, 23 Dec; 0.6 still read as one)
 STAGGER = 0.42     # DEFAULT, ESTIMATE: a tooth stands up to this share of the ROOM beside it off its even place. (A share of the row's whole spacing threw stout teeth on top of each other
@@ -75,7 +77,7 @@ def _slots(J, D, T, edge):
     cK, lK, wK = (float(T.get(k, 1) or 1) for k in ('countK', 'lenK', 'widK'))
     for c in J.get('canines') or []: out.append((c['at'], 0.0, c['len'] * lK * D(c['at']), c.get('wid', 0.4) * wK, 0.0, c.get('curve', 0.0), None))
     can = [o[0] for o in out]
-    rows = J.get('rows') or []; most = max([r['len'] for r in rows], default=0.0)
+    rows = [r for r in J.get('rows') or [] if r.get('crown') != 'villiform']; most = max([r['len'] for r in rows], default=0.0)
     for r in [r for r in rows if r['len'] >= BAND * most]:
         # one size for the row: its jaw's mean depth. (By the depth at each tooth the lower jaw, thin at its tip, had its tallest teeth at the cheeks and stubs in front, 24 Dec)
         d = D(0.5 * (r['from'] + r['to'])) if LOCAL else float(np.mean([D(t) for t in np.linspace(r['from'], r['to'], 9)]))
@@ -91,6 +93,12 @@ def _slots(J, D, T, edge):
             grown = 1.0 if UNIFORM else 1 + cut * ((YOUNG + (1 - YOUNG) * stage) * (ROW_FRONT + (ROW_BACK - ROW_FRONT) * (t0 - r['from']) / max(r['to'] - r['from'], 1e-9)) - 1)
             out.append((t, r.get('in', 0.0) * D(t), r['len'] * lK * (D(t) if LOCAL else d) * grown, r.get('wid', 0.45) * wK * grown ** -0.35, r.get('lean', 0.0) + cut * TILT * (2 * tilt - 1), 0.0, r.get('crown')))
     return out
+
+
+def bands(R):
+    """the jaws' villiform bands: {'up' / 'lo': [(from, to) shares of the jaw from tip to corner]}, for the lining's map"""
+    J = ((R.get('teeth') or {}).get('jaws')) or {}
+    return {k: [(float(r['from']), float(r['to'])) for r in (J.get(k) or {}).get('rows') or [] if r.get('crown') == 'villiform'] for k in ('up', 'lo')}
 
 
 def place(V, O, up, sg, t, inset):
@@ -158,6 +166,7 @@ def grow(V, O, R, form, f):
     """every tooth of the fish. V, O = the cage's vertices and openings, R = the raw record, f = record units to SL.
     Returns dict(V, F, H (height share a vertex), root = [[(vertex, share)] a tooth], of = tooth of each vertex, stats)"""
     out = dict(V=[], F=[], H=[], root=[], of=[]); st = dict(record=0, built=0, shortened=0, left_out=0, too_small=0, no_room=0)
+    out['bands'] = bands(R)
     out['edge'] = [edge_length(V, O, up, 1) / f for up in (True, False)]      # (upper, lower gum, record units: checks.teeth_check counts by it)
     for up in (True, False):
         S = slots(R, up, out['edge'][0 if up else 1]); y = 1.0 if up else -1.0

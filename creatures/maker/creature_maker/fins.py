@@ -30,6 +30,7 @@ TAIL_ROOT_DEPTH = 0.03   # DEFAULT (SL): the caudal fin's root row lies this far
                          # end): the rays run forward into the skin, as the real ones run onto the hypural plate under the scaled sheath of the
                          # fin's base (critique r0 fault 2: "the caudal ray roots sit at least 3 % L inside the body skin"; up to round 0 of the
                          # critic loop the root lay 0.6 of the side view's round in front of the end, 1.2 % SL on the trevally, at a flat face)
+TAIL_FILLET = 1.0   # ESTIMATE from photos (living clownfish, moon wrasse, sergeant major): a tail's leading edge swings clear of the stalk's outline over this many half heights of the stalk
 SHEATH = 0.12       # DEFAULT: body skin colour carries onto the base of the median fins and caudal over this share of the ray length
 
 
@@ -1075,11 +1076,26 @@ def _smooth_ring(P, reach=0.012, step=0.002):
     return np.stack([gaussian_filter1d(np.interp(u, s, Q[:, k]), reach / step, mode='wrap') for k in (0, 1)], -1)
 
 
+def off_stalk(E, form):
+    """a tail's outline leaves the stalk along the stalk's own skin and swings out to what the photo shows over TAIL_FILLET stalk half heights: the small rays in front of the first long one lie in the
+    skin there, each a little longer than the last. The two outlines are two reads, and a fan traced a little wider than its stalk began at a step in the silhouette (clownfish and moon wrasse:
+    "a tail plugged in", both blind judges, 25 Dec). E: the outline, lower lobe to upper (SL)."""
+    E = np.asarray(E, float).copy(); c = float(form.sec(form.XEND - TAIL_TIP - TAIL_ROOT_DEPTH)[0]); up = E[:, 1] > c; t = np.clip((E[:, 0] - (form.XEND - TAIL_TIP - TAIL_ROOT_DEPTH)) / (TAIL_FILLET * form.stalk(True, form.XEND - TAIL_TIP - TAIL_ROOT_DEPTH, half=True)), 0, 1)
+    on = np.where(up, form.stalk(True, E[:, 0]), form.stalk(False, E[:, 0])); w = t * t * (3 - 2 * t); near = np.zeros(len(E), bool)      # (only the outer edges, from each end in to where the outline is clear of the stalk: a fork's middle lies near it too)
+    for k in (range(len(E)), range(len(E) - 1, -1, -1)):
+        for i in k:
+            if t[i] >= 1: break
+            near[i] = True
+    E[near, 1] = (on + (E[:, 1] - on) * w)[near]; return E
+
+
 def _run_on(rec):
     """the coat's settled bands (prepattern outlines, coat/grow_rd.js) that the record lets run on over the fins (run_on): (polygon in SL, its colour,
     its margin's colour, the margin's width). A point's height counts in the half height of the section it stands on; past the tail's root row, in the
     stalk's own there: behind it the skin closes inside the fin. (Read off the closing sections, a clownfish's tail band was drawn a fifth as high as it is, and its rear edge ended in a W, 23 Dec.)"""
     from .record import lab_to_lin, cells_rgb
+    # run_on true: over the whole fin; a number: that share of a ray up, in streaks (a sergeant major's bars run on into the foot of its back fin, whose web is dusky: painted to the edge, in the back's
+    # yellow besides, it was a flag, both blind judges, 25 Dec)
     out = []
     for L in rec['paint'].get('grown') or []:
         PB = L.get('prepattern') or {}
@@ -1089,7 +1105,7 @@ def _run_on(rec):
             def poly(form, o=np.asarray(o, float)):
                 x = np.clip(o[:, 0], 0.002, form.XEND - TAIL_TIP - TAIL_ROOT_DEPTH); c, a = form.sec(x)[:2]; up, lo = form.TOP(x) - c, c - form.BOT(x)
                 return _smooth_ring(np.c_[o[:, 0], c + o[:, 1] * np.where(o[:, 1] >= 0, up, lo)])
-            out.append((poly, np.asarray(rgb, float), np.asarray(dark, float), float(PB.get('lines_edge', 0) or 0), max(0.003, 2.5 * float(L.get('fade_SL') or 0))))
+            out.append((poly, np.asarray(rgb, float), np.asarray(dark, float), float(PB.get('lines_edge', 0) or 0), max(0.003, 2.5 * float(L.get('fade_SL') or 0)), 9.0 if L['run_on'] is True else float(L['run_on'])))
     return out
 
 
@@ -1188,6 +1204,7 @@ def build_fins(form, rec, out, tris_left=None):
         if F.get('fault') != 'relaxed':
             E = fair_edge(E); r_ = np.linalg.norm(E - [xr, cc], axis=1); up = E[:, 1] > cc
             if F.get('fault') not in ('dip', 'raw margin') and up.any() and (~up).any(): E = margin(E, None, 1, (xr, xr), c['rays'], hold=(int(np.argmax(np.where(up, r_, 0))), int(np.argmax(np.where(~up, r_, 0)))))
+            E = off_stalk(E, form)
         edge_card(base, E, EDGE_ROWS, 'caudal', c['rays'], both=True, **{a: 1 - c[b] for a, b in (('first', 'last'), ('last', 'first')) if c.get(b) is not None})
     else:
         ang = np.radians(ty * c['spread'] / 2)
@@ -1333,11 +1350,11 @@ def build_fins(form, rec, out, tris_left=None):
         # F3: scaled skin sheath over the base of median fins and caudal; a paired fin's fleshy base carries the body's skin too
         sheath = F[key].get('base_w', PAIR_BASE) if key in ('pectoral', 'pelvic') else SHEATH
         sh = np.clip(1 - tv / sheath, 0, 1)[..., None] ** 1.5; col = col * (1 - sh) + body_c * sh
-        for poly, rgb, rgb_edge, w_, soft_ in bands:       # a band of the body's coat runs on over the fin that stands in it (a clownfish's white bands)
+        for poly, rgb, rgb_edge, w_, soft_, up_ in bands:       # a band of the body's coat runs on over the fin that stands in it (a clownfish's white bands)
             d_ = np.full(tv.shape, 1.0); O_ = np.asarray(poly(form), float); g_ = m & (q > O_.min(0) - w_ - 2 * soft_).all(-1) & (q < O_.max(0) + w_ + 2 * soft_).all(-1)
             if not g_.any(): continue
-            d_[g_] = _poly_sd(O_, q[g_]); k_ = np.clip(0.5 - (d_ - w_) / soft_, 0, 1)[..., None]; col = col * (1 - k_) + rgb_edge * k_
-            k_ = np.clip(0.5 - d_ / soft_, 0, 1)[..., None]; col = col * (1 - k_) + rgb * k_
+            d_[g_] = _poly_sd(O_, q[g_]); ends = 1.0 if up_ > 1 else np.clip((up_ + 0.12 * line_ + 0.1 * ray - tv) / 0.22 + 0.5, 0, 1); k_ = (np.clip(0.5 - (d_ - w_) / soft_, 0, 1) * ends)[..., None]; col = col * (1 - k_) + rgb_edge * k_
+            k_ = (np.clip(0.5 - d_ / soft_, 0, 1) * ends)[..., None]; col = col * (1 - k_) + rgb * k_
             if key == 'caudal' and np.mean(k_[m & (tv < 0.12)]) > 0.5: fins[fname]['banded'] = True
         # the membrane between the rays is thin: it lets FIN_SEE of the light through, more toward the margin; rays and the scaled
         # sheath over the base are opaque

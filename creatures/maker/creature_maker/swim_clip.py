@@ -470,6 +470,7 @@ def clips(C, V, raw_record, bone_list, checks=None, fin_fault=None):
         version=1, units=dict(length='BL (body length, snout to tail end)', speed='BL/s', angle='deg'),
         body_length_m=round(L, 5), engine='motion/swim.js v18 (project swim engine, ported verbatim)', gait=R['gait'],
         record_motion=mo, record_motion_source=mo.get('src', 'record body.motion'),
+        **({'row_U_BLps': [float(u) for u in mo['row_U_BLps']]} if mo.get('row_U_BLps') else {}),      # a species that rows its way along (labriform): only its side fins below the first speed, only its tail above the second (engine fish/head_motion.gd)
         steady=dict(U_min_BLps=U_steady, U_rec_BLps=U_rec, U_loop_BLps=U,
                     rule='at or above U_min the engine swims a steady body wave (swim_loop, envelopes_by_speed); below it it swims burst-and-coast phrases (beats then a glide, motion/swim.js v16), so a loop or a steady shader wave is not the engine there'),
         clips=dict(swim_loop=dict(U_BLps=U, beat_Hz=round(f, 4), beats=1, seconds=round(T, 5), loop=True, loop_closure_BL=round(loop_err, 6)),

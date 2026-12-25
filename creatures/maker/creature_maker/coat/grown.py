@@ -107,20 +107,33 @@ def grow(layers, V, F, P, form, chart, rec, cache=None, log=None, fin=None):
 LUM = np.array([0.2126, 0.7152, 0.0722])     # linear-light luminance (Rec. 709)
 
 
+LOWPASS_POINTS, LOWPASS_CELLS = 1 << 21, 1 << 22      # at a time: a trevally's 16 million skin points all at once took 5 GB beside the build's own, and one grid fine enough for a thin line over the whole
+                                                    # fish 5 GB again (three builds stopped for lack of memory, 25 Dec)
+
+
 def lowpass(P, val, sig):
     """Gaussian low-pass of per-point values over the skin points (paint.js r11 lowpassPts): splat to a 3D grid of sig/2 cells, blur
-    sigma 2 cells, read back trilinear, normalised by the splatted weight so only skin points count. P (n,3) SL, sig in SL."""
+    sigma 2 cells, read back trilinear, normalised by the splatted weight so only skin points count. P (n,3) SL, sig in SL.
+    Worked from snout to tail in slices of one and the same grid, each with the blur's reach on both sides, so a slice reads what the whole grid would give."""
     from scipy.ndimage import gaussian_filter, map_coordinates
-    P = np.asarray(P, float); lo = P.min(0); cs = sig / 2; pad = 7
-    g = (P - lo) / cs + pad; shp = tuple(np.ceil(g.max(0)).astype(int) + pad + 2)
-    A = np.zeros(shp); W = np.zeros(shp); i0 = np.floor(g).astype(int); t = g - i0
-    for a in (0, 1):
-        for b in (0, 1):
-            for c in (0, 1):
-                w = (t[:, 0] if a else 1 - t[:, 0]) * (t[:, 1] if b else 1 - t[:, 1]) * (t[:, 2] if c else 1 - t[:, 2])
-                np.add.at(A, (i0[:, 0] + a, i0[:, 1] + b, i0[:, 2] + c), w * val); np.add.at(W, (i0[:, 0] + a, i0[:, 1] + b, i0[:, 2] + c), w)
-    A = gaussian_filter(A, 2, truncate=3); W = gaussian_filter(W, 2, truncate=3)
-    return map_coordinates(A, g.T, order=1) / np.maximum(map_coordinates(W, g.T, order=1), 1e-9)
+    P = np.asarray(P); val = np.broadcast_to(np.asarray(val, float), len(P)); lo = P.min(0).astype(float); cs = sig / 2; reach = 7      # (cells: the blur is cut at 3 sigma = 6, a point feeds its cell's two sides)
+    n = np.floor((P.max(0) - lo) / cs).astype(int) + 1; wide = max(4 * reach, LOWPASS_CELLS // int((n[1] + 2 * reach) * (n[2] + 2 * reach))); X = np.floor((P[:, 0].astype(float) - lo[0]) / cs).astype(np.int32)
+    place = lambda q: (P[q].astype(float) - lo) / cs; parts = lambda i: [i[k:k + LOWPASS_POINTS] for k in range(0, len(i), LOWPASS_POINTS)]; out = np.empty(len(P))
+    for x0 in range(0, n[0], wide):
+        mine = np.where((X >= x0) & (X < x0 + wide))[0]
+        if not len(mine): continue
+        near = np.where((X >= x0 - reach) & (X < x0 + wide + reach))[0]; ends = [(np.floor(g.min(0)), np.floor(g.max(0))) for g in map(place, parts(near))]
+        o = np.min([e[0] for e in ends], 0) - reach; shp = tuple((np.max([e[1] for e in ends], 0) - o).astype(int) + reach + 2); step = np.array([shp[1] * shp[2], shp[2], 1]); A = np.zeros(int(np.prod(shp))); W = np.zeros(len(A))
+        for q in parts(near):
+            g = place(q) - o; i0 = np.floor(g).astype(int); t = g - i0; at = i0 @ step
+            for a in (0, 1):
+                for b in (0, 1):
+                    for c in (0, 1):
+                        w = (t[:, 0] if a else 1 - t[:, 0]) * (t[:, 1] if b else 1 - t[:, 1]) * (t[:, 2] if c else 1 - t[:, 2]); k = at + step @ (a, b, c)
+                        A += np.bincount(k, w * val[q], len(A)); W += np.bincount(k, w, len(W))
+        A = gaussian_filter(A.reshape(shp), 2, truncate=3); W = gaussian_filter(W.reshape(shp), 2, truncate=3)
+        for q in parts(mine): g = (place(q) - o).T; out[q] = map_coordinates(A, g, order=1) / np.maximum(map_coordinates(W, g, order=1), 1e-9)
+    return out
 
 
 def budget(col, a, cm, P, local_SL=0.03, region_SL=0.12):
@@ -169,8 +182,19 @@ def paint(col, grown, cells_rgb, P=None, layers=None):
             if L.get('_pigment'):      # (style marks, creature_maker/ao_style.py) a pigment filter over the coat it lies on
                 col = col * (1 - a + a * pigment_filter(L['_pigment'], mark_rgb(L, g, cells_rgb))[None, :])
             else:
-                col = col * (1 - a) + np.asarray(mark_rgb(L, g, cells_rgb))[None, :] * a
+                col = col * (1 - a) + (hearted(L, g, mark_rgb(L, g, cells_rgb), P) if L.get('heart') and P is not None else np.asarray(mark_rgb(L, g, cells_rgb))[None, :]) * a
     return col
+
+
+def hearted(L, g, m, P):
+    """the colour of a mark at each point where its middle is of another colour than its edge (record layer heart: lab, rim_SL: how far in from the edge it takes over): a moon wrasse's
+    magenta patches are violet and duller inside, with a coral line round them. One flat colour in a hard outline was camouflage (both blind judges, 25 Dec)."""
+    from scipy.spatial import cKDTree
+    from ..record import lab_to_lin
+    on = np.asarray(g['core']) > 0.5; out = np.repeat(np.asarray(m, float)[None, :], len(P), 0)
+    if not on.any() or on.all(): return out
+    d = cKDTree(P[~on]).query(P[on], workers=-1)[0]; rim = float(L['heart'].get('rim_SL', 0.008)); w = np.clip(d / rim - 0.4, 0, 1); w = (w * w * (3 - 2 * w))[:, None]
+    out[on] = out[on] * (1 - w) + np.asarray(lab_to_lin(L['heart']['lab']), float)[None, :] * w; return out
 
 
 def pigment_filter(pg, m):

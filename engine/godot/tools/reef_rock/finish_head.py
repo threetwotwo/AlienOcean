@@ -16,12 +16,14 @@ import grid as G
 from grid import vnoise
 from grow_head import surface, families
 import skin as K
+import cover, old_reef
 from skin import lin, ss, margins
 
 PALETTE = {  # sRGB bytes, as seen (the game lays nothing on them). Warm rose-cream stone in the sun, mauve walls, plum shade: a middle tone between the pale sand and the corals, which stay the bright ones.
     'sun': (180, 161, 149), 'wall': (157, 135, 147), 'deep': (122, 106, 134), 'film': (192, 181, 160), 'young': (184, 170, 160), 'bite': (206, 198, 188),
     # what grows flat on it, and the pale growing edge of a crust
     'crust': (180, 132, 142), 'crust2': (146, 129, 162), 'turf': (140, 140, 112), 'edge': (208, 190, 182), 'sponge': (190, 116, 78), 'spat': (206, 160, 128), 'pit': (92, 78, 98)}
+LIVING = '4'   # a living stone's maps (cover.py) lie beside its bare ones; the game takes them where they are
 SKIN = '3'   # the maps' names, T_<piece>_{BC,N,ORM}3.png: a new skin for all is a new number here and in world_dress/dress_cell.gd SKIN, so no store file is overwritten and no rock changes its name
 
 
@@ -112,15 +114,25 @@ def finish(g, rec, name, out, tris, res, col=True, pal=None, log=print, on=None)
     t0 = time.time(); h = float(g['h']); s = np.asarray(g['d']) > 0; box = tuple(slice(max(i[0] - w, 0), i[-1] + w + 1) for w, i in ((math.ceil(0.4 / h), np.flatnonzero(s.any(ax))) for ax in ((1, 2), (0, 2), (0, 1))))   # the arch fills a third of its grid
     lo = np.asarray(g['lo']) + [b.start * h for b in box]; g = {k: np.asarray(v)[box] if np.shape(v) == s.shape else v for k, v in g.items()}; del s
     d = g['d'].astype(np.float32); young = g['young'].astype(np.float32); seed = rec['seed']; rng = np.random.default_rng(seed + 900)
+    if 'rim' in rec: d = cover.rolled(d, lo, h, seed, rec['rim'])
+    if 'corals' in rec: d = cover.mounds(d, lo, h, seed, max(0.22, 4 * h))   # the living cover has a body: the stone's outline is cushions too
+    own_tone = None
+    if 'old' in rec: d, own_tone = old_reef.grow(d, lo, h, np.array(rec['corals'], float), seed, sand=rec.get('ground', 0.0), log=log, **rec['old'])   # its frame: old corals, steps and hollows
     pal = {**PALETTE, **(pal or {}), **{k: tuple(v) for k, v in rec.get('palette', {}).items()}}
     if on is None: m, info = mesh_of(d, lo, h, tris); log('mesh %.1f s %s' % (time.time() - t0, info))
     # charts
     bs = G.blur(d, 1); gn = lambda P: np.stack(_grad(bs, ((P - lo) / h).astype(np.float32)), 1)
     if on is None:
         import xatlas
-        V = np.asarray(m.vertices, np.float32); F = np.asarray(m.faces, np.uint32); at = xatlas.Atlas(); at.add_mesh(V, F)
-        co = xatlas.ChartOptions(); co.max_cost = 4.0; co.normal_deviation_weight = 1.5; po = xatlas.PackOptions(); po.resolution = res; po.padding = 6; po.bilinear = True
-        at.generate(co, po); vm, T, uv = at[0]; V = V[vm]; T = T.astype(np.int64); uv = uv.astype(np.float64); log('charts %.1f s: %d charts, %.0f %% used, atlas %dx%d' % (time.time() - t0, at.chart_count, 100 * at.utilization, at.width, at.height))
+        V0 = np.asarray(m.vertices, np.float32); F = np.asarray(m.faces, np.uint32)
+        best = None
+        for cost, bend, cut in ((4.0, 1.5, 0), (2.0, 4.0, 125), (2.0, 4.0, 250), (1.0, 3.0, 125)):   # a chart that had to stretch far leaves a blurred patch on the stone: then the skin is cut into smaller ones (none larger than its share of the whole)
+            at = xatlas.Atlas(); at.add_mesh(V0, F); co = xatlas.ChartOptions(); co.max_cost = cost; co.normal_deviation_weight = bend; co.max_chart_area = float(m.area) / cut if cut else 0.0; po = xatlas.PackOptions(); po.resolution = res; po.padding = 6; po.bilinear = True
+            at.generate(co, po); vm, T, uv = at[0]; V = V0[vm]; T = T.astype(np.int64); uv = uv.astype(np.float64); a, b = uv[T[:, 1]] - uv[T[:, 0]], uv[T[:, 2]] - uv[T[:, 0]]; A3 = np.linalg.norm(np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]]), axis=1); A2 = np.abs(a[:, 0] * b[:, 1] - a[:, 1] * b[:, 0]) * (at.width * at.height)
+            thin = A3[A2 < A3 / 3 * A2.sum() / A3.sum()].sum() / A3.sum(); log('charts %.1f s: %d charts, %.0f %% used, atlas %dx%d, %.2f %% of the skin stretched' % (time.time() - t0, at.chart_count, 100 * at.utilization, at.width, at.height, 100 * thin))
+            if best is None or thin < best[0]: best = (thin, V, T, uv, at)
+            if thin < 0.0010: break
+        _, V, T, uv, at = best
         if at.atlas_count > 1: raise SystemExit('more than one atlas page')
         uv = uv * np.array([at.width, at.height]) / (max(at.width, at.height))   # square page
     else: V, T, uv = read_glb(on)   # a new skin on the finished piece: same mesh, same charts, only the maps are made again
@@ -144,21 +156,31 @@ def finish(g, rec, name, out, tris, res, col=True, pal=None, log=print, on=None)
     at_ = lambda q, P, S, up: K.coat(P, seed, up, G.sample(sky, q), np.clip(G.sample(young, q), 0, 1), G.sample(cvf, q), G.sample(own, q), S, margins(P, seed + 50), pal, rec.get('film', 0.7), 0.11 * G.sample(wide, q) / bw, np.clip(G.sample(crk, q), 0, 1))
     skin = lambda P, n, q, turf, only_h, bores=B, bs=bites: K.relief(P, n, G.sample(por, q), turf, pl, *lob, bores, bs, seed, px, only_h)
     turf_ = lambda q, P, up: K.grounds(P, seed, up, G.sample(sky, q), bar, *wide_)[0][:, 2].astype(np.float32) - 0.3 * np.clip(G.sample(young, q), 0, 1)
+    liv = cover.Field(np.array(rec['corals'], float), Ps.min(0), Ps.max(0), seed, reach=rec.get('reach', 1.0), quiet=rec.get('quiet')) if 'corals' in rec else None   # a living stone (cover.py): the corals that stand on it, and between them no bare rock
+    size = rec['old'].get('size', 1.0) if 'old' in rec else 1.0; form_ = [np.clip(-G.blur(d, max(1, int(round(r * size / h)))) / (r * size), -0.6, 0.6) for r in (0.07, 0.16)] if 'old' in rec else None   # how far a place stands out of its surroundings, a hand and a foot wide
     maps = {k: np.zeros((cov.sum(), 3), np.float32) for k in ('N', 'ORM', 'BC')}; t_, b_ = tri[cov], bc[cov]; e = max(0.0020, 0.5 * px)
     for c0 in range(0, len(t_), 1500000):   # a page of 4096 at once would need 6 GB
         c = slice(c0, c0 + 1500000); t, b = t_[c], b_[c]; w3 = np.c_[b, 1 - b.sum(1)][:, :, None]; lerp = lambda A: (A[T[t]] * w3).sum(1)
         P = lerp(V); Nm = lerp(N); Nm /= np.linalg.norm(Nm, axis=1, keepdims=True); Tm = lerp(tan[:, :3]); Tm /= np.maximum(np.linalg.norm(Tm, axis=1, keepdims=True), 1e-6); Bm = np.cross(Nm, Tm) * tan[T[t, 0], 3][:, None]
         Q, Nh = project(d, h, ((P - lo) / h).astype(np.float32), Nm.astype(np.float32), 0.05); bad = ~(np.linalg.norm(Nh, axis=1) > 0.5) | ~np.isfinite(Q).all(1); Nh[bad] = Nm[bad]; Q[bad] = ((P - lo) / h)[bad]
         Pw = Q * h + lo; U = np.cross(Nh, np.where(np.abs(Nh[:, 2:3]) < 0.9, [[0, 0, 1.0]], [[1.0, 0, 0]])); U /= np.linalg.norm(U, axis=1, keepdims=True); Vv = np.cross(Nh, U); Nh = Nh.astype(np.float64)
-        tf = turf_(Q, Pw, Nh[:, 2]); S = skin(Pw, Nh, Q, tf, False); H1, H2 = (skin(Pw + q * e, Nh, Q, tf, True)[:, 0] - S[:, 0] for q in (U, Vv)); Nd = Nh - U * (H1 / e)[:, None] - Vv * (H2 / e)[:, None]; Nd /= np.linalg.norm(Nd, axis=1, keepdims=True)
+        tf = turf_(Q, Pw, Nh[:, 2]); S = skin(Pw, Nh, Q, tf, False)
+        if liv: L = lambda P, only_h: cover.lie(P, sk, liv.W, liv.lo, liv.h, seed, px, only_h); sk = G.sample(sky, Q); S2 = L(Pw, False); S[:, 6] *= 0.3; H1, H2 = (0.35 * (skin(Pw + q * e, Nh, Q, tf, True)[:, 0] - S[:, 0]) + L(Pw + q * e, True)[:, 0] - S2[:, 0] for q in (U, Vv))
+        else: H1, H2 = (skin(Pw + q * e, Nh, Q, tf, True)[:, 0] - S[:, 0] for q in (U, Vv))
+        Nd = Nh - U * (H1 / e)[:, None] - Vv * (H2 / e)[:, None]; Nd /= np.linalg.norm(Nd, axis=1, keepdims=True)
         tn = np.stack([(Nd * Tm).sum(1), (Nd * Bm).sum(1), (Nd * Nm).sum(1)], 1); tn[:, 2] = np.maximum(tn[:, 2], 0.08); maps['N'][c] = tn / np.linalg.norm(tn, axis=1, keepdims=True)
+        if form_: S2 = cover.shaped(S2, G.sample(form_[0], Q), G.sample(form_[1], Q), G.sample(own_tone, Q))
         rgb, sun, deep, fl = at_(Q, Pw, S, Nh[:, 2])
         if 'sea' in rec: rgb = dry(rgb, Pw, Nh[:, 2], G.sample(sky, Q), rec['sea'], seed)
-        maps['BC'][c] = rgb; maps['ORM'][c] = np.stack([G.sample(ao, Q) * (1 - 0.5 * S[:, 6]), 0.86 + 0.06 * sun - 0.10 * deep, S[:, 6]], 1)
+        shut = 0.5 * S[:, 6]
+        for q in rec.get('coats', []) if liv else []: maps.setdefault('BC_' + q, np.zeros((cov.sum(), 3), np.float32))[c] = cover.paint(rgb, cover.coat(S2, Pw, q, seed), Nh[:, 2], sk, 1.0)   # the ruling colour of another place this stone stands in
+        if liv: rgb = cover.paint(rgb, S2, Nh[:, 2], sk, cover.feet(Pw, liv.C)); shut = 1 - (1 - 0.5 * (1 - S2[:, 1]) * S2[:, 3]) * (1 - shut)
+        maps['BC'][c] = rgb; maps['ORM'][c] = np.stack([G.sample(ao, Q) * (1 - shut), 0.86 + 0.06 * sun - 0.10 * deep, S[:, 6]], 1)
     log('skin %.1f s' % (time.time() - t0))
     def page(x): p = np.zeros((res, res, x.shape[1]), np.float32); p[cov] = x; return fill(p, cov)
-    os.makedirs(out, exist_ok=True); save = lambda tag, p: Image.fromarray((np.clip(p, 0, 1) * 255 + 0.5).astype(np.uint8)).save(os.path.join(out, 'T_%s_%s%s.png' % (name, tag, SKIN)), compress_level=3)
+    os.makedirs(out, exist_ok=True); small = rec.get('store_res', res); save = lambda tag, p: (lambda q: q if small == res else q.resize((small, small), Image.BOX))(Image.fromarray((np.clip(p, 0, 1) * 255 + 0.5).astype(np.uint8))).save(os.path.join(out, 'T_%s_%s%s%s.png' % (name, tag[:2] if tag[:3] == 'BC_' else tag, LIVING if liv else SKIN, tag[2:] if tag[:3] == 'BC_' else '')), compress_level=3)
     p = page(maps.pop('N')); p /= np.maximum(np.linalg.norm(p, axis=2, keepdims=True), 1e-6); save('N', p * 0.5 + 0.5); save('ORM', page(maps.pop('ORM'))); save('BC', srgb(page(maps.pop('BC'))))
+    for k in [k for k in maps if k[:3] == 'BC_']: save(k, srgb(page(maps.pop(k))))
     if on is not None: return log('new skin %.1f s' % (time.time() - t0))
     # vertex paint: the same coat, for anything that draws the piece without its maps
     qv = ((V - lo) / h).astype(np.float32); V8 = V.astype(np.float64); vc = at_(qv, V8, skin(V8, N.astype(np.float64), qv, turf_(qv, V8, N[:, 2]), False, B[:0], bites[:0]), N[:, 2])[0]

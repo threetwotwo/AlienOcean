@@ -35,7 +35,7 @@ void fragment() {
 	vec3 nw = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz); float z = max(water_y - wpos.y, 0.0); float up = 0.5 + 0.5 * nw.y; float sa = screen_ao(SCREEN_UV);
 	vec3 rim = water_rim_k * pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0) * mix(base * 4.0, vec3(1.0), 0.3) * w_fill_at(z, 1.0); vec3 bounce = base * w_bounce_at(z, 2.0 * up - 1.0);
 	if (water_fill_ao > 0.5) {
-		vec3 fr = w_fill_here(wpos, nw, z, up); AO = ao_reef(min(AO, sa), fr, z, up); fr *= ao_own(AO, base); v_fr = fr; ALBEDO = base * fr; EMISSION = rim;
+		vec3 fr = w_fill_here(wpos, nw, z, up); AO = ao_reef(min(AO, sa), fr, z, up); fr *= ao_own(AO, base, 1.0); v_fr = fr; ALBEDO = base * fr; EMISSION = rim;
 	} else { EMISSION = base * w_fill_at(z, up) + rim; ALBEDO = base; AO = 0.0; }
 	EMISSION += bounce * sa;
 }

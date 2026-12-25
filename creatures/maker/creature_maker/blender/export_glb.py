@@ -445,10 +445,14 @@ if REC.get('light_organ'):
     _lo = REC['light_organ']; glow_m = bpy.data.materials.new('glow'); glow_m.use_nodes = True; _bs = glow_m.node_tree.nodes['Principled BSDF']
     _gl = [float(v) for v in _aos.srgb_lin([int(_lo['glow'][i:i + 2], 16) for i in (1, 3, 5)])]
     _bs.inputs['Base Color'].default_value = (*[float(v) for v in _aos.lab_rgb(_lo['lab'])], 1.0); _bs.inputs['Roughness'].default_value = 0.35
-    for _lv, _to in (('near', organ_obs), ('far', organ_far)):
-        for o_ in LORG.build(REC, V, [f_ for f_, t_ in zip(C['faces'], C['ftag']) if t_ not in interior.INNER], _lv):
+    def organs(V_, faces_, tags_, W_, _lv, _to):      # (it rides on the skin it sits on. Bound to the spine alone, the cheek swelled over its front end as the jaws opened, 25 Dec)
+        _sk = [f_ for f_, t_ in zip(faces_, tags_) if t_ not in interior.INNER]; _iv = np.unique(np.concatenate([np.asarray(f_, int) for f_ in _sk]))
+        for o_ in LORG.build(REC, V_, _sk, _lv):
+            _ride = LORG.ride(o_, np.asarray(V_, float)[_iv])
             ob = mesh_obj(f"organ_{_lv}_{'L' if o_['side'] > 0 else 'R'}", o_['V'], o_['F'], [[o_['UV'][i] for i in f_] for f_ in o_['F']], glow_m)
-            colour0(ob, np.ones(len(ob.data.vertices))); rigging.bind_groups(ob, rig, {n: np.full(len(ob.data.vertices), float(w[0])) for n, w in spine_groups(np.array([o_['c'][0]])).items()}); ob.hide_render = True; _to.append(ob)
+            colour0(ob, np.ones(len(ob.data.vertices))); rigging.bind_groups(ob, rig, {n: _ride @ np.asarray(w, float)[_iv] for n, w in W_.items()}); ob.hide_render = True; _to.append(ob)
+        return o_
+    organs(V, C['faces'], C['ftag'], W_body, 'near', organ_obs); o_ = organs(V, C['faces'], C['ftag'], W_body, 'far', organ_far)
     MAT_X['glow'] = {'alien_ocean': dict(light_organ=dict(glow=_gl, at_m=[float(v) * S for v in o_['c'] * [1, 1, -1]], r_m=float(o_['r']) * S, rule='shines by itself, blinks: the engine drives it'))}
     if LK: MAT_X['glow']['alien_ocean']['style'] = LK['name']
 
@@ -713,6 +717,9 @@ _teeth = []
 for _t0 in tooth_obs:
     _t1 = _t0.copy(); _t1.data = _t0.data.copy(); scn.collection.objects.link(_t1); _t1.name = 'teeth_near'; _teeth.append(_t1)
     for _v, _p in zip(_t1.data.vertices, NR['teeth']): _v.co = B(_p)
+_organs = []      # (its light organ sits on its own, finer skin: seated on the plain level's, that skin came through its rim, 25 Dec)
+if organ_obs: organs(NR['V'], NR['faces'], NR['tags'], {n_: NR['S'] @ np.asarray(w_, float) for n_, w_ in W_body.items()}, 'near', _organs)
+for _t0, _t1 in zip(organ_obs, _organs): _t1.name = _t0.name + '_close'
 # ... and fins of its own (cage/near_fins.py): rods for rays, a slack web, spines that stand clear; bound and coloured as the card they are laid out on
 from creature_maker.cage import near_fins as NEARF
 _nfo = []
@@ -729,7 +736,7 @@ for k, f in _NF.items():
     _o = mesh_obj('finnear_' + k, f['V'], f['F'], [[f['UV'][i] for i in q] for q in f['F']], fin_m, normals=_nn); _nfo.append(_o)
     colour0(_o, _thick(f['S'] @ (1 - FOOTF.WEB_LESS * np.array(_card['T'])), _ft), *([f['S'] @ np.asarray(a_, float) for a_ in sway_of(C, k)] if _card.get('median') else (None, None)), _hg if _hg is None or not _ft else [np.concatenate(q_) for q_ in zip(_hg, fold_of(k, None, _ft['S']))])
     rigging.bind_groups(_o, rig, {n_: f['S'] @ np.asarray(w_, float) for n_, w_ in RIG.fin_groups(C, k).items()})
-NEAR_OBS = [near_ob, rig] + _nfo + (dome_obs or eye_obs) + organ_obs + _teeth; _np = os.path.join(OUT, 'fish_near.glb')
+NEAR_OBS = [near_ob, rig] + _nfo + (dome_obs or eye_obs) + _organs + _teeth; _np = os.path.join(OUT, 'fish_near.glb')
 
 # ... its fins read the same atlas at the close level's own density (the school's copy is 200-400 px for all the fins together: at half a metre every ray was a smear, 23 Dec)
 _swap = []
@@ -741,10 +748,14 @@ if LK:
     _out = [k_ for k_, t_ in enumerate(NR['tags']) if t_ not in interior.INNER]; _sk = dict(V=NR['V'], faces=[NR['faces'][k_] for k_ in _out], uv=[np.asarray(NR['uv'][k_]) for k_ in _out])
     _rd = lambda n_: np.asarray(_I.open(os.path.join(OUT, n_))).astype(float); _sm = [_rd(n_)[..., :3] for n_ in NEAR_FILES]; _fg = ('fin_near_base.png', 'fin_near_normal.png', 'fin_near_orm.png'); _fm = [_rd(n_) for n_ in _fg]; _bare = [m_.copy() for m_ in _fm]
     for k in ('pectoral_L', 'pelvic_L', 'caudal'):
-        if k in _NF and not (k == 'caudal' and k in _FEET): _fm, _ = NEARF.root_skin(dict(_NF[k], pad=float(k.split('_')[0] in (REC['paint'].get('fins_root') or {}))), _sk, _fm, _sm, bands=[(b_[0](_FO), b_[3]) for b_ in NEARF.FINS._run_on(REC)] if k == 'caudal' else ())
+        if k in _NF and not (k in ('caudal', 'pectoral_L') and k in _FEET):      # (a tail and a side fin have a foot, and it alone wears the skin: under it the fin's own root wore it too, a second ring of scales past the first)
+            _fm, _ = NEARF.root_skin(dict(_NF[k], pad=float(k.split('_')[0] in (REC['paint'].get('fins_root') or {}))), _sk, _fm, _sm, bands=[(b_[0](_FO), b_[3]) for b_ in NEARF.FINS._run_on(REC)] if k == 'caudal' else ())
     for k, _ft in ((k_, f_) for k_, f_ in _FEET.items() if k_[-2:] != '_R'):
-        _fm, _ = NEARF.root_skin(dict(V=_ft['look'], F=_ft['F1'], UV=_ft['UV'][:_ft['one']], free=_ft['free'] if 'free' in _ft else NEARF.ROOT_SKIN[1] * _ft['bare'] ** 1.3, cols=_ft['one'], rows=1, flesh=FOOTF.FLESH, rise=_ft['rise'], place=_ft.get('place'), tone=_ft.get('tone')), _sk, _fm, _sm, bands=[(b_[0](_FO), b_[3]) for b_ in NEARF.FINS._run_on(REC)], under=_bare)
+        _fm, _ = NEARF.root_skin(dict(V=_ft['look'], F=_ft['F1'], UV=_ft['UV'][:_ft['one']], free=_ft['free'] if 'free' in _ft else NEARF.ROOT_SKIN[1] * _ft['bare'] ** 1.3, cols=_ft['one'], rows=1, flesh=FOOTF.FLESH, steep='free' in _ft, lobe=k.startswith('pectoral'), rise=_ft['rise'], place=_ft.get('place'), tone=_ft.get('tone')), _sk, _fm, _sm, bands=[(b_[0](_FO), b_[3]) for b_ in NEARF.FINS._run_on(REC)], under=_bare)
     for _g, _m in zip(_fg, _fm): _I.fromarray(np.clip(_m + 0.5, 0, 255).astype(np.uint8)).save(os.path.join(OUT, _g))
+    _e = [np.asarray(_FEET[k_]['V'], float).reshape(-1, len(FOOTF.Q2), 3)[:, 0] for k_ in ('pectoral_L', 'pectoral_R') if k_ in _FEET]
+    if _e:      # (and round the side fins' feet the flank has their fold)
+        _I.fromarray(np.clip(NEARF.folds(_sk, _rd(NEAR_FILES[0]), _e) + 0.5, 0, 255).astype(np.uint8)).save(os.path.join(OUT, NEAR_FILES[0])); bpy.data.images['near_base'].reload()
     for _f, _g in zip(FIN_FILES, _fg):
         _im = image(_g[:-4], _g, _g != 'fin_near_base.png')
         for _nd in fin_m.node_tree.nodes:

@@ -25,12 +25,12 @@ PROFILES = {
     'nemo': dict(
         name='nemo',
         relief=0.0,            # share of the scale relief, lateral line and scale-pocket pigment kept (micro detail: sub-2 px at game cameras)
-        near_skin=dict(relief=1.1, pocket=1.0, tone=0.14, line=0.14, cheek=0.7, cheek_size=0.6),   # ... and at arm's length, where a scale is 10-20 px: its relief (share), pigment in its pocket, own tone, the lateral line (shares of the colour)
-        # the living skin over every coat (coat/skin.py, 23 Dec, Gary "coat work is still very weak"): how far a mark's border turns round the
-        # scales (share) and how much of its photo's blur it keeps (share); lightness back to belly and slow drift (CIE L*), chroma (share) and hue (degrees; x irid on a silver fish: its colour is
+        near_skin=dict(relief=1.1, pocket=1.0, tone=0.14, line=0.14, cheek=0.7, cheek_size=0.6, grain=0.0),   # ... and at arm's length, where a scale is 10-20 px: its relief (share), pigment in its pocket, own tone, the lateral line (shares of the colour)
+        # the living skin over every coat (coat/skin.py, 23 Dec, Gary "coat work is still very weak"): how far a mark gives way in the
+        # middle of the scales at its border, and where it runs out over many scales (share: coat/skin.py lace), how much paler (L*) and less coloured (share) the middle of a scale is inside a mark (net); lightness back to belly and slow drift (CIE L*), chroma (share) and hue (degrees; x irid on a silver fish: its colour is
         # structural and turns with the plates) that go with them; how much purer a
         # mark is along its middle and the skin beside it deeper (L*)
-        skin=dict(seat=0.15, crisp=0.5, back=7.0, drift=3.5, chroma=0.16, hue=14.0, irid=2.4, core=7.0, halo=5.0, blood=1.1, bruise=1.0, vein=2.2, flesh=1.3, plate=1.1),   # (blood .. plate: the layers under and in the pigment, skin.layers; 1 = as read off photos; the vessels stronger, for water softens them)
+        skin=dict(lace=(0.45, 0.9), net=(16.0, 0.3), back=7.0, drift=3.5, chroma=0.16, hue=14.0, irid=2.4, core=7.0, halo=5.0, blood=1.1, bruise=1.0, vein=2.2, flesh=1.3, plate=1.1),   # (blood .. plate: the layers under and in the pigment, skin.layers; 1 = as read off photos; the vessels stronger, for water softens them)
         irid_scale_var=0.0,    # per-scale variance of the iridophore wash (a scale is ~1 px at the girl camera): an even wash
         back_tint=0.1,         # (no palette back) back colour leans this share to the record's iridophore blue at the back's own luminance
         line_shift=0.0,        # countershade line at the record's own height. Round 2d moved it DOWN (-0.12: from the school camera's side-and-
@@ -54,7 +54,7 @@ PROFILES = {
         # specks, electric-blue fins, a yellow side fin). `silver`: the record's own back, fins and marks, developed: hue kept, chroma x sat
         # (at most c), lightness kept inside L; the sheen where back turns to mirror is the record's iridophore hue, the same way.
         palette=dict(mirror=(196, 212, 226), mark_dark=(14, 20, 38)),      # (mark_dark: only for specks whose record gives no colour)
-        silver=dict(one_hue=30.0, one_c=8.0, back=dict(sat=4.2, c=42.0, L=(44.0, 54.0)), fin=dict(sat=2.6, c=54.0, L=(42.0, 74.0)), sheen=dict(sat=2.2, c=38.0, L=(56.0, 62.0)), mark=dict(sat=3.4, c=46.0, L=(0.0, 72.0))),
+        silver=dict(one_hue=30.0, one_c=8.0, back=dict(sat=2.6, c=24.0, L=(46.0, 58.0)), fin=dict(sat=2.6, c=54.0, L=(42.0, 74.0)), sheen=dict(sat=1.6, c=20.0, L=(60.0, 68.0)), mark=dict(sat=3.4, c=46.0, L=(0.0, 72.0))),
         # the eye, drawn as Pixar draws a fish's (22 Dec: "a big clear eye and one catchlight"; the record's own read as a grey washer on the
         # snapper and as a small stare on the trevally at 0.5 m). The record keeps its hues; the style sets their values:
         #   iris: the pigment's luminance on the ring's middle; sat: x its saturation (floor for a grey one: sat_min, below it it leans `lean` of the way to the silver's own tint); strand: the depth of the strands that run
@@ -76,7 +76,7 @@ PROFILES = {
         # and stripes and bars get a clean, soft edge (line_soft: soften);
         # spots too small to draw are grown larger and further apart until one is spot_px texels. Its fins are its own pigment: dense unless its
         # record says see-through, and the skin runs out on to them over skin_out of their rays (maps.join_coat).
-        own=dict(white=0.82, card=0.8, gain_max=2.3, dark=1.3, belly_c=12.0, belly_L=40.0, sat=1.3, L_max=93.0, vivid=0.75, vivid_c=(12.0, 38.0), one_hue=25.0, film_green=38.0, cast=0.4, line_soft=(0.002, 1.2), mark_sat=2.4, mark_c=50.0, cream=(7.0, 82.0, 0.95), see_mix=0.1, spot_px=3.5, fin=dict(see_dense=0.3, web=0.75), metal=dict(back=0.04, flank=0.04, belly=0.12)),
+        own=dict(white=0.82, card=0.8, gain_max=2.3, dark=1.3, belly_c=12.0, belly_L=40.0, sat=1.3, L_max=93.0, vivid=0.75, vivid_c=(12.0, 38.0), one_hue=25.0, film_green=38.0, cast=0.4, line_soft=(0.002, 1.2), mark_sat=1.7, mark_c=50.0, cream=(7.0, 82.0, 0.95), see_mix=0.1, spot_px=3.5, fin=dict(see_dense=0.3, web=0.75), metal=dict(back=0.04, flank=0.04, belly=0.12)),
         teeth=dict(count=1.0, wid=1.5, len=1.1, ivory='#efe9da'),   # a tooth of its record is 1-2 pixels wide at arm's length: a dark comb. Each stout enough to be drawn as a tooth, and as many as then fit the row (cage/teeth.py PITCH); ivory: its colour (the records' one estimate, #c9bfa3, drew them darker than the mouth they stand in: olive pegs)
         eye_scale=1.12,        # the record eye's diameter x this (Pixar's slightly enlarged eye): the builder's own eye knob (record_style)
         # 22 Dec: the dark specks x 2.6 (6 mm on a 52 cm fish, 3 texels) and no longer x 11 (5 cm apart, 1 cm wide: polka dots at arm's length, on a
@@ -94,7 +94,7 @@ PROFILES = {
         # ~10 mm, ~2.5 texels at 256 px/m: >= 2 px at 3 m) from x6.5 (built 7.8 mm, 2 texels: a sub-2 px dot at the school's distance
         # flickers between texels and pixels).
         marks=dict(dark=dict(size=2.6, spacing=1.6, keep=True, pigment=dict(T=0.3, metal=0.9, tint=0.3), soften_SL=0.0015, soften_gain=1.3),
-                   light=dict(size=1.0, spacing=1.0, chroma_min=8.0, soften_SL=0.0025, soften_gain=1.3), min_px=0.0, seat=False, budget=False),
+                   light=dict(size=1.0, spacing=1.0, chroma_min=8.0, soften_SL=0.0025, soften_gain=1.3), min_px=0.0, seat=True, budget=False),
         # fish silver (guanine stacks) reflects most of the water: a mirror, not grey paint. Style A refine: the belly a mirror too
         # (0.85; the engine's silver draws the metal share as a dielectric + the water's reflection, so the belly reads the bright
         # water above it from below, cool, instead of a pale diffuse that took the sand's bounce)
@@ -187,7 +187,7 @@ PIGMENT_NEAR = 10.0, 18.0      # DEFAULT (L*): nearer than the first the two agr
 VIVID_L = (25.0, 45.0)     # DEFAULT: a coat darker than this is black pigment over the colour, not a colour in poor light: it stays dark (the dark grouper came out orange, 22 Dec)
 
 
-def develop(c, gain, sat, L_max=100.0, c_max=None, vivid=0.0, vivid_c=(12.0, 38.0), hue=None, cast=1.0):
+def develop(c, gain, sat, L_max=100.0, c_max=None, vivid=0.0, vivid_c=(12.0, 38.0), hue=None, cast=1.0, top=None):
     """a photo's colour (linear) exposed by gain, its chroma x sat (at most c_max), taken `vivid` of the way to its hue's purest colour as far as
     it is a strong pigment and no dark one (VIVID_L); hue: (degrees, reach) of the pigment it shares. -> linear RGB list"""
     L0 = lab(np.asarray(c, float)); L = lab(np.asarray(c, float) * gain); C = float(np.hypot(L[1], L[2])); h = float(np.degrees(np.arctan2(L[2], L[1])))
@@ -196,8 +196,19 @@ def develop(c, gain, sat, L_max=100.0, c_max=None, vivid=0.0, vivid_c=(12.0, 38.
     C = C * sat if c_max is None else max(min(C * sat, c_max), C)
     if np.hypot(L0[1], L0[2]) < vivid_c[0]: C = C / sat * cast
     if vivid: Lc, Cc = cusp(h); L[0] += vivid * w * (Lc - L[0]); C += vivid * w * max(0.9 * Cc - C, 0)
-    r = np.radians(h)
-    return np.round(lab_rgb(np.array([min(L[0], L_max), C * np.cos(r), C * np.sin(r)])), 5).tolist()
+    r = np.radians(h); L_ = min(L[0], L_max)
+    if top: C = shown(L_, C, r, top)
+    q = lab_rgb(np.array([L_, C * np.cos(r), C * np.sin(r)]), clip=not top)
+    return np.round(np.clip(q, 0, top) if top else q, 5).tolist()
+
+
+def shown(L, C, r, top=1.0):
+    """the chroma of (L, C, hue r in radians) as far as a screen can show it, white at `top`: cut off channel by channel, a pale sky blue came out cyan (25 Dec)."""
+    c = np.linspace(C, 0, 41); q = np.array([lab_rgb(np.array([L, v * np.cos(r), v * np.sin(r)]), clip=False) for v in c])
+    ok = ((q > -2e-3) & (q < top + 2e-3)).all(1); return float(c[ok.argmax()]) if ok.any() else 0.0
+
+
+PALER = 16.0      # DEFAULT (L*): a mark this much paler than the back has the ground's whole exposure
 
 
 def own_colours(rec, P):
@@ -233,7 +244,12 @@ def own_colours(rec, P):
     keep = []
     for L in PA.get('grown') or []:
         L = dict(L); c = lab_rgb(L['lab']) if L.get('lab') else cells_rgb(L['cells'])
-        L['lab'] = [round(float(v), 2) for v in lab(np.array(card(develop(c, 1.0, O['mark_sat'], c_max=O['mark_c']))))]
+        sat_ = 1 + (O['mark_sat'] - 1) * float(np.clip((lab(np.asarray(c, float))[0] - VIVID_L[0]) / (VIVID_L[1] - VIVID_L[0]), 0, 1))      # (a black bar is black: what tint a photo shows on it is the water's or the flash's. A sergeant major's bars came out ultramarine, 25 Dec)
+        # a mark paler than the back it lies on was seen in the same light as the back, and is brought up with it: a bluestripe snapper's stripes are 16 L* paler than its yellow
+        # ([74, -4, -20] on [58, -4, 45]) and came out 11 darker, for the yellow alone was exposed twice as bright (25 Dec). A mark darker than its ground keeps its own depth: black stays black.
+        g_ = 1 + (g - 1) * float(np.clip((lab(np.asarray(c, float))[0] - b0[0]) / PALER, 0, 1))
+        L['lab'] = [round(float(v), 2) for v in lab(np.array(card(develop(c, g_, sat_, O['L_max'], c_max=O['mark_c'], top=1 / O['card']))))]
+        if L.get('heart'): L['heart'] = dict(L['heart'], lab=[round(float(v), 2) for v in lab(np.array(card(develop(lab_rgb(L['heart']['lab']), g_, sat_, O['L_max'], c_max=O['mark_c'], top=1 / O['card']))))])      # (a mark whose middle has a colour of its own: coat/grown.hearted)
         if L.get('class') in ('lines', 'bars'): L['_soften_SL'], L['_soften_gain'] = O['line_soft'] if not L.get('fade_SL') else (float(L['fade_SL']), 1.0)      # (record fade_SL: a mark that runs out into the coat, as the wine red of a wrasse's tail root)
         if L.get('class') == 'spots':
             k = max(O['spot_px'] / (float(L['size_SL']) * rec['SL_mm'] / 1000.0 * P['px_per_m']), 1.0)
