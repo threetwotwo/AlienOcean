@@ -4,6 +4,12 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## A clownfish's soft mouth, quieter gill covers, darker pupils (26 Dec, fish faces thread)
+- What you will see at once: from the front, the light in a fish's eye is half as large, so its pupils are dark.
+- Once a species is packed again: a clownfish with full soft lips that fade into its cheeks, where a line ran across the whole face with a dark crease down both sides; a sergeant major with a softer mouth; gill covers whose rim is thinner and half as bright (a blind judge: "a pasted disc", "embossed metal"), the wide soft shade behind it stays.
+- Read off living clownfish head-on (iNaturalist, measured only).
+- Maker: record `mouth.soft` (`face.py` `SOFT`, `Face.quiet`), 0 = as before; `coat/skin.py` `RIM`, `face.py` `COVER`, `RIM`. Game: `creature_school.gdshader` `EYE_WINDOW_ON`. Values: plans/species_system/work_dec25_faces/mouths_round8_block.json.
+
 ## The girl on land: stairs, beach, and the places where one can walk (26 Dec, girl in the game thread)
 - What you will see: the finished girl also in the aquarium hall, the test beach and lagoon, the open island and the grey Coral Garden; before, the grey swimmer stood in for her there. Other grey places keep it for now.
 - On a small landing between stairs she no longer half sits for a moment. Cause: she went over to the recorded steps for half a stride and had to leave them again; `body_rig.gd` `_pw_ground` now asks for clear ground further ahead and behind before she begins them.
