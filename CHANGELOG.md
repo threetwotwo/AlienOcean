@@ -101,6 +101,20 @@ day the milestone was reached.
 - Bushes keep the coat their files are painted with; sea fans take the tone but no relief (it made their twigs lumpy). Light per clump (`INSTANCE_CUSTOM.w`) multiplies on top.
 - Weight on the M1 (speed thread): 9,717 instructions, was 9,182; skipped in the shadow passes. Not timed on the Mac.
 - `tools/blockout/level_stills.gd`: a look may set the coral skin's numbers ("coral": {"life_relief": 0.6}).
+## The girl looks into her turns (25 Dec, girl in the game thread)
+- What you will see: when she turns, her head goes first. Before, it trailed her body by about 11 degrees; now it is 5 to 10 ahead (swims at 0.6 and full stick, 0.8 and 1.2 rad/s).
+- Cause: swimming, her face hangs under the body's line, toward the belly, and in a bank the belly points out of the turn. The neck gives back what the bank takes (`body_rig.gd` `turn_look`, `g_bank`; only a body with `girl_bind.json`).
+- Tests: the girl's 121 rows at 60 Hz fail on the same seven as before.
+
+## The girl's thick boots stand on land (25 Dec, girl in the game thread)
+- What you will see: nothing yet; places with land keep the grey swimmer. Her land tests at 60 Hz: 46 rows failing before, 4 now.
+- Cause: a planted foot rolled over the sole's underside. Her boot bends at a toe joint 52 mm above the ground, so each heel rise pushed the toes 14 to 26 mm into it. It rolls over the joint now (`body_rig.gd` `fd_sole`, `foot_placer.gd` `rocker_ball`), the toes flat across their whole width.
+- Stairs: walls and treads counted 37 cm for a 26 cm boot, so no tread was long enough. The boot's own ends count (`foot_fw`, `foot_bk`).
+- Across a slope the contact that takes over, heel or ball, is held where it stands (`plant_pt`). In a bunk the heel lies on the mattress (`pose_rest.gd`).
+- Other bodies: every part acts only on a sole thicker than 1 cm; the measured body and the stand-in pass 121 of 121 each.
+- Test: J7's slide follows the toes' sole under the joint for a thick boot (it followed a point that swings in the air). Limit unchanged.
+- Open at 60 Hz: B37 (foot let go one tick late going down the stairs), B18, B36, B92 by a hair; at 30 Hz B94, B14 15 deg. Hands near the sand: B91b, B91c, B91d.
+
 ## Silver fish under the First Cave's roof; clownfish eggs that read as eggs (25 Dec, animal stories thread)
 - What you will see: the 110 sweepers in the First Cave's sunbeams are silver fish with eyes, fins and beating tails, no longer plain brown ovals. The clownfish's eggs are grains of their own tone in small clumps with a ragged edge, darker than the fish; before, one flat orange patch.
 - Record key "bodies" ({species: file}): the real body a level's colonies of that species wear. `blockout_animal.gdshader` "beat": a tail beat for them. `tools/blockout/sweeper_bake.gd` makes the sweeper from the key picture's (which had no fins): 488 triangles.
