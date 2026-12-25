@@ -631,11 +631,11 @@
  },
  "scale_lines": {
   "lab": [
-   84,
-   9,
-   8
+   73,
+   19,
+   16
   ],
-  "soft": 0.35,
+  "soft": 0.5,
   "rows": {
    "SL": 0.0165,
    "s": [
@@ -646,7 +646,7 @@
     -0.95,
     0.97
    ],
-   "w": 0.74,
+   "w": 0.62,
    "second": 1.0,
    "blade_h": 0.21,
    "gap_h": 0.035,
@@ -656,7 +656,7 @@
    "dash_from": 0.9,
    "seed": 5
   },
-  "from": "photos 746469863, 193550798, 463888550: a silvery edge every 0.0165 SL along (autocorrelation 0.45 to 0.53 on all three), blades 0.044 SL apart up a line"
+  "from": "photos 746469863, 193550798, 463888550: a silvery edge every 0.0165 SL along (autocorrelation 0.45 to 0.53 on all three), blades 0.044 SL apart up a line; 25 Dec, built and laid beside 548539662: a living scale is dull silver rose, only a little paler than its red edge; at lightness 84 they were white drops"
  },
  "marks_seen": [
   {
@@ -1022,9 +1022,9 @@
    "name": "pale lips",
    "fins": false,
    "lab": [
-    86,
-    12,
-    4
+    76,
+    22,
+    14
    ],
    "outlines": [
     [
@@ -1070,7 +1070,8 @@
      ]
     ]
    ],
-   "from": "photos 258298416, 548539662, 145267349"
+   "from": "photos 258298416, 548539662, 145267349",
+   "fade_SL": 0.006
   },
   {
    "name": "long pale spine on the cheek bone",
@@ -1356,10 +1357,10 @@
  },
  "mouth_from": "photo 548539662 (shut) placed on the leading photo",
  "hand": {
-  "style.pure": 0.55,
+  "style.pure": 0.42,
   "paint.eye.look": {
-   "bright": 0.95,
-   "ring": 0.45,
+   "bright": 0.6,
+   "ring": 0.35,
    "iris2": "#d88a50",
    "inner": 0.12
   }

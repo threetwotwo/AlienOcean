@@ -634,9 +634,9 @@
    "name": "yellow side, fading to white in front and below",
    "fins": true,
    "lab": [
-    92,
-    -15,
-    68
+    90,
+    -9,
+    60
    ],
    "outlines": [
     [
@@ -714,9 +714,9 @@
    "name": "front band, maroon black",
    "fins": false,
    "lab": [
-    16,
-    9,
-    5
+    21,
+    19,
+    8
    ],
    "outlines": [
     [
@@ -844,9 +844,9 @@
    "name": "second band, up into the back fin and down to the lower fin's tip",
    "fins": true,
    "lab": [
-    15,
-    2,
-    2
+    18,
+    7,
+    4
    ],
    "outlines": [
     [
@@ -994,9 +994,9 @@
    "name": "yellow behind it, over the fin's rear and the tail's root",
    "fins": true,
    "lab": [
-    90,
-    -13,
-    74
+    86,
+    -9,
+    72
    ],
    "outlines": [
     [
@@ -1243,7 +1243,7 @@
    "fins": false,
    "lab": [
     15,
-    2,
+    6,
     2
    ],
    "outlines": [
@@ -1328,9 +1328,9 @@
    "name": "golden saddle",
    "fins": false,
    "lab": [
-    72,
-    22,
-    70
+    77,
+    13,
+    56
    ],
    "outlines": [
     [
@@ -1379,7 +1379,7 @@
    "fins": false,
    "lab": [
     15,
-    2,
+    6,
     2
    ],
    "outlines": [
@@ -1421,7 +1421,7 @@
    "fins": false,
    "lab": [
     15,
-    2,
+    6,
     2
    ],
    "outlines": [
@@ -1623,60 +1623,6 @@
     ]
    ],
    "from": "iNaturalist photo 391467817 (flat side-on, 1334 px a body length, measured only), colours and face checked on 253356402"
-  },
-  {
-   "name": "orange at the side fin's root",
-   "fins": false,
-   "lab": [
-    72,
-    28,
-    74
-   ],
-   "outlines": [
-    [
-     [
-      0.389,
-      -0.118
-     ],
-     [
-      0.399,
-      -0.116
-     ],
-     [
-      0.409,
-      -0.13
-     ],
-     [
-      0.423,
-      -0.152
-     ],
-     [
-      0.443,
-      -0.167
-     ],
-     [
-      0.457,
-      -0.172
-     ],
-     [
-      0.451,
-      -0.182
-     ],
-     [
-      0.429,
-      -0.178
-     ],
-     [
-      0.407,
-      -0.16
-     ],
-     [
-      0.394,
-      -0.139
-     ]
-    ]
-   ],
-   "from": "iNaturalist photo 391467817 (flat side-on, 1334 px a body length, measured only), colours and face checked on 253356402; it lines the front of the fin's root and runs out on the fin itself (fins_seen.pectoral.root)"
   },
   {
    "name": "clear fringe of the tail",
@@ -2087,14 +2033,14 @@
   },
   "pelvic": {
    "lab": [
-    16,
-    9,
-    5
+    20,
+    17,
+    8
    ],
    "tip_lab": [
-    16,
-    9,
-    5
+    20,
+    17,
+    8
    ],
    "from": "iNaturalist photo 391467817 (flat side-on, 1334 px a body length, measured only), colours and face checked on 253356402",
    "film": 1.0,
@@ -2141,11 +2087,12 @@
    "root": {
     "lab": [
      74,
-     18,
-     76
+     24,
+     78
     ],
-    "reach": 0.12,
-    "soft": 0.08
+    "reach": 0.24,
+    "soft": 0.07,
+    "rays": 0.55
    },
    "from": "photo 391467817 (spread over the dark front band: clear skin between pale blue rays, a yellow orange crescent at its root), 615784212 (clear over the white side)"
   }
@@ -2224,13 +2171,20 @@
    }
   ],
   "skeleton.gills.show": [
-   0.45,
+   0.3,
    0.0
   ],
   "mouth.maxilla_show": 0.15,
-  "paint.ground.wet": 0.1
+  "paint.ground.wet": 0.1,
+  "skeleton.median.d2.rays_show": 0.35,
+  "skeleton.median.an.rays_show": 0.35,
+  "paint.eye.pupil_r": 0.56,
+  "paint.eye.look": {
+   "bright": 0.1,
+   "ring": 0.04
+  }
  },
- "hand_from": "white skin is a cool white on every photo; minute scales in a velvety skin: neither they nor the line along the side show at arm's length (253356402); its back and belly fins always stand (every one of 20 photos); a short horn before and above each eye, 2 to 3 % of its length, pointing forward (391467817 side on, 253356402, 460314215, 557920297); the gill cover ends in one faint line and no cheek bone shows at all through the velvety skin (253356402, 615784212); no jaw bone and no lip roll stands out at the corner of the little mouth (557920297); velvet skin: minute rough scales, no wet streak on any photo (word from the close fish coat work, read once that is in)",
+ "hand_from": "white skin is a cool white on every photo; minute scales in a velvety skin: neither they nor the line along the side show at arm's length (253356402); its back and belly fins always stand (every one of 20 photos); a short horn before and above each eye, 2 to 3 % of its length, pointing forward (391467817 side on, 253356402, 460314215, 557920297); the gill cover ends in one faint line and no cheek bone shows at all through the velvety skin (253356402, 615784212); no jaw bone and no lip roll stands out at the corner of the little mouth (557920297); velvet skin: minute rough scales, no wet streak on any photo (word from the close fish coat work, read once that is in) 25 Dec, beside photo 253356402: warmer paler yellow, the front band is maroon and not black, a smaller pupil in a dark maroon iris, the back and lower fins are a plain sheet whose rays hardly show, the orange lies on the foremost rays of the side fin where they leave its dark fleshy root.",
  "swim": {
   "like": "Chaetodipterus_faber"
  }

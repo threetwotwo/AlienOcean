@@ -90,6 +90,11 @@ What a reader may say in living/$S.json where the machine cannot tell (each with
 
 `one_photo.line`, `patch` and `spot` give a stripe, a patch and a freckle for `marks_seen`. Lay a wide colour UNDER the one that borders it (a gap shows the ground as white dots); give a patch on the
 face `fade_SL` about 0.01; a fish bent over its coral has its middle line taken out of every reading first. A mark with `fins: true` lies on a fin exactly where it was read.
+An outline read point by point is run as one calm curve but at its corners (`one_photo.calm`); between clicks it showed as facets.
+**Colours** go into the living file exactly as they were read. The game's light and film turn yellows toward orange and pale every colour, so `dress` ends with `in_game.turn`: half of the way that brings
+each colour back in full sun (the whole way left yellows olive in the shade). A dressed record carries `paint._in_game`; dress it again from the living file, never by hand.
+Words for `hand` that a close look asked for: `skeleton.median.<fin>.rays_show` 0..1 (a thick plain fin hides its rays), `skeleton.gills.show [cover, cheek bone]` (0 = the cheek bone lies hidden),
+`paint.eye.pupil_r`; `fins_seen.<fin>.root {lab, reach, soft, rays}` the pigment of a side fin's fleshy root, `rays` = the share of rays it covers from the foremost.
 `hand {dotted.record.path: value}` is laid last of all, over the photos' colours too. A photo the reader used is named with its licence.
 
 ## Pectoral re-trace (pectoral.py)
