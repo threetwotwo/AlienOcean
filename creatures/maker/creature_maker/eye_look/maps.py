@@ -192,6 +192,10 @@ def strands(x, y, k, seed=3):
     t = th + 7.0 * at(wave, th) * np.clip(k, 0, 1); return (lambda a: (a - fine.mean()) / fine.std())(at(fine, t)), at(bun, t)
 
 
+IRIS_MID = 0.17        # DEFAULT (linear): an iris measured at this luminance or over it takes the style's full light and lean; under it so much less
+STRANDS_LEFT = 0.4     # DEFAULT: the style's strands where the record's look names none: whole they read as drawn spokes (both blind judges, 25 Dec)
+
+
 def styled_iris(col, EY, uv, x, y, s, ST):
     """the iris in a style's values (ao_style PROFILES eye): the record's hues, the light laid on them, and in it the iris's own build: strands from the
     pupil's ring outward (`strands`), pale and warm on their crests, dark between, and the designer's platelets as a fine grain over them. (The platelets
@@ -199,17 +203,19 @@ def styled_iris(col, EY, uv, x, y, s, ST):
     How bright a fish's iris is, is its own too (24 Dec: a dark-eyed clownfish given every fish's pale ring stopped reading as a clownfish): the record's
     paint.eye.look may say `bright` (x the style's iris) and `ring` (x the style's bright ring at the pupil; then its width is look.inner, where stated, and its
     colour iris_ring as it is, with no silver mixed in), `edge` (the light left at the iris's outer edge: 1 = no dark ring) and `strands` (x the style's). A living clownfish's iris is the face's
-    own orange up to the rim, so the eye reads as a black dot in a soft swelling; with every fish's dark edge and strands it was a doll's glass eye."""
-    L = lambda c: np.asarray(c, float) @ np.array([0.2126, 0.7152, 0.0722]); look = EY.get('look') or {}
+    own orange up to the rim, so the eye reads as a black dot in a soft swelling; with every fish's dark edge and strands it was a doll's glass eye.
+    Where the look says nothing, a dark iris stays dark and keeps its hue (IRIS_MID): a living snapper shows a black pupil in a thin gold ring, the rest of its
+    iris a dark copper; lifted to every fish's brightness and leaned to its silver it was a wide beige disc (both blind judges, 25 Dec)."""
+    L = lambda c: np.asarray(c, float) @ np.array([0.2126, 0.7152, 0.0722]); look = EY.get('look') or {}; dark = float(np.clip(L(_lin(EY['iris'])) / IRIS_MID, 0.3, 1.0))
     def dye(c, floor=True):       # a hue at luminance 1, its saturation lifted
         c = _lin(c); c = c / max(L(c), 1e-6); g = 1 + (c - 1) * ST['sat']; hi = 1 - g.min() / max(g.max(), 1e-6)
         if floor and hi < ST['sat_min']:           # a grey iris leans to the record's second eye colour (its silver's tint)
-            t = _lin(hex_rgb(look['silverC']) if look.get('silverC') else [0.62, 0.56, 0.44]); q = ST['lean']; g = (1 - q) * g + q * t / max(L(t), 1e-6)
+            t = _lin(hex_rgb(look['silverC']) if look.get('silverC') else [0.62, 0.56, 0.44]); q = ST['lean'] * dark; g = (1 - q) * g + q * t / max(L(t), 1e-6)
         return np.clip(g, 0, None) / max(L(np.clip(g, 0, None)), 1e-6)
     main = dye(EY['iris']); ring = dye(hex_rgb(look['silverC']) if look.get('silverC') else look.get('iris2') and hex_rgb(look['iris2']) or EY['iris'], False); own = 'ring' in look; ring = ring if own else 0.5 * ring + 0.5
-    bright, (r_l, r_w) = float(look.get('bright', 1.0)), ST['inner']
+    bright, (r_l, r_w) = float(look.get('bright', dark ** 0.8)), ST['inner']
     if own: r_l, r_w = r_l * float(look['ring']), float(look.get('inner') or r_w)
-    outer, strand = float(look.get('edge', ST['outer'])), ST['strand'] * float(look.get('strands', 1.0))
+    outer, strand = float(look.get('edge', ST['outer'])), ST['strand'] * float(look.get('strands', STRANDS_LEFT))
     k = np.clip((s - uv['pupil']) / max(uv['iris_edge'] - uv['pupil'], 1e-6), 0, 1); w = 1 - _sst(0.5 * r_w, 1.5 * r_w, k)
     fib = L(col); m = fib[(k > 0.15) & (k < 0.7)]; fib = np.clip(fib / max(float(m.mean()) if m.size else 1.0, 1e-6), 0.45, 1.8) ** ST['grain']
     fine, bun = strands(x, y, k); run = _sst(0.02, 0.2, k) * (1 - 0.6 * _sst(0.6, 1.0, k)); st = np.clip(strand * fine + 0.8 * strand * bun, -1.2, 1.2) * run; fib = fib * np.exp(st)
