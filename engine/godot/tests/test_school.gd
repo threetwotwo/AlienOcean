@@ -842,7 +842,7 @@ func _run() -> void:
 	# here and there and shaded it. The shader throws the shadow from SHADE_IN inside the skin (creature_school.gdshader): then hardly a face of the copy stands out of the near skin.
 	if _want("S52"):
 		var src52 := FileAccess.get_file_as_string("res://fish/creature_school.gdshader"); var at52 := src52.find("const float SHADE_IN = "); var in52 := float(src52.substr(at52 + 23, 8)) if at52 >= 0 else 0.0
-		var out52 := {}; var was52 := {}; var seen52 := {}; var ok52 := in52 > 0.0 and src52.contains("if (IN_SHADOW_PASS) VERTEX -= normalize(NORMAL) * SHADE_IN;")
+		var out52 := {}; var was52 := {}; var seen52 := {}; var ok52 := in52 > 0.0 and src52.contains("if (IN_SHADOW_PASS) VERTEX -= (fan_on > 0.5 ? normalize(INV_VIEW_MATRIX[2].xyz * mat3(MODEL_MATRIX)) : normalize(NORMAL)) * SHADE_IN;")      # (a fin is one sheet with one normal: drawn in along it, it stood before its own face wherever the sun came from the other side)
 		for id in ["amphiprion_ocellaris_nemo", "lutjanus_kasmira_nemo", "caranx_melampygus_nemo", "abudefduf_vaigiensis_nemo", "thalassoma_lunare_nemo"]:
 			var ms52: Array = load("res://fish/creature_school_mesh.gd").load_species(id).meshes; var skins := []
 			for m in [ms52[-1], ms52[2]]:
