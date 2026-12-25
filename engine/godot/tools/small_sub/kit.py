@@ -46,10 +46,10 @@ def keep(P,err,gap):      # rows of P (k,n,3) that must stay so that straight li
     return np.unique(K)
 def thin(R,close=True,gap=.30):
     if ERR<=0: return R
-    R=A(R,float); R=R[keep(R,ERR,gap)]
+    gap=max(gap,20*ERR); R=A(R,float); R=R[keep(R,ERR,gap)]
     C=np.transpose(np.concatenate([R,R[:,:1]],1) if close else R,(1,0,2)); n=R.shape[1]
     if close:      # even steps round a ring: a ring of 90 points may be drawn with 45, 30, 18 ..
-        for m in range(8,n+1):
+        for m in range(6 if ERR>.04 else 8,n+1):
             i=np.unique(np.round(np.linspace(0,n,m,endpoint=False)).astype(int)); j=np.append(i,n); bad=0
             for a,b in zip(j[:-1],j[1:]):
                 if b-a<2: continue

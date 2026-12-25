@@ -9,7 +9,7 @@ func bone_count() -> int: return BONES
 func mid(u: float) -> float: var k := u * (MID.size() - 1); var i := mini(int(k), MID.size() - 2); return lerpf(MID[i], MID[i + 1], k - i)
 func _dress(look: Dictionary) -> void:
 	mi = MeshInstance3D.new(); mi.mesh = load(owner_.body); bones.scale = Vector3.ONE * a.length; bones.add_child(mi); mi.skin = bones.create_skin_from_rest_transforms(); mi.skeleton = NodePath("..")
-	var mat := ShaderMaterial.new(); mat.shader = preload("res://look/seabed_surface.gdshader"); mat.set_shader_parameter("roughness_base", 0.7); mat.set_shader_parameter("tier_tint", Vector3.ONE * float(look.get("shade", 1.0))); mi.material_override = mat; mi.custom_aabb = AABB(Vector3(-1.3, -1.3, -1.3), Vector3(2.6, 2.6, 2.6))
+	var mat := ShaderMaterial.new(); mat.shader = preload("res://look/seabed_surface.gdshader"); mat.set_shader_parameter("roughness_base", 0.7); mat.set_shader_parameter("tier_tint", Vector3(look.get("tint", [1, 1, 1])[0], look.get("tint", [1, 1, 1])[1], look.get("tint", [1, 1, 1])[2]) * float(look.get("shade", 1.0))); mi.material_override = mat; mi.custom_aabb = AABB(Vector3(-1.3, -1.3, -1.3), Vector3(2.6, 2.6, 2.6))
 	_br = randf() * TAU; lid = 0.0 if owner_.heap.in_bed(a) else 1.0
 
 func draw(dt: float, eye: Vector3) -> void:
