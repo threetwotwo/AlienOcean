@@ -20,6 +20,7 @@ func _initialize() -> void:
 	cases.append({"name": "scrape along the wall", "kind": "scrape"}); cases.append({"name": "come up to the surface at full speed", "kind": "surface"}); cases.append({"name": "run up a beach", "kind": "beach"})
 	cases.append({"name": "leave her on the sand: the sub makes room first", "kind": "low"})
 	for from in [["behind", Vector3(1.4, -0.4, 4.0)], ["front", Vector3(0.5, 0.0, -3.4)]]: cases.append({"name": "board in 5 m of water from " + from[0], "kind": "board", "from": from[1], "shallow": true})
+	for q in 4: cases.append({"name": "board in 5 m of water in a heavy swell, %d" % q, "kind": "board", "from": Vector3(1.4, 0.9, 3.4), "shallow": true, "swell": 1.6, "seed": q})      # the water shoves her about on her way to the door
 	if only != "": cases = cases.filter(func(q): return only in q.name)
 
 func _next() -> void:
@@ -72,6 +73,7 @@ func _after(_n: int) -> void:
 	var dt := 1.0 / 60.0; t += dt; var s = sw(); var a = act()
 	if c.kind == "wall" and t < 1.0 and v.sub.pos.z > -12.0: v.sub.vel = Vector3(0, 0, -c.speed)
 	if fault == "jump" and a.kind == "aboard" and a.aboard.phase == "enter": a.aboard.phase_t = 99.0
+	if c.has("swell") and a.kind == "aboard" and a.aboard.phase == "to_door": s.vel += Vector3(sin(t * 2.1 + c.seed * 1.7), 0.7 * sin(t * 1.7 + c.seed * 2.3), cos(t * 1.9 + c.seed)) * c.swell * dt
 	var eye: Vector3 = s.pos; var frame: Transform3D = v.frame()
 	if st.prev_eye != null:
 		var own: float = maxf(v.velocity.length(), st.get("prev_v", 0.0)) * dt if a.kind == "aboard" else 0.0      # the step in which it hits a wall is still made at the old speed
