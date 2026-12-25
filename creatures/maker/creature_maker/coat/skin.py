@@ -251,11 +251,12 @@ def vessels(P, PX, roots, res, seed=5, n=9000, cap=0.05):
     return np.clip(gaussian_filter(np.asarray(im, np.float32) / 255, 0.0006 * mm + 0.5) * 1.25, 0, 1)
 
 
-GAP_SL, RIM_SL = 0.0045, 0.004      # ESTIMATE from photos (bluestripe snapper, bluefin trevally, red seabream): how far the shade reaches out from under the gill cover, and
+GAP_SL, RIM_SL = 0.0045, 0.0055      # ESTIMATE from photos (bluestripe snapper, bluefin trevally, red seabream): how far the shade reaches out from under the gill cover, and
                                     # how wide the thin skin along the cover's own edge is (body lengths)
-GAP = np.array([-22.0, 9.0, 1.0]); RIM = np.array([7.0, -1.0, -5.0])      # Lab: deep in the opening it is dark and a little red; the rim is thin and pale
-GAP_OF = {'gill cover': 1.0, 'preopercle': 0.8}     # a real opening, and a bone's edge standing over the cover behind it
-RIM_OF = {'gill cover': 1.0, 'preopercle': 1.0}      # both edges are thin and pale (bluestripe snapper in the hand: the preopercle's edge is a fine bright line with its shade behind it)
+GAP = np.array([-22.0, 9.0, 1.0]); RIM = np.array([15.0, -1.0, -5.0])      # Lab: deep in the opening it is dark and a little red; the rim is thin and pale
+CAST = (0.013, -11.0)      # DEFAULT: the soft shade a cover that stands off the body throws behind its edge: how far it reaches (SL), how dark (Lab L). A hairline alone reads as engraved (two blind judges, 25 Dec)
+GAP_OF = {'gill cover': 1.0, 'preopercle': 0.3}     # a real opening, and a bone's edge under the skin
+RIM_OF = {'gill cover': 1.0, 'preopercle': 0.35}      # both edges are thin and pale in the hand; on fish swimming free the cover's shows and the preopercle hardly does (snappers, trevallies, wrasses, 25 Dec)
 BARE_OF = {'gill cover': 0.020, 'preopercle': 0.011}      # ESTIMATE from the same photo (SL): the skin along a bone's free edge has no scales. The cover's is its soft membrane,
                                                           # the preopercle's its flange. (Scales ran straight over the preopercle, and its edge could not be seen in the game, 23 Dec)
 
@@ -271,7 +272,8 @@ def _edges(P, plates, eye, reach):
         keep = np.r_[True, np.diff(s) > 1e-9]; M, s = M[keep], s[keep]; t = np.linspace(0, s[-1], max(int(s[-1] / 0.001), 8)); M = np.stack([np.interp(t, s, M[:, i]) for i in range(3)], -1)
         d, i = cKDTree(M).query(Q, distance_upper_bound=reach); on = np.isfinite(d)
         g = np.gradient(M, axis=0); n = np.c_[-g[:, 1], g[:, 0]]; n /= np.linalg.norm(n, axis=1, keepdims=True) + 1e-12
-        n *= np.where(((M[:, :2] - np.array(eye[:2])) * n).sum(1) < 0, -1.0, 1.0)[:, None]      # out of the cover: away from the eye
+        n *= -1.0 if (((M[:, :2] - np.array(eye[:2])) * n).sum(1) * np.gradient(t)).sum() < 0 else 1.0      # out of the cover: away from the eye, the whole edge as one (point by point, the sides swapped
+                                                                                                       # where a snapper's notch runs toward the eye: a crossed pair of hair-thin strokes on its cheek, 25 Dec)
         o = ((Q[on, :2] - M[i[on], :2]) * n[i[on]]).sum(1); a = np.clip(np.minimum(t, t[-1] - t) / 0.03, 0, 1)[i[on]]
         yield p['name'], on, o, d[on], a * a * (3 - 2 * a) * p.get('show', 1.0)
 
@@ -288,10 +290,11 @@ def margins(col, P, plates, eye, K):
     """the free edges of the cheek's bones as the coat shows them. The gill cover ends in the open: behind it lies its own shade and the red of the gills, its edge is a
     thin pale skin. (Drawn by the form alone, a bevel of 0.6 % of the body, the cover's edge went out wherever the light came from behind: 'only a line', 23 Dec.)"""
     L = to_lab(col)
-    for name, on, o, r, a in _edges(P, plates, eye, 4 * GAP_SL):
+    for name, on, o, r, a in _edges(P, plates, eye, max(4 * GAP_SL, 2.5 * CAST[0])):
         k = K.get('gap', 1.0) * a
         q = np.where(o > 0, np.exp(-(r / GAP_SL) ** 2), np.exp(-(r / (0.35 * GAP_SL)) ** 2)) * k * GAP_OF[name] * np.clip(L[on, 0] / 60, 0.3, 1.1); own = smooth(35, 60, np.hypot(L[on, 1], L[on, 2]))
         L[on, 0] += q * GAP[0]; L[on, 1:] += (q * (1 - own))[:, None] * GAP[1:] - 0.3 * (q * own)[:, None] * L[on, 1:]      # (the red of the opening shows on pale skin; a dense orange with more red in it was drawn as a red line)
+        L[on, 0] += np.where(o > 0, np.exp(-(r / CAST[0]) ** 2), 0.0) * k * GAP_OF[name] * CAST[1] * np.clip(L[on, 0] / 60, 0.3, 1.1)
         L[on] += (np.where(o > 0, 0.0, np.exp(-((r - 1.1 * RIM_SL) / (0.6 * RIM_SL)) ** 2)) * k * RIM_OF[name])[:, None] * RIM
     L[:, 0] = np.clip(L[:, 0], 0, 99); return to_rgb(L)
 

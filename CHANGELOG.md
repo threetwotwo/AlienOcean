@@ -4,6 +4,13 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Five fish, five eyes; gill covers that stand off (25 Dec, fish faces thread)
+- What you will see at once: every close fish's iris lies in the brow's shade at its upper edge instead of being one even disc, and the pale hard ring round the eye is softer.
+- Once a species is packed again: the sergeant major's eye is dark with a hair of pale gold at the pupil (it was a large beige disc), the bluestripe snapper's is silver broken by copper patches (it was brown), and glints are no longer one size on all. A gill cover has a pale soft rim with a wide shade behind it, and the cheek bone's line steps back; before, both were the same hard line and read as engraved.
+- Read off living fish (iNaturalist, measured only) after two blind judges asked for it.
+- Cured on the way: at a snapper's cheek notch the coat took the bone's inside for its outside and drew two crossed hair-thin strokes (`coat/skin.py` `_edges`).
+- Maker: `coat/skin.py` `CAST`, `RIM`, `GAP_OF`, `RIM_OF`; `face.py` `COVER, PREOP`, `EDGE`, `RIM`; record `look.catch` (the glint's radius and softness). Game: `creature_school.gdshader` `EYE_BROW`, the silver sheet's patches, `eye_slime`. Values: plans/species_system/work_dec25_faces/eyes_round6_block.json.
+
 ## First Cave: clearer blue water, corals rooted in the stone, three sharks to see (25 Dec, caves and coral trees thread)
 - What you will see: the cave's back walls show their beds and violet stone through clear blue water, where they lay under one flat teal veil. Soft corals leave the stone straight and have young ones round their feet; before, they stood like pegs stuck in at a slant and a loose chip hung under the right ledge. Sand lies up smoothly against the stones instead of ending in a sawtooth. The small shark now shows its head and side (sharks thread, PR 724).
 - Water: `world_dress/light/canyons.json`, the cave's room ("clear" 4.6 to 6.2, "cdom", "neutral", "deep", "bounce", "glow_beams"), chosen blind out of five.

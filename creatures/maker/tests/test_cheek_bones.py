@@ -31,6 +31,15 @@ def test_a_notch_is_cut_into_the_bones_edge_and_nowhere_else():
     assert form.notched(curve, None, (0.3, 0.0)) is curve
 
 
+def test_a_notched_edge_keeps_its_two_sides():
+    """the inside of a bone is its inside all along, also where a deep notch runs toward the eye: told point by point, the sides swapped there and the coat drew a cross."""
+    y = np.linspace(0.08, -0.08, 400); x = 0.4 - 0.03 * np.exp(-(y / 0.008) ** 2); M = np.c_[x, y, 0.05 + 0 * y]
+    g = np.stack(np.meshgrid(np.linspace(0.36, 0.41, 80), np.linspace(-0.03, 0.03, 80)), -1).reshape(-1, 2); P = np.c_[g, np.full(len(g), 0.05)]
+    for free in (M, M[::-1]):
+        (_, on, o, r, _), = skin._edges(P, [dict(name='preopercle', free=[free])], (0.3, 0.06), 0.01)
+        out = P[on, 0] - np.interp(-P[on, 1], -y, x); far = np.abs(out) > 0.002; assert far.sum() > 500 and (np.sign(o[far]) == np.sign(out[far])).mean() > 0.995
+
+
 def test_the_cheek_bone_ends_where_the_throat_begins(monkeypatch):
     """a preopercle traced on along the belly's outline (the living clownfish, 24 Dec) ends where the cheek turns under the throat, and the coat draws no shade down
     the middle of it. Planted: the line as traced, both bones on the midline and a dark crack between them. A bone that stays on the cheek is left as it is."""
