@@ -160,7 +160,7 @@ def test_the_gill_cover_stands_off_and_the_cheek_bone_hardly_shows():
     P, hs, col, _ = flank(GOLD); y = np.linspace(0.08, -0.08, 40); M = np.c_[0.5 + 0 * y, y, 0.08 * np.cos(np.arcsin(y / 0.15))]; on = (np.abs(P[:, 1]) < 0.03) & (P[:, 2] > 0)
     def step(name): d = (skin.to_lab(skin.margins(col, P, [dict(name=name, free=[M])], (0.3, 0.03, 0.02), K)) - skin.to_lab(col))[:, 0]; at = lambda a, b: d[on & (P[:, 0] > a) & (P[:, 0] < b)]; return at(0.5, 0.503).min(), at(0.508, 0.511).max(), at(0.4925, 0.4955).max()
     cover, bone = step('gill cover'), step('preopercle')
-    assert cover[1] < -4 and cover[2] > 8, cover
+    assert cover[1] < -4 and cover[2] > 3, cover
     assert bone[0] > 0.4 * cover[0] and bone[2] < 0.5 * cover[2], (cover, bone)
     keep = skin.CAST
     try: skin.CAST = (0.013, 0.0); assert step('gill cover')[1] > -1      # planted: a hairline and nothing behind it

@@ -363,6 +363,7 @@ const float FOIL_WAVE = 0.08;           // DEFAULT: the slope of its unevenness:
 uniform vec2 eye_slime = vec2(0.008, 0.05);      // the clear layer's own pale tint where it is seen through its length; the bright line where it meets the skin
 uniform vec4 eye_socket = vec4(0.0, 0.0, 0.0, 1.0);    // the skin behind the clear layer past the iris (linear), and how far out the iris goes (share of the rim); 1 = it fills the eye
 const float EYE_INDEX = 0.86;           // DEFAULT: 1 / the clear layer's index as seen. In water a real cornea hardly bends light, so at the bulge's edge one looks out through its other side into the water
+const float EYE_WINDOW_ON = 0.5;        // DEFAULT: ... and how small it is on an eye seen end on, from in front of the fish: at its full size it filled half the narrow pupil, and living ones are deep black there (blind judge, 26 Dec)
 const float EYE_BROW = 0.5;             // DEFAULT: how dark the iris lies in the brow's shade at its upper edge. Living snappers, sergeant majors and clownfish are all darkest over the pupil; one even tone read as a flat disc (blind judge, 25 Dec)
 const float EYE_FULL = 0.2;             // DEFAULT: the iris swells out with the eye, by this share of the dome's height. Measured on a living clownfish head-on (iNaturalist 149269077): from the pupil to the eye's own outline
                                         // 0.10 to 0.13 of the eye's width in the picture; here 0.11. (Flat under a dome of 0.52 it was 0.19 to 0.34 = goggles; swollen by 0.62 the pupil touched the outline = 0.04.)
@@ -799,7 +800,7 @@ void fragment() {
 		ALBEDO *= mix(1.0, mix(GILL_LIT.x, GILL_LIT.y, smoothstep(0.3, 1.0, cl_over)), blood) * mix(vec3(1.0), mix(TOOTH_SHUT, vec3(1.0), smoothstep(0.1, 0.8, cl_under.x)), tooth);
 	}
 	ALBEDO *= cl_tone;   // round A7: each fish its own value (tone_spread)
-	float eye_mirror = 0.0; vec2 eye_at = vec2(0.0);
+	float eye_mirror = 0.0, eye_small = 1.0; vec2 eye_at = vec2(0.0);
 	if (dome) {
 		// where the dome mirrors the light overhead: halfway between the viewer and a light above, on the viewer's and the sun's side
 		vec3 up = (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz; vec3 sn = (VIEW_MATRIX * vec4(normalize(water_sun_w), 0.0)).xyz;
@@ -809,7 +810,7 @@ void fragment() {
 		if (cl_gaze.z > -1.0) {      // (a half shut eye keeps its light: it slides down under the lid's edge)
 			float top = sqrt(max(1.0 - eye_at.x * eye_at.x, 0.0)) * (1.0 - lid_down(eye_at.x, cl_gaze.z, cl_gaze.w)) - 1.6 * eye_catch.x, over = eye_at.y - top;
 			eye_at.y -= 0.5 * (over + sqrt(over * over + 0.003)); }
-		float ed = eye_window_at(ep, eye_at, cl_wpos.x + 1.7 * cl_wpos.z), aw = fwidth(ed); eye_mirror = 0.97 * (1.0 - smoothstep(eye_catch.x - eye_catch.y - aw, eye_catch.x + eye_catch.y + aw, ed));
+		eye_small = mix(EYE_WINDOW_ON, 1.0, smoothstep(0.15, 0.75, dot(VIEW, en))); float ed = eye_window_at(ep, eye_at, cl_wpos.x + 1.7 * cl_wpos.z) / eye_small, aw = fwidth(ed); eye_mirror = 0.97 * (1.0 - smoothstep(eye_catch.x - eye_catch.y - aw, eye_catch.x + eye_catch.y + aw, ed));
 		// the same light, gathered by the dome, lies on the iris's far side; the lid's and the socket's shade lies round the foot, deeper above
 		vec2 lean = normalize(eye_at + vec2(0.0, 1e-4)); float far = dot(ep, -lean); foil *= 1.0 - eye_mirror;
 		if (eye_socket.a < 1.0) {
@@ -1027,7 +1028,7 @@ void fragment() {
 		if (foil > 0.0) {
 			vec3 fnw = normalize((INV_VIEW_MATRIX * vec4(foil_n.x * et + foil_n.y * eb + foil_n.z * en, 0.0)).xyz), fr = reflect(-vw, fnw), seen = mix(creature_water_env(cl_wpos, normalize(fr * vec3(1.0, 0.25, 1.0))), 1.15 * lit, smoothstep(-0.05, 0.95, fr.y) * smoothstep(-0.1, 0.95, fr.y));      // (a rough sheet: the surface's light comes in over a wide lean, without the window's edge)
 			EMISSION += mix(seen, vec3(dot(seen, vec3(0.2126, 0.7152, 0.0722))), 0.85) * foil_c * foil; }
-		float d = eye_window_at(ep, eye_at, cl_wpos.x + 1.7 * cl_wpos.z) / (2.2 * eye_catch.x);
+		float d = eye_window_at(ep, eye_at, cl_wpos.x + 1.7 * cl_wpos.z) / (2.2 * eye_catch.x * eye_small);
 		EMISSION += lit * eye_catch_light * (eye_mirror + 0.04 * exp(-d * d));                // the light, and its bloom in the wet film
 		EMISSION += (0.012 + 0.3 * pow(1.0 - clamp(dot(dn, vw), 0.0, 1.0), 5.0)) * creature_water_env(cl_wpos, reflect(-vw, dn)) * (1.0 - eye_mirror);     // the water all round, at the dome's edge
 		if (eye_socket.a < 1.0) {

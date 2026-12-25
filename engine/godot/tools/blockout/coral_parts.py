@@ -53,6 +53,14 @@ def draw_limbs(L, sides, stations, tip=.6):      # tapered, each end closed by a
     i, j = [q.ravel() for q in np.meshgrid(np.arange(stations - 1), np.arange(sides), indexing="ij")]; p, q = i * sides + j, i * sides + (j + 1) % sides; j = np.arange(sides); k = (j + 1) % sides; e = (stations - 1) * sides; t = np.r_[np.c_[p, q, p + sides], np.c_[q, q + sides, p + sides], np.c_[j * 0 + n - 2, k, j], np.c_[j * 0 + n - 1, e + j, e + k]]
     return V.reshape(-1, 3), N.reshape(-1, 3), K.reshape(-1, 3), (t[None] + np.arange(m)[:, None, None] * n).reshape(-1, 3)
 
+def draw_trunk(g, sides, rings, seed):      # a soft coral's trunk (up is +y, it stands at y = 0): folds that run up it, a foot that spreads over the stone and closes in it. The picture's is a plain pipe cut off flat; at 2.4 times its size the cut hung out of the ledge (judges, 25 Dec)
+    g = g if g[0, 1] < g[-1, 1] else g[::-1]; r = np.random.default_rng(seed); y0, y1 = g[0, 1], g[-1, 1]; w = np.array([-.045, -.022, -.004, .012, .035, .07, .12])[:max(rings - 2, 3)]; y = np.r_[w, np.linspace(max(w[-1], .06), y1, rings - len(w) + 1)[1:]]; at = np.array([np.interp(y, g[:, 1], g[:, i]) for i in range(7)]).T; at[:, 1] = y
+    wide = at[:, 3] * np.interp(y, [-.045, -.022, -.004, .012, .035, .07, .12], [.35, .98, 1.2, 1.16, 1.02, .93, .9]); a = np.arange(sides) / sides * 2 * np.pi; A, Y = np.meshgrid(a, y); f, q = r.uniform(0, 2 * np.pi, 2); k = 5 if sides < 16 else 7
+    fold = .6 * np.cos(k * A + f + 4 * Y / .2) + .4 * np.cos((k + 4) * A + q - 3 * Y / .2) * (sides > 16); deep = np.interp(y, [-.01, .02, .12], [.17, .12, .06])[:, None]; R = wide[:, None] * (1 + deep * fold); V = np.dstack([at[:, :1] + R * np.cos(A), Y, at[:, 2:3] + R * np.sin(A)])
+    da = np.roll(V, -1, 1) - np.roll(V, 1, 1); N = unit(np.cross(np.gradient(V, axis=0), da)); out = V - np.dstack([np.broadcast_to(at[:, :1], A.shape), Y, np.broadcast_to(at[:, 2:3], A.shape)]); N = np.where((N * out).sum(2, keepdims=True) < 0, -N, N)
+    K = at[:, None, 4:] * (np.interp(y, [-.01, .03, .1], [.40, .66, 1])[:, None] * (1 + .42 * np.minimum(fold, .15)))[..., None]; n = len(y); i, j = [m.ravel() for m in np.meshgrid(np.arange(n - 1), np.arange(sides), indexing="ij")]; p, o = i * sides + j, i * sides + (j + 1) % sides
+    return V.reshape(-1, 3), N.reshape(-1, 3), K.reshape(-1, 3), np.r_[np.c_[p, p + sides, o], np.c_[o, p + sides, o + sides]]
+
 def melt(B, to, seed=3):      # neighbouring balls as one: it covers what they covered
     if len(B) <= to: return B
     m, l = kmeans2(B[:, :3], to, minit="++", seed=seed); o = []
@@ -73,7 +81,8 @@ def hidden(V, T, B):      # faces that lie wholly inside other balls
 SOFT = ((80, 0, (8, 5), 1.0, 4000), (20, 0, (9, 3), 1.0, 1200), (20, 120, (6, 2), 1.0, 500), (20, 42, (4, 2), .4, 200), (20, 18, (4, 2), .25, 80))
 FINE = ((8, 0, (3, 2), 1.0, 5000), (8, 700, (3, 2), .36, 2000), (8, 260, (3, 2), .11, 700), (8, 90, (3, 2), .035, 260), (8, 34, (3, 2), .01, 100))      # thousands of polyps: thinner from the start
 ARMS = (None, None, (8, 190, (3, 2), .45, 500), (8, 60, (3, 2), .16, 200), (8, 26, (3, 2), .06, 80))      # some hundred arms, seen one by one (an anemone, a cup coral): near by, folding still leaves each about 50 or 14 triangles and keeps the paint of its tip, so those two levels stay folded (None)
-STEM = .14          # how much of its heads' colour a pale stem carries (bare white ones read as unpainted pegs)
+TRUNK = ((28, 11), (22, 9), (14, 8), (8, 6), (6, 5))      # sides and rings of a soft coral's one trunk, near to far
+STEM = .18          # how much of its heads' colour a pale stem carries (bare white ones read as unpainted pegs; over .2 the tint of the gold ones takes hold of the stem too: lime green)
 DEEP = .46          # how dark the deepest spot's paint is, x the open one's
 
 def levels(V, N, K, T, skin_down):      # -> [(corners, normals, paint, triangles)], near to far
@@ -82,13 +91,15 @@ def levels(V, N, K, T, skin_down):      # -> [(corners, normals, paint, triangle
     stems = far is SOFT
     if stems and len(B) and len(L): L[..., 4:] = .74 * ((1 - STEM) * L[..., 4:] + STEM * B[:, 4:].mean(0))
     mass = kmeans2(B[:, :3], 14, minit="++", seed=3)[0] if stems and len(B) > 60 else None      # the round heads the balls gather in
-    for e in far:
+    for level, e in enumerate(far):
         if e is None: out.append(None); continue
         faces, keep, (sides, stations), share, under = e
         b = melt(B, keep) if keep else B; got = [draw_balls(b, faces)] if len(b) else []
         if len(L):
             stay = thick | (rank < share * len(L)) if thick.any() else fat < share * len(L); q = L[stay].copy(); q[~thick[stay], :, 3] *= share ** -.5      # fewer arms, each wider: the same share of the picture stays covered
-            for m, s in ((thick[stay], (max(sides + 2, 5), min(stations, 3))), (~thick[stay], (sides, stations))):
+            big = np.zeros(len(q), bool); trunk = thick[stay] & stems
+            if stems: big[np.argsort(np.where(trunk, 0, -L[stay][:, :, 3].mean(1) * np.linalg.norm(L[stay][:, -1, :3] - L[stay][:, 0, :3], axis=1)))[:6]] = True; big &= ~trunk; got += [draw_trunk(L[i], *TRUNK[level], i) for i in np.where(thick)[0]]
+            for m, s in ((thick[stay] & ~trunk, (max(sides + 2, 5), min(stations, 3))), (big, (sides + 3, stations + 1)), (~thick[stay] & ~big, (sides, stations))):
                 if m.any(): got.append(draw_limbs(q[m], *s, tip=.1 if stems else .6))      # (a stem runs on into the next one: leaning its ends' light made each piece of the trunk a facet of its own)
         v, n, c, f = [np.concatenate(x) for x in zip(*[(a, b_, c_, d + 0) for a, b_, c_, d in got])] if got else [np.zeros((0, 3))] * 3 + [np.zeros((0, 3), int)]
         if got: at = np.cumsum([0] + [len(g[0]) for g in got[:-1]]); f = np.concatenate([g[3] + a for g, a in zip(got, at)])
