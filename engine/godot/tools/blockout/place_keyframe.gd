@@ -4,13 +4,14 @@
 ## The shot (metres, the picture's own frame: x right, y away, z up from its floor):
 ##   level     the level's record                 origin, turn   where the picture's zero lies in the level (x east, y north, z up from the water) and the compass way it looks (90 = east)
 ##   camera    {"at", "look", "wide": view angle across, degrees, "lens", "focus": the film camera's lens, WorldRoot.LENS_MM and LENS_FOCUS_M; left out = none}
+##   hour      the hour the level opens at; left out = its own
 ##   clock     the sea's clock at the picture, s: which lines of light lie where (tools/light_truth/net_moment.gd); left out = as it comes
 ##   giants    [{"species", "at", "face", "up", "span": tip to tip, "beat": where in its stroke, 0 to 1}]
 ##   girl      {"file": her posed form (.raw: tools/blockout/coral_trees_bake.gd's kind), "at", "up", "face"}: a stand-in for pictures, not the player's body
 ##   fish      [{"file": a fish, "tint": [r, g, b] or none, "at": [[x, y, z, the way its nose points x, y, z, length], ...]}]
 ## --cast PACK: the picture's own girl and posed fish from a key frame pack (PACK/scene.json), stood as tools/keyframe_stage.gd stands them; needs GIRL=PACK/girl/girl.bin and LEVELS=0
 ##   guests    ["girl", "hero", "snaps", ...]: which of them (groups of the pack's scene); who lives in the level itself stays out
-## --tries FILE: [{"name", "hour", "sun": {}, "water": {}, "ray": {shader value: number}, "global": {shader global: number or four}}, ...]: the same picture again under other light, laid over the level's own, one file each after --again N frames (the bounced light needs about 50 to come to rest); no loading twice
+## --tries FILE: [{"name", "hour", "sun": {}, "water": {}, "ray": {shader value: number}, "global": {shader global: number or four}, "camera": {what differs from the picture's own}, "coral": {number of the corals' skin: value}}, ...]: the same picture again under other light, laid over the level's own, one file each after --again N frames (the bounced light needs about 50 to come to rest); no loading twice
 extends SceneTree
 
 var a := {"--shot": "", "--out": "/tmp/keyframe", "--settle": "40", "--tries": "", "--again": "50", "--cast": ""}; var size_ := Vector2i(960, 540)
@@ -25,6 +26,7 @@ func _initialize() -> void:
 	S = JSON.parse_string(FileAccess.get_file_as_string(a["--shot"]))
 	if a["--tries"] != "": tries = JSON.parse_string(FileAccess.get_file_as_string(a["--tries"]))
 	m = KitPlay.new(); m.g = KitPlay.make_game(S.level); g = m.g; root.add_child.call_deferred(m)
+	if S.has("hour"): g.start_hour = float(S.hour)      # the place opens at the picture's hour, so who lives there is where it is then (a jump of the clock moves only the light)
 	var o: Array = S.origin; F = Transform3D(Basis(Vector3.UP, -deg_to_rad(float(S.turn))), Vector3(o[0], o[2] + LagoonWaterField.SURFACE_Y, -o[1]))
 
 func p(q: Array) -> Vector3: return F * Vector3(q[0], q[2], -q[1])
@@ -32,22 +34,28 @@ func d(q: Array) -> Vector3: return (F.basis * Vector3(q[0], q[2], -q[1])).norma
 func stand(front: Vector3, up: Vector3) -> Basis:      # -z looks to the front
 	var z := -front.normalized(); var x := up.cross(z).normalized(); return Basis(x, z.cross(x), z)
 
+func _coral(t: Dictionary) -> void:
+	for k in t.get("coral", {}):
+		for q in ReefCell._mats: ProgramFit.set_value(q, k, t.coral[k])
+
 func _process(_d: float) -> bool:
 	if g == null or not g.ready_done or m.kit == null: return false
 	if n == 0: _cast(); root.use_taa = true; root.size = size_      # (the window opens at the project's own size)
 	n += 1
-	var c: Dictionary = S.camera; var fov := rad_to_deg(2.0 * atan(tan(deg_to_rad(float(c.wide)) * 0.5) * size_.y / size_.x))
+	var c: Dictionary = S.camera.merged(tries[mini(shot, tries.size() - 1)].get("camera", {}), true); var fov := rad_to_deg(2.0 * atan(tan(deg_to_rad(float(c.wide)) * 0.5) * size_.y / size_.x))
 	WorldRoot.LENS_MM = float(c.get("lens", WorldRoot.LENS_MM)); WorldRoot.LENS_FOCUS_M = float(c.get("focus", WorldRoot.LENS_FOCUS_M))
 	g.cam.fov = fov; g.world_root.set_fov(fov); g.cam.global_position = p(c.at); g.cam.look_at(p(c.look), Vector3.UP)
-	if n == 1: _light(tries[0])
-	if S.has("clock") and g.world_root._surface: g.world_root._surface.fft.time_s = float(S.clock) - maxi(int(a["--settle"] if shot == 0 else a["--again"]) - n, 0) * _d      # so the picture falls on it
+	if S.has("girl"): var b = g.girl.body; b.global_position = p(S.girl.at); b.velocity = Vector3.ZERO; b.motor.swimmer.vel = Vector3.ZERO; b.started = false      # who lives there asks how far off she is: 60 m away the sharks were not drawn
+	if n == 1: _light(tries[0]); _coral(tries[0])
+	var sea = tries[shot].get("clock", S.get("clock"))      # (a try may name another moment of the sea)
+	if sea != null and g.world_root._surface: g.world_root._surface.fft.time_s = float(sea) - maxi(int(a["--settle"] if shot == 0 else a["--again"]) - n, 0) * _d      # so the picture falls on it
 	if n == (16 if shot == 0 else 3): print("sky over the eye %.2f, silt %.2f" % [g.sky_share.seen if g.sky_share else 1.0, g.world_root.scat_k]); g.world_root.apply(-1.0)      # as in play, where the clock runs on: what stands over her has its say in the water
 	if n == 8 and shot == 0: g.world_root.apply(-1.0)      # the clock stands here: the first light was worked out before the eye had come to its place (in play the clock runs on and does it)
 	if n == (int(a["--settle"]) if shot == 0 else int(a["--again"])): RenderingServer.frame_post_draw.connect(_save, CONNECT_ONE_SHOT)
 	if n > (int(a["--settle"]) if shot == 0 else int(a["--again"])) + 1:
 		shot += 1
 		if shot >= tries.size(): return true
-		_light(tries[shot]); n = 1
+		_light(tries[shot]); _coral(tries[shot]); n = 1
 	return false
 
 var she: MeshInstance3D
@@ -80,7 +88,7 @@ func _cast() -> void:
 		s.scale_k = 1.0; var k := float(q.span) / float(s.prof.span); s.set_physics_process(false)
 		s.global_transform = Transform3D(stand(d(q.face), d(q.up)).scaled_local(Vector3.ONE * k), p(q.at)); s._swim(TAU * float(q.get("beat", 0.0)) / s.omega); rays.append(s); SeaFloorMap.mark_mover(s)
 	if S.has("girl"):
-		var q: Dictionary = S.girl; var mi := MeshInstance3D.new(); mi.mesh = _raw(q.file); mi.material_override = _paint(); g.add_child(mi)      # (not marked as a mover: her stand-in paint reads the movers' shade map, so she lay in her own shadow, never in the sun, 24 Dec)
+		var q: Dictionary = S.girl; var mi := MeshInstance3D.new(); mi.mesh = _raw(q.file); mi.material_override = _paint(); mi.material_override.set_shader_parameter("tier_tint", Vector3(q.tint[0], q.tint[1], q.tint[2]) if q.has("tint") else Vector3.ONE); g.add_child(mi)      # (not marked as a mover: her stand-in paint reads the movers' shade map, so she lay in her own shadow, never in the sun, 24 Dec)
 		she = mi; _stand_girl(q)      # her maker lets her look to -y, that is to +z here
 	for q in S.get("fish", []): _fish(q)
 	if a["--cast"] != "":
@@ -100,6 +108,10 @@ func _paint() -> ShaderMaterial:
 	return o
 
 func _fish(q: Dictionary) -> void:
+	if String(q.file).ends_with(".res"):      # a body of the game, one unit long, nose to -z
+		var body: Mesh = load(q.file); var skin := _paint(); var many := MultiMesh.new(); many.transform_format = MultiMesh.TRANSFORM_3D; many.mesh = body; many.instance_count = q.at.size(); var it := MultiMeshInstance3D.new(); it.multimesh = many; it.material_override = skin; g.add_child(it)
+		for i in q.at.size(): var f: Array = q.at[i]; many.set_instance_transform(i, Transform3D(stand(d([f[3], f[4], f[5]]), Vector3.UP).scaled_local(Vector3.ONE * float(f[6])), p([f[0], f[1], f[2]])))
+		return
 	if String(q.file).ends_with(".raw"):      # a stand-in form with its own paint, nose to +x, up +y, as tools/blockout/coral_trees_bake.gd reads it
 		var form := _raw(q.file); var own_ := _paint()
 		for f: Array in q.at:

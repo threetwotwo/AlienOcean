@@ -655,7 +655,7 @@ class Form:
                     tail_l, tail_u = side(np.c_[xs + 0.004, ylo]), side(np.c_[xs, yup])
                     mx_src += '; runs on behind the corner to the end of record jaw.maxilla (a blade MAXILLA_END_H of its height at its end)'
         lo_all = np.r_[lower, tail_l]; up_all = np.r_[upper, tail_u]
-        plate('maxilla', step * MAXILLA_STEP, [(0, np.r_[lo_all, up_all[-1:]])], [(1, np.r_[up_all[::-1], lo_all[:1]])], mx_src)
+        plate('maxilla', step * MAXILLA_STEP * MO.get('maxilla_show', 1.0), [(0, np.r_[lo_all, up_all[-1:]])], [(1, np.r_[up_all[::-1], lo_all[:1]])], mx_src)
         # lower jaw: each ramus lies between the dentary line (outer, seen from the side) and the mandible's lower edge
         # (inner, seen from below); the two meet at the chin, so from below they read as a V with the throat skin between
         JW = rec.get('jaw') or {}; dn, lo = JW.get('dentary'), JW.get('low'); tip = self.ml[np.argmin(self.ml[:, 0])]

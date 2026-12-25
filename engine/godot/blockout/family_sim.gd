@@ -8,7 +8,8 @@ func step(_env: Dictionary = {}) -> void:
 	t += dt; steps += 1; x_prev = x.duplicate()
 	if brain == null: return
 	brain.step(dt, her, her_v); felt.append_array(brain.feels)
+	var gone: int = brain.State.get("HIDE", brain.State.get("FLEE", -1))      # what it is called when one has fled
 	for i in N:
 		var f = brain.fish[i]; var was: Vector3 = e[i]; x[i] = (f.pos - origin) / bl; e[i] = f.face; v[i] = f.vel.length() / (bl * L[i])
-		s[i] = maxf(s[i] - 1.6 * dt, 1.0 if f.state == brain.State.HIDE and f.quiet == 0.0 else 0.0); yaw_rate[i] = clampf(wrapf(atan2(-f.face.z, f.face.x) - atan2(-was.z, was.x), -PI, PI) / dt, -6.0, 6.0)
+		s[i] = maxf(s[i] - 1.6 * dt, 1.0 if f.state == gone and f.quiet == 0.0 else 0.0); yaw_rate[i] = clampf(wrapf(atan2(-f.face.z, f.face.x) - atan2(-was.z, was.x), -PI, PI) / dt, -6.0, 6.0)
 func guard(_seg: Callable) -> void: pass

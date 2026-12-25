@@ -40,6 +40,7 @@ var _mouse_acc := Vector2.ZERO
 var _show_collider := false
 var _collider_mesh: MeshInstance3D = null
 var ui: PlayerUI                      # gamepad layer: pause menu, interact prompt, rumble (adapters/godot/ui/player_ui.gd)
+var graze = null                      # the lagoon's grazers
 var samples := {}                     # school id -> DNA samples taken (the slice's interact)
 
 func _ready() -> void:
@@ -70,6 +71,10 @@ func _ready() -> void:
 	# only for the manifest the cells were grown on. AO_REEF_DIR=off draws none.
 	var rd: String = e.call("AO_REEF_DIR", DEFAULT_REEF_DIR if game.dress_manifest == DEFAULT_DRESS else "")
 	if rd != "off": _add_reef_cells(rd, e.call("AO_REEF_LIB", DEFAULT_REEF_LIB))
+	# the lagoon's grazers (25 Dec, ecosystem thread; blockout/blockout_graze.gd): a record beside the dress manifest, <manifest>_graze.json. AO_GRAZE=0 = none
+	var gz := game.dress_manifest.get_basename() + "_graze.json"
+	if game.dress_manifest != "" and game.world == "" and FileAccess.file_exists(gz) and OS.get_environment("AO_GRAZE") != "0":
+		var gn = preload("res://blockout/blockout_graze.gd").new(); gn.setup(JSON.parse_string(FileAccess.get_file_as_string(gz)).merged({"file": gz}), LagoonWaterField.SURFACE_Y); game.add_child(gn); game.register_plug(gn); graze = gn
 	# grass 0.1.0: instanced blades in place of the seagrass tile meshes (AO_GRASS=0 = the tiles). GameRoot owns it since 12 Dec.
 	grass = game.adopt_grass()
 	_make_teleports()

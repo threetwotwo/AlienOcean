@@ -1,4 +1,4 @@
-## M35 Lives, the family 0.3.0 (ecosystem thread, 24 Dec 2026): clownfish of one anemone, each with a rank and its own part: mother (the largest, leads, stands before a stranger), father (looks after the eggs), and the small ones that wait their
+## M35 Lives, the family 0.4.0 (ecosystem thread, 24 Dec 2026): clownfish of one anemone, each with a rank and its own part: mother (the largest, leads, stands before a stranger), father (looks after the eggs), and the small ones that wait their
 ## turn. They hang over the anemone in the order of their size and pick at what the water brings; one that comes too far out is sent back and gives in. A stranger that stays calm gets to know them one after the other, the smallest last and nearest.
 ## By night they wedge themselves in among the tentacles, both parents care for the eggs, and on the eighth night these hatch (sandboxes/grey_hatch/PASS.md).
 ## One morning the mother is gone (`gone`, days since): each moves up a place, and grows into it over weeks (sandboxes/grey_heir/PASS.md).
@@ -7,6 +7,8 @@ extends RefCounted
 
 const Wariness := preload("res://core/m08_wary/wariness.gd")
 const Nature := preload("res://core/m08_wary/nature.gd")
+const Turns := preload("res://core/m35_lives/turns.gd")
+const ALONE_M := 8.0                            # she is farther than this from their anemone: they live on in turns (turns.gd), all four at once
 enum State {HANG, NEST, MEET, CHASE, GIVE, EGGS, PEEK, GREET, HIDE, BED, FAN}
 const DOING := ["picking at what the water brings", "bathing in the tentacles", "standing before you", "sending the small one back", "giving way", "looking after the eggs", "coming half way", "coming to look at you", "gone in the tentacles", "wriggling deeper among the tentacles", "fanning the eggs with all it has"]
 const DEF := {"fid_m": 1.0, "calm_v": 0.9, "still_k": 0.25, "rush_k": 2.4, "trust_k": 0.35, "trust_s": 45.0, "notice_m": 2.6, "trust_loss": 0.5, "leash": 1.45, "hatch_s": 95.0, "eggs_n": 420}
@@ -29,7 +31,7 @@ const HOLD := {"food": 2.2, "her": 4.6, "rival": 4.6, "yield": 3.0, "clean": 3.6
 class One:
 	extends RefCounted
 	var i := 0; var pos := Vector3.ZERO; var vel := Vector3.ZERO; var face := Vector3.FORWARD; var len := 0.1; var state := State.NEST; var t := 0.0; var hold := 0.0
-	var nest := Vector3.ZERO; var az := 0.0; var ph := 0.0; var creep := 0.0; var bite := 2.0; var speck := Vector3.INF; var rest := 0.0; var again := 0.0; var bold := 0.5; var lively := 0.5; var quiet := 0.0; var feel := 0.0; var known := 0; var past := false; var inside := false; var az2 := 0.0
+	var nest := Vector3.ZERO; var az := 0.0; var ph := 0.0; var creep := 0.0; var bite := 2.0; var speck := Vector3.INF; var rest := 0.0; var again := 0.0; var bold := 0.5; var lively := 0.5; var quiet := 0.0; var feel := 0.0; var known := 0; var past := false; var inside := false; var az2 := 0.0; var glide = Turns.new(); var at := Vector3.ZERO; var look := Vector3.FORWARD      # at, look: where it is in truth, while it is seen gliding there
 
 var p := {}
 var fish: Array = []
@@ -80,6 +82,21 @@ func _station(f: One) -> Vector3:
 
 ## her: her eyes; her_v: how fast she moves (m/s).
 func step(dt: float, her: Vector3, her_v: float) -> void:
+	var d := her.distance_to(mid)
+	if d < ALONE_M: _owed = 0.0; _alone = false; _step(dt, her, her_v); return      # (it goes on from where it is seen: no jump)
+	feels.clear(); _owed += dt; var turn := 0.067
+	if not _alone:
+		_alone = true
+		for f in fish: f.glide.place(f.pos, f.face); f.at = f.pos; f.look = f.face
+	if _owed > turn - 0.5 * dt:
+		for f in fish: f.pos = f.at; f.face = f.look
+		_step(_owed, her, her_v)
+		for f in fish: f.at = f.pos; f.look = f.face; f.glide.to(f.pos, f.face, f.vel, _owed, turn)
+		_owed = 0.0
+	for f in fish: f.glide.on(dt); f.pos = f.glide.at; f.face = f.glide.face
+
+var _owed := 0.0; var _alone := false
+func _step(dt: float, her: Vector3, her_v: float) -> void:
 	t += dt; _cool -= dt; feels.clear(); _her = her; var d := her.distance_to(mid); var close := d
 	for f in fish: close = minf(close, f.pos.distance_to(her))
 	var fright := close < Wariness.reach(her_v, trust, p) and her_v > float(p.calm_v); var fled := fright and fish.any(func(f): return f.state != State.HIDE)

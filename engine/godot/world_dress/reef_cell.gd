@@ -87,6 +87,36 @@ var _sh_mm := {}                                   # entry x BANDS + band -> tha
 var _sh_sent := {}                                 # entry x BANDS + band -> the rows that copy holds: a coral seldom changes its band, so most of them need no new buffer
 var _mi_rids: Array[RID] = []                      # the coarser copy only the water's mirror sees (MIRROR_DOWN), RID() where the mirror draws the entry itself
 var _mi_mm := {}                                   # entry -> that copy's MultiMesh
+## Coral life (look/coral_life.gdshaderinc): each colony its own tone, one coat from heart to edge, calm from afar, relief up close. "" = off; a place turns it on before its first cell (scene_place.gd).
+static var life := ""
+## a colony's own light and lean of hue over its place's (as INSTANCE_CUSTOM.zw: 10 + .4 x lean, light), from where it stands: no two neighbours alike, and never so dark that a lit branch goes black
+static func own_light(at: Vector3, light: float) -> Vector2:
+	if life == "": return Vector2(10.0, light)
+	var r := RandomNumberGenerator.new(); r.seed = hash(Vector3i((at * 50.0).round())); return Vector2(10.0 + 0.4 * r.randf_range(-1.0, 1.0), clampf(light * (1.0 + 0.2 * r.randf_range(-1.0, 1.0)), 0.6, 1.25))
+## what that does to a paint, for bodies that grow on the colony (polyp_field.gd)
+static func tint_of(own: Vector2) -> Color: var b := (own.x - 10.0) / 0.4; var k := lerpf(1.0, own.y, 0.35); return Color(k * (1.0 + 0.10 * b), k, k * (1.0 - 0.10 * b))
+static var _lives := {}                            # a kind's coarsest mesh -> [life_mean, life_form]
+
+## what a kind is like, read once from its coarsest mesh: mean paint by area, reach, whether it is a mass of arms
+static func life_of(m: Mesh, name: String) -> Array:
+	if _lives.has(m): return _lives[m]
+	var sum := Vector3.ZERO; var area := 0.0; var reach := 0.0
+	for k in m.get_surface_count():
+		var q := m.surface_get_arrays(k); var v: PackedVector3Array = q[Mesh.ARRAY_VERTEX]; if q[Mesh.ARRAY_COLOR] == null: continue
+		var c: PackedColorArray = q[Mesh.ARRAY_COLOR]; var ix: PackedInt32Array = q[Mesh.ARRAY_INDEX] if q[Mesh.ARRAY_INDEX] != null else PackedInt32Array(range(v.size()))
+		for t in range(0, ix.size() - 2, 3):
+			var a := v[ix[t]]; var b := v[ix[t + 1]]; var d := v[ix[t + 2]]; var w := (b - a).cross(d - a).length(); area += w;
+			for i in 3: var p := c[ix[t + i]]; sum += w / 3.0 * Vector3(p.r, p.g, p.b); reach = maxf(reach, v[ix[t + i]].length())
+	if area > 0.0: sum /= area
+	var n := name.trim_prefix("kf_").trim_prefix("kit_"); var ridged := n.begins_with("brain") or n.begins_with("moon"); var mass := 1.0 if n.begins_with("bush") or n.begins_with("thicket") or n.begins_with("staghorn") else 0.0
+	_lives[m] = [Vector4(sum.x, sum.y, sum.z, reach if area > 0.0 else 0.0), Vector4(mass, 0.75 if n.begins_with("bush") else mass if mass > 0.0 else 0.6 if n.begins_with("plate") or n.begins_with("tiers") or n.begins_with("table") else 0.0, 0.0 if n.begins_with("fan") else 0.15 if ridged else 1.0, 0.2 if ridged else 1.0)]      # (the bushes' files carry part of their coat: reef thread, 25 Dec; a plate has an edge, a dome has none)
+	return _lives[m]
+
+func _life(rid: RID, i: int) -> void:
+	if life == "" or i >= ladder.size() or draw_mm[i].mesh == null: return
+	var l: Dictionary = ladder[i]; var name: String = draw_mm[i].mesh.resource_name; if CoralSkin.of(name) <= 0.0: return      # (shells and broken bits keep their own paint)
+	var q := life_of(l[l.keys().max()], name); RenderingServer.instance_geometry_set_shader_parameter(rid, "life_mean", q[0]); RenderingServer.instance_geometry_set_shader_parameter(rid, "life_form", q[1])
+
 var _ma_rids: Array[RID] = []                      # the coarsest copy of every colony that only the maps from above and along the sun see (_map_draw), RID() but for a kind's last level
 var _ma_mm := {}                                   # entry -> that copy's MultiMesh
 var _made := 0                                     # entries with an instance so far
@@ -119,6 +149,7 @@ func _ready() -> void:
 			for m in _mats: (m as ShaderMaterial).set_shader_parameter("caustic_strength", WorldTextures.CAUS_ONE)
 		if AoStyle.current() == "nemo" and OS.get_environment("AO_SUN_WARM_SAND") != "0":   # style A: the warm sun tint stays on the sand (sun_under sun_tint_k; blind pair gsunw won 19 Dec); =0 old (test)
 			for m in _mats: (m as ShaderMaterial).set_shader_parameter("sun_tint_k", 0.0)
+		if life != "": _mats = _mats.map(func(m): var own: ShaderMaterial = m.duplicate(); own.set_shader_parameter("life_k", 1.0); own.set_shader_parameter("velvet_k", 1.0); return own)
 		for m in _mats: ProgramFit.fit(m as ShaderMaterial)
 	var t := _terrain()
 	if t != null:
@@ -342,6 +373,7 @@ func make_draws(budget_ms: float) -> bool:
 		rs.instance_geometry_set_shader_parameter(rid, "reef_win", win)
 		var skin := CoralSkin.of(_file(_made)) if mm.mesh != null else 0.0
 		if skin > 0.0: rs.instance_geometry_set_shader_parameter(rid, "skin_kind", skin)
+		_life(rid, _made)
 		var light := _light_copy(_made)
 		rs.instance_geometry_set_cast_shadows_setting(rid, rs.SHADOW_CASTING_SETTING_ON if light == null and _casts(_made) else rs.SHADOW_CASTING_SETTING_OFF)
 		for b in (BANDS if light != null else 0):
@@ -358,6 +390,7 @@ func make_draws(budget_ms: float) -> bool:
 			rs.instance_set_transform(q, xf); rs.instance_geometry_set_material_override(q, mat.get_rid()); rs.instance_geometry_set_shader_parameter(q, "reef_win", win)
 			rs.instance_geometry_set_cast_shadows_setting(q, rs.SHADOW_CASTING_SETTING_ON if light == null and _casts(_made) else rs.SHADOW_CASTING_SETTING_OFF); rs.instance_set_visible(q, false)
 			if skin > 0.0: rs.instance_geometry_set_shader_parameter(q, "skin_kind", skin)
+			_life(q, _made)
 			_mi_rids[_made] = q; _mi_mm[_made] = far
 		if draw_win[_made].z > 0.5 and mm.mesh != null and mm.instance_count > 0: _map_draw(_made, scen, xf, mat)
 		_layers(_made)
@@ -444,7 +477,7 @@ func _map_draw(i: int, scen: RID, xf: Transform3D, mat: Material) -> void:
 	var rs := RenderingServer; var own: MultiMesh = draw_mm[i]; var mm := _as(own, own.mesh); mm.instance_count = own.instance_count; rs.multimesh_set_buffer(mm.get_rid(), draw_src[i])
 	var q := rs.instance_create2(mm.get_rid(), scen); rs.instance_set_transform(q, xf); rs.instance_geometry_set_material_override(q, mat.get_rid())
 	rs.instance_geometry_set_shader_parameter(q, "reef_win", Vector3(0.0, 1e4, 0.0)); rs.instance_geometry_set_cast_shadows_setting(q, rs.SHADOW_CASTING_SETTING_ON)
-	_ma_rids[i] = q; _ma_mm[i] = mm
+	_life(q, i); _ma_rids[i] = q; _ma_mm[i] = mm
 
 ## Corals stand still, but a pick packs the ones in view to the front of the buffer, so a slot holds another coral than a frame ago. Godot
 ## remembers last frame's place by slot (mesh_storage.cpp, motion_vectors_previous_offset) and told TAA that every packed coral had jumped to its
@@ -498,7 +531,7 @@ func set_override(pick: Callable) -> void:
 			if m is ShaderMaterial and own is ShaderMaterial:
 				(m as ShaderMaterial).set_shader_parameter("morph_eye", (own as ShaderMaterial).get_shader_parameter("morph_eye"))
 				(m as ShaderMaterial).set_shader_parameter("reef_tier", (own as ShaderMaterial).get_shader_parameter("reef_tier"))
-				for k in ["reef_end_m", "morph_band"]:
+				for k in ["reef_end_m", "morph_band", "own_k"]:
 					var v = (own as ShaderMaterial).get_shader_parameter(k)
 					if v != null: (m as ShaderMaterial).set_shader_parameter(k, v)
 		RenderingServer.instance_geometry_set_material_override(_rids[i], m.get_rid())

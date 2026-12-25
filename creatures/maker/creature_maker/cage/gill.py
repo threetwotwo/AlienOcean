@@ -147,7 +147,9 @@ def build_slits(B):
         far = {grid[ig + 1, col(jj)] for jj in range(jt - 1, jb + 2)}
         if ia is not None: far |= {grid[i, col(jb + 1)] for i in range(ia - 1, ig + 2)}
         for k, f in enumerate(mesh.faces):
-            if mesh.ftag[k] == 'body' and any(v in Amap for v in f) and not any(v in far for v in f):
+            # (skin of the eye's patch and of the lips' loops too: on a great-eyed fish the patch reaches down to the slit. Left on the body's lip it lay under
+            # its own cover: a dark slit up the gill cover of a glassy sweeper, 25 Dec)
+            if mesh.ftag[k] in ('body', 'eye', 'mouth') and any(v in Amap for v in f) and not any(v in far for v in f):
                 mesh.faces[k] = [Amap.get(v, v) for v in f]
         e0, e1 = grid[path[0][0], col(path[0][1])], grid[path[-1][0], col(path[-1][1])]
         S_loop = [e0] + [Amap[v] for v in order] + [e1] + order[::-1]

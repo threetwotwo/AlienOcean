@@ -74,7 +74,11 @@ Two looks by a person: `sheet.jpg` (is it one species, side on; where is the eye
 Measured 25 Dec 2026 against shapes read by hand, mean distance in % of the length along the back / the belly (the museum outline's in brackets): snapper 1.40 / 0.70 (2.40 / 0.85), moon wrasse
 0.97 / 1.06 (1.64 / 2.91), sergeant major 2.05 / 1.45 (1.93 / 4.48). All six: 1.27 (2.37). The back under a raised fin is the weakest place: pick photos with the fins folded.
 Reads well: bars, saddles, broad patches, true blacks, ground colours. The snapper's four thin stripes come out whole on the blended skin, broken in the paint where two colours meet. Not yet: a face pattern of fine curls (moon wrasse), a mark on the
-tail's root, the side fin's colour, the iris, how clear a fin is. A species whose belly is not white: `--no-white`.
+tail's root, the side fin's colour, the iris, how clear a fin is.
+
+What a reader may say in living/$S.json where the machine cannot tell (each with `from`, the photos): `white [s0, s1, h0, h1]` where the fish is white, if its belly is not (a foxface's cheek; `--no-white` if nowhere);
+`marks_seen` a small mark placed by hand; `marks_tone [{at [s, h], lab}]` a colour set right; `fins_seen {fin: {lab, tip_lab}}`; `iris`, `iris_ring` (a dark iris is written as dark for the style, too);
+`onto_fins 0.27` bands that run on up the back and belly fins, leaning back so much.
 
 ## Pectoral re-trace (pectoral.py)
 
