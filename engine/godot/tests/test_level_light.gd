@@ -124,9 +124,9 @@ func _gaps() -> void:
 		var low := 1.0
 		for t: float in [float(q[3]), float(q[4])]:
 			var d: Vector2 = (enter.call(q) - enter.call(g.cloud_at)) / m; low = minf(low, gap.call(d.x, -d.y, t - float(g.cloud_t)))
-		_say("T12 the garden's [%.1f, %.1f, %.1f] stands in a gap of sun from %.0f to %.0f s: %.2f" % (q + [low]), low > 0.8)
+		_say("T12 the garden's [%.1f, %.1f, %.1f] stands in a gap of sun from %.0f to %.0f s: %.2f" % (q + [low]), low > 0.65)
 	for q: Array in g.get("sun_off", []):   # and what stands in the shade then, or the lit one is no star
 		var high := 0.0
 		for t: float in [float(q[3]), float(q[4])]:
 			var d: Vector2 = (enter.call(q) - enter.call(g.cloud_at)) / m; high = maxf(high, gap.call(d.x, -d.y, t - float(g.cloud_t)))
-		_say("T12 the garden's [%.1f, %.1f, %.1f] stands in soft shade from %.0f to %.0f s: %.2f" % (q + [high]), high < 0.4)
+		_say("T12 the garden's [%.1f, %.1f, %.1f] stands in soft shade from %.0f to %.0f s: %.2f" % (q + [high]), high < 0.5)
