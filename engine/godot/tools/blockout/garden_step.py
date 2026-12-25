@@ -9,6 +9,7 @@ Works on the place's own scene.json (stones and corals as 3 x 4 matrices) from a
   put       one large coral of the kit on the sand with small ones round its foot (see put)
   drift     a low bed of small corals on the sand at a reef's foot (see drift)
   new       [[piece, [where its levels begin]], ...] pieces of the kit the place has none of yet, so that gather and drift may choose them
+  newer     [[piece, piece], ...] the same coral in a newer make, in the same seats: nothing else moves
   drop      [[file word, [x, y, z], r], ...] single corals that go (one that sticks out over nothing), before all the rest
   hidden    the same, as the very last thing, so nothing else moves: corals no view can see, near an eye, where each is a whole bush to draw
   swap      corals of some files in a box become another file of the same height ("kinds": [[from, to], ...]; a red fan is brown at 12 m, a lavender one still lavender)
@@ -274,6 +275,7 @@ def main():
                 if all(a < v < b for a, v, b in zip(d['box'][0], (q[3], q[7], q[11]), d['box'][1])): e['light'][i] = d['light'] if 'light' in d else max(e['light'][i], d['least']) if 'least' in d else round(e['light'][i] * d['times'], 3); n += 1
         print('paint: %d corals %s (%s)' % (n, 'at %.2f' % d['light'] if 'light' in d else 'at least %.2f' % d['least'] if 'least' in d else 'x %.2f' % d['times'], d['what'][:60]))
     drop(s, plan.get('hidden', []))
+    for a_, b_ in plan.get('newer', []): size('assets/world/lagoon_keyframe/style_nemo/%s.glb' % b_); [e.__setitem__('file', e['file'].replace(a_, b_)) for e in s['reef']]
     print('coats: ' + '; '.join(garden_coats.lay(s['stones'], s['reef']))); print('%d stones, %d corals (%d before), %d with shells (%d before)' % (len(s['stones']), count(), n0, sum(len(e['at']) for e in s['reef']), all_))
     json.dump(s, open(a.out or os.path.join(a.place, 'scene.json'), 'w'), separators=(',', ':'))
 
