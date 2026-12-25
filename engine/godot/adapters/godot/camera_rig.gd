@@ -24,6 +24,11 @@ var lie := 0.0
 var _lie = Cam.Spring1.new()
 const LIE_HL := 0.48            # s: so that a turn of her body never swings the lens (0.30 nodded the view 58 deg/s as a climb began; 35 at most)
 const OVER_BACK := {"dist": 1.34, "dist_speed_add": 0.10, "dist_boost_add": 0.06, "shoulder_x": 0.14, "shoulder_y": 0.95, "look_ahead": 1.9, "steep_shoulder": 1.0, "roof_duck": 1.0}
+## The girl on her feet (26 Dec): stand 0..1 raises the camera over her shoulder, so that the view goes over her pack to what lies ahead; the
+## old height, her own eyes', stood close behind her hips and hid the place (actor_rig.gd stand_share, 0 for the grey swimmer).
+var stand := 0.0
+var _stand = Cam.Spring1.new()
+const OVER_PACK := {"dist": 1.75, "shoulder_x": 0.36, "shoulder_y": 0.55, "look_ahead": 3.6, "steep_shoulder": 1.0, "roof_duck": 1.0}
 var body = null                 # adapters/godot/player_body.gd (actor frame source)
 var shot := "explore"
 var frame_filter := Callable()  # (her frame, t) -> frame: who else is followed (a sub she sits in); eased by the owner, so nothing cuts
@@ -88,9 +93,12 @@ func tick(dt: float, _eye: Vector3, look: Vector2, _water_y: float) -> Dictionar
 		var cp: Dictionary = Cam.DEFAULT_PROFILE.duplicate(); cp.merge(last_frame.get("camera_profile", {}), true)
 		cp.dist = float(cp.dist) + 1.1 * _carried; cp.shoulder_y = float(cp.shoulder_y) + 0.35 * _carried; last_frame["camera_profile"] = cp
 	var over: float = clampf(_lie.step(lie, LIE_HL, dt), 0.0, 1.0)
-	if over > 1e-3:
+	var up: float = clampf(_stand.step(stand, LIE_HL, dt), 0.0, 1.0 - over)
+	if over > 1e-3 or up > 1e-3:
 		var op: Dictionary = Cam.DEFAULT_PROFILE.duplicate(); op.merge(last_frame.get("camera_profile", {}), true)
+		var was := op.duplicate()
 		for k in OVER_BACK: op[k] = lerpf(float(op[k]), float(OVER_BACK[k]), over)
+		for k in OVER_PACK: op[k] = float(op[k]) + (float(OVER_PACK[k]) - float(was[k])) * up
 		last_frame["camera_profile"] = op
 	var env := {}
 	if probe_enabled:

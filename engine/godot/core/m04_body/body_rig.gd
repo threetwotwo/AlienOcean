@@ -2370,19 +2370,22 @@ func _skeleton(pose: Dictionary, dt: float, s, env: Dictionary) -> Dictionary:
 			if is_finite(g_b) and (ball.y - g_b < 0.03 + (toe_len - TOE_LEN) or foot_measured):     # (lever 3a: within the toe's reach of the ground; the measured foot: anywhere, a tread up can be in reach)
 				var tips := []
 				for x in [0.0, 0.028 + fd_hwt, -0.028 - fd_hwt]: tips.append(Vector3(x, toe_len, 0.0 - (fd_ank + fd_line)))     # (the plate's plane)
+				var best := INF      # the shallowest bend, where none clears
 				for i in 21:
 					var th := float(i) * 0.05
 					var tbs := fm.basis * Basis(Vector3.RIGHT, th)
-					var clear := true
+					var deep := 0.0
 					for tl in tips:
 						var q: Vector3 = ball + tbs * tl
 						var gq: float = get_floor.call(q.x, q.z)
 						# (lever 3a, measured foot: and a tread the toe end reaches into from the ball's lower one, at most
 						# 6 cm deep: its toes are 22 mm longer than the stand-in's and caught the nose of the next tread up,
 						# stress J7 B37 at 20 Hz, which the walk's sole passes leave to these bent toes)
-						if is_finite(gq) and (absf(gq - g_b) < 0.06 or (foot_measured and gq - q.y < 0.06)) and q.y < gq - 0.001: clear = false; break
-					want_b = th
-					if clear: break
+						if is_finite(gq) and (absf(gq - g_b) < 0.06 or (foot_measured and gq - q.y < 0.06)) and q.y < gq - 0.001: deep = maxf(deep, gq - q.y)
+					# (25 Dec 2026, B17, B18: standing up out of a swim, a boot hanging point down over the beach had its toe end 3 mm
+					# in; bending it only turns a thick sole's edge down, 27 mm at the last bend tried, and that one was kept)
+					if deep < best - 0.0005: best = deep; want_b = th
+					if deep <= 0.0: break
 		# bends at once as far as the ground needs (the toes never go into it), relaxes smoothly
 		var k := 1.0 - exp(-dt / 0.06)
 		toe_bend[side] = maxf(want_b, lerpf(toe_bend[side], want_b, k))
@@ -7137,14 +7140,15 @@ const PW_STEP := 0.055             # m: ground that rises or falls more than thi
 const PW_APART := 0.13             # m
 
 func _pw_ground(s, floor_y: float, get_floor) -> bool:
-	## ground without a step in it, from a stride behind her to a stride ahead and a boot's width to each side (level, sloping or bending from one to the other)
+	## ground without a step in it (she comes to the recordings only where they last, also should she turn: on a landing between stairs, half a stride of them made her sit),
+	## from a stride behind her to a stride ahead and a boot's width to each side (level, sloping or bending from one to the other)
 	if get_floor == null: return false
 	var v := Vector2(s.shore_vel_xz.x, s.shore_vel_xz.y); var f := v.normalized() if v.length() > 0.2 else Vector2(-sin(s.yaw), -cos(s.yaw)); var r := Vector2(-f.y, f.x)
 	var here: float = get_floor.call(s.pos.x, s.pos.z)
 	if not is_finite(here) or absf(here - floor_y) > 0.25: return false
 	for way in [f, -f, r, -r]:
 		var was := here
-		for i in (7 if way == f else (3 if way == -f else 2)):
+		for i in ((7 if pw_w > 0.0 else 12) if way == f else ((3 if pw_w > 0.0 else 7) if way == -f else 2)):
 			var y: float = get_floor.call(s.pos.x + way.x * PW_APART * (i + 1), s.pos.z + way.y * PW_APART * (i + 1))
 			if not is_finite(y) or absf(y - was) > PW_STEP: return false
 			was = y
