@@ -123,7 +123,7 @@ func _reef(list: Array) -> void:
 	for key: Vector2i in hard: cell.hard_xf.append_array(hard[key]); cell.fill_chunks.append_array([(key.x + 0.5) * CHUNK, (key.y + 0.5) * CHUNK, cell.hard_xf.size() / 13, 0])
 	add_child(cell); cell.make_draws(-1.0); cell.fill(-1.0)      # all of it while the level loads: in play it comes in a few a frame
 	if polyps.is_empty() or ReefCell.life == "": return
-	bodies = PolypField.new(cell._mats[0]); add_child(bodies)
+	bodies = PolypField.new(cell._mats[-1]); add_child(bodies)
 	for q in polyps: bodies.sow(q[0], q[1], q[2], q[3])
 
 ## The corners of a block's hull, each once.

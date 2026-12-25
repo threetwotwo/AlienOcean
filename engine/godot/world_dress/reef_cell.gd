@@ -150,6 +150,7 @@ func _ready() -> void:
 		if AoStyle.current() == "nemo" and OS.get_environment("AO_SUN_WARM_SAND") != "0":   # style A: the warm sun tint stays on the sand (sun_under sun_tint_k; blind pair gsunw won 19 Dec); =0 old (test)
 			for m in _mats: (m as ShaderMaterial).set_shader_parameter("sun_tint_k", 0.0)
 		if life != "": _mats = _mats.map(func(m): var own: ShaderMaterial = m.duplicate(); own.set_shader_parameter("life_k", 1.0); own.set_shader_parameter("velvet_k", 1.0); return own)
+		var hard: ShaderMaterial = _mats[0].duplicate(); hard.set_shader_parameter("skin_slime", 0.0); _mats.append(hard)      # the last one: for every coral without slime (mat_of)
 		for m in _mats: ProgramFit.fit(m as ShaderMaterial)
 	var t := _terrain()
 	if t != null:
@@ -357,21 +358,23 @@ func pick_now(eye: Vector3, view := []) -> void:
 	_set_fpx(view)
 	_pick(eye, view); _apply(); _last_eye = eye; _fine_eye = eye; _last_fwd = view[2] if view.size() >= 5 else Vector3.ZERO
 
+## the material a skin is drawn with (CoralSkin.of)
+static func mat_of(skin: float) -> Material: return _mats[0] if skin == 2.0 else _mats[-1]
+
 ## Makes rendering-server instances for up to budget_ms (budget < 0: all now); each takes the latest pick at once.
 func make_draws(budget_ms: float) -> bool:
 	var t0 := Time.get_ticks_usec()
 	var rs := RenderingServer
 	var scen := get_world_3d().scenario
 	var xf := global_transform * Transform3D(Basis.IDENTITY, centre)
-	var mat: Material = _mats[0]
 	while _made < _rids.size():
 		var mm: MultiMesh = draw_mm[_made]; var win: Vector3 = _win[_made] if _made < _win.size() else draw_win[_made]
 		mm.instance_count = (draw_ids[_made] as PackedInt32Array).size(); mm.visible_instance_count = 0
 		var rid := rs.instance_create2(mm.get_rid(), scen); _rids[_made] = rid
 		rs.instance_set_transform(rid, xf)
+		var skin := CoralSkin.of(_file(_made)) if mm.mesh != null else 0.0; var mat := mat_of(skin)
 		rs.instance_geometry_set_material_override(rid, mat.get_rid())
 		rs.instance_geometry_set_shader_parameter(rid, "reef_win", win)
-		var skin := CoralSkin.of(_file(_made)) if mm.mesh != null else 0.0
 		if skin > 0.0: rs.instance_geometry_set_shader_parameter(rid, "skin_kind", skin)
 		_life(rid, _made)
 		var light := _light_copy(_made)
@@ -523,7 +526,7 @@ func set_override(pick: Callable) -> void:
 	var own: Material = _mats[0]
 	for i in _rids.size():
 		if not _rids[i].is_valid(): continue
-		var m: Material = own
+		var m: Material = mat_of(CoralSkin.of(_file(i)) if draw_mm[i].mesh != null else 0.0)
 		if pick.is_valid():
 			var mm: MultiMesh = draw_mm[i]
 			var kind := mm.mesh.resource_path.get_file().get_slice("_t", 0) if mm.mesh != null else ""

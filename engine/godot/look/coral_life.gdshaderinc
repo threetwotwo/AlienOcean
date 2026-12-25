@@ -1,4 +1,4 @@
-// Coral life 0.4.0 (hero corals thread, 24 Dec 2026; Gary: "too copy pasted and chaotic ... depth value ... procedural noise /normals to surfaces? Breaking the values"): what tells one living colony from the next.
+// Coral life 0.4.1 (hero corals thread, 24 Dec 2026; Gary: "too copy pasted and chaotic ... depth value ... procedural noise /normals to surfaces? Breaking the values"): what tells one living colony from the next.
 // Cause of the copied look: every colony of a kind wore one exact paint (1,145 lilac thickets, 1,112 teal bushes in the calm garden). Cause of the chaos: each small arm ran from a dark foot to a pale tip,
 // so a field was one even speckle with no large light or dark in it. Four parts, all in the colony's own size:
 //   tone    each colony is lighter or darker, warmer or cooler than its neighbour (ReefCell.own_light, from where it stands), and its skin carries soft patches of its own;
@@ -71,7 +71,7 @@ vec3 coral_life_paint(vec3 own, float light) {
 	vec3 c = mix(life_mean.rgb, own, life_v.a) * vec3(life_v.y, 1.0, life_v.z), pale = (1.7 * life_mean.rgb + 0.03) * vec3(1.14, 1.0, 0.90); float k = mix(1.0, light, life_w.x) * life_v.x;
 	c = mix(c, max(c, pale * min(1.0, 0.62 / max(pale.r, max(pale.g, pale.b)))), life_w.y);      // (lighter in its own hue: with white in it gold went lime; above .62 a tip burns out in the sun)
 	float top = max(max(c.r, max(c.g, c.b)), 1e-3), warm = smoothstep(0.10, 0.45, (c.r - c.g) / top) * smoothstep(-0.10, 0.25, (c.r - c.b) / top);      // gold and pink go to plum, green, teal and blue stay deep in their own hue: plum on green is a dead grey (blind judges, 25 Dec)
-	vec3 deep = c * pow(c / top, vec3(0.55)) * 0.42; deep = mix(deep, dot(c, vec3(0.30, 0.59, 0.11)) * vec3(0.42, 0.22, 0.52), 0.12 + 0.55 * warm);
+	vec3 deep = c * sqrt(c / top) * 0.41; deep = mix(deep, dot(c, vec3(0.30, 0.59, 0.11)) * vec3(0.42, 0.22, 0.52), 0.12 + 0.55 * warm);
 	c = mix(c, mix(min(deep, c), deep, life_form.x), life_w.z);      // (one surface never gains in any channel: in blue water the plum's blue made a table's dark underside pale)
 	c *= k; c *= min(1.0, 0.64 / max(max(c.r, max(c.g, c.b)), 1e-3));      // (whole, not channel by channel: a cream or lilac cut only in its brightest channel went to chalk in the sun)
 	return c * pow(c / max(max(c.r, max(c.g, c.b)), 1e-3), vec3(life_rich * clamp(1.0 - k, 0.0, 0.6)));
@@ -83,7 +83,7 @@ vec3 coral_life_thin(float nl, vec3 c) { return life_thin * life_w.y * clamp(0.4
 
 // where an arm ends, 0..1, and the colour it glows in
 float coral_life_tip(vec3 own) { const vec3 L = vec3(0.30, 0.59, 0.11); return life_form.x * min(life_glow, 1.0) * smoothstep(1.0, 1.50, dot(own, L) / max(dot(life_mean.rgb, L), 1e-3)); }
-vec3 coral_life_rich() { vec3 h = life_mean.rgb / max(max(life_mean.r, max(life_mean.g, life_mean.b)), 1e-3); return pow(h, vec3(1.25)); }
+vec3 coral_life_rich() { vec3 h = life_mean.rgb / max(max(life_mean.r, max(life_mean.g, life_mean.b)), 1e-3); return h * mix(vec3(1.0), h, 0.27); }
 
 // the relief: px = metres in a pixel, m = colony to view (turn only)
 void coral_life_relief(float px, mat3 m, inout vec3 nrm, inout vec3 alb) {
@@ -103,6 +103,13 @@ float coral_fuzz(float nv) {
 	float w = fwidth(nv); nv = clamp(nv, 0.3, 1.0); nv *= nv;
 	return mix(1.0 - exp(-life_fuzz / (nv * nv)), min(2.0 * life_fuzz, 0.5), smoothstep(0.4, 1.0, w));
 }
-vec3 coral_skin_under(vec3 c, float d) { return mix(life_body.x, life_body.y, smoothstep(4.0, 16.0, d)) * c * pow(c / max(max(c.r, max(c.g, c.b)), 1e-3), vec3(1.1)); }
+// deeper in its own hue the darker it is, a rose less than the others: at full depth the lit pinks went to signal red (garden thread, 25 Dec)
+float coral_rose(vec3 h) { return clamp(4.0 * min(h.r - h.b, h.b - h.g + 0.15), 0.0, 1.0); }
+// A violet is two pigments, a rose one and a blue one: the warm sun brings the rose out, the blue light of the shade the blue (one flat blue violet lay over coral and shadow alike: two critics, 25 Dec). f = the fuzz's paint
+vec3 coral_sunny(vec3 f) { float v = clamp(5.0 * min(f.b - f.r, f.r - f.g), 0.0, 1.0); return vec3(1.0 + 0.40 * v, 1.0 + 0.10 * v, 1.0 - 0.10 * v); }
+vec3 coral_skin_under(vec3 c, float d) {
+	float t = max(max(c.r, max(c.g, c.b)), 1e-3); vec3 h = c / t; float rose = coral_rose(h);
+	return mix(life_body.x + 0.16 * rose, life_body.y, clamp((d - 4.0) / 12.0, 0.0, 1.0)) * c * mix(h, vec3(1.0), max(0.85 * rose, 0.5 - 0.5 * life_form.x));
+}
 // the hairs wear the paint they stand on, paler: in the coral's dark heart they are dark too
-vec3 coral_fuzz_paint(vec3 c) { float t = max(max(c.r, max(c.g, c.b)), 1e-3); return 0.95 * mix(pow(c / t, vec3(1.35)), vec3(1.0), 0.10) * smoothstep(0.0, 0.40, t); }
+vec3 coral_fuzz_paint(vec3 c) { float t = max(max(c.r, max(c.g, c.b)), 1e-3); vec3 h = c / t; return 0.95 * mix(h * mix(vec3(1.0), h, 0.38), vec3(1.0), 0.10 + 0.14 * coral_rose(h)) * smoothstep(0.0, 0.40, t); }
