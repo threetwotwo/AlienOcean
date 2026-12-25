@@ -284,6 +284,6 @@ def root_skin(fin, skin, fin_maps, skin_maps, reach=0.03, bands=(), under=None):
     t = np.stack([(g * fx).sum(-1), (g * fy).sum(-1), np.maximum(m[:, 2], 0.05)], -1)
     if fin.get('lobe'): t = np.array([[0.0, 0.0, 1.0]]) * (1 - worn) + t * worn; w = w * (1 - LOBE_RAYS * (1 - worn))
     v = out[1][want][:, :3] / 127.5 - 1; v = v * (1 - w) + t * w; v /= np.maximum(np.linalg.norm(v, axis=-1, keepdims=True), 1e-9); out[1][want] = (v + 1) * 127.5
-    if fin.get('steep') and not fin.get('lobe'): out[0][..., :3] = foot_ends(out[0][..., :3], want)
+    if fin.get('flesh') and not fin.get('lobe') and fin.get('tone') is None: out[0][..., :3] = foot_ends(out[0][..., :3], want)
     from ..maps import dilate
     return [dilate(m_, np.isfinite(fr), 2)[::-1] for m_ in out], W[::-1]      # (two texels past the sheet's own edge take the same: the picture is read smoothly there)
