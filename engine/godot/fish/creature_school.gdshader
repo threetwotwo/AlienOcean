@@ -331,6 +331,9 @@ float thread_sway(float root, float far, float ph, float U) { return (1.0 + THRE
 // The head's bones without a skeleton (fish/head_motion.gd 0.1.0): the export's own weights ride in CUSTOM0 (jaw, throat bar, maxilla, premaxilla)
 // and CUSTOM1 (lip membrane at the corner, gill cover, the cover's lower fan), each turned as the maker's rig turns it (rig.py, pose_head.py,
 // head_clip.py), so an open mouth in a school is the mouth the maker's stress test passed. Which fish does what comes a texel a fish.
+uniform float enclosed = 0.0;
+const vec2 GILL_LIT = vec2(0.10, 0.45);              // DEFAULT: what of their colour the gills show behind a cover lifted a crack, and one lifted all the way
+const vec3 TOOTH_SHUT = vec3(0.36, 0.27, 0.25);      // DEFAULT: ... the teeth in a mouth hardly open: in the lips' shade, in the light the lining throws back
 uniform float head_on = 0.0;
 uniform sampler2D head_tex : filter_nearest, repeat_disable, hint_default_black;   // x = INSTANCE_ID, y = head_row: jaw, throat, cover, skull, 0 .. 1
 instance uniform int head_row = 0;
@@ -396,6 +399,8 @@ uniform float lid_rise = 0.0;           // how far the dome stands over the rim 
 const float LID_REACH = 1.35;           // DEFAULT (eye radii): skin further out stays where it is
 const float LID_CORNER = 1.1;           // DEFAULT (eye radii): the corners of the lids lie this far out, on the skin: on the rim itself the skin tore into small horns there
 const float LID_MATT = 0.7;             // DEFAULT: how much of the skin's gloss the lids do without
+const vec3 EYE_FOOT = vec3(0.60, 0.50, 0.46);      // DEFAULT: the skin where it meets the eyeball lies in its shade, warm with the light skin throws on skin; gone within EYE_FOOT_TO
+const float EYE_FOOT_TO = 0.07;         // DEFAULT (eye radii)
 const float LID_THICK = 0.035;          // DEFAULT (eye radii)
 const float LID_BROW = 0.04;            // DEFAULT (eye radii): the fold above a lowered or lifted lid
 
@@ -417,7 +422,8 @@ vec3 lid_at(vec3 p, float shut, float tilt, out float over) {      // over: how 
 	bool up = p.y >= 0.0; float y = abs(p.y), a = clamp(p.x, -1.0, 1.0), flat_ = 1.0 - a * a, l = clamp(shut, 0.0, 1.0), lift = clamp(-shut, 0.0, 1.0);
 	float c = clamp(p.x / LID_CORNER, -1.0, 1.0), yr = sqrt(1.0 - c * c), yo = sqrt(max(LID_REACH * LID_REACH - p.x * p.x, 1e-6));
 	float q = up ? lid_down(a, shut, tilt) : 0.32 * l;      // (the lower lid comes a little way to meet it)
-	float u = clamp((y - yr) / max(yo - yr, 0.05), 0.0, 1.0), k = clamp(q * 6.0, 0.0, 1.0), be = (e - 1.17) / 0.13;
+	float u = clamp((y - yr) / max(yo - yr, 0.05), 0.0, 1.0), k = clamp(6.0 * mix(0.32 * l, lid_down(a, shut, tilt), smoothstep(-0.2, 0.2, p.y)), 0.0, 1.0), be = (e - 1.17) / 0.13;
+	// (k, how thick the lid lies, runs from the lower lid's to the upper's round the corner: with a jump there the skin folded into a small dark tick at the eye's front and back, 25 Dec)
 	float b = up ? exp(-be * be) * (1.0 - 0.8 * a * a) * smoothstep(LID_REACH, 1.28, e) : 0.0;
 	y += 0.35 * lift * b - q * min(yr, y) * (1.0 - u) * (1.0 - u) * (1.0 + 0.6 * u);
 	vec2 to = vec2(p.x, up ? y : -y); float en = length(to), d = lid_dome(en);
@@ -446,17 +452,29 @@ void turn2(inout vec3 v, inout vec3 n, inout vec3 t, vec2 p, float a) {
 
 vec3 turn3(vec3 d, vec3 u, float a) { return d * cos(a) + cross(u, d) * sin(a) + u * dot(d, u) * (1.0 - cos(a)); }
 
+// A breath parts the lips in front and leaves their sides together: the lips are soft and longer than the bone under them, and only a wider gape draws them off each other (living bluestripe snappers,
+// iNaturalist 25906811 and 356663727). Turned with the bone alone, every breath opened the mouth along its whole width: "a wide flat sulky slot" from the front (blind judge, 25 Dec).
+uniform vec4 lip_line = vec4(0.0);           // the shut mouth from the side: its corner, its front (x y, body lengths; z 0 = not known: off)
+const vec2 LIP_PART = vec2(0.55, 1.0);       // DEFAULT: on a breath the lips lie together from the corner to the first share of the line, and part wholly from the second on
+const vec2 LIP_OPEN = vec2(0.15, 0.45);      // DEFAULT (share of the full gape): from here on their sides open too; here they have gone all the way
+const vec2 LIP_DEEP = vec2(0.030, 0.012);    // DEFAULT (body lengths under the line): bone, lip
+float lip_turn(vec2 v, float jaw) {      // how much of the jaw's turn a point of the lower lip takes
+	if (lip_line.z == 0.0) return 1.0;
+	float f = (v.x - lip_line.x) / (lip_line.z - lip_line.x), under = mix(lip_line.y, lip_line.w, clamp(f, 0.0, 1.0)) - v.y;
+	return mix(1.0, smoothstep(LIP_PART.x, LIP_PART.y, f), smoothstep(LIP_DEEP.x, LIP_DEEP.y, under) * smoothstep(-0.4, 0.0, f) * (1.0 - smoothstep(LIP_OPEN.x, LIP_OPEN.y, jaw)));
+}
+
 void head_pose(inout vec3 V, inout vec3 N, inout vec3 T, vec4 w0, vec4 w1, vec4 d) {
 	float g = d.x * head_far.x; float wt = w0.x + w0.y + w0.z + w0.w + w1.x + w1.y + w1.z;
 	float x0 = V.x;
 	if (wt > 0.002) {
 		vec3 v = V * max(1.0 - wt, 0.0), n = N * max(1.0 - wt, 0.0), t = T * max(1.0 - wt, 0.0); vec3 a, b, c;
 		float q = clamp(d.x, 0.0, 1.0) * 16.0; int k = min(int(q), 15); vec4 uj = mix(uj_table[k], uj_table[k + 1], q - float(k));
-		if (w0.x > 0.0) { a = V; b = N; c = T; turn2(a, b, c, jaw_pv, g); v += w0.x * a; n += w0.x * b; t += w0.x * c; }
+		if (w0.x > 0.0) { a = V; b = N; c = T; turn2(a, b, c, jaw_pv, g * lip_turn(V.xy, d.x)); v += w0.x * a; n += w0.x * b; t += w0.x * c; }
 		if (w0.y > 0.0) { a = V; b = N; c = T; turn2(a, b, c, hy_pv, hy_share * g + head_far.y * d.y); v += w0.y * a; n += w0.y * b; t += w0.y * c; }
 		if (w0.z > 0.0) { a = V; b = N; c = T; turn2(a, b, c, mx_pv, uj.x); v += w0.z * a; n += w0.z * b; t += w0.z * c; }
 		if (w0.w > 0.0) { a = V; b = N; c = T; turn2(a, b, c, mx_pv, uj.y); a.xy += uj.zw; v += w0.w * a; n += w0.w * b; t += w0.w * c; }
-		if (w1.x > 0.0) { a = V; b = N; c = T; turn2(a, b, c, mx_pv, g); a.xy += mix(rc_table[k], rc_table[k + 1], q - float(k)); v += w1.x * a; n += w1.x * b; t += w1.x * c; }
+		if (w1.x > 0.0) { a = V; b = N; c = T; float lt = lip_turn(V.xy, d.x); turn2(a, b, c, mx_pv, g * lt); a.xy += lt * mix(rc_table[k], rc_table[k + 1], q - float(k)); v += w1.x * a; n += w1.x * b; t += w1.x * c; }
 		if (w1.y + w1.z > 0.0) {
 			vec3 m = vec3(1.0, 1.0, V.z * cov_pv.z < 0.0 ? -1.0 : 1.0); float e = d.z * head_far.z * m.z;      // mirrored about the middle: the axis' z and the turn change sign
 			vec3 p = cov_pv * m; vec3 u = cov_ax * m, f = fan_ax * m;
@@ -599,6 +617,7 @@ void vertex() {
 		// (glass lies in the light of what stands behind it: lit as the raised fin, a snapper's clear web glowed like white cloth before its shaded belly)
 		if (fin_clear > 0.0 && CUSTOM2.r + CUSTOM2.g > 0.0) NORMAL = normalize(mix(normalize(NORMAL), vec3(0.0, -0.3, on), 0.6 * cl_over * smoothstep(0.62, 0.3, textureLod(albedo_tex, UV, 2.0).a)));
 	}
+	if (enclosed > 0.0) { vec4 hd = head_on > 0.5 ? texelFetch(head_tex, ivec2(INSTANCE_ID, head_row), 0) : vec4(0.0); cl_over = hd.z; cl_under = hd.xy; }      // (the lining has no fin's words to carry: how far the cover and the jaw stand open, for its light)
 	cl_belly = belly_fin > 0.0 ? smoothstep(belly_y.x, belly_y.y, VERTEX.y) : smoothstep(belly_ny.x, belly_ny.y, normalize(NORMAL).y);
 	float ph = INSTANCE_CUSTOM.r;
 	float U = INSTANCE_CUSTOM.g;
@@ -664,7 +683,6 @@ const float SKIN_DEEP_HUE = 0.25;      // how much of that is the pigment's own 
 uniform float under_shade = 0.0;
 // enclosed: (24 Dec) the mouth's lining. Its light comes in by the mouth and goes from wall to wall, so a wall gets what falls on the one across from it as well: the mean of the two
 //   sides. Lit as open skin the floor of an open mouth faced the water's roof and stood in clear blue under a sand-coloured palate (sergeant major, snapper).
-uniform float enclosed = 0.0;
 uniform float cl_sheen_end = -1.0;      // where the near body ends at the tail's root, along the fish at rest (0.5 = snout; creature_school_mesh.gd)
 const vec2 UNDER_LIGHT = vec2(0.78, 0.24);      // of the light from below | of the level water's (0.36 | 0.64 from 24 Dec turned a snapper's pale lower side grey-green over bright sand, garden judges 25 Dec: its shade is less light, not blue light)
 const float UNDER_PIGMENT = 0.19;      // (a pigment's own share stays 0.12 of the water's)
@@ -758,6 +776,13 @@ void fragment() {
 	cl_bl = cl_backlight * web * (fin_solid + membrane * (1.0 - max(col.a, fin_see_alpha_min)));
 	ALBEDO = mix(mix(col.rgb, flank_colour * dot(col.rgb, vec3(0.333)) / 0.743, flank_silver), back_colour, cs_back);
 	if (foil > 0.0) ALBEDO *= 1.0 - 0.8 * foil;      // (what the sheet shows is added below)
+	if (lid_eye.w > 0.0 && !dome) { float e = distance(rest * vec3(1.0, 1.0, rest.z < 0.0 ? -1.0 : 1.0), lid_eye.xyz) / lid_eye.w; ALBEDO *= mix(vec3(1.0), EYE_FOOT, exp(-max(e - 1.0, 0.0) / EYE_FOOT_TO) * (1.0 - cl_small)); }      // (without it the eye lay on the skin like a button: blind judge, 25 Dec)
+	if (enclosed > 0.0) {
+		// Light comes into a head only as far as it stands open. The lining's shade is baked with mouth and cover wide (maker interior.py), so on a breath the gills lay bright red behind a cover
+		// lifted a crack, "a cut", and the teeth white before a dark throat, "false teeth" (film, 25 Dec). Gill tissue is told by its hue (blood: green and blue both low and alike), teeth by their strip on the map.
+		float blood = smoothstep(0.45, 0.2, col.g / max(col.r, 1e-3)) * smoothstep(0.3, 0.6, col.b / max(col.g, 1e-3)), tooth = step(uv.x, 0.0098);
+		ALBEDO *= mix(1.0, mix(GILL_LIT.x, GILL_LIT.y, smoothstep(0.3, 1.0, cl_over)), blood) * mix(vec3(1.0), mix(TOOTH_SHUT, vec3(1.0), smoothstep(0.1, 0.8, cl_under.x)), tooth);
+	}
 	ALBEDO *= cl_tone;   // round A7: each fish its own value (tone_spread)
 	float eye_mirror = 0.0; vec2 eye_at = vec2(0.0);
 	if (dome) {
@@ -989,7 +1014,7 @@ void fragment() {
 		EMISSION += (0.012 + 0.3 * pow(1.0 - clamp(dot(dn, vw), 0.0, 1.0), 5.0)) * creature_water_env(cl_wpos, reflect(-vw, dn)) * (1.0 - eye_mirror);     // the water all round, at the dome's edge
 		if (eye_socket.a < 1.0) {
 			vec3 out_w = normalize((INV_VIEW_MATRIX * vec4(eye_out, 0.0)).xyz); vec2 low = normalize(eye_at + vec2(0.0, 1e-4)); float e = length(ep), rim_ = (e - 0.94) / 0.03, g2 = length(ep + 0.62 * low) / 0.08;
-			EMISSION += creature_water_env(cl_wpos, out_w) * 0.7 * eye_clear * (1.0 - eye_mirror);
+			EMISSION += creature_water_env(cl_wpos, out_w) * (eye_foil.a > 0.0 ? 0.25 : 0.7) * eye_clear * (1.0 - eye_mirror);
 			// the slime: a little milky through its length, a bright line where it meets the skin on the side away from the light, a small second glint there
 			EMISSION += lit * (eye_slime.x * smoothstep(0.55, 1.0, e) + eye_slime.y * exp(-rim_ * rim_) * smoothstep(0.25, 0.95, dot(ep / max(e, 1e-3), -low)) + 0.06 * exp(-g2 * g2)) * (1.0 - eye_mirror); }
 	}

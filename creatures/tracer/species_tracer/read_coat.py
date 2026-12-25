@@ -335,14 +335,16 @@ def by_eye(LV, M):
 
 
 def grown_rows(LV):
-    """the scales' own pattern, measured on the photos and grown on the scale rows: LIVING.json scale_lines {lab, from, soft, rows (coats.rows)}"""
+    """the scales' own pattern, measured on the photos and grown on the scale rows: LIVING.json scale_lines {lab, from, soft, rows (coats.rows)}. With `reach` in place of `rows` the maker's own scales carry it (corrected)"""
     from . import coats
-    q = LV.get('scale_lines'); return [coats._mark(dict(name='scale lines', fins=False, soft=q.get('soft', 0.25)), q['lab'], coats.rows(dict(q['rows'], half=[[x, float((np.interp(x, *body(LV['top']).T) - np.interp(x, *body(LV['bot']).T)) / 2)] for x in np.linspace(0.05, 1, 40)])), 'MEASURED spacing, the lines grown on the scale rows: ' + q['from'])] if q else []
+    q = LV.get('scale_lines'); q = q if (q or {}).get('rows') else None; return [coats._mark(dict(name='scale lines', fins=False, soft=q.get('soft', 0.25)), q['lab'], coats.rows(dict(q['rows'], half=[[x, float((np.interp(x, *body(LV['top']).T) - np.interp(x, *body(LV['bot']).T)) / 2)] for x in np.linspace(0.05, 1, 40)])), 'MEASURED spacing, the lines grown on the scale rows: ' + q['from'])] if q else []
 
 
 def corrected(LV, P, read_fins):
     """the machine's reading with a reader's words over it; marks_read {keep: false, from}: a coat whose marks the machine can not tell from the fins and the water, all placed by the reader"""
     P = reground(LV, P); M = P['marks'] if (LV.get('marks_read') or {}).get('keep', True) else []
+    q = LV.get('scale_lines')          # each scale in two tones, a pale free edge that reaches `reach` [back, belly] scale lengths into it: the maker's skin.pale_edge
+    if q and q.get('reach'): P['ground']['scales'] = {k: q[k] for k in ('lab', 'reach', 'soft', 'share') if k in q}
     M = retone(LV, M); P['marks'] = grown_rows(LV) + M + by_eye(LV, M); P['eye'] = LV.get('iris'); P['fins'] = {**read_fins, **seen_fins(LV)}; return P
 
 
@@ -379,7 +381,7 @@ def dress(D, P):
     import copy
     D, P = copy.deepcopy(D), copy.deepcopy(P); A = D['record']['paint']; o = P['ground']['_origin']; G = A['ground']; back, belly = P['ground']['back']['lab'], P['ground']['belly']['lab']
     for k, v in (('back', back), ('belly', belly)): G[k] = dict(G.get(k) or {}, lab=v)
-    G.update(line=P['ground']['line'], soft=P['ground']['soft'], shade=dict(back_L=back[0], belly_L=belly[0]), _origin=o); G.pop('regions', None); A['marks'] = P['marks']; A['_origin_marks'] = o; F = A.setdefault('fins', {})
+    G.update(line=P['ground']['line'], soft=P['ground']['soft'], shade=dict(back_L=back[0], belly_L=belly[0]), _origin=o); G.pop('regions', None); G.pop('scales', None); G.update({k: P['ground'][k] for k in ('scales',) if k in P['ground']}); A['marks'] = P['marks']; A['_origin_marks'] = o; F = A.setdefault('fins', {})
     for k, v in P['fins'].items(): F[k] = dict(F.get(k) or {}, lab=v['lab'], tip_lab=v['tip_lab'], **{q: v[q] for q in ('film', 'web', 'ray', 'rims', 'lead', 'root') if q in v}, _origin=f"{o}; {v['photos']}" + (' photos show it open' if isinstance(v['photos'], int) else ''))
     if P.get('eye'): A['eye'] = dict(A.get('eye') or {}, **P['eye']); A['eye'].pop('look', None); d = dark_eye(P['eye']); A['eye'].update(dict(look=d) if d else {})
     if np.hypot(*belly[1:]) > MIRROR_C and 'silver' in str((D['record'].get('skin') or {}).get('type', '')): D['record']['skin']['type'] = 'pigmented'; D['record']['skin']['_origin_type'] = f'{o}: a coloured belly is no mirror (its scale edges may shine: scale_lines)'

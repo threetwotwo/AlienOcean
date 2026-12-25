@@ -87,6 +87,9 @@ RING_HOLD = 7.0              # DEFAULT (deg): a head whose skin ring lies furthe
                              # back to it: 1 deg inside the line's leave-one-out error (8.0, checks.EA1_TOL)
 SWELL_SLOPE = 0.75           # DEFAULT: where the swelling stands high (the brow of a high eye) it runs out further, no steeper than this
                              # (rise over run), as far as the scans' band lets the skin ring fill (RING_HOLD) and never past SWELL_MAX
+UNDER_EYE = (0.25, 0.25)     # DEFAULT: under the eye the swelling runs out this much gentler, and the roll round it is this share of its height: the skin below an eye lies flush on the cheek
+                             # (living snappers, iNaturalist 25906811, 14126203). As steep and as high there as over the eye, the eye stood on a mound whose underside fell into shade
+                             # with a hard edge: "a dirty smudge", "a button in a machined ring" (blind judge, 25 Dec)
 SWELL_MAX = 3.0              # DEFAULT (x eye radius): HP-HEAD-ORBIT-1 read the scan skin profile to 2.0 R; the ring ends at 2.4
 ORBIT_TISSUE = 0.05          # DEFAULT (x eye radius): the soft tissue over the orbit's bony margin: a low roll of skin round the eye, this high over
                              # the swelling, its crest on the margin (the record's orbit radius), run out to nothing at the eye's edge and as far
@@ -1140,7 +1143,7 @@ class Form:
             # each spoke's run: SWELL_REACH, or longer where the swelling is high, so it is no steeper than `slope` (a smoothstep's
             # steepest slope is 1.5 x rise / run)
             # (taken smoothly between its two limits: a run with a corner in it round the rim is a crease along that spoke)
-            L = np.hypot(1.5 * D / er / slope, SWELL_REACH - 1); L = L / (1 + (L / (SWELL_MAX - 1)) ** 6) ** (1 / 6)
+            L = np.hypot(1.5 * D / er / (slope * self.under_eye(np.sin(np.r_[ph, ph[0]]), UNDER_EYE[0])), SWELL_REACH - 1); L = L / (1 + (L / (SWELL_MAX - 1)) ** 6) ** (1 / 6)
             self._orb.update(n=n, zd=zd, D=D, L=L, far=max(self._orb['far'], 1 + float(L.max())))
             I.update(up=up, fwd=fwd, lam=lam, z1=z1, t=t, zd=zd)
             return self.skin_ring()[0]
@@ -1180,6 +1183,11 @@ class Form:
         radius), never nearer the eye's middle than ORBIT_NEAR, and no further than half-way to where the swelling has run out (the
         roll on it ends inside the swelling)."""
         return float(np.clip(float(self.EY.get('orbit') or 0.0) / self.er, ORBIT_NEAR, 1 + 0.5 * (SWELL_REACH - 1)))
+
+    @staticmethod
+    def under_eye(up, share):
+        """1 over the eye, `share` under it, evenly between. up: the sine of the way out from the eye's middle."""
+        t = np.clip((np.asarray(up, float) + 0.6) / 1.0, 0, 1); return share + (1 - share) * t * t * (3 - 2 * t)
 
     def orbit_roll(self, rho):
         """the soft tissue roll's height at rho eye radii from the eye's middle, 0..1: nothing at the rim, 1 on the orbit's margin,
@@ -1548,7 +1556,7 @@ class Form:
         # the soft tissue over the orbit's margin (ORBIT_TISSUE): a roll ON the swelling, nothing at the rim (the skin still leaves
         # the eye's plane there with the plane's own slope), highest on the margin, nothing again as far outside it. It ends with
         # the swelling at the upper jaw and under the roof's edge, and may show on the bulge in the top view by its own height
-        if O['D'] is not None and O.get('roll'): z = z + O['roll'] * self.orbit_roll(rho) * s_ * edge
+        if O['D'] is not None and O.get('roll'): z = z + O['roll'] * self.orbit_roll(rho) * self.under_eye(dy / er / np.maximum(rho, 1e-6), UNDER_EYE[1]) * s_ * edge
         kk[near] = np.maximum(z, HOLD_K[0] * z0) / z0; k[m] = kk
         return k
 

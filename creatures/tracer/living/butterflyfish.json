@@ -622,12 +622,12 @@
  "width_from": "by hand: the threadfin has a slender beak, the scanned relative (C. ocellatus) a blunt one; to be measured on a head-on photo",
  "marks_seen": [
   {
-   "name": "cream along the back",
+   "name": "white runs up into the front back fin",
    "fins": true,
    "lab": [
-    88,
-    -7,
-    30
+    93,
+    -3,
+    10
    ],
    "outlines": [
     [
@@ -636,32 +636,116 @@
       0.33
      ],
      [
-      0.36,
-      0.335
+      0.3341,
+      0.3314
      ],
      [
-      0.42,
-      0.352
+      0.3584,
+      0.3347
      ],
      [
-      0.5,
+      0.3833,
+      0.3411
+     ],
+     [
+      0.4097,
+      0.3491
+     ],
+     [
+      0.4385,
+      0.3564
+     ],
+     [
+      0.4692,
+      0.3625
+     ],
+     [
+      0.4999,
       0.368
      ],
      [
-      0.58,
-      0.372
+      0.5295,
+      0.3729
+     ],
+     [
+      0.5599,
+      0.3744
+     ],
+     [
+      0.5935,
+      0.3689
+     ],
+     [
+      0.6282,
+      0.3595
+     ],
+     [
+      0.6556,
+      0.3579
+     ],
+     [
+      0.668,
+      0.3748
+     ],
+     [
+      0.6673,
+      0.4083
      ],
      [
       0.66,
-      0.36
+      0.45
      ],
      [
-      0.66,
+      0.6282,
+      0.45
+     ],
+     [
+      0.5964,
+      0.45
+     ],
+     [
+      0.5645,
+      0.45
+     ],
+     [
+      0.5327,
+      0.45
+     ],
+     [
+      0.5009,
+      0.45
+     ],
+     [
+      0.4691,
+      0.45
+     ],
+     [
+      0.4373,
+      0.45
+     ],
+     [
+      0.4055,
+      0.45
+     ],
+     [
+      0.3736,
+      0.45
+     ],
+     [
+      0.3418,
       0.45
      ],
      [
       0.31,
       0.45
+     ],
+     [
+      0.31,
+      0.41
+     ],
+     [
+      0.31,
+      0.37
      ]
     ]
    ],
@@ -8873,14 +8957,14 @@
  "fins_seen": {
   "dorsal": {
    "lab": [
-    88,
-    -7,
-    30
+    93,
+    -3,
+    10
    ],
    "tip_lab": [
-    88,
-    -7,
-    30
+    92,
+    -5,
+    20
    ],
    "film": 0.97,
    "web": 1.0,
@@ -8888,14 +8972,14 @@
   },
   "dorsal1": {
    "lab": [
-    88,
-    -7,
-    30
+    93,
+    -3,
+    10
    ],
    "tip_lab": [
-    88,
-    -7,
-    30
+    92,
+    -5,
+    20
    ],
    "film": 0.97,
    "web": 1.0,
@@ -8903,14 +8987,14 @@
   },
   "dorsal2": {
    "lab": [
-    88,
-    -7,
-    30
+    93,
+    -3,
+    10
    ],
    "tip_lab": [
-    88,
-    -7,
-    30
+    92,
+    -5,
+    20
    ],
    "film": 0.97,
    "web": 1.0,
@@ -9014,19 +9098,25 @@
  "cover_from": "photo 6973141: one faint line up to the side fin",
  "hand": {
   "style.cream": 0.0,
+  "skeleton.median.d2.baseBand": {
+   "w": 0.55
+  },
+  "skeleton.median.an.baseBand": {
+   "w": 0.45
+  },
   "scales.show": 0.2,
   "paint.eye.look": {
    "bright": 0.045,
    "ring": 0.16,
-   "iris2": "#3a2a1c",
+   "iris2": "#20160f",
    "inner": 0.06
   },
   "skeleton.gills.show": [
    0.6,
    0.0
   ],
-  "skeleton.median.d2.rays_show": 0.5,
-  "skeleton.median.an.rays_show": 0.5,
+  "skeleton.median.d2.rays_show": 0.22,
+  "skeleton.median.an.rays_show": 0.25,
   "skeleton.median.caudal.rays_show": 0.7
  },
  "hand_from": "flash white skin; the cheek is smooth and closed by one fine line (6973141)"
