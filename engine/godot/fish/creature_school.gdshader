@@ -13,7 +13,7 @@ render_mode cull_disabled, depth_draw_opaque;
 //! fit: use_albedo_tex use_normal_tex use_mr_tex use_ao_tex swim_on countershade flank_silver alpha_mode membrane fin_fill fin_hue irid cl_sao cl_amb
 //! fit: silver fin_flesh fin_see px_aa mirror_aa px_small belly_lift belly_fin cs_back_dark far_only cs_flash mir_spread flank_mint glint_cap
 //! fit: tone_spread fin_flank fin_over mirror_neutral mirror_lobe mir_spread_open mirror_lobe_small head_on eye_gaze eye_dome eye_foil organ_glow
-//! fit: lid_eye cheek_swell hy_share fan_on fold_on who_on who_coat who_laid who_half who_blush relief_fill mucus skin_deep under_shade enclosed cl_backlight cl_bands cl_flat cl_rim cl_sheen
+//! fit: lid_eye cheek_swell hy_share fan_on fold_on who_on who_coat who_laid who_half who_blush relief_fill mucus skin_deep under_shade enclosed cl_backlight cl_bands cl_flat cl_rim cl_sheen pale_fill
 //! fit: fin_clear fin_shows under_seen cl_debug cl_veil_bounce cl_own_fill cl_env_tir
 uniform vec4 albedo : source_color = vec4(1.0);
 // (never repeated: a fin's foot lies at the lower edge of its map, and seen at a slant its pixels took in the map's other edge, the coloured tips of other fins: two blue slivers along the
@@ -666,6 +666,15 @@ const float SKIN_DEEP_HUE = 0.25;      // how much of that is the pigment's own 
 //   out, because it is lit evenly", garden judges, three rounds). So a share of the sand's light stays, and the sea's own blue from the side fills in. Pale skin shows that whole;
 //   a pigment swallows the blue and would only turn muddy (an orange clownfish's chin went brown), so it takes UNDER_PIGMENT of it.
 uniform float under_shade = 0.0;
+// pale_fill: (nemo, 25 Dec) white skin read as white in the shade. Under and beside a fish the light is the water's, and a snapper's cheek painted as light as paint can be stood in it as blue
+//   grey plaster (every blind judge of 25 Dec), where a diver's eye and a film's lamp give pearl. So pale skin takes that light by its strength, in the warm white of the sunlit sand under it
+//   (PALE_HUE, which the garden's grade turns to a neutral white) and PALE_LIFT as strong: ESTIMATES set by eye on the snapper and the sergeant major (the snapper's belly: CIE Lab 62 -3 -5
+//   before, 68 0 -1 after). pale is how near the paint stands to white.
+uniform float pale_fill = 0.0;
+const vec3 PALE_HUE = vec3(1.2, 1.0, 0.62); const vec2 PALE_LIFT = vec2(2.5, 1.9);      // on the side | right under it (one strength all round: an all white sergeant major read as a flat card)
+const vec2 PALE_FROM = vec2(0.3, 2.5);      // from which paint on, by how near its three colours lie to each other | 1 / how much further until it is wholly pale
+const vec2 PALE_WHITE = vec2(0.25, 2.5);      // ... and by how light it is: grey is as colourless as white, and a snapper's grey mauve snout stood pink as a person's skin, a trevally's dark back washed out (blind judge, 25 Dec)
+const float PALE_PIGMENT = 0.75;      // a pigment's share, on the underside only (at 0.4 a clownfish's lower half stood muddy brown under a line, and a yellow scale in a fin's shade teal beside the white)
 // enclosed: (24 Dec) the mouth's lining. Its light comes in by the mouth and goes from wall to wall, so a wall gets what falls on the one across from it as well: the mean of the two
 //   sides. Lit as open skin the floor of an open mouth faced the water's roof and stood in clear blue under a sand-coloured palate (sergeant major, snapper).
 uniform float cl_sheen_end = -1.0;      // where the near body ends at the tail's root, along the fish at rest (0.5 = snout; creature_school_mesh.gd)
@@ -962,8 +971,9 @@ void fragment() {
 		if (enclosed > 0.0 && cl_wpos.y < water_y && bxf.x < 0.0) fl = mix(fl, 0.5 * (fl + creature_fill_veiled(z, 0.5 - 0.5 * wn.y) * cl_amb), enclosed);
 		if (under_shade > 0.0 && cl_wpos.y < water_y && bxf.x < 0.0) {
 			vec3 level = normalize(vec3(-water_sun_w.z, 0.0, water_sun_w.x) + vec3(1e-3, 0.0, 0.0)), sea = wl_glow(level, wl_v(z)) / max(water_exposure, 1e-12) * creature_share(vec3(0.7, 0.0, 0.7), z);      // across the sun: one colour for the whole underside
-			float pale = min(cl_dalb.r, min(cl_dalb.g, cl_dalb.b)) / max(max(cl_dalb.r, max(cl_dalb.g, cl_dalb.b)), 1e-4);
-			fl = mix(fl, UNDER_LIGHT.x * fl + UNDER_LIGHT.y * cl_amb * sea, under_shade * mix(UNDER_PIGMENT, 1.0, pale) * max(skin, clear * cl_over) * (1.0 - cl_small) * smoothstep(UNDER_FACING.x, UNDER_FACING.y, wn.y));
+			float top = max(cl_dalb.r, max(cl_dalb.g, cl_dalb.b)), pale = min(cl_dalb.r, min(cl_dalb.g, cl_dalb.b)) / max(top, 1e-4), under = smoothstep(UNDER_FACING.x, UNDER_FACING.y, wn.y);
+			fl = mix(fl, UNDER_LIGHT.x * fl + UNDER_LIGHT.y * cl_amb * sea, under_shade * mix(UNDER_PIGMENT, 1.0, pale) * max(skin, clear * cl_over) * (1.0 - cl_small) * under);
+			fl = mix(fl, dot(fl, vec3(0.2126, 0.7152, 0.0722)) * mix(PALE_LIFT.x, PALE_LIFT.y, under) * PALE_HUE, pale_fill * mix(PALE_PIGMENT * under, clamp((top - PALE_WHITE.x) * PALE_WHITE.y, 0.0, 1.0), clamp((pale - PALE_FROM.x) * PALE_FROM.y, 0.0, 1.0)) * (1.0 - cl_small));
 		}
 		if (fin_fill > 0.0 && web > 0.0 && cl_small < 1.0) {      // the light on a fin's far side, by how thin it is here
 			float thin = cl_backlight * web * fin_fill * (1.0 - max(col.a, fin_see_alpha_min)) * (1.0 - cl_small) * (fin_shows > 0.0 && cl_under.x > 0.0 ? 1.0 - cl_over : 1.0);      // (a flank lies behind the fin there, not lit water)
