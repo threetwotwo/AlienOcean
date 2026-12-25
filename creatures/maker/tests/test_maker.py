@@ -550,8 +550,9 @@ def test_scale_relief_covers_the_trunk(tmp_path):
     """the head mask in maps comes from form part labels; a part that labels the bare flank (a plate whose chamfer ran out
     still blending with the body: export r5) wiped the scale relief off the trunk. A scaled fish keeps relief on most of it."""
     # (res 1024: since round 6 no scale relief is drawn where a scale spans under maps.NYQ_LO texels; the proof record's 70 rows are
-    # 2-3 texels at 256, so its trunk is rightly flat there)
-    out = str(tmp_path / 'beryx'); build(REC, out, res=1024, dense_form=False, log=lambda *a: None)
+    # 2-3 texels at 256, so its trunk is rightly flat there; and since 25 Dec, when the rows were counted from the gill cover on, as published counts are, a scale is
+    # 1 / 1.4 as long: 1536 gives it the texels it had at 1024)
+    out = str(tmp_path / 'beryx'); build(REC, out, res=1536, dense_form=False, log=lambda *a: None)
     h = np.load(os.path.join(out, 'body_height.npy')); m = np.load(os.path.join(out, 'body_mask.npy')).astype(bool)
     assert (np.abs(h - np.median(h)) > 1e-4)[m].mean() > 0.4
 
@@ -2280,7 +2281,7 @@ def test_ao_style_coat_maps_and_fins_switch_by_env_only(tmp_path, monkeypatch):
     assert rec['paint']['grown'] == [] and rec['ao_style'] == 'abzu'                 # abzu: the band is its one pattern
     rec = dict(SL_mm=500.0, paint=dict(line=0.0, soft=1.0, grown=G(), silvery=True))      # (a silver fish: one that is no mirror keeps its own colours, own_colours)
     S.apply_record(rec, S.profile('nemo')); g = rec['paint']['grown']
-    assert len(g) == 2 and round(g[0]['size_SL'], 4) == 0.0104 and 'seat' not in g[0] and g[0]['budget'] is False and g[0]['lab'][0] < 15   # small dark specks ...
+    assert len(g) == 2 and round(g[0]['size_SL'], 4) == 0.0104 and g[0]['seat'] == 'scale' and g[0]['budget'] is False and g[0]['lab'][0] < 15   # small dark specks ...
     assert np.hypot(*g[1]['lab'][1:]) > 35 and '_pigment' not in g[1]        # ... and the blue spangles, stronger
     # round A2: the specks are pigment in the skin (a filter over the coat, masking part of the mirror) with a soft edge, not paint
     pg = g[0]['_pigment']; assert 0 < pg['T'] < 1 and 0 < pg['metal'] <= 1 and g[0]['_soften_SL'] > 0

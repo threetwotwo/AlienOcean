@@ -1,6 +1,6 @@
 """living skin: the last step of a coat, the same for every species. A grown coat says WHICH colour lies where; a flat patch of it still reads
 as paint (Gary 23 Dec: "coat work is still very weak"). On a real fish, and on Nestaeric's, one patch of one pigment is never one colour:
-  seat   the pigment sits in the scales, so a mark's border steps from scale to scale instead of cutting across them
+  lace   the pigment sits in the scales, densest along their edges: a mark ends scale by scale, as a net round bare middles, and is a net inside
   tone   colour cells lie densest on the back and thinnest low on the flank: every patch is deeper above, lighter and warmer below, and its
          hue drifts slowly along the body (structure, not speckle: nothing here is finer than FIELD_SL)
   scale  each scale has a dark pocket and a pale free edge, and is not quite its neighbour's colour
@@ -32,36 +32,43 @@ def smooth(a, b, v):
     t = np.clip((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t)
 
 
-def field(P, seed=0, sl=FIELD_SL):
+def field(P, seed=0, sl=FIELD_SL, cut=True):
     """a slow, smooth drift over the skin (-1..1): a few plane waves of nearby wavelengths, read at the skin's own points, both flanks alike in
     kind but not mirrored."""
     r = np.random.default_rng(1009 + seed); s = np.zeros(len(P))
     for _ in range(7):
         d = r.normal(size=3) * (1.0, 1.3, 0.6); d /= np.linalg.norm(d); s += np.sin(P @ d / (sl * r.uniform(0.7, 1.4)) + r.uniform(0, 6.283))
-    return np.clip(s / 3.2, -1, 1)
+    return np.clip(s / 3.2, -1, 1) if cut else s / 3.2      # (cut: a relief must not have the flat tops)
 
 
-SEAT_LINE = 0.25       # DEFAULT: the border of a mark with a line drawn round it (paint lines_edge) moves by no more than this share of the line's width
+MID_MEAN = 0.23      # the mean over a scaled skin of how near a point lies to its scale's middle (maps.scale_lattice mid)
+LACE_IN, LACE_HALF, LACE_EDGE = 0.40, 0.35, 0.10      # DEFAULT: how deep a mark's border feels the scales (x a scale's length, and never more than this x half the mark's own width: a thin
+                                                     # line stays a line), and how broad the edge of the pigment on one scale is (x a scale's length)
 
 
-def seat(P, SID, w, share, line=0.0):
-    """where each point of the skin reads the marks: `share` of the way toward the middle of the scale it lies on, so a mark's border turns
-    round the scales' free edges in small scallops, with its rims, and stays one clean line. (A mean per scale, laid over the drawn mark,
-    showed both: a ghost chain of scales, 23 Dec.) w: how much of the skin here is scaled. line: the width (SL) of the line round the mark:
-    where the scales are long (along the back fin's base) their middles lie further off than the clownfish's black line is wide, and it broke
-    into a row of splinters. -> index of the point to read, per point"""
+def lace(P, core, ring, mid, w, size, K, fade=None, line=0.0):
+    """a mark laid into the scales. Colour cells lie densest along a scale's edges and thinnest in its middle, so where a mark ends it ends scale by scale: the middles go bare
+    first, the net of the edges last (a sergeant major's yellow runs out down its flank as a net round white middles and its black bars have a saw's edge; close photo iNaturalist
+    120274840, Don Loarie, CC BY). Until 25 Dec a mark was one flat fill with a border cut round the scales: paper. mid: how near each point lies to its scale's middle (maps.scale_lattice),
+    w: how much of the skin is scaled there, size: a scale's length (SL); ring: the line drawn round the mark, `line` wide (SL): it is laid round what the mark has become,
+    so it stays one line of one breadth; fade: the mark runs out
+    over many scales (record fade_SL): the net shows all the way. -> (core, ring)"""
+    from .grown import lowpass
+    c = np.clip(core, 0, 1); u = c if ring is None else np.maximum(c, np.clip(ring, 0, 1)); on = u > 0.5
+    if on.sum() < 50 or (~on).sum() < 50: return core, ring
+    s = min(LACE_IN * size, LACE_HALF * half_width(P, on)); t = 0.5 + (K['lace'][1] if fade else K['lace'][0]) * w * (mid - MID_MEAN)
+    k = 0.25 if fade else float(np.clip(0.4 / s * LACE_EDGE * size, 0.08, 0.5)); read = lambda v: smooth(t - k / 2, t + k / 2, v if fade else v + (lowpass(P, v, s) - v) * np.clip(2 * w, 0, 1))      # (naked skin has no scales to feel: blurred there too, the fine green lines of a wrasse's pink face ran together, 25 Dec)
+    a = read(c)
+    if ring is None: return a, None
+    if not line or not (a > 0.5).any(): return a, np.clip(read(u) - a, 0, 1)
     from scipy.spatial import cKDTree
-    ids, inv = np.unique(SID + 0.1 * (P[:, 2] < 0), return_inverse=True); n = np.maximum(np.bincount(inv), 1)
-    mid = np.stack([np.bincount(inv, P[:, k]) / n for k in range(3)], -1)[inv]
-    k = np.where(w > 0.02)[0]; at = np.arange(len(P)); d = (mid[k] - P[k]) * (share * w[k])[:, None]
-    if line: d *= np.minimum(1, SEAT_LINE * line / np.maximum(np.linalg.norm(d, axis=1), 1e-9))[:, None]
-    at[k] = cKDTree(P).query(P[k] + d, workers=-1)[1]
-    return at
+    i = np.where(a > 0.5)[0]; near = np.where((a <= 0.999) & (lowpass(P, u, max(s, line)) > 0.02))[0]; d, j = cKDTree(P[i]).query(P[near], distance_upper_bound=line + 0.2 * size, workers=-1); e = max(LACE_EDGE * size, 0.3 * line)
+    r = np.zeros(len(P)); on = np.isfinite(d); r[near[on]] = 1 - smooth(line - e / 2, line + e / 2, d[on] - (a[i[j[on]]] - 0.5) * e); return a, np.clip(r - a, 0, 1)
 
 
-def crisp(core, width):
-    """a mark's border drawn in to `width` of its own soft edge (a photo's blur is the lens's, not the fish's)."""
-    c = np.clip(core, 0, 1); return np.maximum(smooth(0.5 - width / 2, 0.5 + width / 2, c), 0) if width < 1 else c
+def net(col, cover, mid, w, K):
+    """inside a mark, too: the middle of a scale holds less of its pigment (a black bar is a net of black round dusky ovals, a yellow back a net of yellow round lemon ones)."""
+    L = to_lab(col); m = np.clip(cover, 0, 1) * w * (mid - MID_MEAN); L[:, 0] = np.clip(L[:, 0] + K['net'][0] * m * (1 - L[:, 0] / 105), 0, 100); L[:, 1:] *= (1 - K['net'][1] * m)[:, None]; return to_rgb(L)
 
 
 RED_LINE, RED_EASE = 47.0, 3.0      # DEFAULT (deg, CIE Lab hue): an orange turns toward red as far as here, easing in over this much. sRGB red lies at 40
@@ -105,6 +112,20 @@ FLUSH = np.array([0.0, 13.0, 3.0])          # ESTIMATE, CIE Lab shift: blood nea
 BRUISE = np.array([[-7.0, 11.0, -10.0], [-3.0, -8.0, 9.0], [-5.0, -4.0, -11.0], [2.0, 10.0, 6.0]])      # ESTIMATE: plum, olive, slate, rust: what shows where pigment lies thin
 VEIN = np.array([-9.0, 3.0, -9.0])          # ESTIMATE: a vessel under skin reads blue-violet (red is scattered back less from depth)
 PLATE = np.array([[1.0, 8.0, -4.0], [1.0, -8.0, 3.0], [0.0, -3.0, -8.0], [1.0, 3.0, 8.0]])        # ESTIMATE: a scale's plates reflect rose, green, blue or gold
+
+
+GRAIN = (0.45, 0.35), (0.9, 0.9)      # ESTIMATE from photos (snapper, sergeant major, close): bare skin's own surface: low warts, their size x a scale's length and height x a scale's, and the slow
+                                       # unevenness of what lies under it (nerve canals, bone, muscle): its wavelength / 2 pi and height likewise
+
+
+def grain(P, scale, seed=3):
+    """the surface of skin that wears no scales (x a scale's height, mean 0): low round warts of uneven size, close together, over a slow unevenness. A head was as smooth as its cage up to 25 Dec, so light
+    stood on it in one clean spot: "plastic", every blind judge. scale: a scale's length (SL). Read in space, so both flanks are alike in kind and no seam of the map shows."""
+    (size, high), (slow, deep) = GRAIN; q = P / (size * scale); c = np.floor(q); wart = np.zeros(len(P))
+    hash_ = lambda k, s: np.mod(np.sin(k @ np.array([12.9898, 78.233, 37.719]) + s) * 43758.5453, 1.0)
+    for d in np.stack(np.meshgrid(*[(-1, 0, 1)] * 3, indexing='ij'), -1).reshape(-1, 3):
+        k = c + d; wart += (0.3 + 0.7 * hash_(k, seed + 7)) * np.exp(-((q - k - 0.5 - 0.7 * (np.stack([hash_(k, seed + i) for i in range(3)], -1) - 0.5)) ** 2).sum(1) / 0.13)
+    return high * (wart - 0.17) + deep * 0.5 * (field(P, 211 + seed, slow * scale, False) + 0.6 * field(P, 223 + seed, 0.45 * slow * scale, False))
 
 
 def rough_field(P, seed, sl):
@@ -241,6 +262,21 @@ def layers(col, P, hs, K, T, blood, vein=None, SID=None, w=None, h=None, meat=No
     hue = orange(h0 + d * (1 - w_) + r * np.tanh(d / r) * w_, h0, C); c1 = np.hypot(M[:, 1], M[:, 2]); return to_rgb(np.stack([np.clip(M[:, 0], 0, 99), c1 * np.cos(hue), c1 * np.sin(hue)], -1))
 
 
+def keep_hue(before, after, P=None):
+    """all that plays in a coat (warm backs, blood, bruises, plates) plays round its pigment's own hue: taken together it does not turn it. Each part had its own limit and all of them leaned to red:
+    the snapper's yellow, measured at 93 deg, was drawn at 83, "mustard orange, like glazed ceramic" (both blind judges, 25 Dec). Per hue of the coat before, the median turn is taken back.
+    P: the points; then a broad patch of the coat (HUE_WIDE) keeps no more than HUE_DRIFT of what is left: the whole flank was right on the mean while its middle leaned 5 deg to red and its back to green."""
+    A, B = to_lab(before), to_lab(after); C = np.hypot(A[:, 1], A[:, 2]); h0, h1 = np.arctan2(A[:, 2], A[:, 1]), np.arctan2(B[:, 2], B[:, 1]); d = np.angle(np.exp(1j * (h1 - h0))); w = smooth(25, 45, C); on = np.flatnonzero(C > 30)
+    if len(on) < 50: return after
+    at = np.radians(np.arange(-180, 180, 10)); near = lambda t: on[np.abs(np.angle(np.exp(1j * (h0[on] - t)))) < np.radians(10)]
+    D = np.array([np.median(d[k]) if len(k) >= 50 else 0.0 for k in map(near, at)]); h = h1 - w * np.interp(np.degrees(h0), np.r_[np.degrees(at), 180.0], np.r_[D, D[0]]); c = np.hypot(B[:, 1], B[:, 2])
+    if P is not None:
+        from .grown import lowpass
+        t = np.angle(np.exp(1j * (h - h0))); wide = lowpass(P, w * t, HUE_WIDE) / np.maximum(lowpass(P, w, HUE_WIDE), 0.05); r = np.radians(HUE_DRIFT); h = h - w * (wide - r * np.tanh(wide / r))
+    return to_rgb(np.stack([B[:, 0], c * np.cos(h), c * np.sin(h)], -1))
+
+
+HUE_WIDE, HUE_DRIFT = 0.05, 2.0      # DEFAULT (body lengths, deg): how wide a patch is broad; how far such a patch may lean from its pigment's own hue (smaller blotches, scales and vessels play on)
 HUE_HOLD = 4.0       # DEFAULT (deg): the most what lies under the skin turns the hue of a dense pigment (chroma past 30 to 50)
 UNDYED, DYE_SL = 0.75, 0.05      # DEFAULT: how much of the reds' own mean is taken back there, the mean read over this many body lengths
 OWN_HALF_MAX = 0.02      # DEFAULT (body lengths)

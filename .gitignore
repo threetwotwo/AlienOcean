@@ -21,9 +21,13 @@ engine/godot/assets/creatures/**/*.png
 # test level: lagoon assets copied in from project files (listed in assets.lock.json), and Gary's playtest reports
 engine/godot/assets/world/
 engine/godot/assets/look_refs/
+engine/godot/assets/creatures/nurse_shark/
+engine/godot/assets/creatures/glassy_sweeper/
 playtest_reports/
 
 # Terrain3D trial (perf thread 29 Nov): built locally from source, not in git yet
 engine/godot/addons/terrain_3d/
 engine/godot/assets/world/island/
 tools/worldmaker/.wm_cache/
+# the girl, light version: from the project files (assets.lock.json)
+engine/godot/assets/girl/light/*.png

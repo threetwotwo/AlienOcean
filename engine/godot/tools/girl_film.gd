@@ -1,0 +1,97 @@
+## Girl film 1.0.0 (25 Dec 2026): the player's girl, close and large, in the game's own water and light over plain sand: the quick look at her body, skirt, hair and
+## face while she moves. Loads in about a minute. The place she belongs in is filmed with tools/game_film.gd or the place's own tools.
+##   SCENE=still   she hangs in her made pose (no motion): CAMS="front,side,back,q,face,top" views of her
+##   SCENE=swim    the player's stick swims her: glide, turn, climb, dive, sprint, stop (22 s); the camera swims along. CAM=side|q|front|back|face, CAM=game the player's own camera
+## AO_GIRL_BODY=girl (this tool's own default)  OUT=dir  W=1280 HH=720  FROM=0 TO=22 seconds  EVERY=1 save every n-th frame  HOURS=11
+## Run: GALLIVM_PERF=no_aos_sampling AO_GIRL_BODY=girl OUT=/tmp/g SCENE=swim xvfb-run -a godot --path . --rendering-driver vulkan --fixed-fps 30 -s res://tools/girl_film.gd
+extends SceneTree
+
+const Packet := preload("res://core/m01_input/input_packet.gd")
+const Worlds := preload("res://tests/harness/test_worlds.gd")
+const DEEP := 6.0
+const VIEWS := {
+	"swim": [Vector3(-2.7, 1.45, -1.7), Vector3(0, 0.85, 0), 38.0], "swimside": [Vector3(3.2, 1.1, 0), Vector3(0, 0.80, 0), 38.0], "under": [Vector3(1.9, -0.6, -1.9), Vector3(0, 0.80, 0), 40.0], "behind": [Vector3(0.9, 1.9, 2.8), Vector3(0, 0.80, 0), 38.0],      # from (her frame: x her right, z behind her), to, field of view
+	"front": [Vector3(0.1, 0.95, -3.0), Vector3(0, 0.82, 0), 34.0], "side": [Vector3(3.0, 0.95, 0), Vector3(0, 0.82, 0), 34.0], "back": [Vector3(0.6, 1.5, 2.9), Vector3(0, 0.82, 0), 34.0],
+	"q": [Vector3(-1.9, 1.15, -2.3), Vector3(0, 0.82, 0), 34.0], "face": [Vector3(-0.35, 1.45, -1.05), Vector3(0, 1.42, 0), 30.0], "top": [Vector3(-0.8, 2.7, 1.5), Vector3(0, 0.95, 0), 34.0]}
+
+var wr: WorldRoot; var cam: Camera3D; var rig: ActorRig; var water
+var t := 0.0; var frame := 0; var n := 0; var ci := -1; var wait := 40
+var gcam: Camera3D = null
+var views: PackedStringArray; var still := false; var yaw := 0.0; var to_ := 22.0; var from_ := 0.0; var every := 1; var model: Node3D
+static func _env(k: String, d: String) -> String: return OS.get_environment(k) if OS.get_environment(k) != "" else d
+
+func _initialize() -> void:
+	root.size = Vector2i(int(_env("W", "1280")), int(_env("HH", "720"))); root.use_taa = false; root.screen_space_aa = Viewport.SCREEN_SPACE_AA_SMAA; root.msaa_3d = Viewport.MSAA_4X if _env("MSAA", "") == "1" else Viewport.MSAA_DISABLED
+	still = _env("SCENE", "swim") == "still"; views = _env("CAMS", "q,front,side,back,face").split(","); to_ = float(_env("TO", "22")); from_ = float(_env("FROM", "0")); every = int(_env("EVERY", "1"))
+	DirAccess.make_dir_recursive_absolute(_env("OUT", "/tmp/girl"))
+	Engine.physics_ticks_per_second = 60; Engine.max_physics_steps_per_frame = 40
+	wr = WorldRoot.new(); wr.floor_y = -DEEP; root.add_child(wr); wr.hours = float(_env("HOURS", "11")); wr.tide_on = false
+	cam = Camera3D.new(); root.add_child(cam); wr.attach_camera(cam); root.add_child(wr.make_surface())
+	var sand := MeshInstance3D.new(); var pl := PlaneMesh.new(); pl.size = Vector2(300, 300); pl.subdivide_width = 60; pl.subdivide_depth = 60; sand.mesh = pl; sand.position.y = -DEEP
+	var m := ShaderMaterial.new(); m.shader = load("res://look/body_surface.gdshader"); m.set_shader_parameter("masks_in_color", false); m.set_shader_parameter("tint", Vector3(0.50, 0.44, 0.33)); m.set_shader_parameter("roughness_base", 0.9); sand.material_override = m; root.add_child(sand)
+	var sb := StaticBody3D.new(); var cs := CollisionShape3D.new(); var bx := BoxShape3D.new(); bx.size = Vector3(300, 2, 300); cs.shape = bx; sb.position.y = -DEEP - 1.0; sb.add_child(cs); root.add_child(sb)
+	water = Water.new()
+	if still:
+		model = load("res://adapters/godot/girl_model.gd").new(); root.add_child(model); model.position = Vector3(0, -DEEP + 1.2, 0)
+	else:
+		rig = ActorRig.new(); root.add_child(rig); rig.spawn(Vector3(0, -DEEP + 2.0, 0), true)
+		if _env("CAM", "q") == "game": gcam = load("res://adapters/godot/camera_rig.gd").new(); gcam.body = rig.body; gcam.exclude.append(rig.body.get_rid()); root.add_child(gcam)
+
+class Water:
+	var level := 0.0
+	func water_y(_x: float, _z: float, _t: float) -> float: return 0.0
+	func current(_p: Vector3, _t: float) -> Vector3: return Vector3.ZERO
+
+func _input_at(s: float):
+	var k = Packet.new(); k.cam_yaw = yaw
+	if s < 1.0: return k
+	if s < 6.0: k.move = Vector2(0, 0.8)
+	elif s < 10.0: k.move = Vector2(0, 1); yaw += 0.55 / 60.0
+	elif s < 12.0: k.move = Vector2(0, 1); k.cam_pitch = 0.45
+	elif s < 14.5: k.move = Vector2(0, 1); k.cam_pitch = -0.5
+	elif s < 18.0: k.move = Vector2(0, 1); k.thrust = 1.0
+	return k
+
+func _rest_pose() -> Dictionary:      # the pose she was built in
+	var p := {}
+	for b in model.BONES: p[b] = model.global_transform * (model.rest[b] as Transform3D)
+	p["lid_l"] = p["lid_l"] * Transform3D(Basis(Vector3.RIGHT, model.RIG.LID_OPEN)); p["lid_r"] = p["lid_r"] * Transform3D(Basis(Vector3.RIGHT, model.RIG.LID_OPEN))
+	return p
+
+func _physics_process(dt: float) -> bool:
+	if still: model.apply(_rest_pose()); return false
+	if wait > 0: return false
+	var k = _input_at(t); rig.tick(dt, k, water, t); t += dt
+	if gcam != null: gcam.lie = rig.lie_share(); gcam.yaw = k.cam_yaw; gcam.pitch = k.cam_pitch; gcam.tick(dt, rig.eye_point(), Vector2.ZERO, 0.0)
+	return false
+
+func _process(_d: float) -> bool:
+	if wait > 0:
+		wait -= 1
+		if wait > 0:
+			if rig != null: _aim("q", Vector3(0, -DEEP + 2.6, 0), 0.0)
+			return false
+	if still and ci >= 0:
+		root.get_texture().get_image().save_png("%s/%s.png" % [_env("OUT", "/tmp/girl"), views[ci]]); print("GIRL ", views[ci], " ", Time.get_ticks_msec() / 1000, " s")
+	if still:
+		ci += 1
+		if ci >= views.size(): quit(); return true
+		_aim(views[ci], model.position, 0.0); wait = 6
+		return false
+	if rig.pose.is_empty(): return false
+	rig.draw(1.0)
+	if frame > 0 and frame % every == 0 and t >= from_: root.get_texture().get_image().save_jpg("%s/f%04d.jpg" % [_env("OUT", "/tmp/girl"), n], 0.93); n += 1
+	frame += 1
+	var c := rig.centre()
+	if _env("CAM", "q").begins_with("head"):      # rides with her head: headq, headside, headback, headtop
+		var h: Transform3D = rig.pose.headMat; var o: Vector3 = {"headq": Vector3(-0.5, 0.1, -0.95), "headside": Vector3(1.15, 0.1, 0), "headback": Vector3(-0.5, 0.35, 1.0), "headfront": Vector3(0, 0.05, -1.1)}[_env("CAM", "q")]
+		var at := h * Vector3(0, 0.1, 0); cam.look_at_from_position(at + h.basis.orthonormalized() * o, at, h.basis.y); wr.set_fov(34.0); wr.apply(cam.global_position.y)
+		if t >= to_: print("GIRL film ", n, " frames, ", Time.get_ticks_msec() / 1000, " s"); quit(); return true
+		return false
+	if gcam != null: cam.global_transform = gcam.global_transform; wr.set_fov(gcam.fov); wr.apply(cam.global_position.y)
+	else: _aim(_env("CAM", "q"), c - Vector3(0, 0.82, 0), rig.body.motor.facing_yaw)
+	if t >= to_: print("GIRL film ", n, " frames, ", Time.get_ticks_msec() / 1000, " s"); quit(); return true
+	return false
+
+func _aim(v: String, at: Vector3, turn: float) -> void:
+	var c: Array = VIEWS[v]; var b := Basis(Vector3.UP, turn); cam.look_at_from_position(at + b * (c[0] as Vector3), at + b * (c[1] as Vector3), Vector3.UP); wr.set_fov(c[2]); wr.apply(cam.global_position.y)

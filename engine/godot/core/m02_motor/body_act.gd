@@ -36,7 +36,7 @@ const APPROACH_SPEED := 0.75   # walk input while going to the seat
 const TURN_RATE := 2.2         # rad/s, turning round to sit (the camera's own limit is 2.4 x 1.45)
 const LOOK_LIMIT := {"stool": 1.85, "bench": 1.85, "bunk": 1.85}
 
-var kind := ""                 # "", "rest", "ride"
+var kind := ""                 # "", "rest", "ride", "aboard"
 var phase := ""
 var phase_t := 0.0             # s in this phase
 var refused := ""              # why the last request was refused ("" accepted)
@@ -86,6 +86,7 @@ func active() -> bool:
 ## true while the act places her (the swimmer is not integrated)
 func holding() -> bool:
 	if kind == "ride": return true
+	if kind == "aboard": return aboard.holding()
 	return kind == "rest" and not (phase in ["approach", "turn"])
 
 ## 0..1 progress of the current transition phase
@@ -502,6 +503,20 @@ func _begin_release() -> void:
 	release_from = cv
 	_go("release")
 
+# ---------------------------------------------------------------- aboard a small sub (core/m09_vessel/aboard.gd does it all; phase is copied for the rig)
+const Aboard := preload("res://core/m09_vessel/aboard.gd")
+var aboard = null
+func request_board(vessel, s, seat := 0) -> bool:
+	refused = ""
+	if kind != "": refused = "busy"; return false
+	var a := Aboard.new()
+	if not a.begin(vessel, s, seat): refused = a.refused; return false
+	aboard = a; kind = "aboard"; want = ""; _go(a.phase)
+	return true
+
+func leave_vessel() -> void:
+	if kind == "aboard": aboard.want_out = true
+
 # ---------------------------------------------------------------- tick
 func _end() -> void:
 	kind = ""
@@ -519,6 +534,11 @@ func step(dt: float, s, inp: Dictionary) -> bool:
 	if kind == "": return false
 	phase_t += dt
 	if kind == "rest": return _step_rest(dt, s, inp)
+	if kind == "aboard":
+		var held: bool = aboard.step(dt, s, inp)
+		if aboard.phase == "": refused = aboard.refused; _end(); aboard = null
+		else: phase = aboard.phase; phase_t = aboard.phase_t
+		return held
 	if kind == "ride":
 		if rider == null or not is_instance_valid(rider):
 			_end()

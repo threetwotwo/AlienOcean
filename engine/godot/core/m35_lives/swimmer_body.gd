@@ -12,6 +12,8 @@ var vel := Vector3.ZERO
 var turn := 1.6                         # rad/s, the most
 var dash := 0.09                        # s: how soon it is up to speed in a hurry; a big one needs longer
 var half := 0.25                        # m: how much room it needs
+var gap := 0.25                         # m: how far it keeps off the floor ahead, over its own half; 0 to come down on it
+var bend := 0.0                         # m: the tightest round a long body swims (a third of its length); 0 = it turns on the spot, as a small one does
 var over := true                        # may it go over a low coral; an eel goes round
 var through = null                      # the one solid it may enter (an eel in a coral), or null
 var trail := PackedVector3Array()       # where its nose was, newest first, a point every STEP
@@ -48,15 +50,17 @@ func step(dt: float, goal: Vector3, v: float, floor_y: Callable, solids: Array, 
 	var p_goal := clampf(asin(clampf(look.normalized().y, -1.0, 1.0)), -0.6, 0.6) if v_want > 0.12 else 0.0
 	if nose != 0.0: p_goal = nose
 	var most := turn * (2.6 if hurry else 1.0)
+	if bend > 0.0 and not hurry: most = minf(most, maxf(speed / bend, 0.22))
 	var e := wrapf(y_goal - yaw, -PI, PI)
 	var y0 := _yv
 	_yv = lerpf(_yv, clampf(e * 3.2, -most, most), 1.0 - exp(-9.0 * dt)); yaw = wrapf(yaw + (y0 + _yv) * 0.5 * dt, -PI, PI)
 	var p0 := _pv
-	_pv = lerpf(_pv, clampf((p_goal - pitch) * 3.0, -1.6, 1.6), 1.0 - exp(-9.0 * dt)); pitch += (p0 + _pv) * 0.5 * dt
-	v_want *= clampf(1.25 - absf(e) / 1.6, 0.12 if not hurry else 0.55, 1.0)    # slows into a turn
+	var tilt := 1.6 if bend <= 0.0 or hurry else clampf(speed / bend, 0.08, 1.6)      # a long body lifts its nose no faster than the rest can follow
+	_pv = lerpf(_pv, clampf((p_goal - pitch) * 3.0, -tilt, tilt), 1.0 - exp(-9.0 * dt)); pitch += (p0 + _pv) * 0.5 * dt
+	v_want *= clampf(1.25 - absf(e) / 1.6, 0.55 if hurry or bend > 0.0 else 0.12, 1.0)    # slows into a turn
 	# it swims along its nose; slow, it sculls any way with its fins, which is how a fish hangs in front of something. Its velocity as a
 	# whole eases (never its speed and direction apart: that shook when it hung on the spot)
-	var side_ := clampf(1.0 - speed / 1.2, 0.0, 1.0) if not hurry else 0.7
+	var side_ := (clampf(1.0 - speed / 1.2, 0.0, 1.0) if bend <= 0.0 else 0.08) if not hurry else 0.7
 	var goal_v := (fwd().lerp(want, side_).normalized() if nose == 0.0 else want) * v_want
 	var y := 2.7725887 / (dash if hurry else 0.6)
 	if not hurry: _a = _a.limit_length(6.0)                                   # after a strike it glides out
@@ -121,9 +125,13 @@ func _clear(want: Vector3, look: float, floor_y: Callable, solids: Array) -> Vec
 	var rise := -INF
 	for a in [0.5, 1.3, 2.4]:
 		if a > look + 0.4: break
-		var q := pos + out.normalized() * float(a); rise = maxf(rise, (float(floor_y.call(q.x, q.z)) + half + 0.25 - q.y) / float(a))
+		var q := pos + out.normalized() * float(a); rise = maxf(rise, (float(floor_y.call(q.x, q.z)) + half + gap - q.y) / float(a))
 	if rise > 0.0: out.y += rise * 1.3
 	return out.normalized()
+
+## It has been moved as it lies: the way it came goes with it.
+func shift(d: Vector3) -> void:
+	for i in trail.size(): trail[i] += d
 
 ## The point s metres back along the way it came.
 func back(s: float) -> Vector3:

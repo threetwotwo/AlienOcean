@@ -6,7 +6,7 @@ extends "res://tools/coherence_shots.gd"
 ##   still  the lens stands: 6 frames in a row. What changes between them is shimmer.
 ##   run    the lens stands and the world runs (fish, sea, grass): the last AO_CLEAN_KEEP of 30 frames, the same moments of waves and light for all, and truth_run_* at full size.
 ## and once truth.png: the last pose at full size, no enlarging, TAA settled for AO_CLEAN_TRUTH frames (0 = none). AO_CLEAN_RUN=0 leaves the runs out.
-## AO_CLEAN="name=mode:scale[:still0][:react1][:soft0.02][:smaa][:oldwater][:oldlight][:light10][:share0.6],..."  mode fsr1 | fsr2 | metalfx | none; still0 = the reef sends its picks as before 23 Dec; react1 = FSR 2 with the full reactive mask, as before 24 Dec; soft0.02 = the water overhead as a soft mirror, ripple 0.02; smaa = Godot's edge smoothing after it (FSR 2 leaves small steps on what moves fast)
+## AO_CLEAN="name=mode:scale[:still0][:react1][:soft0.02][:smaa][:oldwater][:oldlight][:light10][:share0.6][:lines1440],..."  mode fsr1 | fsr2 | metalfx | none; still0 = the reef sends its picks as before 23 Dec; react1 = FSR 2 with the full reactive mask, as before 24 Dec; soft0.02 = the water overhead as a soft mirror, ripple 0.02; lines1440 = enlarged to 1440 lines only, as Quality does on the Mac (scale is then the share of those, .4946; the saved pictures are that small); smaa = Godot's edge smoothing after it (FSR 2 leaves small steps on what moves fast)
 ## Run as coherence_shots.gd (same arguments and settings), with --script res://tools/clean_film.gd --fixed-fps 30, AO_CLEAN_VIEW=key; on a Mac tools/clean_film.sh does it all
 ## (full screen: the game's own size; Metal has the metalfx mode, the cloud does not).
 ## Measured by tools/clean_measure.py.
@@ -50,6 +50,9 @@ func _levers(f: PackedStringArray) -> void:
 	for w in f:
 		if w.begins_with("light"): LightFreshEffect.GAIN = float(w.substr(5))
 		if w.begins_with("share"): SeaFreshEffect.FSR2_SHARE = float(w.substr(5))
+	var lines := 0
+	for w in f: if w.begins_with("lines"): lines = int(w.substr(5))
+	Graphics.picture_lines(root, lines)
 	WorldRoot.RIPPLE = r; SeaMirrorEffect.soft = r >= 0.0; RenderingServer.global_shader_parameter_set("water_ripple", r)
 
 func _world(on: bool) -> void:

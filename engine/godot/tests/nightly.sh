@@ -77,6 +77,7 @@ suite place_door "$G" --headless --path . --script res://tests/test_place_door.g
 suite calm_garden env GODOT="$G" OUT="${OUT:-/tmp}/calm_garden" tests/run_calm_garden.sh
 suite reef_mirror_copy $XVFB "$G" --path . --rendering-driver vulkan --windowed --resolution 64x64 --script res://tests/test_reef_mirror_copy.gd
 suite sea_view env GALLIVM_PERF=no_aos_sampling $XVFB "$G" --path . --rendering-driver vulkan --fixed-fps 15 --script res://tests/test_sea_view.gd
+suite thin_far env GALLIVM_PERF=no_aos_sampling $XVFB "$G" --path . --rendering-driver vulkan --fixed-fps 15 --script res://tests/test_thin_far.gd      # 25 Dec: a fin's two faces far from the origin
 suite sea_shafts env GALLIVM_PERF=no_aos_sampling $XVFB "$G" --path . --rendering-driver vulkan --fixed-fps 15 --script res://tests/test_sea_shafts.gd
 suite god_rays env GALLIVM_PERF=no_aos_sampling $XVFB "$G" --path . --rendering-driver vulkan --fixed-fps 15 --script res://tests/test_god_rays.gd
 suite far_sea env GALLIVM_PERF=no_aos_sampling $XVFB "$G" --path . --rendering-driver vulkan --fixed-fps 15 --script res://tests/test_far_sea.gd
@@ -93,6 +94,7 @@ suite net_cells $XVFB "$G" --path . --rendering-driver vulkan --script res://tes
 suite soft_dye env GALLIVM_PERF=no_aos_sampling $XVFB "$G" --path . --rendering-driver vulkan --fixed-fps 15 --script res://tests/test_soft_dye.gd
 suite lagoon_light python3 tools/lagoon_light_check.py
 suite cortao env OUT="$OUT" bash tests/run_cortao.sh
+suite cave_noon env OUT="$OUT/cave_noon" GAME=1 bash tests/run_cave_noon.sh      # the First Cave toward noon, 12 checks (~8 min with the game visits)
 suite look_check env OUT="$OUT/look" bash tests/run_look_check.sh
 suite drawn env OUT="$OUT" bash tests/run_drawn.sh
 suite soak env OUT="$OUT" bash tests/run_soak.sh

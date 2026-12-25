@@ -5,7 +5,8 @@
 ## SC4 the lever hands the shadow back to the drawn rock and returns
 ## SC5 every big coral of the dress casts from a copy too, half its triangles or fewer and within CORAL_ERR, but no sea fan does (it sways, a copy would not)
 ## SC6 the copies have coarser levels for far off, and each level is a whole copy (no triangle of a level uses a corner of another)
-## Planted fault: --fault noerr (no error allowed, so no LOD may be used) must fail SC1.
+## SC7 a big stone with no coarser level good enough for near by still gets a copy: its full shape near, coarser levels far off
+## Planted fault: --fault noerr (no error allowed near by, so every copy keeps its full shape there) must fail SC2.
 ## Run: godot --headless --path . --script res://tests/test_shadow_copy.gd [-- --fault noerr]     exit 0 = green
 extends SceneTree
 
@@ -61,5 +62,8 @@ func _initialize() -> void:
 			if Array(li).min() <= top: mixed += 1
 			top = Array(li).max()
 	bad += rep.call("SC6", lv > 0 and none == 0 and mixed == 0, "%d far levels, copies without %d, levels that share corners %d" % [lv, none, mixed])
+	var ball := SphereMesh.new(); ball.radial_segments = 96; ball.rings = 48; var im := ImporterMesh.new(); im.add_surface(Mesh.PRIMITIVE_TRIANGLES, ball.get_mesh_arrays()); im.generate_lods(25.0, 60.0, [])
+	var stone := im.get_mesh(); var first := float(RenderingServer.mesh_get_surface(stone.get_rid(), 0).lods[0].edge_length); var c7 := ShadowCopy.make(stone, ShadowCopy.MAX_ERR * 1.1 / first)      # its finest coarser level just misses
+	bad += rep.call("SC7", not c7.is_empty() and c7.tris == c7.src_tris and c7.err == 0.0 and c7.far > 0, "a stone that just misses: %s" % str(c7))
 	print("SHADOW_COPY ", "green" if bad == 0 else "RED")
 	d.free(); quit(0 if bad == 0 else 1)

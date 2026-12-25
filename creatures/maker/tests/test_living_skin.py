@@ -42,9 +42,44 @@ def test_a_stripe_is_purest_along_its_middle_and_the_skin_beside_it_deeper():
     a, b = read(dict(k, core=0.0, halo=0.0)); assert abs(a) < 0.5 and abs(b) < 0.5      # planted: a strip of tape
 
 
-def test_a_blurred_border_is_drawn_in():
-    c = np.linspace(0, 1, 101); q = skin.crisp(c, 0.5); w = lambda v: ((v > 0.1) & (v < 0.9)).sum()
-    assert w(q) < 0.55 * w(c) and q[50] == 0.5 and q[0] == 0 and q[-1] == 1
+def scaled(size=0.03, n=(420, 260), long=0.42):
+    """a flat patch of scaled skin -> (points, how near each lies to its scale's middle, the scale's id, grid shape)"""
+    from creature_maker.maps import scale_lattice
+    x, y = np.meshgrid(np.linspace(0, long, n[0]), np.linspace(0, long * n[1] / n[0], n[1])); h, SID, mid = scale_lattice(x.ravel() / size, y.ravel() / (0.82 * size), mid=True)
+    return np.c_[x.ravel(), y.ravel(), np.full(x.size, 0.05)], mid, SID, x.shape
+
+
+def test_a_mark_ends_scale_by_scale():
+    """a bar's border: where it runs through a scale, the scale's middle is bare and its edges still hold colour; far inside and far outside nothing changes, and the bar keeps its breadth.
+    Planted: no lace (a border that knows no scale)."""
+    P, mid, SID, shp = scaled(); d = 0.06 - np.abs(P[:, 0] - 0.21); c = np.clip(d / 0.004 + 0.5, 0, 1); one = np.ones(len(P))
+    def read(k):
+        a, _ = skin.lace(P, c, None, mid, one, 0.03, k); at = np.abs(d) < 0.004; return a[at & (mid < 0.1)].mean() - a[at & (mid > 0.6)].mean(), a
+    k, a = read(K); assert k > 0.5 and a[d > 0.02].min() > 0.98 and a[d < -0.02].max() < 0.02 and abs(a.mean() / c.mean() - 1) < 0.04, (k, a.mean() / c.mean())
+    assert abs(read(dict(K, lace=(0.0, 0.0)))[0]) < 0.15
+
+
+def test_a_mark_that_runs_out_is_a_net_all_the_way():
+    P, mid, SID, shp = scaled(); c = np.clip((0.15 - P[:, 1]) / 0.12, 0, 1); a, _ = skin.lace(P, c, None, mid, np.ones(len(P)), 0.03, K, fade=0.04); half = (c > 0.35) & (c < 0.65)
+    assert a[half & (mid > 0.7)].mean() < 0.1 and a[half & (mid < 0.05)].mean() > 0.9
+
+
+def test_bare_skin_has_no_net_and_a_blurred_border_is_drawn_in():
+    P, mid, SID, shp = scaled(); c = np.clip((0.06 - np.abs(P[:, 0] - 0.21)) / 0.02 + 0.5, 0, 1); a, _ = skin.lace(P, c, None, mid, np.zeros(len(P)), 0.03, K); A = a.reshape(shp); C = c.reshape(shp)
+    w = lambda v: ((v > 0.1) & (v < 0.9)).sum(); assert np.ptp(A, axis=0).max() < 0.05 and w(A) < 0.8 * w(C)
+
+
+def test_a_thin_line_between_two_marks_stays_open_on_bare_skin():
+    """the fine green lines of a moon wrasse's pink face (25 Dec): the face has no scales, so nothing there may blur a mark. Planted: the same marks on scaled skin, where the gap is felt over a scale and closes."""
+    P, mid, SID, shp = scaled(); x = np.abs(P[:, 0] - 0.21); c = np.clip((np.minimum(x - 0.003, 0.1 - x)) / 0.001 + 0.5, 0, 1); gap = x < 0.002
+    open_ = lambda w: 1 - skin.lace(P, c, None, mid, np.full(len(P), w), 0.03, K)[0][gap].mean()
+    assert open_(0.0) > 0.9 and open_(1.0) < 0.6
+
+
+def test_inside_a_mark_the_middle_of_a_scale_holds_less_pigment():
+    P, mid, SID, shp = scaled(); one = np.ones(len(P)); L = lambda rgb, on: skin.to_lab(skin.net(np.tile(np.asarray(rgb, float), (len(P), 1)), on, mid, one, K))
+    black, gold, bare = L((0.012, 0.012, 0.02), one), L((0.8, 0.62, 0.02), one), L((0.8, 0.62, 0.02), 0 * one); mean = lambda q: q[mid > 0.7].mean(0) - q[mid < 0.05].mean(0)
+    assert mean(black)[0] > 5 and mean(gold)[2] < -10 and np.abs(mean(bare)).max() < 1e-6 and np.linalg.norm(gold.mean(0) - bare.mean(0)) < 3
 
 
 def test_the_skin_shows_more_than_one_pigment_up_close_and_keeps_its_mean():
@@ -118,17 +153,11 @@ def test_the_shade_behind_a_gill_cover_is_no_red_line_on_an_orange():
     hue = np.degrees(np.arctan2(L[near, 2], L[near, 1])); assert L[near, 0].max() < 52 and np.abs(hue - np.degrees(np.arctan2(62, 50))).max() < 2.5      # darker, the same orange
 
 
-def test_a_line_round_a_mark_stays_one_line_over_long_scales():
-    """the clownfish's black line is thinner than a long scale's half: its border may turn round the scales by a share of the line's width
-    only. Planted: the seat without the line's width (the line broke into splinters along the back fin's base)."""
-    x, y = np.meshgrid(np.linspace(0, 0.3, 301), np.linspace(0, 0.1, 101)); P = np.c_[x.ravel(), y.ravel(), np.full(x.size, 0.01)]
-    row = (P[:, 1] / 0.008).astype(int); SID = row * 100 + ((P[:, 0] + 0.05 * (row % 2)) / 0.1).astype(int)          # scales a tenth of the body long, staggered
-    line = 0.009; ink = (np.abs(P[:, 0] - 0.135) < line / 2).astype(float)
-    def shift(width):
-        at = skin.seat(P, SID, np.ones(len(P)), 0.15, width); rows = ink[at].reshape(x.shape)
-        c = np.array([x[0][r > 0.5].mean() if (r > 0.5).any() else np.nan for r in rows]); return np.nanmax(np.abs(c - 0.135)), (rows > 0.5).any(1).all()
-    off, whole = shift(line); assert whole and off <= 0.3 * line, off
-    off, _ = shift(0.0); assert off > 0.5 * line, off
+def test_a_line_round_a_mark_stays_one_line_and_goes_with_its_border():
+    """the clownfish's black line: the border gives way in the scales' middles, and the line round it goes the same way, unbroken and as wide as it was."""
+    P, mid, SID, shp = scaled(); d = 0.05 - np.abs(P[:, 0] - 0.21); line = 0.008; c = np.clip(d / 0.002 + 0.5, 0, 1); u = np.clip((d + line) / 0.002 + 0.5, 0, 1)
+    a, r = skin.lace(P, c, u - c, mid, np.ones(len(P)), 0.03, K, line=line); R = (r.reshape(shp) > 0.4)[:, :shp[1] // 2]; step = 0.42 / shp[1]; wide = R.sum(1) * step
+    assert R.any(1).all() and abs(np.median(wide) / line - 1) < 0.35 and wide.min() > 0.3 * line and wide.max() < 2.2 * line, (np.median(wide), wide.min(), wide.max())
 
 
 def test_an_orange_never_turns_red():
@@ -175,3 +204,75 @@ require("fs").writeFileSync(process.argv[4], JSON.stringify(Array.from(r.core)))
     jf, of = tmp_path / 'j.json', tmp_path / 'o.json'; json.dump(dict(V=V.tolist(), F=F, PV=P.tolist(), S=S, O=[blade(s, w) for s, w in zip(S, W)]), open(jf, 'w'))
     subprocess.run(['node', str(js), os.path.join(os.path.dirname(GC.__file__), 'grow_rd.js'), str(jf), str(of)], check=True)
     c = np.array(json.load(open(of))).reshape(8, 141); assert c.min() > 0.9, c.min(1).round(2)
+
+
+def test_a_coat_keeps_its_pigments_own_hue():
+    """25 Dec, both blind judges: "mustard orange". Everything that plays in a coat leaned a little to red, and together it turned a yellow measured at 93 deg to 83."""
+    rng = np.random.default_rng(3); n = 4000; L = np.zeros((n, 3)); L[:, 0] = 70 + 5 * rng.normal(size=n); h = np.radians(93 + 3 * rng.normal(size=n)); c = 60 + 5 * rng.normal(size=n); L[:, 1], L[:, 2] = c * np.cos(h), c * np.sin(h)
+    L[:1000, 1:] = 0.03 * L[:1000, 1:]      # a pale belly beside it
+    A = skin.to_rgb(L); L = skin.to_lab(A); hue = lambda M: np.degrees(np.arctan2(M[:, 2], M[:, 1])); q = np.radians(hue(L) - 10 + 6 * rng.normal(size=n)); c = np.hypot(L[:, 1], L[:, 2]); T = np.c_[L[:, 0] - 3, c * np.cos(q), c * np.sin(q)]
+    B = skin.to_rgb(T); K = skin.to_lab(skin.keep_hue(A, B)); k = slice(1000, None); was = np.median(hue(skin.to_lab(B))[k] - hue(L)[k])
+    assert was < -6 and abs(np.median(hue(K)[k] - hue(L)[k])) < 1, was      # the lean is gone
+    assert np.std(hue(K)[k] - hue(L)[k]) > 4 and np.abs(K[k, 0] - T[k, 0]).max() < 6      # the play round it and the tone are not
+    assert np.abs(skin.keep_hue(A, B)[:1000] - B[:1000]).max() < 0.02      # what has no hue of its own is left as it is
+
+
+def test_two_pigments_meet_without_mud():
+    """25 Dec: a moon wrasse's green stalk and pink tail met in a brown plate."""
+    from creature_maker.cage.near_fins import pigments
+    from creature_maker.maps import lab_rows
+    lin = lambda q: np.where(q <= 10.3, q / 255 / 12.92, ((q / 255 + 0.055) / 1.055) ** 2.4); chroma = lambda q: np.hypot(*lab_rows(lin(q))[:, 1:].T)
+    a, b = np.array([[70., 150, 80]]), np.array([[230., 110, 120]]); w = np.array([[0.5]]); m = pigments(a, b, w)
+    assert np.abs(pigments(a, b, 0 * w) - a).max() < 1.5 and np.abs(pigments(a, b, 0 * w + 1) - b).max() < 1.5
+    assert chroma(m)[0] > 1.5 * chroma(a * 0.5 + b * 0.5)[0], (chroma(m), chroma(a * 0.5 + b * 0.5))
+
+
+def test_a_tail_leaves_its_stalk_along_the_skin():
+    """25 Dec, both blind judges: "a tail plugged in": the traced fan began wider than the stalk, a step in the silhouette."""
+    from types import SimpleNamespace as NS
+    from creature_maker import fins, form
+    X, tip = 1.0, form.TAIL_TIP; one = lambda x: np.ones_like(np.asarray(x, float)); f = NS(XEND=X, TOP=lambda x: 0.05 * one(x), BOT=lambda x: -0.05 * one(x), lobe=one, sec=lambda x: np.zeros(4)); f.stalk = lambda *a, **k: form.Form.stalk(f, *a, **k)
+    x0 = X - tip - fins.TAIL_ROOT_DEPTH; t = np.linspace(0, 1, 60); up = np.c_[x0 + 0.25 * t, 0.062 + 0.1 * t]; E = np.r_[up * [1, -1], (up * [1, 1])[::-1]]; O = fins.off_stalk(E, f)
+    assert np.abs(np.abs(O[[0, -1], 1]) - 0.05).max() < 1e-6 and np.abs(np.diff(np.abs(O[:60, 1]))).max() < 0.006      # begins on the stalk's own outline and swings out in one line
+    far = E[:, 0] > x0 + fins.TAIL_FILLET * 0.05 + 1e-6; assert np.allclose(O[far], E[far])      # past the fillet the photo's outline stands
+
+
+def test_a_bar_runs_part_of_the_way_up_a_fin():
+    """25 Dec: a sergeant major's bars and yellow, painted to its back fin's edge, were a flag; run_on 0.38 = that share of a ray up."""
+    from creature_maker import fins
+    lay = lambda r: dict(kind='grown', express='soft', lab=[20., 0, -5], run_on=r, prepattern=dict(outlines=[[[0.3, -0.2], [0.4, -0.2], [0.4, 0.4], [0.3, 0.4]]]))
+    got = fins._run_on(dict(paint=dict(grown=[lay(True), lay(0.38), lay(False)])))
+    assert [g[5] for g in got] == [9.0, 0.38]
+
+
+def test_a_head_is_scaled_where_its_record_says():
+    """a wrasse's head is bare skin, a jack's cheek is scaled only above, a snapper's all over (record scales.grow.regions). Planted: until 25 Dec the maker drew scales on every head."""
+    from creature_maker import maps
+    eye = dict(x=0.1, y=0.02, d=0.05); x = np.array([0.1, 0.1, 0.2, 0.2, 0.2]); y = np.array([-0.05, 0.015, -0.05, 0.015, 0.08])      # cheek low and high, cover low and high, nape
+    of = lambda **k: maps.head_scaled(k, x, y, eye, 0.15)
+    assert np.allclose(of(), 1) and np.allclose(of(cheek=0.0, opercle=0.0, nape=0.0), 0)
+    a = of(cheek=0.5, opercle=0.5, nape=1.0); assert a[0] < 0.01 and a[2] < 0.01 and a[1] > 0.9 and a[3] > 0.9 and a[4] > 0.99
+    a = of(cheek=0.0, opercle=1.0, nape=1.0); assert a[0] < 0.01 and a[2] > 0.99
+
+
+def test_a_pale_mark_shares_the_light_of_the_coat_it_lies_on():
+    # 25 Dec: a bluestripe snapper's stripes, 16 L* paler than its yellow in every photo, came out 11 L* darker, for the ground alone was exposed; and cut off channel by channel a pale sky blue turned cyan
+    from creature_maker import ao_style as A
+    from creature_maker.record import lab_to_lin
+    lin = lambda v: np.asarray(lab_to_lin(np.array(v, float))).tolist(); back, belly = [58.0, -3.5, 45.0], [69.8, 1.1, 1.7]
+    def drawn(mark): 
+        rec = dict(paint=dict(back=lin(back), flank=lin(back), belly=lin(belly), fin=lin(back), grown=[dict(lab=mark, cells={}, size_SL=0.02, spacing_SL=0.08)]), SL_mm=250.0)
+        A.own_colours(rec, A.profile('nemo')); return A.lab(np.array(rec['paint']['back'])), np.array(rec['paint']['grown'][0]['lab'])
+    yellow, blue = drawn([74.0, -4.0, -20.0]); assert 3 < blue[0] - yellow[0] < 16, (blue, yellow)
+    turn = np.degrees(np.arctan2(blue[2], blue[1]) - np.arctan2(-20.0, -4.0)); assert abs((turn + 180) % 360 - 180) < 4 and np.hypot(*blue[1:]) > 15, blue
+    assert drawn([21.0, 3.0, -14.0])[1][0] < 22      # a black bar stays black
+
+
+def test_no_broad_patch_leans_away_from_its_pigments_hue():
+    # 25 Dec: over the whole flank the turns cancelled out, but its middle leaned 5 deg to red ("mustard") and its back to green; and the fins had no such rule at all
+    n = 60; x, y = np.meshgrid(np.linspace(0, 1, 2 * n), np.linspace(-0.15, 0.15, n)); P = np.c_[x.ravel(), y.ravel(), 0.05 * np.ones(x.size)]
+    yellow = skin.to_rgb(np.tile([[79.0, -6.0, 72.0]], (len(P), 1))); L = skin.to_lab(yellow); h = np.arctan2(L[:, 2], L[:, 1]); C = np.hypot(L[:, 1], L[:, 2])
+    lean = np.radians(np.where(P[:, 1] < 0, -7.0, 7.0) + 5.0 * np.sin(2 * np.pi * P[:, 0] / 0.02)); after = skin.to_rgb(np.c_[L[:, 0], C * np.cos(h + lean), C * np.sin(h + lean)])
+    turn = lambda q: np.degrees(np.arctan2(*skin.to_lab(q)[:, [2, 1]].T) - h); low = P[:, 1] < -0.09
+    assert abs(turn(skin.keep_hue(yellow, after))[low].mean()) > 5 and abs(turn(skin.keep_hue(yellow, after, P))[low].mean()) < 2.6      # (planted: without the points the broad lean stays)
+    assert turn(skin.keep_hue(yellow, after, P))[low].std() > 2.5      # small blotches play on
