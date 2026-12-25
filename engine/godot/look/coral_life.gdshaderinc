@@ -13,7 +13,7 @@ uniform vec2 life_patch = vec2(0.06, 0.22);                 // the soft patches 
 uniform float life_near_k : hint_range(0.0, 1.0) = 0.35;    // how much of the place's light and dark a coral takes up close (whole from 8 m): at arm's length it read as stain (polyp_field.gd, ReefCell.tint_of use the same)
 uniform vec2 life_heart = vec2(0.30, 0.65);                 // how much light its heart loses: near, far
 uniform float life_rich : hint_range(0.0, 1.5) = 0.70;      // a darkened paint goes deeper in its own hue (what light is left has met more pigment); 0 = only darker, and pinks turn brown
-uniform float life_root : hint_range(0.0, 1.0) = 0.70;      // how far the root turns to the cool dark shade
+uniform float life_root : hint_range(0.0, 1.0) = 0.80;      // how far the root turns to the cool dark shade
 uniform float life_thin : hint_range(0.0, 1.0) = 0.90;      // how much sun comes through the growing edge from behind
 uniform float life_edge : hint_range(0.0, 1.0) = 0.75;      // how pale the growing edge of the palest colony is
 uniform vec2 life_calm = vec2(0.95, 0.60);                  // the share of the paint's own contrast that is left: near, and from life_far_m on
@@ -61,9 +61,9 @@ void coral_life_v(vec3 v, inout vec3 n, mat4 M, vec3 eye, out vec4 paint, out ve
 // the paint, before the light: own = the file's; light = the colony's share of the place's light and dark, with its own tone in it (INSTANCE_CUSTOM.w)
 vec3 coral_life_paint(vec3 own, float light) {
 	if (life_mean.a <= 0.0) return own * light;
-	vec3 c = mix(life_mean.rgb, own, life_v.a) * vec3(life_v.y, 1.0, life_v.z), pale = (1.7 * life_mean.rgb + 0.03) * vec3(1.06, 1.0, 0.94); float k = mix(1.0, light, life_near) * life_v.x;
+	vec3 c = mix(life_mean.rgb, own, life_v.a) * vec3(life_v.y, 1.0, life_v.z), pale = (1.7 * life_mean.rgb + 0.03) * vec3(1.14, 1.0, 0.90); float k = mix(1.0, light, life_near) * life_v.x;
 	c = mix(c, max(c, pale * min(1.0, 0.62 / max(pale.r, max(pale.g, pale.b)))), life_e);      // (lighter in its own hue: with white in it gold went lime; above .62 a tip burns out in the sun)
-	c = mix(c, dot(c, vec3(0.30, 0.59, 0.11)) * vec3(0.36, 0.26, 0.62), life_r);      // the root: less than half as light, plum whatever the coral's own colour
+	c = mix(c, dot(c, vec3(0.30, 0.59, 0.11)) * vec3(0.42, 0.25, 0.62), life_r);      // the root: less than half as light, plum whatever the coral's own colour
 	c *= k; c *= min(1.0, 0.64 / max(max(c.r, max(c.g, c.b)), 1e-3));      // (whole, not channel by channel: a cream or lilac cut only in its brightest channel went to chalk in the sun)
 	return c * pow(c / max(max(c.r, max(c.g, c.b)), 1e-3), vec3(life_rich * clamp(1.0 - k, 0.0, 0.6)));
 }
