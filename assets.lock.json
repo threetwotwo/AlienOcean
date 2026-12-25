@@ -20240,9 +20240,9 @@
   },
   {
    "path": "engine/godot/assets/world/canyons/life.res",
-   "md5": "593c82f7b84ead89e2ef78c5913f461b",
-   "bytes": 32741260,
-   "store": "project files assets/world/canyons_r14/canyons.tar",
+   "md5": "9087b12754ca8d5ee9a277c543a2379f",
+   "bytes": 35373367,
+   "store": "project files assets/world/canyons_r17/canyons.tar",
    "built_by": "engine/godot/tools/blockout/coral_depth.gd"
   },
   {
@@ -34366,16 +34366,16 @@
   },
   {
    "path": "engine/godot/assets/world/canyons/cavesand.res",
-   "md5": "498ee8b27ffa2e8996660b6823a82f93",
-   "bytes": 1584791,
-   "store": "project files assets/world/canyons_r15/canyons.tar",
+   "md5": "680c8e0e8cbd8ffe4bfcefb7321e87b2",
+   "bytes": 1586554,
+   "store": "project files assets/world/canyons_r17/canyons.tar",
    "built_by": "engine/godot/tools/blockout/first_cave_light.py"
   },
   {
    "path": "engine/godot/assets/world/canyons/cavesand_col.res",
-   "md5": "c7752b8584298a4e3b21f77445bb5580",
-   "bytes": 151974,
-   "store": "project files assets/world/canyons_r15/canyons.tar",
+   "md5": "32d89f2a07aa2771bd75912cdc14e302",
+   "bytes": 152295,
+   "store": "project files assets/world/canyons_r17/canyons.tar",
    "built_by": "engine/godot/tools/blockout/first_cave_light.py"
   },
   {
