@@ -32,13 +32,13 @@ def smooth(a, b, v):
     t = np.clip((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t)
 
 
-def field(P, seed=0, sl=FIELD_SL):
+def field(P, seed=0, sl=FIELD_SL, cut=True):
     """a slow, smooth drift over the skin (-1..1): a few plane waves of nearby wavelengths, read at the skin's own points, both flanks alike in
     kind but not mirrored."""
     r = np.random.default_rng(1009 + seed); s = np.zeros(len(P))
     for _ in range(7):
         d = r.normal(size=3) * (1.0, 1.3, 0.6); d /= np.linalg.norm(d); s += np.sin(P @ d / (sl * r.uniform(0.7, 1.4)) + r.uniform(0, 6.283))
-    return np.clip(s / 3.2, -1, 1)
+    return np.clip(s / 3.2, -1, 1) if cut else s / 3.2      # (cut: a relief must not have the flat tops)
 
 
 MID_MEAN = 0.23      # the mean over a scaled skin of how near a point lies to its scale's middle (maps.scale_lattice mid)
@@ -112,6 +112,20 @@ FLUSH = np.array([0.0, 13.0, 3.0])          # ESTIMATE, CIE Lab shift: blood nea
 BRUISE = np.array([[-7.0, 11.0, -10.0], [-3.0, -8.0, 9.0], [-5.0, -4.0, -11.0], [2.0, 10.0, 6.0]])      # ESTIMATE: plum, olive, slate, rust: what shows where pigment lies thin
 VEIN = np.array([-9.0, 3.0, -9.0])          # ESTIMATE: a vessel under skin reads blue-violet (red is scattered back less from depth)
 PLATE = np.array([[1.0, 8.0, -4.0], [1.0, -8.0, 3.0], [0.0, -3.0, -8.0], [1.0, 3.0, 8.0]])        # ESTIMATE: a scale's plates reflect rose, green, blue or gold
+
+
+GRAIN = (0.45, 0.35), (0.9, 0.9)      # ESTIMATE from photos (snapper, sergeant major, close): bare skin's own surface: low warts, their size x a scale's length and height x a scale's, and the slow
+                                       # unevenness of what lies under it (nerve canals, bone, muscle): its wavelength / 2 pi and height likewise
+
+
+def grain(P, scale, seed=3):
+    """the surface of skin that wears no scales (x a scale's height, mean 0): low round warts of uneven size, close together, over a slow unevenness. A head was as smooth as its cage up to 25 Dec, so light
+    stood on it in one clean spot: "plastic", every blind judge. scale: a scale's length (SL). Read in space, so both flanks are alike in kind and no seam of the map shows."""
+    (size, high), (slow, deep) = GRAIN; q = P / (size * scale); c = np.floor(q); wart = np.zeros(len(P))
+    hash_ = lambda k, s: np.mod(np.sin(k @ np.array([12.9898, 78.233, 37.719]) + s) * 43758.5453, 1.0)
+    for d in np.stack(np.meshgrid(*[(-1, 0, 1)] * 3, indexing='ij'), -1).reshape(-1, 3):
+        k = c + d; wart += (0.3 + 0.7 * hash_(k, seed + 7)) * np.exp(-((q - k - 0.5 - 0.7 * (np.stack([hash_(k, seed + i) for i in range(3)], -1) - 0.5)) ** 2).sum(1) / 0.13)
+    return high * (wart - 0.17) + deep * 0.5 * (field(P, 211 + seed, slow * scale, False) + 0.6 * field(P, 223 + seed, 0.45 * slow * scale, False))
 
 
 def rough_field(P, seed, sl):

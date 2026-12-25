@@ -550,8 +550,9 @@ def test_scale_relief_covers_the_trunk(tmp_path):
     """the head mask in maps comes from form part labels; a part that labels the bare flank (a plate whose chamfer ran out
     still blending with the body: export r5) wiped the scale relief off the trunk. A scaled fish keeps relief on most of it."""
     # (res 1024: since round 6 no scale relief is drawn where a scale spans under maps.NYQ_LO texels; the proof record's 70 rows are
-    # 2-3 texels at 256, so its trunk is rightly flat there)
-    out = str(tmp_path / 'beryx'); build(REC, out, res=1024, dense_form=False, log=lambda *a: None)
+    # 2-3 texels at 256, so its trunk is rightly flat there; and since 25 Dec, when the rows were counted from the gill cover on, as published counts are, a scale is
+    # 1 / 1.4 as long: 1536 gives it the texels it had at 1024)
+    out = str(tmp_path / 'beryx'); build(REC, out, res=1536, dense_form=False, log=lambda *a: None)
     h = np.load(os.path.join(out, 'body_height.npy')); m = np.load(os.path.join(out, 'body_mask.npy')).astype(bool)
     assert (np.abs(h - np.median(h)) > 1e-4)[m].mean() > 0.4
 

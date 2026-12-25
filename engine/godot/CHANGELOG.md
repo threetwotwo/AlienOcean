@@ -24,6 +24,10 @@ Two judges who knew nothing of the work scored the packs of 24 Dec (of 100): clo
   every fish wore scales 1.4 times too large (maps.scale_step; the sergeant major's count was that of its short lateral line, now 28). A side fin's root wore the flank's scales a second time beside the true ones: it is a
   smooth pad in the ground's colour with a fold round it, and the rays start in a clean arc (near_fins lobe, ground, folds), as on living fish. A school's shadow copy stood out of the drawn skin with a fifth of its faces:
   a ruled shadow line along the flank, dark blocks on a lit brow. It throws its shadow from 2 % of the length inside its skin now (creature_school.gdshader SHADE_IN, test S52).
+  The tail's flesh ends unevenly, ray by ray, and its light runs onto the fin (fin_foot TAIL_RAGGED, facing): both judges had seen an upright seam there.
+- New for records and styles, no pack uses them yet: a mark with a heart of another colour than its edge (paint.marks[].heart: a moon wrasse's face), and a grain for bare skin (near_skin grain, off until its first fish has been seen).
+- Close pictures (tools/fish_close.gd) hold a fish's back, belly and tail fins as it does cruising in the game, half laid down; they had shown them fully spread. AO_CLOSE_FOLD="0/0/0/0" shows that.
+- NO PACK CHANGES HERE: the fish in the game are those of 24 Dec until the new ones have been seen and wanted. What changes at once: side fins that row, each at the fish's own speed, bellies over bright sand, and the shadow lines.
 - Shader weight on the M1 unchanged: body 10,277 and fins 11,936 of 12,000 instructions a pixel.
 ## 0.6.0-dev (25 Dec 2026, fish maker thread): the convict surgeonfish, and a fish read off photos of living ones
 - New species "surgeonfish" (school_species.json, asset acanthurus_triostegus_nemo): body, bars, skin and fin colours read off 15 photographed living fish instead of one museum fish. Ready for places to use in small schools; no place has it yet.

@@ -182,8 +182,19 @@ def paint(col, grown, cells_rgb, P=None, layers=None):
             if L.get('_pigment'):      # (style marks, creature_maker/ao_style.py) a pigment filter over the coat it lies on
                 col = col * (1 - a + a * pigment_filter(L['_pigment'], mark_rgb(L, g, cells_rgb))[None, :])
             else:
-                col = col * (1 - a) + np.asarray(mark_rgb(L, g, cells_rgb))[None, :] * a
+                col = col * (1 - a) + (hearted(L, g, mark_rgb(L, g, cells_rgb), P) if L.get('heart') and P is not None else np.asarray(mark_rgb(L, g, cells_rgb))[None, :]) * a
     return col
+
+
+def hearted(L, g, m, P):
+    """the colour of a mark at each point where its middle is of another colour than its edge (record layer heart: lab, rim_SL: how far in from the edge it takes over): a moon wrasse's
+    magenta patches are violet and duller inside, with a coral line round them. One flat colour in a hard outline was camouflage (both blind judges, 25 Dec)."""
+    from scipy.spatial import cKDTree
+    from ..record import lab_to_lin
+    on = np.asarray(g['core']) > 0.5; out = np.repeat(np.asarray(m, float)[None, :], len(P), 0)
+    if not on.any() or on.all(): return out
+    d = cKDTree(P[~on]).query(P[on], workers=-1)[0]; rim = float(L['heart'].get('rim_SL', 0.008)); w = np.clip(d / rim - 0.4, 0, 1); w = (w * w * (3 - 2 * w))[:, None]
+    out[on] = out[on] * (1 - w) + np.asarray(lab_to_lin(L['heart']['lab']), float)[None, :] * w; return out
 
 
 def pigment_filter(pg, m):

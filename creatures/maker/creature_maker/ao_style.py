@@ -25,7 +25,7 @@ PROFILES = {
     'nemo': dict(
         name='nemo',
         relief=0.0,            # share of the scale relief, lateral line and scale-pocket pigment kept (micro detail: sub-2 px at game cameras)
-        near_skin=dict(relief=1.1, pocket=1.0, tone=0.14, line=0.14, cheek=0.7, cheek_size=0.6),   # ... and at arm's length, where a scale is 10-20 px: its relief (share), pigment in its pocket, own tone, the lateral line (shares of the colour)
+        near_skin=dict(relief=1.1, pocket=1.0, tone=0.14, line=0.14, cheek=0.7, cheek_size=0.6, grain=0.0),   # ... and at arm's length, where a scale is 10-20 px: its relief (share), pigment in its pocket, own tone, the lateral line (shares of the colour)
         # the living skin over every coat (coat/skin.py, 23 Dec, Gary "coat work is still very weak"): how far a mark gives way in the
         # middle of the scales at its border, and where it runs out over many scales (share: coat/skin.py lace), how much paler (L*) and less coloured (share) the middle of a scale is inside a mark (net); lightness back to belly and slow drift (CIE L*), chroma (share) and hue (degrees; x irid on a silver fish: its colour is
         # structural and turns with the plates) that go with them; how much purer a
@@ -249,6 +249,7 @@ def own_colours(rec, P):
         # ([74, -4, -20] on [58, -4, 45]) and came out 11 darker, for the yellow alone was exposed twice as bright (25 Dec). A mark darker than its ground keeps its own depth: black stays black.
         g_ = 1 + (g - 1) * float(np.clip((lab(np.asarray(c, float))[0] - b0[0]) / PALER, 0, 1))
         L['lab'] = [round(float(v), 2) for v in lab(np.array(card(develop(c, g_, sat_, O['L_max'], c_max=O['mark_c'], top=1 / O['card']))))]
+        if L.get('heart'): L['heart'] = dict(L['heart'], lab=[round(float(v), 2) for v in lab(np.array(card(develop(lab_rgb(L['heart']['lab']), g_, sat_, O['L_max'], c_max=O['mark_c'], top=1 / O['card']))))])      # (a mark whose middle has a colour of its own: coat/grown.hearted)
         if L.get('class') in ('lines', 'bars'): L['_soften_SL'], L['_soften_gain'] = O['line_soft'] if not L.get('fade_SL') else (float(L['fade_SL']), 1.0)      # (record fade_SL: a mark that runs out into the coat, as the wine red of a wrasse's tail root)
         if L.get('class') == 'spots':
             k = max(O['spot_px'] / (float(L['size_SL']) * rec['SL_mm'] / 1000.0 * P['px_per_m']), 1.0)
