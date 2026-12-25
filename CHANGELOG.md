@@ -4,6 +4,14 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## First Cave: noon sun on the corals, corals with real gaps, softer stone (25 Dec, caves and coral trees thread)
+- What you will see: a second, small opening in the cave's roof lets the sun lie across the sleeping sharks and up onto the teal corals behind them. In the First Cave and the Canyons, soft corals are heaps of single round balls, sea fans show their ribs, branching corals have deep roots and pale tips; before, they looked like melted wax and flat sheets. The cave's stone is matte and finely pitted, with broad soft drifts of colour.
+- Corals, cause: the game knew light and shade for whole colonies only; Blender traces every gap. Cure: `tools/blockout/coral_depth.gd` traces it once and lays it into each coral's paint; every bake of these places does it.
+- Opening: `first_cave_light.py` `HOLES`, two short ones; one long opening woke all three sharks at once. The sharks' shady beds moved to free sand by the left wall, their round swings closer to it and they glide in from further back (`heap.json`), so none lies down bent.
+- Stone: tile "carved" (`ledge_pores.py`), worn by the cave's parts with their own relief (`"bump"` in a level's "other" ledges). `first_cave_light.py` starts from the untouched ground, so running it again no longer digs the sand deeper.
+- Pack: canyons_r14 (what changed; the rest stays in canyons_r12). `place_keyframe.gd` tries can swap a place's corals, their skin and its stone ("life", "skin", "stone").
+- Not measured on the Mac.
+
 ## A mouth that parts in the middle, and an eye that sits in skin (25 Dec, fish faces thread)
 - What you will see: when a close fish breathes, its lips part in front while their sides stay together, where the whole mouth used to drop open as one flat slot. Skin that meets the eyeball lies in a soft warm shade, the pale ring round the eye is quieter, and two small dark ticks at the eye's front and back are gone. All close fish, without a new pack.
 - Once a species is packed again: the skin under the eye lies flush on the cheek. It rose to the eye like a mound, whose underside read as a dirty smudge.

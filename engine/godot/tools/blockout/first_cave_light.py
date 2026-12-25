@@ -7,14 +7,20 @@ HERE = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), 
 from canyons_level import raw, skin_down
 from picture_corals import glb
 from ledge_rock import noise3
-FOOT = np.array([25.7, -20.4, -19.3]); SUN = np.array([.19, -.028, .981]); SUN = SUN / np.linalg.norm(SUN)      # where the light lands; toward the midday sun, in the water
-WIDE = 1.75; LOW, HIGH = -12.0, -1.0      # m; the roof lies between these heights
-E1 = np.cross([0, 1.0, 0], SUN); E1 /= np.linalg.norm(E1); E2 = np.cross(SUN, E1)
+SUN = np.array([.19, -.028, .981]); SUN = SUN / np.linalg.norm(SUN)      # toward the midday sun, in the water
+LOW, HIGH = -12.0, -1.0      # m; the roof lies between these heights
+# Two openings: where the light lands at a quarter to one, how wide, how many times as long. The first wakes the sleeping sharks; the small one lies over the teal corals, which stood in the shade (every blind judge, 25 Dec).
+# One long opening over both looked as good, but it laid sun on the beds the sharks move to for shade (tests/run_cave_noon.sh N1, N3, N4).
+HOLES = [("cavelight", [25.7, -20.4, -19.3], 1.75, 1.0), ("cavelight2", [21.2, -20.7, -18.9], 1.15, 1.35)]
+def over(foot, wide, long):
+    global FOOT, WIDE, LONG, E1, E2
+    FOOT, WIDE, LONG = np.array(foot), wide, long; E1 = np.cross([0, 1.0, 0], SUN); E1 /= np.linalg.norm(E1); E2 = np.cross(SUN, E1)      # along the hole, across it; along it all is measured in LONG metres, so an oval is a circle to what follows
+over(*HOLES[0][1:])
 
 def rim(a, h):      # its width by angle and height: uneven, wider at both mouths
     x, y = np.cos(a) * 1.6, np.sin(a) * 1.6; return WIDE * (1 + .16 * noise3(x + 9, y + 9, h * .5 + 20, 1.5, 31) + .06 * noise3(x + 9, y + 9, h + 20, .5, 32))
 def flat(v):
-    d = v - FOOT; h = d @ SUN; x, y = d @ E1, d @ E2; return np.arctan2(y, x), np.hypot(x, y), h
+    d = v - FOOT; h = d @ SUN; x, y = d @ E1 / LONG, d @ E2; return np.arctan2(y, x), np.hypot(x, y), h
 def read(f):
     b = open(f, "rb").read(); nv, ni = struct.unpack("<ii", b[:8]); a = np.frombuffer(b, "<f4", nv * 10, 8); q = lambda s: (lambda m: np.c_[m[:, 0], -m[:, 2], m[:, 1]].astype(float))(a[s * nv * 3:(s + 1) * nv * 3].reshape(-1, 3))
     return q(0), q(1), a[nv * 6:].reshape(-1, 4).astype(float), np.frombuffer(b, "<i4", ni, 8 + nv * 40).reshape(-1, 3)[:, ::-1].copy()
@@ -28,7 +34,7 @@ def fine(v, N, K, t, most=.45):      # wide faces near the hole are quartered fi
 
 def cut(v, t):      # faces wholly inside go; what is left is pulled out to the rim, so the hole's edge is clean
     a, r, h = flat(v); R = rim(a, h); on = (v[:, 2] > LOW) & (v[:, 2] < HIGH) & (r < R); t = t[~on[t].all(1)]; e = np.where(on)[0]
-    v = v.copy(); v[e] = FOOT + SUN * h[e, None] + (E1 * np.cos(a[e])[:, None] + E2 * np.sin(a[e])[:, None]) * R[e, None]; return v, t, len(e)
+    v = v.copy(); v[e] = FOOT + SUN * h[e, None] + (E1 * LONG * np.cos(a[e])[:, None] + E2 * np.sin(a[e])[:, None]) * R[e, None]; return v, t, len(e)
 
 BEDS = [[25.9, -20.9, 285, 3.0], [24.5, -19.3, 62, 2.8], [24.85, -20.75, -8, 2.6]]      # the picture's: x, y, heading (degrees from east, against the clock), length
 def shark(RAW, PACK):      # the seven parts of its scene (its src/nurse.py) in one: 1 m long, nose north, belly at 0
@@ -91,40 +97,49 @@ def sheet(RAW, PACK, P):      # the cave's floor in 6 cm cells: the level's own 
     print("sand sheet:", out(1, "cavesand.raw", 0), "triangles, ripples", np.percentile(r[np.ix_(i, j)], [2, 98]).round(3)); out(3, "cavesand_col.raw", 1)
     y, x = np.mgrid[0:g["ny"], 0:g["nx"]]; x = x + g["x0"]; y = y + g["y0"]; on = covered(x, y); G = np.where(on, G - UNDER, G); open(f, "w").write(base64.b64encode(np.round(G * 100).astype("<i2").tobytes()).decode()); g["sheets"] = [P["ledges"]["dir"] + "/cavesand"]; g["sheet_paint"] = SAND      # (the light in there is blue: the picture's olive cream needs a yellower sand)
 
-def main():
-    RAW = sys.argv[1]; bare = os.path.join(RAW, "bare"); [shutil.move(os.path.join(bare, f), os.path.join(RAW, f)) for f in (os.listdir(bare) if os.path.isdir(bare) else [])]; shark(RAW, sys.argv[2]); F = os.path.join(HERE, "sandboxes", "canyons", "profile.json"); P = json.load(open(F)); keep = os.path.join(RAW, "uncut"); os.makedirs(keep, exist_ok=True); parts = [q for q in P["ledges"]["parts"] if q != "cavelight"]; edge = []; paint = []
+def open_roof(RAW, keep, parts, name):      # one opening (over()) through every rock piece it meets, and its own walls as the part `name`
+    edge = []; paint = []
     for n in parts:
         for k in ("", "_col", "_shade"):
             f = os.path.join(RAW, n + k + ".raw"); o = os.path.join(keep, n + k + ".raw")
             if not os.path.exists(f): continue
-            v, N, K, t = read(o if os.path.exists(o) else f); v, N, K, t = fine(v, N, K, t) if k else (v, N, K, t); a, r, h = flat(v); near = (v[:, 2] > LOW) & (v[:, 2] < HIGH) & (r < 3.2)
+            v, N, K, t = read(f); v, N, K, t = fine(v, N, K, t) if k else (v, N, K, t); a, r, h = flat(v); near = (v[:, 2] > LOW) & (v[:, 2] < HIGH) & (r < 3.2)
             if not near.any():
-                if os.path.exists(o): shutil.copy(o, f)
                 continue
             if k == "": edge.append(v[near]); paint.append(K[near])
             w, s, moved = cut(v, t)
             if len(s) == len(t) and not moved:
-                if os.path.exists(o): shutil.copy(o, f)      # an older hole went through it, this one does not
                 continue
             if not os.path.exists(o): shutil.copy(f, o)
             raw(f, w, N, K, s)
             if k == "": print(n, len(t) - len(s), "faces out,", moved, "corners to the rim")
     # ---- its walls: from the roof's underside to the reef's top, found all round
-    B = np.concatenate(edge); K = np.concatenate(paint); a, r, h = flat(B); nA, nH = 72, 40; A = np.arange(nA) / nA * 2 * np.pi; lo, hi = np.empty(nA), np.empty(nA)
+    B = np.concatenate(edge); K = np.concatenate(paint); a, r, h = flat(B); nA, nH = 110, 40; A = np.arange(nA) / nA * 2 * np.pi; lo, hi = np.empty(nA), np.empty(nA)
     for i, x in enumerate(A):
         m = (np.abs((a - x + np.pi) % (2 * np.pi) - np.pi) < .22) & (r > WIDE * .85) & (r < WIDE * 1.5); lo[i], hi[i] = np.percentile(h[m], 1), np.percentile(h[m], 99)
     soft = lambda q: sum(np.roll(q, j) for j in (-2, -1, 0, 1, 2)) / 5; lo, hi = soft(lo) - .05, soft(hi) + .02; print("roof from", (FOOT[2] + lo * SUN[2]).round(1).min(), "to", (FOOT[2] + hi * SUN[2]).round(1).max())
     u = np.linspace(0, 1, nH)[:, None]; H = lo + (hi - lo) * u; AA = np.broadcast_to(A, H.shape); R = rim(AA.ravel(), H.ravel()).reshape(H.shape) + .03; g = lambda q: q.reshape(-1, 1)
-    v = FOOT + SUN * g(H) + (E1 * g(np.cos(AA)) + E2 * g(np.sin(AA))) * g(R); i, j = np.meshgrid(np.arange(nH - 1), np.arange(nA), indexing="ij"); p = (i * nA + j).ravel(); q = (i * nA + (j + 1) % nA).ravel(); t = np.r_[np.c_[p, p + nA, q], np.c_[q, p + nA, q + nA]]
+    v = FOOT + SUN * g(H) + (E1 * LONG * g(np.cos(AA)) + E2 * g(np.sin(AA))) * g(R); i, j = np.meshgrid(np.arange(nH - 1), np.arange(nA), indexing="ij"); p = (i * nA + j).ravel(); q = (i * nA + (j + 1) % nA).ravel(); t = np.r_[np.c_[p, p + nA, q], np.c_[q, p + nA, q + nA]]
     f = np.cross(v[t[:, 1]] - v[t[:, 0]], v[t[:, 2]] - v[t[:, 0]]); c = v[t].mean(1); inward = -(c - FOOT - SUN * ((c - FOOT) @ SUN)[:, None])
     if (f * inward).sum() < 0: t = t[:, ::-1]; f = -f
     n = np.zeros_like(v); [np.add.at(n, t[:, k], f) for k in range(3)]; n /= np.linalg.norm(n, axis=1, keepdims=True); near = cKDTree(B).query(v, k=6)[1]; C = K[near].mean(1); C[:, 3] = np.clip(.35 + .6 * g(np.broadcast_to(u, H.shape))[:, 0], 0, 1)
-    raw(os.path.join(RAW, "cavelight.raw"), v, n, C, t); z = np.zeros_like(v); raw(os.path.join(RAW, "cavelight_col.raw"), v, z, z, t); raw(os.path.join(RAW, "cavelight_shade.raw"), v - n * .12, n, z, t)
-    life = P["forest"]["life"]; at = np.array([q[1] for q in life]); a, r, h = flat(at); out = (at[:, 2] > LOW) & (r < rim(a, h) + .25); P["forest"]["life"] = [q for q, o in zip(life, out) if not o]; P["ledges"]["parts"] = parts + ["cavelight"]; print(out.sum(), "corals over the hole out")
+    raw(os.path.join(RAW, name + ".raw"), v, n, C, t); z = np.zeros_like(v); raw(os.path.join(RAW, name + "_col.raw"), v, z, z, t); raw(os.path.join(RAW, name + "_shade.raw"), v - n * .12, n, z, t)
+
+def main():
+    RAW = sys.argv[1]; bare = os.path.join(RAW, "bare"); [shutil.move(os.path.join(bare, f), os.path.join(RAW, f)) for f in (os.listdir(bare) if os.path.isdir(bare) else [])]; shark(RAW, sys.argv[2]); F = os.path.join(HERE, "sandboxes", "canyons", "profile.json"); P = json.load(open(F)); keep = os.path.join(RAW, "uncut"); os.makedirs(keep, exist_ok=True); parts = [q for q in P["ledges"]["parts"] if not q.startswith("cavelight")]
+    for f in os.listdir(keep): shutil.copy(os.path.join(keep, f), os.path.join(RAW, f))      # whole again, then cut
+    out = 0
+    for name, *hole in HOLES:
+        over(*hole); open_roof(RAW, keep, parts, name); life = P["forest"]["life"]; a, r, h = flat(np.array([q[1] for q in life])); on = (np.array([q[1][2] for q in life]) > LOW) & (r < rim(a, h) + .25); out += on.sum(); P["forest"]["life"] = [q for q, o in zip(life, on) if not o]
+    over(*HOLES[0][1:]); P["ledges"]["parts"] = parts + [q[0] for q in HOLES]; print(out, "corals over the holes out")
     P["less"] = {"colonies": ["nurse_shark"]}; P.pop("more", None); P["heap"] = json.load(open(os.path.join(HERE, "sandboxes", "canyons", "heap.json")))      # the three sharks are alive (core/m35_lives/heap.gd); BEDS here = where they lie in the picture, "beds" there = the same bodies nose first
     P["bodies"] = {"glassy_sweeper": "res://assets/creatures/glassy_sweeper/body.res"}      # the picture's own fish for the clouds under the roof (sweeper_bake.gd)
     P["ledges"]["chimney"] = {"foot": FOOT.tolist(), "up": SUN.round(4).tolist()}      # (tests/test_chimney.gd)
-    P["ledges"]["hue"] = .8; P["ledges"]["other"] = [{"begins": b, "stone": k, "tile": 3.0, "hue": h, "tone": t} for b, k, h, t in (("cave", "fine", .9, .8), ("wall", "pores", .8, .62), ("room", "pores", .8, .62), ("pic", "pores", .8, .62))]      # (tools/blockout/ledge_pores.py)
+    P["ledges"]["hue"] = .8; P["ledges"]["other"] = [{"begins": b, "stone": k, "tile": 3.0, "hue": h, "tone": t, **({"bump": 1.1} if b == "cave" else {})} for b, k, h, t in (("cave", "carved", .9, .8), ("wall", "pores", .8, .62), ("room", "pores", .8, .62), ("pic", "pores", .8, .62))]      # (tools/blockout/ledge_pores.py)
+    ground, kept = os.path.join(HERE, "sandboxes", "canyons", "ground.b64"), os.path.join(RAW, "ground_bare.b64")      # the ground as canyons_level.py left it: dug again from an already dug one, the bed's slopes sank 8 cm more with every run and a shark hung 28 cm over the sand (N12)
+    if os.path.exists(kept): shutil.copy(kept, ground); P["ground"].pop("sheets", None)
+    elif P["ground"].get("sheets"): sys.exit("the ground is dug already and its first state is not in the raw folder: run canyons_level.py, or put its ground.b64 there as ground_bare.b64")
+    else: shutil.copy(ground, kept)
     hollow(P); sheet(RAW, sys.argv[2], P); turf(RAW, P["ledges"]["parts"])
     json.dump(P, open(F, "w"), separators=(",", ":"))
 
