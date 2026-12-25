@@ -127,6 +127,7 @@ def apply(D, LV):
     """-> a new record with the living shape of LV"""
     R0 = D['record']; D = copy.deepcopy(D); R = D['record']; O = R['outline']; SL = float(O['end']); sk = R['skeleton']; M = sk['median']; ax = axis(R)
     up = lambda P: [[r2(x * SL), round(float(ax(x * SL) + y * SL), 3)] for x, y in np.asarray(P, float)]
+    O['_living_axis'] = [round(float(ax(0)), 3), round(float(ax(SL)), 3)]          # where y = 0 of the living file lies, at the snout and at the tail's root (read_coat.dress lays the marks by it)
     old = {k: copy.deepcopy(O[k]) for k in ('top', 'bot')}; was = dict(old, hw=copy.deepcopy(O['hw'])); skin0 = {k: edge_of(O[k]) for k in old}; e0 = dict(sk['eye']); src = f"MEASURED on living fish, {len(LV['photos'])} photos (species_tracer.living {VERSION}, creatures/tracer/living/{LV['species']}.json)"
     tail = {k: [p for p in O[k] if p[0] > SL + 0.01] for k in old}      # what the record carries behind the tail's root (its stub) stays, shifted to meet the new edge
     for k in [k for k in ('top', 'bot') if k in LV]:
@@ -186,7 +187,7 @@ def apply(D, LV):
         G = sk['gills']; C = LV['cover']
         if C.get('rear'): P = up(C['rear']); G['opercle']['margin'] = P; G['subopercle'] = []; R['gill'].update(u=max(q[0] for q in P), y0=P[-1][1], y1=P[0][1]); G['_origin_living'] = LV.get('cover_from', src)
         if C.get('step') is not None: G['step'] = round(C['step'] * SL, 4)
-    if LV.get('hand'): by_hand(R, LV['hand']); R['_hand'] = dict(paths=sorted(LV['hand']), why=LV.get('hand_from', ''))
+    if LV.get('hand'): by_hand(R, LV['hand']); R['_hand'] = dict(laid=LV['hand'], why=LV.get('hand_from', ''))
     D.setdefault('_trace', {})['living'] = dict(version=VERSION, photos=[p['id'] for p in LV['photos']], parts=['outline.' + k for k in ('top', 'bot') if k in LV] + ['skeleton.eye'] * bool(e) + ['fins.' + k for k in LV['fins']] + [k for k in ('above', 'round', 'round_low', 'bands') if LV.get(k)]); return D
 
 
