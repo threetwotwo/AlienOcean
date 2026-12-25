@@ -1,5 +1,10 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (25 Dec 2026, 60 fps thread): the garden run asks more
+- tools/perf_runner/place_time.gd 0.2.0: a view through her own eyes (the polyps are gone 2.8 m from the lens, so from behind her none is drawn), `--ride` = carried along the way in with the game running, the time of each drawing pass on Vulkan, and what the
+  smaller finished picture of Quality brings. "polyps" now really leaves them out. mac_session.sh garden_level: Quality, Performance, the passes, and the corals without their own life.
+- Weighed: coral skin in a place 10,656 instructions (lagoon 9,828), a polyp 9,880. New calm garden, all passes: arrival 3.55 M triangles, ledge 5.93, way in 3.21; close to the polyps 4.17, .35 of them polyps.
+
 ## 0.6.0-dev (25 Dec 2026, water and light thread): sand stays sand along the calm garden's ways
 - Swimming in, all sand but the corals' own mound was pond green (in front of the reef a* -35, now -5; the approved picture's sand has -4). Two causes, both in the garden's light: the light kept its colour only down to
   9.6 m, the key picture's sand, but her ways lead over ground 10 to 19 m down; and between sand and eye too much red was lost. Cream without red is green. Now "neutral" 17 (was 9.6, by itself) and "red" .8 (was .62). The
