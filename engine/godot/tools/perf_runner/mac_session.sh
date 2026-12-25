@@ -22,7 +22,7 @@
 #   film       (only when named; third session) the same enlargers and sizes filmed in motion (tools/clean_film.sh), about 1 GB of pictures
 #   swim_slots (only when named; third session) the swim again as before 23 Dec: the corals' buffers not made anew (AO_REEF_STILL=0: does their smoothing cost time?), the camera on the game's 60 steps (AO_VIEW_SMOOTH=0: how uneven was the motion?)
 #   programs   (only when named; fourth session) the game stands still and each material's program is written anew with a part left out: where the shading time goes (tools/perf_runner/program_bench.gd)
-#   garden_level (only when named; sixth session) the calm garden as a level: three views in Quality with what its parts cost, and in Performance without (tools/perf_runner/place_time.gd)
+#   garden_level (only when named; sixth session) the calm garden as a level: three views in Quality with what its parts cost, in Performance, and in Quality with the grey swimmer (tools/perf_runner/place_time.gd)
 # Usage: GODOT=.../Godot.app/Contents/MacOS/Godot tools/perf_runner/mac_session.sh OUT [step ...]     GARDEN=dir with the garden's files
 #   DRY=1 only says what would run; WINDOWED=1 (rehearsal in the cloud) small windows, two views, short timings
 # A step that fails is named at the end; the others still run. A step already done in OUT (OUT/<step>/DONE) is skipped: run it again to go on.
@@ -52,9 +52,9 @@ grain() { AO_PRESET=quality OUT="$D" bash tools/perf_runner/run_perf.sh --statio
 cuts() { AO_PRESET=quality OUT="$D" DRIVER=${DRIVER-vulkan} bash tools/perf_runner/run_perf.sh --stations $ST --only $O3 --ab-rounds $R3 "${T[@]}" --toggles sand_bake,ground_split,sun_once,ao_own_normal,fish_far,sand_coarse,tex_packed,aniso_off,eye_veil; }
 programs() { AO_TIMEOUT=2700 AO_PRESET=quality OUT="$D" PERF_SCRIPT=res://tools/perf_runner/program_bench.gd bash tools/perf_runner/run_perf.sh --stations $ST --only ${O2:-keyframe_view,garden_close} --no-toggles --settle $([ "$W" = 1 ] && echo 0.2 || echo 8) --measure 1.5 --toggle-measure $([ "$W" = 1 ] && echo 0.2 || echo 1.5) --part-times 1; }
 garden_level() {
-  local p ok=0; for p in quality performance; do
-    mkdir -p "$D/$p"; AO_TIMEOUT=${PLACE_TIMEOUT:-900} ao_godot_open "$D/$p/godot.log" AO_UNCAPPED=1 AO_PRESET=$p -- --path "$P" $([ "$W" = 1 ] && echo --windowed --resolution 960x540) --script res://tools/perf_runner/place_time.gd -- \
-      --record res://sandboxes/calm_garden/profile.json --views res://tools/perf_runner/views_calm_garden.json --out "$D/$p" --secs $([ "$W" = 1 ] && echo 0.2 || echo 3) $([ $p = performance ] && echo --questions none) $([ "$W" = 1 ] && echo --windowed)
+  local p ok=0; for p in quality performance grey; do      # grey: Quality again with the grey stand-in for the girl, so the difference is what she costs
+    mkdir -p "$D/$p"; AO_TIMEOUT=${PLACE_TIMEOUT:-900} ao_godot_open "$D/$p/godot.log" AO_UNCAPPED=1 $([ $p = grey ] && echo AO_PRESET=quality AO_GIRL_BODY=grey || echo AO_PRESET=$p) -- --path "$P" $([ "$W" = 1 ] && echo --windowed --resolution 960x540) --script res://tools/perf_runner/place_time.gd -- \
+      --record res://sandboxes/calm_garden/profile.json --views res://tools/perf_runner/views_calm_garden.json --out "$D/$p" --secs $([ "$W" = 1 ] && echo 0.2 || echo 3) $([ $p = quality ] || echo --questions none) $([ "$W" = 1 ] && echo --windowed)
     grep "^PLACE\|^GRAPHICS" "$D/$p/godot.log"; grep -q "^PLACE done" "$D/$p/godot.log" || ok=1; done; return $ok
 }
 modes() { AO_PRESET=quality OUT="$D" bash tools/perf_runner/run_perf.sh --stations $ST --only $O3 --no-toggles "${T[@]}" --modes $MODES --mode-frames $([ "$W" = 1 ] && echo 2 || echo 60); }
