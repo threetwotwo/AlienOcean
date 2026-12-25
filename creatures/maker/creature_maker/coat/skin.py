@@ -174,8 +174,8 @@ VEIN = np.array([-9.0, 3.0, -9.0])          # ESTIMATE: a vessel under skin read
 PLATE = np.array([[1.0, 8.0, -4.0], [1.0, -8.0, 3.0], [0.0, -3.0, -8.0], [1.0, 3.0, 8.0]])        # ESTIMATE: a scale's plates reflect rose, green, blue or gold
 
 
-GRAIN = (0.45, 0.35), (2.6, 1.5)      # ESTIMATE from photos (snapper, sergeant major, close): bare skin's own surface: low warts, their size x a scale's length and height x a scale's, and the slow
-                                       # unevenness of what lies under it (nerve canals, bone, muscle), likewise
+GRAIN = (0.32, 0.36), (0.7, 0.55), (2.6, 2.1)      # ESTIMATE from photos (snapper, sergeant major, close): bare skin's own surface: fine and coarser low warts, their size x a scale's length and
+                                       # height x a scale's, and the slow unevenness of what lies under it (nerve canals, bone, muscle), likewise. (At twice this a clownfish's face was orange peel in the sun, 25 Dec)
 
 
 def warts(P, size, seed):
@@ -186,10 +186,10 @@ def warts(P, size, seed):
     return s - 0.17
 
 
-def grain(P, scale, seed=3):
+def grain(P, scale, seed=3, shown=None):
     """the surface of skin that wears no scales (x a scale's height, mean 0): low warts close together, over a slow unevenness. A head was as smooth as its cage up to 25 Dec, so light stood on it in one
-    clean spot: "plastic", every blind judge. scale: a scale's length (SL)."""
-    return sum(high * warts(P, size * scale, seed + 20 * k) for k, (size, high) in enumerate(GRAIN))
+    clean spot: "plastic", every blind judge. scale: a scale's length (SL). shown(size) -> 0..1: how far the picture can carry warts of that size (SL); what is too fine for it is left out, the rest stays."""
+    return sum(high * warts(P, size * scale, seed + 20 * k) * (1.0 if shown is None else shown(size * scale)) for k, (size, high) in enumerate(GRAIN))
 
 
 def rough_field(P, seed, sl):
