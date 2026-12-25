@@ -88,9 +88,9 @@ def test_a_side_fins_base_is_a_smooth_pad_with_a_fold_and_the_rays_start_in_an_a
     fin, skin, fm, sm = scene(256); n = 256; q = (np.indices((n, n)) // 5).sum(0) % 4 == 0; sm = [np.where(q[..., None], [200.0, 60, 60], [90.0, 160, 60]), sm[1], sm[2]]; fm[0][..., :3] = (225, 180, 40); r = np.linspace(0, 1, 13).repeat(9)
     foot = dict(fin, V=np.c_[0.15 + 0.03 * r, fin['V'][:, 1], 0 * r], free=0.11 * r, rise=r, flesh=0.45, steep=True); col = slice(int(0.12 * n), int(0.38 * n)); row = lambda t: n - 1 - int(t * n)
     old, new = (NF.root_skin(dict(foot, lobe=k), skin, fm, sm)[0] for k in (False, True)); spread = lambda m, t: float(m[0][row(t), col, 0].std())
-    assert spread(new, 0.2) < 6 < 20 < spread(old, 0.2) and np.abs(new[0][row(0.25), col, :3] - (90, 160, 60)).max() < 12      # the ground's green, no red marks in it, no scales; planted: the skin as it is
+    assert spread(new, 0.25) < 6 < 20 < spread(old, 0.25) and spread(new, 0.01) > 20 and np.abs(new[0][row(0.25), col, :3] - (90, 160, 60)).max() < 12      # the ground's green, no red marks in it, no scales but at the very line where it leaves the flank; planted: the skin as it is
     light = lambda t: float(new[0][row(t), col, :3].sum(1).mean()); assert 0.8 < light(0.01) / light(0.25) < 0.95      # the fold: a shade. Darker than that it was a drawn ring round a disc, a porthole on the trevally's flank (25 Dec)
-    assert np.abs(new[0][row(0.98), col, :3] - (225, 180, 40)).max() < 6 and np.abs(new[1][row(0.2), col, :2] - 127.5).max() < 6 < np.abs(old[1][row(0.2), col, :2] - 127.5).max()      # its rays' own colour at the top, no scale's relief below
+    assert np.abs(new[0][row(0.98), col, :3] - (225, 180, 40)).max() < 6 and np.abs(new[1][row(0.25), col, :2] - 127.5).max() < 6 < np.abs(old[1][row(0.25), col, :2] - 127.5).max()      # its rays' own colour at the top, no scale's relief below
 
 
 def test_the_flank_folds_round_a_side_fins_base():
@@ -123,3 +123,27 @@ def test_a_mark_can_have_a_heart_of_another_colour():
     c = grown.paint(base, [g], lambda q: [0.1, 0.1, 0.1], P, [L]); edge, heart = np.asarray(lab_to_lin(L['lab'])), np.asarray(lab_to_lin(L['heart']['lab'])); at = lambda x, y: c[np.argmin(np.hypot(P[:, 0] - x, P[:, 1] - y))]
     assert np.abs(at(0.03, 0.05) - heart).max() < 1e-6 and np.abs(at(0.03, 0.0695) - edge).max() < 0.02 and np.abs(at(0.08, 0.05) - edge).max() < 0.02 and np.abs(at(0.06, 0.05) - 0.2).max() < 1e-9
     plain = grown.paint(base, [g], lambda q: [0.1, 0.1, 0.1], P, [{k: q for k, q in L.items() if k != 'heart'}]); assert np.abs(plain[r < 0.015] - edge).max() < 1e-9      # planted: no heart, one flat colour
+
+
+def test_a_band_that_runs_on_over_a_fin_is_not_climbed_by_the_plain_ground(tmp_path):
+    """maps.join_coat, skin_out: a back fin's foot wears the skin's ground, but not over a band of the coat drawn there (moorish idol: pale stitches across its black band)"""
+    from types import SimpleNamespace
+    from PIL import Image
+    from creature_maker import maps
+    FR = 128; n = 9; x = np.linspace(0.4, 0.8, n); y = np.linspace(-0.02, 0.2, n); img = np.zeros((FR, FR, 4), np.uint8); img[...] = (10, 10, 10, 255)
+    V = np.array([[a, b, 0] for b in y for a in x]); UV = np.array([[0.02 + 0.96 * j / (n - 1), 0.02 + 0.96 * i / (n - 1)] for i in range(n) for j in range(n)])
+    F = [[i * n + j, i * n + j + 1, (i + 1) * n + j + 1, (i + 1) * n + j] for i in range(n - 1) for j in range(n - 1)]; g = np.array([[a, 0.0, b] for a in np.linspace(0.3, 0.9, 121) for b in np.linspace(-0.02, 0.02, 9)])
+    run = np.zeros((FR, FR)); run[:, 64:] = 1.0; white = np.full((len(g), 3), 0.8); foot = {}
+    for on in (False, True):
+        Image.fromarray(img, 'RGBA').save(tmp_path / 'fin_base.png'); form = SimpleNamespace(XEND=1.0, sec=lambda s: (0, 0.04, 0.04), sd_full=lambda P, cleft=False: np.asarray(P)[:, 1], **({'FIN_RUN': run} if on else {}))
+        maps.join_coat(white, np.zeros(len(g)), np.full(len(g), 0.5), g, {'dorsal2': dict(V=V, F=F, UV=UV, rays=9)}, str(tmp_path), form, 0.5, skin_out=0.3)
+        foot[on] = np.asarray(Image.open(tmp_path / 'fin_base.png').convert('RGB'), float)[::-1][16:20].mean((0, 2))
+    assert foot[False][80:110].min() > 60 and foot[True][80:110].max() < 20 and np.allclose(foot[True][20:40], foot[False][20:40], atol=2)
+
+
+def test_a_back_fins_foot_does_not_wear_the_slice_of_a_mark_at_its_very_end(monkeypatch):
+    """a moorish idol's nape, 25 Dec: a texel or two of the head's dark band at the foot's front end leaked over it as a dark dash, seen from further off. (The call itself, not only foot_ends: at first it never reached a median foot.)"""
+    n = 512; fin, skin, fm, sm = scene(n); r = np.linspace(0, 1, 13).repeat(9); coat = np.full_like(sm[0], 215.0); coat[n - 1 - int((-0.048 / 0.4 + 0.5) * n):] = 20.0; sm = [coat, sm[1], sm[2]]
+    foot = dict(fin, V=np.c_[0.15 + 0.03 * r, fin['V'][:, 1], 0 * r], free=0.02 * r, rise=r, flesh=0.45); root = lambda: NF.root_skin(foot, skin, fm, sm)[0][0][n - 1 - int(0.05 * n), 2:42, 0]
+    monkeypatch.setattr(NF, 'FOOT_END', 0.04); assert root().min() > 150
+    monkeypatch.setattr(NF, 'foot_ends', lambda c, on: c); assert root().min() < 80      # planted: as it was

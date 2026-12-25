@@ -2,7 +2,7 @@
 One code path for every species; every value names the record field it came from (provenance), and a missing required field fails
 loudly, and every optional field that falls back to a default is listed as a DEFAULT provenance row (lesson 48: never swallow a missing input into a silent default).
 """
-import json, math
+import copy, json, math
 import numpy as np
 
 class MissingField(KeyError): pass
@@ -304,7 +304,7 @@ def adapt(path, style=None):
     else: DEFAULTS.append(dict(input='skeleton.eye.skin_up', source='DEFAULT', value='scan line from eye height (checks.EA1_LINE)'))
     seam = np.array(get(R, 'mouth.seam')) * f
     out['mouth'] = dict(line=seam.tolist(), maxilla_h=float(get(R, 'mouth.maxilla_h', 0.18 * (seam[-1, 0] - seam[0, 0]) + 0.012, need=False)),
-                        maxilla_show=float(get(R, 'mouth.maxilla_show', 1.0, need=False)))      # how much of the maxilla's edge shows through the skin (1 = a snapper's bare bone; a clownfish's lies under thick skin)
+                        maxilla_show=float(get(R, 'mouth.maxilla_show', 1.0, need=False)), plate=float(get(R, 'mouth.plate', 0.0, need=False)))      # how much of the maxilla's edge shows through the skin (1 = a snapper's bare bone; a clownfish's lies under thick skin)
     P('mouth cleft + maxilla', 'record.mouth.seam')
     # the inside of the mouth: its tissue colours (blender/interior.py) and the jaws' own teeth (cage/teeth.py)
     out['mouth_paint'] = {k_: srgb_to_lin(hex_rgb(get(R, f'paint.{k_}', v_, need=False))).tolist()
@@ -356,6 +356,8 @@ def adapt(path, style=None):
     hw_c = float(np.interp(np.mean([p[0] for p in rear]), *zip(*out['outline']['hw'])))
     out['cover'] = dict(rear=rear, preop=preop, step=float(get(R, 'skeleton.gills.step', min(0.006, COVER_STEP_HW * hw_c) / f, need=False)) * f)
     nt = G.get('preopercle_notch')      # a snapper's preopercle has a notch in its rear edge that takes the knob of the bone behind it
+    sh = get(R, 'skeleton.gills.show', None, need=False)
+    if sh is not None: out['cover']['show'] = [float(v) for v in sh]; P('gill cover and preopercle edges', 'record.skeleton.gills.show: how plainly each stands under the skin, 1 = a snapper\'s')
     if nt: out['cover']['preop_notch'] = dict(at=[nt['at'][0] * f, nt['at'][1] * f], depth=nt['depth'] * f, width=nt['width'] * f); P('preopercle notch', 'record.skeleton.gills.preopercle_notch')
     # the slit's ring is taken from the whole free edge, ventral margin too: from the side part alone it fell one ring
     # further back on deep bodies, where the flap crossed the body skin
@@ -440,7 +442,7 @@ def adapt(path, style=None):
         # ray count is len(h) and the first `spines` of them are spines. The membrane dips between spine tips by `notch`, a
         # share of the spine length (record skeleton.median.<fin>.notch when traced; SPINE_NOTCH otherwise)
         sp = int(dget(m, 'spines', 0, 'skeleton.median.<fin>'))
-        return dict(rays=len(m['h']), spines=sp, notch=float(dget(m, 'notch', SPINE_NOTCH, 'skeleton.median.<fin>')) if sp else 0.0, foot=(m.get('baseBand') or {}).get('w'), first=m.get('first'), last=m.get('last'))      # (foot: the share of its rays the body's flesh and scaled skin run out on them, record baseBand.w; cage/fin_foot.py FOOT_HIGH where it was not read)
+        return dict(rays=len(m['h']), spines=sp, notch=float(dget(m, 'notch', SPINE_NOTCH, 'skeleton.median.<fin>')) if sp else 0.0, foot=(m.get('baseBand') or {}).get('w'), fold=m.get('fold'), rays_show=m.get('rays_show'), first=m.get('first'), last=m.get('last'), corners=[fin_edge(m)[i] for i in m.get('corners') or ()] if m.get('edge') else None)      # (corners: the points of its edge where it turns sharply, as read on living ones (species_tracer/living.py); foot: the share of its rays the body's flesh and scaled skin run out on them, record baseBand.w; cage/fin_foot.py FOOT_HIGH where it was not read)
     med = []
     for key, top in (('d1', True), ('d2', True), ('an', False)):
         if key in M:
@@ -522,7 +524,7 @@ def adapt(path, style=None):
         f = FI.get(k) if isinstance(FI.get(k), dict) else None
         # (only a measured lab: the fin cells blocks in the records are one generic stand-in copied to every board fish, Paint handover 2b)
         return np.asarray(lab_to_lin(f['lab']), float).tolist() if f and f.get('lab') else None
-    fins_rgb = {}; fins_see = {}; fins_margin = {}; fins_tip = {}; fins_web = {}; fins_lead = {}; fins_film = {}; fins_ray = {}; fins_root = {}
+    fins_rgb = {}; fins_see = {}; fins_margin = {}; fins_tip = {}; fins_web = {}; fins_lead = {}; fins_film = {}; fins_ray_film = {}; fins_ray = {}; fins_root = {}
     for mk, rk in (('caudal', ('caudal',)), ('dorsal1', ('dorsal1', 'dorsal')), ('dorsal2', ('dorsal2', 'dorsal')), ('anal', ('anal',)),
                    ('pectoral', ('pectoral',)), ('pelvic', ('pelvic',))):
         c_ = next((v for v in (_fin_rgb(k) for k in rk) if v is not None), None)
@@ -544,12 +546,14 @@ def adapt(path, style=None):
         # bands along the fin's outermost ray, from its front edge inward: [{w: SL, lab}] (a moon wrasse's tail: each lobe red inside a blue edge, the yellow between them; fins.py)
         led = next((FI[k]['lead'] for k in rk if isinstance(FI.get(k), dict) and FI[k].get('lead')), None)
         if led: fins_lead[mk] = [dict(w=float(r_['w']), rgb=np.asarray(lab_to_lin(r_['lab']), float).tolist(), soft=float(r_.get('soft', 0.002))) for r_ in led]      # (soft: SL over which the band ends)
-        # film: how much of what lies behind it the web hides at its thinnest, 0 clear .. 1 solid; ray: the rays' own colour where it is not the web's; root: {lab, reach, soft} the pigment of
+        # film: how much of what lies behind it the web hides at its thinnest, 0 clear .. 1 solid; ray_film: the same for the fine rays of a clear web (a bluestripe snapper's side fin wears
+        # its yellow on the first five rays; the others are as clear as the web, and only their shadow on the flank tells of them); ray: the rays' own colour where it is not the web's; root: {lab, reach, soft} the pigment of
         # the fleshy pad a side fin's rays come out of, over the first `reach` of their length (a bluestripe snapper's side fin: an orange pad, yellow rays, clear web)
         one = lambda key: next((FI[k][key] for k in rk if isinstance(FI.get(k), dict) and FI[k].get(key) is not None), None)
         if one('film') is not None: fins_film[mk] = float(one('film'))
+        if one('ray_film') is not None: fins_ray_film[mk] = float(one('ray_film'))
         if one('ray'): fins_ray[mk] = np.asarray(lab_to_lin(one('ray')), float).tolist()
-        if one('root'): r_ = one('root'); fins_root[mk] = dict(rgb=np.asarray(lab_to_lin(r_['lab']), float).tolist(), reach=float(r_['reach']), soft=float(r_.get('soft', 0.1)))
+        if one('root'): r_ = one('root'); fins_root[mk] = dict(rgb=np.asarray(lab_to_lin(r_['lab']), float).tolist(), reach=float(r_['reach']), soft=float(r_.get('soft', 0.1)), rays=float(r_.get('rays', 1.0)))
     # silvery skin (record skin.type): the flank under the countershade line is a guanine mirror, the iridophore plates in each
     # scale (the reflector, Gur et al. 2014: koi plates tilt about 4 deg from scale to scale). Its colour is the belly's measured
     # one (a strobe photo of a mirror: belly L* 90 on the trevally), its metalness REFLECTOR_METAL; above the line the
@@ -574,10 +578,12 @@ def adapt(path, style=None):
     # a record that says the fish has no countershading (paint.ground.countershade false: one ground colour, grouper) is its back
     # colour all over, with no line read in
     if G0.get('countershade') is False: belly = list(back); G0 = dict(G0, line=-9.0, soft=0.01)
-    out['paint'] = dict(back=back, flank=flank, belly=belly, fin=fin, fins=fins_rgb, fins_see=fins_see, fins_web=fins_web, fins_rims=fins_margin, fins_lead=fins_lead, fins_film=fins_film, fins_ray=fins_ray, fins_root=fins_root, fins_tip=fins_tip, metal=metal, rough=0.32, silvery=silvery,
+    out['paint'] = dict(back=back, flank=flank, belly=belly, fin=fin, fins=fins_rgb, fins_see=fins_see, fins_web=fins_web, fins_rims=fins_margin, fins_lead=fins_lead, fins_film=fins_film, fins_ray_film=fins_ray_film, fins_ray=fins_ray, fins_root=fins_root, fins_tip=fins_tip, metal=metal, rough=0.32, silvery=silvery,
                         rough_mirror=REFLECT_ROUGH, mirror_gain=float(mirror_gain),
-                        line=float(dget(G0, 'line', -0.3, 'paint.ground')), soft=float(dget(G0, 'soft', 0.35, 'paint.ground')), face=float(np.clip(G0.get('face', 1.0), 0, 1)), snout=float(np.clip(G0.get('snout', 1.0), 0, 1)), snout_x=G0.get('snout_x'),
+                        line=float(dget(G0, 'line', -0.3, 'paint.ground')), soft=float(dget(G0, 'soft', 0.35, 'paint.ground')), net=float(G0.get('net', 0.0)), shine=G0.get('shine'), face=float(np.clip(G0.get('face', 1.0), 0, 1)), snout=float(np.clip(G0.get('snout', 1.0), 0, 1)), snout_x=G0.get('snout_x'),
                         fin_alpha=float(get(R, 'paint.fins.all.alpha', 0.85, need=False)))
+    # how wet its skin looks close by (record paint.ground.wet, 1 = a snapper's thick clear film): a surgeonfish's or an idol's minute rough scales break the film, so light lies on it wide and soft like on velvet
+    if G0.get('wet') is not None: out['ao_wet'] = float(np.clip(G0['wet'], 0, 1))
     # head regions (record paint.ground.regions {name: {lab, soft}}): measured ground colours by anatomy, part of the ground and not
     # marks (Gary 29 Nov, values first: a trevally's head reads dark and coppery against its silver flank). 'head' = in front of the
     # gill opening; other names = the bone plates under the skin (gill cover, preopercle, maxilla ...). soft = edge width (SL)
@@ -608,6 +614,7 @@ def adapt(path, style=None):
         P('light organ', 'record.light_organ: ' + str(LO.get('_origin', ''))[:120])
     out['bones'] = int(min(get(D, 'body.motion.bones', 8, need=False), 10)) if get(D, 'body.motion.bones', None, need=False) else 8
     style = {**{k_: v for k_, v in (R.get('style') or {}).items() if k_[0] != '_' and k_ != 'shape'}, **(style or {})}      # (style.shape bent the record itself: shape.py) record.style: the art direction a species always carries (the snapper's friendlier mouth, smile); the call's own knobs win
+    if R.get('sculpt'): out['sculpt'] = copy.deepcopy(R['sculpt']); P('sculpt', f"record.sculpt: {len(out['sculpt'])} strokes of the finisher's hand on the close fish (cage/sculpt.py)")
     if style: stylize(out, style, P)
     _u = {}
     for d in DEFAULTS: _u.setdefault(d['input'], d)
@@ -621,7 +628,7 @@ def adapt(path, style=None):
     return out
 
 
-STYLE_KNOBS = ('eye', 'mouth', 'girth', 'smile', 'hue_deg', 'cream', 'vessels', 'pure')
+STYLE_KNOBS = ('eye', 'mouth', 'girth', 'smile', 'hue_deg', 'cream', 'vessels', 'flush', 'pure')
 
 
 SMILE_CURL = 0.08     # DEFAULT: at a whole smile the corner stands this share of the mouth's length above the straightened line

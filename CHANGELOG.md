@@ -13,6 +13,16 @@ day the milestone was reached.
 - The slab was a small soft coral (leather_toadstool) stood at 5.5 times its size. `tools/reef/kit/hero_tiers.py` 0.1.0 grows `kf_tiers_a_rose_v242` (2.5 m, 56,000 triangles near, four far levels); it stands on the shelf in front of the pillar, one piece for one piece.
 - Coral life 0.5.0 (`look/coral_life.gdshaderinc`, `look/seabed_surface.gdshader`): the fuzz takes the sun only on the side that faces it, takes a third less of the water's own light, and thins out within 4.4 m of the eye. A hard coral weighs 11,133 on the M1 (was 11,088; limit 12,000).
 
+## The calm garden gets a far part: reefs in the haze, shafts of sun, a table coral (25 Dec evening, garden picture thread), waiting for a blind round and Gary's yes
+- What you will see: at her start and half way in, paler blue and turquoise reefs stand behind the near ones where the water was empty; soft shafts of sun come down; the pink slab at the domes is a grown table coral; the corner behind her head in the meeting picture is quiet and dusky.
+- New `tools/blockout/garden_step.py` 0.1.0: one more reef into a place that stands already, from a plan in words (`tools/blockout/garden_steps/far_reefs.json`): a stone turned, scaled and sunk to a height, whole fields of one kind grown on its faces, and as many corals taken out elsewhere (first those nobody can see), so the number stays 2,348. It also sets how light named corals stand in a box. Run it on the scene before the step, never on its own result.
+- `tools/blockout/place_keyframe.gd`: a try may set the light on the --cast's girl and fish ("her", "lamp", "fish").
+- `world_dress/light/calm_garden.json`: "glow_beams" 8.
+- The far school half way in is 110 golden snappers of 29 cm (180 small striped fish read as pebbles). The key picture's right edge and lower left corner are quieter.
+- `tools/coherence_shots.gd`: the planted fault for the coral paint knows the shader's new line again (proof: healthy lagoon 1.52, fault 63.3, limit 3.0).
+- Joined: finer stones (garden10, and garden11 with a grown foot, rock thread), softer edges and a brighter middle (light thread 14:10, cloud_edge, tint_from), table coral and velvet only on the sunny side (hero corals thread), ripples half way in (floor thread).
+- 32 stones (25 before), 7,213 corals and shells (7,213).
+
 ## The calm garden's next picture: one star in every view (25 Dec, garden picture thread)
 - What you will see: a great orange sea fan is the goal at her start, with a teal reef far behind it; half way in a great pale anemone lies in the sun beside the lane; the violet reefs change from blue violet at the foot to orchid pink at the top; bare rock is deep moss, wine and mauve instead of pale plaster; the yellow school swims in open water; no reef seems to float.
 - Layout: 25 stones (one new ridge left of the way), 7,212 corals and shells as before (7,233). Made by the picture's own scripts (project files, big_shapes_dec24/next_round_dec25), baked by `tools/blockout/calm_garden_level.py`.
@@ -20,11 +30,18 @@ day the milestone was reached.
 - A place says itself how much deeper than over the lagoon the deep water's blue begins near the eye ("tint_from" in its light, m; the garden 14, everywhere else 0 = as before). Counted from "neutral" it would have taken that blue out of the Canyons, the First Cave and the Coral Trees unseen (test_level_light T13).
 - `tools/blockout/level_stills.gd` puts every number back before the next look; until now a look could leak into the views after it.
 
+## The garden's light: sunny near her half way in, shafts without a wall, a surface that sparkles (25 Dec, water and light thread)
+- What you will see: half way in the sand before her is warm and sunny, the green corals and the great anemone stand in the light (that spot lay in full shade); no shaft ends like a curtain at the domes; the bright patches overhead have lighter and darker waves in them.
+- "glow_beams" 6 (8 in round 56): looking into the sun, at 8 each shaft began as a glowing blob.
+- The gaps of sun lie anew (10 m apart, found with `gap_search.py`; T12 names the near sand and the green corals). "edges" .25, "net" -.7.
+- New "beam_soft" of a level's "sun" (m, 0 = off; the garden 2.5): over how much of the sun map a shaft is spread, so the ground keeps its crisp rim (`look/god_beams.glsl`). Other places are unchanged.
+- `look/sea_under.gdshader`: the tones inside a wide window ("under_crisp") are laid on after its brightness is rounded off, before that they were pressed flat again.
+
 ## The garden's next light: one group in the sun in every view, gold that stays gold (25 Dec, water and light thread)
-- What you will see: at the meeting the girl, the snapper, the pink ledge, the brain corals and the violet mound stand in the sun together, with the teal and lilac corals and the pink crown behind her in shade; half way in the great anemone is the bright spot; at her start the sand, the red fans, the golden reef and the pink fan she swims to are sunny, the violet reef is in shade. Golden corals 12 m away are gold, no longer olive. Far dunes melt into the turquoise water. The ripples overhead have a clear form each, no blurred streaks.
-- In play the open ocean's deep blue lay over everything once the eye was past 4 m, near sand and corals too (.58 of it at her start); our stills, drawn for an eye 3.4 m down whatever the place, had almost none. `world_root.gd _grade_floor` now counts from the depth the place's light is made for (light_neutral_z; the lagoon is unchanged; canyons and coral trees now look in play as in their stills), test T13. `tools/blockout/place_keyframe.gd` gives the water the eye's own depth.
-- A level's "water" may now say "far_blue" (how much of that blue far water takes on; near things keep their colour) "sand_red" (the red of the floor's own paint), "sand_far" (how fast the floor loses it with distance) and "under_crisp" (the blurred rim of each bright ripple overhead drawn together).
-- `world_dress/light/calm_garden.json`: gaps of sun 11 m apart and deeper (clouds .84), shade no longer lifted, "red" 1 (gold keeps its red over the way to her eye), "sand_red" .78, "sand_pale" .42 and "sand_far" .12 (sand stays cream near her), "under_crisp" .7, "far_blue" 0. Supersedes this morning's.
+- What you will see: at the meeting the girl, the snapper, the pink ledge, the brain corals stand in the sun together, with the teal and lilac corals and the pink crown behind her in shade; half way in the great anemone is the bright spot; at her start the sand, the red fans, the golden reef and the pink fan she swims to are sunny, the violet reef is in shade. Golden corals 12 m away are gold, no longer olive. Reefs more than 14 m away step back into blue haze, far dunes melt into the turquoise water. The ripples overhead have a clear form each, no blurred streaks, and tones inside the wide bright patches. The middle of the picture is its brightest part, the edges are quieter, as through a film lens.
+- In play the open ocean's deep blue lay over everything once the eye was past 4 m, near sand and corals too (.58 of it at her start); our stills, drawn for an eye 3.4 m down whatever the place, had almost none. A place may now say "tint_from": how many metres deeper than over the lagoon that blue begins (`world_root.gd _grade_floor`, test T13). The calm garden says 14; a place that does not ask (lagoon, canyons, coral trees) looks as before.
+- A level's "water" may now say "far_blue" (how much of that blue far water takes on; near things keep their colour) "sand_red" (the red of the floor's own paint), "sand_far" (how fast the floor loses it with distance), "red_to" (how far off things keep the red the eye gives back) "edges" (the light lost at the picture's corners) and "under_crisp" (the blurred rim of each bright ripple overhead drawn together).
+- `world_dress/light/calm_garden.json`: gaps of sun 11 m apart, deeper (clouds .84) and with a crisper rim (new "cloud_edge" [-.3, .2]; a place that does not ask keeps the soft one), shade no longer lifted, "red" 1 up to "red_to" 14 m (gold keeps its red over the way to her eye), "sand_red" .78, "sand_pale" .42 and "sand_far" .07 (sand stays cream near her), "under_crisp" .45, "edges" .4, "far_blue" 0. Supersedes this morning's.
 - New `tools/light_truth/gap_search.py`: finds where the gaps must lie so that all of a profile's "sun_on" and "sun_off" fit; test T12 then checks it.
 
 ## Corals wear velvet (25 Dec, hero corals thread)
@@ -35,11 +52,71 @@ day the milestone was reached.
 - Lit pinks stay a soft pink, a violet turns lilac in the sun and stays blue violet in the shade (coral_sunny), domes and plates are calmer than bushes. Warm paints give up a seventh of their red, so that gold stays gold in water that gives red back (coral_warm).
 - Weight on the M1: a hard coral 11,088 instructions (11,081 before the velvet), a slimy one 11,413: hard corals have a program of their own without the slime's highlight (skin_slime, `ReefCell.mat_of`), and the old rim is gone. Not timed on the Mac.
 
+## The garden's last three bare stone faces (25 Dec, rock thread), waiting for a blind round
+- What they show: the pale ledge half way in has blocks and steps instead of one smooth slope; the rock between the pink corals is a quiet brown rose, not raw red; the big far reef stands on the sand, its narrow end no longer leans over in a straight cut.
+- `finish_head.py` record key `foot` (`cover.py footed`): under a stone's belly the shape goes down to the sand. `stone_seats.py` slides what lay under the belly out to the new face (give it the level's folder).
+- The far reef's first foot was a box where the sand lies low. Now it is grown: ledges, buttresses and gullies that widen down to the sand (`cover.py footed`, `foot` = [height, base]): `v8_head_garden11_te`, list `stones_garden11.json`, replaces garden10_te.
+- New: `v8_head_garden10_{te,own_pale,m1,m2}`, list `stones_garden10.json`, in place of garden7_te, garden8_own_pale, garden4_m1, garden5_m2.
+
 ## Stones of their own for the garden's weakest faces (25 Dec, rock thread)
 - What they show: the green ledge and the pale stone half way in and the two reefs at the start have crisp grain and ledges. They were great hills sunk into the sand, so only a part of their texture ever showed (green: 26 of 366 square metres).
 - `tools/reef_rock/stone_own.py`: gives one place its own stone, same place and outline, cut just under the sand. `old_reef.py` (`steps`): ledges grow on low domes too.
 - New: `v8_head_garden8_{own_green,own_gold,own_pale,own_gate,ta,tb}`, list `stones_garden8.json`. The shared stones garden7_te and garden7_tf stay everywhere else.
 - The rock under the violet reefs is a warm grey mauve at the same brightness, so coral, rock and shadow no longer share one violet: `v8_head_garden9_{own_gate,tb}` (`stones_garden9.json`, record key `shades`) replace those two of garden8, same shapes.
+## A side fin lies on the flank, never in it (25 Dec, close fish thread)
+- What you will see once a species is packed again: a side fin whole down to its last ray, leaving the body in one clean oval of flesh. Until now the lower rays ran inside the belly's round side and the skin cut the fin off there; beside the cut the flesh of its root stood up as a small spur.
+- Cause: a side fin's card is flat and the flank is round. `cage/near_fins.py` `off_flank` lays the fine sheet on the flank before its root is built, and once more after its web is slack (`LIES_OFF`, `LIES_FROM`).
+- Test: `test_near_fins` (planted: the card as it comes).
+
+## Gills and teeth are lit as far as mouth and cover stand open (25 Dec, fish faces thread)
+- What you will see: when a fish breathes, its gill cover lifts over a thin dark crack instead of a hard bright red line; teeth in a mouth hardly open lie in the lips' shade instead of standing out like false teeth. All close fish, without a new pack.
+- Cause: the lining's shade is baked with mouth and cover wide open. `creature_school.gdshader` (`enclosed`: `GILL_LIT`, `TOOTH_SHUT`) now follows the jaw and the cover (`head_motion.gd` row 0).
+
+## The bluestripe snapper read off living ones (25 Dec, close fish thread)
+- What you will see: the snapper is mustard yellow with a grey mauve snout, an amber eye, four pale blue stripes that fray from scale to scale, five fine white and gold lines low on its side, a white cheek and a side fin that is clear but for its yellow front edge. Until today it was orange all over with flat stripes.
+- Gary's card, 25 Dec 17:19 Bangkok: "Yes, put it in". Judged blind before: better in 5 of 5 pairs, 65 of 100 against 44.
+- Pack: snapper r16_dec25 (takes the place of r15_dec25, which stays in the store). Record: plans/species_system/draft/records/snapper.json, its paints already turned for the game's light.
+- Known and next: teeth with dark gaps in the half open mouth and a gill slit too red (faces thread); belly and cheek blue grey in deep shade; two small spurs at the side fin's root; the clear web shows water where another fin of its own stands behind it.
+
+## Fins quiet as skin, and no dots on them (25 Dec, close fish thread)
+- What you will see: on today's fish, back, belly and side fins no longer turn dark or coarsely dotted when the sun stands on their other side or runs along them, and the clear part of a side fin no longer turns mint green over blue water or pale sand. Once a species is packed again: fins whose rays are fine lines in even skin where they read as corrugated card.
+- Fins in their own shade: the light copy is one sheet with one normal, drawn in along it by `SHADE_IN`; seen from the other side that put it in front of the drawn fin. It now goes to the side away from the sun, and where the sun runs along the sheet it slides down the light by `FIN_DOWN`, about its own length (test S52).
+- Clear webs: what is seen through them keeps none of the yellow (`fin_hue`); their light eases to the flank's behind them; whether a flank lies behind is asked along the view through the near half of the body.
+- Rays: `cage/near_fins.py` `RAY_HIGH` 0.6 to 0.3, nemo fin `relief` 0.08 to 0.036, set beside four living snappers.
+- Left: a fine grain for a few pictures at a time where the soft edge of the body's own shadow falls on a belly fin.
+
+## Her hair in the garden's key picture (25 Dec, girl's hair and neck thread)
+- Nothing changes in the game. For the key picture, where the camera looks up at her from close by, the same locks get a shape of their own: a curl half as thick again and a little higher above the band, with a broad foot, a rounder bob, a finer fringe (`tools/girl_light/key_hair.py`). Before, two critics called the curl thin and small there.
+- `girl_hair_build.gd` and `girl_hair_pose.gd` can work in a folder of their own, so a picture's hair never lands in the game's assets. `locks.py` takes the curl's strands, foot and point as settings; what it writes for the game is the same to the byte.
+
+## The snapper's eye and mouth, third round (25 Dec, fish faces thread)
+- What you will see once the snapper is packed: a smaller, blacker pupil with a small point toward the snout, an iris of broken gold where it was pale cream in the garden's light, a thin dark edge round the eye instead of a pale ring; the upper lip's blade slides under the cheek with a soft crease and the lower lip sinks under it; a crisper gill cover; both nostrils on each side.
+- Eye: record `look.point` (share, degrees over the snout; `eye_look/maps.py` `pointed`, engine `eye_point`); the silver sheet's tint is squared (the light passes the stain twice) and laid in streaks.
+- Mouth, gills: `face.py` `UNDER_EYE`, `CHIN_GROOVE`, `COVER`, `PREOP`, `EDGE`. Nostrils: a cell of skin with no room for a round pit takes a slit (`cage/small.py` `NOSTRIL_SLIT`); the hind one was left out before.
+- Checks: `test_head_form.py` (point, slit, blade).
+
+## Nothing goes through her any more (25 Dec, girl's hair and neck thread)
+- What you will see: her arms hang outside the thick suit as on a child in a snowsuit, hands keep off jacket, pack and thighs, her legs no longer run into each other when she swims, the jacket's band rides up with a raised thigh, and on land her hair falls instead of floating. Knitted cuffs that lie closed on her wrists, a smooth armpit, clean side stripes (`tools/girl_light/sew.py`).
+- One root behind most of it: the motion was made for a slim bare body. `core/m04_body/suit_room.gd` 1.0.0 now has the last word on the pose, with sizes measured from her mesh (`tools/girl_light/room.py`); weights of cloth under belt, pack, collar and jacket in `rig.py`; `girl_hair.gd` minds back and sleeves and knows air from water.
+- New measure: `tools/girl_clip_dump.gd` + `tools/girl_light/clip.py` (depth and length of every cut that shows); `tests/test_suit_room.gd` (in `tests/run_all.sh`): 0 of 1,440 moments of the swimming course and of the hard turns over 6 mm.
+
+## The girl from behind: new hair that moves, new neck, jacket, smaller pack (25 Dec, girl's hair and neck thread)
+- What you will see: from the player's camera real locks of hair that stay behind on a turn, stream back as she swims and glide back into shape; hair in the full shape Gary picked on 23 December (floaty bob, broad curl); under water a thin clear film of air before her face; a slim neck with a folded collar; a pack that no longer hides her; a jacket with a knitted band instead of the open skirt, which cut through her legs. Clip: plans/girl_body/hair_dec25/108.
+- How: 71 closed locks with four joints each (`adapters/godot/girl_hair.gd`, `tools/girl_light/locks.py`), her own neck joints in `girl_bind.json`, the film look's law of light (`look/girl_light.gdshader`, `look/girl_hair.gdshader`). Replaces the 2,720 strips of the light girl of last night. Details: engine/godot/CHANGELOG.md.
+
+## Close fish skin read off living ones: silver scale by scale, fraying stripes, fins with their corners (25 Dec, close fish thread)
+- What you will see: nothing yet, no packed fish changes here. Once a species is packed again: skin pictures twice as fine, a grain on bare heads; on the bluestripe snapper every scale with its own share of silver, stripes that fray along the scales, the five fine white and gold lines on its lower side, sharp belly fins, pointed tail tips.
+- Cause of the "clay" and "stickers" of both blind judges, found by laying our close-up beside sharp photos of living ones: the close skin picture held 780 dots a body length (`export_glb.py` `NEAR_PX_SKIN` 2048), the skin had no silver (`coat/skin.py` `shine`, record `paint.ground.shine`), a stripe's dark edge was one even ink line (`waver`, `ring_soft`), and fin outlines averaged over nine photos had lost every corner (`tracer/living/snapper.json`).
+- Every species at its next packing: the grain on bare skin (`ao_style.py` near_skin `grain`), marks that run out unevenly from scale to scale (`maps.py` `SCALE_UNEVEN`), a fading mark that thins out on bare skin, a little less tint in pale skin (`coat/skin.py`), soft rays whose branches stand evenly over the web (`fins.py` `parting`, `RAY_BRANCH3`), a pointed belly fin that keeps its inner corner (`ray_grid`: the last ray ran past it and bent the others; ten records checked, five move, by at most 7 % of the fin), back and belly fins whose corners, read on living ones, stay corners (`fins.py` `between`, record `skeleton.median.<fin>.corners`, written by `species_tracer/living.py`; faired with the rest, an anal fin became a rounded paddle), a side fin whose base leaves the flank in the flank's own scales, thinning into its smooth pad (`cage/near_fins.py` `LOBE_SCALES`; before, the scales ended on one line round the root), and about 49 MB more picture memory for a close fish.
+- Words a record can use: `paint.ground.wet` (0 a velvet skin, 1 a wet one), `paint.ground.net`, `paint.ground.shine`, `style.flush` (how far blood reddens bare skin: a snapper's snout is mauve grey, ours was salmon pink), `paint.fins.<fin>.ray_film` (how much the fine rays of a clear web hide: a living bluestripe snapper's side fin is yellow on its first five rays and clear as glass behind them), a mark's `waver`, `ring_soft`, `ring_lab`, `heart.streak`, `shine`, `lines_strength`.
+- `tools/fish_close.gd`: with `AO_CAUS_T` the sun's net on a fish stands still, so two fish are lit alike (one and the same fish differed by a third).
+- Tests: `test_living_skin.py`, `test_fin_light.py`, `test_near_fins.py`, `test_root_skin.py`.
+
+## A perch-like fish has the mouth of one (25 Dec, fish faces thread)
+- What you will see once the snapper is packed: its upper lip widens into a blunt blade that hangs over the corner of the mouth, a thick lower lip is tucked under it, the line runs nearly level in front; its iris is molten gold in a thin ring. A blind judge had read the two thin lips as tusks and the mouth as sullen.
+- `face.py` `plate` (record `mouth.plate`): the maxilla as a blade, measured on two living snappers close up; the lower lip no longer thins to a point; the lower jaw's skin carries none of the blade, so it stays with the upper jaw when the mouth opens. `tracer/species_tracer/living.py`: `mouth.fall`, `mouth.plate`; numbers in `living/snapper.json`. Fish whose record says nothing keep their mouths.
+- Eye: `eye_foil` calmer and purer (`FOIL_WAVE` 0.08), `maps.py` `foil` keeps more of the metal's own colour, `ao_style.py` `iris_share` 0.96 (0.92).
+- Checks: `test_head_form.py`, `test_the_upper_jaw_ends_in_a_blunt_blade_over_a_thick_lower_lip`.
 
 ## Snappers and clownfish take turns too (25 Dec, animal stories thread)
 - What you will see: nothing new. The snapper that meets her thinks at every step while she is within 9 m, the clownfish whenever she is within 8 m of their anemone; the others think a few times a second and glide on a curve between.
@@ -72,7 +149,6 @@ day the milestone was reached.
 - `core/m35_lives/graze.gd` (each decides for itself: where something is left to pick, when enough others have gone, how near you may come), `blockout/blockout_graze.gd`, record key "graze"; the lagoon's record `world_dress/lagoon_v8_graze.json` (bake again with `tools/blockout/graze_spots.gd` when rocks or corals move; AO_GRAZE=0 = none). Sandbox grey_graze = the calm garden with them, `tests/run_grey_graze.sh` (G1 to G10). The garden's own profile is not changed.
 - `swimmer_body.gd` "arrive" (how briskly a small fish closes the last centimetres; the old value stays the default). Not on the Mac.
 
-
 ## Mouths that suit the unusual heads (25 Dec, fish faces thread)
 - What you will see once a species is packed again: lips that fan evenly round the mouth's corner, also on a flashlight fish and a glassy sweeper; a fine pale strip along the gum where they had needle teeth; no dark slit up the glassy sweeper's gill cover; a light patch under the flashlight fish's eye with a clean, rounded edge.
 - Mouth (`cage/mouth.py`, `cage/__init__.py`, `cage/near.py`, `pose_head.py`): the lips' rows are the slit's outline moved out over the skin; the head ring is held back only where a column passes the lips; fewer loops and leaning columns where the skin would cross; the upper jaw lets go of a long throat. `record.py`: a jaw joint drawn in front of the mouth's corner is set behind it.
@@ -81,7 +157,6 @@ day the milestone was reached.
 - Light organ (`light_organ.py`): the hand's trace is drawn as a smooth curve, with a rim of its own over the scales.
 - Eye (`eye_look/maps.py`): an iris measured dark stays dark.
 - Checks: `tests/test_unusual_mouths.py`.
-
 
 ## Stones made of old coral (25 Dec, rock thread), kept in the store: the garden wears the older stones until the carved ones win a blind round
 - What they show: the violet stone, the left olive stone, the ledges and both gate reefs have carved form: old coral heads shoulder to shoulder, steps with shade under them, hollows where the frame stayed open, calm parts between. Two critics had called them "blurry, cloudy stone with no carved form".

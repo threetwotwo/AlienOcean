@@ -111,7 +111,9 @@ def dry(a, P, up, sky, sea, seed):
 
 
 def finish(g, rec, name, out, tris, res, col=True, pal=None, log=print, on=None):
-    t0 = time.time(); h = float(g['h']); s = np.asarray(g['d']) > 0; box = tuple(slice(max(i[0] - w, 0), i[-1] + w + 1) for w, i in ((math.ceil(0.4 / h), np.flatnonzero(s.any(ax))) for ax in ((1, 2), (0, 2), (0, 1))))   # the arch fills a third of its grid
+    t0 = time.time()
+    if 'foot' in rec: g = cover.footed(g, rec['seed'], *rec['foot'])   # no belly over a straight cut
+    h = float(g['h']); s = np.asarray(g['d']) > 0; box = tuple(slice(max(i[0] - w, 0), i[-1] + w + 1) for w, i in ((math.ceil(0.4 / h), np.flatnonzero(s.any(ax))) for ax in ((1, 2), (0, 2), (0, 1))))   # the arch fills a third of its grid
     lo = np.asarray(g['lo']) + [b.start * h for b in box]; g = {k: np.asarray(v)[box] if np.shape(v) == s.shape else v for k, v in g.items()}; del s
     d = g['d'].astype(np.float32); young = g['young'].astype(np.float32); seed = rec['seed']; rng = np.random.default_rng(seed + 900)
     if 'rim' in rec: d = cover.rolled(d, lo, h, seed, rec['rim'])
@@ -136,7 +138,8 @@ def finish(g, rec, name, out, tris, res, col=True, pal=None, log=print, on=None)
         if at.atlas_count > 1: raise SystemExit('more than one atlas page')
         uv = uv * np.array([at.width, at.height]) / (max(at.width, at.height))   # square page
     else: V, T, uv = read_glb(on)   # a new skin on the finished piece: same mesh, same charts, only the maps are made again
-    N = gn(V); tan = tangents(V, N, uv, T); tri, bc = raster(uv, T, res); cov = tri >= 0; area = np.linalg.norm(np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]]), axis=1).sum() / 2; px = math.sqrt(area / cov.sum()); log('texels %.1f s: %.1f mm each' % (time.time() - t0, 1000 * px))
+    N = gn(V); N[(N * N).sum(1) < 0.25] = (0, 0, -1)      # its flat base, buried
+    tan = tangents(V, N, uv, T); tri, bc = raster(uv, T, res); cov = tri >= 0; area = np.linalg.norm(np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]]), axis=1).sum() / 2; px = math.sqrt(area / cov.sum()); log('texels %.1f s: %.1f mm each' % (time.time() - t0, 1000 * px))
     # light and form on the grown surface, once
     Ps, Ns, cv, sh = surface(d, lo, h); I = np.clip(np.round((Ps - lo) / h).astype(int), 0, np.array(d.shape) - 1); D = G.dirs(96)
     LT = G.light(d, h, ((Ps - lo) / h).astype(np.float32), Ns.astype(np.float32), D, 0.5, -1e9); sky = spread(d.shape, I, LT[:, 1]); ao = spread(d.shape, I, LT[:, 0]); cvf = spread(d.shape, I, cv.astype(np.float32)); log('light %.1f s' % (time.time() - t0))
@@ -161,7 +164,7 @@ def finish(g, rec, name, out, tris, res, col=True, pal=None, log=print, on=None)
     maps = {k: np.zeros((cov.sum(), 3), np.float32) for k in ('N', 'ORM', 'BC')}; t_, b_ = tri[cov], bc[cov]; e = max(0.0020, 0.5 * px)
     for c0 in range(0, len(t_), 1500000):   # a page of 4096 at once would need 6 GB
         c = slice(c0, c0 + 1500000); t, b = t_[c], b_[c]; w3 = np.c_[b, 1 - b.sum(1)][:, :, None]; lerp = lambda A: (A[T[t]] * w3).sum(1)
-        P = lerp(V); Nm = lerp(N); Nm /= np.linalg.norm(Nm, axis=1, keepdims=True); Tm = lerp(tan[:, :3]); Tm /= np.maximum(np.linalg.norm(Tm, axis=1, keepdims=True), 1e-6); Bm = np.cross(Nm, Tm) * tan[T[t, 0], 3][:, None]
+        P = lerp(V); Nm = lerp(N); Nm /= np.maximum(np.linalg.norm(Nm, axis=1, keepdims=True), 1e-6); Tm = lerp(tan[:, :3]); Tm /= np.maximum(np.linalg.norm(Tm, axis=1, keepdims=True), 1e-6); Bm = np.cross(Nm, Tm) * tan[T[t, 0], 3][:, None]
         Q, Nh = project(d, h, ((P - lo) / h).astype(np.float32), Nm.astype(np.float32), 0.05); bad = ~(np.linalg.norm(Nh, axis=1) > 0.5) | ~np.isfinite(Q).all(1); Nh[bad] = Nm[bad]; Q[bad] = ((P - lo) / h)[bad]
         Pw = Q * h + lo; U = np.cross(Nh, np.where(np.abs(Nh[:, 2:3]) < 0.9, [[0, 0, 1.0]], [[1.0, 0, 0]])); U /= np.linalg.norm(U, axis=1, keepdims=True); Vv = np.cross(Nh, U); Nh = Nh.astype(np.float64)
         tf = turf_(Q, Pw, Nh[:, 2]); S = skin(Pw, Nh, Q, tf, False)

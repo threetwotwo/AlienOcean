@@ -15,6 +15,7 @@ uniform float waves = 0.0;        // the long waves' share
 uniform float wave_m = 1.5;       // m, the middle one of the six (0.6 to 1.7 x this)
 uniform float clouds = 0.0;       // the share of the sun taken between the gaps
 uniform float cloud_m = 16.0;     // m, how far the gaps lie apart, about
+uniform vec2 cloud_edge = vec2(-0.45, 0.35);   // where a gap begins and where it is whole: higher = fewer gaps, closer together = harder rims
 uniform vec2 cloud_at = vec2(0.0);   // where one gap stands at that moment (at the still surface)
 uniform float cloud_shift = 0.0;     // s, when it stands there
 uniform float t = 0.0;            // s, the drawn sea's clock (it wraps at 1000 s: whole turns below)
@@ -35,7 +36,7 @@ const vec3 C[5] = {vec3(0.94, 0.34, 17.0), vec3(-0.42, 0.91, -13.0), vec3(0.55, 
 float gap(vec2 e) {
 	e = (e - cloud_at) * 6.2831853 / cloud_m;
 	float x = 0.0; for (int i = 0; i < 5; i++) x += cos(dot(C[i].xy, e) - C[i].z * (t - cloud_shift) * 0.0062831853);
-	return smoothstep(-0.45, 0.35, x / 5.0);
+	return smoothstep(cloud_edge.x, cloud_edge.y, x / 5.0);
 }
 
 void fragment() {

@@ -138,6 +138,7 @@ void fragment() {
 		vec3 here = place_glow(cam, d, depth <= 1e-7 ? 80.0 : L, dot(w_c_obj(), vec3(0.2126, 0.7152, 0.0722)), fract(52.9829189 * fract(dot(FRAGCOORD.xy + 5.588 * god_frame, vec2(0.06711056, 0.00583715)))));   // (1 where the level has no light of its own)
 		glow *= here;
 		vec3 crossed = scene * exp(-c * L);      // what is left of the scene's light at the eye
+		if (water_red_to > 0.0) crossed.r *= exp(-0.5 * water_view_red * max(water_a.r - water_a.g, 0.0) * max(L - water_red_to, 0.0));   // the red given back to things (w_c_eye) only so far: past it half of it goes again, a step of blue haze behind the near reef
 		vec3 god = god_k > 0.5 ? god_light_from(v_god, ph, z0, d, L, god_sum_auto(cam, d, L, FRAGCOORD.xy), here) : vec3(0.0);   // half size when GodRaysEffect runs
 		god = max(god, -GOD_GAP_GLOW * glow);   // god_rays 0.4.0: a gap only dims the water's own light that is there
 		if (god_k > 1.5) { vec3 gs = god_sum_auto(cam, d, L, FRAGCOORD.xy); ALBEDO = vec3(0.5 + 0.25 * (gs.x + gs.y - gs.z)); }
