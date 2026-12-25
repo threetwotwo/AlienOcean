@@ -315,6 +315,10 @@ func set_foot(d_heel: float, d_toe: float, d_ball: float, d_ank: float, d_r: flo
 	rocker_heel = ROCKER_HEEL + Vector2(d_heel, d_ank)
 	sole_print = [Vector2(-0.035 - d_heel, 0.0), Vector2(-0.03 - d_heel, 0.03), Vector2(-0.03 - d_heel, -0.03), Vector2(0.07, 0.035 + d_r), Vector2(0.07, -0.035 - d_r),
 		Vector2(0.15 + d_toe, 0.03), Vector2(0.15 + d_toe, -0.03), Vector2(0.203 + d_toe, 0.0)]
+## (a thick boot) its own ends, ahead of the ankle and behind it, in place of the slim foot's (body_rig foot_fw)
+func set_ends(fw: float, bk: float) -> void:
+	sole_print[0].x = -bk
+	sole_print[7].x = fw
 var rocker_gain := 1.0         # tests: 0 plants the flat foot (stress --fault flatfoot)
 var push_pk := {"L": 0.0, "R": 0.0}     # rad: the roll onto its ball a planted foot below her next one needs for its leg to hold (the rig sets it)
 var rocker_level := 1.0        # level walking ground under and around her (the rig eases it in): the roll was measured

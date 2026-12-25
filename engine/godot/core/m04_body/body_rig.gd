@@ -158,6 +158,8 @@ var fd_hci := 0.0       # m the heel corners in from the heel end (the stand-in'
 var fd_tci := 0.0       # m the toe corners in from the toe end
 var fd_r := 0.0         # m the foot's half width over FOOT_R 0.035
 var foot_r := FOOT_R
+var foot_fw := 0.168 + FOOT_R
+var foot_bk := FOOT_R + 0.01
 var foot_measured := false  # a measured foot plate is in (AO_GIRL_BODY=mpfb); the stand-in keeps its old paths bit-exact
 var sole_pts: Array = SOLE_PTS
 var sole_pts_toe_bent: Array = SOLE_PTS_TOE_BENT
@@ -173,6 +175,12 @@ func set_foot(fp: Dictionary) -> void:
 		fd_hci = float(fp.heel_corner_in); fd_tci = float(fp.toe_corner_in); fd_r = float(fp.half_width) - FOOT_R
 	fd_sole = fd_ank + fd_line if fd_ank + fd_line > SOLE_THICK else 0.0
 	foot_r = FOOT_R + fd_r
+	# how far the foot goes ahead of the ankle and behind it, for walls and treads. ROOT (the girl on stairs: no foothold on
+	# any tread, she stood on the first one while her body went on up): it was the plate's ends and a half width round them,
+	# a slim foot's round toe. For her wide boot that made 37 cm of a 26 cm boot. A boot's own ends are measured
+	foot_fw = 0.168 + fd_toe + foot_r; foot_bk = foot_r + fd_heel + 0.01
+	if fd_sole > 0.0:
+		foot_fw = float(fp.toe_tip) + 0.004; foot_bk = float(fp.heel_back) + 0.004
 	foot_measured = not fp.is_empty()
 	toe_len = TOE_LEN + fd_toe - fd_ball
 	if fp.is_empty():
@@ -188,6 +196,7 @@ func set_foot(fp: Dictionary) -> void:
 		sole_pts_toe_bent = [Vector3(0, by + tc, z + ts), Vector3(tw, by + tc, z + ts), Vector3(-tw, by + tc, z + ts)]
 		sole_pts_planted = [Vector3(0, hy, z), Vector3(0, mid, z), Vector3(0, by, z), Vector3(hw, hcy, z), Vector3(-hw, hcy, z), Vector3(tw, by, z), Vector3(-tw, by, z)]
 	world_foot_placer.set_foot(fd_heel, fd_toe, fd_ball, fd_ank, fd_r, fd_sole)
+	if fd_sole > 0.0: world_foot_placer.set_ends(foot_fw, foot_bk)
 ## (Route A lever 1) the body's lengths: Thalassa's 1.38 m stylised child here, the measured MPFB body (11 years, 1.45 m)
 ## written over them at the start by body_lengths.gd (_init; thalassa_exact takes Thalassa's back). Every metre the rig
 ## builds the body from is one of these, so a new body is a new table (assets/girl/route_a/girl_route_a_lengths.json).
@@ -6899,6 +6908,9 @@ func _tread_snap(spot: Vector3, ff: Vector3, get_floor, get_normal):
 	var fr := Vector3(-ff.z, 0, ff.x)
 	var fwd_shift := 0.0
 	var back_shift := 0.0
+	# (a thick boot is nearly as long as a tread: its own length, and 1 cm off the edge)
+	var ln := 0.18 if fd_sole == 0.0 else 0.18 + fd_heel + fd_toe
+	var mg := 0.02 if fd_sole == 0.0 else 0.01
 	for w in [0.0, foot_r, -foot_r]:
 		var heel_p: Vector3 = spot - ff * (0.03 + fd_heel) + fr * w
 		var toe_p: Vector3 = spot + ff * (0.15 + fd_toe) + fr * w
@@ -6910,16 +6922,16 @@ func _tread_snap(spot: Vector3, ff: Vector3, get_floor, get_normal):
 		# what the heel's slope predicts at the toe; a step is a jump beyond that (a 15-30 deg ramp is not)
 		var nh: Vector3 = get_normal.call(heel_p.x, heel_p.z) if get_normal != null else Vector3.UP
 		var slope_k := -(nh.x * ff.x + nh.z * ff.z) / maxf(0.3, nh.y)
-		if absf(gt - (gh + slope_k * 0.18)) <= 0.03: continue
+		if absf(gt - (gh + slope_k * ln)) <= 0.03: continue
 		var a := 0.0
-		var b := 0.18
+		var b := ln
 		for _k in 6:     # find the edge along the foot
 			var m := (a + b) * 0.5
 			var pm := heel_p + ff * m
 			if absf(get_floor.call(pm.x, pm.z) - (gh + slope_k * m)) < 0.02: a = m
 			else: b = m
-		fwd_shift = maxf(fwd_shift, b + 0.02)           # heel just past the edge
-		back_shift = maxf(back_shift, 0.18 - a + 0.02)   # toe just short of it
+		fwd_shift = maxf(fwd_shift, b + mg)           # heel just past the edge
+		back_shift = maxf(back_shift, ln - a + mg)   # toe just short of it
 	if fwd_shift == 0.0: return spot
 	return spot + ff * fwd_shift if fwd_shift <= back_shift else spot - ff * back_shift
 
@@ -6940,7 +6952,7 @@ func _foot_fits(spot: Vector3, ff: Vector3, fr: Vector3, from: Vector3, g_from: 
 	# given a foothold with a heel corner 5 mm from the riser behind it, and the drawn sole was in it)
 	# (and the heel 1 cm further back: the sole is 5 cm under the ankle, and with the toe down as the foot leaves the
 	# ground it swings that far back)
-	var bk := foot_r + 0.01 + fd_heel; var fw := 0.168 + fd_toe + foot_r     # (lever 3a: this foot's plate)
+	var bk := foot_bk; var fw := foot_fw     # (lever 3a: this foot's plate)
 	var tips := [spot + ff * fw, spot - ff * bk, spot + ff * 0.07 + fr * foot_r, spot + ff * 0.07 - fr * foot_r,
 		spot - ff * bk + fr * 0.03, spot - ff * bk - fr * 0.03, spot + ff * (0.16 + fd_toe) + fr * 0.03, spot + ff * (0.16 + fd_toe) - fr * 0.03]
 	for q in tips:
@@ -8051,7 +8063,7 @@ func solve_walk_wade(dt: float, s, total_time: float, get_floor, get_normal, _qu
 				# rock sees nothing (standing at the foot of a slope the first is under the slope), so whichever is clear finds it
 				var hb := hip - pelv_fwd * 0.22
 				var origins := [Vector3(hip.x, fo.y, hip.z), Vector3(hb.x, fo.y, hb.z), fo]
-				for e in [Vector3(0, 0.168 + fd_toe + foot_r, -0.016), Vector3(0, -foot_r - fd_heel, -0.016), Vector3(foot_r + 0.02, 0.07, -0.016), Vector3(-foot_r - 0.02, 0.07, -0.016)]:
+				for e in [Vector3(0, foot_fw, -0.016), Vector3(0, -foot_bk + 0.01, -0.016), Vector3(foot_r + 0.02, 0.07, -0.016), Vector3(-foot_r - 0.02, 0.07, -0.016)]:
 					for o in origins:
 						var tip: Vector3 = solved.finMat * e
 						var hit: Dictionary = _ray.call(o, tip)
@@ -8206,10 +8218,15 @@ func solve_walk_wade(dt: float, s, total_time: float, get_floor, get_normal, _qu
 					# was lifted onto it, up to 14 cm in the tick it got there, and looked 2.5 cm ahead for more)
 				if fd_sole > 0.0 and rolls:
 					# (the toes lie flat on the ground in front of the joint, their sole fd_sole under it)
-					var qj: Vector3 = solved.finMat * ball_l
-					var gj: float = get_floor.call(qj.x, qj.z)
-					var pj := plane_g - (fn.x * (qj.x - fx) + fn.z * (qj.z - fz)) / maxf(0.3, fn.y)
-					if is_finite(gj) and (not is_finite(plane_g) or absf(gj - pj) < 0.06): lift = maxf(lift, gj + fd_sole - qj.y)
+					# (across the whole width: on a foot rolled a little to its side the outer corner is the low one. The toes turn
+					# about the joint only, the foot's own x: their sole faces the ground's normal as far as that lets it)
+					var jx: Vector3 = solved.finMat.basis.x.normalized()
+					var jn: Vector3 = (fn - jx * fn.dot(jx)).normalized()
+					for wj in [0.0, 0.028 + fd_hwt, -0.028 - fd_hwt]:
+						var qj: Vector3 = solved.finMat * (ball_l + Vector3(wj, 0, 0)) - jn * fd_sole
+						var gj: float = get_floor.call(qj.x, qj.z)
+						var pj := plane_g - (fn.x * (qj.x - fx) + fn.z * (qj.z - fz)) / maxf(0.3, fn.y)
+						if is_finite(gj) and (not is_finite(plane_g) or absf(gj - pj) < 0.06): lift = maxf(lift, gj - qj.y)
 				lift = minf(lift, 0.14 - adj.y)
 				var hv := Vector2.ZERO
 				var hold_dy := 0.0
