@@ -30,7 +30,7 @@ def panel(M,w,p):      # a low console with two quiet screens
 def parts(f):      # shared parts of the mission kit; they arrive in their own colours
     k=set(bpy.data.objects); f(); 
     for o in bpy.data.objects:
-        if o not in k and o.parent is None: OUT.append(o)
+        if o not in k: OUT.append(o)
 def thr(at,d,R): parts(lambda: mk.thruster(None,at,d,R))
 def lam(at,d,R): parts(lambda: mk.lamp(None,at,d,R))
 def eye(at,R,rot): parts(lambda: mk.eye(None,at,R,tuple(math.radians(q) for q in rot)))
@@ -47,28 +47,39 @@ def skids(p,x0,x1,y,z,xs,top):
     for s in (-1,1):
         bar([(x0-.12,y*s,z+.10),(x0,y*s,z+.01),(x0+.3,y*s,z),(x1-.35,y*s,z),(x1,y*s,z+.05),(x1+.16,y*s,z+.20)],.062,p['slate'],k=60)
         for x in xs: bar([(x,top[0]*s,top[1]),(x,y*s,z+.03)],.045,p['ti'],k=8)
+def node(name,f):      # a part that moves on its own in the game: everything f makes belongs to it
+    k=len(OUT); f(); [o.__setitem__('node',name) for o in OUT[k:]]
+import chassis as ch
+_f=np.array([ch.UP[2],0,-ch.UP[0]]); _e=ch.UP*1.21+_f*.385+np.array([.03,0,.075]); EYE=(0.,float(_e[2]),float(-_e[0]))      # the eye's middle in the game's axes, for build.py
+POD=(-.42,1.47,-.20)      # the shoulder joint: here a side pod turns on the chassis
+def pod(p,s):
+    """a side pod: float, thruster and headlight in one, turning about the shoulder as a whole. x along it, 0 = the joint"""
+    x0,y0,z0=POD; S=[(-1.02,0,.0,.10,.10,.10,2),(-.86,0,.0,.17,.18,.18,2),(-.55,0,0,.28,.31,.31,2.3),(-.10,0,0,.345,.40,.38,2.6),(.45,0,0,.34,.39,.37,2.6),(.85,0,0,.275,.30,.29,2.3),(1.03,0,0,.225,.235,.235,2),(1.10,0,0,.20,.21,.21,2)]
+    S=[(x+x0,y+y0*s,z+z0,w,u,d,e) for x,y,z,w,u,d,e in S]; g=1.6
+    loft('float_frame',S,p['slate'],n=40,k=50)
+    for a,b in ((.34,1.035),(-.80,.314)): skin('float_top',S,a+x0,b+x0,-10+g,190-g,p['shell'],t=.035,n=64); skin('float_low',S,a+x0,b+x0,190+g,350-g,p['low'],t=.035,n=52)
+    at=lambda x: (x+x0,y0*s,z0); thr(at(-1.10),(1,0,0),.27)
+    lathe('nose_rim',[(1.0,.262),(1.06,.268),(1.13,.255),(1.155,.232),(1.14,.205),(1.09,.20)],p['ti'],T(*at(0)),k=30); lathe('nose_well',[(1.09,.205),(1.05,.12),(1.045,.001)],p['graph'],T(*at(0)),k=16); lathe('nose_lamp',[(1.05,.125),(1.09,.12),(1.115,.07),(1.12,.001)],p['lamp'],T(*at(0)),k=16); a=np.linspace(0,1,12); lathe('window',[(1.12+.055*math.sqrt(1-q*q),.205*q) for q in a[::-1]*.999+.001],glass(),T(*at(0)),k=16)
+    J=T(*at(0))@Rt('Z',90*s); lathe('joint',[(-.40,.215),(-.40,.235),(-.33,.245),(-.28,.22)],p['ti'],J,k=20)      # the turning half of the shoulder, inside
+    lathe('cap',[(.345,.17),(.375,.17),(.392,.155),(.392,.12),(.380,.11),(.380,.001)],p['ti'],J,k=24); lathe('cap_mark',[(.380,.030),(.392,.026),(.392,.001)],p['ochre'],J,k=10)      # and its outer bearing cap
+    number('03',S,.02+x0+.36,8 if s>0 else 172,.30,p['slate'],off=.037)
 def build():
-    """B. a clear ball held between two floats; everything it needs hangs on an open frame"""
-    p=pal(); a=np.radians(np.linspace(0,180,90)); w=lathe('window',np.stack([1.04*np.cos(a),1.04*np.sin(a)],1),glass(),k=120); b=torus('waist',1.05,.05,p['slate'],T(-.42,0,0)@Matrix.Scale(.93,4),flat=1.6)
-    # the way in: a round trunk that joins the ball from below, behind the seats; everything in its path is cut away
+    """03. one clear ball, held by one casting: hatch ring, hoop, shoulders, way in, battery keel and runners flow into each other; two heavy pods turn at the shoulders"""
+    p=pal(); a=np.radians(np.linspace(0,180,90)); w=lathe('window',np.stack([1.04*np.cos(a),1.04*np.sin(a)],1),glass(),k=120)
     way=lambda R,z0=-1.6,z1=-.02: lathe('way',[(z0,.001),(z0,R),(z1,R),(z1,.001)],p['slate'],T(-.62,0,0)@Rt('Y',-90),smooth=False,n=64)
-    cut(w,way(.47)); cut(b,way(.47)); tr=lathe('trunk',[(-1.05,.46),(-1.05,.52),(-.30,.52),(-.30,.46),(-1.05,.46)],p['slate'],T(-.62,0,0)@Rt('Y',-90),smooth=False,n=64); cut(tr,ball('b',1.045,p['slate'],n=96)); torus('door',.46,.045,p['ochre'],T(-.62,0,-1.04)@Rt('Y',90),n=90,k=18); lathe('door_water',[(-.96,.001),(-.96,.455)],glass(),T(-.62,0,0)@Rt('Y',-90),smooth=False,n=48)
-    F=[(-2.0,0,0,.03,.03,.03,2),(-1.95,0,0,.17,.24,.22,2.3),(-1.6,0,0,.33,.46,.42,2.7),(-.6,0,0,.41,.58,.52,3),(.25,0,0,.38,.52,.46,2.9),(.80,0,-.02,.27,.36,.32,2.5),(.98,0,-.03,.12,.17,.15,2.2),(1.0,0,-.03,.02,.02,.02,2)]
+    cut(w,way(.47)); V,F=ch.build(); mesh('chassis',V,F,p['slate']); torus('door',.468,.036,p['ochre'],T(-.62,0,-1.055)@Rt('Y',90),n=90,k=18); lathe('door_water',[(-.96,.001),(-.96,.468)],glass(),T(-.62,0,0)@Rt('Y',-90),smooth=False,n=48)
+    # battery keel: a pearl cover over the casting, two service caps
+    B=[(-1.96,0,-.62,.05,.05,.05,2.2),(-1.90,0,-.62,.24,.15,.16,2.6),(-1.70,0,-.64,.38,.25,.2,3.0),(-1.40,0,-.66,.49,.305,.25,3.2),(-1.16,0,-.67,.53,.31,.25,3.4),(-1.06,0,-.67,.53,.30,.24,3.4)]; skin('pack',B,-1.86,-1.12,12,168,p['shell'],t=.04)
+    for s in (-1,1): lathe('air',[(-.02,.085),(.035,.085),(.05,.07),(.05,.05),(.04,.045),(.04,.001)],p['ti'],T(-1.46,.24*s,-.365)@Rt('Y',-90),n=40,k=20)
+    # the hatch on the hoop, its lid and the eye that looks round
+    H=T(0,0,0)@Rt('Y',-90+math.degrees(math.atan2(ch.UP[0],ch.UP[2]))); lathe('hatch_lid',[(1.10,.29),(1.165,.285),(1.20,.25),(1.215,.12),(1.217,.001)],p['shell'],H,n=64); torus('hatch',.315,.020,p['ochre'],H@T(1.185,0,0),k=14); lathe('hatch_hub',[(1.20,.075),(1.245,.07),(1.255,.05),(1.255,.001)],p['ti'],H,n=36,k=16)
+    for s in (-1,1): bar([tuple(np.array(ch.UP)*1.235+np.array([.0,.0,.0])+np.array([0,.06*s,0])),tuple(np.array(ch.UP)*1.24+np.array([0,.17*s,0])),tuple(np.array(ch.UP)*1.20+np.array([0,.235*s,0]))],.016,p['ochre'],n=12,k=14)
+    f=np.array([ch.UP[2],0,-ch.UP[0]]); e=ch.UP*1.21+f*.385; bar([tuple(ch.UP*1.10+f*.36),tuple(e)],[.05,.035],p['ti'],k=8); node('eye',lambda: eye(tuple(e+np.array([.03,0,.075])),.085,(0,0,-90)))
     for s in (-1,1):
-        Sf=[(x,1.42*s+y,z-.10,w,u,d,e) for x,y,z,w,u,d,e in F]; loft('float_frame',Sf,p['slate'],n=40,k=60); g=1.5
-        for x0,x1 in ((.02,.985),(-1.10,-.006),(-1.86,-1.126)): skin('float_top',Sf,x0,x1,-14+g,194-g,p['shell'],t=.03,n=70); skin('float_low',Sf,x0,x1,194+g,346-g,p['low'],t=.03,n=56)
-        thr((-2.05,1.42*s,-.10),(1,0,0),.33); thr((-.42,1.42*s,.36),(0,0,1),.27); han((.05,1.42*s-.0,.53),(.50,1.42*s,.47),(0,0,.08),.018); number('03',Sf,-.55,20 if s>0 else 160,.26,p['slate'],off=.032)
-        for x in (-1.32,.30): bar([(x,1.12*s,-.42),(x*.95,.80*s,-.78),(x*.9,.40*s,-1.0),(x*.9,0,-1.04)],.055,p['slate'],k=30)
-        bar([(-1.0,1.12*s,.30),(-.92,.86*s,.72),(-.80,.45*s,1.02),(-.78,0,1.12)],.06,p['slate'],k=40); lam((.98,1.02*s,.02),(1,-.06*s,-.08),.10); lam((.80,.62*s,-1.10),(1,.0,-.14),.10); bar([(.27,.62*s,-.90),(.62,.62*s,-1.08)],.035,p['ti'],k=10); bar([(.70,1.10*s,.05),(.84,1.04*s,.10)],.035,p['ti'],k=8)
-    # the pack behind the ball: air, batteries; low, so that one sees in from behind
-    B=[(-2.10,0,-.42,.05,.05,.05,2.4),(-2.03,0,-.42,.45,.24,.30,3.2),(-1.70,0,-.40,.62,.32,.42,3.6),(-1.28,0,-.40,.62,.30,.45,3.6),(-1.16,0,-.40,.5,.22,.36,3)]; loft('pack_frame',B,p['slate'],n=80,k=60); skin('pack',B,-1.98,-1.26,12,168,p['shell'],t=.03); 
-    for s in (-1,1): lathe('air',[(0,.001),(.03,.10),(.12,.145),(.72,.145),(.81,.10),(.84,.001)],p['ti'],T(-2.02,.32*s,.0),n=48)
-    lathe('hatch_rim',[(.0,.36),(.06,.36),(.10,.33),(.10,.29),(.0,.29)],p['slate'],T(-.18,0,.985)@Rt('Y',-90),k=30); torus('hatch',.31,.024,p['ochre'],T(-.18,0,1.095)@Rt('Y',90),k=14); lathe('hatch_lid',[(.0,.29),(.05,.26),(.075,.13),(.08,.001)],p['low'],T(-.18,0,1.09)@Rt('Y',-90)); eye((-.62,0,1.20),.075,(-6,0,-90)); bar([(-.78,0,1.12),(-.70,0,1.16)],.05,p['ti'],k=8)
-    skids(p,-1.7,.85,.98,-1.42,(-1.10,.28),(1.16,-.50))
-    # the tray before it, for samples
-    for y in (-.46,.46): bar([(.45,y,-1.12),(1.25,y,-1.16),(1.36,y,-1.12)],.026,p['ti'],k=20)
-    for x in (.70,.95,1.20): bar([(x,-.46,-1.155),(x,.46,-1.155)],.018,p['ti'],k=6)
-    bar([(1.36,-.46,-1.12),(1.38,0,-1.12),(1.36,.46,-1.12)],.026,p['ochre'],k=20)
+        c=lambda q,r: (-.42,r*math.cos(math.radians(q))*s,r*math.sin(math.radians(q))); u=c(38,1.0); han(c(47,1.09),c(24,1.09),(0,u[1]*.10,u[2]*.10),.021)
+        bar([(-.42,1.05*s,-.20),(-.42,1.16*s,-.20)],.17,p['ti'],n=32,k=6); node('pod_l' if s>0 else 'pod_r',lambda: pod(p,s))
+    # sideways fan in its tunnel through the keel
+    thr((-1.46,0,-.68),(0,1,0),.135)
     fl=ball('floor',(.72,.72,.03),p['wood'],T(0,0,-.74),e=2.4); cut(fl,way(.54))
     for y in (.36,-.36): seat(T(0,y,-.30),p); post(T(0,y,-.30),p)
-    panel(T(.46,0,-.54),.50,p)
+    panel(T(.46,0,-.54),.50,p); bar([(.60,0,-.56),(.52,0,-.74)],.07,p['slate'],k=10)

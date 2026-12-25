@@ -1,14 +1,14 @@
 """build.py: the small sub as game models (thread "Design and build the ships", 25 Dec 2026). Blender 5.1 python:
   python build.py OUT_DIR [0|1|2]    -> small_sub_0.glb (near), _1, _2 (far), and one line of numbers each. About a minute.
 Game axes: x right, y up, -z ahead; origin = middle of the round window, the frame of core/m09_vessel/small_sub.json.
-Surfaces (= material names): hull (its two colours are drawn by look/painted_shell.gdshader), shell, glass, pool; nodes: body, prop_l, prop_r (turn round z), fan_l, fan_r (turn round y).
+Surfaces (= material names): hull (its two colours are drawn by look/painted_shell.gdshader), shell, glass, pool; nodes: body, pod_l, pod_r (turn round x at the shoulders), prop_l, prop_r (ride on them, turn round z), fan_x (turns round x), eye (looks round).
 COLOR = square root of the linear colour, a = how open the place is to light; UV = roughness, own glow."""
 import sys,os,json,struct,time
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 import bpy,numpy as np,kit,sub_b as sub
 from mathutils import Matrix,Vector
 from mathutils.bvhtree import BVHTree
-OUTD=sys.argv[1]; ONLY=int(sys.argv[2]) if len(sys.argv)>2 else None; os.makedirs(OUTD,exist_ok=True); G=np.array([[0,-1,0],[0,0,1],[-1,0,0]],float); NODES=dict(body=(0,0,0),prop_l=(-1.42,-.10,2.05),prop_r=(1.42,-.10,2.05),fan_l=(-1.42,.36,.42),fan_r=(1.42,.36,.42)); PARTS={}
+OUTD=sys.argv[1]; ONLY=int(sys.argv[2]) if len(sys.argv)>2 else None; os.makedirs(OUTD,exist_ok=True); G=np.array([[0,-1,0],[0,0,1],[-1,0,0]],float); PIVOT=dict(pod_l=(-1.47,-.20,.42),pod_r=(1.47,-.20,.42),prop_l=(-1.47,-.20,1.52),prop_r=(1.47,-.20,1.52),fan_x=(0,-.68,1.46)); NODES=dict(body=(0,0,0),eye=sub.EYE,**PIVOT); PARTS={}
 HULL=('float_top','float_low','float_frame','pack','pack_frame','duct')      # the big outer forms: the solid balls of the record are measured against them
 def collect(ratio):
     P={}; PARTS.clear(); g=bpy.context.evaluated_depsgraph_get()
@@ -24,8 +24,8 @@ def collect(ratio):
         m=o.data.materials[0]; b=m.node_tree.nodes.get('Principled BSDF')
         if b: col=np.array(b.inputs['Base Color'].default_value[:3]); r=b.inputs['Roughness'].default_value; e=min(b.inputs['Emission Strength'].default_value,5) if m.name in GLOW else 0
         else: col,r,e=np.ones(3),.03,0
-        s='pool' if n=='door_water' else 'glass' if m.name=='glass' else 'hull' if n in HULL else 'shell'; node='body'
-        if n in ('blade','hub'): c=V.mean(0); node=min((k for k in NODES if k!='body'),key=lambda k:np.linalg.norm(np.array(NODES[k])-c))
+        s='pool' if n=='door_water' else 'glass' if m.name=='glass' else 'hull' if n in HULL else 'shell'; node=o.get('node') or (o.parent.get('node') if o.parent else None) or 'body'
+        if n in ('blade','hub'): c=V.mean(0); node=min(('prop_l','prop_r','fan_x'),key=lambda k:np.linalg.norm(np.array(NODES[k])-c))
         P.setdefault((node,s),[]).append((V,N,F,np.tile(np.append(np.sqrt(col),1.),(len(V),1)),np.tile([r,e],(len(V),1)),n)); PARTS[n]=PARTS.get(n,0)+len(F)
     return P
 GLOW=('m_lamp','m_stat','lamp','status','shine')
@@ -57,9 +57,9 @@ def glb(path,J):
     open(path,'wb').write(struct.pack('<III',0x46546C67,2,28+len(j)+len(B))+struct.pack('<II',len(j),0x4E4F534A)+j+struct.pack('<II',len(B),0x004E4942)+B)
 FINE=('eye','iris','pupil','status','glint','lamp','blade','hub','vane','duct','handle','foot','nr','iris')
 FAR=('bolt','air','handle','screen','lamp_house','iris','glint','pupil','status','eye_bed','foot','nr','screen_back','vane')      # too small to be seen from the far model's distance
-for lod,(err,small) in enumerate(((.0036,.45),(.012,.18),(.05,.06))):
+for lod,(err,small,cast) in enumerate(((.0036,.45,.13),(.012,.18,.05),(.05,.06,.014))):
     if ONLY is not None and lod!=ONLY: continue
-    t=time.time(); bpy.ops.wm.read_factory_settings(use_empty=True); kit.MAT.clear(); kit.OUT.clear(); kit.ERR=err; sub.build(); bpy.context.view_layer.update(); P=collect(lambda n: small if n.split('_')[0] in FINE else 1)
+    t=time.time(); bpy.ops.wm.read_factory_settings(use_empty=True); kit.MAT.clear(); kit.OUT.clear(); kit.ERR=err; sub.build(); bpy.context.view_layer.update(); P=collect(lambda n: cast if n=='chassis' else small if n.split('_')[0] in FINE else 1)
     if lod==2: P={k:[q for q in L if q[5] not in FAR] for k,L in P.items()}
     J={k:join(L) for k,L in P.items() if L}; openness(J,40 if lod<2 else 24); f=f'{OUTD}/small_sub_{lod}.glb'; glb(f,J)
     A_=np.vstack([q[0] for q in J.values()]); print(f"lod {lod}: {sum(len(q[2]) for q in J.values())} triangles, {sum(len(q[0]) for q in J.values())} points, {len(J)} surfaces, {os.path.getsize(f)//1024} KB, box {A_.min(0).round(2)} {A_.max(0).round(2)}, {time.time()-t:.0f} s")
