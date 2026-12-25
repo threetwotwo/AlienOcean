@@ -146,7 +146,7 @@ def cover_weights(C, V, rec):
     inside = (y > ylo) & (y < yhi) & (x < xr(y) + 1e-4) & (x > xp(y) - 0.01)
     hwt = np.array(rec['outline']['hw']); hw = np.interp(x, hwt[:, 0], hwt[:, 1])
     # the two covers swing apart: weight fades out toward the ventral and dorsal midline, where left meets right
-    w = inside * smooth((x - xp(y) + 0.01) / 0.02) * smooth((np.abs(V[:, 2]) - 0.25 * hw) / (0.35 * hw))
+    w = inside * smooth((x - xp(y) + 0.01) / 0.02) * smooth((np.abs(V[:, 2]) - 0.25 * hw) / np.maximum(0.35 * hw, 1e-9))      # (a point past the snout has no width: 0 / 0 gave it no weight at all but nan)
     gv = O.get('gill_v'); memb = np.zeros(len(V), bool)
     if gv:      # the branchiostegal membrane opens with the cover: the skin outside the V edge, under the opercle's lower side
         ex, ez = zip(*gv['edge'])

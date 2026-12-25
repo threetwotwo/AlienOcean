@@ -1,0 +1,53 @@
+## The girl's hair in the water (adapters/godot/girl_hair.gd): does it move the way hair under water does, on any frame rate, and never through her?
+## Works on the numbers alone (girl_hair.json), no picture, two seconds. Run: godot --headless --path . --script res://tests/test_girl_hair.gd [-- --fault]
+extends SceneTree
+const Hair := preload("res://adapters/godot/girl_hair.gd")
+const FULL := 3      # kind 1..3: nape, middle, outer hanks; 4 slim ones, 5 crown, 6 fringe, 7 curl
+var bad := 0; var fault := false
+func ok(what: String, good: bool, val) -> void:
+	print("PASS " if good else "FAIL ", what, ": ", val); if not good: bad += 1
+func make() -> Node3D:
+	var h: Node3D = Hair.new(); root.add_child(h); h.setup(Transform3D(Basis(), Vector3(0, 1.31, 0)), JSON.parse_string(FileAccess.get_file_as_string(Hair.DIR + "girl_hair.json"))); return h
+## her head on its way: at(t) -> Transform3D. Returns, for every picture, the mean way of the long locks' ends from their place at rest, in her head's frame (cm), and how deep any joint went into a solid (mm)
+func run(at: Callable, secs: float, fps: float) -> Dictionary:
+	var h := make(); var t := 0.0; var out := []; var dn := 0.0; var dh := 0.0; var ends := []; var kinds := []
+	for l in JSON.parse_string(FileAccess.get_file_as_string(Hair.DIR + "girl_hair.json")).locks: kinds.append(int(l.kind))
+	while t < secs:
+		var x: Transform3D = at.call(t); var b := x.basis; var o := x.origin; var r := Transform3D(b, o) * Transform3D(Basis(), Vector3(0, -1.31, 0))      # rest space -> world
+		var neck := [r * Vector3(0, 1.225, -0.004), r * Vector3(0, 1.330, 0.0), 0.060]
+		h.step(x, [neck], 1.0 / fps); t += 1.0 / fps
+		var m := Vector3.ZERO; var n := 0; var inv := r.affine_inverse(); var e := []
+		for i in h.n:
+			var q: int = i * 5 + 4
+			if kinds[i] <= FULL: var d: Vector3 = inv * h.p[q] - h.rest[q]; m += d; n += 1; e.append(d)
+			for j in range(1, 5):
+				var p: Vector3 = h.p[i * 5 + j]; var c: Vector3 = Geometry3D.get_closest_point_to_segment(p, neck[0], neck[1]); dn = maxf(dn, (0.060 - p.distance_to(c)) * 1000.0)
+				var l: float = ((inv * p - Hair.HEAD_C) / Hair.HEAD_R).length(); if h.low[i * 5 + j] >= 1.0: dh = maxf(dh, (1.0 - l) * 140.0)
+		out.append(m / n * 100.0); ends.append(e)
+	h.queue_free(); return {"way": out, "deep": maxf(dn, dh), "why": [snappedf(dn, 0.1), snappedf(dh, 0.1)], "ends": ends}
+func _initialize() -> void:
+	fault = OS.get_cmdline_user_args().has("--fault")
+	if not FileAccess.file_exists(Hair.DIR + "girl_hair.json"): print("FAIL no girl_hair.json"); quit(1); return
+	var still := func(_t: float) -> Transform3D: return Transform3D(Basis(), Vector3(0, -6, 0))
+	var a := run(still, 8.0, 60); var lo := Vector3.INF; var hi := -Vector3.INF
+	for i in range(240, a.way.size()): lo = lo.min(a.ends[i][3]); hi = hi.max(a.ends[i][3])
+	var drift: float = (hi - lo).length() * 100.0
+	ok("H1 hanging still an end drifts with the water, 0.4 to 5 cm", drift > 0.4 and drift < 5.0, "%.1f cm" % drift)
+	var turn := func(t: float) -> Transform3D: return Transform3D(Basis(Vector3.UP, 0.0 if fault else clampf(t - 1.0, 0.0, 1.0) * PI / 2.0), Vector3(0, -6, 0))
+	var b := run(turn, 5.0, 60)
+	var one := 0.0
+	for i in range(60, 130):
+		var s := 0.0; for d in b.ends[i]: s += Vector2(d.x, d.z).length()
+		one = maxf(one, s / b.ends[i].size() * 100.0)
+	ok("H2 turning her head 90 degrees in a second the ends stay behind, 3 to 12 cm", one > 3.0 and one < 12.0, "%.1f cm" % one)
+	var swim := func(t: float) -> Transform3D: return Transform3D(Basis(), Vector3(0, -6, -clampf(t - 1.0, 0.0, 3.0) * 2.0))      # she looks to -z
+	var c := run(swim, 8.0, 60); var back: float = c.way[230].z
+	ok("H3 at 2 m/s the ends stream back, 5 to 16 cm", back > 5.0 and back < 16.0, "%.1f cm" % back)
+	var past := 0.0; for i in range(240, 330): past = maxf(past, -c.way[i].z)
+	ok("H3b when she stops the water carries them past their place, 0.3 to 5 cm", past > 0.3 and past < 5.0, "%.1f cm" % past)
+	var rest_ := 0.0; for i in range(420, 470): rest_ = maxf(rest_, (c.way[i] - a.way[i]).length())
+	ok("H4 three seconds after she stops they hang as before, under 1.5 cm off", rest_ < 1.5, "%.1f cm" % rest_)
+	ok("H5 no joint goes into her head or neck, under 4 mm", maxf(maxf(a.deep, b.deep), c.deep) < 3.0, "%.1f mm, neck and head: still %s turn %s swim %s" % [maxf(maxf(a.deep, b.deep), c.deep), a.why, b.why, c.why])
+	var c20 := run(swim, 4.0, 20); var c120 := run(swim, 4.0, 120); var d1: float = ((c20.way[78] as Vector3) - c120.way[78 * 6 + 5]).length()
+	ok("H6 the same at 20 and at 120 pictures a second, under 1.5 cm", d1 < 1.5, "%.2f cm" % d1)
+	print("girl hair: ", "all green" if bad == 0 else "%d red" % bad); quit(1 if bad > 0 else 0)
